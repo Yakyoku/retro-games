@@ -1,7 +1,7 @@
-"""Exercise the XR session loop on SwiftShader using synthetic head and controller poses.
+"""Exercise the XR session loop using synthetic head and controller poses.
 Start a local build server. Pass its origin. No physical-device timings are produced."""
 from pathlib import Path
-import sys,json
+import sys,json,os
 from playwright.sync_api import sync_playwright
 folder=Path(__file__).resolve().parents[1]/'docs/shots/quest'
 folder.mkdir(parents=True,exist_ok=True)
@@ -26,14 +26,16 @@ const session=new EventTarget();Object.assign(session,{supportedFrameRates:[90],
 Object.defineProperty(navigator,'xr',{value:{isSessionSupported:async()=>true,requestSession:async()=>session}});
 const canvas=document.querySelector('canvas'),button=document.querySelector('button'),state=createState();
 const view=createView(canvas,{quest:true});view.resize(W,H,1);
+const gl=view.renderer.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info');
+window.graphicsDriver=gl.getParameter(ext?ext.UNMASKED_RENDERER_WEBGL:gl.RENDERER);
 const actions={start(){},close(){},drive(v){},getPanel(){return ''}};
 const xr=installXR({view,state,actions,button});
-let count=0;view.renderer.setAnimationLoop((t,fr)=>{if(fr){xr.frame(t,1/90,fr);window.count=++count;window.stats={calls:view.renderer.info.render.calls,triangles:view.renderer.info.render.triangles,points:view.renderer.info.render.points};}});
+let count=0;view.renderer.setAnimationLoop((t,fr)=>{if(fr){view.renderer.info.reset();xr.frame(t,1/90,fr);window.count=++count;window.stats={calls:view.renderer.info.render.calls,triangles:view.renderer.info.render.triangles,points:view.renderer.info.render.points};}});
 window.cmd=(button,axis)=>{for(let i=0;i<6;i++)pad.buttons[i].pressed=i===button;pad.axes[3]=axis;};
 window.layer=(i)=>{state.zone=i;state.depth=[1,23,250,1800,3900,6000][i];};
 </script>"""
 with sync_playwright() as p:
-    browser=p.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
+    browser=p.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle='+os.getenv('ANGLE_BACKEND','gl-egl'),'--ignore-gpu-blocklist','--enable-unsafe-swiftshader'])
     page=browser.new_page(viewport={'width':640,'height':320})
     errors=[];page.on('pageerror',lambda e: (errors.append(str(e)),print('page error',str(e),flush=True)));page.on('console',lambda m: print(m.text) if m.type=='error' else None)
     page.route('**/xr-session-test',lambda r:r.fulfill(content_type='text/html',body=fixture))
@@ -44,7 +46,7 @@ with sync_playwright() as p:
         page.wait_for_function('window.count>'+str(current+n),timeout=90000)
     advance()
     page.locator('button').evaluate('(e)=>e.style.display="none"');page.screenshot(path=folder/'diorama-stereo.png')
-    audit={'render':'Chromium / SwiftShader / synthetic stereo views 2 × 320 × 320','diorama':page.evaluate('stats'),'cockpit':[]}
+    audit={'render':'Chromium / '+page.evaluate('graphicsDriver')+' / synthetic stereo views 2 × 320 × 320','diorama':page.evaluate('stats'),'cockpit':[]}
     # Press B, move down one menu item, trigger to switch to cockpit.
     for button,axis in [(5,0),(-1,0),(-1,1),(-1,0),(0,0),(-1,0)]:
         page.evaluate('([b,a])=>cmd(b,a)',[button,axis]);advance()

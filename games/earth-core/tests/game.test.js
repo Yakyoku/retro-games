@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync,readdirSync} from 'node:fs';
 import {createState,scan,collect,tick,serialize,restore,hasSample,neededTool,STOPS,BOUNDS} from '../shared/game-core.js';
 const json=p=>JSON.parse(readFileSync(new URL('../shared/'+p,import.meta.url)));
 test('六つの採取地点を巡って中心から帰還する。通常航行は約16分',()=>{
@@ -39,5 +39,7 @@ test('操縦席と図鑑の漢字にはすべて読みがある',()=>{
  const walk=v=>{if(typeof v==='string'){
    const bare=v.replace(/\{[^{}|]+\|[ぁ-ゖァ-ヺー]+\}/gu,'');assert.doesNotMatch(bare,/\p{Script=Han}/u);
  }else if(v&&typeof v==='object')Object.values(v).forEach(walk);};
- walk(json('text/play.json'));
+ for(const file of readdirSync(new URL('../shared/text/',import.meta.url))){
+   if(file.endsWith('.json'))walk(json('text/'+file));
+ }
 });

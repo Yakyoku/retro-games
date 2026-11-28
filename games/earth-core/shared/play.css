@@ -6,3 +6,16 @@
 #disk{position:absolute;right:12px;top:12px;width:46px;height:46px;filter:drop-shadow(0 2px 2px #0004)}.telemetry{padding-right:21px;min-width:265px}.telemetry .number{padding-right:44px}#ascent{width:min(340px,80vw);top:20%;right:4%;background:#102022e8;border:1px solid var(--line);padding:18px}#ascent p{font-size:14px;line-height:1.8;margin:0}.connection-art{display:block;width:100%;height:auto}#echograph{right:3.8vw;bottom:25vh;width:min(247px,32vw);background:#102022db;border-left:2px solid #aac4ab;padding:9px 10px}#trace{display:block;width:100%;height:auto}
 @media(max-width:750px){.telemetry{min-width:155px;padding-right:13px}#disk{width:31px;height:31px;top:9px;right:8px}.telemetry .number{padding-right:27px}#echograph{bottom:180px}}
 #specimen{position:absolute;transform:translate(-50%,-100%);font-size:var(--small);background:#112624ce;border:1px solid #c8e1cb;padding:4px 9px;color:#f1edcc;box-shadow:0 1px 14px #a4d6bd2b}.telemetry{min-width:clamp(170px,17.4vw,270px)}@media(min-width:751px) and (max-width:1100px){#disk{width:34px;height:34px;right:10px}.telemetry{padding:10px 12px}.telemetry .number{padding-right:33px}.meters{gap:8px}}
+@media(min-width:2200px){
+ :root{--small:clamp(16px,.68vw,27px)}
+ .zone{padding-left:1.1vw;border-left-width:3px}.zone h2{font-size:clamp(42px,1.65vw,66px);margin-top:.28vw}
+ .topnav{gap:.38vw}.topnav button{font-size:var(--small);padding:.54em .92em}
+ .telemetry{padding:.8vw 1vw .7vw;min-width:17vw;border-left-width:3px}.telemetry .number{font-size:3vw;padding-right:2.8vw}
+ .telemetry .compare{font-size:var(--small);margin-bottom:.5vw}.meters{gap:.83vw;padding-top:.43vw}.layer-scale{height:.27vw;margin:.5vw 0 .25vw}.layer-scale i{width:3px;height:.57vw}
+ #disk{width:2.45vw;height:2.45vw;right:.7vw;top:.7vw}
+ .controls{gap:.38vw}.controls button,.toast{font-size:clamp(18px,.77vw,31px)}.toast{padding:.52vw .78vw}
+ #sheet,.cover-inner p{font-size:clamp(20px,.82vw,32px)}#sheet{width:min(26vw,980px);padding:1.4vw}#sheet h2{font-size:1.65vw}#sheet label{padding:.52vw 0}#sheet input[type=range]{width:40%;height:1vw}#sheet input[type=checkbox]{width:.8vw;height:.8vw}.cover-inner{width:32vw}.cover-links{font-size:.85vw}.cover-inner footer{font-size:.62vw}
+}
+@media(max-width:490px){
+ .zone{top:63px;max-width:calc(100% - 28px)}.topnav{left:14px;right:auto;top:10px}.zone small{max-width:82vw}
+}

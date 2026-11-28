@@ -1,0 +1,128 @@
+{
+  "photos": [
+    "p0",
+    "s0"
+  ],
+  "samples": 1,
+  "images": 2,
+  "vrHidden": true,
+  "errors": [],
+  "mouseJourney": {
+    "browser": "Chromium",
+    "rendering": "Mesa llvmpipe",
+    "fastForward": 12,
+    "virtualClock": false,
+    "zoneSkips": false,
+    "checkpoints": [
+      {
+        "version": 1,
+        "depth": 3.365131578947364,
+        "elapsed": 14.691666666666473,
+        "tool": "cool",
+        "samples": 1,
+        "notes": 1,
+        "guesses": [
+          0,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "returning": false,
+        "finished": false
+      },
+      {
+        "version": 1,
+        "depth": 40.387499999999996,
+        "elapsed": 28.741666666665676,
+        "tool": "cool",
+        "samples": 3,
+        "notes": 3,
+        "guesses": [
+          0,
+          1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "returning": false,
+        "finished": false
+      },
+      {
+        "version": 1,
+        "depth": 721.652941176468,
+        "elapsed": 43.95833333333148,
+        "tool": "cool",
+        "samples": 7,
+        "notes": 7,
+        "guesses": [
+          0,
+          1,
+          2,
+          -1,
+          -1,
+          -1
+        ],
+        "returning": false,
+        "finished": false
+      },
+      {
+        "version": 1,
+        "depth": 2934.927710843379,
+        "elapsed": 59.5083333333306,
+        "tool": "cool",
+        "samples": 15,
+        "notes": 15,
+        "guesses": [
+          0,
+          1,
+          2,
+          0,
+          -1,
+          -1
+        ],
+        "returning": false,
+        "finished": false
+      },
+      {
+        "version": 1,
+        "depth": 5169.821428571436,
+        "elapsed": 74.77500000000558,
+        "tool": "cool",
+        "samples": 31,
+        "notes": 31,
+        "guesses": [
+          0,
+          1,
+          2,
+          0,
+          1,
+          -1
+        ],
+        "returning": false,
+        "finished": false
+      },
+      {
+        "version": 1,
+        "depth": 0,
+        "elapsed": 105.40833333336329,
+        "tool": "cool",
+        "samples": 63,
+        "notes": 63,
+        "guesses": [
+          0,
+          1,
+          2,
+          0,
+          1,
+          2
+        ],
+        "returning": false,
+        "finished": true
+      }
+    ],
+    "reloadMatched": true
+  }
+}

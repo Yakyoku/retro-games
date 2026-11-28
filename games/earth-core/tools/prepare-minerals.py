@@ -21,7 +21,14 @@ for k,palette in enumerate([
  ids=idx[:,:,0];gap=dist[:,:,1]-dist[:,:,0];colors=np.array(palette)[rng.integers(0,6,1850)][ids]
  fine=rng.normal(size=(N,N));vein=.5+.5*np.sin((x*.45+y*.39)+gaussian_filter(fine,4)*7)
  grains=.74+.25*np.minimum(gap*900,1)+.16*gaussian_filter(fine,1)+.06*vein
- Image.fromarray(np.uint8(np.clip(colors*grains[:,:,None],0,255))).save(out/f'mineral-{k}.webp',quality=93)
+ # Photographed macro fractures break up the repeating mineral grain field.
+ scan=np.array(Image.open(out/'rock_face-Diffuse.webp').resize((N,N)),dtype=float)
+ macro=(scan.mean(axis=2)+65)/(scan.mean()+65)
+ ribbons=np.sin(uv[:,:,0]*np.pi*8+uv[:,:,1]*np.pi*4+2.8*np.sin(uv[:,:,1]*2*np.pi))
+ seam=np.exp(-abs(ribbons)*15)*.11
+ mixture=(colors*.73+np.mean(palette,axis=0)*.27)*grains[:,:,None]
+ mixture=mixture*(.79+.21*macro-seam)[:,:,None]
+ Image.fromarray(np.uint8(np.clip(mixture,0,255))).save(out/f'mineral-{k}.webp',quality=93)
  height=gaussian_filter(grains,.7)+rng.random(1850)[ids]*.24
  dy,dx=np.gradient(height);normal=np.stack([-dx*2,-dy*2,np.ones_like(dx)],axis=2);normal/=np.linalg.norm(normal,axis=2)[:,:,None]
  Image.fromarray(np.uint8(127.5*(normal+1))).save(out/f'mineral-{k}-normal.webp',quality=92)

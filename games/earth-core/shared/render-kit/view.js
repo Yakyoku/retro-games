@@ -1,7 +1,9 @@
 import * as T from 'three';
+import {makeOptics} from './optics.js';
 import {makeCraft} from './model.js';
 import {makeWorld,skins,random} from './geology.js';
 
+const DEPTH_BOUNDS=[0,3,40,660,2890,5150,6371];
 function studio(renderer){
  const W=128,H=64,raw=new Uint16Array(W*H*4);
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
@@ -24,7 +26,7 @@ function glowTexture(){
 }
 export function createView(canvas,{quest=false}={}){
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:true});
- renderer.shadowMap.enabled=!quest;renderer.shadowMap.type=T.PCFSoftShadowMap;
+ renderer.info.autoReset=false;renderer.shadowMap.enabled=!quest;renderer.shadowMap.type=T.PCFSoftShadowMap;
  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(47,1,.045,100);
  scene.fog=new T.FogExp2(0x48605f,.052);scene.background=scene.fog.color;scene.environment=studio(renderer);scene.environmentIntensity=.49;
@@ -43,6 +45,7 @@ export function createView(canvas,{quest=false}={}){
  const particles=new T.Points(pg,new T.PointsMaterial({map:tex,size:.045,vertexColors:true,opacity:.55,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));world.add(particles);
  const pulse=new T.Mesh(new T.TorusGeometry(1,.008,5,110),new T.MeshBasicMaterial({color:0x8ce9d3,transparent:true,opacity:0,depthWrite:false}));world.add(pulse);
  const shadow=new T.Mesh(new T.PlaneGeometry(4.7,2.5),new T.MeshBasicMaterial({map:tex,color:0,transparent:true,opacity:.68,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.set(-.95,-2.01,0);world.add(shadow);
+ const optics=quest?null:makeOptics(renderer,camera);
  const eye=new T.Vector3(),look=new T.Vector3();let prev=-1;
  function update({zone=0,time=0,speed=0,steerX=0,steerY=0,sonar=-1,angle=0,focus=0,shot=null,gentle=true,depth=0}={}){
   zone=Math.max(0,Math.min(5,zone|0));
@@ -56,9 +59,9 @@ export function createView(canvas,{quest=false}={}){
   craft.position.set(-1.02+steerX*.49, -.38+bob*.055+steerY*.31,-.09+Math.cos(time*.5)*.075);
   craft.rotation.set(.014*drift-steerY*.06,.70+steerX*.1+.025*drift,.016*bob+steerY*.07);
   craft.userData.drill.rotation.x=time*(1.7+speed*13);particles.position.set(Math.sin(time*.12)*.18,Math.cos(time*.16)*.19,Math.sin(time*.33)*.36);
-  earth.fluid.material.uniforms.uTime.value=time;
+  earth.coreChamber.material.uniforms.phase.value=time;earth.fluid.material.uniforms.uTime.value=time;if(earth.pool)earth.pool.material.uniforms.uTime.value=time;
   // The camera advances continuously inside the current chamber as samples are collected.
-  const start=[0,3,40,660,2890,5150][zone],end=[3,40,660,2890,5150,6371][zone];
+  const start=DEPTH_BOUNDS[zone],end=DEPTH_BOUNDS[zone+1];
   const travel=T.MathUtils.clamp((depth-start)/(end-start),0,1);
   world.position.z=shot?0:travel*4.4;
   pulse.visible=sonar>=0&&sonar<=1;if(pulse.visible){pulse.position.set(.47,-.1,-1-sonar*7);pulse.scale.setScalar(.23+4.4*sonar);pulse.material.opacity=.55*Math.sin(Math.PI*sonar);}
@@ -67,10 +70,19 @@ export function createView(canvas,{quest=false}={}){
   else if(view==='mid'){eye.set(1,.76,4.9);look.set(-.31,-.33,-1.2);camera.fov=42;}
   else if(view==='close'){eye.set(.94,.17,zone===4?1.7:1.95);look.set(2.55,zone===4?-1.2:-.49,-3.2);camera.fov=30;}
   else {eye.set(2.05+angle*2.7,.91+steerY*.16,5.85-focus*.81);look.set(-.04+steerX*.34,-.31+steerY*.26,-3.45);camera.fov=46;}
+  if(camera.aspect<1.1&&view!=='close'){
+   // Keep both the craft and the starboard specimen in a tall viewport.
+   const narrow=1.1-camera.aspect;look.x+=.93*narrow;look.z+=.8*narrow;
+   eye.z+=2.2*narrow;camera.fov=2*T.MathUtils.radToDeg(Math.atan(Math.tan(T.MathUtils.degToRad(camera.fov*.5))*Math.min(2.45,1.27/camera.aspect)));
+  }
+  if(optics){const u=optics.u;u.focal.value=eye.distanceTo(look)+focus*2.7;u.aperture.value=focus===0?.63:1.65;u.thermal.value=(zone===1||zone===4)?1:0;u.clock.value=time;}
   // XR tracking owns the head camera while the session is presenting.
   if(!renderer.xr.isPresenting){camera.position.copy(eye);camera.lookAt(look);camera.updateProjectionMatrix();}
  }
- function resize(w,h,ratio=1){renderer.setPixelRatio(ratio);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
- update();renderer.compile(scene,camera);
- return {renderer,scene,camera,update,resize,world,craft,earth};
+ function resize(w,h,ratio=1){optics?.resize(w,h,ratio);renderer.setPixelRatio(ratio);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+ // Prepare material variants while the loading screen still owns the canvas.
+ for(let i=0;i<6;i++){earth.zone(i);renderer.compile(scene,camera);}
+ prev=-1;update();
+ function draw(){if(optics&&!renderer.xr.isPresenting)optics.draw(scene);else renderer.render(scene,camera);}
+ return {renderer,scene,camera,update,resize,draw,world,craft,earth};
 }

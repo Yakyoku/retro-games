@@ -29,21 +29,25 @@ async function main(){
   const [w,zones,facts,{createView},{createAudio},{installXR}]=await Promise.all([get('text/play.json'),get('zones/zones.json'),get('facts/facts.json'),import('./render-kit/view.js'),import('./audio/audio.js'),import('./xr.js')]);
   const t=id=>ruby(w[id]), btn=(id,txt,cls='')=>'<button id="'+id+'" class="'+cls+'">'+t(txt)+'</button>';
   const p=new URLSearchParams(location.search), quest=document.body.hasAttribute('data-quest')||p.get('profile')==='quest'||/OculusBrowser|Quest/i.test(navigator.userAgent), review=p.has('review');
-  const state=restore(JSON.stringify(read('voyage',null))), config={volume:1,gentle:true,quality:'auto',...read('settings',{})};
+  const state=restore(JSON.stringify(read('voyage',null))), config={volume:1,gentle:true,quality:'auto',camera:'chase',...read('settings',{})};
+  let found=(read('collection',0)|state.samples)&63;
   const photos=read('photos',{}),input={drive:0,fast:false}, audio=createAudio();
-  let started=false,panel='',reviewTime=12,shot=null,reviewFrozen=review,pointer=0,keyDrive=0,padDrive=0,xrDrive=0,tiltX=0,tiltY=0,focus=0,angle=0,toastUntil=0,angleX=0,angleY=0,acc=0,lastTime=0,hudTime=0,saveTime=0,prevDepth=state.depth,prevSpeed=0,visualIdle=0,scaleIndex=0,under=0,over=0,fps=60,tip='',pendingSnap='',lastZone=-1,previousHeat=0,lastEcho=0,padMask=0,stickNav=0,restShown=false,choices=[],result='',xrMode='diorama';
+  let started=false,panel='',reviewTime=12,shot=null,reviewFrozen=review,pointer=0,keyDrive=0,padDrive=0,xrDrive=0,tiltX=0,tiltY=0,focus=0,angle=0,toastUntil=0,angleX=0,angleY=0,acc=0,lastTime=0,hudTime=0,saveTime=0,prevDepth=state.depth,prevSpeed=0,visualIdle=0,scaleIndex=0,under=0,over=0,fps=60,pendingSnap='',lastZone=-1,previousHeat=0,lastEcho=0,padMask=0,stickNav=0,restShown=false,choices=[],result='';
   const fmt=new Intl.NumberFormat('ja-JP',{maximumFractionDigits:1});
   const write=(k,v)=>{try{localStorage.setItem(prefix+k,JSON.stringify(v));return true;}catch{notify('storage');return false;}};
   const save=()=>{if(started && !review)write('voyage',JSON.parse(serialize(state)));};
-  document.body.insertAdjacentHTML('afterbegin','<canvas id="world"></canvas><div id="lens" aria-hidden="true"></div><div id="ui"><section class="zone chrome"><div class="eyebrow" id="layer"></div><h2 id="zone"></h2><small id="forecast"></small></section><nav class="topnav">'+btn('book','book')+btn('memo','memo')+btn('photo','photo')+btn('menu','menu')+'</nav><div id="reticle"></div><button id="specimen" hidden>◇　'+t('collect')+'</button><aside class="telemetry">'+disk()+'<div class="eyebrow">DEPTH / '+t('depth')+'</div><div class="number"><span id="depth"></span> <small>km</small></div><div class="compare" id="compare"></div><div class="meters"><span>'+t('temperature')+' <b id="temp"></b></span><span>'+t('pressure')+' <b id="pressure"></b></span></div><div class="layer-scale" title="0 – 6,371 km"><i id="marker"></i></div></aside><div id="toast" class="toast" hidden></div><div id="echograph" hidden><span class="eyebrow">SEISMOGRAM</span><canvas id="trace" width="246" height="56"></canvas></div><div id="ascent" hidden></div><div class="actions"><span class="pilot">'+t('drive')+'　/　'+t('click')+'</span><div class="controls">'+btn('scan','sonar')+btn('collect','collect')+btn('tool','cool')+btn('fast','fast')+'</div></div></div><section id="cover"><div class="cover-inner"><div class="eyebrow">FIELD EXPEDITION　/　'+t('series')+'</div><h1>'+t('title')+'</h1><div class="target"><b>'+t('titleDepth')+'</b> 6,371 km</div><p>'+t('fiction')+'</p><div class="cover-links">'+btn('start',state.elapsed&&!state.finished?'resume':'start','primary')+btn('vr','vr')+'<a class="btn" href="../../sound-test.html">'+t('audio')+'</a><a class="btn" href="../../">'+t('back')+'</a></div><footer>'+w.credits.map(ruby).join('<br>')+'</footer></div></section><div class="overlay" id="overlay" hidden><section id="sheet" role="dialog" aria-modal="true"></section></div><aside id="debug" hidden><output></output><select id="jump"></select></aside>');
-  $('vr').hidden=true;$('ui').hidden=true;
+  document.body.insertAdjacentHTML('afterbegin','<canvas id="world"></canvas><div id="lens" aria-hidden="true"></div><div id="ui"><section class="zone chrome"><div class="eyebrow" id="layer"></div><h2 id="zone"></h2><small id="forecast"></small></section><nav class="topnav">'+btn('book','book')+btn('memo','memo')+btn('photo','photo')+btn('menu','menu')+'</nav><div id="reticle"></div><button id="specimen" hidden>◇　'+t('collect')+'</button><aside class="telemetry">'+disk()+'<div class="eyebrow">DEPTH / '+t('depth')+'</div><div class="number"><span id="depth"></span> <small>km</small></div><div class="compare" id="compare"></div><div class="meters"><span>'+t('temperature')+' <b id="temp"></b></span><span>'+t('pressure')+' <b id="pressure"></b></span></div><div class="layer-scale" title="0 – 6,371 km"><i id="marker"></i></div></aside><div id="toast" class="toast" hidden></div><div id="echograph" hidden><span class="eyebrow">SEISMOGRAM</span><canvas id="trace" width="246" height="56"></canvas></div><div id="ascent" hidden></div><div class="actions"><span class="pilot">'+t('drive')+'　/　'+t('click')+'</span><div class="controls">'+btn('scan','sonar')+btn('collect','collect')+btn('tool','cool')+btn('fast','fast')+'</div></div></div><section id="cover"><div class="cover-inner"><div class="eyebrow">FIELD EXPEDITION　/　'+t('series')+'</div><h1>'+t('title')+'</h1><div class="target"><b>'+t('titleDepth')+'</b> 6,371 km</div><p>'+t('fiction')+'</p><div class="cover-links">'+btn('start',state.elapsed&&!state.finished?'resume':'start','primary')+btn('vr','vr')+btn('title-book','book')+'<a class="btn" href="../../sound-test.html">'+t('audio')+'</a><a class="btn" href="../../">'+t('back')+'</a></div><footer>'+w.credits.map(ruby).join('<br>')+'</footer></div></section><div class="overlay" id="overlay" hidden><section id="sheet" role="dialog" aria-modal="true"></section></div><aside id="debug" hidden><output></output><select id="jump"></select></aside>');
+  $('vr').hidden=true;$('title-book').hidden=!found;$('title-book').onclick=()=>openBook();$('ui').hidden=true;
   const canvas=$('world'), view=await createView(canvas,{quest}), renderer=view.renderer;
   const viewState={zone:0,depth:0,time:0,speed:0,steerX:0,steerY:0,sonar:-1,focus:0,angle:0,gentle:true,shot:null};
+  renderer.info.autoReset=false;
+  const {makeCockpit}=await import('./xr/model.js');
+  const cabin=makeCockpit();cabin.group.visible=false;view.camera.add(cabin.group);view.scene.add(view.camera);
   const landmark=view.camera.position.clone();
   const soundState={zone:0,depth:0,speed:0,sonar:0,heat:0,panel:false};
   function resize(){if(!renderer.xr?.isPresenting)view.resize(innerWidth,innerHeight,Math.min(devicePixelRatio||1,quest?1.5:2.5)*(config.quality==='light'?.7:config.quality==='high'?1:[1,.85,.7][scaleIndex]));}
   resize();window.addEventListener('resize',resize);
-  function notify(id){tip=id;toastUntil=performance.now()+4700;if($('toast')){$('toast').hidden=false;$('toast').innerHTML=t(id);}}
+  function notify(id){toastUntil=performance.now()+4700;if($('toast')){$('toast').hidden=false;$('toast').innerHTML=t(id);}}
   function start(){
     if(state.finished){Object.assign(state,createState());prevDepth=0;}
     started=true;$('cover').hidden=true;$('ui').hidden=false;close();
@@ -61,11 +65,12 @@ async function main(){
   function close(){document.body.classList.remove('photo-active');panel='';$('overlay').hidden=true;if(state.finished&&started)ending();}
   function openMenu(){
     if(panel==='menu'){close();return;}
-    sheet('menu','menu','<label>'+t('volume')+'<input id="volume" type="range" min="0" max="1" step=".01" value="'+config.volume+'"></label><label>'+t('gentle')+'<input type="checkbox" id="gentle" '+(config.gentle?'checked':'')+'></label><label>'+t('quality')+'<select id="quality">'+['auto','high','light'].map(id=>'<option value="'+id+'">'+t(id)+'</option>').join('')+'</select></label><div id="xr-options"></div><p>'+t('controls')+'</p><p>'+t('keys')+'</p><p>'+t('pad')+'</p><div class="panel-actions">'+btn('full','fullscreen')+btn('reset','reset')+'<a class="btn" href="../../">'+t('back')+'</a></div>');
+    sheet('menu','menu','<label>'+t('volume')+'<input id="volume" type="range" min="0" max="1" step=".01" value="'+config.volume+'"></label><label>'+t('gentle')+'<input type="checkbox" id="gentle" '+(config.gentle?'checked':'')+'></label><label>'+t('quality')+'<select id="quality">'+['auto','high','light'].map(id=>'<option value="'+id+'">'+t(id)+'</option>').join('')+'</select></label><label>'+t('camera')+'<select id="pc-camera"><option value="chase">'+t('chase')+'</option><option value="window">'+t('window')+'</option></select></label><div id="xr-options"></div><p>'+t('controls')+'</p><p>'+t('keys')+'</p><p>'+t('pad')+'</p><div class="panel-actions">'+btn('full','fullscreen')+btn('reset','reset')+'<a class="btn" href="../../">'+t('back')+'</a></div>');
+    $('pc-camera').value=config.camera;$('pc-camera').onchange=e=>{config.camera=e.target.value;write('settings',config);};
     $('quality').value=config.quality;$('quality').onchange=e=>{config.quality=e.target.value;resize();write('settings',config);};
     $('volume').oninput=e=>{config.volume=+e.target.value;audio.setVolume(config.volume);write('settings',config);};
     $('gentle').onchange=e=>{config.gentle=e.target.checked;write('settings',config);};
-    $('full').onclick=full;$('reset').onclick=()=>{sheet('reset','reset',btn('confirm','confirm')+btn('keep','keep'),false);$('confirm').onclick=()=>{Object.assign(state,createState());for(const k of Object.keys(photos))delete photos[k];write('photos',photos);prevDepth=0;input.fast=false;save();start();};$('keep').onclick=openMenu;};
+    $('full').onclick=full;$('reset').onclick=()=>{sheet('reset','reset',btn('confirm','confirm')+btn('keep','keep'),false);$('confirm').onclick=()=>{Object.assign(state,createState());for(const k of Object.keys(photos))delete photos[k];found=0;write('collection',0);write('photos',photos);prevDepth=0;input.fast=false;save();start();};$('keep').onclick=openMenu;};
     document.dispatchEvent(new Event('earth-menu'));
   }
   function full(){if(document.fullscreenElement)document.exitFullscreen()?.catch(()=>{});else document.documentElement.requestFullscreen?.().catch(()=>{});}
@@ -87,14 +92,14 @@ async function main(){
     save();
   }
   function openBook(){
-    let cards='';for(let z=0;z<6;z++){if(!(state.samples&(1<<z)))continue;
+    let cards='';for(let z=0;z<6;z++){if(!(found&(1<<z)))continue;
       const f=facts.find(f=>f.id===zones[z].sampleId),photo=photos['s'+z];
       cards+='<article class="card">'+(photo?'<img src="'+photo+'" alt="">':'<span></span>')+'<div><strong>'+ruby(w.samples[z])+'</strong><br><small>'+f.value+'<br>'+f.summary+'</small><p>'+ruby(w.compares[z])+'</p>'+(f.certainty==='要確認'?t('unknown'):'')+'</div></article>';
     }
     const images=Object.keys(photos).filter(k=>k.startsWith('p')).map(k=>'<img class="thumb" src="'+photos[k]+'" alt="">').join('');
     sheet('book','book',(cards||'<p>'+t('empty')+'</p>')+'<h3>'+t('photos')+'</h3>'+(images||'<p>'+t('noPhoto')+'</p>')+'<h3>'+t('realDiff')+'</h3><p>'+t('diff1')+'</p><p>'+t('diff2')+'</p><p>'+t('diff3')+'</p>');
   }
-  function capture(key){pendingSnap=key||'p'+state.zone;}
+  function capture(key){pendingSnap=key||'p'+state.zone;if(!renderer.xr?.isPresenting&&window.earthReady)saveShot();}
   const photoCanvas=document.createElement('canvas');photoCanvas.width=540;const photoContext=photoCanvas.getContext('2d');
   function saveShot(){
     const key=pendingSnap;pendingSnap='';
@@ -116,7 +121,7 @@ async function main(){
   }
   function sonar(){if(panel||state.returning||state.finished)return;scan(state);lastEcho=0;audio.play('sonar');notify('scanning');}
   function sample(image){if(panel||state.returning||state.finished)return;if(!collect(state)){notify(hasSample(state)?'sampled':state.scanAge>=0?'scanning':'firstScan');return;}
-    if(typeof image==='string'&&image.startsWith('data:image/jpeg;base64,')){photos['s'+state.zone]=image;write('photos',photos);}else capture('s'+state.zone);audio.play('collect');notify('sampled');save();
+    found|=1<<state.zone;write('collection',found);if(typeof image==='string'&&image.startsWith('data:image/jpeg;base64,')){photos['s'+state.zone]=image;write('photos',photos);}else capture('s'+state.zone);audio.play('collect');notify('sampled');save();
     if(state.guesses[state.zone]===w.answers[state.zone])state.notes|=1<<state.zone;
     openMemo();save();
   }
@@ -151,7 +156,7 @@ async function main(){
       $('toast').hidden=!msg;if(msg)$('toast').innerHTML=ruby(msg);}
     if(p.has('debug')){const r=renderer.info.render;$('debug').querySelector('output').textContent=Math.round(fps)+' fps  '+r.calls+' draws  '+r.triangles+' tris  '+(position(state)*100).toFixed(0)+'% / gate 94%  ';}
   }
-  const actions={start,close,drive:n=>{xrDrive=n;},steer:(x,y)=>{tiltX=x;tiltY=y;},sonar,collect:sample,photo,openMemo,capture:image=>{if(typeof image==='string'&&image.startsWith('data:image/jpeg;base64,')){photos['p'+state.zone]=image;write('photos',photos);audio.play('photo');}else capture();},menu:openMenu,switchTool:changeTool,fast:boost,answer,getQuestion:qData,getPanel:()=>panel,setMode:m=>{xrMode=m;},inspect};
+  const actions={start,close,drive:n=>{xrDrive=n;},steer:(x,y)=>{tiltX=x;tiltY=y;},sonar,collect:sample,photo,openMemo,capture:image=>{if(typeof image==='string'&&image.startsWith('data:image/jpeg;base64,')){photos['p'+state.zone]=image;write('photos',photos);audio.play('photo');}else capture();},menu:openMenu,switchTool:changeTool,fast:boost,answer,getQuestion:qData,getPanel:()=>panel,inspect};
   const xr=await installXR({view,canvas,state,actions,button:$('vr')});
   $('start').onclick=start;$('specimen').onclick=sample;
   for(const [id,fn] of Object.entries({menu:openMenu,book:openBook,memo:openMemo,photo,scan:sonar,collect:sample,tool:changeTool,fast:boost}))$(id).onclick=fn;
@@ -177,10 +182,11 @@ async function main(){
   if(p.has('debug')){$('debug').hidden=false;$('jump').innerHTML=zones.map(z=>'<option value="'+z.id+'">'+z.id+'</option>').join('');$('jump').onchange=e=>{setReview(e.target.value,null,12);reviewFrozen=false;};}
   const settings=document.createEvent('Event');settings.initEvent('earth-render-ready',false,false);
   function frame(ms,xrFrame){
+    renderer.info.reset();
     const dt=lastTime?Math.min(.5,(ms-lastTime)/1000):0;lastTime=ms;
     if(dt>0)fps+=(1/dt-fps)*.07;
     if(!renderer.xr?.isPresenting && started&&!reviewFrozen&&!panel&&config.quality==='auto'){
-      over=dt>0&&dt<.0162?over+dt:0;under=dt>.01755?under+dt:0;
+      over=dt>0&&dt<1/(60*.99)?over+dt:0;under=dt>.01755?under+dt:0;
       if(under>.8&&scaleIndex<2){scaleIndex++;resize();under=0;}
       if(over>3&&scaleIndex>0){scaleIndex--;resize();over=0;}
     }
@@ -209,7 +215,10 @@ async function main(){
     if(started&&!panel&&!reviewFrozen){
       const z=state.zone,d=state.depth,ret=state.returning;
       input.drive=Math.max(xrDrive,pointer,keyDrive,padDrive);acc+=dt;
-      while(acc>=STEP){prevDepth=state.depth;prevSpeed=state.speed;tick(state,input);acc-=STEP;}
+      while(acc>=STEP){
+        prevDepth=state.depth;prevSpeed=state.speed;tick(state,input);acc-=STEP;
+        if(!ret&&z!==state.zone){prevDepth=state.depth;acc=0;break;}
+      }
       if(!ret&&state.returning)audio.play('finish');
       if(!state.returning&&!state.finished&&z!==state.zone){audio.play('zone');openMemo();save();}
       if(state.echo&&!lastEcho){audio.play('echo');notify(state.zone===4?'echoLiquid':'echoSolid');}
@@ -225,7 +234,17 @@ async function main(){
     viewState.time=reviewFrozen?reviewTime:visualIdle;viewState.speed=reviewFrozen?.35:prevSpeed+(state.speed-prevSpeed)*(acc/STEP);
     viewState.steerX=angleX;viewState.steerY=angleY;viewState.sonar=state.scanAge<0?-1:Math.min(1,state.scanAge/2.6);
     viewState.focus=panel==='photo'?focus:0;viewState.angle=panel==='photo'?angle:0;viewState.gentle=config.gentle;viewState.shot=shot;
-    if(!xr?.frame?.(ms,dt,xrFrame)){view.update(viewState);renderer.render(view.scene,view.camera);}
+    if(!xr?.frame?.(ms,dt,xrFrame)){
+      cabin.group.visible=started&&config.camera==='window'&&!shot&&panel!=='photo';view.craft.visible=!cabin.group.visible;
+      view.update(viewState);
+      if(cabin.group.visible){
+        view.camera.position.set(-.62+angleX*.55,-.39+angleY*.34,1.45);
+        view.camera.lookAt(.45+angleX*1.3,-.58+angleY,-5);
+        view.camera.fov=62;view.camera.updateProjectionMatrix();
+        cabin.group.scale.set(view.camera.aspect*.59,.90,1);cabin.vignette.material.uniforms.opacity.value=.18*state.speed;
+      }
+      if(view.draw)view.draw();else renderer.render(view.scene,view.camera);
+    }
     const mark=$('specimen');mark.hidden=!started||!!panel||!state.echo||hasSample(state)||state.returning||renderer.xr?.isPresenting;
     if(!mark.hidden){
       const obj=state.zone===0?view.earth.fossil:view.earth.sample;
@@ -234,7 +253,7 @@ async function main(){
     }
     if(pendingSnap)saveShot();
     if((hudTime+=dt)>.12||!window.earthReady){
-      hudTime=0;hud();soundState.zone=state.zone;soundState.depth=state.depth;soundState.speed=panel?0:state.speed;soundState.heat=state.heat;soundState.panel=!!panel;soundState.sonar=state.scanAge;audio.update(soundState);
+      hudTime=0;hud();soundState.zone=state.zone;soundState.depth=state.depth;soundState.speed=panel?0:state.speed;soundState.heat=state.heat;soundState.panel=!!panel;soundState.text=!!panel||!$('toast').hidden;soundState.sonar=state.scanAge;audio.update(soundState);
     }
     if(!window.earthReady){window.earthReady=true;document.dispatchEvent(settings);}
   }

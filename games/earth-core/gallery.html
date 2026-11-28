@@ -1,11 +1,42 @@
 <!doctype html><html lang="ja"><meta charset="utf-8"><meta name="generator" content="OpenAI Codex"><meta name="viewport" content="width=device-width,initial-scale=1"><title>素材の見本｜地球のまんなかへ</title><style>
 *{box-sizing:border-box}body{margin:0;background:#141c1d;color:#f1ebdd;font:15px system-ui}canvas{width:100vw;height:100dvh;display:block}header,aside{position:fixed;left:4vw}header{top:5vh;text-shadow:0 1px 8px #000}h1{font:500 clamp(25px,4vw,54px) serif;margin:.2em 0}small,output{font:12px monospace;letter-spacing:.13em}aside{bottom:4vh;right:4vw;background:#122020ed;border-top:1px solid #7b877c;padding:16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}button,select,a{color:#eee4cc;background:#243332;border:1px solid #6c7970;font:inherit;padding:8px 13px;text-decoration:none}output{margin-left:auto}rt{font-size:.48em}pre{position:fixed;inset:10%;overflow:auto;white-space:pre-wrap;background:#222}
-</style><script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script><canvas></canvas><header><small>GEOMATERIAL COLLECTION</small><h1></h1></header><aside><label id="zl"></label><select id="zone"></select><label id="ml"></label><select id="model"></select><output></output><a href="./"></a></aside><script>onerror=(m,s,l,c,e)=>{let pre=document.createElement('pre');pre.textContent=e?.stack||m;document.body.append(pre)};onunhandledrejection=e=>onerror(e.reason?.stack||e.reason)</script><script type="module">
+</style><script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script><canvas></canvas><header><small>GEOMATERIAL COLLECTION</small><h1></h1><span id="orbit"></span></header><aside><label id="zl"></label><select id="zone"></select><label id="ml"></label><select id="model"></select><output></output><a href="./"></a></aside><script>onerror=(m,s,l,c,e)=>{let pre=document.createElement('pre');pre.textContent=e?.stack||m;document.body.append(pre)};onunhandledrejection=e=>onerror(e.reason?.stack||e.reason)</script><script type="module">
+import * as T from 'three';
 import {createView} from './shared/render-kit/view.js';
 const t=await(await fetch('./shared/text/gallery.json')).json(),q=s=>document.querySelector(s),ruby=s=>s.replace(/\{([^|}]+)\|([^}]+)\}/g,'<ruby>$1<rt>$2</rt></ruby>'),plain=s=>s.replace(/\{([^|}]+)\|([^}]+)\}/g,'$1（$2）');
-for(const [sel,key] of [['h1','title'],['#zl','zone'],['#ml','model'],['a','home']])q(sel).innerHTML=ruby(t[key]);
-for(const [i,z] of t.zones.entries())zone.add(new Option(plain(z),i));for(const k of ['all','craft','sample','water','light'])model.add(new Option(plain(t[k]),k));
+for(const [sel,key] of [['#orbit','orbit'],['h1','title'],['#zl','zone'],['#ml','model'],['a','home']])q(sel).innerHTML=ruby(t[key]);
+for(const [i,z] of t.zones.entries())zone.add(new Option(plain(z),i));for(const k of ['all','craft','sample','cliff','boulder','floor','fossil','stal','terraces','prism','fold','column','water','light','pulse'])model.add(new Option(plain(t[k]),k));
 const v=createView(q('canvas'));const rs=()=>v.resize(innerWidth,innerHeight,Math.min(devicePixelRatio,1.5));onresize=rs;rs();let tick=0;
 let fixed=null;window.earthReview=(z,view,t)=>{zone.value=String(z-1);model.value='all';fixed={view,t};};window.earthReady=true;window.earthView=v;
-v.renderer.setAnimationLoop(ms=>{const mode=model.value,z=Number(zone.value);v.update({zone:z,time:fixed?.t??ms*.001,shot:fixed?.view??(mode==='sample'?'close':mode==='craft'?'mid':'wide')});v.earth.zone(z);v.world.visible=mode!=='craft';v.craft.visible=mode==='all'||mode==='craft';for(const child of v.world.children){if(child.isPointLight||child.isSprite||child.isPoints||child===v.earth.fluid)continue;if(child.userData.galleryHidden){child.visible=child.userData.previous;child.userData.galleryHidden=false;}if(mode==='light'||mode==='water'){child.userData.previous=child.visible;child.visible=false;child.userData.galleryHidden=true;}}if(mode==='water'){v.earth.fluid.visible=true;v.camera.lookAt(0,-1.9,-7);}v.renderer.render(v.scene,v.camera);if(++tick%6===0)q('output').innerHTML=ruby(t.stats)+'　'+v.renderer.info.render.calls+' / '+v.renderer.info.render.triangles.toLocaleString()});
+const restore=new Map(),pivot=new T.Vector3(),offset=new T.Vector3(),axis=new T.Vector3(0,1,0);
+let rotation=0,magnification=1,drag=false,startX=0;
+const canvas=q('canvas');canvas.style.touchAction='none';
+canvas.onpointerdown=e=>{drag=true;startX=e.clientX;canvas.setPointerCapture(e.pointerId);};
+canvas.onpointerup=canvas.onpointercancel=()=>{drag=false;};
+canvas.onpointermove=e=>{if(drag){rotation-=(e.clientX-startX)*.007;startX=e.clientX;}};
+canvas.onwheel=e=>{e.preventDefault();magnification=Math.max(.48,Math.min(1.7,magnification*Math.exp(e.deltaY*.001)));};
+model.onchange=()=>{rotation=0;magnification=1;fixed=null;const def={fossil:0,stal:0,terraces:0,prism:2,fold:3,column:5};if(model.value in def)zone.value=def[model.value];};
+zone.onchange=()=>{fixed=null;};
+
+v.renderer.setAnimationLoop(ms=>{
+ for(const [child,visible] of restore)child.visible=visible;restore.clear();
+ const mode=model.value,z=Number(zone.value),tm=fixed?.t??ms*.001;
+ v.update({zone:z,time:tm,sonar:mode==='pulse'?(tm*.43)%1:-1,shot:fixed?.view??(['sample','fossil','prism'].includes(mode)?'close':mode==='craft'?'mid':'wide')});
+ v.world.visible=true;v.craft.visible=mode==='all'||mode==='craft'||mode==='pulse';
+ const fluid=z===0&&v.earth.pool?v.earth.pool:v.earth.fluid;
+ const chosen=mode==='water'?fluid:mode==='sample'&&z===0?v.earth.fossil:mode==='sample'&&z===4?fluid:v.earth.layers[mode];
+ if(mode!=='all'&&mode!=='pulse')for(const child of v.world.children){
+   if(child.isLight)continue;
+   restore.set(child,child.visible);
+   child.visible=mode==='light'?(child.isPoints||child.isSprite):child===chosen;
+ }
+ if(mode==='water')v.camera.lookAt(0,-1.9,-7);
+ if(rotation||magnification!==1){
+   if(mode==='craft')pivot.copy(v.craft.position);else if(['sample','fossil','prism'].includes(mode))pivot.set(2.5,-.55,-3);else pivot.set(0,-.4,-3.4);
+   offset.copy(v.camera.position).sub(pivot).applyAxisAngle(axis,rotation).multiplyScalar(magnification);
+   v.camera.position.copy(pivot).add(offset);v.camera.lookAt(pivot);
+ }
+ v.renderer.info.reset();v.draw();
+ if(++tick%6===0)q('output').innerHTML=ruby(t.stats)+'　'+v.renderer.info.render.calls+' / '+v.renderer.info.render.triangles.toLocaleString();
+});
 </script></html>

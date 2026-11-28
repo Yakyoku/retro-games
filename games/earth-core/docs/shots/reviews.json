@@ -1,0 +1,830 @@
+[
+  {
+    "zone": 1,
+    "round": 1,
+    "views": [
+      "docs/shots/r1/z1-wide.jpg",
+      "docs/shots/r1/z1-mid.jpg",
+      "docs/shots/r1/z1-close.jpg"
+    ],
+    "motion": "docs/shots/r1/z1-motion.jpg",
+    "scores": [
+      3,
+      2,
+      2,
+      3,
+      3,
+      3,
+      3,
+      4,
+      4,
+      3
+    ],
+    "note": "手前の岩が白飛びし、化石が背景に埋もれる。鍾乳石は一様な尖り方。"
+  },
+  {
+    "zone": 1,
+    "round": 2,
+    "views": [
+      "docs/shots/r2/z1-wide.jpg",
+      "docs/shots/r2/z1-mid.jpg",
+      "docs/shots/r2/z1-close.jpg"
+    ],
+    "motion": "docs/shots/r2/z1-motion.jpg",
+    "scores": [
+      3,
+      3,
+      3,
+      3,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4
+    ],
+    "note": "石の白飛びは減った。白筋の強い青緑の水面が艇より目立つ。"
+  },
+  {
+    "zone": 1,
+    "round": 3,
+    "views": [
+      "docs/shots/r3/z1-wide.jpg",
+      "docs/shots/r3/z1-mid.jpg",
+      "docs/shots/r3/z1-close.jpg"
+    ],
+    "motion": "docs/shots/r3/z1-motion.jpg",
+    "scores": [
+      3,
+      4,
+      3,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4
+    ],
+    "note": "水底の礫が透け、青緑の白い筋は消えた。化石の稜が影に沈む。"
+  },
+  {
+    "zone": 1,
+    "round": 4,
+    "views": [
+      "docs/shots/r4/z1-wide.jpg",
+      "docs/shots/r4/z1-mid.jpg",
+      "docs/shots/r4/z1-close.jpg"
+    ],
+    "motion": "docs/shots/r4/z1-motion.jpg",
+    "scores": [
+      3,
+      4,
+      3,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4
+    ],
+    "note": "水面の反射と艇の窓枠は読める。岩の大きな三角面が残る。"
+  },
+  {
+    "zone": 1,
+    "round": 5,
+    "views": [
+      "docs/shots/r5/z1-wide.jpg",
+      "docs/shots/r5/z1-mid.jpg",
+      "docs/shots/r5/z1-close.jpg"
+    ],
+    "motion": "docs/shots/r5/z1-motion.jpg",
+    "scores": [
+      3,
+      4,
+      3,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4
+    ],
+    "note": "左岸の石灰棚が奥に隠れた。反射と化石の輪郭は向上。"
+  },
+  {
+    "zone": 1,
+    "round": 6,
+    "views": [
+      "docs/shots/r6/z1-wide.jpg",
+      "docs/shots/r6/z1-mid.jpg",
+      "docs/shots/r6/z1-close.jpg"
+    ],
+    "motion": "docs/shots/r6/z1-motion.jpg",
+    "scores": [
+      4,
+      4,
+      3,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4
+    ],
+    "note": "化石の肋、艇、流れが別々に読める。水面は周囲を映す。石灰棚の前縁は実物よりなめらかなので材質は3。"
+  },
+  {
+    "zone": 2,
+    "round": 1,
+    "views": [
+      "docs/shots/r1/z2-wide.jpg",
+      "docs/shots/r1/z2-mid.jpg",
+      "docs/shots/r1/z2-close.jpg"
+    ],
+    "motion": "docs/shots/r1/z2-motion.jpg",
+    "scores": [
+      2,
+      2,
+      2,
+      3,
+      3,
+      2,
+      3,
+      4,
+      4,
+      2
+    ],
+    "note": "明るい黄土色の壁と角柱で花こう岩の粒を読めない。"
+  },
+  {
+    "zone": 2,
+    "round": 2,
+    "views": [
+      "docs/shots/r2/z2-wide.jpg",
+      "docs/shots/r2/z2-mid.jpg",
+      "docs/shots/r2/z2-close.jpg"
+    ],
+    "motion": "docs/shots/r2/z2-motion.jpg",
+    "scores": [
+      3,
+      3,
+      3,
+      3,
+      3,
+      4,
+      4,
+      4,
+      4,
+      2
+    ],
+    "note": "岩に鉱物模様はあるが、粒径が大きい。単色の角柱を標本に見せている。"
+  },
+  {
+    "zone": 2,
+    "round": 3,
+    "views": [
+      "docs/shots/r3/z2-wide.jpg",
+      "docs/shots/r3/z2-mid.jpg",
+      "docs/shots/r3/z2-close.jpg"
+    ],
+    "motion": "docs/shots/r3/z2-motion.jpg",
+    "scores": [
+      3,
+      3,
+      3,
+      3,
+      4,
+      4,
+      4,
+      4,
+      4,
+      3
+    ],
+    "note": "花こう岩の標本に変わったが、斑点が大きく溶岩が一様に白い。"
+  },
+  {
+    "zone": 2,
+    "round": 4,
+    "views": [
+      "docs/shots/r4/z2-wide.jpg",
+      "docs/shots/r4/z2-mid.jpg",
+      "docs/shots/r4/z2-close.jpg"
+    ],
+    "motion": "docs/shots/r4/z2-motion.jpg",
+    "scores": [
+      3,
+      4,
+      3,
+      3,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4
+    ],
+    "note": "黒い浮き皮の割れ目から光が見える。近くの石に大きな三角形の面が残る。"
+  },
+  {
+    "zone": 2,
+    "round": 5,
+    "views": [
+      "docs/shots/r5/z2-wide.jpg",
+      "docs/shots/r5/z2-mid.jpg",
+      "docs/shots/r5/z2-close.jpg"
+    ],
+    "motion": "docs/shots/r5/z2-motion.jpg",
+    "scores": [
+      3,
+      4,
+      3,
+      3,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4
+    ],
+    "note": "暗い浮き皮がマグマを縁どる。接写では割れ面が幾何学的。"
+  },
+  {
+    "zone": 2,
+    "round": 6,
+    "views": [
+      "docs/shots/r6/z2-wide.jpg",
+      "docs/shots/r6/z2-mid.jpg",
+      "docs/shots/r6/z2-close.jpg"
+    ],
+    "motion": "docs/shots/r6/z2-motion.jpg",
+    "scores": [
+      4,
+      4,
+      3,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4
+    ],
+    "note": "花こう岩の細粒と熱い割れ目が対照的。接写の斑点が一様で、結晶の割れ口や透明感は不足。"
+  },
+  {
+    "zone": 3,
+    "round": 1,
+    "views": [
+      "docs/shots/r1/z3-wide.jpg",
+      "docs/shots/r1/z3-mid.jpg",
+      "docs/shots/r1/z3-close.jpg"
+    ],
+    "motion": "docs/shots/r1/z3-motion.jpg",
+    "scores": [
+      2,
+      2,
+      2,
+      3,
+      3,
+      3,
+      3,
+      4,
+      4,
+      2
+    ],
+    "note": "奥行きはあるが地殻と同じ輪郭。明るい石と白い標本が競合する。"
+  },
+  {
+    "zone": 3,
+    "round": 2,
+    "views": [
+      "docs/shots/r2/z3-wide.jpg",
+      "docs/shots/r2/z3-mid.jpg",
+      "docs/shots/r2/z3-close.jpg"
+    ],
+    "motion": "docs/shots/r2/z3-motion.jpg",
+    "scores": [
+      3,
+      3,
+      3,
+      3,
+      3,
+      4,
+      4,
+      4,
+      4,
+      3
+    ],
+    "note": "オリーブ色の石が見分けられる。石基の粒と巨大な柱の尺度が揃わない。"
+  },
+  {
+    "zone": 3,
+    "round": 3,
+    "views": [
+      "docs/shots/r3/z3-wide.jpg",
+      "docs/shots/r3/z3-mid.jpg",
+      "docs/shots/r3/z3-close.jpg"
+    ],
+    "motion": "docs/shots/r3/z3-motion.jpg",
+    "scores": [
+      3,
+      3,
+      3,
+      3,
+      4,
+      4,
+      4,
+      4,
+      4,
+      3
+    ],
+    "note": "上部はオリーブ色の固体として読める。柱が均質で鉱物粒の尺度が曖昧。"
+  },
+  {
+    "zone": 3,
+    "round": 4,
+    "views": [
+      "docs/shots/r4/z3-wide.jpg",
+      "docs/shots/r4/z3-mid.jpg",
+      "docs/shots/r4/z3-close.jpg"
+    ],
+    "motion": "docs/shots/r4/z3-motion.jpg",
+    "scores": [
+      3,
+      3,
+      3,
+      3,
+      4,
+      4,
+      4,
+      4,
+      4,
+      3
+    ],
+    "note": "鉱物粒は細かくなったが、一様な緑の柱は実際のかんらん岩と距離がある。"
+  },
+  {
+    "zone": 3,
+    "round": 5,
+    "views": [
+      "docs/shots/r5/z3-wide.jpg",
+      "docs/shots/r5/z3-mid.jpg",
+      "docs/shots/r5/z3-close.jpg"
+    ],
+    "motion": "docs/shots/r5/z3-motion.jpg",
+    "scores": [
+      3,
+      4,
+      3,
+      3,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4
+    ],
+    "note": "柱を外し、暗い岩石の中に粒を表現。表面の粒が丸く大きすぎる。"
+  },
+  {
+    "zone": 3,
+    "round": 6,
+    "views": [
+      "docs/shots/r6/z3-wide.jpg",
+      "docs/shots/r6/z3-mid.jpg",
+      "docs/shots/r6/z3-close.jpg"
+    ],
+    "motion": "docs/shots/r6/z3-motion.jpg",
+    "scores": [
+      3,
+      4,
+      3,
+      3,
+      4,
+      4,
+      4,
+      4,
+      4,
+      3
+    ],
+    "note": "固体の壁として読める。鉱物が丸い粒として表面に並び、内部組織の自然さが足りない。"
+  },
+  {
+    "zone": 4,
+    "round": 1,
+    "views": [
+      "docs/shots/r1/z4-wide.jpg",
+      "docs/shots/r1/z4-mid.jpg",
+      "docs/shots/r1/z4-close.jpg"
+    ],
+    "motion": "docs/shots/r1/z4-motion.jpg",
+    "scores": [
+      2,
+      2,
+      2,
+      3,
+      3,
+      2,
+      3,
+      4,
+      4,
+      2
+    ],
+    "note": "赤い照明だけが上の層との差。高圧鉱物の組織を読めない。"
+  },
+  {
+    "zone": 4,
+    "round": 2,
+    "views": [
+      "docs/shots/r2/z4-wide.jpg",
+      "docs/shots/r2/z4-mid.jpg",
+      "docs/shots/r2/z4-close.jpg"
+    ],
+    "motion": "docs/shots/r2/z4-motion.jpg",
+    "scores": [
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      4,
+      4,
+      2
+    ],
+    "note": "赤い面の奥に進路は読めるが、高圧で変形する固体を読み取りにくい。"
+  },
+  {
+    "zone": 4,
+    "round": 3,
+    "views": [
+      "docs/shots/r3/z4-wide.jpg",
+      "docs/shots/r3/z4-mid.jpg",
+      "docs/shots/r3/z4-close.jpg"
+    ],
+    "motion": "docs/shots/r3/z4-motion.jpg",
+    "scores": [
+      3,
+      3,
+      3,
+      3,
+      4,
+      3,
+      3,
+      4,
+      4,
+      3
+    ],
+    "note": "進路と艇に距離感があるが、接写では暗い角礫と壁の境が分かりにくい。"
+  },
+  {
+    "zone": 4,
+    "round": 4,
+    "views": [
+      "docs/shots/r4/z4-wide.jpg",
+      "docs/shots/r4/z4-mid.jpg",
+      "docs/shots/r4/z4-close.jpg"
+    ],
+    "motion": "docs/shots/r4/z4-motion.jpg",
+    "scores": [
+      3,
+      3,
+      3,
+      3,
+      4,
+      3,
+      3,
+      4,
+      4,
+      3
+    ],
+    "note": "固体の色と地面は読める。圧縮された層の輪郭と照明を強めたい。"
+  },
+  {
+    "zone": 4,
+    "round": 5,
+    "views": [
+      "docs/shots/r5/z4-wide.jpg",
+      "docs/shots/r5/z4-mid.jpg",
+      "docs/shots/r5/z4-close.jpg"
+    ],
+    "motion": "docs/shots/r5/z4-motion.jpg",
+    "scores": [
+      3,
+      3,
+      3,
+      4,
+      4,
+      3,
+      4,
+      4,
+      4,
+      3
+    ],
+    "note": "折れ曲がる層の輪郭が明瞭。手前の縞は規則的で、実物を推測する余地が大きい。"
+  },
+  {
+    "zone": 4,
+    "round": 6,
+    "views": [
+      "docs/shots/r6/z4-wide.jpg",
+      "docs/shots/r6/z4-mid.jpg",
+      "docs/shots/r6/z4-close.jpg"
+    ],
+    "motion": "docs/shots/r6/z4-motion.jpg",
+    "scores": [
+      3,
+      3,
+      3,
+      4,
+      4,
+      3,
+      4,
+      4,
+      4,
+      3
+    ],
+    "note": "褶曲の方向は明瞭。暗い標本と壁に色差が少なく、縞の厚さも均一に見える。"
+  },
+  {
+    "zone": 5,
+    "round": 1,
+    "views": [
+      "docs/shots/r1/z5-wide.jpg",
+      "docs/shots/r1/z5-mid.jpg",
+      "docs/shots/r1/z5-close.jpg"
+    ],
+    "motion": "docs/shots/r1/z5-motion.jpg",
+    "scores": [
+      2,
+      3,
+      2,
+      3,
+      3,
+      3,
+      3,
+      4,
+      4,
+      3
+    ],
+    "note": "水面の明るい筋から流れを読めるが、赤い洞窟に見える。"
+  },
+  {
+    "zone": 5,
+    "round": 2,
+    "views": [
+      "docs/shots/r2/z5-wide.jpg",
+      "docs/shots/r2/z5-mid.jpg",
+      "docs/shots/r2/z5-close.jpg"
+    ],
+    "motion": "docs/shots/r2/z5-motion.jpg",
+    "scores": [
+      2,
+      3,
+      2,
+      3,
+      3,
+      3,
+      3,
+      4,
+      4,
+      3
+    ],
+    "note": "海を広げて渦が見えた。水面の端が背景の橙一色に切れる。"
+  },
+  {
+    "zone": 5,
+    "round": 3,
+    "views": [
+      "docs/shots/r3/z5-wide.jpg",
+      "docs/shots/r3/z5-mid.jpg",
+      "docs/shots/r3/z5-close.jpg"
+    ],
+    "motion": "docs/shots/r3/z5-motion.jpg",
+    "scores": [
+      2,
+      3,
+      2,
+      3,
+      3,
+      3,
+      3,
+      4,
+      4,
+      3
+    ],
+    "note": "うずは動くが水面の端と平らな橙色の背景が見え、広がりが失われる。"
+  },
+  {
+    "zone": 5,
+    "round": 4,
+    "views": [
+      "docs/shots/r4/z5-wide.jpg",
+      "docs/shots/r4/z5-mid.jpg",
+      "docs/shots/r4/z5-close.jpg"
+    ],
+    "motion": "docs/shots/r4/z5-motion.jpg",
+    "scores": [
+      3,
+      3,
+      2,
+      3,
+      3,
+      3,
+      3,
+      4,
+      4,
+      3
+    ],
+    "note": "渦の流れは変わったが、光沢の帯が均質。果ての平面が目立つ。"
+  },
+  {
+    "zone": 5,
+    "round": 5,
+    "views": [
+      "docs/shots/r5/z5-wide.jpg",
+      "docs/shots/r5/z5-mid.jpg",
+      "docs/shots/r5/z5-close.jpg"
+    ],
+    "motion": "docs/shots/r5/z5-motion.jpg",
+    "scores": [
+      3,
+      3,
+      3,
+      3,
+      4,
+      4,
+      4,
+      4,
+      4,
+      3
+    ],
+    "note": "遠景に流動の筋が伸び、以前の有限な水面の端は消えた。寄りは光の帯が均質。"
+  },
+  {
+    "zone": 5,
+    "round": 6,
+    "views": [
+      "docs/shots/r6/z5-wide.jpg",
+      "docs/shots/r6/z5-mid.jpg",
+      "docs/shots/r6/z5-close.jpg"
+    ],
+    "motion": "docs/shots/r6/z5-motion.jpg",
+    "scores": [
+      3,
+      3,
+      3,
+      3,
+      4,
+      4,
+      4,
+      4,
+      3,
+      3
+    ],
+    "note": "色と流れで液体と分かる。光の帯が平滑で、寄りでは液体金属の重さと反射が弱い。明るい背景で予想表示の対比も弱い。"
+  },
+  {
+    "zone": 6,
+    "round": 1,
+    "views": [
+      "docs/shots/r1/z6-wide.jpg",
+      "docs/shots/r1/z6-mid.jpg",
+      "docs/shots/r1/z6-close.jpg"
+    ],
+    "motion": "docs/shots/r1/z6-motion.jpg",
+    "scores": [
+      2,
+      3,
+      2,
+      3,
+      3,
+      2,
+      3,
+      4,
+      4,
+      2
+    ],
+    "note": "金の壁は輝く一方、白い角柱と周辺の面が同じ明るさになる。"
+  },
+  {
+    "zone": 6,
+    "round": 2,
+    "views": [
+      "docs/shots/r2/z6-wide.jpg",
+      "docs/shots/r2/z6-mid.jpg",
+      "docs/shots/r2/z6-close.jpg"
+    ],
+    "motion": "docs/shots/r2/z6-motion.jpg",
+    "scores": [
+      3,
+      3,
+      3,
+      3,
+      4,
+      4,
+      3,
+      4,
+      4,
+      3
+    ],
+    "note": "柱で固体を表現。明暗が少なく、岩と結晶で材質の差が弱い。"
+  },
+  {
+    "zone": 6,
+    "round": 3,
+    "views": [
+      "docs/shots/r3/z6-wide.jpg",
+      "docs/shots/r3/z6-mid.jpg",
+      "docs/shots/r3/z6-close.jpg"
+    ],
+    "motion": "docs/shots/r3/z6-motion.jpg",
+    "scores": [
+      3,
+      3,
+      3,
+      3,
+      4,
+      4,
+      3,
+      4,
+      4,
+      3
+    ],
+    "note": "結晶の明暗面は強いが尖った柱が反復し、金属の割れ目が乏しい。"
+  },
+  {
+    "zone": 6,
+    "round": 4,
+    "views": [
+      "docs/shots/r4/z6-wide.jpg",
+      "docs/shots/r4/z6-mid.jpg",
+      "docs/shots/r4/z6-close.jpg"
+    ],
+    "motion": "docs/shots/r4/z6-motion.jpg",
+    "scores": [
+      3,
+      3,
+      3,
+      3,
+      4,
+      4,
+      3,
+      4,
+      4,
+      3
+    ],
+    "note": "結晶が重なって奥行きはある。地上の水晶に似た輪郭が多い。"
+  },
+  {
+    "zone": 6,
+    "round": 5,
+    "views": [
+      "docs/shots/r5/z6-wide.jpg",
+      "docs/shots/r5/z6-mid.jpg",
+      "docs/shots/r5/z6-close.jpg"
+    ],
+    "motion": "docs/shots/r5/z6-motion.jpg",
+    "scores": [
+      3,
+      4,
+      3,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      3
+    ],
+    "note": "割れ面に段があり固体として読めるが、結晶が同じ角度で並びがち。"
+  },
+  {
+    "zone": 6,
+    "round": 6,
+    "views": [
+      "docs/shots/r6/z6-wide.jpg",
+      "docs/shots/r6/z6-mid.jpg",
+      "docs/shots/r6/z6-close.jpg"
+    ],
+    "motion": "docs/shots/r6/z6-motion.jpg",
+    "scores": [
+      3,
+      4,
+      3,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      3
+    ],
+    "note": "板の重なりと発光の奥行きは読める。割れ面の反復と画面上の巨大な結晶寸法は仮の表現。"
+  }
+]

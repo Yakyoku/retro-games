@@ -1,10 +1,16 @@
 {
+  "frame": {
+    "renderer": "ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL ES 3.2)",
+    "calls": 22,
+    "triangles": 135226,
+    "points": 220
+  },
   "size": [
     960,
     540
   ],
   "xr": false,
   "vrButtonHidden": true,
-  "stats": "45 fps 19 draws 128582 tris 36% / gate 94% ",
+  "stats": "56 fps 22 draws 135226 tris 36% / gate 94% ",
   "errors": []
 }

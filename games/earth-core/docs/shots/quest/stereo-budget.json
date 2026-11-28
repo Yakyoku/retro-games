@@ -1,5 +1,5 @@
 {
-  "render": "Chromium / SwiftShader / synthetic stereo views 2 \u00d7 320 \u00d7 320",
+  "render": "Chromium / ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL ES 3.2) / synthetic stereo views 2 \u00d7 320 \u00d7 320",
   "diorama": {
     "calls": 38,
     "triangles": 31896,
@@ -7,33 +7,33 @@
   },
   "cockpit": [
     {
-      "calls": 28,
-      "triangles": 205872,
+      "calls": 34,
+      "triangles": 198472,
       "points": 440
     },
     {
-      "calls": 26,
-      "triangles": 125264,
+      "calls": 30,
+      "triangles": 125552,
       "points": 440
     },
     {
-      "calls": 26,
-      "triangles": 116816,
+      "calls": 30,
+      "triangles": 128112,
       "points": 440
     },
     {
       "calls": 24,
-      "triangles": 109904,
+      "triangles": 77216,
       "points": 440
     },
     {
       "calls": 18,
-      "triangles": 46352,
+      "triangles": 23776,
       "points": 440
     },
     {
-      "calls": 26,
-      "triangles": 116816,
+      "calls": 24,
+      "triangles": 63908,
       "points": 440
     }
   ],

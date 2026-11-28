@@ -24,13 +24,14 @@ function glowTexture(){
 }
 export function createView(canvas,{quest=false}={}){
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:true});
+ renderer.shadowMap.enabled=!quest;renderer.shadowMap.type=T.PCFSoftShadowMap;
  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(47,1,.045,100);
- scene.fog=new T.FogExp2(0x48605f,.052);scene.background=scene.fog.color;scene.environment=studio(renderer);scene.environmentIntensity=.61;
+ scene.fog=new T.FogExp2(0x48605f,.052);scene.background=scene.fog.color;scene.environment=studio(renderer);scene.environmentIntensity=.49;
  const earth=makeWorld(quest),world=earth.group,craft=makeCraft(),tex=glowTexture();scene.add(world,craft);
- const sky=new T.HemisphereLight(0xb8e1e0,0x947152,1.03);scene.add(sky);
- const key=new T.DirectionalLight(0xffddba,2.45);key.position.set(-3,7,5);scene.add(key);
- const fills=[[0xffc781,88,-2.5,1.8,2],[0xa0d6cd,180,1,1.2,-12],[0xffddab,60,3,1,-3],[0x9bbec3,165,-2,2,-24]];
+ const sky=new T.HemisphereLight(0xb8e1e0,0x6b564b,.53);scene.add(sky);
+ const key=new T.DirectionalLight(0xffddba,2.45);key.position.set(-4,5,-2);key.target.position.set(.6,-1,-4);scene.add(key,key.target);key.castShadow=!quest;Object.assign(key.shadow.camera,{left:-9,right:9,top:9,bottom:-9,near:.1,far:26});key.shadow.mapSize.set(1024,1024);key.shadow.normalBias=.033;key.shadow.bias=-.00022;craft.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;}});
+ const fills=[[0xffc781,30,-2.5,1.8,2],[0xa0d6cd,105,1,1.2,-12],[0xffddab,29,3,1,-3],[0x9bbec3,110,-2,2,-24]];
  const lights=fills.map(([c,p,x,y,z])=>{const l=new T.PointLight(c,p,24);l.position.set(x,y,z);world.add(l);return l;});
  const glowMat=new T.SpriteMaterial({map:tex,color:0xbceae4,transparent:true,opacity:.42,depthWrite:false,blending:T.AdditiveBlending});
  const haze=new T.Sprite(glowMat);haze.position.set(.9,1.8,-20);haze.scale.set(13,7,1);world.add(haze);
@@ -50,7 +51,7 @@ export function createView(canvas,{quest=false}={}){
    sky.color.setHex(zone<2?0xc7e5e3:palette[4]);key.color.setHex(zone<3?0xffe5c9:0xffdbb4);
    lights[1].color.setHex(palette[4]);lights[3].color.setHex(palette[4]);glowMat.color.setHex(palette[4]);prev=zone;
   }
-  key.intensity=gentle?2.45:1.95;renderer.toneMappingExposure=gentle?1.10:.94;
+  key.intensity=gentle?1.87:1.55;renderer.toneMappingExposure=gentle?1.02:.89;
   const drift=Math.sin(time*.83),bob=Math.sin(time*1.35+.2);
   craft.position.set(-1.02+steerX*.49, -.38+bob*.055+steerY*.31,-.09+Math.cos(time*.5)*.075);
   craft.rotation.set(.014*drift-steerY*.06,.70+steerX*.1+.025*drift,.016*bob+steerY*.07);

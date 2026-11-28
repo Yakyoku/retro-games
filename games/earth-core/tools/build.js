@@ -6,7 +6,7 @@ execFileSync(process.execPath,['tools/build-progress.js'],{stdio:'inherit'});
 const three=existsSync('node_modules/three')?'node_modules/three':process.env.THREE_DIR || '../../node_modules/three';
 rmSync('dist',{recursive:true,force:true});
 mkdirSync('dist/tools',{recursive:true});
-for(const name of [...readdirSync('.').filter(p=>p.endsWith('.html')),'shared','assets','docs','progress','experiments','netlify-site.json','tools/preview-facts.html']){
+for(const name of [...readdirSync('.').filter(p=>p.endsWith('.html')),'shared','assets','docs','progress','experiments','netlify-site.json','tools/preview-xr.html','tools/preview-facts.html']){
  if(existsSync(name))cpSync(name,'dist/'+name,{recursive:true});
 }
 mkdirSync('dist/vendor',{recursive:true});

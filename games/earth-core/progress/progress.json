@@ -1,7 +1,7 @@
 {
   "title": "地球のまんなかへ",
-  "stage": "素材の制作・事実の調査",
-  "updatedAt": "2026-11-28T14:34:01.799909+00:00",
+  "stage": "六つの層の撮影・VR の動作検証",
+  "updatedAt": "2026-11-28T14:37:21.904114+00:00",
   "tools": [
     "Codex",
     "Three.js",
@@ -72,7 +72,7 @@
       "description": "地層や化石を艇のライトで照らし、地下水を調べる。",
       "weight": 10,
       "link": "../experiments/01-pc/",
-      "status": "未着手",
+      "status": "作業中",
       "date": null
     },
     {
@@ -81,7 +81,7 @@
       "description": "岩の粒とマグマを見比べ、深い掘削孔の底を通過する。",
       "weight": 8,
       "link": "../experiments/01-pc/",
-      "status": "未着手",
+      "status": "作業中",
       "date": null
     },
     {
@@ -90,7 +90,7 @@
       "description": "かんらん岩を採り、固い岩がゆっくり動く時間を考える。",
       "weight": 6,
       "link": "../experiments/01-pc/",
-      "status": "未着手",
+      "status": "作業中",
       "date": null
     },
     {
@@ -99,7 +99,7 @@
       "description": "高圧で変わる岩を観察し、核との境を探る。",
       "weight": 6,
       "link": "../experiments/01-pc/",
-      "status": "未着手",
+      "status": "作業中",
       "date": null
     },
     {
@@ -108,7 +108,7 @@
       "description": "液体の鉄に波を送り、地球の磁場と流れの関係を探る。",
       "weight": 7,
       "link": "../experiments/01-pc/",
-      "status": "未着手",
+      "status": "作業中",
       "date": null
     },
     {
@@ -117,7 +117,7 @@
       "description": "固体の内核を訪れ、地上の現象と地球内部を結びつける。",
       "weight": 6,
       "link": "../experiments/01-pc/",
-      "status": "未着手",
+      "status": "作業中",
       "date": null
     },
     {
@@ -126,7 +126,7 @@
       "description": "予想を書き、写真を撮り、発見を図鑑に残して次回に引き継ぐ。",
       "weight": 7,
       "link": "../experiments/01-pc/",
-      "status": "未着手",
+      "status": "作業中",
       "date": null
     },
     {
@@ -135,7 +135,7 @@
       "description": "四つの音楽と機械音を試聴し、波形と音量を調べる。",
       "weight": 4,
       "link": "../sound-test.html",
-      "status": "未着手",
+      "status": "作業中",
       "date": null
     },
     {
@@ -153,7 +153,7 @@
       "description": "操縦席から見回し、向きを段階的に変えて進む。",
       "weight": 6,
       "link": "../experiments/02-quest3/",
-      "status": "未着手",
+      "status": "作業中",
       "date": null
     },
     {
@@ -162,7 +162,7 @@
       "description": "三つの構図と動きを見直し、操作と描画量を検査する。",
       "weight": 7,
       "link": "../experiments/01-pc/?debug=1",
-      "status": "未着手",
+      "status": "作業中",
       "date": null
     }
   ],
@@ -804,6 +804,8 @@
     }
   ],
   "history": [
+    "11月28日　模擬入力で VR の二つの見方を切り替え、両眼表示を撮影。",
+    "11月28日　PC の進行・撮影・図鑑と WebXR 非対応時の画面を組み込み、ブラウザで検査を開始。",
     "11月28日　ブラウザで位置と反響を加えた最終出力を解析。",
     "11月28日　断面模型を平面プレビューで撮影し、描画量を計測。",
     "11月28日　音楽、環境音、効果音を数値で検査し、波形と周波数の分布を掲載。",
@@ -858,6 +860,21 @@
       "label": "VR 断面模型の平面プレビュー",
       "src": "docs/shots/quest/diorama.png",
       "note": "Chromium のソフトウェア描画、960 × 700。描画命令 18、三角形 15,946、粒子 0。直径 1 m の模型では深さ 40 km が約 3.14 mm。左右の目に表示する実機の負荷・見え方は未確認。"
+    },
+    {
+      "label": "Quest 版を平面で開いたとき",
+      "src": "docs/shots/quest/fallback.png",
+      "note": "WebXR のない Chromium で、VR ボタンが非表示のまま通常のゲームを起動。960 × 540で描画命令19、三角形128,582。"
+    },
+    {
+      "label": "ジオラマの両眼表示（模擬入力）",
+      "src": "docs/shots/quest/diorama-stereo.png",
+      "note": "640 × 320。Chromium で左右の目とコントローラーの入力を模擬し、B メニューから切替。実機の見え方とフレームレートは未確認。"
+    },
+    {
+      "label": "のりこみ視点の両眼表示（模擬入力）",
+      "src": "docs/shots/quest/cockpit-stereo.png",
+      "note": "640 × 320。Chromium で左右の目とコントローラーの入力を模擬し、B メニューから切替。最浅層の両眼合計は描画命令28、三角形205,872、粒子440。実機の見え方とフレームレートは未確認。"
     }
   ]
 }

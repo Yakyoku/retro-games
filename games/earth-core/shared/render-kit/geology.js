@@ -74,8 +74,8 @@ function water(quest){
  float w=noise(vec2(p.x*1.3+t,p.y*5.2))+.45*noise(vec2(p.x*4.,p.y*13.+t));
  float ripple=.5+.5*sin((d*2.8+2.*a+w*.65-t)*3.);
  float reflection=smoothstep(.59,1.12,w)*(.35+.65*pow(ripple,4.));
- vec3 col=mix(cold*.35,cold*1.8,reflection)+warm*.9*pow(reflection,2.3);
- if(liquid>.01){float bands=.5+.5*sin(d*2.+a*2.-t+w*.38);col=mix(vec3(.20,.046,.012),vec3(1.25,.47,.09),pow(bands,1.35)) + vec3(3.5,1.9,.7)*pow(ripple,13.)*(.25+reflection);}
+ vec3 col=mix(vec3(.015,.067,.061),vec3(.08,.21,.195),reflection)+vec3(.48,.49,.35)*pow(reflection,4.);
+ if(liquid>.01){float bands=.5+.5*sin(d*2.+a*2.-t+w*.38);float flowing=noise(vec2(d*1.8+sin(a*4.-t),a*6.+t*.3));col=mix(vec3(.22,.062,.023),vec3(1.14,.53,.16),.25+.75*flowing)+vec3(2.5,1.15,.4)*pow(bands,6.)*(.45+.55*flowing)+vec3(3.8,2.7,1.6)*pow(ripple,20.)*(.22+reflection);}
  gl_FragColor=vec4(col,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
@@ -85,16 +85,19 @@ function water(quest){
 export function makeWorld(quest){
  const group=new T.Group(),rng=random(193);const wall=scan('rock_face'),boulder=scan('rock_boulder_cracked'),floor=scan('rock_ground_02');
  boulder.vertexColors=false;floor.vertexColors=false;
- group.add(cave(wall,quest));
+ const tunnel=cave(wall,quest);group.add(tunnel);
  const s=new T.Object3D(), geo=new T.IcosahedronGeometry(1,quest?2:3);
  const pp=geo.attributes.position;
  for(let i=0;i<pp.count;i++){const x=pp.getX(i),y=pp.getY(i),z=pp.getZ(i),h=1+.12*Math.sin(x*8+z*3)*Math.cos(y*7)+.08*Math.sin(z*8+y*3);pp.setXYZ(i,x*h,y*h,z*h);}
  geo.computeVertexNormals();
+ const original={map:boulder.map,normal:boulder.normalMap,wall:wall.map,wallN:wall.normalMap};
+ for(const tex of [boulder.map,boulder.normalMap,boulder.roughnessMap])tex.repeat.set(2.5,2.3);
+ const minerals=[0,1,2].map(i=>['','-normal'].map((suffix,j)=>{const tex=loader.load(new URL('../../assets/geology/mineral-'+i+suffix+'.webp',import.meta.url).href);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(2.3,2.3);tex.anisotropy=4;if(!j)tex.colorSpace=T.SRGBColorSpace;return tex;}));
  const rocks=new T.InstancedMesh(geo,boulder,quest?154:260);
  for(let i=0;i<rocks.count;i++){
- const z=10-rng()*49,side=rng()<.5?-1:1,near=i%3===0,size=near?.2+rng()*.76:.9+rng()*2.1;
+ const z=10-rng()*49,side=rng()<.5?-1:1,near=i%3===0,size=near?.2+rng()*.76:.70+rng()*1.5;
  s.position.set(center(z)+side*(near?2.3+rng()*3.9:ellipse(z)*(.74+rng()*.29)),-2.15+(near?0:rng()*1.5),z);
- s.rotation.set(rng()*.6,rng()*5,.18+rng()*.5);s.scale.set(size*(1.4+rng()),size*(.36+rng()*.45),size*(.7+rng()));s.updateMatrix();rocks.setMatrixAt(i,s.matrix);
+ s.rotation.set(rng()*.6,rng()*5,.18+rng()*.5);s.scale.set(size*(1.25+rng()),size*(.28+rng()*.34),size*(.69+rng()*.75));s.updateMatrix();rocks.setMatrixAt(i,s.matrix);
  rocks.setColorAt(i,new T.Color().setScalar(.72+rng()*.36));
  }
  group.add(rocks);
@@ -110,24 +113,29 @@ export function makeWorld(quest){
  s.rotation.set((rng()-.5)*.74,rng()*6,(rng()-.5)*.9);s.updateMatrix();crystals.setMatrixAt(i,s.matrix);
  crystals.setColorAt(i,new T.Color().setScalar(.6+rng()*.5));}
  group.add(crystals);
- const form=[];for(let i=0;i<18;i++){let f=i/17;form.push(new T.Vector2(.002+.29*f**1.7+.025*Math.pow(f, .5)*Math.sin(i*2.1),f));}
- const stal=new T.InstancedMesh(new T.LatheGeometry(form,10),calcite,quest?85:145);
- for(let i=0;i<stal.count;i++){const z=8-rng()*45,x=(rng()-.5)*10,ceil=4.9*Math.sqrt(clamp(1-(x/ellipse(z))**2,0,1))-.35,len=.69+rng()**2*3.1;
- s.position.set(center(z)+x,ceil-len,z);s.rotation.set((rng()-.5)*.21,rng()*6,(rng()-.5)*.15);s.scale.set(len*.74,len,len*.84);s.updateMatrix();stal.setMatrixAt(i,s.matrix);}
+ const columns=new T.InstancedMesh(crystalGeometry(),crystalMat,quest?100:180);
+ for(let i=0;i<columns.count;i++){const z=8-rng()*36,side=i%2?1:-1,h=1.1+rng()**2*5.4;s.position.set(center(z)+side*(3.4+rng()*2.7),-2.13,z);s.rotation.set((rng()-.5)*.86,rng()*6,side*(.27+rng()*.78));s.scale.set(.36+rng()*1.6,h,.25+rng()*.95);s.updateMatrix();columns.setMatrixAt(i,s.matrix);columns.setColorAt(i,new T.Color().setRGB(.71+rng()*.27,.65+rng()*.22,.53+rng()*.18));}
+ group.add(columns);
+ const form=[];for(let i=0;i<18;i++){let f=i/17;form.push(new T.Vector2(.008+.37*f**2.15+.025*f*Math.sin(i*.67),f));}
+ const stal=new T.InstancedMesh(new T.LatheGeometry(form,10),calcite,quest?60:94);
+ for(let i=0;i<stal.count;i++){const z=8-rng()*45,x=(rng()-.5)*10,ceil=4.9*Math.sqrt(clamp(1-(x/ellipse(z))**2,0,1))-.35,len=.43+rng()**2*2.9;
+ s.position.set(center(z)+x,ceil-len,z);s.rotation.set((rng()-.5)*.21,rng()*6,(rng()-.5)*.15);s.scale.set(len*(.54+rng()*.6),len,len*(.4+rng()*.71));s.updateMatrix();stal.setMatrixAt(i,s.matrix);}
  group.add(stal);
  const fossil=new T.Mesh(shell(),new T.MeshPhysicalMaterial({color:0xf1cd92,roughness:.51,metalness:.15,vertexColors:true,side:T.DoubleSide}));
  fossil.position.set(2.63,-.42,-2.9);fossil.rotation.set(-.18,-.46,-.58);fossil.scale.setScalar(.92);group.add(fossil);
  const sampleRock=new T.Mesh(geo,boulder);sampleRock.scale.set(1.28,1.17,.87);sampleRock.position.set(2.87,-.94,-3.67);group.add(sampleRock);
  const sample=new T.Mesh(crystalGeometry(),crystalMat);sample.position.set(2.53,-.62,-3.21);sample.scale.set(.92,1.15,.8);sample.rotation.z=-.25;group.add(sample);
- const fluid=water(quest);group.add(fluid);
- return {group,fluid,fossil,sample,zone(i){
- const p=skins[i];wall.color.setHex(p[0]);boulder.color.setHex(p[0]);floor.color.setHex(p[0]);crystalMat.color.setHex(p[4]);
+ const fluid=water(quest);group.add(fluid); for(const m of [rocks,shelf,stal,columns,crystals,sampleRock,sample,fossil]){m.castShadow=true;m.receiveShadow=true;}tunnel.receiveShadow=true;
+ return {group,fluid,fossil,sample,layers:{cliff:tunnel,boulder:rocks,floor:shelf,fossil,stal,prism:crystals,column:columns,water:fluid,sample},zone(i){
+ const p=skins[i],material=i>=1&&i<=3?minerals[i-1]:null;
+ wall.map=material?.[0]||original.wall;wall.normalMap=material?.[1]||original.wallN;boulder.map=material?.[0]||original.map;boulder.normalMap=material?.[1]||original.normal;
+ wall.color.setHex(material?0xb2aba1:p[0]);boulder.color.setHex(material?0xafa799:i===0?0x968677:p[0]);floor.color.setHex(p[0]);crystalMat.color.setHex(p[4]);
  const iron=i>=4;wall.metalness=iron?.8:.06;wall.roughness=iron?.43:.93;
  wall.emissive.setHex(p[3]);wall.emissiveIntensity=iron?.27:.025;
  boulder.metalness=iron?.81:.12;boulder.roughness=iron?.34:.86;
- stal.visible=i===0;crystals.visible=i===2||i===5;rocks.visible=i!==4;shelf.visible=i!==4;
+ stal.visible=i===0;crystals.visible=i===2;columns.visible=i===5;crystalMat.metalness=i===5?.92:.33;crystalMat.roughness=i===5?.27:.35;rocks.visible=i!==4&&i!==5;shelf.visible=i!==4;tunnel.visible=i!==4;
  fossil.visible=i===0;sample.visible=i!==0&&i!==4;sampleRock.visible=i!==4;
- fluid.visible=i===0||i===1||i===4;fluid.position.y=i===4?-1.21:-2.06;
+ fluid.visible=i===0||i===1||i===4;fluid.position.y=i===4?-.98:-1.92;
  fluid.material.uniforms.liquid.value=i===4?1:i===1?.8:0; fluid.material.uniforms.cold.value.setHex(p[1]);
  }};
 }

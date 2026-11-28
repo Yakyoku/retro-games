@@ -1,0 +1,41 @@
+{
+  "render": "Chromium / SwiftShader / synthetic stereo views 2 \u00d7 320 \u00d7 320",
+  "diorama": {
+    "calls": 38,
+    "triangles": 31896,
+    "points": 0
+  },
+  "cockpit": [
+    {
+      "calls": 28,
+      "triangles": 205872,
+      "points": 440
+    },
+    {
+      "calls": 26,
+      "triangles": 125264,
+      "points": 440
+    },
+    {
+      "calls": 26,
+      "triangles": 116816,
+      "points": 440
+    },
+    {
+      "calls": 24,
+      "triangles": 109904,
+      "points": 440
+    },
+    {
+      "calls": 18,
+      "triangles": 46352,
+      "points": 440
+    },
+    {
+      "calls": 26,
+      "triangles": 116816,
+      "points": 440
+    }
+  ],
+  "errors": []
+}

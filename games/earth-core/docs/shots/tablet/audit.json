@@ -1,0 +1,22 @@
+{
+  "touchEmulation": true,
+  "hardwareVerified": false,
+  "deviceScaleFactor": 0.35,
+  "viewports": [
+    [
+      1024,
+      768
+    ],
+    [
+      768,
+      1024
+    ]
+  ],
+  "sampleMask": 63,
+  "memoMask": 63,
+  "finished": true,
+  "reloadMatched": true,
+  "atlasPhotos": 6,
+  "touchInstruments": 5,
+  "runtimeErrors": []
+}

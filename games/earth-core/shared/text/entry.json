@@ -10,5 +10,6 @@
   "note": "この{作品|さくひん}は OpenAI Codex（クラウド）で{制作|せいさく}しました",
   "software": "{使用|しよう}モデルとソフト: Codex / Three.js / Web Audio",
   "made": "MADE WITH CODEX — 2026 {年|ねん} 11 {月|がつ}",
-  "quest": "Quest のブラウザでこのアドレスをひらきます。"
+  "quest": "Quest のブラウザでこのアドレスをひらきます。",
+  "tablet": "タブレットで{遊|あそ}ぶ"
 }

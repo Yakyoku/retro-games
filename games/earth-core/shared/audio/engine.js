@@ -21,6 +21,16 @@ function impulse(ctx,zone){
   }
   return ir;
 }
+async function loadTrack(ctx,id){
+  // Some tablet browsers decode AAC but cannot open an Ogg/Opus container.
+  const decode=async ext=>{
+    const res=await fetch(new URL(id+'.'+ext,mainUrl));
+    if(!res.ok)throw Error('Audio '+id+' '+res.status);
+    return ctx.decodeAudioData(await res.arrayBuffer());
+  };
+  try{return await decode('opus');}
+  catch{return decode('m4a');}
+}
 export class ExpeditionAudio {
   constructor(){this.zone=-1;this.volume=1;this.memory={};this.manual=null;this.serial=0;this.muteUntil=0;this.nextSound=0;this.nextDrill=0;this.discoveryEnd=0;this.fallbackBuffers=new Map();}
   start(){
@@ -63,10 +73,7 @@ export class ExpeditionAudio {
     });
     const ids=[...scores,...Array.from({length:6},(_,i)=>'air'+i)];
     this.tracks={};
-    const data=await Promise.all(ids.map(async id=>{
-      const res=await fetch(new URL(id+'.opus',mainUrl));if(!res.ok)throw Error('Audio '+id+' '+res.status);
-      return ctx.decodeAudioData(await res.arrayBuffer());
-    }));
+    const data=await Promise.all(ids.map(id=>loadTrack(ctx,id)));
     const start=ctx.currentTime+.055;
     ids.forEach((id,i)=>{
       const source=ctx.createBufferSource();source.buffer=data[i];source.loop=true;

@@ -47,14 +47,26 @@ export function createView(canvas,{quest=false}={}){
  const shadow=new T.Mesh(new T.PlaneGeometry(4.7,2.5),new T.MeshBasicMaterial({map:tex,color:0,transparent:true,opacity:.68,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.set(-.95,-2.01,0);world.add(shadow);
  const optics=quest?null:makeOptics(renderer,camera);
  const eye=new T.Vector3(),look=new T.Vector3();let prev=-1;
- function update({zone=0,time=0,speed=0,steerX=0,steerY=0,sonar=-1,angle=0,focus=0,shot=null,gentle=true,depth=0}={}){
+ function update({zone=0,time=0,speed=0,steerX=0,steerY=0,sonar=-1,angle=0,focus=0,shot=null,gentle=true,depth=0,lampBearing=null}={}){
   zone=Math.max(0,Math.min(5,zone|0));
   if(zone!==prev){
    earth.zone(zone);const palette=skins[zone];scene.fog.color.setHex(palette[3]);scene.fog.density=zone===4?.061:.047;
    sky.color.setHex(zone<2?0xc7e5e3:palette[4]);key.color.setHex(zone<3?0xffe5c9:0xffdbb4);
    lights[1].color.setHex(palette[4]);lights[3].color.setHex(palette[4]);glowMat.color.setHex(palette[4]);prev=zone;
   }
-  key.intensity=gentle?1.87:1.55;renderer.toneMappingExposure=gentle?1.02:.89;
+  const examining=lampBearing!==null;
+  key.intensity=examining?2.45:gentle?1.87:1.55;
+  renderer.toneMappingExposure=examining?.95:gentle?1.02:.89;
+  if(examining){
+   const azimuth=lampBearing*Math.PI/180, target=earth.fossil.position;
+   key.target.position.copy(target);
+   key.position.set(target.x+4*Math.sin(azimuth),target.y+1.4,target.z+3*Math.cos(azimuth));
+   lights[2].position.set(target.x+1.3*Math.sin(azimuth),target.y+.20,target.z+.85*Math.cos(azimuth));
+   lights[2].intensity=8;sky.intensity=.22;
+  }else{
+   key.position.set(-4,5,-2);key.target.position.set(.6,-1,-4);
+   lights[2].position.set(3,1,-3);lights[2].intensity=29;sky.intensity=.53;
+  }
   const drift=Math.sin(time*.83),bob=Math.sin(time*1.35+.2);
   craft.position.set(-1.02+steerX*.49, -.38+bob*.055+steerY*.31,-.09+Math.cos(time*.5)*.075);
   craft.rotation.set(.014*drift-steerY*.06,.70+steerX*.1+.025*drift,.016*bob+steerY*.07);
@@ -66,11 +78,13 @@ export function createView(canvas,{quest=false}={}){
   world.position.z=shot?0:travel*4.4;
   pulse.visible=sonar>=0&&sonar<=1;if(pulse.visible){pulse.position.set(.47,-.1,-1-sonar*7);pulse.scale.setScalar(.23+4.4*sonar);pulse.material.opacity=.55*Math.sin(Math.PI*sonar);}
   const view=shot||'play';
-  if(view==='wide'){eye.set(3,1.9,8.9);look.set(-.19,-.42,-3.4);camera.fov=48;}
+  if(view==='fossil'){
+   const f=earth.fossil.position;eye.set(f.x-.66,f.y+.28,f.z+3.2);look.set(f.x,f.y-(camera.aspect<1?.52:.35),f.z);camera.fov=camera.aspect<1?49:40;
+  }else if(view==='wide'){eye.set(3,1.9,8.9);look.set(-.19,-.42,-3.4);camera.fov=48;}
   else if(view==='mid'){eye.set(1,.76,4.9);look.set(-.31,-.33,-1.2);camera.fov=42;}
   else if(view==='close'){eye.set(.94,.17,zone===4?1.7:1.95);look.set(2.55,zone===4?-1.2:-.49,-3.2);camera.fov=30;}
   else {eye.set(2.05+angle*2.7,.91+steerY*.16,5.85-focus*.81);look.set(-.04+steerX*.34,-.31+steerY*.26,-3.45);camera.fov=46;}
-  if(camera.aspect<1.1&&view!=='close'){
+  if(camera.aspect<1.1&&view!=='close'&&view!=='fossil'){
    // Keep both the craft and the starboard specimen in a tall viewport.
    const narrow=1.1-camera.aspect;look.x+=.93*narrow;look.z+=.8*narrow;
    eye.z+=2.2*narrow;camera.fov=2*T.MathUtils.radToDeg(Math.atan(Math.tan(T.MathUtils.degToRad(camera.fov*.5))*Math.min(2.45,1.27/camera.aspect)));

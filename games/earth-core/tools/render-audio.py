@@ -89,7 +89,13 @@ def loud(x):
     return float(re.findall(r'I:\s+([-\d.]+) LUFS',p.stderr.decode())[-1])
 def level(x,lufs):
     return x*min(10**((lufs-loud(x))/20),.91/np.max(abs(x)))
+def encode_aac(x,id):
+    sp.run(['ffmpeg','-loglevel','error','-y','-f','f32le','-ar',str(SR),'-ac','2','-i','-',
+            '-c:a','aac','-b:a','160k','-movflags','+faststart',str(ASSETS/(id+'.m4a'))],
+           input=x.astype('<f4').tobytes(),check=True)
+
 def encode(x,id):
+    encode_aac(x,id)
     path=ASSETS/(id+'.opus')
     sp.run(['ffmpeg','-loglevel','error','-y','-f','f32le','-ar',str(SR),'-ac','2','-i','-','-c:a','libopus','-b:a','112k','-vbr','on',str(path)],input=x.astype('<f4').tobytes(),check=True)
     raw=sp.check_output(['ffmpeg','-loglevel','error','-i',str(path),'-f','f32le','-ac','2','-ar',str(SR),'-'])

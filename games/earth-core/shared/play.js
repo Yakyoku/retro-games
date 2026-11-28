@@ -1,3 +1,5 @@
+import {installObservations} from './observations.js';
+import {attachLoupe} from './render-kit/thin-section.js';
 import {BOUNDS,STEP,createState,tick,position,temperature,pressure,neededTool,hasSample,scan,collect,serialize,restore} from './game-core.js';
 const $=id=>document.getElementById(id);
 const earthColors=['#987956','#dcc4a0','#91a46c','#a45f48','#f1a355','#e8d5a6'];
@@ -29,6 +31,9 @@ async function main(){
   const [w,zones,facts,{createView},{createAudio},{installXR}]=await Promise.all([get('text/play.json'),get('zones/zones.json'),get('facts/facts.json'),import('./render-kit/view.js'),import('./audio/audio.js'),import('./xr.js')]);
   const t=id=>ruby(w[id]), btn=(id,txt,cls='')=>'<button id="'+id+'" class="'+cls+'">'+t(txt)+'</button>';
   const p=new URLSearchParams(location.search), quest=document.body.hasAttribute('data-quest')||p.get('profile')==='quest'||/OculusBrowser|Quest/i.test(navigator.userAgent), review=p.has('review');
+  const tablet=!quest&&(document.body.hasAttribute('data-tablet')||matchMedia('(pointer: coarse)').matches);
+  document.body.classList.toggle('tablet-ui',tablet);
+  let cruising=false, activePointer=null;
   const state=restore(JSON.stringify(read('voyage',null))), config={volume:1,gentle:true,quality:'auto',camera:'chase',...read('settings',{})};
   let found=(read('collection',0)|state.samples)&63;
   const photos=read('photos',{}),input={drive:0,fast:false}, audio=createAudio();
@@ -37,7 +42,28 @@ async function main(){
   const write=(k,v)=>{try{localStorage.setItem(prefix+k,JSON.stringify(v));return true;}catch{notify('storage');return false;}};
   const save=()=>{if(started && !review)write('voyage',JSON.parse(serialize(state)));};
   document.body.insertAdjacentHTML('afterbegin','<canvas id="world"></canvas><div id="lens" aria-hidden="true"></div><div id="ui"><section class="zone chrome"><div class="eyebrow" id="layer"></div><h2 id="zone"></h2><small id="forecast"></small></section><nav class="topnav">'+btn('book','book')+btn('memo','memo')+btn('photo','photo')+btn('menu','menu')+'</nav><div id="reticle"></div><button id="specimen" hidden>◇　'+t('collect')+'</button><aside class="telemetry">'+disk()+'<div class="eyebrow">DEPTH / '+t('depth')+'</div><div class="number"><span id="depth"></span> <small>km</small></div><div class="compare" id="compare"></div><div class="meters"><span>'+t('temperature')+' <b id="temp"></b></span><span>'+t('pressure')+' <b id="pressure"></b></span></div><div class="layer-scale" title="0 – 6,371 km"><i id="marker"></i></div></aside><div id="toast" class="toast" hidden></div><div id="echograph" hidden><span class="eyebrow">SEISMOGRAM</span><canvas id="trace" width="246" height="56"></canvas></div><div id="ascent" hidden></div><div class="actions"><span class="pilot">'+t('drive')+'　/　'+t('click')+'</span><div class="controls">'+btn('scan','sonar')+btn('collect','collect')+btn('tool','cool')+btn('fast','fast')+'</div></div></div><section id="cover"><div class="cover-inner"><div class="eyebrow">FIELD EXPEDITION　/　'+t('series')+'</div><h1>'+t('title')+'</h1><div class="target"><b>'+t('titleDepth')+'</b> 6,371 km</div><p>'+t('fiction')+'</p><div class="cover-links">'+btn('start',state.elapsed&&!state.finished?'resume':'start','primary')+btn('vr','vr')+btn('title-book','book')+'<a class="btn" href="../../sound-test.html">'+t('audio')+'</a><a class="btn" href="../../">'+t('back')+'</a></div><footer>'+w.credits.map(ruby).join('<br>')+'</footer></div></section><div class="overlay" id="overlay" hidden><section id="sheet" role="dialog" aria-modal="true"></section></div><aside id="debug" hidden><output></output><select id="jump"></select></aside>');
+  if(tablet){
+    document.querySelector('.pilot').innerHTML=t('touchHint');
+    document.querySelector('.controls').insertAdjacentHTML('afterbegin',btn('cruise','touchCruise'));
+    $('cruise').onclick=()=>setCruise(!cruising);
+    setCruise(false);
+  }
+  function setCruise(on){
+    cruising=on;
+    if(!tablet)return;
+    $('cruise').setAttribute('aria-pressed',String(on));
+    $('cruise').innerHTML=(on?'Ⅱ　':'▷　')+t(on?'touchBrake':'touchCruise');
+  }
   $('vr').hidden=true;$('title-book').hidden=!found;$('title-book').onclick=()=>openBook();$('ui').hidden=true;
+  const observationText=await get('text/observations.json');
+  for(const id of ['receiver','compass','atlas'])w[id]=observationText[id];
+  let atlasUnlocked=read('atlas-unlocked',false);
+  if(state.finished&&!atlasUnlocked){atlasUnlocked=true;write('atlas-unlocked',true);}
+  const observations=installObservations({strings:observationText,ruby,sheet,state,audio,volume:()=>config.volume,photos,zoneNames:w.zones,availableAtlas:()=>atlasUnlocked});
+  const coreWindow=document.createElement('button');coreWindow.id='core-observe';coreWindow.hidden=true;coreWindow.innerHTML=t('compass');
+  coreWindow.onclick=()=>observations.compass(close);$('ui').append(coreWindow);
+  $('echograph').insertAdjacentHTML('beforeend',btn('echo-receiver','receiver'));
+  $('echo-receiver').onclick=()=>observations.receiver(close);
   const canvas=$('world'), view=await createView(canvas,{quest}), renderer=view.renderer;
   const viewState={zone:0,depth:0,time:0,speed:0,steerX:0,steerY:0,sonar:-1,focus:0,angle:0,gentle:true,shot:null};
   renderer.info.autoReset=false;
@@ -55,22 +81,26 @@ async function main(){
     if(!state.elapsed)openMemo();
   }
   function sheet(type,title,html,closing=true){
+    observations.stop();
     input.drive=keyDrive=pointer=padDrive=xrDrive=0;
+    activePointer=null;setCruise(false);
     panel=type;$('overlay').hidden=false;$('overlay').className='overlay '+(type==='photo'?'photo-overlay':'');
     $('sheet').className=type==='photo'?'photo-sheet':'';
     $('sheet').innerHTML='<h2>'+t(title)+'</h2>'+html+(closing?btn('dismiss','close'):'');
     if($('dismiss'))$('dismiss').onclick=close;
     $('sheet').querySelector('button,input,select')?.focus({preventScroll:true});
   }
-  function close(){document.body.classList.remove('photo-active');panel='';$('overlay').hidden=true;if(state.finished&&started)ending();}
+  function close(){observations.stop();document.body.classList.remove('photo-active');panel='';$('overlay').hidden=true;if(state.finished&&started)ending();}
   function openMenu(){
     if(panel==='menu'){close();return;}
-    sheet('menu','menu','<label>'+t('volume')+'<input id="volume" type="range" min="0" max="1" step=".01" value="'+config.volume+'"></label><label>'+t('gentle')+'<input type="checkbox" id="gentle" '+(config.gentle?'checked':'')+'></label><label>'+t('quality')+'<select id="quality">'+['auto','high','light'].map(id=>'<option value="'+id+'">'+t(id)+'</option>').join('')+'</select></label><label>'+t('camera')+'<select id="pc-camera"><option value="chase">'+t('chase')+'</option><option value="window">'+t('window')+'</option></select></label><div id="xr-options"></div><p>'+t('controls')+'</p><p>'+t('keys')+'</p><p>'+t('pad')+'</p><div class="panel-actions">'+btn('full','fullscreen')+btn('reset','reset')+'<a class="btn" href="../../">'+t('back')+'</a></div>');
+    sheet('menu','menu','<label>'+t('volume')+'<input id="volume" type="range" min="0" max="1" step=".01" value="'+config.volume+'"></label><label>'+t('gentle')+'<input type="checkbox" id="gentle" '+(config.gentle?'checked':'')+'></label><label>'+t('quality')+'<select id="quality">'+['auto','high','light'].map(id=>'<option value="'+id+'">'+t(id)+'</option>').join('')+'</select></label><label>'+t('camera')+'<select id="pc-camera"><option value="chase">'+t('chase')+'</option><option value="window">'+t('window')+'</option></select></label><div id="xr-options"></div><p>'+(tablet?t('touchHelp')+'</p><p>'+t('touchAim'):t('controls')+'</p><p>'+t('keys')+'</p><p>'+t('pad'))+'</p><div class="panel-actions">'+btn('full','fullscreen')+btn('reset','reset')+'<a class="btn" href="../../">'+t('back')+'</a></div>');
     $('pc-camera').value=config.camera;$('pc-camera').onchange=e=>{config.camera=e.target.value;write('settings',config);};
     $('quality').value=config.quality;$('quality').onchange=e=>{config.quality=e.target.value;resize();write('settings',config);};
     $('volume').oninput=e=>{config.volume=+e.target.value;audio.setVolume(config.volume);write('settings',config);};
     $('gentle').onchange=e=>{config.gentle=e.target.checked;write('settings',config);};
-    $('full').onclick=full;$('reset').onclick=()=>{sheet('reset','reset',btn('confirm','confirm')+btn('keep','keep'),false);$('confirm').onclick=()=>{Object.assign(state,createState());for(const k of Object.keys(photos))delete photos[k];found=0;write('collection',0);write('photos',photos);prevDepth=0;input.fast=false;save();start();};$('keep').onclick=openMenu;};
+    $('full').hidden=tablet&&!document.fullscreenEnabled;
+    $('full').onclick=full;$('reset').onclick=()=>{sheet('reset','reset',btn('confirm','confirm')+btn('keep','keep'),false);$('confirm').onclick=()=>{Object.assign(state,createState());for(const k of Object.keys(photos))delete photos[k];found=0;atlasUnlocked=false;write('atlas-unlocked',false);write('collection',0);write('photos',photos);prevDepth=0;input.fast=false;save();start();};$('keep').onclick=openMenu;};
+    observations.links($('sheet'),openMenu);
     document.dispatchEvent(new Event('earth-menu'));
   }
   function full(){if(document.fullscreenElement)document.exitFullscreen()?.catch(()=>{});else document.documentElement.requestFullscreen?.().catch(()=>{});}
@@ -91,13 +121,31 @@ async function main(){
     else {openMemo();result=w.retry;$('sheet').querySelectorAll('p')[1].innerHTML=t('retry');}
     save();
   }
+  let lampBearing=-55;
+  function openFossilLamp(fromBook=false){
+    document.body.classList.remove('photo-active');
+    sheet('fossil','fossilLamp','<p>'+t('lampHint')+'</p><label class="instrument-slider"><span>'+t('lampBearing')+'</span><input id="lamp-bearing" type="range" min="-82" max="82" step="1" value="'+lampBearing+'"><output>'+lampBearing+'°</output></label>'+(fromBook?btn('lamp-book','bookBack'):''));
+    $('overlay').classList.add('fossil-inspection');
+    $('lamp-bearing').oninput=e=>{lampBearing=Number(e.target.value);e.target.nextElementSibling.textContent=lampBearing+'°';};
+    if(fromBook)$('lamp-book').onclick=openBook;
+  }
+  function openLoupe(z){
+    if(z<0||z>2||!(found & (1<<z)))return;
+    sheet('loupe','loupe','<p>'+ruby(w.slideMaterials[z])+'</p><div class="slide-window"><canvas id="thin-section" width="360" height="360" aria-label="'+plain(w.slideMaterials[z])+'"></canvas><i aria-hidden="true"></i></div><p>'+t('slideModel')+'</p><p>'+t('slideHint')+'</p><label class="instrument-switch"><span>'+t('crossPolars')+'</span><input id="analyzer" type="checkbox" checked></label><label class="instrument-slider"><span>'+t('slideAngle')+'</span><input id="slide-angle" type="range" min="0" max="180" step="1" value="0"><output>0°</output></label>'+btn('loupe-book','bookBack'));
+    attachLoupe($('thin-section'),z,$('slide-angle'),$('analyzer'));
+    $('loupe-book').onclick=openBook;
+  }
   function openBook(){
     let cards='';for(let z=0;z<6;z++){if(!(found&(1<<z)))continue;
       const f=facts.find(f=>f.id===zones[z].sampleId),photo=photos['s'+z];
-      cards+='<article class="card">'+(photo?'<img src="'+photo+'" alt="">':'<span></span>')+'<div><strong>'+ruby(w.samples[z])+'</strong><br><small>'+f.value+'<br>'+f.summary+'</small><p>'+ruby(w.compares[z])+'</p>'+(f.certainty==='要確認'?t('unknown'):'')+'</div></article>';
+      cards+='<article class="card">'+(photo?'<img src="'+photo+'" alt="">':'<span></span>')+'<div><strong>'+ruby(w.samples[z])+'</strong><br><small>'+f.value+'<br>'+f.summary+'</small><p>'+ruby(w.compares[z])+'</p>'+(f.certainty==='要確認'?t('unknown'):'')+(z===0?btn('book-lamp','fossilLamp','instrument-launch'):'')+(z<=2?'<button class="instrument-launch" data-slide="'+z+'">'+t('loupe')+'</button>':'')+'</div></article>';
     }
     const images=Object.keys(photos).filter(k=>k.startsWith('p')).map(k=>'<img class="thumb" src="'+photos[k]+'" alt="">').join('');
     sheet('book','book',(cards||'<p>'+t('empty')+'</p>')+'<h3>'+t('photos')+'</h3>'+(images||'<p>'+t('noPhoto')+'</p>')+'<h3>'+t('realDiff')+'</h3><p>'+t('diff1')+'</p><p>'+t('diff2')+'</p><p>'+t('diff3')+'</p>');
+    observations.links($('sheet'),openBook);
+    if($('book-lamp'))$('book-lamp').onclick=()=>openFossilLamp(true);
+    for(const control of $('sheet').querySelectorAll('[data-slide]'))control.onclick=()=>openLoupe(Number(control.dataset.slide));
+
   }
   function capture(key){pendingSnap=key||'p'+state.zone;if(!renderer.xr?.isPresenting&&window.earthReady)saveShot();}
   const photoCanvas=document.createElement('canvas');photoCanvas.width=540;const photoContext=photoCanvas.getContext('2d');
@@ -116,7 +164,8 @@ async function main(){
     if(write('photos',photos)&&key[0]==='p'){audio.play('photo');notify('saved');}
   }
   function photo(){if(panel==='photo'){capture();return;}
-    document.body.classList.add('photo-active');document.body.style.setProperty('--lens-radius','34%');document.body.style.setProperty('--lens-blur','2px');angle=focus=0;sheet('photo','photo','<label>'+t('angle')+'<input id="angle" type="range" min="-1" max="1" step=".01" value="0"></label><label>'+t('focus')+'<input id="focus" type="range" min="-1" max="1" step=".01" value="0"></label><div class="panel-actions">'+btn('snap','snap','primary')+'</div>');
+    document.body.classList.add('photo-active');document.body.style.setProperty('--lens-radius','34%');document.body.style.setProperty('--lens-blur','2px');angle=focus=0;sheet('photo','photo','<label>'+t('angle')+'<input id="angle" type="range" min="-1" max="1" step=".01" value="0"></label><label>'+t('focus')+'<input id="focus" type="range" min="-1" max="1" step=".01" value="0"></label><div class="panel-actions">'+btn('snap','snap','primary')+(state.zone===0?btn('photo-lamp','fossilLamp'):'')+'</div>');
+    if($('photo-lamp'))$('photo-lamp').onclick=()=>openFossilLamp();
     $('angle').oninput=e=>{angle=+e.target.value;};$('focus').oninput=e=>{focus=+e.target.value;document.body.style.setProperty('--lens-radius',(34+focus*21)+'%');document.body.style.setProperty('--lens-blur',(2-focus*1.8)+'px');};$('snap').onclick=()=>capture();
   }
   function sonar(){if(panel||state.returning||state.finished)return;scan(state);lastEcho=0;audio.play('sonar');notify('scanning');}
@@ -128,7 +177,7 @@ async function main(){
   function inspect(){if(!state.echo||hasSample(state))sonar();else sample();}
   function changeTool(){state.tool=state.tool==='cool'?'armor':'cool';audio.play(state.tool);save();hud();}
   function boost(){input.fast=!input.fast;audio.play('boost');hud();}
-  function ending(){sheet('ending','endTitle','<p>'+t('endText')+'</p><div class="panel-actions">'+btn('endbook','endBook')+btn('again','start')+'<a class="btn" href="../../">'+t('back')+'</a></div>',false);$('endbook').onclick=openBook;$('again').onclick=start;}
+  function ending(){if(!atlasUnlocked){atlasUnlocked=true;write('atlas-unlocked',true);}sheet('ending','endTitle','<p>'+t('endText')+'</p><div class="panel-actions">'+btn('endbook','endBook')+btn('again','start')+'<a class="btn" href="../../">'+t('back')+'</a></div>',false);observations.links($('sheet'),ending,'ending');$('endbook').onclick=openBook;$('again').onclick=start;}
   let returnStage=-1;
   const scope=$('trace').getContext('2d');
   function trace(){
@@ -142,6 +191,7 @@ async function main(){
     }
   }
   function hud(){
+    coreWindow.hidden=state.zone!==4||state.returning||!!panel;
     const z=state.zone;if(lastZone!==z){$('zone').innerHTML=ruby(w.zones[z]);$('layer').textContent='STRATUM　'+String(z+1).padStart(2,'0')+' / 06';$('forecast').innerHTML=zones[z].prediction?t('forecast'):'';lastZone=z;}
     $('depth').textContent=state.depth<10?state.depth.toFixed(2):fmt.format(state.depth);
     $('temp').textContent='≈'+temperature(state)+'°C';$('pressure').textContent='≈'+pressure(state).toFixed(2)+' GPa';
@@ -161,12 +211,37 @@ async function main(){
   $('start').onclick=start;$('specimen').onclick=sample;
   for(const [id,fn] of Object.entries({menu:openMenu,book:openBook,memo:openMemo,photo,scan:sonar,collect:sample,tool:changeTool,fast:boost}))$(id).onclick=fn;
   function steer(e){tiltX=(e.clientX/innerWidth-.5)*2;tiltY=(e.clientY/innerHeight-.5)*2;}
-  let pressedAt=0;
-  canvas.onpointerdown=e=>{if(!started||panel||e.button!==0)return;pointer=1;pressedAt=performance.now();steer(e);canvas.setPointerCapture(e.pointerId);};
-  canvas.onpointermove=e=>{if(pointer)steer(e);};
-  canvas.onpointerup=()=>{if(pointer&&performance.now()-pressedAt<270)inspect();pointer=0;};
-  canvas.onpointercancel=()=>{pointer=0;};
-  window.addEventListener('blur',()=>{pointer=keyDrive=padDrive=xrDrive=0;});
+  let pressedAt=0, pressX=0,pressY=0,dragged=false;
+  canvas.onpointerdown=e=>{
+    if(!started||panel||e.button!==0||activePointer!==null)return;
+    activePointer=e.pointerId;pointer=1;pressedAt=performance.now();
+    pressX=e.clientX;pressY=e.clientY;dragged=false;
+    if(e.pointerType!=='touch')steer(e);
+    canvas.setPointerCapture(e.pointerId);
+  };
+  canvas.onpointermove=e=>{
+    if(e.pointerId!==activePointer)return;
+    if(e.pointerType==='touch'){
+      const dx=e.clientX-pressX,dy=e.clientY-pressY;
+      dragged ||= Math.hypot(dx,dy)>10;
+      tiltX=Math.max(-1,Math.min(1,dx/80));tiltY=Math.max(-1,Math.min(1,dy/80));
+    }else steer(e);
+  };
+  function lift(e,inspectTap){
+    if(e.pointerId!==activePointer)return;
+    const tap=inspectTap&&!dragged&&performance.now()-pressedAt<270;
+    activePointer=null;pointer=0;
+    if(e.pointerType==='touch')tiltX=tiltY=0;
+    if(tap)inspect();
+  }
+  canvas.onpointerup=e=>lift(e,true);
+  canvas.onpointercancel=canvas.onlostpointercapture=e=>lift(e,false);
+  function pauseInput(){
+    activePointer=null;pointer=keyDrive=padDrive=xrDrive=tiltX=tiltY=0;
+    setCruise(false);
+  }
+  window.addEventListener('blur',pauseInput);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){pauseInput();save();}});
   window.addEventListener('keydown',e=>{if(!started||e.target.matches('input,select'))return;if(['ArrowUp',' '].includes(e.key))e.preventDefault();if(e.key==='Escape'&&!e.repeat){panel?close():openMenu();return;}if(panel)return;
     if(['w','W','ArrowUp',' '].includes(e.key))keyDrive=1;
     if(e.repeat)return;switch(e.key.toLowerCase()){case'f':full();break;case'e':inspect();break;case'q':changeTool();break;case'p':photo();break;case'r':boost();break;case'm':openMemo();break;case'b':openBook();break;case'arrowleft':case'a':tiltX=-1;break;case'arrowright':case'd':tiltX=1;break;}
@@ -214,7 +289,7 @@ async function main(){
     }
     if(started&&!panel&&!reviewFrozen){
       const z=state.zone,d=state.depth,ret=state.returning;
-      input.drive=Math.max(xrDrive,pointer,keyDrive,padDrive);acc+=dt;
+      input.drive=Math.max(xrDrive,pointer,keyDrive,padDrive,Number(cruising));acc+=dt;
       while(acc>=STEP){
         prevDepth=state.depth;prevSpeed=state.speed;tick(state,input);acc-=STEP;
         if(!ret&&z!==state.zone){prevDepth=state.depth;acc=0;break;}
@@ -234,8 +309,11 @@ async function main(){
     viewState.time=reviewFrozen?reviewTime:visualIdle;viewState.speed=reviewFrozen?.35:prevSpeed+(state.speed-prevSpeed)*(acc/STEP);
     viewState.steerX=angleX;viewState.steerY=angleY;viewState.sonar=state.scanAge<0?-1:Math.min(1,state.scanAge/2.6);
     viewState.focus=panel==='photo'?focus:0;viewState.angle=panel==='photo'?angle:0;viewState.gentle=config.gentle;viewState.shot=shot;
+    viewState.lampBearing=panel==='fossil'?lampBearing:null;
+    if(panel==='fossil'){viewState.zone=0;viewState.depth=0;viewState.shot='fossil';}
+
     if(!xr?.frame?.(ms,dt,xrFrame)){
-      cabin.group.visible=started&&config.camera==='window'&&!shot&&panel!=='photo';view.craft.visible=!cabin.group.visible;
+      cabin.group.visible=started&&config.camera==='window'&&!shot&&panel!=='photo'&&panel!=='fossil';view.craft.visible=!cabin.group.visible;
       view.update(viewState);
       if(cabin.group.visible){
         view.camera.position.set(-.62+angleX*.55,-.39+angleY*.34,1.45);

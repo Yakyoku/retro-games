@@ -1,0 +1,14 @@
+#sheet.observation-sheet{width:min(650px,100%);padding:clamp(15px,3vw,28px);border-color:#aab49670}
+#sheet.observation-sheet h2{margin-bottom:4px}.obs-graphic{display:block;width:100%;height:auto;margin:12px 0;border:1px solid #5d716073;border-radius:5px;background:#101c1e}
+.obs-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:10px 0}.obs-actions button,#sheet.observation-sheet button{min-height:44px}
+.obs-result{min-height:2em;color:#f3d7a4}.obs-sub{color:#c2cabb;font-size:.9em}
+.obs-field-grid{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:9px;align-items:center;background:#101c1e;padding:7px;border:1px solid #5d716073;border-radius:5px;margin:12px 0}
+.obs-field-grid canvas{width:100%;height:auto;display:block}.obs-needle{transition:transform .35s ease-out;transform-origin:60px 60px}.obs-field-grid svg{width:100%}
+.obs-label{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(110px,42%)}.obs-label input{width:100%!important;min-height:36px}
+.obs-layer-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:12px 0}.obs-layer-list button{text-align:left;display:flex;align-items:center;gap:.55em;padding:.48em .65em}
+.obs-swatch{width:.68em;height:.68em;border-radius:50%;flex-shrink:0}.obs-atlas-grid{display:grid;grid-template-columns:40% minmax(0,1fr);gap:12px;align-items:center}.obs-atlas-grid svg,.obs-atlas-grid img{width:100%;display:block}.obs-atlas-grid figure{margin:0}.obs-atlas-grid img{aspect-ratio:4/3;object-fit:cover;border:1px solid #8a8763}.obs-atlas-grid figcaption{font-size:.86em;margin-top:6px}
+#core-observe{left:3.8vw;top:clamp(118px,19vh,210px);min-height:44px;font-size:var(--small);background:#19231ede}
+@media(max-width:540px){.obs-field-grid{grid-template-columns:minmax(0,1fr) 88px}.obs-atlas-grid{gap:7px}.obs-layer-list button{font-size:13px}#core-observe{left:12px;top:139px}}
+@media(max-height:560px){#core-observe{top:95px}}
+
+.obs-legend{display:flex;flex-wrap:wrap;gap:6px 14px;color:#c4cbbd;font-size:.87em}.obs-legend span{display:inline-flex;align-items:center;gap:5px}.obs-legend i{width:10px;height:4px;border-radius:3px}

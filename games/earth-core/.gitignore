@@ -3,3 +3,4 @@ dist/
 vendor/
 __pycache__/
 earth-core-dist.zip
+.netlify/

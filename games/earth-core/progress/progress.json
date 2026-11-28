@@ -1,11 +1,15 @@
 {
   "title": "地球のまんなかへ",
-  "stage": "骨組み",
-  "updatedAt": "2026-11-28T14:26:00Z",
+  "stage": "素材の制作・事実の調査",
+  "updatedAt": "2026-11-28T14:34:01.799909+00:00",
   "tools": [
     "Codex",
+    "Three.js",
     "Node.js",
-    "Python"
+    "Python",
+    "Chromium",
+    "FFmpeg",
+    "画像生成"
   ],
   "items": [
     {
@@ -14,7 +18,7 @@
       "description": "制作に使える機材と道具、外部への接続を調べる。",
       "weight": 2,
       "link": "../docs/NOTES.md",
-      "status": "未着手",
+      "status": "作業中",
       "date": null
     },
     {
@@ -23,7 +27,7 @@
       "description": "PC と Quest の両方から同じ探検へ出発できる入口を作る。",
       "weight": 3,
       "link": "../index.html",
-      "status": "未着手",
+      "status": "作業中",
       "date": null
     },
     {
@@ -32,7 +36,7 @@
       "description": "深さや物質の状態を調べ、確かさと資料を記録する。",
       "weight": 5,
       "link": "../tools/preview-facts.html",
-      "status": "未着手",
+      "status": "作業中",
       "date": null
     },
     {
@@ -41,7 +45,7 @@
       "description": "距離の異なる三つの構図を決め、光と鉱物の色を設計する。",
       "weight": 5,
       "link": "../docs/NOTES.md",
-      "status": "未着手",
+      "status": "作業中",
       "date": null
     },
     {
@@ -50,7 +54,7 @@
       "description": "探査艇、鉱物、光の表現を手元で回して観察できるようにする。",
       "weight": 8,
       "link": "../gallery.html",
-      "status": "未着手",
+      "status": "作業中",
       "date": null
     },
     {
@@ -59,7 +63,7 @@
       "description": "岩のきしみ、水滴、反響がそれぞれの場所から聞こえるようにする。",
       "weight": 6,
       "link": "../sound-test.html",
-      "status": "未着手",
+      "status": "作業中",
       "date": null
     },
     {
@@ -140,7 +144,7 @@
       "description": "層の厚みを実際の比率で比べ、艇の位置を目で追う。",
       "weight": 6,
       "link": "../experiments/02-quest3/",
-      "status": "未着手",
+      "status": "作業中",
       "date": null
     },
     {
@@ -207,12 +211,653 @@
     }
   ],
   "reviews": [],
-  "audio": [],
-  "history": [],
-  "next": [
-    "地球内部の資料の確認と素材の設計。"
+  "audio": [
+    {
+      "id": "explore",
+      "label": "くらやみのちず",
+      "group": "music",
+      "peakDb": -8.13,
+      "lufs": -18.0,
+      "dc": 8.05e-06,
+      "clipped": 0,
+      "finite": true,
+      "seconds": 24.0,
+      "quietFraction": 0.0,
+      "plot": "docs/audio/explore.webp"
+    },
+    {
+      "id": "discovery",
+      "label": "いしのなかのほし",
+      "group": "music",
+      "peakDb": -8.88,
+      "lufs": -18.0,
+      "dc": 2.26e-06,
+      "clipped": 0,
+      "finite": true,
+      "seconds": 24.0,
+      "quietFraction": 0.0,
+      "plot": "docs/audio/discovery.webp"
+    },
+    {
+      "id": "tension",
+      "label": "あつりょくのこどう",
+      "group": "music",
+      "peakDb": -5.81,
+      "lufs": -18.0,
+      "dc": -1.887e-05,
+      "clipped": 0,
+      "finite": true,
+      "seconds": 24.0,
+      "quietFraction": 0.0,
+      "plot": "docs/audio/tension.webp"
+    },
+    {
+      "id": "still",
+      "label": "まんなかのしじま",
+      "group": "music",
+      "peakDb": -9.48,
+      "lufs": -18.0,
+      "dc": 4.724e-05,
+      "clipped": 0,
+      "finite": true,
+      "seconds": 24.0,
+      "quietFraction": 0.0,
+      "plot": "docs/audio/still.webp"
+    },
+    {
+      "id": "air0",
+      "label": "しずくのほらあな",
+      "group": "ambience",
+      "peakDb": -10.55,
+      "lufs": -23.0,
+      "dc": -2.905e-05,
+      "clipped": 0,
+      "finite": true,
+      "seconds": 12.0,
+      "quietFraction": 0.0
+    },
+    {
+      "id": "air1",
+      "label": "いわのおく",
+      "group": "ambience",
+      "peakDb": -9.43,
+      "lufs": -23.0,
+      "dc": -7.687e-05,
+      "clipped": 0,
+      "finite": true,
+      "seconds": 12.0,
+      "quietFraction": 0.0
+    },
+    {
+      "id": "air2",
+      "label": "かんらんがん",
+      "group": "ambience",
+      "peakDb": -10.01,
+      "lufs": -23.0,
+      "dc": 3.094e-05,
+      "clipped": 0,
+      "finite": true,
+      "seconds": 12.0,
+      "quietFraction": 0.0
+    },
+    {
+      "id": "air3",
+      "label": "おもいいわ",
+      "group": "ambience",
+      "peakDb": -9.21,
+      "lufs": -22.9,
+      "dc": -4.244e-05,
+      "clipped": 0,
+      "finite": true,
+      "seconds": 12.0,
+      "quietFraction": 0.0
+    },
+    {
+      "id": "air4",
+      "label": "てつのうず",
+      "group": "ambience",
+      "peakDb": -8.85,
+      "lufs": -23.0,
+      "dc": 2.81e-05,
+      "clipped": 0,
+      "finite": true,
+      "seconds": 12.0,
+      "quietFraction": 0.0
+    },
+    {
+      "id": "air5",
+      "label": "てつのけっしょう",
+      "group": "ambience",
+      "peakDb": -8.97,
+      "lufs": -23.0,
+      "dc": -2.228e-05,
+      "clipped": 0,
+      "finite": true,
+      "seconds": 12.0,
+      "quietFraction": 0.0
+    },
+    {
+      "id": "sonar",
+      "label": "ソナー",
+      "group": "sfx",
+      "peakDb": -3.55,
+      "lufs": -15.6,
+      "dc": 0.00023484,
+      "clipped": 0,
+      "finite": true,
+      "seconds": 1.15,
+      "quietFraction": 0.00156,
+      "plot": "docs/audio/sonar.webp"
+    },
+    {
+      "id": "echo",
+      "label": "はんしゃ",
+      "group": "sfx",
+      "peakDb": -5.12,
+      "lufs": -22.1,
+      "dc": 3.7e-05,
+      "clipped": 0,
+      "finite": true,
+      "seconds": 1.6,
+      "quietFraction": 0.00555,
+      "plot": "docs/audio/echo.webp"
+    },
+    {
+      "id": "sample",
+      "label": "さいしゅ",
+      "group": "sfx",
+      "peakDb": -5.91,
+      "lufs": -24.7,
+      "dc": -1.284e-05,
+      "clipped": 0,
+      "finite": true,
+      "seconds": 0.82,
+      "quietFraction": 0.00935,
+      "plot": "docs/audio/sample.webp"
+    },
+    {
+      "id": "camera",
+      "label": "カメラ",
+      "group": "sfx",
+      "peakDb": -8.68,
+      "lufs": -70.0,
+      "dc": 1.15e-06,
+      "clipped": 0,
+      "finite": true,
+      "seconds": 0.19,
+      "quietFraction": 0.20055,
+      "plot": "docs/audio/camera.webp"
+    },
+    {
+      "id": "cool",
+      "label": "れいきゃく",
+      "group": "sfx",
+      "peakDb": -2.25,
+      "lufs": -15.2,
+      "dc": 2.947e-05,
+      "clipped": 0,
+      "finite": true,
+      "seconds": 1.5,
+      "quietFraction": 0.00103,
+      "plot": "docs/audio/cool.webp"
+    },
+    {
+      "id": "armor",
+      "label": "そうこう",
+      "group": "sfx",
+      "peakDb": -7.41,
+      "lufs": -25.9,
+      "dc": -5.73e-06,
+      "clipped": 0,
+      "finite": true,
+      "seconds": 0.62,
+      "quietFraction": 0.02187
+    },
+    {
+      "id": "menu",
+      "label": "メニュー",
+      "group": "sfx",
+      "peakDb": -4.76,
+      "lufs": -70.0,
+      "dc": 0.00014819,
+      "clipped": 0,
+      "finite": true,
+      "seconds": 0.35,
+      "quietFraction": 0.01417
+    },
+    {
+      "id": "boost",
+      "label": "はやおくり",
+      "group": "sfx",
+      "peakDb": -3.88,
+      "lufs": -19.3,
+      "dc": 0.00023094,
+      "clipped": 0,
+      "finite": true,
+      "seconds": 1.2,
+      "quietFraction": 0.00085
+    },
+    {
+      "id": "arrive",
+      "label": "とうちゃく",
+      "group": "sfx",
+      "peakDb": -4.29,
+      "lufs": -20.8,
+      "dc": 4.677e-05,
+      "clipped": 0,
+      "finite": true,
+      "seconds": 2.3,
+      "quietFraction": 0.00094
+    },
+    {
+      "id": "rock",
+      "label": "いわ",
+      "group": "sfx",
+      "peakDb": -7.81,
+      "lufs": -29.8,
+      "dc": -3.66e-06,
+      "clipped": 0,
+      "finite": true,
+      "seconds": 0.83,
+      "quietFraction": 0.02912,
+      "plot": "docs/audio/rock.webp"
+    },
+    {
+      "id": "click",
+      "label": "クリック",
+      "group": "sfx",
+      "peakDb": -8.51,
+      "lufs": -70.0,
+      "dc": 1.863e-05,
+      "clipped": 0,
+      "finite": true,
+      "seconds": 0.1,
+      "quietFraction": 0.16937
+    },
+    {
+      "id": "memo",
+      "label": "メモ",
+      "group": "sfx",
+      "peakDb": -5.0,
+      "lufs": -22.7,
+      "dc": 8.485e-05,
+      "clipped": 0,
+      "finite": true,
+      "seconds": 0.9,
+      "quietFraction": 0.00345
+    },
+    {
+      "id": "drill",
+      "label": "ドリル",
+      "group": "sfx",
+      "peakDb": -7.47,
+      "lufs": -24.9,
+      "dc": 1.424e-05,
+      "clipped": 0,
+      "finite": true,
+      "seconds": 1.3,
+      "quietFraction": 0.00107,
+      "plot": "docs/audio/drill.webp"
+    },
+    {
+      "id": "rattle",
+      "label": "きしみ",
+      "group": "sfx",
+      "peakDb": -8.17,
+      "lufs": -27.3,
+      "dc": 4.25e-06,
+      "clipped": 0,
+      "finite": true,
+      "seconds": 0.87,
+      "quietFraction": 0.03499
+    },
+    {
+      "id": "crack",
+      "label": "われめ",
+      "group": "sfx",
+      "peakDb": -5.51,
+      "lufs": -21.8,
+      "dc": -8.36e-06,
+      "clipped": 0,
+      "finite": true,
+      "seconds": 0.5,
+      "quietFraction": 0.20221
+    },
+    {
+      "id": "gravel",
+      "label": "じゃり",
+      "group": "sfx",
+      "peakDb": -3.26,
+      "lufs": -20.3,
+      "dc": -4.56e-06,
+      "clipped": 0,
+      "finite": true,
+      "seconds": 0.88,
+      "quietFraction": 0.00999
+    },
+    {
+      "id": "drip",
+      "label": "しずく",
+      "group": "sfx",
+      "peakDb": -3.96,
+      "lufs": -18.2,
+      "dc": 2.063e-05,
+      "clipped": 0,
+      "finite": true,
+      "seconds": 0.4,
+      "quietFraction": 0.05234
+    },
+    {
+      "id": "splash",
+      "label": "みずしぶき",
+      "group": "sfx",
+      "peakDb": -6.95,
+      "lufs": -26.3,
+      "dc": 3.15e-06,
+      "clipped": 0,
+      "finite": true,
+      "seconds": 0.73,
+      "quietFraction": 0.01681
+    },
+    {
+      "id": "current",
+      "label": "ながれ",
+      "group": "sfx",
+      "peakDb": -4.87,
+      "lufs": -19.9,
+      "dc": 5.19e-06,
+      "clipped": 0,
+      "finite": true,
+      "seconds": 1.9,
+      "quietFraction": 0.0013
+    },
+    {
+      "id": "bubble",
+      "label": "あわ",
+      "group": "sfx",
+      "peakDb": -5.98,
+      "lufs": -24.0,
+      "dc": 3.552e-05,
+      "clipped": 0,
+      "finite": true,
+      "seconds": 0.54,
+      "quietFraction": 0.01057
+    },
+    {
+      "id": "vent",
+      "label": "ふんき",
+      "group": "sfx",
+      "peakDb": -2.78,
+      "lufs": -16.7,
+      "dc": 6.85e-06,
+      "clipped": 0,
+      "finite": true,
+      "seconds": 1.6,
+      "quietFraction": 0.00113
+    },
+    {
+      "id": "crystal",
+      "label": "けっしょう",
+      "group": "sfx",
+      "peakDb": -4.4,
+      "lufs": -19.3,
+      "dc": -3.396e-05,
+      "clipped": 0,
+      "finite": true,
+      "seconds": 1.4,
+      "quietFraction": 0.00283
+    },
+    {
+      "id": "shimmer",
+      "label": "きらめき",
+      "group": "sfx",
+      "peakDb": -4.61,
+      "lufs": -19.9,
+      "dc": 3.386e-05,
+      "clipped": 0,
+      "finite": true,
+      "seconds": 1.64,
+      "quietFraction": 0.00267
+    },
+    {
+      "id": "plate",
+      "label": "ちそう",
+      "group": "sfx",
+      "peakDb": -6.81,
+      "lufs": -26.6,
+      "dc": 2.45e-06,
+      "clipped": 0,
+      "finite": true,
+      "seconds": 0.9,
+      "quietFraction": 0.00708
+    },
+    {
+      "id": "rumble",
+      "label": "じなり",
+      "group": "sfx",
+      "peakDb": -7.06,
+      "lufs": -27.1,
+      "dc": 8.68e-06,
+      "clipped": 0,
+      "finite": true,
+      "seconds": 2.2,
+      "quietFraction": 0.00189
+    },
+    {
+      "id": "iron",
+      "label": "てつ",
+      "group": "sfx",
+      "peakDb": -6.29,
+      "lufs": -25.5,
+      "dc": -1.636e-05,
+      "clipped": 0,
+      "finite": true,
+      "seconds": 1.4,
+      "quietFraction": 0.00317,
+      "plot": "docs/audio/iron.webp"
+    },
+    {
+      "id": "flux",
+      "label": "じりょく",
+      "group": "sfx",
+      "peakDb": -4.74,
+      "lufs": -22.2,
+      "dc": 6.161e-05,
+      "clipped": 0,
+      "finite": true,
+      "seconds": 1.2,
+      "quietFraction": 0.0016
+    },
+    {
+      "id": "pulse",
+      "label": "こどう",
+      "group": "sfx",
+      "peakDb": -4.73,
+      "lufs": -26.6,
+      "dc": 0.00014193,
+      "clipped": 0,
+      "finite": true,
+      "seconds": 0.75,
+      "quietFraction": 0.02053
+    },
+    {
+      "id": "thaw",
+      "label": "とけだす",
+      "group": "sfx",
+      "peakDb": -4.34,
+      "lufs": -22.2,
+      "dc": 4.19e-06,
+      "clipped": 0,
+      "finite": true,
+      "seconds": 1.12,
+      "quietFraction": 0.00597
+    },
+    {
+      "id": "shutter",
+      "label": "とびら",
+      "group": "sfx",
+      "peakDb": -10.11,
+      "lufs": -70.0,
+      "dc": -3.02e-06,
+      "clipped": 0,
+      "finite": true,
+      "seconds": 0.36,
+      "quietFraction": 0.19861
+    },
+    {
+      "id": "launch",
+      "label": "しゅっぱつ",
+      "group": "sfx",
+      "peakDb": -5.95,
+      "lufs": -23.7,
+      "dc": 1.182e-05,
+      "clipped": 0,
+      "finite": true,
+      "seconds": 1.35,
+      "quietFraction": 0.00165
+    },
+    {
+      "id": "return",
+      "label": "きかん",
+      "group": "sfx",
+      "peakDb": -4.36,
+      "lufs": -21.9,
+      "dc": 6.458e-05,
+      "clipped": 0,
+      "finite": true,
+      "seconds": 1.8,
+      "quietFraction": 0.00275
+    },
+    {
+      "id": "page",
+      "label": "ページ",
+      "group": "sfx",
+      "peakDb": -2.36,
+      "lufs": -70.0,
+      "dc": 1.141e-05,
+      "clipped": 0,
+      "finite": true,
+      "seconds": 0.28,
+      "quietFraction": 0.02455
+    },
+    {
+      "id": "latch",
+      "label": "かぎ",
+      "group": "sfx",
+      "peakDb": -7.4,
+      "lufs": -70.0,
+      "dc": 1.332e-05,
+      "clipped": 0,
+      "finite": true,
+      "seconds": 0.34,
+      "quietFraction": 0.07977
+    },
+    {
+      "id": "depth",
+      "label": "ふかさ",
+      "group": "sfx",
+      "peakDb": -4.61,
+      "lufs": -23.7,
+      "dc": 3.522e-05,
+      "clipped": 0,
+      "finite": true,
+      "seconds": 0.95,
+      "quietFraction": 0.0068
+    },
+    {
+      "id": "rest",
+      "label": "きゅうけい",
+      "group": "sfx",
+      "peakDb": -4.8,
+      "lufs": -21.8,
+      "dc": 2.48e-05,
+      "clipped": 0,
+      "finite": true,
+      "seconds": 1.4,
+      "quietFraction": 0.0031
+    },
+    {
+      "id": "expedition-mix",
+      "label": "たんけんのミックス",
+      "group": "mix",
+      "peakDb": -3.9,
+      "lufs": -16.6,
+      "dc": -1.527e-05,
+      "clipped": 0,
+      "finite": true,
+      "seconds": 24.0,
+      "quietFraction": 0.0,
+      "plot": "docs/audio/expedition-mix.webp"
+    },
+    {
+      "id": "browser-mix",
+      "label": "ブラウザのしゅつりょく",
+      "group": "mix",
+      "peakDb": -3.3,
+      "lufs": -16.0,
+      "dc": -1.829e-05,
+      "clipped": 0,
+      "finite": true,
+      "seconds": 24.0,
+      "quietFraction": 0.00265,
+      "plot": "docs/audio/browser-mix.webp"
+    }
   ],
-  "issues": [],
-  "requests": [],
-  "uncertainFacts": null
+  "history": [
+    "11月28日　ブラウザで位置と反響を加えた最終出力を解析。",
+    "11月28日　断面模型を平面プレビューで撮影し、描画量を計測。",
+    "11月28日　音楽、環境音、効果音を数値で検査し、波形と周波数の分布を掲載。",
+    "11月28日　六つの層の構図を決め、生成した参考画像を用意。",
+    "11月28日　制作環境を調べ、入口と進捗ページの骨組みを作成。"
+  ],
+  "next": [
+    "実際の描画を生成画像と比較し、光と材質を調整する。"
+  ],
+  "issues": [
+    "公開は未実施。制作環境に NETLIFY_AUTH_TOKEN が設定されていないため。"
+  ],
+  "requests": [
+    "PC　50インチの4K画面で足もとの地層を10秒間観察し、鉱物の粒と艇の輪郭を見分けられるか。",
+    "PC　マウスだけでソナー、採取、撮影、再開を操作し、図鑑に自分の写真が残るか。",
+    "PC　ヘッドホンでドリル、環境音、音楽を聞き分けられるか。ゾーンをまたぐときに途切れや音割れがないか。",
+    "Quest 3（大人）　断面模型を見回し、地殻のうすさと進行位置を確認できるか。",
+    "Quest 3（大人）　のりこみ視点で30°回転と正面合わせを試し、酔いや文字の読みにくさがないか。",
+    "Quest 3（大人）　コントローラーの操作と振動を確認し、深い層でも72Hz以上を保てるか。"
+  ],
+  "uncertainFacts": 1,
+  "references": [
+    {
+      "src": "docs/reference/zone-1.jpg",
+      "label": "足もとの地面"
+    },
+    {
+      "src": "docs/reference/zone-2.jpg",
+      "label": "地殻"
+    },
+    {
+      "src": "docs/reference/zone-3.jpg",
+      "label": "上部マントル"
+    },
+    {
+      "src": "docs/reference/zone-4.jpg",
+      "label": "下部マントル"
+    },
+    {
+      "src": "docs/reference/zone-5.jpg",
+      "label": "外核"
+    },
+    {
+      "src": "docs/reference/zone-6.jpg",
+      "label": "内核"
+    }
+  ],
+  "audioNote": "音楽・環境音は配信用Opusの復号後、効果音はWorkletと同じ合成器の出力を計測。ミックスは探索曲・浅層環境・4効果音の24秒。0.4秒未満の音は積分LUFSの測定窓より短い。実機の定位・畳み込み後の音量と耳での評価は未確認。",
+  "audioRate": 48000,
+  "inspections": [
+    {
+      "label": "VR 断面模型の平面プレビュー",
+      "src": "docs/shots/quest/diorama.png",
+      "note": "Chromium のソフトウェア描画、960 × 700。描画命令 18、三角形 15,946、粒子 0。直径 1 m の模型では深さ 40 km が約 3.14 mm。左右の目に表示する実機の負荷・見え方は未確認。"
+    }
+  ]
 }

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="generator" content="OpenAI Codex"><title>事実データ｜地球のまんなかへ</title>
+<style>
+:root{color-scheme:dark;background:#131919;color:#eeeadf;font-family:system-ui,sans-serif}*{box-sizing:border-box}body{max-width:850px;margin:auto;padding:clamp(20px,5vw,60px)}a{color:#c5dac9;text-underline-offset:.25em}header{margin:50px 0 28px}.kicker,small{font:12px/1.5 monospace;letter-spacing:.12em;color:#b4b8a5}h1{font-family:serif;font-weight:500;font-size:clamp(30px,5vw,54px);margin:12px 0}h2{font-size:22px;margin:.5em 0}rt{font-size:.5em}label{display:inline-flex;align-items:center;gap:.6rem;border:1px solid #727c6e;border-radius:3px;padding:.6rem 1rem;cursor:pointer}input{accent-color:#bdcdb2}#count{margin-left:1rem}article{border-top:1px solid #464c41;padding:1.25rem 0}article small{float:right}.meta{color:#afbaa9;font-size:14px;line-height:1.6}article p{margin:.5rem 0;line-height:1.8}article a{overflow-wrap:anywhere}footer{margin:2rem 0;font:12px monospace;color:#b8bbaf}
+</style></head><body><a href="../" id="back"></a><header><div class="kicker">EARTH CORE / FIELD RECORDS</div><h1><ruby>事実<rt>じじつ</rt></ruby>データ</h1><p id="intro"></p></header>
+<label><input id="filter" type="checkbox"><ruby>要確認<rt>ようかくにん</rt></ruby>だけ</label><output id="count" aria-live="polite"></output>
+<main id="list"></main><footer>OpenAI Codex · 2026.11</footer>
+<script type="module">
+const list=document.querySelector('#list'), filter=document.querySelector('#filter'), count=document.querySelector('#count');
+const make=(tag,txt)=>Object.assign(document.createElement(tag),{textContent:txt});
+const ruby=(word,reading)=>{const node=make('ruby',word);node.append(make('rt',reading));return node};
+try{
+ const [data,labels]=await Promise.all(['../shared/facts/facts.json','../shared/text/facts-preview.json'].map(async url=>{const res=await fetch(url);if(!res.ok)throw Error(String(res.status));return res.json()}));
+ document.querySelector('#intro').textContent=labels.intro;document.querySelector('#back').textContent=labels.back;
+ function render(){
+  const shown=data.filter(x=>!filter.checked||x.certainty==='要確認');
+  count.textContent=shown.length+' / '+data.length;
+  list.replaceChildren(...shown.map(x=>{
+   const row=document.createElement('article'),heading=make('h2',''),tag=make('small','');
+   tag.append(ruby(x.certainty,x.certainty==='確実'?'かくじつ':'ようかくにん'));
+   heading.append(ruby(x.name,x.reading));
+   const link=make('a',labels.source);link.href=x.url;link.target='_blank';link.rel='noopener noreferrer';link.title=x.source;
+   row.append(tag,make('span','LAYER 0'+x.zone),heading,make('strong',x.value),make('p',x.summary),make('p',x.role),link);return row;
+  }));
+ }
+ filter.addEventListener('change',render);render();
+}catch(error){list.append(make('pre',error.stack))}
+</script></body></html>

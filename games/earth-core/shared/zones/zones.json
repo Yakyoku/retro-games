@@ -1,0 +1,68 @@
+[
+  {
+    "id": 1,
+    "name": "足もとの地面",
+    "reading": "あしもとのじめん",
+    "startKm": 0,
+    "endKm": 3,
+    "sampleId": "fossil",
+    "color": "#b39775",
+    "background": "#182027",
+    "prediction": false
+  },
+  {
+    "id": 2,
+    "name": "地殻",
+    "reading": "ちかく",
+    "startKm": 3,
+    "endKm": 40,
+    "sampleId": "granite",
+    "color": "#b06e55",
+    "background": "#291c20",
+    "prediction": false
+  },
+  {
+    "id": 3,
+    "name": "上部マントル",
+    "reading": "じょうぶマントル",
+    "startKm": 40,
+    "endKm": 660,
+    "sampleId": "peridotite",
+    "color": "#9daa64",
+    "background": "#1a241e",
+    "prediction": true
+  },
+  {
+    "id": 4,
+    "name": "下部マントル",
+    "reading": "かぶマントル",
+    "startKm": 660,
+    "endKm": 2890,
+    "sampleId": "bridgmanite",
+    "color": "#b8674f",
+    "background": "#27151b",
+    "prediction": true
+  },
+  {
+    "id": 5,
+    "name": "外核",
+    "reading": "がいかく",
+    "startKm": 2890,
+    "endKm": 5150,
+    "sampleId": "liquid-iron",
+    "color": "#f09e51",
+    "background": "#31201b",
+    "prediction": true
+  },
+  {
+    "id": 6,
+    "name": "内核",
+    "reading": "ないかく",
+    "startKm": 5150,
+    "endKm": 6371,
+    "sampleId": "inner-iron",
+    "color": "#e3c995",
+    "background": "#2e2827",
+    "prediction": true
+  }
+]

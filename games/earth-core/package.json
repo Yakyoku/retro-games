@@ -1,0 +1,12 @@
+{
+  "dependencies": {
+    "three": "^0.183.2"
+  },
+  "name": "earth-core",
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build.js",
+    "test": "node --test",
+    "check": "node tools/check.js"
+  }
+}

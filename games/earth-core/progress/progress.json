@@ -1,0 +1,218 @@
+{
+  "title": "地球のまんなかへ",
+  "stage": "骨組み",
+  "updatedAt": "2026-11-28T14:26:00Z",
+  "tools": [
+    "Codex",
+    "Node.js",
+    "Python"
+  ],
+  "items": [
+    {
+      "id": "env",
+      "name": "制作環境",
+      "description": "制作に使える機材と道具、外部への接続を調べる。",
+      "weight": 2,
+      "link": "../docs/NOTES.md",
+      "status": "未着手",
+      "date": null
+    },
+    {
+      "id": "build",
+      "name": "入口と公開",
+      "description": "PC と Quest の両方から同じ探検へ出発できる入口を作る。",
+      "weight": 3,
+      "link": "../index.html",
+      "status": "未着手",
+      "date": null
+    },
+    {
+      "id": "facts",
+      "name": "事実データ",
+      "description": "深さや物質の状態を調べ、確かさと資料を記録する。",
+      "weight": 5,
+      "link": "../tools/preview-facts.html",
+      "status": "未着手",
+      "date": null
+    },
+    {
+      "id": "design",
+      "name": "絵の設計",
+      "description": "距離の異なる三つの構図を決め、光と鉱物の色を設計する。",
+      "weight": 5,
+      "link": "../docs/NOTES.md",
+      "status": "未着手",
+      "date": null
+    },
+    {
+      "id": "kit",
+      "name": "素材の見本",
+      "description": "探査艇、鉱物、光の表現を手元で回して観察できるようにする。",
+      "weight": 8,
+      "link": "../gallery.html",
+      "status": "未着手",
+      "date": null
+    },
+    {
+      "id": "audio",
+      "name": "音の部品",
+      "description": "岩のきしみ、水滴、反響がそれぞれの場所から聞こえるようにする。",
+      "weight": 6,
+      "link": "../sound-test.html",
+      "status": "未着手",
+      "date": null
+    },
+    {
+      "id": "zone1",
+      "name": "足もとの地面",
+      "description": "地層や化石を艇のライトで照らし、地下水を調べる。",
+      "weight": 10,
+      "link": "../experiments/01-pc/",
+      "status": "未着手",
+      "date": null
+    },
+    {
+      "id": "zone2",
+      "name": "地殻",
+      "description": "岩の粒とマグマを見比べ、深い掘削孔の底を通過する。",
+      "weight": 8,
+      "link": "../experiments/01-pc/",
+      "status": "未着手",
+      "date": null
+    },
+    {
+      "id": "zone3",
+      "name": "上部マントル",
+      "description": "かんらん岩を採り、固い岩がゆっくり動く時間を考える。",
+      "weight": 6,
+      "link": "../experiments/01-pc/",
+      "status": "未着手",
+      "date": null
+    },
+    {
+      "id": "zone4",
+      "name": "下部マントル",
+      "description": "高圧で変わる岩を観察し、核との境を探る。",
+      "weight": 6,
+      "link": "../experiments/01-pc/",
+      "status": "未着手",
+      "date": null
+    },
+    {
+      "id": "zone5",
+      "name": "外核",
+      "description": "液体の鉄に波を送り、地球の磁場と流れの関係を探る。",
+      "weight": 7,
+      "link": "../experiments/01-pc/",
+      "status": "未着手",
+      "date": null
+    },
+    {
+      "id": "zone6",
+      "name": "内核",
+      "description": "固体の内核を訪れ、地上の現象と地球内部を結びつける。",
+      "weight": 6,
+      "link": "../experiments/01-pc/",
+      "status": "未着手",
+      "date": null
+    },
+    {
+      "id": "field",
+      "name": "探検の記録",
+      "description": "予想を書き、写真を撮り、発見を図鑑に残して次回に引き継ぐ。",
+      "weight": 7,
+      "link": "../experiments/01-pc/",
+      "status": "未着手",
+      "date": null
+    },
+    {
+      "id": "music",
+      "name": "音楽と試聴",
+      "description": "四つの音楽と機械音を試聴し、波形と音量を調べる。",
+      "weight": 4,
+      "link": "../sound-test.html",
+      "status": "未着手",
+      "date": null
+    },
+    {
+      "id": "diorama",
+      "name": "VR の断面模型",
+      "description": "層の厚みを実際の比率で比べ、艇の位置を目で追う。",
+      "weight": 6,
+      "link": "../experiments/02-quest3/",
+      "status": "未着手",
+      "date": null
+    },
+    {
+      "id": "cockpit",
+      "name": "VR の操縦席",
+      "description": "操縦席から見回し、向きを段階的に変えて進む。",
+      "weight": 6,
+      "link": "../experiments/02-quest3/",
+      "status": "未着手",
+      "date": null
+    },
+    {
+      "id": "qa",
+      "name": "検証と仕上げ",
+      "description": "三つの構図と動きを見直し、操作と描画量を検査する。",
+      "weight": 7,
+      "link": "../experiments/01-pc/?debug=1",
+      "status": "未着手",
+      "date": null
+    }
+  ],
+  "zones": [
+    {
+      "id": 1,
+      "name": "足もとの地面",
+      "color": "#9c7861",
+      "start": 0,
+      "end": 3
+    },
+    {
+      "id": 2,
+      "name": "地殻",
+      "color": "#b57a55",
+      "start": 3,
+      "end": 40
+    },
+    {
+      "id": 3,
+      "name": "上部マントル",
+      "color": "#899960",
+      "start": 40,
+      "end": 660
+    },
+    {
+      "id": 4,
+      "name": "下部マントル",
+      "color": "#a95d4e",
+      "start": 660,
+      "end": 2890
+    },
+    {
+      "id": 5,
+      "name": "外核",
+      "color": "#e29d55",
+      "start": 2890,
+      "end": 5150
+    },
+    {
+      "id": 6,
+      "name": "内核",
+      "color": "#eece8d",
+      "start": 5150,
+      "end": 6371
+    }
+  ],
+  "reviews": [],
+  "audio": [],
+  "history": [],
+  "next": [
+    "地球内部の資料の確認と素材の設計。"
+  ],
+  "issues": [],
+  "requests": [],
+  "uncertainFacts": null
+}

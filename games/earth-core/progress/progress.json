@@ -1,7 +1,7 @@
 {
   "title": "地球のまんなかへ",
-  "stage": "タブレットでの一周と5つの観察機能を検査。Netlifyの作品専用サイトへの公開待ち。",
-  "updatedAt": "2026-11-28T23:28:28.975697+00:00",
+  "stage": "Netlifyで公開。タブレットのタッチ一周と5つの観察機能を検査済み。",
+  "updatedAt": "2026-11-29T10:08:12.344820+09:00",
   "tools": [
     "Codex",
     "Three.js",
@@ -18,8 +18,8 @@
       "description": "制作に使える機材と道具、外部への接続を調べる。",
       "weight": 2,
       "link": "../docs/NOTES.md",
-      "status": "作業中",
-      "date": null
+      "status": "できた（実機未確認）",
+      "date": "2026-11-29"
     },
     {
       "id": "build",
@@ -27,8 +27,8 @@
       "description": "PC、タブレット、Quest 3 が同じサイトから出発できる。",
       "weight": 3,
       "link": "../index.html",
-      "status": "作業中",
-      "date": null
+      "status": "できた（実機未確認）",
+      "date": "2026-11-29"
     },
     {
       "id": "facts",
@@ -36,8 +36,8 @@
       "description": "深さや物質の状態を調べ、確かさと資料を記録する。",
       "weight": 5,
       "link": "../tools/preview-facts.html",
-      "status": "作業中",
-      "date": null
+      "status": "できた（実機未確認）",
+      "date": "2026-11-29"
     },
     {
       "id": "design",
@@ -45,8 +45,8 @@
       "description": "距離の異なる三つの構図を決め、光と鉱物の色を設計する。",
       "weight": 5,
       "link": "../docs/NOTES.md",
-      "status": "作業中",
-      "date": null
+      "status": "できた（実機未確認）",
+      "date": "2026-11-29"
     },
     {
       "id": "kit",
@@ -54,8 +54,8 @@
       "description": "探査艇、鉱物、光の表現を手元で回して観察できるようにする。",
       "weight": 8,
       "link": "../gallery.html",
-      "status": "作業中",
-      "date": null
+      "status": "できた（実機未確認）",
+      "date": "2026-11-29"
     },
     {
       "id": "audio",
@@ -63,8 +63,8 @@
       "description": "岩のきしみ、水滴、反響がそれぞれの場所から聞こえるようにする。",
       "weight": 6,
       "link": "../sound-test.html",
-      "status": "作業中",
-      "date": null
+      "status": "できた（実機未確認）",
+      "date": "2026-11-29"
     },
     {
       "id": "zone1",
@@ -126,8 +126,8 @@
       "description": "予想を書き、写真を撮り、発見を図鑑に残して次回に引き継ぐ。",
       "weight": 7,
       "link": "../experiments/01-pc/",
-      "status": "作業中",
-      "date": null
+      "status": "できた（実機未確認）",
+      "date": "2026-11-29"
     },
     {
       "id": "music",
@@ -135,8 +135,8 @@
       "description": "四つの音楽と機械音を試聴し、波形と音量を調べる。",
       "weight": 4,
       "link": "../sound-test.html",
-      "status": "作業中",
-      "date": null
+      "status": "できた（実機未確認）",
+      "date": "2026-11-29"
     },
     {
       "id": "diorama",
@@ -144,8 +144,8 @@
       "description": "層の厚みを実際の比率で比べ、艇の位置を目で追う。",
       "weight": 6,
       "link": "../experiments/02-quest3/",
-      "status": "作業中",
-      "date": null
+      "status": "できた（実機未確認）",
+      "date": "2026-11-29"
     },
     {
       "id": "cockpit",
@@ -153,8 +153,8 @@
       "description": "操縦席から見回し、向きを段階的に変えて進む。",
       "weight": 6,
       "link": "../experiments/02-quest3/",
-      "status": "作業中",
-      "date": null
+      "status": "できた（実機未確認）",
+      "date": "2026-11-29"
     },
     {
       "id": "qa",
@@ -171,8 +171,8 @@
       "description": "指で出発・停止・調査。縦持ちと横持ちの両方で操作する。",
       "weight": 3,
       "link": "../experiments/03-tablet/",
-      "status": "作業中",
-      "date": null
+      "status": "できた（実機未確認）",
+      "date": "2026-11-29"
     },
     {
       "id": "lamp",
@@ -180,8 +180,8 @@
       "description": "横から光を当てて、巻き貝の化石の筋を見る。",
       "weight": 3,
       "link": "../experiments/01-pc/",
-      "status": "作業中",
-      "date": null
+      "status": "できた（実機未確認）",
+      "date": "2026-11-29"
     },
     {
       "id": "loupe",
@@ -189,8 +189,8 @@
       "description": "採った岩の薄い切片の模型を回し、鉱物の光り方を比べる。",
       "weight": 3,
       "link": "../experiments/01-pc/",
-      "status": "作業中",
-      "date": null
+      "status": "できた（実機未確認）",
+      "date": "2026-11-29"
     },
     {
       "id": "waves",
@@ -198,8 +198,8 @@
       "description": "二つの波が届く時刻と音を聞き比べる。",
       "weight": 3,
       "link": "../experiments/01-pc/",
-      "status": "作業中",
-      "date": null
+      "status": "できた（実機未確認）",
+      "date": "2026-11-29"
     },
     {
       "id": "flow",
@@ -207,8 +207,8 @@
       "description": "液体の流れと方位磁針の向きの関係を観察する。",
       "weight": 3,
       "link": "../experiments/01-pc/",
-      "status": "作業中",
-      "date": null
+      "status": "できた（実機未確認）",
+      "date": "2026-11-29"
     },
     {
       "id": "atlas",
@@ -216,8 +216,8 @@
       "description": "旅で撮影した写真を、地球の層と対応させて振り返る。",
       "weight": 3,
       "link": "../experiments/01-pc/",
-      "status": "作業中",
-      "date": null
+      "status": "できた（実機未確認）",
+      "date": "2026-11-29"
     }
   ],
   "zones": [
@@ -1687,6 +1687,7 @@
     }
   ],
   "history": [
+    "11月29日　作品の入口、タブレット版、PC・Quest版、進捗を同じNetlifyサイトで公開。",
     "11月29日　タブレット版で5つの観察機能を使い、全6層で撮った自分の写真を帰還断面図と照合。Linux版WebKitでもタブレット画面の起動・開始と音源の復号を確認。",
     "11月29日　縦・横のタッチ画面で6試料と6メモを集めて帰還し、再読込後の記録を照合。可動ライト、偏光ルーペ、波の受信機、外核の観察窓、帰還写真の断面図を追加。",
     "11月29日（日本時間）　Netlifyの接続済みアカウントで、作品専用サイト hidden-world-earth-core を作成。",
@@ -1702,11 +1703,9 @@
     "11月28日　制作環境を調べ、入口と進捗ページの骨組みを作成。"
   ],
   "next": [
-    "同じNetlifyサイトで作品と進捗ページの公開を確認する。",
     "撮影結果に合わせて石灰棚の縁や長石・石英の割れ口をつくり分け、外核の反射と文字の対比を高める。"
   ],
   "issues": [
-    "作品専用のNetlifyサイトを作成。管理画面のログインと配布ファイルの転送を待っています。",
     "6巡目も全項目4には届いていない。足もとと地殻は材質が3。深部は鉱物の形の繰り返し、外核での反射と表示の対比が課題。",
     "実機での4K・60 fps、Questの72／90 Hz、装着感・振動、ヘッドホンでの聴感は未確認。長時間のメモリ割り当ても未計測。"
   ],

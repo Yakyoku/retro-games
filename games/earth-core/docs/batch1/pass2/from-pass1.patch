@@ -1,0 +1,245 @@
+--- a/games/earth-core/shared/render-kit/geology.js
++++ b/games/earth-core/shared/render-kit/geology.js
+@@ -107,19 +107,28 @@
+   col=charcoal+vec3(.42,.038,.003)*exp(-joint*7.)*exp(-distanceToFlow*1.55)+
+     vec3(2.72,.38,.022)*hot+vec3(2.2,1.,.16)*pow(hot,3.);
+  }else{
+-  vec2 q=p-vec2(.65,8.);
+-  float d=length(q),a=atan(q.y,q.x),swirl=a+d*.48-t*.15+fb(p*.47+t*.08)*.92;
++  // The large return current sheds two smaller eddies alongside the dive path.
++  p=vWorld.xz*.96;
++  vec2 satellite=p-vec2(2.35,-2.82);
++  float sd=length(satellite),sa=atan(satellite.y,satellite.x);
++  vec2 q=p-vec2(.72,-6.2);
++  float eddyWeight=exp(-sd*sd*.23);
++  float d=length(q),a=atan(q.y,q.x),swirl=a+d*.46-t*.15+fb(p*.47+t*.08)*.92;
++  float smallPhase=sd*4.1+sa*1.7+t*.26+fb(p*.85-t*.04)*1.48;
+   vec2 stretched=vec2(d*1.4+sin(swirl*2.)*1.5,cos(swirl)*2.8);
+   float flow=fb(stretched+t*.16),crease=pow(.5+.5*cos(d*3.6+swirl*2.0+flow*5.2),2.3);
+   vec2 tangent=vec2(cos(swirl),sin(swirl)),radial=vec2(-tangent.y,tangent.x);
+-  float ripple=sin(d*8.3+a*2.4+flow*8.-t*.70);
++  float ripple=mix(sin(d*4.3+a*1.3+flow*7.-t*.70),sin(smallPhase*1.63),eddyWeight);
++  tangent=normalize(mix(tangent,vec2(-sin(sa+.24*sin(smallPhase)),cos(sa+.24*sin(smallPhase))),eddyWeight*.94));
++  radial=vec2(-tangent.y,tangent.x);
+   float capillary=noise(stretched*13.+t*.31)-.5;
+-  vec2 gradient=tangent*(.25*sin(swirl*2.+flow*4.)+.14*ripple)+radial*(.14*cos(d*3.+swirl)+.23*capillary);
++  vec2 gradient=tangent*(.24*sin(swirl*2.+flow*4.)+.29*ripple)+radial*(.24*cos(d*2.4+swirl)+.15*capillary+.18*eddyWeight*cos(smallPhase));
++  float smallSeam=pow(.5+.5*sin(smallPhase*2.2),6.)*eddyWeight;
+   vec3 nrm=normalize(vec3(gradient.x,1.,gradient.y));
+   vec3 V=normalize(cameraPosition-vWorld),R=reflect(-V,nrm);
+   float horizon=exp(-abs(R.y-.16)*12.);
+   float hotSlit=pow(max(0.,dot(R,normalize(vec3(-.33,.28,-.91)))),42.);
+-  float filament=pow(.5+.5*sin(d*8.6+swirl*2.+flow*12.),11.)*(.3+.7*noise(stretched*5.));
++  float filament=pow(.5+.5*sin(d*4.3+swirl*1.7+flow*8.),9.)*(.3+.7*noise(stretched*5.));
+   vec3 body=mix(vec3(.126,.039,.023),vec3(.63,.185,.055),.28+.72*flow);
+   vec3 reflected=mix(vec3(.092,.05,.045),vec3(.92,.55,.30),.22+.78*horizon);
+   if(hasMetalImage>.5){
+@@ -128,7 +137,8 @@
+   }
+   float fresnel=.48+.49*pow(1.-max(.0,dot(V,nrm)),3.);
+   col=mix(body,reflected*vec3(1.06,.91,.80),fresnel);
+-  col+=vec3(.82,.45,.20)*horizon*.54+vec3(2.9,2.25,1.56)*hotSlit+
++  col*=.60+.40*(1.-smallSeam);
++  col+=vec3(.87,.55,.32)*smallSeam*.50+vec3(.82,.45,.20)*horizon*.40+vec3(2.9,2.25,1.56)*hotSlit+
+     vec3(1.04,.56,.23)*filament+vec3(.23,.075,.02)*crease;
+ 
+  }
+@@ -163,7 +173,8 @@
+  const original={map:boulder.map,normal:boulder.normalMap,wall:wall.map,wallN:wall.normalMap};
+  for(const tex of [boulder.map,boulder.normalMap,boulder.roughnessMap])tex.repeat.set(2.5,2.3);
+  const minerals=[0,1,2].map(i=>['','-normal'].map((suffix,j)=>{const tex=loader.load(new URL('../../assets/geology/mineral-'+i+suffix+'.webp',import.meta.url).href);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(10.2,10.2);tex.anisotropy=4;if(!j)tex.colorSpace=T.SRGBColorSpace;return tex;}));
+- const rockPrograms=[wall,boulder,floor].map(m=>petrography(m,0));
++ const hand=boulder.clone();
++ const rockPrograms=[...([wall,boulder,floor].map(m=>petrography(m,0))),petrography(hand,0,true)];
+  const pressed=pressureSpecimen();
+  const fold=pressureFolds(quest,original.wall,original.wallN);group.add(fold);
+  const coreChamber=convection();group.add(coreChamber);
+@@ -191,18 +202,18 @@
+  group.add(crystals);
+  // Coarse olivine grains rest inside the dark mantle hand specimen.
+  const seed=random(453),count=quest?112:234;
+- const grains=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),new T.MeshPhysicalMaterial({roughness:.54,metalness:.09,clearcoat:.17}),count);
++ const grains=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),new T.MeshPhysicalMaterial({roughness:.51,metalness:.10,clearcoat:.10}),count);
+  const pos=geo.attributes.position,vert=new T.Vector3(),e1=new T.Vector3(),e2=new T.Vector3(),normal=new T.Vector3();
+  for(let i=0;i<count;i++){
+   const j=3*Math.floor(seed()*pos.count/3);vert.fromBufferAttribute(pos,j);
+   e1.fromBufferAttribute(pos,j+1).sub(vert);e2.fromBufferAttribute(pos,j+2).sub(vert);
+   let u=seed(),v=seed();if(u+v>1){u=1-u;v=1-v;}
+   vert.addScaledVector(e1,u).addScaledVector(e2,v);normal.crossVectors(e1,e2).normalize();
+-  const g=.011+seed()**1.6*.044;
++  const g=.008+seed()**1.6*.027;
+   s.position.set(2.53+vert.x*.83,-.60+vert.y*.67,-3.12+vert.z*.61);
+   s.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),normal);s.rotateZ(seed()*6.2);
+-  s.scale.set(g*1.5,g*.73,g*.27);s.updateMatrix();grains.setMatrixAt(i,s.matrix);
+-  grains.setColorAt(i,new T.Color().setHSL(.18+seed()*.04,.19+seed()*.28,.16+seed()*.22));}
++  s.scale.set(g*1.5,g*.82,g*.09);s.updateMatrix();grains.setMatrixAt(i,s.matrix);
++  grains.setColorAt(i,new T.Color().setHSL(.19+seed()*.025,.17+seed()*.24,.11+seed()*.13).multiplyScalar(.63));}
+  group.add(grains);
+  const ironMat=new T.MeshPhysicalMaterial({color:0xe5d2aa,vertexColors:true,metalness:.91,roughness:.25,clearcoat:.28,side:T.DoubleSide,normalMap:original.wallN,normalScale:new T.Vector2(.16,.11),roughnessMap:wall.roughnessMap});
+  petrography(ironMat,5);
+@@ -236,10 +247,11 @@
+  wall.emissive.setHex(p[3]);wall.emissiveIntensity=iron?.27:.025;
+  boulder.metalness=iron?.81:.12;boulder.roughness=iron?.34:.86;
+  stal.visible=i===0;crystals.visible=false;grains.visible=i===2;terraces.visible=i===0;fold.visible=i===3;coreChamber.visible=i===4;columns.visible=i===5;crystalMat.metalness=i===5?.92:.33;crystalMat.roughness=i===5?.27:.35;rocks.visible=i!==3&&i!==4&&i!==5;shelf.visible=i!==4;tunnel.visible=i!==4;
+- fossil.visible=i===0;sample.visible=i!==0&&i!==4;sample.position.set(2.53,-.6,-3.12);
+- sample.material=i===1||i===2||i===3?boulder:i===5?ironMat:crystalMat;sample.geometry=i===3?pressed:i===1||i===2?geo:columns.geometry;
++ fossil.visible=i===0;sample.visible=i!==0&&i!==4;sample.position.set(2.53,i===3?-.4:-.6,i===3?-2.78:-3.12);
++ hand.map=boulder.map;hand.normalMap=boulder.normalMap;hand.normalScale.set(.69,.69);hand.roughness=.82;hand.color.copy(boulder.color);
++ sample.material=i===1||i===2||i===3?hand:i===5?ironMat:crystalMat;sample.geometry=i===3?pressed:i===1||i===2?geo:columns.geometry;
+  sample.rotation.set(i===2?0:.27,i===2?0:i===3?-.24:i*.39,i===2?0:i===3?-.27:-.25);sample.scale.set(i===3?1.2:i===5?1.39:.83,i===1?.78:i===2?.67:i===3?1.1:i===5?1.31:1.03,i===3?.66:i===5?.93:.61);
+- sampleRock.visible=i!==4;
++ sampleRock.visible=i!==4;sampleRock.position.y=i===3?-1.30:-.94;sampleRock.scale.y=i===3?.78:1.17;
+  if(pool)pool.visible=i===0;fluid.visible=(i===0&&!pool)||i===1||i===4;fluid.position.y=i===4?-.98:i===1?-2.015:-1.92;fluid.scale.set(i===4?3.7:1,1,i===4?1.8:1);
+  fluid.material.uniforms.liquid.value=i===4?1:i===1?.8:0; fluid.material.uniforms.cold.value.setHex(p[1]);
+  }};
+--- a/games/earth-core/shared/render-kit/petrography.js
++++ b/games/earth-core/shared/render-kit/petrography.js
+@@ -2,14 +2,19 @@
+ 
+ // Keep the photographed relief. Add mineral species and bedding in object space
+ // so a freshly broken face and the surrounding unbroken rock agree at an edge.
+-export function petrography(material, layer){
++export function petrography(material, layer, specimen=false){
+  const uniform={value:layer};
+  material.onBeforeCompile=program=>{
+-  program.uniforms.rockLayer=uniform;
+-  program.vertexShader='varying vec3 grainPoint;\n'+program.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n grainPoint=position;');
++  program.uniforms.rockLayer=uniform;program.uniforms.specimenGrade={value:specimen?1:0};
++  program.vertexShader='varying vec3 grainPoint;\n'+program.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
++   grainPoint=mat3(modelMatrix)*position;
++   #ifdef USE_INSTANCING
++    grainPoint=mat3(modelMatrix)*mat3(instanceMatrix)*position+fract(instanceMatrix[3].xyz*.871)*8.;
++   #endif
++  `);
+   program.fragmentShader=`
+    varying vec3 grainPoint;
+-   uniform float rockLayer;
++   uniform float rockLayer, specimenGrade;
+    float strataHash(vec2 p){vec3 a=fract(p.xyx*vec3(.1031,.11369,.13787));a+=dot(a,a.yzx+19.19);return fract((a.x+a.y)*a.z);}
+    float fabric(vec2 p){
+     vec2 cell=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+@@ -19,30 +24,34 @@
+    vec3 op=grainPoint;
+    vec2 section=vec2(op.x+.49*op.z,op.y+.31*op.z);
+    float warp=fabric(section*2.65)+.24*fabric(section*8.14);
+-   float grains=fabric(section*38.+warp*3.2);
+-   float coarse=fabric(section*13.2+warp*2.);
++   float grains=.48*fabric(op.xy*79.+warp*2.3)+.29*fabric(op.zy*67.-warp*3.9)+.23*fabric(op.xz*93.+1.2);
++   float coarse=.53*fabric(op.xy*26.+warp*2.)+.31*fabric(op.yz*19.-warp*2.)+.16*fabric(op.zx*33.);
+    float fidelity=1.-smoothstep(.012,.075,length(fwidth(section)));
+    if(rockLayer<.5){
+     float bed=section.y*8.1+.43*section.x+.41*sin(section.x*2.1)+warp*.54;
+     float marl=smoothstep(.48,.95,sin(bed*3.14159+.34*sin(bed*1.43)));
+     vec3 sediment=mix(vec3(.64,.50,.41),vec3(1.16,1.05,.91),marl);
+     float sand=smoothstep(.59,.87,grains)*fidelity;
+-    diffuseColor.rgb=diffuseColor.rgb*sediment*(.78+.39*coarse)+vec3(.12,.099,.074)*sand;
++    diffuseColor.rgb=diffuseColor.rgb*sediment*(.78+.39*coarse)+vec3(.058,.047,.036)*sand;
+    }else if(rockLayer<1.5){
+-    vec3 mineral=mix(vec3(.33,.27,.25),vec3(.64,.47,.38),smoothstep(.24,.6,coarse));
+-    mineral=mix(mineral,vec3(.78,.78,.73),smoothstep(.48,.77,grains));
+-    mineral=mix(mineral,vec3(.055,.05,.051),1.-smoothstep(.23,.36,grains+.11*(coarse-.5)));
+-    diffuseColor.rgb=mix(diffuseColor.rgb,mineral*(.65+.52*warp),.65*fidelity+.10);
++    vec3 mineral=mix(vec3(.17,.13,.12),vec3(.44,.285,.216),smoothstep(.24,.6,coarse));
++    mineral=mix(mineral,vec3(.56,.54,.49),smoothstep(.48,.66,grains));
++    mineral=mix(mineral,vec3(.055,.05,.051),1.-smoothstep(.29,.40,grains+.20*(coarse-.5)));
++    diffuseColor.rgb=mix(diffuseColor.rgb,mineral*(.65+.52*warp),.35*fidelity+.16*specimenGrade+.06);
+    }else if(rockLayer<2.5){
+-    vec3 peridotite=mix(vec3(.067,.081,.056),vec3(.38,.44,.17),smoothstep(.24,.66,coarse+.19*(grains-.5)));
+-    diffuseColor.rgb=mix(diffuseColor.rgb,peridotite*(.73+.46*grains),.67*fidelity+.12);
++    vec3 peridotite=mix(vec3(.060,.068,.049),vec3(.19,.235,.114),smoothstep(.24,.66,coarse+.19*(grains-.5)));
++    diffuseColor.rgb=mix(diffuseColor.rgb,peridotite*(.73+.46*grains),.32*fidelity+.13*specimenGrade+.11);
+    }else if(rockLayer<3.5){
+     float folded=section.y*6.5+.82*sin(section.x*2.65+1.4*sin(section.x*1.5))+.72*section.x+.35*warp;
+     float seam=pow(.5+.5*cos(folded*4.7),11.);
+     float lens=smoothstep(.09,.87,sin(folded*2.36+.83*sin(folded*1.2)));
+-    vec3 band=mix(vec3(.063,.048,.054),vec3(.31,.18,.143),lens);
+-    band=mix(band,vec3(.59,.42,.268),seam*.88);
+-    diffuseColor.rgb=mix(diffuseColor.rgb,band*(.69+.56*grains),.84);
++    vec3 band=mix(vec3(.070,.062,.073),vec3(.26,.16,.13),lens);
++    band=mix(band,vec3(.52,.37,.25),seam*.69);
++    if(specimenGrade>.5){
++     vec3 fracture=mix(vec3(.29,.23,.20),vec3(.56,.43,.33),lens);
++     fracture=mix(fracture,vec3(.12,.111,.118),seam*.81);
++     diffuseColor.rgb=mix(diffuseColor.rgb,fracture*(.70+.50*grains),.83);
++    }else diffuseColor.rgb=mix(diffuseColor.rgb,band*(.64+.54*grains),.36);
+    }else if(rockLayer>4.5){
+     float striation=section.x*37.+section.y*5.+warp*.60;
+     float cut=smoothstep(.84,.99,cos(striation*2.1))*fidelity;
+--- a/games/earth-core/shared/render-kit/strata.js
++++ b/games/earth-core/shared/render-kit/strata.js
+@@ -5,7 +5,7 @@
+ function mineralGrain(quest) {
+   const size = quest ? 128 : 256;
+   const relief = new Float32Array(size * size);
+-  const rough = new Uint8Array(size * size * 4);
++  const rough = new Uint8Array(size * size * 4), pigment=new Uint8Array(rough.length);
+   const normals = new Uint8Array(rough.length);
+   let seed = 94829;
+   for (let y = 0; y < size; y++) {
+@@ -16,8 +16,13 @@
+       const grains = seed / 4294967296;
+       const ripple = Math.sin(11 * v + 4 * Math.sin(2 * u + Math.cos(v)) + 2 * Math.sin(4 * u - v));
+       const seam = Math.max(0, ripple - .48);
+-      relief[i] = .24 * grains + .35 * seam + .10 * Math.sin(19 * v + Math.sin(6 * u));
+-      const r = Math.round(93 + 70 * grains + 40 * seam);
++      const ring=Math.cos(17*v+2.7*Math.sin(3*u+v)+1.6*Math.sin(5*u-v)+.37*Math.sin(9*u));
++      const crust=Math.pow(Math.max(0,ring),5);
++      const patches=.5+.5*Math.sin(2*u+2.1*Math.sin(3*v+u))*Math.cos(v-.81*Math.cos(u*3));
++      relief[i] = .28*grains+.44*seam+.30*crust+.13*Math.sin(19*v+Math.sin(6*u));
++      const body=208+25*crust-39*patches-33*seam+(grains-.5)*17;
++      pigment.set([body,body-9-12*patches,body-18-17*patches,255],i*4);
++      const r = Math.round(62+92*patches+40*grains+28*seam);
+       rough.set([r,r,r,255], i*4);
+     }
+   }
+@@ -29,13 +34,14 @@
+       normals.set([128-126*dx*inv,128-126*dy*inv,128+126*inv,255],4*(y*size+x));
+     }
+   }
+-  return [normals,rough].map(data => {
++  return [normals,rough,pigment].map((data,index) => {
+     const tex = new T.DataTexture(data,size,size);
+     tex.wrapS = tex.wrapT = T.RepeatWrapping;
+     tex.generateMipmaps = true;
+     tex.minFilter = T.LinearMipmapLinearFilter;
+     tex.magFilter = T.LinearFilter;
+     tex.anisotropy = 4;
++    if(index===2)tex.colorSpace=T.SRGBColorSpace;
+     tex.needsUpdate = true;
+     return tex;
+   });
+@@ -56,7 +62,9 @@
+     for (let j = 0; j < columns; j++) {
+       const tier = Math.min(steps-1, Math.floor(j/(section.length-1)));
+       const [f,h] = section[j-tier*(section.length-1)];
+-      const v = (tier+f)/steps;
++      const spread=.17*Math.sin(tier*2.81+z*.42)+.11*Math.cos(tier*1.37+z*.24);
++      const innerSpread=.17*Math.sin((tier+1)*2.81+z*.42)+.11*Math.cos((tier+1)*1.37+z*.24);
++      const v=(tier+(tier===0?0:spread)*(1-f)+f+f*(tier===steps-1?0:innerSpread))/steps;
+       const nearPool = Math.exp(-((z - 3.3)**2) / 9);
+       const side = -4.62 + .74*Math.sin(z*.41) + .43*Math.cos(z*.17) + .52*nearPool;
+       const runnel = .35*Math.sin(z*.95+v*2.8)+.16*Math.sin(z*2.6-v*2.2)
+@@ -64,7 +72,8 @@
+       const scallop = .22*Math.cos(z*1.25 + Math.sin(z*.83) + v*4);
+       const x = side + patch*(.3 + v*(3.58 + .65*Math.cos(z*.37) + nearPool*.42) + runnel + scallop);
+       const stepHeight = .25+.034*Math.sin(z*.52)+.039*nearPool;
+-      const ripple = .018*Math.sin(z*4.7+v*5) + .009*Math.sin(z*13+v*5);
++      const ridge=.5+.5*Math.cos(z*5.2+2*Math.sin(v*13.+z*1.5));
++      const ripple=.029*Math.sin(z*4.7+v*5)+.018*Math.sin(z*12.+v*6)+.033*ridge**4;
+       const elevation = (steps-tier-1+h)*stepHeight + .05*Math.cos(z*.29) + ripple;
+       const y = -2.19 + patch*elevation;
+       positions.push(x,y,z);
+@@ -85,10 +94,10 @@
+   geometry.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));
+   geometry.setIndex(indices);
+   geometry.computeVertexNormals();
+-  const [normalMap,roughnessMap] = mineralGrain(quest);
++  const [normalMap,roughnessMap,map] = mineralGrain(quest);
+   const material = new T.MeshPhysicalMaterial({
+-    vertexColors:true, normalMap, normalScale:new T.Vector2(.68,.68), roughnessMap,
+-    roughness:.95, metalness:0, ior:1.49, clearcoat:.29, clearcoatRoughness:.18
++    vertexColors:true,map,normalMap,normalScale:new T.Vector2(1.1,1.1),roughnessMap,
++    roughness:.87,metalness:0,ior:1.49,clearcoat:.44,clearcoatRoughness:.22
+   });
+   const terrace = new T.Mesh(geometry,material);
+   terrace.name = 'Calcite rimstone bank';

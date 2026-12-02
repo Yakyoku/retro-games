@@ -6,6 +6,7 @@ import {temperature,pressure,hasSample} from './game-core.js';
 
 export function installXR({view,state,actions,button}) {
   const renderer=view.renderer;
+  let requestedHz=null,rateRequestStatus='not-requested';
   let session=null,resources=null,strings=null,pending=false;
   let mode=0,menu=false,selection=0,question=false,rest=false,align=true;
   let stickHeld=false,selectHeld=false,bHeld=false,xHeld=false;
@@ -62,12 +63,18 @@ export function installXR({view,state,actions,button}) {
     try{
       // requestSession must execute in the initiating button's activation.
       const active=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','layers']});
+      requestedHz=null;rateRequestStatus='not-requested';
       session=active;active.addEventListener('end',closeXR,{once:true});
       loadResources();
       renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local');
       renderer.xr.setFramebufferScaleFactor(1);renderer.xr.setFoveation(foveation);
       await renderer.xr.setSession(active);
-      if(active.supportedFrameRates?.includes(90))await active.updateTargetFrameRate(90).catch(()=>{});
+      requestedHz=null;rateRequestStatus='unsupported';
+      if(active.supportedFrameRates?.includes(90)&&typeof active.updateTargetFrameRate==='function'){
+        requestedHz=90;rateRequestStatus='pending';
+        try{await active.updateTargetFrameRate(90);rateRequestStatus='accepted';}
+        catch{rateRequestStatus='rejected';}
+      }
       actions.start();align=true;lastPanel=0;startedAt=performance.now();rest=false;pending=false;
     }catch(e){if(session)await session.end().catch(()=>{});pending=false;fail(e);}
   }
@@ -213,5 +220,5 @@ export function installXR({view,state,actions,button}) {
     renderer.render(mode===0?r.scene:view.scene,r.camera);
     return true;
   }
-  return {frame};
+  return {frame,get displayMode(){return mode===0?'diorama':'cockpit';},get requestedHz(){return requestedHz;},get rateRequestStatus(){return rateRequestStatus;}};
 }

@@ -104,3 +104,7 @@ iPhoneでの承認後、作品専用サイトにタブレット版と5つの観�
 - 入口 https://hidden-world-earth-core.netlify.app/
 - 進捗 https://hidden-world-earth-core.netlify.app/progress/
 - タブレット https://hidden-world-earth-core.netlify.app/experiments/03-tablet/
+
+## 2026-12-02　監督役向けの改善バッチ
+
+本番の既知293ファイルを照合し、独立レビューの文面・過去画像・進捗に対応するソースを復元した。岩石は4巡を比較し、同じ下部試料の縁の内側と外側の平均輝度差は −7.85 から +28.21。五つの装置で条件と結果を保存し、地震波は可聴化したP/Sの余韻を区別した。4K・模擬両眼の描画量と30秒計測器を検証。候補、再現方法、判断履歴と実機での未達条件を [監督役向けの記録](batch1/README.md) にまとめた。今回の本番公開は監督役が担当する。

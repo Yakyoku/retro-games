@@ -1,0 +1,66 @@
+{
+  "assets/geology/mineral-0-normal.webp": [
+    768,
+    768
+  ],
+  "assets/geology/mineral-0.webp": [
+    768,
+    768
+  ],
+  "assets/geology/mineral-1-normal.webp": [
+    768,
+    768
+  ],
+  "assets/geology/mineral-1.webp": [
+    768,
+    768
+  ],
+  "assets/geology/mineral-2-normal.webp": [
+    768,
+    768
+  ],
+  "assets/geology/mineral-2.webp": [
+    768,
+    768
+  ],
+  "assets/geology/rock_boulder_cracked-Diffuse.webp": [
+    1024,
+    1024
+  ],
+  "assets/geology/rock_boulder_cracked-arm.webp": [
+    1024,
+    1024
+  ],
+  "assets/geology/rock_boulder_cracked-nor_gl.webp": [
+    1024,
+    1024
+  ],
+  "assets/geology/rock_face-Diffuse.webp": [
+    1024,
+    1024
+  ],
+  "assets/geology/rock_face-arm.webp": [
+    1024,
+    1024
+  ],
+  "assets/geology/rock_face-nor_gl.webp": [
+    1024,
+    1024
+  ],
+  "assets/geology/rock_ground_02-Diffuse.webp": [
+    1024,
+    1024
+  ],
+  "assets/geology/rock_ground_02-arm.webp": [
+    1024,
+    1024
+  ],
+  "assets/geology/rock_ground_02-nor_gl.webp": [
+    1024,
+    1024
+  ],
+  "assets/xr/surface.webp": [
+    1024,
+    512
+  ]
+}

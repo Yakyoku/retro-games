@@ -1,7 +1,7 @@
 {
   "title": "地球のまんなかへ",
-  "stage": "Netlifyで公開。タブレットのタッチ一周と5つの観察機能を検査済み。",
-  "updatedAt": "2026-11-29T10:08:12.344820+09:00",
+  "stage": "公開版の進捗を引き継ぎ、12月2日の改良候補をローカルで検証。",
+  "updatedAt": "2026-12-02T05:48:35.461144+00:00",
   "tools": [
     "Codex",
     "Three.js",
@@ -1687,6 +1687,7 @@
     }
   ],
   "history": [
+    "12月2日　公開版と照合し、独立レビューを保存。ローカル候補で4巡の描画と装置・音・模擬端末を比較し、制作側の暫定自己評価を記録。",
     "11月29日　作品の入口、タブレット版、PC・Quest版、進捗を同じNetlifyサイトで公開。",
     "11月29日　タブレット版で5つの観察機能を使い、全6層で撮った自分の写真を帰還断面図と照合。Linux版WebKitでもタブレット画面の起動・開始と音源の復号を確認。",
     "11月29日　縦・横のタッチ画面で6試料と6メモを集めて帰還し、再読込後の記録を照合。可動ライト、偏光ルーペ、波の受信機、外核の観察窓、帰還写真の断面図を追加。",
@@ -1703,6 +1704,7 @@
     "11月28日　制作環境を調べ、入口と進捗ページの骨組みを作成。"
   ],
   "next": [
+    "候補版の接写・装置の保存結果・受信音を監督レビューし、PC・Quest・iPadの実機ログを照合する。",
     "撮影結果に合わせて石灰棚の縁や長石・石英の割れ口をつくり分け、外核の反射と文字の対比を高める。"
   ],
   "issues": [
@@ -1936,6 +1938,435 @@
       "label": "390 × 844",
       "src": "docs/shots/layout/390-preview.webp",
       "full": "../docs/shots/layout/390.jpg"
+    }
+  ],
+  "independentReview": {
+    "date": "2026年12月2日",
+    "title": "作品別レビュー（10点満点）",
+    "status": "六つの層と五つの追加観察を公開。タッチ模擬での通し操作は制作記録に掲載。58%の進捗表示は品質点ではありません。",
+    "criteria": "制作記録に加えた独立レビューです。公開版の画面・検査記録・実装の説明をもとに評価。10点は対象の実機で仕上がりまで確認、8点は狙いが根拠から明確、6点は良さが見える一方で目立つ課題が残る水準。制作進捗率・既存の5段階採点とは別です。実機での聴感、快適さやFPSは未確認なら採点していません。",
+    "scores": [
+      {
+        "label": "層の見分けやすさ",
+        "score": 8,
+        "note": "化石の肋、艇、水流を区別でき、花こう岩と熱い割れ目の差が明瞭。下部マントルでは暗い標本と壁の色差が弱い。"
+      },
+      {
+        "label": "鉱物・液体金属の接写",
+        "score": 6,
+        "note": "外核は色と渦で液体と分かるが、近距離の反射帯が均質で、内核の割れ面には反復が残る。"
+      },
+      {
+        "label": "科学を操作で比べる",
+        "score": 8,
+        "note": "地震波受信機で固体と液体中のS波を比較し、偏光ルーペと方位磁針でも違いを観察できる。一部は模型・近似で資料に未確認項目が残る。"
+      },
+      {
+        "label": "発見の記録と操作",
+        "score": 8,
+        "note": "Chromiumの縦横タッチで六層と撮影を確認した制作記録があり、再読込後も試料・メモが残る。実iPadでの指の届き方までは未確認。"
+      },
+      {
+        "label": "音の設計・計測",
+        "score": 8,
+        "note": "48件の音源と代表ミックスの音量・ピークを記録。PCや実機での定位・聴感は未採点。"
+      },
+      {
+        "label": "Quest表示・4K検証",
+        "score": 6,
+        "note": "模擬両眼表示と操作切替、4Kサイズの撮影記録がある。実機4K/60fps、Quest 3の72/90Hzと酔いは未確認。"
+      }
+    ],
+    "priority": "外核の近距離反射と、下部マントルの標本・背景の対比を先に改善する。実機で4K、VRと音の違いも検証する。"
+  },
+  "localChecks": [
+    {
+      "title": "公開版との照合",
+      "date": "2026年12月2日",
+      "environment": "本番と前回の配布ビルド",
+      "result": "配布293ファイルを照合し、291ファイルの内容が一致。差があったのは入口と進捗のHTML。進捗では独立レビューの追加が3,726バイト、6リンクの配信用書き換えが計52バイトの減少で、公開版が3,674バイト大きい。独立レビューの各点数と本文を取り込み、同じ節を再生成できることを確かめた。",
+      "files": [
+        {
+          "path": "docs/batch1/production-manifest.json",
+          "label": "293ファイルの照合結果"
+        },
+        {
+          "path": "docs/batch1/criteria.md",
+          "label": "評価と実機確認の基準"
+        }
+      ]
+    },
+    {
+      "title": "同じカメラで比べた6層の接写",
+      "date": "2026年12月2日",
+      "environment": "変更前 → 第1巡 → 第2巡 → 第3巡 → 第4巡（最終）のローカル描画",
+      "result": "各層の引き・中・寄りを同じカメラで比較。下部マントル接写の標本と背景の輪郭輝度差は −7.85 → −6.82 → +39.07 → +38.91 → +28.21。最終巡では三角形の照りと白線を弱め、輪郭内側は86.09、外側は57.88。外核の連続画像の平均絶対差は2.60から5.18に変化した。",
+      "views": [
+        {
+          "src": "docs/batch1/before/z1-close.webp",
+          "label": "足もとの地面・変更前"
+        },
+        {
+          "src": "docs/batch1/after/z1-close.webp",
+          "label": "足もとの地面・最終巡"
+        },
+        {
+          "src": "docs/batch1/before/z2-close.webp",
+          "label": "地殻・変更前"
+        },
+        {
+          "src": "docs/batch1/after/z2-close.webp",
+          "label": "地殻・最終巡"
+        },
+        {
+          "src": "docs/batch1/before/z3-close.webp",
+          "label": "上部マントル・変更前"
+        },
+        {
+          "src": "docs/batch1/after/z3-close.webp",
+          "label": "上部マントル・最終巡"
+        },
+        {
+          "src": "docs/batch1/before/z4-close.webp",
+          "label": "下部マントル・変更前"
+        },
+        {
+          "src": "docs/batch1/after/z4-close.webp",
+          "label": "下部マントル・最終巡"
+        },
+        {
+          "src": "docs/batch1/before/z5-close.webp",
+          "label": "外核・変更前"
+        },
+        {
+          "src": "docs/batch1/after/z5-close.webp",
+          "label": "外核・最終巡"
+        },
+        {
+          "src": "docs/batch1/before/z6-close.webp",
+          "label": "内核・変更前"
+        },
+        {
+          "src": "docs/batch1/after/z6-close.webp",
+          "label": "内核・最終巡"
+        }
+      ],
+      "files": [
+        {
+          "path": "docs/batch1/before/metrics.json",
+          "label": "変更前の測定値"
+        },
+        {
+          "path": "docs/batch1/pass1/metrics.json",
+          "label": "第1巡の測定値"
+        },
+        {
+          "path": "docs/batch1/pass2/metrics.json",
+          "label": "第2巡の測定値"
+        },
+        {
+          "path": "docs/batch1/pass3/metrics.json",
+          "label": "第3巡の測定値"
+        },
+        {
+          "path": "docs/batch1/after/metrics.json",
+          "label": "最終巡の測定値"
+        },
+        {
+          "path": "docs/batch1/before/outer-motion.webp",
+          "label": "変更前の外核の連続画像"
+        },
+        {
+          "path": "docs/batch1/after/outer-motion.webp",
+          "label": "最終巡の外核の連続画像"
+        },
+        {
+          "path": "docs/batch1/contact.webp",
+          "label": "全層の比較を一覧で開く"
+        },
+        {
+          "path": "docs/batch1/4k-crops.webp",
+          "label": "4K画像の切り出しを比べる"
+        }
+      ]
+    },
+    {
+      "title": "層名を隠して岩と金属を見分ける",
+      "date": "2026年12月2日",
+      "environment": "名前と計器を除いた320 × 180の接写、読み手はAI 1名",
+      "result": "公開版に相当する変更前の6枚と第2巡の6枚を混ぜ、各画像がどの層かを回答した。正答は変更前6/6、第2巡6/6。変更前の下部マントルは背景の縞が手掛かりで、外核は平行な光の帯にも見えた。親子による識別、実際の画面サイズでの見え方、最終巡の識別は未計測。",
+      "views": [
+        {
+          "src": "docs/batch1/unlabelled.jpg",
+          "label": "12枚のラベルなし接写"
+        }
+      ],
+      "files": [
+        {
+          "path": "docs/batch1/unlabelled.json",
+          "label": "並び順・回答・正解"
+        }
+      ]
+    },
+    {
+      "title": "五つの観察装置を同じ条件で開く",
+      "date": "2026年12月2日",
+      "environment": "Chromium のタッチ模擬・934 × 775 CSS画素",
+      "result": "両版でライト角65°、花こう岩の偏光角63°、固体と液体のP波・S波、北緯76°・東経98°で時計95、上部マントルの断面を観察。改良版のライトで＋65°と−65°を切り替えると、化石付近の画面の明暗差が34と40になった。値は画面で測った相対的な明暗差。この模型で照度や実地の磁極を測ることはできない。",
+      "views": [
+        {
+          "src": "docs/batch1/instruments/before-lamp.jpg",
+          "label": "化石のライト・変更前"
+        },
+        {
+          "src": "docs/batch1/instruments/after-lamp.jpg",
+          "label": "化石のライト・変更後"
+        },
+        {
+          "src": "docs/batch1/instruments/before-loupe.jpg",
+          "label": "偏光ルーペ・変更前"
+        },
+        {
+          "src": "docs/batch1/instruments/after-loupe.jpg",
+          "label": "偏光ルーペ・変更後"
+        },
+        {
+          "src": "docs/batch1/instruments/before-receiver.jpg",
+          "label": "地震波受信機・変更前"
+        },
+        {
+          "src": "docs/batch1/instruments/after-receiver.jpg",
+          "label": "地震波受信機・変更後"
+        },
+        {
+          "src": "docs/batch1/instruments/before-compass.jpg",
+          "label": "外核と方位磁針・変更前"
+        },
+        {
+          "src": "docs/batch1/instruments/after-compass.jpg",
+          "label": "外核と方位磁針・変更後"
+        },
+        {
+          "src": "docs/batch1/instruments/before-atlas.jpg",
+          "label": "地球断面図・変更前"
+        },
+        {
+          "src": "docs/batch1/instruments/after-atlas.jpg",
+          "label": "地球断面図・変更後"
+        }
+      ],
+      "files": [
+        {
+          "path": "docs/batch1/instruments/README.md",
+          "label": "各装置の手順・読み値・模型の限界"
+        },
+        {
+          "path": "docs/batch1/instruments/lamp-preset-readings.json",
+          "label": "照明角度と明暗差の測定"
+        },
+        {
+          "path": "docs/batch1/instruments/comparison.json",
+          "label": "条件・結果・写真の照合"
+        }
+      ]
+    },
+    {
+      "title": "観察ノートと以前の写真",
+      "date": "2026年12月2日",
+      "environment": "旧形式の帰還データと旧版で撮った6枚を使用",
+      "result": "改良前の観察ノートは0件。改良版では再読込後も6件の条件と結果が残り、以前の帰還記録と6枚の写真は両版で一致した。装置検査中の実行時エラーは両版で0件。 マウス操作と模擬タッチでそれぞれ六層を巡って地表へ帰還。タッチ航行では6枚の手動写真、全試料・メモの対応を再読込後にも確認した。",
+      "views": [
+        {
+          "src": "docs/batch1/instruments/after-notes.jpg",
+          "label": "条件と結果を読み返す観察ノート"
+        }
+      ],
+      "files": [
+        {
+          "path": "docs/batch1/instruments/comparison.json",
+          "label": "再読込後の記録"
+        },
+        {
+          "label": "マウスで全6層を帰還した記録",
+          "path": "docs/batch1/pc-voyage.json"
+        },
+        {
+          "label": "模擬タッチで全6層を帰還した記録",
+          "path": "docs/batch1/tablet-voyage/audit.json"
+        }
+      ]
+    },
+    {
+      "title": "地震波受信機の音を同じ条件で測る",
+      "date": "2026年12月2日",
+      "environment": "48 kHz・ブラウザの音声出力",
+      "result": "固体で届くP波とS波の音は、エネルギーの90%を占める時間が63／63 msから124／327 msに変化した。周波数の中央値は454／170 Hzから398／113 Hzへ。液体を直接通るS波は全標本で無音。背景音を含む3秒間は−19.8から−19.6 LUFS、ピークは−8.10から−7.67 dBFSで、クリップは0。ヘッドホンでの聞き分けと定位は実機確認待ち。 通常のPCメニューで波を再送したときは対照とのピーク差が0。送信後に液体のS波だけに変えても、先に予約したS波が鳴る時間帯の振幅は0だった。",
+      "views": [
+        {
+          "src": "docs/batch1/audio/before.webp",
+          "label": "変更前の受信波形"
+        },
+        {
+          "src": "docs/batch1/audio/after.webp",
+          "label": "変更後の受信波形"
+        }
+      ],
+      "files": [
+        {
+          "path": "docs/batch1/audio/before-solid.flac",
+          "label": "変更前の固体を聴く"
+        },
+        {
+          "path": "docs/batch1/audio/after-solid.flac",
+          "label": "変更後の固体を聴く"
+        },
+        {
+          "path": "docs/batch1/audio/after-liquid.flac",
+          "label": "変更後の液体を聴く"
+        },
+        {
+          "path": "docs/batch1/audio/after-liquid-s.flac",
+          "label": "液体の直接S波を聴く"
+        },
+        {
+          "path": "docs/batch1/audio/after-mix.flac",
+          "label": "背景音を加えた試聴"
+        },
+        {
+          "path": "docs/batch1/audio/comparison.json",
+          "label": "測定値"
+        },
+        {
+          "path": "docs/batch1/audio/before-mix.flac",
+          "label": "変更前の背景付き音"
+        },
+        {
+          "path": "docs/batch1/audio/README.md",
+          "label": "録音条件と測定方法"
+        },
+        {
+          "path": "docs/batch1/audio/cancellation.json",
+          "label": "再送・切替の波形検査"
+        }
+      ]
+    },
+    {
+      "title": "4Kの描画と縦横のタッチ操作",
+      "date": "2026年12月2日",
+      "environment": "Chromium のソフトウェア描画・4K／タッチ模擬",
+      "result": "第1層の引きで反射を更新する際は、両版とも59命令・712,903三角形。第5層の引きは23→36命令、103,879→144,077三角形。タッチ模擬で出発・航行・停止・ソナー・採取・撮影・縦横切替・再読込を実行し、写真2枚を保った。4K画像での確認と模擬端末での操作を行った。実機の速度は未測定。",
+      "views": [
+        {
+          "src": "docs/batch1/4k-crops.webp",
+          "label": "4K画像を切り出した同じ範囲の比較"
+        }
+      ],
+      "files": [
+        {
+          "path": "docs/batch1/devices/before/pc.json",
+          "label": "変更前・4Kでの計測"
+        },
+        {
+          "path": "docs/batch1/devices/before/tablet.json",
+          "label": "変更前・タッチ操作"
+        },
+        {
+          "path": "docs/batch1/devices/after/pc.json",
+          "label": "変更後・4Kでの計測"
+        },
+        {
+          "path": "docs/batch1/devices/after/tablet.json",
+          "label": "変更後・タッチ操作"
+        }
+      ]
+    },
+    {
+      "title": "左右の目から見た二つのVR視点",
+      "date": "2026年12月2日",
+      "environment": "Chromium・左右各320 × 320・頭部と手の入力を模擬",
+      "result": "断面模型は変更前と変更後とも左右合計38命令・31,896三角形。六層の操縦席の最大は両版とも34命令・198,472三角形・440粒子。変更後の内核では63,908から88,796三角形になった。検査中の例外は両版とも0件。Quest 3実機での滑らかさ、視差、操作時の快適さは未評価。",
+      "views": [
+        {
+          "src": "docs/batch1/devices/after/diorama-stereo.png",
+          "label": "候補版の断面模型・模擬両眼"
+        },
+        {
+          "src": "docs/batch1/devices/after/cockpit-stereo.png",
+          "label": "候補版の操縦席・模擬両眼"
+        }
+      ],
+      "files": [
+        {
+          "path": "docs/batch1/devices/before/stereo-budget.json",
+          "label": "変更前の左右合計"
+        },
+        {
+          "path": "docs/batch1/devices/after/stereo-budget.json",
+          "label": "変更後の左右合計"
+        }
+      ]
+    },
+    {
+      "title": "実機での確認条件",
+      "date": "2026年12月2日",
+      "environment": "PC・Quest 3・タブレット",
+      "result": "PCでは3840 × 2160で浅層と外核を各60秒航行し、表示間隔と停止を測る。Quest 3は大人が両視点を操作し、実測72 Hz、文字、正面合わせ、振動、酔いを確認する。タブレットは指だけで発見・撮影・縦横切替・帰還を行い、再起動後の写真と条件を見直す。これらの物理端末での測定は未実施。",
+      "files": [
+        {
+          "path": "docs/batch1/devices/README.md",
+          "label": "端末別の再現手順と合格基準"
+        },
+        {
+          "path": "docs/batch1/criteria.md",
+          "label": "10点を付けるための観察条件"
+        },
+        {
+          "path": "docs/batch1/profiler/README.md",
+          "label": "実機で描画間隔を保存する方法"
+        },
+        {
+          "path": "docs/batch1/profiler/browser-check.json",
+          "label": "計測機能のブラウザ検査"
+        }
+      ]
+    }
+  ],
+  "localAssessment": [
+    {
+      "label": "層の見分けやすさ",
+      "score": 8,
+      "basis": "ラベルを隠した接写でAIが区別できた層は、変更前と第2巡の両方で6/6。",
+      "remaining": "親子が対象の画面で標本と背景を見分けられるか。"
+    },
+    {
+      "label": "鉱物・液体金属の接写",
+      "score": 7,
+      "basis": "外核で大きな流れに小さな渦が回りこむ。下部マントルは標本の縁と背景の明暗が分かれた。",
+      "remaining": "内核の割れ面の繰り返し。4K実機での反射の自然さと移動中のちらつき。"
+    },
+    {
+      "label": "科学を操作で比べる",
+      "score": 9,
+      "basis": "五つの装置で、選んだ条件と結果を対応づけて保存し、同じ条件で開き直せる。固液の直接S波の違いも音と波形に表れる。",
+      "remaining": "利用者が操作から違いを説明できるか。深部の見え方や到着時間は模型の表現。"
+    },
+    {
+      "label": "発見の記録と操作",
+      "score": 8,
+      "basis": "以前の帰還記録と6枚の写真を保ち、観察条件・結果6件を再読込後に確認。",
+      "remaining": "物理iPadで指の届き方、回転時の入力、六層を通した操作を確認する。"
+    },
+    {
+      "label": "音の設計・計測",
+      "score": 8,
+      "basis": "固体P/Sの持続時間と周波数に差があり、液体の直接S波は全標本0。受信中の切替も波形で検査。",
+      "remaining": "ヘッドホンでの定位、聞き分けやすさ、長時間の聴き心地。"
+    },
+    {
+      "label": "Quest表示・4K検証",
+      "score": 6,
+      "basis": "4K実画像と両眼の模擬表示を検証。実機の描画間隔を保存できる計測機能を用意。",
+      "remaining": "RTX 4060 Tiの4K/60 fps、Quest 3での72 Hz以上、文字と装着感。"
     }
   ]
 }

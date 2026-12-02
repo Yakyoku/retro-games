@@ -1,0 +1,52 @@
+{
+  "render": "Chromium / ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL ES 3.2) / synthetic stereo views 2 \u00d7 320 \u00d7 320",
+  "diorama": {
+    "calls": 38,
+    "triangles": 31896,
+    "points": 0
+  },
+  "cockpit": [
+    {
+      "calls": 34,
+      "triangles": 198472,
+      "points": 440
+    },
+    {
+      "calls": 30,
+      "triangles": 125552,
+      "points": 440
+    },
+    {
+      "calls": 30,
+      "triangles": 128112,
+      "points": 440
+    },
+    {
+      "calls": 24,
+      "triangles": 77216,
+      "points": 440
+    },
+    {
+      "calls": 18,
+      "triangles": 23776,
+      "points": 440
+    },
+    {
+      "calls": 24,
+      "triangles": 63908,
+      "points": 440
+    }
+  ],
+  "controlEvents": {
+    "sessionType": "immersive-vr",
+    "hzRequested": 90,
+    "maxDrive": 1,
+    "sonar": 1,
+    "collected": 1,
+    "photoBytes": 35455,
+    "hapticRequests": 5,
+    "depthAfter": 1.0066986908200257,
+    "samples": 1
+  },
+  "errors": []
+}

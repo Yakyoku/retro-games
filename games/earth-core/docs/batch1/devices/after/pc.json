@@ -1,0 +1,86 @@
+{
+  "group": "pc",
+  "browser": "156.0.8078.79",
+  "sourceSHA256": "10aa7f53ca096e86d6826f073c9643a616b3e7f4802891d5a5996500399d4d9d",
+  "frames": {
+    "z1-wide": {
+      "viewport": [
+        3840,
+        2160
+      ],
+      "buffer": [
+        3840,
+        2160
+      ],
+      "viewportFits": true,
+      "driver": "ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL ES 3.2)",
+      "refresh": {
+        "draws": 59,
+        "triangles": 712903,
+        "points": 1280,
+        "textures": 21,
+        "geometries": 20
+      },
+      "static": {
+        "draws": 39,
+        "triangles": 463433,
+        "points": 640,
+        "textures": 21,
+        "geometries": 20
+      }
+    },
+    "z1-mid": {
+      "viewport": [
+        3840,
+        2160
+      ],
+      "buffer": [
+        3840,
+        2160
+      ],
+      "viewportFits": true,
+      "driver": "ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL ES 3.2)",
+      "refresh": {
+        "draws": 54,
+        "triangles": 698303,
+        "points": 1280,
+        "textures": 21,
+        "geometries": 20
+      },
+      "static": {
+        "draws": 39,
+        "triangles": 463433,
+        "points": 640,
+        "textures": 21,
+        "geometries": 20
+      }
+    },
+    "z5-wide": {
+      "viewport": [
+        3840,
+        2160
+      ],
+      "buffer": [
+        3840,
+        2160
+      ],
+      "viewportFits": true,
+      "driver": "ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL ES 3.2)",
+      "refresh": {
+        "draws": 36,
+        "triangles": 144077,
+        "points": 1280,
+        "textures": 22,
+        "geometries": 22
+      },
+      "static": {
+        "draws": 23,
+        "triangles": 103879,
+        "points": 640,
+        "textures": 22,
+        "geometries": 22
+      }
+    }
+  },
+  "runtimeErrors": []
+}

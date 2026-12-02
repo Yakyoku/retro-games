@@ -1,3 +1,5 @@
+import {receiverPacket,receiverTrace} from './audio/receiver.js';
+import {thumbnail} from './field-notes.js';
 import {BOUNDS} from './game-core.js';
 
 const palette=['#c19e70','#dfbf99','#929c6c','#a76249','#ef9b52','#f2d39f'];
@@ -7,7 +9,7 @@ const toRadians=deg=>deg*Math.PI/180;
 const safePhoto=url=>typeof url==='string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(url);
 const chartWidth=520,chartHeight=118;
 
-export function installObservations({strings,ruby,sheet,state,audio,volume,photos,zoneNames,availableAtlas}){
+export function installObservations({strings,ruby,sheet,state,audio,volume,photos,zoneNames,availableAtlas,notebook}){
   const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('./observations.css',import.meta.url);document.head.append(css);
   const t=key=>ruby(strings[key]);
   const btn=(key,id=key)=>'<button type="button" id="obs-'+id+'">'+t(key)+'</button>';
@@ -19,11 +21,22 @@ export function installObservations({strings,ruby,sheet,state,audio,volume,photo
     sheet('observation',key,content+'<div class="obs-actions">'+btn('back')+'</div>');
     $('sheet').classList.add('observation-sheet');back(returnTo);
   }
-  function receiver(returnTo){
-    let liquid=state.zone===4,frame=0,run=0,tones=[];
+  function receiver(returnTo,saved={}){
+    let liquid=saved.medium?saved.medium==='liquid':state.zone===4,frame=0,run=0,tones=[],lastMode='';
+    const readings={};
+    function arrival(mode,medium,phase){
+      if(!mode)return strings.notMeasured;
+      if((phase==='P'&&mode==='sOnly')||(phase==='S'&&mode==='pOnly'))return strings.notHeard;
+      if(phase==='S'&&medium==='liquid')return strings.noArrival;
+      return (phase==='P'?'0.56':'1.12')+' '+strings.seconds;
+    }
+    function comparison(){
+      return '<table class="wave-readings"><caption>'+t('mediumCompare')+'</caption><thead><tr><td></td><th>P</th><th>S</th></tr></thead><tbody>'+
+        ['solid','liquid'].map(m=>'<tr><th>'+t(m)+'</th>'+['P','S'].map(k=>'<td>'+ruby(arrival(readings[m],m,k))+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+    }
     show('receiver','<p>'+t('receiverIntro')+'</p><div class="obs-actions">'+btn('solid')+btn('liquid')+'</div>'+
       '<canvas id="obs-trace" class="obs-graphic" width="780" height="177"></canvas><div class="obs-actions">'+btn('both')+btn('pOnly')+btn('sOnly')+
-      '</div><p id="obs-message" class="obs-result" role="status"></p><p>'+t('p')+'<br>'+t('s')+'</p><small class="obs-sub">'+t('sonified')+'</small>',returnTo);
+      '</div><p id="obs-message" class="obs-result" role="status"></p><p>'+t('p')+'<br>'+t('s')+'</p><div id="obs-comparison"></div><small class="obs-sub">'+t('sonified')+'<br>'+t('receiverLimit')+'</small><div id="obs-record"></div>',returnTo);
     const chart=$('obs-trace'),g=chart.getContext('2d'),duration=2;
     function plot(progress,mode){
       g.setTransform(1.5,0,0,1.5,0,0);g.clearRect(0,0,chartWidth,chartHeight);
@@ -37,7 +50,7 @@ export function installObservations({strings,ruby,sheet,state,audio,volume,photo
         g.strokeStyle=col;g.lineWidth=1.8;g.beginPath();
         for(let x=0;x<=Math.min(473,473*progress);x++){
           const dt=x/473*duration-(i?1.12:.56);
-          const sample=dt<0 || (i&&liquid)?0:Math.sin(dt*(i?57:93))*Math.exp(-5*dt)*(i?20:16);
+          const sample=receiverTrace(letter,dt,liquid)*(i?28:23);
           if(!x)g.moveTo(36,y);else g.lineTo(36+x,y+sample);
         }g.stroke();
       }
@@ -49,48 +62,68 @@ export function installObservations({strings,ruby,sheet,state,audio,volume,photo
       tones=[];
     }
     function select(isLiquid){
-      abort();liquid=isLiquid;plot(0,'both');$('obs-message').textContent='';
+      abort();liquid=isLiquid;lastMode='';save.disabled=true;plot(0,'both');$('obs-message').textContent='';$('obs-comparison').innerHTML=comparison();
       $('obs-solid').setAttribute('aria-pressed',String(!liquid));$('obs-liquid').setAttribute('aria-pressed',String(liquid));
     }
-    function tone(time,hz,kind){
-      const ctx=audio.ctx,osc=ctx.createOscillator(),amp=ctx.createGain();
-      osc.type=kind;osc.frequency.setValueAtTime(hz,time);osc.frequency.exponentialRampToValueAtTime(hz*.71,time+.37);
-      amp.gain.value=0; amp.gain.setValueAtTime(.00001,time);amp.gain.exponentialRampToValueAtTime(.20,time+.016);amp.gain.exponentialRampToValueAtTime(.00001,time+.44);
-      osc.connect(amp).connect(audio.fxBus);osc.onended=()=>{osc.disconnect();amp.disconnect();};osc.start(time);osc.stop(time+.45);tones.push(osc);
+    function finish(mode){
+      lastMode=mode;save.disabled=false;readings[liquid?'liquid':'solid']=mode;
+      $('obs-comparison').innerHTML=comparison();
+      $('obs-message').innerHTML=t(mode==='pOnly'?'pArrived':liquid?'absent':mode==='sOnly'?'sArrived':'arrived');
     }
     async function play(mode){
-      abort();const ticket=run;$('obs-message').innerHTML=t('listening');
+      abort();save.disabled=true;lastMode='';const ticket=run;$('obs-message').innerHTML=t('listening');
       await audio.start();if(run!==ticket)return;audio.setVolume(volume());
       const base=audio.ctx.currentTime+.06;
-      if(mode!=='sOnly')tone(base+.56,486,'sine');
-      if(mode!=='pOnly'&&!liquid)tone(base+1.12,182,'triangle');
+      for(const phase of ['P','S']){
+        if(mode===(phase==='P'?'sOnly':'pOnly'))continue;
+        const source=receiverPacket(audio.ctx,audio.fxBus,{phase,liquid,time:base+(phase==='P'?.56:1.12)});
+        if(source)tones.push(source);
+      }
       function draw(){
         if(ticket!==run)return;
         const progress=Math.min(1,Math.max(0,(audio.ctx.currentTime-base)/duration));plot(progress,mode);
         if(progress<1){frame=requestAnimationFrame(draw);return;}
-        $('obs-message').innerHTML=t(mode==='pOnly'?'pArrived':liquid?'absent':mode==='sOnly'?'sArrived':'arrived');
+        finish(mode);
       }
       draw();
     }
     $('obs-solid').onclick=()=>select(false);$('obs-liquid').onclick=()=>select(true);
     for(const key of ['both','pOnly','sOnly'])$('obs-'+key).onclick=()=>play(key);
+    const save=notebook.attach($('obs-record'),()=>{
+      if(!lastMode)return null;
+      const medium=liquid?'liquid':'solid';
+      return {kind:'receiver',settings:{medium,mode:lastMode},conditions:strings[medium]+' · '+strings[lastMode],
+        result:'P　'+arrival(lastMode,medium,'P')+'　／　S　'+arrival(lastMode,medium,'S'),image:thumbnail(chart)};
+    });
     select(liquid);cancel=abort;
+    if(['both','pOnly','sOnly'].includes(saved.mode)){plot(1,saved.mode);finish(saved.mode);}
   }
-  function compass(returnTo){
+  function compass(returnTo,saved={}){
     show('compass','<p>'+t('compassIntro')+'</p><div class="obs-field-grid"><canvas id="obs-field" width="680" height="344"></canvas>'+
-      '<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="#182729" stroke="#708b7c"/><path d="M60 10v8m50 42h-8M60 110v-8M10 60h8" stroke="#ced5bd"/><text x="60" y="33" text-anchor="middle" fill="#e8d8b4">N</text><g id="obs-needle" class="obs-needle"><path d="M60 20 65 60 60 64 55 60Z" fill="#e5886e"/><path d="M60 100 65 60 60 56 55 60Z" fill="#e0d8c1"/></g><circle cx="60" cy="60" r="4" fill="#cfb58c"/></svg></div>'+
+      '<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="#182729" stroke="#708b7c"/><path d="M60 10v8m50 42h-8M60 110v-8M10 60h8" stroke="#ced5bd"/><text x="60" y="33" text-anchor="middle" fill="#e8d8b4">N</text><path id="obs-base-needle" class="obs-needle" d="M60 22V57" stroke="#d3d9be" stroke-width="2" stroke-dasharray="3 3"/><g id="obs-needle" class="obs-needle"><path d="M60 20 65 60 60 64 55 60Z" fill="#e5886e"/><path d="M60 100 65 60 60 56 55 60Z" fill="#e0d8c1"/></g><circle cx="60" cy="60" r="4" fill="#cfb58c"/></svg></div>'+
       '<div class="obs-legend"><span><i style="background:#e1aa6b"></i>'+t('flow')+'</span><span><i style="background:#7cae8c"></i>'+t('field')+'</span><span><i style="background:#faf1d4"></i>'+t('station')+'</span></div>'+
       '<label class="obs-label"><span>'+t('latitude')+'<br><small>'+t('east')+' <output id="obs-lon-val">45°</output></small></span><input id="obs-lon" type="range" min="0" max="180" value="45"></label>'+
-      '<label class="obs-label"><span>'+t('time')+'</span><input id="obs-age" type="range" min="0" max="100" value="0"></label><p>'+t('compassCaption')+'<br>'+t('compassContext')+'</p><small class="obs-sub">'+t('compassModel')+'</small>',returnTo);
+      '<label class="obs-label"><span>'+t('time')+' <output id="obs-clock"></output></span><input id="obs-age" type="range" min="0" max="100" value="0"></label><p>'+t('compassCaption')+'<br>'+t('compassContext')+'</p><strong id="obs-bearing"></strong><br><small class="obs-sub">'+t('compassModel')+'</small><div id="obs-record"></div>',returnTo);
     const g=$('obs-field').getContext('2d'),x0=145,y0=86,r=65;
-    let time=0,lon=45,frame=0,previous=0;
+    let time=0,lon=45,frame=0,previous=0,bearing=0,baseline=0;
+    function angleAt(epoch){
+      const lat=toRadians(76),magLat=toRadians(79+4*Math.sin(epoch*3.3)),delta=toRadians(-15+epoch*105-lon);
+      return Math.atan2(Math.cos(magLat)*Math.sin(delta),Math.cos(lat)*Math.sin(magLat)-Math.sin(lat)*Math.cos(magLat)*Math.cos(delta))*180/Math.PI;
+    }
+    function label(angle){return strings[angle<0?'west':'eastSide']+Math.abs(angle).toFixed(1)+'°';}
+    function reading(){return strings.compassBaseline+' '+label(baseline)+' → '+strings.compassNow+' '+label(bearing);}
     function update(){
       time=+$('obs-age').value/100;lon=+$('obs-lon').value;$('obs-lon-val').textContent=lon+'°';
-      // Bearing to the north magnetic pole of an ideal dipole, in the local horizontal plane.
-      const lat=toRadians(76),magLat=toRadians(79+4*Math.sin(time*3.3)),delta=toRadians(-15+time*105-lon);
-      const angle=Math.atan2(Math.cos(magLat)*Math.sin(delta),Math.cos(lat)*Math.sin(magLat)-Math.sin(lat)*Math.cos(magLat)*Math.cos(delta));
-      $('obs-needle').style.transform='rotate('+angle+'rad)';
+      $('obs-clock').textContent=Math.round(time*100)+' / 100';
+      baseline=angleAt(0);bearing=angleAt(time);
+      $('obs-needle').style.transform='rotate('+bearing+'deg)';
+      $('obs-base-needle').style.transform='rotate('+baseline+'deg)';
+      $('obs-bearing').innerHTML=t('compassReading')+'<br>'+ruby(reading());
     }
+    if(Number.isFinite(saved.lon))$('obs-lon').value=saved.lon;
+    if(Number.isFinite(saved.age))$('obs-age').value=saved.age;
+    notebook.attach($('obs-record'),()=>({kind:'compass',settings:{lon,age:Math.round(time*100)},
+      conditions:strings.east+lon+'° · '+strings.compassClock+' '+Math.round(time*100)+'/100',result:reading()}));
     function draw(ms){
       frame=requestAnimationFrame(draw);if(ms-previous<34)return;previous=ms;
       g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,340,172);
@@ -116,11 +149,11 @@ export function installObservations({strings,ruby,sheet,state,audio,volume,photo
     }
     $('obs-lon').oninput=$('obs-age').oninput=update;update();draw(0);cancel=()=>cancelAnimationFrame(frame);
   }
-  function atlas(returnTo){
-    let selected=state.finished?5:state.zone;
+  function atlas(returnTo,saved={}){
+    let selected=Number.isInteger(saved.zone)&&saved.zone>=0&&saved.zone<6?saved.zone:state.finished?5:state.zone;
     const photo=z=>[photos['p'+z],photos['s'+z]].find(safePhoto);
     const buttons=zoneNames.map((name,z)=>'<button type="button" data-obs-layer="'+z+'"><i class="obs-swatch" style="background:'+palette[z]+'"></i>'+ruby(name)+'</button>').join('');
-    show('atlas','<p>'+t('atlasIntro')+'</p><div class="obs-atlas-grid"><svg viewBox="0 0 220 220" id="obs-section"></svg><figure><div id="obs-image"></div><figcaption id="obs-caption"></figcaption></figure></div><div class="obs-layer-list">'+buttons+'</div><p>'+t('atlasHelp')+'</p><small class="obs-sub">'+t('section')+'</small>',returnTo);
+    show('atlas','<p>'+t('atlasIntro')+'</p><div class="obs-atlas-grid"><svg viewBox="0 0 220 220" id="obs-section"></svg><figure><div id="obs-image"></div><figcaption id="obs-caption"></figcaption></figure></div><div class="obs-layer-list">'+buttons+'</div><p>'+t('atlasHelp')+'</p><small class="obs-sub">'+t('atlasLimit')+'</small><div id="obs-record"></div>',returnTo);
     const labels=document.querySelectorAll('[data-obs-layer]');
     const svg=$('obs-section'),ns='http://www.w3.org/2000/svg';
     function element(tag,props,parent){const node=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(props))node.setAttribute(k,v);parent.append(node);return node;}
@@ -137,21 +170,33 @@ export function installObservations({strings,ruby,sheet,state,audio,volume,photo
     const pin=element('circle',{r:3.5,fill:'#fff4c9',stroke:'#172124','stroke-width':1.5,'pointer-events':'none'},svg);
     function select(z){
       selected=z;const img=$('obs-image'),src=photo(z);img.replaceChildren();
-      if(src){const el=new Image();el.src=src;el.alt=zoneNames[z].replace(/\{([^|}]+)\|[^}]+\}/g,'$1');img.append(el);}
+      save.disabled=!!src;
+      if(src){
+        const el=new Image();
+        el.onload=()=>{if(el.parentNode===img)save.disabled=false;};
+        el.src=src;el.alt=zoneNames[z].replace(/\{([^|}]+)\|[^}]+\}/g,'$1');img.append(el);
+      }
       else img.innerHTML=t('missing');
-      $('obs-caption').innerHTML='<strong>'+ruby(zoneNames[z])+'</strong><br>'+BOUNDS[z].toLocaleString()+'–'+BOUNDS[z+1].toLocaleString()+' km'+(src?'<br>'+t(src===photos['p'+z]?'photoNote':'sampleNote'):'');
+      $('obs-caption').innerHTML='<strong>'+ruby(zoneNames[z])+'</strong><br>'+BOUNDS[z].toLocaleString()+'–'+BOUNDS[z+1].toLocaleString()+' km · '+t('thickness')+' '+(BOUNDS[z+1]-BOUNDS[z]).toLocaleString()+' km'+(src?'<br>'+t(src===photos['p'+z]?'photoNote':'sampleNote'):'');
       const radius=(radii[z]+radii[z+1])/2;
       pin.setAttribute('cx',110+radius*.707);pin.setAttribute('cy',110-radius*.707);
       labels.forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.obsLayer===z)));
     }
+    const save=notebook.attach($('obs-record'),()=>{
+      const z=selected,img=$('obs-image').querySelector('img');
+      const source=!img?'missing':photo(z)===photos['p'+z]?'photoNote':'sampleNote';
+      return {kind:'atlas',settings:{zone:z},conditions:zoneNames[z]+' · '+strings[source],
+        result:strings.photoRange+' '+BOUNDS[z]+'–'+BOUNDS[z+1]+' km · '+strings.thickness+' '+(BOUNDS[z+1]-BOUNDS[z])+' km',image:thumbnail(img)};
+    });
     labels.forEach(b=>b.onclick=()=>select(+b.dataset.obsLayer));select(selected);
   }
   function links(parent,returnTo,mode='book'){
     const row=document.createElement('div');row.className='obs-actions';
     const add=(key,fn)=>{const b=document.createElement('button');b.type='button';b.id='open-'+key;b.innerHTML=t(key);b.onclick=()=>fn(returnTo);row.append(b);};
+    add('fieldNotes',notebook.list);
     if(mode!=='ending'){add('receiver',receiver);add('compass',compass);}
     if(availableAtlas())add('atlas',atlas);
     parent.querySelector('h2').after(row);
   }
-  return {stop,links,receiver,compass};
+  return {stop,links,receiver,compass,atlas};
 }

@@ -1,3 +1,4 @@
+import {fieldNotes,thumbnail} from './field-notes.js';
 import {installObservations} from './observations.js';
 import {attachLoupe} from './render-kit/thin-section.js';
 import {BOUNDS,STEP,createState,tick,position,temperature,pressure,neededTool,hasSample,scan,collect,serialize,restore} from './game-core.js';
@@ -56,10 +57,18 @@ async function main(){
   }
   $('vr').hidden=true;$('title-book').hidden=!found;$('title-book').onclick=()=>openBook();$('ui').hidden=true;
   const observationText=await get('text/observations.json');
-  for(const id of ['receiver','compass','atlas'])w[id]=observationText[id];
+  for(const id of ['receiver','compass','atlas','fieldNotes'])w[id]=observationText[id];
   let atlasUnlocked=read('atlas-unlocked',false);
   if(state.finished&&!atlasUnlocked){atlasUnlocked=true;write('atlas-unlocked',true);}
-  const observations=installObservations({strings:observationText,ruby,sheet,state,audio,volume:()=>config.volume,photos,zoneNames:w.zones,availableAtlas:()=>atlasUnlocked});
+  const notebook=fieldNotes({read,write,strings:observationText,ruby,sheet,onChange:()=>{$('title-book').hidden=false;},
+    restore(note,back){
+      if(note.kind==='lamp')openFossilLamp(back,note.settings);
+      else if(note.kind==='loupe')openLoupe(note.settings.zone,note.settings,back);
+      else observations[note.kind](back,note.settings);
+    }
+  });
+  $('title-book').hidden=!found&&!notebook.count();
+  const observations=installObservations({strings:observationText,ruby,sheet,state,audio,volume:()=>config.volume,photos,zoneNames:w.zones,availableAtlas:()=>atlasUnlocked,notebook});
   const coreWindow=document.createElement('button');coreWindow.id='core-observe';coreWindow.hidden=true;coreWindow.innerHTML=t('compass');
   coreWindow.onclick=()=>observations.compass(close);$('ui').append(coreWindow);
   $('echograph').insertAdjacentHTML('beforeend',btn('echo-receiver','receiver'));
@@ -99,7 +108,7 @@ async function main(){
     $('volume').oninput=e=>{config.volume=+e.target.value;audio.setVolume(config.volume);write('settings',config);};
     $('gentle').onchange=e=>{config.gentle=e.target.checked;write('settings',config);};
     $('full').hidden=tablet&&!document.fullscreenEnabled;
-    $('full').onclick=full;$('reset').onclick=()=>{sheet('reset','reset',btn('confirm','confirm')+btn('keep','keep'),false);$('confirm').onclick=()=>{Object.assign(state,createState());for(const k of Object.keys(photos))delete photos[k];found=0;atlasUnlocked=false;write('atlas-unlocked',false);write('collection',0);write('photos',photos);prevDepth=0;input.fast=false;save();start();};$('keep').onclick=openMenu;};
+    $('full').onclick=full;$('reset').onclick=()=>{sheet('reset','reset',btn('confirm','confirm')+btn('keep','keep'),false);$('confirm').onclick=()=>{Object.assign(state,createState());for(const k of Object.keys(photos))delete photos[k];found=0;atlasUnlocked=false;write('observations-v1',[]);$('title-book').hidden=true;write('atlas-unlocked',false);write('collection',0);write('photos',photos);prevDepth=0;input.fast=false;save();start();};$('keep').onclick=openMenu;};
     observations.links($('sheet'),openMenu);
     document.dispatchEvent(new Event('earth-menu'));
   }
@@ -122,18 +131,54 @@ async function main(){
     save();
   }
   let lampBearing=-55;
-  function openFossilLamp(fromBook=false){
+  const ot=key=>ruby(observationText[key]);
+  function openFossilLamp(back=null,saved={}){
+    if(Number.isFinite(saved.angle))lampBearing=Math.max(-82,Math.min(82,saved.angle));
     document.body.classList.remove('photo-active');
-    sheet('fossil','fossilLamp','<p>'+t('lampHint')+'</p><label class="instrument-slider"><span>'+t('lampBearing')+'</span><input id="lamp-bearing" type="range" min="-82" max="82" step="1" value="'+lampBearing+'"><output>'+lampBearing+'°</output></label>'+(fromBook?btn('lamp-book','bookBack'):''));
+    sheet('fossil','fossilLamp','<p>'+t('lampHint')+'</p><label class="instrument-slider"><span>'+t('lampBearing')+'</span><input id="lamp-bearing" type="range" min="-82" max="82" step="1" value="'+lampBearing+'"><output>'+lampBearing+'°</output></label>'+
+      '<div class="obs-actions"><button id="lamp-left">'+ot('leftLight')+'</button><button id="lamp-right">'+ot('rightLight')+'</button><div id="lamp-record"></div></div><small class="lamp-limit obs-sub">'+ot('lampModelLimit')+'</small>'+(back?btn('lamp-book','bookBack'):''));
     $('overlay').classList.add('fossil-inspection');
-    $('lamp-bearing').oninput=e=>{lampBearing=Number(e.target.value);e.target.nextElementSibling.textContent=lampBearing+'°';};
-    if(fromBook)$('lamp-book').onclick=openBook;
+    const control=$('lamp-bearing');
+    control.oninput=()=>{lampBearing=Number(control.value);control.nextElementSibling.textContent=lampBearing+'°';};
+    for(const [id,bearing] of [['lamp-left',-65],['lamp-right',65]]){
+      $(id).onclick=()=>{control.value=bearing;control.oninput();};
+    }
+    notebook.attach($('lamp-record'),()=>{
+      // Render the exact selected lighting before copying the observation.
+      frame(performance.now());
+      const patch=document.createElement('canvas');patch.width=patch.height=32;
+      const ctx=patch.getContext('2d');
+      ctx.drawImage(canvas,canvas.width*.38,canvas.height*.29,canvas.width*.24,canvas.height*.24,0,0,32,32);
+      const pixels=ctx.getImageData(0,0,32,32).data,values=[];
+      for(let i=0;i<pixels.length;i+=4)values.push(.2126*pixels[i]+.7152*pixels[i+1]+.0722*pixels[i+2]);
+      values.sort((a,b)=>a-b);
+      const contrast=Math.round((values[921]-values[102])/255*100);
+      return {kind:'lamp',settings:{angle:lampBearing},conditions:w.lampBearing+' '+lampBearing+'°',
+        result:observationText.lampContrast+' '+contrast+' / 100',image:thumbnail(canvas)};
+    });
+    if(back)$('lamp-book').onclick=back;
   }
-  function openLoupe(z){
-    if(z<0||z>2||!(found & (1<<z)))return;
-    sheet('loupe','loupe','<p>'+ruby(w.slideMaterials[z])+'</p><div class="slide-window"><canvas id="thin-section" width="360" height="360" aria-label="'+plain(w.slideMaterials[z])+'"></canvas><i aria-hidden="true"></i></div><p>'+t('slideModel')+'</p><p>'+t('slideHint')+'</p><label class="instrument-switch"><span>'+t('crossPolars')+'</span><input id="analyzer" type="checkbox" checked></label><label class="instrument-slider"><span>'+t('slideAngle')+'</span><input id="slide-angle" type="range" min="0" max="180" step="1" value="0"><output>0°</output></label>'+btn('loupe-book','bookBack'));
-    attachLoupe($('thin-section'),z,$('slide-angle'),$('analyzer'));
-    $('loupe-book').onclick=openBook;
+  function openLoupe(z,saved={},back=openBook){
+    if(!Number.isInteger(z)||z<0||z>2||!(found & (1<<z)))return;
+    sheet('loupe','loupe','<p>'+ruby(w.slideMaterials[z])+'</p><div class="slide-window"><canvas id="thin-section" width="360" height="360" aria-label="'+plain(w.slideMaterials[z])+'"></canvas><i aria-hidden="true"></i></div><p>'+t('slideHint')+'</p><label class="instrument-switch"><span>'+t('crossPolars')+'</span><input id="analyzer" type="checkbox" checked></label><label class="instrument-slider"><span>'+t('slideAngle')+'</span><input id="slide-angle" type="range" min="0" max="180" step="1" value="0"><output>0°</output></label><output id="grain-light"></output><p class="obs-sub">'+ot('grainModel')+'<br>'+ot('scopeModel')+'</p><div id="slide-record"></div>'+btn('loupe-book','bookBack'));
+    const stage=$('slide-angle'),cross=$('analyzer'),slide=$('thin-section');
+    if(Number.isFinite(saved.angle))stage.value=saved.angle;
+    if(typeof saved.crossed==='boolean')cross.checked=saved.crossed;
+    stage.nextElementSibling.textContent=stage.value+'°';
+    attachLoupe(slide,z,stage,cross);
+    let light=0;
+    function meter(){
+      const pixels=slide.getContext('2d').getImageData(178,178,5,5).data;
+      let luma=0;
+      for(let i=0;i<pixels.length;i+=4)luma+=.2126*pixels[i]+.7152*pixels[i+1]+.0722*pixels[i+2];
+      light=Math.round(luma/(25*255)*100);
+      $('grain-light').innerHTML=ot('readLight')+'　'+light+' / 100';
+    }
+    stage.addEventListener('input',meter);cross.addEventListener('change',meter);meter();
+    notebook.attach($('slide-record'),()=>({kind:'loupe',settings:{zone:z,angle:Number(stage.value),crossed:cross.checked},
+      conditions:w.zones[z]+' · '+stage.value+'° · '+observationText[cross.checked?'analyzerOn':'analyzerOff'],
+      result:observationText.grainLight+' '+light+' / 100',image:thumbnail(slide)}));
+    $('loupe-book').onclick=back;
   }
   function openBook(){
     let cards='';for(let z=0;z<6;z++){if(!(found&(1<<z)))continue;
@@ -143,7 +188,7 @@ async function main(){
     const images=Object.keys(photos).filter(k=>k.startsWith('p')).map(k=>'<img class="thumb" src="'+photos[k]+'" alt="">').join('');
     sheet('book','book',(cards||'<p>'+t('empty')+'</p>')+'<h3>'+t('photos')+'</h3>'+(images||'<p>'+t('noPhoto')+'</p>')+'<h3>'+t('realDiff')+'</h3><p>'+t('diff1')+'</p><p>'+t('diff2')+'</p><p>'+t('diff3')+'</p>');
     observations.links($('sheet'),openBook);
-    if($('book-lamp'))$('book-lamp').onclick=()=>openFossilLamp(true);
+    if($('book-lamp'))$('book-lamp').onclick=()=>openFossilLamp(openBook);
     for(const control of $('sheet').querySelectorAll('[data-slide]'))control.onclick=()=>openLoupe(Number(control.dataset.slide));
 
   }
@@ -255,6 +300,9 @@ async function main(){
   window.earthReview=setReview;
   if(review)setReview(p.get('zone')||1,p.get('shot')||'wide',12);
   if(p.has('debug')){$('debug').hidden=false;$('jump').innerHTML=zones.map(z=>'<option value="'+z.id+'">'+z.id+'</option>').join('');$('jump').onchange=e=>{setReview(e.target.value,null,12);reviewFrozen=false;};}
+  const recordFrame=p.get('debug')==='1'
+    ? await (await import('./frame-profiler.js')).installProfiler({renderer,state,xr,panel:$('debug')})
+    : null;
   const settings=document.createEvent('Event');settings.initEvent('earth-render-ready',false,false);
   function frame(ms,xrFrame){
     renderer.info.reset();
@@ -336,6 +384,8 @@ async function main(){
     if(!window.earthReady){window.earthReady=true;document.dispatchEvent(settings);}
   }
   if(review){window.earthView=view;window.renderReview=(z,v,t)=>{renderer.setAnimationLoop(null);setReview(z,v,t);frame(performance.now());return renderer.info.render;};}
-  hud();renderer.setAnimationLoop(frame);
+  hud();
+  // Only RAF callbacks enter the timing log; photo/review redraws are excluded.
+  renderer.setAnimationLoop(recordFrame?(ms,xrFrame)=>{frame(ms,xrFrame);recordFrame(ms,xrFrame);}:frame);
 }
 main().catch(failure);

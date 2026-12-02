@@ -1,0 +1,78 @@
+{
+  "method": "One AI reader; randomized close views without names/HUD, 320\u00d7180 each. Before versus pass2 only. Does not measure child recognition or hardware.",
+  "result": [
+    {
+      "id": "A",
+      "build": "pass2",
+      "actual": 5,
+      "prediction": 5
+    },
+    {
+      "id": "B",
+      "build": "pass2",
+      "actual": 1,
+      "prediction": 1
+    },
+    {
+      "id": "C",
+      "build": "before",
+      "actual": 6,
+      "prediction": 6
+    },
+    {
+      "id": "D",
+      "build": "pass2",
+      "actual": 3,
+      "prediction": 3
+    },
+    {
+      "id": "E",
+      "build": "before",
+      "actual": 3,
+      "prediction": 3
+    },
+    {
+      "id": "F",
+      "build": "before",
+      "actual": 1,
+      "prediction": 1
+    },
+    {
+      "id": "G",
+      "build": "pass2",
+      "actual": 2,
+      "prediction": 2
+    },
+    {
+      "id": "H",
+      "build": "pass2",
+      "actual": 4,
+      "prediction": 4
+    },
+    {
+      "id": "I",
+      "build": "before",
+      "actual": 4,
+      "prediction": 4
+    },
+    {
+      "id": "J",
+      "build": "before",
+      "actual": 5,
+      "prediction": 5
+    },
+    {
+      "id": "K",
+      "build": "before",
+      "actual": 2,
+      "prediction": 2
+    },
+    {
+      "id": "L",
+      "build": "pass2",
+      "actual": 6,
+      "prediction": 6
+    }
+  ],
+  "observations": "I used the background folds; J could also read as parallel bright bands; E showed raised round grains."
+}

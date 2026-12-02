@@ -18,9 +18,9 @@ with sync_playwright() as p:
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.set_default_timeout(100000)
-    # Observe the production oscillator frequency and scheduled audio time.
-    page.add_init_script("""window.tones=[];const start=OscillatorNode.prototype.start;
-      OscillatorNode.prototype.start=function(when){window.tones.push([this.type,when]);return start.call(this,when)};""")
+    # Observe production receiver packets and their scheduled audio time.
+    page.add_init_script("""window.tones=[];const start=AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start=function(when){if(this.receiverPhase)window.tones.push([this.receiverPhase,when]);return start.apply(this,arguments)};""")
     page.goto(args.origin+'/experiments/03-tablet/?review=1')
     page.wait_for_function('window.earthReady')
     page.evaluate('renderReview(1,"wide",12)')

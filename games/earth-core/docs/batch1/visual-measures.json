@@ -1,0 +1,50 @@
+{
+  "method": "864x486, same close camera and clock, 5-pixel edge bands, display-referred BT.709 luma in [0,255]. Positive means brighter on specimen side.",
+  "lowerMantle": [
+    {
+      "capture": "before",
+      "insideY": 49.191763979646495,
+      "outsideY": 57.04046931787544,
+      "difference": -7.85,
+      "maskPixels": 29373,
+      "calls": 23,
+      "triangles": 174387
+    },
+    {
+      "capture": "pass1",
+      "insideY": 102.58792809008229,
+      "outsideY": 109.40500775702853,
+      "difference": -6.82,
+      "maskPixels": 47195,
+      "calls": 23,
+      "triangles": 173883
+    },
+    {
+      "capture": "pass2",
+      "insideY": 99.35943376178233,
+      "outsideY": 60.28814346945302,
+      "difference": 39.07,
+      "maskPixels": 76723,
+      "calls": 23,
+      "triangles": 173883
+    },
+    {
+      "capture": "pass3",
+      "insideY": 95.37186538984825,
+      "outsideY": 56.46025870771809,
+      "difference": 38.91,
+      "maskPixels": 76354,
+      "calls": 23,
+      "triangles": 174355
+    },
+    {
+      "capture": "after",
+      "insideY": 86.09276815286624,
+      "outsideY": 57.879643252354974,
+      "difference": 28.21,
+      "maskPixels": 77959,
+      "calls": 23,
+      "triangles": 174355
+    }
+  ]
+}

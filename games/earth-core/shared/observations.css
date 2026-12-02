@@ -12,3 +12,14 @@
 @media(max-height:560px){#core-observe{top:95px}}
 
 .obs-legend{display:flex;flex-wrap:wrap;gap:6px 14px;color:#c4cbbd;font-size:.87em}.obs-legend span{display:inline-flex;align-items:center;gap:5px}.obs-legend i{width:10px;height:4px;border-radius:3px}
+
+.wave-readings{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.wave-readings :is(td,th){text-align:left;padding:5px 8px;border-bottom:1px solid #899d8c39}.wave-readings caption{text-align:left;color:#e5c798}
+.field-note-tools{display:flex;align-items:center;gap:10px;margin:8px 0}.field-note-tools button,.field-note button{min-height:44px}.field-note-tools output{font-size:.88em;color:#bdd0b7}
+.field-note{display:flow-root;border-top:1px solid #829f8052;padding:14px 0}.field-note header{display:flex;align-items:center;justify-content:space-between;gap:8px}.field-note small{color:#c4cebe;font-family:ui-monospace,monospace}.field-note img{float:right;width:clamp(70px,25%,125px);margin:0 0 5px 8px;border-radius:4px}.field-note p{font-size:.92em}.field-note button{font-size:.88em}
+#grain-light,#obs-bearing{color:#ecd69e;font-variant-numeric:tabular-nums}
+@media(max-height:580px){#overlay.fossil-inspection #sheet{max-height:48dvh;overflow:auto}}
+#lamp-record .field-note-tools{margin:0}
+#overlay.fossil-inspection #sheet h2{margin-bottom:2px}
+#overlay.fossil-inspection #sheet p{margin:2px 0}
+#overlay.fossil-inspection .lamp-limit{display:block;margin-bottom:5px}

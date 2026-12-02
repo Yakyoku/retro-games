@@ -1,0 +1,56 @@
+{
+  "environment": "Chromium / Mesa llvmpipe; XRSession and headset views simulated; fixture asserts the recording path only.",
+  "screen": {
+    "sampleCount": 3,
+    "stopReason": "operator",
+    "renderDimensions": [
+      {
+        "buffer": [
+          480,
+          336
+        ],
+        "views": []
+      }
+    ],
+    "peakCalls": 22,
+    "peakTriangles": 135226,
+    "xrRequest": null,
+    "reportedXRRates": [],
+    "timeSource": "window.requestAnimationFrame callback timestamp"
+  },
+  "syntheticXR": {
+    "sampleCount": 8,
+    "stopReason": "xr-session-ended",
+    "renderDimensions": [
+      {
+        "buffer": [
+          480,
+          240
+        ],
+        "views": [
+          [
+            240,
+            240
+          ],
+          [
+            240,
+            240
+          ]
+        ]
+      }
+    ],
+    "peakCalls": 38,
+    "peakTriangles": 31896,
+    "xrRequest": {
+      "requestedHz": 90,
+      "status": "accepted"
+    },
+    "reportedXRRates": [
+      72
+    ],
+    "timeSource": "XRSession.requestAnimationFrame callback timestamp"
+  },
+  "reloadAndDownloadMatched": true,
+  "normalPageProfilerAbsent": true,
+  "errors": []
+}

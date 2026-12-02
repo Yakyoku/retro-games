@@ -1,0 +1,83 @@
+{
+  "before": {
+    "recordCountAfterReload": 0,
+    "notes": [],
+    "receiverPackets": {
+      "solid": [
+        "sine",
+        "triangle"
+      ],
+      "liquid": [
+        "sine"
+      ]
+    },
+    "runtimeErrors": [],
+    "legacyVoyageUnchanged": true,
+    "sixLegacyPhotosUnchanged": true
+  },
+  "after": {
+    "recordCountAfterReload": 6,
+    "notes": [
+      {
+        "kind": "atlas",
+        "settings": {
+          "zone": 2
+        },
+        "result": "{深|ふか}さ 40–660 km · あつさ 620 km"
+      },
+      {
+        "kind": "compass",
+        "settings": {
+          "lon": 98,
+          "age": 95
+        },
+        "result": "{時計|とけい}が0のとき {西|にし}29.5° → いま {西|にし}37.1°"
+      },
+      {
+        "kind": "receiver",
+        "settings": {
+          "medium": "liquid",
+          "mode": "both"
+        },
+        "result": "P　0.56 {秒|びょう}　／　S　とどかない"
+      },
+      {
+        "kind": "receiver",
+        "settings": {
+          "medium": "solid",
+          "mode": "both"
+        },
+        "result": "P　0.56 {秒|びょう}　／　S　1.12 {秒|びょう}"
+      },
+      {
+        "kind": "loupe",
+        "settings": {
+          "zone": 1,
+          "angle": 63,
+          "crossed": true
+        },
+        "result": "まんなかの{粒|つぶ}の{明|あか}るさ 41 / 100"
+      },
+      {
+        "kind": "lamp",
+        "settings": {
+          "angle": 65
+        },
+        "result": "うずのあたりの、{明|あか}るさの{差|さ} 34 / 100"
+      }
+    ],
+    "receiverPackets": {
+      "solid": [
+        "P",
+        "S"
+      ],
+      "liquid": [
+        "P"
+      ]
+    },
+    "runtimeErrors": [],
+    "legacyVoyageUnchanged": true,
+    "sixLegacyPhotosUnchanged": true
+  },
+  "method": "Same touch-enabled Chromium tablet dimensions and numeric conditions. The fixture uses six camera images from the baseline game and a legacy completed voyage. Neither branch modifies the saved voyage or its six photos."
+}

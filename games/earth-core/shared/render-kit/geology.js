@@ -1,5 +1,7 @@
 import * as T from 'three';
+import {petrography,pressureSpecimen} from './petrography.js';
 import {erratic} from './erratics.js';
+import {Reflector} from '../../vendor/addons/objects/Reflector.js';
 import {spring} from './spring.js';
 import {makeStrata} from './strata.js';
 import {cleavage,pressureFolds,convection} from './deep.js';
@@ -64,13 +66,20 @@ function shell(){
 }
 function water(quest,basalt){
  const uniforms={basalt:{value:basalt},uTime:{value:0},liquid:{value:0},warm:{value:new T.Color(0xc78c36)},cold:{value:new T.Color(0x325555)}};
+ // A coal-black hull should interrupt the reflected hot chamber. A planar camera
+ // captures it in PC mode; on the headset the same waves sample a fitted sky lobe.
+ const mirror=quest?null:new Reflector(new T.PlaneGeometry(1,1),{textureWidth:512,textureHeight:288,multisample:0,clipBias:.003});
+ if(mirror)mirror.rotation.x=-Math.PI/2;
+ uniforms.metalImage={value:mirror?.getRenderTarget().texture||basalt};
+ uniforms.metalProjection={value:new T.Matrix4()};
+ uniforms.hasMetalImage={value:mirror?1:0};
  const geo=new T.PlaneGeometry(22,60,quest?48:100,quest?80:125);geo.rotateX(-Math.PI/2);
  const mat=new T.ShaderMaterial({uniforms,vertexShader:`
- varying vec3 vP,vWorld;uniform float uTime,liquid;
+ varying vec3 vP,vWorld;varying vec4 vMetal;uniform mat4 metalProjection;uniform float uTime,liquid;
  void main(){vec3 p=position;float d=length(p.xz-vec2(1.,0.));
  p.y+=liquid*(.17*sin(d*1.9-uTime*.75+atan(p.z,p.x)*2.)+.06*sin(p.z*2.4+p.x*.72+uTime*.36));
- vP=p;vWorld=(modelMatrix*vec4(p,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
- fragmentShader:`varying vec3 vP;uniform float uTime,liquid;uniform vec3 cold,warm;uniform sampler2D basalt; varying vec3 vWorld;
+ vP=p;vWorld=(modelMatrix*vec4(p,1.)).xyz;vMetal=metalProjection*vec4(vWorld,1.);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
+ fragmentShader:`varying vec3 vP;uniform float uTime,liquid;uniform vec3 cold,warm;uniform sampler2D basalt,metalImage; uniform float hasMetalImage;varying vec4 vMetal; varying vec3 vWorld;
  float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.545);}
  float noise(vec2 x){vec2 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
  float fb(vec2 p){return .55*noise(p)+.26*noise(p*2.07+7.8)+.13*noise(p*4.2+13.4)+.06*noise(p*8.1);}
@@ -98,23 +107,63 @@ function water(quest,basalt){
   col=charcoal+vec3(.42,.038,.003)*exp(-joint*7.)*exp(-distanceToFlow*1.55)+
     vec3(2.72,.38,.022)*hot+vec3(2.2,1.,.16)*pow(hot,3.);
  }else{
-  vec2 q=p-vec2(.65,8.);
-  float d=length(q),a=atan(q.y,q.x),swirl=a+d*.48-t*.15+fb(p*.47+t*.08)*.92;
+  // The large return current sheds two smaller eddies alongside the dive path.
+  p=vWorld.xz*.96;
+  vec2 satellite=p-vec2(2.35,-2.82);
+  float sd=length(satellite),sa=atan(satellite.y,satellite.x);
+  vec2 q=p-vec2(.72,-6.2);
+  float eddyWeight=exp(-sd*sd*.23);
+  float d=length(q),a=atan(q.y,q.x),swirl=a+d*.46-t*.15+fb(p*.47+t*.08)*.92;
+  float smallPhase=sd*4.1+sa*1.7+t*.26+fb(p*.85-t*.04)*1.48;
   vec2 stretched=vec2(d*1.4+sin(swirl*2.)*1.5,cos(swirl)*2.8);
   float flow=fb(stretched+t*.16),crease=pow(.5+.5*cos(d*3.6+swirl*2.0+flow*5.2),2.3);
-  vec3 nrm=normalize(vec3(dFdx(vP.y),1.,dFdy(vP.y)) + vec3(.37*sin(swirl+flow*2.)+.22*crease,0.,.32*cos(swirl*2.-flow*2.7)));
-  vec3 V=normalize(cameraPosition-vWorld),reflectDir=reflect(-V,nrm);
-  float ribbon=pow(max(0.,dot(reflectDir,normalize(vec3(-.23,.30,-.83)))),14.);
-  float horizon=exp(-abs(reflectDir.y-.13)*8.);
-  col=mix(vec3(.22,.061,.021),vec3(.87,.32,.089),flow)+vec3(.83,.38,.11)*crease*
-    (.35+.65*fb(p*3.2))+vec3(2.5,1.48,.62)*ribbon+vec3(1.35,.72,.29)*horizon;
+  vec2 tangent=vec2(cos(swirl),sin(swirl)),radial=vec2(-tangent.y,tangent.x);
+  float ripple=mix(sin(d*4.3+a*1.3+flow*7.-t*.70),sin(smallPhase*1.63),eddyWeight);
+  tangent=normalize(mix(tangent,vec2(-sin(sa+.24*sin(smallPhase)),cos(sa+.24*sin(smallPhase))),eddyWeight*.94));
+  radial=vec2(-tangent.y,tangent.x);
+  float capillary=noise(stretched*13.+t*.31)-.5;
+  vec2 gradient=tangent*(.24*sin(swirl*2.+flow*4.)+.29*ripple)+radial*(.24*cos(d*2.4+swirl)+.15*capillary+.18*eddyWeight*cos(smallPhase));
+  float smallSeam=pow(.5+.5*sin(smallPhase*2.2),6.)*eddyWeight;
+  vec3 nrm=normalize(vec3(gradient.x,1.,gradient.y));
+  vec3 V=normalize(cameraPosition-vWorld),R=reflect(-V,nrm);
+  float horizon=exp(-abs(R.y-.16)*12.);
+  float hotSlit=pow(max(0.,dot(R,normalize(vec3(-.33,.28,-.91)))),42.);
+  float filament=pow(.5+.5*sin(d*4.3+swirl*1.7+flow*8.),9.)*(.3+.7*noise(stretched*5.));
+  vec3 body=mix(vec3(.126,.039,.023),vec3(.63,.185,.055),.28+.72*flow);
+  vec3 reflected=mix(vec3(.092,.05,.045),vec3(.92,.55,.30),.22+.78*horizon);
+  if(hasMetalImage>.5){
+    vec2 ruv=clamp(vMetal.xy/vMetal.w+gradient*.023,.001,.999);
+    reflected=texture2D(metalImage,ruv).rgb;
+  }
+  float fresnel=.48+.49*pow(1.-max(.0,dot(V,nrm)),3.);
+  col=mix(body,reflected*vec3(1.06,.91,.80),fresnel);
+  col*=.60+.40*(1.-smallSeam);
+  col+=vec3(.87,.55,.32)*smallSeam*.50+vec3(.82,.45,.20)*horizon*.40+vec3(2.9,2.25,1.56)*hotSlit+
+    vec3(1.04,.56,.23)*filament+vec3(.23,.075,.02)*crease;
+
  }
- if(liquid>.9){float dist=length(vWorld-cameraPosition);col=mix(col,vec3(.76,.30,.095),1.-exp(-dist*dist*.0019));}
+ if(liquid>.9){float dist=length(vWorld-cameraPosition);col=mix(col,vec3(.76,.30,.095),1.-exp(-dist*dist*.00085));}
  gl_FragColor=vec4(col,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  }`});
- const m=new T.Mesh(geo,mat);m.position.set(0,-2.06,-13);return m;
+ const m=new T.Mesh(geo,mat);m.position.set(0,-2.06,-13);
+ if(mirror){
+  const inverse=new T.Matrix4(),eye=new T.Vector3(),rotation=new T.Quaternion();let previous=-Infinity;
+  m.onBeforeRender=(renderer,scene,camera)=>{
+   if(uniforms.liquid.value<.9)return;
+   if(renderer.xr.isPresenting){uniforms.hasMetalImage.value=0;return;}
+   uniforms.hasMetalImage.value=1;const time=uniforms.uTime.value;
+   if(Math.abs(time-previous)<.07&&eye.distanceToSquared(camera.position)<.0003&&rotation.angleTo(camera.quaternion)<.015)return;
+   previous=time;eye.copy(camera.position);rotation.copy(camera.quaternion);
+   mirror.position.setFromMatrixPosition(m.matrixWorld);mirror.updateMatrixWorld();
+   m.visible=false;
+   try{mirror.onBeforeRender(renderer,scene,camera);}finally{m.visible=true;}
+   inverse.copy(mirror.matrixWorld).invert();
+   uniforms.metalProjection.value.copy(mirror.material.uniforms.textureMatrix.value).multiply(inverse);
+  };
+ }
+ return m;
 }
 export function makeWorld(quest){
  const group=new T.Group(),rng=random(193);const wall=scan('rock_face'),boulder=scan('rock_boulder_cracked'),floor=scan('rock_ground_02');
@@ -124,6 +173,9 @@ export function makeWorld(quest){
  const original={map:boulder.map,normal:boulder.normalMap,wall:wall.map,wallN:wall.normalMap};
  for(const tex of [boulder.map,boulder.normalMap,boulder.roughnessMap])tex.repeat.set(2.5,2.3);
  const minerals=[0,1,2].map(i=>['','-normal'].map((suffix,j)=>{const tex=loader.load(new URL('../../assets/geology/mineral-'+i+suffix+'.webp',import.meta.url).href);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(10.2,10.2);tex.anisotropy=4;if(!j)tex.colorSpace=T.SRGBColorSpace;return tex;}));
+ const hand=boulder.clone();
+ const rockPrograms=[...([wall,boulder,floor].map(m=>petrography(m,0))),petrography(hand,0,true)];
+ const pressed=pressureSpecimen();
  const fold=pressureFolds(quest,original.wall,original.wallN);group.add(fold);
  const coreChamber=convection();group.add(coreChamber);
  const rockCount=quest?154:260,rocks=new T.Group(),batches=[];
@@ -150,14 +202,21 @@ export function makeWorld(quest){
  group.add(crystals);
  // Coarse olivine grains rest inside the dark mantle hand specimen.
  const seed=random(453),count=quest?112:234;
- const grains=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),new T.MeshPhysicalMaterial({roughness:.54,metalness:.09,clearcoat:.17}),count);
+ const grains=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),new T.MeshPhysicalMaterial({roughness:.51,metalness:.10,clearcoat:.10}),count);
+ const pos=geo.attributes.position,vert=new T.Vector3(),e1=new T.Vector3(),e2=new T.Vector3(),normal=new T.Vector3();
  for(let i=0;i<count;i++){
-  const a=seed()*Math.PI*2,y=seed()*2-1,h=Math.sqrt(1-y*y),x=h*Math.cos(a),z=h*Math.sin(a),g=.012+seed()**2*.058;
-  s.position.set(2.53+x*.84,-.60+y*.67,-3.12+z*.60);s.scale.set(g*1.24,g*.86,g);
-  s.rotation.set(seed()*2,seed()*4,seed()*5);s.updateMatrix();grains.setMatrixAt(i,s.matrix);
-  grains.setColorAt(i,new T.Color().setHSL(.18+seed()*.045,.20+seed()*.26,.14+seed()*.24));}
+  const j=3*Math.floor(seed()*pos.count/3);vert.fromBufferAttribute(pos,j);
+  e1.fromBufferAttribute(pos,j+1).sub(vert);e2.fromBufferAttribute(pos,j+2).sub(vert);
+  let u=seed(),v=seed();if(u+v>1){u=1-u;v=1-v;}
+  vert.addScaledVector(e1,u).addScaledVector(e2,v);normal.crossVectors(e1,e2).normalize();
+  const g=.008+seed()**1.6*.027;
+  s.position.set(2.53+vert.x*.83,-.60+vert.y*.67,-3.12+vert.z*.61);
+  s.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),normal);s.rotateZ(seed()*6.2);
+  s.scale.set(g*1.5,g*.82,g*.09);s.updateMatrix();grains.setMatrixAt(i,s.matrix);
+  grains.setColorAt(i,new T.Color().setHSL(.19+seed()*.025,.17+seed()*.24,.11+seed()*.13).multiplyScalar(.63));}
  group.add(grains);
  const ironMat=new T.MeshPhysicalMaterial({color:0xe5d2aa,vertexColors:true,metalness:.91,roughness:.25,clearcoat:.28,side:T.DoubleSide,normalMap:original.wallN,normalScale:new T.Vector2(.16,.11),roughnessMap:wall.roughnessMap});
+ petrography(ironMat,5);
  const columns=new T.InstancedMesh(cleavage(),ironMat,quest?60:92);
  for(let i=0;i<columns.count;i++){const z=8-rng()*36,side=i%2?1:-1,h=1.1+rng()**2*5.4;s.position.set(center(z)+side*(3.4+rng()*2.7),-2.13,z);s.rotation.set((rng()-.5)*.86,rng()*6,side*(.27+rng()*.78));s.scale.set(.36+rng()*1.6,h,.25+rng()*.95);s.updateMatrix();columns.setMatrixAt(i,s.matrix);columns.setColorAt(i,new T.Color().setRGB(.71+rng()*.27,.65+rng()*.22,.53+rng()*.18));}
  group.add(columns);
@@ -180,6 +239,7 @@ export function makeWorld(quest){
  const sample=new T.Mesh(crystalGeometry(),crystalMat);sample.position.set(2.53,-.62,-3.21);sample.scale.set(.92,1.15,.8);sample.rotation.z=-.25;group.add(sample);
  const fluid=water(quest,floor.map),pool=quest?null:spring(floor.map);group.add(fluid);if(pool)group.add(pool); for(const m of [rocks,shelf,stal,columns,crystals,sampleRock,sample,fossil]){m.castShadow=true;m.receiveShadow=true;}tunnel.receiveShadow=true;
  return {group,fluid,pool,fossil,sample,coreChamber,layers:{terraces,fold,cliff:tunnel,boulder:rocks,floor:shelf,fossil,stal,prism:grains,column:columns,water:fluid,sample},zone(i){
+ for(const uniform of rockPrograms)uniform.value=i;
  const p=skins[i],material=i>=1&&i<=3?minerals[i-1]:null;
  wall.map=material?.[0]||original.wall;wall.normalMap=material?.[1]||original.wallN;boulder.map=material?.[0]||original.map;boulder.normalMap=material?.[1]||original.normal;
  wall.color.setHex(material?0xb2aba1:p[0]);boulder.color.setHex(material?0xafa799:i===0?0x968677:p[0]);floor.color.setHex(p[0]);crystalMat.color.setHex(p[4]);
@@ -187,10 +247,11 @@ export function makeWorld(quest){
  wall.emissive.setHex(p[3]);wall.emissiveIntensity=iron?.27:.025;
  boulder.metalness=iron?.81:.12;boulder.roughness=iron?.34:.86;
  stal.visible=i===0;crystals.visible=false;grains.visible=i===2;terraces.visible=i===0;fold.visible=i===3;coreChamber.visible=i===4;columns.visible=i===5;crystalMat.metalness=i===5?.92:.33;crystalMat.roughness=i===5?.27:.35;rocks.visible=i!==3&&i!==4&&i!==5;shelf.visible=i!==4;tunnel.visible=i!==4;
- fossil.visible=i===0;sample.visible=i!==0&&i!==4;sample.position.set(2.53,-.6,-3.12);
- sample.material=i===1||i===2||i===3?boulder:i===5?ironMat:crystalMat;sample.geometry=i===1||i===2||i===3?geo:columns.geometry;
- sample.rotation.set(i===2?0:.27,i===2?0:i*.39,i===2?0:i===3?-.71:-.25);sample.scale.set(i===3?1.2:.83,i===1?.78:i===2?.67:i===3?.32:1.03,i===3?.53:.61);
- sampleRock.visible=i!==4;
+ fossil.visible=i===0;sample.visible=i!==0&&i!==4;sample.position.set(2.53,i===3?-.4:-.6,i===3?-2.78:-3.12);
+ hand.map=boulder.map;hand.normalMap=boulder.normalMap;hand.normalScale.set(.69,.69);hand.roughness=.82;hand.color.copy(boulder.color);
+ sample.material=i===1||i===2||i===3?hand:i===5?ironMat:crystalMat;sample.geometry=i===3?pressed:i===1||i===2?geo:columns.geometry;
+ sample.rotation.set(i===2?0:.27,i===2?0:i===3?-.24:i*.39,i===2?0:i===3?-.27:-.25);sample.scale.set(i===3?1.2:i===5?1.39:.83,i===1?.78:i===2?.67:i===3?1.1:i===5?1.31:1.03,i===3?.66:i===5?.93:.61);
+ sampleRock.visible=i!==4;sampleRock.position.y=i===3?-1.30:-.94;sampleRock.scale.y=i===3?.78:1.17;
  if(pool)pool.visible=i===0;fluid.visible=(i===0&&!pool)||i===1||i===4;fluid.position.y=i===4?-.98:i===1?-2.015:-1.92;fluid.scale.set(i===4?3.7:1,1,i===4?1.8:1);
  fluid.material.uniforms.liquid.value=i===4?1:i===1?.8:0; fluid.material.uniforms.cold.value.setHex(p[1]);
  }};

@@ -1,0 +1,114 @@
+{
+  "input": "PC mouse only, 12\u00d7 travel, integrated build pass2; the final lower mantle geometry and UI labels were tested separately.",
+  "layers": [
+    {
+      "version": 1,
+      "depth": 3,
+      "elapsed": 14.541666666666481,
+      "tool": "cool",
+      "samples": 1,
+      "notes": 1,
+      "guesses": [
+        0,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ],
+      "returning": false,
+      "finished": false
+    },
+    {
+      "version": 1,
+      "depth": 40,
+      "elapsed": 28.824999999999005,
+      "tool": "cool",
+      "samples": 3,
+      "notes": 3,
+      "guesses": [
+        0,
+        1,
+        -1,
+        -1,
+        -1,
+        -1
+      ],
+      "returning": false,
+      "finished": false
+    },
+    {
+      "version": 1,
+      "depth": 660,
+      "elapsed": 43.66666666666483,
+      "tool": "cool",
+      "samples": 7,
+      "notes": 7,
+      "guesses": [
+        0,
+        1,
+        2,
+        -1,
+        -1,
+        -1
+      ],
+      "returning": false,
+      "finished": false
+    },
+    {
+      "version": 1,
+      "depth": 2890,
+      "elapsed": 59.27499999999728,
+      "tool": "cool",
+      "samples": 15,
+      "notes": 15,
+      "guesses": [
+        0,
+        1,
+        2,
+        0,
+        -1,
+        -1
+      ],
+      "returning": false,
+      "finished": false
+    },
+    {
+      "version": 1,
+      "depth": 5150,
+      "elapsed": 74.98333333333908,
+      "tool": "cool",
+      "samples": 31,
+      "notes": 31,
+      "guesses": [
+        0,
+        1,
+        2,
+        0,
+        1,
+        -1
+      ],
+      "returning": false,
+      "finished": false
+    },
+    {
+      "version": 1,
+      "depth": 0,
+      "elapsed": 105.36666666669659,
+      "tool": "cool",
+      "samples": 63,
+      "notes": 63,
+      "guesses": [
+        0,
+        1,
+        2,
+        0,
+        1,
+        2
+      ],
+      "returning": false,
+      "finished": true
+    }
+  ],
+  "reloadAndPhotosVerified": true
+}

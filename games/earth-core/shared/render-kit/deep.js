@@ -8,14 +8,14 @@ export function pressureFolds(quest,texture,normal){
   const start=verts.length/3;
   for(let i=0;i<=across;i++)for(let j=0;j<4;j++){
    const z=10-i/across*44,ph=z*.42+side*.6;
-   const bend=Math.sin(ph)+.24*Math.sin(ph*2+.6);
+   const bend=Math.sin(ph+.63*Math.sin(ph*.52))+.30*Math.sin(ph*2+.6);
    const toe=Math.cos(ph*.56);
-   const y=-2.59+layer*.235+bend*(1.04+.027*layer)+.13*Math.cos(z*1.8+layer*.13);
-   const base=4.5+.61*Math.cos(z*.61)+.11*layer+.29*toe;
-   verts.push(side*(base+[1.3,.12,0,1.22][j]),y+[.04,0,.20,.23][j],z);
+   const y=-2.94+layer*.302+bend*(1.15+.039*layer)+.13*Math.cos(z*1.8+layer*.13);
+   const base=3.82+.63*Math.cos(z*.61)+.063*layer+.29*toe+.21*Math.sin(ph*2.+layer*.21);
+   verts.push(side*(base+[1.3,.09,-.05,1.22][j]),y+[.04,0,.27,.31][j],z);
    uv.push(z*.38+j*.07,layer*.26+j*.05);
    const tone=.47+.28*Math.sin(layer*4.17+.6)+.09*Math.sin(z*.71);
-   const v=[.54,1,.91,.62][j];col.push((.34+tone*.56)*v,(.14+tone*.39)*v,(.12+tone*.27)*v);
+   const v=[.54,1,.91,.62][j];const pale=layer%5===1;col.push((pale?.91:.30+tone*.48)*v,(pale?.75:.24+tone*.23)*v,(pale?.61:.25+tone*.20)*v);
    if(i&&j){let a=start+4*i+j;index.push(a-1,a-5,a,a,a-5,a-4);}
   }
  }
@@ -28,15 +28,19 @@ export function pressureFolds(quest,texture,normal){
 // and principal axis while terminating on different oblique planes.
 export function cleavage(){
  const p=[],uv=[],color=[];
+ // A few broad twins expose flat fractured faces. The lip around a fracture
+ // catches a thin moving highlight while its main face retains the iron patina.
  for(let k=0;k<6;k++){
-  const h=.58+.43*Math.sin(k*1.46+.64)**2,offset=k*.115-.32;
-  const outline=[[-.18,-.31],[.14,-.37],[.23,.24],[.13,.34],[-.22,.24]];
-  const low=outline.map(([x,z])=>[x+offset,-.04,z+k*.035]),
-   top=outline.map(([x,z])=>[x*.85+offset+.16,h+z*.28+x*.32,z*.92+k*.035]);
-  function tri(a,b,c,shade){for(const v of [a,b,c]){p.push(...v);uv.push(v[0]*2.6+v[2],v[1]*2.3+v[2]);color.push(shade,shade*.95,shade*.84);}}
-  for(let j=0;j<5;j++){const n=(j+1)%5,t=.7+.27*Math.cos(k*2.9+j*3.4);
-   tri(low[j],top[j],low[n],t);tri(low[n],top[j],top[n],t);}
-  for(let j=1;j<4;j++)tri(top[0],top[j+1],top[j],.86+.09*Math.sin(k));
+  const h=.56+.48*Math.cos(k*1.72+.39)**2,offset=k*.13-.34,twist=k<3?-.31:.38;
+  const outline=[[-.27,-.26],[-.12,-.39],[.20,-.31],[.30,.08],[.18,.31],[-.21,.28],[-.32,.13]];
+  const rings=[[0,.94],[.88,1.],[.98,.84],[1.,.81]].map(([t,r])=>outline.map(([x,z])=>{
+   const xx=x*Math.cos(twist)-z*Math.sin(twist),zz=x*Math.sin(twist)+z*Math.cos(twist);
+   return [xx*r+offset+t*.12,t*h+(t>.5?zz*.45-xx*.16:0.),zz*r+k*.032];}));
+  function tri(a,b,c,shade){for(const v of [a,b,c]){p.push(...v);uv.push(v[0]*2.6+v[2],v[1]*2.3+v[2]);color.push(shade,shade*(.90+.07*(k%2)),shade*(.76+.17*(k%2)));}}
+  for(let level=0;level<3;level++)for(let j=0;j<outline.length;j++){
+   const n=(j+1)%outline.length,t=(level===1?1.09:.68)+.19*Math.cos(k*2.9+j*3.4);
+   tri(rings[level][j],rings[level+1][j],rings[level][n],t);tri(rings[level][n],rings[level+1][j],rings[level+1][n],t);}
+  for(let j=1;j<outline.length-1;j++)tri(rings[3][0],rings[3][j+1],rings[3][j],.91+.08*Math.cos(k));
  }
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(color,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.computeVertexNormals();return g;
 }

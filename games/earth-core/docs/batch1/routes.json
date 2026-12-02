@@ -1,0 +1,35 @@
+{
+  "/": {
+    "status": 200,
+    "title": "地球のまんなかへ"
+  },
+  "/gallery.html": {
+    "status": 200,
+    "title": "素材の見本｜地球のまんなかへ"
+  },
+  "/tools/preview-facts.html": {
+    "status": 200,
+    "title": "事実データ｜地球のまんなかへ"
+  },
+  "/sound-test.html": {
+    "status": 200,
+    "title": "おとのしけんしつ"
+  },
+  "/progress/#dot-independent-review": {
+    "status": 200,
+    "title": "制作の進み具合｜地球のまんなかへ"
+  },
+  "/experiments/01-pc/": {
+    "status": 200,
+    "title": "地球のまんなかへ"
+  },
+  "/experiments/02-quest3/": {
+    "status": 200,
+    "title": "地球のまんなかへ · VR"
+  },
+  "/experiments/03-tablet/": {
+    "status": 200,
+    "title": "地球のまんなかへ · タブレット"
+  },
+  "runtimeErrors": []
+}

@@ -1,0 +1,49 @@
+{
+  "sampleRate": 48000,
+  "entry": "PC title > start > close memo > menu > receiver",
+  "condition": "OfflineAudioContext 3s, loop sources held silent for waveform isolation, left final bus, no movement",
+  "restartReferenceDifferencePeak": 0.0,
+  "liquidSOnlyPeakAfter1120ms": 0.0,
+  "cases": {
+    "reference": {
+      "scheduled": [
+        {
+          "phase": "P",
+          "start": 0.9400000000000001
+        }
+      ]
+    },
+    "restart": {
+      "scheduled": [
+        {
+          "phase": "P",
+          "start": 0.6200000000000001,
+          "stoppedAt": 0.32
+        },
+        {
+          "phase": "S",
+          "start": 1.1800000000000002,
+          "stoppedAt": 0.32
+        },
+        {
+          "phase": "P",
+          "start": 0.9400000000000001
+        }
+      ]
+    },
+    "medium": {
+      "scheduled": [
+        {
+          "phase": "P",
+          "start": 0.6200000000000001,
+          "stoppedAt": 0.84
+        },
+        {
+          "phase": "S",
+          "start": 1.1800000000000002,
+          "stoppedAt": 0.84
+        }
+      ]
+    }
+  }
+}

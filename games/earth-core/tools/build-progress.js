@@ -48,6 +48,46 @@ function map(p){
  const narrow='<div class="map-list">'+p.zones.map(z=>{const state=p.items.find(item=>item.id==='zone'+z.id)?.status||'未着手';return '<div class="map-stop s'+statuses.indexOf(state)+'" style="--rock:'+esc(z.color)+'"><span>'+esc(z.name)+'</span><span>'+z.start.toLocaleString('en-US')+'–'+z.end.toLocaleString('en-US')+' km</span></div>';}).join('')+'</div>';
  return narrow+svg('<path d="M34 32H529" stroke="#657269" fill="none"/>'+cells.join(''),'六つの観察地点。地点間は等間隔',600,100);
 }
+export function independentReview(review){
+ if(!review)return '';
+ const cards=review.scores.map(({label,score,note})=>{
+  if(!Number.isInteger(score)||score<0||score>10)throw Error('Invalid independent score');
+  return '<div style="border:1px solid currentColor;border-radius:.65rem;padding:.9rem;min-width:0">'+
+   '<h3 style="font:inherit;font-weight:700;margin:0 0 .45rem">'+esc(label)+' <span style="white-space:nowrap">｜'+score+'/10</span></h3>'+
+   '<p style="margin:0">'+esc(note)+'</p></div>';
+ }).join('');
+ return '<section id="dot-independent-review" aria-labelledby="dot-review-title" style="border:1px solid currentColor;border-radius:1rem;padding:clamp(14px,3.5vw,28px);margin:2.2rem 0;text-align:left;scroll-margin-top:2rem">'+
+  '<p style="font-size:.82rem;letter-spacing:.08em">追加レビュー ／ '+esc(review.date)+'</p>'+
+  '<h2 id="dot-review-title">'+esc(review.title)+'</h2><p><b>現在地：</b>'+esc(review.status)+'</p>'+
+  '<p>'+esc(review.criteria)+'</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:.75rem">'+cards+
+  '</div><p><b>次に優先すること：</b>'+esc(review.priority)+'</p></section>';
+}
+
+function localAssessment(scores,review){
+ if(!scores?.length)return '';
+ const rows=scores.map(({label,score,basis,remaining})=>{
+  const independent=review?.scores.find(item=>item.label===label);
+  if(!independent||!Number.isInteger(score)||score<0||score>10)throw Error('Invalid local assessment '+label);
+  return '<div class="item"><h3>'+esc(label)+'</h3><p>独立レビュー '+independent.score+'/10　·　今回の制作側評価 '+score+'/10</p>'+
+   '<p>'+esc(basis)+'</p><p class="meta">残る確認　'+esc(remaining)+'</p></div>';
+ });
+ return '<h3>候補版の暫定自己評価（10点満点）</h3>'+rows.join('');
+}
+function localChecks(records,assessment,review){
+ if(!records?.length)return '';
+ const entries=records.map(record=>{
+  const pictures=(record.views??[]).map(({src,label})=>'<figure>'+picture(src,label)+'<figcaption>実際の画面 · '+esc(label)+'</figcaption></figure>').join('');
+  const links=(record.files??[]).map(({path,label})=>{
+   const target=resolve(root,path);
+   if(!target.startsWith(resolve(root,'docs')+sep)||/[?#]/.test(path))throw Error('Invalid evidence path '+path);
+   return '<a href="../'+esc(path)+'">'+esc(label)+'</a>';
+  });
+  return '<article><h3>'+esc(record.title)+'</h3><p>'+esc(record.date)+' · '+esc(record.environment)+'</p><p>'+esc(record.result)+'</p>'+
+   (pictures?'<div class="'+(record.views.length===1?'single-evidence':'compare')+'">'+pictures+'</div>':'')+(links.length?'<p>'+links.join(' ／ ')+'</p>':'')+'</article>';
+ }).join('');
+ return '<section id="local-checks"><h2>今回の検証記録</h2>'+localAssessment(assessment,review)+entries+'</section>';
+}
+
 function reviews(p){
  if(!p.reviews.length){
  if(!p.pendingShots?.length)return '<p class="empty">撮影・採点の記録はまだありません。</p>';
@@ -96,7 +136,7 @@ export function build(p){
  const a=aggregate(p);
  const date=new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(p.updatedAt));
  const items=p.items.map((i,k)=>'<div class="item"><h3><span>'+String(k+1).padStart(2,'0')+'</span>'+esc(i.name)+'</h3><p>'+esc(i.description)+'</p><div class="statusrow"><span class="status s'+statuses.indexOf(i.status)+'">'+glyph[statuses.indexOf(i.status)]+' '+esc(i.status)+'</span><time>'+esc(i.date||'終了日 —')+'</time><a href="'+esc(i.link)+'">関連ページ</a></div>'+(i.reason?'<p>'+esc(i.reason)+'</p>':'')+'</div>').join('');
- const doc='<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="generator" content="OpenAI Codex"><title>制作の進み具合｜'+esc(p.title)+'</title><style>'+style+'</style></head><body><nav><a href="../index.html">← 探検の入口</a><span>かくれた世界たんけん</span></nav><main><header><p class="meta">制作の進み具合</p><h1>'+esc(p.title)+'</h1><div class="count">'+a.percent+'<span> %</span></div><div class="bar" aria-label="制作の進み具合 '+a.percent+'%"><i style="width:'+a.unverified+'%"></i><em style="width:'+a.verified+'%"></em></div><p>'+esc(p.stage)+'</p><p class="meta">公開・検査を通った項目の重みから計算。金色は実機未確認、緑は実機確認済み。</p><p class="meta">'+esc(p.tools.join(' ／ '))+'<br>最終更新 '+date+'（日本時間）</p><div class="indexlinks"><a href="#views">実際の画面と採点</a><a href="#audition">音の検査</a><a href="#log">制作記録</a></div></header><section><h2>旅の地図</h2><small>予定の図 · 六つの観察地点</small><div class="journey">'+map(p)+'</div></section><section><h2>制作項目</h2><p class="meta">'+statuses.map((s,i)=>glyph[i]+' '+s).join('　')+'</p>'+items+'</section><section id="views"><h2>実際の画面と採点</h2>'+reviews(p)+layouts(p)+inspections(p)+budgets(p)+references(p)+'</section><section class="figs"><h2>探検を図で見る</h2>'+figures(p)+'</section><section class="audio" id="audition"><h2>音の検査</h2>'+audio(p)+'</section><section id="log"><h2>制作記録</h2>'+list(p.history,'最初の記録を準備中。')+'<h3>次にやること</h3>'+list(p.next,'なし')+'<h3>未解決</h3>'+list(p.issues,'記録なし')+'<h3>実機でお願いしたいこと</h3>'+list(p.requests,'検証後に記載。')+'<p>事実データの「要確認」　'+(p.uncertainFacts==null?'集計前':p.uncertainFacts+' 件')+'</p></section></main><footer>この作品は OpenAI Codex（クラウド）で制作しました<br>使用モデルとソフト　'+esc(p.tools.join(' ／ '))+'<br>MADE WITH CODEX — 2026年11月</footer><dialog><form method="dialog"><button>閉じる</button></form><img alt=""></dialog><script>const dialog=document.querySelector("dialog");document.addEventListener("click",event=>{const image=event.target.closest(".picture")?.querySelector("img");if(image){const target=dialog.querySelector("img");target.src=image.src;target.alt=image.alt;dialog.showModal()}else if(event.target===dialog)dialog.close()});</script></body></html>';
+ const doc='<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="generator" content="OpenAI Codex"><title>制作の進み具合｜'+esc(p.title)+'</title><style>'+style+'</style></head><body><nav><a href="../index.html">← 探検の入口</a><span>かくれた世界たんけん</span></nav><main><header><p class="meta">制作の進み具合</p><h1>'+esc(p.title)+'</h1><div class="count">'+a.percent+'<span> %</span></div><div class="bar" aria-label="制作の進み具合 '+a.percent+'%"><i style="width:'+a.unverified+'%"></i><em style="width:'+a.verified+'%"></em></div><p>'+esc(p.stage)+'</p><p class="meta">公開・検査を通った項目の重みから計算。金色は実機未確認、緑は実機確認済み。</p><p class="meta">'+esc(p.tools.join(' ／ '))+'<br>最終更新 '+date+'（日本時間）</p><div class="indexlinks">'+(p.localChecks?.length?'<a href="#local-checks">今回の検証記録</a>':'')+'<a href="#views">実際の画面と採点</a><a href="#audition">音の検査</a><a href="#log">制作記録</a></div></header><section><h2>旅の地図</h2><small>予定の図 · 六つの観察地点</small><div class="journey">'+map(p)+'</div></section><section><h2>制作項目</h2><p class="meta">'+statuses.map((s,i)=>glyph[i]+' '+s).join('　')+'</p>'+items+'</section>'+independentReview(p.independentReview)+localChecks(p.localChecks,p.localAssessment,p.independentReview)+'<section id="views"><h2>実際の画面と採点</h2>'+reviews(p)+layouts(p)+inspections(p)+budgets(p)+references(p)+'</section><section class="figs"><h2>探検を図で見る</h2>'+figures(p)+'</section><section class="audio" id="audition"><h2>音の検査</h2>'+audio(p)+'</section><section id="log"><h2>制作記録</h2>'+list(p.history,'最初の記録を準備中。')+'<h3>次にやること</h3>'+list(p.next,'なし')+'<h3>未解決</h3>'+list(p.issues,'記録なし')+'<h3>実機でお願いしたいこと</h3>'+list(p.requests,'検証後に記載。')+'<p>事実データの「要確認」　'+(p.uncertainFacts==null?'集計前':p.uncertainFacts+' 件')+'</p></section></main><footer>この作品は OpenAI Codex（クラウド）で制作しました<br>使用モデルとソフト　'+esc(p.tools.join(' ／ '))+'<br>MADE WITH CODEX — 2026年11月</footer><dialog><form method="dialog"><button>閉じる</button></form><img alt=""></dialog><script>const dialog=document.querySelector("dialog");document.addEventListener("click",event=>{const image=event.target.closest(".picture")?.querySelector("img");if(image){const target=dialog.querySelector("img");target.src=image.src;target.alt=image.alt;dialog.showModal()}else if(event.target===dialog)dialog.close()});</script></body></html>';
  const out=resolve(root,'progress/index.html');
  writeFileSync(out+'.tmp',doc);renameSync(out+'.tmp',out);
  return a;

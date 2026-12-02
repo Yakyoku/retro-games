@@ -1,0 +1,79 @@
+{
+  "1-wide": {
+    "calls": 59,
+    "triangles": 712903
+  },
+  "1-mid": {
+    "calls": 54,
+    "triangles": 698303
+  },
+  "1-close": {
+    "calls": 44,
+    "triangles": 634229
+  },
+  "2-wide": {
+    "calls": 35,
+    "triangles": 375007
+  },
+  "2-mid": {
+    "calls": 35,
+    "triangles": 375007
+  },
+  "2-close": {
+    "calls": 29,
+    "triangles": 346287
+  },
+  "3-wide": {
+    "calls": 35,
+    "triangles": 354687
+  },
+  "3-mid": {
+    "calls": 35,
+    "triangles": 354687
+  },
+  "3-close": {
+    "calls": 29,
+    "triangles": 325967
+  },
+  "4-wide": {
+    "calls": 29,
+    "triangles": 203075
+  },
+  "4-mid": {
+    "calls": 29,
+    "triangles": 203075
+  },
+  "4-close": {
+    "calls": 23,
+    "triangles": 174355,
+    "visiblePixels": 77959,
+    "insideEdgeLuma": 86.09276815286624,
+    "outsideEdgeLuma": 57.879643252354974
+  },
+  "5-wide": {
+    "calls": 36,
+    "triangles": 144077
+  },
+  "5-mid": {
+    "calls": 35,
+    "triangles": 143909
+  },
+  "5-close": {
+    "calls": 24,
+    "triangles": 86637
+  },
+  "outerMotionMeanAbsoluteStep": 5.178729627996604,
+  "6-wide": {
+    "calls": 30,
+    "triangles": 235419
+  },
+  "6-mid": {
+    "calls": 30,
+    "triangles": 235419
+  },
+  "6-close": {
+    "calls": 24,
+    "triangles": 206699
+  },
+  "errors": []
+}

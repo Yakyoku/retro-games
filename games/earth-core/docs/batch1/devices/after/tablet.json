@@ -1,0 +1,192 @@
+{
+  "group": "tablet",
+  "browser": "156.0.8078.79",
+  "sourceSHA256": "10aa7f53ca096e86d6826f073c9643a616b3e7f4802891d5a5996500399d4d9d",
+  "frames": {
+    "landscape": {
+      "zone": 1,
+      "shot": "wide",
+      "viewport": [
+        1024,
+        768
+      ],
+      "buffer": [
+        1024,
+        768
+      ],
+      "viewportFits": true,
+      "driver": "ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL ES 3.2)",
+      "refresh": {
+        "draws": 59,
+        "triangles": 712903,
+        "points": 1280,
+        "textures": 21,
+        "geometries": 20
+      },
+      "static": {
+        "draws": 39,
+        "triangles": 463433,
+        "points": 640,
+        "textures": 21,
+        "geometries": 20
+      },
+      "targets": [
+        {
+          "id": "book",
+          "width": 55.1875,
+          "height": 46,
+          "inside": true
+        },
+        {
+          "id": "memo",
+          "width": 97.1875,
+          "height": 46,
+          "inside": true
+        },
+        {
+          "id": "photo",
+          "width": 56.25,
+          "height": 46,
+          "inside": true
+        },
+        {
+          "id": "menu",
+          "width": 83.1875,
+          "height": 46,
+          "inside": true
+        },
+        {
+          "id": "cruise",
+          "width": 106,
+          "height": 46,
+          "inside": true
+        },
+        {
+          "id": "scan",
+          "width": 112.59375,
+          "height": 46,
+          "inside": true
+        },
+        {
+          "id": "collect",
+          "width": 57.65625,
+          "height": 46,
+          "inside": true
+        },
+        {
+          "id": "tool",
+          "width": 64.921875,
+          "height": 46,
+          "inside": true
+        },
+        {
+          "id": "fast",
+          "width": 71.390625,
+          "height": 46,
+          "inside": true
+        }
+      ]
+    },
+    "portrait": {
+      "zone": 1,
+      "shot": "wide",
+      "viewport": [
+        768,
+        1024
+      ],
+      "buffer": [
+        768,
+        1024
+      ],
+      "viewportFits": true,
+      "driver": "ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL ES 3.2)",
+      "refresh": {
+        "draws": 60,
+        "triangles": 713071,
+        "points": 1280,
+        "textures": 21,
+        "geometries": 20
+      },
+      "static": {
+        "draws": 39,
+        "triangles": 463433,
+        "points": 640,
+        "textures": 21,
+        "geometries": 20
+      },
+      "targets": [
+        {
+          "id": "book",
+          "width": 55.1875,
+          "height": 46,
+          "inside": true
+        },
+        {
+          "id": "memo",
+          "width": 97.1875,
+          "height": 46,
+          "inside": true
+        },
+        {
+          "id": "photo",
+          "width": 56.25,
+          "height": 46,
+          "inside": true
+        },
+        {
+          "id": "menu",
+          "width": 83.1875,
+          "height": 46,
+          "inside": true
+        },
+        {
+          "id": "cruise",
+          "width": 106,
+          "height": 46,
+          "inside": true
+        },
+        {
+          "id": "scan",
+          "width": 112.59375,
+          "height": 46,
+          "inside": true
+        },
+        {
+          "id": "collect",
+          "width": 57.65625,
+          "height": 46,
+          "inside": true
+        },
+        {
+          "id": "tool",
+          "width": 64.921875,
+          "height": 46,
+          "inside": true
+        },
+        {
+          "id": "fast",
+          "width": 71.390625,
+          "height": 46,
+          "inside": true
+        }
+      ]
+    }
+  },
+  "touchActions": [
+    "start",
+    "prediction",
+    "cruise",
+    "brake",
+    "scan",
+    "collect",
+    "photo",
+    "rotate",
+    "book",
+    "menu",
+    "reload",
+    "title-book"
+  ],
+  "bookPhotosBeforeReload": 2,
+  "bookPhotosAfterReload": 2,
+  "runtimeErrors": []
+}

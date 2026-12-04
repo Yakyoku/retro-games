@@ -410,9 +410,9 @@ namespace SkywardRuins.EditorTools
             { var s = db.sprites.FirstOrDefault(x => x.name == n); if (s == null || s.frames.Any(f => f == null)) e.Add("スプライト欠落: " + n); }
             foreach (var n in new[] { "player", "dart", "arc", "seeker", "crosser", "sniper", "heavy", "shard", "turret", "tank", "bunker", "radar", "radar_dish", "obelisk", "mound", "banner", "fortress", "fortturret", "core", "core_eye", "bullet", "shot", "bomb", "tree", "rock", "building", "debris" })
             { var m = db.meshes.FirstOrDefault(x => x.name == n); if (m == null || m.mesh == null || m.mesh.vertexCount == 0) e.Add("メッシュ欠落: " + n); }
-            foreach (var ev in db.audioEvents) { if (!string.IsNullOrEmpty(ev.cue) && db.audio.All(a => a.name != ev.cue)) e.Add($"音イベント {ev.ev} の音 {ev.cue} がありません"); if (!string.IsNullOrEmpty(ev.bgm) && ev.bgm != "-" && db.audio.All(a => a.name != ev.bgm)) e.Add($"曲 {ev.bgm} がありません"); }
+            foreach (var ev in db.audioEvents) { if (!string.IsNullOrEmpty(ev.cue) && db.audio.All(a => a.name != ev.cue)) e.Add($"音イベント {ev.ev} の音 {ev.cue} がありません"); if (!string.IsNullOrEmpty(ev.bgm) && ev.bgm != "-" && ev.bgm != "@area" && db.audio.All(a => a.name != ev.bgm)) e.Add($"曲 {ev.bgm} がありません"); }
             foreach (var a in db.audio) if (a.clip == null) e.Add("音クリップ欠落: " + a.name);
-            foreach (var need in new[] { "air_fire", "ground_fire", "bomb_land", "air_kill", "ground_kill", "player_hit", "fortress_warn", "fortress_destroyed", "obelisk_reveal", "extend", "jingle_start", "jingle_gameover", "bgm_play", "bgm_fortress" })
+            foreach (var need in new[] { "air_fire", "ground_fire", "bomb_land", "air_kill", "ground_kill", "player_hit", "fortress_warn", "fortress_destroyed", "obelisk_reveal", "extend", "jingle_start", "jingle_gameover", "bgm_play", "bgm_water", "bgm_dunes", "bgm_fortress" })
                 if (db.audio.All(a => a.name != need)) e.Add("必須の音がありません: " + need);
             if (db.font == null) e.Add("フォント未設定");
             if (db.spriteMaterial == null || db.litMaterial == null || db.terrainMaterial == null || db.unlitTransparent == null) e.Add("マテリアル未設定");

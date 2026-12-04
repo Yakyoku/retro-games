@@ -174,6 +174,39 @@ song('bgm_play', 126, 16, (b, t0, beat) => {
   drums(b, t0 + beat * 60, beat, 'k-s-k-s-ksksssss', 1);   // 最後の小節はフィルで A へ戻る
 }, { loop: true, gain: 0.55, desc: 'プレイ中（A・B 各 8 小節の 16 小節ループ・126BPM）' });
 
+// 水辺（川・湖・海のエリア）：ホ短調、波のように揺れる 8 分の分散和音と、鐘の音色の伸びやかな旋律（16 小節・112BPM）
+song('bgm_water', 112, 16, (b, t0, beat) => {
+  const prog = [['E2', 'B2', 'E3', 'G3'], ['C2', 'G2', 'C3', 'E3'], ['A1', 'E2', 'A2', 'C3'], ['B1', 'F#2', 'B2', 'D#3'],
+                ['E2', 'B2', 'E3', 'G3'], ['G1', 'D2', 'G2', 'B2'], ['A1', 'E2', 'A2', 'C3'], ['B1', 'F#2', 'B2', 'D#3'],
+                ['C2', 'G2', 'C3', 'E3'], ['D2', 'A2', 'D3', 'F#3'], ['G1', 'D2', 'G2', 'B2'], ['E2', 'B2', 'E3', 'G3'],
+                ['A1', 'E2', 'A2', 'C3'], ['C2', 'G2', 'C3', 'E3'], ['B1', 'F#2', 'B2', 'D#3'], ['B1', 'F#2', 'B2', 'D#3']];
+  prog.forEach((ch, bar) => {
+    const pat = [0, 1, 2, 3, 2, 1, 2, 3];   // 上がって下がる「波」の形
+    pat.forEach((k, i) => tone(b, t0 + bar * beat * 4 + i * beat / 2, beat / 2 * 0.95, freq(ch[k]), k === 0 ? 'bass' : 'tri', k === 0 ? 0.42 : 0.2, adsr(0.005, 0.12, 0.5, 0.08)));
+  });
+  const lead = 'B4:3 A4:1  G4:2 E4:2  A4:3 G4:1  F#4:4  B4:2 D5:2  E5:3 D5:1  C5:2 A4:2  B4:4  ' +
+               'E5:2 G5:2  F#5:3 D5:1  D5:2 B4:2  E5:4  C5:2 E5:2  G5:2 E5:2  D#5:3 F#5:1  B4:4';
+  seq(b, t0, beat, lead, 'bell', 0.3, adsr(0.01, 0.4, 0.45, 0.3), 0, 0.006, 0.98);
+  for (let bar = 0; bar < 16; bar++) { noise(b, t0 + bar * beat * 4, 0.6, 0.06, adsr(0.25, 0.1, 0.4, 0.25), 1800, false, 0.08); noise(b, t0 + bar * beat * 4 + beat * 2, 0.04, 0.08, pluck(0.001, 80), 15000, true, 0.9); }
+}, { loop: true, gain: 0.55, desc: '水辺のエリア（16 小節ループ・112BPM）' });
+
+// 砂丘・終盤（砂地の多いエリアと 13 以降）：イ調の下行 2 度が効いた乾いた響き、駆ける低音と短い掛け合い（16 小節・134BPM）
+song('bgm_dunes', 134, 16, (b, t0, beat) => {
+  const root = ['A1', 'A1', 'Bb1', 'A1', 'G1', 'G1', 'Bb1', 'A1', 'D2', 'D2', 'C2', 'Bb1', 'A1', 'G1', 'Bb1', 'A1'];
+  root.forEach((r, bar) => {
+    const f = freq(r);
+    for (let i = 0; i < 8; i++) tone(b, t0 + bar * beat * 4 + i * beat / 2, beat / 2 * 0.7, f * (i % 4 === 2 ? 2 : i % 4 === 3 ? 1.5 : 1), 'bass', 0.5, adsr(0.003, 0.06, 0.5, 0.03));
+  });
+  const call = 'E5:1 F5:0.5 E5:0.5 D5:1 C5:1  A4:4  ';
+  const resp = 'C5:0.5 D5:0.5 E5:1 F5:1 E5:1  D5:4  ';
+  const lead = call + resp + 'E5:1 F5:0.5 E5:0.5 D5:1 C5:1  Bb4:2 A4:2  ' + 'G4:1 A4:1 Bb4:1 C5:1  A4:4  ' +
+               'D5:1 E5:0.5 F5:0.5 G5:1 F5:1  E5:4  ' + 'F5:0.5 E5:0.5 D5:1 C5:1 Bb4:1  A4:4  ' + 'A4:1 Bb4:1 C5:1 D5:1  E5:2 F5:2  ' + 'E5:1 D5:1 C5:1 Bb4:1  A4:4';
+  seq(b, t0, beat, lead, 'hollow', 0.3, adsr(0.008, 0.12, 0.6, 0.08), 0, 0.01, 0.9);
+  seq(b, t0, beat, lead, 'pulse25', 0.08, adsr(0.008, 0.12, 0.5, 0.06), -1, 0, 0.6);
+  drums(b, t0, beat, 'k--hk-s-k-hkk-s-', 15);
+  drums(b, t0 + beat * 60, beat, 'k-s-k-ssk-ssssss', 1);
+}, { loop: true, gain: 0.55, desc: '砂丘・終盤のエリア（16 小節ループ・134BPM）' });
+
 // 要塞戦：半音でずり上がる低音と短い旋律の繰り返しで切迫感（4 小節ループ）
 song('bgm_fortress', 144, 4, (b, t0, beat) => {
   const bass = 'E2:0.5 E2:0.5 E3:0.5 E2:0.5 F2:0.5 F2:0.5 F3:0.5 F2:0.5 '.repeat(2) + 'G2:0.5 G2:0.5 G3:0.5 G2:0.5 F#2:0.5 F#2:0.5 F#3:0.5 F#2:0.5 '.repeat(2);

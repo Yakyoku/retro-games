@@ -130,5 +130,14 @@
     "overlay": 0,
     "errors": [],
     "at": "2026-12-04T22:42:36.698Z"
+  },
+  "belt": {
+    "screen": "play",
+    "stage": "conveyors",
+    "phase": "play",
+    "score": 0,
+    "overlay": 0,
+    "errors": [],
+    "at": "2026-12-04T23:08:17.254Z"
   }
 }

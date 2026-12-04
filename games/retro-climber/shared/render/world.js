@@ -246,6 +246,24 @@ export class World {
       for (let i = 0; i < 10; i++) { const s = new THREE.Sprite(pm.clone()); s.scale.setScalar(0.6); g.add(s); puffs.push(s); }
       this.vents.push({ v, ring, puffs, g });
     }
+    // 第2面: 蒸気の届く範囲を赤、噴き出し口のあいだで待てる場所を緑の帯で、ベルトの上に示す（帯は動かない）
+    if (stage.vents && stage.vents.length) {
+      const byPlat = {};
+      for (const v of stage.vents) (byPlat[v.plat] ||= []).push(v);
+      for (const [pid, vs] of Object.entries(byPlat)) {
+        const p = stage.byId[pid], y = surfaceY(p, p.x0) + 0.006;
+        const strip = (x0, x1, color, op) => { if (x1 - x0 < 0.3) return; const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, DEPTH - 0.4), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, y, 0); m.renderOrder = 3; this.static.add(m); };
+        const sorted = vs.slice().sort((a, b) => a.x - b.x);
+        let prev = p.x0;
+        for (const v of sorted) {
+          const r = v.w / 2 + 0.25;   // 当たりの幅＋主人公の半分
+          strip(prev + 0.15, v.x - r - 0.15, 0x2fd06a, 0.32);
+          strip(v.x - r, v.x + r, 0xff3a2a, 0.38);
+          prev = v.x + r;
+        }
+        strip(prev + 0.15, p.x1, 0x2fd06a, 0.32);
+      }
+    }
     // 落ちたら戻れない穴（第3面）: 暗い奈落・縁の警告縞・点滅する赤い灯・「落下注意」の札
     this.pitLamps = [];
     if (stage.pitY != null) {

@@ -68,7 +68,7 @@ a { color: var(--accent); }
 </footer>
 </main>
 <script>
-const SHOTS = { title: 'タイトル', tutorial: 'チュートリアル', stage1: '第1面 鉄骨', stage2: '第2面 搬送設備', stage3: '第3面 昇降機', stage4: '第4面 最上階', hammer: 'ハンマー', pause: 'ポーズ', closeup: '等倍の拡大（ゴンザ・ミナ）', hero: '等倍の拡大（テツ）', mina: '等倍の拡大（ミナ）', hold: 'ハンマーを頭上に構える', swing: 'ハンマーの振り下ろし（途中のコマ）', airborne: 'ジャンプ中の影と、落ちてくる樽の着地点の輪', smash: 'ハンマーで樽を壊した瞬間（土ぼこりと木片）', 'vr-first': 'VR 一人称（エミュレーター）: 右の視界の外から来る樽を矢印で表示', 'vr-model': 'VR 模型（エミュレーター）: 主人公の足元の光の輪' };
+const SHOTS = { title: 'タイトル', tutorial: 'チュートリアル', stage1: '第1面 鉄骨', stage2: '第2面 搬送設備', stage3: '第3面 昇降機', stage4: '第4面 最上階', hammer: 'ハンマー', pause: 'ポーズ', closeup: '等倍の拡大（ゴンザ・ミナ）', hero: '等倍の拡大（テツ）', mina: '等倍の拡大（ミナ）', hold: 'ハンマーを頭上に構える', swing: 'ハンマーの振り下ろし（途中のコマ）', airborne: 'ジャンプ中の影と、落ちてくる樽の着地点の輪', belt: '第2面: 蒸気の届く範囲（赤）と待てる場所（緑）', smash: 'ハンマーで樽を壊した瞬間（土ぼこりと木片）', 'vr-first': 'VR 一人称（エミュレーター）: 右の視界の外から来る樽を矢印で表示', 'vr-model': 'VR 模型（エミュレーター）: 主人公の足元の光の輪' };
 const col = (s) => (s >= 9 ? 'var(--good)' : s >= 6 ? 'var(--mid)' : 'var(--low)');
 const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 fetch('progress/progress.json', { cache: 'no-store' }).then((r) => r.json()).then((d) => {

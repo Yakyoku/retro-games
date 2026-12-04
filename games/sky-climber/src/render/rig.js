@@ -10,10 +10,12 @@ export async function loadModels(names) {
     if (cache.has(n)) return;
     const [json, bin] = await Promise.all([fetch(new URL(n + '.json', base)).then((r) => { if (!r.ok) throw new Error(n + '.json ' + r.status); return r.json(); }),
       fetch(new URL(n + '.bin', base)).then((r) => { if (!r.ok) throw new Error(n + '.bin ' + r.status); return r.arrayBuffer(); })]);
-    const L = json.layout, T = { Float32Array, Int8Array, Uint8Array, Uint16Array, Uint32Array };
+    const L = json.layout, T = { Float32Array, Int8Array, Uint8Array, Uint16Array, Int16Array, Uint32Array }, Q = json.quant;
     const arr = (k) => new T[L[k].type](bin, L[k].offset, L[k].length);
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(arr('position').slice(), 3));
+    // 16bit に量子化した位置・UV・変位を実数へ戻す
+    const p16 = arr('position'), pos = new Float32Array(p16.length); for (let i = 0; i < p16.length; i++) { const k = i % 3; pos[i] = Q ? Q.posMin[k] + p16[i] / 65535 * Q.posRange[k] : p16[i]; }
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     const n8 = arr('normal'), nv = json.vertices, N = new Float32Array(nv * 3), C = new Float32Array(nv * 3), c8 = arr('color');
     const lin = (x) => { x /= 255; return x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }; // 頂点色は sRGB → 線形
     for (let i = 0; i < nv; i++) { for (let k = 0; k < 3; k++) { N[i * 3 + k] = n8[i * 4 + k] / 127; C[i * 3 + k] = lin(c8[i * 4 + k]); } }
@@ -24,10 +26,10 @@ export async function loadModels(names) {
     g.setAttribute('aAO', new THREE.BufferAttribute(AO, 1));
     // 表情の変形（疎なデータを展開）
     if (json.morphs && json.morphs.length) {
-      g.morphAttributes.position = json.morphs.map((m) => { const a = new Float32Array(nv * 3), idx = arr('mi_' + m.name), d = arr('md_' + m.name); for (let k = 0; k < idx.length; k++) { a[idx[k] * 3] = d[k * 3]; a[idx[k] * 3 + 1] = d[k * 3 + 1]; a[idx[k] * 3 + 2] = d[k * 3 + 2]; } return new THREE.BufferAttribute(a, 3); });
+      g.morphAttributes.position = json.morphs.map((m) => { const a = new Float32Array(nv * 3), idx = arr('mi_' + m.name), d = arr('md_' + m.name); for (let k = 0; k < idx.length; k++) { const ms = Q ? 1 / Q.morphScale : 1; a[idx[k] * 3] = d[k * 3] * ms; a[idx[k] * 3 + 1] = d[k * 3 + 1] * ms; a[idx[k] * 3 + 2] = d[k * 3 + 2] * ms; } return new THREE.BufferAttribute(a, 3); });
       g.morphTargetsRelative = true;
     }
-    g.setAttribute('uv', new THREE.BufferAttribute(arr('uv').slice(), 2));
+    g.setAttribute('uv', new THREE.BufferAttribute(Float32Array.from(arr('uv'), (v) => (Q ? v / Q.uvScale : v)), 2));
     g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(Uint16Array.from(arr('skinIndex')), 4));
     g.setAttribute('skinWeight', new THREE.BufferAttribute(Float32Array.from(arr('skinWeight'), (w) => w / 255), 4));
     g.setIndex(new THREE.BufferAttribute(arr('index').slice(), 1));

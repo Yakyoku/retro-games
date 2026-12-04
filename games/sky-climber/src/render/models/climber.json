@@ -1,8 +1,22 @@
 {
  "name": "climber",
  "generator": "tools/build-characters.mjs（Claude Code で制作）",
- "vertices": 54274,
- "triangles": 108428,
+ "vertices": 52577,
+ "triangles": 105032,
+ "quant": {
+  "posMin": [
+   -0.5330345217474315,
+   0.0005022852485792377,
+   -0.1724788395022843
+  ],
+  "posRange": [
+   1.0660690288958659,
+   1.7644948583610798,
+   0.36016095772268386
+  ],
+  "uvScale": 2048,
+  "morphScale": 1000000
+ },
  "bones": [
   {
    "name": "hips",
@@ -222,26 +236,26 @@
   {
    "name": "jacket",
    "start": 121098,
-   "count": 64056
+   "count": 53868
   },
   {
    "name": "harness",
-   "start": 185154,
+   "start": 174966,
    "count": 52908
   },
   {
    "name": "pants",
-   "start": 238062,
+   "start": 227874,
    "count": 42696
   },
   {
    "name": "shoe",
-   "start": 280758,
+   "start": 270570,
    "count": 30930
   },
   {
    "name": "bag",
-   "start": 311688,
+   "start": 301500,
    "count": 13596
   }
  ],
@@ -274,98 +288,98 @@
  "layout": {
   "position": {
    "offset": 0,
-   "length": 162822,
-   "type": "Float32Array"
+   "length": 157731,
+   "type": "Uint16Array"
   },
   "normal": {
-   "offset": 651288,
-   "length": 217096,
+   "offset": 315464,
+   "length": 210308,
    "type": "Int8Array"
   },
   "color": {
-   "offset": 868384,
-   "length": 217096,
+   "offset": 525772,
+   "length": 210308,
    "type": "Uint8Array"
   },
   "uv": {
-   "offset": 1085480,
-   "length": 108548,
-   "type": "Float32Array"
+   "offset": 736080,
+   "length": 105154,
+   "type": "Int16Array"
   },
   "skinIndex": {
-   "offset": 1519672,
-   "length": 217096,
+   "offset": 946388,
+   "length": 210308,
    "type": "Uint8Array"
   },
   "skinWeight": {
-   "offset": 1736768,
-   "length": 217096,
+   "offset": 1156696,
+   "length": 210308,
    "type": "Uint8Array"
   },
   "index": {
-   "offset": 1953864,
-   "length": 325284,
+   "offset": 1367004,
+   "length": 315096,
    "type": "Uint16Array"
   },
   "mi_blinkL": {
-   "offset": 2604432,
+   "offset": 1997196,
    "length": 148,
    "type": "Uint32Array"
   },
   "md_blinkL": {
-   "offset": 2605024,
+   "offset": 1997788,
    "length": 444,
-   "type": "Float32Array"
+   "type": "Int16Array"
   },
   "mi_blinkR": {
-   "offset": 2606800,
+   "offset": 1998676,
    "length": 152,
    "type": "Uint32Array"
   },
   "md_blinkR": {
-   "offset": 2607408,
+   "offset": 1999284,
    "length": 456,
-   "type": "Float32Array"
+   "type": "Int16Array"
   },
   "mi_jaw": {
-   "offset": 2609232,
+   "offset": 2000196,
    "length": 2856,
    "type": "Uint32Array"
   },
   "md_jaw": {
-   "offset": 2620656,
+   "offset": 2011620,
    "length": 8568,
-   "type": "Float32Array"
+   "type": "Int16Array"
   },
   "mi_smile": {
-   "offset": 2654928,
+   "offset": 2028756,
    "length": 3092,
    "type": "Uint32Array"
   },
   "md_smile": {
-   "offset": 2667296,
+   "offset": 2041124,
    "length": 9276,
-   "type": "Float32Array"
+   "type": "Int16Array"
   },
   "mi_browUp": {
-   "offset": 2704400,
+   "offset": 2059676,
    "length": 1613,
    "type": "Uint32Array"
   },
   "md_browUp": {
-   "offset": 2710852,
+   "offset": 2066128,
    "length": 4839,
-   "type": "Float32Array"
+   "type": "Int16Array"
   },
   "mi_browDown": {
-   "offset": 2730208,
+   "offset": 2075808,
    "length": 1042,
    "type": "Uint32Array"
   },
   "md_browDown": {
-   "offset": 2734376,
+   "offset": 2079976,
    "length": 3126,
-   "type": "Float32Array"
+   "type": "Int16Array"
   }
  },
  "face": {

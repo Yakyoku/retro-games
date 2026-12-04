@@ -1,8 +1,22 @@
 {
  "name": "bird",
  "generator": "tools/build-characters.mjs（Claude Code で制作）",
- "vertices": 13247,
- "triangles": 26488,
+ "vertices": 9940,
+ "triangles": 19884,
+ "quant": {
+  "posMin": [
+   -0.723960245612869,
+   -0.0931310298843281,
+   -0.380539928170172
+  ],
+  "posRange": [
+   1.4500589159219657,
+   0.22996222002087602,
+   0.7184175648941027
+  ],
+  "uvScale": 2048,
+  "morphScale": 1000000
+ },
  "bones": [
   {
    "name": "root",
@@ -99,11 +113,11 @@
   {
    "name": "body",
    "start": 0,
-   "count": 70788
+   "count": 50976
   },
   {
    "name": "beak",
-   "start": 70788,
+   "start": 50976,
    "count": 8676
   }
  ],
@@ -111,37 +125,37 @@
  "layout": {
   "position": {
    "offset": 0,
-   "length": 39741,
-   "type": "Float32Array"
+   "length": 29820,
+   "type": "Uint16Array"
   },
   "normal": {
-   "offset": 158964,
-   "length": 52988,
+   "offset": 59640,
+   "length": 39760,
    "type": "Int8Array"
   },
   "color": {
-   "offset": 211952,
-   "length": 52988,
+   "offset": 99400,
+   "length": 39760,
    "type": "Uint8Array"
   },
   "uv": {
-   "offset": 264940,
-   "length": 26494,
-   "type": "Float32Array"
+   "offset": 139160,
+   "length": 19880,
+   "type": "Int16Array"
   },
   "skinIndex": {
-   "offset": 370916,
-   "length": 52988,
+   "offset": 178920,
+   "length": 39760,
    "type": "Uint8Array"
   },
   "skinWeight": {
-   "offset": 423904,
-   "length": 52988,
+   "offset": 218680,
+   "length": 39760,
    "type": "Uint8Array"
   },
   "index": {
-   "offset": 476892,
-   "length": 79464,
+   "offset": 258440,
+   "length": 59652,
    "type": "Uint16Array"
   }
  },

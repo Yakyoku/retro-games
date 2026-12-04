@@ -3,6 +3,20 @@
  "generator": "tools/build-characters.mjs（Claude Code で制作）",
  "vertices": 7806,
  "triangles": 15436,
+ "quant": {
+  "posMin": [
+   -0.06996558232519119,
+   -0.0499179864276256,
+   -0.046610318574938886
+  ],
+  "posRange": [
+   0.11453998153088027,
+   0.2525799542959787,
+   0.08411031857493889
+  ],
+  "uvScale": 2048,
+  "morphScale": 1000000
+ },
  "bones": [
   {
    "name": "wrist",
@@ -166,35 +180,35 @@
   "position": {
    "offset": 0,
    "length": 23418,
-   "type": "Float32Array"
+   "type": "Uint16Array"
   },
   "normal": {
-   "offset": 93672,
+   "offset": 46836,
    "length": 31224,
    "type": "Int8Array"
   },
   "color": {
-   "offset": 124896,
+   "offset": 78060,
    "length": 31224,
    "type": "Uint8Array"
   },
   "uv": {
-   "offset": 156120,
+   "offset": 109284,
    "length": 15612,
-   "type": "Float32Array"
+   "type": "Int16Array"
   },
   "skinIndex": {
-   "offset": 218568,
+   "offset": 140508,
    "length": 31224,
    "type": "Uint8Array"
   },
   "skinWeight": {
-   "offset": 249792,
+   "offset": 171732,
    "length": 31224,
    "type": "Uint8Array"
   },
   "index": {
-   "offset": 281016,
+   "offset": 202956,
    "length": 46308,
    "type": "Uint16Array"
   }

@@ -159,10 +159,13 @@ function build(name, { layers, bones, sigma = 0.018, extra = {}, post = null, mo
     console.log(`  ${name}/${L.group}: 頂点 ${pos.length}・三角形 ${tri.length / 3}`);
   }
   const n = P.length, big = n > 65535;
-  const fP = new Float32Array(n * 3), fN = new Int8Array(n * 4), fC = new Uint8Array(n * 4), fU = new Float32Array(n * 2), fSI = new Uint8Array(n * 4), fSW = new Uint8Array(n * 4);
+  // 容量を抑える: 位置は範囲内の 16bit（約 0.03mm 刻み）、UV は 1/2048 刻みの 16bit、表情の変位は 1µm 刻みの 16bit
+  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity]; for (const p of P) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], p[k]); hi[k] = Math.max(hi[k], p[k]); }
+  const rng = hi.map((h, k) => Math.max(1e-6, h - lo[k]));
+  const fP = new Uint16Array(n * 3), fN = new Int8Array(n * 4), fC = new Uint8Array(n * 4), fU = new Int16Array(n * 2), fSI = new Uint8Array(n * 4), fSW = new Uint8Array(n * 4);
   for (let i = 0; i < n; i++) {
-    fP.set(P[i], i * 3); fN.set([Math.round(Nn[i][0] * 127), Math.round(Nn[i][1] * 127), Math.round(Nn[i][2] * 127), 0], i * 4);
-    fC.set([Math.round(Co[i][0] * 255), Math.round(Co[i][1] * 255), Math.round(Co[i][2] * 255), Math.round(AO[i] * 255)], i * 4); fU.set(Uv[i], i * 2); fSI.set(SI[i], i * 4); fSW.set(SW[i], i * 4);
+    fP.set(P[i].map((v, k) => Math.round((v - lo[k]) / rng[k] * 65535)), i * 3); fN.set([Math.round(Nn[i][0] * 127), Math.round(Nn[i][1] * 127), Math.round(Nn[i][2] * 127), 0], i * 4);
+    fC.set([Math.round(Co[i][0] * 255), Math.round(Co[i][1] * 255), Math.round(Co[i][2] * 255), Math.round(AO[i] * 255)], i * 4); fU.set(Uv[i].map((v) => Math.max(-32767, Math.min(32767, Math.round(v * 2048)))), i * 2); fSI.set(SI[i], i * 4); fSW.set(SW[i], i * 4);
   }
   const I = big ? new Uint32Array(index) : new Uint16Array(index);
   const bufs = { position: fP, normal: fN, color: fC, uv: fU, skinIndex: fSI, skinWeight: fSW, index: I };
@@ -171,13 +174,13 @@ function build(name, { layers, bones, sigma = 0.018, extra = {}, post = null, mo
   for (const [mn, fn] of Object.entries(morphs)) {
     const idx = [], del = [];
     for (let i = 0; i < n; i++) { const d = fn(P[i], GR[i]); if (d && (Math.abs(d[0]) + Math.abs(d[1]) + Math.abs(d[2])) > 2e-5) { idx.push(i); del.push(d[0], d[1], d[2]); } }
-    bufs['mi_' + mn] = new Uint32Array(idx); bufs['md_' + mn] = new Float32Array(del); morphInfo.push({ name: mn, count: idx.length });
+    bufs['mi_' + mn] = new Uint32Array(idx); bufs['md_' + mn] = Int16Array.from(del, (v) => Math.max(-32767, Math.min(32767, Math.round(v * 1e6)))); morphInfo.push({ name: mn, count: idx.length });
   }
   const layout = {}; let off = 0;
   for (const [k, b] of Object.entries(bufs)) { layout[k] = { offset: off, length: b.length, type: b.constructor.name }; off += b.byteLength; off = (off + 3) & ~3; }
   const bin = Buffer.alloc(off); for (const [k, b] of Object.entries(bufs)) Buffer.from(b.buffer, b.byteOffset, b.byteLength).copy(bin, layout[k].offset);
   writeFileSync(join(OUT, name + '.bin'), bin);
-  writeFileSync(join(OUT, name + '.json'), JSON.stringify({ name, generator: 'tools/build-characters.mjs（Claude Code で制作）', vertices: n, triangles: index.length / 3, bones, groups: gInfo, morphs: morphInfo, layout, ...extra }, null, 1));
+  writeFileSync(join(OUT, name + '.json'), JSON.stringify({ name, generator: 'tools/build-characters.mjs（Claude Code で制作）', vertices: n, triangles: index.length / 3, quant: { posMin: lo, posRange: rng, uvScale: 2048, morphScale: 1e6 }, bones, groups: gInfo, morphs: morphInfo, layout, ...extra }, null, 1));
   console.log(`${name}: 頂点 ${n}・三角形 ${index.length / 3}・${(off / 1024).toFixed(0)}KB・${((Date.now() - t0) / 1000).toFixed(1)} 秒`);
 }
 
@@ -368,7 +371,7 @@ function climber() {
     { group: 'skin', parts: L.skin, h: 0.0048, bmin: [-0.11, 1.36, -0.135], bmax: [0.11, 1.75, 0.13], ao: 1.0 },
     { group: 'hair', parts: L.hair, h: 0.006, bmin: [-0.12, 1.55, -0.13], bmax: [0.12, 1.8, 0.15] },
     { group: 'band', parts: L.band, h: 0.0046, bmin: [-0.11, 1.64, -0.12], bmax: [0.11, 1.74, 0.13] },
-    { group: 'jacket', parts: L.jacket, h: 0.0108, bmin: [-0.58, 0.9, -0.17], bmax: [0.58, 1.56, 0.17] },
+    { group: 'jacket', parts: L.jacket, h: 0.0118, bmin: [-0.58, 0.9, -0.17], bmax: [0.58, 1.56, 0.17] },
     { group: 'harness', parts: L.harness, h: 0.0062, bmin: [-0.2, 0.74, -0.15], bmax: [0.2, 1.08, 0.14] },
     { group: 'pants', parts: L.pants, h: 0.0125, bmin: [-0.24, 0.02, -0.17], bmax: [0.24, 1.09, 0.17] },
     { group: 'shoe', parts: L.shoe, h: 0.0072, bmin: [-0.2, -0.02, -0.24], bmax: [0.2, 0.16, 0.1] },
@@ -443,9 +446,9 @@ function resident(kind) {
     P('skin', roundCone(add(wr, [s * 0.034, -0.03, 0.008]), add(wr, [s * 0.062, -0.075, 0.022]), 0.012, 0.0095), 'hand' + S, SK, 0.008);
   }
   build('resident-' + kind, { bones, sigma: 0.011, post: (p, g) => (g === 'skin' ? head.closeMouth(p) : p), morphs: head.morphs, layers: [
-    { group: 'skin', parts: L.skin, h: 0.0064, bmin: [-0.5, -0.3, -0.2], bmax: [0.5, 0.76, 0.2], ao: 1.0 },
+    { group: 'skin', parts: L.skin, h: 0.0076, bmin: [-0.5, -0.3, -0.2], bmax: [0.5, 0.76, 0.2], ao: 1.0 },
     { group: 'hair', parts: L.hair, h: 0.0064, bmin: [-0.14, 0.5, -0.14], bmax: [0.14, 0.78, 0.14] },
-    { group: 'cloth', parts: L.cloth, h: 0.013, bmin: [-0.46, -0.2, -0.2], bmax: [0.46, 0.56, 0.24] },
+    { group: 'cloth', parts: L.cloth, h: 0.017, bmin: [-0.46, -0.2, -0.2], bmax: [0.46, 0.56, 0.24] },
     ...(oy ? [] : [{ group: 'band', parts: L.band, h: 0.0115, bmin: [-0.22, -0.08, -0.1], bmax: [0.22, 0.42, 0.26] }]),
   ], extra: { face: { eyeL: sub(head.eyeC[0], HP), eyeR: sub(head.eyeC[1], HP), eyeRadius: head.eyeR, mouth: sub(head.mouth, HP), mouthIn: sub(head.mouthIn, HP), front: 1 } } });
 }
@@ -475,7 +478,7 @@ function bird() {
     for (let i = 0; i < 4; i++) P('body', ellipsoid([s * (0.2 + i * 0.075), 0.04, -0.06], [0.04, 0.005, 0.05]), i < 2 ? 'wing1' + S : 'wing2' + S, WH, 0.008);                                                              // 次列風切
   }
   build('bird', { bones, sigma: 0.02, layers: [
-    { group: 'body', parts: L.body, h: 0.0082, bmin: [-0.8, -0.13, -0.4], bmax: [0.8, 0.17, 0.3] },
+    { group: 'body', parts: L.body, h: 0.0098, bmin: [-0.8, -0.13, -0.4], bmax: [0.8, 0.17, 0.3] },
     { group: 'beak', parts: L.beak, h: 0.0038, bmin: [-0.06, -0.1, -0.11], bmax: [0.06, 0.12, 0.36] },
   ], extra: { face: { eyeL: [-0.036, 0.012, 0.03], eyeR: [0.036, 0.012, 0.03], eyeRadius: 0.0085, front: 1 } } });
 }

@@ -97,10 +97,14 @@ export class Renderer2D {
 
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.fillStyle = '#05060b'; c.fillRect(0, 0, this.cv.width, this.cv.height);
+<<<<<<< HEAD
     // 夜空は建物に完全に隠れているときは描かない（プレイ中のほとんどの時間。いちばん重い処理だった）
     const skyHidden = x0 >= CX0 && x0 + viewW <= CX1 && camB + viewH <= level(st.floors) + FLOOR_H - 0.4 && camB >= -0.5;
     if (!skyHidden) this.drawSky(game, x0, camB, viewH, dt);
     else if (game.stage.theme === 'security') this.nextBolt -= dt;
+=======
+    this.drawSky(game, x0, camB, viewH, dt);
+>>>>>>> 7f4cb5a8cb2a8f464793774b3b46d64615076cc7
     c.save();
     c.beginPath(); c.rect(vp.x, vp.y, vp.w, vp.h); c.clip();
     c.setTransform(s, 0, 0, -s, vp.x - x0 * s + sh * s, vp.y + vp.h + camB * s);
@@ -160,10 +164,14 @@ export class Renderer2D {
     for (const L of this.sky.layers) {
       const off = ((x0 * this.s * L.depth) % L.w + L.w) % L.w;
       const yo = Math.max(-vp.h * 0.2, Math.min(vp.h * 0.4, -(camB - 45) * this.s * L.depth * 0.15));
+<<<<<<< HEAD
       // 見えている幅だけを切り出して貼る（端をまたぐときは 2 枚）
       const w1 = Math.min(vp.w, L.w - off);
       c.drawImage(L.cv, off, 0, w1, vp.h, vp.x, vp.y + yo, w1, vp.h);
       if (w1 < vp.w) c.drawImage(L.cv, 0, 0, vp.w - w1, vp.h, vp.x + w1, vp.y + yo, vp.w - w1, vp.h);
+=======
+      c.drawImage(L.cv, vp.x - off, vp.y + yo, L.w, vp.h); c.drawImage(L.cv, vp.x - off + L.w, vp.y + yo, L.w, vp.h);
+>>>>>>> 7f4cb5a8cb2a8f464793774b3b46d64615076cc7
     }
     // 遠くの道路を走る車の光
     const roadY = vp.y + vp.h * 0.96;
@@ -293,7 +301,10 @@ export class Renderer2D {
     const c = this.ctx;
     const lo = Math.max(car.lo, fBot), hi = Math.min(car.hi, fTop);
     if (lo > hi) return;
+<<<<<<< HEAD
     if (car.x + CAR_W < this.view.x0 - 0.5 || car.x - CAR_W > this.view.x0 + this.view.w + 0.5) return; // 画面の外の昇降路は描かない
+=======
+>>>>>>> 7f4cb5a8cb2a8f464793774b3b46d64615076cc7
     const x0 = car.x - CAR_W / 2;
     const yb = level(lo), yt = level(hi) + FLOOR_H;
     c.fillStyle = '#0a0d13'; c.fillRect(x0, yb - (car.lo === lo ? 1.0 : 0), CAR_W, yt - yb + (car.lo === lo ? 1.0 : 0));
@@ -323,7 +334,10 @@ export class Renderer2D {
     const c = this.ctx;
     const x0 = car.x - CAR_W / 2, y = car.y;
     if (y > this.view.y0 + 40 || y + FLOOR_H < this.view.y0 - 1) return;
+<<<<<<< HEAD
     if (car.x + CAR_W < this.view.x0 - 0.5 || car.x - CAR_W > this.view.x0 + this.view.w + 0.5) return;
+=======
+>>>>>>> 7f4cb5a8cb2a8f464793774b3b46d64615076cc7
     // 箱
     const g = c.createLinearGradient(x0, 0, x0 + CAR_W, 0);
     g.addColorStop(0, '#4a5262'); g.addColorStop(0.5, '#8a94a6'); g.addColorStop(1, '#4a5262');
@@ -542,6 +556,7 @@ export class Renderer2D {
 
   drawDark(game, f) {
     const c = this.ctx; const L = level(f);
+<<<<<<< HEAD
     // 見えている横幅だけ塗る（段は 0.8m ごと）
     const xa = Math.max(0, this.view.x0 - 0.5), xb = Math.min(W, this.view.x0 + this.view.w + 0.5);
     if (xb <= xa) return;
@@ -556,6 +571,17 @@ export class Renderer2D {
     }
     if (!any) return;
     c.fillStyle = g; c.fillRect(xa, L, xb - xa, FLOOR_H);
+=======
+    const g = c.createLinearGradient(0, 0, W, 0);
+    let any = false;
+    for (let x = 0; x <= W; x += 0.6) {
+      const a = 1 - game.lightAmount(f, x);
+      if (a > 0.01) any = true;
+      g.addColorStop(x / W, `rgba(4,6,18,${(a * 0.92).toFixed(3)})`);
+    }
+    if (!any) return;
+    c.fillStyle = g; c.fillRect(0, L, W, FLOOR_H);
+>>>>>>> 7f4cb5a8cb2a8f464793774b3b46d64615076cc7
   }
 
   // ---- 人物（v2: Animator で動きを作り、person2d.js で描く） ----

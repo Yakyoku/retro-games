@@ -77,6 +77,15 @@ export class VRMode {
     this.vig.position.z = -0.12; this.vig.renderOrder = 90; this.camera.add(this.vig);
     this.fade = new THREE.Mesh(new THREE.SphereGeometry(0.25, 16, 12), new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.BackSide, transparent: true, opacity: 0, depthTest: false, depthWrite: false }));
     this.fade.renderOrder = 99; this.camera.add(this.fade);
+    // 危険の方向表示（一人称）: 視界の外から来る樽・ボルト・木箱・ロボを、視界の端の矢印で知らせる（頭に固定）
+    this.warnArrows = [-1, 1].map((side) => {
+      const m = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.045, 3), new THREE.MeshBasicMaterial({ color: 0xff5030, transparent: true, opacity: 0, depthTest: false, depthWrite: false, toneMapped: false }));
+      m.rotation.z = side > 0 ? -Math.PI / 2 : Math.PI / 2; m.position.set(side * 0.105, -0.02, -0.25); m.renderOrder = 95; m.visible = false; this.camera.add(m);
+      return { m, side, k: 0 };
+    });
+    // 模型の視点: 主人公の足元の光の輪（小さな模型の中でも主人公がすぐ見つかる）
+    this.locator = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.05, 8, 32), new THREE.MeshBasicMaterial({ color: 0x7ff3ff, transparent: true, opacity: 0.85, toneMapped: false }));
+    this.locator.rotation.x = Math.PI / 2; this.locator.visible = false;
     this.fadeT = 0; this.fadeTarget = 0; this.wallFade = 0;
     this.raycaster = new THREE.Raycaster();
     this.menu = null; this.menuModel = null; this.hoverIdx = -1; this.hoverD = 0;
@@ -370,6 +379,7 @@ export class VRMode {
       this.menuP.mesh.visible = false;
       for (const c of this.ctrl) { c.ray.visible = false; c.dot.visible = false; }
     }
+    this.hazardCues(dt, t, run, w);
     // 快適性: ジャンプ・昇降・落下中の周辺減光（設定で無効化できる）
     let vig = 0;
     if (p && this.view === 'first' && this.S.vrVignette) {
@@ -388,6 +398,35 @@ export class VRMode {
     void t; void o;
   }
 
+  hazardCues(dt, t, run, w) {
+    // 模型: 足元の輪
+    if (this.locator.parent !== w.root) w.root.add(this.locator);
+    const p = run && run.g.player;
+    this.locator.visible = !!p && this.view === 'model' && run.g.phase !== 'dying';
+    if (this.locator.visible) { this.locator.position.set(w.hero.position.x, w.hero.position.y + 0.03, w.hero.position.z); this.locator.scale.setScalar(1 + Math.sin(t * 5) * 0.08); }
+    // 一人称: 同じ高さで近づいてくる危険のうち、視界の外（左右 35° より外）にあるもの
+    const want = { '-1': 0, '1': 0 };
+    if (p && this.view === 'first' && run.g.phase === 'play') {
+      const g = run.g, cam = this.camera; cam.updateMatrixWorld();
+      const inv = new THREE.Matrix4().copy(cam.matrixWorld).invert();
+      const list = [...g.barrels.map((b) => [b.x, b.y, (b.dir || 0)]), ...g.bolts.map((b) => [b.x, b.y, b.vx > 0 ? 1 : -1]), ...g.crates.filter((c) => !c.still).map((c) => [c.x, c.y, 0]), ...g.bots.filter((b) => b.alive).map((b) => [b.x, b.y, b.dir])];
+      for (const [x, y, dir] of list) {
+        const dx = x - p.x, dist = Math.abs(dx);
+        if (Math.abs(y - p.y) > 0.8 || dist > 7 || (dir && Math.sign(dir) === Math.sign(dx))) continue;   // 離れていく物は知らせない
+        const v = new THREE.Vector3(...this.worldPos(x, y + 0.3)).applyMatrix4(inv);
+        const ang = Math.atan2(v.x, -v.z);
+        if (Math.abs(ang) < 0.61) continue;   // 見えている
+        const side = ang > 0 ? 1 : -1;
+        want[side] = Math.max(want[side], 1 - dist / 7);
+      }
+    }
+    for (const a of this.warnArrows) {
+      a.k += (want[a.side] - a.k) * (1 - Math.exp(-12 * dt));
+      a.m.visible = a.k > 0.03;
+      a.m.material.opacity = Math.min(1, a.k * 1.6) * (0.6 + 0.4 * Math.sin(t * 14));
+      a.m.position.x = a.side * (0.105 - Math.sin(t * 10) * 0.004);
+    }
+  }
   headInside(head, w) {
     const K = K_FIRST, st = w.stage;
     const x = head.x / K, y = head.y / K, z = head.z / K;

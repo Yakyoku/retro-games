@@ -67,6 +67,9 @@ export const SONGS = {
   ] },
 };
 
+// 曲ごとの音量合わせ（倍率）。tools/audio-measure.mjs で書き出して測り、繰り返す曲の RMS をそろえた値（ジングルは 1 のまま）
+export const SONG_TRIM = {title: 1, meadow: 0.972, dusk: 1.014, moon: 1.009, bonus: 0.993, power: 1.006};
+
 export const STAGE_SONG = { meadow: 'meadow', dusk: 'dusk', moon: 'moon' };
 
 const NOTE = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };

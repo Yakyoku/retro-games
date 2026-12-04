@@ -63,6 +63,7 @@ export function createApp({ input, audio, variant, hooks = {} }) {
   const menus = {
     title: () => ({ title: null, items: [
       { kind: 'action', label: 'ゲームスタート', act: () => startGame() },
+      choice('むずかしさ', 'level', [['standard', 'ふつう'], ['easy', 'やさしい']]),
       ...(hooks.titleExtra ? hooks.titleExtra() : []),
       { kind: 'action', label: 'あそびかた', act: () => go('howto') },
       { kind: 'action', label: '設定', act: () => go('settings', 'title') },
@@ -106,7 +107,7 @@ export function createApp({ input, audio, variant, hooks = {} }) {
 
   function startGame() {
     audio.unlock();
-    const g = createGame({ autofire: settings.autofire, invincible: DEBUG && params.has('inv'), startArea: DEBUG ? (+params.get('area') || 0) : 0 });
+    const g = createGame({ easy: settings.level === 'easy', autofire: settings.autofire, invincible: DEBUG && params.has('inv'), startArea: DEBUG ? (+params.get('area') || 0) : 0 });
     app.game = g; app.result = null; app.mode = modeOf(settings);
     stepper = makeStepper(() => step(g, input.state()));
     input.clear();

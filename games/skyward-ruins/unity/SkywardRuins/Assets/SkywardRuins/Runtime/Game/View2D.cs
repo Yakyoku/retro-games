@@ -130,7 +130,10 @@ namespace SkywardRuins
             if (sim.State == SimState.Playing)
             {
                 bool blink = sim.Invuln > 0 && (set.reduceFlash ? (int)(time * 6) % 2 == 0 : (int)(time * 15) % 2 == 0);
-                Get("player", FrameAt(db.Sprite("player"), time), pp, 8, 0, blink ? 0.35f : 1f);
+                // 横移動の向きで傾いた絵に切り替える（見た目だけ。判定は変わらない）
+                float vx = (curPlayer.x - prevPlayer.x) * 60f; string ps = vx < -20 ? "player_l" : vx > 20 ? "player_r" : "player";
+                if (db.Sprite(ps) == null) ps = "player";
+                Get(ps, FrameAt(db.Sprite(ps), time), pp, 8, 0, blink ? 0.35f : 1f);
             }
             foreach (var b in sim.Bullets) Get("bullet", FrameAt(db.Sprite("bullet"), time), Pos(b.uid, b.pos), 9);
             // エフェクト（爆発は弾より下に描き、弾を隠さない）

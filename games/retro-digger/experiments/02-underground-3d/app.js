@@ -1,6 +1,6 @@
 // 3D 坑道モード（通常 3D ＋ Meta Quest 3 の WebXR 没入型 VR）。ゲーム進行と世界は共通で、視点・入力・UI を切り替える。
 import * as THREE from 'three';
-import { createGame3D, createTutorial3D, step3d, nextStage3D, TUTORIAL_STEPS_3D, isSolidAt, circleFree } from '../../shared/game3d.js';
+import { createGame3D, createTutorial3D, step3d, nextStage3D, TUTORIAL_STEPS_3D, isSolidAt, circleFree, tryStep } from '../../shared/game3d.js';
 import { createWorld3D } from '../../shared/render3d.js';
 import { drawMinimap } from '../../shared/minimap.js';
 import { createVRMenu, createWristPanel } from '../../shared/vrui.js';
@@ -268,6 +268,12 @@ function gameOver() {
 }
 
 // ---------- 音 ----------
+// 手元の振動（Quest のコントローラー。使えない環境では何もしない）
+function pulse(h, intensity, ms) {
+  try { const a = h && h.src && h.src.gamepad && h.src.gamepad.hapticActuators && h.src.gamepad.hapticActuators[0]; if (a && a.pulse) a.pulse(intensity, ms); } catch {}
+}
+const HAPTIC = { digging: ['dom', 0.12, 18], dig: ['dom', 0.4, 45], 'pump-hit': ['dom', 0.45, 50], 'pump-air': ['dom', 0.3, 40], pop: ['dom', 0.85, 90],
+  'rock-shake': ['both', 0.15, 60], 'rock-land': ['both', 0.6, 120], miss: ['both', 1.0, 220], 'step-blocked': ['off', 0.25, 35], clear: ['both', 0.5, 160] };
 function onEvents() {
   const head = new THREE.Vector3(); camera.getWorldPosition(head);
   const d = new THREE.Vector3(); camera.getWorldDirection(d); const hy = Math.atan2(d.x, d.z);
@@ -278,6 +284,8 @@ function onEvents() {
     if (src) { const a = Math.atan2(src.x - head.x, src.z - head.z) - hy; pan = Math.max(-1, Math.min(1, -Math.sin(a))) * 0.8; gain = Math.max(0.35, 1 - Math.hypot(src.x - head.x, src.z - head.z) / 25); }
     if (name) audio.play(name, { pan, gain, stage: e.stage || (e.count | 0) });
     if (e.type === 'digging') audio.play('dig', { gain: 0.6 });
+    const hp = inXR() && HAPTIC[e.type];
+    if (hp) { const hs = hp[0] === 'dom' ? [domHand()] : hp[0] === 'off' ? [offHand()] : [domHand(), offHand()]; for (const h of hs) pulse(h, hp[1], hp[2]); }
     if (e.type === 'pop' || e.type === 'rock-crush') audio.play('score-pop');
     if (e.type === 'miss') { audio.music.stop(); audio.jingle('miss'); }
     if (e.type === 'respawn') audio.music.start('stage-' + g.map.theme);
@@ -337,6 +345,30 @@ function placeInFront(mesh, dist, dy) {
 // ---------- 快適移動（ステップとフェード） ----------
 const stepFade = { t: -1, dir: null, cool: 0 };
 let snapArmed = true, headFade = 0;
+
+// 反対の手のスティックを、頭の向きに合わせた水平の方向に直す
+function stickWorld() {
+  const [sx, sy] = axes(offHand()); const hy = headYaw();
+  const fx = -Math.sin(hy), fz = -Math.cos(hy), rx = Math.cos(hy), rz = -Math.sin(hy);
+  return { mag: Math.hypot(sx, sy), wx: fx * -sy + rx * sx, wz: fz * -sy + rz * sx };
+}
+// ステップ移動の行き先の予告（足元の輪。進めないときは赤い×）
+const stepMarker = new THREE.Group(); stepMarker.visible = false; scene.add(stepMarker);
+const smOk = new THREE.Mesh(new THREE.RingGeometry(0.22, 0.3, 40), new THREE.MeshBasicMaterial({ color: 0x5fe0b5, transparent: true, opacity: 0.85, depthWrite: false }));
+smOk.rotation.x = -Math.PI / 2; stepMarker.add(smOk);
+const smNg = new THREE.Group();
+for (const r of [0.785, -0.785]) { const bar = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.07), new THREE.MeshBasicMaterial({ color: 0xff5a3a, transparent: true, opacity: 0.9, depthWrite: false })); bar.rotation.set(-Math.PI / 2, 0, r); smNg.add(bar); }
+stepMarker.add(smNg);
+function updateStepMarker() {
+  stepMarker.visible = false;
+  if (!inXR() || !g || mode !== 'play' || S.vrMove !== 'step' || g.phase !== 'play') return;
+  const st = stickWorld(); if (st.mag < 0.35) return;
+  const s = tryStep(g, st.wx, st.wz, T.stepDist);
+  stepMarker.visible = true; smOk.visible = !!s; smNg.visible = !s;
+  if (s) stepMarker.position.set(s.x, 0.03, s.z);
+  else { const L = Math.hypot(st.wx, st.wz) || 1; stepMarker.position.set(g.player.x + st.wx / L * 0.6, 0.03, g.player.z + st.wz / L * 0.6); }
+}
+const wristHead = new THREE.Vector3(), wristPos = new THREE.Vector3();
 
 // ---------- 1 tick 分の入力を作る ----------
 function buildInput(inp, dt) {
@@ -460,6 +492,10 @@ renderer.setAnimationLoop((now, frame) => {
     world.setVignette(moving ? 0.85 : 0);
     wristT += dt; if (g && (wristDirty || wristT > 0.1)) { drawWrist(simT); wristT = 0; wristDirty = false; }
     wrist.mesh.visible = !!g;
+    // 手首を顔に近づけると、表示が大きくなって読みやすくなる
+    if (wrist.mesh.parent) { camera.getWorldPosition(wristHead); wrist.mesh.getWorldPosition(wristPos); const near = wristPos.distanceTo(wristHead) < 0.5; const tgt = near ? 1.9 : 1.0; const k = wrist.mesh.scale.x + (tgt - wrist.mesh.scale.x) * Math.min(1, dt * 10); wrist.mesh.scale.setScalar(k);
+      if (near) { const gp = new THREE.Vector3(); wrist.mesh.parent.getWorldPosition(gp); const at = gp.clone().lerp(wristHead, 0.3); at.y += 0.07; wrist.mesh.position.copy(wrist.mesh.parent.worldToLocal(at)); wrist.mesh.lookAt(wristHead); } else { wrist.mesh.position.set(0, 0.06, 0.06); wrist.mesh.rotation.set(-1.1, 0, 0); } }
+    updateStepMarker();
     // 大きなマップ
     bigPanel.visible = mapBig && !!g && mode === 'play';
     if (bigPanel.visible) { const c = bigCanvas.getContext('2d'); c.clearRect(0, 0, 900, 900); drawMinimap(c, g, 40, 40, 820, { full: true, yaw: headYaw(), t: simT }); bigTex.needsUpdate = true; if (!bigPanel.userData.placed) { placeInFront(bigPanel, 1.2, -0.15); bigPanel.userData.placed = true; } }

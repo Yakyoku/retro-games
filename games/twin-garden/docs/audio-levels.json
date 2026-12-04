@@ -1,0 +1,258 @@
+{
+  "measured": "2026-12-04T16:09:21.995Z",
+  "method": "OfflineAudioContext 44.1kHz モノラル・マスター音量 1・1 周分。RMS は無音を除いた区間",
+  "targetLoopRmsDb": -16.36,
+  "suggestedTrim": {
+    "title": 1,
+    "meadow": 0.972,
+    "dusk": 1.014,
+    "moon": 1.009,
+    "bonus": 0.993,
+    "power": 1.006
+  },
+  "songs": {
+    "title": {
+      "loop": true,
+      "raw": {
+        "peakDb": -2.87,
+        "rmsDb": -16.36,
+        "clip": 0
+      },
+      "trimmed": {
+        "peakDb": -2.87,
+        "rmsDb": -16.36,
+        "clip": 0
+      }
+    },
+    "meadow": {
+      "loop": true,
+      "raw": {
+        "peakDb": -2.62,
+        "rmsDb": -16.11,
+        "clip": 0
+      },
+      "trimmed": {
+        "peakDb": -2.86,
+        "rmsDb": -16.36,
+        "clip": 0
+      }
+    },
+    "dusk": {
+      "loop": true,
+      "raw": {
+        "peakDb": -4.46,
+        "rmsDb": -16.48,
+        "clip": 0
+      },
+      "trimmed": {
+        "peakDb": -4.34,
+        "rmsDb": -16.36,
+        "clip": 0
+      }
+    },
+    "moon": {
+      "loop": true,
+      "raw": {
+        "peakDb": -3.58,
+        "rmsDb": -16.44,
+        "clip": 0
+      },
+      "trimmed": {
+        "peakDb": -3.51,
+        "rmsDb": -16.36,
+        "clip": 0
+      }
+    },
+    "bonus": {
+      "loop": true,
+      "raw": {
+        "peakDb": -3.22,
+        "rmsDb": -16.3,
+        "clip": 0
+      },
+      "trimmed": {
+        "peakDb": -3.28,
+        "rmsDb": -16.36,
+        "clip": 0
+      }
+    },
+    "power": {
+      "loop": true,
+      "raw": {
+        "peakDb": -3.26,
+        "rmsDb": -16.41,
+        "clip": 0
+      },
+      "trimmed": {
+        "peakDb": -3.21,
+        "rmsDb": -16.36,
+        "clip": 0
+      }
+    },
+    "start": {
+      "loop": false,
+      "raw": {
+        "peakDb": -5.7,
+        "rmsDb": -16.79,
+        "clip": 0
+      },
+      "trimmed": {
+        "peakDb": -5.7,
+        "rmsDb": -16.79,
+        "clip": 0
+      }
+    },
+    "clear": {
+      "loop": false,
+      "raw": {
+        "peakDb": -5.01,
+        "rmsDb": -16.37,
+        "clip": 0
+      },
+      "trimmed": {
+        "peakDb": -5.01,
+        "rmsDb": -16.37,
+        "clip": 0
+      }
+    },
+    "miss": {
+      "loop": false,
+      "raw": {
+        "peakDb": -6.43,
+        "rmsDb": -16.55,
+        "clip": 0
+      },
+      "trimmed": {
+        "peakDb": -6.43,
+        "rmsDb": -16.55,
+        "clip": 0
+      }
+    },
+    "gameover": {
+      "loop": false,
+      "raw": {
+        "peakDb": -6.15,
+        "rmsDb": -16.8,
+        "clip": 0
+      },
+      "trimmed": {
+        "peakDb": -6.15,
+        "rmsDb": -16.8,
+        "clip": 0
+      }
+    },
+    "bonusEnd": {
+      "loop": false,
+      "raw": {
+        "peakDb": -6.11,
+        "rmsDb": -16.91,
+        "clip": 0
+      },
+      "trimmed": {
+        "peakDb": -6.11,
+        "rmsDb": -16.91,
+        "clip": 0
+      }
+    },
+    "ending": {
+      "loop": false,
+      "raw": {
+        "peakDb": -5.36,
+        "rmsDb": -16.83,
+        "clip": 0
+      },
+      "trimmed": {
+        "peakDb": -5.36,
+        "rmsDb": -16.83,
+        "clip": 0
+      }
+    }
+  },
+  "sfx": {
+    "move": {
+      "peakDb": -19.12,
+      "rmsDb": -23.57,
+      "clip": 0
+    },
+    "ok": {
+      "peakDb": -15.61,
+      "rmsDb": -26.05,
+      "clip": 0
+    },
+    "back": {
+      "peakDb": -15.19,
+      "rmsDb": -25.27,
+      "clip": 0
+    },
+    "wrap": {
+      "peakDb": -10.66,
+      "rmsDb": -22.9,
+      "clip": 0
+    },
+    "unwrap": {
+      "peakDb": -12.58,
+      "rmsDb": -24.91,
+      "clip": 0
+    },
+    "capture": {
+      "peakDb": -13.15,
+      "rmsDb": -22.87,
+      "clip": 0
+    },
+    "empty": {
+      "peakDb": -18.98,
+      "rmsDb": -23.02,
+      "clip": 0
+    },
+    "plant": {
+      "peakDb": -8.23,
+      "rmsDb": -18.04,
+      "clip": 0
+    },
+    "grow": {
+      "peakDb": -14.73,
+      "rmsDb": -21.63,
+      "clip": 0
+    },
+    "power": {
+      "peakDb": -11.96,
+      "rmsDb": -23.05,
+      "clip": 0
+    },
+    "powerEnd": {
+      "peakDb": -12.35,
+      "rmsDb": -23.22,
+      "clip": 0
+    },
+    "hint": {
+      "peakDb": -11.65,
+      "rmsDb": -23.32,
+      "clip": 0
+    },
+    "chest": {
+      "peakDb": -11.97,
+      "rmsDb": -23,
+      "clip": 0
+    },
+    "gem": {
+      "peakDb": -11.44,
+      "rmsDb": -22.63,
+      "clip": 0
+    },
+    "hit": {
+      "peakDb": -7.33,
+      "rmsDb": -18.24,
+      "clip": 0
+    },
+    "bonusHit": {
+      "peakDb": -11.85,
+      "rmsDb": -23.08,
+      "clip": 0
+    },
+    "warn": {
+      "peakDb": -15.94,
+      "rmsDb": -24.02,
+      "clip": 0
+    }
+  }
+}

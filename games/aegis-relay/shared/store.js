@@ -7,6 +7,7 @@ export const DEFAULTS = Object.freeze({
   master: 0.8, bgm: 0.7, se: 0.8, mute: false,
   soundStyle: 'modern',     // modern（現代的な音源）| chip（矩形波 3 声＋ノイズの旧音源）
   hitstop: true,            // 大きな撃破で一瞬だけ時間を止める
+  level: 'standard',        // standard（ふつう）| easy（やさしい: 敵弾が遅く少ない・残機 5・自動連射。記録は別枠）
   autofire: false, shake: 1, flash: 1, crt: 0, hitbox: false, uiScale: 1, touchLayout: 'stick',
   quality: 'auto',          // auto | big | quest | light | manual
   renderScale: 1,           // manual のときの倍率
@@ -24,7 +25,7 @@ function load() {
   const s = { ...DEFAULTS };
   for (const k of Object.keys(DEFAULTS)) if (d.settings && typeof d.settings[k] === typeof DEFAULTS[k]) s[k] = d.settings[k];
   const hi = {};
-  for (const mode of ['standard', 'assist']) {
+  for (const mode of ['standard', 'assist', 'easy']) {
     const list = Array.isArray(d.hi?.[mode]) ? d.hi[mode] : [];
     hi[mode] = list.filter((r) => r && Number.isFinite(r.score) && r.score >= 0).slice(0, 10);
   }
@@ -50,4 +51,4 @@ export const store = {
   get writable() { load(); return ok; },
   reset() { mem = null; },
 };
-export const modeOf = (settings) => (settings.autofire ? 'assist' : 'standard');
+export const modeOf = (settings) => (settings.level === 'easy' ? 'easy' : settings.autofire ? 'assist' : 'standard');

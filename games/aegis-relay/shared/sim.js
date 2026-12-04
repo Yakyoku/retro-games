@@ -13,12 +13,12 @@ export function createGame(opts = {}) {
   const g = {
     tick: 0, mode: 'play', phase: 'intro', phaseT: 0,
     area: opts.startArea || 0, loop: opts.startLoop || 0,
-    score: 0, lives: T.lives, nextExtend: T.extend.first,
+    score: 0, lives: opts.easy ? T.easy.lives : T.lives, nextExtend: T.extend.first,
     seed: 12345, nextId: 1, scroll: 0,
     player: null, shots: [], enemies: [], bullets: [], ground: new Map(), groundDone: new Set(),
     pending: [], partner: null, chains: {}, twins: {}, waveIdx: 0, calm: 0,
     deathsThisArea: 0, events: [],
-    flags: { autofire: !!opts.autofire, invincible: !!opts.invincible, tainted: !!opts.invincible },
+    flags: { easy: !!opts.easy, autofire: !!opts.autofire || !!opts.easy, invincible: !!opts.invincible, tainted: !!opts.invincible },
     stats: { shots: 0, kills: 0, deaths: 0, sigils: 0, chainsFull: 0, twinBreaks: 0, docks: 0 },
   };
   g.player = newPlayer();
@@ -36,6 +36,10 @@ function ev(g, t, o = {}) { g.events.push({ t, tick: g.tick, ...o }); }
 
 export function difficulty(g) {
   const L = g.loop;
+  if (g.flags.easy) return { // やさしい: 敵と敵弾を遅く、射撃の間隔を長く、追加の機数なし（記録は別枠）
+    spd: Math.min(T.loop.speedCap, 1 + L * T.loop.speedStep) * T.easy.speedMul,
+    fire: Math.max(T.loop.fireCapMul, 1 - L * T.loop.fireStep) * T.easy.fireMul, extra: 0,
+  };
   return {
     spd: Math.min(T.loop.speedCap, 1 + L * T.loop.speedStep),
     fire: Math.max(T.loop.fireCapMul, 1 - L * T.loop.fireStep),

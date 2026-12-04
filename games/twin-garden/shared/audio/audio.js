@@ -1,7 +1,11 @@
 // ツイン・ガーデン — 音（WebAudio の自作チップ音源。パルス 12.5/25/50%・三角波・ノイズ）
 // 録音素材・外部 URL は使わない（すべてその場で合成）。AudioWorklet・AudioMixer 相当は使わず、標準ノードだけで組む（Safari・Quest Browser 対応）。
 // 曲は「先読みスケジューラ」で AudioContext の時計に予約する。描画フレームとは独立なので、テンポ・音程はフレームレートで変わらない。
-import { SONGS, parseMML } from './songs.js';
+import { SONGS, parseMML, SONG_TRIM } from './songs.js';
+
+// 効果音の音量倍率。計測（docs/audio-levels.json）で、ライン・ヒントの音が曲（RMS 約 −16dB）より 15〜19dB 小さく埋もれていたので上げた。
+// 目標: 合図の音は曲より 5〜8dB 小さい程度、ピークは −3dB 以下
+export const SFX_GAIN = { wrap: 3.4, unwrap: 3.4, hint: 2.2, move: 1.4, back: 1.3, empty: 1.4, grow: 1.6, warn: 1.6, powerEnd: 1.3, hit: 0.8 };
 
 const midiHz = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
@@ -24,19 +28,8 @@ export class Audio {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return false;
       this.ctx = new AC({ latencyHint: 'interactive' });
+      this.initGraph(this.ctx);
       const c = this.ctx;
-      this.master = c.createGain();
-      this.bgmBus = c.createGain();
-      this.sfxBus = c.createGain();
-      this.bgmBus.connect(this.master); this.sfxBus.connect(this.master);
-      this.master.connect(c.destination);
-      this.waves = {};
-      for (const [k, duty] of [['p12', 0.125], ['p25', 0.25], ['p50', 0.5]]) this.waves[k] = pulseWave(c, duty);
-      const n = c.createBuffer(1, c.sampleRate * 1, c.sampleRate);
-      const d = n.getChannelData(0);
-      let s = 0x1234;
-      for (let i = 0; i < d.length; i++) { s ^= s << 7; s ^= s >> 9; s ^= s << 8; s &= 0xffff; d[i] = (s / 32768) - 1; }
-      this.noise = n;
       this.applyVolume();
       this.timer = setInterval(() => this.schedule(), 25);
       // 無音を 1 回鳴らして、iOS の音声を確実に開ける
@@ -44,6 +37,51 @@ export class Audio {
     }
     if (this.ctx.state !== 'running' && !this.paused) this.ctx.resume().catch(() => {});
     return true;
+  }
+
+  /** 音の経路（マスター・曲・効果音）と波形・ノイズを、渡された AudioContext（または OfflineAudioContext）に作る */
+  initGraph(c) {
+    this.master = c.createGain();
+    this.bgmBus = c.createGain();
+    this.sfxBus = c.createGain();
+    this.bgmBus.connect(this.master); this.sfxBus.connect(this.master);
+    this.master.connect(c.destination);
+    this.waves = {};
+    for (const [k, duty] of [['p12', 0.125], ['p25', 0.25], ['p50', 0.5]]) this.waves[k] = pulseWave(c, duty);
+    const n = c.createBuffer(1, c.sampleRate * 1, c.sampleRate);
+    const d = n.getChannelData(0);
+    let s = 0x1234;
+    for (let i = 0; i < d.length; i++) { s ^= s << 7; s ^= s >> 9; s ^= s << 8; s &= 0xffff; d[i] = (s / 32768) - 1; }
+    this.noise = n;
+  }
+
+  /**
+   * 曲を音を出さずに書き出して、ピークと音の大きさ（RMS）を測る（tools/audio-measure.mjs から使う）。
+   * 音量の設定は 1（マスター・曲とも）。曲の音量合わせ（SONG_TRIM）を掛けるかは trim で選ぶ
+   */
+  static async measureSong(name, { loops = 1, trim = true, sampleRate = 44100 } = {}) {
+    const a = new Audio();
+    const p = a.prep(name);
+    const spb = 60 / p.bpm, len = p.length * spb * loops + 0.5;
+    const c = new OfflineAudioContext(1, Math.ceil(len * sampleRate), sampleRate);
+    a.ctx = c; a.initGraph(c);
+    const k = trim ? (SONG_TRIM[name] ?? 1) : 1;
+    for (let l = 0; l < loops; l++) for (const tr of p.tracks) for (const n of tr.notes) {
+      const at = (l * p.length + n.t) * spb + 0.01;
+      if (tr.wave === 'drum') a.drum(n.drum, at, tr.vol * k, a.bgmBus);
+      else a.tone(tr.wave, midiHz(n.midi), at, n.d * spb, tr.vol * k, a.bgmBus, null);
+    }
+    return stats((await c.startRendering()).getChannelData(0));
+  }
+
+  /** 効果音 1 つを書き出して測る */
+  static async measureSfx(name, arg = 3, sampleRate = 44100) {
+    const a = new Audio();
+    const c = new OfflineAudioContext(1, Math.ceil(1.2 * sampleRate), sampleRate);
+    a.ctx = c; a.initGraph(c);
+    Object.defineProperty(c, 'state', { value: 'running' });
+    a.sfx(name, arg);
+    return stats((await c.startRendering()).getChannelData(0));
   }
 
   setVolume(v) { Object.assign(this.vol, v); this.applyVolume(); }
@@ -115,8 +153,9 @@ export class Audio {
         if (at > ahead) break;
         s.idx[k]++;
         if (at < this.ctx.currentTime - 0.05) continue; // 復帰直後など、過ぎた音は鳴らさない
-        if (tr.wave === 'drum') this.drum(n.drum, at, tr.vol, this.bgmBus);
-        else this.tone(tr.wave, midiHz(n.midi), at, n.d * spb, tr.vol, this.bgmBus, s.nodes);
+        const v = tr.vol * (SONG_TRIM[s.name] ?? 1); // 曲ごとの音量合わせ（tools/audio-measure.mjs で測って決めた値）
+        if (tr.wave === 'drum') this.drum(n.drum, at, v, this.bgmBus);
+        else this.tone(tr.wave, midiHz(n.midi), at, n.d * spb, v, this.bgmBus, s.nodes);
       }
     }
     if (!p.loop && s.idx.every((v, j) => v >= p.tracks[j].notes.length) && this.ctx.currentTime > s.t0 + p.length * spb + 0.3) this.song = null;
@@ -177,7 +216,10 @@ export class Audio {
     const now = performance.now();
     if (now - (this.lastSfx[name] || 0) < 40) return;
     this.lastSfx[name] = now;
-    const T = (w, hz, at, d, v, env) => this.tone(w, hz, at, d, v, B, null, env);
+    // 効果音ごとの音量合わせ（tools/audio-measure.mjs の計測で、曲の下に埋もれないよう決めた倍率）
+    const k = SFX_GAIN[name] ?? 1;
+    const T = (w, hz, at, d, v, env) => this.tone(w, hz, at, d, v * k, B, null, env);
+    const NH = (at, d, v, type, f) => this.noiseHit(at, d, v * k, type, f, B);
     switch (name) {
       case 'move': T('p50', 880, t, 0.03, 0.08, { gate: 1 }); break;
       case 'ok': T('p25', 988, t, 0.05, 0.12); T('p25', 1319, t + 0.05, 0.08, 0.12); break;
@@ -186,28 +228,36 @@ export class Audio {
       case 'unwrap': T('p12', 1175, t, 0.035, 0.07, { gate: 1, slide: 0.88 }); break;
       case 'capture': {
         // 閉じた瞬間の「パチン」＋ 捕まえた数だけ上がる音階
-        this.noiseHit(t, 0.09, 0.32, 'bandpass', 3200);
+        NH(t, 0.09, 0.32, 'bandpass', 3200);
         T('p50', 220, t, 0.06, 0.16, { slide: 3.5, gate: 1 });
         const n = Math.min(8, Math.max(1, arg));
         const sc = [0, 4, 7, 12, 16, 19, 24, 28];
         for (let i = 0; i < n; i++) T('p25', midiHz(76 + sc[i]), t + 0.06 + i * 0.045, 0.06, 0.12);
         break;
       }
-      case 'empty': this.noiseHit(t, 0.06, 0.18, 'bandpass', 2400); T('p50', 330, t, 0.05, 0.08, { slide: 1.5 }); break;
+      case 'empty': NH(t, 0.06, 0.18, 'bandpass', 2400); T('p50', 330, t, 0.05, 0.08, { slide: 1.5 }); break;
       case 'plant': for (let i = 0; i < 4; i++) T('tri', midiHz(84 + [0, 3, 7, 12][i]), t + i * 0.05, 0.08, 0.22); break;
       case 'grow': T('tri', midiHz(91), t, 0.05, 0.12); break;
       case 'power': for (let i = 0; i < 6; i++) T('p25', midiHz(72 + [0, 4, 7, 12, 16, 19][i]), t + i * 0.06, 0.09, 0.14); break;
       case 'powerEnd': for (let i = 0; i < 3; i++) T('p25', midiHz(84 - i * 5), t + i * 0.07, 0.08, 0.12); break;
       case 'hint': T('p12', midiHz(79), t, 0.09, 0.12); T('p12', midiHz(86), t + 0.12, 0.14, 0.12); break;
-      case 'chest': for (let i = 0; i < 5; i++) T('p25', midiHz(79 + [0, 5, 9, 12, 17][i]), t + i * 0.07, 0.12, 0.14); this.noiseHit(t, 0.3, 0.12, 'highpass', 6000); break;
+      case 'chest': for (let i = 0; i < 5; i++) T('p25', midiHz(79 + [0, 5, 9, 12, 17][i]), t + i * 0.07, 0.12, 0.14); NH(t, 0.3, 0.12, 'highpass', 6000); break;
       case 'gem': T('p12', midiHz(84 + arg * 2), t, 0.06, 0.13); T('tri', midiHz(96 + arg * 2), t + 0.05, 0.1, 0.18); break;
-      case 'hit': this.noiseHit(t, 0.25, 0.4, 'lowpass', 1400); T('p50', 600, t, 0.3, 0.18, { slide: 0.2, gate: 1 }); break;
+      case 'hit': NH(t, 0.25, 0.4, 'lowpass', 1400); T('p50', 600, t, 0.3, 0.18, { slide: 0.2, gate: 1 }); break;
       case 'bonusHit': for (let i = 0; i < 4; i++) T('p25', midiHz(84 + [0, 7, 12, 19][i]), t + i * 0.05, 0.08, 0.14); break;
       case 'tick': T('p50', 1760, t, 0.02, 0.06, { gate: 1 }); break;
       case 'warn': T('p25', 880, t, 0.08, 0.1); break;
       default: break;
     }
   }
+}
+
+/** ピーク・RMS（どちらも dBFS）・クリップした標本の数 */
+function stats(d) {
+  let peak = 0, sum = 0, clip = 0, n = 0;
+  for (let i = 0; i < d.length; i++) { const v = Math.abs(d[i]); if (v > peak) peak = v; if (v >= 0.999) clip++; if (v > 1e-4) { sum += d[i] * d[i]; n++; } }
+  const db = (x) => (x > 0 ? 20 * Math.log10(x) : -120);
+  return { peakDb: +db(peak).toFixed(2), rmsDb: +db(Math.sqrt(sum / Math.max(1, n))).toFixed(2), clip };
 }
 
 function pulseWave(c, duty) {

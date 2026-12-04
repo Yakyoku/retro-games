@@ -1,6 +1,18 @@
 {
  "player": {
-  "frames": 2,
+  "frames": 4,
+  "fps": 12,
+  "w": 17,
+  "h": 18
+ },
+ "player_l": {
+  "frames": 4,
+  "fps": 12,
+  "w": 17,
+  "h": 18
+ },
+ "player_r": {
+  "frames": 4,
   "fps": 12,
   "w": 17,
   "h": 18

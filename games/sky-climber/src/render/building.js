@@ -213,12 +213,19 @@ export class BuildingView {
       const ads = [['ソラミルク', 'まいにち、空まで元気。', '#e8f4ff', '#1d5fa8'], ['スカイ堂のどら焼き', 'ふんわり三代目', '#fff1d6', '#a8461d'], ['NICONICO TAXI', '高い所へもすぐ参上', '#ffe36b', '#222']];
       const ad = ads[(blk.c0 + blk.f0) % ads.length];
       const tex = makeTextTexture((ctx, cw, ch) => {
-        const grd = ctx.createLinearGradient(0, 0, 0, ch); grd.addColorStop(0, ad[2]); grd.addColorStop(1, '#ffffff'); ctx.fillStyle = grd; ctx.fillRect(0, 0, cw, ch);
+        const grd = ctx.createLinearGradient(0, 0, 0, ch); grd.addColorStop(0, ad[2]); grd.addColorStop(1, '#f1ece2'); ctx.fillStyle = grd; ctx.fillRect(0, 0, cw, ch);
         ctx.fillStyle = ad[3]; ctx.font = `900 ${Math.round(ch * 0.2)}px "Hiragino Sans","Noto Sans JP",sans-serif`; ctx.textAlign = 'center'; ctx.fillText(ad[0], cw / 2, ch * 0.45);
         ctx.font = `700 ${Math.round(ch * 0.1)}px "Hiragino Sans","Noto Sans JP",sans-serif`; ctx.fillText(ad[1], cw / 2, ch * 0.68);
         ctx.strokeStyle = ad[3]; ctx.lineWidth = ch * 0.02; ctx.strokeRect(ch * 0.04, ch * 0.04, cw - ch * 0.08, ch - ch * 0.08);
+        /* 貼り合わせた板の継ぎ目・下の帯・雨だれ（のっぺりした一枚板に見えないように） */
+        ctx.fillStyle = ad[3]; ctx.globalAlpha = 0.9; ctx.fillRect(ch * 0.04, ch * 0.8, cw - ch * 0.08, ch * 0.1); ctx.globalAlpha = 1;
+        ctx.fillStyle = ad[2]; ctx.font = `700 ${Math.round(ch * 0.06)}px "Hiragino Sans","Noto Sans JP",sans-serif`; ctx.fillText('★ SKY CLIMBER CITY ★', cw / 2, ch * 0.872);
+        const np = Math.max(2, Math.round(cw / ch * 2.5)); ctx.strokeStyle = 'rgba(40,40,50,0.22)'; ctx.lineWidth = Math.max(1, ch * 0.004);
+        for (let i = 1; i < np; i++) { const x = cw * i / np; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, ch); ctx.stroke(); }
+        ctx.beginPath(); ctx.moveTo(0, ch * 0.5); ctx.lineTo(cw, ch * 0.5); ctx.stroke();
+        for (let i = 0; i < 26; i++) { const x = (i * 0.618034 % 1) * cw, l = ch * (0.08 + (i * 0.37 % 1) * 0.3), gr = ctx.createLinearGradient(0, 0, 0, l); gr.addColorStop(0, 'rgba(60,50,40,0.16)'); gr.addColorStop(1, 'rgba(60,50,40,0)'); ctx.fillStyle = gr; ctx.fillRect(x, 0, ch * 0.012, l); }
       }, 1024, Math.round(1024 * h / w)).tex;
-      const panel = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.3, h - 0.3), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55, metalness: 0, envMap, envMapIntensity: 0.3 }));
+      const panel = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.3, h - 0.3), new THREE.MeshStandardMaterial({ map: tex, color: 0xcfcfcf, roughness: 0.62, metalness: 0, envMap, envMapIntensity: 0.3 }));
       panel.position.set(cx, cy, 0.10); panel.receiveShadow = true; g.add(panel);
       // 鉄の枠（縁は中継の保持点）
       const fm = new THREE.MeshStandardMaterial({ color: 0x5a6068, metalness: 0.8, roughness: 0.4, envMap });

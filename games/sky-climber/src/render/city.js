@@ -14,7 +14,7 @@ export const SKY = {
   day:      { top: 0x1f6fd8, hor: 0xc6e0f4, ground: 0x93a7b6, sun: 0xfff3dc, sunDir: [-0.45, 0.75, 0.55], fog: 0xb8d3ea, fogD: 0.0019, cloud: 0.5, cirrus: 0.6, stars: 0, glow: 0.3,
     hemi: 0.55, sunI: 3.2, env: 0.6, exposure: 1.0, grade: { contrast: 1.08, sat: 1.12, shadows: [0.95, 0.99, 1.06], highs: [1.04, 1.0, 0.95], bloom: 0.25, vignette: 0.24 } },
   dusk:     { top: 0x1b2466, hor: 0xff8a4a, ground: 0x6a4a52, sun: 0xff9a55, sunDir: [0.78, 0.13, 0.5], fog: 0xd98566, fogD: 0.0027, cloud: 0.55, cirrus: 0.8, stars: 0.25, glow: 0.9,
-    hemi: 0.45, sunI: 2.9, env: 0.7, exposure: 1.05, grade: { contrast: 1.1, sat: 1.15, shadows: [0.92, 0.94, 1.12], highs: [1.1, 0.98, 0.88], bloom: 0.45, vignette: 0.3 } },
+    hemi: 0.5, sunI: 2.2, env: 0.7, exposure: 0.92, grade: { contrast: 1.1, sat: 1.12, shadows: [0.92, 0.94, 1.12], highs: [1.05, 0.98, 0.9], bloom: 0.45, vignette: 0.3 } },
   night:    { top: 0x03050d, hor: 0x241d44, ground: 0x0c0c18, sun: 0x9fb4ff, sunDir: [0.3, 0.62, 0.55], fog: 0x191734, fogD: 0.0036, cloud: 0.5, cirrus: 0.2, stars: 1, glow: 0.2,
     hemi: 0.28, sunI: 0.5, env: 0.9, exposure: 1.15, grade: { contrast: 1.12, sat: 1.2, shadows: [0.9, 0.95, 1.2], highs: [1.06, 0.98, 1.04], bloom: 0.5, vignette: 0.36 } },
   tower:    { top: 0x0d4fbf, hor: 0xb4d6f4, ground: 0xa5bccd, sun: 0xffffff, sunDir: [-0.32, 0.8, 0.5], fog: 0xc2daf0, fogD: 0.0015, cloud: 0.62, cirrus: 0.7, stars: 0, glow: 0.35,
@@ -106,7 +106,7 @@ export function getGlowTexture() {
 function makeFacadeMaterial(theme, s) {
   const night = theme === 'night', dusk = theme === 'dusk';
   return new THREE.ShaderMaterial({
-    uniforms: { uSunDir: { value: new THREE.Vector3(...s.sunDir).normalize() }, uSun: { value: C(s.sun).multiplyScalar(night ? 0.12 : dusk ? 0.9 : 1.0) }, uAmb: { value: C(s.hor).multiplyScalar(night ? 0.05 : dusk ? 0.32 : 0.5) },
+    uniforms: { uSunDir: { value: new THREE.Vector3(...s.sunDir).normalize() }, uSun: { value: C(s.sun).multiplyScalar(night ? 0.12 : dusk ? 0.62 : 1.0) }, uAmb: { value: C(s.hor).multiplyScalar(night ? 0.05 : dusk ? 0.32 : 0.5) },
       uSky: { value: C(s.top).lerp(C(s.hor), 0.5) }, uFogColor: { value: C(s.fog) }, uFogD: { value: s.fogD }, uLit: { value: night ? 0.5 : dusk ? 0.34 : 0.0 }, uTime: { value: 0 } },
     vertexShader: `
       attribute vec4 aInfo; // x=種 y=様式(0-1) z=色相 w=明るさ
@@ -146,6 +146,16 @@ function makeFacadeMaterial(theme, s) {
           // 窓ガラス: 空の反射（上の階ほど明るい）＋太陽のきらめき
           float fres = 0.35 + 0.65 * pow(1.0 - abs(dot(n, normalize(cameraPosition - vW))), 3.0);
           vec3 glass = mix(vec3(0.07, 0.1, 0.14), uSky * (0.55 + 0.5 * r2), fres) + uSun * pow(max(dot(reflect(-uSunDir, n), normalize(cameraPosition - vW)), 0.0), 40.0) * 0.8;
+          /* 近くで見たときの外壁の表情: 階の境の目地・パネルごとの濃淡・窓枠・雨だれ（遠くでは平均にとける） */
+          float nearK = 1.0 - lod;
+          float band = 1.0 - smoothstep(0.05 - aa.y, 0.05 + aa.y, abs(f.y - 0.1));
+          float fxo = smoothstep(0.07 - aa.x, 0.07 + aa.x, f.x) * (1.0 - smoothstep(0.93 - aa.x, 0.93 + aa.x, f.x));
+          float fyo = smoothstep(0.19 - aa.y, 0.19 + aa.y, f.y) * (1.0 - smoothstep(0.87 - aa.y, 0.87 + aa.y, f.y));
+          float frame = style < 0.33 ? clamp(fxo * fyo - wx * wy, 0.0, 1.0) : 0.0;
+          wall *= mix(1.0, 0.84 + 0.3 * h(id * 1.7 + vec2(sI * 2.0, sI)), nearK * 0.7);
+          wall *= 1.0 - nearK * (0.3 * band + 0.5 * frame);
+          wall *= 1.0 - nearK * 0.16 * h(vec2(floor(u * 2.5), sI)) * (1.0 - f.y);
+          wall *= 0.86 + 0.14 * clamp(v / max(vSize.y, 1.0), 0.0, 1.0);
           col = mix(wall * (uAmb + uSun * diff), glass, win);
           // 灯り: 窓ごとに点灯・色温度が違い、ゆっくり点いたり消えたりする
           float on = step(r1, uLit + 0.08 * sin(uTime * 0.07 + r2 * 40.0)) * step(0.01, uLit);

@@ -366,3 +366,20 @@ test('ステージ: どの面も、出発点からの操作で最初の囲みが
     assert.ok(ev.some((e) => e.type === 'capture' && e.items.length > 0), `${i + 1}面: 囲めない`);
   }
 });
+
+test('評価: 面の星はミスなし＋目標時間で 3、どちらか一方で 2、どちらもなければ 1・ミスはやり直しても数える', async () => {
+  const { stageStars, parSec } = await import('../shared/core/game.js');
+  const def = STAGES[0];
+  assert.equal(parSec(def), 90);
+  assert.equal(stageStars(60, 0, def), 3); assert.equal(stageStars(120, 0, def), 2); assert.equal(stageStars(60, 1, def), 2); assert.equal(stageStars(120, 2, def), 1);
+  const g = playing({ difficulty: 'normal' });
+  const e = g.enemies[0]; const keep = g.moveEnemies;
+  g.moveEnemies = () => { e.x = g.red.x; e.y = g.red.y; }; g.step({ r: P(0, 0), b: P(0, 0) }); g.moveEnemies = keep;
+  idle(g, 200);
+  assert.equal(g.stageMisses, 1);
+  g.enemies.forEach((x) => { x.alive = false; }); g.mush.forEach((m) => { m.alive = false; });
+  g.step({ r: P(0, 0), b: P(0, 0) });
+  const c = g.events.find((x) => x.type === 'clear');
+  assert.equal(c.stars, 2);
+  assert.equal(c.par, 90);
+});

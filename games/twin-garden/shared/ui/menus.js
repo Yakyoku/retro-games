@@ -45,7 +45,7 @@ export function buildMenu(app, id) {
         id, title: '[練習|れんしゅう]', sub: '[記録|きろく]は[通常|つうじょう]のハイスコアとは[別|べつ]', back: 'title',
         items: [
           ...LESSONS.map((l, i) => ({ label: l.name, desc: l.steps[0], act: () => app.startGame('practice', 'lesson', i) })),
-          ...STAGES.slice(0, reached).map((s) => ({ label: `${s.number}[面|めん] ${s.name}`, desc: `[練習|れんしゅう][最高|さいこう] ${st.practice[s.number] || 0}`, act: () => app.startGame('normal', 'stagePractice', s.index) })),
+          ...STAGES.slice(0, reached).map((s) => ({ label: `${s.number}[面|めん] ${s.name}`, desc: `${'★'.repeat(st.stars[s.number] || 0)}${'☆'.repeat(3 - (st.stars[s.number] || 0))}　[練習|れんしゅう][最高|さいこう] ${st.practice[s.number] || 0}`, act: () => app.startGame('normal', 'stagePractice', s.index) })),
           { label: '[戻|もど]る', act: () => app.openMenu('title') },
         ],
       };
@@ -91,6 +91,7 @@ export function buildMenu(app, id) {
         `やさしい　ハイスコア ${st.high.easy}　[到達|とうたつ] ${st.reached.easy}[面|めん]`,
         `[標準|ひょうじゅん]　　ハイスコア ${st.high.normal}　[到達|とうたつ] ${st.reached.normal}[面|めん]`,
         `[難|むずか]しい　ハイスコア ${st.high.hard}　[到達|とうたつ] ${st.reached.hard}[面|めん]`,
+        `[星|ほし] ${Object.values(st.stars).reduce((a, b) => a + b, 0)}／36（[ミスなし|みすなし]＋[目標時間|もくひょうじかん]で★3）`,
         `[練習|れんしゅう]（[別記録|べつきろく]）　${Object.keys(st.practice).length ? Object.entries(st.practice).map(([k, v]) => `${k}[面|めん] ${v}`).join('・') : 'まだありません'}`,
       ],
       items: [{ label: '[戻|もど]る', act: () => app.openMenu('title') }],

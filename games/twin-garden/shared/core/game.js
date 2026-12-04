@@ -77,6 +77,9 @@ export class Game {
     this.powerT = 0;
     this.powerUsed = false; // 強化を一度でも始めたか（練習 2 の達成条件）
     this.invulnT = fresh ? 0 : sec(C.invulnSec);
+    this.stageTicks = 0;                 // この面でプレイした tick（やり直すと 0 から）
+    if (fresh) this.stageMisses = 0;     // この面でのミスの数（やり直しても数え続ける）
+    this.stars = 0;
     this.prevEdge = -1;
     this.latch = [true, true]; // 入力解除: 一度スティックを離すまで、その自機は動かない
     this.setPhase('intro', sec(C.introSec));
@@ -157,6 +160,7 @@ export class Game {
   movers() { return [this.red, this.blue, ...this.mush, ...this.enemies, ...this.gems]; }
 
   simulate(input, isBonus) {
+    if (!isBonus) this.stageTicks++;
     this.latchInput(input);
     // ① 移動と閉領域
     const before = this.rope.anchors.length;
@@ -206,6 +210,7 @@ export class Game {
     if (miss) {
       if (Number.isFinite(this.lives)) this.lives--;
       this.stats.misses++;
+      this.stageMisses++;
       this.rope.reset();
       this.setPhase('miss', sec(C.missSec));
       this.emit('miss', miss);
@@ -235,7 +240,9 @@ export class Game {
       this.stats.stagesCleared++;
       this.rope.reset();
       this.setPhase('clear', sec(C.clearSec));
-      this.emit('clear', { bonus: this.pendingBonus, byGems: allGems });
+      this.stars = this.def.lesson ? 0 : stageStars(this.stageTicks / 60, this.stageMisses, this.def);
+      if (this.stars) { this.stats.stars = this.stats.stars || {}; this.stats.stars[this.def.number] = this.stars; }
+      this.emit('clear', { bonus: this.pendingBonus, byGems: allGems, stars: this.stars, sec: Math.round(this.stageTicks / 60), par: parSec(this.def) });
     }
   }
 
@@ -472,6 +479,14 @@ export function findClosure(work) {
     if (c.d2 <= tt) consider(m - 1 - k, () => ({ poly: [{ x: c.x, y: c.y }, ...work.slice(k + 1, m)], rest: [...work.slice(0, k + 1), work[m]] }));
   }
   return best ? best.make() : null;
+}
+
+/** 面の目標時間（秒）: 50 秒 ＋ 回収対象 1 体につき 2 秒（20 体で 90 秒・28 体で 106 秒） */
+export function parSec(def) { return 50 + def.mush.length * 2; }
+/** 面の評価（星 1〜3）: ミスなし かつ 目標時間以内で 3、どちらか一方で 2、どちらもなければ 1 */
+export function stageStars(sec, misses, def) {
+  const fast = sec <= parSec(def), clean = misses === 0;
+  return fast && clean ? 3 : fast || clean ? 2 : 1;
 }
 
 function mover(p) { return { x: p.x, y: p.y, px: p.x, py: p.y }; }

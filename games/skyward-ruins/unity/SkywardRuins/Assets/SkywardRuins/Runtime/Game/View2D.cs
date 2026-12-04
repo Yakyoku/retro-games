@@ -107,7 +107,16 @@ namespace SkywardRuins
             {
                 var p = new Vector2(g.x, g.worldY - scroll);
                 if (p.y < -40 || p.y > H + 60) continue;
-                if (g.state == GroundState.Hidden) continue;
+                if (g.state == GroundState.Hidden)
+                {
+                    // 発見の手がかり：照準が隠れたオベリスクに近づくほど、地面の金のきらめきが強くなる（反応半径の 2.5 倍から）
+                    if (g.kind == SpawnKind.Obelisk && sim.State == SimState.Playing)
+                    {
+                        float dist = Vector2.Distance(p, new Vector2(pp.x, pp.y + sim.T.sightDistance)), near = sim.T.hintRadius * 2.5f;
+                        if (dist < near && (int)(time * 6 + g.uid) % 3 == 0) Get("spark", 1, p + new Vector2(Mathf.Sin(time * 3 + g.uid) * 3, Mathf.Cos(time * 2.3f) * 2), -6, 0, Mathf.Clamp01(1.2f - dist / near));
+                    }
+                    continue;
+                }
                 if (g.state == GroundState.Destroyed) { if (g.fortress == null && g.kind != SpawnKind.Banner) Get("crater", 0, p, -20); continue; }
                 float fl = g.hitFlash > 0 ? 1 : 0;
                 switch (g.kind)

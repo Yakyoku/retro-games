@@ -351,6 +351,9 @@ namespace SkywardRuins.Core
                     case SpawnKind.Shard: e.count = 3 + rng.RangeInt(0, 2); e.spacing = 46; e.x = rng.Range(30, 70); break;
                 }
                 a.events.Add(e);
+                // 挟み撃ち（エリア 8 以降）：クロッサーの編隊を反対側からも同時に出す。どちらも中央で予兆を見せてから撃つ
+                if (k == SpawnKind.Crosser && index >= 7 && rng.Chance(0.45f))
+                    a.events.Add(new SpawnEvent { id = id(), kind = SpawnKind.Crosser, at = wd, x = e.x - 24, count = Math.Max(2, e.count - 1), spacing = e.spacing, param = -e.param });
                 waveNo++;
                 wd += rng.Range(150, 240) / densMul;
             }

@@ -17,6 +17,7 @@ rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist, { recursive: true });
 const copy = (rel, filter) => cpSync(join(here, rel), join(dist, rel), { recursive: true, filter: filter || (() => true) });
 copy('index.html');
+if (existsSync(join(here, 'progress'))) copy('progress');   // 進捗ページ（自己採点の表）
 // shared/ は実行時に読むものだけ（README などは除く）
 copy('shared', (src) => !/\.md$/.test(src));
 if (variant !== 'vr') copy('2d');

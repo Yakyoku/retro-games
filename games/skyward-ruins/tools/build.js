@@ -63,5 +63,10 @@ writeFileSync(join(statusDir, 'build-info.json'), JSON.stringify({
   commit: process.env.COMMIT_REF || process.env.GIT_COMMIT || 'local',
   builtAt: new Date().toISOString(),
 }, null, 1));
+// 進捗ページ（観点別の自己採点）。JSON をページに埋め込み、file:// でも表示できるようにする
+const progDir = join(dist, 'progress'); mkdirSync(progDir, { recursive: true });
+const progJson = readFileSync(join(here, 'web', 'progress.json'), 'utf8');
+JSON.parse(progJson);   // 壊れた JSON を公開しない
+writeFileSync(join(progDir, 'index.html'), readFileSync(join(here, 'web', 'progress.html'), 'utf8').replace('/*PROGRESS_JSON*/', progJson.replace(/</g, '\\u003c')));
 writeFileSync(join(dist, '_headers'), headers);
 console.log(`[skyward-ruins] dist/ を作成（Unity WebGL: ${hasUnity ? 'あり' : 'なし → 制作状況ページをトップに配置'}）`);

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="generator" content="Claude Code">
+<meta name="color-scheme" content="dark">
+<title>VOIDBLOOM — 進捗</title>
+<script src="shared/error-overlay.js"></script>
+<style>
+  :root { --bg:#05070b; --ink:#d9e4ee; --dim:#7d8b99; --line:#1c2632; --cy:#4fe3ff; --mg:#ff4fb4; --am:#ffb347; --bio:#7dffb0; }
+  * { box-sizing:border-box; }
+  html { background:var(--bg); }
+  body { margin:0; color:var(--ink); font:15px/1.7 system-ui,"Segoe UI","Hiragino Sans","Noto Sans JP",sans-serif; padding:clamp(20px,5vw,64px) 16px 48px; }
+  main { max-width:1180px; margin:0 auto; }
+  h1 { font:800 clamp(30px,5vw,54px)/1 ui-monospace,Consolas,monospace; letter-spacing:.14em; margin:0 0 6px;
+    background:linear-gradient(100deg,#e9f6ff,#9be9ff 35%,#ff8fd0 70%,#ffcf8f); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  h2 { font-size:18px; letter-spacing:.08em; margin:40px 0 12px; color:#fff; }
+  .meta { color:var(--dim); font-size:13px; }
+  .total { display:flex; gap:24px; align-items:flex-end; flex-wrap:wrap; margin:24px 0 8px; }
+  .total b { font:800 64px/1 ui-monospace,Consolas,monospace; color:#fff; }
+  .total span { color:var(--dim); }
+  .bars { display:grid; grid-template-columns:minmax(120px,240px) 1fr 44px; gap:6px 12px; align-items:center; margin-top:12px; }
+  .bars .track { height:10px; border-radius:6px; background:#111a24; overflow:hidden; }
+  .bars .track i { display:block; height:100%; border-radius:6px; background:linear-gradient(90deg,#4fe3ff,#c06bff 60%,#ff8fd0); }
+  .bars .n { text-align:right; font:700 15px ui-monospace,Consolas,monospace; }
+  .wrap { overflow-x:auto; border:1px solid var(--line); border-radius:14px; }
+  table { border-collapse:collapse; width:100%; min-width:760px; }
+  th, td { text-align:left; vertical-align:top; padding:12px 14px; border-bottom:1px solid var(--line); }
+  th { font-size:12px; letter-spacing:.1em; color:var(--dim); background:#0a1018; position:sticky; top:0; }
+  td.s { font:800 22px ui-monospace,Consolas,monospace; white-space:nowrap; }
+  td.s small { font-size:12px; color:var(--dim); }
+  td.name { font-weight:700; color:#fff; width:150px; }
+  tr.low td.name::after { content:'次に改善'; display:block; margin-top:6px; width:max-content; font-size:11px; padding:1px 8px; border-radius:99px; background:rgba(255,79,180,.18); color:#ff9fd6; }
+  ul.wk { padding-left:20px; } ul.wk li { margin:4px 0; }
+  ol.log { padding-left:20px; color:var(--dim); } ol.log b { color:var(--ink); font-weight:600; }
+  .note { color:var(--dim); font-size:13px; }
+  a { color:var(--cy); }
+  footer { margin-top:48px; display:flex; justify-content:space-between; color:var(--dim); font-size:12px; }
+  .made { font:700 11px ui-monospace,monospace; letter-spacing:.3em; color:#c6a8ff; }
+</style>
+</head>
+<body>
+<main>
+  <h1>VOIDBLOOM</h1>
+  <div class="meta">進捗ページ（自己採点）・更新 <span id="upd"></span>・最後の公開 <span id="dep"></span></div>
+
+  <div class="total"><b id="sum">0</b><span id="sumof"></span></div>
+  <div class="bars" id="bars"></div>
+
+  <h2>観点ごとの点数</h2>
+  <p class="note">各 10 点満点・厳しめ。ヘッドレスブラウザで実際に操作し、画面を撮って確かめてから採点しています。30 分ごとに一番低い観点を改善して採り直します。</p>
+  <div class="wrap"><table>
+    <thead><tr><th>観点</th><th>点数</th><th>理由</th><th>10 点に上げる具体策</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table></div>
+
+  <h2>週末の実機確認（Claude には確かめられないもの）</h2>
+  <ul class="wk" id="wk"></ul>
+
+  <h2>改善の記録</h2>
+  <ol class="log" id="log" reversed></ol>
+
+  <footer><a href="./">← 入口へ</a><span class="made">MADE WITH CLAUDE</span></footer>
+</main>
+<script src="progress-data.js"></script>
+<script>
+  const P = window.PROGRESS, $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;' }[c]));
+  $('upd').textContent = P.updated; $('dep').textContent = P.lastDeploy;
+  const sum = P.criteria.reduce((a, c) => a + c.score, 0), max = P.criteria.length * 10;
+  $('sum').textContent = sum; $('sumof').textContent = `/ ${max}（${P.criteria.length} 観点）`;
+  const low = Math.min(...P.criteria.map((c) => c.score));
+  const lowId = P.criteria.find((c) => c.score === low).id;
+  $('bars').innerHTML = P.criteria.map((c) => `<span>${esc(c.name)}</span><div class="track"><i style="width:${c.score * 10}%"></i></div><span class="n">${c.score}</span>`).join('');
+  $('rows').innerHTML = P.criteria.map((c) => `<tr class="${c.id === lowId && low < 10 ? 'low' : ''}"><td class="name">${esc(c.name)}</td><td class="s">${c.score}<small> /10</small></td><td>${esc(c.reason)}</td><td>${esc(c.plan)}</td></tr>`).join('');
+  $('wk').innerHTML = P.weekend.map((w) => `<li>${esc(w)}</li>`).join('');
+  $('log').innerHTML = P.log.slice().reverse().map((l) => `<li><b>${esc(l.t)}</b> — ${esc(l.text)}</li>`).join('');
+</script>
+</body>
+</html>

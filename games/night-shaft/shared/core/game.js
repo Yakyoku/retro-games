@@ -11,6 +11,8 @@ const EPS = 0.02;
 const near = (a, b, d) => Math.abs(a - b) < d;
 const isLevel = (y) => Math.abs(y - Math.round(y / FLOOR_H) * FLOOR_H) < EPS;
 
+const COMBO_WINDOW = 3; // 秒
+
 export class Game {
   constructor(opts = {}) {
     this.opts = { stageIndex: 1, difficulty: 'normal', mode: '2d', noEnemies: false, invincible: false, ...opts };
@@ -34,6 +36,7 @@ export class Game {
     this.events = [];
     this.phase = 'play'; // play | dead | clear | gameover
     this.phaseT = 0;
+    this.combo = 0; this.comboT = 0; this.maxCombo = 0; // 連続撃破（前の撃破から COMBO_WINDOW 秒以内）
     this.prevInput = {};
     this.cars = st.shafts.map((s) => ({ ...s, y: level(s.start), target: level(s.start), dy: 0, state: 'stopped', stillT: 1, stopEmitted: true,
       dir: s.start >= s.hi ? -1 : 1, wait: AUTO_WAIT, warned: false, doors: 1, calls: 0 }));
@@ -127,6 +130,7 @@ export class Game {
   tick(dt, inp, edge) {
     this.time += dt;
     if (this.msgT > 0) this.msgT -= dt;
+    if (this.comboT > 0) { this.comboT -= dt; if (this.comboT <= 0) this.combo = 0; }
     const p = this.player;
     if (this.phase === 'clear' || this.phase === 'gameover') { this.phaseT += dt; this.updateEnemiesIdle(dt); return; }
     this.updateCars(dt, inp, edge);
@@ -461,9 +465,13 @@ export class Game {
       if (!e.pending || !e.alive) continue;
       const cause = e.pending;
       e.pending = null; e.alive = false; e.state = 'dying'; e.deadT = 0; e.cause = cause; e.vy = 0;
-      const pts = SCORE[cause];
+      // 連続撃破: 2 体目から 1 体ごとに +50（上限 +350）。ミスで途切れる
+      this.combo = this.comboT > 0 ? this.combo + 1 : 1; this.comboT = COMBO_WINDOW;
+      this.maxCombo = Math.max(this.maxCombo, this.combo);
+      const bonus = Math.min(350, (this.combo - 1) * 50);
+      const pts = SCORE[cause] + bonus;
       this.addScore(pts); this.kills++;
-      this.emit('kill', { id: e.id, cause, x: e.x, y: e.y, pts });
+      this.emit('kill', { id: e.id, cause, x: e.x, y: e.y, pts, combo: this.combo, bonus });
     }
     this.enemies = this.enemies.filter((e) => e.alive || e.deadT < 1.4);
   }
@@ -478,6 +486,7 @@ export class Game {
     }
     p.state = 'dead'; p.deadCause = cause; p.t = 0; p.crouch = false;
     this.phase = 'dead'; this.phaseT = P.deadTime;
+    this.combo = 0; this.comboT = 0;
     this.emit('miss', { cause });
   }
   afterDeath() {

@@ -320,7 +320,7 @@ function creditsModel() {
 }
 function resultModel() {
   const last = run.stage >= STAGES.length - 1;
-  return { title: last ? '全ステージ達成！' : 'ステージクリア', sub: `${STAGES[run.stage].name}から脱出。スコア ${game.score.toLocaleString()}・書類 ${game.docsGot}/${game.docTotal}・撃破 ${game.kills}・残機 ${game.lives}・ハイスコア ${save.data.hi.toLocaleString()}`,
+  return { title: last ? '全ステージ達成！' : 'ステージクリア', sub: `${STAGES[run.stage].name}から脱出。スコア ${game.score.toLocaleString()}・書類 ${game.docsGot}/${game.docTotal}・撃破 ${game.kills}（最大連続 ${game.maxCombo || 0}）・残機 ${game.lives}・ハイスコア ${save.data.hi.toLocaleString()}`,
     items: last ? [it('タイトルへ', 'title', { primary: true })] : [it('次のステージへ', 'next', { primary: true, sub: STAGES[run.stage + 1].name }), it('タイトルへ', 'title')] };
 }
 function gameoverModel() {

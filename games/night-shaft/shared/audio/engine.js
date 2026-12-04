@@ -224,6 +224,8 @@ export function playGameEvents(audio, game, events, { panOf = () => 0 } = {}) {
       case 'kill': {
         const crushed = ev.cause === 'env' && game.cars.some((c) => c.dy > 0);
         audio.sfx(ev.cause === 'kick' ? 'kick' : crushed ? 'crush' : 'hit', { pan, muffle });
+        // 連続撃破は音程を半音ずつ上げた合図を重ねる
+        if (ev.combo >= 2) audio.sfx('combo', { gain: 0.45, max: 2, verb: 0.2, delay: 0.04, rate: Math.pow(2, Math.min(8, ev.combo - 1) / 12) });
         audio.sfx('bodyfall', { pan, muffle, delay: 0.5, gain: 0.8, max: 2 });
         break;
       }

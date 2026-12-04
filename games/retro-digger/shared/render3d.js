@@ -87,6 +87,54 @@ function worldMapped(mat) {
         #endif`);
   };
 }
+// 坑道の小物: 天井の梁と柱、梁から下がるランタン（光る玉＋にじみ。光源は増やさない）、床の小石、土の地層は垂れる根。
+// 面の開始時に開いているセルだけに置く（あとから掘った穴は素掘りのまま）。種類ごとに 1 回の描画（InstancedMesh）
+let glowTex = null;
+function buildProps(m, g) {
+  const grp = new THREE.Group();
+  const open = (x, z) => x >= 0 && z >= 0 && x < m.w && z < m.h && !m.solid[z * m.w + x];
+  const rockCell = new Set(g.rocks.map((r) => r.gz * m.w + r.gx));
+  let seed = m.w * 31 + m.theme.length * 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const beams = [], posts = [], lamps = [], pebbles = [], roots = [];
+  for (let z = 0; z < m.h; z++) for (let x = 0; x < m.w; x++) {
+    if (!open(x, z)) continue;
+    const i = z * m.w + x; const [cx, cz] = cellCenter(x, z);
+    const ew = open(x - 1, z) || open(x + 1, z), ns = open(x, z - 1) || open(x, z + 1);
+    // 通る向きに直交する梁（交差点と岩のセルには置かない）
+    if (!rockCell.has(i) && ew !== ns && (x + z) % 2 === 0) {
+      const alongX = ew; // 東西に通る坑道 → 梁は南北方向
+      beams.push({ x: cx, z: cz, rot: alongX ? 0 : Math.PI / 2 });
+      for (const sd of [-1, 1]) {
+        const px = alongX ? cx : cx + sd * (C / 2 - 0.12), pz = alongX ? cz + sd * (C / 2 - 0.12) : cz;
+        posts.push({ x: px, z: pz });
+      }
+      if ((x * 7 + z * 3) % 3 === 0) lamps.push({ x: cx + (alongX ? 0 : 0.0), z: cz, y: H - 0.55 });
+    }
+    for (let k = 0; k < 4; k++) pebbles.push({ x: cx + (rnd() - 0.5) * C * 0.85, z: cz + (rnd() - 0.5) * C * 0.85, s: 0.04 + rnd() * 0.09, r: rnd() * 6 });
+    if (m.theme === 'soil' && rnd() < 0.5) roots.push({ x: cx + (rnd() - 0.5) * C * 0.7, z: cz + (rnd() - 0.5) * C * 0.7, len: 0.25 + rnd() * 0.45, r: rnd() * 6 });
+  }
+  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), SC = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
+  const inst = (geo, mat, list, fn) => {
+    if (!list.length) return;
+    const im = new THREE.InstancedMesh(geo, mat, list.length);
+    list.forEach((it, k) => { fn(it, V, Q, SC); im.setMatrixAt(k, M.compose(V, Q, SC)); });
+    im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); grp.add(im);
+  };
+  const wood = new THREE.MeshStandardMaterial({ color: 0x7a4e24, roughness: 0.85 });
+  inst(new THREE.BoxGeometry(0.2, 0.22, C), wood, beams, (b, v, q, s) => { v.set(b.x, H - 0.11, b.z); q.setFromAxisAngle(Y, b.rot); s.set(1, 1, 1); });
+  inst(new THREE.BoxGeometry(0.16, H, 0.16), wood, posts, (p, v, q, s) => { v.set(p.x, H / 2, p.z); q.identity(); s.set(1, 1, 1); });
+  // ランタン: 金具＋光る玉＋にじみの板（加算合成）
+  inst(new THREE.CylinderGeometry(0.01, 0.01, 0.45, 6), new THREE.MeshStandardMaterial({ color: 0x333333 }), lamps, (l, v, q, s) => { v.set(l.x, H - 0.33, l.z); q.identity(); s.set(1, 1, 1); });
+  inst(new THREE.CylinderGeometry(0.08, 0.1, 0.18, 10), new THREE.MeshStandardMaterial({ color: 0xffd27a, emissive: 0xffb347, emissiveIntensity: 1.6, roughness: 0.4 }), lamps, (l, v, q, s) => { v.set(l.x, l.y, l.z); q.identity(); s.set(1, 1, 1); });
+  if (!glowTex) { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); const gr = x.createRadialGradient(64, 64, 2, 64, 64, 62); gr.addColorStop(0, 'rgba(255,210,130,0.9)'); gr.addColorStop(0.35, 'rgba(255,170,80,0.35)'); gr.addColorStop(1, 'rgba(255,150,60,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128); glowTex = new THREE.CanvasTexture(c); glowTex.colorSpace = THREE.SRGBColorSpace; }
+  for (const l of lamps) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); sp.position.set(l.x, l.y, l.z); sp.scale.set(1.3, 1.3, 1); grp.add(sp);
+    // 天井と壁に落ちる、ランタンのほのかな明かり（床の丸い明るみ）
+    const pool = new THREE.Mesh(new THREE.CircleGeometry(1.1, 24), new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.55 })); pool.rotation.x = -Math.PI / 2; pool.position.set(l.x, 0.015, l.z); grp.add(pool); }
+  const pebColor = THEMES[m.theme].bands[2];
+  inst(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: pebColor, roughness: 0.9, flatShading: true }), pebbles, (p, v, q, s) => { v.set(p.x, p.s * 0.5, p.z); q.setFromAxisAngle(Y, p.r); s.set(p.s * 1.3, p.s * 0.7, p.s); });
+  inst(new THREE.ConeGeometry(0.025, 1, 5), new THREE.MeshStandardMaterial({ color: 0x5a3a1c, roughness: 0.9 }), roots, (r, v, q, s) => { v.set(r.x, H - r.len / 2, r.z); q.setFromEuler(new THREE.Euler(Math.PI + Math.sin(r.r) * 0.2, r.r, Math.cos(r.r) * 0.2)); s.set(1, r.len, 1); });
+  return grp;
+}
 function shadeHex(hex, k) { const c = new THREE.Color(hex); if (k >= 0) c.lerp(new THREE.Color(1, 1, 1), k); else c.multiplyScalar(1 + k); return '#' + c.getHexString(); }
 
 // 土のセル: 側面を少し波打たせた箱（辺は動かさないので隣のセルと隙間ができない）
@@ -231,7 +279,9 @@ export function createWorld3D(renderer, { quality = 'high' } = {}) {
     }
     // 結晶の地層は光が足りないので、坑道に淡い色の光を少し
     hemi.color.set(m.theme === 'crystal' ? 0xdfe6ff : m.theme === 'volcano' ? 0xffe0c8 : 0xfff1dc);
-    built = { walls, floor, ceil, border, perCell, wallMat, version: m.version, changedN: 0, mats: [wallMat], texs: [wallT, floorT, ceilT] };
+    const props = buildProps(m, g);
+    scene.add(props);
+    built = { walls, floor, ceil, border, perCell, props, wallMat, version: m.version, changedN: 0, mats: [wallMat], texs: [wallT, floorT, ceilT] };
     // 敵・岩
     for (const o of enemyObjs.values()) scene.remove(o); enemyObjs.clear();
     for (const o of rockObjs.values()) scene.remove(o); rockObjs.clear();
@@ -240,7 +290,7 @@ export function createWorld3D(renderer, { quality = 'high' } = {}) {
     for (const r of g.rocks) { const o = makeRock(m.theme); scene.add(o); rockObjs.set(r, o); }
   }
   function disposeBuilt() {
-    scene.remove(built.walls, built.floor, built.ceil, built.border);
+    scene.remove(built.walls, built.floor, built.ceil, built.border, built.props);
     for (const grp of built.perCell.values()) scene.remove(grp);
     for (const t of built.texs) for (const k of ['map', 'bump', 'emissiveMap']) if (t[k]) t[k].dispose();
     built.walls.geometry.dispose();

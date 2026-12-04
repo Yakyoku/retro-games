@@ -52,7 +52,7 @@ export const BOSS = {
 
   // 第 2 面: ヴェスパー・コイル — 闘技場をめぐる 18 節の大蛇。口が開いた瞬間だけ頭に効く
   vesper: {
-    name: 'VESPER COIL', ja: 'ヴェスパー・コイル', hp: 150, r: 2.5, score: 40000, music: 'boss', color: 'bio',
+    name: 'VESPER COIL', ja: 'ヴェスパー・コイル', hp: 92, r: 2.5, score: 40000, music: 'boss', color: 'bio',
     init(e) {
       e.x = FIELD_W + 4; e.y = FIELD_H / 2; e.inv = 120; e.hist = []; e.keep = true; e.mouth = 0; e.dir = Math.PI;
       for (let k = 0; k < 200; k++) e.hist.push(e.x + k * 0.06, e.y); // 最初から胴が右へ伸びた形で現れる（節が頭に重なって跳ばない）
@@ -62,7 +62,7 @@ export const BOSS = {
     },
     update(e, s) {
       const hpk = e.hp / e.maxHp;
-      const sp = hpk < 0.4 ? 1.35 : 1;
+      const sp = (hpk < 0.4 ? 1.35 : 1) * (1 - 0.55 * Math.min(1, e.mouth * 1.4)); // 顎を開いている間は周回を緩める（弱点を狙える間を作る。自動操作の測定で撃破 116〜140 秒と他のボスの 2〜4 倍だった）
       e.ph += 0.011 * sp;
       let tx = 18 + 9.5 * Math.cos(e.ph), ty = 9 + 6.2 * Math.sin(e.ph * 1.7);
       if (e.inv > 0) { e.inv--; tx = 24; ty = 9 + Math.sin(e.t * 0.04) * 3; }
@@ -81,7 +81,9 @@ export const BOSS = {
       e.mouth += (want - e.mouth) * 0.1;
       e.parts[0].active = e.mouth > 0.6 && e.inv <= 0;
       // 頭の向き（進行方向）に口と頭殻を置く
-      const fwd = e.dir || Math.PI;
+      // 顎が開くと頭を自機へ 6 割向ける（描画の models.js と同じ式。見た目と弱点の位置を一致させる）
+      let fwd = e.dir || Math.PI;
+      if (e.mouth > 0.25 && s.player) { const aimA = Math.atan2(s.player.y - e.y, s.player.x - e.x); fwd += Math.atan2(Math.sin(aimA - fwd), Math.cos(aimA - fwd)) * Math.min(1, (e.mouth - 0.25) * 2) * 0.6; }
       e.parts[0].ox = Math.cos(fwd) * 0.5; e.parts[0].oy = Math.sin(fwd) * 0.5;
       e.parts[1].ox = -Math.cos(fwd) * 0.6; e.parts[1].oy = -Math.sin(fwd) * 0.6;
       for (let k = 0; k < 18; k++) {

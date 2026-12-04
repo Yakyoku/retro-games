@@ -85,8 +85,8 @@ export class XRSupport {
       if (want && session.updateTargetFrameRate) await session.updateTargetFrameRate(want);
     } catch {}
     session.addEventListener('end', () => this.onEnd());
-    session.addEventListener('visibilitychange', () => { if (session.visibilityState !== 'visible') this.safeStop(); });
-    session.addEventListener('inputsourceschange', (e) => { if (e.removed && e.removed.length) this.safeStop(); this.readProfiles(); });
+    session.addEventListener('visibilitychange', () => { if (session.visibilityState !== 'visible') this.safeStop('ヘッドセットの表示が隠れたため一時停止しました'); });
+    session.addEventListener('inputsourceschange', (e) => { if (e.removed && e.removed.length) this.safeStop('コントローラーの接続が切れたため一時停止しました'); this.readProfiles(); });
     this.readProfiles();
     for (const k of this.ctrl) k.c.visible = true;
     this.layout();
@@ -96,7 +96,7 @@ export class XRSupport {
     this.app.toast('VR 開始（右トリガーで決定・射撃、右 B で一時停止）', 2500);
   }
   end() { this.session?.end().catch(() => {}); }
-  safeStop() { if (this.app.screen === 'play') this.app.pause(true); this.app.input.releaseAll(); this.prevBtn.clear(); }
+  safeStop(why) { if (this.app.screen === 'play') this.app.pause(true, why); this.app.input.releaseAll(); this.prevBtn.clear(); }
   onEnd() {
     this.session = null;
     for (const k of this.ctrl) { k.c.visible = false; k.dot.visible = false; }

@@ -314,12 +314,12 @@ export class App {
     this.input.releaseAll();
     this.lastKey = this.game.recordKey();
   }
-  pause(on) {
+  pause(on, why) {   // why: 自動で止めた理由（VR のコントローラー切断など）。「再開」の説明に出す
     if (this.screen !== 'play' && this.screen !== 'pause') return;
     if (on && this.screen === 'play') {
       this.screen = 'pause'; this.paused = true; this.audio.setPaused?.(true); this.sfx('pause');
       this.setMenu({ title: '一時停止', items: [
-        { label: '再開', act: () => this.pause(false) },
+        { label: '再開', hint: why || undefined, act: () => this.pause(false) },
         { label: '設定', act: () => this.showSettings() },
         { label: '操作説明', act: () => this.showHelp() },
         { label: 'タイトルへ戻る', hint: 'このプレイの記録は残りません', act: () => { this.audio.setPaused?.(false); this.showTitle(); } },

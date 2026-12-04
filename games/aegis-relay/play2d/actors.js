@@ -223,6 +223,7 @@ export function createActors(R, A, fx, terrain) {
               A.spr(c, 'twinCore', x, y, Math.sin(time * 0.8) * 0.2); flashOver(c, 'twinCore', x, y, Math.sin(time * 0.8) * 0.2, 1, 1, fl); flashOver(c, 'twinRingA', x, y, time * 1.9, sc2, sc2, fl * 0.7); break;
             }
           }
+          c.globalAlpha = 0.35 + 0.65 * kin; face(c, e, s, x, y, sx, fl, F);
           c.globalAlpha = 1;
           if (e.hp0 > 1 && e.hp <= e.hp0 / 2 && y > 0) damage(c, s, x, y, e.r * 0.6, F, 0);
           if (e.telegraph) { const k = 0.5 + 0.5 * Math.sin(time * 36); c.globalAlpha = 0.55 + 0.45 * k; const rr = 15 - 3 * s.fold; c.drawImage(fx.rings.red, x - rr, y - rr, rr * 2, rr * 2); c.globalAlpha = 1; } // 突進の予告
@@ -259,6 +260,23 @@ export function createActors(R, A, fx, terrain) {
       c.strokeStyle = pass ? 'rgba(255,240,250,.95)' : 'rgba(255,79,168,.5)'; c.lineWidth = pass ? Math.max(1 / R.K, 0.4) : 1.6 + k * 1.4; c.beginPath(); c.moveTo(x0, y0);
       for (let i = 1; i < n; i++) { const t = i / n, w = Math.sin(t * Math.PI) * amp * (Math.sin(time * 31 + i * 2.1) * 0.6 + Math.sin(time * 17 + i * 4.7) * 0.4); c.lineTo(x0 + dx * t + nx * w, y0 + dy * t + ny * w); }
       c.lineTo(x1, y1); c.stroke();
+    }
+  }
+
+  // ── 敵の顔つき: 種類ごとに目の数・位置・大きさが違う。自機を目で追い、撃たれると目をつぶる ──
+  const FACES = { scout: [[-1.7, 2.3, 1.25], [1.7, 2.3, 1.25]], weaver: [[0, 0, 2.3]], slicer: [[0, 0, 2.1]], gunner: [[-2.3, 1.2, 1.5], [2.3, 1.2, 1.5]], spinner: [[0, 0, 2]],
+    diver: [[-1.5, 3, 1.2], [1.5, 3, 1.2]], lancer: [[-2.5, 5, 1.7], [2.5, 5, 1.7]], twinL: [[-2.6, 0.5, 1.9]], twinR: [[2.6, 0.5, 1.9]], twinM: [[0, 0, 3.2]] };
+  function face(c, e, s, x, y, sc, fl, F) {
+    const eyes = FACES[e.type]; if (!eyes) return;
+    const rot = e.type === 'scout' || e.type === 'diver' ? s.rot || 0 : 0, cs = Math.cos(rot), sn = Math.sin(rot), mad = !!e.telegraph, two = eyes.length > 1;
+    for (const [ex0, ey0, r0] of eyes) {
+      const ex = x + (ex0 * cs - ey0 * sn) * sc, ey = y + (ex0 * sn + ey0 * cs) * sc, r = r0 * sc, dx = F.ppx - ex, dy = F.ppy - ey, d = Math.hypot(dx, dy) || 1, sd = Math.sign(ex0);
+      c.fillStyle = '#0a0612'; c.beginPath(); c.arc(ex, ey, r * 1.22, 0, TAU); c.fill();
+      if (fl > 0.25) { c.strokeStyle = '#fff'; c.lineWidth = r * 0.4; c.lineCap = 'round'; c.beginPath(); c.moveTo(ex - r * 0.7, ey - r * 0.5); c.lineTo(ex + r * 0.5, ey); c.lineTo(ex - r * 0.7, ey + r * 0.5); c.stroke(); continue; } // 撃たれた: ぎゅっと目をつぶる
+      c.fillStyle = mad ? '#ffd9d0' : '#ffffff'; c.beginPath(); c.arc(ex, ey, r, 0, TAU); c.fill();
+      c.fillStyle = mad ? '#d01818' : '#161022'; c.beginPath(); c.arc(ex + (dx / d) * r * 0.42, ey + (dy / d) * r * 0.42, r * 0.5, 0, TAU); c.fill();
+      c.fillStyle = '#fff'; c.beginPath(); c.arc(ex + (dx / d) * r * 0.42 - r * 0.18, ey + (dy / d) * r * 0.42 - r * 0.2, r * 0.16, 0, TAU); c.fill();
+      if (two) { c.fillStyle = '#0a0612'; c.beginPath(); c.moveTo(ex - sd * r * 1.3, ey - r * (mad ? 0.1 : 0.55)); c.lineTo(ex + sd * r * 1.3, ey - r * 1.5); c.lineTo(ex - sd * r * 1.3, ey - r * 1.5); c.closePath(); c.fill(); } // まゆ（内側が下がる: いたずらな顔。突進の前はもっと怒る）
     }
   }
 

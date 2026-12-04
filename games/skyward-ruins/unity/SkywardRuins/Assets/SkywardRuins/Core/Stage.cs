@@ -227,11 +227,13 @@ namespace SkywardRuins.Core
                 for (int k = 0; k < 8; k++) { double ang = k * Math.PI / 4; set((int)Math.Round(glyphCx + Math.Cos(ang) * 13.5), (int)Math.Round(glyphCy + Math.Sin(ang) * 15.5), Tile.Ruin); }
             }
             // 5b) 草原に点在する小さな遺跡（崩れた石畳の四角い跡）。エリアが進むほど増える
-            int ruinPatches = 2 + index / 4;
+            // 終盤ほど遺跡が増え、最終エリア（遺跡の中心）は遺跡の都になる
+            int ruinPatches = index >= 15 ? 22 : index >= 12 ? 6 + (index - 12) * 2 : 2 + index / 4;
             for (int i = 0; i < ruinPatches; i++)
             {
                 int ry = SeamRows + 12 + rng.RangeInt(0, Math.Max(1, bodyEnd - 2 * SeamRows - 24)), rx = rng.RangeInt(3, cols - 7);
-                int rw = rng.RangeInt(3, 6), rh = rng.RangeInt(3, 6);
+                if (index >= 15 && i < 18) { ry = bodyEnd * 3 / 10 + rng.RangeInt(0, bodyEnd * 3 / 10); }   // 最終エリアは中ほどに遺跡を集めて「都」にする
+                int rw = rng.RangeInt(3, index >= 15 ? 9 : 6), rh = rng.RangeInt(3, index >= 15 ? 10 : 6);
                 for (int r = ry; r < ry + rh; r++) for (int c = rx; c < rx + rw; c++)
                 {
                     Tile cur = get(c, r);
@@ -255,13 +257,15 @@ namespace SkywardRuins.Core
             var roadCols = new List<int>();
             for (int i = 0; i < p.roads; i++)
             {
-                float x = rng.Range(3, cols - 3);
+                // 海のある側には縦の道を通さない（海の中に長い橋が続かないように）
+                float xmin = p.seaSide < 0 ? 13 : 3, xmax = p.seaSide > 0 ? cols - 14 : cols - 3;
+                float x = rng.Range(xmin, xmax);
                 int jogEvery = rng.RangeInt(30, 60);
                 for (int r = 0; r < rows; r++)
                 {
                     if (r % jogEvery == 0 && r > 0)
                     {
-                        float nx = Geo.Clamp(x + rng.Range(-4, 4), 2, cols - 3);
+                        float nx = Geo.Clamp(x + rng.Range(-4, 4), xmin, xmax);
                         // 曲がり角は横につなぐ（道が途切れないように）
                         for (int cc = Math.Min((int)x, (int)nx); cc <= Math.Max((int)x, (int)nx); cc++)
                         {

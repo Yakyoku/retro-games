@@ -248,3 +248,21 @@ test('第3ビル（ふつう）を回避する自動操縦で 300 秒遊んで�
   for (let t = 0; t < 300 && g.phase !== 'clear'; t += 1 / 30) { g.step(1 / 30, bot.input()); for (const e of g.drainEvents()) if (e.type === 'miss') misses++; }
   assert.ok(misses < 25, `ミス ${misses}`);
 });
+
+test('10 階ごとの区画: 停電区画は照明が半分、警備強化区画は隊員が多い、入ると知らせる', async () => {
+  const { getStage, STAGES } = await import('../shared/core/stages.js');
+  for (let si = 1; si < STAGES.length; si++) {
+    const st = getStage(si);
+    assert.equal(st.zones.length, 3);
+    for (const z of st.zones) for (let g = z.lo; g <= z.hi; g++) assert.equal(st.floor[g].zone, z.kind);
+  }
+  const lab = getStage(2);
+  const lights = (lo, hi) => { let n = 0; for (let g = lo; g <= hi; g++) n += lab.floor[g].lights.length; return n / (hi - lo + 1); };
+  assert.ok(lights(21, 29) < lights(11, 20) * 0.7, `停電区画の照明 ${lights(21, 29).toFixed(1)} / 通常 ${lights(11, 20).toFixed(1)}`);
+  const sec = getStage(3);
+  const foes = (lo, hi) => { let n = 0; for (let g = lo; g <= hi; g++) n += sec.floor[g].enemies.length; return n / (hi - lo + 1); };
+  assert.ok(foes(21, 29) > foes(11, 20), '警備強化区画は隊員が多い');
+  const g = new Game({ stageIndex: 2, noEnemies: true });
+  const evs = []; for (let t = 0; t < 5; t += 1 / 60) { g.step(1 / 60, {}); evs.push(...g.drainEvents().filter((e) => e.type === 'zone')); }
+  assert.equal(evs.length, 1); assert.equal(evs[0].kind, 'dark');
+});

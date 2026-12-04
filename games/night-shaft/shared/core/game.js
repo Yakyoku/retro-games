@@ -36,6 +36,7 @@ export class Game {
     this.events = [];
     this.phase = 'play'; // play | dead | clear | gameover
     this.phaseT = 0;
+    this.zoneNow = null; this.zonesSeen = new Set();
     this.combo = 0; this.comboT = 0; this.maxCombo = 0; // 連続撃破（前の撃破から COMBO_WINDOW 秒以内）
     this.prevInput = {};
     this.cars = st.shafts.map((s) => ({ ...s, y: level(s.start), target: level(s.start), dy: 0, state: 'stopped', stillT: 1, stopEmitted: true,
@@ -131,6 +132,12 @@ export class Game {
     this.time += dt;
     if (this.msgT > 0) this.msgT -= dt;
     if (this.comboT > 0) { this.comboT -= dt; if (this.comboT <= 0) this.combo = 0; }
+    // 区画に入ったら知らせる（同じ区画に戻っても繰り返さない）
+    if (this.stage.zones && this.stage.zones.length && this.player.grounded && this.time > 4.5) { // 開始直後は任務の表示を優先
+      const pf = floorOf(this.player.y);
+      const z = this.stage.zones.find((q) => pf >= q.lo && pf <= q.hi);
+      if (z && z !== this.zoneNow) { this.zoneNow = z; if (!this.zonesSeen.has(z.lo)) { this.zonesSeen.add(z.lo); if (z.kind !== 'plain') this.emit('zone', { name: z.name, hint: z.hint, kind: z.kind, lo: z.lo, hi: z.hi }); } }
+    }
     const p = this.player;
     if (this.phase === 'clear' || this.phase === 'gameover') { this.phaseT += dt; this.updateEnemiesIdle(dt); return; }
     this.updateCars(dt, inp, edge);

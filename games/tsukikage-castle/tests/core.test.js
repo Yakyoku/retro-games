@@ -229,3 +229,17 @@ test('消えては現れる足場: 周期どおりに消え、消える前に点
   for (let k = 0; k < 180; k++) { step(g, {}); bl.forEach((m, i) => { seen[i][m.off ? 'off' : 'on']++; if (m.warn) seen[i].warn++; }); }
   for (const s of seen) { assert.ok(Math.abs(s.on - 120) <= 2 && Math.abs(s.off - 60) <= 2, JSON.stringify(s)); assert.ok(Math.abs(s.warn - 36) <= 2, JSON.stringify(s)); }
 });
+
+test('沈む墓土: 乗っている間は沈み（最大 1.6）、降りると元の高さへ戻る', () => {
+  const g = createGame({ stage: 0, noEnemies: true }); g.mode = 'play'; g.time = 999; g.god = true;
+  const m = g.movers.find((q) => q.sink); assert.ok(m, 'ステージ 1 に沈む墓土がある');
+  Object.assign(g.player, { x: m.x + 1, y: m.y + 0.01, vx: 0, vy: 0 });
+  for (let k = 0; k < 60; k++) step(g, {});
+  assert.ok(m.cy < m.y - 0.7 && m.cy > m.y - 1.0, `1 秒で ${(m.y - m.cy).toFixed(2)} 沈む`);
+  assert.ok(Math.abs(g.player.y - m.cy) < 0.02, '騎士も一緒に沈む');
+  for (let k = 0; k < 120; k++) step(g, {});
+  assert.ok(Math.abs(m.cy - (m.y - 1.6)) < 1e-6, '最大 1.6 で止まる');
+  g.player.x = 5; g.player.y = 3; g.player.onMover = -1; // 降りた（離れた地面へ）
+  for (let k = 0; k < 90; k++) step(g, {});
+  assert.ok(Math.abs(m.cy - m.y) < 1e-6, '元の高さへ戻る');
+});

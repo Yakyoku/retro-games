@@ -171,7 +171,8 @@ function settingsScreen(back) {
     items: [
       { label: 'VR の移動', kind: 'choice', get: () => S.vrMove, set: (v) => save.setSetting('vrMove', v), options: [{ value: 'step', label: '快適（ステップ）' }, { value: 'smooth', label: 'スムーズ' }] },
       { label: 'スムーズ移動の速さ', kind: 'choice', get: () => S.vrSpeed, set: (v) => save.setSetting('vrSpeed', v), options: [{ value: 0.7, label: 'ゆっくり' }, { value: 1.0, label: 'ふつう' }, { value: 1.3, label: 'はやい' }] },
-      { label: '移動中の周辺暗転', kind: 'toggle', get: () => S.vrVignette, set: (v) => save.setSetting('vrVignette', v) },
+      { label: '移動中の周辺暗転', kind: 'choice', get: () => S.vrVignetteLevel, set: (v) => save.setSetting('vrVignetteLevel', v), options: [{ value: 0, label: 'オフ' }, { value: 1, label: '弱' }, { value: 2, label: '中' }, { value: 3, label: '強' }], sub: 'スムーズ移動のとき視界の周りを暗くして酔いを抑える' },
+      { label: '座って遊ぶ（目の高さを合わせる）', kind: 'toggle', get: () => S.vrSeated, set: (v) => { save.setSetting('vrSeated', v); fitHeight(); }, sub: 'オンにすると、今の頭の高さを立ったときの目の高さ 1.55m に合わせる' },
       { label: '向きを変える角度', kind: 'choice', get: () => S.snapTurn, set: (v) => save.setSetting('snapTurn', v), options: [{ value: 30, label: '30°' }, { value: 45, label: '45°' }] },
       { label: '左利き', kind: 'toggle', get: () => S.leftHanded, set: (v) => { save.setSetting('leftHanded', v); layoutHands(); } },
       vol('master', '全体の音量'), vol('bgm', '音楽'), vol('sfx', '効果音'), vol('amb', '環境音'),
@@ -215,7 +216,14 @@ function placeAtStart(pos) {
     camera.getWorldPosition(head);
     rig.position.x += x - head.x; rig.position.z += z - head.z;
     P.x = P.bx = x; P.z = P.bz = z;
+    if (S.vrSeated) rig.position.y = Math.max(0, T.eye - camera.position.y);
   } else { yaw = P.yaw; pitch = 0; P.x = P.bx = x; P.z = P.bz = z; }
+}
+// 座って遊ぶとき: 頭の実際の高さ（rig の中の高さ）を、立ったときの目の高さに持ち上げる
+function fitHeight() {
+  if (!inXR()) return;
+  rig.position.y = S.vrSeated ? Math.max(0, T.eye - camera.position.y) : 0;
+  if (S.vrSeated) toast(`目の高さを ${T.eye}m に合わせました`);
 }
 function rotateRigAroundHead(a) {
   const head = new THREE.Vector3(); camera.getWorldPosition(head);
@@ -501,8 +509,8 @@ renderer.setAnimationLoop((now, frame) => {
     let f = headFade;
     if (stepFade.t >= 0) f = Math.max(f, 1 - Math.abs(stepFade.t / (T.stepFade / 2) - 1));
     world.setFade(f);
-    const moving = S.vrMove === 'smooth' && S.vrVignette && g && g.player.locoT > 0;
-    world.setVignette(moving ? 0.85 : 0);
+    const moving = S.vrMove === 'smooth' && g && g.player.locoT > 0;
+    world.setVignette(moving ? [0, 0.55, 0.82, 0.97][S.vrVignetteLevel | 0] : 0, S.vrVignetteLevel | 0);
     wristT += dt; if (g && (wristDirty || wristT > 0.1)) { drawWrist(simT); wristT = 0; wristDirty = false; }
     wrist.mesh.visible = !!g;
     // 手首を顔に近づけると、表示が大きくなって読みやすくなる

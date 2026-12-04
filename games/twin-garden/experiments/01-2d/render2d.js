@@ -77,6 +77,7 @@ export class Renderer2D {
       } else if (e.type === 'power') this.fx.push({ kind: 'flash', t: 0, life: 0.6, color: 'rgba(255,220,120,' });
       else if (e.type === 'plant') { const p = g.plants[e.id]; this.pops.push({ x: p.x, y: p.y - 0.4, text: `+${e.heal}`, sub: 'エネルギー', t: 0, color: '#aaffaa' }); }
       else if (e.type === 'gemsOut') this.burst(g.chest.x, g.chest.y, '#fff6b0', 50);
+      else if (e.type === 'freeze') { const b = g.blooms[e.id]; this.burst(b.x, b.y, '#bfe3ff', 40); this.pops.push({ x: b.x, y: b.y - 0.4, text: 'ストップ！', sub: '3びょう', t: 0, color: '#bfe3ff' }); this.fx.push({ kind: 'flash', t: 0, life: 0.5, color: 'rgba(150,210,255,' }); }
       else if (e.type === 'bonusHit') { this.burst(e.x, e.y, '#fff6b0', 40); this.pops.push({ x: e.x, y: e.y, text: `+${e.points}`, sub: '', t: 0 }); }
       else if (e.type === 'clear') this.fx.push({ kind: 'flash', t: 0, life: 0.8, color: 'rgba(255,255,220,' });
     }
@@ -108,6 +109,7 @@ export class Renderer2D {
     const t = this.t;
     // 植物
     for (const p of g.plants) this.drawPlant(ctx, p, t);
+    for (const b of g.blooms || []) this.drawBloom(ctx, b, t);
     // ボーナスの目印
     if (g.kind === 'bonus') this.drawBonus(ctx, g, t);
     // 演出（塗り）
@@ -127,7 +129,11 @@ export class Renderer2D {
       this.drawMush(ctx, p, m, t, { d: Math.min(dr, db), lx: Math.sign(near.x - p.x) });
     }
     // 敵
-    for (const e of g.enemies) if (e.alive) { const p = ip(e); if (e.kind === 'patrol') this.drawBeetle(ctx, p, e.h, t + e.id); else this.drawBurr(ctx, p, e.h, t + e.id); }
+    for (const e of g.enemies) if (e.alive) {
+      const p = ip(e);
+      if (e.kind === 'patrol') this.drawBeetle(ctx, p, e.h, g.freezeT > 0 ? 0 : t + e.id); else this.drawBurr(ctx, p, e.h, g.freezeT > 0 ? 0 : t + e.id);
+      if (g.freezeT > 0) this.drawFrost(ctx, p, g.freezeT, t);
+    }
     // 捕まえたもの（跳ねて消える）
     for (const gh of this.ghosts) this.drawGhost(ctx, gh, dt);
     this.ghosts = this.ghosts.filter((gh) => gh.t < 0.6);
@@ -426,6 +432,32 @@ export class Renderer2D {
         ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.beginPath(); ctx.arc(-0.03, -0.03, 0.035, 0, TAU); ctx.fill();
       } else { ctx.fillStyle = '#a6f58a'; ctx.beginPath(); ctx.ellipse(0, -0.6, 0.07, 0.11, 0, 0, TAU); ctx.fill(); }
     }
+    ctx.restore();
+  }
+
+  // 月光花（この作品のオリジナル）: 青く光る 5 枚の花びらと三日月の芯。摘むと土だけ残る
+  drawBloom(ctx, b, t) {
+    ctx.save(); ctx.translate(b.x, b.y);
+    ctx.fillStyle = '#4b3a5a'; ctx.beginPath(); ctx.ellipse(0, 0.12, 0.3, 0.13, 0, 0, TAU); ctx.fill();
+    if (b.alive) {
+      const pulse = 0.75 + 0.25 * Math.sin(t * 3);
+      const gl = ctx.createRadialGradient(0, -0.2, 0, 0, -0.2, 0.9); gl.addColorStop(0, `rgba(140,200,255,${0.55 * pulse})`); gl.addColorStop(1, 'rgba(140,200,255,0)');
+      ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(0, -0.2, 0.9, 0, TAU); ctx.fill();
+      ctx.strokeStyle = '#3d8a7a'; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.moveTo(0, 0.1); ctx.lineTo(0, -0.2); ctx.stroke();
+      ctx.translate(0, -0.25); ctx.rotate(t * 0.4);
+      for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU; ctx.fillStyle = '#9fd4ff'; ctx.beginPath(); ctx.ellipse(Math.cos(a) * 0.15, Math.sin(a) * 0.15, 0.14, 0.075, a, 0, TAU); ctx.fill(); }
+      ctx.fillStyle = '#fff6c8'; ctx.beginPath(); ctx.arc(0, 0, 0.085, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#9fd4ff'; ctx.beginPath(); ctx.arc(0.035, -0.02, 0.07, 0, TAU); ctx.fill(); // 三日月の芯
+    }
+    ctx.restore();
+  }
+
+  drawFrost(ctx, p, freezeT, t) {
+    const a = Math.min(1, freezeT / 20);
+    ctx.save(); ctx.translate(p.x, p.y);
+    ctx.fillStyle = `rgba(170,220,255,${0.35 * a})`; ctx.strokeStyle = `rgba(230,245,255,${0.9 * a})`; ctx.lineWidth = 0.04;
+    ctx.beginPath(); ctx.arc(0, -0.05, 0.5, 0, TAU); ctx.fill(); ctx.stroke();
+    for (let i = 0; i < 6; i++) { const ang = (i / 6) * TAU + t * 0.5; ctx.beginPath(); ctx.moveTo(Math.cos(ang) * 0.38, -0.05 + Math.sin(ang) * 0.38); ctx.lineTo(Math.cos(ang) * 0.5, -0.05 + Math.sin(ang) * 0.5); ctx.stroke(); }
     ctx.restore();
   }
 

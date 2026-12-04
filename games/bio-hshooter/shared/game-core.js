@@ -245,7 +245,11 @@ function playerTick(s, inp) {
       const before = p.charge;
       p.charge = Math.min(1, p.charge + 1 / CHARGE_TICKS);
       if (before < 0.18 && p.charge >= 0.18) sfx(s, 'charge');
-      if (before < 1 && p.charge >= 1) sfx(s, 'chargeFull');
+      if (before < 1 && p.charge >= 1) { sfx(s, 'chargeFull'); fx(s, 'chargestep', p.x + 1.15, p.y, 5, 'C'); }
+      else { // 手触り: 溜めの段階（Lv3〜5。Lv2 は溜め開始の音が兼ねる）が上がる瞬間に短い音と光の輪（離す時機が分かる）
+        const lb = Math.floor(before * 4.999), la = Math.floor(p.charge * 4.999);
+        if (la > lb && la >= 2 && la <= 4) { sfx(s, 'chargeStep' + (la + 1)); fx(s, 'chargestep', p.x + 1.15, p.y, la + 1, 'C'); }
+      }
     }
   } else if (s.prevFire) {
     if (p.charge >= 0.18) burst(s, Math.min(5, 1 + Math.floor(p.charge * 4.999)));
@@ -706,7 +710,7 @@ function applyShot(s, o, e, part) {
   if ((s.tick & 1) === 0) sfx(s, 'hit');
   if (o.kind === 'lance' || o.kind === 'crawl') return 'pierce';
   if (o.kind === 'rico' && o.pierce && e.dead) return 'pierce';
-  o.dead = true; fx(s, 'spark', o.x, o.y, 0.45, o.kind === 'rico' ? 'M' : 'w');
+  o.dead = true; fx(s, 'spark', o.x, o.y, 0.62, o.kind === 'rico' ? 'M' : 'w'); // 手触り: 命中の火花を一回り大きく
   return 'stop';
 }
 

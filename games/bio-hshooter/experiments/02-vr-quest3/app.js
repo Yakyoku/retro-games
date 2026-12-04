@@ -172,6 +172,7 @@ function onEvents(s) {
     else if (e.t === 'sfx' && (e.id === 'death')) haptic(1, 250);
     else if (e.t === 'sfx' && e.id === 'burst') haptic(0.25 + (e.lv || 1) * 0.12, 60 + (e.lv || 1) * 25);
     else if (e.t === 'sfx' && e.id === 'podAttach') haptic(0.3, 30);
+    else if (e.t === 'sfx' && /^chargeStep/.test(e.id)) haptic(0.15, 18);
   }
   ev.length = 0;
   if (s.score > hi) hi = s.score;

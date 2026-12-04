@@ -256,6 +256,9 @@ games/bio-hshooter/
 - 2026-12-05 04:30 自走 9 回目（画面の見やすさ 6→7）: 敵弾は形 0（芯を白く塗る）＋ブルームでほぼ白い点だった。丸い弾に赤紫の輪（形 2、幅 0.78w）、
   針の弾は形 4（芯も色を保つ）に。敵弾の後ろに暗い影（darkSB に形 3、直径 r×6.4・針 1.1u、flame と beam は除く）。
   確認は eval で敵弾を同じ位置に 25 発置き（速度 0）、影なし版は drawBullets を包んで bulletHalo を空にして撮り比べ（scratchpad/inj.js）
+- 2026-12-05 04:50 自走 10 回目（操作感・手触り 6→7）: 溜め撃ちの Lv は 1+floor(charge×4.999) なので Lv5 は charge 0.8 で届き、満タン（1.0）より前。
+  Lv3〜5 に上がる瞬間に効果音 chargeStep3/4/5（FM、82/87/92＋99）と fx 'chargestep'（機首の光の輪、溜めの点光源を一瞬強める）。Lv2 は溜め開始の音が兼ねる。
+  VR は chargeStep で軽い振動。通常弾の板 0.95×0.3→1.15×0.36、命中の火花 0.45→0.62
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |
@@ -272,7 +275,7 @@ games/bio-hshooter/
 | 面 | GLASS REEF / VEIN CATHEDRAL / GRAVEN ARK（巨大艦 1 隻で 1 面）/ HEART OF THE BLOOM | 硝子の礁 / 脈の聖堂 / 墓標の方舟 / 花芯 |
 | 曲 | 虚空の開花（タイトル）, 硝子の礁, 脈の聖堂, 墓標の方舟, 花芯, 開く花弁（ボス）, 虚空の花芯（最終）, WILT（面クリア）, SILENCE（ゲームオーバー）, ASH DAWN（エンディング） | すべて新規作曲（shared/audio/songs.js） |
 | 音色 | GRIT BASS, VOID PAD, GLASS BELL, IRON HORN, HOLLOW ORGAN, THORN PLUCK, CHOIR OF HUSKS, DEEP SINE, CHITIN CLAV, COLD STRINGS, RUST LEAD, TINE PIANO, ABYSS DRONE, SPORE STAB ＋効果音用 5 | shared/audio/patches.js |
-| 効果音 | 32 種（sound-test.html で一覧） | shared/audio/sfx.js |
+| 効果音 | 37 種（メニュー音を含む。sound-test.html で一覧） | shared/audio/sfx.js |
 詳しい説明文は shared/lore.js（ギャラリーに表示）。
 
 ## 調整値

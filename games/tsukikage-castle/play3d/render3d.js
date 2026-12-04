@@ -352,7 +352,7 @@ export class Renderer3D {
       this.stageGroup.add(o);
     }
     // 移動床
-    this.moverMeshes = g.movers.map((m) => { const mm = new THREE.Mesh(new THREE.BoxGeometry(m.w, 0.45, 1.6), new THREE.MeshStandardMaterial({ color: m.crumble ? 0x8a8496 : m.blink ? 0x7a5ad0 : this.th.plat, roughness: m.crumble ? 1 : 0.8, emissive: m.blink ? 0x2a1460 : 0x000000 })); mm.geometry.translate(m.w / 2, -0.225, -0.2); mm.castShadow = mm.receiveShadow = true; this.stageGroup.add(mm); return mm; });
+    this.moverMeshes = g.movers.map((m) => { const mm = new THREE.Mesh(new THREE.BoxGeometry(m.w, 0.45, 1.6), new THREE.MeshStandardMaterial({ color: m.sink ? 0x4a3828 : m.crumble ? 0x8a8496 : m.blink ? 0x7a5ad0 : this.th.plat, roughness: m.crumble ? 1 : 0.8, emissive: m.blink ? 0x2a1460 : 0x000000 })); mm.geometry.translate(m.w / 2, -0.225, -0.2); mm.castShadow = mm.receiveShadow = true; this.stageGroup.add(mm); return mm; });
     // 炎の柱（光る円柱）
     this.jetMeshes = g.jets.map((j) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.4, j.h, 10, 1, true), new THREE.MeshBasicMaterial({ color: 0xffa040, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false })); m.geometry.translate(0, j.h / 2, 0); m.position.set(j.x + 0.5, j.y, 0); this.stageGroup.add(m); return m; });
   }

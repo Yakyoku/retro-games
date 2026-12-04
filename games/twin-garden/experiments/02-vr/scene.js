@@ -172,7 +172,9 @@ export class Renderer3D {
     while (this.mush.length < nm) { const m = M.makeMush(this.mush.length); this.mush.push(m); this.layer.add(m); }
     const ne = g ? g.enemies : [];
     for (const e of this.enemies) this.layer.remove(e);
-    this.enemies = ne.map((e) => { const o = e.kind === 'patrol' ? M.makeBeetle() : M.makeBurr(); this.layer.add(o); return o; });
+    this.enemies = ne.map((e) => { const o = e.kind === 'patrol' ? M.makeBeetle() : M.makeBurr(); const f = M.makeFrost(); o.add(f); o.userData.frost = f; this.layer.add(o); return o; });
+    for (const b of this.blooms || []) this.layer.remove(b);
+    this.blooms = (g ? g.blooms : []).map((b) => { const o = M.makeBloom(); o.position.set(b.x - 12, 0, b.y - 9); this.layer.add(o); return o; });
     const np = g ? g.plants.length : 0;
     while (this.plants.length < np) { const p = M.makePlant(); this.plants.push(p); this.layer.add(p); }
     this.plants.forEach((p, i) => { p.visible = i < np; if (p.visible) p.position.set(g.plants[i].x - 12, 0, g.plants[i].y - 9); });
@@ -276,9 +278,13 @@ export class Renderer3D {
         ip(e, tmp);
         o.position.set(tmp.x - 12, 0, tmp.y - 9);
         o.rotation.y = -e.h + Math.PI / 2;
+        o.userData.frost.visible = g.freezeT > 0;
+        if (g.freezeT > 0) return; // 止まっている間は動かない
         if (e.kind === 'patrol') o.userData.body.position.y = Math.abs(Math.sin(t * 14 + i)) * 0.03;
         else { o.userData.spikes.rotation.y = t * 2.4; o.userData.spikes.rotation.x = t * 1.3; o.userData.body.position.y = Math.sin(t * 6 + i) * 0.05; }
       });
+      // 月光花
+      (this.blooms || []).forEach((o, i) => { const b = g.blooms[i]; if (!b) return; o.userData.sprout.visible = b.alive; o.userData.halo.visible = b.alive; o.userData.halo.material.opacity = 0.18 + 0.08 * Math.sin(t * 3); if (b.alive) o.userData.flower.rotation.y = t * 0.4; });
       // 植物
       this.plants.forEach((o, i) => {
         const p = g.plants[i]; if (!p) return;

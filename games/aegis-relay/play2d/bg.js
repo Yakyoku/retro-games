@@ -26,8 +26,8 @@ export function createBackdrop(R) {
   const warp = (() => { const r = rng(88); return Array.from({ length: 46 }, () => ({ x: r() * W, y: r() * H, v: 0.6 + r() * 0.8, l: 0.5 + r(), w: 0.5 + r() })); })();
 
   function bakeCommon() {
-    if (bakedK === R.K) return; bakedK = R.K;
-    const K = R.K;
+    if (bakedK === R.BK) return; bakedK = R.BK;
+    const K = R.BK;
     for (const s of starSpr || []) freeCanvas(s); for (const s of flareSpr || []) freeCanvas(s); freeCanvas(streakSpr);
     // 星の粒（色 5 × 大きさ 2）と光条つきの星（色 5）
     starSpr = [];
@@ -78,7 +78,7 @@ export function createBackdrop(R) {
   }
 
   function* bakeNebula(e) {
-    const NK = Math.min(R.K, R.low ? 1.5 : 2.25), w = Math.round(W * NK), h = Math.round(SKYH * NK);
+    const NK = Math.min(R.BK, R.low ? 1.5 : 2.25), w = Math.round(W * NK), h = Math.round(SKYH * NK);
     const cv = makeCanvas(w, h), c = cv.getContext('2d', { alpha: false }), CH = 12, s = (NT * 2) / h;
     const [s0, s1, s2] = e.pal.sky, [A, B, C] = e.pal.neb; let seed = 12345 + e.area * 977;
     const off = e.area * 61.7;
@@ -107,7 +107,7 @@ export function createBackdrop(R) {
   }
 
   function* bakePlanet(e) {
-    const P = e.pal.art.planet, PK = Math.min(R.K, R.low ? 2 : 4);
+    const P = e.pal.art.planet, PK = Math.min(R.BK, R.low ? 2 : 4);
     const extR = P.ring ? P.ring.r1 * 1.06 : P.type === 'star' ? 2.6 : 1.22, size = Math.ceil(P.R * 2 * extR * PK);
     const tmp = makeCanvas(size, size), tc = tmp.getContext('2d'), hs = e.pal.hs;
     const c0 = hueShift(hexRgb(P.c[0]), hs), c1 = hueShift(hexRgb(P.c[1]), hs), c2 = hueShift(hexRgb(P.c[2]), hs), at = hueShift(hexRgb(P.atmo), hs);
@@ -169,7 +169,7 @@ export function createBackdrop(R) {
 
   // 遠景の浮遊岩（暗いシルエット＋左上のかすかな縁光）
   function bakeRocks(e) {
-    const K = Math.min(R.K, 4), th = e.pal.th, dark = mix3(e.pal.sky[0], [0, 0, 0], 0.35), mid = mix3(hueShift(hexRgb(th.side), 0), e.pal.sky[1], 0.5), rimc = mix3(hexRgb(th.landHi), e.pal.sky[2], 0.5);
+    const K = Math.min(R.BK, 4), th = e.pal.th, dark = mix3(e.pal.sky[0], [0, 0, 0], 0.35), mid = mix3(hueShift(hexRgb(th.side), 0), e.pal.sky[1], 0.5), rimc = mix3(hexRgb(th.landHi), e.pal.sky[2], 0.5);
     e.rocks = [0, 1, 2, 3, 4, 5].map((i) => {
       const r = rng(i * 17 + 5), ext = 16, cv = makeCanvas(ext * 2 * K, ext * 2 * K), c = cv.getContext('2d'); c.setTransform(K, 0, 0, K, ext * K, ext * K);
       const n = 9 + Math.floor(r() * 4), pts = []; for (let k = 0; k < n; k++) { const a = (k / n) * TAU, rad = (7 + r() * 6) * (1 + 0.25 * Math.sin(a * 2 + i)); pts.push([Math.cos(a) * rad * 1.15, Math.sin(a) * rad * 0.8]); }
@@ -187,7 +187,7 @@ export function createBackdrop(R) {
   // エリアの空を用意する（まだなら焼き始める）。次のエリアの先読みにも使う
   function ensure(area, loop, keep) {
     bakeCommon();
-    const k = area + '|' + loop + '|' + R.K.toFixed(3) + (R.low ? 'L' : ''); let e = cache.get(k);
+    const k = area + '|' + loop + '|' + R.BK.toFixed(3) + (R.low ? 'L' : ''); let e = cache.get(k);
     if (!e) {
       e = { k, area, loop, neb: null, planet: null, fade: 0, pal: palette(area, loop) };
       for (const [k2, e2] of cache) if (cache.size >= 2 && e2 !== keep) { freeEntry(e2); cache.delete(k2); }

@@ -44,6 +44,8 @@ export const C = {
   mushWanderSpeed: 0.35, mushWanderRadius: 0.6,
 
   bonusSec: 20,
+  freezeSec: 3,          // 月光花を囲むと敵が止まる時間（秒）
+  bloomRegrowSec: 30,    // 月光花がまた咲くまで（秒）
 };
 
 export const DIFFICULTY = {

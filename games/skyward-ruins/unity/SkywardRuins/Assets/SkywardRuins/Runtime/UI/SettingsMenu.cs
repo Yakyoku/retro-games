@@ -44,7 +44,7 @@ namespace SkywardRuins
             var p = new MenuPage { title = "音のプレビュー", footer = () => "選ぶと鳴ります（曲はもう一度選ぶと停止）", onCancel = () => { if (AudioDirector.Instance != null) AudioDirector.Instance.PlayBgm(null); UIRoot.Instance.menu.Back(); } };
             (string cue, string label, bool bgm)[] list =
             {
-                ("bgm_play", "曲：プレイ中", true), ("bgm_fortress", "曲：要塞戦", true), ("jingle_start", "開始", false), ("air_fire", "対空発射", false), ("ground_fire", "対地発射", false),
+                ("bgm_play", "曲：プレイ中", true), ("bgm_water", "曲：水辺", true), ("bgm_dunes", "曲：砂丘・終盤", true), ("bgm_fortress", "曲：要塞戦", true), ("jingle_start", "開始", false), ("air_fire", "対空発射", false), ("ground_fire", "対地発射", false),
                 ("bomb_land", "着弾", false), ("air_kill", "空中敵撃破", false), ("ground_kill", "地上物撃破", false), ("player_hit", "自機被弾", false), ("fortress_warn", "要塞接近", false),
                 ("fortress_destroyed", "要塞撃破", false), ("obelisk_reveal", "隠し対象の発見", false), ("extend", "残機追加", false), ("jingle_gameover", "ゲームオーバー", false),
             };

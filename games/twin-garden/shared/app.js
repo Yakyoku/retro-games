@@ -160,7 +160,7 @@ export class App {
     this.game.latch = [true, true]; // 復帰時に押しっぱなしのキーで勝手に動かない
     this.audio.resume();
     const ps = this.pausedSong;
-    if (ps && ['meadow', 'dusk', 'moon', 'bonus', 'power'].includes(ps.name)) this.audio.playSong(ps.name, true, ps.beat);
+    if (ps && ['meadow', 'dusk', 'moon', 'bonus', 'power'].includes(ps.name)) this.audio.playSong(ps.name, true, ps.beat, ps.tempo);
     this.pausedSong = null;
     this.emitChange('resume');
   }

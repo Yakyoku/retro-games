@@ -771,7 +771,12 @@ function handleEvents(evs) {
     if (ev.type === 'zone') showMsg(`${ev.lo}〜${ev.hi}F ${ev.name}`, 3.5, '#ffd36b');
     if (ev.type === 'needDocs') showMsg(`書類があと ${ev.left} 件：${ev.floors.map((f) => f + 'F').join('・')}`, 3, '#e0414f');
     if (ev.type === 'doc') showMsg(ev.got === ev.total ? '書類をすべて回収！ 1 階の出口へ' : `書類 ${ev.got}/${ev.total}　+${ev.pts}`, 2.5, '#ffd36b');
-    if (ev.type === 'kill') { const m = enemyModels.get(ev.id); spark(new THREE.Vector3(ev.x, ev.y + 1.2, m ? m.z : 0), 0xffd27a, 14); }
+    if (ev.type === 'kill') {
+      const m = enemyModels.get(ev.id); spark(new THREE.Vector3(ev.x, ev.y + 1.2, m ? m.z : 0), 0xffd27a, ev.combo >= 2 ? 22 : 14);
+      // 倒れる向き: 撃った人（頭の位置）から離れる方向へ吹き飛ぶ。蹴り・照明・かごは強め
+      if (m) { const hp = camera.getWorldPosition(new THREE.Vector3()); const dx = ev.x - hp.x, dz = m.z - hp.z; const d = Math.hypot(dx, dz) || 1;
+        const pow = ev.cause === 'shot' ? 0.7 : 1.15; m.kb = { dx: dx / d * pow, dz: dz / d * pow, t: 0, spin: (Math.random() < 0.5 ? -1 : 1) * (0.35 + Math.random() * 0.3) }; }
+    }
     if (ev.type === 'lightCrash') spark(new THREE.Vector3(ev.x, level(ev.floor) + 0.1, 0), 0xd8f2ff, 18);
     if (ev.type === 'miss') { const s = hands[gunHandName()]; const h = s && s.src && s.src.gamepad && s.src.gamepad.hapticActuators; if (h && h[0]) h[0].pulse(0.8, 200); }
     if (ev.type === 'respawn') { setFade(1); fadeV = 1; setTimeout(() => setFade(0), 150); }
@@ -799,7 +804,16 @@ function updateEnemies(dt, t) {
     m.z += ((nearCover ? -1.15 : 0) - m.z) * Math.min(1, dt * 3);
     const st = enemyAnimState(e, game, t);
     const kind = st.kind;
-    m.update(e.x, e.y, m.z, st, dt);
+    // 被弾ののけぞり・撃破の吹き飛び（見た目だけの移動。ゲームの位置は変えない）
+    let ox = 0, oz = 0, oy = 0;
+    if (m.kb && kind === 'dead') {
+      m.kb.t = e.deadT || 0; const u = Math.min(1, m.kb.t / 0.45); const ease = 1 - (1 - u) * (1 - u);
+      ox = m.kb.dx * ease; oz = Math.max(-1.6 - m.z, Math.min(0.9 - m.z, m.kb.dz * ease)); // 建物の奥行きの中に収める
+      oy = Math.sin(Math.min(1, m.kb.t / 0.3) * Math.PI) * 0.18;
+    } else if (kind !== 'dead') m.kb = null;
+    m.update(e.x + ox, e.y + oy, m.z + oz, st, dt);
+    m.root.rotation.y = m.kb ? m.kb.spin * Math.min(1, m.kb.t / 0.45) : 0;
+    if (!m.kb && st.hitT != null && st.hitT < 0.25) { const k = 1 - st.hitT / 0.25; m.root.rotation.z = -Math.sign(e.dir || 1) * 0.25 * k * k; } else m.root.rotation.z = 0;
     m.setBrightness(lampLight(game, Math.max(1, Math.min(game.stage.floors, ef)), e.x, e.y + 1.2, m.z) * 0.9);
     m.setVisor(e.state === 'windup' ? 1 - Math.max(0, e.t) / game.D.windup : 0);
     m.root.visible = !(kind === 'dead' && e.deadT > 1.0 && Math.floor(e.deadT * 16) % 2);
@@ -877,5 +891,5 @@ function debugInfo() {
   const i = renderer.info.render;
   d.textContent = `fps ${fps.toFixed(1)} frame ${frameMs.toFixed(2)}ms calls ${i.calls} tris ${i.triangles}\nmode ${mode} state ${state} xr-fb ${xrFramebuffer() || '-'} rates ${xrInfo.rates || '-'}\nfloor ${game ? game.playerFloor : '-'} enemies ${game ? game.enemies.length : 0}`;
 }
-window.__ns = { teleportTo: (x, z = 0) => doTeleport(x, z), get game() { return game; }, get projectiles() { return projectiles.length; }, get state() { return state; }, get mode() { return mode; }, renderer, scene, camera, dolly, enterFlat, startRun, audio, setYaw: (y, p = 0) => { yaw = y; pitch = p; } };
+window.__ns = { get enemyModels() { return enemyModels; }, teleportTo: (x, z = 0) => doTeleport(x, z), get game() { return game; }, get projectiles() { return projectiles.length; }, get state() { return state; }, get mode() { return mode; }, renderer, scene, camera, dolly, enterFlat, startRun, audio, setYaw: (y, p = 0) => { yaw = y; pitch = p; } };
 $('#loading').hidden = true;

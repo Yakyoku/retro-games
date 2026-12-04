@@ -588,7 +588,18 @@ export class Renderer2D {
     this.parts = this.parts.filter((p) => p.life < p.max);
   }
 
+  // 同じ場所に出たばかりの文字があれば、上へずらして重ねない
+  stackPops() {
+    for (let i = 1; i < this.pops.length; i++) {
+      const p = this.pops[i];
+      if (p.stacked) continue;
+      p.stacked = true;
+      for (let j = 0; j < i; j++) { const q = this.pops[j]; if (q.t < 0.8 && Math.abs(q.x - p.x) < 1.6 && Math.abs(q.y - p.y) < 0.9) p.y = q.y - 1.0; }
+    }
+  }
+
   drawPops(ctx, dt) {
+    this.stackPops();
     ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     for (const p of this.pops) {
       p.t += dt;

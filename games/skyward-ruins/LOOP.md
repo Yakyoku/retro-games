@@ -5,6 +5,9 @@
 2. `web/progress.json` を読み、**いちばん低い観点**を 1 つ選ぶ。同点なら表の上にある方。
    ただし `blocked` に書いた「Unity のライセンスが無いと上げられない観点」（play2d・play3d・ui・stability・release）は、
    `webgl/` に Unity 成果物が無い間は飛ばして、次に低い観点を選ぶ。
+   さらに、各観点の `claudeCap`（Claude だけで確かめて上げられる上限）に達している観点も飛ばす。
+   全観点が上限に達していたら、何も変えずに「上限に到達・利用者の確認待ち（Unity ライセンス／週末の実機確認）」と短く報告して終わる。
+   利用者から週末の実機確認の結果が届いたら、その内容で claudeCap を見直す。
 3. その観点の「10 点に上げる具体策」から、1 回（約 25 分）で終わる改善を 1 つ実装する。
 4. **実際に動かして確かめる**：素材を再生成（`node tools/gen-sprites.mjs` など）→ `cd core-tests && dotnet run`（209 項目以上が合格）→
    `dotnet bin/Debug/net8.0/CoreTests.dll preview ../tools/preview/sim` → `node tools/compose-frames.mjs` / `node tools/preview-models.mjs` で画面を撮り、画像を目で見る。

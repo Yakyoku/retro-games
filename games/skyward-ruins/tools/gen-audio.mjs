@@ -56,6 +56,12 @@ const expDecay = k => (t) => Math.exp(-t * k);
 const pluck = (a, k) => (t) => (t < a ? t / a : Math.exp(-(t - a) * k));
 
 function normalize(b, peakDb = -3) { let p = 0; for (const v of b) p = Math.max(p, Math.abs(v)); const g = p > 0 ? Math.pow(10, peakDb / 20) / p : 1; for (let i = 0; i < b.length; i++) b[i] *= g; return p; }
+function loudness(b, rmsDb, peakDb) {
+  let ss = 0, p = 0; for (const v of b) { ss += v * v; p = Math.max(p, Math.abs(v)); }
+  const rms = Math.sqrt(ss / b.length); let g = Math.pow(10, rmsDb / 20) / rms;
+  if (p * g > Math.pow(10, peakDb / 20)) g = Math.pow(10, peakDb / 20) / p;   // ピークの上限は守る
+  for (let i = 0; i < b.length; i++) b[i] *= g;
+}
 function fadeEdges(b, ms = 3) { const n = Math.floor(ms / 1000 * SR); for (let i = 0; i < n && i < b.length; i++) { b[i] *= i / n; b[b.length - 1 - i] *= i / n; } }
 function wav(name, b) {
   const data = Buffer.alloc(b.length * 2); for (let i = 0; i < b.length; i++) data.writeInt16LE(Math.max(-32767, Math.min(32767, Math.round(b[i] * 32767))), i * 2);
@@ -64,27 +70,30 @@ function wav(name, b) {
 }
 
 const meta = {};
-function sfx(name, sec, fn, opt = {}) { const b = buf(sec); fn(b); fadeEdges(b, opt.loop ? 0 : 2); normalize(b, opt.peak ?? -3); wav(name, b); meta[name] = { loop: !!opt.loop, gain: opt.gain ?? 1, priority: opt.priority ?? 5, maxVoices: opt.maxVoices ?? 2, cooldown: opt.cooldown ?? 0.03, spatial: !!opt.spatial, len: +(b.length / SR).toFixed(3), desc: opt.desc || '' }; }
+function sfx(name, sec, fn, opt = {}) { const b = buf(sec); fn(b); fadeEdges(b, opt.loop ? 0 : 2); normalize(b, opt.peak ?? -3); wav(name, b); meta[name] = { loop: !!opt.loop, gain: opt.gain ?? 1, priority: opt.priority ?? 5, maxVoices: opt.maxVoices ?? 2, cooldown: opt.cooldown ?? 0.03, spatial: !!opt.spatial, pitchJitter: opt.pitchJitter ?? 0, len: +(b.length / SR).toFixed(3), desc: opt.desc || '' }; }
 
 // ---------- 効果音 ----------
 // 対空発射：明るく短い「ピュッ」。高い矩形の急下降＋倍音の薄い重ね（連射で耳が疲れないよう 70ms）
 sfx('air_fire', 0.075, b => { tone(b, 0, 0.07, x => 1900 - 1100 * x, 'pulse25', 0.7, pluck(0.002, 40)); tone(b, 0, 0.05, x => 3800 - 2000 * x, 'tri', 0.18, pluck(0.001, 60)); },
-  { gain: 0.42, priority: 3, maxVoices: 3, cooldown: 0.05, desc: '対空発射（高い矩形の急下降）' });
+  { pitchJitter: 0.04, gain: 0.42, priority: 3, maxVoices: 3, cooldown: 0.05, desc: '対空発射（高い矩形の急下降）' });
 // 対地発射：低く柔らかい「ヒュー」。下降する三角波＋ごく弱い風切りノイズ。対空と音域・長さで明確に区別
 sfx('ground_fire', 0.30, b => { tone(b, 0, 0.29, x => 620 - 380 * x, 'hollow', 0.7, adsr(0.01, 0.05, 0.75, 0.08)); noise(b, 0, 0.28, 0.12, adsr(0.02, 0.05, 0.5, 0.1), 6000, false, 0.25); },
-  { gain: 0.5, priority: 4, maxVoices: 2, cooldown: 0.1, desc: '対地発射（下降する柔らかい笛音）' });
+  { pitchJitter: 0.03, gain: 0.5, priority: 4, maxVoices: 2, cooldown: 0.1, desc: '対地発射（下降する柔らかい笛音）' });
 // 着弾：短い低い衝撃（地面を叩く）
 sfx('bomb_land', 0.22, b => { noise(b, 0, 0.21, 0.9, pluck(0.002, 20), x => 3000 - 2200 * x, false, 0.18); tone(b, 0, 0.12, x => 140 - 70 * x, 'bass', 0.6, pluck(0.002, 28)); },
-  { gain: 0.55, priority: 4, maxVoices: 3, spatial: true, desc: '爆撃の着弾（低い衝撃）' });
+  { pitchJitter: 0.06, gain: 0.55, priority: 4, maxVoices: 3, spatial: true, desc: '爆撃の着弾（低い衝撃）' });
 // 空中敵撃破：金属がはじける高めの破裂音
 sfx('air_kill', 0.34, b => { noise(b, 0, 0.33, 0.85, pluck(0.001, 11), x => 14000 - 9000 * x, false, 0.6); tone(b, 0, 0.18, x => 1300 - 1000 * x, 'saw', 0.3, pluck(0.001, 18)); },
-  { gain: 0.6, priority: 6, maxVoices: 3, spatial: true, desc: '空中敵撃破（高めの金属破裂）' });
+  { pitchJitter: 0.07, gain: 0.6, priority: 6, maxVoices: 3, spatial: true, desc: '空中敵撃破（高めの金属破裂）' });
 // 強化敵への命中（壊れない）
 sfx('armor_hit', 0.09, b => { tone(b, 0, 0.08, 2600, 'bell', 0.6, pluck(0.001, 45)); noise(b, 0, 0.05, 0.3, pluck(0.001, 70), 12000, true, 0.7); },
-  { gain: 0.4, priority: 3, maxVoices: 2, cooldown: 0.06, spatial: true, desc: '装甲への命中・シャードに弾かれる' });
+  { pitchJitter: 0.08, gain: 0.4, priority: 3, maxVoices: 2, cooldown: 0.06, spatial: true, desc: '装甲への命中・シャードに弾かれる' });
 // 地上物撃破：低く長い爆発（空中撃破より暗く重い）
 sfx('ground_kill', 0.60, b => { noise(b, 0, 0.58, 1.0, pluck(0.002, 6), x => 5000 - 4300 * x, false, x => 0.35 - 0.25 * x); tone(b, 0, 0.3, x => 110 - 60 * x, 'bass', 0.55, pluck(0.002, 9)); },
-  { gain: 0.66, priority: 6, maxVoices: 3, spatial: true, desc: '地上物撃破（低い爆発）' });
+  { pitchJitter: 0.05, gain: 0.66, priority: 6, maxVoices: 3, spatial: true, desc: '地上物撃破（低い爆発）' });
+// ヤツカド（強化空中敵）の撃破：装甲板が順に割れ落ちる金属音＋重い破裂。通常の空中撃破より長く低い
+sfx('heavy_kill', 0.9, b => { [1500, 1180, 940, 760].forEach((f, k) => tone(b, k * 0.07, 0.35, f, 'bell', 0.45, expDecay(9))); noise(b, 0, 0.85, 0.9, pluck(0.002, 5), x => 9000 - 7500 * x, false, x => 0.55 - 0.4 * x); tone(b, 0.02, 0.5, x => 220 * Math.pow(0.4, x), 'bass', 0.5, expDecay(5)); },
+  { pitchJitter: 0.03, gain: 0.72, priority: 7, maxVoices: 2, spatial: true, desc: 'ヤツカドの撃破（装甲板が割れ落ちる）' });
 // 自機被弾：長い崩落音。下降音＋ザラついたノイズが段階的に暗くなる
 sfx('player_hit', 1.5, b => { noise(b, 0, 1.45, 1.0, expDecay(2.6), x => 9000 * Math.pow(1 - x, 2) + 400, false, x => 0.7 - 0.6 * x); tone(b, 0, 1.0, x => 900 * Math.pow(0.15, x), 'saw', 0.4, expDecay(3)); for (let k = 0; k < 4; k++) noise(b, 0.25 + k * 0.22, 0.25, 0.4, pluck(0.002, 14), 2500, false, 0.3); },
   { gain: 0.85, priority: 10, maxVoices: 1, desc: '自機被弾（下降音と崩落ノイズ）' });
@@ -110,7 +119,7 @@ sfx('core_clang', 0.3, b => { tone(b, 0, 0.29, 1180, 'bell', 0.6, expDecay(14));
 sfx('fortress_destroyed', 2.6, b => { for (let k = 0; k < 7; k++) noise(b, k * 0.22, 0.7, 0.75, pluck(0.002, 5), x => 6000 - 4500 * x, false, 0.35); noise(b, 0, 2.5, 0.8, expDecay(1.2), x => 2500 - 2200 * x, false, 0.15); tone(b, 0, 1.8, x => 220 * Math.pow(0.25, x), 'bass', 0.6, expDecay(1.6)); },
   { gain: 0.9, priority: 10, maxVoices: 1, desc: '要塞撃破（連鎖爆発）' });
 sfx('enemy_fire', 0.06, b => tone(b, 0, 0.055, x => 700 + 300 * x, 'tri', 0.6, pluck(0.002, 50)),
-  { gain: 0.22, priority: 2, maxVoices: 2, cooldown: 0.08, spatial: true, desc: '敵の発射（小さく、警告として聞き取れる程度）' });
+  { pitchJitter: 0.05, gain: 0.22, priority: 2, maxVoices: 2, cooldown: 0.08, spatial: true, desc: '敵の発射（小さく、警告として聞き取れる程度）' });
 sfx('ui_move', 0.05, b => tone(b, 0, 0.045, 1320, 'pulse50', 0.5, pluck(0.001, 60)), { gain: 0.35, priority: 1, desc: 'メニュー移動' });
 sfx('ui_select', 0.16, b => { tone(b, 0, 0.07, 990, 'pulse25', 0.5, adsr(0.002, 0.02, 0.8, 0.02)); tone(b, 0.07, 0.08, 1480, 'pulse25', 0.5, adsr(0.002, 0.02, 0.8, 0.03)); }, { gain: 0.4, priority: 1, desc: 'メニュー決定' });
 
@@ -123,7 +132,7 @@ function song(name, bpm, bars, parts, opt = {}) {
   for (let L = 0; L < loops; L++) parts(b, L * loopLen, beat);
   let out = b;
   if (opt.loop) { const n = Math.round(loopLen * SR); out = b.slice(n, n * 2); }
-  normalize(out, opt.peak ?? -4);
+  if (opt.loop) loudness(out, -19, -1.5); else normalize(out, opt.peak ?? -4);   // ループ曲は聞こえの大きさ（RMS）をそろえ、エリアの切替で音量が跳ねないように
   wav(name, out);
   meta[name] = { loop: !!opt.loop, gain: opt.gain ?? 0.6, priority: 0, maxVoices: 1, cooldown: 0, spatial: false, len: +(out.length / SR).toFixed(3), bpm, bars, desc: opt.desc || '' };
 }

@@ -6,6 +6,7 @@
   "maxVoices": 3,
   "cooldown": 0.05,
   "spatial": false,
+  "pitchJitter": 0.04,
   "len": 0.075,
   "desc": "対空発射（高い矩形の急下降）"
  },
@@ -16,6 +17,7 @@
   "maxVoices": 2,
   "cooldown": 0.1,
   "spatial": false,
+  "pitchJitter": 0.03,
   "len": 0.3,
   "desc": "対地発射（下降する柔らかい笛音）"
  },
@@ -26,6 +28,7 @@
   "maxVoices": 3,
   "cooldown": 0.03,
   "spatial": true,
+  "pitchJitter": 0.06,
   "len": 0.22,
   "desc": "爆撃の着弾（低い衝撃）"
  },
@@ -36,6 +39,7 @@
   "maxVoices": 3,
   "cooldown": 0.03,
   "spatial": true,
+  "pitchJitter": 0.07,
   "len": 0.34,
   "desc": "空中敵撃破（高めの金属破裂）"
  },
@@ -46,6 +50,7 @@
   "maxVoices": 2,
   "cooldown": 0.06,
   "spatial": true,
+  "pitchJitter": 0.08,
   "len": 0.09,
   "desc": "装甲への命中・シャードに弾かれる"
  },
@@ -56,8 +61,20 @@
   "maxVoices": 3,
   "cooldown": 0.03,
   "spatial": true,
+  "pitchJitter": 0.05,
   "len": 0.6,
   "desc": "地上物撃破（低い爆発）"
+ },
+ "heavy_kill": {
+  "loop": false,
+  "gain": 0.72,
+  "priority": 7,
+  "maxVoices": 2,
+  "cooldown": 0.03,
+  "spatial": true,
+  "pitchJitter": 0.03,
+  "len": 0.9,
+  "desc": "ヤツカドの撃破（装甲板が割れ落ちる）"
  },
  "player_hit": {
   "loop": false,
@@ -66,6 +83,7 @@
   "maxVoices": 1,
   "cooldown": 0.03,
   "spatial": false,
+  "pitchJitter": 0,
   "len": 1.5,
   "desc": "自機被弾（下降音と崩落ノイズ）"
  },
@@ -76,6 +94,7 @@
   "maxVoices": 1,
   "cooldown": 0.03,
   "spatial": false,
+  "pitchJitter": 0,
   "len": 0.9,
   "desc": "隠し対象の出現（上昇する鐘）"
  },
@@ -86,6 +105,7 @@
   "maxVoices": 2,
   "cooldown": 0.03,
   "spatial": false,
+  "pitchJitter": 0,
   "len": 0.18,
   "desc": "出現後の命中（石の打音）"
  },
@@ -96,6 +116,7 @@
   "maxVoices": 1,
   "cooldown": 0.03,
   "spatial": false,
+  "pitchJitter": 0,
   "len": 0.8,
   "desc": "隠し対象の破壊（鐘＋砕ける音）"
  },
@@ -106,6 +127,7 @@
   "maxVoices": 1,
   "cooldown": 0.03,
   "spatial": false,
+  "pitchJitter": 0,
   "len": 0.7,
   "desc": "旗の出現"
  },
@@ -116,6 +138,7 @@
   "maxVoices": 1,
   "cooldown": 0.03,
   "spatial": false,
+  "pitchJitter": 0,
   "len": 1.2,
   "desc": "残機追加（上昇ファンファーレ）"
  },
@@ -126,6 +149,7 @@
   "maxVoices": 1,
   "cooldown": 0.03,
   "spatial": false,
+  "pitchJitter": 0,
   "len": 1.7,
   "desc": "要塞接近の警告（2 音交互）"
  },
@@ -136,6 +160,7 @@
   "maxVoices": 1,
   "cooldown": 0.03,
   "spatial": false,
+  "pitchJitter": 0,
   "len": 0.25,
   "desc": "コアが開く（上昇音）"
  },
@@ -146,6 +171,7 @@
   "maxVoices": 1,
   "cooldown": 0.03,
   "spatial": true,
+  "pitchJitter": 0,
   "len": 0.3,
   "desc": "閉じたコアに弾かれる"
  },
@@ -156,6 +182,7 @@
   "maxVoices": 1,
   "cooldown": 0.03,
   "spatial": false,
+  "pitchJitter": 0,
   "len": 2.6,
   "desc": "要塞撃破（連鎖爆発）"
  },
@@ -166,6 +193,7 @@
   "maxVoices": 2,
   "cooldown": 0.08,
   "spatial": true,
+  "pitchJitter": 0.05,
   "len": 0.06,
   "desc": "敵の発射（小さく、警告として聞き取れる程度）"
  },
@@ -176,6 +204,7 @@
   "maxVoices": 2,
   "cooldown": 0.03,
   "spatial": false,
+  "pitchJitter": 0,
   "len": 0.05,
   "desc": "メニュー移動"
  },
@@ -186,6 +215,7 @@
   "maxVoices": 2,
   "cooldown": 0.03,
   "spatial": false,
+  "pitchJitter": 0,
   "len": 0.16,
   "desc": "メニュー決定"
  },

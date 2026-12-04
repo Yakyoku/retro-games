@@ -20,9 +20,11 @@ namespace SkywardRuins
     {
         public string name; public AudioClip clip; public bool loop; public float gain = 1f; public int priority = 5;
         public int maxVoices = 2; public float cooldown = 0.03f; public bool spatial; public string description;
+        public float pitchJitter;   // 鳴らすたびに音程をこの割合だけ揺らす（同じ音の連続で耳が疲れないように）
+        public float bpm;           // 曲のテンポ（小節の頭で曲を切り替えるのに使う）
     }
     /// <summary>ゲームのイベント → 鳴らす音の対応（データで管理）。bgm を指定するとその曲へ切り替える。</summary>
-    [Serializable] public class AudioEventEntry { public EvType ev; public string cue; public string bgm; }
+    [Serializable] public class AudioEventEntry { public EvType ev; public string kind; public string cue; public string bgm; }   // kind があればその敵の種類のときだけ
 
     [CreateAssetMenu(menuName = "Skyward Ruins/Game Database")]
     public class GameDatabase : ScriptableObject

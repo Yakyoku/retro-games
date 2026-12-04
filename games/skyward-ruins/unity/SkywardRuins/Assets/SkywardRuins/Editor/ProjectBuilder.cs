@@ -258,14 +258,14 @@ namespace SkywardRuins.EditorTools
                 var i = (Dictionary<string, object>)kv.Value;
                 var clip = AssetDatabase.LoadAssetAtPath<AudioClip>($"{Root}/Audio/{kv.Key}.wav");
                 if (clip == null) throw new Exception("音がありません: " + kv.Key);
-                audio.Add(new AudioEntry { name = kv.Key, clip = clip, loop = (bool)i["loop"], gain = Convert.ToSingle(i["gain"]), priority = Convert.ToInt32(i["priority"]), maxVoices = Convert.ToInt32(i["maxVoices"]), cooldown = Convert.ToSingle(i["cooldown"]), spatial = (bool)i["spatial"], description = i.ContainsKey("desc") ? (string)i["desc"] : "" });
+                audio.Add(new AudioEntry { name = kv.Key, clip = clip, loop = (bool)i["loop"], gain = Convert.ToSingle(i["gain"]), priority = Convert.ToInt32(i["priority"]), maxVoices = Convert.ToInt32(i["maxVoices"]), cooldown = Convert.ToSingle(i["cooldown"]), spatial = (bool)i["spatial"], description = i.ContainsKey("desc") ? (string)i["desc"] : "", pitchJitter = i.ContainsKey("pitchJitter") ? Convert.ToSingle(i["pitchJitter"]) : 0f, bpm = i.ContainsKey("bpm") ? Convert.ToSingle(i["bpm"]) : 0f });
             }
             db.audio = audio.ToArray();
             var ej = (Dictionary<string, object>)MiniJson.Parse(File.ReadAllText(Root + "/Data/audio_events.json"));
             db.audioEvents = ((List<object>)ej["events"]).Select(o =>
             {
                 var d = (Dictionary<string, object>)o;
-                return new AudioEventEntry { ev = (EvType)Enum.Parse(typeof(EvType), (string)d["ev"]), cue = d.ContainsKey("cue") ? (string)d["cue"] : "", bgm = d.ContainsKey("bgm") ? (string)d["bgm"] : "" };
+                return new AudioEventEntry { ev = (EvType)Enum.Parse(typeof(EvType), (string)d["ev"]), kind = d.ContainsKey("kind") ? (string)d["kind"] : "", cue = d.ContainsKey("cue") ? (string)d["cue"] : "", bgm = d.ContainsKey("bgm") ? (string)d["bgm"] : "" };
             }).ToArray();
             db.font = AssetDatabase.LoadAssetAtPath<Font>(Root + "/Fonts/SkywardUI.ttf");
             if (db.font == null) throw new Exception("フォント Fonts/SkywardUI.ttf がありません（tools/gen-font.py）");

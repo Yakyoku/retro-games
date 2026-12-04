@@ -65,10 +65,10 @@
     document.getElementById('meta').textContent = `最終更新 ${d.updated.replace('T', ' ').replace('Z', ' UTC')}　観点 ${d.criteria.length} 個。全観点が 10 点になるまで、いちばん低い観点から改善 → 実際に動かして確認 → 採点し直しを繰り返します。`;
     document.getElementById('rows').innerHTML = d.criteria.map(c => `<tr>
       <td class="name">${esc(c.name)}</td>
-      <td data-label="点数"><span class="score ${cls(c.score)}">${c.score}</span><div class="bar"><i class="bg-${cls(c.score)}" style="width:${c.score * 10}%"></i></div></td>
+      <td data-label="点数"><span class="score ${cls(c.score)}">${c.score}</span><div style="color:var(--dim);font-size:11px">Claude だけの上限 ${c.claudeCap ?? '-'}</div><div class="bar"><i class="bg-${cls(c.score)}" style="width:${c.score * 10}%"></i></div></td>
       <td data-label="理由">${esc(c.reason)}</td>
       <td data-label="10 点に上げる具体策">${esc(c.plan)}</td></tr>`).join('');
-    document.getElementById('blocked').textContent = d.blocked;
+    document.getElementById('blocked').textContent = d.blocked + (d.claudeCapNote ? '\n\n' + d.claudeCapNote : ''); document.getElementById('blocked').style.whiteSpace = 'pre-line';
     document.getElementById('weekend').innerHTML = d.weekend.map(w => `<li>${esc(w.item)}（${esc(w.who)}）</li>`).join('');
     document.getElementById('method').textContent = d.method;
     document.getElementById('hist').innerHTML = d.history.slice().reverse().map(h => `<tr><td>${esc(h.at.replace('T', ' ').replace('Z', ''))}</td><td>${Object.values(h.scores).reduce((a, b) => a + b, 0)}</td><td>${esc(h.note)}</td></tr>`).join('');

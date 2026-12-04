@@ -22,6 +22,7 @@ export function defaults() {
     high: { easy: 0, normal: 0, hard: 0 },
     reached: { easy: 1, normal: 1, hard: 1 },  // 到達した面（1 始まり）
     practice: {},                               // 面ごとの練習の最高点（通常記録とは別）
+    stars: {},                                  // 面ごとの最高の星（1〜3。本番のみ）
     lessonsDone: 0,
   };
 }
@@ -59,6 +60,7 @@ export function sanitize(raw) {
   }
   if (raw.practice && typeof raw.practice === 'object') for (const [k, v] of Object.entries(raw.practice)) if (/^\d{1,2}$/.test(k)) d.practice[k] = Math.floor(clampNum(v, 0, 1e9, 0));
   d.lessonsDone = Math.floor(clampNum(raw.lessonsDone, 0, 3, 0));
+  if (raw.stars && typeof raw.stars === 'object') for (const [k, v] of Object.entries(raw.stars)) if (/^\d{1,2}$/.test(k)) d.stars[k] = Math.floor(clampNum(v, 0, 3, 0));
   return d;
 }
 

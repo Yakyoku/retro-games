@@ -505,6 +505,13 @@ function enemiesTick(s) {
     if (e.flash > 0) e.flash--;
     const def = e.boss ? BOSS[e.type] : ENEMY[e.type];
     def.update(e, s);
+    if (e.boss && e.parts && !e.dying) {
+      // 弱点が開いた瞬間を音と光で知らせる（4 体共通。覚えて抜ける遊びの合図）
+      const core = e.parts.find((q) => q.core);
+      const open = !!(core && core.active && !core.off);
+      if (open && !e.wkOpen) { const q = partPos(e, core); emit(s, { k: 'weakopen', x: q.x, y: q.y }); sfx(s, 'weakOpen'); }
+      e.wkOpen = open;
+    }
     if (!e.boss && !e.keep) {
       if (e.x < -4 || e.x > FIELD_W + 8 || e.y < -5 || e.y > FIELD_H + 5) e.dead = e.offscreenKill = true;
     }

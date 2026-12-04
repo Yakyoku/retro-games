@@ -2,7 +2,7 @@
 
 | 素材 | 場所 | 出典・制作方法 | 利用条件 |
 |---|---|---|---|
-| ドット絵 26 種 82 枚 | `unity/.../Art/Sprites/*.png`, `Art/sprites.json` | `tools/gen-sprites.mjs` が図形とベイヤー陰影で生成（この作品の独自デザイン） | このリポジトリの作品として利用 |
+| ドット絵 34 種（自機の傾き・敵ごとの撃破アニメを含む） | `unity/.../Art/Sprites/*.png`, `Art/sprites.json` | `tools/gen-sprites.mjs` が図形とベイヤー陰影で生成（この作品の独自デザイン） | このリポジトリの作品として利用 |
 | 3D モデル 27 点 | `unity/.../Data/models.json` → Unity の Mesh | `tools/gen-models.mjs` が多面体を組み立てて生成（独自デザイン） | 同上 |
 | 地表のドット絵 | 実行時に生成 | `Core/TerrainPainter.cs`（独自の描画規則） | 同上 |
 | 地上絵 8 図案 | `Core/Stage.cs` の `StampGlyph` | 渦巻・太陽・蛇・格子・眼・鷺・迷路・車輪を線で描く独自図案 | 同上 |

@@ -148,7 +148,19 @@ function rayEnemy(g, o, d, maxD) {
 // 狙っているもの（描画の照準・レーザーにも使う）
 export function aimInfo(g, o, d) {
   const cell = raycastCells(g, o, d, 12);
-  const en = rayEnemy(g, o, d, T.pumpRange);
+  let en = rayEnemy(g, o, d, T.pumpRange);
+  // 照準の吸着: 直接当たっていなくても、体の見かけの大きさ＋7° 以内・射程内・見通しのある敵がいれば、その敵を狙う
+  if (!en) {
+    let best = null;
+    for (const e of g.enemies) {
+      if (!e.alive || e.state === 'ghost' || e.state === 'ghostWarn' || e.state === 'pop') continue;
+      const v = [e.x - o[0], 0.75 + e.y - o[1], e.z - o[2]]; const L = Math.hypot(...v); if (L > T.pumpRange || L < 0.3) continue;
+      const cos = (v[0] * d[0] + v[1] * d[1] + v[2] * d[2]) / L;
+      const rad = 0.75 * (1 + e.inf.stage / g.diff.pumpsToPop * 0.6);
+      if (cos > Math.cos(7 * Math.PI / 180 + Math.atan(rad / L)) && (!best || cos > best.cos) && lineClear(g, o[0], o[2], e.x, e.z)) best = { e, t: L, cos, assist: true };
+    }
+    en = best;
+  }
   const enemyOk = en && (!cell || en.t < cell.t) && lineClear(g, o[0], o[2], en.e.x, en.e.z);
   const dirtOk = cell && cell.diggable && cell.t <= T.reach;
   return { cell, enemy: enemyOk ? en.e : null, enemyT: en ? en.t : null, dig: dirtOk ? cell : null, kind: enemyOk ? 'pump' : dirtOk ? 'dig' : (cell && cell.t <= T.reach ? 'hard' : 'none') };
@@ -226,7 +238,13 @@ function actions(g, input, dt) {
     else if (aim && aim.kind === 'pump') g.act = 'pump';
     else if (aim && aim.kind === 'dig') g.act = 'dig';
     else g.act = 'pump'; // 何もない方向へは空撃ち
-    if (g.act === 'pump' && g.pump.state === 'idle' && input.aim) g.pumpRay = { o: [...input.aim.o], d: [...input.aim.d] };
+    if (g.act === 'pump' && g.pump.state === 'idle' && input.aim) {
+      g.pumpRay = { o: [...input.aim.o], d: [...input.aim.d] };
+      if (aim && aim.enemy) { // 狙った敵の中心へまっすぐ撃つ（吸着した場合も当たる）
+        const e = aim.enemy, v = [e.x - input.aim.o[0], 0.75 + e.y - input.aim.o[1], e.z - input.aim.o[2]], L = Math.hypot(...v);
+        g.pumpRay.d = v.map((c) => c / L);
+      }
+    }
   }
   if (!input.trigger && g.act === 'dig') { g.act = null; g.dig = null; }
   // 掘削
@@ -254,7 +272,10 @@ function hooks(g) {
       const r = g.pumpRay; if (!r) return { hit: null, blocked: true };
       const tip = [r.o[0] + r.d[0] * len, r.o[1] + r.d[1] * len, r.o[2] + r.d[2] * len];
       g.pumpTip = tip;
-      if (tip[1] < 0 || tip[1] > T.height || isSolidAt(g.map, tip[0], tip[2])) return { hit: null, blocked: true };
+      if (tip[1] < 0 || tip[1] > T.height || isSolidAt(g.map, tip[0], tip[2])) {
+        if (isSolidAt(g.map, tip[0], tip[2])) { g.popups.push({ x: tip[0], y: tip[1] + 0.2, z: tip[2], text: '土', t: 0.4 }); g.fx.push({ kind: 'debris', x: tip[0], y: tip[1], z: tip[2], t: 0, life: 0.5 }); emit(g, 'pump-blocked'); }
+        return { hit: null, blocked: true };
+      }
       const en = rayEnemy(g, r.o, r.d, len);
       if (en) return { hit: en.e, blocked: false };
       return { hit: null, blocked: false };

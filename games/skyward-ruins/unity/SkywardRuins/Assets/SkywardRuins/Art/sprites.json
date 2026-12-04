@@ -166,5 +166,41 @@
   "fps": 20,
   "w": 7,
   "h": 7
+ },
+ "die_dart": {
+  "frames": 6,
+  "fps": 16,
+  "w": 29,
+  "h": 29
+ },
+ "die_arc": {
+  "frames": 6,
+  "fps": 16,
+  "w": 30,
+  "h": 30
+ },
+ "die_seeker": {
+  "frames": 6,
+  "fps": 16,
+  "w": 29,
+  "h": 31
+ },
+ "die_crosser": {
+  "frames": 6,
+  "fps": 16,
+  "w": 35,
+  "h": 27
+ },
+ "die_sniper": {
+  "frames": 6,
+  "fps": 16,
+  "w": 31,
+  "h": 31
+ },
+ "die_heavy": {
+  "frames": 6,
+  "fps": 16,
+  "w": 37,
+  "h": 37
  }
 }

@@ -5,7 +5,7 @@ import { RULES, DIFFICULTIES, rockScore, TUNE3D } from '../shared/config.js';
 import { makeInflate, inflateAir, inflateUpdate, makePump, pumpTick, makeScore, scoreDig, makeRockState, rockLoosen, rockTick, rockLand, rockAddKill } from '../shared/rules.js';
 import { STAGES_2D, STAGES_3D, parse2D, parse3D } from '../shared/stages.js';
 import { createGame2D, step, edgeOpen } from '../shared/game2d.js';
-import { createGame3D, step3d, tryStep, raycastCells, cellCenter, digCell } from '../shared/game3d.js';
+import { createGame3D, step3d, tryStep, raycastCells, cellCenter, digCell, aimInfo } from '../shared/game3d.js';
 
 const tick = RULES.tick;
 const run = (fn, sec) => { for (let i = 0; i < Math.round(sec / tick); i++) fn(); };
@@ -209,4 +209,18 @@ test('緊張の高まり: 一定時間で「いそげ」、残り 1 体で「の
     assert.ok(g.events.some((e) => e.type === 'last-one'), g.mode + ': last-one');
     assert.ok(Math.abs(g.tension - RULES.hurryMul * RULES.lastMul) < 1e-9);
   }
+});
+
+test('3D: 照準の吸着 — 遠くの敵を少し外して狙ってもポンプの対象になる（土の壁が手前なら掘るが優先）', () => {
+  const g = createGame3D({ difficulty: 'normal', stageIndex: 0 });
+  // 1 面 5 行目の東西の坑道 (3..11,5)。西端 (3,5) から東を見る。敵を (8,5)（約 12m 先）→ 射程内に (6,5)（約 7.2m）
+  const [ox, oz] = cellCenter(3, 5); const e = g.enemies[0]; [e.x, e.z] = cellCenter(6, 5); e.state = 'walk';
+  const yaw9 = 9 * Math.PI / 180; const o = [ox, 1.5, oz];
+  const dirTo = (dx, dy, dz) => { const L = Math.hypot(dx, dy, dz); return [dx / L, dy / L, dz / L]; };
+  const v = dirTo(e.x - ox, 0.75 - 1.5, e.z - oz);
+  const off = [v[0] * Math.cos(yaw9) - v[2] * Math.sin(yaw9), v[1], v[0] * Math.sin(yaw9) + v[2] * Math.cos(yaw9)];
+  const a = aimInfo(g, o, off);
+  assert.equal(a.kind, 'pump'); assert.equal(a.enemy, e);
+  const far = [v[0] * Math.cos(0.6) - v[2] * Math.sin(0.6), v[1], v[0] * Math.sin(0.6) + v[2] * Math.cos(0.6)];
+  assert.notEqual(aimInfo(g, o, far).enemy, e, '大きく外せば吸着しない');
 });

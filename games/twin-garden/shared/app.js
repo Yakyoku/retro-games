@@ -68,6 +68,11 @@ export class App {
     this.view.onEvents(ev, this.game);
     if (this.ui.onEvents) this.ui.onEvents(ev, this.game, this);
     for (const e of ev) {
+      // 面の星（本番のみ）を、面をクリアした時点で保存する
+      if (e.type === 'clear' && e.stars && this.game.mode === 'arcade') {
+        const st = this.store.data.stars, k = String(this.game.def.number);
+        if (e.stars > (st[k] || 0)) { st[k] = e.stars; this.store.save(); }
+      }
       if (e.type === 'gameover' || e.type === 'complete') this.finishRun(e.type);
     }
   }

@@ -682,6 +682,7 @@ export class World {
       const c = COL[ev.c] || COL.w;
       if (ev.k === 'boom') { this.parts.boom(ev.x, ev.y, ev.s, ev.c === 'big' ? [1.4, 1.2, 1.6] : c, this.lite); if (ev.s >= 0.7) this.flashAt(ev.x, ev.y, 3 + ev.s * 5, new THREE.Color(c[0], c[1], c[2]).lerp(new THREE.Color(1, 0.85, 0.6), 0.5)); }
       else if (ev.k === 'spark') this.parts.spark(ev.x, ev.y, ev.s, c);
+      else if (ev.k === 'weakopen') { for (let k = 0; k < 2; k++) this.parts.spawn({ x: ev.x, y: ev.y, z: 0.3, vx: 0, vy: 0, vz: 0, life: 0.45 + k * 0.15, t: 0, w: 1.2 + k * 0.8, h: 0, r: 2.2, g: 1.9, b: 0.9, sh: 2, drag: 1, grow: 3.2 }); this.flashAt(ev.x, ev.y, 6, 0xffe2a0); } // 弱点が開いた: 金色の輪が広がり、周りを照らす
       else if (ev.k === 'pickup') { for (let k = 0; k < 3; k++) this.parts.spawn({ x: ev.x, y: ev.y, z: 0.2, vx: 0, vy: 0, vz: 0, life: 0.35 + k * 0.1, t: 0, w: 0.6 + k * 0.45, h: 0, r: c[0] * 1.2, g: c[1] * 1.2, b: c[2] * 1.2, sh: 2, drag: 1, grow: 1.6 } /* 見やすさ: 取った光の輪が自機を隠さない大きさ */); }
     }
   }

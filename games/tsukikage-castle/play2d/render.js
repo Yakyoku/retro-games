@@ -181,7 +181,7 @@ export class Renderer2D {
     const ctx = this.wctx, F = this.field;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = '#05050a'; ctx.fillRect(0, 0, this.W, this.H);
-    if (!g || !this.def) { this.drawTitleBack(ctx); }
+    if (!g || !this.def) { this.drawTitleBack(ctx); if (this.app.screen === 'zukan') this.drawZukan(ctx); }
     else {
       if (!g.view || Math.abs(g.view.w - this.viewW) > 0.01 || Math.abs(g.view.h - this.viewH) > 0.01) setView(g, this.viewW, this.viewH);
       let cx = g.pcam.x + (g.cam.x - g.pcam.x) * alpha, cy = g.pcam.y + (g.cam.y - g.pcam.y) * alpha;
@@ -648,6 +648,27 @@ export class Renderer2D {
     // 流れる霧の帯
     for (let i = 0; i < 3; i++) { const yy = H * (0.78 + i * 0.07), off = ((this.time * (20 + i * 12)) % W); const gr = ctx.createLinearGradient(0, yy - U, 0, yy + U); gr.addColorStop(0, 'rgba(150,170,220,0)'); gr.addColorStop(0.5, `rgba(150,170,220,${0.08 + i * 0.03})`); gr.addColorStop(1, 'rgba(150,170,220,0)'); ctx.fillStyle = gr; for (const dx of [-W, 0]) { ctx.beginPath(); ctx.ellipse(off + dx + W * 0.3, yy, W * 0.45, U * 0.8, 0, 0, TAU); ctx.ellipse(off + dx + W * 0.85, yy + U * 0.2, W * 0.35, U * 0.6, 0, 0, TAU); ctx.fill(); } }
     ctx.restore();
+  }
+  // 魔物図鑑の絵: 左側に大きく。まだ倒していないものは黒い影だけ
+  drawZukan(ctx) {
+    const z = this.app.zukanEntry(), W = this.W, H = this.H;
+    ctx.fillStyle = 'rgba(2,2,10,0.55)'; ctx.fillRect(0, 0, W, H);
+    const cx = W * 0.25, base = H * 0.66, size = z.kind === 'boss' ? 4.2 : 2.4;
+    const U = (H * 0.5) / size;
+    const gr = ctx.createRadialGradient(cx, base - U * size * 0.45, 0, cx, base - U * size * 0.45, U * size * 0.9); gr.addColorStop(0, 'rgba(120,140,220,0.35)'); gr.addColorStop(1, 'rgba(120,140,220,0)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, W * 0.5, H);
+    ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.beginPath(); ctx.ellipse(cx, base, U * size * 0.32, U * 0.18, 0, 0, TAU); ctx.fill();
+    const px = Math.ceil(W * 0.5), py = Math.ceil(H * 0.8);
+    if (!this.zkCv || this.zkCv.width !== px || this.zkCv.height !== py) { this.zkCv = document.createElement('canvas'); this.zkCv.width = px; this.zkCv.height = py; }
+    const c = this.zkCv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, px, py);
+    c.setTransform(U, 0, 0, -U, cx, base - (H - py) * 0 );
+    const t = this.time;
+    try {
+      if (z.kind === 'boss') drawBoss(c, { type: z.type, st: 'idle', t: t % 2, x: 0, y: 0, x0: 0, vx: 0, vy: 0, face: 1, hitT: 0, phase: 1, hp: 1, max: 1, deadT: 0, w: 2, h: 3 }, t);
+      else drawEnemy(c, { type: z.type, st: z.type === 'ghoul' ? 'walk' : 'idle', t: t % 2, x: t * 0.6, y: 0, vx: 0, vy: 0, face: 1, hitT: 0, dead: false, deadT: 0, phase: 0.5, hp: 1, max: 1, w: 1, h: 1.5, down: false, ground: true }, t);
+    } catch (err) { void err; }
+    if (!z.seen) { c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-atop'; c.fillStyle = '#05060c'; c.fillRect(0, 0, px, py); c.globalCompositeOperation = 'source-over'; }
+    ctx.drawImage(this.zkCv, 0, 0);
+    if (!z.seen) { ctx.save(); ctx.font = `700 ${U * 1.2}px serif`; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(200,210,255,0.5)'; ctx.fillText('？', cx, base - U * size * 0.4); ctx.restore(); }
   }
   // 被弾した敵: 小さな別のキャンバスに描いて、その絵の上だけを白→赤に光らせてから重ねる（周りの背景は光らない）
   drawFlashed(ctx, x, y, face, sx, sy, k, fn) {

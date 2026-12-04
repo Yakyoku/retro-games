@@ -2,7 +2,8 @@
 // 読み込み → タイトル（制作注記）→ 操作説明・難易度 → プレイ → ボス → 結果 → 次ステージ → 最終クリア
 // 物理は 60Hz 固定で回し、描画は補間する（リフレッシュレートで速さや難しさが変わらない）。
 import { createGame, step, nextStage, retryStage, startLoop2, debugWarpBoss } from './core.js';
-import { TICK, DIFFICULTY, QUALITY, WEAPONS } from './config.js';
+import { TICK, DIFFICULTY, QUALITY, WEAPONS, ENEMIES, BOSSES } from './config.js';
+import { ZUKAN } from './zukan.js';
 import { getStages } from './stages.js';
 import { loadSave, writeSave } from './save.js';
 import { Input, ACTIONS, keyLabel, padLabel, padStyle, DEFAULT_KEYS, DEFAULT_PAD } from './input.js';
@@ -46,6 +47,7 @@ export class GameApp {
       { label: () => `つづきから（ステージ ${this.save.reached[this.diff] + 1} の先頭）`, act: () => this.newGame(this.save.reached[this.diff]), disabled: reached <= 0 },
       { label: () => `難易度: ${DIFFICULTY[this.diff].label}（残機 ${DIFFICULTY[this.diff].lives}・${DIFFICULTY[this.diff].time} 秒）`, adj: () => { this.save.difficulty = this.diff === 'hard' ? 'easy' : 'hard'; this.persist(); const sel = this.menu.sel; this.openTitle(); this.menu.sel = sel; } },
       { label: '操作説明', act: () => this.openHowto() },
+      ...(this.variant === '2d' ? [{ label: () => `魔物図鑑（${this.zukanCount()} / ${ZUKAN.length}）`, act: () => this.openZukan() }] : []),
       { label: '設定', act: () => this.openSettings() },
     ];
     if (this.variant === '3d' && this.renderer && this.renderer.xrSupported) items.splice(2, 0, { label: 'VR で遊ぶ（Meta Quest 3）', act: () => this.renderer.enterVR() });
@@ -54,6 +56,18 @@ export class GameApp {
     if (this.started) this.audio.music('title');
     this.audio.ambient(null);
     this.renderer && this.renderer.onScreen && this.renderer.onScreen('title');
+  }
+  zukanTotal() { return ZUKAN.length; }
+  zukanEntry() { const z = ZUKAN[this.zukanSel || 0]; return { ...z, seen: !!(this.save.seen || {})[z.type], name: (z.kind === 'boss' ? BOSSES : ENEMIES)[z.type].name }; }
+  zukanCount() { const seen = this.save.seen || {}; return ZUKAN.filter((z) => seen[z.type]).length; }
+  openZukan(i = 0) {
+    this.screen = 'zukan'; this.zukanSel = i;
+    const z = () => ZUKAN[this.zukanSel], seen = () => !!(this.save.seen || {})[z().type];
+    const name = () => (seen() ? (z().kind === 'boss' ? BOSSES : ENEMIES)[z().type].name : '？？？');
+    this.setMenu('zukan', '魔物図鑑', [
+      { label: () => `${this.zukanSel + 1} / ${ZUKAN.length}　${name()}`, adj: (d) => { this.zukanSel = (this.zukanSel + d + ZUKAN.length) % ZUKAN.length; this.audio.sfx('uiMove'); } },
+      { label: '戻る', act: () => this.openTitle() },
+    ], { back: () => this.openTitle() });
   }
   openHowto() {
     this.screen = 'howto';
@@ -158,6 +172,7 @@ export class GameApp {
     for (const e of evs) {
       if (e.type === 'stageStart') { this.renderer.setStage(g); this.audio.ambient(g.def.theme); if (g.stageIndex > this.save.reached[this.diff]) { this.save.reached[this.diff] = g.stageIndex; this.persist(); } }
       if (e.type === 'armorBreak') this.input.rumble(140, 0.7);
+      if (e.type === 'enemyDie' || e.type === 'bossDie') { const k = e.kind || e.boss; this.save.seen = this.save.seen || {}; if (k && !this.save.seen[k]) { this.save.seen[k] = true; this.persist(); if (this.variant === '2d') this.say(`魔物図鑑に「${(e.boss ? BOSSES : ENEMIES)[k].name}」が加わった`); } }
       if (e.type === 'enemyDie') this.hitstop = Math.max(this.hitstop || 0, e.strong ? 0.07 : 0.04);
       if (e.type === 'bossHit' && e.weak) this.hitstop = Math.max(this.hitstop || 0, 0.035);
       if (e.type === 'bossDie') this.hitstop = 0.28;

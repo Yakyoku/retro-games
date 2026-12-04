@@ -64,3 +64,15 @@ test('効果音の対応表: 参照する効果音がすべて存在する', () 
   const ev = { weapon: 'lance', kind: 'orb', weak: true, cause: 'pit', soft: true, deep: true };
   for (const [k, m] of Object.entries(AUDIO_EVENTS)) { const ids = m.by ? ['lance', 'dagger', 'axe', 'torch'].map((w) => m.by({ ...ev, weapon: w })) : m.sfx; for (const id of ids) if (id) assert.ok(SFX[id], `${k} → ${id}`); }
 });
+
+test('魔物図鑑: 保存データの seen は壊れていても空のオブジェクトに直り、正しい値は残る', async () => {
+  const { loadSave } = await import('../shared/save.js');
+  const mk = (v) => ({ getItem: () => v, setItem() {} });
+  assert.deepEqual(loadSave(mk(JSON.stringify({ ...DEFAULTS, v: SAVE_VERSION, seen: { ghoul: true } }))).data.seen, { ghoul: true });
+  assert.deepEqual(loadSave(mk(JSON.stringify({ ...DEFAULTS, v: SAVE_VERSION, seen: [1, 2] }))).data.seen, {});
+  assert.deepEqual(loadSave(mk(null)).data.seen, {});
+  const { ZUKAN } = await import('../shared/zukan.js');
+  const { ENEMIES, BOSSES } = await import('../shared/config.js');
+  assert.equal(ZUKAN.length, Object.keys(ENEMIES).length + Object.keys(BOSSES).length);
+  for (const z of ZUKAN) assert.ok((z.kind === 'boss' ? BOSSES : ENEMIES)[z.type], z.type);
+});

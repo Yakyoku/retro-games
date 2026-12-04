@@ -8,7 +8,7 @@ Ubuntu 24.04（4 コア・15GiB・GPU なし・音声出力なし）、.NET 8.0.
 ## 2. 結果の一覧
 | 項目 | 種類 | 結果 |
 |---|---|---|
-| ゲーム論理テスト 18 群 229 項目（`core-tests/`） | .NET | **合格 229 / 失敗 0** |
+| ゲーム論理テスト 18 群 231 項目（`core-tests/`） | .NET | **合格 231 / 失敗 0** |
 | Unity 実行時コード（Core＋Runtime、WebXR 有効） | コンパイル | **エラー 0**（UnityEngine 6000.0.64f1 の DLL、uGUI 2.0.0・Input System 1.17.0・XR Management 4.5.3・WebXR Export 0.25.0 のソース） |
 | エディタ処理・EditMode テスト | コンパイル | **エラー 0**（UnityEditor の DLL、XR Management Editor のソース、NUnit） |
 | ドット絵・3D モデル・地表・場面の見た目 | ヘッドレス | 画像で確認・修正済み（森の塊・川の階段・道の途切れ・クロッサーの形・要塞の陰影を修正） |

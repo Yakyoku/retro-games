@@ -17,6 +17,7 @@ export const DEFAULT_SETTINGS = {
   snapTurn: 45,          // 30 | 45
   leftHanded: false,
   mouseSens: 1.0,
+  fov: 72,               // 通常 3D の視野角（度）
   invertY: false,
   quality: 'auto',       // 'auto' | 'high' | 'standard'
   showFps: false,

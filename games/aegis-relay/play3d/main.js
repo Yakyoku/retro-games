@@ -44,7 +44,7 @@ const app = createApp({
 window.__app = app; window.__input = input; // 自動検証用
 ui = createDomUI(uiRoot, app, { titleHint: '↑↓ で選び Enter / Z / A ボタンで決定　｜　VR は Quest 3 のブラウザで' });
 world = createWorld3D(renderer, app);
-vrui = createVrUI(world.scene, world.stage, app);
+vrui = createVrUI(world.scene, world.stage, app); window.__vrui = vrui; // 自動検証用
 const camera = new THREE.PerspectiveCamera(42, 1, 0.02, 200);
 world.scene.add(camera); // カメラは基準空間の直下（stage を動かす再センタリングで頭まで動かないように）
 

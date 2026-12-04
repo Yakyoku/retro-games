@@ -62,7 +62,7 @@ test('ループの継ぎ目: ループ直前と直後で音が途切れない（
 });
 test('効果音の対応表: 参照する効果音がすべて存在する', () => {
   const ev = { weapon: 'lance', kind: 'orb', weak: true, cause: 'pit', soft: true, deep: true };
-  for (const [k, m] of Object.entries(AUDIO_EVENTS)) { const ids = m.by ? ['lance', 'dagger', 'axe', 'torch'].map((w) => m.by({ ...ev, weapon: w })) : m.sfx; for (const id of ids) if (id) assert.ok(SFX[id], `${k} → ${id}`); }
+  for (const [k, m] of Object.entries(AUDIO_EVENTS)) { const ids = m.by ? ['lance', 'dagger', 'axe', 'torch'].flatMap((w) => [].concat(m.by({ ...ev, weapon: w }), m.by({ ...ev, weapon: w, weak: true, soft: true }))) : m.sfx; for (const id of ids) if (id) assert.ok(SFX[id], `${k} → ${id}`); }
 });
 
 test('魔物図鑑: 保存データの seen は壊れていても空のオブジェクトに直り、正しい値は残る', async () => {

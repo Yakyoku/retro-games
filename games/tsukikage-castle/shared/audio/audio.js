@@ -89,7 +89,7 @@ export class GameAudio {
       if (s !== undefined) { if (s === null) this.fade(0.3); else this.music(s); }
       const m = AUDIO_EVENTS[e.type];
       if (!m) continue;
-      const ids = m.by ? [m.by(e)] : m.sfx;
+      const ids = m.by ? [].concat(m.by(e)) : m.sfx;
       for (const id of ids) {
         if (!id) continue;
         if (m.throttle && now - (this.last[id] || 0) < m.throttle) continue;

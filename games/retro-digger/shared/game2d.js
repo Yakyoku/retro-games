@@ -110,7 +110,15 @@ export function step(g, input) {
   // ---- play ----
   P.guard = Math.max(0, P.guard - dt);
   if (!g.tut) tensionTick(g, dt, (t) => emit(g, t));
-  const dir = input.dir;
+  // 曲がり角の先行受付: 進行方向と直交する方向を短く押して離しても、0.12 秒のあいだは曲がりを続ける（取りこぼし防止）
+  let dir = input.dir;
+  const perp = (a, b) => a && b && ((a === 'up' || a === 'down') !== (b === 'up' || b === 'down'));
+  if (dir && perp(dir, P.face)) P.turnBuf = { dir, t: 0.12 };
+  if (!dir && P.turnBuf) {
+    const aligned = P.turnBuf.dir === 'up' || P.turnBuf.dir === 'down' ? Math.abs(P.x - Math.round(P.x)) < 1e-6 : Math.abs(P.y - Math.round(P.y)) < 1e-6;
+    if (P.turnBuf.t > 0 && !(aligned && P.face === P.turnBuf.dir)) { dir = P.turnBuf.dir; P.turnBuf.t -= dt; } else P.turnBuf = null;
+  }
+  if (dir && !perp(dir, P.face) && input.dir) P.turnBuf = null;
   const moving = !!dir && !(g.pump.state === 'attached' && input.pump);
   // ① 移動と掘削（ポンプを出している間は動かない）
   if (g.pump.state === 'idle' || (g.pump.state === 'attached' && moving)) {

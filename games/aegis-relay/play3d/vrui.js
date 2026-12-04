@@ -2,7 +2,8 @@
 // ・メニューはコントローラーのレーザー＋トリガー、または左スティック上下＋A（決定）・B（戻る）で操作
 // ・プレイ中も HUD の板の「II メニュー」をレーザーで押すか、B / Y でポーズメニューを開ける（常に使える）
 import * as THREE from 'three';
-import { HOWTO, rubyPlain } from '../shared/app.js';
+import { HOWTO } from '../shared/app.js';
+import { goalText } from '../shared/ui-dom.js';
 import { store } from '../shared/store.js';
 import { AREAS } from '../shared/rules.js';
 
@@ -14,10 +15,37 @@ function panel(w, h, pxW, pxH) {
   return { mesh: m, cv, c: cv.getContext('2d'), tex, w, h };
 }
 function rr(c, x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, r); }
+// ARC の顔（金色の丸い頭・アンテナ・暗いバイザーに水色の目。on=false なら灰色）
+function arcFace(c, x, y, r, on) {
+  c.save(); c.translate(x, y); c.globalAlpha = on ? 1 : 0.45;
+  c.strokeStyle = on ? '#ffd166' : '#8fa0c2'; c.lineWidth = r * 0.09; c.lineCap = 'round';
+  for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * r * 0.45, -r * 0.75); c.lineTo(s * r * 0.7, -r * 1.12); c.stroke(); c.fillStyle = on ? '#fff3c4' : '#b9c3d8'; c.beginPath(); c.arc(s * r * 0.7, -r * 1.12, r * 0.1, 0, 7); c.fill(); }
+  const g = c.createRadialGradient(-r * 0.3, -r * 0.4, r * 0.1, 0, 0, r); g.addColorStop(0, on ? '#fff0b0' : '#c8d0e0'); g.addColorStop(1, on ? '#d99a1c' : '#5c6780');
+  c.fillStyle = g; c.beginPath(); c.arc(0, 0, r * 0.9, 0, 7); c.fill();
+  c.fillStyle = '#0c1226'; c.beginPath(); c.roundRect(-r * 0.66, -r * 0.42, r * 1.32, r * 0.78, r * 0.36); c.fill();
+  if (on) { c.strokeStyle = '#9ff4ff'; c.lineWidth = r * 0.11; for (const s of [-1, 1]) { c.beginPath(); c.arc(s * r * 0.3, r * 0.04, r * 0.17, Math.PI * 1.1, Math.PI * 1.9); c.stroke(); } c.lineWidth = r * 0.07; c.beginPath(); c.arc(0, r * 0.12, r * 0.14, Math.PI * 0.15, Math.PI * 0.85); c.stroke(); }
+  else { c.fillStyle = '#7fa8c0'; for (const s of [-1, 1]) { c.beginPath(); c.ellipse(s * r * 0.3, -r * 0.03, r * 0.13, r * 0.18, 0, 0, 7); c.fill(); } }
+  c.restore();
+}
+// ふりがなつきの文（{漢字|よみ}）を折り返して描く。次の行の y を返す
+function rubyDraw(c, text, x, y, maxW, px, lh, color = '#e8eefc') {
+  const toks = []; let m, last = 0; const re = /\{([^|{}]+)\|([^|{}]+)\}/g;
+  while ((m = re.exec(text))) { for (const ch of text.slice(last, m.index)) toks.push({ b: ch }); toks.push({ b: m[1], r: m[2] }); last = re.lastIndex; }
+  for (const ch of text.slice(last)) toks.push({ b: ch });
+  c.textAlign = 'left'; c.textBaseline = 'alphabetic'; let cx = x, cy = y;
+  for (const t of toks) {
+    c.font = FONT(px, 400); const w = c.measureText(t.b).width;
+    if (cx + w > x + maxW && cx > x) { cx = x; cy += lh; }
+    c.fillStyle = color; c.fillText(t.b, cx, cy);
+    if (t.r) { c.font = FONT(px * 0.46, 400); c.fillStyle = '#9fb4dc'; c.textAlign = 'center'; c.fillText(t.r, cx + w / 2, cy - px * 0.98); c.textAlign = 'left'; }
+    cx += w;
+  }
+  return cy + lh;
+}
 const FONT = (px, w = 800) => `${w} ${px}px 'AR Sans', sans-serif`;
 
 export function createVrUI(scene, stage, app) {
-  const hud = panel(0.9, 0.18, 1800, 360); stage.add(hud.mesh);
+  const hud = panel(0.9, 0.24, 1800, 480); stage.add(hud.mesh);
   const menu = panel(0.66, 0.66, 1400, 1400); stage.add(menu.mesh);
   let hudKey = '', menuKey = '', rects = [], menuBtn = null;
 
@@ -26,14 +54,15 @@ export function createVrUI(scene, stage, app) {
     // HUD: 戦域の奥の縁の少し上。メニュー: 正面・目の少し下（毎フレーム呼ぶので、オブジェクトを作らない）
     const c = world.boardCorners();
     _far.copy(c[0]).add(c[1]).multiplyScalar(0.5); stage.worldToLocal(_far);
-    hud.mesh.position.set(_far.x, _far.y + 0.16, _far.z - 0.02); hud.mesh.rotation.set(-0.15, 0, 0);
+    hud.mesh.position.set(_far.x, _far.y + 0.19, _far.z - 0.02); hud.mesh.rotation.set(-0.15, 0, 0);
     menu.mesh.position.set(0, 1.08 + app.settings.vrHeight * 0.5, -0.78); menu.mesh.rotation.set(-0.12, 0, 0);
   }
 
   function drawHud() {
     const g = app.game, c = hud.c, W = hud.cv.width, H = hud.cv.height;
     const best = Math.max(store.best(app.mode || 'standard'), g ? g.score : 0);
-    const key = g ? [g.score, g.lives, g.area, g.loop, g.player.docked, g.player.alive, best, app.screen, app.flash?.text, hoverHud].join('|') : 'none' + app.screen;
+    const goal = g ? goalText(g) : '', mode = app.mode || 'standard';
+    const key = g ? [g.score, g.lives, g.area, g.loop, g.player.docked, g.player.alive, best, app.screen, app.flash?.text, hoverHud, goal, mode].join('|') : 'none' + app.screen;
     if (key === hudKey) return; hudKey = key;
     c.clearRect(0, 0, W, H);
     if (!g) { hud.tex.needsUpdate = true; return; }
@@ -47,9 +76,13 @@ export function createVrUI(scene, stage, app) {
     // メニューボタン
     menuBtn = { x: 1560, y: 60, w: 200, h: 140 };
     rr(c, menuBtn.x, menuBtn.y, menuBtn.w, menuBtn.h, 28); c.fillStyle = hoverHud ? 'rgba(46,197,255,.45)' : 'rgba(46,197,255,.18)'; c.fill(); c.strokeStyle = '#2ec5ff'; c.stroke();
-    c.fillStyle = '#fff'; c.font = FONT(48); c.textAlign = 'center'; c.fillText('II メニュー', menuBtn.x + menuBtn.w / 2, menuBtn.y + 88);
-    c.textAlign = 'left'; c.fillStyle = '#8fa0c2'; c.font = FONT(34, 400); c.fillText(AREAS[g.area].jp + '　' + AREAS[g.area].name, 50, 300);
-    if (app.flash) { c.fillStyle = '#9ff4ff'; c.font = FONT(56); c.textAlign = 'right'; c.fillText(app.flash.text, W - 60, 310); }
+    c.fillStyle = '#fff'; c.font = FONT(38); c.textAlign = 'center'; c.fillText('II メニュー', menuBtn.x + menuBtn.w / 2, menuBtn.y + 84, menuBtn.w - 24);
+    c.textAlign = 'left'; c.fillStyle = '#8fa0c2'; c.font = FONT(34, 400); c.fillText(AREAS[g.area].jp + '　' + AREAS[g.area].name + (mode === 'easy' ? '　｜　やさしい' : mode === 'assist' ? '　｜　自動連射' : ''), 50, 290);
+    // つぎの目標（ARC の顔つき）。エリア名などの知らせが出ている間はそちらを出す
+    rr(c, 40, 320, W - 80, 124, 30); c.fillStyle = 'rgba(46,197,255,.12)'; c.fill();
+    arcFace(c, 110, 382, 44, g.player.docked || !!g.partner);
+    if (app.flash) { c.fillStyle = '#9ff4ff'; c.font = FONT(60); c.fillText(app.flash.text + (app.flash.sub ? '　' + app.flash.sub : ''), 190, 404, W - 260); }
+    else { c.fillStyle = '#8fa0c2'; c.font = FONT(30, 400); c.fillText('つぎの もくひょう', 190, 362); c.fillStyle = '#ffe9a8'; c.font = FONT(52); c.fillText(goal, 190, 424, W - 260); }
     hud.tex.needsUpdate = true;
   }
 
@@ -68,8 +101,10 @@ export function createVrUI(scene, stage, app) {
       c.fillStyle = '#8fa0c2'; c.font = FONT(46, 400); c.fillText('イージス・リレー　—　非公式のオリジナル作品', W / 2, 260); y = 340;
     } else if (s === 'howto') {
       c.fillStyle = '#e8eefc'; c.font = FONT(80); c.fillText(`${m.title}  ${app.howtoPage + 1}/${HOWTO.length}`, W / 2, 120);
-      c.font = FONT(42, 400); c.textAlign = 'left';
-      HOWTO[app.howtoPage].lines.forEach((l, i) => wrap(c, rubyPlain(l), 90, 220 + i * 128, W - 180, 56)); c.textAlign = 'center'; y = 760;
+      // 文はふりがなつき。行が多いページは字を少し小さくして、項目の上（y < 930）に収める
+      const lines = HOWTO[app.howtoPage].lines, px = lines.length > 4 ? 44 : 50, lh = px * 1.95; let ty = 250;
+      for (const l of lines) ty = rubyDraw(c, l, 90, ty, W - 180, px, lh) + px * 0.25;
+      c.textAlign = 'center'; c.textBaseline = 'middle'; y = Math.max(760, Math.min(1010, ty + 10));
     } else if (s === 'result') {
       const r = app.result; c.fillStyle = '#e8eefc'; c.font = FONT(90); c.fillText('GAME OVER', W / 2, 130);
       c.font = FONT(170); c.fillText(String(r.score), W / 2, 300);
@@ -78,7 +113,7 @@ export function createVrUI(scene, stage, app) {
       c.fillText(r.tainted ? 'デバッグ機能を使ったので記録しません' : r.rank === 0 ? '★ ハイスコア更新！' : r.rank > 0 ? `${r.rank + 1} 位に記録` : '10 位以内に入りませんでした', W / 2, 500); y = 600;
     } else if (s === 'records') {
       c.fillStyle = '#e8eefc'; c.font = FONT(80); c.fillText('記録', W / 2, 110); c.font = FONT(40, 400);
-      ['standard', 'assist'].forEach((mode, k) => { c.fillStyle = '#8fa0c2'; c.fillText(mode === 'standard' ? '補助なし' : '補助: 自動連射', W / 2, 200 + k * 420); store.hiList(mode).slice(0, 5).forEach((r, i) => { c.fillStyle = '#e8eefc'; c.fillText(`${i + 1}.  ${r.score}   AREA ${r.area}・LOOP ${r.loop}`, W / 2, 270 + k * 420 + i * 62); }); });
+      ['standard', 'assist', 'easy'].forEach((mode, k) => { c.fillStyle = '#8fa0c2'; c.fillText({ standard: '補助なし', assist: '補助: 自動連射', easy: 'やさしい' }[mode], W / 2, 190 + k * 290); store.hiList(mode).slice(0, 4).forEach((r, i) => { c.fillStyle = '#e8eefc'; c.fillText(`${i + 1}.  ${r.score}   AREA ${r.area}・LOOP ${r.loop}`, W / 2, 250 + k * 290 + i * 56); }); });
       y = 1060;
     } else { c.fillStyle = '#e8eefc'; c.font = FONT(84); c.fillText(m.title || '', W / 2, 110); y = 210; }
     const n = m.items.length, avail = H - 60 - y, ih = Math.min(118, Math.floor(avail / n) - 12);
@@ -145,5 +180,7 @@ export function createVrUI(scene, stage, app) {
       pointer(click); drawHud(); drawMenu();
     },
     invalidate() { hudKey = menuKey = ''; },
+    // 自動検証用: VR に入らずに HUD とメニューの板を描いて返す
+    snapshot() { hudKey = menuKey = ''; drawHud(); drawMenu(); return { hud: hud.cv.toDataURL('image/png'), menu: menu.mesh.visible ? menu.cv.toDataURL('image/png') : null }; },
   };
 }

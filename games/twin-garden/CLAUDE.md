@@ -37,6 +37,7 @@ games/twin-garden/
 - 2026-12-04 評価と改善の仕組みを導入: 進捗ページ progress.html（データ progress.json、両サイトに置く）・10 観点の厳しめの自己採点（初回 56/100）・撮影スクリプト tools/eval-shots.mjs・手順 docs/PROGRESS_LOOP.md
 - 2026-12-04 定期実行 2 本（日本時間 毎時 07 分 trig_01JfujnGcbSLuQZ4o9zRSNEZ・毎時 37 分 trig_01D3C3kyCpPiny9z3vfVjPd9）でこのセッションを起こす。Netlify 公開は日本時間 17 時台に各サイト 1 日 1 回だけ。「音」は耳で聞けないので Claude だけでは 8 点が上限
 - 2026-12-04 改善 1 回目（キャラクター 4→5）: 2D の自機に表情（まばたき・笑顔・ミスで目を回す）とほっぺ、名前アカネ（赤）とソラ（青）をタイトルに。キノコの子は近い自機を見て、近づくと汗。3D の印は白の発光に。評価撮影の近接は小さな画面を 2 倍で撮る
+- 2026-12-04 改善 2 回目（音 4→5）: tools/audio-measure.mjs で全曲・全効果音を書き出して計測。曲の音量を SONG_TRIM でそろえ（RMS −16.36dB）、埋もれていたライン・ヒントの効果音を SFX_GAIN で約 10dB 上げた。クリップ 0
 
 ## 未解決・未確認
 - Quest 3 実機・iPad 実機・50 インチ実物・人の耳での試聴（docs/TEST_REPORT.md）

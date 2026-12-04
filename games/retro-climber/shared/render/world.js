@@ -228,6 +228,29 @@ export class World {
       for (let i = 0; i < 10; i++) { const s = new THREE.Sprite(pm.clone()); s.scale.setScalar(0.6); g.add(s); puffs.push(s); }
       this.vents.push({ v, ring, puffs, g });
     }
+    // 落ちたら戻れない穴（第3面）: 暗い奈落・縁の警告縞・点滅する赤い灯・「落下注意」の札
+    this.pitLamps = [];
+    if (stage.pitY != null) {
+      const floors = stage.platforms.filter((p) => p.kind === 'floor').sort((a, b) => a.x0 - b.x0);
+      for (let i = 0; i + 1 < floors.length; i++) {
+        const x0 = floors[i].x1, x1 = floors[i + 1].x0, w = x1 - x0;
+        const pit = new THREE.Mesh(new THREE.BoxGeometry(w, 2.6, DEPTH + 0.6), sm('pitDark', { color: 0x07080c, roughness: 1, metalness: 0 }));
+        pit.position.set((x0 + x1) / 2, -1.7, 0); this.static.add(pit);
+        for (const [x, d] of [[x0, -1], [x1, 1]]) {
+          const edge = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.42, DEPTH + 0.6), hazardM); edge.position.set(x + d * -0.0 + (d < 0 ? 0.11 : -0.11), -0.2, 0); this.static.add(edge);
+          const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 10), new THREE.MeshStandardMaterial({ color: 0xff2a20, emissive: 0xff1a10, emissiveIntensity: 2.5 }));
+          lamp.position.set(x + (d < 0 ? 0.12 : -0.12), 0.32, DEPTH / 2 + 0.25); this.static.add(lamp);
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.34, 8), sm('pole', { color: 0xdddddd, metalness: 0.8, roughness: 0.3 })); post.position.set(lamp.position.x, 0.15, lamp.position.z); this.static.add(post);
+          this.pitLamps.push({ lamp, glow: this.addGlow(lamp.position.x, lamp.position.y, lamp.position.z + 0.05, 0.9, 0xff3020), ph: d > 0 ? Math.PI : 0 });
+        }
+        const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g2 = c.getContext('2d');
+        g2.fillStyle = '#f2b705'; g2.fillRect(0, 0, 256, 128); g2.fillStyle = '#1d1d1d'; g2.fillRect(8, 8, 240, 112); g2.fillStyle = '#f2b705';
+        g2.font = 'bold 50px "Noto Sans CJK JP","Hiragino Sans",sans-serif'; g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.fillText('落下注意', 128, 66);
+        const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
+        const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.45), new THREE.MeshStandardMaterial({ map: tx, roughness: 0.6 }));
+        sign.position.set(x0 - 0.75, 0.9, DEPTH / 2 + 0.1); this.static.add(sign);
+      }
+    }
     // 第3面: 昇降機の軸・上の機械（天井＝危険の縞）
     for (const l of stage.lifts || []) {
       const railM = sm('liftRail', { color: 0x4f5660, metalness: 0.8, roughness: 0.35 });
@@ -523,5 +546,6 @@ export class World {
     // ---- 作業灯のちらつき（ごく弱く）
     this.updateDust(dt);
     for (const gl of this.glows) gl.material.opacity = 0.7 + Math.sin(t * 7 + gl.position.x) * 0.04;
+    for (const pl of this.pitLamps || []) { const on = Math.sin(t * 6 + pl.ph) > 0; pl.lamp.material.emissiveIntensity = on ? 3 : 0.3; pl.glow.material.opacity = on ? 0.9 : 0.05; }
   }
 }

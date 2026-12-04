@@ -2,6 +2,18 @@
 // 項目: { label, sub?, action?, kind?: 'button'|'choice'|'slider'|'toggle', get?, set?, options?, min?, max?, step?, disabled? }
 export const CREDIT = 'このゲームはClaude Codeのクラウドセッションで制作しました。';
 
+// ハイスコア更新などの紙吹雪（DOM の小片が回りながら落ちる。動きを減らす設定の環境では出さない）
+function confetti(layer) {
+  if (matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const box = document.createElement('div'); box.className = 'confetti'; layer.appendChild(box);
+  const cols = ['#ffc93c', '#5fe0b5', '#ff7a3a', '#a99bff', '#ffffff', '#ff8fb0'];
+  for (let i = 0; i < 70; i++) {
+    const p = document.createElement('i');
+    p.style.cssText = `left:${Math.random() * 100}%;background:${cols[i % cols.length]};animation-delay:${(Math.random() * 1.2).toFixed(2)}s;animation-duration:${(2.4 + Math.random() * 1.8).toFixed(2)}s;--rx:${Math.round(Math.random() * 720 - 360)}deg;--dx:${Math.round(Math.random() * 160 - 80)}px;width:${8 + Math.random() * 8}px;height:${10 + Math.random() * 10}px`;
+    box.appendChild(p);
+  }
+}
+
 export function createMenu(root, { onSound } = {}) {
   const el = document.createElement('div');
   el.className = 'menu-layer'; el.hidden = true;
@@ -41,6 +53,7 @@ export function createMenu(root, { onSound } = {}) {
     panel.appendChild(list);
     if (s.foot) { const f = document.createElement('div'); f.className = 'menu-foot'; f.textContent = s.foot; panel.appendChild(f); }
     if (s.credit) { const c = document.createElement('div'); c.className = 'menu-credit'; c.textContent = CREDIT; panel.appendChild(c); }
+    if (s.confetti) confetti(el);
     el.appendChild(panel);
     mark();
   }

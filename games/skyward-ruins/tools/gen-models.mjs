@@ -40,6 +40,8 @@ const S = { hi: '#eef1f6', mid: '#b9c0cc', lo: '#7d8596', dark: '#4a5060' };
 const ST = { hi: '#c8d0e0', mid: '#8e9ab2', lo: '#5c6682', dark: '#363e54' };
 const RED = '#e03838', CYAN = '#58d4ee', GOLD = '#e8b838', AMBER = '#ff9a28', OBS = '#22222f', STONE = '#8a8474', STONE_D = '#5a5548', OLIVE = '#6c7a48', OLIVE_D = '#46522e', BRONZE = '#a8844c', BRONZE_D = '#6a5030';
 
+// 遺跡の守り手の眼（ドット絵と同じ青緑。上の段ほど明るい）
+const EYEC = (i) => (i === 0 ? '#e8fff8' : i === 1 ? '#5fe0d0' : i < 3 ? '#1f8a8c' : '#0e3a3e');
 const models = {};
 // 自機：細身のデルタ翼＋背骨状の胴＋双垂直尾翼＋青い風防
 {
@@ -75,12 +77,12 @@ const models = {};
     m.quad(p(r1, a0, 1.2), p(r1, a1, 1.2), p(r1, a1, -1.2), p(r1, a0, -1.2), ST.lo);
     m.quad(p(r0, a0, -1.2), p(r0, a1, -1.2), p(r0, a1, 1.2), p(r0, a0, 1.2), ST.lo);
   }
-  m.sphere(1.8, CYAN, 0, 8); models.arc = m.json();
+  m.sphere(2.0, EYEC, 0, 8); models.arc = m.json();
 }
 // シーカー：菱形の双角錐＋赤い眼
 { const m = new M(); const top = [0, 2.6, 0], bot = [0, -1.2, 0]; const r = [[0, 0, 7.5], [6, 0, 0], [0, 0, -7.5], [-6, 0, 0]];
   for (let i = 0; i < 4; i++) { const a = r[i], b = r[(i + 1) % 4]; m.tri(top, b, a, i % 2 ? ST.hi : ST.mid).tri(bot, a, b, ST.dark); }
-  m.sphere(1.4, RED, 1.9, 6, 0, 1.5); models.seeker = m.json(); }
+  m.sphere(1.6, EYEC, 1.9, 8, 0, 1.5); models.seeker = m.json(); }
 // クロッサー：横長の六角カプセル＋上下の翼
 { const m = new M(); const hex = [[-9, 0], [-6.5, 2.5], [6.5, 2.5], [9, 0], [6.5, -2.5], [-6.5, -2.5]];
   m.prism(hex.slice().reverse(), -0.5, 2.0, ST.lo, ST.hi, 0.85); m.box(-7, 2.0, -0.4, 7, 2.3, 0.4, RED);
@@ -88,11 +90,11 @@ const models = {};
   models.crosser = m.json(); }
 // スナイパー：十字の腕＋中央のドーム（赤いレンズ）
 { const m = new M(); m.box(-7.5, 0, -1.4, 7.5, 1.6, 1.4, ST.lo, ST.mid).box(-1.4, 0, -7.5, 1.4, 1.6, 7.5, ST.lo, ST.hi);
-  m.cyl(8, 3.6, 0, 2.2, ST.mid, ST.hi, 0.7); m.sphere(1.6, RED, 2.4, 8); models.sniper = m.json(); }
+  m.cyl(8, 3.6, 0, 2.2, ST.mid, ST.hi, 0.7); m.sphere(1.9, EYEC, 2.4, 8); models.sniper = m.json(); }
 // ヘビー：面取りした八角の装甲＋橙の核
 { const m = new M(); m.prism(m.ngon(8, 10.2, Math.PI / 8), 0, 2.4, ST.lo, ST.mid, 0.82); m.prism(m.ngon(8, 6, Math.PI / 8), 2.4, 3.6, ST.dark, ST.lo, 0.8);
   for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; m.box(Math.cos(a) * 7 - 0.8, 2.2, Math.sin(a) * 7 - 0.8, Math.cos(a) * 7 + 0.8, 3.2, Math.sin(a) * 7 + 0.8, ST.dark); }
-  m.sphere(2.4, AMBER, 3.8, 8); models.heavy = m.json(); }
+  m.sphere(3.0, EYEC, 3.8, 8); models.heavy = m.json(); }
 // シャード：立った黒曜石の板（Y 軸で回転）。金色の縁
 { const m = new M(); m.box(-6, -7, -0.8, 6, 7, 0.8, OBS, '#3a3a52'); m.box(-6.3, -7, -1, -5.7, 7, 1, GOLD).box(5.7, -7, -1, 6.3, 7, 1, GOLD); m.box(-6, -0.3, -0.9, 6, 0.3, 0.9, '#6a5a90'); models.shard = m.json(); }
 // 地上：砲台（台座＋ドーム＋砲身。砲身は +Z。描画側で自機の方へ回す）

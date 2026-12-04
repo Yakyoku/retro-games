@@ -45,6 +45,12 @@
     </section>
 
     <section>
+      <h2>キャラクター図鑑（遺跡の守り手）</h2>
+      <p class="cap">敵はみな「遺跡の守り手」。青緑の眼と金の古代紋が共通の目じるしで、眼はまばたきし、撃つ前に光ります。</p>
+      <div class="dex" id="dex"></div>
+    </section>
+
+    <section>
       <h2>キャラクター（独自デザイン）</h2>
       <div class="grid g2">
         <figure><img class="pixel" src="preview/sprites-sheet.png" alt="ドット絵の一覧" loading="lazy"><figcaption>ドット絵（4 倍表示）：自機・空中敵 7 種・地上物・要塞・コアの開閉・弾・照準・爆発</figcaption></figure>
@@ -80,6 +86,9 @@
     ['frame-play68s', 'frame-play95s', 'frame-fortress'].forEach(n => f2.insertAdjacentHTML('beforeend', `<figure><img class="pixel" src="preview/${n}.png" alt="${n}" loading="lazy"></figure>`));
     const f3 = document.getElementById('frames3d');
     ['scene3d-3', 'scene3d-1'].forEach(n => f3.insertAdjacentHTML('beforeend', `<figure><img src="preview/${n}.png" alt="${n}" loading="lazy"></figure>`));
+    fetch('bestiary.json').then(r => r.json()).then(list => {
+      document.getElementById('dex').innerHTML = list.map(b => `<div class="mon"><img class="pixel" src="sprites/${b.sprite}_0.png" alt="${b.name}"><div><b>${b.name}</b><span>${b.role}</span><p>${b.lore}</p></div></div>`).join('');
+    });
     fetch('audio.json').then(r => r.json()).then(m => {
       const el = document.getElementById('sounds');
       Object.entries(m).forEach(([k, v]) => el.insertAdjacentHTML('beforeend', `<div class="snd"><div><b>${v.desc || k}</b><span>${k}.wav・${v.len}s${v.loop ? '・ループ' : ''}</span></div><audio controls preload="none" src="audio/${k}.wav"${v.loop ? ' loop' : ''}></audio></div>`));

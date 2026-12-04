@@ -58,6 +58,9 @@ const outAudio = join(statusDir, 'audio'); mkdirSync(outAudio, { recursive: true
 for (const f of readdirSync(audioSrc)) if (f.endsWith('.wav')) cpSync(join(audioSrc, f), join(outAudio, f));
 const audioMeta = JSON.parse(readFileSync(join(here, 'unity', 'SkywardRuins', 'Assets', 'SkywardRuins', 'Data', 'audio.json'), 'utf8'));
 writeFileSync(join(statusDir, 'audio.json'), JSON.stringify(audioMeta));
+cpSync(join(here, 'web', 'bestiary.json'), join(statusDir, 'bestiary.json'));
+const spr = join(here, 'unity', 'SkywardRuins', 'Assets', 'SkywardRuins', 'Art', 'Sprites'), outSpr = join(statusDir, 'sprites'); mkdirSync(outSpr, { recursive: true });
+for (const f of readdirSync(spr)) if (f.endsWith('_0.png')) cpSync(join(spr, f), join(outSpr, f));
 writeFileSync(join(statusDir, 'build-info.json'), JSON.stringify({
   unityBuild: hasUnity,
   commit: process.env.COMMIT_REF || process.env.GIT_COMMIT || 'local',

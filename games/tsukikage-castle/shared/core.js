@@ -137,6 +137,7 @@ function moveBody(g, b, dt, opts = {}) {
     }
     if (!opts.noMovers) for (let i = 0; i < g.movers.length; i++) {
       const m = g.movers[i];
+      if (m.off) continue;
       if (b.x + hw <= m.cx || b.x - hw >= m.cx + m.w) continue;
       if (b.y >= m.cy - 0.02 - Math.max(0, m.dy) && ny <= m.cy + 1e-4 && (land == null || m.cy > land)) { land = m.cy; b.onMover = i; }
     }
@@ -379,7 +380,7 @@ function updateShots(g) {
       if (w.path === 'lob' && s.vy < 0) { // 片側足場・移動床の上にも落ちる
         const ty = Math.floor(s.y);
         if (isTop(g, Math.floor(s.x), ty, false) && s.y - ty < 0.98 && s.y - ty > 0.6) { land(g, s); break; }
-        for (const m of g.movers) if (s.x > m.cx && s.x < m.cx + m.w && Math.abs(s.y - m.cy) < 0.2) { s.y = m.cy + 1; land(g, s); break; }
+        for (const m of g.movers) if (!m.off && s.x > m.cx && s.x < m.cx + m.w && Math.abs(s.y - m.cy) < 0.2) { s.y = m.cy + 1; land(g, s); break; }
       }
       hitTargets(g, s, w);
     }
@@ -538,7 +539,20 @@ function bossTrigger(g) {
 
 // ================================================================ 移動床・炎の柱・アイテム
 function updateMovers(g) {
-  for (const m of g.movers) { const q = moverPos(m, g.tw); m.dx = q.x - m.cx; m.dy = q.y - m.cy; m.cx = q.x; m.cy = q.y; }
+  for (let i = 0; i < g.movers.length; i++) {
+    const m = g.movers[i];
+    if (!m.crumble) continue;
+    m.dx = 0; m.dy = 0;
+    if (g.noCrumble) continue;
+    m.t = (m.t || 0) + TICK;
+    const p = g.player, shakeT = g.diff.id === 'easy' ? 0.9 : 0.55;
+    if (!m.st || m.st === 'idle') { m.st = 'idle'; if (p.ground && p.onMover === i) { m.st = 'shake'; m.t = 0; emit(g, 'crumbleShake', { x: m.cx + m.w / 2, y: m.cy }); } }
+    else if (m.st === 'shake' && m.t >= shakeT) { m.st = 'fall'; m.t = 0; m.off = true; m.vy = 0; emit(g, 'thud', { soft: true }); emit(g, 'crumble', { x: m.cx + m.w / 2, y: m.cy, w: m.w }); }
+    else if (m.st === 'fall') { m.vy -= 22 * TICK; m.cy += m.vy * TICK; if (m.t >= 1.4) { m.st = 'gone'; m.t = 0; } }
+    else if (m.st === 'gone' && m.t >= 3.0) { m.st = 'idle'; m.t = 0; m.off = false; m.cy = m.y; m.back = 0.4; }
+    if (m.back > 0) m.back -= TICK;
+  }
+  for (const m of g.movers) { if (m.crumble) continue; const q = moverPos(m, g.tw); m.dx = q.x - m.cx; m.dy = q.y - m.cy; m.cx = q.x; m.cy = q.y; }
 }
 function updateJets(g) {
   for (const j of g.jets) {

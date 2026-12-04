@@ -203,3 +203,20 @@ test('ステージ遷移: クリアで次へ、最終ステージでエンディ
   assert.equal(g2.score, 0); assert.equal(g2.lives, DIFFICULTY.hard.lives); assert.equal(g2.stageIndex, 2); assert.equal(g2.cp, -1);
   const g3 = createGame({ stage: 0 }); g3.weapon = 'axe'; nextStage(g3); assert.equal(g3.stageIndex, 1); assert.equal(g3.weapon, 'axe');
 });
+
+test('崩れる足場: 乗ると震え、高難度は 0.55 秒で崩れて落ち、3 秒後に元に戻る', () => {
+  const g = createGame({ stage: 2, noEnemies: true });
+  g.mode = 'play'; g.time = 999; g.god = true;
+  const i = g.movers.findIndex((m) => m.crumble), m = g.movers[i];
+  assert.ok(i >= 0, 'ステージ 3 に崩れる足場がある');
+  Object.assign(g.player, { x: m.x + 1, y: m.y + 0.01, vx: 0, vy: 0 });
+  let t = 0; while (m.st !== 'fall' && t < 120) { step(g, {}); t++; }
+  assert.equal(m.st, 'fall'); assert.ok(t >= 30 && t <= 40, `崩れるまで ${t} tick`);
+  const y0 = g.player.y; for (let k = 0; k < 20; k++) step(g, {});
+  assert.ok(g.player.y < y0 - 0.3 || g.mode !== 'play', '足場と一緒に落ちる');
+  // 戻る: 足場の状態だけ進める
+  const g2 = createGame({ stage: 2, noEnemies: true }); g2.mode = 'play'; g2.time = 999;
+  const m2 = g2.movers[i]; m2.st = 'gone'; m2.t = 0; m2.off = true;
+  for (let k = 0; k < 60 * 3.2; k++) step(g2, {});
+  assert.equal(m2.st, 'idle'); assert.equal(m2.off, false); assert.equal(m2.cy, m2.y);
+});

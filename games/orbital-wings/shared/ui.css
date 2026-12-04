@@ -118,7 +118,7 @@ body { position: fixed; inset: 0; touch-action: none; -webkit-user-select: none;
 .zk img { width: 5.5em; height: 5.5em; border-radius: 0.4em; object-fit: cover; flex: none; }
 .zk b { display: block; font-size: 1.05em; color: var(--accent); } .zk small { display: block; font-family: var(--mono); color: var(--dim); font-size: 0.72em; letter-spacing: 0.08em; }
 .zk p { margin: 0.25em 0 0; font-size: 0.82em; line-height: 1.5; } .zk em { font-style: normal; font-size: 0.75em; color: var(--dim); }
-.zk.lock img { filter: brightness(0) drop-shadow(0 0 0 #000); opacity: 0.9; background: #000; } .zk.lock b { color: var(--dim); }
+.zk.lock img { filter: grayscale(1) brightness(0.75) contrast(1.15); opacity: 0.8; }   /* 未開放は暗い影（正体は倒してのお楽しみ） */ .zk.lock b { color: var(--dim); }
 @media (max-width: 900px) { .zukan { grid-template-columns: 1fr; } }
 
 /* 面クリアの評価・結果画面のランク */

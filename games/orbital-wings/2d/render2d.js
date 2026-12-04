@@ -80,6 +80,7 @@ export class Render2D {
   // ルールからの出来事 → 粒子・揺れ・閃光
   onEvent(ev, g, demo) {
     const fx = this.fx;
+    if (ev.t === 'powerup') this.picoMood = { m: 'happy', until: this.now + 0.9 }; else if (ev.t === 'shieldhit' || ev.t === 'die') this.picoMood = { m: 'wow', until: this.now + 0.7 };   // 相棒ピコの気分
     switch (ev.t) {
       case 'explode': {
         const mat = ev.size === 'p' ? 'plasma' : matOf(ev.kind, ev.color);

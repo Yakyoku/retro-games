@@ -170,11 +170,14 @@ function drawOption(R, st, i, x, y, t, firing = false, vy = 0) {
   });
   ctx.save(); ctx.translate(x, y); ctx.scale(pul, pul); put(ctx, core); ctx.restore();
   // 相棒「ピコ」の目: 進む向きを見る・ときどきまばたき・撃つ時はきりっと細める・上下の動きを目で追う
-  { const bl = ((t * 0.31) % 1) < 0.035, ey = firing ? 0.045 : 0.075, look = Math.max(-0.035, Math.min(0.035, vy * 0.012));
+  { const md = R.picoMood && R.picoMood.until > R.now ? R.picoMood.m : '', hop = md === 'happy' ? -Math.abs(Math.sin((R.picoMood.until - R.now) * 10)) * 0.07 : 0;
+    y += hop; if (md) firing = false;
+    const bl = !md && ((t * 0.31) % 1) < 0.035, ey = md === 'wow' ? 0.1 : firing ? 0.045 : 0.075, look = Math.max(-0.035, Math.min(0.035, vy * 0.012));
     for (const ex of [0.035, 0.175]) {
       const cx = x + ex, cy = y + 0.01 + look;
+      if (md === 'happy') { ctx.strokeStyle = '#3a1000'; ctx.lineWidth = 0.03; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(cx - 0.045, cy - 0.03); ctx.quadraticCurveTo(cx, cy + 0.07, cx + 0.045, cy - 0.03); ctx.stroke(); continue; }   // うれしい: にっこりの弧
       if (bl) { ctx.strokeStyle = '#3a1000'; ctx.lineWidth = 0.028; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(cx - 0.04, cy); ctx.lineTo(cx + 0.04, cy); ctx.stroke(); continue; }
-      ctx.fillStyle = '#2a0c00'; ctx.beginPath(); ctx.ellipse(cx, cy, 0.042, ey, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#2a0c00'; ctx.beginPath(); ctx.ellipse(cx, cy, md === 'wow' ? 0.055 : 0.042, ey, 0, 0, TAU); ctx.fill();
       ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx + 0.014, cy - ey * 0.42, 0.016, 0, TAU); ctx.fill();
       if (firing) { ctx.strokeStyle = '#3a1000'; ctx.lineWidth = 0.024; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(cx - 0.055, cy - 0.1 + (ex > 0.1 ? 0.025 : -0.005)); ctx.lineTo(cx + 0.055, cy - 0.1 + (ex > 0.1 ? -0.005 : 0.025)); ctx.stroke(); }
     } }

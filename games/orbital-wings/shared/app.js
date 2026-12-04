@@ -279,7 +279,7 @@ export class App {
     const cards = ZUKAN.map((z) => { const n = z.open ? -1 : Save.zukan(z.id), open = z.open || n > 0;
       return `<div class="zk${open ? '' : ' lock'}"><img src="../shared/zukan/${z.img}" alt=""><div><b>${open ? esc(z.name) : '？？？'}</b><small>${open ? esc(z.en) : `第 ${z.stage} 面のボス`}</small><p>${open ? esc(z.line) : 'まだ倒していない。倒すと紹介が読める。'}</p>${n > 0 ? `<em>倒した回数 ${n}</em>` : ''}</div></div>`; }).join('');
     const got = ZUKAN.filter((z) => !z.open && Save.zukan(z.id) > 0).length, all = ZUKAN.filter((z) => !z.open).length;
-    this.setMenu({ id: 'zukan', cls: 'wide', title: `キャラクター図鑑　${got} / ${all}`, body: `<div class="zukan">${cards}</div>`, items: [{ label: 'もどる', act: () => this.popMenu() }] }, true);
+    this.setMenu({ id: 'zukan', cls: 'wide', title: `キャラクター図鑑　${got} / ${all}`, body: `<div class="zukan">${cards}</div>`, items: [{ label: 'もどる', hint: '上下キー・スティックで図鑑を送る', act: () => this.popMenu() }] }, true);
   }
   showCredits() {
     this.setMenu({ cls: 'wide', title: 'クレジット', body: `
@@ -446,6 +446,7 @@ export class App {
     const m = inp.menu;
     if (!this.menu) return;
     if (this.screen === 'boot') { if (m.confirm || m.pause) this.leaveBoot(); return; }
+    if (this.menu.id === 'zukan' && (m.up || m.down)) { const z = this.el.menuWrap.querySelector('.zukan'); if (z) z.scrollBy({ top: (m.down ? 1 : -1) * z.clientHeight * 0.45, behavior: 'smooth' }); return; }   // 図鑑は上下で送る
     if (m.up) this.menuMove(-1); if (m.down) this.menuMove(1);
     if (m.left) this.menuAdjust(-1); if (m.right) this.menuAdjust(1);
     if (m.confirm) this.menuConfirm();

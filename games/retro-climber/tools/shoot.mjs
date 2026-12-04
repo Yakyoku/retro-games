@@ -41,6 +41,16 @@ const SCENES = {
     await p.keyboard.down('KeyF'); for (let i = 0; i < 40; i++) { if (await p.evaluate(() => !window.__game.run.g.barrels.some((b) => b.id === 'shot'))) break; await p.waitForTimeout(30); } await p.keyboard.up('KeyF');
     await p.waitForTimeout(60); } },
   mina: { q: '?start=1&debug', w: 1920, h: 1080, dpr: 2, crop: { target: 'captive', w: 0.16, h: 0.16 }, run: async (p) => { await waitPlay(p, 90000); await p.evaluate(() => window.__game.save.setSetting('camera2d', 'all')); await p.waitForTimeout(5000); } },
+  hold: { q: '?start=1&debug', w: 1920, h: 1080, dpr: 2, crop: { hero: true, w: 0.2, h: 0.2 }, run: async (p) => {
+    await waitPlay(p, 90000);
+    await p.evaluate(() => { const g = window.__game.run.g; g.player.invT = 0; g.player.hammerT = 8; if (g.boss) g.boss.timer = 1e9; });
+    await p.waitForTimeout(2500); } },
+  swing: { q: '?start=1&debug', w: 1920, h: 1080, dpr: 2, crop: { hero: true, w: 0.2, h: 0.2 }, run: async (p) => {
+    await waitPlay(p, 90000);
+    await p.evaluate(() => { const g = window.__game.run.g; g.player.invT = 0; g.player.hammerT = 8; if (g.boss) g.boss.timer = 1e9; window.__game.renderer.setAnimationLoop(null); });
+    // 時間を止めて、振りの途中（振り下ろし）の姿勢を 1 枚描く
+    await p.evaluate(() => { const G = window.__game, g = G.run.g; g.player.swingT = 0.11; for (let i = 0; i < 30; i++) G.world.update(g, 1, 1 / 60, 10 + i / 60); g.player.swingT = 0.11; G.world.update(g, 1, 0.2, 11); G.renderer.render(G.world.root.parent.parent || G.world.root.parent, G.cam); });
+    await p.waitForTimeout(300); } },
   pause: { q: '?start=1', run: async (p) => { await waitPlay(p); await p.keyboard.press('Escape'); await p.waitForTimeout(1500); } },
 };
 const names = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(SCENES);

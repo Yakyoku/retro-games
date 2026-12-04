@@ -103,5 +103,23 @@
     "overlay": 0,
     "errors": [],
     "at": "2026-12-04T19:11:40.013Z"
+  },
+  "hold": {
+    "screen": "play",
+    "stage": "girders",
+    "phase": "play",
+    "score": 0,
+    "overlay": 0,
+    "errors": [],
+    "at": "2026-12-04T19:41:29.252Z"
+  },
+  "swing": {
+    "screen": "play",
+    "stage": "girders",
+    "phase": "play",
+    "score": 0,
+    "overlay": 0,
+    "errors": [],
+    "at": "2026-12-04T19:43:21.721Z"
   }
 }

@@ -118,7 +118,8 @@ export function makeHero() {
     legs.push({ hp, kn, ft, s });
   }
   // 手に持つハンマー
-  const hammer = makeHammer(); hammer.visible = false; arms[1].hand.add(hammer); hammer.position.set(0, -0.04, 0.02);
+  const hammer = makeHammer(); hammer.visible = false; arms[1].hand.add(hammer); hammer.position.set(0, -0.02, 0.03);
+  hammer.rotation.set(-0.25, 0, 0);   // 腕の延長方向（手の -y）へ伸ばす。腕を上げると頭の上に構える形になる
 
   helm.traverse((o) => { if (o.isMesh) o.castShadow = false; });   // つばの影で顔が暗くならないように
   head.scale.setScalar(1.15);   // 頭を大きく（当時の作品のように、顔で役割が伝わる比率へ）

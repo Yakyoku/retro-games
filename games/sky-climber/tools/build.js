@@ -15,7 +15,7 @@ if (!existsSync(join(threeDir, 'build', 'three.module.js'))) { console.error(`[s
 rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist, { recursive: true });
 const copy = (rel) => cpSync(join(here, rel), join(dist, rel), { recursive: true });
-for (const f of readdirSync(here)) if (/\.(html)$/.test(f)) copy(f);
+for (const f of readdirSync(here)) if (/\.(html)$/.test(f) || f === 'progress.json') copy(f);
 for (const d of ['src', 'fonts', 'icons', 'experiments']) if (existsSync(join(here, d))) copy(d);
 // three（本体と使う addons だけ）
 const v = join(dist, 'vendor', 'three');

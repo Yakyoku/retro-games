@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="generator" content="Claude Code">
+<title>Sky Climber VR — 進捗と自己採点</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<script src="src/error-overlay.js"></script>
+<style>
+  body { margin:0; background:#0b1730; color:#f4f8ff; font:16px/1.7 "Noto Sans JP",system-ui,sans-serif; }
+  main { max-width:1100px; margin:auto; padding:24px 18px 60px; }
+  h1 { margin:0 0 4px; font-size:26px; } h2 { margin:32px 0 10px; font-size:19px; color:#ffe29a; }
+  p, li { color:#dbe6f3; } a { color:#9fd4ff; }
+  .sum { display:flex; flex-wrap:wrap; gap:12px; margin:14px 0; }
+  .sum div { background:rgba(8,16,30,.8); border:1px solid #23395c; border-radius:14px; padding:10px 16px; }
+  .sum b { font-size:26px; color:#ffd34a; }
+  table { border-collapse:collapse; width:100%; font-size:14.5px; }
+  th, td { border-bottom:1px solid #23395c; padding:10px 8px; text-align:left; vertical-align:top; }
+  th { color:#ffe29a; white-space:nowrap; }
+  td.s { font-size:24px; font-weight:800; white-space:nowrap; } td.n { font-weight:800; min-width:8em; }
+  .bar { height:6px; border-radius:99px; background:#1c2c48; margin-top:4px; width:80px; } .bar i { display:block; height:100%; border-radius:99px; }
+  .note { background:rgba(4,9,20,.86); border:1px solid rgba(255,255,255,.18); border-radius:14px; padding:10px 16px; font-size:14px; }
+  @media (max-width:760px) { table, tbody, tr, td { display:block; } thead { display:none; } tr { border-bottom:2px solid #23395c; padding:8px 0; } td { border:0; padding:4px 0; } td.p::before { content:"10 点にするには: "; color:#ffe29a; font-weight:700; } td.r::before { content:"理由: "; color:#ffe29a; font-weight:700; } }
+</style>
+</head>
+<body>
+<main>
+  <p><a href="index.html">← ゲームへ</a></p>
+  <h1>進捗と自己採点</h1>
+  <p id="note"></p>
+  <div class="sum"><div>平均 <b id="avg">-</b> / 10</div><div>いちばん低い観点 <b id="low">-</b></div><div>更新 <span id="upd">-</span>（<span id="round">-</span> 回目）</div></div>
+  <h2>観点ごとの点数</h2>
+  <table><thead><tr><th>観点</th><th>点数</th><th>理由（実際に操作して確かめたこと）</th><th>10 点に上げる具体策</th></tr></thead><tbody id="rows"></tbody></table>
+  <h2>週末の実機確認（Claude だけでは確かめられないこと）</h2>
+  <ul id="weekend"></ul>
+  <h2>改善の履歴</h2>
+  <ul id="hist"></ul>
+  <p class="note">本ゲームはClaude Codeのクラウドセッションで制作しました。採点は Claude 自身による自己評価です。約 30 分ごとに、いちばん低い観点を 1 つ改善して採点し直します。公開は 1 日 1 回（17 時台）です。</p>
+</main>
+<script>
+fetch('progress.json', { cache: 'no-store' }).then((r) => r.json()).then((d) => {
+  const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  const cs = d.criteria, avg = cs.reduce((a, c) => a + c.score, 0) / cs.length, low = [...cs].sort((a, b) => a.score - b.score)[0];
+  document.getElementById('note').textContent = d.note; document.getElementById('avg').textContent = avg.toFixed(1);
+  document.getElementById('low').textContent = low.name + '（' + low.score + '）'; document.getElementById('upd').textContent = d.updated; document.getElementById('round').textContent = d.round;
+  document.getElementById('rows').innerHTML = cs.map((c) => `<tr><td class="n">${esc(c.name)}</td><td class="s">${c.score}<div class="bar"><i style="width:${c.score * 10}%;background:${c.score >= 8 ? '#7dffb0' : c.score >= 6 ? '#ffd34a' : '#ff8a6b'}"></i></div></td><td class="r">${esc(c.reason)}</td><td class="p">${esc(c.plan)}</td></tr>`).join('');
+  document.getElementById('weekend').innerHTML = d.weekend.map((w) => `<li>${esc(w)}</li>`).join('');
+  document.getElementById('hist').innerHTML = [...d.history].reverse().map((h) => `<li>${esc(h.time)}（${h.round} 回目・平均 ${h.avg}）: ${esc(h.change)}</li>`).join('');
+}).catch((e) => { document.getElementById('note').textContent = '採点データを読み込めませんでした: ' + e.message; });
+</script>
+</body>
+</html>

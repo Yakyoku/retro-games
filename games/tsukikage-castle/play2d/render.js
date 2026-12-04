@@ -607,6 +607,15 @@ export class Renderer2D {
   }
   moverArt(ctx, m) {
     const th = this.th;
+    if (m.sink) { // 沈む墓土の塚: 土の盛り上がりに草と傾いた小さな十字。沈む間は泥の泡が立つ
+      const w = m.w;
+      ctx.fillStyle = lin(ctx, 0, 0.1, 0, -1.2, ['#5a4632', '#3a2c20', '#20160f']); ctx.beginPath(); ctx.moveTo(-0.05, 0); ctx.quadraticCurveTo(w / 2, 0.1, w + 0.05, 0); ctx.lineTo(w - 0.1, -1.2); ctx.lineTo(0.1, -1.2); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(8,6,4,0.9)'; ctx.lineWidth = 0.05; ctx.stroke();
+      ctx.strokeStyle = '#4f7a3a'; ctx.lineWidth = 0.04; ctx.beginPath(); for (let i = 0; i < 9; i++) { const x = 0.1 + i * (w - 0.2) / 8, h = 0.12 + ((i * 37) % 5) * 0.03; ctx.moveTo(x, 0.03); ctx.lineTo(x + Math.sin(this.time * 2 + i) * 0.04, 0.03 + h); } ctx.stroke();
+      ctx.save(); ctx.translate(w * 0.7, 0.18); ctx.rotate(-0.25); ctx.fillStyle = '#8a8296'; ctx.fillRect(-0.04, 0, 0.08, 0.5); ctx.fillRect(-0.16, 0.3, 0.32, 0.08); ctx.restore();
+      if (m.sinking) { ctx.fillStyle = 'rgba(120,96,70,0.8)'; for (let i = 0; i < 4; i++) { const q = (this.time * 2 + i * 0.25) % 1; ctx.beginPath(); ctx.arc(0.2 + i * (w - 0.4) / 3, 0.05 + q * 0.25, 0.05 * (1 - q) + 0.02, 0, TAU); ctx.fill(); } }
+      return;
+    }
     if (m.blink) { // 消えては現れる石板: 紫の魔力の光。消える前は点滅、現れるときは光から形になる
       if (m.off) { ctx.globalAlpha = 0.18; ctx.strokeStyle = '#b080ff'; ctx.setLineDash([0.15, 0.12]); ctx.lineWidth = 0.04; ctx.strokeRect(0, -0.4, m.w, 0.4); ctx.setLineDash([]); ctx.globalAlpha = 1; return; }
       const fl = m.warn ? (Math.sin(this.time * 40) > 0 ? 0.35 : 1) : 1; ctx.globalAlpha = fl * (1 - m.appear * 0.7);

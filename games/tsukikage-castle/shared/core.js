@@ -552,8 +552,9 @@ function updateMovers(g) {
     else if (m.st === 'gone' && m.t >= 3.0) { m.st = 'idle'; m.t = 0; m.off = false; m.cy = m.y; m.back = 0.4; }
     if (m.back > 0) m.back -= TICK;
   }
+  for (let i = 0; i < g.movers.length; i++) { const m = g.movers[i]; if (!m.sink) continue; const on = g.player.ground && g.player.onMover === i, target = on ? m.y - m.sink.depth : m.y, sp = (on ? m.sink.speed : m.sink.speed * 1.5) * TICK; const ny = m.cy + Math.max(-sp, Math.min(sp, target - m.cy)); m.dx = 0; m.dy = ny - m.cy; m.cy = ny; m.sinking = on && m.cy > target + 1e-3; }
   for (const m of g.movers) if (m.blink) { const B = m.blink, k = (((g.tw - B.phase) % B.period) + B.period) % B.period; m.off = k >= B.on; m.warn = !m.off && B.on - k < 0.6; m.appear = !m.off && k < 0.25 ? 1 - k / 0.25 : 0; }
-  for (const m of g.movers) { if (m.crumble) continue; const q = moverPos(m, g.tw); m.dx = q.x - m.cx; m.dy = q.y - m.cy; m.cx = q.x; m.cy = q.y; }
+  for (const m of g.movers) { if (m.crumble || m.sink) continue; const q = moverPos(m, g.tw); m.dx = q.x - m.cx; m.dy = q.y - m.cy; m.cx = q.x; m.cy = q.y; }
 }
 function updateJets(g) {
   for (const j of g.jets) {

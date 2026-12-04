@@ -5,7 +5,7 @@ import { createGame, step } from '../shared/core.js';
 import { getStages } from '../shared/stages.js';
 
 const CR = ['st', 't', 'cy', 'off', 'vy', 'back'];
-function snapshot(g) { return { p: { ...g.player }, tw: g.tw, prevIn: { ...g.prevIn }, cr: g.movers.map((m) => (m.crumble ? CR.map((k) => m[k]) : null)) }; }
+function snapshot(g) { return { p: { ...g.player }, tw: g.tw, prevIn: { ...g.prevIn }, cr: g.movers.map((m) => (m.crumble || m.sink ? CR.map((k) => m[k]) : null)) }; }
 function restore(g, s) {
   g.player = { ...s.p }; g.tw = s.tw; g.prevIn = { ...s.prevIn };
   for (const m of g.movers) { const k = 0.5 - 0.5 * Math.cos((g.tw * 2 * Math.PI) / m.period + m.phase); m.cx = m.x + m.ax * k; m.cy = m.y + m.ay * k; m.dx = 0; m.dy = 0; }
@@ -29,7 +29,7 @@ export function solveStage(index, opts = {}) {
   const key = (s) => {
     const p = s.p;
     const ph = moversNear(p) ? Math.round((s.tw * 8)) % 48 : 0;
-    const cr = s.cr ? s.cr.map((c, i) => (c && Math.abs(g.movers[i].x + 1 - p.x) < 5 && (c[0] || 'idle') !== 'idle' ? `${c[0]}${Math.round((c[1] || 0) * 3)}` : '')).join('') : ''; // 近くで動いている崩れる足場だけ区別する
+    const cr = s.cr ? s.cr.map((c, i) => (c && Math.abs(g.movers[i].x + 1 - p.x) < 5 && ((c[0] || 'idle') !== 'idle' || Math.abs((c[2] ?? g.movers[i].y) - g.movers[i].y) > 0.05) ? `${c[0]}${Math.round((c[1] || 0) * 3)}${Math.round(((c[2] ?? 0) - g.movers[i].y) * 4)}` : '')).join('') : ''; // 近くで動いている崩れる足場だけ区別する
     return `${Math.round(p.x * 5)},${Math.round(p.y * 4)},${p.climb ? 1 : 0},${ph},${cr}`;
   };
   const start = snapshot(g);

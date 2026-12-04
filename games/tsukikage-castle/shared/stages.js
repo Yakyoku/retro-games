@@ -36,6 +36,8 @@ class Builder {
   crumble(x, y, w = 2) { this.def.movers.push({ x, y, w, ax: 0, ay: 0, period: 1, phase: 0, crumble: true }); return this; }
   // 消えては現れる足場: 周期 period 秒のうち on 秒だけ現れる（消える前の 0.6 秒は点滅で知らせる）
   blink(x, y, w, period, on, phase = 0) { this.def.movers.push({ x, y, w, ax: 0, ay: 0, period: 1, phase: 0, blink: { period, on, phase } }); return this; }
+  // 沈む墓土: 乗っている間ゆっくり沈み（最大 depth）、降りると元の高さへ戻る
+  sink(x, y, w, depth = 1.6, speed = 0.9) { this.def.movers.push({ x, y, w, ax: 0, ay: 0, period: 1, phase: 0, sink: { depth, speed } }); return this; }
   jet(x, y, h, period = 3.0, phase = 0) { this.def.jets.push({ x, y, h, period, phase }); return this; }
   cp(x, y, easyOnly = false) { this.def.checkpoints.push({ x, y, easyOnly }); return this; }
   // ボスの間: 幅 24（画面 1 枚）。右端に壁を立てる。左は戦闘開始で閉じる（core の門）
@@ -70,7 +72,9 @@ function stage1() {
   b.e('imp', 90, 9); b.e('imp', 98, 10, { drop: 'axe' });
   b.d('tree', 88, 3, { s: 1.2 });
   b.cp(101, 3);
-  b.pit(106, 108); b.pit(116, 119);
+  b.pit(106, 108);
+  // 墓地の仕掛け: 底なしの墓穴に浮かぶ、乗ると沈む墓土の塚（立ち止まると沈んで跳び出しにくくなる）
+  b.pit(114, 121); b.sink(116.5, 3, 2);
   b.spawner(100, 132, { cap: 7 });
   b.grave(111, 3); b.grave(124, 3); b.grave(127, 3);
   b.e('skeleton', 130, 3);

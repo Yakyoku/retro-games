@@ -90,7 +90,8 @@ export function createAudio() {
   }
 
   const music = {
-    start(name) { musicName = name; post({ type: 'music', name }); },
+    start(name) { musicName = name; post({ type: 'tempo', mul: 1 }); post({ type: 'music', name }); },
+    setTempo(mul) { post({ type: 'tempo', mul }); }, // 曲の速さの倍率（いそげで 1.2 倍）
     stop() { musicName = null; post({ type: 'musicStop' }); },
     setWalking(b) { b = !!b; if (b === walking) return; walking = b; post({ type: 'walk', on: b }); },
     get walking() { return walking; },

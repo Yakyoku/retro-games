@@ -25,6 +25,7 @@ const touch = installTouch(input, { onPause: () => { if (mode === 'play') pause(
 $('loading').remove();
 
 let hitStop = 0; // 破裂・複数撃破の瞬間の一瞬の静止（秒）
+let stepT = 0; // 敵の足音の間隔
 let mode = 'menu';     // 'menu' | 'play' | 'paused'
 let g = null;          // 現在のゲーム
 let run = null;        // { kind: 'run'|'practice'|'tutorial', difficulty }
@@ -154,8 +155,8 @@ function onEvents(g) {
     if (e.type === 'gameover') { audio.music.stop(); audio.jingle('gameover'); }
     if (e.type === 'extra') toast('残機が 1 つ増えた！');
     if (e.type === 'pump-blocked' && (window.__blockedHint = (window.__blockedHint || 0) + 1) <= 2) toast('ポンプは土を通らない。敵と同じ通路から狙おう', 2600);
-    if (e.type === 'hurry') { toast('いそげ！ 敵が速くなった'); audio.play('ghost-warn'); }
-    if (e.type === 'last-one') { toast('のこり 1 体！'); audio.play('recover-warn'); }
+    if (e.type === 'hurry') { toast('いそげ！ 敵が速くなった'); audio.play('hurry'); audio.music.setTempo(1.2); }
+    if (e.type === 'last-one') { toast('のこり 1 体！'); audio.play('last-one'); }
     if (e.type === 'miss-soft') toast('あぶない！ 開始位置に戻ります');
   }
 }
@@ -238,6 +239,13 @@ function frame(now) {
         if (g.phase !== 'play' && g.phase !== 'ready' && g.phase !== 'miss') break;
       }
       audio.music.setWalking(g.phase === 'play' && g.player.moving && !g.tut);
+      // 止まっている間は、歩いている敵の足音が聞こえる（原作の「停止時はモンスター歩行音」にならう）
+      stepT -= dt;
+      if (g.phase === 'play' && !g.player.moving && !g.tut && stepT <= 0) {
+        const w = g.enemies.filter((e) => e.alive && e.state === 'walk');
+        if (w.length) { const n = w.reduce((a, b) => (Math.hypot(a.x - g.player.x, a.y - g.player.y) < Math.hypot(b.x - g.player.x, b.y - g.player.y) ? a : b)); audio.play('enemy-step', { pan: Math.max(-1, Math.min(1, (n.x - g.player.x) / 7)) * 0.7, gain: 0.8 }); }
+        stepT = 0.32;
+      }
       if (g.phase === 'clear' && g.phaseT >= RULES.clearDuration) afterClear(); // 着地・得点・CLEAR の表示を見せてから
       else if (g.phase === 'over' && g.phaseT >= 0.1) { setTimeout(gameOver, 1800); g.phase = 'overShown'; }
     }
@@ -266,7 +274,7 @@ if (DEBUG) {
     if (e.code === 'KeyN') { for (const en of g.enemies) en.alive = false; }
     if (e.code === 'KeyI') { g.player.guard = 9999; toast('無敵'); }
   });
-  window.__game = () => g;
+  window.__game = () => g; window.__audio = audio;
 }
 window.__credit = CREDIT;
 titleScreen();

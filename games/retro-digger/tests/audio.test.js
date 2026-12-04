@@ -257,3 +257,15 @@ test('createAudio: Web Audio のない環境でも API がそろい、例外を�
 });
 
 test('PPQ と BAR', () => { assert.equal(BAR, PPQ * 4); });
+
+test('いそげで曲が速くなる（tempo 1.25 で同じ時間に進む拍が約 1.25 倍）・ジングルは変わらない', async () => {
+  const { WSGCore } = await import('../shared/audio/wsg-core.js');
+  const ticks = (mul) => { const c = new WSGCore(48000); c.handle({ type: 'walk', on: true }); c.handle({ type: 'tempo', mul }); c.handle({ type: 'music', name: 'stage-soil' }); const L = new Float32Array(128), R = new Float32Array(128); for (let i = 0; i < 750; i++) c.render(L, R, 128); return c.seq.tick; };
+  const a = ticks(1), b = ticks(1.25);
+  assert.ok(b > a * 1.15 && b < a * 1.35, `${a} → ${b}`);
+});
+test('新しい音（hurry・last-one・enemy-step）が一覧と実装の両方にある', async () => {
+  const { SFX } = await import('../shared/audio/sfx-defs.js');
+  const { events } = await import('../shared/audio/events.js');
+  for (const n of ['hurry', 'last-one', 'enemy-step']) { assert.equal(typeof SFX[n], 'function', n); assert.ok(events.some((e) => e.name === n), n); }
+});

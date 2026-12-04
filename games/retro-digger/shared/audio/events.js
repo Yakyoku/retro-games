@@ -46,6 +46,9 @@ export const events = [
   E('score-pop', 'sfx', 'extra', '得点表示の小さな鈴', '得点の数字が出たとき'),
   E('extra', 'sfx', 'original', '1UP（残りが増える）', '残りが 1 増えたとき', '[B] Extra Life'),
   E('step', 'sfx', 'extra', 'VR の移動補助（控えめな風）', 'VR で一歩ずつ視点が移るとき'),
+  E('hurry', 'sfx', 'original', 'いそげ（敵が速くなる合図）。同時に面の曲が 1.2 倍速くなる', '面の経過時間が規定に達したとき', '[W]「時間がたつと短い音楽とともに敵が速くなる」[B] Time Out Warning / DigDug Walking Fast'),
+  E('last-one', 'sfx', 'original', 'のこり 1 体の合図', '生き残りの敵が 1 体になったとき（原作は撤退の合図。この作品では速くなる）', '[W]「残り 1 匹で短い音楽とともに撤退」[B] Monster Run Away'),
+  E('enemy-step', 'sfx', 'original', '止まっている間の敵の足音', 'プレイヤーが止まっていて、歩いている敵がいる間（0.32 秒ごと・近い敵の方向）', '[W]「停止時はモンスター歩行音」[B] Moving Monster'),
   E('tutorial-ok', 'sfx', 'extra', '練習の課題ができた', '練習面で課題を 1 つ達成したとき'),
   // 環境音
   E('amb:soil', 'amb', 'extra', '土の洞窟の環境音（しずく・低い空気）', '土の層の間、曲とは別の系統で小さく'),

@@ -19,6 +19,21 @@ const OLIVE = ['#26301c', '#3e4c2c', '#5c6c40', '#80905a', '#a8b47c'];
 const OBSID = ['#101018', '#1e1e2c', '#2e3044', '#46485e'];
 const RED = '#e83c3c', CYAN = '#5cd8f0', GOLD = '#f0c040', AMBER = '#ffa030';
 
+
+// ---- 遺跡の守り手の共通モチーフ（独自）：青緑の「守り手の眼」と金の古代紋 ----
+// 眼は下（自機の来る方向）を見て、4 枚で 開く→半目→閉じ→開く とまばたきする
+const EYE = ['#0e3a3e', '#1f8a8c', '#5fe0d0', '#e8fff8'];
+function guardianEye(c, cx, cy, r, f) {
+  const open = [1, 0.55, 0.1, 1][f % 4];
+  for (let y = Math.floor(cy - r - 1); y <= cy + r + 1; y++) for (let x = Math.floor(cx - r - 1); x <= cx + r + 1; x++) {
+    const dx = x + 0.5 - cx, dy = (y + 0.5 - cy) / Math.max(0.15, open);
+    const d = Math.sqrt(dx * dx + dy * dy) / r; if (d > 1) continue;
+    c.set(x, y, d > 0.78 ? EYE[0] : d > 0.45 ? EYE[1] : EYE[2]);
+  }
+  if (open > 0.5) { c.set(Math.round(cx - 0.5), Math.round(cy + r * 0.25), EYE[3]); }   // 下を見る瞳の光
+}
+function glyphMarks(c, pts, col = GOLD) { for (const [x, y] of pts) c.set(x, y, col); }
+
 const sprites = {}; // name -> {frames, fps, w, h}
 const cache = {};
 function add(name, frames, fps = 0) { frames.forEach((c, i) => { c.save(join(OUT, `${name}_${i}.png`)); cache[`${name}_${i}`] = c; }); sprites[name] = { frames: frames.length, fps, w: frames[0].w, h: frames[0].h }; }
@@ -55,17 +70,18 @@ add('player', [player(0), player(1)], 12);
 function dart(f) {
   const c = new Canvas(13, 13);
   c.poly([[6.5, 12], [12, 2], [6.5, 5], [1, 2]], (x, y) => ramp(STEEL, x < 6.5 ? 0.85 : 0.55, x, y));
-  c.rect(6, 6, 1, 3, f ? GOLD : '#a07020');
+  guardianEye(c, 6.5, 7.4, 2.0, f);
+  glyphMarks(c, [[3, 3], [9, 3], [6, 11]], f % 2 ? GOLD : '#a07020');
   return c.outline();
 }
-add('dart', [dart(0), dart(1)], 8);
+add('dart', [0, 1, 2, 3].map(dart), 8);
 // アーク：回転する輪（旋回）— 切り欠きが回る 4 枚
 function arc(f) {
   const c = new Canvas(14, 14);
   c.ring(7, 7, 3.2, 6.4, (x, y, dx, dy) => ramp(STEEL, lit(dx / 6, dy / 6) + 0.1, x, y));
   const a = f * Math.PI / 4; // 切り欠き
   for (let k = 0; k < 2; k++) { const ang = a + k * Math.PI; for (let r = 3; r <= 6.5; r += 0.5) c.set(Math.floor(7 + Math.cos(ang) * r), Math.floor(7 + Math.sin(ang) * r), [0, 0, 0, 0]); }
-  c.circle(7, 7, 1.6, f % 2 ? CYAN : '#2a8aa0');
+  guardianEye(c, 7, 7, 2.1, f);
   return c.outline();
 }
 add('arc', [0, 1, 2, 3].map(arc), 10);
@@ -74,10 +90,11 @@ function seeker(f) {
   const c = new Canvas(13, 15);
   c.poly([[6.5, 0], [12.5, 7.5], [6.5, 15], [0.5, 7.5]], (x, y) => ramp(STEEL, lit((x - 6.5) / 6, (y - 7.5) / 7) + 0.05, x, y));
   c.poly([[6.5, 3], [9.5, 7.5], [6.5, 12], [3.5, 7.5]], (x, y) => ramp(OBSID, 0.5, x, y));
-  c.circle(6.5, 8, f ? 1.8 : 1.2, RED); c.set(6, 7, '#ffb0a0');
+  guardianEye(c, 6.5, 8, 2.6, f);
+  c.set(6, 1, GOLD); c.set(6, 13, GOLD); c.set(1, 7, f % 2 ? GOLD : '#a07020'); c.set(11, 7, f % 2 ? GOLD : '#a07020');
   return c.outline();
 }
-add('seeker', [seeker(0), seeker(1)], 6);
+add('seeker', [0, 1, 2, 3].map(seeker), 6);
 // クロッサー：横長の六角カプセル（横切り）
 function crosser(f) {
   const c = new Canvas(19, 11);
@@ -85,20 +102,22 @@ function crosser(f) {
   c.poly([[6, 3], [8, 0], [11, 0], [13, 3]], (x, y) => ramp(STEEL, 0.8, x, y));      // 上の翼
   c.poly([[6, 8], [8, 11], [11, 11], [13, 8]], (x, y) => ramp(STEEL, 0.35, x, y));   // 下の翼
   c.rect(2, 5, 15, 1, '#a02828');
-  for (let i = 0; i < 3; i++) c.set(6 + i * 3, 5, f % 3 === i ? GOLD : '#601818');
+  for (let i = 0; i < 3; i++) c.set(4 + i * 5, 5, f % 3 === i ? GOLD : '#601818');
+  guardianEye(c, 9.5, 5.5, 2.0, f);
   return c.outline();
 }
-add('crosser', [0, 1, 2].map(crosser), 8);
+add('crosser', [0, 1, 2, 3].map(crosser), 8);
 // スナイパー：十字の照準器を持つ機体（狙い撃ち）
 function sniper(f) {
   const c = new Canvas(15, 15);
   c.rect(6, 0, 3, 15, STEEL[2]); c.rect(0, 6, 15, 3, STEEL[2]);
   c.rect(6, 0, 1, 15, STEEL[3]); c.rect(0, 6, 15, 1, STEEL[3]);
   c.circle(7.5, 7.5, 3.6, (x, y, dx, dy) => ramp(STEEL, lit(dx / 3, dy / 3) + 0.15, x, y));
-  c.circle(7.5, 7.5, 1.8, f ? '#ffd0d0' : RED);
+  guardianEye(c, 7.5, 7.5, 2.4, f);
+  glyphMarks(c, [[7, 1], [7, 13], [1, 7], [13, 7]]);
   return c.outline();
 }
-add('sniper', [sniper(0), sniper(1)], 4);
+add('sniper', [0, 1, 2, 3].map(sniper), 4);
 // ヘビー：装甲板の八角形（強化空中敵）
 function heavy(f) {
   const c = new Canvas(21, 21);
@@ -107,10 +126,11 @@ function heavy(f) {
   const inner = []; for (let i = 0; i < 8; i++) { const a = Math.PI / 8 + i * Math.PI / 4; inner.push([10.5 + Math.cos(a) * 6, 10.5 + Math.sin(a) * 6]); }
   c.poly(inner, (x, y) => ramp(STEEL, 0.35, x, y));
   for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + f * 0.0; c.line(10.5 + Math.cos(a) * 6.5, 10.5 + Math.sin(a) * 6.5, 10.5 + Math.cos(a) * 9.5, 10.5 + Math.sin(a) * 9.5, STEEL[0]); }
-  c.circle(10.5, 10.5, 2.4, f ? AMBER : '#a05010');
+  guardianEye(c, 10.5, 10.5, 3.6, f);
+  for (let i = 0; i < 8; i++) { const a = Math.PI / 8 + i * Math.PI / 4; c.set(Math.round(10 + Math.cos(a) * 8), Math.round(10 + Math.sin(a) * 8), (i + f) % 2 ? GOLD : '#a07020'); }
   return c.outline();
 }
-add('heavy', [heavy(0), heavy(1)], 4);
+add('heavy', [0, 1, 2, 3].map(heavy), 4);
 // シャード：破壊できない黒曜石の板（回転して縁が光る）。8 枚で回る
 function shard(f) {
   const c = new Canvas(16, 16);

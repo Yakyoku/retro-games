@@ -6,7 +6,7 @@
   "h": 18
  },
  "dart": {
-  "frames": 2,
+  "frames": 4,
   "fps": 8,
   "w": 13,
   "h": 13
@@ -18,25 +18,25 @@
   "h": 14
  },
  "seeker": {
-  "frames": 2,
+  "frames": 4,
   "fps": 6,
   "w": 13,
   "h": 15
  },
  "crosser": {
-  "frames": 3,
+  "frames": 4,
   "fps": 8,
   "w": 19,
   "h": 11
  },
  "sniper": {
-  "frames": 2,
+  "frames": 4,
   "fps": 4,
   "w": 15,
   "h": 15
  },
  "heavy": {
-  "frames": 2,
+  "frames": 4,
   "fps": 4,
   "w": 21,
   "h": 21

@@ -227,6 +227,24 @@ export function makePlant() {
   return g;
 }
 
+/** 月光花（オリジナル）: 青く光る花びら。makePlant の花を青い発光素材に替える */
+export function makeBloom() {
+  const g = makePlant();
+  const blue = std({ color: 0x9fd4ff, emissive: 0x4fa8ff, emissiveIntensity: 0.9, roughness: 0.4, side: THREE.DoubleSide });
+  g.userData.flower.traverse((o) => { if (o.isMesh && o.material === MAT.petal) o.material = blue; });
+  g.userData.seed.visible = false; g.userData.bud.visible = false;
+  // 点光源は使わない（届く距離が m 単位のため、卓上の縮尺では庭全体が白く飛ぶ）。花びらの発光だけで光らせる
+  const halo = new THREE.Mesh(new THREE.CircleGeometry(0.6, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x7fc4ff, transparent: true, opacity: 0.25, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+  halo.position.y = 0.02; g.add(halo); g.userData.halo = halo;
+  return g;
+}
+/** 止まっている敵を包む氷の膜 */
+export function makeFrost() {
+  const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.55, 1), std({ color: 0xbfe3ff, emissive: 0x335577, transparent: true, opacity: 0.35, roughness: 0.1, flatShading: true, depthWrite: false }));
+  m.position.y = 0.35; m.visible = false;
+  return m;
+}
+
 export function makeChest() {
   const g = new THREE.Group();
   const body = new THREE.Mesh(G.chestBody, MAT.wood); body.castShadow = true; body.receiveShadow = true; g.add(body);

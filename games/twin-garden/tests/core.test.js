@@ -383,3 +383,27 @@ test('評価: 面の星はミスなし＋目標時間で 3、どちらか一方�
   assert.equal(c.stars, 2);
   assert.equal(c.par, 90);
 });
+
+test('月光花: 9〜12 面にあり、囲むと敵が 3 秒止まる（止まっていても触れるとミス）・30 秒でまた咲く', () => {
+  for (const st of STAGES) {
+    assert.equal(st.bloom.length, st.theme === 'moon' ? 1 : 0, `${st.number}面`);
+    for (const b of st.bloom) for (const pg of st.pegs) assert.ok(Math.hypot(b.x - pg.x, b.y - pg.y) >= 0.6, `${st.number}面 月光花が杭に近い`);
+  }
+  const g = playing({ difficulty: 'normal', startStage: 8 });
+  const b = g.blooms[0], e = g.enemies[0];
+  g.detectLoops = () => [[P(b.x - 0.5, b.y - 0.5), P(b.x + 0.5, b.y - 0.5), P(b.x + 0.5, b.y + 0.5), P(b.x - 0.5, b.y + 0.5)]];
+  g.step({ r: P(0, 0), b: P(0, 0) });
+  delete g.detectLoops;
+  assert.ok(g.events.some((x) => x.type === 'freeze'));
+  const ex = [e.x, e.y];
+  idle(g, 170);
+  assert.deepEqual([e.x, e.y], ex, '止まっていない');
+  const ev = idle(g, 20);
+  assert.ok(ev.some((x) => x.type === 'unfreeze'));
+  assert.ok(e.x !== ex[0] || e.y !== ex[1], '3 秒たっても動かない');
+  assert.equal(b.alive, false);
+  g.enemies.forEach((x) => { x.alive = false; }); // 30 秒待つ間にミスで面がやり直しにならないように
+  const ev2 = idle(g, 60 * 30);
+  assert.ok(ev2.some((x) => x.type === 'bloom'));
+  assert.equal(b.alive, true);
+});

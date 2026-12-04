@@ -69,6 +69,9 @@ export class Game {
       for (const p of def.chase) this.enemies.push({ id: id++, kind: 'chaser', ...mover(p), h: Math.PI * 1.5, target: 0, alive: true });
     }
     this.plants = def.plants.map((p, id) => ({ id, x: p.x, y: p.y, grow: 2, t: 0 }));
+    // 月光花（9〜12 面）: 囲むと敵が 3 秒止まる。30 秒でまた咲く
+    this.blooms = (def.bloom || []).map((p, id) => ({ id, x: p.x, y: p.y, alive: true, t: 0 }));
+    this.freezeT = 0;
     this.treasure = def.treasure ? { x: def.treasure.x, y: def.treasure.y, found: false } : null;
     this.chest = null;
     this.gems = [];
@@ -96,6 +99,7 @@ export class Game {
     this.blue = mover({ x: 15, y: 16.6 });
     this.enemies = [];
     this.plants = [];
+    this.blooms = []; this.freezeT = 0;
     this.treasure = null; this.chest = null; this.gems = []; this.gemsGot = 0;
     this.mush = [];
     if (type === 'memory') {
@@ -271,6 +275,7 @@ export class Game {
   }
 
   moveEnemies() {
+    if (this.freezeT > 0) { this.freezeT--; if (this.freezeT === 0) this.emit('unfreeze'); return; } // 月光花で止まっている
     const mul = this.enemyMul;
     for (const e of this.enemies) {
       if (!e.alive) continue;
@@ -324,6 +329,7 @@ export class Game {
   }
 
   growPlants() {
+    for (const b of this.blooms) if (!b.alive && ++b.t >= sec(C.bloomRegrowSec)) { b.alive = true; b.t = 0; this.emit('bloom', { id: b.id }); }
     for (const p of this.plants) {
       if (p.grow >= 2) continue;
       p.t++;
@@ -389,6 +395,13 @@ export class Game {
       }
       p.grow = 0; p.t = 0; // 芽のない地点を囲み直しても回復しない
     }
+    for (const b of this.blooms) {
+      if (b.alive && pointInPoly(b, poly, tol)) {
+        b.alive = false; b.t = 0; this.freezeT = sec(C.freezeSec); points += C.pts.plant;
+        got.push({ kind: 'bloom', id: b.id, x: b.x, y: b.y });
+        this.emit('freeze', { id: b.id });
+      }
+    }
     if (this.treasure && !this.treasure.found && pointInPoly(this.treasure, poly, tol)) {
       if (a <= C.treasureMaxArea) {
         this.treasure.found = true;
@@ -447,6 +460,8 @@ export class Game {
       r(this.red.x), r(this.red.y), r(this.blue.x), r(this.blue.y), this.rope.snapshot().join('.'), this.gemsGot];
     for (const o of [...this.mush, ...this.enemies, ...this.gems]) parts.push(o.alive ? 1 : 0, r(o.x), r(o.y));
     for (const p of this.plants) parts.push(p.grow, p.t);
+    for (const b of this.blooms) parts.push(b.alive ? 1 : 0, b.t);
+    parts.push(this.freezeT);
     return fnv(parts.join(','));
   }
 

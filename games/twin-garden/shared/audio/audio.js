@@ -250,6 +250,7 @@ export class Audio {
       case 'gem': T('p12', midiHz(84 + arg * 2), t, 0.06, 0.13); T('tri', midiHz(96 + arg * 2), t + 0.05, 0.1, 0.18); break;
       case 'hit': NH(t, 0.25, 0.4, 'lowpass', 1400); T('p50', 600, t, 0.3, 0.18, { slide: 0.2, gate: 1 }); break;
       case 'bonusHit': for (let i = 0; i < 4; i++) T('p25', midiHz(84 + [0, 7, 12, 19][i]), t + i * 0.05, 0.08, 0.14); break;
+      case 'freeze': for (let i = 0; i < 6; i++) T('tri', midiHz(96 - i * 3), t + i * 0.05, 0.12, 0.16); NH(t, 0.4, 0.12, 'highpass', 8000); break;
       case 'tick': T('p50', 1760, t, 0.02, 0.06, { gate: 1 }); break;
       case 'warn': T('p25', 880, t, 0.08, 0.1); break;
       default: break;
@@ -288,6 +289,7 @@ export function playEvents(audio, game, events) {
       case 'powerEnd': audio.sfx('powerEnd'); audio.playSong(game.def.theme, true, 0, stageTempo(game)); break;
       case 'hint': audio.sfx('hint'); break;
       case 'chest': audio.sfx('chest'); break;
+      case 'freeze': audio.sfx('freeze'); break;
       case 'gem': audio.sfx('gem', e.count); break;
       case 'bonusHit': audio.sfx('bonusHit'); break;
       case 'miss': audio.sfx('hit'); audio.stopSong(); setTimeout(() => audio.playSong('miss', true), 260); break;

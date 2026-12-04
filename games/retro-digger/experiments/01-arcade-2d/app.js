@@ -1,4 +1,5 @@
 // 2D アーケードモード: 画面遷移（難易度・ステージ選択 → チュートリアル → プレイ → 結果 → 次の面 → 全クリア）、HUD、保存、音
+import { drawHero, drawChaser, drawFire } from '../../shared/sprites2d.js';
 import { createGame2D, createTutorial2D, step, nextStage, TUTORIAL_STEPS_2D } from '../../shared/game2d.js';
 import { createRenderer2D } from '../../shared/render2d.js';
 import { createInput } from '../../shared/input.js';
@@ -56,6 +57,7 @@ function titleScreen() {
       { label: '通しプレイ', sub: '1〜6 面を続けて遊ぶ（記録に残る）', action: () => startRun('run') },
       { label: '練習（ステージ選択）', sub: 'クリアした面までを選んで練習（記録は通しプレイと別）', action: practiceScreen },
       { label: '遊び方（チュートリアル）', sub: '掘る・ポンプ・落石を順番に試す', action: () => startTutorial(null) },
+      { label: 'キャラクター紹介', sub: '主人公と 2 種類の敵', action: castScreen },
       { label: '操作方法', action: helpScreen },
       { label: '設定', action: () => settingsScreen(titleScreen) },
       { label: 'トップページへ戻る', back: true, action: () => { location.href = '../../'; } },
@@ -71,6 +73,30 @@ function practiceScreen() {
       { label: '戻る', back: true, action: titleScreen }],
     onBack: titleScreen,
   });
+}
+// キャラクター紹介: 3 人を動く絵と名前・ひとことで（しぐさが順に切り替わる）
+const CAST = [
+  { name: 'ポンプ隊員', role: 'しゅじんこう', line: '黄色いヘルメットとヘッドランプがめじるし。背中のタンクの空気で、どんな相手もふくらませる。', color: '#ffcf2e' },
+  { name: 'プクモ', role: 'ついせきがた', line: 'ふたばの触角をゆらす、まんまるの地底っ子。道をたどって追いかけ、ときどき砂になって土をすり抜ける。', color: '#5fe0b5' },
+  { name: 'ボイラン', role: 'かえんがた', line: '頭のえんとつがじまんの、ねぼすけな釜。目がすわったら要注意。向いた方へ炎をはく。', color: '#ff7a3a' },
+];
+function castScreen() {
+  const cards = CAST.map((c, i) => `<div style="display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:center;margin:8px 0"><canvas data-cast="${i}" width="240" height="200" style="width:120px;height:100px;border-radius:14px;background:#1a0f0a"></canvas><div><b style="color:${c.color};font-size:1.15em">${c.name}</b>　<span style="color:#b9a99a;font-size:.85em">${c.role}</span><br>${c.line}</div></div>`).join('');
+  menu.show({ kicker: 'CHARACTERS', title: 'キャラクター紹介', wide: true, html: true, text: cards,
+    items: [{ label: '戻る', back: true, action: titleScreen }], onBack: titleScreen });
+  const cvs = [...document.querySelectorAll('canvas[data-cast]')];
+  (function anim(now) {
+    if (!cvs[0] || !cvs[0].isConnected) return;
+    const t = now / 1000, ph = Math.floor(t / 2.2) % 3; // しぐさ: 0 ふつう・1 動き・2 見せ場
+    cvs.forEach((cv, i) => {
+      const x = cv.getContext('2d'); x.clearRect(0, 0, 240, 200);
+      x.fillStyle = '#2a1a10'; x.fillRect(0, 130, 240, 70);
+      if (i === 0) drawHero(x, 120, 110, 120, { face: 'right', moving: ph === 1, walk: t, pumping: ph === 2 ? (t * 3.3) % 1 : -1 }, t);
+      if (i === 1) drawChaser(x, 120, 112, 120, { state: ph === 2 ? 'inflated' : 'walk', anim: t, face: 'right', amt: ph === 2 ? 0.45 + 0.45 * Math.abs(Math.sin(t * 1.4)) : 0, look: [Math.sin(t), 0], t: 0 }, t);
+      if (i === 2) drawFire(x, 120, 112, 120, { state: ph === 1 ? 'charge' : ph === 2 ? 'breath' : 'walk', anim: t, face: 'right', amt: 0, look: [1, 0], t: (t % 2.2) }, t);
+    });
+    requestAnimationFrame(anim);
+  })(performance.now());
 }
 function helpScreen() {
   menu.show({ kicker: 'HOW TO PLAY', title: '操作方法', wide: true, html: true,

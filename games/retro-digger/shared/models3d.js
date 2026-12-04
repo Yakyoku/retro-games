@@ -66,7 +66,7 @@ export function makeFire() {
   const white = std('#ffffff', { roughness: 0.25 }); const ink = std(INK);
   const eyes = [];
   for (const s of [-1, 1]) {
-    const eg = new THREE.Group(); eg.position.set(s * 0.2, 0.68, 0.48); body.add(eg);
+    const eg = new THREE.Group(); eg.position.set(s * 0.21, 0.68, 0.55); body.add(eg); // 釜の表面より外に出す（以前は半分埋まって目が小さく見えた）
     const w = new THREE.Mesh(sphere(0.12, 20, 14), white); w.scale.set(0.9, 1, 0.5); eg.add(w);
     const p = new THREE.Mesh(sphere(0.055, 12, 10), ink); p.position.z = 0.055; eg.add(p);
     const lid = new THREE.Mesh(G('lid', () => new THREE.SphereGeometry(0.125, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2)), dark); lid.rotation.x = -0.5; eg.add(lid);
@@ -151,8 +151,8 @@ export function poseEnemy(o, e, amt, recovering, t, look) {
     u.chim.position.set(-0.18 * s, 0.9 * hs, -0.05);
     u.skin.color.set(recovering && Math.floor(t * 10) % 2 ? '#ffb080' : PAL.fire);
     for (const ey of u.eyes) {
-      ey.g.position.set(Math.sign(ey.g.position.x) * 0.2 * s, 0.68 * hs, 0.48 * s + 0.04 * amt);
-      ey.g.scale.setScalar(1 + amt * 0.5);
+      ey.g.position.set(Math.sign(ey.g.position.x) * 0.21 * s, 0.68 * hs, 0.55 * s + 0.04 * amt);
+      ey.g.scale.setScalar(1.25 + amt * 0.5);
       ey.lid.visible = !amt; ey.lid.rotation.x = charging ? -1.0 : -0.4;
       ey.p.scale.setScalar(amt > 0.5 ? 0.5 : 1);
       // 眉: 溜め・噴射は怒り眉（内側が下がる）、膨らむと困り眉、ふだんは眠たげに水平

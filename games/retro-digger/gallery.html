@@ -44,7 +44,7 @@
   <h2>3D モデル（ドラッグで回転）</h2>
   <div class="row">
     <div class="card"><canvas id="c-3d" width="1200" height="640" style="touch-action:none"></canvas><p>外部のモデルファイルは使わず、プリミティブから組み立てています。膨張では胴・頬・目・手足が連動します（下のつまみ）。</p>
-      <label>膨らみ <input type="range" id="amt" min="0" max="100" value="0"></label>　<label><input type="checkbox" id="charge"> ボイランの溜め</label></div>
+      <label>膨らみ <input type="range" id="amt" min="0" max="100" value="0"></label>　<label><input type="checkbox" id="charge"> ボイランの溜め</label>　<label><input type="checkbox" id="front"> 正面で止める</label></div>
   </div>
   <div class="pal" id="pal"></div>
 </section>
@@ -87,7 +87,7 @@
   cv.addEventListener('pointermove', (e) => { if (drag != null) { rot += (e.clientX - drag) * 0.01; drag = e.clientX; } });
   cv.addEventListener('pointerup', () => { drag = null; });
   function loop(now) {
-    const t = now / 1000; if (drag == null) rot += 0.004; turn.rotation.y = rot;
+    const t = now / 1000; if (document.getElementById('front').checked) rot = 0; else if (drag == null) rot += 0.004; turn.rotation.y = rot;
     const amt = document.getElementById('amt').value / 100;
     poseEnemy(ch, { state: amt ? 'inflated' : 'walk', anim: t, t: 0, id: 0 }, amt, false, t, [0, 0]);
     poseEnemy(fi, { state: document.getElementById('charge').checked ? 'charge' : amt ? 'inflated' : 'walk', anim: t, t: t % 1, id: 1 }, amt, false, t, [0, 0]);

@@ -36,7 +36,7 @@ ruby rt { font-size: 0.5em; letter-spacing: 0; opacity: 0.86; font-weight: 500; 
 .hud-gems svg { width: 1.05em; height: 1.05em; display: block; }
 .gem { opacity: .55; } .gem.got { opacity: 1; filter: drop-shadow(0 0 4px rgba(255, 255, 255, .6)); }
 
-.banner { position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%); z-index: 6; pointer-events: none; text-align: center;
+.banner { position: absolute; left: 50%; top: calc(var(--hud-h) + 3vmin); transform: translate(-50%, 0); /* 盤の上端に寄せる（盤の中央を隠さない） */ z-index: 6; pointer-events: none; text-align: center;
   padding: 1.4vmin 3vmin; border-radius: 2vmin; background: rgba(6, 14, 10, .62); border: 1px solid var(--line); backdrop-filter: blur(6px); max-width: 86%; }
 .banner h2 { margin: 0 0 .2em; font-size: clamp(22px, 5vmin, 96px); letter-spacing: .06em; color: var(--accent); text-shadow: 0 3px 0 rgba(0,0,0,.35); }
 .banner h2.bad { color: #ff8b8b; }
@@ -71,3 +71,8 @@ ruby rt { font-size: 0.5em; letter-spacing: 0; opacity: 0.86; font-weight: 500; 
 @keyframes bob { 50% { transform: translateY(-.25em); } }
 .banner .stars { font-size: clamp(28px, 6vmin, 110px); color: #ffd36b; letter-spacing: .12em; margin: .1em 0; text-shadow: 0 3px 0 rgba(0,0,0,.35); }
 .banner .stars span { color: rgba(255,255,255,.22); }
+.banner.at-bottom { top: auto; bottom: 4vmin; }
+.banner.mini { padding: .6vmin 2vmin; }
+.banner.mini p { font-size: clamp(13px, 2vmin, 34px); }
+.ebar .ecap { position: absolute; right: .5em; top: 0; left: auto; width: auto; font-size: .62em; line-height: 1.55em; color: #7a5a00; text-shadow: none; font-weight: 800; }
+.ebar.power .ecap { display: none; }

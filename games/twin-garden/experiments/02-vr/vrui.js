@@ -65,7 +65,7 @@ export class VRUI {
     } else {
       // 庭の奥の縁に HUD（低く）、その上にメニュー（目の高さあたり）。庭の上には重ねない
       this.hudP.mesh.scale.setScalar(0.9); this.hudP.mesh.position.set(c.x, c.y + 0.13, far - 0.03); this.hudP.mesh.rotation.set(-0.3, 0, 0);
-      this.ban.mesh.scale.setScalar(0.62); this.ban.mesh.position.set(c.x, c.y + 0.2, c.z - 0.02); this.ban.mesh.rotation.set(-0.7, 0, 0);
+      this.ban.mesh.scale.setScalar(0.62); this.ban.mesh.position.set(c.x, c.y + 0.33, far - 0.02); this.ban.mesh.rotation.set(-0.3, 0, 0); // HUD の上・庭の奥（庭の上には重ねない）
       this.menu.mesh.scale.setScalar(0.8); this.menu.mesh.position.set(c.x, c.y + 0.62, far - 0.06); this.menu.mesh.rotation.set(-0.12, 0, 0);
     }
   }

@@ -42,3 +42,13 @@ test('音量の測定結果: 全曲・全効果音が目標 ±1.5dB・音割れ�
   for (const m of mix) if (m.song !== 'miss') assert.ok(m.ratioDb >= 3, `${m.song} の中の ${m.target}: ${m.ratioDb}dB`);
   for (const [n, d] of Object.entries(SFX)) for (const q of d.seg) assert.ok(q.v <= 1, n);
 });
+
+test('ループの継ぎ目に曲の中より長い無音がなく、単発の曲はぶつ切りで終わらない（tools/sound-levels.mjs の記録）', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { seams } = JSON.parse(readFileSync(new URL('../progress/sound-levels.json', import.meta.url), 'utf8'));
+  assert.ok(seams && seams.length === Object.keys(SONGS).length);
+  for (const q of seams) {
+    if (q.loop) assert.ok(q.seamGapMs <= q.innerMaxGapMs, `${q.name}: 継ぎ目の無音 ${q.seamGapMs}ms > 曲の中 ${q.innerMaxGapMs}ms`);
+    else assert.ok(q.tailAfterEnd < 0.01, `${q.name}: 終わりが切れている ${q.tailAfterEnd}`);
+  }
+});

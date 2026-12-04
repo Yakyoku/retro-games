@@ -1,5 +1,5 @@
 {
- "at": "2026-12-04T17:10:02.735Z",
+ "at": "2026-12-04T20:39:01.699Z",
  "note": "既定の音量（全体 8・曲 7・効果音 9）。raw はリミッター前、Lim はリミッター後。mix は背景（曲＋樽・木箱・足音）の中での目立ち方（その音のエネルギー÷背景、dB）",
  "items": [
   {
@@ -511,6 +511,83 @@
    "song": "stage",
    "target": "timeWarn",
    "ratioDb": 3.1
+  }
+ ],
+ "seams": [
+  {
+   "name": "start",
+   "loop": false,
+   "seconds": 2.14,
+   "lastNoteEnd": 0.813,
+   "tailAfterEnd": 0
+  },
+  {
+   "name": "stage",
+   "loop": true,
+   "seconds": 7.27,
+   "seamMin": 0,
+   "seamMax": 1.29,
+   "seamGapMs": 100,
+   "innerMaxGapMs": 300,
+   "firstNoteAt": 0
+  },
+  {
+   "name": "training",
+   "loop": true,
+   "seconds": 4.29,
+   "seamMin": 0,
+   "seamMax": 1,
+   "seamGapMs": 0,
+   "innerMaxGapMs": 100,
+   "firstNoteAt": 0
+  },
+  {
+   "name": "hammer",
+   "loop": true,
+   "seconds": 2.73,
+   "seamMin": 0.44,
+   "seamMax": 1.34,
+   "seamGapMs": 0,
+   "innerMaxGapMs": 0,
+   "firstNoteAt": 0
+  },
+  {
+   "name": "miss",
+   "loop": false,
+   "seconds": 2.4,
+   "lastNoteEnd": 0.979,
+   "tailAfterEnd": 0
+  },
+  {
+   "name": "clear",
+   "loop": false,
+   "seconds": 2.63,
+   "lastNoteEnd": 0.964,
+   "tailAfterEnd": 0
+  },
+  {
+   "name": "rescue",
+   "loop": false,
+   "seconds": 8.1,
+   "lastNoteEnd": 0.956,
+   "tailAfterEnd": 0
+  },
+  {
+   "name": "gameover",
+   "loop": false,
+   "seconds": 4.38,
+   "lastNoteEnd": 0.964,
+   "tailAfterEnd": 0
+  },
+  {
+   "name": "title",
+   "loop": true,
+   "seconds": 7,
+   "seamMin": 0,
+   "seamMax": 1.01,
+   "seamGapMs": 250,
+   "innerMaxGapMs": 250,
+   "firstNoteAt": 0
   }
  ]
 }

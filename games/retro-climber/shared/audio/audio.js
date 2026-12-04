@@ -86,6 +86,40 @@ export class GameAudio {
     let es = 0, eb = 0; for (let i = i0; i < i1; i++) { es += t[i] * t[i]; const r = w[i] - t[i]; eb += r * r; }
     return { song: jingle || song, target, ratioDb: +(10 * Math.log10(es / Math.max(1e-12, eb))).toFixed(1) };
   }
+  // 測定用: ループ曲を 2 周書き出して継ぎ目の前後の音量（50ms ごとの RMS）を比べる。単発の曲は最後の 20ms が十分小さいか（ぶつ切りでないか）
+  static async renderSeam(name, { sampleRate = 44100 } = {}) {
+    const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    const a = new GameAudio(); const song = SONGS[name];
+    const tracks = a.parsed[name], spb = 60 / tracks[0].tempo, beats = Math.max(...tracks.map((t) => t.beats)), len = beats * spb;
+    const laps = song.loop ? 2 : 1;
+    const c = new OAC(1, Math.ceil(sampleRate * (len * laps + 0.6)), sampleRate);
+    a.ctx = c; a.ready = true; a.buildGraph(c, { limiter: false });
+    for (let lap = 0; lap < laps; lap++) for (const tr of tracks) for (const n of tr.notes) { const d = n.d * spb * (n.q / 8); a.voice(a.bus.music, n.w, n.f, n.f, 0.05 + (n.t + lap * beats) * spb, Math.max(0.03, d), (n.v / 15) * 0.42 * (song.gain ?? 1), 'exp', 0, 0, Math.min(0.03, d * 0.3)); }
+    const d = (await c.startRendering()).getChannelData(0);
+    const win = Math.floor(0.05 * sampleRate), rms = [];
+    for (let i = 0; i + win <= d.length; i += win) { let e = 0; for (let k = i; k < i + win; k++) e += d[k] * d[k]; rms.push(Math.sqrt(e / win)); }
+    const active = rms.filter((x) => x > 1e-4).sort((x, y) => x - y), med = active[Math.floor(active.length / 2)] || 1e-9;
+    const out = { name, loop: !!song.loop, seconds: +(len).toFixed(2) };
+    if (song.loop) {
+      const seam = Math.round((0.05 + len) / 0.05);
+      const around = rms.slice(seam - 2, seam + 2);
+      out.seamMin = +(Math.min(...around) / med).toFixed(2); out.seamMax = +(Math.max(...around) / med).toFixed(2);
+      // 無音の長さ: 継ぎ目をまたぐ無音と、曲の中で一番長い無音（50ms 単位）
+      const quiet = rms.map((x) => x < med * 0.05);
+      const runAt = (i) => { if (!quiet[i]) return 0; let a = i, b = i; while (a > 0 && quiet[a - 1]) a--; while (b < quiet.length - 1 && quiet[b + 1]) b++; return b - a + 1; };
+      out.seamGapMs = Math.max(runAt(seam - 1), runAt(seam), runAt(seam + 1)) * 50;
+      let maxIn = 0; const lapWins = Math.round(len / 0.05); for (let i = 2; i < lapWins - 2; i++) maxIn = Math.max(maxIn, runAt(i));
+      out.innerMaxGapMs = maxIn * 50;
+      // 継ぎ目の直前・直後の音の数（拍の頭に音がないと「止まった」ように聞こえる）
+      out.firstNoteAt = +Math.min(...tracks.map((t) => (t.notes[0] ? t.notes[0].t : 99))).toFixed(2);
+    } else {
+      const end = Math.round((0.05 + len) * sampleRate); let tail = 0;
+      for (let i = Math.max(0, end - Math.floor(0.02 * sampleRate)); i < Math.min(d.length, end + Math.floor(0.3 * sampleRate)); i++) tail = Math.max(tail, Math.abs(d[i]));
+      out.lastNoteEnd = +(Math.max(...tracks.map((t) => { const n = t.notes[t.notes.length - 1]; return n ? (n.t + n.d * (n.q / 8)) : 0; })) / beats).toFixed(3);
+      out.tailAfterEnd = +tail.toFixed(4);
+    }
+    return out;
+  }
   suspend() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {}); }
   resume() { if (this.ctx && this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); }
   get running() { return !!this.ctx && this.ctx.state === 'running'; }

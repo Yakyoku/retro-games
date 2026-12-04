@@ -86,17 +86,19 @@ html, body { touch-action: none; -webkit-user-select: none; user-select: none; -
 #touch .t-btn.on { background: rgba(79, 227, 255, .32); border-color: #bff3ff; transform: scale(.95); }
 #touch .t-btn small { font-size: .5em; font-weight: 500; opacity: .7; margin-top: .2em; }
 #touch .t-btn b { position: relative; z-index: 1; }
-#touch .t-fire { right: calc(4% + env(safe-area-inset-right)); bottom: var(--edge-b); width: calc(var(--u) * 22); height: calc(var(--u) * 22); }
+#touch .t-fire { right: calc(4% + env(safe-area-inset-right)); bottom: var(--edge-b); width: max(76px, calc(var(--u) * 22)); height: max(76px, calc(var(--u) * 22)); }
 #touch .t-charge { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(rgba(79, 227, 255, .55) var(--c, 0%), transparent 0); }
-#touch .t-pod { right: calc(4% + var(--u) * 24 + env(safe-area-inset-right)); bottom: calc(var(--edge-b) - var(--u) * 3); width: calc(var(--u) * 14); height: calc(var(--u) * 14); border-color: rgba(255, 140, 210, .45); }
-#touch .t-rapid { right: calc(4% + var(--u) * 5 + env(safe-area-inset-right)); bottom: calc(var(--edge-b) + var(--u) * 23); width: calc(var(--u) * 13); height: calc(var(--u) * 13); border-color: rgba(255, 200, 120, .45); }
-#touch .t-pause { right: calc(2% + env(safe-area-inset-right)); top: calc(env(safe-area-inset-top, 0px) + 20%); width: calc(var(--u) * 8); height: calc(var(--u) * 8); font-size: calc(var(--u) * 3); }
+#touch .t-pod { right: calc(4% + var(--u) * 24 + env(safe-area-inset-right)); bottom: calc(var(--edge-b) - var(--u) * 3); width: max(50px, calc(var(--u) * 14)); height: max(50px, calc(var(--u) * 14)); border-color: rgba(255, 140, 210, .45); }
+#touch .t-rapid { right: calc(4% + var(--u) * 5 + env(safe-area-inset-right)); bottom: calc(var(--edge-b) + max(82px, var(--u) * 23)); width: max(48px, calc(var(--u) * 13)); height: max(48px, calc(var(--u) * 13)); border-color: rgba(255, 200, 120, .45); }
+#touch .t-pause { right: calc(2% + env(safe-area-inset-right)); top: calc(env(safe-area-inset-top, 0px) + 20%); width: max(44px, calc(var(--u) * 8)); height: max(44px, calc(var(--u) * 8)); font-size: max(16px, calc(var(--u) * 3)); } /* 指で押しやすい 44px 以上（小さいスマホで 26px だった） */
 /* タッチ操作中は HUD の下段を少し上へ（ボタンと重ねない）・メニューを押しやすく */
 body.touching #hud .bottom { bottom: auto; top: 8%; left: 3%; right: 14%; font-size: .8em; }
-@media (pointer: coarse) { .menu li { padding: calc(var(--u) * 1.4) calc(var(--u) * 4); } }
+@media (pointer: coarse) { .menu li { padding: calc(var(--u) * 1.4) calc(var(--u) * 4); min-height: 38px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; } } /* 小さいスマホでメニュー 1 行 19px だった → 38px 以上 */
 /* 縦向きのスマートフォン: 横向きにする案内 */
 #rotate { display: none; position: fixed; inset: 0; z-index: 50; background: #000; color: #dfefff; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-family: system-ui, sans-serif; }
 #rotate p { font-size: 22px; letter-spacing: .2em; margin: 24px 0 6px; } #rotate small { color: #7d8b99; }
 #rotate .phone { width: 46px; height: 80px; border: 3px solid #8fe6ff; border-radius: 9px; animation: tilt 2s ease-in-out infinite; }
 @keyframes tilt { 0%, 20% { transform: rotate(0); } 50%, 80% { transform: rotate(-90deg); } 100% { transform: rotate(0); } }
 @media (orientation: portrait) and (pointer: coarse) { #rotate { display: flex; } }
+/* 背の低いスマホ（iPhone SE の横向き 320px など）: メニューが下にはみ出して説明文と重なっていた → 行を詰めて 32px に */
+@media (pointer: coarse) and (max-height: 420px) { .menu li { min-height: 32px; padding-top: 0; padding-bottom: 0; } #title .sub { margin-top: 0; margin-bottom: 4px; } #title .help { display: none; } } /* 説明文は遊ぶ画面のヒント（t-hint）で代わりに出る */

@@ -75,14 +75,22 @@ namespace SkywardRuins
             }
             lastPlayed[cue] = now;
             var src = pick.src; src.Stop(); src.clip = e.clip; src.loop = false;
-            // 同時発音が多いほど少し下げて音割れを防ぐ
-            float duck = active > 6 ? 0.8f : 1f;
-            src.volume = Mathf.Clamp01(e.gain * gainMul * SfxVol * duck);
+            // 同時発音が多いほど段階的に下げて音割れを防ぐ（tools/mix-sim.py で全音量 100% でも振幅 1.0 を超えないことを確認した値）
+            float duck = Duck(active);
+            // 同時に鳴っている効果音の音量の合計に上限を設け、新しい音は残りの分だけ使う（最低 12%）
+            float gsum = 0; foreach (var v in voices2D) if (v.src.isPlaying && v != pick) gsum += v.src.volume; foreach (var v in voices3D) if (v.src.isPlaying && v != pick) gsum += v.src.volume;
+            float vol = Mathf.Clamp01(e.gain * gainMul * SfxVol * duck);
+            vol = Mathf.Min(vol, Mathf.Max(0.12f * SfxVol, GainBudget - gsum));
+            src.volume = vol;
+            if (e.priority >= 9) bgmDuckUntil = Time.unscaledTime + 1.2f;   // 被弾・要塞撃破などの直後は曲を一時的に下げる
             src.priority = 128 - e.priority * 10;
             if (spatial) src.transform.position = worldPos.Value;
             pick.entry = e; pick.startedAt = now;
             src.Play();
         }
+
+        public const float GainBudget = 1.1f; float bgmDuckUntil;
+        public static float Duck(int active) => active > 9 ? 0.55f : active > 6 ? 0.7f : active > 3 ? 0.85f : 1f;
 
         public void PlayEvent(in SimEvent ev, Vector3? worldPos)
         {
@@ -133,5 +141,15 @@ namespace SkywardRuins
         }
 
         public string CurrentBgm => bgmName;
+
+        void Update()
+        {
+            // 重要音の直後 1.2 秒は曲を 55% → 100% へ戻す
+            if (bgmCur == null || db == null) return;
+            var e = db.Audio(bgmName); if (e == null) return;
+            float left = bgmDuckUntil - Time.unscaledTime;
+            float k = left > 0 ? 0.55f + 0.45f * (1f - left / 1.2f) : 1f;
+            bgmCur.volume = e.gain * BgmVol * k;
+        }
     }
 }

@@ -818,7 +818,7 @@ export class Renderer2D {
   // ---------------------------------------------------------------- 粒子（出来事から作る）
   onEvents(evs, g) {
     for (const e of evs) {
-      if (e.type === 'enemyDie') { this.burst(e.x, e.y, e.strong ? 18 : 10, ['#d8d0e0', '#8a7a9a', '#ffe9a0'], 5, 'puff'); for (let i = 0; i < (e.strong ? 7 : 4); i++) this.parts.push({ kind: 'soul', x: e.x + (Math.random() - 0.5) * 0.8, y: e.y + (Math.random() - 0.3) * 0.6, vx: (Math.random() - 0.5) * 0.4, vy: 1.2 + Math.random() * 1.2, t: -i * 0.05, life: 0.9 + Math.random() * 0.4, s: 0.18 + Math.random() * 0.12, c: '#b8a0ff', rot: Math.random() * 6, vr: 0 }); }
+      if (e.type === 'enemyDie') { const typed = this.debris(e); this.burst(e.x, e.y, (e.strong ? 18 : 10) >> (typed ? 1 : 0), ['#d8d0e0', '#8a7a9a', '#ffe9a0'], 5, 'puff'); for (let i = 0; i < (typed ? 2 : e.strong ? 7 : 4); i++) this.parts.push({ kind: 'soul', x: e.x + (Math.random() - 0.5) * 0.8, y: e.y + (Math.random() - 0.3) * 0.6, vx: (Math.random() - 0.5) * 0.4, vy: 1.2 + Math.random() * 1.2, t: -i * 0.05, life: 0.9 + Math.random() * 0.4, s: 0.18 + Math.random() * 0.12, c: '#b8a0ff', rot: Math.random() * 6, vr: 0 }); }
       else if (e.type === 'enemyHit' || e.type === 'bossHit') this.burst(e.x ?? g.boss.x, e.y ?? g.boss.y + 1, 6, ['#fff6d0', '#ffcf6a'], 6, 'spark');
       else if (e.type === 'armorBreak') { this.burst(e.x, e.y, 14, ['#eef4ff', '#9fb2c8', '#5a6a80'], 8, 'shard'); this.shake = 0.2; }
       else if (e.type === 'bossDie') { for (let i = 0; i < 6; i++) setTimeout(() => this.burst(e.x + (Math.random() - 0.5) * 3, e.y + (Math.random() - 0.5) * 3, 24, ['#fff6d0', '#ff9a40', '#ff4020'], 9, 'puff'), i * 280); this.shake = 1.2; }
@@ -832,6 +832,26 @@ export class Renderer2D {
     }
   }
   dust(x, y, n) { for (let i = 0; i < n && this.parts.length < 400; i++) { const d = (Math.random() - 0.5) * 2; this.parts.push({ x: x + d * 0.3, y: y + 0.05, vx: d * 1.6, vy: 0.4 + Math.random() * 0.6, t: 0, life: 0.45 + Math.random() * 0.3, c: 'rgba(190,180,170,0.55)', s: 0.1 + Math.random() * 0.1, kind: 'puff', rot: 0, vr: 0 }); } }
+  // 種類ごとのやられ方: 骨がばらばらに崩れる・兜が転がる・仮面が落ちる・石が割れる・鎧の板が飛ぶ・沼の飛沫・毛の房・翼の切れ端
+  debris(e) {
+    const D = {
+      skeleton: [['skull', 1, '#ece4cc'], ['bone', 5, '#e2d8bc'], ['helm', 1, '#8a949e']],
+      ghoul: [['rag', 4, '#3d2f3a'], ['clod', 6, '#5a4632'], ['bone', 1, '#cfc6a8']],
+      imp: [['wing', 2, '#4a1a3e'], ['horn', 2, '#f0dcb0']],
+      beast: [['tuft', 6, '#3a2c34'], ['horn', 2, '#f4ecd6']],
+      caster: [['mask', 1, '#e8dcc0'], ['rag', 5, '#5a3590'], ['gem', 1, '#d8a0ff']],
+      hopper: [['drop', 10, '#8ad06a'], ['drop', 6, '#d8f0a0']],
+      brute: [['plate', 4, '#8a949e'], ['helm', 1, '#6c7680'], ['clod', 4, '#5a4a4a']],
+      turret: [['rock', 9, '#8d8a96'], ['rock', 5, '#4c4a56'], ['gem', 2, '#ffb040']],
+    }[e.kind];
+    if (!D) return false;
+    const floor = e.foot ?? e.y - 0.8, f = -(e.face || 1);
+    for (const [shape, n, c] of D) for (let i = 0; i < n && this.parts.length < 400; i++) {
+      const up = shape === 'drop' ? 5 + Math.random() * 3 : 3 + Math.random() * 4;
+      this.parts.push({ kind: 'chunk', shape, x: e.x + (Math.random() - 0.5) * 0.6, y: e.y + (Math.random() - 0.3) * 0.8, vx: (f * 1.5 + (Math.random() - 0.5) * 4), vy: up, t: 0, life: shape === 'drop' ? 0.7 : 1.3 + Math.random() * 0.5, c, s: shape === 'skull' || shape === 'helm' || shape === 'mask' ? 0.34 : shape === 'drop' ? 0.09 : 0.18 + Math.random() * 0.1, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 14, floor, bounce: 0 });
+    }
+    return true;
+  }
   burst(x, y, n, cols, sp, kind) {
     for (let i = 0; i < n && this.parts.length < 400; i++) {
       const a = Math.random() * TAU, v = sp * (0.3 + Math.random() * 0.7);
@@ -845,12 +865,27 @@ export class Renderer2D {
       q.t += dt * (this.app.screen === 'play' ? 1 : 0);
       const grav = q.kind === 'soul' ? -0.5 : q.kind === 'puff' || q.kind === 'ring' ? -1 : q.kind === 'spark' ? 6 : 18;
       q.vy -= grav * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.rot += q.vr * dt;
+      if (q.kind === 'chunk' && q.y < q.floor + q.s * 0.5 && q.vy < 0) { if (q.shape === 'drop') q.t = q.life; else { q.y = q.floor + q.s * 0.5; q.vy = q.bounce++ < 2 ? -q.vy * 0.38 : 0; q.vx *= 0.55; q.vr *= 0.5; } }
       if (q.kind === 'puff') { q.vx *= 0.94; q.vy *= 0.94; } else if (q.kind === 'spark') { q.vx *= 0.96; q.vy *= 0.96; } // 粒子は減速しながら散る
       const k = 1 - q.t / q.life;
       this.at(ctx, q.x, q.y);
       ctx.globalAlpha = Math.max(0, k);
       if (q.kind === 'soul') { if (q.t < 0) { ctx.globalAlpha = 1; continue; } ctx.globalCompositeOperation = 'lighter'; const w = Math.sin(this.time * 9 + q.rot) * 0.06, r = q.s * (0.6 + k * 0.6); ctx.beginPath(); ctx.moveTo(-r, 0); ctx.quadraticCurveTo(-r, r * 1.3, w, r * 2.6); ctx.quadraticCurveTo(r, r * 1.3, r, 0); ctx.arc(0, 0, r, 0, Math.PI, true); const gr = ctx.createLinearGradient(0, -r, 0, r * 2.6); gr.addColorStop(0, `rgba(230,220,255,${k})`); gr.addColorStop(0.5, `rgba(150,110,255,${k * 0.7})`); gr.addColorStop(1, 'rgba(90,60,200,0)'); ctx.fillStyle = gr; ctx.fill(); ctx.globalCompositeOperation = 'source-over'; }
       else if (q.kind === 'ring') { ctx.strokeStyle = q.c; ctx.lineWidth = 0.06 * k; ctx.beginPath(); ctx.arc(0, 0, q.s * (1 - k * 0.8), 0, TAU); ctx.stroke(); for (let i = 0; i < 6; i++) { const a = i * 1.047 + 0.3, r0 = q.s * (1 - k), r1 = r0 + 0.25 * k; ctx.beginPath(); ctx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); ctx.lineTo(Math.cos(a) * r1, Math.sin(a) * r1); ctx.stroke(); } }
+      else if (q.kind === 'chunk') { ctx.globalAlpha = Math.min(1, k * 3); ctx.rotate(q.rot); const r = q.s; ctx.fillStyle = q.c; ctx.strokeStyle = 'rgba(10,8,14,0.85)'; ctx.lineWidth = 0.035; ctx.beginPath();
+        if (q.shape === 'bone') { ctx.rect(-r, -r * 0.18, r * 2, r * 0.36); ctx.moveTo(-r + r * 0.25, r * 0.3); ctx.arc(-r, r * 0.22, r * 0.25, 0, TAU); ctx.moveTo(-r + r * 0.25, -r * 0.3); ctx.arc(-r, -r * 0.22, r * 0.25, 0, TAU); ctx.moveTo(r + r * 0.25, r * 0.22); ctx.arc(r, r * 0.22, r * 0.25, 0, TAU); ctx.moveTo(r + r * 0.25, -r * 0.22); ctx.arc(r, -r * 0.22, r * 0.25, 0, TAU); }
+        else if (q.shape === 'skull') { ctx.arc(0, r * 0.15, r, Math.PI * 1.1, Math.PI * 1.9 + Math.PI, false); ctx.rect(-r * 0.55, -r * 0.75, r * 1.1, r * 0.5); }
+        else if (q.shape === 'helm' || q.shape === 'mask') ctx.arc(0, 0, r, 0, Math.PI);
+        else if (q.shape === 'rock' || q.shape === 'plate' || q.shape === 'clod') { ctx.moveTo(-r, -r * 0.6); ctx.lineTo(r * 0.7, -r); ctx.lineTo(r, r * 0.5); ctx.lineTo(-r * 0.3, r); ctx.closePath(); }
+        else if (q.shape === 'wing' || q.shape === 'rag') { ctx.moveTo(-r * 1.4, 0); ctx.quadraticCurveTo(0, r * (1 + Math.sin(this.time * 12 + q.rot)), r * 1.4, 0); ctx.lineTo(r * 0.5, -r * 0.7); ctx.lineTo(0, -r * 0.2); ctx.lineTo(-r * 0.6, -r * 0.8); ctx.closePath(); }
+        else if (q.shape === 'horn') { ctx.moveTo(-r * 0.3, -r); ctx.quadraticCurveTo(r * 0.6, 0, -r * 0.1, r * 1.2); ctx.lineTo(r * 0.3, -r); ctx.closePath(); }
+        else if (q.shape === 'tuft') { for (let j = 0; j < 3; j++) { ctx.moveTo(0, 0); ctx.quadraticCurveTo((j - 1) * r, r * 0.8, (j - 1) * r * 1.4, r * 1.6); } ctx.stroke(); ctx.beginPath(); ctx.arc(0, 0, r * 0.5, 0, TAU); }
+        else if (q.shape === 'gem') { ctx.moveTo(0, r); ctx.lineTo(r * 0.7, 0); ctx.lineTo(0, -r); ctx.lineTo(-r * 0.7, 0); ctx.closePath(); }
+        else ctx.arc(0, 0, r, 0, TAU);
+        ctx.fill(); if (q.shape !== 'drop') ctx.stroke();
+        if (q.shape === 'skull') { ctx.fillStyle = '#1a1010'; ctx.beginPath(); ctx.arc(-r * 0.35, r * 0.15, r * 0.22, 0, TAU); ctx.arc(r * 0.35, r * 0.15, r * 0.22, 0, TAU); ctx.fill(); }
+        if (q.shape === 'mask') { ctx.fillStyle = '#1a1010'; ctx.beginPath(); ctx.arc(-r * 0.35, r * 0.45, r * 0.15, 0, TAU); ctx.arc(r * 0.35, r * 0.45, r * 0.15, 0, TAU); ctx.fill(); }
+        if (q.shape === 'gem') { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,240,200,0.5)'; ctx.beginPath(); ctx.arc(0, 0, r * 1.6, 0, TAU); ctx.fill(); ctx.globalCompositeOperation = 'source-over'; } }
       else if (q.kind === 'puff') { ctx.fillStyle = q.c; ctx.beginPath(); ctx.arc(0, 0, q.s * (1.5 - k), 0, TAU); ctx.fill(); }
       else if (q.kind === 'shard') { ctx.rotate(q.rot); ctx.fillStyle = q.c; ctx.beginPath(); ctx.moveTo(-q.s, -q.s * 0.5); ctx.lineTo(q.s, -q.s * 0.3); ctx.lineTo(0, q.s); ctx.fill(); }
       else { ctx.fillStyle = q.c; ctx.fillRect(-q.s / 2, -q.s / 2, q.s, q.s); }

@@ -22,7 +22,7 @@ export class DomUI {
         <div class="hud-l"><div class="hud-k">${ruby('[得点|とくてん]')}</div><div class="hud-v" id="h-score">0</div></div>
         <div class="hud-c">
           <div class="hud-stage" id="h-stage"></div>
-          <div class="ebar" id="h-ebar"><div class="efill" id="h-efill"></div><div class="emark" style="left:${(100 / 150) * 100}%"></div><span id="h-etext"></span></div>
+          <div class="ebar" id="h-ebar"><div class="efill" id="h-efill"></div><div class="emark" style="left:${(100 / 150) * 100}%"></div><span id="h-etext"></span><span class="ecap">150で むてき</span></div>
         </div>
         <div class="hud-r">
           <div class="hud-row"><span class="hud-k">${ruby('[残機|ざんき]')}</span><span id="h-lives"></span></div>
@@ -109,6 +109,10 @@ export class DomUI {
     else if (g.phase === 'gameover') html = `<h2 class="bad">ゲームオーバー</h2>`;
     else if (g.phase === 'complete') html = `<h2>${g.mode === 'arcade' ? ruby('[全|ぜん]12[面|めん]クリア！') : 'クリア！'}</h2>`;
     else if (g.kind === 'bonus' && g.bonus.type === 'memory' && g.bonus.showT > 0) html = `<p>${ruby('[光|ひか]った[場所|ばしょ]を[覚|おぼ]えよう')}</p>`;
+    // 記憶の宝: 光る場所と反対側（上下）に出し、覚える間は小さく（光った場所を隠さない）
+    const mem = g.kind === 'bonus' && g.bonus.type === 'memory' && g.bonus.spot;
+    const cls = `banner${mem && g.bonus.spot.y < 9 ? ' at-bottom' : ''}${mem && g.phase === 'bonus' ? ' mini' : ''}`;
+    if (this.bannerEl.className !== cls) this.bannerEl.className = cls;
     if (this.cache.banner !== html) { this.cache.banner = html; this.bannerEl.innerHTML = html; this.bannerEl.hidden = !html; }
   }
 }

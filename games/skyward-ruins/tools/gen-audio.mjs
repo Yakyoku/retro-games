@@ -208,12 +208,21 @@ song('bgm_dunes', 134, 16, (b, t0, beat) => {
 }, { loop: true, gain: 0.55, desc: '砂丘・終盤のエリア（16 小節ループ・134BPM）' });
 
 // 要塞戦：半音でずり上がる低音と短い旋律の繰り返しで切迫感（4 小節ループ）
-song('bgm_fortress', 144, 4, (b, t0, beat) => {
-  const bass = 'E2:0.5 E2:0.5 E3:0.5 E2:0.5 F2:0.5 F2:0.5 F3:0.5 F2:0.5 '.repeat(2) + 'G2:0.5 G2:0.5 G3:0.5 G2:0.5 F#2:0.5 F#2:0.5 F#3:0.5 F#2:0.5 '.repeat(2);
-  seq(b, t0, beat, bass, 'bass', 0.55, adsr(0.003, 0.06, 0.5, 0.03), 0, 0, 0.75);
-  seq(b, t0, beat, 'B4:1.5 C5:0.5 B4:1 E4:1  B4:1.5 C5:0.5 D5:1 C5:1  D5:1.5 E5:0.5 D5:1 G4:1  F#4:2 B4:2', 'pulse25', 0.26, adsr(0.005, 0.1, 0.6, 0.06), 0, 0.01, 0.9);
+song('bgm_fortress', 144, 8, (b, t0, beat) => {
+  // A（4 小節）：半音でずり上がる低音と短い旋律の繰り返しで切迫感
+  const bassA = 'E2:0.5 E2:0.5 E3:0.5 E2:0.5 F2:0.5 F2:0.5 F3:0.5 F2:0.5 '.repeat(2) + 'G2:0.5 G2:0.5 G3:0.5 G2:0.5 F#2:0.5 F#2:0.5 F#3:0.5 F#2:0.5 '.repeat(2);
+  // B（4 小節）：さらに半音ずつ上がって張り詰め、最後は E の和音で A へ戻る
+  const bassB = 'A2:0.5 A2:0.5 A3:0.5 A2:0.5 Bb2:0.5 Bb2:0.5 Bb3:0.5 Bb2:0.5 '.repeat(2) + 'B2:0.5 B2:0.5 B3:0.5 B2:0.5 C3:0.5 C3:0.5 C4:0.5 C3:0.5 ' + 'B2:0.5 B2:0.5 B3:0.5 B2:0.5 B2:0.5 F#2:0.5 D#3:0.5 B2:0.5';
+  seq(b, t0, beat, bassA + bassB, 'bass', 0.55, adsr(0.003, 0.06, 0.5, 0.03), 0, 0, 0.75);
+  const leadA = 'B4:1.5 C5:0.5 B4:1 E4:1  B4:1.5 C5:0.5 D5:1 C5:1  D5:1.5 E5:0.5 D5:1 G4:1  F#4:2 B4:2  ';
+  const leadB = 'E5:1 F5:1 E5:1 A4:1  E5:1.5 F5:0.5 G5:1 F5:1  F#5:1 G5:1 A5:1 B5:1  B5:2 D#5:2';
+  seq(b, t0, beat, leadA + leadB, 'pulse25', 0.26, adsr(0.005, 0.1, 0.6, 0.06), 0, 0.01, 0.9);
+  // 「コアが開く」合図の動機（効果音 core_open と同じ上昇の形）を各 A の頭と B の 3 小節目に織り込む：聞き覚えた形で開閉のリズムを感じられるように
+  for (const bar of [0, 6]) tone(b, t0 + bar * beat * 4, beat * 0.9, x => 330 + 660 * x * x, 'organ', 0.18, adsr(0.01, 0.05, 0.7, 0.08));
   drums(b, t0, beat, 'k-hsk-hsk-hsk-ss', 4);
-}, { loop: true, gain: 0.58, desc: '要塞戦（4 小節ループ・144BPM）' });
+  drums(b, t0 + beat * 16, beat, 'kkhskkhskkhskkss', 3);
+  drums(b, t0 + beat * 28, beat, 'k-s-k-s-ksssssss', 1);
+}, { loop: true, gain: 0.58, desc: '要塞戦（A・B 各 4 小節の 8 小節ループ・144BPM）' });
 
 // 開始ジングル（約 3 秒）
 song('jingle_start', 120, 2, (b, t0, beat) => {

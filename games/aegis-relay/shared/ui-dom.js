@@ -119,7 +119,9 @@ export function createDomUI(root, app, opts = {}) {
       head = `<div class="logo">AEGIS RELAY</div><div class="logo-kana">イージス・リレー</div>
         <div class="note">1980 年代の縦スクロールシューティングに影響を受けた<b>非公式のオリジナル作品</b>です。<br>名称・機体・ステージ・曲・効果音はすべて新しく作ったもので、既存作品とは関係ありません。</div>`;
     } else if (s === 'howto') {
-      head = `<h2>${esc(m.title)}　<span style="color:var(--dim);font-size:.6em">${app.howtoPage + 1} / ${HOWTO.length}</span></h2><div class="page">${HOWTO[app.howtoPage].lines.map((l) => `<p>${rubyHtml(l, esc)}</p>`).join('')}</div>`;
+      head = `<h2>${esc(m.title)}　<span style="color:var(--dim);font-size:.6em">${app.howtoPage + 1} / ${HOWTO.length}</span></h2>${HOWTO[app.howtoPage].cast && opts.portrait
+        ? `<div class="page cast">${HOWTO[app.howtoPage].cast.map(([k, n, t]) => `<div class="who"><canvas data-c="${k}"></canvas><div><b>${esc(n)}</b><p>${rubyHtml(t, esc)}</p></div></div>`).join('')}</div>`
+        : `<div class="page">${HOWTO[app.howtoPage].lines.map((l) => `<p>${rubyHtml(l, esc)}</p>`).join('')}</div>`}`;
     } else if (s === 'records') {
       const rows = (mode) => { const l = store.hiList(mode); return l.length ? l.map((r, i) => `<tr><td>${i + 1}</td><td>${r.score}</td><td>AREA ${r.area}・LOOP ${r.loop}</td><td>${esc(r.date || '')}</td></tr>`).join('') : '<tr><td colspan="4" style="text-align:center">まだ記録がありません</td></tr>'; };
       head = `<h2>記録</h2><table><tr><th colspan="4" style="text-align:left">補助なし</th></tr>${rows('standard')}<tr><th colspan="4" style="text-align:left">補助: 自動連射</th></tr>${rows('assist')}<tr><th colspan="4" style="text-align:left">やさしい</th></tr>${rows('easy')}</table>
@@ -155,5 +157,15 @@ export function createDomUI(root, app, opts = {}) {
     banner.style.transform = `translate(-50%, calc(-50% + ${(1 - ein) * 14 - (1 - eout) * 10}px)) scale(${0.92 + 0.08 * ein})`;
     banner.style.letterSpacing = (0.14 + (1 - ein) * 0.25) + 'em';
   }
-  return { place, frame() { hud(); bannerUpdate(); }, menu, get layout() { return layout; } };
+  // キャラクター紹介の絵（ゲーム中と同じスプライトを、動くまま小さな canvas に描く）
+  function portraits() {
+    if (!opts.portrait || app.screen !== 'howto') return;
+    const dpr = Math.min(3, window.devicePixelRatio || 1), t = performance.now() / 1000;
+    for (const cv of menuEl.querySelectorAll('canvas[data-c]')) {
+      const px = Math.round(cv.clientWidth * dpr); if (!px) continue;
+      if (cv.width !== px) cv.width = cv.height = px;
+      opts.portrait(cv.getContext('2d'), cv.dataset.c, px, t);
+    }
+  }
+  return { place, frame() { hud(); bannerUpdate(); portraits(); }, menu, get layout() { return layout; } };
 }

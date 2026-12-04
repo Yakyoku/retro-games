@@ -10,10 +10,10 @@ export const MAT = {};
 export function makeMaterials(envMap) {
   const std = (o) => new THREE.MeshStandardMaterial({ envMap, envMapIntensity: 1, ...o });
   Object.assign(MAT, {
-    steel: std({ color: 0xc8d4e4, metalness: 0.9, roughness: 0.28 }),
-    steelDark: std({ color: 0x6b7a90, metalness: 0.85, roughness: 0.4 }),
+    steel: std({ color: 0xc4ccd8, metalness: 0.95, roughness: 0.22 }),
+    steelDark: std({ color: 0x5c6880, metalness: 0.9, roughness: 0.36 }),
     gold: std({ color: 0xd8b25a, metalness: 0.9, roughness: 0.3 }),
-    cape: std({ color: 0x2f4fb8, roughness: 0.8, side: THREE.DoubleSide }),
+    cape: std({ color: 0x2a48b0, roughness: 0.75, side: THREE.DoubleSide }),
     plume: std({ color: 0xe8442c, roughness: 0.7 }),
     tunic: std({ color: 0xb03434, roughness: 0.85 }),
     trousers: std({ color: 0x3a3242, roughness: 0.9 }),
@@ -64,6 +64,18 @@ function extrude(shape, depth, mat, bevel = 0.02) {
   g.translate(0, 0, -depth / 2);
   return mesh(g, mat);
 }
+// 板金の帯（開いた円筒を前後につぶす）と金の縁取り
+const band = (r0, r1, h, mat, sz = 0.78, seg = 20) => { const m = mesh(new THREE.CylinderGeometry(r0, r1, h, seg, 1, true), mat); m.scale.z = sz; return m; };
+const rim = (r, t, mat, sz = 0.78) => { const m = mesh(new THREE.TorusGeometry(r, t, 6, 24), mat); m.rotation.x = Math.PI / 2; m.scale.y = sz; return m; };
+// 曲線に沿った管（羽根・角など）
+const tube = (pts, r, mat, seg = 16, taper = true) => {
+  const c = new THREE.CatmullRomCurve3(pts.map(([x, y, z = 0]) => new THREE.Vector3(x, y, z)));
+  const g = new THREE.TubeGeometry(c, seg, r, 8, false);
+  if (taper) { const a = g.attributes.position, n = g.attributes.normal; // 先へ行くほど細く
+    for (let i = 0; i < a.count; i++) { const k = Math.floor(i / 9) / seg, f = 1 - 0.85 * k; const cp = c.getPointAt(Math.min(1, k));
+      a.setXYZ(i, cp.x + (a.getX(i) - cp.x) * f, cp.y + (a.getY(i) - cp.y) * f, cp.z + (a.getZ(i) - cp.z) * f); } a.needsUpdate = true; g.computeVertexNormals(); }
+  return mesh(g, mat);
+};
 const shapeOf = (pts) => { const s = new THREE.Shape(); s.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) s.lineTo(pts[i][0], pts[i][1]); s.closePath(); return s; };
 
 // ================================================================ 騎士
@@ -77,11 +89,17 @@ export function buildKnight() {
     const thighA = cap(0.1, BONES.thigh, MAT.steel), thighC = cap(0.085, BONES.thigh, MAT.trousers); hip.add(thighA, thighC);
     const knee = pivot(hip, 0, -BONES.thigh);
     const kneeCap = sph(0.085, MAT.steel, 1, 0.9, 1); kneeCap.position.x = 0.04; knee.add(kneeCap);
+    const kneeWing = mesh(new THREE.SphereGeometry(0.1, 12, 8, 0, Math.PI, 0, Math.PI * 0.5), MAT.steelDark); kneeWing.rotation.set(0, Math.PI / 2, -0.4); kneeWing.scale.set(1.15, 0.7, 0.35); kneeWing.position.x = 0.07; knee.add(kneeWing);
+    const kneeStud = sph(0.022, MAT.gold); kneeStud.position.set(0.125, 0, 0); knee.add(kneeStud);
+    const greaveRim = rim(0.094, 0.012, MAT.gold, 1); greaveRim.position.y = -0.04; knee.add(greaveRim);
+    const thighRim = rim(0.1, 0.011, MAT.gold, 1); thighRim.position.y = -BONES.thigh * 0.15; hip.add(thighRim);
     const shinA = cap(0.09, BONES.shin, MAT.steel), shinC = cap(0.075, BONES.shin, MAT.trousers); knee.add(shinA, shinC);
     const foot = pivot(knee, 0, -BONES.shin);
     const s = shapeOf([[-0.08, 0.04], [0.12, 0.06], [0.2, 0.0], [0.19, -0.06], [-0.09, -0.06]]);
     const footA = extrude(s, 0.12, MAT.steelDark, 0.015), footC = extrude(s, 0.11, MAT.leather, 0.01); foot.add(footA, footC);
-    return { hip, knee, foot, armor: [thighA, shinA, kneeCap, footA], cloth: [thighC, shinC, footC] };
+    const toe = [];
+    for (let i = 0; i < 3; i++) { const l = mesh(new THREE.CylinderGeometry(0.062, 0.066, 0.035, 12, 1, false, -Math.PI / 2, Math.PI), MAT.steel); l.rotation.z = Math.PI / 2 - 0.25 - i * 0.12; l.position.set(0.06 + i * 0.045, 0.0 - i * 0.012, 0); l.scale.set(1, 1, 0.95); foot.add(l); toe.push(l); }
+    return { hip, knee, foot, armor: [thighA, shinA, kneeCap, footA, kneeWing, kneeStud, greaveRim, thighRim, ...toe], cloth: [thighC, shinC, footC] };
   };
   parts.legF = leg(1); parts.legB = leg(-1);
   // 胴: 胸当て（回転体を前後につぶす）と草摺
@@ -93,19 +111,32 @@ export function buildKnight() {
   for (let i = 0; i < 2; i++) { const f = mesh(new THREE.CylinderGeometry(0.21 + i * 0.02, 0.23 + i * 0.03, 0.09, 18, 1, true), MAT.steelDark, 0, -0.02 - i * 0.08, 0); f.scale.z = 0.75; f.material = MAT.steelDark; torso.add(f); faulds.push(f); }
   const belt = mesh(new THREE.TorusGeometry(0.2, 0.02, 6, 20), MAT.leather, 0, 0.04, 0); belt.rotation.x = Math.PI / 2; belt.scale.y = 0.75; torso.add(belt);
   const tunic = lathe([[0.0, -0.12], [0.2, -0.12], [0.21, 0.2], [0.2, 0.45], [0.12, 0.5], [0, 0.5]], MAT.tunic, 16); tunic.scale.z = 0.7; torso.add(tunic);
-  parts.armorTorso = [chest, ridge, ...faulds, belt]; parts.clothTorso = [tunic];
+  const neckRim = rim(0.15, 0.018, MAT.gold, 0.72); neckRim.position.y = 0.49; torso.add(neckRim);
+  const gorget = []; for (let i = 0; i < 3; i++) { const b = band(0.13 - i * 0.012, 0.16 - i * 0.012, 0.045, MAT.steel, 0.85, 18); b.position.y = 0.5 + i * 0.035; torso.add(b); gorget.push(b); }
+  const plack = lathe([[0.0, 0.0], [0.2, 0.02], [0.23, 0.12], [0.21, 0.2], [0.0, 0.22]], MAT.steelDark, 20); plack.scale.set(1.03, 1, 0.76); plack.position.y = 0.0; torso.add(plack);
+  const plackRim = rim(0.215, 0.012, MAT.gold, 0.76); plackRim.position.y = 0.2; torso.add(plackRim);
+  const studs = []; for (const z of [-0.09, 0.09]) for (const y of [0.3, 0.4]) { const st = sph(0.016, MAT.gold); st.position.set(0.21, y, z); torso.add(st); studs.push(st); }
+  const emblem = extrude(shapeOf([[0, 0.07], [0.05, 0.02], [0.035, -0.06], [0, -0.08], [-0.035, -0.06], [-0.05, 0.02]]), 0.015, MAT.gold, 0.006); emblem.rotation.y = Math.PI / 2; emblem.position.set(0.235, 0.3, 0); torso.add(emblem);
+  parts.armorTorso = [chest, ridge, ...faulds, belt, neckRim, ...gorget, plack, plackRim, ...studs, emblem]; parts.clothTorso = [tunic];
   // 肩と腕
   const neck = pivot(torso, 0, BONES.torso);
   parts.neck = neck;
   const arm = (side) => {
     const sh = pivot(torso, 0.0, BONES.torso * 0.88, side * 0.2);
-    const pauldron = mesh(new THREE.SphereGeometry(0.13, 14, 10, 0, TAU, 0, Math.PI * 0.55), MAT.steel); pauldron.scale.set(1.1, 0.9, 1); sh.add(pauldron);
+    const pauldron = mesh(new THREE.SphereGeometry(0.13, 16, 10, 0, TAU, 0, Math.PI * 0.55), MAT.steel); pauldron.scale.set(1.15, 0.95, 1.05); sh.add(pauldron);
+    const lames = []; for (let i = 0; i < 2; i++) { const l = band(0.135 - i * 0.012, 0.15 - i * 0.012, 0.05, i ? MAT.steel : MAT.steelDark, 1, 16); l.position.y = -0.03 - i * 0.045; sh.add(l); lames.push(l); }
+    const pRim = rim(0.15, 0.012, MAT.gold, 1); pRim.position.y = -0.055; sh.add(pRim);
+    const pStud = sph(0.02, MAT.gold); pStud.position.set(0, 0.12, side * 0.04); sh.add(pStud);
     const upA = cap(0.075, BONES.upper, MAT.steel), upC = cap(0.07, BONES.upper, MAT.skin); sh.add(upA, upC);
     const el = pivot(sh, 0, -BONES.upper);
     const foA = cap(0.07, BONES.fore, MAT.steelDark), foC = cap(0.062, BONES.fore, MAT.skin); el.add(foA, foC);
     const hand = pivot(el, 0, -BONES.fore);
     const gA = sph(0.07, MAT.steelDark, 1, 1.1, 1), gC = sph(0.06, MAT.skin); hand.add(gA, gC);
-    return { sh, el, hand, armor: [pauldron, upA, foA, gA], cloth: [upC, foC, gC] };
+    const couter = sph(0.07, MAT.steel, 1, 0.85, 1); couter.position.x = -0.03; el.add(couter);
+    const cFan = mesh(new THREE.SphereGeometry(0.08, 10, 8, 0, Math.PI, 0, Math.PI * 0.5), MAT.steelDark); cFan.rotation.set(0, -Math.PI / 2, 0.5); cFan.scale.set(1, 0.6, 0.3); cFan.position.x = -0.06; el.add(cFan);
+    const cuff = band(0.07, 0.095, 0.08, MAT.steel, 1, 14); cuff.position.y = -BONES.fore * 0.82; el.add(cuff);
+    const cuffRim = rim(0.095, 0.01, MAT.gold, 1); cuffRim.position.y = -BONES.fore * 0.82 - 0.04; el.add(cuffRim);
+    return { sh, el, hand, armor: [pauldron, upA, foA, gA, ...lames, pRim, pStud, couter, cFan, cuff, cuffRim], cloth: [upC, foC, gC] };
   };
   parts.armF = arm(1); parts.armB = arm(-1);
   // 頭: 兜（丸い鉢＋面頬＋のぞき穴＋羽根）と素顔
@@ -115,17 +146,24 @@ export function buildKnight() {
   const visorPlate = lathe([[0, -0.19], [0.12, -0.18], [0.16, -0.06], [0.14, 0.04], [0.0, 0.06]], MAT.steel, 14); visorPlate.rotation.z = -Math.PI / 2; visorPlate.position.set(0.17, -0.02, 0); visorPlate.scale.set(1, 0.6, 1.4); head.add(visorPlate);
   const slit = mesh(new THREE.BoxGeometry(0.06, 0.035, 0.26), MAT.visor, 0.24, 0.0, 0); head.add(slit);
   const eye = mesh(new THREE.BoxGeometry(0.02, 0.012, 0.05), MAT.eyeBlue, 0.27, 0.0, 0.05); head.add(eye);
-  const plumeG = new THREE.Group(); plumeG.position.set(-0.02, 0.22, 0); head.add(plumeG);
-  for (let i = 0; i < 6; i++) { const p = sph(0.07 - i * 0.006, MAT.plume, 1.6, 0.8, 0.7); p.position.set(-0.07 * i, 0.04 + Math.sin(i * 0.6) * 0.06 - i * 0.012, 0); plumeG.add(p); }
+  const crest = extrude(shapeOf([[-0.2, 0.0], [-0.12, 0.2], [0.02, 0.27], [0.16, 0.18], [0.2, 0.06], [0.1, 0.1], [-0.08, 0.08]]), 0.025, MAT.steelDark, 0.008); crest.position.y = 0.02; head.add(crest);
+  const helmRim = rim(0.18, 0.016, MAT.gold, 1); helmRim.position.y = -0.18; head.add(helmRim);
+  const browBand = band(0.225, 0.23, 0.035, MAT.gold, 1, 22); browBand.position.y = 0.035; head.add(browBand);
+  const breaths = []; for (let i = 0; i < 3; i++) for (const z of [-1, 1]) { const b = mesh(new THREE.BoxGeometry(0.02, 0.012, 0.035), MAT.visor, 0.235 - i * 0.006, -0.07 - i * 0.03, z * 0.06); b.rotation.y = z * 0.4; head.add(b); breaths.push(b); }
+  const plumeG = new THREE.Group(); plumeG.position.set(0.04, 0.24, 0); head.add(plumeG);
+  const plumeHolder = cone(0.03, 0.06, MAT.gold, 10); plumeHolder.position.y = -0.03; plumeG.add(plumeHolder);
+  for (let i = 0; i < 7; i++) { const z = (i - 3) * 0.022, s = 1 - Math.abs(i - 3) * 0.1;
+    const f = tube([[0, 0.02, z * 0.3], [-0.06 * s, 0.15 * s, z], [-0.22 * s, 0.2 * s, z * 1.3], [-0.38 * s, 0.1 * s, z * 1.5], [-0.46 * s, -0.04 * s, z * 1.6]], 0.034, MAT.plume, 18); plumeG.add(f); }
   const face = sph(0.19, MAT.skin, 1, 1.05, 0.95); face.position.set(0.02, 0.0, 0); head.add(face);
   const hair = sph(0.2, MAT.hair, 1, 0.7, 0.98); hair.position.set(-0.03, 0.08, 0); head.add(hair);
   const eyeL = sph(0.03, MAT.visor); eyeL.position.set(0.18, 0.04, 0.07); head.add(eyeL);
   const nose = sph(0.04, MAT.skin); nose.position.set(0.21, -0.01, 0); head.add(nose);
-  parts.armorHead = [helm, visorPlate, slit, eye, plumeG]; parts.clothHead = [face, hair, eyeL, nose];
+  parts.armorHead = [helm, visorPlate, slit, eye, plumeG, crest, helmRim, browBand, ...breaths]; parts.clothHead = [face, hair, eyeL, nose];
   parts.plume = plumeG;
   // マント（頂点を毎フレーム曲げる 4×8 の板）
-  const capeGeo = new THREE.PlaneGeometry(0.4, 0.85, 4, 8); capeGeo.translate(0, -0.425, 0);
+  const capeGeo = new THREE.PlaneGeometry(0.44, 0.9, 6, 14); capeGeo.translate(0, -0.425, 0);
   const capeM = mesh(capeGeo, MAT.cape); capeM.rotation.y = Math.PI / 2; capeM.position.set(-0.17, BONES.torso * 0.95, 0); torso.add(capeM);
+  for (const z of [-1, 1]) { const cl = sph(0.032, MAT.gold, 1, 1, 0.6); cl.position.set(-0.05, BONES.torso * 0.97, z * 0.17); torso.add(cl); parts.armorTorso.push(cl); }
   parts.cape = capeM; parts.capeBase = capeGeo.attributes.position.array.slice();
   // 手に持つ武器（投げの瞬間に見せる）
   parts.held = {};
@@ -158,7 +196,7 @@ export function poseKnight(model, p, time, weapon) {
   // マント: 根元は固定、先ほど P.cape の角度で後ろへなびく
   const pos = q.cape.geometry.attributes.position, base = q.capeBase;
   for (let i = 0; i < pos.count; i++) {
-    const y = base[i * 3 + 1], k = -y / 0.85; // 0（根元）〜1（裾）
+    const y = base[i * 3 + 1], k = -y / 0.9; // 0（根元）〜1（裾）
     const a = P.cape * k * k * 1.2 + Math.sin(time * 6 + k * 3) * 0.05 * k;
     pos.array[i * 3 + 2] = base[i * 3 + 2] - Math.sin(a) * -y; // 板の法線方向（= 後ろ）へ
     pos.array[i * 3 + 1] = y * Math.cos(a);

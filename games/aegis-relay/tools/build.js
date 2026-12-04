@@ -16,7 +16,7 @@ if (has.p3 && !existsSync(join(threeDir, 'build', 'three.module.js'))) { console
 rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist, { recursive: true });
 const copy = (rel) => cpSync(join(here, rel), join(dist, rel), { recursive: true });
-copy('shared'); copy('fonts');
+copy('shared'); copy('fonts'); copy('progress.html'); copy('progress'); // 進捗ページ（評価と改善の記録）
 if (has.p2) copy('play2d');
 if (has.p3) copy('play3d');
 let threeVer = null;

@@ -1,0 +1,108 @@
+// 評価用の撮影: ビルド済みの dist を headless Chromium で開き、実際に操作して各場面を撮る（サーバーは立てない）。
+// 使い方（作品フォルダで）: VARIANT=all node tools/build.js && node tools/eval-shots.mjs <出力フォルダ>
+//   Playwright はコンテナの /opt/node-tools のものを使う。VR の撮影には IWER（npm i iwer@2）を
+//   環境変数 IWER_JS（iwer.min.js のパス）で渡す。無ければ VR の XR 場面は飛ばす。
+import { readFileSync, existsSync, statSync, mkdirSync } from 'node:fs';
+import { join, extname, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+const here = join(dirname(fileURLToPath(import.meta.url)), '..');
+const { chromium } = await import(process.env.PLAYWRIGHT || '/opt/node-tools/node_modules/playwright/index.mjs');
+const out = process.argv[2] || join(here, 'dist-shots');
+mkdirSync(out, { recursive: true });
+const dist = join(here, 'dist');
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json' };
+async function route(ctx) {
+  await ctx.route('https://tg.test/**', (r) => {
+    let f = join(dist, decodeURIComponent(new URL(r.request().url()).pathname));
+    if (existsSync(f) && statSync(f).isDirectory()) f = join(f, 'index.html');
+    if (!existsSync(f)) return r.fulfill({ status: 404, body: '' });
+    r.fulfill({ status: 200, body: readFileSync(f), headers: { 'content-type': MIME[extname(f)] || 'application/octet-stream' } });
+  });
+}
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const log = [];
+const shot = async (page, name) => { await page.screenshot({ path: join(out, name + '.png') }); log.push(name); };
+const toward = `(p,t)=>{const dx=t.x-p.x,dy=t.y-p.y,d=Math.hypot(dx,dy);return d<0.05?{x:0,y:0}:{x:dx/d,y:dy/d};}`;
+// 指定の点まで自機を動かす（キー入力の代わりに入力源を足す）
+const drive = (page, rt, bt) => page.evaluate(([rt, bt, tw]) => new Promise((res) => {
+  const f = eval(tw), a = window.__app; const src = () => ({ r: rt ? f(a.game.red, rt) : { x: 0, y: 0 }, b: bt ? f(a.game.blue, bt) : { x: 0, y: 0 } });
+  a.input.extra.push(src);
+  const t0 = performance.now();
+  const chk = () => { const g = a.game; const ok = (p, t) => !t || Math.hypot(p.x - t.x, p.y - t.y) < 0.06; if ((ok(g.red, rt) && ok(g.blue, bt)) || performance.now() - t0 > 15000 || g.phase !== 'play') { a.input.extra.splice(a.input.extra.indexOf(src), 1); res(); } else requestAnimationFrame(chk); };
+  chk();
+}), [rt, bt, toward]);
+
+// ── 2D ──
+for (const [vw, vh, tag] of [[1280, 800, '2d']]) {
+  const ctx = await browser.newContext({ viewport: { width: vw, height: vh }, deviceScaleFactor: 1 });
+  await route(ctx);
+  const page = await ctx.newPage();
+  const errs = []; page.on('pageerror', (e) => errs.push(e.message));
+  await page.goto('https://tg.test/experiments/01-2d/'); await page.waitForTimeout(1500);
+  await shot(page, `${tag}-01-title`);
+  await page.evaluate(() => window.__app.startGame('normal', 'arcade', 0)); await page.waitForTimeout(400);
+  await shot(page, `${tag}-02-intro`);
+  await page.waitForTimeout(1200);
+  await page.evaluate(() => window.__app.game.enemies.forEach((e) => { e.alive = false; }));
+  await drive(page, { x: 1, y: 0.3 }, null);
+  await shot(page, `${tag}-03-wrapped`);
+  await drive(page, null, { x: 23, y: 0.3 });
+  await page.waitForTimeout(120);
+  await shot(page, `${tag}-04-capture`);
+  await page.waitForTimeout(900);
+  // 宝: 大きい囲みのヒント → 小さく囲んで宝箱 → 宝
+  await page.evaluate(() => { const g = window.__app.game, t = g.treasure; const sq = (s) => [{ x: t.x - s, y: t.y - s }, { x: t.x + s, y: t.y - s }, { x: t.x + s, y: t.y + s }, { x: t.x - s, y: t.y + s }]; const ev = [];
+    const keep = g.detectLoops; g.detectLoops = () => { g.detectLoops = keep; return [sq(3.5)]; }; });
+  await page.waitForTimeout(150); await shot(page, `${tag}-05-hint`);
+  await page.evaluate(() => { const g = window.__app.game, t = g.treasure; const keep = g.detectLoops; g.detectLoops = () => { g.detectLoops = keep; return [[{ x: t.x - 1, y: t.y - 1 }, { x: t.x + 1, y: t.y - 1 }, { x: t.x + 1, y: t.y + 1 }, { x: t.x - 1, y: t.y + 1 }]]; }; });
+  await page.waitForTimeout(1500); await shot(page, `${tag}-06-chest-gems`);
+  await page.evaluate(() => { const g = window.__app.game; g.energy = 149.5; const p = g.plants[0]; p.grow = 2; const keep = g.detectLoops; g.detectLoops = () => { g.detectLoops = keep; return [[{ x: p.x - 0.6, y: p.y - 0.6 }, { x: p.x + 0.6, y: p.y - 0.6 }, { x: p.x + 0.6, y: p.y + 0.6 }, { x: p.x - 0.6, y: p.y + 0.6 }]]; }; });
+  await page.waitForTimeout(500); await shot(page, `${tag}-07-power`);
+  // ミス
+  await page.evaluate(() => { const g = window.__app.game; g.powerT = 0; g.invulnT = 0; g.enemies[0].alive = true; const e = g.enemies[0]; const keep = g.moveEnemies; g.moveEnemies = () => { e.x = g.red.x; e.y = g.red.y; g.moveEnemies = keep; }; });
+  await page.waitForTimeout(250); await shot(page, `${tag}-08-miss`);
+  // ボーナス（記憶）
+  await page.evaluate(() => { const g = window.__app.game; g.loadBonus('memory'); });
+  await page.waitForTimeout(2600); await shot(page, `${tag}-09-bonus-memory`);
+  // テーマ違いの面
+  for (const i of [5, 10]) { await page.evaluate((i) => window.__app.startGame('normal', 'arcade', i), i); await page.waitForTimeout(1600); await shot(page, `${tag}-10-stage${i + 1}`); }
+  // キャラクターの近接（4 倍）
+  await page.evaluate(() => window.__app.startGame('normal', 'arcade', 4)); await page.waitForTimeout(1500);
+  const cv = await page.$('#view'); const bb = await cv.boundingBox();
+  const k = bb.width / 25.4;
+  const g = await page.evaluate(() => { const g = window.__app.game; return { r: g.red, b: g.blue, m: g.mush[0], e: g.enemies.map((e) => ({ x: e.x, y: e.y, kind: e.kind })) }; });
+  const clip = (p, s = 3) => ({ x: bb.x + (p.x + 0.7 - s / 2) * k, y: bb.y + (p.y + 0.7 - s / 2) * k, width: s * k, height: s * k });
+  await page.screenshot({ path: join(out, `${tag}-11-close-red.png`), clip: clip(g.r) });
+  await page.screenshot({ path: join(out, `${tag}-11-close-mush.png`), clip: clip(g.m) });
+  const ch = g.e.find((e) => e.kind === 'chaser'); if (ch) await page.screenshot({ path: join(out, `${tag}-11-close-chaser.png`), clip: clip(ch) });
+  log.push('closeups');
+  if (errs.length) log.push('2D errors: ' + errs.join(' | '));
+  await ctx.close();
+}
+// ── 3D／VR ──
+{
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  await route(ctx);
+  const iw = process.env.IWER_JS && existsSync(process.env.IWER_JS) ? readFileSync(process.env.IWER_JS, 'utf8') : null;
+  if (iw) await ctx.addInitScript({ content: iw + ';window.__xrd=new IWER.XRDevice(IWER.metaQuest3);window.__xrd.installRuntime({forceInstall:true});' });
+  const page = await ctx.newPage();
+  const errs = []; page.on('pageerror', (e) => errs.push(e.message));
+  await page.goto('https://tg.test/experiments/02-vr/'); await page.waitForTimeout(3000);
+  await page.evaluate(() => window.__app.startGame('normal', 'arcade', 4)); await page.waitForTimeout(2500);
+  await shot(page, 'vr-01-desktop3d');
+  // 近くから（カメラを庭に寄せる）
+  await page.evaluate(() => { const r3 = window.__r3, g = window.__app.game, s = r3.s, c = r3.garden.position; const p = g.red; const x = c.x + (p.x - 12) * s, z = c.z + (p.y - 9) * s; r3.camera.position.set(x + 0.05, c.y + 0.06, z + 0.09); r3.camera.lookAt(x, c.y + 0.012, z); r3.__freeze = true; });
+  await page.evaluate(() => { const r3 = window.__r3; const orig = r3.fitCamera.bind(r3); r3.fitCamera = () => {}; });
+  await page.waitForTimeout(500); await shot(page, 'vr-02-close');
+  if (iw) {
+    await page.evaluate(() => window.__app.pause()); await page.waitForTimeout(300);
+    await page.click('.mi[data-i="0"]').catch(() => {});
+    await page.evaluate(() => window.__app.enterVR()); await page.waitForTimeout(2500);
+    await page.evaluate(() => { window.__app.resume(); const a = -0.22; window.__xrd.quaternion.set(Math.sin(a), 0, 0, Math.cos(a)); });
+    await page.waitForTimeout(1500); await shot(page, 'vr-03-xr-table');
+  }
+  if (errs.length) log.push('VR errors: ' + errs.join(' | '));
+  await ctx.close();
+}
+await browser.close();
+console.log(log.join('\n'));

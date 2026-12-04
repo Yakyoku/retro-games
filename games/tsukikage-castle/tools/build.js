@@ -18,6 +18,8 @@ mkdirSync(dist, { recursive: true });
 const copy = (from, to = from) => cpSync(join(here, from), join(dist, to), { recursive: true });
 copy('shared');
 copy('icons');
+// 進捗ページ（自己採点）と撮影した画面
+if (existsSync(join(here, 'progress.html'))) { copy('progress.html'); copy('progress/shots'); }
 const sites = existsSync(join(here, 'netlify-sites.json')) ? JSON.parse(readFileSync(join(here, 'netlify-sites.json'), 'utf8')).sites : [];
 const urlOf = (v) => (sites.find((s) => s.variant === v) || {}).url || null;
 const has2d = variant !== 'vr', has3d = variant !== '2d';

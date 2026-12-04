@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="generator" content="Claude Code"><meta name="color-scheme" content="dark">
+<title>月影の魔城 — 進捗と自己採点</title><link rel="icon" href="icons/icon.svg" type="image/svg+xml"><script src="shared/error-overlay.js"></script>
+<style>
+:root{--bg:#07081a;--ink:#f2ead8;--dim:#b9b2a2;--gold:#f3c86a;--line:rgba(243,200,106,.3);--low:#ff8a6a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Hiragino Sans","Yu Gothic UI","Meiryo","Noto Sans JP",system-ui,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:32px 16px 64px}h1{font:700 clamp(28px,4vw,44px) "Hiragino Mincho ProN","Yu Mincho",serif;margin:0;color:#e8eeff}
+h2{font:700 22px "Hiragino Mincho ProN","Yu Mincho",serif;color:var(--gold);margin:40px 0 12px}.lead{color:var(--dim)}
+.sum{display:flex;gap:16px;flex-wrap:wrap;margin:16px 0}.sum div{border:1px solid var(--line);border-radius:12px;padding:12px 18px;background:rgba(12,14,34,.7)}.sum b{font-size:28px;color:var(--gold)}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{border-top:1px solid var(--line);padding:12px 10px;vertical-align:top;text-align:left}
+thead th{color:var(--dim);font-weight:600;font-size:13px}tbody th{width:15%}tbody th small{display:block;color:var(--dim);font-weight:400;font-size:12px;line-height:1.5;margin-top:4px}
+.sc{width:110px;white-space:nowrap}.sc b{font-size:30px}.sc span{color:var(--dim)}.sc i{display:block;height:6px;border-radius:3px;margin-top:6px;background:linear-gradient(90deg,var(--gold) var(--w),rgba(255,255,255,.1) var(--w))}
+tr.low th,tr.low .sc b{color:var(--low)}ol{margin:0;padding-left:1.2em}li{margin:2px 0}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}.shots img{width:100%;border-radius:8px;border:1px solid var(--line)}
+.wk li{margin:6px 0}.hs{color:var(--dim);font-size:13px}time{color:var(--gold);font-size:13px}
+footer{margin-top:48px;color:var(--dim);font-size:14px;border-top:1px solid var(--line);padding-top:14px}
+@media (max-width:760px){table,thead,tbody,tr,th,td{display:block}thead{display:none}tbody th{width:auto}td{border-top:none;padding-top:4px}tr{border-top:1px solid var(--line);padding:10px 0}}
+</style></head><body><main>
+<h1>月影の魔城 — 進捗と自己採点</h1>
+<p class="lead">観点ごとに 10 点満点で厳しめに採点し、点数・理由・10 点に上げる具体策を並べています。30 分ごとにいちばん低い観点を 1 つ直し、実際に操作して確かめ、採点し直します。最終更新 2026-12-05 00:40（日本時間）</p>
+<div class="sum"><div>合計 <b>61</b> / 110</div><div>最低点 <b>4</b></div><div>観点 <b>11</b></div><div>Netlify 公開 <b style="font-size:18px">1 日 1 回 17 時台</b><br><small>最終公開 2026-11-13</small></div></div>
+<h2>観点別の採点</h2>
+<table><thead><tr><th>観点</th><th>点数</th><th>理由（実際に操作・撮影して確かめた内容）</th><th>10 点に上げる具体策</th></tr></thead><tbody>
+<tr><th scope="row">キャラクター<small>登場キャラクターのデザインの質と魅力、世界観との合い方、子どもが好きになれるか</small></th>
+<td class="sc"><b>5</b><span>/10</span><i style="--w:50%"></i></td><td>ドット表示にして騎士・魔物・ボスの形と陰影は読めるようになった。ただし絵は計算で作ったポーズを縮小したもので、手描きのドット絵のような一点ずつの意図がない。騎士に表情や仕草の個性が少なく、魔物も『怖くて愛嬌がある』という当時の誇張が弱い。子どもが名前を覚えたくなる決め姿や顔がない。</td><td><ol><li>騎士・敵 8 種・ボス 6 体を 24 ドット格子の手描き相当のドット絵（パレット 16 色）として描き起こし、待機・歩き・攻撃・被弾・やられを各 4〜6 コマに</li><li>騎士に勝利の決めポーズ・鎧が砕けたときの慌てた顔・ジャンプの掛け声の口など感情の絵を足す</li><li>魔物ごとに一目で分かる誇張（大きな目・牙・笑い顔）と色の決まり（亡者=緑、夜魔=赤紫…）を整える</li><li>図鑑画面で名前と一言の紹介を出し、子どもが覚えられるようにする</li></ol></td></tr>
+<tr><th scope="row">背景・美術<small>ステージごとの景色の作り込み、奥行き、色調</small></th>
+<td class="sc"><b>6</b><span>/10</span><i style="--w:60%"></i></td><td>描いた地形・多重の背景・星・蝙蝠・松明・旗・霧などで空気感は出た。ステージ内の景色の変化が少なく、同じ柄が続く。網点が全体に乗るため空がざらつく場面がある。</td><td><ol><li>各ステージを 3 区画に分け、区画ごとに目印になる景色（崩れた礼拝堂・吊り橋・巨大な骨など）を置く</li><li>網点を空だけ弱くし、キャラクターの陰影には効かせる</li><li>遠景に動く要素（雲の流れ・遠くの稲光・塔の灯）をステージ固有に</li></ol></td></tr>
+<tr><th scope="row">アクションの手触り<small>移動・ジャンプ・攻撃の気持ちよさと分かりやすさ</small></th>
+<td class="sc"><b>6</b><span>/10</span><i style="--w:60%"></i></td><td>撃破時の一瞬の静止・命中の輪・土煙で手応えは出た。投げた瞬間に足が止まる重さは当時らしいが、現代の目には引っかかる。ジャンプの頂点付近の浮遊感の演出がない。</td><td><ol><li>投擲の足止めを 0.14→0.10 秒にし、易しい難度では止めない</li><li>ジャンプの頂点で 2 フレームだけ重力を弱める（見た目の溜め）</li><li>武器ごとに命中音と火花の色・大きさを変える</li></ol></td></tr>
+<tr><th scope="row">動きとアニメーション<small>動きの滑らかさ、つなぎ、誇張</small></th>
+<td class="sc"><b>5</b><span>/10</span><i style="--w:50%"></i></td><td>ばねのカメラ・振り向き・前傾後傾・弾む出現などは入ったが、手足は計算のポーズなので歩きや攻撃のキーポーズが弱く、プロのアニメーションの『溜め→動き→余韻』がはっきりしない。</td><td><ol><li>騎士の走り・投げ・やられにキーポーズの表を作り、ポーズ間を緩急のある補間でつなぐ</li><li>敵の予備動作を 1.3 倍誇張し、攻撃の瞬間に 1 フレームの『スミア』（伸びた形）を入れる</li><li>やられ演出を種類別に（骨が崩れる・霧になる・石が割れる）</li></ol></td></tr>
+<tr><th scope="row">ステージ構成<small>地形・敵配置・難しさの流れ</small></th>
+<td class="sc"><b>5</b><span>/10</span><i style="--w:50%"></i></td><td>全 6 ステージを無傷で通れることは自動探索で確認済み。ただし地形は四角い段と穴の繰り返しが多く、仕掛けの種類が少ない。人が遊んだ難易度の手応えは未確認。</td><td><ol><li>各ステージに固有の仕掛けを 1 つ（崩れる床・揺れる吊り橋・上昇する溶岩・落ちる鐘）</li><li>中盤に小さな山場（敵の待ち伏せ）を置き、緩急をつける</li><li>自動操作で被弾回数を測り、ステージごとの難しさの曲線を整える</li></ol></td></tr>
+<tr><th scope="row">敵とボスの戦い<small>予兆の分かりやすさ、攻略の面白さ</small></th>
+<td class="sc"><b>6</b><span>/10</span><i style="--w:60%"></i></td><td>全ボスに 2 種以上の攻撃・予兆・隙があり、全武器で倒せる。攻撃の種類がまだ少なく、ボスの段階変化が最終ボス以外は弱い。</td><td><ol><li>各ボスに体力半分で 3 つ目の攻撃を追加</li><li>予兆に音（溜めの上昇音）と光をそろえる</li><li>雑魚の組み合わせ（盾持ち＋射撃など）で考える場面を増やす</li></ol></td></tr>
+<tr class="low"><th scope="row">音（測定できる範囲）<small>曲・効果音の質。耳での確認は週末の実機確認へ</small></th>
+<td class="sc"><b>4</b><span>/10</span><i style="--w:40%"></i></td><td>帯域制限の矩形波・旋律の重ね・エコー・16kHz の打楽器・圧縮で数値上は整ったが、制作者は耳で聴けないため、旋律の魅力・音色の安っぽさは判断できない。曲は 8〜16 小節の短い繰り返し。</td><td><ol><li>各ステージ曲を 32 小節（A-B-A-C）に伸ばし、サビを作る</li><li>ボス曲に前奏と緊張の上がる転調を入れる</li><li>効果音を種類ごとに 2〜3 層（打撃＋余韻＋金属音）にする</li><li>週末に聴いた感想をもとに音色と音量を直す</li></ol></td></tr>
+<tr><th scope="row">画面表示・UI<small>HUD・メニュー・知らせ・遷移の分かりやすさと品</small></th>
+<td class="sc"><b>7</b><span>/10</span><i style="--w:70%"></i></td><td>飾り枠・数え上がる得点・知らせ・滑る選択帯・明転暗転は入った。タイトルのメニューが小さめの画面で背景と重なり、操作説明が文字だけ。</td><td><ol><li>操作説明を絵（ボタンの図）付きに</li><li>ステージ開始時に面の名前と地図の帯を出す</li><li>結果画面に撃破数・宝・残り時間の内訳を出す</li></ol></td></tr>
+<tr><th scope="row">操作機器への対応<small>キーボード・コントローラー・タッチ・Quest</small></th>
+<td class="sc"><b>7</b><span>/10</span><i style="--w:70%"></i></td><td>キーボード・標準配置のコントローラー（模擬）・タッチ（iPad 相当の画面で 2 本指）・Quest（模擬）で一通り確認。実機の手触りは未確認。</td><td><ol><li>タッチのボタン配置を設定で動かせるように</li><li>コントローラーの振動を出来事ごとに調整</li><li>実機での遅延を測る（週末）</li></ol></td></tr>
+<tr class="low"><th scope="row">3D / VR 版<small>3D の見た目と Quest 3 での体験</small></th>
+<td class="sc"><b>4</b><span>/10</span><i style="--w:40%"></i></td><td>騎士の立体モデルを作り直した：金の縁取りのある重ね肩当て・喉当て・胸の紋章と鋲・膝当ての翼・つま先の板・肘当て・広がった籠手・兜の鶏冠と呼吸穴・7 本の曲線の羽根飾り・留め金付きのマント（寄りの画面で確認）。ただし敵 8 種とボス 6 体はまだ簡素な部品の組み合わせで、部品が増えて描画命令が 1 画面 110〜280 回に増えた。Quest 実機は未確認。</td><td><ol><li>敵 8 種を 2D の新デザインに合わせて作り直す（亡者のぼろ布・骸骨の肋骨・夜魔の翼膜など）</li><li>ボス 6 体の造形を作り直し、段階変化で見た目も変える</li><li>騎士の静止部品を骨ごとに 1 つのジオメトリへまとめ、描画命令を減らす（Quest 向け）</li><li>地形にドット絵の質感のテクスチャを貼る</li><li>Quest 実機で 72/90fps を測り、重い所を減らす（週末）</li></ol></td></tr>
+<tr><th scope="row">性能・安定性<small>フレーム時間・読み込み・エラーのなさ</small></th>
+<td class="sc"><b>6</b><span>/10</span><i style="--w:60%"></i></td><td>エラー・404 はない。GPU なしの検証環境では自動画質が下がる。毎フレームの色の丸め（画素の読み戻し）が重さの原因になりうる。実機の FPS は未測定。</td><td><ol><li>色の丸めを GPU（WebGL の 1 パス）に移す</li><li>見えない区画の描画を省く</li><li>iPad・4K 実機で FPS を測る（週末）</li></ol></td></tr>
+</tbody></table>
+<h2>採点の方法</h2><p>headless Chromium（Playwright・GPU なしの描画）で公開物と同じビルドを開き、キーボードで実際に遊び（右へ進みながら跳ぶ・投げる 20 秒）、6 ステージ・ボス戦・iPad 相当の画面・3D 版を撮影して確かめた。自動テスト 21 件も毎回実行する。</p>
+<h2>週末の実機確認（Claude だけでは確かめられないこと）</h2><ul class="wk"><li>iPad の本体スピーカーとイヤホンで曲・効果音を聴き、安っぽく聞こえる所・うるさい所をメモする</li><li>Meta Quest 3 で VR に入り、立体視（左右の目のずれ）・頭の追跡・文字の読みやすさ・30 分遊んでのカクつきと酔いを確かめる</li><li>iPad の実機でタッチ操作の手触りと FPS（カクつき）を確かめる</li><li>実物のゲームコントローラー（Xbox / PlayStation など）でタイトルから再挑戦まで操作する</li><li>50 インチ 4K 画面でドット表示と文字のくっきり具合を見る</li><li>子どもに遊んでもらい、好きになったキャラクター・怖すぎる所・分かりにくい所を聞く</li></ul>
+<h2>確かめたときの画面</h2><div class="shots"><img src="progress/shots/play.jpg" alt="play" loading="lazy"><img src="progress/shots/catacomb.jpg" alt="catacomb" loading="lazy"><img src="progress/shots/boss-tower.jpg" alt="boss-tower" loading="lazy"><img src="progress/shots/ipad.jpg" alt="ipad" loading="lazy"><img src="progress/shots/3d.jpg" alt="3d" loading="lazy"><img src="progress/shots/3d-knight.jpg" alt="3d-knight" loading="lazy"><img src="progress/shots/title.jpg" alt="title" loading="lazy"></div>
+<h2>採点の履歴</h2><ul><li><time>2026-12-05 00:40（日本時間）</time> 3D / VR 版（最低点）を改善：騎士の立体モデルを金の縁取り・重ね板・羽根飾り・紋章付きに作り直した。3 → 4<br><span class="hs">キャラクター 5・背景・美術 6・アクションの手触り 6・動きとアニメーション 5・ステージ構成 5・敵とボスの戦い 6・音（測定できる範囲） 4・画面表示・UI 7・操作機器への対応 7・3D / VR 版 4・性能・安定性 6</span></li>
+<li><time>2026-12-05 00:20（日本時間）</time> 初回採点。評価中に見つけた不具合 2 件を修正（敵を倒した出来事の名前が上書きされ、撃破の音・静止・霊の炎が出ていなかった／被弾の光が周りの背景ごと白い四角になっていた）<br><span class="hs">キャラクター 5・背景・美術 6・アクションの手触り 6・動きとアニメーション 5・ステージ構成 5・敵とボスの戦い 6・音（測定できる範囲） 4・画面表示・UI 7・操作機器への対応 7・3D / VR 版 3・性能・安定性 6</span></li></ul>
+<footer>本作は、Claude Codeのクラウドセッションで制作しました。参考作品：1985年アーケード版『魔界村』／非公式作品　｜　<a href="./" style="color:var(--gold)">トップへ</a></footer>
+</main></body></html>

@@ -114,7 +114,7 @@ export function materials() {
     darkSteel: patch(new THREE.MeshStandardMaterial({ color: 0x3a434e, metalness: 0.85, roughness: 0.36 }), { rimGain: 0.45, mech: true }),
     gunmetal: patch(new THREE.MeshStandardMaterial({ color: 0x5c6672, metalness: 0.88, roughness: 0.3 }), { rimGain: 0.45, mech: true }),
     hull: new THREE.MeshStandardMaterial({ color: 0x6e6c66, metalness: 0.7, roughness: 0.62, map: panel, roughnessMap: panel }),  // 腐食して煤けた船体
-    gHull: new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffa040).multiplyScalar(2), toneMapped: false }),  // 船体の灯火（ちらつく）
+    gHull: new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffa040).multiplyScalar(1.05), toneMapped: false }),  // 船体の灯火（ちらつく）
     chitin: patch(new THREE.MeshStandardMaterial({ color: 0x34404c, metalness: 0.5, roughness: 0.18 }), { rim: 0x8fd0ff, rimGain: 0.7, irid: true, glint: 1.1 }),
     bone: patch(new THREE.MeshStandardMaterial({ color: 0xcfc6b4, metalness: 0.15, roughness: 0.5 }), { rim: 0xffe8c8, rimGain: 0.25, glint: 0.4 }),
     flesh: fleshPatch(new THREE.MeshStandardMaterial({ color: 0x4a1c2a, metalness: 0.08, roughness: 0.5, emissive: 0x12030a }), { vein: 0xff3a7a }),

@@ -261,7 +261,7 @@ export function drawEnemy(ctx, e, time) {
   if (A.flash > 0 && !e.dead) { const h = Math.min(e.h || 1, 1.5) * 0.5; ctx.translate(0, h); ctx.rotate(-0.22 * A.flash); ctx.translate(-0.08 * A.flash, -h); } // 当たった瞬間にのけぞる
   const fn = ENEMY[e.type];
   fn && fn(ctx, e, A, time);
-  if (A.flash > 0) { ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = A.flash > 0.5 ? `rgba(255,255,255,${A.flash * 0.9})` : `rgba(255,90,70,${A.flash * 1.2})`; ctx.fillRect(-3, -2, 6, 6); ctx.globalCompositeOperation = 'source-over'; } // 白く光ってから赤く引く
+  // 被弾の光（白→赤）は描画側が「この敵だけを描いた別のキャンバス」の上で重ねる（render.js の drawFlashed）
   ctx.globalAlpha = 1;
   if (!e.dead) enemyExtras(ctx, e, A, time);
 }

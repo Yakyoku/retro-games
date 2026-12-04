@@ -18,6 +18,8 @@ rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist, { recursive: true });
 const copy = (rel, to = rel) => cpSync(join(here, rel), join(dist, to), { recursive: true });
 copy('shared'); copy('icons');
+// 進捗ページ（評価と改善の記録）はどちらの版のサイトにも置く
+copy('progress.html'); copy('progress.json');
 const has = { d2: variant !== 'vr', vr: variant !== '2d' };
 if (has.d2) copy('experiments/01-2d');
 if (has.vr) {

@@ -34,5 +34,8 @@ games/twin-garden/
 - 2026-11-12 VR の「空間演出モード」は作らない（効果のない設定を置かない）
 - 2026-11-12 試験は headless Chromium と IWER（作業用フォルダ）。サーバーは立てず Playwright のリクエスト差し替えで dist を返した
 
+- 2026-12-04 評価と改善の仕組みを導入: 進捗ページ progress.html（データ progress.json、両サイトに置く）・10 観点の厳しめの自己採点（初回 56/100）・撮影スクリプト tools/eval-shots.mjs・手順 docs/PROGRESS_LOOP.md
+- 2026-12-04 定期実行 2 本（日本時間 毎時 07 分 trig_01JfujnGcbSLuQZ4o9zRSNEZ・毎時 37 分 trig_01D3C3kyCpPiny9z3vfVjPd9）でこのセッションを起こす。Netlify 公開は日本時間 17 時台に各サイト 1 日 1 回だけ。「音」は耳で聞けないので Claude だけでは 8 点が上限
+
 ## 未解決・未確認
 - Quest 3 実機・iPad 実機・50 インチ実物・人の耳での試聴（docs/TEST_REPORT.md）

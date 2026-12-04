@@ -616,9 +616,9 @@ function damageEnemy(g, e, dmg, dir) {
     addScore(g, SCORE[c.score], e.x, e.y + e.h);
     g.stats.kills++;
     if (e.id != null) g.killed.add(e.id);
-    emit(g, 'enemyDie', { type: e.type, x: e.x, y: e.y + e.h / 2, strong: c.score === 'strong' });
+    emit(g, 'enemyDie', { kind: e.type, x: e.x, y: e.y + e.h / 2, strong: c.score === 'strong' });
     if (e.drop) g.items.push({ kind: 'weapon', weapon: e.drop, x: e.x, y: e.y + e.h / 2, vy: 4, t: 0, ground: false });
-  } else emit(g, 'enemyHit', { type: e.type, x: e.x, y: e.y + e.h / 2 });
+  } else emit(g, 'enemyHit', { kind: e.type, x: e.x, y: e.y + e.h / 2 });
 }
 function shoot(g, e, x, y, vx, vy, kind = 'orb', extra = {}) {
   g.eshots.push({ kind, x, y, px: x, py: y, vx, vy, r: 0.26, t: 0, life: 6, ...extra });

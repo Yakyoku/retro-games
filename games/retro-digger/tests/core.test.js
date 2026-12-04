@@ -224,3 +224,17 @@ test('3D: 照準の吸着 — 遠くの敵を少し外して狙ってもポン�
   const far = [v[0] * Math.cos(0.6) - v[2] * Math.sin(0.6), v[1], v[0] * Math.sin(0.6) + v[2] * Math.cos(0.6)];
   assert.notEqual(aimInfo(g, o, far).enemy, e, '大きく外せば吸着しない');
 });
+
+test('2D の固有の仕掛け: 3 面・6 面の 2 段に重なった岩は、下が落ちると上も予兆の後に続いて落ちる', () => {
+  for (const [st, col, top] of [[2, 11, 8], [5, 6, 12]]) {
+    const g = createGame2D({ difficulty: 'normal', stageIndex: st }); const b = g.board; g.phase = 'play';
+    const upper = g.rocks.find((r) => r.c === col && r.r === top), lower = g.rocks.find((r) => r.c === col && r.r === top + 1);
+    assert.ok(upper && lower, `${st + 1} 面に 2 段の岩`);
+    b.open[(top + 2) * b.cols + col] = 1; b.version++;
+    g.player.x = 0; g.player.y = 0;
+    const order = [];
+    for (let i = 0; i < 600; i++) { g.player.guard = 99; step(g, { dir: null, pump: false }); for (const e of g.events) if (e.type === 'rock-fall') order.push(e.rock === lower ? 'lower' : e.rock === upper ? 'upper' : 'other'); }
+    assert.deepEqual(order.filter((x) => x !== 'other'), ['lower', 'upper']);
+    assert.notEqual(upper.state, 'held');
+  }
+});

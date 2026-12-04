@@ -111,3 +111,12 @@ body { position: fixed; inset: 0; touch-action: none; -webkit-user-select: none;
 #loader .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #2a5aff, #5ad8ff); transition: width 0.2s; }
 #loader .err { color: #ff9aa0; max-width: 80vw; white-space: pre-wrap; font: 13px var(--mono); }
 #loader button, .retry { font: 700 16px var(--font); padding: 0.6em 1.6em; border-radius: 0.4em; border: 1px solid #5ad8ff; background: #0a1a40; color: #fff; cursor: pointer; }
+
+/* キャラクター図鑑 */
+.zukan { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.6em; max-height: 62vh; overflow-y: auto; text-align: left; padding-right: 0.3em; }
+.zk { display: flex; gap: 0.7em; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); border-radius: 0.5em; padding: 0.5em; }
+.zk img { width: 5.5em; height: 5.5em; border-radius: 0.4em; object-fit: cover; flex: none; }
+.zk b { display: block; font-size: 1.05em; color: var(--accent); } .zk small { display: block; font-family: var(--mono); color: var(--dim); font-size: 0.72em; letter-spacing: 0.08em; }
+.zk p { margin: 0.25em 0 0; font-size: 0.82em; line-height: 1.5; } .zk em { font-style: normal; font-size: 0.75em; color: var(--dim); }
+.zk.lock img { filter: brightness(0) drop-shadow(0 0 0 #000); opacity: 0.9; background: #000; } .zk.lock b { color: var(--dim); }
+@media (max-width: 900px) { .zukan { grid-template-columns: 1fr; } }

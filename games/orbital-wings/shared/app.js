@@ -6,6 +6,7 @@ import { STAGES } from './stages.js';
 import { BOSS } from './bosses.js';
 import { GAUGE, GAUGE_JA, DIFFICULTY, PLAYER, OPTION, VIEW_W } from './config.js';
 import { Input, attachTouch } from './input.js';
+import { ZUKAN } from './zukan.js';
 import { Save } from './save.js';
 import { FixedStep } from './loop.js';
 import { botInput } from './bot.js';
@@ -202,6 +203,7 @@ export class App {
       { label: '練習モード', hint: `解放済みのステージから始める（本編の記録には残りません）。解放: ${Save.unlocked(v)} 面まで`, act: () => this.choosePractice() },
       { label: '設定', act: () => this.showSettings() },
       { label: '操作説明', act: () => this.showHelp() },
+      { label: 'キャラクター図鑑', hint: 'ボスを倒すと紹介が増える', act: () => this.showZukan() },
       { label: 'クレジット', act: () => this.showCredits() },
       { label: 'トップページへ', hint: '2D / 3D の選択に戻る', act: () => { location.href = '../'; } },
     ];
@@ -271,6 +273,12 @@ export class App {
   }
   refreshHelp() { if (this.menu?.id === 'help') { this.menu.body = this.helpHtml(); this.drawMenu(); } }
   showHelp() { this.setMenu({ id: 'help', cls: 'wide', title: '操作説明', body: this.helpHtml(), items: [{ label: 'もどる', act: () => this.popMenu() }] }, true); }
+  showZukan() {
+    const cards = ZUKAN.map((z) => { const n = z.open ? -1 : Save.zukan(z.id), open = z.open || n > 0;
+      return `<div class="zk${open ? '' : ' lock'}"><img src="../shared/zukan/${z.img}" alt=""><div><b>${open ? esc(z.name) : '？？？'}</b><small>${open ? esc(z.en) : `第 ${z.stage} 面のボス`}</small><p>${open ? esc(z.line) : 'まだ倒していない。倒すと紹介が読める。'}</p>${n > 0 ? `<em>倒した回数 ${n}</em>` : ''}</div></div>`; }).join('');
+    const got = ZUKAN.filter((z) => !z.open && Save.zukan(z.id) > 0).length, all = ZUKAN.filter((z) => !z.open).length;
+    this.setMenu({ id: 'zukan', cls: 'wide', title: `キャラクター図鑑　${got} / ${all}`, body: `<div class="zukan">${cards}</div>`, items: [{ label: 'もどる', act: () => this.popMenu() }] }, true);
+  }
   showCredits() {
     this.setMenu({ cls: 'wide', title: 'クレジット', body: `
       <p><b>ORBITAL WINGS</b>（仮称）— プロジェクト識別名 GradiusInspired_Cloud</p>
@@ -347,6 +355,7 @@ export class App {
           case 'sfx': this.gameSfx(ev, g, last); break;
           case 'music': this.gameMusic(ev, g, respawned); break;
           case 'explode': last.x = ev.x; last.size = ev.size; break;
+          case 'bossdown': if (!g.debug.invincible) Save.zukanBump('boss' + g.stageNo); break;
           case 'respawn': respawned = true; break;
           case 'gauge': this.sfx('capsule', { step: ev.sel, pan: this.panOf(g, g.player.x) }); break;
           case 'stage':

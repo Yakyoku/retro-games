@@ -11,7 +11,7 @@ export const DEFAULT_SETTINGS = {
 let mem = null, ok = true, lastError = '';
 function load() {
   if (mem) return mem;
-  mem = { settings: { ...DEFAULT_SETTINGS }, hi: {}, unlocked: { '2d': 1, '3d': 1 }, cleared: {} };
+  mem = { settings: { ...DEFAULT_SETTINGS }, hi: {}, unlocked: { '2d': 1, '3d': 1 }, cleared: {}, zukan: {} };
   try {
     const raw = localStorage.getItem(NS);
     if (raw) {
@@ -19,7 +19,7 @@ function load() {
       mem.settings = { ...DEFAULT_SETTINGS, ...(d.settings || {}) };
       delete mem.settings.arrange;                                   // 旧設定（レトロ音源の軽いステレオ化）は廃止。音源は soundEngine で選ぶ
       if (mem.settings.soundEngine !== 'retro') mem.settings.soundEngine = 'modern';
-      mem.hi = d.hi || {}; mem.unlocked = { ...mem.unlocked, ...(d.unlocked || {}) }; mem.cleared = d.cleared || {};
+      mem.hi = d.hi || {}; mem.unlocked = { ...mem.unlocked, ...(d.unlocked || {}) }; mem.cleared = d.cleared || {}; mem.zukan = d.zukan || {};
     }
   } catch (e) { ok = false; lastError = String(e && e.message || e); }
   return mem;
@@ -36,6 +36,8 @@ export const Save = {
   submit(key, score) { const d = load(); if (score > (d.hi[key] || 0)) { d.hi[key] = score; persist(); return true; } return false; },
   unlocked(variant) { return load().unlocked[variant] || 1; },
   unlock(variant, n) { const d = load(); if (n > (d.unlocked[variant] || 1)) { d.unlocked[variant] = Math.min(7, n); persist(); } },
+  zukan(id) { return load().zukan[id] || 0; },                     // 図鑑: 倒した回数
+  zukanBump(id) { const d = load(); d.zukan[id] = (d.zukan[id] || 0) + 1; persist(); return d.zukan[id]; },
   markCleared(key) { load().cleared[key] = true; persist(); },
   get ok() { return ok; }, get error() { return lastError; },
   _reset() { mem = null; },

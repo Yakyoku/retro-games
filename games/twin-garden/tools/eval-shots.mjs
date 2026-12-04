@@ -34,7 +34,7 @@ const drive = (page, rt, bt) => page.evaluate(([rt, bt, tw]) => new Promise((res
 
 // ── 2D ──
 for (const [vw, vh, tag] of [[1280, 800, '2d']]) {
-  const ctx = await browser.newContext({ viewport: { width: vw, height: vh }, deviceScaleFactor: 1 });
+  const ctx = await browser.newContext({ viewport: { width: vw, height: vh }, deviceScaleFactor: 2 }); // 近接の撮影のため 2 倍
   await route(ctx);
   const page = await ctx.newPage();
   const errs = []; page.on('pageerror', (e) => errs.push(e.message));
@@ -66,15 +66,23 @@ for (const [vw, vh, tag] of [[1280, 800, '2d']]) {
   await page.waitForTimeout(2600); await shot(page, `${tag}-09-bonus-memory`);
   // テーマ違いの面
   for (const i of [5, 10]) { await page.evaluate((i) => window.__app.startGame('normal', 'arcade', i), i); await page.waitForTimeout(1600); await shot(page, `${tag}-10-stage${i + 1}`); }
-  // キャラクターの近接（4 倍）
+  // キャラクターの近接（ふだん・笑顔・びっくり）
   await page.evaluate(() => window.__app.startGame('normal', 'arcade', 4)); await page.waitForTimeout(1500);
   const cv = await page.$('#view'); const bb = await cv.boundingBox();
   const k = bb.width / 25.4;
-  const g = await page.evaluate(() => { const g = window.__app.game; return { r: g.red, b: g.blue, m: g.mush[0], e: g.enemies.map((e) => ({ x: e.x, y: e.y, kind: e.kind })) }; });
   const clip = (p, s = 3) => ({ x: bb.x + (p.x + 0.7 - s / 2) * k, y: bb.y + (p.y + 0.7 - s / 2) * k, width: s * k, height: s * k });
-  await page.screenshot({ path: join(out, `${tag}-11-close-red.png`), clip: clip(g.r) });
-  await page.screenshot({ path: join(out, `${tag}-11-close-mush.png`), clip: clip(g.m) });
-  const ch = g.e.find((e) => e.kind === 'chaser'); if (ch) await page.screenshot({ path: join(out, `${tag}-11-close-chaser.png`), clip: clip(ch) });
+  const pos = () => page.evaluate(() => { const g = window.__app.game; g.enemies.forEach((e) => { e.alive = false; }); return { r: { x: g.red.x, y: g.red.y }, b: { x: g.blue.x, y: g.blue.y } }; });
+  let P = await pos();
+  await page.screenshot({ path: join(out, `${tag}-11-close-pair.png`), clip: { ...clip({ x: (P.r.x + P.b.x) / 2, y: P.r.y }, 8), height: 3 * k, y: bb.y + (P.r.y + 0.7 - 1.5) * k } });
+  // 笑顔: 捕獲の直後
+  await page.evaluate(() => { const g = window.__app.game, m = g.mush[0]; const keep = g.detectLoops; g.detectLoops = () => { g.detectLoops = keep; return [[{ x: m.x - 0.6, y: m.y - 0.6 }, { x: m.x + 0.6, y: m.y - 0.6 }, { x: m.x + 0.6, y: m.y + 0.6 }, { x: m.x - 0.6, y: m.y + 0.6 }]]; }; });
+  await page.waitForTimeout(200);
+  P = await pos();
+  await page.screenshot({ path: join(out, `${tag}-11-close-happy.png`), clip: { ...clip({ x: (P.r.x + P.b.x) / 2, y: P.r.y }, 8), height: 3 * k, y: bb.y + (P.r.y + 0.7 - 1.5) * k } });
+  // びっくり: キノコの子のそばへ赤を寄せる
+  const m0 = await page.evaluate(() => { const g = window.__app.game; const m = g.mush.find((x) => x.alive); g.red.x = g.red.px = m.x - 1.2; g.red.y = g.red.py = m.y; return { x: m.x, y: m.y }; });
+  await page.waitForTimeout(250);
+  await page.screenshot({ path: join(out, `${tag}-11-close-scared.png`), clip: clip({ x: m0.x - 0.5, y: m0.y }, 3.5) });
   log.push('closeups');
   if (errs.length) log.push('2D errors: ' + errs.join(' | '));
   await ctx.close();

@@ -14,6 +14,7 @@ export const MAT = {
   red: std({ color: 0xff4f57, roughness: 0.38, metalness: 0.0 }),
   blue: std({ color: 0x3f9dff, roughness: 0.32, metalness: 0.05 }),
   white: std({ color: 0xffffff, roughness: 0.4 }),
+  mark: std({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.9, roughness: 0.3 }), // 印は光らせて形をはっきり見せる
   eye: std({ color: 0x15101c, roughness: 0.2 }),
   leaf: std({ color: 0x4fbf5a, roughness: 0.6, side: THREE.DoubleSide }),
   stem: std({ color: 0x2f7d32, roughness: 0.7 }),
@@ -112,8 +113,8 @@ export function makeRed() {
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
   const m = new THREE.Mesh(G.redBody, MAT.red); m.castShadow = true; body.add(m);
   eyes(body, 0.5, 0.36, 0.13);
-  const tri = new THREE.Mesh(G.tri, MAT.white); tri.position.set(0, 0.25, 0.36); tri.rotation.x = -0.25; body.add(tri);
-  const triTop = new THREE.Mesh(G.tri, MAT.white); triTop.position.set(0, 0.905, 0.05); triTop.rotation.x = -Math.PI / 2; triTop.scale.setScalar(0.8); body.add(triTop);
+  const tri = new THREE.Mesh(G.tri, MAT.mark); tri.position.set(0, 0.25, 0.36); tri.rotation.x = -0.25; body.add(tri);
+  const triTop = new THREE.Mesh(G.tri, MAT.mark); triTop.position.set(0, 0.905, 0.05); triTop.rotation.x = -Math.PI / 2; triTop.scale.setScalar(0.8); body.add(triTop);
   const lf = new THREE.Mesh(G.leaf, MAT.leaf); lf.position.set(0.03, 0.88, -0.08); lf.rotation.set(-0.3, 0, -0.5); body.add(lf);
   g.add(blob(0.45));
   g.userData.body = body;
@@ -126,8 +127,8 @@ export function makeBlue() {
   geo.translate(0, 0.42, -0.28);
   const m = new THREE.Mesh(geo, MAT.blue); m.castShadow = true; body.add(m);
   eyes(body, 0.55, 0.39, 0.14);
-  const ring = new THREE.Mesh(G.ring, MAT.white); ring.position.set(0, 0.26, 0.39); body.add(ring);
-  const ringTop = new THREE.Mesh(G.ring, MAT.white); ringTop.position.set(0, 0.84, 0); ringTop.rotation.x = Math.PI / 2; body.add(ringTop);
+  const ring = new THREE.Mesh(G.ring, MAT.mark); ring.position.set(0, 0.26, 0.39); body.add(ring);
+  const ringTop = new THREE.Mesh(G.ring, MAT.mark); ringTop.position.set(0, 0.84, 0); ringTop.rotation.x = Math.PI / 2; body.add(ringTop);
   const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.16, 6), MAT.eye); ant.position.set(0, 0.9, -0.1); body.add(ant);
   const ball = new THREE.Mesh(sphere(0.06, 16, 10), std({ color: 0xffe48a, emissive: 0x806000, roughness: 0.3 })); ball.position.set(0, 0.99, -0.1); body.add(ball);
   g.add(blob(0.45));

@@ -39,6 +39,8 @@ export function makeMaterials(envMap) {
     swamp: std({ color: 0x3f7a74, roughness: 0.5 }), swampBelly: std({ color: 0xc8c890, roughness: 0.6 }),
     bronze: std({ color: 0xc88a3a, metalness: 0.7, roughness: 0.4, side: THREE.DoubleSide }),
     blackIron: std({ color: 0x2a2228, metalness: 0.7, roughness: 0.45 }), ember: new THREE.MeshBasicMaterial({ color: 0xff7a2a }),
+    coatDark: std({ color: 0x3a2e26, roughness: 1, side: THREE.DoubleSide }), patch: std({ color: 0x6e5a2e, roughness: 1 }), rust: std({ color: 0x8a4a2a, metalness: 0.5, roughness: 0.7 }),
+    rope: std({ color: 0x9a8058, roughness: 1 }), witchLight: std({ color: 0x4a2e70, roughness: 0.8, side: THREE.DoubleSide }), hair2: std({ color: 0x8a8a9a, roughness: 0.9 }),
     lordRobe: std({ color: 0x2a1a4a, roughness: 0.8, side: THREE.DoubleSide }), lordFace: std({ color: 0xd8d0e8, roughness: 0.5 }),
     flash: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8 }),
   });
@@ -568,37 +570,79 @@ export function poseEnemy(g, e, time) {
 // ================================================================ ボス
 const B = {};
 B.gravekeeper = () => {
+  // 墓守ガルム: 前かがみの巨体、つぎはぎの外套と頭巾、骨の首飾り、縄の帯、錆びたシャベル、鬼火のランタン
   const g = new THREE.Group(), q = {};
-  q.legs = [-1, 1].map((s) => { const p = pivot(g, 0, 1.2, s * 0.4); p.add(cap(0.22, 1.2, MAT.coat)); return p; });
+  q.legs = [-1, 1].map((s) => { const p = pivot(g, 0, 1.2, s * 0.4); p.add(cap(0.24, 1.15, MAT.coatDark));
+    const boot = sph(0.3, MAT.leather, 1.5, 0.7, 1); boot.position.set(0.15, -1.1, 0); p.add(boot);
+    const wrap = band(0.25, 0.25, 0.25, MAT.rope, 1, 10); wrap.position.y = -0.75; p.add(wrap); return p; });
   q.body = pivot(g, 0, 1.0);
-  const coat = lathe([[0, 0], [1.05, 0.05], [1.15, 0.8], [1.0, 1.6], [0.6, 2.05], [0, 2.1]], MAT.coat, 16); coat.scale.z = 0.7; coat.rotation.z = -0.25; q.body.add(coat);
-  q.head = pivot(q.body, 0.7, 1.9);
-  q.head.add(sph(0.55, MAT.coat, 1, 0.9, 0.95));
-  const face = sph(0.34, MAT.mask, 0.8, 0.9, 1); face.position.set(0.3, -0.08, 0); q.head.add(face);
-  q.eyes = [0.14, -0.14].map((z) => { const e = sph(0.07, MAT.eyeGlow); e.position.set(0.55, 0, z); q.head.add(e); return e; });
-  q.arm = pivot(q.body, 0.85, 1.2, 0.6); q.arm.add(cap(0.15, 0.8, MAT.coat));
+  const coat = lathe([[0, 0], [1.05, 0.05], [1.18, 0.5], [1.15, 0.8], [1.0, 1.6], [0.6, 2.05], [0, 2.1]], MAT.coat, 18); coat.scale.z = 0.7; coat.rotation.z = -0.25; q.body.add(coat);
+  // 裾のぼろ（三角の垂れ）
+  for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2, f = cone(0.16, 0.42, MAT.coatDark, 3); f.rotation.x = Math.PI; f.position.set(Math.cos(a) * 1.08, 0.02, Math.sin(a) * 0.76); q.body.add(f); }
+  // つぎはぎ（縫い目の鋲つき）
+  for (const [x, y, z, w, h] of [[0.75, 0.9, 0.55, 0.35, 0.3], [-0.6, 1.2, 0.6, 0.3, 0.38], [0.2, 0.45, -0.75, 0.4, 0.28]]) {
+    const pt = mesh(new THREE.BoxGeometry(w, h, 0.04), MAT.patch); pt.position.set(x, y, z); pt.lookAt(x * 3, y, z * 3); q.body.add(pt);
+    for (const sx of [-1, 1]) { const st = sph(0.025, MAT.rope); st.position.set(x + sx * w * 0.45, y + h * 0.4, z * 1.03); q.body.add(st); } }
+  const belt = rim(1.08, 0.06, MAT.rope, 0.72); belt.position.y = 0.55; belt.rotation.z = -0.25; q.body.add(belt);
+  // 背中のこぶ
+  const hump = sph(0.55, MAT.coat, 1.1, 0.75, 0.85); hump.position.set(-0.55, 1.65, 0); q.body.add(hump);
+  q.head = pivot(q.body, 1.0, 1.95); q.head.scale.setScalar(1.25);
+  const hood = sph(0.6, MAT.coatDark, 1.05, 0.95, 1); q.head.add(hood);
+  const hoodTip = cone(0.28, 0.6, MAT.coatDark, 8); hoodTip.position.set(-0.35, 0.3, 0); hoodTip.rotation.z = 1.9; q.head.add(hoodTip);
+  const face = sph(0.36, MAT.ghoul, 0.85, 0.9, 1); face.position.set(0.3, -0.1, 0); q.head.add(face);
+  const nose = sph(0.11, MAT.ghoul, 1.3, 1, 1); nose.position.set(0.62, -0.08, 0); q.head.add(nose);
+  const jaw = sph(0.26, MAT.ghoul, 1, 0.6, 1.1); jaw.position.set(0.42, -0.36, 0); q.head.add(jaw);
+  for (const z of [0.12, -0.12]) { const t = cone(0.035, 0.12, MAT.tusk, 5); t.position.set(0.62, -0.32, z); q.head.add(t); }
+  q.eyes = [0.14, -0.14].map((z) => { const sk = sph(0.1, MAT.socket); sk.position.set(0.52, 0.04, z); q.head.add(sk); const e = sph(0.065, MAT.eyeGlow); e.position.set(0.58, 0.04, z); q.head.add(e); return e; });
+  // 骨の首飾り
+  for (let i = 0; i < 7; i++) { const a = -0.9 + i * 0.3, bn = i % 2 ? sph(0.07, MAT.bone, 1, 1.3, 1) : cone(0.05, 0.16, MAT.bone, 5); bn.position.set(0.55 + Math.cos(a) * 0.25, 1.55 - Math.abs(Math.sin(a)) * 0.05, Math.sin(a) * 0.5); bn.rotation.x = Math.PI; q.body.add(bn); }
+  q.arm = pivot(q.body, 0.85, 1.2, 0.6); q.arm.add(cap(0.17, 0.8, MAT.coat));
+  const hand = sph(0.17, MAT.ghoul, 1, 1, 1); hand.position.y = -0.82; q.arm.add(hand);
   const shovel = new THREE.Group(); shovel.position.y = -0.8; q.arm.add(shovel);
   shovel.add(mesh(new THREE.CylinderGeometry(0.07, 0.07, 2.2, 8), MAT.wood).translateY(-0.6));
-  const blade = extrude(shapeOf([[-0.4, 0], [0.4, 0], [0.34, -0.8], [0, -1.0], [-0.34, -0.8]]), 0.06, MAT.iron, 0.02); blade.position.y = -1.7; shovel.add(blade);
+  const grip = mesh(new THREE.BoxGeometry(0.34, 0.08, 0.08), MAT.wood); grip.position.y = 0.5; shovel.add(grip);
+  const collar = band(0.09, 0.11, 0.25, MAT.rust, 1, 10); collar.position.y = -1.6; shovel.add(collar);
+  const blade = extrude(shapeOf([[-0.4, 0], [0.4, 0], [0.34, -0.8], [0.05, -1.0], [-0.08, -0.9], [-0.34, -0.8]]), 0.06, MAT.rust, 0.02); blade.position.y = -1.7; shovel.add(blade);
+  const edge = mesh(new THREE.BoxGeometry(0.5, 0.05, 0.075), MAT.iron); edge.position.y = -2.62; edge.rotation.z = 0.15; shovel.add(edge);
   q.lantern = new THREE.Group(); q.lantern.position.set(-0.9, 0.5, 0.6); q.body.add(q.lantern);
-  q.lantern.add(mesh(new THREE.BoxGeometry(0.3, 0.45, 0.3), MAT.blackIron));
-  q.lantern.add(sph(0.14, new THREE.MeshBasicMaterial({ color: 0x9cff9c })));
+  const chain = mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.35, 4), MAT.blackIron); chain.position.y = 0.42; q.lantern.add(chain);
+  q.lantern.add(cone(0.22, 0.14, MAT.blackIron, 4).translateY(0.22));
+  for (const [x, z] of [[0.13, 0.13], [-0.13, 0.13], [0.13, -0.13], [-0.13, -0.13]]) q.lantern.add(mesh(new THREE.BoxGeometry(0.035, 0.45, 0.035), MAT.blackIron, x, 0, z));
+  q.lantern.add(mesh(new THREE.BoxGeometry(0.32, 0.05, 0.32), MAT.blackIron, 0, -0.24, 0));
+  q.lantern.add(sph(0.12, new THREE.MeshBasicMaterial({ color: 0x9cff9c })));
+  q.lantern.add(sph(0.2, new THREE.MeshBasicMaterial({ color: 0x6aff8a, transparent: true, opacity: 0.25, depthWrite: false })));
   g.userData.q = q; return g;
 };
 B.witch = () => {
+  // 宵の魔女ヘクセ: 曲がった帽子と星の飾り、乱れた白髪、裂けた二重の裾、骨ばった指、星の房のほうき
   const g = new THREE.Group(), q = {};
   q.root = pivot(g, 0, 0);
   q.broom = new THREE.Group(); q.root.add(q.broom);
-  const stick = mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.0, 8), MAT.wood); stick.rotation.z = Math.PI / 2 - 0.1; stick.position.y = 0.65; q.broom.add(stick);
-  const brush = cone(0.25, 0.7, MAT.straw, 10); brush.rotation.z = Math.PI / 2; brush.position.set(-0.95, 0.55, 0); q.broom.add(brush);
-  const dress = lathe([[0.5, 0.4], [0.42, 0.8], [0.3, 1.3], [0.2, 1.5], [0, 1.55]], MAT.witch, 14); q.root.add(dress);
-  q.head = pivot(q.root, 0.1, 1.72); q.head.add(sph(0.24, MAT.hag));
-  const nose = cone(0.06, 0.32, MAT.hag, 6); nose.rotation.z = -1.7; nose.position.set(0.18, 0.0, 0); q.head.add(nose);
-  for (const z of [0.09, -0.09]) { const e = sph(0.04, MAT.eyeGlow); e.position.set(0.19, 0.08, z); q.head.add(e); }
-  const brim = mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.03, 18), MAT.witch, 0, 0.14, 0); q.head.add(brim);
-  const hat = cone(0.25, 0.75, MAT.witch, 12); hat.position.y = 0.14; hat.rotation.z = 0.35; q.head.add(hat);
-  q.arm = pivot(q.root, 0.15, 1.35, 0.25); q.arm.add(cap(0.06, 0.5, MAT.hag)); q.arm.rotation.z = 1.2;
+  const stick = tube([[1.05, 0.72], [0.4, 0.66], [-0.3, 0.64], [-0.8, 0.58]], 0.05, MAT.wood, 12, false); q.broom.add(stick);
+  const knot = sph(0.08, MAT.wood, 1.2, 1, 1); knot.position.set(1.05, 0.72, 0); q.broom.add(knot);
+  const bind = band(0.13, 0.13, 0.12, MAT.rope, 1, 10); bind.rotation.z = Math.PI / 2; bind.position.set(-0.78, 0.58, 0); q.broom.add(bind);
+  for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2, tw = tube([[-0.8, 0.58, 0], [-1.15, 0.58 + Math.cos(a) * 0.14, Math.sin(a) * 0.14], [-1.5, 0.55 + Math.cos(a) * 0.26, Math.sin(a) * 0.26]], 0.035, MAT.straw, 6); q.broom.add(tw); }
+  const dress = lathe([[0.55, 0.38], [0.45, 0.75], [0.32, 1.25], [0.22, 1.5], [0, 1.55]], MAT.witch, 16); q.root.add(dress);
+  const under = lathe([[0.62, 0.3], [0.5, 0.6], [0.36, 0.9], [0, 0.95]], MAT.witchLight, 16); q.root.add(under);
+  for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2, f = cone(0.1, 0.3 + (i % 3) * 0.08, i % 2 ? MAT.witch : MAT.witchLight, 3); f.rotation.x = Math.PI; f.position.set(Math.cos(a) * 0.56, 0.36, Math.sin(a) * 0.56); q.root.add(f); }
+  const sash = rim(0.3, 0.03, MAT.gold, 1); sash.position.y = 1.18; q.root.add(sash);
+  const cape = lathe([[0.4, 0.6], [0.36, 1.1], [0.26, 1.5], [0, 1.58]], MAT.witchLight, 12, ); cape.scale.set(0.6, 1, 1.25); cape.position.x = -0.12; q.root.add(cape);
+  q.head = pivot(q.root, 0.1, 1.72); q.head.add(sph(0.24, MAT.hag, 1, 1.05, 0.95));
+  const chin = cone(0.08, 0.22, MAT.hag, 6); chin.rotation.z = -2.4; chin.position.set(0.12, -0.18, 0); q.head.add(chin);
+  const nose = tube([[0.14, 0.02], [0.3, -0.02], [0.38, -0.1]], 0.05, MAT.hag, 8); q.head.add(nose);
+  const wart = sph(0.025, MAT.ghoulDark); wart.position.set(0.3, 0.0, 0.04); q.head.add(wart);
+  for (const z of [0.09, -0.09]) { const sk = sph(0.055, MAT.socket); sk.position.set(0.17, 0.08, z); q.head.add(sk); const e = sph(0.035, MAT.eyeGlow); e.position.set(0.21, 0.08, z); q.head.add(e); }
+  const grin = mesh(new THREE.BoxGeometry(0.03, 0.025, 0.16), MAT.socket); grin.position.set(0.21, -0.08, 0); q.head.add(grin);
+  for (let i = 0; i < 9; i++) { const a = 0.6 + (i / 8) * 2.6, z = Math.cos(a) * 0.22, h = tube([[-0.05, 0.1, z * 0.8], [-0.2, -0.1, z * 1.2], [-0.32 - (i % 3) * 0.06, -0.4 - (i % 2) * 0.1, z * 1.5]], 0.035, MAT.hair2, 6); q.head.add(h); }
+  const brim = mesh(new THREE.CylinderGeometry(0.5, 0.52, 0.03, 20), MAT.witch, 0, 0.14, 0); brim.rotation.z = 0.08; q.head.add(brim);
+  const hband = band(0.24, 0.25, 0.08, MAT.witchLight, 1, 14); hband.position.y = 0.2; q.head.add(hband);
+  const hat = tube([[0, 0.14], [-0.02, 0.5], [-0.12, 0.78], [-0.38, 0.92], [-0.5, 0.82]], 0.24, MAT.witch, 18); q.head.add(hat);
+  const star = extrude(shapeOf(Array.from({ length: 10 }, (_, i) => { const r = i % 2 ? 0.035 : 0.08, a = (i / 10) * Math.PI * 2; return [Math.sin(a) * r, Math.cos(a) * r]; })), 0.02, MAT.gold, 0.005); star.position.set(0.18, 0.24, 0.1); star.rotation.y = -1.2; q.head.add(star);
+  q.arm = pivot(q.root, 0.15, 1.35, 0.25); q.arm.add(cap(0.06, 0.5, MAT.witch)); q.arm.rotation.z = 1.2;
+  const cuff = cone(0.12, 0.2, MAT.witchLight, 8); cuff.rotation.x = Math.PI; cuff.position.y = -0.32; q.arm.add(cuff);
+  for (let i = 0; i < 4; i++) { const f = tube([[0, -0.45, 0], [(i - 1.5) * 0.04, -0.55, 0.03], [(i - 1.5) * 0.07, -0.62, 0.06]], 0.015, MAT.hag, 4); q.arm.add(f); }
   q.orb = sph(0.14, new THREE.MeshBasicMaterial({ color: 0xe0a0ff, transparent: true, opacity: 0.9 })); q.orb.position.y = -0.55; q.arm.add(q.orb);
+  const halo = mesh(new THREE.TorusGeometry(0.2, 0.012, 4, 20), new THREE.MeshBasicMaterial({ color: 0xf0c0ff })); q.orb.add(halo);
   g.userData.q = q; return g;
 };
 B.riverbeast = () => {

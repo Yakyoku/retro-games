@@ -12,10 +12,10 @@ export function createAtlas(R) {
   let ring = null, streak = null, softDisc = null, crack = null;
 
   function define(key, ext, draw) { defs.set(key, { ext, draw }); }
-  const ss = () => (R.K < 2.5 ? 2 : R.K < 4.5 ? 1.5 : 1);
+  const ss = () => (R.BK < 2.5 ? 2 : R.BK < 4.5 ? 1.5 : 1);
   function bake(key) {
     const d = defs.get(key); if (!d) throw new Error('sprite 未定義: ' + key);
-    const sc = Math.min(R.K * ss(), 620 / (d.ext * 2)), px = Math.ceil(d.ext * 2 * sc);
+    const sc = Math.min(R.BK * ss(), 620 / (d.ext * 2)), px = Math.ceil(d.ext * 2 * sc);
     const cv = makeCanvas(px, px), c = cv.getContext('2d');
     c.setTransform(sc, 0, 0, sc, px / 2, px / 2); c.lineJoin = 'round'; c.lineCap = 'round';
     d.draw(c, 1 / sc); cv.ext = d.ext; baked.set(key, cv); return cv;
@@ -90,7 +90,7 @@ export function createAtlas(R) {
   function text(str, size, col) {
     const key = str + '|' + size + '|' + col; let cv = texts.get(key); if (cv) return cv;
     if (texts.size > 90) { for (const t of texts.values()) mem.px -= t.width * t.height; texts.clear(); } // 表示中の文字が使っているかもしれないので、絵そのものは消さない
-    const sc = R.K * (R.K < 3 ? 2 : 1.25), font = `800 ${size * sc}px 'AR Sans', sans-serif`, m = makeCanvas(1, 1).getContext('2d'); m.font = font;
+    const sc = R.BK * (R.BK < 3 ? 2 : 1.25), font = `800 ${size * sc}px 'AR Sans', sans-serif`, m = makeCanvas(1, 1).getContext('2d'); m.font = font;
     const w = Math.ceil(m.measureText(str).width + size * sc * 0.8), h = Math.ceil(size * sc * 1.7);
     cv = makeCanvas(w, h); const c = cv.getContext('2d'); c.font = font; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
     c.lineWidth = size * sc * 0.34; c.strokeStyle = 'rgba(4,6,14,.9)'; c.strokeText(str, w / 2, h / 2); c.fillStyle = col; c.fillText(str, w / 2, h / 2);

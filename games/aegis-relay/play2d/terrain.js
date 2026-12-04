@@ -116,8 +116,8 @@ export function createTerrain(R) {
 
   // 地面の細かい粒（実解像度で 1 回だけ作る 64 単位の繰り返し模様）
   function grain() {
-    const key = theme + R.K.toFixed(3); if (grainPat && grainKey === key) return grainPat;
-    const size = Math.max(32, Math.round(64 * R.K)), cv = document.createElement('canvas'); cv.width = cv.height = size;
+    const key = theme + R.BK.toFixed(3); if (grainPat && grainKey === key) return grainPat;
+    const size = Math.max(32, Math.round(64 * R.BK)), cv = document.createElement('canvas'); cv.width = cv.height = size;
     const c = cv.getContext('2d'), r = rng(theme.charCodeAt(0) * 131 + 7), u = size / 64, nS = Math.round(size * size / 70);
     for (let i = 0; i < nS; i++) { const x = r() * size, y = r() * size, d = Math.max(1, u * (0.18 + r() * 0.3)); c.fillStyle = r() < 0.55 ? `rgba(0,0,0,${0.05 + r() * 0.13})` : `rgba(255,255,255,${0.04 + r() * 0.09})`; c.fillRect(x, y, d, d); }
     for (let i = 0; i < 34; i++) { const x = r() * (size - 8 * u) + 4 * u, y = r() * (size - 8 * u) + 4 * u, rad = (0.35 + r() * 0.9) * u, a = r() * TAU; c.fillStyle = 'rgba(0,0,0,.2)'; c.beginPath(); c.ellipse(x + 0.3 * u, y + 0.35 * u, rad, rad * 0.7, a, 0, TAU); c.fill(); c.fillStyle = 'rgba(255,255,255,.13)'; c.beginPath(); c.ellipse(x, y, rad, rad * 0.7, a, 0, TAU); c.fill(); }
@@ -133,7 +133,7 @@ export function createTerrain(R) {
   // ── 帯を焼く ──
   const o = { r: 0, g: 0, b: 0, ks: 0, kp: 8, e: 0, flat: 0 };
   function* bakeStrip(s) {
-    const m = metas[s.mi], K = R.K, RK = Math.round(STRIP * Math.min(K, R.low ? 2 : 4)) / STRIP;
+    const m = metas[s.mi], K = R.BK, RK = Math.round(STRIP * Math.min(K, R.low ? 2 : 4)) / STRIP;
     const wU = m.x1 - m.x0, rw = Math.ceil(wU * RK), rh = STRIP * RK + RPAD * 2, x0 = m.x0, w1 = s.w1;
     const below = new Float32Array(rw).fill(1e9), chh = new Float32Array(rw);
     const xu = new Float32Array(rw); for (let i = 0; i < rw; i++) xu[i] = x0 + (i + 0.5) / RK;
@@ -240,7 +240,7 @@ export function createTerrain(R) {
       c.restore();
     }
     for (const f of feats) if (f.cliff) drawFeature(env, f, f.x, Y(f.wy));
-    s.cv = cv; s.c = c; s.em = em; s.EK = EK; s.ex0 = ex0; s.ready = true;
+    s.cv = cv; s.c = c; s.K = K; s.em = em; s.EK = EK; s.ex0 = ex0; s.ready = true;
     for (const q of scorches) stamp(s, q);
   }
 
@@ -279,7 +279,7 @@ export function createTerrain(R) {
       const y = sc - s.w1; if (y > H + 1 || y + STRIP < -1) continue;
       if (!s.ready) { if (performance.now() - t0 < 10) R.jobs.finish('strip:' + s.key); if (!s.ready) continue; }
       const m = metas[s.mi]; vis.push(s);
-      c.drawImage(s.cv, m.x0, y - PAD / K, s.cv.width / K, s.cv.height / K);
+      c.drawImage(s.cv, m.x0, y - PAD / s.K, s.cv.width / s.K, s.cv.height / s.K); // 焼いたときの倍率（s.K）で置く。表示の倍率が変わっても焼き直さない
     }
   }
   function drawEmissive(c, sc, time) {

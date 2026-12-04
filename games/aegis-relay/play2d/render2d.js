@@ -23,7 +23,7 @@ const AUTO_LEVELS = [1, 0.85, 0.72, 0.6, 0.5]; // 自動画質の段階（描画
 export function createRenderer2D(canvas, app) {
   // 低遅延のヒント: 合成を待たずに表示へ回す（対応していないブラウザは無視する）
   const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true });
-  const R = { K: 1, bx: 0, by: 0, low: false, jobs: createJobs(), skip: {} }; // skip は検証用（層ごとの描画コストを測るために層を外せる）
+  const R = { K: 1, BK: 1, bx: 0, by: 0, low: false, jobs: createJobs(), skip: {} }; // skip は検証用（層ごとの描画コストを測るために層を外せる）
   const A = createAtlas(R); definePlayer(A); defineEnemies(A); defineGround(A);
   const sky = createBackdrop(R), terrain = createTerrain(R), fx = createFx(R, A), actors = createActors(R, A, fx, terrain);
   let lay = null, dpr = 1, rs = 1, S = 1, frameNo = 0, marginDirty = true;
@@ -53,20 +53,24 @@ export function createRenderer2D(canvas, app) {
     auto.sinceUp += 0.5 * (auto.med * 60); if (auto.hold > 0) { auto.hold -= 0.5; return; }
     if (auto.med > 1 / 52) {
       auto.good = 0;
-      if (++auto.slow >= 2 && auto.level < AUTO_LEVELS.length - 1) { if (auto.sinceUp < 12) auto.upWait = Math.min(320, auto.upWait * 2); auto.level++; auto.slow = 0; auto.hold = 3; auto.n = 0; resize(lay); }
+      if (++auto.slow >= 2 && auto.level < AUTO_LEVELS.length - 1) { if (auto.sinceUp < 12) auto.upWait = Math.min(320, auto.upWait * 2); auto.level++; auto.slow = 0; auto.hold = 3; auto.n = 0; resize(lay, true); }
     } else {
       auto.slow = 0;
-      if (auto.med < 1 / 57 && auto.costMed < 5.5 && auto.level > 0) { auto.good += 0.5; if (auto.good >= auto.upWait) { auto.level--; auto.good = 0; auto.hold = 3; auto.sinceUp = 0; auto.n = 0; resize(lay); } } else auto.good = 0;
+      if (auto.med < 1 / 57 && auto.costMed < 5.5 && auto.level > 0) { auto.good += 0.5; if (auto.good >= auto.upWait) { auto.level--; auto.good = 0; auto.hold = 3; auto.sinceUp = 0; auto.n = 0; resize(lay, true); } } else auto.good = 0;
     }
   }
 
-  function resize(layout) {
+  function resize(layout, soft) {
     lay = layout; dpr = window.devicePixelRatio || 1; rs = qualityScale(); S = dpr * rs;
     canvas.width = Math.max(1, Math.round(lay.w * S)); canvas.height = Math.max(1, Math.round(lay.h * S));
     const K = lay.u * S, low = app.settings.quality === 'light';
     bloomOn = !low && !(app.settings.quality === 'auto' && auto.level >= 1); // 自動画質が 1 段でも下がったら、にじみを先に切る
-    if (Math.abs(K - R.K) > 1e-6 || low !== R.low) {
-      R.K = K; R.low = low;
+    // R.K = 表示の倍率、R.BK = 絵を焼いた倍率。自動画質が解像度を下げただけのとき（soft）は焼いた絵をそのまま縮めて使い、
+    // 焼き直しによる引っかかりを出さない。画面の大きさ・設定が変わったとき、または焼いた倍率より大きく映すときだけ焼き直す
+    const keep = soft === true && low === R.low && K <= R.BK * 1.02 && K >= R.BK * 0.45;
+    if (keep) R.K = K;
+    else if (Math.abs(K - R.BK) > 1e-6 || Math.abs(K - R.K) > 1e-6 || low !== R.low) {
+      R.K = R.BK = K; R.low = low;
       fx.clear(); A.invalidate(); terrain.dropCanvases(); sky.reset();
       R.jobs.cancel((k) => k === 'prewarm'); R.jobs.add('prewarm', A.prewarm());
       bakePost();

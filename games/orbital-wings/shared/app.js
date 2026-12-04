@@ -303,7 +303,7 @@ export class App {
     this.demo = null;
     this.mode = mode; this.practiceStage = stage;
     this.game = new Game({ variant: this.variant, mode, stage, difficulty, autoFire: this.settings.autoFire, seed: (Math.random() * 1e9) | 0, invincible: DEBUG && /inv/.test(location.search) });
-    this.screen = 'play'; this.paused = false;
+    this.screen = 'play'; this.paused = false; this.hitstop = 0;
     this.setMenu(null); this.menu = null; this.el.menuWrap.hidden = true;
     this.el.hud.hidden = false;
     this.renderer.setStage?.(this.game.stage, this.game);
@@ -326,11 +326,14 @@ export class App {
       ], onBack: () => this.pause(false) });
       this.renderer.onPause?.(true);
     } else if (!on && this.screen === 'pause') {
-      this.screen = 'play'; this.paused = false; this.setMenu(null); this.menu = null; this.el.menuWrap.hidden = true;
+      this.screen = 'play'; this.paused = false; this.hitstop = 0; this.setMenu(null); this.menu = null; this.el.menuWrap.hidden = true;
       this.audio.setPaused?.(false); this.sfx('resume'); this.input.releaseAll(); this.step.reset();
       this.renderer.onPause?.(false);
     }
   }
+  // ヒットストップ（tick 数）。設定「画面の揺れ・閃光」が弱めなら半分、なしなら止めない。デモ中は止めない
+  stop(n) { const k = { full: 1, weak: 0.5, off: 0 }[this.settings.fx] ?? 1; const tk = this.game ? this.game.tickN : 0; if (n <= 2 && tk - (this._stopAt ?? -99) < 30) return;   // 小さな止めは 0.5 秒に 1 回まで（連続撃破でカクつかせない）
+    if (this.screen === 'play') { this.hitstop = Math.max(this.hitstop || 0, Math.round(n * k)); this._stopAt = tk; } }
   showResult() {
     const g = this.game;
     this.screen = 'result';
@@ -363,7 +366,7 @@ export class App {
           case 'sfx': this.gameSfx(ev, g, last); break;
           case 'music': this.gameMusic(ev, g, respawned); break;
           case 'explode': last.x = ev.x; last.size = ev.size; break;
-          case 'bossdown': if (!g.debug.invincible) Save.zukanBump('boss' + g.stageNo); break;
+          case 'bossdown': this.stop(10); this.input.rumble(0.6, 400); if (!g.debug.invincible) Save.zukanBump('boss' + g.stageNo); break;
           case 'respawn': respawned = true; break;
           case 'gauge': this.sfx('capsule', { step: ev.sel, pan: this.panOf(g, g.player.x) }); break;
           case 'stage':
@@ -385,9 +388,10 @@ export class App {
             this.banner(`<small>STAGE ${ev.n} CLEAR</small><b class="rank r${rank}">${rank}</b><span>${miss === 0 ? 'ノーミス！ すばらしい' : `ミス ${miss} 回`} ／ 撃墜 ${kills} ／ ${Math.floor(sec / 60)}分${String(sec % 60).padStart(2, '0')}秒</span>`, 4500, 'stage');
             break;
           }
-          case 'die': this.input.rumble(0.5, 220); break;
+          case 'die': this.input.rumble(0.5, 220); this.stop(7); break;
+          case 'explode': if (ev.size === 'm') { this.stop(2); this.input.rumble(0.18, 60); } else if (ev.size === 'l') { this.stop(4); this.input.rumble(0.35, 120); } break;
           case 'checkpoint': if (ev.i > 0) { this.sfx('checkpoint'); this.toast('CHECKPOINT'); } break;   // 中間地点を越えた合図（ミスしてもここから再開）
-          case 'shieldhit': this.input.rumble(0.2, 40); this.sfx(ev.left > 0 ? 'shield_hit' : 'shield_break', { step: ev.left, pan: this.panOf(g, g.player.x) }); break;
+          case 'shieldhit': if (ev.left <= 0) this.stop(4); this.input.rumble(ev.left > 0 ? 0.2 : 0.4, ev.left > 0 ? 40 : 120); this.sfx(ev.left > 0 ? 'shield_hit' : 'shield_break', { step: ev.left, pan: this.panOf(g, g.player.x) }); break;
         }
       }
       this.renderer.onEvent?.(ev, g, demo);
@@ -402,6 +406,7 @@ export class App {
     if (this.screen === 'play' || this.screen === 'pause') {
       const g = this.game;
       alpha = this.step.advance(now, () => {
+        if (this.hitstop > 0) { this.hitstop--; return; }   // ヒットストップ: 大きな撃破・被弾の瞬間だけ進行を数 tick 止めて手応えを出す
         if (g.over) return;   // 同じフレームの追いつき分で結果画面を二重に出さない（NEW RECORD が消えるのを防ぐ）
         const inp = this.input.poll();
         if (inp.pause) { this.pause(true); return; }
@@ -412,6 +417,7 @@ export class App {
         this.audioWatch(g);
         if (g.over) { this.handleEvents(g.drainEvents()); setTimeout(() => this.showResult(), g.cleared ? 400 : 1600); this.screen = 'ending'; }
       }, this.paused);
+      if (this.hitstop > 0) alpha = 1;
       if (this.paused) { const inp = this.input.poll(); this.menuInput(inp); }
       this.updateHud(g);
     } else if (this.screen === 'ending') {

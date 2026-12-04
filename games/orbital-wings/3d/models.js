@@ -88,6 +88,15 @@ function optionCore() {
   for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; m.m(cone(0.035, 0.12, 5), '#ffd890', [Math.cos(a) * 0.19, Math.sin(a) * 0.19, 0], [0, 0, a - PI / 2], 1, { r: 0.25, m: 1, e: '#ff7a20', ei: 0.8 }); }
   return m.build();
 }
+// 相棒「ピコ」の目（核の手前に置く。回さない。まばたきは縦に潰す）
+function optionEyes() {
+  const m = new ModelBuilder(2);
+  for (const ex of [0.0, 0.13]) {
+    m.m(ico(0.05, 2), '#1a0700', [ex, 0, 0], [0, 0, 0], [0.85, 1.5, 0.5], { r: 0.25, m: 0 });
+    m.e(ico(0.016, 1), '#ffffff', [ex + 0.014, 0.034, 0.024], [0, 0, 0], 1, 2.2);
+  }
+  return m.build();
+}
 function optionRing() {
   const m = new ModelBuilder(2);
   m.m(torus(0.34, 0.03, 20, 6), '#f0b860', [0, 0, 0], [0, 0, 0], 1, { r: 0.2, m: 1, e: '#ff7a20', ei: 0.5 });
@@ -520,7 +529,7 @@ function shard() {
 }
 
 const FACTORIES = {
-  ship, shipMissile, shipDouble, shipLaser, optionCore, optionRing, capsule, limb, shard, missile,
+  ship, shipMissile, shipDouble, shipLaser, optionCore, optionRing, optionEyes, capsule, limb, shard, missile,
   wheel: () => wheel(false), wheelRed: () => wheel(true),
   turretBase, turretGun, cannonBase, cannonBarrel, walker,
   hatch, hatchDoor, hatchFlesh, fleshLip, drone, droneFlesh,

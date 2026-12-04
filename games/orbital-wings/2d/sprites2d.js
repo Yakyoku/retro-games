@@ -89,7 +89,7 @@ export function drawPlayer(R, g) {
   const st = R.pv || (R.pv = { tilt: 0, trails: [], enter: 0, ghosts: [], hitT: 9, hitLeft: 0, muzzle: 9, absorb: [] });
   for (let i = 0; i < g.power.options; i++) {
     const o = g.optionPos(i), po = g.prevOpt?.[i] || o;
-    drawOption(R, st, i, lerp(po.x, o.x, a), lerp(po.y, o.y, a), now + i * 0.37);
+    drawOption(R, st, i, lerp(po.x, o.x, a), lerp(po.y, o.y, a), now + i * 0.37, p.fireCd > 0, (o.y - po.y) * 60);
   }
   st.trails.length = Math.min(st.trails.length, g.power.options);
   st.muzzle += dt; st.hitT += dt;
@@ -144,7 +144,7 @@ export function drawPlayer(R, g) {
 }
 
 // ---- オプション（C4）: 核・回る輪・プラズマの揺らぎ・光の帯 ------------------------------
-function drawOption(R, st, i, x, y, t) {
+function drawOption(R, st, i, x, y, t, firing = false, vy = 0) {
   const ctx = R.ctx, cam = R.cam, dt = R.dt;
   // 軌跡（画面上の位置の履歴。後ろへ流れる）
   const tr = st.trails[i] || (st.trails[i] = []);
@@ -169,6 +169,15 @@ function drawOption(R, st, i, x, y, t) {
     const gq = c.createRadialGradient(0, 0, 0, 0, 0, 0.2); gq.addColorStop(0, 'rgba(255,255,240,0.95)'); gq.addColorStop(1, 'rgba(255,240,180,0)'); c.fillStyle = gq; c.beginPath(); c.arc(0, 0, 0.2, 0, TAU); c.fill();
   });
   ctx.save(); ctx.translate(x, y); ctx.scale(pul, pul); put(ctx, core); ctx.restore();
+  // 相棒「ピコ」の目: 進む向きを見る・ときどきまばたき・撃つ時はきりっと細める・上下の動きを目で追う
+  { const bl = ((t * 0.31) % 1) < 0.035, ey = firing ? 0.045 : 0.075, look = Math.max(-0.035, Math.min(0.035, vy * 0.012));
+    for (const ex of [0.035, 0.175]) {
+      const cx = x + ex, cy = y + 0.01 + look;
+      if (bl) { ctx.strokeStyle = '#3a1000'; ctx.lineWidth = 0.028; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(cx - 0.04, cy); ctx.lineTo(cx + 0.04, cy); ctx.stroke(); continue; }
+      ctx.fillStyle = '#2a0c00'; ctx.beginPath(); ctx.ellipse(cx, cy, 0.042, ey, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx + 0.014, cy - ey * 0.42, 0.016, 0, TAU); ctx.fill();
+      if (firing) { ctx.strokeStyle = '#3a1000'; ctx.lineWidth = 0.024; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(cx - 0.055, cy - 0.1 + (ex > 0.1 ? 0.025 : -0.005)); ctx.lineTo(cx + 0.055, cy - 0.1 + (ex > 0.1 ? -0.005 : 0.025)); ctx.stroke(); }
+    } }
   // プラズマの揺らぎ（波打つ縁）
   ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(255,190,110,0.75)'; ctx.lineWidth = 0.035; ctx.beginPath();
   for (let k = 0; k <= 28; k++) { const an = k / 28 * TAU, rr2 = 0.36 * (1.04 + 0.13 * Math.sin(an * 5 + t * 14) + 0.07 * Math.sin(an * 9 - t * 23)); k ? ctx.lineTo(x + Math.cos(an) * rr2, y + Math.sin(an) * rr2) : ctx.moveTo(x + Math.cos(an) * rr2, y + Math.sin(an) * rr2); }

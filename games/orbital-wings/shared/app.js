@@ -376,7 +376,7 @@ export class App {
           case 'powerup': this.toast(`${ev.item} ${GAUGE_JA[GAUGE.indexOf(ev.item)]}`, 900); this.input.rumble(0.15, 50);
             if (ev.item !== 'SHIELD') this.sfx('powerup_' + String(ev.item).toLowerCase(), { pan: this.panOf(g, g.player.x) });
             break;
-          case 'bosswarn': this.banner(`<b class="warnb">WARNING</b><span>${esc(ev.name)} 接近</span>`, 2000, 'warn'); break;
+          case 'bosswarn': { const zk = ZUKAN.find((z) => z.stage === g.stageNo); this.banner(`<b class="warnb">WARNING</b><span>${zk ? `「${esc(zk.name)}」 ` : ''}${esc(ev.name)} 接近</span>`, 2000, 'warn'); } break;
           case 'phase': this.banner(`<b class="warnb">PHASE ${ev.n}</b>`, 1400, 'warn'); break;
           case 'stageclear': {   // 面ごとの評価: ミス 0 = S、1 = A、2 = B、3 以上 = C。ノーミスはほめる
             const s0 = this._st0 || { kills: 0, deaths: 0, tick: 0 }, miss = g.stats.deaths - s0.deaths, kills = g.stats.kills - s0.kills, sec = Math.floor((g.tickN - s0.tick) / 60);

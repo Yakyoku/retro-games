@@ -32,6 +32,8 @@ export class Chars3D {
       this.M3('optionCore', x, y, z, now * 2.2 + i, now * 1.7, now * 3 + i, 1, 1, 1);
       this.M3('optionRing', x, y, z, now * 2.6 + i, 0.9, 0, 1, 1, 1);
       this.M3('optionRing', x, y, z, 0.6, now * 3.1 + i * 2, PI / 2, 0.82, 0.82, 0.82);
+      { const tt = now + i * 0.37, bl = ((tt * 0.31) % 1) < 0.035, firing = p.fireCd > 0, look = po ? Math.max(-0.035, Math.min(0.035, (h[1] - po.y) * 0.7)) : 0;   // ピコの目: まばたき・撃つ時は細める・上下を目で追う
+        this.M3('optionEyes', x + 0.03, y + look, z + 0.2, 0, 0, 0, 1, bl ? 0.12 : firing ? 0.62 : 1, 1); }
       S.put(SP.glow, x, y, z, 1.9 * fl, 1.9 * fl, 0, 0xff7a20, 0.9);
       S.put(SP.glow, x, y, z, 0.9, 0.9, 0, 0xfff0c0, 0.9 * fl);
       S.put(SP.fire, x, y, z, 1.0, 1.0, now * 2 + i, 0xff5a10, 0.5 * fl);

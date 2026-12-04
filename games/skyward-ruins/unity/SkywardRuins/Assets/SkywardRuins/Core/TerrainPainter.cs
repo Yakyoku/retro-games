@@ -98,13 +98,43 @@ namespace SkywardRuins.Core
                             }
                         case Tile.Base:
                             {
-                                // 舗装：16px の板の継ぎ目、ところどころの通気口
+                                // 舗装：16px の板の継ぎ目。16px 区画の約半分に建物の屋根（左上が明るく、右下に影）
                                 uint c = pal[12];
                                 if ((x & 15) == 0 || (wy & 15) == 0) c = pal[13];
-                                if (((x >> 4) + (wy >> 4)) % 5 == 0 && lx >= 2 && lx <= 5 && ly >= 2 && ly <= 5) c = pal[13];
+                                int bx = Floor(x, 16), by = Floor(wy, 16); int ix = x - bx * 16, iy = wy - by * 16;
+                                bool blockAllBase = TileAt(a, next, bx * 16 + 1, by * 16 + 1) == Tile.Base && TileAt(a, next, bx * 16 + 14, by * 16 + 1) == Tile.Base && TileAt(a, next, bx * 16 + 1, by * 16 + 14) == Tile.Base && TileAt(a, next, bx * 16 + 14, by * 16 + 14) == Tile.Base;
+                                uint hb = H(bx, by, seed + 30);
+                                if (blockAllBase && (hb & 7) < 4)
+                                {
+                                    bool hangar = (hb & 8) != 0;
+                                    if (ix >= 2 && ix <= 13 && iy >= 3 && iy <= 13)
+                                    {
+                                        // 屋根。格納庫は縦の筋（波板）、建物は平屋根に換気口
+                                        c = hangar ? (((ix & 1) == 0) ? 0x8c9096u : 0x787c82u) : 0xa8a49au;
+                                        if (iy == 13 || ix == 2) c = 0xd2cec4u;          // 光の当たる縁（左・上）
+                                        if (ix == 13 || iy == 3) c = 0x5a5850u;          // 陰の縁（右・下）
+                                        if (!hangar && ix >= 6 && ix <= 8 && iy >= 7 && iy <= 9) c = 0x6a6860u;
+                                    }
+                                    else if ((ix == 14 && iy >= 2 && iy <= 12) || (iy == 2 && ix >= 3 && ix <= 14)) c = 0x4e4c46u;   // 落ちる影
+                                }
+                                else if ((bx + by) % 5 == 0 && lx >= 2 && lx <= 5 && ly >= 2 && ly <= 5) c = pal[13];
                                 bool edge = TileAt(a, next, x - 1, wy) != Tile.Base || TileAt(a, next, x + 1, wy) != Tile.Base || TileAt(a, next, x, wy - 1) != Tile.Base || TileAt(a, next, x, wy + 1) != Tile.Base;
                                 if (edge) c = 0xc8c4b4;
                                 Put(px, i, c, 0.98f + n * 0.04f);
+                                break;
+                            }
+                        case Tile.Ruin:
+                            {
+                                // 遺跡の石畳：ずらして積んだ 8×4 の石、黒い目地、ひび、苔。8 方向の柱跡は丸い石の台
+                                int row = Floor(wy, 4); int sx = x + ((row & 1) * 4); int stone = Floor(sx, 8) * 31 + row * 17;
+                                float shade = 0.85f + (H(stone, row, seed + 40) & 0xff) / 255f * 0.25f;
+                                uint c = (H(stone, row, seed + 41) & 3) == 0 ? 0xb4aa8cu : 0xa09a86u;
+                                if ((sx & 7) == 0 || (wy & 3) == 0) { c = 0x4a463c; shade = 1; }
+                                else if ((H(x, wy, seed + 42) & 63) == 0) c = 0x5c5648;            // ひび
+                                else if (Smooth(x, wy, seed + 43, 5f) > 0.72f) c = pal[1];          // 苔
+                                float pdx = lx - 3.5f, pdy = ly - 3.5f;
+                                if ((H(Floor(x, 8), Floor(wy, 8), seed + 44) & 15) == 0 && pdx * pdx + pdy * pdy < 9.5f) { c = pdx < 0 && pdy > 0 ? 0xe0d8c0u : 0xb8b098u; shade = 1; }   // 柱跡
+                                Put(px, i, c, shade);
                                 break;
                             }
                         case Tile.Glyph:

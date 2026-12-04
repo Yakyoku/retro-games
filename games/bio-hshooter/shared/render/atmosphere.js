@@ -109,6 +109,8 @@ export class Atmosphere {
         fragmentShader: 'uniform vec3 uCol; varying float vA; void main(){ vec2 d = gl_PointCoord*2.-1.; float a = smoothstep(1.,0.,length(d*vec2(1.,2.2))); gl_FragColor = vec4(uCol*a*vA*1.8, a*vA); }' });
       const p = new THREE.Points(g, m); p.frustumCulled = false; p.renderOrder = -3; this.add(p, W.scroll);
     }
+    // --- 第 1 面「硝子の礁」だけ: 地形の奥に立ち並ぶ硝子の結晶の礁と、はるか奥を漂う砕けた月の残骸
+    if (st.id === 1) this.buildReef(x0, x1, tox);
     // --- 蝕の死んだ惑星（黒い本体のふちだけ毒の光）
     {
       const Rp = this.vr ? 40 : 60, d = this.vr ? 650 : 1100;
@@ -153,6 +155,55 @@ export class Atmosphere {
       im.count = k; im.frustumCulled = false; im.renderOrder = 8; this.add(im, W.scroll);
     }
     this.sky = W.skyG.children.find((o) => o.material && o.material.map);
+  }
+
+  // 硝子の結晶の礁（六角柱の先が尖った結晶の群れ。ふちだけ青く光る半透明の硝子、奥ほど闇に沈む）と月の残骸（黒い岩、ふちだけ毒の光）
+  buildReef(x0, x1, tox) {
+    const W = this.w, glass = new THREE.Color(0x58c8ff);
+    const lathe = new THREE.LatheGeometry([new THREE.Vector2(0, -1), new THREE.Vector2(0.34, -0.78), new THREE.Vector2(0.36, 0.55), new THREE.Vector2(0.22, 0.82), new THREE.Vector2(0, 1)], 6); const lathe1 = lathe.index ? lathe.toNonIndexed() : lathe;
+    lathe1.computeVertexNormals(); // 面ごとの法線（結晶の切り子面）
+    const nMax = this.vr || this.lite ? 260 : 520, im = new THREE.InstancedMesh(lathe1, new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, fog: false, toneMapped: false, side: THREE.DoubleSide,
+      uniforms: { uTime: U.time, uGlass: { value: glass }, uTox: { value: tox.clone() } },
+      vertexShader: `varying vec3 vN; varying vec3 vV; varying float vY, vD, vPh;
+        void main(){ mat4 mvI = modelViewMatrix * instanceMatrix; vec4 mv = mvI * vec4(position, 1.); vN = normalize(mat3(mvI) * normal); vV = normalize(-mv.xyz);
+          vY = position.y; vD = -mv.z; vPh = instanceMatrix[3].x * 0.37; gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: `uniform float uTime; uniform vec3 uGlass, uTox; varying vec3 vN; varying vec3 vV; varying float vY, vD, vPh;
+        void main(){ float f = pow(1.0 - abs(dot(normalize(vN), vV)), 2.2);
+          float band = pow(0.5 + 0.5 * sin(vY * 9.0 - uTime * 0.7 + vPh), 8.0);          // 中を上へ流れる光の層（屈折のゆらぎ）
+          float tip = smoothstep(0.55, 1.0, abs(vY));                                       // 先端ほど光る
+          float depth = clamp(exp(-(vD - 40.0) / 45.0), 0.18, 1.0);                         // 奥ほど闇に沈む（3 層の明るさの差）
+          vec3 c = uGlass * (0.02 + f * 0.42 + band * 0.05 + tip * 0.14) + uTox * pow(f, 5.0) * 0.22; // 見やすさを優先して控えめ（弾・敵より目立たない）
+          gl_FragColor = vec4(c * depth, (0.42 + f * 0.3) * (0.55 + 0.45 * depth)); }`,
+    }), nMax);
+    const mm = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sc = new THREE.Vector3(), ps = new THREE.Vector3();
+    let k = 0;
+    for (let x = x0 + 20; x < x1 && k < nMax - 8; x += rnd(5, 12)) {
+      const top = Math.random() < 0.35, z = Math.random() < 0.5 ? rnd(-14, -26) : rnd(-30, -58), n = 3 + Math.floor(Math.random() * 5);
+      const by = top ? FIELD_H + rnd(2, 6) : rnd(-6, -1);
+      for (let i = 0; i < n; i++) {
+        const h = rnd(2.5, 9) * (i === 0 ? 1.4 : 1), wd = rnd(0.7, 1.6) * h * 0.22;
+        e.set(rnd(-0.3, 0.3), rnd(0, 6.28), (top ? Math.PI : 0) + rnd(-0.6, 0.6)); q.setFromEuler(e);
+        ps.set(x + rnd(-2.5, 2.5), by + (top ? -1 : 1) * h * 0.55, z + rnd(-3, 3)); sc.set(wd, h, wd);
+        mm.compose(ps, q, sc); im.setMatrixAt(k++, mm);
+      }
+    }
+    im.count = k; im.frustumCulled = false; im.renderOrder = -2.5; this.add(im, W.scroll);
+    // 月の残骸（ゆがめた二十面体の岩。黒い本体のふちだけ毒の光、はるか奥でゆっくり回る）
+    const rock = new THREE.IcosahedronGeometry(1, 1), rp = rock.attributes.position, v = new THREE.Vector3();
+    for (let i = 0; i < rp.count; i++) { v.fromBufferAttribute(rp, i); const n = 0.75 + 0.35 * Math.sin(v.x * 3.1 + v.y * 2.3) * Math.cos(v.z * 2.7); v.multiplyScalar(n); rp.setXYZ(i, v.x, v.y * 0.8, v.z); }
+    const rk = rock.index ? rock.toNonIndexed() : rock; rk.computeVertexNormals();
+    const nR = this.vr || this.lite ? 18 : 34, rm = new THREE.InstancedMesh(rk, new THREE.ShaderMaterial({ fog: false, toneMapped: false, uniforms: { uTox: { value: tox.clone().lerp(glass, 0.5) } },
+      vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ mat4 mvI = modelViewMatrix*instanceMatrix; vec4 mv = mvI*vec4(position,1.); vN = normalize(mat3(mvI)*normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }',
+      fragmentShader: 'uniform vec3 uTox; varying vec3 vN; varying vec3 vV; void main(){ vec3 n = normalize(vN); float r = pow(1.0 - max(dot(n, vV), 0.0), 3.0); float side = smoothstep(-0.3, 0.9, n.x*0.6 + n.y*0.8); gl_FragColor = vec4(uTox * r * (0.15 + 0.9*side) * 0.6 + vec3(0.006, 0.008, 0.01), 1.0); }' }), nR);
+    let j = 0;
+    for (let i = 0; i < nR; i++) {
+      const z = rnd(-140, -240), sz = rnd(2.5, 9);
+      e.set(rnd(0, 6.28), rnd(0, 6.28), rnd(0, 6.28)); q.setFromEuler(e);
+      ps.set(rnd(x0, x1), rnd(-20, FIELD_H + 30), z); sc.set(sz, sz * rnd(0.6, 1), sz);
+      mm.compose(ps, q, sc); rm.setMatrixAt(j++, mm);
+    }
+    rm.count = j; rm.frustumCulled = false; rm.renderOrder = -6; this.add(rm, W.scroll);
   }
 
   // 毎フレーム。s: ゲーム状態、scroll: 補間したスクロール量

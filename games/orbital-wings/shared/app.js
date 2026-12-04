@@ -16,6 +16,8 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const fmt = (n) => String(Math.floor(n)).padStart(8, '0');
 export const DEBUG = new URLSearchParams(location.search).has('debug');
 
+const rankOf = (miss) => (miss <= 0 ? 'S' : miss === 1 ? 'A' : miss === 2 ? 'B' : 'C');
+
 export class App {
   constructor({ variant, renderer, root }) {
     this.variant = variant;           // '2d' | '3d'
@@ -332,16 +334,22 @@ export class App {
   showResult() {
     const g = this.game;
     this.screen = 'result';
+    this.el.banner.hidden = true; clearTimeout(this._banT);
     const key = g.recordKey();
     const isMain = g.mode === 'main';
     const newHi = isMain ? Save.submit(key, g.score) : false;
     if (isMain && g.cleared) Save.markCleared(key);
     const time = Math.floor((g.tickN) / 60);
     this.el.hud.hidden = true;
-    this.setMenu({ cls: 'result', title: g.cleared ? (isMain ? '全 7 ステージ クリア' : '練習 クリア') : 'GAME OVER', body: `
+    const ranks = this.stageRanks || [];
+    const total = g.cleared && isMain ? rankOf(g.stats.deaths <= 1 ? 0 : g.stats.deaths <= 4 ? 1 : g.stats.deaths <= 9 ? 2 : 3) : '';
+    const rankRow = ranks.length ? `<dt>評価</dt><dd class="ranks">${ranks.map((r) => `<span title="第 ${r.n} 面: ミス ${r.miss} 回"><i>${r.n}</i><b class="rank r${r.rank}">${r.rank}</b></span>`).join('')}${total ? `<span class="tot"><i>総合</i><b class="rank r${total}">${total}</b></span>` : ''}</dd>` : '';
+    const bossRow = g.cleared && isMain ? `<dt>倒したボス</dt><dd class="bossrow">${ZUKAN.filter((z) => z.stage).map((z) => `<span><img src="../shared/zukan/${z.img}" alt="">${esc(z.name)}</span>`).join('')}</dd>` : '';
+    if (newHi) setTimeout(() => this.screen === 'result' && this.sfx('extend'), 500);
+    this.setMenu({ cls: 'result' + (newHi ? ' newhi' : ''), title: g.cleared ? (isMain ? '全 7 ステージ クリア' : '練習 クリア') : 'GAME OVER', body: `
       <dl class="res"><dt>スコア</dt><dd>${fmt(g.score)}${newHi ? ' <em>NEW RECORD</em>' : ''}</dd>
-      <dt>到達</dt><dd>第 ${g.stageNo} 面 ${esc(g.stage.name)}</dd><dt>撃墜</dt><dd>${g.stats.kills}</dd><dt>ミス</dt><dd>${g.stats.deaths}</dd>
-      <dt>時間</dt><dd>${Math.floor(time / 60)}分${String(time % 60).padStart(2, '0')}秒</dd><dt>記録</dt><dd>${isMain ? `${this.variant.toUpperCase()} ／ ${DIFFICULTY[g.difficulty].label}（ハイスコア ${fmt(Save.hi(key))}）` : '練習モード（本編の記録には残りません）'}</dd></dl>`,
+      ${rankRow}<dt>到達</dt><dd>第 ${g.stageNo} 面 ${esc(g.stage.name)}</dd><dt>撃墜</dt><dd>${g.stats.kills}</dd><dt>ミス</dt><dd>${g.stats.deaths}</dd>
+      <dt>時間</dt><dd>${Math.floor(time / 60)}分${String(time % 60).padStart(2, '0')}秒</dd><dt>記録</dt><dd>${isMain ? `${this.variant.toUpperCase()} ／ ${DIFFICULTY[g.difficulty].label}（ハイスコア ${fmt(Save.hi(key))}）` : '練習モード（本編の記録には残りません）'}</dd>${bossRow}</dl>`,
       items: [{ label: 'もう一度', hint: 'スコア・装備・残機を初期化して同じ条件で始める', act: () => this.startGame(g.mode, g.mode === 'main' ? 1 : this.practiceStage, g.difficulty) }, { label: 'タイトルへ', act: () => this.showTitle() }],
       onBack: () => this.showTitle() });
   }
@@ -360,6 +368,7 @@ export class App {
           case 'gauge': this.sfx('capsule', { step: ev.sel, pan: this.panOf(g, g.player.x) }); break;
           case 'stage':
             this.renderer.setStage?.(g.stage, g);
+            if (!demo) { if (ev.n === 1 || g.mode === 'practice' || !this.stageRanks) this.stageRanks = []; this._st0 = { kills: g.stats.kills, deaths: g.stats.deaths, tick: g.tickN }; }
             this.banner(`<small>STAGE ${ev.n}</small><b>${esc(g.stage.en)}</b><span>${esc(g.stage.name)}</span>`, 3000, 'stage');
             if (g.mode === 'main') Save.unlock(this.variant, ev.n);
             break;
@@ -369,7 +378,13 @@ export class App {
             break;
           case 'bosswarn': this.banner(`<b class="warnb">WARNING</b><span>${esc(ev.name)} 接近</span>`, 2000, 'warn'); break;
           case 'phase': this.banner(`<b class="warnb">PHASE ${ev.n}</b>`, 1400, 'warn'); break;
-          case 'stageclear': this.banner(`<b>STAGE ${ev.n} CLEAR</b>`, 4000, 'stage'); break;
+          case 'stageclear': {   // 面ごとの評価: ミス 0 = S、1 = A、2 = B、3 以上 = C。ノーミスはほめる
+            const s0 = this._st0 || { kills: 0, deaths: 0, tick: 0 }, miss = g.stats.deaths - s0.deaths, kills = g.stats.kills - s0.kills, sec = Math.floor((g.tickN - s0.tick) / 60);
+            const rank = rankOf(miss);
+            if (!demo) { (this.stageRanks || (this.stageRanks = [])).push({ n: ev.n, rank, miss, kills, sec }); if (rank === 'S') setTimeout(() => this.screen === 'play' && this.sfx('extend'), 900); }
+            this.banner(`<small>STAGE ${ev.n} CLEAR</small><b class="rank r${rank}">${rank}</b><span>${miss === 0 ? 'ノーミス！ すばらしい' : `ミス ${miss} 回`} ／ 撃墜 ${kills} ／ ${Math.floor(sec / 60)}分${String(sec % 60).padStart(2, '0')}秒</span>`, 4500, 'stage');
+            break;
+          }
           case 'die': this.input.rumble(0.5, 220); break;
           case 'checkpoint': if (ev.i > 0) { this.sfx('checkpoint'); this.toast('CHECKPOINT'); } break;   // 中間地点を越えた合図（ミスしてもここから再開）
           case 'shieldhit': this.input.rumble(0.2, 40); this.sfx(ev.left > 0 ? 'shield_hit' : 'shield_break', { step: ev.left, pan: this.panOf(g, g.player.x) }); break;
@@ -387,6 +402,7 @@ export class App {
     if (this.screen === 'play' || this.screen === 'pause') {
       const g = this.game;
       alpha = this.step.advance(now, () => {
+        if (g.over) return;   // 同じフレームの追いつき分で結果画面を二重に出さない（NEW RECORD が消えるのを防ぐ）
         const inp = this.input.poll();
         if (inp.pause) { this.pause(true); return; }
         if (this.paused) return;

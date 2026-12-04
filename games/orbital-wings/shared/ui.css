@@ -120,3 +120,23 @@ body { position: fixed; inset: 0; touch-action: none; -webkit-user-select: none;
 .zk p { margin: 0.25em 0 0; font-size: 0.82em; line-height: 1.5; } .zk em { font-style: normal; font-size: 0.75em; color: var(--dim); }
 .zk.lock img { filter: brightness(0) drop-shadow(0 0 0 #000); opacity: 0.9; background: #000; } .zk.lock b { color: var(--dim); }
 @media (max-width: 900px) { .zukan { grid-template-columns: 1fr; } }
+
+/* 面クリアの評価・結果画面のランク */
+.rank { font-family: var(--mono); font-weight: 800; }
+.banner b.rank { font-size: 3.4em; line-height: 1; letter-spacing: 0; animation: rankin 0.5s cubic-bezier(.2,1.6,.4,1) both; }
+.rank.rS { background: linear-gradient(#fff6c0, #ffb300); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 0.25em #ffb30099); }
+.rank.rA { background: linear-gradient(#fff, #6fe3ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.rank.rB { background: linear-gradient(#fff, #9be38a); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.rank.rC { background: linear-gradient(#fff, #b9c0d0); -webkit-background-clip: text; background-clip: text; color: transparent; }
+@keyframes rankin { from { transform: scale(3); opacity: 0; } }
+.menu dl.res dd.ranks { display: flex; flex-wrap: wrap; gap: 0.5em; }
+.menu dl.res dd.ranks span { display: inline-flex; flex-direction: column; align-items: center; min-width: 1.6em; }
+.menu dl.res dd.ranks i { font-style: normal; font-size: 0.6em; color: var(--dim); }
+.menu dl.res dd.ranks b { font-size: 1.3em; line-height: 1.1; }
+.menu dl.res dd.ranks .tot { margin-left: 0.6em; padding-left: 0.8em; border-left: 1px solid #ffffff33; } .menu dl.res dd.ranks .tot b { font-size: 1.9em; }
+.menu dl.res dd.bossrow { display: flex; flex-wrap: wrap; gap: 0.4em 0.7em; font-size: 0.72em; }
+.menu dl.res dd.bossrow span { display: inline-flex; flex-direction: column; align-items: center; gap: 0.15em; }
+.menu dl.res dd.bossrow img { width: 4.2em; aspect-ratio: 16/9; object-fit: cover; border-radius: 0.3em; border: 1px solid #ffffff33; }
+.menu-wrap.newhi dl.res em { display: inline-block; color: #ffd34d; animation: hipulse 0.7s ease-in-out infinite alternate; text-shadow: 0 0 0.6em #ffb300; }
+@keyframes hipulse { to { transform: scale(1.15); filter: brightness(1.4); } }
+@media (prefers-reduced-motion: reduce) { .banner b.rank, .menu-wrap.newhi dl.res em { animation: none; } }

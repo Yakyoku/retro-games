@@ -9,7 +9,9 @@
 4. 確かめる: 作品フォルダで `node --test tests/*.test.js` と `node tools/check.js`（どちらも合格が必須）。
    `VARIANT=all node tools/build.js && IWER_JS=<scratchpad>/iwer/node_modules/iwer/build/iwer.min.js node tools/eval-shots.mjs <scratchpad>/evalN` で実際に操作して撮影し、変えた場面の画像を自分の目で見る（IWER が無ければ scratchpad で `npm i iwer@2`）
 5. 採点し直す（厳しめ。全観点を見直してよい。改善が画面で確かめられないなら点を上げない）。`progress.json` の `score`・`why`・`plan`・`updated` を更新し、`history` に 1 行足す
-6. `CLAUDE.md` の判断ログに 1 行。コミットして `git push origin HEAD:claude/dazzling-cray-sfcy32` と `git push origin HEAD:main`（失敗したら pull --rebase して再試行）
+6. `CLAUDE.md` の判断ログに 1 行。コミットして、まず `git pull --rebase origin main` → `git push origin HEAD:main`（他作品と競合して拒否されたら pull --rebase して再試行）。
+   次に作業ブランチ: `git push origin HEAD:claude/dazzling-cray-sfcy32`。rebase で書き換わって拒否されたら、force push はせず、
+   `M=$(git commit-tree HEAD^{tree} -p HEAD -p origin/claude/dazzling-cray-sfcy32 -m "作業ブランチを main に合わせる")` → `git push origin $M:refs/heads/claude/dazzling-cray-sfcy32`（内容は main と同じ。main には押さない）
 7. **公開（Netlify）は日本時間 17:00〜17:59 の回だけ**、かつ各サイト 1 日 1 回まで（`progress.json` の `lastDeploy` に日付を記録して判定）。それ以外の時間は GitHub への push まで。公開したら実 URL で起動とエラーなしを確かめる
 8. 全観点が 10 点（週末待ちの観点は上限）になったら、定期実行 2 本を削除して止め、その旨を報告する
 

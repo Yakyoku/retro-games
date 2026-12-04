@@ -205,6 +205,9 @@ export class World {
     // 予告の帯
     const W = [];
     for (const it of hz.items) { const top = it.phase === 'warn' ? b.windows[it.win].y + WIN.y0 : it.y; W.push({ x: it.x, y0: Math.max(0, P.body.y - 1.6), y1: top, w: 0.5, alpha: it.phase === 'warn' ? 0.6 + 0.3 * Math.sin(performance.now() / 80) : 0.85, color: 0xff4a1a, speed: -1.2 }); } // 落下物の通り道: 壁の色に埋もれない濃い赤橙
+    // 閉まりかけの窓: 窓いっぱいに赤い警告の帯（閉まるほど濃く、速く点滅）。手をかけている窓がどれか一目で分かる
+    for (let i = 0; i < hz.win.length; i++) { const w = hz.win[i]; if (!w.active || w.state !== 'closing') continue; const wd = b.windows[i]; if (Math.abs(wd.y + 1.3 - P.body.y) > 5 || Math.abs(wd.x - P.body.x) > 5) continue;
+      W.push({ x: wd.x, y0: wd.y + WIN.y0 - 0.06, y1: wd.y + WIN.y1 + 0.06, w: WIN.w + 0.2, alpha: 0.5 + 0.3 * w.close + 0.2 * Math.sin(performance.now() / (120 - 70 * w.close)), color: 0xff2a2a, speed: -0.8, z: 0.09 }); }
     for (const bd of hz.birds) if (bd.phase === 'warn') W.push({ x: 0, y0: bd.y - 0.25, y1: bd.y + 0.25, w: b.halfW * 2 + 2, alpha: 0.3 + 0.2 * Math.sin(performance.now() / 70), color: 0xff7a3a, speed: bd.dir * 1.5, z: 0.5 });
     for (const z of hz.zones) {
       if (z.kind === 'neon' && (z.state === 'warn' || z.on)) W.push({ x: z.x, y0: z.y0, y1: z.y1, w: z.w, alpha: z.on ? 0.55 : 0.3, color: 0x6fe7ff, speed: 2 });

@@ -211,7 +211,7 @@ export function createWorld3D(renderer, { quality = 'high' } = {}) {
   // 頭が壁に入ったときの暗転・快適移動のフェード
   const fade = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 12), new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.BackSide, transparent: true, opacity: 0, depthTest: false, depthWrite: false }));
   fade.renderOrder = 100; camera.add(fade);
-  const vignette = new THREE.Mesh(new THREE.RingGeometry(0.07, 0.3, 48), new THREE.MeshBasicMaterial({ map: makeVignetteTex(), transparent: true, opacity: 0, depthTest: false, depthWrite: false }));
+  const vignette = new THREE.Mesh(new THREE.RingGeometry(0.03, 0.3, 64), new THREE.MeshBasicMaterial({ map: makeVignetteTex(), transparent: true, opacity: 0, depthTest: false, depthWrite: false }));
   vignette.position.z = -0.1; vignette.renderOrder = 99; camera.add(vignette);
 
   function build(g) {
@@ -462,7 +462,8 @@ export function createWorld3D(renderer, { quality = 'high' } = {}) {
   }
 
   function setFade(a) { fade.material.opacity = a; fade.visible = a > 0.001; }
-  function setVignette(a) { vignette.material.opacity = a; vignette.visible = a > 0.001; }
+  // 周辺暗転: 強さの段階で、暗くする輪の内側の半径も狭める（強いほど視野が細くなる）
+  function setVignette(a, level = 2) { vignette.material.opacity = a; vignette.visible = a > 0.001; const sc = [1, 1.45, 1.15, 0.95][level] || 1; vignette.scale.setScalar(sc); }
   function resize(w, h) { camera.aspect = w / h; camera.updateProjectionMatrix(); }
   function ringFx(x, y, z) { const m = new THREE.Mesh(ringFxGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); m.position.set(x, y, z); scene.add(m); rings.push({ m, t: 0 }); }
   function bigText(text, color) {
@@ -487,7 +488,8 @@ function makeCrackTex() {
 }
 function makeVignetteTex() {
   const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
-  const g = x.createRadialGradient(128, 128, 30, 128, 128, 128); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.55, 'rgba(0,0,0,0.4)'); g.addColorStop(1, 'rgba(0,0,0,1)');
+  // 板は距離 0.1m・半径 0.3m。視線から約 25° までは素通し、約 50° より外は真っ暗
+  const g = x.createRadialGradient(128, 128, 20, 128, 128, 56); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.5, 'rgba(0,0,0,0.55)'); g.addColorStop(1, 'rgba(0,0,0,1)');
   x.fillStyle = g; x.fillRect(0, 0, 256, 256); return new THREE.CanvasTexture(c);
 }
 export function textSprite(text, color = '#fff') {

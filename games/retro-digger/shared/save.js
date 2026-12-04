@@ -11,7 +11,9 @@ export const DEFAULT_SETTINGS = {
   // 3D / VR
   vrMove: 'step',        // 'step'（快適移動: 短いステップとフェード）| 'smooth'
   vrSpeed: 1.0,          // スムーズ移動の速さの倍率 0.7〜1.3
-  vrVignette: true,      // スムーズ移動中の周辺暗転
+  vrVignette: true,      // （旧）スムーズ移動中の周辺暗転のオン・オフ。新しい設定は vrVignetteLevel
+  vrVignetteLevel: 2,    // 周辺暗転の強さ 0 オフ・1 弱・2 中・3 強
+  vrSeated: false,       // 座って遊ぶ: 目の高さを立ったときの高さ（1.55m）に合わせる
   snapTurn: 45,          // 30 | 45
   leftHanded: false,
   mouseSens: 1.0,

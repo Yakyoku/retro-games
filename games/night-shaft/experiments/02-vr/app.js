@@ -534,7 +534,26 @@ function fireProjectile(o, dir, gun) {
   m.position.copy(o); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); scene.add(m);
   projectiles.push({ mesh: m, p: o.clone(), v: dir.clone().multiplyScalar(38), life: 1.2, L: level(game.playerFloor) });
   game.vrShot(o.y, Math.sign(dir.x) || game.player.face);
-  gun.userData.flash.visible = true; setTimeout(() => (gun.userData.flash.visible = false), 45);
+  gun.userData.flash.visible = true; gun.userData.flash.scale.setScalar(1.3 + Math.random() * 0.7); setTimeout(() => (gun.userData.flash.visible = false), 50);
+  gun.userData.recoil = 1; // 反動（跳ね上がって戻る）
+}
+// 反動の戻り・命中の印
+function updateGunFeel(dt) {
+  for (const g of [gunModel, flatGun]) {
+    const u = g.userData; if (!u.base) { u.base = g.position.clone(); u.baseRx = g.rotation.x; }
+    u.recoil = Math.max(0, (u.recoil || 0) - dt * 9);
+    const r = u.recoil * u.recoil;
+    g.position.set(u.base.x, u.base.y + 0.012 * r, u.base.z + 0.05 * r);
+    g.rotation.x = u.baseRx + 0.32 * r;
+  }
+  for (let i = hitMarks.length - 1; i >= 0; i--) { const m = hitMarks[i]; m.userData.t += dt; const k = m.userData.t / 0.18; m.material.opacity = Math.max(0, 1 - k); m.scale.setScalar(0.12 + k * 0.12); if (k >= 1) { scene.remove(m); hitMarks.splice(i, 1); } }
+}
+const hitMarks = [];
+const hitTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.strokeStyle = '#fff'; g.lineWidth = 6; g.lineCap = 'round'; for (const [a, b, cc, d] of [[12, 12, 24, 24], [52, 12, 40, 24], [12, 52, 24, 40], [52, 52, 40, 40]]) { g.beginPath(); g.moveTo(a, b); g.lineTo(cc, d); g.stroke(); } const t = new THREE.CanvasTexture(c); return t; })();
+function hitMarker(at) {
+  const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: hitTex, color: 0xffe6a0, transparent: true, depthTest: false })); m.position.copy(at); m.renderOrder = 50; m.userData.t = 0; scene.add(m); hitMarks.push(m);
+  const ch = document.querySelector('#crosshair'); if (ch && mode === 'flat') { ch.classList.remove('hit'); void ch.offsetWidth; ch.classList.add('hit'); }
+  const gh = hands[gunHandName()]; const ha = gh && gh.src && gh.src.gamepad && gh.src.gamepad.hapticActuators; if (ha && ha[0]) ha[0].pulse(0.7, 30);
 }
 
 // 世界の操作対象（ドア・呼び出しボタン・かごの操作盤・エスカレーターの看板）
@@ -723,7 +742,7 @@ function loop(time, frame) {
     else if (fadeTarget > 0 && !teleportFadeHold()) setFade(0);
   }
   if (world) { world.update(dt, t); updateEnemies(dt, t); updateBullets(dt); updateProjectiles(dt); }
-  updateSparks(dt);
+  updateSparks(dt); updateGunFeel(dt);
   // 暗転・ビネット
   fadeV += (fadeTarget - fadeV) * Math.min(1, dt * 14);
   fadeMesh.material.opacity = mode === 'xr' ? fadeV : 0; fadeMesh.material.color.set(fadeColor);
@@ -831,7 +850,7 @@ function updateProjectiles(dt) {
     pr.life -= dt;
     if (best) {
       const at = from.clone().addScaledVector(seg.direction, best.d);
-      if (best.kind === 'enemy') { game.vrHitEnemy(best.obj.id); spark(at, 0xffe0a0, 8); }
+      if (best.kind === 'enemy') { game.vrHitEnemy(best.obj.id); spark(at, 0xffe0a0, 8); hitMarker(at); }
       else if (best.kind === 'light') game.vrHitLight(best.obj.id);
       else { spark(at, 0xffcf8a, 6); audio.sfx('bulletCover', { max: 2 }); }
       scene.remove(pr.mesh); pbPool.push(pr.mesh); projectiles.splice(k, 1); continue;

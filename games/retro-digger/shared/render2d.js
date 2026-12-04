@@ -235,6 +235,7 @@ export function createRenderer2D(canvas) {
     }
     ctx.globalAlpha = 1;
     // 開始前の待機（敵の目が点滅）＝ drawChaser 内。ステージ名
+    sidePanels(g, t);
     if (g.phase === 'ready') banner(b.name, `STAGE ${g.stageIndex + 1}`);
     if (g.phase === 'clear' && g.phaseT > 0.35 && !g.tut) clearBanner(g.phaseT - 0.35);
     // いそげ（敵が速い間は盤の縁が赤く脈打つ）／のこり 1 体
@@ -245,6 +246,50 @@ export function createRenderer2D(canvas) {
       tags.forEach(([txt, col], i) => { const x = ox + boardRef.cols * S - S * 0.3, y = oy + S * (0.25 + i * 0.65); ctx.lineWidth = S * 0.1; ctx.strokeStyle = '#1a0d05'; ctx.strokeText(txt, x, y); ctx.fillStyle = col; ctx.fillText(txt, x, y); });
     }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+  }
+  // 横長の画面で盤の左右に空きがあるとき: 左に地層の資料と目標、右に敵の図鑑（残り）と岩の数。
+  // 画面の上の得点表示（DOM）と重ならないよう、上から 22% より下に置く
+  function sidePanels(g, t) {
+    const free = ox - S * 0.6; if (free < S * 3.2) return;
+    const pw = Math.min(free, S * 6), py = Math.max(H * 0.22, oy + skyH);
+    const goalLines = (g.board.goal || '').length ? Math.min(6, Math.ceil((g.board.goal || '').length * S * 0.34 / (pw - S * 0.7)) + 1) : 0;
+    const perRow = Math.max(1, Math.floor((pw - S * 0.7) / (S * 1.05)));
+    const phL = S * (0.35 + 0.45 + 0.8 + 4 * 0.58 + 0.3 + 0.5 + 0.35) + goalLines * S * 0.46;
+    const phR = S * (0.35 + 0.45 + 0.9 + 0.3 + 0.55 + 0.4 + 0.5 + 0.35) + Math.ceil(g.enemies.length / perRow) * S * 1.1;
+    const th = themeRef;
+    const panel = (x, ph) => { ctx.fillStyle = 'rgba(14,9,7,0.72)'; rr(ctx, x, py, pw, ph, S * 0.4); ctx.fill(); ctx.strokeStyle = 'rgba(255,220,170,0.16)'; ctx.lineWidth = Math.max(1, S * 0.03); ctx.stroke(); };
+    const txt = (str, x, y, size, col, weight = 700, align = 'left') => { ctx.fillStyle = col; ctx.font = `${weight} ${Math.round(size)}px system-ui, "Hiragino Sans", "Noto Sans JP", sans-serif`; ctx.textAlign = align; ctx.textBaseline = 'top'; ctx.fillText(str, x, y); };
+    const wrap = (str, maxW, size) => { ctx.font = `600 ${Math.round(size)}px system-ui, "Hiragino Sans", "Noto Sans JP", sans-serif`; const out = []; let line = ''; for (const ch of str) { if (ctx.measureText(line + ch).width > maxW && !'、。！？）」'.includes(ch)) { out.push(line); line = ch; } else line += ch; } if (line) out.push(line); return out; };
+    // 左: 地層の資料
+    const lx = ox - S * 0.4 - pw; panel(lx, phL);
+    const pad = S * 0.35; let y = py + pad;
+    txt('STRATA', lx + pad, y, S * 0.28, '#ffc93c', 800); y += S * 0.45;
+    txt(th.name, lx + pad, y, S * 0.5, '#ffffff', 900); y += S * 0.8;
+    const names = ['表層', '中層', '深層', '最深部'];
+    th.bands.forEach((c, i) => { ctx.fillStyle = c; rr(ctx, lx + pad, y, S * 0.7, S * 0.45, S * 0.1); ctx.fill(); txt(names[i], lx + pad + S * 0.9, y + S * 0.05, S * 0.32, '#e7dccf', 600); y += S * 0.58; });
+    y += S * 0.3;
+    txt('この面の目標', lx + pad, y, S * 0.3, '#ffc93c', 800); y += S * 0.5;
+    for (const line of wrap(g.board.goal || '', pw - pad * 2, S * 0.32).slice(0, 6)) { txt(line, lx + pad, y, S * 0.32, '#e7dccf', 600); y += S * 0.46; }
+    // 右: 敵の図鑑（残り）
+    const rx = ox + boardRef.cols * S + S * 0.4; panel(rx, phR);
+    y = py + pad;
+    txt('ENEMIES', rx + pad, y, S * 0.28, '#ffc93c', 800); y += S * 0.45;
+    const alive = g.enemies.filter((e) => e.alive).length;
+    txt(`のこり ${alive} / ${g.enemies.length}`, rx + pad, y, S * 0.48, alive === 1 ? '#ffd35a' : '#ffffff', 900); y += S * 0.9;
+    const per = Math.max(1, Math.floor((pw - pad * 2) / (S * 1.05)));
+    g.enemies.forEach((e, i) => {
+      const cx = rx + pad + (i % per) * S * 1.05 + S * 0.5, cy = y + Math.floor(i / per) * S * 1.1 + S * 0.5;
+      const st = { state: e.alive ? 'walk' : 'wait', anim: t + i, face: 'right', amt: 0, look: [0, 0], t: 0 };
+      ctx.globalAlpha = e.alive ? 1 : 0.28;
+      if (e.type === 'chaser') drawChaser(ctx, cx, cy, S * 0.95, st, t); else drawFire(ctx, cx, cy, S * 0.95, st, t);
+      ctx.globalAlpha = 1;
+      if (!e.alive) { ctx.strokeStyle = '#ff6a4a'; ctx.lineWidth = S * 0.08; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(cx - S * 0.3, cy - S * 0.3); ctx.lineTo(cx + S * 0.3, cy + S * 0.3); ctx.moveTo(cx + S * 0.3, cy - S * 0.3); ctx.lineTo(cx - S * 0.3, cy + S * 0.3); ctx.stroke(); }
+    });
+    y += Math.ceil(g.enemies.length / per) * S * 1.1 + S * 0.3;
+    const rocksLeft = g.rocks.filter((r) => r.state === 'held').length;
+    txt(`落とせる岩 ${rocksLeft}`, rx + pad, y, S * 0.34, '#e7dccf', 700); y += S * 0.55;
+    txt('プクモ: 道をたどる・砂で土を抜ける', rx + pad, y, S * 0.26, '#b9a99a', 600); y += S * 0.4;
+    txt('ボイラン: 溜めてから炎（土で止まる）', rx + pad, y, S * 0.26, '#b9a99a', 600);
   }
   function banner(main, sub) {
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';

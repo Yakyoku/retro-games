@@ -96,3 +96,14 @@ test('曲の速さ: 残り時間と鎧で速まり、遊んでいないときは
   const a = run(1), b = run(1.16);
   assert.ok(Math.abs(b / a - 1.16) < 0.02, `${a} → ${b}`);
 });
+
+test('後半の盛り上げ: 中間地点の後だけ、ステージ曲に裏拍の打楽器が足される（ボス曲は変えない）', async () => {
+  const { musicDrive } = await import('../shared/audio/sfx.js');
+  assert.equal(musicDrive({ mode: 'play', cp: -1 }), false);
+  assert.equal(musicDrive({ mode: 'play', cp: 0 }), true);
+  assert.equal(musicDrive({ mode: 'play', cp: 0, boss: {} }), false);
+  const hits = (id, drive) => { const sy = new FMSynth(48000); sy.setPatches(PATCHES); sy.setSamples(makeSamples()); sy.playSong(getSongs()[id]); sy.drive = drive; let n = 0; const o = sy.pcmPlay.bind(sy); sy.pcmPlay = (ch, ...a) => { if (ch === 1) n++; return o(ch, ...a); }; const L = new Float32Array(48000 * 4), R = new Float32Array(48000 * 4); sy.render(L, R, L.length); assert.ok(L.every(Number.isFinite)); return n; };
+  assert.equal(hits('stage1', 0), 0);
+  assert.ok(hits('stage1', 1) >= 12, '4 秒でおよそ 2 小節ぶん以上の裏拍');
+  assert.equal(hits('boss', 1), hits('boss', 0));
+});

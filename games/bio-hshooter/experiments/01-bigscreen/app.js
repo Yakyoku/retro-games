@@ -158,8 +158,34 @@ function startGame(stage) {
   game = createGame({ stage, hi, seed: (Date.now() & 0xffffff) >>> 0, invincible: DEBUG && Q.has('inv') });
   acc = 0;
   setScreen('play');
-  banner(`STAGE ${stage + 1}`, STAGES[stage].name);
+  banner(`STAGE ${stage + 1}`, STAGES[stage].name, 2.2);
+  hints.start();
 }
+// ---------- 操作のヒント（遊び始めの 3 回だけ。画面左上の小さな札に順に出す。盤面の中央を隠さない）
+const hints = {
+  step: -1, t: 0, podShown: false, on: false,
+  dev() { return (TOUCH && input.lastDevice !== 'key' && input.lastDevice !== 'pad') ? 'touch' : input.lastDevice === 'pad' ? 'pad' : 'key'; },
+  text(k) {
+    const d = this.dev(), T = {
+      fire: { key: '<b>Z</b> 撃つ ／ <b>長押し</b>で溜め撃ち（段階が上がると音と光の輪）', pad: '<b>A</b> 撃つ ／ <b>長押し</b>で溜め撃ち（段階が上がると音と光の輪）', touch: '<b>撃つ</b>ボタン ／ <b>長押し</b>で溜め撃ち（段階が上がると音と光の輪）' },
+      rapid: { key: '<b>C</b> 押しっぱなしで連射', pad: '<b>X・RT</b> 押しっぱなしで連射', touch: '<b>連射</b>ボタンを押しっぱなし' },
+      pod: { key: 'SEED を手に入れた ／ <b>X</b> で切り離し（独りで撃つ）・もう一度で呼び戻し', pad: 'SEED を手に入れた ／ <b>B・LB・RB</b> で切り離し・呼び戻し', touch: 'SEED を手に入れた ／ <b>SEED</b>ボタンで切り離し・呼び戻し' },
+    };
+    return T[k][d];
+  },
+  show(k, sec) { const el = $('hint'); el.innerHTML = this.text(k); el.hidden = false; el.classList.remove('out'); this.t = sec; this.cur = k; },
+  start() { const n = LS.get('hintsSeen', 0); this.on = n < 3 && !DEBUG; LS.set('hintsSeen', n + 1); this.step = 0; this.t = 1.2; this.podShown = false; $('hint').hidden = true; },
+  burst() { if (this.cur === 'fire') this.t = Math.min(this.t, 1.2); }, // 溜め撃ちができたら早めに次へ
+  tick(dt, s) {
+    if (!this.on || !s || s.mode !== 'play') return;
+    if (s.pod && !this.podShown && this.step >= 2) { this.podShown = true; this.show('pod', 8); return; }
+    if (this.t > 0) { this.t -= dt; if (this.t <= 0.6) $('hint').classList.add('out'); if (this.t > 0) return; }
+    $('hint').hidden = true; this.cur = null;
+    if (this.step === 0) { this.step = 1; this.show('fire', 9); }
+    else if (this.step === 1) { this.step = 2; this.show('rapid', 6); }
+  },
+  hide() { $('hint').hidden = true; this.on = false; },
+};
 function banner(a, b, sec = 3) { const el = $('banner'); el.innerHTML = `${a}<svg viewBox="0 0 700 50" preserveAspectRatio="none"><path d="M10 40 C 180 40, 250 8, 350 8 S 520 40, 690 40" stroke="url(#swGrad)"/></svg><small>${b || ''}</small>`; el.hidden = false; el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; bannerT = sec; }
 
 // ---------------------------------------------------------------- 起動（音の許可を取る）
@@ -182,13 +208,14 @@ function onEvents(s) {
   audio.handle(ev);
   world.handle(ev);
   for (const e of ev) {
-    if (e.t === 'stage' && game) banner(`STAGE ${e.index + 1}`, e.name);
+    if (e.t === 'stage' && game) banner(`STAGE ${e.index + 1}`, e.name, 2.2);
     else if (e.t === 'boss') { $('warnname').textContent = e.name; show('warn', true); setTimeout(() => show('warn', false), 2600); }
     else if (e.t === 'clear') banner('STAGE CLEAR', STAGES[e.index].ja + ' を浄化した', 5);
     else if (e.t === 'gameover') { contT = 10; setScreen('cont'); }
     else if (e.t === 'complete') { endingT = 0; $('roll').textContent = ENDING_TEXT(s); setScreen('ending'); }
     else if (e.t === 'extend') banner('EXTEND', '', 1.5);
     else if (e.t === 'sfx' && e.id === 'death' && touch.visible) touch.vibrate(120);
+    else if (e.t === 'sfx' && e.id === 'burst') hints.burst();
   }
   ev.length = 0;
   if (s.score > hi) { hi = s.score; }
@@ -231,6 +258,7 @@ function frame(now) {
   if (fpsAcc >= 1) { fps = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; autoScale(); }
   const inp = input.poll();
   if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) show('banner', false); }
+  if (screen === 'play') hints.tick(dt, game); else if (screen === 'title') $('hint').hidden = true;
 
   let s = game || demo;
   if (screen === 'title') {
@@ -307,4 +335,4 @@ function autoScale() {
 
 setScreen('boot');
 requestAnimationFrame(frame);
-window.__vb = { get game() { return game; }, world, renderer, audio };
+window.__vb = { get game() { return game; }, world, renderer, audio, hints };

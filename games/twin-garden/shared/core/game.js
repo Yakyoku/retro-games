@@ -217,6 +217,7 @@ export class Game {
       this.stageMisses++;
       this.rope.reset();
       this.setPhase('miss', sec(C.missSec));
+      this.lastMiss = miss; // 画面に理由を出すため
       this.emit('miss', miss);
       return;
     }

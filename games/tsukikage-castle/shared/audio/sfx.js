@@ -141,3 +141,5 @@ export function musicTempo(g) {
   if (g.player && !g.player.armor) k += 0.04;
   return k;
 }
+// 後半の盛り上げ: 中間地点を越えたら（中間地点からの再開も）ステージ曲の打楽器を一段厚くする
+export function musicDrive(g) { return !!g && g.mode === 'play' && g.cp >= 0 && !g.boss; }

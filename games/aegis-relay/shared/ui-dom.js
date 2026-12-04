@@ -1,6 +1,6 @@
 // AEGIS RELAY — HTML の HUD・メニュー・帯（2D 版と 3D 版の通常画面で共通）
 // 文字は DOM で描くので 4K でもにじまない。盤面の大きさ（--u = 盤面の高さ / 320）に合わせて拡大する。
-import { HOWTO, rubyHtml } from './app.js';
+import { HOWTO, rubyHtml, tipFor } from './app.js';
 import { store } from './store.js';
 import { AREAS, FIELD, TUNING } from './rules.js';
 
@@ -136,7 +136,8 @@ export function createDomUI(root, app, opts = {}) {
       const r = app.result;
       head = `<h2>GAME OVER</h2><div class="big">${r.score}</div>
         <div class="hint">AREA ${r.area + 1}・LOOP ${r.loop + 1}　｜　撃破 ${r.stats.kills}　合体 ${r.stats.docks}　ラティス ${r.stats.chainsFull}　ジェミニ ${r.stats.twinBreaks}　シジル ${r.stats.sigils}</div>
-        <div class="hint">${r.tainted ? 'デバッグ機能を使ったので記録しません' : r.rank === 0 ? '★ ハイスコア更新！' : r.rank > 0 ? `${r.rank + 1} 位に記録しました` : '記録の 10 位までに入りませんでした'}　（${({ easy: 'やさしい（別枠の記録）', assist: '補助: 自動連射', standard: '補助なし' })[r.mode]}）</div>`;
+        <div class="hint">${r.tainted ? 'デバッグ機能を使ったので記録しません' : r.rank === 0 ? '★ ハイスコア更新！' : r.rank > 0 ? `${r.rank + 1} 位に記録しました` : '記録の 10 位までに入りませんでした'}　（${({ easy: 'やさしい（別枠の記録）', assist: '補助: 自動連射', standard: '補助なし' })[r.mode]}）</div>
+        <div class="tip">${opts.portrait ? '<canvas data-c="arc"></canvas>' : ''}<div><b>ARC の ひとこと</b><p>${rubyHtml(tipFor(r), esc)}</p></div></div>`;
     } else if (m.title) head = `<h2>${esc(m.title)}</h2>`;
     const items = m.items.map((it, i) => {
       const v = it.get ? `<span class="v"><span class="arr" data-i="${i}" data-d="-1">◀</span>${esc(it.get())}<span class="arr" data-i="${i}" data-d="1">▶</span></span>` : '';
@@ -179,7 +180,7 @@ export function createDomUI(root, app, opts = {}) {
   }
   // キャラクター紹介の絵（ゲーム中と同じスプライトを、動くまま小さな canvas に描く）
   function portraits() {
-    if (!opts.portrait || (app.screen !== 'howto' && !H)) return;
+    if (!opts.portrait || (app.screen !== 'howto' && app.screen !== 'result' && !H)) return;
     const dpr = Math.min(3, window.devicePixelRatio || 1), t = performance.now() / 1000;
     for (const cv of root.querySelectorAll('canvas[data-c]')) {
       const px = Math.round(cv.clientWidth * dpr); if (!px) continue;

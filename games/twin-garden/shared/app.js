@@ -65,6 +65,12 @@ export class App {
 
   handleEvents(ev) {
     playEvents(this.audio, this.game, ev);
+    // ゲームパッドの振動（VR 中はコントローラーの振動を VR 側で鳴らす）
+    if (!this.inXR) for (const e of ev) {
+      if (e.type === 'capture' && e.items.length) this.input.rumble(Math.min(1, 0.25 + 0.08 * (e.n || 1)), 0.4, 70);
+      else if (e.type === 'miss') this.input.rumble(1, 1, 260);
+      else if (e.type === 'power' || e.type === 'chest' || e.type === 'freeze') this.input.rumble(0.6, 0.8, 140);
+    }
     this.view.onEvents(ev, this.game);
     if (this.ui.onEvents) this.ui.onEvents(ev, this.game, this);
     for (const e of ev) {

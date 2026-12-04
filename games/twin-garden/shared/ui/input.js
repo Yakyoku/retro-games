@@ -122,6 +122,15 @@ export class Input {
   }
 
   /** 画面に出すボタン名（実際のパッドに合わせる） */
+  /** ゲームパッドの振動（対応しているパッドだけ。strong・weak は 0〜1、ms は長さ） */
+  rumble(strong, weak, ms) {
+    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    for (const gp of pads) {
+      const a = gp && gp.connected && gp.vibrationActuator;
+      if (a && a.playEffect) a.playEffect('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak }).catch?.(() => {});
+    }
+  }
+
   padNames() {
     if (this.padLabel === 'ps') return { ok: '×', back: '○', pause: 'OPTIONS' };
     if (this.padLabel === 'nintendo') return { ok: 'B', back: 'A', pause: '＋' };

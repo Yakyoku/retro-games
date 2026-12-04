@@ -139,6 +139,17 @@ export class Renderer2D {
     this.ghosts = this.ghosts.filter((gh) => gh.t < 0.6);
     // ライン
     const red = ip(g.red), blue = ip(g.blue);
+    // 動いているときの土ぼこり（見た目だけ。0.07 秒ごとに足もとへ小さな粒）
+    this.dustT = (this.dustT || 0) + dt;
+    if (this.dustT > 0.07) {
+      this.dustT = 0;
+      for (const o of [g.red, g.blue]) {
+        const vx = o.x - o.px, vy = o.y - o.py;
+        if (Math.hypot(vx, vy) < 1e-4 || this.parts.length > 650) continue;
+        const l = Math.hypot(vx, vy);
+        this.parts.push({ x: o.x - (vx / l) * 0.3 + (Math.random() - 0.5) * 0.2, y: o.y + 0.25, vx: -(vx / l) * 0.6, vy: -0.6, life: 0, max: 0.35, color: 'rgba(235,220,180,0.7)', size: 0.05 + Math.random() * 0.04 });
+      }
+    }
     this.drawRope(ctx, g, red, blue, t);
     // 自機
     const blink = g.invulnT > 0 && Math.floor(t * 12) % 2 === 0;

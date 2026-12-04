@@ -607,6 +607,16 @@ export class Renderer2D {
   }
   moverArt(ctx, m) {
     const th = this.th;
+    if (m.blink) { // 消えては現れる石板: 紫の魔力の光。消える前は点滅、現れるときは光から形になる
+      if (m.off) { ctx.globalAlpha = 0.18; ctx.strokeStyle = '#b080ff'; ctx.setLineDash([0.15, 0.12]); ctx.lineWidth = 0.04; ctx.strokeRect(0, -0.4, m.w, 0.4); ctx.setLineDash([]); ctx.globalAlpha = 1; return; }
+      const fl = m.warn ? (Math.sin(this.time * 40) > 0 ? 0.35 : 1) : 1; ctx.globalAlpha = fl * (1 - m.appear * 0.7);
+      ctx.fillStyle = lin(ctx, 0, 0, 0, -0.42, ['#b8a8e8', '#6a50b0', '#2a1c50']); ctx.fillRect(0, -0.42, m.w, 0.42);
+      ctx.strokeStyle = 'rgba(10,6,20,0.9)'; ctx.lineWidth = 0.05; ctx.strokeRect(0, -0.42, m.w, 0.42);
+      ctx.fillStyle = '#f0e0ff'; ctx.fillRect(0.04, -0.07, m.w - 0.08, 0.06); ctx.fillStyle = '#ffd36a'; for (const x of [0.18, m.w - 0.18]) { ctx.beginPath(); ctx.arc(x, -0.22, 0.07, 0, TAU); ctx.fill(); }
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(200,160,255,${0.35 + 0.25 * Math.sin(this.time * 6)})`; ctx.font = '0.28px serif'; ctx.textAlign = 'center'; ctx.scale(1, -1); ctx.fillText('✦', m.w / 2, 0.3); ctx.restore();
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; const gr = ctx.createLinearGradient(0, 0, 0, -0.9); gr.addColorStop(0, 'rgba(170,120,255,0.35)'); gr.addColorStop(1, 'rgba(170,120,255,0)'); ctx.fillStyle = gr; ctx.fillRect(0, -0.9, m.w, 0.5); ctx.restore();
+      ctx.globalAlpha = 1; return;
+    }
     if (m.crumble) { // 崩れる石: ひびの入った石板。震え→崩れ落ちる（割れて回りながら落ちる）→戻るときはふわっと現れる
       if (m.st === 'gone') return;
       const shake = m.st === 'shake' ? Math.sin(this.time * 70) * 0.05 * (0.5 + m.t * 1.5) : 0;

@@ -220,3 +220,12 @@ test('崩れる足場: 乗ると震え、高難度は 0.55 秒で崩れて落ち
   for (let k = 0; k < 60 * 3.2; k++) step(g2, {});
   assert.equal(m2.st, 'idle'); assert.equal(m2.off, false); assert.equal(m2.cy, m2.y);
 });
+
+test('消えては現れる足場: 周期どおりに消え、消える前に点滅の合図が出る', () => {
+  const g = createGame({ stage: 5, noEnemies: true }); g.mode = 'play'; g.time = 999;
+  const bl = g.movers.filter((m) => m.blink);
+  assert.equal(bl.length, 3);
+  const seen = bl.map(() => ({ on: 0, off: 0, warn: 0 }));
+  for (let k = 0; k < 180; k++) { step(g, {}); bl.forEach((m, i) => { seen[i][m.off ? 'off' : 'on']++; if (m.warn) seen[i].warn++; }); }
+  for (const s of seen) { assert.ok(Math.abs(s.on - 120) <= 2 && Math.abs(s.off - 60) <= 2, JSON.stringify(s)); assert.ok(Math.abs(s.warn - 36) <= 2, JSON.stringify(s)); }
+});

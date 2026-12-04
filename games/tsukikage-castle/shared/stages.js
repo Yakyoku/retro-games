@@ -34,6 +34,8 @@ class Builder {
   mover(x, y, w, ax, ay, period, phase = 0) { this.def.movers.push({ x, y, w, ax, ay, period, phase }); return this; }
   // 崩れる足場: 乗ると震え、少しして崩れ落ち、しばらくすると元に戻る（移動床の仕組みを使う）
   crumble(x, y, w = 2) { this.def.movers.push({ x, y, w, ax: 0, ay: 0, period: 1, phase: 0, crumble: true }); return this; }
+  // 消えては現れる足場: 周期 period 秒のうち on 秒だけ現れる（消える前の 0.6 秒は点滅で知らせる）
+  blink(x, y, w, period, on, phase = 0) { this.def.movers.push({ x, y, w, ax: 0, ay: 0, period: 1, phase: 0, blink: { period, on, phase } }); return this; }
   jet(x, y, h, period = 3.0, phase = 0) { this.def.jets.push({ x, y, h, period, phase }); return this; }
   cp(x, y, easyOnly = false) { this.def.checkpoints.push({ x, y, easyOnly }); return this; }
   // ボスの間: 幅 24（画面 1 枚）。右端に壁を立てる。左は戦闘開始で閉じる（core の門）
@@ -262,10 +264,12 @@ function stage6() {
   b.item('weapon', 90, 14, { weapon: 'dagger' });
   b.ladder(103, 5, 14);
   b.cp(73, 14);
-  b.pit(104, 107); b.ground(107, 140, 5);
-  b.e('beast', 120, 5); b.e('caster', 132, 5, { drop: 'lance' }); b.jet(126, 5, 4, 2.4, 0.4);
-  b.item('treasure', 114, 5);
-  b.cp(110, 5);
+  // 魔城の仕掛け: 溶岩の上の、魔力で消えては現れる石板（順番に現れるので、拍子を合わせて渡る）
+  b.lava(104, 116, 2); b.blink(105.5, 5, 2, 3.0, 2.0, 0); b.blink(109, 5, 2, 3.0, 2.0, 1.0); b.blink(112.5, 5, 2, 3.0, 2.0, 2.0);
+  b.ground(116, 140, 5);
+  b.e('beast', 124, 5); b.e('caster', 132, 5, { drop: 'lance' }); b.jet(128, 5, 4, 2.4, 0.4);
+  b.item('treasure', 120, 5);
+  b.cp(118, 5);
   b.lava(140, 160, 2); b.mover(141, 5, 3, 4.5, 0, 4.2); b.mover(150, 6, 3, 0, 2.5, 3.0, 1); b.mover(154, 5, 3, 2.5, 0, 3.0);
   b.e('imp', 150, 14); b.e('imp', 156, 15);
   b.ground(160, 200, 5); b.fill(184, 5, 186, 6); b.e('turret', 185, 6, { dir: -1 });

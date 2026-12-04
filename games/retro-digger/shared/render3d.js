@@ -80,7 +80,11 @@ function worldMapped(mat) {
         vec2 uvx = vec2(vWPos.z / 3.7, vWPos.y / ${H.toFixed(2)});
         vec2 uvz = vec2(vWPos.x / 3.7 + 0.37, vWPos.y / ${H.toFixed(2)});
         vec4 sampledDiffuseColor = mix(texture2D(map, uvz), texture2D(map, uvx), wx);
-        diffuseColor *= sampledDiffuseColor;`)
+        diffuseColor *= sampledDiffuseColor;
+        // 床・天井との境目の暗がり（環境遮蔽のかわり）: 下 0.5m と上 0.35m をなめらかに暗く
+        float aoB = mix(0.5, 1.0, smoothstep(0.0, 0.55, vWPos.y));
+        float aoT = mix(0.65, 1.0, smoothstep(${H.toFixed(2)}, ${(H - 0.4).toFixed(2)}, vWPos.y));
+        diffuseColor.rgb *= aoB * aoT;`)
       .replace('#include <emissivemap_fragment>', `#ifdef USE_EMISSIVEMAP
         vec3 an2 = abs(vWNrm); float wx2 = an2.x / max(1e-4, an2.x + an2.z);
         totalEmissiveRadiance *= mix(texture2D(emissiveMap, vec2(vWPos.x / 3.7 + 0.37, vWPos.y / ${H.toFixed(2)})), texture2D(emissiveMap, vec2(vWPos.z / 3.7, vWPos.y / ${H.toFixed(2)})), wx2).rgb;
@@ -127,7 +131,7 @@ function buildProps(m, g) {
   inst(new THREE.CylinderGeometry(0.01, 0.01, 0.45, 6), new THREE.MeshStandardMaterial({ color: 0x333333 }), lamps, (l, v, q, s) => { v.set(l.x, H - 0.33, l.z); q.identity(); s.set(1, 1, 1); });
   inst(new THREE.CylinderGeometry(0.08, 0.1, 0.18, 10), new THREE.MeshStandardMaterial({ color: 0xffd27a, emissive: 0xffb347, emissiveIntensity: 1.6, roughness: 0.4 }), lamps, (l, v, q, s) => { v.set(l.x, l.y, l.z); q.identity(); s.set(1, 1, 1); });
   if (!glowTex) { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); const gr = x.createRadialGradient(64, 64, 2, 64, 64, 62); gr.addColorStop(0, 'rgba(255,210,130,0.9)'); gr.addColorStop(0.35, 'rgba(255,170,80,0.35)'); gr.addColorStop(1, 'rgba(255,150,60,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128); glowTex = new THREE.CanvasTexture(c); glowTex.colorSpace = THREE.SRGBColorSpace; }
-  for (const l of lamps) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); sp.position.set(l.x, l.y, l.z); sp.scale.set(1.3, 1.3, 1); grp.add(sp);
+  for (const l of lamps) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); sp.position.set(l.x, l.y, l.z); sp.scale.set(1.3, 1.3, 1); sp.userData.glow = true; grp.add(sp);
     // 天井と壁に落ちる、ランタンのほのかな明かり（床の丸い明るみ）
     const pool = new THREE.Mesh(new THREE.CircleGeometry(1.1, 24), new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.55 })); pool.rotation.x = -Math.PI / 2; pool.position.set(l.x, 0.015, l.z); grp.add(pool); }
   const pebColor = THEMES[m.theme].bands[2];
@@ -457,6 +461,8 @@ export function createWorld3D(renderer, { quality = 'high' } = {}) {
         hoseMat.emissiveIntensity = g.pump.state === 'attached' ? 0.6 + 0.6 * Math.max(0, 1 - g.pump.cool / RULES.pumpInterval) : 0.2;
       }
     }
+    // ランタンの光のにじみ: 近づくほど控えめに（目の前で白く飛ばない）
+    if (built && built.props) { const cp = view.aimO; for (const o of built.props.children) if (o.userData.glow) { const d = o.position.distanceTo(cp); o.material.opacity = Math.max(0.25, Math.min(1, (d - 0.6) / 2.4)); } }
     // ノズルの目盛り（送気の進み）
     nozzle.userData.gauge.material.emissiveIntensity = g.pump.state === 'attached' ? 0.4 + 1.2 * (1 - g.pump.cool / RULES.pumpInterval) : 0.3;
   }

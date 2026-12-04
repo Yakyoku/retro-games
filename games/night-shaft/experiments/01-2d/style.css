@@ -125,3 +125,13 @@ body.retro #app::after { content: ""; position: absolute; inset: 0; pointer-even
   .mi small { font-size: 11px; }
 }
 body.portrait-touch #minimap { display: none; }
+
+/* 立ち絵（タイトル）とキャラクター紹介 */
+.hero-row { display: flex; align-items: flex-end; gap: 4px; }
+.hero { width: clamp(120px, 15vw, 210px); aspect-ratio: 0.8; flex: none; margin-bottom: -6px; }
+.cast-panel { width: min(980px, 100%); }
+.cast { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.cast-card { background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); border-radius: 14px; padding: 8px; }
+.cast-card canvas { width: 100%; aspect-ratio: 0.9; display: block; }
+.cast-card p { margin: 6px 4px 2px; font-size: 13px; line-height: 1.65; color: #d5dceb; }
+@media (max-width: 760px) { .cast { grid-template-columns: repeat(2, 1fr); } .hero { width: 110px; } }

@@ -42,7 +42,7 @@ class App {
     this.screen = 'boot'; this.paused = false; this.overlay = null;
     this.acc = 0; this.game = null; this.run = null; this.vr = false;
     this.prevPose = null; this.curPose = null;
-    this.lastInputKind = 'kb';
+    this.lastInputKind = matchMedia('(pointer: coarse)').matches ? 'touch' : 'kb';
     this.idle = 0; this.sinceHit = 9; this.ganbare = false;
     this.perf = { frames: [], long: 0, lastAdjust: 0, log: [] };
     this.calib = { seat: 0, headZ: 0, armScale: this.settings.reach };
@@ -98,7 +98,7 @@ class App {
     if (this.settings.quality !== 'auto') return this.settings.quality;
     if (xr) return 'questHigh';
     const touch = matchMedia('(pointer: coarse)').matches;
-    if (touch) return 'standard';
+    if (touch) return Math.min(screen.width, screen.height) < 500 ? 'light' : 'standard';   /* スマートフォンは最初から軽い設定で */
     const px = screen.width * (window.devicePixelRatio || 1);
     return px >= 2500 ? 'pcHigh' : 'standard';
   }

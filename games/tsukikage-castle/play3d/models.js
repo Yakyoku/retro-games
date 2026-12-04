@@ -300,24 +300,64 @@ E.skeleton = () => {
 export function buildBone() { const b = new THREE.Group(); b.add(mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.32, 6), MAT.bone)); for (const y of [-0.17, 0.17]) for (const x of [-0.035, 0.035]) b.add(sph(0.045, MAT.bone).translateX(x).translateY(y)); return b; }
 const batWing = () => { const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(0.45, 0.35); s.lineTo(0.95, 0.15); s.quadraticCurveTo(0.8, -0.05, 0.65, 0.02); s.quadraticCurveTo(0.48, -0.15, 0.32, 0.0); s.quadraticCurveTo(0.18, -0.08, 0, -0.08); s.closePath(); return new THREE.ShapeGeometry(s); };
 E.imp = () => {
+  // 夜魔: 丸い腹の小悪魔。反った角・尖った耳・牙のにやけ口・指骨の通った翼膜・鉤爪の手足・先が矢じりの尻尾
   const g = new THREE.Group(), q = {};
-  q.body = pivot(g, 0, 0.4); q.body.add(sph(0.24, MAT.imp, 0.95, 1.1, 0.9));
-  for (const s of [-1, 1]) { const h = cone(0.05, 0.28, MAT.horn, 6); h.position.set(0.04, 0.18, s * 0.1); h.rotation.set(s * 0.3, 0, -0.4); q.body.add(h); }
-  for (const z of [0.08, -0.08]) { const e = sph(0.04, MAT.eyeGlow); e.position.set(0.19, 0.06, z); q.body.add(e); }
-  const grin = mesh(new THREE.TorusGeometry(0.1, 0.018, 4, 12, Math.PI), MAT.horn, 0.18, -0.06, 0); grin.rotation.set(0, Math.PI / 2, Math.PI); q.body.add(grin);
-  q.wings = [-1, 1].map((s) => { const p = pivot(q.body, -0.02, 0.05, s * 0.12); const w = mesh(batWing(), MAT.wing); w.rotation.y = s > 0 ? -Math.PI / 2 : Math.PI / 2; p.add(w); return p; });
-  const tail = cap(0.025, 0.4, MAT.imp); tail.position.set(-0.1, -0.15, 0); tail.rotation.z = -0.6; q.body.add(tail);
+  q.body = pivot(g, 0, 0.4);
+  const belly = sph(0.2, MAT.imp, 0.95, 1.05, 0.88); belly.position.y = -0.06; q.body.add(belly);
+  const bellyP = sph(0.15, MAT.horn, 0.6, 0.9, 0.8); bellyP.position.set(0.09, -0.08, 0); q.body.add(bellyP);
+  const head = sph(0.17, MAT.imp, 1.05, 0.95, 0.95); head.position.set(0.05, 0.2, 0); q.body.add(head);
+  const brow = sph(0.09, MAT.imp, 0.7, 0.35, 1.6); brow.position.set(0.15, 0.26, 0); brow.rotation.z = -0.2; q.body.add(brow);
+  for (const s of [-1, 1]) {
+    q.body.add(tube([[0.02, 0.32, s * 0.08], [0.0, 0.44, s * 0.13], [-0.1, 0.52, s * 0.16], [-0.2, 0.5, s * 0.15]], 0.038, MAT.horn, 10));
+    const ear = cone(0.045, 0.16, MAT.imp, 4); ear.position.set(0.0, 0.22, s * 0.15); ear.rotation.set(s * 1.2, 0, 0.3); ear.scale.z = 0.4; q.body.add(ear);
+    const e = sph(0.035, MAT.eyeGlow, 1, 0.8, 1); e.position.set(0.2, 0.22, s * 0.065); q.body.add(e);
+    const pu = sph(0.012, MAT.socket); pu.position.set(0.232, 0.22, s * 0.065); q.body.add(pu);
+    const fang = cone(0.014, 0.05, MAT.tusk, 4); fang.rotation.z = Math.PI; fang.position.set(0.205, 0.11, s * 0.04); q.body.add(fang);
+    // 腕と脚（鉤爪）
+    const arm = tube([[0.05, 0.02, s * 0.15], [0.14, -0.08, s * 0.2], [0.22, -0.02, s * 0.18]], 0.032, MAT.imp, 8, false); q.body.add(arm);
+    for (let k = 0; k < 3; k++) q.body.add(tube([[0.22, -0.02, s * 0.18], [0.27, -0.03, s * 0.18 + (k - 1) * 0.02], [0.29, -0.07, s * 0.18 + (k - 1) * 0.03]], 0.01, MAT.horn, 5));
+    const leg = tube([[-0.02, -0.2, s * 0.08], [0.06, -0.3, s * 0.1], [0.0, -0.38, s * 0.1]], 0.04, MAT.imp, 8, false); q.body.add(leg);
+    const foot = sph(0.04, MAT.horn, 1.4, 0.5, 1); foot.position.set(0.03, -0.39, s * 0.1); q.body.add(foot);
+  }
+  const grin = mesh(new THREE.TorusGeometry(0.07, 0.014, 4, 12, Math.PI), MAT.socket, 0.19, 0.14, 0); grin.rotation.set(0, Math.PI / 2, Math.PI); q.body.add(grin);
+  q.wings = [-1, 1].map((s) => {
+    const p = pivot(q.body, -0.06, 0.12, s * 0.12); const w = mesh(batWing(), MAT.wing); w.rotation.y = s > 0 ? -Math.PI / 2 : Math.PI / 2; p.add(w);
+    // 翼の指骨（翼膜の上を走る細い骨）
+    for (const [x, y] of [[0.45, 0.35], [0.95, 0.15], [0.65, 0.02], [0.32, 0.0]]) { const bone = tube([[0, 0, 0], [x * 0.5, y * 0.5 + 0.05, 0], [x, y, 0]], 0.012, MAT.imp, 6); bone.rotation.y = w.rotation.y; p.add(bone); }
+    return p; });
+  q.body.add(tube([[-0.15, -0.12, 0], [-0.3, -0.2, 0], [-0.42, -0.1, 0], [-0.5, 0.05, 0]], 0.022, MAT.imp, 12));
+  const tip = extrude(shapeOf([[0, 0.06], [0.05, -0.02], [0, 0.0], [-0.05, -0.02]]), 0.02, MAT.imp, 0.005); tip.position.set(-0.52, 0.09, 0); tip.rotation.z = 0.6; q.body.add(tip);
   g.userData.q = q; return g;
 };
 E.beast = () => {
+  // 魔獣: 肩の盛り上がった猪狼。背のたてがみ、反り返った牙、尖った耳、関節のある脚と爪、房の尻尾
   const g = new THREE.Group(), q = {};
   q.body = pivot(g, 0, 0.62);
-  const torso = cap(0.36, 1.5, MAT.fur); torso.rotation.z = Math.PI / 2; torso.position.x = -0.75; torso.scale.set(1, 1, 0.8); q.body.add(torso);
-  for (let i = 0; i < 7; i++) { const sp = cone(0.07, 0.25, MAT.furDark, 5); sp.position.set(-0.55 + i * 0.16, 0.3, 0); sp.rotation.z = 0.3; q.body.add(sp); }
-  q.head = pivot(q.body, 0.72, 0.1);
-  const skull = mesh(new THREE.ConeGeometry(0.26, 0.55, 8), MAT.fur); skull.rotation.z = -Math.PI / 2; skull.position.x = 0.15; skull.scale.z = 0.8; q.head.add(skull);
-  for (const z of [0.1, -0.1]) { const t = cone(0.04, 0.22, MAT.tusk, 6); t.position.set(0.32, -0.12, z); t.rotation.z = 0.5; q.head.add(t); const e = sph(0.04, MAT.eyeGlow); e.position.set(0.18, 0.08, z * 1.2); q.head.add(e); q.eyes = (q.eyes || []).concat(e); }
-  q.legs = [[-0.55, 1], [-0.55, -1], [0.45, 1], [0.45, -1]].map(([x, s]) => { const p = pivot(q.body, x, -0.15, s * 0.2); p.add(cap(0.09, 0.5, MAT.furDark)); return p; });
+  const chest = sph(0.42, MAT.fur, 1.15, 1.0, 0.85); chest.position.set(0.15, 0.06, 0); q.body.add(chest);
+  const mid = sph(0.36, MAT.fur, 1.3, 0.9, 0.8); mid.position.set(-0.4, 0.0, 0); q.body.add(mid);
+  const hips = sph(0.32, MAT.furDark, 1.1, 0.95, 0.85); hips.position.set(-0.85, 0.02, 0); q.body.add(hips);
+  const belly = sph(0.28, MAT.furDark, 1.6, 0.6, 0.75); belly.position.set(-0.3, -0.2, 0); q.body.add(belly);
+  for (let i = 0; i < 11; i++) { const x = 0.3 - i * 0.12, h = 0.24 - Math.abs(i - 3) * 0.015; const sp = cone(0.06, h, MAT.furDark, 5); sp.position.set(x, 0.32 + Math.sin((i / 10) * Math.PI) * 0.06 - (i > 6 ? (i - 6) * 0.03 : 0), 0); sp.rotation.z = 0.45; q.body.add(sp); }
+  for (let i = 0; i < 6; i++) { const t = cone(0.07, 0.22, MAT.furDark, 5); const a = (i / 6) * Math.PI - Math.PI / 2; t.position.set(0.4, 0.05 + Math.sin(a) * 0.25, Math.cos(a) * 0.3); t.rotation.set(Math.cos(a) * 1.2, 0, -1.2); q.body.add(t); }
+  q.head = pivot(q.body, 0.6, 0.12);
+  const skull = sph(0.24, MAT.fur, 1.1, 0.9, 0.85); skull.position.x = 0.08; q.head.add(skull);
+  const snout = mesh(new THREE.CylinderGeometry(0.11, 0.17, 0.32, 10), MAT.fur); snout.rotation.z = -Math.PI / 2; snout.position.set(0.32, -0.04, 0); snout.scale.z = 0.8; q.head.add(snout);
+  const nose = sph(0.08, MAT.socket, 0.5, 0.8, 1.1); nose.position.set(0.48, -0.03, 0); q.head.add(nose);
+  const jaw = sph(0.14, MAT.furDark, 1.6, 0.45, 0.8); jaw.position.set(0.25, -0.16, 0); q.head.add(jaw);
+  const brow = sph(0.1, MAT.furDark, 1, 0.4, 2.2); brow.position.set(0.2, 0.1, 0); brow.rotation.z = -0.3; q.head.add(brow);
+  for (const z of [0.1, -0.1]) {
+    q.head.add(tube([[0.36, -0.12, z * 0.9], [0.44, -0.08, z * 1.4], [0.46, 0.06, z * 1.6], [0.4, 0.14, z * 1.5]], 0.032, MAT.tusk, 10));
+    const e = sph(0.035, MAT.eyeGlow, 1, 0.7, 1); e.position.set(0.24, 0.05, z * 1.35); q.head.add(e); q.eyes = (q.eyes || []).concat(e);
+    const ear = cone(0.07, 0.2, MAT.furDark, 4); ear.position.set(-0.02, 0.18, z * 1.6); ear.rotation.set(z * 4, 0, 0.6); ear.scale.z = 0.5; q.head.add(ear);
+  }
+  q.legs = [[-0.8, 1], [-0.8, -1], [0.3, 1], [0.3, -1]].map(([x, s]) => {
+    const p = pivot(q.body, x, -0.1, s * 0.22);
+    p.add(cap(0.11, 0.3, MAT.furDark)); const kn = sph(0.08, MAT.furDark); kn.position.y = -0.3; p.add(kn);
+    const sh = cap(0.065, 0.24, MAT.fur); sh.position.y = -0.28; sh.rotation.z = x < 0 ? -0.2 : 0.1; p.add(sh);
+    for (let k = 0; k < 3; k++) { const c = cone(0.02, 0.07, MAT.tusk, 4); c.position.set(0.05, -0.54, (k - 1) * 0.035); c.rotation.z = -Math.PI / 2; p.add(c); }
+    return p; });
+  q.body.add(tube([[-1.1, 0.1, 0], [-1.25, 0.15, 0], [-1.35, 0.05, 0]], 0.03, MAT.fur, 8, false));
+  const tuft = sph(0.08, MAT.furDark, 1.4, 0.8, 0.8); tuft.position.set(-1.38, 0.02, 0); q.body.add(tuft);
   g.userData.q = q; return g;
 };
 E.caster = () => {

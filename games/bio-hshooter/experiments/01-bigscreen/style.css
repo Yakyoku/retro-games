@@ -31,7 +31,7 @@ canvas#gl { position: absolute; inset: 0; width: 100%; height: 100%; display: bl
 #bossbar { position: absolute; left: 30%; right: 30%; top: 7.5%; text-align: center; font-size: calc(var(--u) * 1.8); letter-spacing: .3em; color: #ffb0d8; }
 #bossbar .bar { margin-top: .4em; height: calc(var(--u) * .7); background: rgba(60, 0, 30, .6); border: 1px solid #ff4fb4; }
 #bossbar .bar i { display: block; height: 100%; background: #ff4fb4; box-shadow: 0 0 10px #ff4fb4; }
-#banner { position: absolute; left: 0; right: 0; top: 38%; text-align: center; pointer-events: none; font-size: calc(var(--u) * 5); letter-spacing: .4em; text-shadow: 0 0 calc(var(--u) * 2) #4fe3ff; animation: fadein .6s; }
+#banner { position: absolute; left: 0; right: 0; top: 20%; text-align: center; pointer-events: none; font-size: calc(var(--u) * 5); letter-spacing: .4em; text-shadow: 0 0 calc(var(--u) * 2) #4fe3ff; animation: fadein .6s; }
 #banner small { display: block; font-size: .45em; letter-spacing: .5em; color: #9fb2c4; margin-top: .6em; }
 #banner svg { display: block; margin: calc(var(--u) * -1.5) auto 0; width: calc(var(--u) * 70); height: calc(var(--u) * 5); overflow: visible; }
 #banner svg path { fill: none; stroke-width: 2; stroke-linecap: round; stroke-dasharray: 900; stroke-dashoffset: 900; animation: draw 1.1s cubic-bezier(.6, .05, .2, 1) .1s forwards; vector-effect: non-scaling-stroke; }
@@ -40,7 +40,7 @@ canvas#gl { position: absolute; inset: 0; width: 100%; height: 100%; display: bl
 #warn small { display: block; font-size: .3em; letter-spacing: .6em; color: #ffc0d0; }
 @keyframes blink { 50% { opacity: .25; } }
 .screen { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
-.screen[hidden], #hud[hidden], #banner[hidden], #warn[hidden], #bossbar[hidden], #debug[hidden] { display: none; }
+.screen[hidden], #hud[hidden], #banner[hidden], #hint[hidden], #warn[hidden], #bossbar[hidden], #debug[hidden] { display: none; }
 .screen.dim { background: rgba(0, 0, 0, .55); backdrop-filter: blur(2px); }
 .logo { margin: 0; font-size: calc(var(--u) * 13); letter-spacing: .18em; font-weight: 800; line-height: 1;
   background: linear-gradient(100deg, #f0f9ff, #8fe6ff 35%, #ff8fd0 70%, #ffcf8f); -webkit-background-clip: text; background-clip: text; color: transparent;
@@ -102,3 +102,11 @@ body.touching #hud .bottom { bottom: auto; top: 8%; left: 3%; right: 14%; font-s
 @media (orientation: portrait) and (pointer: coarse) { #rotate { display: flex; } }
 /* 背の低いスマホ（iPhone SE の横向き 320px など）: メニューが下にはみ出して説明文と重なっていた → 行を詰めて 32px に */
 @media (pointer: coarse) and (max-height: 420px) { .menu li { min-height: 32px; padding-top: 0; padding-bottom: 0; } #title .sub { margin-top: 0; margin-bottom: 4px; } #title .help { display: none; } } /* 説明文は遊ぶ画面のヒント（t-hint）で代わりに出る */
+
+/* 操作のヒント（左上・HUD の下。盤面の中央を隠さない） */
+#hint { position: absolute; left: 3%; top: 9%; max-width: 46%; padding: .5em 1em; font-size: calc(var(--u) * 1.75); letter-spacing: .06em; line-height: 1.5; color: #d9e4ee;
+  background: rgba(4, 12, 20, .62); border: 1px solid rgba(79, 227, 255, .35); border-radius: 999px; pointer-events: none; animation: hintin .45s cubic-bezier(.2,.8,.2,1); transition: opacity .6s; }
+@keyframes hintin { from { opacity: 0; transform: translateY(-.6em); } }
+#hint b { color: #4fe3ff; font-weight: 700; padding: 0 .15em; }
+#hint.out { opacity: 0; }
+@media (pointer: coarse) { #hint { font-size: max(13px, calc(var(--u) * 1.75)); } }

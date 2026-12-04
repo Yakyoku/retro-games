@@ -273,6 +273,9 @@ games/bio-hshooter/
 - 2026-12-05 06:50 自走 14 回目（光と演出 6→7）: sprites.js に形 5（陰影のある煙の塊。ふちを角度の正弦 2 つで房状に、lit=0.45+0.75y−0.15x、上側のふちに照り返し）。
   world.boomSmoke: 大きさ 0.5 以上の boom で 2〜6 個（スマホ 3）を smoke（darkSB・暗くする合成）へ。灰色 0.1〜0.15、寿命 1.1〜2 秒、grow 1.6、ゆっくり昇る。
   不具合: 形 4 の条件が vShp > 3.5 だけだったので形 5 を横取りしていた → 3.5〜4.5 に限定。確認は parts.boom と flashAt を止めて煙だけを撮る
+- 2026-12-05 07:25 自走 15 回目（UI・わかりやすさ 6→7）: 大画面版に操作のヒント（app.js の hints、#hint は左 3%・上 9% の丸い札）。localStorage voidbloom:hintsSeen が 3 未満のときだけ、
+  ?debug=1 では出さない。fire 9 秒（burst の効果音で 1.2 秒に縮める）→ rapid 6 秒 → SEED 入手で pod 8 秒。文言は key / pad / touch で切り替え。
+  バナーは top 38%→20%、面の開始は 2.2 秒。確認のため window.__vb に hints を足した（SwiftShader では画面の時間が実時間の約 1/10 なので hints.t を縮めて確認）
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

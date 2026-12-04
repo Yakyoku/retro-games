@@ -187,7 +187,7 @@ class App {
     BUILDINGS.forEach((b, i) => {
       const unlocked = i === 0 || this.progress.cleared[BUILDINGS[i - 1].id] || DEBUG;
       const el = document.createElement('button'); el.className = 'bld t-' + b.theme; el.disabled = !unlocked; el.dataset.idx = i;
-      el.innerHTML = `<span class="no">${i + 1}</span><strong>${b.ja}</strong><em>${b.en}</em><span class="d">${b.desc}</span><span class="h">${b.floors} 階・約 ${Math.round(b.floors * 2.6)}m${this.progress.cleared[b.id] ? '・クリア済み' : ''}</span>${unlocked ? '' : '<span class="lock">前のビルをクリアすると登れます</span>'}`;
+      el.innerHTML = `<span class="no">${i + 1}</span><strong>${b.ja}</strong><em>${b.en}</em><span class="d">${b.desc}</span><span class="h">${b.floors} 階・約 ${Math.round(b.floors * 2.6)}m${this.progress.cleared[b.id] ? '・クリア済み' : ''}</span><span class="stars">${'★'.repeat(this.progress.stars?.[b.id]?.stars || 0)}${'☆'.repeat(3 - (this.progress.stars?.[b.id]?.stars || 0))}${this.progress.stars?.[b.id]?.time != null ? ' 最速 ' + fmtTime(this.progress.stars[b.id].time) : ''}</span>${unlocked ? '' : '<span class="lock">前のビルをクリアすると登れます</span>'}`;
       el.addEventListener('click', () => { this.audio.unlock(); this.audio.play('uiOk'); this.startRun(i); });
       list.appendChild(el);
     });
@@ -267,6 +267,7 @@ class App {
       if (this.game !== g) return;
       if (this.practice) { this.fillResult(g, true); this.show('result'); return; }
       this.progress.cleared[g.def.id] = true;
+      this.lastGoals = this.recordGoals(g);
       this.run.finishBuilding(g);
       if (this.run.done) { this.progress.run = null; this.fillFinal(); this.store.submitBest(this.run.difficulty, this.run.control, this.run.score) && (this.newBest = true); this.store.saveProgress(this.progress); this.audio.music('allclear', { loop: false }); this.show('final'); }
       else { this.progress.run = { index: this.run.index, score: this.run.score, lives: this.run.lives, difficulty: this.run.difficulty, control: this.run.control }; this.store.saveProgress(this.progress); this.fillResult(g, false); this.show('result'); }
@@ -279,9 +280,19 @@ class App {
     this.progress.run = null; this.store.saveProgress(this.progress);
     setTimeout(() => { if (this.game !== g) return; $('#over-score').textContent = (this.run?.score ?? 0).toLocaleString(); $('#over-best').textContent = isNew ? '自己ベスト更新！' : `自己ベスト ${this.store.best(this.run?.difficulty, this.run?.control).toLocaleString()} 点`; $('#over-height').textContent = `${g.maxMeters}m（${g.def.ja}）`; this.show('over'); }, 2200);
   }
+  // ビルごとの 3 つの目標（星）: 登りきる・一度も落ちない・目標タイム以内。最高記録を保存する
+  goalsFor(g) { const par = Math.round(g.top * 4); // 自動操作の最速（1 棟目 39 秒）の約 3 倍を目安に return { par, got: [true, g.falls === 0, g.time <= par] }; }
+  recordGoals(g) {
+    const r = this.goalsFor(g), n = r.got.filter(Boolean).length, st = (this.progress.stars = this.progress.stars || {}), prev = st[g.def.id] || { stars: 0, time: null };
+    const isNew = n > prev.stars, faster = prev.time == null || g.time < prev.time;
+    st[g.def.id] = { stars: Math.max(prev.stars, n), time: faster ? Math.round(g.time) : prev.time };
+    return { ...r, n, isNew, faster, prevTime: prev.time };
+  }
   fillResult(g, practice) {
     $('#res-title').textContent = practice ? '練習完了！' : `${g.def.ja} 屋上到達！`;
     $('#res-stats').innerHTML = `<li>到達 <b>${g.maxMeters}m</b></li><li>時間 <b>${fmtTime(g.time)}</b></li><li>落下 <b>${g.falls}</b> 回・命中 <b>${g.hits}</b> 回</li><li>得点 <b>${g.run.score.toLocaleString()}</b>（クリア +${RULES.clearBonus}）</li>`;
+    if (!practice && this.lastGoals) { const G = this.lastGoals, names = ['屋上まで登りきる', '一度も落ちない', `目標タイム ${fmtTime(G.par)} 以内`];
+      $('#res-stats').innerHTML += `<li class="goals">${names.map((nm, i) => `<span class="${G.got[i] ? 'ok' : 'ng'}">${G.got[i] ? '★' : '☆'} ${nm}</span>`).join('')}</li><li>${G.isNew ? '<b>星の記録を更新！</b> ' : ''}${G.prevTime != null ? `前回までの最速 ${fmtTime(G.prevTime)}${G.faster ? ' → <b>最速更新！</b>' : ''}` : 'はじめてのクリア！'}</li>`; }
     $('#btn-next').textContent = practice ? 'ビル選択へ' : `次のビル: ${BUILDINGS[this.run.index]?.ja ?? ''}`;
   }
   fillFinal() {

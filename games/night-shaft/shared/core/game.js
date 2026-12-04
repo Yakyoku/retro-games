@@ -472,6 +472,8 @@ export class Game {
       if (!e.pending || !e.alive) continue;
       const cause = e.pending;
       e.pending = null; e.alive = false; e.state = 'dying'; e.deadT = 0; e.cause = cause; e.vy = 0;
+      // 撃たれた（蹴られた）向き: 主人公から離れる向きへ倒れる。照明・かごはその場で崩れる
+      e.hitDir = cause === 'env' ? 0 : (Math.sign(e.x - this.player.x) || e.dir || 1);
       // 連続撃破: 2 体目から 1 体ごとに +50（上限 +350）。ミスで途切れる
       this.combo = this.comboT > 0 ? this.combo + 1 : 1; this.comboT = COMBO_WINDOW;
       this.maxCombo = Math.max(this.maxCombo, this.combo);

@@ -614,7 +614,9 @@ export class Renderer2D {
   drawEnemy(game, e, t) {
     if (game !== this.animGame) { this.anims = new Map(); this.animGame = game; this.pool = []; }
     const look = LOOK.guard[e.type] || LOOK.guard[0];
-    const A = this.anim(e.id, e.id).update(this.lastDt || 1 / 60, enemyAnimState(e, game, t));
+    const st = enemyAnimState(e, game, t);
+    const A = this.anim(e.id, e.id).update(this.lastDt || 1 / 60, st);
+    const ex = e.x + (st.slide || 0); // 撃たれた向きへ少し滑る（見た目だけ）
     if (A.step) this.steps.push({ x: e.x, y: e.y, gain: 0.35 });
     const spawning = e.state === 'spawn';
     let alpha = spawning ? Math.max(0.15, 1 - e.spawnT / 0.35) : 1;
@@ -622,8 +624,8 @@ export class Renderer2D {
     const hf = this.hitFlash && this.hitFlash[e.id] > 0 ? this.hitFlash[e.id] / 0.12 : (e.hitT < 0.1 ? 1 - e.hitT / 0.1 : 0);
     if (this.hitFlash && this.hitFlash[e.id] > 0) this.hitFlash[e.id] -= this.lastDt || 0.016;
     if (alpha < 0.01) return;
-    if (e.alive || e.deadT < 1.2) this.drawShadow(game, e.x, e.y, A);
-    this.drawCharacter(game, e.id, e.x, e.y, A, look, { windup: e.state === 'windup' ? 1 - Math.max(0, e.t) / game.D.windup : 0, scale: spawning ? 0.9 + 0.1 * (1 - e.spawnT / 0.35) : 1 }, { alpha, hitFlash: hf, silhouette: spawning ? 1 - Math.min(1, (0.35 - e.spawnT) / 0.25) : 0 });
+    if (e.alive || e.deadT < 1.2) this.drawShadow(game, ex, e.y, A);
+    this.drawCharacter(game, e.id, ex, e.y, A, look, { windup: e.state === 'windup' ? 1 - Math.max(0, e.t) / game.D.windup : 0, scale: spawning ? 0.9 + 0.1 * (1 - e.spawnT / 0.35) : 1 }, { alpha, hitFlash: hf, silhouette: spawning ? 1 - Math.min(1, (0.35 - e.spawnT) / 0.25) : 0 });
   }
   // 接地影（足元の楕円。倒れている時は横長）
   drawShadow(game, x, y, A) {

@@ -1,6 +1,6 @@
 // 鉄骨レスキュー — 入力だけで操作する自動プレイ（テストとデモ用）。座標を書き換えない＝通常操作で通れることの確認になる。
 // ルートは命令の列: ['walk', x] ['climb', ±1] ['runJump', dir, edgeX] ['act'] ['waitLift', liftIndex, yLo, yHi] ['walkOff', dir]
-import { liftCars } from './core.js';
+import { liftCars, ventState } from './core.js';
 
 export const ROUTES = {
   girders: [['walk', 13.0], ['climb', 1], ['walk', 9.4], ['climb', 1], ['walk', 11.8], ['climb', 1], ['runJump', -1, 8.0],
@@ -15,17 +15,72 @@ export const ROUTES = {
 };
 
 export class Bot {
-  constructor(route) { this.route = route.map((c) => c.slice()); this.i = 0; this.t = 0; this.prevJump = false; this.prevAct = false; this.phase = 0; }
+  // dodge: true で危険をよける（近づく樽・木箱・ロボ・ボルトを跳ぶ、蒸気とはしごの樽を待つ）。入力だけで操作するのは同じ
+  constructor(route, { dodge = false } = {}) {
+    this.dodge = dodge; this.route = route.map((c) => c.slice()); this.i = 0; this.t = 0; this.prevJump = false; this.prevAct = false; this.phase = 0; }
   get done() { return this.i >= this.route.length; }
   next() { this.i++; this.t = 0; this.phase = 0; }
   input(g) {
+    const o = this.plan(g);
+    if (this.dodge && g.phase === 'play') this.avoid(g, o);
+    return this.edge(o);
+  }
+  threats(g) {
+    const p = g.player, out = [];
+    for (const b of g.barrels) out.push({ x: b.x, y: b.y, v: b.state === 'roll' ? (b.dir || 0) * b.speed : 0, top: 0.56, ladder: b.state === 'ladder', fall: b.state === 'fall' });
+    for (const c of g.crates) if (!c.still) out.push({ x: c.x, y: c.y, v: c.state === 'ride' ? (g.stage.byId[c.plat].belt || 0) : 0, top: 0.5, crate: true });
+    for (const b of g.bots) if (b.alive) out.push({ x: b.x, y: b.y, v: b.pause > 0 ? 0 : b.dir * 1.1, top: 0.6 });
+    for (const b of g.bolts) out.push({ x: b.x, y: b.state === 'hop' ? g.stage.bolts.y : b.y, v: b.vx || 0, top: 0.9, bolt: true });
+    void p; return out;
+  }
+  avoid(g, o) {
+    const p = g.player;
+    // はしごの途中: 上（下）の足場を危険が通る間は、端の手前で待つ
+    if (p.state === 'climb' && p.ladder) {
+      const l = p.ladder, endY = o.y > 0 ? l.y1 : l.y0, near = o.y > 0 ? endY - p.y < 1.1 : p.y - endY < 0.3;
+      if (o.y && near) for (const t of this.threats(g)) {
+        if (Math.abs(t.y - endY) > 0.5 && !(t.ladder && Math.abs(t.x - l.x) < 0.3)) continue;
+        const dx = t.x - l.x, eta = t.v && -Math.sign(dx) * t.v > 0 ? Math.abs(dx) / Math.abs(t.v) : (Math.abs(dx) < 0.8 ? 0 : 99);
+        if (eta < 1.6 || Math.abs(dx) < 0.8) { o.y = o.y > 0 && endY - p.y < 0.75 ? -1 : 0; break; }
+      }
+      return;
+    }
+    // 跳んでいる間は跳んだ向きを保つ（空中で止まると跳び越した物の上へ落ちる）
+    if (p.state === 'air') { if (this.airDir) o.x = this.airDir; return; }
+    this.airDir = 0;
+    if (p.state !== 'ground') return;
+    const vp = o.x * 3.0;
+    for (const t of this.threats(g)) {
+      if (t.ladder || t.fall) continue;
+      if (Math.abs(t.y - p.y) > 0.45) continue;
+      const dx = t.x - p.x, rel = t.v - vp;           // 近づく速さ（dx の符号と逆向きなら近づく）
+      const closing = -Math.sign(dx) * rel;
+      if (Math.abs(dx) < 0.55) continue;               // もう間に合わない・重なり（無敵中など）
+      // 空中にいる約 0.79 秒の真ん中で真上を通るように、近づく速さから跳ぶ距離を決める
+      const lead = t.crate ? Math.max(0.75, Math.max(0, closing) * 0.395 + 0.2) : 0.75 + Math.max(0, closing) * 0.17;   // 木箱（遅い）は滞空の真ん中で越える
+      if (closing > 0.3 && Math.abs(dx) < lead) { o.jump = true; if (!o.x) o.x = Math.sign(dx); this.airDir = o.x; }
+      else if (closing <= 0.3 && Math.abs(dx) < 1.0 && Math.sign(dx) === Math.sign(o.x)) { o.jump = true; this.airDir = o.x; }   // 止まっている物・同じ向きの物は跳び越して進む
+    }
+    // 蒸気: 噴いている・予告中の噴き出し口の手前では待つ
+    for (const v of g.stage.vents || []) {
+      const s = ventState(g, v), vy = g.stage.byId[v.plat].y0;
+      if (Math.abs(vy - p.y) > 0.3) continue;
+      const dx = v.x - p.x;
+      if (Math.sign(dx) === Math.sign(o.x) && Math.abs(dx) < 1.3 && (s.state !== 'off' || s.k > 0.7)) { o.x = 0; o.jump = false; }
+    }
+    // はしご: 樽がはしごを下りている・上端に近いときは登り始めない
+    if (o.y > 0 && p.state === 'ground') {
+      for (const b of g.barrels) if ((b.state === 'ladder' && Math.abs(b.x - p.x) < 0.5) || (b.state === 'roll' && b.y > p.y + 1 && b.y < p.y + 3.2 && Math.abs(b.x - p.x) < 4 && Math.sign(p.x - b.x) === Math.sign(b.dir || 0))) { o.y = 0; }
+    }
+  }
+  plan(g) {
     const p = g.player, o = { x: 0, y: 0, jump: false, act: false, grab: false };
     const c = this.route[this.i];
     this.t += 1 / 60;
-    if (!c || g.phase !== 'play') return this.edge(o);
+    if (!c || g.phase !== 'play') return o;
     const [cmd, a, b, d, e] = c;
     if (cmd === 'walk') {
-      if (p.state !== 'ground') { return this.edge(o); }
+      if (p.state !== 'ground') { return o; }
       const dx = a - p.x;
       if (Math.abs(dx) < 0.06) this.next(); else o.x = Math.sign(dx) * Math.min(1, Math.abs(dx) * 4 + 0.3);
     } else if (cmd === 'climb') {
@@ -33,7 +88,7 @@ export class Bot {
       else { o.y = a; if (p.state === 'ground') this.next(); }
     } else if (cmd === 'runJump') {
       if (this.phase === 0) {
-        if (p.state !== 'ground') return this.edge(o);
+        if (p.state !== 'ground') return o;
         o.x = a;
         if ((a > 0 && p.x >= b - 0.2) || (a < 0 && p.x <= b + 0.2)) { o.jump = true; this.phase = 1; }
       } else { o.x = a; if (p.state === 'ground' && this.t > 0.2) this.next(); }
@@ -69,7 +124,7 @@ export class Bot {
     } else if (cmd === 'wait') {
       if (this.t >= a) this.next();
     }
-    return this.edge(o);
+    return o;
   }
   edge(o) {
     o.jumpPressed = o.jump && !this.prevJump; o.actPressed = o.act && !this.prevAct; o.grabPressed = false;

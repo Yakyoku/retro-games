@@ -245,3 +245,21 @@ test('すべてのはしごが上下の足場をつなぎ、必須の跳躍は�
     }
   }
 });
+
+test('危険ありでも、危険をよける自動プレイ（入力だけ）が やさしい で全 4 面をクリアできる（20 回のうち 1 回以上）', () => {
+  for (const st of STAGES) {
+    let ok = 0;
+    for (let seed = 1; seed <= 20 && !ok; seed++) {
+      const g = createGame({ stage: st.index, difficulty: 'easy', seed: seed * 7919 }); g.lives = 99;
+      let bot = new Bot(ROUTES[st.id], { dodge: true }), misses = 0;
+      for (let i = 0; i < 60 * 260; i++) {
+        step(g, bot.input(g));
+        if (g.events.some((e) => e.type === 'miss')) misses++;
+        if (g.events.some((e) => e.type === 'respawn')) bot = new Bot(ROUTES[st.id], { dodge: true });
+        if (['clear', 'rescue'].includes(g.phase)) break;
+      }
+      if (['clear', 'rescue'].includes(g.phase) && misses <= 2) ok++;
+    }
+    assert.ok(ok > 0, `${st.name}: 危険ありで通せなかった`);
+  }
+});

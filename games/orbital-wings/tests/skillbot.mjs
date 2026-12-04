@@ -1,0 +1,97 @@
+// 弾・敵・地形を先読みして避ける自動操縦（難易度の測定用。「慣れた人」の目安であって人の代わりではない）
+// 使い方: node tests/skillbot.mjs [seed 数]  → 難易度別・面別のミス数とクリア時間を出す
+import { Game } from '../shared/game.js';
+import { TICK, VIEW_W, VIEW_H, PLAYER, GAUGE } from '../shared/config.js';
+
+const DIRS = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [.7, .7], [.7, -.7], [-.7, .7], [-.7, -.7]];
+const H = 26, MARGIN = 0.22;
+
+export function makeSkillBot() {
+  const prev = new Map();   // 敵の前 tick の位置（速度の推定）
+  let want = null;
+  return function skillInput(g) {
+    const p = g.player, sp = g.speed * TICK, cv = (g.scrollV || 0) * TICK;
+    // 危険物: [x, y, vx, vy, r]
+    const D = [];
+    for (const b of g.ebullets) if (!b.dead && Math.abs(b.z - p.z) < 1.2) D.push([b.x, b.y, b.vx, b.vy, b.r + (b.len ? 0.25 : 0)]);
+    const seen = new Set();
+    for (const e of g.enemies) {
+      if (e.dead || e.ghost) continue;
+      let i = 0;
+      for (const h of g.hitboxes(e)) {
+        const key = e.id + ':' + (i++); seen.add(key);
+        const q = prev.get(key); const vx = q ? h[0] - q[0] : 0, vy = q ? h[1] - q[1] : 0;
+        prev.set(key, [h[0], h[1]]);
+        if (!(h[5] & 2)) continue;
+        if (Math.abs(h[0] - p.x) > 12) continue;
+        D.push([h[0], h[1], Math.abs(vx) < 1 ? vx : 0, Math.abs(vy) < 1 ? vy : 0, h[3]]);
+      }
+    }
+    for (const k of prev.keys()) if (!seen.has(k)) prev.delete(k);
+    // 狙い: いちばん近い倒せる敵の高さ（ボスなら開いている部位）
+    let ty = 9, best = 1e9;
+    if (g.boss && !g.boss.dead) {
+      for (const q of g.boss.parts) { if (!q.alive || q.armor || q.maxHp <= 0 || q.vis === false) continue; if (q.guard && q.guard(g.boss)) continue; const d = Math.abs(q.y - p.y) + (q.isOpen && !q.isOpen(g.boss) ? 3 : 0); if (d < best) { best = d; ty = q.y; } }
+    } else for (const e of g.enemies) { if (e.dead || e.ghost || e.armor || e.x < p.x + 1) continue; const d = (e.x - p.x) * 0.5 + Math.abs(e.y - p.y); if (d < best) { best = d; ty = e.y; } }
+    const tx = g.camX + (g.boss ? 5.5 : 6.5);
+    // 候補の動きを H tick 先まで試し、最初にぶつかる時刻が遅いものを選ぶ
+    let pick = DIRS[0], pickScore = -1e9;
+    for (const d of DIRS) {
+      let x = p.x, y = p.y, cam = g.camX, hitAt = H + 1, near = 9;
+      for (let k = 1; k <= H; k++) {
+        cam += cv;
+        // 後半は止まる（行き止まりに突っ込まない）
+        const mv = k <= 14 ? 1 : 0;
+        x = Math.max(cam + 0.9, Math.min(cam + VIEW_W - 1.3, x + d[0] * sp * mv)); y = Math.max(0.5, Math.min(VIEW_H - 0.6, y + d[1] * sp * mv));
+        let bad = false;
+        for (const ox of [-0.55, 0, 0.6]) if (g.solidAt(x + ox, y, PLAYER.radius + MARGIN, p.z)) { bad = true; break; }
+        if (!bad) for (const q of D) { const dx = q[0] + q[2] * k - x, dy = q[1] + q[3] * k - y, r = q[4] + PLAYER.radius + MARGIN; const dd = dx * dx + dy * dy; if (dd < r * r) { bad = true; break; } const m = Math.sqrt(dd) - r; if (m < near) near = m; }
+        if (bad) { hitAt = k; break; }
+      }
+      // 先の地形: 進行方向 8u 先まで、今の高さが通れるか（早めに隙間へ寄る）
+      let ahead = 0; for (let a = 1; a <= 8; a += 1) if (g.solidAt(x + a, y, PLAYER.radius + 0.5, p.z)) { ahead = 9 - a; break; }
+      const score = hitAt * 100 + Math.min(near, 1.5) * 20 - ahead * 12 - Math.abs(y - ty) * 3 - Math.abs(x - tx) * 1.5 - (d === want ? -2 : 0);
+      if (score > pickScore) { pickScore = score; pick = d; }
+    }
+    want = pick;
+    // 装備: 速度 2 → ミサイル → オプション → レーザー → オプション… → シールド（切れたら張り直す）
+    let power = false; const pw = g.power, name = GAUGE[pw.sel];
+    if (pw.sel >= 0 && g.canAcquire().ok) {
+      if (name === 'SPEED') power = pw.speed < 2;
+      else if (name === 'MISSILE') power = pw.speed >= 2;
+      else if (name === 'OPTION') power = pw.missile;
+      else if (name === 'LASER') power = pw.options >= 1;
+      else if (name === 'SHIELD') power = pw.options >= 2;
+    }
+    return { mx: pick[0], my: pick[1], mz: 0, fire: true, power };
+  };
+}
+
+// 1 面を通しで測る。本編と同じ条件（装備なしで開始、残機は数えるだけ）
+export function runStage(stage, difficulty, seed, maxMin = 9) {
+  const g = new Game({ stage, difficulty, lives: 99, mode: 'practice', seed });
+  const bot = makeSkillBot(); let n = 0, bossStart = -1; const causes = {};
+  while (!g.bossDone && n < 3600 * maxMin) {
+    g.tick(bot(g)); n++;
+    if (g.boss && bossStart < 0) bossStart = n;
+    for (const e of g.drainEvents()) if (e.t === 'die') causes[e.why] = (causes[e.why] || 0) + 1;
+  }
+  return { done: !!g.bossDone, deaths: g.stats.deaths, sec: Math.round(n / 60), bossSec: bossStart < 0 ? null : Math.round((n - bossStart) / 60), causes };
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const seeds = Array.from({ length: +(process.argv[2] || 3) }, (_, i) => 11 + i * 7);
+  const out = {};
+  for (const diff of ['easy', 'normal', 'arcade']) {
+    const row = [];
+    for (let st = 1; st <= 7; st++) {
+      const rs = seeds.map((s) => runStage(st, diff, s));
+      const avg = (f) => Math.round(rs.reduce((a, r) => a + f(r), 0) / rs.length * 10) / 10;
+      const c = {}; for (const r of rs) for (const k in r.causes) c[k] = (c[k] || 0) + r.causes[k];
+      const cell = { clear: rs.filter((r) => r.done).length + '/' + rs.length, deaths: avg((r) => r.deaths), bossSec: avg((r) => r.bossSec || 0), causes: c };
+      row.push(cell); console.log(diff.padEnd(7), 'stage', st, JSON.stringify(cell));
+    }
+    out[diff] = row;
+  }
+  if (process.argv[3]) (await import('node:fs')).writeFileSync(process.argv[3], JSON.stringify(out, null, 1));
+}

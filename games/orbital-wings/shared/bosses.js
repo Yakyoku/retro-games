@@ -86,8 +86,8 @@ export const BOSS = {
         part('hullT', 0.6, 2.0, 1.5, { armor: true }), part('hullB', 0.6, -2.0, 1.5, { armor: true }),
         part('hullM', 1.8, 0, 1.3, { armor: true }),
         part('wingT', 2.2, 3.6, 1.0, { armor: true }), part('wingB', 2.2, -3.6, 1.0, { armor: true }),
-        part('plate', -2.0, 0, 0.62, { hp: 4, score: 200 }), part('plate', -1.4, 0, 0.62, { hp: 4, score: 200 }), part('plate', -0.8, 0, 0.62, { hp: 4, score: 200 }),
-        part('core', -0.15, 0, 0.7, { hp: 16, weak: true, core: true }),
+        part('plate', -2.0, 0, 0.62, { hp: 8, score: 200 }), part('plate', -1.4, 0, 0.62, { hp: 8, score: 200 }), part('plate', -0.8, 0, 0.62, { hp: 8, score: 200 }),
+        part('core', -0.15, 0, 0.7, { hp: 64, weak: true, core: true }),
       ];
       const core = e.parts[8];
       core.isOpen = (b) => b.parts.slice(5, 8).every((q) => !q.alive);
@@ -126,7 +126,7 @@ export const BOSS = {
         part('jawT', -0.4, 2.2, 1.6, { armor: true }), part('jawT2', 1.4, 2.6, 1.6, { armor: true }),
         part('jawB', -0.4, -2.2, 1.6, { armor: true }), part('jawB2', 1.4, -2.6, 1.6, { armor: true }),
         part('pillarT', 2.6, 5.4, 1.4, { armor: true }), part('pillarB', 2.6, -5.4, 1.4, { armor: true }),
-        part('eye', 0.2, 0, 0.95, { hp: 26, weak: true, core: true }),
+        part('eye', 0.2, 0, 0.95, { hp: 40, weak: true, core: true }),
       ];
       e.parts[6].isOpen = (b) => b.open > 0.6;
     },
@@ -175,7 +175,7 @@ export const BOSS = {
       e.parts = [
         part('crown', 0.9, 2.8, 2.2, { armor: true }), part('face', 0.6, 0.2, 2.4, { armor: true }),
         part('chin', 0.6, -2.7, 1.9, { armor: true }), part('back', 3.0, 0.5, 2.6, { armor: true }),
-        part('mouth', -1.75, -1.2, 0.85, { hp: 32, weak: true, core: true }),
+        part('mouth', -1.75, -1.2, 0.85, { hp: 15, weak: true, core: true }),
       ];
       e.parts[4].isOpen = (b) => b.mouth > 0.6;
     },
@@ -217,7 +217,7 @@ export const BOSS = {
       e.st = 'enter'; e.stT = 0; e.shutter = 0; e.clampY = VIEW_H / 2; e.armExt = 0; e.armX = 14;
       e.parts = [
         part('body', 1.6, 0, 1.6, { armor: true }), part('bodyT', 1.2, 1.9, 1.1, { armor: true }), part('bodyB', 1.2, -1.9, 1.1, { armor: true }),
-        part('core', -0.4, 0, 0.75, { hp: 30, weak: true, core: true }),
+        part('core', -0.4, 0, 0.75, { hp: 15, weak: true, core: true }),
       ];
       e.parts[3].isOpen = (b) => b.shutter > 0.6;
       // 腕（画面の中ほどで上下から閉じる柱）。free=true で位置を自前で計算
@@ -277,14 +277,14 @@ export const BOSS = {
       e.st = 'enter'; e.stT = 0; e.eye = 0; e.pulse = 0;
       e.parts = [
         part('brain', 0.8, 0, 2.5, { armor: true }), part('lobeT', 1.6, 2.2, 1.6, { armor: true }), part('lobeB', 1.6, -2.2, 1.6, { armor: true }),
-        part('eye', -1.4, 0, 0.9, { hp: 30, weak: true, core: true }),
+        part('eye', -1.4, 0, 0.9, { hp: 8, weak: true, core: true }),
       ];
       e.parts[3].isOpen = (b) => b.eye > 0.6;
       e.arms = [];
       for (const [base, oy] of [[2.3, 2.4], [Math.PI, 0], [-2.3, -2.4]]) {
         const arm = { base, oy, segs: [] };
         for (let i = 0; i < 8; i++) { const q = part('seg', 0, 0, 0.5 - i * 0.025, { armor: true }); q.free = true; arm.segs.push(q); e.parts.push(q); }
-        const tip = part('tip', 0, 0, 0.62, { hp: 10, score: SCORE.medium }); tip.free = true; arm.tip = tip; e.parts.push(tip);
+        const tip = part('tip', 0, 0, 0.62, { hp: 6, score: SCORE.medium }); tip.free = true; arm.tip = tip; e.parts.push(tip);
         e.arms.push(arm);
       }
     },
@@ -374,10 +374,10 @@ export const BOSS = {
       e.st = 'enter'; e.stT = 0; e.phase = 1; e.rot = 0; e.charge = 0;
       e.parts = [
         part('wall', 2.4, 0, 2.4, { armor: true }), part('wallT', 2.4, 4.4, 2.0, { armor: true }), part('wallB', 2.4, -4.4, 2.0, { armor: true }),
-        part('gun', -0.4, 5.6, 0.85, { hp: 10, score: SCORE.medium }), part('gun', -0.4, 2.2, 0.85, { hp: 10, score: SCORE.medium }),
-        part('gun', -0.4, -2.2, 0.85, { hp: 10, score: SCORE.medium }), part('gun', -0.4, -5.6, 0.85, { hp: 10, score: SCORE.medium }),
-        part('core', 0.4, 0, 1.0, { hp: 30 }),
-        part('heart', 0.4, 0, 0.85, { hp: 26, core: true }),
+        part('gun', -0.4, 5.6, 0.85, { hp: 6, score: SCORE.medium }), part('gun', -0.4, 2.2, 0.85, { hp: 6, score: SCORE.medium }),
+        part('gun', -0.4, -2.2, 0.85, { hp: 6, score: SCORE.medium }), part('gun', -0.4, -5.6, 0.85, { hp: 6, score: SCORE.medium }),
+        part('core', 0.4, 0, 1.0, { hp: 16 }),
+        part('heart', 0.4, 0, 0.85, { hp: 14, core: true }),
       ];
       e.parts[7].guard = (b) => b.phase < 2;
       e.parts[8].vis = false;

@@ -289,6 +289,19 @@ add('bombburst', [0, 1, 2, 3].map(bombBurst), 20);
 function spark(f) { const c = new Canvas(7, 7); c.line(0, 3, 6, 3, f ? GOLD : '#ffffff'); c.line(3, 0, 3, 6, f ? GOLD : '#ffffff'); return c; }
 add('spark', [spark(0), spark(1)], 20);
 
+// ---- 守り手の瞳（描画側で自機の方向へずらして重ねる）と、画面に入った時の召喚の紋 ----
+function pupil() { const c = new Canvas(3, 3); c.rect(0, 0, 3, 3, '#062022'); c.set(1, 1, '#0b3a3c'); c.set(0, 0, EYE[3]); return c; }
+add('pupil', [pupil()]);
+function summon(f) {   // 金の古代紋の輪が開いて消える 5 枚（輪の内側に 8 つの刻み）
+  const c = new Canvas(24, 24), r = 4 + f * 2.2, a = 1 - f / 5;
+  const col = f < 2 ? '#fff3b0' : f < 4 ? GOLD : '#a07020';
+  c.ring(12, 12, r - 0.9, r + 0.4, col);
+  for (let k = 0; k < 8; k++) { const t = k * Math.PI / 4 + f * 0.25; c.set(12 + Math.cos(t) * (r - 2.2), 12 + Math.sin(t) * (r - 2.2), f < 3 ? EYE[2] : EYE[1]); }
+  if (f === 0) c.circle(12, 12, 2.5, '#ffffff');
+  return c;
+}
+add('summon', [0, 1, 2, 3, 4].map(summon), 18);
+
 // ---- 敵ごとの撃破アニメ（その敵自身の絵から作る 6 枚）----
 // 0: 眼が大きく見開いて白く光る / 1: 青緑の閃光 / 2〜5: 体が割れて破片が外へ散り、縁が赤く焼けて消える
 // 割れ方は敵ごとに違う：ヤツカド（heavy）は装甲 4 枚、ワカン（arc）は輪が 6 片にほどける、ほかは左右 2 つ

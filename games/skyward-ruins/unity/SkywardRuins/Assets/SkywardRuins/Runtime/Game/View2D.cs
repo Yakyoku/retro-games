@@ -16,6 +16,20 @@ namespace SkywardRuins
         readonly List<SpriteRenderer> used = new List<SpriteRenderer>();
         class Fx { public SpriteSet set; public Vector2 pos; public bool ground; public float t0, scale; public int order; }
         readonly List<Fx> fx = new List<Fx>();
+        readonly HashSet<int> summoned = new HashSet<int>();
+
+        /// <summary>ドット絵の眼の中心（スプライト中心からのずれ、+y が上）と、瞳が動ける半径。</summary>
+        static bool EyeOffset(SpawnKind k, out Vector2 o, out float r)
+        {
+            switch (k)
+            {
+                case SpawnKind.Dart: o = new Vector2(0, -0.9f); r = 0.8f; return true;
+                case SpawnKind.Seeker: o = new Vector2(0, -0.5f); r = 1.2f; return true;
+                case SpawnKind.Crosser: case SpawnKind.Sniper: case SpawnKind.Arc: o = Vector2.zero; r = 1.0f; return true;
+                case SpawnKind.Heavy: o = Vector2.zero; r = 1.8f; return true;
+            }
+            o = Vector2.zero; r = 0; return false;
+        }
         float shake; MaterialPropertyBlock mpb;
         static readonly int FlashId = Shader.PropertyToID("_Flash");
 
@@ -42,7 +56,7 @@ namespace SkywardRuins
         public override void Clear()
         {
             foreach (var s in used) { s.gameObject.SetActive(false); pool.Push(s); }
-            used.Clear(); fx.Clear();
+            used.Clear(); fx.Clear(); summoned.Clear();
         }
 
         SpriteRenderer Get(string set, int frame, Vector2 p, int order, float rotDeg = 0, float alpha = 1, float flash = 0)
@@ -125,6 +139,14 @@ namespace SkywardRuins
                 var p = Pos(a.uid, a.pos); var ss = db.Sprite(SpriteName(a.kind));
                 int fr = a.kind == SpawnKind.Shard ? (int)(a.spin * 2.5f) % 8 : (a.tele > 0 ? 1 : FrameAt(ss, time));
                 Get(SpriteName(a.kind), fr, p, 6);
+                // 画面に入った瞬間：金の召喚の紋（遺跡が守り手を呼び出す）
+                if (!summoned.Contains(a.uid) && p.y < H - 6 && p.x > 4 && p.x < sim.T.fieldW - 4) { summoned.Add(a.uid); if (a.kind != SpawnKind.Shard) AddFx("summon", p, false, 5); }
+                // 守り手の瞳：自機の方向へ最大 1.4px ずらして重ねる（まばたきで閉じている間は描かない）
+                if (EyeOffset(a.kind, out var eo, out float er) && fr % 4 != 2)
+                {
+                    var eye = p + eo; var d = pp - eye; float m = d.magnitude; var look = m > 0.01f ? d / m * Mathf.Min(er, 1.4f) : Vector2.zero;
+                    Get("pupil", 0, eye + look, 7);
+                }
             }
             foreach (var s in sim.Shots) Get("shot", 0, new Vector2(s.pos.x, s.pos.y), 7);
             if (sim.State == SimState.Playing)

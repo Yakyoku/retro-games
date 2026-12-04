@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="generator" content="Claude Code">
+<title>ツイン・ガーデン 進捗</title>
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<script src="/shared/error-overlay.js"></script>
+<style>
+  :root { --bg: #0d1712; --card: #15241c; --ink: #f2efe4; --muted: #a9b8ad; --line: #2b4234; --low: #ff8a7a; --mid: #ffd36b; --high: #7fe0a0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", system-ui, sans-serif; line-height: 1.7; }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 60px; }
+  h1 { margin: 0; font-size: clamp(24px, 4vw, 36px); }
+  .sub { color: var(--muted); margin: 4px 0 20px; font-size: 14px; }
+  .total { display: flex; gap: 16px; flex-wrap: wrap; align-items: baseline; margin-bottom: 20px; }
+  .total b { font-size: 40px; }
+  table { width: 100%; border-collapse: collapse; background: var(--card); border-radius: 12px; overflow: hidden; }
+  th, td { padding: 12px; border-bottom: 1px solid var(--line); vertical-align: top; text-align: left; font-size: 15px; }
+  th { background: #1c3125; font-weight: 700; white-space: nowrap; }
+  td.s { font-size: 26px; font-weight: 800; text-align: center; white-space: nowrap; }
+  .bar { height: 6px; border-radius: 3px; background: #24382c; margin-top: 4px; }
+  .bar i { display: block; height: 100%; border-radius: 3px; }
+  h2 { margin: 32px 0 10px; font-size: 20px; }
+  ul { padding-left: 1.3em; } li { margin: 6px 0; }
+  .note { color: var(--muted); font-size: 13px; }
+  .hist td { font-size: 13px; }
+  footer { margin-top: 40px; color: var(--muted); font-size: 12px; }
+  @media (max-width: 720px) { table, thead, tbody, tr, th, td { display: block; } thead { display: none; } tr { border-bottom: 2px solid var(--line); } td { border: 0; padding: 6px 12px; } td.s { text-align: left; } td::before { content: attr(data-l); display: block; color: var(--muted); font-size: 12px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>ツイン・ガーデン　進捗</h1>
+  <p class="sub" id="meta">読み込み中…</p>
+  <div class="total" id="total"></div>
+  <table>
+    <thead><tr><th>観点</th><th>点数</th><th>理由</th><th>10 点に上げる具体策</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <h2>週末の実機確認（Claude だけでは確かめられないこと）</h2>
+  <ul id="weekend"></ul>
+  <h2>採点の履歴</h2>
+  <table class="hist"><thead id="hh"></thead><tbody id="hist"></tbody></table>
+  <p class="note" id="method"></p>
+  <footer>MADE WITH CLAUDE — このページは Claude（Claude Code）が自己採点して更新しています。採点は厳しめです。　<a href="/" style="color:#9fd">ゲームへ</a></footer>
+</main>
+<script>
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const col = (s) => (s >= 9 ? 'var(--high)' : s >= 6 ? 'var(--mid)' : 'var(--low)');
+  fetch('/progress.json', { cache: 'no-store' }).then((r) => r.json()).then((d) => {
+    const sum = d.axes.reduce((a, x) => a + x.score, 0), max = d.axes.length * 10;
+    document.getElementById('meta').textContent = `最終更新 ${new Date(d.updated).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' })}（日本時間）・観点 ${d.axes.length} 個・各 10 点満点`;
+    document.getElementById('total').innerHTML = `<b>${sum}</b><span>／ ${max} 点</span><span class="note">いちばん低い観点から 1 つずつ直しています</span>`;
+    document.getElementById('rows').innerHTML = d.axes.map((a) => `<tr><td data-l="観点"><b>${esc(a.name)}</b></td><td class="s" data-l="点数" style="color:${col(a.score)}">${a.score}<div class="bar"><i style="width:${a.score * 10}%;background:${col(a.score)}"></i></div></td><td data-l="理由">${esc(a.why)}</td><td data-l="10 点に上げる具体策">${esc(a.plan)}</td></tr>`).join('');
+    document.getElementById('weekend').innerHTML = d.weekend.map((w) => `<li>${esc(w)}</li>`).join('');
+    document.getElementById('hh').innerHTML = `<tr><th>日時（日本時間）</th><th>内容</th>${d.axes.map((a) => `<th>${esc(a.name.replace(/（.*）/, ''))}</th>`).join('')}</tr>`;
+    document.getElementById('hist').innerHTML = d.history.slice().reverse().map((h) => `<tr><td>${new Date(h.at).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' })}</td><td>${esc(h.note)}</td>${d.axes.map((a) => `<td>${h.scores[a.id] ?? ''}</td>`).join('')}</tr>`).join('');
+    document.getElementById('method').textContent = '採点の方法: ' + d.method;
+  }).catch((e) => { document.getElementById('meta').textContent = '読み込めませんでした: ' + e.message; });
+</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+# PROGRESS_LOOP — 30 分ごとの自己改善（定期実行で毎回この手順）
+
+この作品は Claude（Claude Code のクラウドセッション）で制作しました。進捗ページ: `progress.html`（データは `progress.json`）。
+
+## 毎回の手順
+1. `cd /home/user/retro-games && git pull --rebase origin main`（他作品のセッションも push する）。`node_modules` が無ければ `npm ci`
+2. `progress.json` を読み、**いちばん低い観点を 1 つ**選ぶ（同点なら表の上から）。ただし「週末待ち」の観点（下記の上限に達しているもの）は飛ばす
+3. その観点の「10 点に上げる具体策」から、1 回（30 分）で終わる改善を 1 つだけ選んで実装する。`games/twin-garden/` の外は変更しない。ゲームのルール・判定を変えたら試験も足す
+4. 確かめる: 作品フォルダで `node --test tests/*.test.js` と `node tools/check.js`（どちらも合格が必須）。
+   `VARIANT=all node tools/build.js && IWER_JS=<scratchpad>/iwer/node_modules/iwer/build/iwer.min.js node tools/eval-shots.mjs <scratchpad>/evalN` で実際に操作して撮影し、変えた場面の画像を自分の目で見る（IWER が無ければ scratchpad で `npm i iwer@2`）
+5. 採点し直す（厳しめ。全観点を見直してよい。改善が画面で確かめられないなら点を上げない）。`progress.json` の `score`・`why`・`plan`・`updated` を更新し、`history` に 1 行足す
+6. `CLAUDE.md` の判断ログに 1 行。コミットして `git push origin HEAD:claude/dazzling-cray-sfcy32` と `git push origin HEAD:main`（失敗したら pull --rebase して再試行）
+7. **公開（Netlify）は日本時間 17:00〜17:59 の回だけ**、かつ各サイト 1 日 1 回まで（`progress.json` の `lastDeploy` に日付を記録して判定）。それ以外の時間は GitHub への push まで。公開したら実 URL で起動とエラーなしを確かめる
+8. 全観点が 10 点（週末待ちの観点は上限）になったら、定期実行 2 本を削除して止め、その旨を報告する
+
+## 週末待ちの観点（Claude だけでは 10 点にできない）
+- 「音」は耳で聞かないと評価できないため、Claude だけの改善では **8 点を上限**とする。週末の試聴の結果を受けて 9〜10 点を付ける
+- ほかの観点も、残りが実機（Quest 3・iPad）や子どもの反応でしか確かめられない項目だけになったら、`progress.json` の該当観点に `"waitWeekend": true` を付けて飛ばす
+
+## 定期実行
+- 1 時間ごとが最短間隔のため、30 分ずらした 2 本（日本時間の毎時 07 分と 37 分）でこのセッションを起こす。ID は CLAUDE.md に記録

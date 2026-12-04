@@ -223,6 +223,7 @@ class App {
     $('#hud-stage').textContent = g.def.ja;
     this.banner(practice ? '練習壁' : g.def.ja, practice ? '左右の手を交互に。窓と落下物を体験しよう' : 'スタート！');
     if (practice) this.audio.say(this.vr && this.settings.vrControl === 'direct' ? '窓枠に手を近づけて、グリップを握ってつかみます。つかんだ手を下へ引くと体が上がります。' : '左右の手を交互に上へ伸ばして登ります。片手は必ず窓枠をつかんでおきましょう。', this.settings.guideRate);
+    this.coachStart(practice && !this.vr);
     if (this.vr) this.positionRigForStart();
   }
   reloadStageVisual() { this.world.setQuality(this.pickQuality(this.vr)); this.world.setStage(this.game || this.attract); if (this.vr) this.attachVRBits(); }
@@ -392,6 +393,7 @@ class App {
     const g = this.game, A = this.audio, b = g.b;
     const wpos = (i) => { const w = b.windows[i]; return { x: w.x, y: w.y + WIN.y0 + 0.7, z: 0 }; };
     for (const e of evs) {
+      this.coachEvent(e);
       switch (e.type) {
         case 'reach': this.world.climber?.impulse('reach', e.side); A.play('reach', { pos: handPos(g, e.side), gain: 0.7 }); break;
         case 'grab': this.world.climber?.impulse('grab', e.side); A.play('grab', { pos: handPos(g, e.side), kind: g.b.holds[e.hold]?.kind }); this.haptic(e.side, 0.35, 30); if (Math.random() < 0.12 && g.climber.hands[e.side].y > 3) A.play('yoisho', { minGap: 3 }); break;
@@ -427,6 +429,25 @@ class App {
   toastOnce(msg, key) { if (this.toasted === key) return; this.toasted = key; this.toast(msg); setTimeout(() => { if (this.toasted === key) this.toasted = null; }, 6000); }
   popCombo(e) { const el = $('#combo-pop'); el.textContent = `コンボ ×${e.n}  +${e.pts}`; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }
   // 上から来る落下物の目印: その列の画面上の位置に「▼ 上から！」を出す（投げる住人が画面の外でも気づける）
+  /* 練習壁の案内: 読まなくても、1 手ずつやってみて覚えられるように（通常画面のみ） */
+  coachStart(on) { this.coach = on ? { step: 0, n: 0, shown: -1, doneT: 0 } : null; const el = $('#coach'); if (el) { el.hidden = !on; el.classList.remove('done'); } if (on) this.coachDraw(); }
+  coachText(step) {
+    const k = this.controlKind(), L = k === 'flat-pad' ? '左スティックを上へたおして、もどす' : k === 'flat-touch' ? '画面の左がわを上へなぞって、はなす' : 'W キーを押して、はなす';
+    const R = k === 'flat-pad' ? '右スティックを上へたおして、もどす' : k === 'flat-touch' ? '画面の右がわを上へなぞって、はなす' : '↑ キーを押して、はなす';
+    const side = k === 'flat-pad' ? 'スティックを横へたおすと、となりの列へ手が出ます' : k === 'flat-touch' ? '横へなぞると、となりの列へ手が出ます' : 'A・D（左手）と ←・→（右手）で、となりの列へ手が出ます';
+    return [['1 / 5', '左手を上へのばそう', L], ['2 / 5', '次は右手を上へ', R], ['3 / 5', '左・右・左…と交互に登ろう', '3 回つづくとコンボで得点アップ（あと ' + Math.max(0, 4 - this.coach.n) + ' 手）'],
+      ['4 / 5', '赤い帯の窓と「▼」の列はよけよう', side + '（あと ' + Math.max(0, 4 - this.coach.n) + ' 手）'], ['5 / 5', 'そのまま屋上まで登ろう！', '青い丸＝左手、オレンジの丸＝右手の行き先です'], ['OK!', 'できました！', 'あとは屋上まで']][step];
+  }
+  coachDraw() { const c = this.coach, el = $('#coach'); if (!c || !el) return; const t = this.coachText(c.step), key = c.step + ':' + c.n + ':' + this.controlKind(); if (key === c.key) return; c.key = key;
+    el.querySelector('i').textContent = t[0]; el.querySelector('b').textContent = t[1]; el.querySelector('span').textContent = t[2];
+    if (c.shown !== c.step) { c.shown = c.step; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } }
+  coachEvent(e) { const c = this.coach; if (!c || e.type !== 'grab') return; const was = c.step;
+    if (c.step === 0 && e.side === 'L') c.step = 1; else if (c.step === 1 && e.side === 'R') c.step = 2;
+    else if (c.step === 2 || c.step === 3) { if (++c.n >= 4) { c.step++; c.n = 0; } }
+    else if (c.step === 4) { if (++c.n >= 6) { c.step = 5; $('#coach').classList.add('done'); c.doneT = 4; } }
+    if (c.step !== was && c.step < 5) this.audio.play('combo', { gain: 0.5, minGap: 0.2 });
+    this.coachDraw(); }
+  coachTick(dt) { const c = this.coach; if (!c) return; this.coachDraw(); if (c.step === 5 && (c.doneT -= dt) <= 0) this.coachStart(false); }
   updateHazardHints(g) {
     const el = $('#hz-ind'); if (!el) return; if (this.vr) { el.innerHTML = ''; return; }
     const cam = this.world.camera, by = g.climber.body.y, out = [];
@@ -440,6 +461,7 @@ class App {
   }
   updateHUD(g) {
     this.updateHazardHints(g);
+    this.coachTick(1 / 60);
     const h = Math.max(0, Math.floor(g.climber.body.y - 1.45));
     $('#hud-height').textContent = `${h}m / ${Math.round(g.top)}m`;
     $('#hud-score').textContent = g.run.score.toLocaleString();

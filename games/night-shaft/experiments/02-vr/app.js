@@ -768,6 +768,7 @@ function followLazy(mesh, dist, dy, dt) {
 
 function handleEvents(evs) {
   for (const ev of evs) {
+    if (ev.type === 'zone') showMsg(`${ev.lo}〜${ev.hi}F ${ev.name}`, 3.5, '#ffd36b');
     if (ev.type === 'needDocs') showMsg(`書類があと ${ev.left} 件：${ev.floors.map((f) => f + 'F').join('・')}`, 3, '#e0414f');
     if (ev.type === 'doc') showMsg(ev.got === ev.total ? '書類をすべて回収！ 1 階の出口へ' : `書類 ${ev.got}/${ev.total}　+${ev.pts}`, 2.5, '#ffd36b');
     if (ev.type === 'kill') { const m = enemyModels.get(ev.id); spark(new THREE.Vector3(ev.x, ev.y + 1.2, m ? m.z : 0), 0xffd27a, 14); }

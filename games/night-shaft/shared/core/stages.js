@@ -7,16 +7,58 @@ export const STAGES = [
   { id: 'tutorial', name: '訓練棟', sub: 'チュートリアル', floors: 6, theme: 'training', hand: true },
   { id: 'office', name: '第1ビル オフィス棟', sub: '基本の移動と回収', floors: 30, theme: 'office', seed: 1103,
     columns: [4, 9.5, 15, 20], shaftLen: [5, 9], escP: 0.22, autoP: 0, carAtTop: 1.0, extra: 3,
-    lights: [3, 9, 12.25, 17.5, 22.5], covers: [0, 0], enemies: [0, 1], types: [0], doors: [1, 2], tune: { spawnMul: 0.75, fireCdMul: 0.9 } },
+    lights: [3, 9, 12.25, 17.5, 22.5], covers: [0, 0], enemies: [0, 1], types: [0], doors: [1, 2], tune: { spawnMul: 0.75, fireCdMul: 0.9 }, zones: ['plain', 'dark', 'cover'] },
   { id: 'lab', name: '第2ビル 研究・通信棟', sub: '乗り換えと照明', floors: 30, theme: 'lab', seed: 2207,
     columns: [3.5, 8.5, 13.5, 18.5], shaftLen: [3, 6], escP: 0.38, autoP: 0.35, carAtTop: 0.6, extra: 5,
-    lights: [1.6, 6, 11, 16, 21, 23], covers: [0, 1], enemies: [0, 2], types: [0, 0, 1], doors: [1, 3] },
+    lights: [1.6, 6, 11, 16, 21, 23], covers: [0, 1], enemies: [0, 2], types: [0, 0, 1], doors: [1, 3], zones: ['dark', 'guard', 'cover'] },
   { id: 'security', name: '第3ビル 警備棟', sub: '遮蔽物と敵の配置', floors: 30, theme: 'security', seed: 3301,
     columns: [5, 10.5, 16, 21], shaftLen: [2, 6], escP: 0.3, autoP: 0.25, carAtTop: 0.5, extra: 6,
-    lights: [2.5, 7.75, 13.25, 18.5, 23], covers: [1, 2], enemies: [1, 2], types: [0, 1, 2, 2], doors: [2, 3], tune: { spawnMul: 1.2, fireCdMul: 1.2, windupAdd: 0.1, maxAdd: -1 } },
+    lights: [2.5, 7.75, 13.25, 18.5, 23], covers: [1, 2], enemies: [1, 2], types: [0, 1, 2, 2], doors: [2, 3], tune: { spawnMul: 1.2, fireCdMul: 1.2, windupAdd: 0.1, maxAdd: -1 }, zones: ['guard', 'dark', 'cover'] },
 ];
 
 const near = (a, b, d) => Math.abs(a - b) < d;
+
+// 10 階ごとの区画（上層 21〜30・中層 11〜20・下層 1〜10）。遊び方が変わる特徴を 1 つずつ持たせる
+export const ZONE_KINDS = {
+  plain: { name: '一般フロア', hint: '' },
+  dark: { name: '停電区画', hint: '照明が半分。暗がりでは敵に見つかりにくいが、敵の姿も見えにくい' },
+  cover: { name: '資料庫区画', hint: '棚や箱が多い。遮蔽物の陰の敵は立ち上がった瞬間をねらう' },
+  guard: { name: '警備強化区画', hint: '隊員が多い。かごの中から先に撃つか、照明を落として倒そう' },
+};
+// 生成の乱数とは別の乱数で後から手を加える（背骨・書類・到達性は変えない）
+function applyZones(st, def) {
+  st.zones = [];
+  if (!def.zones) return st;
+  const N = st.floors;
+  const rng = makeRng((def.seed || 1) * 31 + 7);
+  const bands = [[21, N], [11, 20], [1, 10]];
+  bands.forEach(([lo, hi], i) => {
+    const kind = def.zones[i] || 'plain';
+    st.zones.push({ lo, hi, kind, ...ZONE_KINDS[kind] });
+    for (let g = lo; g <= hi; g++) {
+      const fl = st.floor[g];
+      st.floor[g].zone = kind;
+      if (kind === 'dark') fl.lights = fl.lights.filter((_, k) => k % 2 === 1); // 1 本おきに外す
+      if (kind === 'cover' || kind === 'guard') {
+        const pits = pitColumns(st, g);
+        const esc = st.escalators.filter((e) => e.upper === g || e.upper - 1 === g).map((e) => (e.upper === g ? e.xTop : e.xBot));
+        const taken = [...fl.doors.map((d) => d.x), ...fl.covers.map((c) => c.x), ...fl.enemies.map((e) => e.x), st.start.x, st.exit.x, 3];
+        const free = [];
+        for (let xx = 1.5; xx <= W - 1.5; xx += 0.5) {
+          if (pits.some((c) => near(c, xx, CAR_W / 2 + 0.8)) || esc.some((e) => near(e, xx, 1.8)) || taken.some((a) => near(a, xx, 1.6))) continue;
+          if (kind === 'guard' && [...pits, ...esc].some((a) => near(a, xx, 4))) continue; // 到着した瞬間に撃たれない
+          free.push(xx);
+        }
+        if (!free.length || g === N) continue;
+        if (kind === 'guard' && g % 2) continue; // 隊員の追加は 1 階おき（増やしすぎない）
+        const x = rng.pick(free);
+        if (kind === 'cover') fl.covers.push({ x, w: 0.9, h: 1.0 });
+        else fl.enemies.push({ x, type: rng.pick(def.types) });
+      }
+    }
+  });
+  return st;
+}
 
 // 柱（昇降路の列）の間の空きの中心。エスカレーターの乗り口はここに置く
 function segCenters(columns) {
@@ -223,7 +265,7 @@ export function getStage(index) {
   if (!cache.has(index)) {
     const def = STAGES[index];
     if (!def) throw new Error('no stage ' + index);
-    cache.set(index, def.hand ? tutorial() : generate(def));
+    cache.set(index, def.hand ? tutorial() : finalize(applyZones(generate(def), def)));
   }
   // 呼ぶ側が書き換えても良いよう、毎回複製を返す
   return JSON.parse(JSON.stringify(cache.get(index)));

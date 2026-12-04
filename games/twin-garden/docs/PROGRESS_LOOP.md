@@ -3,7 +3,7 @@
 この作品は Claude（Claude Code のクラウドセッション）で制作しました。進捗ページ: `progress.html`（データは `progress.json`）。
 
 ## 毎回の手順
-1. `cd /home/user/retro-games && git pull --rebase origin main`（他作品のセッションも push する）。`node_modules` が無ければ `npm ci`
+1. `cd /home/user/retro-games && git fetch origin`。作業ツリーに変更がなく、`git diff --quiet HEAD origin/main -- games/twin-garden` なら `git reset --hard origin/main` で main に合わせて始める（作業ブランチへの統合コミットを pull --rebase すると古いコミットが再生されて衝突するため）。そうでなければ `git pull --rebase origin main`。`node_modules` が無ければ `npm ci`
 2. `progress.json` を読み、**いちばん低い観点を 1 つ**選ぶ（同点なら表の上から）。ただし「週末待ち」の観点（下記の上限に達しているもの）は飛ばす
 3. その観点の「10 点に上げる具体策」から、1 回（30 分）で終わる改善を 1 つだけ選んで実装する。`games/twin-garden/` の外は変更しない。ゲームのルール・判定を変えたら試験も足す
 4. 確かめる: 作品フォルダで `node --test tests/*.test.js` と `node tools/check.js`（どちらも合格が必須）。

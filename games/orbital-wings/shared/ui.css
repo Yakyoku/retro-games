@@ -140,3 +140,6 @@ body { position: fixed; inset: 0; touch-action: none; -webkit-user-select: none;
 .menu-wrap.newhi dl.res em { display: inline-block; color: #ffd34d; animation: hipulse 0.7s ease-in-out infinite alternate; text-shadow: 0 0 0.6em #ffb300; }
 @keyframes hipulse { to { transform: scale(1.15); filter: brightness(1.4); } }
 @media (prefers-reduced-motion: reduce) { .banner b.rank, .menu-wrap.newhi dl.res em { animation: none; } }
+
+/* 面の開始タイトルと WARNING は上寄せ（中央の自機・敵弾と重ねない）。面クリアの評価だけ中央 */
+.banner.stage, .banner.warn { justify-content: flex-start; box-sizing: border-box; padding-top: calc(var(--ph) * 0.11); font-size: max(13px, calc(var(--u) * 1.75)); }

@@ -303,7 +303,7 @@ export class App {
     this.demo = null;
     this.mode = mode; this.practiceStage = stage;
     this.game = new Game({ variant: this.variant, mode, stage, difficulty, autoFire: this.settings.autoFire, seed: (Math.random() * 1e9) | 0, invincible: DEBUG && /inv/.test(location.search) });
-    this.screen = 'play'; this.paused = false; this.hitstop = 0;
+    this.screen = 'play'; this.paused = false; this.hitstop = 0; this._guided = false;
     this.setMenu(null); this.menu = null; this.el.menuWrap.hidden = true;
     this.el.hud.hidden = false;
     this.renderer.setStage?.(this.game.stage, this.game);
@@ -368,7 +368,13 @@ export class App {
           case 'explode': last.x = ev.x; last.size = ev.size; break;
           case 'bossdown': this.stop(10); this.input.rumble(0.6, 400); if (!g.debug.invincible) Save.zukanBump('boss' + g.stageNo); break;
           case 'respawn': respawned = true; break;
-          case 'gauge': this.sfx('capsule', { step: ev.sel, pan: this.panOf(g, g.player.x) }); break;
+          case 'gauge': this.sfx('capsule', { step: ev.sel, pan: this.panOf(g, g.player.x) });
+            // はじめの 3 回のプレイだけ: 最初のカプセルでゲージの使い方を案内する（使っている入力に合わせたボタン名で）
+            if (!this._guided && Save.zukan('_guide') < 3) { this._guided = true; Save.zukanBump('_guide');
+              const dv = this.input.lastDevice, xr = this.renderer.xr && this.renderer.xr.session;
+              const btn = xr ? '右コントローラーの A' : dv === 'touch' ? 'POWER ボタン' : dv === 'gamepad' ? `${this.input.padInfo.b} ボタン` : 'X キー';
+              this.toast(`カプセルを取ると下のゲージが進むよ。ほしい装備が光ったら ${btn} でパワーアップ！`, 6500); }
+            break;
           case 'stage':
             this.renderer.setStage?.(g.stage, g);
             if (!demo) { if (ev.n === 1 || g.mode === 'practice' || !this.stageRanks) this.stageRanks = []; this._st0 = { kills: g.stats.kills, deaths: g.stats.deaths, tick: g.tickN }; }
@@ -385,7 +391,7 @@ export class App {
             const s0 = this._st0 || { kills: 0, deaths: 0, tick: 0 }, miss = g.stats.deaths - s0.deaths, kills = g.stats.kills - s0.kills, sec = Math.floor((g.tickN - s0.tick) / 60);
             const rank = rankOf(miss);
             if (!demo) { (this.stageRanks || (this.stageRanks = [])).push({ n: ev.n, rank, miss, kills, sec }); if (rank === 'S') setTimeout(() => this.screen === 'play' && this.sfx('extend'), 900); }
-            this.banner(`<small>STAGE ${ev.n} CLEAR</small><b class="rank r${rank}">${rank}</b><span>${miss === 0 ? 'ノーミス！ すばらしい' : `ミス ${miss} 回`} ／ 撃墜 ${kills} ／ ${Math.floor(sec / 60)}分${String(sec % 60).padStart(2, '0')}秒</span>`, 4500, 'stage');
+            this.banner(`<small>STAGE ${ev.n} CLEAR</small><b class="rank r${rank}">${rank}</b><span>${miss === 0 ? 'ノーミス！ すばらしい' : `ミス ${miss} 回`} ／ 撃墜 ${kills} ／ ${Math.floor(sec / 60)}分${String(sec % 60).padStart(2, '0')}秒</span>`, 4500, 'clear');
             break;
           }
           case 'die': this.input.rumble(0.5, 220); this.stop(7); break;

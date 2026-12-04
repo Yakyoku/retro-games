@@ -8,7 +8,7 @@ import { compileTrack } from '../shared/audio/mml.js';
 import { FMSynth, TPQ } from '../shared/audio/synth.js';
 import { PATCHES } from '../shared/audio/patches.js';
 import { makeSamples } from '../shared/audio/pcm.js';
-import { SFX, AUDIO_EVENTS } from '../shared/audio/sfx.js';
+import { SFX, AUDIO_EVENTS, BOSS_CUE } from '../shared/audio/sfx.js';
 import { AUDIO } from '../shared/config.js';
 
 const mem = (init = {}) => { const m = new Map(Object.entries(init)); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), m }; };
@@ -75,4 +75,12 @@ test('魔物図鑑: 保存データの seen は壊れていても空のオブジ
   const { ENEMIES, BOSSES } = await import('../shared/config.js');
   assert.equal(ZUKAN.length, Object.keys(ENEMIES).length + Object.keys(BOSSES).length);
   for (const z of ZUKAN) assert.ok((z.kind === 'boss' ? BOSSES : ENEMIES)[z.type], z.type);
+});
+
+test('ボスの予備動作: core のすべての構え（〜Wind・水柱・召喚・瞬間移動）に固有の合図音がある', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../shared/core.js', import.meta.url), 'utf8');
+  const kinds = new Set([...src.matchAll(/'([a-z]+Wind)'/g)].map((m) => m[1]).concat(['ripple', 'summon', 'warpOut']));
+  for (const k of kinds) { assert.ok(BOSS_CUE[k], `${k} に合図がない`); assert.ok(SFX[BOSS_CUE[k]], `${k} → ${BOSS_CUE[k]}`); assert.notEqual(SFX[BOSS_CUE[k]].ch, 'psg', '警告音（矩形波）と同じ枠を取り合わない'); }
+  assert.ok(kinds.size >= 12);
 });

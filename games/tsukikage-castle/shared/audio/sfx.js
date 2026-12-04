@@ -60,6 +60,17 @@ export const SFX = {
   jet: pcm(2, [[0, 'pcm', 'noise', -3, 0.5]], 40),
   // ボス
   warn: sq(6, [[0, 'on', 93, 2, 0.4, 0], [5, 'off'], [9, 'on', 93, 2, 0.4, 0], [14, 'off']], 20),
+  // ボスの予備動作ごとの合図（警告音に重ねる。音を聞けば次の攻撃が分かる）
+  cueCharge: fm(6, [[0, 'on', 45, P.SFX_ROAR, 0.5, 8], [10, 'on', 47, P.SFX_ROAR, 0.5, 12], [24, 'off']], 34), // 鼻を鳴らして突進の構え
+  cueSlam: fm(6, [[0, 'on', 31, P.SFX_THUD, 0.6, 24], [36, 'off']], 46), // 地鳴りがせり上がる（叩きつけ）
+  cueSpell: fm(6, [[0, 'on', 67, P.SFX_ZAP, 0.36, 0], [5, 'on', 71, P.SFX_ZAP, 0.36, 0], [10, 'on', 74, P.SFX_ZAP, 0.36, 0], [15, 'on', 79, P.SFX_ZAP, 0.4, 40], [30, 'off']], 40), // 詠唱の上がる分散和音（弾を撃つ）
+  cueDive: fm(6, [[0, 'on', 62, P.SFX_THROW, 0.42, 36], [28, 'off']], 36), // 上昇する風切り（急降下）
+  cueFlap: pcm(6, [[0, 'pcm', 'noise', -6, 0.4], [9, 'pcm', 'noise', -4, 0.4], [18, 'pcm', 'noise', -2, 0.45]], 34), // 3 度の羽ばたき（羽根を撒く）
+  cueRipple: pcm(6, [[0, 'pcm', 'swell', 0, 0.6], [14, 'pcm', 'swell', 5, 0.45]], 40), // 泡立つ水（水柱）
+  cueBlade: fm(6, [[0, 'on', 76, P.SFX_CLANG, 0.34, 30], [4, 'on', 83, P.SFX_CLANG, 0.3, 40], [14, 'off']], 24), // 刃を返す金属音（斬撃）
+  cueSweep: fm(6, [[0, 'on', 38, P.SFX_ZAP, 0.5, -6], [40, 'off']], 50), // 低いうなり（薙ぎ払い）
+  cueSummon: fm(6, [[0, 'on', 50, P.SFX_ROAR, 0.45, 0], [12, 'on', 49, P.SFX_ROAR, 0.45, 0], [24, 'on', 48, P.SFX_ROAR, 0.5, 0], [44, 'off']], 56), // 下がっていく低い呪文（召喚）
+  cueWarp: fm(6, [[0, 'on', 84, P.SFX_ZAP, 0.36, -80], [18, 'off']], 26), // 消える音（瞬間移動）
   roar: fm(7, [[0, 'on', 36, P.SFX_ROAR, 0.75, -3], [12, 'on', 31, P.SFX_ROAR, 0.7, -2], [80, 'off']], 100),
   slash: fm(5, [[0, 'on', 60, P.SFX_THROW, 0.55, -60], [10, 'off']], 16),
   zapBig: fm(6, [[0, 'on', 55, P.SFX_ZAP, 0.5, 30], [30, 'off']], 40),
@@ -97,13 +108,18 @@ export const AUDIO_EVENTS = {
   splash: { sfx: ['splash'], throttle: 120, origin: 'added' },
   thud: { by: (e) => (e.soft ? 'thudSoft' : ['thud', 'thudRumble']), throttle: 80, origin: 'arcade' },
   jet: { sfx: ['jet'], throttle: 300, origin: 'added' },
-  bossWarn: { sfx: ['warn'], throttle: 150, origin: 'added' },
+  bossWarn: { by: (e) => ['warn', BOSS_CUE[e.kind]], throttle: 150, origin: 'added' },
   bossRoar: { sfx: ['roar'], throttle: 300, origin: 'arcade' },
   slash: { sfx: ['slash'], origin: 'arcade' },
   summon: { sfx: ['zapBig'], origin: 'arcade' },
   bossIntro: { sfx: ['gate'], origin: 'arcade' },
   tally: { sfx: ['tally'], throttle: 50, origin: 'arcade' },
   land: { sfx: [], origin: 'none' }, // 着地音は鳴らさない（当時の雰囲気を変えないため。音は用意してある）
+};
+// ボスの予備動作（core の状態名）→ 合図の音
+export const BOSS_CUE = {
+  chargeWind: 'cueCharge', slamWind: 'cueSlam', fanWind: 'cueSpell', ringWind: 'cueSpell', ballWind: 'cueSpell', waveWind: 'cueSpell',
+  diveWind: 'cueDive', featherWind: 'cueFlap', ripple: 'cueRipple', slashWind: 'cueBlade', sweepWind: 'cueSweep', summon: 'cueSummon', warpOut: 'cueWarp',
 };
 // 曲の切り替え（出来事 → 曲）
 export function songFor(evt, stageIndex) {

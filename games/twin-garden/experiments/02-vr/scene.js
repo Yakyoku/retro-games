@@ -75,6 +75,7 @@ export class Renderer3D {
 
     this.tmp = { m: new THREE.Matrix4(), q: new THREE.Quaternion(), s: new THREE.Vector3(), p: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0), d: new THREE.Vector3(), c: new THREE.Color(), cr: new THREE.Color(0xff5a62), cw: new THREE.Color(0xf6eaff), cb: new THREE.Color(0x58b0ff) };
     this.game = null; this.stageKey = '';
+    this.happy = 0; // 捕獲の直後に笑顔になる残り時間（秒）
     this.setTheme('meadow');
     this.place();
   }
@@ -182,6 +183,7 @@ export class Renderer3D {
   onEvents(ev, g) {
     for (const e of ev) {
       if (e.type === 'capture') {
+        if (e.items.length) this.happy = 0.9;
         this.fillFx(e.poly, e.items.length ? 0xfff2b0 : 0xffffff, e.items.length ? 0.6 : 0.3, 0.8);
         for (const it of e.items) {
           const col = it.kind === 'mush' ? 0xffcf6b : it.kind === 'plant' ? 0x9cff8a : it.kind === 'gem' ? new THREE.Color(MARKS[it.mark].color).getHex() : it.kind === 'chest' ? 0xffe28a : 0xff8a8a;
@@ -243,8 +245,10 @@ export class Renderer3D {
       const show = g.phase !== 'miss' || Math.floor(t * 8) % 2 === 1;
       const blink = g.invulnT > 0 && Math.floor(t * 12) % 2 === 0;
       this.red.visible = show && !blink; this.blue.visible = show && !blink;
-      this.placeActor(this.red, a, { x: g.red.x - g.red.px, y: g.red.y - g.red.py }, t, true);
-      this.placeActor(this.blue, b, { x: g.blue.x - g.blue.px, y: g.blue.y - g.blue.py }, t + 1.3, true);
+      this.happy = Math.max(0, this.happy - dt);
+      const mood = g.phase === 'miss' || g.phase === 'gameover' ? 'hurt' : this.happy > 0 || g.powerT > 0 || g.phase === 'clear' || g.phase === 'complete' ? 'happy' : 'normal';
+      this.placeActor(this.red, a, { x: g.red.x - g.red.px, y: g.red.y - g.red.py }, t, true, mood);
+      this.placeActor(this.blue, b, { x: g.blue.x - g.blue.px, y: g.blue.y - g.blue.py }, t + 1.3, true, mood);
       const pw = g.powerT > 0;
       this.auras[0].visible = this.auras[1].visible = pw;
       if (pw) { this.auras[0].position.set(a.x - 12, 0.3, a.y - 9); this.auras[1].position.set(b.x - 12, 0.3, b.y - 9); const s = 1 + 0.1 * Math.sin(t * 12); this.auras[0].scale.setScalar(s); this.auras[1].scale.setScalar(s); }
@@ -345,7 +349,7 @@ export class Renderer3D {
     this.r.render(this.scene, camera || this.camera);
   }
 
-  placeActor(o, p, v, t, live) {
+  placeActor(o, p, v, t, live, mood = 'normal') {
     o.position.set(p.x - 12, 0, p.y - 9);
     const moving = Math.hypot(v.x, v.y) > 1e-4;
     if (moving) { const want = Math.atan2(v.x, v.y); let d = want - o.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); o.rotation.y += d * 0.25; }
@@ -355,6 +359,18 @@ export class Renderer3D {
     body.position.y = bob + 0.02;
     const sq = moving ? 0.05 : 0;
     body.scale.set(1 + sq, 1 - sq, 1 + sq);
+    // 表情: まばたき（3.3 秒ごと）・笑顔（目を細め、口を大きく開ける）・ミス（目を閉じて口をへの字）
+    const u = o.userData;
+    if (u.eyes) {
+      const wink = (t % 3.3) < 0.13;
+      const ey = mood === 'hurt' ? 0.15 : wink ? 0.12 : 1;
+      for (const e of u.eyes) { e.scale.y = e.scale.x * ey; e.visible = mood !== 'happy'; e.userData.arc.visible = mood === 'happy'; } // 笑顔は ∩ の目
+      u.face.open.visible = mood === 'happy';
+      u.face.smile.visible = mood !== 'happy';
+      u.face.smile.rotation.z = mood === 'hurt' ? 0 : Math.PI; // ミスはへの字
+      for (const c of u.face.cheeks) c.visible = mood !== 'hurt';
+      if (mood === 'happy') body.position.y += Math.abs(Math.sin(t * 12)) * 0.08; // うれしくて跳ねる
+    }
   }
 
   updateRope(pts, t) {

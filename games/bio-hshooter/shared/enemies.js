@@ -242,7 +242,7 @@ export const ENEMY = {
     name: 'LAUNCH VENT', ja: '発進口', hp: 10, r: 0.8, score: 600, anchored: true, color: 'w',
     init(e) { e.cd = 30; },
     update(e, s) {
-      if (--e.cd <= 0) { e.cd = Math.round(95 / s.rank); if (e.x > 4 && e.x < FIELD_W && s.mode === 'play') { const d = spawnEnemy(s, { type: 'dart' }, 0, { x: e.x, y: e.y + (e.flip ? -0.6 : 0.6) }); d.vy = e.flip ? -9 : 9; } }
+      if (--e.cd <= 0) { e.cd = Math.round(95 / s.rank); if (e.x > 4 && e.x < FIELD_W && s.mode === 'play' && Math.abs(e.x - s.player.x) > 3) { /* 自機の真下・真上からは打ち上げない（よけようのない近さの誘導弾を避ける） */ const d = spawnEnemy(s, { type: 'dart' }, 0, { x: e.x, y: e.y + (e.flip ? -0.6 : 0.6) }); d.vy = e.flip ? -9 : 9; } }
     },
   },
   dart: {

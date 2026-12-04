@@ -123,6 +123,19 @@ export function rockLand(r, emit) {
 }
 export function rockAddKill(r, enemy) { if (!r.kills.includes(enemy)) { r.kills.push(enemy); return true; } return false; }
 
+// ---------- 緊張の高まり（2D・3D 共通） ----------
+// play 中だけ進む面の経過時間で「いそげ」、生き残り 1 体で「のこり 1 体」。敵の速さの倍率を返す
+export function tensionTick(g, dt, emit) {
+  g.playT = (g.playT || 0) + dt;
+  const hurry = g.playT >= RULES.hurryAt[g.diff.id];
+  if (hurry && !g.hurry) { g.hurry = true; emit('hurry'); }
+  const alive = g.enemies.filter((e) => e.alive).length;
+  const last = alive === 1 && g.enemies.length > 1;
+  if (last && !g.lastOne) { g.lastOne = true; emit('last-one'); }
+  g.tension = (hurry ? RULES.hurryMul : 1) * (last ? RULES.lastMul : 1);
+  return g.tension;
+}
+
 // ---------- 得点 ----------
 export function makeScore(prev = 0) { return { score: prev, dug: new Set(), extraGiven: 0 }; }
 // 新しく掘ったセルだけ 10 点（同じセルで重複しない）

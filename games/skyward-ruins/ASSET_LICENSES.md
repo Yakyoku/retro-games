@@ -6,7 +6,7 @@
 | 3D モデル 27 点 | `unity/.../Data/models.json` → Unity の Mesh | `tools/gen-models.mjs` が多面体を組み立てて生成（独自デザイン） | 同上 |
 | 地表のドット絵 | 実行時に生成 | `Core/TerrainPainter.cs`（独自の描画規則） | 同上 |
 | 地上絵 8 図案 | `Core/Stage.cs` の `StampGlyph` | 渦巻・太陽・蛇・格子・眼・鷺・迷路・車輪を線で描く独自図案 | 同上 |
-| 曲 2 曲・ジングル 3・効果音 19 | `unity/.../Audio/*.wav`, `Data/audio.json` | `tools/gen-audio.mjs` の独自シンセ（32 サンプル×4bit 波形表 3 声＋LFSR ノイズ）で作曲・合成。**原曲・原音・サンプリング素材なし** | 同上 |
+| 曲 4 曲・ジングル 3・効果音 19 | `unity/.../Audio/*.wav`, `Data/audio.json` | `tools/gen-audio.mjs` の独自シンセ（32 サンプル×4bit 波形表 3 声＋LFSR ノイズ）で作曲・合成。**原曲・原音・サンプリング素材なし** | 同上 |
 | 日本語フォント（サブセット） | `unity/.../Fonts/SkywardUI.ttf` | Noto Sans JP Medium（Google Fonts の `text=` サブセット配信で、作品で使う 582 文字のみ） | SIL Open Font License 1.1（`Fonts/OFL-NotoSansJP.txt`） |
 | WebGL テンプレート | `unity/.../Assets/WebGLTemplates/SkywardRuins/` | WebXR Export の WebXRFullView2020 テンプレートの読み込み処理を参考に独自に書き直し | WebXR Export は Apache License 2.0（`LICENSE-WebXR-Export-Apache-2.0.txt`） |
 | WebXR Export パッケージ | Packages/manifest.json（OpenUPM から取得） | De-Panther | Apache License 2.0 |

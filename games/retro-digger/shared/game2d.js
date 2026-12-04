@@ -5,7 +5,7 @@
 import { RULES, TUNE2D, DIFFICULTIES } from './config.js';
 import { parse2D, STAGES_2D } from './stages.js';
 import { makeRng, makeInflate, inflateUpdate, inflateRecovering, makePump, pumpTick, pumpDetach, pumpReset,
-  makeScore, makeRockState, rockLoosen, rockTick, rockLand, rockAddKill, scoreDig, scoreAdd, scoreExtra } from './rules.js';
+  makeScore, tensionTick, makeRockState, rockLoosen, rockTick, rockLand, rockAddKill, scoreDig, scoreAdd, scoreExtra } from './rules.js';
 
 const DV = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 const OPP = { up: 'down', down: 'up', left: 'right', right: 'left' };
@@ -43,7 +43,7 @@ function loadStage(g) {
   g.enemies = b.enemies.map((e, k) => makeEnemy(g, e, k));
   g.rocks = b.rocks.map((r) => ({ c: r.c, r: r.r, y: r.r, py: r.r, ...makeRockState(), wob: 0 }));
   g.fires = [];
-  g.phase = 'ready'; g.phaseT = 0;
+  g.phase = 'ready'; g.phaseT = 0; g.playT = 0; g.hurry = false; g.lastOne = false; g.tension = 1;
   pumpReset(g.pump);
   emit(g, 'stage-start', { stage: g.stageIndex });
 }
@@ -109,6 +109,7 @@ export function step(g, input) {
   if (g.phase !== 'play') return g; // clear / over / done など
   // ---- play ----
   P.guard = Math.max(0, P.guard - dt);
+  if (!g.tut) tensionTick(g, dt, (t) => emit(g, t));
   const dir = input.dir;
   const moving = !!dir && !(g.pump.state === 'attached' && input.pump);
   // ① 移動と掘削（ポンプを出している間は動かない）
@@ -332,7 +333,7 @@ function updateEnemy(g, e, dt) {
   if (e.inf.stage > 0) { e.state = 'inflated'; return; } // 膨張中は止まる
   if (e.state === 'inflated') { e.state = 'walk'; snapEnemy(e); }
   const b = g.board, P = g.player;
-  const spd = TUNE2D.enemySpeed * g.diff.enemySpeed * (e.type === 'fire' ? 0.85 : 1);
+  const spd = TUNE2D.enemySpeed * g.diff.enemySpeed * (e.type === 'fire' ? 0.85 : 1) * (g.tension || 1);
   e.t += dt;
   if (g.tut && !g.tut.enemiesMove) return;
   switch (e.state) {

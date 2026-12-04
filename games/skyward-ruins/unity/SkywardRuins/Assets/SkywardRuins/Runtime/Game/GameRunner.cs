@@ -51,7 +51,7 @@ namespace SkywardRuins
             tutorialStep = 0; tutorialT = 0; tutorialSeen.Clear();
             UIRoot.Instance.menu.Hide();
             if (InputRouter.Instance != null) InputRouter.Instance.ReleaseAll();
-            if (AudioDirector.Instance != null) AudioDirector.Instance.PlayJingleThenBgm("jingle_start", "bgm_play");
+            if (AudioDirector.Instance != null) { AudioDirector.Instance.AreaBgm = () => AreaBgm(sim.AreaIndex); AudioDirector.Instance.PlayJingleThenBgm("jingle_start", AreaBgm(sim.AreaIndex)); }
             hud.Message($"AREA {sim.AreaIndex + 1}", sim.Area.profile.nameJa + (Session.tutorial ? "\n操作練習：移動 → 対空 → 対地 の順にためしてください" : ""), 3f);
         }
 
@@ -98,7 +98,7 @@ namespace SkywardRuins
             switch (e.type)
             {
                 case EvType.Score: hud.Popup(e.value, view.HudNorm(e.x, e.y, false)); break;
-                case EvType.AreaStart: if (firstStepDone && sim.Frame > 2) hud.Message($"AREA {e.value + 1}", db.areas[e.value].data.profile.nameJa, 2.5f); break;
+                case EvType.AreaStart: if (firstStepDone && sim.Frame > 2 && sim.Forts.Count == 0 && audio != null) audio.PlayBgm(AreaBgm(e.value)); if (firstStepDone && sim.Frame > 2) hud.Message($"AREA {e.value + 1}", db.areas[e.value].data.profile.nameJa, 2.5f); break;
                 case EvType.LoopComplete: hud.Message($"{e.value} 周達成", "次の周回へ。敵の弾が少し速くなります", 3.5f); break;
                 case EvType.FortressWarn: hud.Message("WARNING", "大型要塞 接近 — コアが開いた瞬間に対地攻撃", 3f); break;
                 case EvType.FortressDestroyed: hud.Message("要塞撃破", "+" + e.value.ToString("N0"), 2.5f); break;
@@ -113,6 +113,15 @@ namespace SkywardRuins
                 case EvType.AirFire: if (VR && XRBridge.Instance != null) XRBridge.Instance.Pulse(!SaveService.Settings.leftHanded, 0.15f, 12); break;
                 case EvType.GroundFire: if (VR && XRBridge.Instance != null) XRBridge.Instance.Pulse(SaveService.Settings.leftHanded, 0.3f, 25); break;
             }
+        }
+
+        /// <summary>エリアの地形で曲を選ぶ：水の多いエリア → 水辺、砂地が多いか 14 以降 → 砂丘・終盤、それ以外 → 通常。</summary>
+        string AreaBgm(int area)
+        {
+            var p = db.areas[area].data.profile;
+            if (p.desert >= 0.35f || area >= 13) return "bgm_dunes";   // 砂地の多いエリアと終盤（14〜16）
+            if (p.lake || p.seaSide != 0 || p.rivers >= 2) return "bgm_water";
+            return "bgm_play";
         }
 
         // ---- 一時停止・中断 ----

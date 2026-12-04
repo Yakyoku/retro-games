@@ -201,6 +201,30 @@
   "bars": 16,
   "desc": "プレイ中（A・B 各 8 小節の 16 小節ループ・126BPM）"
  },
+ "bgm_water": {
+  "loop": true,
+  "gain": 0.55,
+  "priority": 0,
+  "maxVoices": 1,
+  "cooldown": 0,
+  "spatial": false,
+  "len": 34.286,
+  "bpm": 112,
+  "bars": 16,
+  "desc": "水辺のエリア（16 小節ループ・112BPM）"
+ },
+ "bgm_dunes": {
+  "loop": true,
+  "gain": 0.55,
+  "priority": 0,
+  "maxVoices": 1,
+  "cooldown": 0,
+  "spatial": false,
+  "len": 28.657,
+  "bpm": 134,
+  "bars": 16,
+  "desc": "砂丘・終盤のエリア（16 小節ループ・134BPM）"
+ },
  "bgm_fortress": {
   "loop": true,
   "gain": 0.58,

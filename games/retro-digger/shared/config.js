@@ -20,6 +20,8 @@ export const RULES = {
   missDuration: 2.2,          // ミス演出
   clearDuration: 2.6,         // クリア演出
   score: { dig: 10, chaser: 100, fire: 150, rockBase: 300, clear: 1000 },
+  // 緊張の高まり: 面に入ってからこの秒数で敵が速くなる（いそげ）。残り 1 体になった敵も少し速くなる
+  hurryAt: { easy: 90, normal: 70, hard: 55 }, hurryMul: 1.25, lastMul: 1.15,
   extraLifeAt: [20000, 60000],// 残機追加（得点で 1 機ずつ。上限 2 回）
 };
 

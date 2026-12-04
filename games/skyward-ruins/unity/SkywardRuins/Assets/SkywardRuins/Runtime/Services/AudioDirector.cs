@@ -17,7 +17,9 @@ namespace SkywardRuins
         readonly Dictionary<string, float> lastPlayed = new Dictionary<string, float>();
         readonly Dictionary<EvType, AudioEventEntry> eventMap = new Dictionary<EvType, AudioEventEntry>();
         GameDatabase db;
-        public bool Spatial3D { get; set; }      // VR/3D では敵・爆発を空間音響で鳴らす
+        public bool Spatial3D { get; set; }
+        /// <summary>今のエリアの曲名（GameRunner が設定）。</summary>
+        public System.Func<string> AreaBgm;      // VR/3D では敵・爆発を空間音響で鳴らす
 
         void Awake()
         {
@@ -86,7 +88,9 @@ namespace SkywardRuins
         {
             if (!eventMap.TryGetValue(ev.type, out var m)) return;
             if (!string.IsNullOrEmpty(m.cue)) Play(m.cue, worldPos);
-            if (!string.IsNullOrEmpty(m.bgm)) PlayBgm(m.bgm == "-" ? null : m.bgm);
+            if (string.IsNullOrEmpty(m.bgm)) return;
+            if (m.bgm == "@area") PlayBgm(AreaBgm != null ? AreaBgm() : "bgm_play");   // そのエリアの曲へ戻す
+            else PlayBgm(m.bgm == "-" ? null : m.bgm);
         }
 
         /// <summary>曲を切り替える。同じ曲なら何もしない（モード切替・リトライで二重に鳴らない）。null で停止。</summary>

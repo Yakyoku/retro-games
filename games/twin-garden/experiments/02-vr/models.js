@@ -16,6 +16,8 @@ export const MAT = {
   white: std({ color: 0xffffff, roughness: 0.4 }),
   mark: std({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.9, roughness: 0.3 }), // 印は光らせて形をはっきり見せる
   eye: std({ color: 0x15101c, roughness: 0.2 }),
+  mouth: std({ color: 0x5a1020, roughness: 0.5, side: THREE.DoubleSide }),
+  tongue: std({ color: 0xff7f95, roughness: 0.5, side: THREE.DoubleSide }),
   leaf: std({ color: 0x4fbf5a, roughness: 0.6, side: THREE.DoubleSide }),
   stem: std({ color: 0x2f7d32, roughness: 0.7 }),
   mushStem: std({ color: 0xfff0d2, roughness: 0.7 }),
@@ -61,7 +63,12 @@ const sphere = (r, w = 32, h = 20) => new THREE.SphereGeometry(r, w, h);
 const G = {
   peg: lathe([[0, 0], [0.27, 0], [0.29, 0.06], [0.24, 0.12], [0.22, 0.62], [0.26, 0.68], [0.27, 0.78], [0.22, 0.86], [0.1, 0.9], [0, 0.91]], 36),
   pegRing: new THREE.TorusGeometry(0.235, 0.025, 10, 40).rotateX(Math.PI / 2),
-  eyeW: sphere(0.075, 16, 12), eyeP: sphere(0.04, 12, 8),
+  eyeW: sphere(0.075, 16, 12), eyeP: sphere(0.04, 12, 8), eyeHL: sphere(0.013, 8, 6),
+  smile: new THREE.TorusGeometry(0.05, 0.012, 6, 16, Math.PI * 0.8).rotateZ(Math.PI * 0.1),
+  mouthOpen: new THREE.CircleGeometry(0.065, 24, Math.PI, Math.PI), // 下向きの半月（大きく開けた口）
+  tongue: new THREE.CircleGeometry(0.035, 16, 0, Math.PI),
+  happyEye: new THREE.TorusGeometry(0.05, 0.014, 6, 16, Math.PI), // ∩ の形（笑った目）
+  cheek: new THREE.CircleGeometry(0.06, 20),
   redBody: lathe(Array.from({ length: 21 }, (_, i) => { const t = i / 20, a = -Math.PI / 2 + t * Math.PI; return [Math.max(0, Math.cos(a) * 0.42 * (1 - 0.12 * t)), 0.42 + Math.sin(a) * 0.42 + t * 0.06]; }), 48),
   leaf: (() => { const s = new THREE.Shape(); s.moveTo(0, 0); s.quadraticCurveTo(0.12, 0.1, 0, 0.3); s.quadraticCurveTo(-0.12, 0.1, 0, 0); return new THREE.ExtrudeGeometry(s, { depth: 0.012, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 2, curveSegments: 12 }); })(),
   tri: (() => { const s = new THREE.Shape(); s.moveTo(0, 0.13); s.lineTo(0.12, -0.08); s.lineTo(-0.12, -0.08); s.closePath(); return new THREE.ExtrudeGeometry(s, { depth: 0.02, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.01, bevelSegments: 2 }); })(),
@@ -93,10 +100,28 @@ function roundRectShape(w, h, r) {
 }
 
 function eyes(parent, y, z, spread, scale = 1) {
+  const out = [];
   for (const s of [-1, 1]) {
-    const w = new THREE.Mesh(G.eyeW, MAT.white); w.position.set(s * spread, y, z); w.scale.setScalar(scale); parent.add(w);
-    const p = new THREE.Mesh(G.eyeP, MAT.eye); p.position.set(s * spread, y, z + 0.055 * scale); p.scale.setScalar(scale); parent.add(p);
+    // 白目と黒目をまとめたグループ（まばたき・表情で縦に縮める）
+    const e = new THREE.Group(); e.position.set(s * spread, y, z); e.scale.setScalar(scale); parent.add(e);
+    const w = new THREE.Mesh(G.eyeW, MAT.white); e.add(w);
+    const p = new THREE.Mesh(G.eyeP, MAT.eye); p.position.z = 0.055; e.add(p);
+    const hl = new THREE.Mesh(G.eyeHL, MAT.white); hl.position.set(-0.015, 0.02, 0.09); e.add(hl);
+    const arc = new THREE.Mesh(G.happyEye, MAT.eye); arc.position.set(s * spread, y - 0.02, z + 0.06); arc.scale.setScalar(scale); arc.visible = false; parent.add(arc);
+    e.userData.arc = arc;
+    out.push(e);
   }
+  return out;
+}
+
+/** 顔（オリジナルのキャラクター用）: 口（にっこり／大きく開く）・ほっぺ。y, z は顔の中心 */
+function face(parent, y, z, cheekCol) {
+  const smile = new THREE.Mesh(G.smile, MAT.eye); smile.position.set(0, y, z); smile.rotation.z = Math.PI; parent.add(smile);
+  const open = new THREE.Group(); open.position.set(0, y + 0.01, z + 0.002); open.visible = false; parent.add(open);
+  open.add(new THREE.Mesh(G.mouthOpen, MAT.mouth));
+  const tg = new THREE.Mesh(G.tongue, MAT.tongue); tg.position.set(0, -0.05, 0.001); open.add(tg);
+  const cheeks = [-1, 1].map((sd) => { const c = new THREE.Mesh(G.cheek, new THREE.MeshStandardMaterial({ color: cheekCol, roughness: 0.6, transparent: true, opacity: 0.8 })); c.position.set(sd * 0.25, y + 0.05, z - 0.04); c.lookAt(sd * 0.25 * 3, y + 0.05, z + 1); parent.add(c); return c; });
+  return { smile, open, cheeks };
 }
 
 export function makePeg() {
@@ -112,12 +137,13 @@ export function makePeg() {
 export function makeRed() {
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
   const m = new THREE.Mesh(G.redBody, MAT.red); m.castShadow = true; body.add(m);
-  eyes(body, 0.5, 0.36, 0.13);
+  const redEyes = eyes(body, 0.52, 0.37, 0.13);
+  const redFace = face(body, 0.41, 0.405, 0xffb4c0);
   const tri = new THREE.Mesh(G.tri, MAT.mark); tri.position.set(0, 0.25, 0.36); tri.rotation.x = -0.25; body.add(tri);
   const triTop = new THREE.Mesh(G.tri, MAT.mark); triTop.position.set(0, 0.905, 0.05); triTop.rotation.x = -Math.PI / 2; triTop.scale.setScalar(0.8); body.add(triTop);
   const lf = new THREE.Mesh(G.leaf, MAT.leaf); lf.position.set(0.03, 0.88, -0.08); lf.rotation.set(-0.3, 0, -0.5); body.add(lf);
   g.add(blob(0.45));
-  g.userData.body = body;
+  g.userData.body = body; g.userData.eyes = redEyes; g.userData.face = redFace;
   return g;
 }
 
@@ -126,13 +152,14 @@ export function makeBlue() {
   const geo = new THREE.ExtrudeGeometry(roundRectShape(0.62, 0.62, 0.16), { depth: 0.56, bevelEnabled: true, bevelThickness: 0.1, bevelSize: 0.08, bevelSegments: 5, curveSegments: 10 });
   geo.translate(0, 0.42, -0.28);
   const m = new THREE.Mesh(geo, MAT.blue); m.castShadow = true; body.add(m);
-  eyes(body, 0.55, 0.39, 0.14);
+  const blueEyes = eyes(body, 0.57, 0.4, 0.14);
+  const blueFace = face(body, 0.45, 0.425, 0xffc8e6);
   const ring = new THREE.Mesh(G.ring, MAT.mark); ring.position.set(0, 0.26, 0.39); body.add(ring);
   const ringTop = new THREE.Mesh(G.ring, MAT.mark); ringTop.position.set(0, 0.84, 0); ringTop.rotation.x = Math.PI / 2; body.add(ringTop);
   const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.16, 6), MAT.eye); ant.position.set(0, 0.9, -0.1); body.add(ant);
   const ball = new THREE.Mesh(sphere(0.06, 16, 10), std({ color: 0xffe48a, emissive: 0x806000, roughness: 0.3 })); ball.position.set(0, 0.99, -0.1); body.add(ball);
   g.add(blob(0.45));
-  g.userData.body = body;
+  g.userData.body = body; g.userData.eyes = blueEyes; g.userData.face = blueFace;
   return g;
 }
 

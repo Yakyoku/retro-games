@@ -161,7 +161,7 @@ namespace SkywardRuins
             var p = new Vector2(e.x, e.y);
             switch (e.type)
             {
-                case EvType.AirKill: AddFx("boomair", p, false, 3); break;
+                case EvType.AirKill: { var dn = "die_" + SpriteName(e.kind); AddFx(db.Sprite(dn) != null ? dn : "boomair", p, false, 3); AddFx("boomair", p, false, 2, 0.6f); break; }   // 敵ごとの割れ方＋小さな火球
                 case EvType.GroundKill: case EvType.FortTurretKill: case EvType.ObeliskBreak: AddFx("boomground", p, true, -3); break;
                 case EvType.BombLand: AddFx("bombburst", p, true, -3); break;
                 case EvType.HeavyHit: case EvType.ShardBlock: case EvType.ObeliskHit: case EvType.CoreClang: AddFx("spark", p, false, 10); break;

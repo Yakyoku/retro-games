@@ -1,7 +1,7 @@
 // ルールの境界テスト（node --test tests/）
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, step, addScore, debug } from '../shared/sim.js';
+import { createGame, step, addScore, debug, difficulty } from '../shared/sim.js';
 import { makeStepper } from '../shared/stepper.js';
 import { buildArea, RECIPES } from '../shared/area-gen.js';
 import { TUNING, SCORE, AREAS, FIELD } from '../shared/rules.js';
@@ -200,4 +200,12 @@ test('長時間（30 分ぶん）回しても例外なく進み、配列が膨�
   assert.ok(maxB < 300 && maxE < 80, `${maxB} ${maxE}`);
   assert.ok(g.area > 0 || g.loop > 0, '進んでいる');
   assert.ok(g.player.x >= 0 && g.player.x <= FIELD.W);
+});
+
+test('やさしい: 残機 5・敵が遅く射撃の間隔が長い。標準は変わらない', () => {
+  const e = createGame({ easy: true }), s = createGame();
+  assert.equal(e.lives, 5); assert.equal(s.lives, 3);
+  assert.ok(difficulty(e).spd < difficulty(s).spd && difficulty(e).fire > difficulty(s).fire);
+  assert.equal(difficulty(s).spd, 1); assert.equal(difficulty(s).fire, 1);
+  assert.equal(e.flags.autofire, true); assert.equal(s.flags.autofire, false);
 });

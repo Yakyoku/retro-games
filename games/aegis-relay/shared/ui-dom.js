@@ -79,7 +79,7 @@ export function createDomUI(root, app, opts = {}) {
     const want = showHud ? (layout.hud === 'side' ? 'side' : 'top') : 'none';
     if (want !== hudMode) { buildHud(want); if (g) dispScore = g.score; }
     if (!showHud) return;
-    const mode = app.mode || (app.settings.autofire ? 'assist' : 'standard');
+    const mode = app.mode || (app.settings.level === 'easy' ? 'easy' : app.settings.autofire ? 'assist' : 'standard');
     const p = g.player;
     // スコアは実際の値へ向かって数え上がる（0.25 秒ほどで追いつく）
     if (dispScore > g.score) dispScore = g.score;
@@ -95,7 +95,7 @@ export function createDomUI(root, app, opts = {}) {
     else { put('area', `AREA ${g.area + 1}・LOOP ${g.loop + 1}`); put('relay', p.docked ? '×3' : '—', true); }
     H.relay.classList.toggle('off', !p.docked);
     put('lives', nLives ? '<i></i>'.repeat(nLives) : '<span class="lab">—</span>', true, true);
-    put('tags', (mode === 'assist' ? '<span class="tag">補助: 自動連射（別枠の記録）</span>' : '') + (g.flags.tainted ? '<span class="tag hot">記録しない（デバッグ）</span>' : ''), false, true);
+    put('tags', (mode === 'easy' ? '<span class="tag">やさしい（別枠の記録）</span>' : mode === 'assist' ? '<span class="tag">補助: 自動連射（別枠の記録）</span>' : '') + (g.flags.tainted ? '<span class="tag hot">記録しない（デバッグ）</span>' : ''), false, true);
   }
 
   function menu() {
@@ -117,13 +117,13 @@ export function createDomUI(root, app, opts = {}) {
       head = `<h2>${esc(m.title)}　<span style="color:var(--dim);font-size:.6em">${app.howtoPage + 1} / ${HOWTO.length}</span></h2><div class="page">${HOWTO[app.howtoPage].lines.map((l) => `<p>${esc(l)}</p>`).join('')}</div>`;
     } else if (s === 'records') {
       const rows = (mode) => { const l = store.hiList(mode); return l.length ? l.map((r, i) => `<tr><td>${i + 1}</td><td>${r.score}</td><td>AREA ${r.area}・LOOP ${r.loop}</td><td>${esc(r.date || '')}</td></tr>`).join('') : '<tr><td colspan="4" style="text-align:center">まだ記録がありません</td></tr>'; };
-      head = `<h2>記録</h2><table><tr><th colspan="4" style="text-align:left">補助なし</th></tr>${rows('standard')}<tr><th colspan="4" style="text-align:left">補助: 自動連射</th></tr>${rows('assist')}</table>
+      head = `<h2>記録</h2><table><tr><th colspan="4" style="text-align:left">補助なし</th></tr>${rows('standard')}<tr><th colspan="4" style="text-align:left">補助: 自動連射</th></tr>${rows('assist')}<tr><th colspan="4" style="text-align:left">やさしい</th></tr>${rows('easy')}</table>
         ${store.writable ? '' : '<div class="warn">この環境では保存できません（記録は今回だけ）</div>'}`;
     } else if (s === 'result') {
       const r = app.result;
       head = `<h2>GAME OVER</h2><div class="big">${r.score}</div>
         <div class="hint">AREA ${r.area + 1}・LOOP ${r.loop + 1}　｜　撃破 ${r.stats.kills}　合体 ${r.stats.docks}　ラティス ${r.stats.chainsFull}　ジェミニ ${r.stats.twinBreaks}　シジル ${r.stats.sigils}</div>
-        <div class="hint">${r.tainted ? 'デバッグ機能を使ったので記録しません' : r.rank === 0 ? '★ ハイスコア更新！' : r.rank > 0 ? `${r.rank + 1} 位に記録しました` : '記録の 10 位までに入りませんでした'}　（${r.mode === 'assist' ? '補助: 自動連射' : '補助なし'}）</div>`;
+        <div class="hint">${r.tainted ? 'デバッグ機能を使ったので記録しません' : r.rank === 0 ? '★ ハイスコア更新！' : r.rank > 0 ? `${r.rank + 1} 位に記録しました` : '記録の 10 位までに入りませんでした'}　（${({ easy: 'やさしい（別枠の記録）', assist: '補助: 自動連射', standard: '補助なし' })[r.mode]}）</div>`;
     } else if (m.title) head = `<h2>${esc(m.title)}</h2>`;
     const items = m.items.map((it, i) => {
       const v = it.get ? `<span class="v"><span class="arr" data-i="${i}" data-d="-1">◀</span>${esc(it.get())}<span class="arr" data-i="${i}" data-d="1">▶</span></span>` : '';

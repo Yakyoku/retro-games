@@ -8,6 +8,7 @@ export const HZ = 60;                                    // 論理更新は 60 �
 export const TUNING = Object.freeze({
   lives: 3,                // 初期残機（いま操作している機体を含む）
   maxLives: 9,
+  easy: { lives: 5, speedMul: 0.72, fireMul: 1.8 }, // 難しさ「やさしい」（標準のルールは変えない。記録は別枠）
   scroll: 30,              // スクロール速度（u/秒）
   player: Object.freeze({ speed: 108, hitR: 2.6, bodyR: 8, minX: 10, maxX: 230, minY: 36, maxY: 306, startX: 120, startY: 286 }),
   shot: Object.freeze({ interval: 6, speed: 430, max: 10, r: 2.4 }),

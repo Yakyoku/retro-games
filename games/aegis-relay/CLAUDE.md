@@ -14,6 +14,14 @@
 - 最終デプロイ（2026-11-13、品質向上版）: 2D 6af6dbe4f3572d0c915478e3 ／ VR 6af6dbf8b20293bb91a2c31e（本番 URL で 2D のプレイ・VR の模擬開始を確認、例外と 404 なし）
 - ビルド: ルートで `GAME=aegis-relay VARIANT=all node tools/build-game.js`。テスト: 作品フォルダで `node --test tests/*.test.js`、点検 `node tools/check.js`
 
+## 評価と改善の仕組み（2026-12-05 から）
+- 進捗ページ: progress.html（データは progress/data.json、画面は progress/*.jpg）。公開先 https://aegis-relay-2d.netlify.app/progress.html （VR サイトにも同じページ）
+- 30 分ごとの定期実行（このセッションを起こす 2 本、毎時 7 分と 37 分）。毎回: いちばん低い観点を 1 つ改善 → ビルドして headless で実際に操作し画面を撮る → 採点し直す → data.json の点数・理由・具体策・履歴・updated・round を更新 → テストと check → main と作業ブランチへ push
+- 採点は厳しめ。耳で聴く音・Quest 3・子どもの感想など Claude だけで確かめられない点は data.json の weekend に分け、その分は 10 点の条件に含めない（Claude が確かめられる範囲で 10 点を判断する）
+- **Netlify への公開は 1 日 1 回、日本時間 17 時台だけ**（2 サイトとも）。公開したら data.json の lastDeploy と下の最終デプロイを更新。それ以外の時間は GitHub への push まで
+- 全観点が 10 点になったら定期実行を 2 本とも止める（update_trigger で enabled=false）
+- ルール（sim.js の判定・得点）を変える改善（難しさの選択など）は、既定の「標準」を変えず、別の難しさ・別枠の記録として足す
+
 ## 判断ログ
 - 2026-11-12 依頼は「N-100 上の OpenCode＋Unity で、1984 年の作品を基準に作る（原音に忠実な音）」だった。
   このセッションはクラウドのコンテナで、N-100 に届く経路がない（Remote Control で共有されたフォルダが 0 件、Unity・OpenCode もない）。

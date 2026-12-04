@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="generator" content="Claude Code">
+<title>AEGIS RELAY 進捗</title>
+<script src="./shared/error-overlay.js"></script>
+<style>
+:root{--bg:#070b16;--card:#0f172b;--line:#22304f;--tx:#e6eefc;--mut:#8fa3c7;--ac:#5fd0ff;--ok:#5fe3a1;--mid:#ffd166;--low:#ff7a8a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(1200px 600px at 70% -10%,#16264d,transparent),var(--bg);color:var(--tx);font:16px/1.7 system-ui,"Hiragino Sans","Noto Sans JP",sans-serif}
+main{max-width:1100px;margin:0 auto;padding:28px 16px 60px}h1{font-size:28px;letter-spacing:.08em;margin:0 0 4px}h2{font-size:19px;margin:34px 0 10px;color:var(--ac)}
+.mut{color:var(--mut);font-size:14px}.top{display:flex;gap:16px;flex-wrap:wrap;align-items:stretch;margin-top:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}.big{font-size:44px;font-weight:800;line-height:1.1}
+.grow{flex:1;min-width:260px}.ax{display:grid;gap:12px}.row{display:grid;grid-template-columns:150px 1fr;gap:14px}
+.sc{font-size:34px;font-weight:800}.bar{height:8px;border-radius:9px;background:#1b2743;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%}
+.row h3{margin:0;font-size:16px}.row p{margin:4px 0}.lab{display:inline-block;font-size:12px;color:var(--mut);border:1px solid var(--line);border-radius:6px;padding:0 6px;margin-right:6px}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
+img{max-width:100%;border-radius:10px;border:1px solid var(--line);display:block;margin:8px 0}a{color:var(--ac)}li{margin:4px 0}
+@media(max-width:640px){.row{grid-template-columns:1fr}}
+</style></head><body><main>
+<h1>AEGIS RELAY 進捗</h1>
+<div class="mut">この作品は Claude（Claude Code のクラウドセッション）で制作しました。採点は Claude の厳しめの自己採点です。　<a href="./">ゲームへ</a></div>
+<div id="app" class="mut" style="margin-top:20px">読み込み中…</div>
+<script>
+const esc=(s)=>String(s).replace(/[&<>"]/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const col=(n)=>n>=9?'var(--ok)':n>=7?'var(--ac)':n>=5?'var(--mid)':'var(--low)';
+fetch('progress/data.json',{cache:'no-store'}).then((r)=>r.json()).then((d)=>{
+  const ax=[...d.axes].sort((a,b)=>a.score-b.score),tot=d.axes.reduce((s,a)=>s+a.score,0),max=d.axes.length*10;
+  document.getElementById('app').className='';
+  document.getElementById('app').innerHTML=`
+  <div class="top"><div class="card"><div class="mut">合計</div><div class="big">${tot}<span style="font-size:20px;color:var(--mut)"> / ${max}</span></div><div class="mut">改善 ${d.round} 回目まで</div></div>
+  <div class="card grow"><div class="mut">最終更新 ${esc(d.updated)}　／　最後の公開 ${esc(d.lastDeploy.date)}（${esc(d.lastDeploy.note)}）</div><div style="margin-top:6px">次に直す観点: <b style="color:${col(ax[0].score)}">${esc(ax[0].name)}（${ax[0].score} 点）</b></div><div class="mut" style="margin-top:6px">確かめ方: ${esc(d.method)}</div></div></div>
+  <h2>観点ごとの点数（低い順）</h2><div class="ax">${ax.map((a)=>`<div class="card row"><div><h3>${esc(a.name)}</h3><div class="sc" style="color:${col(a.score)}">${a.score}<span style="font-size:15px;color:var(--mut)"> / 10</span></div><div class="bar"><i style="width:${a.score*10}%;background:${col(a.score)}"></i></div></div><div><p><span class="lab">理由</span>${esc(a.reason)}</p><p><span class="lab">10 点にする具体策</span>${esc(a.plan)}</p></div></div>`).join('')}</div>
+  <h2>週末の実機確認（Claude だけでは確かめられないこと）</h2><div class="card"><ul>${d.weekend.map((w)=>`<li>${esc(w)}</li>`).join('')}</ul></div>
+  <h2>改善の履歴</h2><div class="card"><table><tr><th>回</th><th>日時</th><th>直したこと</th><th>合計</th></tr>${[...d.history].reverse().map((h)=>`<tr><td>${h.round}</td><td>${esc(h.date)}</td><td>${esc(h.change)}</td><td>${h.total}</td></tr>`).join('')}</table></div>
+  <h2>採点に使った画面</h2><div class="card"><img src="progress/shot-2d.jpg" alt="2D: タイトル・あそびかた・プレイ・ゲームオーバー"><img src="progress/shot-characters.jpg" alt="キャラクターの拡大"><img src="progress/shot-core-3d-ipad.jpg" alt="コア・ポーズ・3D・iPad 縦"></div>`;
+}).catch((e)=>{document.getElementById('app').textContent='進捗データを読めませんでした: '+e.message;});
+</script></main></body></html>

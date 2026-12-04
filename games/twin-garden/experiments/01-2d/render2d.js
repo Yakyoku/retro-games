@@ -147,6 +147,18 @@ export class Renderer2D {
     const face = g.phase === 'miss' || g.phase === 'gameover' ? 'hurt' : this.mood.happy > 0 || g.phase === 'clear' || g.phase === 'complete' ? 'happy' : power ? 'happy' : 'normal';
     this.drawRed(ctx, red, g.red, t, power, blink && face !== 'hurt', face);
     this.drawBlue(ctx, blue, g.blue, t, power, blink && face !== 'hurt', face);
+    // テーマの生き物（飾り。判定には関わらない）: 月夜は蛍、春は蝶
+    if (g.def.theme === 'moon') for (let i = 0; i < 14; i++) {
+      const x = (i * 7.3 + Math.sin(t * 0.3 + i) * 1.5 + 24) % 24, y = (i * 4.1 + Math.cos(t * 0.37 + i * 1.7) * 1.2 + 18) % 18, a = 0.35 + 0.35 * Math.sin(t * 2.3 + i * 1.9);
+      const gl = ctx.createRadialGradient(x, y, 0, x, y, 0.35); gl.addColorStop(0, `rgba(230,255,150,${a})`); gl.addColorStop(1, 'rgba(230,255,150,0)');
+      ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(x, y, 0.35, 0, TAU); ctx.fill();
+    }
+    if (g.def.theme === 'meadow') for (let i = 0; i < 3; i++) {
+      const x = 4 + i * 8 + Math.sin(t * 0.5 + i * 2) * 3, y = 3 + i * 5 + Math.sin(t * 0.8 + i) * 1.5, f = Math.abs(Math.sin(t * 9 + i));
+      ctx.save(); ctx.translate(x, y); ctx.fillStyle = ['#ffd34d', '#ffffff', '#ffb3d1'][i];
+      for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sd * 0.1 * f, 0, 0.11 * f + 0.02, 0.14, sd * 0.4, 0, TAU); ctx.fill(); }
+      ctx.fillStyle = '#4a3a2a'; ctx.fillRect(-0.015, -0.08, 0.03, 0.16); ctx.restore();
+    }
     // 粒子・文字
     this.drawParticles(ctx, dt);
     this.drawPops(ctx, dt);
@@ -206,7 +218,15 @@ export class Renderer2D {
     }
     c.globalAlpha = 1;
     // 池（夕暮れ）・月明かり
-    if (th === THEME.dusk) { c.fillStyle = 'rgba(60,120,160,0.16)'; for (const [x, y, rr] of [[3, 15.5, 1.6], [21.5, 2.2, 1.3]]) { c.beginPath(); c.ellipse(x, y, rr * 1.3, rr * 0.8, 0.3, 0, TAU); c.fill(); } }
+    if (th === THEME.dusk) {
+      c.fillStyle = 'rgba(60,120,160,0.16)'; for (const [x, y, rr] of [[3, 15.5, 1.6], [21.5, 2.2, 1.3]]) { c.beginPath(); c.ellipse(x, y, rr * 1.3, rr * 0.8, 0.3, 0, TAU); c.fill(); }
+      // 池の睡蓮の葉（切れ込みのある丸）と蓮の花（このテーマだけの小物）
+      for (const [x, y, rr, a] of [[2.2, 15.2, 0.42, 0.5], [3.8, 16.1, 0.32, 2.1], [3.4, 14.7, 0.26, 4], [20.8, 2.0, 0.38, 1.2], [22.2, 2.6, 0.28, 3.4]]) {
+        c.fillStyle = 'rgba(70,140,80,0.85)'; c.beginPath(); c.moveTo(x, y); c.arc(x, y, rr, a, a + TAU - 0.5); c.closePath(); c.fill();
+        c.strokeStyle = 'rgba(40,90,50,0.6)'; c.lineWidth = 0.02; c.stroke();
+      }
+      for (const [x, y] of [[2.3, 15.1], [20.9, 1.9]]) { for (let k = 0; k < 6; k++) { const a = (k / 6) * TAU; c.fillStyle = 'rgba(255,190,215,0.95)'; c.beginPath(); c.ellipse(x + Math.cos(a) * 0.09, y + Math.sin(a) * 0.09, 0.1, 0.05, a, 0, TAU); c.fill(); } c.fillStyle = '#ffe27a'; c.beginPath(); c.arc(x, y, 0.05, 0, TAU); c.fill(); }
+    }
     if (th.tint) { c.fillStyle = th.tint; c.fillRect(0, 0, BOARD.w, BOARD.h); }
     if (th === THEME.moon) { const m = c.createRadialGradient(18, 3, 0, 18, 3, 14); m.addColorStop(0, 'rgba(200,220,255,0.18)'); m.addColorStop(1, 'rgba(200,220,255,0)'); c.fillStyle = m; c.fillRect(0, 0, BOARD.w, BOARD.h); }
     // 周辺減光

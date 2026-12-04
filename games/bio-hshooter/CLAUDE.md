@@ -276,6 +276,8 @@ games/bio-hshooter/
 - 2026-12-05 07:25 自走 15 回目（UI・わかりやすさ 6→7）: 大画面版に操作のヒント（app.js の hints、#hint は左 3%・上 9% の丸い札）。localStorage voidbloom:hintsSeen が 3 未満のときだけ、
   ?debug=1 では出さない。fire 9 秒（burst の効果音で 1.2 秒に縮める）→ rapid 6 秒 → SEED 入手で pod 8 秒。文言は key / pad / touch で切り替え。
   バナーは top 38%→20%、面の開始は 2.2 秒。確認のため window.__vb に hints を足した（SwiftShader では画面の時間が実時間の約 1/10 なので hints.t を縮めて確認）
+- 2026-12-05 07:55 自走 16 回目（端末対応 6→7）: VR の topP（2048px＝1.76m、1.55m 先）の面の名前を 600 42px 灰 → 700 60px #cfe0ee（はみ出すときは幅 W/2−120 に収まるよう縮める）、HI を W/2−330 へ。
+  iPad Pro 11 の回転検査 scratchpad/rot.mjs（GAME START をタップ → 横→縦→横で #gl・#hud .top・.t-btn の位置を測る）: 盤面は横 [0,81,1194,753] に戻る、ボタン 4 つとも画面内、scrollY 0
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

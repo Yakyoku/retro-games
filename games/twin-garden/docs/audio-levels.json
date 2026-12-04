@@ -1,14 +1,14 @@
 {
-  "measured": "2026-12-04T18:38:56.433Z",
+  "measured": "2026-12-04T22:39:44.751Z",
   "method": "OfflineAudioContext 44.1kHz モノラル・マスター音量 1・1 周分。RMS は無音を除いた区間",
-  "targetLoopRmsDb": -16.36,
+  "targetLoopRmsDb": -16.3,
   "suggestedTrim": {
-    "title": 1,
-    "meadow": 0.972,
-    "dusk": 1.014,
-    "moon": 1.009,
-    "bonus": 0.993,
-    "power": 1.006
+    "title": 1.007,
+    "meadow": 0.978,
+    "dusk": 1.021,
+    "moon": 0.825,
+    "bonus": 1,
+    "power": 1.013
   },
   "songs": {
     "title": {
@@ -19,8 +19,8 @@
         "clip": 0
       },
       "trimmed": {
-        "peakDb": -2.87,
-        "rmsDb": -16.36,
+        "peakDb": -2.81,
+        "rmsDb": -16.3,
         "clip": 0
       }
     },
@@ -32,8 +32,8 @@
         "clip": 0
       },
       "trimmed": {
-        "peakDb": -2.86,
-        "rmsDb": -16.36,
+        "peakDb": -2.81,
+        "rmsDb": -16.3,
         "clip": 0
       }
     },
@@ -45,21 +45,21 @@
         "clip": 0
       },
       "trimmed": {
-        "peakDb": -4.34,
-        "rmsDb": -16.36,
+        "peakDb": -4.28,
+        "rmsDb": -16.3,
         "clip": 0
       }
     },
     "moon": {
       "loop": true,
       "raw": {
-        "peakDb": -3.58,
-        "rmsDb": -16.44,
+        "peakDb": -1.7,
+        "rmsDb": -14.63,
         "clip": 0
       },
       "trimmed": {
-        "peakDb": -3.51,
-        "rmsDb": -16.36,
+        "peakDb": -3.36,
+        "rmsDb": -16.3,
         "clip": 0
       }
     },
@@ -71,8 +71,8 @@
         "clip": 0
       },
       "trimmed": {
-        "peakDb": -3.28,
-        "rmsDb": -16.36,
+        "peakDb": -3.22,
+        "rmsDb": -16.3,
         "clip": 0
       }
     },
@@ -84,8 +84,8 @@
         "clip": 0
       },
       "trimmed": {
-        "peakDb": -3.21,
-        "rmsDb": -16.36,
+        "peakDb": -3.15,
+        "rmsDb": -16.3,
         "clip": 0
       }
     },

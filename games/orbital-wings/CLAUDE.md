@@ -54,3 +54,13 @@ games/orbital-wings/
 2. 人の耳での音の確認 → 音量比・音色の調整（shared/audio/songs2.js・sfx2.js・patches.js）
 3. 通常プレイでの難易度調整（shared/stages.js の出現、config.js の DIFFICULTY）
 4. 実 GPU・Quest 3 での描画負荷の実測（2D は全画面の重ね描きが増えた。重ければ画質の自動調整の下限と lite 条件を見直す）
+
+## 評価と改善の仕組み（2026-12-05 から）
+- 進捗ページ: `progress/index.html` が `progress/progress.json` を読んで表にする。公開先 https://orbital-wings-gic.netlify.app/progress/
+- 30 分ごとの定期実行（このセッションを起こす）で 1 回につき: いちばん低い観点を 1 つ改善 → ビルドしてヘッドレスで実際に操作・撮影して確かめる →
+  採点し直す → progress.json（score・why・to10・updated・build・history、必要なら shots）を更新 → テスト → commit → `git pull --no-rebase` → push（作業ブランチと main）
+- 採点は厳しめ。確かめていないことで点を上げない。耳で聞く音・Quest 3・iPad・4K 画面・子どもの感想は「週末の実機確認」（weekend）に分け、点数の根拠にしない
+- **Netlify への公開は 1 日 1 回、日本時間 17 時台（UTC 08:00〜08:59）だけ**。それ以外は GitHub への push まで。その日すでに公開していたら再公開しない
+  （公開したら history に「公開」と書く）
+- 全観点が 10 点になったら定期実行を止める（update_trigger で enabled=false）
+- 対象は大人向けの作品だが、依頼により「キャラクター」の観点には「子どもが好きになれるか」を含める

@@ -85,5 +85,14 @@
     "overlay": 0,
     "errors": [],
     "at": "2026-12-04T16:18:15.185Z"
+  },
+  "smash": {
+    "screen": "play",
+    "stage": "girders",
+    "phase": "play",
+    "score": 200,
+    "overlay": 0,
+    "errors": [],
+    "at": "2026-12-04T16:41:49.836Z"
   }
 }

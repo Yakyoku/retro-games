@@ -436,6 +436,7 @@ function musicFor(g) {
 function afterTick() {
   const g = run.g;
   handleEvents(g);
+  world.onEvents(g);
   const [song, key] = musicFor(g);
   if (key !== run.musicKey && !paused) { run.musicKey = key; if (song) audio.music(song, { restart: true }); else audio.stopMusic(); }
   if (g.phase === 'stageDone') {

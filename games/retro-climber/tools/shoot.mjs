@@ -33,6 +33,13 @@ const SCENES = {
   hammer: { q: '?start=1&debug', run: async (p) => { await waitPlay(p); await p.evaluate(() => { const g = window.__game.run.g; g.player.hammerT = 8; g.player.invT = 99; }); await p.keyboard.press('KeyF'); await p.waitForTimeout(120); } },
   closeup: { q: '?start=1&debug', w: 1920, h: 1080, dpr: 2, run: async (p) => { await waitPlay(p, 90000); await p.waitForTimeout(8000); }, crop: { x: 0.22, y: 0.06, w: 0.56, h: 0.3 } },
   hero: { q: '?start=1&debug', w: 1920, h: 1080, dpr: 2, run: async (p) => { await waitPlay(p, 90000); await p.evaluate(() => { window.__game.run.g.player.invT = 0; }); await p.waitForTimeout(6000); }, crop: { x: 0.25, y: 0.78, w: 0.2, h: 0.17 } },
+  smash: { q: '?start=1&debug', w: 1920, h: 1080, dpr: 2, crop: { x: 0.25, y: 0.76, w: 0.24, h: 0.19 }, run: async (p) => {
+    await waitPlay(p, 90000);
+    await p.evaluate(() => { const g = window.__game.run.g, pl = g.player; pl.hammerT = 8; pl.invT = 99; pl.facing = 1;
+      const L0 = g.stage.byId.L0, x = pl.x + 0.75, y = L0.y0 + (L0.y1 - L0.y0) * (x - L0.x0) / (L0.x1 - L0.x0);
+      g.barrels.push({ id: 'shot', x, y, plat: 'L0', state: 'roll', dir: 0, speed: 0, spin: 0, ladderSeen: {}, prevRel: 0, jumped: false }); });
+    await p.keyboard.down('KeyF'); for (let i = 0; i < 40; i++) { if (await p.evaluate(() => !window.__game.run.g.barrels.some((b) => b.id === 'shot'))) break; await p.waitForTimeout(30); } await p.keyboard.up('KeyF');
+    await p.waitForTimeout(60); } },
   pause: { q: '?start=1', run: async (p) => { await waitPlay(p); await p.keyboard.press('Escape'); await p.waitForTimeout(1500); } },
 };
 const names = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(SCENES);

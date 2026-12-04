@@ -274,6 +274,57 @@ export class World {
     });
   }
 
+  // 土ぼこり・火花（着地・ハンマー・樽の着地・投げ・装置）。24 枚の板を使い回す
+  ensureDust() {
+    if (this.dust) return;
+    this.dust = [];
+    for (let i = 0; i < 28; i++) {
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.T.puff, color: 0xd9c7a6, transparent: true, depthWrite: false, opacity: 0 }));
+      s.visible = false; s.renderOrder = 8; this.root.add(s);
+      this.dust.push({ s, t: 1, life: 0.45, vx: 0, vy: 0, size: 0.3 });
+    }
+    this.dustIdx = 0;
+  }
+  puff(x, y, n = 4, { spread = 0.35, color = 0xd9c7a6, size = 0.32, up = 0.6, life = 0.45 } = {}) {
+    this.ensureDust();
+    for (let i = 0; i < n; i++) {
+      const d = this.dust[this.dustIdx++ % this.dust.length];
+      const a = (i / n) * Math.PI + Math.PI * 0.08;
+      d.s.position.set(x + Math.cos(a) * 0.05 * (i % 2 ? 1 : -1), y + 0.06, 0.35);
+      d.vx = Math.cos(a) * spread * (i % 2 ? 1 : -1) * 2.2; d.vy = up * (0.6 + (i % 3) * 0.25);
+      d.t = 0; d.life = life; d.size = size; d.s.material.color.set(color); d.s.visible = true;
+    }
+  }
+  // 樽の木片（回りながら飛んで落ちる）
+  chips(x, y) {
+    if (!this.chipPool) {
+      const m = new THREE.MeshStandardMaterial({ map: this.T.wood, roughness: 0.6 });
+      this.chipPool = []; for (let i = 0; i < 16; i++) { const c = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.05, 0.08), m); c.visible = false; c.castShadow = true; this.root.add(c); this.chipPool.push({ c, t: 9, vx: 0, vy: 0, w: 0 }); }
+      this.chipIdx = 0;
+    }
+    for (let i = 0; i < 6; i++) { const q = this.chipPool[this.chipIdx++ % 16]; q.c.position.set(x, y, 0.1 + (i % 3) * 0.1); q.vx = (i - 2.5) * 0.9; q.vy = 2.6 + (i % 3) * 0.7; q.w = (i % 2 ? 1 : -1) * (8 + i * 2); q.t = 0; q.c.visible = true; }
+  }
+  updateDust(dt) {
+    if (this.chipPool) for (const q of this.chipPool) { if (q.t > 0.9) { q.c.visible = false; continue; } q.t += dt; q.vy -= 14 * dt; q.c.position.x += q.vx * dt; q.c.position.y += q.vy * dt; q.c.rotation.z += q.w * dt; q.c.rotation.x += q.w * 0.6 * dt; }
+    if (!this.dust) return;
+    for (const d of this.dust) {
+      if (d.t >= d.life) { d.s.visible = false; continue; }
+      d.t += dt; const k = d.t / d.life;
+      d.s.position.x += d.vx * dt; d.s.position.y += d.vy * dt; d.vx *= Math.exp(-5 * dt); d.vy *= Math.exp(-4 * dt);
+      d.s.scale.setScalar(d.size * (0.6 + k * 1.2)); d.s.material.opacity = 0.85 * (1 - k * k);
+    }
+  }
+  // ゲームのイベントから演出を出す（tick ごとに 1 回。同じ出来事で何度も出さない）
+  onEvents(g) {
+    for (const e of g.events) {
+      if (e.type === 'land' && e.drop > 0.25) this.puff(g.player.x, g.player.y, Math.min(6, 3 + Math.round(e.drop * 2)), { spread: 0.3 + Math.min(0.3, e.drop * 0.15) });
+      else if (e.type === 'smash') { this.puff(e.x, e.y - 0.25, 7, { spread: 0.6, color: 0xc9b08a, size: 0.5, up: 1.0, life: 0.7 }); this.chips(e.x, e.y); }
+      else if (e.type === 'barrelBounce') this.puff(e.x, e.y, 2, { spread: 0.25, size: 0.26, up: 0.4 });
+      else if (e.type === 'throw' && g.boss) this.puff(g.boss.x, g.boss.y, 5, { spread: 0.5, size: 0.4, up: 0.5 });
+      else if (e.type === 'device') this.puff(e.x, e.y + 0.9, 5, { spread: 0.45, color: 0x9dffb0, size: 0.2, up: 1.4, life: 0.5 });
+      else if (e.type === 'miss' && g.player) this.puff(g.player.x, g.player.y + 0.4, 4, { spread: 0.5, color: 0xffffff, size: 0.3, up: 0.8 });
+    }
+  }
   addGlow(x, y, z, s, color) {
     const m = new THREE.SpriteMaterial({ map: this.T.glow, color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.8 });
     const sp = new THREE.Sprite(m); sp.position.set(x, y, z); sp.scale.setScalar(s); (this.static || this.root).add(sp); this.glows.push(sp);
@@ -448,6 +499,7 @@ export class World {
       hi.g.rotation.y = t * 2.2; hi.g.position.y += (Math.sin(t * 3) * 0.002);
     }
     // ---- 作業灯のちらつき（ごく弱く）
+    this.updateDust(dt);
     for (const gl of this.glows) gl.material.opacity = 0.7 + Math.sin(t * 7 + gl.position.x) * 0.04;
   }
 }

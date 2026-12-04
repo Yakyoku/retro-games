@@ -248,7 +248,8 @@ function tickPlayer(g, inp) {
   const half = MOVE.width / 2;
   p.x = Math.max(half, Math.min(st.width - half, p.x));
   if (p.moving) {
-    const before = p.walkPhase; p.walkPhase += DT * Math.abs(p.vx) * 3.4;
+    // 歩幅に合わせた足の周期: 1 歩（位相 π）で体が進む距離 ＝ 立ち足が後ろへ動く距離（脚 約 0.4m × 2 × sin 0.75 ≒ 0.55m）→ 足が滑らない
+    const before = p.walkPhase; p.walkPhase += DT * Math.abs(p.vx) * 5.8;
     if (Math.floor(before / Math.PI) !== Math.floor(p.walkPhase / Math.PI)) g.events.push({ type: 'step' });
   }
 

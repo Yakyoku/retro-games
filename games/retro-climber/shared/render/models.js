@@ -135,6 +135,9 @@ export function poseHero(h, s, dt) {
   u.hammer.visible = s.hammer > 0;
   const hammerFlash = s.hammer > 0 && s.hammer < 2 ? (Math.sin(t * 30) > 0) : true;
   u.hammer.visible = s.hammer > 0 && hammerFlash;
+  // ハンマーは手前側の手に持つ（右向きのときは体の -x 側の腕が手前になる）
+  const near = (s.facing || 1) > 0 ? A[0] : A[1];
+  if (u.hammer.parent !== near.hand) near.hand.add(u.hammer);
   if (s.state === 'climb') {
     const c = s.climbPhase;
     for (const a of A) { const ph = c + (a.s > 0 ? 0 : Math.PI); set(a.sh, -2.6 + Math.sin(ph) * 0.35, 0, a.s * 0.2); set(a.el, -0.5 - Math.cos(ph) * 0.3, 0, 0); }
@@ -173,11 +176,11 @@ export function poseHero(h, s, dt) {
     if (s.landT > 0) { squashT = 1 - s.landT * 1.1; bodyY -= s.landT * 0.12; }
     // ハンマーを振る: 振りかぶり（予備動作）→ 振り下ろし
     if (s.swingT > 0) {
-      const k = 1 - s.swingT / 0.22; const R = A[1];
+      const k = 1 - s.swingT / 0.22; const R = near;
       const x = k < 0.25 ? -3.0 : -3.0 + (k - 0.25) / 0.75 * 3.6;
       R.sh.rotation.x = x; R.el.rotation.x = k < 0.25 ? -0.8 : -0.1;
       u.torso.rotation.x = k < 0.25 ? -0.15 : 0.25;
-    } else if (s.hammer > 0) { set(A[1].sh, -2.2 + Math.sin(t * 9) * 0.25, 0, 0.1); set(A[1].el, -0.6, 0, 0); }
+    } else if (s.hammer > 0) { set(near.sh, -2.2 + Math.sin(t * 9) * 0.25, 0, near.s * 0.1); set(near.el, -0.6, 0, 0); }
     if (s.victory) {
       for (const a of A) { set(a.sh, -2.9, 0, a.s * (0.4 + Math.sin(t * 8) * 0.15)); set(a.el, -0.2, 0, 0); }
       bodyY = Math.abs(Math.sin(t * 6)) * 0.12;

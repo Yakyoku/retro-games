@@ -13,12 +13,12 @@ export function computeLayout(w, h) {
     if (fw > w * 0.7) { fw = w * 0.7; fh = fw * FIELD.H / FIELD.W; }
     fx = (w - fw) / 2; fy = (h - fh) / 2; hud = 'side';
   } else {
-    const top = Math.min(84, h * 0.1);
+    const top = Math.max(56, Math.min(h * 0.11, w * 0.16)); // HUD の帯。画面が大きいほど太くする
     fw = w; fh = fw * FIELD.H / FIELD.W;
     if (fh > h - top) { fh = h - top; fw = fh * FIELD.W / FIELD.H; }
     fx = (w - fw) / 2; fy = Math.max(top, (h - fh) / 2 + top / 2); if (fy + fh > h) fy = h - fh; hud = h - fh >= 56 ? 'top' : 'overlay';
   }
-  return { w, h, fx, fy, fw, fh, portrait, hud, u: fh / FIELD.H };
+  return { w, h, fx, fy, fw, fh, portrait, hud, band: portrait ? Math.min(fy, Math.max(56, Math.min(h * 0.11, w * 0.16))) : 0, u: fh / FIELD.H };
 }
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -41,13 +41,17 @@ export function createDomUI(root, app, opts = {}) {
     document.documentElement.style.setProperty('--u', lay.u + 'px');
     document.documentElement.style.setProperty('--ui', app.settings.uiScale);
     const side = lay.hud === 'side';
+    // HUD は画面の大きさに合わせて拡大する（50 インチ・4K でも離れて読める）。横長は左右の余白の幅と高さ、縦長は盤面の幅が基準
+    const hu = side ? Math.min(lay.fx / 235, lay.fh / 520) : lay.fw / 475;
+    document.documentElement.style.setProperty('--hu', Math.max(side ? 0.85 : 1, Math.min(4.5, hu)) * app.settings.uiScale);
     L.style.display = R.style.display = side ? 'flex' : 'none';
     TOP.style.display = side ? 'none' : 'flex';
     if (side) {
       const sw = lay.fx;
       Object.assign(L.style, { left: '0', top: lay.fy + 'px', width: sw + 'px', alignItems: 'flex-end' });
       Object.assign(R.style, { left: lay.fx + lay.fw + 'px', top: lay.fy + 'px', width: sw + 'px', alignItems: 'flex-start' });
-    } else Object.assign(TOP.style, { left: lay.fx + 'px', top: (lay.hud === 'top' ? Math.max(0, lay.fy - 60) : lay.fy) + 'px', width: lay.fw + 'px' });
+    } else if (lay.hud === 'top') Object.assign(TOP.style, { left: lay.fx + 'px', top: 'auto', bottom: lay.h - lay.fy + 'px', width: lay.fw + 'px' }); // 盤面のすぐ上に下揃え（折り返しても盤面に重ならない）
+    else Object.assign(TOP.style, { left: lay.fx + 'px', top: lay.fy + 'px', bottom: 'auto', width: lay.fw + 'px' });
     Object.assign(menuEl.style, { left: lay.fx + 'px', top: lay.fy + 'px', width: lay.fw + 'px', height: lay.fh + 'px' });
     Object.assign(banner.style, { left: lay.fx + lay.fw / 2 + 'px', top: lay.fy + lay.fh * 0.4 + 'px' });
     Object.assign(dimEl.style, { left: lay.fx + 'px', top: lay.fy + 'px', width: lay.fw + 'px', height: lay.fh + 'px' });
@@ -95,7 +99,8 @@ export function createDomUI(root, app, opts = {}) {
     else { put('area', `AREA ${g.area + 1}・LOOP ${g.loop + 1}`); put('relay', p.docked ? '×3' : '—', true); }
     H.relay.classList.toggle('off', !p.docked);
     put('lives', nLives ? '<i></i>'.repeat(nLives) : '<span class="lab">—</span>', true, true);
-    put('tags', (mode === 'easy' ? '<span class="tag">やさしい（別枠の記録）</span>' : mode === 'assist' ? '<span class="tag">補助: 自動連射（別枠の記録）</span>' : '') + (g.flags.tainted ? '<span class="tag hot">記録しない（デバッグ）</span>' : ''), false, true);
+    const sideHud = hudMode === 'side'; // 縦長の帯では短い札にして 1 行に収める
+    put('tags', (mode === 'easy' ? `<span class="tag">${sideHud ? 'やさしい（別枠の記録）' : 'やさしい'}</span>` : mode === 'assist' ? `<span class="tag">${sideHud ? '補助: 自動連射（別枠の記録）' : '自動連射'}</span>` : '') + (g.flags.tainted ? `<span class="tag hot">${sideHud ? '記録しない（デバッグ）' : 'デバッグ'}</span>` : ''), false, true);
   }
 
   function menu() {

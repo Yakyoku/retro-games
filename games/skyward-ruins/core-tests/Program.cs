@@ -64,6 +64,8 @@ static class Program
             if (a.profile.bases > 0) Check(hist[(int)Tile.Base] > 30, $"area {a.index} base");
             if (a.profile.glyph != GlyphShape.None) Check(hist[(int)Tile.Glyph] > 20, $"area {a.index} glyph");
             Check(hist[(int)Tile.Ruin] > 8, $"area {a.index} ruins {hist[(int)Tile.Ruin]}");
+            int gateRow = Stage.SeamRows + 3, gate = 0; for (int c = 0; c < a.cols; c++) if (a.TileAt(c, gateRow) == Tile.Ruin) gate++;
+            Check(gate >= 8, $"area {a.index} gate ({gate})");
             if (a.profile.fortressTurrets > 0) Check(kinds.Contains(SpawnKind.Fortress), $"area {a.index} fortress");
         }
         Check(names.Count == 16, "distinct names");

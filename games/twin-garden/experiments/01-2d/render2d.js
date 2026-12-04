@@ -67,14 +67,19 @@ export class Renderer2D {
           const c = centroid(e.poly);
           this.pops.push({ x: c.x, y: c.y, text: `+${e.points}`, sub: e.mult > 1 ? `×${e.mult.toFixed(2)}` : '', t: 0 });
         }
-      } else if (e.type === 'hint') this.fx.push({ kind: 'hint', poly: e.poly, t: 0, life: 1.4, tooBig: !!e.tooBig });
+      } else if (e.type === 'chest') this.fx.push({ kind: 'pillar', x: e.x, y: e.y, t: 0, life: 1.6 });
+      else if (e.type === 'hint') this.fx.push({ kind: 'hint', poly: e.poly, t: 0, life: 1.4, tooBig: !!e.tooBig });
       else if (e.type === 'miss') {
         this.shake = 0.5;
         const p = e.who === 'blue' ? g.blue : g.red;
         this.burst(p.x, p.y, '#ff6b6b', 40);
         if (e.who === 'both') this.burst(g.blue.x, g.blue.y, '#ff6b6b', 30);
         this.fx.push({ kind: 'flash', t: 0, life: 0.5, color: 'rgba(255,60,60,' });
-      } else if (e.type === 'power') this.fx.push({ kind: 'flash', t: 0, life: 0.6, color: 'rgba(255,220,120,' });
+      } else if (e.type === 'power') {
+        this.fx.push({ kind: 'flash', t: 0, life: 0.6, color: 'rgba(255,220,120,' });
+        for (const p of [g.red, g.blue]) this.fx.push({ kind: 'ring', x: p.x, y: p.y, t: 0, life: 0.7, color: '255,215,110' });
+        this.pops.push({ x: (g.red.x + g.blue.x) / 2, y: Math.min(g.red.y, g.blue.y) - 0.6, text: 'むてき！', sub: '8びょう', t: 0, color: '#ffe27a' });
+      }
       else if (e.type === 'plant') { const p = g.plants[e.id]; this.pops.push({ x: p.x, y: p.y - 0.4, text: `+${e.heal}`, sub: 'エネルギー', t: 0, color: '#aaffaa' }); }
       else if (e.type === 'gemsOut') this.burst(g.chest.x, g.chest.y, '#fff6b0', 50);
       else if (e.type === 'freeze') { const b = g.blooms[e.id]; this.burst(b.x, b.y, '#bfe3ff', 40); this.pops.push({ x: b.x, y: b.y - 0.4, text: 'ストップ！', sub: '3びょう', t: 0, color: '#bfe3ff' }); this.fx.push({ kind: 'flash', t: 0, life: 0.5, color: 'rgba(150,210,255,' }); }
@@ -119,7 +124,8 @@ export class Renderer2D {
     for (let i = 0; i < g.pegs.length; i++) this.drawPeg(ctx, g.pegs[i], anchored.has(i), t);
     // 宝箱・宝
     if (g.chest) this.drawChest(ctx, g.chest, t);
-    for (const gm of g.gems) if (gm.alive) this.drawGem(ctx, ip(gm), gm.mark, t + gm.id);
+    const since = g.chest && g.chest.spawned ? (g.chest.t - 48) / 60 : 9; // 宝が出てからの秒数
+    for (const gm of g.gems) if (gm.alive) { const q = ip(gm); if (since < 0.6) q.y -= Math.sin((since / 0.6) * Math.PI) * 1.4; this.drawGem(ctx, q, gm.mark, t + gm.id); }
     // 回収対象
     for (const m of g.mush) {
       if (!m.alive) continue;
@@ -495,10 +501,12 @@ export class Renderer2D {
   drawChest(ctx, ch, t) {
     const open = Math.min(1, ch.t / 48);
     ctx.save(); ctx.translate(ch.x, ch.y);
+    const hop = ch.t < 48 ? Math.abs(Math.sin((ch.t / 48) * Math.PI * 2)) * 0.25 * (1 - ch.t / 48) : 0; // 開く前に 2 回弾む
     const glow = ctx.createRadialGradient(0, -0.2, 0, 0, -0.2, 1.2);
     glow.addColorStop(0, `rgba(255,240,170,${0.55 * open})`); glow.addColorStop(1, 'rgba(255,240,170,0)');
     ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(0, -0.2, 1.2, 0, TAU); ctx.fill();
     ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(0.06, 0.32, 0.55, 0.18, 0, 0, TAU); ctx.fill();
+    ctx.translate(0, -hop);
     const wood = ctx.createLinearGradient(0, -0.2, 0, 0.32); wood.addColorStop(0, '#b0733b'); wood.addColorStop(1, '#6a3d1a');
     ctx.fillStyle = wood; roundRect(ctx, -0.48, -0.12, 0.96, 0.44, 0.06); ctx.fill();
     ctx.fillStyle = '#ffd34d'; ctx.fillRect(-0.48, -0.02, 0.96, 0.06); ctx.fillRect(-0.06, -0.12, 0.12, 0.44);
@@ -542,6 +550,8 @@ export class Renderer2D {
   }
 
   drawFx(ctx, f) {
+    if (f.kind === 'ring') { const u = f.t / f.life; ctx.save(); ctx.strokeStyle = `rgba(${f.color},${1 - u})`; ctx.lineWidth = 0.18 * (1 - u) + 0.03; ctx.beginPath(); ctx.arc(f.x, f.y, 0.4 + u * 2.6, 0, TAU); ctx.stroke(); ctx.restore(); return; }
+    if (f.kind === 'pillar') { const u = f.t / f.life; const a = u < 0.2 ? u / 0.2 : 1 - (u - 0.2) / 0.8; ctx.save(); const gr = ctx.createLinearGradient(0, f.y - 7, 0, f.y); gr.addColorStop(0, 'rgba(255,245,180,0)'); gr.addColorStop(1, `rgba(255,245,180,${0.55 * a})`); ctx.fillStyle = gr; ctx.fillRect(f.x - 0.55, f.y - 7, 1.1, 7); ctx.restore(); return; }
     const u = f.t / f.life;
     ctx.save();
     ctx.beginPath(); f.poly.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y))); ctx.closePath();

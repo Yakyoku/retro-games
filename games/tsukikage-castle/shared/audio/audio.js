@@ -56,14 +56,18 @@ export class GameAudio {
     else if (m.type === 'fade') sy.fadeOut(m.sec);
     else if (m.type === 'sfx') sy.playSfx(SFX[m.id], undefined, m.tr || 0);
     else if (m.type === 'vol') { if (m.music != null) sy.musicVol = m.music; if (m.sfx != null) sy.sfxVol = m.sfx; }
+    else if (m.type === 'tempo') sy.tempoK = m.k;
     else if (m.type === 'stopAll') sy.playSong(null);
   }
+  // 曲の速さ（1 = 楽譜どおり）。同じ値は送らない
+  tempo(k) { if (!this.ready) return; k = Math.round(k * 100) / 100; if (k === this.tempoK) return; this.tempoK = k; this.post({ type: 'tempo', k }); }
   // 曲: 同じ曲の二重再生をしない。then: 短い曲の後に続ける曲
   music(id, opts = {}) {
     if (!this.ready) { this.pending = { id, opts }; return; }
     clearTimeout(this.thenTimer);
     if (id === this.current && !opts.restart) return;
     this.current = id;
+    this.tempo(1); // 曲が変わったら楽譜どおりの速さから（遊んでいる間は次の画面で付け直す）
     this.post({ type: 'song', id, fadeIn: opts.fadeIn });
     this.log.push({ t: performance.now(), song: id });
     if (opts.then && id) this.thenTimer = setTimeout(() => this.music(opts.then), this.duration(id) * 1000);

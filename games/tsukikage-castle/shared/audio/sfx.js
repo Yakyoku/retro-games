@@ -134,3 +134,10 @@ export function songFor(evt, stageIndex) {
     default: return undefined;
   }
 }
+// 曲の速さ: 遊んでいる間だけ、残り 30 秒で 1.08 倍・10 秒で 1.16 倍、鎧を失っていればさらに 0.04 倍速める（当時の「急げ」の演出）
+export function musicTempo(g) {
+  if (!g || g.mode !== 'play' || g.god) return 1;
+  let k = g.time < 10 ? 1.16 : g.time < 30 ? 1.08 : 1;
+  if (g.player && !g.player.armor) k += 0.04;
+  return k;
+}

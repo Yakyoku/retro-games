@@ -132,3 +132,10 @@ canvas#view { position: absolute; inset: 0; width: 100%; height: 100%; display: 
 .hud .goal canvas { width: calc(46px * var(--hu)); height: calc(46px * var(--hu)); flex: none; border-radius: calc(10px * var(--hu)); background: radial-gradient(circle at 50% 40%, #1b2a55, #070b1a 75%); border: 1px solid var(--line); transition: opacity .3s, filter .3s; }
 .hud .goal canvas.off { opacity: .4; filter: grayscale(1); }
 .hud .goal .bonus { font-size: calc(13.5px * var(--hu)); line-height: 1.45; font-weight: 800; word-break: keep-all; overflow-wrap: anywhere; }
+
+/* ARC のせりふ（ふきだし） */
+.say { position: absolute; left: 0; top: 0; transform-origin: 50% 100%; white-space: nowrap; pointer-events: none; will-change: transform, opacity;
+  font-weight: 800; font-size: max(13px, calc(var(--u) * 7.5)); color: #2a1c00; background: linear-gradient(#fff6d6, #ffd98a); border: calc(var(--u) * .6) solid #fff;
+  border-radius: calc(var(--u) * 6); padding: calc(var(--u) * 2.2) calc(var(--u) * 4.5); box-shadow: 0 calc(var(--u) * 1) calc(var(--u) * 5) rgba(255, 209, 102, .55); }
+.say::after { content: ''; position: absolute; left: var(--tail, 50%); bottom: calc(var(--u) * -3.4); width: calc(var(--u) * 5); height: calc(var(--u) * 5); background: #ffd98a;
+  border-right: calc(var(--u) * .6) solid #fff; border-bottom: calc(var(--u) * .6) solid #fff; transform: translateX(-50%) rotate(45deg); }

@@ -1,5 +1,5 @@
 // VOIDBLOOM — 光の板（弾・光線・火花）を 1 回の描画でまとめて出す。盤面と平行な板なので VR でも位置がずれない。
-// shape: 0 = 丸い光（芯が白い）/ 1 = 細長い光線 / 2 = 輪 / 3 = 柔らかい煙
+// shape: 0 = 丸い光（芯が白い）/ 1 = 細長い光線 / 2 = 輪 / 3 = 柔らかい煙 / 4 = 芯も色を保つ光線 / 5 = 陰影のある煙の塊（暗くする合成用）
 import * as THREE from 'three';
 
 export class SpriteBatch {
@@ -27,7 +27,13 @@ export class SpriteBatch {
           if (vShp < 0.5) { a = smoothstep(1.0, 0.0, d); a = a * a; float core = smoothstep(0.42, 0.12, d); c = mix(c, vec3(1.0) * max(1.4, dot(c, vec3(0.4))), core); a = max(a, core); }
           else if (vShp < 1.5) { float y = abs(vUv.y), x = abs(vUv.x); a = smoothstep(1.0, 0.0, y) * smoothstep(1.0, 0.82, x); a *= a; float core = smoothstep(0.35, 0.05, y) * smoothstep(1.0, 0.85, x); c = mix(c, vec3(1.6), core); a = max(a, core); }
           else if (vShp < 2.5) { a = smoothstep(0.16, 0.0, abs(d - 0.8)) ; }
-          else if (vShp > 3.5) { float y = abs(vUv.y), x = abs(vUv.x); a = smoothstep(1.0, 0.0, y) * smoothstep(1.0, 0.82, x); a *= a; float core = smoothstep(0.35, 0.05, y) * smoothstep(1.0, 0.85, x); c = mix(c, c * 1.35 + vec3(0.08), core); a = max(a, core); } // 4: 芯も色を保つ光線（白い塊にならない）
+          else if (vShp > 3.5 && vShp < 4.5) { float y = abs(vUv.y), x = abs(vUv.x); a = smoothstep(1.0, 0.0, y) * smoothstep(1.0, 0.82, x); a *= a; float core = smoothstep(0.35, 0.05, y) * smoothstep(1.0, 0.85, x); c = mix(c, c * 1.35 + vec3(0.08), core); a = max(a, core); } // 4: 芯も色を保つ光線（白い塊にならない）
+          else if (vShp > 4.5) { // 5: 陰影のある煙の塊（暗くする合成の板用）。ふちは房のように揺らぎ、下は影・上は照り返し
+            float ang = atan(vUv.y, vUv.x); float lobe = 0.82 + 0.1 * sin(ang * 5.0 + vCol.a * 40.0) + 0.06 * sin(ang * 9.0 - vCol.a * 23.0);
+            a = smoothstep(lobe, lobe * 0.55, d);
+            float lit = clamp(0.45 + 0.75 * vUv.y - 0.15 * vUv.x, 0.0, 1.0);
+            float rim = smoothstep(0.45, 0.85, d / lobe) * max(0.0, dot(normalize(vUv + 1e-4), vec2(-0.35, 0.94)));
+            c = vCol.rgb * (0.18 + 1.25 * lit) + vec3(0.55, 0.42, 0.3) * rim * 0.35; a *= 0.92; }
           else { a = smoothstep(1.0, 0.0, d); a = a * a * 0.6; }
           if (a < 0.003) discard; gl_FragColor = vec4(c * a * vCol.a, a * vCol.a); }`,
     });

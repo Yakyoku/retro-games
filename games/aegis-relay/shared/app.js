@@ -28,6 +28,8 @@ export function createApp({ input, audio, variant, hooks = {} }) {
     variant, screen: 'title', menu: null, game: null, howtoPage: 0, result: null, debug: DEBUG,
     flash: null, // 画面中央の短い文字（エリア名など）
     banner(text, sub, ticks = 120) { app.flash = { text, sub, t: 0, ticks }; },
+    speech: null, // ARC のせりふ（ふきだし）。at: 'partner' = ARC のそば / 'player' = 自機のそば
+    say(text, at = 'player', ticks = 110) { app.speech = { text, at, t: 0, ticks }; },
   };
   let stepper = null;
   const settings = store.settings;
@@ -166,6 +168,7 @@ export function createApp({ input, audio, variant, hooks = {} }) {
   app.update = (dt) => {
     input.poll();
     const acts = input.take();
+    if (app.speech) { app.speech.t += dt * 60; if (app.speech.t > app.speech.ticks) app.speech = null; }
     if (app.flash) { app.flash.t += dt * 60; if (app.flash.t > app.flash.ticks) app.flash = null; }
     if (app.screen === 'play') {
       for (const a of acts) {
@@ -192,7 +195,10 @@ export function createApp({ input, audio, variant, hooks = {} }) {
           }
           if (e.t === 'areaStart') app.banner(`AREA ${e.area + 1}${g.loop ? '  —  LOOP ' + (g.loop + 1) : ''}`, `${AREAS[e.area].name}　${AREAS[e.area].jp}`, 150);
           if (e.t === 'loop') app.banner(`LOOP ${e.loop + 1}`, '周回達成 — 敵が速くなる', 150);
-          if (e.t === 'guard') app.banner('ARC が まもった！', 'もういちど ARC を たすけよう', 110);
+          if (e.t === 'guard') { app.banner('ARC が まもった！', 'もういちど ARC を たすけよう', 110); app.say('あぶない！ まもるよ！', 'player', 100); }
+          if (e.t === 'partnerFree') app.say('たすけてくれて ありがとう！', 'partner', 120);
+          if (e.t === 'dock') app.say('いっしょに いこう！', 'player', 110);
+          if (e.t === 'partnerLost') app.say('またね…', 'partner', 80);
           if (e.t === 'coreMiss') app.banner('CORE MISSED', '大陸の手前から再接近', 120);
           if (e.t === 'areaClear') app.banner('AREA CLEAR', g.deathsThisArea === 0 ? 'NO MISS BONUS' : '', 150);
         }

@@ -66,7 +66,7 @@ export class FMSynth {
     this.dlen = Math.floor(sr * 0.75); this.dL = new Float32Array(this.dlen); this.dR = new Float32Array(this.dlen); this.dpos = 0;
     this.dtime = Math.floor(sr * 0.33); this.dfb = 0.28; this.dmix = 0.22; // 旋律だけに付ける拍に合った短い反復（当時の作曲で使われた「チャンネルのエコー」の再現。全体の残響は付けない）
     this.lpL = 0; this.lpR = 0; this.lpK = 1 - Math.exp(-2 * Math.PI * 11500 / sr); // 出力の低域通過（基板の DAC 後段のこもり）
-    this.seq = null; this.sfx = []; this.idleFade = 1;
+    this.seq = null; this.sfx = []; this.idleFade = 1; this.tempoK = 1; // tempoK: 曲の速さの倍率（残り時間が少ない・鎧なしで少し速める）
     this.meter = new Float32Array(FM_CH + PCM_CH + PSG_CH);
   }
 
@@ -227,7 +227,7 @@ export class FMSynth {
     const dL = this.dL, dR = this.dR, dlen = this.dlen;
     for (let k = 0; k < n; k++) {
       if (q) {
-        q.acc += 1;
+        q.acc += this.tempoK;
         while (q.acc >= q.spt) { q.acc -= q.spt; this.seqTick(); }
         if (q && q.fadeStep) { q.fade += q.fadeStep; if (q.fade >= 1) { q.fade = 1; q.fadeStep = 0; } if (q.fade <= 0) { q.fade = 0; q.fadeStep = 0; this.seq = null; q = null; this.idleFade = 0; for (let c = 0; c < FM_CH; c++) if (fmc[c].owner === 'music') this.keyOff(c); for (let c = 0; c < PSG_CH; c++) if (this.psg[c].owner === 'music') this.psgOff(c); } }
       }

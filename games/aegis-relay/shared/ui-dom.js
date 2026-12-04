@@ -36,6 +36,7 @@ export function createDomUI(root, app, opts = {}) {
     <div class="dim"></div>
     <div class="hud left"></div><div class="hud right"></div><div class="hud top"></div>
     <div class="banner" style="opacity:0"><div class="t"></div><div class="s"></div></div>
+    <div class="say" style="opacity:0"></div>
     <div class="menu"></div>
     <div class="fade"></div>
     <div class="foot">MADE WITH CLAUDE</div>`;
@@ -152,6 +153,19 @@ export function createDomUI(root, app, opts = {}) {
   });
   menuEl.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; const li = e.target.closest('li'); if (li) app.hover(+li.dataset.i); });
 
+  // ARC のせりふ（ふきだし）: 話している相手（ARC か自機）の上について動く。盤面の位置が分かる 2D 版だけ
+  const sayEl = root.querySelector('.say');
+  function sayUpdate() {
+    const f = app.speech, g = app.game;
+    if (!f || !g || app.screen !== 'play' || !opts.bubbles) { sayEl.style.opacity = 0; return; }
+    if (shown._say !== f.text) { shown._say = f.text; sayEl.textContent = f.text; }
+    const q = f.at === 'partner' && g.partner ? g.partner : g.player, u = layout.u, hw = sayEl.offsetWidth / 2 / u + 3;
+    const x = Math.max(hw, Math.min(FIELD.W - hw, q.x)), y = Math.max(34, q.y - 20);
+    const tin = Math.min(1, f.t / 10), tout = Math.max(0, Math.min(1, (f.ticks - f.t) / 16)), ein = 1 - (1 - tin) ** 3;
+    sayEl.style.opacity = ein * tout;
+    sayEl.style.transform = `translate(${layout.fx + x * u}px, ${layout.fy + y * u}px) translate(-50%, -100%) scale(${0.7 + 0.3 * ein})`;
+    sayEl.style.setProperty('--tail', (50 + (q.x - x) / (hw * 2) * 100) + '%');
+  }
   function bannerUpdate() {
     const f = app.flash;
     if (!f || app.screen !== 'play') { banner.style.opacity = 0; return; }
@@ -173,5 +187,5 @@ export function createDomUI(root, app, opts = {}) {
       opts.portrait(cv.getContext('2d'), cv.dataset.c, px, t);
     }
   }
-  return { place, frame() { hud(); bannerUpdate(); portraits(); }, menu, get layout() { return layout; } };
+  return { place, frame() { hud(); bannerUpdate(); sayUpdate(); portraits(); }, menu, get layout() { return layout; } };
 }

@@ -84,3 +84,15 @@ test('ボスの予備動作: core のすべての構え（〜Wind・水柱・召
   for (const k of kinds) { assert.ok(BOSS_CUE[k], `${k} に合図がない`); assert.ok(SFX[BOSS_CUE[k]], `${k} → ${BOSS_CUE[k]}`); assert.notEqual(SFX[BOSS_CUE[k]].ch, 'psg', '警告音（矩形波）と同じ枠を取り合わない'); }
   assert.ok(kinds.size >= 12);
 });
+
+test('曲の速さ: 残り時間と鎧で速まり、遊んでいないときは楽譜どおり。音源の再生位置も速まる', async () => {
+  const { musicTempo } = await import('../shared/audio/sfx.js');
+  const g = (mode, time, armor) => ({ mode, time, player: { armor } });
+  assert.equal(musicTempo(g('play', 120, true)), 1);
+  assert.equal(musicTempo(g('play', 20, true)), 1.08);
+  assert.equal(musicTempo(g('play', 5, false)), 1.2);
+  assert.equal(musicTempo(g('dying', 5, false)), 1);
+  const run = (k) => { const sy = new FMSynth(48000); sy.setPatches(PATCHES); sy.setSamples(makeSamples()); sy.playSong(getSongs().stage1); sy.tempoK = k; const L = new Float32Array(48000), R = new Float32Array(48000); sy.render(L, R, 48000); return sy.seq.tick; };
+  const a = run(1), b = run(1.16);
+  assert.ok(Math.abs(b / a - 1.16) < 0.02, `${a} → ${b}`);
+});

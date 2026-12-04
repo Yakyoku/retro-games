@@ -676,6 +676,16 @@ export class World {
     }
   }
 
+  // 爆発のあとに残る陰影のある煙（下は影・上は照り返し。暗くする合成なので背景の光を遮る）
+  boomSmoke(x, y, s) {
+    const n = Math.min(this.lite ? 3 : 6, 2 + Math.round(s * 2.5));
+    for (let k = 0; k < n; k++) {
+      const a = Math.random() * Math.PI * 2, r = Math.random() * s * 0.5, g = 0.1 + Math.random() * 0.05;
+      this.smoke.spawn({ x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, z: 0.32, vx: Math.cos(a) * s * 0.9 - 0.6, vy: Math.sin(a) * s * 0.6 + 0.7, vz: 0, life: 1.1 + Math.random() * 0.9, t: 0, w: s * (0.9 + Math.random() * 0.7), h: 0,
+        r: g * 1.15, g: g, b: g * 0.85, a: 0.6 + Math.random() * 0.25, sh: 5, drag: 0.95, grow: 1.6, fade: true, curl: (Math.random() - 0.5) * 0.8 });
+    }
+  }
+
   // 閃光の光を 1 つ使う（いちばん古いものから）
   flashAt(x, y, intensity, color) { const f = this.flashLights[this.flashIdx++ % this.flashLights.length]; f.l.position.set(x, y, 1.5); f.l.color.set(color); f.i0 = intensity; f.t = 0; }
 
@@ -684,7 +694,7 @@ export class World {
     for (const ev of events) {
       if (ev.t !== 'fx') continue;
       const c = COL[ev.c] || COL.w;
-      if (ev.k === 'boom') { this.parts.boom(ev.x, ev.y, ev.s, ev.c === 'big' ? [1.4, 1.2, 1.6] : c, this.lite); if (ev.s >= 0.7) this.flashAt(ev.x, ev.y, 3 + ev.s * 5, new THREE.Color(c[0], c[1], c[2]).lerp(new THREE.Color(1, 0.85, 0.6), 0.5)); }
+      if (ev.k === 'boom') { this.parts.boom(ev.x, ev.y, ev.s, ev.c === 'big' ? [1.4, 1.2, 1.6] : c, this.lite); if (ev.s >= 0.5) this.boomSmoke(ev.x, ev.y, ev.s); if (ev.s >= 0.7) this.flashAt(ev.x, ev.y, 3 + ev.s * 5, new THREE.Color(c[0], c[1], c[2]).lerp(new THREE.Color(1, 0.85, 0.6), 0.5)); }
       else if (ev.k === 'spark') this.parts.spark(ev.x, ev.y, ev.s, c);
       else if (ev.k === 'weakopen') { for (let k = 0; k < 2; k++) this.parts.spawn({ x: ev.x, y: ev.y, z: 0.3, vx: 0, vy: 0, vz: 0, life: 0.45 + k * 0.15, t: 0, w: 1.2 + k * 0.8, h: 0, r: 2.2, g: 1.9, b: 0.9, sh: 2, drag: 1, grow: 3.2 }); this.flashAt(ev.x, ev.y, 6, 0xffe2a0); } // 弱点が開いた: 金色の輪が広がり、周りを照らす
       else if (ev.k === 'roar') { this.atmos.flash = 1; this.atmos.flashT = 0.03; /* flashT も必ず初期化（未定義だと NaN で全照明が消える） */ this.flashAt(ev.x, ev.y, 9, 0xffd0c0); for (let k = 0; k < 3; k++) this.parts.spawn({ x: ev.x, y: ev.y, z: 0.2, vx: 0, vy: 0, vz: 0, life: 0.5 + k * 0.18, t: 0, w: ev.s * (1.2 + k * 0.7), h: 0, r: 1.4, g: 0.5, b: 0.6, sh: 2, drag: 1, grow: 2.4 }); } // 咆哮: 影から現れたボスが一瞬照らされ、衝撃の輪

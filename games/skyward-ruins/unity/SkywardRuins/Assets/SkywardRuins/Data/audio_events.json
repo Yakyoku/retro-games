@@ -5,6 +5,7 @@
     { "ev": "GroundFire", "cue": "ground_fire" },
     { "ev": "BombLand", "cue": "bomb_land" },
     { "ev": "AirKill", "cue": "air_kill" },
+    { "ev": "AirKill", "kind": "Heavy", "cue": "heavy_kill" },
     { "ev": "HeavyHit", "cue": "armor_hit" },
     { "ev": "ShardBlock", "cue": "armor_hit" },
     { "ev": "GroundKill", "cue": "ground_kill" },

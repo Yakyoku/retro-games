@@ -16,6 +16,7 @@ namespace SkywardRuins
         AudioSource bgmA, bgmB; AudioSource bgmCur; string bgmName; float bgmFade = 1f;
         readonly Dictionary<string, float> lastPlayed = new Dictionary<string, float>();
         readonly Dictionary<EvType, AudioEventEntry> eventMap = new Dictionary<EvType, AudioEventEntry>();
+        readonly Dictionary<(EvType, SpawnKind), AudioEventEntry> kindMap = new Dictionary<(EvType, SpawnKind), AudioEventEntry>();
         GameDatabase db;
         public bool Spatial3D { get; set; }
         /// <summary>今のエリアの曲名（GameRunner が設定）。</summary>
@@ -30,7 +31,10 @@ namespace SkywardRuins
             for (int i = 0; i < Voices3D; i++) voices3D.Add(new Voice { src = NewSource("sfx3d_" + i, 1f) });
             bgmA = NewSource("bgmA", 0f); bgmB = NewSource("bgmB", 0f);
             bgmA.loop = bgmB.loop = true; bgmA.priority = bgmB.priority = 0;
-            if (db != null && db.audioEvents != null) foreach (var e in db.audioEvents) eventMap[e.ev] = e;
+            if (db != null && db.audioEvents != null) foreach (var e in db.audioEvents)
+            {
+                if (!string.IsNullOrEmpty(e.kind) && System.Enum.TryParse(e.kind, out SpawnKind k)) kindMap[(e.ev, k)] = e; else eventMap[e.ev] = e;
+            }
         }
 
         AudioSource NewSource(string n, float spatial)
@@ -86,6 +90,7 @@ namespace SkywardRuins
             src.priority = 128 - e.priority * 10;
             if (spatial) src.transform.position = worldPos.Value;
             pick.entry = e; pick.startedAt = now;
+            src.pitch = e.pitchJitter > 0 ? 1f + Random.Range(-e.pitchJitter, e.pitchJitter) : 1f;   // 見た目と無関係の揺らぎ（ゲームの乱数とは別）
             src.Play();
         }
 
@@ -94,23 +99,42 @@ namespace SkywardRuins
 
         public void PlayEvent(in SimEvent ev, Vector3? worldPos)
         {
-            if (!eventMap.TryGetValue(ev.type, out var m)) return;
+            if (!kindMap.TryGetValue((ev.type, ev.kind), out var m) && !eventMap.TryGetValue(ev.type, out m)) return;
             if (!string.IsNullOrEmpty(m.cue)) Play(m.cue, worldPos);
             if (string.IsNullOrEmpty(m.bgm)) return;
             if (m.bgm == "@area") PlayBgm(AreaBgm != null ? AreaBgm() : "bgm_play");   // そのエリアの曲へ戻す
             else PlayBgm(m.bgm == "-" ? null : m.bgm);
         }
 
-        /// <summary>曲を切り替える。同じ曲なら何もしない（モード切替・リトライで二重に鳴らない）。null で停止。</summary>
+        /// <summary>曲を切り替える。同じ曲なら何もしない（モード切替・リトライで二重に鳴らない）。null で停止。
+        /// ループ曲どうしの切替（エリアの変わり目）は、今の曲の小節の頭まで待ってから短く重ねて切り替える（最大 1 小節）。</summary>
         public void PlayBgm(string name, bool restart = false)
         {
             if (name == bgmName && !restart && bgmCur != null && bgmCur.isPlaying) return;
+            if (name == pendingBgm && !restart) return;
+            var cur = bgmCur; var curE = cur != null && db != null ? db.Audio(bgmName) : null; var nextE = !string.IsNullOrEmpty(name) && db != null ? db.Audio(name) : null;
+            if (!restart && cur != null && cur.isPlaying && curE != null && curE.loop && curE.bpm > 0 && nextE != null && nextE.loop)
+            {
+                float bar = 240f / curE.bpm, wait = bar - (cur.time % bar);
+                if (wait > 0.05f) { pendingBgm = name; if (switchCo != null) StopCoroutine(switchCo); switchCo = StartCoroutine(SwitchAfter(wait, name)); return; }
+            }
+            SwitchNow(name, 0.4f);
+        }
+        string pendingBgm; Coroutine switchCo;
+        System.Collections.IEnumerator SwitchAfter(float wait, string name)
+        {
+            yield return new WaitForSecondsRealtime(wait);
+            if (pendingBgm == name) SwitchNow(name, 0.15f);
+        }
+        void SwitchNow(string name, float fade)
+        {
+            pendingBgm = null;
             var next = bgmCur == bgmA ? bgmB : bgmA;
-            if (bgmCur != null) { var old = bgmCur; StartCoroutine(FadeOut(old)); }
+            if (bgmCur != null) { var old = bgmCur; StartCoroutine(FadeOut(old, fade)); }
             bgmName = name; bgmCur = null;
             if (string.IsNullOrEmpty(name)) return;
             var e = db != null ? db.Audio(name) : null; if (e == null || e.clip == null) return;
-            next.Stop(); next.clip = e.clip; next.loop = e.loop; next.volume = e.gain * BgmVol; next.Play();
+            next.Stop(); next.clip = e.clip; next.loop = e.loop; next.volume = e.gain * BgmVol; next.pitch = 1f; next.Play();
             bgmCur = next; bgmFade = 1f;
         }
 
@@ -123,10 +147,10 @@ namespace SkywardRuins
         }
         System.Collections.IEnumerator After(float s, System.Action a) { yield return new WaitForSecondsRealtime(s); a(); }
 
-        System.Collections.IEnumerator FadeOut(AudioSource s)
+        System.Collections.IEnumerator FadeOut(AudioSource s, float len = 0.4f)
         {
             float v0 = s.volume;
-            for (float t = 0; t < 0.4f; t += Time.unscaledDeltaTime) { s.volume = v0 * (1 - t / 0.4f); yield return null; }
+            for (float t = 0; t < len; t += Time.unscaledDeltaTime) { s.volume = v0 * (1 - t / len); yield return null; }
             s.Stop();
         }
 

@@ -27,3 +27,10 @@ SPEC.md §4。
 ## 未確認事項
 
 TEST_REPORT.md §5・HANDOFF.md。
+
+## 評価と改善の仕組み（2026-12-05 開始）
+
+- 進捗ページ: `progress/index.html`（データは `progress/progress.json`）。公開後は https://night-shaft-2d.netlify.app/progress/
+- 30 分ごとの定期実行（このセッションに届く 2 本の scheduled task）で、いちばん低い観点を 1 つ改善 → ヘッドレスで実際に操作し撮影して確認 → 採点し直し → progress.json の criteria と history を更新 → テスト → commit・push
+- Netlify への公開は各サイト 1 日 1 回、日本時間 17 時台だけ（progress.json の deploys に日付を記録して二重公開を防ぐ）。それ以外は GitHub への push まで
+- 全観点が 10 点になったら定期実行を止める。耳・Quest 3・子どもの感想は「週末の実機確認」に分けて点数に含めない

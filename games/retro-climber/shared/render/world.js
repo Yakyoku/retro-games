@@ -274,6 +274,27 @@ export class World {
     });
   }
 
+  // 落ちてくる樽の着地点（下の足場に赤い輪と影。どこへ落ちるか読める）
+  landMarks(g, t) {
+    if (!this.marks) {
+      this.marks = [];
+      for (let i = 0; i < 6; i++) {
+        const m = new THREE.Mesh(new THREE.RingGeometry(0.22, 0.32, 24), new THREE.MeshBasicMaterial({ color: 0xff4030, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
+        m.rotation.x = -Math.PI / 2; m.visible = false; m.renderOrder = 6; this.root.add(m); this.marks.push(m);
+      }
+    }
+    let k = 0;
+    for (const b of g.barrels) {
+      if (b.state !== 'fall' && b.state !== 'ladder' || k >= this.marks.length) continue;
+      const x = b.state === 'ladder' ? b.x : b.x + (b.vx || 0) * 0.25;
+      let best = null, by = -Infinity;
+      for (const p of g.stage.platforms) { if (x < p.x0 || x > p.x1) continue; const y = surfaceY(p, x); if (y < b.y - 0.05 && y > by) { by = y; best = p; } }
+      if (!best) continue;
+      const m = this.marks[k++]; m.visible = true; m.position.set(x, by + 0.02, 0.2);
+      const near = Math.max(0, 1 - (b.y - by) / 4); m.material.opacity = 0.35 + near * 0.5 * (0.7 + 0.3 * Math.sin(t * 16)); m.scale.setScalar(1.3 - near * 0.4);
+    }
+    for (; k < this.marks.length; k++) this.marks[k].visible = false;
+  }
   // 土ぼこり・火花（着地・ハンマー・樽の着地・投げ・装置）。24 枚の板を使い回す
   ensureDust() {
     if (this.dust) return;
@@ -437,6 +458,7 @@ export class World {
       const w = Math.max(b.warn || 0, 0);
       u.warn.opacity = w > 0 ? 0.35 * (0.5 + 0.5 * Math.sin(t * 30)) : 0; u.warn.emissiveIntensity = w > 0 ? 2 : 0;
     }
+    this.landMarks(g, t);
     for (const c of g.crates) {
       const e = this.entity(c.id, makeCrate);
       const [x, y] = this.lerp(c.id, alpha, c.x, c.y);

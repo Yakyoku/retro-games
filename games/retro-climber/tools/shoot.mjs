@@ -32,8 +32,8 @@ const SCENES = {
   stage4: { q: '?start=4&debug', run: async (p) => { await waitPlay(p); await p.waitForTimeout(6000); } },
   hammer: { q: '?start=1&debug', run: async (p) => { await waitPlay(p); await p.evaluate(() => { const g = window.__game.run.g; g.player.hammerT = 8; g.player.invT = 99; }); await p.keyboard.press('KeyF'); await p.waitForTimeout(120); } },
   closeup: { q: '?start=1&debug', w: 1920, h: 1080, dpr: 2, run: async (p) => { await waitPlay(p, 90000); await p.waitForTimeout(8000); }, crop: { x: 0.22, y: 0.06, w: 0.56, h: 0.3 } },
-  hero: { q: '?start=1&debug', w: 1920, h: 1080, dpr: 2, run: async (p) => { await waitPlay(p, 90000); await p.evaluate(() => { window.__game.run.g.player.invT = 0; }); await p.waitForTimeout(6000); }, crop: { x: 0.25, y: 0.78, w: 0.2, h: 0.17 } },
-  smash: { q: '?start=1&debug', w: 1920, h: 1080, dpr: 2, crop: { x: 0.25, y: 0.76, w: 0.24, h: 0.19 }, run: async (p) => {
+  hero: { q: '?start=1&debug', w: 1920, h: 1080, dpr: 2, run: async (p) => { await waitPlay(p, 90000); await p.evaluate(() => { window.__game.run.g.player.invT = 0; }); await p.waitForTimeout(6000); }, crop: { hero: true, w: 0.2, h: 0.17 } },
+  smash: { q: '?start=1&debug', w: 1920, h: 1080, dpr: 2, crop: { hero: true, w: 0.24, h: 0.19 }, run: async (p) => {
     await waitPlay(p, 90000);
     await p.evaluate(() => { const g = window.__game.run.g, pl = g.player; pl.hammerT = 8; pl.invT = 99; pl.facing = 1;
       const L0 = g.stage.byId.L0, x = pl.x + 0.75, y = L0.y0 + (L0.y1 - L0.y0) * (x - L0.x0) / (L0.x1 - L0.x0);
@@ -54,6 +54,11 @@ for (const n of names) {
   await page.waitForTimeout(3000);
   await s.run(page);
   const vp = page.viewportSize();
+  if (s.crop && s.crop.hero) {
+    // 主人公の画面上の位置を中心に切り出す（カメラが追従しても主人公が真ん中に来る）
+    const c = await page.evaluate(() => { const G = window.__game, h = G.world.hero; const v = h.position.clone(); v.y += 0.5; h.parent.localToWorld(v); v.project(G.cam); return [(v.x + 1) / 2, (1 - v.y) / 2]; });
+    s.crop.x = Math.max(0, Math.min(1 - s.crop.w, c[0] - s.crop.w / 2)); s.crop.y = Math.max(0, Math.min(1 - s.crop.h, c[1] - s.crop.h * 0.55));
+  }
   const clip = s.crop ? { x: vp.width * s.crop.x, y: vp.height * s.crop.y, width: vp.width * s.crop.w, height: vp.height * s.crop.h } : undefined;
   await page.screenshot({ path: join(outDir, `${n}.jpg`), type: 'jpeg', quality: 78, clip, timeout: 120000 });
   const state = await page.evaluate(() => { const G = window.__game, r = G.run; return { screen: G.screen, ...(r ? { stage: r.g.stage.id, phase: r.g.phase, score: r.g.score } : {}), overlay: (window.__errors || []).length }; });

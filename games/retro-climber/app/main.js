@@ -84,14 +84,25 @@ function resize() {
   if (!renderer.xr.isPresenting) { renderer.setPixelRatio(pixelRatio()); renderer.setSize(w, h, false); }
   fitCamera();
 }
-function fitCamera() {
+// 2D のカメラ。「追従」（既定）は主人公の高さを中心に約 11m の高さを映して寄る（主人公・樽が約 1.4 倍に見える）。
+// 「全体」は面全体を常に映す。どちらも正投影・10° 見下ろし。左右は常に面の幅全体が入る
+let camY = null;
+function fitCamera(dt = 0) {
   const st = world.stage || STAGES[0];
   const W = st.width, H = st.height;
   const aspect = innerWidth / innerHeight;
   const topPad = 2.0, bot = 1.0, side = 1.2;
-  let vw = W + side * 2, vh = H + topPad + bot;
+  let follow = false;
+  try { follow = S.camera2d !== 'all' && !!run && !run.g.stage.tutorial && screenName !== 'title'; } catch { /* 起動直後（状態の宣言より前）は全体表示 */ }
+  let vw = W + side * 2, vh = follow ? 11 + topPad : H + topPad + bot;
   if (vw / vh < aspect) vw = vh * aspect; else vh = vw / aspect;
-  const cx = W / 2, cy = (H + topPad - bot) / 2 - 0.2;
+  let cy = (H + topPad - bot) / 2 - 0.2;
+  if (follow && vh < H + topPad + bot) {
+    const want = Math.max(vh / 2 - bot, Math.min(H + topPad - vh / 2, run.g.player.y + 1.6));
+    camY = camY == null || !dt ? want : camY + (want - camY) * (1 - Math.exp(-3.5 * dt));
+    cy = camY;
+  } else camY = null;
+  const cx = W / 2;
   cam2d.left = -vw / 2; cam2d.right = vw / 2; cam2d.top = vh / 2; cam2d.bottom = -vh / 2;
   // わずかに見下ろす（10°）。正投影なので移動と判定は平面のまま、足場の上面と奥行きが見える
   const pitch = THREE.MathUtils.degToRad(10);
@@ -214,6 +225,7 @@ function settingsPanel(back, sel = 0) {
   const items = [
     vol('volMaster', '全体の音量'), vol('volMusic', '曲'), vol('volSfx', '効果音'), vol('volAmbient', '工事現場の環境音'),
     cyc('ambient', '環境音', [true, false], ['あり', 'なし'], () => { applyVolumes(); audio.ambient(S.ambient && screenName === 'play'); }),
+    cyc('camera2d', '2D のカメラ', ['follow', 'all'], ['主人公を追う（大きく）', '面の全体'], () => fitCamera()),
     cyc('quality', '画質（大画面）', ['auto', 'ultra', 'high', 'standard'], ['自動', 'Ultra（4K）', 'High', 'Standard'], () => { quality = qualityLevel(); dynScale = 1; resize(); }),
     cyc('vrView', 'VR の視点', ['first', 'model'], ['体験（一人称）', '俯瞰の模型'], () => vr.applySettings()),
     cyc('vrMoveBasis', 'VR の移動の基準', ['head', 'stage'], ['頭の向き', '舞台の左右'], () => vr.applySettings()),
@@ -224,7 +236,7 @@ function settingsPanel(back, sel = 0) {
     cyc('vrRefresh', 'VR のリフレッシュレート', [72, 90], ['72Hz', '90Hz'], () => vr.applySettings()),
     cyc('vrSpatialAudio', 'VR の位置音響', [true, false], ['あり', 'なし（2D と同じ）'], applyVolumes),
     cyc('showFps', 'FPS 表示', [false, true], ['なし', 'あり']),
-    { label: '記録と設定を初期化', act: () => confirmPanel('記録・設定・解放面をすべて初期化します。よろしいですか？', () => { save.reset(); Object.assign(S, save.settings); location.reload(); }, () => settingsPanel(back, 15)) },
+    { label: '記録と設定を初期化', act: () => confirmPanel('記録・設定・解放面をすべて初期化します。よろしいですか？', () => { save.reset(); Object.assign(S, save.settings); location.reload(); }, () => settingsPanel(back, 16)) },
     { label: 'もどる', act: back },
   ];
   openPanel({ title: '設定', items, sel, back, hint: save.recovered ? `保存データを復旧しました（${save.fixes.join('、')}）` : '設定はこの端末に保存されます' });
@@ -508,7 +520,7 @@ if (DEBUG) addEventListener('keydown', (e) => {
   if (e.code === 'KeyB' && g.devices.length) for (const d of g.devices) if (!d.done) { g.player.x = d.x; g.player.y = d.y; g.player.plat = d.plat; g.player.state = 'ground'; break; }
 });
 let autoBot = null;
-window.__game = { get run() { return run; }, get screen() { return screenName; }, get world() { return world; }, renderer, save, audio, vr,
+window.__game = { cam: cam2d, get run() { return run; }, get screen() { return screenName; }, get world() { return world; }, renderer, save, audio, vr,
   start: (o) => beginRun({ mode: '2d', stage: 0, practice: false, ...o }), auto: (on = true) => { autoBot = on ? 'auto' : null; }, menu: () => activeMenu, title: () => showTitle() };
 
 // ---------------------------------------------------------------- ループ
@@ -564,7 +576,7 @@ function loop(now, xrFrame) {
   }
   updateHUD(dt);
   if (vr.active) { vr.frame(dt, timeSec, run, xrFrame, o, activeMenu); renderer.render(scene, vr.camera); }
-  else renderer.render(scene, cam2d);
+  else { fitCamera(dt); renderer.render(scene, cam2d); }
   // 計測（平均だけでなく、遅いフレームの割合も）
   const ft = now - prevFrame; prevFrame = now;
   frameTimes.push(ft); if (frameTimes.length > 240) frameTimes.shift();

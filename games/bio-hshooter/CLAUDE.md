@@ -281,6 +281,8 @@ games/bio-hshooter/
 - 2026-12-05 08:20 自走 17 回目（音楽・効果音 6→7）: tools/loudness.mjs（FMSynth を Node で回し、曲は 4〜34 秒の RMS・ピーク・音割れ、効果音は単独の RMS と第 1 面の曲との差）。
   songs.js の SONG_GAIN_DB（title +3 / stage1 −1.9 / stage2 +6 / stage3 −3.8 / stage4 +3.6 / boss −3.5 / final −1）を fm-core の songGain として musicVol に掛ける。
   fm-core の SFX_BOOST 1.6（+4 dB）を効果音の音量に掛ける。個別: hit 0.35→0.6・tink 0.18→0.32・block 0.3→0.55・crawlHit 0.4→0.6・charge 系と weakOpen を約 1.5 倍
+- 2026-12-05 09:05 自走 18 回目（キャラクター 7→8）: models.js の buildBit に目（eye 組を z=0.34、rotation.z を体の傾きと打ち消し、瞳は vx・vy で ±0.04、まばたき 2.5〜5.5 秒おき）。
+  buildPod: 装着で nodT=0（0.6 秒、目が −0.09 沈み・細まる 2 回）、launch へ移った瞬間に wideT=0（目 1.4 倍・瞳 0.55 倍、exp(-6t) で戻る）
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

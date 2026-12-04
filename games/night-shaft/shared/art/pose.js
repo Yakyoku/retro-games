@@ -230,7 +230,7 @@ export function computePose(kind, o = {}) {
   }
 
   let P = { hip, chest, shoulder: sh, neck, head, lean, headTilt: hd - lean, legs, arms, kind, twist };
-  if (kind === 'dead') P = deadPose(o.deadT ?? 0, P);
+  if (kind === 'dead') P = o.fallFwd ? deadPoseFwd(o.deadT ?? 0, P) : deadPose(o.deadT ?? 0, P);
   return P;
 }
 
@@ -255,6 +255,24 @@ function deadPose(t, standing) {
   const buckle = Math.sin(Math.PI * e) * 0.18;
   P.legs = P.legs.map((L) => ({ ...L, knee: [L.knee[0] + buckle, L.knee[1] + buckle * 0.4] }));
   if (t > 0.55) { const b = Math.exp(-(t - 0.55) * 10) * Math.abs(Math.sin((t - 0.55) * 22)) * 0.05; for (const k of ['hip', 'chest', 'shoulder', 'neck', 'head']) P[k] = [P[k][0], P[k][1] + b]; }
+  return P;
+}
+// 後ろから撃たれたとき: 前へつんのめって（腕は後ろへ跳ねる）、うつ伏せに倒れる
+const LYING_FWD = (() => {
+  const m = (p) => [-p[0], p[1]];
+  const L = LYING;
+  return { hip: m(L.hip), chest: m(L.chest), shoulder: m(L.shoulder), neck: m(L.neck), head: m(L.head), lean: Math.PI / 2, headTilt: 0,
+    legs: L.legs.map((g) => ({ hip: m(g.hip), knee: m(g.knee), ankle: m(g.ankle), toe: m(g.toe), heel: m(g.heel), footA: -g.footA })),
+    arms: L.arms.map((a) => ({ shoulder: m(a.shoulder), elbow: m(a.elbow), hand: m(a.hand), gunA: Math.PI - a.gunA })) };
+})();
+function deadPoseFwd(t, standing) {
+  if (t < 0.12) { const k = t / 0.12; return rebuildUpper({ ...standing, lean: standing.lean + 0.4 * k }, 0.4 * k, -0.6 * k); }
+  const e = Math.min(1, ((t - 0.12) / 0.43) ** 2);
+  const from = rebuildUpper({ ...standing, lean: standing.lean + 0.4 }, 0.4, -0.6);
+  const P = lerpPose(from, LYING_FWD, e);
+  const buckle = Math.sin(Math.PI * e) * 0.16;
+  P.legs = P.legs.map((L) => ({ ...L, knee: [L.knee[0] + buckle, L.knee[1] + buckle * 0.3] }));
+  if (t > 0.55) { const b = Math.exp(-(t - 0.55) * 10) * Math.abs(Math.sin((t - 0.55) * 22)) * 0.04; for (const k of ['hip', 'chest', 'shoulder', 'neck', 'head']) P[k] = [P[k][0], P[k][1] + b]; }
   return P;
 }
 function rebuildUpper(P, dl, armUp) {
@@ -335,7 +353,7 @@ export class Animator {
     if (s.kind !== this.lastKind) { this.prev = this.lastPose; this.blend = s.kind === 'dead' ? 1 : 0; this.lastKind = s.kind; }
     this.blend = Math.min(1, this.blend + dt / 0.12);
     const P = computePose(s.kind, { phase: this.phase, run, t: s.t, aimK: this.aimK, gunY: s.gunY, shootT: s.shootT, hitT: s.hitT, airT: s.airT, vy: s.vy,
-      kickT: s.kickT, deadT: s.deadT ?? this.deadT, landT: this.landT, landImpact: this.landImpact, leanAcc: s.kind === 'move' ? this.leanAcc : this.leanAcc * 0.5, escDir: s.escDir, seed: this.seed, fidget });
+      kickT: s.kickT, deadT: s.deadT ?? this.deadT, landT: this.landT, landImpact: this.landImpact, leanAcc: s.kind === 'move' ? this.leanAcc : this.leanAcc * 0.5, escDir: s.escDir, seed: this.seed, fidget, fallFwd: s.fallFwd });
     const out = this.prev && this.blend < 1 ? lerpPose(this.prev, P, ease(this.blend)) : P;
     out.kind = s.kind;
     this.lastPose = out;
@@ -372,5 +390,5 @@ export function enemyAnimState(e, game, t) {
   else if (e.state === 'windup') { kind = 'aim'; aimForce = clamp(1 - Math.max(0, e.t) / game.D.windup, 0, 1); }
   else if (e.state === 'cool') { kind = 'aim'; aimTarget = 1; }
   else if (e.state === 'alert') { kind = 'idle'; aimTarget = 0; }
-  return { x: e.x, face: e.dir, kind, air: !e.grounded, vy: e.vy, aimTarget, aimForce, gunY, shootT: e.shootT, hitT: e.hitT, deadT: e.deadT, t: t + e.id * 1.7, calm: e.alive && e.state === 'patrol' && !e.moving };
+  return { x: e.x, face: e.dir, kind, air: !e.grounded, vy: e.vy, aimTarget, aimForce, gunY, shootT: e.shootT, hitT: e.hitT, deadT: e.deadT, fallFwd: !e.alive && !!e.hitDir && e.hitDir === e.dir, slide: !e.alive && e.hitDir ? e.hitDir * 0.55 * (1 - Math.exp(-(e.deadT || 0) * 7)) : 0, t: t + e.id * 1.7, calm: e.alive && e.state === 'patrol' && !e.moving };
 }

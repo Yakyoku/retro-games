@@ -1,0 +1,80 @@
+{
+  "title": {
+    "screen": "title",
+    "overlay": 0,
+    "errors": [],
+    "at": "2026-12-04T15:00:33.813Z"
+  },
+  "tutorial": {
+    "screen": "play",
+    "stage": "tutorial",
+    "phase": "play",
+    "score": 0,
+    "overlay": 0,
+    "errors": [],
+    "at": "2026-12-04T15:00:51.836Z"
+  },
+  "stage1": {
+    "screen": "play",
+    "stage": "girders",
+    "phase": "play",
+    "score": 0,
+    "overlay": 0,
+    "errors": [],
+    "at": "2026-12-04T15:01:22.858Z"
+  },
+  "stage2": {
+    "screen": "play",
+    "stage": "conveyors",
+    "phase": "play",
+    "score": 0,
+    "overlay": 0,
+    "errors": [],
+    "at": "2026-12-04T15:01:48.115Z"
+  },
+  "stage3": {
+    "screen": "play",
+    "stage": "elevators",
+    "phase": "play",
+    "score": 0,
+    "overlay": 0,
+    "errors": [],
+    "at": "2026-12-04T15:02:10.674Z"
+  },
+  "stage4": {
+    "screen": "play",
+    "stage": "summit",
+    "phase": "play",
+    "score": 0,
+    "overlay": 0,
+    "errors": [],
+    "at": "2026-12-04T15:02:42.784Z"
+  },
+  "hammer": {
+    "screen": "play",
+    "stage": "girders",
+    "phase": "play",
+    "score": 0,
+    "overlay": 0,
+    "errors": [],
+    "at": "2026-12-04T15:03:09.015Z"
+  },
+  "pause": {
+    "screen": "panel",
+    "stage": "girders",
+    "phase": "play",
+    "score": 0,
+    "overlay": 0,
+    "errors": [],
+    "at": "2026-12-04T15:03:35.278Z"
+  },
+  "closeup": {
+    "screen": "play",
+    "stage": "girders",
+    "phase": "play",
+    "score": 0,
+    "overlay": 0,
+    "errors": [],
+    "at": "2026-12-04T15:05:00.313Z"
+  }
+}

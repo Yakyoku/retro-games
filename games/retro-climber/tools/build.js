@@ -18,7 +18,7 @@ rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist, { recursive: true });
 const copy = (rel) => cpSync(join(here, rel), join(dist, rel), { recursive: true });
 for (const f of readdirSync(here)) if (/\.(html|webmanifest)$/.test(f)) copy(f);
-for (const d of ['app', 'shared', 'icons', 'experiments']) copy(d);
+for (const d of ['app', 'shared', 'icons', 'experiments', 'progress']) copy(d);
 
 // three（本体と、使う addons だけ）
 const v = join(dist, 'vendor', 'three');

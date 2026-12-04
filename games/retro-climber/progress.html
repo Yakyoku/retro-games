@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="generator" content="Claude Code">
+<title>進捗 — 鉄骨レスキュー</title>
+<link rel="icon" href="icons/icon-192.png">
+<script src="shared/error-overlay.js"></script>
+<style>
+:root { --bg: #f4f1ea; --card: #fffdf8; --ink: #1d2230; --dim: #5d6576; --line: #e2ddd2; --accent: #e0472d; --gold: #c98a00; --good: #2f8f4e; --mid: #c98a00; --low: #c8102e;
+  --font: "Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif; }
+@media (prefers-color-scheme: dark) { :root { --bg: #0d1424; --card: #151e33; --ink: #eef2f7; --dim: #a8b2c4; --line: #26314c; --accent: #ff7a1a; --gold: #ffc51a; --good: #4fd17a; --mid: #ffc51a; --low: #ff6a5a; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.7 var(--font); }
+main { max-width: 1120px; margin: 0 auto; padding: 24px 16px 60px; }
+h1 { margin: 0 0 4px; font-size: 26px; letter-spacing: .04em; }
+h1 span { color: var(--accent); }
+h2 { margin: 36px 0 12px; font-size: 19px; border-left: 5px solid var(--accent); padding-left: 10px; }
+.sub { color: var(--dim); margin: 0 0 16px; }
+.summary { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0; }
+.kpi { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 16px; min-width: 140px; }
+.kpi b { display: block; font-size: 12px; color: var(--dim); font-weight: 600; }
+.kpi span { font-size: 26px; font-weight: 800; }
+.tablewrap { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+table { border-collapse: collapse; width: 100%; min-width: 760px; }
+th, td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { font-size: 13px; color: var(--dim); background: color-mix(in srgb, var(--card) 85%, var(--line)); position: sticky; top: 0; }
+td.score { white-space: nowrap; font-weight: 800; font-size: 20px; }
+.bar { height: 6px; width: 90px; background: var(--line); border-radius: 3px; overflow: hidden; margin-top: 4px; }
+.bar i { display: block; height: 100%; }
+td.name { font-weight: 700; min-width: 150px; }
+tr.lowest td.name::after { content: "次に改善"; display: inline-block; margin-left: 6px; font-size: 11px; padding: 0 6px; border-radius: 6px; background: var(--accent); color: #fff; }
+ul { margin: 0; padding-left: 1.2em; }
+.shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+figure { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+figure img { width: 100%; display: block; aspect-ratio: 16/9; object-fit: cover; }
+figcaption { padding: 6px 10px; font-size: 13px; color: var(--dim); }
+.hist td { font-size: 13px; }
+footer { margin-top: 40px; color: var(--dim); font-size: 13px; }
+a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+<h1>鉄骨レスキュー <span>進捗</span></h1>
+<p class="sub" id="rule"></p>
+<div class="summary" id="summary"></div>
+
+<h2>観点ごとの採点</h2>
+<div class="tablewrap"><table>
+  <thead><tr><th>観点</th><th>点数</th><th>理由（撮影・操作で確かめたこと）</th><th>10 点に上げる具体策</th></tr></thead>
+  <tbody id="rows"></tbody>
+</table></div>
+
+<h2>週末の実機確認（Claude だけでは確かめられないこと）</h2>
+<div class="tablewrap" style="padding:12px 16px"><ul id="weekend"></ul></div>
+
+<h2>採点に使った画面（headless Chromium で操作して撮影）</h2>
+<div class="shots" id="shots"></div>
+
+<h2>改善の履歴</h2>
+<div class="tablewrap"><table class="hist"><thead><tr><th>日時（日本時間）</th><th>したこと</th><th>点数</th></tr></thead><tbody id="hist"></tbody></table></div>
+
+<footer>
+  <p><a href="./">ゲームへ戻る</a>　／　公開は 1 日 1 回（日本時間 17 時台）。それ以外の時間の改善は GitHub に push 済みで、次の公開で反映されます。</p>
+  <p>このゲームはClaudeセッションで制作しました。</p>
+</footer>
+</main>
+<script>
+const SHOTS = { title: 'タイトル', tutorial: 'チュートリアル', stage1: '第1面 鉄骨', stage2: '第2面 搬送設備', stage3: '第3面 昇降機', stage4: '第4面 最上階', hammer: 'ハンマー', pause: 'ポーズ', closeup: '等倍の拡大（キャラクター）' };
+const col = (s) => (s >= 9 ? 'var(--good)' : s >= 6 ? 'var(--mid)' : 'var(--low)');
+const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+fetch('progress/progress.json', { cache: 'no-store' }).then((r) => r.json()).then((d) => {
+  document.getElementById('rule').textContent = d.rule;
+  const avg = d.items.reduce((a, b) => a + b.score, 0) / d.items.length;
+  const min = Math.min(...d.items.map((i) => i.score));
+  const full = d.items.filter((i) => i.score >= 10).length;
+  document.getElementById('summary').innerHTML =
+    `<div class="kpi"><b>平均</b><span>${avg.toFixed(1)}</span> / 10</div><div class="kpi"><b>最低</b><span>${min}</span></div><div class="kpi"><b>10 点の観点</b><span>${full}</span> / ${d.items.length}</div><div class="kpi"><b>最終更新</b><span style="font-size:16px">${esc(d.updated.replace('T', ' ').slice(0, 16))}</span></div>`;
+  const lowest = d.items.find((i) => i.score === min);
+  document.getElementById('rows').innerHTML = d.items.map((i) => `<tr class="${i === lowest ? 'lowest' : ''}"><td class="name">${esc(i.name)}</td><td class="score" style="color:${col(i.score)}">${i.score}<div class="bar"><i style="width:${i.score * 10}%;background:${col(i.score)}"></i></div></td><td>${esc(i.reason)}</td><td>${esc(i.plan)}</td></tr>`).join('');
+  document.getElementById('weekend').innerHTML = d.weekend.map((w) => `<li>${esc(w)}</li>`).join('');
+  document.getElementById('shots').innerHTML = Object.entries(SHOTS).map(([k, v]) => `<figure><a href="progress/shots/${k}.jpg"><img loading="lazy" src="progress/shots/${k}.jpg" alt="${v}"></a><figcaption>${v}</figcaption></figure>`).join('');
+  document.getElementById('hist').innerHTML = d.history.slice().reverse().map((h) => `<tr><td>${esc(h.at)}</td><td>${esc(h.what)}</td><td>${d.items.map((i) => `${esc(i.name.split('（')[0])} ${h.scores[i.id] ?? '—'}`).join('　')}</td></tr>`).join('');
+});
+</script>
+</body>
+</html>

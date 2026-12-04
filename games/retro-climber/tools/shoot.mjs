@@ -1,0 +1,59 @@
+// 鉄骨レスキュー — 採点用の撮影。dist をサーバーなしで headless Chromium に渡し（Playwright の route）、実際に操作して画面を撮る。
+// 使い方（リポジトリのルートで先に GAME=retro-climber node tools/build-game.js）:
+//   node games/retro-climber/tools/shoot.mjs [シーン名...]   → games/retro-climber/progress/shots/*.jpg と shots.json
+// Playwright はコンテナに入っているもの（/opt/node-tools）を使う。リポジトリの依存には足さない。
+import { readFileSync, existsSync, statSync, writeFileSync } from 'node:fs';
+import { join, extname, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+const here = join(dirname(fileURLToPath(import.meta.url)), '..');
+const dist = join(here, 'dist');
+const outDir = join(here, 'progress', 'shots');
+const require = createRequire(import.meta.url);
+const pw = require(existsSync('/opt/node-tools/node_modules/playwright') ? '/opt/node-tools/node_modules/playwright' : 'playwright');
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png' };
+const ORIGIN = 'https://retro-climber.test';
+async function attach(page) {
+  await page.route(ORIGIN + '/**', (route) => {
+    let p = decodeURIComponent(new URL(route.request().url()).pathname); if (p.endsWith('/')) p += 'index.html';
+    const f = join(dist, p);
+    if (!existsSync(f) || statSync(f).isDirectory()) return route.fulfill({ status: 404, body: 'not found' });
+    route.fulfill({ status: 200, contentType: TYPES[extname(f)] || 'application/octet-stream', body: readFileSync(f) });
+  });
+}
+const waitPlay = async (page, ms = 60000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await page.evaluate(() => window.__game.run && window.__game.run.g.phase === 'play')) return true; await page.waitForTimeout(500); } return false; };
+// シーン: 名前 → 手順
+const SCENES = {
+  title: { q: '', run: async (p) => { await p.waitForTimeout(6000); } },
+  tutorial: { q: '?start=tutorial', run: async (p) => { await waitPlay(p); await p.keyboard.down('ArrowRight'); await p.waitForTimeout(2500); await p.keyboard.up('ArrowRight'); } },
+  stage1: { q: '?start=1&debug', run: async (p) => { await waitPlay(p); await p.waitForTimeout(6000); } },
+  stage2: { q: '?start=2&debug', run: async (p) => { await waitPlay(p); await p.waitForTimeout(6000); } },
+  stage3: { q: '?start=3&debug', run: async (p) => { await waitPlay(p); await p.waitForTimeout(6000); } },
+  stage4: { q: '?start=4&debug', run: async (p) => { await waitPlay(p); await p.waitForTimeout(6000); } },
+  hammer: { q: '?start=1&debug', run: async (p) => { await waitPlay(p); await p.evaluate(() => { const g = window.__game.run.g; g.player.hammerT = 8; g.player.invT = 99; }); await p.keyboard.press('KeyF'); await p.waitForTimeout(120); } },
+  closeup: { q: '?start=1&debug', w: 1920, h: 1080, dpr: 2, run: async (p) => { await waitPlay(p, 90000); await p.waitForTimeout(8000); }, crop: { x: 0.22, y: 0.06, w: 0.56, h: 0.3 } },
+  pause: { q: '?start=1', run: async (p) => { await waitPlay(p); await p.keyboard.press('Escape'); await p.waitForTimeout(1500); } },
+};
+const names = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(SCENES);
+const browser = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const result = {};
+for (const n of names) {
+  const s = SCENES[n]; if (!s) { console.log('不明なシーン', n); continue; }
+  const page = await browser.newPage({ viewport: { width: s.w || 1280, height: s.h || 720 }, deviceScaleFactor: s.dpr || 1 });
+  const errs = []; page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
+  await attach(page);
+  await page.goto(ORIGIN + '/' + s.q);
+  await page.waitForTimeout(3000);
+  await s.run(page);
+  const vp = page.viewportSize();
+  const clip = s.crop ? { x: vp.width * s.crop.x, y: vp.height * s.crop.y, width: vp.width * s.crop.w, height: vp.height * s.crop.h } : undefined;
+  await page.screenshot({ path: join(outDir, `${n}.jpg`), type: 'jpeg', quality: 78, clip, timeout: 120000 });
+  const state = await page.evaluate(() => { const G = window.__game, r = G.run; return { screen: G.screen, ...(r ? { stage: r.g.stage.id, phase: r.g.phase, score: r.g.score } : {}), overlay: (window.__errors || []).length }; });
+  result[n] = { ...state, errors: errs, at: new Date().toISOString() };
+  console.log(n, JSON.stringify(result[n]));
+  await page.close();
+}
+await browser.close();
+const file = join(outDir, 'shots.json');
+let prev = {}; try { prev = JSON.parse(readFileSync(file, 'utf8')); } catch {}
+writeFileSync(file, JSON.stringify({ ...prev, ...result }, null, 2));

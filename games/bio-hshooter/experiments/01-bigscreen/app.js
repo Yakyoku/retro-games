@@ -279,6 +279,13 @@ function frame(now) {
   camera.position.set(FIELD_W / 2 + shx, camY + shy, CAM_Z);
   camera.lookAt(FIELD_W / 2 + shx * 0.3, FIELD_H / 2 + (camY - FIELD_H / 2) * 0.6, 0);
   renderer.toneMappingExposure = 1.05 + (s.flash || 0) * 0.04;
+  // ブルームの自動調整: 光の板（弾・光線・火花）が多い混んだ場面ほど、にじみを弱く・しきい値を高くして白飛びを防ぐ（減衰で滑らかに）
+  if (bloomPass) {
+    const load = Math.max(0, world.sprites.n - 160);
+    const wantS = Math.max(0.42, 0.8 / (1 + load / 420)), wantT = 0.8 + Math.min(0.14, load / 2400);
+    const kk = 1 - Math.exp(-4 * dt);
+    bloomPass.strength += (wantS - bloomPass.strength) * kk; bloomPass.threshold += (wantT - bloomPass.threshold) * kk;
+  }
   if (gradePass) gradePass.uniforms.uTime.value = performance.now() / 1000;
   if (opts.bloom) composer.render(); else { renderer.setRenderTarget(null); renderer.render(scene, camera); }
   touch.update(screen === 'play', game ? game.player.charge : 0);

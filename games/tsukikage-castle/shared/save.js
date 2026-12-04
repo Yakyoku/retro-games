@@ -12,7 +12,8 @@ export const DEFAULTS = {
   controls: { leftHanded: false, keys: null, pad: null, touchScale: 1, rumble: true },
   vr: { scale: 1.0, distance: 1.6, height: 0, seated: false, quality: 'balanced' },
   hi: { hard: 0, easy: 0 },
-  reached: { hard: 0, easy: 0 },   // 到達ステージ（0 始まり）。続きはそのステージの先頭から
+  reached: { hard: 0, easy: 0 },
+  seen: {},                        // 魔物図鑑: 倒した敵・ボスの種類   // 到達ステージ（0 始まり）。続きはそのステージの先頭から
   clears: { hard: 0, easy: 0 },
 };
 
@@ -33,6 +34,7 @@ function sanitize(d) {
   d.difficulty = d.difficulty === 'easy' ? 'easy' : 'hard';
   for (const k of ['music', 'sfx', 'ambient']) d.audio[k] = clampNum(d.audio[k], 0, 1, DEFAULTS.audio[k]);
   for (const m of ['hard', 'easy']) { d.hi[m] = clampNum(d.hi[m], 0, 1e9, 0) | 0; d.reached[m] = clampNum(d.reached[m], 0, 5, 0) | 0; d.clears[m] = clampNum(d.clears[m], 0, 1e6, 0) | 0; }
+  { const src = d.seen && typeof d.seen === 'object' ? d.seen : {}; d.seen = {}; for (const k of Object.keys(src)) if (/^[a-z]+$/.test(k) && src[k] === true) d.seen[k] = true; } // 図鑑: 名前が英小文字で値が true のものだけ残す
   d.vr.scale = clampNum(d.vr.scale, 0.6, 1.6, 1); d.vr.distance = clampNum(d.vr.distance, 0.9, 3, 1.6); d.vr.height = clampNum(d.vr.height, -0.6, 0.6, 0);
   return d;
 }

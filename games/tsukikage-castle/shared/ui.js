@@ -21,6 +21,7 @@ export class UI {
     if (g && app.screen === 'play') this.banners(ctx, app, rect, s);
     if (app.screen === 'title') this.title(ctx, app, rect, s, opt);
     if (app.screen === 'ending') this.ending(ctx, app, rect, s);
+    if (app.screen === 'zukan') this.zukan(ctx, app, rect, s);
     // ポーズ・ゲームオーバーの暗幕はふわっとかかる
     if (app.g && (app.screen === 'paused' || app.screen === 'gameover')) { this.dim = Math.min(1, (this.dim || 0) + 0.12); ctx.fillStyle = `rgba(0,0,8,${0.45 * this.dim})`; ctx.fillRect(0, 0, rect.w, rect.h); } else this.dim = 0;
     if (app.menu && app.screen !== 'play') this.menu(ctx, app, rect, s, opt);
@@ -187,7 +188,7 @@ export class UI {
     const hTotal = items.reduce((a, it) => a + (it.info ? infoH : lh), 0) + 110 * s;
     const pw = Math.min(W - 40 * s, 1240 * s);
     const isTitle = app.screen === 'title';
-    let y = isTitle ? H * 0.43 : Math.max(30 * s, H / 2 - hTotal / 2);
+    let y = isTitle ? H * 0.43 : app.screen === 'zukan' ? H - hTotal - 24 * s : Math.max(30 * s, H / 2 - hTotal / 2);
     const x = W / 2 - pw / 2;
     const maxH = (isTitle ? H * 0.43 : H) - 2 * 30 * s;
     ctx.fillStyle = C.panel; ctx.strokeStyle = C.line; ctx.lineWidth = 2 * s;
@@ -221,6 +222,20 @@ export class UI {
     ctx.restore();
     const L = app.input.labels();
     this.text(ctx, `選ぶ ↑↓　決定 ${L.ok}　値を変える ←→　戻る ${L.back}`, W / 2, (isTitle ? H - 162 * s - (opt.reserveBottom || 0) : y + visH + 30 * s), 20 * s, C.dim, 'center');
+  }
+  // 魔物図鑑: 右側に名前・出る場所・説明・攻略のこつ（絵は描画側が左側に描く）
+  zukan(ctx, app, rect, s) {
+    const z = app.zukanEntry(), W = rect.w, H = rect.h;
+    const x = W * 0.5, y = 50 * s, w = W * 0.47, h = H * 0.58;
+    this.panel(ctx, x, y, w, h, s);
+    const seen = z.seen;
+    this.text(ctx, z.kind === 'boss' ? 'ボス' : '魔物', x + 36 * s, y + 46 * s, 22 * s, z.kind === 'boss' ? '#ff9a7a' : C.dim, 'left', SANS, 700);
+    this.text(ctx, seen ? z.name : '？？？', x + 36 * s, y + 98 * s, 52 * s, C.gold, 'left', FONT, 700);
+    this.text(ctx, z.where, x + 36 * s, y + 150 * s, 22 * s, C.dim, 'left', SANS, 500);
+    const wrap = (str, yy, size, color, maxLines) => { ctx.font = `500 ${size}px ${SANS}`; let line = '', n = 0; for (const ch of str) { if (ctx.measureText(line + ch).width > w - 72 * s) { this.text(ctx, line, x + 36 * s, yy + n * size * 1.55, size, color, 'left', SANS, 500); line = ch; if (++n >= maxLines) return; } else line += ch; } if (line) this.text(ctx, line, x + 36 * s, yy + n * size * 1.55, size, color, 'left', SANS, 500); };
+    if (seen) { wrap(z.text, y + 215 * s, 32 * s, C.ink, 4); this.text(ctx, 'こつ', x + 36 * s, y + h - 125 * s, 26 * s, C.gold, 'left', SANS, 700); wrap(z.tip, y + h - 80 * s, 30 * s, '#d8e8ff', 2); }
+    else wrap('まだ倒していない魔物。倒すと姿と説明が分かる。', y + 215 * s, 32 * s, C.dim, 3);
+    this.text(ctx, `見つけた数 ${app.zukanCount()} / ${app.zukanTotal()}`, x + w - 36 * s, y + 46 * s, 22 * s, C.dim, 'right', SANS, 600);
   }
   toast(ctx, app, rect, s) {
     const W = rect.w;

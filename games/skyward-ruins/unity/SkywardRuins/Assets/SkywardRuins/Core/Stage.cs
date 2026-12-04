@@ -5,7 +5,7 @@ using System.Collections.Generic;
 
 namespace SkywardRuins.Core
 {
-    public enum Tile : byte { Grass = 0, Forest = 1, Water = 2, Sand = 3, Road = 4, Base = 5, Glyph = 6, Bridge = 7, Rock = 8 }
+    public enum Tile : byte { Grass = 0, Forest = 1, Water = 2, Sand = 3, Road = 4, Base = 5, Glyph = 6, Bridge = 7, Rock = 8, Ruin = 9 }
 
     public enum GlyphShape { None, Spiral, Sun, Serpent, Lattice, Eye, Heron, Maze, Wheel }
 
@@ -216,6 +216,27 @@ namespace SkywardRuins.Core
                         if (dx * dx + dy * dy + (Noise(c * 0.4f, r * 0.4f, seed + 8) - 0.5f) * 0.3f < 1f) set(c, r, Tile.Sand);
                     }
                 StampGlyph(p.glyph, glyphCx, glyphCy, (c, r) => set(c, r, Tile.Glyph));
+                // 地上絵を囲む遺跡：広場の縁に崩れた石畳の輪と、8 方向の柱跡
+                for (int r = (int)glyphCy - 16; r <= glyphCy + 16; r++)
+                    for (int c = 0; c < cols; c++)
+                    {
+                        if (r < 0 || r >= rows) continue;
+                        float dx = (c - glyphCx) / 12f, dy = (r - glyphCy) / 14f; float d = (float)Math.Sqrt(dx * dx + dy * dy);
+                        if (d > 0.86f && d < 1.08f && Noise(c * 0.5f, r * 0.5f, seed + 9) > 0.32f && get(c, r) != Tile.Water) set(c, r, Tile.Ruin);
+                    }
+                for (int k = 0; k < 8; k++) { double ang = k * Math.PI / 4; set((int)Math.Round(glyphCx + Math.Cos(ang) * 13.5), (int)Math.Round(glyphCy + Math.Sin(ang) * 15.5), Tile.Ruin); }
+            }
+            // 5b) 草原に点在する小さな遺跡（崩れた石畳の四角い跡）。エリアが進むほど増える
+            int ruinPatches = 2 + index / 4;
+            for (int i = 0; i < ruinPatches; i++)
+            {
+                int ry = SeamRows + 12 + rng.RangeInt(0, Math.Max(1, bodyEnd - 2 * SeamRows - 24)), rx = rng.RangeInt(3, cols - 7);
+                int rw = rng.RangeInt(3, 6), rh = rng.RangeInt(3, 6);
+                for (int r = ry; r < ry + rh; r++) for (int c = rx; c < rx + rw; c++)
+                {
+                    Tile cur = get(c, r);
+                    if ((cur == Tile.Grass || cur == Tile.Sand || cur == Tile.Forest) && Hash(c, r, seed + 10) > 0.25f) set(c, r, Tile.Ruin);
+                }
             }
             // 6) 基地（舗装された区画）
             var baseRects = new List<int[]>();
@@ -229,6 +250,7 @@ namespace SkywardRuins.Core
                 for (int r = by; r < by + bh; r++) for (int c = bx; c < bx + bw; c++) set(c, r, Tile.Base);
                 baseRects.Add(new[] { bx, by, bw, bh });
             }
+            Func<int, int, bool> InPlaza = (c, r) => { if (p.glyph == GlyphShape.None) return false; float dx = (c - glyphCx) / 12f, dy = (r - glyphCy) / 14f; return dx * dx + dy * dy < 1.15f; };
             // 7) 道路（縦の幹線＋横の交差。水の上は橋）
             var roadCols = new List<int>();
             for (int i = 0; i < p.roads; i++)
@@ -244,14 +266,14 @@ namespace SkywardRuins.Core
                         for (int cc = Math.Min((int)x, (int)nx); cc <= Math.Max((int)x, (int)nx); cc++)
                         {
                             Tile cu = get(cc, r);
-                            if (cu == Tile.Glyph) continue;
+                            if (cu == Tile.Glyph || cu == Tile.Ruin || InPlaza(cc, r)) continue;
                             set(cc, r, cu == Tile.Water ? Tile.Bridge : (cu == Tile.Base ? Tile.Base : Tile.Road));
                         }
                         x = nx;
                     }
                     int c = (int)x;
                     Tile cur = get(c, r);
-                    if (cur == Tile.Glyph) continue;
+                    if (cur == Tile.Glyph || cur == Tile.Ruin || InPlaza(c, r)) continue;   // 地上絵の広場と遺跡は道路で横切らない
                     set(c, r, cur == Tile.Water ? Tile.Bridge : (cur == Tile.Base ? Tile.Base : Tile.Road));
                     if (r % 8 == 0) roadCols.Add(r * 1000 + c);
                 }
@@ -259,7 +281,7 @@ namespace SkywardRuins.Core
             for (int i = 0; i < p.roads; i++)
             {
                 int r = SeamRows + rng.RangeInt(10, bodyEnd - 2 * SeamRows - 10);
-                for (int c = 0; c < cols; c++) { Tile cur = get(c, r); if (cur == Tile.Glyph || cur == Tile.Base) continue; set(c, r, cur == Tile.Water ? Tile.Bridge : Tile.Road); }
+                for (int c = 0; c < cols; c++) { Tile cur = get(c, r); if (cur == Tile.Glyph || cur == Tile.Base || cur == Tile.Ruin || InPlaza(c, r)) continue; set(c, r, cur == Tile.Water ? Tile.Bridge : Tile.Road); }
             }
 
             // ---------- 出現データ ----------
@@ -279,7 +301,7 @@ namespace SkywardRuins.Core
                 }
                 return null;
             };
-            var land = new[] { Tile.Grass, Tile.Sand, Tile.Base, Tile.Rock };
+            var land = new[] { Tile.Grass, Tile.Sand, Tile.Base, Tile.Rock, Tile.Ruin };
             Action<SpawnKind, int, Tile[]> scatter = (k, n, allowed) =>
             {
                 for (int i = 0; i < n; i++)

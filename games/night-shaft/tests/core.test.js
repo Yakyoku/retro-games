@@ -185,6 +185,18 @@ test('同一撃破は最も高い 1 種類だけ加点（キックと射撃が�
   assert.equal(g.score, SCORE.kick, '倒れた敵には加点しない');
 });
 
+test('連続撃破: 3 秒以内の撃破は 2 体目から +50 ずつ、間が空くかミスで途切れる', () => {
+  const g = new Game({ stageIndex: 0, noEnemies: true });
+  const y = g.player.y;
+  const kill = (x) => { const e = g.addEnemy(x, y, 0); e.state = 'alert'; g.hit(e, 'shot'); g.resolveKills(); };
+  kill(5); kill(6); kill(7);
+  assert.equal(g.combo, 3); assert.equal(g.score, SCORE.shot * 3 + 50 + 100);
+  run(g, 3.2);
+  kill(8);
+  assert.equal(g.combo, 1, '3 秒空くと途切れる'); assert.equal(g.maxCombo, 3);
+  assert.equal(g.score, SCORE.shot * 4 + 150);
+});
+
 test('照明を撃つと落ちて下の敵を倒す（300 点）', () => {
   const g = new Game({ stageIndex: 0, noEnemies: true });
   const l = g.byFloor[6].lights[0];

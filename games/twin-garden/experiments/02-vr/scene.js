@@ -48,12 +48,12 @@ export class Renderer3D {
 
     // ライン（円柱と関節の球をインスタンス描画）
     const ropeMat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
-    this.ropeSeg = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.075, 0.075, 1, 12, 1, true), ropeMat, MAX_SEG);
-    this.ropeJoint = new THREE.InstancedMesh(new THREE.SphereGeometry(0.075, 12, 8), ropeMat, MAX_SEG + 2);
+    this.ropeSeg = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.048, 0.048, 1, 12, 1, true), ropeMat, MAX_SEG); // 細めの芯（近くで見ても板に見えない太さ）
+    this.ropeJoint = new THREE.InstancedMesh(new THREE.SphereGeometry(0.048, 12, 8), ropeMat, MAX_SEG + 2);
     this.ropeSeg.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.ropeJoint.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.ropeSeg.frustumCulled = false; this.ropeJoint.frustumCulled = false;
     this.ropeSeg.setColorAt(0, new THREE.Color()); this.ropeJoint.setColorAt(0, new THREE.Color());
-    this.ropeGlow = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.16, 0.16, 1, 10, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff4ff, transparent: true, opacity: 0.18, depthWrite: false, toneMapped: false }), MAX_SEG);
+    this.ropeGlow = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.11, 0.11, 1, 10, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff4ff, transparent: true, opacity: 0.18, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending }), MAX_SEG); // 外側の淡い光（加算で芯が光って見える）
     this.ropeGlow.frustumCulled = false;
     this.garden.add(this.ropeSeg, this.ropeJoint, this.ropeGlow);
 

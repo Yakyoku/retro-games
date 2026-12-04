@@ -344,6 +344,27 @@ export function makeScenery(theme) {
     m4.compose(p, q, s); trunk.setMatrixAt(i, m4); crown.setMatrixAt(i, m4);
   }
   g.add(trunk, crown);
+  // 生け垣と花壇（庭を囲んで奥行きを出す。うしろは空ける）。GPU インスタンシングで 1 種類 1 回の描画
+  const hedgePts = [];
+  for (let x = -5; x <= 5.01; x += 0.55) hedgePts.push([x, -7.5]);
+  for (let z = -7.5; z <= 2.5; z += 0.55) { hedgePts.push([-5.2, z]); hedgePts.push([5.2, z]); }
+  const hedge = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.42, 1).scale(1, 0.85, 1).translate(0, 0.32, 0), std({ color: new THREE.Color(th.g2).multiplyScalar(0.75), roughness: 0.95, flatShading: true }), hedgePts.length);
+  hedge.castShadow = true; hedge.receiveShadow = true;
+  const flowers = new THREE.InstancedMesh(new THREE.SphereGeometry(0.05, 8, 6), std({ color: 0xffffff, roughness: 0.6 }), hedgePts.length * 4);
+  let fi = 0; const fc = new THREE.Color();
+  hedgePts.forEach(([x, z], i) => {
+    const sc = 0.85 + r.next() * 0.35;
+    p.set(x + r.range(-0.08, 0.08), 0, z + r.range(-0.08, 0.08)); s.set(sc, sc * (0.9 + r.next() * 0.3), sc); q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), r.next() * TAU);
+    m4.compose(p, q, s); hedge.setMatrixAt(i, m4);
+    // 生け垣の内側（庭の側）に小花を 4 つ
+    const inward = x <= -5 ? 1 : x >= 5 ? -1 : 0, inz = z <= -7.4 ? 1 : 0;
+    for (let k = 0; k < 4; k++) {
+      p.set(x + inward * (0.5 + r.next() * 0.3) + (inward ? 0 : r.range(-0.25, 0.25)), 0.06 + r.next() * 0.08, z + inz * (0.5 + r.next() * 0.3) + (inz ? 0 : r.range(-0.25, 0.25)));
+      s.setScalar(0.8 + r.next() * 0.6); m4.compose(p, q, s); flowers.setMatrixAt(fi, m4);
+      flowers.setColorAt(fi, fc.set(th.flowers[(i + k) % th.flowers.length])); fi++;
+    }
+  });
+  g.add(hedge, flowers);
   if (theme === 'moon') {
     const moon = new THREE.Mesh(new THREE.SphereGeometry(2.2, 24, 16), new THREE.MeshBasicMaterial({ color: 0xf2f6ff, fog: false }));
     moon.position.set(18, 22, -40); g.add(moon);

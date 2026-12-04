@@ -203,6 +203,13 @@ export function createRenderer2D(canvas) {
     for (const f of g.fx) {
       const k = f.t / f.life;
       if (f.kind === 'pop') burst(X(f.x), Y(f.y), S, k, f.type);
+      if (f.kind === 'blocked') { // ポンプが土で止まった: 土ぼこりと「土」の印
+        ctx.globalAlpha = 1 - k; ctx.fillStyle = th.bands[0];
+        for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; ctx.beginPath(); ctx.arc(X(f.x) + Math.cos(a) * S * (0.15 + k * 0.35), Y(f.y) + Math.sin(a) * S * (0.15 + k * 0.35), S * 0.07, 0, 7); ctx.fill(); }
+        ctx.font = `900 ${Math.round(S * 0.42)}px system-ui, "Hiragino Sans", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#3a1e0c'; rr(ctx, X(f.x) - S * 0.27, Y(f.y) - S * 0.85 - S * 0.27, S * 0.54, S * 0.54, S * 0.12); ctx.fill();
+        ctx.fillStyle = '#ffd9a0'; ctx.fillText('土', X(f.x), Y(f.y) - S * 0.85); ctx.globalAlpha = 1;
+      }
       if (f.kind === 'dust') { ctx.fillStyle = th.bands[1]; ctx.globalAlpha = 1 - k; for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI; ctx.beginPath(); ctx.arc(X(f.x) + Math.cos(a) * S * (0.3 + k * 0.6), Y(f.y) - Math.sin(a) * S * k * 0.4, S * 0.09 * (1 - k * 0.5), 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
     }
     // 掘るときの粉じん

@@ -150,6 +150,7 @@ function onEvents(g) {
     if (e.type === 'clear') { audio.music.stop(); if (!g.tut) audio.jingle('clear'); }
     if (e.type === 'gameover') { audio.music.stop(); audio.jingle('gameover'); }
     if (e.type === 'extra') toast('残機が 1 つ増えた！');
+    if (e.type === 'pump-blocked' && (window.__blockedHint = (window.__blockedHint || 0) + 1) <= 2) toast('ポンプは土を通らない。敵と同じ通路から狙おう', 2600);
     if (e.type === 'hurry') { toast('いそげ！ 敵が速くなった'); audio.play('ghost-warn'); }
     if (e.type === 'last-one') { toast('のこり 1 体！'); audio.play('recover-warn'); }
     if (e.type === 'miss-soft') toast('あぶない！ 開始位置に戻ります');

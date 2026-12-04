@@ -289,6 +289,41 @@ add('bombburst', [0, 1, 2, 3].map(bombBurst), 20);
 function spark(f) { const c = new Canvas(7, 7); c.line(0, 3, 6, 3, f ? GOLD : '#ffffff'); c.line(3, 0, 3, 6, f ? GOLD : '#ffffff'); return c; }
 add('spark', [spark(0), spark(1)], 20);
 
+// ---- 敵ごとの撃破アニメ（その敵自身の絵から作る 6 枚）----
+// 0: 眼が大きく見開いて白く光る / 1: 青緑の閃光 / 2〜5: 体が割れて破片が外へ散り、縁が赤く焼けて消える
+// 割れ方は敵ごとに違う：ヤツカド（heavy）は装甲 4 枚、ワカン（arc）は輪が 6 片にほどける、ほかは左右 2 つ
+function dieAnim(name, pieces) {
+  const base = cache[`${name}_0`]; const W = base.w + 16, H = base.h + 16, cx = W / 2, cy = H / 2;
+  const frames = [];
+  for (let f = 0; f < 6; f++) {
+    const c = new Canvas(W, H);
+    if (f <= 1) {
+      c.blit(base, 8, 8);
+      c.circle(cx, cy + 0.5, f === 0 ? 3.2 : 5.5, (x, y, dx, dy) => (dx * dx + dy * dy < 3 ? '#ffffff' : f === 0 ? EYE[2] : EYE[1]));
+      if (f === 1) c.ring(cx, cy, 6.5, 8, EYE[3]);
+    } else {
+      const t = (f - 1) / 4;
+      for (let k = 0; k < pieces; k++) {
+        const a = pieces === 2 ? (k ? 0 : Math.PI) : k * Math.PI * 2 / pieces + 0.4;
+        const ox = Math.round(Math.cos(a) * t * 9), oy = Math.round(Math.sin(a) * t * 9);
+        for (let y = 0; y < base.h; y++) for (let x = 0; x < base.w; x++) {
+          const p = base.get(x, y); if (!p[3]) continue;
+          const pa = Math.atan2(y + 0.5 - base.h / 2, x + 0.5 - base.w / 2);
+          let d = Math.abs(((pa - a + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+          if (d > Math.PI / pieces + 0.01) continue;           // この破片に属する画素だけ
+          if (((x * 7 + y * 13 + f * 5) % 9) < (f - 2) * 2) continue;   // だんだん欠けて消える
+          const edge = ((x + y + f) % 3 === 0);
+          c.set(8 + x + ox, 8 + y + oy, edge && f < 5 ? '#ff7a30' : p);
+        }
+      }
+      if (f === 2) c.ring(cx, cy, 9, 10.5, '#ffd080');
+    }
+    frames.push(c);
+  }
+  add('die_' + name, frames, 16);
+}
+for (const [n, k] of [['dart', 2], ['arc', 6], ['seeker', 4], ['crosser', 2], ['sniper', 4], ['heavy', 4]]) dieAnim(n, k);
+
 writeFileSync(join(OUT, '..', 'sprites.json'), JSON.stringify(sprites, null, 1));
 
 // ---- 確認用のシート（4 倍） ----

@@ -232,10 +232,10 @@
   "maxVoices": 1,
   "cooldown": 0,
   "spatial": false,
-  "len": 6.667,
+  "len": 13.333,
   "bpm": 144,
-  "bars": 4,
-  "desc": "要塞戦（4 小節ループ・144BPM）"
+  "bars": 8,
+  "desc": "要塞戦（A・B 各 4 小節の 8 小節ループ・144BPM）"
  },
  "jingle_start": {
   "loop": false,

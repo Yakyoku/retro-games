@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="generator" content="Claude Code">
+<meta name="color-scheme" content="dark">
+<title>制作の進捗 — ポンプ・パトロール</title>
+<script src="shared/error-overlay.js"></script>
+<script src="progress-data.js"></script>
+<style>
+  :root { --bg:#0b0807; --ink:#f6efe6; --dim:#c2b2a2; --line:rgba(255,220,170,.18); --amber:#ffc93c; --mint:#5fe0b5; --coral:#ff7a3a; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.65 system-ui,"Hiragino Sans","Noto Sans JP",sans-serif; }
+  header, section, footer { padding:20px clamp(16px,5vw,72px); }
+  h1 { margin:6px 0 0; font-size:clamp(26px,3.6vw,46px); }
+  .kicker { font:700 12px ui-monospace,Consolas,monospace; letter-spacing:.3em; color:var(--amber); }
+  .credit { color:#fff; margin:10px 0 0; font-weight:600; }
+  .meta { color:var(--dim); font-size:14px; margin-top:6px; }
+  a { color:var(--amber); }
+  .summary { display:flex; flex-wrap:wrap; gap:16px; align-items:center; margin-top:14px; }
+  .big { font:800 clamp(34px,5vw,60px)/1 ui-monospace,Consolas,monospace; color:var(--amber); }
+  .bars { display:grid; gap:6px; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); margin-top:12px; }
+  .bar { display:grid; grid-template-columns:1fr 46px; gap:8px; align-items:center; font-size:14px; }
+  .bar .track { grid-column:1 / -1; height:8px; border-radius:8px; background:rgba(255,255,255,.08); overflow:hidden; }
+  .bar .track i { display:block; height:100%; border-radius:8px; }
+  table { width:100%; border-collapse:collapse; font-size:15px; }
+  th, td { text-align:left; vertical-align:top; padding:12px 10px; border-bottom:1px solid var(--line); }
+  th { color:var(--dim); font-weight:600; font-size:13px; letter-spacing:.05em; white-space:nowrap; }
+  td.score { font:800 24px ui-monospace,Consolas,monospace; white-space:nowrap; }
+  td.name { font-weight:700; min-width:9em; }
+  tr.low td.name::after { content:"次に改善"; display:inline-block; margin-left:8px; padding:1px 8px; border-radius:99px; background:var(--coral); color:#000; font-size:11px; font-weight:800; }
+  @media (max-width:760px) { table, thead, tbody, tr, td, th { display:block; } thead { display:none; } td { border:0; padding:4px 0; } tr { border-bottom:1px solid var(--line); padding:12px 0; } td.score::before { content:"点数 "; font-size:12px; color:var(--dim); } }
+  ul { margin:8px 0 0; padding-left:1.2em; } li { margin:4px 0; }
+  .card { background:linear-gradient(165deg,rgba(32,22,16,.9),rgba(12,8,6,.95)); border:1px solid var(--line); border-radius:18px; padding:16px 18px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="kicker">PROGRESS · SELF REVIEW</div>
+  <h1>制作の進捗：地底探検 ポンプ・パトロール</h1>
+  <p class="credit">このゲームはClaude Codeのクラウドセッションで制作しました。</p>
+  <p class="meta">各観点 10 点満点の厳しめの自己採点です。ヘッドレスブラウザで実際に操作し、画面を撮って確かめた範囲で採点しています。耳で聞く音・Quest 3 実機・子どもの感想は「週末の実機確認」に分けています。　<a href="./">← ゲームのトップへ</a></p>
+  <p class="meta" id="updated"></p>
+  <div class="summary"><div class="big" id="total"></div><div id="avg" class="meta"></div></div>
+  <div class="bars" id="bars"></div>
+</header>
+<section>
+  <table>
+    <thead><tr><th>観点</th><th>点数</th><th>理由</th><th>10 点に上げる具体策</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+</section>
+<section>
+  <div class="card"><b>週末の実機確認（Claude だけでは確かめられないこと）</b><ul id="weekend"></ul></div>
+</section>
+<section>
+  <b>更新の記録</b><ul id="history"></ul>
+</section>
+<footer class="meta">公開は 1 日 1 回（日本時間 17 時台）だけ。それ以外の改善は GitHub に保存し、次の公開で反映します。</footer>
+<script>
+  (function () {
+    var d = window.PROGRESS; if (!d) return;
+    var esc = function (s) { var e = document.createElement('span'); e.textContent = s; return e.innerHTML; };
+    var col = function (s) { return s >= 9 ? 'var(--mint)' : s >= 7 ? 'var(--amber)' : 'var(--coral)'; };
+    var sum = 0, low = 99;
+    d.criteria.forEach(function (c) { sum += c.score; low = Math.min(low, c.score); });
+    document.getElementById('total').textContent = sum + ' / ' + d.criteria.length * 10;
+    document.getElementById('avg').textContent = '平均 ' + (sum / d.criteria.length).toFixed(1) + ' 点・' + d.criteria.length + ' 観点・最後の公開 ' + d.lastDeploy.date;
+    document.getElementById('updated').textContent = '最終更新 ' + new Date(d.updated).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' }) + '（日本時間）';
+    var firstLow = d.criteria.find(function (c) { return c.score === low; });
+    document.getElementById('bars').innerHTML = d.criteria.map(function (c) {
+      return '<div class="bar"><span>' + esc(c.name) + '</span><b style="color:' + col(c.score) + '">' + c.score + '</b><div class="track"><i style="width:' + c.score * 10 + '%;background:' + col(c.score) + '"></i></div></div>';
+    }).join('');
+    document.getElementById('rows').innerHTML = d.criteria.map(function (c) {
+      return '<tr class="' + (c === firstLow && low < 10 ? 'low' : '') + '"><td class="name">' + esc(c.name) + '</td><td class="score" style="color:' + col(c.score) + '">' + c.score + '</td><td>' + esc(c.reason) + '</td><td>' + esc(c.plan) + '</td></tr>';
+    }).join('');
+    document.getElementById('weekend').innerHTML = d.weekend.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('');
+    document.getElementById('history').innerHTML = d.history.slice().reverse().map(function (h) { return '<li><span class="meta">' + new Date(h.at).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' }) + '</span>　' + esc(h.note) + '</li>'; }).join('');
+  })();
+</script>
+</body>
+</html>

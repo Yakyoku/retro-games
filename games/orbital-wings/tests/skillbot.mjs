@@ -23,11 +23,21 @@ export function makeSkillBot() {
         const q = prev.get(key); const vx = q ? h[0] - q[0] : 0, vy = q ? h[1] - q[1] : 0;
         prev.set(key, [h[0], h[1]]);
         if (!(h[5] & 2)) continue;
+        if (e.type === 'piston') continue;
         if (Math.abs(h[0] - p.x) > 12) continue;
         D.push([h[0], h[1], Math.abs(vx) < 1 ? vx : 0, Math.abs(vy) < 1 ? vy : 0, h[3]]);
       }
     }
     for (const k of prev.keys()) if (!seen.has(k)) prev.delete(k);
+    // 予告のある仕掛けは「人が予告を見て避ける」のと同じに扱う: 押しつぶし柱は常に伸びきった形、挟む腕は狙い・閉じる間ずっと柱として見る
+    // 押しつぶし柱: 伸び縮みは周期が決まっているので正確に先読みする（PIST）。早めに隙間の側へ寄るための目安には伸びきった形（SOFT）を使う
+    const PIST = [], SOFT = [];
+    for (const e of g.enemies) if (!e.dead && e.type === 'piston' && Math.abs(e.x - p.x) < 12) {
+      const dir = e.anchor === 'f' ? 1 : -1, w = (e.w ?? 1.2) * 0.95; PIST.push(e);
+      for (let a = 0.5; a <= 1 + (e.maxExt ?? 7); a += 1) SOFT.push([e.x, e.root + dir * a, 0, 0, w]);
+    }
+    const pistLen = (e, k) => { const per = e.period ?? 150, cyc = (e.t + k + (e.phase0 ?? 0)) % per; const x = cyc < 30 ? 0.08 : cyc < 45 ? (cyc - 30) / 15 : cyc < 90 ? 1 : Math.max(0, 1 - (cyc - 90) / 50); return 1 + x * (e.maxExt ?? 7); };
+    const B = g.boss; if (B && !B.dead && B.type === 'crusher' && ((B.st === 'aim' && B.lock) || B.st === 'slam' || (B.st === 'retract' && B.armExt > 0.3))) for (let y = 0; y <= VIEW_H; y += 1) D.push([g.camX + B.armX, y, cv, 0, 1.05]);
     // 狙い: いちばん近い倒せる敵の高さ（ボスなら開いている部位）
     let ty = 9, best = 1e9;
     if (g.boss && !g.boss.dead) {
@@ -46,10 +56,14 @@ export function makeSkillBot() {
         let bad = false;
         for (const ox of [-0.55, 0, 0.6]) if (g.solidAt(x + ox, y, PLAYER.radius + MARGIN, p.z)) { bad = true; break; }
         if (!bad) for (const q of D) { const dx = q[0] + q[2] * k - x, dy = q[1] + q[3] * k - y, r = q[4] + PLAYER.radius + MARGIN; const dd = dx * dx + dy * dy; if (dd < r * r) { bad = true; break; } const m = Math.sqrt(dd) - r; if (m < near) near = m; }
+        if (!bad) for (const e of PIST) { const w = (e.w ?? 1.2) * 0.95 + PLAYER.radius + MARGIN; if (Math.abs(e.x - x) > w) continue; const L = pistLen(e, k) + w; if (e.anchor === 'f' ? y < e.root + L : y > e.root - L) { bad = true; break; } }
         if (bad) { hitAt = k; break; }
       }
       // 先の地形: 進行方向 8u 先まで、今の高さが通れるか（早めに隙間へ寄る）
-      let ahead = 0; for (let a = 1; a <= 8; a += 1) if (g.solidAt(x + a, y, PLAYER.radius + 0.5, p.z)) { ahead = 9 - a; break; }
+      let ahead = 0; for (let a = 1; a <= 8 && !ahead; a += 1) {
+        if (g.solidAt(x + a, y, PLAYER.radius + 0.5, p.z)) { ahead = 9 - a; break; }
+        for (const q of SOFT.concat(D)) if (Math.abs(q[2]) < 0.06 && Math.abs(q[3]) < 0.02) { const dx = q[0] - (x + a), dy = q[1] - y, r = q[4] + PLAYER.radius + 0.5; if (dx * dx + dy * dy < r * r) { ahead = 9 - a; break; } }   // 動かない障害（柱など）も早めに避ける
+      }
       const score = hitAt * 100 + Math.min(near, 1.5) * 20 - ahead * 12 - Math.abs(y - ty) * 3 - Math.abs(x - tx) * 1.5 - (d === want ? -2 : 0);
       if (score > pickScore) { pickScore = score; pick = d; }
     }

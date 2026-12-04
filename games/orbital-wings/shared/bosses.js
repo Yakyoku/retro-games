@@ -242,10 +242,11 @@ export const BOSS = {
       if (e.st === 'idle' && e.stT > 50) { e.st = 'aim'; e.stT = 0; }
       if (e.st === 'aim') {
         // 予告: 挟む位置（自機の x）と高さに印を出してから閉じる
-        e.armX = clamp(g.player.x - g.camX + 0.0, 6, 20);
-        e.clampY = clamp(g.player.y, 3, VIEW_H - 3);
-        e.warn = 1;
-        if (e.stT > (hard ? 40 : 55)) { e.st = 'slam'; e.stT = 0; e.warn = 0; }
+        // 最後の 18 tick は位置を固定する（固定してから閉じるまでに横へ抜けられる。測定で、追い続けると初期速度では避けきれなかった）
+        const aimT = hard ? 40 : 55;
+        if (e.stT <= aimT - 18) { e.armX = clamp(g.player.x - g.camX + 0.0, 6, 20); e.clampY = clamp(g.player.y, 3, VIEW_H - 3); }
+        e.warn = 1; e.lock = e.stT > aimT - 18 ? 1 : 0;
+        if (e.stT > aimT) { e.st = 'slam'; e.stT = 0; e.warn = 0; }
       } else if (e.st === 'slam') {
         e.armExt = Math.min(1, e.armExt + 0.09);
         if (e.armExt >= 1 && e.stT % 10 === 0) { g.emit({ t: 'sfx', n: 'explode_s' }); }

@@ -1,7 +1,7 @@
 // ORBITAL WINGS — ゲームのルール本体（2D 版・3D 版で共通、描画・音・入力から独立）
 // 60Hz 固定ステップ・決定的。描画側は tick ごとの前の位置（px,py,pz）と補間して滑らかにする。
 // 座標: x はワールド（右へ進む）、y は上が正（0＝盤面の下端、VIEW_H＝上端）、z は奥が正（2D 版は常に 0）。
-import { TICK, VIEW_W, VIEW_H, DEPTH, PLAYER, WEAPON, OPTION, SHIELD, SCORE, DIFFICULTY, GAUGE, SPAWN_GRACE, ENEMY_BULLET_SPEED } from './config.js';
+import { TICK, VIEW_W, VIEW_H, DEPTH, PLAYER, WEAPON, OPTION, SHIELD, SCORE, DIFFICULTY, GAUGE, SPAWN_GRACE, ENEMY_BULLET_SPEED, EXTEND } from './config.js';
 import { makeRng } from './rng.js';
 import { STAGES } from './stages.js';
 import { ENEMY } from './enemies.js';
@@ -31,7 +31,7 @@ export class Game {
     this.rng = makeRng(opt.seed ?? 12345);
     this.events = [];
     this.score = 0;
-    this.lives = opt.lives ?? PLAYER.lives;
+    this.lives = opt.lives ?? PLAYER.lives; this.nextExtend = EXTEND.first;
     this.tickN = 0;
     this.nextId = 1;
     this.stats = { kills: 0, deaths: 0, capsules: 0, startTick: 0 };
@@ -672,6 +672,7 @@ export class Game {
     this.emit({ t: 'bossdown' });
   }
   updateFlow() {
+    if (this.score >= this.nextExtend && this.mode === 'main') { this.nextExtend += EXTEND.every; if (this.lives < EXTEND.max) { this.lives++; this.emit({ t: 'extend', lives: this.lives }); } }
     if (this.state === 'clear') {
       this.clearTimer++;
       this.ebullets = [];

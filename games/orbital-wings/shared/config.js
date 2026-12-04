@@ -49,6 +49,9 @@ export const DIFFICULTY = {
   arcade: { label: 'ARCADE', bulletSpeed: 1.2,  fireInterval: 0.85, respawn: 'checkpoint' },
 };
 
+// 得点による残機の追加（1UP）: 最初は 30,000 点、以後 50,000 点ごと（1 周で 3 回ほど）
+export const EXTEND = { first: 30000, every: 50000, max: 9 };
+
 export const GAUGE = ['SPEED', 'MISSILE', 'DOUBLE', 'LASER', 'OPTION', 'SHIELD'];
 export const GAUGE_JA = ['スピード', 'ミサイル', 'ダブル', 'レーザー', 'オプション', 'シールド'];
 

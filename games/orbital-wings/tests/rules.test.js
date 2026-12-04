@@ -196,3 +196,15 @@ test('チェックポイントから再開しても同じ乱数・同じ出来�
   const run = () => { const g = new Game({ stage: 2, seed: 3, invincible: true }); play(g, 3000, (gg) => botInput(gg)); return [g.score, g.camX.toFixed(3), g.enemies.length]; };
   assert.deepEqual(run(), run());
 });
+
+test('エクステンド（1UP）: 本編は 30,000 点で残機 +1、以後 50,000 点ごと。練習では増えない・上限 9', () => {
+  const g = new Game({ stage: 1, seed: 1, invincible: true });
+  const l0 = g.lives; let ext = 0;
+  const step = () => { g.tick({}); for (const e of g.drainEvents()) if (e.t === 'extend') ext++; };
+  g.score = 29990; step(); assert.equal(g.lives, l0); assert.equal(ext, 0);
+  g.score = 30000; step(); assert.equal(g.lives, l0 + 1); assert.equal(ext, 1);
+  step(); assert.equal(g.lives, l0 + 1, '同じ点数で二重に増えない');
+  g.score = 80000; step(); assert.equal(g.lives, l0 + 2); assert.equal(ext, 2);
+  g.lives = 9; g.score = 130000; step(); assert.equal(g.lives, 9, '上限 9');
+  const p = new Game({ stage: 1, seed: 1, invincible: true, mode: 'practice' }); const pl = p.lives; p.score = 99999; p.tick({}); assert.equal(p.lives, pl);
+});

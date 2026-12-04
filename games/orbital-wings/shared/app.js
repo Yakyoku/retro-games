@@ -269,6 +269,7 @@ export class App {
       <tr><td>一時停止</td><td>Esc</td><td>${esc(p.start)}</td>${d3 ? '<td>右 B</td>' : '<td>Ⅱ</td>'}</tr>
       <tr><td>メニュー</td><td>矢印・Enter・Esc</td><td>十字・${esc(p.a)} 決定・${esc(p.b)} もどる</td>${d3 ? '<td>レーザーで指してトリガー</td>' : '<td>タップ</td>'}</tr>
     </table>
+    <p>本編は 30,000 点で残機が 1 つ増え、以後 50,000 点ごとに増える（1UP）。</p>
     <p>カプセルを取るとゲージの選択が 1 つ進む（SPEED → MISSILE → DOUBLE → LASER → OPTION → SHIELD）。パワーアップで選択中の装備を得る。
     DOUBLE と LASER は切り替え。オプションは最大 4 機で、自機の動いた跡をたどって同じ武器を撃つ。シールドは前方の攻撃を 5 回防ぐ（地形は防げない）。
     指定の編隊を全滅させるか、赤い運搬機を倒すとカプセルが出る。</p>`;
@@ -395,6 +396,7 @@ export class App {
             break;
           }
           case 'die': this.input.rumble(0.5, 220); this.stop(7); break;
+          case 'extend': this.sfx('extend'); this.toast(`1UP！ 残機が 1 つ増えた（残機 ${ev.lives}）`, 2600); this.input.rumble(0.3, 160); break;   // 得点による残機の追加
           case 'explode': if (ev.size === 'm') { this.stop(2); this.input.rumble(0.18, 60); } else if (ev.size === 'l') { this.stop(4); this.input.rumble(0.35, 120); } break;
           case 'checkpoint': if (ev.i > 0) { this.sfx('checkpoint'); this.toast('CHECKPOINT'); } break;   // 中間地点を越えた合図（ミスしてもここから再開）
           case 'shieldhit': if (ev.left <= 0) this.stop(4); this.input.rumble(ev.left > 0 ? 0.2 : 0.4, ev.left > 0 ? 40 : 120); this.sfx(ev.left > 0 ? 'shield_hit' : 'shield_break', { step: ev.left, pan: this.panOf(g, g.player.x) }); break;

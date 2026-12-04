@@ -2,6 +2,7 @@
 // 2D 版と同じ造形の意図（兜の羽根・青いマント・角・翼・牙・骨）を立体にした。骨格は shared/anim.js のポーズで動かす。
 // 座標: 1u = 1 タイル。足元が原点、+x が向いている方向、+y 上、+z 手前（カメラ側）。
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { knightPose, BONES, enemyAnim } from '../shared/anim.js';
 
 const V = (x, y) => new THREE.Vector2(x, y);
@@ -361,52 +362,140 @@ E.beast = () => {
   g.userData.q = q; return g;
 };
 E.caster = () => {
+  // 術者: 裾の破れた二重の法衣、深い頭巾の奥に骨の仮面と赤い目、金の縁飾り・首飾り、骨ばった手の上に紫の宝玉と浮かぶ符
   const g = new THREE.Group(), q = {};
   q.body = pivot(g, 0, 0);
-  const robe = lathe([[0.42, 0.0], [0.34, 0.4], [0.24, 0.9], [0.2, 1.25], [0.18, 1.4], [0.0, 1.62]], MAT.robe, 14); robe.scale.z = 0.8; q.body.add(robe);
-  const hood = sph(0.22, MAT.robe, 1, 1.15, 1); hood.position.set(0, 1.42, 0); q.body.add(hood);
-  const m = sph(0.13, MAT.mask, 0.7, 1.1, 0.9); m.position.set(0.14, 1.35, 0); q.body.add(m);
-  for (const z of [0.05, -0.05]) { const e = sph(0.02, MAT.eyeRed); e.position.set(0.23, 1.38, z); q.body.add(e); }
-  q.arm = pivot(q.body, 0.12, 1.1, 0.12); q.arm.add(cap(0.07, 0.42, MAT.robe)); q.arm.rotation.z = 1.3;
-  q.orb = sph(0.12, new THREE.MeshBasicMaterial({ color: 0xd8a0ff, transparent: true, opacity: 0.9 })); q.orb.position.y = -0.48; q.arm.add(q.orb);
+  const robe = lathe([[0.42, 0.0], [0.34, 0.4], [0.24, 0.9], [0.2, 1.25], [0.18, 1.4], [0.0, 1.62]], MAT.robe, 18); robe.scale.z = 0.8; q.body.add(robe);
+  for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU, h = 0.14 + ((i * 53) % 5) * 0.03; const f = cone(0.07, h, MAT.robe, 3); f.rotation.x = Math.PI; f.position.set(Math.cos(a) * 0.39, 0.0, Math.sin(a) * 0.31); q.body.add(f); }
+  const over = lathe([[0.36, 0.55], [0.28, 0.9], [0.24, 1.2], [0.0, 1.3]], MAT.witch, 18); over.scale.z = 0.82; q.body.add(over);
+  const hem = rim(0.35, 0.018, MAT.gold, 0.82); hem.position.y = 0.57; q.body.add(hem);
+  const sashV = mesh(new THREE.BoxGeometry(0.02, 0.75, 0.1), MAT.gold, 0.25, 0.85, 0); sashV.rotation.z = -0.12; q.body.add(sashV);
+  const hood = sph(0.24, MAT.robe, 1, 1.2, 1); hood.position.set(-0.02, 1.44, 0); q.body.add(hood);
+  const hoodTip = cone(0.12, 0.3, MAT.robe, 8); hoodTip.position.set(-0.12, 1.58, 0); hoodTip.rotation.z = 1.2; q.body.add(hoodTip);
+  const dark = sph(0.17, MAT.socket, 0.6, 1.0, 0.85); dark.position.set(0.12, 1.4, 0); q.body.add(dark);
+  const m = sph(0.12, MAT.mask, 0.55, 1.05, 0.85); m.position.set(0.16, 1.37, 0); q.body.add(m);
+  for (const z of [0.045, -0.045]) { const so = sph(0.025, MAT.socket); so.position.set(0.215, 1.4, z); q.body.add(so); const e = sph(0.014, MAT.eyeRed); e.position.set(0.228, 1.4, z); q.body.add(e); }
+  for (let i = 0; i < 4; i++) { const t = mesh(new THREE.BoxGeometry(0.012, 0.025, 0.014), MAT.socket, 0.222, 1.3, (i - 1.5) * 0.02); q.body.add(t); }
+  const neck = mesh(new THREE.TorusGeometry(0.15, 0.012, 5, 18, Math.PI), MAT.gold, 0.06, 1.27, 0); neck.rotation.set(Math.PI / 2, 0, -Math.PI / 2); q.body.add(neck);
+  const amulet = sph(0.035, new THREE.MeshBasicMaterial({ color: 0xd8a0ff }), 1, 1.2, 0.5); amulet.position.set(0.2, 1.15, 0); q.body.add(amulet);
+  q.arm = pivot(q.body, 0.12, 1.1, 0.12);
+  const sleeve = lathe([[0.0, 0.0], [0.07, 0.0], [0.09, -0.25], [0.13, -0.42], [0, -0.42]], MAT.robe, 10); q.arm.add(sleeve);
+  for (let k = 0; k < 4; k++) q.arm.add(tube([[0, -0.42, 0], [0.03, -0.48, (k - 1.5) * 0.025], [0.02, -0.53, (k - 1.5) * 0.035]], 0.009, MAT.bone, 5));
+  q.arm.rotation.z = 1.3;
+  q.orb = sph(0.12, new THREE.MeshBasicMaterial({ color: 0xd8a0ff, transparent: true, opacity: 0.9 })); q.orb.position.y = -0.62; q.arm.add(q.orb);
+  const orbRing = mesh(new THREE.TorusGeometry(0.2, 0.008, 4, 24), new THREE.MeshBasicMaterial({ color: 0xf0d0ff })); orbRing.rotation.x = 1.2; q.orb.add(orbRing);
+  for (let i = 0; i < 3; i++) { const sig = mesh(new THREE.PlaneGeometry(0.08, 0.12), new THREE.MeshBasicMaterial({ color: 0xf0e0b0, side: THREE.DoubleSide })); const a = (i / 3) * TAU; sig.position.set(Math.cos(a) * 0.32, 0.2 + i * 0.1, Math.sin(a) * 0.32); sig.rotation.y = a; q.orb.add(sig); }
   g.userData.q = q; return g;
 };
 E.hopper = () => {
+  // 跳ね蛙: いぼの浮いた背、縞の腹、飛び出た目玉と縦長の瞳、大きな口と舌先、水かきのある後ろ脚、頭の小さな角
   const g = new THREE.Group(), q = {};
   q.body = pivot(g, 0, 0);
   q.body.add(sph(0.46, MAT.frog, 1, 0.78, 0.95).translateY(0.42));
   q.body.add(sph(0.3, MAT.belly, 1, 0.65, 0.85).translateY(0.3).translateX(0.15));
-  for (const z of [0.18, -0.18]) { const e = sph(0.11, MAT.mask); e.position.set(0.24, 0.7, z); q.body.add(e); const p = sph(0.05, MAT.socket); p.position.set(0.33, 0.7, z); q.body.add(p); const h = cone(0.05, 0.3, MAT.horn, 6); h.position.set(0.1, 0.78, z * 1.4); h.rotation.set(z * 1.5, 0, -0.2); q.body.add(h); }
-  q.legs = [-1, 1].map((s) => { const p = pivot(q.body, -0.1, 0.25, s * 0.32); p.add(cap(0.09, 0.3, MAT.frog)); return p; });
+  for (let i = 0; i < 14; i++) { const a = i * 2.4, r = 0.36; const w = sph(0.035 + (i % 3) * 0.01, MAT.swamp); w.position.set(-0.15 + Math.cos(a) * 0.2, 0.62 + Math.sin(i) * 0.08, Math.sin(a) * r * 0.8); q.body.add(w); }
+  const lip = mesh(new THREE.TorusGeometry(0.3, 0.025, 5, 20, Math.PI * 0.9), MAT.socket, 0.18, 0.4, 0); lip.rotation.set(Math.PI / 2, 0, -Math.PI * 0.45); lip.scale.y = 0.95; q.body.add(lip);
+  const tongue = sph(0.06, MAT.imp, 1.4, 0.5, 1); tongue.position.set(0.44, 0.36, 0); q.body.add(tongue);
+  for (const z of [0.18, -0.18]) {
+    const e = sph(0.11, MAT.mask); e.position.set(0.24, 0.72, z); q.body.add(e);
+    const lid = sph(0.115, MAT.frog, 1, 0.55, 1); lid.position.set(0.22, 0.78, z); q.body.add(lid);
+    const p = sph(0.05, MAT.socket, 0.5, 1.2, 0.5); p.position.set(0.335, 0.71, z); q.body.add(p);
+    const h = cone(0.04, 0.22, MAT.horn, 6); h.position.set(0.08, 0.8, z * 1.3); h.rotation.set(z * 1.5, 0, 0.3); q.body.add(h);
+    const arm = cap(0.05, 0.22, MAT.frog); arm.position.set(0.3, 0.22, z * 1.2); arm.rotation.z = -0.2; q.body.add(arm);
+    for (let k = 0; k < 3; k++) { const t = sph(0.022, MAT.belly); t.position.set(0.36 + k * 0.01, 0.0, z * 1.2 + (k - 1) * 0.04); q.body.add(t); }
+  }
+  q.legs = [-1, 1].map((s) => {
+    const p = pivot(q.body, -0.1, 0.25, s * 0.32);
+    const th = sph(0.17, MAT.frog, 1.3, 0.8, 0.8); th.position.set(-0.05, 0, 0); p.add(th);
+    const sh = cap(0.07, 0.3, MAT.frog); sh.rotation.z = -1.0; sh.position.set(0.05, -0.02, 0); p.add(sh);
+    const web = mesh(new THREE.CircleGeometry(0.12, 8, -0.6, 1.2), MAT.swamp); web.rotation.x = -Math.PI / 2; web.position.set(0.22, -0.2, 0); p.add(web);
+    return p; });
   g.userData.q = q; return g;
 };
 E.brute = () => {
+  // 巨人: 筋骨隆々の鬼。鋲打ちの胸当てと肩鎧、革帯、鉄兜からはみ出る牙と角、太い指の拳、棘付きの金棒
   const g = new THREE.Group(), q = {};
-  q.legs = [-1, 1].map((s) => { const p = pivot(g, 0, 0.85, s * 0.24); p.add(cap(0.15, 0.85, MAT.brute)); return p; });
+  q.legs = [-1, 1].map((s) => {
+    const p = pivot(g, 0, 0.85, s * 0.24);
+    p.add(cap(0.16, 0.45, MAT.brute)); const kn = sph(0.12, MAT.iron); kn.position.set(0.05, -0.43, 0); p.add(kn);
+    const sh = cap(0.13, 0.42, MAT.brute); sh.position.y = -0.43; p.add(sh);
+    const boot = sph(0.15, MAT.leather, 1.4, 0.6, 1); boot.position.set(0.08, -0.82, 0); p.add(boot);
+    const cuff = band(0.13, 0.15, 0.08, MAT.leather, 1, 12); cuff.position.y = -0.7; p.add(cuff);
+    return p; });
   q.body = pivot(g, 0, 0.85);
-  const torso = lathe([[0, 0], [0.5, 0.05], [0.62, 0.5], [0.55, 0.95], [0.3, 1.05], [0, 1.05]], MAT.brute, 14); torso.scale.z = 0.75; q.body.add(torso);
-  const plate = mesh(new THREE.BoxGeometry(0.2, 0.45, 0.85), MAT.iron, 0.48, 0.55, 0); q.body.add(plate);
+  const torso = lathe([[0, 0], [0.5, 0.05], [0.62, 0.5], [0.55, 0.95], [0.3, 1.05], [0, 1.05]], MAT.brute, 16); torso.scale.z = 0.75; q.body.add(torso);
+  for (const z of [-0.18, 0.18]) { const pec = sph(0.22, MAT.brute, 0.6, 0.7, 1); pec.position.set(0.42, 0.7, z); q.body.add(pec); }
+  for (let i = 0; i < 3; i++) for (const z of [-0.09, 0.09]) { const ab = sph(0.08, MAT.brute, 0.5, 0.6, 0.9); ab.position.set(0.5, 0.2 + i * 0.13, z); q.body.add(ab); }
+  const strap = mesh(new THREE.TorusGeometry(0.55, 0.04, 5, 22), MAT.leather, 0, 0.6, 0); strap.rotation.set(Math.PI / 2, 0.6, 0); strap.scale.set(1, 0.78, 1); q.body.add(strap);
+  const belt = rim(0.53, 0.05, MAT.leather, 0.76); belt.position.y = 0.08; q.body.add(belt);
+  const buckle = mesh(new THREE.BoxGeometry(0.05, 0.14, 0.18), MAT.iron, 0.53, 0.08, 0); q.body.add(buckle);
+  const loin = mesh(new THREE.CylinderGeometry(0.5, 0.58, 0.32, 14, 1, true), MAT.fur, 0, -0.1, 0); loin.scale.z = 0.76; q.body.add(loin);
+  const shPad = mesh(new THREE.SphereGeometry(0.3, 14, 8, 0, TAU, 0, Math.PI * 0.5), MAT.iron); shPad.position.set(0.1, 0.98, 0.42); q.body.add(shPad);
+  for (let i = 0; i < 5; i++) { const sp = cone(0.035, 0.12, MAT.horn, 5); const a = (i / 4) * Math.PI - Math.PI / 2; sp.position.set(0.1 + Math.sin(a) * 0.2, 1.1, 0.42 + Math.cos(a) * 0.05); q.body.add(sp); }
   q.head = pivot(q.body, 0.12, 1.2);
-  q.head.add(sph(0.3, MAT.iron, 1, 0.85, 0.95));
-  for (const z of [0.2, -0.2]) { const h = cone(0.06, 0.4, MAT.horn, 6); h.position.set(0, 0.18, z); h.rotation.set(z * 2.2, 0, 0.2); q.head.add(h); const e = sph(0.035, MAT.eyeRed); e.position.set(0.27, 0.0, z * 0.5); q.head.add(e); }
-  q.arm = pivot(q.body, 0.25, 0.85, 0.48); q.arm.add(cap(0.1, 0.55, MAT.brute));
-  const club = new THREE.Group(); club.position.y = -0.5; q.arm.add(club);
-  club.add(mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.5, 8), MAT.wood).translateY(-0.2));
-  const head = mesh(new THREE.CylinderGeometry(0.22, 0.17, 0.85, 10), MAT.iron); head.position.y = -0.85; club.add(head);
-  for (let i = 0; i < 8; i++) { const s = cone(0.05, 0.16, MAT.horn, 5); const a = (i / 8) * TAU; s.position.set(Math.cos(a) * 0.2, -0.65 - (i % 2) * 0.35, Math.sin(a) * 0.2); s.rotation.set(Math.sin(a) * 1.57, 0, -Math.cos(a) * 1.57); club.add(s); }
+  const face = sph(0.27, MAT.brute, 1, 0.95, 0.95); face.position.set(0.04, -0.06, 0); q.head.add(face);
+  const helm = mesh(new THREE.SphereGeometry(0.31, 16, 10, 0, TAU, 0, Math.PI * 0.5), MAT.iron); helm.position.y = -0.02; q.head.add(helm);
+  const hrim = rim(0.3, 0.025, MAT.blackIron, 1); hrim.position.y = -0.02; q.head.add(hrim);
+  const nose = mesh(new THREE.BoxGeometry(0.06, 0.2, 0.05), MAT.iron, 0.3, -0.05, 0); q.head.add(nose);
+  const jaw = sph(0.18, MAT.brute, 0.9, 0.55, 1.2); jaw.position.set(0.15, -0.22, 0); q.head.add(jaw);
+  for (const z of [0.2, -0.2]) {
+    q.head.add(tube([[0, 0.15, z], [0.02, 0.32, z * 1.5], [0.12, 0.45, z * 1.7], [0.22, 0.48, z * 1.6]], 0.05, MAT.horn, 10));
+    const e = sph(0.035, MAT.eyeRed); e.position.set(0.27, -0.03, z * 0.5); q.head.add(e);
+    const tusk = cone(0.03, 0.12, MAT.tusk, 5); tusk.position.set(0.28, -0.2, z * 0.6); tusk.rotation.z = -0.2; q.head.add(tusk);
+  }
+  q.arm = pivot(q.body, 0.25, 0.85, 0.48);
+  q.arm.add(cap(0.13, 0.32, MAT.brute)); const el = sph(0.1, MAT.brute); el.position.y = -0.32; q.arm.add(el);
+  const fo = cap(0.11, 0.26, MAT.brute); fo.position.y = -0.32; q.arm.add(fo);
+  const bracer = band(0.12, 0.13, 0.14, MAT.iron, 1, 12); bracer.position.y = -0.45; q.arm.add(bracer);
+  const fist = sph(0.11, MAT.brute, 1, 1, 0.9); fist.position.y = -0.58; q.arm.add(fist);
+  const club = new THREE.Group(); club.position.y = -0.55; q.arm.add(club);
+  club.add(mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.5, 8), MAT.wood).translateY(-0.2));
+  const head = mesh(new THREE.CylinderGeometry(0.22, 0.17, 0.85, 12), MAT.iron); head.position.y = -0.85; club.add(head);
+  for (const y of [-0.5, -1.2]) { const r = rim(0.205, 0.025, MAT.blackIron, 1); r.position.y = y; club.add(r); }
+  for (let i = 0; i < 12; i++) { const s = cone(0.045, 0.15, MAT.horn, 5); const a = (i / 6) * TAU + (i >= 6 ? 0.5 : 0); s.position.set(Math.cos(a) * 0.2, -0.68 - (i >= 6 ? 0.34 : 0), Math.sin(a) * 0.2); s.rotation.set(Math.sin(a) * 1.57, 0, -Math.cos(a) * 1.57); club.add(s); }
   g.userData.q = q; return g;
 };
 E.turret = () => {
+  // 砲台: 苔むした石の魔像の首。割れ目と苔、石の牙の並ぶ口、角の生えた額、眉の奥で光る目、台座の古い紋様
   const g = new THREE.Group(), q = {};
   q.root = pivot(g, 0, 0);
-  q.root.add(lathe([[0.5, 0], [0.5, 0.12], [0.4, 0.16], [0.42, 0.3], [0, 0.3]], MAT.stoneDark, 10));
-  const head = lathe([[0, 0.3], [0.42, 0.32], [0.48, 0.7], [0.42, 1.05], [0.2, 1.22], [0, 1.25]], MAT.stone, 12); head.scale.z = 0.85; q.root.add(head);
-  for (const z of [0.18, -0.18]) { const e = sph(0.06, MAT.eyeGlow); e.position.set(0.38, 0.95, z); q.root.add(e); }
-  for (const z of [0.25, -0.25]) { const h = cone(0.07, 0.35, MAT.stoneDark, 6); h.position.set(-0.1, 1.1, z); h.rotation.set(z * 1.6, 0, 0.5); q.root.add(h); }
-  q.mouth = sph(0.13, new THREE.MeshBasicMaterial({ color: 0x401010 }), 0.6, 0.6, 1.2); q.mouth.position.set(0.42, 0.62, 0); q.root.add(q.mouth);
+  q.root.add(lathe([[0.5, 0], [0.5, 0.12], [0.4, 0.16], [0.42, 0.3], [0, 0.3]], MAT.stoneDark, 14));
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; const glyph = mesh(new THREE.BoxGeometry(0.05, 0.06, 0.05), MAT.ember); glyph.position.set(Math.cos(a) * 0.5, 0.06, Math.sin(a) * 0.5); q.root.add(glyph); }
+  const head = lathe([[0, 0.3], [0.42, 0.32], [0.48, 0.7], [0.42, 1.05], [0.2, 1.22], [0, 1.25]], MAT.stone, 16); head.scale.z = 0.85; q.root.add(head);
+  const brow = sph(0.2, MAT.stoneDark, 0.6, 0.35, 2.2); brow.position.set(0.36, 1.03, 0); q.root.add(brow);
+  for (const z of [0.18, -0.18]) { const so = sph(0.08, MAT.socket); so.position.set(0.37, 0.93, z); q.root.add(so); const e = sph(0.05, MAT.eyeGlow); e.position.set(0.41, 0.93, z); q.root.add(e); }
+  for (const z of [0.25, -0.25]) q.root.add(tube([[-0.05, 1.05, z], [-0.1, 1.3, z * 1.5], [-0.3, 1.45, z * 1.7], [-0.45, 1.4, z * 1.6]], 0.07, MAT.stoneDark, 10));
+  const snout = sph(0.16, MAT.stone, 0.8, 0.7, 1.2); snout.position.set(0.44, 0.78, 0); q.root.add(snout);
+  q.mouth = sph(0.13, new THREE.MeshBasicMaterial({ color: 0x401010 }), 0.6, 0.6, 1.2); q.mouth.position.set(0.44, 0.6, 0); q.root.add(q.mouth);
+  for (let i = 0; i < 5; i++) { const z = (i - 2) * 0.07; const t = cone(0.025, 0.08, MAT.bone, 4); t.rotation.z = Math.PI; t.position.set(0.5, 0.7, z); q.root.add(t); const b2 = cone(0.022, 0.07, MAT.bone, 4); b2.position.set(0.5, 0.5, z + 0.035); q.root.add(b2); }
+  for (let i = 0; i < 7; i++) { const a = i * 1.9; const moss = sph(0.08 + (i % 3) * 0.03, MAT.swamp, 1.4, 0.5, 1.2); moss.position.set(Math.cos(a) * 0.36 - 0.05, 0.4 + (i % 4) * 0.22, Math.sin(a) * 0.34); q.root.add(moss); }
+  for (let i = 0; i < 3; i++) { const cr = mesh(new THREE.BoxGeometry(0.015, 0.25, 0.02), MAT.socket, 0.3 - i * 0.2, 0.55 + i * 0.12, 0.35 - i * 0.1); cr.rotation.set(0.2 * i, -0.8 + i * 0.6, 0.4 - i * 0.3); q.root.add(cr); }
   g.userData.q = q; return g;
 };
-export function buildEnemy(type) { const g = E[type](); g.traverse((o) => { if (o.isMesh) o.castShadow = true; }); return g; }
+// 動かない部品（子を持たず、q から参照されていないメッシュ）を、親ごと・素材ごとに 1 つのジオメトリへまとめて描画命令を減らす
+export function mergeStatic(g) {
+  const keep = new Set();
+  const mark = (v) => { if (!v) return; if (Array.isArray(v)) v.forEach(mark); else if (v.isObject3D) keep.add(v); };
+  Object.values(g.userData.q || {}).forEach(mark);
+  const parents = []; g.traverse((o) => parents.push(o));
+  for (const par of parents) {
+    const groups = new Map();
+    for (const c of par.children) if (c.isMesh && !c.children.length && !keep.has(c)) { if (!groups.has(c.material)) groups.set(c.material, []); groups.get(c.material).push(c); }
+    for (const [mat, list] of groups) {
+      if (list.length < 2) continue;
+      const geos = list.map((m) => { m.updateMatrix(); let geo = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); geo.applyMatrix4(m.matrix);
+        for (const k of Object.keys(geo.attributes)) if (!['position', 'normal', 'uv'].includes(k)) geo.deleteAttribute(k);
+        if (!geo.attributes.uv) geo.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(geo.attributes.position.count * 2), 2));
+        geo.morphAttributes = {}; return geo; });
+      const merged = mergeGeometries(geos, false); if (!merged) continue;
+      const m = new THREE.Mesh(merged, mat); m.castShadow = true; par.add(m);
+      for (const o of list) { par.remove(o); o.geometry.dispose(); }
+      geos.forEach((x) => x.dispose());
+    }
+  }
+  return g;
+}
+export function buildEnemy(type) { const g = E[type](); g.traverse((o) => { if (o.isMesh) o.castShadow = true; }); return mergeStatic(g); }
 
 export function poseEnemy(g, e, time) {
   const q = g.userData.q, A = enemyAnim(e, time);
@@ -566,7 +655,7 @@ B.lord = () => {
   q.orb = sph(0.3, new THREE.MeshBasicMaterial({ color: 0xb080ff, transparent: true, opacity: 0.9 })); q.orb.position.set(0.6, 1.7, 0); q.body.add(q.orb);
   g.userData.q = q; return g;
 };
-export function buildBoss(type) { const g = B[type](); g.traverse((o) => { if (o.isMesh) o.castShadow = true; }); return g; }
+export function buildBoss(type) { const g = B[type](); g.traverse((o) => { if (o.isMesh) o.castShadow = true; }); return mergeStatic(g); }
 export function poseBoss(g, b, time) {
   const q = g.userData.q, st = b.st, t = b.t;
   const k = (s, d) => (st === s ? Math.min(1, t / d) : 0);

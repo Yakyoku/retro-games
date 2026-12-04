@@ -268,7 +268,7 @@ export function createRenderer2D(canvas) {
     const names = ['表層', '中層', '深層', '最深部'];
     th.bands.forEach((c, i) => { ctx.fillStyle = c; rr(ctx, lx + pad, y, S * 0.7, S * 0.45, S * 0.1); ctx.fill(); txt(names[i], lx + pad + S * 0.9, y + S * 0.05, S * 0.32, '#e7dccf', 600); y += S * 0.58; });
     y += S * 0.3;
-    txt('この面の目標', lx + pad, y, S * 0.3, '#ffc93c', 800); y += S * 0.5;
+    if (g.board.goal) { txt('この面の目標', lx + pad, y, S * 0.3, '#ffc93c', 800); y += S * 0.5; }
     for (const line of wrap(g.board.goal || '', pw - pad * 2, S * 0.32).slice(0, 6)) { txt(line, lx + pad, y, S * 0.32, '#e7dccf', 600); y += S * 0.46; }
     // 右: 敵の図鑑（残り）
     const rx = ox + boardRef.cols * S + S * 0.4; panel(rx, phR);

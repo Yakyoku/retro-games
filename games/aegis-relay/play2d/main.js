@@ -26,7 +26,7 @@ const app = createApp({
   },
 });
 window.__app = app; window.__input = input; window.__audio = audio; // 自動検証用
-ui = createDomUI(uiRoot, app, { titleHint: '↑↓ で選び Enter / Z / A ボタン / タップで決定', portrait: (c, kind, px, t) => renderer && renderer.portrait(c, kind, px, t) });
+ui = createDomUI(uiRoot, app, { titleHint: '↑↓ で選び Enter / Z / A ボタン / タップで決定', bubbles: true, portrait: (c, kind, px, t) => renderer && renderer.portrait(c, kind, px, t) });
 renderer = createRenderer2D(canvas, app); window.__renderer = renderer; // 自動検証用（描画コストの計測）
 const touch = installTouch(uiRoot, input, app);
 const mouse = installMouse(uiRoot, input, app, () => ui.layout); window.__mouse = mouse; // マウスで自機を動かす

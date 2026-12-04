@@ -387,6 +387,7 @@ function frame(now) {
       playGameEvents(audio, game, evs, { panOf: (x) => (x - game.player.x) / W * 0.8 });
       for (const ev of evs) {
         if (ev.type === 'kill') hitStop = Math.max(hitStop, 0.05 + Math.min(0.05, ((ev.combo || 1) - 1) * 0.015));
+        if (ev.type === 'zone') toast(`${ev.lo}〜${ev.hi}F ${ev.name}：${ev.hint}`, 'info', 4);
         if (ev.type === 'needDocs') toast(`書類があと ${ev.left} 件：${ev.floors.map((f) => f + 'F').join('・')}`, '', 2.6);
         if (ev.type === 'doc' && ev.got === ev.total) toast('書類をすべて回収！ 1 階の出口へ', 'info', 3);
       }

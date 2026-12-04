@@ -140,6 +140,15 @@ export function computePose(kind, o = {}) {
     hip = [0.0, S.hip - 0.035 + breath * 0.004];
     lean = 0.05;
     armMode = 'aim';
+  } else if (kind === 'victory') { // 勝利: 書類を高く掲げ、銃は上へ。小さく弾む
+    const hop = Math.max(0, Math.sin(t * 3.2)) * 0.03;
+    hip = [0, S.hip - 0.02 + hop];
+    feet = [foot(0.17, 0), foot(-0.15, 0)];
+    lean = -0.05 + breath * 0.01;
+    headTilt = -0.2;
+    armMode = 'custom';
+    const wave = Math.sin(t * 3.2) * 0.12;
+    armDefs = [{ a: 2.35 + wave * 0.3, e: 0.4 }, { a: -2.4 - wave, e: -0.4 }];
   } else { // idle / spawn
     const sway = Math.sin(t * 0.9) * 0.018;
     hip = [sway, S.hip - 0.01 + breath * 0.006];

@@ -144,3 +144,7 @@ body.portrait-touch .tb-fire { width: min(23vmin, 96px); height: min(23vmin, 96p
 body.portrait-touch .tb-up { width: min(15vmin, 62px); height: min(15vmin, 62px); }
 body.portrait-touch .t-right { gap: 8px; }
 @media (max-width: 380px) { #h-left { display: none; } } /* 札が入らない幅では隠す（残りの階はミニマップと一時停止画面に出る） */
+
+/* クリア画面の勝利の立ち絵 */
+.victory { display: block; width: clamp(130px, 22vh, 200px); aspect-ratio: 0.8; margin: -6px auto -4px; }
+@media (max-height: 520px) { .victory { width: 96px; } }

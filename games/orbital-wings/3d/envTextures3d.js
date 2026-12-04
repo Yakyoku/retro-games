@@ -35,7 +35,7 @@ export function noiseTile() {
 let _wisp;
 function wispMask() {
   if (_wisp) return _wisp;
-  const S = 256, c = cv(S), x = c2d(c), im = x.createImageData(S, S), d = im.data;
+  const S = 512, c = cv(S), x = c2d(c), im = x.createImageData(S, S), d = im.data;
   for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
     const a = fbm2(i / 40, j / 40, 21, 5), b = fbm2(i / 14 + a * 3, j / 14 - a * 2, 33, 3);
     const v = clamp01((a * 0.65 + b * 0.5 - 0.36) * 3.2), o = (j * S + i) * 4;
@@ -291,26 +291,41 @@ export function bakeTerrain(cfg, pal, aniso = 4) {
 
 // ---- 空（1024×512。横は 90°、縦は ±24° ぶん。球には鏡映しで 4 回貼る） ------------------------
 export function bakeSky(cfg) {
-  const W = 1024, Hh = 512, c = cv(W, Hh), x = c2d(c), rng = makeRng(cfg.seed || 5);
+  // 空は 360° を 1 枚（4096×512）に焼く。正面の 90°（OFF〜OFF+1024）は従来と同じ絵、残りの 270° は別の乱数で違う景色にして、
+  // 見回しても同じ模様が繰り返さないようにする。継ぎ目は真後ろに置き、そこでは星雲を薄くして消す
+  const PW = 1024, W = PW * 4, OFF = PW * 1.5, Hh = 512, c = cv(W, Hh), x = c2d(c), rng = makeRng(cfg.seed || 5);
   const g = x.createLinearGradient(0, 0, 0, Hh);
   for (const [t, col] of cfg.stops) g.addColorStop(t, col);
   x.fillStyle = g; x.fillRect(0, 0, W, Hh);
-  // 色のにじみ（大きな光の染み）
+  const blob = (k, px, py, r, col, a) => { px = ((px % W) + W) % W; for (const dx of [0, -W, W]) { const qx = px + dx; if (qx + r < 0 || qx - r > W) continue; const gr = k.createRadialGradient(qx, py, 0, qx, py, r); gr.addColorStop(0, rgba(col, a)); gr.addColorStop(1, rgba(col, 0)); k.fillStyle = gr; k.fillRect(qx - r, py - r, r * 2, r * 2); } };
+  // 色のにじみ（大きな光の染み）。正面は指定どおり、ほかの方角には弱めの染みを別の位置に置く
   x.globalCompositeOperation = 'screen';
-  for (const [px, py, r, col, a] of cfg.blooms || []) { const gr = x.createRadialGradient(px, py, 0, px, py, r); gr.addColorStop(0, rgba(col, a)); gr.addColorStop(1, rgba(col, 0)); x.fillStyle = gr; x.fillRect(px - r, py - r, r * 2, r * 2); }
+  const r2 = makeRng((cfg.seed || 5) * 31 + 7);
+  for (const [px, py, r, col, a] of cfg.blooms || []) {
+    blob(x, px + OFF, py, r, col, a);
+    for (let k = 1; k < 4; k++) blob(x, px + OFF + k * PW + (r2() - 0.5) * 420, py + (r2() - 0.5) * 60, r * (0.6 + r2() * 0.6), col, a * (0.35 + r2() * 0.35));
+  }
   // 星雲: 色の塊を重ね、ちぎれ雲の型で抜く
   for (const nb of cfg.neb || []) {
     const nc = cv(W, Hh), n = c2d(nc);
     n.globalCompositeOperation = 'lighter';
     for (let i = 0; i < nb.count; i++) {
       const t = rng(), px = nb.x + (t - 0.5) * nb.w + (rng() - 0.5) * nb.spread, py = nb.y + (t - 0.5) * nb.slope * nb.w + (rng() - 0.5) * nb.spread * 0.6, r = nb.r * (0.5 + rng());
-      const col = nb.cols[Math.floor(rng() * nb.cols.length)], gr = n.createRadialGradient(px, py, 0, px, py, r);
-      gr.addColorStop(0, rgba(col, nb.a)); gr.addColorStop(1, rgba(col, 0)); n.fillStyle = gr; n.fillRect(px - r, py - r, r * 2, r * 2);
+      const col = nb.cols[Math.floor(rng() * nb.cols.length)];
+      blob(n, px + OFF, py, r, col, nb.a);
+    }
+    for (let k = 1; k < 4; k++) {   // ほかの方角: 位置・傾き・濃さを変えた別の星雲
+      const cx = nb.x + OFF + k * PW + (r2() - 0.5) * 500, cy = nb.y + (r2() - 0.5) * 90, sl = nb.slope * (r2() < 0.5 ? -1 : 1) * (0.5 + r2()), wd = nb.w * (0.6 + r2() * 0.7), cnt = Math.round(nb.count * (0.45 + r2() * 0.4));
+      for (let i = 0; i < cnt; i++) { const t = r2(); blob(n, cx + (t - 0.5) * wd + (r2() - 0.5) * nb.spread, cy + (t - 0.5) * sl * wd + (r2() - 0.5) * nb.spread * 0.6, nb.r * (0.5 + r2()), nb.cols[Math.floor(r2() * nb.cols.length)], nb.a * 0.85); }
     }
     n.globalCompositeOperation = 'destination-in';
     const wm = wispMask(), s = nb.scale || 2.2, ox = rng() * 100, oy = rng() * 100;
-    const pc = cv(W, Hh), p = c2d(pc); p.fillStyle = p.createPattern(wm, 'repeat'); p.save(); p.translate(-ox, -oy); p.scale(s, s * (nb.sy || 0.7)); p.fillRect(0, 0, W, Hh * 2); p.restore();
+    const mw = wm.width, mh = wm.height, wm2 = cv(mw * 2, mh * 2), w2 = c2d(wm2);   // 型を上下左右の鏡映しでつなぎ、継ぎ目を消す
+    for (const [fx, fy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { w2.setTransform(fx, 0, 0, fy, fx < 0 ? mw * 2 : 0, fy < 0 ? mh * 2 : 0); w2.drawImage(wm, 0, 0); }
+    const pc = cv(W, Hh), p = c2d(pc); p.fillStyle = p.createPattern(wm2, 'repeat'); p.save(); p.translate(OFF - ox, -oy); p.scale(s, s * (nb.sy || 0.7)); p.fillRect(-W, 0, W * 3, Hh * 2); p.restore();
     n.drawImage(pc, 0, 0);
+    const sg = n.createLinearGradient(0, 0, W, 0); sg.addColorStop(0, 'rgba(0,0,0,0)'); sg.addColorStop(200 / W, '#000'); sg.addColorStop(1 - 200 / W, '#000'); sg.addColorStop(1, 'rgba(0,0,0,0)');   // 継ぎ目（真後ろ）で型の模様が食い違わないよう薄くする
+    n.fillStyle = sg; n.fillRect(0, 0, W, Hh);
     x.globalCompositeOperation = nb.mode || 'screen'; x.drawImage(nc, 0, 0);
   }
   // 地平線のもや
@@ -321,7 +336,9 @@ export function bakeSky(cfg) {
     const gr = x.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, col); gr.addColorStop(0.25, col); gr.addColorStop(1, rgba(col, 0));
     x.fillStyle = gr; x.fillRect(0, Math.min(y0, y1), W, 40);
   }
-  return tex(c, { wrapS: THREE.MirroredRepeatWrapping, wrapT: THREE.ClampToEdgeWrapping, aniso: 2 });
+  // 従来の貼り方（正面は左右反転）に合わせて左右を反転して返す
+  const out = cv(W, Hh), o = c2d(out); o.translate(W, 0); o.scale(-1, 1); o.drawImage(c, 0, 0);
+  return tex(out, { wrapS: THREE.RepeatWrapping, wrapT: THREE.ClampToEdgeWrapping, aniso: 2 });
 }
 
 // ---- 天体（1024×512 に 2 コマ。惑星・月・恒星・輪） ------------------------------------------

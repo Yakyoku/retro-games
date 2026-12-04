@@ -261,9 +261,9 @@ export class Env3D {
     if (this.stars) { this.scene.remove(this.stars); this.stars.geometry?.dispose(); this.stars.material?.dispose(); }
     E.skyGroup = new THREE.Group(); (this.rig || this.scene).add(E.skyGroup);
     this.stars = makeStars(U); E.skyGroup.add(this.stars);
-    // 空のドーム（横は鏡映しで 4 回、縦は ±24° に焼いた絵を貼る）
+    // 空のドーム（横は 360° を 1 枚で繰り返しなし、縦は ±24° に焼いた絵を貼る）
     const dg = new THREE.SphereGeometry(150, 40, 20), uv = dg.attributes.uv;
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 4 + 0.5, 0.5 + (uv.getY(i) - 0.5) * 180 / 48);
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) + 0.75, 0.5 + (uv.getY(i) - 0.5) * 180 / 48);
     E.dome = new THREE.Mesh(dg, new THREE.MeshBasicMaterial({ color: 0x05060c, side: THREE.BackSide, depthWrite: false, fog: false }));
     E.dome.renderOrder = 6; E.dome.frustumCulled = false; E.skyGroup.add(E.dome);   // 不透明の最後に描く（手前の物に隠れた画素は深度で捨てられる）
     E.bodies = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, fog: false }));

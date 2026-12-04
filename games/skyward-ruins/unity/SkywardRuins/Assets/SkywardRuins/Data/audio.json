@@ -196,10 +196,10 @@
   "maxVoices": 1,
   "cooldown": 0,
   "spatial": false,
-  "len": 15.238,
+  "len": 30.476,
   "bpm": 126,
-  "bars": 8,
-  "desc": "プレイ中（8 小節ループ・126BPM）"
+  "bars": 16,
+  "desc": "プレイ中（A・B 各 8 小節の 16 小節ループ・126BPM）"
  },
  "bgm_fortress": {
   "loop": true,

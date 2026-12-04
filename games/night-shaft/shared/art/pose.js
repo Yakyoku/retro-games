@@ -146,6 +146,28 @@ export function computePose(kind, o = {}) {
     feet = [foot(0.12 + sway * 0.2, 0), foot(-0.11 + sway * 0.2, 0)];
     lean = 0.04 + breath * 0.012;
     headTilt = Math.sin(t * 0.37 + (o.seed || 0)) * 0.06;
+    // 待機の変化（しばらく立ち止まると、銃の点検・あたりを見回す・肩を回す、を順に）
+    if (o.fidget) {
+      const { type, u } = o.fidget; // u: 0..1（入り・保ち・戻り）
+      const k = ease(clamp(u / 0.2, 0, 1)) * ease(clamp((1 - u) / 0.2, 0, 1));
+      if (type === 'check') { // 銃を胸の前に上げ、目を落として点検（途中で一度傾けて確かめる）
+        armMode = 'custom';
+        const tilt = Math.sin(clamp((u - 0.3) / 0.4, 0, 1) * Math.PI) * 0.25;
+        armDefs = [{ a: lerp(0.22, 0.62 + tilt * 0.3, k), e: lerp(0.72, 1.5 - tilt, k) }, { a: lerp(0.06, 0.55, k), e: lerp(0.28, 1.5, k) }];
+        headTilt += 0.38 * k; lean += 0.03 * k;
+      } else if (type === 'look') { // 上の階・後ろ・前と見回す（首を上げ下げし、体を少しひねる）
+        const sweep = Math.sin(u * Math.PI * 2);
+        headTilt += k * (-0.55 * Math.max(0, sweep) + 0.25 * Math.max(0, -sweep));
+        twist += k * 0.1 * sweep; lean -= 0.07 * k * Math.max(0, sweep);
+        hip = [hip[0] - 0.04 * k * sweep, hip[1]];
+      } else if (type === 'shrug') { // 肩を回してひと息（重心を後ろ足へ移して戻す）
+        const roll = Math.sin(u * Math.PI * 2);
+        hip = [hip[0] - 0.06 * k, hip[1] - 0.025 * k];
+        lean += k * (0.1 * roll - 0.04);
+        headTilt += k * (-0.3 * Math.max(0, roll) + 0.15 * Math.max(0, -roll));
+        armMode = 'custom'; armDefs = [{ a: 0.22 + 0.25 * k * Math.max(0, roll), e: 0.72 }, { a: 0.06 - 0.3 * k * Math.max(0, roll), e: 0.28 + 0.3 * k }];
+      }
+    }
   }
 
   // 着地の沈み込み・のけぞり・加減速の傾き
@@ -240,11 +262,15 @@ export function lerpPose(a, b, k) {
   return k < 0.5 ? a : b;
 }
 
+const FIDGETS = ['check', 'look', 'shrug'];
+const FIDGET_LEN = 1.8;
+
 // ---- 動きの状態（1 人に 1 つ）: 位相・歩き↔走り・振り向き・ブレンド・着地・加減速の傾き・コートの揺れ・まばたき ----
 export class Animator {
   constructor(seed = 0) {
     this.seed = seed; this.phase = 0; this.speed = 0; this.faceV = null; this.lastX = null; this.lastKind = null;
     this.prev = null; this.blend = 1; this.landT = 9; this.landImpact = 1; this.wasAir = false; this.leanAcc = 0; this.hem = 0; this.hemV = 0;
+    this.idleT = 0; this.fidgetN = seed % 3;
     this.blinkT = 2 + (seed % 7) * 0.4; this.blink = 0; this.aimK = 0; this.lastPose = null; this.vyMin = 0;
   }
   // s: { x, y, face, kind, air, vy, aimTarget(0..1), gunY, shootT, hitT, airT, kickT, deadT, escDir, t }
@@ -279,12 +305,24 @@ export class Animator {
     // まばたき
     this.blinkT -= dt; if (this.blinkT < 0) { this.blink = 0.13; this.blinkT = 2.4 + ((this.seed * 9301 + Math.floor(s.t * 3)) % 23) * 0.15; }
     this.blink = Math.max(0, this.blink - dt);
+    // 待機の変化: 落ち着いて立っている時間が長くなったら、1.8 秒の動きを 1 つ。次は 4〜6 秒後
+    let fidget = null;
+    if (s.kind === 'idle' && s.calm && this.aimK < 0.05) {
+      this.idleT += dt;
+      const start = this.fidgetAt ?? (this.fidgetAt = 2.2 + (this.seed % 5) * 0.35);
+      if (this.idleT > start) {
+        const u = (this.idleT - start) / FIDGET_LEN;
+        if (u >= 1) { this.fidgetAt = this.idleT + 4 + ((this.seed * 7 + this.fidgetN * 3) % 5) * 0.5; this.fidgetN++; }
+        else fidget = { type: FIDGETS[this.fidgetN % FIDGETS.length], u };
+      }
+    } else { this.idleT = 0; this.fidgetAt = null; }
+    this.fidget = fidget;
     this.deadT = s.kind === 'dead' ? (this.deadT || 0) + dt : 0;
     // 姿勢（状態が変わったら 0.12 秒で補間）
     if (s.kind !== this.lastKind) { this.prev = this.lastPose; this.blend = s.kind === 'dead' ? 1 : 0; this.lastKind = s.kind; }
     this.blend = Math.min(1, this.blend + dt / 0.12);
     const P = computePose(s.kind, { phase: this.phase, run, t: s.t, aimK: this.aimK, gunY: s.gunY, shootT: s.shootT, hitT: s.hitT, airT: s.airT, vy: s.vy,
-      kickT: s.kickT, deadT: s.deadT ?? this.deadT, landT: this.landT, landImpact: this.landImpact, leanAcc: s.kind === 'move' ? this.leanAcc : this.leanAcc * 0.5, escDir: s.escDir, seed: this.seed });
+      kickT: s.kickT, deadT: s.deadT ?? this.deadT, landT: this.landT, landImpact: this.landImpact, leanAcc: s.kind === 'move' ? this.leanAcc : this.leanAcc * 0.5, escDir: s.escDir, seed: this.seed, fidget });
     const out = this.prev && this.blend < 1 ? lerpPose(this.prev, P, ease(this.blend)) : P;
     out.kind = s.kind;
     this.lastPose = out;
@@ -305,7 +343,7 @@ export function playerAnimState(p, t) {
   else if (Math.abs(p.vx || 0) > 0.1 || (p.walkSpeed || 0) > 0.3) kind = 'move';
   else kind = shooting ? 'aim' : 'idle';
   if (shooting) aimTarget = 1;
-  return { x: p.x, face: p.face, kind, air, vy: p.vy, aimTarget, gunY, shootT: p.shootT, hitT: p.hitT, airT: p.airT, kickT: p.kickT, deadT: p.t, escDir: p.escDir, t };
+  return { x: p.x, face: p.face, kind, air, vy: p.vy, aimTarget, gunY, shootT: p.shootT, hitT: p.hitT, airT: p.airT, kickT: p.kickT, deadT: p.t, escDir: p.escDir, t, calm: p.state === 'play' && p.grounded && !p.crouch };
 }
 export function enemyAnimState(e, game, t) {
   let kind = 'idle', aimTarget = 0, gunY = 1.35, aimForce;
@@ -321,5 +359,5 @@ export function enemyAnimState(e, game, t) {
   else if (e.state === 'windup') { kind = 'aim'; aimForce = clamp(1 - Math.max(0, e.t) / game.D.windup, 0, 1); }
   else if (e.state === 'cool') { kind = 'aim'; aimTarget = 1; }
   else if (e.state === 'alert') { kind = 'idle'; aimTarget = 0; }
-  return { x: e.x, face: e.dir, kind, air: !e.grounded, vy: e.vy, aimTarget, aimForce, gunY, shootT: e.shootT, hitT: e.hitT, deadT: e.deadT, t: t + e.id * 1.7 };
+  return { x: e.x, face: e.dir, kind, air: !e.grounded, vy: e.vy, aimTarget, aimForce, gunY, shootT: e.shootT, hitT: e.hitT, deadT: e.deadT, t: t + e.id * 1.7, calm: e.alive && e.state === 'patrol' && !e.moving };
 }

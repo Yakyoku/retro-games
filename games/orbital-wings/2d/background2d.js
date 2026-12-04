@@ -247,12 +247,34 @@ export class Bg2D {
   }
 
   // ---- 空・星・天体（最背面） -----------------------------------------------------
+  // 空も遠景と同じ半解像度のキャンバスに描く（drawFar が続けて重ね、最後に 1 回だけ拡大する）
+  farBegin() {
+    const C = this.stageCache, F = C.F, k = 0.5, w = Math.ceil(this.bw * k), h = Math.ceil(this.bh * k);
+    let fb = this._farBuf; if (!fb || fb.width !== w || fb.height !== h) { fb = this._farBuf = document.createElement('canvas'); fb.width = w; fb.height = h; this._farCtx = fb.getContext('2d'); }
+    const sv = { ctx: this.ctx, S: this.S, bw: this.bw, bh: this.bh, shx: F.shx, shy: F.shy };
+    this.ctx = this._farCtx; this.S = sv.S * k; this.bw = w; this.bh = h; F.shx = sv.shx * k; F.shy = sv.shy * k;
+    this.ctx.setTransform(1, 0, 0, 1, 0, 0); this.ctx.globalAlpha = 1; this.ctx.globalCompositeOperation = 'source-over';
+    return sv;
+  }
+  farEnd(sv) { const F = this.stageCache.F; this.ctx = sv.ctx; this.S = sv.S; this.bw = sv.bw; this.bh = sv.bh; F.shx = sv.shx; F.shy = sv.shy; }
   drawSky(cam, pal, now) {
+    this._skyInFar = false;
+    if (!(window.__owFarHalf !== false && this.bw * this.bh > 700000)) return this.drawSkyRaw(cam, pal, now);
+    // F（フレームの状態）は drawSkyRaw の中で作られるので、まず全解像度の値で作らせるために 1 度だけ寸法を借りる
+    const main = this.ctx, k = 0.5, S = this.S, bw = this.bw, bh = this.bh, w = Math.ceil(bw * k), h = Math.ceil(bh * k);
+    let fb = this._farBuf; if (!fb || fb.width !== w || fb.height !== h) { fb = this._farBuf = document.createElement('canvas'); fb.width = w; fb.height = h; this._farCtx = fb.getContext('2d'); }
+    const fc = this._farCtx; fc.setTransform(1, 0, 0, 1, 0, 0); fc.globalAlpha = 1; fc.globalCompositeOperation = 'source-over'; fc.clearRect(0, 0, w, h);
+    this.ctx = fc; this.S = S * k; this.bw = w; this.bh = h; this._farK = k; this._mainCtx = main;
+    try { this.drawSkyRaw(cam, pal, now); } finally { this.ctx = main; this.S = S; this.bw = bw; this.bh = bh; this._farK = 1; this._mainCtx = null; }
+    const F = this.stageCache && this.stageCache.F; if (F) { F.shx /= k; F.shy /= k; }   // 揺れは全解像度の値に戻す
+    this._skyInFar = true;
+  }
+  drawSkyRaw(cam, pal, now) {
     const C = this.stageCache, ctx = this.ctx, S = this.S, g = this.g, F = C.F;
     if (C.steps.length) this.bgPump(5);
     // このフレームの共通の値
     F.dt = F.now ? clamp(now - F.now, 0, 0.1) : 1 / 60; F.now = now; F.cam = cam;
-    this.W(0); const m = ctx.getTransform(); F.shx = m.e; F.shy = m.f - VIEW_H * S;
+    this.W(0); const fk = this._farK || 1, m = (this._mainCtx || ctx).getTransform(); F.shx = m.e * fk; F.shy = m.f * fk - VIEW_H * S;   // W は本画面の変換。半解像度に描くときは縮める
     F.e = C.env(cam); F.ef = C.envF(cam); F.ec = C.envC(cam);
     const fight = !!g && g.state !== 'clear' && g.state !== 'stageclear' && ((g.boss && !g.boss.dead) || g.bossWarn > 0);
     F.mood += ((fight ? 1 : 0) - F.mood) * Math.min(1, F.dt * 2.2);
@@ -444,10 +466,23 @@ export class Bg2D {
     }
     if (clipped) ctx.restore();
   }
+  // 遠景をまとめて半分の解像度の別キャンバスに描き、1 回で拡大して重ねる（重ね描きの画素数が 1/4 になる）。
+  // 遠景はもともと大気遠近でぼかしてあるので差は小さい。window.__owFarHalf=false で無効（比較用）
+  farHalfOn() { return window.__owFarHalf !== false && this.bw * this.bh > 700000; }
   drawFar(cam, pal, now) {
-    const C = this.stageCache, ctx = this.ctx, F = C.F, g = this.g;
-    this.bgList(C.layers, cam, F);
-    if (C.portal && F.clip) this.bgPortalRim(cam, now);
+    const C = this.stageCache, F = C.F, g = this.g;
+    if (this.farHalfOn()) {
+      const main = this.ctx, bw = this.bw, bh = this.bh, S = this.S, shx = F.shx, shy = F.shy, k = 0.5;
+      const w = Math.ceil(bw * k), h = Math.ceil(bh * k);
+      let fb = this._farBuf; if (!fb || fb.width !== w || fb.height !== h) { fb = this._farBuf = document.createElement('canvas'); fb.width = w; fb.height = h; this._farCtx = fb.getContext('2d'); }
+      const fc = this._farCtx; fc.setTransform(1, 0, 0, 1, 0, 0); fc.globalAlpha = 1; fc.globalCompositeOperation = 'source-over'; if (!this._skyInFar) fc.clearRect(0, 0, w, h);
+      this.ctx = fc; this.S = S * k; this.bw = w; this.bh = h; F.shx = shx * k; F.shy = shy * k;
+      try { this.bgList(C.layers, cam, F); if (C.portal && F.clip) this.bgPortalRim(cam, now); }
+      finally { this.ctx = main; this.S = S; this.bw = bw; this.bh = bh; F.shx = shx; F.shy = shy; }
+      main.setTransform(1, 0, 0, 1, 0, 0); main.globalAlpha = 1; main.globalCompositeOperation = 'source-over';
+      main.imageSmoothingEnabled = true; main.imageSmoothingQuality = 'low'; main.drawImage(fb, 0, 0, bw, bh);
+    } else { this.bgList(C.layers, cam, F); if (C.portal && F.clip) this.bgPortalRim(cam, now); }
+    const ctx = this.ctx;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     // ボス戦の空気: 背景を沈め、警告中は赤く脈打ち、ボスの背に光を置く
     if (F.mood > 0.01) {

@@ -38,6 +38,7 @@ export const SFX = {
   warnBeam: fm(6, [[0, 'on', 79, 15, 0.3, 40], [60, 'off']], 70),
   ring: fm(2, [[0, 'on', 93, 16, 0.25, -120], [8, 'off']], 16),
   weakOpen: fm(5, [[0, 'on', 84, 18, 0.32, 0], [5, 'on', 91, 18, 0.3, 0], [10, 'on', 96, 18, 0.28, 0], [26, 'off']], 40),
+  bossRoar: fm(8, [[0, 'on', 43, 15, 0.6, 30], [3, 'slide', -70], [40, 'on', 38, 13, 0.5, -20], [44, 'slide', -40], [80, 'off']], 100),
   bossDown: pcm(9, [[0, 'pcm', 'rumble', -2, 1, 0.6]], 280),
   // 画面操作
   select: fm(1, [[0, 'on', 81, 16, 0.3, 0], [4, 'off']], 10),
@@ -49,6 +50,6 @@ export const SFX_LABEL = {
   charge: '溜め開始', chargeStep3: '溜め Lv3', chargeStep4: '溜め Lv4', chargeStep5: '溜め Lv5（最大威力）', chargeFull: '溜め満タン', burst: '溜め撃ち BLOOM BURST', burstHit: '溜め撃ちが壁に当たる',
   podLaunch: 'SEED 切り離し', podRecall: 'SEED 呼び戻し', podAttach: 'SEED 装着', podGet: 'SEED 入手', powerUp: '結晶で強化', speedUp: '加速', bitGet: '僚機 SPORELET 入手',
   hit: '命中', tink: '装甲で弾かれる', block: 'SEED が敵弾を防ぐ', explodeS: '爆発（小）', explodeM: '爆発（中）', explodeL: '爆発（大）', blockBreak: '壁を壊す',
-  death: '被弾', deathFm: '被弾（FM）', extend: '残機が増えた', warning: 'ボス接近の警告', warnBeam: '光線の予告', ring: '機雷の炸裂', bossDown: 'ボス撃破', weakOpen: 'ボスの弱点が開いた',
+  death: '被弾', deathFm: '被弾（FM）', extend: '残機が増えた', warning: 'ボス接近の警告', warnBeam: '光線の予告', ring: '機雷の炸裂', bossRoar: 'ボスの咆哮（登場の締め）', bossDown: 'ボス撃破', weakOpen: 'ボスの弱点が開いた',
   select: 'メニュー選択', start: 'ゲーム開始', pause: '一時停止',
 };

@@ -216,15 +216,19 @@ export class Atmosphere {
     const beat = st.palette.quake ? heartbeat(t) : 0;
     // ボス戦は暗く沈み、赤黒く脈打つ
     this.dark += ((s.boss && !s.boss.dying ? 1 : 0) - this.dark) * (1 - Math.exp(-1.5 * dt));
+    // 登場の見せ場: WARNING の間（ボスの無敵が解けるまで）は画面がさらに深く沈み、ボスは影の中から現れる
+    this.intro = (this.intro || 0) + (((s.boss && !s.boss.roared && !s.boss.dying) ? 1 : 0) - (this.intro || 0)) * (1 - Math.exp(-(s.boss && !s.boss.roared ? 2.5 : 6) * dt));
     const pulse = this.dark * (0.5 + 0.5 * Math.sin(t * 2.4));
     for (const m of this.fogMats) { m.uniforms.uFlash.value = this.flash; m.uniforms.uBeat.value = beat; }
-    if (this.sky) this.sky.material.color.setScalar((1 + this.flash * 1.8 + beat * 0.25) * (1 - this.dark * 0.35));
+    const sink = 1 - 0.6 * this.intro; // 登場中は世界が沈む（ボスは影の中）
+    if (this.sky) this.sky.material.color.setScalar((1 + this.flash * 1.8 + beat * 0.25) * (1 - this.dark * 0.35) * sink);
     // 照明: 薄暗いゆらぎ＋稲妻＋心拍＋ボスの赤
     const flick = 0.92 + 0.05 * Math.sin(t * 1.3) + 0.03 * Math.sin(t * 5.1 + 1.7);
-    W.hemi.intensity = W.baseHemi * flick * (1 - this.dark * 0.35) + this.flash * 0.6 + beat * 0.25;
-    W.under.intensity = 1.2 + beat * 0.8 + this.flash * 1.2 + pulse * 0.6;
+    W.hemi.intensity = W.baseHemi * flick * (1 - this.dark * 0.35) * sink + this.flash * 0.6 + beat * 0.25;
+    W.under.intensity = (1.2 + beat * 0.8 + pulse * 0.6) * sink + this.flash * 1.2;
+    W.key.intensity = 1.7 * (1 - 0.75 * this.intro) + this.flash * 0.8;
     W.under.color.copy(this.toxC).lerp(new THREE.Color(0xff1030), this.dark * 0.6);
-    W.rim.intensity = 1.0 + this.flash * 1.5;
+    W.rim.intensity = 1.0 * sink + this.flash * 1.5;
     if (W.fog) W.fog.color.copy(this.fogC).lerp(new THREE.Color(0x120004), this.dark * 0.7).multiplyScalar(1 + beat * 0.6 + this.flash * 2);
     if (W.veinMul) W.veinMul.value = 1 + beat * 1.6 + this.flash * 0.8;
     // 画面の中の現象（盤面座標の粒子。スクロールと一緒に流れる）

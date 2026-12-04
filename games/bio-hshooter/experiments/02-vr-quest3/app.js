@@ -222,8 +222,9 @@ function drawHUD(s, fps) {
     if (!s) return;
     g.font = `700 60px ${MONO}`; g.textBaseline = 'middle'; g.shadowColor = '#000'; g.shadowBlur = 12;
     g.fillStyle = '#7fd7ff'; g.fillText('1P', 20, 60); g.fillStyle = '#fff'; g.fillText(fmt(s.score), 110, 60);
-    g.textAlign = 'center'; g.fillStyle = '#7fd7ff'; g.fillText('HI', W / 2 - 200, 60); g.fillStyle = '#fff'; g.fillText(fmt(Math.max(hi, s.score)), W / 2 + 60, 60);
-    g.textAlign = 'right'; g.font = `600 42px ${MONO}`; g.fillStyle = '#9fb2c4'; g.fillText(`STAGE ${s.stageIndex + 1} ${s.stage.name}`, W - 20, 60);
+    g.textAlign = 'center'; g.fillStyle = '#7fd7ff'; g.fillText('HI', W / 2 - 330, 60); g.fillStyle = '#fff'; g.fillText(fmt(Math.max(hi, s.score)), W / 2 - 80, 60);
+    // 面の名前: 42px の灰色は視角 約 0.9° で読みにくかった → 太く大きく明るく（約 1.4°）。長い名前は幅に収まるよう縮める
+    g.textAlign = 'right'; g.font = `700 60px ${MONO}`; g.fillStyle = '#cfe0ee'; { const t = `STAGE ${s.stageIndex + 1} ${s.stage.name}`, mw = W / 2 - 120; const w = g.measureText(t).width; if (w > mw) g.font = `700 ${Math.floor(60 * mw / w)}px ${MONO}`; g.fillText(t, W - 20, 60); }
     if (s.boss && !s.boss.dying) { g.textAlign = 'center'; g.fillStyle = '#ff4fb4'; g.fillRect(W / 2 - 400, 106, 800 * Math.max(0, s.boss.hp / s.boss.maxHp), 10); }
   });
 }

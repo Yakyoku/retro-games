@@ -48,13 +48,30 @@ async function startAudio() {
 for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, startAudio, { passive: true });
 
 // ---- 画面サイズ・画質 ----
+// 画質「自動」の段階: 0=端末どおり、1=倍率 1.5 まで、2=1 倍＋光の合成を軽く。遊んでいる間の重さを測って下げる（上げ直しはしない＝ちらつかない）
+let autoTier = 0; const perf = { slowT: 0, sumMs: 0, n: 0 };
+function watchPerf(dt, ms) {
+  if (S.quality !== 'auto' || autoTier >= 2 || state !== 'play') { perf.slowT = 0; return; }
+  perf.sumMs += ms; perf.n++;
+  const slow = dt > 1 / 42 || ms > 18; // 42fps を下回る、または描画が 18ms を超える
+  perf.slowT = slow ? perf.slowT + dt : Math.max(0, perf.slowT - dt * 0.5);
+  if (perf.slowT > 2.5) {
+    autoTier++; perf.slowT = 0;
+    R.lowFx = autoTier >= 2;
+    layout(true);
+    toast(autoTier >= 2 ? '描画が重いため、画質を自動で「軽量」に下げました（設定で変えられます）' : '描画が重いため、画質を自動で少し下げました', 'info', 3);
+  }
+}
 function dprFor(w) {
   const d = devicePixelRatio || 1;
   const q = S.quality;
   if (q === 'light') return 1;
   if (q === 'standard') return Math.min(d, 2, 2560 / w);
   if (q === '4k') return Math.min(Math.max(d, 3840 / w), 4096 / w);
-  return Math.min(d, 3, 4096 / w); // auto: 端末の倍率どおり（最大 4096px 幅）
+  // auto: 端末の倍率どおり（最大 4096px 幅）。重い端末では autoTier で段階的に下げる
+  if (autoTier >= 2) return 1;
+  if (autoTier === 1) return Math.min(d, 1.5, 4096 / w);
+  return Math.min(d, 3, 4096 / w);
 }
 const portraitCtrlH = (h) => Math.max(165, Math.min(h * 0.27, 250));
 function touchUi() { return input.device === 'touch' || (matchMedia('(pointer: coarse)').matches && input.device !== 'kb' && input.device !== 'pad'); }
@@ -64,7 +81,7 @@ function layout(force) {
   const w = Math.round(app.width), h = Math.round(app.height);
   const hudH = state === 'play' || state === 'pause' ? $('#hud').getBoundingClientRect().height || 52 : 0;
   const touch = touchUi() && (state === 'play');
-  const key = [w, h, hudH, touch, S.quality, devicePixelRatio].join(',');
+  const key = [w, h, hudH, touch, S.quality, autoTier, devicePixelRatio].join(',');
   if (key === lastLayout && !force) return;
   lastLayout = key;
   let vp = { x: 0, y: hudH, w, h: h - hudH };
@@ -189,7 +206,7 @@ function settingsScreen(onBack) {
   const v = audio.vol;
   const pct = (x) => Math.round(x * 100) + '%';
   const [bw, bh] = R.bufferSize;
-  const qLabel = { auto: '自動（端末の倍率）', standard: '標準（最大 2 倍）', '4k': '大画面 4K・高画質', light: '軽量（1 倍）' };
+  const qLabel = { auto: autoTier ? `自動（重いので${autoTier >= 2 ? '軽量' : '倍率 1.5'}に下げ中）` : '自動（端末の倍率）', standard: '標準（最大 2 倍）', '4k': '大画面 4K・高画質', light: '軽量（1 倍）' };
   showScreen(`<div class="panel"><h2>設定</h2><p class="sub">← → で変更。変更はすぐに保存されます。</p><div class="menu">
     ${mi('vol', 'マスター音量', { val: v.muteMaster ? 'ミュート' : pct(v.master), adj: true, data: 'data-k="master"' })}
     ${mi('vol', 'BGM', { val: v.muteBgm ? 'ミュート' : pct(v.bgm), adj: true, data: 'data-k="bgm"' })}
@@ -211,7 +228,7 @@ handlers.vol = (el, dx) => {
   const i = menu.i; settingsScreen(menu.onBack); focusMenu(i, true);
 };
 handlers.quality = (el, dx) => {
-  const ks = ['auto', 'standard', '4k', 'light']; S.quality = ks[(ks.indexOf(S.quality) + (dx || 1) + ks.length) % ks.length]; save.write(); R.lowFx = S.quality === 'light';
+  const ks = ['auto', 'standard', '4k', 'light']; S.quality = ks[(ks.indexOf(S.quality) + (dx || 1) + ks.length) % ks.length]; save.write(); autoTier = 0; R.lowFx = S.quality === 'light';
   layout(true); const i = menu.i; settingsScreen(menu.onBack); focusMenu(i, true);
 };
 handlers.camera = () => { S.camera = (S.camera || 'near') === 'near' ? 'far' : 'near'; save.write(); R.setZoom(S.camera); layout(true); const i = menu.i; settingsScreen(menu.onBack); focusMenu(i, true); };
@@ -422,6 +439,7 @@ function frame(now) {
   if (state !== 'play' && Math.floor(now / 33) !== animatePortraits.last) { animatePortraits.last = Math.floor(now / 33); animatePortraits(now / 1000); }
   if (state === 'play' || state === 'pause') updateHud(dt);
   frameMs = performance.now() - t0;
+  watchPerf(dt, frameMs);
   fpsAcc += dt; fpsN++;
   if (fpsAcc >= 0.5) { fps = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; if (DEBUG) debugInfo(); }
 }
@@ -438,7 +456,7 @@ if (DEBUG) {
     if (e.code === 'KeyC') { for (const d of game.doors) if (d.kind === 'doc' && !d.collected) { d.collected = true; game.docsGot++; } toast('（デバッグ）書類をすべて回収済みにしました', 'info'); }
   });
 }
-window.__ns = { get game() { return game; }, get demo() { return demo; }, get state() { return state; }, audio, R, save, input, startRun, pause, resume };
+window.__ns = { get autoTier() { return autoTier; }, get game() { return game; }, get demo() { return demo; }, get state() { return state; }, audio, R, save, input, startRun, pause, resume };
 
 layout(true);
 titleScreen();

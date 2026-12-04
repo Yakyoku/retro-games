@@ -167,6 +167,11 @@ export function getTextures(q = 1) {
       const r = hash(x, y); g.fillStyle = r > 0.62 ? `rgba(255,${200 + r * 40 | 0},${120 + r * 60 | 0},${0.55 + r * 0.4})` : 'rgba(40,52,74,0.9)'; g.fillRect(x, y, 10, 12);
     }
     T.windows = tex(c, { repeat: [1, 1] });
+    // 昼のビル: 明るい外壁に、空を映すガラスの窓（灯りなし）
+    const [c2, g2] = canvas(w, h);
+    g2.fillStyle = '#c9d3dd'; g2.fillRect(0, 0, w, h);
+    for (let y = 8; y < h; y += 20) { g2.fillStyle = 'rgba(120,130,140,0.25)'; g2.fillRect(0, y - 3, w, 2); for (let x = 8; x < w; x += 18) { const r = hash(x, y); g2.fillStyle = `rgb(${120 + r * 40 | 0},${160 + r * 40 | 0},${200 + r * 40 | 0})`; g2.fillRect(x, y, 10, 12); } }
+    T.windowsDay = tex(c2, { repeat: [1, 1] });
   }
   cache[q] = T;
   return T;

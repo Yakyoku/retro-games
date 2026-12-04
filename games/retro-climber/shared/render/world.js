@@ -121,6 +121,17 @@ export class World {
       const im = new THREE.InstancedMesh(new THREE.SphereGeometry(0.018, 8, 6), boltM, rivets.length);
       rivets.forEach((m, i) => im.setMatrixAt(i, m)); im.castShadow = false; im.receiveShadow = true; this.static.add(im);
     }
+    // VR: 足場の手前と奥の上の縁を細く光らせる（一人称で落ちる場所が分かる）
+    if (this.vr) {
+      const edges = [];
+      for (const p of stage.platforms) {
+        if (p.kind === 'floor') continue;
+        const L = p.x1 - p.x0, ang = Math.atan2(p.y1 - p.y0, L), len = L / Math.cos(ang);
+        for (const z of [-DEPTH / 2 + 0.04, DEPTH / 2 - 0.04]) edges.push(placed(new THREE.BoxGeometry(len, 0.025, 0.04), new THREE.Matrix4().compose(new THREE.Vector3((p.x0 + p.x1) / 2, (p.y0 + p.y1) / 2 + 0.012, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, ang)), new THREE.Vector3(1, 1, 1))));
+        for (const x of [p.x0, p.x1]) edges.push(placed(new THREE.BoxGeometry(0.04, 0.025, DEPTH - 0.08), M4(x, surfaceY(p, x) + 0.012, 0)));   // 端（落ちる所）
+      }
+      if (edges.length) { const e = new THREE.Mesh(mergeGeometries(edges.map((q) => q.toNonIndexed())), new THREE.MeshBasicMaterial({ color: 0xffd34a, toneMapped: false })); this.static.add(e); }
+    }
     this.buildLadders(stage);
     this.buildProps(stage, girderM, hazardM);
     this.buildEnv(stage, theme);
@@ -401,7 +412,8 @@ export class World {
     // 立体のビル（窓の明かり）: 舞台の奥と左右。描画をまとめるため 1 つの InstancedMesh
     const n = this.vr ? 90 : 0;   // 2D は背景の板に街が描いてあるので立体のビルは置かない
     const night = stage.id === 'summit' || stage.id === 'elevators';
-    const bm = new THREE.MeshStandardMaterial({ map: this.T.windows, color: night ? 0xffffff : 0xc9d6e8, emissive: 0xffffff, emissiveMap: this.T.windows, emissiveIntensity: night ? 0.9 : 0.05, roughness: 0.8, metalness: 0.1 });
+    const bm = night ? new THREE.MeshStandardMaterial({ map: this.T.windows, color: 0xffffff, emissive: 0xffffff, emissiveMap: this.T.windows, emissiveIntensity: 0.9, roughness: 0.8, metalness: 0.1 })
+      : new THREE.MeshStandardMaterial({ map: this.T.windowsDay, color: 0xffffff, roughness: 0.75, metalness: 0.15 });   // 昼は明るい外壁とガラス（灯りなし）
     if (!n) { this.fogColor = new THREE.Color(theme.sky[2][1]); return; }
     const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), bm, n);
     const m4 = new THREE.Matrix4(); let k = 0;

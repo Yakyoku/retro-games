@@ -315,6 +315,24 @@ export class World {
     });
   }
 
+  // 跳んでいる主人公の真下の足場に丸い影（どこに降りるか読める。高いほど小さく薄く）
+  heroShadow(g, hx, hy) {
+    if (!this.hShadow) {
+      const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+      const gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(0,0,0,0.9)'); gr.addColorStop(0.6, 'rgba(0,0,0,0.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+      x.strokeStyle = 'rgba(127,243,255,0.95)'; x.lineWidth = 4; x.beginPath(); x.arc(32, 32, 26, 0, Math.PI * 2); x.stroke();   // 暗い床でも見える水色の縁
+      this.hShadow = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.7), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }));
+      this.hShadow.rotation.x = -Math.PI / 2; this.hShadow.renderOrder = 4; this.root.add(this.hShadow);
+    }
+    const p = g.player, sh = this.hShadow;
+    sh.visible = false;
+    if (p.state !== 'air' || this.firstPerson) return;
+    let by = -Infinity;
+    for (const q of g.stage.platforms) { if (hx < q.x0 || hx > q.x1) continue; const y = surfaceY(q, hx); if (y <= hy + 0.01 && y > by) by = y; }
+    if (by === -Infinity) return;
+    const h = hy - by; sh.visible = true; sh.position.set(hx, by + 0.015, 0.1);
+    sh.scale.setScalar(Math.max(0.55, 1.05 - h * 0.22)); sh.material.opacity = Math.max(0.5, 1 - h * 0.2);
+  }
   // 落ちてくる樽の着地点（下の足場に赤い輪と影。どこへ落ちるか読める）
   landMarks(g, t) {
     if (!this.marks) {
@@ -501,6 +519,7 @@ export class World {
       u.warn.opacity = w > 0 ? 0.35 * (0.5 + 0.5 * Math.sin(t * 30)) : 0; u.warn.emissiveIntensity = w > 0 ? 2 : 0;
     }
     this.landMarks(g, t);
+    this.heroShadow(g, hx, hy);
     for (const c of g.crates) {
       const e = this.entity(c.id, makeCrate);
       const [x, y] = this.lerp(c.id, alpha, c.x, c.y);

@@ -51,6 +51,16 @@ const SCENES = {
     // 時間を止めて、振りの途中（振り下ろし）の姿勢を 1 枚描く
     await p.evaluate(() => { const G = window.__game, g = G.run.g; g.player.swingT = 0.11; for (let i = 0; i < 30; i++) G.world.update(g, 1, 1 / 60, 10 + i / 60); g.player.swingT = 0.11; G.world.update(g, 1, 0.2, 11); G.renderer.render(G.world.root.parent.parent || G.world.root.parent, G.cam); });
     await p.waitForTimeout(300); } },
+  airborne: { q: '?start=1&debug', w: 1920, h: 1080, dpr: 2, crop: { hero: true, w: 0.3, h: 0.3 }, run: async (p) => {
+    await waitPlay(p, 90000);
+    await p.evaluate(() => { const G = window.__game, g = G.run.g, pl = g.player; pl.invT = 0; if (g.boss) g.boss.timer = 1e9;
+      // 主人公を空中に、樽を 1 段上から落とす（時間を止めて 1 枚描く）
+      G.renderer.setAnimationLoop(null);
+      pl.state = 'air'; pl.y += 0.9; pl.vy = 0.5;
+      const x = pl.x + 1.6; g.barrels.push({ id: 'drop', x, y: 2.2, vx: 0, vy: -3, plat: null, state: 'fall', dir: -1, speed: 2.6, spin: 0, ladderSeen: {}, prevRel: 0, jumped: false });
+      G.world.capture(g); G.world.capture(g); G.world.update(g, 1, 1 / 60, 20);
+      G.renderer.render(G.world.root.parent.parent || G.world.root.parent, G.cam); });
+    await p.waitForTimeout(300); } },
   pause: { q: '?start=1', run: async (p) => { await waitPlay(p); await p.keyboard.press('Escape'); await p.waitForTimeout(1500); } },
 };
 const names = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(SCENES);

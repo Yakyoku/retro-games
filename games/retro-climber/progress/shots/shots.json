@@ -121,5 +121,14 @@
     "overlay": 0,
     "errors": [],
     "at": "2026-12-04T19:43:21.721Z"
+  },
+  "airborne": {
+    "screen": "play",
+    "stage": "girders",
+    "phase": "play",
+    "score": 0,
+    "overlay": 0,
+    "errors": [],
+    "at": "2026-12-04T22:42:36.698Z"
   }
 }

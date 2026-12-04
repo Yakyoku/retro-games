@@ -4,7 +4,7 @@
 import { RULES, TUNE3D as T, DIFFICULTIES } from './config.js';
 import { parse3D, STAGES_3D } from './stages.js';
 import { makeRng, makeInflate, inflateUpdate, inflateRecovering, makePump, pumpTick, pumpDetach, pumpReset,
-  makeRockState, rockLoosen, rockTick, rockLand, rockAddKill, makeScore, scoreDig, scoreAdd, scoreExtra } from './rules.js';
+  makeRockState, rockLoosen, rockTick, rockLand, rockAddKill, makeScore, tensionTick, scoreDig, scoreAdd, scoreExtra } from './rules.js';
 
 const C = T.cell;
 const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -38,7 +38,7 @@ function loadStage(g) {
   });
   g.rocks = m.rocks.map((r, k) => { const [x, z] = cellCenter(r.x, r.z); return { id: k, gx: r.x, gz: r.z, x, z, y: T.height - 0.75, vy: 0, supports: r.supports, ...makeRockState() }; });
   g.fires = []; g.dig = null; g.act = null; pumpReset(g.pump);
-  g.phase = 'ready'; g.phaseT = 0;
+  g.phase = 'ready'; g.phaseT = 0; g.playT = 0; g.hurry = false; g.lastOne = false; g.tension = 1;
   emit(g, 'stage-start', { stage: g.stageIndex });
 }
 
@@ -173,6 +173,7 @@ export function step3d(g, input) {
   }
   if (g.phase !== 'play') return g;
   P.guard = Math.max(0, P.guard - dt);
+  if (!g.tut) tensionTick(g, dt, (t) => emit(g, t));
   // ① 移動
   applyBody(g, input);
   let moved = 0;
@@ -349,7 +350,7 @@ function updateEnemy(g, e, dt, df) {
   if (g.tut && !g.tut.enemiesMove) return;
   const m = g.map, P = g.player;
   e.t += dt;
-  const spd = T.enemySpeed * g.diff.enemySpeed * (e.type === 'fire' ? 0.85 : 1);
+  const spd = T.enemySpeed * g.diff.enemySpeed * (e.type === 'fire' ? 0.85 : 1) * (g.tension || 1);
   switch (e.state) {
     case 'wait': if (e.t >= e.wake) { e.state = 'walk'; e.t = 0; } return;
     case 'charge':

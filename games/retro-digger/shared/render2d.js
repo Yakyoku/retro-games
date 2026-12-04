@@ -230,6 +230,13 @@ export function createRenderer2D(canvas) {
     // 開始前の待機（敵の目が点滅）＝ drawChaser 内。ステージ名
     if (g.phase === 'ready') banner(b.name, `STAGE ${g.stageIndex + 1}`);
     if (g.phase === 'clear' && g.phaseT > 0.35 && !g.tut) clearBanner(g.phaseT - 0.35);
+    // いそげ（敵が速い間は盤の縁が赤く脈打つ）／のこり 1 体
+    if (g.hurry && g.phase === 'play') { ctx.strokeStyle = `rgba(255,80,50,${0.35 + 0.25 * Math.sin(t * 6)})`; ctx.lineWidth = S * 0.18; ctx.strokeRect(ox + S * 0.09, oy + S * 0.09, boardRef.cols * S - S * 0.18, skyH + boardRef.rows * S - S * 0.18); }
+    if (g.phase === 'play' && g.playT != null) {
+      const tags = []; if (g.hurry) tags.push(['いそげ！', '#ff6a4a']); if (g.lastOne) tags.push(['のこり 1 体！', '#ffd35a']);
+      ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.font = `900 ${Math.round(S * 0.5)}px system-ui, "Hiragino Sans", "Noto Sans JP", sans-serif`;
+      tags.forEach(([txt, col], i) => { const x = ox + boardRef.cols * S - S * 0.3, y = oy + S * (0.25 + i * 0.65); ctx.lineWidth = S * 0.1; ctx.strokeStyle = '#1a0d05'; ctx.strokeText(txt, x, y); ctx.fillStyle = col; ctx.fillText(txt, x, y); });
+    }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
   function banner(main, sub) {

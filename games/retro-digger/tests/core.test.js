@@ -196,3 +196,17 @@ test('3D: ミス中・クリア後に二重のミスが起きない', () => {
 });
 
 test('3D の縮尺はメートル基準（1 セル 2.4m・天井 2.7m）', () => { assert.equal(TUNE3D.cell, 2.4); assert.equal(TUNE3D.height, 2.7); });
+
+test('緊張の高まり: 一定時間で「いそげ」、残り 1 体で「のこり 1 体」、敵が速くなる（2D・3D）', () => {
+  for (const make of [() => createGame2D({ difficulty: 'normal' }), () => createGame3D({ difficulty: 'normal' })]) {
+    const g = make(); const stepFn = g.mode === '2d' ? (x) => step(x, { dir: null, pump: false }) : (x) => step3d(x, { trigger: false });
+    const ev = [];
+    for (let i = 0; i < Math.round((RULES.hurryAt.normal + 1.5) / RULES.tick); i++) { g.player.guard = 99; stepFn(g); for (const e of g.events) ev.push(e.type); }
+    assert.ok(ev.includes('hurry'), g.mode + ': hurry'); assert.equal(ev.filter((t) => t === 'hurry').length, 1);
+    assert.equal(g.tension, RULES.hurryMul);
+    g.enemies.slice(1).forEach((e) => { e.alive = false; e.state = 'pop'; });
+    g.player.guard = 99; stepFn(g);
+    assert.ok(g.events.some((e) => e.type === 'last-one'), g.mode + ': last-one');
+    assert.ok(Math.abs(g.tension - RULES.hurryMul * RULES.lastMul) < 1e-9);
+  }
+});

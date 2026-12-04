@@ -150,6 +150,8 @@ function onEvents(g) {
     if (e.type === 'clear') { audio.music.stop(); if (!g.tut) audio.jingle('clear'); }
     if (e.type === 'gameover') { audio.music.stop(); audio.jingle('gameover'); }
     if (e.type === 'extra') toast('残機が 1 つ増えた！');
+    if (e.type === 'hurry') { toast('いそげ！ 敵が速くなった'); audio.play('ghost-warn'); }
+    if (e.type === 'last-one') { toast('のこり 1 体！'); audio.play('recover-warn'); }
     if (e.type === 'miss-soft') toast('あぶない！ 開始位置に戻ります');
   }
 }

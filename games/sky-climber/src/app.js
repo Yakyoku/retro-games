@@ -414,7 +414,20 @@ class App {
   haptic(side, i, ms) { if (this.vr) this.xr.pulse(side, i, ms); }
   toastOnce(msg, key) { if (this.toasted === key) return; this.toasted = key; this.toast(msg); setTimeout(() => { if (this.toasted === key) this.toasted = null; }, 6000); }
   popCombo(e) { const el = $('#combo-pop'); el.textContent = `コンボ ×${e.n}  +${e.pts}`; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }
+  // 上から来る落下物の目印: その列の画面上の位置に「▼ 上から！」を出す（投げる住人が画面の外でも気づける）
+  updateHazardHints(g) {
+    const el = $('#hz-ind'); if (!el) return; if (this.vr) { el.innerHTML = ''; return; }
+    const cam = this.world.camera, by = g.climber.body.y, out = [];
+    for (const it of g.hz.items) {
+      if (it.y < by - 0.3) continue;
+      const v = new THREE.Vector3(it.x, by + 1.2, 0.3).project(cam); const x = (v.x * 0.5 + 0.5) * innerWidth;
+      if (x < 30 || x > innerWidth - 30) continue;
+      out.push(`<i class="${it.phase === 'fall' ? 'fall' : ''}" style="left:${Math.round(x)}px">▼ ${it.phase === 'fall' ? '落ちてくる！' : '上から！'}</i>`);
+    }
+    const html = out.join(''); if (html !== this._hzHtml) { el.innerHTML = html; this._hzHtml = html; }
+  }
   updateHUD(g) {
+    this.updateHazardHints(g);
     const h = Math.max(0, Math.floor(g.climber.body.y - 1.45));
     $('#hud-height').textContent = `${h}m / ${Math.round(g.top)}m`;
     $('#hud-score').textContent = g.run.score.toLocaleString();

@@ -40,7 +40,7 @@ export class XRSupport {
     });
     // パネル（戦場の箱と一緒に置く）
     this.menuP = panel(0.9, 0.9, 1024, 1024); r.rig.add(this.menuP);
-    this.hudP = panel(1.9, 0.19, 2048, 205); r.rig.add(this.hudP);
+    this.hudP = panel(1.9, 0.27, 2048, 290); r.rig.add(this.hudP);
     this.overP = panel(1.3, 0.4, 1300, 400); r.rig.add(this.overP);
     // ゲーム入力の源（共通の Input に足す）
     this.app.input.sources.push(() => this.source());
@@ -126,7 +126,7 @@ export class XRSupport {
     rig.rotation.set(0, a.yaw, 0);
     this.r.vol.scale.setScalar(scale);
     const half = 9 * scale;
-    this.hudP.position.set(0, -half - 0.14, 0.15); this.hudP.rotation.set(-0.35, 0, 0);
+    this.hudP.position.set(0, -half - 0.18, 0.15); this.hudP.rotation.set(-0.35, 0, 0);
     this.menuP.position.set(0, 0.02, 0.55); this.menuP.rotation.set(0, 0, 0);
     this.overP.position.set(0, half * 0.35, 0.35);
   }
@@ -285,42 +285,43 @@ export class XRSupport {
     btn('位置をリセット', 48, 'recenter'); btn('VR を終了', W - 488, 'exit');
     tex.needsUpdate = true;
   }
+  // VR の HUD。文字は見る角度で 1° 以上（1.5m 先で 1px ≒ 0.93mm、最小 32px ≒ 1.1°）になる大きさにする
   drawHud(g) {
-    const { ctx: x, tex } = this.hudP.userData, W = 2048, H = 205;
+    const { ctx: x, tex } = this.hudP.userData, W = 2048, H = 290;
     x.clearRect(0, 0, W, H);
     x.fillStyle = 'rgba(6,10,24,0.82)'; roundRect(x, 4, 4, W - 8, H - 8, 24); x.fill();
     x.strokeStyle = 'rgba(120,160,255,0.45)'; x.lineWidth = 3; x.stroke();
-    x.textAlign = 'left'; x.fillStyle = '#9aa6c4'; x.font = `600 38px ${FONT}`;
-    x.fillText('SCORE', 36, 58); x.fillStyle = '#fff'; x.font = `700 46px monospace`; x.fillText(fmt(g.score), 180, 60);
-    x.fillStyle = '#9aa6c4'; x.font = `600 30px ${FONT}`;
-    x.fillText(`第${g.stageNo}面 ${g.stage.name}  ${DIFFICULTY[g.difficulty].label}${g.mode === 'practice' ? ' 練習' : ''}`, 470, 56);
-    x.fillText(`残機 ${Math.max(0, g.lives)}`, 36, 120);
+    x.textAlign = 'left'; x.fillStyle = '#9aa6c4'; x.font = `600 40px ${FONT}`;
+    x.fillText('SCORE', 36, 72); x.fillStyle = '#fff'; x.font = `700 56px monospace`; x.fillText(fmt(g.score), 190, 76);
+    x.fillStyle = '#9aa6c4'; x.font = `600 36px ${FONT}`;
+    x.fillText(`第${g.stageNo}面 ${g.stage.name}  ${DIFFICULTY[g.difficulty].label}${g.mode === 'practice' ? ' 練習' : ''}`, 500, 70);
+    x.font = `600 40px ${FONT}`; x.fillText(`残機 ${Math.max(0, g.lives)}`, 36, 180);
     // ゲージ
     const p = g.power, cw = 190, gx = 470;
     GAUGE.forEach((name, i) => {
       const can = g.canAcquire(i), sel = p.sel === i;
       const bx = gx + i * (cw + 10);
-      x.fillStyle = sel ? (can.ok ? '#ffcf3a' : '#6a6a6a') : 'rgba(10,20,70,0.9)'; roundRect(x, bx, 80, cw, 70, 10); x.fill();
+      x.fillStyle = sel ? (can.ok ? '#ffcf3a' : '#6a6a6a') : 'rgba(10,20,70,0.9)'; roundRect(x, bx, 112, cw, 108, 12); x.fill();
       x.strokeStyle = sel ? '#fff2b0' : can.ok ? '#3a56c8' : '#2a3466'; x.lineWidth = 3; x.stroke();
-      x.textAlign = 'center'; x.font = `700 30px ${FONT}`; x.fillStyle = sel ? '#1a1200' : can.ok ? '#b8c8ff' : '#6a76a0';
-      x.fillText(name, bx + cw / 2, 113);
-      const st = { SPEED: p.speed >= 5 ? 'MAX' : `Lv${p.speed}`, MISSILE: p.missile ? '装備' : '', DOUBLE: p.weapon === 'double' ? '装備' : '', LASER: p.weapon === 'laser' ? '装備' : '', OPTION: p.options >= 4 ? 'MAX' : p.options ? String(p.options) : '', SHIELD: p.shield ? `${p.shield}/5` : '' }[name];
-      x.font = `500 22px ${FONT}`; x.fillStyle = sel ? '#3a2a00' : '#8af0ff'; x.fillText(st, bx + cw / 2, 140);
+      x.textAlign = 'center'; x.font = `700 38px ${FONT}`; x.fillStyle = sel ? '#1a1200' : can.ok ? '#b8c8ff' : '#6a76a0';
+      x.fillText(name, bx + cw / 2, 160, cw - 12);
+      const st = { SPEED: p.speed >= 5 ? 'MAX' : `Lv${p.speed}`, MISSILE: p.missile ? '装備' : '', DOUBLE: p.weapon === 'double' ? '装備' : '', LASER: p.weapon === 'laser' ? '装備' : '', OPTION: p.options >= 4 ? 'MAX' : p.options ? String(p.options) : '', SHIELD: p.shield ? `${p.shield}/5` : '' }[name] || '';
+      x.font = `600 32px ${FONT}`; x.fillStyle = sel ? '#3a2a00' : '#8af0ff'; x.fillText(st, bx + cw / 2, 202);
     });
     // 奥行き（横の目盛り）
     const dx = 1700, dw = 300, k = (g.player.z + 2.6) / 5.2;
-    x.textAlign = 'left'; x.fillStyle = '#9ad8ff'; x.font = `500 24px ${FONT}`; x.fillText('手前', dx - 4, 186); x.textAlign = 'right'; x.fillText('奥', dx + dw + 4, 186);
+    x.textAlign = 'left'; x.fillStyle = '#9ad8ff'; x.font = `600 32px ${FONT}`; x.fillText('手前', dx - 4, 256); x.textAlign = 'right'; x.fillText('奥', dx + dw + 4, 256);
     const gr = x.createLinearGradient(dx, 0, dx + dw, 0); gr.addColorStop(0, '#5ad8ff'); gr.addColorStop(1, '#0a2a6a');
-    x.fillStyle = gr; x.fillRect(dx, 150, dw, 12); x.fillStyle = '#ffcf3a'; x.fillRect(dx + k * dw - 6, 142, 12, 28);
+    x.fillStyle = gr; x.fillRect(dx, 190, dw, 16); x.fillStyle = '#ffcf3a'; x.fillRect(dx + k * dw - 7, 178, 14, 40);
     // ボスの体力
     const bo = g.boss && !g.boss.dead ? g.boss : null;
     if (bo) {
       const def = BOSS[bo.type], [c, m] = def.bossHp(bo);
-      x.textAlign = 'left'; x.fillStyle = '#ffb0b8'; x.font = `600 26px ${FONT}`; x.fillText(def.name, 1700, 56);
-      x.strokeStyle = 'rgba(255,140,150,0.8)'; x.strokeRect(1700, 70, 300, 18); x.fillStyle = '#ff4a4a'; x.fillRect(1700, 70, 300 * (m ? c / m : 0), 18);
+      x.textAlign = 'left'; x.fillStyle = '#ffb0b8'; x.font = `700 34px ${FONT}`; x.fillText(def.name, 1700, 66, 310);
+      x.strokeStyle = 'rgba(255,140,150,0.8)'; x.strokeRect(1700, 84, 300, 24); x.fillStyle = '#ff4a4a'; x.fillRect(1700, 84, 300 * (m ? c / m : 0), 24);
     } else {
-      x.textAlign = 'left'; x.fillStyle = '#9aa6c4'; x.font = `500 24px ${FONT}`;
-      x.fillText(`${p.weapon === 'laser' ? 'LASER' : p.weapon === 'double' ? 'DOUBLE' : 'SHOT'}${p.missile ? ' / MISSILE' : ''}${p.options ? ` / OPT×${p.options}` : ''}`, 1700, 56);
+      x.textAlign = 'left'; x.fillStyle = '#9aa6c4'; x.font = `600 32px ${FONT}`;
+      x.fillText(`${p.weapon === 'laser' ? 'LASER' : p.weapon === 'double' ? 'DOUBLE' : 'SHOT'}${p.missile ? '/MSL' : ''}${p.options ? `/OPT×${p.options}` : ''}`, 1700, 70, 310);
     }
     tex.needsUpdate = true;
   }

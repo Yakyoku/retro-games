@@ -422,6 +422,7 @@ export function createActors(R, A, fx, terrain) {
         case 'die': fx.playerDeath(e.x, e.y); break;
         case 'respawn': fx.ring(TUNING.player.startX, TUNING.player.startY, 'cyan', 40, 8, 0.4, 0.7); break;
         case 'dock': fx.dockBurst(e.x, e.y); break;
+        case 'guard': fx.goldBurst(e.x, e.y, 26, 0); fx.ring(e.x, e.y, 'gold', 6, 44, 0.5, 1); break;
         case 'partnerFree': fx.goldBurst(e.x, e.y, 22, 0); fx.ring(e.x, e.y, 'gold', 4, 30, 0.45, 0.9); break;
         case 'twinAppear': fx.glowPuff(4, 70, 'pink', 6, 30, 0.5, 0.8); fx.glowPuff(W - 4, 70, 'pink', 6, 30, 0.5, 0.8); break;
         case 'twinBreak': fx.ring(e.x, e.y, 'pink', 6, 70, 0.6, 1); fx.ring(120, 70, 'white', 6, 100, 0.8, 0.8); fx.sparks(e.x, e.y, 44, 'pink', 220, 0.9, 10); fx.addFlash(0.26, '255,220,240'); fx.addShake(3); break;

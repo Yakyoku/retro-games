@@ -15,6 +15,7 @@ export const EVENT_SE = {
   partnerFree: () => 'partnerFree',
   dock: () => 'dock',
   partnerLost: () => 'partnerLost',
+  guard: () => 'partnerLost',
   twinAppear: () => 'twinAppear',
   twinBreak: () => 'twinBreak',
   twinLocked: () => 'twinLocked',

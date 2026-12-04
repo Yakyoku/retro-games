@@ -267,6 +267,14 @@ export function buildPod() {
   addOutline(cage, 0.018, 1);
   const ringM = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
   const ring = mesh(geo('pod-ring', () => new THREE.TorusGeometry(0.86, 0.025, 6, 48)), ringM); ring.rotation.y = Math.PI / 2; sway.add(ring);
+  // 相棒の「目」: 芯の手前に光の虹彩と黒い瞳。いつもカメラの方を向き、動く向きを見て、ときどきまばたき（殻のすき間から覗く）
+  const eyeG = new THREE.Group(); g.add(eyeG);
+  const eye = new THREE.Group(); eye.position.z = 0.78; eyeG.add(eye); // 殻の手前に浮かぶ（殻の内側だと花弁に隠れる）
+  const irisM = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
+  const iris = mesh(geo('pod-iris', () => new THREE.CircleGeometry(0.15, 28)), irisM); eye.add(iris);
+  const pupil = mesh(geo('pod-pupil', () => new THREE.CircleGeometry(0.075, 20)), new THREE.MeshBasicMaterial({ color: 0x020306 })); pupil.position.z = 0.004; eye.add(pupil);
+  const glint = mesh(geo('pod-glint', () => new THREE.CircleGeometry(0.022, 10)), new THREE.MeshBasicMaterial({ color: new THREE.Color(2, 2, 2), toneMapped: false })); glint.position.set(0.035, 0.04, 0.008); eye.add(glint);
+  let blinkT = 2 + Math.random() * 2, blink = 0, lookX = 0, lookY = 0;
   const col = new THREE.Color(), tcol = new THREE.Color();
   let yaw = 0, spin = 2.2, cageA = 0, prevState = null, punch = 0, punchT = 1;
   return {
@@ -292,6 +300,21 @@ export function buildPod() {
       sway.rotation.z = damp(sway.rotation.z, Math.max(-0.4, Math.min(0.4, (ctx.vy || 0) * 0.03)), 10, dt);
       ring.scale.setScalar(1 + 0.08 * Math.sin(t * 5) + pod.level * 0.06);
       inner.rotation.y = t * 0.7;
+      // 鼓動: 「どくん・どくん」の二拍（1.1 秒周期）で芯と目が少しふくらむ
+      const ph = (t % 1.1) / 1.1, beat = Math.exp(-((ph - 0.05) ** 2) / 0.0012) + 0.6 * Math.exp(-((ph - 0.22) ** 2) / 0.0012);
+      core.scale.setScalar(1 + 0.18 * beat);
+      eyeG.rotation.y = -yaw; eye.scale.setScalar(1 + 0.08 * beat + 0.15 * punch);
+      irisM.color.copy(col).multiplyScalar(1.6 + 0.6 * beat);
+      // まばたき（2〜5 秒おき、0.14 秒）
+      blinkT -= dt; if (blinkT <= 0) { blink = 0.14; blinkT = 2 + Math.random() * 3; }
+      if (blink > 0) blink -= dt;
+      const lid = blink > 0 ? Math.max(0.08, Math.abs(blink / 0.07 - 1)) : 1;
+      eye.scale.y *= lid;
+      // 瞳は動く向きを見る（速く飛ぶときは前をにらむ）
+      const fwd = pod.state === 'back' ? -1 : 1;
+      lookX = damp(lookX, fast ? 0.06 * fwd : Math.max(-0.05, Math.min(0.05, (ctx.vx || 0) * 0.006 + 0.02 * fwd)), 8, dt);
+      lookY = damp(lookY, Math.max(-0.05, Math.min(0.05, (ctx.vy || 0) * 0.006)), 8, dt);
+      pupil.position.x = lookX; pupil.position.y = lookY; glint.position.x = 0.035 + lookX * 0.5; glint.position.y = 0.04 + lookY * 0.5;
     },
   };
 }

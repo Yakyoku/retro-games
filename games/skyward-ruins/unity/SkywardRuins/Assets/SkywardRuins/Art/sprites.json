@@ -167,6 +167,18 @@
   "w": 7,
   "h": 7
  },
+ "pupil": {
+  "frames": 1,
+  "fps": 0,
+  "w": 3,
+  "h": 3
+ },
+ "summon": {
+  "frames": 5,
+  "fps": 18,
+  "w": 24,
+  "h": 24
+ },
  "die_dart": {
   "frames": 6,
   "fps": 16,

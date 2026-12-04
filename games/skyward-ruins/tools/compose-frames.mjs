@@ -23,7 +23,8 @@ window.draw=async function(sn){ const c=document.getElementById('c'),ctx=c.getCo
  for(const g of sn.ground){ const n={turret:'turret',tank:'tank',bunker:'bunker',radar:'radar',obelisk:'obelisk',banner:'banner',fortturret:'fortturret',fortcore:'core'}[g[0]]; if(!n) continue; if(g[3]){ if(g[0]!=='fortcore'&&g[0]!=='fortturret') spr(ctx,'crater',0,g[1],g[2]); continue;} const fr = n==='core'?(g[4]?3:0):n==='obelisk'?5:0; const rot = (n==='turret'||n==='fortturret')? Math.atan2(sn.player[0]-g[1], g[2]-sn.player[1])+Math.PI:0; spr(ctx,n,fr,g[1],g[2],n==='turret'||n==='fortturret'?Math.atan2(-(sn.player[0]-g[1]),(sn.player[1]-g[2]))+Math.PI:0); }
  for(const b of sn.bombs) spr(ctx,'bomb',0,b[0],b[1]);
  spr(ctx,'sight',sn.hint?2:(sn.lock?1:0),sn.sight[0],sn.sight[1]);
- for(const a of sn.air) spr(ctx,a[0],Math.floor(a[3]*8),a[1],a[2]);
+ const EO={dart:[0,-0.9,0.8],seeker:[0,-0.5,1.2],crosser:[0,0,1],sniper:[0,0,1],arc:[0,0,1],heavy:[0,0,1.8]};
+ for(const a of sn.air){ spr(ctx,a[0],Math.floor(a[3]*8)%4===2?0:Math.floor(a[3]*8),a[1],a[2]); const e=EO[a[0]]; if(e){ const ex=a[1]+e[0], ey=a[2]+e[1]; const dx=sn.player[0]-ex, dy=sn.player[1]-ey, m=Math.hypot(dx,dy)||1, k=Math.min(e[2],1.4); spr(ctx,'pupil',0,ex+dx/m*k,ey+dy/m*k); } }
  for(const s of sn.shots) spr(ctx,'shot',0,s[0],s[1]);
  spr(ctx,'player',0,sn.player[0],sn.player[1]);
  for(const b of sn.bullets) spr(ctx,'bullet',0,b[0],b[1]);

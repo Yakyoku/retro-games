@@ -164,7 +164,7 @@ function castScreen() {
 function animatePortraits(t) {
   for (const cv of document.querySelectorAll('#screen canvas[data-cast]')) {
     const e = CAST.find((c) => c.id === cv.dataset.cast);
-    if (e) drawPortrait(cv, e, t, { face: cv.classList.contains('hero') ? -1 : 1, plate: !cv.classList.contains('hero') });
+    if (e) drawPortrait(cv, e, t, { face: cv.classList.contains('hero') ? -1 : 1, plate: !cv.classList.contains('hero') && !cv.dataset.pose, pose: cv.dataset.pose || null });
   }
 }
 
@@ -301,7 +301,7 @@ function resultScreen() {
   const last = run.stage >= STAGES.length - 1;
   if (last) { audio.playJingle('allclear'); }
   const mins = Math.floor(playTime / 60), secs = Math.floor(playTime % 60);
-  showScreen(`<div class="panel"><h2>${last ? '全ステージ達成！' : 'ステージクリア'}</h2><p class="sub">${STAGES[run.stage].name}から脱出しました${last ? '。すべての書類が本部に届きました。' : ''}</p>
+  showScreen(`<div class="panel"><canvas class="victory" data-cast="kite" data-pose="victory" aria-label="書類を掲げる KITE"></canvas><h2>${last ? '全ステージ達成！' : 'ステージクリア'}</h2><p class="sub">${STAGES[run.stage].name}から脱出しました${last ? '。すべての書類が本部に届きました。' : ''}</p>
     <div class="big">${run.score.toLocaleString()}</div>
     <table class="tbl"><tr><td>書類</td><td>${game.docsGot} / ${game.docTotal}</td></tr><tr><td>撃破</td><td>${game.kills}</td></tr><tr><td>最大連続撃破</td><td>${game.maxCombo || 0}</td></tr><tr><td>時間</td><td>${mins}:${String(secs).padStart(2, '0')}</td></tr><tr><td>残機</td><td>${game.lives}</td></tr><tr><td>ハイスコア</td><td>${hi ? '更新！ ' : ''}${save.data.hi.toLocaleString()}</td></tr></table>
     <div class="menu" style="margin-top:14px">${last ? mi('quit', 'タイトルへ', { primary: true }) : mi('next', '次のステージへ', { primary: true, sub: STAGES[run.stage + 1].name })}${last ? '' : mi('quit', 'タイトルへ')}</div></div>`, [], { onBack: null });

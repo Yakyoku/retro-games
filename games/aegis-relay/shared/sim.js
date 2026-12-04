@@ -38,7 +38,7 @@ export function difficulty(g) {
   const L = g.loop;
   if (g.flags.easy) return { // やさしい: 敵と敵弾を遅く、射撃の間隔を長く、追加の機数なし（記録は別枠）
     spd: Math.min(T.loop.speedCap, 1 + L * T.loop.speedStep) * T.easy.speedMul,
-    fire: Math.max(T.loop.fireCapMul, 1 - L * T.loop.fireStep) * T.easy.fireMul, extra: 0,
+    fire: Math.max(T.loop.fireCapMul, 1 - L * T.loop.fireStep) * T.easy.fireMul * (L === 0 && g.area === 0 ? T.easy.firstAreaFireMul : 1), extra: 0, // 最初のエリアは敵弾をさらに少なく
   };
   return {
     spd: Math.min(T.loop.speedCap, 1 + L * T.loop.speedStep),
@@ -168,6 +168,7 @@ function updatePlayer(g, inp) {
     if (p.deadT <= 0) {
       if (g.lives <= 0) { g.mode = 'over'; ev(g, 'gameover', { score: g.score }); return; }
       Object.assign(p, newPlayer());
+      if (g.flags.easy) p.invuln = Math.round(T.respawnInvuln * T.easy.invulnMul); // やさしい: 復帰後の無敵を長く
       g.bullets.length = 0; g.calm = T.respawnCalm;
       ev(g, 'respawn');
     }
@@ -483,7 +484,7 @@ function updateBullets(g) {
 function collidePlayer(g) {
   const p = g.player;
   if (!p.alive || p.invuln > 0 || p.entering > 0 || g.flags.invincible) return;
-  const hr = T.player.hitR;
+  const hr = T.player.hitR * (g.flags.easy ? T.easy.hitMul : 1); // やさしい: 当たり判定を少し小さく
   for (const b of g.bullets) {
     if (segDist2(b.px, b.py, b.x, b.y, p.x, p.y) <= (hr + b.r) ** 2) { b.dead = true; killPlayer(g); return; }
   }
@@ -497,6 +498,10 @@ function collidePlayer(g) {
 function killPlayer(g) {
   const p = g.player;
   if (!p.alive) return; // 同じ tick の追加の接触で残機を二重に減らさない
+  if (g.flags.easy && p.docked) { // やさしい: 合体中は ARC が身代わりになって 1 回だけ守る（合体はとける）
+    p.docked = false; p.invuln = Math.max(p.invuln, T.easy.guardInvuln); g.bullets.length = 0; g.stats.guards = (g.stats.guards || 0) + 1;
+    ev(g, 'guard', { x: p.x, y: p.y }); return;
+  }
   p.alive = false; p.deadT = T.deathDelay; p.docked = false;
   g.lives--; g.deathsThisArea++; g.stats.deaths++;
   if (g.partner) { g.partner.t = Math.max(g.partner.t, T.partner.life); }

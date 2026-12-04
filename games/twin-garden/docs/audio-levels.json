@@ -1,5 +1,5 @@
 {
-  "measured": "2026-12-04T16:09:21.995Z",
+  "measured": "2026-12-04T18:38:56.433Z",
   "method": "OfflineAudioContext 44.1kHz モノラル・マスター音量 1・1 周分。RMS は無音を除いた区間",
   "targetLoopRmsDb": -16.36,
   "suggestedTrim": {
@@ -195,8 +195,8 @@
       "clip": 0
     },
     "capture": {
-      "peakDb": -13.15,
-      "rmsDb": -22.87,
+      "peakDb": -7.45,
+      "rmsDb": -21.25,
       "clip": 0
     },
     "empty": {

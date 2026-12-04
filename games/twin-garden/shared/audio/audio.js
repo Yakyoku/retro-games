@@ -108,15 +108,16 @@ export class Audio {
   }
 
   /** 同じ曲が鳴っていれば何もしない（二重再生しない）。restart=true で頭から */
-  playSong(name, restart = false, fromBeat = 0) {
+  /** tempo: テンポの倍率（同じテーマの後半の面ほど少し速く） */
+  playSong(name, restart = false, fromBeat = 0, tempo = 1) {
     if (!this.ctx || !SONGS[name]) return;
     if (this.song && this.song.name === name && !restart) return;
     this.stopSong();
     const p = this.prep(name);
-    const spb = 60 / p.bpm;
+    const spb = 60 / (p.bpm * tempo);
     fromBeat = p.loop ? ((fromBeat % p.length) + p.length) % p.length : 0;
     const idx = p.tracks.map((tr) => { const i = tr.notes.findIndex((n) => n.t >= fromBeat - 1e-9); return i < 0 ? tr.notes.length : i; });
-    this.song = { name, p, spb, t0: this.ctx.currentTime + 0.06 - fromBeat * spb, idx, loopN: 0, nodes: [] };
+    this.song = { name, p, spb, tempo, t0: this.ctx.currentTime + 0.06 - fromBeat * spb, idx, loopN: 0, nodes: [] };
     this.schedule();
   }
 
@@ -124,7 +125,7 @@ export class Audio {
   songPos() {
     const s = this.song;
     if (!s || !this.ctx) return null;
-    return { name: s.name, beat: Math.max(0, (this.ctx.currentTime - s.t0) / s.spb) };
+    return { name: s.name, beat: Math.max(0, (this.ctx.currentTime - s.t0) / s.spb), tempo: s.tempo || 1 };
   }
 
   stopSong() {
@@ -233,6 +234,10 @@ export class Audio {
         const n = Math.min(8, Math.max(1, arg));
         const sc = [0, 4, 7, 12, 16, 19, 24, 28];
         for (let i = 0; i < n; i++) T('p25', midiHz(76 + sc[i]), t + 0.06 + i * 0.045, 0.06, 0.12);
+        // たくさん捕まえたときほど豪華に: 4 体以上で和音、8 体以上で高い音のきらめき
+        const end = t + 0.06 + n * 0.045;
+        if (n >= 4) for (const m of [64, 68, 71]) T('tri', midiHz(m + 12), end, 0.32, 0.14, { s: 0.6, dcy: 0.15, r: 0.12 });
+        if (n >= 8) for (let i = 0; i < 6; i++) T('p12', midiHz(96 + [0, 4, 7, 12, 7, 12][i]), end + 0.05 + i * 0.035, 0.05, 0.07);
         break;
       }
       case 'empty': NH(t, 0.06, 0.18, 'bandpass', 2400); T('p50', 330, t, 0.05, 0.08, { slide: 1.5 }); break;
@@ -268,6 +273,9 @@ function pulseWave(c, duty) {
   return c.createPeriodicWave(re, im, { disableNormalization: false });
 }
 
+/** 同じテーマ（4 面ずつ）の中で、後の面ほど曲を 3% ずつ速くする（1 面目 1.00 → 4 面目 1.09）。練習は 1 */
+export function stageTempo(game) { return game.def.lesson ? 1 : 1 + 0.03 * ((game.def.number - 1) % 4); }
+
 /** ゲームイベント → 効果音・曲（AUDIO_REFERENCE.md の対応表と同じ） */
 export function playEvents(audio, game, events) {
   for (const e of events) {
@@ -277,7 +285,7 @@ export function playEvents(audio, game, events) {
       case 'capture': audio.sfx(e.items.length ? 'capture' : 'empty', e.n || e.items.length); break;
       case 'plant': audio.sfx('plant'); break;
       case 'power': audio.sfx('power'); audio.playSong('power', true); break;
-      case 'powerEnd': audio.sfx('powerEnd'); audio.playSong(game.def.theme, true); break;
+      case 'powerEnd': audio.sfx('powerEnd'); audio.playSong(game.def.theme, true, 0, stageTempo(game)); break;
       case 'hint': audio.sfx('hint'); break;
       case 'chest': audio.sfx('chest'); break;
       case 'gem': audio.sfx('gem', e.count); break;
@@ -285,7 +293,7 @@ export function playEvents(audio, game, events) {
       case 'miss': audio.sfx('hit'); audio.stopSong(); setTimeout(() => audio.playSong('miss', true), 260); break;
       case 'clear': audio.playSong('clear', true); break;
       case 'stage': audio.playSong('start', true); break;
-      case 'go': audio.playSong(game.kind === 'bonus' ? 'bonus' : game.def.theme, true); break;
+      case 'go': audio.playSong(game.kind === 'bonus' ? 'bonus' : game.def.theme, true, 0, game.kind === 'bonus' ? 1 : stageTempo(game)); break;
       case 'bonusStart': audio.playSong('start', true); break;
       case 'bonusEnd': audio.playSong('bonusEnd', true); break;
       case 'gameover': audio.playSong('gameover', true); break;

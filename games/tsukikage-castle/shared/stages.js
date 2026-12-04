@@ -32,6 +32,8 @@ class Builder {
   spawner(x0, x1, extra = {}) { this.def.spawners.push({ type: 'ghoul', x0, x1, interval: 2.4, alive: 3, cap: 7, ...extra }); return this; }
   item(kind, x, y, extra = {}) { this.def.items.push({ kind, x, y, ...extra }); return this; }
   mover(x, y, w, ax, ay, period, phase = 0) { this.def.movers.push({ x, y, w, ax, ay, period, phase }); return this; }
+  // 崩れる足場: 乗ると震え、少しして崩れ落ち、しばらくすると元に戻る（移動床の仕組みを使う）
+  crumble(x, y, w = 2) { this.def.movers.push({ x, y, w, ax: 0, ay: 0, period: 1, phase: 0, crumble: true }); return this; }
   jet(x, y, h, period = 3.0, phase = 0) { this.def.jets.push({ x, y, h, period, phase }); return this; }
   cp(x, y, easyOnly = false) { this.def.checkpoints.push({ x, y, easyOnly }); return this; }
   // ボスの間: 幅 24（画面 1 枚）。右端に壁を立てる。左は戦闘開始で閉じる（core の門）
@@ -155,7 +157,9 @@ function stage3() {
   b.item('weapon', 92, 4, { weapon: 'axe' });
   b.e('caster', 119, 4);
   b.pit(122, 152, true);
-  for (const [x, s] of [[124, 5], [128, 6], [132, 5], [136, 6], [140, 6], [144, 5], [148, 6]]) b.fill(x, 0, x + 2, s);
+  // 水路の飛び石: 両端は岩、まん中の 3 つは乗ると崩れる石（立ち止まれない）
+  for (const [x, s] of [[124, 5], [128, 6], [144, 5], [148, 6]]) b.fill(x, 0, x + 2, s);
+  for (const [x, s] of [[132, 5], [136, 6], [140, 6]]) b.crumble(x, s, 2);
   b.e('hopper', 138.5, 0.6, { water: true }); b.e('imp', 134, 13); b.e('imp', 146, 14);
   b.ground(152, 160, 5); b.item('armor', 156, 5);
   b.cp(155, 5, true);

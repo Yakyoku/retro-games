@@ -607,6 +607,22 @@ export class Renderer2D {
   }
   moverArt(ctx, m) {
     const th = this.th;
+    if (m.crumble) { // 崩れる石: ひびの入った石板。震え→崩れ落ちる（割れて回りながら落ちる）→戻るときはふわっと現れる
+      if (m.st === 'gone') return;
+      const shake = m.st === 'shake' ? Math.sin(this.time * 70) * 0.05 * (0.5 + m.t * 1.5) : 0;
+      ctx.translate(shake, 0); if (m.back > 0) ctx.globalAlpha = 1 - m.back / 0.4;
+      const parts = m.st === 'fall' ? 3 : 1;
+      for (let k = 0; k < parts; k++) {
+        ctx.save(); const w = m.w / parts; ctx.translate(k * w + w / 2, -0.25); if (m.st === 'fall') { ctx.rotate((k - 1) * m.t * 1.2); ctx.translate((k - 1) * m.t * 0.6, 0); ctx.globalAlpha = Math.max(0, 1 - m.t / 1.4); }
+        ctx.fillStyle = lin(ctx, 0, 0.25, 0, -0.25, ['#a59fb0', '#6c6678', '#3f3a4a']); ctx.beginPath(); ctx.moveTo(-w / 2, 0.22); ctx.lineTo(w / 2, 0.24); ctx.lineTo(w / 2 - 0.05, -0.2); ctx.lineTo(-w / 2 + 0.08, -0.24); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = 'rgba(10,8,14,0.85)'; ctx.lineWidth = 0.05; ctx.stroke();
+        ctx.strokeStyle = 'rgba(20,16,26,0.9)'; ctx.lineWidth = 0.035; ctx.beginPath(); ctx.moveTo(-w * 0.2, 0.22); ctx.lineTo(-w * 0.05, 0.02); ctx.lineTo(-w * 0.18, -0.2); ctx.moveTo(-w * 0.05, 0.02); ctx.lineTo(w * 0.25, -0.05); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,245,230,0.22)'; ctx.fillRect(-w / 2 + 0.05, 0.16, w - 0.1, 0.05);
+        ctx.restore();
+      }
+      if (m.st === 'shake') { ctx.fillStyle = 'rgba(200,190,170,0.8)'; for (let i = 0; i < 4; i++) { const q = (this.time * 3 + i * 0.25) % 1; ctx.fillRect(0.2 + i * (m.w - 0.4) / 3, -0.5 - q * 0.8, 0.06, 0.06); } }
+      ctx.globalAlpha = 1; return;
+    }
     ctx.fillStyle = lin(ctx, 0, 0, 0, -0.5, th.plat); ctx.fillRect(0, -0.45, m.w, 0.45);
     ctx.fillStyle = 'rgba(255,240,220,0.2)'; ctx.fillRect(0, -0.05, m.w, 0.05);
     ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 0.05; ctx.strokeRect(0, -0.45, m.w, 0.45);
@@ -823,6 +839,8 @@ export class Renderer2D {
       else if (e.type === 'armorBreak') { this.burst(e.x, e.y, 14, ['#eef4ff', '#9fb2c8', '#5a6a80'], 8, 'shard'); this.shake = 0.2; }
       else if (e.type === 'bossDie') { for (let i = 0; i < 6; i++) setTimeout(() => this.burst(e.x + (Math.random() - 0.5) * 3, e.y + (Math.random() - 0.5) * 3, 24, ['#fff6d0', '#ff9a40', '#ff4020'], 9, 'puff'), i * 280); this.shake = 1.2; }
       else if (e.type === 'ghoulEmerge') this.burst(e.x, e.y + 0.1, 10, ['#6a5238', '#4b3a2a'], 4, 'dirt');
+      else if (e.type === 'crumble') this.burst(e.x, e.y - 0.2, 16, ['#a59fb0', '#6c6678', '#d8d0c0'], 4, 'dirt');
+      else if (e.type === 'crumbleShake') this.burst(e.x, e.y - 0.4, 5, ['#a59fb0', '#d8d0c0'], 2, 'dirt');
       else if (e.type === 'splash') this.burst(e.x, e.y, 14, ['#cfefff', '#7ac8ff'], 6, 'drop');
       else if (e.type === 'clink') this.burst(e.x, e.y, 5, ['#ffffff', '#ffe9a0'], 4, 'spark');
       else if (e.type === 'death' && (e.cause === 'enemy' || e.cause === 'shot' || e.cause === 'boss' || e.cause === 'fire')) this.burst(e.x, e.y + 0.8, 16, ['#d23a3a', '#ffe9a0', '#cfe0ff'], 6, 'spark');

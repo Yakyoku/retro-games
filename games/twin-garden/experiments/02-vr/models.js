@@ -72,6 +72,7 @@ const G = {
   mouthOpen: new THREE.CircleGeometry(0.065, 24, Math.PI, Math.PI), // 下向きの半月（大きく開けた口）
   tongue: new THREE.CircleGeometry(0.035, 16, 0, Math.PI),
   happyEye: new THREE.TorusGeometry(0.05, 0.014, 6, 16, Math.PI), // ∩ の形（笑った目）
+  brow: new THREE.BoxGeometry(0.1, 0.022, 0.02),
   cheek: new THREE.CircleGeometry(0.06, 20),
   redBody: lathe(Array.from({ length: 21 }, (_, i) => { const t = i / 20, a = -Math.PI / 2 + t * Math.PI; return [Math.max(0, Math.cos(a) * 0.42 * (1 - 0.12 * t)), 0.42 + Math.sin(a) * 0.42 + t * 0.06]; }), 48),
   leaf: (() => { const s = new THREE.Shape(); s.moveTo(0, 0); s.quadraticCurveTo(0.12, 0.1, 0, 0.3); s.quadraticCurveTo(-0.12, 0.1, 0, 0); return new THREE.ExtrudeGeometry(s, { depth: 0.012, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 2, curveSegments: 12 }); })(),
@@ -195,7 +196,9 @@ export function makeBeetle() {
     s.position.set(Math.cos(a) * 0.28, 0.25, Math.sin(a) * 0.34); s.lookAt(Math.cos(a) * 2, 0.5, Math.sin(a) * 2); s.rotateX(Math.PI / 2); body.add(s);
   }
   for (let i = 0; i < 3; i++) for (const sd of [-1, 1]) { const l = new THREE.Mesh(G.leg, MAT.beetleDark); l.position.set(sd * 0.32, 0.08, -0.15 + i * 0.15); l.rotation.z = sd * 1.1; body.add(l); }
-  for (const sd of [-1, 1]) { const e = new THREE.Mesh(G.eyeP, MAT.glowEye); e.position.set(sd * 0.1, 0.3, 0.33); e.scale.setScalar(1.3); body.add(e); }
+  // 憎めない悪役の顔（2D と同じ）: 白目・黒目・ハイライト・への字の眉
+  eyes(body, 0.32, 0.33, 0.1, 1.05);
+  for (const sd of [-1, 1]) { const br = new THREE.Mesh(G.brow, MAT.eye); br.position.set(sd * 0.11, 0.43, 0.36); br.rotation.z = sd * 0.35; body.add(br); }
   g.add(blob(0.48));
   g.userData.body = body;
   return g;

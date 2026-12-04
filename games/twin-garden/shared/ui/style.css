@@ -53,6 +53,7 @@ ruby rt { font-size: 0.5em; letter-spacing: 0; opacity: 0.86; font-weight: 500; 
 .logo { display: flex; justify-content: center; gap: 1.6em; margin-bottom: .4em; }
 .logo .who { display: flex; flex-direction: column; align-items: center; gap: .2em; font-size: .75em; }
 .logo .who b { letter-spacing: .1em; }
+.logo .who small { color: var(--muted); font-size: .8em; white-space: nowrap; }
 .logo .dot { font-size: 1.33em; width: 1.6em; height: 1.6em; border-radius: 50%; animation: bob 1.6s ease-in-out infinite; }
 .logo .dot.r { background: radial-gradient(circle at 35% 30%, #fff, var(--red) 50%, #7a1820); }
 .logo .dot.b { border-radius: 28%; background: radial-gradient(circle at 35% 30%, #fff, var(--blue) 50%, #12407a); animation-delay: -.8s; }

@@ -112,3 +112,9 @@ body.touch .tutorial { bottom: calc(var(--safe-b) + 3vh + var(--t) * 2.1); }
   .logo-main { font-size: calc(var(--u) * 3.4); }
   body.touch .tutorial { bottom: calc(var(--safe-b) + 3vh + var(--t) * 2.2); }
 }
+
+/* キャラクター紹介: 3D の 3 人を見せるため、パネルは下に寄せて背景を暗くしない */
+#panel.bottom { align-items: flex-end; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
+#panel.bottom .panel-box { max-height: 46vh; padding: calc(var(--u) * 0.8) calc(var(--u) * 1.4); gap: calc(var(--u) * 0.5); }
+#panel.bottom h2 { font-size: calc(var(--u) * 1.2); }
+#panel.bottom #panel-body { font-size: calc(var(--u) * 0.82); line-height: 1.55; }

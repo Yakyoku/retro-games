@@ -62,6 +62,7 @@ const SCENES = {
       G.renderer.render(G.world.root.parent.parent || G.world.root.parent, G.cam); });
     await p.waitForTimeout(300); } },
   belt: { q: '?start=2&debug', w: 1920, h: 1080, dpr: 1, run: async (p) => { await waitPlay(p, 90000); await p.evaluate(() => window.__game.save.setSetting('camera2d', 'all')); await p.waitForTimeout(5000); }, crop: { x: 0.22, y: 0.42, w: 0.56, h: 0.3 } },
+  chars: { q: '', run: async (p) => { await p.waitForTimeout(5000); await p.evaluate(() => { const m = window.__game.menu(); m.items.find((i) => i.label === 'キャラクター紹介').act(); }); await p.waitForTimeout(5000); } },
   pause: { q: '?start=1', run: async (p) => { await waitPlay(p); await p.keyboard.press('Escape'); await p.waitForTimeout(1500); } },
 };
 const names = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(SCENES);

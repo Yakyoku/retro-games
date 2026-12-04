@@ -5,6 +5,7 @@ import { createGame, step, startStage, miss, hudInfo, DT } from '../shared/core.
 import { STAGES, TUTORIAL } from '../shared/stages.js';
 import { DIFFICULTY, DIFF_ORDER, SCORE } from '../shared/config.js';
 import { World } from '../shared/render/world.js';
+import { makeHero, poseHero, makeGiant, poseGiant, makeCaptive, poseCaptive } from '../shared/render/models.js';
 import { Input, padLabels } from '../shared/input.js';
 import { Save } from '../shared/save.js';
 import { GameAudio } from '../shared/audio/audio.js';
@@ -141,6 +142,8 @@ let activeMenu = null, panelBack = null, panelModel = null;
 function show(id, on) { $(id).classList.toggle('show', on); }
 function setScreen(name) {
   screenName = name;
+  if (charsOn && !(name === 'panel' && panelIsChars)) { charsOn = false; $('panel').classList.remove('bottom'); }
+  panelIsChars = false;
   show('title', name === 'title');
   show('panel', name === 'panel');
   $('hud').classList.toggle('show', name === 'play' || (name === 'panel' && !!run));
@@ -176,6 +179,7 @@ function showTitle() {
   const items = [
     { label: '2Dで遊ぶ', primary: true, act: () => modeMenu('2d') },
     { label: '3D VRで遊ぶ', primary: true, note: vr.supportText(), act: () => tryVR() },
+    { label: 'キャラクター紹介', act: () => charsPanel(showTitle) },
     { label: '遊び方・操作', act: () => helpPanel(showTitle) },
     { label: '設定', act: () => settingsPanel(showTitle) },
   ];
@@ -201,6 +205,42 @@ function modeMenu(mode, sel = 0) {
   openPanel({ title: mode === 'vr' ? '3D VR' : '2D クラシック', items, sel: sel || 1, back: showTitle,
     html: `<p class="center">残機 ${d.lives}　各面 ${d.time} 秒　${d.midCheckpoint ? '中間地点から復帰' : '面の最初から復帰'}<br>練習（面選択・チュートリアル）は記録に残りません。</p>`,
     hint: '◀▶ で切り替え　決定で開始' });
+}
+
+// ---------------------------------------------------------------- キャラクター紹介（3 人を 3D の台の上で回して見せる）
+let charsOn = false, panelIsChars = false, chars = null;
+function buildChars() {
+  const sc = new THREE.Scene(); sc.background = new THREE.Color(0x14203a);
+  sc.add(new THREE.HemisphereLight(0xdfeeff, 0x3a2a20, 1.4));
+  const key = new THREE.DirectionalLight(0xfff2dc, 2.4); key.position.set(3, 6, 6); sc.add(key);
+  const rim = new THREE.DirectionalLight(0x7fd8ff, 1.2); rim.position.set(-4, 3, -4); sc.add(rim);
+  const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 100); cam.position.set(0, 1.0, 10.5); cam.lookAt(0, 0.15, 0);   // 下のパネルに隠れないよう、3 人を画面の上半分へ
+  const mk = (m, x, s) => { const base = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.0, 0.18, 40), new THREE.MeshStandardMaterial({ color: 0x2a3550, roughness: 0.5, metalness: 0.4 })); base.position.set(x, -0.09, 0); sc.add(base);
+    const g = new THREE.Group(); g.position.set(x, 0, 0); g.scale.setScalar(s); g.add(m); sc.add(g); return g; };
+  const hero = makeHero(), giant = makeGiant(), mina = makeCaptive();
+  mina.userData.bub.visible = false;
+  return { sc, cam, hero, giant, mina, gh: mk(hero, -2.6, 1.9), gg: mk(giant, 0, 0.82), gm: mk(mina, 2.6, 1.9), t: 0 };
+}
+function renderChars(dt) {
+  if (!chars) chars = buildChars();
+  const c = chars; c.t += dt;
+  c.cam.aspect = innerWidth / innerHeight; c.cam.position.z = innerWidth / innerHeight < 1.2 ? 15 : 10.5; c.cam.updateProjectionMatrix();
+  for (const g of [c.gh, c.gg, c.gm]) g.rotation.y = Math.sin(c.t * 0.6 + g.position.x) * 0.6;
+  poseHero(c.hero, { state: 'ground', vy: 0, moving: false, walkPhase: 0, climbPhase: 0, hammer: 0, swingT: 0, landT: 0, facing: 1, victory: Math.sin(c.t * 0.5) > 0.6 }, dt);
+  poseGiant(c.giant, { state: 'idle', t: c.t, mood: Math.sin(c.t * 0.4) > 0.3 ? 1 : 0, kind: 'barrel' }, dt);
+  poseCaptive(c.mina, { state: Math.sin(c.t * 0.45) > 0.5 ? 'happy' : 'idle', yaw: 0 }, dt);
+  c.mina.userData.bub.visible = false;
+  renderer.render(c.sc, c.cam);
+}
+function charsPanel(back) {
+  const html = `<table>
+    <tr><th>テツ</th><td>工事現場の作業員。黄色い安全帽と作業灯、太い口ひげがトレードマーク。高い所は少し苦手だけど、仲間のためなら鉄骨をどこまでも登る。好きなもの: 朝の缶コーヒー。</td></tr>
+    <tr><th>ゴンザ</th><td>現場に住みついた力持ちの巨大な類人猿。小さすぎる安全帽がお気に入り。樽を投げるのは遊んでほしいからという説も。怒ると鼻息で胸がふくらむ。</td></tr>
+    <tr><th>ミナ</th><td>新人の技術者。最上階の点検中にゴンザに連れ去られた。こわがりだけど、テツが来ると笑顔で手を振る。好きなもの: 設計図と夕焼け。</td></tr></table>`;
+  charsOn = true; panelIsChars = true;
+  openPanel({ title: 'キャラクター紹介', html, items: [{ label: 'もどる', act: back }], back });
+  $('panel').classList.add('bottom');
+  charsOn = true;
 }
 
 function helpPanel(back) {
@@ -576,6 +616,7 @@ function loop(now, xrFrame) {
   }
   updateHUD(dt);
   if (vr.active) { vr.frame(dt, timeSec, run, xrFrame, o, activeMenu); renderer.render(scene, vr.camera); }
+  else if (charsOn) { renderChars(dt); }
   else { fitCamera(dt); renderer.render(scene, cam2d); }
   // 計測（平均だけでなく、遅いフレームの割合も）
   const ft = now - prevFrame; prevFrame = now;

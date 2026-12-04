@@ -1,6 +1,6 @@
 // 2D の 1 フレームの描画時間（ラスタ込み: 各区間の後に 1px 読み出して確定させる）。GPU なしの目安
 const { chromium } = require('playwright'); const route = require('./serve.cjs');
-(async () => { const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1600, height: 900 } }); await route(ctx, '/home/user/retro-games/dist');
+(async () => { const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1600, height: 900 } }); await route(ctx, require('path').join(__dirname, '../../../dist'));
   const pg = await ctx.newPage(); pg.on('pageerror', (e) => console.log('ERR', e.message));
   await pg.goto('https://ow.test/2d/'); await pg.waitForFunction(() => typeof __ow === 'object'); await pg.waitForTimeout(800); await pg.mouse.click(800, 450); await pg.waitForTimeout(500);
   await pg.evaluate(() => { __ow.settings.quality = 'high'; __ow.renderer.applySettings?.(__ow.settings); });

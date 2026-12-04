@@ -240,7 +240,7 @@ function frame(now) {
   } else if (screen === 'play') {
     if (inp.pressed.pause) { setScreen('pause'); menuIdx = 0; buildPause(); audio.sfx('pause'); }
     else {
-      acc += dt;
+      acc += dt * (game.mode === 'bossdown' && game.timer < 50 ? 0.3 : 1); // ボス撃破の瞬間は 0.3 倍速（ゲームの中身は同じ、見せ方だけ）
       let n = 0;
       while (acc >= DT && n++ < 8) { step(game, inp); acc -= DT; onEvents(game); }
       if (acc > DT * 8) acc = 0;

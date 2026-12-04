@@ -513,8 +513,10 @@ function enemiesTick(s) {
       // 弱点が開いた瞬間を音と光で知らせる（4 体共通。覚えて抜ける遊びの合図）
       const core = e.parts.find((q) => q.core);
       const open = !!(core && core.active && !core.off);
-      if (open && !e.wkOpen) { const q = partPos(e, core); emit(s, { k: 'weakopen', x: q.x, y: q.y }); sfx(s, 'weakOpen'); }
+      if (open && !e.wkOpen) { const q = partPos(e, core); emit(s, { t: 'fx', k: 'weakopen', x: q.x, y: q.y }); sfx(s, 'weakOpen'); } // t:'fx' が無いと描画が素通りしていた（2026-12-05 修正）
       e.wkOpen = open;
+      // 登場の見せ場の締め: 無敵（登場の動き）が解けた瞬間に咆哮・画面の揺れ・閃光
+      if (!e.roared && e.inv != null && e.inv <= 0) { e.roared = true; emit(s, { t: 'fx', k: 'roar', x: e.x, y: e.y, s: e.r, c: 'w' }); sfx(s, 'bossRoar'); s.shake = Math.max(s.shake || 0, 0.7); }
     }
     if (!e.boss && !e.keep) {
       if (e.x < -4 || e.x > FIELD_W + 8 || e.y < -5 || e.y > FIELD_H + 5) e.dead = e.offscreenKill = true;
@@ -774,7 +776,8 @@ function modeTick(s) {
       if (s.timer % 18 === 0) sfx(s, 'explodeM');
     }
     if (s.timer === 130 && e) { fx(s, 'boom', e.x, e.y, e.r * 2.2, 'big'); sfx(s, 'explodeL'); s.flash = 20; s.shake = 1; e.dead = true; s.enemies = s.enemies.filter((o) => o !== e); }
-    if (s.timer === 170) { emit(s, { t: 'music', id: 'clear' }); emit(s, { t: 'clear', index: s.stageIndex }); }
+    // 大爆発（130）のあと約 1 秒の静寂を置いてから面クリアの曲
+    if (s.timer === 200) { emit(s, { t: 'music', id: 'clear' }); emit(s, { t: 'clear', index: s.stageIndex }); }
     if (s.timer >= 470) {
       s.boss = null;
       if (s.stageIndex + 1 < STAGES.length) startStage(s, s.stageIndex + 1, 0, true);

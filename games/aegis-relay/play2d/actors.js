@@ -437,5 +437,28 @@ export function createActors(R, A, fx, terrain) {
       }
     }
   }
-  return { reset, onTick, onEvents, drawGround, drawAir, drawPartner, drawShots, drawPlayer, drawAttractShip, drawBullets, drawHitboxes };
+  // ── キャラクター紹介の絵: ゲーム中と同じ描き方で 1 体だけを px 四方の canvas に描く ──
+  const PORT = { ship: 21, arc: 15, scout: 13, weaver: 13, slicer: 13, gunner: 16, spinner: 13, diver: 15, lancer: 23, twinM: 21 }; // 半分の高さに収める大きさ（論理 px）
+  function portrait(c, kind, px, time) {
+    const k = px / 2 / (PORT[kind] || 16), bob = Math.sin(time * 1.6 + kind.length) * 0.8;
+    const F = { a: 0, time, dt: 1 / 60, sc: 1e6, ppx: Math.sin(time * 0.7) * 30, ppy: 40 }; // 目は、ゆっくり左右に動く点を追う
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, px, px); c.setTransform(k, 0, 0, k, px / 2, px / 2);
+    const K0 = R.K, bx0 = R.bx, by0 = R.by; R.K = k; R.bx = R.by = px / 2; // 回転つきの描画は R の座標系を使うので、描くあいだだけ差し替える
+    if (kind === 'ship') {
+      const fk = 0.9 * (0.86 + 0.14 * Math.sin(time * 61)), fv = (time * 30) % 3 | 0;
+      c.globalCompositeOperation = 'lighter'; for (const d of [-1, 1]) A.draw(c, A.get('flame' + fv), d * 1.65, bob + 12.2 + 5 * fk, 0, 0.82, fk);
+      c.globalCompositeOperation = 'source-over'; c.imageSmoothingQuality = 'high'; A.spr(c, 'ship4', 0, bob, 0, 1);
+      c.globalCompositeOperation = 'lighter'; A.glow(c, 'cyan', 0, bob + 0.6, 5.5, 0.6); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+    } else if (kind === 'arc') {
+      drawPartner(c, { partner: { x: 0, y: bob, px: 0, py: bob, t: 100 }, player: { alive: true } }, { ...F, ppx: Math.sin(time * 0.7) * 6, ppy: 9 }); // 近くにいるので、にっこり
+    } else {
+      const tele = kind === 'diver' && time % 5 > 3.6 ? 1 : 0; // ダイバーはときどき赤く怒る
+      const e = { id: -1 - Object.keys(PORT).indexOf(kind), type: kind, x: 0, y: bob, px: 0, py: bob, r: 0, t: 100, flash: 0, hp: 9, hp0: 9, telegraph: tele, tele: 40, mv: 'merged' };
+      drawAir(c, { enemies: [e], partner: null, player: { alive: false } }, F);
+    }
+    R.K = K0; R.bx = bx0; R.by = by0;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+  }
+
+  return { reset, onTick, onEvents, drawGround, drawAir, drawPartner, drawShots, drawPlayer, drawAttractShip, drawBullets, drawHitboxes, portrait };
 }

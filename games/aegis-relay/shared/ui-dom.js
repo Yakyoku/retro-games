@@ -21,6 +21,13 @@ export function computeLayout(w, h) {
   return { w, h, fx, fy, fw, fh, portrait, hud, band: portrait ? Math.min(fy, Math.max(56, Math.min(h * 0.11, w * 0.16))) : 0, u: fh / FIELD.H };
 }
 
+// いま何をすればよいか（HUD の「つぎの もくひょう」。2D・3D・VR で共通）
+export function goalText(g) {
+  const p = g.player, chain = Object.values(g.chains).find((c) => c.state === 'run'), twin = Object.values(g.twins).find((t) => !t.resolved);
+  const core = [...g.ground.values()].some((o) => o.type === 'core' && !o.dead && o.y > -30 && o.y < FIELD.H);
+  return g.phase === 'clear' ? 'やったね！ つぎの エリアへ' : chain ? `パネルを つづけて こわそう（${chain.count}/8）` : twin ? 'ジェミニが くっつく前に 両方 こわそう' : g.partner ? 'ARC に さわって 合体しよう！' : core ? 'エリアコアを こわそう！' : p.docked ? 'ARC と いっしょ！ エリアコアを めざそう' : '金色の 格納庫を こわして ARC を たすけよう';
+}
+
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = (n) => String(Math.floor(n)).padStart(7, ' ');
 
@@ -90,10 +97,7 @@ export function createDomUI(root, app, opts = {}) {
     if (dispScore < g.score) dispScore = Math.min(g.score, dispScore + Math.max(10, (g.score - dispScore) * Math.min(1, dt * 10)));
     const sc = Math.floor(dispScore / 10) * 10 === g.score ? g.score : Math.floor(dispScore / 10) * 10;
     const best = Math.max(store.best(mode), sc);
-    const chain = Object.values(g.chains).find((c) => c.state === 'run');
-    const twin = Object.values(g.twins).find((t) => !t.resolved);
-    const core = [...g.ground.values()].some((o) => o.type === 'core' && !o.dead && o.y > -30 && o.y < FIELD.H);
-    const bonus = g.phase === 'clear' ? 'やったね！ つぎの エリアへ' : chain ? `パネルを つづけて こわそう（${chain.count}/8）` : twin ? 'ジェミニが くっつく前に 両方 こわそう' : g.partner ? 'ARC に さわって 合体しよう！' : core ? 'エリアコアを こわそう！' : p.docked ? 'ARC と いっしょ！ エリアコアを めざそう' : '金色の 格納庫を こわして ARC を たすけよう';
+    const bonus = goalText(g);
     const nLives = Math.max(0, Math.min(TUNING.maxLives, g.lives - (p.alive ? 1 : 0)));
     put('score', fmt(sc)); put('best', fmt(best));
     if (hudMode === 'side') { put('area', `${g.area + 1} / ${AREAS.length}　LOOP ${g.loop + 1}`, true); put('areaName', AREAS[g.area].jp); put('relay', p.docked ? '合体中 ×3' : '単機', true); put('bonus', bonus, true); if (H.arcPic) H.arcPic.classList.toggle('off', !p.docked && !g.partner); }

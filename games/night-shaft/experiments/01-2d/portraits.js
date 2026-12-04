@@ -15,7 +15,7 @@ export const CAST = [
 ];
 
 // canvas に立ち絵を描く（スポットライトの背景＋人物）。t で呼吸する
-export function drawPortrait(cv, entry, t = 0, { face = 1, plate = true } = {}) {
+export function drawPortrait(cv, entry, t = 0, { face = 1, plate = true, pose: poseKind = null } = {}) {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   const w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr);
   if (!w || !h) return;
@@ -26,9 +26,11 @@ export function drawPortrait(cv, entry, t = 0, { face = 1, plate = true } = {}) 
   g.addColorStop(0, 'rgba(90,120,190,0.45)'); g.addColorStop(1, 'rgba(10,14,26,0)');
   c.fillStyle = g; c.fillRect(0, 0, w, h);
   c.fillStyle = 'rgba(0,0,0,0.45)'; c.beginPath(); c.ellipse(w / 2, h * 0.9, w * 0.22, h * 0.035, 0, 0, 7); c.fill();
-  const s = h / (plate ? 2.55 : 2.25);
+  const s = h / (poseKind === 'victory' ? 2.85 : plate ? 2.55 : 2.25); // 勝利は手を上げるので一回り小さく
   c.setTransform(s, 0, 0, -s, w / 2, h * 0.92);
-  const pose = computePose(entry.pose, { t, aimK: 1, gunY: entry.pose === 'aimLow' ? 0.42 : 1.3, seed: entry.id.length });
+  const kind = poseKind || entry.pose;
+  const pose = computePose(kind, { t, aimK: kind === 'victory' ? 0 : 1, gunY: kind === 'aimLow' ? 0.42 : 1.3, seed: entry.id.length });
+  if (kind === 'victory') drawFolder(c, pose.arms[1].hand, face, t, true);
   drawPerson(c, 0, 0, face, { pose, hem: Math.sin(t * 1.3) * 0.06 - 0.05, blink: (t % 3.7) < 0.12 }, entry.look, { scarf: entry.id === 'kite' });
   if (plate) {
     c.setTransform(1, 0, 0, 1, 0, 0);
@@ -37,4 +39,16 @@ export function drawPortrait(cv, entry, t = 0, { face = 1, plate = true } = {}) 
     c.fillStyle = 'rgba(230,236,245,0.75)'; c.font = `700 ${Math.round(h * 0.048)}px "Hiragino Sans","Noto Sans JP",system-ui,sans-serif`;
     c.fillText(entry.role, w * 0.04, h * 0.04 + h * 0.09);
   }
+}
+
+// 取り返した書類（赤い表紙のファイル）。勝利の立ち絵で奥の手に持たせる
+function drawFolder(c, hand, face, t, back) {
+  c.save();
+  c.translate(hand[0] * face, hand[1] + 0.04);
+  c.rotate(face * (0.25 + Math.sin(t * 3.2) * 0.08));
+  c.fillStyle = '#e8e2cf'; c.fillRect(-0.13, -0.02, 0.24, 0.3);
+  c.fillStyle = '#c8323c'; c.fillRect(-0.15, -0.04, 0.24, 0.3);
+  c.fillStyle = '#ffd36b'; c.fillRect(-0.11, 0.17, 0.12, 0.035);
+  c.fillStyle = 'rgba(255,255,255,0.18)'; c.fillRect(-0.15, 0.2, 0.24, 0.06);
+  c.restore();
 }

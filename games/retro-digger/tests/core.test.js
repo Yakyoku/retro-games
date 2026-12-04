@@ -238,3 +238,16 @@ test('2D の固有の仕掛け: 3 面・6 面の 2 段に重なった岩は、�
     assert.notEqual(upper.state, 'held');
   }
 });
+
+test('3D の固有の仕掛け: 3 面は 1 本の支えを 2 つの岩が分け合い、掘ると 2 つ同時に揺れて落ちる', () => {
+  const g = createGame3D({ difficulty: 'normal', stageIndex: 2 }); g.phase = 'play';
+  const m = g.map; const s = 7 * m.w + 3;
+  const pair = g.rocks.filter((r) => r.supports.length === 1 && r.supports[0] === s);
+  assert.equal(pair.length, 2);
+  digCell(g, 3, 7);
+  const P = g.player; P.x = P.bx = cellCenter(10, 1)[0]; P.z = P.bz = cellCenter(10, 1)[1];
+  step3d(g, { trigger: false });
+  assert.ok(pair.every((r) => r.state === 'loose'));
+  for (let i = 0; i < 120; i++) { g.player.guard = 99; step3d(g, { trigger: false }); }
+  assert.ok(pair.every((r) => r.state === 'landed' || r.state === 'gone'));
+});

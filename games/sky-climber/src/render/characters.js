@@ -197,13 +197,13 @@ export function makeMaterials() {
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshPhysicalMaterial({ map: t, roughness: 0.62, normalMap: weave, normalScale: new THREE.Vector2(0.35, 0.35), sheen: 0.25, sheenColor: new THREE.Color(0xffd9d0) }); })(),
     metal: new THREE.MeshStandardMaterial({ color: 0xc9ced3, metalness: 0.95, roughness: 0.22 }),
     mouth: new THREE.MeshStandardMaterial({ color: 0x5a1a1a, roughness: 0.6 }),
-    eyeTex: makeEyeTexture(0x4a3120), eyeTexGrey: makeEyeTexture(0x4d5a63), eyeTexBird: makeEyeTexture(0xd8c890, true),
+    eyeTex: makeEyeTexture(0x4a3120), eyeTexGrey: makeEyeTexture(0x4d5a63), eyeTexRes: makeEyeTexture(0x3a2416, false, 0.74, 0.36),   /* 住人: 黒目がちの、つぶらな目 */ eyeTexBird: makeEyeTexture(0xd8c890, true),
   };
 }
 // 眼球のテクスチャ（極が瞳。白目・虹彩の放射状の筋・ふちの濃い輪・瞳孔）
-function makeEyeTexture(irisHex, bird = false) {
+function makeEyeTexture(irisHex, bird = false, irisR = 0, pupR = 0) {
   const W = 256, H = 256, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), img = x.createImageData(W, H), d = img.data;
-  const ic = new THREE.Color(irisHex), irisA = bird ? 0.95 : 0.5, pupA = bird ? 0.5 : 0.2;
+  const ic = new THREE.Color(irisHex), irisA = irisR || (bird ? 0.95 : 0.5), pupA = pupR || (bird ? 0.5 : 0.2);
   let seed = 3; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const fib = Array.from({ length: W }, () => rnd());
   for (let y = 0; y < H; y++) { const th = (y / (H - 1)) * Math.PI; // 0 = 瞳の中心
@@ -282,7 +282,8 @@ class Expression {
 }
 const EXPR = {
   calm: { smile: 0.6, blink: 0.12 }, strain: { browDown: 1, jaw: 0.14, blink: 0.25 }, reach: { browDown: 0.45, jaw: 0.2, blink: 0.15 }, surprise: { browUp: 1, jaw: 0.55 }, fall: { browUp: 1, jaw: 1 }, joy: { smile: 1.25, jaw: 0.1, browUp: 0.45, blink: 0.4 },
-  angry: { browDown: 1, jaw: 0.6 }, shout: { browDown: 0.8, jaw: 0.9 }, idle: { smile: 0.1, blink: 0.2 },
+  angry: { browDown: 0.7, jaw: 0.35, smile: 0.15 }, shout: { browDown: 0.35, jaw: 0.7, smile: 0.5 }, idle: { smile: 0.9, browUp: 0.3, blink: 0.2 },
+  mischief: { browDown: 0.3, smile: 1.0, jaw: 0.22, blink: 0.1 }, huff: { browDown: 0.6, browUp: 0.15, jaw: 0.12, smile: 0.2 },   /* 住人: いたずら顔・ぷんぷん顔（怖くしない） */
 };
 
 // ---- 主人公「ソラ」 ----
@@ -473,7 +474,7 @@ export class ResidentModel {
     const r = this.r = makeRigged('resident-' + kind, { skin: oy ? M.skinOyaji : M.skinObachan, hair: M.hair, cloth: oy ? M.clothTank : M.clothBlouse, band: M.apron });
     this.group = new THREE.Group(); this.group.name = 'resident'; this.group.add(r.mesh);
     const B = this.B = r.bones;
-    this.face = makeFace(M, B.head, r.json.face, { tex: oy ? M.eyeTex : M.eyeTexGrey });
+    this.face = makeFace(M, B.head, r.json.face, { tex: M.eyeTexRes });
     this.expr = new Expression(r);
     if (!oy) { const gm = new THREE.MeshStandardMaterial({ color: 0x7a4a22, metalness: 0.7, roughness: 0.3 }); const f = r.json.face;
       for (const k of ['eyeL', 'eyeR']) { const ring = new THREE.Mesh(new THREE.TorusGeometry(0.0195, 0.002, 8, 28), gm); ring.position.set(f[k][0], f[k][1], f[k][2] + 0.017); ring.scale.y = 0.82; B.head.add(ring); }
@@ -485,8 +486,8 @@ export class ResidentModel {
     dt = Math.min(dt, 0.05); this.t += dt;
     const B = this.B, sp = this.sp, shake = Math.sin(this.t * 17);
     let chest = 0, head = 0, arm = V(-0.15, 0, 0.1), el = -0.25, ex = EXPR.idle;
-    if (mode === 'close') { chest = 0.05; head = 0.15; arm = V(-2.7 + k * 1.3, 0, 0.15); el = -0.5; ex = EXPR.angry; }
-    else if (mode === 'lean') { chest = 0.45; head = 0.3 + shake * 0.03; arm = V(-2.5, 0, 0.25); el = -0.7; ex = EXPR.shout; if (Math.random() < dt * 2) this.expr.say(0.4); }
+    if (mode === 'close') { chest = 0.05; head = 0.15; arm = V(-2.7 + k * 1.3, 0, 0.15); el = -0.5; ex = EXPR.huff; }
+    else if (mode === 'lean') { chest = 0.45; head = 0.3 + shake * 0.03; arm = V(-2.5, 0, 0.25); el = -0.7; ex = EXPR.mischief; if (Math.random() < dt * 2) this.expr.say(0.4); }
     else if (mode === 'throw') { chest = 0.55; head = 0.25; arm = V(-1.0, 0, 0.2); el = -0.1; ex = EXPR.shout; }
     else if (mode === 'angry') { chest = 0.15; head = 0.1; arm = V(-2.4 + shake * 0.2, 0, 0.3); el = -1.3; ex = EXPR.angry; }
     else { head = Math.sin(this.t * 1.3) * 0.12; }
@@ -497,7 +498,7 @@ export class ResidentModel {
       B['upper' + S].rotation.set(a.x, 0, a.z); B['fore' + S].rotation.x = sp['el' + S].step(el, dt, 5, 0.6);
     }
     this.expr.update(dt, ex, this.face);
-    this.face.look(V(Math.sin(this.t * 0.9) * 0.15, mode === 'idle' ? 0 : -0.45, 1).normalize(), dt); // 下の主人公をにらむ
+    this.face.look(V(Math.sin(this.t * 0.9) * 0.15, mode === 'idle' ? 0 : -0.28, 1).normalize(), dt); // 下の主人公を見る
   }
 }
 

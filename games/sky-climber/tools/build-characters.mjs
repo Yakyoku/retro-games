@@ -248,7 +248,8 @@ function makeHead(o, tf, bone, L) {
   }
   // 眉（毛の束）・口ひげ
   const BC = o.browColor ?? HC;
-  for (const s of [-1, 1]) { P('hair', RC([s * 0.014, 0.1265, -0.0965], [s * 0.034, 0.1305, -0.091], 0.0066 * (o.brow ?? 1), 0.006 * (o.brow ?? 1)), BC, 0.006); P('hair', RC([s * 0.034, 0.1305, -0.091], [s * 0.05, 0.125, -0.079], 0.006 * (o.brow ?? 1), 0.0042), BC, 0.006); }
+  const bA = o.browArch ? 0.0055 : 0, bL = o.browArch ? 0.003 : 0;   /* browArch: 内側を上げた、やさしい弓なりの眉 */
+  for (const s of [-1, 1]) { P('hair', RC([s * 0.014, 0.1265 + bA + bL, -0.0965], [s * 0.034, 0.1305 + bL, -0.091], 0.0066 * (o.brow ?? 1), 0.006 * (o.brow ?? 1)), BC, 0.006); P('hair', RC([s * 0.034, 0.1305 + bL, -0.091], [s * 0.05, 0.125 + bL * 0.5, -0.079], 0.006 * (o.brow ?? 1), 0.0042), BC, 0.006); }
   if (o.mustache) P('hair', E([0, 0.054, -0.101], [0.027, 0.0085, 0.009]), BC, 0.006);
   if (o.band) { P('band', belt(T([0, 0.15, 0.016]), 0.0825 * w, 0.1, 0.0115, 0.0028, -0.16), o.band, 0.002); P('band', E([0, 0.146, 0.098], [0.016, 0.014, 0.012]), o.band, 0.006); }
   // ---- 結合姿勢の補正と、表情の変形（頭の基準座標で計算） ----
@@ -429,8 +430,8 @@ function resident(kind) {
   const oy = kind === 'oyaji';
   const SK = oy ? hex(0xd9a078) : hex(0xe9b996), CL = oy ? hex(0xefece2) : hex(0xd9a3bd);
   const tfH = (p) => [HP[0] + p[0], HP[1] + p[1], HP[2] - p[2]], invH = (p) => [p[0] - HP[0], p[1] - HP[1], -(p[2] - HP[2])];
-  const head = makeHead(oy ? { skin: SK, hair: 'bald', hairColor: hex(0x8f8a84), browColor: hex(0x4a4540), brow: 1.5, mustache: true, inv: invH, w: 1.06, jaw: 1.14, nose: 1.3, age: 0.8, eye: 0.95 }
-    : { skin: SK, hair: 'perm', hairColor: hex(0x4a3526), brow: 0.9, inv: invH, w: 1.03, jaw: 1.06, nose: 1.05, age: 0.6, eye: 1.0 }, tfH, B.head, L);
+  const head = makeHead(oy ? { skin: SK, hair: 'bald', hairColor: hex(0x8f8a84), browColor: hex(0x6a645c), brow: 1.1, mustache: true, inv: invH, w: 1.06, jaw: 1.1, nose: 1.12, age: 0.6, eye: 1.22, friendly: 1, browArch: 1 }
+    : { skin: SK, hair: 'perm', hairColor: hex(0x4a3526), brow: 0.75, inv: invH, w: 1.03, jaw: 1.02, nose: 0.95, age: 0.4, eye: 1.26, friendly: 1, browArch: 1 }, tfH, B.head, L);
   P('skin', roundCone([0, 0.39, 0.0], [0, 0.52, 0.0], 0.06, 0.054), 'head', SK, 0.03);
   // 胴（太め）
   P('cloth', ellipsoid([0, 0.2, 0.01], [0.185, 0.2, 0.155]), 'chest', CL, 0.05);

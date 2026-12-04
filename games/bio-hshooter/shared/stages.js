@@ -161,6 +161,8 @@ const s3 = {
     sp(264, 'cannon', { y: 5 }), sp(268, 'cannon', { y: 14, flip: true }), sp(272, 'hookjaw', { fromLeft: true, n: 4, gap: 24 }),
     sp(282, 'lantern', { y: 10, drop: 'S' }),
     sp(290, 'drifter', { y: 12, n: 6 }), sp(292, 'drifter', { y: 7, n: 6, ph: 3 }),
+    // ボス前の 8.8 秒の空白を埋める（2026-12-05 自走: 空白は 3 秒以内に）
+    sp(306, 'skimmer', { top: true, n: 3, gap: 20 }), sp(314, 'drifter', { y: 9, n: 6, amp: 2.5 }),
     sp(332, 'keelheart'),
   ],
 };

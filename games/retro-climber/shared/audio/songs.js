@@ -10,7 +10,7 @@ export const SONGS = {
   ] },
   // 面の背景（ループ・4 小節）: 低音の歩くような反復に、まばらな合いの手
   stage: { loop: true, gain: 1.33, tracks: [
-    't132 @3 v12 q5 o3 l8 c r g r a r g r f r c r d r g r c r g r a r g r f r e r d r g4',
+    't132 @3 q5 o3 l8 v12 c v6 >c< v12 g v6 >g< v12 a v6 >a< v12 g v6 >g< v12 f v6 >f< v12 c v6 >c< v12 d v6 >d< v12 g v6 >g< v12 c v6 >c< v12 g v6 >g< v12 a v6 >a< v12 g v6 >g< v12 f v6 >f< v12 e v6 >e< v12 d v6 >d< v12 g v6 >g<',   // 低音の休符にオクターブ上の弱い裏拍（拍が途切れない）
     't132 @0 v7 q4 o5 l8 r2 e g r4 r2 f a r4 r2 e g r4 r2 d f e d',
   ] },
   // チュートリアル（ループ・やわらかい）

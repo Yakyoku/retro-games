@@ -1,5 +1,5 @@
 {
- "at": "2026-12-04T20:39:01.699Z",
+ "at": "2026-12-04T21:08:19.370Z",
  "note": "既定の音量（全体 8・曲 7・効果音 9）。raw はリミッター前、Lim はリミッター後。mix は背景（曲＋樽・木箱・足音）の中での目立ち方（その音のエネルギー÷背景、dB）",
  "items": [
   {
@@ -18,7 +18,7 @@
    "name": "stage",
    "seconds": 7.67,
    "peakDb": -15.6,
-   "rmsDb": -29,
+   "rmsDb": -28.4,
    "clipped": 0,
    "leadMs": 50,
    "peakLimDb": -14.1,
@@ -490,7 +490,7 @@
   {
    "song": "stage",
    "target": "device",
-   "ratioDb": 10.7
+   "ratioDb": 9.6
   },
   {
    "song": "hammer",
@@ -526,9 +526,9 @@
    "loop": true,
    "seconds": 7.27,
    "seamMin": 0,
-   "seamMax": 1.29,
-   "seamGapMs": 100,
-   "innerMaxGapMs": 300,
+   "seamMax": 2,
+   "seamGapMs": 50,
+   "innerMaxGapMs": 50,
    "firstNoteAt": 0
   },
   {

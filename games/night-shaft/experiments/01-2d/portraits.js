@@ -23,10 +23,10 @@ export function drawPortrait(cv, entry, t = 0, { face = 1, plate = true, pose: p
   const c = cv.getContext('2d');
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h);
   const g = c.createRadialGradient(w * 0.5, h * 0.42, h * 0.05, w * 0.5, h * 0.5, h * 0.75);
-  g.addColorStop(0, 'rgba(90,120,190,0.45)'); g.addColorStop(1, 'rgba(10,14,26,0)');
+  g.addColorStop(0, poseKind === 'defeat' ? 'rgba(160,50,60,0.4)' : 'rgba(90,120,190,0.45)'); g.addColorStop(1, 'rgba(10,14,26,0)');
   c.fillStyle = g; c.fillRect(0, 0, w, h);
   c.fillStyle = 'rgba(0,0,0,0.45)'; c.beginPath(); c.ellipse(w / 2, h * 0.9, w * 0.22, h * 0.035, 0, 0, 7); c.fill();
-  const s = h / (poseKind === 'victory' ? 2.85 : plate ? 2.55 : 2.25); // 勝利は手を上げるので一回り小さく
+  const s = h / (poseKind === 'victory' ? 2.85 : poseKind === 'defeat' ? 2.1 : plate ? 2.55 : 2.25); // 勝利は手を上げるので一回り小さく
   c.setTransform(s, 0, 0, -s, w / 2, h * 0.92);
   const kind = poseKind || entry.pose;
   const pose = computePose(kind, { t, aimK: kind === 'victory' ? 0 : 1, gunY: kind === 'aimLow' ? 0.42 : 1.3, seed: entry.id.length });

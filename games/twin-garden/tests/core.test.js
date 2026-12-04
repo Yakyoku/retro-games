@@ -407,3 +407,10 @@ test('月光花: 9〜12 面にあり、囲むと敵が 3 秒止まる（止ま�
   assert.ok(ev2.some((x) => x.type === 'bloom'));
   assert.equal(b.alive, true);
 });
+
+test('ボーナス: 残り 5 秒で hurry（曲を速める合図）が 1 回だけ出る', () => {
+  const g = new Game({ difficulty: 'normal' });
+  g.loadBonus('harvest');
+  const ev = idle(g, 60 * 25);
+  assert.equal(ev.filter((e) => e.type === 'hurry').length, 1);
+});

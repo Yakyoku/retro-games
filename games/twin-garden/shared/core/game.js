@@ -451,6 +451,7 @@ export class Game {
     const b = this.bonus;
     if (b.showT > 0) b.showT--;
     if (b.t > 0) b.t--;
+    if (b.t === sec(5)) this.emit('hurry'); // 残り 5 秒（曲を速めて知らせる）
     if (b.type === 'harvest' && this.mush.every((m) => !m.alive)) b.done = true;
   }
 

@@ -61,6 +61,32 @@ function makeTex(theme, size, kind) {
   }
   return { map, bump, emissiveMap };
 }
+// 壁の模様を世界座標で貼る（セルごとに同じ模様が繰り返して壁紙のように見えるのを防ぐ）。
+// 横方向は 3.7m 周期（セル幅 2.4m と割り切れない）、縦は壁の高さに地層 4 層を合わせる。面の向きで x・z の投影をまぜる
+function worldMapped(mat) {
+  mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWPos; varying vec3 vWNrm;')
+      .replace('#include <project_vertex>', `#include <project_vertex>
+        mat4 wm = modelMatrix;
+        #ifdef USE_INSTANCING
+          wm = modelMatrix * instanceMatrix;
+        #endif
+        vWPos = (wm * vec4(transformed, 1.0)).xyz; vWNrm = normalize(mat3(wm) * objectNormal);`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWPos; varying vec3 vWNrm;')
+      .replace('#include <map_fragment>', `
+        vec3 an = abs(vWNrm); float wx = an.x / max(1e-4, an.x + an.z);
+        vec2 uvx = vec2(vWPos.z / 3.7, vWPos.y / ${H.toFixed(2)});
+        vec2 uvz = vec2(vWPos.x / 3.7 + 0.37, vWPos.y / ${H.toFixed(2)});
+        vec4 sampledDiffuseColor = mix(texture2D(map, uvz), texture2D(map, uvx), wx);
+        diffuseColor *= sampledDiffuseColor;`)
+      .replace('#include <emissivemap_fragment>', `#ifdef USE_EMISSIVEMAP
+        vec3 an2 = abs(vWNrm); float wx2 = an2.x / max(1e-4, an2.x + an2.z);
+        totalEmissiveRadiance *= mix(texture2D(emissiveMap, vec2(vWPos.x / 3.7 + 0.37, vWPos.y / ${H.toFixed(2)})), texture2D(emissiveMap, vec2(vWPos.z / 3.7, vWPos.y / ${H.toFixed(2)})), wx2).rgb;
+        #endif`);
+  };
+}
 function shadeHex(hex, k) { const c = new THREE.Color(hex); if (k >= 0) c.lerp(new THREE.Color(1, 1, 1), k); else c.multiplyScalar(1 + k); return '#' + c.getHexString(); }
 
 // 土のセル: 側面を少し波打たせた箱（辺は動かさないので隣のセルと隙間ができない）
@@ -86,9 +112,9 @@ export function createWorld3D(renderer, { quality = 'high' } = {}) {
   const rig = new THREE.Group(); scene.add(rig);
   const camera = new THREE.PerspectiveCamera(72, 1, 0.05, 80);
   rig.add(camera);
-  const hemi = new THREE.HemisphereLight(0xfff1dc, 0x3a2414, 0.75); scene.add(hemi);
-  const lamp = new THREE.SpotLight(0xfff4d6, 26, 22, 0.75, 0.55, 1.6); camera.add(lamp); lamp.position.set(0.1, 0.05, 0); lamp.target.position.set(0, -0.15, -1); camera.add(lamp.target);
-  const fill = new THREE.PointLight(0xffd9a0, 6, 9, 1.6); camera.add(fill); fill.position.set(0, -0.6, 0.2);
+  const hemi = new THREE.HemisphereLight(0xfff1dc, 0x3a2414, 0.85); scene.add(hemi);
+  const lamp = new THREE.SpotLight(0xfff4d6, 13, 20, 0.8, 0.65, 2.0); camera.add(lamp); lamp.position.set(0.1, 0.05, 0); lamp.target.position.set(0, -0.15, -1); camera.add(lamp.target);
+  const fill = new THREE.PointLight(0xffd9a0, 3.5, 8, 2.0); camera.add(fill); fill.position.set(0, -0.6, 0.2);
   const texSize = quality === 'high' ? 2048 : 1024;
 
   let built = null; // 面ごとの物
@@ -146,6 +172,7 @@ export function createWorld3D(renderer, { quality = 'high' } = {}) {
     scene.background = new THREE.Color(shadeHex(th.bands[3], -0.85));
     scene.fog = new THREE.FogExp2(scene.background.getHex(), 0.045);
     const wallMat = new THREE.MeshStandardMaterial({ map: wallT.map, bumpMap: wallT.bump, bumpScale: 2.5, roughness: 0.92, emissiveMap: wallT.emissiveMap, emissive: wallT.emissiveMap ? 0xffffff : 0x000000, emissiveIntensity: wallT.emissiveMap ? 0.9 : 0 });
+    worldMapped(wallMat);
     const geo = wallGeometry();
     const cells = m.w * m.h;
     const walls = new THREE.InstancedMesh(geo, wallMat, cells);

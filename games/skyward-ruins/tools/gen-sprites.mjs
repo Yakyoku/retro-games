@@ -146,17 +146,18 @@ function shard(f) {
 add('shard', [0, 1, 2, 3, 4, 5, 6, 7].map(shard), 10);
 
 // ---- 地上物（真上から見た形。地表の色と区別できる石とオリーブ） ----
-function turret(f) {
+function turret(f) {   // 0〜3: 守り手の眼のまばたき / 4: 発射の予兆（眼が赤く見開く）
   const c = new Canvas(14, 14);
   c.circle(7, 7, 6.2, (x, y, dx, dy) => ramp(STONE, lit(dx / 6, dy / 6) + 0.1, x, y));
   c.ring(7, 7, 4, 5, STONE[1]);
   c.circle(7, 7, 3, (x, y, dx, dy) => ramp(OLIVE, lit(dx / 3, dy / 3) + 0.2, x, y));
-  c.rect(6, 0, 2, 6, OLIVE[1]); c.rect(6, 0, 1, 6, OLIVE[3]);   // 砲身（描画時に自機方向へ回す）
-  c.set(7, 7, f ? RED : '#601818');
+  c.rect(6, 0, 2, 4, OLIVE[1]); c.rect(6, 0, 1, 4, OLIVE[3]);   // 砲身（描画時に自機方向へ回す）
+  if (f === 4) c.circle(7, 7, 2.2, (x, y, dx, dy) => (dx * dx + dy * dy < 1.2 ? '#ffffff' : RED));
+  else guardianEye(c, 7, 7, 1.9, f);
   glyphMarks(c, [[1, 7], [13, 7], [7, 13]]);
   return c.outline();
 }
-add('turret', [turret(0), turret(1)], 0);
+add('turret', [0, 1, 2, 3, 4].map(turret), 4);
 function tank(f) {
   const c = new Canvas(13, 14);
   c.rect(1, 1, 3, 12, f ? STONE[1] : STONE[0]); c.rect(9, 1, 3, 12, f ? STONE[0] : STONE[1]);
@@ -228,14 +229,16 @@ function fortress(f) {
 }
 add('fortress', [fortress(0), fortress(1)], 3);
 // 要塞の砲座
-function fortTurret(f) {
+function fortTurret(f) {   // 要塞の砲座も守り手の眼（0〜3 まばたき / 4 予兆）
   const c = new Canvas(14, 14);
   c.circle(7, 7, 6, (x, y, dx, dy) => ramp(BRONZE, lit(dx / 6, dy / 6) + 0.1, x, y));
-  c.circle(7, 7, 3, BRONZE[1]); c.rect(6, 0, 2, 5, BRONZE[0]);
-  c.set(7, 7, f ? RED : '#702020');
+  c.circle(7, 7, 3, BRONZE[1]); c.rect(6, 0, 2, 4, BRONZE[0]);
+  if (f === 4) c.circle(7, 7, 2.2, (x, y, dx, dy) => (dx * dx + dy * dy < 1.2 ? '#ffffff' : RED));
+  else guardianEye(c, 7, 7, 1.9, f);
+  glyphMarks(c, [[2, 3], [12, 3], [2, 11], [12, 11]]);
   return c.outline();
 }
-add('fortturret', [fortTurret(0), fortTurret(1)], 0);
+add('fortturret', [0, 1, 2, 3, 4].map(fortTurret), 4);
 // 要塞のコア（虹彩が開閉する 4 枚：0 閉 → 3 全開）
 function core(f) {
   const c = new Canvas(22, 22);
@@ -335,7 +338,7 @@ function dieAnim(name, pieces) {
   }
   add('die_' + name, frames, 16);
 }
-for (const [n, k] of [['dart', 2], ['arc', 6], ['seeker', 4], ['crosser', 2], ['sniper', 4], ['heavy', 4]]) dieAnim(n, k);
+for (const [n, k] of [['dart', 2], ['arc', 6], ['seeker', 4], ['crosser', 2], ['sniper', 4], ['heavy', 4], ['turret', 4], ['tank', 2], ['bunker', 4], ['radar', 3], ['fortturret', 4]]) dieAnim(n, k);   // 地上物も自分の形で割れる
 
 writeFileSync(join(OUT, '..', 'sprites.json'), JSON.stringify(sprites, null, 1));
 

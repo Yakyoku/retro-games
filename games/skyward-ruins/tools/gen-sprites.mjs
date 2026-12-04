@@ -42,28 +42,31 @@ function add(name, frames, fps = 0) { frames.forEach((c, i) => { c.save(join(OUT
 const lit = (nx, ny) => 0.55 + 0.35 * (-nx * 0.6 - ny * 0.8);
 
 // ---- 自機「スカイワード」：細身のデルタ翼、背骨状の胴体、双垂直尾翼、青い風防 ----
-function player(frame) {
+function player(frame, bank = 0) {
+  // bank: -1 左へ傾く / 0 水平 / 1 右へ傾く（傾いた側の翼が短く暗く見える）
   const c = new Canvas(17, 18);
   const cx = 8.5;
-  // 主翼（後退角の強いデルタ）
-  c.poly([[cx, 3], [16, 14], [13.5, 15.5], [cx, 12]], (x, y) => ramp(SILVER, lit(0.5, -0.2) - (y - 8) * 0.03, x, y));
-  c.poly([[cx, 3], [1, 14], [3.5, 15.5], [cx, 12]], (x, y) => ramp(SILVER, lit(-0.6, -0.4) + 0.12 - (y - 8) * 0.03, x, y));
-  // 胴体（中央の背骨）
+  const rw = bank > 0 ? 13.5 : 16, lw = bank < 0 ? 3.5 : 1;      // 翼端の x
+  const rDark = bank > 0 ? -0.25 : bank < 0 ? 0.12 : 0, lDark = bank < 0 ? -0.25 : bank > 0 ? 0.12 : 0;
+  c.poly([[cx, 3], [rw, 14], [rw - 2.5, 15.5], [cx, 12]], (x, y) => ramp(SILVER, lit(0.5, -0.2) + rDark - (y - 8) * 0.03, x, y));
+  c.poly([[cx, 3], [lw, 14], [lw + 2.5, 15.5], [cx, 12]], (x, y) => ramp(SILVER, lit(-0.6, -0.4) + 0.12 + lDark - (y - 8) * 0.03, x, y));
   c.poly([[cx - 1.6, 1], [cx + 1.6, 1], [cx + 2.2, 15], [cx - 2.2, 15]], (x, y) => ramp(SILVER, x < cx ? 0.95 : 0.7, x, y));
   c.set(8, 0, SILVER[4]);
-  // 双垂直尾翼
   c.rect(5, 13, 1, 4, SILVER[2]); c.rect(11, 13, 1, 4, SILVER[1]);
-  // 風防
-  c.rect(8, 4, 1, 3, CYAN); c.set(8, 4, '#c8f4ff'); c.set(7, 5, '#2a6c9c'); c.set(9, 5, '#1e4c74');
-  // 翼端の識別灯と翼の溝
-  c.set(2, 14, RED); c.set(14, 14, '#40d060');
+  // 風防：光の筋が 4 枚で上から下へ流れる
+  c.rect(8, 4, 1, 3, CYAN); c.set(7, 5, '#2a6c9c'); c.set(9, 5, '#1e4c74');
+  c.set(8, 4 + (frame % 3), '#e8fcff');
+  // 翼端灯は交互に明滅、翼の溝
+  c.set(Math.round(lw + 1), 14, frame % 2 ? RED : '#801818'); c.set(Math.round(rw - 2), 14, frame % 2 ? '#205830' : '#40e070');
   c.line(5, 11, 7, 9, SILVER[1]); c.line(12, 11, 10, 9, SILVER[1]);
-  // 噴射（2 枚で揺らす）
-  const fl = frame ? ['#fff0a0', AMBER] : [AMBER, '#c04010'];
-  c.set(8, 16, fl[0]); c.set(8, 17, fl[1]); c.set(7, 16, fl[1]); c.set(9, 16, fl[1]);
+  // 噴射：4 段階で強弱
+  const fl = [['#fff0a0', AMBER, AMBER], [AMBER, '#c04010', '#c04010'], ['#ffffff', '#fff0a0', AMBER], [AMBER, AMBER, '#c04010']][frame % 4];
+  c.set(8, 16, fl[0]); c.set(8, 17, fl[1]); c.set(7, 16, fl[2]); c.set(9, 16, fl[2]);
   return c.outline();
 }
-add('player', [player(0), player(1)], 12);
+add('player', [0, 1, 2, 3].map(f => player(f, 0)), 12);
+add('player_l', [0, 1, 2, 3].map(f => player(f, -1)), 12);
+add('player_r', [0, 1, 2, 3].map(f => player(f, 1)), 12);
 
 // ---- 空中敵 ----
 // ダート：小型の矢じり（編隊直進）
@@ -150,6 +153,7 @@ function turret(f) {
   c.circle(7, 7, 3, (x, y, dx, dy) => ramp(OLIVE, lit(dx / 3, dy / 3) + 0.2, x, y));
   c.rect(6, 0, 2, 6, OLIVE[1]); c.rect(6, 0, 1, 6, OLIVE[3]);   // 砲身（描画時に自機方向へ回す）
   c.set(7, 7, f ? RED : '#601818');
+  glyphMarks(c, [[1, 7], [13, 7], [7, 13]]);
   return c.outline();
 }
 add('turret', [turret(0), turret(1)], 0);
@@ -167,7 +171,7 @@ function bunker(f) {
   c.poly([[3, 1], [15, 1], [17, 3], [17, 15], [15, 17], [3, 17], [1, 15], [1, 3]], (x, y) => ramp(STONE, lit((x - 9) / 8, (y - 9) / 8) + 0.15, x, y));
   c.rect(4, 4, 10, 10, STONE[1]); c.rect(5, 5, 8, 8, STONE[2]);
   c.rect(7, 7, 4, 4, f === 2 ? '#401010' : (f ? RED : '#8a2020'));
-  for (const [x, y] of [[3, 3], [14, 3], [3, 14], [14, 14]]) c.set(x, y, STONE[4]);
+  for (const [x, y] of [[3, 3], [14, 3], [3, 14], [14, 14]]) c.set(x, y, GOLD);   // 守り手の紋
   return c.outline();
 }
 add('bunker', [bunker(0), bunker(1), bunker(2)], 0);   // 2 = 損傷
@@ -176,7 +180,8 @@ function radar(f) {
   c.rect(3, 3, 9, 9, STONE[2]); c.rect(3, 3, 9, 1, STONE[4]);
   const a = f * Math.PI / 3;
   c.poly([[7.5 + Math.cos(a) * 7, 7.5 + Math.sin(a) * 7], [7.5 + Math.cos(a + 2.4) * 4, 7.5 + Math.sin(a + 2.4) * 4], [7.5 + Math.cos(a - 2.4) * 4, 7.5 + Math.sin(a - 2.4) * 4]], (x, y) => ramp(SILVER, 0.75, x, y));
-  c.circle(7.5, 7.5, 1.5, CYAN);
+  c.circle(7.5, 7.5, 1.5, EYE[2]);
+  glyphMarks(c, [[3, 11], [11, 11]]);
   return c.outline();
 }
 add('radar', [0, 1, 2, 3, 4, 5].map(radar), 6);

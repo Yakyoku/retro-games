@@ -127,7 +127,7 @@ function build(name, { layers, bones, sigma = 0.018, extra = {}, post = null, mo
   const t0 = Date.now();
   const allParts = layers.flatMap((l) => l.parts);
   const all = makeField(allParts);
-  const P = [], Nn = [], Co = [], Uv = [], SI = [], SW = [], AO = [], GR = [], index = [], gInfo = [];
+  const P = [], P0 = [], Nn = [], Co = [], Uv = [], SI = [], SW = [], AO = [], GR = [], index = [], gInfo = [];
   for (const L of layers) {
     const { field, each } = makeField(L.parts);
     const { pos, tri } = surfaceNets(field, L.bmin, L.bmax, L.h);
@@ -151,7 +151,7 @@ function build(name, { layers, bones, sigma = 0.018, extra = {}, post = null, mo
       if (near.s.axis) { const [a, b] = near.s.axis, ax = norm(sub(b, a)), pa = sub(p, a), along = dot(pa, ax), rad = sub(pa, mul(ax, along)); const ref = Math.abs(ax[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]; const u0 = norm(cross(ax, ref)), w0 = cross(ax, u0);
         Uv.push([Math.atan2(dot(rad, w0), dot(rad, u0)) / (2 * Math.PI) * 4, along * 8]); }
       else { const c0 = near.s.center || p, d0 = norm(sub(p, c0)); Uv.push([Math.atan2(d0[0], d0[2]) / (2 * Math.PI) * 6, d0[1] * 3]); }
-      P.push(post ? post(p, L.group) : p);
+      P0.push(p); P.push(post ? post(p, L.group) : p);
     }
     const start = index.length;
     for (const t of tri) index.push(base + t);
@@ -173,7 +173,7 @@ function build(name, { layers, bones, sigma = 0.018, extra = {}, post = null, mo
   const morphInfo = [];
   for (const [mn, fn] of Object.entries(morphs)) {
     const idx = [], del = [];
-    for (let i = 0; i < n; i++) { const d = fn(P[i], GR[i]); if (d && (Math.abs(d[0]) + Math.abs(d[1]) + Math.abs(d[2])) > 2e-5) { idx.push(i); del.push(d[0], d[1], d[2]); } }
+    for (let i = 0; i < n; i++) { const d = fn(P0[i], GR[i]); /* 判定は補正（口を閉じる等）の前の位置で行う（下くちびるの縁が取り残されない） */ if (d && (Math.abs(d[0]) + Math.abs(d[1]) + Math.abs(d[2])) > 2e-5) { idx.push(i); del.push(d[0], d[1], d[2]); } }
     bufs['mi_' + mn] = new Uint32Array(idx); bufs['md_' + mn] = Int16Array.from(del, (v) => Math.max(-32767, Math.min(32767, Math.round(v * 1e6)))); morphInfo.push({ name: mn, count: idx.length });
   }
   const layout = {}; let off = 0;

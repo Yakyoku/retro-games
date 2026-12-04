@@ -270,7 +270,7 @@
   },
   {
    "name": "jaw",
-   "count": 2899
+   "count": 2947
   },
   {
    "name": "smile",
@@ -343,41 +343,41 @@
   },
   "mi_jaw": {
    "offset": 2010184,
-   "length": 2899,
+   "length": 2947,
    "type": "Uint32Array"
   },
   "md_jaw": {
-   "offset": 2021780,
-   "length": 8697,
+   "offset": 2021972,
+   "length": 8841,
    "type": "Int16Array"
   },
   "mi_smile": {
-   "offset": 2039176,
+   "offset": 2039656,
    "length": 3203,
    "type": "Uint32Array"
   },
   "md_smile": {
-   "offset": 2051988,
+   "offset": 2052468,
    "length": 9609,
    "type": "Int16Array"
   },
   "mi_browUp": {
-   "offset": 2071208,
+   "offset": 2071688,
    "length": 1631,
    "type": "Uint32Array"
   },
   "md_browUp": {
-   "offset": 2077732,
+   "offset": 2078212,
    "length": 4893,
    "type": "Int16Array"
   },
   "mi_browDown": {
-   "offset": 2087520,
+   "offset": 2088000,
    "length": 1047,
    "type": "Uint32Array"
   },
   "md_browDown": {
-   "offset": 2091708,
+   "offset": 2092188,
    "length": 3141,
    "type": "Int16Array"
   }

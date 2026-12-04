@@ -69,7 +69,8 @@ function skinMaterial(key, headPos, front, o = {}) {
       float inHead = step(length(h - vec3(0.0, 0.08, 0.0)), 0.16); float face = step(h.z, -0.02) * inHead;
       float lips = (1.0 - smoothstep(0.75, 1.0, length(vec2(h.x / 0.0235, (h.y - 0.0378) / 0.0115)))) * step(h.z, -0.078) * face;
       diffuseColor.rgb = mix(diffuseColor.rgb, ${LIP}, lips * 0.62);
-      float inside = step(-0.0865, h.z) * step(h.z, -0.05) * step(abs(h.x), 0.0225) * step(abs(h.y - 0.0378), 0.0075) * inHead;
+      // 口の中: 焼き込みの陰（くぼみほど暗い）でなめらかに暗くする。座標のしきい値で塗るとギザギザになるため
+      float inside = smoothstep(0.3, 0.7, 1.0 - vAO) * (1.0 - smoothstep(0.022, 0.03, abs(h.x))) * (1.0 - smoothstep(0.012, 0.02, abs(h.y - 0.0378))) * step(h.z, -0.05) * step(-0.1, h.z) * inHead;
       diffuseColor.rgb = mix(diffuseColor.rgb, ${IN}, inside);
       float red = 0.0; red += 0.5 * exp(-dot(h - vec3(0.0, 0.068, -0.108), h - vec3(0.0, 0.068, -0.108)) / 0.00035);  // 鼻先
       red += 0.42 * exp(-pow(length(vec3(abs(h.x) - 0.046, h.y - 0.074, h.z + 0.068)), 2.0) / 0.0007);               // ほお
@@ -256,11 +257,14 @@ function makeFace(M, headBone, face, opts = {}) {
     teethU.material = teethL.material = new THREE.MeshBasicMaterial({ visible: false }); // 歯の板は唇の縁と交わってギザギザに見えるため出さない（口の中は暗い色だけ）
     const tongue = new THREE.Mesh(ellipsoid(0.013, 0.005, 0.014), M.tongue); tongue.position.set(0, -0.004, -fz * 0.004); teethL.add(tongue);
   }
-  return { eyes, teethU, teethL, fz,
+  // 口の中（暗い面）: 口を開けたときだけ、唇のすぐ奥に出す。閉じた口の内側の面の重なり（ギザギザ）を隠す
+  let cavity = null;
+  if (face.mouth) { cavity = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), new THREE.MeshBasicMaterial({ color: 0x2a0d0c })); cavity.position.set(face.mouth[0], face.mouth[1], face.mouth[2] - fz * 0.0115); cavity.visible = false; headBone.add(cavity); }
+  return { eyes, teethU, teethL, fz, cavity,
     // 視線: 頭の座標での向き（dirLocal）へ、眼球を上下左右の限度つきで回す
     look(dirLocal, dt) { const yaw = Math.max(-0.6, Math.min(0.6, Math.atan2(dirLocal.x, fz * dirLocal.z) * (fz < 0 ? -1 : 1))), pitch = Math.max(-0.45, Math.min(0.45, Math.asin(Math.max(-1, Math.min(1, dirLocal.y)))));
       for (const e of eyes) { e.piv.rotation.set(-e.pitch.step(pitch, dt, 9, 0.9) * (fz < 0 ? -1 : 1) * -1, e.yaw.step(yaw, dt, 9, 0.9), 0, 'YXZ'); } },
-    jaw(v) { if (teethL) { teethL.position.y = face.mouthIn[1] - 0.0045 - v * 0.013; teethL.position.z = face.mouthIn[2] - fz * 0.012 + fz * v * 0.003; } } };
+    jaw(v) { if (cavity) { cavity.visible = v > 0.06; cavity.scale.set(0.0185, 0.0012 + v * 0.0125, 0.0105); cavity.position.y = face.mouth[1] - v * 0.0065; } if (teethL) { teethL.position.y = face.mouthIn[1] - 0.0045 - v * 0.013; teethL.position.z = face.mouthIn[2] - fz * 0.012 + fz * v * 0.003; } } };
 }
 // 表情（変形ターゲットの重みをばねで動かす）
 class Expression {

@@ -61,14 +61,31 @@ export class Input2D {
     pad.addEventListener('pointermove', (e) => { if (padState.has(e.pointerId)) padMove(e); });
     const padEnd = (e) => { padState.delete(e.pointerId); updPad(); };
     for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(ev, padEnd);
-    for (const b of btns) {
-      const name = b.dataset.btn;
-      const ids = new Set();
-      b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); ids.add(e.pointerId); this.touch[name] = true; b.classList.add('on'); this.setDevice('touch'); });
-      const end = (e) => { ids.delete(e.pointerId); if (!ids.size) { this.touch[name] = false; b.classList.remove('on'); } };
-      for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, end);
+    // ボタン: 右側の操作盤全体で受け、指にいちばん近いボタン（半径の 1.4 倍まで）に割り当てる。
+    // ボタンの間のすき間を押しても反応し、指を滑らせると隣のボタンに切り替わる（ジャンプ→射撃など）
+    const panel = btns.length ? btns[0].parentElement : null;
+    const owner = new Map(); // pointerId → ボタン名
+    const nearest = (x, y) => {
+      let best = null, bd = Infinity;
+      for (const b of btns) {
+        const r = b.getBoundingClientRect(); const rad = r.width / 2;
+        const d = Math.hypot(x - (r.left + rad), y - (r.top + r.height / 2)) / rad;
+        if (d < bd) { bd = d; best = b.dataset.btn; }
+      }
+      return bd <= 1.4 ? best : null;
+    };
+    const updBtns = () => {
+      const on = new Set(owner.values());
+      for (const b of btns) { const v = on.has(b.dataset.btn); this.touch[b.dataset.btn] = v; b.classList.toggle('on', v); }
+    };
+    this.touchAt = nearest; // 試験用
+    if (panel) {
+      panel.addEventListener('pointerdown', (e) => { const n = nearest(e.clientX, e.clientY); if (!n) return; e.preventDefault(); panel.setPointerCapture(e.pointerId); owner.set(e.pointerId, n); updBtns(); this.setDevice('touch'); });
+      panel.addEventListener('pointermove', (e) => { if (!owner.has(e.pointerId)) return; const n = nearest(e.clientX, e.clientY); if (n && n !== owner.get(e.pointerId)) { owner.set(e.pointerId, n); updBtns(); } });
+      const end = (e) => { if (owner.delete(e.pointerId)) updBtns(); };
+      for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) panel.addEventListener(ev, end);
     }
-    this.resetTouchUi = () => { padState.clear(); updPad(); for (const b of btns) b.classList.remove('on'); };
+    this.resetTouchUi = () => { padState.clear(); updPad(); owner.clear(); updBtns(); };
   }
 
   pollPad() {

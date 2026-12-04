@@ -479,7 +479,7 @@ export class World {
     this.parts.update(dt, sb);
     this.ribbons.update(dt);
     // 煙・靄（暗くする合成）
-    const ds = this.darkSB; ds.begin(); this.smoke.update(dt, ds); ds.end();
+    const ds = this.darkSB; ds.begin(); { const h = this.bulletHalo || []; for (let i = 0; i < h.length; i += 3) ds.add(h[i], h[i + 1], 0.27, h[i + 2], h[i + 2], 0, 0.02, 0.0, 0.03, 1.6, 3); } this.smoke.update(dt, ds); ds.end();
     // 背景の空気（霧・稲妻・心拍・滴・泡・霞）
     this.atmos.update(dt, s, scroll);
     // 船体の灯火のちらつき（壊れかけた電気）
@@ -656,10 +656,13 @@ export class World {
   }
 
   drawBullets(s, sb, L) {
+    const halo = this.bulletHalo || (this.bulletHalo = []); halo.length = 0;
     for (const b of s.ebullets) {
       const [x, y] = L(b);
+      // 見やすさ: 敵弾の後ろに暗い影を敷き、明るい地形・爆発・光線の上でも弾の形が浮く（暗くする合成の板に後で描く）
+      if (b.kind !== 'flame' && !b.beam) halo.push(x, y, b.kind === 'needle' ? 1.1 : b.r * (b.kind === 'big' ? 6 : 6.4));
       switch (b.kind) {
-        case 'needle': { const r = Math.atan2(b.vy, b.vx); sb.add(x - b.vx * 0.03, y - b.vy * 0.03, 0.29, 0.75, 0.22, r, 1.6, 0.5, 1.0, 0.35, 1); sb.add(x, y, 0.3, 0.75, 0.3, r, 2.6, 0.9, 1.6, 1, 1); break; }
+        case 'needle': { const r = Math.atan2(b.vy, b.vx); sb.add(x - b.vx * 0.03, y - b.vy * 0.03, 0.29, 0.75, 0.22, r, 1.6, 0.5, 1.0, 0.35, 1); sb.add(x, y, 0.3, 0.75, 0.3, r, 2.4, 0.45, 1.3, 1, 4); break; } // 見やすさ: 芯まで赤紫を保つ（白い自機弾と見分ける）
         case 'big': if (b.beam) sb.add(x, y, 0.3, 2.2, b.r * 3.2, 0, 2.8, 1.6, 0.5, 1, 1); else { sb.add(x, y, 0.3, b.r * 3.4, b.r * 3.4, 0, 2.4, 0.4, 0.9, 1, 0); sb.add(x, y, 0.28, b.r * 4.6, b.r * 4.6, this.t * 3, 1.4, 0.2, 0.6, 0.8, 2); } break;
         case 'flame': { const k = b.t / b.life; sb.add(x, y, 0.2, 1.2 + k * 1.6, 1.2 + k * 1.6, 0, 2.4 * (1 - k * 0.5), 1.1 * (1 - k), 0.3 * (1 - k), 1 - k * 0.7, 0); break; }
         default: {
@@ -667,6 +670,7 @@ export class World {
           const pop = 1 + 0.9 * Math.max(0, 1 - b.t / 7), w = b.r * 3.6 * pop;
           sb.add(x - b.vx * 0.035, y - b.vy * 0.035, 0.29, b.r * 2.6, b.r * 2.6, 0, 1.6, 0.3, 0.45, 0.35, 0);
           sb.add(x, y, 0.3, w, w, 0, 2.6, 0.55, 0.75, 1, 0);
+          sb.add(x, y, 0.31, w * 0.78, w * 0.78, 0, 2.4, 0.2, 0.75, 0.95, 2); // 見やすさ: 濃い赤紫の輪（芯が白く飛んでも敵弾だと分かる）
         }
       }
     }

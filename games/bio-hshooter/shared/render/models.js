@@ -222,9 +222,12 @@ export function buildPlayer() {
     const r = mesh(ringG, ringM); r.rotation.y = Math.PI / 2; r.position.set(-0.96, -0.04, z); body.add(r);
     const f = mesh(flameG, flameM); f.position.set(-0.96, -0.04, z); body.add(f); flames.push(f);
   }
-  const chargeOrb = mesh(geo('pl-charge', () => new THREE.SphereGeometry(1, 20, 14)), new THREE.MeshBasicMaterial({ color: new THREE.Color(0x9ff0ff).multiplyScalar(2.5), transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+  const chargeOrb = mesh(geo('pl-charge', () => new THREE.SphereGeometry(1, 20, 14)), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, uniforms: { opacity: { value: 0.7 } },
+    // 溜めの光: 中心ほど明るく、ふちは消える柔らかい光の球（平たい円盤に見えない。ギャラリーで灰色の円に見えていた）
+    vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vN = normalize(normalMatrix*normal); vec4 mv = modelViewMatrix*vec4(position,1.); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }',
+    fragmentShader: 'uniform float opacity; varying vec3 vN; varying vec3 vV; void main(){ float c = abs(dot(vN, vV)); float a = pow(c, 2.6) * opacity; float hot = pow(c, 9.0); gl_FragColor = vec4(mix(vec3(0.35, 0.95, 1.25), vec3(1.5, 1.6, 1.6), hot) * a, a); }' }));
   chargeOrb.position.set(1.15, 0, 0); chargeOrb.visible = false; g.add(chargeOrb);
-  addOutline(body, 0.016, 1);
+  addOutline(body, 0.02, 1, 0x0f4a66); // 黒い背景でも形が読めるよう、自機だけ輪郭線を暗い水色に
   // ばね: 上下の速度で機体を傾け（ロール）、機首を少し上げ下げ（ピッチ）、前後の速度で炎の長さ
   const roll = { x: 0, v: 0 }, pitch = { x: 0, v: 0 }, thrust = { x: 0.5, v: 0 };
   let chargeVis = 0;
@@ -238,7 +241,7 @@ export function buildPlayer() {
       for (let k = 0; k < 2; k++) { const f = flames[k]; f.scale.set(Math.max(0.15, th) * (0.92 + 0.08 * Math.sin(t * 70 + k * 2.1)), 1, 1); f.material.opacity = 0.45 + 0.35 * th; }
       chargeVis = damp(chargeVis, p.charge, 20, dt);
       chargeOrb.visible = chargeVis > 0.04;
-      if (chargeOrb.visible) { const k = 0.12 + chargeVis * 0.42 + Math.sin(t * 40) * 0.025 * chargeVis; chargeOrb.scale.setScalar(k); chargeOrb.material.opacity = 0.3 + chargeVis * 0.5; }
+      if (chargeOrb.visible) { const k = 0.12 + chargeVis * 0.42 + Math.sin(t * 40) * 0.025 * chargeVis; chargeOrb.scale.setScalar(k); chargeOrb.material.uniforms.opacity.value = 0.3 + chargeVis * 0.6; }
       g.visible = p.alive && !(p.inv > 0 && Math.floor(t * 20) % 2 === 0);
     },
   };

@@ -57,10 +57,12 @@ export class GameAudio {
     else if (m.type === 'sfx') sy.playSfx(SFX[m.id], undefined, m.tr || 0);
     else if (m.type === 'vol') { if (m.music != null) sy.musicVol = m.music; if (m.sfx != null) sy.sfxVol = m.sfx; }
     else if (m.type === 'tempo') sy.tempoK = m.k;
+    else if (m.type === 'drive') sy.drive = m.on;
     else if (m.type === 'stopAll') sy.playSong(null);
   }
   // 曲の速さ（1 = 楽譜どおり）。同じ値は送らない
   tempo(k) { if (!this.ready) return; k = Math.round(k * 100) / 100; if (k === this.tempoK) return; this.tempoK = k; this.post({ type: 'tempo', k }); }
+  drive(on) { if (!this.ready) return; on = on ? 1 : 0; if (on === this.driveOn) return; this.driveOn = on; this.post({ type: 'drive', on }); }
   // 曲: 同じ曲の二重再生をしない。then: 短い曲の後に続ける曲
   music(id, opts = {}) {
     if (!this.ready) { this.pending = { id, opts }; return; }

@@ -8,7 +8,7 @@ import { getStages } from './stages.js';
 import { loadSave, writeSave } from './save.js';
 import { Input, ACTIONS, keyLabel, padLabel, padStyle, DEFAULT_KEYS, DEFAULT_PAD } from './input.js';
 import { GameAudio } from './audio/audio.js';
-import { musicTempo } from './audio/sfx.js';
+import { musicTempo, musicDrive } from './audio/sfx.js';
 
 export const CREDIT = '本作は、Claude Codeのクラウドセッションで制作しました。';
 export const REFERENCE = '参考作品：1985年アーケード版『魔界村』／非公式作品';
@@ -230,7 +230,7 @@ export class GameApp {
           if (this.screen !== 'play') break;
           if (this.debug) this.debugKeys();
         }
-        if (this.g) this.audio.tempo(musicTempo(this.g)); // 残り時間が少ない・鎧なしで曲を少し速める
+        if (this.g) { this.audio.tempo(musicTempo(this.g)); this.audio.drive(musicDrive(this.g)); } // 残り時間が少ない・鎧なしで曲を少し速める
       }
     } else if (this.menu) this.navigate(m);
     this.input.endFrame();

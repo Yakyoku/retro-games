@@ -66,7 +66,7 @@ export class FMSynth {
     this.dlen = Math.floor(sr * 0.75); this.dL = new Float32Array(this.dlen); this.dR = new Float32Array(this.dlen); this.dpos = 0;
     this.dtime = Math.floor(sr * 0.33); this.dfb = 0.28; this.dmix = 0.22; // 旋律だけに付ける拍に合った短い反復（当時の作曲で使われた「チャンネルのエコー」の再現。全体の残響は付けない）
     this.lpL = 0; this.lpR = 0; this.lpK = 1 - Math.exp(-2 * Math.PI * 11500 / sr); // 出力の低域通過（基板の DAC 後段のこもり）
-    this.seq = null; this.sfx = []; this.idleFade = 1; this.tempoK = 1; // tempoK: 曲の速さの倍率（残り時間が少ない・鎧なしで少し速める）
+    this.seq = null; this.sfx = []; this.idleFade = 1; this.tempoK = 1; this.drive = 0; // drive: 中間地点の後、ステージ曲に裏拍のハイハットを足す（1 = 足す）。 tempoK: 曲の速さの倍率（残り時間が少ない・鎧なしで少し速める）
     this.meter = new Float32Array(FM_CH + PCM_CH + PSG_CH);
   }
 
@@ -145,6 +145,12 @@ export class FMSynth {
         break;
       }
       t.tick++;
+    }
+    // 後半の盛り上げ: ステージ曲だけ、空いている PCM 1 番で 8 分の裏拍にハイハット、小節の最後の 16 分に軽いスネア
+    if (this.drive && /^stage/.test(q.song.id || '') && this.pcm[1].owner !== 'sfx') {
+      const pos = q.tick % (TPQ * 4);
+      if (pos % TPQ === TPQ / 2) this.pcmPlay(1, 'hat', pos === TPQ * 3.5 ? 2 : 0, volCurve(8) * 0.8, 3);
+      else if (pos === TPQ * 3 + TPQ * 3 / 4) this.pcmPlay(1, 'snare', 3, volCurve(6), 3);
     }
     q.tick++;
   }

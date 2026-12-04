@@ -251,3 +251,16 @@ test('3D の固有の仕掛け: 3 面は 1 本の支えを 2 つの岩が分け�
   for (let i = 0; i < 120; i++) { g.player.guard = 99; step3d(g, { trigger: false }); }
   assert.ok(pair.every((r) => r.state === 'landed' || r.state === 'gone'));
 });
+
+test('2D: 曲がり角の先行受付 — 右へ進む途中で上を 2 tick だけ押して離しても、列にそろってから上へ曲がる', () => {
+  const g = createGame2D({ difficulty: 'easy' }); g.phase = 'play';
+  const P = g.player;
+  for (let i = 0; i < 10; i++) step(g, { dir: 'right', pump: false });
+  assert.ok(P.x % 1 > 0.05, `セルの途中 ${P.x}`);
+  const y0 = P.y;
+  step(g, { dir: 'up', pump: false }); step(g, { dir: 'up', pump: false });
+  for (let i = 0; i < 12; i++) step(g, { dir: null, pump: false });
+  assert.equal(P.x, Math.round(P.x), '列にそろう'); assert.ok(P.y < y0, '上へ曲がった'); assert.equal(P.face, 'up');
+  // 止まったあとは勝手に動き続けない
+  const y1 = P.y; for (let i = 0; i < 30; i++) step(g, { dir: null, pump: false }); assert.equal(P.y, y1);
+});

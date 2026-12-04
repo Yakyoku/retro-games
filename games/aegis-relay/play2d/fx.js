@@ -29,7 +29,7 @@ export function createFx(R, A) {
     for (let i = 0; i < num; i++) { const a = dir == null ? rnd() * TAU : dir + (rnd() - 0.5) * spread, v = spd * (0.25 + rnd() * 0.75), p = spawn(K_SPARK, x, y, Math.cos(a) * v, Math.sin(a) * v, life * (0.5 + rnd() * 0.5), len * (0.6 + rnd() * 0.8), 0, streaks[col]); if (p) { p.drag = 3.2; p.sk = sk; p.g = 30; } }
   }
   function glowPuff(x, y, col, r0, r1, life, a = 1, sk = 0) { const p = spawn(K_GLOW, x, y, 0, 0, life, r0, r1, A.glows[col], a); if (p) p.sk = sk; return p; }
-  function ring(x, y, col, r0, r1, life, a = 1, sk = 0) { const p = spawn(K_RING, x, y, 0, 0, life, r0, r1, rings[col], a); if (p) p.sk = sk; return p; }
+  function ring(x, y, col, r0, r1, life, a = 1, sk = 0) { const p = spawn(K_RING, x, y, 0, 0, life, r0, r1, rings[col], a); if (p) { p.sk = sk; p.hex = GLOWS[col]; } return p; }
   function fireball(x, y, r, life, vx = 0, vy = 0, sk = 0) { const p = spawn(K_FIRE, x, y, vx, vy, life, r * 0.75, r * 1.25, null, 1); if (p) { p.rot = rnd() * TAU; p.vr = (rnd() - 0.5) * 1.5; p.sk = sk; p.drag = 1.5; } }
   function smokePuff(x, y, r, life, vx, vy, sk = 0, a = 0.55) { const p = spawn(K_SMOKE, x, y, vx, vy, life, r * 0.6, r * 1.7, A.smoke[(rnd() * 4) | 0], a); if (p) { p.rot = rnd() * TAU; p.vr = (rnd() - 0.5) * 0.8; p.sk = sk; p.drag = 1.2; } }
   function debris(x, y, num, spd, vx, vy, sk = 0, gold = false) {
@@ -45,16 +45,16 @@ export function createFx(R, A) {
   function hitSpark(x, y, air) { sparks(x, y, 5, 'yellow', 90, 0.22, 5, air ? 0 : 1, -Math.PI / 2, 2.4); glowPuff(x, y, 'white', 2.5, 5, 0.09, 0.9, air ? 0 : 1); }
   // 撃破: 閃光 → 火球 → 火花・破片 → 煙 → 衝撃波。大型は連鎖
   function explode(x, y, r, o = {}) {
-    const sk = o.ground ? 1 : 0, vx = (o.vx || 0) * 20, vy = (o.vy || 0) * 20, big = o.big, col = o.col || 'orange';
+    const sk = o.ground ? 1 : 0, vx = (o.vx || 0) * 20, vy = (o.vy || 0) * 20, big = o.big, col = o.col || 'orange', lite = o.lite; // lite: 連鎖のなかの 1 発（重なって見えるので粒を半分に）
     glowPuff(x, y, 'white', r * 1.2, r * 3.2, 0.1, 1, sk);
     glowPuff(x, y, col, r * 1.5, r * 3.6, 0.32, 0.8, sk);
-    const nf = big ? 5 : 2;
+    const nf = big ? 5 : lite ? 1 : 2;
     for (let i = 0; i < nf; i++) { const a = rnd() * TAU, d = i ? rnd() * r * 0.7 : 0; fireball(x + Math.cos(a) * d, y + Math.sin(a) * d, r * (i ? 1.1 + rnd() * 0.7 : 1.9), 0.4 + rnd() * 0.3, vx * 0.5, vy * 0.5, sk); }
-    sparks(x, y, big ? 30 : 12, 'yellow', big ? 190 : 140, 0.5, 8, sk);
-    sparks(x, y, big ? 12 : 5, col, 90, 0.7, 5, sk);
-    debris(x, y, big ? 11 : 4 + (r > 7 ? 2 : 0), big ? 110 : 80, vx, vy, sk, o.gold);
-    ring(x, y, 'white', r * 0.5, r * (big ? 4.2 : 2.8), big ? 0.42 : 0.3, 0.8, sk);
-    const ns = big ? 6 : 3; for (let i = 0; i < ns; i++) later(0.08 + i * 0.05, () => smokePuff(x + (rnd() - 0.5) * r, y + (rnd() - 0.5) * r + (sk ? 0 : 0), r * (0.8 + rnd() * 0.8), 0.8 + rnd() * 0.6, (rnd() - 0.5) * 16 + vx * 0.3, -8 - rnd() * 14 + vy * 0.3, sk));
+    sparks(x, y, big ? 30 : lite ? 6 : 12, 'yellow', big ? 190 : 140, 0.5, 8, sk);
+    sparks(x, y, big ? 12 : lite ? 2 : 5, col, 90, 0.7, 5, sk);
+    debris(x, y, big ? 11 : lite ? 2 : 4 + (r > 7 ? 2 : 0), big ? 110 : 80, vx, vy, sk, o.gold);
+    if (!lite) ring(x, y, 'white', r * 0.5, r * (big ? 4.2 : 2.8), big ? 0.42 : 0.3, 0.8, sk);
+    const ns = big ? 6 : lite ? 1 : 3; for (let i = 0; i < ns; i++) later(0.08 + i * 0.05, () => smokePuff(x + (rnd() - 0.5) * r, y + (rnd() - 0.5) * r + (sk ? 0 : 0), r * (0.8 + rnd() * 0.8), 0.8 + rnd() * 0.6, (rnd() - 0.5) * 16 + vx * 0.3, -8 - rnd() * 14 + vy * 0.3, sk));
     light(x, y, r * (big ? 7 : 4.5), big ? 0.5 : 0.3, col, sk);
     if (big) {
       for (let i = 0; i < 4; i++) later(0.09 + i * 0.09, () => { const a = rnd() * TAU, d = r * (0.4 + rnd() * 0.8), ex = x + Math.cos(a) * d, ey = y + Math.sin(a) * d + (sk ? 0 : 0); fireball(ex, ey, r * (0.8 + rnd() * 0.5), 0.35 + rnd() * 0.2, 0, 0, sk); sparks(ex, ey, 8, 'yellow', 120, 0.4, 6, sk); glowPuff(ex, ey, 'white', r * 0.6, r * 1.8, 0.08, 0.9, sk); });
@@ -64,7 +64,7 @@ export function createFx(R, A) {
   // エリアコアの撃破: 長い連鎖爆発と大きな輪
   function coreBlast(x, y) {
     explode(x, y, 22, { ground: true, big: true, col: 'pink', shake: 6, flash: 0.6 });
-    for (let i = 0; i < 16; i++) later(0.12 + i * 0.11, () => { const a = rnd() * TAU, d = 6 + rnd() * 26; explode(x + Math.cos(a) * d, y + Math.sin(a) * d, 7 + rnd() * 8, { ground: true, col: i % 3 ? 'orange' : 'pink' }); if (i % 4 === 0) addShake(3.5); });
+    for (let i = 0; i < 16; i++) later(0.12 + i * 0.11, () => { const a = rnd() * TAU, d = 6 + rnd() * 26; explode(x + Math.cos(a) * d, y + Math.sin(a) * d, 7 + rnd() * 8, { ground: true, col: i % 3 ? 'orange' : 'pink', lite: i % 4 !== 0 }); if (i % 4 === 0) addShake(3.5); });
     for (let i = 0; i < 3; i++) later(i * 0.22, () => ring(x, y, i === 1 ? 'pink' : 'white', 10, 130 + i * 30, 0.9, 0.9, 1));
     later(1.0, () => { glowPuff(x, y, 'white', 30, 150, 0.5, 1, 1); addFlash(0.5); addShake(5); });
     light(x, y, 190, 1.8, 'pink', 1);
@@ -164,13 +164,17 @@ export function createFx(R, A) {
     c.globalCompositeOperation = 'lighter';
     for (let i = 0; i < n; i++) {
       const p = parts[i], u = p.t / p.life;
+      if (R.skip.kind === p.k) continue; // 計測用: 種類ごとに描画を止めて重さを比べる
       switch (p.k) {
         case K_GLOW: { const s = lerp(p.s0, p.s1, easeOut(u)); c.globalAlpha = p.a * (1 - u * u); c.setTransform(K, 0, 0, K, R.bx, R.by); c.drawImage(p.spr, p.x - s, p.y - s, s * 2, s * 2); break; }
         case K_FIRE: { const s = lerp(p.s0, p.s1, easeOut(u)), f = A.fire[Math.min(13, (u * 14) | 0)]; c.globalAlpha = 1; drawSprite(c, f, p.x, p.y, p.rot, s, s); break; }
         case K_SPARK: case K_FALL: { const v = Math.hypot(p.vx, p.vy), len = p.k === K_FALL ? p.s0 * (0.5 + v * 0.012) : Math.max(1.2, p.s0 * (v * 0.008 + 0.25)) * (1 - u * 0.5), wd = Math.max(1 / K, (p.fr || 0.55) * (p.k === K_FALL ? 1 : 1 - u * 0.6));
           c.globalAlpha = p.a * (p.k === K_FALL ? Math.min(1, u * 5) * (1 - u) : 1 - u * u); const a = Math.atan2(p.vy, p.vx), cs = Math.cos(a) * K, sn = Math.sin(a) * K;
           c.setTransform(cs, sn, -sn, cs, R.bx + p.x * K, R.by + p.y * K); c.drawImage(p.spr, -len, -wd, len, wd * 2); break; }
-        case K_RING: { const s = lerp(p.s0, p.s1, easeOut(u)); c.globalAlpha = p.a * (1 - u) * (1 - u); c.setTransform(K, 0, 0, K, R.bx, R.by); c.drawImage(p.spr, p.x - s, p.y - s, s * 2, s * 2); break; }
+        case K_RING: { const s = lerp(p.s0, p.s1, easeOut(u)), al = p.a * (1 - u) * (1 - u); c.setTransform(K, 0, 0, K, R.bx, R.by);
+          // 大きな輪は絵を引きのばさず線で描く（中の透明な部分まで加算で塗ると、コア撃破のとき 1 フレームが 2〜3 倍重くなる）
+          if (s * K > 110) { c.strokeStyle = p.hex; c.beginPath(); c.arc(p.x, p.y, s * 0.9, 0, TAU); c.globalAlpha = al * 0.3; c.lineWidth = s * 0.16; c.stroke(); c.globalAlpha = al * 0.85; c.lineWidth = s * 0.05; c.stroke(); }
+          else { c.globalAlpha = al; c.drawImage(p.spr, p.x - s, p.y - s, s * 2, s * 2); } break; }
       }
     }
     c.globalCompositeOperation = 'source-over'; c.setTransform(K, 0, 0, K, R.bx, R.by);

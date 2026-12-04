@@ -471,13 +471,14 @@ export function createWorld3D(renderer, { quality = 'high' } = {}) {
   // 周辺暗転: 強さの段階で、暗くする輪の内側の半径も狭める（強いほど視野が細くなる）
   function setVignette(a, level = 2) { vignette.material.opacity = a; vignette.visible = a > 0.001; const sc = [1, 1.45, 1.15, 0.95][level] || 1; vignette.scale.setScalar(sc); }
   function resize(w, h) { camera.aspect = w / h; camera.updateProjectionMatrix(); }
-  function ringFx(x, y, z) { const m = new THREE.Mesh(ringFxGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); m.position.set(x, y, z); scene.add(m); rings.push({ m, t: 0 }); }
+  let ringsMade = 0;
+  function ringFx(x, y, z) { ringsMade++; const m = new THREE.Mesh(ringFxGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); m.position.set(x, y, z); scene.add(m); rings.push({ m, t: 0 }); }
   function bigText(text, color) {
     if (big) { scene.remove(big.s); big = null; }
     const s = textSprite(text, color); const p = new THREE.Vector3(); camera.getWorldPosition(p); const d = new THREE.Vector3(); camera.getWorldDirection(d); d.y = 0; d.normalize();
     s.position.copy(p).addScaledVector(d, 2.6); s.position.y = p.y + 0.15; scene.add(s); big = { s, t: 0 };
   }
-  return { scene, rig, camera, nozzle, update, build, setFade, setVignette, resize, spawn, bigText, get built() { return built; }, get big() { return big; } };
+  return { scene, rig, camera, nozzle, update, build, setFade, setVignette, resize, spawn, bigText, get built() { return built; }, get big() { return big; }, get rings() { return rings; }, get ringsMade() { return ringsMade; } };
 }
 
 function makeCrackTex() {

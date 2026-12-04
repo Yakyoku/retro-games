@@ -4,6 +4,8 @@
 // 旋律・リズム・効果音は songs.js / sfx.js にすべて新しく書き起こした。
 
 export const FM_CH = 8, PCM_CH = 4, TPQ = 48; // 4 分音符 = 48 tick
+// 効果音の全体の持ち上げ（+4 dB）。tools/loudness.mjs で効果音の多くが曲より 6〜20 dB 小さく埋もれやすかったため（2026-12-05）
+export const SFX_BOOST = 1.6;
 const SINE_BITS = 12, SINE_N = 1 << SINE_BITS, SINE_MASK = SINE_N - 1;
 const SINE = new Float32Array(SINE_N);
 for (let i = 0; i < SINE_N; i++) SINE[i] = Math.sin((i / SINE_N) * Math.PI * 2);
@@ -101,6 +103,7 @@ export class FMSynth {
     for (let ch = 0; ch < FM_CH; ch++) { if (this.fm[ch].owner === 'music') this.keyOff(ch); }
     this.idleFade = 1;
     if (!song) { this.seq = null; return; }
+    this.songGain = song.gain ?? 1; // 曲ごとの音量の補正（songs.js の SONG_GAIN_DB）
     const tracks = song.tracks.map((t) => ({ ...t, i: 0, tick: 0, base: 0, done: false, offAt: -1, vol: 12, pan: 3, gate: 7, patch: 0, echo: 0, detune: 0, vib: -1 }));
     this.seq = { song, tracks, tick: 0, acc: 0, spt: this.sr * 60 / (song.tempo * TPQ), fade: 1, fadeStep: 0 };
     this.dtime = Math.max(1, Math.min(this.dlen - 1, Math.floor(this.sr * (song.echoBeats ? song.echoBeats * 60 / song.tempo : 0.33))));
@@ -185,10 +188,10 @@ export class FMSynth {
       const s = steps[v.i++];
       if (v.kind === 'fm') {
         const c = this.fm[v.ch];
-        if (s[1] === 'on') { this.programChannel(c, this.patches[s[3]]); c.vol = (s[4] ?? 1) * this.sfxVol; c.panL = c.panR = 1; c.echo = s[6] || 0; c.detune = 0; c.slide = (s[5] || 0) / this.sr; this.keyOn(v.ch, s[2], 1); }
+        if (s[1] === 'on') { this.programChannel(c, this.patches[s[3]]); c.vol = (s[4] ?? 1) * this.sfxVol * SFX_BOOST; c.panL = c.panR = 1; c.echo = s[6] || 0; c.detune = 0; c.slide = (s[5] || 0) / this.sr; this.keyOn(v.ch, s[2], 1); }
         else if (s[1] === 'off') this.keyOff(v.ch);
         else if (s[1] === 'slide') c.slide = s[2] / this.sr;
-      } else if (s[1] === 'pcm') { this.pcmPlay(v.ch, s[2], s[3] || 0, (s[4] ?? 1) * this.sfxVol, 3); this.pcm[v.ch].echo = s[5] || 0; }
+      } else if (s[1] === 'pcm') { this.pcmPlay(v.ch, s[2], s[3] || 0, (s[4] ?? 1) * this.sfxVol * SFX_BOOST, 3); this.pcm[v.ch].echo = s[5] || 0; }
     }
     v.t++;
     return v.i >= steps.length && v.t > (v.prog.len || 0);
@@ -218,7 +221,7 @@ export class FMSynth {
       }
       this.lfoPhase += this.lfoRate; if (this.lfoPhase >= 1) this.lfoPhase -= 1;
       const lfo = SINE[(this.lfoPhase * SINE_N) & SINE_MASK];
-      const mfade = (q ? q.fade : this.idleFade) * this.musicVol;
+      const mfade = (q ? q.fade : this.idleFade) * this.musicVol * (this.songGain ?? 1);
       let sl = 0, sr2 = 0, el = 0, er = 0;
       for (let ci = 0; ci < FM_CH; ci++) {
         const c = fmc[ci];

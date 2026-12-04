@@ -198,7 +198,7 @@ function afterClear() {
   mode = 'menu';
   if (kind === 'practice') {
     const better = save.submitRecord(recKey('practice'), g.score.score, idx + 1);
-    menu.show({ kicker: 'PRACTICE CLEAR', title: `${idx + 1}. ${STAGES_2D[idx].name} クリア`, text: `得点 ${g.score.score.toLocaleString()}${better ? '\n練習の最高記録を更新！' : ''}`,
+    menu.show({ kicker: 'PRACTICE CLEAR', confetti: better, title: `${idx + 1}. ${STAGES_2D[idx].name} クリア`, text: `得点 ${g.score.score.toLocaleString()}${better ? '\n練習の最高記録を更新！' : ''}`,
       items: [
         ...(idx + 1 < 6 ? [{ label: `次の面（${idx + 2}. ${STAGES_2D[idx + 1].name}）を練習`, action: () => startRun('practice', idx + 1) }] : []),
         { label: 'もう一度', action: () => startRun('practice', idx) }, { label: 'タイトルへ', back: true, action: titleScreen }], onBack: titleScreen });
@@ -207,7 +207,7 @@ function afterClear() {
   if (idx + 1 >= STAGES_2D.length) {
     const better = save.submitRecord(recKey('run'), g.score.score, 6);
     audio.jingle(better ? 'highscore' : 'allclear');
-    menu.show({ kicker: 'ALL CLEAR', title: '全 6 面クリア！', credit: true,
+    menu.show({ kicker: 'ALL CLEAR', title: '全 6 面クリア！', credit: true, confetti: true,
       text: `${diffName()}　最終得点 ${g.score.score.toLocaleString()}　残機 ${g.lives}${better ? '\nハイスコア更新！' : ''}`,
       items: [{ label: '新しく挑戦する', action: () => startRun('run') }, { label: 'タイトルへ', back: true, action: titleScreen }], onBack: titleScreen });
     return;
@@ -220,7 +220,7 @@ function afterClear() {
 function gameOver() {
   mode = 'menu';
   const better = run.kind === 'tutorial' ? false : save.submitRecord(recKey(run.kind), g.score.score, g.stageIndex);
-  menu.show({ kicker: 'GAME OVER', title: 'ゲームオーバー', text: `得点 ${g.score.score.toLocaleString()}　${g.stageIndex + 1} 面まで${better ? '\nハイスコア更新！' : ''}`,
+  menu.show({ kicker: 'GAME OVER', title: 'ゲームオーバー', confetti: better, text: `得点 ${g.score.score.toLocaleString()}　${g.stageIndex + 1} 面まで${better ? '\nハイスコア更新！' : ''}`,
     items: [{ label: '新しく挑戦する', sub: '得点を 0 から', action: () => startRun(run.kind, run.kind === 'practice' ? g.stageIndex : 0) }, { label: 'タイトルへ', back: true, action: titleScreen }],
     onBack: titleScreen });
 }

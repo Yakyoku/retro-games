@@ -41,6 +41,8 @@ export function makeMaterials(envMap) {
     blackIron: std({ color: 0x2a2228, metalness: 0.7, roughness: 0.45 }), ember: new THREE.MeshBasicMaterial({ color: 0xff7a2a }),
     coatDark: std({ color: 0x3a2e26, roughness: 1, side: THREE.DoubleSide }), patch: std({ color: 0x6e5a2e, roughness: 1 }), rust: std({ color: 0x8a4a2a, metalness: 0.5, roughness: 0.7 }),
     rope: std({ color: 0x9a8058, roughness: 1 }), witchLight: std({ color: 0x4a2e70, roughness: 0.8, side: THREE.DoubleSide }), hair2: std({ color: 0x8a8a9a, roughness: 0.9 }),
+    swampDark: std({ color: 0x24504c, roughness: 0.45 }), slime: std({ color: 0x9ad8a0, roughness: 0.15, transparent: true, opacity: 0.55 }), gum: std({ color: 0x8a2a3a, roughness: 0.6 }),
+    bronzeDark: std({ color: 0x7a4a1e, metalness: 0.7, roughness: 0.5, side: THREE.DoubleSide }),
     lordRobe: std({ color: 0x2a1a4a, roughness: 0.8, side: THREE.DoubleSide }), lordFace: std({ color: 0xd8d0e8, roughness: 0.5 }),
     flash: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8 }),
   });
@@ -646,30 +648,62 @@ B.witch = () => {
   g.userData.q = q; return g;
 };
 B.riverbeast = () => {
+  // 沼獣ヌマヅチ: 平たい頭のぬめった巨体、膜の背びれ、飛び出た目と瞼、歯の並ぶ大顎、ひげ、こぶとぬめりの滴、水かきの前脚、尾
   const g = new THREE.Group(), q = {};
   q.body = pivot(g, 0, 0);
-  const b = sph(1.3, MAT.swamp, 1.15, 0.8, 0.85); b.position.set(0, 0.95, 0); q.body.add(b);
-  const belly = sph(1.0, MAT.swampBelly, 1.1, 0.4, 0.8); belly.position.set(0.25, 0.45, 0); q.body.add(belly);
-  for (let i = 0; i < 4; i++) { const f = cone(0.18, 0.55, MAT.swamp, 4); f.position.set(-0.9 + i * 0.45, 1.6 + i * 0.05, 0); f.scale.z = 0.25; q.body.add(f); }
-  q.eyes = [0.5, -0.5].map((z) => { const e = sph(0.18, MAT.mask); e.position.set(0.85, 1.3, z); q.body.add(e); const p = sph(0.09, MAT.socket); p.position.set(1.0, 1.3, z); q.body.add(p); return e; });
+  const b = sph(1.3, MAT.swamp, 1.2, 0.78, 0.85); b.position.set(0, 0.95, 0); q.body.add(b);
+  const belly = sph(1.0, MAT.swampBelly, 1.15, 0.42, 0.8); belly.position.set(0.25, 0.45, 0); q.body.add(belly);
+  for (let i = 0; i < 5; i++) { const r = band(0.95 - i * 0.05, 0.95 - i * 0.05, 0.04, MAT.swampDark, 0.75, 16); r.position.set(-0.3 + i * 0.25, 0.45, 0); r.rotation.z = Math.PI / 2; r.scale.set(1, 1, 0.42); q.body.add(r); }
+  // 膜の背びれ（棘＋膜）
+  const finPts = [[-1.5, 1.45], [-1.2, 2.1], [-0.8, 1.9], [-0.4, 2.35], [0.0, 2.0], [0.35, 2.25], [0.6, 1.75], [0.6, 1.55], [-1.5, 1.35]];
+  const fin = extrude(shapeOf(finPts), 0.03, MAT.gum, 0.01); q.body.add(fin);
+  for (const [x, y] of [[-1.2, 2.1], [-0.4, 2.35], [0.35, 2.25]]) { const sp = tube([[x * 0.9, 1.5], [x, y + 0.05]], 0.04, MAT.swampDark, 4); q.body.add(sp); }
+  // こぶとぬめり
+  for (const [x, y, z, r] of [[-0.5, 1.6, 0.5, 0.16], [0.2, 1.65, -0.5, 0.13], [-0.9, 1.25, -0.7, 0.18], [0.6, 1.45, 0.62, 0.12], [-1.1, 1.0, 0.75, 0.14]]) { const w = sph(r, MAT.swampDark); w.position.set(x, y, z); q.body.add(w); }
+  for (const [x, y, z] of [[0.4, 1.7, 0.4], [-0.6, 1.62, -0.45], [1.0, 1.1, 0.5]]) { const d = sph(0.07, MAT.slime, 0.8, 1.4, 0.8); d.position.set(x, y, z); q.body.add(d); }
+  q.eyes = [0.5, -0.5].map((z) => { const stalk = sph(0.22, MAT.swamp, 1, 1.1, 1); stalk.position.set(0.8, 1.5, z); q.body.add(stalk);
+    const e = sph(0.18, MAT.mask); e.position.set(0.9, 1.55, z); q.body.add(e); const p = sph(0.09, MAT.socket, 0.6, 1.2, 1); p.position.set(1.05, 1.55, z); q.body.add(p);
+    const lid = sph(0.2, MAT.swampDark, 1, 0.5, 1.05); lid.position.set(0.88, 1.7, z); q.body.add(lid); return e; });
+  const lip = sph(0.75, MAT.swamp, 1.25, 0.3, 0.95); lip.position.set(0.95, 0.95, 0); q.body.add(lip);
+  for (let i = 0; i < 7; i++) { const z = -0.55 + i * 0.18, t = cone(0.045, 0.16, MAT.tusk, 4); t.rotation.x = Math.PI; t.position.set(1.25 + Math.cos(z) * 0.2 - 0.2, 0.85, z); q.body.add(t); }
   q.jaw = pivot(q.body, 0.4, 0.6); const j = sph(0.7, MAT.swamp, 1.3, 0.35, 1.0); j.position.x = 0.5; q.jaw.add(j);
-  for (const z of [0.6, -0.6]) { const w = cap(0.03, 1.1, MAT.swamp); w.position.set(1.3, 0.8, z); w.rotation.set(z * 0.5, 0, 2.0); q.body.add(w); }
+  const tongue = sph(0.4, MAT.gum, 1.4, 0.2, 0.7); tongue.position.set(0.5, 0.12, 0); q.jaw.add(tongue);
+  for (let i = 0; i < 6; i++) { const z = -0.45 + i * 0.18, t = cone(0.04, 0.14, MAT.tusk, 4); t.position.set(0.95, 0.08, z); q.jaw.add(t); }
+  for (const z of [0.55, -0.55]) for (const k of [0, 1]) { const w = tube([[1.4, 0.85 - k * 0.12, z * 0.8], [1.9, 0.55 - k * 0.2, z * 1.1], [2.2, 0.15 - k * 0.15, z * 1.3]], 0.035, MAT.swampDark, 10); q.body.add(w); }
+  for (const z of [0.7, -0.7]) { const leg = cap(0.2, 0.6, MAT.swamp); leg.position.set(0.7, 0.6, z); leg.rotation.z = 0.3; q.body.add(leg);
+    for (let i = 0; i < 3; i++) { const toe = cone(0.06, 0.25, MAT.swampDark, 5); toe.rotation.z = -Math.PI / 2; toe.position.set(0.95, 0.05, z + (i - 1) * 0.1); q.body.add(toe); }
+    const web = extrude(shapeOf([[0.75, 0.05], [1.15, 0.05], [1.0, 0.18]]), 0.2, MAT.gum, 0.005); web.position.z = z; q.body.add(web); }
+  const tail = tube([[-1.4, 0.7], [-2.0, 0.55, 0.2], [-2.5, 0.35, -0.1], [-2.8, 0.25, 0.1]], 0.32, MAT.swamp, 16); q.body.add(tail);
   g.userData.q = q; return g;
 };
 B.warden = () => {
+  // 翼の守護者: 青銅の鳥の像。3 段の羽根の翼（外側は長い風切り）、胸の羽毛の段、冠羽、鋭い嘴、目の宝玉、鉤爪の脚、尾羽
   const g = new THREE.Group(), q = {};
   q.body = pivot(g, 0, 0);
-  const torso = lathe([[0.45, 0.4], [0.56, 1.0], [0.5, 1.6], [0.3, 1.95], [0, 2.0]], MAT.bronze, 14); torso.scale.z = 0.8; q.body.add(torso);
+  const torso = lathe([[0.45, 0.4], [0.58, 0.9], [0.55, 1.4], [0.42, 1.8], [0.25, 2.0], [0, 2.02]], MAT.bronze, 16); torso.scale.z = 0.8; q.body.add(torso);
+  for (let r = 0; r < 4; r++) for (let i = 0; i < 6; i++) { const a = -0.9 + i * 0.36, f = sph(0.14, r % 2 ? MAT.bronzeDark : MAT.bronze, 1, 1.3, 0.4); f.position.set(Math.cos(a) * (0.5 - r * 0.03), 1.55 - r * 0.25, Math.sin(a) * 0.42); f.rotation.y = -a; q.body.add(f); }
+  const gem = sph(0.11, MAT.eyeBlue); gem.position.set(0.52, 1.45, 0); q.body.add(gem);
+  const collar = rim(0.36, 0.05, MAT.gold, 0.8); collar.position.y = 1.9; q.body.add(collar);
   q.head = pivot(q.body, 0, 2.1); q.head.add(sph(0.45, MAT.bronze, 1, 0.85, 0.9));
-  q.eyes = [0.17, -0.17].map((z) => { const r = sph(0.15, MAT.mask); r.position.set(0.32, 0.03, z); q.head.add(r); const e = sph(0.07, MAT.socket); e.position.set(0.44, 0.03, z); q.head.add(e); return e; });
-  const beak = cone(0.08, 0.25, MAT.blackIron, 4); beak.rotation.z = Math.PI; beak.position.set(0.42, -0.08, 0); q.head.add(beak);
-  for (const z of [0.3, -0.3]) { const t = cone(0.08, 0.35, MAT.bronze, 4); t.position.set(-0.05, 0.25, z); t.rotation.x = z * 1.2; q.head.add(t); }
+  q.eyes = [0.17, -0.17].map((z) => { const r = sph(0.15, MAT.mask); r.position.set(0.32, 0.03, z); q.head.add(r); const e = sph(0.07, MAT.socket); e.position.set(0.44, 0.03, z); q.head.add(e);
+    const brow = mesh(new THREE.BoxGeometry(0.22, 0.05, 0.08), MAT.bronzeDark); brow.position.set(0.36, 0.16, z); brow.rotation.z = -0.35; q.head.add(brow); return e; });
+  const beakU = tube([[0.38, 0.0], [0.6, -0.04], [0.78, -0.16], [0.8, -0.26]], 0.1, MAT.gold, 10); q.head.add(beakU);
+  const beakL = cone(0.06, 0.25, MAT.bronzeDark, 4); beakL.rotation.z = -Math.PI / 2 - 0.3; beakL.position.set(0.42, -0.14, 0); q.head.add(beakL);
+  for (let i = 0; i < 5; i++) { const c = tube([[-0.05, 0.3], [-0.3 - i * 0.05, 0.55 + (i % 2) * 0.1, (i - 2) * 0.08], [-0.6 - i * 0.08, 0.6 - i * 0.05, (i - 2) * 0.13]], 0.05, i % 2 ? MAT.gold : MAT.bronze, 8); q.head.add(c); }
   q.wings = [-1, 1].map((s) => {
     const p = pivot(q.body, -0.1, 1.5, s * 0.35);
-    for (let i = 0; i < 6; i++) { const f = extrude(shapeOf([[0, 0], [0.5 + i * 0.25, 0.25], [0.6 + i * 0.28, -0.35], [0.25, -0.25]]), 0.03, MAT.bronze, 0.01); f.rotation.y = s > 0 ? -Math.PI / 2 : Math.PI / 2; f.position.y = -i * 0.05; p.add(f); }
+    const arm = tube([[0, 0, 0], [0.4, 0.3, 0], [1.2, 0.5, 0], [2.0, 0.35, 0]], 0.07, MAT.bronzeDark, 12, false); arm.rotation.y = s > 0 ? -Math.PI / 2 : Math.PI / 2; p.add(arm);
+    for (let row = 0; row < 3; row++) for (let i = 0; i < 6; i++) {
+      const L = [0.6, 0.9, 1.3][row] + i * 0.08, x0 = 0.25 + i * 0.32;
+      const f = extrude(shapeOf([[0, 0], [0.09, -L * 0.15], [0.05, -L], [-0.03, -L * 0.85], [-0.07, -L * 0.1]]), 0.025, row === 2 ? MAT.bronze : row === 1 ? MAT.bronzeDark : MAT.bronze, 0.006);
+      f.position.set(x0, 0.45 - row * 0.12 + Math.sin(i * 0.5) * 0.1, row * 0.01); f.rotation.z = -0.35 - i * 0.08; const h = new THREE.Group(); h.add(f); h.rotation.y = s > 0 ? -Math.PI / 2 : Math.PI / 2; p.add(h);
+    }
     return p;
   });
-  q.legs = [-1, 1].map((s) => { const p = pivot(q.body, 0, 0.45, s * 0.22); p.add(cap(0.08, 0.45, MAT.blackIron)); return p; });
+  for (let i = 0; i < 5; i++) { const f = extrude(shapeOf([[0, 0], [0.08, -0.1], [0.05, -0.9 - (i === 2 ? 0.25 : 0)], [-0.05, -0.85], [-0.08, -0.1]]), 0.025, i % 2 ? MAT.bronzeDark : MAT.bronze, 0.005); f.position.set(-0.4, 0.55, 0); f.rotation.set(Math.PI / 2 * 0, (i - 2) * 0.35, 0.9); q.body.add(f); }
+  q.legs = [-1, 1].map((s) => { const p = pivot(q.body, 0, 0.45, s * 0.22); p.add(cap(0.08, 0.45, MAT.blackIron));
+    for (let i = 0; i < 3; i++) { const t = tube([[0, -0.42, 0], [0.12, -0.46, (i - 1) * 0.08], [0.22, -0.52, (i - 1) * 0.12]], 0.03, MAT.blackIron, 6); p.add(t); }
+    const back = tube([[0, -0.42], [-0.15, -0.5]], 0.03, MAT.blackIron, 4); p.add(back); return p; });
   g.userData.q = q; return g;
 };
 B.flameknight = () => {

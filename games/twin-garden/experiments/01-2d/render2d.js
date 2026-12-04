@@ -3,6 +3,7 @@
 import { BOARD, C } from '/shared/core/config.js';
 import { MARKS } from '/shared/ui/marks.js';
 import { makeRng } from '/shared/core/rng.js';
+import { closestOnSeg, area } from '/shared/core/geom.js';
 
 const TAU = Math.PI * 2;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -164,6 +165,7 @@ export class Renderer2D {
     const face = g.phase === 'miss' || g.phase === 'gameover' ? 'hurt' : this.mood.happy > 0 || g.phase === 'clear' || g.phase === 'complete' ? 'happy' : power ? 'happy' : 'normal';
     this.drawRed(ctx, red, g.red, t, power, blink && face !== 'hurt', face);
     this.drawBlue(ctx, blue, g.blue, t, power, blink && face !== 'hurt', face);
+    if (g.phase === 'play' || g.phase === 'bonus') this.drawClosePreview(ctx, g, red, blue, t); // 自機の上に重ねて見えるように
     // テーマの生き物（飾り。判定には関わらない）: 月夜は蛍、春は蝶
     if (g.def.theme === 'moon') for (let i = 0; i < 14; i++) {
       const x = (i * 7.3 + Math.sin(t * 0.3 + i) * 1.5 + 24) % 24, y = (i * 4.1 + Math.cos(t * 0.37 + i * 1.7) * 1.2 + 18) % 18, a = 0.35 + 0.35 * Math.sin(t * 2.3 + i * 1.9);
@@ -273,6 +275,29 @@ export class Renderer2D {
     const gr = ctx.createLinearGradient(a.x, a.y, b.x + 1e-3, b.y + 1e-3);
     gr.addColorStop(0, '#ff6a6f'); gr.addColorStop(0.5, '#f4e6ff'); gr.addColorStop(1, '#5fb4ff');
     return gr;
+  }
+
+  // 閉じそうな形の予告（見た目だけ。判定は共通コア）: 端が自分のラインの離れた線分に 1.6 単位まで近づいたら、
+  // そこへ触れたときに閉じる形を薄く塗り、触れる場所を光らせる
+  drawClosePreview(ctx, g, red, blue, t) {
+    const pts = [red, ...g.rope.anchors.map((a) => g.pegs[a.peg]), blue];
+    const m = pts.length - 1;
+    if (m < 3) return;
+    const cands = [];
+    for (let k = 2; k < m; k++) { const c = closestOnSeg(pts[0], pts[k], pts[k + 1]); cands.push({ d: Math.sqrt(c.d2), c, poly: [{ x: c.x, y: c.y }, ...pts.slice(1, k + 1)] }); }
+    for (let k = 0; k <= m - 3; k++) { const c = closestOnSeg(pts[m], pts[k], pts[k + 1]); cands.push({ d: Math.sqrt(c.d2), c, poly: [{ x: c.x, y: c.y }, ...pts.slice(k + 1, m)] }); }
+    let best = null;
+    for (const q of cands) if (q.d < 1.6 && area(q.poly) >= C.minLoopArea && (!best || q.d < best.d)) best = q;
+    if (!best) return;
+    const a = 0.2 + 0.25 * (1 - best.d / 1.6) * (0.75 + 0.25 * Math.sin(t * 8));
+    ctx.save();
+    ctx.beginPath(); best.poly.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y))); ctx.closePath();
+    ctx.fillStyle = `rgba(255,250,210,${a})`; ctx.fill();
+    ctx.setLineDash([0.22, 0.14]); ctx.lineWidth = 0.08; ctx.strokeStyle = `rgba(255,255,255,${Math.min(1, a * 2.6)})`; ctx.stroke(); ctx.setLineDash([]);
+    // 触れる場所: 広がる輪（自機の上でも見える）
+    const pulse = (t * 1.6) % 1;
+    ctx.strokeStyle = `rgba(255,236,120,${1 - pulse})`; ctx.lineWidth = 0.07; ctx.beginPath(); ctx.arc(best.c.x, best.c.y, 0.3 + pulse * 0.45, 0, TAU); ctx.stroke();
+    ctx.restore();
   }
 
   drawRope(ctx, g, red, blue, t) {

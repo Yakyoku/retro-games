@@ -72,3 +72,8 @@ body.touching .touch { display:block; }
 .loading .bar { width:min(320px,70vw); height:6px; border-radius:6px; background:rgba(255,255,255,.1); overflow:hidden; }
 .loading .bar i { display:block; height:100%; width:30%; background:var(--amber); animation:ld 1s ease-in-out infinite alternate; }
 @keyframes ld { from { transform:translateX(-20%); } to { transform:translateX(250%); } }
+
+/* 紙吹雪 */
+.confetti { position:absolute; inset:0; pointer-events:none; overflow:hidden; }
+.confetti i { position:absolute; top:-30px; border-radius:2px; animation:conf 3s cubic-bezier(.25,.6,.4,1) forwards; }
+@keyframes conf { 0% { transform:translate(0,0) rotate(0); opacity:1; } 85% { opacity:1; } 100% { transform:translate(var(--dx),105vh) rotate(var(--rx)); opacity:0; } }

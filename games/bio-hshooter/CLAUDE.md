@@ -278,6 +278,9 @@ games/bio-hshooter/
   バナーは top 38%→20%、面の開始は 2.2 秒。確認のため window.__vb に hints を足した（SwiftShader では画面の時間が実時間の約 1/10 なので hints.t を縮めて確認）
 - 2026-12-05 07:55 自走 16 回目（端末対応 6→7）: VR の topP（2048px＝1.76m、1.55m 先）の面の名前を 600 42px 灰 → 700 60px #cfe0ee（はみ出すときは幅 W/2−120 に収まるよう縮める）、HI を W/2−330 へ。
   iPad Pro 11 の回転検査 scratchpad/rot.mjs（GAME START をタップ → 横→縦→横で #gl・#hud .top・.t-btn の位置を測る）: 盤面は横 [0,81,1194,753] に戻る、ボタン 4 つとも画面内、scrollY 0
+- 2026-12-05 08:20 自走 17 回目（音楽・効果音 6→7）: tools/loudness.mjs（FMSynth を Node で回し、曲は 4〜34 秒の RMS・ピーク・音割れ、効果音は単独の RMS と第 1 面の曲との差）。
+  songs.js の SONG_GAIN_DB（title +3 / stage1 −1.9 / stage2 +6 / stage3 −3.8 / stage4 +3.6 / boss −3.5 / final −1）を fm-core の songGain として musicVol に掛ける。
+  fm-core の SFX_BOOST 1.6（+4 dB）を効果音の音量に掛ける。個別: hit 0.35→0.6・tink 0.18→0.32・block 0.3→0.55・crawlHit 0.4→0.6・charge 系と weakOpen を約 1.5 倍
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |
@@ -294,7 +297,7 @@ games/bio-hshooter/
 | 面 | GLASS REEF / VEIN CATHEDRAL / GRAVEN ARK（巨大艦 1 隻で 1 面）/ HEART OF THE BLOOM | 硝子の礁 / 脈の聖堂 / 墓標の方舟 / 花芯 |
 | 曲 | 虚空の開花（タイトル）, 硝子の礁, 脈の聖堂, 墓標の方舟, 花芯, 開く花弁（ボス）, 虚空の花芯（最終）, WILT（面クリア）, SILENCE（ゲームオーバー）, ASH DAWN（エンディング） | すべて新規作曲（shared/audio/songs.js） |
 | 音色 | GRIT BASS, VOID PAD, GLASS BELL, IRON HORN, HOLLOW ORGAN, THORN PLUCK, CHOIR OF HUSKS, DEEP SINE, CHITIN CLAV, COLD STRINGS, RUST LEAD, TINE PIANO, ABYSS DRONE, SPORE STAB ＋効果音用 5 | shared/audio/patches.js |
-| 効果音 | 37 種（メニュー音を含む。sound-test.html で一覧） | shared/audio/sfx.js |
+| 効果音 | 39 種（メニュー音を含む。sound-test.html で一覧） | shared/audio/sfx.js |
 詳しい説明文は shared/lore.js（ギャラリーに表示）。
 
 ## 調整値

@@ -148,3 +148,7 @@ body.portrait-touch .t-right { gap: 8px; }
 /* クリア画面の勝利の立ち絵 */
 .victory { display: block; width: clamp(130px, 22vh, 200px); aspect-ratio: 0.8; margin: -6px auto -4px; }
 @media (max-height: 520px) { .victory { width: 96px; } }
+
+/* 十字の判定を円の外側まで少し広げる（見た目は同じ） */
+.dpad::after { content: ''; position: absolute; inset: -16%; border-radius: 50%; }
+.t-right { padding: 10px; margin: -10px; }

@@ -167,6 +167,8 @@ export async function renderModernSong(name, sampleRate = 44100) {
   for (const s of STEMS) for (let c = 0; c < 2; c++) { const d = stems[s][c], m = mix[c]; for (let i = 0; i < n; i++) m[i] += d[i]; }
   let pk = 0; for (const m of mix) for (let i = 0; i < n; i++) { const v = Math.abs(m[i]); if (v > pk) pk = v; }
   const k = 0.82 / (pk || 1); for (const s of STEMS) for (const d of stems[s]) for (let i = 0; i < n; i++) d[i] *= k;
+  // メモリー節約: 中央に定位するステム（ベース・ドラム・緊張の層）は左右を足して 1 チャンネルに（12 → 9 チャンネル、約 25% 減）
+  for (const m of ['bass', 'drums', 'tension']) { if (!stems[m]) continue; const [L, R] = stems[m], o = new Float32Array(n); for (let i = 0; i < n; i++) o[i] = (L[i] + R[i]) * 0.5; stems[m] = [o]; }
   return { stems, length: n / sampleRate, sampleRate, ms: performance.now() - t0, bpm: song.bpm, bars: song.bars };
 }
 

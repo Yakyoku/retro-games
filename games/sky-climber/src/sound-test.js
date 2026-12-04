@@ -42,7 +42,7 @@ function addBtn(root, name, onPlay, getBuf, getModern) {
   el.appendChild(dl); root.appendChild(el);
 }
 // モダン音源の曲は全ステムを重ねた波形を表示する（鳴らすのはエンジンのステム再生）
-async function modernMix(k) { if (MODERN_SONGS[k]) { const s = await A.modernSong(k); const n = s.stems.drums.length, out = A.ctx.createBuffer(2, n, A.ctx.sampleRate); for (const st of STEMS) { if (st === 'tension') continue; for (let c = 0; c < 2; c++) { const d = s.stems[st].getChannelData(c), o = out.getChannelData(c); for (let i = 0; i < n; i++) o[i] += d[i]; } } return out; } return A.modernJingle(k); }
+async function modernMix(k) { if (MODERN_SONGS[k]) { const s = await A.modernSong(k); const n = s.stems.drums.length, out = A.ctx.createBuffer(2, n, A.ctx.sampleRate); for (const st of STEMS) { if (st === 'tension') continue; for (let c = 0; c < 2; c++) { const d = s.stems[st].getChannelData(Math.min(c, s.stems[st].numberOfChannels - 1)), o = out.getChannelData(c); for (let i = 0; i < n; i++) o[i] += d[i]; } } return out; } return A.modernJingle(k); }
 for (const k of Object.keys(SONGS)) addBtn($('#songs'), k, () => { A.stopMusic(0.02); A.music(k, { loop: SONGS[k].loop }); }, () => A.songBuffer(k), () => (A.modern ? modernMix(k) : null));
 for (const k of Object.keys(SFX)) addBtn($('#sfx'), k, () => A.play(k, { pos: { x: Math.random() * 4 - 2, y: 1.6, z: -1 } }), () => A.buf['sfx:' + k], () => (A.modern && A.mbuf[k] ? A.mbuf[k][0] : null));
 // モダン音源だけにある音（素材別のつかむ音・割れる音・心拍・街の音・ループ素材）

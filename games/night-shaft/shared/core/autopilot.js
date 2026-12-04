@@ -74,6 +74,16 @@ export class Autopilot {
     for (const k of Object.keys(this.tap)) { if (this.tap[k] === 2) inp[k] = true; this.tap[k]--; if (this.tap[k] <= 0) delete this.tap[k]; }
     if (p.state !== 'play' || g.phase !== 'play' || !p.grounded) return inp;
     if (this.shoot) {
+      // 回避（人が遊ぶときの最低限）: 同じ階の敵が構えて 0.35 秒以内に撃つなら、高い弾はしゃがみ、低い弾はジャンプ
+      const threat = g.enemies.find((q) => q.alive && q.state === 'windup' && q.t < 0.35 && Math.abs(q.y - p.y) < 0.6 && Math.abs(q.x - p.x) < 12);
+      const inCarNow = p.support && p.support.kind === 'car';
+      // 撃たれた弾が自分の高さで向かってくる間は、よけ続ける
+      const inbound = g.eBullets.find((b) => Math.sign(p.x - b.x) === b.dir && Math.abs(p.x - b.x) < 6 && Math.abs(b.y - p.y) < 2);
+      if (inbound && !inCarNow) { if (inbound.low) { if (!this.tap.jump && p.grounded) this.press('jump'); } else inp.down = true; return inp; }
+      if (threat && !inCarNow) { if (threat.lowShot) { if (!this.tap.jump) this.press('jump'); } else { inp.down = true; inp.fire = !g.coverBlocks(p.x, threat.x, p.y + 0.72); } return inp; }
+      // 立ち上がっている敵は、遮蔽物の上を越えて撃てる（立ち撃ちの弾は 1.3m）
+      const exposed = g.enemies.find((q) => q.alive && q.stance === 'stand' && q.state !== 'spawn' && Math.abs(q.y - p.y) < 0.6 && Math.abs(q.x - p.x) < 9 && !g.coverBlocks(p.x, q.x, p.y + 1.3));
+      if (exposed && Math.sign(exposed.x - p.x) === p.face) { inp.fire = true; }
       const e = g.enemies.find((q) => q.alive && Math.abs(q.y - p.y) < 0.6 && Math.abs(q.x - p.x) < 9 && q.state !== 'spawn'
         && !g.coverBlocks(p.x, q.x, p.y + 0.72) && (this.engage.get(q.id) || 0) < 3);
       if (e) {

@@ -6,6 +6,7 @@
 // 系統: マスター → リミッター → { BGM, 効果音（＋残響・環境音）, 補助音 }。BGM には距離減衰・ドップラーをかけない。
 import { SFX2, carHum2, ambience } from './sfx2.js';
 import { SR } from './synth2.js';
+import { applyLevel } from './levels.js';
 
 export const DEFAULT_VOLUME = { master: 0.8, bgm: 0.7, sfx: 0.85, ui: 0.6, muteMaster: false, muteBgm: false, muteSfx: false, muteUi: false };
 const FIRST_SFX = ['shot', 'eshot', 'hit', 'windup', 'step0', 'step1', 'step2', 'step3', 'uiMove', 'uiOk', 'jump', 'land'];
@@ -35,7 +36,7 @@ export class AudioEngine {
     this.verb.connect(this.verbGain).connect(this.busSfx);
     this.applyVolume();
     const t0 = performance.now();
-    for (const n of FIRST_SFX) this.buffers['sfx:' + n] = this.toBuffer(SFX2[n]());
+    for (const n of FIRST_SFX) this.buffers['sfx:' + n] = this.toBuffer(applyLevel(n, SFX2[n](), SR)); // 測定で音量をそろえる（levels.js）
     this.ready = true;
     c.resume().catch(() => {});
     // 残りは裏で続ける（呼び出し側を待たせない。VR の入場はボタンを押した直後でないと許可されないため）
@@ -44,7 +45,7 @@ export class AudioEngine {
   async initRest(t0) {
     const music = this.loadMusic(); // 曲の取得・デコードは並行して始める
     const rest = Object.keys(SFX2).filter((n) => !FIRST_SFX.includes(n));
-    for (const n of rest) { this.buffers['sfx:' + n] = this.toBuffer(SFX2[n]()); await idle(); }
+    for (const n of rest) { this.buffers['sfx:' + n] = this.toBuffer(applyLevel(n, SFX2[n](), SR)); await idle(); }
     this.buffers['sfx:hum'] = this.toBuffer(carHum2());
     for (const k of ['office', 'lab', 'rain']) { this.buffers['amb:' + k] = this.toBuffer(ambience(k)); await idle(); }
     this.renderMs = performance.now() - t0;

@@ -29,7 +29,7 @@ export class Renderer2D {
     this.vp = { x: vp.x * dpr, y: vp.y * dpr, w: vp.w * dpr, h: vp.h * dpr };
     const viewW = this.zoom === 'near' ? VIEW_NEAR : VIEW_FAR;
     // 縦長の画面では横幅を詰めすぎない（最低でも 3.2 階ぶんの高さは見せる）
-    this.viewW = Math.min(viewW, Math.max(10.5, this.vp.w / (this.vp.h / (3.2 * FLOOR_H))));
+    this.viewW = Math.min(viewW, Math.max(this.vp.w < this.vp.h ? 8.5 : 10.5, this.vp.w / (this.vp.h / (3.2 * FLOOR_H)))); // 縦長は 8.5m まで寄せて人物を大きく
     if (this.zoom !== 'near') this.viewW = VIEW_FAR;
     this.s = this.vp.w / this.viewW;
     const maxH = 7 * FLOOR_H * this.s;

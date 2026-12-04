@@ -135,3 +135,12 @@ body.portrait-touch #minimap { display: none; }
 .cast-card canvas { width: 100%; aspect-ratio: 0.9; display: block; }
 .cast-card p { margin: 6px 4px 2px; font-size: 13px; line-height: 1.65; color: #d5dceb; }
 @media (max-width: 760px) { .cast { grid-template-columns: repeat(2, 1fr); } .hero { width: 110px; } }
+
+.chips span.more { background: #3a4458; }
+/* 縦長スマホ: 操作盤を細い帯に収める（ボタンを少し小さく） */
+body.portrait-touch .dpad { width: min(34vmin, 150px); height: min(34vmin, 150px); }
+body.portrait-touch .tb { width: min(19vmin, 78px); height: min(19vmin, 78px); font-size: 13px; }
+body.portrait-touch .tb-fire { width: min(23vmin, 96px); height: min(23vmin, 96px); }
+body.portrait-touch .tb-up { width: min(15vmin, 62px); height: min(15vmin, 62px); }
+body.portrait-touch .t-right { gap: 8px; }
+@media (max-width: 380px) { #h-left { display: none; } } /* 札が入らない幅では隠す（残りの階はミニマップと一時停止画面に出る） */

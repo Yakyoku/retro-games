@@ -56,6 +56,7 @@ function dprFor(w) {
   if (q === '4k') return Math.min(Math.max(d, 3840 / w), 4096 / w);
   return Math.min(d, 3, 4096 / w); // auto: 端末の倍率どおり（最大 4096px 幅）
 }
+const portraitCtrlH = (h) => Math.max(165, Math.min(h * 0.27, 250));
 function touchUi() { return input.device === 'touch' || (matchMedia('(pointer: coarse)').matches && input.device !== 'kb' && input.device !== 'pad'); }
 let lastLayout = '';
 function layout(force) {
@@ -69,7 +70,7 @@ function layout(force) {
   let vp = { x: 0, y: hudH, w, h: h - hudH };
   document.body.classList.remove('portrait-touch');
   if (touch && w > h) { const g = Math.max(150, Math.min(w * 0.2, 250)); vp = { x: g, y: hudH, w: w - 2 * g, h: h - hudH }; }
-  else if (touch) { const ch = Math.max(210, Math.min(h * 0.36, 330)); vp = { x: 0, y: hudH, w, h: h - hudH - ch }; document.body.classList.add('portrait-touch'); }
+  else if (touch) { const ch = portraitCtrlH(h); vp = { x: 0, y: hudH, w, h: h - hudH - ch }; document.body.classList.add('portrait-touch'); } // 縦長: 操作盤の帯を細くし、ゲーム画面を広く
   R.resize(w, h, dprFor(w), vp);
   const mm = $('#minimap');
   mm.style.top = `${hudH + 10}px`;
@@ -325,14 +326,15 @@ function updateHud(dt) {
   setText('#h-hi', Math.max(save.data.hi, game.score).toLocaleString());
   setText('#h-docs', `${game.docsGot}/${game.docTotal}`);
   setText('#h-floor', `${game.playerFloor}F`);
-  setHtml('#h-left', game.remainingDocFloors().map((f) => `<span>${f}F</span>`).join(''));
+  { const left = game.remainingDocFloors(); const maxChips = innerWidth < 400 ? 1 : innerWidth < 500 ? 2 : innerWidth < 900 ? 4 : 6; // 入りきらない分は「+N」にまとめる（札が途中で切れない）
+    setHtml('#h-left', left.slice(0, maxChips).map((f) => `<span>${f}F</span>`).join('') + (left.length > maxChips ? `<span class="more">+${left.length - maxChips}</span>` : '')); }
   setHtml('#h-lives', '<i></i>'.repeat(Math.max(0, game.lives - (game.phase === 'dead' ? 1 : 0))));
   const hint = S.hints && game.hint && state === 'play' ? game.hint : '';
   if (hudCache.hint !== hint) { hudCache.hint = hint; $('#hint').textContent = hint; $('#hint').hidden = !hint; }
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('#toast').hidden = true; }
   const touch = touchUi() && state === 'play';
   $('#touch').hidden = !touch;
-  $('#hint').style.bottom = touch ? (innerWidth > innerHeight ? '14px' : `${Math.max(210, Math.min(innerHeight * 0.36, 330)) + 8}px`) : '';
+  $('#hint').style.bottom = touch ? (innerWidth > innerHeight ? '14px' : `${portraitCtrlH(innerHeight) + 8}px`) : '';
   const ctx = game.player.ctx;
   setText('#t-ctx', !ctx ? '↑' : { door: '書類', escUp: '上へ', call: '呼ぶ', car: '上昇', escDown: '↑' }[ctx.kind] || '↑');
   drawMinimap();

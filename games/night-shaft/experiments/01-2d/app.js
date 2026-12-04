@@ -340,21 +340,34 @@ function updateHud(dt) {
   drawMinimap();
 }
 function drawMinimap() {
+  // 縦は階、横はビルの左右。昇降路（縦線とかご）・エスカレーター（斜線）・区画（左の色帯）・書類の階（赤）・出口（緑）・自分（橙）
   const mm = $('#minimap'); const c = mm.getContext('2d');
   const st = game.stage; const n = st.floors;
   const w = mm.width, h = mm.height;
   c.clearRect(0, 0, w, h);
   c.fillStyle = 'rgba(8,12,22,.85)'; c.fillRect(0, 0, w, h);
-  const fh = (h - 8) / n;
+  const fh = (h - 8) / n, L = 12, Rr = w - 4, sx = (x) => L + (x / W) * (Rr - L);
+  const fy = (f) => h - 4 - f * fh; // f 階の上端
+  const ZC = { dark: '#3d4bd6', cover: '#c8913a', guard: '#e0414f', plain: 'rgba(255,255,255,.18)' };
+  for (const z of st.zones || []) { c.fillStyle = ZC[z.kind] || ZC.plain; c.fillRect(3, fy(z.hi), 4, (z.hi - z.lo + 1) * fh - 1); }
   const docs = new Set(game.remainingDocFloors());
   for (let f = 1; f <= n; f++) {
-    const y = h - 4 - f * fh;
-    c.fillStyle = docs.has(f) ? '#e0414f' : 'rgba(255,255,255,.08)';
-    c.fillRect(6, y + 1, w - 12, Math.max(1, fh - 2));
+    c.fillStyle = docs.has(f) ? 'rgba(224,65,79,.85)' : 'rgba(255,255,255,.07)';
+    c.fillRect(L, fy(f) + 1, Rr - L, Math.max(1, fh - 2));
   }
-  c.fillStyle = '#36f08a'; c.fillRect(w - 10, h - 4 - fh, 6, fh - 1);
-  const py = h - 4 - (game.player.y / 3 + 1) * fh;
-  c.fillStyle = '#ff9b3a'; c.beginPath(); c.arc(w / 2, py + fh / 2, Math.max(3, fh * 0.7), 0, 7); c.fill();
+  c.strokeStyle = 'rgba(127,224,255,.55)'; c.lineWidth = 2;
+  for (const e of st.escalators) { c.beginPath(); c.moveTo(sx(e.xBot), fy(e.upper - 1) + fh * 0.8); c.lineTo(sx(e.xTop), fy(e.upper) + fh * 0.8); c.stroke(); }
+  for (const car of game.cars) {
+    const x = sx(car.x);
+    c.fillStyle = car.auto ? 'rgba(255,211,107,.45)' : 'rgba(233,238,247,.4)';
+    c.fillRect(x - 1, fy(car.hi), 2, (car.hi - car.lo + 1) * fh);
+    c.fillStyle = car.auto ? '#ffd36b' : '#e9eef7';
+    c.fillRect(x - 3, fy(car.y / 3 + 1) + 1, 6, Math.max(2, fh - 2));
+  }
+  c.fillStyle = '#36f08a'; c.fillRect(sx(st.exit.x) - 4, fy(1) + 1, 8, fh - 1);
+  const p = game.player;
+  c.fillStyle = '#ff9b3a'; c.strokeStyle = '#000'; c.lineWidth = 1;
+  c.beginPath(); c.arc(sx(p.x), fy(p.y / 3 + 1) + fh / 2, Math.max(3.5, fh * 0.75), 0, 7); c.fill(); c.stroke();
   mm.style.height = Math.min(innerHeight * 0.35, 220) + 'px';
 }
 

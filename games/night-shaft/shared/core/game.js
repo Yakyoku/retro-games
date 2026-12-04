@@ -14,7 +14,10 @@ const isLevel = (y) => Math.abs(y - Math.round(y / FLOOR_H) * FLOOR_H) < EPS;
 export class Game {
   constructor(opts = {}) {
     this.opts = { stageIndex: 1, difficulty: 'normal', mode: '2d', noEnemies: false, invincible: false, ...opts };
-    this.D = DIFF[this.opts.difficulty] || DIFF.normal;
+    // 難易度 × 棟ごとの調整（難しさの上がり方をなめらかにする。配置は変えない）
+    const base = DIFF[this.opts.difficulty] || DIFF.normal;
+    const tune = (STAGES[this.opts.stageIndex] && STAGES[this.opts.stageIndex].tune) || {};
+    this.D = { ...base, spawnEvery: base.spawnEvery * (tune.spawnMul ?? 1), fireCd: base.fireCd * (tune.fireCdMul ?? 1), windup: base.windup + (tune.windupAdd ?? 0), maxEnemies: Math.max(2, base.maxEnemies + (tune.maxAdd ?? 0)) };
     this.stageIndex = this.opts.stageIndex;
     this.stageDef = STAGES[this.stageIndex];
     this.stage = getStage(this.stageIndex);
@@ -26,7 +29,7 @@ export class Game {
 
   init() {
     const st = this.stage;
-    this.rng = makeRng(((st.seed || 77) ^ 0xA5A5) + Object.keys(DIFF).indexOf(this.opts.difficulty) * 101);
+    this.rng = makeRng(((st.seed || 77) ^ 0xA5A5) + Object.keys(DIFF).indexOf(this.opts.difficulty) * 101 + (this.opts.rngSalt || 0) * 7919); // rngSalt は計測用（ふだんは 0）
     this.time = 0;
     this.events = [];
     this.phase = 'play'; // play | dead | clear | gameover
@@ -488,10 +491,12 @@ export class Game {
     p.x = p.lastSafe.x; p.y = p.lastSafe.y; p.vx = 0; p.vy = 0; p.grounded = true; p.support = { kind: 'floor' };
     p.state = 'play'; p.inv = P.invuln; p.crouch = false; p.h = P.h; p.esc = null; p.door = null; p.fallFrom = p.y;
     this.eBullets = [];
-    for (const e of this.enemies) {
-      if (!e.alive || Math.abs(e.y - p.y) > 0.6) continue;
-      e.fireCd = Math.max(e.fireCd, 1.5);
-      if (e.state === 'windup') { e.state = 'alert'; e.stance = 'stand'; }
+    // 復帰した直後に一斉射撃されないよう、同じ階の敵は撃つ時刻をずらし、近くの敵は見失わせる（もう一度見つけるまで撃たない）
+    let k = 0;
+    for (const e of this.enemies.filter((q) => q.alive && Math.abs(q.y - p.y) <= 0.6).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))) {
+      e.fireCd = Math.max(e.fireCd, 1.8 + k * 0.9); k++;
+      if (e.state === 'windup' || e.state === 'cool') { e.state = 'alert'; e.stance = 'stand'; }
+      if (Math.abs(e.x - p.x) < 8) { e.state = 'patrol'; e.lostT = 0; e.turnT = 1.5 + this.rng() * 2; e.stance = 'stand'; }
     }
     this.emit('respawn', { x: p.x, y: p.y });
   }

@@ -215,3 +215,24 @@ test('出現と同時に撃たない（出現から最初の弾まで 1 秒以�
   assert.ok(spawnAt != null);
   if (shotAt != null) assert.ok(shotAt - spawnAt >= 1.0, `${shotAt - spawnAt}`);
 });
+
+test('復帰直後の一斉射撃が無い（同じ階の敵は撃つ時刻がずれ、近くの敵は見失う）', () => {
+  const g = new Game({ stageIndex: 3, difficulty: 'normal', noEnemies: true });
+  const p = g.player; p.inv = 0;
+  const es = [g.addEnemy(p.x + 4, p.y, 0, 'alert'), g.addEnemy(p.x + 9, p.y, 2, 'alert'), g.addEnemy(p.x + 10, p.y, 2, 'alert')];
+  for (const e of es) e.fireCd = 0.01;
+  g.die('shot');
+  for (let i = 0; i < 400 && g.phase !== 'play'; i++) { g.step(1 / 120, {}); g.drainEvents(); }
+  assert.equal(g.phase, 'play');
+  const cds = es.map((e) => e.fireCd).sort((a, b) => a - b);
+  assert.ok(cds[1] - cds[0] > 0.5 && cds[2] - cds[1] > 0.5, `ずれ ${cds}`);
+  assert.equal(es[0].state, 'patrol', '近くの敵は見失う');
+});
+
+test('第3ビル（ふつう）を回避する自動操縦で 300 秒遊んでも同じ場所での連続ミスが起きない', () => {
+  const g = new Game({ stageIndex: 3, difficulty: 'normal', lives: 999, rngSalt: 1 });
+  const bot = new Autopilot(g, { shoot: true });
+  let misses = 0;
+  for (let t = 0; t < 300 && g.phase !== 'clear'; t += 1 / 30) { g.step(1 / 30, bot.input()); for (const e of g.drainEvents()) if (e.type === 'miss') misses++; }
+  assert.ok(misses < 25, `ミス ${misses}`);
+});

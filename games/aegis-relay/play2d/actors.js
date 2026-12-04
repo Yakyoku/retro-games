@@ -275,8 +275,21 @@ export function createActors(R, A, fx, terrain) {
       c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
     }
     A.spr(c, 'arcRing', x, y, time * 2.4, kin); A.spr(c, 'arc', x, y, Math.sin(time * 2.2) * 0.12, kin);
+    { // ARC の顔: 自機を目で追う・まばたき・近づくと笑う・去るときはしょんぼり
+      const dx = F.ppx - x, dy = F.ppy - y, d = Math.hypot(dx, dy) || 1, look = Math.min(1, d / 40), lx = (dx / d) * 0.9 * look, ly = (dy / d) * 0.55 * look;
+      const near = g.player.alive && !leaving && d < TUNING.partner.dockR * 2.2, bl = (time * 0.37 + 0.2) % 1 < 0.035 ? 0.15 : 1;
+      c.save(); c.translate(x, y); c.rotate(Math.sin(time * 2.2) * 0.12); c.scale(kin, kin); c.lineCap = 'round';
+      for (const sd of [-1, 1]) {
+        const ex = sd * 1.9 + lx, ey = -0.3 + ly;
+        if (near) { c.strokeStyle = '#bff6ff'; c.lineWidth = 0.75; c.beginPath(); c.arc(ex, ey + 0.5, 1.05, Math.PI * 1.12, Math.PI * 1.88); c.stroke(); } // にっこり
+        else if (leaving) { c.strokeStyle = '#8fc4e0'; c.lineWidth = 0.7; c.beginPath(); c.moveTo(ex - 0.9, ey - sd * 0.35); c.lineTo(ex + 0.9, ey + sd * 0.35); c.stroke(); } // しょんぼり
+        else { c.fillStyle = '#7fe9ff'; c.beginPath(); c.ellipse(ex, ey, 0.95, 1.25 * bl, 0, 0, TAU); c.fill(); c.fillStyle = '#ffffff'; c.beginPath(); c.arc(ex - 0.28, ey - 0.4 * bl, 0.32 * bl, 0, TAU); c.fill(); }
+      }
+      if (near) { c.strokeStyle = '#bff6ff'; c.lineWidth = 0.45; c.beginPath(); c.arc(lx, 1.2 + ly, 0.8, Math.PI * 0.15, Math.PI * 0.85); c.stroke(); } // 口
+      c.restore();
+    }
     c.globalCompositeOperation = 'lighter';
-    A.glow(c, 'gold', x, y, 8 + 2.5 * Math.sin(time * 9), 0.85); A.glow(c, 'white', x, y, 3, 0.5 + 0.4 * Math.sin(time * 15));
+    A.glow(c, 'gold', x, y + 6, 9 + 2.5 * Math.sin(time * 9), 0.3); // 顔が白く飛ばないよう、光は弱く・下寄りに
     for (const d of [-1, 1]) { c.globalAlpha = 1; A.draw(c, A.get('flameW' + ((time * 24 + d + 1) % 3 | 0)), x + d * 6.6, y + 7 + 5 * 0.6, 0, 0.7, 0.6); }
     c.globalAlpha = 0.3 + 0.25 * Math.sin(time * 6); const rr = TUNING.partner.dockR; c.drawImage(fx.rings.gold, x - rr * 1.12, y - rr * 1.12, rr * 2.24, rr * 2.24); // 合体できる範囲
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
@@ -323,6 +336,12 @@ export function createActors(R, A, fx, terrain) {
     c.imageSmoothingQuality = 'high'; c.globalAlpha = blink;
     A.spr(c, 'ship' + bi, x, y);
     if (p.docked) { c.globalAlpha = blink * clamp(dk * 5); A.spr(c, 'gear' + bi, x, y, 0, 1 + (1 - din) * 1.3, 1); }
+    if (p.docked && dk > 0.42) { // 合体中は自機の後ろに ARC の顔がのぞく（まばたき・撃つと目を細める）
+      const fy = y + 8.6, bl2 = (time * 0.37 + 0.2) % 1 < 0.035 || pl.muzzle > 0.03 ? 0.35 : 1; c.globalAlpha = blink;
+      c.fillStyle = '#1a1208'; c.beginPath(); c.ellipse(x, fy, 3.5, 2.5, 0, 0, TAU); c.fill(); c.fillStyle = '#e2a93a'; c.beginPath(); c.ellipse(x, fy, 3.1, 2.1, 0, 0, TAU); c.fill();
+      c.fillStyle = '#081426'; c.beginPath(); c.ellipse(x, fy, 2.5, 1.5, 0, 0, TAU); c.fill();
+      c.fillStyle = '#7fe9ff'; for (const sd of [-1, 1]) { c.beginPath(); c.ellipse(x + sd * 1.05 - b * 0.15, fy, 0.5, 0.7 * bl2, 0, 0, TAU); c.fill(); }
+    }
     c.globalCompositeOperation = 'lighter';
     A.glow(c, 'cyan', x - b * 0.3, y + 0.4, 3.4 + 0.5 * Math.sin(time * 6), 0.6 * blink);
     if (p.docked && dk < 1) { const k = Math.sin(clamp((dk - 0.3) / 0.7) * Math.PI); for (const d of [-1, 1]) A.glow(c, 'gold', x + kx(d * 13.1), y + 7, 6 * k, k); } // 接合部が光る

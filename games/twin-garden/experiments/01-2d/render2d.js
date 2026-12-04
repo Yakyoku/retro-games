@@ -24,6 +24,7 @@ export class Renderer2D {
     this.pops = [];     // 得点の文字
     this.ghosts = [];   // 捕まえた対象が跳ねて消える
     this.shake = 0;
+    this.mood = { happy: 0 }; // 捕獲の直後に笑顔になる残り時間（秒）
     this.t = 0;
     this.scaleMul = 1;  // 自動画質のときだけ下げる
     this.bgKey = '';
@@ -55,6 +56,7 @@ export class Renderer2D {
   onEvents(ev, g) {
     for (const e of ev) {
       if (e.type === 'capture') {
+        if (e.items.length) this.mood.happy = 0.9;
         this.fx.push({ kind: 'capture', poly: e.poly, t: 0, life: e.items.length ? 0.75 : 0.35, rich: e.items.length > 0 });
         for (const it of e.items) {
           const col = it.kind === 'mush' ? '#ffcf6b' : it.kind === 'plant' ? '#9cff8a' : it.kind === 'gem' ? MARKS[it.mark].color : it.kind === 'chest' ? '#ffe28a' : '#ff8a8a';
@@ -117,7 +119,13 @@ export class Renderer2D {
     if (g.chest) this.drawChest(ctx, g.chest, t);
     for (const gm of g.gems) if (gm.alive) this.drawGem(ctx, ip(gm), gm.mark, t + gm.id);
     // 回収対象
-    for (const m of g.mush) if (m.alive) this.drawMush(ctx, ip(m), m, t);
+    for (const m of g.mush) {
+      if (!m.alive) continue;
+      const p = ip(m);
+      const dr = Math.hypot(g.red.x - p.x, g.red.y - p.y), db = Math.hypot(g.blue.x - p.x, g.blue.y - p.y);
+      const near = dr < db ? g.red : g.blue;
+      this.drawMush(ctx, p, m, t, { d: Math.min(dr, db), lx: Math.sign(near.x - p.x) });
+    }
     // 敵
     for (const e of g.enemies) if (e.alive) { const p = ip(e); if (e.kind === 'patrol') this.drawBeetle(ctx, p, e.h, t + e.id); else this.drawBurr(ctx, p, e.h, t + e.id); }
     // 捕まえたもの（跳ねて消える）
@@ -129,10 +137,10 @@ export class Renderer2D {
     // 自機
     const blink = g.invulnT > 0 && Math.floor(t * 12) % 2 === 0;
     const power = g.powerT > 0;
-    if (g.phase !== 'miss' || Math.floor(t * 8) % 2) {
-      this.drawRed(ctx, red, g.red, t, power, blink);
-      this.drawBlue(ctx, blue, g.blue, t, power, blink);
-    }
+    this.mood.happy = Math.max(0, this.mood.happy - dt);
+    const face = g.phase === 'miss' || g.phase === 'gameover' ? 'hurt' : this.mood.happy > 0 || g.phase === 'clear' || g.phase === 'complete' ? 'happy' : power ? 'happy' : 'normal';
+    this.drawRed(ctx, red, g.red, t, power, blink && face !== 'hurt', face);
+    this.drawBlue(ctx, blue, g.blue, t, power, blink && face !== 'hurt', face);
     // 粒子・文字
     this.drawParticles(ctx, dt);
     this.drawPops(ctx, dt);
@@ -262,7 +270,7 @@ export class Renderer2D {
     ctx.restore();
   }
 
-  drawPlayerBase(ctx, p, o, t, power, blink, color, dark, shape, mark) {
+  drawPlayerBase(ctx, p, o, t, power, blink, color, dark, shape, mark, face = 'normal') {
     const vx = o.x - o.px, vy = o.y - o.py, moving = Math.hypot(vx, vy) > 1e-4;
     const bob = Math.sin(t * (moving ? 14 : 4) + (shape === 'round' ? 0 : 1.3)) * (moving ? 0.04 : 0.025);
     ctx.save(); ctx.translate(p.x, p.y);
@@ -278,26 +286,48 @@ export class Renderer2D {
     ctx.beginPath();
     if (shape === 'round') ctx.arc(0, 0, 0.42, 0, TAU); else roundRect(ctx, -0.39, -0.39, 0.78, 0.78, 0.2);
     ctx.fill(); ctx.stroke();
-    // 目（進む向きを見る）
+    // 顔（オリジナルのキャラクター: 赤＝アカネ、青＝ソラ）。進む向きを見る・まばたき・笑顔・ミスで目を回す
     const l = Math.hypot(vx, vy) || 1, ex = moving ? (vx / l) * 0.07 : 0, ey = moving ? (vy / l) * 0.05 : 0;
-    ctx.fillStyle = '#fff';
-    for (const s of [-1, 1]) { ctx.beginPath(); ctx.ellipse(s * 0.13 + ex, -0.08 + ey, 0.075, 0.095, 0, 0, TAU); ctx.fill(); }
-    ctx.fillStyle = '#1a1420';
-    for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(s * 0.13 + ex * 1.5, -0.07 + ey * 1.5, 0.04, 0, TAU); ctx.fill(); }
+    const wink = ((t + (shape === 'round' ? 0 : 1.7)) % 3.3) < 0.13; // 3.3 秒ごとにまばたき
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    // ほっぺ
+    ctx.fillStyle = shape === 'round' ? 'rgba(255,190,200,0.55)' : 'rgba(255,200,230,0.5)';
+    for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sd * 0.25 + ex * 0.5, 0.04 + ey * 0.5, 0.07, 0.045, 0, 0, TAU); ctx.fill(); }
+    ctx.strokeStyle = '#1a1420'; ctx.fillStyle = '#1a1420'; ctx.lineWidth = 0.035;
+    if (face === 'hurt') {
+      for (const sd of [-1, 1]) { const cx = sd * 0.13, cy = -0.08; ctx.beginPath(); ctx.moveTo(cx - 0.05, cy - 0.05); ctx.lineTo(cx + 0.05, cy + 0.05); ctx.moveTo(cx + 0.05, cy - 0.05); ctx.lineTo(cx - 0.05, cy + 0.05); ctx.stroke(); }
+      ctx.beginPath(); ctx.moveTo(-0.08, 0.06); for (let i = 1; i <= 4; i++) ctx.lineTo(-0.08 + i * 0.04, 0.06 + (i % 2 ? -0.025 : 0)); ctx.stroke();
+    } else if (face === 'happy') {
+      for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 0.13 + ex, -0.06 + ey, 0.055, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); }
+      ctx.fillStyle = '#5a1020'; ctx.beginPath(); ctx.arc(ex, 0.03 + ey, 0.075, 0, Math.PI); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#ff8a9a'; ctx.beginPath(); ctx.arc(ex, 0.075 + ey, 0.035, Math.PI, 0); ctx.fill();
+    } else {
+      if (wink || blink) { for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sd * 0.13 - 0.05 + ex, -0.07 + ey); ctx.lineTo(sd * 0.13 + 0.05 + ex, -0.07 + ey); ctx.stroke(); } }
+      else {
+        ctx.fillStyle = '#fff';
+        for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sd * 0.13 + ex, -0.08 + ey, 0.075, 0.095, 0, 0, TAU); ctx.fill(); }
+        ctx.fillStyle = '#1a1420';
+        for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 0.13 + ex * 1.5, -0.07 + ey * 1.5, 0.042, 0, TAU); ctx.fill(); }
+        ctx.fillStyle = '#fff';
+        for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 0.13 + ex * 1.5 - 0.015, -0.085 + ey * 1.5, 0.014, 0, TAU); ctx.fill(); }
+      }
+      ctx.beginPath(); ctx.arc(ex, 0.02 + ey, 0.05, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke();
+    }
     // 印（色だけでなく形で見分ける）
-    ctx.fillStyle = 'rgba(255,255,255,0.92)'; ctx.strokeStyle = 'rgba(255,255,255,0.92)';
-    if (mark === 'tri') { ctx.beginPath(); ctx.moveTo(0, 0.08); ctx.lineTo(0.12, 0.29); ctx.lineTo(-0.12, 0.29); ctx.closePath(); ctx.fill(); }
-    else { ctx.lineWidth = 0.05; ctx.beginPath(); ctx.arc(0, 0.2, 0.085, 0, TAU); ctx.stroke(); }
+    ctx.fillStyle = 'rgba(255,255,255,0.95)'; ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+    if (mark === 'tri') { ctx.beginPath(); ctx.moveTo(0, 0.14); ctx.lineTo(0.1, 0.32); ctx.lineTo(-0.1, 0.32); ctx.closePath(); ctx.fill(); }
+    else { ctx.lineWidth = 0.045; ctx.beginPath(); ctx.arc(0, 0.24, 0.07, 0, TAU); ctx.stroke(); }
     // 頭の飾り
     if (shape === 'round') { ctx.fillStyle = '#4fbf5a'; ctx.beginPath(); ctx.ellipse(0.06, -0.47, 0.07, 0.15, 0.6, 0, TAU); ctx.fill(); }
     else { ctx.fillStyle = '#ffe48a'; ctx.beginPath(); ctx.arc(0, -0.45, 0.07, 0, TAU); ctx.fill(); ctx.fillRect(-0.015, -0.45, 0.03, 0.08); }
     ctx.restore();
   }
-  drawRed(ctx, p, o, t, pw, bl) { this.drawPlayerBase(ctx, p, o, t, pw, bl, '#ff5a5f', '#8e1c24', 'round', 'tri'); }
-  drawBlue(ctx, p, o, t, pw, bl) { this.drawPlayerBase(ctx, p, o, t, pw, bl, '#4aa8ff', '#13417e', 'square', 'ring'); }
+  drawRed(ctx, p, o, t, pw, bl, face) { this.drawPlayerBase(ctx, p, o, t, pw, bl, '#ff5a5f', '#8e1c24', 'round', 'tri', face); }
+  drawBlue(ctx, p, o, t, pw, bl, face) { this.drawPlayerBase(ctx, p, o, t, pw, bl, '#4aa8ff', '#13417e', 'square', 'ring', face); }
 
-  drawMush(ctx, p, m, t) {
-    const hop = Math.abs(Math.sin(t * 3.2 + m.id * 1.7)) * 0.12;
+  drawMush(ctx, p, m, t, look = { d: 99, lx: 0 }) {
+    const scared = look.d < 2.2;
+    const hop = Math.abs(Math.sin(t * (scared ? 7 : 3.2) + m.id * 1.7)) * (scared ? 0.16 : 0.12);
     const caps = [['#ff6b4a', '#9c2a1a'], ['#ffa94a', '#a5521a'], ['#e85d8c', '#86203f']];
     const [c1, c2] = caps[m.id % 3];
     ctx.save(); ctx.translate(p.x, p.y);
@@ -306,13 +336,24 @@ export class Renderer2D {
     const sq = 1 + (0.12 - hop) * 0.5;
     ctx.scale(sq, 2 - sq);
     ctx.fillStyle = '#fff1d6'; roundRect(ctx, -0.13, -0.05, 0.26, 0.26, 0.09); ctx.fill();
-    ctx.fillStyle = '#2a1a14'; for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(s * 0.055, 0.07, 0.025, 0, TAU); ctx.fill(); }
+    const lx = look.lx * 0.02, wink = ((t * 0.8 + m.id * 0.37) % 2.9) < 0.1;
+    if (scared) {
+      ctx.fillStyle = '#fff'; for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 0.055 + lx, 0.065, 0.04, 0, TAU); ctx.fill(); }
+      ctx.fillStyle = '#2a1a14'; for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 0.055 + lx * 1.6, 0.065, 0.018, 0, TAU); ctx.fill(); }
+      ctx.beginPath(); ctx.ellipse(lx, 0.14, 0.022, 0.03, 0, 0, TAU); ctx.fill();
+    } else if (wink) {
+      ctx.strokeStyle = '#2a1a14'; ctx.lineWidth = 0.018; for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sd * 0.055 - 0.022, 0.07); ctx.lineTo(sd * 0.055 + 0.022, 0.07); ctx.stroke(); }
+    } else {
+      ctx.fillStyle = '#2a1a14'; for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 0.055 + lx, 0.07, 0.026, 0, TAU); ctx.fill(); }
+      ctx.strokeStyle = '#2a1a14'; ctx.lineWidth = 0.014; ctx.beginPath(); ctx.arc(lx, 0.11, 0.022, 0.2, Math.PI - 0.2); ctx.stroke();
+    }
     const gr = ctx.createRadialGradient(-0.08, -0.18, 0.02, 0, -0.06, 0.32);
     gr.addColorStop(0, '#fff'); gr.addColorStop(0.25, c1); gr.addColorStop(1, c2);
     ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(0, -0.06, 0.3, 0.22, 0, Math.PI, 0); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 0.025; ctx.stroke();
     ctx.fillStyle = 'rgba(255,255,255,0.9)';
     for (const [x, y, r] of [[-0.14, -0.13, 0.045], [0.04, -0.2, 0.055], [0.17, -0.1, 0.04]]) { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); }
+    if (scared) { ctx.fillStyle = 'rgba(140,210,255,0.95)'; ctx.beginPath(); ctx.moveTo(0.25, -0.12); ctx.quadraticCurveTo(0.31, -0.02, 0.25, 0.0); ctx.quadraticCurveTo(0.19, -0.02, 0.25, -0.12); ctx.fill(); }
     ctx.restore();
   }
 

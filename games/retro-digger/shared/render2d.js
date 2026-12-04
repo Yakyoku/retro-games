@@ -120,6 +120,9 @@ export function createRenderer2D(canvas) {
     addStamps(g);
     const b = g.board, th = themeRef;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+    // 画面の揺れ（破裂・岩の着地）。周期の違う正弦で、乱数のちらつきにしない
+    let shx = 0, shy = 0;
+    for (const f of g.fx) if (f.kind === 'shake') { const k = 1 - f.t / f.life; shx += Math.sin(t * 91) * f.amp * k * S; shy += Math.sin(t * 73 + 1) * f.amp * k * S; }
     const bg = ctx.createLinearGradient(0, 0, 0, H);
     bg.addColorStop(0, '#0d0a10'); bg.addColorStop(0.5, shade(th.bands[3], -0.78)); bg.addColorStop(1, '#060405');
     ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
@@ -131,6 +134,7 @@ export function createRenderer2D(canvas) {
     // 地表の草・地面の線
     ctx.fillStyle = th.id === 'volcano' ? '#5a2a1a' : th.id === 'crystal' ? '#3e5ab0' : '#5fae3a';
     ctx.fillRect(ox, oy + skyH + S * 0.92, b.cols * S, S * 0.12);
+    ctx.translate(Math.round(shx), Math.round(shy));
     // 土
     ctx.drawImage(dirt, ox, oy + skyH + S);
     ctx.drawImage(rim, ox, oy + skyH + S * 0.5);
@@ -216,12 +220,17 @@ export function createRenderer2D(canvas) {
       const k = p.t / 1.2;
       ctx.globalAlpha = Math.min(1, (1 - k) * 2.5);
       ctx.font = `800 ${Math.round(S * (p.big ? 0.62 : 0.44))}px ui-monospace, "Cascadia Mono", Consolas, monospace`;
-      ctx.lineWidth = S * 0.1; ctx.strokeStyle = '#1a0d05'; ctx.strokeText(p.text, X(p.x), Y(p.y) - S * (0.4 + k * 0.7));
-      ctx.fillStyle = p.big ? '#ffe66b' : '#fff'; ctx.fillText(p.text, X(p.x), Y(p.y) - S * (0.4 + k * 0.7));
+      // 盤の端で文字が切れないよう、横位置を盤の内側に収める
+      const half = ctx.measureText(p.text).width / 2 + S * 0.15;
+      const px = Math.max(ox + half, Math.min(ox + boardRef.cols * S - half, X(p.x)));
+      ctx.lineWidth = S * 0.1; ctx.strokeStyle = '#1a0d05'; ctx.strokeText(p.text, px, Y(p.y) - S * (0.4 + k * 0.7));
+      ctx.fillStyle = p.hit > 1 ? `hsl(${(p.t * 600) % 360}, 95%, 65%)` : p.big ? '#ffe66b' : '#fff'; ctx.fillText(p.text, px, Y(p.y) - S * (0.4 + k * 0.7));
     }
     ctx.globalAlpha = 1;
     // 開始前の待機（敵の目が点滅）＝ drawChaser 内。ステージ名
     if (g.phase === 'ready') banner(b.name, `STAGE ${g.stageIndex + 1}`);
+    if (g.phase === 'clear' && g.phaseT > 0.35 && !g.tut) clearBanner(g.phaseT - 0.35);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
   function banner(main, sub) {
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -229,6 +238,19 @@ export function createRenderer2D(canvas) {
     ctx.fillStyle = 'rgba(8,6,12,0.72)'; rr(ctx, cx - S * 5, cy - S * 1.3, S * 10, S * 2.6, S * 0.5); ctx.fill();
     ctx.fillStyle = '#ffd35a'; ctx.font = `800 ${Math.round(S * 0.5)}px ui-monospace, Consolas, monospace`; ctx.fillText(sub, cx, cy - S * 0.55);
     ctx.fillStyle = '#fff'; ctx.font = `800 ${Math.round(S * 0.75)}px system-ui, "Hiragino Sans", "Noto Sans JP", sans-serif`; ctx.fillText(main, cx, cy + S * 0.35);
+  }
+  // クリア: 文字がはずんで現れ、星が回る
+  function clearBanner(k) {
+    const cx = ox + boardRef.cols * S / 2, cy = oy + skyH + boardRef.rows * S * 0.4;
+    const pop = Math.min(1, k / 0.25); const sc = pop < 1 ? 0.6 + 0.55 * pop : 1 + 0.04 * Math.sin(k * 8);
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(sc, sc);
+    ctx.fillStyle = 'rgba(8,6,12,0.7)'; rr(ctx, -S * 5.4, -S * 1.15, S * 10.8, S * 2.3, S * 0.6); ctx.fill();
+    for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283 + k * 2; ctx.fillStyle = i % 2 ? '#ffd35a' : '#7dffd0'; star(Math.cos(a) * S * 5, Math.sin(a) * S * 1.4, S * 0.22); }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = `900 ${Math.round(S * 1.05)}px ui-monospace, "Cascadia Mono", Consolas, monospace`;
+    ctx.lineWidth = S * 0.16; ctx.strokeStyle = '#5a2a10'; ctx.strokeText('STAGE CLEAR!', 0, 0);
+    ctx.fillStyle = '#ffe66b'; ctx.fillText('STAGE CLEAR!', 0, 0);
+    ctx.restore();
   }
   function drawSkyDeco(th, t) {
     // 地表の小物: 遠くの丘・雲（地表を歩く敵や主人公の背景）
@@ -261,6 +283,18 @@ export function createRenderer2D(canvas) {
   function line(a, b2, c, d) { ctx.beginPath(); ctx.moveTo(a, b2); ctx.lineTo(c, d); ctx.stroke(); }
   function burst(x, y, S, k, type) {
     const col = type === 'fire' ? '#ffb347' : '#7dffd0';
+    const body = type === 'fire' ? '#ff7a3a' : '#5fe0b5';
+    // 白い光の輪
+    ctx.globalAlpha = Math.max(0, 1 - k * 2.2); ctx.strokeStyle = '#fff'; ctx.lineWidth = S * 0.14 * (1 - k);
+    ctx.beginPath(); ctx.arc(x, y, S * (0.4 + k * 1.6), 0, 7); ctx.stroke();
+    // 体のかけら（放物線を描いて飛ぶ）
+    ctx.globalAlpha = 1 - k;
+    for (let i = 0; i < 9; i++) {
+      const a = i / 9 * 6.283 + 0.7; const v = S * (1.6 + (i % 3) * 0.5);
+      const fx = x + Math.cos(a) * v * k, fy = y + Math.sin(a) * v * k + S * 2.2 * k * k;
+      ctx.fillStyle = i % 3 ? body : '#ffffff';
+      ctx.beginPath(); ctx.ellipse(fx, fy, S * 0.14 * (1 - k * 0.5), S * 0.09 * (1 - k * 0.5), a + k * 6, 0, 7); ctx.fill();
+    }
     ctx.globalAlpha = 1 - k;
     for (let i = 0; i < 10; i++) {
       const a = i / 10 * 6.283 + 0.3; const d = S * (0.3 + k * 1.1);
@@ -268,7 +302,7 @@ export function createRenderer2D(canvas) {
       star(x + Math.cos(a) * d, y + Math.sin(a) * d, S * 0.13 * (1 - k * 0.6));
     }
     ctx.fillStyle = '#fff'; ctx.font = `900 ${Math.round(S * 0.55)}px system-ui, "Hiragino Sans", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    if (k < 0.6) ctx.fillText('ポン！', x, y - S * 0.1);
+    if (k < 0.6) { const s = 1 + Math.min(1, k * 8) * 0.35; ctx.save(); ctx.translate(x, y - S * 0.15); ctx.scale(s, s); ctx.lineWidth = S * 0.09; ctx.strokeStyle = '#1a0d05'; ctx.strokeText('ポン！', 0, 0); ctx.fillText('ポン！', 0, 0); ctx.restore(); }
     ctx.globalAlpha = 1;
   }
   function star(x, y, r) { ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283 - 1.57; const rr2 = i % 2 ? r * 0.45 : r; ctx.lineTo(x + Math.cos(a) * rr2, y + Math.sin(a) * rr2); } ctx.closePath(); ctx.fill(); }

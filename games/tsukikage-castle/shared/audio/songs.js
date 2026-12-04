@@ -62,19 +62,24 @@ const each = (pr, fn) => pr.map(fn).join(' ');
 function song(def) {
   const pr = prog(def.prog);
   const B = def.bars;
+  // 前奏（ループの外。introProg の和音で、ベースは刻み・和音は伸ばし・旋律は introLead・太鼓は introDrum）
+  const ipr = def.introProg ? prog(def.introProg) : null;
+  const rest = ipr ? rep('r1', ipr.length) : '';
+  const I = ipr ? { bass: each(ipr, BASS.pulse), pad: (k) => each(ipr, (c) => STAB.long(c, k)), lead: def.introLead || rest, drum: def.introDrum || rest, rest } : { bass: '', pad: () => '', lead: '', drum: '', rest: '' };
+  def = { ...def, intro: undefined };
   const fm = [
-    `t${def.tempo} @${def.bassP ?? P.SLAP_BASS} v${def.bassV ?? 13} q6 ${def.intro || ''} L ` + each(pr, BASS[def.bass]),
-    `@${def.padP ?? P.TOMB_BRASS} v${def.padV ?? 9} q${def.padQ ?? 5} ${def.intro || ''} L ` + each(pr, (c) => STAB[def.stab](c, 1)),
-    `@${def.padP ?? P.TOMB_BRASS} v${def.padV ?? 9} q${def.padQ ?? 5} ${def.intro || ''} L ` + each(pr, (c) => STAB[def.stab](c, 2)),
-    `@${def.counter ? def.counterP ?? P.GHOST_LEAD : P.GHOST_LEAD} v${def.counter ? def.counterV ?? 9 : 6} q7 D4 ${def.intro || ''} L ${def.counter || autoCounter(pr)}`,
+    `t${def.tempo} @${def.bassP ?? P.SLAP_BASS} v${def.bassV ?? 13} q6 ${I.bass} L ` + each(pr, BASS[def.bass]),
+    `@${def.padP ?? P.TOMB_BRASS} v${def.padV ?? 9} q${def.padQ ?? 5} ${I.pad(1)} L ` + each(pr, (c) => STAB[def.stab](c, 1)),
+    `@${def.padP ?? P.TOMB_BRASS} v${def.padV ?? 9} q${def.padQ ?? 5} ${I.pad(2)} L ` + each(pr, (c) => STAB[def.stab](c, 2)),
+    `@${def.counter ? def.counterP ?? P.GHOST_LEAD : P.GHOST_LEAD} v${def.counter ? def.counterV ?? 9 : 6} q7 D4 ${I.rest} L ${def.counter || autoCounter(pr)}`,
   ];
   const psg = [
-    `@${def.leadP ?? 0} v${def.leadV ?? 12} q7 y3 ${def.intro || ''} L ${bars(B)}`, // 旋律に拍子の合った短いエコー
-    def.arp ? `@${def.arpP ?? 1} v${def.arpV ?? 8} q5 ${def.intro || ''} L ` + each(pr, ARP[def.arp]) : null,
+    `@${def.leadP ?? 0} v${def.leadV ?? 12} q7 y3 ${I.lead} L ${bars(B)}`, // 旋律に拍子の合った短いエコー
+    def.arp ? `@${def.arpP ?? 1} v${def.arpV ?? 8} q5 ${I.rest} L ` + each(pr, ARP[def.arp]) : null,
   ];
   const pcm = [
-    def.drum ? `v${def.drumV ?? 12} ${def.intro ? def.intro : ''} L ${drumLine(def.drum, pr.length)}` : null,
-    def.perc ? `v10 ${def.intro || ''} L ${def.perc}` : null,
+    def.drum ? `v${def.drumV ?? 12} ${I.drum} L ${drumLine(def.drum, pr.length)}` : null,
+    def.perc ? `v10 ${I.rest} L ${def.perc}` : null,
   ];
   return compileSong({ id: def.id, title: def.title, tempo: def.tempo, fm, psg, pcm, loopBars: pr.length, barsSrc: B });
 }
@@ -116,9 +121,12 @@ export const SONG_DEFS = {
   stage6: { kind: 'song', id: 'stage6', title: '魔城中枢', tempo: 148, prog: 'Bm G Em F# Bm G C F# Em Bm F# Bm G Em F# F#', bass: 'march', bassP: P.DEEP_BASS, stab: 'half', padP: P.CRYPT_ORGAN, padV: 8, arp: 'wave16', arpV: 6, drum: 'march', drumV: 10,
     bars: ['o5b4o6d4f+4e8d8', 'o6d8o5b8g8b8o6d2', 'o5e8g8b8o6e8d8o5b8g8e8', 'o5f+2a+2', 'o5b4o6d4f+4a8g8', 'o6g8f+8e8d8o5b4g4', 'o5g8o6c8e8g8f+8e8c8o5a+8', 'o5f+2.r4',
       'o6e4.f+8g4e4', 'o6f+4.e8d4o5b4', 'o5a+8o6c+8e8f+8e8c+8o5a+8f+8', 'o5b2o6d2', 'o6d4.e8f+4g4', 'o6e8f+8g8e8o5b4e4', 'o5f+8a+8o6c+8e8f+8e8c+8o5a+8', 'o5f+2a+2'] },
-  boss: { kind: 'song', id: 'boss', title: '魔物の咆哮（ボス）', tempo: 176, prog: 'Cm Cm Db Cm Cm Cm Bbm G', bass: 'gallop', bassP: P.DEEP_BASS, stab: 'off', padP: P.GRIM_STRINGS, padV: 9, arp: null, drum: 'boss', drumV: 12,
-    perc: 'C1 r1 r1 r1 C1 r1 r1 r1',
-    bars: ['o5c4r8c8d+8c8f+8g8', 'o5c4r8c8d+8f8f+8g8', 'o5c+8f8g+8o6c+8c8o5g+8f8c+8', 'o5c4g4o6c4o5g4', 'o6c8o5g8d+8c8o6d+8c8o5g8d+8', 'o6f8d+8c8o5g8o6f+8f8d+8c8', 'o5a+8o6c+8f8c+8o5a+4f4', 'o5b4d4f4g4'] },
+  // ボス: 2 小節の前奏（属和音の上で駆け上がる）→ A（ハ短調 8 小節）→ B（全音上のニ短調へ転調して緊張を上げる 8 小節）→ A へ戻る
+  boss: { kind: 'song', id: 'boss', title: '魔物の咆哮（ボス）', tempo: 176, prog: 'Cm Cm Db Cm Cm Cm Bbm G Dm Dm Eb Dm Dm Dm Cm A', bass: 'gallop', bassP: P.DEEP_BASS, stab: 'off', padP: P.GRIM_STRINGS, padV: 9, arp: null, drum: 'boss', drumV: 12,
+    introProg: 'G G', introLead: 'o4g8b8o5d8g8b8o6d8g8b8 o6d2.r4', introDrum: 'l8 K r K r K r K r l16 S S S S T T T T S S S S C8 r8',
+    perc: 'C1 r1 r1 r1 C1 r1 r1 r1 C1 r1 r1 r1 C1 r1 C1 r1',
+    bars: ['o5c4r8c8d+8c8f+8g8', 'o5c4r8c8d+8f8f+8g8', 'o5c+8f8g+8o6c+8c8o5g+8f8c+8', 'o5c4g4o6c4o5g4', 'o6c8o5g8d+8c8o6d+8c8o5g8d+8', 'o6f8d+8c8o5g8o6f+8f8d+8c8', 'o5a+8o6c+8f8c+8o5a+4f4', 'o5b4d4f4g4',
+      'o5d8f8a8o6d8c8o5a8f8a8', 'o6d4f4e8d8c8o5a8', 'o5a+8o6d+8g8d+8o5a+4g4', 'o6d4a4o7d4o6a4', 'o6f8e8d8a8f8d8o5a8o6d8', 'o6g8f8e8d8c+8d8e8f8', 'o6g8d+8c8o5g8o6c8d+8g8d+8', 'o6c+4e4a4o7c+4'] },
   lastboss: { kind: 'song', id: 'lastboss', title: '魔城の主', tempo: 160, prog: 'Em C Em C Am B Em B C D Bm Em Am F# B B', bass: 'gallop', bassP: P.DEEP_BASS, stab: 'push', padP: P.GRIM_STRINGS, padV: 9, arp: 'up16', arpV: 5, drum: 'boss', drumV: 12,
     counterP: P.FUZZ_LEAD, counterV: 8,
     counter: 'o4 e8g8b8>e8d+8e8<b8g8 >c8<g8e8g8>c4e4 e8f+8g8b8a8g8f+8e8 e8d8c8<g8>c4<g4 a8>c8e8a8g8e8c8e8 <d+8f+8b8>d+8f+4d+4 e4.f+8g4b4 a4g4f+4d+4 g4.f+8e4c4 f+4.e8d4<a4 b8>d8f+8b8a8f+8d8<b8 >e2.r4 c8e8a8>c8<b8a8e8c8 c+8e8f+8a+8>c+4<a+4 b4a4g4f+4 d+2f+4b4',

@@ -67,7 +67,7 @@ export class World {
     for (const [k, mat] of [['flesh', this.M.flesh], ['teal', this.M.fleshTeal], ['bone', this.M.bone]]) { const im = new THREE.InstancedMesh(tg, mat, 600); im.count = 0; im.frustumCulled = false; this.field.add(im); this.tendrils[k] = im; }
     this._m4 = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._v = new THREE.Vector3(); this._s = new THREE.Vector3(); this._d = new THREE.Vector3(); this._X = new THREE.Vector3(1, 0, 0);
     // 自機など
-    this.player = buildPlayer(); this.field.add(this.player.obj);
+    this.player = buildPlayer(); this.player.obj.scale.setScalar(1.15); /* 主役が小さく沈まないよう一回り大きく（当たり判定は変えない） */ this.field.add(this.player.obj);
     this.pod = buildPod(); this.field.add(this.pod.obj);
     this.bits = [buildBit(), buildBit()]; for (const b of this.bits) this.field.add(b.obj);
     this.enemyObjs = new Map(); this.itemObjs = new Map(); this.burstObjs = []; this.ghosts = []; this.muzzles = []; this.lastAlive = true;

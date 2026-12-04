@@ -52,7 +52,7 @@ export class DomUI {
     }).join('');
     const pad = app.input.padNames();
     this.panel.innerHTML = `
-      ${def.id === 'title' ? `<div class="logo"><span class="dot r"></span><span class="dot b"></span></div>` : ''}
+      ${def.id === 'title' ? `<div class="logo"><span class="who"><span class="dot r"></span><b>アカネ</b></span><span class="who"><span class="dot b"></span><b>ソラ</b></span></div>` : ''}
       <h1>${ruby(def.title)}</h1>${def.sub ? `<p class="sub">${ruby(def.sub)}</p>` : ''}
       ${def.lines ? `<div class="lines">${def.lines.map((l) => `<p>${ruby(l)}</p>`).join('')}</div>` : ''}
       <ul class="items">${items}</ul>

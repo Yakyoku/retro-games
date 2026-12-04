@@ -81,9 +81,12 @@ function drawArc(c) {
     plate(c, mir([3, -10.4, 5.2, -10.4, 5.2, -9, 3, -9], s), PAL.goldDk, { bev: 0.2, out: 0.25 });
     nozzle(c, s * 6.6, 5.6, 1, 1.5);
   }
-  plate(c, circlePts(0, 0, 4.2, 4.2, 8, TAU / 16), PAL.gold, { bev: 0.5, spec: 0.3, specA: 0.7 });
-  c.fillStyle = OUT; c.beginPath(); c.arc(0, 0, 2.5, 0, TAU); c.fill();
-  c.fillStyle = rad(c, -0.5, -0.5, 0, 2.2, ['#ffffff', '#ffe9a0', '#c8801c']); c.beginPath(); c.arc(0, 0, 2, 0, TAU); c.fill();
+  // 丸い頭と顔の窓（目は actors.js が毎フレーム描く: 自機を見る・まばたき・表情）
+  plate(c, circlePts(0, 0, 6.3, 6, 14, TAU / 28), PAL.gold, { bev: 0.6, spec: 0.35, specA: 0.75 });
+  for (const s of [-1, 1]) { plate(c, mir([4.4, -5.6, 6.2, -8.4, 5.6, -4.2], s), PAL.gold, { bev: 0.25, out: 0.3 }); lamp(c, s * 6.1, -8.3, 0.55, 'rgba(255,240,170,1)'); } // 触角
+  c.fillStyle = OUT; c.beginPath(); c.ellipse(0, -0.2, 4.9, 3.5, 0, 0, TAU); c.fill();
+  c.fillStyle = lin(c, 0, -3.4, 0, 3.2, [[0, '#0d2340'], [1, '#06101f']]); c.beginPath(); c.ellipse(0, -0.2, 4.45, 3.05, 0, 0, TAU); c.fill();
+  c.strokeStyle = 'rgba(160,220,255,.35)'; c.lineWidth = 0.3; c.beginPath(); c.ellipse(0, -0.2, 4.1, 2.7, 0, Math.PI * 1.1, Math.PI * 1.75); c.stroke();
 }
 function drawArcRing(c) {
   for (let k = 0; k < 3; k++) {

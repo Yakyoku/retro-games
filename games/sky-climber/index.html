@@ -132,6 +132,8 @@
   #stage-load i { width:46px; height:46px; margin:0 auto; border-radius:50%; border:5px solid rgba(255,255,255,.25); border-top-color:#ffd45a; } @keyframes slspin { to { transform:rotate(360deg); } }
   #hz-ind i { position:absolute; top:calc(84px + var(--sat)); transform:translateX(-50%); font-style:normal; font-weight:900; font-size:22px; color:#fff; background:#e8431a; border:2px solid #fff; border-radius:12px; padding:2px 10px 0; box-shadow:0 4px 16px rgba(0,0,0,.5); animation:hzp .45s ease-in-out infinite alternate; white-space:nowrap; }
   #hz-ind i.fall { background:#b3160a; } @keyframes hzp { from { transform:translateX(-50%) translateY(0); } to { transform:translateX(-50%) translateY(8px); } }
+  #split-pop { position:absolute; left:50%; top:24%; transform:translateX(-50%); white-space:nowrap; font-weight:900; font-size:clamp(15px,1.7vw,22px); color:#14203a; background:#7be08a; border-radius:999px; padding:4px 16px 3px; opacity:0; box-shadow:0 4px 16px rgba(0,0,0,.4); pointer-events:none; }
+  #split-pop.slow { background:#ffb35a; } #split-pop.show { animation:splitpop 2.6s ease forwards; } @keyframes splitpop { 0% { opacity:0; } 10% { opacity:1; } 80% { opacity:1; } 100% { opacity:0; } }
   #combo-pop.show { animation:pop 1s ease forwards; } @keyframes pop { 0% { opacity:0; top:18%; } 20% { opacity:1; top:16%; } 100% { opacity:0; top:13%; } }
   .hint { position:absolute; left:50%; bottom:calc(14px + var(--sab)); transform:translateX(-50%); font-size:13px; color:#dbe6f3; background:rgba(6,12,24,.6); border-radius:99px; padding:6px 14px; white-space:nowrap; }
   body.touch .hint { display:none; }
@@ -239,6 +241,7 @@
   <div id="prog"><div id="hud-prog"></div></div>
   <div id="banner"><b></b><span></span></div>
   <div id="combo-pop"></div>
+  <div id="split-pop"></div>
   <div id="hz-ind"></div>
   <div id="coach" hidden><i></i><b></b><span></span></div>
   <div class="hint"><b style="color:#6fc3ff">●左手の行き先</b> <b style="color:#ffab57">●右手の行き先</b>　｜　左手 W/A/S/D・右手 矢印　｜　ゲームパッド: 左右スティック　｜　Esc 一時停止</div>

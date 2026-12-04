@@ -222,6 +222,7 @@ class App {
   }
   beginGameNow(g, practice = false) {
     this.game = g; this.practice = practice; this.attract = null;
+    this.splits = {};
     this.reloadStageVisual();
     this.prevPose = this.capture(); this.curPose = this.capture();
     this.acc = 0; this.paused = false; this.sinceHit = 9; this.idle = 0; this.ganbare = false; this.resumeGuard = 0;
@@ -297,7 +298,7 @@ class App {
   recordGoals(g) {
     const r = this.goalsFor(g), n = r.got.filter(Boolean).length, st = (this.progress.stars = this.progress.stars || {}), prev = st[g.def.id] || { stars: 0, time: null };
     const isNew = n > prev.stars, faster = prev.time == null || g.time < prev.time;
-    st[g.def.id] = { stars: Math.max(prev.stars, n), time: faster ? Math.round(g.time) : prev.time };
+    st[g.def.id] = { stars: Math.max(prev.stars, n), time: faster ? Math.round(g.time) : prev.time, splits: faster ? { ...(this.splits || {}) } : prev.splits };
     return { ...r, n, isNew, faster, prevTime: prev.time };
   }
   fillResult(g, practice) {
@@ -427,7 +428,7 @@ class App {
         case 'mantle': A.play('yoisho'); break;
         case 'clear': this.banner('屋上到達！', `+${RULES.clearBonus} 点`); this.onClear(); break;
         case 'gameover': this.banner('ゲームオーバー', ''); this.onGameOver(); break;
-        case 'meter': if (e.m % 10 === 0) A.play('floor'); break;
+        case 'meter': if (e.m % 10 === 0) A.play('floor'); this.splitAt(g, e.m); break;
       }
     }
     // 音へ状況を伝える: 高度（環境音・曲の層）、片手・危険（緊張の層・心拍）、近くの大型障害とヘリ（ループ音の大きさ）
@@ -438,6 +439,10 @@ class App {
   }
   haptic(side, i, ms) { if (this.vr) this.xr.pulse(side, i, ms); }
   toastOnce(msg, key) { if (this.toasted === key) return; this.toasted = key; this.toast(msg); setTimeout(() => { if (this.toasted === key) this.toasted = null; }, 6000); }
+  /* 自己ベストとのタイム差: 5m ごとの通過時刻を覚え、最速のときの通過時刻と比べて見せる（練習壁は対象外） */
+  splitAt(g, m) { if (this.practice || !this.splits || m % 5 || m <= 0 || this.splits[m] != null) return; const t = Math.round(g.time * 10) / 10; this.splits[m] = t;
+    const best = this.progress.stars?.[g.def.id]?.splits?.[m]; if (best == null) return; const d = Math.round((t - best) * 10) / 10, el = $('#split-pop');
+    el.textContent = `${m}m  自己ベストより ${Math.abs(d).toFixed(1)} 秒 ${d <= 0 ? 'はやい' : 'おそい'}`; el.classList.toggle('slow', d > 0); el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }
   popCombo(e) { const el = $('#combo-pop'); el.textContent = `コンボ ×${e.n}  +${e.pts}`; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }
   // 上から来る落下物の目印: その列の画面上の位置に「▼ 上から！」を出す（投げる住人が画面の外でも気づける）
   /* 練習壁の案内: 読まなくても、1 手ずつやってみて覚えられるように（通常画面のみ） */

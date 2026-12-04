@@ -11,6 +11,9 @@ export const SFX = {
   laserA: fm(3, [[0, 'on', 70, 15, 0.3, 30], [4, 'on', 74, 14, 0.3, -60], [12, 'off']], 24),
   crawlHit: pcm(1, [[0, 'pcm', 'hat', -5, 0.4]], 6),
   charge: fm(2, [[0, 'on', 55, 16, 0.22, 26], [70, 'off']], 72),
+  chargeStep3: fm(5, [[0, 'on', 82, 17, 0.2, 0], [4, 'off']], 10),
+  chargeStep4: fm(5, [[0, 'on', 87, 17, 0.22, 0], [4, 'off']], 10),
+  chargeStep5: fm(5, [[0, 'on', 92, 17, 0.25, 0], [3, 'on', 99, 17, 0.2, 0], [7, 'off']], 12),
   chargeFull: fm(5, [[0, 'on', 96, 18, 0.35, 0], [6, 'on', 103, 18, 0.3, 0], [14, 'off']], 30),
   burst: fm(6, [[0, 'on', 48, 15, 0.6, -30], [2, 'on', 60, 14, 0.55, -50], [18, 'off']], 50),
   burstHit: pcm(4, [[0, 'pcm', 'crunch', -2, 0.8]], 30),
@@ -43,7 +46,7 @@ export const SFX = {
 };
 export const SFX_LABEL = {
   shot: '通常弾', laserC: '青: 貫く槍（LANCE）', laserM: '紅: 跳ねる光（RICOCHET）', laserA: '琥珀: 這う光（CRAWLER）', crawlHit: '這う光が着地',
-  charge: '溜め開始', chargeFull: '溜め満タン', burst: '溜め撃ち BLOOM BURST', burstHit: '溜め撃ちが壁に当たる',
+  charge: '溜め開始', chargeStep3: '溜め Lv3', chargeStep4: '溜め Lv4', chargeStep5: '溜め Lv5（最大威力）', chargeFull: '溜め満タン', burst: '溜め撃ち BLOOM BURST', burstHit: '溜め撃ちが壁に当たる',
   podLaunch: 'SEED 切り離し', podRecall: 'SEED 呼び戻し', podAttach: 'SEED 装着', podGet: 'SEED 入手', powerUp: '結晶で強化', speedUp: '加速', bitGet: '僚機 SPORELET 入手',
   hit: '命中', tink: '装甲で弾かれる', block: 'SEED が敵弾を防ぐ', explodeS: '爆発（小）', explodeM: '爆発（中）', explodeL: '爆発（大）', blockBreak: '壁を壊す',
   death: '被弾', deathFm: '被弾（FM）', extend: '残機が増えた', warning: 'ボス接近の警告', warnBeam: '光線の予告', ring: '機雷の炸裂', bossDown: 'ボス撃破', weakOpen: 'ボスの弱点が開いた',

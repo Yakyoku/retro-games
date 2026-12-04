@@ -468,7 +468,7 @@ export class World {
     // 推進器の光（前へ進むほど強く、ちらつく）・溜めの光
     { const v = Math.hypot(this.player.vx || 0, this.player.vy || 0), th = 0.6 + Math.min(1, Math.max(0, (this.player.vx || 0) * 0.08)) + Math.min(0.4, v * 0.03);
       this.engineLight.position.set(px - 1.1, py, 0.4); this.engineLight.intensity = p.alive ? th * (2.2 + Math.sin(this.t * 60) * 0.25) : 0;
-      this.chargeLight.position.set(px + 1.3, py, 0.6); this.chargeLight.intensity = p.alive ? this.chargeVis * this.chargeVis * 9 : 0; }
+      this.chargeLight.position.set(px + 1.3, py, 0.6); this.chargeKick = Math.max(0, (this.chargeKick || 0) - dt * 6); this.chargeLight.intensity = p.alive ? this.chargeVis * this.chargeVis * 9 + this.chargeKick * 5 : 0; }
     for (const f of this.flashLights) { f.t += dt; f.l.intensity = f.i0 * Math.exp(-f.t * 9); }
     // ボスの発射の閃光も周りを照らす
     for (const [mx, my, k, boss] of this.muzzles) if (boss && k > 0.95) this.flashAt(mx, my, 3, 0xff9a70);
@@ -621,8 +621,8 @@ export class World {
         case 'pel': {
           // 速さに沿った残像 2 枚＋撃った直後の小さな閃光
           const c = o.owner === 'p' ? [1.2, 1.8, 2.2] : o.owner === 'pod' ? [1.8, 1.2, 2.4] : [0.9, 2.2, 1.3], r = Math.atan2(o.vy, o.vx);
-          for (let k = 2; k >= 1; k--) sb.add(x - o.vx * 0.011 * k, y - o.vy * 0.011 * k, 0.18, 0.95, 0.26, r, c[0], c[1], c[2], 0.5 / k, 1);
-          sb.add(x, y, 0.2, 0.95, 0.3, r, c[0], c[1], c[2], 1, 1);
+          for (let k = 2; k >= 1; k--) sb.add(x - o.vx * 0.011 * k, y - o.vy * 0.011 * k, 0.18, 1.15, 0.3, r, c[0], c[1], c[2], 0.5 / k, 1);
+          sb.add(x, y, 0.2, 1.15, 0.36, r, c[0], c[1], c[2], 1, 1); // 手触り: 通常弾を少し太く長く
           if (o.t <= 2) sb.add(x - o.vx * 0.02, y, 0.22, 0.9, 0.9, 0, c[0], c[1], c[2], 0.6 * (1 - o.t / 3), 0);
           break; }
         case 'lance': { const len = Math.max(0.2, o.len), cxl = x - o.dir * len / 2; /* 見やすさ: 白い塊にならないよう、青い胴は暗め・細い芯だけ明るく、外のにじみは細く淡く */ sb.add(cxl, o.y, 0.25, len + 0.3, o.w * 1.0, 0, 0.1, 0.62, 1.15, 0.9, 4); sb.add(cxl, o.y, 0.255, len + 0.1, o.w * 0.25, 0, 0.6, 1.15, 1.35, 1, 4); sb.add(cxl, o.y, 0.2, len + 0.6, o.w * 1.8, 0, 0.02, 0.12, 0.26, 0.14, 4); if (!o.stopped) sb.add(x, o.y, 0.26, o.w * 2.2, o.w * 2.2, 0, 0.25, 0.8, 1.1, 0.7, 0); break; }
@@ -687,6 +687,7 @@ export class World {
       if (ev.k === 'boom') { this.parts.boom(ev.x, ev.y, ev.s, ev.c === 'big' ? [1.4, 1.2, 1.6] : c, this.lite); if (ev.s >= 0.7) this.flashAt(ev.x, ev.y, 3 + ev.s * 5, new THREE.Color(c[0], c[1], c[2]).lerp(new THREE.Color(1, 0.85, 0.6), 0.5)); }
       else if (ev.k === 'spark') this.parts.spark(ev.x, ev.y, ev.s, c);
       else if (ev.k === 'weakopen') { for (let k = 0; k < 2; k++) this.parts.spawn({ x: ev.x, y: ev.y, z: 0.3, vx: 0, vy: 0, vz: 0, life: 0.45 + k * 0.15, t: 0, w: 1.2 + k * 0.8, h: 0, r: 2.2, g: 1.9, b: 0.9, sh: 2, drag: 1, grow: 3.2 }); this.flashAt(ev.x, ev.y, 6, 0xffe2a0); } // 弱点が開いた: 金色の輪が広がり、周りを照らす
+      else if (ev.k === 'chargestep') { const lv = ev.s, full = lv >= 5; this.parts.spawn({ x: ev.x, y: ev.y, z: 0.3, vx: 0, vy: 0, vz: 0, life: full ? 0.4 : 0.25, t: 0, w: 0.8 + lv * 0.25, h: 0, r: full ? 1.6 : 0.4, g: full ? 1.9 : 1.3, b: 2.2, sh: 2, drag: 1, grow: full ? 2.6 : 1.8 }); this.chargeKick = full ? 0.6 : 0.45; } // 溜めの段階が上がった: 機首に光の輪
       else if (ev.k === 'pickup') { for (let k = 0; k < 3; k++) this.parts.spawn({ x: ev.x, y: ev.y, z: 0.2, vx: 0, vy: 0, vz: 0, life: 0.35 + k * 0.1, t: 0, w: 0.6 + k * 0.45, h: 0, r: c[0] * 1.2, g: c[1] * 1.2, b: c[2] * 1.2, sh: 2, drag: 1, grow: 1.6 } /* 見やすさ: 取った光の輪が自機を隠さない大きさ */); }
     }
   }

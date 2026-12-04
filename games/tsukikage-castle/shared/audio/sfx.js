@@ -15,9 +15,17 @@ export const SFX = {
   throwAxe: fm(2, [[0, 'on', 64, P.SFX_THROW, 0.4, 30], [5, 'on', 68, P.SFX_THROW, 0.34, -30], [12, 'off']], 18),
   throwTorch: fm(2, [[0, 'on', 52, P.SFX_THROW, 0.45, 20], [10, 'off']], 18),
   burn: pcm(1, [[0, 'pcm', 'noise', 4, 0.45]], 30),
+  whoosh: pcm(1, [[0, 'pcm', 'noise', 14, 0.22]], 8), // 投擲の風切り（重ね用）
+  clinkSq: sq(1, [[0, 'on', 103, 0, 0.18, 0], [2, 'off']], 4), // 弾かれた金属の余韻
   clink: fm(1, [[0, 'on', 96, P.SFX_CLANG, 0.25, 0], [3, 'off']], 8),
   // 命中・撃破
   hit: fm(3, [[0, 'on', 84, P.SFX_CLANG, 0.38, -40], [4, 'off']], 10),
+  hitBody: pcm(2, [[0, 'pcm', 'tom', 5, 0.35]], 8), // 命中の肉の手応え（打撃層）
+  hitSq: sq(1, [[0, 'on', 100, 0, 0.16, -120], [3, 'off']], 5), // 命中の高いきらめき（金属層）
+  killBody: fm(3, [[0, 'on', 40, P.SFX_THUD, 0.5, -14], [10, 'off']], 20), // 撃破の低い胴鳴り（余韻層）
+  bossHitBody: pcm(3, [[0, 'pcm', 'crunch', -5, 0.5]], 14),
+  bossHitRing: sq(2, [[0, 'on', 91, 0, 0.2, -30], [6, 'off']], 10),
+  bossWeakRing: pcm(4, [[0, 'pcm', 'ring', 4, 0.5]], 30),
   kill: pcm(4, [[0, 'pcm', 'crunch', 0, 0.75]], 30),
   killSq: sq(3, [[0, 'on', 76, 1, 0.5, -60], [16, 'off']], 24),
   bossHit: fm(3, [[0, 'on', 72, P.SFX_CLANG, 0.44, -30], [5, 'off']], 12),
@@ -47,6 +55,7 @@ export const SFX = {
   splash: pcm(2, [[0, 'pcm', 'noise', 7, 0.5]], 24),
   feather: fm(3, [[0, 'on', 90, P.SFX_THROW, 0.32, -40], [6, 'off']], 12),
   thud: fm(5, [[0, 'on', 36, P.SFX_THUD, 0.75, -10], [16, 'off']], 30),
+  thudRumble: pcm(4, [[0, 'pcm', 'rumble', 3, 0.5]], 40),
   thudSoft: fm(1, [[0, 'on', 43, P.SFX_THUD, 0.4, -10], [8, 'off']], 16),
   jet: pcm(2, [[0, 'pcm', 'noise', -3, 0.5]], 40),
   // ボス
@@ -63,15 +72,16 @@ export const SFX = {
   pause: sq(3, [[0, 'on', 88, 3, 0.35, 0], [6, 'on', 76, 3, 0.35, 0], [14, 'off']], 20),
 };
 
-// ゲームの出来事 → 音。throttle: 同じ音を続けて鳴らさない最短間隔（ms）。
+// 命中・撃破・投擲・着弾は 2〜3 層（打撃＝FM／余韻・肉＝PCM／金属のきらめき＝矩形波）を別の音源枠で同時に鳴らす。
+// ゲームの出来事 → 音。by は 1 つの音か音の配列を返す。throttle: 同じ音を続けて鳴らさない最短間隔（ms）。
 // origin: 'arcade' = 当時のアクションゲームでも鳴るのが普通の出来事 / 'added' = 本作で追加した出来事の音（AUDIO_REFERENCE.md に記録）
 export const AUDIO_EVENTS = {
-  fire: { by: (e) => ({ lance: 'throwLance', dagger: 'throwDagger', axe: 'throwAxe', torch: 'throwTorch' })[e.weapon], throttle: 40, origin: 'arcade' },
+  fire: { by: (e) => [({ lance: 'throwLance', dagger: 'throwDagger', axe: 'throwAxe', torch: 'throwTorch' })[e.weapon], 'whoosh'], throttle: 40, origin: 'arcade' },
   burn: { sfx: ['burn'], throttle: 120, origin: 'arcade' },
-  clink: { sfx: ['clink'], throttle: 60, origin: 'arcade' },
-  enemyHit: { sfx: ['hit'], throttle: 50, origin: 'arcade' },
-  enemyDie: { sfx: ['kill', 'killSq'], throttle: 40, origin: 'arcade' },
-  bossHit: { by: (e) => (e.weak ? 'bossWeak' : 'bossHit'), throttle: 60, origin: 'arcade' },
+  clink: { sfx: ['clink', 'clinkSq'], throttle: 60, origin: 'arcade' },
+  enemyHit: { sfx: ['hit', 'hitBody', 'hitSq'], throttle: 50, origin: 'arcade' },
+  enemyDie: { sfx: ['kill', 'killSq', 'killBody'], throttle: 40, origin: 'arcade' },
+  bossHit: { by: (e) => (e.weak ? ['bossWeak', 'bossHitBody', 'bossWeakRing'] : ['bossHit', 'bossHitBody', 'bossHitRing']), throttle: 60, origin: 'arcade' },
   bossDie: { sfx: ['bossBoom'], origin: 'arcade' },
   armorBreak: { sfx: ['armorBreak', 'armorCrunch', 'hurtSq'], origin: 'arcade' },
   death: { by: (e) => (e.cause === 'pit' || e.cause === 'lava' || e.cause === 'water' ? 'pitFall' : null), origin: 'arcade' },
@@ -85,7 +95,7 @@ export const AUDIO_EVENTS = {
   casterAppear: { sfx: ['appear'], throttle: 150, origin: 'arcade' },
   eShot: { by: (e) => ({ bone: 'bone', orb: 'orb', fan: 'orb', ring: 'zapBig', fireball: 'fireball', flame: 'fireball', water: 'water', feather: 'feather', pillar: 'zapBig', beam: 'zapBig' })[e.kind], throttle: 70, origin: 'arcade' },
   splash: { sfx: ['splash'], throttle: 120, origin: 'added' },
-  thud: { by: (e) => (e.soft ? 'thudSoft' : 'thud'), throttle: 80, origin: 'arcade' },
+  thud: { by: (e) => (e.soft ? 'thudSoft' : ['thud', 'thudRumble']), throttle: 80, origin: 'arcade' },
   jet: { sfx: ['jet'], throttle: 300, origin: 'added' },
   bossWarn: { sfx: ['warn'], throttle: 150, origin: 'added' },
   bossRoar: { sfx: ['roar'], throttle: 300, origin: 'arcade' },

@@ -183,6 +183,18 @@ export function drawChaser(ctx, x, y, S, st, t) {
         ctx.fillStyle = PAL.ink; circ(ctx, cx + st.look[0] * 0.035, ey + st.look[1] * 0.035, pr); ctx.fill();
         ctx.fillStyle = '#fff'; circ(ctx, cx + st.look[0] * 0.035 + 0.015, ey + st.look[1] * 0.035 - 0.02, 0.014); ctx.fill();
       }
+      // 膨らむと困り眉（内側の端が上がる）、破裂直前は「> <」の目でぎゅっ（眉の内側が下がる）
+      if (amt > 0.25) {
+        const sq = amt >= 0.85, by = ey - er - 0.05;
+        const ix = cx - s * 0.06, ox = cx + s * 0.06; // 内側（顔の中心より）と外側
+        ctx.strokeStyle = PAL.ink; ctx.lineWidth = 0.03; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(ix, by + (sq ? 0.03 : -0.03)); ctx.lineTo(ox, by + (sq ? -0.02 : 0.02)); ctx.stroke();
+      }
+      if (amt >= 0.85) {
+        ctx.fillStyle = PAL.chaser; ell(ctx, cx, ey, er * 0.95, er * 1.05); ctx.fill();
+        ctx.strokeStyle = PAL.ink; ctx.lineWidth = 0.035; ctx.lineJoin = 'round';
+        ctx.beginPath(); ctx.moveTo(cx + s * 0.05, ey - 0.05); ctx.lineTo(cx - s * 0.04, ey); ctx.lineTo(cx + s * 0.05, ey + 0.05); ctx.stroke();
+      }
     }
     ctx.globalAlpha = 1;
   }

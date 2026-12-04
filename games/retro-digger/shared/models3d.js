@@ -23,7 +23,9 @@ export function makeChaser() {
     const w = new THREE.Mesh(sphere(0.15, 24, 18), white); w.scale.set(0.85, 1, 0.55); eg.add(w);
     const p = new THREE.Mesh(sphere(0.065, 16, 12), ink); p.position.set(0, 0, 0.07); eg.add(p);
     const hl = new THREE.Mesh(sphere(0.02, 8, 6), white); hl.position.set(0.025, 0.035, 0.11); eg.add(hl);
-    eyes.push({ g: eg, w, p });
+    // 眉（膨らむと困り眉、破裂直前は「ぎゅっ」）
+    const brow = new THREE.Mesh(G('brow', () => new THREE.CapsuleGeometry(0.018, 0.1, 4, 8)), ink); brow.rotation.z = Math.PI / 2; brow.position.set(0, 0.2, 0.04); brow.visible = false; eg.add(brow);
+    eyes.push({ g: eg, w, p, brow, side: s });
   }
   const cheekM = std(PAL.blush, { roughness: 0.6, transparent: true, opacity: 0.7 });
   const cheeks = [-1, 1].map((s) => { const c = new THREE.Mesh(sphere(0.08, 16, 10), cheekM); c.position.set(s * 0.33, -0.08, 0.36); c.scale.set(1, 0.6, 0.3); body.add(c); return c; });
@@ -68,10 +70,14 @@ export function makeFire() {
     const w = new THREE.Mesh(sphere(0.12, 20, 14), white); w.scale.set(0.9, 1, 0.5); eg.add(w);
     const p = new THREE.Mesh(sphere(0.055, 12, 10), ink); p.position.z = 0.055; eg.add(p);
     const lid = new THREE.Mesh(G('lid', () => new THREE.SphereGeometry(0.125, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2)), dark); lid.rotation.x = -0.5; eg.add(lid);
-    eyes.push({ g: eg, w, p, lid });
+    const brow = new THREE.Mesh(G('fbrow', () => new THREE.BoxGeometry(0.16, 0.035, 0.04)), ink); brow.position.set(0, 0.16, 0.03); eg.add(brow);
+    eyes.push({ g: eg, w, p, lid, brow, side: s });
   }
   const mouthM = std('#4a1408', { emissive: new THREE.Color('#ffcf5a'), emissiveIntensity: 0 });
   const mouth = new THREE.Mesh(G('fmouth', () => new THREE.BoxGeometry(0.46, 0.08, 0.1)), mouthM); mouth.position.set(0, 0.42, 0.6); body.add(mouth);
+  // 歯（溜め・噴射で見える、ギザギザの小さな歯）
+  const teeth = new THREE.Group(); body.add(teeth);
+  for (let i = 0; i < 4; i++) { const tth = new THREE.Mesh(G('tooth', () => new THREE.ConeGeometry(0.035, 0.06, 4)), std('#fff8e8', { roughness: 0.3 })); tth.rotation.x = Math.PI; tth.position.set(-0.15 + i * 0.1, 0, 0); teeth.add(tth); }
   const cheekM = std('#ff9a7a', { emissive: new THREE.Color('#ffd35a'), emissiveIntensity: 0, transparent: true, opacity: 0.8 });
   const cheeks = [-1, 1].map((s) => { const c = new THREE.Mesh(sphere(0.08, 12, 8), cheekM); c.position.set(s * 0.4, 0.5, 0.45); c.scale.set(1, 0.6, 0.3); body.add(c); return c; });
   const arms = [-1, 1].map((s) => { const a = new THREE.Mesh(sphere(0.1, 12, 10), dark); a.position.set(s * 0.66, 0.4, 0.05); a.scale.set(0.8, 1.1, 0.8); body.add(a); return a; });
@@ -81,7 +87,7 @@ export function makeFire() {
   // 煙（溜めで速くなる）
   const smokeM = new THREE.MeshBasicMaterial({ color: 0xdcd2c8, transparent: true, opacity: 0.5, depthWrite: false });
   const smoke = [0, 1, 2].map(() => { const m = new THREE.Mesh(sphere(0.08, 10, 8), smokeM.clone()); body.add(m); return m; });
-  root.userData = { body, pot, skin, eyes, mouth, mouthM, cheeks, cheekM, arms, feet, sand, chim, smoke, kind: 'fire' };
+  root.userData = { body, pot, skin, eyes, mouth, mouthM, teeth, cheeks, cheekM, arms, feet, sand, chim, smoke, kind: 'fire' };
   root.add(blobShadow());
   return root;
 }
@@ -115,8 +121,14 @@ export function poseEnemy(o, e, amt, recovering, t, look) {
       ey.g.position.set(Math.sign(ey.g.position.x) * 0.2 * s, 0.12 * s, 0.42 * s);
       const blink = e.state === 'wait' && Math.floor(t * 4) % 2 === 0;
       ey.w.scale.y = blink ? 0.12 : 1;
+      // 膨らむほど瞳は目の中心へ（驚いて見開いた顔）。破裂直前（85% 以上）は目をぎゅっとつぶる
+      const squeeze = amt >= 0.85;
       ey.p.scale.setScalar(amt > 0.5 ? 0.55 : 1);
-      ey.p.position.set(look[0] * 0.04, look[1] * 0.04, 0.07);
+      ey.p.position.set(look[0] * 0.04 * (1 - amt), look[1] * 0.04 * (1 - amt), 0.07);
+      if (squeeze) { ey.w.scale.y = 0.14; ey.p.visible = false; } else { ey.p.visible = true; }
+      ey.brow.visible = amt > 0.25;
+      ey.brow.rotation.z = Math.PI / 2 + ey.side * (squeeze ? -0.55 : 0.45); // 困り眉 → ぎゅっ
+      ey.brow.position.y = squeeze ? 0.13 : 0.2;
     }
     u.cheeks.forEach((c, i) => { c.position.set((i ? 1 : -1) * 0.33 * s, -0.08 * s, 0.38 * s); c.scale.set(1 + amt * 1.2, (1 + amt * 1.2) * 0.6, 0.3); });
     u.cheekM.opacity = 0.55 + amt * 0.4;
@@ -143,10 +155,14 @@ export function poseEnemy(o, e, amt, recovering, t, look) {
       ey.g.scale.setScalar(1 + amt * 0.5);
       ey.lid.visible = !amt; ey.lid.rotation.x = charging ? -1.0 : -0.4;
       ey.p.scale.setScalar(amt > 0.5 ? 0.5 : 1);
+      // 眉: 溜め・噴射は怒り眉（内側が下がる）、膨らむと困り眉、ふだんは眠たげに水平
+      ey.brow.rotation.z = charging || breath ? -ey.side * 0.5 : amt ? ey.side * 0.45 : 0;
+      ey.brow.position.y = charging || breath ? 0.12 : amt ? 0.2 : 0.16;
     }
     u.mouth.position.set(0, 0.42 * hs, 0.6 * s);
     u.mouth.scale.set(1 + amt * 0.5, breath ? 2.4 : charging ? 1 + Math.min(1, e.t * 2) : amt ? 1.5 : 0.6, 1);
     u.mouthM.emissiveIntensity = breath ? 2.2 : charging ? 0.8 + 0.8 * Math.sin(t * 30) : 0;
+    u.teeth.visible = charging || breath; u.teeth.position.set(0, 0.42 * hs + 0.04 * u.mouth.scale.y, 0.65 * s);
     u.cheekM.emissiveIntensity = charging || breath ? 0.8 + 0.6 * Math.sin(t * 30) : 0;
     u.cheeks.forEach((c, i) => { c.position.set((i ? 1 : -1) * 0.4 * s, 0.5 * hs, 0.47 * s); });
     u.arms.forEach((a, i) => { a.position.set((i ? 1 : -1) * 0.66 * s, 0.4 * hs + (charging ? 0.1 : 0), 0.05); a.scale.setScalar(1 - amt * 0.4); });

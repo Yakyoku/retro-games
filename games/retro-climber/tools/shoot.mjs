@@ -31,7 +31,7 @@ const SCENES = {
   stage3: { q: '?start=3&debug', run: async (p) => { await waitPlay(p); await p.waitForTimeout(6000); } },
   stage4: { q: '?start=4&debug', run: async (p) => { await waitPlay(p); await p.waitForTimeout(6000); } },
   hammer: { q: '?start=1&debug', run: async (p) => { await waitPlay(p); await p.evaluate(() => { const g = window.__game.run.g; g.player.hammerT = 8; g.player.invT = 99; }); await p.keyboard.press('KeyF'); await p.waitForTimeout(120); } },
-  closeup: { q: '?start=1&debug', w: 1920, h: 1080, dpr: 2, run: async (p) => { await waitPlay(p, 90000); await p.waitForTimeout(8000); }, crop: { x: 0.22, y: 0.06, w: 0.56, h: 0.3 } },
+  closeup: { q: '?start=1&debug', w: 1920, h: 1080, dpr: 2, run: async (p) => { await waitPlay(p, 90000); await p.evaluate(() => window.__game.save.setSetting('camera2d', 'all')); await p.waitForTimeout(8000); }, crop: { x: 0.22, y: 0.06, w: 0.56, h: 0.3 } },
   hero: { q: '?start=1&debug', w: 1920, h: 1080, dpr: 2, run: async (p) => { await waitPlay(p, 90000); await p.evaluate(() => { window.__game.run.g.player.invT = 0; }); await p.waitForTimeout(6000); }, crop: { hero: true, w: 0.2, h: 0.17 } },
   smash: { q: '?start=1&debug', w: 1920, h: 1080, dpr: 2, crop: { hero: true, w: 0.24, h: 0.19 }, run: async (p) => {
     await waitPlay(p, 90000);
@@ -40,6 +40,7 @@ const SCENES = {
       g.barrels.push({ id: 'shot', x, y, plat: 'L0', state: 'roll', dir: 0, speed: 0, spin: 0, ladderSeen: {}, prevRel: 0, jumped: false }); });
     await p.keyboard.down('KeyF'); for (let i = 0; i < 40; i++) { if (await p.evaluate(() => !window.__game.run.g.barrels.some((b) => b.id === 'shot'))) break; await p.waitForTimeout(30); } await p.keyboard.up('KeyF');
     await p.waitForTimeout(60); } },
+  mina: { q: '?start=1&debug', w: 1920, h: 1080, dpr: 2, crop: { target: 'captive', w: 0.16, h: 0.16 }, run: async (p) => { await waitPlay(p, 90000); await p.evaluate(() => window.__game.save.setSetting('camera2d', 'all')); await p.waitForTimeout(5000); } },
   pause: { q: '?start=1', run: async (p) => { await waitPlay(p); await p.keyboard.press('Escape'); await p.waitForTimeout(1500); } },
 };
 const names = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(SCENES);
@@ -54,9 +55,9 @@ for (const n of names) {
   await page.waitForTimeout(3000);
   await s.run(page);
   const vp = page.viewportSize();
-  if (s.crop && s.crop.hero) {
-    // 主人公の画面上の位置を中心に切り出す（カメラが追従しても主人公が真ん中に来る）
-    const c = await page.evaluate(() => { const G = window.__game, h = G.world.hero; const v = h.position.clone(); v.y += 0.5; h.parent.localToWorld(v); v.project(G.cam); return [(v.x + 1) / 2, (1 - v.y) / 2]; });
+  if (s.crop && (s.crop.hero || s.crop.target)) {
+    // 主人公（または救出対象）の画面上の位置を中心に切り出す（カメラが追従しても真ん中に来る）
+    const c = await page.evaluate((tg) => { const G = window.__game, h = tg === 'captive' ? G.world.captive : G.world.hero; const v = h.position.clone(); v.y += 0.5; h.parent.localToWorld(v); v.project(G.cam); return [(v.x + 1) / 2, (1 - v.y) / 2]; }, s.crop.target || 'hero');
     s.crop.x = Math.max(0, Math.min(1 - s.crop.w, c[0] - s.crop.w / 2)); s.crop.y = Math.max(0, Math.min(1 - s.crop.h, c[1] - s.crop.h * 0.55));
   }
   const clip = s.crop ? { x: vp.width * s.crop.x, y: vp.height * s.crop.y, width: vp.width * s.crop.w, height: vp.height * s.crop.h } : undefined;

@@ -468,7 +468,7 @@ export class World {
       this.captive.position.set(c.x, c.y, -0.2);
       const look = (p.x - c.x) > 0 ? 0.6 : -0.6;
       this.captive.rotation.y += (look - this.captive.rotation.y) * (1 - Math.exp(-4 * dt));
-      poseCaptive(this.captive, { state: g.phase === 'clear' || g.phase === 'rescue' || g.phase === 'ending' ? 'happy' : c.state }, dt);
+      poseCaptive(this.captive, { state: g.phase === 'clear' || g.phase === 'rescue' || g.phase === 'ending' ? 'happy' : c.state, yaw: this.captive.rotation.y }, dt);
     }
     // ---- 樽
     for (const b of g.barrels) {

@@ -94,5 +94,14 @@
     "overlay": 0,
     "errors": [],
     "at": "2026-12-04T16:41:49.836Z"
+  },
+  "mina": {
+    "screen": "play",
+    "stage": "girders",
+    "phase": "play",
+    "score": 0,
+    "overlay": 0,
+    "errors": [],
+    "at": "2026-12-04T19:11:40.013Z"
   }
 }

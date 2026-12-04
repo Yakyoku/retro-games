@@ -401,7 +401,7 @@ export function makeCaptive() {
   }
   // 「たすけて！」の吹き出し
   const bub = makeSpeech('たすけて！'); bub.position.set(0.5, 1.25, 0); bub.visible = false; root.add(bub);
-  head.scale.setScalar(1.12);
+  head.scale.setScalar(1.25);   // 顔で表情が伝わるよう大きめに
   root.userData = { body, torso, head, pony, eyes, mouth, smile, oh, arms, legs, bub, t: 0, blink: 1.5 };
   return root;
 }
@@ -424,7 +424,7 @@ export function poseCaptive(m, s, dt) {
     const wave = Math.sin(t * 0.8) > 0.6;
     set(u.arms[0].sh, 0.1, 0, -0.15); set(u.arms[0].el, -0.3, 0, 0);
     set(u.arms[1].sh, wave ? -2.6 : 0.1, 0, wave ? 0.4 + Math.sin(t * 12) * 0.4 : 0.15); set(u.arms[1].el, wave ? -0.3 : -0.3, 0, 0);
-    set(u.head, 0, Math.sin(t * 1.1) * 0.5, 0); u.face = wave ? 'smile' : 'flat';
+    set(u.head, -0.06, -(s.yaw || 0) * 0.85 + Math.sin(t * 1.1) * 0.18, 0); u.face = wave ? 'smile' : 'flat';   // 体は主人公の方へ、顔はこちらへ（表情が見える）
     y = Math.sin(t * 2) * 0.006;
   }
   u.pony.rotation.x = damp(u.pony.rotation.x, 0.3 + Math.sin(t * 6) * 0.15 + y * 2, 8, dt);

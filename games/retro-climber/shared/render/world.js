@@ -347,7 +347,9 @@ export class World {
     const [hx, hy] = this.lerp('hero', alpha, p.x, p.y);
     this.hero.position.set(hx, hy, 0);
     const climbing = p.state === 'climb';
-    const targetYaw = climbing ? Math.PI : p.facing > 0 ? Math.PI / 2 - 0.5 : -(Math.PI / 2 - 0.5);
+    // 止まっているときは顔をこちらへ 3/4 ほど向ける（表情が読める）。走る・跳ぶときは進む向きへ
+    const turn = p.moving || p.state === 'air' ? Math.PI / 2 - 0.5 : 0.62;
+    const targetYaw = climbing ? Math.PI : p.facing > 0 ? turn : -turn;
     let dy = targetYaw - this.hero.rotation.y; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
     this.hero.rotation.y += dy * (1 - Math.exp(-18 * dt));
     if (climbing) this.hero.position.z = LADDER_Z + 0.24;

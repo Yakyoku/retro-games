@@ -68,7 +68,7 @@ a { color: var(--accent); }
 </footer>
 </main>
 <script>
-const SHOTS = { title: 'タイトル', tutorial: 'チュートリアル', stage1: '第1面 鉄骨', stage2: '第2面 搬送設備', stage3: '第3面 昇降機', stage4: '第4面 最上階', hammer: 'ハンマー', pause: 'ポーズ', closeup: '等倍の拡大（キャラクター）' };
+const SHOTS = { title: 'タイトル', tutorial: 'チュートリアル', stage1: '第1面 鉄骨', stage2: '第2面 搬送設備', stage3: '第3面 昇降機', stage4: '第4面 最上階', hammer: 'ハンマー', pause: 'ポーズ', closeup: '等倍の拡大（ゴンザ・ミナ）', hero: '等倍の拡大（テツ）' };
 const col = (s) => (s >= 9 ? 'var(--good)' : s >= 6 ? 'var(--mid)' : 'var(--low)');
 const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 fetch('progress/progress.json', { cache: 'no-store' }).then((r) => r.json()).then((d) => {

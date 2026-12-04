@@ -75,6 +75,15 @@
     "score": 0,
     "overlay": 0,
     "errors": [],
-    "at": "2026-12-04T15:05:00.313Z"
+    "at": "2026-12-04T16:20:07.877Z"
+  },
+  "hero": {
+    "screen": "play",
+    "stage": "girders",
+    "phase": "play",
+    "score": 0,
+    "overlay": 0,
+    "errors": [],
+    "at": "2026-12-04T16:18:15.185Z"
   }
 }

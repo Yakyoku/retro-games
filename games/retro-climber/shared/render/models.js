@@ -72,25 +72,26 @@ export function makeHero() {
   const neck = joint(torso, 0, 0.36, 0.01);
   const head = joint(neck, 0, 0, 0);
   head.add(mesh(sph(0.17), skin, 0, 0, 0, 1, 0.98, 0.96));
-  head.add(mesh(sph(0.058), skin, 0, -0.012, 0.162, 1, 0.92, 1));         // 鼻
+  head.add(mesh(sph(0.058), skin, 0, -0.045, 0.162, 1, 0.92, 1));         // 鼻
   const mous = M('moustache', { color: 0x3a2416, roughness: 0.85 });
   for (const s of [-1, 1]) {
-    const m = mesh(sph(0.05), mous, s * 0.052, -0.066, 0.142, 1.5, 0.62, 0.7); m.rotation.z = s * -0.35; head.add(m);
+    const m = mesh(sph(0.058), mous, s * 0.058, -0.098, 0.138, 1.6, 0.72, 0.75); m.rotation.z = s * -0.38; head.add(m);   // 太い口ひげ（小さく映っても読める）
     head.add(mesh(sph(0.026), skin, s * 0.168, 0, 0, 0.6, 1, 1));          // 耳
   }
   const eyes = [];
   for (const s of [-1, 1]) {
-    const e = joint(head, s * 0.06, 0.042, 0.138);
-    e.add(mesh(sph(0.036, 16, 12), white, 0, 0, 0, 0.85, 1.15, 0.5));
-    const pupil = mesh(sph(0.018, 12, 10), black, 0, 0, 0.014, 1, 1.2, 0.6); e.add(pupil);
-    const brow = mesh(box(0.06, 0.016, 0.02), hair, 0, 0.055, 0.008); brow.rotation.z = s * 0.12; e.add(brow);
+    const e = joint(head, s * 0.062, -0.004, 0.142);   // 目は安全帽のつばより下
+    e.add(mesh(sph(0.046, 16, 12), white, 0, 0, 0, 0.85, 1.18, 0.5));                 // 大きな白目
+    const pupil = mesh(sph(0.026, 12, 10), black, 0, -0.002, 0.016, 1, 1.25, 0.6); e.add(pupil);
+    e.add(mesh(sph(0.008, 8, 6), white, s * -0.006 + 0.004, 0.012, 0.03));            // 瞳の光（生き生きして見える）
+    const brow = mesh(box(0.07, 0.02, 0.02), hair, 0, 0.05, 0.012); brow.rotation.z = s * 0.12; e.add(brow);
     eyes.push({ e, pupil, brow, s });
   }
   head.add(mesh(sph(0.15), hair, 0, 0.0, -0.05, 1.08, 0.75, 0.9));          // 後ろ髪
   // 安全帽
-  const helm = joint(head, 0, 0.035, -0.005);
+  const helm = joint(head, 0, 0.05, -0.012);   // 少し上げて、つばで目が隠れないように
   helm.add(mesh(hemi(0.188), hat, 0, 0, 0, 1, 0.9, 1.02));
-  helm.add(mesh(cyl(0.215, 0.215, 0.022, 32), hat, 0, 0.003, 0.025, 1, 1, 1.12));
+  helm.add(mesh(cyl(0.212, 0.212, 0.022, 32), hat, 0, 0.003, 0.012, 1, 1, 1.04));
   helm.add(mesh(box(0.035, 0.03, 0.3), hat, 0, 0.165, 0, 1, 1, 1));
   const lampM = mesh(cyl(0.03, 0.034, 0.04, 16), lamp, 0, 0.085, 0.178); lampM.rotation.x = Math.PI / 2; helm.add(lampM);
   helm.add(mesh(cyl(0.04, 0.04, 0.02, 16), metal, 0, 0.085, 0.16, 1, 1, 1).rotateX(Math.PI / 2));
@@ -119,6 +120,8 @@ export function makeHero() {
   // 手に持つハンマー
   const hammer = makeHammer(); hammer.visible = false; arms[1].hand.add(hammer); hammer.position.set(0, -0.04, 0.02);
 
+  helm.traverse((o) => { if (o.isMesh) o.castShadow = false; });   // つばの影で顔が暗くならないように
+  head.scale.setScalar(1.15);   // 頭を大きく（当時の作品のように、顔で役割が伝わる比率へ）
   root.userData = { body, hips, torso, neck, head, helm, eyes, arms, legs, hammer, t: 0, squash: 0, lean: 0, blink: 0 };
   return root;
 }
@@ -166,7 +169,7 @@ export function poseHero(h, s, dt) {
     }
     bodyY = run ? Math.abs(Math.sin(ph)) * 0.035 : Math.sin(t * 2.2) * 0.006;
     leanT = run ? 0.14 : 0;
-    set(u.torso, leanT, 0, 0); set(u.head, run ? -0.1 : Math.sin(t * 0.7) * 0.05, run ? 0 : Math.sin(t * 0.45) * 0.25, 0);
+    set(u.torso, leanT, 0, 0); set(u.head, run ? -0.1 : -0.08 + Math.sin(t * 0.7) * 0.04, run ? 0 : -(s.facing || 1) * 0.35 + Math.sin(t * 0.45) * 0.1, 0);   // 待機中は顔をこちらへ向け、少し見上げる
     if (s.landT > 0) { squashT = 1 - s.landT * 1.1; bodyY -= s.landT * 0.12; }
     // ハンマーを振る: 振りかぶり（予備動作）→ 振り下ろし
     if (s.swingT > 0) {
@@ -328,7 +331,11 @@ export function poseGiant(m, s, dt) {
   u.body.position.y = bodyY - crouch;
   u.jaw.rotation.x = damp(u.jaw.rotation.x, jaw, 14, dt);
   for (const b of u.brows) { b.b.rotation.z = damp(b.b.rotation.z, b.s * -0.35 * brow, 10, dt); b.b.position.y = damp(b.b.position.y, 0.27 - brow * 0.03, 10, dt); }
-  for (const e of u.eyes) e.e.scale.y = s.state === 'defeat' ? 0.35 + Math.abs(Math.sin(t * 8)) * 0.6 : 1;
+  u.blink = (u.blink ?? 2) - dt; if (u.blink < 0) u.blink = 2.2 + (Math.sin(t * 5.1) * 0.5 + 0.5) * 3;
+  for (const e of u.eyes) e.e.scale.y = s.state === 'defeat' ? 0.35 + Math.abs(Math.sin(t * 8)) * 0.6 : u.blink < 0.12 ? 0.1 : 1;
+  // 怒ると鼻息で胸と肩がふくらむ
+  const huff = s.mood > 0.5 && s.state === 'idle' ? Math.max(0, Math.sin(t * 6)) * 0.04 : 0;
+  u.torso.scale.set(1 + huff, 1 + huff * 0.6, 1 + huff);
 }
 
 // ================================================================ 救出対象 ミナ
@@ -358,13 +365,19 @@ export function makeCaptive() {
   const pm = mesh(cap(0.06, 0.16), hair, 0, -0.1, -0.05); pm.rotation.x = 0.5; pony.add(pm);
   const eyes = [];
   for (const s of [-1, 1]) {
-    const e = joint(head, s * 0.058, 0.02, 0.135);
-    e.add(mesh(sph(0.036, 16, 12), white, 0, 0, 0, 0.85, 1.2, 0.5));
-    e.add(mesh(sph(0.021, 12, 10), black, 0, -0.004, 0.014, 1, 1.25, 0.6));
+    const e = joint(head, s * 0.06, 0.022, 0.132);
+    e.add(mesh(sph(0.046, 16, 12), white, 0, 0, 0, 0.85, 1.25, 0.5));
+    e.add(mesh(sph(0.03, 12, 10), M('irisG', { color: 0x2a6b4a, roughness: 0.3 }), 0, -0.004, 0.014, 1, 1.25, 0.6));   // 緑の瞳
+    e.add(mesh(sph(0.016, 10, 8), black, 0, -0.004, 0.026, 1, 1.25, 0.5));
+    e.add(mesh(sph(0.009, 8, 6), white, 0.008, 0.014, 0.032));
+    for (const k of [-1, 0, 1]) { const l = mesh(box(0.012, 0.028, 0.006), black, k * 0.02, 0.058, 0.012); l.rotation.z = k * -0.4; e.add(l); }   // まつげ
     eyes.push(e);
     head.add(mesh(sph(0.03, 12, 10), cheek, s * 0.095, -0.045, 0.12, 1, 0.6, 0.5));
   }
-  const mouth = mesh(box(0.05, 0.012, 0.01), black, 0, -0.07, 0.152); head.add(mouth);
+  const mouthM = M('mouthR', { color: 0x8a2030, roughness: 0.5 });
+  const mouth = mesh(box(0.05, 0.012, 0.01), mouthM, 0, -0.07, 0.152); head.add(mouth);                     // ふだん: 小さな口
+  const smile = mesh(G('smile', () => new THREE.TorusGeometry(0.03, 0.008, 6, 14, Math.PI)), mouthM, 0, -0.06, 0.152); smile.rotation.z = Math.PI; smile.visible = false; head.add(smile);   // 笑顔
+  const oh = mesh(sph(0.022, 12, 10), mouthM, 0, -0.075, 0.15, 0.9, 1.25, 0.5); oh.visible = false; head.add(oh);   // 驚き・不安
   const helm = joint(head, 0, 0.04, 0);
   helm.add(mesh(hemi(0.178), hatW, 0, 0, 0, 1, 0.88, 1.02));
   helm.add(mesh(cyl(0.2, 0.2, 0.018, 28), hatW, 0, 0.004, 0.02, 1, 1, 1.1));
@@ -385,7 +398,8 @@ export function makeCaptive() {
   }
   // 「たすけて！」の吹き出し
   const bub = makeSpeech('たすけて！'); bub.position.set(0.5, 1.25, 0); bub.visible = false; root.add(bub);
-  root.userData = { body, torso, head, pony, eyes, mouth, arms, legs, bub, t: 0 };
+  head.scale.setScalar(1.12);
+  root.userData = { body, torso, head, pony, eyes, mouth, smile, oh, arms, legs, bub, t: 0, blink: 1.5 };
   return root;
 }
 
@@ -397,21 +411,25 @@ export function poseCaptive(m, s, dt) {
   if (s.state === 'scared') {
     for (const a of u.arms) { set(a.sh, -2.7, 0, a.s * (0.5 + Math.sin(t * 22) * 0.15), 20); set(a.el, -0.3, 0, 0); }
     set(u.head, 0, Math.sin(t * 18) * 0.15, 0); y = Math.abs(Math.sin(t * 14)) * 0.02;
-    u.mouth.scale.set(0.8, 4, 1);
+    u.face = 'oh';
   } else if (s.state === 'happy') {
     for (const a of u.arms) { set(a.sh, -2.8 + Math.sin(t * 10 + a.s) * 0.3, 0, a.s * 0.6); set(a.el, -0.2, 0, 0); }
     y = Math.abs(Math.sin(t * 7)) * 0.16; set(u.head, -0.1, 0, Math.sin(t * 7) * 0.1);
-    u.mouth.scale.set(1.3, 3, 1);
+    u.face = 'smile';
   } else {
     // 待機: きょろきょろ、時々手を振る
     const wave = Math.sin(t * 0.8) > 0.6;
     set(u.arms[0].sh, 0.1, 0, -0.15); set(u.arms[0].el, -0.3, 0, 0);
     set(u.arms[1].sh, wave ? -2.6 : 0.1, 0, wave ? 0.4 + Math.sin(t * 12) * 0.4 : 0.15); set(u.arms[1].el, wave ? -0.3 : -0.3, 0, 0);
-    set(u.head, 0, Math.sin(t * 1.1) * 0.5, 0); u.mouth.scale.set(1, 1, 1);
+    set(u.head, 0, Math.sin(t * 1.1) * 0.5, 0); u.face = wave ? 'smile' : 'flat';
     y = Math.sin(t * 2) * 0.006;
   }
   u.pony.rotation.x = damp(u.pony.rotation.x, 0.3 + Math.sin(t * 6) * 0.15 + y * 2, 8, dt);
   u.body.position.y = y;
+  u.mouth.visible = u.face === 'flat'; u.smile.visible = u.face === 'smile'; u.oh.visible = u.face === 'oh';
+  // まばたき（驚いているときは目を見開く）
+  u.blink -= dt; if (u.blink < 0) u.blink = 2 + (Math.sin(t * 7.3) * 0.5 + 0.5) * 2.5;
+  for (const e of u.eyes) e.scale.y = u.face === 'oh' ? 1.2 : u.blink < 0.1 ? 0.12 : 1;
 }
 
 // ================================================================ 吹き出し（日本語。キャンバスに描いて板に貼る）

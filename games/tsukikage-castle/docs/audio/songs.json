@@ -6,10 +6,9 @@
   "loopSec": 17.14,
   "bars": 8,
   "tracks": 7,
-  "peak": 0.456,
-  "rmsDb": -17.3,
-  "loops": true,
-  "centroidHz": 5395
+  "peak": 0.499,
+  "rmsDb": -17.9,
+  "loops": true
  },
  {
   "id": "stage1",
@@ -18,10 +17,9 @@
   "loopSec": 25.26,
   "bars": 16,
   "tracks": 6,
-  "peak": 0.582,
-  "rmsDb": -15.1,
-  "loops": true,
-  "centroidHz": 4373
+  "peak": 0.597,
+  "rmsDb": -15.4,
+  "loops": true
  },
  {
   "id": "stage2",
@@ -29,11 +27,10 @@
   "tempo": 136,
   "loopSec": 28.24,
   "bars": 16,
-  "tracks": 6,
-  "peak": 0.496,
-  "rmsDb": -16.1,
-  "loops": true,
-  "centroidHz": 4968
+  "tracks": 7,
+  "peak": 0.528,
+  "rmsDb": -16.6,
+  "loops": true
  },
  {
   "id": "stage3",
@@ -41,11 +38,10 @@
   "tempo": 124,
   "loopSec": 30.97,
   "bars": 16,
-  "tracks": 6,
-  "peak": 0.464,
-  "rmsDb": -16.5,
-  "loops": true,
-  "centroidHz": 4591
+  "tracks": 7,
+  "peak": 0.523,
+  "rmsDb": -16.3,
+  "loops": true
  },
  {
   "id": "stage4",
@@ -53,11 +49,10 @@
   "tempo": 164,
   "loopSec": 23.41,
   "bars": 16,
-  "tracks": 6,
-  "peak": 0.565,
-  "rmsDb": -15,
-  "loops": true,
-  "centroidHz": 4665
+  "tracks": 7,
+  "peak": 0.588,
+  "rmsDb": -15.4,
+  "loops": true
  },
  {
   "id": "stage5",
@@ -66,10 +61,9 @@
   "loopSec": 22.33,
   "bars": 16,
   "tracks": 6,
-  "peak": 0.621,
+  "peak": 0.631,
   "rmsDb": -14,
-  "loops": true,
-  "centroidHz": 4219
+  "loops": true
  },
  {
   "id": "stage6",
@@ -77,23 +71,21 @@
   "tempo": 148,
   "loopSec": 25.95,
   "bars": 16,
-  "tracks": 6,
-  "peak": 0.524,
-  "rmsDb": -15.1,
-  "loops": true,
-  "centroidHz": 5001
+  "tracks": 7,
+  "peak": 0.569,
+  "rmsDb": -15.4,
+  "loops": true
  },
  {
   "id": "boss",
   "title": "魔物の咆哮（ボス）",
   "tempo": 176,
-  "loopSec": 10.91,
-  "bars": 8,
-  "tracks": 6,
-  "peak": 0.592,
-  "rmsDb": -14,
-  "loops": true,
-  "centroidHz": 4275
+  "loopSec": 24.55,
+  "bars": 18,
+  "tracks": 7,
+  "peak": 0.614,
+  "rmsDb": -14.1,
+  "loops": true
  },
  {
   "id": "lastboss",
@@ -102,10 +94,9 @@
   "loopSec": 24,
   "bars": 16,
   "tracks": 7,
-  "peak": 0.603,
-  "rmsDb": -13.9,
-  "loops": true,
-  "centroidHz": 4591
+  "peak": 0.627,
+  "rmsDb": -14.1,
+  "loops": true
  },
  {
   "id": "ending",
@@ -113,11 +104,10 @@
   "tempo": 112,
   "loopSec": 34.29,
   "bars": 16,
-  "tracks": 6,
-  "peak": 0.43,
-  "rmsDb": -16.7,
-  "loops": true,
-  "centroidHz": 5071
+  "tracks": 7,
+  "peak": 0.489,
+  "rmsDb": -17.2,
+  "loops": true
  },
  {
   "id": "start",
@@ -126,10 +116,9 @@
   "loopSec": 2.86,
   "bars": 2,
   "tracks": 5,
-  "peak": 0.58,
-  "rmsDb": -18.1,
-  "loops": false,
-  "centroidHz": 4747
+  "peak": 0.601,
+  "rmsDb": -18.6,
+  "loops": false
  },
  {
   "id": "clear",
@@ -139,9 +128,8 @@
   "bars": 4,
   "tracks": 5,
   "peak": 0.582,
-  "rmsDb": -16.9,
-  "loops": false,
-  "centroidHz": 5080
+  "rmsDb": -17.4,
+  "loops": false
  },
  {
   "id": "death",
@@ -150,10 +138,9 @@
   "loopSec": 3.64,
   "bars": 2,
   "tracks": 4,
-  "peak": 0.456,
-  "rmsDb": -18.7,
-  "loops": false,
-  "centroidHz": 4918
+  "peak": 0.486,
+  "rmsDb": -19.5,
+  "loops": false
  },
  {
   "id": "gameover",
@@ -162,9 +149,8 @@
   "loopSec": 10.91,
   "bars": 4,
   "tracks": 5,
-  "peak": 0.419,
-  "rmsDb": -18.5,
-  "loops": false,
-  "centroidHz": 5117
+  "peak": 0.43,
+  "rmsDb": -19.4,
+  "loops": false
  }
 ]

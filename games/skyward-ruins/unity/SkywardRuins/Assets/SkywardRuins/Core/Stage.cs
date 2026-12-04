@@ -288,6 +288,21 @@ namespace SkywardRuins.Core
                 for (int c = 0; c < cols; c++) { Tile cur = get(c, r); if (cur == Tile.Glyph || cur == Tile.Base || cur == Tile.Ruin || InPlaza(c, r)) continue; set(c, r, cur == Tile.Water ? Tile.Bridge : Tile.Road); }
             }
 
+            // 8) エリアの門：開始地点のすぐ先に、左右 2 本の石柱と途切れ途切れの石の横線（道路・水・橋はまたがない）
+            //    ここを越えると新しい土地、と地表だけで分かるようにする。柱の位置はエリアごとに少しずつ違う
+            {
+                int gr = SeamRows + 3;
+                int gl = 3 + index % 3, grr = cols - 6 - (index % 2);
+                foreach (int gc in new[] { gl, grr })
+                    for (int r = gr - 1; r <= gr + 2; r++) for (int c = gc; c < gc + 3; c++) { Tile cur = get(c, r); if (cur != Tile.Water && cur != Tile.Road && cur != Tile.Bridge) set(c, r, Tile.Ruin); }
+                for (int c = gl + 3; c < grr; c++)
+                {
+                    Tile cur = get(c, gr);
+                    if (cur == Tile.Water || cur == Tile.Road || cur == Tile.Bridge || cur == Tile.Base) continue;
+                    if (Hash(c, gr, seed + 11) > 0.22f) set(c, gr, Tile.Ruin);
+                }
+            }
+
             // ---------- 出現データ ----------
             int nextId = 1;
             Func<int> id = () => nextId++;

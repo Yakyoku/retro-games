@@ -55,12 +55,13 @@ static class Program
             Check(a.events.Count(e => e.IsGround) >= 4, $"area {a.index} ground objs");
             Check(kinds.Contains(SpawnKind.Obelisk), $"area {a.index} obelisk");
             Check(a.events.Select(e => e.id).Distinct().Count() == a.events.Count, $"area {a.index} unique ids");
-            var hist = new int[9]; foreach (var t in a.tiles) hist[t]++;
+            var hist = new int[10]; foreach (var t in a.tiles) hist[t]++;
             Check(hist[(int)Tile.Grass] + hist[(int)Tile.Forest] > a.tiles.Length / 4, $"area {a.index} has land");
             if (a.profile.rivers > 0 || a.profile.lake || a.profile.seaSide != 0) Check(hist[(int)Tile.Water] > 50, $"area {a.index} water");
             if (a.profile.roads > 0) Check(hist[(int)Tile.Road] > 50, $"area {a.index} road");
             if (a.profile.bases > 0) Check(hist[(int)Tile.Base] > 30, $"area {a.index} base");
             if (a.profile.glyph != GlyphShape.None) Check(hist[(int)Tile.Glyph] > 20, $"area {a.index} glyph");
+            Check(hist[(int)Tile.Ruin] > 8, $"area {a.index} ruins {hist[(int)Tile.Ruin]}");
             if (a.profile.fortressTurrets > 0) Check(kinds.Contains(SpawnKind.Fortress), $"area {a.index} fortress");
         }
         Check(names.Count == 16, "distinct names");

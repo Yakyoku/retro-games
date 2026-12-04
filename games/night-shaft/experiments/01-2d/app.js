@@ -303,7 +303,7 @@ function resultScreen() {
   const mins = Math.floor(playTime / 60), secs = Math.floor(playTime % 60);
   showScreen(`<div class="panel"><h2>${last ? '全ステージ達成！' : 'ステージクリア'}</h2><p class="sub">${STAGES[run.stage].name}から脱出しました${last ? '。すべての書類が本部に届きました。' : ''}</p>
     <div class="big">${run.score.toLocaleString()}</div>
-    <table class="tbl"><tr><td>書類</td><td>${game.docsGot} / ${game.docTotal}</td></tr><tr><td>撃破</td><td>${game.kills}</td></tr><tr><td>時間</td><td>${mins}:${String(secs).padStart(2, '0')}</td></tr><tr><td>残機</td><td>${game.lives}</td></tr><tr><td>ハイスコア</td><td>${hi ? '更新！ ' : ''}${save.data.hi.toLocaleString()}</td></tr></table>
+    <table class="tbl"><tr><td>書類</td><td>${game.docsGot} / ${game.docTotal}</td></tr><tr><td>撃破</td><td>${game.kills}</td></tr><tr><td>最大連続撃破</td><td>${game.maxCombo || 0}</td></tr><tr><td>時間</td><td>${mins}:${String(secs).padStart(2, '0')}</td></tr><tr><td>残機</td><td>${game.lives}</td></tr><tr><td>ハイスコア</td><td>${hi ? '更新！ ' : ''}${save.data.hi.toLocaleString()}</td></tr></table>
     <div class="menu" style="margin-top:14px">${last ? mi('quit', 'タイトルへ', { primary: true }) : mi('next', '次のステージへ', { primary: true, sub: STAGES[run.stage + 1].name })}${last ? '' : mi('quit', 'タイトルへ')}</div></div>`, [], { onBack: null });
 }
 handlers.next = () => { run.stage++; startStage(); };
@@ -366,6 +366,7 @@ addEventListener('blur', () => pause());
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); audio.suspend(); } else if (audioStarted) audio.resume(); });
 
 // ---- ループ ----
+let hitStop = 0; // 撃破の瞬間だけ時間を止める（連続撃破ほど長い）
 let last = performance.now(), fpsAcc = 0, fpsN = 0, fps = 0, frameMs = 0;
 function frame(now) {
   requestAnimationFrame(frame);
@@ -376,13 +377,16 @@ function frame(now) {
   if (state === 'play' && game) {
     if (inp.edge.pause) pause();
     else {
-      game.step(dt, inp.held);
-      playTime += dt;
+      // ヒットストップ中はほぼ止める（0.05 倍）。描画と粒子はそのまま動く
+      const sdt = hitStop > 0 ? dt * 0.05 : dt; hitStop = Math.max(0, hitStop - dt);
+      game.step(sdt, inp.held);
+      playTime += sdt;
       if (bgmAt && playTime >= bgmAt && game.phase === 'play') { audio.playBgm('stage'); bgmAt = 0; }
       const evs = game.drainEvents();
       R.onEvents(game, evs);
       playGameEvents(audio, game, evs, { panOf: (x) => (x - game.player.x) / W * 0.8 });
       for (const ev of evs) {
+        if (ev.type === 'kill') hitStop = Math.max(hitStop, 0.05 + Math.min(0.05, ((ev.combo || 1) - 1) * 0.015));
         if (ev.type === 'needDocs') toast(`書類があと ${ev.left} 件：${ev.floors.map((f) => f + 'F').join('・')}`, '', 2.6);
         if (ev.type === 'doc' && ev.got === ev.total) toast('書類をすべて回収！ 1 階の出口へ', 'info', 3);
       }

@@ -8,6 +8,7 @@ import { AudioEngine, playGameEvents, DEFAULT_VOLUME } from '../../shared/audio/
 import { STAGE_SONG } from '../../shared/audio/songs2.js';
 import { Renderer2D } from './render2d.js';
 import { Input2D, PAD_GLYPH } from './input2d.js';
+import { CAST, drawPortrait } from './portraits.js';
 
 installErrorOverlay('NIGHT SHAFT');
 const $ = (s) => document.querySelector(s);
@@ -130,7 +131,7 @@ function titleScreen() {
   showScreen(`
     <div class="title-wrap">
       <div>
-        <h1 class="logo">NIGHT<em>SHAFT</em></h1>
+        <div class="hero-row"><h1 class="logo">NIGHT<em>SHAFT</em></h1><canvas class="hero" data-cast="kite" aria-label="主人公 KITE の立ち絵"></canvas></div>
         <p class="tagline">夜のビルに屋上から潜入せよ。エレベーターとエスカレーターを乗り継ぎ、赤いドアの部屋から機密書類をすべて回収して、1 階の出口から脱出する。</p>
         <div class="made"><b>${NOTICE}</b><small>${DISCLAIMER}</small></div>
       </div>
@@ -140,6 +141,7 @@ function titleScreen() {
           ${mi('select', 'ステージ・難易度を選ぶ', { val: DIFF[S.difficulty].label })}
           ${mi('settings', '設定', { sub: '音量・画質・ヒント' })}
           ${mi('help', '操作方法', { sub: `キーボード／ゲームパッド（${pad.jump}・${pad.fire}）／タッチ` })}
+          ${mi('cast', 'キャラクター', { sub: '主人公 KITE とナイトウォッチ隊' })}
           ${mi('credits', 'クレジット')}
         </div>
         <p class="note">ハイスコア <b>${save.data.hi.toLocaleString()}</b>${save.ok ? '' : '　（この端末では保存できません）'}<br>Meta Quest 3 の VR 版: <a href="https://night-shaft-quest3.netlify.app/" style="color:#7fe0ff">night-shaft-quest3.netlify.app</a></p>
@@ -151,6 +153,19 @@ handlers.select = () => selectScreen();
 handlers.settings = () => settingsScreen(() => (state === 'pause' ? pauseScreen() : titleScreen()));
 handlers.help = () => helpScreen();
 handlers.credits = () => creditsScreen();
+handlers.cast = () => castScreen();
+function castScreen() {
+  showScreen(`<div class="panel cast-panel"><h2>キャラクター</h2><p class="sub">夜のビルで出会う人たち</p>
+    <div class="cast">${CAST.map((c) => `<div class="cast-card"><canvas class="portrait" data-cast="${c.id}"></canvas><p>${c.bio}</p></div>`).join('')}</div>
+    <div class="menu" style="margin-top:12px">${mi('back', '戻る', { primary: true })}</div></div>`, [], { onBack: () => titleScreen() });
+}
+// 立ち絵をゆっくり動かす（呼吸・まばたき・マフラー）
+function animatePortraits(t) {
+  for (const cv of document.querySelectorAll('#screen canvas[data-cast]')) {
+    const e = CAST.find((c) => c.id === cv.dataset.cast);
+    if (e) drawPortrait(cv, e, t, { face: cv.classList.contains('hero') ? -1 : 1, plate: !cv.classList.contains('hero') });
+  }
+}
 
 function startDemo() {
   demo = new Game({ stageIndex: 1, difficulty: 'normal', invincible: true });
@@ -384,6 +399,7 @@ function frame(now) {
   R.steps.length = 0;
   if (g) R.draw(g, now / 1000, state === 'play' ? dt : (state === 'title' ? dt : 0));
   if (state === 'play' && game) for (const st of R.steps) { const dy = Math.abs(st.y - game.player.y); if (dy < 0.6 && (st.player || Math.abs(st.x - game.player.x) < 7)) audio.step(st.gain, st.player ? 0 : (st.x - game.player.x) / 10); }
+  if (state !== 'play' && Math.floor(now / 33) !== animatePortraits.last) { animatePortraits.last = Math.floor(now / 33); animatePortraits(now / 1000); }
   if (state === 'play' || state === 'pause') updateHud(dt);
   frameMs = performance.now() - t0;
   fpsAcc += dt; fpsN++;

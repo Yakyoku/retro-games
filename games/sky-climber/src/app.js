@@ -520,7 +520,14 @@ class App {
       const world = local.clone().add(V(rx, ry, rz));
       this.lastCtrlWorld[s] = { x: world.x, y: world.y, z: world.z };
       const curl = held ? 0.9 : c.grip ? 0.75 : c.trigger ? 0.45 : 0.15;
-      fp.set(s, world, c.q, curl, held ? V(held.x, held.y - 0.06, 0.07) : null);
+      // 腕は自分の肩のほうへ伸びる（袖が宙に浮いた棒に見えないように）
+      const shoulderW = V(sh.x + rx, sh.y + ry, sh.z + rz);
+      if (g.control !== 'direct' && this.screen === 'play') {
+        // クラシック操作: 手はスティックで動く「論理の手」の位置に出す（保持点をつかむ／伸ばしている途中）
+        const lp = P.hands[s], reaching = !!g.climber.hands[s].reach;
+        const at = V(lp.x, lp.y - 0.06, reaching ? 0.12 : 0.07);
+        fp.set(s, at, c.q, held ? 0.9 : reaching ? 0.1 : 0.3, at, dt, shoulderW);
+      } else fp.set(s, world, c.q, curl, held ? V(held.x, held.y - 0.06, 0.07) : null, dt, held ? shoulderW : null);
     }
     // 手首の HUD（左手の甲）
     const lh = fp.hands.L.hand.group;

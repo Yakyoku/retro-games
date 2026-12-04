@@ -443,7 +443,7 @@ export class FirstPersonHands {
       this.hands[s] = { g, glove, hand: { group: glove.group }, fore, pos: new Spring3(), q: new THREE.Quaternion(), first: true };
     }
   }
-  set(s, pos, quat, curl, heldAt, dt = 1 / 72) {
+  set(s, pos, quat, curl, heldAt, dt = 1 / 72, toward = null) {
     const h = this.hands[s], gg = h.glove.group;
     const p = heldAt || pos;
     if (h.first || !heldAt) { h.pos.snap(p); h.first = false; } else h.pos.step(p, dt, 22, 0.9);
@@ -454,7 +454,8 @@ export class FirstPersonHands {
     h.q.slerp(q, heldAt ? 0.35 : 1); gg.quaternion.copy(h.q);
     h.glove.set(curl, curl < 0.3 ? 0.4 : 0); h.glove.update(dt);
     const back = V(0, -1, 0).applyQuaternion(gg.quaternion);
-    const elbow = gg.position.clone().add(back.clone().multiplyScalar(0.262));
+    let elbow = gg.position.clone().add(back.clone().multiplyScalar(0.262));
+    if (toward) { const d = toward.clone().sub(gg.position); d.y -= 0.12; if (d.lengthSq() > 1e-4) elbow = gg.position.clone().add(d.normalize().multiplyScalar(0.262)); } // 肩の方向（肘は少し下がる）
     const wristIn = gg.position.clone().add(V(0, -0.022, 0).applyQuaternion(gg.quaternion));
     h.fore.position.copy(elbow); h.fore.quaternion.setFromUnitVectors(UP, wristIn.clone().sub(elbow).normalize());
   }

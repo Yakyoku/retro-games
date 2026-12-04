@@ -209,3 +209,14 @@ test('やさしい: 残機 5・敵が遅く射撃の間隔が長い。標準は�
   assert.equal(difficulty(s).spd, 1); assert.equal(difficulty(s).fire, 1);
   assert.equal(e.flags.autofire, true); assert.equal(s.flags.autofire, false);
 });
+
+test('やさしい: 合体中の被弾は ARC が身代わり（残機は減らず合体がとける）。標準は残機が減る', () => {
+  for (const easy of [true, false]) {
+    const g = createGame({ easy }); run(g, 60);
+    g.player.docked = true; g.player.invuln = 0; g.player.entering = 0;
+    g.bullets.push({ x: g.player.x, y: g.player.y, px: g.player.x, py: g.player.y, vx: 0, vy: 0, r: 2, born: g.tick });
+    const lives = g.lives; step(g, idle);
+    assert.equal(g.player.docked, false);
+    assert.equal(g.lives, easy ? lives : lives - 1); assert.equal(g.player.alive, easy);
+  }
+});

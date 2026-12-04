@@ -289,7 +289,7 @@ export class City {
       this.signals.push({ lamps, base: [0xff3020, 0xffc020, 0x20e070] });
     }
     // 街路樹（幹＋葉のかたまり 3 つ）
-    const treeX = []; for (let x = -88; x <= 88; x += 16) if (Math.abs(x) > heroW / 2 + 2) treeX.push(x);
+    const treeX = []; for (let x = -88; x <= 88; x += 16) if (Math.abs(x + 8) > heroW / 2 + 5) treeX.push(x); // 木は x+8 に立つ。主役のビルの前（カメラの通り道）には植えない
     const leafC = dusk ? 0x7a6a2a : night ? 0x1c3a2a : 0x4a8a3a;
     const treeGeo = mergeSimple([T(new THREE.CylinderGeometry(0.11, 0.17, 2.6, 7), 0, 1.3, 0), T(new THREE.IcosahedronGeometry(1.25, 1), 0, 3.4, 0), T(new THREE.IcosahedronGeometry(0.9, 1), 0.7, 2.9, 0.3), T(new THREE.IcosahedronGeometry(0.85, 1), -0.6, 3.0, -0.4), T(new THREE.IcosahedronGeometry(0.7, 1), 0.1, 4.2, 0.1)], [0x5a3f2a, leafC, leafC, leafC, leafC]);
     const trees = new THREE.InstancedMesh(treeGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true }), treeX.length * 2);

@@ -104,7 +104,7 @@ export class HoldMarkers {
     const tex = makeTextTexture((c, w, h) => { c.clearRect(0, 0, w, h); const g = c.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
       g.addColorStop(0, 'rgba(255,255,255,0.95)'); g.addColorStop(0.1, 'rgba(255,255,255,0.9)'); g.addColorStop(0.16, 'rgba(255,255,255,0.0)'); g.addColorStop(0.52, 'rgba(255,255,255,0.0)'); g.addColorStop(0.62, 'rgba(255,255,255,1)'); g.addColorStop(0.7, 'rgba(255,255,255,0.9)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h); }, 128, 128).tex;
     const geo = new THREE.PlaneGeometry(0.15, 0.15);
-    this.mesh = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff, map: tex, transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false }), max);
+    this.mesh = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff, map: tex, transparent: true, opacity: 0.95, depthWrite: false, depthTest: false, toneMapped: false }), max); // 目印は物の陰に隠さない
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 4; this.max = max;
     this.m4 = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.c = new THREE.Color();
     for (let i = 0; i < max; i++) { this.mesh.setMatrixAt(i, this.m4.makeScale(0, 0, 0)); this.mesh.setColorAt(i, this.c.set(0xffffff)); }
@@ -115,9 +115,10 @@ export class HoldMarkers {
     for (let i = 0; i < this.max; i++) {
       const h = list[i];
       if (!h) { this.mesh.setMatrixAt(i, this.m4.makeScale(0, 0, 0)); continue; }
-      const s = (h.state === 'target' || h.state === 'grab' ? 1.35 + Math.sin(t * 8) * 0.12 : 1) * (h.a ?? 1);
+      const next = h.state === 'nextL' || h.state === 'nextR';
+      const s = (next ? 2.7 + Math.sin(t * 5) * 0.2 : h.state === 'target' || h.state === 'grab' ? 1.5 + Math.sin(t * 8) * 0.12 : 1) * (h.a ?? 1);
       this.mesh.setMatrixAt(i, this.m4.compose(new THREE.Vector3(h.x, h.y, 0.075), this.q, new THREE.Vector3(s, s, s)));
-      this.mesh.setColorAt(i, this.c.set(h.state === 'target' ? 0xffd34a : h.state === 'grab' ? 0x7dffb0 : h.state === 'closing' ? 0xff5a4a : 0xffffff).multiplyScalar(h.a ?? 1));
+      this.mesh.setColorAt(i, this.c.set(h.state === 'nextL' ? 0x39a8ff : h.state === 'nextR' ? 0xff8a1f : h.state === 'target' ? 0xffd34a : h.state === 'grab' ? 0x7dffb0 : h.state === 'closing' ? 0xff5a4a : 0xffffff).multiplyScalar(h.a ?? 1));
     }
     this.mesh.instanceMatrix.needsUpdate = true; this.mesh.instanceColor.needsUpdate = true;
   }

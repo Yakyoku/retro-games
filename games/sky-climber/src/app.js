@@ -281,7 +281,8 @@ class App {
     setTimeout(() => { if (this.game !== g) return; $('#over-score').textContent = (this.run?.score ?? 0).toLocaleString(); $('#over-best').textContent = isNew ? '自己ベスト更新！' : `自己ベスト ${this.store.best(this.run?.difficulty, this.run?.control).toLocaleString()} 点`; $('#over-height').textContent = `${g.maxMeters}m（${g.def.ja}）`; this.show('over'); }, 2200);
   }
   // ビルごとの 3 つの目標（星）: 登りきる・一度も落ちない・目標タイム以内。最高記録を保存する
-  goalsFor(g) { const par = Math.round(g.top * 4); // 自動操作の最速（1 棟目 39 秒）の約 3 倍を目安に return { par, got: [true, g.falls === 0, g.time <= par] }; }
+  // 目標タイムは、自動操作の最速（1 棟目 39 秒）の約 3 倍を目安に（高さ 1m あたり 4 秒）
+  goalsFor(g) { const par = Math.round(g.top * 4); return { par, got: [true, g.falls === 0, g.time <= par] }; }
   recordGoals(g) {
     const r = this.goalsFor(g), n = r.got.filter(Boolean).length, st = (this.progress.stars = this.progress.stars || {}), prev = st[g.def.id] || { stars: 0, time: null };
     const isNew = n > prev.stars, faster = prev.time == null || g.time < prev.time;
@@ -459,6 +460,8 @@ class App {
       out.push({ x: h.x, y: h.y, state: targets.has(h.id) ? 'target' : closing ? 'closing' : 'ok', a: Math.max(0.15, 1 - d / 1.3) * 0.75 });
       seen.add(h.id);
     }
+    // 次の行き先: 上へ倒したら左右の手がどこへ伸びるかを、手ごとの色（左＝青・右＝橙）の大きな輪で先に見せる
+    if (g.control !== 'direct' && g.state === 'play') for (const s of ['L', 'R']) { if (c.hands[s].reach) continue; const t = c.findTarget(s, 0, 1); if (t) out.unshift({ x: t.x, y: t.y, state: s === 'L' ? 'nextL' : 'nextR', a: 1 }); }
     if (this.vr && g.control === 'direct') for (const s of ['L', 'R']) { const k = this.lastCtrlWorld?.[s]; if (!k) continue; const hd = g.findGrab(k); if (hd && !g.solver.hands[s].held) out.push({ x: hd.x, y: hd.y, state: 'grab', a: 1 }); }
     return out;
   }

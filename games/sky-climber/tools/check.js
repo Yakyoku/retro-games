@@ -3,6 +3,7 @@
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const bad = [], files = [];
 (function walk(d) { for (const f of readdirSync(d)) { if (['node_modules', 'dist', '.git'].includes(f)) continue; const p = join(d, f); const st = statSync(p); if (st.isDirectory()) walk(p); else files.push(p); } })(root);
@@ -21,6 +22,10 @@ for (const f of files.filter((f) => f.endsWith('.js') && rel(f).startsWith('src'
     if (!spec.startsWith('.')) { if (!(spec === 'three' || spec.startsWith('three/addons/'))) bad.push(`${rel(f)}: 想定外の bare import "${spec}"`); continue; }
     if (!existsSync(resolve(dirname(f), spec))) bad.push(`${rel(f)}: import 先がない "${spec}"`);
   }
+}
+// 構文チェック: ブラウザーで読む全モジュール（テストが import しない app.js などの書き損じを push 前に止める）
+for (const f of files.filter((f) => f.endsWith('.js') && rel(f).startsWith('src') && !rel(f).endsWith('error-overlay.js'))) {
+  try { execFileSync(process.execPath, ['--check', f], { stdio: 'pipe' }); } catch (e) { bad.push(`${rel(f)}: 構文エラー ${String(e.stderr || e.message).split('\n').slice(0, 3).join(' ')}`); }
 }
 const top = readFileSync(join(root, 'index.html'), 'utf8');
 const NOTE = '本ゲームはClaude Codeのクラウドセッションで制作しました。';

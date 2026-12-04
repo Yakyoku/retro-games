@@ -232,6 +232,9 @@ games/bio-hshooter/
 - 自走: スケジュール 2 本（毎時 13 分 trig_016ab59SAvFS2bXs9EfpHKkg ／ 毎時 43 分 trig_01YBEtycd73HPZE2ExgCkcPz、JST）がこのセッションを起こす。
   一番低い観点を改善 → 操作して確認 → 採り直し → 進捗ページ更新 → GitHub へ push。全観点 10 点で両方を削除
 - 公開: Netlify へは 1 日 1 回・JST 17 時台だけ（progress-data.js の lastDeploy で管理）。それ以外は GitHub への push だけ
+- 2026-12-05 00:40 自走 1 回目（画面の見やすさ 4→6）: 光線の板（sprites.js の形 1）は芯を必ず白（1.6）に塗るため、LANCE が重なると白い塊になっていた。
+  芯も色を保つ形 4 を足して LANCE に使用。第 3 面の灯りの帯 gHull の明るさ 2→1.05、取得時の光の輪を小さく・暗く。
+  確認のこつ: SwiftShader は 1 枚撮るのに時間がかかるので、連射は eval で keydown(KeyC) を送り押しっぱなしにして撮る
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

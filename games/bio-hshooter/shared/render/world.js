@@ -483,7 +483,7 @@ export class World {
     // 背景の空気（霧・稲妻・心拍・滴・泡・霞）
     this.atmos.update(dt, s, scroll);
     // 船体の灯火のちらつき（壊れかけた電気）
-    { const f = Math.sin(this.t * 13) * Math.sin(this.t * 7.3 + 1) > 0.82 ? 0.25 : 1; this.M.gHull.color.setRGB(2 * f, 1.25 * f, 0.5 * f); }
+    { const f = Math.sin(this.t * 13) * Math.sin(this.t * 7.3 + 1) > 0.82 ? 0.25 : 1; this.M.gHull.color.setRGB(1.05 * f, 0.6 * f, 0.22 * f); /* 見やすさ: 画面幅いっぱいの帯が白飛びしない明るさ */ }
     sb.end();
     this.drawBursts(s, L);
   }
@@ -625,7 +625,7 @@ export class World {
           sb.add(x, y, 0.2, 0.95, 0.3, r, c[0], c[1], c[2], 1, 1);
           if (o.t <= 2) sb.add(x - o.vx * 0.02, y, 0.22, 0.9, 0.9, 0, c[0], c[1], c[2], 0.6 * (1 - o.t / 3), 0);
           break; }
-        case 'lance': { const len = Math.max(0.2, o.len), cxl = x - o.dir * len / 2; sb.add(cxl, o.y, 0.25, len + 0.3, o.w * 1.5, 0, 0.18, 0.95, 1.5, 1, 1); sb.add(cxl, o.y, 0.2, len + 0.8, o.w * 3.4, 0, 0.03, 0.22, 0.42, 0.28, 1); if (!o.stopped) sb.add(x, o.y, 0.26, o.w * 4, o.w * 4, 0, 0.4, 1.4, 2.0, 0.8, 0); break; }
+        case 'lance': { const len = Math.max(0.2, o.len), cxl = x - o.dir * len / 2; /* 見やすさ: 白い塊にならないよう、青い胴は暗め・細い芯だけ明るく、外のにじみは細く淡く */ sb.add(cxl, o.y, 0.25, len + 0.3, o.w * 1.0, 0, 0.1, 0.62, 1.15, 0.9, 4); sb.add(cxl, o.y, 0.255, len + 0.1, o.w * 0.25, 0, 0.6, 1.15, 1.35, 1, 4); sb.add(cxl, o.y, 0.2, len + 0.6, o.w * 1.8, 0, 0.02, 0.12, 0.26, 0.14, 4); if (!o.stopped) sb.add(x, o.y, 0.26, o.w * 2.2, o.w * 2.2, 0, 0.25, 0.8, 1.1, 0.7, 0); break; }
         case 'rico': { sb.add(x, y, 0.25, 1.1, 0.3, Math.atan2(o.vy, o.vx), 2.6, 0.5, 1.6, 1, 1); this.ribbons.touch('r' + o.id, x, y, 0.2, 0.13, [2.2, 0.35, 1.3], 0.22); break; }
         case 'crawl': { sb.add(x, y, 0.25, o.r * 3, o.r * 3, 0, 2.6, 1.5, 0.4, 1, 0); this.ribbons.touch('c' + o.id, x, y, 0.2, o.r * 0.7, [2.2, 1.1, 0.25], 0.32); break; }
       }
@@ -682,7 +682,7 @@ export class World {
       const c = COL[ev.c] || COL.w;
       if (ev.k === 'boom') { this.parts.boom(ev.x, ev.y, ev.s, ev.c === 'big' ? [1.4, 1.2, 1.6] : c, this.lite); if (ev.s >= 0.7) this.flashAt(ev.x, ev.y, 3 + ev.s * 5, new THREE.Color(c[0], c[1], c[2]).lerp(new THREE.Color(1, 0.85, 0.6), 0.5)); }
       else if (ev.k === 'spark') this.parts.spark(ev.x, ev.y, ev.s, c);
-      else if (ev.k === 'pickup') { for (let k = 0; k < 3; k++) this.parts.spawn({ x: ev.x, y: ev.y, z: 0.2, vx: 0, vy: 0, vz: 0, life: 0.4 + k * 0.12, t: 0, w: 1 + k, h: 0, r: c[0] * 2, g: c[1] * 2, b: c[2] * 2, sh: 2, drag: 1, grow: 2.5 }); }
+      else if (ev.k === 'pickup') { for (let k = 0; k < 3; k++) this.parts.spawn({ x: ev.x, y: ev.y, z: 0.2, vx: 0, vy: 0, vz: 0, life: 0.35 + k * 0.1, t: 0, w: 0.6 + k * 0.45, h: 0, r: c[0] * 1.2, g: c[1] * 1.2, b: c[2] * 1.2, sh: 2, drag: 1, grow: 1.6 } /* 見やすさ: 取った光の輪が自機を隠さない大きさ */); }
     }
   }
 

@@ -24,6 +24,7 @@ export function makeSkillBot() {
         prev.set(key, [h[0], h[1]]);
         if (!(h[5] & 2)) continue;
         if (e.type === 'piston') continue;
+        if (e.armX !== undefined && h[3] === 1.05) continue;
         if (Math.abs(h[0] - p.x) > 12) continue;
         D.push([h[0], h[1], Math.abs(vx) < 1 ? vx : 0, Math.abs(vy) < 1 ? vy : 0, h[3]]);
       }
@@ -37,12 +38,19 @@ export function makeSkillBot() {
       for (let a = 0.5; a <= 1 + (e.maxExt ?? 7); a += 1) SOFT.push([e.x, e.root + dir * a, 0, 0, w]);
     }
     const pistLen = (e, k) => { const per = e.period ?? 150, cyc = (e.t + k + (e.phase0 ?? 0)) % per; const x = cyc < 30 ? 0.08 : cyc < 45 ? (cyc - 30) / 15 : cyc < 90 ? 1 : Math.max(0, 1 - (cyc - 90) / 50); return 1 + x * (e.maxExt ?? 7); };
-    const B = g.boss; if (B && !B.dead && B.type === 'crusher' && ((B.st === 'aim' && B.lock) || B.st === 'slam' || (B.st === 'retract' && B.armExt > 0.3))) for (let y = 0; y <= VIEW_H; y += 1) D.push([g.camX + B.armX, y, cv, 0, 1.05]);
+    // 挟む腕: 位置が固定されたら、閉じきる時刻（k0）以降その柱にいると当たる、として先読みする
+    const B = g.boss; if (B && !B.dead && B.parts && B.armX !== undefined) {
+      const hard = B.parts[3] && B.parts[3].hp < 15, aimT = hard ? 40 : 55;
+      let k0 = -1; if (B.st === 'aim' && B.lock) k0 = (aimT - B.stT) + 7; else if (B.st === 'slam') k0 = Math.max(0, 7 - B.stT); else if (B.st === 'retract' && B.armExt > 0.5) k0 = 0;
+      if (k0 >= 0) for (let y = 0; y <= VIEW_H; y += 1) D.push([g.camX + B.armX, y, 0, 0, 1.05, k0]);
+    }
     // 狙い: いちばん近い倒せる敵の高さ（ボスなら開いている部位）
     let ty = 9, best = 1e9;
     if (g.boss && !g.boss.dead) {
       for (const q of g.boss.parts) { if (!q.alive || q.armor || q.maxHp <= 0 || q.vis === false) continue; if (q.guard && q.guard(g.boss)) continue; const d = Math.abs(q.y - p.y) + (q.isOpen && !q.isOpen(g.boss) ? 3 : 0); if (d < best) { best = d; ty = q.y; } }
     } else for (const e of g.enemies) { if (e.dead || e.ghost || e.armor || e.x < p.x + 1) continue; const d = (e.x - p.x) * 0.5 + Math.abs(e.y - p.y); if (d < best) { best = d; ty = e.y; } }
+    // 柱が近いときは、伸びきっても残る隙間の中央を早めに目指す（人が「下を通る」と決めるのと同じ）
+    let lane = false; for (const e of PIST) if (e.x > p.x - 2 && e.x < p.x + 9) { const tip = 1 + (e.maxExt ?? 7) + (e.w ?? 1.2) * 0.95; ty = e.anchor === 'f' ? (e.root + tip + g.ceilAt(e.x)) / 2 : (e.root - tip + g.floorAt(e.x)) / 2; lane = true; break; }
     const tx = g.camX + (g.boss ? 5.5 : 6.5);
     // 候補の動きを H tick 先まで試し、最初にぶつかる時刻が遅いものを選ぶ
     let pick = DIRS[0], pickScore = -1e9;
@@ -55,7 +63,7 @@ export function makeSkillBot() {
         x = Math.max(cam + 0.9, Math.min(cam + VIEW_W - 1.3, x + d[0] * sp * mv)); y = Math.max(0.5, Math.min(VIEW_H - 0.6, y + d[1] * sp * mv));
         let bad = false;
         for (const ox of [-0.55, 0, 0.6]) if (g.solidAt(x + ox, y, PLAYER.radius + MARGIN, p.z)) { bad = true; break; }
-        if (!bad) for (const q of D) { const dx = q[0] + q[2] * k - x, dy = q[1] + q[3] * k - y, r = q[4] + PLAYER.radius + MARGIN; const dd = dx * dx + dy * dy; if (dd < r * r) { bad = true; break; } const m = Math.sqrt(dd) - r; if (m < near) near = m; }
+        if (!bad) for (const q of D) { if (q[5] !== undefined && (k < q[5] || k > q[5] + 60)) continue; const dx = q[0] + q[2] * k - x, dy = q[1] + q[3] * k - y, r = q[4] + PLAYER.radius + MARGIN; const dd = dx * dx + dy * dy; if (dd < r * r) { bad = true; break; } const m = Math.sqrt(dd) - r; if (m < near) near = m; }
         if (!bad) for (const e of PIST) { const w = (e.w ?? 1.2) * 0.95 + PLAYER.radius + MARGIN; if (Math.abs(e.x - x) > w) continue; const L = pistLen(e, k) + w; if (e.anchor === 'f' ? y < e.root + L : y > e.root - L) { bad = true; break; } }
         if (bad) { hitAt = k; break; }
       }
@@ -64,7 +72,7 @@ export function makeSkillBot() {
         if (g.solidAt(x + a, y, PLAYER.radius + 0.5, p.z)) { ahead = 9 - a; break; }
         for (const q of SOFT.concat(D)) if (Math.abs(q[2]) < 0.06 && Math.abs(q[3]) < 0.02) { const dx = q[0] - (x + a), dy = q[1] - y, r = q[4] + PLAYER.radius + 0.5; if (dx * dx + dy * dy < r * r) { ahead = 9 - a; break; } }   // 動かない障害（柱など）も早めに避ける
       }
-      const score = hitAt * 100 + Math.min(near, 1.5) * 20 - ahead * 12 - Math.abs(y - ty) * 3 - Math.abs(x - tx) * 1.5 - (d === want ? -2 : 0);
+      const score = hitAt * 100 + Math.min(near, 1.5) * 20 - ahead * 12 - Math.abs(y - ty) * (lane ? 14 : 3) - Math.abs(x - tx) * 1.5 - (d === want ? -2 : 0);
       if (score > pickScore) { pickScore = score; pick = d; }
     }
     want = pick;

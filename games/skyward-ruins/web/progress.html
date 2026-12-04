@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Skyward Ruins — 進捗と自己採点</title>
+  <meta name="description" content="Skyward Ruins の観点別の自己採点（10 点満点）と、10 点に上げる具体策">
+  <style>
+    :root { --bg:#0d1117; --panel:#151b24; --line:#263040; --ink:#e9eef5; --dim:#9fabbd; --accent:#ffd25a; --lo:#e8615a; --mid:#f0b54a; --hi:#59d18b; }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif; line-height:1.7; }
+    header { padding:max(24px,env(safe-area-inset-top)) 16px 20px; text-align:center; background:radial-gradient(ellipse at 50% 0%,#22432f 0%,var(--bg) 75%); }
+    h1 { margin:0; font-size:clamp(24px,6vw,40px); letter-spacing:.08em; }
+    .notice { display:inline-block; margin:10px 0 0; padding:8px 14px; background:#000; color:#fff; border-radius:8px; font-size:15px; }
+    main { max-width:1100px; margin:0 auto; padding:0 16px 40px; }
+    h2 { font-size:19px; margin:30px 0 10px; border-left:4px solid var(--accent); padding-left:10px; }
+    .summary { display:flex; gap:12px; flex-wrap:wrap; align-items:center; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px 16px; }
+    .total { font-size:34px; font-weight:800; } .total small { font-size:16px; color:var(--dim); font-weight:600; }
+    .meta { color:var(--dim); font-size:13px; flex:1 1 280px; }
+    table { width:100%; border-collapse:collapse; background:var(--panel); border-radius:12px; overflow:hidden; }
+    th, td { padding:10px 12px; border-bottom:1px solid var(--line); vertical-align:top; text-align:left; font-size:14px; }
+    th { background:#1b2330; color:var(--dim); font-weight:600; white-space:nowrap; }
+    td.name { font-weight:700; min-width:8em; }
+    .score { font-weight:800; font-size:20px; white-space:nowrap; }
+    .bar { height:6px; border-radius:3px; background:#2a3442; margin-top:4px; width:70px; } .bar i { display:block; height:100%; border-radius:3px; }
+    .lo { color:var(--lo); } .mid { color:var(--mid); } .hi { color:var(--hi); }
+    .bg-lo { background:var(--lo); } .bg-mid { background:var(--mid); } .bg-hi { background:var(--hi); }
+    ul { padding-left:1.2em; } li { margin:4px 0; }
+    .box { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px 16px; font-size:14px; }
+    .blocked { border-color:var(--mid); }
+    .hist td { font-size:13px; }
+    @media (max-width:720px) {
+      table, tbody, tr, td { display:block; width:100%; } thead { display:none; }
+      tr { border-bottom:1px solid var(--line); padding:6px 0; } td { border:0; padding:4px 12px; }
+      td.name { font-size:16px; } td[data-label]::before { content:attr(data-label); display:block; color:var(--dim); font-size:12px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>SKYWARD RUINS — 進捗</h1>
+    <p class="notice">このゲームは Claude Code のクラウドセッションで制作しました。</p>
+  </header>
+  <main>
+    <div class="summary"><div class="total" id="total"></div><div class="meta" id="meta"></div></div>
+    <h2>観点別の自己採点（各 10 点満点・厳しめ）</h2>
+    <table><thead><tr><th>観点</th><th>点数</th><th>理由</th><th>10 点に上げる具体策</th></tr></thead><tbody id="rows"></tbody></table>
+    <h2>いま止まっていること</h2>
+    <div class="box blocked" id="blocked"></div>
+    <h2>週末の実機確認（Claude だけでは確かめられないこと）</h2>
+    <div class="box"><ul id="weekend"></ul></div>
+    <h2>採点の方法</h2>
+    <div class="box" id="method"></div>
+    <h2>採点の履歴</h2>
+    <table class="hist"><thead><tr><th>日時（UTC）</th><th>合計</th><th>内容</th></tr></thead><tbody id="hist"></tbody></table>
+    <p class="box" style="margin-top:20px">制作状況（素材・音・検証結果）: <a href="../status/" style="color:var(--accent)">/status/</a>（Unity 版が未公開の間はトップページ）</p>
+  </main>
+  <script id="data" type="application/json">/*PROGRESS_JSON*/</script>
+  <script>
+    const d = JSON.parse(document.getElementById('data').textContent);
+    const cls = s => s >= 8 ? 'hi' : s >= 5 ? 'mid' : 'lo';
+    const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+    const total = d.criteria.reduce((a, c) => a + c.score, 0), max = d.criteria.length * 10;
+    document.getElementById('total').innerHTML = `${total}<small> / ${max}</small>`;
+    document.getElementById('meta').textContent = `最終更新 ${d.updated.replace('T', ' ').replace('Z', ' UTC')}　観点 ${d.criteria.length} 個。全観点が 10 点になるまで、いちばん低い観点から改善 → 実際に動かして確認 → 採点し直しを繰り返します。`;
+    document.getElementById('rows').innerHTML = d.criteria.map(c => `<tr>
+      <td class="name">${esc(c.name)}</td>
+      <td data-label="点数"><span class="score ${cls(c.score)}">${c.score}</span><div class="bar"><i class="bg-${cls(c.score)}" style="width:${c.score * 10}%"></i></div></td>
+      <td data-label="理由">${esc(c.reason)}</td>
+      <td data-label="10 点に上げる具体策">${esc(c.plan)}</td></tr>`).join('');
+    document.getElementById('blocked').textContent = d.blocked;
+    document.getElementById('weekend').innerHTML = d.weekend.map(w => `<li>${esc(w.item)}（${esc(w.who)}）</li>`).join('');
+    document.getElementById('method').textContent = d.method;
+    document.getElementById('hist').innerHTML = d.history.slice().reverse().map(h => `<tr><td>${esc(h.at.replace('T', ' ').replace('Z', ''))}</td><td>${Object.values(h.scores).reduce((a, b) => a + b, 0)}</td><td>${esc(h.note)}</td></tr>`).join('');
+  </script>
+</body>
+</html>

@@ -290,6 +290,7 @@ export function playEvents(audio, game, events) {
       case 'hint': audio.sfx('hint'); break;
       case 'chest': audio.sfx('chest'); break;
       case 'freeze': audio.sfx('freeze'); break;
+      case 'hurry': { const ps = audio.songPos(); if (ps && ps.name === 'bonus') audio.playSong('bonus', true, ps.beat * 1, 1.18); audio.sfx('warn'); break; } // ボーナス残り 5 秒: 同じ位置から速く
       case 'gem': audio.sfx('gem', e.count); break;
       case 'bonusHit': audio.sfx('bonusHit'); break;
       case 'miss': audio.sfx('hit'); audio.stopSong(); setTimeout(() => audio.playSong('miss', true), 260); break;

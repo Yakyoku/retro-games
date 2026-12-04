@@ -64,7 +64,7 @@ export function createDomUI(root, app, opts = {}) {
     if (mode === 'none') { H = null; return; }
     if (mode === 'side') {
       L.innerHTML = card('score', 'SCORE') + card('best', 'HI-SCORE', 'val small') + `<div class="card"><div class="lab">AREA</div><div class="val small" data-k="area"></div><div class="lab" data-k="areaName" style="margin-top:4px"></div></div>`;
-      R.innerHTML = `<div class="card"><div class="lab">SHIPS</div><div class="lives" data-k="lives"></div></div>` + card('relay', 'RELAY', 'val small relay') + `<div class="card"><div class="lab">BONUS</div><div class="bonus" data-k="bonus"></div></div><div data-k="tags"></div>`;
+      R.innerHTML = `<div class="card"><div class="lab">SHIPS</div><div class="lives" data-k="lives"></div></div>` + card('relay', 'RELAY', 'val small relay') + `<div class="card goal"><div class="lab">つぎの もくひょう</div><div class="goalrow">${opts.portrait ? '<canvas data-c="arc" data-k="arcPic"></canvas>' : ''}<div class="bonus" data-k="bonus"></div></div></div><div data-k="tags"></div>`;
     } else {
       TOP.innerHTML = card('score', 'SCORE') + card('best', 'HI') + `<div class="card"><div class="lab" data-k="area"></div><div class="lives" data-k="lives"></div></div>` + card('relay', 'RELAY', 'val relay') + `<div data-k="tags"></div>`;
     }
@@ -92,10 +92,11 @@ export function createDomUI(root, app, opts = {}) {
     const best = Math.max(store.best(mode), sc);
     const chain = Object.values(g.chains).find((c) => c.state === 'run');
     const twin = Object.values(g.twins).find((t) => !t.resolved);
-    const bonus = chain ? `ラティス ${chain.count}/8` : twin ? 'ジェミニ接近 — 合体前に両方を' : g.partner ? '支援機 ARC に触れて合体' : '—';
+    const core = [...g.ground.values()].some((o) => o.type === 'core' && !o.dead && o.y > -30 && o.y < FIELD.H);
+    const bonus = g.phase === 'clear' ? 'やったね！ つぎの エリアへ' : chain ? `パネルを つづけて こわそう（${chain.count}/8）` : twin ? 'ジェミニが くっつく前に 両方 こわそう' : g.partner ? 'ARC に さわって 合体しよう！' : core ? 'エリアコアを こわそう！' : p.docked ? 'ARC と いっしょ！ エリアコアを めざそう' : '金色の 格納庫を こわして ARC を たすけよう';
     const nLives = Math.max(0, Math.min(TUNING.maxLives, g.lives - (p.alive ? 1 : 0)));
     put('score', fmt(sc)); put('best', fmt(best));
-    if (hudMode === 'side') { put('area', `${g.area + 1} / ${AREAS.length}　LOOP ${g.loop + 1}`, true); put('areaName', AREAS[g.area].jp); put('relay', p.docked ? '合体中 ×3' : '単機', true); put('bonus', bonus, true); }
+    if (hudMode === 'side') { put('area', `${g.area + 1} / ${AREAS.length}　LOOP ${g.loop + 1}`, true); put('areaName', AREAS[g.area].jp); put('relay', p.docked ? '合体中 ×3' : '単機', true); put('bonus', bonus, true); if (H.arcPic) H.arcPic.classList.toggle('off', !p.docked && !g.partner); }
     else { put('area', `AREA ${g.area + 1}・LOOP ${g.loop + 1}`); put('relay', p.docked ? '×3' : '—', true); }
     H.relay.classList.toggle('off', !p.docked);
     put('lives', nLives ? '<i></i>'.repeat(nLives) : '<span class="lab">—</span>', true, true);
@@ -159,9 +160,9 @@ export function createDomUI(root, app, opts = {}) {
   }
   // キャラクター紹介の絵（ゲーム中と同じスプライトを、動くまま小さな canvas に描く）
   function portraits() {
-    if (!opts.portrait || app.screen !== 'howto') return;
+    if (!opts.portrait || (app.screen !== 'howto' && !H)) return;
     const dpr = Math.min(3, window.devicePixelRatio || 1), t = performance.now() / 1000;
-    for (const cv of menuEl.querySelectorAll('canvas[data-c]')) {
+    for (const cv of root.querySelectorAll('canvas[data-c]')) {
       const px = Math.round(cv.clientWidth * dpr); if (!px) continue;
       if (cv.width !== px) cv.width = cv.height = px;
       opts.portrait(cv.getContext('2d'), cv.dataset.c, px, t);

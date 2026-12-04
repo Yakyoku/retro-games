@@ -71,6 +71,7 @@ export class WSGCore {
         if (m.muted != null) this.muted = !!m.muted;
         break;
       case 'walk': this.walking = !!m.on; break;
+      case 'tempo': this.tempo = Math.max(0.5, Math.min(2, +m.mul || 1)); break; // 曲の速さの倍率（いそげで速くなる）
       case 'music': this.startMusic(m.name); break;
       case 'musicStop':
         if (this.seq && this.seq.jingle) this.saved = null; else { this.seq = null; this.releaseMusic(); }
@@ -162,7 +163,7 @@ export class WSGCore {
     }
     s.tr.ch.forEach((ch, i) => {
       const ev = ch.events;
-      while (s.ptr[i] < ev.length && ev[s.ptr[i]].t === s.tick) this.noteOn(this.mv[i], ev[s.ptr[i]++], ch, s.spt);
+      while (s.ptr[i] < ev.length && ev[s.ptr[i]].t === s.tick) this.noteOn(this.mv[i], ev[s.ptr[i]++], ch, s.jingle ? s.spt : s.spt / (this.tempo || 1));
     });
   }
   noteOn(v, e, ch, spt) {
@@ -242,7 +243,7 @@ export class WSGCore {
       if (s) {
         if (s.ended) {
           if (--s.tail <= 0) { this.emit({ type: 'jingleEnd', id: s.id }); this.seq = this.saved; this.saved = null; }
-        } else if (adv && --s.left <= 0) { s.left += s.spt; this.tick(); }
+        } else if (adv && --s.left <= 0) { s.left += s.jingle ? s.spt : s.spt / (this.tempo || 1); this.tick(); }
       }
       if ((this.frame & (CTRL - 1)) === 0) {
         const a2 = this.advancing();

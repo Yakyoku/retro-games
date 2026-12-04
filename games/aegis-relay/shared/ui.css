@@ -126,3 +126,9 @@ canvas#view { position: absolute; inset: 0; width: 100%; height: 100%; display: 
 .menu .who canvas { width: calc(var(--u) * 30 * var(--ui)); height: calc(var(--u) * 30 * var(--ui)); flex: none; border-radius: calc(var(--u) * 4); background: radial-gradient(circle at 50% 40%, #1b2a55, #070b1a 75%); border: 1px solid var(--line); }
 .menu .who b { font-size: calc(var(--u) * 7 * var(--ui)); color: var(--gold); letter-spacing: .08em; }
 .menu .who p { margin: 0; font-size: calc(var(--u) * 5.4 * var(--ui)); }
+
+/* HUD: つぎの目標（ARC の顔つき） */
+.hud .goal .goalrow { display: flex; align-items: center; gap: calc(8px * var(--hu)); margin-top: calc(4px * var(--hu)); }
+.hud .goal canvas { width: calc(46px * var(--hu)); height: calc(46px * var(--hu)); flex: none; border-radius: calc(10px * var(--hu)); background: radial-gradient(circle at 50% 40%, #1b2a55, #070b1a 75%); border: 1px solid var(--line); transition: opacity .3s, filter .3s; }
+.hud .goal canvas.off { opacity: .4; filter: grayscale(1); }
+.hud .goal .bonus { font-size: calc(13.5px * var(--hu)); line-height: 1.45; font-weight: 800; word-break: keep-all; overflow-wrap: anywhere; }

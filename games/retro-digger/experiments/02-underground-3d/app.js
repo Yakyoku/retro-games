@@ -46,6 +46,7 @@ $('loading').remove();
 resize();
 
 let hitStop = 0; // 破裂・複数撃破の瞬間の一瞬の静止（秒）
+let stepT = 0; // 敵の足音の間隔
 let mode = 'menu';      // 'menu' | 'play' | 'paused'
 let g = null, run = null;
 let acc = 0, simT = 0;
@@ -297,8 +298,8 @@ function onEvents() {
     if (e.type === 'gameover') { audio.music.stop(); audio.jingle('gameover'); }
     if (e.type === 'extra') toast('残機が 1 つ増えた！');
     if (e.type === 'pump-blocked' && (window.__blockedHint = (window.__blockedHint || 0) + 1) <= 2) toast('ポンプは土を通らない。敵と同じ通路から狙おう', 2600);
-    if (e.type === 'hurry') { banner('いそげ！', '敵が速くなった'); audio.play('ghost-warn'); }
-    if (e.type === 'last-one') { banner('のこり 1 体！', ''); audio.play('recover-warn'); }
+    if (e.type === 'hurry') { banner('いそげ！', '敵が速くなった'); audio.play('hurry'); audio.music.setTempo(1.2); }
+    if (e.type === 'last-one') { banner('のこり 1 体！', ''); audio.play('last-one'); }
   }
 }
 
@@ -463,6 +464,12 @@ renderer.setAnimationLoop((now, frame) => {
         if (g.phase === 'clear' || g.phase === 'over') break;
       }
       audio.music.setWalking(g.phase === 'play' && g.player.moved > 0.001 && !g.tut);
+      stepT -= dt;
+      if (g.phase === 'play' && !(g.player.moved > 0.001) && !g.tut && stepT <= 0) {
+        const P = g.player; const w = g.enemies.filter((e) => e.alive && e.state === 'walk' && Math.hypot(e.x - P.x, e.z - P.z) < 14);
+        if (w.length) { const n = w.reduce((a, b) => (Math.hypot(a.x - P.x, a.z - P.z) < Math.hypot(b.x - P.x, b.z - P.z) ? a : b)); const d = new THREE.Vector3(); camera.getWorldDirection(d); const a = Math.atan2(n.x - P.x, n.z - P.z) - Math.atan2(d.x, d.z); audio.play('enemy-step', { pan: Math.max(-1, Math.min(1, -Math.sin(a))) * 0.7, gain: Math.max(0.3, 1 - Math.hypot(n.x - P.x, n.z - P.z) / 14) }); }
+        stepT = 0.32;
+      }
       if (g.phase === 'clear' && g.phaseT >= RULES.clearDuration) afterClear(); // 着地・得点・CLEAR の表示を見せてから
       else if (g.phase === 'over') { g.phase = 'overShown'; setTimeout(gameOver, 1800); }
     }

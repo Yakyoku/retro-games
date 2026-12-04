@@ -38,3 +38,21 @@ test('効果音: すべて無音でなく、ピーク ≤ 1、ステレオ。走
   assert.equal(carHum2()[0].length, SR);
   for (const k of ['office', 'lab', 'rain']) assert.ok(ambience(k)[0].length > SR * 10);
 });
+
+test('効果音の大きさ: 全部に役割があり、測定値が目標 ±1dB（届かないものはピークが上限）', async () => {
+  const { SFX2 } = await import('../shared/audio/sfx2.js');
+  const { SR } = await import('../shared/audio/synth2.js');
+  const { SFX_ROLE, sfxTarget, applyLevel, loudness, PEAK_CEIL_DB } = await import('../shared/audio/levels.js');
+  const off = [];
+  for (const n of Object.keys(SFX2)) {
+    assert.ok(SFX_ROLE[n], `役割が無い効果音: ${n}`);
+    const [L, R] = applyLevel(n, SFX2[n](), SR); const m = loudness(L, R, SR);
+    assert.ok(m.peak <= PEAK_CEIL_DB + 0.01, `${n} のピーク ${m.peak.toFixed(2)}dB`);
+    if (Math.abs(m.st - sfxTarget(n)) > 1 && m.peak < PEAK_CEIL_DB - 0.05) off.push(`${n} ${m.st.toFixed(1)}/${sfxTarget(n)}`);
+  }
+  assert.deepEqual(off, []);
+  // 主役の銃声は、かごの警告音より大きい
+  const lv = (n) => loudness(...applyLevel(n, SFX2[n](), SR), SR).st;
+  assert.ok(lv('shot') > lv('carWarn') + 2);
+  assert.ok(lv('shot') > lv('eshot'), '主人公の銃声は敵の銃声より大きい');
+});

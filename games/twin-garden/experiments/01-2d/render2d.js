@@ -272,12 +272,15 @@ export class Renderer2D {
 
   drawPlayerBase(ctx, p, o, t, power, blink, color, dark, shape, mark, face = 'normal') {
     const vx = o.x - o.px, vy = o.y - o.py, moving = Math.hypot(vx, vy) > 1e-4;
-    const bob = Math.sin(t * (moving ? 14 : 4) + (shape === 'round' ? 0 : 1.3)) * (moving ? 0.04 : 0.025);
+    // 性格のしぐさ: アカネ（丸）は元気に跳ねる、ソラ（四角）は落ち着いて左右に揺れる
+    const bob = shape === 'round' ? -Math.abs(Math.sin(t * (moving ? 9 : 3.2))) * (moving ? 0.09 : 0.06) : Math.sin(t * (moving ? 14 : 2.2) + 1.3) * (moving ? 0.03 : 0.015);
+    const sway = shape === 'round' ? 0 : Math.sin(t * 1.6) * (moving ? 0.04 : 0.09);
     ctx.save(); ctx.translate(p.x, p.y);
     ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(0.08, 0.3, 0.38, 0.17, 0, 0, TAU); ctx.fill();
     if (power) { const a = 0.4 + 0.25 * Math.sin(t * 12); ctx.fillStyle = `rgba(255,220,110,${a})`; ctx.beginPath(); ctx.arc(0, bob, 0.68, 0, TAU); ctx.fill(); }
     if (blink) ctx.globalAlpha = 0.35;
     ctx.translate(0, bob - 0.05);
+    ctx.rotate(sway);
     const sq = moving ? 0.06 : 0;
     ctx.scale(1 + sq, 1 - sq);
     const gr = ctx.createRadialGradient(-0.14, -0.16, 0.04, 0, 0, 0.5);
@@ -330,7 +333,7 @@ export class Renderer2D {
     const hop = Math.abs(Math.sin(t * (scared ? 7 : 3.2) + m.id * 1.7)) * (scared ? 0.16 : 0.12);
     const caps = [['#ff6b4a', '#9c2a1a'], ['#ffa94a', '#a5521a'], ['#e85d8c', '#86203f']];
     const [c1, c2] = caps[m.id % 3];
-    ctx.save(); ctx.translate(p.x, p.y);
+    ctx.save(); ctx.translate(p.x, p.y); ctx.scale(1.25, 1.25); // 通常の画面でも表情が読めるよう少し大きく（判定は変えない）
     ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.beginPath(); ctx.ellipse(0.04, 0.2, 0.26 - hop * 0.6, 0.1, 0, 0, TAU); ctx.fill();
     ctx.translate(0, -hop);
     const sq = 1 + (0.12 - hop) * 0.5;
@@ -372,7 +375,13 @@ export class Renderer2D {
     ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(0, 0, 0.3, 0.37, 0, 0, TAU); ctx.fill();
     ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 0.03; ctx.stroke();
     ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.beginPath(); ctx.moveTo(0, -0.3); ctx.lineTo(0, 0.34); ctx.stroke();
-    ctx.fillStyle = '#ffef5a'; for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(s * 0.1, -0.27, 0.05, 0, TAU); ctx.fill(); }
+    // 憎めない悪役の顔: 大きな白目・黒目・への字の眉（進む向きの先に顔）
+    for (const sd of [-1, 1]) {
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(sd * 0.1, -0.24, 0.075, 0.085, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#1a0a24'; ctx.beginPath(); ctx.arc(sd * 0.1, -0.27, 0.042, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(sd * 0.1 - 0.013, -0.285, 0.013, 0, TAU); ctx.fill();
+      ctx.strokeStyle = '#1a0a24'; ctx.lineWidth = 0.03; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(sd * 0.17, -0.35); ctx.lineTo(sd * 0.04, -0.32); ctx.stroke();
+    }
     ctx.restore();
   }
 

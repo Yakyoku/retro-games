@@ -38,6 +38,12 @@ export const SFX = {
     { segs: [{ w: 0, f: 700, f2: 2100, d: 0.035, v: 13, v2: 12 }, { w: 0, f: 2100, f2: 900, d: 0.05, v: 10, v2: 0 }] },
     { segs: [{ w: N, f: 1300, f2: 600, d: 0.09, v: 11, v2: 0, jit: [3500, 9] }] },
     { at: 0.05, pan: 0.15, segs: [{ w: 7, f: 1568, d: 0.03, v: 8 }, { w: 7, f: 2093, d: 0.16, v: 8, v2: 0 }] }],
+  // いそげ: 短く速い上昇の連打（警報のように 2 回）
+  hurry: () => [{ segs: [880, 1175, 1568, 0, 880, 1175, 1568, 2093].map((f, i) => (f ? { w: 1, f, d: 0.055, v: 11, v2: 8 } : { w: 1, f: 440, d: 0.05, v: 0 })).concat([{ w: 1, f: 2093, d: 0.12, v: 10, v2: 0 }]) }],
+  // のこり 1 体: 下がって上がる 2 音の合図
+  'last-one': () => [{ segs: [{ w: 4, f: 1319, d: 0.09, v: 10, v2: 8 }, { w: 4, f: 988, d: 0.09, v: 10, v2: 8 }, { w: 4, f: 1760, d: 0.22, v: 11, v2: 0, vib: [8, 0.5] }] }],
+  // 止まっている間の敵の足音: 低く短い「ぽてっ」
+  'enemy-step': () => [{ segs: [{ w: 2, f: 190, f2: 120, d: 0.045, v: 7, v2: 0 }] }],
   'ghost-warn': () => [{ segs: [{ w: 7, f: 700, f2: 880, d: 0.38, v: 5, v2: 4, vib: [12, 1.2], trem: [12, 0.6] }] }],
   'ghost-on': () => [{ segs: [{ w: 5, f: 1200, f2: 300, d: 0.3, v: 7, v2: 2, vib: [7, 0.8] }] }],
   'ghost-off': () => [{ segs: [{ w: 5, f: 300, f2: 1100, d: 0.25, v: 3, v2: 7, vib: [7, 0.8] }, { w: 5, f: 1100, d: 0.04, v: 6, v2: 0 }] }],
@@ -83,6 +89,7 @@ export const SFX_META = {
   'rock-shake': { prio: 1, mono: true },
   pop: { prio: 3 }, 'rock-crush': { prio: 3 }, extra: { prio: 4, mono: true },
   'recover-warn': { prio: 2, mono: true }, 'ghost-warn': { prio: 2 },
+  hurry: { prio: 3, mono: true }, 'last-one': { prio: 3, mono: true }, 'enemy-step': { gap: 0.2, prio: 0, mono: true },
 };
 
 // 効果音の長さ（秒）。テストと音確認ページで使う

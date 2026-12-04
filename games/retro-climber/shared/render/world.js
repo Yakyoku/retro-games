@@ -187,7 +187,7 @@ export class World {
     // 配管（背面を這う）
     const pipeM = sm('pipe', { color: 0x9aa6ae, roughness: 0.35, metalness: 0.85 });
     const pp = [];
-    for (const [y, x0, x1] of [[H * 0.32, -0.4, W * 0.45], [H * 0.68, W * 0.4, W + 0.4]]) { const c = new THREE.CylinderGeometry(0.07, 0.07, x1 - x0, 12); c.rotateZ(Math.PI / 2); pp.push(placed(c, M4((x0 + x1) / 2, y, -1.5))); }
+    // 横の配管は背景を横切って足場と紛らわしかったので置かない（縦の 1 本だけ、端の柱に沿わせる）
     const v = new THREE.CylinderGeometry(0.07, 0.07, H, 12); pp.push(placed(v, M4(-0.2, H * 0.5, -1.5)));
     const pipes = new THREE.Mesh(mergeGeometries(pp.map((q) => q.toNonIndexed())), pipeM); pipes.receiveShadow = true; this.static.add(pipes);
 
@@ -200,6 +200,13 @@ export class World {
       const fire = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.05, 20), sm('fire', { color: 0xff8a2a, emissive: 0xff5a10, emissiveIntensity: 3 })); fire.position.y = 0.9; g.add(fire);
       g.position.set(Math.max(0.5, p.sink - 0.2), surfaceY(p, p.sink), 0.2); this.static.add(g);
       this.addGlow(g.position.x, g.position.y + 1.1, 0.4, 1.4, 0xff7a30);
+    }
+    // チュートリアル: 「右の旗まで」の旗（移動の課題のゴール）
+    if (stage.tutorial && stage.steps && stage.steps[0].zone) {
+      const fx = stage.steps[0].zone.x;
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.6, 8), sm('pole', { color: 0xdddddd, metalness: 0.8, roughness: 0.3 }));
+      pole.position.set(fx, 0.8, -0.5); this.static.add(pole);
+      const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.36), sm('flagT', { color: 0x27b4c4, side: THREE.DoubleSide, roughness: 0.7 })); flag.position.set(fx + 0.3, 1.42, -0.5); this.static.add(flag);
     }
     // ゴールの足場の旗
     for (const p of stage.platforms) if (p.goal) {

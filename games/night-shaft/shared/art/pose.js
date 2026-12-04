@@ -98,7 +98,7 @@ export function computePose(kind, o = {}) {
     swing = -Math.cos(2 * Math.PI * (u0 - 0.06)) * lerp(0.42, 0.75, run);
     elbowBend = lerp(0.3, 1.45, run);
     armMode = aimK > 0.5 ? 'aim' : 'swing';
-  } else if (kind === 'crouch' || kind === 'aimLow') {
+  } else if (kind === 'crouch' || kind === 'aimLow' || kind === 'defeat') {
     // 片膝立ち（手前の脚を立て、奥の膝を床につく）
     hip = [-0.03, 0.5];
     feet[0] = foot(0.27, 0);
@@ -107,6 +107,10 @@ export function computePose(kind, o = {}) {
     feet[1] = { ankle: [-0.47, 0.16], toe: [-0.47 + Math.cos(-1.35) * S.toe, 0.16 + Math.sin(-1.35) * S.toe], heel: [-0.5, 0.2], footA: -1.35 };
     lean = 0.16 + breath * 0.008;
     armMode = kind === 'aimLow' || aimK > 0.5 ? 'aim' : 'ready';
+    if (kind === 'defeat') { // 敗北: 片膝をついてうなだれる。銃は下げた手にぶら下がり、奥の手は膝に
+      lean = 0.58 + breath * 0.02; headTilt = 0.85 + Math.sin(t * 0.8) * 0.03; hip = [hip[0] - 0.02, hip[1] - 0.04];
+      armMode = 'custom'; armDefs = [{ a: -0.1, e: 0.1 }, { a: 0.3, e: 1.05 }];
+    }
   } else if (kind === 'jump') {
     const k = clamp((o.vy || 0) / 5.4, -1, 1);
     const up = clamp(k, 0, 1), down = clamp(-k, 0, 1), apex = 1 - Math.abs(k);

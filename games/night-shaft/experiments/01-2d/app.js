@@ -327,7 +327,7 @@ handlers.next = () => { run.stage++; startStage(); };
 function gameoverScreen() {
   state = 'gameover';
   const hi = save.submitScore(game.score);
-  showScreen(`<div class="panel"><h2>ゲームオーバー</h2><p class="sub">${STAGES[run.stage].name}・書類 ${game.docsGot}/${game.docTotal}</p>
+  showScreen(`<div class="panel"><canvas class="victory" data-cast="kite" data-pose="defeat" aria-label="膝をつく KITE"></canvas><h2>ゲームオーバー</h2><p class="sub">${STAGES[run.stage].name}・書類 ${game.docsGot}/${game.docTotal}</p>
     <div class="big">${game.score.toLocaleString()}</div><p class="note">${hi ? 'ハイスコア更新！' : `ハイスコア ${save.data.hi.toLocaleString()}`}</p>
     <div class="menu" style="margin-top:10px">${mi('retry', 'リトライ', { primary: true, sub: 'このステージを最初から' })}${mi('quit', 'タイトルへ戻る')}</div></div>`, [], { onBack: null });
 }

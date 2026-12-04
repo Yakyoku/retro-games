@@ -210,7 +210,17 @@ class App {
     this.run = new Run({ difficulty: r.difficulty, control: r.control, startIndex: r.index, score: r.score, lives: r.lives });
     if (this.vr) this.beginGame(this.newGame(this.run.stageId, this.run)); else { this.show('select'); this.toast(`続きから: ${BUILDINGS[r.index].ja}。カードを選んでください`); }
   }
+  /* 棟の組み立てと材質の準備は時間がかかるので、「準備中」を出してから行い、準備が済んでから時計を動かす */
   beginGame(g, practice = false) {
+    if (this.vr) return this.beginGameNow(g, practice);
+    if (this.stageLoading) return; this.stageLoading = true;
+    const el = $('#stage-load'); el.querySelector('b').textContent = (practice ? '練習壁' : g.def.ja) + ' を準備中…'; el.classList.add('show');
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      try { this.beginGameNow(g, practice); this.warmFrames = 4; }
+      catch (e) { this.warmFrames = 0; this.stageLoading = false; el.classList.remove('show'); throw e; }
+    }));
+  }
+  beginGameNow(g, practice = false) {
     this.game = g; this.practice = practice; this.attract = null;
     this.reloadStageVisual();
     this.prevPose = this.capture(); this.curPose = this.capture();
@@ -318,7 +328,7 @@ class App {
     const g = this.game;
     if (g && this.screen === 'play') {
       const trackingLost = this.vr && (!xi?.head || xi.head.emulated);
-      if (!this.paused && !trackingLost) {
+      if (!this.paused && !trackingLost && !this.warmFrames) {
         this.acc = Math.min(this.acc + dt, 0.25);
         if (this.songT > 0) { this.songT -= dt; if (this.songT <= 0) this.audio.music(this.practice ? 'practice' : CLIMB_SONG[g.def.theme], { loop: true }); }
         while (this.acc >= TICK) {
@@ -358,6 +368,7 @@ class App {
       this.updateFade(dt, G);
     }
     this.world.render();
+    if (this.warmFrames && --this.warmFrames === 0) { this.stageLoading = false; $('#stage-load').classList.remove('show'); this.acc = 0; this.clock = makeFrameClock(); this.startT = performance.now(); this.songT = 1.7; }
     if (DEBUG) this.drawDebug(dt);
   }
   capture(g = this.game) { const c = g.climber; return { body: { ...c.body }, hands: { L: { x: c.hands.L.x, y: c.hands.L.y }, R: { x: c.hands.R.x, y: c.hands.R.y } } }; }

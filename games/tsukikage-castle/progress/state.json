@@ -1,0 +1,1 @@
+{ "lastNetlifyDeployJst": "2026-11-13", "rule": "Netlify への公開は 1 日 1 回、日本時間 17 時台だけ。それ以外は GitHub への push まで" }

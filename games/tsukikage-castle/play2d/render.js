@@ -325,7 +325,9 @@ export class Renderer2D {
       let fa = this.faceAnim.get(e); fa = fa == null ? (e.face || 1) : fa + ((e.face || 1) - fa) * Math.min(1, (this.lastDt || 0.016) * 18); this.faceAnim.set(e, fa);
       const born = this.born.get(e) ?? (this.born.set(e, this.time), this.time), age = this.time - born;
       const pop = age < 0.25 && e.type !== 'ghoul' ? (() => { const q = age / 0.25; return 1 + 2.2 * Math.pow(q - 1, 3) + 1.2 * Math.pow(q - 1, 2); })() : 1;
-      this.at(ctx, x, y, Math.sign(fa) || 1); ctx.scale(Math.max(0.2, Math.abs(fa)) * pop, pop); drawEnemy(ctx, e, time);
+      const sx2 = Math.max(0.2, Math.abs(fa)) * pop, f2 = Math.sign(fa) || 1;
+      if (e.hitT > 0 && !e.dead) this.drawFlashed(ctx, x, y, f2, sx2, pop, e.hitT / 0.12, (c) => drawEnemy(c, e, time));
+      else { this.at(ctx, x, y, f2); ctx.scale(sx2, pop); drawEnemy(ctx, e, time); }
     }
     // ボス
     const b = g.boss;
@@ -647,10 +649,21 @@ export class Renderer2D {
     for (let i = 0; i < 3; i++) { const yy = H * (0.78 + i * 0.07), off = ((this.time * (20 + i * 12)) % W); const gr = ctx.createLinearGradient(0, yy - U, 0, yy + U); gr.addColorStop(0, 'rgba(150,170,220,0)'); gr.addColorStop(0.5, `rgba(150,170,220,${0.08 + i * 0.03})`); gr.addColorStop(1, 'rgba(150,170,220,0)'); ctx.fillStyle = gr; for (const dx of [-W, 0]) { ctx.beginPath(); ctx.ellipse(off + dx + W * 0.3, yy, W * 0.45, U * 0.8, 0, 0, TAU); ctx.ellipse(off + dx + W * 0.85, yy + U * 0.2, W * 0.35, U * 0.6, 0, 0, TAU); ctx.fill(); } }
     ctx.restore();
   }
+  // 被弾した敵: 小さな別のキャンバスに描いて、その絵の上だけを白→赤に光らせてから重ねる（周りの背景は光らない）
+  drawFlashed(ctx, x, y, face, sx, sy, k, fn) {
+    const T = this.view.T, S = 6, px = Math.ceil(S * T);
+    if (!this.flashCv || this.flashCv.width !== px) { this.flashCv = document.createElement('canvas'); this.flashCv.width = this.flashCv.height = px; }
+    const c = this.flashCv.getContext('2d');
+    c.globalCompositeOperation = 'source-over'; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, px, px);
+    c.setTransform(T * face * sx, 0, 0, -T * sy, px / 2, px - T * 1.5); fn(c);
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-atop';
+    c.fillStyle = k > 0.5 ? `rgba(255,255,255,${Math.min(1, k) * 0.9})` : `rgba(255,90,70,${k * 1.2})`; c.fillRect(0, 0, px, px);
+    const v = this.view; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(this.flashCv, v.ox + x * T - px / 2, v.oy - y * T - (px - T * 1.5)); ctx.restore();
+  }
   // ボスは別のキャンバスに描き、月光色の影絵を左上へずらして後ろに置く（縁が光って見える）
   drawBossLit(ctx, b, x, y, time) {
     // 予告の線（狙いの線・光線の高さ）は盤面を横切るので、その間は直接描く
-    if ((b.type === 'lord' && b.st === 'sweepWind') || (b.type === 'warden' && b.st === 'diveWind')) { this.at(ctx, x, y, b.face || -1); drawBoss(ctx, b, time); return; }
+    if ((b.type === 'lord' && b.st === 'sweepWind') || (b.type === 'warden' && b.st === 'diveWind')) { this.at(ctx, x, y, b.face || -1); b._direct = true; drawBoss(ctx, b, time); b._direct = false; return; }
     const T = this.view.T, S = 9, px = Math.ceil(S * T);
     if (!this.bossCv || this.bossCv.width !== px) { this.bossCv = document.createElement('canvas'); this.bossCv.width = this.bossCv.height = px; this.rimCv = document.createElement('canvas'); this.rimCv.width = this.rimCv.height = px; }
     const c = this.bossCv.getContext('2d'), r = this.rimCv.getContext('2d');

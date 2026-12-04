@@ -1,6 +1,6 @@
 // AEGIS RELAY — HTML の HUD・メニュー・帯（2D 版と 3D 版の通常画面で共通）
 // 文字は DOM で描くので 4K でもにじまない。盤面の大きさ（--u = 盤面の高さ / 320）に合わせて拡大する。
-import { HOWTO } from './app.js';
+import { HOWTO, rubyHtml } from './app.js';
 import { store } from './store.js';
 import { AREAS, FIELD, TUNING } from './rules.js';
 
@@ -114,7 +114,7 @@ export function createDomUI(root, app, opts = {}) {
       head = `<div class="logo">AEGIS RELAY</div><div class="logo-kana">イージス・リレー</div>
         <div class="note">1980 年代の縦スクロールシューティングに影響を受けた<b>非公式のオリジナル作品</b>です。<br>名称・機体・ステージ・曲・効果音はすべて新しく作ったもので、既存作品とは関係ありません。</div>`;
     } else if (s === 'howto') {
-      head = `<h2>${esc(m.title)}　<span style="color:var(--dim);font-size:.6em">${app.howtoPage + 1} / ${HOWTO.length}</span></h2><div class="page">${HOWTO[app.howtoPage].lines.map((l) => `<p>${esc(l)}</p>`).join('')}</div>`;
+      head = `<h2>${esc(m.title)}　<span style="color:var(--dim);font-size:.6em">${app.howtoPage + 1} / ${HOWTO.length}</span></h2><div class="page">${HOWTO[app.howtoPage].lines.map((l) => `<p>${rubyHtml(l, esc)}</p>`).join('')}</div>`;
     } else if (s === 'records') {
       const rows = (mode) => { const l = store.hiList(mode); return l.length ? l.map((r, i) => `<tr><td>${i + 1}</td><td>${r.score}</td><td>AREA ${r.area}・LOOP ${r.loop}</td><td>${esc(r.date || '')}</td></tr>`).join('') : '<tr><td colspan="4" style="text-align:center">まだ記録がありません</td></tr>'; };
       head = `<h2>記録</h2><table><tr><th colspan="4" style="text-align:left">補助なし</th></tr>${rows('standard')}<tr><th colspan="4" style="text-align:left">補助: 自動連射</th></tr>${rows('assist')}<tr><th colspan="4" style="text-align:left">やさしい</th></tr>${rows('easy')}</table>

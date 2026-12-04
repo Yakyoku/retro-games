@@ -2,7 +2,7 @@
 // ・メニューはコントローラーのレーザー＋トリガー、または左スティック上下＋A（決定）・B（戻る）で操作
 // ・プレイ中も HUD の板の「II メニュー」をレーザーで押すか、B / Y でポーズメニューを開ける（常に使える）
 import * as THREE from 'three';
-import { HOWTO } from '../shared/app.js';
+import { HOWTO, rubyPlain } from '../shared/app.js';
 import { store } from '../shared/store.js';
 import { AREAS } from '../shared/rules.js';
 
@@ -69,7 +69,7 @@ export function createVrUI(scene, stage, app) {
     } else if (s === 'howto') {
       c.fillStyle = '#e8eefc'; c.font = FONT(80); c.fillText(`${m.title}  ${app.howtoPage + 1}/${HOWTO.length}`, W / 2, 120);
       c.font = FONT(42, 400); c.textAlign = 'left';
-      HOWTO[app.howtoPage].lines.forEach((l, i) => wrap(c, l, 90, 230 + i * 150, W - 180, 56)); c.textAlign = 'center'; y = 760;
+      HOWTO[app.howtoPage].lines.forEach((l, i) => wrap(c, rubyPlain(l), 90, 220 + i * 128, W - 180, 56)); c.textAlign = 'center'; y = 760;
     } else if (s === 'result') {
       const r = app.result; c.fillStyle = '#e8eefc'; c.font = FONT(90); c.fillText('GAME OVER', W / 2, 130);
       c.font = FONT(170); c.fillText(String(r.score), W / 2, 300);

@@ -110,3 +110,8 @@ canvas#view { position: absolute; inset: 0; width: 100%; height: 100%; display: 
 .hud .tag.hot { border-color: var(--hot); color: var(--hot); }
 .banner { transition: none; will-change: transform, opacity; }
 @media (prefers-reduced-motion: reduce) { .menu.enter > *, .hud .pop, .fade.go { animation: none; } }
+
+/* あそびかたのふりがな */
+.menu .page ruby { ruby-position: over; }
+.menu .page rt { font-size: .5em; color: var(--dim); letter-spacing: 0; }
+.menu .page { line-height: 2.3; }

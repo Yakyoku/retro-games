@@ -298,13 +298,13 @@ test('モダン音源 — 曲: 記法の誤りがなく、全トラックの長�
     for (const t of c.tracks) {
       assert.equal(t.totalTicks, c.totalTicks, `${id}.${t.name}: 長さ ${t.totalTicks / BAR_TICKS} 小節 ≠ ${c.totalTicks / BAR_TICKS}`);
       assert.equal(t.totalTicks % BAR_TICKS, 0, `${id}.${t.name}`);
-      if (LOOPING.has(id)) assert.equal(t.loopTick, c.loopTick, `${id}.${t.name}: ループ点`); else assert.equal(t.loopTick, -1);
+      if (LOOPING.has(id) || id === 'title') assert.equal(t.loopTick, c.loopTick, `${id}.${t.name}: ループ点`); else assert.equal(t.loopTick, -1);
       for (const e of t.events) {
         if (e.t === 'n') assert.ok(PATCHES[e.inst], `${id}.${t.name}: 音色 ${e.inst} がない`);
         if (e.t === 'd') assert.ok(DRUMKIT[e.d] && MODERN_DRUM_KEYS.includes(e.d), `${id}.${t.name}: 打楽器 ${e.d}`);
       }
     }
-    assert.equal(c.loop, LOOPING.has(id));
+    assert.equal(c.loop, LOOPING.has(id) || id === 'title', `${id}: loop（タイトルは頭から繰り返す）`);
     const layers = new Set(c.tracks.map((t) => t.layer));
     if (LOOPING.has(id)) assert.ok(layers.has(1) && layers.has(2) && layers.has('danger'), `${id}: 動的な層`);
     const lead = MSONGS[id].lead;
@@ -313,7 +313,7 @@ test('モダン音源 — 曲: 記法の誤りがなく、全トラックの長�
 });
 
 test('モダン音源 — 曲: 長さが決めた範囲（面の曲は 45〜70 秒のループに展開部がある）、面ごとにテンポが違う', () => {
-  const want = { title: [14, 20], start: [2.5, 5], clear: [5, 8], gameover: [5, 8], ending: [28, 36] };
+  const want = { title: [24, 30], start: [2.5, 5], clear: [5, 8], gameover: [5, 8], ending: [28, 36] };
   const seen = new Set();
   for (const id of SONG_IDS) {
     const c = compileModernSong(id, MSONGS[id]);

@@ -371,7 +371,7 @@ export class App {
           case 'phase': this.banner(`<b class="warnb">PHASE ${ev.n}</b>`, 1400, 'warn'); break;
           case 'stageclear': this.banner(`<b>STAGE ${ev.n} CLEAR</b>`, 4000, 'stage'); break;
           case 'die': this.input.rumble(0.5, 220); break;
-          case 'checkpoint': if (DEBUG) this.toast(`checkpoint ${ev.i}`); break;
+          case 'checkpoint': if (ev.i > 0) { this.sfx('checkpoint'); this.toast('CHECKPOINT'); } break;   // 中間地点を越えた合図（ミスしてもここから再開）
           case 'shieldhit': this.input.rumble(0.2, 40); this.sfx(ev.left > 0 ? 'shield_hit' : 'shield_break', { step: ev.left, pan: this.panOf(g, g.player.x) }); break;
         }
       }

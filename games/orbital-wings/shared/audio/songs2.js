@@ -195,16 +195,20 @@ function song(d) {
 }
 const R = (n) => Array(n).fill('r1');
 
-// ================================================================ title（D メジャー、140、1 回）
+// ================================================================ title（D メジャー、140、A/B の 16 小節でループ）
 song({
-  id: 'title', title: 'ORBITAL WINGS', tempo: 140, key: 'D', loop: false, trim: 0,
+  id: 'title', title: 'ORBITAL WINGS', tempo: 140, key: 'D', loop: true, loopAt: 0, trim: 0,
   patches: { lead: 'lead_saw', ctr: 'strings', arp: 'pluck', bass: 'bass_fm' },
   sections: [
     { bars: ['D', 'D', 'G', 'A', 'Bm', 'G', 'A', 'A7'], crash: true, sweep: true,
       lead: ['d4. e f+ a >d4<', '>c+4.< b a4 f+4', 'g4. a b4 >d4<', '>c+4.< b a4 e4', 'f+4. g a4 b4', '>d4. c+< b4 g4', 'a2 >c+2<', '>e2 d4 c+4<'],
       ctr: ['f+ a', 'f+ a', 'g b', 'e a', 'f+ d', 'g b', 'e a', 'g a'],
       arp: 'up16', bass: 'oct8', dr: ['rock', 'rock2'], fill: 'fillB' },
-    { bars: ['D', 'D'], crash: true, lead: ['>d1<', 'r1'], ctr: ['f+1', 'r1'], arp: 'hold', bass: 'hold', dr: ['end', 'none'], padVol: 12 },
+    // B 部（少し静かに。タイトル画面で鳴り続けるようにループさせる。以前は 17 秒で鳴り終わって無音になっていた）
+    { bars: ['G', 'A', 'F#m', 'Bm', 'G', 'A', 'D', 'A7'],
+      lead: ['b4. a g4 d4', '>c+4.< b a4 e4', 'a4. f+ c+4 f+4', 'b4. a f+4 d4', 'g4. a b4 >d4<', '>e4. d c+4< a4', '>d2< a2', 'g4 a4 >c+4 e4<'],
+      ctr: ['b d', 'a e', 'a c+', 'f+ d', 'g b', 'e a', 'f+ a', 'g a'],
+      arp: 'up16', bass: 'oct8', dr: ['rock', 'rock2'], fill: 'fillB' },
   ],
 });
 

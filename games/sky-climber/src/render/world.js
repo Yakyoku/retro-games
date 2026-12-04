@@ -80,6 +80,8 @@ export class World {
     this.accents = [];
     if (theme === 'night') { for (const [c, x] of [[0xff3fa4, -2.5], [0x3fe0ff, 2.5]]) { const p = new THREE.PointLight(c, 7, 10, 1.6); p.position.set(x, 2, 2.5); root.add(p); this.accents.push(p); } }
     if (theme === 'dusk') { const p = new THREE.PointLight(0xffa860, 3, 10, 1.5); p.position.set(0, 2, 3); root.add(p); this.accents.push(p); }
+    /* 屋上で顔を映すときの補助光（ふだんは 0。最初から置いておき、点けた瞬間に材質を作り直さない） */
+    this.faceLight = new THREE.PointLight(0xfff1e0, 0, 7, 1.6); root.add(this.faceLight);
     if (this.post) this.post.setTheme(sky.grade);
     // 建物と都市
     this.bv = new BuildingView(game.b, { theme, quality: this.quality, envMap: this.env }); root.add(this.bv.group);
@@ -162,6 +164,7 @@ export class World {
     else if (view.idle > 4) { expr = 'calm'; look = this.camera.getWorldPosition(V()); } // しばらく止まると振り返る
     if (!look) look = V(P.body.x, P.body.y + 1.0, -0.5);
     if (flat) this.climber.update(dt, { body: P.body, hands, expr, look, mode, feet: this.footholds(game, P.body), floorY: game.top, wind: theme === 'tower' ? 2 : 1 });
+    if (this.faceLight) { const on = st === 'clear' && flat; this.faceLight.intensity += ((on ? (theme === 'night' ? 9 : 5) : 0) - this.faceLight.intensity) * Math.min(1, dt * 3); if (on) this.faceLight.position.copy(this.camera.position).add(V(0, 0.3, 0)); }
     if (st === 'clear') { // 屋上: ヘリへ駆け寄ってつかまり、飛び立つ
       this.heliLift += dt;
       const t = this.heliLift;

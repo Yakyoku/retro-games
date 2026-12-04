@@ -364,7 +364,7 @@ class App {
         // トップ等の画面: 主人公を画面の右寄りに置き、下から見上げてビルの高さを見せる
         const menu = this.screen !== 'play';
         const off = menu ? V(-1.4 + Math.sin(t / 7000) * 0.5, -1.3, 5.2) : undefined, lo = menu ? V(-2.3, 1.3, 0) : undefined;
-        this.world.updateFlatCamera(dt, interp.body, { offset: off, lookOffset: lo });
+        this.world.updateFlatCamera(dt, interp.body, !menu && this.clearCam(G) || { offset: off, lookOffset: lo });
       }
       this.updateFade(dt, G);
     }
@@ -426,7 +426,7 @@ class App {
         case 'fall': A.tapeStop(); A.play('fall'); A.play('are', { minGap: 0.5 }); if (!this.vr) this.pad.rumble(300, 1); this.haptic('L', 0.6, 200); this.haptic('R', 0.6, 200); break;
         case 'respawn': A.tapeStart(); A.play('respawn'); this.banner(e.ledge ? '安全区画から再開' : '最初から再開', this.practice ? '練習は何度でも' : `残り ${g.run.lives}`); if (this.vr) this.positionRigForStart(); break;
         case 'mantle': A.play('yoisho'); break;
-        case 'clear': this.banner('屋上到達！', `+${RULES.clearBonus} 点`); this.onClear(); break;
+        case 'clear': this.coachStart(false); this.banner('屋上到達！', `+${RULES.clearBonus} 点`); this.onClear(); break;
         case 'gameover': this.banner('ゲームオーバー', ''); this.onGameOver(); break;
         case 'meter': if (e.m % 10 === 0) A.play('floor'); this.splitAt(g, e.m); break;
       }
@@ -443,6 +443,8 @@ class App {
   splitAt(g, m) { if (this.practice || !this.splits || m % 5 || m <= 0 || this.splits[m] != null) return; const t = Math.round(g.time * 10) / 10; this.splits[m] = t;
     const best = this.progress.stars?.[g.def.id]?.splits?.[m]; if (best == null) return; const d = Math.round((t - best) * 10) / 10, el = $('#split-pop');
     el.textContent = `${m}m  自己ベストより ${Math.abs(d).toFixed(1)} 秒 ${d <= 0 ? 'はやい' : 'おそい'}`; el.classList.toggle('slow', d > 0); el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }
+  /* 屋上に着いたら、屋上側へ回り込んで、喜ぶ主人公の顔を正面から映す（ふだんは背中しか見えないので） */
+  clearCam(g) { return g && g.state === 'clear' ? { offset: V(0.6, 0.45, -1.55), lookOffset: V(0, 0.4, 0) } : null; }
   popCombo(e) { const el = $('#combo-pop'); el.textContent = `コンボ ×${e.n}  +${e.pts}`; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }
   // 上から来る落下物の目印: その列の画面上の位置に「▼ 上から！」を出す（投げる住人が画面の外でも気づける）
   /* 練習壁の案内: 読まなくても、1 手ずつやってみて覚えられるように（通常画面のみ） */

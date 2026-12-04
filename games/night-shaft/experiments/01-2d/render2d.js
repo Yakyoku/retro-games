@@ -416,6 +416,7 @@ export class Renderer2D {
     const open = Math.max(tele * 0.35, d.open > 0 ? Math.min(1, d.open * 2) * 0.9 : 0);
     if (open > 0) {
       c.fillStyle = '#fff2c0'; c.fillRect(x - 0.55, L, 1.1, 2.38);
+      this.drawRoomPeek(x, L, x - 0.55, L, 1.1, 2.38, doc, d.collected, t, d.id, true);
       c.fillStyle = 'rgba(255,240,190,0.25)'; c.beginPath(); c.moveTo(x - 0.55, L); c.lineTo(x - 1.6, L); c.lineTo(x - 0.55, L + 2.38); c.fill();
       c.beginPath(); c.moveTo(x + 0.55, L); c.lineTo(x + 1.6, L); c.lineTo(x + 0.55, L + 2.38); c.fill();
     }
@@ -424,6 +425,13 @@ export class Renderer2D {
     c.fillStyle = '#d7dde6'; c.fillRect(x + 0.32 - open * 1.1, L + 1.05, 0.12, 0.05);
     if (doc) {
       // 書類マーク（形でも区別: 右上の角が折れた紙＋三角の旗）
+      // 扉の小窓（網入りガラス）から部屋の中が少し見える
+      if (open < 0.5) {
+        this.drawRoomPeek(x, L, x - 0.3, L + 1.95, 0.6, 0.34, true, d.collected, t, d.id, false, 1.18); // 小窓には机と電気スタンドの高さを見せる
+        c.strokeStyle = 'rgba(200,210,220,0.18)'; c.lineWidth = 0.008;
+        c.beginPath(); for (let k = 1; k < 4; k++) { c.moveTo(x - 0.3 + k * 0.15, L + 1.95); c.lineTo(x - 0.3 + k * 0.15, L + 2.29); } c.moveTo(x - 0.3, L + 2.12); c.lineTo(x + 0.3, L + 2.12); c.stroke();
+        c.strokeStyle = '#111419'; c.lineWidth = 0.035; c.strokeRect(x - 0.3, L + 1.95, 0.6, 0.34);
+      }
       if (!d.collected) {
         c.fillStyle = '#fff4e6';
         c.beginPath(); c.moveTo(x - 0.22, L + 1.35); c.lineTo(x + 0.12, L + 1.35); c.lineTo(x + 0.22, L + 1.45); c.lineTo(x + 0.22, L + 1.85); c.lineTo(x - 0.22, L + 1.85); c.closePath(); c.fill();
@@ -442,6 +450,34 @@ export class Renderer2D {
       c.fillStyle = blink ? '#ffcc33' : '#ff7a33';
       c.fillRect(x - 0.06, L + 2.6, 0.12, 0.3); c.fillRect(x - 0.06, L + 2.5, 0.12, 0.07);
     }
+  }
+
+  // 扉の奥の部屋（壁・机・電気スタンド・棚・金庫。書類部屋は未回収なら机に赤いファイル）。rx..rx+rw, ry..ry+rh に切り抜いて描く
+  drawRoomPeek(x, L, rx, ry, rw, rh, doc, collected, t, seed, backlit, lift = 0) {
+    const c = this.ctx;
+    c.save(); c.beginPath(); c.rect(rx, ry, rw, rh); c.clip();
+    if (lift) { c.translate(0, lift); rx = rx; ry -= lift; }
+    const flick = 0.9 + 0.1 * Math.sin(t * 13 + seed) * Math.sin(t * 3.1 + seed * 2);
+    const wall = c.createRadialGradient(x + 0.25, L + 1.25, 0.05, x + 0.25, L + 1.25, 1.4);
+    wall.addColorStop(0, doc ? `rgba(255,214,150,${0.95 * flick})` : 'rgba(210,225,240,0.9)'); wall.addColorStop(1, doc ? '#3a2a1e' : '#283240');
+    c.fillStyle = wall; c.fillRect(rx, ry, rw, rh);
+    c.fillStyle = 'rgba(0,0,0,0.25)'; c.fillRect(x - 0.55, L, 1.1, 0.35); // 天井の影
+    // 奥の棚（ファイルの背）
+    c.fillStyle = '#2b2119'; c.fillRect(x - 0.5, L + 1.45, 0.36, 0.95);
+    const cols = ['#7a4b3a', '#3d5a7a', '#8a7a4a', '#4a6a4a', '#6a3a5a'];
+    for (let r = 0; r < 3; r++) for (let k = 0; k < 4; k++) { c.fillStyle = cols[(k + r * 2 + seed) % 5]; c.fillRect(x - 0.47 + k * 0.08, L + 1.52 + r * 0.3, 0.06, 0.24); }
+    // 机と電気スタンド
+    c.fillStyle = '#1c1612'; c.fillRect(x - 0.1, L + 0.72, 0.62, 0.06); c.fillRect(x - 0.06, L, 0.05, 0.72); c.fillRect(x + 0.44, L, 0.05, 0.72);
+    c.fillStyle = '#2a2420'; c.fillRect(x + 0.17, L + 0.78, 0.03, 0.2);
+    c.fillStyle = doc ? '#ffd27a' : '#cfe3ff'; c.beginPath(); c.moveTo(x + 0.1, L + 0.97); c.lineTo(x + 0.28, L + 0.97); c.lineTo(x + 0.23, L + 1.06); c.lineTo(x + 0.15, L + 1.06); c.fill();
+    c.fillStyle = `rgba(255,220,150,${0.3 * flick})`; c.beginPath(); c.moveTo(x + 0.1, L + 0.97); c.lineTo(x + 0.28, L + 0.97); c.lineTo(x + 0.45, L + 0.78); c.lineTo(x - 0.11, L + 0.78); c.fill();
+    if (doc && !collected) { // 机の上の赤いファイル
+      c.fillStyle = '#c8323c'; c.fillRect(x - 0.14, L + 0.78, 0.2, 0.05); c.fillStyle = '#e8e2cf'; c.fillRect(x - 0.12, L + 0.83, 0.16, 0.012);
+    }
+    // 金庫（書類部屋）
+    if (doc) { c.fillStyle = '#41474f'; c.fillRect(x - 0.48, L, 0.32, 0.4); c.fillStyle = '#9aa3ad'; c.beginPath(); c.arc(x - 0.32, L + 0.22, 0.05, 0, 7); c.fill(); }
+    if (backlit) { c.fillStyle = 'rgba(255,242,192,0.35)'; c.fillRect(rx, ry, rw, rh); }
+    c.restore();
   }
 
   drawLight(l, L, t) {

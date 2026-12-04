@@ -116,9 +116,9 @@ export class HoldMarkers {
       const h = list[i];
       if (!h) { this.mesh.setMatrixAt(i, this.m4.makeScale(0, 0, 0)); continue; }
       const next = h.state === 'nextL' || h.state === 'nextR';
-      const s = (next ? 2.7 + Math.sin(t * 5) * 0.2 : h.state === 'target' || h.state === 'grab' ? 1.5 + Math.sin(t * 8) * 0.12 : 1) * (h.a ?? 1);
+      const s = h.s ?? (next ? 2.7 + Math.sin(t * 5) * 0.2 : h.state === 'target' || h.state === 'grab' ? 1.5 + Math.sin(t * 8) * 0.12 : 1) * (h.a ?? 1);   /* h.s: つかんだ瞬間に広がる輪 */
       this.mesh.setMatrixAt(i, this.m4.compose(new THREE.Vector3(h.x, h.y, 0.075), this.q, new THREE.Vector3(s, s, s)));
-      this.mesh.setColorAt(i, this.c.set(h.state === 'nextL' ? 0x39a8ff : h.state === 'nextR' ? 0xff8a1f : h.state === 'target' ? 0xffd34a : h.state === 'grab' ? 0x7dffb0 : h.state === 'closing' ? 0xff5a4a : 0xffffff).multiplyScalar(h.a ?? 1));
+      this.mesh.setColorAt(i, this.c.set(h.state === 'nextL' || h.state === 'pulseL' ? 0x39a8ff : h.state === 'nextR' || h.state === 'pulseR' ? 0xff8a1f : h.state === 'target' ? 0xffd34a : h.state === 'grab' ? 0x7dffb0 : h.state === 'closing' ? 0xff5a4a : 0xffffff).multiplyScalar(h.a ?? 1));
     }
     this.mesh.instanceMatrix.needsUpdate = true; this.mesh.instanceColor.needsUpdate = true;
   }

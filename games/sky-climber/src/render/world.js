@@ -254,7 +254,8 @@ export class World {
     const want = V(body.x + off.x, body.y + off.y, off.z), look = V(body.x + lo.x, body.y + lo.y, lo.z);
     this.camPos.lerp(want, opts.snap ? 1 : k); this.camLook.lerp(look, opts.snap ? 1 : k);
     this.rig.position.set(0, 0, 0); this.rig.quaternion.identity();
-    this.camera.position.copy(this.camPos); this.camera.lookAt(this.camLook);
+    this.camKickY = (this.camKickY || 0) * Math.exp(-dt * 12);   /* つかんだ瞬間の小さな沈み込み（体重が乗った手ごたえ） */
+    this.camera.position.copy(this.camPos); this.camera.position.y -= this.camKickY; this.camera.lookAt(this.camLook);
   }
   burst(x, y, kind) { this.shards.burst(x, y, 0.3, kind); this.puffs.burst(x, y, 0.32, kind); }
   // 通常 3D は画面効果つき、WebXR と「軽量」は直接描く

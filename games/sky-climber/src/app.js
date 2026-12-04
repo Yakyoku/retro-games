@@ -408,7 +408,7 @@ class App {
       this.coachEvent(e);
       switch (e.type) {
         case 'reach': this.world.climber?.impulse('reach', e.side); A.play('reach', { pos: handPos(g, e.side), gain: 0.7 }); break;
-        case 'grab': this.world.climber?.impulse('grab', e.side); A.play('grab', { pos: handPos(g, e.side), kind: g.b.holds[e.hold]?.kind }); this.haptic(e.side, 0.35, 30); if (Math.random() < 0.12 && g.climber.hands[e.side].y > 3) A.play('yoisho', { minGap: 3 }); break;
+        case 'grab': this.grabFx(g, e); this.world.climber?.impulse('grab', e.side); A.play('grab', { pos: handPos(g, e.side), kind: g.b.holds[e.hold]?.kind }); this.haptic(e.side, 0.35, 30); if (Math.random() < 0.12 && g.climber.hands[e.side].y > 3) A.play('yoisho', { minGap: 3 }); break;
         case 'release': if (e.reason === 'window') { A.play('itte'); this.haptic(e.side, 0.8, 80); } break;
         case 'windowWarn': A.play('windowWarn', { pos: wpos(e.win), warn: true, minGap: 0.2 }); break;
         case 'windowClose': A.play('windowClose', { pos: wpos(e.win), gain: 0.9 }); break;
@@ -445,6 +445,9 @@ class App {
     el.textContent = `${m}m  自己ベストより ${Math.abs(d).toFixed(1)} 秒 ${d <= 0 ? 'はやい' : 'おそい'}`; el.classList.toggle('slow', d > 0); el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }
   /* 屋上に着いたら、屋上側へ回り込んで、喜ぶ主人公の顔を正面から映す（ふだんは背中しか見えないので） */
   clearCam(g) { return g && g.state === 'clear' ? { offset: V(0.6, 0.45, -1.55), lookOffset: V(0, 0.4, 0) } : null; }
+  /* つかんだ手ごたえ: その保持点から手の色の輪が広がり、画面がわずかに沈む（通常画面のみ） */
+  grabFx(g, e) { if (this.vr || this.attract === g) return; const h = g.b.holds[e.hold]; if (!h) return; (this.pulses = this.pulses || []).push({ x: h.x, y: h.y, side: e.side, t0: performance.now() }); if (this.pulses.length > 6) this.pulses.shift(); this.world.camKickY = 0.035; }
+  pulseAge(p) { return (performance.now() - p.t0) / 1000; }
   popCombo(e) { const el = $('#combo-pop'); el.textContent = `コンボ ×${e.n}  +${e.pts}`; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }
   // 上から来る落下物の目印: その列の画面上の位置に「▼ 上から！」を出す（投げる住人が画面の外でも気づける）
   /* 練習壁の案内: 読まなくても、1 手ずつやってみて覚えられるように（通常画面のみ） */
@@ -502,6 +505,7 @@ class App {
     }
     // 次の行き先: 上へ倒したら左右の手がどこへ伸びるかを、手ごとの色（左＝青・右＝橙）の大きな輪で先に見せる
     if (g.control !== 'direct' && g.state === 'play') for (const s of ['L', 'R']) { if (c.hands[s].reach) continue; const t = c.findTarget(s, 0, 1); if (t) out.unshift({ x: t.x, y: t.y, state: s === 'L' ? 'nextL' : 'nextR', a: 1 }); }
+    for (const p of this.pulses || []) { const k = this.pulseAge(p) / 0.32; if (k >= 0 && k < 1) out.unshift({ x: p.x, y: p.y, state: 'pulse' + p.side, s: 1.4 + k * 3.2, a: 1 - k * k }); }
     if (this.vr && g.control === 'direct') for (const s of ['L', 'R']) { const k = this.lastCtrlWorld?.[s]; if (!k) continue; const hd = g.findGrab(k); if (hd && !g.solver.hands[s].held) out.push({ x: hd.x, y: hd.y, state: 'grab', a: 1 }); }
     return out;
   }

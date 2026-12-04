@@ -486,7 +486,7 @@ function respawn(g) {
 function stageClear(g) {
   if (g.phase === 'clear') return;
   g.phase = 'clear'; g.phaseT = 0; pumpReset(g.pump); g.act = null;
-  if (!g.tut) { scoreAdd(g.score, RULES.score.clear); g.popups.push({ x: g.player.x, y: 2.2, z: g.player.z, text: 'CLEAR +1000', t: 0, big: true }); }
+  if (!g.tut) scoreAdd(g.score, RULES.score.clear); // 表示は画面側の「STAGE CLEAR!  +1000」（主人公の頭の位置に文字を出しても見えないため）
   emit(g, 'clear');
 }
 export function nextStage3D(g) {

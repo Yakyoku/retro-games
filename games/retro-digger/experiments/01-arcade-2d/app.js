@@ -24,6 +24,7 @@ const renderer = createRenderer2D(cv);
 const touch = installTouch(input, { onPause: () => { if (mode === 'play') pause(); else input.tap('back'); } });
 $('loading').remove();
 
+let hitStop = 0; // 破裂・複数撃破の瞬間の一瞬の静止（秒）
 let mode = 'menu';     // 'menu' | 'play' | 'paused'
 let g = null;          // 現在のゲーム
 let run = null;        // { kind: 'run'|'practice'|'tutorial', difficulty }
@@ -148,6 +149,8 @@ function onEvents(g) {
     if (e.type === 'miss') { audio.music.stop(); audio.jingle('miss'); }
     if (e.type === 'respawn') audio.music.start('stage-' + g.board.theme);
     if (e.type === 'clear') { audio.music.stop(); if (!g.tut) audio.jingle('clear'); }
+    if (e.type === 'pop') hitStop = Math.max(hitStop, 0.06);
+    if (e.type === 'rock-crush') hitStop = Math.max(hitStop, 0.05 + 0.03 * (e.count || 1));
     if (e.type === 'gameover') { audio.music.stop(); audio.jingle('gameover'); }
     if (e.type === 'extra') toast('残機が 1 つ増えた！');
     if (e.type === 'pump-blocked' && (window.__blockedHint = (window.__blockedHint || 0) + 1) <= 2) toast('ポンプは土を通らない。敵と同じ通路から狙おう', 2600);
@@ -227,7 +230,7 @@ function frame(now) {
   if (mode === 'play' && g) {
     if (inp.pressed.has('pause') || inp.pressed.has('back') && input.device === 'gamepad') { pause(); }
     else if (!g.holdStart) {
-      acc = Math.min(acc + dt, 0.25);
+      if (hitStop > 0) { hitStop -= dt; acc = 0; } else acc = Math.min(acc + dt, 0.25);
       while (acc >= RULES.tick) {
         step(g, inp); acc -= RULES.tick; simT += RULES.tick;
         onEvents(g);

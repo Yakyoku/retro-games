@@ -45,6 +45,7 @@ const vrMenu = createVRMenu((n) => audio.play(n)); scene.add(vrMenu.mesh);
 $('loading').remove();
 resize();
 
+let hitStop = 0; // 破裂・複数撃破の瞬間の一瞬の静止（秒）
 let mode = 'menu';      // 'menu' | 'play' | 'paused'
 let g = null, run = null;
 let acc = 0, simT = 0;
@@ -290,7 +291,9 @@ function onEvents() {
     if (e.type === 'miss') { audio.music.stop(); audio.jingle('miss'); }
     if (e.type === 'respawn') audio.music.start('stage-' + g.map.theme);
     if (e.type === 'miss-soft') toast('あぶない！ 開始位置に戻ります');
-    if (e.type === 'clear') { audio.music.stop(); if (!g.tut) audio.jingle('clear'); }
+    if (e.type === 'clear') { audio.music.stop(); if (!g.tut) { audio.jingle('clear'); world.bigText('STAGE CLEAR!  +1000', '#ffe66b'); } }
+    if (e.type === 'pop') hitStop = Math.max(hitStop, 0.06);
+    if (e.type === 'rock-crush') hitStop = Math.max(hitStop, 0.05 + 0.03 * (e.count || 1));
     if (e.type === 'gameover') { audio.music.stop(); audio.jingle('gameover'); }
     if (e.type === 'extra') toast('残機が 1 つ増えた！');
     if (e.type === 'pump-blocked' && (window.__blockedHint = (window.__blockedHint || 0) + 1) <= 2) toast('ポンプは土を通らない。敵と同じ通路から狙おう', 2600);
@@ -445,7 +448,7 @@ renderer.setAnimationLoop((now, frame) => {
     else if (!xr && inp.pressed.has('map')) mapBig = !mapBig;
     if (mode === 'play' && !g.holdStart) {
       if (stepFade.t >= 0) { stepFade.t += dt; if (stepFade.t >= T.stepFade) { stepFade.t = -1; stepFade.cool = T.stepCooldown; } }
-      acc = Math.min(acc + dt, 0.25);
+      if (hitStop > 0) { hitStop -= dt; acc = 0; } else acc = Math.min(acc + dt, 0.25);
       while (acc >= RULES.tick) {
         const P = g.player; const bx = P.x, bz = P.z;
         const ti = buildInput(inp, RULES.tick);

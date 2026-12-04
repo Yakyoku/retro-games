@@ -201,6 +201,7 @@ export function createWorld3D(renderer, { quality = 'high' } = {}) {
   const ringGeo = new THREE.RingGeometry(0.75, 1.05, 48);
   // 得点の表示
   const popups = new Map();
+  const rings = []; const ringFxGeo = new THREE.RingGeometry(0.42, 0.55, 40); let big = null;
   // 炎
   const flameObjs = new Map();
   const flameGeo = new THREE.ConeGeometry(0.42, 1, 20, 1, true); flameGeo.translate(0, -0.5, 0); flameGeo.rotateX(-Math.PI / 2);
@@ -383,7 +384,7 @@ export function createWorld3D(renderer, { quality = 'high' } = {}) {
     // 効果（破裂・掘削の破片・着地の粉じん）
     for (const f of g.fx) if (!f.spawned) {
       f.spawned = true;
-      if (f.kind === 'pop') { spawn(f.x, f.y, f.z, 40, f.type === 'fire' ? 0xffb347 : 0x7dffd0, 5, 4, 1.4, 0.9); spawn(f.x, f.y, f.z, 20, 0xffffff, 4, 3, 1, 0.6); }
+      if (f.kind === 'pop') { spawn(f.x, f.y, f.z, 40, f.type === 'fire' ? 0xffb347 : 0x7dffd0, 5, 4, 1.4, 0.9); spawn(f.x, f.y, f.z, 20, 0xffffff, 4, 3, 1, 0.6); ringFx(f.x, f.y, f.z); }
       if (f.kind === 'debris') spawn(f.x, f.y, f.z, 30, THEMES[g.map.theme].bands[1], 3, 2.5, 1.6, 1.1);
       if (f.kind === 'dust') spawn(f.x, f.y + 0.2, f.z, 40, THEMES[g.map.theme].bands[0], 4, 1.2, 1.2, 1.2);
     }
@@ -403,11 +404,17 @@ export function createWorld3D(renderer, { quality = 'high' } = {}) {
     for (const p of g.popups) {
       liveP.add(p);
       let s = popups.get(p);
-      if (!s) { s = textSprite(p.text, p.big ? '#ffe66b' : '#ffffff'); scene.add(s); popups.set(p, s); }
+      const hit = /HIT/.test(p.text);
+      if (!s) { s = textSprite(p.text, hit ? '#ffffff' : p.big ? '#ffe66b' : '#ffffff'); scene.add(s); popups.set(p, s); }
+      if (hit) s.material.color.setHSL((p.t * 1.6) % 1, 0.95, 0.65); // 複数撃破は色が変わる
       s.position.set(p.x, p.y + p.t * 0.6, p.z); s.material.opacity = Math.min(1, (1.4 - p.t) * 2);
       const sc = p.big ? 1.2 : 0.8; s.scale.set(sc * s.userData.aspect, sc, 1);
     }
     for (const [p, s] of popups) if (!liveP.has(p)) { scene.remove(s); s.material.map.dispose(); popups.delete(p); }
+    // 破裂の光の輪（広がりながら消える。カメラの方を向く）
+    for (let i = rings.length - 1; i >= 0; i--) { const r = rings[i]; r.t += dt; const k = r.t / 0.45; if (k >= 1) { scene.remove(r.m); r.m.material.dispose(); rings.splice(i, 1); continue; } r.m.scale.setScalar(0.4 + k * 2.4); r.m.material.opacity = 1 - k; r.m.lookAt(view.aimO); }
+    // 空間に浮かぶ大きな文字（STAGE CLEAR!）: はずんで現れ、2.2 秒で消える
+    if (big) { big.t += dt; const k = big.t; const pop = Math.min(1, k / 0.25); const sc = (pop < 1 ? 0.5 + 0.6 * pop : 1 + 0.04 * Math.sin(k * 8)) * 0.9; big.s.scale.set(sc * big.s.userData.aspect, sc, 1); big.s.material.opacity = Math.min(1, (2.2 - k) * 3); if (k > 2.2) { scene.remove(big.s); big.s.material.map.dispose(); big = null; } }
     // 照準
     const aim = g.aim;
     reticle.visible = false; crack.visible = false; highlight.visible = false;
@@ -457,7 +464,13 @@ export function createWorld3D(renderer, { quality = 'high' } = {}) {
   function setFade(a) { fade.material.opacity = a; fade.visible = a > 0.001; }
   function setVignette(a) { vignette.material.opacity = a; vignette.visible = a > 0.001; }
   function resize(w, h) { camera.aspect = w / h; camera.updateProjectionMatrix(); }
-  return { scene, rig, camera, nozzle, update, build, setFade, setVignette, resize, spawn, get built() { return built; } };
+  function ringFx(x, y, z) { const m = new THREE.Mesh(ringFxGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); m.position.set(x, y, z); scene.add(m); rings.push({ m, t: 0 }); }
+  function bigText(text, color) {
+    if (big) { scene.remove(big.s); big = null; }
+    const s = textSprite(text, color); const p = new THREE.Vector3(); camera.getWorldPosition(p); const d = new THREE.Vector3(); camera.getWorldDirection(d); d.y = 0; d.normalize();
+    s.position.copy(p).addScaledVector(d, 2.6); s.position.y = p.y + 0.15; scene.add(s); big = { s, t: 0 };
+  }
+  return { scene, rig, camera, nozzle, update, build, setFade, setVignette, resize, spawn, bigText, get built() { return built; }, get big() { return big; } };
 }
 
 function makeCrackTex() {

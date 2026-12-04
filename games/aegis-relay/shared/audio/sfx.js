@@ -59,10 +59,10 @@ function arcVoice(syl, { seed = 1, bright = 1 } = {}) {
 
 export const SFX = {
   // ── ARC の声（合体・たすけた・まもった・はなれた）。ほかの効果音に重ねて鳴らす ──
-  arcHello: { pri: 6, gap: 400, gain: 0.34, voices: 1, make() { return finish(arcVoice([[0, 0.09, 79, 84], [0.13, 0.16, 84, 91]], { seed: 1 }), 0.85); } },                       // 「ピ・ポ？」（上がって問いかける）
-  arcYay: { pri: 7, gap: 400, gain: 0.36, voices: 1, make() { return finish(arcVoice([[0, 0.07, 84, 88], [0.09, 0.07, 88, 91], [0.18, 0.2, 91, 96]], { seed: 2, bright: 1.1 }), 0.85); } }, // 「ピ・ピ・ピー！」（よろこぶ）
-  arcGuard: { pri: 8, gap: 400, gain: 0.4, voices: 1, make() { return finish(arcVoice([[0, 0.06, 93, 86], [0.08, 0.06, 93, 86], [0.18, 0.18, 81, 88]], { seed: 0, bright: 1.15 }), 0.85); } }, // 「ピッピッ…ポ！」（かばう）
-  arcBye: { pri: 4, gap: 400, gain: 0.3, voices: 1, make() { return finish(arcVoice([[0, 0.14, 84, 79], [0.19, 0.26, 79, 70]], { seed: 1, bright: 0.85 }), 0.85); } },                 // 「ピ…ポォ」（下がってしょんぼり）
+  arcHello: { pri: 6, gap: 400, gain: 0.45, voices: 1, duck: [0.25, 0.45], make() { return finish(arcVoice([[0, 0.09, 79, 84], [0.13, 0.16, 84, 91]], { seed: 1 }), 0.85); } },                       // 「ピ・ポ？」（上がって問いかける）
+  arcYay: { pri: 7, gap: 400, gain: 0.48, voices: 1, duck: [0.25, 0.5], make() { return finish(arcVoice([[0, 0.07, 84, 88], [0.09, 0.07, 88, 91], [0.18, 0.2, 91, 96]], { seed: 2, bright: 1.1 }), 0.85); } }, // 「ピ・ピ・ピー！」（よろこぶ）
+  arcGuard: { pri: 8, gap: 400, gain: 0.52, voices: 1, duck: [0.3, 0.5], make() { return finish(arcVoice([[0, 0.06, 93, 86], [0.08, 0.06, 93, 86], [0.18, 0.18, 81, 88]], { seed: 0, bright: 1.15 }), 0.85); } }, // 「ピッピッ…ポ！」（かばう）
+  arcBye: { pri: 4, gap: 400, gain: 0.4, voices: 1, duck: [0.25, 0.55], make() { return finish(arcVoice([[0, 0.14, 84, 79], [0.19, 0.26, 79, 70]], { seed: 1, bright: 0.85 }), 0.85); } },                 // 「ピ…ポォ」（下がってしょんぼり）
 
   // ── 射撃（S24）: アタック（クリック）＋ 胴（下がる矩形波）＋ 尾（やわらかい正弦）──
   shot: { pri: 1, gap: 50, gain: 0.42, voices: 3, rnd: 0.7, vary: 2, make(v) {
@@ -172,7 +172,7 @@ export const SFX = {
   extend: { pri: 10, gap: 600, gain: 0.6, voices: 1, duck: [0.35, 0.9], wet: true, make() {
     const x = chime([79, 84, 88, 91, 96], 0.06, 0.1, { sparkle: 6, seed: 61, saw: 0.1, tail: 0.2 });
     for (let i = 0; i < 6; i++) bell(x, { t0: 0.32 + i * 0.07, dur: 0.2, f: hz(i % 2 ? 100 : 96), amp: 0.32, ratio: 2, idx: 1.2, tau: 0.07 }); // トリル
-    return finish(x, 0.9);
+    return finish(filter(x, 'lp', 6500), 0.9); // 高い音が刺さらないよう 6.5kHz から上を丸める
   } },
   coreMiss: { pri: 9, gap: 900, gain: 0.5, voices: 1, make() {
     const x = alloc(0.95);
@@ -180,7 +180,7 @@ export const SFX = {
     return finish(x, 0.8);
   } },
   // エリアコアが近い（曲の切り替えに合わせる上昇音）
-  coreAlert: { pri: 8, gap: 2000, gain: 0.6, voices: 1, wet: true, make() {
+  coreAlert: { pri: 8, gap: 2000, gain: 0.8, voices: 1, wet: true, make() {
     const x = alloc(0.9); const s = alloc(0.9); for (const d of [1, 1.01, 1.5]) osc(s, { dur: 0.9, wave: 'saw', f: (t) => (220 + 440 * (t / 0.9) ** 2) * d, amp: (t) => (t / 0.9) ** 1.5 * Math.min(1, (0.9 - t) / 0.03) });
     filter(s, 'lp', (t) => 600 + 5000 * (t / 0.9), 2); mix(x, s, 0.4);
     const n = filter(noise(0.9, 97), 'hp', 3000); shape(n, (t) => (t / 0.9) ** 3 * Math.min(1, (0.9 - t) / 0.02)); mix(x, n, 0.3);

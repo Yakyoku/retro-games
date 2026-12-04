@@ -20,6 +20,7 @@ mkdirSync(dist, { recursive: true });
 const cp = (from, to) => cpSync(join(here, from), join(dist, to), { recursive: true });
 cp('shared', 'shared');
 cp('icons', 'icons');
+cp('progress', 'progress'); // 進捗ページ（評価と改善）。両サイトの /progress/
 
 const needVr = variant !== '2d';
 if (needVr) {

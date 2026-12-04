@@ -4,6 +4,7 @@
 
 ## 1 回ぶんの手順（約 30 分ごとに定期実行で起こされる）
 1. `games/sky-climber/progress.json` を読み、いちばん点の低い観点を 1 つ選ぶ（同点なら上にあるもの。直前の回と同じ観点が 3 回続いたら次に低いものへ）
+   - progress.json で `"waiting": true` の観点は実機確認待ちなので選ばない（結果をもらったら外す）
 2. その観点の「10 点に上げる具体策」から 1 つ、30 分で終わる大きさの改善を実装する（自分の作品フォルダの中だけ）
 3. 実際に操作して確かめる: scratchpad の `ev.cjs`（ソースを直接配信・キーボードで登る・撮影）や設定資料ページの撮影。scratchpad が消えていたら作り直す。`node --test tests/*.test.js` と `node tools/check.js` も通す
 4. 撮った画面を見て厳しめに採点し直し、progress.json の該当観点（score・reason・plan）、updated、round、history を更新する。確かめられなかったことで点を上げない

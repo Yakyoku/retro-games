@@ -82,6 +82,7 @@
     .logo { font-size:clamp(28px,8vh,60px); }
     .play-row .btn { padding:10px 16px; }
     .top-opts { gap:6px 14px; }
+    .bld { padding:10px 12px; min-height:0; } .bld strong { font-size:17px; } .bld .d { font-size:12px; margin-top:2px; } .bld .no { font-size:40px; } .bld em { display:none; }
   }
   /* タッチ端末では、ゲームパッドとキーボードの説明を後ろに回してタッチの説明を先に */
   .only-touch { display:none; } body.touch .only-touch { display:revert; } body.touch .no-touch { display:none; }
@@ -91,8 +92,10 @@
   .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
   .bgdim { background:rgba(5,12,26,.72); }
   /* ビル選択 */
-  #bld-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:14px; }
-  .bld { position:relative; min-height:230px; border-radius:20px; border:1px solid var(--line); padding:18px; text-align:left; display:flex; flex-direction:column; gap:4px; overflow:hidden; }
+  #bld-list { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
+  @media (max-width:820px) { #bld-list { grid-template-columns:repeat(2,1fr); } }
+  #scr-select .center { width:min(1180px,100%); }
+  .bld { position:relative; min-height:min(230px,38vh); border-radius:20px; border:1px solid var(--line); padding:18px; text-align:left; display:flex; flex-direction:column; gap:4px; overflow:hidden; }
   .bld .no { position:absolute; right:14px; top:6px; font-size:64px; font-weight:900; opacity:.25; }
   .bld strong { font-size:22px; } .bld em { font-style:normal; font-size:12px; letter-spacing:.2em; opacity:.8; } .bld .d { font-size:14px; color:#e2ebf5; margin-top:6px; } .bld .h { margin-top:auto; font-size:13px; color:var(--acc); font-weight:700; }
   .bld .lock { font-size:12px; color:#ffb3b3; }

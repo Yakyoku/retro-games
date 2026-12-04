@@ -202,6 +202,7 @@ function makeHead(o, tf, bone, L) {
   P('skin', E([0, -0.002, -0.056], [0.031 * jw, 0.021, 0.026]), null, 0.03);                       // おとがい
   for (const s of [-1, 1]) {
     P('skin', E([s * 0.047 * w, 0.082, -0.058], [0.023, 0.019, 0.022]), null, 0.03);               // ほお骨
+    if (o.friendly) P('skin', E([s * 0.038, 0.058, -0.066], [0.025, 0.024, 0.022]), null, 0.03);     // 丸いほお（親しみやすさ）
     P('skin', E([s * 0.044 * w * jw, 0.034, -0.008], [0.013, 0.024, 0.028]), null, 0.03);              // えら
     P('skin', E([s * 0.03, 0.123, -0.083], [0.026, 0.0105, 0.016], [0, 0, s * 0.12]), null, 0.016); // 眉の骨
     P('skin', E([s * 0.012 * nz, 0.066, -0.097], [0.0095 * nz, 0.008 * nz, 0.0095 * nz]), null, 0.01); // 小鼻
@@ -277,7 +278,7 @@ function makeHead(o, tf, bone, L) {
     blinkL: blink(-1), blinkR: blink(1),
     jaw: (pm, g) => { if (g !== 'skin' && g !== 'hair') return null; const p = inv(pm); const wj = jawW(p); if (wj < 0.01) return null; const q = add(hinge, rotX(sub(p, hinge), -0.26)); return fwd(mul(sub(q, p), wj)); },
     smile: (pm, g) => { if (g !== 'skin' && g !== 'hair') return null; const p = inv(pm); if (p[2] > -0.02) return null; let d = [0, 0, 0];
-      for (const s of [-1, 1]) { const a = gauss(p, [s * 0.023, MY, -0.086], 0.0125); d = add(d, mul([s * 0.009, 0.013, 0.005], a)); const b = gauss(p, [s * 0.042, 0.07, -0.07], 0.02); d = add(d, mul([s * 0.0015, 0.005, -0.002], b)); }
+      for (const s of [-1, 1]) { const a = gauss(p, [s * 0.023, MY, -0.086], 0.0125); d = add(d, mul([s * 0.011, 0.014, 0.005], a)); const b = gauss(p, [s * 0.042, 0.07, -0.07], 0.02); d = add(d, mul([s * 0.0015, 0.005, -0.002], b)); }
       return fwd(d); },
     browUp: (pm, g) => { if (g !== 'skin' && g !== 'hair') return null; const p = inv(pm); if (p[2] > -0.04 || p[1] < 0.105) return null; let a = 0; for (const s of [-1, 1]) a += gauss(p, [s * 0.03, 0.13, -0.088], 0.017); return fwd([0, 0.0055 * a, 0]); },
     browDown: (pm, g) => { if (g !== 'skin' && g !== 'hair') return null; const p = inv(pm); if (p[2] > -0.04 || p[1] < 0.105) return null; let d = [0, 0, 0]; for (const s of [-1, 1]) { const a = gauss(p, [s * 0.017, 0.127, -0.092], 0.013); d = add(d, mul([-s * 0.002, -0.0042, -0.001], a)); } return fwd(d); },
@@ -315,7 +316,7 @@ function climber() {
   const SKIN = hex(0xe2a77f);
   // ---- 頭と首 ----
   const tfH = (p) => add(HP, p), invH = (p) => sub(p, HP);
-  const head = makeHead({ skin: SKIN, hair: 'short', hairColor: HAIR, band: YEL, inv: invH, eye: 1.06, w: 0.97, jaw: 1.0, nose: 0.95 }, tfH, B.head, L);
+  const head = makeHead({ skin: SKIN, hair: 'short', hairColor: HAIR, band: YEL, inv: invH, eye: 1.24, w: 0.99, jaw: 0.96, nose: 0.88, friendly: 1 }, tfH, B.head, L);
   P('skin', roundCone([0, 1.4, 0.012], [0, 1.555, 0.008], 0.052, 0.047), 'neck', SKIN, 0.025);
   for (const s of [-1, 1]) P('skin', roundCone([s * 0.012, 1.41, -0.03], [s * 0.05, 1.53, 0.012], 0.014, 0.012), 'neck', SKIN, 0.02); // 胸鎖乳突筋
   P('skin', ellipsoid([0, 1.475, -0.048], [0.011, 0.012, 0.008]), 'neck', SKIN, 0.012);                                               // のどぼとけ

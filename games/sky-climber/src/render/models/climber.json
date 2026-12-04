@@ -1,8 +1,8 @@
 {
  "name": "climber",
  "generator": "tools/build-characters.mjs（Claude Code で制作）",
- "vertices": 52577,
- "triangles": 105032,
+ "vertices": 52818,
+ "triangles": 105524,
  "quant": {
   "posMin": [
    -0.5330345217474315,
@@ -11,7 +11,7 @@
   ],
   "posRange": [
    1.0660690288958659,
-   1.7644948583610798,
+   1.7644967876005513,
    0.36016095772268386
   ],
   "uvScale": 2048,
@@ -221,164 +221,164 @@
   {
    "name": "skin",
    "start": 0,
-   "count": 71370
+   "count": 72222
   },
   {
    "name": "hair",
-   "start": 71370,
-   "count": 30528
+   "start": 72222,
+   "count": 30888
   },
   {
    "name": "band",
-   "start": 101898,
-   "count": 19200
+   "start": 103110,
+   "count": 19464
   },
   {
    "name": "jacket",
-   "start": 121098,
+   "start": 122574,
    "count": 53868
   },
   {
    "name": "harness",
-   "start": 174966,
+   "start": 176442,
    "count": 52908
   },
   {
    "name": "pants",
-   "start": 227874,
+   "start": 229350,
    "count": 42696
   },
   {
    "name": "shoe",
-   "start": 270570,
+   "start": 272046,
    "count": 30930
   },
   {
    "name": "bag",
-   "start": 301500,
+   "start": 302976,
    "count": 13596
   }
  ],
  "morphs": [
   {
    "name": "blinkL",
-   "count": 148
+   "count": 188
   },
   {
    "name": "blinkR",
-   "count": 152
+   "count": 189
   },
   {
    "name": "jaw",
-   "count": 2856
+   "count": 2899
   },
   {
    "name": "smile",
-   "count": 3092
+   "count": 3203
   },
   {
    "name": "browUp",
-   "count": 1613
+   "count": 1631
   },
   {
    "name": "browDown",
-   "count": 1042
+   "count": 1047
   }
  ],
  "layout": {
   "position": {
    "offset": 0,
-   "length": 157731,
+   "length": 158454,
    "type": "Uint16Array"
   },
   "normal": {
-   "offset": 315464,
-   "length": 210308,
+   "offset": 316908,
+   "length": 211272,
    "type": "Int8Array"
   },
   "color": {
-   "offset": 525772,
-   "length": 210308,
+   "offset": 528180,
+   "length": 211272,
    "type": "Uint8Array"
   },
   "uv": {
-   "offset": 736080,
-   "length": 105154,
+   "offset": 739452,
+   "length": 105636,
    "type": "Int16Array"
   },
   "skinIndex": {
-   "offset": 946388,
-   "length": 210308,
+   "offset": 950724,
+   "length": 211272,
    "type": "Uint8Array"
   },
   "skinWeight": {
-   "offset": 1156696,
-   "length": 210308,
+   "offset": 1161996,
+   "length": 211272,
    "type": "Uint8Array"
   },
   "index": {
-   "offset": 1367004,
-   "length": 315096,
+   "offset": 1373268,
+   "length": 316572,
    "type": "Uint16Array"
   },
   "mi_blinkL": {
-   "offset": 1997196,
-   "length": 148,
+   "offset": 2006412,
+   "length": 188,
    "type": "Uint32Array"
   },
   "md_blinkL": {
-   "offset": 1997788,
-   "length": 444,
+   "offset": 2007164,
+   "length": 564,
    "type": "Int16Array"
   },
   "mi_blinkR": {
-   "offset": 1998676,
-   "length": 152,
+   "offset": 2008292,
+   "length": 189,
    "type": "Uint32Array"
   },
   "md_blinkR": {
-   "offset": 1999284,
-   "length": 456,
+   "offset": 2009048,
+   "length": 567,
    "type": "Int16Array"
   },
   "mi_jaw": {
-   "offset": 2000196,
-   "length": 2856,
+   "offset": 2010184,
+   "length": 2899,
    "type": "Uint32Array"
   },
   "md_jaw": {
-   "offset": 2011620,
-   "length": 8568,
+   "offset": 2021780,
+   "length": 8697,
    "type": "Int16Array"
   },
   "mi_smile": {
-   "offset": 2028756,
-   "length": 3092,
+   "offset": 2039176,
+   "length": 3203,
    "type": "Uint32Array"
   },
   "md_smile": {
-   "offset": 2041124,
-   "length": 9276,
+   "offset": 2051988,
+   "length": 9609,
    "type": "Int16Array"
   },
   "mi_browUp": {
-   "offset": 2059676,
-   "length": 1613,
+   "offset": 2071208,
+   "length": 1631,
    "type": "Uint32Array"
   },
   "md_browUp": {
-   "offset": 2066128,
-   "length": 4839,
+   "offset": 2077732,
+   "length": 4893,
    "type": "Int16Array"
   },
   "mi_browDown": {
-   "offset": 2075808,
-   "length": 1042,
+   "offset": 2087520,
+   "length": 1047,
    "type": "Uint32Array"
   },
   "md_browDown": {
-   "offset": 2079976,
-   "length": 3126,
+   "offset": 2091708,
+   "length": 3141,
    "type": "Int16Array"
   }
  },
@@ -393,7 +393,7 @@
    0.10299999999999998,
    -0.0705
   ],
-  "eyeRadius": 0.013568000000000002,
+  "eyeRadius": 0.015872,
   "mouth": [
    0,
    0.037800000000000056,

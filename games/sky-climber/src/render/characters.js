@@ -253,6 +253,7 @@ function makeFace(M, headBone, face, opts = {}) {
   if (face.mouthIn && !opts.noTeeth) {
     const m = face.mouthIn; const mk = (yOff, mat, h) => { const g = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, h, 20, 1, true, fz < 0 ? Math.PI * 0.62 : -Math.PI * 0.38, Math.PI * 0.76), mat); g.position.set(m[0], m[1] + yOff, m[2] - fz * 0.012); g.material.side = THREE.DoubleSide; headBone.add(g); return g; };
     teethU = mk(0.0045, M.teeth, 0.0085); teethL = mk(-0.0045, M.teeth, 0.0075);
+    teethU.material = teethL.material = new THREE.MeshBasicMaterial({ visible: false }); // 歯の板は唇の縁と交わってギザギザに見えるため出さない（口の中は暗い色だけ）
     const tongue = new THREE.Mesh(ellipsoid(0.013, 0.005, 0.014), M.tongue); tongue.position.set(0, -0.004, -fz * 0.004); teethL.add(tongue);
   }
   return { eyes, teethU, teethL, fz,
@@ -276,7 +277,7 @@ class Expression {
   }
 }
 const EXPR = {
-  calm: { smile: 0.3, blink: 0.2 }, strain: { browDown: 1, jaw: 0.14, blink: 0.25 }, reach: { browDown: 0.45, jaw: 0.2, blink: 0.15 }, surprise: { browUp: 1, jaw: 0.7 }, fall: { browUp: 1, jaw: 1 }, joy: { smile: 1, jaw: 0.42, browUp: 0.35, blink: 0.3 },
+  calm: { smile: 0.6, blink: 0.12 }, strain: { browDown: 1, jaw: 0.14, blink: 0.25 }, reach: { browDown: 0.45, jaw: 0.2, blink: 0.15 }, surprise: { browUp: 1, jaw: 0.55 }, fall: { browUp: 1, jaw: 1 }, joy: { smile: 1.25, jaw: 0.1, browUp: 0.45, blink: 0.4 },
   angry: { browDown: 1, jaw: 0.6 }, shout: { browDown: 0.8, jaw: 0.9 }, idle: { smile: 0.1, blink: 0.2 },
 };
 

@@ -1,12 +1,12 @@
 {
- "at": "2026-12-04T15:39:14.587Z",
- "note": "既定の音量（全体 8・曲 7・効果音 9）。raw はリミッター前、Lim はリミッター後",
+ "at": "2026-12-04T17:10:02.735Z",
+ "note": "既定の音量（全体 8・曲 7・効果音 9）。raw はリミッター前、Lim はリミッター後。mix は背景（曲＋樽・木箱・足音）の中での目立ち方（その音のエネルギー÷背景、dB）",
  "items": [
   {
    "kind": "music",
    "name": "start",
    "seconds": 2.54,
-   "peakDb": -14.4,
+   "peakDb": -14.3,
    "rmsDb": -26,
    "clipped": 0,
    "leadMs": 50,
@@ -61,7 +61,7 @@
    "kind": "music",
    "name": "clear",
    "seconds": 3.03,
-   "peakDb": -14.4,
+   "peakDb": -14.5,
    "rmsDb": -26,
    "clipped": 0,
    "leadMs": 50,
@@ -116,19 +116,19 @@
    "kind": "sfx",
    "name": "land",
    "seconds": 0.26,
-   "peakDb": -17.8,
-   "rmsDb": -30.4,
+   "peakDb": -18.6,
+   "rmsDb": -30.2,
    "clipped": 0,
    "leadMs": 5,
-   "peakLimDb": -24.4,
+   "peakLimDb": -24.2,
    "clippedLim": 0
   },
   {
    "kind": "sfx",
    "name": "step",
    "seconds": 0.23,
-   "peakDb": -19.5,
-   "rmsDb": -29.8,
+   "peakDb": -19.6,
+   "rmsDb": -30,
    "clipped": 0,
    "leadMs": 5,
    "peakLimDb": -29.2,
@@ -182,11 +182,11 @@
    "kind": "sfx",
    "name": "smash",
    "seconds": 0.42,
-   "peakDb": -9,
+   "peakDb": -9.9,
    "rmsDb": -24,
    "clipped": 0,
    "leadMs": 5,
-   "peakLimDb": -13.2,
+   "peakLimDb": -13.6,
    "clippedLim": 0
   },
   {
@@ -204,11 +204,11 @@
    "kind": "sfx",
    "name": "swing",
    "seconds": 0.29,
-   "peakDb": -18,
+   "peakDb": -19,
    "rmsDb": -28,
    "clipped": 0,
    "leadMs": 5,
-   "peakLimDb": -20.4,
+   "peakLimDb": -20.3,
    "clippedLim": 0
   },
   {
@@ -249,7 +249,7 @@
    "name": "throw",
    "seconds": 0.46,
    "peakDb": -13.6,
-   "rmsDb": -24.1,
+   "rmsDb": -24,
    "clipped": 0,
    "leadMs": 5,
    "peakLimDb": -12.1,
@@ -281,7 +281,7 @@
    "kind": "sfx",
    "name": "device",
    "seconds": 0.61,
-   "peakDb": -8.2,
+   "peakDb": -9.3,
    "rmsDb": -24,
    "clipped": 0,
    "leadMs": 5,
@@ -314,22 +314,22 @@
    "kind": "sfx",
    "name": "ventWarn",
    "seconds": 0.35,
-   "peakDb": -10.3,
-   "rmsDb": -25,
+   "peakDb": -7.3,
+   "rmsDb": -22.1,
    "clipped": 0,
    "leadMs": 5,
-   "peakLimDb": -14.3,
+   "peakLimDb": -11.3,
    "clippedLim": 0
   },
   {
    "kind": "sfx",
    "name": "steam",
    "seconds": 0.7,
-   "peakDb": -13.8,
+   "peakDb": -13.7,
    "rmsDb": -24,
    "clipped": 0,
    "leadMs": 5,
-   "peakLimDb": -16.4,
+   "peakLimDb": -16.5,
    "clippedLim": 0
   },
   {
@@ -358,22 +358,22 @@
    "kind": "sfx",
    "name": "crateDrop",
    "seconds": 0.32,
-   "peakDb": -13.3,
-   "rmsDb": -27.2,
+   "peakDb": -10.6,
+   "rmsDb": -26,
    "clipped": 0,
    "leadMs": 5,
-   "peakLimDb": -18.4,
+   "peakLimDb": -17.2,
    "clippedLim": 0
   },
   {
    "kind": "sfx",
    "name": "timeWarn",
    "seconds": 0.27,
-   "peakDb": -14.1,
-   "rmsDb": -26,
+   "peakDb": -11.1,
+   "rmsDb": -23,
    "clipped": 0,
    "leadMs": 5,
-   "peakLimDb": -19.3,
+   "peakLimDb": -16.3,
    "clippedLim": 0
   },
   {
@@ -391,11 +391,11 @@
    "kind": "sfx",
    "name": "crush",
    "seconds": 0.5,
-   "peakDb": -9.6,
-   "rmsDb": -24.3,
+   "peakDb": -7.3,
+   "rmsDb": -24,
    "clipped": 0,
    "leadMs": 5,
-   "peakLimDb": -12.9,
+   "peakLimDb": -13.2,
    "clippedLim": 0
   },
   {
@@ -474,6 +474,43 @@
    "leadMs": 5,
    "peakLimDb": -17.7,
    "clippedLim": 0
+  }
+ ],
+ "mix": [
+  {
+   "song": "stage",
+   "target": "jump",
+   "ratioDb": 6.4
+  },
+  {
+   "song": "stage",
+   "target": "jumpOver",
+   "ratioDb": 7
+  },
+  {
+   "song": "stage",
+   "target": "device",
+   "ratioDb": 10.7
+  },
+  {
+   "song": "hammer",
+   "target": "smash",
+   "ratioDb": 10.6
+  },
+  {
+   "song": "stage",
+   "target": "ventWarn",
+   "ratioDb": 7.5
+  },
+  {
+   "song": "miss",
+   "target": "jump",
+   "ratioDb": -1
+  },
+  {
+   "song": "stage",
+   "target": "timeWarn",
+   "ratioDb": 3.1
   }
  ]
 }

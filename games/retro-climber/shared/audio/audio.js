@@ -39,6 +39,7 @@ export class GameAudio {
     if (limiter) { this.master.connect(this.limiter); this.limiter.connect(c.destination); } else this.master.connect(c.destination);
     this.bus = { music: c.createGain(), sfx: c.createGain(), ambient: c.createGain() };
     for (const b of Object.values(this.bus)) b.connect(this.master);
+    this.minor = c.createGain(); this.minor.connect(this.bus.sfx);   // 頻出の小さな音（足音・樽の着地など）。大事な音の間は下げる
     this.waves = [0.125, 0.25, 0.5].map((d) => this.pulseWave(d));
     this.noise = this.makeNoise();
     this.applyVolume();
@@ -63,6 +64,27 @@ export class GameAudio {
     let s2 = 0; for (let i = Math.max(0, first); i <= last; i++) s2 += d[i] * d[i];
     const db = (x) => (x > 0 ? 20 * Math.log10(x) : -120);
     return { kind, name, seconds: +(d.length / sampleRate).toFixed(2), peakDb: +db(peak).toFixed(1), rmsDb: +db(Math.sqrt(s2 / Math.max(1, sound))).toFixed(1), clipped: clip, leadMs: first < 0 ? null : Math.round(first / sampleRate * 1000) };
+  }
+  // 測定用: 背景の曲＋頻出音の中で、ある効果音がどれだけ目立つか（その音がある／ない で書き出して差をとる）
+  static async renderMix({ song = 'stage', jingle = null, busy = ['barrelBounce', 'crateOut', 'step'], target = 'jump', at = 1.0, sampleRate = 44100 } = {}) {
+    const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    const run = async (bg, withTarget) => {
+      const a = new GameAudio(); const c = new OAC(1, sampleRate * 2.5, sampleRate);
+      a.ctx = c; a.ready = true; a.buildGraph(c, { limiter: false });
+      const name = jingle || song, tracks = a.parsed[name], spb = 60 / tracks[0].tempo;
+      if (bg) {
+        for (const tr of tracks) for (const n of tr.notes) { if (n.t * spb > 2.4) continue; const d = n.d * spb * (n.q / 8); a.voice(a.bus.music, n.w, n.f, n.f, 0.05 + n.t * spb, Math.max(0.03, d), (n.v / 15) * 0.42 * (SONGS[name].gain ?? 1), 'exp', 0, 0, Math.min(0.03, d * 0.3)); }
+        if (jingle) a.duckFor(0.05, a.musicDuration(jingle));
+        busy.forEach((b, i) => { for (let k = 0; k < 4; k++) a.play(b, { at: 0.2 + k * 0.45 + i * 0.07 }); });
+      } else if (jingle) a.duckFor(0.05, a.musicDuration(jingle));
+      if (withTarget) a.play(target, { at });
+      return (await c.startRendering()).getChannelData(0);
+    };
+    // 全体（背景＋目的の音。目的の音で背景が下がる）と、目的の音だけ。残りの背景 ＝ 全体 − 目的の音
+    const [w, t] = [await run(true, true), await run(false, true)];
+    const i0 = Math.floor(at * sampleRate), i1 = i0 + Math.floor((SFX[target].seg.reduce((q, z) => q + (z.par ? 0 : z.d), 0)) * sampleRate);
+    let es = 0, eb = 0; for (let i = i0; i < i1; i++) { es += t[i] * t[i]; const r = w[i] - t[i]; eb += r * r; }
+    return { song: jingle || song, target, ratioDb: +(10 * Math.log10(es / Math.max(1e-12, eb))).toFixed(1) };
   }
   suspend() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {}); }
   resume() { if (this.ctx && this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); }
@@ -111,7 +133,7 @@ export class GameAudio {
       bp.frequency.setValueAtTime(Math.max(40, f0), t0);
       if (f1 !== f0) bp.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t0 + d);
       src.connect(bp); bp.connect(g);
-      src.start(t0, Math.random() * 0.5); src.stop(t0 + d + 0.02);
+      src.start(t0, ((f0 * 7 + d * 1000) % 997) / 2000);   // 開始位置は音ごとに決まった値（同じ音は同じ響き・測定で再現できる） src.stop(t0 + d + 0.02);
     } else {
       src = c.createOscillator();
       if (w === 3) src.type = 'triangle'; else src.setPeriodicWave(this.waves[w] || this.waves[2]);
@@ -138,22 +160,29 @@ export class GameAudio {
     const ch = this.channels[def.ch];
     if (ch && ch.end > now && ch.pri > def.pri) return false;
     if (ch && ch.end > now) { for (const n of ch.nodes) { try { n.g.gain.cancelScheduledValues(now); n.g.gain.setTargetAtTime(0, now, 0.004); n.src.stop(now + 0.03); } catch {} } this.stats.interrupted++; }
-    let dst = this.bus.sfx;
+    const minor = def.pri <= 3 && !def.danger;
+    let dst = minor ? this.minor : this.bus.sfx;
     if (this.spatial && def.pos && opt.pos) {
       const p = c.createPanner();
       p.panningModel = 'HRTF'; p.distanceModel = 'inverse';
       p.refDistance = def.danger ? 4 : 2.5; p.rolloffFactor = def.danger ? 0.25 : 0.6; p.maxDistance = 40;
       const [x, y, z] = opt.pos;
       if (p.positionX) { p.positionX.value = x; p.positionY.value = y; p.positionZ.value = z; } else p.setPosition(x, y, z);
-      p.connect(this.bus.sfx); dst = p;
+      p.connect(minor ? this.minor : this.bus.sfx); dst = p;
     }
-    let t = now + 0.005; const nodes = [];
+    let t = Math.max(now, opt.at ?? 0) + 0.005; const nodes = [];
     for (const s of def.seg) {
       const start = s.par ? t - (def.seg[def.seg.indexOf(s) - 1]?.d || 0) : t;
       if (s.v > 0 && s.f > 0) nodes.push(this.voice(dst, s.w, s.f, s.to ?? s.f, start, s.d, s.v * (opt.gain ?? 1), s.curve, s.steps, s.vib));
       if (!s.par) t += s.d;
     }
     this.channels[def.ch] = { pri: def.pri, end: t, nodes };
+    // 大事な音（優先度 5 以上・危険の予告）の間は曲を少し下げる（当時の基板で効果音が曲の声を奪ったのと同じ役割）
+    if (def.pri >= 5 || def.danger) {
+      const g = this.bus.music.gain, base = this.vol.music * 0.5, t0 = Math.max(now, opt.at ?? 0);
+      g.cancelScheduledValues(t0); g.setTargetAtTime(base * 0.5, t0, 0.008); g.setTargetAtTime(base, t, 0.06);
+      const m = this.minor.gain; m.cancelScheduledValues(t0); m.setTargetAtTime(0.35, t0, 0.008); m.setTargetAtTime(1, t, 0.06);
+    }
     this.stats.played++;
     return true;
   }
@@ -174,14 +203,22 @@ export class GameAudio {
   music(name, { restart = false } = {}) {
     if (!this.ready || !this.ctx) { this.pending = name; return; }
     if (this.songName === name && !restart && this.song) return;
-    this.stopMusic();
-    if (!name) return;
-    const song = SONGS[name]; if (!song) return;
+    const c = this.ctx, prev = this.song;
+    const song = name ? SONGS[name] : null;
+    // ループ曲どうしの切り替え（通常 ⇄ ハンマー）は、前の曲の次の拍の頭で入れ替える（拍がずれない）
+    let t0 = c.currentTime + 0.06;
+    if (prev && prev.loop && song && song.loop) {
+      const beats = (c.currentTime + 0.04 - prev.t0) / prev.spb;
+      t0 = Math.max(t0, prev.t0 + Math.ceil(beats) * prev.spb);
+    }
+    this.stopMusic(t0);
+    if (!song) return;
     const tracks = this.parsed[name];
     const spb = 60 / tracks[0].tempo;
-    const c = this.ctx;
     const gain = c.createGain(); gain.gain.value = song.gain ?? 1; gain.connect(this.bus.music);
-    this.song = { name, tracks, spb, t0: c.currentTime + 0.06, loop: song.loop, beats: Math.max(...tracks.map((t) => t.beats)), idx: tracks.map(() => 0), lap: 0, gain, nodes: [] };
+    // ジングル（ミス・クリア・救出など）の間は効果音を少し下げ、曲の頭が埋もれないようにする
+    if (!song.loop) this.duckFor(t0, this.musicDuration(name));
+    this.song = { name, tracks, spb, t0, loop: song.loop, beats: Math.max(...tracks.map((t) => t.beats)), idx: tracks.map(() => 0), lap: 0, gain, nodes: [] };
     this.songName = name;
     this.schedule();
     this.timer = setInterval(() => this.schedule(), 40);
@@ -209,11 +246,15 @@ export class GameAudio {
     });
     if (!s.loop && finished && this.ctx.currentTime > s.t0 + s.beats * s.spb + 0.3) { const cb = s.onEnd; this.stopMusic(); cb && cb(); }
   }
-  stopMusic() {
+  duckFor(t0, dur, k = 0.55) {
+    const g = this.bus.sfx.gain, base = this.vol.sfx * 0.6;
+    g.cancelScheduledValues(t0); g.setTargetAtTime(base * k, t0, 0.03); g.setTargetAtTime(base, t0 + dur, 0.12);
+  }
+  stopMusic(at = null) {
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
     if (this.song && this.ctx) {
-      const now = this.ctx.currentTime;
+      const now = Math.max(this.ctx.currentTime, at ?? 0);
       this.song.gain.gain.setTargetAtTime(0, now, 0.01);
       for (const n of this.song.nodes) { try { n.src.stop(now + 0.05); } catch {} }
       const g = this.song.gain; setTimeout(() => { try { g.disconnect(); } catch {} }, 200);

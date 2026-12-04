@@ -29,7 +29,7 @@ test('音量の測定結果: 全曲・全効果音が目標 ±1.5dB・音割れ�
   const { readFileSync } = await import('node:fs');
   const { items } = JSON.parse(readFileSync(new URL('../progress/sound-levels.json', import.meta.url), 'utf8'));
   const loops = ['stage', 'training', 'hammer', 'title'];
-  const tgt = { step: -30, climb: -30, ladderOn: -30, land: -30, release: -30, barrelBounce: -27, barrelLadder: -27, crateOut: -27, crateDrop: -27, boltHop: -27, ventWarn: -25, timeWarn: -26,
+  const tgt = { step: -30, climb: -30, ladderOn: -30, land: -30, release: -30, barrelBounce: -27, barrelLadder: -27, crateOut: -27, crateDrop: -27, boltHop: -27, ventWarn: -22, timeWarn: -23,
     menuMove: -28, menuOk: -28, menuBack: -28, pause: -28, swingDenied: -28, grabMiss: -28, deviceAlready: -28, hammerEnd: -28, swing: -28 };
   for (const it of items) {
     const t = it.kind === 'music' ? (loops.includes(it.name) ? -29 : -26) : (tgt[it.name] ?? -24);
@@ -37,5 +37,8 @@ test('音量の測定結果: 全曲・全効果音が目標 ±1.5dB・音割れ�
     assert.equal(it.clipped, 0, `${it.name} が音割れ`);
   }
   for (const s of Object.values(SONGS)) assert.ok(s.gain > 0 && s.gain < 2);
+  // 同時発音: 曲＋樽・木箱・足音の中でも、大事な音・危険の予告は背景より 3dB 以上大きい（ジングル中のジャンプは除く）
+  const { mix } = JSON.parse(readFileSync(new URL('../progress/sound-levels.json', import.meta.url), 'utf8'));
+  for (const m of mix) if (m.song !== 'miss') assert.ok(m.ratioDb >= 3, `${m.song} の中の ${m.target}: ${m.ratioDb}dB`);
   for (const [n, d] of Object.entries(SFX)) for (const q of d.seg) assert.ok(q.v <= 1, n);
 });

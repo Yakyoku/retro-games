@@ -20,8 +20,11 @@ const res = await page.evaluate(async () => {
   const out = [];
   for (const n of Object.keys(SONGS)) { const raw = await GameAudio.renderOffline('music', n); const lim = await GameAudio.renderOffline('music', n, { limiter: true }); out.push({ ...raw, peakLimDb: lim.peakDb, clippedLim: lim.clipped }); }
   for (const n of Object.keys(SFX)) { const raw = await GameAudio.renderOffline('sfx', n); const lim = await GameAudio.renderOffline('sfx', n, { limiter: true }); out.push({ ...raw, peakLimDb: lim.peakDb, clippedLim: lim.clipped }); }
-  return out;
+  const mix = [];
+  for (const [song, jingle, target] of [['stage', null, 'jump'], ['stage', null, 'jumpOver'], ['stage', null, 'device'], ['hammer', null, 'smash'], ['stage', null, 'ventWarn'], ['stage', 'miss', 'jump'], ['stage', null, 'timeWarn']]) mix.push(await GameAudio.renderMix({ song: song, jingle, target }));
+  return { out, mix };
 });
 await b.close();
-writeFileSync(join(here, 'progress', 'sound-levels.json'), JSON.stringify({ at: new Date().toISOString(), note: '既定の音量（全体 8・曲 7・効果音 9）。raw はリミッター前、Lim はリミッター後', items: res }, null, 1));
-for (const r of res) console.log(r.kind.padEnd(5), r.name.padEnd(14), 'peak', String(r.peakDb).padStart(6), 'rms', String(r.rmsDb).padStart(6), 'clip', r.clipped, '/', r.clippedLim, 'lead', r.leadMs);
+writeFileSync(join(here, 'progress', 'sound-levels.json'), JSON.stringify({ at: new Date().toISOString(), note: '既定の音量（全体 8・曲 7・効果音 9）。raw はリミッター前、Lim はリミッター後。mix は背景（曲＋樽・木箱・足音）の中での目立ち方（その音のエネルギー÷背景、dB）', items: res.out, mix: res.mix }, null, 1));
+for (const m of res.mix) console.log('mix', m.song.padEnd(8), m.target.padEnd(10), m.ratioDb, 'dB');
+for (const r of res.out) console.log(r.kind.padEnd(5), r.name.padEnd(14), 'peak', String(r.peakDb).padStart(6), 'rms', String(r.rmsDb).padStart(6), 'clip', r.clipped, '/', r.clippedLim, 'lead', r.leadMs);

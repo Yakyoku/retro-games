@@ -47,7 +47,8 @@ export class Renderer3D {
     this.pegs = []; this.mush = []; this.enemies = []; this.plants = []; this.gems = {}; this.chest = null;
 
     // ライン（円柱と関節の球をインスタンス描画）
-    const ropeMat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
+    // 光を受ける材質にして丸みの陰影を出す（色はインスタンスごと）。少し自己発光させて暗い面でも色が沈まないように
+    const ropeMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3, metalness: 0.05, emissive: 0x3a3a3a, emissiveIntensity: 1 });
     this.ropeSeg = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.048, 0.048, 1, 12, 1, true), ropeMat, MAX_SEG); // 細めの芯（近くで見ても板に見えない太さ）
     this.ropeJoint = new THREE.InstancedMesh(new THREE.SphereGeometry(0.048, 12, 8), ropeMat, MAX_SEG + 2);
     this.ropeSeg.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.ropeJoint.instanceMatrix.setUsage(THREE.DynamicDrawUsage);

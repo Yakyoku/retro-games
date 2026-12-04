@@ -11,6 +11,8 @@ const std = (o) => new THREE.MeshStandardMaterial(o);
 export const MAT = {
   stone: std({ color: 0xcbb393, roughness: 0.85, metalness: 0 }),
   stoneDark: std({ color: 0x6b5238, roughness: 0.9 }),
+  rope: std({ color: 0xc9a46a, roughness: 0.95 }),
+  moss: std({ color: 0x5f9a4a, roughness: 1, flatShading: true }),
   red: std({ color: 0xff4f57, roughness: 0.38, metalness: 0.0 }),
   blue: std({ color: 0x3f9dff, roughness: 0.32, metalness: 0.05 }),
   white: std({ color: 0xffffff, roughness: 0.4 }),
@@ -63,6 +65,8 @@ const sphere = (r, w = 32, h = 20) => new THREE.SphereGeometry(r, w, h);
 const G = {
   peg: lathe([[0, 0], [0.27, 0], [0.29, 0.06], [0.24, 0.12], [0.22, 0.62], [0.26, 0.68], [0.27, 0.78], [0.22, 0.86], [0.1, 0.9], [0, 0.91]], 36),
   pegRing: new THREE.TorusGeometry(0.235, 0.025, 10, 40).rotateX(Math.PI / 2),
+  pegRope: new THREE.TorusGeometry(0.235, 0.018, 8, 40),
+  moss: new THREE.IcosahedronGeometry(0.075, 0),
   eyeW: sphere(0.075, 16, 12), eyeP: sphere(0.04, 12, 8), eyeHL: sphere(0.013, 8, 6),
   smile: new THREE.TorusGeometry(0.05, 0.012, 6, 16, Math.PI * 0.8).rotateZ(Math.PI * 0.1),
   mouthOpen: new THREE.CircleGeometry(0.065, 24, Math.PI, Math.PI), // 下向きの半月（大きく開けた口）
@@ -128,6 +132,9 @@ export function makePeg() {
   const g = new THREE.Group();
   const m = new THREE.Mesh(G.peg, MAT.stone); m.castShadow = true; m.receiveShadow = true; g.add(m);
   const r = new THREE.Mesh(G.pegRing, MAT.stoneDark); r.position.y = 0.66; g.add(r);
+  // 縄を巻いた帯（ねじれた輪を 2 本）と、根もとの苔
+  for (const [y, rot] of [[0.46, 0.3], [0.5, -0.3]]) { const band = new THREE.Mesh(G.pegRope, MAT.rope); band.position.y = y; band.rotation.set(Math.PI / 2 + rot * 0.15, 0, rot); g.add(band); }
+  for (let i = 0; i < 7; i++) { const a = (i / 7) * TAU + 0.3; const ms = new THREE.Mesh(G.moss, MAT.moss); ms.position.set(Math.cos(a) * 0.25, 0.04, Math.sin(a) * 0.25); ms.scale.set(1 + (i % 3) * 0.25, 0.55, 1); g.add(ms); }
   const glow = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.035, 8, 40).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff0c0, transparent: true, opacity: 0 }));
   glow.position.y = 0.36; g.add(glow); g.userData.glow = glow;
   g.add(blob(0.42, 0.9));

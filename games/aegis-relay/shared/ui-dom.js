@@ -142,6 +142,7 @@ export function createDomUI(root, app, opts = {}) {
     const sel = menuEl.querySelector('li.sel'); if (sel && s === 'settings') sel.scrollIntoView({ block: 'nearest' });
   }
   menuEl.addEventListener('pointerup', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return; // 右クリック（ポーズ）でメニューを選ばない
     const a = e.target.closest('.arr'); if (a) { app.adjust(+a.dataset.i, +a.dataset.d); return; }
     const li = e.target.closest('li'); if (li) app.select(+li.dataset.i);
   });

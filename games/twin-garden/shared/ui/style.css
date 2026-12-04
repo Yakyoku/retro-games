@@ -14,7 +14,7 @@ ruby rt { font-size: 0.5em; letter-spacing: 0; opacity: 0.86; font-weight: 500; 
 #app { position: absolute; inset: 0; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 #view { position: absolute; display: block; }
 
-.hud { position: absolute; display: grid; grid-template-columns: 1fr 2.4fr 1.3fr; gap: 1.2vmin; align-items: center; padding: 0 1.6vmin;
+.hud { position: absolute; display: grid; grid-template-columns: 1fr 2.1fr 1.7fr; /* 右側（残機・残り・宝）を広く */ gap: 1.2vmin; align-items: center; padding: 0 1.6vmin;
   height: var(--hud-h); font-size: calc(var(--hud-h) * 0.27); pointer-events: none; z-index: 5;
   background: linear-gradient(180deg, rgba(8, 16, 12, .86), rgba(8, 16, 12, .55)); border-bottom: 1px solid var(--line); }
 .hud-k { color: var(--muted); font-size: 0.72em; }
@@ -33,7 +33,9 @@ ruby rt { font-size: 0.5em; letter-spacing: 0; opacity: 0.86; font-weight: 500; 
 .life { display: inline-block; width: .8em; height: .8em; margin-left: .15em; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, var(--red) 45%, #8a1d24); box-shadow: .45em 0 0 -.12em var(--blue); }
 .mush { display: inline-block; width: .9em; height: .7em; border-radius: .9em .9em .2em .2em; background: radial-gradient(circle at 30% 40%, #fff 12%, transparent 14%), radial-gradient(circle at 70% 35%, #fff 10%, transparent 12%), #e8604c; vertical-align: -.05em; }
 .hud-gems { display: flex; gap: .15em; }
-.hud-gems svg { width: 1.05em; height: 1.05em; display: block; }
+.hud-gems svg { width: 1.3em; height: 1.3em; display: block; }
+.hud-r { display: grid !important; grid-template-columns: auto auto; column-gap: 1em; row-gap: .1em; justify-items: end; }
+.hud-r .hud-gems { grid-column: 1 / -1; }
 .gem { opacity: .55; } .gem.got { opacity: 1; filter: drop-shadow(0 0 4px rgba(255, 255, 255, .6)); }
 
 .banner { position: absolute; left: 50%; top: calc(var(--hud-h) + 3vmin); transform: translate(-50%, 0); /* 盤の上端に寄せる（盤の中央を隠さない） */ z-index: 6; pointer-events: none; text-align: center;

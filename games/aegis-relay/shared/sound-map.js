@@ -4,6 +4,9 @@
 import { AREA_SONG, START_SONG } from './audio/songs.js';
 import { store, modeOf } from './store.js';
 
+// ARC の声（ほかの効果音に重ねて鳴らす）
+export const ARC_VOICE = { partnerFree: 'arcHello', dock: 'arcYay', partnerLost: 'arcBye' };
+
 export const EVENT_SE = {
   shot: (e) => (e.docked ? 'shotDocked' : 'shot'),
   hit: () => 'hit',
@@ -15,7 +18,7 @@ export const EVENT_SE = {
   partnerFree: () => 'partnerFree',
   dock: () => 'dock',
   partnerLost: () => 'partnerLost',
-  guard: () => 'partnerLost',
+  guard: () => 'arcGuard',
   twinAppear: () => 'twinAppear',
   twinBreak: () => 'twinBreak',
   twinLocked: () => 'twinLocked',
@@ -34,6 +37,7 @@ export function routeSound(audio, events, g) {
   for (const e of events) {
     const f = EVENT_SE[e.t];
     if (f) audio.se(f(e), { n: e.n, x: e.x });
+    const voice = ARC_VOICE[e.t]; if (voice) audio.se(voice, { x: e.x }); // ARC の声を重ねる
     // エリア開始: 開始ジングル → （ジングルの終わりにぴったり続けて）ステージ曲
     if (e.t === 'areaStart') audio.playMusic(START_SONG(g.area), () => { if (g.mode !== 'over' && g.phase !== 'clear') audio.playMusic(coreNear(g) ? 'core' : AREA_SONG(g.area)); });
     if (e.t === 'areaClear') audio.playMusic('clear');

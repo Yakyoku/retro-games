@@ -4,6 +4,7 @@ import { createInput } from '../shared/input.js';
 import { createAudio } from '../shared/audio/engine.js';
 import { createDomUI, computeLayout } from '../shared/ui-dom.js';
 import { installTouch } from '../shared/touch.js';
+import { installMouse } from '../shared/mouse.js';
 import { installNoZoom } from '../shared/no-zoom.js';
 import { makeFrameClock } from '../shared/frame-clock.js';
 import { otherUrl } from '../shared/sites.js';
@@ -24,10 +25,11 @@ const app = createApp({
     otherVariant: { label: '3D / VR 版で遊ぶ', go: () => { location.href = otherUrl('2d'); } },
   },
 });
-window.__app = app; window.__input = input; // 自動検証用
+window.__app = app; window.__input = input; window.__audio = audio; // 自動検証用
 ui = createDomUI(uiRoot, app, { titleHint: '↑↓ で選び Enter / Z / A ボタン / タップで決定', portrait: (c, kind, px, t) => renderer && renderer.portrait(c, kind, px, t) });
 renderer = createRenderer2D(canvas, app); window.__renderer = renderer; // 自動検証用（描画コストの計測）
 const touch = installTouch(uiRoot, input, app);
+const mouse = installMouse(uiRoot, input, app, () => ui.layout); window.__mouse = mouse; // マウスで自機を動かす
 
 function layout() { const lay = computeLayout(innerWidth, innerHeight); ui.place(lay); renderer.resize(lay); ui.menu(); }
 installNoZoom(layout);
@@ -48,6 +50,7 @@ const clock = makeFrameClock();
 let last = performance.now();
 function loop(now) {
   const dt = clock(now); last = now;
+  mouse.update();
   const alpha = app.update(dt);
   renderer.frame(alpha, dt);
   ui.frame(); touch.update();

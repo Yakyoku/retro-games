@@ -113,7 +113,8 @@ namespace SkywardRuins
                 switch (g.kind)
                 {
                     case SpawnKind.Turret: case SpawnKind.FortTurret:
-                        Get(SpriteName(g.kind), g.tele > 0 && (set.reduceFlash || (int)(time * 16) % 2 == 0) ? 1 : 0, p, -5, AimAngle(p, pp), 1, fl); break;
+                        { var ts = db.Sprite(SpriteName(g.kind)); int tf = g.tele > 0 && (set.reduceFlash || (int)(time * 16) % 2 == 0) ? (ts != null && ts.frames.Length > 4 ? 4 : 1) : (ts != null && ts.frames.Length > 4 ? (int)((time + g.uid * 0.37f) * 4) % 4 : 0);
+                          Get(SpriteName(g.kind), tf, p, -5, AimAngle(p, pp), 1, fl); break; }   // 眼のまばたきは砲台ごとにずらす
                     case SpawnKind.Tank: Get("tank", FrameAt(db.Sprite("tank"), time), p, -5, g.vx >= 0 ? 90 : -90, 1, fl); break;
                     case SpawnKind.Bunker: Get("bunker", g.hp <= 1 ? 2 : (g.tele > 0 ? 1 : 0), p, -5, 0, 1, fl); break;
                     case SpawnKind.Radar: Get("radar", FrameAt(db.Sprite("radar"), time), p, -5, 0, 1, fl); break;
@@ -184,7 +185,8 @@ namespace SkywardRuins
             switch (e.type)
             {
                 case EvType.AirKill: { var dn = "die_" + SpriteName(e.kind); AddFx(db.Sprite(dn) != null ? dn : "boomair", p, false, 3); AddFx("boomair", p, false, 2, 0.6f); break; }   // 敵ごとの割れ方＋小さな火球
-                case EvType.GroundKill: case EvType.FortTurretKill: case EvType.ObeliskBreak: AddFx("boomground", p, true, -3); break;
+                case EvType.GroundKill: case EvType.FortTurretKill: { var dn = "die_" + SpriteName(e.kind); if (db.Sprite(dn) != null) AddFx(dn, p, true, -2); AddFx("boomground", p, true, -3); break; }
+                case EvType.ObeliskBreak: AddFx("boomground", p, true, -3); break;
                 case EvType.BombLand: AddFx("bombburst", p, true, -3); break;
                 case EvType.HeavyHit: case EvType.ShardBlock: case EvType.ObeliskHit: case EvType.CoreClang: AddFx("spark", p, false, 10); break;
                 case EvType.PlayerHit: AddFx("boomair", p, false, 10, 2f); shake = 1; break;

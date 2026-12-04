@@ -25,20 +25,44 @@ export class GameAudio {
     if (!this.ctx) {
       this.ctx = new AC({ latencyHint: 'interactive' });
       const c = this.ctx;
-      this.master = c.createGain(); this.limiter = c.createDynamicsCompressor();
-      this.limiter.threshold.value = -6; this.limiter.knee.value = 6; this.limiter.ratio.value = 4; this.limiter.attack.value = 0.002; this.limiter.release.value = 0.12;
-      this.master.connect(this.limiter); this.limiter.connect(c.destination);
-      this.bus = { music: c.createGain(), sfx: c.createGain(), ambient: c.createGain() };
-      for (const b of Object.values(this.bus)) b.connect(this.master);
-      this.waves = [0.125, 0.25, 0.5].map((d) => this.pulseWave(d));
-      this.noise = this.makeNoise();
-      this.applyVolume();
+      this.buildGraph(c);
       // 無音を一度鳴らして経路を開く（iOS）
       const o = c.createBufferSource(); o.buffer = c.createBuffer(1, 1, 22050); o.connect(c.destination); o.start();
     }
     if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
     this.ready = true;
     return true;
+  }
+  buildGraph(c, { limiter = true } = {}) {
+    this.master = c.createGain(); this.limiter = c.createDynamicsCompressor();
+    this.limiter.threshold.value = -6; this.limiter.knee.value = 6; this.limiter.ratio.value = 4; this.limiter.attack.value = 0.002; this.limiter.release.value = 0.12;
+    if (limiter) { this.master.connect(this.limiter); this.limiter.connect(c.destination); } else this.master.connect(c.destination);
+    this.bus = { music: c.createGain(), sfx: c.createGain(), ambient: c.createGain() };
+    for (const b of Object.values(this.bus)) b.connect(this.master);
+    this.waves = [0.125, 0.25, 0.5].map((d) => this.pulseWave(d));
+    this.noise = this.makeNoise();
+    this.applyVolume();
+  }
+  // 測定用: 曲か効果音を 1 つ、端末内で書き出す（OfflineAudioContext）。音量の釣り合い・音割れ・無音の点検に使う
+  static async renderOffline(kind, name, { limiter = false, sampleRate = 44100 } = {}) {
+    const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    const a = new GameAudio();
+    const dur = kind === 'music' ? Math.min(30, a.musicDuration(name) + 0.4) : SFX[name].seg.reduce((t, q) => t + (q.par ? 0 : q.d), 0) + 0.2;
+    const c = new OAC(1, Math.ceil(sampleRate * dur), sampleRate);
+    a.ctx = c; a.ready = true; a.buildGraph(c, { limiter });
+    if (kind === 'music') {
+      const tracks = a.parsed[name], spb = 60 / tracks[0].tempo;
+      for (const tr of tracks) for (const n of tr.notes) { const d = n.d * spb * (n.q / 8); a.voice(a.bus.music, n.w, n.f, n.f, 0.05 + n.t * spb, Math.max(0.03, d), (n.v / 15) * 0.42 * (SONGS[name].gain ?? 1), 'exp', 0, 0, Math.min(0.03, d * 0.3)); }
+    } else a.play(name);
+    const buf = await c.startRendering();
+    const d = buf.getChannelData(0);
+    let peak = 0, sum = 0, clip = 0, first = -1, last = -1;
+    for (let i = 0; i < d.length; i++) { const v = Math.abs(d[i]); if (v > peak) peak = v; sum += d[i] * d[i]; if (v >= 0.999) clip++; if (v > 0.003) { if (first < 0) first = i; last = i; } }
+    const sound = last > first ? last - first + 1 : 0;
+    // 音が鳴っている区間だけの RMS（短い効果音を曲と比べるため）
+    let s2 = 0; for (let i = Math.max(0, first); i <= last; i++) s2 += d[i] * d[i];
+    const db = (x) => (x > 0 ? 20 * Math.log10(x) : -120);
+    return { kind, name, seconds: +(d.length / sampleRate).toFixed(2), peakDb: +db(peak).toFixed(1), rmsDb: +db(Math.sqrt(s2 / Math.max(1, sound))).toFixed(1), clipped: clip, leadMs: first < 0 ? null : Math.round(first / sampleRate * 1000) };
   }
   suspend() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {}); }
   resume() { if (this.ctx && this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); }
@@ -156,7 +180,7 @@ export class GameAudio {
     const tracks = this.parsed[name];
     const spb = 60 / tracks[0].tempo;
     const c = this.ctx;
-    const gain = c.createGain(); gain.gain.value = 1; gain.connect(this.bus.music);
+    const gain = c.createGain(); gain.gain.value = song.gain ?? 1; gain.connect(this.bus.music);
     this.song = { name, tracks, spb, t0: c.currentTime + 0.06, loop: song.loop, beats: Math.max(...tracks.map((t) => t.beats)), idx: tracks.map(() => 0), lap: 0, gain, nodes: [] };
     this.songName = name;
     this.schedule();

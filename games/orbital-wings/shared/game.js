@@ -186,6 +186,13 @@ export class Game {
     e.px = e.x; e.py = e.y; e.pz = e.z;
     e.maxHp = e.hp;
     if (def.init) def.init(e, this);
+    // ボスの耐久は到達時の装備に合わせる（ランク）: 装備が弱い時（ミス直後・練習の途中開始）でも長引きすぎないように。
+    // 装備なし 0.45 倍 〜 レーザー＋オプション 2 個以上で 1 倍（上限 1。強い装備で硬くはしない）
+    if (e.parts && e.boss !== false && def.bossHp) {
+      const pw = this.power, k = Math.min(1, 0.45 + 0.15 * pw.options + (pw.weapon === 'laser' ? 0.2 : pw.weapon === 'double' ? 0.1 : 0));
+      if (k < 1) for (const q of e.parts) if (q.maxHp > 0) { q.hp = q.maxHp = Math.max(1, Math.round(q.maxHp * k)); }
+      e.rank = k;
+    }
     e.px = e.x; e.py = e.y; e.pz = e.z;
     this.enemies.push(e);
     if (e.group != null) {

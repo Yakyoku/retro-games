@@ -196,7 +196,7 @@ export const BOSS = {
       } else if (e.st === 'mouth') {
         e.mouth = clamp(e.stT < 20 ? e.stT / 20 : e.stT > 130 ? 1 - (e.stT - 130) / 20 : 1, 0, 1);
         e.shake = e.stT < 20 ? 1 : 0;
-        if (e.mouth > 0.9 && e.stT % g.fireInterval(hard ? 9 : 12) === 0) {
+        if (e.mouth > 0.9 && e.stT >= 50 && e.stT % g.fireInterval(hard ? 9 : 12) === 0) {   // 口が開いて最初の 0.5 秒はリングを吐かない（撃ち込める間）
           const m = e.parts[4];
           g.fire(e, { x: m.x - 0.4, y: m.y, z: m.z, speed: 7, kind: 'ring', r: 0.45, hp: 1, minDist: 0, sfx: 'ring' });
         }

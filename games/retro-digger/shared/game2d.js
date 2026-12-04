@@ -180,7 +180,8 @@ function onPumpEvent(g, t, d) {
     e.state = 'pop'; e.t = 0; e.alive = false;
     const pts = e.type === 'fire' ? RULES.score.fire : RULES.score.chaser;
     scoreAdd(g.score, pts); g.popups.push({ x: e.x, y: e.y, text: String(pts), t: 0 });
-    g.fx.push({ kind: 'pop', x: e.x, y: e.y, t: 0, life: 0.6, type: e.type });
+    g.fx.push({ kind: 'pop', x: e.x, y: e.y, t: 0, life: 0.75, type: e.type });
+    g.fx.push({ kind: 'shake', t: 0, life: 0.18, amp: 0.06 });
   }
   emit(g, t, { ...d, stage: e ? e.inf.stage : 0 });
 }
@@ -294,8 +295,9 @@ function updateRocks(g, dt, missPhase) {
       for (const e of g.enemies) if (e.state === 'crushed' && e.rock === rk) e.y = rk.y + 0.35;
       if (landed) {
         const pts = rockLand(rk, (t, d) => emit(g, t, d));
-        if (pts) { scoreAdd(g.score, pts); g.popups.push({ x: rk.c, y: rk.y, text: String(pts), t: 0, big: rk.kills.length > 1 }); }
+        if (pts) { scoreAdd(g.score, pts); const n = rk.kills.length; g.popups.push({ x: rk.c, y: rk.y, text: n > 1 ? `${n} HIT!  ${pts}` : String(pts), t: 0, big: n > 1, hit: n }); }
         g.fx.push({ kind: 'dust', x: rk.c, y: rk.y + 0.4, t: 0, life: 0.8 });
+        g.fx.push({ kind: 'shake', t: 0, life: 0.3, amp: 0.09 + 0.05 * rk.kills.length });
       }
     }
   }

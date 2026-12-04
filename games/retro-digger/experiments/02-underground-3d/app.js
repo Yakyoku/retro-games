@@ -425,7 +425,7 @@ renderer.setAnimationLoop((now, frame) => {
         if (g.phase === 'clear' || g.phase === 'over') break;
       }
       audio.music.setWalking(g.phase === 'play' && g.player.moved > 0.001 && !g.tut);
-      if (g.phase === 'clear' && g.phaseT >= RULES.clearDuration * 0.6) afterClear();
+      if (g.phase === 'clear' && g.phaseT >= RULES.clearDuration) afterClear(); // 着地・得点・CLEAR の表示を見せてから
       else if (g.phase === 'over') { g.phase = 'overShown'; setTimeout(gameOver, 1800); }
     }
     updateHud();

@@ -232,7 +232,7 @@ function frame(now) {
         if (g.phase !== 'play' && g.phase !== 'ready' && g.phase !== 'miss') break;
       }
       audio.music.setWalking(g.phase === 'play' && g.player.moving && !g.tut);
-      if (g.phase === 'clear' && g.phaseT >= RULES.clearDuration * 0.6) afterClear();
+      if (g.phase === 'clear' && g.phaseT >= RULES.clearDuration) afterClear(); // 着地・得点・CLEAR の表示を見せてから
       else if (g.phase === 'over' && g.phaseT >= 0.1) { setTimeout(gameOver, 1800); g.phase = 'overShown'; }
     }
     updateHud();

@@ -268,7 +268,7 @@ function onPump(g, t, d) {
   if (t === 'pop' && e) {
     e.state = 'pop'; e.t = 0; e.alive = false;
     const pts = e.type === 'fire' ? RULES.score.fire : RULES.score.chaser;
-    scoreAdd(g.score, pts); g.popups.push({ x: e.x, y: 1.6, z: e.z, text: String(pts), t: 0 });
+    scoreAdd(g.score, pts); g.popups.push({ x: e.x, y: 1.3, z: e.z, text: String(pts), t: 0 });
     g.fx.push({ kind: 'pop', x: e.x, y: 0.9, z: e.z, t: 0, life: 0.8, type: e.type });
   }
   if (t === 'pump-miss' || t === 'pop' || t === 'detach') { /* 先端は戻る */ }
@@ -312,7 +312,7 @@ function updateRocks(g, dt, missPhase) {
       void y0;
       if (r.y <= 0.78) {
         const pts = rockLand(r, (t, d) => emit(g, t, d));
-        if (pts) { scoreAdd(g.score, pts); g.popups.push({ x: r.x, y: 2.0, z: r.z, text: String(pts), t: 0, big: r.kills.length > 1 }); }
+        if (pts) { scoreAdd(g.score, pts); const n = r.kills.length; g.popups.push({ x: r.x, y: 1.9, z: r.z, text: n > 1 ? `${n} HIT!  ${pts}` : String(pts), t: 0, big: n > 1 }); }
         g.fx.push({ kind: 'dust', x: r.x, y: 0.2, z: r.z, t: 0, life: 1.0 });
       }
     }

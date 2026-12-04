@@ -67,6 +67,13 @@ static class Program
             if (a.profile.fortressTurrets > 0) Check(kinds.Contains(SpawnKind.Fortress), $"area {a.index} fortress");
         }
         Check(names.Count == 16, "distinct names");
+        // 挟み撃ち：エリア 8 以降に、同じ高さで左右反対から来るクロッサーの組がある
+        int pincers = 0;
+        foreach (var a in Areas.Where(a => a.index >= 7))
+            foreach (var e in a.events.Where(e => e.kind == SpawnKind.Crosser))
+                if (a.events.Any(o => o != e && o.kind == SpawnKind.Crosser && o.at == e.at && o.param == -e.param)) pincers++;
+        Check(pincers >= 4, $"pincer waves in late areas ({pincers / 2})");
+        Check(!Areas.Where(a => a.index < 7).Any(a => a.events.Any(e => e.kind == SpawnKind.Crosser && a.events.Any(o => o != e && o.kind == SpawnKind.Crosser && o.at == e.at))), "no pincer before area 8");
         // 地形の中身がエリアごとに異なる（色替えの繰り返しでない）
         int distinct = Areas.Select(a => string.Join(",", a.tiles.Take(4000))).Distinct().Count();
         Check(distinct == 16, "terrain differs per area");

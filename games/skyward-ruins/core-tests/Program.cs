@@ -24,12 +24,14 @@ static class Program
         Run("banner", TestBanner);
         Run("fortress", TestFortress);
         Run("fortress leave", TestFortressLeave);
+        Run("fortress patterns", TestFortressPatterns);
         Run("area advance + loop", TestLoop);
         Run("difficulty", TestDifficulty);
         Run("extend", TestExtend);
         Run("determinism", TestDeterminism);
         Run("respawn no dup reward", TestRespawnNoDup);
         Run("long bot play", TestLongPlay);
+        Run("fairness audit", TestFairness);
         Console.WriteLine($"\nRESULT: {pass} passed, {fail} failed");
         return fail == 0 ? 0 : 1;
     }
@@ -280,6 +282,26 @@ static class Program
         s.Step(new InputFrame { ground = true });
     }
 
+    static void TestFortressPatterns()
+    {
+        foreach (var (turrets, expectRing) in new[] { (4, false), (6, true), (8, true) })
+        {
+            var areas = Empty();
+            areas[0].events.Add(new SpawnEvent { id = 60, kind = SpawnKind.Fortress, x = 112, at = 600, param = turrets });
+            var s = new Sim(T, areas, Difficulty.Standard, new AssistSettings(), 0, 5);
+            int maxVolley = 0; bool ring = false;
+            for (int i = 0; i < 60 * 60 && s.Forts.Count + (s.Scroll < 700 ? 1 : 0) > 0; i++)
+            {
+                s.Player = new Vec2(112, 30);   // 自機は真下に固定し、要塞に撃たせ続ける
+                if (s.State != SimState.Playing) break;
+                int before = s.Bullets.Count; s.Step(default);
+                foreach (var e in s.Events) if (e.type == EvType.EnemyFire) { maxVolley = Math.Max(maxVolley, e.value); if (e.value == 8) ring = true; }
+                s.Bullets.Clear();
+            }
+            Check(ring == expectRing, $"fortress {turrets}: ring {ring} (max volley {maxVolley})");
+        }
+    }
+
     static void TestFortressLeave()
     {
         var s = FortSim(out var f);
@@ -393,6 +415,41 @@ static class Program
         while (inv.Loop < 1 || inv.AreaIndex < 1) { inv.Bullets.Clear(); var f = Bot(inv, rr); inv.Step(f); st++; foreach (var e in inv.Events) { if (e.type == EvType.FortressDestroyed) fortDestroyed++; if (e.type == EvType.FortressLeave) fortLeft++; } if (inv.State != SimState.Playing) { break; } if (st > 60 * 60 * 40) break; }
         Console.WriteLine($"  [invuln-ish bot] {st / 3600f:0.0} min, loop {inv.Loop}, area {inv.AreaIndex}, score {inv.Score}, forts destroyed {fortDestroyed}, left {fortLeft}, state {inv.State}");
         Check(inv.Loop >= 1, "completes a loop");
+    }
+
+    // 理不尽さの検査：ボットを全エリアで長く遊ばせ、被弾の原因を集計する。
+    // 「発射から 0.35 秒未満で当たり、しかも発射時に自機から 60 以内」の弾は、人間の反応時間では避けにくい＝不公平とみなす。
+    static void TestFairness()
+    {
+        int hits = 0, bullet = 0, body = 0, unfair = 0; var ages = new List<float>(); var bodyKinds = new Dictionary<SpawnKind, int>();
+        foreach (uint seed in new uint[] { 11, 22, 33 })
+        {
+            // よけない人（敵の下へ寄って撃つだけ）で被弾を多く集める。残機は減っても気にせず、ゲームオーバーなら次のエリアから
+            for (int area = 0; area < 16; area++)
+            {
+            var s = new Sim(T, Areas, Difficulty.Practice, new AssistSettings(), area, seed + (uint)area); var rr = new Rng(seed);
+            for (int i = 0; i < 60 * 90 && s.State != SimState.GameOver; i++)
+            {
+                s.Step(NaiveBot(s, rr));
+                foreach (var e in s.Events) if (e.type == EvType.PlayerHit)
+                {
+                    hits++; var h = s.LastHit;
+                    if (h.byBullet) { bullet++; ages.Add(h.bulletAge); if (h.bulletAge < 0.35f && h.spawnDist < 60) { unfair++; Console.WriteLine($"    unfair: area {h.area + 1} scroll {h.scroll:0} age {h.bulletAge:0.00}s dist {h.spawnDist:0}"); } }
+                    else { body++; bodyKinds[h.bodyKind] = bodyKinds.TryGetValue(h.bodyKind, out var c) ? c + 1 : 1; }
+                }
+            }
+            }
+        }
+        ages.Sort();
+        Console.WriteLine($"  hits {hits} (bullet {bullet}, body {body}: {string.Join(", ", bodyKinds.Select(k => k.Key + " " + k.Value))}) bulletAge min {(ages.Count > 0 ? ages[0] : 0):0.00}s median {(ages.Count > 0 ? ages[ages.Count / 2] : 0):0.00}s unfair {unfair}");
+        Check(unfair == 0, $"no unavoidable bullets ({unfair})");
+    }
+
+    static InputFrame NaiveBot(Sim s, Rng r)
+    {
+        float tx = s.Player.x; var targ = s.Air.Where(a => a.kind != SpawnKind.Shard && a.pos.y > s.Player.y).OrderBy(a => a.pos.y).FirstOrDefault();
+        if (targ != null) tx = targ.pos.x;
+        return new InputFrame { mx = Geo.Clamp((tx - s.Player.x) / 20f, -1, 1), my = Geo.Clamp((50 - s.Player.y) / 30f, -1, 1), air = true, ground = s.SightLock && s.Frame % 4 < 2 };
     }
 
     static InputFrame Bot(Sim s, Rng r)

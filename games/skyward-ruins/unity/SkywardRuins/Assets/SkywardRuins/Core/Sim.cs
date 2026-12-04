@@ -46,12 +46,15 @@ namespace SkywardRuins.Core
     public class Fortress
     {
         public int uid, rewardId; public float x, worldY, t, coreCycle; public int phase; // 0 接近 1 滞空 2 離脱
-        public bool coreOpen, destroyed, left; public List<GroundObj> parts = new List<GroundObj>(); public GroundObj core;
+        public bool coreOpen, destroyed, left; public int volley; public List<GroundObj> parts = new List<GroundObj>(); public GroundObj core;
     }
 
     public class Shot { public Vec2 pos, prev; public bool alive = true; }
     public class Bomb { public Vec2 start; public float tx, tworldY, t; public bool alive = true; public int uid; }
-    public class Bullet { public Vec2 pos, vel; public bool alive = true; public int uid; }
+    public class Bullet { public Vec2 pos, vel; public bool alive = true; public int uid; public float age, spawnDist; }
+
+    /// <summary>被弾の記録（理不尽な弾を洗い出す検査用）。弾なら発射からの秒数と発射時の自機との距離。</summary>
+    public struct HitInfo { public bool byBullet; public float bulletAge, spawnDist; public SpawnKind bodyKind; public int area; public float scroll; }
 
     public class Sim
     {
@@ -97,6 +100,7 @@ namespace SkywardRuins.Core
         readonly uint seed;
 
         public float Dt => 1f / T.fixedHz;
+        public HitInfo LastHit { get; private set; }
 
         public Sim(Tuning t, List<AreaData> areas, Difficulty diff, AssistSettings assist, int startArea = 0, uint seed = 12345)
         {
@@ -453,7 +457,18 @@ namespace SkywardRuins.Core
             for (int i = 0; i < ways; i++)
             {
                 float a = baseA + (float)((i - (ways - 1) / 2f) * spreadDeg * Math.PI / 180);
-                Bullets.Add(new Bullet { pos = from, vel = new Vec2((float)Math.Cos(a) * sp, (float)Math.Sin(a) * sp), uid = uidSeq++ });
+                Bullets.Add(new Bullet { pos = from, vel = new Vec2((float)Math.Cos(a) * sp, (float)Math.Sin(a) * sp), uid = uidSeq++, spawnDist = Vec2.Dist(from, Player) });
+            }
+            Emit(EvType.EnemyFire, from.x, from.y, ways);
+        }
+
+        void FireRing(Vec2 from, int ways, float phase, float speedMul)
+        {
+            float sp = T.enemyBulletSpeed * BulletMul * speedMul;
+            for (int i = 0; i < ways; i++)
+            {
+                float a = phase + (float)(i * Math.PI * 2 / ways);
+                Bullets.Add(new Bullet { pos = from, vel = new Vec2((float)Math.Cos(a) * sp, (float)Math.Sin(a) * sp), uid = uidSeq++, spawnDist = Vec2.Dist(from, Player) });
             }
             Emit(EvType.EnemyFire, from.x, from.y, ways);
         }
@@ -602,7 +617,15 @@ namespace SkywardRuins.Core
                 if (f.coreOpen)
                 {
                     var cp = new Vec2(f.x, sy);
-                    if (TeleFire(ref f.core.fireT, ref f.core.tele, cp, 2.6f)) FireAimed(cp, 20, 5, 0.75f);
+                    if (TeleFire(ref f.core.fireT, ref f.core.tele, cp, 2.6f))
+                    {
+                        // 要塞ごとの攻撃の違い：砲座 4 基は自機狙いの 5 方向、6 基は 5 方向と「すき間のある 8 方向の輪」を交互、
+                        // 8 基は輪を少しずつ回して撃つ（どれも発射前に予兆があり、輪は遅く、すき間を通り抜けられる）
+                        int n = f.parts.Count; f.volley++;
+                        if (n >= 8) FireRing(cp, 8, f.volley * 0.21f, 0.6f);
+                        else if (n >= 6 && f.volley % 2 == 0) FireRing(cp, 8, 0.2f, 0.6f);
+                        else FireAimed(cp, 20, 5, 0.75f);
+                    }
                 }
             }
             foreach (var f in Forts)
@@ -621,7 +644,7 @@ namespace SkywardRuins.Core
         {
             foreach (var b in Bullets)
             {
-                b.pos = b.pos + b.vel * dt;
+                b.pos = b.pos + b.vel * dt; b.age += dt;
                 if (b.pos.y < -10 || b.pos.y > T.fieldH + 10 || b.pos.x < -10 || b.pos.x > T.fieldW + 10) b.alive = false;
             }
             Bullets.RemoveAll(b => !b.alive);
@@ -645,8 +668,8 @@ namespace SkywardRuins.Core
         {
             if (Invuln > 0 || State != SimState.Playing) return;
             bool hit = false; Vec2 at = Player;
-            foreach (var b in Bullets) if (Geo.CircleCircle(b.pos, T.enemyBulletRadius, Player, T.playerHitRadius)) { hit = true; break; }
-            if (!hit) foreach (var a in Air) if (a.alive && Geo.CircleCircle(a.pos, a.radius * 0.8f, Player, T.playerHitRadius)) { hit = true; break; }
+            foreach (var b in Bullets) if (Geo.CircleCircle(b.pos, T.enemyBulletRadius, Player, T.playerHitRadius)) { hit = true; LastHit = new HitInfo { byBullet = true, bulletAge = b.age, spawnDist = b.spawnDist, area = AreaIndex, scroll = Scroll }; break; }
+            if (!hit) foreach (var a in Air) if (a.alive && Geo.CircleCircle(a.pos, a.radius * 0.8f, Player, T.playerHitRadius)) { hit = true; LastHit = new HitInfo { byBullet = false, bodyKind = a.kind, area = AreaIndex, scroll = Scroll }; break; }
             if (!hit) return;
             // 1 回の被弾で 1 機だけ減らす（状態を Dying に移し、以後の判定を止める）
             Lives--;

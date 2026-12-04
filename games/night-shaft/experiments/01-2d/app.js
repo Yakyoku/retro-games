@@ -365,7 +365,7 @@ function drawMinimap() {
   c.fillStyle = 'rgba(8,12,22,.85)'; c.fillRect(0, 0, w, h);
   const fh = (h - 8) / n, L = 12, Rr = w - 4, sx = (x) => L + (x / W) * (Rr - L);
   const fy = (f) => h - 4 - f * fh; // f 階の上端
-  const ZC = { dark: '#3d4bd6', cover: '#c8913a', guard: '#e0414f', plain: 'rgba(255,255,255,.18)' };
+  const ZC = { dark: '#e0414f', cover: '#b8a640', guard: '#3d6bd6', plain: 'rgba(255,255,255,.18)' };
   for (const z of st.zones || []) { c.fillStyle = ZC[z.kind] || ZC.plain; c.fillRect(3, fy(z.hi), 4, (z.hi - z.lo + 1) * fh - 1); }
   const docs = new Set(game.remainingDocFloors());
   for (let f = 1; f <= n; f++) {

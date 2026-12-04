@@ -42,7 +42,28 @@ function chime(notes, step, hold, { sparkle = 0, seed = 5, ratio = 3.5, idx = 1.
   return x;
 }
 
+// ARC の声（S31）: ことばの代わりの短い電子の鳴き声。1 音ごとに高さがすべり、母音のような響き（2 つの帯域）を通す
+// syl: [開始秒, 長さ, はじめの高さ(MIDI), おわりの高さ(MIDI)]
+function arcVoice(syl, { seed = 1, bright = 1 } = {}) {
+  const sec = Math.max(...syl.map(([t, d]) => t + d)) + 0.12, x = alloc(sec);
+  syl.forEach(([t0, d, m0, m1], i) => {
+    const s = alloc(d + 0.04), f = (t) => hz(m0 + (m1 - m0) * Math.min(1, t / d) ** 0.8) * (1 + 0.012 * Math.sin(t * 2 * Math.PI * 27)); // 少しふるえる
+    const env = (t) => Math.min(1, t / 0.008) * (t < d ? 1 : Math.exp(-(t - d) / 0.012)) * (0.75 + 0.25 * Math.exp(-t / 0.05));
+    osc(s, { dur: d + 0.04, wave: 'square', duty: 0.32, f, amp: (t) => 0.45 * env(t) }); osc(s, { dur: d + 0.04, wave: 'tri', f: (t) => f(t) * 2, amp: (t) => 0.3 * env(t) });
+    const a = filter(Float32Array.from(s), 'bp', (t) => (900 + 500 * ((i + seed) % 3)) * bright, 2.2), b = filter(Float32Array.from(s), 'bp', (t) => (2300 + 400 * ((i * 2 + seed) % 3)) * bright, 3);
+    for (let k = 0; k < s.length; k++) s[k] = s[k] * 0.35 + a[k] * 0.9 + b[k] * 0.55;
+    mix(x, s, 1, t0);
+  });
+  return x;
+}
+
 export const SFX = {
+  // ── ARC の声（合体・たすけた・まもった・はなれた）。ほかの効果音に重ねて鳴らす ──
+  arcHello: { pri: 6, gap: 400, gain: 0.34, voices: 1, make() { return finish(arcVoice([[0, 0.09, 79, 84], [0.13, 0.16, 84, 91]], { seed: 1 }), 0.85); } },                       // 「ピ・ポ？」（上がって問いかける）
+  arcYay: { pri: 7, gap: 400, gain: 0.36, voices: 1, make() { return finish(arcVoice([[0, 0.07, 84, 88], [0.09, 0.07, 88, 91], [0.18, 0.2, 91, 96]], { seed: 2, bright: 1.1 }), 0.85); } }, // 「ピ・ピ・ピー！」（よろこぶ）
+  arcGuard: { pri: 8, gap: 400, gain: 0.4, voices: 1, make() { return finish(arcVoice([[0, 0.06, 93, 86], [0.08, 0.06, 93, 86], [0.18, 0.18, 81, 88]], { seed: 0, bright: 1.15 }), 0.85); } }, // 「ピッピッ…ポ！」（かばう）
+  arcBye: { pri: 4, gap: 400, gain: 0.3, voices: 1, make() { return finish(arcVoice([[0, 0.14, 84, 79], [0.19, 0.26, 79, 70]], { seed: 1, bright: 0.85 }), 0.85); } },                 // 「ピ…ポォ」（下がってしょんぼり）
+
   // ── 射撃（S24）: アタック（クリック）＋ 胴（下がる矩形波）＋ 尾（やわらかい正弦）──
   shot: { pri: 1, gap: 50, gain: 0.42, voices: 3, rnd: 0.7, vary: 2, make(v) {
     const x = alloc(0.17);
@@ -172,4 +193,4 @@ export const SFX = {
   pause:  { ui: true, pri: 5, gap: 100, gain: 0.4, voices: 1, make() { const x = alloc(0.22); bell(x, { dur: 0.12, f: hz(88), amp: 0.5, ratio: 2, idx: 1, tau: 0.04 }); bell(x, { t0: 0.06, dur: 0.16, f: hz(76), amp: 0.5, ratio: 2, idx: 1, tau: 0.05 }); osc(x, { dur: 0.1, f: (t) => 90 + 80 * Math.exp(-t / 0.02), amp: (t) => 0.4 * Math.exp(-t / 0.04) }); return finish(x, 0.85); } },
 };
 // 旧チップ音源での呼び名（S30）。チップ音源に無い音は近いもので代用、null は無音
-export const CHIP_NAME = { killMid: 'kill', killCore: 'killBig', coreAlert: null };
+export const CHIP_NAME = { killMid: 'kill', killCore: 'killBig', coreAlert: null, arcHello: null, arcYay: null, arcGuard: null, arcBye: null };

@@ -62,10 +62,12 @@ export class Renderer3D {
 
     // テーマの小物（3D にも 2D と同じものを置く。オリジナル）: 夕暮れの睡蓮と蓮、月夜の蛍
     this.props = new THREE.Group(); this.garden.add(this.props);
-    const ffPos = new Float32Array(14 * 3);
-    const ffGeo = new THREE.BufferGeometry(); ffGeo.setAttribute('position', new THREE.BufferAttribute(ffPos, 3).setUsage(THREE.DynamicDrawUsage));
-    this.fireflies = new THREE.Points(ffGeo, new THREE.PointsMaterial({ color: 0xe6ff96, size: 0.5, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, map: dotTexture() }));
-    this.fireflies.frustumCulled = false; this.fireflies.visible = false; this.garden.add(this.fireflies);
+    // 蛍: 点（Points）は卓上の縮尺で小さな点にしかならなかったので、発光する小さな球＋加算の光の玉にした
+    this.fireflies = new THREE.Group(); this.fireflies.visible = false; this.garden.add(this.fireflies);
+    this.ffCore = new THREE.InstancedMesh(new THREE.SphereGeometry(0.07, 10, 8), new THREE.MeshBasicMaterial({ color: 0xf4ffb0, toneMapped: false }), 14);
+    this.ffGlow = new THREE.InstancedMesh(new THREE.SphereGeometry(0.36, 14, 10), new THREE.MeshBasicMaterial({ color: 0xc8ff60, transparent: true, opacity: 0.26, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), 14);
+    for (const m of [this.ffCore, this.ffGlow]) { m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; this.fireflies.add(m); }
+    this.ffM = new THREE.Matrix4(); this.ffV = new THREE.Vector3(); this.ffS = new THREE.Vector3(); this.ffQ = new THREE.Quaternion();
     this.pillars = [];
     // 閉じそうな形の予告（2D と同じ計算）: 薄い面と、触れる場所の広がる輪
     this.previewMat = new THREE.MeshBasicMaterial({ color: 0xfff6c8, transparent: true, opacity: 0.3, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
@@ -399,10 +401,13 @@ export class Renderer3D {
     }
     // 蛍・光の柱
     if (this.fireflies.visible) {
-      const pa = this.fireflies.geometry.attributes.position;
-      for (let i = 0; i < 14; i++) pa.setXYZ(i, ((i * 7.3 + Math.sin(t * 0.3 + i) * 1.5 + 24) % 24) - 12, 0.7 + Math.sin(t * 1.1 + i * 2.3) * 0.35, ((i * 4.1 + Math.cos(t * 0.37 + i * 1.7) * 1.2 + 18) % 18) - 9);
-      pa.needsUpdate = true;
-      this.fireflies.material.size = 1.0 * this.s * (0.8 + 0.2 * Math.sin(t * 2.3));
+      for (let i = 0; i < 14; i++) {
+        this.ffV.set(((i * 7.3 + Math.sin(t * 0.3 + i) * 1.5 + 24) % 24) - 12, 0.7 + Math.sin(t * 1.1 + i * 2.3) * 0.35, ((i * 4.1 + Math.cos(t * 0.37 + i * 1.7) * 1.2 + 18) % 18) - 9);
+        const blink = Math.max(0.15, Math.sin(t * 2.1 + i * 1.9)) ; // ゆっくり明滅（消えきらない）
+        this.ffS.setScalar(blink); this.ffM.compose(this.ffV, this.ffQ, this.ffS);
+        this.ffCore.setMatrixAt(i, this.ffM); this.ffGlow.setMatrixAt(i, this.ffM);
+      }
+      this.ffCore.instanceMatrix.needsUpdate = true; this.ffGlow.instanceMatrix.needsUpdate = true;
     }
     for (let i = this.pillars.length - 1; i >= 0; i--) {
       const p = this.pillars[i]; p.t += dt; const u = p.t / p.life;

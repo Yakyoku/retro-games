@@ -190,6 +190,7 @@ function onEvents(s) {
     else if (e.t === 'complete') { endingT = 0; screen = 'ending'; }
     else if (e.t === 'extend') setBanner('EXTEND', '', 1.5);
     else if (e.t === 'sfx' && (e.id === 'death')) haptic(1, 250);
+    else if (e.t === 'hitstop') stopT = Math.max(stopT, e.sec); // 大型の敵を倒した瞬間のごく短い停止
     else if (e.t === 'sfx' && e.id === 'burst') { hints.burst(); haptic(0.25 + (e.lv || 1) * 0.12, 60 + (e.lv || 1) * 25); }
     else if (e.t === 'sfx' && e.id === 'podAttach') haptic(0.3, 30);
     else if (e.t === 'sfx' && /^chargeStep/.test(e.id)) haptic(0.15, 18);
@@ -280,7 +281,7 @@ function menuNav(inp, items) {
 }
 
 // ---------------------------------------------------------------- ループ
-let last = performance.now(), fps = 72, fAcc = 0, fN = 0;
+let stopT = 0, last = performance.now(), fps = 72, fAcc = 0, fN = 0;
 renderer.setAnimationLoop((now) => {
   const dt = frameClock(now); last = now;
   fAcc += dt; fN++; if (fAcc > 0.5) { fps = fN / fAcc; fAcc = 0; fN = 0; }
@@ -297,7 +298,7 @@ renderer.setAnimationLoop((now) => {
     drawMsg([['VOIDBLOOM', 150, 'logo', 800], ['虚空に咲いた金属の花を焼き払え', 40, '#9fb2c4'], ['', 30], ...menuLines(menu()), ['', 20], ['左スティック 選ぶ ／ トリガー 決定', 34, '#7d8b99'], [`HI-SCORE ${fmt(hi)}     MADE WITH CLAUDE`, 30, '#c9b6ff']], 'title' + menuIdx + practice + vol.music + hi, { top: 150, swoosh: 248 });
   } else if (screen === 'play') {
     if (inp.pressed.pause) { screen = 'pause'; menuIdx = 0; audio.sfx('pause'); }
-    else { hints.tick(dt, game); acc += dt * (game.mode === 'bossdown' && game.timer < 50 ? 0.3 : 1); /* ボス撃破の瞬間は 0.3 倍速 */ let n = 0; while (acc >= DT && n++ < 6) { step(game, inp); acc -= DT; onEvents(game); } if (acc > DT * 6) acc = 0; }
+    else { hints.tick(dt, game); if (stopT > 0) stopT -= dt; else acc += dt * (game.mode === 'bossdown' && game.timer < 50 ? 0.3 : 1); /* ボス撃破の瞬間は 0.3 倍速 */ let n = 0; while (acc >= DT && n++ < 6) { step(game, inp); acc -= DT; onEvents(game); } if (acc > DT * 6) acc = 0; }
   } else if (screen === 'pause') {
     if (inp.pressed.pause) screen = 'play'; else menuNav(inp, pauseMenu());
     drawMsg([['PAUSE', 100, '#ffffff', 800], ['', 16], ...menuLines(pauseMenu()), ['', 14], ...VR_CTRL.map(([k, v]) => [`${k}  ─  ${v}`, 34, '#9fdcf0', 500])], 'pause' + menuIdx, { dim: true, top: 110 });

@@ -515,7 +515,11 @@ renderer.setAnimationLoop((now, frame) => {
   if (!xr && g) { rig.position.set(g.player.x, 0, g.player.z); rig.rotation.set(0, 0, 0); camera.position.set(0, T.eye, 0); camera.rotation.set(pitch, yaw, 0, 'YXZ'); }
   if (!xr && !g) { rig.position.set(0, 0, 0); }
   // 道具の位置
-  if (!xr) { if (world.nozzle.parent !== camera) camera.add(world.nozzle); world.nozzle.position.set(0.17, -0.16, -0.36); world.nozzle.rotation.set(0.08, 0.12, 0); world.nozzle.scale.setScalar(0.65); world.nozzle.visible = !!g && mode === 'play'; }
+  if (!xr) { if (world.nozzle.parent !== camera) camera.add(world.nozzle); world.nozzle.position.set(0.17, -0.16, -0.36); world.nozzle.rotation.set(0.08, 0.12, 0); world.nozzle.scale.setScalar(0.65);
+    // クリア時: ノズルを掲げて回す（勝ちのポーズ）
+    if (g && (g.phase === 'clear' || g.phase === 'done')) { const k = Math.min(1, g.phaseT / 0.35), e = 1 - (1 - k) * (1 - k);
+      world.nozzle.position.set(0.17 - 0.07 * e, -0.16 + 0.17 * e + Math.sin(g.phaseT * 9) * 0.012 * e, -0.36 - 0.04 * e);
+      world.nozzle.rotation.set(0.08 + 1.05 * e, 0.12, -0.25 * e + Math.sin(g.phaseT * 7) * 0.18 * e); world.nozzle.rotateZ(g.phaseT * 6 * e); } world.nozzle.visible = !!g && mode === 'play'; }
   else world.nozzle.visible = true;
   if (g) {
     const handPos = new THREE.Vector3(); world.nozzle.localToWorld(handPos.copy(world.nozzle.userData.muzzle));

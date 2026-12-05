@@ -5,7 +5,7 @@ import { createGame, step, moverPos } from '../shared/core.js';
 import { getStages } from '../shared/stages.js';
 
 const CR = ['st', 't', 'cy', 'off', 'vy', 'back'];
-function snapshot(g) { return { p: { ...g.player }, tw: g.tw, prevIn: { ...g.prevIn }, cr: g.movers.map((m) => (m.crumble || m.sink ? CR.map((k) => m[k]) : null)) }; }
+function snapshot(g) { return { p: { ...g.player }, tw: g.tw, prevIn: { ...g.prevIn }, cr: g.movers.map((m) => (m.crumble || m.sink || m.bell ? CR.map((k) => m[k]) : null)) }; }
 function restore(g, s) {
   g.player = { ...s.p }; g.tw = s.tw; g.prevIn = { ...s.prevIn };
   for (const m of g.movers) { const q = moverPos(m, g.tw); m.cx = q.x; m.cy = q.y; m.dx = 0; m.dy = 0; }
@@ -24,7 +24,7 @@ export function solveStage(index, opts = {}) {
   const g = createGame({ stage: index, noEnemies: true, difficulty: opts.difficulty || 'hard' });
   g.mode = 'play'; g.time = 9999;
   const def = getStages()[index];
-  const moversNear = (p) => g.movers.some((m) => Math.abs(p.x - (m.x + m.ax / 2 + m.w / 2)) < Math.abs(m.ax) / 2 + m.w / 2 + 5 + (m.swing ? m.swing.len : 0) && Math.abs(p.y - m.y) < 6)
+  const moversNear = (p) => g.movers.some((m) => !m.bell && Math.abs(p.x - (m.x + m.ax / 2 + m.w / 2)) < Math.abs(m.ax) / 2 + m.w / 2 + 5 + (m.swing ? m.swing.len : 0) && Math.abs(p.y - m.y) < 6)
     || g.jets.some((j) => Math.abs(p.x - j.x) < 5 && Math.abs(p.y - j.y) < 5);
   const key = (s) => {
     const p = s.p;

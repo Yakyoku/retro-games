@@ -557,6 +557,7 @@ export function killEnemy(s, e) {
   if (e.boss) { bossDown(s, e); return; }
   fx(s, 'boom', e.x, e.y, e.r * 1.4, def.color || 'w');
   sfx(s, e.r > 0.9 ? 'explodeM' : 'explodeS');
+  if (e.maxHp >= 14) s.events.push({ t: 'hitstop', sec: 0.05 }); // 大型の敵を倒した瞬間だけ、画面側で 3 フレームほど止める（論理は止めない）
   if (e.drop) dropItem(s, e.x, e.y, e.drop);
   def.onDeath && def.onDeath(e, s);
 }

@@ -37,6 +37,8 @@ class Builder {
   // 消えては現れる足場: 周期 period 秒のうち on 秒だけ現れる（消える前の 0.6 秒は点滅で知らせる）
   blink(x, y, w, period, on, phase = 0) { this.def.movers.push({ x, y, w, ax: 0, ay: 0, period: 1, phase: 0, blink: { period, on, phase } }); return this; }
   // 沈む墓土: 乗っている間ゆっくり沈み（最大 depth）、降りると元の高さへ戻る
+  // 落ちる鐘: 天井（top）から吊られた鐘。真下に来ると揺れて落ち、床に落ちると足場（高さ BELL_H）として残る
+  bell(x, top, floor, w = 1.4) { this.def.movers.push({ x, y: top, w, ax: 0, ay: 0, period: 1, phase: 0, bell: { floor } }); return this; }
   // 吊り足場: 支点は (x + w/2, y + len)。amp ラジアンの振れ幅で period 秒ごとに往復
   swing(x, y, w, len, amp, period, phase = 0) { this.def.movers.push({ x, y, w, ax: 0, ay: 0, period, phase, swing: { len, amp } }); return this; }
   sink(x, y, w, depth = 1.6, speed = 0.9) { this.def.movers.push({ x, y, w, ax: 0, ay: 0, period: 1, phase: 0, sink: { depth, speed } }); return this; }
@@ -118,6 +120,7 @@ function stage2() {
   b.e('skeleton', 80, 3, { drop: 'axe' }); b.e('hopper', 88, 3);
   b.cp(77, 3, true);
   b.hole(92, 95, 3); b.e('caster', 100, 3); b.e('skeleton', 108, 3);
+  b.bell(49.3, 8, 3); b.bell(84.3, 8, 3); b.bell(103.3, 8, 3); // 地下墓所の落ちる鐘（真下を通ると揺れて落ちる。立ち止まると当たる）
   b.item('armor', 112, 3);
   // 村へ上がる
   b.clear(118, 3, 119, 12); b.ladder(118, 3, 12);

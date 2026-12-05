@@ -284,7 +284,7 @@ export class World {
     for (const k of Object.keys(this.itemPool)) if (!this.itemPool[k].length) { const m = makeItem(k, this.env); m.visible = false; m.userData.kind = k; this.stageRoot.add(m); this.itemPool[k].push(m); }
     if (this.quality.post) { this.pipSetup(); try { this.renderer.compile(this.pipScene, this.pipQuadCam); } catch (e) { /* 先に作れなくても、出番で作られるだけ */ } }
     const hidden = [], culled = [];
-    this.scene.traverse((o) => { if (!o.visible) { hidden.push(o); o.visible = true; } if (o.isMesh && o.frustumCulled) { culled.push(o); o.frustumCulled = false; } });
+    this.scene.traverse((o) => { if (!o.visible) { hidden.push(o); o.visible = true; } if ((o.isMesh || o.isPoints) && o.frustumCulled) { culled.push(o); o.frustumCulled = false; } });
     if (this.quality.shadow > 0) this.renderer.shadowMap.needsUpdate = true;   /* 影の描画プログラムも一緒に */
     try { this.render(); } finally { for (const o of hidden) o.visible = false; for (const o of culled) o.frustumCulled = true; }
     return hidden.length;

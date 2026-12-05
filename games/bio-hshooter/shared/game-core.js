@@ -518,6 +518,9 @@ function enemiesTick(s) {
       e.wkOpen = open;
       // 登場の見せ場の締め: 無敵（登場の動き）が解けた瞬間に咆哮・画面の揺れ・閃光
       if (!e.roared && e.inv != null && e.inv <= 0) { e.roared = true; emit(s, { t: 'fx', k: 'roar', x: e.x, y: e.y, s: e.r, c: 'w' }); sfx(s, 'bossRoar'); s.shake = Math.max(s.shake || 0, 0.7); }
+      // 第 2 形態（4 体共通）: 体力が半分を切った瞬間にもう一度咆哮し、以後「花弁の渦」（ゆっくり回る 10 方向の弾）を 2.5 秒おきに足す
+      if (!e.phase2 && e.roared && e.hp < e.maxHp * 0.5) { e.phase2 = true; e.p2t = 0; emit(s, { t: 'fx', k: 'roar', x: e.x, y: e.y, s: e.r * 1.2, c: 'w' }); emit(s, { t: 'fx', k: 'phase2', x: e.x, y: e.y, s: e.r }); sfx(s, 'bossRoar'); s.shake = Math.max(s.shake || 0, 0.9); }
+      if (e.phase2 && s.player.alive && s.mode === 'play' && ++e.p2t % 150 === 0) { const a0 = e.p2t * 0.031; for (let k = 0; k < 10; k++) fireBullet(s, e.x, e.y, a0 + k * Math.PI / 5, 3.6, 'orb'); }
     }
     if (!e.boss && !e.keep) {
       if (e.x < -4 || e.x > FIELD_W + 8 || e.y < -5 || e.y > FIELD_H + 5) e.dead = e.offscreenKill = true;

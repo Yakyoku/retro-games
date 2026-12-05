@@ -297,6 +297,9 @@ games/bio-hshooter/
 - 2026-12-05 12:20 自走 23 回目（ステージ構成・難易度 7→8）: autoplay の human は種 10 個に。scratchpad/det.mjs（指定区間のミスごとに自機の位置・撃ち手・近くの敵）で原因を特定。
   game-core の startStage: s.rank = (stage.press ?? 1) × 周回（press: 3 面 1.25・4 面 1.55）。enemies.js: turretOK（fireOK＋自機より 1u 以上前）をノジュール・艦砲に、
   ノジュールの弾 7.2→6.0・撃ち始め 50〜110→80〜170 tick。stages.js: 3 面 cannon 228→241、2 面 drifter(40) n 6→4・coilworm 66→74。ミス（10 回）1 面 15・2 面 40・3 面 50・4 面 21
+- 2026-12-05 13:05 自走 24 回目（ボス戦 7→8）: game-core の enemiesTick に第 2 形態（e.phase2: hp < maxHp/2 で roar＋fx 'phase2'＋bossRoar＋shake 0.9、以後 150 tick おきに速さ 3.6 の 10 方向の弾）。
+  keelheart に e.beamOn（c 116〜168）。vesper: 顎 c 125〜232・斉射 c 160/195（半分以下で 222）・hp 92→115。autoplay: 光線の減点を距離に比例、弾の避ける幅 0.68+b.r。
+  `node tools/autoplay.mjs human boss` で道中＋ボスを人並みの反応で（ボスの「1ミス/Xs」はやられて復帰点に戻るまでの秒数）。scratchpad/bdet.mjs はボス戦でやられた瞬間の様子
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

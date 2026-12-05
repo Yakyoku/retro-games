@@ -3,6 +3,10 @@
 // 座標: 1u = 1 タイル、原点は足元中央、y 上、x は向いている方向が +（呼ぶ側で変換済み）。
 import { knightPose, knightJoints, BONES, enemyAnim, ANTIC } from '../shared/anim.js';
 import { drawPixelKnight } from './pixelknight.js';
+import { PIXEL_ENEMY } from './pixelenemy.js';
+// 魔物をドット絵で描くか（設定「キャラの絵」= save.knightArt に合わせて render.js が毎フレーム決める）
+let pixOn = false;
+export function setPixelEnemies(on) { pixOn = !!on; }
 
 const TAU = Math.PI * 2;
 // ---------------------------------------------------------------- 色の道具
@@ -313,6 +317,7 @@ const ENEMY = {
     if (e.st === 'emerge') rise = Math.min(1, e.t / 0.7);
     if (e.st === 'sink') rise = 1 - Math.min(1, e.t / 0.6);
     if (rise < 1) { ctx.save(); ctx.beginPath(); ctx.rect(-2, 0, 4, 4); ctx.clip(); ctx.translate(0, -1.6 * (1 - rise)); }
+    if (pixOn) PIXEL_ENEMY.ghoul(ctx, e, A, time); else {
     const w = A.walk * 1.6, s = Math.sin(w), SK = '#7e9a72';
     const hip = [0, 0.74];
     limb(ctx, hip, [-0.12 + 0.18 * s, 0.38], 0.09, 0.075, dark(SK, 0.3)); limb(ctx, [-0.12 + 0.18 * s, 0.38], [-0.15 + 0.2 * s, 0.03], 0.075, 0.06, dark(SK, 0.3));
@@ -335,6 +340,7 @@ const ENEMY = {
     ctx.beginPath(); ctx.moveTo(0.02, -0.1); ctx.lineTo(0.2, -0.06); ctx.lineTo(0.18, -0.06 - jaw); ctx.lineTo(0.03, -0.1 - jaw); ctx.closePath(); finish(ctx, '#2a1a1a', 0.015);
     ctx.fillStyle = '#e8e0c0'; for (let i = 0; i < 3; i++) ctx.fillRect(0.06 + i * 0.045, -0.085, 0.022, 0.03);
     ctx.restore();
+    }
     if (rise < 1) ctx.restore();
     if (e.st === 'emerge' || e.st === 'sink') {
       const k = e.st === 'emerge' ? Math.min(1, e.t / 0.35) : 1 - Math.min(1, e.t / 0.6);
@@ -344,6 +350,7 @@ const ENEMY = {
   },
   // 骸骨兵: 形を持った骨（骨盤・背骨・あばら・頭蓋）、顎が鳴る。骨を掲げて投げる
   skeleton(ctx, e, A, time) {
+    if (pixOn) return PIXEL_ENEMY.skeleton(ctx, e, A, time, ANTIC);
     const w = A.walk * 1.4, s = e.st === 'walk' ? Math.sin(w) : 0, B = '#ece4cc', BD = '#b0a68a';
     const bone = (a, b, r, c) => { limb(ctx, a, b, r, r * 0.8, c, { rimCol: 'rgba(255,240,200,0.5)' }); ell(ctx, b[0], b[1], r * 1.15, r * 1.15, c); };
     bone([0.02, 0.8], [-0.1 + 0.2 * s, 0.42], 0.045, BD); bone([-0.1 + 0.2 * s, 0.42], [-0.12 + 0.22 * s, 0.04], 0.04, BD);

@@ -296,6 +296,7 @@ export function createWorld3D(renderer, { quality = 'high' } = {}) {
   }
   function disposeBuilt() {
     scene.remove(built.walls, built.floor, built.ceil, built.border, built.props);
+    if (built.dugFrames) for (const f of built.dugFrames) scene.remove(f);
     for (const grp of built.perCell.values()) scene.remove(grp);
     for (const t of built.texs) for (const k of ['map', 'bump', 'emissiveMap']) if (t[k]) t[k].dispose();
     built.walls.geometry.dispose();
@@ -309,6 +310,20 @@ export function createWorld3D(renderer, { quality = 'high' } = {}) {
       const i = m.changed[built.changedN];
       built.walls.setMatrixAt(i, zero);
       const grp = built.perCell.get(i); if (grp) { scene.remove(grp); built.perCell.delete(i); }
+      // 掘り抜いたセルにも、ひとつおきに木の枠（柱 2 本と梁）を組む（掘り進んだ手応え。支えの土ではないので掘る対象にはならない）
+      { const x0 = i % m.w, z0 = (i / m.w) | 0;
+        if ((x0 + z0) % 2 === 0) {
+          const ew = isOpen(m, x0 - 1, z0) || isOpen(m, x0 + 1, z0), ns = isOpen(m, x0, z0 - 1) || isOpen(m, x0, z0 + 1);
+          if (ew !== ns) {
+            const frame = new THREE.Group(); const [cx, cz] = cellCenter(x0, z0);
+            frame.position.set(cx, 0, cz); frame.rotation.y = ew ? 0 : Math.PI / 2; // 通る向きに直交
+            const woodN = new THREE.MeshStandardMaterial({ color: 0x9a6a35, roughness: 0.8 }); // 新しい木は少し明るい
+            for (const sd of [-1, 1]) { const post = new THREE.Mesh(new THREE.BoxGeometry(0.15, H, 0.15), woodN); post.position.set(0, H / 2, sd * (C / 2 - 0.12)); frame.add(post); }
+            const beam = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.2, C), woodN); beam.position.y = H - 0.1; frame.add(beam);
+            frame.scale.set(1, 0.01, 1); frame.userData.grow = 0; // 下から組み上がる
+            scene.add(frame); built.dugFrames = built.dugFrames || []; built.dugFrames.push(frame);
+          }
+        } }
       // 隣のセルに新しく見える面ができたら、支えの枠・結晶を作り直す（そのセルだけ）
       const x = i % m.w, z = (i / m.w) | 0;
       for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
@@ -462,6 +477,7 @@ export function createWorld3D(renderer, { quality = 'high' } = {}) {
         hoseMat.emissiveIntensity = g.pump.state === 'attached' ? 0.6 + 0.6 * Math.max(0, 1 - g.pump.cool / RULES.pumpInterval) : 0.2;
       }
     }
+    if (built.dugFrames) for (const f of built.dugFrames) if (f.userData.grow < 1) { f.userData.grow = Math.min(1, f.userData.grow + dt * 2.5); f.scale.y = 0.01 + 0.99 * (1 - (1 - f.userData.grow) ** 3); }
     // ランタンの光のにじみ: 近づくほど控えめに（目の前で白く飛ばない）
     if (built && built.props) { const cp = view.aimO; for (const o of built.props.children) if (o.userData.glow) { const d = o.position.distanceTo(cp); o.material.opacity = Math.max(0.25, Math.min(1, (d - 0.6) / 2.4)); } }
     // ノズルの目盛り（送気の進み）

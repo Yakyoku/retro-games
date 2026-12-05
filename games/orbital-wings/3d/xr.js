@@ -258,12 +258,16 @@ export class XRSupport {
     x.textAlign = 'left';
     if (m.title) { x.font = `700 50px ${FONT}`; x.fillStyle = '#ffcf3a'; x.fillText(m.title, 56, y + 46); y += 76; }
     if (m.body) {
-      x.font = `400 26px ${FONT}`; x.fillStyle = '#dfe6ff';
-      const text = m.body.replace(/<\/(p|tr|dd|li|h\d)>/g, '\n').replace(/<(br|td|th|dt)[^>]*>/g, (s) => (s.startsWith('<br') ? '\n' : ' ')).replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
-      let lines = 0;
-      for (const para of text.split('\n').map((s) => s.trim()).filter(Boolean)) {
-        for (const ln of wrap(x, para, W - 112)) { if (lines > 13) break; x.fillText(ln, 56, y + 26); y += 34; lines++; }
-      }
+      x.fillStyle = '#dfe6ff';
+      const text = m.body.replace(/<\/(p|tr|dd|li|h\d)>/g, '\n').replace(/<(br|td|th|dt|dd)[^>]*>/g, (s) => (s.startsWith('<br') ? '\n' : ' ')).replace(/<\/(span|i|b|u|em)>/g, ' ').replace(/<[^>]+>/g, '').replace(/[ \t]+/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+      const paras = text.split('\n').map((s) => s.trim()).filter(Boolean);
+      // 本文は入る範囲でいちばん大きい文字にする（32px ≒ 1.1°。長い説明は 26px まで縮める）。項目 1 行 54px ぶんは必ず残す
+      const room = H - 170 - y - m.items.length * 54;
+      let fs = 26, all = null;
+      for (const f of [32, 30, 28, 26]) { x.font = `400 ${f}px ${FONT}`; const ls = []; for (const para of paras) for (const ln of wrap(x, para, W - 112)) ls.push(ln); if (ls.length * (f + 8) <= room || f === 26) { fs = f; all = ls; break; } }
+      x.font = `400 ${fs}px ${FONT}`; this.bodyFont = fs;
+      const maxL = Math.max(1, Math.floor(room / (fs + 8)));
+      for (const ln of all.slice(0, maxL)) { x.fillText(ln, 56, y + fs); y += fs + 8; }
       y += 10;
     }
     const rowH = Math.min(68, Math.floor((H - 160 - y) / Math.max(1, m.items.length)));

@@ -81,7 +81,12 @@ export class Renderer2D {
     const st = game.stage; const th = THEME[st.theme] || THEME.office; const bt = themeOf(st.theme);
     const p = game.player;
     // カメラ: 縦はプレイヤーの階を、横は（寄りのとき）向いている方を少し先まで見せて追う。回転・強い揺れはしない
-    const targetY = p.y + 1.35;
+    // かごで移動している間は進む向きへ視野を寄せ、行き先の階（上下 1 階ぶん）を早めに見せる
+    const rc = p.support && p.support.kind === 'car' ? p.support.car : null;
+    const leadT = rc && rc.state === 'moving' ? Math.sign(rc.target - rc.y) * 1.7 : 0;
+    this.camLead = (this.camLead || 0) + (leadT - (this.camLead || 0)) * Math.min(1, dt * (leadT ? 2.2 : 1.6));
+    if (opts.snap) this.camLead = 0;
+    const targetY = p.y + 1.35 + this.camLead;
     if (this.camY == null || opts.snap) this.camY = targetY;
     this.camY += (targetY - this.camY) * Math.min(1, dt * 6);
     const viewW = this.viewW;

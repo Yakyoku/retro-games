@@ -388,6 +388,9 @@ games/bio-hshooter/
 - 2026-12-05 20:54 自走 58 回目（画面の見やすさ 9 のまま）: キャラクター（表の一番上）の残りは測定道具の手直しと実機確認だけなので、ゲームに効く次の観点へ。
   world.drawBullets で crowd = damp(→ clamp((敵弾数−25)/50, 0, 1))、残像の不透明度 0.35×(1−0.6·crowd)（丸い弾・針）、drawVrGlow の敵弾のにじみ 0.75×(1−0.65·crowd)（光線は除く）。
   確認は scratchpad/xr58.mjs（IWER で敵弾 80 発を止めて並べ、drawBullets の後で crowd=0 に戻す版と撮り比べ）
+- 2026-12-05 21:04 自走 59 回目（操作感・手触り 9 のまま）: game-core の killEnemy に連鎖（s.chain / s.chainT、CHAIN_TICKS=45）。段 lv=min(chain−1,7) で得点 ×(1+0.1lv)（10 点単位）、爆発音のイベントに tr=lv（半音）、3 以上で { t:'chain' }、stats.maxChain。
+  音の移調は audio.sfx(id, tr) → post の tr → fm-core の playSfx(prog, slot, tr)（FM の keyOn と PCM の pitch に足す。fm-worklet・ScriptProcessor の両方）。
+  大画面は #score の横に #chain（金色、段が上がるたびに 0.28 秒弾む、8 以上は明るく）、VR は hudP の中央 y=196 に 800 48px。表示は chain≥3 かつ 60 tick 以内。テスト tests/chain.test.js
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

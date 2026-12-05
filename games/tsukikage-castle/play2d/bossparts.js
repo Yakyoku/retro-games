@@ -128,12 +128,59 @@ const WITCH_HAT = [
 ];
 // 行の長さがまちまちでも右を '.' で埋めてそろえる（描くときは右端を気にしなくてよい）
 const mk = (rows, ax, ay, pal) => { const w = Math.max(...rows.map((r) => r.length)); return { rows: rows.map((r) => r.padEnd(w, '.')), ax, ay, pal, w, h: rows.length }; };
+// 魔王: 正面向きの仮面（左半分を描き、右半分は鏡写しで外側を 1 段暗く＝光は左上から）。目の数は形態で 2 → 3 → 5、位置は絵と同じ式
+const MASK = { k: '#0a0610', 1: '#5a5070', 2: '#8a80a4', 3: '#b4acc8', 4: '#dcd4ec', b: '#3a2a4a', o: '#140818', e: '#ffd650', E: '#fff6c0', m: '#1a0a10', t: '#d8d0c0' };
+const MASK_RED = { ...MASK, e: '#ff4630', E: '#ffd0b0' };
+const MASK_HALF = [
+  '......kkkkkkkk',
+  '....kk44444444',
+  '...k4444444444',
+  '..k44444444444',
+  '.k344444444444',
+  '.k344444444444',
+  'k3344444444444',
+  'k3344444444444',
+  'k3333bbbb44444',
+  'k3334444b44444',
+  'k3234444444444',
+  'k3233444444444',
+  'k3223334444434',
+  '.k322233344434',
+  '.k3b2223334434',
+  '.k32b222333444',
+  '..k32b22233333',
+  '..k3222mmmmmmm',
+  '..k322mtmtmtmt',
+  '...k32mmmmmmmm',
+  '...k322mmmmmmm',
+  '....k322tmtmtm',
+  '.....k322mmmmm',
+  '......kk322222',
+  '........kkkkkk',
+];
+const DIM = { 4: '3', 3: '2', 2: '1' };
+const MASK_BASE = MASK_HALF.map((r) => r + r.slice(0, 13).split('').map((c, i) => (i < 7 ? DIM[c] || c : c)).reverse().join('')); // 暗くするのは外側だけ（真ん中に継ぎ目を作らない）
+const maskCache = new Map();
+function lordMask(ph, red) {
+  const key = ph + (red ? 'r' : ''); let rows = maskCache.get(key); if (rows) return rows;
+  const g = MASK_BASE.map((r) => r.split(''));
+  const eyes = ph >= 2 ? [[-0.2, 0.05], [0.2, 0.05], [0, 0.25]] : [[-0.18, 0.05], [0.18, 0.05]];
+  if (ph >= 3) eyes.push([-0.33, 0.22], [0.33, 0.22]);
+  const SOCK = ['.ooo.', 'ooeEo', 'oeeeo', '.ooo.'];
+  for (const [x, y] of eyes) { const cx = 13 + Math.round(x * 24) - 2, cy = 11 - Math.round(y * 24) - 1;
+    SOCK.forEach((r, j) => [...r].forEach((c, i) => { if (c !== '.' && g[cy + j] && g[cy + j][cx + i] && g[cy + j][cx + i] !== '.') g[cy + j][cx + i] = c; })); }
+  rows = g.map((r) => r.join('')); maskCache.set(key, rows); return rows;
+}
 export const BOSS_PARTS = {
   gravekeeper: {
     // 顔: 頭巾の中の原点（bosses.js で translate/rotate した直後）。x は −0.125〜0.58u、y は +0.42〜−0.46u
     face: (b) => mk(b.st === 'chargeWind' || b.st === 'charge' ? FACE_ANGRY : FACE, 3, 10, b.st === 'chargeWind' || b.st === 'charge' ? ANGRY : SKIN),
     // 刃: シャベルの枠の原点。刃は x −0.42〜0.46u、y −1.92〜−2.92u（柄の付け根は −1.9u 付近）
     blade: () => mk(BLADE, 10, -46, IRON),
+  },
+  lord: {
+    // 頭の枠（bosses.js の translate(0, 3.35) の直後）。王冠の付け根（y 0.45u〜）は絵のまま残す
+    face: (b) => mk(lordMask(b.phase || 1, b.st === 'sweepWind'), 13, 11, b.st === 'sweepWind' ? MASK_RED : MASK),
   },
   witch: {
     // 頭の枠（bosses.js の translate(0.1, 1.75) の直後）。顔はつばの下（y +2〜−8 ドット）、帽子はつば〜先（y +27〜+2）

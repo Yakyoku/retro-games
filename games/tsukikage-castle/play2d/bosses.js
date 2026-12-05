@@ -235,6 +235,7 @@ const ART = {
     for (const s of [-1, 1]) { const hx = s * (0.95 + ring * 0.3), hy = 1.6 + ring * 0.3; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx + s * (0.15 + i * 0.03), hy + 0.25 - i * 0.12); ctx.strokeStyle = OUT; ctx.lineWidth = 0.07; ctx.stroke(); ctx.strokeStyle = '#e8e0d0'; ctx.lineWidth = 0.04; ctx.stroke(); } }
     // 頭
     ctx.save(); ctx.translate(0, 3.35);
+    anchor(ctx, b, 'face'); // 手置きの仮面
     for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * 0.25, 0.35); ctx.quadraticCurveTo(s * 0.75, 0.75, s * 0.7, 1.35); ctx.quadraticCurveTo(s * 0.5, 0.8, s * 0.1, 0.45); ctx.closePath(); finish(ctx, lit(ctx, s * 0.5, 1.2, s * 0.3, 0.4, '#d8d0c0', 0.3, 0.6), 0.035); }
     blob(ctx, [[-0.45, -0.35], [-0.52, 0.2], [-0.3, 0.55], [0.3, 0.55], [0.52, 0.2], [0.45, -0.35], [0, -0.55]], lit(ctx, 0.2, 0.5, -0.2, -0.5, '#dcd4ec', 0.25, 0.6));
     for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.moveTo(-0.38 + i * 0.19, 0.45); ctx.lineTo(-0.3 + i * 0.19, 0.78 + (i === 2 ? 0.22 : 0)); ctx.lineTo(-0.22 + i * 0.19, 0.45); ctx.closePath(); finish(ctx, lit(ctx, 0, 0.9, 0, 0.45, '#d8b25a', 0.6, 0.4), 0.02); }

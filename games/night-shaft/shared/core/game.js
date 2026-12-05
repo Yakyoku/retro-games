@@ -176,7 +176,7 @@ export class Game {
         const want = inp.up ? 1 : inp.down ? -1 : (this.vrCarDir || 0);
         if (want && Math.abs(c.y - c.target) < 1e-6) {
           const nf = floorOf(c.target) + want;
-          if (nf >= c.lo && nf <= c.hi) c.target = level(nf);
+          if (nf >= c.lo && nf <= c.hi) { c.target = level(nf); if (!(p.pressT < 0.6)) p.pressT = 0; } // 操作盤のボタンを押す動き
           else if (edge.up || edge.down) this.emit('carLimit', { car: c.id });
         }
       }
@@ -221,7 +221,7 @@ export class Game {
     const p = this.player;
     p.inv = Math.max(0, p.inv - dt);
     p.fireCd = Math.max(0, p.fireCd - dt);
-    p.shootT += dt; p.hitT += dt; if (p.kickT != null) p.kickT += dt;
+    p.shootT += dt; p.hitT += dt; if (p.kickT != null) p.kickT += dt; if (p.pressT != null) p.pressT += dt;
     p.dodge = Math.max(0, p.dodge - dt);
     if (p.state === 'dead') return;
     if (p.state === 'door') {

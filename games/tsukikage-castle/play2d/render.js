@@ -1037,6 +1037,7 @@ export class Renderer2D {
       else if (e.type === 'crumble') this.burst(e.x, e.y - 0.2, 16, ['#a59fb0', '#6c6678', '#d8d0c0'], 4, 'dirt');
       else if (e.type === 'crumbleShake') this.burst(e.x, e.y - 0.4, 5, ['#a59fb0', '#d8d0c0'], 2, 'dirt');
       else if (e.type === 'splash') this.burst(e.x, e.y, 14, ['#cfefff', '#7ac8ff'], 6, 'drop');
+      else if (e.type === 'graze') { const n0 = this.parts.length; this.burst(e.x, e.y + 0.1, 6, ['#ffffff', '#ffe9a0', '#9fd0ff'], 6, 'streak'); for (let j = n0; j < this.parts.length; j++) { this.parts[j].s *= 0.8; this.parts[j].life *= 0.7; } if (this.parts.length < 400) this.parts.push({ kind: 'flash', x: e.x, y: e.y + 0.1, vx: 0, vy: 0, t: 0, life: 0.09, s: 0.45, c: '#fff4c0', rot: 0.3, vr: 0 }); }
       else if (e.type === 'clink') this.burst(e.x, e.y, 5, ['#ffffff', '#ffe9a0'], 4, 'spark');
       else if (e.type === 'guard') { this.burst(e.x, e.y, 9, ['#ffffff', '#bcd4ff', '#ffe9a0'], 7, 'streak'); if (this.parts.length < 400) this.parts.push({ kind: 'flash', x: e.x, y: e.y, vx: 0, vy: 0, t: 0, life: 0.12, s: 0.8, c: '#cfe0ff', rot: 0.4, vr: 0 }); }
       else if (e.type === 'death' && (e.cause === 'enemy' || e.cause === 'shot' || e.cause === 'boss' || e.cause === 'fire')) this.burst(e.x, e.y + 0.8, 16, ['#d23a3a', '#ffe9a0', '#cfe0ff'], 6, 'spark');

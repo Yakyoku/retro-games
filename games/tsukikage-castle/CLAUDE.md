@@ -135,3 +135,6 @@
 ### 塔の窓（play2d/render.js の中景 tower）
 - 窓は壁の板を destination-out でくり抜き、窓の中（clip）に夜空・星・遠い灯台の塔・灯・光の帯を描いてから、石の枠・十字の桟・窓台を手前に描く。光の角度と灯台の位置は窓ごとに rr() で変わる（決定的）。
 - ambience.js の塔の灯台の光は帯を太く明るくした（壁に隠れるので、見えるのは壁のない所だけ）。
+
+### かすめた弾（shared/core.js の checkPlayerHazards）
+- 当たり判定の箱を上下左右 0.45u 広げた箱に初めて入った弾に s.grazed を立て、'graze' {x, y, kind} を出す（無敵中・当たった時は出ない）。音は AUDIO_EVENTS.graze、絵は 2D の render.js（短い光の筋＋小さな閃光）と 3D の onEvents。

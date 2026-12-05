@@ -49,6 +49,7 @@
 | 中間地点を通る | checkpoint（矩形波、小さく） | — | added |
 | 亡者が湧く | emerge（PCM の低いうなり） | 200ms | arcade |
 | 夜魔の急降下・牙獣と鉄塊鬼の唸り | impDive（矩形波）／growl・growlDeep（FM） | 150／300ms | added |
+| 敵の弾がかすめた（当たり判定の外 0.45u 以内を初めて通った） | graze（矩形波、高く短い）＋grazeAir（PCM の風） | 150ms | added |
 | 術者が現れる・敵の弾 | appear／bone・orb・fireball・water・feather・zapBig | 150／70ms | arcade |
 | 地響き（着地・叩きつけ） | thud・thudSoft（FM） | 80ms | arcade |
 | 炎の柱・水しぶき | jet・splash（PCM） | 300／120ms | added |

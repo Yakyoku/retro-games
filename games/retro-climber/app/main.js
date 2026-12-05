@@ -285,7 +285,12 @@ function helpPanel(back) {
   <tr><th>ハンマー</th><td>拾うと 8 秒。地上でだけ振れる（0.45 秒ごと）。持ったままジャンプ・昇降できるが、その間は振れない</td></tr>
   <tr><th>ミス</th><td>当たる・落ちる・時間切れで残機が 1 減り、復帰後 2 秒は無敵。ミスするとその復帰点のあとに取った得点は消える</td></tr>
   </table>`;
-  openPanel({ title: '遊び方・操作', html, items: [{ label: 'もどる', act: back }], back });
+  // 今使っている入力機器の行を、目的の次に「いま使用中」の印つきで出す
+  const dev = vr.active ? 'Quest' : { key: 'キーボード', pad: 'ゲームパッド', touch: 'タッチ', xr: 'Quest' }[input.lastDevice] || 'キーボード';
+  const d0 = document.createElement('div'); d0.innerHTML = html;
+  const rows = [...d0.querySelectorAll('tr')], hit = rows.find((r) => r.querySelector('th') && r.querySelector('th').textContent === dev);
+  if (hit && rows[0]) { hit.querySelector('th').innerHTML = `${dev}<br><small style="color:var(--teal)">いま使用中</small>`; hit.style.background = 'rgba(39,180,196,.14)'; rows[0].after(hit); }
+  openPanel({ title: '遊び方・操作', html: d0.innerHTML, items: [{ label: 'もどる', act: back }], back });
 }
 
 function settingsPanel(back, sel = 0) {
@@ -366,6 +371,8 @@ function finishRecord() {
   const g = run.g;
   const reached = g.stage.tutorial ? 0 : g.stageIdx + 1;
   const cleared = g.phase === 'ending';
+  // デバッグ（危険を止める・自動プレイ）の回は記録に入れない
+  if (DEBUG && (Q.has('calm') || Q.has('autoplay') || autoBot)) return false;
   if (!run.practice && !run.switched && g.runFromStart) {
     return save.recordRun({ mode: run.mode, difficulty: g.difficulty, score: g.score, stageReached: reached, cleared, practice: false });
   }
@@ -557,7 +564,7 @@ function resultsPanel(title) {
   const g = run.g, mode = run.mode;
   const before = save.data.records[`${mode}:${g.difficulty}`].hi;
   const isRecord = finishRecord() && g.score > before;
-  const counted = !run.practice && !run.switched && g.runFromStart;
+  const counted = !run.practice && !run.switched && g.runFromStart && !(DEBUG && (Q.has('calm') || Q.has('autoplay') || autoBot));
   const reached = g.stage.tutorial ? 'チュートリアル' : g.stage.name;
   const html = `<p class="big">${g.score.toLocaleString()}</p>
     <p class="center">${isRecord ? '★ 最高記録を更新！<br>' : ''}到達: ${reached}　ミス ${g.stats.misses} 回　ジャンプ ${g.stats.jumps} 回　破壊 ${g.stats.smashes}<br>

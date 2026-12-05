@@ -199,5 +199,20 @@
     "overlay": 0,
     "errors": [],
     "at": "2026-12-05T05:44:56.386Z"
+  },
+  "helppad": {
+    "screen": "panel",
+    "overlay": 0,
+    "errors": [],
+    "at": "2026-12-05T07:38:47.798Z"
+  },
+  "full": {
+    "screen": "panel",
+    "stage": "summit",
+    "phase": "ending",
+    "score": 11600,
+    "overlay": 0,
+    "errors": [],
+    "at": "2026-12-05T07:40:41.065Z"
   }
 }

@@ -90,6 +90,14 @@ const SCENES = {
       g.boss.state = 'throw'; g.boss.t = 0.16; for (let i = 0; i < 20; i++) G.world.update(g, 1, 1 / 60, 50 + i / 60);
       G.renderer.render(G.world.root.parent.parent || G.world.root.parent, G.cam); });
     await p.waitForTimeout(300); } },
+  helppad: { q: '', run: async (p) => {
+    await p.addInitScript(() => {}); await p.waitForTimeout(4000);
+    await p.evaluate(() => { const btn = () => ({ pressed: false, value: 0 }); const pad = { id: 'Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e)', connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, btn) };
+      pad.buttons[13] = { pressed: true, value: 1 }; navigator.getGamepads = () => [pad]; setTimeout(() => { pad.buttons[13] = { pressed: false, value: 0 }; }, 600); });
+    await p.waitForTimeout(1500);
+    await p.evaluate(() => window.__game.menu().items.find((i) => i.label === '遊び方・操作').act()); await p.waitForTimeout(1200); } },
+  full: { q: '?start=1&debug&calm&autoplay&speed=10', run: async (p) => { for (let i = 0; i < 560; i++) { await p.waitForTimeout(1000); if (await p.evaluate(() => window.__game.screen === 'panel' && document.getElementById('panel-title').textContent === 'エンディング')) break; }
+    await p.evaluate(() => window.__game.menu().items[0].act()); await p.waitForTimeout(1500); } },
   pause: { q: '?start=1', run: async (p) => { await waitPlay(p); await p.keyboard.press('Escape'); await p.waitForTimeout(1500); } },
 };
 const names = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(SCENES);

@@ -375,11 +375,11 @@ B.drifter = () => {
 B.hookjaw = () => {
   const M = materials(), g = new THREE.Group();
   const hook = mesh(geo('hj-h2', () => { const pts = []; for (let k = 0; k <= 16; k++) { const a = k / 16 * Math.PI * 1.3; pts.push(new THREE.Vector3(Math.cos(a) * 0.44, Math.sin(a) * 0.44 * (1 - k / 60), 0)); } return taperTube(new THREE.CatmullRomCurve3(pts), 40, 10, 0.12, (t) => Math.pow(Math.sin(Math.PI * Math.min(1, t * 0.92 + 0.04)), 0.7)); }), M.steel); hook.rotation.z = Math.PI * 0.4; g.add(hook);
-  { const pts = []; for (let k = 0; k <= 16; k++) { const a2 = k / 16 * Math.PI * 1.3; pts.push(V3(Math.cos(a2) * 0.335, Math.sin(a2) * 0.335 * (1 - k / 60), 0.03)); } hook.add(glowLine(new THREE.CatmullRomCurve3(pts), 0.012, glowMat(0xff3a5a, 1.7), 40)); }
-  const head = mesh(geo('hj-head', () => blob(0.26, 2, 0.12, 3.3)), M.flesh); head.position.x = -0.15; g.add(head);
+  { const pts = []; for (let k = 0; k <= 16; k++) { const a2 = k / 16 * Math.PI * 1.3; pts.push(V3(Math.cos(a2) * 0.335, Math.sin(a2) * 0.335 * (1 - k / 60), 0.03)); } hook.add(glowLine(new THREE.CatmullRomCurve3(pts), 0.012, glowMat(0xff8a2a, 1.7), 40)); }
+  const head = mesh(geo('hj-head', () => blob(0.26, 2, 0.12, 3.3)), M.fleshAmber); head.position.x = -0.15; g.add(head);
   const jawG = geo('hj-j', () => { const c = new THREE.ConeGeometry(0.07, 0.42, 6); c.rotateZ(Math.PI / 2); return c; });
   const j1 = mesh(jawG, M.bone), j2 = mesh(jawG, M.bone); j1.position.set(-0.45, 0.1, 0); j2.position.set(-0.45, -0.1, 0); g.add(j1, j2);
-  const eye = mesh(geo('hj-e', () => new THREE.SphereGeometry(0.07, 8, 6)), M.gEye); eye.position.set(-0.3, 0.12, 0.15); g.add(eye);
+  const eye = mesh(geo('hj-e', () => new THREE.SphereGeometry(0.07, 8, 6)), M.gEyeAmber); eye.position.set(-0.3, 0.12, 0.15); g.add(eye);
   const blink = makeBlink(Math.random() * 9); let gape = 0.2;
   return { face: true, organic: true, obj: g, anim(e, t, a = 1, dt = 1 / 60, ctx = {}) { const d = Math.hypot(ctx.lookX ?? 9, ctx.lookY ?? 0); gape = damp(gape, e.turn ? 0.35 + Math.max(0, 1 - d / 7) * 0.6 : 0.2, 8, dt); const bite = gape + Math.sin(t * (e.turn ? 22 : 9)) * (e.turn ? 0.2 : 0.06); j1.rotation.z = bite; j2.rotation.z = -bite; blinkEye(eye, blink(dt, e.turn ? 1 : 0)); } };
 };
@@ -398,10 +398,10 @@ B.lantern = (e) => {
 B.nodule = () => {
   const M = materials(), g = new THREE.Group();
   const dome = mesh(geo('nd-d', () => new THREE.SphereGeometry(0.62, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2)), M.chitin); dome.position.y = -0.3; g.add(dome);
-  const base = mesh(geo('nd-b', () => blob(0.5, 2, 0.2, 4.4, 1.4, 0.5, 1.3)), M.flesh); base.position.y = -0.45; g.add(base);
+  const base = mesh(geo('nd-b', () => blob(0.5, 2, 0.2, 4.4, 1.4, 0.5, 1.3)), M.fleshViolet); base.position.y = -0.45; g.add(base);
   const barrel = new THREE.Group(); barrel.position.y = -0.05; g.add(barrel);
   barrel.add(mesh(geo('nd-bar', () => { const c = new THREE.CylinderGeometry(0.08, 0.11, 0.7, 10); c.rotateZ(Math.PI / 2); c.translate(0.35, 0, 0); return c; }), M.gunmetal));
-  const eye = mesh(geo('nd-e', () => new THREE.SphereGeometry(0.13, 12, 8)), M.gEye); eye.position.y = 0.12; g.add(eye);
+  const eye = mesh(geo('nd-e', () => new THREE.SphereGeometry(0.13, 12, 8)), M.gEyeViolet); eye.position.y = 0.12; g.add(eye);
   let ang = null; const eyeBase = eye.position.clone(); const blink = makeBlink(Math.random() * 9);
   return { chains: [{ ax: -0.3, ay: 0.15, n: 4, seg: 0.2, r: 0.035, mat: 'flesh', bx: 0, by: 3 }, { ax: 0.3, ay: 0.15, n: 4, seg: 0.2, r: 0.035, mat: 'flesh', bx: 0, by: 3 }], obj: g, anim(e, t, a = 1, dt = 1 / 60, ctx = {}) { g.rotation.z = e.flip ? Math.PI : 0; const target = lang(e, a); ang = ang == null ? target : dampAngle(ang, target, 14, dt); barrel.rotation.z = e.flip ? ang + Math.PI : ang;
     const tell = e.cd < 24 ? 1 - e.cd / 24 : 0; blinkEye(eye, blink(dt, tell), 1 + Math.sin(t * 6) * 0.05 + tell * 0.45 + Math.sin(t * 40) * 0.08 * tell); lookAt(eye, eyeBase, ctx, 0.08, e.flip, dt); } };
@@ -409,12 +409,14 @@ B.nodule = () => {
 B.stilter = () => {
   const M = materials(), g = new THREE.Group();
   const body = mesh(geo('st-b', () => blob(0.5, 2, 0.1, 6.1, 1.3, 0.7, 0.9)), M.gunmetal); body.position.y = 0.15; g.add(body);
-  const eye = mesh(geo('st-e', () => new THREE.SphereGeometry(0.12, 12, 8)), M.gEye); eye.position.set(-0.45, 0.25, 0); g.add(eye);
+  const eye = mesh(geo('st-e', () => new THREE.SphereGeometry(0.12, 12, 8)), M.gEye); eye.position.set(-0.45, 0.25, 0); eye.scale.setScalar(1.25); g.add(eye);
+  // 背の赤い灯 3 つ（鋼の青い映り込みで自機側の水色に見えていた → 赤を主の色に）
+  for (let k = 0; k < 3; k++) { const l = mesh(geo('st-l', () => new THREE.SphereGeometry(0.055, 8, 6)), M.gRed); l.position.set(-0.1 + k * 0.2, 0.55 - Math.abs(k - 1) * 0.06, 0.12); g.add(l); }
   const segG = geo('st-seg', () => { const c = new THREE.CylinderGeometry(1, 0.8, 1, 8); return c; });
   const joints = geo('st-j', () => new THREE.SphereGeometry(0.07, 8, 6));
   const A = 0.5, Bn = 0.55, FLOOR = -0.88;   // 腿・すねの長さ、足の高さ（ローカル）
   const legs = [-0.38, 0, 0.38].map((hx, k) => {
-    const thigh = mesh(segG, M.steel), shin = mesh(segG, M.steel), knee = mesh(joints, M.darkSteel);
+    const thigh = mesh(segG, M.gunmetal), shin = mesh(segG, M.gunmetal), knee = mesh(joints, M.darkSteel);
     const z = k === 1 ? 0.28 : -0.2; g.add(thigh, shin, knee);
     return { hx, z, thigh, shin, knee, rest: hx * 1.7, fw: null, lift: 0, from: 0, to: 0, t: 1 };
   });
@@ -496,9 +498,9 @@ B.coilworm = (e) => {
 };
 B.hatcher = () => {
   const M = materials(), g = new THREE.Group();
-  const sac = mesh(geo('ht-s', () => blob(1.05, 3, 0.12, 5.5, 1.2, 0.9, 1)), M.fleshBig); sac.position.y = -0.3; g.add(sac);
+  const sac = mesh(geo('ht-s', () => blob(1.05, 3, 0.12, 5.5, 1.2, 0.9, 1)), M.fleshLimeBig); sac.position.y = -0.3; g.add(sac);
   const lips = spikeRing(7, 0.4, 0.5, 0.11, M.bone, 'x'); lips.position.y = 0.55; lips.rotation.z = Math.PI / 2; lips.rotation.y = Math.PI / 2; g.add(lips);
-  const mouth = mesh(geo('ht-m', () => new THREE.SphereGeometry(0.3, 14, 10)), M.gBio); mouth.position.y = 0.5; g.add(mouth);
+  const mouth = mesh(geo('ht-m', () => new THREE.SphereGeometry(0.3, 14, 10)), M.gLime); mouth.position.y = 0.5; g.add(mouth);
   let contract = 0, lastCd = 99;
   return { obj: g, anim(e, t, a = 1, dt = 1 / 60) {
     g.rotation.z = e.flip ? Math.PI : 0;

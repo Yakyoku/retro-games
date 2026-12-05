@@ -1067,12 +1067,12 @@ const BOSS_AI = {
 
 // ================================================================ クリア・ステージ遷移
 function startClear(g) {
-  g.mode = 'clear'; g.modeT = 0; g.tally = { time: Math.ceil(g.time), bonus: 0, phase: 0 };
+  g.mode = 'clear'; g.modeT = 0; g.tally = { time: Math.ceil(g.time), bonus: 0, phase: 0 }; g.player.winT = 0; // 決めポーズの経過（描画だけが使う）
   emit(g, 'stageClear', { stage: g.stageIndex });
 }
 function clearTally(g) {
   const t = g.tally;
-  t.phase += TICK;
+  t.phase += TICK; g.player.winT = t.phase;
   if (t.phase > 1.2 && t.time > 0) {
     const k = Math.min(t.time, 3); t.time -= k; t.bonus += k * SCORE.timeBonusPerSec; g.score += k * SCORE.timeBonusPerSec;
     if (g.tick % 4 === 0) emit(g, 'tally');

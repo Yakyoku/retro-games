@@ -116,7 +116,12 @@ export function drawPlayer(R, g) {
   }
   if (st.enter > 0 && !entering) { fx.ring(x, y, 0.4, 2.2, 0.35, 1, 0.7); fx.glint(x + 0.9, y, 0.9, 0.3); }
   st.enter = p.enter;
-  ctx.save(); ctx.translate(x, y); ctx.rotate(st.tilt * -0.1);
+  // しぐさ: 面クリアで 1 回転（バレルロール）してから飛び去る。登場して定位置に着いたら翼を 2 回振る
+  const rk = g.state === 'stageclear' && g.clearTimer >= 40 && g.clearTimer < 100 ? (g.clearTimer - 40 + a) / 60 : -1;
+  if (st.enter > 0 && !entering) st.wave = 0.6;
+  st.wave = Math.max(0, (st.wave || 0) - dt);
+  ctx.save(); ctx.translate(x, y); ctx.rotate(st.tilt * -0.1 + (st.wave > 0 ? Math.sin((0.6 - st.wave) * 21) * 0.16 * (st.wave / 0.6) : 0));
+  if (rk >= 0) { const e = rk * rk * (3 - 2 * rk); ctx.scale(1, Math.cos(e * TAU)); }
   const L = thruster(R, p.vx || 0, boost);
   put(ctx, spr);
   // 翼端灯の点滅・機首の閃光（発射）

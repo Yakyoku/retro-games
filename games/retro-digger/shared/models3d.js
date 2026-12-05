@@ -215,3 +215,73 @@ export function makeNozzle() {
   root.userData = { gauge, ring, muzzle: new THREE.Vector3(0, 0, -0.27) };
   return root;
 }
+
+// ---------- 主人公「ポンプ隊員」（紹介画面用。プレイ中は一人称なので体は出さない） ----------
+// 2D の絵と同じ配色: 黄色いヘルメットとヘッドランプ、大きな目、緑のつなぎ、背中の赤い空気タンク、手元のノズル
+export function makeHero() {
+  const root = new THREE.Group(); root.name = 'hero';
+  const body = new THREE.Group(); root.add(body);
+  const suit = std(PAL.suit, { roughness: 0.6 }), suitD = std(PAL.suitDark, { roughness: 0.65 });
+  const skin = std(PAL.skin, { roughness: 0.5 }), ink = std(INK, { roughness: 0.2 }), white = std('#ffffff', { roughness: 0.25 });
+  const helmet = std(PAL.helmet, { roughness: 0.35, emissive: new THREE.Color(PAL.helmet), emissiveIntensity: 0.08 });
+  const boot = std(PAL.boot, { roughness: 0.7 }), glove = std(PAL.glove, { roughness: 0.7 });
+  const tankM = std(PAL.tank, { roughness: 0.35 }), metal = std(PAL.metal, { metalness: 0.6, roughness: 0.3 });
+  const legs = [];
+  for (const s of [-1, 1]) {
+    const leg = new THREE.Group(); leg.position.set(s * 0.12, 0.34, 0); body.add(leg);
+    const l = new THREE.Mesh(G('hleg', () => new THREE.CapsuleGeometry(0.085, 0.16, 4, 12)), suitD); l.position.y = -0.12; leg.add(l);
+    const b = new THREE.Mesh(sphere(0.12, 16, 12), boot); b.scale.set(1, 0.6, 1.35); b.position.set(0, -0.27, 0.04); leg.add(b);
+    legs.push(leg);
+  }
+  const torso = new THREE.Mesh(G('htorso', () => new THREE.CapsuleGeometry(0.24, 0.2, 6, 20)), suit); torso.position.y = 0.6; body.add(torso);
+  const belt = new THREE.Mesh(G('hbelt', () => new THREE.TorusGeometry(0.235, 0.03, 8, 28)), std('#4a3020', { roughness: 0.7 })); belt.rotation.x = Math.PI / 2; belt.position.y = 0.5; body.add(belt);
+  const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 0.03), std(PAL.helmet, { metalness: 0.4, roughness: 0.3 })); buckle.position.set(0, 0.5, 0.25); body.add(buckle);
+  // 背中の空気タンク
+  const tank = new THREE.Group(); tank.position.set(0, 0.68, -0.28); body.add(tank);
+  const tk = new THREE.Mesh(G('htank', () => new THREE.CapsuleGeometry(0.11, 0.26, 6, 16)), tankM); tank.add(tk);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.06, 12), metal); cap.position.y = 0.25; tank.add(cap);
+  const band = new THREE.Mesh(G('hband', () => new THREE.TorusGeometry(0.112, 0.015, 6, 20)), metal); band.rotation.x = Math.PI / 2; tank.add(band);
+  // 腕（右手にノズル）
+  const arms = [];
+  for (const s of [-1, 1]) {
+    const arm = new THREE.Group(); arm.position.set(s * 0.29, 0.74, 0); body.add(arm);
+    const a = new THREE.Mesh(G('harm', () => new THREE.CapsuleGeometry(0.065, 0.16, 4, 10)), suit); a.position.y = -0.12; arm.add(a);
+    const h = new THREE.Mesh(sphere(0.075, 12, 10), glove); h.position.y = -0.26; arm.add(h);
+    arms.push(arm);
+  }
+  const noz = makeNozzle(); noz.scale.setScalar(1.6); noz.position.set(0, -0.28, 0.08); noz.rotation.set(0, Math.PI, 0); arms[1].add(noz);
+  // 頭
+  const head = new THREE.Group(); head.position.y = 1.07; body.add(head);
+  const face = new THREE.Mesh(sphere(0.3, 32, 24), skin); head.add(face);
+  const eyes = [];
+  for (const s of [-1, 1]) {
+    const eg = new THREE.Group(); eg.position.set(s * 0.11, -0.01, 0.26); head.add(eg);
+    const w = new THREE.Mesh(sphere(0.085, 20, 14), white); w.scale.set(0.85, 1.1, 0.5); eg.add(w);
+    const p = new THREE.Mesh(sphere(0.045, 14, 10), ink); p.position.z = 0.035; eg.add(p);
+    const hl = new THREE.Mesh(sphere(0.014, 8, 6), white); hl.position.set(0.015, 0.025, 0.07); eg.add(hl);
+    eyes.push(eg);
+    const ck = new THREE.Mesh(sphere(0.05, 12, 8), std(PAL.blush, { transparent: true, opacity: 0.6 })); ck.scale.set(1, 0.6, 0.3); ck.position.set(s * 0.19, -0.1, 0.23); head.add(ck);
+  }
+  const mouth = new THREE.Mesh(G('hmouth', () => new THREE.TorusGeometry(0.04, 0.012, 6, 16, Math.PI)), ink); mouth.rotation.z = Math.PI; mouth.position.set(0, -0.13, 0.27); head.add(mouth);
+  // ヘルメットとヘッドランプ
+  const dome = new THREE.Mesh(G('hdome', () => new THREE.SphereGeometry(0.33, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2)), helmet); dome.position.y = 0.04; head.add(dome);
+  const brim = new THREE.Mesh(G('hbrim', () => new THREE.CylinderGeometry(0.37, 0.37, 0.035, 32)), std(PAL.helmetDark, { roughness: 0.4 })); brim.position.set(0, 0.04, 0.03); head.add(brim);
+  const ridge = new THREE.Mesh(G('hridge', () => new THREE.TorusGeometry(0.33, 0.022, 8, 32, Math.PI)), std(PAL.helmetDark, { roughness: 0.4 })); ridge.rotation.y = Math.PI / 2; ridge.position.y = 0.04; head.add(ridge);
+  const lampG = new THREE.Group(); lampG.position.set(0, 0.15, 0.345); head.add(lampG);
+  const housing = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.05, 20), metal); housing.rotation.x = Math.PI / 2; lampG.add(housing);
+  const lens = new THREE.Mesh(new THREE.CircleGeometry(0.048, 20), new THREE.MeshBasicMaterial({ color: PAL.lamp })); lens.position.z = 0.027; lampG.add(lens);
+  root.userData = { body, legs, arms, head, eyes, noz, tank };
+  return root;
+}
+// しぐさ: mode 'wait' | 'walk' | 'pump'
+export function poseHero(o, mode, t) {
+  const u = o.userData;
+  const walk = mode === 'walk' ? Math.sin(t * 9) : 0;
+  u.legs[0].rotation.x = walk * 0.5; u.legs[1].rotation.x = -walk * 0.5;
+  u.arms[0].rotation.x = -walk * 0.4;
+  u.body.position.y = mode === 'walk' ? Math.abs(Math.sin(t * 9)) * 0.03 : Math.sin(t * 2) * 0.01;
+  if (mode === 'pump') { const k = Math.max(0, Math.sin(t * 7)); u.arms[1].rotation.set(-1.25 - 0.08 * k, 0, 0); u.body.rotation.x = 0.04 * k; u.tank.scale.setScalar(1 - 0.04 * k); }
+  else { u.arms[1].rotation.set(mode === 'walk' ? walk * 0.4 - 0.5 : -0.9, 0, 0); u.body.rotation.x = 0; u.tank.scale.setScalar(1); }
+  u.head.rotation.y = mode === 'wait' ? Math.sin(t * 0.8) * 0.25 : 0;
+  const blink = (t % 3.4) < 0.12 ? 0.15 : 1; for (const e of u.eyes) e.scale.y = blink;
+}

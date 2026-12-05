@@ -207,7 +207,7 @@ export function createWorld3D(renderer, app) {
       for (const t in air) { air[t].add(0, -9000, 0, 0, 0, 0, 0.001); airDef[t].pose(air[t], dummyObj, dummyE, T); air[t].fx(0, 0, 0, 0); }
       for (const t in gnd) { gnd[t].add(0, -9000, 0, 0, 0, 0, 0.001); gndDef[t].pose(gnd[t], dummyObj, dummyG, T); gnd[t].fx(0, 0, 0, 0); }
       fx.ground.put(0, -9000, 0, 1, 0, 0, 0, 0, 13, 0, 0, 0, 0, 0, 0, -1); fx.fx.put(0, -9000, 0, 1, 0, 0, 0, 0, 0); fx.top.put(0, -9000, 0, 1, 0, 0, 0, 0, 0); fx.debris(0, -9000, 0, 1, 0, 0.001, 0xffffff);
-      if (!pops[0].on) { const s0 = popPool[0]; if (!s0.material.map) s0.material.map = textTexture('0', '#e8eefc'); s0.position.set(0, -9000, 0); s0.visible = true; } }
+      if (!pops[0].on) { const s0 = popPool[0]; if (!s0.material.map) s0.material.map = textTexture('0', '#e8eefc'); s0.position.set(0, -9000, 0); s0.frustumCulled = false; s0.visible = true; } } // 画面外でも描かせる（描かれないと描画プログラムが作られず、最初の得点表示で引っかかる）
 
     // 何を描くか: ゲーム中はその状態、タイトルではエリア 1 の大陸をゆっくり流す
     let def, area, loop, sc;

@@ -13,3 +13,9 @@ test('撮影したすべてのシーンで例外・エラー表示が 0 件、�
     assert.ok(['title', 'play', 'panel'].includes(v.screen), `${k}: 画面 ${v.screen}`);
   }
 });
+
+test('VR（Quest 3 想定）の 1 フレームの負荷が上限以内: 描画 220 回・三角形 20 万（両目ぶん、progress/vr-perf.json）', () => {
+  const { stages } = JSON.parse(readFileSync(new URL('../progress/vr-perf.json', import.meta.url), 'utf8'));
+  assert.equal(Object.keys(stages).length, 4);
+  for (const [k, v] of Object.entries(stages)) { assert.ok(v.calls <= 220, `${k}: 描画 ${v.calls}`); assert.ok(v.tris <= 200000, `${k}: 三角形 ${v.tris}`); }
+});

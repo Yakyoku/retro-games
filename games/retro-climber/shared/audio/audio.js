@@ -170,7 +170,8 @@ export class GameAudio {
       bp.frequency.setValueAtTime(Math.max(40, f0), t0);
       if (f1 !== f0) bp.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t0 + d);
       src.connect(bp); bp.connect(g);
-      src.start(t0, ((f0 * 7 + d * 1000) % 997) / 2000);   // 開始位置は音ごとに決まった値（同じ音は同じ響き・測定で再現できる） src.stop(t0 + d + 0.02);
+      // 開始位置は音ごとに決まった値（同じ音は同じ響き・測定で再現できる）。必ず止める（ループのノイズが鳴り続けないように）
+      src.start(t0, ((f0 * 7 + d * 1000) % 997) / 2000); src.stop(t0 + d + 0.02);
     } else {
       src = c.createOscillator();
       if (w === 3) src.type = 'triangle'; else src.setPeriodicWave(this.waves[w] || this.waves[2]);

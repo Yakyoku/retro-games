@@ -63,3 +63,13 @@ test('危険・合図の音どうし（と自分のジャンプ）は高さの�
     assert.ok(r >= 1.2, `${group[i]}(${a}) と ${group[j]}(${b}) が近い: ${r.toFixed(2)}`);
   }
 });
+
+test('音源のコードで、行の途中のコメントがその後ろの命令を飲み込んでいない（ノイズを止め忘れる不具合の再発防止）', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../shared/audio/audio.js', import.meta.url), 'utf8');
+  for (const [i, line] of src.split('\n').entries()) {
+    const k = line.indexOf('// ');
+    if (k > 0 && !line.slice(0, k).trim().startsWith('//')) assert.ok(!/\b(src|osc|g|node)\.(stop|start|connect)\(/.test(line.slice(k)), `${i + 1} 行目: コメントの後ろに命令 ${line.trim()}`);
+  }
+  assert.ok(/src\.start\(t0, [^;]+\); src\.stop\(t0 \+ d \+ 0\.02\);/.test(src), 'ノイズの音源を止めている');
+});

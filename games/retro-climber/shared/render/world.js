@@ -118,7 +118,7 @@ export class World {
     const add = (parts, m) => { if (!parts.length) return; const g = mergeGeometries(parts.map((q) => (q.index ? q.toNonIndexed() : q)), false); const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; this.static.add(o); };
     add(beamParts, girderM); add(deckParts, deckM); add(concreteParts, concreteM); add(hazardParts, hazardM);
     if (rivets.length) {
-      const im = new THREE.InstancedMesh(new THREE.SphereGeometry(0.018, 8, 6), boltM, rivets.length);
+      const im = new THREE.InstancedMesh(new THREE.SphereGeometry(0.02, 6, 3, 0, Math.PI * 2, 0, Math.PI / 2), boltM, rivets.length /* 半球・低い分割（小さく映るので形は十分。三角形を 1/4 に） */);
       rivets.forEach((m, i) => im.setMatrixAt(i, m)); im.castShadow = false; im.receiveShadow = true; this.static.add(im);
     }
     // 2D: 足場の手前の縁に黄黒の注意の帯（縁がはっきりし、足場と背景を分ける）

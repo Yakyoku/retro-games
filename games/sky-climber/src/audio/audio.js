@@ -12,6 +12,7 @@ import { canRenderModern, renderModernSong, renderModernJingle, renderModernSfx,
 const BUSES = ['bgm', 'sfx', 'voice', 'amb', 'guide'];
 // 鳴らす優先度（同時発音の上限を超えたら低いものから止める）
 const PRIORITY = { fall: 9, hit: 9, grace: 8, windowWarn: 7, buzz: 7, dropFall: 6, birdCall: 6, windowClose: 6, zap: 8, dropBreak: 5, grab: 4, reach: 2, flap: 1, creak: 2, motor: 1, floor: 1, heart: 1, horn: 0, train: 0, gust: 0 };
+const RETRO_SONG_GAIN = 1.7, RETRO_CUE_GAIN = { windowWarn: 1.7, dropFall: 1.7, birdCall: 1.6, grab: 1.25, reach: 1.25, combo: 1.25, uiOk: 1.4, uiMove: 2.6 };   /* レトロ音源の実測にもとづく補正（曲 +4.6dB、予告音 +4〜4.6dB、メニューの移動音 +8dB） */
 const SONG_TRIM_DB = { practice: 1.6, climb1: 3.5, climb2: -1.4, climb3: -2.9, climb4: -1.1 };   /* 実測（リミッター後の平均の大きさ）をそろえるための補正 */
 const NO_DETUNE = /^(combo|ui|floor|respawn|grace|heart|loop_)/;
 // ステムごとの残響の量（実行時に 1 つのリバーブへ送る）。シンセウェーブはスネアと旋律を深く
@@ -52,6 +53,8 @@ export class AudioEngine {
       this.rev = c.createConvolver(); this.rev.buffer = this.makeImpulse(1.4, 3.5); this.revOut = c.createGain(); this.revOut.gain.value = 0; this.rev.connect(this.revOut); this.revOut.connect(this.pre);
       this.musicRev = c.createGain(); this.musicRev.connect(this.rev);
       this.analyser = c.createAnalyser(); this.analyser.fftSize = 2048; this.master.connect(this.analyser);
+      /* 立体音響（HRTF）の準備は初回に時間がかかり、最初の 1 音だけ左右の向きが付かない。無音を 1 回通して先に済ませておく */
+      try { const wp = c.createPanner(); wp.panningModel = 'HRTF'; const ws = c.createConstantSource(), wg = c.createGain(); wg.gain.value = 0; ws.connect(wp); wp.connect(wg); wg.connect(c.destination); ws.start(); ws.stop(c.currentTime + 1); } catch (e) { /* 対応していない環境ではそのまま */ }
       this.renderAll();
       this.applyVolumes();
       this.silentUnlock();
@@ -161,7 +164,7 @@ export class AudioEngine {
     this.playing = this.playing.filter((p) => p.end > now);
     if (this.playing.length >= 14) { this.playing.sort((a, b) => a.pri - b.pri); const v = this.playing.shift(); try { v.src.stop(); } catch (e) { /* 済 */ } }
     const src = this.ctx.createBufferSource(); src.buffer = buf; src.playbackRate.value = (r.rate || 1) * (opt.rate || 1);
-    const g = this.ctx.createGain(); g.gain.value = opt.gain ?? 1;
+    const g = this.ctx.createGain(); g.gain.value = (opt.gain ?? 1) * (r.modern || r.voice ? 1 : (RETRO_CUE_GAIN[name] ?? 1));
     /* 予告音（窓・落下物・鳥・看板など）は聞き逃すと当たるので、鳴り始めから約 0.6 秒だけ曲を 4.4dB 下げて前に出す */
     if (opt.warn && this.duckNode) { const p = this.duckNode.gain; p.cancelScheduledValues(now); p.setTargetAtTime(0.6, now, 0.025); p.setTargetAtTime(1, now + 0.55, 0.16); }
     src.connect(g);
@@ -212,7 +215,9 @@ export class AudioEngine {
   startBuffer(buf, name, loop) {
     const src = this.ctx.createBufferSource(); src.buffer = buf; src.loop = loop;
     const g = this.ctx.createGain(); g.gain.value = this.paused ? 0.5 : 1;
-    src.connect(g); g.connect(this.bus.bgm);
+    /* レトロ音源の曲は、実測でモダン音源より約 5dB 小さかったので持ち上げてそろえる */
+    if (this.modern) { src.connect(g); } else { const tr = this.ctx.createGain(); tr.gain.value = RETRO_SONG_GAIN; src.connect(tr); tr.connect(g); }
+    g.connect(this.bus.bgm);
     src.start(this.ctx.currentTime + 0.02);
     const song = { src, srcs: [src], g, loop, name }; this.song = song; this.songName = name;
     src.onended = () => { if (this.song === song) { this.song = null; if (this.songName === name) this.songName = null; } };

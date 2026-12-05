@@ -19,12 +19,12 @@ export class VRPanel {
     if (spec.title) { c.fillStyle = '#ffffff'; c.font = `900 56px ${FONT}`; c.textAlign = 'center'; c.fillText(spec.title, W / 2, y); y += 54; }
     if (spec.sub) { c.fillStyle = '#9fd4ff'; c.font = `700 30px ${FONT}`; c.textAlign = 'center'; c.fillText(spec.sub, W / 2, y); y += 46; }
     c.textAlign = 'left';
-    for (const line of spec.lines || []) { c.fillStyle = line.color || '#dfe9f3'; c.font = `${line.bold ? 800 : 500} ${line.size || 30}px ${FONT}`; wrap(c, line.text, 60, y, W - 120, (line.size || 30) * 1.35).forEach((l, i, a) => { c.fillText(l, 60, y); y += (line.size || 30) * 1.35; }); }
+    for (const line of spec.lines || []) { if (line.parts) { /* 1 行の中で色を変える（星の並びなど） */ let x = 60; const sz = line.size || 30; for (const pt of line.parts) { c.font = `${pt.bold ? 800 : 500} ${sz}px ${FONT}`; c.fillStyle = pt.color || '#dfe9f3'; c.fillText(pt.text, x, y); x += c.measureText(pt.text).width + sz * 0.9; } y += sz * 1.35; continue; } c.fillStyle = line.color || '#dfe9f3'; c.font = `${line.bold ? 800 : 500} ${line.size || 30}px ${FONT}`; wrap(c, line.text, 60, y, W - 120, (line.size || 30) * 1.35).forEach((l, i, a) => { c.fillText(l, 60, y); y += (line.size || 30) * 1.35; }); }
     this.items = [];
     const btns = spec.buttons || [];
     if (btns.length) {
       const cols = spec.cols || 1, bw = (W - 120 - (cols - 1) * 24) / cols, bh = spec.bh || 78;
-      let by = Math.max(y + 12, spec.btnTop || 0);
+      let by = Math.max(y + 12, spec.btnTop || 0); /* 行が多くても、ボタンは必ず板の中に収める */ by = Math.min(by, H - Math.ceil(btns.length / cols) * (bh + 16) - (spec.footer ? 50 : 14));
       btns.forEach((b, i) => {
         const col = i % cols, row = Math.floor(i / cols), bx = 60 + col * (bw + 24), yy = by + row * (bh + 16);
         const hov = i === this.hover;

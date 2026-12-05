@@ -330,6 +330,18 @@ class App {
     if (!practice && this.lastGoals) $('#res-stats').innerHTML += this.sectionHtml(this.lastGoals.splits, this.lastGoals.prevSplits);
     $('#btn-next').textContent = practice ? 'ビル選択へ' : `次のビル: ${BUILDINGS[this.run.index]?.ja ?? ''}`;
   }
+  /* VR の結果の板: 画面用の結果（#res-stats）を、板で読みやすい行に組み直す（数字は 1 行にまとめ、星・バッジは色分け、区間は「次にねらう所」と各区間の秒だけ） */
+  vrResultLines() { const out = [], plain = [];
+    for (const li of $$('#res-stats li')) { const cl = li.classList;
+      if (cl.contains('reward')) out.push({ text: '★ ごほうび GET！ ' + (li.querySelector('b')?.textContent || ''), color: '#ffd34a', bold: true, size: 38 });
+      else if (cl.contains('goals') && !cl.contains('bdgs')) out.push({ size: 26, parts: [...li.querySelectorAll('span')].map((sp) => ({ text: sp.textContent, bold: sp.classList.contains('ok'), color: sp.classList.contains('ok') ? '#ffd34a' : '#93a3b6' })) });
+      else if (cl.contains('goals')) for (const sp of li.querySelectorAll('span')) out.push({ text: sp.textContent, size: 27, bold: sp.classList.contains('ok') || sp.classList.contains('got'), color: sp.classList.contains('ok') ? '#ffd34a' : sp.classList.contains('got') ? '#7fe3ff' : sp.classList.contains('had') ? '#6fb6c9' : '#93a3b6' });
+      else if (cl.contains('bandrow')) out.push({ text: li.textContent, size: 25, color: '#cfe0ff' });
+      else if (cl.contains('secs')) { out.push({ text: '区間（秒） ' + [...li.querySelectorAll('.sp')].map((sp) => sp.querySelector('em').textContent + ' ' + sp.querySelector('b').textContent).join(' ／ '), size: 23, color: '#9fb4d6' }); out.push({ text: '→ ' + (li.querySelector('.sec-aim')?.textContent || ''), size: 26, bold: true, color: '#ffe9a8' }); }
+      else plain.push(li.textContent.trim()); }
+    const head = []; if (plain.length >= 4) { head.push({ text: plain.slice(0, 3).join(' ・ '), size: 29, bold: true, color: '#ffffff' }); head.push({ text: plain[3], size: 29, bold: true, color: '#ffffff' }); plain.splice(0, 4); }
+    const ri = out.findIndex((l) => l.size === 38), reward = ri >= 0 ? out.splice(ri, 1) : [];
+    return [...reward, ...head, ...plain.map((t) => ({ text: t, size: 25, color: '#cfe0ff' })), ...out]; }
   /* 結果画面: 5m ごとの区間タイムを自己ベストの区間と比べ、次にねらう区間を 1 つ示す */
   sectionHtml(cur, best) {
     const ms = Object.keys(cur || {}).map(Number).sort((x, y) => x - y); if (ms.length < 2) return '';
@@ -715,7 +727,7 @@ class App {
       case 'calib': return P.draw({ title: 'キャリブレーション', lines: [{ text: 'まっすぐ立つ（または座る）姿勢で「測る」を押してください。頭の高さと前後の位置を記録し、座っている場合は届く高さを補います。' }],
         buttons: [{ id: 'measure:stand', label: '立って測る' }, { id: 'measure:seat', label: '座って測る' }, { id: 'practice', label: '練習壁で練習' }, { id: 'select', label: '練習をとばす' }], cols: 2 });
       case 'select': return P.draw({ title: 'ビル選択', buttons: BUILDINGS.map((b, i) => ({ id: 'bld:' + i, label: `${i + 1}. ${b.ja}`, sub: `${b.floors} 階・${this.progress.cleared[b.id] ? 'クリア済み' : (i === 0 || this.progress.cleared[BUILDINGS[i - 1].id] || DEBUG) ? '登れます' : '前のビルをクリア'}`, disabled: !(i === 0 || this.progress.cleared[BUILDINGS[i - 1].id] || DEBUG) })).concat([{ id: 'practice', label: '練習壁' }, { id: 'top', label: 'タイトルへ' }]), cols: 2, bh: 76 });
-      case 'result': return P.draw({ title: $('#res-title').textContent, lines: $$('#res-stats li').map((l) => ({ text: l.textContent })), buttons: [{ id: 'next', label: $('#btn-next').textContent }, { id: 'top', label: 'タイトルへ' }], cols: 2 });
+      case 'result': return P.draw({ title: $('#res-title').textContent, lines: this.vrResultLines(), buttons: [{ id: 'next', label: $('#btn-next').textContent }, { id: 'top', label: 'タイトルへ' }], cols: 2 });
       case 'final': return P.draw({ title: '4 棟すべて制覇！', sub: `${$('#fin-score').textContent} 点`, lines: $$('#fin-list li').map((l) => ({ text: l.textContent, size: 26 })).concat([{ text: $('#fin-best').textContent, color: '#ffd34a', bold: true }]), buttons: [{ id: 'select', label: 'もう一度' }, { id: 'top', label: 'タイトルへ' }], cols: 2 });
       case 'over': return P.draw({ title: 'ゲームオーバー', sub: `${$('#over-score').textContent} 点・${$('#over-height').textContent}`, lines: [{ text: $('#over-best').textContent, color: '#ffd34a' }], buttons: [{ id: 'overretry', label: 'このビルから再挑戦' }, { id: 'top', label: 'タイトルへ' }], cols: 2 });
       case 'top': default: return P.draw({ title: 'SKY CLIMBER VR', sub: 'VR を始めました', buttons: [{ id: 'gosetup', label: 'はじめる' }, { id: 'exitvr', label: 'VR を終了' }], cols: 2, footer: '本ゲームはClaude Codeのクラウドセッションで制作しました。' });

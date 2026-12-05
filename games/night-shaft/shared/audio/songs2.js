@@ -138,6 +138,31 @@ const S1 = {
   ],
 };
 
+// 第1ビルの B パート（16 小節）: 4 小節の抜き（キックと柔らかいハットだけ）→ 新しい旋律で盛り上げ → フィルで A に戻る
+const S1B_PROG = [...[['F', 'M7'], ['G', 'M'], ['E', 'm7'], ['A', 'm7'], ['D', 'm7'], ['G', 'M'], ['C', 'M7'], ['E', 'd7']],
+  ...[['F', 'M7'], ['G', 'M'], ['E', 'm7'], ['A', 'm7'], ['D', 'm7'], ['G', 'M'], ['F', 'M7'], ['E', 'd7']]].map(([r, t]) => [[r, t, 16]]);
+const S1B_ROOTS = S1B_PROG.map((b) => b[0][0]);
+const chordStr = (r, t, low) => chordMidis(r, t, low).map((m) => NN[m % 12] + (Math.floor(m / 12) - 1)).join(',');
+const S1B_MML = [
+  drum('k', [...rep(['X...............'], 4), ...rep(['X...x...X...x...'], 11), 'X...x...X...X.X.']),
+  drum('c', [...rep(['................'], 3), '........x.x.xxxx', ...rep(['....X.......X...', '....X.......X..o'], 5), '....X.......X...', '....X...X.X.XXXX']),
+  drum('o', [...rep(['................'], 4), ...rep(['..x...x...x...x.'], 12)]),
+  drum('h', [...rep(['x.x.x.x.x.x.x.x.'], 4), ...rep(['xoxoxoxoxoxoxoxo'], 12)]),
+  bass(S1B_ROOTS, [[0, 2], ['r', 2], [0, 1], [0, 1], [12, 2], ['r', 2], [7, 2], [10, 2], [12, 2]]),
+  mel(S1B_PROG.map((bar) => { const ns = chordStr(bar[0][0], bar[0][1], 57); return `r:2 (${ns}):2 r:2 (${ns}):2 r:4 (${ns}):4`; }).join(' | ')),
+  pads(S1B_PROG, 60),
+  mel('a5:4 c6:4 e6:6 c6:2 | d6:4 b5:4 g5:6 b5:2 | e6:2 r:2 e6:2 g6:2 b6:4 g6:4 | a6:8 e6:4 c6:4 | ' +
+    'f6:4 e6:2 d6:2 c6:4 a5:4 | b5:2 r:2 d6:2 g6:2 f6:4 d6:4 | e6:6 g6:2 b6:4 g6:4 | g+6:8 e6:4 d6:4 | ' +
+    'c6:2 r:2 a5:2 c6:2 f6:4 e6:4 | d6:2 r:2 b5:2 d6:2 g6:4 f6:4 | e6:4 d6:2 b5:2 g5:4 b5:4 | c6:4 e6:4 a6:8 | ' +
+    'a6:4 g6:2 f6:2 d6:4 f6:4 | g6:4 f6:2 d6:2 b5:4 d6:4 | c6:4 e6:4 a6:4 c7:4 | b6:8 g+6:4 e6:4'),
+  drum('z', rep(['xoxxxoxxxoxxxoxx'], 16)),
+  mel(S1B_PROG.map((bar) => { const ns = chordStr(bar[0][0], bar[0][1], 57); return `(${ns}):2 r:6 (${ns}):1 r:1 (${ns}):2 r:4`; }).join(' | ')),
+  arp(S1B_PROG, [0, 2, 1, 3, 2, 4, 3, 5], 64, 1),
+  drum('t', rep(['................', '................', '................', '..........x.x.xx'], 4)),
+];
+if (S1B_MML.length !== S1.tracks.length) throw new Error('S1B tracks');
+S1.tracks = S1.tracks.map((t, i) => ({ ...t, mml: t.mml + ' ' + S1B_MML[i] }));
+
 // ---------- 第2ビル（E マイナー・136 BPM・冷たいエレクトロ） ----------
 const S2_PROG = rep([[['E', 'm', 16]], [['C', 'M7', 16]], [['G', 'M', 16]], [['D', 'M', 16]], [['E', 'm', 16]], [['C', 'M7', 16]], [['A', 'm7', 16]], [['B', 'sus', 8], ['B', 'd7', 8]]], 2);
 const S2_ROOTS = rep(['E', 'C', 'G', 'D', 'E', 'C', 'A', 'B'], 2);

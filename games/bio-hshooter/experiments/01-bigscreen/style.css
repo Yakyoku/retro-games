@@ -99,7 +99,7 @@ body.touching #hud .bottom { bottom: auto; top: 8%; left: 3%; right: 14%; font-s
 #rotate p { font-size: 22px; letter-spacing: .2em; margin: 24px 0 6px; } #rotate small { color: #7d8b99; }
 #rotate .phone { width: 46px; height: 80px; border: 3px solid #8fe6ff; border-radius: 9px; animation: tilt 2s ease-in-out infinite; }
 @keyframes tilt { 0%, 20% { transform: rotate(0); } 50%, 80% { transform: rotate(-90deg); } 100% { transform: rotate(0); } }
-@media (orientation: portrait) and (pointer: coarse) { #rotate { display: flex; } }
+body.need-rotate #rotate { display: flex; } /* 縦向きのスマートフォンだけ（iPad の縦向き・画面分割では出さず、16:9 の盤面のまま遊べる） */
 /* 背の低いスマホ（iPhone SE の横向き 320px など）: メニューが下にはみ出して説明文と重なっていた → 行を詰めて 32px に */
 @media (pointer: coarse) and (max-height: 420px) { .menu li { min-height: 32px; padding-top: 0; padding-bottom: 0; } #title .sub { margin-top: 0; margin-bottom: 4px; } #title .help { display: none; } } /* 説明文は遊ぶ画面のヒント（t-hint）で代わりに出る */
 
@@ -123,3 +123,7 @@ body.touching #hud .bottom { bottom: auto; top: 8%; left: 3%; right: 14%; font-s
 body.wide:not(.touching) #hud .top, body.wide:not(.touching) #hud .bottom { left: calc(var(--u) * 2 - var(--band)); right: calc(var(--u) * 2 - var(--band)); }
 body.wide:not(.touching) #hud .top { top: 3.2%; } body.wide:not(.touching) #hud .bottom { bottom: 3.4%; }
 body.wide:not(.touching) .hud-curve { left: calc(-1 * var(--band)); width: calc(100% + 2 * var(--band)); }
+
+/* 縦長の窓: 盤面の下の帯にボタン、上の帯に一時停止（盤面を指で隠さない） */
+body.tall #touch { --edge-b: calc(env(safe-area-inset-bottom, 0px) + 24px); }
+body.tall #touch .t-pause { top: calc(env(safe-area-inset-top, 0px) + 16px); }

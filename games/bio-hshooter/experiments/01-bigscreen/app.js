@@ -43,6 +43,24 @@ scene.add(world.root);
 scene.fog = world.fog; // 奥ほど毒の色の闇に沈む
 
 let composer, bloomPass, rt, gradePass;
+// 自動露出（自走 47）: 0.5 秒ごとに描き上がった画面を 192×108 に縮めて（32×18 だと間引きで小さな光を取りこぼし、平均が 1/3 ほどに出た）平均の明るさを測り、暗すぎる場面だけ露出を上げる（最大 1.35 倍・約 1.5 秒で追う）。
+// ボス戦の暗転（意図した暗さ）と大爆発の閃光の間は上げない。描画と同じフレームの中で読むので preserveDrawingBuffer は要らない
+const autoExp = {
+  k: 1, mean: -1, t: 0, want: 1, cv: null, cx: null,
+  measure(dt) {
+    this.k += (this.want - this.k) * (1 - Math.exp(-dt / 1.5));
+    if ((this.t += dt) < 0.5) return; this.t = 0;
+    try {
+      if (!this.cv) { this.cv = document.createElement('canvas'); this.cv.width = 192; this.cv.height = 108; this.cx = this.cv.getContext('2d', { willReadFrequently: true }); }
+      this.cx.drawImage(renderer.domElement, 0, 0, 192, 108);
+      const d = this.cx.getImageData(0, 0, 192, 108).data; let sum = 0;
+      for (let i = 0; i < d.length; i += 4) sum += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+      const cur = sum / (d.length / 4) / 255; this.mean = cur / this.k; // 露出を掛ける前の明るさに直す
+      const boss = game && game.boss && !game.boss.dying, TARGET = 0.03; // 測った平均（露出前）で第 2・3 面が約 0.03、第 1・4 面が 0.014〜0.019
+      this.want = boss || flashV > 0.05 || !game || $('hud').hidden ? 1 : Math.max(1, Math.min(1.35, Math.pow(TARGET / Math.max(0.02, this.mean), 0.6)));
+    } catch (err) { this.want = 1; this.err = String(err); }
+  },
+};
 let scale = opts.scale === 'auto' ? 1 : +opts.scale, baseDpr = window.devicePixelRatio || 1;
 function setupComposer() {
   const w = canvas.clientWidth, h = canvas.clientHeight, pr = Math.min(baseDpr * scale, 2.5);
@@ -318,7 +336,7 @@ function frame(now) {
   camera.lookAt(FIELD_W / 2 + shx * 0.3, FIELD_H / 2 + (camY - FIELD_H / 2) * 0.6, 0);
   // 大爆発の閃光: すぐ立ち上がり、白から黒へは指数で滑らかに戻る（以前は tick 数に比例して直線で落ち、最後にかくっと止まっていた）
   flashV = Math.max((s.flash || 0) / 20, flashV * Math.exp(-3.2 * dt));
-  renderer.toneMappingExposure = 1.05 + flashV * 0.85;
+  renderer.toneMappingExposure = (1.05 + flashV * 0.85) * autoExp.k;
   // ブルームの自動調整: 光の板（弾・光線・火花）が多い混んだ場面ほど、にじみを弱く・しきい値を高くして白飛びを防ぐ（減衰で滑らかに）
   if (bloomPass) {
     const load = Math.max(0, world.sprites.n - 160);
@@ -328,13 +346,14 @@ function frame(now) {
   }
   if (gradePass) gradePass.uniforms.uTime.value = performance.now() / 1000;
   if (opts.bloom) composer.render(); else { renderer.setRenderTarget(null); renderer.render(scene, camera); }
+  autoExp.measure(dt);
   touch.update(screen === 'play', game ? game.player.charge : 0);
   document.body.classList.toggle('touching', touch.visible);
   if (game && (screen === 'play' || screen === 'pause' || screen === 'cont')) hud(game);
   if (DEBUG || opts.fps) {
     show('debug', true);
     const i = renderer.info.render;
-    $('debug').textContent = `FPS ${fps.toFixed(0)}  scale ${(renderer.getPixelRatio()).toFixed(2)}  ${renderer.domElement.width}×${renderer.domElement.height}\ncalls ${i.calls} tris ${(i.triangles / 1000).toFixed(0)}k  profile ${world.q.name}` +
+    $('debug').textContent = `FPS ${fps.toFixed(0)}  scale ${(renderer.getPixelRatio()).toFixed(2)}  ${renderer.domElement.width}×${renderer.domElement.height}\ncalls ${i.calls} tris ${(i.triangles / 1000).toFixed(0)}k  profile ${world.q.name}  exp ${autoExp.k.toFixed(2)} (平均 ${autoExp.mean.toFixed(3)})` +
       (game ? `\nscroll ${game.scrollX.toFixed(1)} enemies ${game.enemies.length} bullets ${game.ebullets.length} shots ${game.shots.length}\n${game.opts.invincible ? 'INVINCIBLE ' : ''}[I]無敵 [N]次の面 [G]ボス前へ [B]ボス撃破 [E]装備` : '') + `\naudio ${audio.mode || '-'}  pad ${input.padName ? input.padName.slice(0, 40) : '-'}`;
   }
 }
@@ -347,4 +366,4 @@ function autoScale() {
 
 setScreen('boot');
 requestAnimationFrame(frame);
-window.__vb = { get game() { return game; }, world, renderer, audio, hints };
+window.__vb = { get game() { return game; }, world, renderer, audio, hints, autoExp };

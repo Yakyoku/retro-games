@@ -403,6 +403,8 @@ games/bio-hshooter/
 - 2026-12-05 21:36 自走 63 回目（背景・世界観 9 のまま）: buildArk の上の縁の光 uRust×0.6→0.38、最後に c×depth×0.8＋uRust×0.012（遠くの霞）。第 3 面の冒頭（地形がまだ無い）で黄色い甲板が手前の当たる地形に見えていた。0.022 の霞は船体が平たいオリーブ色になったので弱めた
 - 2026-12-05 21:46 自走 64 回目（ボス戦 9 のまま）: game-core の bulletsTick に b.turnAt / b.turnSpd（その tick に自機へ向き直り、accel を 0 に、b.turned）。bosses.js heart: 第 2 段階以降 t%260===130 で花弁の位置（半径 2.2）から 8 方向に速さ 5.5・r0.3、
   accel 0.955・turnAt 42+3k・turnSpd 7.5。テスト tests/bossturn.test.js（向き直る直前は 1.5u/s 未満・向きは自機へ）。human boss 10 回（only=4）でボス戦ミス 0〜1・19〜68 秒
+- 2026-12-05 21:49 自走 65 回目（光と演出 9 のまま）: sprites.js の SpriteBatch に uniform uUnder、形 5 で under = smoothstep(0.35,0.9,d/lobe)·max(0, dot(向き,(0.15,−0.99)))、c += uUnder·under·(1−0.5 lit)。
+  atmosphere.update で darkSB の uUnder = W.under.color × 0.22·W.under.intensity（第 1 面で約 (0.05,0.26,0.02)）。確認は eval で world.handle に boom を 3 つ送って撮る
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

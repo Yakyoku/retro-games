@@ -209,7 +209,7 @@ export class Game {
     else if (o.support.kind === 'roof') {
       if (c.dy > 1e-7) {
         if (o === this.player) this.die('crush');
-        else this.hit(o, 'env');
+        else this.hit(o, 'env', 'car');
       }
       o.y = c.y + FLOOR_H;
     }
@@ -463,9 +463,9 @@ export class Game {
   addScore(n) { this.score += n; }
 
   // 撃破は 1 フレームの終わりにまとめて確定する（同時に当たったら優先順位の高い 1 種類だけ加点）
-  hit(e, cause) {
+  hit(e, cause, how) {
     if (!e.alive) return;
-    if (!e.pending || CAUSE_RANK[cause] > CAUSE_RANK[e.pending]) e.pending = cause;
+    if (!e.pending || CAUSE_RANK[cause] > CAUSE_RANK[e.pending]) { e.pending = cause; e.how = how || cause; }
   }
   resolveKills() {
     for (const e of this.enemies) {
@@ -480,7 +480,7 @@ export class Game {
       const bonus = Math.min(350, (this.combo - 1) * 50);
       const pts = SCORE[cause] + bonus;
       this.addScore(pts); this.kills++;
-      this.emit('kill', { id: e.id, cause, x: e.x, y: e.y, pts, combo: this.combo, bonus });
+      this.emit('kill', { id: e.id, cause, how: e.how || cause, x: e.x, y: e.y, pts, combo: this.combo, bonus });
     }
     this.enemies = this.enemies.filter((e) => e.alive || e.deadT < 1.4);
   }
@@ -718,7 +718,7 @@ export class Game {
       for (const e of this.enemies) {
         if (!e.alive || Math.abs(e.y - L) > 0.3) continue;
         const eh = e.stance === 'crouch' ? E.hCrouch : E.h;
-        if (Math.abs(e.x - l.x) < 0.75 && l.fy < eh + 0.1) this.hit(e, 'env');
+        if (Math.abs(e.x - l.x) < 0.75 && l.fy < eh + 0.1) this.hit(e, 'env', 'light');
       }
       if (Math.abs(p.y - L) < 0.3 && Math.abs(p.x - l.x) < 0.6 && l.fy < p.h && p.state === 'play') this.die('light');
       if (l.fy <= 0) { l.fy = 0; l.state = 'broken'; this.emit('lightCrash', { id: l.id, floor: l.floor, x: l.x }); }

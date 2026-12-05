@@ -404,7 +404,7 @@ addEventListener('blur', () => pause());
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); audio.suspend(); } else if (audioStarted) audio.resume(); });
 
 // ---- ループ ----
-let hitStop = 0; // 撃破の瞬間だけ時間を止める（連続撃破ほど長い）
+let slowMo = 0; let hitStop = 0; // 撃破の瞬間だけ時間を止める（連続撃破ほど長い）
 let last = performance.now(), fpsAcc = 0, fpsN = 0, fps = 0, frameMs = 0;
 function frame(now) {
   requestAnimationFrame(frame);
@@ -416,7 +416,8 @@ function frame(now) {
     if (inp.edge.pause) pause();
     else {
       // ヒットストップ中はほぼ止める（0.05 倍）。描画と粒子はそのまま動く
-      const sdt = hitStop > 0 ? dt * 0.05 : dt; hitStop = Math.max(0, hitStop - dt);
+      // 照明・かごで倒したときはスロー（0.25 倍）を少し長めに
+      const sdt = hitStop > 0 ? dt * 0.05 : slowMo > 0 ? dt * 0.25 : dt; hitStop = Math.max(0, hitStop - dt); slowMo = Math.max(0, slowMo - dt);
       game.step(sdt, inp.held);
       playTime += sdt;
       if (bgmAt && playTime >= bgmAt && game.phase === 'play') { audio.playBgm('stage'); bgmAt = 0; }
@@ -424,6 +425,7 @@ function frame(now) {
       R.onEvents(game, evs);
       playGameEvents(audio, game, evs, { panOf: (x) => (x - game.player.x) / W * 0.8 });
       for (const ev of evs) {
+        if (ev.type === 'kill' && (ev.how === 'light' || ev.how === 'car')) slowMo = Math.max(slowMo, 0.55);
         if (ev.type === 'kill') hitStop = Math.max(hitStop, 0.05 + Math.min(0.05, ((ev.combo || 1) - 1) * 0.015));
         if (ev.type === 'zone') toast(`${ev.lo}〜${ev.hi}F ${ev.name}：${ev.hint}`, 'info', 4);
         if (ev.type === 'needDocs') toast(`書類があと ${ev.left} 件：${ev.floors.map((f) => f + 'F').join('・')}`, '', 2.6);

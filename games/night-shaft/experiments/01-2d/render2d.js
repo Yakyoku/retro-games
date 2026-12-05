@@ -57,7 +57,8 @@ export class Renderer2D {
           this.muzzleT = 0;
           break;
         case 'eshot': this.fx.push({ kind: 'flash', x: ev.x + Math.sign(game.player.x - ev.x) * 0.62, y: ev.y, t: 0, life: 0.09, dir: Math.sign(game.player.x - ev.x), enemy: true }); break;
-        case 'kill': this.spark(ev.x, ev.y + 1.1, '#ffd27a', 16, 4); this.fx.push({ kind: 'ring', x: ev.x, y: ev.y + 1.1, t: 0, life: 0.3 }); this.popup(ev.x, ev.y + 2.1, '+' + ev.pts, ev.cause === 'env' ? '#7fe0ff' : ev.cause === 'kick' ? '#ffb36b' : '#ffffff'); if (ev.combo >= 2) { this.popup(ev.x, ev.y + 2.75, `${ev.combo} COMBO`, ev.combo >= 4 ? '#ff7a59' : '#ffd36b'); this.fx.push({ kind: 'ring', x: ev.x, y: ev.y + 1.1, t: 0, life: 0.45, col: '255,180,90', big: true }); } this.shake = Math.max(this.shake, 0.05 + Math.min(0.08, (ev.combo || 1) * 0.02)); this.hitFlash = this.hitFlash || {}; this.hitFlash[ev.id] = 0.12; this.dustPuff(ev.x, ev.y, 6, 1.5); break;
+        case 'kill': if (ev.how === 'light' || ev.how === 'car') { this.punch = { x: ev.x, y: ev.y + 1.0, t: 0, life: 0.9 }; this.popup(ev.x, ev.y + 3.3, ev.how === 'light' ? '照明落とし！' : 'かごで挟んだ！', '#7fe0ff'); this.fx.push({ kind: 'ring', x: ev.x, y: ev.y + 1.0, t: 0, life: 0.6, col: '127,224,255', big: true }); this.shake = Math.max(this.shake, 0.18); }
+          this.spark(ev.x, ev.y + 1.1, '#ffd27a', 16, 4); this.fx.push({ kind: 'ring', x: ev.x, y: ev.y + 1.1, t: 0, life: 0.3 }); this.popup(ev.x, ev.y + 2.1, '+' + ev.pts, ev.cause === 'env' ? '#7fe0ff' : ev.cause === 'kick' ? '#ffb36b' : '#ffffff'); if (ev.combo >= 2) { this.popup(ev.x, ev.y + 2.75, `${ev.combo} COMBO`, ev.combo >= 4 ? '#ff7a59' : '#ffd36b'); this.fx.push({ kind: 'ring', x: ev.x, y: ev.y + 1.1, t: 0, life: 0.45, col: '255,180,90', big: true }); } this.shake = Math.max(this.shake, 0.05 + Math.min(0.08, (ev.combo || 1) * 0.02)); this.hitFlash = this.hitFlash || {}; this.hitFlash[ev.id] = 0.12; this.dustPuff(ev.x, ev.y, 6, 1.5); break;
         case 'lightHit': this.spark(ev.x, level(ev.floor) + 2.35, '#fff6c8', 20, 3.5); this.fx.push({ kind: 'ring', x: ev.x, y: level(ev.floor) + 2.35, t: 0, life: 0.25, col: '255,246,200' }); break;
         case 'lightCrash': this.spark(ev.x, level(ev.floor) + 0.1, '#d8f2ff', 26, 3.5); this.dustPuff(ev.x, level(ev.floor), 10, 2.5); this.shake = Math.max(this.shake, 0.1); break;
         case 'bulletCover': this.spark(ev.x, ev.y, '#ffcf8a', 7, 2.5); break;
@@ -136,10 +137,22 @@ export class Renderer2D {
     c.restore();
     // 5) 後処理（雨・稲光・周辺減光・色調・粒子感）
     this.drawPost(game, bt, dt, t);
+    this.drawPunch(dt);
     this.drawLabels(game, fBot, fTop, t);
     this.drawPopups(dt);
   }
 
+  // 照明・かごの撃破で倒れた場所へ一瞬寄る（描き終えた画面をその点を中心に拡大し直す。階の絵の保存は作り直さない）
+  drawPunch(dt) {
+    const p = this.punch; if (!p) return;
+    p.t += dt; if (p.t >= p.life) { this.punch = null; return; }
+    const u = p.t / p.life; const k = Math.min(1, p.t / 0.1) * (1 - u) * (1 - u);
+    const z = 1 + 0.16 * k; const c = this.ctx; const vp = this.vp;
+    const px = Math.max(vp.x, Math.min(vp.x + vp.w, this.wx(p.x))), py = Math.max(vp.y, Math.min(vp.y + vp.h, this.wy(p.y)));
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.beginPath(); c.rect(vp.x, vp.y, vp.w, vp.h); c.clip();
+    c.translate(px, py); c.scale(z, z); c.translate(-px, -py); c.drawImage(this.cv, 0, 0);
+    c.restore();
+  }
   wx(x) { return this.vp.x + (x - this.view.x0) * this.s; }
   wy(y) { return this.vp.y + this.vp.h - (y - this.view.y0) * this.s; }
 

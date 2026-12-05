@@ -12,7 +12,7 @@ const SA = 1024, SB = 512;
 let noiseCv = null;
 function* buildNoise() {
   if (noiseCv) return;
-  const N = 256, mk = (seed, sc, oct, per) => { const cv = makeCanvas(N), c = cv.getContext('2d'), im = c.createImageData(N, N); return { cv, c, im, seed, sc, oct, per }; };
+  const N = 256, mk = (seed, sc, oct, per) => { const cv = makeCanvas(N), c = cv.getContext('2d', { willReadFrequently: true }), im = c.createImageData(N, N); return { cv, c, im, seed, sc, oct, per }; };
   const L = [mk(1, 32, 5, 8), mk(7, 8, 3, 32)];
   for (const l of L) {
     for (let y = 0; y < N; y++) { for (let x = 0; x < N; x++) { const v = fbm(x / l.sc, y / l.sc, l.seed, l.oct, l.per) * 255; const i = (y * N + x) * 4; l.im.data[i] = l.im.data[i + 1] = l.im.data[i + 2] = v; l.im.data[i + 3] = 255; } if (y % 64 === 63) yield; }
@@ -27,7 +27,8 @@ const ga = (v, a) => { const k = Math.round(v * 255); return `rgba(${k},${k},${k
 // 描く道具: 色 a / 高さ h / 発光 e / 粗さ r / 金属 m の 5 枚に、同じ形を継ぎ目をまたいで描く
 function makeTile() {
   const cv = { a: makeCanvas(SA), h: makeCanvas(SB), e: makeCanvas(SB), r: makeCanvas(SB), m: makeCanvas(SB) };
-  const cx = {}; for (const k in cv) cx[k] = cv[k].getContext('2d');
+  /* 高さ・発光・粗さ・金属の絵は後で画素を読み戻す（getImageData）。GPU 側のキャンバスだと読み戻しで長く止まる（エリアの切り替えの引っかかり）ので、CPU 側で持つ */
+  const cx = {}; for (const k in cv) cx[k] = cv[k].getContext('2d', k === 'a' ? undefined : { willReadFrequently: true });
   const T = {
     cv, cx,
     fill(v) { for (const k in v) { cx[k].globalCompositeOperation = 'source-over'; cx[k].globalAlpha = 1; cx[k].fillStyle = k === 'a' ? v[k] : g255(v[k]); cx[k].fillRect(0, 0, cv[k].width, cv[k].height); } },

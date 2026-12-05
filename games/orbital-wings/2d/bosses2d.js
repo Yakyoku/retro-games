@@ -645,7 +645,14 @@ export function drawBoss(R, e, x, y) {
   const [hp, mx] = BOSS[e.type].bossHp(e), ratio = mx ? hp / mx : 1;
   const o = { pw: v.pw, lv: ratio < 0.34 ? 2 : ratio < 0.67 ? 1 : 0, dead: e.dead, k: 0 };
   if (e.type === 'omega') o.lv = 0;
+  // 表情: 体力が 2/3・1/3 を切った瞬間にひるむ（のけぞり＋衝撃の輪）。残り 1/3 からは怒り（小刻みな震えと赤い脈動）
+  if (!e.dead && e.st !== 'enter' && o.lv > (v.lvSeen || 0)) { v.lvSeen = o.lv; v.flinch = 1; R.fx.ring(x, y, 1.5, 9, 0.5, o.lv > 1 ? 0 : 4, 0.7); R.fx.shake(0.35); R.fx.flash(0.12, o.lv > 1 ? '#ff6a50' : '#ffffff'); }
+  v.flinch = Math.max(0, (v.flinch || 0) - R.dt * 2.2);
+  const angry = !e.dead && (v.lvSeen || 0) > 1;
+  if (angry) { const pu = 0.5 + 0.5 * Math.sin(now * 7), gr = ctx.createRadialGradient(x, y, 0.5, x, y, 9); gr.addColorStop(0, `rgba(255,50,30,${0.3 + 0.2 * pu})`); gr.addColorStop(1, 'rgba(255,60,40,0)'); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = gr; ctx.fillRect(x - 9, y - 9, 18, 18); ctx.restore(); }
   ctx.save();
+  if (v.flinch > 0) { const k = v.flinch * v.flinch; ctx.translate(k * 0.9, Math.sin(v.flinch * 14) * 0.12 * k); }
+  if (angry) ctx.translate(Math.sin(now * 47) * 0.035, Math.cos(now * 41) * 0.025);
   if (e.dead) {
     const k = o.k = clamp(1 - (e.linger || 0) / 160, 0, 1);
     o.lv = 2; o.pw = (Math.sin(now * 37) > 0.2 ? 1 : 0.15) * (1 - k);

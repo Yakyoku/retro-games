@@ -477,6 +477,14 @@ export class Bosses3D {
     let dy = 0, dx = 0, dk = 0;
     if (e.dead) { dk = Math.min(1, (160 - (e.linger || 0)) / 160); dx = Math.sin(now * 60) * 0.1 * dk; dy = -dk * 2; }
     if (e.shake) dx += Math.sin(now * 70) * 0.08;
+    // 表情: 体力が 2/3・1/3 を切った瞬間にひるむ（のけぞり＋衝撃の輪）。残り 1/3 からは怒り（小刻みな震えと赤い脈動）
+    if (e.type !== 'omega') {
+      const v = e._v3 || (e._v3 = { lv: 0, fl: 0 }), h0 = BOSS[e.type].bossHp(e), r0 = h0[1] ? h0[0] / h0[1] : 1, lvN = r0 < 0.34 ? 2 : r0 < 0.67 ? 1 : 0;
+      if (!e.dead && e.st !== 'enter' && lvN > v.lv) { v.lv = lvN; v.fl = 1; this.ringAt(e.x, e.y, e.z, 9, lvN > 1 ? 0xff5040 : 0xffd080, 0.5, 1.2); this.flashAt(e.x, e.y, e.z, 8, lvN > 1 ? 0xff5040 : 0xffffff, 1, 0.16); this.shake(0.3, 0.3); }
+      v.fl = Math.max(0, v.fl - this.dt * 2.2);
+      if (v.fl > 0) { const k = v.fl * v.fl; dx += k * 0.9; dy += Math.sin(v.fl * 14) * 0.12 * k; }
+      if (!e.dead && v.lv > 1) { dx += Math.sin(now * 47) * 0.035; dy += Math.cos(now * 41) * 0.025; if (this.every(4)) this.flashAt(e.x + rr(-1.5, 1.5), e.y + rr(-1.5, 1.5), e.z, 11, 0xff3020, 0.8, 0.35); }
+    }
     x += dx; y += dy;
     const lx = x - cam - HW, ly = y - HH, lz = -z;
     // 部位の位置（補間つき）→ T3

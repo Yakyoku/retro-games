@@ -9,7 +9,7 @@ export class TouchInput {
     this.root = root; this.pads = { L: null, R: null }; this.dirOn = { L: false, R: false }; this.active = false;
     this.el = {}; this.taps = 0;
     for (const s of ['L', 'R']) {
-      const base = document.createElement('div'); base.className = 'tpad tpad-' + s; base.innerHTML = `<div class="knob"></div><span>${s === 'L' ? '左手' : '右手'}</span>`;
+      const base = document.createElement('div'); base.className = 'tpad tpad-' + s; base.innerHTML = `<div class="knob"></div><span>${s === 'L' ? '左手' : '右手'}</span><i class="arrow"></i>`;
       root.appendChild(base); this.el[s] = base;
     }
     const markTouch = () => { if (!this.active) { this.active = true; document.body.classList.add('touch'); } };
@@ -56,6 +56,8 @@ export class TouchInput {
       if (!p) { out[s] = null; this.dirOn[s] = false; continue; }
       const nx = (p.x - p.x0) / R, ny = -(p.y - p.y0) / R;
       out[s] = stickToDir(nx, ny, this.dirOn[s]); this.dirOn[s] = !!out[s];
+      /* いま入っている向きを、台座のふちの矢印で見せる（指で隠れない外側に出す） */
+      const d = out[s], key = d ? `${Math.round(d.x * 2)},${Math.round(d.y * 2)}` : ''; if (this.el[s].dataset.dir !== key) { this.el[s].dataset.dir = key; this.el[s].classList.toggle('dir', !!d); if (d) this.el[s].lastChild.style.transform = `rotate(${Math.atan2(d.x, d.y)}rad) translateY(-84px)`; }
     }
     return out;
   }

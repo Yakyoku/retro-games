@@ -152,6 +152,12 @@
   .tpad { position:absolute; width:124px; height:124px; margin:-62px 0 0 -62px; border-radius:50%; border:2px solid rgba(255,255,255,.35); background:rgba(10,20,40,.35); display:none; }
   .tpad.on { display:block; } .tpad .knob { position:absolute; left:37px; top:37px; width:50px; height:50px; border-radius:50%; background:rgba(255,211,74,.85); }
   .tpad span { position:absolute; left:0; right:0; top:-26px; text-align:center; font-size:13px; font-weight:800; }
+  /* 手ごとの色（左＝青・右＝橙。行き先の輪と同じ色）と、入っている向きの矢印 */
+  .tpad-L { --hc:#39a8ff; } .tpad-R { --hc:#ff8a1f; }
+  .tpad { border-color:var(--hc); box-shadow:0 0 0 2px rgba(0,0,0,.35), inset 0 0 18px rgba(0,0,0,.35); } .tpad .knob { background:var(--hc); opacity:.9; box-shadow:0 0 0 2px rgba(255,255,255,.7); }
+  .tpad span { color:var(--hc); text-shadow:0 1px 4px #000, 0 0 2px #000; top:auto; bottom:-24px; }
+  .tpad .arrow { position:absolute; left:50%; top:50%; width:0; height:0; margin:-13px 0 0 -15px; border-left:15px solid transparent; border-right:15px solid transparent; border-bottom:26px solid var(--hc); filter:drop-shadow(0 0 3px #000); opacity:0; transform-origin:50% 50%; }
+  .tpad.dir .arrow { opacity:1; } .tpad.dir { background:rgba(10,20,40,.5); }
   body.touch #scr-play::after { content:"左半分＝左手　右半分＝右手（指でなぞる）"; position:absolute; left:50%; bottom:calc(10px + var(--sab)); transform:translateX(-50%); font-size:12px; color:#dbe6f3; background:rgba(6,12,24,.6); padding:4px 12px; border-radius:99px; white-space:nowrap; }
   /* 重ねる画面 */
   .overlay { position:fixed; inset:0; z-index:30; display:none; align-items:center; justify-content:center; background:rgba(3,8,18,.72); padding:20px; }

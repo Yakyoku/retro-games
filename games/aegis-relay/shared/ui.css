@@ -129,8 +129,8 @@ canvas#view { position: absolute; inset: 0; width: 100%; height: 100%; display: 
 
 /* HUD: つぎの目標（ARC の顔つき） */
 .hud .goal .goalrow { display: flex; align-items: center; gap: calc(8px * var(--hu)); margin-top: calc(4px * var(--hu)); }
-.hud .goal canvas { width: calc(46px * var(--hu)); height: calc(46px * var(--hu)); flex: none; border-radius: calc(10px * var(--hu)); background: radial-gradient(circle at 50% 40%, #1b2a55, #070b1a 75%); border: 1px solid var(--line); transition: opacity .3s, filter .3s; }
-.hud .goal canvas.off { opacity: .4; filter: grayscale(1); }
+.hud .goal canvas, .hud .goal img { width: calc(46px * var(--hu)); height: calc(46px * var(--hu)); flex: none; border-radius: calc(10px * var(--hu)); background: radial-gradient(circle at 50% 40%, #1b2a55, #070b1a 75%); border: 1px solid var(--line); transition: opacity .3s, filter .3s; }
+.hud .goal canvas.off, .hud .goal img.off { opacity: .4; filter: grayscale(1); }
 .hud .goal .bonus { font-size: calc(13.5px * var(--hu)); line-height: 1.45; font-weight: 800; word-break: keep-all; overflow-wrap: anywhere; }
 
 /* ARC のせりふ（ふきだし） */
@@ -143,7 +143,7 @@ canvas#view { position: absolute; inset: 0; width: 100%; height: 100%; display: 
 /* ゲームオーバーの「ARC の ひとこと」 */
 .menu .tip { display: flex; align-items: center; gap: calc(var(--u) * 4); text-align: left; margin: calc(var(--u) * 5) auto 0; padding: calc(var(--u) * 3) calc(var(--u) * 4); max-width: 92%;
   border: 1px solid rgba(255, 209, 102, .55); border-radius: calc(var(--u) * 5); background: rgba(255, 209, 102, .09); line-height: 1.9; }
-.menu .tip canvas { width: calc(var(--u) * 26 * var(--ui)); height: calc(var(--u) * 26 * var(--ui)); flex: none; border-radius: 50%; background: radial-gradient(circle at 50% 40%, #1b2a55, #070b1a 75%); }
+.menu .tip canvas, .menu .tip img { width: calc(var(--u) * 26 * var(--ui)); height: calc(var(--u) * 26 * var(--ui)); flex: none; border-radius: 50%; background: radial-gradient(circle at 50% 40%, #1b2a55, #070b1a 75%); }
 .menu .tip b { font-size: max(12px, calc(var(--u) * 4.6 * var(--ui))); color: var(--gold); letter-spacing: .08em; }
 .menu .tip p { word-break: keep-all; overflow-wrap: anywhere; margin: 0; font-size: max(14px, calc(var(--u) * 5.8 * var(--ui))); color: #e8eefc; }
 
@@ -175,3 +175,7 @@ html.aim, html.aim * { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.
 .lights i.on { background: var(--gold); filter: drop-shadow(0 0 calc(var(--u) * 2) rgba(255,209,102,.9)); }
 .lights i.pop { animation: lightPop 1.6s ease-out; }
 @keyframes lightPop { 0% { transform: scale(.2) rotate(-90deg); background: #fff; } 35% { transform: scale(2.4) rotate(0); background: #fff; } 100% { transform: scale(1); } }
+
+/* 結果画面の成績の行: 項目の途中では折り返さない（「シ／ジル」と割れるのを防ぐ） */
+.menu .hint.stats { display: flex; flex-wrap: wrap; justify-content: center; gap: .1em 1.1em; }
+.menu .hint.stats span { white-space: nowrap; }

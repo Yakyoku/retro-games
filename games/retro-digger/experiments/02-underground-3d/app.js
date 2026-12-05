@@ -722,7 +722,7 @@ function updateCast(t) {
   // 画面の端に置いても横顔にならないよう、それぞれカメラの方へ向けてから軽く揺らす
   const faceY = (o) => (inXR() ? 0 : Math.atan2(-o.position.x, -o.position.z));
   cast.noz.rotation.y = faceY(cast.noz) + Math.sin(t * 0.5) * 0.25; cast.ch.rotation.y = faceY(cast.ch) + Math.sin(t * 0.7) * 0.3; cast.fi.rotation.y = faceY(cast.fi) - Math.sin(t * 0.6) * 0.3;
-  const sc = inXR() ? 1 : 0.8; cast.ch.scale.setScalar(0.42 * sc); cast.fi.scale.setScalar(0.38 * sc); cast.noz.scale.setScalar((inXR() ? 0.42 : 0.6) * sc);
+  const sc = inXR() ? 1 : 0.8; cast.ch.scale.setScalar(0.42 * sc); cast.fi.scale.setScalar(0.38 * sc); cast.noz.scale.setScalar((inXR() ? 0.52 : 0.6) * sc);
 }
 
 // タイトルの背景: 最初の面をゆっくり見回す

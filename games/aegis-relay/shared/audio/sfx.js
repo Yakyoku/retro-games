@@ -63,6 +63,7 @@ export const SFX = {
   arcYay: { pri: 7, gap: 400, gain: 0.48, voices: 1, duck: [0.25, 0.5], make() { return finish(arcVoice([[0, 0.07, 84, 88], [0.09, 0.07, 88, 91], [0.18, 0.2, 91, 96]], { seed: 2, bright: 1.1 }), 0.85); } }, // 「ピ・ピ・ピー！」（よろこぶ）
   arcGuard: { pri: 8, gap: 400, gain: 0.52, voices: 1, duck: [0.3, 0.5], make() { return finish(arcVoice([[0, 0.06, 93, 86], [0.08, 0.06, 93, 86], [0.18, 0.18, 81, 88]], { seed: 0, bright: 1.15 }), 0.85); } }, // 「ピッピッ…ポ！」（かばう）
   arcBye: { pri: 4, gap: 400, gain: 0.4, voices: 1, duck: [0.25, 0.55], make() { return finish(arcVoice([[0, 0.14, 84, 79], [0.19, 0.26, 79, 70]], { seed: 1, bright: 0.85 }), 0.85); } },                 // 「ピ…ポォ」（下がってしょんぼり）
+  arcCheer: { pri: 6, gap: 400, gain: 0.45, voices: 1, duck: [0.25, 0.6], make() { return finish(arcVoice([[0.42, 0.07, 81, 84], [0.52, 0.07, 81, 84], [0.64, 0.1, 84, 88], [0.78, 0.22, 88, 93]], { seed: 2, bright: 1.05 }), 0.85); } }, // 「ピ・ピ・ポ・ピー！」（残り 1 機の はげまし。復帰の音のあとに続く）
 
   // ── 射撃（S24）: アタック（クリック）＋ 胴（下がる矩形波）＋ 尾（やわらかい正弦）──
   shot: { pri: 1, gap: 50, gain: 0.42, voices: 3, rnd: 0.7, vary: 2, make(v) {
@@ -193,4 +194,4 @@ export const SFX = {
   pause:  { ui: true, pri: 5, gap: 100, gain: 0.4, voices: 1, make() { const x = alloc(0.22); bell(x, { dur: 0.12, f: hz(88), amp: 0.5, ratio: 2, idx: 1, tau: 0.04 }); bell(x, { t0: 0.06, dur: 0.16, f: hz(76), amp: 0.5, ratio: 2, idx: 1, tau: 0.05 }); osc(x, { dur: 0.1, f: (t) => 90 + 80 * Math.exp(-t / 0.02), amp: (t) => 0.4 * Math.exp(-t / 0.04) }); return finish(x, 0.85); } },
 };
 // 旧チップ音源での呼び名（S30）。チップ音源に無い音は近いもので代用、null は無音
-export const CHIP_NAME = { killMid: 'kill', killCore: 'killBig', coreAlert: null, arcHello: null, arcYay: null, arcGuard: null, arcBye: null };
+export const CHIP_NAME = { killMid: 'kill', killCore: 'killBig', coreAlert: null, arcHello: null, arcYay: null, arcGuard: null, arcBye: null, arcCheer: null };

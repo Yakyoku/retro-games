@@ -42,6 +42,7 @@ export function routeSound(audio, events, g) {
     if (e.t === 'areaStart') audio.playMusic(START_SONG(g.area), () => { if (g.mode !== 'over' && g.phase !== 'clear') audio.playMusic(coreNear(g) ? 'core' : AREA_SONG(g.area)); });
     if (e.t === 'areaClear') audio.playMusic('clear');
     if (e.t === 'die') audio.stopMusic(0.25);
+    if (e.t === 'respawn' && g.lives === 1) audio.se('arcCheer', { x: g.player.x }); // 残り 1 機: ARC のはげまし
     if (e.t === 'respawn') audio.playMusic(coreNear(g) ? 'core' : AREA_SONG(g.area), null, { skipIntro: true });
     if (e.t === 'coreMiss') audio.playMusic(AREA_SONG(g.area), null, { skipIntro: true, sync: 'bar' });
     // ゲームオーバー: 記録を更新していればハイスコアのジングル

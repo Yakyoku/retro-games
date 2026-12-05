@@ -226,6 +226,7 @@ export function createApp({ input, audio, variant, hooks = {} }) {
           if (e.t === 'partnerFree') app.say('たすけてくれて ありがとう！', 'partner', 120);
           if (e.t === 'dock') app.say('いっしょに いこう！', 'player', 110);
           if (e.t === 'partnerLost') app.say('またね…', 'partner', 80);
+          if (e.t === 'respawn' && g.lives === 1) app.say('さいごの 1き！ ARC が ついてるよ！', 'player', 130);
           if (e.t === 'coreMiss') app.banner('CORE MISSED', '大陸の手前から再接近', 120);
           if (e.t === 'areaClear') app.banner('AREA CLEAR', g.deathsThisArea === 0 ? 'NO MISS BONUS' : '', 150, `ひかりが もどった！（${g.area + 1} / ${AREAS.length}）`);
         }

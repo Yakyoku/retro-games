@@ -85,6 +85,7 @@
 | 撃破 | kill（半径 7 以下）/ killMid（8〜10）/ killBig（大型の敵・トーチカ）/ killCore（エリアコア） | killBig・killCore は曲を下げる | 3 / 4 / 6 / 10 | 敵の x |
 | 自機の撃墜 | die | 曲を 0.25 秒で止める | 10 | 自機の x |
 | 復帰 | respawn | ステージ曲（コアの近くならコアの曲）をイントロなしで | 7 | 中央 |
+| 復帰（残り 1 機） | respawn かつ lives=1 | ARC のはげましの声 arcCheer を復帰の音に続けて鳴らす（新しい音源のみ） | 6 | 自機 |
 | 支援機が出る / 逃した | partnerFree / partnerLost | — | 7 / 4 | 出た位置 / 中央 |
 | 合体 | dock（低い衝撃 → 和音を駆け上がる → きらめき） | 次の小節から合体の層 | 9 | 自機の x |
 | ジェミニ出現 / 合体前撃破 / 合体 | twinAppear / twinBreak / twinLocked | — | 8 / 9 / 8 | できごとの x |

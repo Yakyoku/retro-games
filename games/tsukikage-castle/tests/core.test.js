@@ -329,3 +329,20 @@ test('魔女の 3 つ目の攻撃: 体力 2/3 以下で高く昇り、騎士の�
   assert.ok(warns.every((w, i) => i === 0 || w > warns[i - 1]) && warns[0] >= 0.5, '印が出てから順に落ちる');
   assert.ok(!bolts.some((s) => s.active), '予告の間は当たらない');
 });
+
+test('沼獣の 3 つ目の攻撃: 体力 2/3 以下で潜ったまま全部の井戸から間欠泉（近い井戸から順に・予告つき）', () => {
+  const si = getStages().findIndex((s) => s.boss && s.boss.type === 'riverbeast');
+  const g = toPlay(createGame({ stage: si, noEnemies: true, god: true }));
+  debugWarpBoss(g); toPlay(g); g.player.x = g.def.boss.x0 + 4; run(g, { right: true }, 10); run(g, {}, 400);
+  const b = g.boss; assert.ok(b && b.type === 'riverbeast', 'ボスが出る');
+  b.hp = b.max * 0.5; b.phase = 2;
+  const seen = new Set(); let gs = [];
+  for (let i = 0; i < 60 * 40 && !gs.length; i++) { step(g, {}); seen.add(b.st); gs = g.eshots.filter((s) => s.kind === 'geyser'); }
+  assert.ok(seen.has('geyserWind') && gs.length === 3, `間欠泉 ${gs.length}`);
+  const px = g.player.x, byWarn = gs.slice().sort((a, c) => a.warn - c.warn);
+  assert.ok(Math.abs(byWarn[0].x - px) <= Math.abs(byWarn[2].x - px), '近い井戸から噴く');
+  assert.ok(!gs.some((s) => s.active), '予告の間は当たらない');
+  for (let i = 0; i < 60 * 4; i++) step(g, {});
+  assert.ok(!g.eshots.some((s) => s.kind === 'geyser'), '噴き終わると消える');
+  assert.ok(seen.has('geyserWind') && ['submerged', 'ripple', 'leap', 'onLand', 'back', 'geyserWind'].includes(b.st), 'また潜って次の攻撃へ');
+});

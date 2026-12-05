@@ -800,7 +800,7 @@ export function poseBoss(g, b, time) {
       break;
     }
     case 'riverbeast': {
-      g.visible = st !== 'submerged' && st !== 'ripple';
+      g.visible = st !== 'submerged' && st !== 'ripple' && st !== 'geyserWind';
       const open = st === 'onLand' && t > 0.75 && t < 1.3 ? 1 : 0;
       q.jaw.rotation.z = -open * 0.5; q.body.rotation.z = st === 'leap' ? Math.atan2(b.vy, Math.abs(b.vx) + 1) * 0.5 : 0;
       break;

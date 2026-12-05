@@ -409,6 +409,7 @@ export class Renderer3D {
       const [x, y] = L(s); m.position.set(x, y, 0.05);
       if (s.kind === 'bone' || s.kind === 'clod') m.rotation.z = s.t * 10;
       if (s.kind === 'feather') m.rotation.z = Math.atan2(s.vy, s.vx);
+      if (s.kind === 'geyser') { m.children[0].visible = !s.active; m.children[0].scale.setScalar(0.8 + 0.3 * Math.sin(t * 18)); const e = s.active ? Math.min(1, (s.t - s.warn) / 0.12) : 0; m.children[1].visible = !!s.active; m.children[1].scale.y = Math.max(0.01, e); }
       if (s.kind === 'pillar') { m.children[0].visible = !s.active; m.children[1].visible = !!s.active; }
       if (s.kind === 'mark') m.scale.setScalar(0.8 + 0.2 * Math.sin(t * 20));
       if (s.kind === 'orb' || s.kind === 'fireball') m.scale.setScalar(1 + 0.15 * Math.sin(t * 30));
@@ -467,6 +468,10 @@ export class Renderer3D {
     else if (k === 'clod') { const c = new THREE.Mesh(new THREE.DodecahedronGeometry(0.42), MAT.leather); g.add(c); }
     else if (k === 'wave') { for (let i = 0; i < 4; i++) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.16, s.box.h * (0.7 + (i % 2) * 0.3), 5), s.fire ? new THREE.MeshBasicMaterial({ color: 0xff8030, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending }) : MAT.leather); c.position.set(-s.box.w / 2 + 0.1 + i * s.box.w / 4, (s.box.h * (0.7 + (i % 2) * 0.3)) / 2, 0); g.add(c); } }
     else if (k === 'mark') { const r = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.05, 6, 24), new THREE.MeshBasicMaterial({ color: 0xff5a3c })); r.rotation.x = Math.PI / 2; r.position.y = 0.05; g.add(r); }
+    else if (k === 'geyser') {
+      const r = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.05, 6, 24), new THREE.MeshBasicMaterial({ color: 0xc8f0ff, transparent: true, opacity: 0.8 })); r.rotation.x = Math.PI / 2; r.position.y = 1; g.add(r);
+      const col = new THREE.Group(); const c = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.75, s.box.h, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xbfeaff, transparent: true, opacity: 0.75, depthWrite: false })); c.position.y = s.box.h / 2; col.add(c); g.add(col);
+    }
     else if (k === 'pillar') {
       const warn = new THREE.Mesh(new THREE.BoxGeometry(1, 12, 1), new THREE.MeshBasicMaterial({ color: 0xc8a0ff, transparent: true, opacity: 0.18, depthWrite: false })); warn.position.y = 6;
       const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 12, 10), new THREE.MeshBasicMaterial({ color: 0xf0e8ff, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending })); bolt.position.y = 6;

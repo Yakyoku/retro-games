@@ -488,7 +488,7 @@ function checkPlayerHazards(g) {
   if (p.inv > 0) return;
   const pb = { x: p.x, y: p.y, w: p.w * 0.8, h: p.h * 0.92 };
   for (const e of g.enemies) if (!e.dead && e.harm && overlap(pb, e.hb || e)) { hurtPlayer(g, e.x, 'enemy'); return; }
-  for (const s of g.eshots) if (!s.dead && !s.harmless && !(s.warn != null && !s.active) && circleBox(s, pb)) { s.dead = s.kind !== 'wave' && s.kind !== 'pillar' && s.kind !== 'beam'; hurtPlayer(g, s.x - s.vx, 'shot'); return; }
+  for (const s of g.eshots) if (!s.dead && !s.harmless && !(s.warn != null && !s.active) && circleBox(s, pb)) { s.dead = s.kind !== 'wave' && s.kind !== 'pillar' && s.kind !== 'geyser' && s.kind !== 'beam'; hurtPlayer(g, s.x - s.vx, 'shot'); return; }
   for (const j of g.jets) if (j.on && overlap(pb, { x: j.x + 0.5, y: j.y, w: 0.8, h: j.h })) { hurtPlayer(g, j.x + 0.5, 'fire'); return; }
   const b = g.boss;
   if (b && !b.dead && b.harm && overlap(pb, b.hb || b)) { hurtPlayer(g, b.x, 'boss'); return; }
@@ -851,7 +851,7 @@ function updateEShots(g) {
       s.x += s.vx * TICK;
       const sy = surfaceBelow(g, s.x, s.y + 0.6, 2);
       if (sy == null || isSolid(g, Math.floor(s.x + sign(s.vx) * 0.3), Math.floor(s.y + 0.3))) s.dead = true; else s.y = sy;
-    } else if (s.kind === 'pillar' || s.kind === 'mark') {
+    } else if (s.kind === 'pillar' || s.kind === 'mark' || s.kind === 'geyser') {
       // 位置は固定。予告（warn）の間は当たらない
       s.active = s.t >= (s.warn || 0) && s.t < (s.warn || 0) + (s.on || 0.6);
       if (s.t > (s.warn || 0) + (s.on || 0.6)) s.dead = true;
@@ -994,9 +994,15 @@ const BOSS_AI = {
       b.hittable = false; b.harm = false;
       if (b.t > 0.9) { // 予告の場所を決める（プレイヤーに一番近い井戸と、それ以外を交互）
         const ws = b.wells.slice().sort((a, c) => Math.abs(a - p.x) - Math.abs(c - p.x));
+        if (b.phase >= 2 && b.n % 3 === 2) { // 体力 2/3 以下で加わる 3 つ目: 潜ったまま全部の井戸から間欠泉（騎士に近い井戸から順に噴く。泡の印が出てから）
+          b.n++; bset(b, 'geyserWind'); emit(g, 'bossWarn', { kind: 'geyserWind' });
+          ws.forEach((x, i) => g.eshots.push({ kind: 'geyser', x, y: b.floor - 1, px: x, py: b.floor - 1, vx: 0, vy: 0, r: 0, box: { w: 1.6, h: 6.5 }, t: 0, warn: warnT(g, b, 0.9) + i * 0.45, on: 0.55, life: 4 }));
+          emit(g, 'eShot', { kind: 'geyser' }); return;
+        }
         b.wx = b.n % 2 === 0 ? ws[0] : ws[1]; b.n++;
         b.x = b.wx; bset(b, 'ripple'); emit(g, 'bossWarn', { kind: 'ripple', x: b.wx });
       }
+    } else if (b.st === 'geyserWind') { b.hittable = false; b.harm = false; b.y = b.floor - 3; if (b.t > warnT(g, b, 0.9) + 1.6) bset(b, 'submerged');
     } else if (b.st === 'ripple') { b.hittable = false; b.harm = false; if (b.t > warnT(g, b, 0.95)) {
       bset(b, 'leap'); b.y = b.floor - 1.5; b.vy = 13; const tx = clamp(p.x, b.x0 + 2, b.x0 + 22); b.vx = clamp((tx - b.x) / 1.0, -7, 7); b.face = sign(b.vx) || -1; emit(g, 'splash', { x: b.x, y: b.floor }); } }
     else if (b.st === 'leap') {

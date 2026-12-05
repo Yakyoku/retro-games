@@ -112,6 +112,15 @@ export function drawEShotNew(ctx, s, time) {
     }
   }
   else if (k === 'mark') { const a = 0.5 + 0.5 * Math.sin(time * 20); ctx.strokeStyle = `rgba(255,90,60,${0.5 + 0.5 * a})`; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.ellipse(0, 0.03, 0.55, 0.13, 0, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.ellipse(0, 0.03, 0.3 + a * 0.2, 0.07, 0, 0, TAU); ctx.stroke(); ctx.strokeStyle = `rgba(255,90,60,${0.35 * a})`; ctx.beginPath(); ctx.moveTo(0, 0.2); ctx.lineTo(0, 1.2); ctx.stroke(); }
+  else if (k === 'geyser') { // 沼獣の間欠泉: 予告は泡と波紋、噴くと水の柱としぶき
+    const h = s.box.h, w = s.box.w;
+    if (!s.active) { const a = Math.min(1, s.t / Math.max(0.01, s.warn)); for (let i = 0; i < 3; i++) { const q = (time * 1.6 + i / 3) % 1; ctx.strokeStyle = `rgba(200,240,255,${(1 - q) * (0.4 + 0.6 * a)})`; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.ellipse(0, 0.9, 0.3 + q * w * 0.6, 0.08 + q * 0.18, 0, 0, TAU); ctx.stroke(); } for (let i = 0; i < 4 + Math.floor(a * 6); i++) { const q = (time * 2.5 + i * 0.17) % 1; ctx.fillStyle = 'rgba(225,250,255,0.85)'; ctx.beginPath(); ctx.arc(Math.sin(i * 2.3) * w * 0.35, 0.9 + q * (0.6 + a), 0.05 + 0.04 * (1 - q), 0, TAU); ctx.fill(); } }
+    else { const e = Math.min(1, (s.t - s.warn) / 0.12), top = 1 + (h - 1) * e;
+      const gr = ctx.createLinearGradient(-w / 2, 0, w / 2, 0); gr.addColorStop(0, 'rgba(60,140,200,0.15)'); gr.addColorStop(0.5, 'rgba(200,240,255,0.9)'); gr.addColorStop(1, 'rgba(60,140,200,0.15)');
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(-w * 0.45, 0.8); for (let y = 0.8; y <= top; y += 0.5) ctx.lineTo(-w * 0.45 + Math.sin(y * 2.7 + time * 30) * 0.08, y); ctx.lineTo(w * 0.45, top); for (let y = top; y >= 0.8; y -= 0.5) ctx.lineTo(w * 0.45 + Math.sin(y * 3.1 + time * 28) * 0.08, y); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 0.05; for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.moveTo(i * w * 0.18, 0.9); ctx.lineTo(i * w * 0.18 + Math.sin(time * 40 + i) * 0.06, top - 0.2); ctx.stroke(); }
+      for (let i = 0; i < 9; i++) { const q = (time * 3 + i * 0.11) % 1, ang = (i / 9 - 0.5) * 2.4; ctx.fillStyle = `rgba(220,248,255,${1 - q})`; ctx.beginPath(); ctx.arc(Math.sin(ang) * q * 1.4, top + Math.cos(ang) * q * 0.9 - q * q * 1.2, 0.09, 0, TAU); ctx.fill(); } }
+  }
   else if (k === 'pillar') {
     if (!s.active) { const a = 0.3 + 0.3 * Math.sin(time * 25); ctx.fillStyle = `rgba(190,150,255,${a * 0.35})`; ctx.fillRect(-0.5, 0, 1, 12); ctx.strokeStyle = `rgba(230,200,255,${a + 0.2})`; ctx.lineWidth = 0.04; ctx.setLineDash([0.25, 0.15]); ctx.strokeRect(-0.5, 0, 1, 12); ctx.setLineDash([]); ell(ctx, 0, 0.05, 0.6, 0.12, `rgba(220,180,255,${a})`); }
     else add(ctx, () => {

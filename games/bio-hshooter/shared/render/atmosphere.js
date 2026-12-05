@@ -317,7 +317,9 @@ export class Atmosphere {
     this.dark += ((s.boss && !s.boss.dying ? 1 : 0) - this.dark) * (1 - Math.exp(-1.5 * dt));
     // 登場の見せ場: WARNING の間（ボスの無敵が解けるまで）は画面がさらに深く沈み、ボスは影の中から現れる
     this.intro = (this.intro || 0) + (((s.boss && !s.boss.roared && !s.boss.dying) ? 1 : 0) - (this.intro || 0)) * (1 - Math.exp(-(s.boss && !s.boss.roared ? 2.5 : 6) * dt));
-    const pulse = this.dark * (0.5 + 0.5 * Math.sin(t * 2.4));
+    // 第 2 形態: 赤い脈が速く強く（自走 46）
+    this.rage = (this.rage || 0) + (((s.boss && s.boss.phase2 && !s.boss.dying) ? 1 : 0) - (this.rage || 0)) * (1 - Math.exp(-2 * dt));
+    const pulse = this.dark * (0.5 + 0.5 * Math.sin(t * (2.4 + 3.2 * this.rage))) * (1 + this.rage);
     for (const m of this.fogMats) { m.uniforms.uFlash.value = this.flash; m.uniforms.uBeat.value = beat; }
     const sink = 1 - 0.6 * this.intro; // 登場中は世界が沈む（ボスは影の中）
     if (this.sky) this.sky.material.color.setScalar((1 + this.flash * 1.8 + beat * 0.25) * (1 - this.dark * 0.35) * sink);
@@ -326,7 +328,7 @@ export class Atmosphere {
     W.hemi.intensity = W.baseHemi * flick * (1 - this.dark * 0.35) * sink + this.flash * 0.6 + beat * 0.25;
     W.under.intensity = (1.2 + beat * 0.8 + pulse * 0.6) * sink + this.flash * 1.2;
     W.key.intensity = 1.7 * (1 - 0.75 * this.intro) + this.flash * 0.8;
-    W.under.color.copy(this.toxC).lerp(new THREE.Color(0xff1030), this.dark * 0.6);
+    W.under.color.copy(this.toxC).lerp(new THREE.Color(0xff1030), Math.min(1, this.dark * 0.6 + this.rage * 0.35));
     W.rim.intensity = 1.0 * sink + this.flash * 1.5;
     if (W.fog) W.fog.color.copy(this.fogC).lerp(new THREE.Color(0x120004), this.dark * 0.7).multiplyScalar(1 + beat * 0.6 + this.flash * 2);
     if (W.veinMul) W.veinMul.value = 1 + beat * 1.6 + this.flash * 0.8;

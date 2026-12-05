@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { createGame3D, createTutorial3D, step3d, nextStage3D, TUTORIAL_STEPS_3D, isSolidAt, circleFree, tryStep } from '../../shared/game3d.js';
 import { createWorld3D, textSprite } from '../../shared/render3d.js';
+import { makeChaser, makeFire, poseEnemy, makeNozzle } from '../../shared/models3d.js';
 import { drawMinimap } from '../../shared/minimap.js';
 import { createVRMenu, createWristPanel } from '../../shared/vrui.js';
 import { createInput } from '../../shared/input.js';
@@ -143,6 +144,7 @@ function titleScreen() {
       { label: '通しプレイ', sub: '1〜6 面を続けて遊ぶ', action: () => startRun('run') },
       { label: '練習（ステージ選択）', action: practiceScreen },
       { label: '遊び方（チュートリアル）', action: () => startTutorial(null) },
+      { label: 'キャラクター紹介', sub: '主人公と 2 種類の敵（立体で見る）', action: castScreen },
       { label: '記録', sub: '難易度・移動方式ごとの最高点', action: () => recordsScreen('3d', titleScreen) },
       { label: '操作方法', action: helpScreen },
       { label: '設定', action: () => settingsScreen(titleScreen) },
@@ -605,18 +607,68 @@ renderer.setAnimationLoop((now, frame) => {
     const mc = $('mapc');
     if (g && mode === 'play') { mc.classList.toggle('big', mapBig); const c = mc.getContext('2d'); c.clearRect(0, 0, mc.width, mc.height); drawMinimap(c, g, 24, 30, mc.width - 48, { full: mapBig, yaw, t: simT }); }
   }
-  if (!g) idleScene(now / 1000);
+  if (!g) { idleScene(now / 1000); updateCast(now / 1000); }
   renderer.render(scene, camera);
+  if (cast && cast.on && !inXR() && cast.grp.parent === cast.anchor) { renderer.autoClear = false; renderer.clearDepth(); renderer.render(cast.castScene, camera); renderer.autoClear = true; }
   frameMs = frameMs * 0.95 + (performance.now() - t0) * 0.05;
   fpsN++; if (now - fpsT > 500) { fps = Math.round(fpsN * 1000 / (now - fpsT)); fpsN = 0; fpsT = now;
     if ((S.showFps || DEBUG) && g) { const sz = renderer.getDrawingBufferSize(new THREE.Vector2()); $('h-diff').textContent = `${fps}fps · CPU ${frameMs.toFixed(1)}ms · ${sz.x}×${sz.y} · ${renderer.info.render.calls} draws`; } }
 });
 
+// ---------- キャラクター紹介（3D・VR）: 本物の 3D モデルをメニューの上に並べ、しぐさを順に見せる ----------
+const CAST3D = [
+  { name: 'ポンプ隊員（あなた）', line: '手元のノズルで土を掘り、空気で敵をふくらませる。' },
+  { name: 'プクモ（ついせきがた）', line: '道をたどって追う地底っ子。砂になって土をすり抜ける。' },
+  { name: 'ボイラン（かえんがた）', line: 'ねぼすけな釜。目がすわったら、向いた方へ炎をはく。' },
+];
+let cast = null;
+function castScreen() {
+  if (!cast) {
+    const grp = new THREE.Group(), noz = makeNozzle(), ch = makeChaser(), fi = makeFire();
+    noz.scale.setScalar(1.5); noz.position.set(-0.8, 0.25, 0); noz.rotation.set(0.4, 0.6, 0);
+    ch.scale.setScalar(0.42); ch.position.set(0, 0, 0); fi.scale.setScalar(0.38); fi.position.set(0.8, 0, 0);
+    const lamp = new THREE.PointLight(0xfff0d8, 6, 6, 1.5); lamp.position.set(0, 1.2, 1.2);
+    grp.add(noz, ch, fi, lamp, new THREE.HemisphereLight(0xffeedd, 0x302018, 0.9));
+    // 通常 3D では人形だけの場面を、坑道を描いた後に奥行きだけ消して重ねて描く（狭い坑道の壁に埋もれず、人形どうしの前後は正しい）
+    const castScene = new THREE.Scene(), anchor = new THREE.Group(); castScene.add(anchor);
+    cast = { grp, noz, ch, fi, on: false, castScene, anchor };
+  }
+  cast.on = true;
+  const back = () => { cast.on = false; cast.grp.removeFromParent(); titleScreen(); };
+  show({ kicker: 'CHARACTERS', title: 'キャラクター紹介', text: CAST3D.map((c) => `${c.name}\n　${c.line}`).join('\n'),
+    items: [{ label: '戻る', back: true, action: back }], onBack: back });
+}
+function updateCast(t) {
+  if (!cast || !cast.on) return;
+  const head = new THREE.Vector3(); camera.getWorldPosition(head);
+  const fwd = new THREE.Vector3(); camera.getWorldDirection(fwd); fwd.y = 0; fwd.normalize();
+  if (inXR()) { // VR: メニューの板の上に 3 つ並べ、こちらを向かせる
+    if (cast.grp.parent !== scene) scene.add(cast.grp);
+    cast.noz.visible = true; cast.noz.position.set(-0.8, 0.25, 0); cast.ch.position.set(0, 0, 0); cast.fi.position.set(0.8, 0, 0);
+    const mp = new THREE.Vector3(); vrMenu.mesh.getWorldPosition(mp); cast.grp.position.copy(mp).add(new THREE.Vector3(0, 0.72, 0));
+    cast.grp.lookAt(head.x, cast.grp.position.y, head.z);
+  } else { // 通常 3D: 画面のメニューの左右（カメラに固定）。手元のノズルはプレイ中に見えるので出さない
+    if (cast.grp.parent !== cast.anchor) cast.anchor.add(cast.grp);
+    camera.updateMatrixWorld(); camera.matrixWorld.decompose(cast.anchor.position, cast.anchor.quaternion, cast.anchor.scale);
+    const d = 1.5, half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect * d;
+    cast.grp.position.set(0, 0, 0); cast.grp.rotation.set(0, 0, 0); cast.noz.visible = false;
+    cast.ch.position.set(-half * 0.68, -0.22, -d); cast.fi.position.set(half * 0.68, -0.26, -d);
+  }
+  const ph = Math.floor(t / 2.2) % 3, k = t % 2.2; // しぐさ: 0 待機・1 歩く・2 見せ場（膨らむ／炎の溜め）
+  poseEnemy(cast.ch, { state: ph === 0 ? 'wait' : 'walk', anim: t, t: k }, ph === 2 ? 0.45 + 0.4 * Math.abs(Math.sin(t * 1.4)) : 0, false, t, [Math.sin(t), 0]);
+  poseEnemy(cast.fi, { state: ph === 0 ? 'wait' : ph === 1 ? 'walk' : 'charge', anim: t, t: k }, 0, false, t, [0, 0]);
+  cast.noz.rotation.y = 0.6 + Math.sin(t * 1.2) * 0.4;
+  // 画面の端に置いても横顔にならないよう、それぞれカメラの方へ向けてから軽く揺らす
+  const faceY = (o) => (inXR() ? 0 : Math.atan2(-o.position.x, -o.position.z));
+  cast.ch.rotation.y = faceY(cast.ch) + Math.sin(t * 0.7) * 0.3; cast.fi.rotation.y = faceY(cast.fi) - Math.sin(t * 0.6) * 0.3;
+  const sc = inXR() ? 1 : 0.8; cast.ch.scale.setScalar(0.42 * sc); cast.fi.scale.setScalar(0.38 * sc);
+}
+
 // タイトルの背景: 最初の面をゆっくり見回す
 let idleG = null;
 function idleScene(t) {
   if (!idleG) { idleG = createGame3D({ difficulty: 'easy' }); idleG.phase = 'play'; }
-  if (!inXR()) { rig.position.set(idleG.player.x, 0, idleG.player.z); camera.position.set(0, T.eye, 0); camera.rotation.set(-0.05, idleG.player.yaw + Math.sin(t * 0.2) * 0.8, 0, 'YXZ'); }
+  if (!inXR()) { rig.position.set(idleG.player.x, 0, idleG.player.z); camera.position.set(0, T.eye, 0); camera.rotation.set(-0.05, idleG.player.yaw + (cast && cast.on ? 0 : Math.sin(t * 0.2) * 0.8), 0, 'YXZ'); } // 紹介中は坑道の奥を向いて止める（モデルが壁に埋もれない）
   const o = new THREE.Vector3(); camera.getWorldPosition(o);
   world.update(idleG, 1, t, 1 / 60, { aimO: o, handPos: null });
 }

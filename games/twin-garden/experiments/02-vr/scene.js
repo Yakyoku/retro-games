@@ -58,6 +58,13 @@ export class Renderer3D {
     this.ropeGlow.frustumCulled = false;
     this.garden.add(this.ropeSeg, this.ropeJoint, this.ropeGlow);
 
+    // テーマの小物（3D にも 2D と同じものを置く。オリジナル）: 夕暮れの睡蓮と蓮、月夜の蛍
+    this.props = new THREE.Group(); this.garden.add(this.props);
+    const ffPos = new Float32Array(14 * 3);
+    const ffGeo = new THREE.BufferGeometry(); ffGeo.setAttribute('position', new THREE.BufferAttribute(ffPos, 3).setUsage(THREE.DynamicDrawUsage));
+    this.fireflies = new THREE.Points(ffGeo, new THREE.PointsMaterial({ color: 0xe6ff96, size: 0.5, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, map: dotTexture() }));
+    this.fireflies.frustumCulled = false; this.fireflies.visible = false; this.garden.add(this.fireflies);
+    this.pillars = [];
     // 演出
     this.fx = [];
     this.parts = { n: 700, i: 0, pos: new Float32Array(700 * 3), col: new Float32Array(700 * 3), vel: new Float32Array(700 * 3), life: new Float32Array(700), max: new Float32Array(700) };
@@ -166,6 +173,22 @@ export class Renderer3D {
     if (key === this.stageKey) return;
     this.stageKey = key;
     if (g) this.setTheme(g.def.theme);
+    // テーマの小物を置き直す
+    for (const c of [...this.props.children]) { this.props.remove(c); c.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
+    const theme = g ? g.def.theme : 'meadow';
+    this.fireflies.visible = theme === 'moon';
+    if (theme === 'dusk') {
+      const pad = new THREE.MeshStandardMaterial({ color: 0x4f9a52, roughness: 0.7, side: THREE.DoubleSide });
+      const petal = new THREE.MeshStandardMaterial({ color: 0xffbfd7, roughness: 0.5, emissive: 0x402030 });
+      for (const [x, y, r, a] of [[2.2, 15.2, 0.42, 0.5], [3.8, 16.1, 0.32, 2.1], [3.4, 14.7, 0.26, 4], [20.8, 2.0, 0.38, 1.2], [22.2, 2.6, 0.28, 3.4]]) {
+        const m = new THREE.Mesh(new THREE.CircleGeometry(r, 24, a, Math.PI * 2 - 0.5).rotateX(-Math.PI / 2), pad); m.position.set(x - 12, 0.035, y - 9); this.props.add(m);
+      }
+      for (const [x, y] of [[2.3, 15.1], [20.9, 1.9]]) {
+        const f = new THREE.Group(); f.position.set(x - 12, 0.08, y - 9);
+        for (let k = 0; k < 6; k++) { const pm = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 6).scale(1, 0.4, 0.5), petal); const a = (k / 6) * Math.PI * 2; pm.position.set(Math.cos(a) * 0.09, 0.03, Math.sin(a) * 0.09); pm.rotation.set(0, -a, 0.5); f.add(pm); }
+        this.props.add(f);
+      }
+    }
     const pegs = g ? g.pegs : [{ x: 12, y: 9 }];
     while (this.pegs.length < pegs.length) { const p = M.makePeg(); this.pegs.push(p); this.layer.add(p); }
     this.pegs.forEach((p, i) => { p.visible = i < pegs.length; if (p.visible) p.position.set(pegs[i].x - 12, 0, pegs[i].y - 9); });
@@ -204,6 +227,11 @@ export class Renderer3D {
           this.burst(it.x, it.y, col, it.kind === 'chest' ? 50 : 18);
         }
         if (e.points > 0) { const c = centroid(e.poly); this.pop(c.x, c.y, `+${e.points}`, e.mult > 1 ? `×${e.mult.toFixed(2)}` : ''); }
+      } else if (e.type === 'chest') {
+        // 宝箱を見つけたら光の柱
+        const mat = new THREE.MeshBasicMaterial({ color: 0xfff2b0, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide });
+        const m = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.6, 7, 20, 1, true).translate(0, 3.5, 0), mat); m.position.set(e.x - 12, 0, e.y - 9);
+        this.garden.add(m); this.pillars.push({ m, mat, t: 0, life: 1.8 });
       } else if (e.type === 'hint') this.fillFx(e.poly, e.tooBig ? 0xffaa5a : 0x5adcff, 0.45, 1.4, true);
       else if (e.type === 'miss') { const p = e.who === 'blue' ? g.blue : g.red; this.burst(p.x, p.y, 0xff5050, 50); }
       else if (e.type === 'plant') { const p = g.plants[e.id]; this.pop(p.x, p.y, `+${e.heal}`, 'エネルギー', '#aaffaa'); }
@@ -338,6 +366,18 @@ export class Renderer3D {
         this.precisionRing.position.set(tg.x - 12, 0.04, tg.y - 9); this.precisionRing.scale.setScalar(rr);
       }
       this.updateRope([a, ...g.rope.anchors.map((x) => g.pegs[x.peg]), b], t);
+    }
+    // 蛍・光の柱
+    if (this.fireflies.visible) {
+      const pa = this.fireflies.geometry.attributes.position;
+      for (let i = 0; i < 14; i++) pa.setXYZ(i, ((i * 7.3 + Math.sin(t * 0.3 + i) * 1.5 + 24) % 24) - 12, 0.7 + Math.sin(t * 1.1 + i * 2.3) * 0.35, ((i * 4.1 + Math.cos(t * 0.37 + i * 1.7) * 1.2 + 18) % 18) - 9);
+      pa.needsUpdate = true;
+      this.fireflies.material.size = 1.0 * this.s * (0.8 + 0.2 * Math.sin(t * 2.3));
+    }
+    for (let i = this.pillars.length - 1; i >= 0; i--) {
+      const p = this.pillars[i]; p.t += dt; const u = p.t / p.life;
+      p.mat.opacity = 0.5 * (u < 0.15 ? u / 0.15 : 1 - (u - 0.15) / 0.85);
+      if (u >= 1) { this.garden.remove(p.m); p.m.geometry.dispose(); p.mat.dispose(); this.pillars.splice(i, 1); }
     }
     // 演出
     for (const f of this.fx) {

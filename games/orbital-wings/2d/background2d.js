@@ -141,7 +141,20 @@ function buildRays(B, L) {
   if (L.fromBottom) { g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,1)'); }
   else { g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(Math.min(1, L.reach ?? 0.85), 'rgba(0,0,0,0)'); }
   c.fillStyle = g; c.fillRect(0, 0, w, h);
-  L.cv = cv;
+  L.cv = cv; L.spans = raySpans(c, w, h);
+}
+// 光の筋の絵で「ほぼ透明でない」所だけを縦長の区画にまとめる（描くときに空の所を塗らないため）
+function raySpans(c, w, h) {
+  const T = 16, d = c.getImageData(0, 0, w, h).data, cols = [];
+  for (let x0 = 0; x0 < w; x0 += T) {
+    let y0 = h, y1 = -1;
+    for (let y = 0; y < h; y++) for (let x = x0; x < Math.min(w, x0 + T); x++) if (d[(y * w + x) * 4 + 3] > 3) { if (y < y0) y0 = y; y1 = y; break; }
+    cols.push(y1 < 0 ? null : [x0, Math.min(w, x0 + T), y0, y1 + 1]);
+  }
+  const out = [];   // 隣どうしで縦の範囲が近い区画はつなげる（描く回数を減らす）
+  for (const k of cols) { if (!k) continue; const p = out[out.length - 1];
+    if (p && p[1] === k[0] && Math.abs(p[3] - k[3]) < 24 && Math.abs(p[2] - k[2]) < 24) { p[1] = k[1]; p[2] = Math.min(p[2], k[2]); p[3] = Math.max(p[3], k[3]); } else out.push(k.slice()); }
+  return out;
 }
 function buildParts(B, L) {
   const n = L.n;
@@ -450,7 +463,9 @@ export class Bg2D {
     // 1 枚をゆっくり左右に振りながら明滅させる（全画面の重ね描きは 1 回だけ）
     const sway = Math.sin(now * 0.11 + cam * (L.par ?? 0.02)) * this.bw * 0.06;
     ctx.globalAlpha = a0 * (0.72 + 0.28 * Math.sin(now * 0.37));
-    ctx.drawImage(L.cv, -this.bw * 0.08 + sway, 0, this.bw * 1.16, this.bh);
+    const ox = -this.bw * 0.08 + sway, sx = this.bw * 1.16 / L.cv.width, sy = this.bh / L.cv.height;
+    if (L.spans) for (const [x0, x1, y0, y1] of L.spans) ctx.drawImage(L.cv, x0, y0, x1 - x0, y1 - y0, ox + x0 * sx, y0 * sy, (x1 - x0) * sx, (y1 - y0) * sy);
+    else ctx.drawImage(L.cv, ox, 0, this.bw * 1.16, this.bh);
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   }
   bgList(list, cam, F) {

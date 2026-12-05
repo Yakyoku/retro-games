@@ -93,6 +93,10 @@
   .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
   .bgdim { background:rgba(5,12,26,.72); }
   /* ビル選択 */
+  #bdg-book { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:6px 14px; margin:0 0 10px; font-size:13px; font-weight:700; color:#c9d6e8; }
+  #bdg-book .pips { display:inline-flex; gap:4px; } #bdg-book .pips i { width:11px; height:11px; transform:rotate(45deg); border:1.5px solid #5d6f86; border-radius:2px; } #bdg-book .pips i.goal { border-color:#ffd45a; } #bdg-book .pips i.on { background:#7fe3ff; border-color:#7fe3ff; }
+  #bdg-book b { color:#fff; font-size:15px; } #bdg-book .rw { padding:2px 9px; border-radius:999px; background:rgba(255,255,255,.08); color:#aab8cc; } #bdg-book .rw.got { background:#ffd45a; color:#3a2a00; } #bdg-book .rw.rb.got { background:linear-gradient(90deg,#ff7a7a,#ffd45a,#7fe38a,#7fc8ff,#c79bff); color:#1c1c2a; }
+  .bandrow { color:#c9d6e8; } .bandup { color:#ffd45a; } .bandup.lv2 { background:linear-gradient(90deg,#ff7a7a,#ffd45a,#7fe38a,#7fc8ff,#c79bff); -webkit-background-clip:text; background-clip:text; color:transparent; }
   #bld-list { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
   @media (max-width:820px) { #bld-list { grid-template-columns:repeat(2,1fr); } }
   #scr-select .center { width:min(1180px,100%); }
@@ -255,7 +259,7 @@
 </section>
 
 <section class="screen bgdim" id="scr-select">
-  <div class="center"><h2>ビル選択</h2><div id="bld-list"></div>
+  <div class="center"><h2>ビル選択</h2><div id="bdg-book"></div><div id="bld-list"></div>
     <div class="row"><button class="btn" onclick="__sky.startPractice()">練習壁</button><button class="btn back-top">タイトルへ</button></div></div>
 </section>
 

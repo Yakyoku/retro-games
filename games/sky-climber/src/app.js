@@ -186,6 +186,8 @@ class App {
   }
   refreshSelect() {
     const list = $('#bld-list'); list.innerHTML = '';
+    { const n = this.badgeCount(), all = BUILDINGS.length * 2, lv = this.bandLevel(), book = $('#bdg-book'); this.world.setBand(lv);
+      if (book) book.innerHTML = `<span class="pips">${Array.from({ length: all }, (_, i) => `<i class="${i < n ? 'on' : ''}${i === all / 2 - 1 || i === all - 1 ? ' goal' : ''}"></i>`).join('')}</span><span>バッジ <b>${n}</b> / ${all}</span><span class="rw${lv >= 1 ? ' got' : ''}">${lv >= 1 ? '✔' : '4 個で'} 金のハチマキ</span><span class="rw rb${lv >= 2 ? ' got' : ''}">${lv >= 2 ? '✔' : '8 個で'} 虹のハチマキ</span>`; }
     BUILDINGS.forEach((b, i) => {
       const unlocked = i === 0 || this.progress.cleared[BUILDINGS[i - 1].id] || DEBUG;
       const el = document.createElement('button'); el.className = 'bld t-' + b.theme; el.disabled = !unlocked; el.dataset.idx = i;
@@ -299,13 +301,17 @@ class App {
   // ビルごとの 3 つの目標（星）: 登りきる・一度も落ちない・目標タイム以内。最高記録を保存する
   // 目標タイムは、自動操作の最速（1 棟目 39 秒）の約 3 倍を目安に（高さ 1m あたり 4 秒）
   goalsFor(g) { const par = Math.round(g.top * 4); return { par, got: [true, g.falls === 0, g.time <= par] }; }
+  /* バッジ集めのごほうび: 全 8 個のうち 4 個で「金のハチマキ」、8 個で「虹のハチマキ」。主人公の見た目が変わる */
+  badgeCount() { let n = 0; for (const b of BUILDINGS) { const x = this.progress.stars?.[b.id]?.badges; if (x?.nohit) n++; if (x?.fast) n++; } return n; }
+  bandLevel() { const n = this.badgeCount(), all = BUILDINGS.length * 2; return n >= all ? 2 : n >= all / 2 ? 1 : 0; }
   recordGoals(g) {
     const r = this.goalsFor(g), n = r.got.filter(Boolean).length, st = (this.progress.stars = this.progress.stars || {}), prev = st[g.def.id] || { stars: 0, time: null };
     const isNew = n > prev.stars, faster = prev.time == null || g.time < prev.time;
     /* やりこみバッジ: 無傷（落下も命中もなし）・はやわざ（目標タイムの半分以内）。一度とれば残る */
     const pb = prev.badges || {}, half = Math.round(r.par / 2), now = { nohit: g.falls === 0 && g.hits === 0, fast: g.time <= half }, badges = { nohit: !!pb.nohit || now.nohit, fast: !!pb.fast || now.fast };
-    r.badge = { half, now, had: { nohit: !!pb.nohit, fast: !!pb.fast } };
+    r.badge = { half, now, had: { nohit: !!pb.nohit, fast: !!pb.fast } }; const lvBefore = this.bandLevel();
     st[g.def.id] = { stars: Math.max(prev.stars, n), time: faster ? Math.round(g.time) : prev.time, splits: faster ? { ...(this.splits || {}) } : prev.splits, badges };
+    r.bandUp = this.bandLevel() > lvBefore ? this.bandLevel() : 0; r.badgeCount = this.badgeCount(); this.world.setBand(this.bandLevel());
     return { ...r, n, isNew, faster, prevTime: prev.time, prevSplits: prev.splits || null, splits: { ...(this.splits || {}) } };
   }
   fillResult(g, practice) {
@@ -315,6 +321,8 @@ class App {
       $('#res-stats').innerHTML += `<li class="goals">${names.map((nm, i) => `<span class="${G.got[i] ? 'ok' : 'ng'}">${G.got[i] ? '★' : '☆'} ${nm}</span>`).join('')}</li><li>${G.isNew ? '<b>星の記録を更新！</b> ' : ''}${G.prevTime != null ? `前回までの最速 ${fmtTime(G.prevTime)}${G.faster ? ' → <b>最速更新！</b>' : ''}` : 'はじめてのクリア！'}</li>`; }
     if (!practice && this.lastGoals?.badge) { const B = this.lastGoals.badge, row = (k, nm, hint) => `<span class="bdg${B.now[k] ? ' got' : B.had[k] ? ' had' : ''}">${B.now[k] || B.had[k] ? '◆' : '◇'} ${nm}${B.now[k] ? (B.had[k] ? '' : ' <b>NEW!</b>') : B.had[k] ? '（獲得ずみ）' : `<i>${hint}</i>`}</span>`;
       $('#res-stats').innerHTML += `<li class="goals bdgs">${row('nohit', '無傷バッジ', `あと 落下 ${g.falls}・命中 ${g.hits} 回をゼロに`)}${row('fast', `はやわざバッジ（${fmtTime(B.half)} 以内）`, `あと ${Math.max(1, Math.ceil(g.time - B.half))} 秒`)}</li>`; }
+    if (!practice && this.lastGoals?.badge) { const G = this.lastGoals, all = BUILDINGS.length * 2, next = G.badgeCount >= all ? 0 : G.badgeCount >= all / 2 ? all : all / 2;
+      $('#res-stats').innerHTML += `<li class="bandrow">${G.bandUp ? `<b class="bandup lv${G.bandUp}">${G.bandUp === 2 ? '虹のハチマキ' : '金のハチマキ'}を手に入れた！</b> ` : ''}バッジ ${G.badgeCount} / ${all}${next ? `（あと ${next - G.badgeCount} 個で${next === all ? '虹' : '金'}のハチマキ）` : '・全部そろった！'}</li>`; }
     if (!practice && this.lastGoals) $('#res-stats').innerHTML += this.sectionHtml(this.lastGoals.splits, this.lastGoals.prevSplits);
     $('#btn-next').textContent = practice ? 'ビル選択へ' : `次のビル: ${BUILDINGS[this.run.index]?.ja ?? ''}`;
   }

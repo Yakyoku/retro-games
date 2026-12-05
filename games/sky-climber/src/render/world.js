@@ -96,7 +96,7 @@ export class World {
     this.bv.setFog(new THREE.Color(sky.fog), sky.fogD);
     this.city = new City(theme, { density: this.quality.city, heroW: game.b.cols * 1.7, heroTop: game.b.top, envMap: this.env, lite: this.quality.id === 'light' }); root.add(this.city.group);
     // キャラクター
-    this.climber = new ClimberModel(this.M); root.add(this.climber.group);
+    this.climber = new ClimberModel(this.M); root.add(this.climber.group); this.setBand(this.bandLv || 0);
     this.fpHands = new FirstPersonHands(this.M); root.add(this.fpHands.group);
     this.residents = [new ResidentModel(this.M, 'oyaji'), new ResidentModel(this.M, 'obachan'), new ResidentModel(this.M, 'oyaji')];
     for (const rm of this.residents) { rm.group.visible = false; rm.group.traverse((o) => { if (o.isMesh) o.castShadow = true; }); root.add(rm.group); }
@@ -139,6 +139,7 @@ export class World {
   // view: { mode:'flat'|'xr', interp: { body, hands }, targets:{L,R}, t, dt, headWorld?, xrHands? }
   update(dt, game, view) {
     this.frame++;
+    if (this.bandLv === 2) { const h = (performance.now() / 3500) % 1, b = this.M.band, t = this.M.bandTail; b.emissive.setHSL(h, 1, 0.4); t.emissive.setHSL(h, 1, 0.42); t.color.setHSL(h, 0.9, 0.6); }
     const b = game.b, hz = game.hz, P = view.interp;
     const theme = this.theme;
     this.skyMesh.material.uniforms.uTime.value += dt;
@@ -273,6 +274,13 @@ export class World {
     this.camKickY = (this.camKickY || 0) * Math.exp(-dt * 12);   /* つかんだ瞬間の小さな沈み込み（体重が乗った手ごたえ） */
     this.camera.position.copy(this.camPos); this.camera.position.y -= this.camKickY; this.camera.lookAt(this.camLook);
   }
+  /* ごほうびのハチマキ: 0 = いつもの黄色、1 = 金（つやのある金属）、2 = 虹（色がゆっくり変わって光る）。材質の値を変えるだけなので描画プログラムは増えない */
+  setBand(lv) { const b = this.M.band, t = this.M.bandTail; if (!this.bandBase) this.bandBase = { r: b.roughness, m: b.metalness, tc: t.color.clone(), tr: t.roughness, tm: t.metalness };
+    const B = this.bandBase; this.bandLv = lv | 0;
+    b.roughness = lv ? 0.26 : B.r; b.metalness = lv ? 0.9 : B.m; t.roughness = lv ? 0.3 : B.tr; t.metalness = lv ? 0.85 : B.tm; t.color.copy(lv === 1 ? new THREE.Color(0xffc934) : B.tc);
+    b.emissive.setHex(lv === 1 ? 0x7a4c00 : 0); t.emissive.setHex(lv === 1 ? 0x7a4c00 : 0);
+    /* 頭の帯だけでは小さくて気づけないので、たなびく尾を長く太くして遠目にも分かるようにする */
+    if (this.climber) for (const x of this.climber.tails) x.t.scale.set(lv === 2 ? 3.4 : lv === 1 ? 2.8 : 1, lv === 2 ? 4.4 : lv === 1 ? 3.4 : 1, 1); }
   burst(x, y, kind) { this.shards.burst(x, y, 0.3, kind); this.puffs.burst(x, y, 0.32, kind); }
   /* 事前準備: いま隠れている物（落下物・住人・鳥・予告・破片など）も一度だけ全部描いて、描画プログラムを先に作っておく。
      これをしないと、初めて出る瞬間に作ることになり、画面が引っかかる。「準備中」の表示の裏で呼ぶ */

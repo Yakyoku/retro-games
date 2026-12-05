@@ -181,7 +181,7 @@ export const BOSS = {
       if (e.phase === 3 && e.t % 150 === 75) for (let k = 0; k < 4; k++) { const n = spawnEnemy(s, { type: 'nit' }, 0, { x: e.x, y: e.y }); n.vy = (k - 1.5) * 4; n.vx = 2; }
       // 自走 64: 第 2 段階から「遅れて曲がる弾」。花弁の位置から外へ 8 発ゆっくり広がり、減速して 0.7 秒で止まりかけ、その瞬間の自機へ一斉に向き直る。
       // 向き直った後は直進なので、向き直る瞬間に動いていれば外れる（光線・輪・針の渦と違う「待ってから動く」避け方）
-      if (e.phase >= 2 && e.t % 260 === 130) for (let k = 0; k < 8; k++) { const a = e.rot + k * Math.PI / 4; const b = fireBullet(s, e.x + Math.cos(a) * 2.2, e.y + Math.sin(a) * 2.2, a, 5.5, 'orb', 0.3); if (b) { b.accel = 0.955; b.turnAt = 42 + k * 3; b.turnSpd = 7.5; } }
+      if (e.phase >= 2 && e.t % 260 === 130) for (let k = 0; k < 8; k++) { const a = e.rot + k * Math.PI / 4; const b = fireBullet(s, e.x + Math.cos(a) * 2.2, e.y + Math.sin(a) * 2.2, a, 5.5, 'orb', 0.3); if (b) { b.accel = 0.955; b.turnAt = 42 + k * 3; b.turnSpd = 7.5; b.cue = k === 0; } }
       if (e.phase >= 2 && e.t % (e.phase2 ? 120 : 200) === 0) aim(s, e, 5, 0, 'big'); // 自走 45: 体力半分を切ったら大きい狙い弾を 200→120 tick おきに
     },
   },

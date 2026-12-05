@@ -127,3 +127,11 @@ body.wide:not(.touching) .hud-curve { left: calc(-1 * var(--band)); width: calc(
 /* 縦長の窓: 盤面の下の帯にボタン、上の帯に一時停止（盤面を指で隠さない） */
 body.tall #touch { --edge-b: calc(env(safe-area-inset-bottom, 0px) + 24px); }
 body.tall #touch .t-pause { top: calc(env(safe-area-inset-top, 0px) + 16px); }
+
+/* 連鎖: 得点の横に金色で。段が上がるたびに少し弾む */
+.chain { display: inline-block; margin-left: .5em; color: #ffd36b; font-weight: 800; opacity: 0; transform-origin: left center; transition: opacity .25s; text-shadow: 0 0 8px rgba(255,190,80,.6); }
+.chain::before { content: 'CHAIN '; font-size: .62em; letter-spacing: .18em; color: #ffb347; }
+.chain.on { opacity: 1; }
+.chain.hot { color: #fff3b0; text-shadow: 0 0 12px rgba(255,220,120,.9); }
+.chain.pop { animation: chainPop .28s cubic-bezier(.2,1.6,.4,1); }
+@keyframes chainPop { 0% { transform: scale(1.5); } 100% { transform: scale(1); } }

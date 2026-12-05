@@ -72,7 +72,7 @@ export function createGame(opts = {}) {
     stageIndex: 0, loop: opts.loop || 1, rank: 1,
     events: [], timer: 0, clearTimer: 0, flash: 0, shake: 0, warn: 0,
     player: null, pod: null, bits: [], shots: [], enemies: [], ebullets: [], items: [], blocks: [], pending: [],
-    boss: null, stats: { kills: 0, deaths: 0, shots: 0 },
+    boss: null, stats: { kills: 0, deaths: 0, shots: 0, maxChain: 0 },
     prevFire: false, prevPod: false, rapidT: 0,
   };
   startStage(s, opts.stage || 0, opts.checkpoint || 0, false);
@@ -80,6 +80,7 @@ export function createGame(opts = {}) {
 }
 
 export function emit(s, ev) { s.events.push(ev); if (s.events.length > 3000) s.events.splice(0, 1000); }
+const CHAIN_TICKS = 45; // 連鎖がつながる間隔（0.75 秒）
 const sfx = (s, id, extra) => emit(s, Object.assign({ t: 'sfx', id }, extra));
 const fx = (s, k, x, y, size = 1, color = 'w') => emit(s, { t: 'fx', k, x, y, s: size, c: color });
 
@@ -559,11 +560,18 @@ export function killEnemy(s, e) {
   if (e.dead) return;
   e.dead = true; e.killed = true;
   s.stats.kills++;
-  addScore(s, e.score);
   const def = e.boss ? BOSS[e.type] : ENEMY[e.type];
-  if (e.boss) { bossDown(s, e); return; }
+  if (e.boss) { addScore(s, e.score); bossDown(s, e); return; }
+  // 連鎖: 0.75 秒以内に次を倒すと段が上がる。得点は 1 段ごとに +10%（最大 +70%）、爆発音は 1 段ごとに半音上がる（最大 7 半音）
+  s.chain = s.tick - (s.chainT ?? -999) <= CHAIN_TICKS ? Math.min((s.chain || 0) + 1, 99) : 1;
+  s.chainT = s.tick;
+  const lv = Math.min(s.chain - 1, 7);
+  const pts = Math.round(e.score * (1 + lv * 0.1) / 10) * 10;
+  addScore(s, pts);
+  if (s.chain > s.stats.maxChain) s.stats.maxChain = s.chain;
   fx(s, 'boom', e.x, e.y, e.r * 1.4, def.color || 'w');
-  sfx(s, e.r > 0.9 ? 'explodeM' : 'explodeS');
+  sfx(s, e.r > 0.9 ? 'explodeM' : 'explodeS', lv ? { tr: lv } : undefined);
+  if (s.chain >= 3) emit(s, { t: 'chain', n: s.chain, pts, x: e.x, y: e.y });
   if (e.maxHp >= 14) s.events.push({ t: 'hitstop', sec: 0.05 }); // 大型の敵を倒した瞬間だけ、画面側で 3 フレームほど止める（論理は止めない）
   if (e.drop) dropItem(s, e.x, e.y, e.drop);
   def.onDeath && def.onDeath(e, s);

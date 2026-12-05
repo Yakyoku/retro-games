@@ -46,7 +46,7 @@ export class GameAudio {
       const sy = this.local.sy;
       if (m.type === 'song') sy.playSong(m.id ? this.local.songs[m.id] : null, { fadeIn: m.fadeIn });
       else if (m.type === 'fade') sy.fadeOut(m.sec);
-      else if (m.type === 'sfx') sy.playSfx(SFX[m.id]);
+      else if (m.type === 'sfx') sy.playSfx(SFX[m.id], null, m.tr);
       else if (m.type === 'vol') { if (m.music != null) sy.musicVol = m.music; if (m.sfx != null) sy.sfxVol = m.sfx; }
       else if (m.type === 'note') { if (m.on) { sy.fm[m.ch].owner = 'test'; sy.programChannel(sy.fm[m.ch], sy.patches[m.patch]); sy.fm[m.ch].vol = 0.8; sy.keyOn(m.ch, m.note); } else { sy.keyOff(m.ch); sy.fm[m.ch].owner = 'music'; } }
       else if (m.type === 'patch') sy.patches[m.index] = m.patch;
@@ -59,7 +59,7 @@ export class GameAudio {
     this.post({ type: 'song', id, fadeIn: opts.fadeIn });
   }
   fade(sec = 1.5) { this.current = null; this.post({ type: 'fade', sec }); }
-  sfx(id) { if (SFX[id]) this.post({ type: 'sfx', id }); }
+  sfx(id, tr = 0) { if (SFX[id]) this.post({ type: 'sfx', id, tr }); } // tr: 半音単位の移調（連鎖で少しずつ上げる）
   setVolume(v) {
     Object.assign(this.vol, v);
     if (this.out) this.out.gain.setTargetAtTime(this.vol.master, this.ctx.currentTime, 0.02);
@@ -69,7 +69,7 @@ export class GameAudio {
   handle(events) {
     let n = 0;
     for (const ev of events) {
-      if (ev.t === 'sfx') { if (n++ < 10) this.sfx(ev.id === 'burst' ? 'burst' : ev.id); if (ev.id === 'death') this.sfx('deathFm'); }
+      if (ev.t === 'sfx') { if (n++ < 10) this.sfx(ev.id, ev.tr || 0); if (ev.id === 'death') this.sfx('deathFm'); }
       else if (ev.t === 'music') { if (ev.id) this.music(ev.id, { restart: ev.restart }); else this.fade(1.2); }
     }
   }

@@ -352,7 +352,8 @@ export function createWorld3D(renderer, app) {
       const pl = 0.75 + 0.25 * Math.sin(T * 7);
       fx.fx.put(qx, qy, qz, 24, 1, 0.82, 0.4, 0.55 * pl, 0, 0, 0, 1);
       fx.top.put(qx, qy, qz, TUNING.partner.dockR * 2, 1, 0.82, 0.4, 0.45 + 0.25 * pl, 8, 0.05, 0, 1, 0, 0, 0, -1);
-      if (p.alive && q.t >= 40 && q.t < TUNING.partner.life) { const dx = ppx - qx, dz = ppz - qz, L = Math.hypot(dx, dz) + 1e-3; fx.fx.put(qx, qy, qz, 1.6, 1, 0.85, 0.5, 0.3, 10, 0, 1.3, 1, dx / L, (py - qy) / L, dz / L, L / 1.6); } // 誘導の光の筋
+      if (p.alive && q.t >= 40 && q.t < TUNING.partner.life) { const dx = ppx - qx, dz = ppz - qz, L = Math.hypot(dx, dz) + 1e-3; fx.fx.put(qx, qy, qz, 1.6, 1, 0.85, 0.5, 0.3, 10, 0, 1.3, 1, dx / L, (py - qy) / L, dz / L, L / 1.6);
+        if (L > TUNING.partner.dockR * 2) { const fl = (T * 1.8) % 1, n = Math.min(6, Math.floor((L - 18) / 9)); for (let i = 0; i < n; i++) { const sd = (13 + (i + fl) * 9) / L, al = 0.9 * Math.min(1, (i + fl) / 1.2, (n - i - fl) / 1.2); fx.fx.put(ppx - dx * sd, py + (qy - py) * sd, ppz - dz * sd, 8.5, 1, 0.85, 0.45, al, 0, 0, 0, 1); } } } // 誘導の光の筋 ＋ 自機から ARC へ流れる金色の光の粒（2D の矢印と同じ役目）
       fx.ground.put(qx + 6 * rise, -1.2, qz + 7 * rise, 20, 0, 0, 0, 0.4, 13, 0, 0, 0, 0, 0, 0, -1);
     }
 

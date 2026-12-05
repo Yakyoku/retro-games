@@ -39,6 +39,14 @@ export class VRPanel {
     if (spec.footer) { c.fillStyle = '#c9d6e2'; c.font = `500 24px ${FONT}`; c.textAlign = 'center'; c.fillText(spec.footer, W / 2, H - 30); }
     this.tex.needsUpdate = true;
   }
+  /* 練習の案内（小さな板）: 番号の札・太字の 1 行・細字の 1 行。幅に収まらない文字は縮める */
+  drawCoach(tag, a, b, done) {
+    const c = this.ctx, W = this.cv.width, H = this.cv.height; c.clearRect(0, 0, W, H);
+    rr(c, 4, 4, W - 8, H - 8, 32); c.fillStyle = 'rgba(14,20,38,0.92)'; c.fill(); c.lineWidth = 6; c.strokeStyle = done ? '#7be08a' : '#ffd45a'; c.stroke();
+    c.font = `900 40px ${FONT}`; const tw = c.measureText(tag).width + 44; rr(c, 36, 34, tw, 64, 32); c.fillStyle = done ? '#7be08a' : '#ffd45a'; c.fill(); c.fillStyle = '#14203a'; c.textAlign = 'center'; c.fillText(tag, 36 + tw / 2, 81);
+    const fit = (text, weight, size, y, color) => { let px = size; do { c.font = `${weight} ${px}px ${FONT}`; px -= 2; } while (c.measureText(text).width > W - 80 && px > 20); c.fillStyle = color; c.textAlign = 'left'; c.fillText(text, 40, y); };
+    fit(a, 900, 58, 176, '#ffffff'); fit(b, 700, 38, 246, '#cfe0ff'); this.tex.needsUpdate = true;
+  }
   // 光線（ワールド座標）との交差 → ボタン番号
   hit(origin, dir) {
     const rc = new THREE.Raycaster(origin, dir, 0, 5);

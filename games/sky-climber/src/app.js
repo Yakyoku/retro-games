@@ -47,7 +47,7 @@ class App {
     this.perf = { frames: [], long: 0, lastAdjust: 0, log: [] };
     this.calib = { seat: 0, headZ: 0, armScale: this.settings.reach };
     this.vrPanel = new VRPanel(0.9, 0.62); this.vrPanel.mesh.visible = false; this.world.camera.add(this.vrPanel.mesh); this.vrPanel.mesh.position.set(0, -0.05, -0.85);
-    this.hud = new WristHUD();
+    this.hud = new WristHUD(); this.vrCoach = new VRPanel(0.6, 0.2, 960); this.vrCoach.mesh.visible = false; this.vrCoach.mesh.renderOrder = 14;
     this.rayLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(), V(0, 0, -1)]), new THREE.LineBasicMaterial({ color: 0xffd34a, transparent: true, opacity: 0.8, depthTest: false }));
     this.rayLine.renderOrder = 30; this.rayLine.visible = false;
     this.fadeMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0, depthTest: false, depthWrite: false }));
@@ -238,7 +238,7 @@ class App {
     $('#hud-stage').textContent = g.def.ja;
     this.banner(practice ? '練習壁' : g.def.ja, practice ? '左右の手を交互に。窓と落下物を体験しよう' : 'スタート！');
     if (practice) this.audio.say(this.vr && this.settings.vrControl === 'direct' ? '窓枠に手を近づけて、グリップを握ってつかみます。つかんだ手を下へ引くと体が上がります。' : '左右の手を交互に上へ伸ばして登ります。片手は必ず窓枠をつかんでおきましょう。', this.settings.guideRate);
-    this.coachStart(practice && !this.vr);
+    this.coachStart(practice);
     if (this.vr) this.positionRigForStart();
   }
   reloadStageVisual() { this.world.setQuality(this.pickQuality(this.vr)); this.world.setStage(this.game || this.attract); if (this.vr) this.attachVRBits(); }
@@ -502,14 +502,17 @@ class App {
   /* 練習壁の案内: 読まなくても、1 手ずつやってみて覚えられるように（通常画面のみ） */
   coachStart(on) { this.coach = on ? { step: 0, n: 0, shown: -1, doneT: 0 } : null; const el = $('#coach'); if (el) { el.hidden = !on; el.classList.remove('done'); } if (on) this.coachDraw(); }
   coachText(step) {
-    const k = this.controlKind(), L = k === 'flat-pad' ? '左スティックを上へたおして、もどす' : k === 'flat-touch' ? '画面の左がわを上へなぞって、はなす' : 'W キーを押して、はなす';
-    const R = k === 'flat-pad' ? '右スティックを上へたおして、もどす' : k === 'flat-touch' ? '画面の右がわを上へなぞって、はなす' : '↑ キーを押して、はなす';
-    const side = k === 'flat-pad' ? 'スティックを横へたおすと、となりの列へ手が出ます' : k === 'flat-touch' ? '横へなぞると、となりの列へ手が出ます' : 'A・D（左手）と ←・→（右手）で、となりの列へ手が出ます';
+    const k = this.controlKind();
+    if (k === 'vr-direct') return [['1 / 5', '左手を上の手がかりへのばそう', 'とどいたら、中指のボタン（グリップ）をにぎる'], ['2 / 5', '次は右手を上の手がかりへ', 'にぎったら、左手ははなしてだいじょうぶ'], ['3 / 5', '左・右・左…と交互に登ろう', 'にぎった手を胸へ引くと体が上がる（あと ' + Math.max(0, 4 - this.coach.n) + ' 手）'],
+      ['4 / 5', '赤い帯の窓と「▼」の列はよけよう', '横の手がかりへ手をのばすと、となりの列へ移れる（あと ' + Math.max(0, 4 - this.coach.n) + ' 手）'], ['5 / 5', 'そのまま屋上まで登ろう！', '左手の甲に、高さと得点が出ています'], ['OK!', 'できました！', 'あとは屋上まで']][step];
+    const L = k === 'flat-pad' || k === 'vr-classic' ? '左スティックを上へたおして、もどす' : k === 'flat-touch' ? '画面の左がわを上へなぞって、はなす' : 'W キーを押して、はなす';
+    const R = k === 'flat-pad' || k === 'vr-classic' ? '右スティックを上へたおして、もどす' : k === 'flat-touch' ? '画面の右がわを上へなぞって、はなす' : '↑ キーを押して、はなす';
+    const side = k === 'flat-pad' || k === 'vr-classic' ? 'スティックを横へたおすと、となりの列へ手が出ます' : k === 'flat-touch' ? '横へなぞると、となりの列へ手が出ます' : 'A・D（左手）と ←・→（右手）で、となりの列へ手が出ます';
     return [['1 / 5', '左手を上へのばそう', L], ['2 / 5', '次は右手を上へ', R], ['3 / 5', '左・右・左…と交互に登ろう', '3 回つづくとコンボで得点アップ（あと ' + Math.max(0, 4 - this.coach.n) + ' 手）'],
       ['4 / 5', '赤い帯の窓と「▼」の列はよけよう', side + '（あと ' + Math.max(0, 4 - this.coach.n) + ' 手）'], ['5 / 5', 'そのまま屋上まで登ろう！', '青い丸＝左手、オレンジの丸＝右手の行き先です'], ['OK!', 'できました！', 'あとは屋上まで']][step];
   }
   coachDraw() { const c = this.coach, el = $('#coach'); if (!c || !el) return; const t = this.coachText(c.step), key = c.step + ':' + c.n + ':' + this.controlKind(); if (key === c.key) return; c.key = key;
-    el.querySelector('i').textContent = t[0]; el.querySelector('b').textContent = t[1]; el.querySelector('span').textContent = t[2];
+    if (this.vr) this.vrCoach.drawCoach(t[0], t[1], t[2], c.step === 5); el.querySelector('i').textContent = t[0]; el.querySelector('b').textContent = t[1]; el.querySelector('span').textContent = t[2];
     if (c.shown !== c.step) { c.shown = c.step; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } }
   coachEvent(e) { const c = this.coach; if (!c || e.type !== 'grab') return; const was = c.step;
     if (c.step === 0 && e.side === 'L') c.step = 1; else if (c.step === 1 && e.side === 'R') c.step = 2;
@@ -610,14 +613,14 @@ class App {
     } catch (e) { this.vr = false; this.toast('VR を開始できませんでした: ' + (e.message || e), 6000); console.error(e); }
   }
   onXREnd() {
-    this.vr = false; this.rayLine.visible = false; this.vrPanel.mesh.visible = false;
+    this.vr = false; this.rayLine.visible = false; this.vrPanel.mesh.visible = false; this.vrCoach.mesh.visible = false;
     this.world.rig.position.set(0, 0, 0); this.world.camera.position.set(0, 2, 4); this.world.resize();
     if (this.screen === 'play') this.pause('VR を終了しました。通常 3D で続けるか、もう一度 VR を始められます。');
     this.audio.resume();
   }
   attachVRBits() {
     if (!this.world.fpHands) return;
-    this.world.stageRoot.add(this.hud.mesh);
+    this.world.stageRoot.add(this.hud.mesh); this.world.stageRoot.add(this.vrCoach.mesh);
   }
   positionRigForStart() {
     const g = this.game; if (!g) return;
@@ -668,6 +671,10 @@ class App {
       if (headW) this.hud.mesh.lookAt(headW);
       this.hud.draw({ height: Math.max(0, Math.floor(g.climber.body.y - 1.45)), score: g.run.score, lives: this.practice ? 9 : g.run.lives, combo: g.combo, label: g.def.ja });
     }
+    /* 練習の案内の板: 頭の右ななめ前にゆっくりついてくる（左手の甲の表示と重ならない側）（頭に固定しないので、視界をふさがず酔いにくい） */
+    const cm = this.vrCoach.mesh; cm.visible = !!(this.coach && this.screen === 'play' && headW && !this.vrMenuActive());
+    if (cm.visible) { const tx = headW.x + 0.5, ty = headW.y - 0.2, tz = headW.z - 0.72; if (!this.vrCoachOn) cm.position.set(tx, ty, tz); else { const k = 1 - Math.exp(-dt * 2.2); cm.position.x += (tx - cm.position.x) * k; cm.position.y += (ty - cm.position.y) * k; cm.position.z += (tz - cm.position.z) * k; } cm.lookAt(headW); }
+    this.vrCoachOn = cm.visible;
     // VR 内メニュー: 光線とトリガー
     const menu = this.vrMenuActive();
     this.vrPanel.mesh.visible = menu || (this.vrBanner && this.vrBanner.t > 0);

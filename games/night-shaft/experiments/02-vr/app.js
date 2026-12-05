@@ -805,6 +805,7 @@ function updateEnemies(dt, t) {
     m.z += ((nearCover ? -1.15 : 0) - m.z) * Math.min(1, dt * 3);
     const st = enemyAnimState(e, game, t);
     const kind = st.kind;
+    st.expr = kind === 'dead' || (e.hitT != null && e.hitT < 0.25) ? 'hurt' : e.state === 'alert' || e.state === 'windup' ? 'surprise' : 'normal'; // 顔の表情
     // 被弾ののけぞり・撃破の吹き飛び（見た目だけの移動。ゲームの位置は変えない）
     let ox = 0, oz = 0, oy = 0;
     if (m.kb && kind === 'dead') {

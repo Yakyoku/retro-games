@@ -342,7 +342,16 @@ export class Renderer3D {
         o.userData.frost.visible = g.freezeT > 0;
         if (g.freezeT > 0) return; // 止まっている間は動かない
         if (e.kind === 'patrol') o.userData.body.position.y = Math.abs(Math.sin(t * 14 + i)) * 0.03;
-        else { o.userData.spikes.rotation.y = t * 2.4; o.userData.spikes.rotation.x = t * 1.3; o.userData.body.position.y = Math.sin(t * 6 + i) * 0.05; }
+        else {
+          o.userData.spikes.rotation.y = t * 2.4; o.userData.spikes.rotation.x = t * 1.3; o.userData.body.position.y = Math.sin(t * 6 + i) * 0.05;
+          // 表情: 自機が 3 単位以内だと眉がつり上がり目を細めて震える（怒り顔）。ふだんはときどきまばたき
+          const dn = Math.min(Math.hypot(a.x - tmp.x, a.y - tmp.y), Math.hypot(b.x - tmp.x, b.y - tmp.y)), mad = dn < 3;
+          const blink = !mad && ((t + i * 1.3) % 2.9) < 0.12;
+          for (const br of o.userData.brows || []) { br.rotation.z = br.userData.sd * (mad ? 0.75 : 0.3); br.position.y = mad ? 0.575 : 0.6; }
+          for (const ey of o.userData.eyes || []) ey.scale.y = mad ? 0.6 : blink ? 0.12 : 1;
+          if (o.userData.frown) o.userData.frown.scale.set(mad ? 1.05 : 0.8, mad ? 1.05 : 0.8, 1);
+          if (mad) o.userData.body.position.x = Math.sin(t * 50 + i) * 0.02; else o.userData.body.position.x = 0;
+        }
       });
       for (const w of this.streams || []) w.userData.tex.offset.x = -(t * 1.6 / 1.2) % 1; // 流れる向きへ動かす
       // ばね草: 踏まれた直後は縮み、休みの間に揺れながら伸びる

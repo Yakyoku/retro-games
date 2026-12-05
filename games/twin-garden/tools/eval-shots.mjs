@@ -114,6 +114,12 @@ for (const [vw, vh, tag] of [[1280, 800, '2d']]) {
   await page.evaluate(() => { window.__app.pause(); document.querySelectorAll('.menu,.banner').forEach((e) => { e.style.visibility = 'hidden'; }); });
   await mushCam(false); await page.waitForTimeout(400); await shot(page, 'vr-02b-mush-calm');
   await mushCam(true); await page.waitForTimeout(400); await shot(page, 'vr-02c-mush-scared');
+  // イガ火（追跡型）の近接（ふだん → 自機が近いときの怒り顔）。6 面で、顔をカメラ（+z）へ向けて止める
+  await page.evaluate(() => { window.__app.resume(); window.__app.startGame('normal', 'arcade', 5); }); await page.waitForTimeout(1500);
+  await page.evaluate(() => { window.__app.pause(); document.querySelectorAll('.menu,.banner').forEach((e) => { e.style.visibility = 'hidden'; }); });
+  const burrCam = (near) => page.evaluate((near) => { const r3 = window.__r3, g = window.__app.game, s = r3.s, c = r3.garden.position; const e = g.enemies.find((q) => q.kind === 'chaser'); e.x = e.px = 12; e.y = e.py = 9; e.h = Math.PI / 2; for (const p of [g.red, g.blue]) { p.x = p.px = e.x + (p === g.red ? 1.8 : -1.8); p.y = p.py = e.y + (near ? 1.5 : 8); } const x = c.x, z = c.z; r3.camera.position.set(x, c.y + 0.04, z + 0.1); r3.camera.lookAt(x, c.y + 0.012, z); }, near);
+  await burrCam(false); await page.waitForTimeout(400); await shot(page, 'vr-02d-burr-calm');
+  await burrCam(true); await page.waitForTimeout(400); await shot(page, 'vr-02e-burr-mad');
   await page.evaluate(() => { document.querySelectorAll('.menu,.banner').forEach((e) => { e.style.visibility = ''; }); window.__app.resume(); });
   if (iw) {
     await page.evaluate(() => window.__app.pause()); await page.waitForTimeout(300);

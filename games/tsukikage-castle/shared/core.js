@@ -72,7 +72,7 @@ function resetAttempt(g, fresh) {
 
 function makePlayer(x, y) {
   return { x, y, px: x, py: y, vx: 0, vy: 0, face: 1, ground: true, onMover: -1, armor: true, inv: 0, crouch: false, climb: false, ladderX: 0,
-    fireCD: 0, throwT: 0, hurtT: 0, deadT: 0, coyote: 0, buffer: 0, state: 'idle', st: 0, landT: 0, turnT: 0, drop: 0, cause: '', w: P.w, h: P.hStand,
+    fireCD: 0, throwT: 0, stopT: 0, hurtT: 0, deadT: 0, coyote: 0, buffer: 0, state: 'idle', st: 0, landT: 0, turnT: 0, drop: 0, cause: '', w: P.w, h: P.hStand,
     walkPhase: 0, climbPhase: 0, armorT: 0, dir: 0, safe: { x, y } };
 }
 
@@ -242,7 +242,7 @@ function updateWorld(g, dying) {
 // ================================================================ プレイヤー
 function updatePlayer(g, inp, pr) {
   const p = g.player, dt = TICK, easy = g.diff.id === 'easy';
-  p.st += dt; p.inv = Math.max(0, p.inv - dt); p.fireCD -= dt; p.throwT = Math.max(0, p.throwT - dt); p.landT = Math.max(0, p.landT - dt);
+  p.st += dt; p.inv = Math.max(0, p.inv - dt); p.fireCD -= dt; p.throwT = Math.max(0, p.throwT - dt); p.stopT = Math.max(0, p.stopT - dt); p.landT = Math.max(0, p.landT - dt);
   p.turnT = Math.max(0, p.turnT - dt); p.drop = Math.max(0, p.drop - dt); p.armorT = Math.max(0, p.armorT - dt);
   const dir = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
   p.dir = dir;
@@ -305,7 +305,7 @@ function updatePlayer(g, inp, pr) {
     else if (p.crouch && canStand(g, p)) p.crouch = false; // 頭上が低ければ立ち上がらない
     p.h = p.crouch ? P.hCrouch : P.hStand;
     if (p.crouch) p.vx = 0;
-    else if (p.throwT > 0) p.vx = 0;          // 投げた瞬間は足を止める（当時の作品らしい重さ）
+    else if (p.stopT > 0) p.vx = 0;           // 投げた瞬間は足を止める（高難度 0.10 秒・易しいは止めない。振りの絵は throwT の 0.14 秒）
     else {
       if (dir && dir !== p.face) { p.face = dir; p.turnT = P.turnTime; }
       p.vx = dir * P.speed;
@@ -323,7 +323,7 @@ function updatePlayer(g, inp, pr) {
   // 攻撃（長押しで規定間隔の連射）
   if ((pr.attack || inp.attack) && p.fireCD <= 0) {
     if (dir && dir !== p.face && !p.ground) p.face = dir; // 空中で後ろへ投げられる（速度は変えない）
-    if (fire(g, p)) { p.fireCD = WEAPONS[g.weapon].interval; p.throwT = 0.14; }
+    if (fire(g, p)) { p.fireCD = WEAPONS[g.weapon].interval; p.throwT = 0.14; p.stopT = g.diff.throwStop ?? 0.1; }
   }
 
   // 重力と移動

@@ -243,3 +243,17 @@ test('沈む墓土: 乗っている間は沈み（最大 1.6）、降りると�
   for (let k = 0; k < 90; k++) step(g, {});
   assert.ok(Math.abs(m.cy - m.y) < 1e-6, '元の高さへ戻る');
 });
+
+test('投げた瞬間の足止め: 高難度は 0.10 秒だけ止まり、易しいは止まらない', () => {
+  for (const [diff, expectStop] of [['hard', true], ['easy', false]]) {
+    const g = toPlay(createGame({ difficulty: diff, noEnemies: true }));
+    run(g, { right: true }, 30);
+    step(g, { right: true, attack: true });
+    const x0 = g.player.x;
+    run(g, { right: true }, 3);
+    if (expectStop) assert.ok(Math.abs(g.player.x - x0) < 1e-6, `${diff} は止まる`);
+    else assert.ok(g.player.x - x0 > 0.05, `${diff} は歩き続ける`);
+    run(g, { right: true }, 8);
+    assert.ok(g.player.x - x0 > 0.1, `${diff} は 0.10 秒後に歩き出す`);
+  }
+});

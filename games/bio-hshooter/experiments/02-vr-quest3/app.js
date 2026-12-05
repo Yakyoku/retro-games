@@ -329,6 +329,6 @@ renderer.setAnimationLoop((now) => {
   drawHUD(game, fps);
   if (!inXR) camera.lookAt(anchor.position);
   renderer.render(scene, camera);
-  if (DEBUG && !inXR) $('hud2d').textContent = `FPS ${fps.toFixed(0)} calls ${renderer.info.render.calls} tris ${(renderer.info.render.triangles / 1000).toFixed(0)}k\n${game ? 'scroll ' + game.scrollX.toFixed(1) + ' e' + game.enemies.length + ' b' + game.ebullets.length + (game.opts.invincible ? ' INV' : '') : ''}\naudio ${audio.mode || '-'}`;
+  if (DEBUG && !inXR) $('hud2d').textContent = `FPS ${fps.toFixed(0)} calls ${renderer.info.render.calls} tris ${(renderer.info.render.triangles / 1000).toFixed(0)}k  ${world.q.name}\n${game ? 'scroll ' + game.scrollX.toFixed(1) + ' e' + game.enemies.length + ' b' + game.ebullets.length + (game.opts.invincible ? ' INV' : '') : ''}\naudio ${audio.mode || '-'}`;
 });
 window.__vb = { get game() { return game; }, world, renderer, audio, recenter, hints };

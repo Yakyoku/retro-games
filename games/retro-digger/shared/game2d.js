@@ -365,7 +365,8 @@ function updateEnemy(g, e, dt) {
       e.x = Math.max(0, Math.min(b.cols - 1, e.x)); e.y = Math.max(1, Math.min(b.rows - 1, e.y));
       if (Math.abs(dx) > Math.abs(dy)) e.face = dx < 0 ? 'left' : 'right';
       const c = Math.round(e.x), r = Math.round(e.y);
-      if (e.t > 1.0 && Math.abs(e.x - c) < 0.12 && Math.abs(e.y - r) < 0.12 && isOpen(b, c, r) && df[idx(b, c, r)] >= 0 && !rockAt(g, c, r)) {
+      // 実体に戻るのは、主人公から 2 マス以上離れた通路のセルだけ（すぐ隣で実体化してすぐ当たる、を防ぐ。3D の 1.6m と同じ考え）
+      if (e.t > 1.0 && Math.abs(e.x - c) < 0.12 && Math.abs(e.y - r) < 0.12 && isOpen(b, c, r) && df[idx(b, c, r)] >= 0 && !rockAt(g, c, r) && Math.abs(c - P.x) + Math.abs(r - P.y) >= 2) {
         e.x = c; e.y = r; snapEnemy(e); e.state = 'land'; e.t = 0; e.noPath = 0; e.ghostIn = g.rng.range(...TUNE2D.ghostEvery);
         emit(g, 'ghost-off', { enemy: e });
       }
@@ -421,7 +422,7 @@ function updateEnemy(g, e, dt) {
 function nearestReachable(g, e, df) {
   const b = g.board; let best = null, bd = 1e9;
   for (let r = 1; r < b.rows; r++) for (let c = 0; c < b.cols; c++) {
-    if (df[idx(b, c, r)] < 0) continue;
+    if (df[idx(b, c, r)] < 0 || Math.abs(c - g.player.x) + Math.abs(r - g.player.y) < 2) continue;
     const d = Math.hypot(c - e.x, r - e.y);
     if (d < bd) { bd = d; best = [c, r]; }
   }

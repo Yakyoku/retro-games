@@ -109,15 +109,16 @@ export class Audio {
 
   /** 同じ曲が鳴っていれば何もしない（二重再生しない）。restart=true で頭から */
   /** tempo: テンポの倍率（同じテーマの後半の面ほど少し速く） */
-  playSong(name, restart = false, fromBeat = 0, tempo = 1) {
+  /** delay: 何秒後に始めるか（拍の頭でつなぐため。前の曲はそこまで鳴らしてから止める） */
+  playSong(name, restart = false, fromBeat = 0, tempo = 1, delay = 0) {
     if (!this.ctx || !SONGS[name]) return;
     if (this.song && this.song.name === name && !restart) return;
-    this.stopSong();
+    this.stopSong(delay > 0 ? this.ctx.currentTime + delay : 0);
     const p = this.prep(name);
     const spb = 60 / (p.bpm * tempo);
     fromBeat = p.loop ? ((fromBeat % p.length) + p.length) % p.length : 0;
     const idx = p.tracks.map((tr) => { const i = tr.notes.findIndex((n) => n.t >= fromBeat - 1e-9); return i < 0 ? tr.notes.length : i; });
-    this.song = { name, p, spb, tempo, t0: this.ctx.currentTime + 0.06 - fromBeat * spb, idx, loopN: 0, nodes: [] };
+    this.song = { name, p, spb, tempo, t0: this.ctx.currentTime + 0.06 + delay - fromBeat * spb, idx, loopN: 0, nodes: [] };
     this.schedule();
   }
 
@@ -128,9 +129,9 @@ export class Audio {
     return { name: s.name, beat: Math.max(0, (this.ctx.currentTime - s.t0) / s.spb), tempo: s.tempo || 1 };
   }
 
-  stopSong() {
+  stopSong(at = 0) {
     if (!this.song) return;
-    const t = this.ctx.currentTime;
+    const t = Math.max(this.ctx.currentTime, at || 0);
     for (const n of this.song.nodes) { try { n.g.gain.cancelScheduledValues(t); n.g.gain.setTargetAtTime(0, t, 0.01); n.o.stop(t + 0.05); } catch (e) { /* 終わっている */ } }
     this.song = null;
   }
@@ -286,7 +287,14 @@ export function playEvents(audio, game, events) {
       case 'capture': audio.sfx(e.items.length ? 'capture' : 'empty', e.n || e.items.length); break;
       case 'plant': audio.sfx('plant'); break;
       case 'power': audio.sfx('power'); audio.playSong('power', true); break;
-      case 'powerEnd': audio.sfx('powerEnd'); audio.playSong(game.def.theme, true, 0, stageTempo(game)); break;
+      case 'powerEnd': {
+        audio.sfx('powerEnd');
+        // 強化の曲の次の拍の頭で通常の曲へつなぐ
+        const ps = audio.songPos();
+        const delay = ps && ps.name === 'power' ? (1 - (ps.beat % 1)) * (60 / (SONGS.power.bpm * (ps.tempo || 1))) : 0;
+        audio.playSong(game.def.theme, true, 0, stageTempo(game), delay);
+        break;
+      }
       case 'hint': audio.sfx('hint'); break;
       case 'chest': audio.sfx('chest'); break;
       case 'freeze': audio.sfx('freeze'); break;

@@ -16,8 +16,8 @@ export const PLAYER = {
 };
 
 export const DIFFICULTY = {
-  hard: { id: 'hard', label: '高難度', lives: 3, time: 180, extraCheckpoints: false, enemyRank: 1.0 },
-  easy: { id: 'easy', label: '易しい', lives: 5, time: 300, extraCheckpoints: true, enemyRank: 0.8 },
+  hard: { id: 'hard', label: '高難度', lives: 3, time: 180, extraCheckpoints: false, enemyRank: 1.0, throwStop: 0.10 },
+  easy: { id: 'easy', label: '易しい', lives: 5, time: 300, extraCheckpoints: true, enemyRank: 0.8, throwStop: 0 }, // throwStop: 投げた瞬間に足が止まる秒数
 };
 
 // 武器: speed u/s, range u, interval 秒, max 同時数, dmg, 軌道

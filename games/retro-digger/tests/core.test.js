@@ -305,3 +305,16 @@ test('2D: 斜め隣（角が触れるだけ）の敵ではミスにならない�
   Object.assign(e, { x: P.x + 0.3, y: P.y, tx: P.x + 0.3, ty: P.y }); step(g, { dir: null, pump: false });
   assert.equal(g.phase, 'miss');
 });
+
+test('2D: 土を通り抜けた敵は、主人公から 2 マス以上離れた所でしか実体に戻らない', () => {
+  for (let seed = 1; seed <= 6; seed++) {
+    const g = createGame2D({ difficulty: 'normal', stageIndex: 4, seed });
+    let minLand = 99;
+    for (let i = 0; i < 150 / RULES.tick; i++) {
+      g.player.guard = 99; step(g, { dir: ['left', 'down', 'right', 'up', null][((i / 90) | 0) % 5], pump: false });
+      for (const ev of g.events) if (ev.type === 'ghost-off') minLand = Math.min(minLand, Math.abs(ev.enemy.x - g.player.x) + Math.abs(ev.enemy.y - g.player.y));
+      if (g.phase !== 'play' && g.phase !== 'ready') break;
+    }
+    assert.ok(minLand >= 1.99, `seed ${seed}: ${minLand}`);
+  }
+});

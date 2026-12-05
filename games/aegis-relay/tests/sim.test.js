@@ -220,3 +220,12 @@ test('やさしい: 合体中の被弾は ARC が身代わり（残機は減ら�
     assert.equal(g.lives, easy ? lives : lives - 1); assert.equal(g.player.alive, easy);
   }
 });
+
+test('やさしい: ARC は自機のところまで来て、動かなくても合体する（標準は手前で待つ）', () => {
+  for (const easy of [true, false]) {
+    const g = createGame({ easy }); run(g, 60); g.waveIdx = 9999; g.enemies.length = 0; g.bullets.length = 0;
+    const p = g.player; g.partner = { x: p.x + 50, y: 120, px: p.x + 50, py: 120, t: 40, rise: 1 };
+    run(g, 400);
+    assert.equal(g.player.docked, easy);
+  }
+});

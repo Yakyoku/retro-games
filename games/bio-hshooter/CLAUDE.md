@@ -425,6 +425,7 @@ games/bio-hshooter/
 - 2026-12-05 23:25 自走 76 回目（ステージ構成・難易度 9 のまま）: bulwark は e.t ≥ 900（去るとき）に撃たない。第 2 面 coilworm 148 に spd 6。30 回通し 1.2 / 2.5→1.6 / 1.8 / 2.1→1.8（第 2 面のミスの山 40→6・190 台→0）
 - 2026-12-05 23:38 自走 77 回目（光と演出 9 のまま）: atmosphere.update で uUnder ×k（k = clamp(0.7/輝度(under.color), 1, 2)。第 1 面 (0.05,0.26,0.02) のまま・第 4 面 (0.33,0.04,0.53)・ボス戦 (0.53,0.02,0.26)）。sprites.js 形 5 の本体 0.18+1.25·lit → 0.07+0.66·lit（0.12+0.9 では 30→27 しか下がらなかった）。確認は eval で world.boomSmoke(x,y,2.6) を 4 つ置いて撮る
 - 2026-12-05 23:52 自走 78 回目（端末対応 9 のまま）: models.js に mergeStatic(group, skip)（直下の子を持たない Mesh を 材質・noOutline・renderOrder・visible ごとに mergeGeos）。buildPlayer で mergeStatic(body, flames)（輪郭線を付ける前）。mergeGeos: 添字あり・なしが混ざれば toNonIndexed、行列式が負の部品は三角形の 2・3 番目を入れ替え。注意: BufferGeometry の clone は userData を共有するので、印は userData に書かない（最初それで鏡でない翼まで裏返った）。測定は scratchpad stat.mjs（gallery の __gallery.model の部品の行列を 3 回比べる）、tests/merge.test.js
+- 2026-12-05 23:56 自走 79 回目（音楽・効果音 9 のまま）: sfx.js の shot に borrow: true、fm-core の playSfx で prio ≥ 5 または borrow なら曲の使っていない FM の声を借りる。tools/sfxvoices.mjs で shot の鳴らない 366→0・止められる 820→392、tests/sfxvoices.test.js に shot.drop = 0。波形（FMSynth を Node で 5 tick おきに鳴らす）: 発音の頭の段差 0.0003・本体の 1 サンプル差の最大 0.029・直前の残り 0.0034 → クリックは無い（5 tick おきだと 7・6 の枠を交互に使い、同じ声の鳴らし直しも起きない）
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

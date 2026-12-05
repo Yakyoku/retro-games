@@ -201,7 +201,9 @@ export function createSky(renderer, stage, board, clip, getOpts) {
   const evMesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), evMat); evMesh.renderOrder = -15; evMesh.frustumCulled = false; evMesh.visible = false; skyG.add(evMesh);
   const ev = { t: 0, life: 0, next: 3, mode: 0, from: new THREE.Vector3(), to: new THREE.Vector3() };
   const evR = rng(1234);
+  let evWarm = 4; // 最初の数フレームだけ見えない明るさで描き、描画プログラムを先に作っておく（プレイ中の最初の流れ星で引っかからないように）
   function farEvents(dt) {
+    if (evWarm > 0) { evWarm--; if (ev.life <= 0) { evMesh.visible = evWarm > 0; evMat.uniforms.uK.value = 0; evMesh.position.set(0, 1.2, -60); evMesh.scale.setScalar(0.01); } }
     ev.next -= dt;
     if (ev.life <= 0 && ev.next <= 0) {
       ev.mode = evR() < 0.6 ? 0 : 1; ev.t = 0; ev.life = ev.mode ? 0.9 : 0.7; ev.next = 5 + evR() * 7;

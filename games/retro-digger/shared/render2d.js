@@ -10,7 +10,7 @@ const SPR = 1.28; // キャラクターの描画倍率（当たり判定は変�
 export function createRenderer2D(canvas) {
   const ctx = canvas.getContext('2d');
   let W = 0, H = 0, S = 0, ox = 0, oy = 0, skyH = 0, dpr = 1;
-  let dirt = null, rim = null, inner = null, stampN = 0, boardRef = null, themeRef = null;
+  let dirt = null, rim = null, inner = null, lip = null, stampN = 0, boardRef = null, themeRef = null;
   const sparks = [];
 
   function layout(g) {
@@ -71,7 +71,38 @@ export function createRenderer2D(canvas) {
         else if (th.id === 'crystal') crystal(c, x, y, (0.12 + rnd() * 0.16) * S, rnd(), i);
         else lavaVein(c, x, y, S, rnd);
       }
+      // 層ごとの小物（大きめで数は少なく）: 土=化石（巻き貝・骨）と木の根、結晶=大きな結晶の束、火山=赤く光る熱い岩
+      const props = Math.max(1, Math.floor(w / S * 0.35));
+      for (let k = 0; k < props; k++) {
+        const x = S * 0.6 + rnd() * (w - S * 1.2), y = y0 + S * 0.4 + rnd() * (bh - S * 0.8), kind = rnd();
+        if (th.id === 'soil') { if (i === 0 && kind < 0.6) root(c, x, y0, S, rnd); else if (kind < 0.5) ammonite(c, x, y, S * (0.22 + rnd() * 0.1), shade(bands[i], 0.35), shade(bands[i], -0.35)); else bone(c, x, y, S * 0.35, rnd() * 3, shade(bands[i], 0.45)); }
+        else if (th.id === 'crystal') for (let q = 0; q < 3; q++) crystal(c, x + (q - 1) * S * 0.16, y + Math.abs(q - 1) * S * 0.08, (0.26 + rnd() * 0.12) * S, -0.3 + q * 0.3, (i + q) % 4);
+        else hotRock(c, x, y, S * (0.2 + rnd() * 0.12));
+      }
     }
+  }
+  function ammonite(c, x, y, r, light, dark) {
+    c.strokeStyle = dark; c.lineWidth = r * 0.18; c.lineCap = 'round'; c.beginPath();
+    for (let a = 0; a < 6 * Math.PI; a += 0.2) { const rr2 = r * (1 - a / (6.5 * Math.PI)); c.lineTo(x + Math.cos(a) * rr2, y + Math.sin(a) * rr2 * 0.85); }
+    c.stroke(); c.strokeStyle = light; c.lineWidth = r * 0.07; c.stroke();
+  }
+  function bone(c, x, y, L, a, col) {
+    c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = col; c.globalAlpha = 0.75;
+    c.fillRect(-L / 2, -L * 0.07, L, L * 0.14);
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) { c.beginPath(); c.arc(sx * L / 2, sy * L * 0.09, L * 0.1, 0, 7); c.fill(); }
+    c.restore(); c.globalAlpha = 1;
+  }
+  function root(c, x, y0, S, rnd) {
+    c.strokeStyle = 'rgba(70,40,18,0.55)'; c.lineCap = 'round';
+    let px = x, py = y0; c.lineWidth = S * 0.06; c.beginPath(); c.moveTo(px, py);
+    for (let k = 0; k < 6; k++) { px += (rnd() - 0.5) * S * 0.5; py += S * (0.2 + rnd() * 0.25); c.lineTo(px, py); c.lineWidth = Math.max(1, c.lineWidth * 0.85); }
+    c.stroke();
+  }
+  function hotRock(c, x, y, r) {
+    const g = c.createRadialGradient(x, y, r * 0.1, x, y, r * 1.6); g.addColorStop(0, 'rgba(255,150,60,0.45)'); g.addColorStop(1, 'rgba(255,90,30,0)');
+    c.fillStyle = g; c.beginPath(); c.arc(x, y, r * 1.6, 0, 7); c.fill();
+    c.fillStyle = '#3a2420'; c.beginPath(); c.ellipse(x, y, r, r * 0.75, 0.4, 0, 7); c.fill();
+    c.strokeStyle = '#ff9a3a'; c.lineWidth = r * 0.12; c.beginPath(); c.moveTo(x - r * 0.5, y); c.lineTo(x, y + r * 0.2); c.lineTo(x + r * 0.4, y - r * 0.2); c.stroke();
   }
   function pebble(c, x, y, r, dark, light) {
     c.fillStyle = dark; c.beginPath(); c.ellipse(x, y, r, r * 0.72, 0.3, 0, 7); c.fill();
@@ -96,19 +127,21 @@ export function createRenderer2D(canvas) {
   function rebuildTunnels(g) {
     const b = g.board;
     const w = b.cols * S, h = (b.rows - 0.5) * S;
-    rim = mk(w, h); inner = mk(w, h); stampN = 0; boardRef = b;
+    rim = mk(w, h); inner = mk(w, h); lip = mk(w, h); stampN = 0; boardRef = b;
     addStamps(g);
   }
   function addStamps(g) {
     const b = g.board;
     if (b !== boardRef) { rebuildTunnels(g); return; }
-    const rc = rim.getContext('2d'), ic = inner.getContext('2d');
+    const rc = rim.getContext('2d'), ic = inner.getContext('2d'), lc = lip.getContext('2d');
+    lc.fillStyle = shade(themeRef.bands[0], 0.25);
     const th = themeRef;
     rc.fillStyle = shade(th.bands[3], -0.45);
     const tw = 0.86 * S, rw = 0.98 * S;
     for (; stampN < b.stamps.length; stampN++) {
       const [x, y] = b.stamps[stampN];
       const cx = (x + 0.5) * S, cy = (y + 0.5 - 0.5) * S; // inner/rim の原点は 1 行目の上端の半セル上
+      rr(lc, cx - rw / 2, cy - rw / 2 + S * 0.06, rw, rw, rw * 0.42); lc.fill(); // 下の縁に光（別の層なので暗い縁に上書きされない）
       rr(rc, cx - rw / 2, cy - rw / 2, rw, rw, rw * 0.42); rc.fill();
       ic.fillStyle = th.tunnel; rr(ic, cx - tw / 2, cy - tw / 2, tw, tw, tw * 0.4); ic.fill();
     }
@@ -137,6 +170,7 @@ export function createRenderer2D(canvas) {
     ctx.translate(Math.round(shx), Math.round(shy));
     // 土
     ctx.drawImage(dirt, ox, oy + skyH + S);
+    ctx.drawImage(lip, ox, oy + skyH + S * 0.5);
     ctx.drawImage(rim, ox, oy + skyH + S * 0.5);
     ctx.drawImage(inner, ox, oy + skyH + S * 0.5);
     // 枠

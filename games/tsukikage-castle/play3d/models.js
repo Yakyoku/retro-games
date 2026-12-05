@@ -3,7 +3,7 @@
 // 座標: 1u = 1 タイル。足元が原点、+x が向いている方向、+y 上、+z 手前（カメラ側）。
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { knightPose, BONES, enemyAnim } from '../shared/anim.js';
+import { knightPose, BONES, enemyAnim, ANTIC } from '../shared/anim.js';
 
 const V = (x, y) => new THREE.Vector2(x, y);
 const TAU = Math.PI * 2;
@@ -506,6 +506,8 @@ export function buildEnemy(type) { const g = E[type](); g.traverse((o) => { if (
 export function poseEnemy(g, e, time) {
   const q = g.userData.q, A = enemyAnim(e, time);
   g.position.x += A.shake;
+  // 溜めの沈み込みと攻撃の出だしの伸び（ローカルの x が向いている方向）
+  g.scale.set(1 + 0.05 * A.antic + 0.32 * A.smear, 1 - 0.07 * A.antic - 0.1 * A.smear, 1);
   const s = Math.sin(A.walk * 1.5);
   switch (e.type) {
     case 'ghoul': {
@@ -517,7 +519,7 @@ export function poseEnemy(g, e, time) {
     }
     case 'skeleton': {
       const walk = e.st === 'walk' ? s : 0; q.legs.forEach((l, i) => (l.rotation.z = (i ? 1 : -1) * walk * 0.5));
-      const raise = e.st === 'windup' ? Math.min(1, e.t / 0.4) : e.st === 'recover' ? Math.max(0, 1 - e.t * 4) : 0;
+      const raise = e.st === 'windup' ? Math.min(ANTIC, ANTIC * e.t / 0.4) : e.st === 'recover' ? Math.max(0, 1 - e.t * 4) : 0;
       q.arm.rotation.z = -0.3 + raise * 2.8; q.held.visible = raise > 0.2;
       q.head.rotation.z = Math.sin(time * 3 + e.phase) * 0.08; if (q.jaw) q.jaw.rotation.z = -Math.max(0, Math.sin(time * 9 + e.phase)) * 0.25 - raise * 0.3;
       break;
@@ -531,7 +533,7 @@ export function poseEnemy(g, e, time) {
     }
     case 'beast': {
       const ch = e.st === 'charge', wind = e.st === 'windup';
-      q.body.position.y = 0.62 - (wind ? 0.16 * Math.min(1, e.t * 3) : 0);
+      q.body.position.y = 0.62 - (wind ? 0.16 * ANTIC * Math.min(1, e.t * 3) : 0);
       q.legs.forEach((l, i) => (l.rotation.z = ch ? Math.sin(time * 26 + i * 1.6) * 0.9 : wind && i >= 2 ? Math.sin(time * 18) * 0.5 : Math.sin(A.walk * 2 + i * 1.6) * 0.25));
       q.head.rotation.z = wind ? 0.25 : ch ? -0.15 : 0;
       q.eyes.forEach((m) => (m.material = wind || ch ? MAT.eyeRed : MAT.eyeGlow));
@@ -555,7 +557,7 @@ export function poseEnemy(g, e, time) {
     case 'brute': {
       const wind = e.st === 'windup' ? Math.min(1, e.t / 0.6) : 0, smash = e.st === 'smash', rec = e.st === 'recover';
       const walk = e.st === 'walk' ? s : 0; q.legs.forEach((l, i) => (l.rotation.z = (i ? 1 : -1) * walk * 0.3));
-      q.arm.rotation.z = smash ? 2.2 : wind ? -2.0 * wind - 0.4 : rec ? 2.2 - Math.min(1, e.t) * 1.6 : 0.5;
+      q.arm.rotation.z = smash ? 2.2 : wind ? -2.0 * ANTIC * wind - 0.4 : rec ? 2.2 - Math.min(1, e.t) * 1.6 : 0.5;
       q.body.rotation.z = smash ? -0.25 : wind ? 0.15 * wind : 0;
       break;
     }

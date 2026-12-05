@@ -109,9 +109,16 @@ export function knightJoints(P, face) {
 }
 
 // 敵の共通の動きの値（予備動作の強さ・攻撃の瞬間・被弾の揺れ・歩調）
+// 敵の予備動作の誇張（1.3 倍）と、攻撃の出だしの「スミア」（体が進む向きへ伸びた形・残像）
+export const ANTIC = 1.3;
+export const STRIKE = { skeleton: 'recover', imp: 'dive', beast: 'charge', caster: 'after', hopper: 'leap', brute: 'smash' }; // 攻撃が出る瞬間の状態
+export const SMEAR_T = 0.06;
 export function enemyAnim(e, time) {
   const wind = e.st === 'windup' || e.st === 'warn' || e.st === 'cast' || e.st === 'bubble' || e.st === 'chargeWind' || e.st === 'slamWind';
+  const w = wind ? Math.min(1, e.t / 0.5) : 0;
   return {
+    antic: wind && !e.dead ? ANTIC * w * w * (3 - 2 * w) : 0,                              // 溜めの沈み込み（0〜1.3）
+    smear: !e.dead && STRIKE[e.type] === e.st && e.t < SMEAR_T ? 1 - e.t / SMEAR_T : 0,  // 攻撃の出だし（1→0）
     wind: wind ? Math.min(1, e.t / 0.5) : 0,
     shake: wind ? Math.sin(time * 60) * 0.03 * Math.min(1, e.t / 0.3) : 0,
     flash: e.hitT > 0 ? e.hitT / 0.12 : 0,

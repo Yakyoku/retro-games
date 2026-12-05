@@ -215,7 +215,7 @@ function debugLine() {
     `\n形 ${m.geometries} テクスチャ ${m.textures} プログラム ${info.programs?.length ?? '?'}  準備 ${world.stats.warmMs.toFixed(0)}ms 地形 ${world.stats.buildMs.toFixed(0)}ms`;
 }
 window.__stats = () => ({ ...stats, calls: sceneCalls, tris: sceneTris, allCalls: renderer.info.render.calls, buf: [renderer.getContext().drawingBufferWidth, renderer.getContext().drawingBufferHeight], xr: renderer.xr.isPresenting, post: usePost(), mem: world.memory(), programs: renderer.info.programs?.length, world: { ...world.stats }, jobs: world.jobs.pending });
-window.__world = world; window.__cam = { base: camBase, center: camCenter }; // 自動検証用（カメラを寄せて細部を確かめる）
+window.__renderer3 = renderer; window.__world = world; window.__cam = { base: camBase, center: camCenter }; // 自動検証用（カメラを寄せて細部を確かめる）
 document.fonts.load("800 16px 'AR Sans'").finally(() => layout());
 // 自動検証用（VR の開始・終了をスクリプトから呼ぶ）
 window.__xr = { start: () => startXR(), end: () => renderer.xr.getSession()?.end(), get rate() { return renderer.xr.getSession()?.frameRate; }, get presenting() { return renderer.xr.isPresenting; } };

@@ -252,6 +252,21 @@ export function makeBloom() {
   halo.position.y = 0.02; g.add(halo); g.userData.halo = halo;
   return g;
 }
+/** ばね草（オリジナル）: 若草色のつる巻きばねと双葉。userData.coil を縦に縮めて使う */
+export function makeSpring() {
+  const g = new THREE.Group();
+  const pts = []; for (let i = 0; i <= 60; i++) { const u = i / 60, a = u * TAU * 3.5; pts.push(new THREE.Vector3(Math.cos(a) * 0.16, 0.04 + u * 0.5, Math.sin(a) * 0.16)); }
+  const green = std({ color: 0x9fe05a, emissive: 0x2a4a10, roughness: 0.5 });
+  const coil = new THREE.Group(); g.add(coil);
+  const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 120, 0.035, 8), green); tube.castShadow = true; coil.add(tube);
+  const top = new THREE.Group(); top.position.y = 0.56; coil.add(top);
+  const leafM = std({ color: 0xc8f57a, roughness: 0.5, side: THREE.DoubleSide });
+  for (const sd of [-1, 1]) { const l = new THREE.Mesh(sphere(0.12, 12, 8), leafM); l.scale.set(1.5, 0.35, 0.8); l.position.set(sd * 0.15, 0.02, 0); l.rotation.z = sd * 0.4; top.add(l); }
+  const bud = new THREE.Mesh(sphere(0.06, 12, 8), std({ color: 0xffe27a, emissive: 0x806000, roughness: 0.4 })); bud.position.y = 0.05; top.add(bud);
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, 0.06, 20), std({ color: 0x5c8f2e, roughness: 0.8 })); base.position.y = 0.03; base.receiveShadow = true; g.add(base);
+  g.userData.coil = coil;
+  return g;
+}
 /** 止まっている敵を包む氷の膜 */
 export function makeFrost() {
   const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.55, 1), std({ color: 0xbfe3ff, emissive: 0x335577, transparent: true, opacity: 0.35, roughness: 0.1, flatShading: true, depthWrite: false }));

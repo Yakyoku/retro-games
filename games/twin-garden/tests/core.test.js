@@ -429,3 +429,22 @@ test('流れ: 5〜8 面にあり、流れの中では入力なしでも流れの
   idle(g, 60);
   assert.ok(Math.abs(g.red.x - (sx + 1.6)) < 1e-6, `流れで 1 秒に 1.6 単位運ばれていない: ${g.red.x - sx}`);
 });
+
+test('ばね草: 4 面にだけあり、踏むと進む向きへ約 2 単位跳ねる・同じ草は 1 秒休む', () => {
+  for (const st of STAGES) assert.equal(st.spring.length, st.number === 4 ? 2 : 0, `${st.number}面`);
+  const g = playing({ difficulty: 'normal', startStage: 3 });
+  g.enemies.forEach((e) => { e.alive = false; });
+  const sp = g.springs[0];
+  g.red.x = g.red.px = sp.x - 1.5; g.red.y = g.red.py = sp.y;
+  const x0 = g.red.x, ev = [];
+  for (let i = 0; i < 60; i++) { g.step({ r: P(1, 0), b: P(0, 0) }); ev.push(...g.events); }
+  const n = ev.filter((e) => e.type === 'spring').length;
+  assert.equal(n, 1, 'ばね草の合図が 1 回でない');
+  const extra = g.red.x - x0 - C.playerSpeed;
+  assert.ok(Math.abs(extra - C.springSpeed * Math.round(C.springSec * 60) / 60) < 1e-6, `跳ねた分: ${extra}`);
+  // 戻ってすぐ踏んでも休み中は跳ねない
+  g.red.x = g.red.px = sp.x - 0.3; g.red.y = g.red.py = sp.y;
+  sp.cool = 30; const ev2 = [];
+  for (let i = 0; i < 5; i++) { g.step({ r: P(1, 0), b: P(0, 0) }); ev2.push(...g.events); }
+  assert.equal(ev2.filter((e) => e.type === 'spring').length, 0);
+});

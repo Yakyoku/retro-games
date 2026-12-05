@@ -84,6 +84,7 @@ export class Renderer2D {
       else if (e.type === 'plant') { const p = g.plants[e.id]; this.pops.push({ x: p.x, y: p.y - 0.4, text: `+${e.heal}`, sub: 'エネルギー', t: 0, color: '#aaffaa' }); }
       else if (e.type === 'gemsOut') this.burst(g.chest.x, g.chest.y, '#fff6b0', 50);
       else if (e.type === 'freeze') { const b = g.blooms[e.id]; this.burst(b.x, b.y, '#bfe3ff', 40); this.pops.push({ x: b.x, y: b.y - 0.4, text: 'ストップ！', sub: '3びょう', t: 0, color: '#bfe3ff' }); this.fx.push({ kind: 'flash', t: 0, life: 0.5, color: 'rgba(150,210,255,' }); }
+      else if (e.type === 'spring') { const s = g.springs[e.id]; this.burst(s.x, s.y, '#c8f57a', 16); this.pops.push({ x: s.x, y: s.y - 0.5, text: 'ぴょん！', sub: '', t: 0, color: '#d9ff9a' }); }
       else if (e.type === 'bonusHit') { this.burst(e.x, e.y, '#fff6b0', 40); this.pops.push({ x: e.x, y: e.y, text: `+${e.points}`, sub: '', t: 0 }); }
       else if (e.type === 'clear') {
         this.fx.push({ kind: 'flash', t: 0, life: 0.8, color: 'rgba(255,255,220,' });
@@ -122,6 +123,7 @@ export class Renderer2D {
     // 植物
     for (const p of g.plants) this.drawPlant(ctx, p, t);
     for (const b of g.blooms || []) this.drawBloom(ctx, b, t);
+    for (const s of g.springs || []) this.drawSpring(ctx, s, t);
     for (const st of g.streams || []) this.drawStream(ctx, st, t);
     // ボーナスの目印
     if (g.kind === 'bonus') this.drawBonus(ctx, g, t);
@@ -170,8 +172,11 @@ export class Renderer2D {
     const power = g.powerT > 0;
     this.mood.happy = Math.max(0, this.mood.happy - dt);
     const face = g.phase === 'miss' || g.phase === 'gameover' ? 'hurt' : this.mood.happy > 0 || g.phase === 'clear' || g.phase === 'complete' ? 'happy' : power ? 'happy' : 'normal';
-    this.drawRed(ctx, red, g.red, t, power, blink && face !== 'hurt', face);
-    this.drawBlue(ctx, blue, g.blue, t, power, blink && face !== 'hurt', face);
+    // ばね草で跳ねている間は体を弧の形に持ち上げる（影は地面に残す。見た目だけ）
+    const lift = (k) => { const h = g.hops && g.hops[k]; return h && h.t > 0 ? Math.sin(Math.PI * (1 - h.t / Math.round(C.springSec * 60))) * 0.7 : 0; };
+    this._lift = lift(0); this.drawRed(ctx, red, g.red, t, power, blink && face !== 'hurt', face);
+    this._lift = lift(1); this.drawBlue(ctx, blue, g.blue, t, power, blink && face !== 'hurt', face);
+    this._lift = 0;
     if (g.phase === 'play' || g.phase === 'bonus') this.drawClosePreview(ctx, g, red, blue, t); // 自機の上に重ねて見えるように
     if (g.def.lesson && g.def.index === 0 && g.phase === 'play') this.drawLessonGuide(ctx, g, red, blue, t);
     // テーマの生き物（飾り。判定には関わらない）: 月夜は蛍、春は蝶
@@ -369,6 +374,7 @@ export class Renderer2D {
     ctx.save(); ctx.translate(p.x, p.y);
     ctx.scale(1.15, 1.15); // 自機を少し大きく（判定の半径は変えない）
     ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(0.08, 0.3, 0.38, 0.17, 0, 0, TAU); ctx.fill();
+    if (this._lift) ctx.translate(0, -this._lift);
     if (power) { const a = 0.4 + 0.25 * Math.sin(t * 12); ctx.fillStyle = `rgba(255,220,110,${a})`; ctx.beginPath(); ctx.arc(0, bob, 0.68, 0, TAU); ctx.fill(); }
     if (blink) ctx.globalAlpha = 0.35;
     ctx.translate(0, bob - 0.05);
@@ -552,6 +558,25 @@ export class Renderer2D {
       ctx.fillStyle = '#fff6c8'; ctx.beginPath(); ctx.arc(0, 0, 0.085, 0, TAU); ctx.fill();
       ctx.fillStyle = '#9fd4ff'; ctx.beginPath(); ctx.arc(0.035, -0.02, 0.07, 0, TAU); ctx.fill(); // 三日月の芯
     }
+    ctx.restore();
+  }
+
+  // ばね草（この作品のオリジナル）: くるくる巻いた若草色のばねに双葉。踏まれると縮んで伸びる
+  drawSpring(ctx, s, t) {
+    const used = s.cool > 0 ? s.cool / Math.round(C.springCoolSec * 60) : 0; // 1 → 0
+    const k = used > 0.75 ? 0.45 : used > 0 ? 1 + Math.sin(used * 30) * 0.18 * used : 1 + Math.sin(t * 2.4 + s.id) * 0.04;
+    ctx.save(); ctx.translate(s.x, s.y);
+    ctx.fillStyle = 'rgba(40,70,20,0.35)'; ctx.beginPath(); ctx.ellipse(0, 0.12, 0.42, 0.17, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#5c8f2e'; ctx.beginPath(); ctx.ellipse(0, 0.1, 0.32, 0.12, 0, 0, TAU); ctx.fill();
+    ctx.strokeStyle = '#9fe05a'; ctx.lineWidth = 0.075; ctx.lineCap = 'round';
+    const top = -0.62 * k;
+    ctx.beginPath();
+    for (let i = 0; i <= 40; i++) { const u = i / 40, y = 0.08 + (top - 0.08) * u, x = Math.sin(u * TAU * 3) * 0.17; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
+    ctx.stroke();
+    ctx.translate(0, top);
+    ctx.fillStyle = '#c8f57a';
+    for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sd * 0.17, -0.05, 0.19, 0.09, sd * -0.5, 0, TAU); ctx.fill(); }
+    ctx.fillStyle = '#ffe27a'; ctx.beginPath(); ctx.arc(0, -0.03, 0.06, 0, TAU); ctx.fill();
     ctx.restore();
   }
 

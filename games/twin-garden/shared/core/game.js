@@ -73,6 +73,9 @@ export class Game {
     this.blooms = (def.bloom || []).map((p, id) => ({ id, x: p.x, y: p.y, alive: true, t: 0 }));
     this.freezeT = 0;
     this.streams = def.stream || [];
+    // ばね草（4 面）: 踏むと進む向きへ跳ねる（0.35 秒、約 2 単位）。同じ草は 1 秒休む
+    this.springs = (def.spring || []).map((p, id) => ({ id, x: p.x, y: p.y, cool: 0 }));
+    this.hops = [{ t: 0, dx: 0, dy: 0 }, { t: 0, dx: 0, dy: 0 }];
     this.treasure = def.treasure ? { x: def.treasure.x, y: def.treasure.y, found: false } : null;
     this.chest = null;
     this.gems = [];
@@ -100,7 +103,7 @@ export class Game {
     this.blue = mover({ x: 15, y: 16.6 });
     this.enemies = [];
     this.plants = [];
-    this.blooms = []; this.freezeT = 0; this.streams = [];
+    this.blooms = []; this.freezeT = 0; this.streams = []; this.springs = []; this.hops = [{ t: 0, dx: 0, dy: 0 }, { t: 0, dx: 0, dy: 0 }];
     this.treasure = null; this.chest = null; this.gems = []; this.gemsGot = 0;
     this.mush = [];
     if (type === 'memory') {
@@ -262,6 +265,16 @@ export class Game {
     // 夕暮れの池の流れ（5〜8 面）: 流れの中にいると、入力に加えて流れの向きへ運ばれる
     let fx = 0, fy = 0;
     for (const st of this.streams || []) if (p.x >= st.x && p.x <= st.x + st.w && p.y >= st.y && p.y <= st.y + st.h) { fx += st.dx * C.streamSpeed * DT; fy += st.dy * C.streamSpeed * DT; }
+    const hop = this.hops ? this.hops[isRed ? 0 : 1] : null;
+    if (hop) {
+      if (hop.t === 0 && (vx || vy)) for (const sp of this.springs) {
+        if (sp.cool === 0 && (p.x - sp.x) ** 2 + (p.y - sp.y) ** 2 < C.springRadius ** 2) {
+          const l2 = Math.hypot(vx, vy); hop.t = sec(C.springSec); hop.dx = vx / l2; hop.dy = vy / l2; sp.cool = sec(C.springCoolSec);
+          this.emit('spring', { id: sp.id, red: isRed }); break;
+        }
+      }
+      if (hop.t > 0) { hop.t--; fx += hop.dx * C.springSpeed * DT; fy += hop.dy * C.springSpeed * DT; }
+    }
     p.x = clamp(p.x + vx * s + fx, R, BOARD.w - R);
     p.y = clamp(p.y + vy * s + fy, R, BOARD.h - R);
     if (p.x === p0.x && p.y === p0.y) return;
@@ -334,6 +347,7 @@ export class Game {
   }
 
   growPlants() {
+    for (const sp of this.springs || []) if (sp.cool > 0) sp.cool--;
     for (const b of this.blooms) if (!b.alive && ++b.t >= sec(C.bloomRegrowSec)) { b.alive = true; b.t = 0; this.emit('bloom', { id: b.id }); }
     for (const p of this.plants) {
       if (p.grow >= 2) continue;
@@ -468,6 +482,8 @@ export class Game {
     for (const p of this.plants) parts.push(p.grow, p.t);
     for (const b of this.blooms) parts.push(b.alive ? 1 : 0, b.t);
     parts.push(this.freezeT);
+    for (const sp of this.springs || []) parts.push(sp.cool);
+    for (const h of this.hops || []) parts.push(h.t);
     return fnv(parts.join(','));
   }
 

@@ -97,3 +97,28 @@ test('ゲームパッドの表記は機種に合わせる・デッドゾーン',
   assert.deepEqual(deadzone(0.1, 0.1), [0, 0]);
   assert.ok(deadzone(1, 0)[0] >= 0.99);
 });
+
+test('キーの割り当てを変えるとそのキーでジャンプ・道具が出て、元のキーは効かない', () => {
+  const t = new FakeTarget(); const inp = new Input(t);
+  inp.setKeys({ jump: 'KeyZ', act: 'KeyX' });
+  t.fire('keydown', { code: 'KeyZ' }); assert.equal(inp.poll().pressed.jump, true); t.fire('keyup', { code: 'KeyZ' }); inp.poll();
+  t.fire('keydown', { code: 'KeyX' }); assert.equal(inp.poll().pressed.act, true); t.fire('keyup', { code: 'KeyX' }); inp.poll();
+  t.fire('keydown', { code: 'KeyF' }); assert.equal(inp.poll().pressed.act, false);
+});
+
+test('振動は対応するゲームパッドにだけ送り、XR 中は送らない', () => {
+  const calls = [];
+  const pad = { connected: true, mapping: 'standard', axes: [0, 0], buttons: [], vibrationActuator: { playEffect: (type, o) => { calls.push([type, o.duration]); return Promise.resolve(); } } };
+  const old = globalThis.navigator; Object.defineProperty(globalThis, 'navigator', { value: { getGamepads: () => [pad, null, { connected: true, mapping: 'standard', axes: [], buttons: [] }] }, configurable: true });
+  try {
+    const inp = new Input(new FakeTarget());
+    assert.equal(inp.rumble(1, 1, 200), 1); assert.deepEqual(calls[0], ['dual-rumble', 200]);
+    inp.suppressPads = true; assert.equal(inp.rumble(), 0);
+  } finally { Object.defineProperty(globalThis, 'navigator', { value: old, configurable: true }); }
+});
+
+test('キーの設定が壊れていたら既定へ、ジャンプと道具が同じキーにならない', () => {
+  const { data } = sanitize({ version: 1, settings: { keyJump: 'KeyK', keyAct: 'KeyK' } });
+  assert.notEqual(data.settings.keyJump, data.settings.keyAct);
+  assert.equal(sanitize({ version: 1, settings: { keyJump: 'KeyQ' } }).data.settings.keyJump, 'Space');
+});

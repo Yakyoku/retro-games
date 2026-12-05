@@ -53,7 +53,20 @@ export class Input {
     this.blockUntilRelease = true;
     if (this.touch && this.touch.releaseAll) this.touch.releaseAll();
   }
-  key(name) { return (KEYMAP[name] || []).some((k) => this.keys.has(k) || this.tapped.has(k)); }
+  key(name) { const m = (this.map && this.map[name]) || KEYMAP[name] || []; return m.some((k) => this.keys.has(k) || this.tapped.has(k)); }
+  // キーの割り当てを変える（ジャンプ・道具）。移動とポーズは固定
+  setKeys({ jump, act } = {}) { this.map = { ...KEYMAP, jump: [jump || 'Space'], act: [act || 'KeyF'] }; }
+  // 振動（対応するゲームパッドだけ。強さ 0〜1・ミリ秒）
+  rumble(strong = 0.5, weak = 0.5, ms = 80) {
+    if (this.suppressPads || typeof navigator === 'undefined' || !navigator.getGamepads) return 0;
+    let n = 0;
+    for (const p of navigator.getGamepads()) {
+      if (!p || !p.connected || p.mapping === 'xr-standard') continue;
+      const v = p.vibrationActuator;
+      if (v && v.playEffect) { v.playEffect('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak }).catch(() => {}); n++; }
+    }
+    return n;
+  }
   readPads() {
     const o = { x: 0, y: 0 };
     if (this.suppressPads || typeof navigator === 'undefined' || !navigator.getGamepads) return o;

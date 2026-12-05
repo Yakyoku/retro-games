@@ -30,6 +30,7 @@ const audio = new GameAudio();
 const input = new Input();
 const touch = new Touch();
 input.touch = touch;
+input.setKeys({ jump: S.keyJump, act: S.keyAct });
 const frameClock = makeFrameClock();
 
 loadMsg('描画を準備しています…', 0.2);
@@ -276,7 +277,7 @@ function helpPanel(back) {
   const html = `
   <table>
   <tr><th>目的</th><td>樽や危険をかわし、はしごで上へ。1〜3 面は最上段の足場に着けばクリア。4 面は装置 ①〜④ を順に解除してミナを救出。</td></tr>
-  <tr><th>キーボード</th><td><kbd>←</kbd><kbd>→</kbd>/<kbd>A</kbd><kbd>D</kbd> 移動　<kbd>↑</kbd><kbd>↓</kbd>/<kbd>W</kbd><kbd>S</kbd> はしご　<kbd>Space</kbd> ジャンプ　<kbd>F</kbd> 道具・装置　<kbd>Esc</kbd> ポーズ</td></tr>
+  <tr><th>キーボード</th><td><kbd>←</kbd><kbd>→</kbd>/<kbd>A</kbd><kbd>D</kbd> 移動　<kbd>↑</kbd><kbd>↓</kbd>/<kbd>W</kbd><kbd>S</kbd> はしご　<kbd>${({ Space: 'Space', KeyZ: 'Z', KeyJ: 'J', KeyK: 'K' })[S.keyJump]}</kbd> ジャンプ　<kbd>${({ KeyF: 'F', KeyX: 'X', KeyK: 'K', KeyL: 'L' })[S.keyAct]}</kbd> 道具・装置　<kbd>Esc</kbd> ポーズ</td></tr>
   <tr><th>ゲームパッド</th><td>左スティック／十字キー 移動・昇降　${pl.south} ジャンプ　${pl.west} 道具・装置　${pl.start} ポーズ　${pl.east} もどる<br><small>（接続中: ${input.padConnected ? pl.family : 'なし'}）</small></td></tr>
   <tr><th>タッチ</th><td>左のスティックで移動・昇降、右の大きいボタンでジャンプ、小さいボタンで道具・装置。右上 Ⅱ でポーズ</td></tr>
   <tr><th>Quest</th><td>左スティック 移動　右スティック左右 30° 回転　右 A ジャンプ　はしごの前でグリップ つかむ／もう一度で離す　つかんで左スティック上下 昇降　右トリガー 道具・装置・決定　右 B ポーズ<br>俯瞰の模型: 左スティック左右で移動・上下で昇降、右スティックで模型を回して見る</td></tr>
@@ -293,6 +294,9 @@ function settingsPanel(back, sel = 0) {
   const items = [
     vol('volMaster', '全体の音量'), vol('volMusic', '曲'), vol('volSfx', '効果音'), vol('volAmbient', '工事現場の環境音'),
     cyc('ambient', '環境音', [true, false], ['あり', 'なし'], () => { applyVolumes(); audio.ambient(S.ambient && screenName === 'play'); }),
+    { label: 'ジャンプのキー', value: () => ({ Space: 'Space', KeyZ: 'Z', KeyJ: 'J', KeyK: 'K' }[S.keyJump]), lr: (d) => { const o = ['Space', 'KeyZ', 'KeyJ', 'KeyK'].filter((k) => k !== S.keyAct); save.setSetting('keyJump', o[(o.indexOf(S.keyJump) + d + o.length) % o.length]); input.setKeys({ jump: S.keyJump, act: S.keyAct }); } },
+    { label: '道具・装置のキー', value: () => ({ KeyF: 'F', KeyX: 'X', KeyK: 'K', KeyL: 'L' }[S.keyAct]), lr: (d) => { const o = ['KeyF', 'KeyX', 'KeyK', 'KeyL'].filter((k) => k !== S.keyJump); save.setSetting('keyAct', o[(o.indexOf(S.keyAct) + d + o.length) % o.length]); input.setKeys({ jump: S.keyJump, act: S.keyAct }); } },
+    cyc('rumble', 'ゲームパッドの振動', [true, false], ['あり', 'なし']),
     cyc('touchSize', 'タッチのボタンの大きさ', ['s', 'm', 'l'], ['小', '中', '大'], applyTouch),
     cyc('touchSwap', 'タッチの左右', [false, true], ['左で移動・右でジャンプ', '左でジャンプ・右で移動'], applyTouch),
     cyc('camera2d', '2D のカメラ', ['follow', 'all'], ['主人公を追う（大きく）', '面の全体'], () => fitCamera()),
@@ -306,7 +310,7 @@ function settingsPanel(back, sel = 0) {
     cyc('vrRefresh', 'VR のリフレッシュレート', [72, 90], ['72Hz', '90Hz'], () => vr.applySettings()),
     cyc('vrSpatialAudio', 'VR の位置音響', [true, false], ['あり', 'なし（2D と同じ）'], applyVolumes),
     cyc('showFps', 'FPS 表示', [false, true], ['なし', 'あり']),
-    { label: '記録と設定を初期化', act: () => confirmPanel('記録・設定・解放面をすべて初期化します。よろしいですか？', () => { save.reset(); Object.assign(S, save.settings); location.reload(); }, () => settingsPanel(back, 18)) },
+    { label: '記録と設定を初期化', act: () => confirmPanel('記録・設定・解放面をすべて初期化します。よろしいですか？', () => { save.reset(); Object.assign(S, save.settings); location.reload(); }, () => settingsPanel(back, 21)) },
     { label: 'もどる', act: back },
   ];
   openPanel({ title: '設定', items, sel, back, hint: save.recovered ? `保存データを復旧しました（${save.fixes.join('、')}）` : '設定はこの端末に保存されます' });
@@ -487,7 +491,7 @@ function handleEvents(g) {
     const name = EVENT_SFX[e.type];
     if (name) audio.play(name, { pos: e.x != null ? vr.worldPos(e.x, e.y ?? 0) : null });
     switch (e.type) {
-      case 'miss': if (DEBUG) console.log('[t] miss', e.cause, g.stage.id, g.player.x.toFixed(2), g.player.y.toFixed(2), g.player.state); banner(e.cause === 'time' ? '時間切れ！' : e.cause === 'fall' ? '落ちた！' : e.cause === 'crush' ? 'はさまれた！' : 'ミス！', 1.8); vr.onMiss(); break;
+      case 'miss': if (S.rumble) input.rumble(1, 1, 260); if (DEBUG) console.log('[t] miss', e.cause, g.stage.id, g.player.x.toFixed(2), g.player.y.toFixed(2), g.player.state); banner(e.cause === 'time' ? '時間切れ！' : e.cause === 'fall' ? '落ちた！' : e.cause === 'crush' ? 'はさまれた！' : 'ミス！', 1.8); vr.onMiss(); break;
       case 'respawn': vr.onRespawn(); break;
       case 'clear': banner(`クリア！\n<small>ボーナス ${e.bonus.toLocaleString()}</small>`, 3); break;
       case 'rescue': banner(`救出成功！\n<small>ボーナス ${e.bonus.toLocaleString()}</small>`, 4); break;
@@ -496,8 +500,9 @@ function handleEvents(g) {
       case 'device': if (g.nextDevice <= 4 && !g.stage.tutorial) banner(`装置 ${'①②③④'[e.order - 1]} 解除`, 1.0); break;
       case 'go': banner('GO!', 0.7); break;
       case 'tutorialDone': banner('チュートリアル完了！', 2); break;
-      case 'hammer': vr.haptic(1, 0.4, 60); break;
-      case 'smash': vr.haptic(1, 0.8, 80); break;
+      case 'hammer': vr.haptic(1, 0.4, 60); if (S.rumble) input.rumble(0.2, 0.6, 80); break;
+      case 'device': if (S.rumble) input.rumble(0.4, 0.4, 120); break;
+      case 'smash': vr.haptic(1, 0.8, 80); if (S.rumble) input.rumble(0.7, 0.4, 90); break;
       case 'jump': vr.haptic(1, 0.15, 20); break;
     }
   }

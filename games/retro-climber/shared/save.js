@@ -16,6 +16,9 @@ export const DEFAULT_SETTINGS = {
   vrRefresh: 72,            // 72 | 90（90 は余裕があるときだけ）
   quality: 'auto',          // auto | ultra | high | standard
   showFps: false,
+  keyJump: 'Space',         // ジャンプのキー
+  keyAct: 'KeyF',           // 道具・装置のキー
+  rumble: true,             // ゲームパッドの振動
   touchSize: 'm',          // タッチのボタンの大きさ s | m | l
   touchSwap: false,         // true で左右を入れ替え（左手でジャンプ）
   camera2d: 'follow',       // follow（主人公を追って寄る）| all（面の全体）
@@ -47,6 +50,9 @@ export function sanitize(raw) {
   if (!['head', 'stage'].includes(out.settings.vrMoveBasis)) out.settings.vrMoveBasis = 'head';
   if (!['standing', 'seated'].includes(out.settings.vrStance)) out.settings.vrStance = 'standing';
   if (!['auto', 'ultra', 'high', 'standard'].includes(out.settings.quality)) out.settings.quality = 'auto';
+  if (!['Space', 'KeyZ', 'KeyJ', 'KeyK'].includes(out.settings.keyJump)) out.settings.keyJump = 'Space';
+  if (!['KeyF', 'KeyX', 'KeyK', 'KeyL'].includes(out.settings.keyAct)) out.settings.keyAct = 'KeyF';
+  if (out.settings.keyJump === out.settings.keyAct) out.settings.keyAct = out.settings.keyJump === 'KeyK' ? 'KeyF' : 'KeyK';
   if (!['s', 'm', 'l'].includes(out.settings.touchSize)) out.settings.touchSize = 'm';
   if (!['follow', 'all'].includes(out.settings.camera2d)) out.settings.camera2d = 'follow';
   if (!['high', 'standard'].includes(out.settings.vrQuality)) out.settings.vrQuality = 'high';

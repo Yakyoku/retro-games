@@ -255,13 +255,21 @@ test('危険ありでも、危険をよける自動プレイ（入力だけ）�
       for (let i = 0; i < 60 * 260; i++) {
         step(g, bot.input(g));
         if (g.events.some((e) => e.type === 'miss')) misses++;
-        if (g.events.some((e) => e.type === 'respawn')) bot = new Bot(ROUTES[st.id], { dodge: true });
+        if (g.events.some((e) => e.type === 'respawn')) bot = Bot.resume(bot, ROUTES[st.id], g, { dodge: true, retry: misses });
         if (['clear', 'rescue'].includes(g.phase)) break;
       }
       if (['clear', 'rescue'].includes(g.phase) && misses <= 2) ok++;
     }
     assert.ok(ok > 0, `${st.name}: 危険ありで通せなかった`);
   }
+});
+
+test('難易度の目安（tools/clear-rate.mjs の記録）: 標準の各面を自動プレイが 50% 以上、やさしい ≧ むずかしい の傾向', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { result } = JSON.parse(readFileSync(new URL('../progress/clear-rate.json', import.meta.url), 'utf8'));
+  for (const [id, r] of Object.entries(result.normal)) assert.ok(r.rate >= 0.5, `標準 ${id} ${r.rate}`);
+  const avg = (d) => Object.values(result[d]).reduce((a, r) => a + r.rate, 0) / 4;
+  assert.ok(avg('easy') >= avg('hard'), `やさしい ${avg('easy')} < むずかしい ${avg('hard')}`);
 });
 
 test('歩くときの接地中の足の滑りが 3cm 以内（tools/walk-check.mjs の記録）', async () => {

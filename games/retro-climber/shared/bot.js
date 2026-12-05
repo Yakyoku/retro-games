@@ -16,11 +16,27 @@ export const ROUTES = {
 
 export class Bot {
   // dodge: true で危険をよける（近づく樽・木箱・ロボ・ボルトを跳ぶ、蒸気とはしごの樽を待つ）。入力だけで操作するのは同じ
-  constructor(route, { dodge = false } = {}) {
-    this.dodge = dodge; this.route = route.map((c) => c.slice()); this.i = 0; this.t = 0; this.prevJump = false; this.prevAct = false; this.phase = 0; }
+  // retry: 何回目のやり直しか。復帰点は乱数ごと戻るので、毎回同じ入力だと同じ事故を繰り返す。人のように出だしの間合いを少し変える
+  constructor(route, { dodge = false, retry = 0 } = {}) {
+    this.dodge = dodge; this.route = route.map((c) => c.slice()); this.i = 0; this.t = 0; this.prevJump = false; this.prevAct = false; this.phase = 0;
+    this.baseLen = this.route.length;
+    if (retry > 0) this.route.unshift(['wait', ((retry * 0.618) % 1) * 1.6]); }
   get done() { return this.i >= this.route.length; }
   next() { this.i++; this.t = 0; this.phase = 0; }
+  // やり直し（復帰点へ戻った）のとき: 前の自動プレイが各命令を始めた位置の記録から、戻った位置に合う命令から続ける
+  // （やさしいの中間地点などで、最初の命令からやり直すと足場の外へ歩いてしまうため）
+  static resume(prev, route, g, opts = {}) {
+    const bot = new Bot(route, opts), p = g.player, off = bot.route.length - route.length;
+    let best = null;
+    for (const m of prev.marks || []) if (Math.abs(m.y - p.y) < 0.3 && Math.abs(m.x - p.x) < 0.8 && (!best || m.k > best.k)) best = m;
+    if (best) bot.i = best.k + off;
+    bot.marks = prev.marks || [];
+    return bot;
+  }
   input(g) {
+    this.marks = this.marks || [];
+    const k = this.i - (this.route.length - (this.baseLen || this.route.length));
+    if (g.phase === 'play' && this.markedI !== this.i) { this.markedI = this.i; if (k >= 0 && !this.marks.some((m) => m.k === k)) this.marks.push({ k, x: g.player.x, y: g.player.y }); }
     const o = this.plan(g);
     if (this.dodge && g.phase === 'play') this.avoid(g, o);
     return this.edge(o);
@@ -37,11 +53,14 @@ export class Bot {
     const p = g.player;
     // はしごの途中: 上（下）の足場を危険が通る間は、端の手前で待つ
     if (p.state === 'climb' && p.ladder) {
-      const l = p.ladder, endY = o.y > 0 ? l.y1 : l.y0, near = o.y > 0 ? endY - p.y < 1.1 : p.y - endY < 0.3;
+      const l = p.ladder;
+      // 同じはしごを樽が下りてくる（上端でためらっている）ときは、待たずに下りて降りる（待つと真上から当たる）
+      if (o.y > 0 && g.barrels.some((b) => (b.state === 'ladder' || b.state === 'ladderWait') && Math.abs(b.x - l.x) < 0.3 && b.y > p.y)) { o.y = -1; this.retreat = l; return; }
+      const endY = o.y > 0 ? l.y1 : l.y0, near = o.y > 0 ? endY - p.y < 1.3 : p.y - endY < 0.3;
       if (o.y && near) for (const t of this.threats(g)) {
         if (Math.abs(t.y - endY) > 0.5 && !(t.ladder && Math.abs(t.x - l.x) < 0.3)) continue;
         const dx = t.x - l.x, eta = t.v && -Math.sign(dx) * t.v > 0 ? Math.abs(dx) / Math.abs(t.v) : (Math.abs(dx) < 0.8 ? 0 : 99);
-        if (eta < 1.6 || Math.abs(dx) < 0.8) { o.y = o.y > 0 && endY - p.y < 0.75 ? -1 : 0; break; }
+        if (eta < 1.6 || Math.abs(dx) < 0.8) { o.y = o.y > 0 && endY - p.y < 0.95 ? -1 : 0; break; }   // 頭（当たりの高さ 約 0.84m）が上の足場に届かない所まで下がって待つ
       }
       return;
     }
@@ -49,9 +68,16 @@ export class Bot {
     if (p.state === 'air') { if (this.airDir) o.x = this.airDir; return; }
     this.airDir = 0;
     if (p.state !== 'ground') return;
+    // はしごの下: 樽が下りてくるはしごの真下からは横へよける（着地した樽は跳び越す）
+    for (const b of g.barrels) {
+      if (!(b.state === 'ladder' || b.state === 'ladderWait') || b.y < p.y + 0.3 || b.y > p.y + 3.5) continue;
+      const dx = p.x - b.x;
+      if (Math.abs(dx) < 1.9) { o.x = Math.sign(dx) || 1; o.y = 0; this.ladderDodge = b; }
+      else if (this.ladderDodge === b) { o.x = 0; o.y = 0; }   // 離れたら止まって待つ（着地して転がってきたら下の処理で跳ぶ）
+    }
     const vp = o.x * 3.0;
     for (const t of this.threats(g)) {
-      if (t.ladder || t.fall) continue;
+      if (t.fall || (t.ladder && Math.abs(t.y - p.y) > 0.2)) continue;   // 同じ高さの上端でためらう樽は止まった物として扱う
       if (Math.abs(t.y - p.y) > 0.45) continue;
       const dx = t.x - p.x, rel = t.v - vp;           // 近づく速さ（dx の符号と逆向きなら近づく）
       const closing = -Math.sign(dx) * rel;
@@ -71,7 +97,18 @@ export class Bot {
       const toward = Math.sign(o.x) || Math.sign(belt);
       if (Math.sign(dx) === toward && Math.abs(dx) < 1.3 && (s.state !== 'off' || s.k > 0.7)) { o.x = belt ? -Math.sign(belt) * Math.min(1, Math.abs(belt) / 3 + 0.02) : 0; o.jump = false; }
     }
-    // はしご: 樽がはしごを下りている・上端に近いときは登り始めない
+    // はしご: 登りきる前に上の足場の樽がはしごへ来るなら登り始めない（登る時間と樽の到着を比べる）
+    if (o.y > 0 && p.state === 'ground') {
+      const l = g.stage.ladders.find((q) => !q.broken && Math.abs(q.x - p.x) < 0.5 && Math.abs(q.y0 - p.y) < 0.4);
+      if (l) {
+        const T = (l.y1 - l.y0) / 1.4 + 0.5;
+        for (const b of g.barrels) {
+          if (b.state !== 'roll' || Math.abs(b.y - l.y1) > 0.6) continue;
+          const dx = l.x - b.x, v = (b.dir || 0) * b.speed;
+          if (Math.abs(dx) < 1.2 || (Math.sign(dx) === Math.sign(v) && Math.abs(dx) / Math.max(0.1, Math.abs(v)) < T)) o.y = 0;
+        }
+      }
+    }
     if (o.y > 0 && p.state === 'ground') {
       for (const b of g.barrels) if (((b.state === 'ladder' || b.state === 'ladderWait') && Math.abs(b.x - p.x) < 0.5) || (b.state === 'roll' && b.y > p.y + 1 && b.y < p.y + 3.2 && Math.abs(b.x - p.x) < 4 && Math.sign(p.x - b.x) === Math.sign(b.dir || 0))) { o.y = 0; }
     }
@@ -87,8 +124,14 @@ export class Bot {
       const dx = a - p.x;
       if (Math.abs(dx) < 0.06) this.next(); else o.x = Math.sign(dx) * Math.min(1, Math.abs(dx) * 4 + 0.3);
     } else if (cmd === 'climb') {
-      if (this.phase === 0) { o.y = a; if (p.state === 'climb') this.phase = 1; else if (this.t > 0.5) { o.y = a; } }
-      else { o.y = a; if (p.state === 'ground') this.next(); }
+      if (this.phase === 0) {
+        // よけて離れたら、直前の walk の位置（はしご）へ戻ってから登る
+        const prev = this.route[this.i - 1], lx = prev && prev[0] === 'walk' ? prev[1] : null;
+        if (lx != null && p.state === 'ground' && Math.abs(lx - p.x) > 0.25) o.x = Math.sign(lx - p.x) * Math.min(1, Math.abs(lx - p.x) * 4 + 0.3);
+        else o.y = a;
+        if (p.state === 'climb') { this.phase = 1; this.y0 = p.y; }
+      }
+      else { o.y = a; if (p.state === 'ground') { if ((p.y - this.y0) * a > 0.5) this.next(); else { this.phase = 0; this.back = true; } } }
     } else if (cmd === 'runJump') {
       if (this.phase === 0) {
         if (p.state !== 'ground') return o;

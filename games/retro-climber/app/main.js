@@ -461,7 +461,7 @@ vr.onPauseRequest = (why) => pauseGame(why);
 function startDemo() {
   demo = createGame({ difficulty: 'easy', stage: 0, practice: true, seed: 7 });
   demo.player.invT = 1e9;
-  demoBot = new Bot(ROUTES.girders);
+  demoBot = new Bot(ROUTES.girders, { dodge: true });   // 見本も樽を跳び越し・はしごで待つ（無敵だが、すり抜けて見せない）
   if (world.vr && !vr.active) rebuildWorld(false);
   world.build(demo.stage); world.capture(demo); fitCamera();
 }

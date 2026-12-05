@@ -20,7 +20,7 @@ export class TouchInput {
       if (e.pointerType === 'mouse') return; // マウスはメニューと一時停止ボタンだけ
       markTouch(); root.classList.add('busy');
       const s = e.clientX < innerWidth / 2 ? 'L' : 'R';
-      if (this.pads[s]) { this.spare[s] = { id: e.pointerId, x: e.clientX, y: e.clientY }; try { root.setPointerCapture(e.pointerId); } catch (er) { /* 無視 */ } return; }   /* 同じ側の 2 本目は控えとして覚えておく */
+      if (this.pads[s]) { if (!this.spare[s]) { this.spare[s] = { id: e.pointerId, x: e.clientX, y: e.clientY }; try { root.setPointerCapture(e.pointerId); } catch (er) { /* 無視 */ } } e.preventDefault(); return; }   /* 同じ側の 2 本目は控えとして覚えておく */
       this.pads[s] = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY };
       try { root.setPointerCapture(e.pointerId); } catch (er) { /* 無視 */ }
       this.show(s); e.preventDefault();
@@ -57,9 +57,9 @@ export class TouchInput {
     for (const s of ['L', 'R']) {
       const p = this.pads[s];
       if (!p) { const gh = this.ghost[s]; this.ghost[s] = null; out[s] = gh ? stickToDir(gh.nx, gh.ny, false) : null; this.dirOn[s] = false; continue; }
-      this.ghost[s] = null;
+      const gh0 = this.ghost[s]; this.ghost[s] = null;
       const nx = (p.x - p.x0) / R, ny = -(p.y - p.y0) / R;
-      out[s] = stickToDir(nx, ny, this.dirOn[s]); this.dirOn[s] = !!out[s]; if (out[s]) p.read = true;   /* 向きが 1 回でも読まれたら、離したあとの拾い直しはしない */
+      out[s] = stickToDir(nx, ny, this.dirOn[s]); this.dirOn[s] = !!out[s]; if (out[s]) p.read = true; else if (gh0) out[s] = stickToDir(gh0.nx, gh0.ny, false);   /* 控えの指が引き継いだ直後でも、先の指の読まれなかったなぞりは 1 回だけ返す */   /* 向きが 1 回でも読まれたら、離したあとの拾い直しはしない */
       /* いま入っている向きを、台座のふちの矢印で見せる（指で隠れない外側に出す） */
       const d = out[s], key = d ? `${Math.round(d.x * 2)},${Math.round(d.y * 2)}` : ''; if (this.el[s].dataset.dir !== key) { this.el[s].dataset.dir = key; this.el[s].classList.toggle('dir', !!d); if (d) this.el[s].lastChild.style.transform = `rotate(${Math.atan2(d.x, d.y)}rad) translateY(-84px)`; }
     }

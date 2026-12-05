@@ -535,7 +535,7 @@ class App {
     const from = e.kind === 'drop' ? 'up' : bird ? (bird.dir > 0 ? 'left' : 'right') : e.kind === 'bird' || e.kind === 'gondola' || e.kind === 'crane' ? (dx < 0 ? 'left' : 'right') : Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : dy > 0 ? 'up' : 'down';
     const where = e.target === 'L' ? '左手' : e.target === 'R' ? '右手' : '体';
     const el = $('#hit-pop'); el.textContent = `${{ up: '▲ 上から', left: '◀ 左から', right: '右から ▶', down: '▼ 下から' }[from]}の${what}が${where}に！`;
-    el.dataset.from = from; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+    el.dataset.from = from; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); $('#reach-tip')?.classList.remove('show');   /* 当たりの知らせと重ならないよう、手の案内は消す */
     const ed = $('#hit-edge'); ed.dataset.from = from; ed.classList.remove('show'); void ed.offsetWidth; ed.classList.add('show'); }
   pulseAge(p) { return (performance.now() - p.t0) / 1000; }
   popCombo(e) { const el = $('#combo-pop'); el.textContent = `コンボ ×${e.n}  +${e.pts}`; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }
@@ -579,7 +579,7 @@ class App {
         const v = new THREE.Vector3(c.body.x, bd.y, 0.4).project(cam), y = Math.max(96, Math.min(innerHeight - 96, (-v.y * 0.5 + 0.5) * innerHeight));
         const safe = (bd.y - top > 0.62 && bd.y - (by + 0.15) > 0.7) || (by - 0.7) - bd.y > 0.7, down = bd.y - by > 0.2 && !c.grounded(), fromL = bd.dir > 0;
         /* 地面や「ひとやすみ」に立っているときは下がれない。上にいるカモメへ「上へ」と言うと当たりに行ってしまうので、手を下ろして待つ */
-        const msg = safe ? (bd.y > by ? '止まって待とう ✋' : 'そのまま！') : down ? '下へよけよう ▼' : bd.y > by ? '手を下ろして待とう ✋' : '上へよけよう ▲';
+        const msg = safe ? (bd.y > by ? '止まって待とう ✋' : 'そのまま！') : down ? '下へよけよう ▼' : c.grounded() && bd.y > by ? '手を下ろして待とう ✋' : '上へよけよう ▲';
         out.push(`<i class="bird ${fromL ? 'fl' : 'fr'}${safe ? ' ok' : ''}" style="top:${Math.round(y)}px">${fromL ? '▶ ' : ''}カモメ！ ${msg}${fromL ? '' : ' ◀'}</i>`); } }
     const html = out.join(''); if (html !== this._hzHtml) { el.innerHTML = html; this._hzHtml = html; }
     { const pf = $('#pip'), pr = this.world.pipRect; if (pf) { if (pr) { pf.style.cssText = `left:${pr.x}px;top:${pr.y}px;width:${pr.w}px;height:${pr.h}px`; pf.hidden = false; const lb = pf.firstElementChild, tx = pr.bird ? 'クワッ！' : 'こらー！'; if (lb && lb.textContent !== tx) lb.textContent = tx; } else pf.hidden = true; } }

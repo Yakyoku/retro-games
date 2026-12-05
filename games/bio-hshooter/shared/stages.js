@@ -142,9 +142,9 @@ const s3 = {
   ],
   spawns: [
     // 2026-12-05 自走 22: 人並みの反応の自動操作で冒頭のミスが集中（狭い船上で 12 体が同時に撃つ）→ 2 群目を後ろへずらして 5 体に
-    sp(34, 'drifter', { y: 12, n: 6 }), sp(48, 'drifter', { y: 15, n: 5, ph: 2 }),
+    sp(34, 'drifter', { y: 12, n: 6 }), sp(48, 'drifter', { y: 15, n: 5, ph: 2, quiet: true }), /* 自走 35: 艦尾の噴射に挟まれた自機を上から狙い撃ちしてミスの山（scroll 20 台）→ この群れは撃たない */
     sp(45.2, 'engine', { y: 4 }), sp(45.2, 'engine', { y: 7.5, ph: 80 }),
-    sp(52, 'lantern', { y: 14, drop: 'P' }),
+    sp(52, 'lantern', { y: 14, drop: 'P', quiet: true }), /* 自走 35: 艦尾の噴射と上の群れに挟まれた所へ狙い撃ち → ミスの山（scroll 30 台）。最初の P を運ぶ個体は撃たない */
     sp(59, 'cannon', { y: 10.5 }), sp(64, 'lantern', { y: 13, drop: 'C' }),
     // 同: scroll 60 台で艦砲 3 基の 3 連射と発進口の誘導弾が重なっていた → 間隔を空ける（砲が同時に 2 基まで）
     sp(72, 'cannon', { y: 4.5 }), sp(82, 'vent', { y: 4.4 }), sp(92, 'cannon', { y: 12.4 }), sp(98, 'cannon', { y: 4.5 }),
@@ -196,6 +196,8 @@ const s4 = {
     sp(88, 'hatcher', { on: 'floor' }), sp(96, 'hatcher', { on: 'ceil' }), sp(104, 'hatcher', { on: 'floor' }),
     sp(100, 'lantern', { y: 9, drop: 'S' }),
     sp(112, 'puff', { y: 9 }), sp(116, 'drifter', { y: 9, n: 6, amp: 2 }),
+    // 自走 35: 最終面が第 2 面より易しかった（ミス 25 対 40）→ 撃ってくる敵を中盤と終盤に足す
+    sp(119, 'nodule', { on: 'ceil' }), sp(126, 'stilter', { on: 'floor' }), sp(176, 'nodule', { on: 'floor' }), sp(182, 'nodule', { on: 'ceil' }), sp(228, 'stilter', { on: 'floor' }),
     sp(122, 'lantern', { y: 12, drop: 'C' }),
     sp(130, 'nodule', { on: 'floor' }), sp(138, 'nodule', { on: 'floor' }), sp(146, 'nodule', { on: 'ceil' }),
     sp(152, 'skimmer', { top: true, n: 3, gap: 18 }),

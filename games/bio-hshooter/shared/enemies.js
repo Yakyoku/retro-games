@@ -111,7 +111,7 @@ export const ENEMY = {
     init(e) { e.vx = -4; e.vy = 0; },
     update(e, s) {
       const p = s.player;
-      if (e.t > 20) { const a = Math.atan2(p.y - e.y, p.x - e.x); e.vx += Math.cos(a) * 0.12; e.vy += Math.sin(a) * 0.12; }
+      /* 自走 102: 追うのは 3.3 秒まで（以後はその向きへ流れる）。10 秒追い続け、第 1 面 scroll 120 台で孵化体の子・フックジョーと重なりミスの山 */ if (e.t > 20 && e.t < 200) { const a = Math.atan2(p.y - e.y, p.x - e.x); e.vx += Math.cos(a) * 0.12; e.vy += Math.sin(a) * 0.12; }
       const v = Math.hypot(e.vx, e.vy), m = 6.5; if (v > m) { e.vx *= m / v; e.vy *= m / v; }
       e.x += e.vx * DT; e.y += e.vy * DT;
       if (e.t > 600) e.dead = true;

@@ -487,3 +487,11 @@ test('外周の辺で閉じる形の予告', async () => {
   // 遠すぎる
   assert.equal(closePreview([{ x: 5, y: 4 }, { x: 12, y: 8 }, { x: 19, y: 4 }], C.minLoopArea), null);
 });
+
+test('全 12 面を自動ボットでクリアできる（面の作り替えで解けなくなっていないか）', async () => {
+  const { runStage } = await import('../tools/par-bot.mjs');
+  for (let i = 0; i < STAGES.length; i++) {
+    const r = runStage(i, 1000);
+    assert.ok(r.sec != null && r.sec < 400, `${i + 1} 面: ${JSON.stringify(r)}`);
+  }
+});

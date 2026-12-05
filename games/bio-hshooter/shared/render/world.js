@@ -301,10 +301,18 @@ export class World {
         const mat = b.kind === 'plate' ? M.darkSteel : b.kind === 'mast' ? M.gunmetal : M.hull;
         o = new THREE.Mesh(g, mat);
         if (b.kind === 'hull' || b.kind === 'bow') {
+          // 船体の切り口（左右の面）は透視で縦長の明るい板に見えていた → 暗い隔壁の色に落とす
+          if (!M.hullEnd) { M.hullEnd = M.hull.clone(); M.hullEnd.color.multiplyScalar(0.3); if (M.hullEnd.emissive) M.hullEnd.emissive.multiplyScalar(0.3); }
+          o.material = [M.hullEnd, M.hullEnd, M.hull, M.hull, M.hull, M.hull];
           o.position.z = -depth / 2 + 1.4;
           // 灯火の帯
           const strip = new THREE.Mesh(new THREE.BoxGeometry(b.w * 0.96, 0.06, 0.06), M.gHull);
           strip.position.set(0, (b.y > 9 ? -1 : 1) * (b.h / 2 - 0.25), depth / 2 + 0.02); o.add(strip);
+        }
+        if (b.kind === 'plate') {
+          // 装甲板の側面も透視で緑がかった縦長の板に見えていた → 暗く落とす
+          if (!M.plateEnd) { M.plateEnd = M.darkSteel.clone(); M.plateEnd.color.multiplyScalar(0.3); if (M.plateEnd.emissive) M.plateEnd.emissive.multiplyScalar(0.3); }
+          o.material = [M.plateEnd, M.plateEnd, M.darkSteel, M.darkSteel, M.darkSteel, M.darkSteel];
         }
         if (b.kind === 'plate') { const e = new THREE.Mesh(new THREE.BoxGeometry(b.w * 1.02, 0.08, 1.7), M.gAmber); e.position.y = b.h / 2 - 0.05; o.add(e); }
         if (b.kind === 'nozzle') { o.geometry.dispose(); o.geometry = new THREE.CylinderGeometry(0.75, 0.6, b.w, 14); o.rotation.z = Math.PI / 2; }

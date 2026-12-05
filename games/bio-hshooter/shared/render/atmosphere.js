@@ -250,7 +250,7 @@ export class Atmosphere {
   }
 
   buildArk(x0, x1, tox) {
-    const W = this.w, hull = new THREE.Color(0x14100e), lamp = new THREE.Color(0xffa850), rust = tox.clone().lerp(new THREE.Color(0xff6a20), 0.5);
+    const W = this.w, hull = new THREE.Color(0x2c2620), lamp = new THREE.Color(0xffa850), rust = tox.clone().lerp(new THREE.Color(0xff6a20), 0.5);
     const mat = new THREE.ShaderMaterial({ fog: false, toneMapped: false,
       uniforms: { uTime: U.time, uHull: { value: hull }, uLamp: { value: lamp }, uRust: { value: rust } },
       vertexShader: `varying vec3 vN; varying vec3 vL; varying float vD, vId; varying vec3 vS;
@@ -261,7 +261,10 @@ export class Atmosphere {
         float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         void main(){ vec3 n = normalize(vN); float lit = 0.35 + 0.65 * smoothstep(-0.5, 1.0, n.y * 0.7 + n.z * 0.4);
           vec3 c = uHull * lit;
-          // 窓: 手前の面にだけ 0.9u × 0.5u の格子。生きている窓は 1 割、ときどきちらつく
+          // 下から照り返す毒の光（船体の下半分をうっすら浮かせる）と、外板の継ぎ目
+          c += uRust * 0.06 * smoothstep(vS.y * 0.5, -vS.y * 0.5, vL.y);
+          c *= 0.82 + 0.18 * step(0.06, fract(vL.x / 3.6)) * step(0.06, fract(vL.y / 2.2 + 0.5));
+          // 窓: 手前の面にだけ 1.8u × 1.1u の格子。生きている窓は 3 割弱、ときどきちらつく
           if (n.z > 0.5) { vec2 g = vec2(vL.x / 1.8, vL.y / 1.1); vec2 id = floor(g); vec2 f = fract(g);
             float win = step(0.25, f.x) * step(f.x, 0.75) * step(0.3, f.y) * step(f.y, 0.7) * step(abs(vL.y), vS.y * 0.5 - 0.6);
             float on = step(0.72, h(id + vId)); float fl = 0.75 + 0.25 * sin(uTime * (3.0 + 9.0 * h(id * 1.7)) + h(id) * 6.0); fl *= step(0.08, fract(uTime * 0.13 + h(id * 3.1)));
@@ -269,8 +272,10 @@ export class Atmosphere {
             // 錆の筋（上から垂れる）
             c += uRust * 0.05 * pow(0.5 + 0.5 * sin(vL.x * 3.7 + h(vec2(floor(vL.x * 1.2), vId)) * 6.0), 30.0) * smoothstep(-vS.y * 0.5, vS.y * 0.5, vL.y); }
           // 上辺の縁だけ毒の光（黒い空に船体の輪郭を浮かせる）
-          c += uRust * 0.35 * smoothstep(vS.y * 0.5 - 0.5, vS.y * 0.5, vL.y) * step(0.2, n.y + n.z);
-          float depth = clamp(exp(-(vD - 50.0) / 45.0), 0.18, 1.0);
+          c += uRust * 0.6 * smoothstep(vS.y * 0.5 - 0.6, vS.y * 0.5, vL.y) * step(0.2, n.y + n.z);
+          // 甲板の作業灯（上の面に点々と並ぶ白い灯）
+          if (n.y > 0.5) { float lx = fract(vL.x / 2.4); c += vec3(1.0, 0.85, 0.6) * 1.6 * smoothstep(0.08, 0.0, abs(lx - 0.5) * 2.4) * smoothstep(0.35, 0.0, abs(vL.z)) * step(0.5, h(vec2(floor(vL.x / 2.4), vId))); }
+          float depth = clamp(exp(-(vD - 55.0) / 55.0), 0.3, 1.0);
           gl_FragColor = vec4(c * depth, 1.0); }`,
     });
     const box = new THREE.BoxGeometry(1, 1, 1), N = this.q.arkParts, im = new THREE.InstancedMesh(box, mat, N);

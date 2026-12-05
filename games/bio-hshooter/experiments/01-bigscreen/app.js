@@ -217,6 +217,7 @@ function onEvents(s) {
   world.handle(ev);
   for (const e of ev) {
     if (e.t === 'stage' && game) banner(`STAGE ${e.index + 1}`, e.name, 2.2);
+    else if (e.t === 'approach') banner('', '奥から巨大な鼓動が近づいてくる', 2.8);
     else if (e.t === 'boss') { $('warnname').textContent = e.name; show('warn', true); setTimeout(() => show('warn', false), 2600); }
     else if (e.t === 'clear') banner('STAGE CLEAR', STAGES[e.index].ja + ' を浄化した', 5);
     else if (e.t === 'gameover') { contT = 10; setScreen('cont'); }

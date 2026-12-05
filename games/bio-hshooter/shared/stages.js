@@ -92,7 +92,7 @@ const s2 = {
     sp(34, 'drifter', { y: c2(40) + 2, n: 6 }), sp(40, 'drifter', { y: c2(46) - 2, n: 4, ph: 3 }), // 自走 23: 狭い肉の通路で 12 体の狙い撃ち → 2 群目 6→4
     sp(44, 'lantern', { y: c2(50), drop: 'P' }),
     sp(48, 'nodule', { on: 'floor' }), sp(53, 'nodule', { on: 'ceil' }), sp(58, 'nodule', { on: 'floor' }), // 自走 43: 床と天井の砲台がほぼ同じ位置（48・50）で上下から挟み、パフの胞子と重なってミスの山 → 間隔を空ける
-    sp(60, 'puff', { y: c2(66) }),
+    sp(64, 'puff', { y: c2(70) + 1.5 }), // 自走 75: 60 だと砲台 48/53 の真上で割れ、追ってくる胞子 4 つと頭上の弾に挟まれて 43 付近がミスの山（30 回で 17）→ 砲台を抜けた後へ（17→6、2 面 2.5→1.9）
     sp(74, 'coilworm', { y: c2(80), spd: 6 }), // 自走 38: 速さ 4.2→6 で狭い所にいる時間を短く（30 回通しで 4.2→3.8、ぶれの範囲内）。自走 23: パフの胞子と同じ狭い所でぶつかる → 66→74 へ離す
     sp(78, 'lantern', { y: c2(84), drop: 'B' }),
     sp(82, 'hatcher', { on: 'ceil' }), sp(90, 'hatcher', { on: 'floor' }),
@@ -100,7 +100,7 @@ const s2 = {
     sp(106, 'lantern', { y: c2(112), drop: 'A' }),
     sp(126, 'hookjaw', { fromLeft: true, n: 3, gap: 30, y: 9 }), // 自走 41: 110 だとハッチャー 2 体のニットと背後のフックジョーが重なりミスの山（scroll 70 台）→ ハッチャーを抜けた後へ
     sp(120, 'nodule', { on: 'floor' }), sp(124, 'nodule', { on: 'ceil' }), sp(128, 'nodule', { on: 'floor' }), sp(132, 'nodule', { on: 'ceil' }),
-    sp(140, 'puff', { y: c2(146) }), sp(148, 'coilworm', { y: c2(154) }),
+    sp(140, 'puff', { y: c2(146) }), sp(148, 'coilworm', { y: c2(154), spd: 6 }), // 自走 76: 砲台の並ぶ狭い通路で体当たりされるミス（127 付近）→ 74 のものと同じく速く抜けさせる
     sp(158, 'lantern', { y: c2(164), drop: 'S' }),
     sp(162, 'stilter', { on: 'floor' }), sp(166, 'stilter', { on: 'ceil' }),
     sp(174, 'drifter', { y: c2(180), n: 6 }),

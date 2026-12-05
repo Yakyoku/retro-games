@@ -168,6 +168,42 @@ test('魔物のドット絵は速く塗っても以前と同じ画素を出す',
     const ctx = new Proxy({}, { get: () => () => {}, set: () => true });
     const M = await import('../play2d/pixelenemy.js');
     for (const k of Object.keys(M.PIXEL_ENEMY)) for (const st of ['walk', 'cast', 'windup', 'smash', 'hop', 'dive']) for (let i = 0; i < 12; i++) M.PIXEL_ENEMY[k](ctx, { st, t: (i % 9) * 0.1, phase: i * 0.37, face: 1, w: 1, h: 1.6, vx: 1, vy: i - 6, dir: 1 }, { walk: i * 0.23, antic: (i % 5) / 4 }, i / 17, (i % 4) / 3);
-    assert.equal(all.digest('hex').slice(0, 16), '1516c5903489a50f');
+    assert.equal(all.digest('hex').slice(0, 16), 'e5cdd6a39f881c0f'); // 2026-12-05 鉄塊鬼の胸を革帯と小さな鉄板に描き直して更新
   } finally { globalThis.document = saved; }
+});
+
+// ボスの手置き部品: 全部品の行の幅がそろい、使う文字はすべて色があり、左右反転・回転の行列でも部品の形どおりに貼られる
+test('ボスの手置き部品（墓守の顔・刃）を行列どおりに貼る', async () => {
+  const { BOSS_PARTS, stampPart } = await import('../play2d/bossparts.js');
+  class M2 { constructor(a, b, c, d, e, f) { Object.assign(this, { a, b, c, d, e, f }); }
+    transformPoint(p) { return { x: this.a * p.x + this.c * p.y + this.e, y: this.b * p.x + this.d * p.y + this.f }; }
+    inverse() { const { a, b, c, d, e, f } = this, det = a * d - b * c; return new M2(d / det, -b / det, -c / det, a / det, (c * f - d * e) / det, (b * e - a * f) / det); } }
+  for (const [type, set] of Object.entries(BOSS_PARTS)) for (const [name, fn] of Object.entries(set)) for (const st of ['idle', 'chargeWind', 'charge']) {
+    const p = fn({ type, st }); if (!p) continue; // null = その状態では貼らない
+    assert.equal(new Set(p.rows.map((r) => r.length)).size, 1, `${type}.${name} の行の幅`);
+    for (const ch of new Set(p.rows.join(''))) if (ch !== '.') assert.ok(/^#[0-9a-f]{6}$/i.test(p.pal[ch] || ''), `${type}.${name} の「${ch}」に色`);
+  }
+  const face = BOSS_PARTS.gravekeeper.face({ st: 'idle' }), W = 64, H = 64;
+  const count = (M) => { const d = new Uint8ClampedArray(W * H * 4); return { n: stampPart(d, W, H, face, M), d }; };
+  const right = count(new M2(24, 0, 0, -24, 20, 32)), left = count(new M2(-24, 0, 0, -24, 44, 32));
+  const solid = face.rows.join('').replace(/\./g, '').length;
+  assert.equal(right.n, solid, '回転なしは部品のドットがちょうど全部貼られる');
+  assert.equal(left.n, solid, '左右反転でも同じ数');
+  // 反転したら左右が鏡写し: 右向きの (20+i, y) と左向きの (43-i, y) が同じ色
+  for (let y = 22; y < 44; y++) for (let i = -3; i < 14; i++) { const a = (y * W + 20 + i) * 4, b = (y * W + 43 - i) * 4; assert.equal(right.d[a + 3], left.d[b + 3]); }
+  const rot = count(new M2(24 * Math.cos(0.25), -24 * Math.sin(0.25), -24 * Math.sin(0.25), -24 * Math.cos(0.25), 30, 32));
+  assert.ok(Math.abs(rot.n - solid) < solid * 0.12, '傾けても形はほぼ保つ（最近傍）');
+});
+
+// 騎士の走りの決めコマ: 1 周期のうち、後ろへ伸びた脚の蹴り出しはつま先、前へ出た脚の接地はかかとの靴になる。待機は平らな靴
+test('走りの決めコマ（蹴り出しはつま先・接地はかかと）', async () => {
+  const { bootKind } = await import('../play2d/pixelknight.js');
+  const { knightPose, STRIDE } = await import('../shared/anim.js');
+  const seen = { toe: 0, heel: 0, flat: 0 };
+  for (let i = 0; i < 40; i++) {
+    const P = knightPose({ state: 'run', walkPhase: (i / 40) * STRIDE, armor: true, throwT: 0 }, 0);
+    for (const L of [P.legF, P.legB]) { const k = bootKind(P, L); seen[k]++; if (k === 'toe') assert.ok(L[0] < -0.3, 'つま先は後ろの脚'); if (k === 'heel') assert.ok(L[0] > 0.35, 'かかとは前の脚'); }
+  }
+  assert.ok(seen.toe >= 4 && seen.heel >= 4 && seen.flat >= 20, JSON.stringify(seen));
+  assert.equal(bootKind(knightPose({ state: 'idle', armor: true, throwT: 0 }, 0), [0, 0]), 'flat');
 });

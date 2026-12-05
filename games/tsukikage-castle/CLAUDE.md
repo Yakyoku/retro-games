@@ -122,3 +122,12 @@
 - 区間ごとの実測で、空（drawSky）は 0.1〜0.4ms・量子化 0.1〜0.4ms・UI 0.2ms と軽い。重いのは背景の目印のドット化（shared/landmarks.js の pixelize）とドット絵の魔物（play2d/pixelenemy.js の poly）だった。
 - pixelize は位置だけで決まる係数を `pixTable`（テーマ・大きさ・ox ごとに 1 回）へ。係数は Float64Array（Float32 だと 1 段ずれる画素が出る）。STILL_LANDMARKS の目印は 1 回描いたら描き直さない。
 - poly は行ごとに交点を求めて偶奇で塗る（判定の式は従来と同じ）。両方とも書き換え前の出力の指紋（sha1 先頭 16 桁）をテストで照合しているので、絵を変えたら指紋を更新すること。
+
+### ボスの手置き部品（play2d/bossparts.js）
+- bosses.js の絵の中で `anchor(ctx, b, '名前')` を呼ぶと、ドット表示のとき（render.js が b._anc = {} を用意した時だけ）その時点の変換行列を覚える。pixelizeBoard(cv, b) がドット化の後に BOSS_PARTS[type][名前](b) の部品を最近傍で貼る。
+- 部品の座標: 1 ドット = 1/24u、rows は右向き・上の行から。ax, ay はアンカーの原点に重なるドット（ay は上向きのドット数。原点より下の部品は負）。
+- 今あるのは墓守の face（普段／溜め・突進の怒り顔）と blade、魔女の face（詠唱で目が紫）と hat（同じアンカーに 2 つ。貼る順は BOSS_PARTS の並び）、魔王の face（左半分の行＋鏡写し。目は形態ごとに絵と同じ座標へ後から置く）、沼獣の eye と mouth（口を開けている間は null＝貼らない）、番人の face（鏡写し）、炎騎士の helm と sword。部品の関数が null を返すとその状態では貼らない。mk は行の右を '.' で埋める。ベクター表示・図鑑・3D には影響しない。
+
+### 騎士の決めコマ（play2d/pixelknight.js）
+- knightPose が P.runK（走りの半周期の位置）と P.throwE（投げてからの秒）を返す。bootKind(P, leg) が蹴り出し＝'toe'・接地＝'heel'・それ以外 'flat' を選び、靴の部品を差し替える。
+- keyFX は輪郭の後に置く飾り: 蹴り出しの土ぼこり（runK 0.68〜0.88、後ろへ伸びた脚）と、振り抜きの弧の残像（throwE 0.03〜0.1、肩を中心に溜めの角度 3.0 から今の腕まで）。空いた画素にだけ置く。

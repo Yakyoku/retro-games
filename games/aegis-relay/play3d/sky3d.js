@@ -58,13 +58,14 @@ export function createSky(renderer, stage, board, clip, getOpts) {
     uniforms: { uC0: { value: new THREE.Color() }, uC1: { value: new THREE.Color() }, uC2: { value: new THREE.Color() }, uC3: { value: new THREE.Color() }, uSeed: { value: new THREE.Vector3() }, uScale: { value: 1.6 } }, depthTest: false, depthWrite: false });
   bakeScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), bakeMat));
   const domeMat = new THREE.ShaderMaterial({
-    uniforms: { tSky: { value: null }, uGain: { value: 1 } }, side: THREE.BackSide, depthWrite: false, depthTest: false, dithering: true,
+    uniforms: { tSky: { value: null }, uGain: { value: 1 }, uLit: { value: 0 } }, side: THREE.BackSide, depthWrite: false, depthTest: false, dithering: true,
     vertexShader: 'varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `uniform sampler2D tSky; uniform float uGain; varying vec3 vDir;
+    fragmentShader: `uniform sampler2D tSky; uniform float uGain, uLit; varying vec3 vDir;
       #include <common>
       #include <dithering_pars_fragment>
       void main(){ vec3 d = normalize(vDir); vec2 uv = vec2(atan(d.z, d.x) / 6.2831853 + 0.5, asin(clamp(d.y, -1.0, 1.0)) / 3.1415927 + 0.5);
-        gl_FragColor = vec4(texture2D(tSky, uv).rgb * uGain, 1.0);
+        float gl = pow(max(0.0, dot(d, normalize(vec3(0.0, 0.22, -1.0)))), 4.0); /* とりもどした ひかり: 進む先（奥）の空に金色のひかりが差す */
+        gl_FragColor = vec4((texture2D(tSky, uv).rgb * (1.0 + 0.18 * uLit) + vec3(1.0, 0.84, 0.52) * 0.24 * uLit * gl) * uGain, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
         #include <dithering_fragment>
@@ -99,11 +100,11 @@ export function createSky(renderer, stage, board, clip, getOpts) {
   const liteAware = []; // [形, 数]: 軽量画質では半分だけ描く
   // ── 天球の星（動かない。瞬きだけ）。明るい星には十字の光条 ──
   const starMat = new THREE.ShaderMaterial({
-    uniforms: { uTime: shared.time, uPx: { value: 600 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    vertexShader: `attribute vec4 aS; attribute vec3 color; varying vec3 vC; varying float vBig; uniform float uTime, uPx;
+    uniforms: { uTime: shared.time, uPx: { value: 600 }, uK: { value: 0.85 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `attribute vec4 aS; attribute vec3 color; varying vec3 vC; varying float vBig; uniform float uTime, uPx, uK;
       void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
         float tw = 0.72 + 0.28 * sin(uTime * aS.y + aS.z); vBig = aS.w;
-        gl_PointSize = max(1.5, aS.x * uPx / -mv.z * (0.85 + 0.15 * tw)); vC = color * tw * min(1.0, aS.x * uPx / -mv.z / 1.5); }`,
+        gl_PointSize = max(1.5, aS.x * uPx / -mv.z * (0.85 + 0.15 * tw)); vC = color * tw * min(1.0, aS.x * uPx / -mv.z / 1.5) * uK / 0.85; }`,
     fragmentShader: `varying vec3 vC; varying float vBig;
       void main(){ vec2 p = gl_PointCoord - 0.5; float d = length(p) * 2.0; float a;
         if (vBig > 0.5) { vec2 q = abs(p) * 2.0; a = pow(max(0.0, 1.0 - d * 2.6), 2.0) * 1.6 + max(0.0, 1.0 - q.x) * exp(-q.y * 26.0) * 0.6 + max(0.0, 1.0 - q.y) * exp(-q.x * 26.0) * 0.6; }
@@ -250,7 +251,8 @@ export function createSky(renderer, stage, board, clip, getOpts) {
         #include <colorspace_fragment>
         #include <dithering_fragment>
       }` });
-  const deepGeo = new THREE.PlaneGeometry(HW * 2, HH * 2); // 盤面と同じ大きさ（クリップ面で切れる前に、縁のぼかしで消えるように） deepGeo.rotateX(-Math.PI / 2);
+  /* 盤面と同じ大きさ（クリップ面で切れる前に、縁のぼかしで消えるように） */
+  const deepGeo = new THREE.PlaneGeometry(HW * 2, HH * 2); deepGeo.rotateX(-Math.PI / 2);
   const deep = new THREE.Mesh(deepGeo, deepMat); deep.position.y = -170; deep.renderOrder = -6; deep.frustumCulled = false; win.add(deep);
 
   // 雲・霧（下の層と上の薄い層）
@@ -370,6 +372,7 @@ export function createSky(renderer, stage, board, clip, getOpts) {
     setArea(area, loop) {
       const key = area + ':' + loop + ':' + (getOpts().lite ? 'l' : 'h'); if (key === curKey) return false; curKey = key;
       bake(area, loop); setBody(area, loop);
+      { const lit = loop > 0 ? 1 : Math.min(1, area / 7); domeMat.uniforms.uLit.value = lit; starMat.uniforms.uK.value = 0.85 + 0.45 * lit; } /* とりもどした ひかり（2D 版と同じ: クリアするたびに星が明るく、空に金色のひかり） */
       const th = THEMES[AREAS[area].theme];
       deepMat.uniforms.uC1.value.copy(hueShift(th.sky[1], loop, 1.5)); deepMat.uniforms.uC2.value.copy(hueShift(th.sky[2], loop, 1.6));
       cloudLo.material.uniforms.uCol.value.copy(hueShift(th.sky[2], loop, 1.5)).lerp(new THREE.Color(th.landHi), 0.25);
@@ -384,7 +387,7 @@ export function createSky(renderer, stage, board, clip, getOpts) {
       if (bakeGen && bakeGen.next().done) bakeGen = null;   // 星雲の焼き直しを 1 フレームに 1 帯ずつ
       domeMat.uniforms.uGain.value = gain; planetMat.uniforms.uGain.value = gain;
       const lite = getOpts().lite;
-      cloudHi.visible = !lite; rocks.count = lite ? 12 : RN;
+      cloudHi.visible = !lite; deep.visible = !lite; /* 軽量画質: 盤面の下の星雲の層は描かない（計測で 1 フレームの約 3 割を占めていた） */ rocks.count = lite ? 12 : RN;
       for (let i = 0; i < liteAware.length; i++) liteAware[i][0].setDrawRange(0, lite ? liteAware[i][1] >> 1 : liteAware[i][1]);
       for (let i = 0; i < rocks.count; i++) { const d = rockD[i]; const sp = 0.25 + (d.y + 140) / 90 * 0.3; const range = HH * 2.5; const z = ((d.z * range + scroll * sp) % range) - range / 2;
         dm.position.set(d.x, d.y, z); dm.rotation.set(d.rx + shared.time.value * d.w, d.ry, 0); dm.scale.setScalar(d.s); dm.updateMatrix(); rocks.setMatrixAt(i, dm.matrix); }

@@ -39,13 +39,27 @@ function rubyDraw(c, text, x, y, maxW, px, lh, color = '#e8eefc') {
   while ((m = re.exec(text))) { for (const ch of text.slice(last, m.index)) toks.push({ b: ch }); toks.push({ b: m[1], r: m[2] }); last = re.lastIndex; }
   for (const ch of text.slice(last)) toks.push({ b: ch });
   c.textAlign = 'left'; c.textBaseline = 'alphabetic'; let cx = x, cy = y;
-  for (const t of toks) {
-    c.font = FONT(px, 400); const w = c.measureText(t.b).width;
-    if (cx + w > x + maxW && cx > x) { cx = x; cy += lh; }
+  /* 折り返し: 行の長さをそろえ、読点・句点・空白・助詞の後ろで切る（「…閉じこめてい / る。」のように 1〜2 文字だけ次の行に残さない） */
+  c.font = FONT(px, 400); let total = 0; for (const t of toks) { t.w = c.measureText(t.b).width; total += t.w; }
+  const NO_HEAD = /^[、。！？!?」』）)ーっゃゅょゎぁぃぅぇぉッャュョ・:：]/, NO_TAIL = /[「『（(]$/, PUNCT = /[、。！？!? 　]$/, PART = /^[がをにはとでもへ]$/, KATA = /^[ァ-ヶー]$/, ASC = /^[A-Za-z0-9]$/;
+  const brk = new Set(); let i0 = 0, rest = total;
+  while (rest > maxW) {
+    const n = Math.ceil(rest / maxW), target = rest / n; let w = 0, best = -1, bestS = Infinity;
+    for (let i = i0; i < toks.length - 1; i++) {
+      w += toks[i].w; if (w > maxW) break;
+      if (NO_HEAD.test(toks[i + 1].b) || NO_TAIL.test(toks[i].b) || (KATA.test(toks[i].b) && KATA.test(toks[i + 1].b)) || (ASC.test(toks[i].b) && ASC.test(toks[i + 1].b))) continue; /* カタカナ語・英数字の途中では切らない */
+      const bonus = PUNCT.test(toks[i].b) || /^[・\/]$/.test(toks[i].b) ? 0.14 * maxW : PART.test(toks[i].b) && !toks[i + 1].r && !/^[ぁ-ん]$/.test(toks[i + 1].b) ? 0.07 * maxW : PART.test(toks[i].b) ? 0.03 * maxW : 0;
+      const sc = Math.abs(w - target) - bonus; if (sc < bestS) { bestS = sc; best = i; }
+    }
+    if (best < 0) { w = 0; for (let i = i0; i < toks.length; i++) { w += toks[i].w; if (w > maxW) { best = Math.max(i0, i - 1); break; } } }
+    brk.add(best); let used = 0; for (let i = i0; i <= best; i++) used += toks[i].w; rest -= used; i0 = best + 1;
+  }
+  toks.forEach((t, i) => {
+    const w = t.w; c.font = FONT(px, 400);
     c.fillStyle = color; c.fillText(t.b, cx, cy);
     if (t.r) { c.font = FONT(px * 0.46, 400); c.fillStyle = '#9fb4dc'; c.textAlign = 'center'; c.fillText(t.r, cx + w / 2, cy - px * 0.98); c.textAlign = 'left'; }
-    cx += w;
-  }
+    cx += w; if (brk.has(i)) { cx = x; cy += lh; }
+  });
   return cy + lh;
 }
 const FONT = (px, w = 800) => `${w} ${px}px 'AR Sans', sans-serif`;
@@ -87,11 +101,13 @@ export function createVrUI(scene, stage, app) {
     rr(c, menuBtn.x, menuBtn.y, menuBtn.w, menuBtn.h, 28); c.fillStyle = hoverHud ? 'rgba(46,197,255,.45)' : 'rgba(46,197,255,.18)'; c.fill(); c.strokeStyle = '#2ec5ff'; c.stroke();
     c.fillStyle = '#fff'; c.font = FONT(38); c.textAlign = 'center'; c.fillText('II メニュー', menuBtn.x + menuBtn.w / 2, menuBtn.y + 84, menuBtn.w - 24);
     c.textAlign = 'left'; c.fillStyle = '#8fa0c2'; c.font = FONT(40, 400); c.fillText(AREAS[g.area].jp + '　' + AREAS[g.area].name + (mode === 'easy' ? '　｜　やさしい' : mode === 'assist' ? '　｜　自動連射' : ''), 50, 290);
+    /* とりもどした ひかり（クリアしたエリアの数だけ金色の星。2 周目からは全部）: エリア名の行の右 */
+    { const lit = g.loop > 0 ? AREAS.length : g.area; for (let i = 0; i < AREAS.length; i++) { const x = 1180 + i * 46, y = 276, R = 19, r = 5; c.beginPath(); for (let k = 0; k < 8; k++) { const a2 = (k / 8) * Math.PI * 2 - Math.PI / 2, q = k % 2 ? r * 1.6 : R; c[k ? 'lineTo' : 'moveTo'](x + Math.cos(a2) * q, y + Math.sin(a2) * q); } c.closePath(); if (i < lit) { c.shadowColor = 'rgba(255,209,102,.9)'; c.shadowBlur = 14; c.fillStyle = '#ffd166'; } else { c.shadowBlur = 0; c.fillStyle = 'rgba(140,170,220,.28)'; } c.fill(); } c.shadowBlur = 0; }
     // つぎの目標（ARC の顔つき）。エリア名などの知らせが出ている間はそちらを出す
     rr(c, 40, 320, W - 80, 124, 30); c.fillStyle = 'rgba(46,197,255,.12)'; c.fill();
     arcFace(c, 110, 382, 44, g.player.docked || !!g.partner);
     const kana = (t) => t.replace(/\{[^|{}]+\|([^|{}]+)\}/g, '$1'); // ふりがなつきの文は、よみだけにして 1 行に収める
-    if (app.speech) { c.fillStyle = '#8fa0c2'; c.font = FONT(34, 400); c.fillText('ARC', 190, 362); c.fillStyle = '#ffd166'; c.font = FONT(56); c.fillText('「' + app.speech.text + '」', 190, 426, W - 260); } // ARC のせりふ
+    if (app.speech) { const nt = app.flash && app.flash.note; /* 結末などの知らせと ARC のせりふが重なるときは、上の行に知らせ・下の行にせりふ（VR には中央の帯がないので、知らせが読めなくならないように） */ c.fillStyle = nt ? '#ffe9a8' : '#8fa0c2'; c.font = nt ? FONT(38) : FONT(34, 400); c.fillText(nt ? kana(nt) : 'ARC', 190, 362, W - 260); c.fillStyle = '#ffd166'; c.font = FONT(56); c.fillText('「' + app.speech.text + '」', 190, 426, W - 260); } // ARC のせりふ
     else if (app.flash && app.flash.note) { c.fillStyle = '#9ff4ff'; c.font = FONT(34); c.fillText(app.flash.text + (app.flash.sub ? '　' + app.flash.sub.replace(/\{([^|}]*)\|[^}]*\}/g, '$1') : ''), 190, 364, W - 260); c.fillStyle = '#ffe9a8'; c.font = FONT(46); c.fillText(kana(app.flash.note), 190, 424, W - 260); }
     else if (app.flash) { c.fillStyle = '#9ff4ff'; c.font = FONT(60); c.fillText(app.flash.text + (app.flash.sub ? '　' + app.flash.sub.replace(/\{([^|}]*)\|[^}]*\}/g, '$1') : ''), 190, 404, W - 260); }
     else { c.fillStyle = '#8fa0c2'; c.font = FONT(34, 400); c.fillText('つぎの もくひょう', 190, 362); c.fillStyle = '#ffe9a8'; c.font = FONT(52); c.fillText(goal, 190, 424, W - 260); }

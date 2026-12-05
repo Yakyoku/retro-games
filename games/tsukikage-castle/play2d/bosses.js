@@ -2,6 +2,7 @@
 // 座標: 足元中央が原点、y 上、x は向いている方向が +。
 import { bossDeath } from '../shared/anim.js';
 import { lit, limb, finish, glowDot, lite, dark, OUT } from './figures.js';
+import { anchor } from './bossparts.js';
 
 const TAU = Math.PI * 2;
 const st = (b, s) => b.st === s;
@@ -42,6 +43,7 @@ const ART = {
     }
     // 外套の胴（大きく前へ曲がった背中）
     ctx.save(); ctx.translate(0, 1.0); ctx.rotate(-0.12 - (charge ? 0.25 : 0) - wind * 0.1);
+    for (const n of ['patch1', 'patch2', 'patch3', 'skull']) anchor(ctx, b, n); // 手置きのつぎはぎと頭蓋
     blob(ctx, [[-1.15, 0.0], [-1.35, 1.2], [-0.75, 2.15], [0.2, 2.3], [0.95, 1.85], [1.15, 1.0], [1.05, 0.0], [0.0, -0.15]], lit(ctx, 0.6, 2.2, -0.6, 0.0, C, 0.35, 0.65), 0.06);
     // つぎはぎと縫い目
     for (const [x, y, w, h, c] of [[-0.75, 1.1, 0.42, 0.36, '#5a4a6a'], [0.25, 0.45, 0.36, 0.3, '#6a5a3a'], [-0.35, 0.35, 0.3, 0.26, '#4a5a4a']]) {
@@ -63,6 +65,7 @@ const ART = {
     ctx.strokeStyle = '#3a3a40'; ctx.lineWidth = 0.025; for (const x of [-0.08, 0.08]) { ctx.beginPath(); ctx.moveTo(lx + x, ly - 0.26); ctx.lineTo(lx + x * 1.2, ly + 0.2); ctx.stroke(); }
     // 頭巾と顔
     ctx.save(); ctx.translate(0.65 + (charge ? 0.2 : 0), 2.95 - wind * 0.1); ctx.rotate(stun ? Math.sin(time * 8) * 0.25 : wind * 0.3);
+    anchor(ctx, b, 'face'); // 手置きの顔をここに重ねる（ドット表示）
     blob(ctx, [[-0.55, -0.35], [-0.65, 0.25], [-0.2, 0.62], [0.35, 0.5], [0.5, 0.0], [0.2, -0.4]], lit(ctx, 0.2, 0.6, -0.3, -0.3, '#3e3226', 0.3, 0.6));
     blob(ctx, [[-0.05, -0.32], [-0.1, 0.22], [0.25, 0.36], [0.55, 0.12], [0.55, -0.22], [0.25, -0.42]], lit(ctx, 0.4, 0.35, 0.0, -0.4, '#d2bfa0', 0.25, 0.5), 0.035);
     ell(ctx, 0.36, 0.02, 0.09, 0.1, '#1a0e08'); ell(ctx, 0.13, 0.05, 0.07, 0.08, '#1a0e08');
@@ -75,6 +78,7 @@ const ART = {
     // 前の腕と大シャベル
     const sh = slamW ? -2.5 * slamW : st(b, 'slam') || st(b, 'recover') ? 0.9 : charge ? 1.2 : 0.35;
     ctx.save(); ctx.translate(0.9, 2.15); ctx.rotate(-sh);
+    anchor(ctx, b, 'blade'); // 手置きの刃
     limb(ctx, [0, 0], [0.05, -0.75], 0.2, 0.17, C, { spec: true });
     blob(ctx, [[-0.1, -0.68], [0.18, -0.7], [0.2, -0.92], [-0.12, -0.92]], '#c2a888', 0.03);
     limb(ctx, [0.04, -0.3], [0.04, -2.15], 0.06, 0.06, '#7a5a34', { rim: false });
@@ -104,6 +108,7 @@ const ART = {
     limb(ctx, [-0.05, 1.32], [-0.38, 0.95], 0.07, 0.06, '#7a9a6a');
     // 頭（髪 → 顔 → 帽子）
     ctx.save(); ctx.translate(0.1, 1.75); ctx.rotate(land ? Math.sin(time * 6) * 0.2 : 0);
+    anchor(ctx, b, 'face'); anchor(ctx, b, 'hat'); // 手置きの顔と帽子
     ctx.strokeStyle = '#e8e4f0'; ctx.lineWidth = 0.035;
     for (let i = 0; i < 7; i++) { ctx.beginPath(); ctx.moveTo(-0.1, 0.05); ctx.quadraticCurveTo(-0.3 - i * 0.03, -0.05 - i * 0.04 + Math.sin(time * 6 + i) * 0.04, -0.35 - i * 0.04, -0.3 - i * 0.06); ctx.stroke(); }
     ctx.beginPath(); ctx.ellipse(0.05, 0.0, 0.22, 0.24, 0.1, 0, TAU); finish(ctx, lit(ctx, 0.2, 0.2, -0.1, -0.2, '#9cc28a', 0.3, 0.5));
@@ -130,6 +135,7 @@ const ART = {
   riverbeast(ctx, b, time) {
     if ((st(b, 'submerged') || st(b, 'ripple') || st(b, 'geyserWind')) && !(b.introT > 0)) return; // 登場の跳ねだけは水の中でも描く
     const land = st(b, 'onLand'), open = land && b.t > 0.75 && b.t < 1.3 ? 1 : 0, S = '#3f7a74', sw = Math.sin(time * 6) * 0.08;
+    anchor(ctx, b, 'eye'); anchor(ctx, b, 'mouth'); ctx.save(); ctx.translate(0.1, 0.35); anchor(ctx, b, 'belly'); ctx.restore(); // 手置きの目と牙（体の原点）
     if (land) for (const x of [-0.7, 0.75]) { limb(ctx, [x, 0.6], [x + 0.2, 0.1], 0.16, 0.12, dark(S, 0.25)); ell(ctx, x + 0.3, 0.05, 0.22, 0.07, dark(S, 0.35)); }
     // 背びれ（膜とトゲ）
     ctx.beginPath(); ctx.moveTo(-1.2, 1.4); for (let i = 0; i <= 6; i++) { const x = -1.2 + i * 0.33; ctx.lineTo(x + 0.08, 2.05 + Math.sin(time * 5 + i) * 0.08 - Math.abs(i - 3) * 0.06); ctx.lineTo(x + 0.2, 1.65); } ctx.lineTo(0.9, 1.4); ctx.closePath();
@@ -170,6 +176,7 @@ const ART = {
     for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(0, 1.0 + i * 0.22, 0.32, 0.25, Math.PI - 0.25); ctx.stroke(); }
     ctx.strokeStyle = 'rgba(255,240,200,0.7)'; ctx.beginPath(); ctx.moveTo(0.15, 0.6); ctx.lineTo(0.35, 1.7); ctx.stroke();
     ctx.save(); ctx.translate(0, 2.15);
+    anchor(ctx, b, 'face'); // 手置きの梟の顔
     blob(ctx, [[-0.45, -0.2], [-0.5, 0.25], [-0.3, 0.42], [0.3, 0.42], [0.5, 0.25], [0.45, -0.2], [0, -0.35]], lit(ctx, 0.2, 0.4, -0.2, -0.3, '#e0b060', 0.4, 0.6));
     for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * 0.32, 0.3); ctx.lineTo(s * 0.5, 0.7); ctx.lineTo(s * 0.18, 0.38); ctx.closePath(); finish(ctx, dark('#e0b060', 0.3), 0.025); }
     for (const x of [-0.17, 0.17]) { ctx.beginPath(); ctx.arc(x, 0.04, 0.16, 0, TAU); finish(ctx, lit(ctx, x, 0.2, x, -0.1, '#fff0c0', 0.2, 0.3), 0.03); if (dw > 0) eye(ctx, x + 0.03, 0.04, 0.06, true); else ell(ctx, x + 0.03, 0.04, 0.07, 0.07, '#140e08'); }
@@ -195,6 +202,7 @@ const ART = {
     crack([[-0.3, 2.0], [-0.1, 1.75], [0.05, 1.8], [0.3, 1.45]]); crack([[0.1, 1.2], [0.25, 1.35], [0.4, 1.3]]);
     for (const [x, y] of [[-0.2, 1.1], [0.2, 1.1]]) ell(ctx, x, y, 0.035, 0.035, '#8a8088');
     ctx.save(); ctx.translate(0.12, 2.55);
+    anchor(ctx, b, 'helm'); // 手置きの兜
     blob(ctx, [[-0.3, -0.25], [0.32, -0.25], [0.38, 0.1], [0.2, 0.36], [-0.15, 0.36], [-0.32, 0.12]], lit(ctx, 0.2, 0.35, -0.2, -0.25, '#4a4048', 0.5, 0.6), 0.04);
     ctx.fillStyle = '#ff7a2a'; ctx.fillRect(0.04, -0.03, 0.32, 0.07); glowDot(ctx, 0.25, 0.0, 0.03, 'rgba(255,200,80,1)');
     for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * 0.18, 0.3); ctx.quadraticCurveTo(s * 0.45, 0.55, s * 0.4, 0.85); ctx.quadraticCurveTo(s * 0.3, 0.55, s * 0.08, 0.32); ctx.closePath(); finish(ctx, '#2a2228', 0.025); }
@@ -202,6 +210,7 @@ const ART = {
     const ew = k(b, 'eruptWind', 0.7), plant = st(b, 'plant'); // 火柱: 剣を高く掲げ → 地に突き立てる
     const ang = plant ? -0.25 : ew ? -3.0 * ew : slash ? 1.6 : sw ? -1.2 * sw : ww ? -2.8 * ww : bw ? -2.0 * bw : rec ? 1.3 : 0.5;
     ctx.save(); ctx.translate(0.45, 1.95); ctx.rotate(-ang);
+    anchor(ctx, b, 'sword'); // 手置きの大剣
     limb(ctx, [0, 0.2], [0, -0.35], 0.13, 0.11, IR, { spec: true });
     ctx.beginPath(); ctx.rect(-0.22, -0.42, 0.44, 0.08); finish(ctx, '#d8b25a', 0.02);
     ctx.beginPath(); ctx.moveTo(-0.09, -0.42); ctx.lineTo(0.09, -0.42); ctx.lineTo(0.06, -1.7); ctx.lineTo(0, -1.88); ctx.lineTo(-0.06, -1.7); ctx.closePath();
@@ -217,6 +226,7 @@ const ART = {
     let alpha = 1; if (st(b, 'warpOut')) alpha = 1 - Math.min(1, b.t / 0.45); if (st(b, 'warpIn')) alpha = Math.min(1, b.t / 0.4);
     ctx.globalAlpha *= alpha;
     const spread = 1 + Math.sin(time * 2) * 0.05 + ring * 0.25;
+    anchor(ctx, b, 'clasp'); for (const sd of [-1, 1]) { ctx.save(); ctx.translate(sd * 1.15 * spread, 1.25); anchor(ctx, b, sd < 0 ? 'runeL' : 'runeR'); ctx.restore(); } // 手置きの紋章と留め金
     // 外套の裏地（赤）→ 表（黒紫）
     ctx.beginPath(); ctx.moveTo(0, 3.25); ctx.bezierCurveTo(-1.5 * spread, 2.9, -2.05 * spread, 1.2, -1.95 * spread, 0.1);
     for (let i = 0; i <= 8; i++) ctx.lineTo(-1.95 * spread + i * 0.49 * spread, 0.1 + (i % 2) * 0.32 + Math.sin(time * 5 + i) * 0.06);
@@ -231,6 +241,7 @@ const ART = {
     for (const s of [-1, 1]) { const hx = s * (0.95 + ring * 0.3), hy = 1.6 + ring * 0.3; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx + s * (0.15 + i * 0.03), hy + 0.25 - i * 0.12); ctx.strokeStyle = OUT; ctx.lineWidth = 0.07; ctx.stroke(); ctx.strokeStyle = '#e8e0d0'; ctx.lineWidth = 0.04; ctx.stroke(); } }
     // 頭
     ctx.save(); ctx.translate(0, 3.35);
+    anchor(ctx, b, 'face'); // 手置きの仮面
     for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * 0.25, 0.35); ctx.quadraticCurveTo(s * 0.75, 0.75, s * 0.7, 1.35); ctx.quadraticCurveTo(s * 0.5, 0.8, s * 0.1, 0.45); ctx.closePath(); finish(ctx, lit(ctx, s * 0.5, 1.2, s * 0.3, 0.4, '#d8d0c0', 0.3, 0.6), 0.035); }
     blob(ctx, [[-0.45, -0.35], [-0.52, 0.2], [-0.3, 0.55], [0.3, 0.55], [0.52, 0.2], [0.45, -0.35], [0, -0.55]], lit(ctx, 0.2, 0.5, -0.2, -0.5, '#dcd4ec', 0.25, 0.6));
     for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.moveTo(-0.38 + i * 0.19, 0.45); ctx.lineTo(-0.3 + i * 0.19, 0.78 + (i === 2 ? 0.22 : 0)); ctx.lineTo(-0.22 + i * 0.19, 0.45); ctx.closePath(); finish(ctx, lit(ctx, 0, 0.9, 0, 0.45, '#d8b25a', 0.6, 0.4), 0.02); }

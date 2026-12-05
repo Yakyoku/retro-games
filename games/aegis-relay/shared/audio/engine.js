@@ -122,7 +122,8 @@ export function createAudio(opt = {}) {
     if (!ctx) return;
     const t = ctx.currentTime, set = (p, v) => p.setTargetAtTime(v, t, 0.01);
     set(master.out.gain, vol.mute ? 0 : vol.master);
-    set(busMusic.gain, vol.bgm * 0.7); set(musicRev.gain, vol.bgm * 0.7); // 計測で曲が効果音・ARC の声より約 6dB 大きかったので 3dB 下げる set(seOut.gain, vol.se); set(seRev.gain, vol.se);
+    set(busMusic.gain, vol.bgm * 0.7); set(musicRev.gain, vol.bgm * 0.7); /* 計測で曲が効果音・ARC の声より約 6dB 大きかったので 3dB 下げる */
+    set(seOut.gain, vol.se); set(seRev.gain, vol.se); /* 効果音の音量（17 回目から行末のコメントに巻き込まれて効いていなかった。88 回目に修正） */
     set(chipMusic.gain, vol.bgm * 0.85); set(chipSe.gain, vol.se * 0.85); // 旧音源は元の 0.55 倍だとモダンより 10dB 小さいので、少し上げてそろえる
   }
   const running = () => ctx && (offline || ctx.state === 'running');

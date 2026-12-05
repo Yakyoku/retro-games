@@ -5,11 +5,11 @@
 // 論理座標（1u）と表示の大きさ（VR は 1u = 8.5cm × 表示スケール）は分けている。
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { T as TT } from '../shared/stages.js';
+import { T as TT, tileAt } from '../shared/stages.js';
 import { hitFx } from '../shared/hitfx.js';
 import { QUALITY, VR } from '../shared/config.js';
 import { UI } from '../shared/ui.js';
-import { bossTell, knightStretch } from '../shared/anim.js';
+import { bossTell, knightStretch, BOSS_DROPS, ENEMY_DROPS } from '../shared/anim.js';
 import { THEMES3 } from './themes.js';
 import { LANDMARKS, groundY, landmarkBoard, LM_BOARD } from '../shared/landmarks.js';
 import { makeMaterials, MAT, buildKnight, poseKnight, buildEnemy, poseEnemy, buildBoss, poseBoss, buildWeapon, buildBone } from './models.js';
@@ -93,7 +93,7 @@ export class Renderer3D {
   // ---------------------------------------------------------------- ステージの組み立て
   setStage(g) {
     if (this.def === g.def && this.built) return;
-    this.def = g.def; this.built = true;
+    this.def = g.def; this.built = true; if (this.chunks) this.chunks.list = [];
     for (const m of this.models.values()) this.entGroup.remove(m);
     this.models.clear();
     this.disposeGroup(this.stageGroup);
@@ -108,6 +108,7 @@ export class Renderer3D {
     this.buildBackdrop(g);
     this.buildDeco(g);
     this.buildLandmarks(g);
+    this.buildFarMotion(g);
     this.mergeStatic(this.stageGroup);
     this.applyClip(this.stageGroup); this.applyClip(this.knight); this.applyClip(this.parts.points);
     this.vrSection = null;
@@ -378,6 +379,47 @@ export class Renderer3D {
     }
     void PX;
   }
+  // 遠景の動き（2D の farMotion と同じ題材）: 点の集まり 1 つを毎フレーム動かす。カメラの高さに少し遅れて付いてくる
+  buildFarMotion(g) {
+    const theme = g.def.theme, W = g.def.W, H = (a, b = 0) => { let h = (a * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+    const N = { graveyard: 9, village: 30, cave: 40, tower: 1, fortress: 22, citadel: 84 }[theme] || 0;
+    this.farFx = null; if (!N) return;
+    if (!this._glowTex) { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'); const gr = x.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32); this._glowTex = new THREE.CanvasTexture(c); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(N * 3), 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(N * 4), 4));
+    const smoke = theme === 'village';
+    const mat = new THREE.PointsMaterial({ size: { graveyard: 3.2, village: 7, cave: 2.2, tower: 9, fortress: 3.6, citadel: 3.4 }[theme], map: this._glowTex, transparent: true, depthWrite: false, vertexColors: true, blending: smoke ? THREE.NormalBlending : THREE.AdditiveBlending, fog: false });
+    const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; pts.userData.dynamic = true; pts.renderOrder = -5;
+    const grp = new THREE.Group(); grp.add(pts); this.stageGroup.add(grp);
+    const fx = this.farFx = { theme, N, pts, grp, H, W, z: -34, extra: null };
+    if (theme === 'tower') { // 灯台の光: 回る光の帯（奥と手前を回るので横に伸び縮み）
+      const beam = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, -0.06, 0, 1, 0.06, 0, 0, 0, 0, -1, 0.06, 0, -1, -0.06, 0], 3)), new THREE.MeshBasicMaterial({ color: 0xffe6a0, transparent: true, opacity: 0.1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+      beam.scale.set(40, 40, 1); grp.add(beam); fx.extra = beam;
+    } else if (theme === 'fortress') { // 火山の赤い照り返し
+      const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: this._glowTex, color: 0xff6a28, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); glow.scale.set(26, 26, 1); grp.add(glow); fx.extra = glow;
+    }
+  }
+  updateFarMotion(cx, cy) {
+    const fx = this.farFx; if (!fx) return;
+    const t = this.time, H = fx.H, P = fx.pts.geometry.attributes.position, C = fx.pts.geometry.attributes.color, p = P.array, c = C.array, z = fx.z;
+    fx.grp.position.set(0, cy * 0.75, 0); // 高さはほぼカメラに付いてくる
+    const span = 70, ox = -span / 2; // 群の幅（カメラの周り）
+    const wx = (x) => cx + ((((x - ox) - cx * 0.12) % span) + span) % span - span / 2; // 横は 2D と同じく視差つきで回り込む
+    const set = (i, x, y, zz, r, g, b, a) => { p[i * 3] = wx(x); p[i * 3 + 1] = y; p[i * 3 + 2] = zz; c[i * 4] = r; c[i * 4 + 1] = g; c[i * 4 + 2] = b; c[i * 4 + 3] = Math.max(0, a); };
+    switch (fx.theme) {
+      case 'graveyard': for (let i = 0; i < fx.N; i++) { const a = 0.55 + 0.4 * Math.sin(t * 2 + i * 1.7); set(i, ox + span * H(i, 31) + Math.sin(t * 0.3 + i) * 2, -1 + 2 * H(i, 32) + Math.sin(t * 1.1 + i * 2) * 0.5, z + H(i, 33) * 8, 0.5, 1, 0.7, a); } break;
+      case 'village': for (let i = 0; i < fx.N; i++) { const ch = i % 5, k = (i / 5) | 0, q = (t * 0.12 + k / 6 + H(ch, 43)) % 1; set(i, ox + span * (0.1 + 0.2 * ch + 0.05 * H(ch, 41)) + Math.sin(q * 4 + ch) * 0.8 + q * 3, 4 + q * 10, z, 0.62, 0.6, 0.7, 0.5 * (1 - q)); } break;
+      case 'cave': for (let i = 0; i < fx.N; i++) {
+        if (i < 24) { const w = i % 2, k = (i / 2) | 0, q = (t * 0.6 + k / 12) % 1; set(i, ox + span * (0.3 + 0.4 * w) + (k % 2) * 0.3, 10 - q * 14, z, 0.75, 0.9, 1, 0.55); } // 滝
+        else if (i < 30) { const w = i % 2, k = i - 24, q = (t * 0.8 + k / 6) % 1; set(i, ox + span * (0.3 + 0.4 * w) + (q - 0.5) * 3, -4 + q * 1.2, z, 0.8, 0.9, 1, 0.3 * (1 - q)); } // しぶき
+        else { const tw = Math.max(0, Math.sin(t * 1.3 + i * 2.1)) ** 6; set(i, ox + span * H(i, 51), 2 + 8 * H(i, 52), z + 2, 0.6, 0.95, 1, tw); } } break;
+      case 'tower': { const a = t * 0.7, x = ox + span * 0.6, y = 8; set(0, x, y, z - 10, 1, 0.94, 0.75, 0.6 + 0.4 * Math.abs(Math.sin(a))); fx.extra.position.set(wx(x), y, z - 10.5); fx.extra.scale.x = 40 * Math.cos(a); fx.extra.material.opacity = 0.05 + 0.08 * Math.abs(Math.cos(a)); break; }
+      case 'fortress': { const x = ox + span * 0.45, y = -1, pp = 0.5 + 0.5 * Math.sin(t * 0.9); fx.extra.position.set(wx(x), y, z - 12); fx.extra.material.opacity = 0.45 + 0.3 * pp;
+        const cyc = 6, k = Math.floor(t / cyc), q = t / cyc - k; // 6 秒ごとに噴火
+        for (let i = 0; i < fx.N; i++) { if (q > 0.33) { set(i, 0, 0, 0, 0, 0, 0, 0); continue; } const s2 = q / 0.33, vx = (H(k, i) - 0.5) * 8, vy = 10 + H(i, k) * 8; set(i, x + vx * s2 * 2, y + vy * s2 * 1.6 - 18 * s2 * s2, z - 11, 1, (150 + 80 * (1 - s2)) / 255, 0.25, 1 - s2); } break; }
+      case 'citadel': { const x = ox + span * 0.5, y = 9; for (let i = 0; i < fx.N; i++) { const arm = i % 3, k = (i / 3) | 0, q = k / 28, a = t * 0.15 + arm * Math.PI * 2 / 3 + q * 4, rr = q * 9; set(i, x + Math.cos(a) * rr * 1.6, y + Math.sin(a) * rr * 0.5, z - 12, 0.75, 0.45, 1, 0.85 * (1 - q) + (k === 0 ? 0.5 : 0)); } break; }
+    }
+    P.needsUpdate = true; C.needsUpdate = true;
+  }
   // 目印の動く部分（風車・振り子・炎など）: 画面の近くの板だけ 1/15 秒ごとに描き直す
   updateLandmarks(cx) {
     if (!this.lm3 || !this.app.g) return;
@@ -507,7 +549,7 @@ export class Renderer3D {
     for (const f of g.burns) sync(f, () => this.burnModel(), (m) => { m.position.set(f.x, f.y, 0); const k = Math.min(1, f.t / 0.3); m.scale.set(1, (0.7 + 0.3 * Math.sin(t * 20)) * k, 1); });
     for (const [obj, m] of this.models) if (!seen.has(obj)) { this.entGroup.remove(m); this.models.delete(obj); }
     // 得点の表示は HUD 側。粒子
-    this.updateParticles(dt);
+    this.updateParticles(dt); this.updateChunks(dt);
     // カメラ
     const cx = g.pcam.x + (g.cam.x - g.pcam.x) * alpha, cy = g.pcam.y + (g.cam.y - g.pcam.y) * alpha;
     if (this.r.xr.isPresenting) this.updateVR(g, dt, px, py);
@@ -523,6 +565,7 @@ export class Renderer3D {
     this.moon.position.set(fx - 8, fy + 14, 12); this.moon.target.position.set(fx, fy, 0);
     this.updateLights(fx, fy);
     this.updateLandmarks(fx);
+    this.updateFarMotion(fx, fy);
     const vrOn = this.r.xr.isPresenting && this.vrSection;
     const bx = vrOn ? this.vrSection.x : cx, by = vrOn ? this.vrSection.y : cy;
     if (this.sky) { this.sky.position.set(cx, cy, 0); if (this.moonMesh) this.moonMesh.position.set(bx + (vrOn ? 7 : 30), by + (vrOn ? 3 : 26), vrOn ? -40 : -110); if (this.moonMesh) this.moonMesh.scale.setScalar(vrOn ? 0.45 : 1); }
@@ -606,13 +649,62 @@ export class Renderer3D {
     const points = new THREE.Points(geo, mat); points.frustumCulled = false;
     return { points, list: [], N };
   }
+  // やられたときの持ち物・残骸（2D と同じ表）: 形ごとの InstancedMesh に入れ、跳ねて転がり、最後は縮んで消える
+  makeChunks() {
+    const G = {
+      stick: new THREE.BoxGeometry(0.14, 1, 0.14), cone: new THREE.ConeGeometry(0.5, 1, 8), ring: new THREE.TorusGeometry(0.4, 0.13, 6, 12),
+      ball: new THREE.SphereGeometry(0.5, 10, 8), rock: new THREE.DodecahedronGeometry(0.5), flat: new THREE.PlaneGeometry(1, 0.6), gem: new THREE.OctahedronGeometry(0.5), slab: new THREE.BoxGeometry(1, 0.3, 0.7),
+      shovel: mergeGeometries([new THREE.BoxGeometry(0.08, 0.75, 0.08).translate(0, 0.12, 0), new THREE.BoxGeometry(0.3, 0.34, 0.05).translate(0, -0.4, 0), new THREE.BoxGeometry(0.22, 0.06, 0.08).translate(0, 0.5, 0)]), // 柄・刃・握り
+      sword: mergeGeometries([new THREE.BoxGeometry(0.09, 0.72, 0.03).translate(0, 0.14, 0), new THREE.BoxGeometry(0.3, 0.06, 0.08).translate(0, -0.24, 0), new THREE.BoxGeometry(0.06, 0.22, 0.06).translate(0, -0.38, 0)]), // 刃・鍔・柄
+    };
+    const meshes = {};
+    for (const [k, geo] of Object.entries(G)) {
+      const m = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ roughness: 0.6, metalness: 0.1, side: k === 'flat' ? THREE.DoubleSide : THREE.FrontSide }), 48);
+      m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(48 * 3), 3); m.count = 0; m.visible = false; m.frustumCulled = false; m.castShadow = true;
+      this.world.add(m); meshes[k] = m;
+    }
+    return { meshes, list: [], o: new THREE.Object3D(), c: new THREE.Color() };
+  }
+  spawnChunks(D, x, y, floor, face, boss) {
+    const C = this.chunks || (this.chunks = this.makeChunks());
+    const GEO = { shovel: 'shovel', sword: 'sword', bone: 'stick', hat: 'cone', horn: 'cone', tuft: 'cone', crown: 'ring', skull: 'ball', helm: 'ball', drop: 'ball', clod: 'rock', rock: 'rock', rag: 'flat', feather: 'flat', scale: 'flat', wing: 'flat', mask: 'flat', gem: 'gem', plate: 'slab' };
+    for (const [shape, n, col] of D) for (let i = 0; i < n && C.list.length < 160; i++) {
+      const big = shape === 'shovel' || shape === 'hat' || shape === 'sword' || shape === 'crown', head = shape === 'skull' || shape === 'helm' || shape === 'mask';
+      const s = big ? 0.55 : head ? 0.34 : shape === 'feather' ? 0.24 : shape === 'drop' ? 0.1 : 0.18 + Math.random() * 0.1;
+      const f = boss ? 0 : -(face || 1);
+      C.list.push({ geo: GEO[shape] || 'rock', shape, col, x: x + (Math.random() - 0.5) * (boss ? 1.2 : 0.6), y: y + (Math.random() - 0.3) * (boss ? 1.2 : 0.8), z: (Math.random() - 0.5) * 0.8,
+        vx: f * 1.5 + (Math.random() - 0.5) * (big ? 3 : boss ? 6 : 4), vy: boss ? (big ? 6 : 3) + Math.random() * 4 : shape === 'drop' ? 5 + Math.random() * 3 : 3 + Math.random() * 4, vz: (Math.random() - 0.5) * 2,
+        rx: Math.random() * 6, ry: Math.random() * 6, rz: Math.random() * 6, vr: (Math.random() - 0.5) * (big ? 8 : 14), t: 0,
+        life: big ? 2.6 : shape === 'feather' ? 2.2 : shape === 'drop' ? 0.7 : 1.4 + Math.random() * 0.5, s: s * (shape === 'shovel' || shape === 'sword' ? 2 : 1), floor, bounce: 0, float: shape === 'feather' || shape === 'hat' });
+    }
+  }
+  updateChunks(dt) {
+    const C = this.chunks; if (!C) return;
+    const cnt = {};
+    for (const q of C.list) {
+      q.t += dt;
+      if (q.float && q.vy < 0) { q.vy = Math.max(q.vy - 3 * dt, -1.2); q.vx += Math.sin(q.t * 5 + q.rx) * 6 * dt; q.vx *= 1 - 2 * dt; } // 羽と帽子はひらひら
+      else q.vy -= 18 * dt;
+      q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt;
+      q.rz += q.vr * dt; q.rx += q.vr * 0.4 * dt;
+      if (q.y < q.floor + q.s * 0.25 && q.vy < 0) { q.y = q.floor + q.s * 0.25; if (q.bounce < 3 && q.vy < -1.5) { q.vy = -q.vy * 0.42; q.vx *= 0.7; q.vr *= 0.6; q.bounce++; } else { q.vy = 0; q.vx *= 1 - 6 * dt; q.vr = q.vx * -3; q.vz = 0; } }
+    }
+    C.list = C.list.filter((q) => q.t < q.life);
+    for (const q of C.list) {
+      const m = C.meshes[q.geo], i = cnt[q.geo] = (cnt[q.geo] || 0); if (i >= 48) continue; cnt[q.geo]++;
+      const fade = Math.min(1, (q.life - q.t) / 0.3);
+      C.o.position.set(q.x, q.y, q.z); C.o.rotation.set(q.rx, q.ry, q.rz); C.o.scale.setScalar(q.s * fade); C.o.updateMatrix();
+      m.setMatrixAt(i, C.o.matrix); m.setColorAt(i, C.c.set(q.col));
+    }
+    for (const [k, m] of Object.entries(C.meshes)) { m.count = cnt[k] || 0; m.visible = m.count > 0; if (m.count) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } }
+  }
   onEvents(evs, g) {
     const add = (x, y, n, c, sp, grav) => { for (let i = 0; i < n && this.parts.list.length < this.parts.N; i++) { const a = Math.random() * TAU, v = sp * (0.3 + Math.random() * 0.7); this.parts.list.push({ x, y, z: (Math.random() - 0.5) * 0.8, vx: Math.cos(a) * v, vy: Math.sin(a) * v + grav * 0.15, vz: (Math.random() - 0.5) * 2, t: 0, life: 0.5 + Math.random() * 0.5, c: new THREE.Color(c[i % c.length]), grav }); } };
     for (const e of evs) {
-      if (e.type === 'enemyDie') add(e.x, e.y, 24, ['#d8d0ff', '#ffe9a0', '#a090c0'], 5, 2);
+      if (e.type === 'enemyDie') { add(e.x, e.y, 14, ['#d8d0ff', '#ffe9a0', '#a090c0'], 5, 2); const D = ENEMY_DROPS[e.kind]; if (D) this.spawnChunks(D, e.x, e.y, e.foot ?? e.y - 0.8, e.face, false); } // 種類ごとの残骸
       else if (e.type === 'enemyHit' || e.type === 'bossHit') { const f = hitFx(e.weapon); add(e.x ?? g.boss.x, e.y ?? g.boss.y + 1, f.n + 2 + (f.extra || 0), f.cols, f.sp, f.rise ? -3 : 6); }
       else if (e.type === 'armorBreak') add(e.x, e.y, 30, ['#eef4ff', '#9fb2c8'], 8, 18);
-      else if (e.type === 'bossDie') add(e.x, e.y, 120, ['#fff6d0', '#ff9a40', '#ff4020'], 10, 3);
+      else if (e.type === 'bossDie') { add(e.x, e.y, 70, ['#fff6d0', '#ff9a40', '#ff4020'], 10, 3); const D = BOSS_DROPS[e.boss]; if (D) { let floor = Math.floor(e.y); while (floor > 0 && !tileAt(g.def, e.x, floor - 0.5)) floor--; this.spawnChunks(D, e.x, e.y, floor, 1, true); } } // ボスの持ち物が跳ねて転がる
       else if (e.type === 'ghoulEmerge') add(e.x, e.y + 0.1, 14, ['#8a6a48', '#6a5238'], 4, 18);
       else if (e.type === 'splash') add(e.x, e.y, 20, ['#cfefff', '#7ac8ff'], 6, 18);
       else if (e.type === 'burn' || e.type === 'jet') add(e.x + 0.5, e.y + 0.3, 10, ['#ffcf6a', '#ff6a20'], 3, -2);

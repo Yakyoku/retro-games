@@ -216,3 +216,13 @@ html.aim, html.aim * { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.
 .menu.wide ul { min-width: 62%; }
 .menu.wide.settings ul { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; min-width: 94%; }
 .menu.wide.settings li.center { grid-column: 1 / -1; }
+/* 横の HUD の小さい文字（--hf: iPad 横など 4:3 に近い画面で最大 1.3 倍。ふつうの横長では 1） */
+.hud:not(.top) .lab { font-size: calc(13px * var(--hu) * var(--hf, 1)); letter-spacing: .12em; }
+.hud:not(.top) .tag { font-size: calc(12.5px * var(--hu) * var(--hf, 1)); }
+.hud:not(.top) .goal .bonus { font-size: calc(13.5px * var(--hu) * var(--hf, 1)); }
+.hud:not(.top) .tag { text-wrap: balance; }
+.hud:not(.top) [data-k=area] { white-space: nowrap; }
+.hud:not(.top) .goal .lab { letter-spacing: .04em; white-space: nowrap; }
+/* タイトルの注意書きと操作の説明: うしろが明るい場面（3D の岩や盤面）でも読めるように影をつける。説明は「｜」の位置でだけ折り返す */
+.menu .note, .menu .hint { text-shadow: 0 1px 3px #000, 0 0 8px #000, 0 0 14px rgba(0, 0, 0, .8); color: #c4d0ea; }
+.menu .hint span { display: inline-block; margin: 0 .7em; }

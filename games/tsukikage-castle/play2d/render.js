@@ -4,7 +4,7 @@ import { createGLQuant } from './glquant.js';
 import { T as TT, tileAt } from '../shared/stages.js';
 import { QUALITY } from '../shared/config.js';
 import { setView, surfaceBelow } from '../shared/core.js';
-import { knightPose, knightJoints, STRIDE, bossTell, knightStretch, BOSS_DROPS, BOSS_TELL } from '../shared/anim.js';
+import { knightPose, knightJoints, STRIDE, bossTell, knightStretch, BOSS_DROPS, ENEMY_DROPS, BOSS_TELL } from '../shared/anim.js';
 import { UI } from '../shared/ui.js';
 import { setOutlinePx, setPixelEnemies } from './figures.js';
 import { bossBoard, pixelizeBoard, BOSS_PPU } from './pixelboss.js';
@@ -996,16 +996,7 @@ export class Renderer2D {
     }
   }
   debris(e) {
-    const D = {
-      skeleton: [['skull', 1, '#ece4cc'], ['bone', 5, '#e2d8bc'], ['helm', 1, '#8a949e']],
-      ghoul: [['rag', 4, '#3d2f3a'], ['clod', 6, '#5a4632'], ['bone', 1, '#cfc6a8']],
-      imp: [['wing', 2, '#4a1a3e'], ['horn', 2, '#f0dcb0']],
-      beast: [['tuft', 6, '#3a2c34'], ['horn', 2, '#f4ecd6']],
-      caster: [['mask', 1, '#e8dcc0'], ['rag', 5, '#5a3590'], ['gem', 1, '#d8a0ff']],
-      hopper: [['drop', 10, '#8ad06a'], ['drop', 6, '#d8f0a0']],
-      brute: [['plate', 4, '#8a949e'], ['helm', 1, '#6c7680'], ['clod', 4, '#5a4a4a']],
-      turret: [['rock', 9, '#8d8a96'], ['rock', 5, '#4c4a56'], ['gem', 2, '#ffb040']],
-    }[e.kind];
+    const D = ENEMY_DROPS[e.kind];
     if (!D) return false;
     const floor = e.foot ?? e.y - 0.8, f = -(e.face || 1);
     for (const [shape, n, c] of D) for (let i = 0; i < n && this.parts.length < 400; i++) {

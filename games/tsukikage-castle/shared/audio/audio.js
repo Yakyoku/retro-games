@@ -104,7 +104,7 @@ export class GameAudio {
         const jit = e.type === 'fire' || e.type === 'enemyHit' || e.type === 'clink' || e.type === 'eShot' ? Math.round((Math.random() - 0.5) * 2) : 0;
         this.sfx(id, jit);
       }
-      if (e.type === 'armorBreak' || e.type === 'death' || e.type === 'bossDie') this.duck(e.type === 'bossDie' ? 0.4 : 0.55, e.type === 'bossDie' ? 1.4 : 0.7);
+      if (e.type === 'armorBreak' || e.type === 'death' || e.type === 'bossDie') this.duck(e.type === 'bossDie' ? 0.4 : e.type === 'armorBreak' ? 0.35 : 0.55, e.type === 'bossDie' ? 1.4 : e.type === 'armorBreak' ? 0.5 : 0.7); // 鎧が砕けた瞬間は曲を深く絞り、砕ける音を前へ
     }
   }
   // ---- 環境音（風・水滴・溶岩のうなり）。曲や効果音とは別の音量

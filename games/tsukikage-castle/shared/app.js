@@ -5,6 +5,7 @@ import { createGame, step, nextStage, retryStage, startLoop2, debugWarpBoss } fr
 import { TICK, DIFFICULTY, QUALITY, WEAPONS, ENEMIES, BOSSES } from './config.js';
 import { ZUKAN } from './zukan.js';
 import { getStages } from './stages.js';
+import { hitStop } from './hitfx.js';
 import { loadSave, writeSave } from './save.js';
 import { Input, ACTIONS, keyLabel, padLabel, padStyle, DEFAULT_KEYS, DEFAULT_PAD } from './input.js';
 import { GameAudio } from './audio/audio.js';
@@ -110,6 +111,7 @@ export class GameApp {
         { label: () => `網点（色数を絞った質感）: ${this.save.dither === false ? 'オフ' : 'オン'}`, adj: () => { this.save.dither = this.save.dither === false; this.persist(); } },
         { label: () => `走査線: ${this.save.scanlines ? 'オン' : 'オフ'}`, adj: () => { this.save.scanlines = !this.save.scanlines; this.persist(); } },
       ] : []),
+      { label: () => `被弾の閃き（画面が白く光る）: ${this.save.hurtFlash === false ? 'オフ' : 'オン'}`, adj: () => { this.save.hurtFlash = this.save.hurtFlash === false; this.persist(); } },
       { label: () => `左利き（タッチの左右を入れ替え・Quest は左手で操作）: ${this.save.controls.leftHanded ? 'オン' : 'オフ'}`, adj: () => { this.save.controls.leftHanded = !this.save.controls.leftHanded; this.persist(); this.renderer && this.renderer.onControls && this.renderer.onControls(); } },
       { label: () => `タッチのボタンの大きさ: ${['小さめ', '標準', '大きめ'][[0.85, 1, 1.2].indexOf(this.save.controls.touchScale ?? 1)] || '標準'}`, adj: (d) => { const L = [0.85, 1, 1.2], i = Math.max(0, L.indexOf(this.save.controls.touchScale ?? 1)); this.save.controls.touchScale = L[(i + (d || 1) + 3) % 3]; this.persist(); this.renderer && this.renderer.onControls && this.renderer.onControls(); } },
       { label: () => `タッチのボタンの高さ: ${['低め', '標準', '高め'][[0.5, 1, 1.8].indexOf(this.save.controls.touchLift ?? 1)] || '標準'}`, adj: (d) => { const L = [0.5, 1, 1.8], i = Math.max(0, L.indexOf(this.save.controls.touchLift ?? 1)); this.save.controls.touchLift = L[(i + (d || 1) + 3) % 3]; this.persist(); this.renderer && this.renderer.onControls && this.renderer.onControls(); } },
@@ -186,10 +188,11 @@ export class GameApp {
       const rb = rumbleFor(e); if (rb) this.input.rumble(rb[0], rb[1]);
       if (e.type === 'enemyDie' || e.type === 'bossDie') { const k = e.kind || e.boss; this.save.seen = this.save.seen || {}; if (k) { this.save.kills = this.save.kills || {}; this.save.kills[k] = (this.save.kills[k] || 0) + 1; this.killsDirty = true; } if (k && !this.save.seen[k]) { this.save.seen[k] = true; this.persist(); if (this.variant === '2d') this.say(`魔物図鑑に「${(e.boss ? BOSSES : ENEMIES)[k].name}」が加わった`); } }
       if ((e.type === 'death' || e.type === 'stageClear' || e.type === 'gameOver' || e.type === 'bossDie' || e.type === 'checkpoint') && this.killsDirty) { this.killsDirty = false; this.persist(); } // 倒した数はまとめて保存
-      if (e.type === 'enemyDie') this.hitstop = Math.max(this.hitstop || 0, e.strong ? 0.07 : 0.04);
-      if (e.type === 'bossHit' && e.weak) this.hitstop = Math.max(this.hitstop || 0, 0.035);
+      if (e.type === 'enemyDie') this.hitstop = Math.max(this.hitstop || 0, hitStop('enemyDie', e.weapon, e.strong)); // 武器ごとの重さ（斧は長く・短剣は止めない）
+      if (e.type === 'bossHit' && e.weak) this.hitstop = Math.max(this.hitstop || 0, hitStop('bossHit', e.weapon));
       if (e.type === 'bossDie') this.hitstop = 0.28;
       if (e.type === 'armorBreak') this.hitstop = Math.max(this.hitstop || 0, 0.09);
+      if ((e.type === 'armorBreak' || e.type === 'death') && this.save.hurtFlash !== false && !(this.renderer && this.renderer.r && this.renderer.r.xr && this.renderer.r.xr.isPresenting)) this.flash = 1; // 被弾の閃き（VR では出さない）
       const WN = { lance: '槍', dagger: '短剣', axe: '斧', torch: '火炎' };
       if (e.type === 'weaponGet') this.notice = { msg: `${WN[e.weapon]}を手に入れた`, t: 2.2 };
       if (e.type === 'armorGet') this.notice = { msg: '鎧をまとった', t: 2.2, col: '#bcd8ff' };
@@ -229,6 +232,7 @@ export class GameApp {
     if ((m.ok || m.pause || m.back) && !this.started) this.unlock();
     if (this.screen === 'play' && this.g) {
       if (m.pause) { this.pause(); this.input.endFrame(); return; }
+      if (this.flash > 0 && !this.hold) this.flash = Math.max(0, this.flash - dt / 0.28); // 被弾の閃きが引いていく（ポーズ中は止まる）
       if (this.hitstop > 0) { this.hitstop -= dt; this.input.endFrame(); return; } // 当てた瞬間のわずかな静止（手応え）
       if (!this.hold) {
         this.acc = Math.min(this.acc + dt, TICK * 8); // 大きく遅れたら追いつこうとしない（処理落ち時に一気に進めない）

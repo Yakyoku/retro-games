@@ -424,3 +424,14 @@ test('鉄塊鬼の構え: 正面の槍・短剣は弾く、背中・振り下ろ
   // 斧の弧は構えを越える
   { const { g, e } = mk('idle', -1, 'axe', false, 6); let hit = false; for (let i = 0; i < 60 && !hit; i++) { step(g, { attack: i === 0 }); hit = e.hp < 9; } assert.ok(hit, '斧は通る'); }
 });
+
+// 当てた瞬間の静止は武器ごと: 斧＞槍＞火炎＞短剣（短剣は雑魚では止めず、強敵だけ一瞬）
+test('武器ごとのヒットストップ', async () => {
+  const { hitStop } = await import('../shared/hitfx.js');
+  const d = (w, s) => hitStop('enemyDie', w, s);
+  assert.ok(d('axe') > d('lance') && d('lance') > d('torch') && d('torch') > d('dagger'));
+  assert.equal(d('dagger'), 0); assert.ok(d('dagger', true) > 0 && d('dagger', true) < d('lance', true));
+  assert.ok(d('axe', true) <= 0.14, '長くても 0.14 秒まで（操作が止まりすぎない）');
+  assert.equal(d('lance'), 0.04); assert.equal(hitStop('bossHit', 'lance'), 0.035);
+  assert.equal(d('unknown'), 0.04, '知らない武器は槍と同じ');
+});

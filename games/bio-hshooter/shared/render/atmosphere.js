@@ -320,11 +320,11 @@ export class Atmosphere {
             // 錆の筋（上から垂れる）
             c += uRust * 0.05 * pow(0.5 + 0.5 * sin(vL.x * 3.7 + h(vec2(floor(vL.x * 1.2), vId)) * 6.0), 30.0) * smoothstep(-vS.y * 0.5, vS.y * 0.5, vL.y); }
           // 上辺の縁だけ毒の光（黒い空に船体の輪郭を浮かせる）
-          c += uRust * 0.6 * smoothstep(vS.y * 0.5 - 0.6, vS.y * 0.5, vL.y) * step(0.2, n.y + n.z);
+          c += uRust * 0.38 * smoothstep(vS.y * 0.5 - 0.6, vS.y * 0.5, vL.y) * step(0.2, n.y + n.z); // 自走 63: 0.6 だと黄色い甲板が手前の地形に見えた
           // 甲板の作業灯（上の面に点々と並ぶ白い灯）
           if (n.y > 0.5) { float lx = fract(vL.x / 2.4); c += vec3(1.0, 0.85, 0.6) * 1.6 * smoothstep(0.08, 0.0, abs(lx - 0.5) * 2.4) * smoothstep(0.35, 0.0, abs(vL.z)) * step(0.5, h(vec2(floor(vL.x / 2.4), vId))); }
           float depth = clamp(exp(-(vD - 55.0) / 55.0), 0.3, 1.0);
-          gl_FragColor = vec4(c * depth, 1.0); }`,
+          gl_FragColor = vec4(c * depth * 0.8 + uRust * 0.012, 1.0); }`, /* 自走 63: 遠くの霞（毒の色の薄い膜）をかけて奥にあると読ませる */
     });
     const box = new THREE.BoxGeometry(1, 1, 1), N = this.q.arkParts, im = new THREE.InstancedMesh(box, mat, N);
     const mm = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sc = new THREE.Vector3(), ps = new THREE.Vector3(), v = new THREE.Vector3();

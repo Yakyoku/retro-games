@@ -103,3 +103,13 @@ test('鎧なしの騎士のドット絵（表情 6 種）', async () => {
   }
   for (const st of Object.values(PIXEL_KNIGHT.STAMPS)) for (const row of (Array.isArray(st) ? st : [st]).flatMap((s) => s.rows)) for (const ch of row) assert.ok(ch === '.' || PIXEL_KNIGHT.PAL[ch], `未定義の色 ${ch}`);
 });
+
+// やられたときの残骸・持ち物の表（2D・3D 共通）: 雑魚 8 種・ボス 6 体すべてにあり、形は 3D で用意した形のどれか
+test('残骸・持ち物の表がすべての敵とボスにある', async () => {
+  const { ENEMY_DROPS, BOSS_DROPS } = await import('../shared/anim.js');
+  const { ENEMIES, BOSSES } = await import('../shared/config.js');
+  const SHAPES = ['shovel', 'sword', 'bone', 'hat', 'horn', 'tuft', 'crown', 'skull', 'helm', 'drop', 'clod', 'rock', 'rag', 'feather', 'scale', 'wing', 'mask', 'gem', 'plate'];
+  for (const k of Object.keys(ENEMIES)) assert.ok(ENEMY_DROPS[k], `雑魚 ${k}`);
+  for (const k of Object.keys(BOSSES)) assert.ok(BOSS_DROPS[k], `ボス ${k}`);
+  for (const D of [...Object.values(ENEMY_DROPS), ...Object.values(BOSS_DROPS)]) for (const [shape, n, col] of D) { assert.ok(SHAPES.includes(shape), shape); assert.ok(n >= 1 && n <= 14); assert.match(col, /^#[0-9a-f]{6}$/); }
+});

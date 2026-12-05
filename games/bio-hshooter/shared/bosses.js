@@ -127,7 +127,15 @@ export const BOSS = {
       e.beamOn = c >= 116 && c < 168; // 光線を撃っている間（自動操作と描画の手がかり）
       if (c >= 120 && c < 160 && c % 2 === 0) { const b = fireBullet(s, e.x - 1.4, e.beamY, Math.PI, 26, 'big'); if (b) { b.r = 0.42; b.beam = true; } }
       if (c === 200 || c === 230 || (hpk < 0.5 && c === 260)) ring(s, e.x, e.y, e.phase2 ? 22 : 16, e.phase2 ? 5.0 : 4.4, e.rot); // 自走 45: 第 2 形態は輪を密に・速く
-      if (c % 50 === 0) { const w = e.phase2 ? 2 : 1; for (let k = -w; k <= w; k++) aim(s, e, 6.5, k * 0.25, 'orb'); } // 自走 45: 第 2 形態は 3 方向 → 5 方向（後のボスほど手強く）
+      // 自走 62: 第 2 形態だけ「狭まる弾の壁」。縦一列の弾を 10 tick おきに 6 枚、隙間（中心は最初の自機の高さ、ゆっくり蛇行）が 3.4u → 1.7u（半幅）へ狭まる。
+      // 光線・輪（狙って避ける）と違い、通り道を読んで潜り続ける避け方。壁の間は狙い弾を休む
+      if (e.phase2 && c === 280) { e.wallY = Math.max(3, Math.min(FIELD_H - 3, s.player.y)); s.events.push({ t: 'sfx', id: 'warnBeam' }); }
+      if (e.phase2 && c >= 290 && c <= 340 && c % 10 === 0) {
+        const k = (c - 290) / 10, half = 3.4 - k * 0.34, gy = e.wallY + Math.sin(k * 0.9) * 1.6;
+        for (let y = 0.7; y < FIELD_H - 0.4; y += 1.15) if (Math.abs(y - gy) > half) fireBullet(s, e.x - 2.6, y, Math.PI, 4.6, 'orb', 0.3);
+      }
+      const walling = e.phase2 && c >= 280 && c <= 350;
+      if (c % 50 === 0 && !walling) { const w = e.phase2 ? 2 : 1; for (let k = -w; k <= w; k++) aim(s, e, 6.5, k * 0.25, 'orb'); } // 自走 45: 第 2 形態は 3 方向 → 5 方向（後のボスほど手強く）
       if (hpk < 0.5 && e.t % 120 === 0) { const d = spawnEnemy(s, { type: 'dart' }, 0, { x: e.x - 1, y: e.y + (rand(s) < 0.5 ? 2.5 : -2.5) }); d.vy = 0; }
     },
   },

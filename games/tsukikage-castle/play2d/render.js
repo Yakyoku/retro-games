@@ -698,9 +698,15 @@ export class Renderer2D {
     const c = this.zkCv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, px, py);
     c.setTransform(U, 0, 0, -U, cx, base - (H - py) * 0 );
     const t = this.time;
+    // 攻撃の型を繰り返し再生: 構え → 予備動作 → 攻撃後 → 被弾の光（4.5 秒周期。倒した魔物だけ）
+    const cyc = z.seen ? t % 4.5 : 0, baseSt = z.type === 'ghoul' ? 'walk' : 'idle';
+    const WIND = { gravekeeper: 'chargeWind', witch: 'fanWind', riverbeast: 'onLand', warden: 'diveWind', flameknight: 'waveWind', lord: 'ringWind' };
+    const st = cyc < 1.6 ? baseSt : cyc < 3.1 ? (z.kind === 'boss' ? WIND[z.type] : 'windup') : cyc < 3.7 ? (z.kind === 'boss' ? 'idle' : 'recover') : baseSt;
+    const lt = cyc < 1.6 ? t % 2 : cyc < 3.1 ? cyc - 1.6 : cyc < 3.7 ? cyc - 3.1 : t % 2, hitT = cyc >= 3.1 && cyc < 3.35 ? 0.15 : 0;
+    this.zkPhase = st;
     try {
-      if (z.kind === 'boss') drawBoss(c, { type: z.type, st: 'idle', t: t % 2, x: 0, y: 0, x0: 0, vx: 0, vy: 0, face: 1, hitT: 0, phase: 1, hp: 1, max: 1, deadT: 0, w: 2, h: 3 }, t);
-      else drawEnemy(c, { type: z.type, st: z.type === 'ghoul' ? 'walk' : 'idle', t: t % 2, x: t * 0.6, y: 0, vx: 0, vy: 0, face: 1, hitT: 0, dead: false, deadT: 0, phase: 0.5, hp: 1, max: 1, w: 1, h: 1.5, down: false, ground: true }, t);
+      if (z.kind === 'boss') drawBoss(c, { type: z.type, st, t: lt, x: 0, y: 0, x0: 0, vx: 0, vy: 0, face: 1, hitT, phase: 1, hp: 1, max: 1, deadT: 0, w: 2, h: 3, n: 1 }, t);
+      else drawEnemy(c, { type: z.type, st, t: lt, x: t * 0.6, y: 0, vx: 0, vy: 0, face: 1, hitT, dead: false, deadT: 0, phase: 0.5, hp: 1, max: 1, w: 1, h: 1.5, down: false, ground: true }, t);
     } catch (err) { void err; }
     if (!z.seen) { c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-atop'; c.fillStyle = '#05060c'; c.fillRect(0, 0, px, py); c.globalCompositeOperation = 'source-over'; }
     ctx.drawImage(this.zkCv, 0, 0);

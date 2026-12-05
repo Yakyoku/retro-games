@@ -232,6 +232,7 @@ export class UI {
     this.text(ctx, z.kind === 'boss' ? 'ボス' : '魔物', x + 36 * s, y + 46 * s, 22 * s, z.kind === 'boss' ? '#ff9a7a' : C.dim, 'left', SANS, 700);
     this.text(ctx, seen ? z.name : '？？？', x + 36 * s, y + 98 * s, 52 * s, C.gold, 'left', FONT, 700);
     this.text(ctx, z.where, x + 36 * s, y + 150 * s, 22 * s, C.dim, 'left', SANS, 500);
+    if (seen) this.text(ctx, `倒した数 ${z.kills} ${z.kind === 'boss' ? '回' : '体'}`, x + w - 36 * s, y + 150 * s, 24 * s, z.kills >= (z.kind === 'boss' ? 3 : 50) ? C.gold : C.ink, 'right', SANS, 700);
     const wrap = (str, yy, size, color, maxLines) => { ctx.font = `500 ${size}px ${SANS}`; let line = '', n = 0; for (const ch of str) { if (ctx.measureText(line + ch).width > w - 72 * s) { this.text(ctx, line, x + 36 * s, yy + n * size * 1.55, size, color, 'left', SANS, 500); line = ch; if (++n >= maxLines) return; } else line += ch; } if (line) this.text(ctx, line, x + 36 * s, yy + n * size * 1.55, size, color, 'left', SANS, 500); };
     if (seen) { wrap(z.text, y + 215 * s, 32 * s, C.ink, 4); this.text(ctx, 'こつ', x + 36 * s, y + h - 125 * s, 26 * s, C.gold, 'left', SANS, 700); wrap(z.tip, y + h - 80 * s, 30 * s, '#d8e8ff', 2); }
     else wrap('まだ倒していない魔物。倒すと姿と説明が分かる。', y + 215 * s, 32 * s, C.dim, 3);

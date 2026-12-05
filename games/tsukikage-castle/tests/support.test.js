@@ -107,3 +107,10 @@ test('後半の盛り上げ: 中間地点の後だけ、ステージ曲に裏拍
   assert.ok(hits('stage1', 1) >= 12, '4 秒でおよそ 2 小節ぶん以上の裏拍');
   assert.equal(hits('boss', 1), hits('boss', 0));
 });
+
+test('魔物図鑑: 倒した数は正の整数だけ残り、壊れた値は捨てる', () => {
+  const mk = (v) => ({ getItem: () => v, setItem() {} });
+  const d = loadSave(mk(JSON.stringify({ ...DEFAULTS, v: SAVE_VERSION, kills: { ghoul: 12, imp: -3, BAD: 5, beast: 'x', lord: 2.7 } }))).data;
+  assert.deepEqual(d.kills, { ghoul: 12, lord: 2 });
+  assert.deepEqual(loadSave(mk(JSON.stringify({ ...DEFAULTS, v: SAVE_VERSION, kills: [1, 2] }))).data.kills, {});
+});

@@ -59,7 +59,7 @@ export class GameApp {
     this.renderer && this.renderer.onScreen && this.renderer.onScreen('title');
   }
   zukanTotal() { return ZUKAN.length; }
-  zukanEntry() { const z = ZUKAN[this.zukanSel || 0]; return { ...z, seen: !!(this.save.seen || {})[z.type], name: (z.kind === 'boss' ? BOSSES : ENEMIES)[z.type].name }; }
+  zukanEntry() { const z = ZUKAN[this.zukanSel || 0]; return { ...z, kills: (this.save.kills || {})[z.type] || 0, seen: !!(this.save.seen || {})[z.type], name: (z.kind === 'boss' ? BOSSES : ENEMIES)[z.type].name }; }
   zukanCount() { const seen = this.save.seen || {}; return ZUKAN.filter((z) => seen[z.type]).length; }
   openZukan(i = 0) {
     this.screen = 'zukan'; this.zukanSel = i;
@@ -153,7 +153,7 @@ export class GameApp {
       { label: 'タイトルへ戻る', act: () => this.toTitle() },
     ], { back: () => this.resume() });
   }
-  pause() { if (this.screen !== 'play') return; this.openPause(); this.audio.sfx('pause'); this.audio.setPaused(true); this.input.releaseAll(); }
+  pause() { if (this.screen !== 'play') return; if (this.killsDirty) { this.killsDirty = false; this.persist(); } this.openPause(); this.audio.sfx('pause'); this.audio.setPaused(true); this.input.releaseAll(); }
   resume() { this.screen = 'play'; this.menu = null; this.acc = 0; this.input.releaseAll(); this.audio.resume(); this.audio.setPaused(false); }
   toTitle() { if (this.g) this.recordHi(); this.audio.setPaused(false); this.openTitle(); }
   recordHi() { const d = this.diff; if (this.g && this.g.score > this.save.hi[d]) { this.save.hi[d] = this.g.score; this.persist(); } }
@@ -173,7 +173,8 @@ export class GameApp {
     for (const e of evs) {
       if (e.type === 'stageStart') { this.renderer.setStage(g); this.audio.ambient(g.def.theme); if (g.stageIndex > this.save.reached[this.diff]) { this.save.reached[this.diff] = g.stageIndex; this.persist(); } }
       if (e.type === 'armorBreak') this.input.rumble(140, 0.7);
-      if (e.type === 'enemyDie' || e.type === 'bossDie') { const k = e.kind || e.boss; this.save.seen = this.save.seen || {}; if (k && !this.save.seen[k]) { this.save.seen[k] = true; this.persist(); if (this.variant === '2d') this.say(`魔物図鑑に「${(e.boss ? BOSSES : ENEMIES)[k].name}」が加わった`); } }
+      if (e.type === 'enemyDie' || e.type === 'bossDie') { const k = e.kind || e.boss; this.save.seen = this.save.seen || {}; if (k) { this.save.kills = this.save.kills || {}; this.save.kills[k] = (this.save.kills[k] || 0) + 1; this.killsDirty = true; } if (k && !this.save.seen[k]) { this.save.seen[k] = true; this.persist(); if (this.variant === '2d') this.say(`魔物図鑑に「${(e.boss ? BOSSES : ENEMIES)[k].name}」が加わった`); } }
+      if ((e.type === 'death' || e.type === 'stageClear' || e.type === 'gameOver' || e.type === 'bossDie' || e.type === 'checkpoint') && this.killsDirty) { this.killsDirty = false; this.persist(); } // 倒した数はまとめて保存
       if (e.type === 'enemyDie') this.hitstop = Math.max(this.hitstop || 0, e.strong ? 0.07 : 0.04);
       if (e.type === 'bossHit' && e.weak) this.hitstop = Math.max(this.hitstop || 0, 0.035);
       if (e.type === 'bossDie') this.hitstop = 0.28;

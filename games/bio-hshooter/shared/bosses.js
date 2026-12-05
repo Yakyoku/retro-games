@@ -77,7 +77,10 @@ export const BOSS = {
       e.x = nx; e.y = ny;
       e.hist.unshift(e.x, e.y); if (e.hist.length > 400) e.hist.length = 400;
       const c = e.t % 240;
-      const want = c > 125 && c < 232 ? 1 : 0; // 顎を開く時間 80→107 tick（人並みの反応の自動操作で撃破 56〜124 秒と長すぎた。自走 24）
+      // 自走 67: 顎は「頭が左へ進んでいる間（sin(ph) > 0.55）」だけ開く（以前は 240 tick の時計で、頭がどこにいても開いたので撃破時間が 27〜67 秒とばらついた）。
+      // 左へ進むときは胴が頭の右後ろへ流れ、自機と弱点の間をふさがない（右側を回る間に開く案は胴が盾になり撃破できなかった）。開く窓は毎周同じ長さ・同じ場所＝覚えて待てる型
+      const want = e.inv <= 0 && Math.sin(e.ph) > 0.55 ? 1 : 0;
+      if (want && !e.wasOpen) e.openT = e.t; e.wasOpen = want;
       e.mouth += (want - e.mouth) * 0.1;
       e.parts[0].active = e.mouth > 0.6 && e.inv <= 0;
       // 頭の向き（進行方向）に口と頭殻を置く
@@ -92,7 +95,8 @@ export const BOSS = {
         p.ox = (e.hist[j] ?? e.x) - e.x; p.oy = (e.hist[j + 1] ?? e.y) - e.y;
       }
       if (e.inv > 0 || !alive(s)) return;
-      if (c === 160 || c === 195 || (hpk < 0.5 && c === 222)) for (let k = -3; k <= 3; k++) aim(s, e, 7, k * 0.16, 'orb', e.parts[0].ox, e.parts[0].oy);
+      const oc = e.wasOpen ? e.t - e.openT : -1; // 顎が開いてからの tick（斉射は開いて 35・70 tick、体力半分以下は 105 も）
+      if (oc === 35 || oc === 70 || (hpk < 0.5 && oc === 105)) for (let k = -3; k <= 3; k++) aim(s, e, 7, k * 0.16, 'orb', e.parts[0].ox, e.parts[0].oy);
       if (e.t % 70 === 35) { const p = e.parts[2 + 6 + Math.floor(rand(s) * 12)]; aim(s, e, 5.5, 0, 'needle', p.ox, p.oy); }
       if (hpk < 0.6 && e.t % 300 === 100) { const p = e.parts[e.parts.length - 1]; ring(s, e.x + p.ox, e.y + p.oy, 10, 4.2); }
     },

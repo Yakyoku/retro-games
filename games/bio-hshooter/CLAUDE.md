@@ -407,6 +407,8 @@ games/bio-hshooter/
   atmosphere.update で darkSB の uUnder = W.under.color × 0.22·W.under.intensity（第 1 面で約 (0.05,0.26,0.02)）。確認は eval で world.handle に boom を 3 つ送って撮る
 - 2026-12-05 21:57 自走 66 回目（UI・わかりやすさ 9 のまま）: style.css の body.wide:not(.touching) で #lives を折り返し（機影 3.8×1.55u、.spd は次の行）、#equip を 2 行（app.js で「 · SPORELET」を span.sep にして block に、.86em）。
   1720×720 で装備は 2 行（高さ 55px）・1280×720 は従来どおり 1 行。確認は shotw.mjs で ?debug=1 の E（装備一式）
+- 2026-12-05 22:09 自走 67 回目（ボス戦 9 のまま）: bosses.js vesper の顎を c=t%240 の時計から sin(ph) > 0.55（頭が左へ進む間）に。開いた瞬間 e.openT、7 方向の斉射は開いて 35・70（半分以下で 105）tick。
+  cos(ph) > 0.62（頭が右側）の案は胴が自機と弱点の間に入って撃破できなかった。開いている割合 0.50・1 回 約 390 tick（scratchpad/vo.mjs）。human boss 10 回: 27〜67 秒・ミス 5 → 35/47 秒（1 回 95）・ミス 1
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

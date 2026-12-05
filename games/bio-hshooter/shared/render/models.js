@@ -167,13 +167,13 @@ const OL = {};
 function outlineMat(w, c) {
   const k = w + '_' + c; if (OL[k]) return OL[k];
   return (OL[k] = new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { uW: { value: w }, uC: { value: new THREE.Color(c) } },
-    vertexShader: 'uniform float uW; void main(){ vec3 p = position + normal * uW; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }',
+    vertexShader: 'uniform float uW; void main(){ vec3 p = position + normal * uW;\n#ifdef USE_INSTANCING\n p = (instanceMatrix * vec4(p, 1.0)).xyz;\n#endif\n gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }',
     fragmentShader: 'uniform vec3 uC; void main(){ gl_FragColor = vec4(uC, 1.0); }' }));
 }
 export function addOutline(root, w, level = 2, color = 0x010407) {
   if (level > OUTLINE_LEVEL) return root;
   const list = []; root.traverse((o) => { if (o.isMesh && !o.userData.noOutline && o.material && (o.material.isMeshStandardMaterial) && !o.material.transparent) list.push(o); });
-  for (const o of list) { const ol = new THREE.Mesh(o.geometry, outlineMat(w, color)); ol.userData.noOutline = true; ol.renderOrder = -1; o.add(ol); }
+  for (const o of list) { const ol = o.isInstancedMesh ? new THREE.InstancedMesh(o.geometry, outlineMat(w, color), o.count) : new THREE.Mesh(o.geometry, outlineMat(w, color)); if (o.isInstancedMesh) { ol.instanceMatrix = o.instanceMatrix; ol.frustumCulled = false; } ol.userData.noOutline = true; ol.renderOrder = -1; o.add(ol); }
   return root;
 }
 // 発光の線の材質（色ごとに 1 つ）
@@ -442,13 +442,15 @@ B.stilter = () => {
   const body = mesh(geo('st-b', () => blob(0.5, 2, 0.1, 6.1, 1.3, 0.7, 0.9)), M.gunmetal); body.position.y = 0.15; g.add(body);
   const eye = mesh(geo('st-e', () => new THREE.SphereGeometry(0.12, 12, 8)), M.gEye); eye.position.set(-0.45, 0.25, 0); eye.scale.setScalar(1.25); g.add(eye);
   // 背の赤い灯 3 つ（鋼の青い映り込みで自機側の水色に見えていた → 赤を主の色に）
-  for (let k = 0; k < 3; k++) { const l = mesh(geo('st-l', () => new THREE.SphereGeometry(0.055, 8, 6)), M.gRed); l.position.set(-0.1 + k * 0.2, 0.55 - Math.abs(k - 1) * 0.06, 0.12); g.add(l); }
+  g.add(mesh(geo('st-l3', () => mergeGeos([0, 1, 2].map((k) => [new THREE.SphereGeometry(0.055, 8, 6), new THREE.Matrix4().makeTranslation(-0.1 + k * 0.2, 0.55 - Math.abs(k - 1) * 0.06, 0.12)]))), M.gRed)); // 自走 87: 3 つを 1 回の描画に
   const segG = geo('st-seg', () => { const c = new THREE.CylinderGeometry(1, 0.8, 1, 8); return c; });
   const joints = geo('st-j', () => new THREE.SphereGeometry(0.07, 8, 6));
   const A = 0.5, Bn = 0.55, FLOOR = -0.88;   // 腿・すねの長さ、足の高さ（ローカル）
+  // 自走 87: 腿・すね 6 本と膝 3 つを InstancedMesh 2 つに（行列は毎フレーム書き込む）
+  const legIM = new THREE.InstancedMesh(segG, M.gunmetal, 6), kneeIM = new THREE.InstancedMesh(joints, M.darkSteel, 3); for (const im of [legIM, kneeIM]) { im.frustumCulled = false; g.add(im); }
   const legs = [-0.38, 0, 0.38].map((hx, k) => {
-    const thigh = mesh(segG, M.gunmetal), shin = mesh(segG, M.gunmetal), knee = mesh(joints, M.darkSteel);
-    const z = k === 1 ? 0.28 : -0.2; g.add(thigh, shin, knee);
+    const thigh = new THREE.Object3D(), shin = new THREE.Object3D(), knee = new THREE.Object3D();
+    const z = k === 1 ? 0.28 : -0.2;
     return { hx, z, thigh, shin, knee, rest: hx * 1.7, fw: null, lift: 0, from: 0, to: 0, t: 1 };
   });
   let sq = { x: 1, v: 0 }; const eyeBase = eye.position.clone(); const blink = makeBlink(Math.random() * 9);
@@ -480,7 +482,9 @@ B.stilter = () => {
       setLink(L.thigh, L.hx, hy, L.z, kx, ky, L.z, 0.05);
       setLink(L.shin, kx, ky, L.z, fx, fy, L.z, 0.04);
       L.knee.position.set(kx, ky, L.z);
+      for (const [im, o, j] of [[legIM, L.thigh, i * 2], [legIM, L.shin, i * 2 + 1], [kneeIM, L.knee, i]]) { o.updateMatrix(); im.setMatrixAt(j, o.matrix); }
     });
+    legIM.instanceMatrix.needsUpdate = true; kneeIM.instanceMatrix.needsUpdate = true;
     blinkEye(eye, blink(dt, crouch)); lookAt(eye, eyeBase, ctx, 0.06, e.flip, dt);
   } };
 };
@@ -501,15 +505,12 @@ B.coilworm = (e) => {
   const eye = mesh(geo('cw-e', () => new THREE.SphereGeometry(0.16, 12, 8)), M.gEye); eye.position.set(-0.55, 0.25, 0.3); head.add(eye);
   const eye2 = eye.clone(); eye2.position.z = -0.3; head.add(eye2);
   const segG = geo('cw-s', () => blob(0.58, 2, 0.08, 1.1)), bandG = geo('cw-band', () => new THREE.TorusGeometry(0.5, 0.08, 8, 24));
-  const segs = [], links = [];
-  for (let k = 1; k < e.parts.length; k++) { const l = linkMesh(M.flesh); g.add(l); links.push(l); }
-  for (let k = 1; k < e.parts.length; k++) {
-    const s = new THREE.Group(); const band = mesh(bandG, M.steel); band.rotation.y = Math.PI / 2; s.add(band);
-    s.scale.setScalar(e.parts[k].r / 0.6); g.add(s); segs.push(s);
-  }
+  // 自走 85: 節の帯を InstancedMesh 1 つに。節をつなぐ膜（linkMesh）は 1 本の胴（SplineBody）に置き換わって見えていなかったので外した
+  const segs = [], nSeg = e.parts.length - 1, bandIM = new THREE.InstancedMesh(bandG, M.steel, nSeg); bandIM.frustumCulled = false; g.add(bandIM);
+  for (let k = 1; k < e.parts.length; k++) { const s = new THREE.Object3D(); s.scale.setScalar(e.parts[k].r / 0.6); segs.push(s); }
+  const _rb = new THREE.Matrix4().makeRotationY(Math.PI / 2), _m = new THREE.Matrix4();
   const cwBody = new SplineBody(48, 14, M.fleshTeal); g.add(cwBody.mesh);
   const cwLine = new SplineBody(48, 5, flowMat(0x5cffc8, 0.5), 0.92, 0.07); cwLine.mesh.userData.noOutline = true; g.add(cwLine.mesh);
-  for (const l of links) l.visible = false;
   return {
     obj: g, anim(e2, t, a = 1) {
       // 節は補間した位置に置き、前の節の方向へ向ける（帯が胴の流れに沿う）
@@ -519,8 +520,9 @@ B.coilworm = (e) => {
         s.position.set(x, y, 0);
         s.rotation.set(t * 2 + k, 0, Math.atan2(ly(q, a) - y, lx(q, a) - x));
         const pulse = 1 + 0.07 * Math.sin(t * 7 - k * 0.8); s.scale.setScalar((e2.parts[k].r / 0.6) * pulse);
-        setLink(links[k - 1], x, y, 0, lx(q, a), ly(q, a), 0, e2.parts[k].r * 0.55);
+        s.updateMatrix(); bandIM.setMatrixAt(k - 1, _m.multiplyMatrices(s.matrix, _rb));
       }
+      bandIM.instanceMatrix.needsUpdate = true;
       { const x1 = lx(e2.parts[1], a), y1 = ly(e2.parts[1], a); if (x1 * x1 + y1 * y1 > 1e-4) head.rotation.z = Math.atan2(-y1, -x1) - Math.PI; }
       jaw.rotation.x = Math.sin(t * 6) * 0.4;
       { const pts = [{ x: -0.2, y: 0, r: 0.5 }, ...segs.map((q, k) => ({ x: q.position.x, y: q.position.y, r: e2.parts[k + 1].r * 0.86 * (1 + 0.06 * Math.sin(t * 7 - k * 0.8)) }))]; cwBody.update(pts); cwLine.update(pts); }
@@ -679,13 +681,11 @@ B.vesper = (e) => {
   const core = mesh(geo('vs-core', () => new THREE.SphereGeometry(0.55, 20, 14)), coreM); core.position.x = -0.6; head.add(core);
   const vEyes = [0.55, -0.55].map((z) => { const m = mesh(geo('vs-eye', () => new THREE.SphereGeometry(0.15, 10, 8)), M.gEye); m.position.set(-0.3, 0.42, z); head.add(m); return m; });
   const segG = geo('vs-s', () => blob(0.8, 2, 0.07, 3.3)), bandG = geo('vs-b', () => new THREE.TorusGeometry(0.72, 0.12, 8, 28));
-  const segs = [];
-  for (let k = 0; k < 18; k++) {
-    const s = new THREE.Group(), spin = new THREE.Group(); s.add(spin);
-    const b = mesh(bandG, M.steel); b.rotation.y = Math.PI / 2; s.add(b);
-    spin.add(spikeRing(3, 0.75, 0.4, 0.08, M.bone));
-    s.scale.setScalar(e.parts[k + 2].r / 0.8); g.add(s); segs.push({ s, spin });
-  }
+  // 自走 84: 18 節の帯と棘を InstancedMesh 2 つに（以前は節ごとに 2 回＋輪郭線 2 回 = 72 回の描画）
+  const segs = [], bandIM = new THREE.InstancedMesh(bandG, M.steel, 18), spikeIM = new THREE.InstancedMesh(spikeRing(3, 0.75, 0.4, 0.08, M.bone).children[0].geometry, M.bone, 18);
+  for (const im of [bandIM, spikeIM]) { im.frustumCulled = false; g.add(im); }
+  for (let k = 0; k < 18; k++) { const s = new THREE.Object3D(), spin = new THREE.Object3D(); s.scale.setScalar(e.parts[k + 2].r / 0.8); segs.push({ s, spin }); }
+  const _rb = new THREE.Matrix4().makeRotationY(Math.PI / 2), _m = new THREE.Matrix4(), _r = new THREE.Matrix4();
   const vsBody = new SplineBody(72, 16, M.fleshBig); g.add(vsBody.mesh);
   const vsLine = new SplineBody(72, 5, flowMat(0xff5a8a, 0.4), 0.93, 0.06); vsLine.mesh.userData.noOutline = true; g.add(vsLine.mesh);
   const flash = flashShell(0.9); head.add(flash); flash.position.x = -0.6;
@@ -710,7 +710,9 @@ B.vesper = (e) => {
         const ang2 = Math.atan2(qy - y, qx - x), wave = Math.sin(t * 3.2 - k * 0.55) * 0.14 * Math.min(1, k / 3);
         segs[k].s.position.set(x - Math.sin(ang2) * wave, y + Math.cos(ang2) * wave, Math.cos(t * 2.4 - k * 0.5) * 0.25); segs[k].s.rotation.z = ang2;
         segs[k].spin.rotation.x = t * 1.5 + k * 0.4;
+        segs[k].s.updateMatrix(); bandIM.setMatrixAt(k, _m.multiplyMatrices(segs[k].s.matrix, _rb)); spikeIM.setMatrixAt(k, _m.multiplyMatrices(segs[k].s.matrix, _r.makeRotationX(segs[k].spin.rotation.x)));
       }
+      bandIM.instanceMatrix.needsUpdate = true; spikeIM.instanceMatrix.needsUpdate = true;
       // 頭から尾まで 1 本の流れる胴
       { const pts = [{ x: 0.6, y: head.position.y, z: 0, r: 0.72 }, ...segs.map((q, k) => ({ x: q.s.position.x, y: q.s.position.y, z: q.s.position.z, r: b.parts[k + 2].r * 0.9 }))]; vsBody.update(pts); vsLine.update(pts); }
       flash.userData.set(Math.max(ctx.hit || 0, ctx.rage || 0), (ctx.rage || 0) > (ctx.hit || 0) ? 1 : 0);

@@ -84,7 +84,27 @@ const pauseMenu = () => [
   { t: 'RECENTER（盤面を目の前に）', go: () => { recenter(); screen = 'play'; } },
   { t: 'TITLE', go: () => { game = null; screen = 'title'; audio.music('title'); } },
 ];
-function startGame(stage) { game = createGame({ stage, hi, seed: (Date.now() & 0xffffff) >>> 0, invincible: DEBUG && Q.has('inv') }); acc = 0; screen = 'play'; setBanner(`STAGE ${stage + 1}`, STAGES[stage].name); }
+function startGame(stage) { game = createGame({ stage, hi, seed: (Date.now() & 0xffffff) >>> 0, invincible: DEBUG && Q.has('inv') }); acc = 0; screen = 'play'; setBanner(`STAGE ${stage + 1}`, STAGES[stage].name); hints.start(); }
+// 操作のヒント（大画面版と同じ流れ。遊び始めの 3 回だけ、手元の板の下段に順に出す。盤面は隠さない）
+const VR_HINT = { fire: 'トリガー 撃つ ／ 長押しで溜め撃ち（段階が上がると音と光の輪・軽い振動）', rapid: 'B・Y を押しっぱなしで連射', pod: 'SEED を手に入れた ／ A・X で切り離し（独りで撃つ）・もう一度で呼び戻し' };
+const hints = {
+  step: -1, t: 0, cur: null, on: false, podShown: false,
+  start() { const n = LS.get('hintsSeenVR', 0); this.on = n < 3 && !DEBUG; LS.set('hintsSeenVR', n + 1); this.step = 0; this.t = 1.2; this.cur = null; this.podShown = false; },
+  show(k, sec) { this.cur = k; this.t = sec; },
+  burst() { if (this.cur === 'fire') this.t = Math.min(this.t, 1.2); },
+  tick(dt, s) {
+    if (!this.on || !s || s.mode !== 'play') return;
+    if (s.pod && !this.podShown && this.step >= 2) { this.podShown = true; this.show('pod', 8); return; }
+    if (this.t > 0) { this.t -= dt; if (this.t > 0) return; }
+    this.cur = null;
+    if (this.step === 0) { this.step = 1; this.show('fire', 9); }
+    else if (this.step === 1) { this.step = 2; this.show('rapid', 6); }
+  },
+  // 板に描く文字と不透明度（最後の 0.6 秒で消える）
+  view() { return this.cur ? { text: VR_HINT[this.cur], a: Math.min(1, this.t / 0.6) } : null; },
+};
+// 一時停止中の操作一覧（Quest のコントローラー）
+const VR_CTRL = [['左スティック', '移動'], ['トリガー', '撃つ ／ 長押しで溜め撃ち'], ['B・Y', '押しっぱなしで連射'], ['A・X', 'SEED 切り離し・呼び戻し'], ['スティック押し込み', '一時停止'], ['両手のグリップ 1 秒', '盤面を目の前に']];
 function setBanner(a, b, sec = 3) { banner = [a, b || '']; bannerT = sec; }
 
 // ---------------------------------------------------------------- XR 入力
@@ -170,7 +190,7 @@ function onEvents(s) {
     else if (e.t === 'complete') { endingT = 0; screen = 'ending'; }
     else if (e.t === 'extend') setBanner('EXTEND', '', 1.5);
     else if (e.t === 'sfx' && (e.id === 'death')) haptic(1, 250);
-    else if (e.t === 'sfx' && e.id === 'burst') haptic(0.25 + (e.lv || 1) * 0.12, 60 + (e.lv || 1) * 25);
+    else if (e.t === 'sfx' && e.id === 'burst') { hints.burst(); haptic(0.25 + (e.lv || 1) * 0.12, 60 + (e.lv || 1) * 25); }
     else if (e.t === 'sfx' && e.id === 'podAttach') haptic(0.3, 30);
     else if (e.t === 'sfx' && /^chargeStep/.test(e.id)) haptic(0.15, 18);
   }
@@ -190,7 +210,8 @@ const fmt = (n) => String(Math.floor(n)).padStart(8, '0');
 function drawHUD(s, fps) {
   const errs = window.__errors || [];
   const pod = s ? s.pod : null;
-  const key = s ? [s.score, s.lives, s.player.speedLv, Math.round(s.player.charge * 40), pod && pod.level, pod && pod.color, pod && pod.state, s.bits.length, errs.length, DEBUG ? Math.round(fps) : 0].join('|') : 'none' + errs.length;
+  const hv = s && screen === 'play' ? hints.view() : null;
+  const key = s ? [s.score, s.lives, s.player.speedLv, Math.round(s.player.charge * 40), pod && pod.level, pod && pod.color, pod && pod.state, s.bits.length, errs.length, DEBUG ? Math.round(fps) : 0, hv ? hv.text + Math.round(hv.a * 10) : ''].join('|') : 'none' + errs.length;
   hudP.draw(key, (g, W, H) => {
     if (!s) return;
     g.fillStyle = 'rgba(4,10,16,.72)'; g.beginPath(); g.roundRect(8, 8, W - 16, H - 16, 28); g.fill();
@@ -216,6 +237,11 @@ function drawHUD(s, fps) {
     g.fillStyle = '#7dffb0'; g.font = `600 40px ${MONO}`; if (s.bits.length) g.fillText(`SPORELET ×${s.bits.length}`, W - 60, 200);
     if (DEBUG) { g.fillStyle = '#9f9'; g.fillText(`${Math.round(fps)} fps  e${s.enemies.length} b${s.ebullets.length}`, W - 60, 260); }
     g.textAlign = 'left';
+    if (hv && !errs.length) { // 操作のヒント: 下段に明るい水色の札（約 1.0°）
+      g.globalAlpha = hv.a; g.font = `600 42px ${MONO}`; const tw = Math.min(W - 120, g.measureText(hv.text).width + 60);
+      g.fillStyle = 'rgba(10,40,60,.85)'; g.beginPath(); g.roundRect(W / 2 - tw / 2, 232, tw, 56, 28); g.fill(); g.strokeStyle = 'rgba(79,227,255,.6)'; g.lineWidth = 2; g.stroke();
+      g.fillStyle = '#bff3ff'; g.textAlign = 'center'; g.fillText(hv.text, W / 2, 261, W - 160); g.textAlign = 'left'; g.globalAlpha = 1;
+    }
     if (errs.length) { g.fillStyle = '#ff6080'; g.font = `600 30px ${MONO}`; g.fillText('ERROR: ' + String(errs[errs.length - 1]).split('\n').slice(0, 2).join(' / ').slice(0, 110), 40, 262); }
   });
   topP.draw(s ? [s.score, Math.max(hi, s.score), s.stageIndex, s.loop, s.boss ? Math.round(s.boss.hp / s.boss.maxHp * 50) : -1].join('|') : 'none', (g, W, H) => {
@@ -271,10 +297,10 @@ renderer.setAnimationLoop((now) => {
     drawMsg([['VOIDBLOOM', 150, 'logo', 800], ['虚空に咲いた金属の花を焼き払え', 40, '#9fb2c4'], ['', 30], ...menuLines(menu()), ['', 20], ['左スティック 選ぶ ／ トリガー 決定', 34, '#7d8b99'], [`HI-SCORE ${fmt(hi)}     MADE WITH CLAUDE`, 30, '#c9b6ff']], 'title' + menuIdx + practice + vol.music + hi, { top: 150, swoosh: 248 });
   } else if (screen === 'play') {
     if (inp.pressed.pause) { screen = 'pause'; menuIdx = 0; audio.sfx('pause'); }
-    else { acc += dt * (game.mode === 'bossdown' && game.timer < 50 ? 0.3 : 1); /* ボス撃破の瞬間は 0.3 倍速 */ let n = 0; while (acc >= DT && n++ < 6) { step(game, inp); acc -= DT; onEvents(game); } if (acc > DT * 6) acc = 0; }
+    else { hints.tick(dt, game); acc += dt * (game.mode === 'bossdown' && game.timer < 50 ? 0.3 : 1); /* ボス撃破の瞬間は 0.3 倍速 */ let n = 0; while (acc >= DT && n++ < 6) { step(game, inp); acc -= DT; onEvents(game); } if (acc > DT * 6) acc = 0; }
   } else if (screen === 'pause') {
     if (inp.pressed.pause) screen = 'play'; else menuNav(inp, pauseMenu());
-    drawMsg([['PAUSE', 110, '#ffffff', 800], ['', 30], ...menuLines(pauseMenu())], 'pause' + menuIdx, { dim: true });
+    drawMsg([['PAUSE', 100, '#ffffff', 800], ['', 16], ...menuLines(pauseMenu()), ['', 14], ...VR_CTRL.map(([k, v]) => [`${k}  ─  ${v}`, 34, '#9fdcf0', 500])], 'pause' + menuIdx, { dim: true, top: 110 });
   } else if (screen === 'cont') {
     contT -= dt;
     if (inp.pressed.fire || inp.pressed.start) { continueGame(game); onEvents(game); screen = 'play'; acc = 0; }
@@ -305,4 +331,4 @@ renderer.setAnimationLoop((now) => {
   renderer.render(scene, camera);
   if (DEBUG && !inXR) $('hud2d').textContent = `FPS ${fps.toFixed(0)} calls ${renderer.info.render.calls} tris ${(renderer.info.render.triangles / 1000).toFixed(0)}k\n${game ? 'scroll ' + game.scrollX.toFixed(1) + ' e' + game.enemies.length + ' b' + game.ebullets.length + (game.opts.invincible ? ' INV' : '') : ''}\naudio ${audio.mode || '-'}`;
 });
-window.__vb = { get game() { return game; }, world, renderer, audio, recenter };
+window.__vb = { get game() { return game; }, world, renderer, audio, recenter, hints };

@@ -87,6 +87,9 @@ export function createApp({ input, audio, variant, hooks = {} }) {
       range('文字の大きさ', 'uiScale', 0.8, 1.6, 0.1, (v) => v.toFixed(1) + '×'),
       toggle('当たり判定を表示', 'hitbox'),
     ];
+    /* タッチで遊べる端末だけ: FIRE ボタンの左右と、ボタンの大きさ（Quest のブラウザでは出さない） */
+    if (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0 && !/OculusBrowser|Quest/.test(navigator.userAgent || '')) items.splice(12, 0,
+      choice('タッチ: FIRE の位置', 'touchSide', [['right', '右'], ['left', '左']]), range('タッチ: ボタンの大きさ', 'touchSize', 1, 1.5, 0.1, (v) => v.toFixed(1) + '×'));
     if (variant === '2d') items.splice(9, 0, range('走査線（CRT 風）', 'crt', 0, 1, 0.5));
     if (variant === '3d') items.push(
       range('戦域の距離', 'vrDist', 0.6, 1.6, 0.05, (v) => v.toFixed(2)), range('戦域の高さ', 'vrHeight', -0.4, 0.4, 0.05, (v) => (v >= 0 ? '+' : '') + v.toFixed(2) + 'm'),

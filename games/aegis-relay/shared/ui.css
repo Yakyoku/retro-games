@@ -241,3 +241,11 @@ html.aim, html.aim * { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.
 .route .track b.now { color: var(--ink); border-color: var(--cy, #2ec5ff); box-shadow: 0 0 10px rgba(46,197,255,.7); }
 .route .track b.end { color: var(--gold); background: none; border: 0; font-size: calc(18px * var(--hu)); }
 .route .track i { position: absolute; left: calc(20px * var(--hu)); transform: translateY(50%); width: calc(16px * var(--hu)); height: calc(20px * var(--hu)); background: linear-gradient(#e9eef7, #8fb6d8); clip-path: polygon(50% 0, 62% 45%, 100% 78%, 62% 78%, 50% 100%, 38% 78%, 0 78%, 38% 45%); filter: drop-shadow(0 0 6px rgba(46,197,255,.9)); transition: bottom .4s linear; }
+/* タッチの設定: ボタンの大きさ（--ts）と、FIRE を左に置く配置（左ききむけ） */
+.touch .stick { width: calc(132px * var(--ts, 1)); height: calc(132px * var(--ts, 1)); margin: calc(-66px * var(--ts, 1)) 0 0 calc(-66px * var(--ts, 1)); }
+.touch .knob { width: calc(56px * var(--ts, 1)); height: calc(56px * var(--ts, 1)); margin: calc(-28px * var(--ts, 1)) 0 0 calc(-28px * var(--ts, 1)); }
+.touch .fire { width: calc(112px * var(--ts, 1)); height: calc(112px * var(--ts, 1)); font-size: calc(15px * var(--ts, 1)); }
+.touch .auto { right: calc(max(24px, env(safe-area-inset-right)) + 112px * var(--ts, 1) + 12px); width: calc(64px * var(--ts, 1)); height: calc(64px * var(--ts, 1)); font-size: calc(11px * var(--ts, 1)); }
+.touch.left .zone { left: auto; right: max(16px, env(safe-area-inset-right)); }
+.touch.left .fire { right: auto; left: max(24px, env(safe-area-inset-left)); }
+.touch.left .auto { right: auto; left: calc(max(24px, env(safe-area-inset-left)) + 112px * var(--ts, 1) + 12px); }

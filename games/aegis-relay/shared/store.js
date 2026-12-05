@@ -8,7 +8,7 @@ export const DEFAULTS = Object.freeze({
   soundStyle: 'modern',     // modern（現代的な音源）| chip（矩形波 3 声＋ノイズの旧音源）
   hitstop: true,            // 大きな撃破で一瞬だけ時間を止める
   level: 'standard',        // standard（ふつう）| easy（やさしい: 敵弾が遅く少ない・残機 5・自動連射。記録は別枠）
-  autofire: false, shake: 1, flash: 1, crt: 0, hitbox: false, uiScale: 1, touchLayout: 'stick',
+  autofire: false, shake: 1, flash: 1, crt: 0, hitbox: false, uiScale: 1, touchLayout: 'stick', touchSide: 'right', touchSize: 1,
   quality: 'auto',          // auto | big | quest | light | manual
   renderScale: 1,           // manual のときの倍率
   vrDist: 1.0, vrHeight: 0, vrTilt: 0, vrScale: 1.0,

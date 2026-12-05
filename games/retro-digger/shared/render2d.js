@@ -231,7 +231,7 @@ export function createRenderer2D(canvas) {
     // 主人公
     const hst = { face: P.face, moving: P.moving, walk: P.walk, dead: P.dead, deadT: g.phase === 'miss' ? g.phaseT : 0, cause: P.cause,
       pumping: g.pump.state === 'attached' ? 1 - g.pump.cool / RULES.pumpInterval : -1, shooting: g.pump.state === 'shoot',
-      guard: P.guard, digging: P.digT > 0 && P.moving };
+      guard: P.guard, digging: P.digT > 0 && P.moving, cheer: !P.dead && (g.phase === 'clear' || g.phase === 'done') };
     if (!(P.guard > 0 && Math.floor(t * 12) % 2)) drawHero(ctx, px, py, S * SPR, hst, t);
     // 破裂などの効果
     for (const f of g.fx) {
@@ -344,6 +344,9 @@ export function createRenderer2D(canvas) {
     ctx.lineWidth = S * 0.16; ctx.strokeStyle = '#5a2a10'; ctx.strokeText('STAGE CLEAR!', 0, 0);
     ctx.fillStyle = '#ffe66b'; ctx.fillText('STAGE CLEAR!', 0, 0);
     ctx.restore();
+    // 帯の横で主人公がノズルを掲げて跳ねる（帯に隠れても喜びが見えるように）
+    if (pop >= 1) { const hop = Math.abs(Math.sin(k * 7)) * S * 0.45;
+      drawHero(ctx, cx - S * 6.25, cy + S * 0.35 - hop, S * SPR * 1.15, { face: 'right', moving: false, walk: 0, cheer: true, pumping: -1 }, k); }
   }
   function drawSkyDeco(th, t) {
     // 地表の小物: 遠くの丘・雲（地表を歩く敵や主人公の背景）

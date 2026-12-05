@@ -156,8 +156,8 @@ const s3 = {
     sp(149, 'skimmer', { top: true, n: 3, gap: 20 }), /* 自走 61: 中盤（scroll 140〜150 台）のミスがほぼ 0 → 上からの急降下で締める（発進口も足すと 3.6 に上がりすぎた） */
     sp(158, 'cannon', { y: 13, flip: true }), sp(162, 'cannon', { y: 4.5 }), sp(170, 'vent', { y: 4.4 }), sp(176, 'cannon', { y: 13, flip: true }),
     sp(184, 'lantern', { y: 9, drop: 'M' }),
-    sp(192, 'bulwark', { y: 8.5, stopX: 22 }),
-    sp(208.5, 'cannon', { y: 9.4 }), sp(218, 'skimmer', { top: false, n: 3, gap: 20 }),
+    sp(192, 'bulwark', { y: 8.5, stopX: 22, quiet: true }), /* 自走 69: 一息つける場面の盾は撃たずに立ちはだかるだけ（撃たせると敵弾の無い時間が 2.5 秒に縮む） */
+    /* 自走 69: sp(208.5 cannon y 9.4) を外した（scroll 177 から見えて撃ち続け、第 3 面の中盤に敵弾の無い時間が無かった。撃たない砲にすると通路の真ん中の障害物になってミスが増えた） */ sp(218, 'skimmer', { top: false, n: 3, gap: 20 }),
     sp(224, 'cannon', { y: 4.5 }), sp(241, 'cannon', { y: 12.3, flip: true }), /* 自走 23: 224/228 の上下の挟み撃ちが狭い通路でミスの山 → 天井側を 241 へ */ sp(234, 'vent', { y: 4.4 }), sp(238, 'vent', { y: 12.4, flip: true }),
     sp(250, 'lantern', { y: 9, drop: 'A' }),
     sp(254, 'drifter', { y: 9, n: 8, amp: 3 }),

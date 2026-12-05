@@ -238,7 +238,7 @@
     <div>
       <h1 class="logo">SKY CLIMBER<span class="vr">VR</span></h1>
       <p class="kana">スカイ・クライマー</p>
-      <p class="tag">左右の手で窓枠をつかみ、片手で体を支えながらもう片手を伸ばす。閉まる窓、上から落ちてくる植木鉢、横切る鳥をよけて、4 つの高層ビルの屋上を目指そう。</p>
+      <p class="tag">左右の手で窓枠をつかみ、片手で体を支えながらもう片手を伸ばす。閉まる窓、上から落ちてくる物、横切る鳥をよけて、4 つの高層ビルの屋上を目指そう。</p>
     </div>
     <div class="play-row">
       <button class="btn vr" id="btn-vr" disabled>VRで遊ぶ<small>Meta Quest 3（Quest Browser）・両手のコントローラー</small></button>
@@ -278,8 +278,8 @@
 <section class="screen bgdim" id="scr-calib">
   <div class="center">
     <h2>練習</h2>
-    <div class="panel" id="calib-flat"><p>レバーを倒した方向の、いちばん近い窓枠へ手を伸ばします。<b>レバーを戻すとつかみます</b>。片方の手でつかんでいる間だけ、もう片方を離して伸ばせます（両手が同時に離れることはありません）。</p>
-      <p>手を上へ伸ばしてつかむと、体が引き上がります。左右交互に、まだつかんだことのない高い所をつかむと <b>コンボ</b>。閉まりかけた窓（赤い目印）と、上の住人が構えた落下物（黄色の帯）に注意。</p></div>
+    <div class="panel" id="calib-flat"><p>スティック（キー・指）を入れた向きの、いちばん近い窓枠へ手を伸ばします。<b>戻すとつかみます</b>（タッチは、届くと自動でつかみます）。片方の手でつかんでいる間だけ、もう片方を離して伸ばせます（両手が同時に離れることはありません）。</p>
+      <p>手を上へ伸ばしてつかむと、体が引き上がります。左右交互に、まだつかんだことのない高い所をつかむと <b>コンボ</b>。赤く光る窓（もうすぐ閉まる）と、「▼ 上から！」の出た縦の赤い帯（物が落ちてくる）に注意。</p></div>
     <div class="panel" id="calib-vr" hidden><p>VR では、ヘッドセットの中の板で「立って測る／座って測る」を選んでください。</p></div>
     <div class="row"><button class="btn primary" id="btn-practice" autofocus>練習壁で練習する<small>残機は減りません</small></button><button class="btn" id="btn-skip-practice">練習をとばしてビル選択へ</button><button class="btn back-top">タイトルへ</button></div>
   </div>
@@ -316,7 +316,7 @@
 </section>
 <section class="screen bgdim" id="scr-final">
   <div class="center panel"><h2>4 棟すべて制覇！</h2><p style="font-size:40px;font-weight:900;margin:0"><span id="fin-score">0</span> 点</p><p id="fin-best" style="color:var(--acc);font-weight:800"></p><ul id="fin-list"></ul>
-    <div class="row"><button class="btn primary" id="btn-final-again" autofocus>もう一度</button><button class="btn back-top">タイトルへ</button></div></div>
+    <div class="row"><button class="btn primary" id="btn-final-again" autofocus>ビルを選ぶ</button><button class="btn back-top">タイトルへ</button></div></div>
 </section>
 <section class="screen bgdim" id="scr-over">
   <div class="center panel"><h2>ゲームオーバー</h2><p style="font-size:36px;font-weight:900;margin:0"><span id="over-score">0</span> 点</p><p id="over-height"></p><p id="over-best" style="color:var(--acc);font-weight:800"></p>
@@ -329,7 +329,7 @@
 <div class="overlay" id="ov-settings"><div class="panel">
   <h2>設定</h2>
   <div class="grid2">
-    <div class="opt"><h3>難易度</h3><div class="chips"><button class="chip" data-set="difficulty" data-val="beginner">初心者</button><button class="chip" data-set="difficulty" data-val="standard">標準</button><button class="chip" data-set="difficulty" data-val="challenge">挑戦</button></div>
+    <div class="opt"><h3>難易度</h3><small style="color:var(--dim)">※ 難易度は次の挑戦から、速さ・つかみ方は次のビルから変わります</small><div class="chips"><button class="chip" data-set="difficulty" data-val="beginner">初心者</button><button class="chip" data-set="difficulty" data-val="standard">標準</button><button class="chip" data-set="difficulty" data-val="challenge">挑戦</button></div>
       <h3>画質</h3><select data-set="quality"><option value="auto">自動（遅いときだけ下げる）</option><option value="pcHigh">通常ブラウザー高画質（4K 想定）</option><option value="questHigh">Quest 高画質</option><option value="standard">標準</option><option value="light">軽量</option></select>
       <h3>移動の速さ</h3><label class="row"><input type="range" min="0.6" max="1.6" step="0.05" data-set="speed"><output></output></label>
       <label class="row"><input type="checkbox" data-set="markers"> つかめる場所の目印を出す</label>
@@ -360,18 +360,18 @@
   <h2>あそびかた</h2>
   <ol class="how3">
     <li><svg viewBox="0 0 96 64" aria-hidden="true"><circle cx="30" cy="38" r="17" fill="none" stroke="#7f8fa6" stroke-width="3"/><circle cx="36" cy="30" r="9" fill="#58b8ff"/><path d="M52 24 L78 12" stroke="#58b8ff" stroke-width="4" stroke-linecap="round"/><path d="M70 9 L80 11 L74 19" fill="none" stroke="#58b8ff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><b>1. たおす</b><span><i class="no-touch">スティックを行きたい向きへ。</i><i class="only-touch">指で行きたい向きへなぞる。</i><br>手がのびる</span></li>
-    <li><svg viewBox="0 0 96 64" aria-hidden="true"><rect x="14" y="14" width="68" height="8" rx="3" fill="#c9d6e8"/><circle cx="48" cy="18" r="11" fill="none" stroke="#ffb14a" stroke-width="4"/><path d="M48 58 L48 30" stroke="#f0c9a8" stroke-width="9" stroke-linecap="round"/><rect x="40" y="13" width="16" height="12" rx="5" fill="#f0c9a8"/></svg><b>2. もどす</b><span>はなすと、輪の出ている所をつかむ</span></li>
+    <li><svg viewBox="0 0 96 64" aria-hidden="true"><rect x="14" y="14" width="68" height="8" rx="3" fill="#c9d6e8"/><circle cx="48" cy="18" r="11" fill="none" stroke="#ffb14a" stroke-width="4"/><path d="M48 58 L48 30" stroke="#f0c9a8" stroke-width="9" stroke-linecap="round"/><rect x="40" y="13" width="16" height="12" rx="5" fill="#f0c9a8"/></svg><b>2. つかむ</b><span>もどすと（タッチは とどくと）、輪の出ている所をつかむ</span></li>
     <li><svg viewBox="0 0 96 64" aria-hidden="true"><path d="M30 56 L30 34" stroke="#58b8ff" stroke-width="8" stroke-linecap="round"/><path d="M66 44 L66 14" stroke="#ffb14a" stroke-width="8" stroke-linecap="round"/><path d="M48 60 L48 8" stroke="#7fe38a" stroke-width="3" stroke-dasharray="5 5"/><path d="M42 14 L48 6 L54 14" fill="none" stroke="#7fe38a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><b>3. 左右こうごに</b><span>片手でつかめば落ちない。<br>屋上まで登ろう</span></li>
   </ol>
   <h3 class="how-more">くわしい説明</h3>
   <table class="keys">
     <tr><th>VR（直接）</th><td>窓枠・配管の留め金・看板の縁に手を近づけ、<b>グリップ</b>を握ってつかむ。つかんだ手を体のほうへ引くと体が動く（両手でも移動は 1 回分）。離すとき指を開く。<b>B/Y</b> 一時停止、メニューは<b>トリガー</b>で選ぶ。</td></tr>
-    <tr><th>VR（クラシック）</th><td>左スティック＝左手、右スティック＝右手。倒すと隣の保持点へ伸ばし、中立に戻すとつかむ。</td></tr>
-    <tr><th>ゲームパッド</th><td>左右スティックで左右の手。<span class="kbd pad-ok">A</span> 決定・<span class="kbd pad-back">B</span> 戻る・<span class="kbd pad-start">Start</span> 一時停止。十字キーでメニュー移動。</td></tr>
+    <tr><th>VR（クラシック）</th><td>左スティック＝左手、右スティック＝右手。倒すと隣の手がかりへ伸ばし、中立に戻すとつかむ。</td></tr>
+    <tr><th>ゲームパッド</th><td>左右スティックで左右の手。<span class="kbd pad-ok">A</span> 決定・<span class="kbd pad-back">B</span> 戻る・<span class="kbd pad-start">Start</span> 一時停止。十字キー（左スティック）でメニュー移動。プレイ中の十字キーは左手。</td></tr>
     <tr><th>キーボード</th><td>左手 WASD・右手 矢印。Esc 一時停止。メニューはマウスかキーボード（Tab・Enter）。</td></tr>
     <tr><th>タッチ</th><td>左右の指で別々に。片方を離しても、もう片方はそのまま。</td></tr>
-    <tr><th>ルール</th><td>片手でもつかんでいれば落ちない。手に当たるとその手が、体に当たると片手（両手なら当たった側）が外れる。両手が外れても 0.35 秒以内なら届く保持点をつかみ直せる。屋上の縁を両手でつかむ（VR は頭を縁より上へ）とクリア。</td></tr>
-    <tr><th>得点</th><td>初めて届いた高さ 1m ごとに 100 点。まだつかんでいない高い保持点を左右交互につかむとコンボ（3 回目から 50 点、最大 200 点）。屋上で 1,000 点。</td></tr>
+    <tr><th>ルール</th><td>片手でもつかんでいれば落ちない。手に当たるとその手が、体に当たると片手（両手なら当たった側）が外れる。両手が外れても 0.35 秒以内なら届く手がかりをつかみ直せる。屋上の縁を両手でつかむ（VR の「直接つかむ」は頭を縁より上へ）とクリア。</td></tr>
+    <tr><th>得点</th><td>初めて届いた高さ 1m ごとに 100 点。まだつかんでいない高い手がかりを左右交互につかむとコンボ（3 回目から 50 点、最大 200 点）。屋上で 1,000 点。</td></tr>
   </table>
   <div class="row" style="margin-top:14px"><button class="btn primary close-overlay" autofocus>閉じる</button></div>
 </div></div>

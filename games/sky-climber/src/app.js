@@ -182,7 +182,7 @@ class App {
   refreshTop() {
     const r = this.progress.run;
     $('#btn-continue').hidden = !r;
-    if (r) $('#btn-continue').querySelector('small').textContent = `${BUILDINGS[r.index]?.ja ?? ''}から・${r.score.toLocaleString()} 点・残り ${r.lives}`;
+    if (r) $('#btn-continue').querySelector('small').textContent = `${BUILDINGS[r.index]?.ja ?? ''}から・${DIFFICULTY[r.difficulty]?.ja ?? ''}・${r.score.toLocaleString()} 点・残り ${r.lives}`;
     const best = this.store.allBest(), rows = Object.entries(best).sort((a, b) => b[1] - a[1]).slice(0, 3);
     $('#best-list').innerHTML = rows.length ? rows.map(([k, v]) => { const [d, c] = k.split('|'); return `<li><b>${v.toLocaleString()}</b> ${DIFFICULTY[d]?.ja ?? d}・${controlJa(c)}</li>`; }).join('') : '<li>まだ記録がありません</li>';
   }
@@ -223,6 +223,7 @@ class App {
     this.settings.difficulty = r.difficulty; this.saveSettings(); this.syncSettingsUI();
     /* 保存してあった得点・残機のまま、その棟をすぐ始める（以前はビル選択へ戻していて、カードを選ぶと 0 点・残機 3 の新しい挑戦になっていた） */
     this.run = new Run({ difficulty: r.difficulty, control: r.control, startIndex: r.index, score: r.score, lives: r.lives });
+    if (Array.isArray(r.results)) this.run.results = r.results.slice();   /* 1 棟目から通した挑戦の続きなら、最後に「全棟制覇」まで届くように */
     this.beginGame(this.newGame(this.run.stageId, this.run));
   }
   /* 棟の組み立てと材質の準備は時間がかかるので、「準備中」を出してから行い、準備が済んでから時計を動かす */
@@ -308,7 +309,7 @@ class App {
       /* 最後の棟でも、まずその棟の結果（星・バッジ・ごほうび・区間タイム）を見せてから「全棟制覇」へ進む。
          以前は制覇の画面へ直行していて、4 棟目で取ったバッジや虹のハチマキが一度も表示されなかった。自己ベストの判定は表示を作る前に行う */
       if (this.run.done) { this.progress.run = null; this.newBest = !!this.store.submitBest(this.run.difficulty, this.run.control, this.run.score); this.fillFinal(); this.store.saveProgress(this.progress); this.fillResult(g, false); $('#btn-next').textContent = this.run.results.length < BUILDINGS.length ? 'ビル選択へ' : '全棟制覇の結果へ ▶'; this.show('result'); }
-      else { this.progress.run = { index: this.run.index, score: this.run.score, lives: this.run.lives, difficulty: this.run.difficulty, control: this.run.control }; this.store.saveProgress(this.progress); this.fillResult(g, false); this.show('result'); }
+      else { this.progress.run = { index: this.run.index, score: this.run.score, lives: this.run.lives, difficulty: this.run.difficulty, control: this.run.control, results: this.run.results }; this.store.saveProgress(this.progress); this.fillResult(g, false); this.show('result'); }
     }, 3600);
   }
   onGameOver() {
@@ -499,7 +500,7 @@ class App {
         case 'combo': A.play('combo', { n: e.n }); this.popCombo(e); break;
         case 'grace': A.play('grace'); break;
         case 'fall': A.tapeStop(); A.play('fall'); A.play('are', { minGap: 0.5 }); if (!this.vr) this.pad.rumble(300, 1); this.haptic('L', 0.6, 200); this.haptic('R', 0.6, 200); break;
-        case 'respawn': A.tapeStart(); A.play('respawn'); this.banner(e.ledge ? '安全区画から再開' : '最初から再開', this.practice ? '練習は何度でも' : `残り ${g.run.lives}`); if (this.vr) this.positionRigForStart(); break;
+        case 'respawn': A.tapeStart(); A.play('respawn'); this.banner(e.ledge ? '「ひとやすみ」から もう一度' : '下から もう一度', this.practice ? '練習は何度でも' : `残り ${g.run.lives}`); if (this.vr) this.positionRigForStart(); break;
         case 'mantle': A.play('yoisho'); break;
         case 'clear': this.coachStart(false); this.banner('屋上到達！', `+${RULES.clearBonus} 点`); this.onClear(); break;
         case 'gameover': this.banner('ゲームオーバー', ''); this.onGameOver(); break;
@@ -541,7 +542,7 @@ class App {
   coachText(step) {
     const k = this.controlKind();
     if (k === 'vr-direct') return [['1 / 5', '左手を上の手がかりへのばそう', 'とどいたら、中指のボタン（グリップ）をにぎる'], ['2 / 5', '次は右手を上の手がかりへ', 'にぎったら、左手ははなしてだいじょうぶ'], ['3 / 5', '左・右・左…と交互に登ろう', 'にぎった手を胸へ引くと体が上がる（あと ' + Math.max(0, 4 - this.coach.n) + ' 手）'],
-      ['4 / 5', '赤い帯の窓と「▼」の列はよけよう', '横の手がかりへ手をのばすと、となりの列へ移れる（あと ' + Math.max(0, 4 - this.coach.n) + ' 手）'], ['5 / 5', 'そのまま屋上まで登ろう！', '左手の甲に、高さと得点が出ています'], ['OK!', 'できました！', 'あとは屋上まで']][step];
+      ['4 / 5', '赤く光る窓と、縦の赤い帯の列はよけよう', '横の手がかりへ手をのばすと、となりの列へ移れる（あと ' + Math.max(0, 4 - this.coach.n) + ' 手）'], ['5 / 5', 'そのまま屋上まで登ろう！', '左手の甲に、高さと得点が出ています'], ['OK!', 'できました！', 'あとは屋上まで']][step];
     const L = k === 'flat-pad' || k === 'vr-classic' ? '左スティックを上へたおして、もどす' : k === 'flat-touch' ? '画面の左がわを上へなぞって、はなす' : 'W キーを押して、はなす';
     const R = k === 'flat-pad' || k === 'vr-classic' ? '右スティックを上へたおして、もどす' : k === 'flat-touch' ? '画面の右がわを上へなぞって、はなす' : '↑ キーを押して、はなす';
     const side = k === 'flat-pad' || k === 'vr-classic' ? 'スティックを横へたおすと、となりの列へ手が出ます' : k === 'flat-touch' ? '横へなぞると、となりの列へ手が出ます' : 'A・D（左手）と ←・→（右手）で、となりの列へ手が出ます';
@@ -574,7 +575,8 @@ class App {
       for (const bd of g.hz.birds) { if (bd.phase !== 'warn' && (bd.x - c.body.x) * bd.dir > 0.6) continue;
         const v = new THREE.Vector3(c.body.x, bd.y, 0.4).project(cam), y = Math.max(96, Math.min(innerHeight - 96, (-v.y * 0.5 + 0.5) * innerHeight));
         const safe = (bd.y - top > 0.62 && bd.y - (by + 0.15) > 0.7) || (by - 0.7) - bd.y > 0.7, down = bd.y - by > 0.2 && !c.grounded(), fromL = bd.dir > 0;
-        const msg = safe ? (bd.y > by ? '止まって待とう ✋' : 'そのまま！') : down ? '下へよけよう ▼' : '上へよけよう ▲';
+        /* 地面や「ひとやすみ」に立っているときは下がれない。上にいるカモメへ「上へ」と言うと当たりに行ってしまうので、手を下ろして待つ */
+        const msg = safe ? (bd.y > by ? '止まって待とう ✋' : 'そのまま！') : down ? '下へよけよう ▼' : bd.y > by ? '手を下ろして待とう ✋' : '上へよけよう ▲';
         out.push(`<i class="bird ${fromL ? 'fl' : 'fr'}${safe ? ' ok' : ''}" style="top:${Math.round(y)}px">${fromL ? '▶ ' : ''}カモメ！ ${msg}${fromL ? '' : ' ◀'}</i>`); } }
     const html = out.join(''); if (html !== this._hzHtml) { el.innerHTML = html; this._hzHtml = html; }
     { const pf = $('#pip'), pr = this.world.pipRect; if (pf) { if (pr) { pf.style.cssText = `left:${pr.x}px;top:${pr.y}px;width:${pr.w}px;height:${pr.h}px`; pf.hidden = false; const lb = pf.firstElementChild, tx = pr.bird ? 'クワッ！' : 'こらー！'; if (lb && lb.textContent !== tx) lb.textContent = tx; } else pf.hidden = true; } }
@@ -749,15 +751,15 @@ class App {
     if (this.overlay === 'settings') return P.draw({ title: '設定', sub: 'VR の操作と快適さ',
       buttons: [{ id: 'ctl', label: s.vrControl === 'direct' ? '操作: 直接つかむ' : '操作: クラシック', sub: 'スティックで手を動かす方式と切替' }, { id: 'grip', label: s.gripMode === 'hold' ? '保持: 握り続ける' : '保持: 押して切替' },
         { id: 'stance', label: s.stance === 'stand' ? '姿勢: 立って' : '姿勢: 座って' }, { id: 'reach', label: `到達距離 ${s.reach.toFixed(2)}×`, sub: '押すたびに 1.0→1.15→1.3' },
-        { id: 'vig', label: s.vignette ? 'ビネット: 入' : 'ビネット: 切' }, { id: 'amode', label: s.audioMode === 'vr' ? '音響: VR' : '音響: クラシック' },
+        { id: 'vig', label: s.vignette ? 'ビネット: 入' : 'ビネット: 切' }, { id: 'amode', label: s.audioMode === 'vr' ? '音: モダン' : s.audioMode === 'retrovr' ? '音: レトロ' : '音: クラシック' },
         { id: 'qual', label: `画質: ${s.quality === 'auto' ? '自動' : QUALITY[s.quality].ja}` }, { id: 'close', label: '閉じる' }], cols: 2, bh: 70 });
     switch (this.screen) {
       case 'setup': return P.draw({ title: 'SKY CLIMBER VR', sub: '操作方式と難易度', buttons: [
         { id: 'ctl:direct', label: '直接つかむ（標準）', sub: 'グリップで窓枠を握り、引いて登る', sel: s.vrControl === 'direct' }, { id: 'ctl:classic', label: 'クラシック', sub: '左右のスティックで左右の手', sel: s.vrControl === 'classic' },
         ...diff, { id: 'next', label: '次へ' }], cols: 2, bh: 82, footer: '本ゲームはClaude Codeのクラウドセッションで制作しました。' });
-      case 'calib': return P.draw({ title: 'キャリブレーション', lines: [{ text: 'まっすぐ立つ（または座る）姿勢で「測る」を押してください。頭の高さと前後の位置を記録し、座っている場合は届く高さを補います。' }],
+      case 'calib': return P.draw({ title: '高さを合わせる', lines: [{ text: 'まっすぐ立つ（または座る）姿勢で「測る」を押してください。頭の高さと前後の位置を記録し、座っている場合は届く高さを補います。' }],
         buttons: [{ id: 'measure:stand', label: '立って測る' }, { id: 'measure:seat', label: '座って測る' }, { id: 'practice', label: '練習壁で練習' }, { id: 'select', label: '練習をとばす' }], cols: 2 });
-      case 'select': return P.draw({ title: 'ビル選択', buttons: BUILDINGS.map((b, i) => ({ id: 'bld:' + i, label: `${i + 1}. ${b.ja}`, sub: `${b.floors} 階・${this.progress.cleared[b.id] ? 'クリア済み' : (i === 0 || this.progress.cleared[BUILDINGS[i - 1].id] || DEBUG) ? '登れます' : '前のビルをクリア'}`, disabled: !(i === 0 || this.progress.cleared[BUILDINGS[i - 1].id] || DEBUG) })).concat(this.progress.run && BUILDINGS[this.progress.run.index] ? [{ id: 'continue', label: '続きから', sub: `${BUILDINGS[this.progress.run.index].ja}・${this.progress.run.score.toLocaleString()} 点・残り ${this.progress.run.lives}` }] : []).concat([{ id: 'practice', label: '練習壁' }, { id: 'top', label: 'タイトルへ' }]), cols: 2, bh: 76 });
+      case 'select': return P.draw({ title: 'ビル選択', buttons: BUILDINGS.map((b, i) => ({ id: 'bld:' + i, label: `${i + 1}. ${b.ja}`, sub: `${b.floors} 階・${this.progress.cleared[b.id] ? 'クリア済み' : (i === 0 || this.progress.cleared[BUILDINGS[i - 1].id] || DEBUG) ? '登れます' : '前のビルをクリア'}`, disabled: !(i === 0 || this.progress.cleared[BUILDINGS[i - 1].id] || DEBUG) })).concat(this.progress.run && BUILDINGS[this.progress.run.index] ? [{ id: 'continue', label: '続きから', sub: `${BUILDINGS[this.progress.run.index].ja}・${DIFFICULTY[this.progress.run.difficulty]?.ja ?? ''}・${this.progress.run.score.toLocaleString()} 点・残り ${this.progress.run.lives}` }] : []).concat([{ id: 'practice', label: '練習壁' }, { id: 'top', label: 'タイトルへ' }]), cols: 2, bh: 76 });
       case 'result': return P.draw({ title: $('#res-title').textContent, lines: this.vrResultLines(), buttons: [{ id: 'next', label: $('#btn-next').textContent }, { id: 'top', label: 'タイトルへ' }], cols: 2 });
       case 'final': return P.draw({ title: '4 棟すべて制覇！', sub: `${$('#fin-score').textContent} 点`, lines: $$('#fin-list li').map((l) => ({ text: l.textContent, size: 26 })).concat([{ text: $('#fin-best').textContent, color: '#ffd34a', bold: true }]), buttons: [{ id: 'select', label: 'もう一度' }, { id: 'top', label: 'タイトルへ' }], cols: 2 });
       case 'over': return P.draw({ title: 'ゲームオーバー', sub: `${$('#over-score').textContent} 点・${$('#over-height').textContent}`, lines: [{ text: $('#over-best').textContent, color: '#ffd34a' }], buttons: [{ id: 'overretry', label: 'このビルから再挑戦' }, { id: 'top', label: 'タイトルへ' }], cols: 2 });
@@ -774,7 +776,7 @@ class App {
     else if (id === 'stance') this.setSetting('stance', s.stance === 'stand' ? 'seat' : 'stand');
     else if (id === 'reach') this.setSetting('reach', s.reach >= 1.29 ? 1.0 : s.reach >= 1.14 ? 1.3 : 1.15);
     else if (id === 'vig') this.setSetting('vignette', !s.vignette);
-    else if (id === 'amode') this.setSetting('audioMode', s.audioMode === 'vr' ? 'classic' : 'vr');
+    else if (id === 'amode') this.setSetting('audioMode', s.audioMode === 'vr' ? 'retrovr' : s.audioMode === 'retrovr' ? 'classic' : 'vr');
     else if (id === 'qual') { const order = ['auto', ...QUALITY_ORDER]; this.setSetting('quality', order[(order.indexOf(s.quality) + 1) % order.length]); }
     else if (id === 'close') this.closeOverlay();
     else if (id === 'next') { if (this.screen === 'setup') this.show('calib'); else this.nextBuilding(); }

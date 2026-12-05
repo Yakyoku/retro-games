@@ -9,6 +9,7 @@ import { T as TT } from '../shared/stages.js';
 import { hitFx } from '../shared/hitfx.js';
 import { QUALITY, VR } from '../shared/config.js';
 import { UI } from '../shared/ui.js';
+import { bossTell } from '../shared/anim.js';
 import { THEMES3 } from './themes.js';
 import { makeMaterials, MAT, buildKnight, poseKnight, buildEnemy, poseEnemy, buildBoss, poseBoss, buildWeapon, buildBone } from './models.js';
 
@@ -397,7 +398,9 @@ export class Renderer3D {
     });
     if (g.boss) sync(g.boss, () => buildBoss(g.boss.type), (m) => {
       const b = g.boss, [x, y] = L(b); m.position.set(x, y, b.type === 'lord' ? -0.4 : 0); m.scale.set(1, 1, 1); m.rotation.set(0, (b.face || -1) > 0 ? -0.25 : Math.PI + 0.25, 0); poseBoss(m, b, t);
+      this.bossTell3(b, x, y, t, dt);
     });
+    if (!g.boss && this.tellSpr) this.tellSpr.visible = false;
     for (const s of g.shots) sync(s, () => buildWeapon(s.kind), (m) => {
       const [x, y] = L(s); m.position.set(x, y, 0.1);
       m.rotation.set(0, s.face > 0 ? 0 : Math.PI, s.kind === 'axe' || s.kind === 'torch' ? -s.t * 14 : 0);
@@ -484,6 +487,21 @@ export class Renderer3D {
     return g;
   }
   // ---------------------------------------------------------------- 粒子（点。VR でも左右の目で同じに見える）
+  // ボスの予兆の光（2D と同じ色・同じ強まり方）: 加算の光の板を体の後ろに置き、攻撃が出た瞬間は大きく白く光って消える
+  bossTell3(b, x, y, t, dt) {
+    if (!this.tellSpr) {
+      const c = document.createElement('canvas'); c.width = c.height = 64; const x2 = c.getContext('2d'), gr = x2.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x2.fillStyle = gr; x2.fillRect(0, 0, 64, 64);
+      this.tellSpr = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); this.entGroup.add(this.tellSpr);
+    }
+    const s = this.tellSpr, tl = bossTell(b, t);
+    if (tl) { this.tellCol = tl.col; this.tellWas = true; } else if (this.tellWas) { this.tellWas = false; this.tellFlash = 0.22; }
+    if (this.tellFlash > 0) this.tellFlash -= dt || 1 / 60;
+    if (!tl && !(this.tellFlash > 0)) { s.visible = false; return; }
+    const [R, G, B] = this.tellCol, w = b.w || 2;
+    s.visible = true; s.position.set(x, y + (b.h || 2) * 0.55, -0.6);
+    if (tl) { s.material.color.setRGB(R / 255, G / 255, B / 255); s.material.opacity = (0.35 + 0.5 * tl.k) * tl.pulse; s.scale.setScalar(tl.r * w * 1.4); }
+    else { const q = 1 - this.tellFlash / 0.22; s.material.color.setRGB(1, 1, 1); s.material.opacity = 0.9 * (1 - q); s.scale.setScalar(w * (1.5 + q * 2.5)); }
+  }
   makeParticles() {
     const N = 600, geo = new THREE.BufferGeometry();
     const pos = new Float32Array(N * 3), col = new Float32Array(N * 3);

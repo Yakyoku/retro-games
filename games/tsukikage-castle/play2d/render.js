@@ -3,7 +3,7 @@
 import { T as TT } from '../shared/stages.js';
 import { QUALITY } from '../shared/config.js';
 import { setView, surfaceBelow } from '../shared/core.js';
-import { knightPose, knightJoints, STRIDE } from '../shared/anim.js';
+import { knightPose, knightJoints, STRIDE, bossTell } from '../shared/anim.js';
 import { UI } from '../shared/ui.js';
 import { setOutlinePx } from './figures.js';
 import { hitFx } from '../shared/hitfx.js';
@@ -760,7 +760,21 @@ export class Renderer2D {
     const v = this.view; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(this.flashCv, v.ox + x * T - px / 2, v.oy - y * T - (px - T * 1.5)); ctx.restore();
   }
   // ボスは別のキャンバスに描き、月光色の影絵を左上へずらして後ろに置く（縁が光って見える）
+  // ボスの予兆の光: 溜めの間は体の後ろに色付きの輝き（溜めるほど大きく速く脈打つ）、攻撃が出た瞬間に同じ色の閃光の輪
+  bossTellFX(ctx, b, x, y, time) {
+    const tl = bossTell(b, time), cy = y + (b.h || 2) * 0.55;
+    if (tl) { this.tellCol = tl.col; this.tellWas = true; } else if (this.tellWas) { this.tellWas = false; this.tellFlash = 0.22; }
+    if (this.tellFlash > 0) this.tellFlash -= this.lastDt || 1 / 60;
+    if (!tl && !(this.tellFlash > 0)) return;
+    const [R, G, B] = this.tellCol;
+    this.at(ctx, x, cy); ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    if (tl) { const r = tl.r * (b.w || 2) * 0.7, a = (0.18 + 0.32 * tl.k) * tl.pulse; const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, r); gr.addColorStop(0, `rgba(${R},${G},${B},${a})`); gr.addColorStop(1, `rgba(${R},${G},${B},0)`); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill();
+      ctx.strokeStyle = `rgba(${R},${G},${B},${0.5 * tl.k})`; ctx.lineWidth = 0.06; for (let i = 0; i < 6; i++) { const a2 = i * TAU / 6 + time * 2, q = (time * (1 + 2 * tl.k) + i / 6) % 1, r0 = r * (1 - q), r1 = r0 + 0.25; ctx.beginPath(); ctx.moveTo(Math.cos(a2) * r1, Math.sin(a2) * r1); ctx.lineTo(Math.cos(a2) * r0, Math.sin(a2) * r0); ctx.stroke(); } } // 吸い込まれる光の筋
+    if (this.tellFlash > 0) { const q = 1 - this.tellFlash / 0.22, r = (b.w || 2) * (0.6 + q * 1.6); ctx.strokeStyle = `rgba(255,255,255,${0.9 * (1 - q)})`; ctx.lineWidth = 0.14 * (1 - q) + 0.03; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke(); ctx.strokeStyle = `rgba(${R},${G},${B},${0.7 * (1 - q)})`; ctx.lineWidth = 0.3 * (1 - q); ctx.beginPath(); ctx.arc(0, 0, r * 0.8, 0, TAU); ctx.stroke(); }
+    ctx.restore();
+  }
   drawBossLit(ctx, b, x, y, time) {
+    this.bossTellFX(ctx, b, x, y, time);
     // 予告の線（狙いの線・光線の高さ）は盤面を横切るので、その間は直接描く
     if ((b.type === 'lord' && b.st === 'sweepWind') || (b.type === 'warden' && b.st === 'diveWind')) { this.at(ctx, x, y, b.face || -1); b._direct = true; drawBoss(ctx, b, time); b._direct = false; return; }
     const T = this.view.T, S = 9, px = Math.ceil(S * T);
@@ -770,10 +784,10 @@ export class Renderer2D {
     const f = b.face || -1;
     c.setTransform(T * f, 0, 0, -T, px / 2, px - T * 1.2); drawBoss(c, b, time);
     r.setTransform(1, 0, 0, 1, 0, 0); r.clearRect(0, 0, px, px); r.globalCompositeOperation = 'source-over'; r.drawImage(this.bossCv, 0, 0);
-    r.globalCompositeOperation = 'source-in'; r.fillStyle = 'rgba(170,205,255,0.9)'; r.fillRect(0, 0, px, px);
+    r.globalCompositeOperation = 'source-in'; const tl = bossTell(b, time); r.fillStyle = tl ? `rgba(${tl.col[0]},${tl.col[1]},${tl.col[2]},${0.6 + 0.4 * tl.pulse})` : 'rgba(170,205,255,0.9)'; r.fillRect(0, 0, px, px); // 予兆の間は縁の光も予兆の色
     const v = this.view, sx = v.ox + x * T - px / 2, sy = v.oy - y * T - (px - T * 1.2);
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.drawImage(this.rimCv, sx - T * 0.05, sy - T * 0.05);
+    { const o = T * (bossTell(b, time) ? 0.09 : 0.05); ctx.drawImage(this.rimCv, sx - o, sy - o); if (bossTell(b, time)) ctx.drawImage(this.rimCv, sx + o * 0.6, sy - o); }
     ctx.drawImage(this.bossCv, sx, sy);
     ctx.restore();
   }

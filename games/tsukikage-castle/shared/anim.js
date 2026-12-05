@@ -127,3 +127,18 @@ export function enemyAnim(e, time) {
     dead: e.dead ? Math.min(1, e.deadT / 0.6) : 0,
   };
 }
+
+// ボスの予兆の光（2D・3D 共通）。溜めの状態ごとに色を決め、溜めるほど強く速く脈打つ。攻撃が出た瞬間は閃光（描画側が状態の切り替わりで出す）
+// 色は予兆の音（sfx.js の BOSS_CUE）と同じ組み分け: 突進・叩きつけ＝橙、術＝紫、急降下・羽根＝白青、水面＝水色、斬撃・薙ぎ払い＝赤、召喚＝緑、瞬間移動＝青紫
+export const BOSS_TELL = {
+  chargeWind: [255, 140, 50], slamWind: [255, 140, 50],
+  fanWind: [190, 110, 255], ringWind: [190, 110, 255], ballWind: [190, 110, 255], waveWind: [190, 110, 255],
+  diveWind: [210, 235, 255], featherWind: [210, 235, 255], ripple: [120, 220, 255],
+  slashWind: [255, 70, 50], sweepWind: [255, 70, 50], summon: [120, 255, 140], warpOut: [150, 110, 255],
+};
+export function bossTell(b, time) {
+  const col = b && !b.dead && BOSS_TELL[b.st];
+  if (!col) return null;
+  const k = Math.min(1, b.t / 0.8), rate = 6 + 18 * k;
+  return { col, k, pulse: 0.55 + 0.45 * Math.sin(time * rate), r: 1.2 + 1.3 * k };
+}

@@ -216,6 +216,8 @@ export class Renderer3D {
       this.layer.add(m); return m;
     });
     for (const b of this.blooms || []) this.layer.remove(b);
+    for (const s of this.springs || []) this.layer.remove(s);
+    this.springs = (g ? g.springs || [] : []).map((s) => { const o = M.makeSpring(); o.position.set(s.x - 12, 0, s.y - 9); this.layer.add(o); return o; });
     this.blooms = (g ? g.blooms : []).map((b) => { const o = M.makeBloom(); o.position.set(b.x - 12, 0, b.y - 9); this.layer.add(o); return o; });
     const np = g ? g.plants.length : 0;
     while (this.plants.length < np) { const p = M.makePlant(); this.plants.push(p); this.layer.add(p); }
@@ -339,6 +341,10 @@ export class Renderer3D {
         else { o.userData.spikes.rotation.y = t * 2.4; o.userData.spikes.rotation.x = t * 1.3; o.userData.body.position.y = Math.sin(t * 6 + i) * 0.05; }
       });
       for (const w of this.streams || []) w.userData.tex.offset.x = -(t * 1.6 / 1.2) % 1; // 流れる向きへ動かす
+      // ばね草: 踏まれた直後は縮み、休みの間に揺れながら伸びる
+      (this.springs || []).forEach((o, i) => { const s = g.springs[i]; if (!s) return; const u = s.cool > 0 ? s.cool / Math.round(C.springCoolSec * 60) : 0; o.userData.coil.scale.y = u > 0.75 ? 0.45 : u > 0 ? 1 + Math.sin(u * 30) * 0.18 * u : 1 + Math.sin(t * 2.4 + i) * 0.04; });
+      // ばね草で跳ねている自機は弧の形に持ち上げる（見た目だけ）
+      [this.red, this.blue].forEach((o, k) => { const h = g.hops && g.hops[k]; if (h && h.t > 0) o.position.y = Math.sin(Math.PI * (1 - h.t / Math.round(C.springSec * 60))) * 0.7; else o.position.y = 0; });
       // 月光花
       (this.blooms || []).forEach((o, i) => { const b = g.blooms[i]; if (!b) return; o.userData.sprout.visible = b.alive; o.userData.halo.visible = b.alive; o.userData.halo.material.opacity = 0.18 + 0.08 * Math.sin(t * 3); if (b.alive) o.userData.flower.rotation.y = t * 0.4; });
       // 植物

@@ -29,10 +29,10 @@ const RAW = [
     mush: [[2, 2, 5, 1.2], [22, 2, 5, 1.2], [2, 16, 5, 1.2], [22, 16, 5, 1.2]],
     plants: P(12, 2.5, 6, 9, 18, 9), treasure: { x: 12, y: 13 },
     patrol: [P(8, 2, 16, 2, 16, 7, 8, 7), P(8, 11, 16, 11)], chase: [] },
-  { name: 'ひし形', ruby: 'ひしがた', theme: 'meadow', tip: '真ん中の杭に掛けると、ラインが2つに分かれる',
+  { name: 'ひし形', ruby: 'ひしがた', theme: 'meadow', tip: 'ばね[草|そう]を[踏|ふ]むと、[進|すす]む[向|む]きへぴょんと[跳|は]ねる',
     pegs: P(12, 3, 5, 9, 19, 9, 12, 15, 12, 9),
     mush: [[8.5, 6, 5, 1.3], [15.5, 6, 5, 1.3], [8.5, 12, 5, 1.3], [15.5, 12, 5, 1.3]],
-    plants: P(2.5, 2.5, 21.5, 2.5, 12, 16.8), treasure: { x: 3, y: 15 },
+    plants: P(2.5, 2.5, 21.5, 2.5, 12, 16.8), treasure: { x: 3, y: 15 }, spring: P(5, 14.5, 19, 14.5),
     patrol: [P(12, 1, 22, 9, 12, 17), P(2, 6, 2, 12)], chase: [] },
 
   { name: 'コの字の池', ruby: 'コのじのいけ', theme: 'dusk', tip: '水の流れに乗ると速く、逆らうと遅くなる',
@@ -111,7 +111,7 @@ function build(raw, i) {
   const s = raw.start || DEFAULT_START;
   return {
     index: i, number: i + 1, name: raw.name, ruby: raw.ruby, theme: raw.theme, tip: raw.tip,
-    pegs: raw.pegs, plants: raw.plants, treasure: raw.treasure, bloom: raw.bloom || [], stream: raw.stream || [],
+    pegs: raw.pegs, plants: raw.plants, treasure: raw.treasure, bloom: raw.bloom || [], stream: raw.stream || [], spring: raw.spring || [],
     start: { red: { ...s.red }, blue: { ...s.blue } },
     mush: placeMush(raw, 0x51a9e + i * 7919),
     patrol: raw.patrol, chase: raw.chase,

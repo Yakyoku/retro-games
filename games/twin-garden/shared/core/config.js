@@ -46,7 +46,11 @@ export const C = {
   bonusSec: 20,
   freezeSec: 3,          // 月光花を囲むと敵が止まる時間（秒）
   bloomRegrowSec: 30,    // 月光花がまた咲くまで（秒）
-  streamSpeed: 1.6,      // 夕暮れの池の流れが自機を運ぶ速さ（単位/秒）
+  streamSpeed: 1.6,
+  springSec: 0.35,      // ばね草（4 面）で跳ねている時間（秒）
+  springSpeed: 6.0,     // 跳ねている間に足される速さ（単位/秒）。0.35 秒で約 2 単位先へ
+  springRadius: 0.6,    // ばね草に乗ったとみなす距離
+  springCoolSec: 1.0,   // 同じばね草がまた跳ねるまで（秒）      // 夕暮れの池の流れが自機を運ぶ速さ（単位/秒）
 };
 
 export const DIFFICULTY = {

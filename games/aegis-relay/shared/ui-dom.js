@@ -64,8 +64,11 @@ export function createDomUI(root, app, opts = {}) {
     } else if (lay.hud === 'top') Object.assign(TOP.style, { left: lay.fx + 'px', top: 'auto', bottom: lay.h - lay.fy + 'px', width: lay.fw + 'px' }); // 盤面のすぐ上に下揃え（折り返しても盤面に重ならない）
     else Object.assign(TOP.style, { left: lay.fx + 'px', top: lay.fy + 'px', bottom: 'auto', width: lay.fw + 'px' });
     // 横向きスマホなど、盤面が低い横長の画面: メニューは盤面より広く取る（盤面の幅だけだと文字と行がきゅうくつ）
-    const wide = side && lay.fh < 480, mw = wide ? Math.min(lay.w - 24, Math.max(lay.fw, 560)) : lay.fw;
+    // 大きい横長の画面（盤面の高さ 1000px 以上: 1440p・4K など）: 離れて見るので、メニューを盤面の 1.3 倍の幅に取り、文字も 1.25 倍にする
+    const big = side && lay.fh >= 1000 && lay.fx >= lay.fw * 0.2;
+    const wide = side && lay.fh < 480, mw = wide ? Math.min(lay.w - 24, Math.max(lay.fw, 560)) : big ? lay.fw * 1.3 : lay.fw;
     menuEl.classList.toggle('wide', wide);
+    menuEl.style.setProperty('--ui', app.settings.uiScale * (big ? 1.25 : 1));
     Object.assign(menuEl.style, { left: lay.fx + lay.fw / 2 - mw / 2 + 'px', top: lay.fy + 'px', width: mw + 'px', height: lay.fh + 'px' });
     Object.assign(banner.style, { left: lay.fx + lay.fw / 2 + 'px', top: lay.fy + lay.fh * 0.4 + 'px' });
     Object.assign(dimEl.style, { left: lay.fx + 'px', top: lay.fy + 'px', width: lay.fw + 'px', height: lay.fh + 'px' });
@@ -123,7 +126,8 @@ export function createDomUI(root, app, opts = {}) {
     const m = app.menu, s = app.screen;
     const changed = s !== lastScreen, from = lastScreen; lastScreen = s;
     menuEl.className = 'menu' + (s === 'settings' ? ' settings' : '') + (layout && layout.hud === 'side' && layout.fh < 480 ? ' wide' : '');
-    L.style.visibility = R.style.visibility = menuEl.classList.contains('wide') && s !== 'play' ? 'hidden' : ''; /* 広いメニューが左右の HUD の札に重なるので、メニュー中は札を消す */
+    const bigMenu = layout && layout.hud === 'side' && layout.fh >= 1000 && layout.fx >= layout.fw * 0.2;
+    L.style.visibility = R.style.visibility = (menuEl.classList.contains('wide') || bigMenu) && s !== 'play' ? 'hidden' : ''; /* 広いメニューが左右の HUD の札に重なるので、メニュー中は札を消す */
     dimEl.classList.toggle('on', !!app.game && (s === 'pause' || s === 'settings' || s === 'result'));
     if (changed && ((from === 'title' || from === 'howto' || from === 'result') && s === 'play' || s === 'result' || (s === 'title' && (from === 'pause' || from === 'result')))) {
       fadeEl.classList.remove('go'); void fadeEl.offsetWidth; fadeEl.classList.add('go');

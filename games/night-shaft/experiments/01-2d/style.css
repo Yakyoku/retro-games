@@ -152,3 +152,16 @@ body.portrait-touch .t-right { gap: 8px; }
 /* 十字の判定を円の外側まで少し広げる（見た目は同じ） */
 .dpad::after { content: ''; position: absolute; inset: -16%; border-radius: 50%; }
 .t-right { padding: 10px; margin: -10px; }
+
+/* 連続撃破（左上。下の帯が途切れるまでの残り時間） */
+#combo { position: absolute; left: calc(12px + var(--sal)); top: calc(var(--hud-h) + var(--sat) + 10px); z-index: 6; pointer-events: none;
+  display: grid; grid-template-columns: auto auto; column-gap: 6px; align-items: baseline; padding: 6px 12px 9px; border-radius: 10px; overflow: hidden;
+  background: rgba(20, 8, 4, .78); border: 1px solid rgba(255, 170, 60, .55); color: #ffd28a; animation: combo-in .18s ease-out; }
+#combo[hidden] { display: none; }
+#combo b { font-size: 26px; line-height: 1; color: #fff3d6; text-shadow: 0 0 10px rgba(255, 150, 40, .8); grid-row: span 2; }
+#combo span { font-size: 11px; font-weight: 800; letter-spacing: .16em; }
+#combo small { font-size: 11px; color: #ffb35a; }
+#combo i { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: linear-gradient(90deg, #ff7a2a, #ffd36a); transform-origin: left center; }
+#combo.hot { border-color: rgba(255, 80, 60, .8); }
+#combo.hot i { background: #ff4a3a; }
+@keyframes combo-in { from { transform: scale(1.25); opacity: 0; } to { transform: none; opacity: 1; } }

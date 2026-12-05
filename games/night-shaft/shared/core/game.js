@@ -11,7 +11,7 @@ const EPS = 0.02;
 const near = (a, b, d) => Math.abs(a - b) < d;
 const isLevel = (y) => Math.abs(y - Math.round(y / FLOOR_H) * FLOOR_H) < EPS;
 
-const COMBO_WINDOW = 3; // 秒
+export const COMBO_WINDOW = 3; // 秒
 
 export class Game {
   constructor(opts = {}) {

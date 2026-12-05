@@ -62,7 +62,13 @@ export function drawHero(ctx, x, y, S, st, t) {
   ctx.fillStyle = PAL.metal; rrect(ctx, 0.24 + push, 0.03 + armY, 0.2, 0.08, 0.03); ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#7d8592'; rrect(ctx, 0.4 + push, 0.01 + armY, 0.06, 0.12, 0.02); ctx.fill(); ctx.stroke();
   ctx.fillStyle = PAL.glove; circ(ctx, 0.24 + push, 0.08 + armY, 0.08); ctx.fill(); ctx.stroke();
-  if (st.cheer) ctx.restore();
+  if (st.cheer) { // ノズルの先から泡がぽこぽこ（掲げたことが一目で分かる）
+    for (let i = 0; i < 5; i++) { const k = (t * 1.6 + i / 5) % 1, r = 0.03 + 0.05 * k;
+      ctx.globalAlpha = (1 - k) * 0.9; ctx.fillStyle = 'rgba(200,240,255,0.55)'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 0.018;
+      circ(ctx, 0.52 + k * 0.62, 0.07 + Math.sin((t * 5 + i * 1.7)) * 0.06 * k, r); ctx.fill(); ctx.stroke(); }
+    ctx.globalAlpha = 1; ctx.lineWidth = lw; ctx.strokeStyle = PAL.ink;
+    ctx.restore();
+  }
   // 頭
   ctx.fillStyle = PAL.skin; circ(ctx, 0.04, -0.24, 0.2); ctx.fill(); ctx.stroke();
   // 目（大きく、進行方向を見る）

@@ -84,11 +84,11 @@ export class World {
     this.faceLight = new THREE.PointLight(0xfff1e0, 0, 7, 1.6); root.add(this.faceLight);
     /* 屋上の紙吹雪（登りきった瞬間から降る。VR でも同じものが見える） */
     { const n = 420, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), pal = [[1, 0.78, 0.1], [1, 0.25, 0.3], [0.15, 0.62, 1], [0.25, 0.85, 0.4], [1, 1, 1], [1, 0.4, 0.75]];
-      for (let i = 0; i < n; i++) { const c = pal[i % pal.length]; col.set(c, i * 3); }
+      for (let i = 0; i < n; i++) { const c = pal[i % pal.length]; col.set(c.map((v) => Math.pow(v, 2.2)), i * 3); } /* 色は画面で見える値で書き、計算用の値に直して渡す */
       const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); cg.setAttribute('color', new THREE.BufferAttribute(col, 3));
-      this.confetti = new THREE.Points(cg, new THREE.PointsMaterial({ size: 0.085, vertexColors: true, transparent: true, depthWrite: false, toneMapped: false, fog: false }));
+      this.confetti = new THREE.Points(cg, new THREE.PointsMaterial({ size: 0.11, vertexColors: true, transparent: true, depthWrite: false, toneMapped: false, fog: false }));
       /* カメラのすぐ前を通る紙が画面をふさがないよう、1 枚の大きさに上限をつける */
-      this.confetti.material.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <fog_vertex>', 'gl_PointSize = min(gl_PointSize, 13.0 * scale / 270.0);\n#include <fog_vertex>'); };
+      this.confetti.material.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <fog_vertex>', 'gl_PointSize = min(gl_PointSize, 16.0 * scale / 270.0);\n#include <fog_vertex>'); };
       this.confetti.visible = false; this.confetti.frustumCulled = false; this.confT = -1; root.add(this.confetti); }
     if (this.post) this.post.setTheme(sky.grade);
     // 建物と都市

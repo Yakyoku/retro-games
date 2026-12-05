@@ -5,7 +5,8 @@ import { TUNING, HZ } from './rules.js';
 
 export function installMouse(root, input, app, getLayout) {
   const tgt = { x: 0, y: 0, on: false, down: false };
-  const off = () => { if (tgt.on) { tgt.on = false; tgt.down = false; input.ext.mx = input.ext.my = 0; input.ext.fire = false; } };
+  const aim = (on) => document.documentElement.classList.toggle('aim', on); // マウスで動かしている間はポインタを照準の形にする
+  const off = () => { aim(false); if (tgt.on) { tgt.on = false; tgt.down = false; input.ext.mx = input.ext.my = 0; input.ext.fire = false; } };
   const toField = (e) => { const l = getLayout(); if (!l) return false; tgt.x = (e.clientX - l.fx) / l.u; tgt.y = (e.clientY - l.fy) / l.u; return true; };
   addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse' || app.screen !== 'play') return; if (toField(e)) { tgt.on = true; input.device = 'mouse'; } });
   addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') { if (e.button === 0 && app.screen === 'play' && toField(e)) { tgt.on = true; tgt.down = true; input.device = 'mouse'; } } else off(); }, true);
@@ -18,6 +19,7 @@ export function installMouse(root, input, app, getLayout) {
     update() {
       if (!tgt.on) return;
       const g = app.game; if (app.screen !== 'play' || !g) { off(); return; }
+      aim(true);
       const p = g.player, dx = tgt.x - p.x, dy = tgt.y - p.y, d = Math.hypot(dx, dy), step = TUNING.player.speed / HZ;
       if (!p.alive || d < 0.35) { input.ext.mx = input.ext.my = 0; } else { const k = Math.min(1, d / step) / d; input.ext.mx = dx * k; input.ext.my = dy * k; }
       input.ext.fire = tgt.down;

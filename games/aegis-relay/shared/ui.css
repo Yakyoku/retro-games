@@ -152,3 +152,6 @@ canvas#view { position: absolute; inset: 0; width: 100%; height: 100%; display: 
   padding: calc(3px * var(--hu)) calc(12px * var(--hu)); border-radius: calc(14px * var(--hu)); background: rgba(6, 10, 26, .62); border: 1px solid rgba(255, 209, 102, .45); }
 .hud.top .goalline .lab { flex: none; color: var(--gold); }
 .hud.top .goalline [data-k=bonus] { font-size: max(13px, calc(13.5px * var(--hu))); font-weight: 800; color: var(--ink); word-break: keep-all; overflow-wrap: anywhere; line-height: 1.3; text-align: center; min-width: 0; }
+
+/* マウスで自機を動かしている間のポインタ（照準）。濃い背景でも明るい爆発の上でも見えるよう、暗いふちどりつき */
+html.aim, html.aim * { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cg stroke='%23061022' stroke-width='5' opacity='.7'%3E%3Ccircle cx='18' cy='18' r='9'/%3E%3Cpath d='M18 2v8M18 26v8M2 18h8M26 18h8'/%3E%3C/g%3E%3Cg stroke='%23ffd166' stroke-width='2.2'%3E%3Ccircle cx='18' cy='18' r='9'/%3E%3Cpath d='M18 2v8M18 26v8M2 18h8M26 18h8'/%3E%3C/g%3E%3C/g%3E%3Ccircle cx='18' cy='18' r='1.8' fill='%23fff'/%3E%3C/svg%3E") 18 18, crosshair !important; }

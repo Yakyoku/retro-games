@@ -458,7 +458,8 @@ function checkPlayerHit(g) {
   }
   for (const e of g.enemies) {
     if (!e.alive || e.state === 'wait' || e.state === 'ghost' || e.state === 'ghostWarn' || e.state === 'land' || e.inf.stage > 0) continue;
-    if (Math.abs(e.x - P.x) < 0.62 && Math.abs(e.y - P.y) < 0.62) { playerMiss(g, 'enemy'); return; }
+    // 円の当たり判定（四角だと、土の壁をはさんだ斜め隣の敵に角が触れただけでミスになるため）
+    if (Math.hypot(e.x - P.x, e.y - P.y) < 0.58) { playerMiss(g, 'enemy'); return; }
   }
 }
 function playerMiss(g, cause) {
@@ -488,8 +489,22 @@ function respawn(g) {
     // 初期位置が岩でふさがれていたら、近くの通路へ
     if (rockAt(g, e.x, e.y)) { const n = nearestOpen(g, e.x, e.y); e.x = e.px = n[0]; e.y = e.py = n[1]; snapEnemy(e); }
   }
+  // 安全な位置へ復活: 開始位置の近く（6 マス未満）に生き残りの敵がいるなら、敵からいちばん遠い掘削済みのマスへ
+  const safe = safestCell(g, [b.start.c, b.start.r]);
+  P.x = P.px = safe[0]; P.y = P.py = safe[1];
   g.phase = 'play'; g.phaseT = 0;
   emit(g, 'respawn');
+}
+function safestCell(g, start) {
+  const b = g.board; const alive = g.enemies.filter((e) => e.alive);
+  const md = (c, r) => alive.reduce((m, e) => Math.min(m, Math.abs(e.x - c) + Math.abs(e.y - r)), 99);
+  if (md(start[0], start[1]) >= 6) return start;
+  let best = start, bd = md(start[0], start[1]);
+  for (let r = 1; r < b.rows; r++) for (let c = 0; c < b.cols; c++) {
+    if (!b.open[idx(b, c, r)] || rockAt(g, c, r) || g.rocks.some((k) => k.state === 'held' && k.c === c && k.r === r - 1)) continue; // 岩の真下は避ける
+    const d = md(c, r); if (d > bd) { bd = d; best = [c, r]; }
+  }
+  return best;
 }
 function nearestOpen(g, x, y) {
   const b = g.board; let best = [x, y], bd = 1e9;

@@ -480,10 +480,15 @@ function respawn(g) {
   if (g.lives < 0) { g.lives = 0; g.phase = 'over'; g.phaseT = 0; emit(g, 'gameover'); return; }
   P.dead = false;
   if (g.enemies.every((e) => !e.alive)) { stageClear(g); return; }
-  g.resetTo = [P.sx, P.sz]; P.x = P.bx = P.sx; P.z = P.bz = P.sz; P.guard = RULES.respawnGuard;
   for (const e of g.enemies) if (e.alive) {
     const [x, z] = cellCenter(e.sgx, e.sgz); e.x = e.px = x; e.z = e.pz = z; snap(e); e.inf = makeInflate(); e.state = 'wait'; e.t = 0; e.wake = RULES.enemyWakeDelay; e.noPath = 0;
   }
+  // 安全な位置へ復活: 開始位置の近く（3 セル未満）に生き残りの敵がいるなら、敵からいちばん遠い掘削済みのセルへ（岩の下は避ける）
+  { const m = g.map; const alive = g.enemies.filter((e) => e.alive); const [sgx, sgz] = toCell(P.sx, P.sz);
+    const md = (x, z) => alive.reduce((a, e) => Math.min(a, Math.abs(e.sgx - x) + Math.abs(e.sgz - z)), 99);
+    let best = [sgx, sgz], bd = md(sgx, sgz);
+    if (bd < 3) for (let z = 0; z < m.h; z++) for (let x = 0; x < m.w; x++) { if (!isOpen(m, x, z) || g.rocks.some((r) => r.gx === x && r.gz === z && r.state !== 'gone')) continue; const d = md(x, z); if (d > bd) { bd = d; best = [x, z]; } }
+    const [cx, cz] = cellCenter(best[0], best[1]); g.resetTo = [cx, cz]; P.x = P.bx = cx; P.z = P.bz = cz; P.guard = RULES.respawnGuard; }
   g.phase = 'play'; g.phaseT = 0; emit(g, 'respawn');
 }
 function stageClear(g) {

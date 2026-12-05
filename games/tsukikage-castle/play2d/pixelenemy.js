@@ -13,6 +13,10 @@ const PAL = {
   // 骨（暗→明）
   1: '#6a6250', 2: '#ada487', 3: '#e6dec6', 4: '#fff8e4',
   // 目・口・歯・穴
+  // 夜魔の体・翼・角
+  E: '#5a1424', F: '#8e2638', G: '#d24458', H: '#f07888', w: '#2a0a22', x: '#4a1a40', W: '#6a2758', X: '#8e4a7a', n: '#f0dcb0',
+  // 牙獣の毛（暗→明）とたてがみ・目
+  5: '#1a1216', 6: '#33282f', 7: '#4e3e48', 8: '#6e5a66', M: '#140e12', Y: '#ffe14d',
   y: '#d8ff6a', r: '#ff4a34', o: '#130c0c', m: '#3a1a1a', t: '#f0e8c8', s: '#5a4430', S: '#7a5c3c',
 };
 const KEYS = ['.', ...Object.keys(PAL).filter((k) => k !== '.')];
@@ -135,6 +139,16 @@ function limb(a, b, r0, r1, back, ramp) {
     put(x, y, IDX[ramp[i]]);
   }
 }
+// 多角形を 1 色で塗る（翼の膜など）
+function poly(pts, col) {
+  const P = pts.map(P2B); const xs = P.map((p) => p[0]), ys = P.map((p) => p[1]);
+  for (let y = Math.floor(Math.min(...ys)); y <= Math.max(...ys); y++) for (let x = Math.floor(Math.min(...xs)); x <= Math.max(...xs); x++) {
+    let inside = false; const px = x + 0.5, py = y + 0.5;
+    for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > py) !== (yj > py) && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) inside = !inside; }
+    if (inside) put(x, y, IDX[col]);
+  }
+}
+const rot = (c, p, a) => { const dx = p[0] - c[0], dy = p[1] - c[1], co = Math.cos(a), si = Math.sin(a); return [c[0] + dx * co - dy * si, c[1] + dx * si + dy * co]; };
 // 骨: 細い棒の両端に関節のこぶ
 function bone(a, b, r, back) {
   limb(a, b, r, r * 0.85, back, ['1', '2', '3', '4']);
@@ -200,6 +214,53 @@ export const PIXEL_ENEMY = {
     if (raise > 0.3) { bone([0.0, 1.33], [EX, EY], 1.2, false); head(); bone([EX, EY], [HX, HY], 1.1, false); }
     else { head(); bone([0.06, 1.33], [ex, ey], 1.2, false); bone([ex, ey], [hx, hy], 1.1, false); }
     if (raise > 0.2) drawStamp(BONE_ITEM[Math.floor(time * 8) % 2], ...P2B(raise > 0.3 ? [HX, HY + 0.1] : [hx, hy + 0.06]));
+    outline(); flush(ctx);
+  },
+  // 夜魔: 骨の通った膜の翼・角・牙の笑い・ばねの尾
+  imp(ctx, e, A, time) {
+    board();
+    const warn = e.st === 'warn', dive = e.st === 'dive';
+    const flap = Math.sin(time * (warn ? 30 : 14) + e.phase) * (dive ? 0.2 : 1);
+    const wing = (side, back) => {
+      const span = dive ? 0.6 : 1.0, up = 0.32 + flap * 0.42;
+      const root = [0, 0.48], tip = [side * span, 0.32 + up * 0.7], elbow = [side * span * 0.45, 0.5 + up];
+      const f = [[0.8, 0.12], [0.6, 0.06], [0.4, 0.12]].map(([k]) => [side * span * k * 0.85, 0.24 + up * 0.25]);
+      poly([root, elbow, tip, f[0], f[1], f[2], [side * 0.12, 0.3]], back ? 'x' : 'W');
+      limb(root, elbow, 1.1, 0.9, back, ['w', 'x', 'W', 'X']); limb(elbow, tip, 0.9, 0.6, back, ['w', 'x', 'W', 'X']);
+      for (const q of f) limb(elbow, q, 0.55, 0.45, true, ['w', 'w', 'x', 'x']);
+    };
+    wing(-1, true); wing(1, false); // 体を翼の前に出して読みやすく
+    const tw = Math.sin(time * 5 + e.phase) * 0.15, T1 = [-0.3, 0.05 + tw], T2 = [-0.42, -0.1 - tw];
+    limb([-0.08, 0.22], T1, 1.0, 0.8, false, ['E', 'F', 'F', 'G']); limb(T1, T2, 0.8, 0.6, false, ['E', 'F', 'F', 'G']);
+    poly([T2, [T2[0] - 0.12, T2[1] + 0.05], [T2[0] - 0.05, T2[1] - 0.12]], 'F');
+    limb([0, 0.3], [0, 0.5], 5.2, 5.6, false, ['E', 'F', 'G', 'H']); // 丸い体と頭
+    for (const [hx, hh] of [[0.09, 0.3], [-0.1, 0.26]]) { limb([hx - 0.02, 0.6], [hx + 0.08, 0.6 + hh], 1.2, 0.4, hx < 0, ['G', 'n', 'n', '4']); } // 角
+    { const [x, y] = P2B([0.11, 0.47]); put(x, y, IDX.y); put(x + 1, y, IDX.y); put(x, y + 1, IDX.Y); put(x + 1, y + 1, IDX.o); } // 目
+    { const [x, y] = P2B([0.06, 0.34]); for (let i = -2; i <= 3; i++) put(x + i, y + (Math.abs(i - 0.5) > 2 ? -1 : 0), IDX.o); put(x - 1, y + 1, IDX.t); put(x + 2, y + 1, IDX.t); } // 牙の笑い
+    outline(); flush(ctx);
+  },
+  // 牙獣: 筋肉の盛り上がった黒い獣・たてがみ・牙・光る目。溜めで身を沈め、突進で前のめり（沈みは呼ぶ側で済み）
+  beast(ctx, e, A, time, crouch) {
+    board();
+    const wind = e.st === 'windup', ch = e.st === 'charge', run = ch ? 26 : 4, FUR = ['5', '6', '7', '8'];
+    const legs = [[-0.55, 0, true], [0.45, Math.PI, true], [-0.4, Math.PI * 0.5, false], [0.6, Math.PI * 1.5, false]];
+    const leg = ([x, ph, back]) => {
+      const a = ch ? Math.sin(time * run + ph) * 0.8 : wind && x > 0 ? Math.sin(time * 18) * 0.35 : Math.sin(A.walk * 2 + ph) * 0.25;
+      const knee = [x + Math.sin(a) * 0.18, 0.28 + crouch * 0.5], paw = [x + Math.sin(a) * 0.3, 0.03 + crouch];
+      limb([x, 0.55], knee, 2.8, 1.8, back, FUR); limb(knee, paw, 1.8, 1.5, back, FUR);
+      const [px, py] = P2B(paw); for (let i = -1; i <= 2; i++) put(px + i, py, IDX[back ? '5' : '6']);
+    };
+    legs.filter((l) => l[2]).forEach(leg);
+    limb([-0.6, 0.66], [0.1, 0.72], 6.6, 7.6, false, FUR); limb([0.1, 0.72], [0.62, 0.74], 7.6, 6.4, false, FUR); // 胴（肩が盛り上がる）
+    for (let i = 0; i < 9; i++) { const [x, y] = P2B([-0.6 + i * 0.15, 0.96 + (i > 3 && i < 7 ? 0.04 : 0)]); const h = 3 + (i % 3) + (Math.sin(time * 6 + i) > 0.6 ? 1 : 0); for (let j = 0; j < h; j++) { put(x + Math.floor(j / 2), y - j, IDX.M); put(x + 1 + Math.floor(j / 2), y - j, IDX.M); } } // たてがみ
+    { const [x, y] = P2B([-0.5, 0.9]); for (let i = 0; i < 18; i++) put(x + i, y - (i > 6 ? 1 : 0), IDX['8']); } // 背の月光
+    legs.filter((l) => !l[2]).forEach(leg);
+    const c = [0.75, 0.74], a = wind ? 0.22 : ch ? -0.18 : Math.sin(time * 2) * 0.04, R = (p) => rot(c, [c[0] + p[0], c[1] + p[1]], a);
+    limb(R([-0.1, 0.02]), R([0.24, 0.02]), 5.0, 4.2, false, FUR); limb(R([0.24, 0.0]), R([0.44, -0.02]), 4.0, 3.0, false, FUR); // 頭と鼻づら
+    limb(R([-0.04, 0.14]), R([0.02, 0.34]), 1.6, 0.6, false, FUR); // 耳
+    for (const [fx, l] of [[0.32, 0.2], [0.14, 0.16]]) limb(R([fx, -0.08]), R([fx + 0.04, -0.1 - l * 0.6]), 1.0, 0.4, false, ['t', 't', '4', '4']); // 牙
+    { const [x, y] = P2B(R([0.17, 0.07])); const ec = wind || ch ? 'r' : 'Y'; put(x, y, IDX[ec]); put(x + 1, y, IDX[ec]); put(x, y - 1, IDX[ec]); }
+    { const [x, y] = P2B(R([0.44, 0.0])); put(x, y, IDX.o); } // 鼻
     outline(); flush(ctx);
   },
 };

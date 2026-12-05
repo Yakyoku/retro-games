@@ -122,3 +122,11 @@ test('キーの設定が壊れていたら既定へ、ジャンプと道具が�
   assert.notEqual(data.settings.keyJump, data.settings.keyAct);
   assert.equal(sanitize({ version: 1, settings: { keyJump: 'KeyQ' } }).data.settings.keyJump, 'Space');
 });
+
+test('操作の数値（tools/input-check.mjs の記録）: キーから跳ぶまで 2 tick 以内、タッチのボタンは 24 通りすべて 44px 以上・画面内・重なりなし', async () => {
+  const { readFileSync } = await import('node:fs');
+  const r = JSON.parse(readFileSync(new URL('../progress/input-check.json', import.meta.url), 'utf8'));
+  assert.equal(r.latency.jumps, r.latency.presses); assert.ok(r.latency.worstTicks <= 2, `遅れ ${r.latency.worstTicks} tick`);
+  assert.equal(r.touch.length, 24);
+  for (const t of r.touch) { assert.ok(t.shown, t.device); assert.ok(t.minSide >= 44, `${t.device} ${t.size} ${t.minSide}px`); assert.ok(t.inside, t.device); assert.deepEqual(t.overlap, []); }
+});

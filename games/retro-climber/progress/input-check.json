@@ -1,0 +1,887 @@
+{
+ "at": "2026-12-05T10:53:56.452Z",
+ "latency": {
+  "presses": 8,
+  "jumps": 8,
+  "ticks": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "worstTicks": 0,
+  "worstMs": 0,
+  "errors": []
+ },
+ "touch": [
+  {
+   "device": "iPad 11 横",
+   "size": "s",
+   "swap": false,
+   "shown": true,
+   "minSide": 68,
+   "inside": true,
+   "overlap": [],
+   "rects": {
+    "t-jump": {
+     "x": 1004,
+     "y": 655,
+     "w": 154,
+     "h": 154
+    },
+    "t-act": {
+     "x": 854,
+     "y": 600,
+     "w": 123,
+     "h": 123
+    },
+    "t-pause": {
+     "x": 1102,
+     "y": 8,
+     "w": 68,
+     "h": 68
+    },
+    "t-stick": {
+     "x": 36,
+     "y": 575,
+     "w": 234,
+     "h": 234
+    }
+   },
+   "errors": []
+  },
+  {
+   "device": "iPad 11 横",
+   "size": "s",
+   "swap": true,
+   "shown": true,
+   "minSide": 68,
+   "inside": true,
+   "overlap": [],
+   "rects": {
+    "t-jump": {
+     "x": 36,
+     "y": 655,
+     "w": 154,
+     "h": 154
+    },
+    "t-act": {
+     "x": 217,
+     "y": 600,
+     "w": 123,
+     "h": 123
+    },
+    "t-pause": {
+     "x": 1102,
+     "y": 8,
+     "w": 68,
+     "h": 68
+    },
+    "t-stick": {
+     "x": 925,
+     "y": 575,
+     "w": 234,
+     "h": 234
+    }
+   },
+   "errors": []
+  },
+  {
+   "device": "iPad 11 横",
+   "size": "m",
+   "swap": false,
+   "shown": true,
+   "minSide": 83,
+   "inside": true,
+   "overlap": [],
+   "rects": {
+    "t-jump": {
+     "x": 971,
+     "y": 621,
+     "w": 188,
+     "h": 188
+    },
+    "t-act": {
+     "x": 788,
+     "y": 554,
+     "w": 150,
+     "h": 150
+    },
+    "t-pause": {
+     "x": 1088,
+     "y": 8,
+     "w": 83,
+     "h": 83
+    },
+    "t-stick": {
+     "x": 36,
+     "y": 524,
+     "w": 285,
+     "h": 285
+    }
+   },
+   "errors": []
+  },
+  {
+   "device": "iPad 11 横",
+   "size": "m",
+   "swap": true,
+   "shown": true,
+   "minSide": 83,
+   "inside": true,
+   "overlap": [],
+   "rects": {
+    "t-jump": {
+     "x": 36,
+     "y": 621,
+     "w": 188,
+     "h": 188
+    },
+    "t-act": {
+     "x": 256,
+     "y": 554,
+     "w": 150,
+     "h": 150
+    },
+    "t-pause": {
+     "x": 1088,
+     "y": 8,
+     "w": 83,
+     "h": 83
+    },
+    "t-stick": {
+     "x": 873,
+     "y": 524,
+     "w": 285,
+     "h": 285
+    }
+   },
+   "errors": []
+  },
+  {
+   "device": "iPad 11 横",
+   "size": "l",
+   "swap": false,
+   "shown": true,
+   "minSide": 101,
+   "inside": true,
+   "overlap": [],
+   "rects": {
+    "t-jump": {
+     "x": 929,
+     "y": 580,
+     "w": 229,
+     "h": 229
+    },
+    "t-act": {
+     "x": 706,
+     "y": 498,
+     "w": 183,
+     "h": 183
+    },
+    "t-pause": {
+     "x": 1069,
+     "y": 8,
+     "w": 101,
+     "h": 101
+    },
+    "t-stick": {
+     "x": 36,
+     "y": 461,
+     "w": 348,
+     "h": 348
+    }
+   },
+   "errors": []
+  },
+  {
+   "device": "iPad 11 横",
+   "size": "l",
+   "swap": true,
+   "shown": true,
+   "minSide": 101,
+   "inside": true,
+   "overlap": [],
+   "rects": {
+    "t-jump": {
+     "x": 36,
+     "y": 580,
+     "w": 229,
+     "h": 229
+    },
+    "t-act": {
+     "x": 305,
+     "y": 498,
+     "w": 183,
+     "h": 183
+    },
+    "t-pause": {
+     "x": 1069,
+     "y": 8,
+     "w": 101,
+     "h": 101
+    },
+    "t-stick": {
+     "x": 811,
+     "y": 461,
+     "w": 348,
+     "h": 348
+    }
+   },
+   "errors": []
+  },
+  {
+   "device": "iPad 11 縦",
+   "size": "s",
+   "swap": false,
+   "shown": true,
+   "minSide": 60,
+   "inside": true,
+   "overlap": [],
+   "rects": {
+    "t-jump": {
+     "x": 672,
+     "y": 1021,
+     "w": 137,
+     "h": 137
+    },
+    "t-act": {
+     "x": 539,
+     "y": 972,
+     "w": 109,
+     "h": 109
+    },
+    "t-pause": {
+     "x": 757,
+     "y": 12,
+     "w": 60,
+     "h": 60
+    },
+    "t-stick": {
+     "x": 25,
+     "y": 950,
+     "w": 208,
+     "h": 208
+    }
+   },
+   "errors": []
+  },
+  {
+   "device": "iPad 11 縦",
+   "size": "s",
+   "swap": true,
+   "shown": true,
+   "minSide": 60,
+   "inside": true,
+   "overlap": [],
+   "rects": {
+    "t-jump": {
+     "x": 25,
+     "y": 1021,
+     "w": 137,
+     "h": 137
+    },
+    "t-act": {
+     "x": 186,
+     "y": 972,
+     "w": 109,
+     "h": 109
+    },
+    "t-pause": {
+     "x": 757,
+     "y": 12,
+     "w": 60,
+     "h": 60
+    },
+    "t-stick": {
+     "x": 601,
+     "y": 950,
+     "w": 208,
+     "h": 208
+    }
+   },
+   "errors": []
+  },
+  {
+   "device": "iPad 11 縦",
+   "size": "m",
+   "swap": false,
+   "shown": true,
+   "minSide": 73,
+   "inside": true,
+   "overlap": [],
+   "rects": {
+    "t-jump": {
+     "x": 642,
+     "y": 991,
+     "w": 167,
+     "h": 167
+    },
+    "t-act": {
+     "x": 479,
+     "y": 931,
+     "w": 133,
+     "h": 133
+    },
+    "t-pause": {
+     "x": 744,
+     "y": 12,
+     "w": 73,
+     "h": 73
+    },
+    "t-stick": {
+     "x": 25,
+     "y": 905,
+     "w": 254,
+     "h": 254
+    }
+   },
+   "errors": []
+  },
+  {
+   "device": "iPad 11 縦",
+   "size": "m",
+   "swap": true,
+   "shown": true,
+   "minSide": 73,
+   "inside": true,
+   "overlap": [],
+   "rects": {
+    "t-jump": {
+     "x": 25,
+     "y": 991,
+     "w": 167,
+     "h": 167
+    },
+    "t-act": {
+     "x": 221,
+     "y": 931,
+     "w": 133,
+     "h": 133
+    },
+    "t-pause": {
+     "x": 744,
+     "y": 12,
+     "w": 73,
+     "h": 73
+    },
+    "t-stick": {
+     "x": 555,
+     "y": 905,
+     "w": 254,
+     "h": 254
+    }
+   },
+   "errors": []
+  },
+  {
+   "device": "iPad 11 縦",
+   "size": "l",
+   "swap": false,
+   "shown": true,
+   "minSide": 90,
+   "inside": true,
+   "overlap": [],
+   "rects": {
+    "t-jump": {
+     "x": 606,
+     "y": 955,
+     "w": 203,
+     "h": 203
+    },
+    "t-act": {
+     "x": 407,
+     "y": 881,
+     "w": 163,
+     "h": 163
+    },
+    "t-pause": {
+     "x": 728,
+     "y": 12,
+     "w": 90,
+     "h": 90
+    },
+    "t-stick": {
+     "x": 25,
+     "y": 849,
+     "w": 309,
+     "h": 309
+    }
+   },
+   "errors": []
+  },
+  {
+   "device": "iPad 11 縦",
+   "size": "l",
+   "swap": true,
+   "shown": true,
+   "minSide": 90,
+   "inside": true,
+   "overlap": [],
+   "rects": {
+    "t-jump": {
+     "x": 25,
+     "y": 955,
+     "w": 203,
+     "h": 203
+    },
+    "t-act": {
+     "x": 264,
+     "y": 881,
+     "w": 163,
+     "h": 163
+    },
+    "t-pause": {
+     "x": 728,
+     "y": 12,
+     "w": 90,
+     "h": 90
+    },
+    "t-stick": {
+     "x": 500,
+     "y": 849,
+     "w": 309,
+     "h": 309
+    }
+   },
+   "errors": []
+  },
+  {
+   "device": "iPhone 横",
+   "size": "s",
+   "swap": false,
+   "shown": true,
+   "minSide": 46,
+   "inside": true,
+   "overlap": [],
+   "rects": {
+    "t-jump": {
+     "x": 731,
+     "y": 280,
+     "w": 88,
+     "h": 88
+    },
+    "t-act": {
+     "x": 645,
+     "y": 248,
+     "w": 70,
+     "h": 70
+    },
+    "t-pause": {
+     "x": 781,
+     "y": 4,
+     "w": 46,
+     "h": 46
+    },
+    "t-stick": {
+     "x": 25,
+     "y": 234,
+     "w": 134,
+     "h": 134
+    }
+   },
+   "errors": []
+  },
+  {
+   "device": "iPhone 横",
+   "size": "s",
+   "swap": true,
+   "shown": true,
+   "minSide": 46,
+   "inside": true,
+   "overlap": [],
+   "rects": {
+    "t-jump": {
+     "x": 25,
+     "y": 280,
+     "w": 88,
+     "h": 88
+    },
+    "t-act": {
+     "x": 129,
+     "y": 248,
+     "w": 70,
+     "h": 70
+    },
+    "t-pause": {
+     "x": 781,
+     "y": 4,
+     "w": 46,
+     "h": 46
+    },
+    "t-stick": {
+     "x": 685,
+     "y": 234,
+     "w": 134,
+     "h": 134
+    }
+   },
+   "errors": []
+  },
+  {
+   "device": "iPhone 横",
+   "size": "m",
+   "swap": false,
+   "shown": true,
+   "minSide": 47,
+   "inside": true,
+   "overlap": [],
+   "rects": {
+    "t-jump": {
+     "x": 711,
+     "y": 261,
+     "w": 107,
+     "h": 107
+    },
+    "t-act": {
+     "x": 607,
+     "y": 222,
+     "w": 86,
+     "h": 86
+    },
+    "t-pause": {
+     "x": 780,
+     "y": 4,
+     "w": 47,
+     "h": 47
+    },
+    "t-stick": {
+     "x": 25,
+     "y": 205,
+     "w": 163,
+     "h": 163
+    }
+   },
+   "errors": []
+  },
+  {
+   "device": "iPhone 横",
+   "size": "m",
+   "swap": true,
+   "shown": true,
+   "minSide": 47,
+   "inside": true,
+   "overlap": [],
+   "rects": {
+    "t-jump": {
+     "x": 25,
+     "y": 261,
+     "w": 107,
+     "h": 107
+    },
+    "t-act": {
+     "x": 151,
+     "y": 222,
+     "w": 86,
+     "h": 86
+    },
+    "t-pause": {
+     "x": 780,
+     "y": 4,
+     "w": 47,
+     "h": 47
+    },
+    "t-stick": {
+     "x": 656,
+     "y": 205,
+     "w": 163,
+     "h": 163
+    }
+   },
+   "errors": []
+  },
+  {
+   "device": "iPhone 横",
+   "size": "l",
+   "swap": false,
+   "shown": true,
+   "minSide": 58,
+   "inside": true,
+   "overlap": [],
+   "rects": {
+    "t-jump": {
+     "x": 688,
+     "y": 237,
+     "w": 131,
+     "h": 131
+    },
+    "t-act": {
+     "x": 560,
+     "y": 190,
+     "w": 105,
+     "h": 105
+    },
+    "t-pause": {
+     "x": 770,
+     "y": 4,
+     "w": 58,
+     "h": 58
+    },
+    "t-stick": {
+     "x": 25,
+     "y": 169,
+     "w": 199,
+     "h": 199
+    }
+   },
+   "errors": []
+  },
+  {
+   "device": "iPhone 横",
+   "size": "l",
+   "swap": true,
+   "shown": true,
+   "minSide": 58,
+   "inside": true,
+   "overlap": [],
+   "rects": {
+    "t-jump": {
+     "x": 25,
+     "y": 237,
+     "w": 131,
+     "h": 131
+    },
+    "t-act": {
+     "x": 179,
+     "y": 190,
+     "w": 105,
+     "h": 105
+    },
+    "t-pause": {
+     "x": 770,
+     "y": 4,
+     "w": 58,
+     "h": 58
+    },
+    "t-stick": {
+     "x": 620,
+     "y": 169,
+     "w": 199,
+     "h": 199
+    }
+   },
+   "errors": []
+  },
+  {
+   "device": "iPhone 縦",
+   "size": "s",
+   "swap": false,
+   "shown": true,
+   "minSide": 46,
+   "inside": true,
+   "overlap": [],
+   "rects": {
+    "t-jump": {
+     "x": 313,
+     "y": 753,
+     "w": 66,
+     "h": 66
+    },
+    "t-act": {
+     "x": 249,
+     "y": 729,
+     "w": 52,
+     "h": 52
+    },
+    "t-pause": {
+     "x": 336,
+     "y": 8,
+     "w": 46,
+     "h": 46
+    },
+    "t-stick": {
+     "x": 12,
+     "y": 719,
+     "w": 100,
+     "h": 100
+    }
+   },
+   "errors": []
+  },
+  {
+   "device": "iPhone 縦",
+   "size": "s",
+   "swap": true,
+   "shown": true,
+   "minSide": 46,
+   "inside": true,
+   "overlap": [],
+   "rects": {
+    "t-jump": {
+     "x": 12,
+     "y": 753,
+     "w": 66,
+     "h": 66
+    },
+    "t-act": {
+     "x": 89,
+     "y": 729,
+     "w": 52,
+     "h": 52
+    },
+    "t-pause": {
+     "x": 336,
+     "y": 8,
+     "w": 46,
+     "h": 46
+    },
+    "t-stick": {
+     "x": 279,
+     "y": 719,
+     "w": 100,
+     "h": 100
+    }
+   },
+   "errors": []
+  },
+  {
+   "device": "iPhone 縦",
+   "size": "m",
+   "swap": false,
+   "shown": true,
+   "minSide": 46,
+   "inside": true,
+   "overlap": [],
+   "rects": {
+    "t-jump": {
+     "x": 298,
+     "y": 739,
+     "w": 80,
+     "h": 80
+    },
+    "t-act": {
+     "x": 220,
+     "y": 710,
+     "w": 64,
+     "h": 64
+    },
+    "t-pause": {
+     "x": 336,
+     "y": 8,
+     "w": 46,
+     "h": 46
+    },
+    "t-stick": {
+     "x": 12,
+     "y": 697,
+     "w": 122,
+     "h": 122
+    }
+   },
+   "errors": []
+  },
+  {
+   "device": "iPhone 縦",
+   "size": "m",
+   "swap": true,
+   "shown": true,
+   "minSide": 46,
+   "inside": true,
+   "overlap": [],
+   "rects": {
+    "t-jump": {
+     "x": 12,
+     "y": 739,
+     "w": 80,
+     "h": 80
+    },
+    "t-act": {
+     "x": 106,
+     "y": 710,
+     "w": 64,
+     "h": 64
+    },
+    "t-pause": {
+     "x": 336,
+     "y": 8,
+     "w": 46,
+     "h": 46
+    },
+    "t-stick": {
+     "x": 257,
+     "y": 697,
+     "w": 122,
+     "h": 122
+    }
+   },
+   "errors": []
+  },
+  {
+   "device": "iPhone 縦",
+   "size": "l",
+   "swap": false,
+   "shown": true,
+   "minSide": 46,
+   "inside": true,
+   "overlap": [],
+   "rects": {
+    "t-jump": {
+     "x": 281,
+     "y": 721,
+     "w": 98,
+     "h": 98
+    },
+    "t-act": {
+     "x": 185,
+     "y": 686,
+     "w": 78,
+     "h": 78
+    },
+    "t-pause": {
+     "x": 336,
+     "y": 8,
+     "w": 46,
+     "h": 46
+    },
+    "t-stick": {
+     "x": 12,
+     "y": 670,
+     "w": 148,
+     "h": 148
+    }
+   },
+   "errors": []
+  },
+  {
+   "device": "iPhone 縦",
+   "size": "l",
+   "swap": true,
+   "shown": true,
+   "minSide": 46,
+   "inside": true,
+   "overlap": [],
+   "rects": {
+    "t-jump": {
+     "x": 12,
+     "y": 721,
+     "w": 98,
+     "h": 98
+    },
+    "t-act": {
+     "x": 126,
+     "y": 686,
+     "w": 78,
+     "h": 78
+    },
+    "t-pause": {
+     "x": 336,
+     "y": 8,
+     "w": 46,
+     "h": 46
+    },
+    "t-stick": {
+     "x": 230,
+     "y": 670,
+     "w": 148,
+     "h": 148
+    }
+   },
+   "errors": []
+  }
+ ],
+ "ok": true
+}

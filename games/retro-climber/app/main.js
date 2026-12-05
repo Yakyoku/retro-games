@@ -132,7 +132,7 @@ for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, un
 // タッチのボタンの大きさ・左右の入れ替え（設定から）
 function applyTouch() {
   const k = { s: 0.82, m: 1, l: 1.22 }[S.touchSize] || 1;
-  document.getElementById('touch').style.setProperty('--tk', k);
+  document.body.style.setProperty('--tk', k);
   document.body.classList.toggle('touch-swap', !!S.touchSwap);
 }
 applyTouch();

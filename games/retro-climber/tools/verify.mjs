@@ -20,6 +20,7 @@ const scenes = quick ? ['title', 'stage1', 'stage2', 'stage3', 'stage4'] : [];
 ok = run(`撮影（${quick ? scenes.join(' ') : '全シーン'}）`, node, [join(game, 'tools/shoot.mjs'), ...scenes], { cwd: root }) && ok;
 ok = run('音の測定', node, [join(game, 'tools/sound-levels.mjs')], { cwd: root }) && ok;
 ok = run('最初の操作で音が出るか（自動再生の制限を再現）', node, [join(game, 'tools/audio-unlock.mjs')], { cwd: root }) && ok;
+ok = run('操作の数値（キーの遅れ・タッチのボタンの大きさ）', node, [join(game, 'tools/input-check.mjs')], { cwd: root }) && ok;
 ok = run('足滑りの測定', node, [join(game, 'tools/walk-check.mjs')], { cwd: root }) && ok;
 ok = run('テスト', node, ['--test', ...['core', 'save-input', 'audio', 'shots'].map((n) => join(game, 'tests', `${n}.test.js`))], { cwd: game }) && ok;
 const shots = JSON.parse(readFileSync(join(game, 'progress/shots/shots.json'), 'utf8'));

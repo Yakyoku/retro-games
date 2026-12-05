@@ -39,7 +39,7 @@ const s1 = {
   spawns: [
     sp(36, 'drifter', { y: 12, n: 6, gap: 12 }), sp(44, 'drifter', { y: 6, n: 6, gap: 12, ph: 3.1 }),
     sp(52, 'lantern', { y: 9, drop: 'P' }),
-    sp(58, 'drifter', { y: 13, n: 5, amp: 1.4 }), sp(64, 'hookjaw', { fromLeft: true, n: 3, gap: 30 }),
+    sp(58, 'drifter', { y: 13, n: 5, amp: 1.4 }), sp(80, 'hookjaw', { fromLeft: true, n: 3, gap: 30 }), // 自走 103: 鉤 64→80。上の群れの狙い弾と、後ろから追い越す鉤の体を同時に避けさせていた（scroll 30 台の山 13→8）
     sp(68, 'nodule', { on: 'floor' }), sp(72, 'nodule', { on: 'floor' }), sp(76, 'nodule', { on: 'ceil' }),
     sp(80, 'lantern', { y: 10, drop: 'C' }),
     sp(86, 'drifter', { y: 9, n: 6, amp: 3 }),
@@ -158,7 +158,7 @@ const s3 = {
     sp(184, 'lantern', { y: 9, drop: 'M' }),
     sp(192, 'bulwark', { y: 8.5, stopX: 22, quiet: true }), /* 自走 69: 一息つける場面の盾は撃たずに立ちはだかるだけ（撃たせると敵弾の無い時間が 2.5 秒に縮む） */
     /* 自走 69: sp(208.5 cannon y 9.4) を外した（scroll 177 から見えて撃ち続け、第 3 面の中盤に敵弾の無い時間が無かった。撃たない砲にすると通路の真ん中の障害物になってミスが増えた） */ sp(218, 'skimmer', { top: false, n: 3, gap: 20 }),
-    sp(224, 'cannon', { y: 4.5 }), sp(241, 'cannon', { y: 12.3, flip: true }), /* 自走 23: 224/228 の上下の挟み撃ちが狭い通路でミスの山 → 天井側を 241 へ */ sp(234, 'vent', { y: 4.4 }), sp(238, 'vent', { y: 12.4, flip: true }),
+    sp(224, 'cannon', { y: 4.5 }), /* 自走 106: 天井の砲 241 を外した（降りてくるダートと上からの 3 連射を同時に避けさせ scroll 220 台のミスの山。248 へずらしても同じ）。自走 23: 224/228 の上下の挟み撃ちが狭い通路でミスの山 → 天井側を 241 へ */ sp(234, 'vent', { y: 4.4 }), sp(238, 'vent', { y: 12.4, flip: true }),
     sp(250, 'lantern', { y: 9, drop: 'A' }),
     sp(254, 'drifter', { y: 9, n: 8, amp: 3 }),
     sp(258, 'skimmer', { top: false, n: 3, gap: 20 }), /* 自走 72: 第 3 面の後半も下からの急降下で締める */
@@ -188,7 +188,7 @@ const s4 = {
     shard(186, 11.5, 1.4, 8), shard(196, -2, 1.4, 7.5), shard(206, 11, 1.4, 8),
   ],
   spawns: [
-    sp(32, 'drifter', { y: 12, n: 6, minD: 8 }), /* 自走 71: 入ってすぐ 4〜6u から速い狙い弾でミスの山（scroll 0〜30 で 30 回中 54 回）→ 8u 以内では撃たない */ sp(36, 'drifter', { y: 6, n: 6, ph: 3, quiet: true }), // 自走 44: 弾を速くした（bspd）ら入ってすぐの 12 体の狙い撃ちに山が集中 → 2 群目は撃たない
+    sp(32, 'drifter', { y: 12, n: 6, minD: 11 }), /* 自走 104: 弾が速くなった（bspd 1.12）ので 8→11u。自走 71: 入ってすぐ 4〜6u から速い狙い弾でミスの山（scroll 0〜30 で 30 回中 54 回）→ 8u 以内では撃たない */ sp(36, 'drifter', { y: 6, n: 6, ph: 3, quiet: true }), // 自走 44: 弾を速くした（bspd）ら入ってすぐの 12 体の狙い撃ちに山が集中 → 2 群目は撃たない
     sp(42, 'lantern', { y: 9, drop: 'P' }),
     sp(46, 'bulwark', { y: 11, stopX: 25 }), sp(50, 'nodule', { on: 'floor' }), sp(54, 'nodule', { on: 'floor' }),
     sp(58, 'thistle', { y: 6 }), sp(60, 'thistle', { y: 13 }), sp(63, 'thistle', { y: 9.5 }),
@@ -209,6 +209,7 @@ const s4 = {
     sp(152, 'skimmer', { top: true, n: 3, gap: 18 }),
     sp(212, 'skimmer', { top: false, n: 3, gap: 18 }), sp(222, 'hookjaw', { fromLeft: true, n: 2, gap: 26 }), /* 自走 72: 最終面の後半（scroll 180〜240）はミスがほぼ 0 → 下からの急降下と背後からの鉤で締める（弾は増やさない） */
     sp(132, 'bulwark', { y: 9, stopX: 26 }), sp(144, 'thistle', { y: 9, fuse: 190 }), // 自走 100: スティルターの背後撃ちをやめて最終面が易しくなった分、前から来る圧を中盤へ
+    sp(150, 'drifter', { y: 5, n: 6, amp: 2 }), sp(186, 'drifter', { y: 13, n: 6, amp: 2 }), sp(204, 'drifter', { y: 9, n: 6, amp: 3 }), // 自走 104: 後半（scroll 120〜240）はミスがほぼ 0 で手薄 → 群れを 3 つ
     sp(162, 'lantern', { y: 9, drop: 'M' }),
     sp(168, 'bulwark', { y: 6, stopX: 24 }), sp(170, 'bulwark', { y: 12, stopX: 26 }),
     sp(178, 'coilworm', { y: 9 }),

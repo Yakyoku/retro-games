@@ -146,7 +146,7 @@ export const ENEMY = {
     update(e, s) {
       if (--e.cd <= 0) {
         e.cd = Math.round(75 / s.rank);
-        if (e.x > s.player.x + 4 && e.x < FIELD_W + 0.5 && s.mode === 'play') { // 自機の真横・後ろでは産まない（すぐ脇から突進されてよけようがない。自走 40）
+        if (e.x > s.player.x + 6.5 && e.x < FIELD_W + 0.5 && s.mode === 'play') { // 自機の真横・後ろでは産まない（すぐ脇から突進されてよけようがない。自走 40） 自走 105: 4→6.5u（降りて身震いしてから 4u 先から突進され、第 2 面 scroll 70 台のミスの山）
           const c = spawnEnemy(s, { type: 'nit' }, 0, { x: e.x, y: e.y + (e.flip ? -0.8 : 0.8) });
           c.vy = e.flip ? -5 : 5;
         }

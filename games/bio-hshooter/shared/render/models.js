@@ -501,15 +501,12 @@ B.coilworm = (e) => {
   const eye = mesh(geo('cw-e', () => new THREE.SphereGeometry(0.16, 12, 8)), M.gEye); eye.position.set(-0.55, 0.25, 0.3); head.add(eye);
   const eye2 = eye.clone(); eye2.position.z = -0.3; head.add(eye2);
   const segG = geo('cw-s', () => blob(0.58, 2, 0.08, 1.1)), bandG = geo('cw-band', () => new THREE.TorusGeometry(0.5, 0.08, 8, 24));
-  const segs = [], links = [];
-  for (let k = 1; k < e.parts.length; k++) { const l = linkMesh(M.flesh); g.add(l); links.push(l); }
-  for (let k = 1; k < e.parts.length; k++) {
-    const s = new THREE.Group(); const band = mesh(bandG, M.steel); band.rotation.y = Math.PI / 2; s.add(band);
-    s.scale.setScalar(e.parts[k].r / 0.6); g.add(s); segs.push(s);
-  }
+  // 自走 85: 節の帯を InstancedMesh 1 つに。節をつなぐ膜（linkMesh）は 1 本の胴（SplineBody）に置き換わって見えていなかったので外した
+  const segs = [], nSeg = e.parts.length - 1, bandIM = new THREE.InstancedMesh(bandG, M.steel, nSeg); bandIM.frustumCulled = false; g.add(bandIM);
+  for (let k = 1; k < e.parts.length; k++) { const s = new THREE.Object3D(); s.scale.setScalar(e.parts[k].r / 0.6); segs.push(s); }
+  const _rb = new THREE.Matrix4().makeRotationY(Math.PI / 2), _m = new THREE.Matrix4();
   const cwBody = new SplineBody(48, 14, M.fleshTeal); g.add(cwBody.mesh);
   const cwLine = new SplineBody(48, 5, flowMat(0x5cffc8, 0.5), 0.92, 0.07); cwLine.mesh.userData.noOutline = true; g.add(cwLine.mesh);
-  for (const l of links) l.visible = false;
   return {
     obj: g, anim(e2, t, a = 1) {
       // 節は補間した位置に置き、前の節の方向へ向ける（帯が胴の流れに沿う）
@@ -519,8 +516,9 @@ B.coilworm = (e) => {
         s.position.set(x, y, 0);
         s.rotation.set(t * 2 + k, 0, Math.atan2(ly(q, a) - y, lx(q, a) - x));
         const pulse = 1 + 0.07 * Math.sin(t * 7 - k * 0.8); s.scale.setScalar((e2.parts[k].r / 0.6) * pulse);
-        setLink(links[k - 1], x, y, 0, lx(q, a), ly(q, a), 0, e2.parts[k].r * 0.55);
+        s.updateMatrix(); bandIM.setMatrixAt(k - 1, _m.multiplyMatrices(s.matrix, _rb));
       }
+      bandIM.instanceMatrix.needsUpdate = true;
       { const x1 = lx(e2.parts[1], a), y1 = ly(e2.parts[1], a); if (x1 * x1 + y1 * y1 > 1e-4) head.rotation.z = Math.atan2(-y1, -x1) - Math.PI; }
       jaw.rotation.x = Math.sin(t * 6) * 0.4;
       { const pts = [{ x: -0.2, y: 0, r: 0.5 }, ...segs.map((q, k) => ({ x: q.position.x, y: q.position.y, r: e2.parts[k + 1].r * 0.86 * (1 + 0.06 * Math.sin(t * 7 - k * 0.8)) }))]; cwBody.update(pts); cwLine.update(pts); }

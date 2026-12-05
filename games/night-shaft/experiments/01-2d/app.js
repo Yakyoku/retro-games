@@ -9,6 +9,7 @@ import { STAGE_SONG } from '../../shared/audio/songs2.js';
 import { Renderer2D } from './render2d.js';
 import { Input2D, PAD_GLYPH } from './input2d.js';
 import { CAST, drawPortrait } from './portraits.js';
+import { BRIEF, drawBriefPic } from './brief2d.js';
 
 installErrorOverlay('NIGHT SHAFT');
 const $ = (s) => document.querySelector(s);
@@ -89,8 +90,18 @@ function layout(force) {
   if (touch && w > h) { const g = Math.max(150, Math.min(w * 0.2, 250)); vp = { x: g, y: hudH, w: w - 2 * g, h: h - hudH }; }
   else if (touch) { const ch = portraitCtrlH(h); vp = { x: 0, y: hudH, w, h: h - hudH - ch }; document.body.classList.add('portrait-touch'); } // 縦長: 操作盤の帯を細くし、ゲーム画面を広く
   R.resize(w, h, dprFor(w), vp);
+  fitTouch(touch && w > h ? vp.x : 0, h);
   const mm = $('#minimap');
   mm.style.top = `${hudH + 10}px`;
+}
+// 操作盤の大きさ: 設定の倍率 ×（横持ちでは左右の余白に収まる倍率）。位置: 下・中ほど
+function fitTouch(gutter, h) {
+  const b = document.body.style, size = S.touchSize || 1;
+  let kl = size, kr = size;
+  if (gutter > 0) { const T = $('#touch'), was = T.hidden; T.hidden = false; const L = $('.t-left'), Rt = $('.t-right');
+    if (L && L.offsetWidth) kl = Math.min(size, (gutter - 6) / (L.offsetWidth + 14)); if (Rt && Rt.offsetWidth) kr = Math.min(size, (gutter - 6) / (Rt.offsetWidth + 14)); T.hidden = was; }
+  b.setProperty('--tscaleL', String(Math.max(0.55, kl).toFixed(3))); b.setProperty('--tscaleR', String(Math.max(0.55, kr).toFixed(3)));
+  b.setProperty('--tlift', S.touchPos === 'mid' ? `${Math.round(h * 0.16)}px` : '0px');
 }
 addEventListener('resize', () => layout());
 if (window.visualViewport) visualViewport.addEventListener('resize', () => layout());
@@ -166,7 +177,26 @@ function titleScreen() {
       </div>
     </div>`, [], { onBack: null });
 }
-handlers.start = () => startRun(save.data.cleared.includes(0) ? 1 : 0, S.difficulty);
+handlers.start = () => withBrief(() => startRun(save.data.cleared.includes(0) ? 1 : 0, S.difficulty));
+// ヒントの中のキーボードのキー名を、使っている機器の呼び方に置き換える（ゲームパッドはボタン名、タッチは画面のボタン名）
+function deviceText(t) {
+  const dev = input.device;
+  if (dev === 'pad') { const g = PAD_GLYPH[input.padStyle]; return t.replace(/Z で/g, `${g.fire} ボタンで`).replace(/（X）/g, `（${g.jump} ボタン）`).replace(/←→ で/g, '左スティック／十字キーの ←→ で'); }
+  if (dev === 'touch' || touchUi()) return t.replace(/Z で/g, '射撃ボタンで').replace(/（X）/g, '（ジャンプボタン）').replace(/←→ で/g, '方向パッドの ←→ で');
+  return t;
+}
+// 初回だけ、始める前に要点を絵で見せる（操作方法の画面からいつでも見直せる）
+function withBrief(go) { if (save.data.seenBrief) return go(); briefScreen(() => { save.data.seenBrief = true; save.write(); go(); }); }
+function briefScreen(go, onBack = null) {
+  briefGo = go;
+  showScreen(`<div class="panel brief"><h2>ミッションの要点</h2><p class="sub">4 つだけ覚えれば遊べます</p>
+    <div class="brief-grid">${BRIEF.map((b, i) => `<div class="brief-card"><canvas data-brief="${b.id}" aria-label="${b.title}の図"></canvas><b>${i + 1}. ${b.title}</b><p>${b.text}</p></div>`).join('')}</div>
+    <div class="menu">${mi('briefGo', go ? 'わかった、始める' : '戻る', { primary: true })}</div></div>`, [], { onBack: onBack || (() => briefGo && briefGo()) });
+  for (const cv of document.querySelectorAll('#screen canvas[data-brief]')) drawBriefPic(cv, cv.dataset.brief);
+}
+let briefGo = null;
+handlers.briefGo = () => { const g = briefGo; briefGo = null; if (g) g(); else helpScreen(); };
+handlers.brief = () => briefScreen(null, () => helpScreen());
 handlers.select = () => selectScreen();
 handlers.settings = () => settingsScreen(() => (state === 'pause' ? pauseScreen() : titleScreen()));
 handlers.help = () => helpScreen();
@@ -175,7 +205,7 @@ handlers.cast = () => castScreen();
 function castScreen() {
   showScreen(`<div class="panel cast-panel"><h2>キャラクター</h2><p class="sub">夜のビルで出会う人たち</p>
     <div class="cast">${CAST.map((c) => `<div class="cast-card"><canvas class="portrait" data-cast="${c.id}"></canvas><p>${c.bio}</p></div>`).join('')}</div>
-    <div class="menu" style="margin-top:12px">${mi('back', '戻る', { primary: true })}</div></div>`, [], { onBack: () => titleScreen() });
+    <div class="menu" style="margin-top:12px">${mi('brief', '要点を絵で見る')}${mi('back', '戻る', { primary: true })}</div></div>`, [], { onBack: () => titleScreen() });
 }
 // 立ち絵をゆっくり動かす（呼吸・まばたき・マフラー）
 function animatePortraits(t) {
@@ -199,7 +229,7 @@ function selectScreen() {
 }
 const diffNote = (d) => ({ easy: '残機 5・敵の構えが長い', normal: '残機 3・標準', hard: '残機 3・敵が多く弾が速い（構えの予兆は残る）' }[d]);
 handlers.diff = (el, dx) => { const ks = Object.keys(DIFF); S.difficulty = ks[(ks.indexOf(S.difficulty) + (dx || 1) + 3) % 3]; save.write(); const i = menu.i; selectScreen(); focusMenu(i, true); };
-handlers.stage = (el) => startRun(Number(el.dataset.i), S.difficulty);
+handlers.stage = (el) => withBrief(() => startRun(Number(el.dataset.i), S.difficulty));
 handlers.back = () => (state === 'pause' ? pauseScreen() : titleScreen());
 
 function settingsScreen(onBack) {
@@ -214,12 +244,16 @@ function settingsScreen(onBack) {
     ${mi('vol', '補助音（メニューの音）', { val: v.muteUi ? 'ミュート' : pct(v.ui), adj: true, data: 'data-k="ui"' })}
     ${mi('quality', '画質', { val: qLabel[S.quality], adj: true, sub: `描画バッファ ${bw}×${bh}px（画面 ${innerWidth}×${innerHeight}・倍率 ${devicePixelRatio}）` })}
     ${mi('camera', 'カメラ', { val: (S.camera || 'near') === 'near' ? '寄り（人物を大きく）' : '全体（ビルの幅を全部）', adj: true })}
+    ${mi('tsize', 'タッチ操作盤の大きさ', { val: Math.round((S.touchSize || 1) * 100) + '%', adj: true, sub: '横持ちでは左右の余白に収まるよう自動で小さくなります' })}
+    ${mi('tpos', 'タッチ操作盤の位置', { val: S.touchPos === 'mid' ? '中ほど（親指を上に）' : '下', adj: true })}
     ${mi('hints', 'チュートリアルのヒント', { val: S.hints ? '表示' : '非表示', adj: true })}
     ${mi('retro', 'レトロ表示（走査線）', { val: S.retro ? 'オン' : 'オフ', adj: true, sub: '任意。標準の高精細表示は変わりません' })}
     ${mi('back2', '戻る')}
   </div><p class="note">決定ボタン（Enter・${PAD_GLYPH[input.padStyle].jump}・タップ）でミュートの切り替え。</p></div>`, [], { onBack });
   handlers.back2 = onBack;
 }
+handlers.tsize = (el, dx) => { const L = [0.8, 0.9, 1, 1.15, 1.3]; const i = L.indexOf(S.touchSize || 1); S.touchSize = L[Math.max(0, Math.min(L.length - 1, (i < 0 ? 2 : i) + (dx || 1)))] ; if (!dx && i === L.length - 1) S.touchSize = L[0]; save.write(); layout(true); const k = menu.i; settingsScreen(menu.onBack); focusMenu(k, true); };
+handlers.tpos = () => { S.touchPos = S.touchPos === 'mid' ? 'low' : 'mid'; save.write(); layout(true); const k = menu.i; settingsScreen(menu.onBack); focusMenu(k, true); };
 handlers.vol = (el, dx) => {
   const k = el.dataset.k; const mk = 'mute' + k[0].toUpperCase() + k.slice(1);
   const v = { ...audio.vol };
@@ -354,7 +388,7 @@ function updateHud(dt) {
     }
   }
   setHtml('#h-lives', '<i></i>'.repeat(Math.max(0, game.lives - (game.phase === 'dead' ? 1 : 0))));
-  const hint = S.hints && game.hint && state === 'play' ? game.hint : '';
+  const hint = S.hints && game.hint && state === 'play' ? deviceText(game.hint) : '';
   if (hudCache.hint !== hint) { hudCache.hint = hint; $('#hint').textContent = hint; $('#hint').hidden = !hint; }
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('#toast').hidden = true; }
   const touch = touchUi() && state === 'play';
@@ -366,7 +400,10 @@ function updateHud(dt) {
 }
 function drawMinimap() {
   // 縦は階、横はビルの左右。昇降路（縦線とかご）・エスカレーター（斜線）・区画（左の色帯）・書類の階（赤）・出口（緑）・自分（橙）
-  const mm = $('#minimap'); const c = mm.getContext('2d');
+  const mm = $('#minimap'); const big = mm.classList.contains('big');
+  if (big && performance.now() > mmBigUntil) mm.classList.remove('big');
+  const cw = big ? 192 : 96, ch = big ? 600 : 300; if (mm.width !== cw) { mm.width = cw; mm.height = ch; }
+  const c = mm.getContext('2d');
   const st = game.stage; const n = st.floors;
   const w = mm.width, h = mm.height;
   c.clearRect(0, 0, w, h);
@@ -397,8 +434,16 @@ function drawMinimap() {
   // 警備隊長（生きている間だけ、赤いひし形）
   const b = game.boss;
   if (b && b.alive) { const bx = sx(b.x), by = fy(b.y / 3 + 1) + fh / 2, r = Math.min(6, Math.max(3.5, fh * 0.45)); c.fillStyle = (performance.now() % 600) < 300 ? '#ff4a3a' : '#ffd36b'; c.beginPath(); c.moveTo(bx, by - r); c.lineTo(bx + r, by); c.lineTo(bx, by + r); c.lineTo(bx - r, by); c.closePath(); c.fill(); c.stroke(); }
-  mm.style.height = Math.min(innerHeight * 0.35, 220) + 'px';
+  if (big) { // 大きいときは 5 階ごとに階の数字と、書類の残る階の数字
+    c.font = '700 15px system-ui, sans-serif'; c.textAlign = 'right'; c.textBaseline = 'middle';
+    for (let f = 1; f <= n; f++) if (f % 5 === 0 || f === 1 || docs.has(f)) { c.fillStyle = docs.has(f) ? '#fff' : 'rgba(255,255,255,.55)'; c.fillText(String(f), Rr - 2, fy(f) + fh / 2); }
+    c.textAlign = 'left';
+  }
+  mm.style.height = big ? Math.min(innerHeight * 0.72, 560) + 'px' : Math.min(innerHeight * 0.35, 220) + 'px';
 }
+// ミニマップを押す（タップ・クリック）と大きく表示（もう一度押すか 5 秒で戻る）
+let mmBigUntil = 0;
+$('#minimap').addEventListener('pointerdown', (ev) => { ev.preventDefault(); ev.stopPropagation(); const mm = $('#minimap'); const on = !mm.classList.contains('big'); mm.classList.toggle('big', on); mmBigUntil = on ? performance.now() + 5000 : 0; if (game && state === 'play') drawMinimap(); });
 
 // ---- 入出力のつなぎ ----
 input.onPadChange = (on) => { toast(on ? 'ゲームパッドが接続されました' : 'ゲームパッドが切断されました（一時停止）', 'info', 2.2); if (!on) pause(); };
@@ -434,7 +479,9 @@ function frame(now) {
         if (ev.type === 'zone') toast(`${ev.lo}〜${ev.hi}F ${ev.name}：${ev.hint}`, 'info', 4);
         if (ev.type === 'needDocs') toast(`書類があと ${ev.left} 件：${ev.floors.map((f) => f + 'F').join('・')}`, '', 2.6);
         if (ev.type === 'doc' && ev.got === ev.total) toast('書類をすべて回収！ 1 階の出口へ', 'info', 3);
-        if (ev.type === 'boss') toast(`警備隊長が出口に現れた！ 弾を ${ev.hp} 発当てるか、照明・キックで倒せ（高い弾と低い弾を交互に撃ってくる）`, 'info', 4.5);
+        if (ev.type === 'boss') toast(`警報！ 警備隊長が出口に。弾 ${ev.hp} 発か照明・キックで倒せ（高い弾と低い弾を交互に撃つ）。出口の階の周りは増援が早い`, 'info', 5);
+        if (ev.type === 'boss' && game.boss && game.boss.tactic === 'lure') toast('隊長は照明の真下を避けて構え、2 発撃つと照明の下で弾を込める。その瞬間を狙え', '', 4);
+        if (ev.type === 'boss' && game.boss && game.boss.tactic === 'cover') toast('隊長は防弾板を置いて陰から陰へ移る。立ち上がって構えた瞬間を撃て', '', 4);
         if (ev.type === 'needBoss') toast('警備隊長を倒さないと出口は開かない', '', 2.4);
         if (ev.type === 'bossDown') toast('警備隊長を倒した！ 出口へ', 'info', 2.6);
         if (ev.type === 'bossDown') slowMo = Math.max(slowMo, 0.7);

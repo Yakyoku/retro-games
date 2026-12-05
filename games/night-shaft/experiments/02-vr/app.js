@@ -74,6 +74,11 @@ const fadeMesh = new THREE.Mesh(new THREE.SphereGeometry(0.25, 16, 12), new THRE
 fadeMesh.renderOrder = 100; camera.add(fadeMesh);
 const vignette = new THREE.Mesh(new THREE.RingGeometry(0.16, 0.9, 48), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0, depthTest: false }));
 vignette.position.z = -0.3; vignette.renderOrder = 99; camera.add(vignette);
+// 警戒中（出口の階の上下 3 階、隊長がいる間）: 視界の縁が赤い回転灯のように明滅する
+const alarmTex = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d'); const gr = g.createRadialGradient(64, 64, 18, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.55, 'rgba(255,255,255,0.15)'); gr.addColorStop(1, 'rgba(255,255,255,1)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(cv); })();
+const alarmGlow = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.8), new THREE.MeshBasicMaterial({ color: 0xff2020, map: alarmTex, transparent: true, opacity: 0, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending }));
+alarmGlow.position.z = -0.31; alarmGlow.renderOrder = 98; camera.add(alarmGlow);
 let fadeV = 0, fadeTarget = 0, fadeColor = 0x000000, vigV = 0;
 function setFade(v, color = 0x000000) { fadeTarget = v; fadeColor = color; }
 
@@ -784,6 +789,8 @@ function loop(time, frame) {
   fadeMesh.material.opacity = mode === 'xr' ? fadeV : 0; fadeMesh.material.color.set(fadeColor);
   $('#fade').style.opacity = mode === 'flat' ? fadeV : 0;
   vignette.material.opacity = mode === 'xr' && VS.comfortVignette ? vigV * 0.85 : 0;
+  { const A = game && game.alarm, on = A && state === 'play' && game.boss && game.boss.alive && Math.abs(game.playerFloor - A.floor) <= 3;
+    alarmGlow.material.opacity = on ? 0.08 + 0.2 * Math.max(0, Math.sin(t * 5.5)) : 0; alarmGlow.visible = !!on; }
   // UI
   if (mode === 'xr' && game) { wrist.draw(game, save.data.hi); }
   if (msg.t > 0) { msg.t -= dt; if (msg.t <= 0) msg.mesh.visible = false; else if (mode === 'xr') followLazy(msg.mesh, 1.6, -0.35, dt); }
@@ -806,9 +813,11 @@ function followLazy(mesh, dist, dy, dt) {
 function handleEvents(evs) {
   for (const ev of evs) {
     if (ev.type === 'zone') showMsg(`${ev.lo}〜${ev.hi}F ${ev.name}`, 3.5, '#ffd36b');
-    if (ev.type === 'boss') showMsg(`警備隊長が出口に現れた！ 弾 ${ev.hp} 発か照明・キックで倒せ`, 4.5, '#ff6a5a');
+    if (ev.type === 'boss') showMsg(`警報！ 警備隊長が出口に。弾 ${ev.hp} 発か照明・キックで倒せ（出口の周りは増援が早い）`, 4.5, '#ff6a5a');
     if (ev.type === 'needBoss') showMsg('警備隊長を倒さないと出口は開かない', 2.5, '#e0414f');
     if (ev.type === 'bossHit') { showMsg(`隊長 あと ${ev.hp}`, 1.2, '#ffd36b'); spark(new THREE.Vector3(ev.x, ev.y + 1.3, (enemyModels.get(ev.id) || { z: 0 }).z), 0xcfe3ff, 12); }
+    if (ev.type === 'barricade' && world) { const fd = world.floors[ev.floor]; const cv = game.byFloor[ev.floor].covers.find((c) => c.portable); if (fd && cv && !fd.covers.some((k) => k.c === cv)) world.buildCover(fd, cv); }
+    if (ev.type === 'bossReload') showMsg('隊長が照明の下で弾込め中！ 今だ', 1.6, '#7fe0ff');
     if (ev.type === 'nearMiss') { const s = hands[gunHandName() === 'left' ? 'right' : 'left'] || hands[gunHandName()]; const h = s && s.src && s.src.gamepad && s.src.gamepad.hapticActuators; if (h && h[0]) h[0].pulse(0.35, 35); if (!(msg.t > 0)) showMsg('かわした！', 0.9, '#9ef0ff'); }
     if (ev.type === 'bossDown') showMsg('警備隊長を倒した！ 出口へ', 3, '#ff9b3a');
     if (ev.type === 'needDocs') showMsg(`書類があと ${ev.left} 件：${ev.floors.map((f) => f + 'F').join('・')}`, 3, '#e0414f');

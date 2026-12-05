@@ -1,5 +1,5 @@
 // 2D の難易度の目安を測る自動プレイヤー（ルールの層で動く。描画なし）。
-// 使い方: node tools/bot2d.js [試行回数=3]　／　通しプレイ（全滅キーなしで 1→6 面）: node tools/bot2d.js run
+// 使い方: node tools/bot2d.js [試行回数=3]　／　ミスの場面: node tools/bot2d.js why 4 hard　／　通しプレイ（全滅キーなしで 1→6 面）: node tools/bot2d.js run
 // 作戦: 近い敵へ（通路は 1、土は 3 の重みで）最短経路で進み、同じ行・列で 3 セル以内に並んで間に土がなければポンプを連打。
 // 火炎型が溜めて同じ行にいれば縦に逃げる。縦の通路の真上の岩は、通路に敵がいれば下を掘って落とす。1 面 240 秒まで。
 import { createGame2D, step, edgeOpen, nextStage } from '../shared/game2d.js';
@@ -110,7 +110,21 @@ export function runThrough(difficulty, seed = 1, maxSec = 240 * 6) {
 }
 
 const isMain = import.meta.url === 'file://' + process.argv[1] || process.argv[1]?.endsWith('bot2d.js');
-if (isMain && process.argv[2] === 'run') {
+if (isMain && process.argv[2] === 'why') {
+  // ミスの場面を書き出す: node tools/bot2d.js why <面 1-6> [easy|normal|hard]（理不尽なミスがないかを見る）
+  const st = (+process.argv[3] || 1) - 1, diff = process.argv[4] || 'hard';
+  for (const t of [0, 1, 2]) {
+    const g = createGame2D({ difficulty: diff, stageIndex: st, score: makeScore(), seed: 100 + t * 17 });
+    let tick = 0, pumpT = 0;
+    while (tick < 240 / RULES.tick && !['clear', 'over', 'overShown'].includes(g.phase)) {
+      const pl = g.phase === 'play' ? plan(g) : { dir: null, pump: false };
+      pumpT++; step(g, { dir: pl.dir, pump: pl.pump && pumpT % 12 < 6 }); tick++;
+      for (const e of g.events || []) if (['miss', 'rock-crush', 'rock-shake'].includes(e.type)) console.log(`試行${t}`, (tick * RULES.tick).toFixed(1) + 's', e.type, e.cause || '', '主人公', g.player.x.toFixed(1), g.player.y.toFixed(1), '敵', g.enemies.filter((x) => x.alive).map((x) => `${x.type[0]}:${x.state}@${x.x.toFixed(1)},${x.y.toFixed(1)}`).join(' '));
+      if (g.events) g.events.length = 0;
+    }
+    console.log(`試行${t}`, '結果', g.phase, '残り敵', g.enemies.filter((x) => x.alive).length);
+  }
+} else if (isMain && process.argv[2] === 'run') {
   const out = [];
   for (const diff of ['easy', 'normal', 'hard']) for (const seed of [1, 2, 3]) out.push({ diff, seed, ...runThrough(diff, seed) });
   console.table(out.map((r) => ({ ...r, perStageSec: r.perStageSec.join(',') })));

@@ -94,7 +94,7 @@ export function createWorld3D(renderer, app) {
 
   // ── 個体ごとの描画用の状態（向きのばね・回転・損傷の煙など）。使い回す ──
   const eState = new Map(), gState = new Map(), freeE = [], freeG = [];
-  const newE = () => ({ stamp: 0, age: 0, vis: 0, yaw: 0, roll: 0, spin: 0, phase: 0, kick: 0, fold: 0, deploy: 0, recoil: 0, pf: 0, smoke: 0, x: 0, z: 0 });
+  const newE = () => ({ stamp: 0, age: 0, vis: 0, yaw: 0, roll: 0, spin: 0, phase: 0, kick: 0, hurt: 0, lx: 0, lz: 1, fold: 0, deploy: 0, recoil: 0, pf: 0, smoke: 0, x: 0, z: 0 });
   const newG = () => ({ stamp: 0, aim: 0, recoil: 0, open: 0, shell1: 1, shell2: 1, s1: 1, s2: 1, hurt: 0, pf: 0, phase: 0, smoke: 0, x: 0, z: 0 });
   const dummyE = newE(), dummyG = newG(), dummyObj = { hp: 1, hp0: 1, t: 0 };
   let stamp = 0;
@@ -110,7 +110,7 @@ export function createWorld3D(renderer, app) {
       const x = e.x - HW, z = e.y - HH;
       switch (e.t) {
         case 'shot': muzzle.t = 0; break;
-        case 'hit': { const h = e.air ? AIR_H : 6; fx.sparks(x, h, z + 3, opts.lite ? 3 : 6, 70, 0xfff2c0, 0.28, 1.4); fx.spawn(0, x, h + 1, z + 3, 0, 0, 0, 0.1, 9, 4, 0xffffff, 0.8, 1, 0); if (e.id != null) { const st = eState.get(e.id); if (st) st.kick = 1; } break; }
+        case 'hit': { const h = e.air ? AIR_H : 6; fx.sparks(x, h, z + 3, opts.lite ? 3 : 6, 70, 0xfff2c0, 0.28, 1.4); fx.spawn(0, x, h + 1, z + 3, 0, 0, 0, 0.1, 9, 4, 0xffffff, 0.8, 1, 0); if (e.id != null) { const st = eState.get(e.id); if (st) { st.kick = 1; st.hurt = 1; } } break; }
         case 'kill': {
           const h = e.ground ? 5 : AIR_H, big = !!e.big, core = e.type === 'core';
           const wy = e.ground ? e.wy : (overLandFn(g, e.x, e.y) ? g.scroll - e.y : null);
@@ -271,13 +271,14 @@ export function createWorld3D(renderer, app) {
       const x = lerp(e.px, e.x, alpha) - HW, z = lerp(e.py, e.y, alpha) - HH, vx = (e.x - e.px) * 60, vz = (e.y - e.py) * 60, ty = e.type;
       st.x = x; st.z = z; st.age += k; st.spin += k * 9;
       const inside = Math.abs(x) < HW && Math.abs(z) < HH; if (inside) st.vis += k;
-      const fired = e.fireT < st.pf; st.pf = e.fireT; st.recoil = fired ? 1 : st.recoil * Math.exp(-8 * k); st.kick *= Math.exp(-11 * k);
+      const fired = e.fireT < st.pf; st.pf = e.fireT; st.recoil = fired ? 1 : st.recoil * Math.exp(-8 * k); st.kick *= Math.exp(-11 * k); st.hurt *= Math.exp(-3.2 * k); // hurt: 撃たれたあと 0.5 秒ほど目をつぶる（白い光が消えたあとも見える長さ）
       // 向き: 進む方向へ実時間のばねで寄せる（M02）。大きな艦は自機のほうを少し向く
       let yawT = 0, rollT = 0;
       if (ty === 'scout' || ty === 'diver') { yawT = clamp(Math.atan2(vx, Math.max(8, vz)), -1.0, 1.0); rollT = clamp(-vx * 0.01, -0.7, 0.7); if (e.leave) yawT = PI; }
       else if (ty === 'gunner' || ty === 'lancer') { yawT = clamp(Math.atan2(ppx - x, Math.max(20, ppz - z)), -0.5, 0.5); rollT = clamp(-vx * 0.006, -0.3, 0.3); }
       else rollT = clamp(-vx * 0.004, -0.25, 0.25);
       st.yaw = angDamp(st.yaw, yawT, 7, k); st.roll = damp(st.roll, rollT, 7, k);
+      { const dx = ppx - x, dz = ppz - z, dl = Math.hypot(dx, dz) || 1, sn = Math.sin(st.yaw), cs = Math.cos(st.yaw); st.lx = damp(st.lx, (dx * cs - dz * sn) / dl, 8, k); st.lz = damp(st.lz, (dx * sn + dz * cs) / dl, 8, k); } // 黒目が自機を追う（機体の向きを引いた、機体から見た方向）
       if (ty === 'diver') st.fold = damp(st.fold, e.telegraph ? 1 : (e.t > (e.tele || 0) ? 0.55 : 0), 9, k);
       if (ty === 'lancer') st.deploy = damp(st.deploy, e.t > 36 ? 1 : 0, 3, k);
       // 出現（C30・M28）: 盤面に入った直後は進行方向に引き伸ばされ、収束する
@@ -351,7 +352,8 @@ export function createWorld3D(renderer, app) {
       const pl = 0.75 + 0.25 * Math.sin(T * 7);
       fx.fx.put(qx, qy, qz, 24, 1, 0.82, 0.4, 0.55 * pl, 0, 0, 0, 1);
       fx.top.put(qx, qy, qz, TUNING.partner.dockR * 2, 1, 0.82, 0.4, 0.45 + 0.25 * pl, 8, 0.05, 0, 1, 0, 0, 0, -1);
-      if (p.alive && q.t >= 40 && q.t < TUNING.partner.life) { const dx = ppx - qx, dz = ppz - qz, L = Math.hypot(dx, dz) + 1e-3; fx.fx.put(qx, qy, qz, 1.6, 1, 0.85, 0.5, 0.3, 10, 0, 1.3, 1, dx / L, (py - qy) / L, dz / L, L / 1.6); } // 誘導の光の筋
+      if (p.alive && q.t >= 40 && q.t < TUNING.partner.life) { const dx = ppx - qx, dz = ppz - qz, L = Math.hypot(dx, dz) + 1e-3; fx.fx.put(qx, qy, qz, 1.6, 1, 0.85, 0.5, 0.3, 10, 0, 1.3, 1, dx / L, (py - qy) / L, dz / L, L / 1.6);
+        if (L > TUNING.partner.dockR * 2) { const fl = (T * 1.8) % 1, n = Math.min(6, Math.floor((L - 18) / 9)); for (let i = 0; i < n; i++) { const sd = (13 + (i + fl) * 9) / L, al = 0.9 * Math.min(1, (i + fl) / 1.2, (n - i - fl) / 1.2); fx.fx.put(ppx - dx * sd, py + (qy - py) * sd, ppz - dz * sd, 8.5, 1, 0.85, 0.45, al, 0, 0, 0, 1); } } } // 誘導の光の筋 ＋ 自機から ARC へ流れる金色の光の粒（2D の矢印と同じ役目）
       fx.ground.put(qx + 6 * rise, -1.2, qz + 7 * rise, 20, 0, 0, 0, 0.4, 13, 0, 0, 0, 0, 0, 0, -1);
     }
 
@@ -399,6 +401,7 @@ export function createWorld3D(renderer, app) {
   }
 
   return {
+    debugHurt(v) { for (const st of eState.values()) st.hurt = v; }, // 自動検証用: 全部の敵の「撃たれた直後」の度合いを決める（ポーズ中に呼んで表情を撮る）
     scene, stage, board, frame, bezel, onEvents, recenter: doRecenter, placeBoard, K, stats, jobs, kinds: { air, gnd },
     // 画質や XR の切り替えのあとに呼ぶ: 次の数フレームで全シェーダーを用意し直す
     warm() { warmN = 3; },

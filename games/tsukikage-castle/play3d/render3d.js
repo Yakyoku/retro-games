@@ -9,7 +9,7 @@ import { T as TT } from '../shared/stages.js';
 import { hitFx } from '../shared/hitfx.js';
 import { QUALITY, VR } from '../shared/config.js';
 import { UI } from '../shared/ui.js';
-import { bossTell } from '../shared/anim.js';
+import { bossTell, knightStretch } from '../shared/anim.js';
 import { THEMES3 } from './themes.js';
 import { makeMaterials, MAT, buildKnight, poseKnight, buildEnemy, poseEnemy, buildBoss, poseBoss, buildWeapon, buildBone } from './models.js';
 
@@ -388,6 +388,7 @@ export class Renderer3D {
     this.knight.position.set(px, py, 0);
     this.knight.rotation.y = p.state === 'climb' ? Math.PI / 2 + 0.0 : p.face > 0 ? -0.45 : Math.PI + 0.45;
     poseKnight(this.knight, p, t, g.weapon);
+    { const sy = knightStretch(p), sx = 1 / Math.sqrt(sy); this.knight.scale.set(sx, sy, sx); } // 踏み切りで伸び、着地でつぶれる
     this.knight.visible = !(p.inv > 0 && g.mode === 'play' && Math.floor(t * 20) % 2 === 0);
     // 敵・ボス・弾・アイテム（ゲームの物体ごとにモデルを 1 つ。消えた物体のモデルは片付ける）
     const seen = new Set();
@@ -520,7 +521,7 @@ export class Renderer3D {
     const add = (x, y, n, c, sp, grav) => { for (let i = 0; i < n && this.parts.list.length < this.parts.N; i++) { const a = Math.random() * TAU, v = sp * (0.3 + Math.random() * 0.7); this.parts.list.push({ x, y, z: (Math.random() - 0.5) * 0.8, vx: Math.cos(a) * v, vy: Math.sin(a) * v + grav * 0.15, vz: (Math.random() - 0.5) * 2, t: 0, life: 0.5 + Math.random() * 0.5, c: new THREE.Color(c[i % c.length]), grav }); } };
     for (const e of evs) {
       if (e.type === 'enemyDie') add(e.x, e.y, 24, ['#d8d0ff', '#ffe9a0', '#a090c0'], 5, 2);
-      else if (e.type === 'enemyHit' || e.type === 'bossHit') { const f = hitFx(e.weapon); add(e.x ?? g.boss.x, e.y ?? g.boss.y + 1, f.n + 2, f.cols, f.sp, 6); }
+      else if (e.type === 'enemyHit' || e.type === 'bossHit') { const f = hitFx(e.weapon); add(e.x ?? g.boss.x, e.y ?? g.boss.y + 1, f.n + 2 + (f.extra || 0), f.cols, f.sp, f.rise ? -3 : 6); }
       else if (e.type === 'armorBreak') add(e.x, e.y, 30, ['#eef4ff', '#9fb2c8'], 8, 18);
       else if (e.type === 'bossDie') add(e.x, e.y, 120, ['#fff6d0', '#ff9a40', '#ff4020'], 10, 3);
       else if (e.type === 'ghoulEmerge') add(e.x, e.y + 0.1, 14, ['#8a6a48', '#6a5238'], 4, 18);

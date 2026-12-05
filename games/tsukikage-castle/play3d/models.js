@@ -3,7 +3,7 @@
 // 座標: 1u = 1 タイル。足元が原点、+x が向いている方向、+y 上、+z 手前（カメラ側）。
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { knightPose, BONES, enemyAnim, ANTIC } from '../shared/anim.js';
+import { knightPose, BONES, enemyAnim, ANTIC, bossDeath } from '../shared/anim.js';
 
 const V = (x, y) => new THREE.Vector2(x, y);
 const TAU = Math.PI * 2;
@@ -870,6 +870,6 @@ export function poseBoss(g, b, time) {
       break;
     }
   }
-  if (st === 'dying') { const d = Math.min(1, b.deadT / 2.4); g.scale.multiplyScalar(1 - d * 0.3); g.position.y -= d * 0.6; g.rotation.z = d * 0.4; g.position.x += Math.sin(time * 50) * 0.08 * d; }
+  if (st === 'dying') { const X = bossDeath(b.type, b.deadT, time), f = 0.55 + 0.45 * X.alpha; g.scale.set(g.scale.x * X.sx * f, g.scale.y * X.sy * f, g.scale.z * X.sx * f); g.position.x += X.dx; g.position.y += X.dy; g.rotation.z = X.rot; g.visible = g.visible && X.alpha > 0.04; } // ボスごとのやられ方（2D と同じ表）
   setFlash(g, b.hitT > 0 ? (b.hitT / 0.1) * 0.7 : 0);
 }

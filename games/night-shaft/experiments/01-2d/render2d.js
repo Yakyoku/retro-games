@@ -5,6 +5,7 @@ import { Animator, playerAnimState, enemyAnimState } from '../../shared/art/pose
 import { drawPerson } from './person2d.js';
 import { LOOK, THEME } from '../../shared/art/palette.js';
 import { makeRng } from '../../shared/core/rng.js';
+import { Autopilot } from '../../shared/core/autopilot.js';
 import { FloorCache, CX0, CX1, themeOf, makeSkyLayers } from './backdrop2d.js';
 
 const VIEW_FAR = 26.4; // 全体表示（ビル全体の幅）
@@ -65,6 +66,9 @@ export class Renderer2D {
         case 'bulletWall': this.spark(ev.x, ev.y, '#ffe9a0', 4, 1.8); break;
         case 'land': if (ev.drop > 0.4) this.dustPuff(game.player.x, game.player.y, 6, 1.4); break;
         case 'doc': this.smileT = 1.8; this.popup(ev.x, ev.y != null ? ev.y : level(ev.floor) + 2.5, `書類 ${ev.got}/${ev.total}  +${ev.pts}`, '#ffd36b'); this.fx.push({ kind: 'ring', x: ev.x, y: level(ev.floor) + 1.3, t: 0, life: 0.45, col: '255,210,110', big: true }); break;
+        case 'bossReload': { const b = game.boss; if (b) this.popup(b.x, b.y + 2.9, '弾込め中！ 照明を撃て', '#7fe0ff'); break; }
+        case 'barricade': this.dustPuff(ev.x, level(ev.floor), 10, 2); break;
+        case 'signal': this.popup(ev.x, ev.y + 2.5, '合図！', '#ffd36b'); break;
         case 'nearMiss': this.popup(ev.x, game.player.y + 2.3, ev.how === 'duck' ? 'しゃがんでかわした！' : ev.how === 'jump' ? '跳んでかわした！' : 'かわした！', '#9ef0ff'); this.fx.push({ kind: 'ring', x: ev.x, y: ev.y, t: 0, life: 0.35, col: '158,240,255' }); break;
         case 'miss': this.shake = 0.18; this.flash = 0.35; break;
         case 'spot': this.fx.push({ kind: 'alert', id: ev.id, t: 0, life: 0.7 }); break;
@@ -135,6 +139,7 @@ export class Renderer2D {
     this.drawPlayer(game, t, dt);
     this.drawBuddy(game, t, dt);
     for (let f = fTop; f >= fBot; f--) this.drawCovers(game, f, th);
+    if (this.guideOn !== false) this.drawGuide(game, t);
     this.drawBullets(game, t);
     this.drawFx(dt);
     // 4) 暗がり → 光の筋とほこり（加算）
@@ -439,7 +444,9 @@ export class Renderer2D {
     g.addColorStop(0, shade(col, -0.18)); g.addColorStop(0.5, col); g.addColorStop(1, shade(col, -0.25));
     // 出現の予兆: 少しずつ開いて光が漏れる
     const tele = d.tele > 0 ? 1 - d.tele / game.D.spawnTele : 0;
-    const open = Math.max(tele * 0.35, d.open > 0 ? Math.min(1, d.open * 2) * 0.9 : 0);
+    const pl = game.player; let pOpen = 0; // 主人公が出入りする扉は開く（入る→閉じる→出るときにまた開いて閉じる）
+    if (pl.state === 'door' && pl.door === d) { const tt = pl.t; pOpen = tt > 0.8 ? Math.min(1, (1.1 - tt) / 0.12) : tt > 0.55 ? Math.max(0, (tt - 0.55) / 0.25) : tt > 0.3 ? Math.min(1, (0.55 - tt) / 0.12) : Math.min(1, tt / 0.12 + 0.0); pOpen *= 0.92; }
+    const open = Math.max(tele * 0.35, d.open > 0 ? Math.min(1, d.open * 2) * 0.9 : 0, pOpen);
     if (open > 0) {
       c.fillStyle = '#fff2c0'; c.fillRect(x - 0.55, L, 1.1, 2.38);
       this.drawRoomPeek(x, L, x - 0.55, L, 1.1, 2.38, doc, d.collected, t, d.id, true);
@@ -604,6 +611,52 @@ export class Renderer2D {
 
   // 区画の色調（停電＝非常灯の赤、警備強化＝警戒の琥珀と青、資料庫＝古紙の緑がかった色）
   // 区画の壁の目印（人物より奥に描く）。警備強化＝琥珀の警戒ライン
+  // 道案内: 次の書類（無ければ出口）へ行くために、この階でまず向かう場所（書類の扉・乗るかご・エスカレーター）を黄色の印で示す
+  guideTarget(game) {
+    const now = game.time;
+    if (this.guideCache && this.guideCache.game === game && now - this.guideCache.t < 0.3) return this.guideCache.v;
+    if (!this.guideAp || this.guideAp.g !== game) this.guideAp = new Autopilot(game);
+    const p = game.player, pf = floorOf(p.y + 0.01), ap = this.guideAp;
+    let v = null;
+    if (p.state === 'play' && game.phase === 'play') {
+      const goal = ap.goal();
+      if (goal.floor === pf) v = { x: goal.x, f: pf, label: goal.kind === 'exit' ? (game.boss && game.boss.alive ? '' : '出口') : '書類' };
+      else {
+        const r = ap.route(pf, goal.floor);
+        if (r && r.length) {
+          const e = r[0];
+          if (e.kind === 'car') { let to = e.to; for (const k of r) { if (k.kind === 'car' && k.car === e.car) to = k.to; else break; } v = { x: e.car.x, f: pf, label: `${to > pf ? '▲' : '▼'} ${to}F へ`, car: e.car }; }
+          else v = { x: e.dir < 0 ? e.esc.xTop : e.esc.xBot, f: pf, label: e.dir < 0 ? '▼ 下へ' : '▲ 上へ' };
+          if (p.support && p.support.kind === 'car' && v.car === p.support.car) v = { ...v, riding: true };
+        }
+      }
+    }
+    this.guideCache = { game, t: now, v };
+    return v;
+  }
+  drawGuide(game, t) {
+    const v = this.guideTarget(game); if (!v || v.riding) return;
+    const p = game.player; if (Math.abs(v.x - p.x) < 0.6 && !v.car) return; // 着いたら消す
+    const c = this.ctx, L = level(v.f), bob = Math.sin(t * 5) * 0.08;
+    const onScreen = v.x > this.view.x0 + 0.4 && v.x < this.view.x0 + this.view.w - 0.4;
+    c.save();
+    if (onScreen) {
+      if (v.car) { // 乗るかごの昇降路の入口を点滅する枠で
+        const a = 0.35 + 0.35 * Math.max(0, Math.sin(t * 4));
+        c.strokeStyle = `rgba(255,211,107,${a.toFixed(2)})`; c.lineWidth = 0.06; c.strokeRect(v.x - CAR_W / 2 + 0.05, L + 0.03, CAR_W - 0.1, 2.5);
+      }
+      const y = L + 2.0 + bob;
+      c.fillStyle = '#ffd36b'; c.strokeStyle = 'rgba(0,0,0,.55)'; c.lineWidth = 0.03;
+      c.beginPath(); c.moveTo(v.x, y - 0.2); c.lineTo(v.x - 0.18, y + 0.06); c.lineTo(v.x + 0.18, y + 0.06); c.closePath(); c.fill(); c.stroke();
+      if (v.label) { c.save(); c.translate(v.x, y + 0.36); c.scale(1, -1); c.font = '800 0.26px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'bottom'; c.lineWidth = 0.06; c.strokeStyle = 'rgba(0,0,0,.7)'; c.strokeText(v.label, 0, 0); c.fillText(v.label, 0, 0); c.restore(); }
+    } else { // 画面の外なら、その側の端に矢印
+      const dir = Math.sign(v.x - p.x) || 1, x = dir > 0 ? this.view.x0 + this.view.w - 0.35 : this.view.x0 + 0.35, y = p.y + 1.3;
+      const k = 0.6 + 0.4 * Math.max(0, Math.sin(t * 5));
+      c.fillStyle = `rgba(255,211,107,${k.toFixed(2)})`; c.beginPath(); c.moveTo(x + dir * 0.22, y); c.lineTo(x - dir * 0.08, y + 0.2); c.lineTo(x - dir * 0.08, y - 0.2); c.closePath(); c.fill();
+      if (v.label) { c.save(); c.translate(x - dir * 0.2, y - 0.28); c.scale(1, -1); c.font = '800 0.22px system-ui, sans-serif'; c.textAlign = dir > 0 ? 'right' : 'left'; c.textBaseline = 'top'; c.lineWidth = 0.05; c.strokeStyle = 'rgba(0,0,0,.7)'; c.strokeText(v.label, 0, 0); c.fillText(v.label, 0, 0); c.restore(); }
+    }
+    c.restore();
+  }
   drawZoneBack(game, f) {
     if (!game.stage.floor[f] || game.stage.floor[f].zone !== 'guard') return;
     const c = this.ctx; const L = level(f);
@@ -613,6 +666,21 @@ export class Renderer2D {
     c.fillStyle = 'rgba(255,170,40,0.14)'; c.fillRect(xa, L + 2.2, xb - xa, 0.025);
   }
   drawZoneTint(game, f, t) {
+    const A = game.alarm;
+    if (A && game.boss && game.boss.alive && Math.abs(f - A.floor) <= 3) { // 警戒中: 赤い回転灯の光が床を掃く
+      const c = this.ctx, L = level(f), xa = Math.max(0, this.view.x0 - 0.5), xb = Math.min(W, this.view.x0 + this.view.w + 0.5);
+      if (xb > xa) {
+        const fl = Math.max(0, Math.sin(t * 5.5 + f * 0.7));
+        c.fillStyle = `rgba(255,24,24,${(0.08 + 0.15 * fl).toFixed(3)})`; c.fillRect(xa, L, xb - xa, FLOOR_H - 0.12);
+        for (let x = Math.ceil(xa / 8) * 8 + 4; x < xb + 4; x += 8) {
+          const sw = Math.sin(t * 3.2 + x * 0.4) * 2.6; // 光の帯が左右に振れる
+          const g = c.createRadialGradient(x + sw, L + 1.2, 0.05, x + sw, L + 1.2, 1.9);
+          g.addColorStop(0, `rgba(255,50,40,${(0.22 * (0.4 + 0.6 * fl)).toFixed(3)})`); g.addColorStop(1, 'rgba(255,50,40,0)');
+          c.fillStyle = g; c.fillRect(x + sw - 1.9, L, 3.8, FLOOR_H - 0.12);
+          c.fillStyle = `rgba(255,40,30,${(0.25 + 0.5 * fl).toFixed(3)})`; c.beginPath(); c.arc(x, L + 2.4, 0.22, 0, 7); c.fill(); c.fillStyle = `rgba(255,${60 + 140 * fl | 0},60,1)`; c.beginPath(); c.arc(x, L + 2.4, 0.1, 0, 7); c.fill(); // 天井の回転灯
+        }
+      }
+    }
     const z = game.stage.floor[f] && game.stage.floor[f].zone;
     if (!z || z === 'plain') return;
     const c = this.ctx; const L = level(f);
@@ -662,7 +730,9 @@ export class Renderer2D {
     const A = this.anim('p', 3).update(dt, { ...playerAnimState(p, t), deadT: undefined });
     if (A.step) { this.steps.push({ x: p.x, y: p.y, gain: 0.6 + A.run * 0.5, player: true }); if (A.run > 0.5) this.dustPuff(p.x - (p.face || 1) * 0.15, p.y, 2, 0.6); }
     let alpha = 1;
-    if (p.state === 'door') alpha = p.t > 0.8 ? 1 - (1.1 - p.t) / 0.3 : p.t < 0.3 ? 1 - p.t / 0.3 : 0;
+    // 扉の出入り: 開いた扉の奥へ小さく暗くなって消え、出るときは奥の影から大きくなって現れる
+    let depth = 0;
+    if (p.state === 'door') { depth = p.t > 0.8 ? (1.1 - p.t) / 0.3 : p.t < 0.3 ? p.t / 0.3 : 1; alpha = depth > 0.75 ? 1 - (depth - 0.75) / 0.25 : 1; }
     this.muzzleT = (this.muzzleT ?? 9) + dt;
     this.updateScarf(p, A, dt);
     const inv = p.inv > 0 && p.state === 'play' ? 0.5 + 0.5 * Math.sin(t * 14) : 0;
@@ -674,7 +744,7 @@ export class Renderer2D {
     else if (game.enemies.some((e) => e.alive && e.state === 'windup' && Math.abs(e.y - p.y) < 0.6 && Math.abs(e.x - p.x) < 7) || game.eBullets.some((b) => Math.abs(b.y - (p.y + 1)) < 1.2 && Math.abs(b.x - p.x) < 2.2)) expr = 'surprise';
     else if (this.smileT > 0 || game.phase === 'clear') expr = 'smile';
     this.expr = expr;
-    if (alpha > 0.01) this.drawCharacter(game, 'p', p.x, p.y, A, LOOK.agent, { scarf: true, expr }, { alpha, inv, muzzle: Math.max(0, 1 - this.muzzleT / 0.07), scarfPts: this.scarf, hitFlash: p.hitT != null && p.hitT < 0.1 ? 1 - p.hitT / 0.1 : 0 });
+    if (alpha > 0.01) this.drawCharacter(game, 'p', p.x, p.y, A, LOOK.agent, { scarf: true, expr }, { alpha, inv, depth, silhouette: depth * 0.65, muzzle: Math.max(0, 1 - this.muzzleT / 0.07), scarfPts: this.scarf, hitFlash: p.hitT != null && p.hitT < 0.1 ? 1 - p.hitT / 0.1 : 0 });
     if (this.frameNo % 120 === 0) for (const [k, a] of this.anims) if (a.seen < this.frameNo - 60) this.anims.delete(k);
   }
   // 相棒の小型ドローン「BIT」: 主人公の肩の後ろをふわふわ付いてくる。目のレンズで残りの書類の方向を指し、敵が構えると赤く「!」、書類を取ると一回転して喜ぶ
@@ -819,7 +889,10 @@ export class Renderer2D {
     const sx = this.wx(x) - W2 * s, sy = this.wy(y) - H2 * s;
     m.globalAlpha = fx.alpha ?? 1;
     if (fx.inv > 0) { m.shadowColor = `rgba(110,220,255,${0.9 * fx.inv})`; m.shadowBlur = 0.25 * s; }
-    m.drawImage(oc, 0, 0, pw, ph, sx, sy, pw, ph);
+    if (fx.depth > 0) { // 奥へ: 足元を中心に縮める
+      const k = 1 - 0.16 * fx.depth, fx0 = this.wx(x), fy0 = this.wy(y) - 0.12 * fx.depth * s;
+      m.drawImage(oc, 0, 0, pw, ph, fx0 - W2 * s * k, fy0 - H2 * s * k, pw * k, ph * k);
+    } else m.drawImage(oc, 0, 0, pw, ph, sx, sy, pw, ph);
     m.restore();
   }
   updateScarf(p, A, dt) {

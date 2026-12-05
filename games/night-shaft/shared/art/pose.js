@@ -98,6 +98,10 @@ export function computePose(kind, o = {}) {
     swing = -Math.cos(2 * Math.PI * (u0 - 0.06)) * lerp(0.42, 0.75, run);
     elbowBend = lerp(0.3, 1.45, run);
     armMode = aimK > 0.5 ? 'aim' : 'swing';
+    if (o.brace && aimK <= 0.5) { // 重装の前進: 腰を落として前かがみ、銃を胸の前に高く抱えて盾のように進む
+      hip = [hip[0], hip[1] - 0.06]; lean += 0.14; headTilt -= 0.1;
+      armMode = 'custom'; armDefs = [{ a: 0.95, e: 1.75 }, { a: 0.85, e: 1.85 }];
+    }
   } else if (kind === 'crouch' || kind === 'aimLow' || kind === 'defeat') {
     // 片膝立ち（手前の脚を立て、奥の膝を床につく）
     hip = [-0.03, 0.5];
@@ -134,6 +138,10 @@ export function computePose(kind, o = {}) {
   } else if (kind === 'door') {
     lean = 0.02; feet = [foot(0.06, 0), foot(-0.06, 0)];
     armMode = 'door';
+    if (o.doorOut) { // 出てくる: 一歩踏み出し、奥の手で扉を後ろ手に閉める
+      feet = [foot(0.2, 0), foot(-0.16, 0, 'none', 0.04)]; lean = 0.08; headTilt = 0.05;
+      armMode = 'custom'; armDefs = [{ a: 0.22, e: 0.72 }, { a: -0.75, e: 0.25 }];
+    } else { lean = 0.02 + 0.12 * (o.doorIn || 0); feet = [foot(0.06 + 0.12 * (o.doorIn || 0), 0), foot(-0.06, 0)]; } // 入る: ノブを押して前へ
   } else if (kind === 'ride') {
     const up = (o.escDir || 0) > 0;
     feet = [foot(0.15, 0, 'none', up ? 0.1 : 0), foot(-0.15, 0, 'none', up ? 0 : 0.1)];
@@ -173,6 +181,16 @@ export function computePose(kind, o = {}) {
         headTilt += k * (-0.55 * Math.max(0, sweep) + 0.25 * Math.max(0, -sweep));
         twist += k * 0.1 * sweep; lean -= 0.07 * k * Math.max(0, sweep);
         hip = [hip[0] - 0.04 * k * sweep, hip[1]];
+      } else if (type === 'radio') { // 肩の無線に顔を寄せて話す（奥の手で無線を押さえ、うなずく）
+        armMode = 'custom';
+        const nod = Math.sin(u * Math.PI * 6) * 0.06 * k;
+        armDefs = [{ a: 0.22, e: 0.72 }, { a: lerp(0.06, 0.95, k), e: lerp(0.28, 2.55, k) }];
+        headTilt += k * 0.28 + nod; twist -= 0.05 * k;
+      } else if (type === 'yawn') { // 大きくあくび（奥の腕を上へ伸ばし、頭を反らしてから戻す）
+        const up = Math.min(1, Math.sin(clamp(u / 0.8, 0, 1) * Math.PI) * 1.5);
+        armMode = 'custom';
+        armDefs = [{ a: 0.22 + 0.35 * up * k, e: 0.72 + 0.4 * up * k }, { a: lerp(0.06, 3.0, up * k), e: lerp(0.28, 0.25, up * k) }];
+        headTilt -= 0.55 * up * k; lean -= 0.14 * up * k; hip = [hip[0], hip[1] + 0.015 * up * k];
       } else if (type === 'shrug') { // 肩を回してひと息（重心を後ろ足へ移して戻す）
         const roll = Math.sin(u * Math.PI * 2);
         hip = [hip[0] - 0.06 * k, hip[1] - 0.025 * k];
@@ -229,6 +247,18 @@ export function computePose(kind, o = {}) {
     arms = [armFK(shs[0], 0.22 + breath * 0.02, 0.72), armFK(shs[1], 0.06 + breath * 0.015, 0.28)]; // ローレディ（銃口は前下）
   }
 
+  // 班長の合図: 見つけた相手を奥の腕でまっすぐ指し、二度振って仲間に知らせる（銃の腕はそのまま）
+  if (o.point != null && (kind === 'idle' || kind === 'move')) {
+    const u = clamp(o.point, 0, 1), k = ease(clamp(u / 0.18, 0, 1)) * ease(clamp((1 - u) / 0.2, 0, 1));
+    const jab = Math.max(0, Math.sin(clamp((u - 0.2) / 0.6, 0, 1) * Math.PI * 2)) * 0.18;
+    arms = [arms[0], armFK(shs[1], lerp(0.06, 1.62 - jab * 0.5, k), lerp(0.3, 0.06 + jab, k))];
+  }
+  // かごの操作盤を押す: 奥の手を肩の高さの前へ素早く伸ばし、指先で突いて戻す（銃の腕はそのまま）
+  if (o.press != null && (kind === 'idle' || kind === 'aim')) {
+    const u = clamp(o.press, 0, 1), k = Math.sin(Math.min(1, u / 0.85) * Math.PI);
+    const tap = u > 0.3 && u < 0.5 ? 0.12 : 0;
+    arms = [arms[0], armFK(shs[1], lerp(0.06, 1.38 + tap, k), lerp(0.3, 0.12 - tap * 0.5, k))];
+  }
   let P = { hip, chest, shoulder: sh, neck, head, lean, headTilt: hd - lean, legs, arms, kind, twist };
   if (kind === 'dead') P = o.fallFwd ? deadPoseFwd(o.deadT ?? 0, P) : deadPose(o.deadT ?? 0, P);
   return P;
@@ -294,6 +324,9 @@ export function lerpPose(a, b, k) {
 }
 
 const FIDGETS = ['check', 'look', 'shrug'];
+const FIDGETS_BY_TYPE = { 1: ['radio', 'look', 'radio', 'check'], 2: ['yawn', 'check', 'shrug'] }; // 班長は無線で連絡、重装はあくび
+const PRESS_LEN = 0.55; // かごの操作盤のボタンを押す動き（秒）
+const POINT_LEN = 1.1; // 班長の合図の長さ（秒）
 const FIDGET_LEN = 1.8;
 
 // ---- 動きの状態（1 人に 1 つ）: 位相・歩き↔走り・振り向き・ブレンド・着地・加減速の傾き・コートの揺れ・まばたき ----
@@ -344,7 +377,7 @@ export class Animator {
       if (this.idleT > start) {
         const u = (this.idleT - start) / FIDGET_LEN;
         if (u >= 1) { this.fidgetAt = this.idleT + 4 + ((this.seed * 7 + this.fidgetN * 3) % 5) * 0.5; this.fidgetN++; }
-        else fidget = { type: FIDGETS[this.fidgetN % FIDGETS.length], u };
+        else { const L = FIDGETS_BY_TYPE[s.etype] || FIDGETS; fidget = { type: L[this.fidgetN % L.length], u }; }
       }
     } else { this.idleT = 0; this.fidgetAt = null; }
     this.fidget = fidget;
@@ -353,7 +386,7 @@ export class Animator {
     if (s.kind !== this.lastKind) { this.prev = this.lastPose; this.blend = s.kind === 'dead' ? 1 : 0; this.lastKind = s.kind; }
     this.blend = Math.min(1, this.blend + dt / 0.12);
     const P = computePose(s.kind, { phase: this.phase, run, t: s.t, aimK: this.aimK, gunY: s.gunY, shootT: s.shootT, hitT: s.hitT, airT: s.airT, vy: s.vy,
-      kickT: s.kickT, deadT: s.deadT ?? this.deadT, landT: this.landT, landImpact: this.landImpact, leanAcc: s.kind === 'move' ? this.leanAcc : this.leanAcc * 0.5, escDir: s.escDir, seed: this.seed, fidget, fallFwd: s.fallFwd });
+      kickT: s.kickT, deadT: s.deadT ?? this.deadT, landT: this.landT, landImpact: this.landImpact, leanAcc: s.kind === 'move' ? this.leanAcc : this.leanAcc * 0.5, escDir: s.escDir, seed: this.seed, fidget, fallFwd: s.fallFwd, point: s.point, brace: s.brace, press: s.press, doorOut: s.doorOut, doorIn: s.doorIn });
     const out = this.prev && this.blend < 1 ? lerpPose(this.prev, P, ease(this.blend)) : P;
     out.kind = s.kind;
     this.lastPose = out;
@@ -374,7 +407,7 @@ export function playerAnimState(p, t) {
   else if (Math.abs(p.vx || 0) > 0.1 || (p.walkSpeed || 0) > 0.3) kind = 'move';
   else kind = shooting ? 'aim' : 'idle';
   if (shooting) aimTarget = 1;
-  return { x: p.x, face: p.face, kind, air, vy: p.vy, aimTarget, gunY, shootT: p.shootT, hitT: p.hitT, airT: p.airT, kickT: p.kickT, deadT: p.t, escDir: p.escDir, t, calm: p.state === 'play' && p.grounded && !p.crouch };
+  return { x: p.x, face: p.face, kind, air, vy: p.vy, aimTarget, gunY, shootT: p.shootT, hitT: p.hitT, airT: p.airT, kickT: p.kickT, deadT: p.t, escDir: p.escDir, t, doorOut: p.state === 'door' && p.t < 0.55, doorIn: p.state === 'door' && p.t >= 0.55 ? clamp((1.1 - p.t) / 0.3, 0, 1) : 0, press: p.pressT != null && p.pressT < PRESS_LEN && p.state === 'play' ? p.pressT / PRESS_LEN : null, calm: p.state === 'play' && p.grounded && !p.crouch };
 }
 export function enemyAnimState(e, game, t) {
   let kind = 'idle', aimTarget = 0, gunY = 1.35, aimForce;
@@ -390,5 +423,8 @@ export function enemyAnimState(e, game, t) {
   else if (e.state === 'windup') { kind = 'aim'; aimForce = clamp(1 - Math.max(0, e.t) / game.D.windup, 0, 1); }
   else if (e.state === 'cool') { kind = 'aim'; aimTarget = 1; }
   else if (e.state === 'alert') { kind = 'idle'; aimTarget = 0; }
-  return { x: e.x, face: e.dir, kind, air: !e.grounded, vy: e.vy, aimTarget, aimForce, gunY, shootT: e.shootT, hitT: e.hitT, deadT: e.deadT, fallFwd: !e.alive && !!e.hitDir && e.hitDir === e.dir, slide: !e.alive && e.hitDir ? e.hitDir * 0.55 * (1 - Math.exp(-(e.deadT || 0) * 7)) : 0, t: t + e.id * 1.7, calm: e.alive && e.state === 'patrol' && !e.moving };
+  return { x: e.x, face: e.dir, kind, air: !e.grounded, vy: e.vy, aimTarget, aimForce, gunY, shootT: e.shootT, hitT: e.hitT, deadT: e.deadT, fallFwd: !e.alive && !!e.hitDir && e.hitDir === e.dir, slide: !e.alive && e.hitDir ? e.hitDir * 0.55 * (1 - Math.exp(-(e.deadT || 0) * 7)) : 0, t: t + e.id * 1.7, calm: e.alive && e.state === 'patrol' && !e.moving,
+    etype: e.type,
+    point: e.alive && e.type === 1 && e.spotAt != null && game.time - e.spotAt < POINT_LEN && e.state !== 'windup' && e.stance !== 'crouch' ? (game.time - e.spotAt) / POINT_LEN : null,
+    brace: e.alive && e.type === 2 && e.state !== 'patrol' };
 }

@@ -51,3 +51,17 @@ test('通しプレイ: 自動操作（全滅キーなし）で「かんたん」
   assert.equal(r.perStageSec.length, 6);
   assert.ok(r.score > 0 && r.lives >= 0);
 });
+
+test('通しプレイ: 岩も使う自動操作で「ふつう」の 1→6 面もクリアできる（岩を使えば楽になる面の作り）', async () => {
+  const { runThrough } = await import('../tools/bot2d.js');
+  const r = runThrough('normal', 1);
+  assert.ok(r.done, JSON.stringify(r));
+  assert.equal(r.perStageSec.length, 6);
+});
+
+test('3D 通しプレイ: 自動操作で「ふつう」の 1→6 面をクリアできる（黒い岩盤の 5 面を含め、全面が解ける）', async () => {
+  const { runThrough3d } = await import('../tools/bot3d.js');
+  const r = runThrough3d('normal', 1);
+  assert.ok(r.done, JSON.stringify(r));
+  assert.equal(r.perStageSec.length, 6);
+});

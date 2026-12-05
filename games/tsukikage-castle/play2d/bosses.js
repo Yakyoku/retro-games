@@ -43,6 +43,7 @@ const ART = {
     }
     // 外套の胴（大きく前へ曲がった背中）
     ctx.save(); ctx.translate(0, 1.0); ctx.rotate(-0.12 - (charge ? 0.25 : 0) - wind * 0.1);
+    for (const n of ['patch1', 'patch2', 'patch3', 'skull']) anchor(ctx, b, n); // 手置きのつぎはぎと頭蓋
     blob(ctx, [[-1.15, 0.0], [-1.35, 1.2], [-0.75, 2.15], [0.2, 2.3], [0.95, 1.85], [1.15, 1.0], [1.05, 0.0], [0.0, -0.15]], lit(ctx, 0.6, 2.2, -0.6, 0.0, C, 0.35, 0.65), 0.06);
     // つぎはぎと縫い目
     for (const [x, y, w, h, c] of [[-0.75, 1.1, 0.42, 0.36, '#5a4a6a'], [0.25, 0.45, 0.36, 0.3, '#6a5a3a'], [-0.35, 0.35, 0.3, 0.26, '#4a5a4a']]) {
@@ -134,7 +135,7 @@ const ART = {
   riverbeast(ctx, b, time) {
     if ((st(b, 'submerged') || st(b, 'ripple') || st(b, 'geyserWind')) && !(b.introT > 0)) return; // 登場の跳ねだけは水の中でも描く
     const land = st(b, 'onLand'), open = land && b.t > 0.75 && b.t < 1.3 ? 1 : 0, S = '#3f7a74', sw = Math.sin(time * 6) * 0.08;
-    anchor(ctx, b, 'eye'); anchor(ctx, b, 'mouth'); // 手置きの目と牙（体の原点）
+    anchor(ctx, b, 'eye'); anchor(ctx, b, 'mouth'); ctx.save(); ctx.translate(0.1, 0.35); anchor(ctx, b, 'belly'); ctx.restore(); // 手置きの目と牙（体の原点）
     if (land) for (const x of [-0.7, 0.75]) { limb(ctx, [x, 0.6], [x + 0.2, 0.1], 0.16, 0.12, dark(S, 0.25)); ell(ctx, x + 0.3, 0.05, 0.22, 0.07, dark(S, 0.35)); }
     // 背びれ（膜とトゲ）
     ctx.beginPath(); ctx.moveTo(-1.2, 1.4); for (let i = 0; i <= 6; i++) { const x = -1.2 + i * 0.33; ctx.lineTo(x + 0.08, 2.05 + Math.sin(time * 5 + i) * 0.08 - Math.abs(i - 3) * 0.06); ctx.lineTo(x + 0.2, 1.65); } ctx.lineTo(0.9, 1.4); ctx.closePath();
@@ -225,6 +226,7 @@ const ART = {
     let alpha = 1; if (st(b, 'warpOut')) alpha = 1 - Math.min(1, b.t / 0.45); if (st(b, 'warpIn')) alpha = Math.min(1, b.t / 0.4);
     ctx.globalAlpha *= alpha;
     const spread = 1 + Math.sin(time * 2) * 0.05 + ring * 0.25;
+    anchor(ctx, b, 'clasp'); for (const sd of [-1, 1]) { ctx.save(); ctx.translate(sd * 1.15 * spread, 1.25); anchor(ctx, b, sd < 0 ? 'runeL' : 'runeR'); ctx.restore(); } // 手置きの紋章と留め金
     // 外套の裏地（赤）→ 表（黒紫）
     ctx.beginPath(); ctx.moveTo(0, 3.25); ctx.bezierCurveTo(-1.5 * spread, 2.9, -2.05 * spread, 1.2, -1.95 * spread, 0.1);
     for (let i = 0; i <= 8; i++) ctx.lineTo(-1.95 * spread + i * 0.49 * spread, 0.1 + (i % 2) * 0.32 + Math.sin(time * 5 + i) * 0.06);

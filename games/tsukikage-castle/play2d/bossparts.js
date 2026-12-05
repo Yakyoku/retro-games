@@ -273,15 +273,72 @@ const OWL_HALF = [
 ];
 const ODIM = { 5: '4', 4: '3', 3: '2' };
 const OWL_ROWS = OWL_HALF.map((r) => r + r.slice(0, 12).split('').map((c, i) => (i < 6 ? ODIM[c] || c : c)).reverse().join(''));
+// ---- 胴体の大きな面に置く手描きの模様
+// 墓守の外套のつぎはぎ: 織り目（斜めの明るい糸）と縁の縫い目を、大きさに合わせて 1 ドットずつ置く
+function patchRows(w, h, seed) {
+  const rows = [];
+  for (let y = 0; y < h; y++) { let r = '';
+    for (let x = 0; x < w; x++) {
+      if (y === 0 || y === h - 1 || x === 0 || x === w - 1) r += 'k';
+      else if ((y === 1 || y === h - 2 || x === 1 || x === w - 2) && (x + y + seed) % 3 === 0) r += 's'; // 縫い目
+      else r += (x + 2 * y + seed) % 4 === 0 ? 'c' : (x - y + seed) % 5 === 0 ? 'a' : 'b'; // 織り目
+    }
+    rows.push(r); }
+  return rows;
+}
+const PATCH_PAL = [
+  { k: '#140c0a', a: '#2e2440', b: '#4a3c5c', c: '#6a5a80', s: '#d8c8a0' },
+  { k: '#140c0a', a: '#4a3a1e', b: '#6a5a34', c: '#8a7a4a', s: '#d8c8a0' },
+  { k: '#140c0a', a: '#2a3a2a', b: '#405440', c: '#5a7058', s: '#d8c8a0' },
+];
+const GK_SKULL = ['.kkkkkk.', 'k444443k', 'k4oo4ook', 'k444n43k', '.k3t3t3k', '..kkkkk.'];
+const BONE = { k: '#140c0a', 3: '#b8ae94', 4: '#ece4cc', o: '#140c0c', n: '#5a5040', t: '#f8f2e0' };
+// 沼獣の腹: 縦の節（蛇腹）の線と、節ごとの明るい縁
+const RB_BELLY = (() => {
+  const W = 46, H = 13, rows = [];
+  for (let y = 0; y < H; y++) { let r = '';
+    for (let x = 0; x < W; x++) {
+      const u = (x - W / 2 + 0.5) / (W / 2 - 1.5), v = (y - H / 2 + 0.5) / (H / 2 - 1); // 楕円の内側だけ
+      if (u * u + v * v > 0.82) { r += '.'; continue; }
+      r += x % 6 === 0 ? 'L' : x % 6 === 1 && y < H / 2 ? 'H' : '.';
+    }
+    rows.push(r); }
+  return rows;
+})();
+const BELLY = { L: '#8e8a5a', H: '#f0eebc' };
+// 魔王の外套の紋章（三角の中の目）と、喉元の宝石の留め金
+const SIGIL = [
+  '.....k.....',
+  '....kZk....',
+  '...kZ.zk...',
+  '...kz.zk...',
+  '..kz.k.zk..',
+  '..kzkekzk..',
+  '.kz.kek.zk.',
+  '.kz..k..zk.',
+  'kzzzzzzzzzk',
+  'kkkkkkkkkkk',
+];
+const CLASP = ['.kkkkk.', 'kzZZZzk', 'kzeEezk', 'kzeeezk', '.kzzzk.', '..kkk..'];
+const GOLD = { k: '#0a0610', z: '#b88a3a', Z: '#f0d080', e: '#b070f0', E: '#f0d0ff' };
+const GOLD_RED = { ...GOLD, e: '#ff3a40', E: '#ffd0c0' };
 export const BOSS_PARTS = {
   gravekeeper: {
     // 顔: 頭巾の中の原点（bosses.js で translate/rotate した直後）。x は −0.125〜0.58u、y は +0.42〜−0.46u
     face: (b) => mk(b.st === 'chargeWind' || b.st === 'charge' ? FACE_ANGRY : FACE, 3, 10, b.st === 'chargeWind' || b.st === 'charge' ? ANGRY : SKIN),
     // 刃: シャベルの枠の原点。刃は x −0.42〜0.46u、y −1.92〜−2.92u（柄の付け根は −1.9u 付近）
     blade: () => mk(BLADE, 10, -46, IRON),
+    // つぎはぎ 3 枚と縄の帯の頭蓋（胴の枠 translate(0, 1.0)・rotate の直後。絵の矩形と同じ位置・大きさ）
+    patch1: () => mk(patchRows(10, 9, 0), 18, 35, PATCH_PAL[0]),
+    patch2: () => mk(patchRows(9, 7, 1), -6, 18, PATCH_PAL[1]),
+    patch3: () => mk(patchRows(7, 6, 2), 8, 15, PATCH_PAL[2]),
+    skull: () => mk(GK_SKULL, -9, 7, BONE),
   },
   lord: {
     // 頭の枠（bosses.js の translate(0, 3.35) の直後）。王冠の付け根（y 0.45u〜）は絵のまま残す
+    runeL: (b) => mk(SIGIL, 5, 6, (b.phase || 1) >= 3 ? GOLD_RED : GOLD), // 外套の左右（広がりについて行く）
+    runeR: (b) => mk(SIGIL, 5, 6, (b.phase || 1) >= 3 ? GOLD_RED : GOLD),
+    clasp: (b) => mk(CLASP, 3, 66, (b.phase || 1) >= 3 ? GOLD_RED : GOLD), // 喉元の留め金（体の原点・仮面のあごのすぐ下）
     face: (b) => mk(lordMask(b.phase || 1, b.st === 'sweepWind'), 13, 11, b.st === 'sweepWind' ? MASK_RED : MASK),
   },
   flameknight: {
@@ -293,6 +350,7 @@ export const BOSS_PARTS = {
   riverbeast: {
     // 体の原点（足元）。目は (0.85, 1.45) を中心に、口は閉じている間だけ
     eye: (b) => mk(RB_EYE, -13, 42, b.st === 'onLand' ? FISH_RED : FISH),
+    belly: () => mk(RB_BELLY, 23, 6, BELLY), // 腹の楕円（中心 (0.1, 0.35)）
     mouth: (b) => (b.st === 'onLand' && b.t > 0.75 && b.t < 1.3 ? null : mk(RB_MOUTH.rows, RB_MOUTH.ax, RB_MOUTH.ay, FISH)),
   },
   warden: {

@@ -13,6 +13,7 @@ export function createRenderer2D(canvas) {
   let dirt = null, rim = null, inner = null, lip = null, stampN = 0, boardRef = null, themeRef = null;
   const sparks = [];
 
+  let stripH = 0;
   function layout(g) {
     dpr = Math.min(window.devicePixelRatio || 1, 3);
     const cw = canvas.clientWidth, ch = canvas.clientHeight;
@@ -25,6 +26,10 @@ export function createRenderer2D(canvas) {
     S = Math.floor(Math.min(W / (b.cols + 0.4), (H * (1 - reserveTop)) / (rowsTotal + 0.3)));
     skyH = 1.6 * S;
     ox = Math.round((W - b.cols * S) / 2); oy = Math.round((H - (rowsTotal * S)) / 2);
+    // 縦長の画面（左右にパネルの余地がない）で下に余りがあれば、盤を少し上へ寄せて下に情報の帯を出す
+    stripH = 0;
+    const slack = H - rowsTotal * S;
+    if (ox - S * 0.6 < S * 3.2 && slack > S * 2.6) { stripH = Math.min(slack - S * 0.35, S * 3.0); oy = Math.round((H - rowsTotal * S - stripH) / 2); }
     buildDirt(g); rebuildTunnels(g);
   }
   const X = (x) => ox + (x + 0.5) * S;
@@ -269,7 +274,7 @@ export function createRenderer2D(canvas) {
     }
     ctx.globalAlpha = 1;
     // 開始前の待機（敵の目が点滅）＝ drawChaser 内。ステージ名
-    sidePanels(g, t);
+    sidePanels(g, t); bottomStrip(g, t);
     if (g.phase === 'ready') banner(b.name, `STAGE ${g.stageIndex + 1}`);
     if (g.phase === 'clear' && g.phaseT > 0.35 && !g.tut) clearBanner(g.phaseT - 0.35);
     // いそげ（敵が速い間は盤の縁が赤く脈打つ）／のこり 1 体
@@ -324,6 +329,36 @@ export function createRenderer2D(canvas) {
     txt(`落とせる岩 ${rocksLeft}`, rx + pad, y, S * 0.34, '#e7dccf', 700); y += S * 0.55;
     txt('プクモ: 道をたどる・砂で土を抜ける', rx + pad, y, S * 0.26, '#b9a99a', 600); y += S * 0.4;
     txt('ボイラン: 溜めてから炎（土で止まる）', rx + pad, y, S * 0.26, '#b9a99a', 600);
+  }
+  // 縦長の画面の下の帯: 地層の名前と目標（左）、のこりの敵（右）
+  function bottomStrip(g, t) {
+    if (!stripH) return;
+    const x0 = ox, w = boardRef.cols * S, y0 = oy + (boardRef.rows + 1.6) * S + S * 0.3, h = stripH - S * 0.3;
+    ctx.fillStyle = 'rgba(14,9,7,0.72)'; rr(ctx, x0, y0, w, h, S * 0.4); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,220,170,0.16)'; ctx.lineWidth = Math.max(1, S * 0.03); ctx.stroke();
+    const pad = S * 0.35, th = themeRef;
+    const txt = (str, x, y, size, col, weight = 700, align = 'left') => { ctx.fillStyle = col; ctx.font = `${weight} ${Math.round(size)}px system-ui, "Hiragino Sans", "Noto Sans JP", sans-serif`; ctx.textAlign = align; ctx.textBaseline = 'top'; ctx.fillText(str, x, y); };
+    let y = y0 + pad;
+    th.bands.forEach((c, i) => { ctx.fillStyle = c; rr(ctx, x0 + pad + i * S * 0.42, y + S * 0.08, S * 0.36, S * 0.36, S * 0.08); ctx.fill(); });
+    txt(th.name, x0 + pad + S * 1.85, y, S * 0.44, '#ffffff', 900);
+    y += S * 0.68;
+    // 目標は左半分に 2 行まで（行頭に句読点を置かない）
+    const maxW = w * 0.56 - pad; ctx.font = `600 ${Math.round(S * 0.3)}px system-ui, "Hiragino Sans", "Noto Sans JP", sans-serif`;
+    const lines = []; let line = ''; for (const ch of (g.board.goal || '')) { if (ctx.measureText(line + ch).width > maxW && !'、。！？）」'.includes(ch)) { lines.push(line); line = ch; } else line += ch; } if (line) lines.push(line);
+    const maxL = Math.max(1, Math.floor((y0 + h - pad - y) / (S * 0.42)));
+    lines.slice(0, maxL).forEach((l, i) => txt(i === maxL - 1 && lines.length > maxL ? l.slice(0, -1) + '…' : l, x0 + pad, y + i * S * 0.42, S * 0.3, '#e7dccf', 600));
+    // 右: のこりの敵
+    const rx = x0 + w * 0.6, alive = g.enemies.filter((e) => e.alive).length;
+    txt(`のこり ${alive} / ${g.enemies.length}`, rx, y0 + pad, S * 0.42, alive === 1 ? '#ffd35a' : '#ffffff', 900);
+    const per = Math.max(1, Math.floor((x0 + w - pad - rx) / (S * 0.82)));
+    g.enemies.forEach((e, i) => {
+      const cx = rx + (i % per) * S * 0.82 + S * 0.38, cy = y0 + pad + S * 1.05 + Math.floor(i / per) * S * 0.85;
+      if (cy + S * 0.35 > y0 + h) return;
+      ctx.globalAlpha = e.alive ? 1 : 0.28;
+      const st = { state: e.alive ? 'walk' : 'wait', anim: t + i, face: 'right', amt: 0, look: [0, 0], t: 0 };
+      if (e.type === 'chaser') drawChaser(ctx, cx, cy, S * 0.75, st, t); else drawFire(ctx, cx, cy, S * 0.75, st, t);
+      ctx.globalAlpha = 1;
+    });
   }
   function banner(main, sub) {
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';

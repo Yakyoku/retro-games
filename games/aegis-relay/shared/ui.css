@@ -199,3 +199,6 @@ html.aim, html.aim * { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.
 .menu .more { font-size: max(12px, calc(var(--u) * 4.6 * var(--ui))); color: var(--accent); letter-spacing: .08em; margin-top: calc(var(--u) * -1.5); animation: moreBob 1.2s ease-in-out infinite; }
 @keyframes moreBob { 50% { transform: translateY(3px); } }
 @media (prefers-reduced-motion: reduce) { .menu .more { animation: none; } }
+/* タイトルの注意書き: かたまりごとに折り返す（「作品で／す。」のように割れない） */
+.menu .note span { display: inline-block; }
+.menu .hint { text-wrap: balance; }

@@ -309,7 +309,8 @@ export class BuildingView {
     const st = b.def, W = b.cols * COL_W, hw = W / 2, top = b.top, dark = theme === 'night' || theme === 'dusk';
     const parts = [], cols = [];
     const add = (g, c) => { const k = g.index ? g.toNonIndexed() : g; k.deleteAttribute('uv'); parts.push(k); cols.push(c); };
-    const IRON = 0x2c3138, RAIL = 0x4a525c;
+    /* 4 棟目（白い超高層・明るい空）では、黒い鉄の非常階段が逆光で真っ黒な影絵になり立体感がなかった（撮影で確認）。この棟だけ明るい灰色の塗装にする */
+    const IRON = theme === 'tower' ? 0x7d8a97 : 0x2c3138, RAIL = theme === 'tower' ? 0xaab5c0 : 0x4a525c;
     if (theme !== 'practice') {
       // 非常階段（右端の外側）: 各階の踊り場・手すり・はしご
       const x0 = hw + 0.75;

@@ -1,0 +1,43 @@
+name: Skyward Ruins Unity build check
+on:
+  push:
+    branches:
+      - codex/skyward-ruins-unity-check
+    paths:
+      - '.github/workflows/skyward-ruins-unity-check.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  webgl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Check that the Unity license secret is present
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        run: |
+          if [[ -z "$UNITY_LICENSE" ]]; then
+            echo "::error::The UNITY_LICENSE repository secret is missing"
+            exit 1
+          fi
+
+      - name: Free disk space for the Unity image
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - name: Generate project, run EditMode tests, and build WebGL
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        run: |
+          docker run --rm -e UNITY_LICENSE -e HOME=/root \
+            -v "$GITHUB_WORKSPACE:/work" -w /work \
+            unityci/editor:ubuntu-6000.0.64f1-webgl-3.2.2 \
+            bash games/skyward-ruins/ci/unity-build.sh
+          test -s games/skyward-ruins/unity/SkywardRuins/Builds/WebGL/index.html

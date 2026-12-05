@@ -125,7 +125,8 @@ export class Climber {
           if (changed) { const t = this.findTarget(s, d.x, d.y); if (t) { h.reach.from = { ...h.reach.cur }; h.reach.to = t.id; h.reach.t = 0; } }
         } else if (h.hold != null) {
           // 片手で支えているときだけ、保持中の手を離して伸ばせる（両手が同時に離れない）
-          if (changed && supported) { const t = this.findTarget(s, d.x, d.y); if (t) this.startReach(s, t); }
+          if (changed && supported) { const t = this.findTarget(s, d.x, d.y); if (t) this.startReach(s, t); else this.events.push({ type: 'noreach', side: s, dx: d.x, dy: d.y, why: 'none' }); }
+          else if (changed) this.events.push({ type: 'noreach', side: s, dx: d.x, dy: d.y, why: 'unsupported' });   /* 倒したのに手が出ないとき、その理由を画面側で知らせる */
         } else {
           // 空いている手は倒している間ずっと探す（届く保持点が現れたら伸ばす）
           const t = this.findTarget(s, d.x, d.y); if (t) this.startReach(s, t);

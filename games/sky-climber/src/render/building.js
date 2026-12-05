@@ -26,8 +26,9 @@ function roundedRect(w, h, r) {
   s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y); return s;
 }
 // 面取りした箱（窓台・庇・エアコンなど）
-export function bevelBox(w, h, d, r = 0.01) {
-  const g = new THREE.ExtrudeGeometry(roundedRect(w - 2 * r, h - 2 * r, Math.min(w, h) * 0.08), { depth: d - 2 * r, bevelEnabled: true, bevelThickness: r, bevelSize: r, bevelSegments: 2, curveSegments: 3 });
+/* seg・curve は面取りと角の分割数。手のひらより小さい金具は 1・1 で十分（三角形 188 → 60） */
+export function bevelBox(w, h, d, r = 0.01, seg = 2, curve = 3) {
+  const g = new THREE.ExtrudeGeometry(roundedRect(w - 2 * r, h - 2 * r, Math.min(w, h) * 0.08), { depth: d - 2 * r, bevelEnabled: true, bevelThickness: r, bevelSize: r, bevelSegments: seg, curveSegments: curve });
   g.translate(0, 0, -(d - 2 * r) / 2); return g;
 }
 function place(g, x, y, z, rx = 0, ry = 0, rz = 0) { const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(1, 1, 1)); return g.clone().applyMatrix4(m); }
@@ -37,7 +38,7 @@ function setUVWorld(g, sx, sy) { const p = g.attributes.position, uv = new Float
 function makeFrameGeo() {
   const ow = WIN.w + 0.16, oh = WIN_H + 0.16;
   const s = roundedRect(ow, oh, 0.035); s.holes.push(roundedRect(WIN.w, WIN_H, 0.02));
-  const ring = new THREE.ExtrudeGeometry(s, { depth: 0.035, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 1, curveSegments: 3 });
+  const ring = new THREE.ExtrudeGeometry(s, { depth: 0.035, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 1, curveSegments: 2 });
   const parts = [ring];
   // 見込み（窓の内側の 4 面）
   const t = 0.02;
@@ -48,14 +49,14 @@ function makeFrameGeo() {
   // ガラス戸のレール（上下）と、固定金具（ねじ頭）
   parts.push(place(new THREE.BoxGeometry(WIN.w, 0.018, 0.025), 0, WIN_H / 2 - 0.03, -0.015));
   for (const [x, y] of [[-ow / 2 + 0.035, oh / 2 - 0.035], [ow / 2 - 0.035, oh / 2 - 0.035], [-ow / 2 + 0.035, -oh / 2 + 0.035], [ow / 2 - 0.035, -oh / 2 + 0.035]])
-    parts.push(place(new THREE.CylinderGeometry(0.009, 0.009, 0.012, 8), x, y, 0.047, Math.PI / 2));
+    parts.push(place(new THREE.CylinderGeometry(0.009, 0.009, 0.012, 6), x, y, 0.047, Math.PI / 2));
   return mergeGeometries(parts.map((g) => g.toNonIndexed ? (g.index ? g.toNonIndexed() : g) : g).map((g) => { g.deleteAttribute('uv'); return g; }));
 }
 function makeSillGeo() {
   const parts = [bevelBox(WIN.w + 0.30, 0.065, 0.17, 0.012)];
   // 水切りの溝と下の持ち送り（金具）
   parts.push(place(new THREE.BoxGeometry(WIN.w + 0.26, 0.012, 0.02), 0, -0.037, 0.06));
-  for (const x of [-WIN.w / 2, WIN.w / 2]) parts.push(place(bevelBox(0.05, 0.09, 0.12, 0.006), x, -0.07, -0.01));
+  for (const x of [-WIN.w / 2, WIN.w / 2]) parts.push(place(bevelBox(0.05, 0.09, 0.12, 0.006, 1, 1), x, -0.07, -0.01));
   return mergeGeometries(parts.map((g) => { const n = g.index ? g.toNonIndexed() : g; n.deleteAttribute('uv'); return n; }));
 }
 function makeHeadGeo() {
@@ -145,9 +146,9 @@ export class BuildingView {
     const pipes = [], clamps = [];
     for (const pb of st.pipes) {
       const x = edgeX(st, pb) + (pb === 0 ? 0.32 : pb === b.cols ? -0.32 : 0);
-      const g = new THREE.CylinderGeometry(0.045, 0.045, top - 0.4, 16, 1); g.translate(x, (top - 0.4) / 2 + 0.2, 0.12); pipes.push(g);
-      for (let y = 0.95; y < top - 0.2; y += 0.62) { clamps.push(place(new THREE.TorusGeometry(0.052, 0.012, 6, 16), x, y, 0.12, Math.PI / 2)); clamps.push(place(new THREE.BoxGeometry(0.03, 0.03, 0.12), x, y, 0.06)); }
-      for (let y = FLOOR_H; y < top; y += FLOOR_H * 2) pipes.push(place(new THREE.CylinderGeometry(0.052, 0.052, 0.06, 16), x, y, 0.12)); // 継手
+      const g = new THREE.CylinderGeometry(0.045, 0.045, top - 0.4, 12, 1); g.translate(x, (top - 0.4) / 2 + 0.2, 0.12); pipes.push(g);
+      for (let y = 0.95; y < top - 0.2; y += 0.62) { clamps.push(place(new THREE.TorusGeometry(0.052, 0.012, 5, 10), x, y, 0.12, Math.PI / 2)); clamps.push(place(new THREE.BoxGeometry(0.03, 0.03, 0.12), x, y, 0.06)); }
+      for (let y = FLOOR_H; y < top; y += FLOOR_H * 2) pipes.push(place(new THREE.CylinderGeometry(0.052, 0.052, 0.06, 12), x, y, 0.12)); // 継手
     }
     if (pipes.length) {
       const pipeMat = new THREE.MeshStandardMaterial({ color: th.pipe, metalness: 0.6, roughness: 0.45, envMap, envMapIntensity: 0.8 });

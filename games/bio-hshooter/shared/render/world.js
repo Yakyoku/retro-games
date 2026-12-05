@@ -620,9 +620,9 @@ export class World {
       switch (o.kind) {
         case 'pel': {
           // 速さに沿った残像 2 枚＋撃った直後の小さな閃光
-          const c = o.owner === 'p' ? [1.2, 1.8, 2.2] : o.owner === 'pod' ? [1.8, 1.2, 2.4] : [0.9, 2.2, 1.3], r = Math.atan2(o.vy, o.vx);
+          const c = o.owner === 'p' ? [0.45, 1.55, 2.4] : o.owner === 'pod' ? [1.8, 1.2, 2.4] : [0.9, 2.2, 1.3], r = Math.atan2(o.vy, o.vx);
           for (let k = 2; k >= 1; k--) sb.add(x - o.vx * 0.011 * k, y - o.vy * 0.011 * k, 0.18, 1.15, 0.3, r, c[0], c[1], c[2], 0.5 / k, 1);
-          sb.add(x, y, 0.2, 1.15, 0.36, r, c[0], c[1], c[2], 1, 1); // 手触り: 通常弾を少し太く長く
+          sb.add(x, y, 0.2, 1.05, 0.2, r, c[0], c[1], c[2], 0.85, 1); sb.add(x, y, 0.21, 1.25, 0.46, r, c[0] * 0.7, c[1] * 0.8, c[2], 0.9, 4); // 手触り: 通常弾を少し太く長く／見やすさ: 白い芯の外に水色の胴（形 4 は色を保つ）
           if (o.t <= 2) sb.add(x - o.vx * 0.02, y, 0.22, 0.9, 0.9, 0, c[0], c[1], c[2], 0.6 * (1 - o.t / 3), 0);
           break; }
         case 'lance': { const len = Math.max(0.2, o.len), cxl = x - o.dir * len / 2; /* 見やすさ: 白い塊にならないよう、青い胴は暗め・細い芯だけ明るく、外のにじみは細く淡く */ sb.add(cxl, o.y, 0.25, len + 0.3, o.w * 1.0, 0, 0.1, 0.62, 1.15, 0.9, 4); sb.add(cxl, o.y, 0.255, len + 0.1, o.w * 0.25, 0, 0.6, 1.15, 1.35, 1, 4); sb.add(cxl, o.y, 0.2, len + 0.6, o.w * 1.8, 0, 0.02, 0.12, 0.26, 0.14, 4); if (!o.stopped) sb.add(x, o.y, 0.26, o.w * 2.2, o.w * 2.2, 0, 0.25, 0.8, 1.1, 0.7, 0); break; }
@@ -663,7 +663,7 @@ export class World {
       if (b.kind !== 'flame' && !b.beam) halo.push(x, y, b.kind === 'needle' ? 1.1 : b.r * (b.kind === 'big' ? 6 : 6.4));
       switch (b.kind) {
         case 'needle': { const r = Math.atan2(b.vy, b.vx); sb.add(x - b.vx * 0.03, y - b.vy * 0.03, 0.29, 0.75, 0.22, r, 1.6, 0.5, 1.0, 0.35, 1); sb.add(x, y, 0.3, 0.75, 0.3, r, 2.4, 0.45, 1.3, 1, 4); break; } // 見やすさ: 芯まで赤紫を保つ（白い自機弾と見分ける）
-        case 'big': if (b.beam) sb.add(x, y, 0.3, 2.2, b.r * 3.2, 0, 2.8, 1.6, 0.5, 1, 1); else { sb.add(x, y, 0.3, b.r * 3.4, b.r * 3.4, 0, 2.4, 0.4, 0.9, 1, 0); sb.add(x, y, 0.28, b.r * 4.6, b.r * 4.6, this.t * 3, 1.4, 0.2, 0.6, 0.8, 2); } break;
+        case 'big': if (b.beam) sb.add(x, y, 0.3, 2.2, b.r * 3.2, 0, 2.8, 1.6, 0.5, 1, 1); else { sb.add(x, y, 0.3, b.r * 3.4, b.r * 3.4, 0, 2.4, 0.4, 0.9, 1, 0); sb.add(x, y, 0.28, b.r * 4.6, b.r * 4.6, this.t * 3, 1.4, 0.2, 0.6, 0.8, 2); sb.add(x, y, 0.31, b.r * 2.9, b.r * 2.9, 0, 2.4, 0.15, 0.8, 1, 2); } // 見やすさ: 大きい弾にも濃い赤紫の内輪 break;
         case 'flame': { const k = b.t / b.life; sb.add(x, y, 0.2, 1.2 + k * 1.6, 1.2 + k * 1.6, 0, 2.4 * (1 - k * 0.5), 1.1 * (1 - k), 0.3 * (1 - k), 1 - k * 0.7, 0); break; }
         default: {
           // 撃ち出した瞬間にふくらんで縮む（どこから撃たれたかが一瞬で分かる）＋進行方向の後ろに淡い残像

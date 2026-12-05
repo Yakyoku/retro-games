@@ -283,6 +283,8 @@ games/bio-hshooter/
   fm-core の SFX_BOOST 1.6（+4 dB）を効果音の音量に掛ける。個別: hit 0.35→0.6・tink 0.18→0.32・block 0.3→0.55・crawlHit 0.4→0.6・charge 系と weakOpen を約 1.5 倍
 - 2026-12-05 09:05 自走 18 回目（キャラクター 7→8）: models.js の buildBit に目（eye 組を z=0.34、rotation.z を体の傾きと打ち消し、瞳は vx・vy で ±0.04、まばたき 2.5〜5.5 秒おき）。
   buildPod: 装着で nodT=0（0.6 秒、目が −0.09 沈み・細まる 2 回）、launch へ移った瞬間に wideT=0（目 1.4 倍・瞳 0.55 倍、exp(-6t) で戻る）
+- 2026-12-05 09:35 自走 19 回目（画面の見やすさ 7→8）: world.drawShots の自機の通常弾 = 色 [0.45,1.55,2.4]、形 1（白い芯）を 1.05×0.2・0.85 に細め、外に形 4（色を保つ）1.25×0.46 を重ねる。
+  drawBullets の big に形 2 の内輪（r×2.9、赤紫）。確認は scratchpad/inj2.js（自機の高さ ±3u に orb・needle・big を 35 発置き、KeyC で連射）
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

@@ -511,8 +511,10 @@ export class BirdModel {
     this.face = makeFace(M, r.bones.head, { ...r.json.face, eyeRadius: 0.0145, eyeL: [-0.0365, 0.014, 0.031], eyeR: [0.0365, 0.014, 0.031] }, { tex: M.eyeTexBird, noTeeth: true });
     for (const e of this.face.eyes) e.piv.rotation.y = e.s * 1.25;
     /* いじわるそうな太い眉（前下がり）。「じゃましに来る」役だと一目で分かるように */
-    { const bm = new THREE.MeshStandardMaterial({ color: 0x3a4048, roughness: 0.8 });
-      for (const s of [-1, 1]) { const br = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.0065, 0.03), bm); br.position.set(s * 0.047, 0.0305, 0.036); br.rotation.set(0.5, s * 0.28, s * -0.25); r.bones.head.add(br); } }
+    { const bm = new THREE.MeshStandardMaterial({ color: 0x20252c, roughness: 0.8 });
+      for (const s of [-1, 1]) { const br = new THREE.Mesh(new THREE.BoxGeometry(0.011, 0.013, 0.05), bm); br.position.set(s * 0.049, 0.034, 0.034); br.rotation.set(0.55, s * 0.28, s * -0.25); r.bones.head.add(br);
+        /* ゲーム中は頭が 12px ほどしかなく、目も細い眉も見えなかった。目のまわりを黒い「くま取り」にして、遠目でも顔つきが分かるようにする */
+        const pt = new THREE.Mesh(new THREE.SphereGeometry(0.021, 12, 8), bm); pt.scale.set(0.5, 0.95, 1.45); pt.position.set(s * 0.036, 0.017, 0.03); pt.rotation.x = 0.35; r.bones.head.add(pt); } }
     this.t = Math.random() * 10; this.glide = new Spring1(0);
   }
   update(dt, speed = 1) {

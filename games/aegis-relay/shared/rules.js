@@ -64,14 +64,14 @@ export const GROUND = Object.freeze({
 
 // エリア（8 つ＋周回）。地形・敵・ボーナス配置の違いは area-gen.js のレシピで作る
 export const AREAS = Object.freeze([
-  { name: 'ASHEN SHOAL',   kana: 'アッシェン・ショール', jp: '灰の浅瀬',   theme: 'ash' },
-  { name: 'RIME ATOLL',    kana: 'ライム・アトール',     jp: '霜の環礁',   theme: 'ice' },
-  { name: 'CINDER STEPS',  kana: 'シンダー・ステップス', jp: '燠の段丘',   theme: 'ember' },
-  { name: 'GEARWRACK',     kana: 'ギアラック',           jp: '歯車の残骸', theme: 'mech' },
-  { name: 'MOSS VAULT',    kana: 'モス・ヴォールト',     jp: '苔の穹窿',   theme: 'moss' },
-  { name: 'AURIC NAVE',    kana: 'オーリック・ネイヴ',   jp: '黄金の身廊', theme: 'gold' },
-  { name: 'OBSIDIAN KEEP', kana: 'オブシディアン・キープ', jp: '黒曜の砦', theme: 'obsid' },
-  { name: 'ZENITH THRONE', kana: 'ゼニス・スローン',     jp: '天頂の玉座', theme: 'zenith' },
+  { name: 'ASHEN SHOAL',   kana: 'アッシェン・ショール', jp: '灰の浅瀬', yomi: '{灰|はい}の{浅瀬|あさせ}',   theme: 'ash' },
+  { name: 'RIME ATOLL',    kana: 'ライム・アトール',     jp: '霜の環礁', yomi: '{霜|しも}の{環礁|かんしょう}',   theme: 'ice' },
+  { name: 'CINDER STEPS',  kana: 'シンダー・ステップス', jp: '燠の段丘', yomi: '{燠|おき}の{段丘|だんきゅう}',   theme: 'ember' },
+  { name: 'GEARWRACK',     kana: 'ギアラック',           jp: '歯車の残骸', yomi: '{歯車|はぐるま}の{残骸|ざんがい}', theme: 'mech' },
+  { name: 'MOSS VAULT',    kana: 'モス・ヴォールト',     jp: '苔の穹窿', yomi: '{苔|こけ}の{穹窿|きゅうりゅう}',   theme: 'moss' },
+  { name: 'AURIC NAVE',    kana: 'オーリック・ネイヴ',   jp: '黄金の身廊', yomi: '{黄金|おうごん}の{身廊|しんろう}', theme: 'gold' },
+  { name: 'OBSIDIAN KEEP', kana: 'オブシディアン・キープ', jp: '黒曜の砦', yomi: '{黒曜|こくよう}の{砦|とりで}', theme: 'obsid' },
+  { name: 'ZENITH THRONE', kana: 'ゼニス・スローン',     jp: '天頂の玉座', yomi: '{天頂|てんちょう}の{玉座|ぎょくざ}', theme: 'zenith' },
 ]);
 
 // 見た目の色（2D・3D 共通）。敵弾は背景のどの色とも違う明るい桃色＋白い芯にそろえる

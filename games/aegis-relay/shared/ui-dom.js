@@ -25,7 +25,7 @@ export function computeLayout(w, h) {
 export function goalText(g) {
   const p = g.player, chain = Object.values(g.chains).find((c) => c.state === 'run'), twin = Object.values(g.twins).find((t) => !t.resolved);
   const core = [...g.ground.values()].some((o) => o.type === 'core' && !o.dead && o.y > -30 && o.y < FIELD.H);
-  return g.phase === 'clear' ? 'やったね！ つぎの エリアへ' : chain ? `パネルを つづけて こわそう（${chain.count}/8）` : twin ? 'ジェミニが くっつく前に 両方 こわそう' : g.partner ? (g.flags.easy ? 'ARC が くるよ。まって 合体しよう！' : 'ARC に さわって 合体しよう！') : core ? 'エリアコアを こわそう！' : p.docked ? 'ARC と いっしょ！ エリアコアを めざそう' : '金色の 格納庫を こわして ARC を たすけよう';
+  return g.phase === 'clear' ? 'やったね！ つぎの エリアへ' : chain ? `パネルを つづけて こわそう（${chain.count}/8）` : twin ? 'ジェミニが くっつく まえに りょうほう こわそう' : g.partner ? (g.flags.easy ? 'ARC が くるよ。まって がったいしよう！' : 'ARC に さわって がったいしよう！') : core ? 'エリアコアを こわそう！' : p.docked ? 'ARC と いっしょ！ エリアコアを めざそう' : 'きんいろの かくのうこを こわして ARC を たすけよう';
 }
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -106,7 +106,7 @@ export function createDomUI(root, app, opts = {}) {
       const lit = g.loop > 0 ? AREAS.length : g.area, box = document.querySelector('[data-k="lights"]');
       if (box && box.dataset.n !== String(lit)) { const old = +(box.dataset.n ?? lit); box.dataset.n = lit; [...box.children].forEach((el, i) => { el.className = i < lit ? (i >= old ? 'on pop' : 'on') : ''; }); }
     }
-    if (hudMode === 'side') { put('area', `${g.area + 1} / ${AREAS.length}　LOOP ${g.loop + 1}`, true); put('areaName', AREAS[g.area].jp); put('relay', p.docked ? '合体中 ×3' : '単機', true); put('bonus', bonus, true); if (H.arcPic) H.arcPic.classList.toggle('off', !p.docked && !g.partner); }
+    if (hudMode === 'side') { put('area', `${g.area + 1} / ${AREAS.length}　LOOP ${g.loop + 1}`, true); put('areaName', rubyHtml(AREAS[g.area].yomi, esc), false, true); put('relay', p.docked ? '<ruby>合体中<rt>がったいちゅう</rt></ruby> ×3' : '<ruby>単機<rt>たんき</rt></ruby>', true, true); /* 漢字にはふりがな */ put('bonus', bonus, true); if (H.arcPic) H.arcPic.classList.toggle('off', !p.docked && !g.partner); }
     else { put('area', `AREA ${g.area + 1}・LOOP ${g.loop + 1}`); put('relay', p.docked ? '×3' : '—', true); put('bonus', bonus, true); }
     H.relay.classList.toggle('off', !p.docked);
     put('lives', nLives ? '<i></i>'.repeat(nLives) : '<span class="lab">—</span>', true, true);
@@ -151,6 +151,10 @@ export function createDomUI(root, app, opts = {}) {
     const hint = s === 'title' ? `<div class="hint">${opts.titleHint || '↑↓ で選び Enter / Z / A ボタンで決定'}</div>` : '';
     menuEl.innerHTML = head + `<ul>${items}</ul>` + hint;
     const sel = menuEl.querySelector('li.sel'); if (sel && s === 'settings') sel.scrollIntoView({ block: 'nearest' });
+    if (s === 'settings') { // 項目が入りきらない画面（スマホ縦）では「下に つづく」の目印を出す。いちばん下まで送ると消える
+      const ul = menuEl.querySelector('ul'), more = document.createElement('div'); more.className = 'more'; more.textContent = '▼ 下に つづく（指で おくる）'; menuEl.appendChild(more);
+      const upd = () => { more.style.display = ul.scrollHeight - ul.clientHeight - ul.scrollTop > 4 ? '' : 'none'; }; ul.addEventListener('scroll', upd, { passive: true }); upd();
+    }
   }
   menuEl.addEventListener('pointerup', (e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return; // 右クリック（ポーズ）でメニューを選ばない
@@ -175,7 +179,7 @@ export function createDomUI(root, app, opts = {}) {
   function bannerUpdate() {
     const f = app.flash;
     if (!f || app.screen !== 'play') { banner.style.opacity = 0; return; }
-    if (shown._bt !== f.text) { shown._bt = f.text; banner.querySelector('.t').textContent = f.text; banner.querySelector('.s').textContent = f.sub || ''; banner.querySelector('.n').innerHTML = f.note ? rubyHtml(f.note, esc) : ''; }
+    if (shown._bt !== f.text) { shown._bt = f.text; banner.querySelector('.t').textContent = f.text; banner.querySelector('.s').innerHTML = rubyHtml(f.sub || '', esc); banner.querySelector('.n').innerHTML = f.note ? rubyHtml(f.note, esc) : ''; }
     // 入り: 0.3 秒で広がりながら現れる（ease-out）、出: 0.35 秒で上へ抜ける
     const tin = Math.min(1, f.t / 18), tout = Math.max(0, Math.min(1, (f.ticks - f.t) / 21));
     const ein = 1 - (1 - tin) ** 3, eout = tout * tout * (3 - 2 * tout);

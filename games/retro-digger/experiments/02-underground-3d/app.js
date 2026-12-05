@@ -395,6 +395,63 @@ const bannerCanvas = document.createElement('canvas'); bannerCanvas.width = 1400
 const bannerTex = new THREE.CanvasTexture(bannerCanvas); bannerTex.colorSpace = THREE.SRGBColorSpace;
 const bannerMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.3), new THREE.MeshBasicMaterial({ map: bannerTex, transparent: true, depthTest: false }));
 bannerMesh.renderOrder = 41; bannerMesh.visible = false; scene.add(bannerMesh);
+
+// ---------- 気配（視野の外にいる近い敵を、画面の縁の赤い光で知らせる） ----------
+// 膨らませている敵の陰や背後から別の敵が来ても気づけるように。前方（見えている範囲）の敵には出さない
+const THREAT_R = T.cell * 2.6;
+const threatCv = document.createElement('canvas');
+Object.assign(threatCv.style, { position: 'fixed', inset: '0', width: '100%', height: '100%', pointerEvents: 'none', zIndex: '4' });
+document.body.appendChild(threatCv);
+const threatVR = document.createElement('canvas'); threatVR.width = threatVR.height = 512;
+const threatTex = new THREE.CanvasTexture(threatVR);
+const threatMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9), new THREE.MeshBasicMaterial({ map: threatTex, transparent: true, depthTest: false, depthWrite: false }));
+threatMesh.renderOrder = 40; threatMesh.position.set(0, 0, -0.55); threatMesh.visible = false; camera.add(threatMesh);
+let threatKey = '';
+function threatList() {
+  if (!g || mode !== 'play' || g.phase !== 'play' || g.player.dead) return [];
+  const head = new THREE.Vector3(); camera.getWorldPosition(head);
+  const d = new THREE.Vector3(); camera.getWorldDirection(d); const hy = Math.atan2(d.x, d.z);
+  const out = [];
+  for (const e of g.enemies) {
+    if (!e.alive || e.state === 'pop' || e.state === 'crushed' || e.state === 'inflated') continue;
+    const dist = Math.hypot(e.x - head.x, e.z - head.z); if (dist > THREAT_R) continue;
+    let a = Math.atan2(e.x - head.x, e.z - head.z) - hy; a = Math.atan2(Math.sin(a), Math.cos(a));
+    if (Math.abs(a) < 0.8) continue; // 見えている
+    out.push({ a: -a, k: Math.min(1, 1.25 - dist / THREAT_R), fire: e.type === 'fire' });
+  }
+  return out;
+}
+function drawThreat(c, W, H, list, t, rad) {
+  c.clearRect(0, 0, W, H);
+  for (const th of list) {
+    const pulse = 0.75 + 0.25 * Math.sin(t * 9);
+    const x = W / 2 + Math.sin(th.a) * W * rad, y = H / 2 - Math.cos(th.a) * H * rad, R = Math.min(W, H) * 0.42;
+    const gr = c.createRadialGradient(x, y, 0, x, y, R);
+    const col = th.fire ? '255,150,30' : '235,20,60';
+    gr.addColorStop(0, `rgba(${col},${Math.min(1, 1.15 * th.k * pulse).toFixed(3)})`); gr.addColorStop(0.55, `rgba(${col},${(0.45 * th.k * pulse).toFixed(3)})`); gr.addColorStop(1, `rgba(${col},0)`);
+    c.fillStyle = gr; c.beginPath(); c.arc(x, y, R, 0, 7); c.fill();
+    // 外向きの矢じり
+    c.save(); c.translate(W / 2 + Math.sin(th.a) * W * (rad - 0.05), H / 2 - Math.cos(th.a) * H * (rad - 0.05)); c.rotate(th.a);
+    c.fillStyle = `rgba(255,240,230,${(0.95 * th.k).toFixed(3)})`; const s = Math.min(W, H) * 0.036;
+    c.beginPath(); c.moveTo(0, -s * 1.2); c.lineTo(s, s * 0.4); c.lineTo(-s, s * 0.4); c.closePath(); c.fill(); c.restore();
+  }
+}
+function updateThreat(t) {
+  const list = threatList(); const xr = inXR();
+  const key = list.map((x) => x.a.toFixed(2) + x.k.toFixed(2)).join('|');
+  if (xr) {
+    threatCv.style.display = 'none';
+    threatMesh.visible = list.length > 0;
+    if (list.length) { drawThreat(threatVR.getContext('2d'), 512, 512, list, t, 0.42); threatTex.needsUpdate = true; }
+  } else {
+    threatMesh.visible = false; threatCv.style.display = '';
+    const W = Math.round(innerWidth / 2), H = Math.round(innerHeight / 2);
+    if (threatCv.width !== W || threatCv.height !== H) { threatCv.width = W; threatCv.height = H; }
+    if (list.length || threatKey) drawThreat(threatCv.getContext('2d'), W, H, list, t, 0.47);
+  }
+  threatKey = list.length ? key : '';
+}
+window.__threats = threatList;
 function placeInFront(mesh, dist, dy) {
   const p = new THREE.Vector3(); camera.getWorldPosition(p); const d = new THREE.Vector3(); camera.getWorldDirection(d); d.y = 0; d.normalize();
   mesh.position.copy(p).addScaledVector(d, dist); mesh.position.y = p.y + dy; mesh.lookAt(p.x, mesh.position.y, p.z);
@@ -529,7 +586,8 @@ renderer.setAnimationLoop((now, frame) => {
       else if (g.phase === 'over') { g.phase = 'overShown'; setTimeout(gameOver, 1800); }
     }
     updateHud();
-  } else audio.music.setWalking(false);
+    updateThreat(simT);
+  } else { audio.music.setWalking(false); if (threatKey || threatMesh.visible) { threatKey = ''; threatMesh.visible = false; threatCv.getContext('2d').clearRect(0, 0, threatCv.width, threatCv.height); } }
   // 視点
   if (!xr && g) { rig.position.set(g.player.x, 0, g.player.z); rig.rotation.set(0, 0, 0); camera.position.set(0, T.eye, 0); camera.rotation.set(pitch, yaw, 0, 'YXZ'); }
   if (!xr && !g) { rig.position.set(0, 0, 0); }

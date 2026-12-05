@@ -225,7 +225,7 @@ export function createApp({ input, audio, variant, hooks = {} }) {
             else if (e.t === 'twinBreak' || e.t === 'chainBonus' || e.t === 'sigil') hitstop = Math.max(hitstop, 0.06);
           }
           const ending = e.t === 'areaStart' && g.loop > 0 && e.area === 0; // 8 エリアを全部クリアして 次の周へ入ったところ = おはなしの結末
-          if (e.t === 'areaStart') app.banner(`AREA ${e.area + 1}${g.loop ? '  —  LOOP ' + (g.loop + 1) : ''}`, `${AREAS[e.area].name}　${AREAS[e.area].jp}`, ending ? 300 : g.loop ? 150 : 230, ending ? ENDING : g.loop ? '' : STORY[e.area] || '');
+          if (e.t === 'areaStart') app.banner(`AREA ${e.area + 1}${g.loop ? '  —  LOOP ' + (g.loop + 1) : ''}`, `${AREAS[e.area].name}　${AREAS[e.area].yomi}`, ending ? 300 : g.loop ? 150 : 230, ending ? ENDING : g.loop ? '' : STORY[e.area] || '');
           if (e.t === 'areaStart' && ending) { app.say('そらが あかるくなったよ！ ありがとう！', 'player', 240); audio.se('arcYay', { x: g.player.x }); }
           if (e.t === 'loop') app.banner(`LOOP ${e.loop + 1}`, '周回達成 — 敵が速くなる', 150);
           if (e.t === 'guard') { app.banner('ARC が まもった！', 'もういちど ARC を たすけよう', 110); app.say('あぶない！ まもるよ！', 'player', 100); }

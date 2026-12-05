@@ -97,6 +97,8 @@ export class Hazards {
     // 鳥: 進路の予告（鳴き声・壁に落ちる影の帯）→ 横切る
     if (hz.birds > 0) {
       this.birdT -= dt;
+      /* 地面や「ひとやすみ」の出っ張りに立っている間は鳥を出さない（下へ逃げられず、安全なはずの場所で当たってしまうため）。離れたらすぐ数え直す */
+      if (this.birdT <= 0 && player.grounded) this.birdT = 1.0;
       if (this.birdT <= 0) {
         this.birdT = (HZ.birdBase / hz.birds) * d.interval * this.rng.range(0.7, 1.3);
         const dir = this.rng.chance(0.5) ? 1 : -1;

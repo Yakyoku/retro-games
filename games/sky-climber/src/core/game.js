@@ -46,7 +46,7 @@ export class Game {
   // 障害・得点が見る「プレイヤー」
   player() {
     const c = this.climber;
-    return { body: c.body, hands: { L: { x: c.hands.L.x, y: c.hands.L.y, held: c.hands.L.hold != null, hold: c.hands.L.hold },
+    return { body: c.body, grounded: !!c.grounded?.(), hands: { L: { x: c.hands.L.x, y: c.hands.L.y, held: c.hands.L.hold != null, hold: c.hands.L.hold },
       R: { x: c.hands.R.x, y: c.hands.R.y, held: c.hands.R.hold != null, hold: c.hands.R.hold } } };
   }
   setState(s) { this.state = s; this.stateT = 0; }

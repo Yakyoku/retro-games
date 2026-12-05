@@ -516,7 +516,7 @@ class App {
     { const c = g.climber, top = Math.max(c.hands.L.y, c.hands.R.y);
       for (const bd of g.hz.birds) { if (bd.phase !== 'warn' && (bd.x - c.body.x) * bd.dir > 0.6) continue;
         const v = new THREE.Vector3(c.body.x, bd.y, 0.4).project(cam), y = Math.max(96, Math.min(innerHeight - 96, (-v.y * 0.5 + 0.5) * innerHeight));
-        const safe = bd.y - top > 0.6 || (by - 0.7) - bd.y > 0.7, down = bd.y - by > 0.45, fromL = bd.dir > 0;
+        const safe = (bd.y - top > 0.62 && bd.y - (by + 0.15) > 0.7) || (by - 0.7) - bd.y > 0.7, down = bd.y - by > 0.45 && !c.grounded(), fromL = bd.dir > 0;
         const msg = safe ? 'そのまま！' : down ? '下へよけよう ▼' : '上へよけよう ▲';
         out.push(`<i class="bird ${fromL ? 'fl' : 'fr'}${safe ? ' ok' : ''}" style="top:${Math.round(y)}px">${fromL ? '▶ ' : ''}カモメ！ ${msg}${fromL ? '' : ' ◀'}</i>`); } }
     const html = out.join(''); if (html !== this._hzHtml) { el.innerHTML = html; this._hzHtml = html; }

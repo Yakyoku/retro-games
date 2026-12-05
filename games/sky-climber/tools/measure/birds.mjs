@@ -17,7 +17,7 @@ for (const diff of ['beginner', 'standard', 'challenge']) for (const strat of ['
       else if (!bd || strat === 'keep') inp = bot();
       else if (strat === 'stop') inp = { L: null, R: null };
       else if (strat === 'down') inp = move(c, DOWN, st);
-      else { const top = Math.max(c.hands.L.y, c.hands.R.y), safeBelow = bd.y - top > 0.6, safeAbove = (c.body.y - 0.7) - bd.y > 0.7;
+      else { const top = Math.max(c.hands.L.y, c.hands.R.y), safeBelow = bd.y - top > 0.62 && bd.y - (c.body.y + 0.15) > 0.7, safeAbove = (c.body.y - 0.7) - bd.y > 0.7;
         inp = safeBelow || safeAbove ? { L: null, R: null } : move(c, bd.y - c.body.y > 0.45 ? DOWN : UP, st); }
       g.step({ classic: inp });
       for (const e of g.takeEvents()) { if (e.type === 'birdWarn') { birds++; gap.push(+(e.y - c.body.y).toFixed(2)); } if (e.type === 'hit') { if (e.kind === 'bird') hits++; else other++; } }

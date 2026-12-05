@@ -446,6 +446,9 @@ games/bio-hshooter/
 - 2026-12-06 02:22 自走 97 回目（ステージ構成・難易度 9 のまま、変更なし）: 第 4 面 scroll 20 台のミスは bulwark（stopX 25）の扇（約 8u/s）と床の nodule の狙い弾の十字砲火（scratchpad who74.mjs 3 20 30）。案（30 回通し only=4、基準 1.6）: nodule 54 を quiet 1.6・62 へ 1.3（種 60 個で 1.5→1.4）・bulwark stopX 27.5 は 1.9・coilworm 178 に spd 6 は 1.5。差はぶれの範囲なのですべて戻した
 - 2026-12-06 02:24 自走 98 回目（操作感・手触り 9 のまま、測定のみ）: scratchpad xrlat.mjs（xr80.mjs の入場・トリガー開始のあと、__xrd.controllers.left.updateAxes('thumbstick', 0, ±1) を送り、session.requestAnimationFrame ごとに world.player.obj.position.y を読む）→ 6 回とも最初の XR フレームで動く（SwiftShader は 1 フレーム 5〜6 tick 進むので移動量は大きい）
 - 2026-12-06 02:34 自走 99 回目（ステージ構成・難易度 9 のまま）: enemies.js stilter の 2 か所の発射を fireOK → turretOK（自機より 1u 以上前）。原因は scratchpad who74.mjs 3 108 122（stilter (4,4) が自機 (8,11) の後ろ下から上へ 3 方向 6.5）。30 回通し 1.1 / 1.6 / 1.8 / 1.5→1.1。4 面が最難でなくなった
+- 2026-12-06 02:47 自走 100 回目（ステージ構成・難易度 9 のまま）: 第 4 面 bspd 1.07→1.12、sp(132 bulwark y9 stopX 26)・sp(144 thistle y9 fuse 190)。案（30 回通し only=4、基準 1.1）: 中盤の追加だけ 1.2・skimmer も 1.1・bspd 1.12 は 1.5・1.17 は 1.5（入ってすぐに山）。採用の組み合わせは種 60 個で 1.5、全面 30 回通し 1.1 / 1.6 / 1.8 / 1.4
+- 2026-12-06 02:48 自走 101 回目（ステージ構成・難易度 9 のまま）: enemies.js cannon の init に e.minD = e.minD || 6.5（fireOK の距離。既定 4）。原因は scratchpad who74.mjs 2 118 132（自機 (6〜8, 8〜9) に (11〜12, 5) の艦砲が 8.5u/s の 3 連射）。30 回通し（only=3）1.8→1.3、scroll 120 台 16→6
+- 2026-12-06 03:01 自走 102 回目（ステージ構成・難易度 9 のまま）: enemies.js spore の追尾を e.t 20〜200 tick だけに（以前は寿命 600 tick まで）。原因は scratchpad who74.mjs 0 118 132。案: 第 1 面 hookjaw 152→178 は 1.2（山 11）。30 回通し 0.7 / 1.4 / 1.3 / 1.5
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

@@ -174,7 +174,7 @@ const s3 = {
 // ---------------------------------------------------------------- 第 4 面
 const shard = (x, y, w, h) => ({ x, y, w, h, kind: 'crystal' });
 const s4 = {
-  press: 1.8, bspd: 1.07, id: 4, name: 'HEART OF THE BLOOM', ja: '花芯', music: 'stage4', speed: 2.2, bossStop: 244, checkpoints: [0, 82, 164, 232],
+  press: 1.8, bspd: 1.12, /* 自走 100: 1.07→1.12 */ id: 4, name: 'HEART OF THE BLOOM', ja: '花芯', music: 'stage4', speed: 2.2, bossStop: 244, checkpoints: [0, 82, 164, 232],
   recover: ['M', 'S'],
   // 花芯: 毒の紫と死の緑、全体が心臓のように脈打つ
   palette: { sky: 0x020004, fog: 0x0b0314, metal: 0x4a3c62, flesh: 0x1a0826, glow: 0xc23cff, accent: 0x5cff8e, toxic: 0xd04cff, nebula: [0x22053a, 0x053626], quake: 1 },
@@ -208,6 +208,7 @@ const s4 = {
     sp(130, 'nodule', { on: 'floor' }), sp(138, 'nodule', { on: 'floor' }), sp(146, 'nodule', { on: 'ceil' }),
     sp(152, 'skimmer', { top: true, n: 3, gap: 18 }),
     sp(212, 'skimmer', { top: false, n: 3, gap: 18 }), sp(222, 'hookjaw', { fromLeft: true, n: 2, gap: 26 }), /* 自走 72: 最終面の後半（scroll 180〜240）はミスがほぼ 0 → 下からの急降下と背後からの鉤で締める（弾は増やさない） */
+    sp(132, 'bulwark', { y: 9, stopX: 26 }), sp(144, 'thistle', { y: 9, fuse: 190 }), // 自走 100: スティルターの背後撃ちをやめて最終面が易しくなった分、前から来る圧を中盤へ
     sp(162, 'lantern', { y: 9, drop: 'M' }),
     sp(168, 'bulwark', { y: 6, stopX: 24 }), sp(170, 'bulwark', { y: 12, stopX: 26 }),
     sp(178, 'coilworm', { y: 9 }),

@@ -111,7 +111,7 @@ export const ENEMY = {
     init(e) { e.vx = -4; e.vy = 0; },
     update(e, s) {
       const p = s.player;
-      if (e.t > 20) { const a = Math.atan2(p.y - e.y, p.x - e.x); e.vx += Math.cos(a) * 0.12; e.vy += Math.sin(a) * 0.12; }
+      /* 自走 102: 追うのは 3.3 秒まで（以後はその向きへ流れる）。10 秒追い続け、第 1 面 scroll 120 台で孵化体の子・フックジョーと重なりミスの山 */ if (e.t > 20 && e.t < 200) { const a = Math.atan2(p.y - e.y, p.x - e.x); e.vx += Math.cos(a) * 0.12; e.vy += Math.sin(a) * 0.12; }
       const v = Math.hypot(e.vx, e.vy), m = 6.5; if (v > m) { e.vx *= m / v; e.vy *= m / v; }
       e.x += e.vx * DT; e.y += e.vy * DT;
       if (e.t > 600) e.dead = true;
@@ -222,7 +222,7 @@ export const ENEMY = {
   // キャノン: 艦の砲塔。砲身を回して 3 連射
   cannon: {
     name: 'HULL CANNON', ja: '艦砲', hp: 14, r: 0.9, score: 700, anchored: true, color: 'w',
-    init(e, s, sp) { e.cd = 60 + Math.floor(rand(s) * 50); e.ang = Math.PI; e.burst = 0; e.flip = sp.flip ?? e.flip; },
+    init(e, s, sp) { e.cd = 60 + Math.floor(rand(s) * 50); e.ang = Math.PI; e.burst = 0; e.flip = sp.flip ?? e.flip; e.minD = e.minD || 6.5; /* 自走 101: 速い 3 連射（8.5）を 4〜6u から撃たれ第 3 面 scroll 120 台のミスの山 */ },
     update(e, s) {
       const a = aimAngle(s, e.x, e.y);
       e.ang += Math.atan2(Math.sin(a - e.ang), Math.cos(a - e.ang)) * 0.08;

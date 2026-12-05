@@ -348,6 +348,7 @@ export class Renderer2D {
         const fs = Math.abs(this.kf) < 0.2 ? 0.2 : Math.abs(this.kf);
         this.at(ctx, x, y, Math.sign(this.kf) || p.face); ctx.scale(sx * fs, sy); drawKnight(ctx, p, time, { weapon: g.weapon, time, ...fx });
       }
+      this.knightEmote(ctx, fx.pose.mood, x, y + (p.state === 'crouch' ? 1.5 : 2.15));
     }
     // 弾
     for (const s of g.shots) {
@@ -733,6 +734,29 @@ export class Renderer2D {
     ctx.drawImage(this.rimCv, sx - T * 0.05, sy - T * 0.05);
     ctx.drawImage(this.bossCv, sx, sy);
     ctx.restore();
+  }
+  // ---------------------------------------------------------------- 表情の吹き出し
+  // 通常の倍率では顔が数ドットなので、表情が変わった瞬間だけ頭上に大きな記号を弾ませて出す（0.9 秒）
+  knightEmote(ctx, mood, x, y) {
+    const MARK = { panic: { t: '!!', c: '#ff6a5a', sweat: true }, win: { t: '♪', c: '#ffd860', star: true }, hurt: { t: '✕', c: '#ffb0a0' } };
+    if (mood !== this.lastMood) { if (MARK[mood]) this.emote = { mood, t: 0 }; this.lastMood = mood; }
+    const e = this.emote; if (!e) return;
+    e.t += this.lastDt || 1 / 60; const m = MARK[e.mood], dur = e.mood === 'win' ? 2.4 : 1.1;
+    if (e.t > dur) { this.emote = null; return; }
+    const pop = e.t < 0.12 ? e.t / 0.12 * 1.25 : e.t < 0.2 ? 1.25 - (e.t - 0.12) / 0.08 * 0.25 : 1, fade = Math.min(1, (dur - e.t) / 0.2);
+    this.at(ctx, x + 0.45, y + 0.15 + Math.sin(e.t * 6) * 0.04); ctx.scale(pop * 1.45, -pop * 1.45); ctx.globalAlpha = fade;
+    // 吹き出し（角丸の板＋しっぽ）
+    ctx.beginPath(); ctx.moveTo(-0.32, -0.26); ctx.lineTo(0.32, -0.26); ctx.quadraticCurveTo(0.42, -0.26, 0.42, -0.16); ctx.lineTo(0.42, 0.12); ctx.quadraticCurveTo(0.42, 0.22, 0.32, 0.22);
+    ctx.lineTo(-0.1, 0.22); ctx.lineTo(-0.28, 0.4); ctx.lineTo(-0.2, 0.22); ctx.lineTo(-0.32, 0.22); ctx.quadraticCurveTo(-0.42, 0.22, -0.42, 0.12); ctx.lineTo(-0.42, -0.16); ctx.quadraticCurveTo(-0.42, -0.26, -0.32, -0.26); ctx.closePath();
+    ctx.fillStyle = 'rgba(14,12,26,0.88)'; ctx.fill(); ctx.strokeStyle = m.c; ctx.lineWidth = 0.05; ctx.stroke();
+    // 記号は文字ではなく太い図形で描く（低解像度のドット表示でもつぶれない）
+    ctx.fillStyle = m.c; ctx.strokeStyle = m.c; ctx.lineCap = 'round';
+    if (e.mood === 'panic') for (const ox of [-0.17, 0.0]) { ctx.fillRect(ox - 0.045, -0.2, 0.09, 0.26); ctx.fillRect(ox - 0.045, 0.1, 0.09, 0.08); }
+    else if (e.mood === 'hurt') { ctx.lineWidth = 0.1; ctx.beginPath(); ctx.moveTo(-0.16, -0.16); ctx.lineTo(0.16, 0.14); ctx.moveTo(0.16, -0.16); ctx.lineTo(-0.16, 0.14); ctx.stroke(); }
+    else { ctx.beginPath(); ctx.ellipse(-0.07, 0.1, 0.1, 0.075, -0.3, 0, Math.PI * 2); ctx.fill(); ctx.fillRect(0.0, -0.2, 0.05, 0.3); ctx.beginPath(); ctx.moveTo(0.05, -0.2); ctx.quadraticCurveTo(0.2, -0.12, 0.17, 0.02); ctx.lineTo(0.13, 0.0); ctx.quadraticCurveTo(0.14, -0.08, 0.05, -0.11); ctx.fill(); }
+    if (m.sweat) { ctx.beginPath(); ctx.moveTo(0.25, -0.18); ctx.quadraticCurveTo(0.36, 0.04, 0.25, 0.08); ctx.quadraticCurveTo(0.14, 0.04, 0.25, -0.18); ctx.fillStyle = '#9ad8ff'; ctx.fill(); }
+    if (m.star) for (let i = 0; i < 3; i++) { const a = e.t * 3 + i * 2.1; ctx.fillStyle = '#fff2b0'; ctx.fillRect(Math.cos(a) * 0.55 - 0.03, Math.sin(a) * 0.4 - 0.03, 0.06, 0.06); }
+    ctx.globalAlpha = 1;
   }
   // ---------------------------------------------------------------- 騎士の補間・マント・羽根
   knightFX(g, p, x, y) {

@@ -421,7 +421,7 @@ class App {
         case 'birdFly': A.play('flap', { pos: { x: e.x, y: e.y, z: 0.4 } }); break;
         case 'zoneWarn': A.play('buzz', { pos: { x: e.x, y: e.y, z: 0.2 }, warn: true }); break;
         case 'zoneOn': A.play('zap', { pos: { x: e.x, y: e.y, z: 0.2 } }); break;
-        case 'hit': this.world.climber?.impulse('hit', e.side || 'R'); A.play('hit'); A.play(e.kind === 'bird' ? 'wa' : 'itte', { minGap: 0.3 }); this.sinceHit = 0; if (e.side) this.haptic(e.side, 1, 120); this.world.burst(e.x, e.y, e.kind === 'neon' ? 'spark' : 'glass'); if (!this.vr) this.pad.rumble(120, 0.8); break;
+        case 'hit': this.hitFx(g, e); this.world.climber?.impulse('hit', e.side || 'R'); A.play('hit'); A.play(e.kind === 'bird' ? 'wa' : 'itte', { minGap: 0.3 }); this.sinceHit = 0; if (e.side) this.haptic(e.side, 1, 120); this.world.burst(e.x, e.y, e.kind === 'neon' ? 'spark' : 'glass'); if (!this.vr) this.pad.rumble(120, 0.8); break;
         case 'combo': A.play('combo', { n: e.n }); this.popCombo(e); break;
         case 'grace': A.play('grace'); break;
         case 'fall': A.tapeStop(); A.play('fall'); A.play('are', { minGap: 0.5 }); if (!this.vr) this.pad.rumble(300, 1); this.haptic('L', 0.6, 200); this.haptic('R', 0.6, 200); break;
@@ -450,6 +450,15 @@ class App {
   grabFx(g, e) { if (this.vr || this.attract === g) return; const h = g.b.holds[e.hold]; if (!h) return; (this.pulses = this.pulses || []).push({ x: h.x, y: h.y, side: e.side, t0: performance.now() }); if (this.pulses.length > 6) this.pulses.shift(); this.world.camKickY = 0.035; }
   /* 倒した向きに届く所がないとき: その向きに赤い輪を小さく出し、低い音で知らせる（無反応に見えないように） */
   noReachFx(g, e) { if (this.vr || this.attract === g) return; const h = g.climber.hands[e.side], l = Math.hypot(e.dx, e.dy) || 1; (this.pulses = this.pulses || []).push({ x: h.x + e.dx / l * 0.3, y: h.y + e.dy / l * 0.3, side: 'X', t0: performance.now() }); if (this.pulses.length > 6) this.pulses.shift(); this.audio.play('uiBack', { gain: 0.35, minGap: 0.25 }); }
+  /* 当たった原因を知らせる: 何が・どちらから・どこに当たったかを短い文と、その向きの画面のふちの赤い光で（次によけられるように） */
+  hitFx(g, e) { if (this.vr || this.attract === g) return; const b = g.climber.body, dx = e.x - b.x, dy = e.y - b.y;
+    const what = { drop: '落下物', bird: 'カモメ', gondola: 'ゴンドラ', crane: '鉄骨', neon: 'ネオンの火花' }[e.kind] || '障害物';
+    const bird = e.kind === 'bird' ? g.hz.birds.filter((q) => q.phase === 'fly').sort((p, q) => Math.abs(p.x - e.x) - Math.abs(q.x - e.x))[0] : null;   /* カモメは飛んでいる向きから */
+    const from = e.kind === 'drop' ? 'up' : bird ? (bird.dir > 0 ? 'left' : 'right') : e.kind === 'bird' || e.kind === 'gondola' || e.kind === 'crane' ? (dx < 0 ? 'left' : 'right') : Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : dy > 0 ? 'up' : 'down';
+    const where = e.target === 'L' ? '左手' : e.target === 'R' ? '右手' : '体';
+    const el = $('#hit-pop'); el.textContent = `${{ up: '▲ 上から', left: '◀ 左から', right: '右から ▶', down: '▼ 下から' }[from]}の${what}が${where}に！`;
+    el.dataset.from = from; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+    const ed = $('#hit-edge'); ed.dataset.from = from; ed.classList.remove('show'); void ed.offsetWidth; ed.classList.add('show'); }
   pulseAge(p) { return (performance.now() - p.t0) / 1000; }
   popCombo(e) { const el = $('#combo-pop'); el.textContent = `コンボ ×${e.n}  +${e.pts}`; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }
   // 上から来る落下物の目印: その列の画面上の位置に「▼ 上から！」を出す（投げる住人が画面の外でも気づける）

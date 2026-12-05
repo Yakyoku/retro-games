@@ -13,12 +13,12 @@ for (const react of [0.3, 0.6]) for (const diff of ['beginner', 'standard', 'cha
         if (!threat(c, mode.x)) { if (!mode.done) { mode.done = true; tt.push((n - mode.n0) / 60); } }
         else if (!c.hands.L.reach && !c.hands.R.reach) { const can = (dir) => ['L', 'R'].some((s) => [[dir, 0], [dir, 0.5], [dir, -0.5], [dir, 1], [dir, -1]].some((d) => c.findTarget(s, d[0], d[1]))); if (!can(mode.dir) && can(-mode.dir) && !mode.flipped) { mode.dir = -mode.dir; mode.flipped = true; } const dir = mode.dir, lead = dir < 0 ? 'L' : 'R', trail = dir < 0 ? 'R' : 'L';
           const s0 = (dir * (c.hands[lead].x - c.hands[trail].x) > 0.5) ? trail : lead;
-          out: for (const s of [s0, s0 === 'L' ? 'R' : 'L']) for (const d of [{ x: dir, y: 0 }, { x: dir, y: 0.5 }, { x: dir, y: -0.5 }, { x: dir, y: 1 }, { x: dir, y: -1 }]) if (c.findTarget(s, d.x, d.y)) { inp[s] = d; break out; } } }
+          out: for (const s of [s0, s0 === 'L' ? 'R' : 'L']) for (const d of [{ x: dir, y: 0 }, { x: dir, y: 0.5 }, { x: dir, y: -0.5 }, { x: dir, y: 1 }, { x: dir, y: -1 }]) if (c.findTarget(s, d.x, d.y)) { inp[s] = d; mode.moves++; break out; } if (!inp.L && !inp.R) mode.idle++; } else if (mode && !mode.done) mode.rt++; }
       else if (mode) inp = { L: null, R: null };
       g.step({ classic: inp });
       for (const e of g.takeEvents()) {
-        if (e.type === 'dropWarn' && g.state === 'play') { const th = threat(c, e.x); watch.set(e.id, th); if (th) { T++; if (!mode) mode = { dir: c.body.x - e.x >= 0 ? 1 : -1, x: e.x, n0: n, nGo: n + Math.round(react * 60), id: e.id }; } else safe++; }
-        if (e.type === 'dropBreak') { if (watch.get(e.id)) { if (e.onHit) { hitT++; const k = !mode || mode.id !== e.id ? 'unhandled' : mode.done ? 'afterDone' : n < mode.nGo ? 'beforeReact' : 'moving'; cls[k] = (cls[k] || 0) + 1; } } watch.delete(e.id); if (mode && mode.id === e.id) { if (threat(c, mode.x)) stuck++; mode = null; } }
+        if (e.type === 'dropWarn' && g.state === 'play') { const th = threat(c, e.x); watch.set(e.id, th); if (th) { T++; if (!mode) mode = { b0: c.body.x, l0: c.hands.L.x, r0: c.hands.R.x, moves: 0, idle: 0, rt: 0, dir: c.body.x - e.x >= 0 ? 1 : -1, x: e.x, n0: n, nGo: n + Math.round(react * 60), id: e.id }; } else safe++; }
+        if (e.type === 'dropBreak') { if (watch.get(e.id)) { if (e.onHit) { hitT++; const k = !mode || mode.id !== e.id ? 'unhandled' : mode.done ? 'afterDone' : n < mode.nGo ? 'beforeReact' : 'moving'; if (k === 'moving' && process.env.DETAIL && diff === 'standard' && react === 0.3) console.log(id, seed, 'drop x', mode.x.toFixed(2), 'body', mode.b0.toFixed(2), '→', c.body.x.toFixed(2), 'L', mode.l0.toFixed(2), '→', c.hands.L.x.toFixed(2), 'R', mode.r0.toFixed(2), '→', c.hands.R.x.toFixed(2), 'dir', mode.dir, 'flip', !!mode.flipped, 'moves', mode.moves, 'idleTicks', mode.idle, 'reachTicks', mode.rt, 'bodyLag', (c.bodyTarget()?.x - c.body.x).toFixed(2), 't', ((n - mode.n0) / 60).toFixed(2)); cls[k] = (cls[k] || 0) + 1; } } watch.delete(e.id); if (mode && mode.id === e.id) { if (threat(c, mode.x)) stuck++; mode = null; } }
       }
     }
   }

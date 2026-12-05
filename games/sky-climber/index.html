@@ -134,6 +134,12 @@
   #hz-ind i.fall { background:#b3160a; } @keyframes hzp { from { transform:translateX(-50%) translateY(0); } to { transform:translateX(-50%) translateY(8px); } }
   #split-pop { position:absolute; left:50%; top:24%; transform:translateX(-50%); white-space:nowrap; font-weight:900; font-size:clamp(15px,1.7vw,22px); color:#14203a; background:#7be08a; border-radius:999px; padding:4px 16px 3px; opacity:0; box-shadow:0 4px 16px rgba(0,0,0,.4); pointer-events:none; }
   #split-pop.slow { background:#ffb35a; } #split-pop.show { animation:splitpop 2.6s ease forwards; } @keyframes splitpop { 0% { opacity:0; } 10% { opacity:1; } 80% { opacity:1; } 100% { opacity:0; } }
+  #hit-pop { position:absolute; left:50%; top:34%; transform:translateX(-50%); white-space:nowrap; font-weight:900; font-size:clamp(16px,1.9vw,24px); color:#fff; background:rgba(150,20,10,.92); border:2px solid #ffb4a6; border-radius:12px; padding:5px 16px 4px; opacity:0; box-shadow:0 6px 20px rgba(0,0,0,.45); pointer-events:none; }
+  #hit-pop.show { animation:hitpop 1.8s ease forwards; } @keyframes hitpop { 0% { opacity:0; transform:translateX(-50%) scale(1.25); } 12% { opacity:1; transform:translateX(-50%) scale(1); } 75% { opacity:1; } 100% { opacity:0; } }
+  #hit-edge { position:absolute; inset:0; opacity:0; pointer-events:none; }
+  #hit-edge[data-from=up] { background:linear-gradient(180deg, rgba(255,40,20,.7), rgba(255,40,20,0) 28%); } #hit-edge[data-from=down] { background:linear-gradient(0deg, rgba(255,40,20,.7), rgba(255,40,20,0) 28%); }
+  #hit-edge[data-from=left] { background:linear-gradient(90deg, rgba(255,40,20,.7), rgba(255,40,20,0) 24%); } #hit-edge[data-from=right] { background:linear-gradient(270deg, rgba(255,40,20,.7), rgba(255,40,20,0) 24%); }
+  #hit-edge.show { animation:hitedge .9s ease forwards; } @keyframes hitedge { 0% { opacity:1; } 100% { opacity:0; } }
   #combo-pop.show { animation:pop 1s ease forwards; } @keyframes pop { 0% { opacity:0; top:18%; } 20% { opacity:1; top:16%; } 100% { opacity:0; top:13%; } }
   .hint { position:absolute; left:50%; bottom:calc(14px + var(--sab)); transform:translateX(-50%); font-size:13px; color:#dbe6f3; background:rgba(6,12,24,.6); border-radius:99px; padding:6px 14px; white-space:nowrap; }
   body.touch .hint { display:none; }
@@ -242,6 +248,8 @@
   <div id="banner"><b></b><span></span></div>
   <div id="combo-pop"></div>
   <div id="split-pop"></div>
+  <div id="hit-edge"></div>
+  <div id="hit-pop"></div>
   <div id="hz-ind"></div>
   <div id="coach" hidden><i></i><b></b><span></span></div>
   <div class="hint"><b style="color:#6fc3ff">●左手の行き先</b> <b style="color:#ffab57">●右手の行き先</b>　｜　左手 W/A/S/D・右手 矢印　｜　ゲームパッド: 左右スティック　｜　Esc 一時停止</div>

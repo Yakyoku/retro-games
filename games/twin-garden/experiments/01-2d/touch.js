@@ -14,7 +14,7 @@ export class TouchSticks {
       <div class="tstick r" id="ts-r"><div class="knob"></div></div>
       <div class="tstick b" id="ts-b"><div class="knob"></div></div>
       <button class="tpause" id="ts-pause" aria-label="一時停止">Ⅱ</button>
-      <div class="thint" id="ts-hint"><span>左手で赤</span><span>右手で青</span></div>`);
+      <div class="thint" id="ts-hint"><span><i class="ring r"></i>左手で赤</span><span><i class="ring b"></i>右手で青</span></div>`);
     this.el = { r: root.querySelector('#ts-r'), b: root.querySelector('#ts-b') };
     this.pauseBtn = root.querySelector('#ts-pause');
     this.hint = root.querySelector('#ts-hint');

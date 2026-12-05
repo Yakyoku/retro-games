@@ -105,6 +105,7 @@ export class Renderer2D {
 
   render(g, alpha, dt) {
     this.t += dt;
+    this.lastDt = dt;
     const ctx = this.ctx, px = this.px;
     const theme = THEME[g ? g.def.theme : 'meadow'] || THEME.meadow;
     const key = `${this.cv.width}x${this.cv.height}:${g ? g.def.theme : 'meadow'}:${g ? (g.kind === 'bonus' ? 'b' : g.def.number) : 0}`;
@@ -355,7 +356,12 @@ export class Renderer2D {
     if (power) { const a = 0.4 + 0.25 * Math.sin(t * 12); ctx.fillStyle = `rgba(255,220,110,${a})`; ctx.beginPath(); ctx.arc(0, bob, 0.68, 0, TAU); ctx.fill(); }
     if (blink) ctx.globalAlpha = 0.35;
     ctx.translate(0, bob - 0.05);
-    ctx.rotate(sway);
+    // 進む向きへ少し傾き、止まると減衰で起き上がる（見た目だけの加減速。速さ・判定は変えない）
+    this.lean = this.lean || {};
+    const target = Math.max(-0.28, Math.min(0.28, vx * 3.2));
+    const cur = this.lean[shape] || 0, k = 1 - Math.exp(-(this.lastDt || 0.016) * 9);
+    const lean = (this.lean[shape] = cur + (target - cur) * k);
+    ctx.rotate(sway + lean);
     const sq = moving ? 0.06 : 0;
     ctx.scale(1 + sq, 1 - sq);
     const gr = ctx.createRadialGradient(-0.14, -0.16, 0.04, 0, 0, 0.5);

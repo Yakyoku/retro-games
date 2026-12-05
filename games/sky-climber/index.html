@@ -84,6 +84,16 @@
     .top-opts { gap:6px 14px; }
     .bld { padding:10px 12px; min-height:0; } .bld strong { font-size:17px; } .bld .d { font-size:12px; margin-top:2px; } .bld .no { font-size:40px; } .bld em { display:none; }
   }
+  /* とても低い画面（スマートフォンの横向き）: タイトルは「あそびかた」「設定」まで、ビル選択は 4 棟とも、スクロールなしで見えるように詰める */
+  @media (max-height:430px) {
+    .kana, .play-row .btn small, body.touch #vr-note { display:none; }
+    .logo { font-size:clamp(24px,9vh,34px); }
+    .top-main { gap:8px; max-width:100%; }
+    .top-opts { padding:6px 12px; }
+    .top-links { gap:6px; } .top-links a, .top-links button { padding:9px 10px; font-size:12px; }
+    .made { margin-top:10px; padding:8px 12px; font-size:12px; } .made small { font-size:11px; }
+  }
+  @media (max-height:430px) and (min-width:600px) { #scr-select #bld-list { grid-template-columns:repeat(4,1fr); gap:8px; } #bld-list .bld .d { display:none; } #bld-list .bld { padding:8px 10px; min-height:0; } #bld-list .bld strong { font-size:15px; } #bld-list .bld .no { font-size:30px; right:8px; top:2px; } #bld-list .bld .h { font-size:12px; } #bld-list .bld em { display:none; } #scr-select h2 { display:none; } #bdg-book { margin:0 0 2px; } }
   /* タッチ端末では、ゲームパッドとキーボードの説明を後ろに回してタッチの説明を先に */
   .only-touch { display:none; } body.touch .only-touch { display:revert; } body.touch .no-touch { display:none; }
   .grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:14px; }

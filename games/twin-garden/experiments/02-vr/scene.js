@@ -401,6 +401,8 @@ export class Renderer3D {
         const u = (t * 1.6) % 1; this.previewRing.position.set(pv.c.x - 12, 0.12, pv.c.y - 9); this.previewRing.scale.setScalar(0.3 + u * 0.45); this.previewRing.material.opacity = 1 - u;
       }
     }
+    // 練習 1 の盤上の案内（2D と同じ: 杭がまだなら杭を指す矢印、掛けたら横切る説明。ひらがなのみ）
+    this.updateLessonGuide(g, t);
     // 蛍・光の柱
     if (this.fireflies.visible) {
       for (let i = 0; i < 14; i++) {
@@ -460,6 +462,33 @@ export class Renderer3D {
     this.r.render(this.scene, camera || this.camera);
   }
 
+  updateLessonGuide(g, t) {
+    const on = !!(g && g.def && g.def.lesson && g.def.index === 0 && g.phase === 'play');
+    if (!this.guide) {
+      if (!on) return;
+      const grp = new THREE.Group(); this.garden.add(grp);
+      const mat = new THREE.MeshBasicMaterial({ color: 0xffe9a8, toneMapped: false });
+      const arrows = g.pegs.map(() => { const a = new THREE.Group(); const cone = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.8, 16), mat); cone.rotation.x = Math.PI; a.add(cone); const st = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.7, 10), mat); st.position.y = 0.7; a.add(st); grp.add(a); return a; });
+      const c = document.createElement('canvas'); c.width = 1024; c.height = 160;
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+      const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, toneMapped: false })); label.scale.set(9, 1.4, 1); label.renderOrder = 11; grp.add(label);
+      this.guide = { grp, arrows, label, c, tex, text: '' };
+    }
+    const G = this.guide; G.grp.visible = on; if (!on) return;
+    const bob = Math.sin(t * 4) * 0.15, first = g.rope.anchors.length === 0;
+    G.arrows.forEach((a, i) => { const p = g.pegs[i]; a.visible = first && !!p; if (p) a.position.set(p.x - 12, 1.25 + bob, p.y - 9); });
+    const text = first ? 'ラインを くいに かけよう' : 'じぶんの ラインを よこぎると かこめる';
+    if (text !== G.text) {
+      const x = G.c.getContext('2d'); x.clearRect(0, 0, 1024, 160);
+      x.textAlign = 'center'; x.textBaseline = 'middle';
+      let fs = 72; do { x.font = `800 ${fs}px system-ui, sans-serif`; fs -= 4; } while (x.measureText(text).width > 920 && fs > 30); // 長い文は縮めて収める
+      const w = Math.min(1000, x.measureText(text).width + 70);
+      x.fillStyle = 'rgba(10,20,14,0.8)'; x.beginPath(); x.roundRect(512 - w / 2, 20, w, 120, 60); x.fill();
+      x.fillStyle = '#ffe9a8'; x.fillText(text, 512, 84); G.tex.needsUpdate = true; G.text = text;
+    }
+    if (first) { const ps = g.pegs; const cx = ps.reduce((s, p) => s + p.x, 0) / ps.length; const my = Math.max(...ps.map((p) => p.y)); G.label.position.set(cx - 12, 1.6, my - 9 + 2.2); }
+    else G.label.position.set((g.red.x + g.blue.x) / 2 - 12, 2.2 + bob, Math.min(g.red.y, g.blue.y) - 9 - 1.2);
+  }
   ringFx(x, y, color, delay = 0) {
     if (!this.ringGeo) this.ringGeo = new THREE.TorusGeometry(0.5, 0.05, 8, 40).rotateX(Math.PI / 2);
     const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });

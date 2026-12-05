@@ -28,6 +28,12 @@ function arcFace(c, x, y, r, on) {
   c.restore();
 }
 // ふりがなつきの文（{漢字|よみ}）を折り返して描く。次の行の y を返す
+// キャラクター紹介の絵（shared/cast/*.png）。読み込めたらメニューを描き直す
+const castImgs = {}; let castDirty = false;
+function castImage(k) {
+  let e = castImgs[k]; if (!e) { e = castImgs[k] = { im: new Image(), ok: false }; e.im.onload = () => { e.ok = true; castDirty = true; }; e.im.src = new URL('../shared/cast/' + k + '.png', import.meta.url).href; }
+  return e.ok ? e.im : null;
+}
 function rubyDraw(c, text, x, y, maxW, px, lh, color = '#e8eefc') {
   const toks = []; let m, last = 0; const re = /\{([^|{}]+)\|([^|{}]+)\}/g;
   while ((m = re.exec(text))) { for (const ch of text.slice(last, m.index)) toks.push({ b: ch }); toks.push({ b: m[1], r: m[2] }); last = re.lastIndex; }
@@ -97,7 +103,7 @@ export function createVrUI(scene, stage, app) {
     menu.mesh.visible = !!m && s !== 'play';
     if (!menu.mesh.visible) return;
     const key = [s, m.idx, m.items.map((i) => i.label + (i.get ? i.get() : '')).join(), app.howtoPage, hoverIdx, app.result?.score].join('|');
-    if (key === menuKey) return; menuKey = key;
+    if (key === menuKey && !castDirty) return; menuKey = key; castDirty = false;
     c.clearRect(0, 0, W, H);
     rr(c, 10, 10, W - 20, H - 20, 60); c.fillStyle = 'rgba(6,10,24,.9)'; c.fill(); c.strokeStyle = 'rgba(46,197,255,.55)'; c.lineWidth = 5; c.stroke();
     c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -108,7 +114,17 @@ export function createVrUI(scene, stage, app) {
     } else if (s === 'howto') {
       c.fillStyle = '#e8eefc'; c.font = FONT(80); c.fillText(`${m.title}  ${app.howtoPage + 1}/${HOWTO.length}`, W / 2, 120);
       // 文はふりがなつき。行が多いページは字を少し小さくして、項目の上（y < 930）に収める
-      const lines = HOWTO[app.howtoPage].lines, px = lines.length > 4 ? 44 : 50, lh = px * 1.95; let ty = 250;
+      const pg = HOWTO[app.howtoPage], lines = pg.lines, px = lines.length > 4 ? 44 : 50, lh = px * 1.95; let ty = 250;
+      if (pg.cast) { // キャラクター紹介: 同梱の絵（shared/cast）＋名前＋ひとこと
+        ty = 205; const sz = pg.cast.length > 3 ? 124 : 170;
+        for (const [k, name, text] of pg.cast) {
+          const im = castImage(k); rr(c, 90, ty, sz, sz, 22); c.fillStyle = '#0d1630'; c.fill(); c.strokeStyle = 'rgba(46,197,255,.35)'; c.lineWidth = 2; c.stroke();
+          if (im) c.drawImage(im, 90, ty, sz, sz);
+          c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillStyle = '#ffd166'; c.font = FONT(48); c.fillText(name, 90 + sz + 34, ty + 46);
+          const by = rubyDraw(c, text, 90 + sz + 34, ty + 110, W - 180 - sz - 34, 40, 74) - 60;
+          ty = Math.max(ty + sz, by) + 18;
+        }
+      } else
       for (const l of lines) ty = rubyDraw(c, l, 90, ty, W - 180, px, lh) + px * 0.25;
       c.textAlign = 'center'; c.textBaseline = 'middle'; y = Math.max(760, Math.min(1010, ty + 10));
     } else if (s === 'result') {

@@ -375,8 +375,24 @@ export class Bg2D {
     for (let i = i0; i <= i0 + 1; i++) {
       const px = (i * L.P - off) * S + F.shx;
       if (px > this.bw || px + pw < 0) continue;
-      ctx.drawImage(cv, px, py, pw + 1, ph);
+      // 1 枚おきに左右反転して並べる（つなぎ目は反転しても合う）。同じ絵の繰り返しの周期が 2 倍になり、見覚えが出にくい。
+      // 層の座標で仕掛けを重ねる層（post）は位置がずれるので反転しない
+      if ((i & 1) && !L.post && !L.noMirror) { ctx.setTransform(-1, 0, 0, 1, px * 2 + pw + 1, 0); ctx.drawImage(cv, px, py, pw + 1, ph); ctx.setTransform(1, 0, 0, 1, 0, 0); }
+      else ctx.drawImage(cv, px, py, pw + 1, ph);
     }
+  }
+  // 面の後半ほど空と遠景の色味を少しずつ変える（時間が経って夕暮れ・夜へ向かう）。前半と後半で同じ眺めに見えないように
+  bgLate(cam) {
+    const g = this.g, L = g && g.stage && g.stage.length; if (!L) return;
+    const k = clamp((cam - L * 0.35) / (L * 0.45), 0, 1), e = k * k * (3 - 2 * k); if (e < 0.01) return;
+    const def = this.stageCache.def, late = def.late || ['#2a0c46', 0.2, '#ff8a4a', 0.07];
+    const ctx = this.ctx; ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = rgba(late[0], late[1] * e); ctx.fillRect(0, 0, this.bw, this.bh);
+    // 地平の近くに残る夕映え
+    const key = late[2] + this.bh;
+    if (this._lateK !== key) { this._lateK = key; const gr = this._lateGr = ctx.createLinearGradient(0, this.bh * 0.35, 0, this.bh * 0.8); gr.addColorStop(0, rgba(late[2], 0)); gr.addColorStop(0.6, rgba(late[2], 1)); gr.addColorStop(1, rgba(late[2], 0)); }
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = late[3] * e; ctx.fillStyle = this._lateGr; ctx.fillRect(0, 0, this.bw, this.bh);
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   }
   // 層の座標系で仕掛けを描く（帯の複製ごとに fn を呼ぶ。x は 0..P、y は盤面の高さ）
   bgTiles(L, cam, fn) {
@@ -477,14 +493,14 @@ export class Bg2D {
       let fb = this._farBuf; if (!fb || fb.width !== w || fb.height !== h) { fb = this._farBuf = document.createElement('canvas'); fb.width = w; fb.height = h; this._farCtx = fb.getContext('2d'); }
       const fc = this._farCtx; fc.setTransform(1, 0, 0, 1, 0, 0); fc.globalAlpha = 1; fc.globalCompositeOperation = 'source-over'; if (!this._skyInFar) fc.clearRect(0, 0, w, h);
       this.ctx = fc; this.S = S * k; this.bw = w; this.bh = h; F.shx = shx * k; F.shy = shy * k;
-      try { this.bgList(C.layers, cam, F); if (C.portal && F.clip) this.bgPortalRim(cam, now);
+      try { this.bgList(C.layers, cam, F); if (C.portal && F.clip) this.bgPortalRim(cam, now); this.bgLate(cam);
         // 粒状感は空・遠景（なめらかな階調で縞が出やすい所）だけに、半分の解像度のうちに掛ける。全画面に掛けるより画素数が 1/4
         if (!F.lite) { const com = this.bgCommon; if (!C.grainPat) C.grainPat = fc.createPattern(com.grain, 'repeat'); const ox = ((now * 977) | 0) % 128, oy = ((now * 613) | 0) % 128;
           fc.setTransform(1, 0, 0, 1, -ox, -oy); fc.globalAlpha = 0.06; fc.fillStyle = C.grainPat; fc.fillRect(ox, oy, w + 1, h + 1); fc.globalAlpha = 1; fc.setTransform(1, 0, 0, 1, 0, 0); this._grainInFar = true; } else this._grainInFar = false; }
       finally { this.ctx = main; this.S = S; this.bw = bw; this.bh = bh; F.shx = shx; F.shy = shy; }
       main.setTransform(1, 0, 0, 1, 0, 0); main.globalAlpha = 1; main.globalCompositeOperation = 'source-over';
       main.imageSmoothingEnabled = true; main.imageSmoothingQuality = 'low'; main.drawImage(fb, 0, 0, bw, bh);
-    } else { this._grainInFar = false; this.bgList(C.layers, cam, F); if (C.portal && F.clip) this.bgPortalRim(cam, now); }
+    } else { this._grainInFar = false; this.bgList(C.layers, cam, F); if (C.portal && F.clip) this.bgPortalRim(cam, now); this.bgLate(cam); }
     const ctx = this.ctx;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     // ボス戦の空気: 背景を沈め、警告中は赤く脈打ち、ボスの背に光を置く

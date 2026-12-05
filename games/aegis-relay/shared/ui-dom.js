@@ -83,7 +83,7 @@ export function createDomUI(root, app, opts = {}) {
       L.innerHTML = card('score', 'SCORE') + card('best', 'HI-SCORE', 'val small') + `<div class="card"><div class="lab">AREA</div><div class="val small" data-k="area"></div><div class="lab" data-k="areaName" style="margin-top:4px"></div><div class="lights" data-k="lights" title="とりもどした ひかり">${'<i></i>'.repeat(AREAS.length)}</div></div>` + (layout.fh >= 540 ? `<div class="card route"><div class="lab">みちのり</div><div class="track" data-k="route">${AREAS.map((_, i) => `<b style="bottom:${i / AREAS.length * 100}%">${i + 1}</b>`).join('')}<b class="end" style="bottom:100%">★</b><u data-k="routeFill"></u><i data-k="routeShip"></i></div></div>` : '');
       R.innerHTML = `<div class="card"><div class="lab">SHIPS</div><div class="lives" data-k="lives"></div></div>` + card('relay', 'RELAY', 'val small relay') + `<div class="card goal"><div class="lab">つぎの もくひょう</div><div class="goalrow">${opts.portrait ? '<canvas data-c="arc" data-k="arcPic"></canvas>' : '<img src="../shared/cast/arc.png" alt="" data-k="arcPic">'}<div class="bonus" data-k="bonus"></div></div></div><div data-k="tags"></div>`;
     } else {
-      TOP.innerHTML = card('score', 'SCORE') + card('best', 'HI') + `<div class="card"><div class="lab" data-k="area"></div><div class="lives" data-k="lives"></div></div>` + card('relay', 'RELAY', 'val relay') + `<div data-k="tags"></div><div class="goalline"><span class="lab">つぎは</span><span data-k="bonus"></span></div>`;
+      TOP.innerHTML = card('score', 'SCORE') + card('best', 'HI') + `<div class="card"><div class="lab" data-k="area"></div><div class="lives" data-k="lives"></div><div class="lights mini" data-k="lights" title="とりもどした ひかり">${'<i></i>'.repeat(AREAS.length)}</div></div>` + card('relay', 'RELAY', 'val relay') + `<div data-k="tags"></div><div class="goalline"><span class="lab">つぎは</span><span data-k="bonus"></span></div>`;
     }
     H = {}; for (const el of root.querySelectorAll('[data-k]')) H[el.dataset.k] = el;
   }
@@ -110,8 +110,8 @@ export function createDomUI(root, app, opts = {}) {
     const bonus = goalText(g);
     const nLives = Math.max(0, Math.min(TUNING.maxLives, g.lives - (p.alive ? 1 : 0)));
     put('score', fmt(sc)); put('best', fmt(best));
-    if (hudMode === 'side') { // とりもどした ひかり（クリアしたエリアの数だけ金色の星がともる。2 周目からは全部）
-      const lit = g.loop > 0 ? AREAS.length : g.area, box = document.querySelector('[data-k="lights"]');
+    if (H.lights) { // とりもどした ひかり（縦長の画面の上の HUD にも小さく出す）（クリアしたエリアの数だけ金色の星がともる。2 周目からは全部）
+      const lit = g.loop > 0 ? AREAS.length : g.area, box = H.lights;
       if (box && box.dataset.n !== String(lit)) { const old = +(box.dataset.n ?? lit); box.dataset.n = lit; [...box.children].forEach((el, i) => { el.className = i < lit ? (i >= old ? 'on pop' : 'on') : ''; }); }
     }
     if (H.route) { /* みちのり: いまのエリアの中でどこまで来たか（下が 1、上の ★ がゴール） */

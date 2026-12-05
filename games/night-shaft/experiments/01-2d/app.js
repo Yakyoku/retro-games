@@ -9,6 +9,7 @@ import { STAGE_SONG } from '../../shared/audio/songs2.js';
 import { Renderer2D } from './render2d.js';
 import { Input2D, PAD_GLYPH } from './input2d.js';
 import { CAST, drawPortrait } from './portraits.js';
+import { BRIEF, drawBriefPic } from './brief2d.js';
 
 installErrorOverlay('NIGHT SHAFT');
 const $ = (s) => document.querySelector(s);
@@ -166,7 +167,19 @@ function titleScreen() {
       </div>
     </div>`, [], { onBack: null });
 }
-handlers.start = () => startRun(save.data.cleared.includes(0) ? 1 : 0, S.difficulty);
+handlers.start = () => withBrief(() => startRun(save.data.cleared.includes(0) ? 1 : 0, S.difficulty));
+// 初回だけ、始める前に要点を絵で見せる（操作方法の画面からいつでも見直せる）
+function withBrief(go) { if (save.data.seenBrief) return go(); briefScreen(() => { save.data.seenBrief = true; save.write(); go(); }); }
+function briefScreen(go, onBack = null) {
+  briefGo = go;
+  showScreen(`<div class="panel brief"><h2>ミッションの要点</h2><p class="sub">4 つだけ覚えれば遊べます</p>
+    <div class="brief-grid">${BRIEF.map((b, i) => `<div class="brief-card"><canvas data-brief="${b.id}" aria-label="${b.title}の図"></canvas><b>${i + 1}. ${b.title}</b><p>${b.text}</p></div>`).join('')}</div>
+    <div class="menu">${mi('briefGo', go ? 'わかった、始める' : '戻る', { primary: true })}</div></div>`, [], { onBack: onBack || (() => briefGo && briefGo()) });
+  for (const cv of document.querySelectorAll('#screen canvas[data-brief]')) drawBriefPic(cv, cv.dataset.brief);
+}
+let briefGo = null;
+handlers.briefGo = () => { const g = briefGo; briefGo = null; if (g) g(); else helpScreen(); };
+handlers.brief = () => briefScreen(null, () => helpScreen());
 handlers.select = () => selectScreen();
 handlers.settings = () => settingsScreen(() => (state === 'pause' ? pauseScreen() : titleScreen()));
 handlers.help = () => helpScreen();
@@ -175,7 +188,7 @@ handlers.cast = () => castScreen();
 function castScreen() {
   showScreen(`<div class="panel cast-panel"><h2>キャラクター</h2><p class="sub">夜のビルで出会う人たち</p>
     <div class="cast">${CAST.map((c) => `<div class="cast-card"><canvas class="portrait" data-cast="${c.id}"></canvas><p>${c.bio}</p></div>`).join('')}</div>
-    <div class="menu" style="margin-top:12px">${mi('back', '戻る', { primary: true })}</div></div>`, [], { onBack: () => titleScreen() });
+    <div class="menu" style="margin-top:12px">${mi('brief', '要点を絵で見る')}${mi('back', '戻る', { primary: true })}</div></div>`, [], { onBack: () => titleScreen() });
 }
 // 立ち絵をゆっくり動かす（呼吸・まばたき・マフラー）
 function animatePortraits(t) {
@@ -199,7 +212,7 @@ function selectScreen() {
 }
 const diffNote = (d) => ({ easy: '残機 5・敵の構えが長い', normal: '残機 3・標準', hard: '残機 3・敵が多く弾が速い（構えの予兆は残る）' }[d]);
 handlers.diff = (el, dx) => { const ks = Object.keys(DIFF); S.difficulty = ks[(ks.indexOf(S.difficulty) + (dx || 1) + 3) % 3]; save.write(); const i = menu.i; selectScreen(); focusMenu(i, true); };
-handlers.stage = (el) => startRun(Number(el.dataset.i), S.difficulty);
+handlers.stage = (el) => withBrief(() => startRun(Number(el.dataset.i), S.difficulty));
 handlers.back = () => (state === 'pause' ? pauseScreen() : titleScreen());
 
 function settingsScreen(onBack) {

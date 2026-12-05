@@ -5,6 +5,7 @@ const DEFAULTS = {
   v: SAVE_VERSION,
   hi: 0,
   cleared: [],              // クリアしたステージ番号（0 = チュートリアル）
+  seenBrief: false,         // 初回の「要点を絵で」を見たか
   settings: { difficulty: 'normal', quality: 'auto', hints: true, volume: null, retro: false,
     vr: { locomotion: 'teleport', snap: 30, leftHanded: false, seated: false, heightOffset: 0, comfortVignette: true, refresh: 72, scale: 'high', uiSounds: true } },
 };

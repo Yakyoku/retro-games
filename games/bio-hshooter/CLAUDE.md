@@ -305,6 +305,11 @@ games/bio-hshooter/
 - 2026-12-05 11:50 自走 26 回目（UI・わかりやすさ 7→8）: 大画面 app.js の CTRL（key / pad / touch）を一時停止画面の #pkeys（dl の 2 列）に hints.dev() で切り替えて出す。一時停止中は #banner を visibility:hidden。
   VR app.js に hints（localStorage voidbloom:hintsSeenVR、流れは大画面と同じ）、hudP の下段 y=232〜288 に 600 42px の札、最後の 0.6 秒で消える。VR の一時停止に VR_CTRL の 6 行（34px）。
   確認は scratchpad/xrhint.mjs（IWER で入場 → hints.show('fire') → スティック押し込みで一時停止を撮る）
+- 2026-12-05 12:25 自走 27 回目（端末対応 7→8）: shared/render/quality.js の PROFILES（big / phone / quest / questFull、22 項目）。World は this.q = qualityFor({vr, lite})、Atmosphere は world.q を使う。
+  テスト tests/quality.test.js（項目がそろう・phone ≤ big・quest ≤ questFull ≤ big。mistGap は間隔なので逆）。デバッグ表示に profile 名。
+  負荷の測定 scratchpad/load.mjs（4 面＋1 面ボスの calls / triangles、0.5 秒ごと 6 回の最大）、物ごとの三角形数 scratchpad/tri.mjs。
+  地形（buildTerrain）は 1 面 1 枚・frustumCulled=false で約 3.1 万三角形を常に描いていた → 法線を全体で計算してから TERRAIN_CHUNK=96 列（24u）ごとに切り出し、境界球で画面外を省く。
+  三角形（大画面/Quest）: 1 面 153k→140k・179k→126k、2 面 203k→131k・177k→125k、4 面 180k→120k・175k→130k（敵の数で揺れる）
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

@@ -31,7 +31,7 @@ export function heartbeat(t, bpm = 58) { const p = (t * bpm / 60) % 1; return Ma
 
 export class Atmosphere {
   constructor(world) {
-    this.w = world; this.lite = world.lite; this.vr = world.vr; this.objs = [];
+    this.w = world; this.lite = world.lite; this.vr = world.vr; this.q = world.q; this.objs = [];
     this.flash = 0; this.nextBolt = rnd(5, 10); this.dark = 0; this.mistT = 0; this.wispT = 2;
   }
   add(o, parent) { parent.add(o); this.objs.push(o); return o; }
@@ -44,7 +44,7 @@ export class Atmosphere {
     this.toxC = tox; this.fogC = fogC;
     // --- 毒の霧の層（ノイズを 2 回ずらして重ね、ふちだけ毒の色に光らせる。普通の合成なので奥の星を隠して暗くする）
     // 画面いっぱいの半透明の板は重いので、大画面 2 層、スマホと VR は 1 層
-    const layers = this.vr || this.lite ? [[-60, 0.62]] : [[-34, 0.42], [-100, 0.6]];
+    const layers = this.q.fogLayers < 2 ? [[-60, 0.62]] : [[-34, 0.42], [-100, 0.6]];
     this.fogMats = [];
     for (const [z, dens] of layers) {
       const m = new THREE.ShaderMaterial({
@@ -66,7 +66,7 @@ export class Atmosphere {
     }
     // --- 流れる光の筋（ゆるい曲線の細い帯。帯に沿って光が流れる）
     {
-      const nF = this.vr || this.lite ? 6 : 12, pos = [], uvs = [], idx = []; let v = 0;
+      const nF = this.q.fogFaces, pos = [], uvs = [], idx = []; let v = 0;
       for (let f = 0; f < nF; f++) {
         const z = rnd(-22, -70), y0 = rnd(-6, FIELD_H + 6), amp = rnd(2, 7), wl = rnd(30, 70), ph = rnd(0, 6.28), w = rnd(0.06, 0.16), seg = 260;
         for (let i = 0; i <= seg; i++) {
@@ -143,7 +143,7 @@ export class Atmosphere {
           : 'uniform vec3 uCol; varying float vA; void main(){ vec2 d = gl_PointCoord*2.-1.; float a = smoothstep(1.,0.4,length(d*vec2(1.,1.8))) * 0.75; gl_FragColor = vec4(uCol, a); }' });
       const p = new THREE.Points(g, m); p.frustumCulled = false; return p;
     };
-    const nS = this.lite ? 380 : 800, nA = this.vr ? 120 : this.lite ? 180 : 360;
+    const nS = this.q.spores, nA = this.q.ash;
     const spores = mkPts(nS, [-38, -2], tox.clone().multiplyScalar(1.2), true, 0.16, 0.05); spores.renderOrder = -2; this.add(spores, W.scroll);
     const ash = mkPts(nA, this.vr ? [-1, 1.2] : [-1, 5], new THREE.Color(0x0c0d0e), false, 0.09, 0.35); ash.renderOrder = 12; this.add(ash, W.scroll);
     // --- 床の割れ目から滲む毒の光（地形に沿って並べる）
@@ -164,7 +164,7 @@ export class Atmosphere {
     const W = this.w, glass = new THREE.Color(0x58c8ff);
     const lathe = new THREE.LatheGeometry([new THREE.Vector2(0, -1), new THREE.Vector2(0.34, -0.78), new THREE.Vector2(0.36, 0.55), new THREE.Vector2(0.22, 0.82), new THREE.Vector2(0, 1)], 6); const lathe1 = lathe.index ? lathe.toNonIndexed() : lathe;
     lathe1.computeVertexNormals(); // 面ごとの法線（結晶の切り子面）
-    const nMax = this.vr || this.lite ? 260 : 520, im = new THREE.InstancedMesh(lathe1, new THREE.ShaderMaterial({
+    const nMax = this.q.reef, im = new THREE.InstancedMesh(lathe1, new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, fog: false, toneMapped: false, side: THREE.DoubleSide,
       uniforms: { uTime: U.time, uGlass: { value: glass }, uTox: { value: tox.clone() } },
       vertexShader: `varying vec3 vN; varying vec3 vV; varying float vY, vD, vPh;
@@ -195,7 +195,7 @@ export class Atmosphere {
     const rock = new THREE.IcosahedronGeometry(1, 1), rp = rock.attributes.position, v = new THREE.Vector3();
     for (let i = 0; i < rp.count; i++) { v.fromBufferAttribute(rp, i); const n = 0.75 + 0.35 * Math.sin(v.x * 3.1 + v.y * 2.3) * Math.cos(v.z * 2.7); v.multiplyScalar(n); rp.setXYZ(i, v.x, v.y * 0.8, v.z); }
     const rk = rock.index ? rock.toNonIndexed() : rock; rk.computeVertexNormals();
-    const nR = this.vr || this.lite ? 18 : 34, rm = new THREE.InstancedMesh(rk, new THREE.ShaderMaterial({ fog: false, toneMapped: false, uniforms: { uTox: { value: tox.clone().lerp(glass, 0.5) } },
+    const nR = this.q.rocks, rm = new THREE.InstancedMesh(rk, new THREE.ShaderMaterial({ fog: false, toneMapped: false, uniforms: { uTox: { value: tox.clone().lerp(glass, 0.5) } },
       vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ mat4 mvI = modelViewMatrix*instanceMatrix; vec4 mv = mvI*vec4(position,1.); vN = normalize(mat3(mvI)*normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }',
       fragmentShader: 'uniform vec3 uTox; varying vec3 vN; varying vec3 vV; void main(){ vec3 n = normalize(vN); float r = pow(1.0 - max(dot(n, vV), 0.0), 3.0); float side = smoothstep(-0.3, 0.9, n.x*0.6 + n.y*0.8); gl_FragColor = vec4(uTox * r * (0.15 + 0.9*side) * 0.6 + vec3(0.006, 0.008, 0.01), 1.0); }' }), nR);
     let j = 0;
@@ -231,7 +231,7 @@ export class Atmosphere {
     const pillarG = new THREE.LatheGeometry(prof, 10);
     // アーチ: 半円の管（太さは頂上で細く）
     const archG = new THREE.TorusGeometry(1, 0.11, 8, 28, Math.PI);
-    const nP = this.vr || this.lite ? 40 : 80, pim = new THREE.InstancedMesh(pillarG, mat, nP), aim = new THREE.InstancedMesh(archG, mat, nP / 2);
+    const nP = this.q.pillars, pim = new THREE.InstancedMesh(pillarG, mat, nP), aim = new THREE.InstancedMesh(archG, mat, nP / 2);
     const mm = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sc = new THREE.Vector3(), ps = new THREE.Vector3();
     let k = 0, j = 0;
     for (let x = x0 + 16; x < x1 && k < nP - 1; x += rnd(9, 15)) {
@@ -275,24 +275,24 @@ export class Atmosphere {
     // 画面の中の現象（盤面座標の粒子。スクロールと一緒に流れる）
     const P = W.parts, sp = s.scrollSpeed || 0, tox = [this.toxC.r * 1.6, this.toxC.g * 1.6, this.toxC.b * 1.6];
     // 天井からの毒の滴
-    if (st.top.length && Math.random() < dt * (this.lite ? 2 : 4)) {
+    if (st.top.length && Math.random() < dt * this.q.dripRate) {
       const x = rnd(1, FIELD_W - 1), c = ceilAt(st, x + scroll);
       if (c < FIELD_H + 0.3 && c > 2) P.spawn({ x, y: c - 0.15, z: rnd(-0.5, 1), vx: -sp, vy: -0.2, vz: 0, grav: -9, life: 1.4, t: 0, w: 0.12, h: 0, r: tox[0], g: tox[1], b: tox[2], sh: 0, drag: 1 });
     }
     // 床からの泡（肉の面と花芯）
-    if ((st.id === 2 || st.id === 4) && st.bottom.length && Math.random() < dt * (this.lite ? 2.5 : 5)) {
+    if ((st.id === 2 || st.id === 4) && st.bottom.length && Math.random() < dt * this.q.bubbleRate) {
       const x = rnd(1, FIELD_W - 1), f = floorAt(st, x + scroll);
       if (f > -0.3 && f < FIELD_H - 2) P.spawn({ x, y: f + 0.1, z: rnd(-0.5, 1.2), vx: -sp + rnd(-0.2, 0.2), vy: rnd(0.6, 1.4), vz: 0, life: rnd(1.2, 2.2), t: 0, w: rnd(0.15, 0.32), h: 0, r: tox[0] * 0.6, g: tox[1] * 0.6, b: tox[2] * 0.6, sh: 2, drag: 0.99 });
     }
     // 床を這う毒の霞
     this.mistT -= dt;
     if (st.bottom.length && this.mistT <= 0) {
-      this.mistT = this.lite ? 0.35 : 0.18;
+      this.mistT = this.q.mistGap;
       const x = rnd(0, FIELD_W + 4), f = floorAt(st, x + scroll);
       if (f > -1.5 && f < FIELD_H - 2) P.spawn({ x, y: f + rnd(0.2, 0.9), z: rnd(0.3, 1.5), vx: -sp * 0.95 + rnd(-0.3, 0.1), vy: rnd(0, 0.15), vz: 0, life: rnd(2.5, 4), t: 0, w: rnd(2.5, 4.5), h: 0, r: tox[0] * 0.12, g: tox[1] * 0.12, b: tox[2] * 0.12, sh: 3, drag: 1, grow: 0.6, fade: true });
     }
     // 手前を横切る黒い靄（大画面のみ。暗さと奥行きを強める）
-    if (!this.vr && !this.lite) {
+    if (this.q.wisps) {
       this.wispT -= dt;
       if (this.wispT <= 0) { this.wispT = rnd(1.5, 4); W.smoke.spawn({ x: FIELD_W + 6, y: rnd(-2, FIELD_H + 2), z: 3.2, vx: -rnd(2.5, 4.5), vy: rnd(-0.2, 0.2), vz: 0, life: 14, t: 0, w: rnd(7, 13), h: 0, r: 0.0, g: 0.0, b: 0.0, a: 0.45, sh: 3, drag: 1, fade: true }); }
     }

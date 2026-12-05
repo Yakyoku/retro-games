@@ -8,6 +8,8 @@ import { materials, colorOf, U, makeEnvironment } from './materials.js';
 import { buildPlayer, buildPod, buildBit, buildEnemy, damp, dampAngle, setOutlineLevel } from './models.js';
 import { LOOK } from './materials.js';
 import { ENEMY } from '../enemies.js';
+import { qualityFor } from './quality.js';
+const TERRAIN_CHUNK = 96; // 地形の塊の列数（1 列 0.25u → 1 塊 24u。画面 32u に 2〜3 塊）
 const rnd = (a, b) => a + Math.random() * (b - a);
 const ENEMY_COLOR = Object.fromEntries(Object.entries(ENEMY).map(([k, v]) => [k, v.color || 'w']));
 // 生き物（体液が飛ぶ）と機械（火花と煙）
@@ -26,7 +28,7 @@ function vnoise(x, y) { const ix = Math.floor(x), iy = Math.floor(y), fx = smoot
 
 export class World {
   constructor(renderer, opts = {}) {
-    this.renderer = renderer; this.vr = !!opts.vr; this.lite = !!opts.lite;
+    this.renderer = renderer; this.vr = !!opts.vr; this.lite = !!opts.lite; this.q = qualityFor(opts); // 端末ごとの重さは quality.js
     this.root = new THREE.Group();
     this.scroll = new THREE.Group(); this.field = new THREE.Group(); this.skyG = new THREE.Group();
     this.root.add(this.skyG, this.scroll, this.field);
@@ -44,23 +46,23 @@ export class World {
     // 動く光: 自機の推進器（青）・溜め（白）・閃光（爆発や発射。使い回す）。光は周りの機体・敵・地形を実際に照らす
     this.engineLight = new THREE.PointLight(0x5fe8ff, 0, 4.5, 2); this.field.add(this.engineLight);
     this.chargeLight = new THREE.PointLight(0xbff6ff, 0, 6, 2); this.field.add(this.chargeLight);
-    this.flashLights = Array.from({ length: this.lite || this.vr ? 1 : 3 }, () => { const l = new THREE.PointLight(0xffc890, 0, 9, 2); this.field.add(l); return { l, t: 1, i0: 0 }; });
+    this.flashLights = Array.from({ length: this.q.flashLights }, () => { const l = new THREE.PointLight(0xffc890, 0, 9, 2); this.field.add(l); return { l, t: 1, i0: 0 }; });
     this.flashIdx = 0;
-    setOutlineLevel(this.vr || this.lite ? 1 : 2);
+    setOutlineLevel(this.q.outline);
     this.under.target.position.set(FIELD_W / 2, FIELD_H / 2, 0);
     this.key.target.position.set(FIELD_W / 2, FIELD_H / 2, 0);
     // 弾・火花
     this.sprites = new SpriteBatch(4096); this.sprites.mesh.renderOrder = 10; this.field.add(this.sprites.mesh);
-    this.parts = new Particles(this.lite ? 1500 : 3500);
+    this.parts = new Particles(this.q.particles);
     // 煙・靄・湯気（暗くする合成）。光の板より先に描く
-    this.darkSB = new SpriteBatch(this.lite ? 700 : 1400, 'dark'); this.darkSB.mesh.renderOrder = 9; this.field.add(this.darkSB.mesh);
-    this.smoke = new Particles(this.lite ? 600 : 1300);
+    this.darkSB = new SpriteBatch(this.q.darkSprites, 'dark'); this.darkSB.mesh.renderOrder = 9; this.field.add(this.darkSB.mesh);
+    this.smoke = new Particles(this.q.smoke);
     // 奥ほど毒の色の闇に沈む霧（app が scene.fog に入れる）。VR は 1u=5.5cm なので m で指定
     this.fog = this.vr ? new THREE.Fog(0x000000, 1.9, 9) : new THREE.Fog(0x000000, 40, 175);
     this.veinMul = { value: 1 };
     this.atmos = new Atmosphere(this);
     // 光の帯（流線）: 機体・SEED・跳ねる光・這う光・速い敵・溜め撃ちの通った跡
-    this.ribbons = new Ribbons(this.lite ? 4000 : 8000); this.field.add(this.ribbons.mesh);
+    this.ribbons = new Ribbons(this.q.ribbons); this.field.add(this.ribbons.mesh);
     // 触手・鞭毛（鎖の節を伸ばした球で描く。材質ごとに 1 回の描画）
     const tg = new THREE.SphereGeometry(1, 8, 6);
     this.tendrils = {};
@@ -115,7 +117,7 @@ export class World {
   // 星雲は面ごとに 1 回だけテクスチャへ焼く（毎フレームのノイズ計算をやめて Quest の GPU を節約）
   buildSky(pal) {
     const [c1, c2] = pal.nebula.map((h) => new THREE.Color(h));
-    const W = this.lite ? 2048 : 4096, H = W / 2;
+    const W = this.q.skyTex, H = W / 2;
     if (!this.skyRT) {
       this.skyRT = new THREE.WebGLRenderTarget(W, H, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false });
       this.bakeMat = new THREE.ShaderMaterial({
@@ -155,7 +157,7 @@ export class World {
   }
 
   buildStars(st, pal) {
-    const N = this.lite ? 1500 : 3000, pos = new Float32Array(N * 3), sz = new Float32Array(N), col = new Float32Array(N * 3);
+    const N = this.q.stars, pos = new Float32Array(N * 3), sz = new Float32Array(N), col = new Float32Array(N * 3);
     const x0 = -150, x1 = (st.bossStop || 300) + 220;
     const tint = [new THREE.Color(0x8fa0b0), new THREE.Color(0x9a8f80), new THREE.Color(pal.toxic ?? pal.glow).multiplyScalar(0.8), new THREE.Color(0x707a84)];
     for (let i = 0; i < N; i++) {
@@ -230,8 +232,25 @@ export class World {
           float rust = smoothstep(0.92, 1.0, abs(sin(vWP.x * 1.9 + vWP.y * 0.7))) * vMetal * 0.06;
           totalEmissiveRadiance += (uVein * (vv * 1.6 + rust) + uOoze * flow) * uVeinMul;`);
     };
-    const m = new THREE.Mesh(g, mat); m.frustumCulled = false;
-    this.add(m);
+    // 面全体を 1 枚にすると画面外（面の 9 割）まで毎フレーム描いていた（1 面で 1 枚 約 3.1 万三角形）。
+    // 法線は全体で計算してから、横 TERRAIN_CHUNK 列ごとの塊に切り分け、画面外の塊は描かない（継ぎ目の法線は同じなので見た目は変わらない）
+    const nrm = g.getAttribute('normal').array, CH = TERRAIN_CHUNK;
+    for (let i0 = 0; i0 < C - 1; i0 += CH) {
+      const i1 = Math.min(C - 1, i0 + CH), n = (i1 - i0 + 1) * R, o = i0 * R;
+      const cg = new THREE.BufferGeometry();
+      cg.setAttribute('position', new THREE.BufferAttribute(pos.slice(o * 3, (o + n) * 3), 3));
+      cg.setAttribute('normal', new THREE.BufferAttribute(nrm.slice(o * 3, (o + n) * 3), 3));
+      cg.setAttribute('aMetal', new THREE.BufferAttribute(metal.slice(o, o + n), 1));
+      cg.setAttribute('color', new THREE.BufferAttribute(col.slice(o * 3, (o + n) * 3), 3));
+      const ci = [];
+      for (let i = 0; i < i1 - i0; i++) for (let r = 0; r < R - 1; r++) {
+        const a = i * R + r, b = (i + 1) * R + r, c = (i + 1) * R + r + 1, d = i * R + r + 1;
+        if (sign < 0) ci.push(a, b, c, a, c, d); else ci.push(a, c, b, a, d, c);
+      }
+      cg.setIndex(ci); cg.computeBoundingSphere();
+      this.add(new THREE.Mesh(cg, mat));
+    }
+    g.dispose();
     // 金属の肋（地形に食い込む骨組み）
     const ribG = new THREE.TorusGeometry(1.5, 0.13, 6, 14, Math.PI); ribG.rotateY(Math.PI / 2);
     const xs = []; for (let x = pts[0][0] + 2; x < pts[C - 1][0]; x += 7 + hash(x, sign) * 6) xs.push(x);
@@ -247,7 +266,7 @@ export class World {
     // 面ごとの飾り: 1・4 面は結晶、2 面は垂れ下がる触手
     const deco = st.id === 2 ? 'tendril' : st.id === 3 ? null : 'crystal';
     if (deco) {
-      const n = this.lite ? 140 : 300;
+      const n = this.q.decor;
       const dg = deco === 'crystal' ? (() => { const o = new THREE.OctahedronGeometry(0.5, 0); o.scale(0.45, 2.2, 0.45); return o; })() : (() => { const c = new THREE.ConeGeometry(0.28, 2.6, 6); return c; })();
       const dm = deco === 'crystal' ? (st.id === 4 ? this.M.crystalViolet : this.M.crystal) : this.M.flesh;
       const im = new THREE.InstancedMesh(dg, dm, n);
@@ -519,7 +538,7 @@ export class World {
   deathFx(m, x, y) {
     const tox = this.pal ? new THREE.Color(this.pal.toxic ?? this.pal.accent) : new THREE.Color(0x7dff4a);
     if (m.org) {
-      const n = Math.round(10 + m.r * 14) * (this.lite ? 0.6 : 1);
+      const n = Math.round(10 + m.r * 14) * this.q.ichorK;
       for (let k = 0; k < n; k++) { const a2 = Math.random() * Math.PI * 2, v = rnd(2.5, 8) * (0.6 + m.r * 0.4); this.emitAt('ichor', x, y, 0, Math.cos(a2) * v, Math.sin(a2) * v); }
       this.parts.spawn({ x, y, z: 0.1, vx: -0.5, vy: 0.2, vz: 0, life: 1.6, t: 0, w: m.r * 2.4, h: 0, r: tox.r * 0.35, g: tox.g * 0.35, b: tox.b * 0.35, sh: 3, drag: 1, grow: 1.6, fade: true });
       for (let k = 0; k < 2; k++) this.emitAt('smoke', x + rnd(-0.3, 0.3), y + rnd(-0.3, 0.3));
@@ -690,7 +709,7 @@ export class World {
 
   // 爆発のあとに残る陰影のある煙（下は影・上は照り返し。暗くする合成なので背景の光を遮る）
   boomSmoke(x, y, s) {
-    const n = Math.min(this.lite ? 3 : 6, 2 + Math.round(s * 2.5));
+    const n = Math.min(this.q.boomSmokeMax, 2 + Math.round(s * 2.5));
     for (let k = 0; k < n; k++) {
       const a = Math.random() * Math.PI * 2, r = Math.random() * s * 0.5, g = 0.1 + Math.random() * 0.05;
       this.smoke.spawn({ x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, z: 0.32, vx: Math.cos(a) * s * 0.9 - 0.6, vy: Math.sin(a) * s * 0.6 + 0.7, vz: 0, life: 1.1 + Math.random() * 0.9, t: 0, w: s * (0.9 + Math.random() * 0.7), h: 0,
@@ -706,7 +725,7 @@ export class World {
     for (const ev of events) {
       if (ev.t !== 'fx') continue;
       const c = COL[ev.c] || COL.w;
-      if (ev.k === 'boom') { this.parts.boom(ev.x, ev.y, ev.s, ev.c === 'big' ? [1.4, 1.2, 1.6] : c, this.lite); if (ev.s >= 0.5) this.boomSmoke(ev.x, ev.y, ev.s); if (ev.s >= 0.7) this.flashAt(ev.x, ev.y, 3 + ev.s * 5, new THREE.Color(c[0], c[1], c[2]).lerp(new THREE.Color(1, 0.85, 0.6), 0.5)); }
+      if (ev.k === 'boom') { this.parts.boom(ev.x, ev.y, ev.s, ev.c === 'big' ? [1.4, 1.2, 1.6] : c, this.q.liteBoom); if (ev.s >= 0.5) this.boomSmoke(ev.x, ev.y, ev.s); if (ev.s >= 0.7) this.flashAt(ev.x, ev.y, 3 + ev.s * 5, new THREE.Color(c[0], c[1], c[2]).lerp(new THREE.Color(1, 0.85, 0.6), 0.5)); }
       else if (ev.k === 'spark') this.parts.spark(ev.x, ev.y, ev.s, c);
       else if (ev.k === 'weakopen') { for (let k = 0; k < 2; k++) this.parts.spawn({ x: ev.x, y: ev.y, z: 0.3, vx: 0, vy: 0, vz: 0, life: 0.45 + k * 0.15, t: 0, w: 1.2 + k * 0.8, h: 0, r: 2.2, g: 1.9, b: 0.9, sh: 2, drag: 1, grow: 3.2 }); this.flashAt(ev.x, ev.y, 6, 0xffe2a0); } // 弱点が開いた: 金色の輪が広がり、周りを照らす
       else if (ev.k === 'roar') { this.atmos.flash = 1; this.atmos.flashT = 0.03; /* flashT も必ず初期化（未定義だと NaN で全照明が消える） */ this.flashAt(ev.x, ev.y, 9, 0xffd0c0); for (let k = 0; k < 3; k++) this.parts.spawn({ x: ev.x, y: ev.y, z: 0.2, vx: 0, vy: 0, vz: 0, life: 0.5 + k * 0.18, t: 0, w: ev.s * (1.2 + k * 0.7), h: 0, r: 1.4, g: 0.5, b: 0.6, sh: 2, drag: 1, grow: 2.4 }); } // 咆哮: 影から現れたボスが一瞬照らされ、衝撃の輪

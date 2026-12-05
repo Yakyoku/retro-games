@@ -332,7 +332,7 @@ function frame(now) {
   if (DEBUG || opts.fps) {
     show('debug', true);
     const i = renderer.info.render;
-    $('debug').textContent = `FPS ${fps.toFixed(0)}  scale ${(renderer.getPixelRatio()).toFixed(2)}  ${renderer.domElement.width}×${renderer.domElement.height}\ncalls ${i.calls} tris ${(i.triangles / 1000).toFixed(0)}k` +
+    $('debug').textContent = `FPS ${fps.toFixed(0)}  scale ${(renderer.getPixelRatio()).toFixed(2)}  ${renderer.domElement.width}×${renderer.domElement.height}\ncalls ${i.calls} tris ${(i.triangles / 1000).toFixed(0)}k  profile ${world.q.name}` +
       (game ? `\nscroll ${game.scrollX.toFixed(1)} enemies ${game.enemies.length} bullets ${game.ebullets.length} shots ${game.shots.length}\n${game.opts.invincible ? 'INVINCIBLE ' : ''}[I]無敵 [N]次の面 [G]ボス前へ [B]ボス撃破 [E]装備` : '') + `\naudio ${audio.mode || '-'}  pad ${input.padName ? input.padName.slice(0, 40) : '-'}`;
   }
 }

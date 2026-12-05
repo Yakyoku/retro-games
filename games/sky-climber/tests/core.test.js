@@ -213,3 +213,17 @@ test('障害あり（標準）: ボットで 1 棟目を進めても例外がな
   assert.ok(['clear', 'over', 'play', 'grace', 'fall', 'respawn', 'mantle'].includes(g.state));
   assert.ok(g.run.lives >= 0);
 });
+
+test('クラシック: 先行入力（片方の手が伸びている最中に入れた短い入力）は取りこぼさない', () => {
+  // 左右交互に 0.05 秒だけ倒す入力を 0.3 秒おきに 40 回。8 割以上がつかみになり、「届かない」は少数にとどまる
+  const g = new Game({ stageId: 'b1', noHazards: true });
+  let grabs = 0, noreach = 0, side = 'L';
+  for (let f = 0; f < 18 * 40 + 120; f++) {
+    const ph = f % 18, input = { L: null, R: null };
+    if (f < 18 * 40) { if (ph < 3) input[side] = { x: 0, y: 1 }; if (ph === 17) side = side === 'L' ? 'R' : 'L'; }
+    g.step({ classic: input });
+    for (const e of g.takeEvents()) { if (e.type === 'grab') grabs++; if (e.type === 'noreach') noreach++; }
+  }
+  assert.ok(grabs >= 32, `つかみ ${grabs} / 40`);
+  assert.ok(noreach <= 8, `届かない ${noreach} 回`);
+});

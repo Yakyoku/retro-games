@@ -83,10 +83,10 @@ export class World {
     /* 屋上で顔を映すときの補助光（ふだんは 0。最初から置いておき、点けた瞬間に材質を作り直さない） */
     this.faceLight = new THREE.PointLight(0xfff1e0, 0, 7, 1.6); root.add(this.faceLight);
     /* 屋上の紙吹雪（登りきった瞬間から降る。VR でも同じものが見える） */
-    { const n = 240, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), pal = [[1, 0.83, 0.3], [1, 0.42, 0.42], [0.35, 0.75, 1], [0.5, 0.9, 0.55], [1, 1, 1], [1, 0.6, 0.85]];
+    { const n = 420, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), pal = [[1, 0.78, 0.1], [1, 0.25, 0.3], [0.15, 0.62, 1], [0.25, 0.85, 0.4], [1, 1, 1], [1, 0.4, 0.75]];
       for (let i = 0; i < n; i++) { const c = pal[i % pal.length]; col.set(c, i * 3); }
       const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); cg.setAttribute('color', new THREE.BufferAttribute(col, 3));
-      this.confetti = new THREE.Points(cg, new THREE.PointsMaterial({ size: 0.085, vertexColors: true, transparent: true, depthWrite: false, toneMapped: false }));
+      this.confetti = new THREE.Points(cg, new THREE.PointsMaterial({ size: 0.085, vertexColors: true, transparent: true, depthWrite: false, toneMapped: false, fog: false }));
       /* カメラのすぐ前を通る紙が画面をふさがないよう、1 枚の大きさに上限をつける */
       this.confetti.material.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <fog_vertex>', 'gl_PointSize = min(gl_PointSize, 13.0 * scale / 270.0);\n#include <fog_vertex>'); };
       this.confetti.visible = false; this.confetti.frustumCulled = false; this.confT = -1; root.add(this.confetti); }

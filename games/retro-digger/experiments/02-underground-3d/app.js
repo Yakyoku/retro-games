@@ -652,7 +652,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { if 
 addEventListener('blur', () => { if (mode === 'play' && !inXR()) pause(); });
 
 if (DEBUG) {
-  window.__game = () => g; window.__world = world; window.__renderer = renderer; window.__vr = { vrMenu, hands, ctrlObjs }; window.__look = (y, p = 0) => { yaw = y; pitch = p; };
+  window.__game = () => g; window.__world = world; window.__renderer = renderer; window.__vr = { vrMenu, hands, ctrlObjs }; window.__look = (y, p = 0) => { yaw = y; pitch = p; }; window.__audio = audio;
   addEventListener('keydown', (e) => { if (!g || mode !== 'play') return; if (e.code === 'KeyN') for (const en of g.enemies) en.alive = false; if (e.code === 'KeyI') { g.player.guard = 9999; toast('無敵'); } });
 }
 window.__credit = CREDIT;

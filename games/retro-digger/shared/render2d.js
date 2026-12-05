@@ -85,6 +85,21 @@ export function createRenderer2D(canvas) {
         else hotRock(c, x, y, S * (0.2 + rnd() * 0.12));
       }
     }
+    if (b.hard) for (let r = 1; r < b.rows; r++) for (let cc = 0; cc < b.cols; cc++) if (b.hard[r * b.cols + cc]) bedrock(c, cc * S, (r - 1) * S, S);
+  }
+  // 黒い岩盤（X）: 掘れない玄武岩の柱。セルいっぱいの四角に縦の柱 3 本（落ちる岩＝丸い灰色とはっきり違う形と色）
+  function bedrock(c, x0, y0, S) {
+    const p = S * 0.03, w = S - p * 2;
+    c.save(); c.shadowColor = 'rgba(0,0,0,0.55)'; c.shadowBlur = S * 0.1; c.shadowOffsetY = S * 0.03;
+    c.fillStyle = '#141118'; rr(c, x0 + p, y0 + p, w, w, S * 0.08); c.fill(); c.restore();
+    for (let k = 0; k < 3; k++) {
+      const cx = x0 + p + w * (k + 0.5) / 3, cw = w / 3 - S * 0.04, top = y0 + p + S * (0.06 + (k % 2) * 0.08);
+      const g = c.createLinearGradient(cx - cw / 2, 0, cx + cw / 2, 0); g.addColorStop(0, '#2c2734'); g.addColorStop(0.5, '#3b3545'); g.addColorStop(1, '#221e29');
+      c.fillStyle = g; c.fillRect(cx - cw / 2, top + S * 0.08, cw, y0 + p + w - S * 0.05 - top - S * 0.08);
+      c.fillStyle = '#56506a'; c.beginPath(); c.ellipse(cx, top + S * 0.08, cw / 2, S * 0.06, 0, 0, 7); c.fill(); // 柱の頭（六角の面を楕円で）
+      c.fillStyle = 'rgba(255,255,255,0.18)'; c.beginPath(); c.ellipse(cx - cw * 0.15, top + S * 0.07, cw * 0.2, S * 0.025, 0, 0, 7); c.fill();
+    }
+    c.strokeStyle = '#08060a'; c.lineWidth = Math.max(1, S * 0.035); rr(c, x0 + p, y0 + p, w, w, S * 0.08); c.stroke();
   }
   function ammonite(c, x, y, r, light, dark) {
     c.strokeStyle = dark; c.lineWidth = r * 0.18; c.lineCap = 'round'; c.beginPath();

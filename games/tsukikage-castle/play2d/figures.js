@@ -383,6 +383,7 @@ const ENEMY = {
     const warn = e.st === 'warn', dive = e.st === 'dive';
     const flap = Math.sin(time * (warn ? 30 : 14) + e.phase) * (dive ? 0.2 : 1);
     if (warn) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ell(ctx, 0, 0.42, 0.95, 0.75, `rgba(255,70,120,${0.18 + 0.15 * Math.sin(time * 30)})`); ctx.restore(); }
+    if (pixOn) return PIXEL_ENEMY.imp(ctx, e, A, time);
     for (const side of [-1, 1]) {
       const span = dive ? 0.6 : 1.0, up = 0.32 + flap * 0.42;
       const root = [0, 0.48], tip = [side * span, 0.32 + up * 0.7], elbow = [side * span * 0.45, 0.5 + up];
@@ -409,6 +410,7 @@ const ENEMY = {
     const wind = e.st === 'windup', ch = e.st === 'charge', rec = e.st === 'recover';
     const crouch = wind ? 0.18 * ANTIC * Math.min(1, e.t * 3) : 0, run = ch ? 26 : 4, FUR = '#4a3a44';
     ctx.translate(0, -crouch);
+    if (pixOn) PIXEL_ENEMY.beast(ctx, e, A, time, crouch); else {
     const legs = [[-0.55, 0, true], [0.45, Math.PI, true], [-0.4, Math.PI * 0.5, false], [0.6, Math.PI * 1.5, false]];
     for (const [x, ph, back] of legs) {
       const a = ch ? Math.sin(time * run + ph) * 0.8 : wind && x > 0 ? Math.sin(time * 18) * 0.35 : Math.sin(A.walk * 2 + ph) * 0.25;
@@ -427,6 +429,7 @@ const ENEMY = {
     EYE(ctx, 0.17, 0.07, 0.03, wind || ch ? 'rgba(255,80,48,1)' : 'rgba(255,225,77,1)');
     ctx.beginPath(); ctx.moveTo(-0.08, 0.16); ctx.lineTo(0.0, 0.36); ctx.lineTo(0.06, 0.15); ctx.closePath(); finish(ctx, '#2a2026', 0.015);
     ctx.restore();
+    }
     if (rec) for (let i = 0; i < 3; i++) { const a = time * 6 + i * 2.1; glowDot(ctx, 0.75 + Math.cos(a) * 0.3, 1.25 + Math.sin(a) * 0.08, 0.035, 'rgba(255,225,77,1)'); }
     if (ch) { ctx.globalAlpha = 0.45; for (let i = 0; i < 3; i++) { ctx.strokeStyle = '#d8c8b0'; ctx.lineWidth = 0.035; ctx.beginPath(); ctx.moveTo(-0.95 - i * 0.25, 0.35 + i * 0.22); ctx.lineTo(-1.45 - i * 0.25, 0.35 + i * 0.22); ctx.stroke(); } ctx.globalAlpha = 1; }
   },

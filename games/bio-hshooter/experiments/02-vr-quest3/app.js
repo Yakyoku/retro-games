@@ -184,6 +184,7 @@ function onEvents(s) {
   audio.handle(ev); world.handle(ev);
   for (const e of ev) {
     if (e.t === 'stage' && game) setBanner(`STAGE ${e.index + 1}`, e.name);
+    else if (e.t === 'approach') setBanner('', '奥から巨大な鼓動が近づいてくる');
     else if (e.t === 'boss') { warnName = e.name; warnT = 2.6; }
     else if (e.t === 'clear') setBanner('STAGE CLEAR', STAGES[e.index].ja + ' を浄化した', 5);
     else if (e.t === 'gameover') { contT = 10; screen = 'cont'; }

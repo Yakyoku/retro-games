@@ -318,3 +318,21 @@ test('2D: 土を通り抜けた敵は、主人公から 2 マス以上離れた�
     assert.ok(minLand >= 1.99, `seed ${seed}: ${minLand}`);
   }
 });
+
+test('2D: 土をはさんだ真下の敵には当たらない（掘り破るまでミスにならない）・通路でつながれば当たる', async () => {
+  const { createGame2D, step } = await import('../shared/game2d.js');
+  const { makeScore } = await import('../shared/rules.js');
+  const g = createGame2D({ difficulty: 'normal', stageIndex: 0, score: makeScore(), seed: 1 });
+  g.phase = 'play'; g.player.guard = 0;
+  const P = g.player, b = g.board;
+  // 主人公の真下 1 セルの土の中に敵を置く（間の通路は閉じている）
+  const c = Math.round(P.x), r = Math.round(P.y);
+  b.open[(r + 1) * b.cols + c] = 1; b.v[r * b.cols + c] = 0;
+  const e = g.enemies[0]; Object.assign(e, { x: c, y: r + 0.56, tx: c, ty: r + 0.56, state: 'walk', wake: 0 });
+  for (const o of g.enemies.slice(1)) o.alive = false;
+  P.y = r; step(g, { dir: null, pump: false });
+  assert.notEqual(g.phase, 'miss', '土をはさむと当たらない');
+  b.v[r * b.cols + c] = 1; Object.assign(e, { x: c, y: r + 0.56, tx: c, ty: r + 0.56 });
+  step(g, { dir: null, pump: false });
+  assert.equal(g.phase, 'miss', '通路でつながると当たる');
+});

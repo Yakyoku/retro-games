@@ -87,6 +87,7 @@ const G = {
   leg: new THREE.CylinderGeometry(0.02, 0.02, 0.3, 6),
   burr: sphere(0.26, 28, 18),
   burrSpike: new THREE.ConeGeometry(0.07, 0.3, 10),
+  burrBrow: new THREE.BoxGeometry(0.13, 0.03, 0.03),
   soil: sphere(0.32, 24, 12).scale(1, 0.35, 1),
   seed: sphere(0.06, 12, 8),
   stem: new THREE.CylinderGeometry(0.025, 0.035, 0.55, 8).translate(0, 0.275, 0),
@@ -229,9 +230,18 @@ export function makeBurr() {
     const d = new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r);
     s.position.copy(d).multiplyScalar(0.3); s.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d); spikes.add(s);
   }
-  for (const sd of [-1, 1]) { const e = new THREE.Mesh(G.eyeW, MAT.white); e.position.set(sd * 0.1, 0.5, 0.23); e.scale.set(0.9, 0.7, 0.6); body.add(e); const p = new THREE.Mesh(G.eyeP, MAT.eye); p.position.set(sd * 0.1, 0.5, 0.28); body.add(p); }
+  // 顔: 白目と黒目、への字の口、つり上がる眉（自機が近いと怒り顔になる。scene.js で動かす）
+  const eyesB = [], brows = [];
+  for (const sd of [-1, 1]) {
+    const e = new THREE.Group(); e.position.set(sd * 0.1, 0.5, 0.23); body.add(e);
+    const w = new THREE.Mesh(G.eyeW, MAT.white); w.scale.set(0.9, 0.7, 0.6); e.add(w);
+    const p = new THREE.Mesh(G.eyeP, MAT.eye); p.position.z = 0.05; e.add(p);
+    eyesB.push(e);
+    const b = new THREE.Mesh(G.burrBrow, MAT.eye); b.position.set(sd * 0.1, 0.6, 0.26); b.userData.sd = sd; body.add(b); brows.push(b);
+  }
+  const frown = new THREE.Mesh(G.smile, MAT.eye); frown.position.set(0, 0.39, 0.29); frown.scale.setScalar(0.8); body.add(frown);
   g.add(blob(0.42));
-  g.userData.body = body; g.userData.spikes = spikes;
+  g.userData.body = body; g.userData.spikes = spikes; g.userData.eyes = eyesB; g.userData.brows = brows; g.userData.frown = frown;
   return g;
 }
 

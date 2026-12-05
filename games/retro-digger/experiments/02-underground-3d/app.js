@@ -139,9 +139,10 @@ function titleScreen() {
     text: inXR() ? `利き手トリガーで掘る／ポンプ。反対の手のスティックで移動。\nハイスコア（${diffName()}・${S.vrMove === 'step' ? '快適移動' : 'スムーズ移動'}）: ${hi.toLocaleString()}`
       : `一人称で坑道を掘り進み、敵を膨らませ、天井の岩を落とす。\nハイスコア（${diffName()}）: ${hi.toLocaleString()}`,
     items: [
+      ...(!S.tutorialDone['3d'] ? [{ label: 'はじめて遊ぶ', sub: '遊び方（約 1 分）を試してから、そのまま 1 面へ', action: () => startRun('run') }] : []),
       ...(!inXR() && xrOk ? [{ label: 'VR で始める（Meta Quest 3）', sub: 'ヘッドセットの中でメニューが開きます', action: enterVR }] : []),
       { label: '難易度', kind: 'choice', get: () => S.difficulty, set: (v) => { save.setSetting('difficulty', v); titleScreen(); }, options: DIFFICULTY_IDS.map((id) => ({ value: id, label: DIFFICULTIES[id].label })) },
-      { label: '通しプレイ', sub: '1〜6 面を続けて遊ぶ', action: () => startRun('run') },
+      ...(S.tutorialDone['3d'] ? [{ label: '通しプレイ', sub: '1〜6 面を続けて遊ぶ', action: () => startRun('run') }] : []),
       { label: '練習（ステージ選択）', action: practiceScreen },
       { label: '遊び方（チュートリアル）', action: () => startTutorial(null) },
       { label: 'キャラクター紹介', sub: '主人公と 2 種類の敵（立体で見る）', action: castScreen },

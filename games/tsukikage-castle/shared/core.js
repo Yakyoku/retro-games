@@ -411,6 +411,8 @@ function hitTargets(g, s, w) {
     if (e.dead || !e.hittable || s.hits.has(e)) continue;
     if (overlap(box, e)) {
       s.hits.add(e);
+      // 鉄塊鬼の構え: 立っている・歩いている間は正面からのまっすぐな弾（槍・短剣）を金棒で弾く。振り下ろした後の隙・背中・斧の弧・火炎は通る
+      if (e.guard && w.path === 'line' && Math.sign(s.vx) === -e.face) { s.dead = true; e.guardT = 0.25; emit(g, 'guard', { x: e.x + e.face * 0.7, y: s.y, weapon: w.id }); return; }
       damageEnemy(g, e, w.dmg, s.face, w.id);
       if (!w.pierce) { s.dead = true; if (w.path === 'lob') land(g, s); return; }
     }
@@ -643,7 +645,8 @@ function updateEnemies(g, frozen) {
     updateSpawners(g);
   }
   for (const e of g.enemies) {
-    e.t += TICK; e.hitT = Math.max(0, e.hitT - TICK);
+    e.t += TICK; e.hitT = Math.max(0, e.hitT - TICK); e.guardT = Math.max(0, (e.guardT || 0) - TICK);
+    e.guard = e.type === 'brute' && (e.st === 'idle' || e.st === 'walk'); // 鉄塊鬼の構え（正面の槍・短剣を弾く）
     if (e.dead) { e.deadT += TICK; continue; }
     if (frozen) continue;
     ENEMY_AI[e.type](g, e, rank);

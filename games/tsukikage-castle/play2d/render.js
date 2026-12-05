@@ -323,7 +323,7 @@ export class Renderer2D {
     // 接地の影（キャラクターの足元。空中にいると小さく薄く）
     this.shadow(ctx, g, ...lerpP(g.player), 0.42);
     for (const e of g.enemies) if (e.type !== 'imp' && e.type !== 'turret' && !(e.type === 'hopper' && e.water) && !(e.type === 'caster' && e.st === 'hidden')) this.shadow(ctx, g, ...lerpP(e), e.w * 0.55);
-    if (g.boss && g.boss.st !== 'submerged' && g.boss.st !== 'ripple') this.shadow(ctx, g, ...lerpP(g.boss), g.boss.w * 0.6);
+    if (g.boss && g.boss.st !== 'submerged' && g.boss.st !== 'ripple' && g.boss.st !== 'geyserWind') this.shadow(ctx, g, ...lerpP(g.boss), g.boss.w * 0.6);
     // 敵
     for (const e of g.enemies) {
       const [x, y] = lerpP(e);

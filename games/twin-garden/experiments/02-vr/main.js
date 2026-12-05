@@ -59,7 +59,7 @@ const view = {
 };
 
 const app = new App({ variant: 'vr', view, ui });
-window.__app = app; window.__r3 = r3; window.__vrui = vrui;
+window.__app = app; window.__r3 = r3; window.__vrui = vrui; window.__renderer = renderer; // 長時間試験（tools/soak.mjs）で描画の資源数を読む
 
 // ───────── 設定の反映 ─────────
 function applySettings() {

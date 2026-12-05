@@ -127,7 +127,7 @@ const ART = {
   },
   // ---- 沼獣ヌマヅチ: ぬめる鯰と山椒魚の合いの子。膜の背びれ・飛び出た目・揺れるひげ・岸では水かきの前足、口を開けて水を吐く
   riverbeast(ctx, b, time) {
-    if (st(b, 'submerged') || st(b, 'ripple')) return;
+    if (st(b, 'submerged') || st(b, 'ripple') || st(b, 'geyserWind')) return;
     const land = st(b, 'onLand'), open = land && b.t > 0.75 && b.t < 1.3 ? 1 : 0, S = '#3f7a74', sw = Math.sin(time * 6) * 0.08;
     if (land) for (const x of [-0.7, 0.75]) { limb(ctx, [x, 0.6], [x + 0.2, 0.1], 0.16, 0.12, dark(S, 0.25)); ell(ctx, x + 0.3, 0.05, 0.22, 0.07, dark(S, 0.35)); }
     // 背びれ（膜とトゲ）

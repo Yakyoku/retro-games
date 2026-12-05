@@ -373,6 +373,9 @@ games/bio-hshooter/
 - 2026-12-05 20:04 自走 52 回目（端末対応 8 のまま）: 縦向きの案内 #rotate を CSS の (orientation: portrait) and (pointer: coarse) から body.need-rotate に（pointer: coarse かつ window.screen の短い辺 < 600 かつ縦長の窓）。
   iPad の縦向き・画面分割で全面に出て遊べなかった。盤面の上下の帯が max(130, 36u)+60px 以上なら body.tall（--edge-b = 24px＋セーフエリア、一時停止は上 16px）。
   注意: app.js にはモジュール変数 screen（画面の状態）があるので端末の画面は window.screen と書く（初回は screen.width で TDZ の例外になった）。確認は scratchpad/split.mjs
+- 2026-12-05 20:20 自走 53 回目（端末対応 8→9）: models.js に mergeGeos([[geo, matrix], …])（複製に行列を掛けて頂点・添字を連結）。spikeRing は n 本を 1 つの形に（geo キャッシュ ring{n}_{r}_{len}_{w}_{axis}）、
+  シスルの光点 8 個（th-t8）、バルワークの肋 4 本（bw-rib4±1）。Quest の描画回数 S1 182→158・S2 159→129・S3 152→131・S4 252→173。内訳の測定は scratchpad/load2.mjs＋brk2.js（world.enemyObjs を敵の種類ごとに数える）。
+  multiview: three r187 では src/renderers/common/XRManager.js（WebGPURenderer 用）にだけあり、WebGLRenderer では使えない
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

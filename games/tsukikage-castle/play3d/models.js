@@ -867,7 +867,7 @@ export function poseBoss(g, b, time) {
     case 'lord': {
       let a = 1; if (st === 'warpOut') a = 1 - Math.min(1, t / 0.45); if (st === 'warpIn') a = Math.min(1, t / 0.4);
       g.visible = a > 0.05; g.scale.set(a, 1, a);
-      const ring = k('ringWind', 0.8);
+      const ring = Math.max(k('ringWind', 0.8), k('boneWind', 0.8), k('hellWind', 0.9), st === 'channel' ? 1 : 0, k('quakeWind', 0.5) * 0.6);
       q.cloak.scale.set(1 + Math.sin(time * 2) * 0.05 + ring * 0.2, 1, 0.6);
       q.eyes.forEach((e, i) => { e.visible = i < (b.phase >= 3 ? 5 : b.phase >= 2 ? 3 : 2); e.material = st === 'sweepWind' ? MAT.eyeRed : MAT.eyeGlow; });
       q.orb.scale.setScalar(1 + ring + Math.sin(time * 6) * 0.1); q.orb.material.color.set(b.phase >= 3 ? 0xff5060 : 0xb080ff); q.orb.rotation.y = time * 1.5; q.orb.rotation.z = Math.sin(time) * 0.3;

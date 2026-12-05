@@ -111,6 +111,7 @@ export function drawEShotNew(ctx, s, time) {
       for (let i = 0; i < 4; i++) { const t = (time * 3 + i * 0.25) % 1; ell(ctx, -dir * (0.3 + t * 0.4), t * 0.6, 0.05 * (1 - t), 0.05 * (1 - t), '#a8845a'); }
     }
   }
+  else if (k === 'mark' && s.safe) { const a = 0.6 + 0.4 * Math.sin(time * 8); add(ctx, () => { const gr = ctx.createRadialGradient(0, 0.4, 0, 0, 0.4, 1.8); gr.addColorStop(0, `rgba(255,240,170,${0.35 * a})`); gr.addColorStop(1, 'rgba(255,220,120,0)'); ctx.fillStyle = gr; ctx.fillRect(-1.8, -0.2, 3.6, 3.4); }); ctx.strokeStyle = `rgba(255,230,140,${0.6 + 0.4 * a})`; ctx.lineWidth = 0.06; ctx.beginPath(); ctx.ellipse(0, 0.03, 1.45, 0.22, 0, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.ellipse(0, 0.03, 0.9 + a * 0.2, 0.13, 0, 0, TAU); ctx.stroke(); } // 冥府の火柱の安全な輪（金の光）
   else if (k === 'mark') { const a = 0.5 + 0.5 * Math.sin(time * 20); ctx.strokeStyle = `rgba(255,90,60,${0.5 + 0.5 * a})`; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.ellipse(0, 0.03, 0.55, 0.13, 0, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.ellipse(0, 0.03, 0.3 + a * 0.2, 0.07, 0, 0, TAU); ctx.stroke(); ctx.strokeStyle = `rgba(255,90,60,${0.35 * a})`; ctx.beginPath(); ctx.moveTo(0, 0.2); ctx.lineTo(0, 1.2); ctx.stroke(); }
   else if (k === 'geyser' && s.fire) { // 炎騎士の火柱: 予告は地面の割れ目の赤い光（噴く時が近いほど明るい）、噴くと炎の柱
     const h = s.box.h, w = s.box.w;

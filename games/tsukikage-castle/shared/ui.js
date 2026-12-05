@@ -340,11 +340,12 @@ export class UI {
     if (seen) this.text(ctx, `倒した数 ${z.kills} ${z.kind === 'boss' ? '回' : '体'}`, x + w - 36 * s, y + 150 * s, 24 * s, z.kills >= (z.kind === 'boss' ? 3 : 50) ? C.gold : C.ink, 'right', SANS, 700);
     const wrap = (str, yy, size, color, maxLines) => { ctx.font = `500 ${size}px ${SANS}`; let line = '', n = 0; for (const ch of str) { if (ctx.measureText(line + ch).width > w - 72 * s) { this.text(ctx, line, x + 36 * s, yy + n * size * 1.55, size, color, 'left', SANS, 500); line = ch; if (++n >= maxLines) return; } else line += ch; } if (line) this.text(ctx, line, x + 36 * s, yy + n * size * 1.55, size, color, 'left', SANS, 500); };
     if (seen && z.tells) { // 予兆の光の色と攻撃の対応（左の絵で今再生している予兆を明るく）
-      const yy = y + h - 205 * s, fs = 22 * s, gap = 12 * s;
-      this.text(ctx, '予兆の光の色', x + 36 * s, yy - 34 * s, 22 * s, C.gold, 'left', SANS, 700);
+      const many = z.tells.length > 5, fs = (many ? 19 : 22) * s, gap = 10 * s; let yy = y + h - (many ? 222 : 205) * s; // 6 個以上は 2 段に折り返す
+      this.text(ctx, '予兆の光の色', x + 36 * s, yy - 32 * s, 22 * s, C.gold, 'left', SANS, 700);
       ctx.save(); ctx.font = `700 ${fs}px ${SANS}`; ctx.textBaseline = 'middle';
       let xx = x + 36 * s;
       z.tells.forEach(([st, n], i) => { const c = BOSS_TELL[st] || [255, 255, 255], on = i === (app.zkTell || 0), ww = ctx.measureText(n).width + fs * 1.7;
+        if (xx + ww > x + w - 30 * s) { xx = x + 36 * s; yy += fs * 2; }
         ctx.globalAlpha = on ? 1 : 0.6; ctx.fillStyle = on ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.35)'; roundRect(ctx, xx, yy - fs * 0.85, ww, fs * 1.7, fs * 0.85); ctx.fill();
         if (on) { ctx.strokeStyle = `rgb(${c})`; ctx.lineWidth = 2 * s; ctx.stroke(); }
         ctx.fillStyle = `rgb(${c})`; ctx.beginPath(); ctx.arc(xx + fs * 0.8, yy, fs * 0.4, 0, Math.PI * 2); ctx.fill();

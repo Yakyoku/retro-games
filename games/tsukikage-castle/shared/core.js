@@ -1160,10 +1160,11 @@ const BOSS_AI = {
       b.x += (tx - b.x) * (1 - Math.exp(-TICK * 1.2)); b.y = b.floor + 1.5 + Math.sin(b.t * 1.5) * 0.3; b.face = sign(p.x - b.x) || b.face;
       if (b.t > (b.phase === 3 ? 1.1 : 1.6)) {
         b.n++;
-        const pick = b.phase === 1 ? (b.n % 3 === 0 ? 'summon' : 'ringWind')
-          : b.phase === 2 ? (b.n % 2 ? 'warpOut' : 'ringWind')
-          : (b.n % 3 === 0 ? 'ringWind' : b.n % 3 === 1 ? 'sweepWind' : 'warpOut');
-        bset(b, pick); emit(g, 'bossWarn', { kind: pick });
+        // 形態ごとに新しい攻撃が 1 つずつ加わる: 1＝骨の噴水、2＝地を這う衝撃波、3＝冥府の火柱
+        const pick = b.phase === 1 ? ['summon', 'ringWind', 'boneWind'][b.n % 3]
+          : b.phase === 2 ? ['quakeWind', 'warpOut', 'ringWind'][b.n % 3]
+          : ['hellWind', 'ringWind', 'sweepWind', 'warpOut'][b.n % 4];
+        bset(b, pick); b.mem.q1 = false; emit(g, 'bossWarn', { kind: pick });
         if (pick === 'sweepWind') { b.low = g.rand() < 0.5; b.dir = p.x > b.x ? 1 : -1; }
       }
     } else if (b.st === 'ringWind') { if (b.t > warnT(g, b, 0.8)) {
@@ -1185,6 +1186,21 @@ const BOSS_AI = {
       g.eshots.push({ kind: 'beam', x: b.x + b.dir * 1.5, dir: b.dir, y, px: b.x, py: y, vx: b.dir * 18, vy: 0, r: 0, box: { w: 3, h: 0.42 }, t: 0, life: 2, ghost: true });
       emit(g, 'eShot', { kind: 'beam' }); bset(b, 'sweep'); } }
     else if (b.st === 'sweep') { if (b.t > 0.8) bset(b, 'tired'); }
+    else if (b.st === 'boneWind') { if (b.t > warnT(g, b, 0.8)) { // 骨の噴水: 冠から骨が山なりに左右へ 6 本。落ちる場所の間（約 2.8u）に立つ
+      const off = (g.rand() - 0.5) * 1.2;
+      for (const v of [-5.4, -3.6, -1.8, 1.8, 3.6, 5.4]) g.eshots.push({ kind: 'bone', x: b.x, y: b.y + 2.4, px: b.x, py: b.y + 2.4, vx: v + off, vy: 9, grav: 14, r: 0.26, t: 0, life: 4 });
+      emit(g, 'eShot', { kind: 'bone' }); bset(b, 'tired'); } }
+    else if (b.st === 'quakeWind') { b.y += (b.floor + 0.2 - b.y) * (1 - Math.exp(-TICK * 8)); // 地を這う衝撃波: 床へ降りて 2 度たたく（左右へ 2 組。続けて 2 回跳ぶ）
+      if (b.t > warnT(g, b, 0.75) && !b.mem.q1) { b.mem.q1 = true; for (const d of [-1, 1]) g.eshots.push({ kind: 'wave', x: b.x + d * 1.2, y: b.floor, px: b.x, py: b.floor, vx: d * 6.2, vy: 0, r: 0.4, box: { w: 0.7, h: 0.65 }, t: 0, life: 4 }); emit(g, 'thud', {}); }
+      if (b.t > warnT(g, b, 0.75) + 0.6) { b.mem.q1 = false; for (const d of [-1, 1]) g.eshots.push({ kind: 'wave', x: b.x + d * 1.2, y: b.floor, px: b.x, py: b.floor, vx: d * 6.2, vy: 0, r: 0.4, box: { w: 0.7, h: 0.65 }, t: 0, life: 4 }); emit(g, 'thud', {}); bset(b, 'tired'); } }
+    else if (b.st === 'hellWind') { if (b.t > warnT(g, b, 0.9)) { // 冥府の火柱: 両の壁から中へ順に噴き上がる。光の輪の 3u だけが安全（輪へ走る）
+      const sx = clamp(p.x + (g.rand() < 0.5 ? -1 : 1) * (4 + g.rand() * 4), A.l + 2.5, A.r - 2.5), w0 = warnT(g, b, 0.6);
+      g.eshots.push({ kind: 'mark', safe: true, x: sx, y: b.floor, px: sx, py: b.floor, vx: 0, vy: 0, r: 0, t: 0, warn: 0, on: w0 + 1.6, life: 4 });
+      for (let x = A.l + 0.5; x < A.r; x += 1.0) { if (Math.abs(x - sx) < 1.6) continue;
+        const k = x < sx ? (x - A.l) : (A.r - x); // 壁から近い順に
+        g.eshots.push({ kind: 'geyser', fire: true, x, y: b.floor, px: x, py: b.floor, vx: 0, vy: 0, r: 0, box: { w: 0.95, h: 4.5 }, t: 0, warn: w0 + k * 0.07, on: 0.5, life: 4 }); }
+      emit(g, 'eShot', { kind: 'flame' }); bset(b, 'channel'); } }
+    else if (b.st === 'channel') { if (b.t > 2.0) bset(b, 'tired'); }
     else if (b.st === 'tired') { b.y = b.floor + 1.0; if (b.t > (b.phase === 3 ? 0.9 : 1.2)) bset(b, 'float'); }
     if (b.st !== 'warpOut' && b.st !== 'warpIn') b.harm = true;
   },

@@ -14,5 +14,5 @@ export const ZUKAN = [
   { kind: 'boss', type: 'riverbeast', tells: [['ripple', '跳びかかり'], ['geyserWind', '間欠泉']], where: 'ステージ 3 のボス', text: '地下水路の沼に潜む巨大な獣。水面の波紋から跳び上がり、大きな口で襲いかかる。', tip: '波紋の位置から出てくる場所が分かる。' },
   { kind: 'boss', type: 'warden', tells: [['featherWind', '羽根投げ'], ['diveWind', '急降下'], ['rainWind', '羽根の雨']], where: 'ステージ 4 のボス', text: '塔のてっぺんを守る青銅の翼の番人。止まり木で羽を休め、狙いを定めて急降下する。', tip: '目が赤くなったら急降下。落ちてくる線から外れよう。' },
   { kind: 'boss', type: 'flameknight', tells: [['waveWind', '炎の波'], ['ballWind', '火の玉'], ['slashWind', '斬り'], ['eruptWind', '火柱']], where: 'ステージ 5 のボス', text: '炎に包まれた黒鉄の騎士。燃える大剣で炎の波と火の玉を放つ、魔城の門番。', tip: '剣を高く掲げたら炎の波。跳んで越えよう。' },
-  { kind: 'boss', type: 'lord', tells: [['ringWind', '光の輪'], ['sweepWind', 'なぎ払う光'], ['summon', '手下を呼ぶ'], ['warpOut', '瞬間移動']], where: 'ステージ 6 のボス', text: '月影の魔城の主。冠と五つの目を持ち、瞬間移動と光の輪であらゆる方向から攻めてくる。', tip: '目が増えるほど本気になる。最後まであきらめずに。' },
+  { kind: 'boss', type: 'lord', tells: [['ringWind', '光の輪'], ['sweepWind', 'なぎ払う光'], ['summon', '手下を呼ぶ'], ['warpOut', '瞬間移動'], ['boneWind', '骨の噴水'], ['quakeWind', '地を這う衝撃波'], ['hellWind', '冥府の火柱']], where: 'ステージ 6 のボス', text: '月影の魔城の主。冠と五つの目を持ち、瞬間移動と光の輪であらゆる方向から攻めてくる。', tip: '骨の噴水は落ちる所の間へ、衝撃波は 2 回跳び、火柱は金の輪へ走る。' },
 ];

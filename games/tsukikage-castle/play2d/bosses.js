@@ -213,7 +213,7 @@ const ART = {
   },
   // ---- 魔城の主ノクス: 骨の冠の大きな影の魔導師。内側の赤い外套、多眼の青白い顔、骨の手、渦巻く宝珠。段階ごとに目が増え、外套が裂けて光る
   lord(ctx, b, time) {
-    const ph = b.phase, ring = k(b, 'ringWind', 0.8), sweepW = k(b, 'sweepWind', 1.0), tired = st(b, 'tired');
+    const ph = b.phase, ring = Math.max(k(b, 'ringWind', 0.8), k(b, 'boneWind', 0.8), k(b, 'hellWind', 0.9), st(b, 'channel') ? 1 : 0, k(b, 'quakeWind', 0.5) * 0.6), sweepW = k(b, 'sweepWind', 1.0), tired = st(b, 'tired');
     let alpha = 1; if (st(b, 'warpOut')) alpha = 1 - Math.min(1, b.t / 0.45); if (st(b, 'warpIn')) alpha = Math.min(1, b.t / 0.4);
     ctx.globalAlpha *= alpha;
     const spread = 1 + Math.sin(time * 2) * 0.05 + ring * 0.25;

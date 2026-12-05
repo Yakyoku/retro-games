@@ -470,3 +470,23 @@ test('待ち伏せ: 囲いに入ると閉じ、波を全部倒すと開いて褒
     assert.ok(g.killed.has('amb' + a.id), `ステージ ${i + 1}: 記録 ${[...g.killed]} mode ${g.mode}`);
   }
 });
+
+test('魔城の主: 形態ごとに新しい攻撃（骨の噴水・地を這う衝撃波・冥府の火柱）が出て、避け方が成り立つ', () => {
+  const seen = { 1: new Set(), 2: new Set(), 3: new Set() };
+  for (const ph of [1, 2, 3]) {
+    const g = createGame({ stage: 5, god: true, noEnemies: true }); debugWarpBoss(g); toPlay(g); g.player.x = g.def.boss.x0 + 4; run(g, { right: true }, 10);
+    for (let i = 0; i < 60 * 40 && !(g.boss && g.mode === 'play'); i++) step(g, {});
+    const b = g.boss; b.phase = ph;
+    for (let i = 0; i < 60 * 40; i++) {
+      step(g, {}); seen[ph].add(b.st);
+      if (b.st === 'channel' && b.t < TICK * 1.5) { // 火柱を出した直後: 安全な輪の ±1.5u に火柱がなく、それ以外は床を埋める
+        const m = g.eshots.find((s) => s.kind === 'mark' && s.safe); assert.ok(m, '安全な輪');
+        const gs = g.eshots.filter((s) => s.kind === 'geyser');
+        assert.ok(gs.length >= 15 && gs.every((s) => Math.abs(s.x - m.x) >= 1.5), '輪の中に火柱がない');
+      }
+    }
+  }
+  assert.ok(seen[1].has('boneWind'), '1 形態: 骨の噴水');
+  assert.ok(seen[2].has('quakeWind'), '2 形態: 地を這う衝撃波');
+  assert.ok(seen[3].has('hellWind') && seen[3].has('channel'), '3 形態: 冥府の火柱');
+});

@@ -107,6 +107,8 @@
 
 - 2026-12-05 難しさの曲線は tools/difficulty.js（到達探索の操作列を敵ありの無敵で再生し、撃たない走者が敵・弾・炎の柱に触れた回数／分を数える）。tests/core.test.js の到達の試験が「後のステージほど上がる」を見張るので、敵を足し引きしたら node tools/difficulty.js で確かめる
 
+- 2026-12-05 魔城の主の形態ごとの攻撃: 1＝summon/ringWind/boneWind、2＝quakeWind/warpOut/ringWind、3＝hellWind/ringWind/sweepWind/warpOut（core の lord）。予兆の色（anim.js BOSS_TELL）と音（sfx.js BOSS_CUE）は「同じ合図＝同じ色」の試験があるので、新しい溜めを足すときは既存の組から選ぶ。冥府の火柱の安全な輪は eshot の mark に safe: true（当たり判定なし）
+
 ## 未解決・未確認
 - Quest 3 実機・50 インチ 4K 実機・GPU 付き環境での性能と見え方は未確認（headless は SwiftShader の CPU 描画）
 - 聴感確認・原音比較は未実施

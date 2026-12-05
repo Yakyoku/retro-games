@@ -187,15 +187,16 @@ export class World {
     } else this.heliLift = 0;
     this.heli.update(dt, 1);
     // 住人: 窓を閉める人・物を落とす人
-    let ri = 0, pipNext = null;
-    const useRes = (x, y, z, mode, k) => { const rm = this.residents[ri++]; if (!rm) return; rm.group.visible = true; rm.group.position.set(x, y, z); rm.group.rotation.y = 0; rm.update(dt, mode, k); };
+    /* どの住人が出るかは窓で決める（偶数の窓＝おやじ、奇数の窓＝おばちゃん）。同じ人が 2 か所に要るときは空いている人が出る */
+    let ri = 0, pipNext = null; const used = new Set();
+    const useRes = (x, y, z, mode, k, pref = 0) => { let idx = pref % 2; if (used.has(idx)) idx = [0, 1, 2].find((i) => !used.has(i)); const rm = this.residents[idx]; if (!rm) return; used.add(idx); ri = used.size; rm.group.visible = true; rm.group.position.set(x, y, z); rm.group.rotation.y = 0; rm.update(dt, mode, k); };
     for (const it of hz.items) {
       const w = b.windows[it.win];
-      if (it.phase === 'warn') { useRes(w.x, w.y + WIN.y0 - 0.25, 0.02, 'lean', 0); if (!pipNext) pipNext = { x: w.x, y: w.y + WIN.y0 - 0.25 }; }
+      if (it.phase === 'warn') { useRes(w.x, w.y + WIN.y0 - 0.25, 0.02, 'lean', 0, it.win); if (!pipNext) pipNext = { x: w.x, y: w.y + WIN.y0 - 0.25, win: it.win }; }
     }
     this.pip = flat ? pipNext : null;
-    for (let i = 0; i < hz.win.length && ri < this.residents.length; i++) { const w = hz.win[i]; if (w.resident && w.state === 'closing' && Math.abs(b.windows[i].y - P.body.y) < 8) useRes(b.windows[i].x, b.windows[i].y + WIN.y0 - 0.2, -0.45, 'close', w.close); }
-    for (; ri < this.residents.length; ri++) this.residents[ri].group.visible = false;
+    for (let i = 0; i < hz.win.length && ri < this.residents.length; i++) { const w = hz.win[i]; if (w.resident && w.state === 'closing' && Math.abs(b.windows[i].y - P.body.y) < 8) useRes(b.windows[i].x, b.windows[i].y + WIN.y0 - 0.2, -0.45, 'close', w.close, i); }
+    for (let i = 0; i < this.residents.length; i++) if (!used.has(i)) this.residents[i].group.visible = false;
     // 落下物
     const live = new Set();
     for (const it of hz.items) {
@@ -288,8 +289,8 @@ export class World {
     const p = this.pip, r = this.renderer, c = r.domElement, W = c.clientWidth || innerWidth, H = c.clientHeight || innerHeight; this.pipRect = null; if (!p) return;
     const v = this._pv || (this._pv = new THREE.Vector3()); v.set(p.x, p.y + 0.3, 0.3).project(this.camera); if (v.y < 0.72 && Math.abs(v.x) < 1) return; /* 住人が画面に見えているなら出さない */
     const small = H < 500, w = small ? 104 : 148, h = small ? 84 : 118, cx = Math.max(-0.8, Math.min(0.8, v.x)), x = Math.round(Math.max(8, Math.min(W - w - 8, (cx * 0.5 + 0.5) * W - w / 2))), top = small ? 128 : 132;
-    const cam = this.pipCam || (this.pipCam = new THREE.PerspectiveCamera(23, 1, 0.1, 40)); cam.aspect = w / h; cam.updateProjectionMatrix();
-    cam.position.set(p.x + 0.18, p.y - 0.12, 1.95); cam.lookAt(p.x, p.y + 0.5, 0.25);
+    const cam = this.pipCam || (this.pipCam = new THREE.PerspectiveCamera(31, 1, 0.1, 40)); cam.aspect = w / h; cam.updateProjectionMatrix();
+    cam.position.set(p.x + 0.18, p.y - 0.12, 1.95); cam.lookAt(p.x, p.y + 0.6, 0.2);
     const ac = r.autoClear; r.autoClear = false; r.setRenderTarget(null); r.setViewport(x, H - top - h, w, h); r.setScissor(x, H - top - h, w, h); r.setScissorTest(true); r.clearDepth();
     r.render(this.scene, cam); r.setScissorTest(false); r.setViewport(0, 0, W, H); r.autoClear = ac; this.pipRect = { x, y: top, w, h };
   }

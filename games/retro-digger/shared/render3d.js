@@ -235,11 +235,31 @@ export function createWorld3D(renderer, { quality = 'high' } = {}) {
     const zero = new THREE.Matrix4().makeScale(0, 0, 0);
     for (let z = 0; z < m.h; z++) for (let x = 0; x < m.w; x++) {
       const i = z * m.w + x; const [cx, cz] = cellCenter(x, z);
-      if (!m.solid[i]) { walls.setMatrixAt(i, zero); continue; }
+      if (!m.solid[i] || (m.hard && m.hard[i])) { walls.setMatrixAt(i, zero); continue; }
       tmpQ.setFromAxisAngle(new THREE.Vector3(0, 1, 0), ((x * 7 + z * 13) % 4) * Math.PI / 2);
       walls.setMatrixAt(i, tmpM.compose(tmpV.set(cx, H / 2, cz), tmpQ, tmpS.set(1, 1, 1)));
     }
     walls.instanceMatrix.needsUpdate = true; walls.computeBoundingSphere(); scene.add(walls);
+    // 黒い岩盤（X）: 六角の玄武岩の柱を束ねた塊。掘れない（照準も「掘れない」になる）
+    const basalt = new THREE.Group();
+    if (m.hard) {
+      const colGeo = new THREE.CylinderGeometry(0.42, 0.46, 1, 6);
+      const colMat = new THREE.MeshStandardMaterial({ color: 0x24202a, roughness: 0.55, metalness: 0.15, flatShading: true });
+      const topMat = new THREE.MeshStandardMaterial({ color: 0x4a4458, roughness: 0.35, metalness: 0.2, flatShading: true });
+      const capGeo = new THREE.CylinderGeometry(0.41, 0.42, 0.06, 6);
+      for (let z = 0; z < m.h; z++) for (let x = 0; x < m.w; x++) {
+        if (!m.hard[z * m.w + x]) continue; const [cx, cz] = cellCenter(x, z);
+        for (let k = 0; k < 4; k++) {
+          const ox = (k % 2 ? 0.48 : -0.48) + ((x + k) % 3 - 1) * 0.04, oz = (k < 2 ? -0.48 : 0.48);
+          const hgt = H * (0.82 + ((x * 5 + z * 3 + k * 7) % 5) * 0.045);
+          const col = new THREE.Mesh(colGeo, colMat); col.scale.set(1.12, hgt, 1.12); col.position.set(cx + ox, hgt / 2, cz + oz); col.rotation.y = k * 0.5;
+          const cap = new THREE.Mesh(capGeo, topMat); cap.scale.set(1.12, 1, 1.12); cap.position.set(cx + ox, hgt + 0.02, cz + oz); cap.rotation.y = k * 0.5;
+          basalt.add(col, cap);
+        }
+        const fill = new THREE.Mesh(new THREE.BoxGeometry(1.7, H, 1.7), colMat); fill.position.set(cx, H / 2, cz); basalt.add(fill); // 柱のすき間の芯
+      }
+    }
+    scene.add(basalt);
     // 外周の岩盤（掘れない。少し暗い色）
     const border = new THREE.Group();
     const bmat = new THREE.MeshStandardMaterial({ map: wallT.map, bumpMap: wallT.bump, bumpScale: 2, roughness: 0.95, color: 0x777777 });
@@ -292,7 +312,7 @@ export function createWorld3D(renderer, { quality = 'high' } = {}) {
     hemiBase.set(m.theme === 'crystal' ? 0xdfe6ff : m.theme === 'volcano' ? 0xffe0c8 : 0xfff1dc); hemi.color.copy(hemiBase);
     const props = buildProps(m, g);
     scene.add(props);
-    built = { walls, floor, ceil, border, perCell, props, wallMat, version: m.version, changedN: 0, mats: [wallMat], texs: [wallT, floorT, ceilT] };
+    built = { walls, floor, ceil, border, basalt, perCell, props, wallMat, version: m.version, changedN: 0, mats: [wallMat], texs: [wallT, floorT, ceilT] };
     // 敵・岩
     for (const o of enemyObjs.values()) scene.remove(o); enemyObjs.clear();
     for (const o of rockObjs.values()) scene.remove(o); rockObjs.clear();
@@ -301,7 +321,7 @@ export function createWorld3D(renderer, { quality = 'high' } = {}) {
     for (const r of g.rocks) { const o = makeRock(m.theme); scene.add(o); rockObjs.set(r, o); }
   }
   function disposeBuilt() {
-    scene.remove(built.walls, built.floor, built.ceil, built.border, built.props);
+    scene.remove(built.walls, built.floor, built.ceil, built.border, built.props); if (built.basalt) scene.remove(built.basalt);
     if (built.dugFrames) for (const f of built.dugFrames) scene.remove(f);
     for (const grp of built.perCell.values()) scene.remove(grp);
     for (const t of built.texs) for (const k of ['map', 'bump', 'emissiveMap']) if (t[k]) t[k].dispose();

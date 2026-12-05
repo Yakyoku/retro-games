@@ -186,18 +186,18 @@ export const STAGES_3D = [
     '#c....R....c#',
     '#############',
   ] },
-  { name: '火山の地層', theme: 'volcano', goal: '炎は土の壁で止まる。曲がり角の陰から狙おう', map: [
+  { name: '火山の地層', theme: 'volcano', goal: '炎は土の壁で止まる。黒い岩盤の柱は掘れないが炎の盾。陰から狙おう', map: [
     '#############',
     '#..f..#######',
-    '#############',
+    '######X######',
     '#######..c..#',
     '###S#########',
     '###R...######',
     '######.######',
     '######P######',
     '#############',
-    '#f....#.S####',
-    '#######.R...#',
+    '#f....X.S####',
+    '######X.R...#',
     '#####.......f',
     '#############',
   ] },
@@ -249,10 +249,12 @@ export function parse2D(st) {
 export function parse3D(st) {
   const n = st.map.length, m = st.map[0].length;
   const solid = new Uint8Array(n * m); const support = new Uint8Array(n * m);
+  const hard = new Uint8Array(n * m); // X: 黒い岩盤（掘れない・炎も止まる）
   const enemies = []; const rocks = []; let start = null;
   for (let z = 0; z < n; z++) for (let x = 0; x < m; x++) {
     const ch = st.map[z][x]; const i = z * m + x;
-    if (ch === '#' || ch === 'S') solid[i] = 1;
+    if (ch === '#' || ch === 'S' || ch === 'X') solid[i] = 1;
+    if (ch === 'X') hard[i] = 1;
     if (ch === 'S') support[i] = 1;
     if (ch === 'P') start = { x, z };
     if (ch === 'c' || ch === 'f') enemies.push({ type: ch === 'c' ? 'chaser' : 'fire', x, z });
@@ -266,5 +268,5 @@ export function parse3D(st) {
       if (x >= 0 && z >= 0 && x < m && z < n && support[z * m + x]) r.supports.push(z * m + x);
     }
   }
-  return { w: m, h: n, solid, support, enemies, rocks, start };
+  return { w: m, h: n, solid, support, enemies, rocks, start, hard };
 }

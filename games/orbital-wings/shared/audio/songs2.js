@@ -284,7 +284,8 @@ song({
       { bars: ['Cm', 'Cm', 'Cm', 'G'], crash: true, sweep: true, bass: ['hold', 'hold', 'gallop', 'gallop'], dr: ['beat5', 'beat5', 'march', 'roll2'], layers: false },
       { bars: ch.slice(0, 8), crash: true, lead: m.slice(0, 8), ctr: low(0, 8), arp: 'trip', bass: 'gallop', dr: 'gallop', fill: 'fillB' },
       { bars: ch.slice(8, 16), crash: true, lead: m.slice(8, 16), ctr: low(8, 16), arp: 'trip', bass: 'gallop', dr: ['march', 'gallop'], fill: 'fillA' },
-      { bars: ch.slice(16, 24), crash: true, lead: m.slice(16, 24), ctr: low(16, 24), arp: 'trip', bass: 'gallop', dr: 'gallop', fill: 'fillC', riser: true },
+      // 3 番目の節は平行の 4 度をやめ、旋律と反対に動く合唱の線（手書き）
+      { bars: ch.slice(16, 24), crash: true, lead: m.slice(16, 24), ctr: ['c2 e-2', 'f2 d2', 'e-2 c2', 'd2 f2', 'g2 e-4 c4', 'd2 f2', 'a-4 g4 a-4 >c4<', 'g2 f2'], arp: 'trip', bass: 'gallop', dr: 'gallop', fill: 'fillC', riser: true },
       // ブレイク（新規）: 金管の合奏と合唱。打楽器は行進
       { bars: ['Ab', 'Bb', 'Cm', 'Cm', 'Ab', 'Bb', 'G', 'G'], crash: true, sweep: true, lead: D, ctr: D.map((s, i) => `${i >= 6 ? 'k-12' : 'k-5'} ${s}`), leadVol: 13,
         arp: 'trip', bass: ['hold', 'hold', 'hold', 'hold', 'walk', 'walk', 'r8', 'r16'], dr: ['beat5', 'beat5', 'beat5', 'beat5', 'march', 'march', 'march', 'roll2'], riser: true },

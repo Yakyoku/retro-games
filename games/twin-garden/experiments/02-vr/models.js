@@ -97,6 +97,16 @@ const G = {
   band: new THREE.BoxGeometry(0.94, 0.07, 0.64),
   lock: new THREE.BoxGeometry(0.12, 0.16, 0.06),
 };
+/** 面ごとに作り直すものを片付けるとき、共有のジオメトリ・素材は残す（他の面・他の物でも使うため） */
+export const SHARED_GEO = new Set(Object.values(G));
+export const SHARED_MAT = new Set(Object.values(MAT).flat());
+/** 庭から外したものの、使い捨てのジオメトリ・素材・テクスチャを解放する */
+export function disposeUnique(obj) {
+  obj.traverse((o) => {
+    if (o.geometry && !SHARED_GEO.has(o.geometry)) o.geometry.dispose();
+    for (const m of [].concat(o.material || [])) if (!SHARED_MAT.has(m)) { if (m.map) m.map.dispose(); m.dispose(); }
+  });
+}
 
 function roundRectShape(w, h, r) {
   const s = new THREE.Shape(), x = -w / 2, y = -h / 2;

@@ -204,9 +204,9 @@ export class Renderer3D {
     const nm = g ? g.mush.length : 0;
     while (this.mush.length < nm) { const m = M.makeMush(this.mush.length); this.mush.push(m); this.layer.add(m); }
     const ne = g ? g.enemies : [];
-    for (const e of this.enemies) this.layer.remove(e);
+    for (const e of this.enemies) { this.layer.remove(e); M.disposeUnique(e); } // 面ごとに作り直すので、使い捨ての部品は解放する
     this.enemies = ne.map((e) => { const o = e.kind === 'patrol' ? M.makeBeetle() : M.makeBurr(); const f = M.makeFrost(); o.add(f); o.userData.frost = f; this.layer.add(o); return o; });
-    for (const w of this.streams || []) this.layer.remove(w);
+    for (const w of this.streams || []) { this.layer.remove(w); M.disposeUnique(w); }
     // 流れ: 半透明の水面に、流れる向きへ動く矢印の模様（テクスチャのずらし）
     this.streams = (g ? g.streams : []).map((st) => {
       const tex = streamTexture().clone(); tex.needsUpdate = true;
@@ -217,15 +217,15 @@ export class Renderer3D {
       m.position.set(st.x + st.w / 2 - 12, 0.03, st.y + st.h / 2 - 9); m.userData.tex = tex; m.userData.st = st;
       this.layer.add(m); return m;
     });
-    for (const b of this.blooms || []) this.layer.remove(b);
-    for (const s of this.springs || []) this.layer.remove(s);
+    for (const b of this.blooms || []) { this.layer.remove(b); M.disposeUnique(b); }
+    for (const s of this.springs || []) { this.layer.remove(s); M.disposeUnique(s); }
     this.springs = (g ? g.springs || [] : []).map((s) => { const o = M.makeSpring(); o.position.set(s.x - 12, 0, s.y - 9); this.layer.add(o); return o; });
     this.blooms = (g ? g.blooms : []).map((b) => { const o = M.makeBloom(); o.position.set(b.x - 12, 0, b.y - 9); this.layer.add(o); return o; });
     const np = g ? g.plants.length : 0;
     while (this.plants.length < np) { const p = M.makePlant(); this.plants.push(p); this.layer.add(p); }
     this.plants.forEach((p, i) => { p.visible = i < np; if (p.visible) p.position.set(g.plants[i].x - 12, 0, g.plants[i].y - 9); });
-    if (this.chest) { this.layer.remove(this.chest); this.chest = null; }
-    for (const k of Object.keys(this.gems)) { this.layer.remove(this.gems[k]); delete this.gems[k]; }
+    if (this.chest) { this.layer.remove(this.chest); M.disposeUnique(this.chest); this.chest = null; }
+    for (const k of Object.keys(this.gems)) { this.layer.remove(this.gems[k]); M.disposeUnique(this.gems[k]); delete this.gems[k]; }
   }
 
   onEvents(ev, g) {

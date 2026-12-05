@@ -87,6 +87,8 @@ export function createVrUI(scene, stage, app) {
     rr(c, menuBtn.x, menuBtn.y, menuBtn.w, menuBtn.h, 28); c.fillStyle = hoverHud ? 'rgba(46,197,255,.45)' : 'rgba(46,197,255,.18)'; c.fill(); c.strokeStyle = '#2ec5ff'; c.stroke();
     c.fillStyle = '#fff'; c.font = FONT(38); c.textAlign = 'center'; c.fillText('II メニュー', menuBtn.x + menuBtn.w / 2, menuBtn.y + 84, menuBtn.w - 24);
     c.textAlign = 'left'; c.fillStyle = '#8fa0c2'; c.font = FONT(40, 400); c.fillText(AREAS[g.area].jp + '　' + AREAS[g.area].name + (mode === 'easy' ? '　｜　やさしい' : mode === 'assist' ? '　｜　自動連射' : ''), 50, 290);
+    /* とりもどした ひかり（クリアしたエリアの数だけ金色の星。2 周目からは全部）: エリア名の行の右 */
+    { const lit = g.loop > 0 ? AREAS.length : g.area; for (let i = 0; i < AREAS.length; i++) { const x = 1180 + i * 46, y = 276, R = 19, r = 5; c.beginPath(); for (let k = 0; k < 8; k++) { const a2 = (k / 8) * Math.PI * 2 - Math.PI / 2, q = k % 2 ? r * 1.6 : R; c[k ? 'lineTo' : 'moveTo'](x + Math.cos(a2) * q, y + Math.sin(a2) * q); } c.closePath(); if (i < lit) { c.shadowColor = 'rgba(255,209,102,.9)'; c.shadowBlur = 14; c.fillStyle = '#ffd166'; } else { c.shadowBlur = 0; c.fillStyle = 'rgba(140,170,220,.28)'; } c.fill(); } c.shadowBlur = 0; }
     // つぎの目標（ARC の顔つき）。エリア名などの知らせが出ている間はそちらを出す
     rr(c, 40, 320, W - 80, 124, 30); c.fillStyle = 'rgba(46,197,255,.12)'; c.fill();
     arcFace(c, 110, 382, 44, g.player.docked || !!g.partner);

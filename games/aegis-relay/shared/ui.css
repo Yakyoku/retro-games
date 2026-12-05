@@ -226,3 +226,9 @@ html.aim, html.aim * { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.
 /* タイトルの注意書きと操作の説明: うしろが明るい場面（3D の岩や盤面）でも読めるように影をつける。説明は「｜」の位置でだけ折り返す */
 .menu .note, .menu .hint { text-shadow: 0 1px 3px #000, 0 0 8px #000, 0 0 14px rgba(0, 0, 0, .8); color: #c4d0ea; }
 .menu .hint span { display: inline-block; margin: 0 .7em; }
+/* 800×600 など小さい横画面: 横の HUD の小さい文字は 13px を下回らせない */
+.hud:not(.top) .lab { font-size: max(13px, calc(13px * var(--hu) * var(--hf, 1))); }
+.hud:not(.top) .tag { font-size: max(12.5px, calc(12.5px * var(--hu) * var(--hf, 1))); }
+.hud:not(.top) .goal .bonus { font-size: max(13px, calc(13.5px * var(--hu) * var(--hf, 1))); }
+.hud:not(.top) .goal .bonus { letter-spacing: 0; }
+@media (max-height: 640px) { .hud:not(.top) .goal canvas, .hud:not(.top) .goal img { width: calc(38px * var(--hu)); height: calc(38px * var(--hu)); } }

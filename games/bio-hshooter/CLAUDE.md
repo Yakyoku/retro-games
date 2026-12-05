@@ -290,17 +290,17 @@ games/bio-hshooter/
   （閉じたバルワークは装甲で弾かれ hp が減らない＝flashSolid の 0.35 だけ。SwiftShader では dt が大きく被弾の光が 1 フレームで 0.16 まで落ちる）
 - 2026-12-05 10:35 自走 21 回目（背景・世界観 7→8）: atmosphere.js の buildCathedral（第 2 面だけ）。柱 = 節のふくらみのある LatheGeometry（高さ 10〜16u）、アーチ = 半円の TorusGeometry。
   9〜15u おきに柱 2 本＋アーチ 1 本、z −22〜−32 か −40〜−60、最大 80 本（VR・スマホ 40）。シェーダー: 肉 0x3a0c12 ×(0.4+0.8·lit)＋縦の血管 pow(sin,18)×(0.24+0.5·拍)＋上へ流れる脈、奥ほど exp(−(d−45)/40)
-- 2026-12-05 11:40 自走 22 回目（ステージ構成・難易度 7 据え置き）: `node tools/autoplay.mjs human`（弾と敵の先読み 10 tick・地形 40 tick・判断 6 tick 遅れ・種 5 個、10u ごとのミスの山を出す）。
+- 2026-12-05 10:48 自走 22 回目（ステージ構成・難易度 7 据え置き）: `node tools/autoplay.mjs human`（弾と敵の先読み 10 tick・地形 40 tick・判断 6 tick 遅れ・種 5 個、10u ごとのミスの山を出す）。
   原因の分類は scratchpad/cause2.mjs（地形／弾の種類／体の種類）と who.mjs（新しい弾を一番近い敵に割り当てて撃ち手を数える）。
   enemies.js の fireOK に「自機から 4u 以内は撃たない」。stages.js: 3 面 drifter 2 群目 38→48・n 6→5、cannon 70→72・vent 78→82・cannon 85.5→92・96→98、1 面 hookjaw(152) n 4→2。
   ミス 1 面 11→22・2 面 64→52・3 面 92→9・4 面 17→9。第 2 面の天井の砲台を 74 へ移すと 30 台のミスが 71 に増えた（自動操作の結果は揺れやすい）ので元に戻した
-- 2026-12-05 12:20 自走 23 回目（ステージ構成・難易度 7→8）: autoplay の human は種 10 個に。scratchpad/det.mjs（指定区間のミスごとに自機の位置・撃ち手・近くの敵）で原因を特定。
+- 2026-12-05 10:57 自走 23 回目（ステージ構成・難易度 7→8）: autoplay の human は種 10 個に。scratchpad/det.mjs（指定区間のミスごとに自機の位置・撃ち手・近くの敵）で原因を特定。
   game-core の startStage: s.rank = (stage.press ?? 1) × 周回（press: 3 面 1.25・4 面 1.55）。enemies.js: turretOK（fireOK＋自機より 1u 以上前）をノジュール・艦砲に、
   ノジュールの弾 7.2→6.0・撃ち始め 50〜110→80〜170 tick。stages.js: 3 面 cannon 228→241、2 面 drifter(40) n 6→4・coilworm 66→74。ミス（10 回）1 面 15・2 面 40・3 面 50・4 面 21
-- 2026-12-05 13:05 自走 24 回目（ボス戦 7→8）: game-core の enemiesTick に第 2 形態（e.phase2: hp < maxHp/2 で roar＋fx 'phase2'＋bossRoar＋shake 0.9、以後 150 tick おきに速さ 3.6 の 10 方向の弾）。
+- 2026-12-05 11:08 自走 24 回目（ボス戦 7→8）: game-core の enemiesTick に第 2 形態（e.phase2: hp < maxHp/2 で roar＋fx 'phase2'＋bossRoar＋shake 0.9、以後 150 tick おきに速さ 3.6 の 10 方向の弾）。
   keelheart に e.beamOn（c 116〜168）。vesper: 顎 c 125〜232・斉射 c 160/195（半分以下で 222）・hp 92→115。autoplay: 光線の減点を距離に比例、弾の避ける幅 0.68+b.r。
   `node tools/autoplay.mjs human boss` で道中＋ボスを人並みの反応で（ボスの「1ミス/Xs」はやられて復帰点に戻るまでの秒数）。scratchpad/bdet.mjs はボス戦でやられた瞬間の様子
-- 2026-12-05 11:35 自走 25 回目（光と演出 7→8）: world.drawVrGlow（VR のみ）: 敵弾 形 3・幅 r×10（針 2・光線 3.4）・色 (1.5,0.15,0.8)×0.75、自機の弾 2.4×1.1・(0.2,0.8,1.5)×0.7。
+- 2026-12-05 11:17 自走 25 回目（光と演出 7→8）: world.drawVrGlow（VR のみ）: 敵弾 形 3・幅 r×10（針 2・光線 3.4）・色 (1.5,0.15,0.8)×0.75、自機の弾 2.4×1.1・(0.2,0.8,1.5)×0.7。
   大画面 app.js: flashV = max(s.flash/20, flashV·exp(−3.2dt))、露出 1.05+0.85·flashV。確認は scratchpad/xrglow.mjs（IWER で inj2.js の弾を置き、drawVrGlow を空にして撮り比べ）
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）

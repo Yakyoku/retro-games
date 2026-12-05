@@ -444,6 +444,7 @@ games/bio-hshooter/
 - 2026-12-06 02:07 自走 95 回目（ステージ構成・難易度 9 のまま、測定のみ）: `node tools/autoplay.mjs human seeds=60`（約 6 分）で 1 面 1.2±0.2・2 面 1.6±0.2・3 面 1.5±0.4・4 面 2.1±0.3。種 30 個と順番は同じ（4 面が最難、3 面は 2 面並み）。山は 4 面 scroll 50 台（コイルワームとフックジョーの群れ・ノジュールの弾、scratchpad who74.mjs）
 - 2026-12-06 02:17 自走 96 回目（ステージ構成・難易度 9 のまま）: stages.js 第 4 面 sp(70 coilworm) に spd 6。30 回通し（only=4）1.8→1.6±0.3、scroll 50 台の山 17→圏外。比べた案: hookjaw fromLeft 78→88 は 2.1、n 4→3 は 2.6、coilworm y 12・spd 6 は 1.9
 - 2026-12-06 02:22 自走 97 回目（ステージ構成・難易度 9 のまま、変更なし）: 第 4 面 scroll 20 台のミスは bulwark（stopX 25）の扇（約 8u/s）と床の nodule の狙い弾の十字砲火（scratchpad who74.mjs 3 20 30）。案（30 回通し only=4、基準 1.6）: nodule 54 を quiet 1.6・62 へ 1.3（種 60 個で 1.5→1.4）・bulwark stopX 27.5 は 1.9・coilworm 178 に spd 6 は 1.5。差はぶれの範囲なのですべて戻した
+- 2026-12-06 02:24 自走 98 回目（操作感・手触り 9 のまま、測定のみ）: scratchpad xrlat.mjs（xr80.mjs の入場・トリガー開始のあと、__xrd.controllers.left.updateAxes('thumbstick', 0, ±1) を送り、session.requestAnimationFrame ごとに world.player.obj.position.y を読む）→ 6 回とも最初の XR フレームで動く（SwiftShader は 1 フレーム 5〜6 tick 進むので移動量は大きい）
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

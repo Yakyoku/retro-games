@@ -366,7 +366,10 @@ function updateHud(dt) {
 }
 function drawMinimap() {
   // 縦は階、横はビルの左右。昇降路（縦線とかご）・エスカレーター（斜線）・区画（左の色帯）・書類の階（赤）・出口（緑）・自分（橙）
-  const mm = $('#minimap'); const c = mm.getContext('2d');
+  const mm = $('#minimap'); const big = mm.classList.contains('big');
+  if (big && performance.now() > mmBigUntil) mm.classList.remove('big');
+  const cw = big ? 192 : 96, ch = big ? 600 : 300; if (mm.width !== cw) { mm.width = cw; mm.height = ch; }
+  const c = mm.getContext('2d');
   const st = game.stage; const n = st.floors;
   const w = mm.width, h = mm.height;
   c.clearRect(0, 0, w, h);
@@ -397,8 +400,16 @@ function drawMinimap() {
   // 警備隊長（生きている間だけ、赤いひし形）
   const b = game.boss;
   if (b && b.alive) { const bx = sx(b.x), by = fy(b.y / 3 + 1) + fh / 2, r = Math.min(6, Math.max(3.5, fh * 0.45)); c.fillStyle = (performance.now() % 600) < 300 ? '#ff4a3a' : '#ffd36b'; c.beginPath(); c.moveTo(bx, by - r); c.lineTo(bx + r, by); c.lineTo(bx, by + r); c.lineTo(bx - r, by); c.closePath(); c.fill(); c.stroke(); }
-  mm.style.height = Math.min(innerHeight * 0.35, 220) + 'px';
+  if (big) { // 大きいときは 5 階ごとに階の数字と、書類の残る階の数字
+    c.font = '700 15px system-ui, sans-serif'; c.textAlign = 'right'; c.textBaseline = 'middle';
+    for (let f = 1; f <= n; f++) if (f % 5 === 0 || f === 1 || docs.has(f)) { c.fillStyle = docs.has(f) ? '#fff' : 'rgba(255,255,255,.55)'; c.fillText(String(f), Rr - 2, fy(f) + fh / 2); }
+    c.textAlign = 'left';
+  }
+  mm.style.height = big ? Math.min(innerHeight * 0.72, 560) + 'px' : Math.min(innerHeight * 0.35, 220) + 'px';
 }
+// ミニマップを押す（タップ・クリック）と大きく表示（もう一度押すか 5 秒で戻る）
+let mmBigUntil = 0;
+$('#minimap').addEventListener('pointerdown', (ev) => { ev.preventDefault(); ev.stopPropagation(); const mm = $('#minimap'); const on = !mm.classList.contains('big'); mm.classList.toggle('big', on); mmBigUntil = on ? performance.now() + 5000 : 0; if (game && state === 'play') drawMinimap(); });
 
 // ---- 入出力のつなぎ ----
 input.onPadChange = (on) => { toast(on ? 'ゲームパッドが接続されました' : 'ゲームパッドが切断されました（一時停止）', 'info', 2.2); if (!on) pause(); };

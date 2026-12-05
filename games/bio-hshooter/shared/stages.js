@@ -89,11 +89,11 @@ const s2 = {
     { x: 192, y: c2(192) - 1.3, w: 1.6, h: 2.6, hp: 14, kind: 'cyst', score: 300 },
   ],
   spawns: [
-    sp(34, 'drifter', { y: c2(40) + 2, n: 6 }), sp(40, 'drifter', { y: c2(46) - 2, n: 6, ph: 3 }),
+    sp(34, 'drifter', { y: c2(40) + 2, n: 6 }), sp(40, 'drifter', { y: c2(46) - 2, n: 4, ph: 3 }), // 自走 23: 狭い肉の通路で 12 体の狙い撃ち → 2 群目 6→4
     sp(44, 'lantern', { y: c2(50), drop: 'P' }),
     sp(48, 'nodule', { on: 'floor' }), sp(50, 'nodule', { on: 'ceil' }), sp(56, 'nodule', { on: 'floor' }),
     sp(60, 'puff', { y: c2(66) }),
-    sp(66, 'coilworm', { y: c2(72) }),
+    sp(74, 'coilworm', { y: c2(80) }), // 自走 23: パフの胞子と同じ狭い所でぶつかる → 66→74 へ離す
     sp(78, 'lantern', { y: c2(84), drop: 'B' }),
     sp(82, 'hatcher', { on: 'ceil' }), sp(90, 'hatcher', { on: 'floor' }),
     sp(98, 'drifter', { y: c2(104), n: 6, amp: 1.6 }),
@@ -119,7 +119,7 @@ const s2 = {
 const hull = (x, y, w, h, kind = 'hull') => ({ x, y, w, h, kind });
 const plate = (x, y, w, h) => ({ x, y, w, h, kind: 'plate', hp: 12, score: 500 });
 const s3 = {
-  id: 3, name: 'GRAVEN ARK', ja: '墓標の方舟', music: 'stage3', speed: 2.6, bossStop: 300, checkpoints: [0, 104, 188, 286],
+  press: 1.25, id: 3, name: 'GRAVEN ARK', ja: '墓標の方舟', music: 'stage3', speed: 2.6, bossStop: 300, checkpoints: [0, 104, 188, 286],
   recover: ['C', 'S'],
   // 錆と放射能の光
   palette: { sky: 0x010101, fog: 0x080604, metal: 0x4c4a46, flesh: 0x1c1410, glow: 0xff9a28, accent: 0x8cff3c, toxic: 0x9cff40, nebula: [0x2a1704, 0x072418], quake: 0 },
@@ -157,7 +157,7 @@ const s3 = {
     sp(184, 'lantern', { y: 9, drop: 'M' }),
     sp(192, 'bulwark', { y: 8.5, stopX: 22 }),
     sp(208.5, 'cannon', { y: 9.4 }), sp(218, 'skimmer', { top: false, n: 3, gap: 20 }),
-    sp(224, 'cannon', { y: 4.5 }), sp(228, 'cannon', { y: 12.3, flip: true }), sp(234, 'vent', { y: 4.4 }), sp(238, 'vent', { y: 12.4, flip: true }),
+    sp(224, 'cannon', { y: 4.5 }), sp(241, 'cannon', { y: 12.3, flip: true }), /* 自走 23: 224/228 の上下の挟み撃ちが狭い通路でミスの山 → 天井側を 241 へ */ sp(234, 'vent', { y: 4.4 }), sp(238, 'vent', { y: 12.4, flip: true }),
     sp(250, 'lantern', { y: 9, drop: 'A' }),
     sp(254, 'drifter', { y: 9, n: 8, amp: 3 }),
     sp(264, 'cannon', { y: 5 }), sp(268, 'cannon', { y: 14, flip: true }), sp(272, 'hookjaw', { fromLeft: true, n: 4, gap: 24 }),
@@ -172,7 +172,7 @@ const s3 = {
 // ---------------------------------------------------------------- 第 4 面
 const shard = (x, y, w, h) => ({ x, y, w, h, kind: 'crystal' });
 const s4 = {
-  id: 4, name: 'HEART OF THE BLOOM', ja: '花芯', music: 'stage4', speed: 2.2, bossStop: 244, checkpoints: [0, 82, 164, 232],
+  press: 1.55, id: 4, name: 'HEART OF THE BLOOM', ja: '花芯', music: 'stage4', speed: 2.2, bossStop: 244, checkpoints: [0, 82, 164, 232],
   recover: ['M', 'S'],
   // 花芯: 毒の紫と死の緑、全体が心臓のように脈打つ
   palette: { sky: 0x020004, fog: 0x0b0314, metal: 0x4a3c62, flesh: 0x1a0826, glow: 0xc23cff, accent: 0x5cff8e, toxic: 0xd04cff, nebula: [0x22053a, 0x053626], quake: 1 },

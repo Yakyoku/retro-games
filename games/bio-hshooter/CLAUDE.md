@@ -294,6 +294,9 @@ games/bio-hshooter/
   原因の分類は scratchpad/cause2.mjs（地形／弾の種類／体の種類）と who.mjs（新しい弾を一番近い敵に割り当てて撃ち手を数える）。
   enemies.js の fireOK に「自機から 4u 以内は撃たない」。stages.js: 3 面 drifter 2 群目 38→48・n 6→5、cannon 70→72・vent 78→82・cannon 85.5→92・96→98、1 面 hookjaw(152) n 4→2。
   ミス 1 面 11→22・2 面 64→52・3 面 92→9・4 面 17→9。第 2 面の天井の砲台を 74 へ移すと 30 台のミスが 71 に増えた（自動操作の結果は揺れやすい）ので元に戻した
+- 2026-12-05 12:20 自走 23 回目（ステージ構成・難易度 7→8）: autoplay の human は種 10 個に。scratchpad/det.mjs（指定区間のミスごとに自機の位置・撃ち手・近くの敵）で原因を特定。
+  game-core の startStage: s.rank = (stage.press ?? 1) × 周回（press: 3 面 1.25・4 面 1.55）。enemies.js: turretOK（fireOK＋自機より 1u 以上前）をノジュール・艦砲に、
+  ノジュールの弾 7.2→6.0・撃ち始め 50〜110→80〜170 tick。stages.js: 3 面 cannon 228→241、2 面 drifter(40) n 6→4・coilworm 66→74。ミス（10 回）1 面 15・2 面 40・3 面 50・4 面 21
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

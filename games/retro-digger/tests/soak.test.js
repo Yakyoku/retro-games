@@ -58,3 +58,10 @@ test('通しプレイ: 岩も使う自動操作で「ふつう」の 1→6 面�
   assert.ok(r.done, JSON.stringify(r));
   assert.equal(r.perStageSec.length, 6);
 });
+
+test('3D 通しプレイ: 自動操作で「ふつう」の 1→6 面をクリアできる（黒い岩盤の 5 面を含め、全面が解ける）', async () => {
+  const { runThrough3d } = await import('../tools/bot3d.js');
+  const r = runThrough3d('normal', 1);
+  assert.ok(r.done, JSON.stringify(r));
+  assert.equal(r.perStageSec.length, 6);
+});

@@ -441,6 +441,11 @@ games/bio-hshooter/
 - 2026-12-06 01:44 自走 92 回目（端末対応 9 のまま）: ossuary の肋（ribG・M.bone）5 本と光の線（ribLine・glowMat）5 本を mergeGeos で 1 つずつ（os-rib5 / os-ribl5）。子を持つので mergeStatic では拾えなかった。部品 61→49（stat.mjs）、ギャラリーで撮り比べて同じ
 - 2026-12-06 01:45 自走 93 回目（画面の見やすさ 9 のまま、測定のみ）: scratchpad cvdpal.py（Machado 2009 の重さ 1.0 の行列を線形 RGB に掛け、Lab の差）。胞子＝palette.toxic×1.2、敵弾＝(2.7,0.7,0.32)/(2.4,0.14,0.3) を x/(1+x)×1.6 で粗くトーンマップ。ΔE（胴/輪）: 通常 69〜114 / 66〜137、2 型 32〜92 / 54〜68、1 型 55〜100 / 62〜103。最小は第 1 面の 2 型・胴の 32 → 変更なし
 - 2026-12-06 01:54 自走 94 回目（操作感・手触り 9 のまま、測定のみ）: scratchpad lat.mjs（ゲーム中に keydown を送り、rAF ごとに world.player.obj.position.y と game.tick を読む）→ 最初の rAF で動く。仕組み: frame() の最初に input.poll()、acc≥DT なら同じフレームで step、描画は lerp(前 tick, 今 tick, alpha=acc/DT) なので応答は同じフレーム・位置の遅れは (1−alpha) tick。自機だけ alpha 分先へ外挿する案は、SEED・僚機との間隔が最大 0.2u ずれるので見送り
+- 2026-12-06 02:07 自走 95 回目（ステージ構成・難易度 9 のまま、測定のみ）: `node tools/autoplay.mjs human seeds=60`（約 6 分）で 1 面 1.2±0.2・2 面 1.6±0.2・3 面 1.5±0.4・4 面 2.1±0.3。種 30 個と順番は同じ（4 面が最難、3 面は 2 面並み）。山は 4 面 scroll 50 台（コイルワームとフックジョーの群れ・ノジュールの弾、scratchpad who74.mjs）
+- 2026-12-06 02:17 自走 96 回目（ステージ構成・難易度 9 のまま）: stages.js 第 4 面 sp(70 coilworm) に spd 6。30 回通し（only=4）1.8→1.6±0.3、scroll 50 台の山 17→圏外。比べた案: hookjaw fromLeft 78→88 は 2.1、n 4→3 は 2.6、coilworm y 12・spd 6 は 1.9
+- 2026-12-06 02:22 自走 97 回目（ステージ構成・難易度 9 のまま、変更なし）: 第 4 面 scroll 20 台のミスは bulwark（stopX 25）の扇（約 8u/s）と床の nodule の狙い弾の十字砲火（scratchpad who74.mjs 3 20 30）。案（30 回通し only=4、基準 1.6）: nodule 54 を quiet 1.6・62 へ 1.3（種 60 個で 1.5→1.4）・bulwark stopX 27.5 は 1.9・coilworm 178 に spd 6 は 1.5。差はぶれの範囲なのですべて戻した
+- 2026-12-06 02:24 自走 98 回目（操作感・手触り 9 のまま、測定のみ）: scratchpad xrlat.mjs（xr80.mjs の入場・トリガー開始のあと、__xrd.controllers.left.updateAxes('thumbstick', 0, ±1) を送り、session.requestAnimationFrame ごとに world.player.obj.position.y を読む）→ 6 回とも最初の XR フレームで動く（SwiftShader は 1 フレーム 5〜6 tick 進むので移動量は大きい）
+- 2026-12-06 02:34 自走 99 回目（ステージ構成・難易度 9 のまま）: enemies.js stilter の 2 か所の発射を fireOK → turretOK（自機より 1u 以上前）。原因は scratchpad who74.mjs 3 108 122（stilter (4,4) が自機 (8,11) の後ろ下から上へ 3 方向 6.5）。30 回通し 1.1 / 1.6 / 1.8 / 1.5→1.1。4 面が最難でなくなった
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

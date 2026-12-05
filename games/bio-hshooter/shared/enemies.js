@@ -11,6 +11,7 @@ function steer(e, dvx, dvy, maxAcc) {
 // 公平さ: 自機から 4u 以内の敵は撃たない（至近距離の狙い撃ちは反応できない。2026-12-05 自走 22、人並みの反応の自動操作で第 3 面冒頭のミスの山から）
 const fireOK = (s, e) => !e.quiet && s.player.alive && s.mode === 'play' && e.x > 3 && e.x < FIELD_W - 1 && Math.hypot(e.x - s.player.x, e.y - s.player.y) > (e.minD || 4);
 // 地形に付いた砲台は、自機の後ろへ通り過ぎたら撃たない（見えない背後からの狙い撃ちを避ける。自走 23）
+// 自走 99: スティルターも使う（自機の真下〜後ろで跳んで上へ扇を撃ち、第 4 面 scroll 110 台のミスの山になっていた）
 const turretOK = (s, e) => fireOK(s, e) && e.x > s.player.x + 1;
 
 export const ENEMY = {
@@ -83,12 +84,12 @@ export const ENEMY = {
       // 跳ぶ前に 12 tick しゃがむ（予備動作）。跳んだ瞬間に撃つ
       if (e.crouch > 0 && --e.crouch === 0) {
         e.air = true; e.vy = e.flip ? -9 : 9;
-        if (fireOK(s, e)) for (const o of [-0.3, 0, 0.3]) aim(s, e, 6.5, o, 'orb', 0, e.flip ? -0.6 : 0.6);
+        if (turretOK(s, e)) for (const o of [-0.3, 0, 0.3]) aim(s, e, 6.5, o, 'orb', 0, e.flip ? -0.6 : 0.6);
       }
       if (--e.cd <= 0) {
         e.cd = Math.round(130 / s.rank);
         if (!e.air && rand(s) < 0.5) e.crouch = 12;
-        else if (fireOK(s, e)) for (const o of [-0.3, 0, 0.3]) aim(s, e, 6.5, o, 'orb', 0, e.flip ? -0.6 : 0.6);
+        else if (turretOK(s, e)) for (const o of [-0.3, 0, 0.3]) aim(s, e, 6.5, o, 'orb', 0, e.flip ? -0.6 : 0.6);
       }
     },
   },

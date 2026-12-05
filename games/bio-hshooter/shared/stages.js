@@ -193,7 +193,7 @@ const s4 = {
     sp(46, 'bulwark', { y: 11, stopX: 25 }), sp(50, 'nodule', { on: 'floor' }), sp(54, 'nodule', { on: 'floor' }),
     sp(58, 'thistle', { y: 6 }), sp(60, 'thistle', { y: 13 }), sp(63, 'thistle', { y: 9.5 }),
     sp(66, 'lantern', { y: 9, drop: 'B' }),
-    sp(70, 'coilworm', { y: 9 }),
+    sp(70, 'coilworm', { y: 9, spd: 6 }), // 自走 96: scroll 50 台にミスの山（30 回中 17）→ 第 2 面と同じく速さ 6 で通り抜けを短く（4 面 1.8→1.6、山は消えた）。フックジョー 78→88・n 3 は効かず
     sp(78, 'hookjaw', { fromLeft: true, n: 4, gap: 22 }),
     sp(88, 'hatcher', { on: 'floor' }), sp(96, 'hatcher', { on: 'ceil' }), sp(104, 'hatcher', { on: 'floor' }),
     sp(100, 'lantern', { y: 9, drop: 'S' }),

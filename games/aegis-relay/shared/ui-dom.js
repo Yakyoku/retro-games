@@ -72,7 +72,7 @@ export function createDomUI(root, app, opts = {}) {
     hudMode = mode; shown = {}; L.innerHTML = R.innerHTML = TOP.innerHTML = '';
     if (mode === 'none') { H = null; return; }
     if (mode === 'side') {
-      L.innerHTML = card('score', 'SCORE') + card('best', 'HI-SCORE', 'val small') + `<div class="card"><div class="lab">AREA</div><div class="val small" data-k="area"></div><div class="lab" data-k="areaName" style="margin-top:4px"></div></div>`;
+      L.innerHTML = card('score', 'SCORE') + card('best', 'HI-SCORE', 'val small') + `<div class="card"><div class="lab">AREA</div><div class="val small" data-k="area"></div><div class="lab" data-k="areaName" style="margin-top:4px"></div><div class="lights" data-k="lights" title="とりもどした ひかり">${'<i></i>'.repeat(AREAS.length)}</div></div>`;
       R.innerHTML = `<div class="card"><div class="lab">SHIPS</div><div class="lives" data-k="lives"></div></div>` + card('relay', 'RELAY', 'val small relay') + `<div class="card goal"><div class="lab">つぎの もくひょう</div><div class="goalrow">${opts.portrait ? '<canvas data-c="arc" data-k="arcPic"></canvas>' : ''}<div class="bonus" data-k="bonus"></div></div></div><div data-k="tags"></div>`;
     } else {
       TOP.innerHTML = card('score', 'SCORE') + card('best', 'HI') + `<div class="card"><div class="lab" data-k="area"></div><div class="lives" data-k="lives"></div></div>` + card('relay', 'RELAY', 'val relay') + `<div data-k="tags"></div><div class="goalline"><span class="lab">つぎは</span><span data-k="bonus"></span></div>`;
@@ -102,6 +102,10 @@ export function createDomUI(root, app, opts = {}) {
     const bonus = goalText(g);
     const nLives = Math.max(0, Math.min(TUNING.maxLives, g.lives - (p.alive ? 1 : 0)));
     put('score', fmt(sc)); put('best', fmt(best));
+    if (hudMode === 'side') { // とりもどした ひかり（クリアしたエリアの数だけ金色の星がともる。2 周目からは全部）
+      const lit = g.loop > 0 ? AREAS.length : g.area, box = document.querySelector('[data-k="lights"]');
+      if (box && box.dataset.n !== String(lit)) { const old = +(box.dataset.n ?? lit); box.dataset.n = lit; [...box.children].forEach((el, i) => { el.className = i < lit ? (i >= old ? 'on pop' : 'on') : ''; }); }
+    }
     if (hudMode === 'side') { put('area', `${g.area + 1} / ${AREAS.length}　LOOP ${g.loop + 1}`, true); put('areaName', AREAS[g.area].jp); put('relay', p.docked ? '合体中 ×3' : '単機', true); put('bonus', bonus, true); if (H.arcPic) H.arcPic.classList.toggle('off', !p.docked && !g.partner); }
     else { put('area', `AREA ${g.area + 1}・LOOP ${g.loop + 1}`); put('relay', p.docked ? '×3' : '—', true); put('bonus', bonus, true); }
     H.relay.classList.toggle('off', !p.docked);

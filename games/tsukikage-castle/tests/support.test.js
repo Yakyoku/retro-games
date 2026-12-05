@@ -131,7 +131,7 @@ test('ドット絵の騎士: 0 番の色は透明（板の地が塗られない�
 });
 
 test('区画の目印: 各ステージに 3 つ、描き方があり、盤面の中・ボスの間より手前・空中に浮かない', async () => {
-  const { LANDMARKS, LANDMARK_KINDS, groundY } = await import('../play2d/landmarks.js');
+  const { LANDMARKS, LANDMARK_KINDS, groundY } = await import('../shared/landmarks.js');
   const { getStages } = await import('../shared/stages.js');
   for (const def of getStages()) {
     const list = LANDMARKS[def.id];

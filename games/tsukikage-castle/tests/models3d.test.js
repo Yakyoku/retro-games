@@ -25,7 +25,7 @@ test('魔物のドット絵: 手で置いた部品の色はすべてパレット
 
 // 目印のドット絵化: 暗い影絵の画素だけを置き直し、縁に 1 ドットの輪郭、明るい画素はそのまま
 test('目印のドット絵化（輪郭・月明かり・明るい画素は残す）', async () => {
-  const { pixelize } = await import('../play2d/landmarks.js');
+  const { pixelize } = await import('../shared/landmarks.js');
   const w = 12, h = 12, data = new Uint8ClampedArray(w * h * 4);
   const set = (x, y, c) => { const o = (y * w + x) * 4; data[o] = c[0]; data[o + 1] = c[1]; data[o + 2] = c[2]; data[o + 3] = c[3]; };
   for (let y = 4; y < 12; y++) for (let x = 3; x < 9; x++) set(x, y, [38, 44, 74, 255]); // 影絵

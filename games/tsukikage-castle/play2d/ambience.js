@@ -1,6 +1,6 @@
 // 月影の魔城 — 背景の空気感（空の星・流れ星・月を横切る蝙蝠・稲光・壁の松明・鎖・旗・蜘蛛の巣・蝋燭・灯の揺らぎ・
 // 地面の霧・溶岩の陽炎・水面の月の映り込みと波紋・火の粉・ボス戦の空の色）。すべて決定的な疑似乱数と時刻で動く
-import { drawLandmarks } from './landmarks.js';
+import { drawLandmarks } from '../shared/landmarks.js';
 const TAU = Math.PI * 2;
 const H = (a, b = 0) => { let h = (a * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 

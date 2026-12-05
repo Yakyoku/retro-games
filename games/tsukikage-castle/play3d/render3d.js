@@ -11,6 +11,7 @@ import { QUALITY, VR } from '../shared/config.js';
 import { UI } from '../shared/ui.js';
 import { bossTell, knightStretch } from '../shared/anim.js';
 import { THEMES3 } from './themes.js';
+import { LANDMARKS, groundY, landmarkBoard, LM_BOARD } from '../shared/landmarks.js';
 import { makeMaterials, MAT, buildKnight, poseKnight, buildEnemy, poseEnemy, buildBoss, poseBoss, buildWeapon, buildBone } from './models.js';
 
 const VW = 24, VH = 13.5;
@@ -106,6 +107,7 @@ export class Renderer3D {
     this.buildTerrain(g);
     this.buildBackdrop(g);
     this.buildDeco(g);
+    this.buildLandmarks(g);
     this.mergeStatic(this.stageGroup);
     this.applyClip(this.stageGroup); this.applyClip(this.knight); this.applyClip(this.parts.points);
     this.vrSection = null;
@@ -361,6 +363,30 @@ export class Renderer3D {
     br(g, h * 0.45, h * 0.06, 3);
     return g;
   }
+  // 区画の目印（2D と同じドット絵の板）を地形の奥に立てる。月明かりの縁・陰・素材は板に描いてあるので光を当てない
+  buildLandmarks(g) {
+    this.lm3 = [];
+    const list = LANDMARKS[g.def.id]; if (!list) return;
+    const { PX, BX, BY0, BY1 } = LM_BOARD;
+    for (const m of list) {
+      const b = landmarkBoard(g.def, m, this.time || 0); if (!b) continue;
+      const tex = new THREE.CanvasTexture(b.cv); tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false;
+      const w = BX * 2, h = BY1 - BY0, y = m.y != null ? m.y : groundY(g.def, m.x);
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.35, depthWrite: true }));
+      mesh.position.set(m.x, y + BY0 + h / 2, -4.2); mesh.userData.dynamic = true; mesh.renderOrder = -2;
+      this.stageGroup.add(mesh); this.lm3.push({ m, b, tex, mesh });
+    }
+    void PX;
+  }
+  // 目印の動く部分（風車・振り子・炎など）: 画面の近くの板だけ 1/15 秒ごとに描き直す
+  updateLandmarks(cx) {
+    if (!this.lm3 || !this.app.g) return;
+    for (const L of this.lm3) {
+      if (Math.abs(L.m.x - cx) > 30) continue;
+      landmarkBoard(this.app.g.def, L.m, this.time);
+      if (L.b.fresh) { L.b.fresh = false; L.tex.needsUpdate = true; }
+    }
+  }
   buildDeco(g) {
     const def = g.def, r = rng(def.id * 17);
     const stoneMat = new THREE.MeshStandardMaterial({ color: 0x8a8698, roughness: 0.9, envMap: this.env, envMapIntensity: 0.3 });
@@ -496,6 +522,7 @@ export class Renderer3D {
     const fx = this.r.xr.isPresenting && this.vrSection ? this.vrSection.x : cx, fy = this.r.xr.isPresenting && this.vrSection ? this.vrSection.y : cy;
     this.moon.position.set(fx - 8, fy + 14, 12); this.moon.target.position.set(fx, fy, 0);
     this.updateLights(fx, fy);
+    this.updateLandmarks(fx);
     const vrOn = this.r.xr.isPresenting && this.vrSection;
     const bx = vrOn ? this.vrSection.x : cx, by = vrOn ? this.vrSection.y : cy;
     if (this.sky) { this.sky.position.set(cx, cy, 0); if (this.moonMesh) this.moonMesh.position.set(bx + (vrOn ? 7 : 30), by + (vrOn ? 3 : 26), vrOn ? -40 : -110); if (this.moonMesh) this.moonMesh.scale.setScalar(vrOn ? 0.45 : 1); }

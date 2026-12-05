@@ -368,6 +368,8 @@ games/bio-hshooter/
   VR_CTRL 34→40px（15→18 dmm）、タイトルの操作案内 34→40px、HI-SCORE・MADE WITH CLAUDE 30→34px。大画面 setScreen: play・pause・cont 以外へ移るとき #banner を隠し bannerT=0（タイトルに STAGE 1 の札が残っていた）
 - 2026-12-05 19:50 自走 50 回目（UI・わかりやすさ 8 のまま）: input.js の lastDevice='pad' を「スティック 0.3 超か、16 番（ホーム）以外のどのボタン」に（以前は A・B・スティックだけで、START・十字キー・RT だけだとキーボードの表記のままだった）。
   大画面 CTRL.touch の表記を「撃つ」「連射」「SEED」・右上の Ⅱ に。確認は scratchpad/pad.mjs（addInitScript で navigator.getGamepads を疑似パッドに差し替え、__press(i,on) で押す）と pk.mjs（Pixel 7・iPhone SE 横向きで一時停止を撮り #pkeys の位置を測る）
+- 2026-12-05 19:53 自走 51 回目（UI・わかりやすさ 8→9）: 大画面 resize で band=(innerWidth−177.78u)/2 が 22u 以上なら body.wide と --band。style.css で body.wide:not(.touching) の #hud .top/.bottom を left/right = 2u−band（黒帯の端から 2u）、.hud-curve を画面いっぱいに。
+  確認は scratchpad/shotw.mjs（VW・VH で窓の大きさを変える shot.mjs）で 1720×720 と 1280×720 の要素の位置を測る
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

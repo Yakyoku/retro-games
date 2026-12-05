@@ -25,6 +25,7 @@
   .pal { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
   .pal span { display:inline-flex; align-items:center; gap:6px; font-size:13px; color:var(--dim); }
   .pal i { width:22px; height:22px; border-radius:6px; border:1px solid #000; display:inline-block; }
+  .card img { display: block; width: 100%; height: auto; border-radius: 10px; }
 </style>
 </head>
 <body>
@@ -47,6 +48,16 @@
       <label>膨らみ <input type="range" id="amt" min="0" max="100" value="0"></label>　<label><input type="checkbox" id="charge"> ボイランの溜め</label>　<label><input type="checkbox" id="front"> 正面で止める</label></div>
   </div>
   <div class="pal" id="pal"></div>
+</section>
+<section>
+  <h2>地形と手がかり</h2>
+  <div class="row">
+    <div class="card"><img src="img/bedrock-2d.jpg" alt="2D 5 面の黒い岩盤" loading="lazy" width="600" height="404"><p><b>黒い岩盤（2D）</b>　火山の地層（5 面）にある玄武岩の柱。掘れないが、ボイランの炎も止める。陰に隠れて狙う。</p></div>
+    <div class="card"><img src="img/bedrock-3d.jpg" alt="3D 5 面の黒い岩盤の柱" loading="lazy" width="600" height="375"><p><b>黒い岩盤の柱（3D）</b>　六角の柱の束。狙うと照準が白くなり「掘れない」と分かる。ミニマップでは灰色の枠の黒いマス。</p></div>
+    <div class="card"><img src="img/fall-path-2d.jpg" alt="2D の揺れる岩の落ちる道筋" loading="lazy" width="600" height="453"><p><b>落ちる道筋（2D）</b>　揺れている岩の下に、落ちていく帯と止まる位置の赤い線が出る。縦の通路の真上の岩は一気に落ちる。</p></div>
+    <div class="card"><img src="img/overhead-3d.jpg" alt="3D の頭上の岩の警告" loading="lazy" width="600" height="375"><p><b>頭上の岩（3D）</b>　揺れている岩の真下にいると、強い揺れの音・コントローラーの振動・表示で 1 回だけ知らせる。</p></div>
+    <div class="card"><img src="img/threat-3d.jpg" alt="3D の気配の表示" loading="lazy" width="600" height="375"><p><b>気配（3D・VR）</b>　横や背後の近い敵を、その方向の画面の縁の赤い光と矢じりで知らせる（ボイランは橙）。設定で切れる。</p></div>
+  </div>
 </section>
 <script type="module">
   import { drawHero, drawChaser, drawFire, PAL } from './shared/sprites2d.js';

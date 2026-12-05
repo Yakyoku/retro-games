@@ -21,6 +21,7 @@ const copy = (rel) => cpSync(join(here, rel), join(dist, rel), { recursive: true
 for (const f of readdirSync(here)) if (/\.(html|js|css|webmanifest)$/.test(f)) copy(f);
 copy('shared');
 if (existsSync(join(here, 'icons'))) copy('icons');
+if (existsSync(join(here, 'img'))) copy('img');
 const has = { arcade2d: variant !== 'vr', underground3d: variant !== '2d' };
 mkdirSync(join(dist, 'experiments'), { recursive: true });
 if (has.arcade2d) copy('experiments/01-arcade-2d');

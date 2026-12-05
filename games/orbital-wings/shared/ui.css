@@ -150,3 +150,21 @@ body { position: fixed; inset: 0; touch-action: none; -webkit-user-select: none;
 /* 撃墜率と「エース」の星 */
 .banner i.ace, dd.ranks u.ace { color: #ffd84a; font-style: normal; font-weight: 800; text-shadow: 0 0 0.5em #ffb30099; }
 dd.ranks u { display: block; text-decoration: none; font-size: 0.82em; margin-top: 0.15em; color: #9aa6c4; font-family: var(--mono); }
+
+/* 全面クリアのエンディング（振り返りの文字が下から流れる） */
+.ending { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 30; background: linear-gradient(to bottom, rgba(2,4,12,0.85), rgba(2,4,12,0.35) 22%, rgba(2,4,12,0.35) 78%, rgba(2,4,12,0.85)); display: flex; justify-content: center; }
+.ending .roll { width: min(720px, 92vw); text-align: center; color: #e8eeff; animation: endroll 17s linear forwards; transform: translateY(100vh); padding-bottom: 40vh; }
+@keyframes endroll { from { transform: translateY(100vh); } to { transform: translateY(-100%); } }
+.ending h2 { font: 800 clamp(26px, 4.4vw, 52px)/1.2 var(--ui, sans-serif); letter-spacing: 0.12em; color: #ffd84a; text-shadow: 0 0 0.4em #ff9a2a88; margin: 0 0 0.3em; }
+.ending .lead { color: #9fb4e8; margin: 0 0 2.4em; font-size: clamp(14px, 1.8vw, 20px); }
+.ending .er { display: grid; grid-template-columns: 1fr; justify-items: center; gap: 0.15em; margin: 0 0 2.2em; }
+.ending .er i { font: 700 0.85em var(--mono, monospace); letter-spacing: 0.3em; color: #7fd0ff; font-style: normal; }
+.ending .er b { font-size: clamp(20px, 2.8vw, 32px); }
+.ending .er span { color: #b8c4e8; font-size: 0.95em; }
+.ending .er img { width: clamp(90px, 14vw, 150px); height: auto; border-radius: 10px; margin-top: 0.4em; box-shadow: 0 0 1.2em #0008; }
+.ending .er em { font-size: clamp(28px, 4vw, 44px); font-style: normal; margin-top: 0.2em; }
+.ending .er small { color: #9aa6c4; }
+.ending .staff { margin: 3em 0; } .ending .staff h3 { letter-spacing: 0.4em; color: #7fd0ff; }
+.ending .staff dt { color: #9aa6c4; font-size: 0.9em; margin-top: 1.1em; } .ending .staff dd { margin: 0.2em 0 0; font-size: 1.25em; font-weight: 700; }
+.ending .ty { margin-top: 3em; } .ending .skip { color: #6f7ba0; font-size: 0.85em; }
+@media (prefers-reduced-motion: reduce) { .ending .roll { animation-duration: 0.01s; } }

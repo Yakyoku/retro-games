@@ -4,6 +4,7 @@ import { BOARD, C } from '/shared/core/config.js';
 import { MARKS } from '/shared/ui/marks.js';
 import { makeRng } from '/shared/core/rng.js';
 import { closePreview } from '/shared/core/preview.js';
+import { motifSpots } from '/shared/core/motifs.js';
 
 const TAU = Math.PI * 2;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -139,6 +140,7 @@ export class Renderer2D {
     for (const b of g.blooms || []) this.drawBloom(ctx, b, t);
     for (const s of g.springs || []) this.drawSpring(ctx, s, t);
     for (const st of g.streams || []) this.drawStream(ctx, st, t);
+    if (g.kind !== 'bonus' && !g.def.lesson) this.drawMotifLife(ctx, g, t);
     // ボーナスの目印
     if (g.kind === 'bonus') this.drawBonus(ctx, g, t);
     // 演出（塗り）
@@ -264,7 +266,7 @@ export class Renderer2D {
     }
     c.globalAlpha = 1;
     // 面ごとの目印の小物（同じテーマの 4 面でも見分けられるように。杭と見まちがえない低い色・平たい形。宝の位置とは無関係）
-    if (g && g.kind !== 'bonus' && !g.def.lesson) this.bakeMotifs(c, g, makeRng(g.def.number * 977 + 13));
+    if (g && g.kind !== 'bonus' && !g.def.lesson) this.bakeMotifs(c, g);
     // 池（夕暮れ）・月明かり
     if (th === THEME.dusk) {
       c.fillStyle = 'rgba(60,120,160,0.16)'; for (const [x, y, rr] of [[3, 15.5, 1.6], [21.5, 2.2, 1.3]]) { c.beginPath(); c.ellipse(x, y, rr * 1.3, rr * 0.8, 0.3, 0, TAU); c.fill(); }
@@ -577,19 +579,48 @@ export class Renderer2D {
     ctx.restore();
   }
 
-  bakeMotifs(c, g, r) {
-    const PLAN = { 1: ['stones'], 2: ['clover'], 3: ['puffs'], 4: ['petals'], 5: ['reeds'], 6: ['pebbles'], 7: ['leaves'], 8: ['reeds', 'pebbles'], 9: ['moss'], 10: ['star'], 11: ['leaves'], 12: ['moss', 'star'] };
-    const kinds = PLAN[g.def.number] || [];
-    const avoid = [...g.def.pegs.map((p) => [p.x, p.y, 1.4]), ...g.def.plants.map((p) => [p.x, p.y, 1.2]), ...(g.def.spring || []).map((p) => [p.x, p.y, 1.2]), ...(g.def.bloom || []).map((p) => [p.x, p.y, 1.2]), [g.def.start.red.x, g.def.start.red.y, 1.6], [g.def.start.blue.x, g.def.start.blue.y, 1.6]];
-    const free = (x, y) => avoid.every(([ax, ay, d]) => (x - ax) ** 2 + (y - ay) ** 2 > d * d);
-    for (const kind of kinds) {
-      for (let k = 0, tries = 0; k < 3 && tries < 400; tries++) {
-        const x = 1.5 + r.next() * (BOARD.w - 3), y = 1.5 + r.next() * (BOARD.h - 3);
-        if (!free(x, y)) continue;
-        k++; avoid.push([x, y, 3]);
-        this.motif(c, kind, x, y, r);
+  bakeMotifs(c, g) {
+    const { spots, rng } = motifSpots(g.def);
+    for (const m of spots) this.motif(c, m.kind, m.x, m.y, rng);
+  }
+
+  // 目印の小さな動き（見た目だけ。時刻から決まるので状態を持たない）: 綿毛が飛ぶ・花びらと落ち葉が舞う・
+  // 葦と小石のまわりに水の輪・星の花がきらめく・クローバーをてんとう虫が歩く。苔の岩と飛び石は動かない
+  drawMotifLife(ctx, g, t) {
+    if (this._motifKey !== g.def.number) { this._motifKey = g.def.number; this._motifs = motifSpots(g.def).spots; }
+    const S = 1.6;
+    ctx.save();
+    this._motifs.forEach((m, j) => {
+      const ph = j * 1.37;
+      if (m.kind === 'puffs') for (let i = 0; i < 4; i++) {
+        const u = ((t + ph + i * 1.1) / 4.4) % 1, x = m.x + (i - 1.5) * 0.4 + u * 2.6, y = m.y - 0.2 - u * 1.4 + Math.sin(u * 9 + i) * 0.12;
+        ctx.globalAlpha = Math.sin(u * Math.PI) * 0.9; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 0.018;
+        for (let k = 0; k < 6; k++) { const a = (k / 6) * TAU; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * 0.09, y + Math.sin(a) * 0.09); ctx.stroke(); }
+      } else if (m.kind === 'petals' || m.kind === 'leaves') for (let i = 0; i < 3; i++) {
+        const u = ((t + ph + i * 1.6) / 4.8) % 1, x = m.x + (i - 1) * 0.7 + Math.sin(u * 7 + i) * 0.35, y = m.y - 1.2 + u * 1.6, a = u * 9 + i;
+        ctx.globalAlpha = Math.sin(u * Math.PI); ctx.fillStyle = m.kind === 'petals' ? '#ffc4d8' : ['#e68c32', '#c85a28', '#e6be46'][i];
+        ctx.beginPath(); ctx.ellipse(x, y, (m.kind === 'petals' ? 0.12 : 0.18) * Math.abs(Math.cos(a)) + 0.02, m.kind === 'petals' ? 0.07 : 0.09, a * 0.3, 0, TAU); ctx.fill();
+      } else if (m.kind === 'reeds' || m.kind === 'pebbles') for (let i = 0; i < 2; i++) {
+        const u = ((t + ph + i * 1.3) / 2.6) % 1, x = m.x + (i ? 0.5 : -0.4) * S, y = m.y + (i ? -0.2 : 0.35) * S;
+        ctx.globalAlpha = (1 - u) * 0.6; ctx.strokeStyle = '#e8f6ff'; ctx.lineWidth = 0.035;
+        ctx.beginPath(); ctx.ellipse(x, y, 0.1 + u * 0.6, (0.1 + u * 0.6) * 0.45, 0, 0, TAU); ctx.stroke();
+      } else if (m.kind === 'star') for (let i = 0; i < 4; i++) {
+        const u = ((t * 0.9 + ph + i * 0.7) % 2.8) / 0.7; if (u > 1) continue;
+        const x = m.x + Math.cos(i * 2.1 + j) * 0.8, y = m.y + Math.sin(i * 2.1 + j) * 0.55, r = Math.sin(u * Math.PI) * 0.28;
+        ctx.globalAlpha = Math.sin(u * Math.PI); ctx.fillStyle = '#fffbe0';
+        ctx.beginPath(); for (let k = 0; k < 8; k++) { const a = (k / 8) * TAU, rr = k % 2 ? r * 0.18 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } ctx.closePath(); ctx.fill();
+      } else if (m.kind === 'clover') {
+        // てんとう虫が群れのまわりをゆっくり歩く
+        const a = t * 0.35 + ph, x = m.x + Math.cos(a) * 0.9, y = m.y + Math.sin(a) * 0.6, h = a + Math.PI / 2;
+        ctx.globalAlpha = 1; ctx.save(); ctx.translate(x, y); ctx.rotate(h);
+        ctx.fillStyle = '#d8302a'; ctx.beginPath(); ctx.ellipse(0, 0, 0.12, 0.1, 0, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#1a1a1a'; ctx.beginPath(); ctx.arc(0.11, 0, 0.055, 0, TAU); ctx.fill();
+        ctx.fillRect(-0.12, -0.006, 0.22, 0.012);
+        for (const [dx, dy] of [[-0.04, -0.05], [-0.04, 0.05], [0.03, -0.045], [0.03, 0.045]]) { ctx.beginPath(); ctx.arc(dx, dy, 0.022, 0, TAU); ctx.fill(); }
+        ctx.restore();
       }
-    }
+    });
+    ctx.restore();
   }
 
   motif(c, kind, x, y, r) {

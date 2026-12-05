@@ -145,7 +145,7 @@ export const ENEMY = {
     update(e, s) {
       if (--e.cd <= 0) {
         e.cd = Math.round(75 / s.rank);
-        if (e.x > 2 && e.x < FIELD_W + 0.5 && s.mode === 'play') {
+        if (e.x > s.player.x + 4 && e.x < FIELD_W + 0.5 && s.mode === 'play') { // 自機の真横・後ろでは産まない（すぐ脇から突進されてよけようがない。自走 40）
           const c = spawnEnemy(s, { type: 'nit' }, 0, { x: e.x, y: e.y + (e.flip ? -0.8 : 0.8) });
           c.vy = e.flip ? -5 : 5;
         }

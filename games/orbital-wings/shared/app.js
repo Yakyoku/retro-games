@@ -4,7 +4,7 @@
 import { Game } from './game.js';
 import { STAGES } from './stages.js';
 import { BOSS } from './bosses.js';
-import { GAUGE, GAUGE_JA, DIFFICULTY, PLAYER, OPTION, VIEW_W } from './config.js';
+import { GAUGE, GAUGE_JA, DIFFICULTY, PLAYER, OPTION, VIEW_W, VIEW_H } from './config.js';
 import { Input, attachTouch } from './input.js';
 import { ZUKAN } from './zukan.js';
 import { Save } from './save.js';
@@ -342,6 +342,37 @@ export class App {
   // ヒットストップ（tick 数）。設定「画面の揺れ・閃光」が弱めなら半分、なしなら止めない。デモ中は止めない
   stop(n) { const k = { full: 1, weak: 0.5, off: 0 }[this.settings.fx] ?? 1; const tk = this.game ? this.game.tickN : 0; if (n <= 2 && tk - (this._stopAt ?? -99) < 30) return;   // 小さな止めは 0.5 秒に 1 回まで（連続撃破でカクつかせない）
     if (this.screen === 'play') { this.hitstop = Math.max(this.hitstop || 0, Math.round(n * k)); this._stopAt = tk; } }
+  // 全面クリアのエンディング: 面ごとの評価・倒したボス・制作の文字が下から流れる（約 18 秒）。終わると結果画面
+  startEnding() {
+    if (this.screen !== 'ending' || this.endingEl) return;
+    const g = this.game, ranks = this.stageRanks || [];
+    const rows = STAGES.map((st) => { const r = ranks.find((q) => q.n === st.id), zk = ZUKAN.find((z) => z.stage === st.id);
+      return `<div class="er"><i>STAGE ${st.id}</i><b>${esc(st.name)}</b><span>${esc(st.en)}</span>${zk ? `<img src="../shared/zukan/${zk.img}" alt=""><span>${esc(zk.name)}　撃破</span>` : ''}${r ? `<em class="rank r${r.rank}">${r.rank}${r.ace ? '★' : ''}</em><small>ミス ${r.miss} ／ 撃墜率 ${r.rate}%</small>` : ''}</div>`; }).join('');
+    const el = document.createElement('div'); el.className = 'ending';
+    el.innerHTML = `<div class="roll"><h2>MISSION COMPLETE</h2><p class="lead">オービタル・ウィングス、全 7 ステージ制覇</p>${rows}
+      <div class="staff"><h3>STAFF</h3><dl><dt>ゲームデザイン・プログラム</dt><dd>Claude</dd><dt>キャラクター・背景・3D モデル</dt><dd>Claude</dd><dt>作曲・効果音（ブラウザ内で合成）</dt><dd>Claude</dd><dt>テストプレイ</dt><dd>自動操縦ボットのみなさん</dd><dt>そして</dt><dd>ここまで遊んでくれた あなた</dd></dl></div>
+      <h2 class="ty">THANK YOU FOR PLAYING</h2><p class="skip">決定ボタンで飛ばせます</p></div>`;
+    this.root.appendChild(el); this.endingEl = el; this.endingT0 = performance.now();
+    this.el.hud.hidden = true; this.el.banner.hidden = true;
+    this.vrBanner = { text: `MISSION COMPLETE\n全 7 ステージ制覇\n${ranks.map((r) => `${r.n}:${r.rank}${r.ace ? '★' : ''}`).join(' ')}`, until: performance.now() + 17000, kind: '' };
+    el.querySelector('.roll').addEventListener('animationend', () => this.finishEnding());
+    this._endT = setTimeout(() => this.finishEnding(), 19000);   // 念のため（アニメーションが止められている時など）
+  }
+  // エンドロールの後ろで自機がゆったり 8 の字に飛ぶ（ルールは止まっているので、描画用に位置だけ動かす）
+  endingFly(g, now) {
+    const p = g && g.player; if (!p) return;
+    const t = (now - this.endingT0) / 1000, k = Math.min(1, t / 2.5), e = k * k * (3 - 2 * k);
+    const x = g.camX + VIEW_W * (0.2 + 0.08 * Math.sin(t * 0.45)), y = VIEW_H * (0.5 + 0.22 * Math.sin(t * 0.9)), z = Math.sin(t * 0.45) * 1.5;
+    p.px = p.x; p.py = p.y; p.pz = p.z;
+    p.x = g.camX - 3 + (x - g.camX + 3) * e; p.y += (y - p.y) * 0.08; p.z = z;
+    p.vx = 0; p.vy = (p.y - p.py) * 6; p.vz = 0; p.alive = true; p.enter = 0; p.invuln = 0;
+    if (g.capsules.length) g.capsules.length = 0;   // 取り残しのカプセルは片付ける
+  }
+  finishEnding() {
+    if (!this.endingEl) return;
+    clearTimeout(this._endT); this.endingEl.remove(); this.endingEl = null; this.vrBanner = null;
+    if (this.screen === 'ending') this.showResult();
+  }
   showResult() {
     const g = this.game;
     this.screen = 'result';
@@ -435,13 +466,14 @@ export class App {
         this.stats.ticks++;
         this.handleEvents(g.drainEvents());
         this.audioWatch(g);
-        if (g.over) { this.handleEvents(g.drainEvents()); setTimeout(() => this.showResult(), g.cleared ? 400 : 1600); this.screen = 'ending'; }
+        if (g.over) { this.handleEvents(g.drainEvents()); if (g.cleared && g.mode === 'main') setTimeout(() => this.startEnding(), 400); else setTimeout(() => this.showResult(), g.cleared ? 400 : 1600); this.screen = 'ending'; }
       }, this.paused);
       if (this.hitstop > 0) alpha = 1;
       if (this.paused) { const inp = this.input.poll(); this.menuInput(inp); }
       this.updateHud(g);
     } else if (this.screen === 'ending') {
-      // 結果画面の直前（描画だけ続ける）
+      // 結果画面の直前（描画だけ続ける）。エンディングの振り返りは決定・一時停止で飛ばせる（始まって 1.5 秒後から）
+      if (this.endingEl) { this.endingFly(this.game, performance.now()); const m = this.input.poll().menu; if ((m.confirm || m.pause || m.back) && performance.now() - this.endingT0 > 1500) this.finishEnding(); }
     } else {
       // メニュー画面（背景はデモ）
       const d = this.demo;

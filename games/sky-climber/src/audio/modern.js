@@ -203,12 +203,12 @@ export const MODERN_SFX = {
   // 手を伸ばす: 空気を切るウーシュ
   reach: { n: 3, level: 0.45, f: (K, o, v) => { sweep(K, o, 0, 0.16, 500 + v * 150, 2600 + v * 400, 1.4, 0.8, 0.45); return 0.2; } },
   // つかむ（素材別）: 石の窓台＝低い胴鳴り＋ざらつき、金属＝非整数倍音、鉄骨＝低く長い響き、コンクリート＝鈍い音
-  grab_stone: { n: 3, level: 0.7, f: (K, o, v) => { thump(K, o, 0, 190 - v * 15, 90, 0.9, 0.09); burst(K, o, 0, 'bandpass', 2400 + v * 300, 0.8, 0.5, 0.035); burst(K, o, 0.004, 'lowpass', 700, 0.7, 0.4, 0.07); return 0.16; } },
-  grab_metal: { n: 3, level: 0.6, f: (K, o, v) => { const d = 1 + v * 0.045; modal(K, o, 0, [[830 * d, 0.22, 1], [1930 * d, 0.16, 0.6], [3120 * d, 0.1, 0.4], [4480 * d, 0.06, 0.25]], 0.5); thump(K, o, 0, 220, 120, 0.6, 0.05); burst(K, o, 0, 'highpass', 4000, 0.7, 0.3, 0.015); return 0.3; } },
-  grab_steel: { n: 3, level: 0.65, f: (K, o, v) => { const d = 1 + v * 0.04; modal(K, o, 0, [[412 * d, 0.45, 1], [1012 * d, 0.3, 0.5], [1690 * d, 0.2, 0.35], [2540 * d, 0.12, 0.2]], 0.5); thump(K, o, 0, 150, 70, 0.8, 0.08); return 0.5; } },
-  grab_concrete: { n: 3, level: 0.7, f: (K, o, v) => { thump(K, o, 0, 130 - v * 8, 60, 1, 0.12); burst(K, o, 0, 'lowpass', 1200, 0.6, 0.5, 0.05); burst(K, o, 0.01, 'bandpass', 3200, 1, 0.2, 0.06); return 0.2; } },
+  grab_stone: { n: 3, level: 0.9, f: (K, o, v) => { thump(K, o, 0, 190 - v * 15, 90, 0.9, 0.09); burst(K, o, 0, 'bandpass', 2400 + v * 300, 0.8, 0.5, 0.035); burst(K, o, 0.004, 'lowpass', 700, 0.7, 0.4, 0.07); return 0.16; } },
+  grab_metal: { n: 3, level: 0.85, f: (K, o, v) => { const d = 1 + v * 0.045; modal(K, o, 0, [[830 * d, 0.22, 1], [1930 * d, 0.16, 0.6], [3120 * d, 0.1, 0.4], [4480 * d, 0.06, 0.25]], 0.5); thump(K, o, 0, 220, 120, 0.6, 0.05); burst(K, o, 0, 'highpass', 4000, 0.7, 0.3, 0.015); return 0.3; } },
+  grab_steel: { n: 3, level: 0.85, f: (K, o, v) => { const d = 1 + v * 0.04; modal(K, o, 0, [[412 * d, 0.45, 1], [1012 * d, 0.3, 0.5], [1690 * d, 0.2, 0.35], [2540 * d, 0.12, 0.2]], 0.5); thump(K, o, 0, 150, 70, 0.8, 0.08); return 0.5; } },
+  grab_concrete: { n: 3, level: 0.9, f: (K, o, v) => { thump(K, o, 0, 130 - v * 8, 60, 1, 0.12); burst(K, o, 0, 'lowpass', 1200, 0.6, 0.5, 0.05); burst(K, o, 0.01, 'bandpass', 3200, 1, 0.2, 0.06); return 0.2; } },
   // 窓: サッシがカタカタ鳴る予告、閉まる衝撃とガラスの震え、開く摺動
-  windowWarn: { n: 2, level: 0.6, f: (K, o, v) => { for (let i = 0; i < 9; i++) { const t = i * 0.052 + (i % 2) * 0.008; burst(K, o, t, 'bandpass', 1100 + (i % 3) * 260 + v * 120, 2.5, 0.7 - i * 0.03, 0.022); thump(K, o, t, 300, 180, 0.25, 0.02); } const g = K.gain(0, o); K.env(g, 0, 0.05, 0.12, 0.1, 0.1, 0.48); const os = K.osc('sawtooth', 620, 0, 0.5, K.filt('bandpass', 1500, 6, g)); os.frequency.linearRampToValueAtTime(760 + v * 60, 0.45); return 0.52; } },
+  windowWarn: { n: 2, level: 1.0, f: (K, o, v) => { for (let i = 0; i < 9; i++) { const t = i * 0.052 + (i % 2) * 0.008; burst(K, o, t, 'bandpass', 1100 + (i % 3) * 260 + v * 120, 2.5, 0.7 - i * 0.03, 0.022); thump(K, o, t, 300, 180, 0.25, 0.02); } const g = K.gain(0, o); K.env(g, 0, 0.05, 0.12, 0.1, 0.1, 0.48); const os = K.osc('sawtooth', 620, 0, 0.5, K.filt('bandpass', 1500, 6, g)); os.frequency.linearRampToValueAtTime(760 + v * 60, 0.45); return 0.52; } },
   windowClose: { n: 2, level: 0.85, f: (K, o, v) => { thump(K, o, 0, 110, 48, 1, 0.22); burst(K, o, 0, 'lowpass', 1600, 0.6, 0.9, 0.07); modal(K, o, 0.01, [[2350 + v * 90, 0.3, 0.4], [3470, 0.22, 0.3], [5210, 0.15, 0.2]], 0.3); for (let i = 0; i < 5; i++) burst(K, o, 0.05 + i * 0.03, 'highpass', 5000, 1, 0.12 - i * 0.02, 0.012); return 0.45; } },
   windowOpen: { n: 1, level: 0.4, f: (K, o) => { sweep(K, o, 0, 0.26, 900, 2400, 3, 0.6, 0.3); thump(K, o, 0.24, 240, 150, 0.5, 0.04); return 0.32; } },
   // 落下物: 風を切る下降音（口笛のような成分＋空気の音）
@@ -234,7 +234,7 @@ export const MODERN_SFX = {
   // コンボ: FM のベル（基準は C6。再生時に音階で音程を上げる）
   combo: { n: 1, level: 0.5, f: (K, o) => { bell(K, o, 0, 0.12, 84, 0.6, 0); pluck(K, o, 0, 0.1, 96, 0.15, 0); return 0.8; } },
   respawn: { n: 1, level: 0.55, f: (K, o) => { [72, 76, 79, 84, 88].forEach((m, i) => bell(K, o, i * 0.06, 0.1, m, 0.4, (i - 2) * 0.3)); sweep(K, o, 0, 0.35, 800, 6000, 1.5, 0.25, 0.8); return 0.95; } },
-  uiMove: { n: 1, level: 0.3, f: (K, o) => { modal(K, o, 0, [[1560, 0.04, 1], [3120, 0.02, 0.4]], 0.6); return 0.07; } },
+  uiMove: { n: 1, level: 0.5, f: (K, o) => { modal(K, o, 0, [[1560, 0.04, 1], [3120, 0.02, 0.4]], 0.6); return 0.07; } },
   uiOk: { n: 1, level: 0.45, f: (K, o) => { bell(K, o, 0, 0.05, 81, 0.5); bell(K, o, 0.06, 0.08, 88, 0.5); return 0.5; } },
   uiBack: { n: 1, level: 0.4, f: (K, o) => { bell(K, o, 0, 0.05, 79, 0.5); bell(K, o, 0.06, 0.08, 72, 0.45); return 0.5; } },
   floor: { n: 1, level: 0.3, f: (K, o) => { bell(K, o, 0, 0.1, 96, 0.5); return 0.6; } },

@@ -12,6 +12,7 @@ import { canRenderModern, renderModernSong, renderModernJingle, renderModernSfx,
 const BUSES = ['bgm', 'sfx', 'voice', 'amb', 'guide'];
 // 鳴らす優先度（同時発音の上限を超えたら低いものから止める）
 const PRIORITY = { fall: 9, hit: 9, grace: 8, windowWarn: 7, buzz: 7, dropFall: 6, birdCall: 6, windowClose: 6, zap: 8, dropBreak: 5, grab: 4, reach: 2, flap: 1, creak: 2, motor: 1, floor: 1, heart: 1, horn: 0, train: 0, gust: 0 };
+const SONG_TRIM_DB = { practice: 1.6, climb1: 3.5, climb2: -1.4, climb3: -2.9, climb4: -1.1 };   /* 実測（リミッター後の平均の大きさ）をそろえるための補正 */
 const NO_DETUNE = /^(combo|ui|floor|respawn|grace|heart|loop_)/;
 // ステムごとの残響の量（実行時に 1 つのリバーブへ送る）。シンセウェーブはスネアと旋律を深く
 const STEM_SEND = { drums: 0.07, perc: 0.1, bass: 0, chords: 0.28, lead: 0.34, tension: 0.2 };
@@ -45,6 +46,8 @@ export class AudioEngine {
       this.pauseLP = c.createBiquadFilter(); this.pauseLP.type = 'lowpass'; this.pauseLP.frequency.value = 20000; this.pauseLP.Q.value = 0.5; this.pauseLP.connect(this.comp);
       this.pre = c.createGain(); this.pre.connect(this.pauseLP);
       for (const b of BUSES) { const g = c.createGain(); g.connect(this.pre); this.bus[b] = g; }
+      /* 警告音が鳴る瞬間だけ曲を少し下げる（ダッキング）ための段。曲のバスと出力のあいだに入れる */
+      this.duckNode = c.createGain(); this.bus.bgm.disconnect(); this.bus.bgm.connect(this.duckNode); this.duckNode.connect(this.pre);
       // 残響（自作のインパルス）: 効果音と掛け声を少し送る（モダン音源のときだけ）
       this.rev = c.createConvolver(); this.rev.buffer = this.makeImpulse(1.4, 3.5); this.revOut = c.createGain(); this.revOut.gain.value = 0; this.rev.connect(this.revOut); this.revOut.connect(this.pre);
       this.musicRev = c.createGain(); this.musicRev.connect(this.rev);
@@ -159,6 +162,8 @@ export class AudioEngine {
     if (this.playing.length >= 14) { this.playing.sort((a, b) => a.pri - b.pri); const v = this.playing.shift(); try { v.src.stop(); } catch (e) { /* 済 */ } }
     const src = this.ctx.createBufferSource(); src.buffer = buf; src.playbackRate.value = (r.rate || 1) * (opt.rate || 1);
     const g = this.ctx.createGain(); g.gain.value = opt.gain ?? 1;
+    /* 予告音（窓・落下物・鳥・看板など）は聞き逃すと当たるので、鳴り始めから約 0.6 秒だけ曲を 4.4dB 下げて前に出す */
+    if (opt.warn && this.duckNode) { const p = this.duckNode.gain; p.cancelScheduledValues(now); p.setTargetAtTime(0.6, now, 0.025); p.setTargetAtTime(1, now + 0.55, 0.16); }
     src.connect(g);
     const bus = this.bus[r.voice ? 'voice' : 'sfx'];
     let tail = g;
@@ -219,7 +224,9 @@ export class AudioEngine {
     const old = this.song;
     if (old && old.stems && old.bpm) { const beat = 60 / old.bpm / (old.rate || 1), el = now - old.t0; at = now + (beat - (el % beat)) % beat + 0.02; }
     if (old) this.fadeOut(old, at - now + 0.12);
-    const g = c.createGain(); g.gain.setValueAtTime(0.0001, now); g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(this.paused ? 0.5 : 1, at + 0.15); g.connect(this.bus.bgm);
+    /* 曲ごとの大きさをそろえる: 実際の出力を測ると、面の曲どうしで最大 4dB の差があった（昼がいちばん小さく、夜がいちばん大きい）。曲ごとの補正を 1 段はさむ */
+    const trim = c.createGain(); trim.gain.value = Math.pow(10, (SONG_TRIM_DB[s.name] || 0) / 20); trim.connect(this.bus.bgm);
+    const g = c.createGain(); g.gain.setValueAtTime(0.0001, now); g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(this.paused ? 0.5 : 1, at + 0.15); g.connect(trim);
     const stemG = {}, srcs = [];
     const g2 = c.createGain(); g2.gain.setValueAtTime(0.0001, now); g2.gain.setValueAtTime(0.0001, at); g2.gain.linearRampToValueAtTime(1, at + 0.15); g2.connect(this.musicRev); // 曲の残響への送り
     for (const k of STEMS) { const src = c.createBufferSource(); src.buffer = s.stems[k]; src.loop = true; const sg = c.createGain(); sg.gain.value = this.layerGain(k); src.connect(sg); sg.connect(g); src.start(at); srcs.push(src); stemG[k] = sg;

@@ -72,8 +72,12 @@ export class Hazards {
     }
     // 落下物: 上の窓に住人が身を乗り出して予告 → 落とす
     const hz = b.def.hazards;
+    /* 上へ進めずに待っている間（鉄骨やゴンドラの通過待ち・窓が開くのを待つ など）は、落下物とカモメの出る間隔をゆるめる。
+       時間で出続けると、予告を見て慎重に待つ人ほど多く浴びて損をするため（自動操作の計測で確認）。最高到達から 2.5 秒進んでいなければ 0.45 倍速で数える */
+    if (player.body.y > (this.topY ?? -1e9) + 0.02) { this.topY = player.body.y; this.stallT = 0; } else this.stallT = (this.stallT || 0) + dt;
+    const pace = this.stallT > 2.5 ? 0.45 : 1;
     if (hz.drops > 0) {
-      this.dropT -= dt;
+      this.dropT -= dt * pace;
       if (this.dropT <= 0) {
         this.dropT = (HZ.dropBase / hz.drops) * d.interval * this.rng.range(0.7, 1.3);
         const cands = b.windows.filter((w, i) => this.win[i].state === 'open' && w.y > player.body.y + 1.0 && w.y < player.body.y + 8.5 &&
@@ -96,7 +100,7 @@ export class Hazards {
     this.items = this.items.filter((it) => it.phase !== 'gone');
     // 鳥: 進路の予告（鳴き声・壁に落ちる影の帯）→ 横切る
     if (hz.birds > 0) {
-      this.birdT -= dt;
+      this.birdT -= dt * pace;
       /* 地面や「ひとやすみ」の出っ張りに立っている間は鳥を出さない（下へ逃げられず、安全なはずの場所で当たってしまうため）。離れたらすぐ数え直す */
       if (this.birdT <= 0 && player.grounded) this.birdT = 1.0;
       if (this.birdT <= 0) {

@@ -327,6 +327,9 @@ games/bio-hshooter/
 - 2026-12-05 14:52 自走 32 回目（操作感・手触り 8→9）: world.js: 体力 14 以上の雑魚は押し ×(1+1.5·削れた割合)、被弾で m.trem=1（exp(−14t)、振れ幅 0.035+0.05·削れた割合、sin 83t/71t）。
   game-core の killEnemy: maxHp≥14 で { t:'hitstop', sec:0.05 }。両アプリの onEvents で stopT、ループで stopT>0 の間は acc を足さない（論理の入力は押しっぱなしの状態で見るので取りこぼしは 3 フレーム以内の連打だけ）。
   テスト tests/hitstop.test.js。被弾の光の記録は scratchpad/slow.mjs（page.clock.install → runFor(17) ずつ進めて world.enemyObjs の hit・kx・trem を読む。clock を使うと screenshot は待ちで止まるので数値だけ）
+- 2026-12-05 15:23 自走 33 回目（背景・世界観 8 のまま）: atmosphere.js に buildArk(x0,x1,tox)（第 3 面のみ）。BoxGeometry の InstancedMesh＋ShaderMaterial（船体 0x14100e・窓 0xffa850・錆＝tox→0xff6a20）。
+  窓の格子 1.8×1.1u・28% 点灯・明滅、上の縁の光（uRust×0.35）、奥の減衰 exp(−(d−50)/45)、z −34〜−55・間隔 30〜48u、赤い標識灯 Points。quality.js に arkParts（大画面 90、他 45）。
+  最初の格子 0.9×0.55・10% では壁に隠れて点にしか見えなかった。残る問題: まだ暗い・壁に隠れがち、第 3 面の高さ約 60 の緑の縦長の板（艦を消しても残る）
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

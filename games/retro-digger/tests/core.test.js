@@ -226,7 +226,7 @@ test('3D: 照準の吸着 — 遠くの敵を少し外して狙ってもポン�
 });
 
 test('2D の固有の仕掛け: 3 面・6 面の 2 段に重なった岩は、下が落ちると上も予兆の後に続いて落ちる', () => {
-  for (const [st, col, top] of [[2, 11, 8], [5, 6, 12]]) {
+  for (const [st, col, top] of [[2, 11, 8], [5, 6, 11]]) {
     const g = createGame2D({ difficulty: 'normal', stageIndex: st }); const b = g.board; g.phase = 'play';
     const upper = g.rocks.find((r) => r.c === col && r.r === top), lower = g.rocks.find((r) => r.c === col && r.r === top + 1);
     assert.ok(upper && lower, `${st + 1} 面に 2 段の岩`);
@@ -274,4 +274,24 @@ test('3D の固有の仕掛け: 6 面の支えが 2 本の岩は、1 本目で�
   assert.equal(r.state, 'held'); assert.equal(ev.filter((t) => t === 'rock-creak').length, 1);
   digCell(g, r.supports[1] % m.w, (r.supports[1] / m.w) | 0); tick();
   assert.equal(r.state, 'loose');
+});
+
+test('2D の固有の仕掛け: 4 面の縦の通路の真上の岩は、下を掘ると通路を一気に落ちて、途中の敵をまとめて倒す', () => {
+  const g = createGame2D({ difficulty: 'normal', stageIndex: 3 }); const b = g.board; g.phase = 'play';
+  const rk = g.rocks.find((r) => r.c === 4 && r.r === 2); assert.ok(rk);
+  b.open[3 * b.cols + 4] = 1; b.version++;
+  g.player.x = 12; g.player.y = 0;
+  const [e1, e2] = g.enemies; Object.assign(e1, { x: 4, y: 6, tx: 4, ty: 6, state: 'wait', wake: 99 }); Object.assign(e2, { x: 4, y: 9, tx: 4, ty: 9, state: 'wait', wake: 99 });
+  let crush = 0; for (let i = 0; i < 400; i++) { g.player.guard = 99; step(g, { dir: null, pump: false }); for (const e of g.events) if (e.type === 'rock-crush') crush = e.count; }
+  assert.equal(crush, 2); assert.ok(rk.y >= 9.9, `通路の下まで落ちる ${rk.y}`);
+});
+
+test('2D: どの面でも、開始時の岩の真下は土（面の開始直後に勝手に落ちない）', () => {
+  for (const st of STAGES_2D) {
+    const b = parse2D(st);
+    for (const r of b.rocks) assert.ok(r.r + 1 >= b.rows || !b.open[(r.r + 1) * b.cols + r.c], `${st.name}: 岩 (${r.r},${r.c}) の真下が通路`);
+    const g = createGame2D({ stageIndex: STAGES_2D.indexOf(st) }); g.phase = 'play';
+    for (let i = 0; i < 120; i++) { g.player.guard = 99; step(g, { dir: null, pump: false }); }
+    assert.ok(g.rocks.every((r) => r.state === 'held'), `${st.name}: 何もしないのに岩が動いた`);
+  }
 });

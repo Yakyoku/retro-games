@@ -19,7 +19,7 @@ import { GameAudio } from '../../shared/audio/audio.js';
 import { ENDING_TEXT } from '../../shared/story.js';
 import { makeFrameClock } from '../../shared/frame-clock.js';
 const frameClock = makeFrameClock();
-let camY = FIELD_H / 2, camT = 0;
+let camY = FIELD_H / 2, camT = 0, flashV = 0;
 
 const Q = new URLSearchParams(location.search);
 const DEBUG = Q.has('debug');
@@ -306,7 +306,9 @@ function frame(now) {
   const shx = sh * 0.5 * (Math.sin(camT * 47) + 0.6 * Math.sin(camT * 29 + 1.3)), shy = sh * 0.5 * (Math.sin(camT * 41 + 2.1) + 0.6 * Math.sin(camT * 33));
   camera.position.set(FIELD_W / 2 + shx, camY + shy, CAM_Z);
   camera.lookAt(FIELD_W / 2 + shx * 0.3, FIELD_H / 2 + (camY - FIELD_H / 2) * 0.6, 0);
-  renderer.toneMappingExposure = 1.05 + (s.flash || 0) * 0.04;
+  // 大爆発の閃光: すぐ立ち上がり、白から黒へは指数で滑らかに戻る（以前は tick 数に比例して直線で落ち、最後にかくっと止まっていた）
+  flashV = Math.max((s.flash || 0) / 20, flashV * Math.exp(-3.2 * dt));
+  renderer.toneMappingExposure = 1.05 + flashV * 0.85;
   // ブルームの自動調整: 光の板（弾・光線・火花）が多い混んだ場面ほど、にじみを弱く・しきい値を高くして白飛びを防ぐ（減衰で滑らかに）
   if (bloomPass) {
     const load = Math.max(0, world.sprites.n - 160);

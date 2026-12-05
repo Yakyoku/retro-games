@@ -100,7 +100,40 @@ export function carHum2() {
   return [L, R];
 }
 // 環境音（ステージごと、ループ用に 12 秒）: 空調のうなり・遠くの車・サーバーの電子音・雨と雷
+// タイトルの夜景: 遠くの街のうなり・ビル風・遠いサイレン（16 秒ループ）
+function nightAmbience() {
+  const sec = 16; const n = sec * SR; const L = new Float32Array(n), R = new Float32Array(n); const nzL = noiseGen(21), nzR = noiseGen(22), nzW = noiseGen(23);
+  const cL = new SVF(), cR = new SVF(), w = new SVF(); cL.set(170, 0.1); cR.set(185, 0.1);
+  let sp = 0; const sAt = 5, sLen = 8;
+  for (let k = 0; k < n; k++) {
+    const t = k / SR;
+    // 風: 2 つのゆっくりした波で強弱と音程を揺らす（ループに合う周期）
+    const gust = Math.max(0, 0.5 + 0.35 * Math.sin(TAU * t / sec) + 0.25 * Math.sin(TAU * 3 * t / sec + 1.3));
+    if ((k & 31) === 0) w.set(380 + 420 * gust, 0.22);
+    const wind = w.run(nzW(), 'bp') * 0.55 * gust * gust;
+    const city = 0.8;
+    L[k] = cL.run(nzL(), 'lp') * city + wind * 0.8;
+    R[k] = cR.run(nzR(), 'lp') * city + wind * 1.0;
+    // 遠いサイレン（ゆっくり上下・弱く・左寄りから右へ）
+    const u = (t - sAt) / sLen;
+    if (u > 0 && u < 1) {
+      const env = Math.sin(Math.PI * u) ** 2 * 0.035;
+      const f = 760 + 180 * Math.sin(TAU * 0.55 * (t - sAt));
+      sp += TAU * f / SR;
+      const v = (Math.sin(sp) + 0.25 * Math.sin(2 * sp)) * env;
+      L[k] += v * (1 - u * 0.6); R[k] += v * (0.4 + u * 0.6);
+    }
+  }
+  const r = rng(99);
+  tone(L, R, 2.2, 1.4, { f0: 233, decay: 0.6, gain: 0.025, attack: 0.05, type: 'square', pan: 0.5 }); // 遠いクラクション
+  tone(L, R, 2.5, 0.9, { f0: 233, decay: 0.4, gain: 0.02, attack: 0.05, type: 'square', pan: 0.5 });
+  for (let i = 0; i < 3; i++) tone(L, R, r() * (sec - 3), 2.5, { f0: 85 + r() * 30, f1: 55, decay: 1.2, gain: 0.05, attack: 1.0, pan: r() - 0.5 }); // 通りを過ぎる車
+  const x = Math.floor(0.5 * SR);
+  for (let k = 0; k < x; k++) { const a = k / x; L[k] = L[k] * a + L[n - x + k] * (1 - a); R[k] = R[k] * a + R[n - x + k] * (1 - a); }
+  return [L.subarray(0, n - x), R.subarray(0, n - x)];
+}
 export function ambience(kind) {
+  if (kind === 'night') return nightAmbience();
   const sec = 12; const n = sec * SR; const L = new Float32Array(n), R = new Float32Array(n); const nzL = noiseGen(11), nzR = noiseGen(12);
   const fL = new SVF(), fR = new SVF(); fL.set(kind === 'rain' ? 2500 : 240, 0.1); fR.set(kind === 'rain' ? 2600 : 250, 0.1);
   for (let k = 0; k < n; k++) {

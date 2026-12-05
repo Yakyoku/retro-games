@@ -48,7 +48,7 @@ export class AudioEngine {
     const rest = Object.keys(SFX2).filter((n) => !FIRST_SFX.includes(n));
     for (const n of rest) { this.buffers['sfx:' + n] = this.toBuffer(applyLevel(n, SFX2[n](), SR)); await idle(); }
     this.buffers['sfx:hum'] = this.toBuffer(carHum2());
-    for (const k of ['office', 'lab', 'rain']) { this.buffers['amb:' + k] = this.toBuffer(ambience(k)); await idle(); }
+    for (const k of ['office', 'lab', 'rain', 'night']) { this.buffers['amb:' + k] = this.toBuffer(ambience(k)); await idle(); }
     this.renderMs = performance.now() - t0;
     if (this.pendingAmb) this.setAmbience(this.pendingAmb);
     await music;

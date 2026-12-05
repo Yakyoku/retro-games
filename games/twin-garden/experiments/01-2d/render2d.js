@@ -361,7 +361,9 @@ export class Renderer2D {
     const target = Math.max(-0.28, Math.min(0.28, vx * 3.2));
     const cur = this.lean[shape] || 0, k = 1 - Math.exp(-(this.lastDt || 0.016) * 9);
     const lean = (this.lean[shape] = cur + (target - cur) * k);
-    ctx.rotate(sway + lean);
+    // ミス: くるくる回って目を回す（見た目だけ）
+    const spin = face === 'hurt' ? Math.sin(this.t * 14) * 0.55 : 0;
+    ctx.rotate(sway + lean + spin);
     const sq = moving ? 0.06 : 0;
     ctx.scale(1 + sq, 1 - sq);
     const gr = ctx.createRadialGradient(-0.14, -0.16, 0.04, 0, 0, 0.5);
@@ -401,6 +403,16 @@ export class Renderer2D {
     ctx.fillStyle = 'rgba(255,255,255,0.95)'; ctx.strokeStyle = 'rgba(255,255,255,0.95)';
     if (mark === 'tri') { ctx.beginPath(); ctx.moveTo(0, 0.14); ctx.lineTo(0.1, 0.32); ctx.lineTo(-0.1, 0.32); ctx.closePath(); ctx.fill(); }
     else { ctx.lineWidth = 0.045; ctx.beginPath(); ctx.arc(0, 0.24, 0.07, 0, TAU); ctx.stroke(); }
+    // ミスの頭上の星（3 つが回る）
+    if (face === 'hurt') {
+      ctx.save(); ctx.rotate(-(sway + lean + spin));
+      for (let i = 0; i < 3; i++) {
+        const a = this.t * 5 + (i / 3) * TAU, x = Math.cos(a) * 0.38, y = -0.62 + Math.sin(a) * 0.12;
+        ctx.save(); ctx.translate(x, y); ctx.rotate(this.t * 6); ctx.fillStyle = '#ffe14d'; ctx.strokeStyle = 'rgba(80,60,0,0.6)'; ctx.lineWidth = 0.015;
+        ctx.beginPath(); for (let k = 0; k < 10; k++) { const r = k % 2 ? 0.045 : 0.1, b = -Math.PI / 2 + (k / 10) * TAU; ctx.lineTo(Math.cos(b) * r, Math.sin(b) * r); } ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+      }
+      ctx.restore();
+    }
     // 頭の飾り
     if (shape === 'round') { ctx.fillStyle = '#4fbf5a'; ctx.beginPath(); ctx.ellipse(0.06, -0.47, 0.07, 0.15, 0.6, 0, TAU); ctx.fill(); }
     else { ctx.fillStyle = '#ffe48a'; ctx.beginPath(); ctx.arc(0, -0.45, 0.07, 0, TAU); ctx.fill(); ctx.fillRect(-0.015, -0.45, 0.03, 0.08); }

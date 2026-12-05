@@ -347,7 +347,7 @@ export function createWorld3D(renderer, app) {
     if (g.partner) {
       const q = g.partner, qx = lerp(q.px, q.x, alpha) - HW, qz = lerp(q.py, q.y, alpha) - HH, rise = clamp(q.t / 40, 0, 1), qy = lerp(5, AIR_H, rise * rise * (3 - 2 * rise)) + Math.sin(T * 4) * 1.0;
       partner.position.set(qx, qy, qz); partner.scale.setScalar(0.6 + 0.4 * rise);
-      qBody.rotation.y = T * 1.2; qRing1.rotation.set(T * 2.1, T * 0.7, 0.4); qRing2.rotation.set(0.6, -T * 1.6, T * 2.6);
+      qBody.rotation.y = Math.sin(T * 1.2) * 0.35; qRing1.rotation.set(T * 2.1, T * 0.7, 0.4); qRing2.rotation.set(0.6, -T * 1.6, T * 2.6);
       const pl = 0.75 + 0.25 * Math.sin(T * 7);
       fx.fx.put(qx, qy, qz, 24, 1, 0.82, 0.4, 0.55 * pl, 0, 0, 0, 1);
       fx.top.put(qx, qy, qz, TUNING.partner.dockR * 2, 1, 0.82, 0.4, 0.45 + 0.25 * pl, 8, 0.05, 0, 1, 0, 0, 0, -1);

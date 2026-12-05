@@ -103,6 +103,8 @@
 
 - 2026-12-05 ボスの登場は shared/anim.js の bossIntro(type, introT)（2D は drawBossLit の最後の貼り付けを足元中心に動かす・clip で足元より下を隠す・introFX で飾り、3D は poseBoss の後で group を動かす）。introT は core が bossIntro 中に毎 tick 入れる描画専用の値（ロジックは読まない、登場後は -1）。沼獣はふだん水の中で描かないので、登場中だけ描く
 
+- 2026-12-05 待ち伏せ（stages.js の ambush(x0, x1, y, waves, reward)、core の updateAmbush/ambushWalls/spawnWave）: 囲いの中で接地すると 0.7 秒の予告後に波を出す。囲いの敵は e.amb（0 もありうるので == null で判定）、home は術者の出現位置のため残すが眠らせない。突破は g.killed に "amb<番号>" を入れる（中間地点の写し・死亡で戻る）。reach.js の replay は撃たないので noAmbush（待ち伏せの突破は tests/core.test.js の別の試験で撃って確かめる）
+
 ## 未解決・未確認
 - Quest 3 実機・50 インチ 4K 実機・GPU 付き環境での性能と見え方は未確認（headless は SwiftShader の CPU 描画）
 - 聴感確認・原音比較は未実施

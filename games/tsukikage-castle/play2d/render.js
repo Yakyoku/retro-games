@@ -351,6 +351,7 @@ export class Renderer2D {
       if (b.type === 'riverbeast' && b.st === 'ripple') { this.at(ctx, b.wx, 2); for (let i = 0; i < 3; i++) { const k = ((time * 1.5 + i / 3) % 1); ctx.strokeStyle = `rgba(200,240,255,${1 - k})`; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.ellipse(0, 0, 0.3 + k * 1.2, 0.08 + k * 0.2, 0, 0, TAU); ctx.stroke(); } for (let i = 0; i < 5; i++) { const k = (time * 2 + i * 0.2) % 1; ctx.fillStyle = 'rgba(220,250,255,0.8)'; ctx.beginPath(); ctx.arc((i - 2) * 0.3, k * 1.2, 0.06 * (1 - k) + 0.02, 0, TAU); ctx.fill(); } }
       const [x, y] = lerpP(b); this.drawBossLit(ctx, b, x, y, time);
     }
+    if (g.amb) this.ambushWalls(ctx, g.amb, time); // 待ち伏せの霧の壁
     // プレイヤー
     const p = g.player;
     {
@@ -820,6 +821,20 @@ export class Renderer2D {
     { const o = T * (bossTell(b, time) ? 0.09 : 0.05); ctx.drawImage(this.rimCv, sx - o, sy - o); if (bossTell(b, time)) ctx.drawImage(this.rimCv, sx + o * 0.6, sy - o); }
     ctx.drawImage(this.bossCv, sx, sy);
     ctx.restore();
+  }
+  // 待ち伏せの壁: 囲いの両端に立つ紫の霧の柱（昇る筋・揺らぐ縁・鬼火）。閉じる瞬間は下から伸びる
+  ambushWalls(ctx, a, time) {
+    const grow = a.st === 'warn' && a.wave === 0 ? Math.min(1, a.t / 0.5) : 1, H = 9 * grow;
+    for (const [x, s] of [[a.x0, 1], [a.x1, -1]]) {
+      this.at(ctx, x, a.y);
+      const gr = ctx.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, 'rgba(150,70,220,0.55)'); gr.addColorStop(0.7, 'rgba(110,50,190,0.28)'); gr.addColorStop(1, 'rgba(90,40,160,0)');
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(-0.5, 0);
+      for (let k = 0; k <= 12; k++) { const yy = H * k / 12; ctx.lineTo(-0.5 + Math.sin(time * 3 + k * 0.9 + x) * 0.18, yy); }
+      for (let k = 12; k >= 0; k--) { const yy = H * k / 12; ctx.lineTo(0.5 + Math.sin(time * 2.6 + k * 1.1 + x * 2) * 0.18, yy); }
+      ctx.closePath(); ctx.fill();
+      for (let i = 0; i < 6; i++) { const ph = (time * 0.7 + i / 6 + x * 0.13) % 1, yy = ph * H; ctx.fillStyle = `rgba(220,170,255,${0.7 * (1 - ph)})`; ctx.fillRect(-0.35 + ((i * 37) % 7) / 10, yy, 0.07, 0.5); }
+      const wy = 1.2 + Math.sin(time * 2 + x) * 0.3; ctx.fillStyle = 'rgba(200,140,255,0.9)'; ctx.beginPath(); ctx.arc(s * 0.15, wy * grow, 0.13, 0, Math.PI * 2); ctx.fill();
+    }
   }
   // 登場の見せ場の飾り（画面座標・足元 x,y・T は 1u の画素数）
   introFX(ctx, I, x, y, T, time, f) {

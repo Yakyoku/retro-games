@@ -18,7 +18,7 @@ export function createGame(opts = {}) {
   const g = {
     diff, loop: opts.loop || 1, seed: opts.seed || 12345, rand: rng(opts.seed || 12345),
     score: opts.score || 0, hi: opts.hi || 0, lives: opts.lives ?? diff.lives,
-    noEnemies: !!opts.noEnemies, god: !!opts.god,
+    noEnemies: !!opts.noEnemies, noAmbush: !!opts.noAmbush, god: !!opts.god,
     tick: 0, events: [], mode: 'ready', modeT: 0, stageIndex: 0, stats: { kills: 0, deaths: 0, treasures: 0 },
     prevIn: {}, weapon: 'lance',
   };
@@ -66,6 +66,8 @@ function resetAttempt(g, fresh) {
   g.movers = def.movers.map((m) => ({ ...m, cx: m.x, cy: m.y, dx: 0, dy: 0 }));
   g.jets = def.jets.map((j) => ({ ...j, on: false, warn: false }));
   g.tides = (def.tides || []).map((t) => ({ ...t, level: t.base, warn: false, rising: false }));
+  g.ambushes = (def.ambushes || []).map((a, i) => ({ ...a, id: i, st: g.noEnemies || g.noAmbush || g.killed.has('amb' + i) || behindCp(g, a.x1, a.y) ? 'done' : 'idle', wave: 0, t: 0, n: 0 }));
+  g.amb = null;
   g.boss = null; g.bossState = 'none'; g.lockCam = false;
   g.cam = { x: 0, y: 0 }; updateCamera(g, true); g.pcam = { ...g.cam };
   g.mode = 'ready'; g.modeT = fresh ? 2.4 : 1.0;
@@ -227,12 +229,14 @@ export function step(g, input = {}) {
   updateMovers(g);
   updatePlayer(g, input, pressed);
   if (g.mode !== 'play') return;
+  ambushWalls(g);
   updateShots(g);
   updateWorld(g, false);
   checkPlayerHazards(g);
   if (g.mode !== 'play') return;
   if (g.time <= 0 && !g.god) { g.time = 0; killPlayer(g, 'time'); emit(g, 'timeUp'); }
   checkpoints(g);
+  updateAmbush(g);
   bossTrigger(g);
   updateCamera(g);
 }
@@ -507,6 +511,45 @@ function circleBox(s, b) {
   return (s.x - cx) ** 2 + (s.y - cy) ** 2 < s.r * s.r;
 }
 
+// ================================================================ 待ち伏せ（中盤の山場）
+// 囲いに入ると両端が閉じ（霧の壁）、敵の波を順に全部倒すと開いて褒美が落ちる。倒した記録は撃破と同じ写しに入る（中間地点の規則）
+function ambushWalls(g) {
+  const a = g.amb, p = g.player; if (!a) return;
+  const l = a.x0 + 0.45, r = a.x1 - 0.45;
+  if (p.x < l) { p.x = l; if (p.vx < 0) p.vx = 0; } else if (p.x > r) { p.x = r; if (p.vx > 0) p.vx = 0; }
+}
+function spawnWave(g, a) {
+  const p = g.player;
+  for (const [type, x0, y0] of a.waves[a.wave]) {
+    let x = x0; if (Math.abs(x - p.x) < 3) x = clamp(p.x + (x >= p.x ? 4 : -4), a.x0 + 1, a.x1 - 1); // 真上には出さない
+    if (Math.abs(x - p.x) < 2.5) x = clamp(p.x + (x >= p.x ? -4 : 4), a.x0 + 1, a.x1 - 1);
+    const fly = type === 'imp', y = fly ? (y0 ?? a.y + 6) : (surfaceBelow(g, x, a.y + 2.5, 5) ?? a.y);
+    const e = makeEnemy(g, { type, x, y }); e.id = null; e.amb = a.id; // home は術者の出現位置に使う（眠らせはしない）
+    g.enemies.push(e); a.n++;
+    emit(g, type === 'ghoul' ? 'ghoulEmerge' : 'ambushSpawn', { x, y, kind: type });
+  }
+}
+function updateAmbush(g) {
+  const p = g.player;
+  if (!g.amb) {
+    for (const a of g.ambushes) if (a.st === 'idle' && p.ground && p.x > a.x0 + 2.5 && p.x < a.x1 - 1 && Math.abs(p.y - a.y) < 2.5) {
+      a.st = 'warn'; a.t = 0; g.amb = a; emit(g, 'ambush', { x0: a.x0, x1: a.x1, y: a.y, waves: a.waves.length }); break;
+    }
+    return;
+  }
+  const a = g.amb; a.t += TICK;
+  if (a.st === 'warn') { if (a.t >= 0.7) { a.st = 'fight'; a.t = 0; spawnWave(g, a); } return; }
+  if (a.st === 'fight' && a.t > 0.5 && !g.enemies.some((e) => e.amb === a.id && !e.dead)) {
+    a.wave++; a.t = 0;
+    if (a.wave < a.waves.length) { a.st = 'warn'; a.t = 0.2; emit(g, 'ambushWave', { wave: a.wave }); return; }
+    a.st = 'done'; g.amb = null; g.killed.add('amb' + a.id);
+    const rw = a.reward || { kind: 'treasure' }, rx = clamp(p.x + p.face * 2, a.x0 + 1.5, a.x1 - 1.5);
+    g.items.push({ ...rw, x: rx, y: (surfaceBelow(g, rx, a.y + 2.5, 5) ?? a.y) + 3, vy: 3, t: 0, ground: false });
+    addScore(g, 1000, p.x, p.y + 2.2);
+    emit(g, 'ambushClear', { x: rx, y: a.y, score: 1000 });
+  }
+}
+
 // ================================================================ チェックポイント・カメラ・ボスの間
 function checkpoints(g) {
   const p = g.player;
@@ -524,6 +567,7 @@ export function updateCamera(g, snap = false) {
   else {
     g.look = (g.look ?? 0) + ((p.face * Math.min(2.4, 0.9 + Math.abs(p.vx) * 0.4)) - (g.look ?? 0)) * (1 - Math.exp(-TICK * 2.5)); // 進む向きの先を滑らかに見せる
     tx = p.x + g.look; ty = p.y + (d.vertical ? 2.2 : 2.6);
+    if (g.amb) { const a = g.amb, w = a.x1 - a.x0; tx = w <= VW(g) ? (a.x0 + a.x1) / 2 : clamp(tx, a.x0 + VW(g) / 2, a.x1 - VW(g) / 2); } // 待ち伏せの間は囲いの中を見せる
     tx = clamp(tx, VW(g) / 2, d.W - VW(g) / 2); ty = clamp(ty, VH(g) / 2, d.H - VH(g) / 2);
     if (d.W <= VW(g) + 4) tx = d.W / 2;
   }
@@ -640,7 +684,7 @@ function updateEnemies(g, frozen) {
         g.dormant.splice(i, 1); g.enemies.push(makeEnemy(g, d));
       }
     }
-    for (const e of g.enemies) if (e.home && !e.dead && (Math.abs(e.x - cam.x) > VW(g) / 2 + 10 || Math.abs(e.y - cam.y) > VH(g) + 4)) { e.sleep = true; }
+    for (const e of g.enemies) if (e.home && e.amb == null && !e.dead && (Math.abs(e.x - cam.x) > VW(g) / 2 + 10 || Math.abs(e.y - cam.y) > VH(g) + 4)) { e.sleep = true; }
     for (const e of g.enemies) if (e.sleep) g.dormant.push(e.home);
     g.enemies = g.enemies.filter((e) => !e.sleep);
     updateSpawners(g);
@@ -843,7 +887,7 @@ function updateSpawners(g) {
   const p = g.player;
   if (g.spawnSafeT > 0 || g.mode !== 'play') return;
   for (const s of g.spawners) {
-    if (p.x < s.x0 || p.x > s.x1 || s.made >= s.cap || g.lockCam) continue;
+    if (p.x < s.x0 || p.x > s.x1 || s.made >= s.cap || g.lockCam || g.amb) continue;
     s.cd -= TICK;
     if (s.cd > 0) continue;
     const alive = g.enemies.filter((e) => e.type === 'ghoul' && !e.dead).length;

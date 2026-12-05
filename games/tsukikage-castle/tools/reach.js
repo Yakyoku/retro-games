@@ -87,7 +87,7 @@ export function solveStage(index, opts = {}) {
 
 // 操作列を新しいゲームで再生して、本当にボスの間へ着くか確かめる
 export function replay(index, inputs, opts = {}) {
-  const g = createGame({ stage: index, noEnemies: !opts.enemies, god: !!opts.god, difficulty: opts.difficulty || 'hard' });
+  const g = createGame({ stage: index, noEnemies: !opts.enemies, noAmbush: opts.ambush !== true, god: !!opts.god, difficulty: opts.difficulty || 'hard' }); // 操作列は撃たないので待ち伏せは閉じない（待ち伏せは tests の別の試験で撃って破る）
   g.mode = 'play'; g.time = 9999;
   for (const inp of inputs) { step(g, inp); if (g.mode === 'bossIntro' || g.bossState !== 'none') return { ok: true, g }; if (g.mode === 'dying' || g.mode === 'gameover') return { ok: false, g, why: 'died', at: { x: g.player.x, y: g.player.y } }; }
   return { ok: false, g, why: 'end', at: { x: g.player.x, y: g.player.y } };

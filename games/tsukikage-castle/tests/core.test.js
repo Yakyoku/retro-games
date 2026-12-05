@@ -435,3 +435,32 @@ test('武器ごとのヒットストップ', async () => {
   assert.equal(d('lance'), 0.04); assert.equal(hitStop('bossHit', 'lance'), 0.035);
   assert.equal(d('unknown'), 0.04, '知らない武器は槍と同じ');
 });
+
+test('待ち伏せ: 囲いに入ると閉じ、波を全部倒すと開いて褒美と 1000 点（中間地点の規則で一度きり）', async () => {
+  const { getStages } = await import('../shared/stages.js');
+  const st = getStages();
+  assert.ok(st.filter((d) => d.ambushes && d.ambushes.length).length >= 5, '5 ステージ以上に待ち伏せ');
+  for (let i = 0; i < st.length; i++) for (const [j, a0] of (st[i].ambushes || []).entries()) {
+    const a = { ...a0, id: j };
+    const g = createGame({ stage: i, god: true }); g.mode = 'play'; g.time = 9999;
+    const p = g.player; p.x = a.x0 + 4; p.y = a.y; p.vx = 0; p.vy = 0;
+    g.enemies = []; g.dormant = []; g.spawners = [];
+    let closed = false, waves = 0, clear = null, frames = 0;
+    for (; frames < 60 * 120 && !clear; frames++) {
+      // 一番近い待ち伏せの敵の方を向き、その場で撃ち続ける（離れすぎたら寄る）
+      const t = g.enemies.filter((e) => e.amb === a.id && !e.dead).sort((u, v) => Math.abs(u.x - p.x) - Math.abs(v.x - p.x))[0];
+      const inp = { attack: frames % 8 < 4 };
+      if (t) { const want = t.x > p.x ? 1 : -1, far = Math.abs(t.x - p.x) > 7; if (want !== p.face || far) inp[want > 0 ? 'right' : 'left'] = true; }
+      step(g, inp);
+      for (const e of g.events) { if (e.type === 'ambush') closed = true; if (e.type === 'ambushWave') waves++; if (e.type === 'ambushClear') clear = e; }
+      if (closed && !clear) assert.ok(p.x >= a.x0 + 0.4 && p.x <= a.x1 - 0.4, `ステージ ${i + 1}: 囲いの外へ出ない`);
+      if (g.mode !== 'play') break;
+    }
+    assert.ok(closed, `ステージ ${i + 1}: 待ち伏せが始まる`);
+    assert.ok(clear, `ステージ ${i + 1}: 波をすべて倒して開く（${(frames / 60).toFixed(0)} 秒・残り ${g.enemies.filter((e) => e.amb === a.id && !e.dead).map((e) => e.type)}）`);
+    assert.equal(waves, a.waves.length - 1, `ステージ ${i + 1}: 波の数`);
+    assert.ok(g.items.some((it) => it.kind === (a.reward?.kind || 'treasure') && it.id == null), '褒美が落ちる');
+    assert.equal(g.amb, null);
+    assert.ok(g.killed.has('amb' + a.id), `ステージ ${i + 1}: 記録 ${[...g.killed]} mode ${g.mode}`);
+  }
+});

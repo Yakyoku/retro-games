@@ -18,6 +18,14 @@ const VW = 24, VH = 13.5;
 const TAU = Math.PI * 2;
 function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return (s >>> 0) / 4294967296; }; }
 
+// 待ち伏せの壁の質感（縦に流れる霧の筋。縦方向に繰り返す）
+function ambushTex() {
+  const c = document.createElement('canvas'); c.width = 32; c.height = 128; const x = c.getContext('2d');
+  const gr = x.createLinearGradient(0, 0, 32, 0); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = gr; x.fillRect(0, 0, 32, 128);
+  for (let i = 0; i < 14; i++) { x.fillStyle = `rgba(255,255,255,${0.3 + (i % 3) * 0.2})`; x.fillRect(6 + ((i * 11) % 20), (i * 37) % 128, 2, 10 + (i % 4) * 6); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = THREE.ClampToEdgeWrapping; t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, 2); return t;
+}
 export class Renderer3D {
   constructor(host, app) {
     this.app = app; this.host = host; this.ui = new UI(); this.time = 0; this.quality = app.save.quality;
@@ -487,6 +495,11 @@ export class Renderer3D {
       if (m.swing) { mm.userData.ropes = [0.2, m.w - 0.2].map((x) => { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1, 6), new THREE.MeshStandardMaterial({ color: 0x8a6a44, roughness: 1 })); r.userData.x = x; return r; }); } // 吊り足場の縄（板と同じ親に後から付ける。地形の結合で外されないように）
       return mm; });
     // 炎の柱（光る円柱）
+    this.ambWalls = (g.ambushes || []).map((a) => [a.x0, a.x1].map((x) => { // 待ち伏せの霧の壁（縦長の加算の板 2 枚を十字に）
+      const grp = new THREE.Group(), mat = new THREE.MeshBasicMaterial({ map: this.ambTex || (this.ambTex = ambushTex()), color: 0xb070ff, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+      for (const r of [0, Math.PI / 2]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 9), mat); m.position.y = 4.5; m.rotation.y = r; m.userData.dynamic = true; grp.add(m); }
+      grp.position.set(x, a.y, 0); grp.visible = false; grp.userData.dynamic = true; grp.userData.mat = mat; this.stageGroup.add(grp); return grp;
+    }));
     this.jetMeshes = g.jets.map((j) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.4, j.h, 10, 1, true), new THREE.MeshBasicMaterial({ color: 0xffa040, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false })); m.geometry.translate(0, j.h / 2, 0); m.position.set(j.x + 0.5, j.y, 0); this.stageGroup.add(m); return m; });
   }
   titleScene() {
@@ -504,6 +517,7 @@ export class Renderer3D {
     // 移動床・炎・液体
     g.movers.forEach((m, i) => { const mm = this.moverMeshes[i]; if (!mm) return; mm.visible = m.st !== 'gone' && !(m.blink && (m.off || (m.warn && Math.sin(performance.now() * 0.04) < 0))); const sh = m.st === 'shake' && !m.bell ? Math.sin(performance.now() * 0.07) * 0.05 : 0; if (m.bell) mm.rotation.z = m.st === 'shake' ? Math.sin(performance.now() * 0.04) * 0.15 : 0; mm.position.set(m.pcx + (m.cx - m.pcx) * alpha + sh, m.pcy + (m.cy - m.pcy) * alpha, 0); if (m.crumble) { mm.rotation.z = m.st === 'fall' ? -m.t * 0.6 : 0; mm.scale.setScalar(m.back > 0 ? 1 - m.back : 1); }
       if (mm.userData.ropes) { const px = m.x + m.w / 2, py = m.y + m.swing.len; for (const r of mm.userData.ropes) { if (r.parent !== mm.parent && mm.parent) mm.parent.add(r); const ax = mm.position.x + r.userData.x, ay = mm.position.y, dx = px - ax, dy = py - ay, L = Math.hypot(dx, dy); r.position.set((ax + px) / 2, (ay + py) / 2, -0.2); r.scale.set(1, L, 1); r.rotation.set(0, 0, -Math.atan2(dx, dy)); } } });
+    (this.ambWalls || []).forEach((pair, i) => { const a = g.ambushes && g.ambushes[i], on = !!(a && g.amb === a); for (const w of pair) { w.visible = on; if (on) { const grow = a.st === 'warn' && a.wave === 0 ? Math.min(1, a.t / 0.5) : 1; w.scale.y = Math.max(0.01, grow); w.position.y = a.y; w.userData.mat.map.offset.y = -t * 0.35; w.userData.mat.opacity = 0.65 + Math.sin(t * 5 + i) * 0.15; } } });
     g.jets.forEach((j, i) => { const m = this.jetMeshes[i]; if (!m) return; m.visible = j.on || j.warn; m.scale.set(j.on ? 1 + Math.sin(t * 30) * 0.1 : 0.3, j.on ? 1 : 0.15, j.on ? 1 + Math.cos(t * 27) * 0.1 : 0.3); m.material.opacity = j.on ? 0.85 : 0.5; });
     for (const lq of this.liquids) {
       const p = lq.m.geometry.attributes.position, b = lq.base;

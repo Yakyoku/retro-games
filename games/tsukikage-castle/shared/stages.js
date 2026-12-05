@@ -5,7 +5,7 @@ export const T = { EMPTY: 0, SOLID: 1, PLAT: 2, LADDER: 3, LAVA: 4, WATER: 5 };
 
 class Builder {
   constructor(id, name, W, H, theme) {
-    this.def = { id, name, W, H, theme, tiles: new Uint8Array(W * H), deco: [], enemies: [], spawners: [], items: [], movers: [], jets: [], tides: [],
+    this.def = { id, name, W, H, theme, tiles: new Uint8Array(W * H), deco: [], enemies: [], spawners: [], items: [], movers: [], jets: [], tides: [], ambushes: [],
       checkpoints: [], boss: null, music: id, start: { x: 2.5, y: 0 } };
   }
   set(x, y, v) { const d = this.def; if (x >= 0 && y >= 0 && x < d.W && y < d.H) d.tiles[y * d.W + x] = v; }
@@ -45,6 +45,8 @@ class Builder {
   // 満ち引きする溶岩: x0〜x1 の溶岩が period 秒ごとに予兆（泡立ち）→ 上昇 → 留まる → 引く。peak は難しさ別の最高の高さ
   tide(x0, x1, base, peak, period = 6, phase = 0) { this.def.tides.push({ x0, x1, base, peak, period, phase }); return this; }
   jet(x, y, h, period = 3.0, phase = 0) { this.def.jets.push({ x, y, h, period, phase }); return this; }
+  // 中盤の山場（待ち伏せ）: x0〜x1 に入ると両端が霧の壁で閉じ、waves の敵を順に全部倒すまで出られない。倒すと reward が落ちる
+  ambush(x0, x1, y, waves, reward = { kind: 'treasure' }) { this.def.ambushes.push({ x0, x1, y, waves, reward }); return this; }
   cp(x, y, easyOnly = false) { this.def.checkpoints.push({ x, y, easyOnly }); return this; }
   // ボスの間: 幅 24（画面 1 枚）。右端に壁を立てる。左は戦闘開始で閉じる（core の門）
   boss(type, x0, y0, extra = {}) { this.def.boss = { type, x0, y0, w: 24, h: 13.5, ...extra }; this.fill(x0 + 24, 0, x0 + 25, this.def.H); return this; }
@@ -75,7 +77,8 @@ function stage1() {
   b.cp(60, 4, true);
   b.ground(82, 100, 3);
   b.grave(86, 3); b.grave(93, 3);
-  b.e('imp', 90, 9); b.e('imp', 98, 10, { drop: 'axe' });
+  b.e('imp', 98, 10, { drop: 'axe' });
+  b.ambush(83, 100, 3, [[['ghoul', 89], ['ghoul', 96], ['ghoul', 85]], [['skeleton', 97], ['imp', 87, 9], ['imp', 93, 10]]]);
   b.d('tree', 88, 3, { s: 1.2 });
   b.cp(101, 3);
   b.pit(106, 108);
@@ -131,7 +134,7 @@ function stage2() {
   b.item('treasure', 128, 19);
   b.e('caster', 138, 12); b.e('imp', 142, 18); b.e('hopper', 146, 12);
   b.pit(150, 153); b.d('well', 150, 12, { w: 3 });
-  b.e('skeleton', 158, 12); b.e('beast', 167, 12);
+  b.ambush(154, 171, 12, [[['ghoul', 161], ['ghoul', 166], ['skeleton', 169]], [['beast', 168], ['imp', 159, 18], ['hopper', 157]]]);
   b.d('house', 172, 12, { w: 9, h: 7, broken: true }); b.ladder(172, 12, 16); b.plat(173, 180, 16, 'floor');
   b.e('caster', 177, 16, { drop: 'dagger' });
   b.pit(184, 186);
@@ -166,7 +169,8 @@ function stage3() {
   b.ground(82, 122, 4);
   b.cp(84, 4);
   b.fill(88, 12, 120, 19); b.e('turret', 96, 12, { down: true }); b.e('turret', 110, 12, { down: true });
-  b.e('hopper', 102, 4); b.e('skeleton', 114, 4, { drop: 'torch' });
+  b.e('skeleton', 114, 4, { drop: 'torch' });
+  b.ambush(85, 107, 4, [[['ghoul', 93], ['ghoul', 101], ['skeleton', 105]], [['hopper', 99], ['imp', 90, 10], ['caster', 104]]]);
   b.item('weapon', 92, 4, { weapon: 'axe' });
   b.e('caster', 119, 4);
   b.pit(122, 152, true);
@@ -252,7 +256,7 @@ function stage5() {
   b.jet(146, 5, 4, 2.8, 0); b.jet(150, 5, 4, 2.8, 1.4); b.e('brute', 154, 5); b.item('armor', 143, 5);
   b.cp(141, 5, true);
   b.lava(170, 173, 2); b.ground(173, 236, 4);
-  b.e('beast', 182, 4); b.e('hopper', 188, 4);
+  b.ambush(174, 191, 4, [[['skeleton', 184], ['ghoul', 179], ['ghoul', 188]], [['beast', 189], ['imp', 180, 11]], [['brute', 186], ['hopper', 178]]]);
   b.cp(192, 4);
   b.d('gate', 197, 4);
   b.boss('flameknight', 198, 3);
@@ -280,7 +284,8 @@ function stage6() {
   // 魔城の仕掛け: 溶岩の上の、魔力で消えては現れる石板（順番に現れるので、拍子を合わせて渡る）
   b.lava(104, 116, 2); b.blink(105.5, 5, 2, 3.0, 2.0, 0); b.blink(109, 5, 2, 3.0, 2.0, 1.0); b.blink(112.5, 5, 2, 3.0, 2.0, 2.0);
   b.ground(116, 140, 5);
-  b.e('beast', 124, 5); b.e('caster', 132, 5, { drop: 'lance' }); b.jet(128, 5, 4, 2.4, 0.4);
+  b.e('caster', 132, 5, { drop: 'lance' }); b.jet(128, 5, 4, 2.4, 0.4);
+  b.ambush(119, 139, 5, [[['ghoul', 125], ['ghoul', 135], ['skeleton', 137]], [['beast', 136], ['imp', 124, 13], ['imp', 131, 14]], [['brute', 133], ['brute', 123]]]);
   b.item('treasure', 120, 5);
   b.cp(118, 5);
   b.lava(140, 160, 2); b.mover(141, 5, 3, 4.5, 0, 4.2); b.mover(150, 6, 3, 0, 2.5, 3.0, 1); b.mover(154, 5, 3, 2.5, 0, 3.0);

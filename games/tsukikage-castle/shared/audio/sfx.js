@@ -111,6 +111,10 @@ export const AUDIO_EVENTS = {
   treasure: { sfx: ['treasure'], origin: 'arcade' },
   armorGet: { sfx: ['armorGet'], origin: 'arcade' },
   checkpoint: { sfx: ['checkpoint'], origin: 'added' },
+  ambush: { sfx: ['gate', 'warn'], origin: 'added' }, // 待ち伏せで囲いが閉じる
+  ambushWave: { sfx: ['warn'], origin: 'added' },
+  ambushSpawn: { sfx: ['appear'], throttle: 120, origin: 'added' },
+  ambushClear: { sfx: ['treasure', 'checkpoint'], origin: 'added' },
   ghoulEmerge: { sfx: ['emerge'], throttle: 200, origin: 'arcade' },
   impDive: { sfx: ['impDive'], throttle: 150, origin: 'added' },
   growl: { by: (e) => (e.deep ? 'growlDeep' : 'growl'), throttle: 300, origin: 'added' },

@@ -5,6 +5,7 @@ import { Animator, playerAnimState, enemyAnimState } from '../../shared/art/pose
 import { drawPerson } from './person2d.js';
 import { LOOK, THEME } from '../../shared/art/palette.js';
 import { makeRng } from '../../shared/core/rng.js';
+import { Autopilot } from '../../shared/core/autopilot.js';
 import { FloorCache, CX0, CX1, themeOf, makeSkyLayers } from './backdrop2d.js';
 
 const VIEW_FAR = 26.4; // 全体表示（ビル全体の幅）
@@ -138,6 +139,7 @@ export class Renderer2D {
     this.drawPlayer(game, t, dt);
     this.drawBuddy(game, t, dt);
     for (let f = fTop; f >= fBot; f--) this.drawCovers(game, f, th);
+    if (this.guideOn !== false) this.drawGuide(game, t);
     this.drawBullets(game, t);
     this.drawFx(dt);
     // 4) 暗がり → 光の筋とほこり（加算）
@@ -609,6 +611,52 @@ export class Renderer2D {
 
   // 区画の色調（停電＝非常灯の赤、警備強化＝警戒の琥珀と青、資料庫＝古紙の緑がかった色）
   // 区画の壁の目印（人物より奥に描く）。警備強化＝琥珀の警戒ライン
+  // 道案内: 次の書類（無ければ出口）へ行くために、この階でまず向かう場所（書類の扉・乗るかご・エスカレーター）を黄色の印で示す
+  guideTarget(game) {
+    const now = game.time;
+    if (this.guideCache && this.guideCache.game === game && now - this.guideCache.t < 0.3) return this.guideCache.v;
+    if (!this.guideAp || this.guideAp.g !== game) this.guideAp = new Autopilot(game);
+    const p = game.player, pf = floorOf(p.y + 0.01), ap = this.guideAp;
+    let v = null;
+    if (p.state === 'play' && game.phase === 'play') {
+      const goal = ap.goal();
+      if (goal.floor === pf) v = { x: goal.x, f: pf, label: goal.kind === 'exit' ? (game.boss && game.boss.alive ? '' : '出口') : '書類' };
+      else {
+        const r = ap.route(pf, goal.floor);
+        if (r && r.length) {
+          const e = r[0];
+          if (e.kind === 'car') { let to = e.to; for (const k of r) { if (k.kind === 'car' && k.car === e.car) to = k.to; else break; } v = { x: e.car.x, f: pf, label: `${to > pf ? '▲' : '▼'} ${to}F へ`, car: e.car }; }
+          else v = { x: e.dir < 0 ? e.esc.xTop : e.esc.xBot, f: pf, label: e.dir < 0 ? '▼ 下へ' : '▲ 上へ' };
+          if (p.support && p.support.kind === 'car' && v.car === p.support.car) v = { ...v, riding: true };
+        }
+      }
+    }
+    this.guideCache = { game, t: now, v };
+    return v;
+  }
+  drawGuide(game, t) {
+    const v = this.guideTarget(game); if (!v || v.riding) return;
+    const p = game.player; if (Math.abs(v.x - p.x) < 0.6 && !v.car) return; // 着いたら消す
+    const c = this.ctx, L = level(v.f), bob = Math.sin(t * 5) * 0.08;
+    const onScreen = v.x > this.view.x0 + 0.4 && v.x < this.view.x0 + this.view.w - 0.4;
+    c.save();
+    if (onScreen) {
+      if (v.car) { // 乗るかごの昇降路の入口を点滅する枠で
+        const a = 0.35 + 0.35 * Math.max(0, Math.sin(t * 4));
+        c.strokeStyle = `rgba(255,211,107,${a.toFixed(2)})`; c.lineWidth = 0.06; c.strokeRect(v.x - CAR_W / 2 + 0.05, L + 0.03, CAR_W - 0.1, 2.5);
+      }
+      const y = L + 2.0 + bob;
+      c.fillStyle = '#ffd36b'; c.strokeStyle = 'rgba(0,0,0,.55)'; c.lineWidth = 0.03;
+      c.beginPath(); c.moveTo(v.x, y - 0.2); c.lineTo(v.x - 0.18, y + 0.06); c.lineTo(v.x + 0.18, y + 0.06); c.closePath(); c.fill(); c.stroke();
+      if (v.label) { c.save(); c.translate(v.x, y + 0.36); c.scale(1, -1); c.font = '800 0.26px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'bottom'; c.lineWidth = 0.06; c.strokeStyle = 'rgba(0,0,0,.7)'; c.strokeText(v.label, 0, 0); c.fillText(v.label, 0, 0); c.restore(); }
+    } else { // 画面の外なら、その側の端に矢印
+      const dir = Math.sign(v.x - p.x) || 1, x = dir > 0 ? this.view.x0 + this.view.w - 0.35 : this.view.x0 + 0.35, y = p.y + 1.3;
+      const k = 0.6 + 0.4 * Math.max(0, Math.sin(t * 5));
+      c.fillStyle = `rgba(255,211,107,${k.toFixed(2)})`; c.beginPath(); c.moveTo(x + dir * 0.22, y); c.lineTo(x - dir * 0.08, y + 0.2); c.lineTo(x - dir * 0.08, y - 0.2); c.closePath(); c.fill();
+      if (v.label) { c.save(); c.translate(x - dir * 0.2, y - 0.28); c.scale(1, -1); c.font = '800 0.22px system-ui, sans-serif'; c.textAlign = dir > 0 ? 'right' : 'left'; c.textBaseline = 'top'; c.lineWidth = 0.05; c.strokeStyle = 'rgba(0,0,0,.7)'; c.strokeText(v.label, 0, 0); c.fillText(v.label, 0, 0); c.restore(); }
+    }
+    c.restore();
+  }
   drawZoneBack(game, f) {
     if (!game.stage.floor[f] || game.stage.floor[f].zone !== 'guard') return;
     const c = this.ctx; const L = level(f);

@@ -30,6 +30,11 @@ const SCENES = {
   stage2: { q: '?start=2&debug', run: async (p) => { await waitPlay(p); await p.waitForTimeout(6000); } },
   stage3: { q: '?start=3&debug', run: async (p) => { await waitPlay(p); await p.waitForTimeout(6000); } },
   stage4: { q: '?start=4&debug', run: async (p) => { await waitPlay(p); await p.waitForTimeout(6000); } },
+  // 面の始まりの案内（READY の間）。撮影が遅いので READY の途中に留めて撮る
+  ...Object.fromEntries([1, 2, 3, 4].map((n) => ['cue' + n, { q: `?start=${n}&debug`, run: async (p) => {
+    for (let i = 0; i < 120; i++) { if (await p.evaluate(() => !!(window.__game.run && window.__game.run.g))) break; await p.waitForTimeout(250); }
+    await p.evaluate(() => { setInterval(() => { const g = window.__game.run.g; g.phase = 'intro'; g.phaseT = 1.4; }, 16); });
+    await p.waitForTimeout(3000); } }])),
   hammer: { q: '?start=1&debug', run: async (p) => { await waitPlay(p); await p.evaluate(() => { const g = window.__game.run.g; g.player.hammerT = 8; g.player.invT = 99; }); await p.keyboard.press('KeyF'); await p.waitForTimeout(120); } },
   closeup: { q: '?start=1&debug', w: 1920, h: 1080, dpr: 2, run: async (p) => { await waitPlay(p, 90000); await p.evaluate(() => window.__game.save.setSetting('camera2d', 'all')); await p.waitForTimeout(8000); }, crop: { x: 0.22, y: 0.06, w: 0.56, h: 0.3 } },
   hero: { q: '?start=1&debug', w: 1920, h: 1080, dpr: 2, run: async (p) => { await waitPlay(p, 90000); await p.evaluate(() => { window.__game.run.g.player.invT = 0; }); await p.waitForTimeout(6000); }, crop: { hero: true, w: 0.2, h: 0.17 } },

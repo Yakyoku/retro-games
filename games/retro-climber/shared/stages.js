@@ -62,7 +62,7 @@ const tutorial = finish({
 
 // ------------------------------------------------------------ 第1面 鉄骨
 const girders = finish({
-  id: 'girders', index: 0, name: '第1面 鉄骨', sub: 'GIRDER CLIMB', width: 16, height: 16,
+  id: 'girders', index: 0, name: '第1面 鉄骨', sub: 'GIRDER CLIMB', tip: '樽は矢印の向きに転がる。赤く光る樽ははしごを下りてくる', width: 16, height: 16,
   spawn: { x: 2.4, plat: 'L0' }, mid: { x: 12.6, plat: 'L3b' },
   platforms: [
     { id: 'L0', x0: 0, x1: 16, y0: 0, y1: 16 * SLOPE * 0.6, kind: 'girder', sink: 0.9 },
@@ -91,7 +91,7 @@ const girders = finish({
 
 // ------------------------------------------------------------ 第2面 搬送設備
 const conveyors = finish({
-  id: 'conveyors', index: 1, name: '第2面 搬送設備', sub: 'CONVEYOR WORKS', width: 16, height: 16,
+  id: 'conveyors', index: 1, name: '第2面 搬送設備', sub: 'CONVEYOR WORKS', tip: 'ベルトは矢印の向きに運ぶ。蒸気の赤い範囲は噴く前に光る', width: 16, height: 16,
   spawn: { x: 1.4, plat: 'F0' }, mid: { x: 14.0, plat: 'B2' },
   platforms: [
     { id: 'F0', x0: 0, x1: 16, y0: 0, y1: 0, kind: 'floor', flow: -1, sink: 0.4 },
@@ -131,7 +131,7 @@ const conveyors = finish({
 
 // ------------------------------------------------------------ 第3面 昇降機
 const elevators = finish({
-  id: 'elevators', index: 2, name: '第3面 昇降機', sub: 'LIFT SHAFT', width: 16, height: 16,
+  id: 'elevators', index: 2, name: '第3面 昇降機', sub: 'LIFT SHAFT', tip: '昇降機は矢印の向きに動く。籠が近づいてから乗り移ろう', width: 16, height: 16,
   spawn: { x: 1.4, plat: 'G0' }, mid: { x: 14.6, plat: 'R1' },
   platforms: [
     { id: 'G0', x0: 0, x1: 3.5, y0: 0, y1: 0, kind: 'floor' },
@@ -167,7 +167,7 @@ const elevators = finish({
 
 // ------------------------------------------------------------ 第4面 最上階
 const summit = finish({
-  id: 'summit', index: 3, name: '第4面 最上階', sub: 'THE SUMMIT', width: 16, height: 16,
+  id: 'summit', index: 3, name: '第4面 最上階', sub: 'THE SUMMIT', tip: '装置を ① → ④ の順に解除しよう（順番が違うと解除できない）', width: 16, height: 16,
   spawn: { x: 1.4, plat: 'S0' }, mid: { x: 2.0, plat: 'S2' },
   platforms: [
     { id: 'S0', x0: 0, x1: 16, y0: 0, y1: 0, kind: 'floor', flow: -1, sink: 0.4 },

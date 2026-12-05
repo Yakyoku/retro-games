@@ -370,6 +370,57 @@ export class World {
     a.visible = true; a.rotation.set(0, 0, dir > 0 ? 0 : Math.PI);
     a.position.set(hx + dir * (0.75 + Math.sin(t * 6) * 0.08), hy + 0.55, 0.8);
   }
+  // 面の始まり（READY の間と GO の直後 0.8 秒）: その面の仕掛けを光らせて見せる。
+  // 第1面＝樽が転がる向き（橙）、第2面＝ベルトの運ぶ向き（黄）、第3面＝昇降機の動く向き（水色）、第4面＝装置の順番 ①〜④
+  introCues(g, t) {
+    if (!this.cues) {
+      const sh = new THREE.Shape(); sh.moveTo(0.28, 0); sh.lineTo(-0.06, 0.24); sh.lineTo(-0.06, 0.1); sh.lineTo(-0.28, 0.1); sh.lineTo(-0.28, -0.1); sh.lineTo(-0.06, -0.1); sh.lineTo(-0.06, -0.24); sh.closePath();
+      const geo = new THREE.ShapeGeometry(sh);
+      const mat = (c) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0, depthTest: false, toneMapped: false });
+      this.cueMats = { flow: mat(0xff8a2a), belt: mat(0xffd34a), lift: mat(0x6fe3ff) };
+      this.cues = []; for (let i = 0; i < 48; i++) { const m = new THREE.Mesh(geo, this.cueMats.flow); m.visible = false; m.renderOrder = 24; this.root.add(m); this.cues.push(m); }
+      this.cueNums = [1, 2, 3, 4].map((n) => {
+        const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+        x.fillStyle = 'rgba(20,24,36,0.85)'; x.beginPath(); x.arc(64, 64, 58, 0, Math.PI * 2); x.fill();
+        x.lineWidth = 8; x.strokeStyle = '#ffd34a'; x.stroke();
+        x.fillStyle = '#ffd34a'; x.font = 'bold 84px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(n), 64, 70);
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false, toneMapped: false }));
+        sp.scale.setScalar(0.7); sp.renderOrder = 26; sp.visible = false; this.root.add(sp); return sp;
+      });
+    }
+    const st = g.stage;
+    const k = g.phase === 'intro' ? Math.min(1, g.phaseT / 0.3) : g.phase === 'play' && g.phaseT < 0.8 ? 1 - g.phaseT / 0.8 : 0;
+    let n = 0;
+    const put = (mat, x, y, ang, phase) => {
+      if (n >= this.cues.length) return; const m = this.cues[n++];
+      m.material = mat; m.visible = true; m.position.set(x, y, 0.8); m.rotation.set(0, 0, ang);
+      m.scale.setScalar(0.85 + 0.15 * Math.sin(t * 8 - phase));
+    };
+    if (k > 0 && !st.tutorial && !this.firstPerson) {
+      const wave = (x) => x * 1.4;
+      if (st.lifts && st.lifts.length) {
+        for (const l of st.lifts) for (let y = l.yMin + 1.5; y < l.yMax - 0.5; y += 3.2) put(this.cueMats.lift, l.x, y + ((t * 1.2 * l.dir) % 1.6 + 1.6) % 1.6 - 0.8, l.dir > 0 ? Math.PI / 2 : -Math.PI / 2, y);
+      } else if (st.platforms.some((p) => p.belt)) {
+        for (const p of st.platforms) if (p.belt) for (let x = p.x0 + 0.9; x < p.x1 - 0.5; x += 1.8) {
+          const ox = ((t * p.belt) % 0.6 + 0.6) % 0.6; put(this.cueMats.belt, x + ox, surfaceY(p, x) + 0.45, p.belt > 0 ? 0 : Math.PI, wave(x));
+        }
+      } else if (!g.devices.length) {
+        for (const p of st.platforms) if (p.kind === 'girder' && p.y0 !== p.y1) for (let x = p.x0 + 1.0; x < p.x1 - 0.6; x += 2.4) {
+          const ang = Math.atan2((p.y1 - p.y0) / (p.x1 - p.x0) * p.flow, p.flow);   // 坂に沿って下る向き
+          put(this.cueMats.flow, x, surfaceY(p, x) + 0.42, ang, wave(x * p.flow));
+        }
+      }
+    }
+    for (let i = n; i < this.cues.length; i++) this.cues[i].visible = false;
+    for (const m of Object.values(this.cueMats)) m.opacity = 0.9 * k;
+    this.cueNums.forEach((sp, i) => {
+      const d = k > 0 && !this.firstPerson && g.devices.find((q) => q.order === i + 1);
+      sp.visible = !!d; if (!d) return;
+      const top = d.y >= Math.max(...g.devices.map((q) => q.y)) - 0.1;   // 最上段の装置は HUD に重ならないよう左の低い位置に
+      sp.position.set(d.x + (top ? -0.85 : 0.8), d.y + (top ? 0.5 : 0.95) + Math.sin(t * 5 + i) * 0.06, 0.9);   // ふだんは装置の右上
+      sp.material.opacity = k * (g.phase === 'intro' ? Math.min(1, Math.max(0, g.phaseT * 2.5 - i * 0.35)) : 1);   // ①→④ の順に現れる
+    });
+  }
   // 跳んでいる主人公の真下の足場に丸い影（どこに降りるか読める。高いほど小さく薄く）
   heroShadow(g, hx, hy) {
     if (!this.hShadow) {
@@ -580,6 +631,7 @@ export class World {
     this.landMarks(g, t);
     this.heroShadow(g, hx, hy);
     this.deviceGuide(g, hx, hy, t);
+    this.introCues(g, t);
     for (const c of g.crates) {
       const e = this.entity(c.id, makeCrate);
       const [x, y] = this.lerp(c.id, alpha, c.x, c.y);

@@ -87,6 +87,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1424; col
 .tutorial b { color: var(--teal); margin-right: .4em; }
 .banner { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); padding: .5em 1.6em; border-radius: .6em; background: rgba(6,10,20,.78); border: 2px solid var(--gold); font-size: calc(var(--u) * 2); font-weight: 900; color: var(--gold); text-align: center; white-space: pre-line; line-height: 1.35; text-shadow: 0 3px 0 #3a1a00; }
 .banner small { display: block; font-size: .5em; color: var(--ink); text-shadow: none; font-weight: 700; }
+.banner small.tip { margin-top: .5em; font-size: .4em; color: #ffe9a8; font-weight: 600; white-space: normal; max-width: 34em; }
 .fps { position: absolute; left: calc(var(--safe-l) + 8px); bottom: calc(var(--safe-b) + 8px); font: 12px/1.4 ui-monospace, Consolas, monospace; background: rgba(0,0,0,.6); padding: 4px 8px; border-radius: 4px; white-space: pre; }
 
 /* ---------- タッチ操作（左: 移動・昇降、右: ジャンプ・道具）。回転・ツールバーの出入りでも欠けないよう、セーフエリアと画面の短辺から大きさを決める */

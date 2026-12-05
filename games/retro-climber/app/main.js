@@ -351,7 +351,7 @@ function setupStage() {
   vr.onStage(g);
   $('hud-stage').textContent = g.stage.name;
   $('hud-stage-sub').textContent = g.stage.sub;
-  banner(`${g.stage.name}\n<small>${g.stage.sub}　—　READY</small>`, g.stage.tutorial ? 1.0 : 2.2);
+  banner(`${g.stage.name}\n<small>${g.stage.sub}　—　READY</small>${g.stage.tip ? `<small class="tip">${g.stage.tip}</small>` : ''}`, g.stage.tutorial ? 1.0 : 2.2);
   audio.ambient(S.ambient);
 }
 function rebuildWorld(isVR) {

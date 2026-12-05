@@ -88,5 +88,14 @@
     "loopEnd": 15.833333333333334,
     "length": 15.833333333333334,
     "tempo": 72
+  },
+  "boss": {
+    "file": "boss.mp3",
+    "hot": null,
+    "loop": true,
+    "loopStart": 1,
+    "loopEnd": 25,
+    "length": 24,
+    "tempo": 160
   }
 }

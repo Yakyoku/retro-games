@@ -400,6 +400,8 @@ class App {
         const menu = this.screen !== 'play';
         const off = menu ? V(-1.4 + Math.sin(t / 7000) * 0.5, -1.3, 5.2) : undefined, lo = menu ? V(-2.3, 1.3, 0) : undefined;
         this.world.updateFlatCamera(dt, interp.body, !menu && this.clearCam(G) || { offset: off, lookOffset: lo });
+        /* 通常画面でも「聞く人」を主人公のそば（壁から 1.6m 手前）に追従させる。これまでは地面の原点に置いたままで、登った高さによって効果音の大きさが変わっていた（実測で 4〜6dB） */
+        if (G && this.audio.ready) this.audio.setListener({ x: interp.body.x, y: interp.body.y + 0.3, z: 1.6 }, { x: 0, y: 0, z: -1 }, { x: 0, y: 1, z: 0 });
       }
       this.updateFade(dt, G);
     }

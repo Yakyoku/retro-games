@@ -792,6 +792,7 @@ function toResult() {
 function toGameover() { state = 'menu'; save.submitScore(game.score); openMenu(gameoverModel(), null); }
 
 // ---- 敵・弾の見た目 ----
+const EMERGE_LEN = 0.75;
 function updateEnemies(dt, t) {
   const pf = game.playerFloor;
   const seen = new Set();
@@ -811,8 +812,12 @@ function updateEnemies(dt, t) {
       ox = m.kb.dx * ease; oz = Math.max(-1.6 - m.z, Math.min(0.9 - m.z, m.kb.dz * ease)); // 建物の奥行きの中に収める
       oy = Math.sin(Math.min(1, m.kb.t / 0.3) * Math.PI) * 0.18;
     } else if (kind !== 'dead') m.kb = null;
+    // 扉から出てくる: 奥の壁の扉の中（z=ZB-0.3）から通路へ歩み出て、こちらを向いてから横を向く（見た目だけ。0.75 秒）
+    if (e.state === 'spawn' && m.emergeId !== e.id) { m.emergeId = e.id; m.emergeT = 0; }
+    let emerge = 1;
+    if (m.emergeId === e.id && m.emergeT < EMERGE_LEN) { m.emergeT += dt; const u = Math.min(1, m.emergeT / EMERGE_LEN); emerge = 1 - (1 - u) * (1 - u); oz += (ZB - 0.3 - m.z) * (1 - emerge); }
     m.update(e.x + ox, e.y + oy, m.z + oz, st, dt);
-    m.root.rotation.y = m.kb ? m.kb.spin * Math.min(1, m.kb.t / 0.45) : 0;
+    m.root.rotation.y = m.kb ? m.kb.spin * Math.min(1, m.kb.t / 0.45) : emerge < 1 ? -Math.sign(e.dir || 1) * (Math.PI / 2) * (1 - Math.min(1, emerge * 1.3)) : 0;
     if (!m.kb && st.hitT != null && st.hitT < 0.25) { const k = 1 - st.hitT / 0.25; m.root.rotation.z = -Math.sign(e.dir || 1) * 0.25 * k * k; } else m.root.rotation.z = 0;
     m.setBrightness(lampLight(game, Math.max(1, Math.min(game.stage.floors, ef)), e.x, e.y + 1.2, m.z) * 0.9);
     m.setVisor(e.state === 'windup' ? 1 - Math.max(0, e.t) / game.D.windup : 0);

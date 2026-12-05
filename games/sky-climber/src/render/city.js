@@ -206,7 +206,16 @@ export class City {
     road.wrapS = road.wrapT = THREE.RepeatWrapping; road.repeat.set(50, 1); road.anisotropy = 8;
     const street = new THREE.Mesh(new THREE.PlaneGeometry(1200, 24), new THREE.MeshStandardMaterial({ map: road, roughness: night ? 0.22 : 0.85, metalness: night ? 0.25 : 0, envMap, envMapIntensity: night ? 1.6 : 0.4 }));
     street.rotation.x = -Math.PI / 2; street.position.set(0, -0.14, 14); street.receiveShadow = true; this.group.add(street);
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400), new THREE.MeshStandardMaterial({ color: night ? 0x121318 : dusk ? 0x54464a : 0x6a6e6c, roughness: 1 }));
+    /* 上から見下ろしたとき、建物の間が一色の板に見えないように: 敷地の区切り・路地・駐車場・緑地を薄い濃淡で描いた模様をくり返す（1 枚 = 128m 四方） */
+    const lots = makeTextTexture((c, w, h) => { const q = makeRng(4201).next, n = 4, cs = w / n;
+      c.fillStyle = '#b4b4b4'; c.fillRect(0, 0, w, h);
+      for (let iy = 0; iy < n; iy++) for (let ix = 0; ix < n; ix++) { const x = ix * cs + 3, y = iy * cs + 3, ww = cs - 6, hh = cs - 6, k = q();
+        if (k < 0.16) { c.fillStyle = '#b2cf9c'; c.fillRect(x, y, ww, hh); c.fillStyle = '#86ad74'; for (let i = 0; i < 9; i++) { c.beginPath(); c.arc(x + 8 + q() * (ww - 16), y + 8 + q() * (hh - 16), 4 + q() * 4, 0, 6.3); c.fill(); } }
+        else if (k < 0.36) { c.fillStyle = '#cfcfcf'; c.fillRect(x, y, ww, hh); c.fillStyle = '#f4f4f4'; for (let r = 0; r < 3; r++) for (let i = 0; i < 9; i++) c.fillRect(x + 10 + i * (ww - 20) / 9, y + 12 + r * (hh - 24) / 2.6, 1.5, hh * 0.16); }
+        else { const sp = q() < 0.5; const v = 205 + Math.floor(q() * 45); c.fillStyle = `rgb(${v},${v},${v - Math.floor(q() * 14)})`; if (sp) { c.fillRect(x, y, ww / 2 - 2, hh); const v2 = 205 + Math.floor(q() * 45); c.fillStyle = `rgb(${v2},${v2},${v2})`; c.fillRect(x + ww / 2 + 2, y, ww / 2 - 2, hh); } else c.fillRect(x, y, ww, hh); } }
+      for (let i = 0; i < 5000; i++) { c.fillStyle = `rgba(${q() > 0.5 ? 255 : 0},${q() > 0.5 ? 255 : 0},${q() > 0.5 ? 255 : 0},${q() * 0.05})`; c.fillRect(q() * w, q() * h, 2, 2); }
+    }, 512, 512).tex; lots.wrapS = lots.wrapT = THREE.RepeatWrapping; lots.repeat.set(2400 / 128, 2400 / 128); lots.anisotropy = 8;
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400), new THREE.MeshStandardMaterial({ map: lots, color: night ? 0x191a21 : dusk ? 0x66565c : 0x7f8482, roughness: 1 }));
     ground.rotation.x = -Math.PI / 2; ground.position.y = -0.17; this.group.add(ground);
     // 横断歩道と停止線（主役のビルの両脇）
     const cw = makeTextTexture((c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = 'rgba(236,234,222,0.92)'; for (let i = 0; i < 9; i++) c.fillRect(0, h * (0.06 + i * 0.1), w, h * 0.055); }, 64, 512).tex;

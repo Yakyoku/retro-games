@@ -210,3 +210,11 @@ test('被弾の閃きの設定', () => {
   const old = { ...DEFAULTS, v: SAVE_VERSION }; delete old.hurtFlash;
   assert.equal(loadSave(mk(JSON.stringify(old))).data.hurtFlash, true);
 });
+
+test('タッチの方向の円: 既定は触れた所が中心、決まった位置も保存され、変な値は既定へ', () => {
+  const mem = (o = {}) => ({ getItem: (k) => o[k] ?? null, setItem: (k, v) => { o[k] = v; } });
+  assert.equal(loadSave(mem()).data.controls.touchStick, 'float');
+  const st = mem(); const a = loadSave(st); a.data.controls.touchStick = 'fixed'; writeSave(a.data, st);
+  assert.equal(loadSave(st).data.controls.touchStick, 'fixed');
+  assert.equal(loadSave(mem({ [SAVE_KEY]: JSON.stringify({ v: SAVE_VERSION, controls: { touchStick: 'xyz' } }) })).data.controls.touchStick, 'float');
+});

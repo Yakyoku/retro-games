@@ -725,6 +725,7 @@ export class Renderer3D {
       else if (e.type === 'armorBreak') add(e.x, e.y, 30, ['#eef4ff', '#9fb2c8'], 8, 18);
       else if (e.type === 'bossDie') { add(e.x, e.y, 70, ['#fff6d0', '#ff9a40', '#ff4020'], 10, 3); const D = BOSS_DROPS[e.boss]; if (D) { let floor = Math.floor(e.y); while (floor > 0 && !tileAt(g.def, e.x, floor - 0.5)) floor--; this.spawnChunks(D, e.x, e.y, floor, 1, true); } } // ボスの持ち物が跳ねて転がる
       else if (e.type === 'ghoulEmerge') add(e.x, e.y + 0.1, 14, ['#8a6a48', '#6a5238'], 4, 18);
+      else if (e.type === 'graze') add(e.x, e.y + 0.1, 4, ['#ffffff', '#ffe9a0', '#9fd0ff'], 4, 0);
       else if (e.type === 'splash') add(e.x, e.y, 20, ['#cfefff', '#7ac8ff'], 6, 18);
       else if (e.type === 'burn' || e.type === 'jet') add(e.x + 0.5, e.y + 0.3, 10, ['#ffcf6a', '#ff6a20'], 3, -2);
     }

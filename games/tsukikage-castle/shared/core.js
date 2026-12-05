@@ -352,7 +352,7 @@ function updatePlayer(g, inp, pr) {
   else if (Math.abs(p.vx) > 0.1) setState(p, 'run');
   else setState(p, 'idle');
 }
-function setState(p, s) { if (p.state !== s) { p.state = s; p.st = 0; } }
+function setState(p, s) { if (p.state !== s) { p.prev = p.state; p.state = s; p.st = 0; } } // prev は絵の移りのキーポーズ用（判定には使わない）
 function startClimb(p, col) { p.climb = true; p.ladderX = col; p.x = col + 0.5; p.vx = 0; p.vy = 0; p.crouch = false; p.h = P.hStand; p.ground = false; setState(p, 'climb'); }
 function endClimb(p, stand) { p.climb = false; p.ground = stand; p.vy = 0; if (!stand) setState(p, 'fall'); }
 function doJump(g, p, dir) {
@@ -499,6 +499,12 @@ function checkPlayerHazards(g) {
   const pb = { x: p.x, y: p.y, w: p.w * 0.8, h: p.h * 0.92 };
   for (const e of g.enemies) if (!e.dead && e.harm && overlap(pb, e.hb || e)) { hurtPlayer(g, e.x, 'enemy'); return; }
   for (const s of g.eshots) if (!s.dead && !s.harmless && !(s.warn != null && !s.active) && circleBox(s, pb)) { s.dead = s.kind !== 'wave' && s.kind !== 'pillar' && s.kind !== 'geyser' && s.kind !== 'beam'; hurtPlayer(g, s.x - s.vx, 'shot'); return; }
+  // かすめた弾（当たり判定の外 0.45u 以内を初めて通った弾）: 小さな火花と音でニアミスの緊張を伝える。判定と得点には影響しない
+  const gb = { x: pb.x, y: pb.y - 0.45, w: pb.w + 0.9, h: pb.h + 0.9 };
+  for (const s of g.eshots) if (!s.dead && !s.grazed && !s.harmless && !(s.warn != null && !s.active) && circleBox(s, gb)) {
+    s.grazed = true;
+    emit(g, 'graze', { x: clamp(s.x, pb.x - pb.w / 2, pb.x + pb.w / 2), y: clamp(s.y, pb.y, pb.y + pb.h), kind: s.kind });
+  }
   for (const j of g.jets) if (j.on && overlap(pb, { x: j.x + 0.5, y: j.y, w: 0.8, h: j.h })) { hurtPlayer(g, j.x + 0.5, 'fire'); return; }
   const b = g.boss;
   if (b && !b.dead && b.harm && overlap(pb, b.hb || b)) { hurtPlayer(g, b.x, 'boss'); return; }

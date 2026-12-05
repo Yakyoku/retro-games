@@ -154,7 +154,26 @@ export class Renderer2D {
         } else if (t === 'tower') {
           x.fillStyle = '#1a1628'; x.fillRect(0, 0, W, H);
           x.strokeStyle = 'rgba(0,0,0,0.5)'; x.lineWidth = 2; for (let yy = 0; yy < H; yy += U * 0.8) { x.beginPath(); x.moveTo(0, yy); x.lineTo(W, yy); x.stroke(); }
-          for (let i = 0; i < 6; i++) { const px = (i + 0.5) * (W / 6), py = H * (0.15 + (i % 3) * 0.28); x.fillStyle = '#2e3870'; x.beginPath(); x.moveTo(px - U * 0.6, py + U * 1.6); x.lineTo(px - U * 0.6, py); x.arc(px, py, U * 0.6, Math.PI, 0); x.lineTo(px + U * 0.6, py + U * 1.6); x.fill(); x.fillStyle = 'rgba(200,220,255,0.6)'; x.beginPath(); x.arc(px + U * 0.15, py + U * 0.2, U * 0.18, 0, TAU); x.fill(); }
+          // 窓は壁の板をくり抜く（奥の夜空と、遠い塔の灯台の光が見える）。枠・十字の桟・窓台だけを手前に描く
+          const arch = (px, py, hw, hh) => { x.beginPath(); x.moveTo(px - hw, py + hh); x.lineTo(px - hw, py); x.arc(px, py, hw, Math.PI, 0); x.lineTo(px + hw, py + hh); x.closePath(); };
+          for (let i = 0; i < 6; i++) {
+            const px = (i + 0.5) * (W / 6), py = H * (0.15 + (i % 3) * 0.28), hw = U * 0.75, hh = U * 1.9;
+            x.save(); x.globalCompositeOperation = 'destination-out'; arch(px, py, hw, hh); x.fill(); x.restore();
+            // 窓の奥: 夜空のグラデーション・星・遠い灯台の塔と、そこから伸びる光の帯（窓ごとに角度を変える）
+            x.save(); arch(px, py, hw, hh); x.clip();
+            { const gs = x.createLinearGradient(0, py - hw, 0, py + hh); gs.addColorStop(0, 'rgba(18,16,46,0.92)'); gs.addColorStop(1, 'rgba(58,48,96,0.92)'); x.fillStyle = gs; x.fillRect(px - hw, py - hw, hw * 2, hw + hh); }
+            x.fillStyle = 'rgba(220,225,255,0.85)'; for (let k = 0; k < 4; k++) x.fillRect(Math.round(px - hw + rr() * hw * 2), Math.round(py - hw + rr() * hh), 1, 1);
+            const lx = px + (rr() - 0.5) * hw, ly = py + hh * 0.55;
+            x.fillStyle = 'rgba(12,10,24,0.95)'; x.fillRect(lx - U * 0.12, ly, U * 0.24, hh); x.beginPath(); x.moveTo(lx - U * 0.18, ly); x.lineTo(lx, ly - U * 0.3); x.lineTo(lx + U * 0.18, ly); x.fill(); // 遠い灯台の塔
+            const ba = (i % 2 ? 1 : -1) * (0.15 + rr() * 0.25), bl = hw * 3;
+            x.fillStyle = 'rgba(255,225,150,0.34)'; x.beginPath(); x.moveTo(lx, ly + U * 0.06); x.lineTo(lx + Math.cos(ba) * bl * (i % 2 ? 1 : -1), ly - bl * 0.35 + Math.sin(ba) * bl); x.lineTo(lx + Math.cos(ba) * bl * (i % 2 ? 1 : -1), ly + bl * 0.15 + Math.sin(ba) * bl); x.closePath(); x.fill(); // 光の帯
+            x.fillStyle = 'rgba(255,240,190,0.95)'; x.fillRect(Math.round(lx) - 1, Math.round(ly + U * 0.04), 2, 2); // 灯
+            x.restore();
+            x.strokeStyle = '#3a3450'; x.lineWidth = Math.max(2, U * 0.14); arch(px, py, hw, hh); x.stroke(); // 石の枠
+            x.lineWidth = Math.max(1, U * 0.07); x.beginPath(); x.moveTo(px, py - hw); x.lineTo(px, py + hh); x.moveTo(px - hw, py + hh * 0.35); x.lineTo(px + hw, py + hh * 0.35); x.stroke(); // 十字の桟
+            x.fillStyle = '#4a4462'; x.fillRect(px - hw - U * 0.15, py + hh, hw * 2 + U * 0.3, U * 0.18); // 窓台
+            x.fillStyle = 'rgba(175,200,255,0.5)'; x.fillRect(px - hw - U * 0.15, py + hh, hw * 2 + U * 0.3, Math.max(1, U * 0.04)); // 窓台の上の月光
+          }
         } else if (t === 'fortress') {
           for (let i = 0; i < 7; i++) { const px = rr() * W, w = U * (3 + rr() * 4), h = U * (4 + rr() * 4); x.fillRect(px, base - h, w, h); for (let k = 0; k < w / U; k += 1) x.fillRect(px + k * U, base - h - U * 0.6, U * 0.55, U * 0.6); x.fillStyle = 'rgba(255,120,40,0.4)'; x.fillRect(px + w * 0.4, base - h * 0.5, U * 0.3, U * 0.6); x.fillStyle = th.mid; }
         } else if (t === 'citadel') {
@@ -1018,6 +1037,7 @@ export class Renderer2D {
       else if (e.type === 'crumble') this.burst(e.x, e.y - 0.2, 16, ['#a59fb0', '#6c6678', '#d8d0c0'], 4, 'dirt');
       else if (e.type === 'crumbleShake') this.burst(e.x, e.y - 0.4, 5, ['#a59fb0', '#d8d0c0'], 2, 'dirt');
       else if (e.type === 'splash') this.burst(e.x, e.y, 14, ['#cfefff', '#7ac8ff'], 6, 'drop');
+      else if (e.type === 'graze') { const n0 = this.parts.length; this.burst(e.x, e.y + 0.1, 6, ['#ffffff', '#ffe9a0', '#9fd0ff'], 6, 'streak'); for (let j = n0; j < this.parts.length; j++) { this.parts[j].s *= 0.8; this.parts[j].life *= 0.7; } if (this.parts.length < 400) this.parts.push({ kind: 'flash', x: e.x, y: e.y + 0.1, vx: 0, vy: 0, t: 0, life: 0.09, s: 0.45, c: '#fff4c0', rot: 0.3, vr: 0 }); }
       else if (e.type === 'clink') this.burst(e.x, e.y, 5, ['#ffffff', '#ffe9a0'], 4, 'spark');
       else if (e.type === 'guard') { this.burst(e.x, e.y, 9, ['#ffffff', '#bcd4ff', '#ffe9a0'], 7, 'streak'); if (this.parts.length < 400) this.parts.push({ kind: 'flash', x: e.x, y: e.y, vx: 0, vy: 0, t: 0, life: 0.12, s: 0.8, c: '#cfe0ff', rot: 0.4, vr: 0 }); }
       else if (e.type === 'death' && (e.cause === 'enemy' || e.cause === 'shot' || e.cause === 'boss' || e.cause === 'fire')) this.burst(e.x, e.y + 0.8, 16, ['#d23a3a', '#ffe9a0', '#cfe0ff'], 6, 'spark');

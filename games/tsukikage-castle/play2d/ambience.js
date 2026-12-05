@@ -176,8 +176,8 @@ export function farMotion(r, ctx, cx) {
   } else if (theme === 'tower') {
     const x = sx(0.6), y = F.y + F.h * 0.3, a = t * 0.7;
     ctx.globalCompositeOperation = 'lighter';
-    const L = F.w * 0.35, w = 0.06, c = Math.cos(a); // 光は奥と手前を回るので、横に伸び縮みして見える
-    ctx.fillStyle = `rgba(255,230,160,${0.05 + 0.06 * Math.abs(c)})`;
+    const L = F.w * 0.9, w = 0.16, c = Math.cos(a); // 光は奥と手前を回るので、横に伸び縮みして見える。塔の壁に隠れ、くり抜いた窓越しにだけ見える
+    ctx.fillStyle = `rgba(255,230,160,${0.08 + 0.22 * Math.abs(c)})`;
     for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + sd * L * c, y - L * w * 2); ctx.lineTo(x + sd * L * c, y + L * w * 2); ctx.closePath(); ctx.fill(); }
     ctx.fillStyle = `rgba(255,240,190,${0.6 + 0.4 * Math.abs(Math.sin(a))})`; ctx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 3, 3);
   } else if (theme === 'fortress') {

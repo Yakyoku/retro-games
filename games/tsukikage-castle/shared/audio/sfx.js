@@ -18,6 +18,8 @@ export const SFX = {
   whoosh: pcm(1, [[0, 'pcm', 'noise', 14, 0.22]], 8), // 投擲の風切り（重ね用）
   clinkSq: sq(1, [[0, 'on', 103, 0, 0.18, 0], [2, 'off']], 4), // 弾かれた金属の余韻
   clink: fm(1, [[0, 'on', 96, P.SFX_CLANG, 0.25, 0], [3, 'off']], 8),
+  graze: sq(1, [[0, 'on', 106, 0, 0.12, -260], [3, 'off']], 5), // 弾がかすめた（高く短い擦れ）
+  grazeAir: pcm(1, [[0, 'pcm', 'noise', 18, 0.14]], 5), // かすめた風
   // 命中・撃破
   hit: fm(3, [[0, 'on', 84, P.SFX_CLANG, 0.38, -40], [4, 'off']], 10),
   hitBody: pcm(2, [[0, 'pcm', 'tom', 5, 0.35]], 8), // 命中の肉の手応え（打撃層）
@@ -98,6 +100,7 @@ export const AUDIO_EVENTS = {
   fire: { by: (e) => [({ lance: 'throwLance', dagger: 'throwDagger', axe: 'throwAxe', torch: 'throwTorch' })[e.weapon], 'whoosh'], throttle: 40, origin: 'arcade' },
   burn: { sfx: ['burn'], throttle: 120, origin: 'arcade' },
   clink: { sfx: ['clink', 'clinkSq'], throttle: 60, origin: 'arcade' },
+  graze: { sfx: ['graze', 'grazeAir'], throttle: 150, origin: 'added' }, // 敵の弾がかすめた（ニアミス）
   guard: { sfx: ['clink', 'clinkSq'], throttle: 60, origin: 'added' }, // 鉄塊鬼が金棒で弾いた
   bellShake: { sfx: ['bellShake'], throttle: 200, origin: 'arcade' },
   bellLand: { sfx: ['bossHitBody', 'bossWeakRing'], throttle: 200, origin: 'arcade' },

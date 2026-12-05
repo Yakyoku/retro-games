@@ -5,7 +5,7 @@ const fm = (prio, steps, len) => ({ ch: 'fm', prio, steps, len });
 const pcm = (prio, steps, len) => ({ ch: 'pcm', prio, steps, len });
 
 export const SFX = {
-  shot: fm(1, [[0, 'on', 84, 16, 0.32, -60], [4, 'off']], 10),
+  shot: { ...fm(1, [[0, 'on', 84, 16, 0.32, -60], [4, 'off']], 10), borrow: true }, // 自走 79: 枠が埋まっていても曲の使っていない声を借りる（連射の音が 1 割抜けてリズムが途切れていた）
   laserC: fm(3, [[0, 'on', 91, 14, 0.4, -40], [2, 'slide', -90], [10, 'off']], 24),
   laserM: fm(3, [[0, 'on', 88, 14, 0.36, 80], [5, 'slide', -150], [12, 'off']], 26),
   laserA: fm(3, [[0, 'on', 70, 15, 0.3, 30], [4, 'on', 74, 14, 0.3, -60], [12, 'off']], 24),

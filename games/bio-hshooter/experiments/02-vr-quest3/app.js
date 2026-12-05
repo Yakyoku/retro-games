@@ -38,7 +38,7 @@ const camera = new THREE.PerspectiveCamera(34, innerWidth / innerHeight, 0.05, 3
 camera.position.set(0, 1.3, DIST + 0.75);
 const anchor = new THREE.Group(); anchor.position.set(0, 1.35, 0); scene.add(anchor);   // 盤面の中心
 renderer.localClippingEnabled = true;
-const world = new World(renderer, { vr: true, lite: !Q.has('full'), clip: !Q.has('noclip') });
+const world = new World(renderer, { vr: true, lite: !Q.has('full'), clip: !Q.has('noclip'), unit: S }); // unit: 点の大きさの式で u と m を合わせる（自走 80）
 world.root.scale.setScalar(S);
 world.root.position.set(-FIELD_W / 2 * S, -FIELD_H / 2 * S, 0);
 anchor.add(world.root);

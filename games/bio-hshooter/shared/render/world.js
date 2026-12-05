@@ -29,6 +29,8 @@ function vnoise(x, y) { const ix = Math.floor(x), iy = Math.floor(y), fx = smoot
 export class World {
   constructor(renderer, opts = {}) {
     this.renderer = renderer; this.vr = !!opts.vr; this.lite = !!opts.lite; this.q = qualityFor(opts); // 端末ごとの重さは quality.js
+    // 自走 80: VR は 1u = unit m に縮めて置くので、点（胞子・灰・目・標識灯）の大きさの式「大きさ(u)×画面の高さ÷距離」の距離が m になり 1/unit 倍（約 18 倍）に膨らんでいた → 点の式には高さ×unit を渡す
+    this.unit = opts.unit || 1; this.uVHu = { value: 1080 * this.unit };
     this.root = new THREE.Group();
     this.scroll = new THREE.Group(); this.field = new THREE.Group(); this.skyG = new THREE.Group();
     this.root.add(this.skyG, this.scroll, this.field);
@@ -763,6 +765,6 @@ export class World {
     }
   }
 
-  setViewportHeight(h, dpr = 1) { if (this.starMat) { this.starMat.uniforms.uVH.value = h; this.starMat.uniforms.uDpr.value = dpr; } }
+  setViewportHeight(h, dpr = 1) { this.uVHu.value = h * this.unit; if (this.starMat) { this.starMat.uniforms.uVH.value = h; this.starMat.uniforms.uDpr.value = dpr; } }
 }
 

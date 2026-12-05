@@ -490,3 +490,14 @@ test('魔城の主: 形態ごとに新しい攻撃（骨の噴水・地を這う
   assert.ok(seen[2].has('quakeWind'), '2 形態: 地を這う衝撃波');
   assert.ok(seen[3].has('hellWind') && seen[3].has('channel'), '3 形態: 冥府の火柱');
 });
+
+test('かすめた弾: 当たらずに近くを通ると graze が 1 回だけ出る（遠い弾・当たった弾では出ない）', () => {
+  const g = play(); g.time = 999;
+  const p = g.player, ev = [];
+  const fly = (dy) => { g.eshots.push({ kind: 'orb', x: p.x - 3, y: p.y + p.h * 0.92 + dy, px: p.x - 3, py: p.y, vx: 8, vy: 0, r: 0.26, t: 0, life: 2, ghost: true }); for (let k = 0; k < 60; k++) { step(g, {}); ev.push(...g.events); } };
+  fly(0.5); // 頭の上 0.5u（当たり判定 0.26 の外、かすめ範囲 0.45+0.26 の内）
+  assert.equal(ev.filter((e) => e.type === 'graze').length, 1);
+  assert.equal(p.armor, true, 'かすめただけでは鎧は壊れない');
+  ev.length = 0; fly(2.5);
+  assert.equal(ev.filter((e) => e.type === 'graze').length, 0, '遠い弾ではかすめない');
+});

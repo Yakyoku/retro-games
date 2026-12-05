@@ -288,6 +288,45 @@ export function pixelize(img, theme, ox = 0) {
 
 // 目印 1 つ分のドット絵の作業板を（1/15 秒に 1 回だけ）描き直して返す。2D と 3D の両方が使う
 export const LM_BOARD = { PX, BX, BY0, BY1, BW, BH };
+// ---- 主役の部分への手置きの描き込み（ドット化の後に画素へ直接置く。1 ドット = 1/12u）
+// 板の画素 (bx, by) ← 目印の座標 (x, y): bx = (x + BX)·PX, by = (BY1 − y)·PX
+const hexRGB = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+function dotter(img) {
+  const d = img.data, W = img.width, H = img.height;
+  const set = (bx, by, col) => { bx |= 0; by |= 0; if (bx < 0 || by < 0 || bx >= W || by >= H) return; const o = (by * W + bx) * 4, c = typeof col === 'string' ? hexRGB(col) : col; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255; };
+  const at = (x, y) => [Math.round((x + BX) * PX), Math.round((BY1 - y) * PX)];
+  const ring = (cx, cy, r, col, step = 0.01) => { const [X, Y] = at(cx, cy); for (let a = 0; a < TAU; a += step) set(X + Math.round(Math.cos(a) * r), Y - Math.round(Math.sin(a) * r), col); };
+  const line = (x0, y0, x1, y1, col) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) | 0; for (let i = 0; i <= n; i++) set(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n), col); };
+  const glyph = (rows, bx, by, col) => rows.forEach((r, j) => [...r].forEach((c, i) => { if (c === '#') set(bx + i, by + j, col); }));
+  return { set, at, ring, line, glyph };
+}
+const NUM = { XII: ['#.#.#.#', '.#..#.#', '#.#.#.#'], III: ['#.#.#', '#.#.#', '#.#.#'], VI: ['#.#.#', '#.#.#', '.#..#'], IX: ['#.#.#', '#..#.', '#.#.#'] };
+const DETAIL = {
+  // バラ窓: 鉛の枠（外輪・内輪・8 本の放射）と、花弁の間の小さな円窓。ガラスのきらめきを数か所
+  rose(img) {
+    const D = dotter(img), L = '#120c1a', G = '#f0d080', [X, Y] = D.at(0, 5);
+    D.ring(0, 5, 30, L); D.ring(0, 5, 31, L); D.ring(0, 5, 8, L); D.ring(0, 5, 3, G);
+    for (let i = 0; i < 8; i++) { const a = i * TAU / 8; D.line(X + Math.cos(a) * 8, Y - Math.sin(a) * 8, X + Math.cos(a) * 30, Y - Math.sin(a) * 30, L); }
+    for (let i = 0; i < 8; i++) { const a = (i + 0.5) * TAU / 8, cx = X + Math.cos(a) * 19, cy = Y - Math.sin(a) * 19; for (let t = 0; t < TAU; t += 0.2) D.set(cx + Math.round(Math.cos(t) * 4), cy + Math.round(Math.sin(t) * 4), L); D.set(cx, cy, G); }
+    for (const [dx, dy] of [[-12, -14], [15, -6], [-6, 16], [20, 12], [-22, 4]]) { D.set(X + dx, Y + dy, '#ffffff'); D.set(X + dx + 1, Y + dy, '#d8e0ff'); }
+  },
+  // 大時計: 縁の二重の輪と鋲、XII・III・VI・IX の数字（針は絵のまま動く）
+  clock(img) {
+    const D = dotter(img), L = '#2a2030', B = '#8a7448', [X, Y] = D.at(0, 4.6);
+    D.ring(0, 4.6, 30, B); D.ring(0, 4.6, 28, L);
+    for (let i = 0; i < 12; i++) { const a = i * TAU / 12; D.set(X + Math.round(Math.cos(a) * 29), Y - Math.round(Math.sin(a) * 29), '#f0d890'); }
+    D.glyph(NUM.XII, X - 3, Y - 26, L); D.glyph(NUM.III, X + 21, Y - 1, L); D.glyph(NUM.VI, X - 2, Y + 22, L); D.glyph(NUM.IX, X - 25, Y - 1, L);
+  },
+  // 竜の頭骨: 骨のひび（暗い線＋明るい縁）、鼻の穴、角の節
+  dragonskull(img) {
+    const D = dotter(img), K = '#1e1410', H = '#8a7460';
+    const crack = (pts) => { for (let i = 1; i < pts.length; i++) { const [a, b] = [D.at(...pts[i - 1]), D.at(...pts[i])]; D.line(a[0], a[1], b[0], b[1], K); D.line(a[0] + 1, a[1] - 1, b[0] + 1, b[1] - 1, H); } };
+    crack([[-3.0, 3.2], [-2.4, 2.6], [-2.6, 2.0], [-1.8, 1.4]]); crack([[1.4, 3.8], [1.9, 3.2], [1.6, 2.6]]); crack([[-1.0, 4.3], [-0.6, 3.9]]);
+    for (const [x, y] of [[4.6, 1.8], [4.2, 1.9]]) { const [bx, by] = D.at(x, y); D.set(bx, by, K); D.set(bx + 1, by, K); D.set(bx, by + 1, K); }
+    for (const [x0, y0, x1, y1] of [[-2.4, 4.0, -4.4, 6.4], [-1.2, 4.4, -2.0, 7.0]]) for (let k = 1; k < 4; k++) { const t = k / 4, [bx, by] = D.at(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t); for (let i = -2; i <= 2; i++) D.set(bx + i, by, i === -2 ? H : K); }
+  },
+};
+export const LANDMARK_DETAIL = DETAIL;
 // 動かない目印（時間で絵が変わらない）は 1 回描いたら描き直さない。テストで「時間を変えても描く命令が同じ」を確かめている
 export const STILL_LANDMARKS = new Set(['chapel', 'angel', 'bones']);
 export function landmarkBoard(def, m, time) {
@@ -299,7 +338,9 @@ export function landmarkBoard(def, m, time) {
     c.setTransform(PX, 0, 0, -PX, BX * PX, BY1 * PX);
     c.save(); DRAW[m.kind](c, time, INK[theme] || '#1c1c2c', RIM[theme] || 'rgba(200,200,255,0.3)'); c.restore();
     c.setTransform(1, 0, 0, 1, 0, 0);
-    c.putImageData(pixelize(c.getImageData(0, 0, BW, BH), theme, m.x * PX | 0), 0, 0);
+    const im = pixelize(c.getImageData(0, 0, BW, BH), theme, m.x * PX | 0);
+    if (DETAIL[m.kind]) DETAIL[m.kind](im); // 主役の部分への手置きの描き込み
+    c.putImageData(im, 0, 0);
     b.fresh = true;
   }
   return b;

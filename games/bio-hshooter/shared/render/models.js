@@ -115,12 +115,26 @@ function latheX(profile, seg = 16) {
 }
 // 同じ材質の動かない部品を 1 つの形にまとめる（描画の回数を減らす。Quest は両目で 2 倍になるので効く）
 function mergeGeos(parts) {
-  const gs = parts.map(([g0, mtx]) => { let g = g0.clone().applyMatrix4(mtx); return g; });
+  const flips = parts.map(([, mtx]) => mtx.determinant() < 0); // userData は clone で共有されるので別の配列に持つ
+  let gs = parts.map(([g0, mtx]) => g0.clone().applyMatrix4(mtx));
+  // 自走 78: 添字のある形とない形（押し出し）が混ざるときは添字をほどく。鏡に映した部品（行列式が負）は三角形の巻き方を逆に（そのままだと裏面として消える）
+  if (!gs.every((g) => g.index) || flips.some(Boolean)) gs = gs.map((g, gi) => { const f = flips[gi], n = g.index ? g.toNonIndexed() : g; if (f) for (const a of Object.values(n.attributes)) for (let i = 0; i + 2 < a.count; i += 3) for (let c = 0; c < a.itemSize; c++) { const t = a.getComponent(i + 1, c); a.setComponent(i + 1, c, a.getComponent(i + 2, c)); a.setComponent(i + 2, c, t); } return n; });
   const indexed = gs.every((g) => g.index), names = Object.keys(gs[0].attributes).filter((n) => gs.every((g) => g.attributes[n]));
   const out = new THREE.BufferGeometry(); let vOff = 0; const idx = [];
   for (const n of names) { const size = gs[0].attributes[n].itemSize, arr = new Float32Array(gs.reduce((s, g) => s + g.attributes[n].count * size, 0)); let o = 0; for (const g of gs) { const a = g.attributes[n]; for (let i = 0; i < a.count; i++) for (let c = 0; c < size; c++) arr[o++] = a.getComponent(i, c); } out.setAttribute(n, new THREE.BufferAttribute(arr, size)); }
   if (indexed) { for (const g of gs) { for (let i = 0; i < g.index.count; i++) idx.push(g.index.getX(i) + vOff); vOff += g.attributes.position.count; } out.setIndex(idx); }
   out.computeBoundingSphere(); return out;
+}
+// 自走 78: group の直下で、動かさない（skip に無い・子を持たない）同じ材質の部品を 1 つの形にまとめる（作ったあと・輪郭線を付ける前に呼ぶ）
+function mergeStatic(group, skip = []) {
+  const by = new Map(), sk = new Set(skip);
+  for (const o of group.children) { if (!o.isMesh || sk.has(o) || o.children.length || o.isInstancedMesh) continue; o.updateMatrix(); const k = o.material.uuid + '|' + (o.userData.noOutline ? 1 : 0) + '|' + o.renderOrder + '|' + o.visible; if (!by.has(k)) by.set(k, []); by.get(k).push(o); }
+  for (const list of by.values()) {
+    if (list.length < 2) continue;
+    const m = mesh(mergeGeos(list.map((o) => [o.geometry, o.matrix])), list[0].material); m.userData.noOutline = list[0].userData.noOutline; m.renderOrder = list[0].renderOrder;
+    for (const o of list) group.remove(o); group.add(m);
+  }
+  return group;
 }
 function spikeRing(n, r, len, w, mat, axis = 'z') {
   const grp = new THREE.Group();
@@ -238,6 +252,7 @@ export function buildPlayer() {
     vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vN = normalize(normalMatrix*normal); vec4 mv = modelViewMatrix*vec4(position,1.); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }',
     fragmentShader: 'uniform float opacity; varying vec3 vN; varying vec3 vV; void main(){ float c = abs(dot(vN, vV)); float a = pow(c, 2.6) * opacity; float hot = pow(c, 9.0); gl_FragColor = vec4(mix(vec3(0.35, 0.95, 1.25), vec3(1.5, 1.6, 1.6), hot) * a, a); }' }));
   chargeOrb.position.set(1.15, 0, 0); chargeOrb.visible = false; g.add(chargeOrb);
+  mergeStatic(body, flames); // 自走 78: 胴・翼・ナセル・光の線など動かない部品を材質ごとに 1 回の描画に（炎だけは毎フレーム伸び縮みするので残す）
   addOutline(body, 0.02, 1, 0x0f4a66); // 黒い背景でも形が読めるよう、自機だけ輪郭線を暗い水色に
   // ばね: 上下の速度で機体を傾け（ロール）、機首を少し上げ下げ（ピッチ）、前後の速度で炎の長さ
   const roll = { x: 0, v: 0 }, pitch = { x: 0, v: 0 }, thrust = { x: 0.5, v: 0 };

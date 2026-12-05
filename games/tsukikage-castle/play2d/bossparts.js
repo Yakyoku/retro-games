@@ -322,6 +322,37 @@ const SIGIL = [
 const CLASP = ['.kkkkk.', 'kzZZZzk', 'kzeEezk', 'kzeeezk', '.kzzzk.', '..kkk..'];
 const GOLD = { k: '#0a0610', z: '#b88a3a', Z: '#f0d080', e: '#b070f0', E: '#f0d0ff' };
 const GOLD_RED = { ...GOLD, e: '#ff3a40', E: '#ffd0c0' };
+// 魔女の衣の刺繍（三日月と星）
+const MOON = ['..kkk.', '.kzZk.', 'kzk...', 'kZk...', 'kzk...', '.kzZk.', '..kkk.'];
+const STAR = ['..k..', '.kZk.', 'kZzZk', '.kZk.', '..k..'];
+// 番人の胸当て: 羽根の鱗（U の形）を線だけで刻む。楕円の内側だけ、段ごとに半分ずらす
+const WD_SCALES = (() => {
+  const W = 24, H = 28, rows = [];
+  for (let y = 0; y < H; y++) { let r = '';
+    for (let x = 0; x < W; x++) {
+      const u = (x - W / 2 + 0.5) / (W / 2), v = (y - H / 2 + 0.5) / (H / 2);
+      if (u * u + v * v > 0.8 || y < 3) { r += '.'; continue; }
+      const row = Math.floor(y / 5), cx = (x + (row & 1 ? 3 : 0)) % 6, cy = y % 5;
+      r += (cy === 4 && cx >= 1 && cx <= 4) || ((cx === 0 || cx === 5) && (cy === 2 || cy === 3)) ? 'a' : cy === 3 && cx >= 2 && cx <= 3 ? 'h' : '.';
+    }
+    rows.push(r); }
+  return rows;
+})();
+const BRONZE = { a: '#7a5020', h: '#fff0b8' };
+// 炎騎士の胸: 板の継ぎ目（2 本）と鋲、手で引いた溶岩の割れ目（芯が白く、外へ橙→赤）
+const FK_CHEST = (() => {
+  const W = 28, H = 30, g = Array.from({ length: H }, () => Array(W).fill('.'));
+  const inside = (x, y) => { const u = (x - W / 2 + 0.5) / (W / 2), v = (y - H / 2 + 0.5) / (H / 2); return u * u + v * v <= 0.78; };
+  for (const yy of [11, 20]) for (let x = 0; x < W; x++) if (inside(x, yy)) { g[yy][x] = 'k'; if (g[yy - 1] && inside(x, yy - 1)) g[yy - 1][x] = 'h'; }
+  for (const [x, y] of [[6, 13], [21, 13], [5, 22], [22, 22], [8, 5], [19, 5]]) if (inside(x, y)) { g[y][x] = 'R'; if (g[y - 1]) g[y - 1][x] = 'r'; }
+  // 割れ目: 左上から右下へ折れ曲がる線（手で置いた点列）と枝
+  const path = [[7, 4], [8, 5], [9, 6], [10, 6], [11, 7], [12, 8], [12, 9], [13, 10], [14, 10], [15, 11], [16, 12], [16, 13], [17, 14], [18, 15], [18, 16], [19, 17], [20, 18],
+    [12, 9], [11, 10], [10, 11], [10, 12], [17, 14], [16, 15], [15, 16], [15, 17], [14, 18], [14, 19], [13, 20], [13, 21], [12, 22], [12, 23], [11, 24]];
+  for (const [x, y] of path) { g[y][x] = 'W'; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy; if (g[Y] && g[Y][X] === '.') g[Y][X] = 'F'; } }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (g[y][x] === '.' && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => g[y + dy] && g[y + dy][x + dx] === 'F') && (x + y) & 1) g[y][x] = 'f';
+  return g.map((r) => r.join(''));
+})();
+const LAVA = { k: '#141016', h: '#6a5e68', R: '#2a2228', r: '#9a8e98', W: '#fff2b8', F: '#ff9a30', f: '#c8401a' };
 export const BOSS_PARTS = {
   gravekeeper: {
     // 顔: 頭巾の中の原点（bosses.js で translate/rotate した直後）。x は −0.125〜0.58u、y は +0.42〜−0.46u
@@ -343,6 +374,7 @@ export const BOSS_PARTS = {
   },
   flameknight: {
     // 兜: 頭の枠（translate(0.12, 2.55) の直後）。角の先 y +0.88u〜あご −0.27u
+    chest: () => mk(FK_CHEST, 13, 54, LAVA), // 胸の中心 (0.03, 1.62)・体の原点
     helm: () => mk(FK_HELM, 11, 21, HELM),
     // 大剣: 剣の枠（translate(0.45, 1.95)・rotate の直後）。鍔 y −0.33u から刃先 −1.9u まで
     sword: () => mk(FK_SWORD, 5, -8, BLADE_PAL),
@@ -355,12 +387,18 @@ export const BOSS_PARTS = {
   },
   warden: {
     // 顔の枠（translate(0, 2.15) の直後）。羽角の先 y +0.7u〜くちばしの先 −0.35u
+    chest: () => mk(WD_SCALES, 12, 45, BRONZE), // 胸の中心 (0, 1.3)・体の原点
     face: (b) => mk(OWL_ROWS, 12, 17, b.st === 'diveWind' ? OWL_RED : OWL),
   },
   witch: {
     // 頭の枠（bosses.js の translate(0.1, 1.75) の直後）。顔はつばの下（y +2〜−8 ドット）、帽子はつば〜先（y +27〜+2）
     face: (b) => mk(HAG_FACE, 5, 2, b.st === 'fanWind' || b.st === 'boltWind' ? HAG_CAST : HAG),
     hat: () => mk(WITCH_HAT, 13, 27, HAT),
+    // 衣の刺繍（体の原点。揺れ・急降下の傾きの後）
+    moon: () => mk(MOON, -2, 29, GOLD),
+    star1: () => mk(STAR, 6, 22, GOLD),
+    star2: () => mk(STAR, -4, 21, GOLD),
+    star3: () => mk(STAR, 2, 34, GOLD),
   },
 };
 

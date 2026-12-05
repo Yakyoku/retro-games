@@ -113,4 +113,4 @@ function frame(now) {
 }
 select(location.hash.slice(1) || 'player');
 requestAnimationFrame(frame);
-window.__gallery = { select, fx };
+window.__gallery = { select, fx, get model() { return model; } }; // model は測定用（自走 78: 動かない部品の数え上げ）

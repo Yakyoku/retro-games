@@ -172,7 +172,7 @@ export class FMSynth {
       // 空いている枠、なければ優先度の低いもの・古いもの
       const busy = this.sfx.filter((x) => x.kind === prog.ch);
       ch = chs.find((c) => !busy.some((x) => x.ch === c));
-      if (ch == null && prog.ch === 'fm' && (prog.prio || 0) >= 5) {
+      if (ch == null && prog.ch === 'fm' && ((prog.prio || 0) >= 5 || prog.borrow)) {
         // 大事な合図は、今の曲が使っていない FM の声（0〜5）を借りる（曲の音は奪わない。咆哮＋弱点の合図で 2 枠が埋まっても溜めの段階の音が鳴る）
         const used = new Set(this.seq ? this.seq.tracks.filter((t) => t.kind === 'fm').map((t) => t.ch) : []);
         ch = [5, 4, 3, 2, 1, 0].find((c) => !used.has(c) && this.fm[c].owner === 'music' && !this.sfx.some((x) => x.kind === 'fm' && x.ch === c)) ?? null;

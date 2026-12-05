@@ -43,6 +43,8 @@ export function makeMaterials(envMap) {
     rope: std({ color: 0x9a8058, roughness: 1 }), witchLight: std({ color: 0x4a2e70, roughness: 0.8, side: THREE.DoubleSide }), hair2: std({ color: 0x8a8a9a, roughness: 0.9 }),
     swampDark: std({ color: 0x24504c, roughness: 0.45 }), slime: std({ color: 0x9ad8a0, roughness: 0.15, transparent: true, opacity: 0.55 }), gum: std({ color: 0x8a2a3a, roughness: 0.6 }),
     bronzeDark: std({ color: 0x7a4a1e, metalness: 0.7, roughness: 0.5, side: THREE.DoubleSide }),
+    lordLining: std({ color: 0x8a1a2a, roughness: 0.7, side: THREE.DoubleSide }), lava: new THREE.MeshBasicMaterial({ color: 0xffb040 }),
+    flame: new THREE.MeshBasicMaterial({ color: 0xff6a20, transparent: true, opacity: 0.7, depthWrite: false }),
     lordRobe: std({ color: 0x2a1a4a, roughness: 0.8, side: THREE.DoubleSide }), lordFace: std({ color: 0xd8d0e8, roughness: 0.5 }),
     flash: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8 }),
   });
@@ -707,30 +709,68 @@ B.warden = () => {
   g.userData.q = q; return g;
 };
 B.flameknight = () => {
+  // 炎騎士ヴァルグ: 黒鉄の重装に溶岩の割れ目、角の兜と燃える目の細隙、肩の棘、腰当て、炎のマント、燃える大剣。第 2 段階で全身から炎
   const g = new THREE.Group(), q = {};
-  q.legs = [-1, 1].map((s) => { const p = pivot(g, 0, 1.1, s * 0.22); p.add(cap(0.14, 1.1, MAT.blackIron)); return p; });
+  q.legs = [-1, 1].map((s) => { const p = pivot(g, 0, 1.1, s * 0.24); p.add(cap(0.15, 1.1, MAT.blackIron));
+    const knee = sph(0.16, MAT.blackIron, 1.2, 1, 1); knee.position.set(0.08, -0.5, 0); p.add(knee);
+    const kspike = cone(0.05, 0.18, MAT.blackIron, 5); kspike.rotation.z = -Math.PI / 2; kspike.position.set(0.2, -0.5, 0); p.add(kspike);
+    const crack = mesh(new THREE.BoxGeometry(0.03, 0.35, 0.03), MAT.lava, 0.15, -0.25, 0); crack.rotation.z = 0.3; p.add(crack);
+    const boot = sph(0.2, MAT.blackIron, 1.6, 0.7, 1); boot.position.set(0.12, -1.05, 0); p.add(boot); return p; });
   q.body = pivot(g, 0, 1.0);
-  const torso = lathe([[0, 0], [0.48, 0.05], [0.58, 0.6], [0.52, 1.1], [0.3, 1.25], [0, 1.25]], MAT.blackIron, 16); torso.scale.z = 0.75; q.body.add(torso);
-  const vein = mesh(new THREE.BoxGeometry(0.05, 0.9, 0.05), MAT.ember, 0.45, 0.6, 0); vein.rotation.z = 0.5; q.body.add(vein);
-  q.head = pivot(q.body, 0.1, 1.5); q.head.add(lathe([[0, -0.25], [0.28, -0.25], [0.32, 0.05], [0.22, 0.28], [0, 0.32]], MAT.blackIron, 14));
-  q.head.add(mesh(new THREE.BoxGeometry(0.12, 0.06, 0.4), MAT.ember, 0.24, 0, 0));
-  for (const z of [0.25, -0.25]) { const h = cone(0.06, 0.45, MAT.blackIron, 6); h.position.set(-0.05, 0.2, z); h.rotation.x = z * 1.8; q.head.add(h); }
-  q.arm = pivot(q.body, 0.35, 0.95, 0.5); q.arm.add(cap(0.11, 0.5, MAT.blackIron));
+  const torso = lathe([[0, 0], [0.5, 0.05], [0.62, 0.55], [0.58, 1.05], [0.36, 1.25], [0, 1.27]], MAT.blackIron, 18); torso.scale.z = 0.78; q.body.add(torso);
+  for (const [x, y, rz, h] of [[0.5, 0.65, 0.5, 0.9], [0.45, 0.4, -0.7, 0.5], [0.3, 0.95, 1.2, 0.4], [-0.45, 0.6, -0.4, 0.7]]) { const v = mesh(new THREE.BoxGeometry(0.045, h, 0.045), MAT.lava, x, y, 0); v.rotation.z = rz; q.body.add(v); }
+  const core = sph(0.12, MAT.lava); core.position.set(0.55, 0.75, 0); q.body.add(core);
+  const skirt = lathe([[0.52, 0.12], [0.62, -0.2], [0.68, -0.45], [0.5, -0.45]], MAT.blackIron, 14); skirt.scale.z = 0.8; q.body.add(skirt);
+  const belt = rim(0.56, 0.05, MAT.gold, 0.8); belt.position.y = 0.1; q.body.add(belt);
+  for (const z of [0.45, -0.45]) { const pad = sph(0.32, MAT.blackIron, 1, 0.7, 1); pad.position.set(0, 1.15, z); q.body.add(pad);
+    for (let i = 0; i < 3; i++) { const sp = cone(0.06, 0.32 - i * 0.06, MAT.blackIron, 5); sp.position.set(-0.1 + i * 0.12, 1.3, z * 1.15); sp.rotation.x = z > 0 ? 0.4 : -0.4; q.body.add(sp); } }
+  q.cape = new THREE.Group(); q.body.add(q.cape);
+  for (let i = 0; i < 7; i++) { const z = -0.4 + i * 0.13, f = tube([[-0.35, 1.15, z], [-0.55, 0.5, z * 1.2], [-0.7, -0.2 - (i % 3) * 0.15, z * 1.35]], 0.09, i % 2 ? MAT.ember : MAT.flame, 8); q.cape.add(f); }
+  q.head = pivot(q.body, 0.1, 1.5); q.head.add(lathe([[0, -0.27], [0.3, -0.27], [0.34, 0.05], [0.24, 0.3], [0, 0.34]], MAT.blackIron, 16));
+  const visor = mesh(new THREE.BoxGeometry(0.14, 0.07, 0.42), MAT.lava, 0.26, 0, 0); q.head.add(visor);
+  const chin = cone(0.16, 0.22, MAT.blackIron, 6); chin.rotation.z = Math.PI; chin.position.set(0.18, -0.2, 0); q.head.add(chin);
+  for (const z of [0.26, -0.26]) { const h = tube([[0, 0.15, z * 0.8], [-0.05, 0.4, z * 1.4], [-0.25, 0.6, z * 1.6], [-0.4, 0.55, z * 1.5]], 0.07, MAT.blackIron, 10); q.head.add(h); }
+  const crest = extrude(shapeOf([[-0.25, 0.3], [0.15, 0.32], [0.0, 0.55], [-0.35, 0.6]]), 0.04, MAT.ember, 0.005); q.head.add(crest);
+  q.arm = pivot(q.body, 0.35, 0.95, 0.5); q.arm.add(cap(0.12, 0.5, MAT.blackIron));
+  const gaunt = sph(0.14, MAT.blackIron, 1.1, 1, 1); gaunt.position.y = -0.48; q.arm.add(gaunt);
   const sword = new THREE.Group(); sword.position.y = -0.5; q.arm.add(sword);
-  sword.add(mesh(new THREE.BoxGeometry(0.36, 0.07, 0.08), MAT.gold));
-  const bl = mesh(new THREE.BoxGeometry(0.1, 1.5, 0.04), MAT.ember); bl.position.y = -0.8; sword.add(bl);
+  sword.add(mesh(new THREE.BoxGeometry(0.46, 0.08, 0.1), MAT.gold));
+  for (const x of [-0.25, 0.25]) sword.add(sph(0.06, MAT.lava).translateX(x));
+  sword.add(mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.3, 6), MAT.leather).translateY(0.18));
+  sword.add(sph(0.06, MAT.gold).translateY(0.36));
+  const bl = extrude(shapeOf([[-0.08, 0], [0.08, 0], [0.1, -1.4], [0, -1.7], [-0.1, -1.4]]), 0.04, MAT.blackIron, 0.01); bl.position.y = -0.05; sword.add(bl);
+  const edge = extrude(shapeOf([[-0.03, -0.05], [0.03, -0.05], [0.04, -1.4], [0, -1.62], [-0.04, -1.4]]), 0.06, MAT.lava, 0.005); edge.position.y = -0.05; sword.add(edge);
+  q.blaze = new THREE.Group(); sword.add(q.blaze);
+  for (let i = 0; i < 5; i++) { const f = cone(0.08, 0.35, MAT.flame, 6); f.position.set((i % 2 ? 0.1 : -0.1), -0.3 - i * 0.28, 0); f.rotation.z = (i % 2 ? -1 : 1) * 0.4; q.blaze.add(f); }
   q.sword = sword;
+  q.aura = new THREE.Group(); g.add(q.aura);
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, f = cone(0.14, 0.6 + (i % 3) * 0.25, MAT.flame, 6); f.position.set(Math.cos(a) * 0.55, 1.0 + (i % 2) * 0.6, Math.sin(a) * 0.45); q.aura.add(f); }
   g.userData.q = q; return g;
 };
 B.lord = () => {
+  // 魔城の主ノクス: 赤い裏地の大外套と高い襟、骨の冠と角、多眼の仮面、胸の骨飾り、長い爪の手、渦巻く宝珠と周りを回る小珠
   const g = new THREE.Group(), q = {};
   q.body = pivot(g, 0, 0);
-  q.cloak = lathe([[1.9, 0.1], [1.5, 0.8], [1.0, 1.8], [0.55, 2.7], [0.3, 3.1], [0, 3.15]], MAT.lordRobe, 20); q.cloak.scale.z = 0.6; q.body.add(q.cloak);
+  q.cloak = lathe([[1.9, 0.1], [1.5, 0.8], [1.0, 1.8], [0.55, 2.7], [0.3, 3.1], [0, 3.15]], MAT.lordRobe, 24); q.cloak.scale.z = 0.6; q.body.add(q.cloak);
+  const lining = lathe([[1.84, 0.12], [1.45, 0.8], [0.97, 1.8], [0.5, 2.7], [0, 2.75]], MAT.lordLining, 24); q.cloak.add(lining);
+  for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2, f = cone(0.2, 0.4, MAT.lordRobe, 3); f.rotation.x = Math.PI; f.position.set(Math.cos(a) * 1.85, 0.12, Math.sin(a) * 1.85); q.cloak.add(f); }
+  const hem = rim(1.85, 0.04, MAT.gold, 1); hem.position.y = 0.15; q.cloak.add(hem);
+  for (const s of [-1, 1]) { const col = extrude(shapeOf([[0, 0], [0.45, 0.2], [0.6, 0.9], [0.2, 0.7]]), 0.03, MAT.lordLining, 0.01); col.position.set(-0.1, 2.9, s * 0.4); col.rotation.y = s * 0.6 + Math.PI / 2; q.body.add(col);
+    const colB = extrude(shapeOf([[0, 0], [0.47, 0.2], [0.63, 0.92], [0.2, 0.72]]), 0.02, MAT.lordRobe, 0.005); colB.position.set(-0.13, 2.9, s * 0.42); colB.rotation.y = s * 0.6 + Math.PI / 2; q.body.add(colB); }
+  for (let i = 0; i < 5; i++) { const r = cone(0.05, 0.2, MAT.bone, 4); r.rotation.z = -Math.PI / 2; r.position.set(0.4, 2.3 - i * 0.15, 0); r.scale.y = 1.6 - Math.abs(i - 2) * 0.25; q.body.add(r); }
+  const brooch = sph(0.1, MAT.eyeRed); brooch.position.set(0.42, 2.6, 0); q.body.add(brooch);
   q.head = pivot(q.body, 0, 3.3); q.head.add(sph(0.5, MAT.lordFace, 1, 1.1, 0.95));
-  for (const s of [-1, 1]) { const h = cone(0.1, 0.9, MAT.blackIron, 6); h.position.set(0, 0.35, s * 0.3); h.rotation.x = s * 0.8; q.head.add(h); }
-  for (let i = 0; i < 5; i++) { const c = cone(0.06, 0.28 + (i === 2 ? 0.2 : 0), MAT.gold, 4); c.position.set(0, 0.42, -0.36 + i * 0.18); q.head.add(c); }
-  q.eyes = [[0.4, 0.05, 0.18], [0.4, 0.05, -0.18], [0.45, 0.25, 0], [0.38, 0.22, 0.32], [0.38, 0.22, -0.32]].map(([x, y, z]) => { const e = sph(0.06, MAT.eyeGlow); e.position.set(x, y, z); q.head.add(e); return e; });
-  q.orb = sph(0.3, new THREE.MeshBasicMaterial({ color: 0xb080ff, transparent: true, opacity: 0.9 })); q.orb.position.set(0.6, 1.7, 0); q.body.add(q.orb);
+  const mask = sph(0.42, MAT.bone, 0.6, 1, 1); mask.position.set(0.18, -0.05, 0); q.head.add(mask);
+  for (let i = 0; i < 5; i++) { const t = cone(0.03, 0.12, MAT.tusk, 4); t.rotation.x = Math.PI; t.position.set(0.42, -0.32, -0.12 + i * 0.06); q.head.add(t); }
+  for (const s of [-1, 1]) { const h = tube([[0, 0.3, s * 0.3], [0.05, 0.75, s * 0.55], [-0.2, 1.1, s * 0.6], [-0.45, 1.15, s * 0.45]], 0.1, MAT.blackIron, 12); q.head.add(h); }
+  for (let i = 0; i < 7; i++) { const c = cone(0.05, 0.25 + (i === 3 ? 0.25 : (i % 2) * 0.1), MAT.bone, 4); const a = -0.9 + i * 0.3; c.position.set(Math.cos(a) * 0.1, 0.42, Math.sin(a) * 0.42); q.head.add(c); }
+  const crown = band(0.44, 0.46, 0.08, MAT.gold, 1, 20); crown.position.y = 0.42; q.head.add(crown);
+  q.eyes = [[0.42, 0.05, 0.18], [0.42, 0.05, -0.18], [0.47, 0.25, 0], [0.4, 0.22, 0.32], [0.4, 0.22, -0.32]].map(([x, y, z]) => { const sk = sph(0.085, MAT.socket); sk.position.set(x - 0.02, y, z); q.head.add(sk); const e = sph(0.06, MAT.eyeGlow); e.position.set(x, y, z); q.head.add(e); return e; });
+  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const cl = tube([[1.05, 1.95, s * 0.35], [1.3, 1.85 - i * 0.04, s * (0.3 + i * 0.06)], [1.5, 1.65 - i * 0.05, s * (0.28 + i * 0.09)]], 0.03, MAT.lordFace, 6); q.body.add(cl); }
+  for (const s of [-1, 1]) { const sl = tube([[0.5, 2.4, s * 0.3], [0.85, 2.15, s * 0.35], [1.1, 1.98, s * 0.33]], 0.13, MAT.lordRobe, 10, false); q.body.add(sl); }
+  q.orb = sph(0.3, new THREE.MeshBasicMaterial({ color: 0xb080ff, transparent: true, opacity: 0.9 })); q.orb.position.set(1.55, 1.45, 0); q.body.add(q.orb);
+  for (let i = 0; i < 2; i++) { const r = mesh(new THREE.TorusGeometry(0.45 + i * 0.12, 0.015, 4, 28), new THREE.MeshBasicMaterial({ color: 0xe0c0ff })); r.rotation.set(1.1 + i * 0.6, i * 0.8, 0); q.orb.add(r); }
+  for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2, m = sph(0.07, MAT.eyeBlue); m.position.set(Math.cos(a) * 0.55, Math.sin(a) * 0.2, Math.sin(a) * 0.55); q.orb.add(m); }
   g.userData.q = q; return g;
 };
 export function buildBoss(type) { const g = B[type](); g.traverse((o) => { if (o.isMesh) o.castShadow = true; }); return mergeStatic(g); }
@@ -774,6 +814,10 @@ export function poseBoss(g, b, time) {
       const ww = k('waveWind', 0.7), bw = k('ballWind', 0.6), sw = k('slashWind', 0.5), slash = st === 'slash', rec = st === 'recover';
       q.arm.rotation.z = slash ? -1.6 : sw ? 1.2 * sw : ww ? 2.8 * ww : bw ? 2.0 * bw : rec ? -1.3 : -0.5;
       q.legs.forEach((l, i) => (l.rotation.z = st === 'walk' ? Math.sin(time * 7 + i * 3) * 0.3 : 0));
+      // 第 2 段階から全身と剣が燃える（炎は揺らぐ）
+      const hot = b.phase >= 2; q.aura.visible = hot; q.blaze.visible = hot || slash || sw > 0;
+      if (hot) q.aura.children.forEach((f, i) => { f.scale.y = 0.8 + Math.sin(time * 9 + i * 1.7) * 0.25; });
+      q.cape.children.forEach((f, i) => { f.rotation.x = Math.sin(time * 6 + i) * 0.08; });
       break;
     }
     case 'lord': {
@@ -782,7 +826,7 @@ export function poseBoss(g, b, time) {
       const ring = k('ringWind', 0.8);
       q.cloak.scale.set(1 + Math.sin(time * 2) * 0.05 + ring * 0.2, 1, 0.6);
       q.eyes.forEach((e, i) => { e.visible = i < (b.phase >= 3 ? 5 : b.phase >= 2 ? 3 : 2); e.material = st === 'sweepWind' ? MAT.eyeRed : MAT.eyeGlow; });
-      q.orb.scale.setScalar(1 + ring + Math.sin(time * 6) * 0.1); q.orb.material.color.set(b.phase >= 3 ? 0xff5060 : 0xb080ff);
+      q.orb.scale.setScalar(1 + ring + Math.sin(time * 6) * 0.1); q.orb.material.color.set(b.phase >= 3 ? 0xff5060 : 0xb080ff); q.orb.rotation.y = time * 1.5; q.orb.rotation.z = Math.sin(time) * 0.3;
       break;
     }
   }

@@ -277,6 +277,7 @@ export function buildPod() {
   let blinkT = 2 + Math.random() * 2, blink = 0, lookX = 0, lookY = 0;
   const col = new THREE.Color(), tcol = new THREE.Color();
   let yaw = 0, spin = 2.2, cageA = 0, prevState = null, punch = 0, punchT = 1;
+  let nodT = 9, wideT = 9; // 装着で「うなずく」・切り離しで「目を見開く」（経過秒）
   return {
     obj: g,
     anim(pod, t, a = 1, dt = 1 / 60, ctx = {}) {
@@ -291,7 +292,8 @@ export function buildPod() {
       const facing = pod.state === 'back' ? Math.PI : 0;
       yaw = dampAngle(yaw, facing, 9, dt); g.rotation.y = yaw;
       // 装着した瞬間に「カチッ」と弾む
-      if ((pod.state === 'front' || pod.state === 'back') && prevState && prevState !== 'front' && prevState !== 'back') { punch = 1; punchT = 0; }
+      if ((pod.state === 'front' || pod.state === 'back') && prevState && prevState !== 'front' && prevState !== 'back') { punch = 1; punchT = 0; nodT = 0; }
+      if (pod.state === 'launch' && prevState && prevState !== 'launch') wideT = 0;
       prevState = pod.state;
       punchT += dt; punch = Math.exp(-7 * punchT);
       const sq = 1 + 0.2 * punch * Math.cos(punchT * 28);
@@ -310,6 +312,14 @@ export function buildPod() {
       if (blink > 0) blink -= dt;
       const lid = blink > 0 ? Math.max(0.08, Math.abs(blink / 0.07 - 1)) : 1;
       eye.scale.y *= lid;
+      // うなずき: 目が下へ 2 回こくこく沈み、うれしそうに細める（0.6 秒）
+      nodT += dt; wideT += dt;
+      const nod = nodT < 0.6 ? Math.sin(nodT / 0.6 * Math.PI * 2) ** 2 * (1 - nodT / 0.6) : 0;
+      eye.position.y = -0.09 * nod; if (nod > 0) eye.scale.y *= 1 - 0.55 * nod;
+      // 見開き: 切り離した瞬間に目が 1.4 倍に開き、瞳が小さく縮む（0.5 秒で戻る）
+      const wide = wideT < 0.5 ? Math.exp(-wideT * 6) : 0;
+      if (wide > 0) { eye.scale.multiplyScalar(1 + 0.4 * wide); eye.scale.y = Math.max(eye.scale.y, 1 + 0.3 * wide); }
+      pupil.scale.setScalar(1 - 0.45 * wide);
       // 瞳は動く向きを見る（速く飛ぶときは前をにらむ）
       const fwd = pod.state === 'back' ? -1 : 1;
       lookX = damp(lookX, fast ? 0.06 * fwd : Math.max(-0.05, Math.min(0.05, (ctx.vx || 0) * 0.006 + 0.02 * fwd)), 8, dt);
@@ -322,12 +332,29 @@ export function buildPod() {
 export function buildBit() {
   const M = materials(), g = new THREE.Group();
   g.add(mesh(geo('bit-b', () => blob(0.26, 2, 0.1, 5.1)), M.chitin));
-  const eye = mesh(geo('bit-e', () => new THREE.SphereGeometry(0.11, 12, 8)), M.gBio); eye.position.x = 0.18; g.add(eye);
   const r = mesh(geo('bit-r', () => new THREE.TorusGeometry(0.4, 0.028, 6, 32)), M.gBio); g.add(r);
   const r2 = mesh(geo('bit-r2', () => new THREE.TorusGeometry(0.32, 0.018, 6, 28)), M.steel); g.add(r2);
   const r3 = mesh(geo('bit-r3', () => new THREE.TorusGeometry(0.47, 0.012, 6, 40)), glowMat(0xb6ffd8, 1.4)); g.add(r3);
+  // 僚機の小さな目: 手前を向く若葉色の虹彩と黒い瞳。自機と同じ向きを見て、2 機が少しずれてまばたきする
+  const eye = new THREE.Group(); eye.position.set(0.05, 0, 0.34); g.add(eye);
+  const irisM = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 1.15, 0.6), toneMapped: false });
+  eye.add(mesh(geo('bit-iris', () => new THREE.CircleGeometry(0.115, 22)), irisM));
+  const pupil = mesh(geo('bit-pupil', () => new THREE.CircleGeometry(0.058, 16)), new THREE.MeshBasicMaterial({ color: 0x020306 })); pupil.position.z = 0.004; eye.add(pupil);
+  const glint = mesh(geo('bit-glint', () => new THREE.CircleGeometry(0.018, 8)), new THREE.MeshBasicMaterial({ color: new THREE.Color(2, 2, 2), toneMapped: false })); glint.position.set(0.03, 0.035, 0.008); eye.add(glint);
   const tilt = { x: 0, v: 0 };
-  return { obj: g, anim(b, t, a = 1, dt = 1 / 60, ctx = {}) { r.rotation.x = t * 3; r.rotation.y = t * 2; r2.rotation.y = -t * 2.6; r2.rotation.x = 0.6; r3.rotation.x = -t * 2.2; r3.rotation.z = t * 1.4; g.rotation.z = spring(tilt, Math.max(-0.6, Math.min(0.6, (ctx.vy || 0) * 0.05)), 10, dt) + Math.sin(t * 2 + b.side) * 0.12; } };
+  let blinkT = 1.5 + Math.random() * 3, blink = 0, lx = 0, ly = 0;
+  return { obj: g, anim(b, t, a = 1, dt = 1 / 60, ctx = {}) {
+    r.rotation.x = t * 3; r.rotation.y = t * 2; r2.rotation.y = -t * 2.6; r2.rotation.x = 0.6; r3.rotation.x = -t * 2.2; r3.rotation.z = t * 1.4;
+    g.rotation.z = spring(tilt, Math.max(-0.6, Math.min(0.6, (ctx.vy || 0) * 0.05)), 10, dt) + Math.sin(t * 2 + b.side) * 0.12;
+    blinkT -= dt; if (blinkT <= 0) { blink = 0.13; blinkT = 2.5 + Math.random() * 3; }
+    if (blink > 0) blink -= dt;
+    const lid = blink > 0 ? Math.max(0.1, Math.abs(blink / 0.065 - 1)) : 1;
+    eye.rotation.z = -g.rotation.z; // 体が傾いても目は水平
+    eye.scale.set(1, lid, 1);
+    lx = damp(lx, Math.max(-0.04, Math.min(0.04, 0.025 + (ctx.vx || 0) * 0.005)), 8, dt);
+    ly = damp(ly, Math.max(-0.04, Math.min(0.04, (ctx.vy || 0) * 0.005)), 8, dt);
+    pupil.position.x = lx; pupil.position.y = ly; glint.position.x = 0.03 + lx * 0.5; glint.position.y = 0.035 + ly * 0.5;
+  } };
 }
 
 // ---------------------------------------------------------------- 雑魚敵

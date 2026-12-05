@@ -68,7 +68,7 @@ export function createVRMenu(onSound) {
       for (const ch of para) { if (ctx.measureText(line + ch).width > maxW) { out.push(line); line = ch; } else line += ch; }
       out.push(line);
     }
-    return out.slice(0, 6);
+    return out.slice(0, screen && screen.items && screen.items.length <= 2 ? 11 : 6); // 項目の少ない画面（記録など）は行を多く
   }
   const ray = new THREE.Raycaster();
   // レーザーが当たっている項目と、パネル上の点

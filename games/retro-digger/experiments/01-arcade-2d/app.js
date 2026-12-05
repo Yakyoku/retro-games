@@ -58,6 +58,7 @@ function titleScreen() {
       { label: '練習（ステージ選択）', sub: 'クリアした面までを選んで練習（記録は通しプレイと別）', action: practiceScreen },
       { label: '遊び方（チュートリアル）', sub: '掘る・ポンプ・落石を順番に試す', action: () => startTutorial(null) },
       { label: 'キャラクター紹介', sub: '主人公と 2 種類の敵', action: castScreen },
+      { label: '記録', sub: '難易度ごとの最高点', action: () => recordsScreen('2d', titleScreen) },
       { label: '操作方法', action: helpScreen },
       { label: '設定', action: () => settingsScreen(titleScreen) },
       { label: 'トップページへ戻る', back: true, action: () => { location.href = '../../'; } },
@@ -97,6 +98,25 @@ function castScreen() {
     });
     requestAnimationFrame(anim);
   })(performance.now());
+}
+// 記録の一覧（このモードの難易度ごとの通しプレイ・練習の最高点と到達面）
+function recordsScreen(mode, back) {
+  const kinds = [['run', '通しプレイ'], ['practice', '練習']];
+  const modes = mode === '2d' ? [['2d', '']] : [['3d', '通常 3D'], ['vr-step', 'VR 快適'], ['vr-smooth', 'VR スムーズ']];
+  let rows = '';
+  for (const [m, ml] of modes) for (const id of DIFFICULTY_IDS) {
+    const cells = kinds.map(([k]) => { const key = m.startsWith('vr') ? save.recordKey('vr', id, k, m.slice(3)) : save.recordKey(m, id, k); const r = save.getRecord(key); return r.hi ? `${r.hi.toLocaleString()}<span style="color:#b9a99a;font-size:.8em">（${r.stage} 面）</span>` : '<span style="color:#6f625a">—</span>'; });
+    rows += `<tr><td>${ml ? ml + '・' : ''}${DIFFICULTIES[id].label}</td><td style="text-align:right">${cells[0]}</td><td style="text-align:right">${cells[1]}</td></tr>`;
+  }
+  menu.show({ kicker: 'RECORDS', title: '記録', wide: true, html: true,
+    text: `<table><tr><td></td><td style="text-align:right;color:#ffc93c">通しプレイ</td><td style="text-align:right;color:#ffc93c">練習</td></tr>${rows}</table>\n記録はこのブラウザの中だけに保存されます（ほかの端末とは共有しません）。`,
+    items: [{ label: '戻る', back: true, action: back }], onBack: back });
+}
+// 案内文を入力機器に合わせて言い換える（キーボード・ゲームパッド・タッチ）
+function devText(text, dev) {
+  if (dev === 'gamepad') return text.replace('方向キー', '十字キー（左スティック）').replace('（Space）', '（A ボタン）');
+  if (dev === 'touch') return text.replace('方向キー', '左のパッド').replace('（Space）', '（右の「ポンプ」ボタン）');
+  return text;
 }
 function helpScreen() {
   menu.show({ kicker: 'HOW TO PLAY', title: '操作方法', wide: true, html: true,
@@ -232,7 +252,7 @@ function updateHud(force) {
   const hi = Math.max(g.score.score, save.getRecord(recKey(run.kind)).hi);
   const step = g.tut ? TUTORIAL_STEPS_2D[g.tut.step] : null;
   const dev = input.device;
-  const goal = g.tut ? step.text + (dev === 'gamepad' ? '（A ボタンでポンプ）' : dev === 'touch' ? '（右のボタンでポンプ）' : '')
+  const goal = g.tut ? devText(step.text, dev)
     : g.phase === 'ready' ? g.board.goal : '';
   const key = [g.score.score, hi, g.lives, g.stageIndex, goal].join('|');
   if (!force && key === hudCache) return;

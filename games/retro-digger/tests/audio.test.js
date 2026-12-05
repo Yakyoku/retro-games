@@ -269,3 +269,17 @@ test('新しい音（hurry・last-one・enemy-step）が一覧と実装の両方
   const { events } = await import('../shared/audio/events.js');
   for (const n of ['hurry', 'last-one', 'enemy-step']) { assert.equal(typeof SFX[n], 'function', n); assert.ok(events.some((e) => e.name === n), n); }
 });
+
+test('危険の予兆は効果音の声が埋まっていても必ず鳴る（炎の溜め・岩の揺れ・通り抜けの予兆）', async () => {
+  const { WSGCore, SFX_VOICES } = await import('../shared/audio/wsg-core.js');
+  for (const warn of ['fire-charge', 'rock-shake', 'ghost-warn']) {
+    const c = new WSGCore(48000);
+    const L = new Float32Array(128), R = new Float32Array(128);
+    // 破裂（3 層）と落石の押しつぶしで効果音の声をすべて埋める
+    c.handle({ type: 'sfx', name: 'pop', opts: {} }); c.handle({ type: 'sfx', name: 'rock-crush', opts: { stage: 3 } }); c.handle({ type: 'sfx', name: 'pump-air', opts: { stage: 2 } });
+    c.render(L, R, 128);
+    assert.equal(c.sv.filter((v) => v.segs).length, SFX_VOICES, '声がすべて使われている');
+    c.handle({ type: 'sfx', name: warn, opts: {} });
+    assert.ok(c.sv.some((v) => v.segs && v.name === warn), `${warn} が鳴っている`);
+  }
+});

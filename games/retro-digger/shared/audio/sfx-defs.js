@@ -83,12 +83,13 @@ export const SFX_META = {
   'score-pop': { gap: 0.05, prio: 0 },
   'ui-move': { gap: 0.03, prio: 1, mono: true },
   'pump-air': { prio: 2, mono: true },
-  'fire-charge': { prio: 3, mono: true },
+  // 危険の予兆（炎の溜め・岩の揺れ・通り抜け）は最優先: 声が埋まっていても、ほかの音から声を譲ってもらう
+  'fire-charge': { prio: 4, mono: true },
   'fire-breath': { prio: 3, mono: true },
   'rock-fall': { prio: 2, mono: true },
-  'rock-shake': { prio: 1, mono: true },
+  'rock-shake': { prio: 4, mono: true },
   pop: { prio: 3 }, 'rock-crush': { prio: 3 }, extra: { prio: 4, mono: true },
-  'recover-warn': { prio: 2, mono: true }, 'ghost-warn': { prio: 2 },
+  'recover-warn': { prio: 2, mono: true }, 'ghost-warn': { prio: 4 },
   hurry: { prio: 3, mono: true }, 'last-one': { prio: 3, mono: true }, 'enemy-step': { gap: 0.2, prio: 0, mono: true },
 };
 

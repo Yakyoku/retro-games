@@ -141,6 +141,7 @@ function titleScreen() {
       { label: '通しプレイ', sub: '1〜6 面を続けて遊ぶ', action: () => startRun('run') },
       { label: '練習（ステージ選択）', action: practiceScreen },
       { label: '遊び方（チュートリアル）', action: () => startTutorial(null) },
+      { label: '記録', sub: '難易度・移動方式ごとの最高点', action: () => recordsScreen('3d', titleScreen) },
       { label: '操作方法', action: helpScreen },
       { label: '設定', action: () => settingsScreen(titleScreen) },
       inXR() ? { label: 'VR を終わる', back: true, action: () => renderer.xr.getSession() && renderer.xr.getSession().end() }
@@ -154,6 +155,22 @@ function practiceScreen() {
   show({ kicker: 'PRACTICE · ' + diffName(), title: '練習するステージ',
     items: [...STAGES_3D.map((st, i) => ({ label: `${i + 1}. ${st.name}`, sub: i < n ? st.goal : 'まだ選べません', disabled: i >= n, action: () => startRun('practice', i) })), { label: '戻る', back: true, action: titleScreen }],
     onBack: titleScreen });
+}
+// 記録の一覧（このモードの難易度ごとの通しプレイ・練習の最高点と到達面）
+function recordsScreen(mode, back) {
+  const kinds = [['run', '通しプレイ'], ['practice', '練習']];
+  const modes = mode === '2d' ? [['2d', '']] : [['3d', '通常 3D'], ['vr-step', 'VR 快適'], ['vr-smooth', 'VR スムーズ']];
+  let rows = ''; const plain = [];
+  for (const [m, ml] of modes) for (const id of DIFFICULTY_IDS) {
+    const cells = kinds.map(([k]) => { const key = m.startsWith('vr') ? save.recordKey('vr', id, k, m.slice(3)) : save.recordKey(m, id, k); const r = save.getRecord(key); return r.hi ? `${r.hi.toLocaleString()}<span style="color:#b9a99a;font-size:.8em">（${r.stage} 面）</span>` : '<span style="color:#6f625a">—</span>'; });
+    rows += `<tr><td>${ml ? ml + '・' : ''}${DIFFICULTIES[id].label}</td><td style="text-align:right">${cells[0]}</td><td style="text-align:right">${cells[1]}</td></tr>`;
+    const pr = kinds.map(([k]) => { const key = m.startsWith('vr') ? save.recordKey('vr', id, k, m.slice(3)) : save.recordKey(m, id, k); const r = save.getRecord(key); return r.hi ? r.hi.toLocaleString() : '—'; });
+    plain.push(`${ml}・${DIFFICULTIES[id].label}　通し ${pr[0]}　練習 ${pr[1]}`);
+  }
+  if (inXR()) { show({ kicker: 'RECORDS', title: '記録', text: plain.join('\n'), items: [{ label: '戻る', back: true, action: back }], onBack: back }); return; }
+  show({ kicker: 'RECORDS', title: '記録', wide: true, html: true,
+    text: `<table><tr><td></td><td style="text-align:right;color:#ffc93c">通しプレイ</td><td style="text-align:right;color:#ffc93c">練習</td></tr>${rows}</table>\n記録はこのブラウザの中だけに保存されます（ほかの端末とは共有しません）。`,
+    items: [{ label: '戻る', back: true, action: back }], onBack: back });
 }
 function helpScreen() {
   const vr = inXR();
@@ -635,7 +652,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { if 
 addEventListener('blur', () => { if (mode === 'play' && !inXR()) pause(); });
 
 if (DEBUG) {
-  window.__game = () => g; window.__world = world; window.__renderer = renderer; window.__vr = { vrMenu, hands, ctrlObjs }; window.__look = (y, p = 0) => { yaw = y; pitch = p; };
+  window.__game = () => g; window.__world = world; window.__renderer = renderer; window.__vr = { vrMenu, hands, ctrlObjs }; window.__look = (y, p = 0) => { yaw = y; pitch = p; }; window.__audio = audio;
   addEventListener('keydown', (e) => { if (!g || mode !== 'play') return; if (e.code === 'KeyN') for (const en of g.enemies) en.alive = false; if (e.code === 'KeyI') { g.player.guard = 9999; toast('無敵'); } });
 }
 window.__credit = CREDIT;

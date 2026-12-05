@@ -112,6 +112,7 @@ export class Renderer2D {
     c.restore();
     // 2) 動く背景（モニター・LED・監視カメラ・回転灯・時計）
     for (let f = fTop; f >= fBot; f--) this.drawFloorDynamic(game, f, t);
+    for (let f = fTop; f >= fBot; f--) this.drawZoneBack(game, f);
     for (const car of game.cars) this.drawShaft(game, car, fBot, fTop, th, t);
     c.save(); c.beginPath(); c.rect(0, -1, W, level(st.floors) + FLOOR_H + 1); c.clip();
     for (let f = fTop; f >= fBot; f--) this.drawFloorProps(game, f, th, t);
@@ -126,6 +127,7 @@ export class Renderer2D {
     this.drawFx(dt);
     // 4) 暗がり → 光の筋とほこり（加算）
     for (let f = fTop; f >= fBot; f--) this.drawDark(game, f);
+    for (let f = fTop; f >= fBot; f--) this.drawZoneTint(game, f, t);
     c.save(); c.globalCompositeOperation = 'lighter';
     for (let f = fTop; f >= fBot; f--) this.drawLightVolumes(game, f, t, bt);
     this.drawGlows(game, t);
@@ -576,6 +578,39 @@ export class Renderer2D {
     c.fillStyle = 'rgba(242,194,48,0.85)'; c.fillRect(20.6, top + 0.12, 2.6, 0.03); c.fillStyle = 'rgba(255,255,255,0.75)'; c.fillRect(21.7, top + 0.12, 0.4, 0.03);
   }
 
+  // 区画の色調（停電＝非常灯の赤、警備強化＝警戒の琥珀と青、資料庫＝古紙の緑がかった色）
+  // 区画の壁の目印（人物より奥に描く）。警備強化＝琥珀の警戒ライン
+  drawZoneBack(game, f) {
+    if (!game.stage.floor[f] || game.stage.floor[f].zone !== 'guard') return;
+    const c = this.ctx; const L = level(f);
+    const xa = Math.max(0, this.view.x0 - 0.5), xb = Math.min(W, this.view.x0 + this.view.w + 0.5);
+    if (xb <= xa) return;
+    c.fillStyle = 'rgba(255,170,40,0.28)'; c.fillRect(xa, L + 1.0, xb - xa, 0.035);
+    c.fillStyle = 'rgba(255,170,40,0.14)'; c.fillRect(xa, L + 2.2, xb - xa, 0.025);
+  }
+  drawZoneTint(game, f, t) {
+    const z = game.stage.floor[f] && game.stage.floor[f].zone;
+    if (!z || z === 'plain') return;
+    const c = this.ctx; const L = level(f);
+    const xa = Math.max(0, this.view.x0 - 0.5), xb = Math.min(W, this.view.x0 + this.view.w + 0.5);
+    if (xb <= xa) return;
+    const H = FLOOR_H - 0.12;
+    if (z === 'dark') {
+      const pulse = 0.5 + 0.5 * Math.sin(t * 2.2 + f);
+      c.fillStyle = `rgba(150,10,14,${(0.13 + 0.05 * pulse).toFixed(3)})`; c.fillRect(xa, L, xb - xa, H);
+      // 天井の非常灯（5m おき）と赤い照り
+      for (let x = Math.ceil(xa / 5) * 5 + 2.5; x < xb; x += 5) {
+        const g = c.createRadialGradient(x, L + 2.3, 0.02, x, L + 2.3, 1.5);
+        g.addColorStop(0, `rgba(255,40,30,${(0.35 + 0.3 * pulse).toFixed(3)})`); g.addColorStop(1, 'rgba(255,40,30,0)');
+        c.fillStyle = g; c.fillRect(x - 1.5, L + 0.8, 3, 1.6);
+        c.fillStyle = `rgba(255,${60 + 80 * pulse | 0},50,1)`; c.fillRect(x - 0.12, L + 2.36, 0.24, 0.06);
+      }
+    } else if (z === 'guard') {
+      c.fillStyle = 'rgba(30,60,140,0.10)'; c.fillRect(xa, L, xb - xa, H);
+    } else if (z === 'cover') {
+      c.fillStyle = 'rgba(120,110,40,0.09)'; c.fillRect(xa, L, xb - xa, H);
+    }
+  }
   drawDark(game, f) {
     const c = this.ctx; const L = level(f);
     // 見えている横幅だけ塗る（段は 0.8m ごと）

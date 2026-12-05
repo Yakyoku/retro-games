@@ -302,6 +302,9 @@ games/bio-hshooter/
   `node tools/autoplay.mjs human boss` で道中＋ボスを人並みの反応で（ボスの「1ミス/Xs」はやられて復帰点に戻るまでの秒数）。scratchpad/bdet.mjs はボス戦でやられた瞬間の様子
 - 2026-12-05 11:17 自走 25 回目（光と演出 7→8）: world.drawVrGlow（VR のみ）: 敵弾 形 3・幅 r×10（針 2・光線 3.4）・色 (1.5,0.15,0.8)×0.75、自機の弾 2.4×1.1・(0.2,0.8,1.5)×0.7。
   大画面 app.js: flashV = max(s.flash/20, flashV·exp(−3.2dt))、露出 1.05+0.85·flashV。確認は scratchpad/xrglow.mjs（IWER で inj2.js の弾を置き、drawVrGlow を空にして撮り比べ）
+- 2026-12-05 11:50 自走 26 回目（UI・わかりやすさ 7→8）: 大画面 app.js の CTRL（key / pad / touch）を一時停止画面の #pkeys（dl の 2 列）に hints.dev() で切り替えて出す。一時停止中は #banner を visibility:hidden。
+  VR app.js に hints（localStorage voidbloom:hintsSeenVR、流れは大画面と同じ）、hudP の下段 y=232〜288 に 600 42px の札、最後の 0.6 秒で消える。VR の一時停止に VR_CTRL の 6 行（34px）。
+  確認は scratchpad/xrhint.mjs（IWER で入場 → hints.show('fire') → スティック押し込みで一時停止を撮る）
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

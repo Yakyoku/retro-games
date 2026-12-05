@@ -3,6 +3,7 @@
 import { CREDIT, REFERENCE, TITLE } from './app.js';
 import { WEAPONS, BOSSES, DIFFICULTY } from './config.js';
 import { BOSS_TELL } from './anim.js';
+import { T as TL, getStages } from './stages.js';
 
 const FONT = '"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Serif CJK JP",serif';
 const SANS = '"Hiragino Sans","Yu Gothic UI","Meiryo","Noto Sans JP","Noto Sans CJK JP",system-ui,sans-serif';
@@ -141,11 +142,15 @@ export class UI {
       this.text(ctx, l2, W / 2, H / 2 + 30 * s, 56 * s, C.ink, 'center', FONT, 700);
       ctx.restore();
     };
-    if (g.mode === 'ready') card(`STAGE ${g.stageIndex + 1}${g.loop > 1 ? '（2周目）' : ''}`, g.cp >= 0 ? `${g.def.name}　—　中間地点から` : g.def.name, Math.min(1, g.modeT * 3));
+    if (g.mode === 'ready') { const a = Math.min(1, g.modeT * 3); card(`STAGE ${g.stageIndex + 1}${g.loop > 1 ? '（2周目）' : ''}`, g.cp >= 0 ? `${g.def.name}　—　中間地点から` : g.def.name, a); this.stageMap(ctx, g, W, H, s, a); }
     if (g.mode === 'bossIntro') card('— 守護者 —', BOSSES[g.boss.type].name, Math.min(1, (1.8 - g.modeT) * 3, g.modeT * 3));
     if (g.mode === 'clear') {
       const t = g.tally;
       card('STAGE CLEAR', `残り時間 ${t.time} 秒 × 10 ＝ ${t.bonus} 点`);
+      const st0 = g.stageStats || g.stats, items = [['倒した魔物', `${g.stats.kills - st0.kills} 体`], ['見つけた宝', `${g.stats.treasures - st0.treasures} 個`], ['やられた回数', `${g.stats.deaths - st0.deaths} 回`]];
+      const a2 = Math.max(0, Math.min(1, (-g.modeT - 0.4) * 3)); // modeT は減っていく（結果画面では負の経過） ctx.save(); ctx.globalAlpha = a2;
+      items.forEach(([k, v], i) => { const x = W / 2 + (i - 1) * 300 * s, y = H / 2 + 130 * s; this.panel(ctx, x - 130 * s, y - 34 * s, 260 * s, 68 * s, s); this.text(ctx, k, x, y - 12 * s, 20 * s, C.dim, 'center', SANS, 600); this.text(ctx, v, x, y + 16 * s, 28 * s, i === 2 && v === '0 回' ? C.gold : C.ink, 'center', FONT, 700); });
+      ctx.restore();
     }
     if (g.mode === 'dying' && g.player.cause === 'time') card('', '時間切れ');
   }
@@ -223,6 +228,33 @@ export class UI {
     ctx.restore();
     const L = app.input.labels();
     this.text(ctx, `選ぶ ↑↓　決定 ${L.ok}　値を変える ←→　戻る ${L.back}`, W / 2, (isTitle ? H - 162 * s - (opt.reserveBottom || 0) : y + visH + 30 * s), 20 * s, C.dim, 'center');
+  }
+  // ステージの地図の帯: 6 面の道のり（済んだ面・今の面）と、今の面の地形の影絵（始点・中間地点・溶岩・水・ボスの間）
+  stageMap(ctx, g, W, H, s, a) {
+    const def = g.def; this._maps = this._maps || {};
+    let m = this._maps[def.id];
+    if (!m && typeof document !== 'undefined') {
+      const cv = document.createElement('canvas'); cv.width = def.W; cv.height = def.H; const c = cv.getContext('2d'), img = c.createImageData(def.W, def.H);
+      for (let y = 0; y < def.H; y++) for (let x = 0; x < def.W; x++) { const v = def.tiles[y * def.W + x], o = ((def.H - 1 - y) * def.W + x) * 4; const col = v === TL.SOLID ? [120, 120, 150, 255] : v === TL.PLAT ? [150, 140, 120, 255] : v === TL.LADDER ? [170, 150, 100, 200] : v === TL.LAVA ? [255, 110, 30, 255] : v === TL.WATER ? [60, 150, 220, 255] : null; if (col) img.data.set(col, o); }
+      c.putImageData(img, 0, 0); m = this._maps[def.id] = cv;
+    }
+    ctx.save(); ctx.globalAlpha = a;
+    // 6 面の道のり
+    const n = getStages().length, y0 = H / 2 - 128 * s, gap = 70 * s, x0 = W / 2 - gap * (n - 1) / 2;
+    ctx.strokeStyle = 'rgba(200,190,160,0.5)'; ctx.lineWidth = 3 * s; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + gap * (n - 1), y0); ctx.stroke();
+    for (let i = 0; i < n; i++) { const x = x0 + gap * i, cur = i === g.stageIndex, done = i < g.stageIndex; ctx.fillStyle = cur ? C.gold : done ? 'rgba(230,220,190,0.9)' : 'rgba(40,40,60,0.95)'; ctx.strokeStyle = cur ? '#fff8e0' : 'rgba(200,190,160,0.7)'; ctx.lineWidth = 2 * s; ctx.beginPath(); ctx.arc(x, y0, (cur ? 13 : 9) * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); this.text(ctx, String(i + 1), x, y0 + 1 * s, (cur ? 15 : 12) * s, cur || done ? '#201810' : C.dim, 'center', SANS, 700); }
+    // 今の面の地形の影絵
+    if (m) {
+      const bw = Math.min(W * 0.8, 1100 * s), bh = (def.H > def.W ? 200 : 100) * s, k = Math.min(bw / def.W, bh / def.H), w = def.W * k, h = def.H * k, bx = W / 2 - w / 2, by = H / 2 + 100 * s;
+      ctx.fillStyle = 'rgba(4,6,16,0.72)'; ctx.fillRect(bx - 10 * s, by - 8 * s, w + 20 * s, h + 16 * s);
+      ctx.imageSmoothingEnabled = false; ctx.drawImage(m, bx, by, w, h); ctx.imageSmoothingEnabled = true;
+      const P = (x, y) => [bx + x * k, by + (def.H - y) * k];
+      const mark = (x, y, col, r) => { const [px, py] = P(x, y); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(px, py, r * s, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#0a0a14'; ctx.lineWidth = 1.5 * s; ctx.stroke(); };
+      for (const c of g.cps) mark(c.x, c.y + 1, C.gold, 4);
+      if (def.boss) mark(def.boss.x0 + 12, (def.boss.y0 ?? 3) + 2, '#ff5a4a', 6);
+      const st = g.cp >= 0 && g.cps[g.cp] ? g.cps[g.cp] : def.start; mark(st.x, st.y + 1, '#9fe8ff', 5);
+    }
+    ctx.restore();
   }
   // 魔物図鑑: 右側に名前・出る場所・説明・攻略のこつ（絵は描画側が左側に描く）
   zukan(ctx, app, rect, s) {

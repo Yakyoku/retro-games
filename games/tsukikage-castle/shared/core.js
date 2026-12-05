@@ -31,6 +31,7 @@ export function loadStage(g, index, cpIndex = -1) {
   g.stageIndex = index; g.def = def;
   g.cps = def.checkpoints.filter((c) => !c.easyOnly || g.diff.extraCheckpoints);
   g.cp = cpIndex; g.cpScore = g.score; g.stageStartScore = g.score;
+  if (cpIndex < 0 || !g.stageStats || g.stageStats.index !== index) g.stageStats = { index, ...g.stats }; // ステージ開始時の記録（結果画面の内訳に使う）
   // 倒した敵・拾ったアイテムの記録。チェックポイントを通った時点の写しを残し、死亡で写しへ戻す（得点も同じ時点へ戻る）
   g.collected = new Set(); g.killed = new Set(); g.cpKilled = new Set(); g.cpCollected = new Set();
   g.weapon = 'lance';

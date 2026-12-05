@@ -124,8 +124,18 @@ export function createVrUI(scene, stage, app) {
           const by = rubyDraw(c, text, 90 + sz + 34, ty + 110, W - 180 - sz - 34, 40, 74) - 60;
           ty = Math.max(ty + sz, by) + 18;
         }
-      } else
-      for (const l of lines) ty = rubyDraw(c, l, 90, ty, W - 180, px, lh) + px * 0.25;
+      } else {
+        let px2 = px, lh2 = lh;
+        if (pg.steps) { // 合体までの 3 コマ（こわす ▶ さわる ▶ 合体！）。絵は紹介と同じ shared/cast
+          const sz = 132, gap = 150, x0 = W / 2 - (pg.steps.length * sz + (pg.steps.length - 1) * gap) / 2; px2 = 42; lh2 = px2 * 1.9;
+          pg.steps.forEach(([k, t], i) => { const sx = x0 + i * (sz + gap), im = castImage(k);
+            rr(c, sx, 190, sz, sz, 22); c.fillStyle = '#0d1630'; c.fill(); c.strokeStyle = 'rgba(46,197,255,.35)'; c.lineWidth = 2; c.stroke(); if (im) c.drawImage(im, sx, 190, sz, sz);
+            c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillStyle = '#ffd166'; c.font = FONT(40); c.fillText(t.replace(/\{([^|}]*)\|[^}]*\}/g, '$1'), sx + sz / 2, 190 + sz + 48);
+            if (i) c.fillText('▶', sx - gap / 2, 190 + sz / 2 + 14); });
+          ty = 190 + sz + 48 + 76;
+        }
+        for (const l of lines) ty = rubyDraw(c, l, 90, ty, W - 180, px2, lh2) + px2 * 0.25;
+      }
       c.textAlign = 'center'; c.textBaseline = 'middle'; y = Math.max(760, Math.min(1010, ty + 10));
     } else if (s === 'result') {
       const r = app.result; c.fillStyle = '#e8eefc'; c.font = FONT(90); c.fillText('GAME OVER', W / 2, 130);

@@ -187,3 +187,4 @@ html.aim, html.aim * { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.
 .menu .steps span { font-size: max(13px, calc(var(--u) * 5.4 * var(--ui))); color: var(--gold); font-weight: 700; }
 .menu .steps i { font-style: normal; color: var(--gold); opacity: .8; font-size: max(12px, calc(var(--u) * 5 * var(--ui))); }
 .menu .tip p { text-wrap: pretty; }
+.menu .tip p .ph { display: inline-block; max-width: 100%; }

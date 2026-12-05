@@ -26,7 +26,8 @@ button { font-family: inherit; }
 .lives { display: flex; gap: 4px; }
 .lives i { width: 14px; height: 20px; border-radius: 7px 7px 3px 3px; background: linear-gradient(180deg, #eab995 0 30%, #27385a 30% 100%); box-shadow: inset 0 -3px 0 #19243d; display: block; }
 .icon-btn { pointer-events: auto; width: 40px; height: 36px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255, 255, 255, .06); color: var(--text); font-weight: 900; letter-spacing: -1px; }
-#minimap { position: absolute; right: calc(8px + var(--sar)); top: calc(var(--hud-h) + var(--sat) + 10px); width: 48px; height: 150px; z-index: 4; opacity: .9; pointer-events: none; }
+#minimap { position: absolute; right: calc(8px + var(--sar)); top: calc(var(--hud-h) + var(--sat) + 10px); width: 48px; height: 150px; z-index: 4; opacity: .9; pointer-events: auto; cursor: zoom-in; touch-action: none; transition: width .18s ease, height .18s ease; }
+#minimap.big { width: 96px; opacity: .97; cursor: zoom-out; box-shadow: 0 6px 24px rgba(0,0,0,.5); border-radius: 6px; }
 #minimap[hidden] { display: none; }
 #hint { position: absolute; left: 50%; bottom: calc(18px + var(--sab)); transform: translateX(-50%); z-index: 6; max-width: min(92vw, 720px);
   padding: 10px 16px; border-radius: 12px; background: rgba(10, 14, 26, .88); border: 1px solid rgba(255, 155, 58, .5); font-size: 15px; font-weight: 700; text-align: center; pointer-events: none; }
@@ -165,3 +166,13 @@ body.portrait-touch .t-right { gap: 8px; }
 #combo.hot { border-color: rgba(255, 80, 60, .8); }
 #combo.hot i { background: #ff4a3a; }
 @keyframes combo-in { from { transform: scale(1.25); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* 初回の要点（絵つき） */
+.panel.brief { width: min(720px, 100%); }
+.brief-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+.brief-card { background: rgba(255,255,255,.04); border: 1px solid var(--line); border-radius: 14px; padding: 10px; }
+.brief-card canvas { width: 100%; aspect-ratio: 220 / 130; display: block; border-radius: 10px; margin-bottom: 8px; }
+.brief-card b { display: block; font-size: 15px; margin-bottom: 2px; }
+.brief-card p { margin: 0; color: var(--dim); font-size: 12.5px; line-height: 1.55; }
+@media (max-width: 520px), (max-height: 520px) and (orientation: landscape) { .brief-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; } .brief-card p { font-size: 11px; } }
+@media (max-width: 520px) and (orientation: portrait) { .brief-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

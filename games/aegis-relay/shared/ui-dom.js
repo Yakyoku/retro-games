@@ -142,7 +142,7 @@ export function createDomUI(root, app, opts = {}) {
       head = `<h2>GAME OVER</h2><div class="big">${r.score}</div>
         <div class="hint stats"><span>AREA ${r.area + 1}・LOOP ${r.loop + 1}</span> <span>撃破 ${r.stats.kills}</span> <span>合体 ${r.stats.docks}</span> <span>ラティス ${r.stats.chainsFull}</span> <span>ジェミニ ${r.stats.twinBreaks}</span> <span>シジル ${r.stats.sigils}</span></div>
         <div class="hint">${r.tainted ? 'デバッグ機能を使ったので記録しません' : r.rank === 0 ? '★ ハイスコア更新！' : r.rank > 0 ? `${r.rank + 1} 位に記録しました` : '記録の 10 位までに入りませんでした'}　（${({ easy: 'やさしい（別枠の記録）', assist: '補助: 自動連射', standard: '補助なし' })[r.mode]}）</div>
-        <div class="tip">${opts.portrait ? '<canvas data-c="arc"></canvas>' : '<img src="../shared/cast/arc.png" alt="">'}<div><b>ARC の ひとこと</b><p>${rubyHtml(tipFor(r), esc)}</p></div></div>`;
+        <div class="tip">${opts.portrait ? '<canvas data-c="arc"></canvas>' : '<img src="../shared/cast/arc.png" alt="">'}<div><b>ARC の ひとこと</b><p>${tipFor(r).split(/(?<=[。！、]) ?/).filter(Boolean).map((t) => `<span class="ph">${rubyHtml(t, esc)}</span>`).join(' ')}</p></div></div>`; // 句読点ごとのかたまりで折り返す（「3／列になるよ」のように文の途中で割れない）
     } else if (m.title) head = `<h2>${esc(m.title)}</h2>`;
     const items = m.items.map((it, i) => {
       const v = it.get ? `<span class="v"><span class="arr" data-i="${i}" data-d="-1">◀</span>${esc(it.get())}<span class="arr" data-i="${i}" data-d="1">▶</span></span>` : '';

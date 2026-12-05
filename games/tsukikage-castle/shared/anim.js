@@ -150,3 +150,35 @@ export function knightStretch(p) {
   const land = p.landT > 0 ? p.landT / 0.12 : 0;
   return 1 + kick * 0.16 + up * 0.05 - land * 0.15;
 }
+
+// ボスごとのやられ方（2D・3D 共通）。d=0→1（2.4 秒）。足元を支点にした変形を返す
+// 顔の向きで左右反転した手元の座標で返す（dx は前が正、rot は y 上向きの数学の向きで正＝後ろへ倒れる。y を反転した 2D の canvas では -rot で回す）。sx, sy: 倍率、alpha: 不透明度
+export function bossDeath(type, deadT, time = 0) {
+  const d = Math.min(1, deadT / 2.4), e = (k) => k * k * (3 - 2 * k), sh = Math.sin(time * 50) * 0.08 * (1 - d) * Math.min(1, deadT * 4);
+  const X = { dx: sh, dy: 0, rot: 0, sx: 1, sy: 1, alpha: 1 };
+  if (type === 'gravekeeper') { // 膝から崩れて仰向けに倒れ、墓穴へ沈む
+    const fall = e(Math.min(1, Math.max(0, (deadT - 0.4) / 0.9)));
+    X.rot = fall * 1.35; X.sy = 1 - 0.15 * Math.min(1, deadT / 0.4); X.dy = -Math.max(0, deadT - 1.5) * 0.9; X.alpha = 1 - Math.max(0, deadT - 1.8) / 0.6;
+  } else if (type === 'witch') { // くるくる回りながら落ちる
+    X.rot = deadT * deadT * 4; X.dy = -4.5 * d * d; X.dx = Math.sin(deadT * 6) * 0.5 * d; X.alpha = 1 - d * 0.8;
+  } else if (type === 'riverbeast') { // 揺れながら水へ沈む
+    X.dy = -3.2 * e(d); X.rot = Math.sin(deadT * 7) * 0.12; X.alpha = 1 - Math.max(0, d - 0.6) / 0.4;
+  } else if (type === 'warden') { // 羽ばたきが止まり、きりもみで落ちる
+    X.dy = -5 * Math.max(0, deadT - 0.3) ** 2 * 0.5; X.rot = Math.max(0, deadT - 0.3) * 1.6; X.alpha = 1 - Math.max(0, d - 0.55) / 0.45;
+  } else if (type === 'flameknight') { // 片膝をつき、前へうなだれて燃え尽きる
+    const k = e(Math.min(1, deadT / 0.6)); X.sy = 1 - 0.32 * k; X.rot = -0.3 * k; X.alpha = 1 - Math.max(0, deadT - 1.4) / 1.0;
+  } else if (type === 'lord') { // 浮き上がって震え、渦に吸い込まれて縮む
+    X.dy = 0.8 * e(Math.min(1, deadT / 1.2)); X.dx = Math.sin(time * 70) * 0.12 * Math.min(1, deadT); const s = 1 - e(Math.max(0, (deadT - 1.2) / 1.2)); X.sx = s * (1 + 0.15 * Math.sin(time * 30)); X.sy = s; X.rot = Math.max(0, deadT - 1.2) * 3;
+  } else { X.alpha = 1 - d * 0.85; X.dy = -d * 0.6; X.rot = d * 0.25; }
+  X.alpha = Math.max(0, Math.min(1, X.alpha));
+  return X;
+}
+// ボスのやられで落とす持ち物（2D の破片）: [形, 数, 色]
+export const BOSS_DROPS = {
+  gravekeeper: [['shovel', 1, '#8a7a66'], ['clod', 8, '#5a4632'], ['skull', 1, '#ece4cc']],
+  witch: [['hat', 1, '#3a2456'], ['rag', 5, '#5a3590'], ['gem', 2, '#d8a0ff']],
+  riverbeast: [['drop', 14, '#7ac8ff'], ['scale', 8, '#3c7a6a']],
+  warden: [['feather', 14, '#d8d0e0'], ['feather', 6, '#6a6080']],
+  flameknight: [['sword', 1, '#c8ccd8'], ['plate', 5, '#5a4a4a'], ['gem', 2, '#ff9040']],
+  lord: [['crown', 1, '#e8c060'], ['gem', 6, '#b060ff'], ['rag', 4, '#2a1040']],
+};

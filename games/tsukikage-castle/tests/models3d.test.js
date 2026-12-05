@@ -37,3 +37,19 @@ test('目印のドット絵化（輪郭・月明かり・明るい画素は残�
   assert.ok(px(5, 4)[2] > 74, '上の縁は月明かりで明るい');
   assert.equal(px(0, 0)[3], 0, '離れた所は透明のまま');
 });
+
+test('ボスごとのやられ方（6 体とも違う動き・持ち物の表がそろう）', async () => {
+  const { bossDeath, BOSS_DROPS } = await import('../shared/anim.js');
+  const types = ['gravekeeper', 'witch', 'riverbeast', 'warden', 'flameknight', 'lord'];
+  const sig = new Set();
+  for (const t of types) {
+    const a = bossDeath(t, 1.1, 0), z = bossDeath(t, 2.4, 0);
+    for (const k of ['dx', 'dy', 'rot', 'sx', 'sy', 'alpha']) assert.ok(Number.isFinite(a[k]) && Number.isFinite(z[k]), `${t}.${k}`);
+    assert.ok(z.alpha <= 0.25 || z.sx < 0.2, `${t}: 最後は消える`);
+    sig.add([a.dy, a.rot, a.sy].map((v) => v.toFixed(2)).join(','));
+    assert.ok(BOSS_DROPS[t] && BOSS_DROPS[t].length >= 2, `${t}: 持ち物`);
+  }
+  assert.equal(sig.size, 6, '6 体のやられ方がすべて違う');
+  assert.ok(bossDeath('gravekeeper', 1.4, 0).rot > 1, '墓守は後ろへ倒れる');
+  assert.ok(bossDeath('flameknight', 1.0, 0).sy < 0.75, '炎騎士は膝をつく');
+});

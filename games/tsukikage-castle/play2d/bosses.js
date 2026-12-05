@@ -1,5 +1,6 @@
 // 月影の魔城 — ボス 6 体（作り直し版）。騎士・魔物と同じ描き方: 曲面の塊・3 段の陰影・月光の縁・光る目・状態ごとの表情と構え
 // 座標: 足元中央が原点、y 上、x は向いている方向が +。
+import { bossDeath } from '../shared/anim.js';
 import { lit, limb, finish, glowDot, lite, dark, OUT } from './figures.js';
 
 const TAU = Math.PI * 2;
@@ -19,7 +20,7 @@ function stars(ctx, x, y, time) { for (let i = 0; i < 4; i++) { const a = time *
 
 export function drawBossNew(ctx, b, time) {
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  if (b.st === 'dying') { const d = Math.min(1, b.deadT / 2.4); ctx.globalAlpha = 1 - d * 0.85; ctx.translate(Math.sin(time * 50) * 0.08 * d, -d * 0.6); ctx.rotate(d * 0.25); }
+  if (b.st === 'dying') { const X = bossDeath(b.type, b.deadT, time); ctx.globalAlpha = X.alpha; ctx.translate(X.dx, X.dy); ctx.rotate(-X.rot); ctx.scale(X.sx, X.sy); } // ボスごとのやられ方
   const br = 1 + Math.sin(time * 1.8 + (b.x0 || 0)) * 0.018; ctx.scale(1 / Math.sqrt(br), br); // 呼吸
   ART[b.type](ctx, b, time);
   if (b.hitT > 0 && !b._direct) { ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = `rgba(255,255,255,${(b.hitT / 0.1) * 0.65})`; ctx.fillRect(-5, -3, 10, 10); ctx.globalCompositeOperation = 'source-over'; }

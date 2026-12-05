@@ -205,30 +205,38 @@ class App {
   newGame(stageId, run) {
     const s = this.settings, direct = this.vr && s.vrControl === 'direct';
     const autoGrab = s.autoGrab === 'on' || (s.autoGrab === 'touch' && this.touch.active && !this.vr);
-    const g = new Game({ stageId, difficulty: s.difficulty, control: direct ? 'direct' : 'classic', run, autoGrab, reachMul: s.reach, speedMul: s.speed, pull: s.pull, grabAssist: s.grabAssist, gripMode: s.gripMode });
+    /* 挑戦の途中で設定の難易度を変えても、その挑戦は始めたときの難易度のまま（記録の難易度と中身がずれないように） */
+    const g = new Game({ stageId, difficulty: run?.difficulty ?? s.difficulty, control: direct ? 'direct' : 'classic', run, autoGrab, reachMul: s.reach, speedMul: s.speed, pull: s.pull, grabAssist: s.grabAssist, gripMode: s.gripMode });
     if (g.solver) g.solver.offset.z = 0.42 - this.calib.headZ;
     return g;
   }
   startPractice() { this.run = null; this.beginGame(this.newGame('practice', { score: 0, lives: RULES.lives }), true); }
-  startRun(i) { this.run = new Run({ difficulty: this.settings.difficulty, control: this.controlKind(), startIndex: i }); this.beginGame(this.newGame(this.run.stageId, this.run)); }
+  startRun(i) { if (this.stageLoading) return; this.run = new Run({ difficulty: this.settings.difficulty, control: this.controlKind(), startIndex: i });
+    /* 新しく始めたら、前の挑戦の「続きから」は消す（古い得点・残機が残り続けないように） */
+    if (this.progress.run) { this.progress.run = null; this.store.saveProgress(this.progress); }
+    this.beginGame(this.newGame(this.run.stageId, this.run)); }
   continueRun() {
     const r = this.progress.run; if (!r) return;
-    this.settings.difficulty = r.difficulty;
+    if (this.stageLoading || !BUILDINGS[r.index]) return;
+    this.settings.difficulty = r.difficulty; this.saveSettings(); this.syncSettingsUI();
+    /* 保存してあった得点・残機のまま、その棟をすぐ始める（以前はビル選択へ戻していて、カードを選ぶと 0 点・残機 3 の新しい挑戦になっていた） */
     this.run = new Run({ difficulty: r.difficulty, control: r.control, startIndex: r.index, score: r.score, lives: r.lives });
-    if (this.vr) this.beginGame(this.newGame(this.run.stageId, this.run)); else { this.show('select'); this.toast(`続きから: ${BUILDINGS[r.index].ja}。カードを選んでください`); }
+    this.beginGame(this.newGame(this.run.stageId, this.run));
   }
   /* 棟の組み立てと材質の準備は時間がかかるので、「準備中」を出してから行い、準備が済んでから時計を動かす */
   beginGame(g, practice = false) {
     if (this.vr) return this.beginGameNow(g, practice);
-    if (this.stageLoading) return; this.stageLoading = true;
+    if (this.stageLoading) return; this.stageLoading = true; const tok = this.loadTok = (this.loadTok || 0) + 1;
     const el = $('#stage-load'); el.querySelector('b').textContent = (practice ? '練習壁' : g.def.ja) + ' を準備中…'; el.classList.add('show');
     requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (tok !== this.loadTok) return;   /* 準備中にタイトルへ戻った */
       try { this.beginGameNow(g, practice); this.warmFrames = 4; }
       catch (e) { this.warmFrames = 0; this.stageLoading = false; el.classList.remove('show'); throw e; }
     }));
   }
   beginGameNow(g, practice = false) {
     this.game = g; this.practice = practice; this.attract = null;
+    if (!practice && this.run) this.runAtStart = { run: this.run, score: this.run.score, lives: this.run.lives };
     this.splits = {};
     this.reloadStageVisual();
     this.prevPose = this.capture(); this.curPose = this.capture();
@@ -246,19 +254,23 @@ class App {
   }
   reloadStageVisual() { this.world.setQuality(this.pickQuality(this.vr)); this.world.setStage(this.game || this.attract); if (this.vr) this.attachVRBits(); }
   retryBuilding(fromOver = false) {
+    if (this.stageLoading || !this.game) return;
     const id = this.game.def.id;
     if (this.practice) return this.startPractice();
     if (fromOver || !this.run) this.run = new Run({ difficulty: this.settings.difficulty, control: this.controlKind(), startIndex: BUILDINGS.findIndex((b) => b.id === id) });
+    /* 一時停止からのやり直しは、この棟を始めたときの得点・残機に戻す（以前は得点を持ったまま最初から登れて、同じ高さの得点を何度でも足せた） */
+    else if (this.runAtStart && this.runAtStart.run === this.run) { this.run.score = this.runAtStart.score; this.run.lives = Math.max(this.runAtStart.lives, 1); }
     else { this.run.lives = Math.max(this.run.lives, 1); }
     this.beginGame(this.newGame(id, this.run));
   }
   nextBuilding() {
     if (this.practice || !this.run) return this.show('select');
-    if (this.run.done) { this.audio.music('allclear', { loop: false }); return this.show('final'); }
+    if (this.run.done) { if (this.run.results.length < BUILDINGS.length) return this.show('select'); this.audio.music('allclear', { loop: false }); return this.show('final'); }
     this.beginGame(this.newGame(this.run.stageId, this.run));
   }
   toTop() {
     this.paused = false; this.closeOverlay(); this.game = null; this.audio.stopAmbient();
+    if (this.stageLoading) { this.loadTok = (this.loadTok || 0) + 1; this.stageLoading = false; $('#stage-load').classList.remove('show'); }
     this.attract = new Game({ stageId: 'b1', difficulty: 'beginner' }); this.attractBot = classicBot(this.attract);
     for (let i = 0; i < 60 * 9; i++) this.attract.step({ classic: this.attractBot() });
     this.reloadStageVisual();
@@ -273,6 +285,7 @@ class App {
   }
   resume() {
     if (!this.paused) return;
+    if (!this.vr && this.game && this.game.control === 'direct') { this.paused = false; this.closeOverlay(); this.audio.setPaused(false); return this.retryBuilding(); }   /* VR を抜けたあとの直接操作の棟は、通常 3D の操作で最初から */
     this.paused = false; this.closeOverlay(); this.clock = makeFrameClock(); this.acc = 0;
     this.resumeGuard = 1.2; // 復帰直後の 1.2 秒は、握り直さなくても保持を外さない（直後の落下を防ぐ）
     this.audio.setPaused(false);
@@ -292,7 +305,7 @@ class App {
       this.run.finishBuilding(g);
       /* 最後の棟でも、まずその棟の結果（星・バッジ・ごほうび・区間タイム）を見せてから「全棟制覇」へ進む。
          以前は制覇の画面へ直行していて、4 棟目で取ったバッジや虹のハチマキが一度も表示されなかった。自己ベストの判定は表示を作る前に行う */
-      if (this.run.done) { this.progress.run = null; this.newBest = !!this.store.submitBest(this.run.difficulty, this.run.control, this.run.score); this.fillFinal(); this.store.saveProgress(this.progress); this.fillResult(g, false); $('#btn-next').textContent = '全棟制覇の結果へ ▶'; this.show('result'); }
+      if (this.run.done) { this.progress.run = null; this.newBest = !!this.store.submitBest(this.run.difficulty, this.run.control, this.run.score); this.fillFinal(); this.store.saveProgress(this.progress); this.fillResult(g, false); $('#btn-next').textContent = this.run.results.length < BUILDINGS.length ? 'ビル選択へ' : '全棟制覇の結果へ ▶'; this.show('result'); }
       else { this.progress.run = { index: this.run.index, score: this.run.score, lives: this.run.lives, difficulty: this.run.difficulty, control: this.run.control }; this.store.saveProgress(this.progress); this.fillResult(g, false); this.show('result'); }
     }, 3600);
   }
@@ -311,7 +324,7 @@ class App {
   bandLevel() { const n = this.badgeCount(), all = BUILDINGS.length * 2; return n >= all ? 2 : n >= all / 2 ? 1 : 0; }
   recordGoals(g) {
     const r = this.goalsFor(g), n = r.got.filter(Boolean).length, st = (this.progress.stars = this.progress.stars || {}), prev = st[g.def.id] || { stars: 0, time: null };
-    const isNew = n > prev.stars, faster = prev.time == null || g.time < prev.time;
+    const isNew = n > prev.stars, faster = prev.time == null || Math.round(g.time) < prev.time;
     /* やりこみバッジ: 無傷（落下なし・命中は棟ごとの許容まで）・はやわざ（目標タイムの半分以内）。一度とれば残る。
        命中の許容: 1 棟目 0 回・2 棟目 1 回・3 棟目 2 回・4 棟目 3 回。計測（tools/dodge-sim.mjs の「予告を見て動く操作」16 回ずつ）で、命中 0 回は
        3 棟目 0〜2 回・4 棟目 0 回しか出ず、虹のハチマキ（バッジ 8 個）に事実上届かなかったため、後半の棟ほどゆるめた（同じ計測で 3〜5 回に 1 回届く見込み） */
@@ -638,7 +651,10 @@ class App {
   onXREnd() {
     this.vr = false; this.rayLine.visible = false; this.vrPanel.mesh.visible = false; this.vrCoach.mesh.visible = false;
     this.world.rig.position.set(0, 0, 0); this.world.camera.position.set(0, 2, 4); this.world.resize();
-    if (this.screen === 'play') this.pause('VR を終了しました。通常 3D で続けるか、もう一度 VR を始められます。');
+    /* 直接つかむ操作の途中で VR を抜けると、通常画面では手を動かせない。その棟を通常 3D の操作で最初からやり直せるようにする */
+    const direct = this.game && this.game.control === 'direct';
+    if (this.screen === 'play') this.pause(direct ? 'VR を終了しました。「再開」を押すと、このビルを通常 3D の操作で最初から始めます。' : 'VR を終了しました。通常 3D で続けられます。');
+    else if (this.screen === 'calib') this.show('calib');
     this.audio.resume();
   }
   attachVRBits() {
@@ -727,7 +743,7 @@ class App {
     this.vrBanner = null;
     const s = this.settings, P = this.vrPanel;
     const diff = Object.values(DIFFICULTY).map((d) => ({ id: 'diff:' + d.id, label: d.ja, sel: s.difficulty === d.id }));
-    if (this.paused || this.overlay === 'pause') return P.draw({ title: '一時停止', sub: $('#pause-msg').textContent || '', buttons: [{ id: 'resume', label: '再開' }, { id: 'retry', label: 'このビルを最初から' }, { id: 'vrset', label: '設定' }, { id: 'top', label: 'タイトルへ' }], cols: 2 });
+    if (this.overlay !== 'settings' && (this.paused || this.overlay === 'pause')) return P.draw({ title: '一時停止', sub: $('#pause-msg').textContent || '', buttons: [{ id: 'resume', label: '再開' }, { id: 'retry', label: 'このビルを最初から' }, { id: 'vrset', label: '設定' }, { id: 'top', label: 'タイトルへ' }], cols: 2 });
     if (this.overlay === 'settings') return P.draw({ title: '設定', sub: 'VR の操作と快適さ',
       buttons: [{ id: 'ctl', label: s.vrControl === 'direct' ? '操作: 直接つかむ' : '操作: クラシック', sub: 'スティックで手を動かす方式と切替' }, { id: 'grip', label: s.gripMode === 'hold' ? '保持: 握り続ける' : '保持: 押して切替' },
         { id: 'stance', label: s.stance === 'stand' ? '姿勢: 立って' : '姿勢: 座って' }, { id: 'reach', label: `到達距離 ${s.reach.toFixed(2)}×`, sub: '押すたびに 1.0→1.15→1.3' },

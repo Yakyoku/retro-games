@@ -28,6 +28,7 @@ export function installTouch(app, host) {
   #touch .t-jump { width:var(--u); height:var(--u); right:calc(14px + env(safe-area-inset-right)); bottom:calc(var(--lift) + var(--u) * 0.55 + env(safe-area-inset-bottom)); }
   #touch .t-attack { width:calc(var(--u) * 1.08); height:calc(var(--u) * 1.08); right:calc(14px + var(--u) * 1.18 + env(safe-area-inset-right)); bottom:calc(var(--lift) + env(safe-area-inset-bottom)); }
   #touch .t-pause { width:calc(var(--u) * 0.58); height:calc(var(--u) * 0.58); right:calc(10px + env(safe-area-inset-right)); top:calc(10px + env(safe-area-inset-top)); font:700 calc(var(--u) * 0.2) system-ui; opacity:.75; }
+  #touch.fixed .t-ring { opacity:.7; border-color:rgba(243,200,106,.45); } /* 決まった位置の円はいつも見えるように */
   #touch.lefty .t-zone { left:auto; right:calc(12px + env(safe-area-inset-right)); }
   #touch.lefty .t-zone .t-ring { left:auto; right:calc(var(--u) * 0.0); }
   #touch.lefty .t-jump { right:auto; left:calc(14px + env(safe-area-inset-left)); }
@@ -39,6 +40,7 @@ export function installTouch(app, host) {
   const push = () => app.input.setTouch({ ...state });
   const zone = root.querySelector('.t-zone'), ring = root.querySelector('.t-ring'), knob = root.querySelector('.t-knob');
   let stickId = null, cx = 0, cy = 0;
+  const fixedStick = () => app.save.controls.touchStick === 'fixed'; // 方向の円: 'float'＝触れた所が中心（既定）、'fixed'＝決まった位置
   const show = (on) => { root.classList.toggle('on', on); app.touchVisible = on; };
   const setStick = (dx, dy) => {
     const r = ring.offsetWidth * 0.36, d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / r);
@@ -50,13 +52,15 @@ export function installTouch(app, host) {
   };
   zone.addEventListener('pointerdown', (e) => {
     if (stickId !== null) return; stickId = e.pointerId; zone.setPointerCapture(e.pointerId);
-    const b = zone.getBoundingClientRect(); cx = e.clientX; cy = e.clientY;
+    const b = zone.getBoundingClientRect();
+    if (fixedStick()) { const rb = ring.getBoundingClientRect(); cx = rb.left + rb.width / 2; cy = rb.top + rb.height / 2; zone.classList.add('active'); setStick(e.clientX - cx, e.clientY - cy); app.unlock(); return; } // 決まった位置: 円の中心から指までの向き
+    cx = e.clientX; cy = e.clientY;
     ring.style.left = `${cx - b.left}px`; ring.style.top = `${cy - b.top}px`; ring.style.right = 'auto'; zone.classList.add('active'); setStick(0, 0); app.unlock();
   });
   zone.addEventListener('pointermove', (e) => {
     if (e.pointerId !== stickId) return;
     let dx = e.clientX - cx, dy = e.clientY - cy; const d = Math.hypot(dx, dy);
-    const lim = ring.offsetWidth * 0.6; if (d > lim) { cx += (dx / d) * (d - lim); cy += (dy / d) * (d - lim); dx = e.clientX - cx; dy = e.clientY - cy; } // 指が輪の外へ出たら中心が付いてくる
+    const lim = ring.offsetWidth * 0.6; if (d > lim && !fixedStick()) { cx += (dx / d) * (d - lim); cy += (dy / d) * (d - lim); dx = e.clientX - cx; dy = e.clientY - cy; } // 指が輪の外へ出たら中心が付いてくる
     setStick(dx, dy);
   });
   const endStick = (e) => { if (e.pointerId !== stickId) return; stickId = null; state.left = state.right = state.up = state.down = false; knob.style.transform = ''; zone.classList.remove('active'); ring.style.left = ''; ring.style.top = ''; ring.style.right = ''; push(); };
@@ -72,7 +76,7 @@ export function installTouch(app, host) {
   addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') show(true); }, true);
   addEventListener('keydown', () => show(false)); addEventListener('gamepadconnected', () => show(false));
   // 設定の反映: 左利き（左右入れ替え）・ボタンの大きさ（--ks）・高さ（--kl）
-  const lefty = () => { const c = app.save.controls; root.classList.toggle('lefty', !!c.leftHanded); root.style.setProperty('--ks', String(c.touchScale ?? 1)); root.style.setProperty('--kl', String(c.touchLift ?? 1)); };
+  const lefty = () => { const c = app.save.controls; root.classList.toggle('lefty', !!c.leftHanded); root.classList.toggle('fixed', c.touchStick === 'fixed'); root.style.setProperty('--ks', String(c.touchScale ?? 1)); root.style.setProperty('--kl', String(c.touchLift ?? 1)); };
   lefty();
   return { root, lefty, show, releaseAll, visible: () => root.classList.contains('on') };
 }

@@ -743,11 +743,11 @@ export class Renderer2D {
   drawZukan(ctx) {
     const z = this.app.zukanEntry(), W = this.W, H = this.H;
     ctx.fillStyle = 'rgba(2,2,10,0.55)'; ctx.fillRect(0, 0, W, H);
-    const cx = W * 0.25, base = H * 0.66, size = z.kind === 'boss' ? 4.2 : 2.4;
-    const U = (H * 0.5) / size;
-    const gr = ctx.createRadialGradient(cx, base - U * size * 0.45, 0, cx, base - U * size * 0.45, U * size * 0.9); gr.addColorStop(0, 'rgba(120,140,220,0.35)'); gr.addColorStop(1, 'rgba(120,140,220,0)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, W * 0.5, H);
+    const P = H > W * 1.15, size = z.kind === 'boss' ? 4.2 : 2.4, cx = P ? W * 0.5 : W * 0.25, base = P ? H * 0.72 : H * 0.66; // 縦長の画面は説明の下・メニューの上に大きく
+    const U = (P ? Math.min(H * 0.3, W * 0.8) : H * 0.5) / size;
+    const gr = ctx.createRadialGradient(cx, base - U * size * 0.45, 0, cx, base - U * size * 0.45, U * size * 0.9); gr.addColorStop(0, 'rgba(120,140,220,0.35)'); gr.addColorStop(1, 'rgba(120,140,220,0)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, P ? W : W * 0.5, H);
     ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.beginPath(); ctx.ellipse(cx, base, U * size * 0.32, U * 0.18, 0, 0, TAU); ctx.fill();
-    const px = Math.ceil(W * 0.5), py = Math.ceil(H * 0.8);
+    const px = Math.ceil(P ? W : W * 0.5), py = Math.ceil(H * 0.8);
     if (!this.zkCv || this.zkCv.width !== px || this.zkCv.height !== py) { this.zkCv = document.createElement('canvas'); this.zkCv.width = px; this.zkCv.height = py; }
     const c = this.zkCv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, px, py);
     c.setTransform(U, 0, 0, -U, cx, base - (H - py) * 0 );

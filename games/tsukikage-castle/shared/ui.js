@@ -4,6 +4,7 @@ import { CREDIT, REFERENCE, TITLE } from './app.js';
 import { WEAPONS, BOSSES, DIFFICULTY } from './config.js';
 import { BOSS_TELL } from './anim.js';
 import { T as TL, getStages } from './stages.js';
+import { ACTIONS, keyLabel, padLabel, padStyle } from './input.js';
 
 const FONT = '"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Serif CJK JP",serif';
 const SANS = '"Hiragino Sans","Yu Gothic UI","Meiryo","Noto Sans JP","Noto Sans CJK JP",system-ui,sans-serif';
@@ -22,8 +23,8 @@ export class UI {
     ctx.restore();
   }
   draw(ctx, app, rect, opt = {}) {
-    const s = Math.min(rect.w / 1920, rect.h / 1080);
-    this.s = s; this.rect = rect; this.hits = [];
+    const portrait = rect.h > rect.w * 1.15, s = portrait ? Math.min(rect.w / 1080, rect.h / 1920) : Math.min(rect.w / 1920, rect.h / 1080); // 縦長の画面は 1080×1920 を基準に（横基準だと文字が小さすぎる）
+    this.portrait = portrait; this.s = s; this.rect = rect; this.hits = [];
     ctx.save();
     ctx.translate(rect.x, rect.y);
     ctx.textBaseline = 'middle';
@@ -201,8 +202,15 @@ export class UI {
   menu(ctx, app, rect, s, opt) {
     const mn = app.menu, W = rect.w, H = rect.h;
     const items = mn.items;
-    const lh = 64 * s, infoH = 46 * s;
-    const ih = (it) => (it.art ? it.h * s : it.info ? infoH : lh);
+    const isTitle0 = app.screen === 'title', limT = H - 212 * s - (opt.reserveBottom || 0); // タイトルの項目は「選ぶ↑↓」の案内と音の案内より上に収める
+    const lh = isTitle0 ? Math.max(17 * s, Math.min(64 * s, (limT - H * 0.43 - 28 * s) / mn.items.length)) : 64 * s, infoH = 46 * s;
+    const pw0 = Math.min(W - 40 * s, 1240 * s);
+    ctx.save(); ctx.font = `500 ${22 * s}px ${SANS}`;
+    const infoLines = (it) => { const label = typeof it.label === 'function' ? it.label() : it.label, key = label + '|' + Math.round(pw0); if (it._wk === key) return it._wl; // 説明の行は枠の幅で折り返す（縦長の画面で切れない）
+      const out = []; let cur = ''; for (const ch of label) { if (ctx.measureText(cur + ch).width > pw0 - 80 * s && cur) { out.push(cur); cur = ch.trim() ? ch : ''; } else cur += ch; } if (cur) out.push(cur); it._wk = key; it._wl = out; return out; };
+    for (const it of items) if (it.info && !it.art) infoLines(it);
+    ctx.restore();
+    const ih = (it) => (it.art ? it.h * s * (this.portrait ? (it.art === 'controls' ? 3.6 : it.art === 'keymap' ? 1.8 : 1) : 1) : it.info ? Math.max(infoH, it._wl.length * 30 * s + 16 * s) : lh); // 縦長は図を縦に 3 枚並べる
     const hTotal = items.reduce((a, it) => a + ih(it), 0) + 110 * s;
     const pw = Math.min(W - 40 * s, 1240 * s);
     const isTitle = app.screen === 'title';
@@ -210,7 +218,7 @@ export class UI {
     const x = W / 2 - pw / 2;
     const maxH = (isTitle ? H * 0.43 : H) - 2 * 30 * s;
     ctx.fillStyle = C.panel; ctx.strokeStyle = C.line; ctx.lineWidth = 2 * s;
-    const ph = Math.min(hTotal, isTitle ? H * 0.47 - 60 * s - (opt.reserveBottom || 0) : H - 60 * s);
+    const ph = Math.min(hTotal, isTitle ? Math.max(limT - y, mn.items.length * lh) : H - 60 * s);
     if (!isTitle) { roundRect(ctx, x, y, pw, ph, 18 * s); ctx.fill(); ctx.stroke(); this.text(ctx, mn.title, W / 2, y + 46 * s, 40 * s, C.gold, 'center', FONT, 700); y += 96 * s; }
     else this.panel(ctx, x + 6 * s, y - 14 * s, pw - 12 * s, Math.min(hTotal - 110 * s, ph) + 28 * s, s); // タイトルの項目にも飾り枠（背景の木と重なっても読める）
     void maxH;
@@ -225,8 +233,8 @@ export class UI {
       const h = ih(it);
       const label = typeof it.label === 'function' ? it.label() : it.label;
       if (yy + h > y - 10 * s && yy < y + visH + 10 * s) {
-        if (it.art) this.controlsArt(ctx, x, yy, pw, h, s, app);
-        else if (it.info) { this.text(ctx, label, x + 40 * s, yy + h / 2, 22 * s, C.dim, 'left', SANS, 500, false); }
+        if (it.art === 'keymap') this.keymapArt(ctx, x, yy, pw, h, s, app); else if (it.art === 'padmap') this.padmapArt(ctx, x, yy, pw, h, s, app); else if (it.art) this.controlsArt(ctx, x, yy, pw, h, s, app);
+        else if (it.info) { const L = it._wl || [label]; L.forEach((ln, j) => this.text(ctx, ln, x + 40 * s, yy + h / 2 + (j - (L.length - 1) / 2) * 30 * s, 22 * s, C.dim, 'left', SANS, 500, false)); }
         else {
           const sel = i === mn.sel;
           if (sel) { this.selY = this.selY == null || this.selMenu !== mn ? yy : this.selY + (yy - this.selY) * 0.3; this.selMenu = mn; // 選択の帯は滑って移る
@@ -242,9 +250,49 @@ export class UI {
     const L = app.input.labels();
     this.text(ctx, `選ぶ ↑↓　決定 ${L.ok}　値を変える ←→　戻る ${L.back}`, W / 2, (isTitle ? H - 162 * s - (opt.reserveBottom || 0) : y + visH + 30 * s), 20 * s, C.dim, 'center');
   }
+  // 割り当ての図（キーボード）: 動作ごとに役目の色の札と、今のキーの絵。選んでいる動作を明るく
+  keymapArt(ctx, x, y, pw, h, s, app) {
+    const ACT = { left: '#9fe8ff', right: '#9fe8ff', up: '#a8e8a0', down: '#a8e8a0', jump: C.gold, attack: '#ff8a7a', pause: '#c8c0e8' };
+    const NM = { left: '左', right: '右', up: '上', down: '下', jump: 'ジャンプ', attack: '攻撃', pause: 'ポーズ' };
+    const cur = app.menu && app.menu.items[app.menu.sel] && app.menu.items[app.menu.sel].act0, n = ACTIONS.length, P = this.portrait;
+    const cols = P ? 4 : n, rows = Math.ceil(n / cols), gap = 12 * s, cw = (pw - 80 * s - gap * (cols - 1)) / cols, ch = (h - 16 * s - gap * (rows - 1)) / rows;
+    ACTIONS.forEach((a, i) => {
+      const cx = x + 40 * s + (i % cols) * (cw + gap), cy = y + 8 * s + Math.floor(i / cols) * (ch + gap), on = a === cur, col = ACT[a];
+      ctx.globalAlpha = cur && !on ? 0.55 : 1;
+      ctx.fillStyle = on ? 'rgba(255,255,255,0.10)' : 'rgba(255,255,255,0.04)'; roundRect(ctx, cx, cy, cw, ch, 12 * s); ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = (on ? 3 : 1.5) * s; ctx.stroke();
+      this.text(ctx, NM[a], cx + cw / 2, cy + 24 * s, 20 * s, col, 'center', SANS, 700);
+      const ks = app.input.keys[a] || [], kh = Math.min(46 * s, (ch - 56 * s) / Math.max(1, ks.length) - 6 * s);
+      ks.forEach((k, j) => { const lb = keyLabel(k), kw = Math.min(cw - 16 * s, Math.max(kh * 1.2, lb.length * 15 * s + 18 * s)), kx = cx + cw / 2 - kw / 2, ky = cy + 46 * s + j * (kh + 6 * s);
+        ctx.fillStyle = 'rgba(0,0,0,0.45)'; roundRect(ctx, kx, ky + 3 * s, kw, kh, 7 * s); ctx.fill(); ctx.fillStyle = '#2a2838'; roundRect(ctx, kx, ky, kw, kh, 7 * s); ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = 1.5 * s; ctx.stroke();
+        this.text(ctx, lb, kx + kw / 2, ky + kh / 2, Math.min(kh * 0.5, 19 * s), '#f4eee0', 'center', SANS, 700); });
+      ctx.globalAlpha = 1;
+    });
+  }
+  // 割り当ての図（コントローラー）: 標準配置のボタンの位置に、割り当てた動作の色と名前を付ける
+  padmapArt(ctx, x, y, pw, h, s, app) {
+    const ACT = { jump: C.gold, attack: '#ff8a7a', pause: '#c8c0e8', back: '#9fe8ff' }, NM = { jump: 'ジャンプ', attack: '攻撃', pause: 'ポーズ', back: '戻る' };
+    const cur = app.menu && app.menu.items[app.menu.sel] && app.menu.items[app.menu.sel].act0, style = padStyle(app.input.padId);
+    const gw = Math.min(pw - 120 * s, 520 * s), gh = Math.min(h - 30 * s, gw * 0.42), gx = x + pw / 2 - gw / 2, gy = y + 18 * s;
+    ctx.fillStyle = '#26243a'; ctx.strokeStyle = 'rgba(220,210,190,0.55)'; ctx.lineWidth = 2 * s;
+    ctx.beginPath(); ctx.moveTo(gx + gw * 0.2, gy); ctx.lineTo(gx + gw * 0.8, gy); ctx.quadraticCurveTo(gx + gw, gy, gx + gw * 0.98, gy + gh * 0.6); ctx.quadraticCurveTo(gx + gw * 0.95, gy + gh, gx + gw * 0.8, gy + gh); ctx.quadraticCurveTo(gx + gw * 0.68, gy + gh, gx + gw * 0.62, gy + gh * 0.78); ctx.lineTo(gx + gw * 0.38, gy + gh * 0.78); ctx.quadraticCurveTo(gx + gw * 0.32, gy + gh, gx + gw * 0.2, gy + gh); ctx.quadraticCurveTo(gx + gw * 0.05, gy + gh, gx + gw * 0.02, gy + gh * 0.6); ctx.quadraticCurveTo(gx, gy, gx + gw * 0.2, gy); ctx.closePath(); ctx.fill(); ctx.stroke();
+    const d = gh * 0.1, dx = gx + gw * 0.22, dy = gy + gh * 0.4; ctx.fillStyle = 'rgba(159,232,255,0.8)'; ctx.fillRect(dx - d * 1.5, dy - d * 0.5, d * 3, d); ctx.fillRect(dx - d * 0.5, dy - d * 1.5, d, d * 3);
+    this.text(ctx, '移動（固定）', dx, gy + gh * 0.72, 15 * s, '#9fe8ff', 'center', SANS, 700);
+    const bx = gx + gw * 0.76, by = gy + gh * 0.4, o = gh * 0.17, r = gh * 0.085;
+    const POS = { 0: [bx, by + o], 1: [bx + o, by], 2: [bx - o, by], 3: [bx, by - o], 8: [gx + gw * 0.42, gy + gh * 0.3], 9: [gx + gw * 0.58, gy + gh * 0.3], 4: [gx + gw * 0.2, gy - 4 * s], 5: [gx + gw * 0.8, gy - 4 * s] };
+    const owner = {}; for (const a of Object.keys(NM)) owner[app.input.pad[a]] = a;
+    for (const [i, [px, py]] of Object.entries(POS)) {
+      const a = owner[i], col = a ? ACT[a] : null, on = a && a === cur, small = i >= 4;
+      ctx.globalAlpha = cur && a && !on ? 0.6 : 1;
+      ctx.fillStyle = col || '#3a3848'; ctx.beginPath(); if (small) { roundRect(ctx, px - r * 1.3, py - r * 0.5, r * 2.6, r, r * 0.5); } else ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
+      if (on) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5 * s; ctx.stroke(); }
+      this.text(ctx, padLabel(style, +i), px, py + 1, (small ? r * 0.55 : r * 0.9), col ? '#1a1420' : '#bdb6c8', 'center', SANS, 800);
+      if (a) { const right = px >= bx - 1 && !small, left = +i === 2; this.text(ctx, NM[a], left ? px - r - 8 * s : right ? px + r + 8 * s : px, small ? py - r - 4 * s : (left || right) ? py : py + r + 14 * s, 15 * s, col, left ? 'right' : right ? 'left' : 'center', SANS, 700); }
+      ctx.globalAlpha = 1;
+    }
+  }
   // 操作説明の図: キーボード・コントローラー・タッチの 3 枚。ボタンの絵に役目を添える
   controlsArt(ctx, x, y, pw, h, s, app) {
-    const n = 3, gap = 18 * s, cw = (pw - 80 * s - gap * (n - 1)) / n, ch = h - 12 * s, now = app.t || 0;
+    const n = 3, gap = 18 * s, P = this.portrait, cw = P ? pw - 80 * s : (pw - 80 * s - gap * (n - 1)) / n, ch = P ? (h - 12 * s - gap * (n - 1)) / n : h - 12 * s, now = app.t || 0;
     const ACT = { move: '#9fe8ff', jump: C.gold, atk: '#ff8a7a', pause: '#c8c0e8', climb: '#a8e8a0' };
     const key = (kx, ky, kw, kh, label, col, cap) => {
       ctx.fillStyle = 'rgba(0,0,0,0.45)'; roundRect(ctx, kx, ky + 3 * s, kw, kh, 7 * s); ctx.fill();
@@ -262,7 +310,7 @@ export class UI {
       if (cap) this.text(ctx, cap, bx, by + capDy * (r + 15 * s), 16 * s, col || C.dim, 'center', SANS, 700);
     };
     ['キーボード', 'コントローラー', 'タッチ'].forEach((title, i) => {
-      const cx0 = x + 40 * s + i * (cw + gap), cy0 = y + 6 * s, mx = cx0 + cw / 2;
+      const cx0 = x + 40 * s + (P ? 0 : i * (cw + gap)), cy0 = y + 6 * s + (P ? i * (ch + gap) : 0), mx = cx0 + cw / 2;
       ctx.fillStyle = 'rgba(255,255,255,0.04)'; roundRect(ctx, cx0, cy0, cw, ch, 14 * s); ctx.fill(); ctx.strokeStyle = 'rgba(243,200,106,0.35)'; ctx.lineWidth = 1.5 * s; ctx.stroke();
       this.text(ctx, title, mx, cy0 + 24 * s, 22 * s, C.gold, 'center', FONT, 700);
       const top = cy0 + 50 * s, k = Math.min(cw / 360, (ch - 70 * s) / 190); // 図の倍率（cw・ch は既に画面の倍率込み）
@@ -345,7 +393,7 @@ export class UI {
   // 魔物図鑑: 右側に名前・出る場所・説明・攻略のこつ（絵は描画側が左側に描く）
   zukan(ctx, app, rect, s) {
     const z = app.zukanEntry(), W = rect.w, H = rect.h;
-    const x = W * 0.5, y = 50 * s, w = W * 0.47, h = H * 0.58;
+    const P = this.portrait, x = P ? W * 0.04 : W * 0.5, y = 50 * s, w = P ? W * 0.92 : W * 0.47, h = P ? Math.max(640 * s, H * 0.33) : H * 0.58; // 縦長は上に説明、絵はその下
     this.panel(ctx, x, y, w, h, s);
     const seen = z.seen;
     this.text(ctx, z.kind === 'boss' ? 'ボス' : '魔物', x + 36 * s, y + 46 * s, 22 * s, z.kind === 'boss' ? '#ff9a7a' : C.dim, 'left', SANS, 700);

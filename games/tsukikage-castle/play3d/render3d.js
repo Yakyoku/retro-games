@@ -158,9 +158,9 @@ export class Renderer3D {
   applyClip(obj) { obj.traverse((o) => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) m.clippingPlanes = this.clip; }); }
   disposeGroup(grp) { for (const c of [...grp.children]) { grp.remove(c); c.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); } }
   // 地形の質感: 1 マス 32 ドットのドット絵（石積み／岩肌・上面の草）。拡大しても滲ませない
-  stoneTexture(th, kind) {
+  stoneTexture(th, kind, v = 0) { // v: 模様の種類（同じ素材で 4 通り。地形はマスごとに選んで繰り返しを目立たなくする）
     const N = 32, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d');
-    const r = rng(th.seed + (kind === 'top' ? 3 : 1));
+    const r = rng(th.seed + (kind === 'top' ? 3 : 1) + v * 101);
     const hex = (h) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16));
     const mix = (a, b, t) => `rgb(${a.map((v, k) => Math.round(v + (b[k] - v) * t)).join(',')})`;
     const A = hex(kind === 'top' ? th.top : th.rock[0]), B = hex(th.rock[1]), Wt = [255, 246, 226], K = [8, 6, 12];
@@ -207,9 +207,10 @@ export class Renderer3D {
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestMipmapLinearFilter; t.anisotropy = 4; return t;
   }
   // 岩肌（左半分）と上面（右半分）を 1 枚に並べた質感。地形の区画を 1 回の描画命令で描くため
+  // 上段＝岩肌 4 通り、下段＝上面 4 通り（128×64）
   stoneAtlas(th) {
-    const a = this.stoneTexture(th, 'side').image, b = this.stoneTexture(th, 'top').image, N = a.width;
-    const c = document.createElement('canvas'); c.width = N * 2; c.height = N; const x = c.getContext('2d'); x.drawImage(a, 0, 0); x.drawImage(b, N, 0);
+    const N = 32, c = document.createElement('canvas'); c.width = N * 4; c.height = N * 2; const x = c.getContext('2d');
+    for (let v = 0; v < 4; v++) { x.drawImage(this.stoneTexture(th, 'side', v).image, v * N, 0); x.drawImage(this.stoneTexture(th, 'top', v).image, v * N, N); }
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestMipmapLinearFilter; t.anisotropy = 4; return t;
   }
   buildTerrain(g) {
@@ -240,10 +241,14 @@ export class Renderer3D {
     const Z0 = -1.7, Z1 = 0.9, CW = 24, terrMat = new THREE.MeshStandardMaterial({ map: this.stoneAtlas(th), vertexColors: true, roughness: 0.95 });
     for (let c0 = 0; c0 < W; c0 += CW) {
       const P = [], Nn = [], U = [], C = [];
-      const e = 0.5 / 64; // 半ドット内側から取り、隣の半分の色がにじまないように
-      const quad = (m, p, n, uv) => { const u0 = m === 1 ? 0.5 : 0, sh = m === 2 ? 0.42 : 1; for (const k of [0, 1, 2, 0, 2, 3]) { P.push(...p[k]); Nn.push(...n); U.push(u0 + e + uv[k][0] * (0.5 - 2 * e), e * 2 + uv[k][1] * (1 - 4 * e)); C.push(sh, sh, sh); } };
+      const eu = 0.5 / 128, ev = 0.5 / 64; // 半ドット内側から取り、隣の模様の色がにじまないように
+      let hv = 0, flip = false, tint = 1, deep = 1;
+      // m: 0＝横・手前（岩肌）、1＝上面、2＝下面（岩肌を暗く）。模様の種類・左右反転・明るさの揺らぎはマスごとに決まる（深い所ほど少し暗い）
+      const quad = (m, p, n, uv) => { const u0 = hv * 0.25, v0 = m === 1 ? 0 : 0.5, sh = (m === 2 ? 0.42 : 1) * tint * (m === 1 ? 1 : deep); for (const k of [0, 1, 2, 0, 2, 3]) { P.push(...p[k]); Nn.push(...n); const uu = flip ? 1 - uv[k][0] : uv[k][0]; U.push(u0 + eu + uu * (0.25 - 2 * eu), v0 + ev + uv[k][1] * (0.5 - 2 * ev)); C.push(sh, sh, sh * (0.97 + 0.03 * tint)); } };
       for (const list of [solids, tops]) for (const [x, y] of list) {
         if (x < c0 || x >= c0 + CW) continue;
+        const h = ((x * 73856093) ^ (y * 19349663)) >>> 0; hv = h & 3; flip = !!(h & 4); tint = 0.9 + ((h >> 3) & 7) / 7 * 0.16;
+        let d = 0; while (d < 5 && solidAt(x, y + d + 1)) d++; deep = 1 - d * 0.06;
         quad(0, [[x, y, Z1], [x + 1, y, Z1], [x + 1, y + 1, Z1], [x, y + 1, Z1]], [0, 0, 1], [[0, 0], [1, 0], [1, 1], [0, 1]]);
         if (!solidAt(x, y + 1)) quad(1, [[x, y + 1, Z1], [x + 1, y + 1, Z1], [x + 1, y + 1, Z0], [x, y + 1, Z0]], [0, 1, 0], [[0, 0], [1, 0], [1, 1], [0, 1]]);
         if (!solidAt(x, y - 1)) quad(2, [[x, y, Z0], [x + 1, y, Z0], [x + 1, y, Z1], [x, y, Z1]], [0, -1, 0], [[0, 0], [1, 0], [1, 1], [0, 1]]);

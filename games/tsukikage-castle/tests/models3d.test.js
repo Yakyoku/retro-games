@@ -38,6 +38,33 @@ test('目印のドット絵化（輪郭・月明かり・明るい画素は残�
   assert.equal(px(0, 0)[3], 0, '離れた所は透明のまま');
 });
 
+// 表引きに書き換えた後も、書き換え前と 1 バイトも違わない（書き換え前の出力の指紋と照合）
+test('目印のドット絵化は表引きでも以前と同じ画素を出す（6 テーマ）', async () => {
+  const { pixelize } = await import('../shared/landmarks.js');
+  const { createHash } = await import('node:crypto');
+  const gold = { graveyard: 'bea6450462fb0aca', village: '3d0a1f0b1359e7a9', cave: '32454465bbabfd39', tower: '2ea7cf91c712fbf0', fortress: 'be2e58249231c06b', citadel: '07cf2ef3c132678e' };
+  const w = 240, h = 180;
+  for (const theme of Object.keys(gold)) for (let rep = 0; rep < 2; rep++) { // 2 回目は作り置きの表を使う
+    const d = new Uint8ClampedArray(w * h * 4); let s = 7;
+    const rnd = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const o = (y * w + x) * 4; if (Math.hypot(x - 120, y - 100) < 60 + 20 * Math.sin(x / 9) || rnd() < 0.05) { d[o] = rnd() * 160; d[o + 1] = rnd() * 160; d[o + 2] = rnd() * 160; d[o + 3] = 40 + rnd() * 215; } }
+    const hex = createHash('sha1').update(pixelize({ data: d, width: w, height: h }, theme, 336).data).digest('hex').slice(0, 16);
+    assert.equal(hex, gold[theme], theme);
+  }
+});
+
+// 描き直しを省く目印は、本当に時間で絵が変わらないこと（描く命令の記録を時刻違いで比べる）。動く目印は変わること
+test('動かない目印は描き直さなくてよい（描く命令が時刻によらない）', async () => {
+  const { LANDMARK_DRAW, STILL_LANDMARKS, LANDMARK_KINDS } = await import('../shared/landmarks.js');
+  const record = (kind, t) => { const log = []; const grad = { addColorStop: (...a) => log.push(['stop', ...a]) };
+    const ctx = new Proxy({}, { get: (o, k) => k in o ? o[k] : (...a) => { log.push([k, ...a]); return grad; }, set: (o, k, v) => { log.push(['=' + String(k), v]); return true; } });
+    LANDMARK_DRAW[kind](ctx, t, '#123', 'rgba(1,2,3,0.3)'); return JSON.stringify(log); };
+  for (const kind of LANDMARK_KINDS) {
+    const same = [0.3, 1.7, 5.2, 11.9].every((t) => record(kind, t) === record(kind, 0.01));
+    assert.equal(same, STILL_LANDMARKS.has(kind), kind + (same ? ' は動かないので STILL_LANDMARKS に入れる' : ' は動くので描き直しが要る'));
+  }
+});
+
 test('ボスごとのやられ方（6 体とも違う動き・持ち物の表がそろう）', async () => {
   const { bossDeath, BOSS_DROPS } = await import('../shared/anim.js');
   const types = ['gravekeeper', 'witch', 'riverbeast', 'warden', 'flameknight', 'lord'];
@@ -130,4 +157,17 @@ test('残骸・持ち物の表がすべての敵とボスにある', async () =>
   for (const k of Object.keys(ENEMIES)) assert.ok(ENEMY_DROPS[k], `雑魚 ${k}`);
   for (const k of Object.keys(BOSSES)) assert.ok(BOSS_DROPS[k], `ボス ${k}`);
   for (const D of [...Object.values(ENEMY_DROPS), ...Object.values(BOSS_DROPS)]) for (const [shape, n, col] of D) { assert.ok(SHAPES.includes(shape), shape); assert.ok(n >= 1 && n <= 14); assert.match(col, /^#[0-9a-f]{6}$/); }
+});
+
+// 魔物のドット絵: 多角形の塗りを行ごとの交点数えに書き換えた後も、書き換え前と同じ画素（全種類・6 状態 × 12 コマの指紋）
+test('魔物のドット絵は速く塗っても以前と同じ画素を出す', async () => {
+  const { createHash } = await import('node:crypto');
+  const all = createHash('sha1'), saved = globalThis.document;
+  globalThis.document = { createElement: () => ({ getContext: () => ({ createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }), putImageData: (im) => all.update(im.data) }) }) };
+  try {
+    const ctx = new Proxy({}, { get: () => () => {}, set: () => true });
+    const M = await import('../play2d/pixelenemy.js');
+    for (const k of Object.keys(M.PIXEL_ENEMY)) for (const st of ['walk', 'cast', 'windup', 'smash', 'hop', 'dive']) for (let i = 0; i < 12; i++) M.PIXEL_ENEMY[k](ctx, { st, t: (i % 9) * 0.1, phase: i * 0.37, face: 1, w: 1, h: 1.6, vx: 1, vy: i - 6, dir: 1 }, { walk: i * 0.23, antic: (i % 5) / 4 }, i / 17, (i % 4) / 3);
+    assert.equal(all.digest('hex').slice(0, 16), '1516c5903489a50f');
+  } finally { globalThis.document = saved; }
 });

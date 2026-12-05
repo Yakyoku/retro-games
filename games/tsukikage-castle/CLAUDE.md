@@ -109,9 +109,16 @@
 
 - 2026-12-05 魔城の主の形態ごとの攻撃: 1＝summon/ringWind/boneWind、2＝quakeWind/warpOut/ringWind、3＝hellWind/ringWind/sweepWind/warpOut（core の lord）。予兆の色（anim.js BOSS_TELL）と音（sfx.js BOSS_CUE）は「同じ合図＝同じ色」の試験があるので、新しい溜めを足すときは既存の組から選ぶ。冥府の火柱の安全な輪は eshot の mark に safe: true（当たり判定なし）
 
+- 2026-12-05 縦長の画面: ui.js draw で rect.h > rect.w*1.15 なら s を 1080×1920 基準にし this.portrait を立てる（操作説明は図を縦 3 枚・art の高さ 3.6 倍、図鑑は説明を上に。2D の絵の位置は render.js drawZukan が同じ条件で決める）。説明の行（info）は枠の幅で折り返す。タイトルの項目は limT（下の案内より上）に収まるよう行の高さを詰める
+
 ## 未解決・未確認
 - Quest 3 実機・50 インチ 4K 実機・GPU 付き環境での性能と見え方は未確認（headless は SwiftShader の CPU 描画）
 - 聴感確認・原音比較は未実施
 - 自動操作で全ボスを全武器で倒せることは確認済みだが、人が通しで遊んだ難易度の手応えは未確認
 - 2D の絵は手続き的なベクター描画で、ドット絵のような描き込み密度は無い。プロの制作水準に達しているかは評価していない
 - 3D のキャラクターは簡素な部品の組み合わせ（スキンメッシュではない）
+
+### 2D の描画の重い所（2026-12-05 計測）
+- 区間ごとの実測で、空（drawSky）は 0.1〜0.4ms・量子化 0.1〜0.4ms・UI 0.2ms と軽い。重いのは背景の目印のドット化（shared/landmarks.js の pixelize）とドット絵の魔物（play2d/pixelenemy.js の poly）だった。
+- pixelize は位置だけで決まる係数を `pixTable`（テーマ・大きさ・ox ごとに 1 回）へ。係数は Float64Array（Float32 だと 1 段ずれる画素が出る）。STILL_LANDMARKS の目印は 1 回描いたら描き直さない。
+- poly は行ごとに交点を求めて偶奇で塗る（判定の式は従来と同じ）。両方とも書き換え前の出力の指紋（sha1 先頭 16 桁）をテストで照合しているので、絵を変えたら指紋を更新すること。

@@ -149,13 +149,21 @@ function limb(a, b, r0, r1, back, ramp) {
     put(x, y, IDX[ramp[i]]);
   }
 }
-// 多角形を 1 色で塗る（翼の膜など）
+// 多角形を 1 色で塗る（翼の膜など）。行ごとに辺との交点を 1 回だけ求め、左から数えて偶奇で塗る
+// （画素ごとに全部の辺を調べていた頃と同じ式・同じ判定なので、塗られる画素は 1 つも変わらない）
+const xsBuf = [];
 function poly(pts, col) {
-  const P = pts.map(P2B); const xs = P.map((p) => p[0]), ys = P.map((p) => p[1]);
-  for (let y = Math.floor(Math.min(...ys)); y <= Math.max(...ys); y++) for (let x = Math.floor(Math.min(...xs)); x <= Math.max(...xs); x++) {
-    let inside = false; const px = x + 0.5, py = y + 0.5;
-    for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > py) !== (yj > py) && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) inside = !inside; }
-    if (inside) put(x, y, IDX[col]);
+  const n = pts.length, PX = new Float64Array(n), PY = new Float64Array(n);
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (let i = 0; i < n; i++) { const x = OX + pts[i][0] * PPU, y = OY - pts[i][1] * PPU; PX[i] = x; PY[i] = y; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const c = IDX[col], xs = xsBuf;
+  for (let y = Math.floor(y0); y <= y1; y++) {
+    const py = y + 0.5; xs.length = 0;
+    for (let i = 0, j = n - 1; i < n; j = i++) { const yi = PY[i], yj = PY[j]; if ((yi > py) !== (yj > py)) { const xi = PX[i]; xs.push(((PX[j] - xi) * (py - yi)) / (yj - yi) + xi); } }
+    if (!xs.length) continue;
+    xs.sort((p, q) => p - q);
+    let k = 0; const m = xs.length;
+    for (let x = Math.floor(x0); x <= x1; x++) { const px = x + 0.5; while (k < m && xs[k] <= px) k++; if ((m - k) & 1) put(x, y, c); }
   }
 }
 const rot = (c, p, a) => { const dx = p[0] - c[0], dy = p[1] - c[1], co = Math.cos(a), si = Math.sin(a); return [c[0] + dx * co - dy * si, c[1] + dx * si + dy * co]; };

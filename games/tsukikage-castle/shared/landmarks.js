@@ -240,52 +240,60 @@ function getBoard(key) {
   if (!b) { const cv = document.createElement('canvas'); cv.width = BW; cv.height = BH; b = { cv, c: cv.getContext('2d', { willReadFrequently: true }), tick: -1 }; boards.set(key, b); }
   return b;
 }
+// 位置だけで決まる係数（陰の段・目地・板・ひび・苔・脈）は目印ごとに 1 回だけ表にする。
+// 毎回の描き直しでは「どこが影絵か」と月明かりの縁だけを調べる（1 回 1〜1.7ms → 表引きで数分の 1）
+const tables = new Map();
+function pixTable(theme, w, h, ox) {
+  const key = theme + ':' + w + 'x' + h + ':' + ox; let t = tables.get(key); if (t) return t;
+  const m = MAT[theme] || MAT.tower, N = w * h, K = new Float64Array(N), F = new Uint8Array(N), C = new Uint8ClampedArray(N * 3);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x, wy = (h - y) / PX + BY0, bay = BAYER[(y & 3) * 4 + (x & 3)] / 16, gx = x + ox, n = hash(gx, y);
+    const shade = Math.max(0, Math.min(2, Math.floor((2.6 - wy) / 1.3 + bay)));
+    let k = 1 - shade * 0.16;
+    if (m.brick && m.brick[0]) { const [bw, bh] = m.brick, row = Math.floor(y / bh), off = row & 1 ? bw >> 1 : 0; if (y % bh === 0 || (gx + off) % bw === 0) k *= 0.72; else if (hash(x + ox, y) < 0.06) k *= 1.12; }
+    if (m.plank) { if (gx % m.plank === 0) k *= 0.7; else if (y % 9 === (gx >> 2) % 9 && n < 0.5) k *= 0.85; }
+    if (hash((gx >> 3) * 7, y >> 3) < 0.12 && ((gx - y) & 7) === 0) k *= 0.6;
+    K[i] = k;
+    let f = bay < 0.5 ? 1 : 0;
+    if (m.moss) { if (wy < 1.2 && n < 0.35 - wy * 0.25) f |= 2; if (n < 0.3) f |= 4; for (let j = 0; j < 3; j++) C[i * 3 + j] = m.moss[j] * (0.8 + 0.4 * hash(gx, y + j)); }
+    if (m.vein && hash(gx >> 2, (y + (gx >> 1)) >> 3) < 0.07 && ((gx + y) % 5 === 0)) f |= 8;
+    F[i] = f;
+  }
+  t = { K, F, C, m, dark: new Uint8Array(N) }; tables.set(key, t); return t;
+}
 export function pixelize(img, theme, ox = 0) {
-  const d = img.data, w = img.width, h = img.height, m = MAT[theme] || MAT.tower;
-  const N = w * h, dark = new Uint8Array(N);
-  for (let i = 0; i < N; i++) { const a = d[i * 4 + 3]; if (a < 40) continue; const L = d[i * 4] * 0.3 + d[i * 4 + 1] * 0.55 + d[i * 4 + 2] * 0.15; if (L < 105) dark[i] = 1; }
-  // 各列の影絵の下端（陰の段を付けるため）
-  const out = new Uint8ClampedArray(d);
+  const d = img.data, w = img.width, h = img.height, N = w * h;
+  const { K, F, C, m, dark } = pixTable(theme, w, h, ox), lit = m.lit, vein = m.vein;
+  for (let i = 0, o = 3; i < N; i++, o += 4) { const a = d[o]; dark[i] = a >= 40 && d[o - 3] * 0.3 + d[o - 2] * 0.55 + d[o - 1] * 0.15 < 105 ? 1 : 0; }
+  // その場で書き換える（隣の判定は dark 表だけを見るので、先に書いた画素の影響を受けない）
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const i = y * w + x, o = i * 4;
     if (!dark[i]) {
       // 影絵に接する透明な画素 → 1 ドットの輪郭（暗い縁）
-      if (d[o + 3] < 40 && ((x > 0 && dark[i - 1]) || (x < w - 1 && dark[i + 1]) || (y > 0 && dark[i - w]) || (y < h - 1 && dark[i + w]))) { out[o] = 8; out[o + 1] = 6; out[o + 2] = 14; out[o + 3] = 230; }
+      if (d[o + 3] < 40 && ((x > 0 && dark[i - 1]) || (x < w - 1 && dark[i + 1]) || (y > 0 && dark[i - w]) || (y < h - 1 && dark[i + w]))) { d[o] = 8; d[o + 1] = 6; d[o + 2] = 14; d[o + 3] = 230; }
       continue;
     }
-    let r = d[o], g = d[o + 1], b = d[o + 2];
-    const wy = (h - y) / PX + BY0; // ワールドの高さ（地面 0）
-    const top = y > 0 && !dark[i - w], top2 = y > 1 && !dark[i - 2 * w], left = x > 0 && !dark[i - 1];
-    const bay = BAYER[(y & 3) * 4 + (x & 3)] / 16, n = hash(x + ox, y);
-    // 下ほど暗い（3 段・網点で境目を混ぜる）
-    const shade = Math.max(0, Math.min(2, Math.floor((2.6 - wy) / 1.3 + bay)));
-    let k = 1 - shade * 0.16;
-    // 素材
-    const gx = x + ox;
-    if (m.brick && m.brick[0]) { const [bw, bh] = m.brick, row = Math.floor(y / bh), off = row & 1 ? bw >> 1 : 0; if (y % bh === 0 || (gx + off) % bw === 0) k *= 0.72; else if (n < 0.06) k *= 1.12; }
-    if (m.plank) { if (gx % m.plank === 0) k *= 0.7; else if (y % 9 === (gx >> 2) % 9 && n < 0.5) k *= 0.85; }
-    // ひび（ところどころ斜めに 2〜3 ドット）
-    if (hash((gx >> 3) * 7, y >> 3) < 0.12 && ((gx - y) & 7) === 0) k *= 0.6;
-    r *= k; g *= k; b *= k;
+    const f = F[i];
+    if (f & 8) { d[o] = vein[0]; d[o + 1] = vein[1]; d[o + 2] = vein[2]; d[o + 3] = 255; continue; }
+    const top = y > 0 && !dark[i - w], top2 = y > 1 && !dark[i - 2 * w];
+    if ((f & 2) || (top2 && (f & 4))) { d[o] = C[i * 3]; d[o + 1] = C[i * 3 + 1]; d[o + 2] = C[i * 3 + 2]; d[o + 3] = 255; continue; }
+    const k = K[i]; let r = d[o] * k, g = d[o + 1] * k, b = d[o + 2] * k;
     // 月明かり（上と左の縁）
-    if (top) { r = r * 0.35 + m.lit[0] * 0.65; g = g * 0.35 + m.lit[1] * 0.65; b = b * 0.35 + m.lit[2] * 0.65; }
-    else if (top2 || (left && bay < 0.5)) { r = r * 0.7 + m.lit[0] * 0.3; g = g * 0.7 + m.lit[1] * 0.3; b = b * 0.7 + m.lit[2] * 0.3; }
-    // 苔（地面近くと上の縁にまだら）
-    if (m.moss && ((wy < 1.2 && n < 0.35 - wy * 0.25) || (top2 && n < 0.3))) [r, g, b] = m.moss.map((v, j) => v * (0.8 + 0.4 * hash(gx, y + j)));
-    // 光る脈（溶岩・魔力）
-    if (m.vein && hash(gx >> 2, (y + (gx >> 1)) >> 3) < 0.07 && ((gx + y) % 5 === 0)) [r, g, b] = m.vein;
-    out[o] = r; out[o + 1] = g; out[o + 2] = b; out[o + 3] = 255;
+    if (top) { r = r * 0.35 + lit[0] * 0.65; g = g * 0.35 + lit[1] * 0.65; b = b * 0.35 + lit[2] * 0.65; }
+    else if (top2 || ((f & 1) && x > 0 && !dark[i - 1])) { r = r * 0.7 + lit[0] * 0.3; g = g * 0.7 + lit[1] * 0.3; b = b * 0.7 + lit[2] * 0.3; }
+    d[o] = r; d[o + 1] = g; d[o + 2] = b; d[o + 3] = 255;
   }
-  img.data.set(out);
   return img;
 }
 
 // 目印 1 つ分のドット絵の作業板を（1/15 秒に 1 回だけ）描き直して返す。2D と 3D の両方が使う
 export const LM_BOARD = { PX, BX, BY0, BY1, BW, BH };
+// 動かない目印（時間で絵が変わらない）は 1 回描いたら描き直さない。テストで「時間を変えても描く命令が同じ」を確かめている
+export const STILL_LANDMARKS = new Set(['chapel', 'angel', 'bones']);
 export function landmarkBoard(def, m, time) {
   const b = getBoard(def.id + ':' + m.kind); if (!b) return null;
   const tick = Math.floor(time * 15);
-  if (b.tick !== tick) {
+  if (b.tick !== tick && !(b.tick >= 0 && STILL_LANDMARKS.has(m.kind))) {
     const theme = def.theme, c = b.c; b.tick = tick;
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, BW, BH);
     c.setTransform(PX, 0, 0, -PX, BX * PX, BY1 * PX);
@@ -317,3 +325,4 @@ export function drawLandmarks(r, ctx, g) {
   }
 }
 export const LANDMARK_KINDS = Object.keys(DRAW);
+export const LANDMARK_DRAW = DRAW;

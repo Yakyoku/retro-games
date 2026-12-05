@@ -63,7 +63,10 @@ export class GameAudio {
     // 音が鳴っている区間だけの RMS（短い効果音を曲と比べるため）
     let s2 = 0; for (let i = Math.max(0, first); i <= last; i++) s2 += d[i] * d[i];
     const db = (x) => (x > 0 ? 20 * Math.log10(x) : -120);
-    return { kind, name, seconds: +(d.length / sampleRate).toFixed(2), peakDb: +db(peak).toFixed(1), rmsDb: +db(Math.sqrt(s2 / Math.max(1, sound))).toFixed(1), clipped: clip, leadMs: first < 0 ? null : Math.round(first / sampleRate * 1000) };
+    // 音の高さの目安: 鳴っている区間の 1 秒あたりのゼロ交差数（ノイズ・倍音が多いほど大きい）
+    let zc = 0; for (let i = Math.max(1, first); i <= last; i++) if ((d[i - 1] < 0) !== (d[i] < 0)) zc++;
+    const zcr = sound > 0 ? Math.round(zc / (sound / sampleRate)) : 0;
+    return { zcr, kind, name, seconds: +(d.length / sampleRate).toFixed(2), peakDb: +db(peak).toFixed(1), rmsDb: +db(Math.sqrt(s2 / Math.max(1, sound))).toFixed(1), clipped: clip, leadMs: first < 0 ? null : Math.round(first / sampleRate * 1000) };
   }
   // 測定用: 背景の曲＋頻出音の中で、ある効果音がどれだけ目立つか（その音がある／ない で書き出して差をとる）
   static async renderMix({ song = 'stage', jingle = null, busy = ['barrelBounce', 'crateOut', 'step'], target = 'jump', at = 1.0, sampleRate = 44100 } = {}) {

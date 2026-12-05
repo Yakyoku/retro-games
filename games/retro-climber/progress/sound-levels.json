@@ -1,8 +1,9 @@
 {
- "at": "2026-12-05T03:23:50.952Z",
+ "at": "2026-12-05T06:38:32.238Z",
  "note": "既定の音量（全体 8・曲 7・効果音 9）。raw はリミッター前、Lim はリミッター後。mix は背景（曲＋樽・木箱・足音）の中での目立ち方（その音のエネルギー÷背景、dB）",
  "items": [
   {
+   "zcr": 1188,
    "kind": "music",
    "name": "start",
    "seconds": 2.54,
@@ -14,6 +15,7 @@
    "clippedLim": 0
   },
   {
+   "zcr": 438,
    "kind": "music",
    "name": "stage",
    "seconds": 7.67,
@@ -25,6 +27,7 @@
    "clippedLim": 0
   },
   {
+   "zcr": 672,
    "kind": "music",
    "name": "conveyor",
    "seconds": 7.07,
@@ -36,6 +39,7 @@
    "clippedLim": 0
   },
   {
+   "zcr": 507,
    "kind": "music",
    "name": "lift",
    "seconds": 8.02,
@@ -47,6 +51,7 @@
    "clippedLim": 0
   },
   {
+   "zcr": 564,
    "kind": "music",
    "name": "summit",
    "seconds": 7.36,
@@ -58,6 +63,7 @@
    "clippedLim": 0
   },
   {
+   "zcr": 467,
    "kind": "music",
    "name": "training",
    "seconds": 4.69,
@@ -69,6 +75,7 @@
    "clippedLim": 0
   },
   {
+   "zcr": 771,
    "kind": "music",
    "name": "hammer",
    "seconds": 3.13,
@@ -80,6 +87,7 @@
    "clippedLim": 0
   },
   {
+   "zcr": 1138,
    "kind": "music",
    "name": "miss",
    "seconds": 2.8,
@@ -91,6 +99,7 @@
    "clippedLim": 0
   },
   {
+   "zcr": 1537,
    "kind": "music",
    "name": "clear",
    "seconds": 3.03,
@@ -102,6 +111,7 @@
    "clippedLim": 0
   },
   {
+   "zcr": 1584,
    "kind": "music",
    "name": "rescue",
    "seconds": 8.5,
@@ -113,6 +123,7 @@
    "clippedLim": 0
   },
   {
+   "zcr": 527,
    "kind": "music",
    "name": "gameover",
    "seconds": 4.78,
@@ -124,6 +135,7 @@
    "clippedLim": 0
   },
   {
+   "zcr": 870,
    "kind": "music",
    "name": "title",
    "seconds": 7.4,
@@ -135,6 +147,7 @@
    "clippedLim": 0
   },
   {
+   "zcr": 1318,
    "kind": "sfx",
    "name": "jump",
    "seconds": 0.36,
@@ -146,6 +159,7 @@
    "clippedLim": 0
   },
   {
+   "zcr": 3836,
    "kind": "sfx",
    "name": "land",
    "seconds": 0.26,
@@ -157,6 +171,7 @@
    "clippedLim": 0
   },
   {
+   "zcr": 7385,
    "kind": "sfx",
    "name": "step",
    "seconds": 0.23,
@@ -168,6 +183,7 @@
    "clippedLim": 0
   },
   {
+   "zcr": 2596,
    "kind": "sfx",
    "name": "climb",
    "seconds": 0.23,
@@ -179,6 +195,7 @@
    "clippedLim": 0
   },
   {
+   "zcr": 2556,
    "kind": "sfx",
    "name": "ladderOn",
    "seconds": 0.25,
@@ -190,6 +207,7 @@
    "clippedLim": 0
   },
   {
+   "zcr": 316,
    "kind": "sfx",
    "name": "bonk",
    "seconds": 0.28,
@@ -201,6 +219,7 @@
    "clippedLim": 0
   },
   {
+   "zcr": 3802,
    "kind": "sfx",
    "name": "jumpOver",
    "seconds": 0.38,
@@ -212,6 +231,7 @@
    "clippedLim": 0
   },
   {
+   "zcr": 6819,
    "kind": "sfx",
    "name": "smash",
    "seconds": 0.42,
@@ -223,6 +243,7 @@
    "clippedLim": 0
   },
   {
+   "zcr": 1680,
    "kind": "sfx",
    "name": "hammer",
    "seconds": 0.49,
@@ -234,6 +255,7 @@
    "clippedLim": 0
   },
   {
+   "zcr": 8441,
    "kind": "sfx",
    "name": "swing",
    "seconds": 0.29,
@@ -245,6 +267,7 @@
    "clippedLim": 0
   },
   {
+   "zcr": 365,
    "kind": "sfx",
    "name": "swingDenied",
    "seconds": 0.25,
@@ -256,6 +279,7 @@
    "clippedLim": 0
   },
   {
+   "zcr": 1174,
    "kind": "sfx",
    "name": "hammerEnd",
    "seconds": 0.38,
@@ -267,6 +291,7 @@
    "clippedLim": 0
   },
   {
+   "zcr": 241,
    "kind": "sfx",
    "name": "lift",
    "seconds": 0.52,
@@ -278,6 +303,7 @@
    "clippedLim": 0
   },
   {
+   "zcr": 2852,
    "kind": "sfx",
    "name": "throw",
    "seconds": 0.46,
@@ -289,6 +315,7 @@
    "clippedLim": 0
   },
   {
+   "zcr": 202,
    "kind": "sfx",
    "name": "barrelBounce",
    "seconds": 0.3,
@@ -300,6 +327,7 @@
    "clippedLim": 0
   },
   {
+   "zcr": 413,
    "kind": "sfx",
    "name": "barrelLadder",
    "seconds": 0.3,
@@ -311,6 +339,7 @@
    "clippedLim": 0
   },
   {
+   "zcr": 2755,
    "kind": "sfx",
    "name": "device",
    "seconds": 0.61,
@@ -322,6 +351,7 @@
    "clippedLim": 0
   },
   {
+   "zcr": 264,
    "kind": "sfx",
    "name": "deviceWrong",
    "seconds": 0.5,
@@ -333,6 +363,7 @@
    "clippedLim": 0
   },
   {
+   "zcr": 3227,
    "kind": "sfx",
    "name": "deviceAlready",
    "seconds": 0.24,
@@ -344,6 +375,7 @@
    "clippedLim": 0
   },
   {
+   "zcr": 2317,
    "kind": "sfx",
    "name": "ventWarn",
    "seconds": 0.35,
@@ -355,6 +387,7 @@
    "clippedLim": 0
   },
   {
+   "zcr": 12430,
    "kind": "sfx",
    "name": "steam",
    "seconds": 0.7,
@@ -366,17 +399,19 @@
    "clippedLim": 0
   },
   {
+   "zcr": 752,
    "kind": "sfx",
    "name": "boltHop",
-   "seconds": 0.27,
-   "peakDb": -13.2,
+   "seconds": 0.29,
+   "peakDb": -18.1,
    "rmsDb": -27,
    "clipped": 0,
    "leadMs": 5,
-   "peakLimDb": -19.3,
+   "peakLimDb": -22.8,
    "clippedLim": 0
   },
   {
+   "zcr": 217,
    "kind": "sfx",
    "name": "crateOut",
    "seconds": 0.27,
@@ -388,6 +423,7 @@
    "clippedLim": 0
   },
   {
+   "zcr": 3662,
    "kind": "sfx",
    "name": "crateDrop",
    "seconds": 0.32,
@@ -399,17 +435,19 @@
    "clippedLim": 0
   },
   {
+   "zcr": 4152,
    "kind": "sfx",
    "name": "timeWarn",
    "seconds": 0.27,
-   "peakDb": -11.1,
-   "rmsDb": -23,
+   "peakDb": -12.5,
+   "rmsDb": -23.1,
    "clipped": 0,
    "leadMs": 5,
-   "peakLimDb": -16.3,
+   "peakLimDb": -17.8,
    "clippedLim": 0
   },
   {
+   "zcr": 2232,
    "kind": "sfx",
    "name": "checkpoint",
    "seconds": 0.5,
@@ -421,6 +459,7 @@
    "clippedLim": 0
   },
   {
+   "zcr": 2695,
    "kind": "sfx",
    "name": "crush",
    "seconds": 0.5,
@@ -432,6 +471,7 @@
    "clippedLim": 0
   },
   {
+   "zcr": 2453,
    "kind": "sfx",
    "name": "release",
    "seconds": 0.26,
@@ -443,6 +483,7 @@
    "clippedLim": 0
   },
   {
+   "zcr": 584,
    "kind": "sfx",
    "name": "grabMiss",
    "seconds": 0.24,
@@ -454,6 +495,7 @@
    "clippedLim": 0
   },
   {
+   "zcr": 4281,
    "kind": "sfx",
    "name": "tutorialStep",
    "seconds": 0.4,
@@ -465,6 +507,7 @@
    "clippedLim": 0
   },
   {
+   "zcr": 3432,
    "kind": "sfx",
    "name": "menuMove",
    "seconds": 0.23,
@@ -476,6 +519,7 @@
    "clippedLim": 0
   },
   {
+   "zcr": 2778,
    "kind": "sfx",
    "name": "menuOk",
    "seconds": 0.35,
@@ -487,6 +531,7 @@
    "clippedLim": 0
   },
   {
+   "zcr": 1302,
    "kind": "sfx",
    "name": "menuBack",
    "seconds": 0.29,
@@ -498,6 +543,7 @@
    "clippedLim": 0
   },
   {
+   "zcr": 1856,
    "kind": "sfx",
    "name": "pause",
    "seconds": 0.34,
@@ -543,7 +589,7 @@
   {
    "song": "stage",
    "target": "timeWarn",
-   "ratioDb": 3.1
+   "ratioDb": 3
   },
   {
    "song": "summit",

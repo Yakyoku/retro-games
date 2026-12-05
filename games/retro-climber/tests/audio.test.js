@@ -52,3 +52,14 @@ test('ループの継ぎ目に曲の中より長い無音がなく、単発の�
     else assert.ok(q.tailAfterEnd < 0.01, `${q.name}: 終わりが切れている ${q.tailAfterEnd}`);
   }
 });
+
+test('危険・合図の音どうし（と自分のジャンプ）は高さの目安が 1.2 倍以上離れて聞き分けられる（sound-levels の記録）', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { items } = JSON.parse(readFileSync(new URL('../progress/sound-levels.json', import.meta.url), 'utf8'));
+  const z = (n) => items.find((i) => i.kind === 'sfx' && i.name === n).zcr;
+  const group = ['ventWarn', 'timeWarn', 'boltHop', 'throw', 'steam', 'jump'];
+  for (let i = 0; i < group.length; i++) for (let j = i + 1; j < group.length; j++) {
+    const a = z(group[i]), b = z(group[j]), r = Math.max(a, b) / Math.min(a, b);
+    assert.ok(r >= 1.2, `${group[i]}(${a}) と ${group[j]}(${b}) が近い: ${r.toFixed(2)}`);
+  }
+});

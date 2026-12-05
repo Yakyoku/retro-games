@@ -26,10 +26,10 @@ export const SFX = {
   deviceAlready:{ ch: 'ui', pri: 1, seg: [{ w: 0, f: 880, to: 880, d: 0.04, v: 0.299 }] },
   ventWarn:    { ch: 'enemy', pri: 6, pos: true, danger: true, seg: [{ w: 0, f: 1760, to: 1760, d: 0.05, v: 0.884 }, { w: 0, f: 0, to: 0, d: 0.05, v: 0 }, { w: 0, f: 1760, to: 1760, d: 0.05, v: 0.884 }] },
   steam:       { ch: 'enemy', pri: 5, pos: true, danger: true, seg: [{ w: 4, f: 8000, to: 5000, d: 0.5, v: 0.331 }] },
-  boltHop:     { ch: 'enemy', pri: 3, pos: true, danger: true, seg: [{ w: 1, f: 392, to: 784, d: 0.07, v: 0.311, curve: 'exp' }] },
+  boltHop:     { ch: 'enemy', pri: 3, pos: true, danger: true, seg: [{ w: 3, f: 262, to: 523, d: 0.09, v: 0.169, curve: 'exp' }] },   // 低いばねの音（自分のジャンプと聞き分ける）
   crateOut:    { ch: 'enemy', pri: 2, pos: true, seg: [{ w: 3, f: 130, to: 90, d: 0.07, v: 0.163 }] },
   crateDrop:   { ch: 'enemy', pri: 1, pos: true, seg: [{ w: 4, f: 700, to: 200, d: 0.12, v: 0.47 }] },
-  timeWarn:    { ch: 'ui', pri: 5, seg: [{ w: 2, f: 1047, to: 1047, d: 0.07, v: 0.458 }] },
+  timeWarn:    { ch: 'ui', pri: 5, seg: [{ w: 2, f: 2093, to: 2093, d: 0.07, v: 0.458 }] },
   checkpoint:  { ch: 'hit', pri: 6, seg: [{ w: 1, f: 784, to: 784, d: 0.07, v: 0.527 }, { w: 1, f: 988, to: 988, d: 0.07, v: 0.527 }, { w: 1, f: 1319, to: 1319, d: 0.16, v: 0.527 }] },
   crush:       { ch: 'main', pri: 9, seg: [{ w: 4, f: 400, to: 80, d: 0.3, v: 0.989 }] },
   release:     { ch: 'move', pri: 2, seg: [{ w: 0, f: 1480, to: 990, d: 0.06, v: 0.25 }] },

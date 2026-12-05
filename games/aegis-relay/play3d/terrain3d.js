@@ -290,6 +290,14 @@ export function createTerrain(scrollG, clip, lights, decorMat, jobs, getOpts) {
     if (t && api.initTexture) for (const tx of [t.map, t.normalMap, t.mask]) { api.initTexture(tx); yield; if (my !== gen) { t.map.dispose(); t.normalMap.dispose(); t.mask.dispose(); return; } }
     const old = cur; cur = st; disposeArea(old); if (t) { applyTheme(t, theme); themeName = theme; }
     yield;
+    /* 序盤の見どころ: 最初の島の手前（何もない空が約 7 秒つづく所）に、浮かぶ遺跡のかけらを 3 つ置く（飾りだけ。盤面より低い所を流れる。材質は島の遺跡と同じなので描画プログラムは増えない） */
+    { const g0 = new THREE.Group(); g0.visible = false; g0.userData.isl = { wy0: -40, wy1: 230 }; scrollG.add(g0); st.groups.push(g0);
+      const th = THEMES[theme], r = rng(areaIdx * 613 + 7), D = [], m4 = new THREE.Matrix4(), e3 = new THREE.Euler(), q4 = new THREE.Quaternion(), v3 = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), _k = new THREE.Color();
+      const put = (kind, sc, x, wy, y, ry, rz) => { const rock = part(cyl(7.5 * sc, 1.6 * sc, 9 * sc, 7), { c: _k.set(th.side).multiplyScalar(0.75).getHex(), m: 0.02, r: 0.95 }, { p: [0, -4.5 * sc, 0] }); const geo = merge([ruinParts(kind, sc, r, th), rock]); m4.compose(v3.set(x - 120, y, -wy - HH), q4.setFromEuler(e3.set(0, ry, rz, 'YXZ')), one); geo.applyMatrix4(m4); D.push(geo); };
+      const flip = areaIdx % 2 ? -1 : 1, X = (x) => 120 + (x - 120) * flip;
+      put('ring', 2.8, X(172), 30, -34, 0.3, 0.06 * flip); put('arch', 4.0, X(50), 108, -46, 0.5 * flip, -0.08 * flip); put('pillar', 3.0, X(198), 162, -40, -0.4 * flip, 0.1 * flip);
+      const dm = new THREE.Mesh(merge(D), decorMat); dm.frustumCulled = false; g0.add(dm); g0.userData.ready = true; }
+    yield;
     const order = def.islands.map((isl, i) => i).sort((a, b) => Math.abs(def.islands[a].wy0 - st.near) - Math.abs(def.islands[b].wy0 - st.near)); // 近い島から
     for (const i of order) {
       const g = new THREE.Group(); g.visible = false; g.userData.isl = def.islands[i]; scrollG.add(g); st.groups.push(g);

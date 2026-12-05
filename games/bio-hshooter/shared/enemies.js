@@ -183,7 +183,8 @@ export const ENEMY = {
       const want = c > 100 ? 1 : 0;
       e.open += (want - e.open) * 0.15;
       e.armored = e.open < 0.6;
-      if (c === 112 && fireOK(s, e)) for (let k = -2; k <= 2; k++) aim(s, e, 6.8, k * 0.22, 'orb', -0.8, 0);
+      // 自走 76: 去るとき（e.t ≥ 900）は撃たない。自機の頭上を左へ抜けながら後ろから扇を撒き、第 2 面 194 付近のミスの山になっていた
+      if (c === 112 && e.t < 900 && fireOK(s, e)) for (let k = -2; k <= 2; k++) aim(s, e, 6.8, k * 0.22, 'orb', -0.8, 0);
     },
   },
   // シスル: 漂う機雷。撃つか時間切れで針を輪に撒く

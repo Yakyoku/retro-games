@@ -287,7 +287,9 @@ export function createBackdrop(R) {
 
   // ── 盤面の外（HUD の後ろ）: 暗い計器風の下地。HUD の邪魔をしない薄さにとどめる ──
   let margin = null;
-  function bakeMargin(lay, Wp, Hp, S) {
+  function bakeMargin(lay, Wp, Hp, S, soft) {
+    // 自動画質が解像度を変えただけのとき（soft）は、焼いてある下地を伸縮して使う（全画素の焼き直しは 1 フレームでは終わらない）
+    if (soft && margin && Wp <= margin.bw * 1.02 && Math.abs(Wp / Hp - margin.bw / margin.bh) < 0.01) { margin.ms = margin.width / Wp; return; }
     freeCanvas(margin);
     const ms = Wp * Hp > 2600000 ? 0.5 : 1, w = Math.ceil(Wp * ms), h = Math.ceil(Hp * ms);
     const cv = margin = makeCanvas(w, h), c = cv.getContext('2d'), img = c.createImageData(w, h), d = img.data;
@@ -315,7 +317,7 @@ export function createBackdrop(R) {
       for (let k = 0; k < 4; k++) { c.strokeStyle = `rgba(120,190,255,${0.05 - k * 0.008})`; c.lineWidth = lw * (k === 0 ? 2 : 1); c.beginPath(); c.arc(ax, ay, (60 + k * 34) * u, 0, TAU); c.stroke(); }
       c.strokeStyle = 'rgba(120,190,255,.07)'; c.beginPath(); for (let k = 0; k < 36; k++) { const a = (k / 36) * TAU, r0 = 162 * u, r1 = (k % 3 ? 166 : 172) * u; c.moveTo(ax + Math.cos(a) * r0, ay + Math.sin(a) * r0); c.lineTo(ax + Math.cos(a) * r1, ay + Math.sin(a) * r1); } c.stroke();
     }
-    margin.ms = ms;
+    margin.ms = ms; margin.bw = Wp; margin.bh = Hp;
   }
   // 盤面の外を描き直す（数フレームに 1 回で足りる）。ゆっくり動く線と、盤面の縁の線
   function drawMargin(c, lay, Wp, Hp, S, time) {

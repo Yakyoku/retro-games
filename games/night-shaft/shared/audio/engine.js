@@ -4,7 +4,7 @@
 // 効果音: sfx2.js で開始時に描く（短いので速い）。残響（畳み込み）へのセンド、左右の定位、別の階の音はこもらせる。
 // 環境音: ステージごとのループ（空調・遠くの車・機械の電子音・雨と遠雷）。
 // 系統: マスター → リミッター → { BGM, 効果音（＋残響・環境音）, 補助音 }。BGM には距離減衰・ドップラーをかけない。
-import { SFX2, carHum2, ambience } from './sfx2.js';
+import { SFX2, carHum2, ambience, SFX_VARIANTS, renderVariant } from './sfx2.js';
 import { SR } from './synth2.js';
 import { applyLevel } from './levels.js';
 
@@ -47,6 +47,8 @@ export class AudioEngine {
     const music = this.loadMusic(); // 曲の取得・デコードは並行して始める
     const rest = Object.keys(SFX2).filter((n) => !FIRST_SFX.includes(n));
     for (const n of rest) { this.buffers['sfx:' + n] = this.toBuffer(applyLevel(n, SFX2[n](), SR)); await idle(); }
+    // 変化（2〜3 種）。主要な音だけ。準備できるまでは 1 種目を使う
+    for (const [n, k] of Object.entries(SFX_VARIANTS)) for (let v = 1; v < k; v++) { this.buffers[`sfx:${n}~${v}`] = this.toBuffer(applyLevel(n, renderVariant(n, v), SR)); await idle(); }
     this.buffers['sfx:hum'] = this.toBuffer(carHum2());
     for (const k of ['office', 'lab', 'rain', 'night']) { this.buffers['amb:' + k] = this.toBuffer(ambience(k)); await idle(); }
     this.renderMs = performance.now() - t0;
@@ -56,7 +58,7 @@ export class AudioEngine {
 
   async loadMusic() {
     try { this.manifest = await (await fetch(this.base + 'manifest.json')).json(); } catch (e) { this.loadError = String(e); return; }
-    const order = ['title', 'start', this.stageSong, 'doc', 'miss', 'clear', 'stage1', 'stage2', 'stage3', 'gameover', 'allclear'];
+    const order = ['title', 'start', this.stageSong, 'doc', 'miss', 'boss', 'clear', 'stage1', 'stage2', 'stage3', 'gameover', 'allclear'];
     const seen = new Set();
     for (const name of order) {
       if (seen.has(name) || !this.manifest[name]) continue; seen.add(name);
@@ -73,7 +75,7 @@ export class AudioEngine {
     try {
       const main = await get(m.file);
       const hot = m.hot ? await get(m.hot) : null;
-      this.music[name] = { ...m, main, hot };
+      this.music[name] = { ...m, main, hot, noUrgent: name === 'boss' };
     } catch (e) { this.loadError = String(e); }
     return this.music[name];
   }
@@ -120,9 +122,10 @@ export class AudioEngine {
       return { src, g };
     };
     const main = start(m.main, 1);
-    if (this.urgent && m.loop) main.src.playbackRate.value = URGENT_RATE;
+    const ur = this.urgent && m.loop && !m.noUrgent; // 隊長戦の曲は元から速いので上げない
+    if (ur) main.src.playbackRate.value = URGENT_RATE;
     const hot = m.hot ? start(m.hot, this.intensity) : null;
-    if (hot && this.urgent && m.loop) hot.src.playbackRate.value = URGENT_RATE;
+    if (hot && ur) hot.src.playbackRate.value = URGENT_RATE;
     this.bgm = { name, main, hot, startedAt: when - offset, loopLen };
     this.log('bgm:' + name);
   }
@@ -140,7 +143,7 @@ export class AudioEngine {
   // 脱出モード（全書類を回収した後）: 曲を半音上げて速め、緊張の層を常に半分以上鳴らす
   setUrgent(on) {
     on = !!on; if (this.urgent === on) return; this.urgent = on;
-    if (this.ctx && this.bgm) { const t = this.ctx.currentTime; for (const x of [this.bgm.main, this.bgm.hot]) if (x && x.src.loop) x.src.playbackRate.setTargetAtTime(on ? URGENT_RATE : 1, t, 0.25); }
+    if (this.ctx && this.bgm) { const t = this.ctx.currentTime; for (const x of [this.bgm.main, this.bgm.hot]) if (x && x.src.loop && this.bgm.name !== 'boss') x.src.playbackRate.setTargetAtTime(on ? URGENT_RATE : 1, t, 0.25); }
     this.setIntensity(this.intensity);
     this.log('urgent:' + on);
   }
@@ -183,8 +186,15 @@ export class AudioEngine {
   // muffle: 0..1（別の階の音はこもらせる）、verb: 残響へのセンド量
   sfx(name, { gain = 1, pan = 0, max = 3, ui = false, muffle = 0, verb = 0.35, delay = 0, rate = 1 } = {}) {
     if (!this.ctx || !this.ready) return;
-    const buf = this.buffers['sfx:' + name];
+    let buf = this.buffers['sfx:' + name];
     if (!buf) return;
+    const nv = SFX_VARIANTS[name];
+    if (nv) { // 直前と違う種類を選ぶ
+      const last = (this.lastVar ||= {})[name] ?? 0;
+      let v = Math.floor(Math.random() * (nv - 1)); if (v >= last) v++;
+      const b2 = v ? this.buffers[`sfx:${name}~${v}`] : buf;
+      if (b2) { buf = b2; this.lastVar[name] = v; }
+    }
     const list = (this.voices[name] ||= []);
     while (list.length >= max) { const old = list.shift(); try { old.stop(); } catch { /* */ } }
     const src = this.ctx.createBufferSource(); src.buffer = buf; src.playbackRate.value = rate;
@@ -262,12 +272,12 @@ export function playGameEvents(audio, game, events, { panOf = () => 0 } = {}) {
       case 'bulletCover': audio.sfx('bulletCover', { pan, max: 2 }); break;
       case 'needDocs': audio.sfx('needDocs', { max: 1 }); break;
       case 'needBoss': audio.sfx('needDocs', { max: 1 }); break;
-      case 'boss': audio.sfx('bossAlarm', { max: 1 }); audio.setIntensity(1); break;
+      case 'boss': audio.sfx('bossAlarm', { max: 1 }); audio.setIntensity(1); audio.playBgm('boss'); break;
       case 'bossHit': audio.sfx('bossHit', { pan, max: 2 }); break;
-      case 'bossDown': audio.sfx('lightCrash', { pan, gain: 0.7, delay: 0.05 }); audio.sfx('combo', { gain: 0.5, delay: 0.15, rate: 0.75 }); break;
+      case 'bossDown': audio.playBgm('stage'); audio.sfx('lightCrash', { pan, gain: 0.7, delay: 0.05 }); audio.sfx('combo', { gain: 0.5, delay: 0.15, rate: 0.75 }); break;
       case 'dodge': audio.sfx('dodge', { max: 1 }); break;
       case 'miss': audio.setHum(false); audio.playJingle('miss'); if (ev.cause === 'crush') audio.sfx('crush'); break;
-      case 'respawn': audio.playBgm('stage'); break;
+      case 'respawn': audio.playBgm(game.boss && game.boss.alive ? 'boss' : 'stage'); break;
       case 'clear': audio.setUrgent(false); audio.setHum(false); audio.setIntensity(0); audio.playJingle('clear'); break;
       case 'gameover': audio.setUrgent(false); audio.setHum(false); audio.setIntensity(0); audio.playJingle('gameover'); break;
       default: break;

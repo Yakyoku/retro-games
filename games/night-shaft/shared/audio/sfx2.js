@@ -1,9 +1,15 @@
 // 効果音 v2（重ねて作る。ステレオ）。銃声 = 撃鉄のクリック＋破裂の胴鳴り＋低い衝撃＋スライドの金属音＋残響の尾、のように層で組む。
 import { SR, SVF, noiseGen, rng, buf } from './synth2.js';
 const TAU = Math.PI * 2;
+// 変化（バリエーション）: 同じ作り方のまま、音程・明るさ・減衰・雑音の種を少しずらして 2〜3 種を作る（連打しても同じ音に聞こえない）
+let VJ = null;
+const VJ_TABLE = [null, { pitch: 0.93, bright: 1.12, dec: 1.12, seed: 17 }, { pitch: 1.07, bright: 0.88, dec: 0.9, seed: 41 }];
+export const SFX_VARIANTS = { shot: 3, eshot: 3, hit: 3, kick: 2, bodyfall: 3, bossHit: 3, lightHit: 2, lightCrash: 2, bulletCover: 2, land: 2 };
+export function renderVariant(name, v) { VJ = VJ_TABLE[v] || null; try { return SFX2[name](); } finally { VJ = null; } }
 
 // 層の部品
 function noise(L, R, at, len, { fc = 2000, res = 0.3, mode = 'bp', decay = 0.05, gain = 0.5, sweepTo = null, pan = 0, attack = 0.0005, seed = 1 } = {}) {
+  if (VJ) { fc *= VJ.bright; if (sweepTo) sweepTo *= VJ.bright; decay *= VJ.dec; seed += VJ.seed; }
   const s0 = Math.floor(at * SR), n = Math.floor(len * SR); const f = new SVF(); const nz = noiseGen(seed + s0);
   for (let k = 0; k < n && s0 + k < L.length; k++) {
     const t = k / SR; if ((k & 15) === 0) f.set(sweepTo ? fc * Math.pow(sweepTo / fc, t / len) : fc, res);
@@ -13,6 +19,7 @@ function noise(L, R, at, len, { fc = 2000, res = 0.3, mode = 'bp', decay = 0.05,
   }
 }
 function tone(L, R, at, len, { f0 = 440, f1 = null, type = 'sine', decay = 0.1, gain = 0.4, pan = 0, attack = 0.001, curve = 1, fmRatio = 0, fmIndex = 0 } = {}) {
+  if (VJ) { f0 *= VJ.pitch; if (f1) f1 *= VJ.pitch; decay *= VJ.dec; }
   const s0 = Math.floor(at * SR), n = Math.floor(len * SR); let ph = 0, mph = 0;
   for (let k = 0; k < n && s0 + k < L.length; k++) {
     const t = k / SR; const u = k / n;
@@ -27,8 +34,11 @@ function tone(L, R, at, len, { f0 = 440, f1 = null, type = 'sine', decay = 0.1, 
   }
 }
 function metal(L, R, at, len, { base = 2400, n = 5, decay = 0.08, gain = 0.15, seed = 3 } = {}) { // 金属の響き（不協和な正弦の束）
+  if (VJ) { base *= VJ.bright; seed += VJ.seed; }
+  const v0 = VJ; VJ = null; // 中の tone には二重に掛けない
   const r = rng(seed);
-  for (let i = 0; i < n; i++) tone(L, R, at + r() * 0.004, len, { f0: base * (1 + r() * 1.7), decay: decay * (0.5 + r()), gain: gain / n * 2, pan: (r() - 0.5) * 0.6 });
+  for (let i = 0; i < n; i++) tone(L, R, at + r() * 0.004, len, { f0: base * (1 + r() * 1.7), decay: decay * (0.5 + r()) * (v0 ? v0.dec : 1), gain: gain / n * 2, pan: (r() - 0.5) * 0.6 });
+  VJ = v0;
 }
 function finish(LR, gain = 1) { // 簡単な残響の尾（短い多重反射）と正規化
   const [L, R] = LR; const taps = [[0.011, 0.35, 0.3], [0.019, 0.28, -0.3], [0.031, 0.2, 0.2], [0.047, 0.14, -0.2], [0.071, 0.09, 0.1]];

@@ -25,6 +25,8 @@ const ngon = (n, r, a0 = 0) => { const p = []; for (let i = 0; i < n; i++) { con
 const rect = (w, d) => [-w / 2, -d / 2, w / 2, -d / 2, w / 2, d / 2, -w / 2, d / 2];
 // 輪の一部（扇形の板）。r0..r1、角度 a0..a1
 function arcPts(r0, r1, a0, a1, n = 6) { const p = []; for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * (i / n); p.push(Math.cos(a) * r1, Math.sin(a) * r1); } for (let i = n; i >= 0; i--) { const a = a0 + (a1 - a0) * (i / n); p.push(Math.cos(a) * r0, Math.sin(a) * r0); } return p; }
+// 顔: 上から見える位置に白目と黒目（少し前寄り）。2D 版の顔つきに合わせる。list = [[x, y, z, r], ...]
+const EYES = (arr, list) => { for (const [x, y, z, r] of list) { arr.push(P(sphere(r, 12, 8), { c: 0xffffff, e: 0.55 }, { p: [x, y, z], s: [1, 0.62, 1] })); arr.push(P(sphere(r * 0.56, 10, 8), { c: 0x120818, m: 0.1, r: 0.3 }, { p: [x, y + r * 0.36, z + r * 0.28], s: [1, 0.6, 1] })); arr.push(P(sphere(r * 0.16, 6, 4), { c: 0xffffff, e: 2 }, { p: [x - r * 0.2, y + r * 0.62, z + r * 0.1] })); } };
 const both = (fn) => [fn(1), fn(-1)].flat();
 
 // ───────── 自機 ─────────
@@ -75,9 +77,10 @@ export function playerGeos() {
 // ───────── 支援機 ARC ─────────
 export function partnerGeos() {
   const b = [];
-  b.push(P(ico(2.5, 1), { c: 0xfff0b0, e: 3.5, f: 4 }));
+  b.push(P(ico(2.5, 1), { c: 0xffe9a0, e: 1.1, f: 4 })); // 目が光に埋もれないよう、核の光は弱め
   b.push(P(octa(3.5), { c: C.gold, m: 0.9, r: 0.2 }, { s: [1, 0.55, 1], r: [0, PI / 4, 0] }));
   for (const s of [1, -1]) b.push(P(slab([3.2, -1.2, 9.6, 2.4, 10.6, 6.4, 5.2, 4.2, 3.2, 3.2].map((v, i) => (i % 2 ? v : v * s)), 0.9, 0.3), { c: C.gold, m: 0.9, r: 0.25, f: 1 }));
+  EYES(b, [[-1.6, 2.5, 1.2, 1.7], [1.6, 2.5, 1.2, 1.7]]);
   const mk = (R, n) => { const q = [P(torus(R, 0.42, 8, 36), { c: C.goldD, m: 0.9, r: 0.3 })]; for (let i = 0; i < n; i++) { const a = (i / n) * TAU; q.push(P(sphere(0.75, 8, 6), { c: 0xfff0b0, e: 4 }, { p: [Math.cos(a) * R, 0, Math.sin(a) * R] })); } return merge(q); };
   return { body: merge(b), ring1: mk(6.4, 4), ring2: mk(4.9, 2) };
 }
@@ -95,6 +98,7 @@ export function airKinds() {
     b.push(P(cylZ(1.0, 1.25, 2, 10), d, { p: [0, 0, -8] }));
     b.push(P(cylZ(0.8, 0.8, 0.4, 10), { c: 0xffb070, e: 5 }, { p: [0, 0, -9.1] }));
     for (const s of [1, -1]) { b.push(P(slab([0, -4, 2.6, -7.4, 2.6, -8.4, 0, -7.6], 0.35, 0.12), d, { p: [s * 5.6, 0.2, 0], r: [0, 0, s * (PI / 2 - 0.3)] })); b.push(P(box(0.3, 0.3, 5.5), { c: C.red, e: 1.6 }, { p: [s * 4.6, 0.0, -0.4], r: [0, s * 0.59, 0] })); }
+    EYES(b, [[-1.25, 1.9, 3.0, 1.2], [1.25, 1.9, 3.0, 1.2]]);
     K.scout = { parts: [merge(b)], cap: 20, pose(k) { k.part(0); } };
   }
   { // ウィーバー: 三枚羽のドローン
@@ -108,6 +112,7 @@ export function airKinds() {
       r.push(P(slab([-1.0, 3.6, 0.9, 3.4, 2.2, 7.6, 1.2, 9.6, -0.9, 8.4], 0.7, 0.28), o, { r: [0.12, a, 0] }));
       r.push(P(slab([1.0, 4.2, 2.3, 7.6, 1.3, 9.4, 1.3, 7.4], 0.5, 0.1), { c: C.mint, e: 2.2 }, { p: [0, 0.2, 0], r: [0.12, a, 0] })); }
     r.push(P(torus(3.0, 0.3, 6, 24), { c: C.mint, e: 1.2 }, { p: [0, 0.9, 0] }));
+    EYES(h, [[0, 1.9, 0.2, 2.0]]);
     K.weaver = { parts: [merge(h), merge(r)], cap: 20, pose(k, e, st) { k.part(0); k.part(1, 0, 0.2, 0, 0, st.spin * 1.0, 0); } };
   }
   { // スライサー: 回転刃の円盤
@@ -121,6 +126,7 @@ export function airKinds() {
     h.push(P(lathe([[0, -1.3], [2.4, -0.9], [3.2, 0], [2.8, 0.9], [1.6, 1.5], [0, 1.7]], 18), d));
     h.push(P(sphere(1.25, 10, 8), { c: C.amber, e: 4, f: 4 }, { p: [0, 1.3, 0.8], s: [1, 0.6, 1.2] }));
     for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU + 0.4; h.push(P(box(0.5, 0.4, 1.2), { c: C.amber, e: 1.5 }, { p: [Math.sin(a) * 2.6, 0.7, Math.cos(a) * 2.6], r: [0, a, 0] })); }
+    EYES(h, [[0, 2.0, 0.8, 1.7]]);
     K.slicer = { parts: [merge(r), merge(h)], cap: 16, pose(k, e, st) { k.part(0, 0, 0, 0, 0, st.spin * 1.6, 0); k.part(1); } };
   }
   { // ガンナー: 双胴の砲艦
@@ -137,6 +143,7 @@ export function airKinds() {
     b.push(P(sphere(1.7, 12, 8), { c: C.violet, e: 3.2, f: 4 }, { p: [0, 1.5, 1.2], s: [1, 0.6, 1.5] }));
     const g = [];
     for (const s of [1, -1]) { g.push(P(cylZ(0.7, 0.9, 7.5, 10), { c: C.barrel, m: 0.9, r: 0.22 }, { p: [s * 5.6, -0.3, 10.5] })); g.push(P(cylZ(1.1, 1.1, 1.2, 10), d, { p: [s * 5.6, -0.3, 13.6] })); g.push(P(cylZ(0.6, 0.6, 0.3, 8), { c: C.violet, e: 3 }, { p: [s * 5.6, -0.3, 14.3] })); }
+    EYES(b, [[-1.5, 2.4, 1.3, 1.4], [1.5, 2.4, 1.3, 1.4]]);
     K.gunner = { parts: [merge(b), merge(g)], cap: 10, pose(k, e, st) { k.part(0); k.part(1, 0, 0, -3.2 * st.recoil); } };
   }
   { // スピナー: 四枚の水晶の刃
@@ -162,6 +169,7 @@ export function airKinds() {
     w.push(P(slab([0.6, 2.0, 6.6, -3.0, 6.4, -5.2, 0.8, -2.4], 0.4, 0.15), d, { p: [0, 0.5, 0] }));
     w.push(P(box(0.35, 0.3, 9.2), { c: 0xff8fa8, e: 2.0 }, { p: [4.4, 0.0, 0.2], r: [0, 0.887, 0] }));
     const wr = merge(w), wl = mirrorX(wr);
+    EYES(b, [[-1.0, 2.1, 4.0, 0.95], [1.0, 2.1, 4.0, 0.95]]);
     K.diver = { parts: [merge(b), wr, wl], cap: 12, pose(k, e, st) { k.part(0); const f = st.fold; k.part(1, 1.6, 0, 0.5, 0, -1.05 * f, -0.25 * f); k.part(2, -1.6, 0, 0.5, 0, 1.05 * f, 0.25 * f); } };
   }
   { // ランサー: 大型の槍形艦
@@ -213,6 +221,7 @@ export function airKinds() {
     for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; r1.push(P(slab(arcPts(8.0, 11.0, a + 0.07, a + TAU / 6 - 0.07, 5), 2.6, 0.6), o)); r1.push(P(slab(arcPts(8.8, 10.2, a + 0.25, a + TAU / 6 - 0.25, 4), 0.5, 0.2), { c: C.pink, e: 1.4, f: 2 }, { p: [0, 1.45, 0] })); }
     for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; r2.push(P(slab(arcPts(11.9, 15.0, a + 0.06, a + TAU / 8 - 0.14, 4), 2.0, 0.6), i % 2 ? o : d, { p: [0, -0.3, 0] })); r2.push(P(sphere(0.7, 8, 6), { c: C.pink, e: 4, f: 3 }, { p: [Math.cos(a + 0.3) * 13.5, 1.0, Math.sin(a + 0.3) * 13.5] }));
       if (i % 2 === 0) r2.push(P(cyl(0.55, 0.7, 3, 8), { c: C.barrel, m: 0.9, r: 0.25 }, { p: [Math.cos(a + 0.3) * 15.6, 0, Math.sin(a + 0.3) * 15.6], r: [0, -a - 0.3, PI / 2] })); }
+    EYES(c, [[0, 5.5, 0.4, 3.1]]);
     K.twinM = { parts: [merge(c), merge(r1), merge(r2)], cap: 3, pose(k, e, st, T) { k.part(0); k.part(1, 0, 0.4, 0, 0, T * 1.7 + st.phase, 0); k.part(2, 0, 0, 0, 0, -T * 0.9, 0); } };
   }
   return K;

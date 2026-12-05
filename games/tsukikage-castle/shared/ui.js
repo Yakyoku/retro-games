@@ -22,8 +22,8 @@ export class UI {
     ctx.restore();
   }
   draw(ctx, app, rect, opt = {}) {
-    const s = Math.min(rect.w / 1920, rect.h / 1080);
-    this.s = s; this.rect = rect; this.hits = [];
+    const portrait = rect.h > rect.w * 1.15, s = portrait ? Math.min(rect.w / 1080, rect.h / 1920) : Math.min(rect.w / 1920, rect.h / 1080); // 縦長の画面は 1080×1920 を基準に（横基準だと文字が小さすぎる）
+    this.portrait = portrait; this.s = s; this.rect = rect; this.hits = [];
     ctx.save();
     ctx.translate(rect.x, rect.y);
     ctx.textBaseline = 'middle';
@@ -201,8 +201,15 @@ export class UI {
   menu(ctx, app, rect, s, opt) {
     const mn = app.menu, W = rect.w, H = rect.h;
     const items = mn.items;
-    const lh = 64 * s, infoH = 46 * s;
-    const ih = (it) => (it.art ? it.h * s : it.info ? infoH : lh);
+    const isTitle0 = app.screen === 'title', limT = H - 212 * s - (opt.reserveBottom || 0); // タイトルの項目は「選ぶ↑↓」の案内と音の案内より上に収める
+    const lh = isTitle0 ? Math.max(17 * s, Math.min(64 * s, (limT - H * 0.43 - 28 * s) / mn.items.length)) : 64 * s, infoH = 46 * s;
+    const pw0 = Math.min(W - 40 * s, 1240 * s);
+    ctx.save(); ctx.font = `500 ${22 * s}px ${SANS}`;
+    const infoLines = (it) => { const label = typeof it.label === 'function' ? it.label() : it.label, key = label + '|' + Math.round(pw0); if (it._wk === key) return it._wl; // 説明の行は枠の幅で折り返す（縦長の画面で切れない）
+      const out = []; let cur = ''; for (const ch of label) { if (ctx.measureText(cur + ch).width > pw0 - 80 * s && cur) { out.push(cur); cur = ch.trim() ? ch : ''; } else cur += ch; } if (cur) out.push(cur); it._wk = key; it._wl = out; return out; };
+    for (const it of items) if (it.info && !it.art) infoLines(it);
+    ctx.restore();
+    const ih = (it) => (it.art ? it.h * s * (this.portrait && it.art === 'controls' ? 3.6 : 1) : it.info ? Math.max(infoH, it._wl.length * 30 * s + 16 * s) : lh); // 縦長は図を縦に 3 枚並べる
     const hTotal = items.reduce((a, it) => a + ih(it), 0) + 110 * s;
     const pw = Math.min(W - 40 * s, 1240 * s);
     const isTitle = app.screen === 'title';
@@ -210,7 +217,7 @@ export class UI {
     const x = W / 2 - pw / 2;
     const maxH = (isTitle ? H * 0.43 : H) - 2 * 30 * s;
     ctx.fillStyle = C.panel; ctx.strokeStyle = C.line; ctx.lineWidth = 2 * s;
-    const ph = Math.min(hTotal, isTitle ? H * 0.47 - 60 * s - (opt.reserveBottom || 0) : H - 60 * s);
+    const ph = Math.min(hTotal, isTitle ? Math.max(limT - y, mn.items.length * lh) : H - 60 * s);
     if (!isTitle) { roundRect(ctx, x, y, pw, ph, 18 * s); ctx.fill(); ctx.stroke(); this.text(ctx, mn.title, W / 2, y + 46 * s, 40 * s, C.gold, 'center', FONT, 700); y += 96 * s; }
     else this.panel(ctx, x + 6 * s, y - 14 * s, pw - 12 * s, Math.min(hTotal - 110 * s, ph) + 28 * s, s); // タイトルの項目にも飾り枠（背景の木と重なっても読める）
     void maxH;
@@ -226,7 +233,7 @@ export class UI {
       const label = typeof it.label === 'function' ? it.label() : it.label;
       if (yy + h > y - 10 * s && yy < y + visH + 10 * s) {
         if (it.art) this.controlsArt(ctx, x, yy, pw, h, s, app);
-        else if (it.info) { this.text(ctx, label, x + 40 * s, yy + h / 2, 22 * s, C.dim, 'left', SANS, 500, false); }
+        else if (it.info) { const L = it._wl || [label]; L.forEach((ln, j) => this.text(ctx, ln, x + 40 * s, yy + h / 2 + (j - (L.length - 1) / 2) * 30 * s, 22 * s, C.dim, 'left', SANS, 500, false)); }
         else {
           const sel = i === mn.sel;
           if (sel) { this.selY = this.selY == null || this.selMenu !== mn ? yy : this.selY + (yy - this.selY) * 0.3; this.selMenu = mn; // 選択の帯は滑って移る
@@ -244,7 +251,7 @@ export class UI {
   }
   // 操作説明の図: キーボード・コントローラー・タッチの 3 枚。ボタンの絵に役目を添える
   controlsArt(ctx, x, y, pw, h, s, app) {
-    const n = 3, gap = 18 * s, cw = (pw - 80 * s - gap * (n - 1)) / n, ch = h - 12 * s, now = app.t || 0;
+    const n = 3, gap = 18 * s, P = this.portrait, cw = P ? pw - 80 * s : (pw - 80 * s - gap * (n - 1)) / n, ch = P ? (h - 12 * s - gap * (n - 1)) / n : h - 12 * s, now = app.t || 0;
     const ACT = { move: '#9fe8ff', jump: C.gold, atk: '#ff8a7a', pause: '#c8c0e8', climb: '#a8e8a0' };
     const key = (kx, ky, kw, kh, label, col, cap) => {
       ctx.fillStyle = 'rgba(0,0,0,0.45)'; roundRect(ctx, kx, ky + 3 * s, kw, kh, 7 * s); ctx.fill();
@@ -262,7 +269,7 @@ export class UI {
       if (cap) this.text(ctx, cap, bx, by + capDy * (r + 15 * s), 16 * s, col || C.dim, 'center', SANS, 700);
     };
     ['キーボード', 'コントローラー', 'タッチ'].forEach((title, i) => {
-      const cx0 = x + 40 * s + i * (cw + gap), cy0 = y + 6 * s, mx = cx0 + cw / 2;
+      const cx0 = x + 40 * s + (P ? 0 : i * (cw + gap)), cy0 = y + 6 * s + (P ? i * (ch + gap) : 0), mx = cx0 + cw / 2;
       ctx.fillStyle = 'rgba(255,255,255,0.04)'; roundRect(ctx, cx0, cy0, cw, ch, 14 * s); ctx.fill(); ctx.strokeStyle = 'rgba(243,200,106,0.35)'; ctx.lineWidth = 1.5 * s; ctx.stroke();
       this.text(ctx, title, mx, cy0 + 24 * s, 22 * s, C.gold, 'center', FONT, 700);
       const top = cy0 + 50 * s, k = Math.min(cw / 360, (ch - 70 * s) / 190); // 図の倍率（cw・ch は既に画面の倍率込み）
@@ -345,7 +352,7 @@ export class UI {
   // 魔物図鑑: 右側に名前・出る場所・説明・攻略のこつ（絵は描画側が左側に描く）
   zukan(ctx, app, rect, s) {
     const z = app.zukanEntry(), W = rect.w, H = rect.h;
-    const x = W * 0.5, y = 50 * s, w = W * 0.47, h = H * 0.58;
+    const P = this.portrait, x = P ? W * 0.04 : W * 0.5, y = 50 * s, w = P ? W * 0.92 : W * 0.47, h = P ? Math.max(640 * s, H * 0.33) : H * 0.58; // 縦長は上に説明、絵はその下
     this.panel(ctx, x, y, w, h, s);
     const seen = z.seen;
     this.text(ctx, z.kind === 'boss' ? 'ボス' : '魔物', x + 36 * s, y + 46 * s, 22 * s, z.kind === 'boss' ? '#ff9a7a' : C.dim, 'left', SANS, 700);

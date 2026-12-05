@@ -484,7 +484,7 @@ function updateHUD(dt) {
   $('hud-practice').hidden = !(run.practice || run.switched);
   $('hud-practice').textContent = run.tutorial ? 'チュートリアル' : '練習';
   $('hud-hammer').hidden = !(h.hammer > 0); if (h.hammer > 0) hudSet('hud-hammer-t', h.hammer.toFixed(1) + ' 秒');
-  const dev = h.nextDevice && h.devices.length && !h.stage.tutorial;
+  const dev = h.nextDevice && h.devices.length && !h.stage.tutorial && h.nextDevice <= h.devices.length;   // 全部解除したら隠す（救出の場面のミナに重ねない）
   $('hud-device').hidden = !dev;
   if (dev) hudSet('hud-device', `装置 ${h.devices.map((d) => (d.done ? '●' : d.order === h.nextDevice ? '◎' : '○')).join(' ')}　次は ${'①②③④'[Math.min(4, h.nextDevice) - 1] || '—'}`);
   const tut = $('hud-tutorial');
@@ -675,7 +675,7 @@ function loop(now, xrFrame) {
   if (fpsAcc >= 0.5) {
     fpsShow = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0;
     if (S.quality === 'auto' && !renderer.xr.isPresenting && screenName === 'play') {
-      if (fpsShow < 48) { slowT += 0.5; if (slowT >= 2 && dynScale > 0.6) { dynScale = Math.max(0.6, dynScale * 0.85); resize(); slowT = 0; } } else slowT = 0;
+      if (fpsShow < 48) { slowT += 0.5; if (slowT >= 2 && dynScale > 0.6) { dynScale = Math.max(0.6, dynScale * 0.85); resize(); fitCamera(); renderer.render(scene, cam2d); /* 大きさを変えると画面が消えるので、すぐ描き直す（遅い端末で一瞬暗くならない） */ slowT = 0; } } else slowT = 0;
     }
     if (S.showFps || DEBUG) {
       const sorted = [...frameTimes].sort((a, b) => a - b);

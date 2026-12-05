@@ -35,6 +35,16 @@ const SCENES = {
     for (let i = 0; i < 120; i++) { if (await p.evaluate(() => !!(window.__game.run && window.__game.run.g))) break; await p.waitForTimeout(250); }
     await p.evaluate(() => { setInterval(() => { const g = window.__game.run.g; g.phase = 'intro'; g.phaseT = 1.4; }, 16); });
     await p.waitForTimeout(3000); } }])),
+  // 救出: 最後の装置の前で ④ を解除し、ミナが駆け寄る途中と、手を振る場面を撮る（等倍で拡大）
+  ...Object.fromEntries([['rescue-run', 1.0], ['rescue-thanks', 2.6]].map(([name, sec]) => [name, { q: '?start=4&debug', w: 1920, h: 1080, dpr: 2, crop: { target: 'captive', w: 0.3, h: 0.3 }, run: async (p) => {
+    await waitPlay(p, 90000);
+    await p.evaluate(() => { const g = window.__game.run.g; g.player.invT = 99; if (g.boss) g.boss.timer = 1e9; g.barrels.length = 0; for (const d of g.devices) if (d.order < 4) d.done = true; g.nextDevice = 4;
+      const d = g.devices.find((q) => q.order === 4), pl = g.player; pl.x = d.x - 0.3; pl.y = d.y; pl.plat = d.plat; pl.state = 'ground'; pl.vx = pl.vy = 0; pl.facing = 1; });
+    await p.waitForTimeout(400); await p.keyboard.press('KeyF');
+    for (let i = 0; i < 80; i++) { if (await p.evaluate(() => window.__game.run.g.phase === 'rescue')) break; await p.waitForTimeout(50); }
+    // 救出の経過時間を指定の値で止める
+    await p.evaluate((sec) => { setInterval(() => { const g = window.__game.run.g; if (g.phase === 'rescue') g.phaseT = sec; }, 8); }, sec);
+    await p.waitForTimeout(1500); } }])),
   hammer: { q: '?start=1&debug', run: async (p) => { await waitPlay(p); await p.evaluate(() => { const g = window.__game.run.g; g.player.hammerT = 8; g.player.invT = 99; }); await p.keyboard.press('KeyF'); await p.waitForTimeout(120); } },
   closeup: { q: '?start=1&debug', w: 1920, h: 1080, dpr: 2, run: async (p) => { await waitPlay(p, 90000); await p.evaluate(() => window.__game.save.setSetting('camera2d', 'all')); await p.waitForTimeout(8000); }, crop: { x: 0.22, y: 0.06, w: 0.56, h: 0.3 } },
   hero: { q: '?start=1&debug', w: 1920, h: 1080, dpr: 2, run: async (p) => { await waitPlay(p, 90000); await p.evaluate(() => { window.__game.run.g.player.invT = 0; }); await p.waitForTimeout(6000); }, crop: { hero: true, w: 0.2, h: 0.17 } },

@@ -612,10 +612,24 @@ export class World {
     }
     if (this.captive && g.captive) {
       const c = g.captive;
-      this.captive.position.set(c.x, c.y, -0.2);
-      const look = (p.x - c.x) > 0 ? 0.6 : -0.6;
-      this.captive.rotation.y += (look - this.captive.rotation.y) * (1 - Math.exp(-4 * dt));
-      poseCaptive(this.captive, { state: g.phase === 'clear' || g.phase === 'rescue' || g.phase === 'ending' ? 'happy' : c.state, yaw: this.captive.rotation.y }, dt);
+      // 救出: 0.5 秒喜んでから、テツの前（0.75m 手前）まで駆け寄り、手を振って「ありがとう！」
+      let cx = c.x, st2 = g.phase === 'clear' || g.phase === 'rescue' || g.phase === 'ending' ? 'happy' : c.state, thanks = false, runDir = 0;
+      if (g.phase === 'rescue' || g.phase === 'ending') {
+        if (this.rescueFrom == null) {
+          const cp = st.captive && st.byId[st.captive.plat];   // 自分の足場の上だけを走る（テツが下の段なら、その真上の端まで来て手を振る）
+          let to = p.x - Math.sign(p.x - c.x || 1) * 0.75; if (cp) to = Math.min(cp.x1 - 0.35, Math.max(cp.x0 + 0.35, to));
+          this.rescueFrom = c.x; this.rescueTo = to;
+        }
+        const T = g.phase === 'ending' ? 99 : g.phaseT, dist = this.rescueTo - this.rescueFrom, dur = Math.abs(dist) / 2.2;
+        const k = Math.min(1, Math.max(0, (T - 0.5) / Math.max(0.01, dur)));
+        cx = this.rescueFrom + dist * k;
+        if (T > 0.5 && k < 1) { st2 = 'run'; runDir = Math.sign(dist); }
+        else if (k >= 1) thanks = true;
+      } else this.rescueFrom = null;
+      this.captive.position.set(cx, c.y, -0.2);
+      const look = runDir ? runDir * 1.35 : (p.x - cx) > 0 ? 0.6 : -0.6;
+      this.captive.rotation.y += (look - this.captive.rotation.y) * (1 - Math.exp(-(runDir ? 12 : 4) * dt));
+      poseCaptive(this.captive, { state: st2, thanks, yaw: this.captive.rotation.y }, dt);
     }
     // ---- 樽
     for (const b of g.barrels) {

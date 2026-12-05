@@ -409,7 +409,9 @@ export function makeCaptive() {
   // 「たすけて！」の吹き出し
   const bub = makeSpeech('たすけて！'); bub.position.set(0.5, 1.25, 0); bub.visible = false; root.add(bub);
   head.scale.setScalar(1.25);   // 顔で表情が伝わるよう大きめに
-  root.userData = { body, torso, head, pony, eyes, mouth, smile, oh, arms, legs, bub, t: 0, blink: 1.5 };
+  // 救出のあとの「ありがとう！」
+  const thx = makeSpeech('ありがとう！'); thx.position.set(0.62, 1.05, 0.1); thx.scale.setScalar(1.35); thx.visible = false; root.add(thx);
+  root.userData = { body, torso, head, pony, eyes, mouth, smile, oh, arms, legs, bub, thx, t: 0, blink: 1.5 };
   return root;
 }
 
@@ -418,13 +420,28 @@ export function poseCaptive(m, s, dt) {
   const set = (j, x, y, z, k = 12) => { j.rotation.x = damp(j.rotation.x, x, k, dt); j.rotation.y = damp(j.rotation.y, y, k, dt); j.rotation.z = damp(j.rotation.z, z, k, dt); };
   let y = 0;
   u.bub.visible = s.state === 'scared' || (s.state === 'idle' && Math.sin(t * 0.8) > 0.6);
-  if (s.state === 'scared') {
+  u.thx.visible = !!s.thanks;
+  if (s.state !== 'run') { for (const l of u.legs) { set(l.hp, 0, 0, 0); set(l.kn, 0, 0, 0); } set(u.torso, 0, 0, 0); }
+  if (s.state === 'run') {
+    // 駆け寄る: 脚を大きく前後に、腕は逆に振る。少し前かがみで上下に弾む
+    const ph = t * 15;
+    for (const l of u.legs) { const k = Math.sin(ph + (l.s > 0 ? Math.PI : 0)); set(l.hp, -k * 0.85, 0, 0, 30); set(l.kn, Math.max(0, k) * 1.1 + 0.15, 0, 0, 30); }
+    for (const a of u.arms) { const k = Math.sin(ph + (a.s > 0 ? 0 : Math.PI)); set(a.sh, k * 0.9, 0, a.s * 0.15, 30); set(a.el, -0.9, 0, 0, 30); }
+    set(u.torso, 0.18, 0, 0); set(u.head, -0.12, 0, 0);
+    y = Math.abs(Math.sin(ph)) * 0.05; u.face = 'smile';
+  } else if (s.state === 'scared') {
     for (const a of u.arms) { set(a.sh, -2.7, 0, a.s * (0.5 + Math.sin(t * 22) * 0.15), 20); set(a.el, -0.3, 0, 0); }
     set(u.head, 0, Math.sin(t * 18) * 0.15, 0); y = Math.abs(Math.sin(t * 14)) * 0.02;
     u.face = 'oh';
   } else if (s.state === 'happy') {
-    for (const a of u.arms) { set(a.sh, -2.8 + Math.sin(t * 10 + a.s) * 0.3, 0, a.s * 0.6); set(a.el, -0.2, 0, 0); }
-    y = Math.abs(Math.sin(t * 7)) * 0.16; set(u.head, -0.1, 0, Math.sin(t * 7) * 0.1);
+    if (s.thanks) {   // テツの前で: 右手を大きく振り、左手は胸の前。小さく跳ねる
+      set(u.arms[1].sh, -2.7, 0, 0.35 + Math.sin(t * 13) * 0.45, 20); set(u.arms[1].el, -0.35, 0, 0);
+      set(u.arms[0].sh, -0.9, 0, -0.5); set(u.arms[0].el, -1.6, 0, 0);
+      y = Math.abs(Math.sin(t * 6)) * 0.07; set(u.head, -0.08, -(s.yaw || 0) * 0.5, Math.sin(t * 6) * 0.12);
+    } else {
+      for (const a of u.arms) { set(a.sh, -2.8 + Math.sin(t * 10 + a.s) * 0.3, 0, a.s * 0.6); set(a.el, -0.2, 0, 0); }
+      y = Math.abs(Math.sin(t * 7)) * 0.16; set(u.head, -0.1, 0, Math.sin(t * 7) * 0.1);
+    }
     u.face = 'smile';
   } else {
     // 待機: きょろきょろ、時々手を振る

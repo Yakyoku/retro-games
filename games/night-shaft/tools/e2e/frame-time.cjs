@@ -6,8 +6,8 @@ const path = require('path');
 const { chromium } = require('playwright');
 const { serveDist } = require(path.join(__dirname, '..', 'pw-serve.cjs'));
 const SCALE = Number(process.argv[2] || 1); // 上限の倍率
-// 上限は 2026-12-05 のヘッドレス計測値（FHD 32 / HD 7 / スマホ 49 ms）の約 1.2 倍。HD だけは実機の目標 14ms
-const BUDGETS = { FHD: 40, HD: 14, 'スマホ横': 60 };
+// 上限は 2026-12-05 のヘッドレス計測値（後処理と空の軽量化の後: FHD 14.7 / HD 8.6 / スマホ 21 ms）の約 1.3 倍。HD は実機の目標 14ms と同じ
+const BUDGETS = { FHD: 20, HD: 14, 'スマホ横': 28 };
 const DIST = path.join(__dirname, '..', '..', '..', '..', 'dist');
 (async () => {
   const b = await chromium.launch(); let bad = 0; const rows = [];

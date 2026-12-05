@@ -160,7 +160,7 @@ export function bannerLines(g) {
   else if (g.phase === 'bonusIntro') { L.push(`ボーナス　[${g.bonus.def.name}|${g.bonus.def.ruby}]`); L.push(rubyAuto(g.bonus.def.tip)); }
   else if (g.phase === 'clear') { L.push(g.stars ? `クリア！ ${'★'.repeat(g.stars)}${'☆'.repeat(3 - g.stars)}` : 'クリア！'); if (g.stars) L.push(`${Math.round(g.stageTicks / 60)}[秒|びょう]（[目標|もくひょう] ${50 + g.def.mush.length * 2}[秒|びょう]）・ミス ${g.stageMisses}`); if (g.pendingBonus) L.push('[宝|たから]がそろった！　ボーナスへ'); }
   else if (g.phase === 'miss') { L.push('ミス'); if (g.lastMiss) L.push(g.lastMiss.cause === 'energy' ? 'エネルギーが0になった' : '[敵|てき]にさわった'); if (Number.isFinite(g.lives) && g.lives > 0) L.push(`[残機|ざんき] ${g.lives}　[面|めん]の[最初|さいしょ]から`); }
-  else if (g.phase === 'bonusEnd') L.push(`ボーナス ${g.bonus.points}[点|てん]`);
+  else if (g.phase === 'bonusEnd') L.push(`${g.bonus.great ? 'すごい！ ' : ''}ボーナス ${g.bonus.points}[点|てん]`);
   else if (g.phase === 'gameover') L.push('ゲームオーバー');
   else if (g.phase === 'complete') L.push(g.mode === 'arcade' ? '[全|ぜん]12[面|めん]クリア！' : 'クリア！');
   else if (g.kind === 'bonus' && g.bonus.type === 'memory' && g.bonus.showT > 0) L.push('[光|ひか]った[場所|ばしょ]を[覚|おぼ]えよう');

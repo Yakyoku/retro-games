@@ -26,6 +26,15 @@ export function plan(g) {
     }
   }
   if (!alive.length) return { dir: null, pump: false };
+  // 人のように「待ち伏せ」: 歩いて近づいてくる敵が斜め近くにいる（まだ並んでいない）なら、突っ込まずに止まって並ぶのを待つ
+  for (const e of alive) {
+    if (e.state !== 'walk') continue;
+    const dx = e.x - P.x, dy = e.y - P.y, d = Math.hypot(dx, dy);
+    if (d < 2.2 && Math.abs(dx) > 0.4 && Math.abs(dy) > 0.4) {
+      const face = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+      return { dir: null, pump: false, face };
+    }
+  }
   // 近い敵への最短経路（土は重み 3）
   const N = b.rows * b.cols, dist = new Float32Array(N).fill(1e9), prev = new Int32Array(N).fill(-1), seen = new Uint8Array(N);
   const id = (c, r) => r * b.cols + c; dist[id(pc, pr)] = 0;

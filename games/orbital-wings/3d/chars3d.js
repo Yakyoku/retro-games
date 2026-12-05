@@ -58,7 +58,11 @@ export class Chars3D {
     this.roll = lerp(this.roll || 0, -vy * 0.75 + vz * 0.5, 1 - Math.pow(0.0005, dt));
     this.tilt = lerp(this.tilt || 0, vy * 0.16, 1 - Math.pow(0.001, dt));
     this.thr = lerp(this.thr ?? 1, fly ? 3.2 : p.enter > 0 ? 2.2 : vx > 0 ? 1.7 : vx < 0 ? 0.45 : 1, 1 - Math.pow(0.002, dt));
-    const roll = this.roll, tilt = this.tilt, thr = this.thr;
+    // しぐさ: 面クリアで 1 回転（バレルロール）してから飛び去る。登場して定位置に着いたら翼を 2 回振る
+    const rk = g.state === 'stageclear' && g.clearTimer >= 40 && g.clearTimer < 100 ? (g.clearTimer - 40 + a) / 60 : -1;
+    if (this.wasEnter > 0 && p.enter <= 0) this.wave = 0.6;
+    this.wave = Math.max(0, (this.wave || 0) - dt);
+    const roll = this.roll + (rk >= 0 ? rk * rk * (3 - 2 * rk) * Math.PI * 2 : 0) + (this.wave > 0 ? Math.sin((0.6 - this.wave) * 21) * 0.45 * (this.wave / 0.6) : 0), tilt = this.tilt, thr = this.thr;
     const blink = p.invuln > 0 && p.enter <= 0;
     const lx = x - cam - HW, ly = y - HH, lz = -z;
     const show = !blink || Math.sin(now * 30) > -0.5;

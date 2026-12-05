@@ -615,6 +615,18 @@ export class Renderer2D {
   }
   moverArt(ctx, m) {
     const th = this.th;
+    if (m.swing) { // 揺れる吊り足場: 天井の金具から 2 本の縄で吊った板。揺れても板は水平（縄が斜めになる）
+      const w = m.w, L = m.swing.len, a = m.ang || 0, px = w / 2 - L * Math.sin(a), py = L * Math.cos(a);
+      ctx.strokeStyle = '#8a6a44'; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.moveTo(0.2, -0.05); ctx.lineTo(px - 0.08, py); ctx.moveTo(w - 0.2, -0.05); ctx.lineTo(px + 0.08, py); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,230,180,0.35)'; ctx.lineWidth = 0.015; ctx.beginPath(); ctx.moveTo(0.2, -0.05); ctx.lineTo(px - 0.08, py); ctx.stroke();
+      ctx.fillStyle = '#3a3440'; ctx.fillRect(px - 0.22, py - 0.06, 0.44, 0.12); ctx.strokeStyle = '#6a6470'; ctx.lineWidth = 0.04; ctx.beginPath(); ctx.arc(px, py - 0.06, 0.08, 0, TAU); ctx.stroke();
+      ctx.fillStyle = lin(ctx, 0, 0, 0, -0.3, ['#a07848', '#6a4a2a', '#3a2614']); ctx.fillRect(0, -0.3, w, 0.3);
+      ctx.strokeStyle = 'rgba(20,10,4,0.9)'; ctx.lineWidth = 0.04; ctx.strokeRect(0, -0.3, w, 0.3);
+      ctx.strokeStyle = 'rgba(30,16,6,0.7)'; ctx.lineWidth = 0.025; ctx.beginPath(); for (let x = 0.6; x < w; x += 0.6) { ctx.moveTo(x, 0); ctx.lineTo(x, -0.3); } ctx.stroke();
+      ctx.fillStyle = '#c8b890'; for (const x of [0.2, w - 0.2]) { ctx.beginPath(); ctx.arc(x, -0.1, 0.045, 0, TAU); ctx.fill(); }
+      ctx.fillStyle = 'rgba(255,220,160,0.25)'; ctx.fillRect(0.02, -0.06, w - 0.04, 0.04);
+      return;
+    }
     if (m.sink) { // 沈む墓土の塚: 土の盛り上がりに草と傾いた小さな十字。沈む間は泥の泡が立つ
       const w = m.w;
       ctx.fillStyle = lin(ctx, 0, 0.1, 0, -1.2, ['#5a4632', '#3a2c20', '#20160f']); ctx.beginPath(); ctx.moveTo(-0.05, 0); ctx.quadraticCurveTo(w / 2, 0.1, w + 0.05, 0); ctx.lineTo(w - 0.1, -1.2); ctx.lineTo(0.1, -1.2); ctx.closePath(); ctx.fill();

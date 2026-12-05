@@ -271,3 +271,18 @@ test('ジャンプの頂点: 高さはほぼ変えずに、頂点付近で約 3 
   assert.ok(Math.abs(now.h - plain.h) < 0.03, `頂点 ${plain.h.toFixed(3)} → ${now.h.toFixed(3)}u`);
   assert.ok(now.hang >= plain.hang + 2, `浮く時間 ${plain.hang} → ${now.hang} フレーム`);
 });
+
+test('揺れる吊り足場: 塔の 2 か所にあり、振り子の弧で動き、乗った騎士を運ぶ', () => {
+  const def = getStages()[3];
+  const sw = def.movers.filter((m) => m.swing);
+  assert.equal(sw.length, 2);
+  const g = toPlay(createGame({ stage: 3, noEnemies: true }));
+  const i = g.movers.findIndex((m) => m.swing), m = g.movers[i];
+  const p = g.player; p.x = m.cx + m.w / 2; p.y = m.cy + 0.01; p.vx = p.vy = 0;
+  run(g, {}, 2);
+  assert.ok(p.ground && p.onMover === i, '板に乗る');
+  const xs = [];
+  for (let k = 0; k < 200; k++) { step(g, {}); xs.push(m.cx); assert.ok(Math.abs(p.y - m.cy) < 0.02 || !p.ground, '板と一緒に上下する'); }
+  assert.ok(Math.max(...xs) - Math.min(...xs) > 2, '左右に 2u 以上揺れる');
+  assert.ok(Math.abs((m.cy - m.y) - m.swing.len * (1 - Math.cos(m.ang))) < 1e-9, '端では持ち上がる（振り子の弧）');
+});

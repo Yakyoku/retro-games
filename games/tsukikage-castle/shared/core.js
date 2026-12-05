@@ -106,7 +106,11 @@ export function surfaceBelow(g, x, y, depth = 12) {
   }
   return null;
 }
-function moverPos(m, tw) {
+export function moverPos(m, tw) {
+  if (m.swing) { // 吊り足場: 真上の支点（m.x + w/2, m.y + len）から振り子のように揺れる。端では少し持ち上がる
+    const a = m.swing.amp * Math.sin((tw * 2 * Math.PI) / m.period + m.phase), L = m.swing.len;
+    return { x: m.x + L * Math.sin(a), y: m.y + L * (1 - Math.cos(a)), a };
+  }
   const k = 0.5 - 0.5 * Math.cos((tw * 2 * Math.PI) / m.period + m.phase);
   return { x: m.x + m.ax * k, y: m.y + m.ay * k };
 }
@@ -556,7 +560,7 @@ function updateMovers(g) {
   }
   for (let i = 0; i < g.movers.length; i++) { const m = g.movers[i]; if (!m.sink) continue; const on = g.player.ground && g.player.onMover === i, target = on ? m.y - m.sink.depth : m.y, sp = (on ? m.sink.speed : m.sink.speed * 1.5) * TICK; const ny = m.cy + Math.max(-sp, Math.min(sp, target - m.cy)); m.dx = 0; m.dy = ny - m.cy; m.cy = ny; m.sinking = on && m.cy > target + 1e-3; }
   for (const m of g.movers) if (m.blink) { const B = m.blink, k = (((g.tw - B.phase) % B.period) + B.period) % B.period; m.off = k >= B.on; m.warn = !m.off && B.on - k < 0.6; m.appear = !m.off && k < 0.25 ? 1 - k / 0.25 : 0; }
-  for (const m of g.movers) { if (m.crumble || m.sink) continue; const q = moverPos(m, g.tw); m.dx = q.x - m.cx; m.dy = q.y - m.cy; m.cx = q.x; m.cy = q.y; }
+  for (const m of g.movers) { if (m.crumble || m.sink) continue; const q = moverPos(m, g.tw); m.dx = q.x - m.cx; m.dy = q.y - m.cy; m.cx = q.x; m.cy = q.y; if (m.swing) m.ang = q.a; }
 }
 function updateJets(g) {
   for (const j of g.jets) {

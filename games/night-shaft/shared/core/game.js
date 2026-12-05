@@ -2,7 +2,7 @@
 // 時間は 1/120 秒の固定刻みで進める（低フレームレートでも弾・足場をすり抜けない）。
 // 座標: x = ビル内の左右（0..W）、y = 足元の高さ（1 階の床 = 0、n 階の床 = (n-1)*3）、z = VR の奥行き（2D では 0）。
 import { FLOOR_H, W, CAR_W, CAR_SPEED, AUTO_WAIT, AUTO_WARN, ESC_SPEED, P, E, DIFF, DOOR_COOLDOWN, SPAWN_MIN_DIST,
-  DARK_DETECT, DARK_WINDUP, LIGHT_RADIUS, SCORE, CAUSE_RANK, level, floorOf } from './const.js';
+  DARK_DETECT, DARK_WINDUP, LIGHT_RADIUS, SCORE, CAUSE_RANK, BOSS_HP, level, floorOf } from './const.js';
 import { getStage, STAGES } from './stages.js';
 import { makeRng } from './rng.js';
 
@@ -52,7 +52,7 @@ export class Game {
       this.doors.push(...ds); this.lights.push(...ls); this.covers.push(...cs);
       this.byFloor[f] = { doors: ds, lights: ls, covers: cs, spawnT: this.D.spawnEvery * 0.6 };
     }
-    this.enemies = [];
+    this.enemies = []; this.boss = null;
     this.nextEnemyId = 1;
     if (!this.opts.noEnemies) {
       for (let f = 1; f <= st.floors; f++) for (const e of st.floor[f].enemies) this.addEnemy(e.x, level(f), e.type, 'patrol', e.patrol);
@@ -229,6 +229,7 @@ export class Game {
       if (!p.door.collected && p.t < 0.6) {
         p.door.collected = true; this.docsGot++; this.addScore(SCORE.doc);
         this.emit('doc', { floor: p.door.floor, x: p.door.x, got: this.docsGot, total: this.docTotal, pts: SCORE.doc });
+        if (this.docsGot >= this.docTotal) this.spawnBoss();
       }
       if (p.t <= 0) { p.state = 'play'; this.emit('doorExit', { door: p.door.id }); p.door = null; }
       return;
@@ -350,7 +351,8 @@ export class Game {
     // 出口
     const ex = this.stage.exit;
     if (p.grounded && floorOf(p.y) === ex.floor && isLevel(p.y) && Math.abs(p.x - ex.x) < 0.8 && p.state === 'play') {
-      if (this.docsGot >= this.docTotal) this.clearStage();
+      if (this.docsGot >= this.docTotal && this.boss && this.boss.alive) { if (this.msgT <= 0) { this.msgT = 2.5; this.emit('needBoss', { hp: this.boss.hp }); } }
+      else if (this.docsGot >= this.docTotal) this.clearStage();
       else if (this.msgT <= 0) {
         this.msgT = 2.5;
         this.emit('needDocs', { left: this.docTotal - this.docsGot, floors: this.remainingDocFloors() });
@@ -472,6 +474,12 @@ export class Game {
     for (const e of this.enemies) {
       if (!e.pending || !e.alive) continue;
       const cause = e.pending;
+      if (e.boss && e.hp > 1 && cause === 'shot') { // 隊長は撃たれても数発は耐える（のけぞって構えが崩れる）。照明・かご・キックは一撃
+        e.pending = null; e.hp--; e.hitT = 0; e.state = 'cool'; e.t = 0.55; e.stance = 'stand';
+        e.x = Math.max(0.5, Math.min(W - 0.5, e.x + (Math.sign(e.x - this.player.x) || 1) * 0.25));
+        this.emit('bossHit', { id: e.id, hp: e.hp, hpMax: e.hpMax, x: e.x, y: e.y });
+        continue;
+      }
       e.pending = null; e.alive = false; e.state = 'dying'; e.deadT = 0; e.cause = cause; e.vy = 0;
       // 撃たれた（蹴られた）向き: 主人公から離れる向きへ倒れる。照明・かごはその場で崩れる
       e.hitDir = cause === 'env' ? 0 : (Math.sign(e.x - this.player.x) || e.dir || 1);
@@ -479,9 +487,10 @@ export class Game {
       this.combo = this.comboT > 0 ? this.combo + 1 : 1; this.comboT = COMBO_WINDOW;
       this.maxCombo = Math.max(this.maxCombo, this.combo);
       const bonus = Math.min(350, (this.combo - 1) * 50);
-      const pts = SCORE[cause] + bonus;
+      const pts = SCORE[cause] + bonus + (e.boss ? SCORE.boss : 0);
       this.addScore(pts); this.kills++;
       this.emit('kill', { id: e.id, cause, how: e.how || cause, x: e.x, y: e.y, pts, combo: this.combo, bonus });
+      if (e.boss) { e.hp = 0; this.emit('bossDown', { id: e.id, x: e.x, y: e.y, pts }); }
     }
     this.enemies = this.enemies.filter((e) => e.alive || e.deadT < 1.4);
   }
@@ -518,6 +527,17 @@ export class Game {
       if (Math.abs(e.x - p.x) < 8) { e.state = 'patrol'; e.lostT = 0; e.turnT = 1.5 + this.rng() * 2; e.stance = 'stand'; }
     }
     this.emit('respawn', { x: p.x, y: p.y });
+  }
+  // 各棟の山場: 書類をすべて取ると、出口の階に警備隊長が現れて出口の前に立ちはだかる（倒すまで出口は開かない）
+  spawnBoss() {
+    if (this.boss || this.opts.noBoss || this.opts.noEnemies || this.stageDef.boss === false) return;
+    const ex = this.stage.exit; const inward = ex.x > W / 2 ? -1 : 1;
+    // 出口の扉から出てきて、出口の前を行き来する（昇降路の上には出ない）
+    const x = ex.x + inward * 1.0; const a = ex.x + inward * 0.8, b = ex.x + inward * 1.8;
+    const e = this.addEnemy(x, level(ex.floor), 3, 'spawn', [Math.max(0.6, Math.min(a, b)), Math.min(W - 0.6, Math.max(a, b))]);
+    e.spawnT = 0.8; e.boss = true; e.hp = e.hpMax = BOSS_HP[this.opts.difficulty] || BOSS_HP.normal; e.dir = inward; e.fireCd = 1.4; e.pref = 6;
+    this.boss = e;
+    this.emit('boss', { id: e.id, floor: ex.floor, x, hp: e.hp });
   }
   clearStage() {
     this.phase = 'clear'; this.phaseT = 0;
@@ -584,7 +604,8 @@ export class Game {
         if (sees && e.fireCd <= 0 && e.dodgeT <= 0) {
           e.state = 'windup';
           e.t = D.windup + (lit ? 0 : DARK_WINDUP);
-          e.lowShot = e.type === 1 ? this.rng.chance(0.5) : false;
+          e.lowShot = e.type === 1 ? this.rng.chance(0.5) : e.boss ? !e.lastLow : false; // 隊長は高い弾と低い弾を交互に撃つ
+          if (e.boss) e.lastLow = e.lowShot;
           e.stance = e.lowShot ? 'crouch' : 'stand';
           e.aimZ = p.z;
           this.emit('windup', { id: e.id, low: e.lowShot });
@@ -599,7 +620,7 @@ export class Game {
             e.shootT = 0;
             this.emit('eshot', { id: e.id, x: e.x, y, low: e.lowShot });
           }
-          e.state = 'cool'; e.t = 0.4; e.fireCd = D.fireCd * (0.8 + 0.4 * this.rng());
+          e.state = 'cool'; e.t = 0.4; e.fireCd = D.fireCd * (0.8 + 0.4 * this.rng()) * (e.boss ? 0.8 : 1);
         }
       } else if (e.state === 'cool') {
         e.t -= dt;

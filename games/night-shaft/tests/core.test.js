@@ -278,3 +278,22 @@ test('難しさの計測: 棟が進むほど・難易度が上がるほどミス
   for (let i = 0; i < 3; i++) { assert.ok(M.easy[i] <= M.normal[i], `やさしい ≤ ふつう ${msg}`); assert.ok(M.hard[i] > M.normal[i], `むずかしい > ふつう ${msg}`); }
   assert.ok(M.normal[2] >= 4 && M.normal[2] <= 14, `第3ビル（ふつう）は自動操縦で 4〜14 回のミス ${msg}`);
 });
+
+// 各棟の山場: 書類をすべて取ると出口の階に警備隊長が現れ、倒すまで出口は開かない。弾は難易度ぶん耐え、照明・キックは一撃
+test('警備隊長: 出口を守り、弾を数発耐える（照明は一撃）', () => {
+  const g = new Game({ stageIndex: 1, difficulty: 'normal', noEnemies: false });
+  for (const d of g.doors) if (d.kind === 'doc') d.collected = true; g.docsGot = g.docTotal; g.spawnBoss();
+  const b = g.boss; assert.ok(b && b.boss && b.hp === 3 && b.type === 3);
+  assert.equal(level(g.stage.exit.floor), b.y);
+  // 出口に立っても隊長が生きていれば開かない
+  const p = g.player; p.x = g.stage.exit.x; p.y = level(g.stage.exit.floor); p.grounded = true; p.support = { kind: 'floor' }; p.inv = 99;
+  g.enemies = [b]; g.step(1 / 60, {}); assert.equal(g.phase, 'play'); assert.ok(g.drainEvents().some((e) => e.type === 'needBoss'));
+  for (let i = 0; i < 2; i++) { g.hit(b, 'shot'); g.resolveKills(); } assert.ok(b.alive); assert.equal(b.hp, 1);
+  g.hit(b, 'shot'); g.resolveKills(); assert.ok(!b.alive); assert.ok(g.drainEvents().some((e) => e.type === 'bossDown'));
+  g.step(1 / 60, {}); assert.equal(g.phase, 'clear');
+  // 照明（env）は一撃
+  const g2 = new Game({ stageIndex: 2, difficulty: 'hard' }); for (const d of g2.doors) if (d.kind === 'doc') d.collected = true; g2.docsGot = g2.docTotal; g2.spawnBoss();
+  assert.equal(g2.boss.hp, 4); g2.hit(g2.boss, 'env', 'light'); g2.resolveKills(); assert.ok(!g2.boss.alive);
+  // 訓練棟には出ない
+  const g3 = new Game({ stageIndex: 0 }); g3.spawnBoss(); assert.equal(g3.boss, null);
+});

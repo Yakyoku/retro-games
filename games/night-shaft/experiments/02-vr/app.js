@@ -123,7 +123,7 @@ const arc = new THREE.Line(arcGeo, new THREE.LineBasicMaterial({ color: 0x7fe0ff
 const marker = new THREE.Mesh(new THREE.RingGeometry(0.18, 0.26, 32), new THREE.MeshBasicMaterial({ color: 0x7fe0ff, side: THREE.DoubleSide })); marker.rotation.x = -Math.PI / 2; marker.visible = false; scene.add(marker);
 
 // ---- 敵・弾・火花の見た目 ----
-const enemyModels = new Map(); const pool = [[], [], []];
+const enemyModels = new Map(); const pool = [[], [], [], []];
 const ebPool = []; const ebMap = new WeakMap(); const pbPool = []; const projectiles = []; const sparks = [];
 const ebGeo = new THREE.SphereGeometry(0.07, 12, 8), ebMat = new THREE.MeshBasicMaterial({ color: 0xffe0c0 });
 const ebHaloMat = new THREE.MeshBasicMaterial({ color: 0xff5a2a, transparent: true, opacity: 0.45, depthWrite: false });
@@ -791,6 +791,10 @@ function followLazy(mesh, dist, dy, dt) {
 function handleEvents(evs) {
   for (const ev of evs) {
     if (ev.type === 'zone') showMsg(`${ev.lo}〜${ev.hi}F ${ev.name}`, 3.5, '#ffd36b');
+    if (ev.type === 'boss') showMsg(`警備隊長が出口に現れた！ 弾 ${ev.hp} 発か照明・キックで倒せ`, 4.5, '#ff6a5a');
+    if (ev.type === 'needBoss') showMsg('警備隊長を倒さないと出口は開かない', 2.5, '#e0414f');
+    if (ev.type === 'bossHit') { showMsg(`隊長 あと ${ev.hp}`, 1.2, '#ffd36b'); spark(new THREE.Vector3(ev.x, ev.y + 1.3, (enemyModels.get(ev.id) || { z: 0 }).z), 0xcfe3ff, 12); }
+    if (ev.type === 'bossDown') showMsg('警備隊長を倒した！ 出口へ', 3, '#ff9b3a');
     if (ev.type === 'needDocs') showMsg(`書類があと ${ev.left} 件：${ev.floors.map((f) => f + 'F').join('・')}`, 3, '#e0414f');
     if (ev.type === 'doc') showMsg(ev.got === ev.total ? '書類をすべて回収！ 1 階の出口へ' : `書類 ${ev.got}/${ev.total}　+${ev.pts}`, 2.5, '#ffd36b');
     if (ev.type === 'kill') {
@@ -840,6 +844,12 @@ function updateEnemies(dt, t) {
     let emerge = 1;
     if (m.emergeId === e.id && m.emergeT < EMERGE_LEN) { m.emergeT += dt; const u = Math.min(1, m.emergeT / EMERGE_LEN); emerge = 1 - (1 - u) * (1 - u); oz += (ZB - 0.3 - m.z) * (1 - emerge); }
     m.update(e.x + ox, e.y + oy, m.z + oz, st, dt);
+    if (e.boss) { // 隊長の残り耐久（頭上の赤い目盛り。いつもこちらを向く）
+      if (!m.hpBar) { m.hpBar = new THREE.Group(); m.hpPips = []; const mat0 = new THREE.MeshBasicMaterial({ color: 0x1a1d26 }); m.hpBar.add(Object.assign(new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.11), mat0), { renderOrder: 3 })); for (let i = 0; i < 4; i++) { const q = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.06), new THREE.MeshBasicMaterial({ color: 0xff5a4a })); q.position.z = 0.002; m.hpBar.add(q); m.hpPips.push(q); } scene.add(m.hpBar); }
+      const n = e.hpMax; m.hpBar.visible = e.alive && e.state !== 'spawn'; m.hpBar.children[0].scale.x = (n * 0.14 + 0.04) / 0.62;
+      m.hpPips.forEach((q, i) => { q.visible = i < n; q.position.x = (i - (n - 1) / 2) * 0.14; q.material.color.set(i < e.hp ? 0xff5a4a : 0x3a3f4a); });
+      m.hpBar.position.set(e.x + ox, e.y + oy + 2.35, m.z + oz); m.hpBar.quaternion.copy(camera.getWorldQuaternion(new THREE.Quaternion()));
+    } else if (m.hpBar) m.hpBar.visible = false;
     m.root.rotation.y = m.kb ? m.kb.spin * Math.min(1, m.kb.t / 0.45) : emerge < 1 ? -Math.sign(e.dir || 1) * (Math.PI / 2) * (1 - Math.min(1, emerge * 1.3)) : 0;
     if (!m.kb && st.hitT != null && st.hitT < 0.25) { const k = 1 - st.hitT / 0.25; m.root.rotation.z = -Math.sign(e.dir || 1) * 0.25 * k * k; } else m.root.rotation.z = 0;
     m.setBrightness(lampLight(game, Math.max(1, Math.min(game.stage.floors, ef)), e.x, e.y + 1.2, m.z) * 0.9);
@@ -847,7 +857,7 @@ function updateEnemies(dt, t) {
     m.root.visible = !(kind === 'dead' && e.deadT > 1.0 && Math.floor(e.deadT * 16) % 2);
     e._z = m.z;
   }
-  for (const [id, m] of enemyModels) if (!seen.has(id)) { scene.remove(m.root); pool[LOOK.guard.indexOf(m.look)]?.push(m); enemyModels.delete(id); }
+  for (const [id, m] of enemyModels) if (!seen.has(id)) { scene.remove(m.root); if (m.hpBar) m.hpBar.visible = false; pool[LOOK.guard.indexOf(m.look)]?.push(m); enemyModels.delete(id); }
 }
 function updateBullets() {
   let i = 0;

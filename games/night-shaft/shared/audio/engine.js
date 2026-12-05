@@ -260,6 +260,10 @@ export function playGameEvents(audio, game, events, { panOf = () => 0 } = {}) {
       case 'doc': audio.sfx('docGrab', { max: 1 }); audio.playJingle('doc', { stopBgm: false, duck: true }); if (ev.got >= ev.total) audio.setUrgent(true); break;
       case 'bulletCover': audio.sfx('bulletCover', { pan, max: 2 }); break;
       case 'needDocs': audio.sfx('needDocs', { max: 1 }); break;
+      case 'needBoss': audio.sfx('needDocs', { max: 1 }); break;
+      case 'boss': audio.sfx('bossAlarm', { max: 1 }); audio.setIntensity(1); break;
+      case 'bossHit': audio.sfx('bossHit', { pan, max: 2 }); break;
+      case 'bossDown': audio.sfx('lightCrash', { pan, gain: 0.7, delay: 0.05 }); audio.sfx('combo', { gain: 0.5, delay: 0.15, rate: 0.75 }); break;
       case 'dodge': audio.sfx('dodge', { max: 1 }); break;
       case 'miss': audio.setHum(false); audio.playJingle('miss'); if (ev.cause === 'crush') audio.sfx('crush'); break;
       case 'respawn': audio.playBgm('stage'); break;

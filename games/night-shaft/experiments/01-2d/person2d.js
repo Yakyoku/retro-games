@@ -21,7 +21,7 @@ export function drawPerson(c, x, y, faceV, A, look, o = {}) {
   c.translate(x, y);
   c.scale(sx * (o.scale || 1), o.scale || 1);
   const guard = look.kind === 'guard';
-  const bulk = look.vest ? 1.2 : guard ? 1.05 : 1; // 体格
+  const bulk = look.vest ? 1.2 : look.captain ? 1.14 : guard ? 1.05 : 1; // 体格
   for (const pass of ['out', 'base']) figure(c, P, A, look, pass, bulk, guard, o);
   c.restore();
 }

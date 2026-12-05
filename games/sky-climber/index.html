@@ -119,7 +119,7 @@
   #hud { position:absolute; left:calc(14px + var(--sal)); top:calc(12px + var(--sat)); display:flex; gap:10px; pointer-events:auto; }
   .hbox { background:rgba(6,12,24,.72); border:1px solid var(--line); border-radius:14px; padding:8px 14px; min-width:96px; }
   .hbox small { display:block; font-size:11px; color:var(--dim); letter-spacing:.1em; }
-  .hbox b { font-size:clamp(17px,1.7vw,24px); }
+  .hbox { flex:0 0 auto; } .hbox b { font-size:clamp(17px,1.7vw,24px); white-space:nowrap; }
   #hud-lives { color:#ff6b6b; }
   #hud-combo { color:var(--ok); }
   #btn-pause { position:absolute; right:calc(14px + var(--sar)); top:calc(12px + var(--sat)); pointer-events:auto; width:52px; height:52px; border-radius:16px; border:1px solid var(--line); background:rgba(6,12,24,.72); font-size:22px; font-weight:900; }

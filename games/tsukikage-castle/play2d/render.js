@@ -192,7 +192,9 @@ export class Renderer2D {
       const sh = this.shake > 0 ? Math.pow(this.shake, 1.5) * 0.7 : 0;
       const T = this.T;
       ctx.save(); ctx.beginPath(); ctx.rect(F.x, F.y, F.w, F.h); ctx.clip();
+      this.skyMask = this.wctx !== this.ctx && this.app.save.dither !== false;
       this.drawSky(ctx, cx, cy);
+      this.skyMask = false;
       const nz = (a) => Math.sin(this.time * a) * 0.6 + Math.sin(this.time * a * 1.73 + 1.3) * 0.4; // 揺れは周期の違う正弦の和（ガタつかない）
       const ox = Math.round(F.x + F.w / 2 - cx * T + nz(47) * sh * T * 0.3), oy = Math.round(F.y + F.h / 2 + cy * T + nz(53) * sh * T * 0.3);
       this.view = { ox, oy, T, x0: cx - this.viewW / 2 - 1, x1: cx + this.viewW / 2 + 1, y0: cy - this.viewH / 2 - 1, y1: cy + this.viewH / 2 + 1 };
@@ -214,16 +216,17 @@ export class Renderer2D {
     this.frameMs.push(ms); if (this.frameMs.length > 120) this.frameMs.shift();
   }
   // 各色を 11 段階へ丸める。4×4 の Bayer 網点で境目をならす（当時の基板の限られた色数の質感）
+  // 不透明度 254 未満の画素（空の印）は網点を SKY_AMP に弱め、不透明に戻す
   quantize(ctx, w, h) {
     if (!this.qLut) {
       const L = 11, B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]; // 11 段階・網点は弱め（画面全体のざらつきを抑える）
-      this.qLut = new Uint8Array(256 * 16);
-      for (let t = 0; t < 16; t++) for (let v = 0; v < 256; v++) { const d = (B[t] / 16 - 0.5) * (255 / (L - 1)) * 0.7; this.qLut[t * 256 + v] = Math.round(Math.min(L - 1, Math.max(0, Math.round(((v + d) / 255) * (L - 1))))) * (255 / (L - 1)); }
+      this.qLut = new Uint8Array(256 * 32); // 前半 16 行: 通常の網点（0.7）、後半 16 行: 空の網点（0.15）
+      for (let k = 0; k < 2; k++) for (let t = 0; t < 16; t++) for (let v = 0; v < 256; v++) { const d = (B[t] / 16 - 0.5) * (255 / (L - 1)) * (k ? 0.15 : 0.7); this.qLut[(k * 16 + t) * 256 + v] = Math.round(Math.min(L - 1, Math.max(0, Math.round(((v + d) / 255) * (L - 1))))) * (255 / (L - 1)); }
     }
     const img = ctx.getImageData(0, 0, w, h), a = img.data, lut = this.qLut;
     for (let y = 0; y < h; y++) {
       const row = (y & 3) << 2;
-      for (let x = 0, i = y * w * 4; x < w; x++, i += 4) { const o = (row | (x & 3)) << 8; a[i] = lut[o | a[i]]; a[i + 1] = lut[o | a[i + 1]]; a[i + 2] = lut[o | a[i + 2]]; }
+      for (let x = 0, i = y * w * 4; x < w; x++, i += 4) { const o = ((a[i + 3] < 254 ? 16 : 0) | row | (x & 3)) << 8; a[i] = lut[o | a[i]]; a[i + 1] = lut[o | a[i + 1]]; a[i + 2] = lut[o | a[i + 2]]; a[i + 3] = 255; }
     }
     ctx.putImageData(img, 0, 0);
   }
@@ -266,7 +269,10 @@ export class Renderer2D {
   drawSky(ctx, cx, cy) {
     const F = this.field, th = this.th, bg = this.bg;
     if (!this.skyImg || this.skyImg.width !== F.w || this.skyTheme !== th) { this.bakeSky(); this.skyTheme = th; }
-    ctx.drawImage(this.skyImg, F.x, F.y);
+    // ドット表示で網点ありのときは空を不透明度 0.9 で描いて「空の印」にする（重ねた霧や雲は印を保ち、地形・キャラクターの不透明な絵で消える）。
+    // 色の段に丸めるとき、印の残る画素だけ網点を弱くする（空はなめらか、キャラクターの陰影には網点が効く）
+    if (this.skyMask) { ctx.clearRect(F.x, F.y, F.w, F.h); ctx.globalAlpha = 0.9; ctx.drawImage(this.skyImg, F.x, F.y); ctx.globalAlpha = 1; }
+    else ctx.drawImage(this.skyImg, F.x, F.y);
     skyExtras(this, ctx, cx, cy);
     // 雲（ゆっくり流れる）
     ctx.fillStyle = 'rgba(160,170,210,0.07)';

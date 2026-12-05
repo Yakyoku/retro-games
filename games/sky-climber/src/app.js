@@ -322,6 +322,8 @@ class App {
     if (!practice && this.lastGoals?.badge) { const B = this.lastGoals.badge, row = (k, nm, hint) => `<span class="bdg${B.now[k] ? ' got' : B.had[k] ? ' had' : ''}">${B.now[k] || B.had[k] ? '◆' : '◇'} ${nm}${B.now[k] ? (B.had[k] ? '' : ' <b>NEW!</b>') : B.had[k] ? '（獲得ずみ）' : `<i>${hint}</i>`}</span>`;
       $('#res-stats').innerHTML += `<li class="goals bdgs">${row('nohit', '無傷バッジ', `あと 落下 ${g.falls}・命中 ${g.hits} 回をゼロに`)}${row('fast', `はやわざバッジ（${fmtTime(B.half)} 以内）`, `あと ${Math.max(1, Math.ceil(g.time - B.half))} 秒`)}</li>`; }
     if (!practice && this.lastGoals?.badge) { const G = this.lastGoals, all = BUILDINGS.length * 2, next = G.badgeCount >= all ? 0 : G.badgeCount >= all / 2 ? all : all / 2;
+      /* 手に入れた瞬間は、文字 1 行ではなく「ごほうびカード」を結果のいちばん上に出す（ハチマキの絵＋きらめき） */
+      if (G.bandUp) $('#res-stats').insertAdjacentHTML('afterbegin', `<li class="reward lv${G.bandUp}"><span class="hk"><i></i><i></i></span><span class="rt"><small>ごほうび GET！</small><b>${G.bandUp === 2 ? '虹のハチマキ' : '金のハチマキ'}</b><em>バッジを ${G.badgeCount} 個あつめた。次に登るときから身につけます</em></span></li>`);
       $('#res-stats').innerHTML += `<li class="bandrow">${G.bandUp ? `<b class="bandup lv${G.bandUp}">${G.bandUp === 2 ? '虹のハチマキ' : '金のハチマキ'}を手に入れた！</b> ` : ''}バッジ ${G.badgeCount} / ${all}${next ? `（あと ${next - G.badgeCount} 個で${next === all ? '虹' : '金'}のハチマキ）` : '・全部そろった！'}</li>`; }
     if (!practice && this.lastGoals) $('#res-stats').innerHTML += this.sectionHtml(this.lastGoals.splits, this.lastGoals.prevSplits);
     $('#btn-next').textContent = practice ? 'ビル選択へ' : `次のビル: ${BUILDINGS[this.run.index]?.ja ?? ''}`;

@@ -21,7 +21,7 @@ export function drawPerson(c, x, y, faceV, A, look, o = {}) {
   c.translate(x, y);
   c.scale(sx * (o.scale || 1), o.scale || 1);
   const guard = look.kind === 'guard';
-  const bulk = look.vest ? 1.12 : guard ? 1.05 : 1; // 体格
+  const bulk = look.vest ? 1.2 : guard ? 1.05 : 1; // 体格
   for (const pass of ['out', 'base']) figure(c, P, A, look, pass, bulk, guard, o);
   c.restore();
 }
@@ -191,6 +191,35 @@ function head(c, P, A, look, OL, poly, circle, guard, o) {
     if (!OL) {
       c.strokeStyle = 'rgba(160,170,200,0.45)'; c.lineWidth = 0.012; c.beginPath(); c.moveTo(-0.07, 0.12); c.quadraticCurveTo(0.0, 0.14, 0.07, 0.115); c.stroke();
       face(c, A, look, 0.07);
+    }
+  } else if (look.band) {
+    // 腕章の班長: ヘルメットではなく制帽（高い天井・前のつば・金の帽章）と、細い色眼鏡。顔が見える＝ほかの隊員と一目で違う
+    if (!OL) { c.fillStyle = look.skinDark; c.beginPath(); c.ellipse(-0.035, -0.005, 0.022, 0.032, 0, 0, 7); c.fill(); }
+    poly([[-0.135, 0.035], [-0.17, 0.165], [-0.12, 0.2], [0.12, 0.215], [0.165, 0.175], [0.125, 0.04]], shade(look.coat, -0.35)); // 天井
+    poly([[-0.13, 0.03], [0.125, 0.04], [0.13, 0.085], [-0.135, 0.075]], '#15161a'); // 鉢巻
+    poly([[0.06, 0.045], [0.215, 0.02], [0.205, 0.0], [0.06, 0.02]], '#0e0f12'); // つば
+    if (!OL) {
+      c.fillStyle = look.band; c.beginPath(); c.moveTo(0.06, 0.16); c.lineTo(0.085, 0.13); c.lineTo(0.06, 0.1); c.lineTo(0.035, 0.13); c.fill(); // 帽章
+      c.strokeStyle = look.band; c.lineWidth = 0.01; c.beginPath(); c.moveTo(-0.12, 0.085); c.lineTo(0.12, 0.09); c.stroke();
+      const glow = o.windup || 0;
+      poly([[0.035, 0.0], [0.13, 0.004], [0.128, -0.025], [0.04, -0.03]], glow ? `rgb(255,${Math.round(200 - glow * 140)},80)` : '#1c2a33'); // 色眼鏡
+      c.fillStyle = 'rgba(255,255,255,0.4)'; c.fillRect(0.06, -0.006, 0.04, 0.006);
+      c.fillStyle = look.skin; c.beginPath(); c.moveTo(0.118, -0.03); c.lineTo(0.14, -0.05); c.lineTo(0.116, -0.055); c.fill(); // 鼻
+      c.strokeStyle = '#3a2a24'; c.lineWidth = 0.012; c.beginPath(); c.moveTo(0.06, -0.075); c.lineTo(0.11, -0.072); c.stroke(); // 口ひげ
+    }
+  } else if (look.vest) {
+    // 重装隊員: 大きく角ばったヘルメットと、あごまで覆う透明な面体。後頭部の首当て
+    poly([[-0.17, -0.05], [-0.175, 0.1], [-0.11, 0.195], [0.05, 0.205], [0.15, 0.15], [0.175, 0.06], [0.17, -0.02], [0.08, 0.0], [-0.07, 0.0], [-0.08, -0.06]], look.helmet);
+    poly([[-0.19, -0.02], [-0.19, -0.1], [-0.08, -0.1], [-0.08, -0.03]], look.helmetDark); // 首当て
+    if (!OL) {
+      c.fillStyle = 'rgba(255,255,255,0.22)'; c.beginPath(); c.ellipse(0.0, 0.16, 0.08, 0.022, -0.15, 0, 7); c.fill();
+      c.strokeStyle = '#ff9b3a'; c.lineWidth = 0.024; c.beginPath(); c.moveTo(-0.15, 0.1); c.lineTo(0.15, 0.13); c.stroke(); // 型ごとの線
+      const glow = o.windup || 0;
+      const vcol = glow ? `rgba(255,${Math.round(200 - glow * 140)},90,0.85)` : 'rgba(255,217,160,0.55)';
+      poly([[0.03, 0.06], [0.185, 0.05], [0.2, -0.06], [0.16, -0.12], [0.06, -0.12]], vcol); // 面体
+      c.strokeStyle = look.helmetDark; c.lineWidth = 0.012; c.beginPath(); c.moveTo(0.03, 0.06); c.lineTo(0.185, 0.05); c.stroke();
+      c.fillStyle = 'rgba(255,255,255,0.55)'; c.fillRect(0.11, 0.02, 0.05, 0.008);
+      if (glow) { c.fillStyle = `rgba(255,110,60,${glow * 0.35})`; c.beginPath(); c.arc(0.11, -0.02, 0.18, 0, 7); c.fill(); }
     }
   } else {
     // ヘルメット（頭の上にかぶる）・つば・耳当て・回り込むバイザー・あご紐

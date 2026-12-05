@@ -132,7 +132,7 @@ export function createDomUI(root, app, opts = {}) {
     } else if (s === 'howto') {
       head = `<h2>${esc(m.title)}　<span style="color:var(--dim);font-size:.6em">${app.howtoPage + 1} / ${HOWTO.length}</span></h2>${HOWTO[app.howtoPage].cast
         ? `<div class="page cast">${HOWTO[app.howtoPage].cast.map(([k, n, t]) => `<div class="who">${opts.portrait ? `<canvas data-c="${k}"></canvas>` : `<img src="../shared/cast/${k}.png" alt="">`}<div><b>${esc(n)}</b><p>${rubyHtml(t, esc)}</p></div></div>`).join('')}</div>`
-        : `<div class="page">${HOWTO[app.howtoPage].lines.map((l) => `<p>${rubyHtml(l, esc)}</p>`).join('')}</div>`}`;
+        : `<div class="page">${HOWTO[app.howtoPage].steps ? `<div class="steps">${HOWTO[app.howtoPage].steps.map(([k, t]) => `<div class="step">${opts.portrait ? `<canvas data-c="${k}"></canvas>` : `<img src="../shared/cast/${k}.png" alt="">`}<span>${rubyHtml(t, esc)}</span></div>`).join('<i>▶</i>')}</div>` : ''}${HOWTO[app.howtoPage].lines.map((l) => `<p>${rubyHtml(l, esc)}</p>`).join('')}</div>`}`;
     } else if (s === 'records') {
       const rows = (mode) => { const l = store.hiList(mode); return l.length ? l.map((r, i) => `<tr><td>${i + 1}</td><td>${r.score}</td><td>AREA ${r.area}・LOOP ${r.loop}</td><td>${esc(r.date || '')}</td></tr>`).join('') : '<tr><td colspan="4" style="text-align:center">まだ記録がありません</td></tr>'; };
       head = `<h2>記録</h2><table><tr><th colspan="4" style="text-align:left">補助なし</th></tr>${rows('standard')}<tr><th colspan="4" style="text-align:left">補助: 自動連射</th></tr>${rows('assist')}<tr><th colspan="4" style="text-align:left">やさしい</th></tr>${rows('easy')}</table>

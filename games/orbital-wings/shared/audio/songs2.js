@@ -264,6 +264,8 @@ song({
     // ブレイク（新規）: 水底の静けさ。打楽器はリムだけ、ハープと合唱
     { bars: ['Dm', 'Dm', 'Bb', 'Bb', 'Gm', 'Gm', 'A', 'A7'], sweep: true, leadPatch: 'lead_soft', leadVol: 13,
       lead: ['d2 f4 a4', 'a2. g8 f8', 'f2 d4 f4', 'b-2. r4', 'g2 b-4 >d4<', '>d2. c8< b-8', 'a2 >c+4 e4<', '>e2.< r4'],
+      // 手書きの対旋律: 合唱がゆっくり旋律と反対に動く（水底で響く声）
+      ctr: ['a2 f2', 'a2 >d2<', 'd2 f2', 'f2 d2', 'd2 g2', 'b-2 g2', 'c+2 e2', 'g2 e2'],
       arp: 'up16', bass: 'hold', dr: ['halfr', 'halfr', 'halfr', 'halfr', 'halfr', 'halfr', 'build', 'build2'], riser: true },
   ],
 });

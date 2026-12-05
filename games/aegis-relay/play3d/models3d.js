@@ -26,10 +26,11 @@ const rect = (w, d) => [-w / 2, -d / 2, w / 2, -d / 2, w / 2, d / 2, -w / 2, d /
 // 輪の一部（扇形の板）。r0..r1、角度 a0..a1
 function arcPts(r0, r1, a0, a1, n = 6) { const p = []; for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * (i / n); p.push(Math.cos(a) * r1, Math.sin(a) * r1); } for (let i = n; i >= 0; i--) { const a = a0 + (a1 - a0) * (i / n); p.push(Math.cos(a) * r0, Math.sin(a) * r0); } return p; }
 // 顔: 上から見える位置に白目と黒目（少し前寄り）。2D 版の顔つきに合わせる。list = [[x, y, z, r], ...]
-const EYES = (arr, list) => { for (const [x, y, z, r] of list) { arr.push(P(sphere(r, 12, 8), { c: 0xf4f6ff, e: 0.22 }, { p: [x, y, z], s: [1, 0.62, 1] })); arr.push(P(sphere(r * 0.64, 10, 8), { c: 0x120818, m: 0.1, r: 0.3 }, { p: [x, y + r * 0.36, z + r * 0.28], s: [1, 0.6, 1] })); arr.push(P(sphere(r * 0.16, 6, 4), { c: 0xffffff, e: 2 }, { p: [x - r * 0.2, y + r * 0.62, z + r * 0.1] })); } };
+const EYES = (arr, list, pup = arr) => { for (const [x, y, z, r] of list) { arr.push(P(sphere(r, 12, 8), { c: 0xf4f6ff, e: 0.22 }, { p: [x, y, z], s: [1, 0.62, 1] })); pup.push(P(sphere(r * 0.64, 10, 8), { c: 0x120818, m: 0.1, r: 0.3 }, { p: [x, y + r * 0.36, z + r * 0.28], s: [1, 0.6, 1] })); pup.push(P(sphere(r * 0.16, 6, 4), { c: 0xffffff, e: 2 }, { p: [x - r * 0.2, y + r * 0.62, z + r * 0.1] })); } };
 // 目の部品の姿勢: 撃たれたあと（st.hurt、約 0.5 秒）は ぎゅっと つぶり、wide > 0 なら大きく見開く。
 // 上から見るカメラなので、前後（z）につぶして「細い線の目」にする（高さ方向では見た目が変わらない）。y0, z0 = 目の位置
-const eyePose = (k, i, st, y0, z0, wide = 0) => { const sh = Math.min(1, (st.hurt || 0) * 2.2), sz = (1 - 0.8 * sh) * (1 + 0.3 * wide), sy = 1 - 0.5 * sh, sx = (1 + 0.22 * wide) * (1 + 0.12 * sh); k.part(i, 0, y0 * (1 - sy), z0 * (1 - sz), 0, 0, 0, sx, sy, sz); };
+const eyePose = (k, i, st, y0, z0, wide = 0) => { const sh = Math.min(1, (st.hurt || 0) * 2.2), sz = (1 - 0.8 * sh) * (1 + 0.3 * wide), sy = 1 - 0.5 * sh, sx = (1 + 0.22 * wide) * (1 + 0.12 * sh), zo = z0 * (1 - sz), yo = y0 * (1 - sy);
+  k.part(i, 0, yo, zo, 0, 0, 0, sx, sy, sz); const a = 0.42 * (1 - sh); k.part(i + 1, (st.lx || 0) * a, yo, zo + (st.lz || 0) * a, 0, 0, 0, sx, sy, sz); }; // i + 1 = 黒目の部品。自機のほう（st.lx, st.lz: 機体から見た向き）へ寄せる
 const both = (fn) => [fn(1), fn(-1)].flat();
 
 // ───────── 自機 ─────────
@@ -101,8 +102,8 @@ export function airKinds() {
     b.push(P(cylZ(1.0, 1.25, 2, 10), d, { p: [0, 0, -8] }));
     b.push(P(cylZ(0.8, 0.8, 0.4, 10), { c: 0xffb070, e: 5 }, { p: [0, 0, -9.1] }));
     for (const s of [1, -1]) { b.push(P(slab([0, -4, 2.6, -7.4, 2.6, -8.4, 0, -7.6], 0.35, 0.12), d, { p: [s * 5.6, 0.2, 0], r: [0, 0, s * (PI / 2 - 0.3)] })); b.push(P(box(0.3, 0.3, 5.5), { c: C.red, e: 1.6 }, { p: [s * 4.6, 0.0, -0.4], r: [0, s * 0.59, 0] })); }
-    const ey = []; EYES(ey, [[-1.25, 1.9, 3.0, 1.2], [1.25, 1.9, 3.0, 1.2]]);
-    K.scout = { parts: [merge(b), merge(ey)], cap: 20, pose(k, e, st) { k.part(0); eyePose(k, 1, st, 1.9, 3.0); } };
+    const ey = [], pu = []; EYES(ey, [[-1.25, 1.9, 3.0, 1.2], [1.25, 1.9, 3.0, 1.2]], pu);
+    K.scout = { parts: [merge(b), merge(ey), merge(pu)], cap: 20, pose(k, e, st) { k.part(0); eyePose(k, 1, st, 1.9, 3.0); } };
   }
   { // ウィーバー: 三枚羽のドローン
     const h = [], o = { c: C.weaver, m: 0.6, r: 0.35, f: 1 }, d = { c: C.weaverD, m: 0.6, r: 0.5 };
@@ -146,8 +147,8 @@ export function airKinds() {
     b.push(P(sphere(1.7, 12, 8), { c: C.violet, e: 3.2, f: 4 }, { p: [0, 1.5, 1.2], s: [1, 0.6, 1.5] }));
     const g = [];
     for (const s of [1, -1]) { g.push(P(cylZ(0.7, 0.9, 7.5, 10), { c: C.barrel, m: 0.9, r: 0.22 }, { p: [s * 5.6, -0.3, 10.5] })); g.push(P(cylZ(1.1, 1.1, 1.2, 10), d, { p: [s * 5.6, -0.3, 13.6] })); g.push(P(cylZ(0.6, 0.6, 0.3, 8), { c: C.violet, e: 3 }, { p: [s * 5.6, -0.3, 14.3] })); }
-    const ey = []; EYES(ey, [[-1.5, 2.4, 1.3, 1.4], [1.5, 2.4, 1.3, 1.4]]);
-    K.gunner = { parts: [merge(b), merge(g), merge(ey)], cap: 10, pose(k, e, st) { k.part(0); k.part(1, 0, 0, -3.2 * st.recoil); eyePose(k, 2, st, 2.4, 1.3, st.recoil); } };
+    const ey = [], pu = []; EYES(ey, [[-1.5, 2.4, 1.3, 1.4], [1.5, 2.4, 1.3, 1.4]], pu);
+    K.gunner = { parts: [merge(b), merge(g), merge(ey), merge(pu)], cap: 10, pose(k, e, st) { k.part(0); k.part(1, 0, 0, -3.2 * st.recoil); eyePose(k, 2, st, 2.4, 1.3, st.recoil); } };
   }
   { // スピナー: 四枚の水晶の刃
     const r = [];
@@ -172,8 +173,8 @@ export function airKinds() {
     w.push(P(slab([0.6, 2.0, 6.6, -3.0, 6.4, -5.2, 0.8, -2.4], 0.4, 0.15), d, { p: [0, 0.5, 0] }));
     w.push(P(box(0.35, 0.3, 9.2), { c: 0xff8fa8, e: 2.0 }, { p: [4.4, 0.0, 0.2], r: [0, 0.887, 0] }));
     const wr = merge(w), wl = mirrorX(wr);
-    const ey = []; EYES(ey, [[-1.25, 2.3, 3.0, 1.3], [1.25, 2.3, 3.0, 1.3]]);
-    K.diver = { parts: [merge(b), wr, wl, merge(ey)], cap: 12, pose(k, e, st) { k.part(0); eyePose(k, 3, st, 2.3, 3.0, st.fold); const f = st.fold; k.part(1, 1.6, 0, 0.5, 0, -1.05 * f, -0.25 * f); k.part(2, -1.6, 0, 0.5, 0, 1.05 * f, 0.25 * f); } };
+    const ey = [], pu = []; EYES(ey, [[-1.25, 2.3, 3.0, 1.3], [1.25, 2.3, 3.0, 1.3]], pu);
+    K.diver = { parts: [merge(b), wr, wl, merge(ey), merge(pu)], cap: 12, pose(k, e, st) { k.part(0); eyePose(k, 3, st, 2.3, 3.0, st.fold); const f = st.fold; k.part(1, 1.6, 0, 0.5, 0, -1.05 * f, -0.25 * f); k.part(2, -1.6, 0, 0.5, 0, 1.05 * f, 0.25 * f); } };
   }
   { // ランサー: 大型の槍形艦
     const b = [], o = { c: C.lancer, m: 0.75, r: 0.3, f: 1 }, d = { c: C.lancerD, m: 0.7, r: 0.5 };
@@ -194,8 +195,8 @@ export function airKinds() {
       pd.push(P(cylZ(0.5, 0.5, 0.3, 8), { c: C.lancerGold, e: 3.5 }, { p: [s * 8.3, 0.3, 4.9] }));
       pd.push(P(sphere(0.55, 8, 6), { c: C.red, e: 4, f: 3 }, { p: [s * 10.6, 0.9, -8.2] }));
     }
-    const ey = []; EYES(ey, [[-1.7, 3.3, 3.0, 1.55], [1.7, 3.3, 3.0, 1.55]]);
-    K.lancer = { parts: [merge(b), merge(pd), merge(ey)], cap: 6, pose(k, e, st) { k.part(0); eyePose(k, 2, st, 3.3, 3.0); const dp = st.deploy; k.part(1, 0, -0.6 * (1 - dp), -2.5 * (1 - dp), 0, 0, 0, 0.5 + 0.5 * dp, 1, 1); } };
+    const ey = [], pu = []; EYES(ey, [[-1.7, 3.3, 3.0, 1.55], [1.7, 3.3, 3.0, 1.55]], pu);
+    K.lancer = { parts: [merge(b), merge(pd), merge(ey), merge(pu)], cap: 6, pose(k, e, st) { k.part(0); eyePose(k, 2, st, 3.3, 3.0); const dp = st.deploy; k.part(1, 0, -0.6 * (1 - dp), -2.5 * (1 - dp), 0, 0, 0, 0.5 + 0.5 * dp, 1, 1); } };
   }
   // ジェミニ（半身）: 噛み合う歯を持つ半円の装甲
   const half = (s) => {

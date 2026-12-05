@@ -94,7 +94,7 @@ export function createWorld3D(renderer, app) {
 
   // ── 個体ごとの描画用の状態（向きのばね・回転・損傷の煙など）。使い回す ──
   const eState = new Map(), gState = new Map(), freeE = [], freeG = [];
-  const newE = () => ({ stamp: 0, age: 0, vis: 0, yaw: 0, roll: 0, spin: 0, phase: 0, kick: 0, hurt: 0, fold: 0, deploy: 0, recoil: 0, pf: 0, smoke: 0, x: 0, z: 0 });
+  const newE = () => ({ stamp: 0, age: 0, vis: 0, yaw: 0, roll: 0, spin: 0, phase: 0, kick: 0, hurt: 0, lx: 0, lz: 1, fold: 0, deploy: 0, recoil: 0, pf: 0, smoke: 0, x: 0, z: 0 });
   const newG = () => ({ stamp: 0, aim: 0, recoil: 0, open: 0, shell1: 1, shell2: 1, s1: 1, s2: 1, hurt: 0, pf: 0, phase: 0, smoke: 0, x: 0, z: 0 });
   const dummyE = newE(), dummyG = newG(), dummyObj = { hp: 1, hp0: 1, t: 0 };
   let stamp = 0;
@@ -278,6 +278,7 @@ export function createWorld3D(renderer, app) {
       else if (ty === 'gunner' || ty === 'lancer') { yawT = clamp(Math.atan2(ppx - x, Math.max(20, ppz - z)), -0.5, 0.5); rollT = clamp(-vx * 0.006, -0.3, 0.3); }
       else rollT = clamp(-vx * 0.004, -0.25, 0.25);
       st.yaw = angDamp(st.yaw, yawT, 7, k); st.roll = damp(st.roll, rollT, 7, k);
+      { const dx = ppx - x, dz = ppz - z, dl = Math.hypot(dx, dz) || 1, sn = Math.sin(st.yaw), cs = Math.cos(st.yaw); st.lx = damp(st.lx, (dx * cs - dz * sn) / dl, 8, k); st.lz = damp(st.lz, (dx * sn + dz * cs) / dl, 8, k); } // 黒目が自機を追う（機体の向きを引いた、機体から見た方向）
       if (ty === 'diver') st.fold = damp(st.fold, e.telegraph ? 1 : (e.t > (e.tele || 0) ? 0.55 : 0), 9, k);
       if (ty === 'lancer') st.deploy = damp(st.deploy, e.t > 36 ? 1 : 0, 3, k);
       // 出現（C30・M28）: 盤面に入った直後は進行方向に引き伸ばされ、収束する

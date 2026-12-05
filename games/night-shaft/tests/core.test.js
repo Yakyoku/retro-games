@@ -320,3 +320,20 @@ test('警備隊長: 出口を守り、弾を数発耐える（照明は一撃）
   // 訓練棟には出ない
   const g3 = new Game({ stageIndex: 0 }); g3.spawnBoss(); assert.equal(g3.boss, null);
 });
+
+test('班長は見つけると指差しで合図し、同じ階の近くで巡回中の隊員も気づく（別の階・遠くの隊員は気づかない）', () => {
+  const g = new Game({ stageIndex: 1, noEnemies: true });
+  g.enemies.length = 0; g.opts.noEnemies = false;
+  const p = g.player; p.inv = 99;
+  const lead = g.addEnemy(p.x + 4, p.y, 1, 'patrol'); lead.dir = -1; lead.turnT = 99;
+  const near = g.addEnemy(p.x + 8, p.y, 0, 'patrol'); near.dir = 1; near.turnT = 99;
+  const far = g.addEnemy(p.x + 4 + 12, p.y, 0, 'patrol'); far.dir = 1; far.turnT = 99;
+  const other = g.addEnemy(p.x + 4, p.y - 3, 0, 'patrol'); other.dir = 1; other.turnT = 99;
+  for (const e of [lead, near, far, other]) e.patrol = [0, 24];
+  const evs = [];
+  for (let i = 0; i < 30 && !evs.some((e) => e.type === 'signal'); i++) { g.step(1 / 60, {}); evs.push(...g.drainEvents()); }
+  assert.ok(evs.some((e) => e.type === 'signal'), '合図が出る');
+  assert.equal(near.state, 'alert'); assert.ok(near.fireCd >= 0.9, 'すぐには撃たない');
+  assert.equal(far.state === 'alert' && evs.some((e) => e.type === 'spot' && e.id === far.id && e.by), false);
+  assert.ok(!evs.some((e) => e.type === 'spot' && e.id === other.id), '別の階は気づかない');
+});

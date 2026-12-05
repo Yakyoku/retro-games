@@ -35,7 +35,7 @@ export class SpriteBatch {
             float lit = clamp(0.45 + 0.75 * vUv.y - 0.15 * vUv.x, 0.0, 1.0);
             float rim = smoothstep(0.45, 0.85, d / lobe) * max(0.0, dot(normalize(vUv + 1e-4), vec2(-0.35, 0.94)));
             float under = smoothstep(0.35, 0.9, d / lobe) * max(0.0, dot(normalize(vUv + 1e-4), vec2(0.15, -0.99))); /* 自走 65: 下のふちだけ毒の照り返し */
-            c = vCol.rgb * (0.18 + 1.25 * lit) + vec3(0.55, 0.42, 0.3) * rim * 0.35 + uUnder * under * (1.0 - 0.5 * lit); a *= 0.92; }
+            c = vCol.rgb * (0.07 + 0.66 * lit) + /* 自走 77: 0.18+1.25 だと暗い面でベージュの綿に見えた */ vec3(0.55, 0.42, 0.3) * rim * 0.35 + uUnder * under * (1.0 - 0.5 * lit); a *= 0.92; }
           else { a = smoothstep(1.0, 0.0, d); a = a * a * 0.6; }
           if (a < 0.003) discard; gl_FragColor = vec4(c * a * vCol.a, a * vCol.a); }`,
     });

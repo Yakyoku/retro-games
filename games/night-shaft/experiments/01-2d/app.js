@@ -1,6 +1,6 @@
 // NIGHT SHAFT 2D 版: 画面遷移・HUD・メニュー・入力・描画・音をつなぐ。
 import { installErrorOverlay } from '../../shared/ui/error-overlay.js';
-import { Game, STAGES } from '../../shared/core/game.js';
+import { Game, STAGES, COMBO_WINDOW } from '../../shared/core/game.js';
 import { Autopilot } from '../../shared/core/autopilot.js';
 import { DIFF, W } from '../../shared/core/const.js';
 import { Save } from '../../shared/core/save.js';
@@ -345,6 +345,14 @@ function updateHud(dt) {
   setText('#h-floor', `${game.playerFloor}F`);
   { const left = game.remainingDocFloors(); const maxChips = innerWidth < 400 ? 1 : innerWidth < 500 ? 2 : innerWidth < 900 ? 4 : 6; // 入りきらない分は「+N」にまとめる（札が途中で切れない）
     setHtml('#h-left', left.slice(0, maxChips).map((f) => `<span>${f}F</span>`).join('') + (left.length > maxChips ? `<span class="more">+${left.length - maxChips}</span>` : '')); }
+  { // 連続撃破：画面左上に回数・次の撃破のボーナス・途切れるまでの残り時間
+    const on = game.combo >= 1 && game.comboT > 0 && state === 'play';
+    if (hudCache.comboOn !== on) { hudCache.comboOn = on; $('#combo').hidden = !on; }
+    if (on) {
+      setHtml('#combo', `<b>${game.combo}</b><span>COMBO</span><small>次 +${Math.min(350, game.combo * 50)}</small><i style="transform:scaleX(${Math.max(0, game.comboT / COMBO_WINDOW).toFixed(3)})"></i>`);
+      $('#combo').classList.toggle('hot', game.comboT < 1);
+    }
+  }
   setHtml('#h-lives', '<i></i>'.repeat(Math.max(0, game.lives - (game.phase === 'dead' ? 1 : 0))));
   const hint = S.hints && game.hint && state === 'play' ? game.hint : '';
   if (hudCache.hint !== hint) { hudCache.hint = hint; $('#hint').textContent = hint; $('#hint').hidden = !hint; }

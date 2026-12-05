@@ -258,6 +258,15 @@ export class World {
     this.camera.position.copy(this.camPos); this.camera.position.y -= this.camKickY; this.camera.lookAt(this.camLook);
   }
   burst(x, y, kind) { this.shards.burst(x, y, 0.3, kind); this.puffs.burst(x, y, 0.32, kind); }
+  /* 事前準備: いま隠れている物（落下物・住人・鳥・予告・破片など）も一度だけ全部描いて、描画プログラムを先に作っておく。
+     これをしないと、初めて出る瞬間に作ることになり、画面が引っかかる。「準備中」の表示の裏で呼ぶ */
+  prewarm() {
+    const hidden = [], culled = [];
+    this.scene.traverse((o) => { if (!o.visible) { hidden.push(o); o.visible = true; } if (o.isMesh && o.frustumCulled) { culled.push(o); o.frustumCulled = false; } });
+    if (this.quality.shadow > 0) this.renderer.shadowMap.needsUpdate = true;   /* 影の描画プログラムも一緒に */
+    try { this.render(); } finally { for (const o of hidden) o.visible = false; for (const o of culled) o.frustumCulled = true; }
+    return hidden.length;
+  }
   // 通常 3D は画面効果つき、WebXR と「軽量」は直接描く
   render() {
     const r = this.renderer, now = performance.now(), dt = Math.min(0.1, (now - (this.lastRender || now)) / 1000); this.lastRender = now;

@@ -368,7 +368,7 @@ class App {
       }
       this.updateFade(dt, G);
     }
-    this.world.render();
+    if (this.warmFrames === 2) this.world.prewarm(); else this.world.render();
     if (this.warmFrames && --this.warmFrames === 0) { this.stageLoading = false; $('#stage-load').classList.remove('show'); this.acc = 0; this.clock = makeFrameClock(); this.startT = performance.now(); this.songT = 1.7; }
     if (DEBUG) this.drawDebug(dt);
   }

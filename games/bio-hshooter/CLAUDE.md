@@ -310,7 +310,7 @@ games/bio-hshooter/
   負荷の測定 scratchpad/load.mjs（4 面＋1 面ボスの calls / triangles、0.5 秒ごと 6 回の最大）、物ごとの三角形数 scratchpad/tri.mjs。
   地形（buildTerrain）は 1 面 1 枚・frustumCulled=false で約 3.1 万三角形を常に描いていた → 法線を全体で計算してから TERRAIN_CHUNK=96 列（24u）ごとに切り出し、境界球で画面外を省く。
   三角形（大画面/Quest）: 1 面 153k→140k・179k→126k、2 面 203k→131k・177k→125k、4 面 180k→120k・175k→130k（敵の数で揺れる）
-- 2026-12-05 12:55 自走 28 回目（音楽・効果音 7→8）: tools/loudness.mjs にゲート付き音量（0.4 秒窓・半分ずつずらす、−60 dBFS 未満と平均 −12 dB 未満を捨てる）。
+- 2026-12-05 12:47 自走 28 回目（音楽・効果音 7→8）: tools/loudness.mjs にゲート付き音量（0.4 秒窓・半分ずつずらす、−60 dBFS 未満と平均 −12 dB 未満を捨てる）。
   SONG_GAIN_DB に gameover +2.5・ending +4.8（ゲート付き −30.5/−32.8 → −28.0）。clear は −26.4 のまま。
   tools/sfxvoices.mjs（measure(): 4 面を無敵・溜め撃ち＋連射の自動操作で 150 秒ずつ、イベントを FMSynth.playSfx に流して cut / drop を数える。IMPORTANT 17 種）。
   sfx.js の weakOpen の優先度 5→7、fm-core の playSfx の止める相手を「優先度の低い順→古い順」に（以前は古い順だけ）。大事な合図の損失 4→2（ボス登場の bossRoar＋weakOpen の間の chargeStep3/4）。

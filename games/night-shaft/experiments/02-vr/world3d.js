@@ -143,16 +143,42 @@ export class World3D {
     for (let y = 4; y < 256; y += 10) for (let x = 4; x < 64; x += 10) if (r() < 0.45) { wg.fillStyle = r() < 0.8 ? '#e8c27a' : '#8fc8ff'; wg.fillRect(x, y, 6, 6); }
     const wt = new THREE.CanvasTexture(wc); wt.colorSpace = THREE.SRGBColorSpace; wt.wrapS = wt.wrapT = THREE.RepeatWrapping; wt.repeat.set(2, 6);
     const im = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ map: wt, color: 0xa0a8c0 }), n);
-    const m = new THREE.Matrix4();
+    const m = new THREE.Matrix4(); const tops = [];
     for (let i = 0; i < n; i++) {
       const a = r() * Math.PI * 2; const d = 45 + r() * 150;
       const x = W / 2 + Math.cos(a) * d, z = Math.sin(a) * d;
-      if (z < 25 && z > -25 && x > -20 && x < 44) continue;
+      if (z < 25 && z > -25 && x > -20 && x < 44) { m.makeScale(0, 0, 0); im.setMatrixAt(i, m); continue; } // 使わない枠は潰す（原点に箱を残さない）
       const h = 15 + r() * 110, w = 8 + r() * 16;
       m.compose(new THREE.Vector3(x, -1, z), new THREE.Quaternion(), new THREE.Vector3(w, h, w * (0.6 + r())));
       im.setMatrixAt(i, m);
+      if (h > 60) tops.push([x, h - 0.4, z, r() * 6]);
     }
     this.scene.add(im); this.city = im;
+    // 高さで変わる眺め: 高層ビルの屋上には赤い航空障害灯（上の階ほど同じ高さに見える）、地上には道路と車の流れ（下の階ほど近い）
+    const bGeo = new THREE.SphereGeometry(0.7, 8, 6);
+    this.beacons = new THREE.InstancedMesh(bGeo, new THREE.MeshBasicMaterial({ color: 0xff2a20, transparent: true, fog: false }), tops.length);
+    tops.forEach(([x, y, z], i) => { m.makeTranslation(x, y, z); this.beacons.setMatrixAt(i, m); });
+    this.scene.add(this.beacons);
+    const roadMat = new THREE.MeshBasicMaterial({ color: 0x15161b });
+    const lineMat = new THREE.MeshBasicMaterial({ color: 0x8a7a40 });
+    this.traffic = [];
+    const carGeo = new THREE.BoxGeometry(1.8, 0.5, 0.9);
+    const head = new THREE.MeshBasicMaterial({ color: 0xfff1c8 }), tail = new THREE.MeshBasicMaterial({ color: 0xff3020 });
+    const lampGeo = new THREE.BoxGeometry(0.3, 4.5, 0.3), lampHead = new THREE.SphereGeometry(0.35, 6, 4);
+    const lampMat = new THREE.MeshBasicMaterial({ color: 0x2a2c33 }), lampLit = new THREE.MeshBasicMaterial({ color: 0xffc070 });
+    for (const rz of [28, -28]) {
+      const road = new THREE.Mesh(new THREE.PlaneGeometry(400, 9), roadMat); road.rotation.x = -Math.PI / 2; road.position.set(W / 2, -1.0, rz); this.scene.add(road);
+      for (let x = -180; x < 200; x += 8) { const ln = new THREE.Mesh(new THREE.PlaneGeometry(3, 0.25), lineMat); ln.rotation.x = -Math.PI / 2; ln.position.set(x, -0.98, rz); this.scene.add(ln); }
+      for (let x = -120; x < 150; x += 14) { const pole = new THREE.Mesh(lampGeo, lampMat); pole.position.set(x, 1.25, rz - Math.sign(rz) * 5); this.scene.add(pole); const lh = new THREE.Mesh(lampHead, lampLit); lh.position.set(x, 3.5, rz - Math.sign(rz) * 5); this.scene.add(lh); }
+      for (const lane of [-1, 1]) for (let k = 0; k < 9; k++) {
+        const car = new THREE.Group();
+        const body = new THREE.Mesh(carGeo, new THREE.MeshBasicMaterial({ color: [0x30343c, 0x4a2a2a, 0x2a3a4a, 0x55585e][Math.floor(r() * 4)] })); car.add(body);
+        const f = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.2, 0.7), lane > 0 ? head : tail); f.position.x = 0.92; car.add(f);
+        const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.2, 0.7), lane > 0 ? tail : head); b2.position.x = -0.92; car.add(b2);
+        car.position.set(-180 + r() * 380, -0.7, rz + lane * 2.2);
+        this.scene.add(car); this.traffic.push({ o: car, v: lane * (9 + r() * 7) });
+      }
+    }
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(800, 800), new THREE.MeshBasicMaterial({ color: 0x07080d }));
     ground.rotation.x = -Math.PI / 2; ground.position.set(W / 2, -1.05, 0); this.scene.add(ground);
   }
@@ -484,6 +510,8 @@ export class World3D {
   // 毎フレーム: かご・ドア・照明・レーザー柵の見た目をゲームの状態に合わせる
   update(dt, t) {
     const g = this.game;
+    if (this.beacons) this.beacons.material.opacity = (t % 1.6) < 0.8 ? 1 : 0.15; // 航空障害灯の明滅
+    if (this.traffic) for (const c of this.traffic) { c.o.position.x += c.v * dt; if (c.o.position.x > 200) c.o.position.x -= 380; else if (c.o.position.x < -180) c.o.position.x += 380; }
     this.visibleAround(g.playerFloor);
     for (const k of Object.keys(this.floors)) {
       const fd = this.floors[k];

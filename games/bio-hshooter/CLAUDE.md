@@ -376,6 +376,8 @@ games/bio-hshooter/
 - 2026-12-05 20:20 自走 53 回目（端末対応 8→9）: models.js に mergeGeos([[geo, matrix], …])（複製に行列を掛けて頂点・添字を連結）。spikeRing は n 本を 1 つの形に（geo キャッシュ ring{n}_{r}_{len}_{w}_{axis}）、
   シスルの光点 8 個（th-t8）、バルワークの肋 4 本（bw-rib4±1）。Quest の描画回数 S1 182→158・S2 159→129・S3 152→131・S4 252→173。内訳の測定は scratchpad/load2.mjs＋brk2.js（world.enemyObjs を敵の種類ごとに数える）。
   multiview: three r187 では src/renderers/common/XRManager.js（WebGPURenderer 用）にだけあり、WebGLRenderer では使えない
+- 2026-12-05 20:22 自走 54 回目（音楽・効果音 8 のまま）: fm-core の playSfx で、FM の効果音枠（6・7）に空きが無く prio ≥ 5 なら、this.seq.tracks の FM の ch に無い声（5→0 の順、owner が music で効果音が使っていないもの）を借りる。
+  大事な合図の損失 2→0（bossRoar＋weakOpen の間の chargeStep3/4 が鳴るように）。tests/sfxvoices.test.js を「損失 0」に
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

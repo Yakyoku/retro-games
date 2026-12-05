@@ -323,6 +323,8 @@ class App {
       $('#res-stats').innerHTML += `<li class="goals bdgs">${row('nohit', '無傷バッジ', `あと 落下 ${g.falls}・命中 ${g.hits} 回をゼロに`)}${row('fast', `はやわざバッジ（${fmtTime(B.half)} 以内）`, `あと ${Math.max(1, Math.ceil(g.time - B.half))} 秒`)}</li>`; }
     if (!practice && this.lastGoals?.badge) { const G = this.lastGoals, all = BUILDINGS.length * 2, next = G.badgeCount >= all ? 0 : G.badgeCount >= all / 2 ? all : all / 2;
       /* 手に入れた瞬間は、文字 1 行ではなく「ごほうびカード」を結果のいちばん上に出す（ハチマキの絵＋きらめき） */
+      /* ごほうびの合図: 連続つかみの音を、低い音から高い音へ 5 つ続けて鳴らす（新しい音の素材は足さない） */
+      if (G.bandUp && !this.rewardRung) { this.rewardRung = true; [3, 5, 6, 7, 8].forEach((n, i) => setTimeout(() => { if (this.screen === 'result') this.audio.play('combo', { n, gain: 0.7 }); }, 700 + i * 120)); setTimeout(() => { this.rewardRung = false; }, 2500); }
       if (G.bandUp) $('#res-stats').insertAdjacentHTML('afterbegin', `<li class="reward lv${G.bandUp}"><span class="hk"><i></i><i></i></span><span class="rt"><small>ごほうび GET！</small><b>${G.bandUp === 2 ? '虹のハチマキ' : '金のハチマキ'}</b><em>バッジを ${G.badgeCount} 個あつめた。次に登るときから身につけます</em></span></li>`);
       $('#res-stats').innerHTML += `<li class="bandrow">${G.bandUp ? `<b class="bandup lv${G.bandUp}">${G.bandUp === 2 ? '虹のハチマキ' : '金のハチマキ'}を手に入れた！</b> ` : ''}バッジ ${G.badgeCount} / ${all}${next ? `（あと ${next - G.badgeCount} 個で${next === all ? '虹' : '金'}のハチマキ）` : '・全部そろった！'}</li>`; }
     if (!practice && this.lastGoals) $('#res-stats').innerHTML += this.sectionHtml(this.lastGoals.splits, this.lastGoals.prevSplits);

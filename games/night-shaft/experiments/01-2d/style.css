@@ -38,7 +38,8 @@ button { font-family: inherit; }
 
 /* タッチ */
 #touch { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
-.t-left, .t-right { position: absolute; bottom: calc(14px + var(--sab)); pointer-events: auto; touch-action: none; }
+.t-left, .t-right { position: absolute; bottom: calc(14px + var(--sab) + var(--tlift, 0px)); pointer-events: auto; touch-action: none; }
+.t-left { transform-origin: left bottom; transform: scale(var(--tscaleL, 1)); } .t-right { transform-origin: right bottom; transform: scale(var(--tscaleR, 1)); }
 .t-left { left: calc(14px + var(--sal)); }
 .t-right { right: calc(14px + var(--sar)); display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; gap: 12px; align-items: end; }
 .dpad { width: min(38vmin, 190px); height: min(38vmin, 190px); border-radius: 50%; position: relative;
@@ -53,7 +54,7 @@ button { font-family: inherit; }
 .tb-fire { grid-column: 2; grid-row: 1 / span 2; width: min(27vmin, 124px); height: min(27vmin, 124px); background: rgba(224,65,79,.18); border-color: rgba(224,65,79,.6); }
 .tb-jump { grid-column: 1; grid-row: 2; }
 .tb-up { grid-column: 1; grid-row: 1; width: min(17vmin, 80px); height: min(17vmin, 80px); justify-self: end; }
-body.portrait-touch .t-left, body.portrait-touch .t-right { bottom: calc(18px + var(--sab)); }
+body.portrait-touch .t-left, body.portrait-touch .t-right { bottom: calc(18px + var(--sab) + var(--tlift, 0px)); }
 
 /* 画面 */
 #screen { position: absolute; inset: 0; z-index: 8; display: flex; align-items: center; justify-content: center; padding: calc(16px + var(--sat)) calc(16px + var(--sar)) calc(16px + var(--sab)) calc(16px + var(--sal)); pointer-events: none; }

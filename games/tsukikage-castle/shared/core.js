@@ -2,6 +2,7 @@
 // 60Hz 固定。乱数は状態に持つので、同じ入力列なら同じ結果になる（テストと到達確認に使う）。
 import { TICK, PLAYER as P, DIFFICULTY, WEAPONS, SCORE, ENEMIES, BOSSES } from './config.js';
 import { getStages, T } from './stages.js';
+import { THROW_T } from './anim.js';
 
 const VIEW_W = 24, VIEW_H = 13.5;
 // 見えている範囲（u）。描画側が画面の形に合わせて広げられる（2D は最大 32×18）。敵の出現・カメラ・弾の消去はこれに従う
@@ -323,7 +324,7 @@ function updatePlayer(g, inp, pr) {
   // 攻撃（長押しで規定間隔の連射）
   if ((pr.attack || inp.attack) && p.fireCD <= 0) {
     if (dir && dir !== p.face && !p.ground) p.face = dir; // 空中で後ろへ投げられる（速度は変えない）
-    if (fire(g, p)) { p.fireCD = WEAPONS[g.weapon].interval; p.throwT = 0.14; p.stopT = g.diff.throwStop ?? 0.1; }
+    if (fire(g, p)) { p.fireCD = WEAPONS[g.weapon].interval; p.throwT = THROW_T; p.stopT = g.diff.throwStop ?? 0.1; }
   }
 
   // 重力と移動（跳んでいる間だけ、頂点の近くで重力を弱めて一瞬ふわっと浮かせる）

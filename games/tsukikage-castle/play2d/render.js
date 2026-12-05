@@ -775,7 +775,7 @@ export class Renderer2D {
   knightFX(g, p, x, y) {
     const dt = Math.min(0.05, this.lastDt || 1 / 60), target = knightPose(p, this.time);
     if (!this.kp || p.state === 'dead' && this.kp.dead === 0 && target.dead === 0) this.kp = JSON.parse(JSON.stringify(target));
-    const k = 1 - Math.exp(-dt * (p.state === 'hurt' || p.state === 'dead' ? 24 : 15));
+    const k = 1 - Math.exp(-dt * (p.throwT > 0 ? 60 : p.state === 'hurt' || p.state === 'dead' ? 24 : 15)); // 投げの間はキーポーズの緩急を鈍らせない
     const P = this.kp;
     for (const key of Object.keys(target)) {
       const v = target[key];

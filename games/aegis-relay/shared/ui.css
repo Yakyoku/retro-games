@@ -188,3 +188,11 @@ html.aim, html.aim * { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.
 .menu .steps i { font-style: normal; color: var(--gold); opacity: .8; font-size: max(12px, calc(var(--u) * 5 * var(--ui))); }
 .menu .tip p { text-wrap: pretty; }
 .menu .tip p .ph { display: inline-block; max-width: 100%; }
+
+/* メニューの文字の下限（スマホ縦で 8〜10px まで縮んでいたのを防ぐ）。設定は項目が多いので、入りきらない分はスクロールする */
+.menu li { font-size: max(15px, calc(var(--u) * 6.4 * var(--ui))); }
+.menu.settings li { font-size: max(13px, calc(var(--u) * 5.2 * var(--ui))); gap: .6em; }
+.menu.settings li > span:first-child { text-align: left; }
+.menu table { font-size: max(12px, calc(var(--u) * 5 * var(--ui))); }
+.menu h2 { font-size: max(20px, calc(var(--u) * 11 * var(--ui))); }
+.menu { max-width: 100%; }

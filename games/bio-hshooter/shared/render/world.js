@@ -383,7 +383,9 @@ export class World {
       m.acc = damp(m.acc, Math.hypot(ax, ay), 10, dt);
       // 被弾: 光と弾みはすぐ立ち上がって減衰。弾が来た向き（ほぼ右向き）へ押されて、ばねで戻る
       const newHit = e.flash > m.lastFlash;
-      if (newHit || (e.flashSolid > 0 && e.flashSolid >= 2)) { m.hit = newHit ? 1 : Math.max(m.hit, 0.35); m.kv += (m.boss ? 1.2 : 7) * (newHit ? 1 : 0.4); }
+      // 大型の敵（体力 14 以上）: 削れるほど押し返しが強く（最大 2.5 倍）、撃たれると小刻みに震える
+      const big = !m.boss && e.maxHp >= 14 && isFinite(e.maxHp), dmg0 = big ? Math.max(0, Math.min(1, 1 - e.hp / e.maxHp)) : 0;
+      if (newHit || (e.flashSolid > 0 && e.flashSolid >= 2)) { m.hit = newHit ? 1 : Math.max(m.hit, 0.35); m.kv += (m.boss ? 1.2 : 7) * (newHit ? 1 : 0.4) * (big ? 1 + 1.5 * dmg0 : 1); if (newHit && big) m.trem = 1; }
       const blocked = e.flashSolid > 0;
       if (newHit && !m.boss) this.hitFx(m, x, y);
       if (m.org) {
@@ -423,6 +425,7 @@ export class World {
       if (e.dying) { const q = this.t * 40, A = 0.1 + dying * 0.35; jx = (Math.sin(q) + 0.5 * Math.sin(q * 1.7)) * A; jy = Math.cos(q * 1.3) * A - dying * dying * 1.2; rz = dying * 0.35 * (e.id % 2 ? 1 : -1); }
       if (!m.face) m.obj.rotation.z = rz;
       const rc = m.recoil * (m.boss ? 0.12 : 0.22);
+      if (m.trem > 0.01) { m.trem *= Math.exp(-14 * dt); const A = m.trem * (0.035 + 0.05 * (e.maxHp > 0 ? Math.max(0, 1 - e.hp / e.maxHp) : 0)); jx += Math.sin(this.t * 83 + m.phase) * A; jy += Math.sin(this.t * 71 + m.phase * 1.7) * A; }
       m.obj.position.set(x + jx + m.kx * (m.boss ? 0.05 : 0.08) - Math.cos(m.fireAng || 0) * rc, y + jy - Math.sin(m.fireAng || 0) * rc, e.boss ? -0.4 : 0);
       if (m.flash) {
         // 削れていく感じ: 減った割合 dmg で光の色が白→橙赤へ。半分を切ったら弱い光が脈打ち続ける（あと少しで倒せると分かる）

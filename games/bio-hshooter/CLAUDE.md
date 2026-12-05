@@ -318,6 +318,9 @@ games/bio-hshooter/
 - 2026-12-05 13:20 自走 29 回目（キャラクター 8 据え置き）: materials.js に fleshAmber（脈 0xff7a1a）・fleshLimeBig（0xc8ff2a）・gEyeAmber・gEyeViolet・gLime。
   フックジョー = fleshAmber＋gEyeAmber＋鉤の内側 0xff8a2a、ノジュール = fleshViolet＋gEyeViolet、ハッチャー = fleshLimeBig＋gLime、スティルター = 脚 gunmetal・目 1.25 倍・背に gRed の灯 3 つ。
   色相の測定は scratchpad/hue.mjs（ギャラリーで全モデルを撮る）＋hue.py（V>0.55・S>0.45 の画素の色相の山）。ギャラリーの再生ボタン（gallery.js の fx: hit は exp(−11t)、反動 exp(−9t)、押しは K260・C22 のばね）
+- 2026-12-05 13:49 自走 30 回目（キャラクター 8→9）: world.js に danger(x,y)＝(2.2−一番近い敵弾までの距離)/1.5（0〜1）を自機・SEED・僚機の ctx.danger に。
+  SEED・僚機は squint（閉じる 30・開く 5 の減衰）で目の縦を ×(1−0.85·squint)。自機は canopy.emissiveIntensity = 1+1.6·溜め+scare·(0.8+0.8 sin 55t)（scare は exp(−5t) で戻る）。
+  ハッチャーは fleshCrimsonBig（脈 0xff2a30）＋gCrimson（29 回目の黄緑は第 1 面の照明に溶けた）。確認は scratchpad/squint.mjs（目の縦横比・風防の明るさを数値で）と inhue.mjs（第 1 面に敵 5 種を並べて固定して撮る）
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

@@ -215,12 +215,26 @@ export class BuildingView {
       const ad = ads[(blk.c0 + blk.f0) % ads.length];
       const tex = makeTextTexture((ctx, cw, ch) => {
         const grd = ctx.createLinearGradient(0, 0, 0, ch); grd.addColorStop(0, ad[2]); grd.addColorStop(1, '#f1ece2'); ctx.fillStyle = grd; ctx.fillRect(0, 0, cw, ch);
-        ctx.fillStyle = ad[3]; ctx.font = `900 ${Math.round(ch * 0.2)}px "Hiragino Sans","Noto Sans JP",sans-serif`; ctx.textAlign = 'center'; ctx.fillText(ad[0], cw / 2, ch * 0.45);
-        ctx.font = `700 ${Math.round(ch * 0.1)}px "Hiragino Sans","Noto Sans JP",sans-serif`; ctx.fillText(ad[1], cw / 2, ch * 0.68);
+        /* 文字は看板の幅に収める（以前は高さだけで大きさを決めていて、縦長の看板では左右が切れていた）。縦長のときは題を 2 行に分け、上に絵柄を入れる */
+        const FONT = '"Hiragino Sans","Noto Sans JP",sans-serif', tall = cw / ch < 1.15; ctx.textAlign = 'center'; ctx.fillStyle = ad[3];
+        const fit = (txt, px, wt, y) => { ctx.font = `${wt} ${Math.round(px)}px ${FONT}`; const m = ctx.measureText(txt).width, lim = cw * 0.84; if (m > lim) { px *= lim / m; ctx.font = `${wt} ${Math.round(px)}px ${FONT}`; } ctx.fillText(txt, cw / 2, y); return px; };
+        if (tall) {
+          const t = ad[0], k = t.indexOf(' ') > 0 ? t.indexOf(' ') : t.indexOf('の') > 0 ? t.indexOf('の') + 1 : t.length > 5 ? Math.ceil(t.length / 2) : 0;
+          const lines = k ? [t.slice(0, k).trim(), t.slice(k).trim()] : [t]; let y = ch * (k ? 0.43 : 0.5);
+          for (const ln of lines) { const px = fit(ln, ch * 0.13, 900, y); y += px * 1.18; }
+          fit(ad[1], ch * 0.06, 700, ch * 0.72);
+          /* 絵柄: 牛乳びん／どら焼き／タクシー（図形だけで描く） */
+          const ix = cw / 2, iy = ch * 0.2, u = Math.min(cw * 0.2, ch * 0.09), kind = ads.indexOf(ad); ctx.save(); ctx.translate(ix, iy); ctx.lineJoin = 'round';
+          ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.beginPath(); ctx.arc(0, 0, u * 1.45, 0, Math.PI * 2); ctx.fill();
+          if (kind === 0) { ctx.fillStyle = '#fff'; ctx.strokeStyle = ad[3]; ctx.lineWidth = u * 0.1; ctx.beginPath(); ctx.moveTo(-u * 0.22, -u * 0.95); ctx.lineTo(u * 0.22, -u * 0.95); ctx.lineTo(u * 0.22, -u * 0.55); ctx.lineTo(u * 0.5, -u * 0.15); ctx.lineTo(u * 0.5, u * 0.95); ctx.lineTo(-u * 0.5, u * 0.95); ctx.lineTo(-u * 0.5, -u * 0.15); ctx.lineTo(-u * 0.22, -u * 0.55); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = ad[3]; ctx.fillRect(-u * 0.27, -u * 1.08, u * 0.54, u * 0.18); ctx.fillStyle = '#7fc4ff'; ctx.fillRect(-u * 0.45, u * 0.1, u * 0.9, u * 0.45); }
+          else if (kind === 1) { for (const [dy, c] of [[u * 0.2, '#8a4a1c'], [-u * 0.12, '#b8692a']]) { ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(0, dy, u * 1.0, u * 0.42, 0, 0, Math.PI * 2); ctx.fill(); } ctx.fillStyle = '#4a2410'; ctx.fillRect(-u * 0.9, u * 0.0, u * 1.8, u * 0.14); ctx.fillStyle = 'rgba(255,230,180,0.5)'; ctx.beginPath(); ctx.ellipse(-u * 0.25, -u * 0.22, u * 0.45, u * 0.12, -0.15, 0, Math.PI * 2); ctx.fill(); }
+          else { ctx.fillStyle = '#222'; ctx.beginPath(); ctx.roundRect(-u * 1.05, -u * 0.1, u * 2.1, u * 0.6, u * 0.15); ctx.fill(); ctx.beginPath(); ctx.roundRect(-u * 0.6, -u * 0.55, u * 1.2, u * 0.55, u * 0.15); ctx.fill(); ctx.fillStyle = '#bfe6ff'; ctx.fillRect(-u * 0.48, -u * 0.44, u * 0.42, u * 0.3); ctx.fillRect(u * 0.06, -u * 0.44, u * 0.42, u * 0.3); ctx.fillStyle = '#ffe36b'; ctx.fillRect(-u * 0.18, -u * 0.74, u * 0.36, u * 0.18); ctx.fillStyle = '#444'; for (const wx of [-u * 0.6, u * 0.6]) { ctx.beginPath(); ctx.arc(wx, u * 0.52, u * 0.24, 0, Math.PI * 2); ctx.fill(); } }
+          ctx.restore(); ctx.fillStyle = ad[3];
+        } else { fit(ad[0], ch * 0.2, 900, ch * 0.45); fit(ad[1], ch * 0.1, 700, ch * 0.68); }
         ctx.strokeStyle = ad[3]; ctx.lineWidth = ch * 0.02; ctx.strokeRect(ch * 0.04, ch * 0.04, cw - ch * 0.08, ch - ch * 0.08);
         /* 貼り合わせた板の継ぎ目・下の帯・雨だれ（のっぺりした一枚板に見えないように） */
         ctx.fillStyle = ad[3]; ctx.globalAlpha = 0.9; ctx.fillRect(ch * 0.04, ch * 0.8, cw - ch * 0.08, ch * 0.1); ctx.globalAlpha = 1;
-        ctx.fillStyle = ad[2]; ctx.font = `700 ${Math.round(ch * 0.06)}px "Hiragino Sans","Noto Sans JP",sans-serif`; ctx.fillText('★ SKY CLIMBER CITY ★', cw / 2, ch * 0.872);
+        ctx.fillStyle = ad[2]; fit('★ SKY CLIMBER CITY ★', ch * 0.06, 700, ch * 0.872);
         const np = Math.max(2, Math.round(cw / ch * 2.5)); ctx.strokeStyle = 'rgba(40,40,50,0.22)'; ctx.lineWidth = Math.max(1, ch * 0.004);
         for (let i = 1; i < np; i++) { const x = cw * i / np; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, ch); ctx.stroke(); }
         ctx.beginPath(); ctx.moveTo(0, ch * 0.5); ctx.lineTo(cw, ch * 0.5); ctx.stroke();

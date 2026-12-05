@@ -27,12 +27,15 @@ const jobs = [
   ...Object.keys(DRUMS).map((k) => () => { raw.drums[k] = DRUMS[k](); }),
   ...SAW_BASES.map((b) => () => { raw.saws.push(superSawTable(b)); }),
   () => { raw.ir = reverbIR(); },
-  ...Object.keys(SFX).map((k) => () => { raw.sfx[k] = Array.from({ length: SFX[k].vary || 1 }, (_, v) => SFX[k].make(v)); }),
+  ...Object.keys(SFX).flatMap((k) => Array.from({ length: SFX[k].vary || 1 }, (_, v) => () => { makeSfx(k, v); })), /* 1 つの音色ごとに 1 仕事（まとめて作ると 0.1 秒をこえる音がある） */
 ];
+/* 曲に要るもの（ドラム・のこぎり波・残響）はここまで。効果音はその後ろ（最初の操作のときに全部を待たない） */
+const CORE_JOBS = Object.keys(DRUMS).length + SAW_BASES.length + 1;
+function makeSfx(k, only) { const n = SFX[k].vary || 1, a = raw.sfx[k] || (raw.sfx[k] = new Array(n).fill(null)); for (let v = 0; v < n; v++) if (!a[v] && (only === undefined || only === v)) a[v] = SFX[k].make(v); return a; }
 let jobI = 0;
-export function precompute(maxMs = Infinity) { // 残りがあれば true
+export function precompute(maxMs = Infinity, upto = jobs.length) { // 残りがあれば true
   const t0 = Date.now();
-  while (jobI < jobs.length) { jobs[jobI++](); if (Date.now() - t0 >= maxMs) break; }
+  while (jobI < upto) { jobs[jobI++](); if (Date.now() - t0 >= maxMs) break; }
   return jobI < jobs.length;
 }
 
@@ -77,7 +80,13 @@ export function createAudio(opt = {}) {
   const offline = !!opt.context;
 
   // 最初の操作の前から、手のあいた時間に波形を計算しておく
-  if (!offline && typeof setTimeout === 'function') { const step = () => { if (precompute(6)) setTimeout(step, 30); }; setTimeout(step, 300); }
+  /* ブラウザの手があいている時間（requestIdleCallback）を使う。無いブラウザでは 30ms ごとに 6ms ずつ */
+  if (!offline && typeof setTimeout === 'function') {
+    const ric = typeof requestIdleCallback === 'function';
+    const step = (dl) => { const budget = ric && dl && dl.timeRemaining ? Math.max(4, Math.min(12, dl.timeRemaining() - 1)) : 6; if (precompute(budget)) next(); };
+    const next = () => (ric ? requestIdleCallback(step, { timeout: 120 }) : setTimeout(step, 30));
+    setTimeout(next, 150);
+  }
 
   function ensure() {
     if (ctx) return ctx;
@@ -89,7 +98,7 @@ export function createAudio(opt = {}) {
     return ctx;
   }
   function build() {
-    precompute();
+    precompute(Infinity, CORE_JOBS); /* 曲に要る分だけは必ず済ませる。効果音の残りは、鳴らすときにその 1 つだけ作る（下の se） */
     master = createMaster(ctx, !!opt.bypassMaster);
     reverb = createReverb(ctx, master.input, raw.ir);
     // 曲: 世代の出口 → 曲の音量 → ダッキング → マスター。残響へ送る分にも同じ音量を掛ける
@@ -103,7 +112,6 @@ export function createAudio(opt = {}) {
     // 旧チップ音源はコンプレッサーを通さず、最終段（ソフトクリップ）の手前へ
     chipMusic = ctx.createGain(); chipSe = ctx.createGain(); chipMusic.connect(master.pre); chipSe.connect(master.pre);
     for (const [k, x] of Object.entries(raw.drums)) drumBuf[k] = toBuf(x);
-    for (const [k, list] of Object.entries(raw.sfx)) sfxBuf[k] = list.map(toBuf);
     inst = createInstruments(ctx, raw.saws);
     chip = createChip(ctx, chipMusic, chipSe, { offline });
     applyVol();
@@ -259,7 +267,7 @@ export function createAudio(opt = {}) {
       steal(lo);
     }
     lastSe[name] = now;
-    const list = sfxBuf[name], vi = (variantI[name] = ((variantI[name] ?? -1) + 1 + (list.length > 2 && Math.random() < 0.5 ? 1 : 0)) % list.length);
+    const list = sfxBuf[name] || (sfxBuf[name] = makeSfx(name).map(toBuf)), vi = (variantI[name] = ((variantI[name] ?? -1) + 1 + (list.length > 2 && Math.random() < 0.5 ? 1 : 0)) % list.length);
     const semis = (d.rnd ? (Math.random() * 2 - 1) * d.rnd : 0) + (name === 'chainStep' ? (Math.max(1, Math.min(9, a.n || 1)) - 1) * 2 : 0);
     const src = ctx.createBufferSource(), g = ctx.createGain(), rate = 2 ** (semis / 12);
     src.buffer = list[vi]; src.playbackRate.value = rate;

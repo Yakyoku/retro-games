@@ -227,7 +227,17 @@ function buildChars() {
     const g = new THREE.Group(); g.position.set(x, 0, 0); g.scale.setScalar(s); g.add(m); sc.add(g); return g; };
   const hero = makeHero(), giant = makeGiant(), mina = makeCaptive();
   mina.userData.bub.visible = false;
-  return { sc, cam, hero, giant, mina, gh: mk(hero, -2.6, 1.9), gg: mk(giant, 0, 0.82), gm: mk(mina, 2.6, 1.9), t: 0 };
+  const res = { sc, cam, hero, giant, mina, gh: mk(hero, -2.6, 1.9), gg: mk(giant, 0, 0.82), gm: mk(mina, 2.6, 1.9), t: 0, react: null };
+  for (const g of [res.gh, res.gg, res.gm]) g.userData.base = g.scale.x;
+  // タップで反応（画面の 3 人をレイで当てる）
+  const ray = new THREE.Raycaster();
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!charsOn) return;
+    const v = new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+    ray.setFromCamera(v, res.cam);
+    for (const [who, g] of [['hero', res.gh], ['giant', res.gg], ['mina', res.gm]]) if (ray.intersectObject(g, true).length) { charsTap(who); break; }
+  });
+  return res;
 }
 function renderChars(dt) {
   if (!chars) chars = buildChars();
@@ -235,18 +245,26 @@ function renderChars(dt) {
   c.cam.aspect = innerWidth / innerHeight; c.cam.position.z = innerWidth / innerHeight < 1.2 ? 15 : 10.5; c.cam.updateProjectionMatrix();
   for (const g of [c.gh, c.gg, c.gm]) g.rotation.y = Math.sin(c.t * 0.6 + g.position.x) * 0.6;
   const end = charsMode === 'ending';   // エンディング: テツは勝利、ミナは喜び、ゴンザは目を回す
-  poseHero(c.hero, { state: 'ground', vy: 0, moving: false, walkPhase: 0, climbPhase: 0, hammer: 0, swingT: 0, landT: 0, facing: 1, victory: end || Math.sin(c.t * 0.5) > 0.6 }, dt);
-  poseGiant(c.giant, { state: end ? 'defeat' : 'idle', t: c.t, mood: Math.sin(c.t * 0.4) > 0.3 ? 1 : 0, kind: 'barrel' }, dt);
-  poseCaptive(c.mina, { state: end || Math.sin(c.t * 0.45) > 0.5 ? 'happy' : 'idle', yaw: 0 }, dt);
+  // タップ（クリック）した人がしばらく反応する: テツは勝利、ゴンザは怒る、ミナは喜ぶ
+  const r = (who) => c.react && c.react.who === who && c.t - c.react.t < 2.2;
+  poseHero(c.hero, { state: 'ground', vy: 0, moving: false, walkPhase: 0, climbPhase: 0, hammer: 0, swingT: 0, landT: 0, facing: 1, victory: end || r('hero') || (!c.react && Math.sin(c.t * 0.5) > 0.6) }, dt);
+  poseGiant(c.giant, { state: end ? 'defeat' : 'idle', t: c.t, mood: r('giant') ? 1 : c.react ? 0 : Math.sin(c.t * 0.4) > 0.3 ? 1 : 0, kind: 'barrel' }, dt);
+  poseCaptive(c.mina, { state: end || r('mina') || (!c.react && Math.sin(c.t * 0.45) > 0.5) ? 'happy' : 'idle', yaw: 0 }, dt);
+  for (const [who, g] of [['hero', c.gh], ['giant', c.gg], ['mina', c.gm]]) { const k = r(who) ? 1 + Math.max(0, 0.08 - (c.t - c.react.t) * 0.08) : 1; g.scale.setScalar(g.userData.base * k); }
   c.giant.rotation.z = end ? Math.sin(c.t * 1.5) * 0.15 : 0;
   c.mina.userData.bub.visible = false;
   renderer.render(c.sc, c.cam);
+}
+function charsTap(who) {
+  if (!chars) return;
+  chars.react = { who, t: chars.t };
+  audio.play(who === 'giant' ? 'lift' : who === 'mina' ? 'checkpoint' : 'jumpOver');
 }
 function charsPanel(back) {
   const html = `<table>
     <tr><th>テツ</th><td>工事現場の作業員。黄色い安全帽と作業灯、太い口ひげがトレードマーク。高い所は少し苦手だけど、仲間のためなら鉄骨をどこまでも登る。好きなもの: 朝の缶コーヒー。</td></tr>
     <tr><th>ゴンザ</th><td>現場に住みついた力持ちの巨大な類人猿。小さすぎる安全帽がお気に入り。樽を投げるのは遊んでほしいからという説も。怒ると鼻息で胸がふくらむ。</td></tr>
-    <tr><th>ミナ</th><td>新人の技術者。最上階の点検中にゴンザに連れ去られた。こわがりだけど、テツが来ると笑顔で手を振る。好きなもの: 設計図と夕焼け。</td></tr></table>`;
+    <tr><th>ミナ</th><td>新人の技術者。最上階の点検中にゴンザに連れ去られた。こわがりだけど、テツが来ると笑顔で手を振る。好きなもの: 設計図と夕焼け。</td></tr></table><p class="center" style="margin:.4em 0 0;opacity:.8">3 人をタップ（クリック）すると反応します</p>`;
   charsOn = true; panelIsChars = true; charsMode = 'intro';
   openPanel({ title: 'キャラクター紹介', html, items: [{ label: 'もどる', act: back }], back });
   $('panel').classList.add('bottom');
@@ -580,7 +598,7 @@ if (DEBUG) addEventListener('keydown', (e) => {
   if (e.code === 'KeyB' && g.devices.length) for (const d of g.devices) if (!d.done) { g.player.x = d.x; g.player.y = d.y; g.player.plat = d.plat; g.player.state = 'ground'; break; }
 });
 let autoBot = null;
-window.__game = { cam: cam2d, get run() { return run; }, get screen() { return screenName; }, get world() { return world; }, renderer, save, audio, vr,
+window.__game = { charsTap: (w) => charsTap(w), cam: cam2d, get run() { return run; }, get screen() { return screenName; }, get world() { return world; }, renderer, save, audio, vr,
   start: (o) => beginRun({ mode: '2d', stage: 0, practice: false, ...o }), auto: (on = true) => { autoBot = on ? 'auto' : null; }, menu: () => activeMenu, title: () => showTitle() };
 
 // ---------------------------------------------------------------- ループ

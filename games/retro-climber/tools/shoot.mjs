@@ -62,7 +62,7 @@ const SCENES = {
       G.renderer.render(G.world.root.parent.parent || G.world.root.parent, G.cam); });
     await p.waitForTimeout(300); } },
   belt: { q: '?start=2&debug', w: 1920, h: 1080, dpr: 1, run: async (p) => { await waitPlay(p, 90000); await p.evaluate(() => window.__game.save.setSetting('camera2d', 'all')); await p.waitForTimeout(5000); }, crop: { x: 0.22, y: 0.42, w: 0.56, h: 0.3 } },
-  chars: { q: '', run: async (p) => { await p.waitForTimeout(5000); await p.evaluate(() => { const m = window.__game.menu(); m.items.find((i) => i.label === 'キャラクター紹介').act(); }); await p.waitForTimeout(5000); } },
+  chars: { q: '', run: async (p) => { await p.waitForTimeout(5000); await p.evaluate(() => { const m = window.__game.menu(); m.items.find((i) => i.label === 'キャラクター紹介').act(); }); await p.waitForTimeout(3000); await p.evaluate(() => window.__game.charsTap('hero')); await p.waitForTimeout(900); } },
   ending: { q: '?start=4&debug&calm&autoplay&speed=8', run: async (p) => { for (let i = 0; i < 240; i++) { await p.waitForTimeout(1000); if (await p.evaluate(() => window.__game.screen === 'panel' && document.getElementById('panel-title').textContent === 'エンディング')) break; } await p.waitForTimeout(2500); } },
   results: { q: '?start=4&debug&calm&autoplay&speed=8', run: async (p) => { for (let i = 0; i < 240; i++) { await p.waitForTimeout(1000); if (await p.evaluate(() => window.__game.screen === 'panel' && document.getElementById('panel-title').textContent === 'エンディング')) break; }
     await p.evaluate(() => window.__game.menu().items[0].act()); await p.waitForTimeout(1500); } },

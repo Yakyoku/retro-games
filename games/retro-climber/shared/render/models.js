@@ -183,7 +183,7 @@ export function poseHero(h, s, dt) {
       u.torso.rotation.x = k < 0.25 ? -0.15 : 0.25;
     } else if (s.hammer > 0) { set(near.sh, -2.2 + Math.sin(t * 9) * 0.25, 0, near.s * 0.1); set(near.el, -0.6, 0, 0); }
     if (s.victory) {
-      for (const a of A) { set(a.sh, -2.9, 0, a.s * (0.4 + Math.sin(t * 8) * 0.15)); set(a.el, -0.2, 0, 0); }
+      for (const a of A) { set(a.sh, -2.5, 0, a.s * (1.0 + Math.sin(t * 8) * 0.12)); set(a.el, -0.15, 0, 0); }   // 両腕を V の字に開く（顔を隠さない）
       bodyY = Math.abs(Math.sin(t * 6)) * 0.12;
     }
   }

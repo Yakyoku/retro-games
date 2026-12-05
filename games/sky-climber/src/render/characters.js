@@ -197,7 +197,7 @@ export function makeMaterials() {
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshPhysicalMaterial({ map: t, roughness: 0.62, normalMap: weave, normalScale: new THREE.Vector2(0.35, 0.35), sheen: 0.25, sheenColor: new THREE.Color(0xffd9d0) }); })(),
     metal: new THREE.MeshStandardMaterial({ color: 0xc9ced3, metalness: 0.95, roughness: 0.22 }),
     mouth: new THREE.MeshStandardMaterial({ color: 0x5a1a1a, roughness: 0.6 }),
-    eyeTex: makeEyeTexture(0x4a3120), eyeTexGrey: makeEyeTexture(0x4d5a63), eyeTexRes: makeEyeTexture(0x3a2416, false, 0.74, 0.36),   /* 住人: 黒目がちの、つぶらな目 */ eyeTexBird: makeEyeTexture(0xd8c890, true),
+    eyeTex: makeEyeTexture(0x4a3120), eyeTexGrey: makeEyeTexture(0x4d5a63), eyeTexRes: makeEyeTexture(0x3a2416, false, 0.74, 0.36),   /* 住人: 黒目がちの、つぶらな目 */ eyeTexBird: makeEyeTexture(0x2a1c0c, false, 0.34, 0.24),   /* カモメ: 白目の中に大きな黒目（遠くからでも目つきが分かる） */
   };
 }
 // 眼球のテクスチャ（極が瞳。白目・虹彩の放射状の筋・ふちの濃い輪・瞳孔）
@@ -508,8 +508,11 @@ export class BirdModel {
     const r = this.r = makeRigged('bird', { body: M.body, beak: M.beak });
     this.group = new THREE.Group(); this.group.name = 'bird'; this.group.add(r.mesh);
     this.B = r.bones;
-    this.face = makeFace(M, r.bones.head, { ...r.json.face, eyeL: [-0.037, 0.012, 0.03], eyeR: [0.037, 0.012, 0.03] }, { tex: M.eyeTexBird, noTeeth: true });
+    this.face = makeFace(M, r.bones.head, { ...r.json.face, eyeRadius: 0.0145, eyeL: [-0.0365, 0.014, 0.031], eyeR: [0.0365, 0.014, 0.031] }, { tex: M.eyeTexBird, noTeeth: true });
     for (const e of this.face.eyes) e.piv.rotation.y = e.s * 1.25;
+    /* いじわるそうな太い眉（前下がり）。「じゃましに来る」役だと一目で分かるように */
+    { const bm = new THREE.MeshStandardMaterial({ color: 0x3a4048, roughness: 0.8 });
+      for (const s of [-1, 1]) { const br = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.0065, 0.03), bm); br.position.set(s * 0.047, 0.0305, 0.036); br.rotation.set(0.5, s * 0.28, s * -0.25); r.bones.head.add(br); } }
     this.t = Math.random() * 10; this.glide = new Spring1(0);
   }
   update(dt, speed = 1) {

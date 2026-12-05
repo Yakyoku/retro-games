@@ -1,4 +1,5 @@
 // 使い方: node tools/autoplay.mjs（作品フォルダで）。各面を 3 回、自動操作で通してミスの位置（scroll）を出す。難易度の偏りを測る道具
+// node tools/autoplay.mjs human … 人並みの反応（弾と敵の先読み 10 tick・地形は 40 tick・判断を 6 tick 遅らせて実行）でミスの集中箇所を 10u ごとの山で出す
 // node tools/autoplay.mjs boss … 道中を通したあと、そのままボス戦も続けて、ボス戦のミス回数と撃破までの秒数（150 秒で打ち切り）を出す
 // 先読みで逃げる自動操作: 9 方向それぞれ 24 tick 先までの自機・敵弾・敵の位置を等速で予測し、最も安全な向きを選ぶ
 import { createGame, step, hitsTerrain, SPEEDS, partPos } from '../shared/game-core.js';
@@ -10,14 +11,16 @@ function aimY(s) {
   if (e.parts) { const c = e.parts.find((q) => q.core && q.active && !q.off && !q.gone) || e.parts.find((q) => q.core && !q.gone); if (c) return partPos(e, c).y; }
   return e.y;
 }
+const HUMAN = process.argv.includes('human'), LOOK = HUMAN ? 10 : 24, LOOK_T = HUMAN ? 40 : 24, DELAY = HUMAN ? 6 : 0;
 function choose(s) {
   const p = s.player, v = SPEEDS[p.speedLv] * DT; let best = DIRS[4], bs = -1e9;
   for (const [dx, dy] of DIRS) {
     const m = dx && dy ? Math.SQRT1_2 : 1; let x = p.x, y = p.y, score = 0;
-    for (let k = 1; k <= 24; k++) {
+    for (let k = 1; k <= Math.max(LOOK, LOOK_T); k++) {
       x = Math.max(0.5, Math.min(31.5, x + dx * v * m)); y = Math.max(0.5, Math.min(17.5, y + dy * v * m));
       const w = 1 / k;
       if (hitsTerrain(s, x + s.stage.speed * DT * k, y, 0.5)) { score -= 50 * w; }
+      if (k > LOOK) continue; // 地形は遠くから見えるが、弾と敵は LOOK tick 先まで
       for (const b of s.ebullets) { const bx = b.x + b.vx * DT * k, by = b.y + b.vy * DT * k; const d = Math.hypot(bx - x, by - y); if (d < 0.9) score -= (0.9 - d) * 60 * w; }
       for (const e of s.enemies) { if (e.dead) continue; const ex = e.x + (e.vx || 0) * DT * k, ey = e.y + (e.vy || 0) * DT * k; const d = Math.hypot(ex - x, ey - y) - (e.r || 0.8); if (d < 0.8) score -= (0.8 - d) * 40 * w;
         if (e.parts) for (const part of e.parts) { if (part.gone || part.off || part.noContact) continue; const q = partPos(e, part); const dp = Math.hypot(q.x - x, q.y - y) - part.r; if (dp < 0.7) score -= (0.7 - dp) * 40 * w; } }
@@ -28,23 +31,27 @@ function choose(s) {
   }
   return best;
 }
-const BOSS = process.argv[2] === 'boss';
+const BOSS = process.argv.includes('boss');
+// 判断の遅れ: 決めた向きを DELAY tick 後に実行する
+function decide(q, s) { q.push(choose(s)); return q.length > DELAY ? q.shift() : [0, 0]; }
+const heat = {};
 for (let i = 0; i < STAGES.length; i++) {
   const all = [], bossRes = [];
-  for (const seed of [1, 2, 3]) {
+  for (const seed of (HUMAN ? [1, 2, 3, 4, 5] : [1, 2, 3])) {
+    const q = [];
     const s = createGame({ stage: i, seed }); s.lives = 99;
     let g = 0, wasAlive = true; const deaths = [];
     while (!s.boss && g++ < 60 * 400) {
-      const [x, y] = choose(s);
+      const [x, y] = decide(q, s);
       step(s, { x, y, fire: g % 8 < 4, rapid: true }); s.events.length = 0;
       if (s.lives < 50) s.lives = 99;
-      const alive = s.player.alive; if (wasAlive && !alive) deaths.push(Math.round(s.scrollX)); wasAlive = alive;
+      const alive = s.player.alive; if (wasAlive && !alive) { deaths.push(Math.round(s.scrollX)); const k = i + ':' + Math.floor(s.scrollX / 10) * 10; heat[k] = (heat[k] || 0) + 1; } wasAlive = alive;
     }
     all.push(deaths);
     if (BOSS && s.boss) {
       let b = 0, bd = 0; wasAlive = s.player.alive;
       while (s.boss && !s.boss.dying && s.stageIndex === i && b++ < 60 * 150) {
-        const [x, y] = choose(s);
+        const [x, y] = decide(q, s);
         step(s, { x, y, fire: b % 8 < 4, rapid: true }); s.events.length = 0;
         if (s.lives < 50) s.lives = 99;
         const alive = s.player.alive; if (wasAlive && !alive) bd++; wasAlive = alive;
@@ -54,3 +61,4 @@ for (let i = 0; i < STAGES.length; i++) {
   }
   console.log(`stage ${i + 1}: ミス`, all.map(d => d.length).join('/'), JSON.stringify(all), BOSS ? 'ボス: ' + bossRes.join(' ') : '');
 }
+if (HUMAN) console.log('ミスの山（面:scroll の 10u 区間 → 回数、多い順）:', Object.entries(heat).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, v]) => `${+k.split(':')[0] + 1}面 ${k.split(':')[1]}〜 ${v}`).join(' / '));

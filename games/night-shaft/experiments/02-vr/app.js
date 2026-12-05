@@ -123,6 +123,7 @@ const arc = new THREE.Line(arcGeo, new THREE.LineBasicMaterial({ color: 0x7fe0ff
 const marker = new THREE.Mesh(new THREE.RingGeometry(0.18, 0.26, 32), new THREE.MeshBasicMaterial({ color: 0x7fe0ff, side: THREE.DoubleSide })); marker.rotation.x = -Math.PI / 2; marker.visible = false; scene.add(marker);
 
 // ---- 敵・弾・火花の見た目 ----
+let vrSlow = 0; const VR_SLOW_RATE = 0.3;
 const enemyModels = new Map(); const pool = [[], [], [], []];
 const ebPool = []; const ebMap = new WeakMap(); const pbPool = []; const projectiles = []; const sparks = [];
 const ebGeo = new THREE.SphereGeometry(0.07, 12, 8), ebMat = new THREE.MeshBasicMaterial({ color: 0xffe0c0 });
@@ -134,6 +135,15 @@ function getEnemyModel(e) {
   let m = enemyModels.get(e.id);
   if (!m) { m = pool[e.type].pop() || new Person3D(LOOK.guard[e.type] || LOOK.guard[0]); scene.add(m.root); enemyModels.set(e.id, m); m.root.visible = true; m.z = 0; m.anim = new Animator(e.id); }
   return m;
+}
+// 撃破の強調: 広がって消える光の輪（いつもこちらを向く）
+const rings = [];
+function burstRing(pos, color) {
+  const m = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.42, 40), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+  m.position.copy(pos); m.userData.t = 0; scene.add(m); rings.push(m);
+}
+function updateRings(dt) {
+  for (let i = rings.length - 1; i >= 0; i--) { const m = rings[i]; m.userData.t += dt; const u = m.userData.t / 0.6; m.scale.setScalar(1 + u * 3.5); m.material.opacity = 0.9 * (1 - u); m.quaternion.copy(camera.getWorldQuaternion(new THREE.Quaternion())); if (u >= 1) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); rings.splice(i, 1); } }
 }
 function spark(pos, color = 0xffd27a, n = 10) {
   for (let i = 0; i < n; i++) {
@@ -729,7 +739,8 @@ function loop(time, frame) {
     }
     carPulse = Math.max(0, carPulse - dt);
     const prevX = p.x, prevY = p.y;
-    game.step(dt, {});
+    vrSlow = Math.max(0, vrSlow - dt);
+    game.step(vrSlow > 0 ? dt * VR_SLOW_RATE : dt, {}); // 照明・かご・隊長の撃破は一瞬だけ世界をゆっくりに（頭の動きはそのまま）
     playTime += dt;
     if (bgmAt && playTime >= bgmAt && game.phase === 'play') { audio.playBgm('stage'); bgmAt = 0; }
     // ゲームが決めた位置にリグを合わせる（壁・穴・走行中のかご・エスカレーター）
@@ -762,7 +773,8 @@ function loop(time, frame) {
     else if (game.phase === 'dead') setFade(0.6, 0x400000);
     else if (fadeTarget > 0 && !teleportFadeHold()) setFade(0);
   }
-  if (world) { world.update(dt, t); updateEnemies(dt, t); updateBullets(dt); updateProjectiles(dt); }
+  updateRings(dt);
+  if (world) { const gdt = vrSlow > 0 ? dt * VR_SLOW_RATE : dt; world.update(dt, t); updateEnemies(gdt, t); updateBullets(gdt); updateProjectiles(gdt); }
   updateSparks(dt); updateGunFeel(dt);
   // 暗転・ビネット
   fadeV += (fadeTarget - fadeV) * Math.min(1, dt * 14);
@@ -802,6 +814,13 @@ function handleEvents(evs) {
       // 倒れる向き: 撃った人（頭の位置）から離れる方向へ吹き飛ぶ。蹴り・照明・かごは強め
       if (m) { const hp = camera.getWorldPosition(new THREE.Vector3()); const dx = ev.x - hp.x, dz = m.z - hp.z; const d = Math.hypot(dx, dz) || 1;
         const pow = ev.cause === 'shot' ? 0.7 : 1.15; m.kb = { dx: dx / d * pow, dz: dz / d * pow, t: 0, spin: (Math.random() < 0.5 ? -1 : 1) * (0.35 + Math.random() * 0.3) }; }
+      // 照明落とし・かごで挟んだ・隊長撃破: 0.5 秒のスロー、光の輪、強めの振動、ひとこと
+      const big = ev.how === 'light' || ev.how === 'car' || (m && m.hpBar);
+      if (big) {
+        vrSlow = 0.5; burstRing(new THREE.Vector3(ev.x, ev.y + 1.1, m ? m.z : 0), ev.how === 'light' || ev.how === 'car' ? 0x7fe0ff : 0xff9b3a);
+        const s = hands[gunHandName()]; const ha = s && s.src && s.src.gamepad && s.src.gamepad.hapticActuators; if (ha && ha[0]) ha[0].pulse(1.0, 120);
+        if (ev.how === 'light' || ev.how === 'car') showMsg(ev.how === 'light' ? '照明落とし！' : 'かごで挟んだ！', 1.4, '#7fe0ff');
+      }
     }
     if (ev.type === 'lightCrash') spark(new THREE.Vector3(ev.x, level(ev.floor) + 0.1, 0), 0xd8f2ff, 18);
     if (ev.type === 'miss') { const s = hands[gunHandName()]; const h = s && s.src && s.src.gamepad && s.src.gamepad.hapticActuators; if (h && h[0]) h[0].pulse(0.8, 200); }

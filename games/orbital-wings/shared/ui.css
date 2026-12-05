@@ -130,7 +130,7 @@ body { position: fixed; inset: 0; touch-action: none; -webkit-user-select: none;
 .rank.rC { background: linear-gradient(#fff, #b9c0d0); -webkit-background-clip: text; background-clip: text; color: transparent; }
 @keyframes rankin { from { transform: scale(3); opacity: 0; } }
 .menu dl.res dd.ranks { display: flex; flex-wrap: wrap; gap: 0.5em; }
-.menu dl.res dd.ranks span { display: inline-flex; flex-direction: column; align-items: center; min-width: 1.6em; }
+.menu dl.res dd.ranks span { display: inline-flex; flex-direction: column; align-items: center; min-width: 2.6em; }
 .menu dl.res dd.ranks i { font-style: normal; font-size: 0.6em; color: var(--dim); }
 .menu dl.res dd.ranks b { font-size: 1.3em; line-height: 1.1; }
 .menu dl.res dd.ranks .tot { margin-left: 0.6em; padding-left: 0.8em; border-left: 1px solid #ffffff33; } .menu dl.res dd.ranks .tot b { font-size: 1.9em; }
@@ -146,3 +146,7 @@ body { position: fixed; inset: 0; touch-action: none; -webkit-user-select: none;
 
 .banner em.best { font-style: normal; margin-top: 0.5em; color: #ffd34d; font-weight: 800; letter-spacing: 0.1em; text-shadow: 0 0 0.6em #ffb300; animation: hipulse 0.7s ease-in-out infinite alternate; }
 @media (prefers-reduced-motion: reduce) { .banner em.best { animation: none; } }
+
+/* 撃墜率と「エース」の星 */
+.banner i.ace, dd.ranks u.ace { color: #ffd84a; font-style: normal; font-weight: 800; text-shadow: 0 0 0.5em #ffb30099; }
+dd.ranks u { display: block; text-decoration: none; font-size: 0.82em; margin-top: 0.15em; color: #9aa6c4; font-family: var(--mono); }

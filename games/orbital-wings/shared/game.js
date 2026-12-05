@@ -34,7 +34,7 @@ export class Game {
     this.lives = opt.lives ?? PLAYER.lives; this.nextExtend = EXTEND.first;
     this.tickN = 0;
     this.nextId = 1;
-    this.stats = { kills: 0, deaths: 0, capsules: 0, startTick: 0 };
+    this.stats = { kills: 0, deaths: 0, capsules: 0, startTick: 0, spawned: 0 };
     this.over = false;          // ゲームオーバーまたは全面クリアで true（結果画面へ）
     this.cleared = false;
     this.resetLoadout();
@@ -196,6 +196,7 @@ export class Game {
     }
     e.px = e.x; e.py = e.y; e.pz = e.z;
     this.enemies.push(e);
+    if (e.score > 0) this.stats.spawned++;   // 撃墜率の分母（得点のある敵だけ）
     if (e.group != null) {
       let g = this.groups.get(e.group);
       if (!g) { g = { total: 0, killed: 0, lost: 0, lx: 0, ly: 0, lz: 0 }; this.groups.set(e.group, g); }

@@ -16,6 +16,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const fmt = (n) => String(Math.floor(n)).padStart(8, '0');
 export const DEBUG = new URLSearchParams(location.search).has('debug');
 
+const ACE_RATE = 85;   // この撃墜率以上で「★エース」
 const rankOf = (miss) => (miss <= 0 ? 'S' : miss === 1 ? 'A' : miss === 2 ? 'B' : 'C');
 
 export class App {
@@ -136,7 +137,7 @@ export class App {
   banner(html, ms = 2200, cls = '') {
     const b = this.el.banner; b.innerHTML = html; b.className = 'banner ' + cls; b.hidden = false;
     clearTimeout(this._banT); this._banT = setTimeout(() => { b.hidden = true; }, ms);
-    this.vrBanner = { text: html.replace(/<[^>]+>/g, '\n').replace(/\n+/g, '\n').trim(), until: performance.now() + ms, kind: cls };
+    this.vrBanner = { text: html.replace(/<\/?i[^>]*>/g, '').replace(/<[^>]+>/g, '\n').replace(/\n+/g, '\n').trim(), until: performance.now() + ms, kind: cls };
   }
 
   // ---- メニュー --------------------------------------------------------------
@@ -348,7 +349,7 @@ export class App {
     this.el.hud.hidden = true;
     const ranks = this.stageRanks || [];
     const total = g.cleared && isMain ? rankOf(g.stats.deaths <= 1 ? 0 : g.stats.deaths <= 4 ? 1 : g.stats.deaths <= 9 ? 2 : 3) : '';
-    const rankRow = ranks.length ? `<dt>評価</dt><dd class="ranks">${ranks.map((r) => `<span title="第 ${r.n} 面: ミス ${r.miss} 回"><i>${r.n}</i><b class="rank r${r.rank}">${r.rank}</b></span>`).join('')}${total ? `<span class="tot"><i>総合</i><b class="rank r${total}">${total}</b></span>` : ''}</dd>` : '';
+    const rankRow = ranks.length ? `<dt>評価</dt><dd class="ranks">${ranks.map((r) => `<span title="第 ${r.n} 面: ミス ${r.miss} 回・撃墜率 ${r.rate}%"><i>${r.n}</i><b class="rank r${r.rank}">${r.rank}</b><u class="${r.ace ? 'ace' : ''}">${r.ace ? '★' : ''}${r.rate}%</u></span>`).join('')}${total ? `<span class="tot"><i>総合</i><b class="rank r${total}">${total}</b></span>` : ''}</dd>` : '';
     const bossRow = g.cleared && isMain ? `<dt>倒したボス</dt><dd class="bossrow">${ZUKAN.filter((z) => z.stage).map((z) => `<span><img src="../shared/zukan/${z.img}" alt="">${esc(z.name)}</span>`).join('')}</dd>` : '';
     if (newHi) setTimeout(() => this.screen === 'result' && this.sfx('extend'), 500);
     this.setMenu({ cls: 'result' + (newHi ? ' newhi' : ''), title: g.cleared ? (isMain ? '全 7 ステージ クリア' : '練習 クリア') : 'GAME OVER', body: `
@@ -381,7 +382,7 @@ export class App {
             break;
           case 'stage':
             this.renderer.setStage?.(g.stage, g);
-            if (!demo) { if (ev.n === 1 || g.mode === 'practice' || !this.stageRanks) this.stageRanks = []; this._st0 = { kills: g.stats.kills, deaths: g.stats.deaths, tick: g.tickN }; }
+            if (!demo) { if (ev.n === 1 || g.mode === 'practice' || !this.stageRanks) this.stageRanks = []; this._st0 = { kills: g.stats.kills, deaths: g.stats.deaths, tick: g.tickN, spawned: g.stats.spawned }; }
             this.banner(`<small>STAGE ${ev.n}</small><b>${esc(g.stage.en)}</b><span>${esc(g.stage.name)}</span>`, 3000, 'stage');
             if (g.mode === 'main') Save.unlock(this.variant, ev.n);
             break;
@@ -392,11 +393,12 @@ export class App {
           case 'bosswarn': { const zk = ZUKAN.find((z) => z.stage === g.stageNo); this.banner(`<b class="warnb">WARNING</b><span>${zk ? `「${esc(zk.name)}」 ` : ''}${esc(ev.name)} 接近</span>`, 2000, 'warn'); } break;
           case 'phase': this.banner(`<b class="warnb">PHASE ${ev.n}</b>`, 1400, 'warn'); break;
           case 'stageclear': {   // 面ごとの評価: ミス 0 = S、1 = A、2 = B、3 以上 = C。ノーミスはほめる
-            const s0 = this._st0 || { kills: 0, deaths: 0, tick: 0 }, miss = g.stats.deaths - s0.deaths, kills = g.stats.kills - s0.kills, sec = Math.floor((g.tickN - s0.tick) / 60);
+            const s0 = this._st0 || { kills: 0, deaths: 0, tick: 0, spawned: 0 }, miss = g.stats.deaths - s0.deaths, kills = g.stats.kills - s0.kills, sec = Math.floor((g.tickN - s0.tick) / 60);
+            const sp = g.stats.spawned - (s0.spawned || 0), rate = sp > 0 ? Math.min(100, Math.round(kills / sp * 100)) : 0, ace = rate >= ACE_RATE;   // 撃墜率 と「エース」の星
             const rank = rankOf(miss);
             const best = !demo && !g.debug.invincible && Save.rankSubmit(`${this.variant}:${ev.n}`, 'CBAS'.indexOf(rank) + 1);   // 面ごとの最高評価を保存
-            if (!demo) { (this.stageRanks || (this.stageRanks = [])).push({ n: ev.n, rank, miss, kills, sec }); if (rank === 'S') setTimeout(() => this.screen === 'play' && this.sfx('extend'), 900); }
-            this.banner(`<small>STAGE ${ev.n} CLEAR</small><b class="rank r${rank}">${rank}</b><span>${miss === 0 ? 'ノーミス！ すばらしい' : `ミス ${miss} 回`} ／ 撃墜 ${kills} ／ ${Math.floor(sec / 60)}分${String(sec % 60).padStart(2, '0')}秒</span>${best ? '<em class="best">自己ベスト更新！</em>' : ''}`, 4500, 'clear');
+            if (!demo) { (this.stageRanks || (this.stageRanks = [])).push({ n: ev.n, rank, miss, kills, sec, rate, ace }); if (rank === 'S') setTimeout(() => this.screen === 'play' && this.sfx('extend'), 900); }
+            this.banner(`<small>STAGE ${ev.n} CLEAR</small><b class="rank r${rank}">${rank}</b><span>${miss === 0 ? 'ノーミス！ すばらしい' : `ミス ${miss} 回`} ／ 撃墜率 ${rate}%${ace ? ' <i class="ace">★エース</i>' : ''} ／ ${Math.floor(sec / 60)}分${String(sec % 60).padStart(2, '0')}秒</span>${best ? '<em class="best">自己ベスト更新！</em>' : ''}`, 4500, 'clear');
             break;
           }
           case 'die': this.input.rumble(0.5, 220); this.stop(7); break;

@@ -25,7 +25,7 @@ export function computeLayout(w, h) {
 export function goalText(g) {
   const p = g.player, chain = Object.values(g.chains).find((c) => c.state === 'run'), twin = Object.values(g.twins).find((t) => !t.resolved);
   const core = [...g.ground.values()].some((o) => o.type === 'core' && !o.dead && o.y > -30 && o.y < FIELD.H);
-  return g.phase === 'clear' ? 'やったね！ つぎの エリアへ' : chain ? `パネルを つづけて こわそう（${chain.count}/8）` : twin ? 'ジェミニが くっつく前に 両方 こわそう' : g.partner ? 'ARC に さわって 合体しよう！' : core ? 'エリアコアを こわそう！' : p.docked ? 'ARC と いっしょ！ エリアコアを めざそう' : '金色の 格納庫を こわして ARC を たすけよう';
+  return g.phase === 'clear' ? 'やったね！ つぎの エリアへ' : chain ? `パネルを つづけて こわそう（${chain.count}/8）` : twin ? 'ジェミニが くっつく前に 両方 こわそう' : g.partner ? (g.flags.easy ? 'ARC が くるよ。まって 合体しよう！' : 'ARC に さわって 合体しよう！') : core ? 'エリアコアを こわそう！' : p.docked ? 'ARC と いっしょ！ エリアコアを めざそう' : '金色の 格納庫を こわして ARC を たすけよう';
 }
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

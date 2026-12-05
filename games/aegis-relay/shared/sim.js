@@ -461,9 +461,10 @@ function updatePartner(g) {
   q.t++;
   if (q.t < 40) { q.y -= 30 * DT; }  // 格納庫から浮上
   else if (q.t < T.partner.life) {
-    const ty = Math.max(150, Math.min(220, p.y - 40));
-    q.x += Math.sign(p.x - q.x) * Math.min(Math.abs(p.x - q.x), T.partner.speed * DT);
-    q.y += Math.sign(ty - q.y) * Math.min(Math.abs(ty - q.y), 20 * DT);
+    // やさしい: ARC が自機のところまで自分から来てくれる（標準は手前で待つので、自分で迎えに行く）
+    const ez = g.flags.easy, ty = ez ? p.y : Math.max(150, Math.min(220, p.y - 40));
+    q.x += Math.sign(p.x - q.x) * Math.min(Math.abs(p.x - q.x), T.partner.speed * (ez ? 1.6 : 1) * DT);
+    q.y += Math.sign(ty - q.y) * Math.min(Math.abs(ty - q.y), (ez ? 60 : 20) * DT);
   } else { q.y -= 90 * DT; if (q.y < -20) { g.partner = null; ev(g, 'partnerLost'); return; } }
   if (p.alive && q.t > 24 && Math.hypot(p.x - q.x, p.y - q.y) < T.partner.dockR) {
     g.partner = null;

@@ -20,11 +20,10 @@ jobs:
 
       - name: Check that Unity authentication secrets are present
         env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         run: |
-          for name in UNITY_LICENSE UNITY_EMAIL UNITY_PASSWORD; do
+          for name in UNITY_EMAIL UNITY_PASSWORD; do
             if [[ -z "${!name}" ]]; then
               echo "::error::The $name repository secret is missing"
               exit 1
@@ -36,37 +35,13 @@ jobs:
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
           df -h /
 
-      - name: Activate Unity, generate project, run EditMode tests, and build WebGL
+      - name: Activate with Unity ID, run EditMode tests, and build WebGL
         timeout-minutes: 45
         env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         run: |
-          set -euo pipefail
-          export UNITY_SERIAL
-          UNITY_SERIAL="$(python3 - <<'PY'
-          import base64
-          import os
-          import re
-          import sys
-          import xml.etree.ElementTree as ET
-          try:
-              root = ET.fromstring(os.environ["UNITY_LICENSE"])
-              fields = [item.attrib["Value"] for item in root.iter()
-                        if item.tag.rsplit("}", 1)[-1] == "DeveloperData"]
-              blob = base64.b64decode(fields[0]).decode("utf-8")
-              serials = re.findall(r"(?<![A-Za-z0-9])[A-Za-z0-9]{2}(?:-[A-Za-z0-9]{4}){5}(?![A-Za-z0-9])", blob)
-          except (ValueError, KeyError, IndexError, ET.ParseError):
-              sys.exit("The Unity license secret could not be parsed")
-          if len(serials) != 1:
-              sys.exit("The Unity license secret does not contain one activation serial")
-          print(serials[0])
-          PY
-          )"
-          echo "::add-mask::$UNITY_SERIAL"
-          echo "Unity activation serial found in the license file"
-          docker run --rm -e UNITY_SERIAL -e UNITY_EMAIL -e UNITY_PASSWORD -e HOME=/root \
+          docker run --rm -e UNITY_EMAIL -e UNITY_PASSWORD -e HOME=/root \
             -e UNITY_PATH=/opt/unity/Editor/Unity \
             -v "$GITHUB_WORKSPACE:/work" -w /work \
             unityci/editor:ubuntu-6000.0.64f1-webgl-3.2.2 \

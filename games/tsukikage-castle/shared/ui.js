@@ -12,6 +12,15 @@ const C = { ink: '#f2ead8', dim: '#b9b2a2', gold: '#f3c86a', red: '#ff6a4d', blu
 export class UI {
   constructor() { this.hits = []; this.hover = -1; }
   // rect: { x, y, w, h } 描く範囲（デバイス画素）。safe: { l, r, t, b } セーフエリア（デバイス画素）
+  // 被弾の閃き: 最初の 2〜3 フレームは画面全体を白く、そのあと赤い縁が引いていく（k: 1→0、0.28 秒）
+  hurtFlash(ctx, k, rect) {
+    ctx.save();
+    if (k > 0.8) { ctx.fillStyle = `rgba(255,250,240,${(k - 0.8) / 0.2 * 0.55})`; ctx.fillRect(0, 0, rect.w, rect.h); }
+    const r = Math.max(rect.w, rect.h) * 0.75, gr = ctx.createRadialGradient(rect.w / 2, rect.h / 2, r * 0.45, rect.w / 2, rect.h / 2, r);
+    gr.addColorStop(0, 'rgba(255,40,30,0)'); gr.addColorStop(1, `rgba(255,40,30,${0.55 * Math.min(1, k * 1.3)})`);
+    ctx.fillStyle = gr; ctx.fillRect(0, 0, rect.w, rect.h);
+    ctx.restore();
+  }
   draw(ctx, app, rect, opt = {}) {
     const s = Math.min(rect.w / 1920, rect.h / 1080);
     this.s = s; this.rect = rect; this.hits = [];
@@ -21,6 +30,7 @@ export class UI {
     const g = app.g;
     if (g && (app.screen === 'play' || app.screen === 'paused' || app.screen === 'gameover' || app.screen === 'settings' && g)) this.hud(ctx, app, rect, s, opt);
     if (g && app.screen === 'play') this.banners(ctx, app, rect, s);
+    if (g && app.flash > 0) this.hurtFlash(ctx, app.flash, rect);
     if (app.screen === 'title') this.title(ctx, app, rect, s, opt);
     if (app.screen === 'ending') this.ending(ctx, app, rect, s);
     if (app.screen === 'zukan') this.zukan(ctx, app, rect, s);

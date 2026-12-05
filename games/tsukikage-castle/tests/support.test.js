@@ -201,3 +201,12 @@ test('振動の表: 出来事ごとに長さと強さ、斧の命中は短剣よ
   for (const t of ['bossHit', 'enemyDie', 'guard', 'armorBreak', 'death', 'bossDie', 'bellLand', 'crumble', 'tideWarn']) { const r = rumbleFor({ type: t }); assert.ok(r && r[0] > 0 && r[1] > 0 && r[1] <= 1, t); }
   assert.equal(rumbleFor({ type: 'tick' }), null);
 });
+
+// 被弾の閃き: 既定はオン、保存で切れる（古い保存データにはオンで入る）
+test('被弾の閃きの設定', () => {
+  const mk = (raw) => ({ getItem: () => raw, setItem() {} });
+  assert.equal(DEFAULTS.hurtFlash, true);
+  assert.equal(loadSave(mk(JSON.stringify({ ...DEFAULTS, v: SAVE_VERSION, hurtFlash: false }))).data.hurtFlash, false);
+  const old = { ...DEFAULTS, v: SAVE_VERSION }; delete old.hurtFlash;
+  assert.equal(loadSave(mk(JSON.stringify(old))).data.hurtFlash, true);
+});

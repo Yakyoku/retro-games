@@ -84,6 +84,26 @@ const stageC = {
   ],
 };
 
+// ── ステージ D「LANTERN TIDE」ト短調・156。3+3+2 でゆれる主題、サビは変ロ長調へ（75 回目に追加）──
+const stageD = {
+  name: 'stageD', key: 'Gm', tempo: 156,
+  sections: [
+    { name: 'intro', once: true, chords: ['Gm', 'Gm', 'Eb', 'F'], bass: 'long', pad: true, arp: 'up16', drums: 'intro', fill: 'fillA', rise: true, level: 0.85 },
+    { name: 'A', chords: ['Gm', 'Eb', 'Bb', 'F', 'Gm', 'Eb', 'Cm', 'D'], crash: true,
+      lead: L + 'o5 d4. g4. b-4 | o5 b-4 g e-4. g4 | o5 f4. b-4. o6 d4 | o6 c4 o5 a f4. a4 | o5 d4. g4. b-4 | o6 e-4 d o5 b-4. g4 | o6 c4. o5 g4. e-4 | o5 f+2 a4 o6 d4',
+      bass: 'synco', pad: true, stab: 'x..x..x...x..x..', drums: 'rock', fill: 'fillC' },
+    { name: 'A2', chords: ['Gm', 'Eb', 'Bb', 'F', 'Cm', 'Eb', 'F', 'D'], crash: true,
+      lead: L + 'o5 g b- o6 d g f d o5 b- o6 d | o5 g b- o6 e- g f e- o5 b- o6 e- | o5 f b- o6 d f e- d o5 b- o6 d | o5 f a o6 c f e- c o5 a o6 c | o6 e-4. c4. o5 g4 | o6 g4. e-4. o5 b-4 | o6 f4 c4 o5 a4 o6 c4 | o6 d2 o5 a4 f+4',
+      bass: 'walk', pad: true, arp: 'updown16', drums: 'rockB', fill: 'fillA' },
+    { name: 'B', chords: ['Eb', 'F', 'Dm', 'Gm', 'Eb', 'F', 'D', 'D'], crash: true, rise: true,
+      lead: L + 'o5 g2 e-4 g4 | o5 a2 f4 a4 | o5 a2 f4 o6 d4 | o6 d2 o5 b-4 g4 | o5 b-4. o6 e-4. g4 | o6 c4. f4. a4 | o6 f+2 d2 | o5 a4 o6 d4 f+4 a4',
+      bass: 'eighth', pad: true, arp: 'up8', drums: 'half', fill: 'roll' },
+    { name: 'chorus', chords: ['Bb', 'F', 'Gm', 'Eb', 'Bb', 'F', ['Cm', 'D'], 'Gm'], crash: true, harm: true,
+      lead: L + 'o6 d4. o5 b-4. f4 | o5 a4 o6 c f4. c4 | o6 d4. o5 b-4. g4 | o5 g4 b- o6 e-4. o5 b-4 | o6 f4. d4. o5 b-4 | o6 c4 o5 a o6 c4. f4 | o6 e-4 c4 d4 f+4 | o6 g2. r4',
+      bass: 'octave', pad: 'hi', arp: 'up16', drums: 'four', fill: 'fillB' },
+  ],
+};
+
 // ── エリアコア「CORE BREAKER」イ短調・174。主音のベースを踏み続ける前半 → 伸びる旋律の後半（S20）──
 const core = {
   name: 'core', key: 'Am', tempo: 174,
@@ -126,10 +146,10 @@ const hiscore = {
     bass: 'octave', pad: 'hi', arp: 'up16', drums: 'four', fill: 'stop' }],
 };
 
-export const SONGS = { title, stageA, stageB, stageC, core, startA: mkStart('startA', 0), startB: mkStart('startB', -2), startC: mkStart('startC', -4), clear, over, hiscore };
-// エリアごとのステージ曲（3 曲を順に回す）と、その前に鳴らす開始ジングル
-const ROT = ['stageA', 'stageB', 'stageC'];
-export const AREA_SONG = (area) => ROT[((area % 3) + 3) % 3];
+export const SONGS = { title, stageA, stageB, stageC, stageD, core, startA: mkStart('startA', 0), startB: mkStart('startB', -2), startC: mkStart('startC', -4), startD: mkStart('startD', 3), clear, over, hiscore };
+// エリアごとのステージ曲（4 曲。8 エリアで同じ曲が続かず、どの曲も 2 回ずつ。最後のエリアは「ZENITH DRIVE」）と、その前に鳴らす開始ジングル
+const ROT = ['stageA', 'stageB', 'stageC', 'stageD', 'stageB', 'stageA', 'stageD', 'stageC'];
+export const AREA_SONG = (area) => ROT[((area % 8) + 8) % 8];
 export const START_SONG = (area) => 'start' + AREA_SONG(area).slice(-1);
 // 旧チップ音源での曲名（S30）
-export const CHIP_SONG = { title: 'title', stageA: 'run', stageB: 'nave', stageC: 'run', core: 'core', startA: 'start', startB: 'start', startC: 'start', clear: 'clear', over: 'over', hiscore: 'clear' };
+export const CHIP_SONG = { title: 'title', stageA: 'run', stageB: 'nave', stageC: 'run', stageD: 'nave', core: 'core', startA: 'start', startB: 'start', startC: 'start', startD: 'start', clear: 'clear', over: 'over', hiscore: 'clear' };

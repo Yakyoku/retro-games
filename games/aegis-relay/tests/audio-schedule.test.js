@@ -35,7 +35,7 @@ function setup(start = 1.0) {
 }
 const T0 = 1.06; // playMusic は 0.06 秒先から始める
 
-for (const name of ['title', 'stageA', 'stageB', 'stageC', 'core']) {
+for (const name of ['title', 'stageA', 'stageB', 'stageC', 'stageD', 'core']) {
   test(`${name}: ループ 1〜3 周目の全音符の発音時刻が楽譜どおり（誤差 1ns 未満）`, () => {
     const { a, notes } = setup(); a.playMusic(name);
     const c = compileSong(SONGS[name]), L = c.len - c.loopAt, end = T0 + c.len + 2 * L;

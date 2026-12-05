@@ -1,7 +1,7 @@
 // 2D の難易度の目安を測る自動プレイヤー（ルールの層で動く。描画なし）。
 // 使い方: node tools/bot2d.js [試行回数=3]　／　通しプレイ（全滅キーなしで 1→6 面）: node tools/bot2d.js run
 // 作戦: 近い敵へ（通路は 1、土は 3 の重みで）最短経路で進み、同じ行・列で 3 セル以内に並んで間に土がなければポンプを連打。
-// 火炎型が溜めて同じ行にいれば縦に逃げる。岩は使わない（＝人より弱い目安）。1 面 240 秒まで。
+// 火炎型が溜めて同じ行にいれば縦に逃げる。縦の通路の真上の岩は、通路に敵がいれば下を掘って落とす。1 面 240 秒まで。
 import { createGame2D, step, edgeOpen, nextStage } from '../shared/game2d.js';
 import { RULES } from '../shared/config.js';
 import { makeScore } from '../shared/rules.js';
@@ -26,6 +26,7 @@ export function plan(g) {
     }
   }
   if (!alive.length) return { dir: null, pump: false };
+  const rp = rockPlan(g, alive); if (rp) return rp;
   // 人のように「待ち伏せ」: 歩いて近づいてくる敵が斜め近くにいる（まだ並んでいない）なら、突っ込まずに止まって並ぶのを待つ
   for (const e of alive) {
     if (e.state !== 'walk') continue;
@@ -42,22 +43,55 @@ export function plan(g) {
     }
   }
   // 近い敵への最短経路（土は重み 3）
+  const r0 = route(g, alive.map((e) => [Math.round(e.x), Math.round(e.y)]));
+  if (r0) return { dir: r0.dir, pump: false };
+  return { dir: null, pump: false };
+}
+
+// 最短経路（通路 1・土 3）。goals = [[c, r], ...]。最初の一歩と経路の長さを返す
+function route(g, goals) {
+  const b = g.board, P = g.player, pc = Math.round(P.x), pr = Math.round(P.y);
   const N = b.rows * b.cols, dist = new Float32Array(N).fill(1e9), prev = new Int32Array(N).fill(-1), seen = new Uint8Array(N);
   const id = (c, r) => r * b.cols + c; dist[id(pc, pr)] = 0;
-  const goal = new Set(alive.map((e) => id(Math.round(e.x), Math.round(e.y))));
+  const goal = new Set(goals.map(([c, r]) => id(c, r)));
+  if (goal.has(id(pc, pr))) return null;
   for (let it = 0; it < N; it++) {
     let u = -1, best = 1e9; for (let i = 0; i < N; i++) if (!seen[i] && dist[i] < best) { best = dist[i]; u = i; }
-    if (u < 0) break; seen[u] = 1; if (goal.has(u)) { let v = u; while (prev[v] !== id(pc, pr) && prev[v] >= 0) v = prev[v]; const vc = v % b.cols, vr = (v / b.cols) | 0; const d = vc > pc ? 'right' : vc < pc ? 'left' : vr > pr ? 'down' : 'up'; return { dir: d, pump: false }; }
+    if (u < 0) break; seen[u] = 1;
+    if (goal.has(u)) { let v = u; while (prev[v] !== id(pc, pr) && prev[v] >= 0) v = prev[v]; const vc = v % b.cols, vr = (v / b.cols) | 0; return { dir: vc > pc ? 'right' : vc < pc ? 'left' : vr > pr ? 'down' : 'up', cost: dist[u] }; }
     const uc = u % b.cols, ur = (u / b.cols) | 0;
     for (const [dx, dy] of Object.values(DV)) {
       const c = uc + dx, r = ur + dy; if (c < 0 || r < 1 || c >= b.cols || r >= b.rows) continue;
       if (g.rocks.some((k) => k.state !== 'gone' && k.c === c && Math.round(k.y) === r)) continue;
       if (b.hard && b.hard[id(c, r)]) continue; // 黒い岩盤は掘れない
+      if (g.rocks.some((k) => k.state === 'loose' && k.c === c && r > k.r)) continue; // 揺れている岩の下の列には入らない
       const w = edgeOpen(b, uc, ur, c, r) ? 1 : 3; const v = id(c, r);
       if (dist[u] + w < dist[v]) { dist[v] = dist[u] + w; prev[v] = u; }
     }
   }
-  return { dir: null, pump: false };
+  return null;
+}
+
+// 岩を使う: 真下が土・その下が縦の通路になっている岩で、その通路に敵がいれば、岩の真下の土を掘りに行き、掘れたら横へ退く
+function rockPlan(g, alive) {
+  const b = g.board, P = g.player, pc = Math.round(P.x), pr = Math.round(P.y);
+  const open = (c, r) => r < b.rows && b.open[r * b.cols + c];
+  // 岩の真下にいる（掘り終えた）なら横へ。土でも掘って退く
+  for (const k of g.rocks) {
+    if (k.state !== 'held' && k.state !== 'loose') continue;
+    if (pc === k.c && pr === k.r + 1) {
+      for (const d of ['left', 'right']) { const c = pc + DV[d][0]; if (c >= 0 && c < b.cols && !(b.hard && b.hard[pr * b.cols + c]) && !g.rocks.some((o) => o.state !== 'gone' && o.c === c && Math.round(o.y) === pr)) return { dir: d, pump: false }; }
+    }
+  }
+  const goals = [];
+  for (const k of g.rocks) {
+    if (k.state !== 'held' || open(k.c, k.r + 1) || !open(k.c, k.r + 2)) continue;
+    let bottom = k.r + 2; while (open(k.c, bottom + 1)) bottom++;
+    if (alive.some((e) => Math.abs(e.x - k.c) < 0.45 && e.y > k.r + 1.5 && e.y < bottom + 0.5)) goals.push([k.c, k.r + 1]);
+  }
+  if (!goals.length) return null;
+  const r = route(g, goals);
+  return r && r.cost <= 12 ? { dir: r.dir, pump: false } : null;
 }
 
 // 通しプレイ: 1 面から残機を引き継いで進む。全面クリア（done）かゲームオーバーで終わる。描画もデバッグキーも使わない

@@ -12,6 +12,7 @@ import { Animator, enemyAnimState } from '../../shared/art/pose.js';
 import { World3D, lampLight, ZB, ZF, ESC_Z0, ESC_Z1 } from './world3d.js';
 import { Person3D, makeGunModel, makeHandModel } from './chars3d.js';
 import { MenuPanel, WristHud, MessagePanel, HintPanel } from './vrui.js';
+import { Buddy3D } from './buddy3d.js';
 
 installErrorOverlay('NIGHT SHAFT VR');
 const $ = (s) => document.querySelector(s);
@@ -115,6 +116,7 @@ const menuPanel = new MenuPanel(); menuPanel.mesh.visible = false; scene.add(men
 const wrist = new WristHud();
 const msg = new MessagePanel(); scene.add(msg.mesh);
 const hintPanel = new HintPanel(); scene.add(hintPanel.mesh);
+const buddy = new Buddy3D(); buddy.root.visible = false; scene.add(buddy.root); // 相棒ドローン BIT
 const flatGun = makeGunModel(); flatGun.scale.setScalar(0.8); flatGun.position.set(0.2, -0.19, -0.42); flatGun.visible = false; camera.add(flatGun);
 
 // テレポートの弧と目印
@@ -773,6 +775,7 @@ function loop(time, frame) {
     else if (game.phase === 'dead') setFade(0.6, 0x400000);
     else if (fadeTarget > 0 && !teleportFadeHold()) setFade(0);
   }
+  if (game && state === 'play') { headWorld(headW); buddy.update(game, headW, game.player.face || 1, vrSlow > 0 ? dt * VR_SLOW_RATE : dt, t); } else buddy.root.visible = false;
   updateRings(dt);
   if (world) { const gdt = vrSlow > 0 ? dt * VR_SLOW_RATE : dt; world.update(dt, t); updateEnemies(gdt, t); updateBullets(gdt); updateProjectiles(gdt); }
   updateSparks(dt); updateGunFeel(dt);
@@ -806,6 +809,7 @@ function handleEvents(evs) {
     if (ev.type === 'boss') showMsg(`警備隊長が出口に現れた！ 弾 ${ev.hp} 発か照明・キックで倒せ`, 4.5, '#ff6a5a');
     if (ev.type === 'needBoss') showMsg('警備隊長を倒さないと出口は開かない', 2.5, '#e0414f');
     if (ev.type === 'bossHit') { showMsg(`隊長 あと ${ev.hp}`, 1.2, '#ffd36b'); spark(new THREE.Vector3(ev.x, ev.y + 1.3, (enemyModels.get(ev.id) || { z: 0 }).z), 0xcfe3ff, 12); }
+    if (ev.type === 'nearMiss') { const s = hands[gunHandName() === 'left' ? 'right' : 'left'] || hands[gunHandName()]; const h = s && s.src && s.src.gamepad && s.src.gamepad.hapticActuators; if (h && h[0]) h[0].pulse(0.35, 35); if (!(msg.t > 0)) showMsg('かわした！', 0.9, '#9ef0ff'); }
     if (ev.type === 'bossDown') showMsg('警備隊長を倒した！ 出口へ', 3, '#ff9b3a');
     if (ev.type === 'needDocs') showMsg(`書類があと ${ev.left} 件：${ev.floors.map((f) => f + 'F').join('・')}`, 3, '#e0414f');
     if (ev.type === 'doc') showMsg(ev.got === ev.total ? '書類をすべて回収！ 1 階の出口へ' : `書類 ${ev.got}/${ev.total}　+${ev.pts}`, 2.5, '#ffd36b');
@@ -948,5 +952,5 @@ function debugInfo() {
   const i = renderer.info.render;
   d.textContent = `fps ${fps.toFixed(1)} frame ${frameMs.toFixed(2)}ms calls ${i.calls} tris ${i.triangles}\nmode ${mode} state ${state} xr-fb ${xrFramebuffer() || '-'} rates ${xrInfo.rates || '-'}\nfloor ${game ? game.playerFloor : '-'} enemies ${game ? game.enemies.length : 0}`;
 }
-window.__ns = { get enemyModels() { return enemyModels; }, teleportTo: (x, z = 0) => doTeleport(x, z), get game() { return game; }, get projectiles() { return projectiles.length; }, get state() { return state; }, get mode() { return mode; }, renderer, scene, camera, dolly, enterFlat, startRun, audio, wrist, setYaw: (y, p = 0) => { yaw = y; pitch = p; } };
+window.__ns = { get enemyModels() { return enemyModels; }, teleportTo: (x, z = 0) => doTeleport(x, z), get game() { return game; }, get projectiles() { return projectiles.length; }, get state() { return state; }, get mode() { return mode; }, renderer, scene, camera, dolly, enterFlat, startRun, audio, wrist, buddy, setYaw: (y, p = 0) => { yaw = y; pitch = p; } };
 $('#loading').hidden = true;

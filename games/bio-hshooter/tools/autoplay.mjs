@@ -34,7 +34,7 @@ function choose(s) {
 const BOSS = process.argv.includes('boss');
 // 判断の遅れ: 決めた向きを DELAY tick 後に実行する
 function decide(q, s) { q.push(choose(s)); return q.length > DELAY ? q.shift() : [0, 0]; }
-const heat = {};
+const heat = {}; let PREV = null;
 // seeds=30 で種の数を変える（10 回通しは小さな変更で大きくぶれる。自走 38）
 const SEEDS_ARG = process.argv.find((a) => a.startsWith('seeds='));
 const SEEDS = Array.from({ length: SEEDS_ARG ? +SEEDS_ARG.slice(6) : (HUMAN ? 10 : 3) }, (_, k) => k + 1);
@@ -58,9 +58,10 @@ for (let i = 0; i < STAGES.length; i++) {
       let b = 0, bd = 0; wasAlive = s.player.alive;
       while (s.boss && !s.boss.dying && s.stageIndex === i && b++ < 60 * 150) {
         const [x, y] = decide(q, s);
+        if (process.env.DBG) PREV = s.ebullets.filter((o) => Math.hypot(o.x - s.player.x, o.y - s.player.y) < 1.6).map((o) => [o.kind, +o.vx.toFixed(1), +o.vy.toFixed(1), +o.r.toFixed(2)]);
         step(s, { x, y, fire: b % 8 < 4, rapid: true }); s.events.length = 0;
         if (s.lives < 50) s.lives = 99;
-        const alive = s.player.alive; if (wasAlive && !alive) bd++; wasAlive = alive;
+        const alive = s.player.alive; if (wasAlive && !alive && s.mode !== 'bossdown' && !(s.boss && s.boss.hp <= 0)) { bd++; if (process.env.DBG) console.log('miss', i + 1, seed, (b / 60).toFixed(1), s.boss && s.boss.hp, s.player.x.toFixed(1), s.player.y.toFixed(1), JSON.stringify(PREV)); } wasAlive = alive; // 撃破直後の場面転換で自機が消えるのをミスと数えない（自走 45）
       }
       bossRes.push(`${bd}ミス/${b >= 60 * 150 ? '撃破できず' : (b / 60).toFixed(0) + '秒'}`);
     }

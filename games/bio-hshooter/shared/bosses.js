@@ -46,7 +46,7 @@ export const BOSS = {
       if (c === 240 && hpk < 0.7) ring(s, e.x - 0.6, e.y, 12, 3.6, 0.13);
       if (c === 120 || (hpk < 0.5 && c === 60)) for (let k = 0; k < 3; k++) { const n = spawnEnemy(s, { type: 'nit' }, 0, { x: e.x + 2.4, y: e.y + (k - 1) * 2.4 }); n.vy = (k - 1) * 4; n.vx = -3; }
       const tip = e.tail[e.tail.length - 1];
-      if (e.t % 90 === 0) aim(s, e, 6, 0, 'big', tip.ox, tip.oy);
+      if (e.t % 130 === 0) aim(s, e, 5, 0, 'big', tip.ox, tip.oy); // 自走 45: 最初のボスのミスはほぼすべてこの大きい狙い弾（90 tick おき・速さ 6）→ 130 tick おき・速さ 5
     },
   },
 
@@ -126,8 +126,8 @@ export const BOSS = {
       if (e.beamWarn > 0) e.beamWarn--;
       e.beamOn = c >= 116 && c < 168; // 光線を撃っている間（自動操作と描画の手がかり）
       if (c >= 120 && c < 160 && c % 2 === 0) { const b = fireBullet(s, e.x - 1.4, e.beamY, Math.PI, 26, 'big'); if (b) { b.r = 0.42; b.beam = true; } }
-      if (c === 200 || c === 230 || (hpk < 0.5 && c === 260)) ring(s, e.x, e.y, 16, 4.4, e.rot);
-      if (c % 50 === 0) for (let k = -1; k <= 1; k++) aim(s, e, 6.5, k * 0.25, 'orb');
+      if (c === 200 || c === 230 || (hpk < 0.5 && c === 260)) ring(s, e.x, e.y, e.phase2 ? 22 : 16, e.phase2 ? 5.0 : 4.4, e.rot); // 自走 45: 第 2 形態は輪を密に・速く
+      if (c % 50 === 0) { const w = e.phase2 ? 2 : 1; for (let k = -w; k <= w; k++) aim(s, e, 6.5, k * 0.25, 'orb'); } // 自走 45: 第 2 形態は 3 方向 → 5 方向（後のボスほど手強く）
       if (hpk < 0.5 && e.t % 120 === 0) { const d = spawnEnemy(s, { type: 'dart' }, 0, { x: e.x - 1, y: e.y + (rand(s) < 0.5 ? 2.5 : -2.5) }); d.vy = 0; }
     },
   },
@@ -167,7 +167,7 @@ export const BOSS = {
       for (const p of e.petals) if (!p.gone && (e.t + p.petal * 23) % 140 === 0) aim(s, e, 6.5, 0, 'orb', p.ox, p.oy);
       if (e.open > 0.6 && c % 40 === 0) ring(s, e.x, e.y, e.phase === 3 ? 20 : 14, 5, rand(s));
       if (e.phase === 3 && e.t % 150 === 75) for (let k = 0; k < 4; k++) { const n = spawnEnemy(s, { type: 'nit' }, 0, { x: e.x, y: e.y }); n.vy = (k - 1.5) * 4; n.vx = 2; }
-      if (e.phase >= 2 && e.t % 200 === 0) aim(s, e, 5, 0, 'big');
+      if (e.phase >= 2 && e.t % (e.phase2 ? 120 : 200) === 0) aim(s, e, 5, 0, 'big'); // 自走 45: 体力半分を切ったら大きい狙い弾を 200→120 tick おきに
     },
   },
 };

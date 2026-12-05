@@ -217,16 +217,93 @@ const DRAW = {
   },
 };
 
+// ドット絵化: 目印を小さな作業板（1u = 12 ドット）に描き、影絵の暗い画素だけを
+// 「1 ドットの輪郭・上からの月明かり・下ほど暗い 3 段の陰（網点）・テーマの素材（石積み・板・苔・ひび・脈）」で置き直す。
+// 光る窓・水晶・魔法陣など明るい画素はそのまま残す
+const PX = 12, BX = 10, BY0 = -1, BY1 = 14, BW = BX * 2 * PX, BH = (BY1 - BY0) * PX;
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+const hash = (x, y) => { let h = (x * 374761393 + y * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+// テーマの素材: brick=石積みの目地の間隔 [横, 縦]（0 で無し）, plank=縦板, moss=苔の色, vein=光る脈の色, lit=月明かりの色
+const MAT = {
+  graveyard: { brick: [9, 5], moss: [70, 104, 70], lit: [150, 170, 230] },
+  village: { plank: 4, moss: [74, 92, 56], lit: [230, 180, 130] },
+  cave: { brick: [11, 7], moss: [52, 120, 110], lit: [120, 220, 220] },
+  tower: { brick: [8, 4], lit: [190, 160, 250] },
+  fortress: { brick: [8, 4], vein: [255, 110, 40], lit: [255, 150, 90] },
+  citadel: { vein: [200, 90, 255], lit: [210, 140, 255] },
+};
+// 目印ごとの作業板（動く部分があるので 1/15 秒ごとに描き直し、間のフレームは使い回す）
+const boards = new Map();
+function getBoard(key) {
+  if (typeof document === 'undefined') return null;
+  let b = boards.get(key);
+  if (!b) { const cv = document.createElement('canvas'); cv.width = BW; cv.height = BH; b = { cv, c: cv.getContext('2d', { willReadFrequently: true }), tick: -1 }; boards.set(key, b); }
+  return b;
+}
+export function pixelize(img, theme, ox = 0) {
+  const d = img.data, w = img.width, h = img.height, m = MAT[theme] || MAT.tower;
+  const N = w * h, dark = new Uint8Array(N);
+  for (let i = 0; i < N; i++) { const a = d[i * 4 + 3]; if (a < 40) continue; const L = d[i * 4] * 0.3 + d[i * 4 + 1] * 0.55 + d[i * 4 + 2] * 0.15; if (L < 105) dark[i] = 1; }
+  // 各列の影絵の下端（陰の段を付けるため）
+  const out = new Uint8ClampedArray(d);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x, o = i * 4;
+    if (!dark[i]) {
+      // 影絵に接する透明な画素 → 1 ドットの輪郭（暗い縁）
+      if (d[o + 3] < 40 && ((x > 0 && dark[i - 1]) || (x < w - 1 && dark[i + 1]) || (y > 0 && dark[i - w]) || (y < h - 1 && dark[i + w]))) { out[o] = 8; out[o + 1] = 6; out[o + 2] = 14; out[o + 3] = 230; }
+      continue;
+    }
+    let r = d[o], g = d[o + 1], b = d[o + 2];
+    const wy = (h - y) / PX + BY0; // ワールドの高さ（地面 0）
+    const top = y > 0 && !dark[i - w], top2 = y > 1 && !dark[i - 2 * w], left = x > 0 && !dark[i - 1];
+    const bay = BAYER[(y & 3) * 4 + (x & 3)] / 16, n = hash(x + ox, y);
+    // 下ほど暗い（3 段・網点で境目を混ぜる）
+    const shade = Math.max(0, Math.min(2, Math.floor((2.6 - wy) / 1.3 + bay)));
+    let k = 1 - shade * 0.16;
+    // 素材
+    const gx = x + ox;
+    if (m.brick && m.brick[0]) { const [bw, bh] = m.brick, row = Math.floor(y / bh), off = row & 1 ? bw >> 1 : 0; if (y % bh === 0 || (gx + off) % bw === 0) k *= 0.72; else if (n < 0.06) k *= 1.12; }
+    if (m.plank) { if (gx % m.plank === 0) k *= 0.7; else if (y % 9 === (gx >> 2) % 9 && n < 0.5) k *= 0.85; }
+    // ひび（ところどころ斜めに 2〜3 ドット）
+    if (hash((gx >> 3) * 7, y >> 3) < 0.12 && ((gx - y) & 7) === 0) k *= 0.6;
+    r *= k; g *= k; b *= k;
+    // 月明かり（上と左の縁）
+    if (top) { r = r * 0.35 + m.lit[0] * 0.65; g = g * 0.35 + m.lit[1] * 0.65; b = b * 0.35 + m.lit[2] * 0.65; }
+    else if (top2 || (left && bay < 0.5)) { r = r * 0.7 + m.lit[0] * 0.3; g = g * 0.7 + m.lit[1] * 0.3; b = b * 0.7 + m.lit[2] * 0.3; }
+    // 苔（地面近くと上の縁にまだら）
+    if (m.moss && ((wy < 1.2 && n < 0.35 - wy * 0.25) || (top2 && n < 0.3))) [r, g, b] = m.moss.map((v, j) => v * (0.8 + 0.4 * hash(gx, y + j)));
+    // 光る脈（溶岩・魔力）
+    if (m.vein && hash(gx >> 2, (y + (gx >> 1)) >> 3) < 0.07 && ((gx + y) % 5 === 0)) [r, g, b] = m.vein;
+    out[o] = r; out[o + 1] = g; out[o + 2] = b; out[o + 3] = 255;
+  }
+  img.data.set(out);
+  return img;
+}
+
 // backExtras から呼ぶ（地形より奥・視界の内側だけ）
 export function drawLandmarks(r, ctx, g) {
   const list = LANDMARKS[g.def.id]; if (!list) return;
   const v = r.view, theme = g.def.theme, ink = INK[theme] || '#1c1c2c', rim = RIM[theme] || 'rgba(200,200,255,0.3)';
+  const pix = r.app?.save?.knightArt !== 'vector' && !r.noPixLandmarks && typeof document !== 'undefined';
   for (const m of list) {
-    if (m.x + 8 < v.x0 || m.x - 8 > v.x1) continue;
+    if (m.x + 10 < v.x0 || m.x - 10 > v.x1) continue;
     const y = m.y != null ? m.y : groundY(g.def, m.x);
-    if (y + 12 < v.y0 || y - 1 > v.y1) continue;
-    r.at(ctx, m.x, y);
-    ctx.save(); DRAW[m.kind](ctx, r.time, ink, rim); ctx.restore();
+    if (y + 14 < v.y0 || y - 1 > v.y1) continue;
+    const b = pix && getBoard(g.def.id + ':' + m.kind), tick = Math.floor(r.time * 15);
+    if (b) {
+      const c = b.c;
+      if (b.tick !== tick) { b.tick = tick; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, BW, BH);
+      c.setTransform(PX, 0, 0, -PX, BX * PX, BY1 * PX);
+      c.save(); DRAW[m.kind](c, r.time, ink, rim); c.restore();
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.putImageData(pixelize(c.getImageData(0, 0, BW, BH), theme, m.x * PX | 0), 0, 0); }
+      r.at(ctx, m.x, y); ctx.save(); ctx.scale(1 / PX, -1 / PX);
+      const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(b.cv, -BX * PX, -BY1 * PX); ctx.imageSmoothingEnabled = sm; ctx.restore();
+    } else {
+      r.at(ctx, m.x, y);
+      ctx.save(); DRAW[m.kind](ctx, r.time, ink, rim); ctx.restore();
+    }
   }
 }
 export const LANDMARK_KINDS = Object.keys(DRAW);

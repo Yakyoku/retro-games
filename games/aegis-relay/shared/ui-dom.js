@@ -61,7 +61,10 @@ export function createDomUI(root, app, opts = {}) {
       Object.assign(R.style, { left: lay.fx + lay.fw + 'px', top: lay.fy + 'px', width: sw + 'px', alignItems: 'flex-start' });
     } else if (lay.hud === 'top') Object.assign(TOP.style, { left: lay.fx + 'px', top: 'auto', bottom: lay.h - lay.fy + 'px', width: lay.fw + 'px' }); // 盤面のすぐ上に下揃え（折り返しても盤面に重ならない）
     else Object.assign(TOP.style, { left: lay.fx + 'px', top: lay.fy + 'px', bottom: 'auto', width: lay.fw + 'px' });
-    Object.assign(menuEl.style, { left: lay.fx + 'px', top: lay.fy + 'px', width: lay.fw + 'px', height: lay.fh + 'px' });
+    // 横向きスマホなど、盤面が低い横長の画面: メニューは盤面より広く取る（盤面の幅だけだと文字と行がきゅうくつ）
+    const wide = side && lay.fh < 480, mw = wide ? Math.min(lay.w - 24, Math.max(lay.fw, 560)) : lay.fw;
+    menuEl.classList.toggle('wide', wide);
+    Object.assign(menuEl.style, { left: lay.fx + lay.fw / 2 - mw / 2 + 'px', top: lay.fy + 'px', width: mw + 'px', height: lay.fh + 'px' });
     Object.assign(banner.style, { left: lay.fx + lay.fw / 2 + 'px', top: lay.fy + lay.fh * 0.4 + 'px' });
     Object.assign(dimEl.style, { left: lay.fx + 'px', top: lay.fy + 'px', width: lay.fw + 'px', height: lay.fh + 'px' });
     hudMode = '';
@@ -117,7 +120,8 @@ export function createDomUI(root, app, opts = {}) {
   function menu() {
     const m = app.menu, s = app.screen;
     const changed = s !== lastScreen, from = lastScreen; lastScreen = s;
-    menuEl.className = 'menu' + (s === 'settings' ? ' settings' : '');
+    menuEl.className = 'menu' + (s === 'settings' ? ' settings' : '') + (layout && layout.hud === 'side' && layout.fh < 480 ? ' wide' : '');
+    L.style.visibility = R.style.visibility = menuEl.classList.contains('wide') && s !== 'play' ? 'hidden' : ''; /* 広いメニューが左右の HUD の札に重なるので、メニュー中は札を消す */
     dimEl.classList.toggle('on', !!app.game && (s === 'pause' || s === 'settings' || s === 'result'));
     if (changed && ((from === 'title' || from === 'howto' || from === 'result') && s === 'play' || s === 'result' || (s === 'title' && (from === 'pause' || from === 'result')))) {
       fadeEl.classList.remove('go'); void fadeEl.offsetWidth; fadeEl.classList.add('go');

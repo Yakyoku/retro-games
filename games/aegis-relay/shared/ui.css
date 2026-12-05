@@ -212,3 +212,7 @@ html.aim, html.aim * { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.
 .menu.settings ul { max-height: calc(var(--u) * 268); margin-top: 0; }
 .menu.settings h2 { margin-bottom: calc(var(--u) * 1); }
 .menu li .v { white-space: nowrap; flex: none; }
+/* 横向きスマホ: 広く取ったメニュー（メニュー中は左右の HUD の札を消す）。設定は 2 列にしてスクロールなしで収める */
+.menu.wide ul { min-width: 62%; }
+.menu.wide.settings ul { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; min-width: 94%; }
+.menu.wide.settings li.center { grid-column: 1 / -1; }

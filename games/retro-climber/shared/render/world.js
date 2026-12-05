@@ -373,8 +373,8 @@ export class World {
     }
     let k = 0;
     for (const b of g.barrels) {
-      if (b.state !== 'fall' && b.state !== 'ladder' || k >= this.marks.length) continue;
-      const x = b.state === 'ladder' ? b.x : b.x + (b.vx || 0) * 0.25;
+      if (b.state !== 'fall' && b.state !== 'ladder' && b.state !== 'ladderWait' || k >= this.marks.length) continue;   // ためらい中から下の着地点を示す
+      const x = b.state === 'ladder' || b.state === 'ladderWait' ? b.x : b.x + (b.vx || 0) * 0.25;
       let best = null, by = -Infinity;
       for (const p of g.stage.platforms) { if (x < p.x0 || x > p.x1) continue; const y = surfaceY(p, x); if (y < b.y - 0.05 && y > by) { by = y; best = p; } }
       if (!best) continue;
@@ -547,7 +547,7 @@ export class World {
       e.obj.position.set(x, y, 0);
       const u = e.obj.userData;
       u.spin.rotation.z = -b.spin;
-      if (b.state === 'ladder') { u.spin.rotation.y = Math.PI / 2; } else u.spin.rotation.y = 0;
+      if (b.state === 'ladder') { u.spin.rotation.y = Math.PI / 2; } else if (b.state === 'ladderWait') { u.spin.rotation.y = 0; u.spin.rotation.z = Math.sin(t * 40) * 0.25; } else u.spin.rotation.y = 0;   // ためらい中はぐらぐら揺れる
       const w = Math.max(b.warn || 0, 0);
       u.warn.opacity = w > 0 ? 0.35 * (0.5 + 0.5 * Math.sin(t * 30)) : 0; u.warn.emissiveIntensity = w > 0 ? 2 : 0;
     }

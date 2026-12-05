@@ -31,7 +31,7 @@ export const MOVE = {
   stepUp: 0.14,           // 継ぎ目の段差を歩いて越えられる高さ
 };
 
-export const BARREL = { radius: 0.28, ladderSpeed: 1.5, fallVx: 0.9, removeBelow: -2.0 };
+export const BARREL = { radius: 0.28, ladderWait: 0.3, ladderSpeed: 1.5, fallVx: 0.9, removeBelow: -2.0 };
 export const CRATE = { w: 0.6, h: 0.5 };
 export const BOLT = { radius: 0.22, speed: 2.6, hopV: 3.6 };
 export const BOT = { w: 0.5, h: 0.6, speed: 1.1 };

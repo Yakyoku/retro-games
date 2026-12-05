@@ -414,12 +414,16 @@ function tickBarrel(g, b) {
       if (Math.abs(b.x - l.x) < 0.06) {
         b.ladderSeen[l.x] = true;
         const below = g.player.y < l.y1 - 0.5 && Math.abs(g.player.x - l.x) < 4 ? 0.12 : 0;
-        if (rng(g) < g.diff.ladderChance + below) { b.state = 'ladder'; b.ladder = l; b.x = l.x; g.events.push({ type: 'barrelLadder', x: l.x, y: l.y1 }); return; }
+        if (rng(g) < g.diff.ladderChance + below) { b.state = 'ladderWait'; b.waitT = BARREL.ladderWait; b.ladder = l; b.x = l.x; b.y = l.y1; b.warn = BARREL.ladderWait; g.events.push({ type: 'barrelLadder', x: l.x, y: l.y1 }); return; }
       }
     }
     if (p.sink != null && b.x <= p.sink) { b.gone = true; g.events.push({ type: 'sink', x: b.x, y: b.y }); return; }
     if (!inX(p, b.x)) { b.state = 'fall'; b.vx = b.dir * BARREL.fallVx; b.vy = 0; b.plat = null; return; }
     b.y = surfaceY(p, b.x);
+  } else if (b.state === 'ladderWait') {
+    // はしごの上端で一瞬ためらう（ぐらつき＋赤い光）→ それから下りる。下りる樽が読めるように
+    b.waitT -= DT;
+    if (b.waitT <= 0) b.state = 'ladder';
   } else if (b.state === 'ladder') {
     const l = b.ladder;
     b.y -= BARREL.ladderSpeed * DT;

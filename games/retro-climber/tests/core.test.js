@@ -269,3 +269,14 @@ test('歩くときの接地中の足の滑りが 3cm 以内（tools/walk-check.m
   const { feet } = JSON.parse(readFileSync(new URL('../progress/walk-check.json', import.meta.url), 'utf8'));
   for (const f of feet) { assert.ok(f.worstSlideCm <= 3.0, `滑り ${f.worstSlideCm}cm`); assert.ok(f.stancePeriods >= 4); }
 });
+
+test('樽がはしごを下りるときは、上端で 0.3 秒ためらってから下りる（予告）', () => {
+  const g = toPlay(createGame({ stage: 0, difficulty: 'hard', seed: 3 })); calm(g); g.player.invT = 99; g.player.x = 15;
+  g.diff = { ...g.diff, ladderChance: 1 };
+  const L4 = g.stage.byId.L4, l = g.stage.ladders.find((q) => q.hi === 'L4' && !q.broken);
+  const x = l.x + 0.5; g.barrels.push({ id: 'W', x, y: surfaceY(L4, x), plat: 'L4', state: 'roll', dir: -1, speed: 2.6, spin: 0, ladderSeen: {}, prevRel: 0, jumped: false });
+  let waitTicks = 0, sawLadder = false;
+  for (let i = 0; i < 120; i++) { step(g, idle); const b = g.barrels.find((q) => q.id === 'W'); if (!b) break; if (b.state === 'ladderWait') { waitTicks++; assert.equal(b.y, l.y1, 'ためらい中は上端にとどまる'); } if (b.state === 'ladder') { sawLadder = true; break; } }
+  assert.ok(sawLadder, 'はしごを下りた');
+  assert.ok(waitTicks * DT >= 0.29 && waitTicks * DT <= 0.34, `ためらい ${waitTicks * DT}`);
+});

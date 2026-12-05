@@ -27,7 +27,7 @@ export class Bot {
   }
   threats(g) {
     const p = g.player, out = [];
-    for (const b of g.barrels) out.push({ x: b.x, y: b.y, v: b.state === 'roll' ? (b.dir || 0) * b.speed : 0, top: 0.56, ladder: b.state === 'ladder', fall: b.state === 'fall' });
+    for (const b of g.barrels) out.push({ x: b.x, y: b.y, v: b.state === 'roll' ? (b.dir || 0) * b.speed : 0, top: 0.56, ladder: b.state === 'ladder' || b.state === 'ladderWait', fall: b.state === 'fall' });
     for (const c of g.crates) if (!c.still) out.push({ x: c.x, y: c.y, v: c.state === 'ride' ? (g.stage.byId[c.plat].belt || 0) : 0, top: 0.5, crate: true });
     for (const b of g.bots) if (b.alive) out.push({ x: b.x, y: b.y, v: b.pause > 0 ? 0 : b.dir * 1.1, top: 0.6 });
     for (const b of g.bolts) out.push({ x: b.x, y: b.state === 'hop' ? g.stage.bolts.y : b.y, v: b.vx || 0, top: 0.9, bolt: true });
@@ -73,7 +73,7 @@ export class Bot {
     }
     // はしご: 樽がはしごを下りている・上端に近いときは登り始めない
     if (o.y > 0 && p.state === 'ground') {
-      for (const b of g.barrels) if ((b.state === 'ladder' && Math.abs(b.x - p.x) < 0.5) || (b.state === 'roll' && b.y > p.y + 1 && b.y < p.y + 3.2 && Math.abs(b.x - p.x) < 4 && Math.sign(p.x - b.x) === Math.sign(b.dir || 0))) { o.y = 0; }
+      for (const b of g.barrels) if (((b.state === 'ladder' || b.state === 'ladderWait') && Math.abs(b.x - p.x) < 0.5) || (b.state === 'roll' && b.y > p.y + 1 && b.y < p.y + 3.2 && Math.abs(b.x - p.x) < 4 && Math.sign(p.x - b.x) === Math.sign(b.dir || 0))) { o.y = 0; }
     }
   }
   plan(g) {

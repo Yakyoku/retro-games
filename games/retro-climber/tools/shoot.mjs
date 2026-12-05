@@ -66,6 +66,16 @@ const SCENES = {
   ending: { q: '?start=4&debug&calm&autoplay&speed=8', run: async (p) => { for (let i = 0; i < 240; i++) { await p.waitForTimeout(1000); if (await p.evaluate(() => window.__game.screen === 'panel' && document.getElementById('panel-title').textContent === 'エンディング')) break; } await p.waitForTimeout(2500); } },
   results: { q: '?start=4&debug&calm&autoplay&speed=8', run: async (p) => { for (let i = 0; i < 240; i++) { await p.waitForTimeout(1000); if (await p.evaluate(() => window.__game.screen === 'panel' && document.getElementById('panel-title').textContent === 'エンディング')) break; }
     await p.evaluate(() => window.__game.menu().items[0].act()); await p.waitForTimeout(1500); } },
+  ladderwait: { q: '?start=1&debug', w: 1920, h: 1080, dpr: 2, crop: { hero: true, w: 0.3, h: 0.36 }, run: async (p) => {
+    await waitPlay(p, 90000);
+    await p.evaluate(() => { const G = window.__game, g = G.run.g, pl = g.player; if (g.boss) g.boss.timer = 1e9; pl.invT = 0;
+      const l = g.stage.ladders.find((q) => q.lo === 'L0' && !q.broken), L0 = g.stage.byId.L0;
+      pl.x = l.x - 1.2; pl.y = L0.y0 + (L0.y1 - L0.y0) * pl.x / 16; pl.plat = 'L0';
+      G.renderer.setAnimationLoop(null);
+      g.barrels.push({ id: 'lw', x: l.x, y: l.y1, plat: 'L1', state: 'ladderWait', waitT: 0.2, warn: 0.2, ladder: l, dir: 1, speed: 2.6, spin: 0, ladderSeen: {}, prevRel: 0, jumped: false });
+      G.world.capture(g); G.world.capture(g); for (let i = 0; i < 4; i++) G.world.update(g, 1, 1 / 60, 30 + i * 0.013);
+      G.renderer.render(G.world.root.parent.parent || G.world.root.parent, G.cam); });
+    await p.waitForTimeout(300); } },
   pause: { q: '?start=1', run: async (p) => { await waitPlay(p); await p.keyboard.press('Escape'); await p.waitForTimeout(1500); } },
 };
 const names = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(SCENES);

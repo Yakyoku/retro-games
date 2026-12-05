@@ -352,7 +352,7 @@ function updatePlayer(g, inp, pr) {
   else if (Math.abs(p.vx) > 0.1) setState(p, 'run');
   else setState(p, 'idle');
 }
-function setState(p, s) { if (p.state !== s) { p.state = s; p.st = 0; } }
+function setState(p, s) { if (p.state !== s) { p.prev = p.state; p.state = s; p.st = 0; } } // prev は絵の移りのキーポーズ用（判定には使わない）
 function startClimb(p, col) { p.climb = true; p.ladderX = col; p.x = col + 0.5; p.vx = 0; p.vy = 0; p.crouch = false; p.h = P.hStand; p.ground = false; setState(p, 'climb'); }
 function endClimb(p, stand) { p.climb = false; p.ground = stand; p.vy = 0; if (!stand) setState(p, 'fall'); }
 function doJump(g, p, dir) {

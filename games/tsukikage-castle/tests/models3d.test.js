@@ -207,3 +207,17 @@ test('走りの決めコマ（蹴り出しはつま先・接地はかかと）',
   assert.ok(seen.toe >= 4 && seen.heel >= 4 && seen.flat >= 20, JSON.stringify(seen));
   assert.equal(bootKind(knightPose({ state: 'idle', armor: true, throwT: 0 }, 0), [0, 0]), 'flat');
 });
+
+test('梯子・しゃがみのキーポーズ: 左右交互に伸ばし、しゃがみは沈み過ぎてから落ち着き、立ち上がりは途中を通る', async () => {
+  const { climbKey, CLIMB_KEYS, crouchKey, knightPose } = await import('../shared/anim.js');
+  climbKey(0).forEach((v, i) => assert.ok(Math.abs(v - climbKey(1)[i]) < 1e-9, '梯子は 1 周期で元に戻る'));
+  assert.ok(climbKey(0)[0] > climbKey(0)[1] && climbKey(0.5)[1] > climbKey(0.5)[0], '伸ばす腕が半周期ごとに入れ替わる');
+  assert.ok(climbKey(0.25)[6] > climbKey(0)[6], '引き上げで体が上がる');
+  assert.equal(CLIMB_KEYS.length, 5);
+  assert.ok(crouchKey(0.05)[0] < crouchKey(0.2)[0], 'しゃがみは一度沈み過ぎる');
+  const base = { armor: true, face: 1, throwT: 0, walkPhase: 0, climbPhase: 0, landT: 0, turnT: 0 };
+  const c = knightPose({ ...base, state: 'crouch', st: 1 }, 0), up = knightPose({ ...base, state: 'idle', prev: 'crouch', st: 0.05 }, 0), st = knightPose({ ...base, state: 'idle', st: 1 }, 0);
+  assert.ok(up.hipY > c.hipY && up.hipY < st.hipY, '立ち上がりの途中の腰の高さ');
+  const a = knightPose({ ...base, state: 'climb', climbPhase: 0 }, 0), b = knightPose({ ...base, state: 'climb', climbPhase: 1 }, 0);
+  assert.ok(a.legF[1] > a.legB[1] && b.legB[1] > b.legF[1], '上げる脚が入れ替わる');
+});

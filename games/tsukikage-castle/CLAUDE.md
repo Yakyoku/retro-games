@@ -138,3 +138,7 @@
 
 ### かすめた弾（shared/core.js の checkPlayerHazards）
 - 当たり判定の箱を上下左右 0.45u 広げた箱に初めて入った弾に s.grazed を立て、'graze' {x, y, kind} を出す（無敵中・当たった時は出ない）。音は AUDIO_EVENTS.graze、絵は 2D の render.js（短い光の筋＋小さな閃光）と 3D の onEvents。
+
+### 梯子・しゃがみのキーポーズ（shared/anim.js）
+- CLIMB_KEYS（1 周期 = climbPhase 2、伸ばす→引き上げるを左右交互）と CROUCH_KEYS（入りの沈み過ぎ→落ち着き）。立ち上がりは core の setState が残す p.prev === 'crouch' と p.st < 0.1 で補間する（p.prev は絵だけに使う）。
+- 後ろ姿（figures.js の knightBack）の脚は左右に分け、膝と足の高さだけ関節から取る。

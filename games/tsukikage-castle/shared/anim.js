@@ -41,6 +41,24 @@ export const RUN_KEYS = [
   [1.00, -RUN_A, 0.35, RUN_A, 0.10, 0.6, 0.00, 0.12],   // 次の接地（左右が入れ替わる）
 ];
 export const runKey = (u) => keyed(RUN_KEYS, u);
+// 梯子（1 周期 = climbPhase 2）: [位置, 前腕の肩, 後腕の肩, 前脚腿, 膝, 後脚腿, 膝, 上下]
+// 伸ばす（片腕を上の段へ・反対の脚を上げる）→ 引き上げる（体が持ち上がり、上げた脚で段を踏む）→ 左右を入れ替え
+const H0_ = BONES.thigh + BONES.shin + BONES.foot;
+export const CLIMB_KEYS = [
+  [0.00, 3.10, 2.00, 0.95, 1.05, 0.30, 0.05, -0.035], // 伸ばす（前の腕が上・前の脚を上げる）
+  [0.25, 2.70, 2.35, 0.55, 0.40, 0.45, 0.30, 0.035],  // 引き上げる（体が高い・脚で踏む）
+  [0.50, 2.00, 3.10, 0.30, 0.05, 0.95, 1.05, -0.035], // 伸ばす（後ろの腕が上・後ろの脚を上げる）
+  [0.75, 2.35, 2.70, 0.45, 0.30, 0.55, 0.40, 0.035],  // 引き上げる
+  [1.00, 3.10, 2.00, 0.95, 1.05, 0.30, 0.05, -0.035],
+];
+export const climbKey = (u) => keyed(CLIMB_KEYS, u);
+// しゃがみの移り: [秒, 腰の高さ, 前脚腿, 膝, 後脚腿, 膝, 前傾, 縦の伸び]。入る時は少し沈み過ぎてから戻る
+export const CROUCH_KEYS = [
+  [0.00, H0_ - 0.06, 0.6, 0.9, 0.2, 0.8, 0.15, 0.97],
+  [0.05, 0.36, 1.6, 2.5, 0.65, 2.4, 0.42, 0.93], // 沈み過ぎ（膝を深く・前へかがむ）
+  [0.11, 0.42, 1.45, 2.3, 0.55, 2.2, 0.35, 1.0],  // 落ち着く
+];
+export const crouchKey = (t) => keyed(CROUCH_KEYS, t);
 // やられ: [秒, dead, 前傾, 腰の高さ, 前脚腿, 膝, 後脚腿, 膝, 前腕, 後腕, 頭]
 const H0 = BONES.thigh + BONES.shin + BONES.foot;
 export const DEAD_KEYS = [
@@ -75,13 +93,17 @@ export function knightPose(p, time) {
     P.armF = [up ? 1.0 : 0.6, -0.6]; P.armB = [up ? -0.6 : -0.9, -0.4];
     P.lean = up ? 0.15 : -0.05; P.cape = up ? -0.3 : 1.1;
   } else if (st === 'crouch') {
-    P.crouch = 1; P.hipY = 0.42; P.legF = [1.45, 2.3]; P.legB = [0.55, 2.2]; P.lean = 0.35; P.armF = [0.6, -0.9]; P.armB = [0.2, -1.2]; P.cape = 0.9;
+    // 入る: 0.05 秒で沈み過ぎ、0.11 秒で落ち着く（キーポーズ）
+    const k = crouchKey(p.st ?? 1);
+    P.crouch = 1; P.hipY = k[0]; P.legF = [k[1], k[2]]; P.legB = [k[3], k[4]]; P.lean = k[5]; P.squash = k[6]; P.armF = [0.6, -0.9]; P.armB = [0.2, -1.2]; P.cape = 0.9;
+    P.crouchK = Math.min(1, (p.st ?? 1) / 0.11);
   } else if (st === 'climb') {
-    const ph = p.climbPhase * Math.PI;
+    // 梯子のキーポーズ: 伸ばす → 引き上げる（左右交互）。止まっている間はその時の姿勢のまま
+    const k = climbKey((((p.climbPhase || 0) / 2) % 1 + 1) % 1);
     P.climb = true; P.back = true;
-    P.armF = [2.7 + 0.35 * Math.sin(ph), -0.6]; P.armB = [2.7 - 0.35 * Math.sin(ph), -0.6];
-    P.legF = [0.5 + 0.4 * Math.max(0, Math.sin(ph)), 0.9 * Math.max(0, Math.sin(ph))];
-    P.legB = [0.5 + 0.4 * Math.max(0, -Math.sin(ph)), 0.9 * Math.max(0, -Math.sin(ph))];
+    P.armF = [k[0], -0.85 + 0.75 * (k[0] - 2.0)]; P.armB = [k[1], -0.85 + 0.75 * (k[1] - 2.0)]; // 上の段を握る腕ほど肘が伸びる
+    P.legF = [k[2], k[3]]; P.legB = [k[4], k[5]]; P.bob = k[6];
+    P.climbU = (((p.climbPhase || 0) / 2) % 1 + 1) % 1;
     P.cape = 0.1;
   } else if (st === 'hurt') {
     P.hurt = 1; P.lean = -0.5; P.armF = [1.6, -0.3]; P.armB = [-1.2, -0.3]; P.legF = [0.7, 0.8]; P.legB = [-0.3, 0.3]; P.cape = 1.3; P.head = -0.3;
@@ -95,6 +117,12 @@ export function knightPose(p, time) {
     // 待機: 数秒ごとに辺りを見回し、鎧がないときは寒さに震える
     const look = Math.sin(time * 0.45); P.head = look > 0.85 ? -(look - 0.85) * 2.2 : look < -0.9 ? (look + 0.9) * 2.5 : 0;
     if (!p.armor) { P.bob += Math.sin(time * 38) * 0.006; P.legF[1] += 0.12 + Math.sin(time * 38) * 0.04; P.legB[1] += 0.12 - Math.sin(time * 38) * 0.04; P.armF = [0.5, -1.6]; P.armB = [0.4, -1.5]; } P.armF = [0.15 + 0.03 * br, -0.35]; P.armB = [-0.08, -0.25]; P.legF = [0.08, 0.05]; P.legB = [-0.08, 0.05]; P.cape = 0.25 + 0.05 * br;
+  }
+  if (st === 'idle' && p.prev === 'crouch' && (p.st ?? 1) < 0.1) {
+    // 立ち上がり: しゃがみから 0.1 秒で伸び上がり、少しだけ伸び過ぎて戻る
+    const u = p.st / 0.1, e = ease(u), C = CROUCH_KEYS[2];
+    P.hipY = lerp(C[1], P.hipY, e); P.legF = [lerp(C[2], P.legF[0], e), lerp(C[3], P.legF[1], e)]; P.legB = [lerp(C[4], P.legB[0], e), lerp(C[5], P.legB[1], e)];
+    P.lean = lerp(C[6], P.lean, e); P.squash = 1 + 0.04 * Math.sin(u * Math.PI); P.cape = lerp(0.9, P.cape, e);
   }
   if (p.winT != null && st !== 'dead') {
     // 決めポーズ: 一度かがんでから、前の腕で武器を高く掲げ、後ろの腕は腰に。足を開いて胸を張る

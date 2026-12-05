@@ -271,7 +271,13 @@ function drawCape(ctx, pts, J) {
 }
 function knightBack(ctx, P, J, armor, opt) {
   // はしごを登る後ろ姿（背中の板・マント・兜の後ろ）
-  for (const L of [J.legB, J.legF]) leg(ctx, J.hip, L, armor, true, P);
+  // 脚は後ろから見て左右に分け、膝と足の高さだけを関節から取る（上げた脚は膝が高く、足が上の段に乗る）
+  for (const [side, L] of [[-1, J.legB], [1, J.legF]]) {
+    const hx = J.hip[0] + side * 0.1, kn = [hx + side * 0.06, L[0][1]], ft = [hx + side * 0.03, L[1][1]];
+    limb(ctx, [hx, J.hip[1]], kn, armor ? 0.085 : 0.075, 0.07, armor ? STEEL : '#3a2a3a');
+    limb(ctx, kn, ft, 0.07, 0.06, armor ? STEEL_D : '#3a2a3a');
+    ctx.beginPath(); ctx.ellipse(ft[0], ft[1] - 0.01, 0.08, 0.05, 0, 0, TAU); finish(ctx, armor ? '#5a6478' : '#4a3020', 0.015); // 靴の裏（段を踏む）
+  }
   const F = frame(J.hip, J.neck);
   ctx.beginPath(); ctx.moveTo(...F(0.0, -0.24)); ctx.lineTo(...F(0.0, 0.24)); ctx.quadraticCurveTo(...F(0.6, 0.3), ...F(1.0, 0.26)); ctx.lineTo(...F(1.0, -0.26)); ctx.quadraticCurveTo(...F(0.6, -0.3), ...F(0.0, -0.24)); ctx.closePath();
   finish(ctx, armor ? lit(ctx, J.neck[0] - 0.25, J.neck[1], J.neck[0] + 0.25, J.hip[1], STEEL, 0.6, 0.6) : '#c63b3b');

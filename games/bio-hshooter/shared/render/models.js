@@ -718,6 +718,7 @@ B.keelheart = (e) => {
   const flash = flashShell(1.3); g.add(flash);
   const muz = mesh(geo('kh-m', () => new THREE.SphereGeometry(0.5, 16, 12)), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffd080).multiplyScalar(3), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
   muz.position.set(-1.5, 0, 0.6); g.add(muz);
+  let khHit = 0, kFlinch = 0;
   return {
     obj: g, anim(b, t, a = 1, dt = 1 / 60, ctx = {}) {
       const w = b.beamWarn > 0 ? 1 - b.beamWarn / 60 : 0; muz.material.opacity = w > 0 ? 0.4 + w * 0.6 : damp(muz.material.opacity, 0, 6, dt); muz.scale.setScalar(0.3 + w * 1.4 + Math.sin(t * 60) * 0.1 * w);
@@ -725,7 +726,8 @@ B.keelheart = (e) => {
       const pulse = 2.2 + Math.sin(t * 7) * 0.5 + (ctx.hit || 0) * 1.5;
       coreM.color.setRGB(pulse, 0.65 * pulse, 0.25 * pulse);
       const hp = b.hp / b.maxHp, guns = (b.guns || []).filter((q) => !q.dead).length;
-      rings.forEach((r, k) => { const want = (0.6 + k * 0.3) * (1 + (1 - hp) * 1.5) * (guns ? 1.3 : 0.8); r.userData.w = damp(r.userData.w ?? want, want, 0.8, dt); r.rotation.x += r.userData.w * dt; r.rotation.y += r.userData.w * (0.65 - k * 0.4) * dt; });
+      { const h = ctx.hit || 0; if (h > 0.6 && !khHit) { khHit = 1; for (const r of rings) r.userData.w = (r.userData.w || 0) * -0.6 - 1.5; } if (h < 0.3) khHit = 0; kFlinch = Math.max(kFlinch * Math.exp(-5 * dt), h); } // ひるみ: 弱点を撃たれると輪ががくんと逆に振れて止まりかけ、締まってから回り直す
+      rings.forEach((r, k) => { const want = (0.6 + k * 0.3) * (1 + (1 - hp) * 1.5) * (guns ? 1.3 : 0.8); r.userData.w = damp(r.userData.w ?? want, want, 0.8, dt); r.rotation.x += r.userData.w * dt; r.rotation.y += r.userData.w * (0.65 - k * 0.4) * dt; r.scale.setScalar((1 + k * 0.12) * (1 - 0.07 * kFlinch)); });
       if (ctx.emit) { if ((b.t % 180) < 2) { for (const sx of [-2.8, 2.8]) ctx.emit('steam', sx * 0.7, sx); } if (ctx.blocked && Math.random() < 0.6) ctx.emit('spark', -1.6 + Math.random() * 0.4, (Math.random() - 0.5) * 3); }
       for (const { m, p } of plates) {
         const x = lx(p, a), y = ly(p, a), ang = Math.atan2(y, x);
@@ -751,13 +753,14 @@ B.heart = (e) => {
   const hmid = geo('hr-mid', () => taperTube(new THREE.CatmullRomCurve3([V3(-1.35, 0, 0.22), V3(0, 0.05, 0.26), V3(1.4, 0, 0.2)]), 32, 5, 0.03, (t) => Math.pow(Math.sin(Math.PI * t), 0.5)));
   const petals = e.petals.map(() => { const pm = M.crystalIrid.clone(); pm.onBeforeCompile = M.crystalIrid.onBeforeCompile; pm.customProgramCacheKey = M.crystalIrid.customProgramCacheKey; const m = mesh(petalG, pm); const l = mesh(hmid, glowMat(0xe0a8ff, 1.6)); l.userData.noOutline = true; m.add(l); g.add(m); return { m, hit: 0, gone: 0 }; });
   const halo = mesh(geo('hr-h', () => new THREE.TorusGeometry(3.3, 0.04, 6, 96)), M.gViolet); g.add(halo);
-  let open = 0;
+  let open = 0, flinch = 0;
   return {
     obj: g, anim(b, t, a = 1, dt = 1 / 60, ctx = {}) {
       open = damp(open, b.open, 12, dt);
+      flinch = Math.max(flinch * Math.exp(-4 * dt), ctx.hit || 0); // ひるみ: 芯を撃たれると縮み、花弁が閉じかけてから開き直す
       coreM.uniforms.uOpen.value = open; coreM.uniforms.uFlash.value = Math.max((ctx.hit || 0) * 0.8, (ctx.rage || 0) * 1.4);
       core.rotation.y = t * 0.5; core.rotation.x = t * 0.3;
-      const pre = open > 0.6 && (b.t % 40) > 28 ? ((b.t % 40) - 28) / 12 : 0; core.scale.setScalar(1 + pre * 0.18 + Math.sin(t * 3) * 0.02);
+      const pre = open > 0.6 && (b.t % 40) > 28 ? ((b.t % 40) - 28) / 12 : 0; core.scale.setScalar((1 + pre * 0.18 + Math.sin(t * 3) * 0.02) * (1 - 0.16 * flinch));
       const sp = b.parts[1]; shell.position.set(lx(sp, a) - 1.1, ly(sp, a), 0); shell.rotation.z = open * 1.2; shell.visible = !sp.off || open < 0.95;
       b.petals.forEach((p, k) => {
         const P = petals[k], m = P.m;
@@ -766,7 +769,7 @@ B.heart = (e) => {
         // 割れた花弁はすぐ消さず、外へ回りながら縮む
         P.gone = p.gone ? Math.min(1, P.gone + dt * 3) : 0;
         m.visible = P.gone < 1;
-        const x = lx(p, a), y = ly(p, a), out = (1 + P.gone * 0.8) * (1 + 0.05 * Math.sin(t * 2.2 - k * 0.9)) * (1 + (ctx.dying || 0) * 0.4);
+        const x = lx(p, a), y = ly(p, a), out = (1 + P.gone * 0.8) * (1 + 0.05 * Math.sin(t * 2.2 - k * 0.9)) * (1 + (ctx.dying || 0) * 0.4) * (1 - 0.14 * flinch * (1 - P.gone)); /* ひるみ: 残った花弁が芯をかばうように閉じかける */
         m.position.set(x * out, y * out, 0); m.rotation.z = Math.atan2(y, x) + P.gone * 6 + Math.sin(t * 2.6 + k) * 0.08; const fx = 1 + Math.sin(t * 3.1 - k * 0.7) * 0.07; m.scale.set((1 - P.gone) * fx, (1 - P.gone) / fx, 1 - P.gone);
         m.material.emissive.setRGB(0.14 + P.hit * 0.86, 0.04 + P.hit * 0.96, 0.25 + P.hit * 0.75);
       });

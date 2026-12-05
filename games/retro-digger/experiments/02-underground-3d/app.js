@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { createGame3D, createTutorial3D, step3d, nextStage3D, TUTORIAL_STEPS_3D, isSolidAt, circleFree, tryStep } from '../../shared/game3d.js';
 import { createWorld3D, textSprite } from '../../shared/render3d.js';
-import { makeChaser, makeFire, poseEnemy, makeNozzle } from '../../shared/models3d.js';
+import { makeChaser, makeFire, poseEnemy, makeNozzle, makeHero, poseHero } from '../../shared/models3d.js';
 import { drawMinimap } from '../../shared/minimap.js';
 import { createVRMenu, createWristPanel } from '../../shared/vrui.js';
 import { createInput } from '../../shared/input.js';
@@ -685,8 +685,8 @@ const CAST3D = [
 let cast = null;
 function castScreen() {
   if (!cast) {
-    const grp = new THREE.Group(), noz = makeNozzle(), ch = makeChaser(), fi = makeFire();
-    noz.scale.setScalar(1.5); noz.position.set(-0.8, 0.25, 0); noz.rotation.set(0.4, 0.6, 0);
+    const grp = new THREE.Group(), noz = makeHero(), ch = makeChaser(), fi = makeFire();
+    noz.scale.setScalar(0.42); noz.position.set(-0.8, 0, 0);
     ch.scale.setScalar(0.42); ch.position.set(0, 0, 0); fi.scale.setScalar(0.38); fi.position.set(0.8, 0, 0);
     const lamp = new THREE.PointLight(0xfff0d8, 6, 6, 1.5); lamp.position.set(0, 1.2, 1.2);
     grp.add(noz, ch, fi, lamp, new THREE.HemisphereLight(0xffeedd, 0x302018, 0.9));
@@ -705,24 +705,24 @@ function updateCast(t) {
   const fwd = new THREE.Vector3(); camera.getWorldDirection(fwd); fwd.y = 0; fwd.normalize();
   if (inXR()) { // VR: メニューの板の上に 3 つ並べ、こちらを向かせる
     if (cast.grp.parent !== scene) scene.add(cast.grp);
-    cast.noz.visible = true; cast.noz.position.set(-0.8, 0.25, 0); cast.ch.position.set(0, 0, 0); cast.fi.position.set(0.8, 0, 0);
+    cast.noz.visible = true; cast.noz.position.set(-0.8, 0, 0); cast.ch.position.set(0, 0, 0); cast.fi.position.set(0.8, 0, 0);
     const mp = new THREE.Vector3(); vrMenu.mesh.getWorldPosition(mp); cast.grp.position.copy(mp).add(new THREE.Vector3(0, 0.72, 0));
     cast.grp.lookAt(head.x, cast.grp.position.y, head.z);
   } else { // 通常 3D: 画面のメニューの左右（カメラに固定）。手元のノズルはプレイ中に見えるので出さない
     if (cast.grp.parent !== cast.anchor) cast.anchor.add(cast.grp);
     camera.updateMatrixWorld(); camera.matrixWorld.decompose(cast.anchor.position, cast.anchor.quaternion, cast.anchor.scale);
     const d = 1.5, half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect * d;
-    cast.grp.position.set(0, 0, 0); cast.grp.rotation.set(0, 0, 0); cast.noz.visible = false;
-    cast.ch.position.set(-half * 0.68, -0.22, -d); cast.fi.position.set(half * 0.68, -0.26, -d);
+    cast.grp.position.set(0, 0, 0); cast.grp.rotation.set(0, 0, 0); cast.noz.visible = true;
+    cast.noz.position.set(-half * 0.72, -0.42, -d); cast.ch.position.set(half * 0.76, 0.02, -d); cast.fi.position.set(half * 0.76, -0.5, -d);
   }
   const ph = Math.floor(t / 2.2) % 3, k = t % 2.2; // しぐさ: 0 待機・1 歩く・2 見せ場（膨らむ／炎の溜め）
   poseEnemy(cast.ch, { state: ph === 0 ? 'wait' : 'walk', anim: t, t: k }, ph === 2 ? 0.45 + 0.4 * Math.abs(Math.sin(t * 1.4)) : 0, false, t, [Math.sin(t), 0]);
   poseEnemy(cast.fi, { state: ph === 0 ? 'wait' : ph === 1 ? 'walk' : 'charge', anim: t, t: k }, 0, false, t, [0, 0]);
-  cast.noz.rotation.y = 0.6 + Math.sin(t * 1.2) * 0.4;
+  poseHero(cast.noz, ph === 0 ? 'wait' : ph === 1 ? 'walk' : 'pump', t);
   // 画面の端に置いても横顔にならないよう、それぞれカメラの方へ向けてから軽く揺らす
   const faceY = (o) => (inXR() ? 0 : Math.atan2(-o.position.x, -o.position.z));
-  cast.ch.rotation.y = faceY(cast.ch) + Math.sin(t * 0.7) * 0.3; cast.fi.rotation.y = faceY(cast.fi) - Math.sin(t * 0.6) * 0.3;
-  const sc = inXR() ? 1 : 0.8; cast.ch.scale.setScalar(0.42 * sc); cast.fi.scale.setScalar(0.38 * sc);
+  cast.noz.rotation.y = faceY(cast.noz) + Math.sin(t * 0.5) * 0.25; cast.ch.rotation.y = faceY(cast.ch) + Math.sin(t * 0.7) * 0.3; cast.fi.rotation.y = faceY(cast.fi) - Math.sin(t * 0.6) * 0.3;
+  const sc = inXR() ? 1 : 0.8; cast.ch.scale.setScalar(0.42 * sc); cast.fi.scale.setScalar(0.38 * sc); cast.noz.scale.setScalar((inXR() ? 0.52 : 0.6) * sc);
 }
 
 // タイトルの背景: 最初の面をゆっくり見回す

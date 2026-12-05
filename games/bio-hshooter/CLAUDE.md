@@ -383,6 +383,8 @@ games/bio-hshooter/
   テスト tests/bands.test.js（stage1・boss の曲で全効果音の抜け ≥ 1.5 dB）。注意: また行の途中に // を差し込んで残りをコメントにした（node --check で発見）。一行の文の中の注釈は /* */ で書く
 - 2026-12-05 20:37 自走 56 回目（キャラクター 9 のまま）: models.js の ossuary・vesper に flinch = max(flinch·exp(−4.5dt), ctx.hit)。オッスアリー: 目の縦 ×(1−0.82·flinch)・横 ×(1+0.15·flinch)、body.rotation.z −0.12·flinch、body と core を x +0.18/+0.25。
   ヴェスパー: 目 vEyes の縦 ×(1−0.85·flinch)、頭は headZ（dampAngle の値）+0.22·flinch（damp の入力にひるみを混ぜない）。m.obj の rotation は world.js が撃破の傾きに使うので触らない。確認は scratchpad/fl.mjs（ギャラリーで __gallery.fx.hit=1）
+- 2026-12-05 20:45 自走 57 回目（キャラクター 9 のまま）: keelheart: ctx.hit が 0.6 を超えた瞬間に一度だけ（khHit）各輪の角速度 w を w×(−0.6)−1.5 に、kFlinch（減衰 5）で輪の大きさ ×(1−0.07·kFlinch)。
+  heart: flinch（減衰 4）で芯 ×(1−0.16·flinch)、花弁の広がり out ×(1−0.14·flinch·(1−gone))。確認は scratchpad/fl.mjs（IDS=keelheart,heart W=150）
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

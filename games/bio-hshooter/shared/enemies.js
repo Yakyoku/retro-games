@@ -222,7 +222,7 @@ export const ENEMY = {
   // キャノン: 艦の砲塔。砲身を回して 3 連射
   cannon: {
     name: 'HULL CANNON', ja: '艦砲', hp: 14, r: 0.9, score: 700, anchored: true, color: 'w',
-    init(e, s, sp) { e.cd = 60 + Math.floor(rand(s) * 50); e.ang = Math.PI; e.burst = 0; e.flip = sp.flip ?? e.flip; },
+    init(e, s, sp) { e.cd = 60 + Math.floor(rand(s) * 50); e.ang = Math.PI; e.burst = 0; e.flip = sp.flip ?? e.flip; e.minD = e.minD || 6.5; /* 自走 101: 速い 3 連射（8.5）を 4〜6u から撃たれ第 3 面 scroll 120 台のミスの山 */ },
     update(e, s) {
       const a = aimAngle(s, e.x, e.y);
       e.ang += Math.atan2(Math.sin(a - e.ang), Math.cos(a - e.ang)) * 0.08;

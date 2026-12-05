@@ -62,7 +62,7 @@ export function createVrUI(scene, stage, app) {
     const g = app.game, c = hud.c, W = hud.cv.width, H = hud.cv.height;
     const best = Math.max(store.best(app.mode || 'standard'), g ? g.score : 0);
     const goal = g ? goalText(g) : '', mode = app.mode || 'standard';
-    const key = g ? [g.score, g.lives, g.area, g.loop, g.player.docked, g.player.alive, best, app.screen, app.flash?.text, hoverHud, goal, mode].join('|') : 'none' + app.screen;
+    const key = g ? [g.score, g.lives, g.area, g.loop, g.player.docked, g.player.alive, best, app.screen, app.flash?.text, app.speech?.text, hoverHud, goal, mode].join('|') : 'none' + app.screen;
     if (key === hudKey) return; hudKey = key;
     c.clearRect(0, 0, W, H);
     if (!g) { hud.tex.needsUpdate = true; return; }
@@ -81,7 +81,10 @@ export function createVrUI(scene, stage, app) {
     // つぎの目標（ARC の顔つき）。エリア名などの知らせが出ている間はそちらを出す
     rr(c, 40, 320, W - 80, 124, 30); c.fillStyle = 'rgba(46,197,255,.12)'; c.fill();
     arcFace(c, 110, 382, 44, g.player.docked || !!g.partner);
-    if (app.flash) { c.fillStyle = '#9ff4ff'; c.font = FONT(60); c.fillText(app.flash.text + (app.flash.sub ? '　' + app.flash.sub : ''), 190, 404, W - 260); }
+    const kana = (t) => t.replace(/\{[^|{}]+\|([^|{}]+)\}/g, '$1'); // ふりがなつきの文は、よみだけにして 1 行に収める
+    if (app.speech) { c.fillStyle = '#8fa0c2'; c.font = FONT(30, 400); c.fillText('ARC', 190, 362); c.fillStyle = '#ffd166'; c.font = FONT(56); c.fillText('「' + app.speech.text + '」', 190, 426, W - 260); } // ARC のせりふ
+    else if (app.flash && app.flash.note) { c.fillStyle = '#9ff4ff'; c.font = FONT(34); c.fillText(app.flash.text + (app.flash.sub ? '　' + app.flash.sub : ''), 190, 364, W - 260); c.fillStyle = '#ffe9a8'; c.font = FONT(46); c.fillText(kana(app.flash.note), 190, 424, W - 260); }
+    else if (app.flash) { c.fillStyle = '#9ff4ff'; c.font = FONT(60); c.fillText(app.flash.text + (app.flash.sub ? '　' + app.flash.sub : ''), 190, 404, W - 260); }
     else { c.fillStyle = '#8fa0c2'; c.font = FONT(30, 400); c.fillText('つぎの もくひょう', 190, 362); c.fillStyle = '#ffe9a8'; c.font = FONT(52); c.fillText(goal, 190, 424, W - 260); }
     hud.tex.needsUpdate = true;
   }

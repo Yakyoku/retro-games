@@ -407,6 +407,17 @@ games/bio-hshooter/
   atmosphere.update で darkSB の uUnder = W.under.color × 0.22·W.under.intensity（第 1 面で約 (0.05,0.26,0.02)）。確認は eval で world.handle に boom を 3 つ送って撮る
 - 2026-12-05 21:57 自走 66 回目（UI・わかりやすさ 9 のまま）: style.css の body.wide:not(.touching) で #lives を折り返し（機影 3.8×1.55u、.spd は次の行）、#equip を 2 行（app.js で「 · SPORELET」を span.sep にして block に、.86em）。
   1720×720 で装備は 2 行（高さ 55px）・1280×720 は従来どおり 1 行。確認は shotw.mjs で ?debug=1 の E（装備一式）
+- 2026-12-05 22:09 自走 67 回目（ボス戦 9 のまま）: bosses.js vesper の顎を c=t%240 の時計から sin(ph) > 0.55（頭が左へ進む間）に。開いた瞬間 e.openT、7 方向の斉射は開いて 35・70（半分以下で 105）tick。
+  cos(ph) > 0.62（頭が右側）の案は胴が自機と弱点の間に入って撃破できなかった。開いている割合 0.50・1 回 約 390 tick（scratchpad/vo.mjs）。human boss 10 回: 27〜67 秒・ミス 5 → 35/47 秒（1 回 95）・ミス 1
+- 2026-12-05 22:17 自走 68 回目（ボス戦 9 のまま）: bulletsTick の向き直りで fx 'turn'（world.handle: 形 2 の橙の輪 0.22 秒・grow 2.2）、b.cue（ハートの 8 発の 1 発目）なら効果音 bulletTurn（sfx.js、FM 90→97、prio 4）。
+  確認は eval で world.handle を包んで数える（1 回の斉射で輪 8＋音 1）。輪は短くて撮影では写らない。tests/bands.test.js も通る
+- 2026-12-05 22:23 自走 69 回目（ステージ構成・難易度 9 のまま）: 敵弾の無い 2 秒以上の時間を測る scratchpad/calm.mjs（無敵・その場）: 1 面 9.8/9.0 秒・2 面 8.8/6.3 秒・3 面は終盤の 4.0 秒だけ・4 面 3.6 秒。
+  撃ち手の特定は who69.mjs（新しい弾に一番近い敵）。第 3 面の sp(208.5 cannon) を外し sp(192 bulwark) を quiet に → 3 面 scroll 172 から 8.6 秒。30 回通し 2.3±0.5。
+  208.5 を quiet で残すと通路の真ん中の障害物になり scroll 210〜220 にミスの山（4.4）。162・176 の砲を quiet にしても敵弾の無い時間は変わらなかった（自機の後ろで turretOK が既に止めている）
+- 2026-12-05 22:26 自走 70 回目（ステージ構成・難易度 9 のまま）: enemies.js vent の打ち上げ条件を |e.x−自機 x| > 3 から e.x > 自機 x + 4 に。scratchpad/who70.mjs（第 3 面 scroll 68〜82 のミスの直前）で 14/30 が「自機の真下〜後ろの発進口のダート」。
+  30 回通し: 第 3 面 2.3 → 1.7±0.5（scroll 70 台 35→1）
+- 2026-12-05 22:37 自走 71 回目（ステージ構成・難易度 9 のまま）: 出現の設定に minD（game-core で e.minD、enemies の fireOK が距離 > (e.minD || 4)）。第 4 面 sp(32 drifter) に minD 8。
+  scratchpad/who71.mjs（第 4 面 scroll 0〜30）で 30 回中 13 回が最初の群れの 4〜6u からの狙い弾（速さ 8.6）。30 回通し 4 面 3.3→1.9±0.3（scroll 0〜30 の山 54→11、180 台 14→1）
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

@@ -59,13 +59,16 @@ export function createDomUI(root, app, opts = {}) {
     TOP.classList.toggle('narrow', !side && lay.fw < 520); // せまい画面では HI を省いて 1 段に収める（412〜430px でも「やさしい」「デバッグ」の札が付くと 2 段になっていた）
     if (side) {
       const sw = lay.fx;
-      Object.assign(L.style, { left: '0', top: lay.fy + 'px', width: sw + 'px', alignItems: 'flex-end' });
+      Object.assign(L.style, { left: '0', top: lay.fy + 'px', width: sw + 'px', alignItems: 'flex-end', height: lay.fh + 'px' });
       Object.assign(R.style, { left: lay.fx + lay.fw + 'px', top: lay.fy + 'px', width: sw + 'px', alignItems: 'flex-start' });
     } else if (lay.hud === 'top') Object.assign(TOP.style, { left: lay.fx + 'px', top: 'auto', bottom: lay.h - lay.fy + 'px', width: lay.fw + 'px' }); // 盤面のすぐ上に下揃え（折り返しても盤面に重ならない）
     else Object.assign(TOP.style, { left: lay.fx + 'px', top: lay.fy + 'px', bottom: 'auto', width: lay.fw + 'px' });
     // 横向きスマホなど、盤面が低い横長の画面: メニューは盤面より広く取る（盤面の幅だけだと文字と行がきゅうくつ）
-    const wide = side && lay.fh < 480, mw = wide ? Math.min(lay.w - 24, Math.max(lay.fw, 560)) : lay.fw;
+    // 大きい横長の画面（盤面の高さ 1000px 以上: 1440p・4K など）: 離れて見るので、メニューを盤面の 1.3 倍の幅に取り、文字も 1.25 倍にする
+    const big = side && lay.fh >= 1000 && lay.fx >= lay.fw * 0.2;
+    const wide = side && lay.fh < 480, mw = wide ? Math.min(lay.w - 24, Math.max(lay.fw, 560)) : big ? lay.fw * 1.3 : lay.fw;
     menuEl.classList.toggle('wide', wide);
+    menuEl.style.setProperty('--ui', app.settings.uiScale * (big ? 1.25 : 1));
     Object.assign(menuEl.style, { left: lay.fx + lay.fw / 2 - mw / 2 + 'px', top: lay.fy + 'px', width: mw + 'px', height: lay.fh + 'px' });
     Object.assign(banner.style, { left: lay.fx + lay.fw / 2 + 'px', top: lay.fy + lay.fh * 0.4 + 'px' });
     Object.assign(dimEl.style, { left: lay.fx + 'px', top: lay.fy + 'px', width: lay.fw + 'px', height: lay.fh + 'px' });
@@ -77,7 +80,7 @@ export function createDomUI(root, app, opts = {}) {
     hudMode = mode; shown = {}; L.innerHTML = R.innerHTML = TOP.innerHTML = '';
     if (mode === 'none') { H = null; return; }
     if (mode === 'side') {
-      L.innerHTML = card('score', 'SCORE') + card('best', 'HI-SCORE', 'val small') + `<div class="card"><div class="lab">AREA</div><div class="val small" data-k="area"></div><div class="lab" data-k="areaName" style="margin-top:4px"></div><div class="lights" data-k="lights" title="とりもどした ひかり">${'<i></i>'.repeat(AREAS.length)}</div></div>`;
+      L.innerHTML = card('score', 'SCORE') + card('best', 'HI-SCORE', 'val small') + `<div class="card"><div class="lab">AREA</div><div class="val small" data-k="area"></div><div class="lab" data-k="areaName" style="margin-top:4px"></div><div class="lights" data-k="lights" title="とりもどした ひかり">${'<i></i>'.repeat(AREAS.length)}</div></div>` + (layout.fh >= 540 ? `<div class="card route"><div class="lab">みちのり</div><div class="track" data-k="route">${AREAS.map((_, i) => `<b style="bottom:${i / AREAS.length * 100}%">${i + 1}</b>`).join('')}<b class="end" style="bottom:100%">★</b><u data-k="routeFill"></u><i data-k="routeShip"></i></div></div>` : '');
       R.innerHTML = `<div class="card"><div class="lab">SHIPS</div><div class="lives" data-k="lives"></div></div>` + card('relay', 'RELAY', 'val small relay') + `<div class="card goal"><div class="lab">つぎの もくひょう</div><div class="goalrow">${opts.portrait ? '<canvas data-c="arc" data-k="arcPic"></canvas>' : '<img src="../shared/cast/arc.png" alt="" data-k="arcPic">'}<div class="bonus" data-k="bonus"></div></div></div><div data-k="tags"></div>`;
     } else {
       TOP.innerHTML = card('score', 'SCORE') + card('best', 'HI') + `<div class="card"><div class="lab" data-k="area"></div><div class="lives" data-k="lives"></div></div>` + card('relay', 'RELAY', 'val relay') + `<div data-k="tags"></div><div class="goalline"><span class="lab">つぎは</span><span data-k="bonus"></span></div>`;
@@ -111,6 +114,11 @@ export function createDomUI(root, app, opts = {}) {
       const lit = g.loop > 0 ? AREAS.length : g.area, box = document.querySelector('[data-k="lights"]');
       if (box && box.dataset.n !== String(lit)) { const old = +(box.dataset.n ?? lit); box.dataset.n = lit; [...box.children].forEach((el, i) => { el.className = i < lit ? (i >= old ? 'on pop' : 'on') : ''; }); }
     }
+    if (H.route) { /* みちのり: いまのエリアの中でどこまで来たか（下が 1、上の ★ がゴール） */
+      const pr = Math.max(0, Math.min(0.999, g.scroll / g.def.coreWy)), at = Math.round((g.area + pr) / AREAS.length * 1000) / 10;
+      if (shown.routeAt !== at) { shown.routeAt = at; H.routeShip.style.bottom = H.routeFill.style.height = at + '%'; }
+      const key = g.area + '/' + g.loop; if (shown.routeKey !== key) { shown.routeKey = key; [...H.route.querySelectorAll('b')].forEach((el, i) => { el.classList.toggle('on', i < g.area || (g.loop > 0 && i !== g.area)); el.classList.toggle('now', i === g.area); }); }
+    }
     if (hudMode === 'side') { put('area', `${g.area + 1} / ${AREAS.length}　LOOP ${g.loop + 1}`, true); put('areaName', rubyHtml(AREAS[g.area].yomi, esc), false, true); put('relay', p.docked ? '<ruby>合体中<rt>がったいちゅう</rt></ruby> ×3' : '<ruby>単機<rt>たんき</rt></ruby>', true, true); /* 漢字にはふりがな */ put('bonus', bonus, true); if (H.arcPic) H.arcPic.classList.toggle('off', !p.docked && !g.partner); }
     else { put('area', `AREA ${g.area + 1}・LOOP ${g.loop + 1}`); put('relay', p.docked ? '×3' : '—', true); put('bonus', bonus, true); }
     H.relay.classList.toggle('off', !p.docked);
@@ -123,7 +131,8 @@ export function createDomUI(root, app, opts = {}) {
     const m = app.menu, s = app.screen;
     const changed = s !== lastScreen, from = lastScreen; lastScreen = s;
     menuEl.className = 'menu' + (s === 'settings' ? ' settings' : '') + (layout && layout.hud === 'side' && layout.fh < 480 ? ' wide' : '');
-    L.style.visibility = R.style.visibility = menuEl.classList.contains('wide') && s !== 'play' ? 'hidden' : ''; /* 広いメニューが左右の HUD の札に重なるので、メニュー中は札を消す */
+    const bigMenu = layout && layout.hud === 'side' && layout.fh >= 1000 && layout.fx >= layout.fw * 0.2;
+    L.style.visibility = R.style.visibility = (menuEl.classList.contains('wide') || bigMenu) && s !== 'play' ? 'hidden' : ''; /* 広いメニューが左右の HUD の札に重なるので、メニュー中は札を消す */
     dimEl.classList.toggle('on', !!app.game && (s === 'pause' || s === 'settings' || s === 'result'));
     if (changed && ((from === 'title' || from === 'howto' || from === 'result') && s === 'play' || s === 'result' || (s === 'title' && (from === 'pause' || from === 'result')))) {
       fadeEl.classList.remove('go'); void fadeEl.offsetWidth; fadeEl.classList.add('go');

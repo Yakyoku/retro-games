@@ -217,6 +217,7 @@ export function spawnEnemy(s, sp, i = 0, at) {
   e.px = e.x; e.py = e.y;
   def.init && def.init(e, s, sp);
   if (sp.quiet) e.quiet = true; // 撃たない個体（面の構成で狙い撃ちが重なる場所用。自走 35）
+  if (sp.minD) e.minD = sp.minD; // 自機からこの距離以内では撃たない（既定 4u。自走 71）
   s.enemies.push(e);
   if (isBoss) {
     s.boss = e;
@@ -601,7 +602,7 @@ function bulletsTick(s) {
     b.t++;
     b.x += b.vx * DT; b.y += b.vy * DT;
     if (b.accel) { b.vx *= b.accel; b.vy *= b.accel; }
-    if (b.turnAt && b.t === b.turnAt) { const a = Math.atan2(s.player.y - b.y, s.player.x - b.x); b.vx = Math.cos(a) * b.turnSpd; b.vy = Math.sin(a) * b.turnSpd; b.accel = 0; b.turned = true; } // 遅れて曲がる弾（自走 64）: 減速して止まりかけ、その瞬間の自機へ向き直る
+    if (b.turnAt && b.t === b.turnAt) { const a = Math.atan2(s.player.y - b.y, s.player.x - b.x); b.vx = Math.cos(a) * b.turnSpd; b.vy = Math.sin(a) * b.turnSpd; b.accel = 0; b.turned = true; fx(s, 'turn', b.x, b.y, 0.6, 'r'); if (b.cue) sfx(s, 'bulletTurn'); } // 遅れて曲がる弾（自走 64）: 減速して止まりかけ、その瞬間の自機へ向き直る
     if (b.t > b.life || b.x < -1.5 || b.x > FIELD_W + 1.5 || b.y < -1.5 || b.y > FIELD_H + 1.5) b.dead = true;
     else if (b.kind !== 'big' && b.kind !== 'flame' && b.t > 4 && (b.t & 1) === 0 && hitsTerrain(s, b.x, b.y, b.r * 0.6)) b.dead = true;
   }

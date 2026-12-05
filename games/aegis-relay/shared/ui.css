@@ -226,3 +226,18 @@ html.aim, html.aim * { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.
 /* タイトルの注意書きと操作の説明: うしろが明るい場面（3D の岩や盤面）でも読めるように影をつける。説明は「｜」の位置でだけ折り返す */
 .menu .note, .menu .hint { text-shadow: 0 1px 3px #000, 0 0 8px #000, 0 0 14px rgba(0, 0, 0, .8); color: #c4d0ea; }
 .menu .hint span { display: inline-block; margin: 0 .7em; }
+/* 800×600 など小さい横画面: 横の HUD の小さい文字は 13px を下回らせない */
+.hud:not(.top) .lab { font-size: max(13px, calc(13px * var(--hu) * var(--hf, 1))); }
+.hud:not(.top) .tag { font-size: max(12.5px, calc(12.5px * var(--hu) * var(--hf, 1))); }
+.hud:not(.top) .goal .bonus { font-size: max(13px, calc(13.5px * var(--hu) * var(--hf, 1))); }
+.hud:not(.top) .goal .bonus { letter-spacing: 0; }
+@media (max-height: 640px) { .hud:not(.top) .goal canvas, .hud:not(.top) .goal img { width: calc(38px * var(--hu)); height: calc(38px * var(--hu)); } }
+/* みちのり（横の HUD の左下: 8 つのエリアのどこにいるか。下から上へ進む） */
+.hud .card.route { margin-top: auto; flex: 0 1 calc(420px * var(--hu)); min-height: 0; display: flex; flex-direction: column; box-sizing: border-box; }
+.route .track { position: relative; flex: 1; min-height: 0; margin: calc(20px * var(--hu)) 0 calc(12px * var(--hu)) calc(34px * var(--hu)); border-left: 2px solid rgba(140,170,220,.28); }
+.route .track u { position: absolute; left: -2px; bottom: 0; width: 2px; background: var(--gold); box-shadow: 0 0 8px rgba(255,209,102,.8); }
+.route .track b { position: absolute; z-index: 1; left: calc(max(16px, 16px * var(--hu)) / -2 - 1px); transform: translateY(50%); width: max(16px, calc(16px * var(--hu))); height: max(16px, calc(16px * var(--hu))); border-radius: 50%; display: grid; place-items: center; font-size: max(11px, calc(10.5px * var(--hu))); font-weight: 800; letter-spacing: 0; color: var(--dim); background: #0b1430; border: 1px solid rgba(140,170,220,.4); box-sizing: border-box; }
+.route .track b.on { color: #1a1200; background: var(--gold); border-color: var(--gold); }
+.route .track b.now { color: var(--ink); border-color: var(--cy, #2ec5ff); box-shadow: 0 0 10px rgba(46,197,255,.7); }
+.route .track b.end { color: var(--gold); background: none; border: 0; font-size: calc(18px * var(--hu)); }
+.route .track i { position: absolute; left: calc(20px * var(--hu)); transform: translateY(50%); width: calc(16px * var(--hu)); height: calc(20px * var(--hu)); background: linear-gradient(#e9eef7, #8fb6d8); clip-path: polygon(50% 0, 62% 45%, 100% 78%, 62% 78%, 50% 100%, 38% 78%, 0 78%, 38% 45%); filter: drop-shadow(0 0 6px rgba(46,197,255,.9)); transition: bottom .4s linear; }

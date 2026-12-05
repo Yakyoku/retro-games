@@ -36,6 +36,7 @@ export class UI {
     if (app.screen === 'zukan') this.zukan(ctx, app, rect, s);
     // ポーズ・ゲームオーバーの暗幕はふわっとかかる
     if (app.g && (app.screen === 'paused' || app.screen === 'gameover')) { this.dim = Math.min(1, (this.dim || 0) + 0.12); ctx.fillStyle = `rgba(0,0,8,${0.45 * this.dim})`; ctx.fillRect(0, 0, rect.w, rect.h); } else this.dim = 0;
+    if (app.g && app.screen === 'paused' && app.menu) { const hT = (app.menu.items.length * 64 + 110) * s; this.stageMap(ctx, app.g, rect.w, rect.h, s, this.dim, { pause: true, top: Math.max(30 * s, rect.h / 2 - hT / 2), bot: rect.h / 2 + hT / 2 + 34 * s, half: Math.min(rect.w - 40 * s, 1240 * s) / 2 }); } // ポーズ中は今の面の地図と現在地
     if (app.menu && app.screen !== 'play') this.menu(ctx, app, rect, s, opt);
     if (app.toast) this.toast(ctx, app, rect, s);
     if (app.debug && opt.debugText) { ctx.font = `${14 * s}px ui-monospace,monospace`; ctx.fillStyle = '#9f9'; ctx.textAlign = 'left'; opt.debugText.split('\n').forEach((l, i) => ctx.fillText(l, 20 * s, rect.h - (120 - i * 20) * s)); }
@@ -302,7 +303,7 @@ export class UI {
     });
   }
   // ステージの地図の帯: 6 面の道のり（済んだ面・今の面）と、今の面の地形の影絵（始点・中間地点・溶岩・水・ボスの間）
-  stageMap(ctx, g, W, H, s, a) {
+  stageMap(ctx, g, W, H, s, a, o = {}) { // o.pause: ポーズ画面（メニューの上下に分け、現在地・待ち伏せの印も出す）
     const def = g.def; this._maps = this._maps || {};
     let m = this._maps[def.id];
     if (!m && typeof document !== 'undefined') {
@@ -312,12 +313,14 @@ export class UI {
     }
     ctx.save(); ctx.globalAlpha = a;
     // 6 面の道のり
-    const n = getStages().length, y0 = H / 2 - 128 * s, gap = 70 * s, x0 = W / 2 - gap * (n - 1) / 2;
+    const n = getStages().length, y0 = o.pause ? o.top - 46 * s : H / 2 - 128 * s, gap = 70 * s, x0 = W / 2 - gap * (n - 1) / 2;
     ctx.strokeStyle = 'rgba(200,190,160,0.5)'; ctx.lineWidth = 3 * s; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + gap * (n - 1), y0); ctx.stroke();
     for (let i = 0; i < n; i++) { const x = x0 + gap * i, cur = i === g.stageIndex, done = i < g.stageIndex; ctx.fillStyle = cur ? C.gold : done ? 'rgba(230,220,190,0.9)' : 'rgba(40,40,60,0.95)'; ctx.strokeStyle = cur ? '#fff8e0' : 'rgba(200,190,160,0.7)'; ctx.lineWidth = 2 * s; ctx.beginPath(); ctx.arc(x, y0, (cur ? 13 : 9) * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); this.text(ctx, String(i + 1), x, y0 + 1 * s, (cur ? 15 : 12) * s, cur || done ? '#201810' : C.dim, 'center', SANS, 700); }
     // 今の面の地形の影絵
     if (m) {
-      const bw = Math.min(W * 0.8, 1100 * s), bh = (def.H > def.W ? 200 : 100) * s, k = Math.min(bw / def.W, bh / def.H), w = def.W * k, h = def.H * k, bx = W / 2 - w / 2, by = H / 2 + 100 * s;
+      const tall = def.H > def.W, bw = Math.min(W * 0.8, 1100 * s), bh = (tall ? (o.pause ? 300 : 200) : 100) * s, k = Math.min(bw / def.W, bh / def.H), w = def.W * k, h = def.H * k;
+      let bx = W / 2 - w / 2, by = H / 2 + 100 * s;
+      if (o.pause) { if (tall && W / 2 - o.half > w + 30 * s) { bx = (W / 2 - o.half) / 2 - w / 2; by = H / 2 - h / 2; } else if (tall) { by = Math.min(o.bot + 10 * s, H - h - 30 * s); } else by = Math.min(H - h - 24 * s, o.bot + 22 * s); }
       ctx.fillStyle = 'rgba(4,6,16,0.72)'; ctx.fillRect(bx - 10 * s, by - 8 * s, w + 20 * s, h + 16 * s);
       ctx.imageSmoothingEnabled = false; ctx.drawImage(m, bx, by, w, h); ctx.imageSmoothingEnabled = true;
       const P = (x, y) => [bx + x * k, by + (def.H - y) * k];
@@ -325,6 +328,17 @@ export class UI {
       for (const c of g.cps) mark(c.x, c.y + 1, C.gold, 4);
       if (def.boss) mark(def.boss.x0 + 12, (def.boss.y0 ?? 3) + 2, '#ff5a4a', 6);
       const st = g.cp >= 0 && g.cps[g.cp] ? g.cps[g.cp] : def.start; mark(st.x, st.y + 1, '#9fe8ff', 5);
+      if (o.pause) {
+        for (const am of g.ambushes || []) { const [px, py] = P((am.x0 + am.x1) / 2, am.y + 1.5), r = 5 * s; ctx.fillStyle = am.st === 'done' ? 'rgba(150,140,170,0.6)' : '#c890ff'; ctx.beginPath(); ctx.moveTo(px, py - r); ctx.lineTo(px + r, py); ctx.lineTo(px, py + r); ctx.lineTo(px - r, py); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#0a0a14'; ctx.lineWidth = 1.5 * s; ctx.stroke(); } // 待ち伏せ（菱形。破ったものは灰色）
+        const p = g.player, [hx, hy] = P(p.x, p.y + 1), pulse = 0.5 + 0.5 * Math.sin((typeof performance !== 'undefined' ? performance.now() : 0) / 160);
+        ctx.strokeStyle = `rgba(255,255,255,${0.4 + 0.6 * pulse})`; ctx.lineWidth = 2 * s; ctx.beginPath(); ctx.arc(hx, hy, (7 + 4 * pulse) * s, 0, Math.PI * 2); ctx.stroke();
+        mark(p.x, p.y + 1, '#ffffff', 4);
+        ctx.font = `700 ${15 * s}px ${SANS}`; ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText('いまここ', hx, hy - 12 * s);
+        const lx = tall ? bx + w / 2 : bx + w, ly = tall ? by + h + 26 * s : by - 14 * s; ctx.textAlign = tall ? 'center' : 'right'; ctx.font = `600 ${13 * s}px ${SANS}`; ctx.fillStyle = 'rgba(220,215,240,0.85)';
+        const LG = [['◆', '#c890ff', tall ? '待伏' : '待ち伏せ'], ['●', C.gold, tall ? '中間' : '中間地点'], ['●', '#ff5a4a', tall ? 'ボス' : 'ボスの間']], gw = (t) => ctx.measureText(t).width;
+        let tw = LG.reduce((a, [m, , t]) => a + gw(m + ' ' + t) + 14 * s, 0), lx0 = tall ? lx - tw / 2 : lx - tw; ctx.textAlign = 'left';
+        for (const [m, col, t] of LG) { ctx.fillStyle = col; ctx.fillText(m, lx0, ly); ctx.fillStyle = 'rgba(220,215,240,0.9)'; ctx.fillText(' ' + t, lx0 + gw(m), ly); lx0 += gw(m + ' ' + t) + 14 * s; } // 印の色をそろえた凡例
+      }
     }
     ctx.restore();
   }
@@ -340,11 +354,12 @@ export class UI {
     if (seen) this.text(ctx, `倒した数 ${z.kills} ${z.kind === 'boss' ? '回' : '体'}`, x + w - 36 * s, y + 150 * s, 24 * s, z.kills >= (z.kind === 'boss' ? 3 : 50) ? C.gold : C.ink, 'right', SANS, 700);
     const wrap = (str, yy, size, color, maxLines) => { ctx.font = `500 ${size}px ${SANS}`; let line = '', n = 0; for (const ch of str) { if (ctx.measureText(line + ch).width > w - 72 * s) { this.text(ctx, line, x + 36 * s, yy + n * size * 1.55, size, color, 'left', SANS, 500); line = ch; if (++n >= maxLines) return; } else line += ch; } if (line) this.text(ctx, line, x + 36 * s, yy + n * size * 1.55, size, color, 'left', SANS, 500); };
     if (seen && z.tells) { // 予兆の光の色と攻撃の対応（左の絵で今再生している予兆を明るく）
-      const yy = y + h - 205 * s, fs = 22 * s, gap = 12 * s;
-      this.text(ctx, '予兆の光の色', x + 36 * s, yy - 34 * s, 22 * s, C.gold, 'left', SANS, 700);
+      const many = z.tells.length > 5, fs = (many ? 19 : 22) * s, gap = 10 * s; let yy = y + h - (many ? 222 : 205) * s; // 6 個以上は 2 段に折り返す
+      this.text(ctx, '予兆の光の色', x + 36 * s, yy - 32 * s, 22 * s, C.gold, 'left', SANS, 700);
       ctx.save(); ctx.font = `700 ${fs}px ${SANS}`; ctx.textBaseline = 'middle';
       let xx = x + 36 * s;
       z.tells.forEach(([st, n], i) => { const c = BOSS_TELL[st] || [255, 255, 255], on = i === (app.zkTell || 0), ww = ctx.measureText(n).width + fs * 1.7;
+        if (xx + ww > x + w - 30 * s) { xx = x + 36 * s; yy += fs * 2; }
         ctx.globalAlpha = on ? 1 : 0.6; ctx.fillStyle = on ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.35)'; roundRect(ctx, xx, yy - fs * 0.85, ww, fs * 1.7, fs * 0.85); ctx.fill();
         if (on) { ctx.strokeStyle = `rgb(${c})`; ctx.lineWidth = 2 * s; ctx.stroke(); }
         ctx.fillStyle = `rgb(${c})`; ctx.beginPath(); ctx.arc(xx + fs * 0.8, yy, fs * 0.4, 0, Math.PI * 2); ctx.fill();

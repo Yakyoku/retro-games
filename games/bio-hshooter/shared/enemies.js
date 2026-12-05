@@ -9,7 +9,7 @@ function steer(e, dvx, dvy, maxAcc) {
   e.vx += ax; e.vy += ay;
 }
 // 公平さ: 自機から 4u 以内の敵は撃たない（至近距離の狙い撃ちは反応できない。2026-12-05 自走 22、人並みの反応の自動操作で第 3 面冒頭のミスの山から）
-const fireOK = (s, e) => !e.quiet && s.player.alive && s.mode === 'play' && e.x > 3 && e.x < FIELD_W - 1 && Math.hypot(e.x - s.player.x, e.y - s.player.y) > 4;
+const fireOK = (s, e) => !e.quiet && s.player.alive && s.mode === 'play' && e.x > 3 && e.x < FIELD_W - 1 && Math.hypot(e.x - s.player.x, e.y - s.player.y) > (e.minD || 4);
 // 地形に付いた砲台は、自機の後ろへ通り過ぎたら撃たない（見えない背後からの狙い撃ちを避ける。自走 23）
 const turretOK = (s, e) => fireOK(s, e) && e.x > s.player.x + 1;
 
@@ -246,7 +246,7 @@ export const ENEMY = {
     name: 'LAUNCH VENT', ja: '発進口', hp: 10, r: 0.8, score: 600, anchored: true, color: 'w',
     init(e) { e.cd = 30; },
     update(e, s) {
-      if (--e.cd <= 0) { e.cd = Math.round(95 / s.rank); if (e.x > 4 && e.x < FIELD_W && s.mode === 'play' && Math.abs(e.x - s.player.x) > 3) { /* 自機の真下・真上からは打ち上げない（よけようのない近さの誘導弾を避ける） */ const d = spawnEnemy(s, { type: 'dart' }, 0, { x: e.x, y: e.y + (e.flip ? -0.6 : 0.6) }); d.vy = e.flip ? -9 : 9; } }
+      if (--e.cd <= 0) { e.cd = Math.round(95 / s.rank); if (e.x > 4 && e.x < FIELD_W && s.mode === 'play' && e.x > s.player.x + 4) { /* 自機の真下・真上・後ろからは打ち上げない（自走 70: 以前は横 3u 以内だけ止めていたので、通り過ぎた発進口の誘導弾が真後ろから来て第 3 面 scroll 70 台のミスの山になっていた） */ const d = spawnEnemy(s, { type: 'dart' }, 0, { x: e.x, y: e.y + (e.flip ? -0.6 : 0.6) }); d.vy = e.flip ? -9 : 9; } }
     },
   },
   dart: {

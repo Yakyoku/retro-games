@@ -65,7 +65,7 @@ function stage1() {
   b.fill(0, 3, 1, 20); // 左端の壁
   b.grave(10, 3); b.grave(17, 3); b.grave(25, 3, 1); b.grave(31, 3);
   b.d('tree', 6, 3, { s: 1.1 }); b.d('tree', 21, 3, { s: 1.4 }); b.d('fence', 12, 3, { w: 5 });
-  b.spawner(8, 40, { cap: 7 });
+  b.spawner(8, 40, { cap: 5, alive: 2 }); // 最初の区間は亡者を少なめに（難しさの曲線の入口）
   b.ground(36, 48, 4); b.ground(48, 56, 5); b.grave(44, 4); b.d('tree', 50, 5, { s: 1.6 });
   b.plat(52, 55, 6, 'branch'); b.item('treasure', 53.5, 6);
   b.pit(56, 59);
@@ -84,16 +84,15 @@ function stage1() {
   b.pit(106, 108);
   // 墓地の仕掛け: 底なしの墓穴に浮かぶ、乗ると沈む墓土の塚（立ち止まると沈んで跳び出しにくくなる）
   b.pit(114, 121); b.sink(116.5, 3, 2);
-  b.spawner(100, 132, { cap: 7 });
+  b.spawner(100, 132, { cap: 6, alive: 2 });
   b.grave(111, 3); b.grave(124, 3); b.grave(127, 3);
-  b.e('skeleton', 130, 3);
   // 枯れ木の丘
   b.ground(132, 150, 4); b.ladder(133, 4, 7); b.plat(134, 138, 7, 'branch'); b.plat(139, 143, 8, 'branch'); b.item('armor', 141, 8);
   b.d('tree', 137, 4, { s: 2.2, big: true });
   b.e('beast', 147, 4);
   b.ground(150, 204, 3);
   b.grave(153, 3); b.grave(161, 3);
-  b.e('skeleton', 158, 3); b.e('skeleton', 168, 3, { drop: 'lance' }); b.e('imp', 164, 9);
+  b.e('skeleton', 168, 3, { drop: 'lance' }); b.e('imp', 164, 9);
   b.item('treasure', 162.5, 3);
   b.cp(151, 3, true);
   b.cp(173, 3);
@@ -119,12 +118,12 @@ function stage2() {
   b.fill(35, 12, 38, 15); b.d('rubble', 35, 12, { w: 3, h: 3 });
   b.cp(36, 3);
   b.e('skeleton', 46, 3);
-  b.e('turret', 54.5, 3, { dir: -1 }); b.e('hopper', 62, 3);
+  b.e('turret', 54.5, 3, { dir: -1 });
   b.item('weapon', 66, 3, { weapon: 'torch' });
   b.e('turret', 71.5, 3, { dir: -1 }); b.fill(74, 3, 75, 4);
   b.e('skeleton', 80, 3, { drop: 'axe' }); b.e('hopper', 88, 3);
   b.cp(77, 3, true);
-  b.hole(92, 95, 3); b.e('caster', 100, 3); b.e('skeleton', 108, 3);
+  b.hole(92, 95, 3); b.e('caster', 100, 3);
   b.bell(49.3, 8, 3); b.bell(84.3, 8, 3); b.bell(103.3, 8, 3); // 地下墓所の落ちる鐘（真下を通ると揺れて落ちる。立ち止まると当たる）
   b.item('armor', 112, 3);
   // 村へ上がる
@@ -132,7 +131,7 @@ function stage2() {
   b.cp(121, 12);
   b.d('house', 124, 12, { w: 10, h: 8 }); b.ladder(124, 12, 16); b.plat(125, 133, 16, 'floor'); b.ladder(132, 16, 19); b.plat(126, 132, 19, 'roof');
   b.item('treasure', 128, 19);
-  b.e('caster', 138, 12); b.e('imp', 142, 18); b.e('hopper', 146, 12);
+  b.e('caster', 138, 12); b.e('imp', 142, 18);
   b.pit(150, 153); b.d('well', 150, 12, { w: 3 });
   b.ambush(154, 171, 12, [[['ghoul', 161], ['ghoul', 166], ['skeleton', 169]], [['beast', 168], ['imp', 159, 18], ['hopper', 157]]]);
   b.d('house', 172, 12, { w: 9, h: 7, broken: true }); b.ladder(172, 12, 16); b.plat(173, 180, 16, 'floor');
@@ -155,21 +154,22 @@ function stage3() {
   b.d('stalactites', 0, 19, { w: 236 });
   b.e('imp', 14, 11);
   b.pit(20, 34, true); b.mover(20.5, 4, 3, 10, 0, 6.0);
-  b.ground(34, 52, 5); b.e('beast', 47, 5);
+  b.ground(34, 52, 5); b.e('beast', 47, 5); b.e('skeleton', 41, 5); b.e('imp', 44, 12);
+  b.e('hopper', 27, 0.6, { water: true }); // 移動床で渡る水路から跳ねる
   b.item('treasure', 40, 5);
   b.pit(52, 55, true);
   b.ground(55, 60, 4);
   b.cp(57, 4, true);
   b.pit(60, 82, true);
   b.mover(61, 4, 3, 0, 2.5, 3.6);
-  b.fill(66, 0, 68, 6);
+  b.fill(66, 0, 68, 6); b.e('turret', 67.5, 6, { dir: 1 }); // 水路の岩の上の石像（移動床で渡る間に撃ってくる）
   b.mover(69, 6, 3, 5, 0, 4.6);
   b.fill(79, 0, 80, 5);
-  b.e('hopper', 74, 0.6, { water: true });
+  b.e('hopper', 74, 0.6, { water: true }); b.e('imp', 70, 12);
   b.ground(82, 122, 4);
   b.cp(84, 4);
   b.fill(88, 12, 120, 19); b.e('turret', 96, 12, { down: true }); b.e('turret', 110, 12, { down: true });
-  b.e('skeleton', 114, 4, { drop: 'torch' });
+  b.e('skeleton', 114, 4, { drop: 'torch' }); b.spawner(108, 122, { cap: 4, alive: 2 }); // 待ち伏せを抜けた先の湧き場
   b.ambush(85, 107, 4, [[['ghoul', 93], ['ghoul', 101], ['skeleton', 105]], [['hopper', 99], ['imp', 90, 10], ['caster', 104]]]);
   b.item('weapon', 92, 4, { weapon: 'axe' });
   b.e('caster', 119, 4);
@@ -178,11 +178,11 @@ function stage3() {
   for (const [x, s] of [[124, 5], [128, 6], [144, 5], [148, 6]]) b.fill(x, 0, x + 2, s);
   for (const [x, s] of [[132, 5], [136, 6], [140, 6]]) b.crumble(x, s, 2);
   b.e('hopper', 138.5, 0.6, { water: true }); b.e('imp', 134, 13); b.e('imp', 146, 14);
-  b.ground(152, 160, 5); b.item('armor', 156, 5);
+  b.ground(152, 160, 5); b.item('armor', 156, 5); b.e('skeleton', 159, 5);
   b.cp(155, 5, true);
   b.pit(160, 178, true); b.mover(161, 5, 3, 3.5, 1.0, 4.0); b.mover(169, 5, 3, 4.5, 0, 4.0, 1.2);
   b.ground(178, 186, 4);
-  b.e('beast', 182, 4);
+  b.e('beast', 182, 4); b.e('imp', 172, 12); b.e('imp', 164, 13);
   b.cp(181, 4);
   b.d('gate', 185, 4);
   b.boss('riverbeast', 186, 3);
@@ -249,11 +249,11 @@ function stage5() {
   b.item('treasure', 88, 10);
   b.lava(90, 94, 2); b.ground(94, 120, 4);
   b.cp(97, 4);
-  b.e('brute', 106, 4, { drop: 'axe' }); b.jet(112, 4, 4, 2.4, 0); b.e('caster', 118, 4);
+  b.e('skeleton', 100, 4); b.e('brute', 106, 4, { drop: 'axe' }); b.jet(112, 4, 4, 2.4, 0); b.e('caster', 118, 4);
   b.lava(120, 140, 2); b.tide(120, 140, 2, { hard: 3.8, easy: 3.2 }, 6, 0); b.mover(121, 3.2, 3, 0, 2.4, 3.0); b.mover(126, 3.4, 3, 4, 0, 6.0, 1); b.mover(135, 3.3, 3, 0, 2.2, 3.0, 1.5); // 低い移動床は満ちた溶岩に沈む
   b.e('imp', 130, 13);
   b.ground(140, 170, 5); b.fill(160, 5, 162, 6); b.e('turret', 161, 6, { dir: -1 });
-  b.jet(146, 5, 4, 2.8, 0); b.jet(150, 5, 4, 2.8, 1.4); b.e('brute', 154, 5); b.item('armor', 143, 5);
+  b.jet(146, 5, 4, 2.8, 0); b.jet(150, 5, 4, 2.8, 1.4); b.e('brute', 154, 5); b.item('armor', 143, 5); b.e('imp', 158, 13);
   b.cp(141, 5, true);
   b.lava(170, 173, 2); b.ground(173, 236, 4);
   b.ambush(174, 191, 4, [[['skeleton', 184], ['ghoul', 179], ['ghoul', 188]], [['beast', 189], ['imp', 180, 11]], [['brute', 186], ['hopper', 178]]]);
@@ -285,7 +285,7 @@ function stage6() {
   b.lava(104, 116, 2); b.blink(105.5, 5, 2, 3.0, 2.0, 0); b.blink(109, 5, 2, 3.0, 2.0, 1.0); b.blink(112.5, 5, 2, 3.0, 2.0, 2.0);
   b.ground(116, 140, 5);
   b.e('caster', 132, 5, { drop: 'lance' }); b.jet(128, 5, 4, 2.4, 0.4);
-  b.ambush(119, 139, 5, [[['ghoul', 125], ['ghoul', 135], ['skeleton', 137]], [['beast', 136], ['imp', 124, 13], ['imp', 131, 14]], [['brute', 133], ['brute', 123]]]);
+  b.ambush(119, 139, 5, [[['ghoul', 125], ['ghoul', 135], ['skeleton', 137]], [['beast', 136], ['imp', 124, 13], ['imp', 131, 14]], [['brute', 133], ['brute', 123], ['caster', 137]]]); // 最後の波は盾持ち 2 体の後ろに術者（弾を避けながら隙を待つか、斧・火炎に替えるか）
   b.item('treasure', 120, 5);
   b.cp(118, 5);
   b.lava(140, 160, 2); b.mover(141, 5, 3, 4.5, 0, 4.2); b.mover(150, 6, 3, 0, 2.5, 3.0, 1); b.mover(154, 5, 3, 2.5, 0, 3.0);

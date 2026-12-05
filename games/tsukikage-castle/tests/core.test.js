@@ -5,6 +5,7 @@ import { createGame, step, hurtPlayer, killPlayer, retryStage, nextStage, debugW
 import { PLAYER, WEAPONS, DIFFICULTY, SCORE, TICK } from '../shared/config.js';
 import { getStages } from '../shared/stages.js';
 import { solveStage, replay } from '../tools/reach.js';
+import { pressure } from '../tools/difficulty.js';
 
 const run = (g, input, n) => { for (let i = 0; i < n; i++) step(g, input); };
 const toPlay = (g) => { for (let i = 0; i < 400 && g.mode !== 'play'; i++) step(g, {}); return g; };
@@ -156,13 +157,18 @@ test('得点: 通常敵 100・強敵 300・ボス 1000・宝 200・残り時間 
 });
 
 test('全 6 ステージ: 通常の操作だけで無傷のままボスの間に着ける（実際の物理で探索・再生）', () => {
+  const curve = [];
   for (let i = 0; i < 6; i++) {
     const r = solveStage(i);
     assert.ok(r.ok, `ステージ ${i + 1} 到達不可 最遠 ${JSON.stringify(r.best)}`);
     assert.ok(r.seconds < DIFFICULTY.hard.time * 0.6, `ステージ ${i + 1} ${r.seconds}s`);
     assert.ok(replay(i, r.inputs).ok, `ステージ ${i + 1} 再生`);
     assert.ok(replay(i, r.inputs, { enemies: true, god: true }).ok, `ステージ ${i + 1} 敵ありの再生（無敵）`);
+    curve.push(pressure(i, r.inputs).perMin);
   }
+  // 難しさの曲線（撃たずに走り抜けたときの接触回数／分）は後のステージほど上がる（前のステージより 0.5 以上下がらない、最後は最初の 1.4 倍以上）
+  for (let i = 1; i < 6; i++) assert.ok(curve[i] >= curve[i - 1] - 0.5, `難しさの曲線 ${curve.map((v) => v.toFixed(1)).join(' → ')}`);
+  assert.ok(curve[5] >= curve[0] * 1.4, `難しさの曲線 ${curve.map((v) => v.toFixed(1)).join(' → ')}`);
 });
 
 // ボス戦の自動操作: ボスに向き、武器に合った距離を保ち、攻撃を押し続ける。高い所の相手には跳ぶ
@@ -463,4 +469,24 @@ test('待ち伏せ: 囲いに入ると閉じ、波を全部倒すと開いて褒
     assert.equal(g.amb, null);
     assert.ok(g.killed.has('amb' + a.id), `ステージ ${i + 1}: 記録 ${[...g.killed]} mode ${g.mode}`);
   }
+});
+
+test('魔城の主: 形態ごとに新しい攻撃（骨の噴水・地を這う衝撃波・冥府の火柱）が出て、避け方が成り立つ', () => {
+  const seen = { 1: new Set(), 2: new Set(), 3: new Set() };
+  for (const ph of [1, 2, 3]) {
+    const g = createGame({ stage: 5, god: true, noEnemies: true }); debugWarpBoss(g); toPlay(g); g.player.x = g.def.boss.x0 + 4; run(g, { right: true }, 10);
+    for (let i = 0; i < 60 * 40 && !(g.boss && g.mode === 'play'); i++) step(g, {});
+    const b = g.boss; b.phase = ph;
+    for (let i = 0; i < 60 * 40; i++) {
+      step(g, {}); seen[ph].add(b.st);
+      if (b.st === 'channel' && b.t < TICK * 1.5) { // 火柱を出した直後: 安全な輪の ±1.5u に火柱がなく、それ以外は床を埋める
+        const m = g.eshots.find((s) => s.kind === 'mark' && s.safe); assert.ok(m, '安全な輪');
+        const gs = g.eshots.filter((s) => s.kind === 'geyser');
+        assert.ok(gs.length >= 15 && gs.every((s) => Math.abs(s.x - m.x) >= 1.5), '輪の中に火柱がない');
+      }
+    }
+  }
+  assert.ok(seen[1].has('boneWind'), '1 形態: 骨の噴水');
+  assert.ok(seen[2].has('quakeWind'), '2 形態: 地を這う衝撃波');
+  assert.ok(seen[3].has('hellWind') && seen[3].has('channel'), '3 形態: 冥府の火柱');
 });

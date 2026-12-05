@@ -249,6 +249,8 @@ export class Renderer2D {
       c.fillStyle = '#ffd34d'; c.beginPath(); c.arc(x, y, 0.035, 0, TAU); c.fill();
     }
     c.globalAlpha = 1;
+    // 面ごとの目印の小物（同じテーマの 4 面でも見分けられるように。杭と見まちがえない低い色・平たい形。宝の位置とは無関係）
+    if (g && g.kind !== 'bonus' && !g.def.lesson) this.bakeMotifs(c, g, makeRng(g.def.number * 977 + 13));
     // 池（夕暮れ）・月明かり
     if (th === THEME.dusk) {
       c.fillStyle = 'rgba(60,120,160,0.16)'; for (const [x, y, rr] of [[3, 15.5, 1.6], [21.5, 2.2, 1.3]]) { c.beginPath(); c.ellipse(x, y, rr * 1.3, rr * 0.8, 0.3, 0, TAU); c.fill(); }
@@ -559,6 +561,47 @@ export class Renderer2D {
       ctx.fillStyle = '#9fd4ff'; ctx.beginPath(); ctx.arc(0.035, -0.02, 0.07, 0, TAU); ctx.fill(); // 三日月の芯
     }
     ctx.restore();
+  }
+
+  bakeMotifs(c, g, r) {
+    const PLAN = { 1: ['stones'], 2: ['clover'], 3: ['puffs'], 4: ['petals'], 5: ['reeds'], 6: ['pebbles'], 7: ['leaves'], 8: ['reeds', 'pebbles'], 9: ['moss'], 10: ['star'], 11: ['leaves'], 12: ['moss', 'star'] };
+    const kinds = PLAN[g.def.number] || [];
+    const avoid = [...g.def.pegs.map((p) => [p.x, p.y, 1.4]), ...g.def.plants.map((p) => [p.x, p.y, 1.2]), ...(g.def.spring || []).map((p) => [p.x, p.y, 1.2]), ...(g.def.bloom || []).map((p) => [p.x, p.y, 1.2]), [g.def.start.red.x, g.def.start.red.y, 1.6], [g.def.start.blue.x, g.def.start.blue.y, 1.6]];
+    const free = (x, y) => avoid.every(([ax, ay, d]) => (x - ax) ** 2 + (y - ay) ** 2 > d * d);
+    for (const kind of kinds) {
+      for (let k = 0, tries = 0; k < 3 && tries < 400; tries++) {
+        const x = 1.5 + r.next() * (BOARD.w - 3), y = 1.5 + r.next() * (BOARD.h - 3);
+        if (!free(x, y)) continue;
+        k++; avoid.push([x, y, 3]);
+        this.motif(c, kind, x, y, r);
+      }
+    }
+  }
+
+  motif(c, kind, x, y, r) {
+    c.save(); c.translate(x, y); c.scale(1.6, 1.6); // 離れて見ても形がわかる大きさ
+    const blob = (bx, by, rx, ry, a, col) => { c.fillStyle = col; c.beginPath(); c.ellipse(bx, by, rx, ry, a, 0, TAU); c.fill(); };
+    if (kind === 'stones') { // 飛び石の小道（平たい灰色の楕円が弧に並ぶ）
+      const a0 = r.next() * TAU;
+      for (let i = 0; i < 5; i++) { const u = (i - 2) * 0.62, px = Math.cos(a0) * u + Math.sin(u) * 0.25, py = Math.sin(a0) * u; blob(px + 0.03, py + 0.05, 0.27, 0.17, a0, 'rgba(30,50,25,0.25)'); blob(px, py, 0.27, 0.17, a0, 'rgba(196,196,180,0.55)'); }
+    } else if (kind === 'clover') { // クローバーの群れ（ひとつだけ四つ葉）
+      for (let i = 0; i < 9; i++) { const px = (r.next() - 0.5) * 1.4, py = (r.next() - 0.5) * 1.0, n = i === 0 ? 4 : 3; for (let k = 0; k < n; k++) { const a = (k / n) * TAU + i; blob(px + Math.cos(a) * 0.07, py + Math.sin(a) * 0.07, 0.075, 0.06, a, i === 0 ? 'rgba(150,230,110,0.9)' : 'rgba(70,150,60,0.75)'); } }
+    } else if (kind === 'puffs') { // たんぽぽの綿毛
+      for (let i = 0; i < 4; i++) { const px = (r.next() - 0.5) * 1.6, py = (r.next() - 0.5) * 1.1; c.strokeStyle = 'rgba(70,120,50,0.6)'; c.lineWidth = 0.025; c.beginPath(); c.moveTo(px, py + 0.3); c.lineTo(px, py); c.stroke(); for (let k = 0; k < 12; k++) { const a = (k / 12) * TAU; c.strokeStyle = 'rgba(255,255,255,0.7)'; c.lineWidth = 0.012; c.beginPath(); c.moveTo(px, py); c.lineTo(px + Math.cos(a) * 0.14, py + Math.sin(a) * 0.14); c.stroke(); } blob(px, py, 0.03, 0.03, 0, 'rgba(255,255,240,0.9)'); }
+    } else if (kind === 'petals') { // 散った桜の花びら
+      for (let i = 0; i < 14; i++) { const px = (r.next() - 0.5) * 2, py = (r.next() - 0.5) * 1.4; blob(px, py, 0.08, 0.045, r.next() * TAU, 'rgba(255,190,210,0.8)'); }
+    } else if (kind === 'reeds') { // 水辺の葦と蒲の穂
+      for (let i = 0; i < 7; i++) { const px = (i - 3) * 0.13 + (r.next() - 0.5) * 0.06, h = 0.5 + r.next() * 0.35, lean = (r.next() - 0.5) * 0.25; c.strokeStyle = 'rgba(80,120,60,0.8)'; c.lineWidth = 0.03; c.beginPath(); c.moveTo(px, 0.2); c.quadraticCurveTo(px + lean * 0.5, 0.2 - h * 0.5, px + lean, 0.2 - h); c.stroke(); if (i % 2) blob(px + lean, 0.2 - h + 0.06, 0.035, 0.09, lean, 'rgba(130,80,40,0.9)'); }
+    } else if (kind === 'pebbles') { // 小石の浅瀬
+      for (let i = 0; i < 12; i++) { const px = (r.next() - 0.5) * 1.6, py = (r.next() - 0.5) * 1.0; blob(px, py, 0.06 + r.next() * 0.06, 0.04 + r.next() * 0.04, r.next() * TAU, ['rgba(170,175,185,0.6)', 'rgba(140,130,120,0.6)', 'rgba(200,200,190,0.6)'][i % 3]); }
+    } else if (kind === 'leaves') { // 落ち葉
+      for (let i = 0; i < 9; i++) { const px = (r.next() - 0.5) * 1.8, py = (r.next() - 0.5) * 1.2, a = r.next() * TAU; blob(px, py, 0.13, 0.065, a, ['rgba(230,140,50,0.75)', 'rgba(200,90,40,0.75)', 'rgba(230,190,70,0.75)'][i % 3]); c.strokeStyle = 'rgba(90,50,20,0.5)'; c.lineWidth = 0.012; c.beginPath(); c.moveTo(px - Math.cos(a) * 0.13, py - Math.sin(a) * 0.13); c.lineTo(px + Math.cos(a) * 0.13, py + Math.sin(a) * 0.13); c.stroke(); }
+    } else if (kind === 'moss') { // 苔むした平たい岩
+      blob(0.04, 0.06, 0.5, 0.26, 0.2, 'rgba(20,30,20,0.3)'); blob(0, 0, 0.5, 0.26, 0.2, 'rgba(120,125,130,0.6)'); for (let i = 0; i < 6; i++) blob((r.next() - 0.5) * 0.7, (r.next() - 0.6) * 0.3, 0.12, 0.06, 0.2, 'rgba(90,160,80,0.7)');
+    } else if (kind === 'star') { // 星の形の小さな白い花（夜に咲く）
+      for (let i = 0; i < 6; i++) { const px = (r.next() - 0.5) * 1.6, py = (r.next() - 0.5) * 1.1; c.fillStyle = 'rgba(255,255,230,0.85)'; c.beginPath(); for (let k = 0; k < 10; k++) { const a = (k / 10) * TAU - Math.PI / 2, rr = k % 2 ? 0.04 : 0.1; c.lineTo(px + Math.cos(a) * rr, py + Math.sin(a) * rr); } c.closePath(); c.fill(); }
+    }
+    c.restore();
   }
 
   // ばね草（この作品のオリジナル）: くるくる巻いた若草色のばねに双葉。踏まれると縮んで伸びる

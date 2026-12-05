@@ -275,6 +275,8 @@ class App {
     const g = this.game;
     this.audio.stopMusic(0.05); this.audio.music(CLEAR_SONG[g.def.id], { loop: false });
     this.audio.play('yatta');
+    /* 最後の区間（屋上まで）も区間タイムの比較に入れる */
+    if (!this.practice && this.splits) { const tm = Math.round(g.top); if (this.splits[tm] == null) this.splits[tm] = Math.round(g.time * 10) / 10; }
     setTimeout(() => {
       if (this.game !== g) return;
       if (this.practice) { this.fillResult(g, true); this.show('result'); return; }
@@ -315,9 +317,9 @@ class App {
     const r1 = (v) => Math.round(v * 10) / 10, rows = ms.map((m, i) => { const p = ms[i - 1], t = r1(cur[m] - (p ? cur[p] : 0));
       const b = best && best[m] != null && (!p || best[p] != null) ? r1(best[m] - (p ? best[p] : 0)) : null; return { from: p || 0, m, t, d: b == null ? null : r1(t - b) }; });
     const cmp = rows.some((r) => r.d != null); let aim, msg;
-    if (cmp) { aim = rows.filter((r) => r.d != null).sort((x, y) => y.d - x.d)[0]; msg = aim.d > 0 ? `次は <b>${aim.from}〜${aim.m}m</b> をねらおう（自己ベストより ${aim.d.toFixed(1)} 秒おそかった）` : '<b>全区間で自己ベスト以上！</b> 次はどこをちぢめる？'; if (aim.d <= 0) aim = null; }
-    else { aim = rows.slice().sort((x, y) => y.t - x.t)[0]; msg = `いちばん時間がかかったのは <b>${aim.from}〜${aim.m}m</b>。次はここをねらおう`; }
-    const chip = (r) => `<span class="sp${r.d == null ? '' : r.d < 0 ? ' fast' : r.d > 0 ? ' slow' : ''}${r === aim ? ' aim' : ''}"><em>${r.from}〜${r.m}m</em><b>${r.t.toFixed(1)}</b>秒${r.d == null ? '' : `<i>${r.d > 0 ? '+' : r.d < 0 ? '−' : '±'}${Math.abs(r.d).toFixed(1)}</i>`}</span>`;
+    if (cmp) { aim = rows.filter((r) => r.d != null).sort((x, y) => y.d - x.d)[0]; msg = aim.d > 0 ? `次は <b>${aim.from}〜${aim.m % 5 ? '屋上' : aim.m + 'm'}</b> をねらおう（自己ベストより ${aim.d.toFixed(1)} 秒おそかった）` : '<b>全区間で自己ベスト以上！</b> 次はどこをちぢめる？'; if (aim.d <= 0) aim = null; }
+    else { aim = rows.slice().sort((x, y) => y.t - x.t)[0]; msg = `いちばん時間がかかったのは <b>${aim.from}〜${aim.m % 5 ? '屋上' : aim.m + 'm'}</b>。次はここをねらおう`; }
+    const chip = (r) => `<span class="sp${r.d == null ? '' : r.d < 0 ? ' fast' : r.d > 0 ? ' slow' : ''}${r === aim ? ' aim' : ''}"><em>${r.from}〜${r.m % 5 ? '屋上' : r.m + 'm'}</em><b>${r.t.toFixed(1)}</b>秒${r.d == null ? '' : `<i>${r.d > 0 ? '+' : r.d < 0 ? '−' : '±'}${Math.abs(r.d).toFixed(1)}</i>`}</span>`;
     return `<li class="secs"><div class="sec-h">区間タイム${cmp ? '（自己ベストとの差）' : ''}</div><div class="sec-row">${rows.map(chip).join('')}</div><div class="sec-aim">${msg}</div></li>`;
   }
   fillFinal() {

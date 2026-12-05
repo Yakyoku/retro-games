@@ -82,6 +82,12 @@ export class World {
     if (theme === 'dusk') { const p = new THREE.PointLight(0xffa860, 3, 10, 1.5); p.position.set(0, 2, 3); root.add(p); this.accents.push(p); }
     /* 屋上で顔を映すときの補助光（ふだんは 0。最初から置いておき、点けた瞬間に材質を作り直さない） */
     this.faceLight = new THREE.PointLight(0xfff1e0, 0, 7, 1.6); root.add(this.faceLight);
+    /* 屋上の紙吹雪（登りきった瞬間から降る。VR でも同じものが見える） */
+    { const n = 240, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), pal = [[1, 0.83, 0.3], [1, 0.42, 0.42], [0.35, 0.75, 1], [0.5, 0.9, 0.55], [1, 1, 1], [1, 0.6, 0.85]];
+      for (let i = 0; i < n; i++) { const c = pal[i % pal.length]; col.set(c, i * 3); }
+      const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); cg.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      this.confetti = new THREE.Points(cg, new THREE.PointsMaterial({ size: 0.085, vertexColors: true, transparent: true, depthWrite: false, toneMapped: false }));
+      this.confetti.visible = false; this.confetti.frustumCulled = false; this.confT = -1; root.add(this.confetti); }
     if (this.post) this.post.setTheme(sky.grade);
     // 建物と都市
     this.bv = new BuildingView(game.b, { theme, quality: this.quality, envMap: this.env }); root.add(this.bv.group);
@@ -165,6 +171,12 @@ export class World {
     if (!look) look = V(P.body.x, P.body.y + 1.0, -0.5);
     if (flat) this.climber.update(dt, { body: P.body, hands, expr, look, mode, feet: this.footholds(game, P.body), floorY: game.top, wind: theme === 'tower' ? 2 : 1 });
     if (this.faceLight) { const on = st === 'clear' && flat; this.faceLight.intensity += ((on ? (theme === 'night' ? 9 : 5) : 0) - this.faceLight.intensity) * Math.min(1, dt * 3); if (on) this.faceLight.position.copy(this.camera.position).add(V(0, 0.3, 0)); }
+    if (this.confetti) { const cf = this.confetti, pa = cf.geometry.attributes.position, n = pa.count;
+      if (st !== 'clear') { cf.visible = false; this.confT = -1; }
+      else { if (this.confT < 0) { this.confT = 0; cf.visible = true; for (let i = 0; i < n; i++) pa.setXYZ(i, P.body.x + (Math.random() - 0.5) * 6, game.top + 1.2 + Math.random() * 6, -3.2 + Math.random() * 3.6); }
+        this.confT += dt; const t = this.confT;
+        for (let i = 0; i < n; i++) { let y = pa.getY(i) - (0.7 + (i % 7) * 0.09) * dt; if (y < game.top + 0.03) y = game.top + 0.03; pa.setY(i, y); if (y > game.top + 0.05) pa.setX(i, pa.getX(i) + Math.sin(t * 2.6 + i) * 0.5 * dt); }
+        pa.needsUpdate = true; } }
     if (st === 'clear') { // 屋上: ヘリへ駆け寄ってつかまり、飛び立つ
       this.heliLift += dt;
       const t = this.heliLift;

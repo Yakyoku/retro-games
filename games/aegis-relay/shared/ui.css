@@ -54,7 +54,7 @@ canvas#view { position: absolute; inset: 0; width: 100%; height: 100%; display: 
 .menu .logo-kana { font-size: calc(var(--u) * 8 * var(--ui)); color: var(--dim); letter-spacing: .5em; margin-top: calc(var(--u) * 1); }
 .menu .note { font-size: max(13px, calc(var(--u) * 5.2 * var(--ui))); color: var(--dim); max-width: 94%; line-height: 1.6; margin-top: calc(var(--u) * 3); }
 .menu h2 { margin: 0 0 calc(var(--u) * 3); font-size: calc(var(--u) * 11 * var(--ui)); letter-spacing: .14em; }
-.menu .page { font-size: calc(var(--u) * 5.6 * var(--ui)); line-height: 1.8; max-width: 92%; text-align: left; background: var(--panel); border: 1px solid var(--line);
+.menu .page { font-size: max(13px, calc(var(--u) * 5.6 * var(--ui))); line-height: 1.8; max-width: 92%; text-align: left; background: var(--panel); border: 1px solid var(--line);
   border-radius: 14px; padding: calc(var(--u) * 5) calc(var(--u) * 6); }
 .menu .page p { margin: 0 0 .5em; }
 .menu ul { list-style: none; margin: calc(var(--u) * 4) 0 0; padding: 0; display: flex; flex-direction: column; gap: calc(var(--u) * 2); min-width: 72%; }
@@ -124,8 +124,8 @@ canvas#view { position: absolute; inset: 0; width: 100%; height: 100%; display: 
 .menu .page.cast { display: flex; flex-direction: column; gap: calc(var(--u) * 2.2); line-height: 1.9; padding: calc(var(--u) * 4) calc(var(--u) * 5); min-width: 88%; }
 .menu .who { display: flex; align-items: center; gap: calc(var(--u) * 4); }
 .menu .who canvas { width: calc(var(--u) * 30 * var(--ui)); height: calc(var(--u) * 30 * var(--ui)); flex: none; border-radius: calc(var(--u) * 4); background: radial-gradient(circle at 50% 40%, #1b2a55, #070b1a 75%); border: 1px solid var(--line); }
-.menu .who b { font-size: calc(var(--u) * 7 * var(--ui)); color: var(--gold); letter-spacing: .08em; }
-.menu .who p { margin: 0; font-size: calc(var(--u) * 5.4 * var(--ui)); }
+.menu .who b { font-size: max(14px, calc(var(--u) * 7 * var(--ui))); color: var(--gold); letter-spacing: .08em; }
+.menu .who p { margin: 0; font-size: max(13px, calc(var(--u) * 5.4 * var(--ui))); }
 
 /* HUD: つぎの目標（ARC の顔つき） */
 .hud .goal .goalrow { display: flex; align-items: center; gap: calc(8px * var(--hu)); margin-top: calc(4px * var(--hu)); }

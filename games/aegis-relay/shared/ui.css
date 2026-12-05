@@ -205,3 +205,10 @@ html.aim, html.aim * { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.
 /* 縦長の画面の HUD: ラベルと札の文字は画面の幅に合わせて 11〜13px（幅 320px では 11px が入る限界。390px 以上で 13px） */
 .hud.top.narrow .lab, .hud.top.narrow .tag { font-size: clamp(11px, 3.4vw, 13px); }
 .hud.top:not(.narrow) .lab, .hud.top:not(.narrow) .tag { font-size: max(12px, calc(11px * var(--hu))); }
+/* ふりがなの下限: 小さい画面でも 10px 以上（HUD のエリア名・単機／合体中、エリア開始の文字、ARC のひとこと、あそびかた） */
+.hud rt, .banner rt, .menu rt, .say rt { font-size: max(10px, .5em); }
+/* 設定の項目: 画面の高さと幅の両方に合わせて 13〜18px（720p で 16px。スマホ縦は幅が足りないので 13px 台） */
+.menu.settings li { font-size: clamp(13px, min(2.25vh, 3.5vw), 18px); }
+.menu.settings ul { max-height: calc(var(--u) * 268); margin-top: 0; }
+.menu.settings h2 { margin-bottom: calc(var(--u) * 1); }
+.menu li .v { white-space: nowrap; flex: none; }

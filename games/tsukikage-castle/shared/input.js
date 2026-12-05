@@ -118,7 +118,10 @@ export class Input {
     this._padWait = true; requestAnimationFrame(tick);
   }
   rumble(ms = 80, strong = 0.5) {
-    if (!this.rumbleOn || !this.gp) return;
+    if (!this.rumbleOn) return;
+    this.lastRumble = { ms, strong };
+    if (this.xrHaptic) try { this.xrHaptic(ms, strong); } catch (e) { /* 対応していない */ } // Quest のコントローラー（3D 版が設定）
+    if (!this.gp) return;
     const a = this.gp.vibrationActuator;
     try { if (a && a.playEffect) a.playEffect('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: strong * 0.6 }).catch(() => {}); } catch (e) { /* 対応していない */ }
   }

@@ -13,7 +13,7 @@ export function installTouch(app, host) {
   const st = document.createElement('style');
   // 大きさは画面の短い辺に合わせる（--u）。押していないときは半透明、スティックは触れた場所に小さく出る
   st.textContent = `
-  #touch { position:fixed; inset:0; pointer-events:none; z-index:20; display:none; --u:clamp(46px, 11vmin, 76px); --lift:max(10vh, 40px); }
+  #touch { position:fixed; inset:0; pointer-events:none; z-index:20; display:none; --u:calc(clamp(46px, 11vmin, 76px) * var(--ks, 1)); --lift:calc(max(10vh, 40px) * var(--kl, 1)); }
   #touch.on { display:block; }
   #touch .t-zone { position:absolute; left:calc(12px + env(safe-area-inset-left)); bottom:calc(var(--lift) + env(safe-area-inset-bottom)); width:min(40vw, 380px); height:min(56vh, 340px); pointer-events:auto; touch-action:none; }
   #touch .t-ring { position:absolute; width:calc(var(--u) * 1.45); height:calc(var(--u) * 1.45); transform:translate(-50%, -50%); left:calc(var(--u) * 1.0); top:calc(100% - var(--u) * 1.0); border-radius:50%;
@@ -33,7 +33,7 @@ export function installTouch(app, host) {
   #touch.lefty .t-jump { right:auto; left:calc(14px + env(safe-area-inset-left)); }
   #touch.lefty .t-attack { right:auto; left:calc(14px + var(--u) * 1.18 + env(safe-area-inset-left)); }
   #touch.lefty .t-pause { right:auto; left:calc(10px + env(safe-area-inset-left)); }
-  @media (max-height:500px) { #touch { --u:clamp(42px, 12.5vmin, 62px); --lift:max(6vh, 20px); } }`;
+  @media (max-height:500px) { #touch { --u:calc(clamp(42px, 12.5vmin, 62px) * var(--ks, 1)); --lift:calc(max(6vh, 20px) * var(--kl, 1)); } }`;
   document.head.appendChild(st);
   const state = { left: false, right: false, up: false, down: false, jump: false, attack: false, pause: false };
   const push = () => app.input.setTouch({ ...state });
@@ -71,7 +71,8 @@ export function installTouch(app, host) {
   addEventListener('blur', releaseAll); document.addEventListener('visibilitychange', releaseAll);
   addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') show(true); }, true);
   addEventListener('keydown', () => show(false)); addEventListener('gamepadconnected', () => show(false));
-  const lefty = () => root.classList.toggle('lefty', !!app.save.controls.leftHanded);
+  // 設定の反映: 左利き（左右入れ替え）・ボタンの大きさ（--ks）・高さ（--kl）
+  const lefty = () => { const c = app.save.controls; root.classList.toggle('lefty', !!c.leftHanded); root.style.setProperty('--ks', String(c.touchScale ?? 1)); root.style.setProperty('--kl', String(c.touchLift ?? 1)); };
   lefty();
   return { root, lefty, show, releaseAll, visible: () => root.classList.contains('on') };
 }

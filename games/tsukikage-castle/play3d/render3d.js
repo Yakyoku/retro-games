@@ -593,10 +593,45 @@ export class Renderer3D {
       this.scene.add(c);
       const grip = this.r.xr.getControllerGrip(i);
       const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.018, 0.08, 4, 8), new THREE.MeshStandardMaterial({ color: 0x30344a, roughness: 0.6 })); body.rotation.x = Math.PI / 2; grip.add(body); this.scene.add(grip);
-      return { c, ray, dot };
+      // 手元の表示（移動の手の甲の上に小さな板: 武器・鎧・残機）。板の絵は変わったときだけ描き直す
+      const wrist = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.06), new THREE.MeshBasicMaterial({ map: this.wristTex(), transparent: true, depthWrite: false }));
+      wrist.position.set(0, 0.045, 0.03); wrist.rotation.x = -1.0; wrist.renderOrder = 150; wrist.visible = false; grip.add(wrist);
+      grip.userData.wrist = wrist; c.userData.grip = grip;
+      return { c, ray, dot, grip, wrist };
     });
     this.r.xr.addEventListener('sessionstart', () => this.onSessionStart());
     this.r.xr.addEventListener('sessionend', () => this.onSessionEnd());
+  }
+  // 手元の表示の絵（256×128）。武器の形・鎧の有無・残機を大きく
+  wristTex() {
+    if (this._wrist) return this._wrist.tex;
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128;
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+    this._wrist = { cv, tex, key: '' };
+    return tex;
+  }
+  drawWrist(g) {
+    const W = this._wrist; if (!W || !g) return;
+    const key = `${g.weapon}|${g.player.armor ? 1 : 0}|${g.lives}`; if (key === W.key) return; W.key = key;
+    const c = W.cv.getContext('2d'); c.clearRect(0, 0, 256, 128);
+    c.fillStyle = 'rgba(8,10,22,0.85)'; c.strokeStyle = 'rgba(243,200,106,0.9)'; c.lineWidth = 4; c.beginPath(); c.roundRect(4, 4, 248, 120, 22); c.fill(); c.stroke();
+    // 武器の形
+    c.save(); c.translate(64, 64); c.lineCap = 'round'; c.lineJoin = 'round';
+    const wp = g.weapon;
+    if (wp === 'lance') { c.strokeStyle = '#c8b090'; c.lineWidth = 7; c.beginPath(); c.moveTo(-40, 22); c.lineTo(30, -16); c.stroke(); c.fillStyle = '#e8eef8'; c.beginPath(); c.moveTo(46, -26); c.lineTo(22, -20); c.lineTo(30, -6); c.closePath(); c.fill(); }
+    else if (wp === 'dagger') { for (const dy of [-16, 4, 24]) { c.fillStyle = '#e8eef8'; c.beginPath(); c.moveTo(-12, dy - 4); c.lineTo(34, dy); c.lineTo(-12, dy + 4); c.closePath(); c.fill(); c.fillStyle = '#9a7a50'; c.fillRect(-26, dy - 4, 14, 8); } }
+    else if (wp === 'axe') { c.strokeStyle = '#9a7a50'; c.lineWidth = 7; c.beginPath(); c.moveTo(-26, 34); c.lineTo(14, -24); c.stroke(); c.fillStyle = '#d8dee8'; c.beginPath(); c.moveTo(8, -36); c.quadraticCurveTo(44, -30, 34, 2); c.lineTo(14, -12); c.closePath(); c.fill(); }
+    else { c.fillStyle = '#9a7a50'; c.fillRect(-6, 0, 12, 40); const gr = c.createRadialGradient(0, -12, 2, 0, -12, 30); gr.addColorStop(0, '#fff2b0'); gr.addColorStop(0.5, '#ff9a30'); gr.addColorStop(1, 'rgba(255,60,20,0)'); c.fillStyle = gr; c.beginPath(); c.arc(0, -12, 30, 0, Math.PI * 2); c.fill(); }
+    c.restore();
+    // 鎧と残機
+    c.fillStyle = g.player.armor ? '#bcd4ff' : 'rgba(255,140,110,0.9)';
+    c.beginPath(); c.moveTo(150, 30); c.lineTo(186, 30); c.lineTo(182, 70); c.quadraticCurveTo(168, 84, 154, 70); c.closePath(); c.fill();
+    if (!g.player.armor) { c.strokeStyle = '#1a0a0a'; c.lineWidth = 4; c.beginPath(); c.moveTo(160, 34); c.lineTo(170, 52); c.lineTo(162, 66); c.stroke(); }
+    c.fillStyle = '#f4eee0'; c.font = '700 34px sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle';
+    c.fillText(`×${Math.max(0, g.lives)}`, 194, 52);
+    c.font = '600 22px sans-serif'; c.fillStyle = 'rgba(243,200,106,0.95)'; c.textAlign = 'center';
+    c.fillText({ lance: '槍', dagger: '短剣', axe: '斧', torch: '火炎' }[wp] || '', 64, 106); c.fillText(g.player.armor ? '鎧あり' : '鎧なし', 192, 106);
+    W.tex.needsUpdate = true;
   }
   async enterVR() {
     if (!navigator.xr) { this.app.say('このブラウザは WebXR に対応していません'); return; }
@@ -697,6 +732,9 @@ export class Renderer3D {
     [mk(1, 0, hw), mk(-1, 0, hw), mk(0, 1, hh), mk(0, -1, hh)].forEach((pl, i) => this.clip[i].copy(pl));
     this.readXRInput();
     this.updateRays();
+    { const g = this.app.g, moveHand = this.app.save.controls.leftHanded ? 'right' : 'left', show = !!g && this.app.screen === 'play' && this.app.save.vr.wrist !== false; // 手元の表示
+      if (show) this.drawWrist(g);
+      for (const k of vr.ctrl) if (k.wrist) { k.wrist.visible = show && k.c.userData.hand === moveHand; if (k.wrist.visible) { this.camera.getWorldPosition(this._wv || (this._wv = new THREE.Vector3())); k.wrist.lookAt(this._wv); } } } // 板はいつも目の方を向く
   }
   buildFrame(s) {
     if (this.frameScale === s) return;
@@ -729,6 +767,7 @@ export class Renderer3D {
       }
       if (src.handedness === actHand) { out.jump = b(4); out.attack = b(0) && !this.rayOnMenu; out.pause = b(5); out.back = b(5); out.ok = b(4); }
     }
+    if (!this.app.input.xrHaptic) this.app.input.xrHaptic = (ms, k) => { const ss = this.r.xr.getSession(); if (!ss) return; for (const src of ss.inputSources) { const h = src.gamepad && src.gamepad.hapticActuators && src.gamepad.hapticActuators[0]; const ah = this.app.save.controls.leftHanded ? 'left' : 'right'; if (h && h.pulse && (src.handedness === ah || k >= 0.5)) h.pulse(Math.min(1, k), ms); } }; // Quest のコントローラーの振動（強い出来事は両手）
     this.app.input.setXR(out);
     if (Object.values(out).some(Boolean)) this.app.input.lastDevice = 'xr';
   }

@@ -132,7 +132,9 @@ export function attachTouch(input, root) {
   root.appendChild(ui);
   const stick = ui.querySelector('.tstick'), knob = ui.querySelector('.tknob');
   let stickId = null, cx = 0, cy = 0;
-  const R = () => Math.max(46, Math.min(innerWidth, innerHeight) * 0.11);
+  // スティックの半径。設定「タッチのスティック」で 小 0.7 倍（少しの動きで最大）／標準／大 1.35 倍（細かく調整しやすい）
+  const R = () => Math.max(32, Math.max(46, Math.min(innerWidth, innerHeight) * 0.11) * (input.touchScale || 1));
+  input.setTouchScale = (k) => { input.touchScale = k; ui.style.setProperty('--tk', k); };
   const show = (on) => { ui.classList.toggle('on', on); };
   const zone = (x) => x < innerWidth * 0.5;
   root.addEventListener('pointerdown', (e) => {

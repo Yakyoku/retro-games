@@ -86,7 +86,7 @@ body { position: fixed; inset: 0; touch-action: none; -webkit-user-select: none;
 /* タッチ操作（指で触れた時だけ表示）。下端のホームバー・左端の戻るスワイプから離す */
 .touch-ui { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
 .touch-ui.on { opacity: 1; }
-.tstick { position: absolute; left: 18%; top: 62%; width: 22vmin; height: 22vmin; margin: -11vmin 0 0 -11vmin; border-radius: 50%; border: 2px solid rgba(255,255,255,0.35); background: rgba(255,255,255,0.06); }
+.tstick { position: absolute; left: 18%; top: 62%; width: calc(22vmin * var(--tk, 1)); height: calc(22vmin * var(--tk, 1)); margin: calc(-11vmin * var(--tk, 1)) 0 0 calc(-11vmin * var(--tk, 1)); border-radius: 50%; border: 2px solid rgba(255,255,255,0.35); background: rgba(255,255,255,0.06); }
 .tstick.act { border-color: rgba(255,255,255,0.6); }
 .tknob { position: absolute; left: 50%; top: 50%; width: 9vmin; height: 9vmin; border-radius: 50%; background: rgba(255,255,255,0.35); transform: translate(-50%, -50%); }
 .tbtn { position: absolute; pointer-events: auto; border-radius: 50%; border: 2px solid rgba(255,255,255,0.5); background: rgba(20,30,60,0.45); color: #fff; font: 700 2.4vmin var(--font); touch-action: none; }

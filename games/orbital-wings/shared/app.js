@@ -28,6 +28,7 @@ export class App {
     this.input = new Input({ depth: variant === '3d' });
     this.input.vibration = this.settings.vibration;
     this.input.invertDepth = this.settings.invertDepth;
+    this.input.setTouchScale?.({ s: 0.7, m: 1, l: 1.35 }[this.settings.touchStick] || 1);
     this.audio = new AudioEngine();
     this.applyAudio();
     this.step = new FixedStep({ maxCatchUp: 5 });
@@ -237,6 +238,7 @@ export class App {
       { label: '画質', hint: '自動は描画時間を見て解像度を調整（下限あり）。高＝実解像度（4K なら 3840×2160 で描く）', value: () => ({ auto: '自動', high: '高（固定）', medium: '中（固定）', low: '低（固定）' }[s.quality]), adjust: (d) => { const q = ['auto', 'high', 'medium', 'low']; set('quality', q[(q.indexOf(s.quality) + d + 4) % 4]); } },
       { label: '画面の揺れ・閃光', hint: '爆発やボス戦の画面の揺れと閃光の強さ', value: () => ({ full: '標準', weak: '弱め', off: 'なし' }[s.fx] || '標準'), adjust: (d) => { const q = ['full', 'weak', 'off']; set('fx', q[(Math.max(0, q.indexOf(s.fx)) + (d || 1) + 3) % 3]); } },
       tog('vibration', '振動', 'ゲームパッド・Quest コントローラーの振動（控えめ）'),
+      { label: 'タッチのスティック', hint: '画面左のスティックの大きさ。小＝少し動かすだけで最高速（すばやい）。大＝細かい調整がしやすい', value: () => ({ s: '小（すばやい）', m: '標準', l: '大（細かく）' }[s.touchStick] || '標準'), adjust: (d) => { const q = ['s', 'm', 'l']; set('touchStick', q[(Math.max(0, q.indexOf(s.touchStick)) + (d || 1) + 3) % 3]); } },
     ];
     if (this.variant === '2d') items.push(tog('retro', 'レトロ表示（任意）', '走査線とにじみの効果。標準は OFF（高精細）'));
     if (this.variant === '3d') {
@@ -250,6 +252,7 @@ export class App {
   applySettings() {
     this.input.vibration = this.settings.vibration;
     this.input.invertDepth = this.settings.invertDepth;
+    this.input.setTouchScale?.({ s: 0.7, m: 1, l: 1.35 }[this.settings.touchStick] || 1);
     if (this.game) this.game.autoFire = this.settings.autoFire;
     this.applyAudio();
     this.renderer.applySettings?.(this.settings);

@@ -143,3 +143,18 @@ test('区画の目印: 各ステージに 3 つ、描き方があり、盤面の
     }
   }
 });
+
+test('武器ごとの命中: 全武器に火花と命中音があり、音は FM・PCM・矩形波の別々の枠に重なる', async () => {
+  const { HIT_SFX } = await import('../shared/audio/sfx.js');
+  const { HIT_FX } = await import('../shared/hitfx.js');
+  const { WEAPON_ORDER } = await import('../shared/config.js');
+  for (const w of WEAPON_ORDER) {
+    assert.ok(HIT_FX[w] && HIT_FX[w].n > 0 && HIT_FX[w].cols.length, `${w} の火花`);
+    const names = AUDIO_EVENTS.enemyHit.by({ weapon: w });
+    assert.deepEqual(names, HIT_SFX[w]);
+    const chs = names.map((n) => { assert.ok(SFX[n], `${w}: ${n}`); return SFX[n].ch; });
+    assert.equal(new Set(chs).size, chs.length, `${w} の音が同じ枠を取り合う`);
+    for (const weak of [false, true]) for (const n of AUDIO_EVENTS.bossHit.by({ weapon: w, weak })) assert.ok(SFX[n], `boss ${w}: ${n}`);
+  }
+  assert.ok(new Set(WEAPON_ORDER.map((w) => HIT_SFX[w][0])).size === 4, '武器ごとに主の音が違う');
+});

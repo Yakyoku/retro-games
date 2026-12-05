@@ -402,14 +402,14 @@ function hitTargets(g, s, w) {
     if (e.dead || !e.hittable || s.hits.has(e)) continue;
     if (overlap(box, e)) {
       s.hits.add(e);
-      damageEnemy(g, e, w.dmg, s.face);
+      damageEnemy(g, e, w.dmg, s.face, w.id);
       if (!w.pierce) { s.dead = true; if (w.path === 'lob') land(g, s); return; }
     }
   }
   const b = g.boss;
   if (b && b.hittable && !b.dead && !s.hits.has(b) && overlap(box, b)) {
     s.hits.add(b);
-    damageBoss(g, b, w.dmg, s.face);
+    damageBoss(g, b, w.dmg, s.face, w.id);
     if (!w.pierce) { s.dead = true; if (w.path === 'lob') land(g, s); }
   }
 }
@@ -423,7 +423,7 @@ function updateBurns(g) {
     for (const e of targets) {
       if (!overlap(box, e)) continue;
       const cd = f.cd.get(e) || 0;
-      if (g.tick >= cd) { f.cd.set(e, g.tick + Math.round(w.burnTick / TICK)); if (e === g.boss) damageBoss(g, e, w.burnDmg, 0); else damageEnemy(g, e, w.burnDmg, 0); }
+      if (g.tick >= cd) { f.cd.set(e, g.tick + Math.round(w.burnTick / TICK)); if (e === g.boss) damageBoss(g, e, w.burnDmg, 0, 'torch'); else damageEnemy(g, e, w.burnDmg, 0, 'torch'); }
     }
   }
   g.burns = g.burns.filter((f) => f.t > 0);
@@ -622,7 +622,7 @@ function makeEnemy(g, d) {
   return e;
 }
 const setE = (e, st) => { e.st = st; e.t = 0; };
-function damageEnemy(g, e, dmg, dir) {
+function damageEnemy(g, e, dmg, dir, weapon = 'lance') { // weapon は演出（火花・命中音）だけに使う
   if (e.dead || !e.hittable) return;
   e.hp -= dmg * (e.st === 'recover' ? 1.5 : 1);
   e.hitT = 0.12; e.kick = dir;
@@ -632,9 +632,9 @@ function damageEnemy(g, e, dmg, dir) {
     addScore(g, SCORE[c.score], e.x, e.y + e.h);
     g.stats.kills++;
     if (e.id != null) g.killed.add(e.id);
-    emit(g, 'enemyDie', { kind: e.type, x: e.x, y: e.y + e.h / 2, foot: e.y, face: e.face, strong: c.score === 'strong' });
+    emit(g, 'enemyDie', { kind: e.type, x: e.x, y: e.y + e.h / 2, foot: e.y, face: e.face, strong: c.score === 'strong', weapon });
     if (e.drop) g.items.push({ kind: 'weapon', weapon: e.drop, x: e.x, y: e.y + e.h / 2, vy: 4, t: 0, ground: false });
-  } else emit(g, 'enemyHit', { kind: e.type, x: e.x, y: e.y + e.h / 2 });
+  } else emit(g, 'enemyHit', { kind: e.type, x: e.x, y: e.y + e.h / 2, weapon });
 }
 function shoot(g, e, x, y, vx, vy, kind = 'orb', extra = {}) {
   g.eshots.push({ kind, x, y, px: x, py: y, vx, vy, r: 0.26, t: 0, life: 6, ...extra });
@@ -853,7 +853,7 @@ function makeBoss(g, bd) {
   BOSS_INIT[b.type] && BOSS_INIT[b.type](g, b);
   return b;
 }
-function damageBoss(g, b, dmg, dir) {
+function damageBoss(g, b, dmg, dir, weapon = 'lance') {
   if (b.dead || !b.hittable) return;
   const weak = BOSS_WEAK.has(b.st);
   b.hp -= dmg * (weak ? 1.5 : 1);
@@ -864,7 +864,7 @@ function damageBoss(g, b, dmg, dir) {
     addScore(g, SCORE.boss, b.x, b.y + b.h);
     emit(g, 'bossDie', { boss: b.type, x: b.x, y: b.y + b.h / 2 });
   } else {
-    emit(g, 'bossHit', { weak });
+    emit(g, 'bossHit', { weak, weapon });
     const ph = b.hp / b.max;
     const np = ph < 0.34 ? 3 : ph < 0.67 ? 2 : 1;
     if (np !== b.phase) { b.phase = np; emit(g, 'bossPhase', { phase: np }); }

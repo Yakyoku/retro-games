@@ -295,3 +295,13 @@ test('2D: どの面でも、開始時の岩の真下は土（面の開始直後�
     assert.ok(g.rocks.every((r) => r.state === 'held'), `${st.name}: 何もしないのに岩が動いた`);
   }
 });
+
+test('2D: 斜め隣（角が触れるだけ）の敵ではミスにならない／重なればミス', () => {
+  const g = createGame2D({ difficulty: 'normal' }); g.phase = 'play';
+  const P = g.player, e = g.enemies[0];
+  Object.assign(e, { x: P.x + 0.6, y: P.y + 0.6, tx: P.x + 0.6, ty: P.y + 0.6, state: 'walk', wake: 0 });
+  g.player.guard = 0; step(g, { dir: null, pump: false });
+  assert.equal(g.phase, 'play');
+  Object.assign(e, { x: P.x + 0.3, y: P.y, tx: P.x + 0.3, ty: P.y }); step(g, { dir: null, pump: false });
+  assert.equal(g.phase, 'miss');
+});

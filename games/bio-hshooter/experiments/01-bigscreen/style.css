@@ -110,3 +110,11 @@ body.touching #hud .bottom { bottom: auto; top: 8%; left: 3%; right: 14%; font-s
 #hint b { color: #4fe3ff; font-weight: 700; padding: 0 .15em; }
 #hint.out { opacity: 0; }
 @media (pointer: coarse) { #hint { font-size: max(13px, calc(var(--u) * 1.75)); } }
+
+/* 一時停止中の操作一覧 */
+.keys { display: grid; grid-template-columns: auto auto; gap: calc(var(--u) * .55) calc(var(--u) * 2.2); margin: calc(var(--u) * 4) 0 0; padding: calc(var(--u) * 1.6) calc(var(--u) * 3);
+  font-size: calc(var(--u) * 1.6); letter-spacing: .06em; border-top: 1px solid rgba(79, 227, 255, .3); border-bottom: 1px solid rgba(79, 227, 255, .3); }
+.keys dt { margin: 0; text-align: right; color: #4fe3ff; font-weight: 700; }
+.keys dd { margin: 0; text-align: left; color: #c9d6e2; }
+@media (pointer: coarse) { .keys { font-size: max(12px, calc(var(--u) * 1.6)); } }
+@media (pointer: coarse) and (max-height: 420px) { .keys { margin-top: 6px; padding: 4px 12px; gap: 2px 14px; } }

@@ -6,6 +6,7 @@ import { setView, surfaceBelow } from '../shared/core.js';
 import { knightPose, knightJoints, STRIDE } from '../shared/anim.js';
 import { UI } from '../shared/ui.js';
 import { setOutlinePx } from './figures.js';
+import { hitFx } from '../shared/hitfx.js';
 import { skyExtras, lightning, backExtras, frontExtras, bossTint } from './ambience.js';
 import { drawKnight, drawShot, drawBurn, drawEnemy, drawEShot, drawItem, drawBoss, fireBlob, PAL } from './art.js';
 
@@ -889,8 +890,13 @@ export class Renderer2D {
   // ---------------------------------------------------------------- 粒子（出来事から作る）
   onEvents(evs, g) {
     for (const e of evs) {
-      if (e.type === 'enemyDie') { const typed = this.debris(e); this.burst(e.x, e.y, (e.strong ? 18 : 10) >> (typed ? 1 : 0), ['#d8d0e0', '#8a7a9a', '#ffe9a0'], 5, 'puff'); for (let i = 0; i < (typed ? 2 : e.strong ? 7 : 4); i++) this.parts.push({ kind: 'soul', x: e.x + (Math.random() - 0.5) * 0.8, y: e.y + (Math.random() - 0.3) * 0.6, vx: (Math.random() - 0.5) * 0.4, vy: 1.2 + Math.random() * 1.2, t: -i * 0.05, life: 0.9 + Math.random() * 0.4, s: 0.18 + Math.random() * 0.12, c: '#b8a0ff', rot: Math.random() * 6, vr: 0 }); }
-      else if (e.type === 'enemyHit' || e.type === 'bossHit') this.burst(e.x ?? g.boss.x, e.y ?? g.boss.y + 1, 6, ['#fff6d0', '#ffcf6a'], 6, 'spark');
+      if (e.type === 'enemyDie') { const hf = hitFx(e.weapon); this.burst(e.x, e.y, hf.n, hf.cols, hf.sp * 1.2, 'spark'); if (hf.shake) this.shake = Math.max(this.shake, hf.shake * 1.5); const typed = this.debris(e); this.burst(e.x, e.y, (e.strong ? 18 : 10) >> (typed ? 1 : 0), ['#d8d0e0', '#8a7a9a', '#ffe9a0'], 5, 'puff'); for (let i = 0; i < (typed ? 2 : e.strong ? 7 : 4); i++) this.parts.push({ kind: 'soul', x: e.x + (Math.random() - 0.5) * 0.8, y: e.y + (Math.random() - 0.3) * 0.6, vx: (Math.random() - 0.5) * 0.4, vy: 1.2 + Math.random() * 1.2, t: -i * 0.05, life: 0.9 + Math.random() * 0.4, s: 0.18 + Math.random() * 0.12, c: '#b8a0ff', rot: Math.random() * 6, vr: 0 }); }
+      else if (e.type === 'enemyHit' || e.type === 'bossHit') { // 武器ごとに火花の色・数・速さ・輪の大きさを変える
+        const f = hitFx(e.weapon), x = e.x ?? g.boss.x, y = e.y ?? g.boss.y + 1, n0 = this.parts.length;
+        this.burst(x, y, f.n, f.cols, f.sp, 'spark');
+        if (f.rise) for (let i = n0; i < this.parts.length; i++) { this.parts[i].vy = Math.abs(this.parts[i].vy) + 2; this.parts[i].s = 0.08; }
+        if (f.shake) this.shake = Math.max(this.shake, f.shake);
+      }
       else if (e.type === 'armorBreak') { this.burst(e.x, e.y, 14, ['#eef4ff', '#9fb2c8', '#5a6a80'], 8, 'shard'); this.shake = 0.2; }
       else if (e.type === 'bossDie') { for (let i = 0; i < 6; i++) setTimeout(() => this.burst(e.x + (Math.random() - 0.5) * 3, e.y + (Math.random() - 0.5) * 3, 24, ['#fff6d0', '#ff9a40', '#ff4020'], 9, 'puff'), i * 280); this.shake = 1.2; }
       else if (e.type === 'ghoulEmerge') this.burst(e.x, e.y + 0.1, 10, ['#6a5238', '#4b3a2a'], 4, 'dirt');
@@ -901,7 +907,7 @@ export class Renderer2D {
       else if (e.type === 'death' && (e.cause === 'enemy' || e.cause === 'shot' || e.cause === 'boss' || e.cause === 'fire')) this.burst(e.x, e.y + 0.8, 16, ['#d23a3a', '#ffe9a0', '#cfe0ff'], 6, 'spark');
       else if (e.type === 'burn') this.burst(e.x, e.y + 0.2, 8, ['#ffcf6a', '#ff6a20'], 3, 'spark');
       else if (e.type === 'land') this.dust(g.player.x, g.player.y, 7);
-      if (e.type === 'enemyHit' || e.type === 'bossHit' || e.type === 'enemyDie') this.parts.push({ kind: 'ring', x: e.x ?? g.boss.x, y: e.y ?? g.boss.y + 1, t: 0, life: 0.28, s: e.type === 'enemyDie' ? 1.1 : 0.6, c: '#fff4d0', vx: 0, vy: 0, rot: 0, vr: 0 });
+      if (e.type === 'enemyHit' || e.type === 'bossHit' || e.type === 'enemyDie') this.parts.push({ kind: 'ring', x: e.x ?? g.boss.x, y: e.y ?? g.boss.y + 1, t: 0, life: 0.28, s: e.type === 'enemyDie' ? 1.1 : hitFx(e.weapon).ring, c: e.type === 'enemyDie' ? '#fff4d0' : hitFx(e.weapon).cols[0], vx: 0, vy: 0, rot: 0, vr: 0 });
     }
   }
   dust(x, y, n) { for (let i = 0; i < n && this.parts.length < 400; i++) { const d = (Math.random() - 0.5) * 2; this.parts.push({ x: x + d * 0.3, y: y + 0.05, vx: d * 1.6, vy: 0.4 + Math.random() * 0.6, t: 0, life: 0.45 + Math.random() * 0.3, c: 'rgba(190,180,170,0.55)', s: 0.1 + Math.random() * 0.1, kind: 'puff', rot: 0, vr: 0 }); } }

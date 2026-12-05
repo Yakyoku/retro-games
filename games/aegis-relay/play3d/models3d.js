@@ -26,7 +26,7 @@ const rect = (w, d) => [-w / 2, -d / 2, w / 2, -d / 2, w / 2, d / 2, -w / 2, d /
 // 輪の一部（扇形の板）。r0..r1、角度 a0..a1
 function arcPts(r0, r1, a0, a1, n = 6) { const p = []; for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * (i / n); p.push(Math.cos(a) * r1, Math.sin(a) * r1); } for (let i = n; i >= 0; i--) { const a = a0 + (a1 - a0) * (i / n); p.push(Math.cos(a) * r0, Math.sin(a) * r0); } return p; }
 // 顔: 上から見える位置に白目と黒目（少し前寄り）。2D 版の顔つきに合わせる。list = [[x, y, z, r], ...]
-const EYES = (arr, list) => { for (const [x, y, z, r] of list) { arr.push(P(sphere(r, 12, 8), { c: 0xffffff, e: 0.55 }, { p: [x, y, z], s: [1, 0.62, 1] })); arr.push(P(sphere(r * 0.56, 10, 8), { c: 0x120818, m: 0.1, r: 0.3 }, { p: [x, y + r * 0.36, z + r * 0.28], s: [1, 0.6, 1] })); arr.push(P(sphere(r * 0.16, 6, 4), { c: 0xffffff, e: 2 }, { p: [x - r * 0.2, y + r * 0.62, z + r * 0.1] })); } };
+const EYES = (arr, list) => { for (const [x, y, z, r] of list) { arr.push(P(sphere(r, 12, 8), { c: 0xf4f6ff, e: 0.22 }, { p: [x, y, z], s: [1, 0.62, 1] })); arr.push(P(sphere(r * 0.64, 10, 8), { c: 0x120818, m: 0.1, r: 0.3 }, { p: [x, y + r * 0.36, z + r * 0.28], s: [1, 0.6, 1] })); arr.push(P(sphere(r * 0.16, 6, 4), { c: 0xffffff, e: 2 }, { p: [x - r * 0.2, y + r * 0.62, z + r * 0.1] })); } };
 const both = (fn) => [fn(1), fn(-1)].flat();
 
 // ───────── 自機 ─────────
@@ -169,7 +169,7 @@ export function airKinds() {
     w.push(P(slab([0.6, 2.0, 6.6, -3.0, 6.4, -5.2, 0.8, -2.4], 0.4, 0.15), d, { p: [0, 0.5, 0] }));
     w.push(P(box(0.35, 0.3, 9.2), { c: 0xff8fa8, e: 2.0 }, { p: [4.4, 0.0, 0.2], r: [0, 0.887, 0] }));
     const wr = merge(w), wl = mirrorX(wr);
-    EYES(b, [[-1.0, 2.1, 4.0, 0.95], [1.0, 2.1, 4.0, 0.95]]);
+    EYES(b, [[-1.25, 2.3, 3.0, 1.3], [1.25, 2.3, 3.0, 1.3]]);
     K.diver = { parts: [merge(b), wr, wl], cap: 12, pose(k, e, st) { k.part(0); const f = st.fold; k.part(1, 1.6, 0, 0.5, 0, -1.05 * f, -0.25 * f); k.part(2, -1.6, 0, 0.5, 0, 1.05 * f, 0.25 * f); } };
   }
   { // ランサー: 大型の槍形艦
@@ -191,6 +191,7 @@ export function airKinds() {
       pd.push(P(cylZ(0.5, 0.5, 0.3, 8), { c: C.lancerGold, e: 3.5 }, { p: [s * 8.3, 0.3, 4.9] }));
       pd.push(P(sphere(0.55, 8, 6), { c: C.red, e: 4, f: 3 }, { p: [s * 10.6, 0.9, -8.2] }));
     }
+    EYES(b, [[-1.7, 3.3, 3.0, 1.55], [1.7, 3.3, 3.0, 1.55]]);
     K.lancer = { parts: [merge(b), merge(pd)], cap: 6, pose(k, e, st) { k.part(0); const dp = st.deploy; k.part(1, 0, -0.6 * (1 - dp), -2.5 * (1 - dp), 0, 0, 0, 0.5 + 0.5 * dp, 1, 1); } };
   }
   // ジェミニ（半身）: 噛み合う歯を持つ半円の装甲

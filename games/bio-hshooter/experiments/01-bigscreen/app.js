@@ -100,6 +100,7 @@ function setScreen(s) {
   screen = s;
   for (const id of ['boot', 'title', 'pause', 'cont', 'ending']) show(id, id === s);
   show('hud', s === 'play' || s === 'pause' || s === 'cont');
+  $('banner').style.visibility = s === 'pause' ? 'hidden' : ''; // 一時停止中は面の名前を隠す（PAUSE と重なっていた）
   if (s === 'title') { buildMenu(); audio.music('title'); $('hi2').textContent = String(hi).padStart(8, '0'); }
 }
 
@@ -152,7 +153,14 @@ const pauseItems = () => [
   { t: 'RESTART STAGE', go: () => { startStage(game, game.stageIndex, 0, false); onEvents(game); setScreen('play'); } },
   { t: 'TITLE', go: () => { game = null; setScreen('title'); } },
 ];
-function buildPause() { const ul = $('pmenu'); ul.innerHTML = ''; pauseItems().forEach((it, k) => { const li = document.createElement('li'); li.className = k === menuIdx ? 'on' : ''; li.textContent = it.t; li.onclick = () => { menuIdx = k; it.go(); }; ul.appendChild(li); }); }
+// 一時停止中の操作一覧（いま使っている機器に合わせて切り替え）
+const CTRL = {
+  key: [['矢印・WASD', '移動'], ['Z', '撃つ ／ 長押しで溜め撃ち'], ['C', '押しっぱなしで連射'], ['X', 'SEED 切り離し・呼び戻し'], ['Esc', '一時停止'], ['F', 'フルスクリーン']],
+  pad: [['左スティック', '移動'], ['A', '撃つ ／ 長押しで溜め撃ち'], ['X・RT', '押しっぱなしで連射'], ['B・LB・RB', 'SEED 切り離し・呼び戻し'], ['START', '一時停止']],
+  touch: [['左半分をなぞる', '移動'], ['撃つ', '撃つ ／ 長押しで溜め撃ち'], ['連射', '押しっぱなしで連射'], ['SEED', '切り離し・呼び戻し'], ['右上 Ⅱ', '一時停止']],
+};
+function buildKeys() { const el = $('pkeys'); if (!el) return; el.innerHTML = CTRL[hints.dev()].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join(''); }
+function buildPause() { buildKeys(); const ul = $('pmenu'); ul.innerHTML = ''; pauseItems().forEach((it, k) => { const li = document.createElement('li'); li.className = k === menuIdx ? 'on' : ''; li.textContent = it.t; li.onclick = () => { menuIdx = k; it.go(); }; ul.appendChild(li); }); }
 
 function startGame(stage) {
   game = createGame({ stage, hi, seed: (Date.now() & 0xffffff) >>> 0, invincible: DEBUG && Q.has('inv') });

@@ -87,7 +87,8 @@ export class DomUI {
     set('h-stage', st);
     const lives = Number.isFinite(g.lives) ? '<i class="life"></i>'.repeat(Math.max(0, g.lives)) : '∞';
     set('h-lives', lives);
-    set('h-left', g.kind === 'bonus' && g.bonus.type !== 'harvest' ? '—' : `<i class="mush"></i>×${g.mush.filter((m) => m.alive).length}`);
+    const nLeft = g.mush.filter((m) => m.alive).length;
+    set('h-left', g.kind === 'bonus' && g.bonus.type !== 'harvest' ? '—' : `<span class="${nLeft > 0 && nLeft <= 3 ? 'few' : ''}"><i class="mush"></i>×${nLeft}</span>`); // 残り 3 匹以下は金色で知らせる
     set('h-gems', MARK_ORDER.map((m, i) => `<span class="gem${g.gemsGot & (1 << i) ? ' got' : ''}">${markSVG(m, 20, !!(g.gemsGot & (1 << i)))}</span>`).join(''));
     const e = g.energy, pw = g.powerT > 0;
     const fill = this.$('h-efill');

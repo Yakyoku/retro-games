@@ -429,6 +429,7 @@ games/bio-hshooter/
 - 2026-12-06 00:11 自走 80 回目（背景・世界観 9 のまま）: World に opts.unit（VR は S=0.055）と uVHu（画面の高さ×unit、setViewportHeight で更新）。atmosphere の点 3 種（影の目・胞子と灰の mkPts・艦の標識灯）の uVH を W.uVHu に。点の大きさ＝大きさ(u)×画面の高さ÷距離の距離が VR では m なので 1/S 倍に膨らんでいた。星（world.starMat）は見た目が合っているので触っていない。確認は scratchpad/xr80.mjs（IWER で入場→N で 4 面を撮る）
 - 2026-12-06 00:16 自走 81 回目（端末対応 9 のまま）: world.starMat の uVH を this.uVHu（画面の高さ×unit）に共有、VR の setViewportHeight(framebufferHeight, framebufferHeight/1080)（星の最小の大きさ uDpr×aSize×0.9 を 4K の倍率 2 と同じ割合に。IWER は高さ 720 なので 0.67、実機は約 1.9）
 - 2026-12-06 00:20 自走 82 回目（背景・世界観 9 のまま）: World に uUnit（unit）。atmosphere の buildReef・buildCathedral・buildBloom・buildArk の vD = -mv.z / uUnit（奥の減衰 exp(-(vD-40)/45) などは u 前提）。VR は 4 つとも depth=1 に張り付いていた。確認は scratchpad/xr80.mjs、窓の外の平均の明るさ 1 面 1.32→1.13・2 面 0.68→0.63
+- 2026-12-06 00:31 自走 83 回目（キャラクター 9 のまま）: materials.js の折れ目の光 curv = |fwidth(法線)| / |fwidth(視点座標)| は視点座標が VR では m なので約 18 倍（1/S）になり、曲面全体が光っていた → U.unit（World が unit を設定）で fwidth(視点座標)/uUnit。VR の点光源（距離 4.5・減衰 2）は IWER で点灯・消灯を撮り比べ、自機付近の差はわずかなので据え置き
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

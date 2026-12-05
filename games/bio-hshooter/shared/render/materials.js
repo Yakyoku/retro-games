@@ -1,7 +1,7 @@
 // VOIDBLOOM — 材質（冷たい金属・甲殻・脈打つ肉・発光）。外部テクスチャは使わず、すべて計算で作る。
 import * as THREE from 'three';
 
-export const U = { time: { value: 0 } };
+export const U = { time: { value: 0 }, unit: { value: 1 } }; // unit: 1u の長さ（VR は 0.055m。World が設定）
 let lib = null;
 
 // 面の場の色（面ごとの毒の色。world.setStage が書き換える）
@@ -17,7 +17,7 @@ function patch(mat, opt = {}) {
   const flesh = !!opt.flesh, mech = !!opt.mech, irid = !!opt.irid;
   const glint = opt.glint ?? (flesh ? 0.35 : 0.8), crease = opt.crease ?? 1;
   mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uTime = U.time; sh.uniforms.uRim = { value: rim }; sh.uniforms.uRimTint = LOOK.rimTint;
+    sh.uniforms.uTime = U.time; sh.uniforms.uUnit = U.unit; sh.uniforms.uRim = { value: rim }; sh.uniforms.uRimTint = LOOK.rimTint;
     sh.uniforms.uVein = { value: new THREE.Color(opt.vein ?? 0xff3a7a).multiplyScalar(opt.veinGain ?? 0.75) };
     sh.uniforms.uPulse = { value: flesh ? (opt.pulse ?? 0.05) : 0 };
     sh.vertexShader = 'uniform float uTime; uniform float uPulse; varying vec3 vFP;\n' + sh.vertexShader.replace('#include <begin_vertex>',
@@ -38,7 +38,7 @@ function patch(mat, opt = {}) {
       vec3 Hv = normalize(normalize(vec3(-0.45, 0.75, 0.5)) + Vv);
       totalEmissiveRadiance += vec3(1.0, 0.97, 0.92) * pow(max(dot(Nv, Hv), 0.0), 220.0) * ${glint.toFixed(2)};
       // 折れ目の光: 法線の変化を「画面の 1 画素」ではなく「長さ 1u あたり」で測る（遠く小さいものが全体に光らない）
-      float curv = length(fwidth(Nv)) / max(length(fwidth(vViewPosition)), 1e-4);
+      float curv = length(fwidth(Nv)) / max(length(fwidth(vViewPosition)) / uUnit, 1e-4); /* VR は視点座標が m なので u に直す（自走 83） */
       float crs = smoothstep(5.0, 14.0, curv);
       totalEmissiveRadiance += uRim * crs * ${(crease * 0.9).toFixed(2)};` + (irid ? `
       vec3 ird = 0.5 + 0.5 * cos(6.2831 * (fr * 1.3 + vec3(0.0, 0.33, 0.67)) + uTime * 0.2);
@@ -48,7 +48,7 @@ function patch(mat, opt = {}) {
       float vv = abs(sin(vq.x * 5.3 + sin(vq.y * 4.1 + vq.z * 2.3) * 1.7 + uTime * 0.5));
       vv = smoothstep(0.965, 1.0, vv) * (0.55 + 0.45 * sin(uTime * 3.0 + vq.y * 1.7));
       totalEmissiveRadiance += uVein * vv;` : ''));
-    sh.fragmentShader = 'uniform float uTime; uniform vec3 uRim; uniform vec3 uRimTint; uniform vec3 uVein; varying vec3 vFP;\n' + frag;
+    sh.fragmentShader = 'uniform float uTime; uniform float uUnit; uniform vec3 uRim; uniform vec3 uRimTint; uniform vec3 uVein; varying vec3 vFP;\n' + frag;
   };
   mat.customProgramCacheKey = () => ['vb2', flesh, mech, irid, glint, crease, rim.getHexString(), opt.vein ?? 0, opt.freq ?? 1].join('_');
   return mat;

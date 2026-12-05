@@ -83,7 +83,17 @@ export function runThrough3d(difficulty, seed = 1, maxSec = 300 * 6) {
 }
 
 const isMain = process.argv[1]?.endsWith('bot3d.js');
-if (isMain && process.argv[2] === 'run') {
+if (isMain && process.argv[2] === 'why') {
+  // ミスの場面: node tools/bot3d.js why <面 1-6> [難易度=hard] [反応の遅れ秒=1.0]。見通しが通る敵か、土越しかを書く（理不尽なミスがないかを見る）
+  const st = (+process.argv[3] || 1) - 1, diff = process.argv[4] || 'hard', react = +(process.argv[5] ?? 1.0);
+  const g = createGame3D({ difficulty: diff, stageIndex: st, score: makeScore(), seed: 100 }); let tick = 0; const cl = (v) => (v / C).toFixed(1);
+  while (tick < 300 / RULES.tick && !['clear', 'over'].includes(g.phase)) {
+    const pl = g.phase === 'play' ? plan3d(g, tick, { react }) : { move: [0, 0], aim: null, trigger: false };
+    step3d(g, { ...pl, step: null, locomoting: false, body: null }); tick++;
+    for (const e of g.events) if (e.type === 'miss') { const P = g.player; console.log((tick * RULES.tick).toFixed(1) + 's', e.cause, '主人公', cl(P.x), cl(P.z), '敵', g.enemies.filter((x) => x.alive).map((x) => `${x.type[0]}:${x.state}@${cl(x.x)},${cl(x.z)}` + (Math.hypot(x.x - P.x, x.z - P.z) < 4 ? (lineClear(g, P.x, P.z, x.x, x.z) ? '(見通し)' : '(土越し)') : '')).join(' ')); }
+  }
+  console.log('結果', g.phase);
+} else if (isMain && process.argv[2] === 'run') {
   const out = [];
   for (const diff of ['easy', 'normal', 'hard']) for (const seed of [1, 2]) { const r = runThrough3d(diff, seed); out.push({ diff, seed, ...r, perStageSec: r.perStageSec.join(',') }); }
   console.table(out);

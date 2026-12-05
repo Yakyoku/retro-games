@@ -3,14 +3,14 @@ const root = new URL('../src/core/', import.meta.url).href;
 const { Game } = await import(root + 'game.js'); const { classicBot } = await import(root + 'bot.js');
 const MARG = +(process.env.MARG ?? 0.3), SPD = +(process.env.SPD ?? 0.65); const DOWN_T = +(process.env.DOWN_T ?? 0.2); const LAG = +(process.env.LAG || 0.3);
 const stats = { down: 0, downNone: 0 }; const last = { why: '' }; const zoneHits = {}; const adv = new Map(), advN = { stay: 0, down: 0, up: 0 }, birdHits = {}; const dropHits = {};
-function careful(g) { let alt = 'L', hold = 0; const seen = new Map();
+function careful(g) { let alt = 'L', hold = 0, settle = 0; const seen = new Map();
   return (dt) => { const c = g.climber, b = c.body, hz = g.hz, L = c.hands.L, R = c.hands.R, input = { L: null, R: null };
     /* 予告は、出てから LAG 秒たって初めて「気づく」 */
     for (const it of hz.items) if (!seen.has('i' + it.id)) seen.set('i' + it.id, g.time); for (const bd of hz.birds) if (!seen.has('b' + bd.id)) seen.set('b' + bd.id, g.time);
     hz.win.forEach((w, i) => { if (w.state === 'closing') { if (!seen.has('w' + i)) seen.set('w' + i, g.time); } else seen.delete('w' + i); });
     const aware = (k) => seen.has(k) && g.time - seen.get(k) >= LAG;
     if (g.state !== 'play' || L.reach || R.reach) return input;
-    const t0 = c.bodyTarget(); if (t0 && Math.hypot(t0.x - b.x, t0.y - b.y) > 0.08) return input;
+    const t0 = c.bodyTarget(); if (t0 && Math.hypot(t0.x - b.x, t0.y - b.y) > 0.08 && ++settle < 60) return input; settle = 0;
     if (hold > 0) { hold -= dt; return input; }
     const s = L.hold == null ? 'L' : R.hold == null ? 'R' : (Math.abs(L.y - R.y) < 0.05 ? (alt = alt === 'L' ? 'R' : 'L') : (L.y < R.y ? 'L' : 'R'));
     const drop = (x) => hz.items.find((it) => aware('i' + it.id) && (it.phase === 'warn' || it.phase === 'fall') && Math.abs(it.x - x) < 0.62 && it.y > b.y - 0.8);

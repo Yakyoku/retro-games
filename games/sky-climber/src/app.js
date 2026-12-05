@@ -299,14 +299,26 @@ class App {
     const r = this.goalsFor(g), n = r.got.filter(Boolean).length, st = (this.progress.stars = this.progress.stars || {}), prev = st[g.def.id] || { stars: 0, time: null };
     const isNew = n > prev.stars, faster = prev.time == null || g.time < prev.time;
     st[g.def.id] = { stars: Math.max(prev.stars, n), time: faster ? Math.round(g.time) : prev.time, splits: faster ? { ...(this.splits || {}) } : prev.splits };
-    return { ...r, n, isNew, faster, prevTime: prev.time };
+    return { ...r, n, isNew, faster, prevTime: prev.time, prevSplits: prev.splits || null, splits: { ...(this.splits || {}) } };
   }
   fillResult(g, practice) {
     $('#res-title').textContent = practice ? '練習完了！' : `${g.def.ja} 屋上到達！`;
     $('#res-stats').innerHTML = `<li>到達 <b>${g.maxMeters}m</b></li><li>時間 <b>${fmtTime(g.time)}</b></li><li>落下 <b>${g.falls}</b> 回・命中 <b>${g.hits}</b> 回</li><li>得点 <b>${g.run.score.toLocaleString()}</b>（クリア +${RULES.clearBonus}）</li>`;
     if (!practice && this.lastGoals) { const G = this.lastGoals, names = ['屋上まで登りきる', '一度も落ちない', `目標タイム ${fmtTime(G.par)} 以内`];
       $('#res-stats').innerHTML += `<li class="goals">${names.map((nm, i) => `<span class="${G.got[i] ? 'ok' : 'ng'}">${G.got[i] ? '★' : '☆'} ${nm}</span>`).join('')}</li><li>${G.isNew ? '<b>星の記録を更新！</b> ' : ''}${G.prevTime != null ? `前回までの最速 ${fmtTime(G.prevTime)}${G.faster ? ' → <b>最速更新！</b>' : ''}` : 'はじめてのクリア！'}</li>`; }
+    if (!practice && this.lastGoals) $('#res-stats').innerHTML += this.sectionHtml(this.lastGoals.splits, this.lastGoals.prevSplits);
     $('#btn-next').textContent = practice ? 'ビル選択へ' : `次のビル: ${BUILDINGS[this.run.index]?.ja ?? ''}`;
+  }
+  /* 結果画面: 5m ごとの区間タイムを自己ベストの区間と比べ、次にねらう区間を 1 つ示す */
+  sectionHtml(cur, best) {
+    const ms = Object.keys(cur || {}).map(Number).sort((x, y) => x - y); if (ms.length < 2) return '';
+    const r1 = (v) => Math.round(v * 10) / 10, rows = ms.map((m, i) => { const p = ms[i - 1], t = r1(cur[m] - (p ? cur[p] : 0));
+      const b = best && best[m] != null && (!p || best[p] != null) ? r1(best[m] - (p ? best[p] : 0)) : null; return { from: p || 0, m, t, d: b == null ? null : r1(t - b) }; });
+    const cmp = rows.some((r) => r.d != null); let aim, msg;
+    if (cmp) { aim = rows.filter((r) => r.d != null).sort((x, y) => y.d - x.d)[0]; msg = aim.d > 0 ? `次は <b>${aim.from}〜${aim.m}m</b> をねらおう（自己ベストより ${aim.d.toFixed(1)} 秒おそかった）` : '<b>全区間で自己ベスト以上！</b> 次はどこをちぢめる？'; if (aim.d <= 0) aim = null; }
+    else { aim = rows.slice().sort((x, y) => y.t - x.t)[0]; msg = `いちばん時間がかかったのは <b>${aim.from}〜${aim.m}m</b>。次はここをねらおう`; }
+    const chip = (r) => `<span class="sp${r.d == null ? '' : r.d < 0 ? ' fast' : r.d > 0 ? ' slow' : ''}${r === aim ? ' aim' : ''}"><em>${r.from}〜${r.m}m</em><b>${r.t.toFixed(1)}</b>秒${r.d == null ? '' : `<i>${r.d > 0 ? '+' : r.d < 0 ? '−' : '±'}${Math.abs(r.d).toFixed(1)}</i>`}</span>`;
+    return `<li class="secs"><div class="sec-h">区間タイム${cmp ? '（自己ベストとの差）' : ''}</div><div class="sec-row">${rows.map(chip).join('')}</div><div class="sec-aim">${msg}</div></li>`;
   }
   fillFinal() {
     $('#fin-score').textContent = this.run.score.toLocaleString();

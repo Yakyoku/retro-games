@@ -5,11 +5,11 @@
 // 論理座標（1u）と表示の大きさ（VR は 1u = 8.5cm × 表示スケール）は分けている。
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { T as TT } from '../shared/stages.js';
+import { T as TT, tileAt } from '../shared/stages.js';
 import { hitFx } from '../shared/hitfx.js';
 import { QUALITY, VR } from '../shared/config.js';
 import { UI } from '../shared/ui.js';
-import { bossTell, knightStretch } from '../shared/anim.js';
+import { bossTell, knightStretch, BOSS_DROPS, ENEMY_DROPS } from '../shared/anim.js';
 import { THEMES3 } from './themes.js';
 import { LANDMARKS, groundY, landmarkBoard, LM_BOARD } from '../shared/landmarks.js';
 import { makeMaterials, MAT, buildKnight, poseKnight, buildEnemy, poseEnemy, buildBoss, poseBoss, buildWeapon, buildBone } from './models.js';
@@ -93,7 +93,7 @@ export class Renderer3D {
   // ---------------------------------------------------------------- ステージの組み立て
   setStage(g) {
     if (this.def === g.def && this.built) return;
-    this.def = g.def; this.built = true;
+    this.def = g.def; this.built = true; if (this.chunks) this.chunks.list = [];
     for (const m of this.models.values()) this.entGroup.remove(m);
     this.models.clear();
     this.disposeGroup(this.stageGroup);
@@ -549,7 +549,7 @@ export class Renderer3D {
     for (const f of g.burns) sync(f, () => this.burnModel(), (m) => { m.position.set(f.x, f.y, 0); const k = Math.min(1, f.t / 0.3); m.scale.set(1, (0.7 + 0.3 * Math.sin(t * 20)) * k, 1); });
     for (const [obj, m] of this.models) if (!seen.has(obj)) { this.entGroup.remove(m); this.models.delete(obj); }
     // 得点の表示は HUD 側。粒子
-    this.updateParticles(dt);
+    this.updateParticles(dt); this.updateChunks(dt);
     // カメラ
     const cx = g.pcam.x + (g.cam.x - g.pcam.x) * alpha, cy = g.pcam.y + (g.cam.y - g.pcam.y) * alpha;
     if (this.r.xr.isPresenting) this.updateVR(g, dt, px, py);
@@ -649,13 +649,62 @@ export class Renderer3D {
     const points = new THREE.Points(geo, mat); points.frustumCulled = false;
     return { points, list: [], N };
   }
+  // やられたときの持ち物・残骸（2D と同じ表）: 形ごとの InstancedMesh に入れ、跳ねて転がり、最後は縮んで消える
+  makeChunks() {
+    const G = {
+      stick: new THREE.BoxGeometry(0.14, 1, 0.14), cone: new THREE.ConeGeometry(0.5, 1, 8), ring: new THREE.TorusGeometry(0.4, 0.13, 6, 12),
+      ball: new THREE.SphereGeometry(0.5, 10, 8), rock: new THREE.DodecahedronGeometry(0.5), flat: new THREE.PlaneGeometry(1, 0.6), gem: new THREE.OctahedronGeometry(0.5), slab: new THREE.BoxGeometry(1, 0.3, 0.7),
+      shovel: mergeGeometries([new THREE.BoxGeometry(0.08, 0.75, 0.08).translate(0, 0.12, 0), new THREE.BoxGeometry(0.3, 0.34, 0.05).translate(0, -0.4, 0), new THREE.BoxGeometry(0.22, 0.06, 0.08).translate(0, 0.5, 0)]), // 柄・刃・握り
+      sword: mergeGeometries([new THREE.BoxGeometry(0.09, 0.72, 0.03).translate(0, 0.14, 0), new THREE.BoxGeometry(0.3, 0.06, 0.08).translate(0, -0.24, 0), new THREE.BoxGeometry(0.06, 0.22, 0.06).translate(0, -0.38, 0)]), // 刃・鍔・柄
+    };
+    const meshes = {};
+    for (const [k, geo] of Object.entries(G)) {
+      const m = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ roughness: 0.6, metalness: 0.1, side: k === 'flat' ? THREE.DoubleSide : THREE.FrontSide }), 48);
+      m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(48 * 3), 3); m.count = 0; m.visible = false; m.frustumCulled = false; m.castShadow = true;
+      this.world.add(m); meshes[k] = m;
+    }
+    return { meshes, list: [], o: new THREE.Object3D(), c: new THREE.Color() };
+  }
+  spawnChunks(D, x, y, floor, face, boss) {
+    const C = this.chunks || (this.chunks = this.makeChunks());
+    const GEO = { shovel: 'shovel', sword: 'sword', bone: 'stick', hat: 'cone', horn: 'cone', tuft: 'cone', crown: 'ring', skull: 'ball', helm: 'ball', drop: 'ball', clod: 'rock', rock: 'rock', rag: 'flat', feather: 'flat', scale: 'flat', wing: 'flat', mask: 'flat', gem: 'gem', plate: 'slab' };
+    for (const [shape, n, col] of D) for (let i = 0; i < n && C.list.length < 160; i++) {
+      const big = shape === 'shovel' || shape === 'hat' || shape === 'sword' || shape === 'crown', head = shape === 'skull' || shape === 'helm' || shape === 'mask';
+      const s = big ? 0.55 : head ? 0.34 : shape === 'feather' ? 0.24 : shape === 'drop' ? 0.1 : 0.18 + Math.random() * 0.1;
+      const f = boss ? 0 : -(face || 1);
+      C.list.push({ geo: GEO[shape] || 'rock', shape, col, x: x + (Math.random() - 0.5) * (boss ? 1.2 : 0.6), y: y + (Math.random() - 0.3) * (boss ? 1.2 : 0.8), z: (Math.random() - 0.5) * 0.8,
+        vx: f * 1.5 + (Math.random() - 0.5) * (big ? 3 : boss ? 6 : 4), vy: boss ? (big ? 6 : 3) + Math.random() * 4 : shape === 'drop' ? 5 + Math.random() * 3 : 3 + Math.random() * 4, vz: (Math.random() - 0.5) * 2,
+        rx: Math.random() * 6, ry: Math.random() * 6, rz: Math.random() * 6, vr: (Math.random() - 0.5) * (big ? 8 : 14), t: 0,
+        life: big ? 2.6 : shape === 'feather' ? 2.2 : shape === 'drop' ? 0.7 : 1.4 + Math.random() * 0.5, s: s * (shape === 'shovel' || shape === 'sword' ? 2 : 1), floor, bounce: 0, float: shape === 'feather' || shape === 'hat' });
+    }
+  }
+  updateChunks(dt) {
+    const C = this.chunks; if (!C) return;
+    const cnt = {};
+    for (const q of C.list) {
+      q.t += dt;
+      if (q.float && q.vy < 0) { q.vy = Math.max(q.vy - 3 * dt, -1.2); q.vx += Math.sin(q.t * 5 + q.rx) * 6 * dt; q.vx *= 1 - 2 * dt; } // 羽と帽子はひらひら
+      else q.vy -= 18 * dt;
+      q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt;
+      q.rz += q.vr * dt; q.rx += q.vr * 0.4 * dt;
+      if (q.y < q.floor + q.s * 0.25 && q.vy < 0) { q.y = q.floor + q.s * 0.25; if (q.bounce < 3 && q.vy < -1.5) { q.vy = -q.vy * 0.42; q.vx *= 0.7; q.vr *= 0.6; q.bounce++; } else { q.vy = 0; q.vx *= 1 - 6 * dt; q.vr = q.vx * -3; q.vz = 0; } }
+    }
+    C.list = C.list.filter((q) => q.t < q.life);
+    for (const q of C.list) {
+      const m = C.meshes[q.geo], i = cnt[q.geo] = (cnt[q.geo] || 0); if (i >= 48) continue; cnt[q.geo]++;
+      const fade = Math.min(1, (q.life - q.t) / 0.3);
+      C.o.position.set(q.x, q.y, q.z); C.o.rotation.set(q.rx, q.ry, q.rz); C.o.scale.setScalar(q.s * fade); C.o.updateMatrix();
+      m.setMatrixAt(i, C.o.matrix); m.setColorAt(i, C.c.set(q.col));
+    }
+    for (const [k, m] of Object.entries(C.meshes)) { m.count = cnt[k] || 0; m.visible = m.count > 0; if (m.count) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } }
+  }
   onEvents(evs, g) {
     const add = (x, y, n, c, sp, grav) => { for (let i = 0; i < n && this.parts.list.length < this.parts.N; i++) { const a = Math.random() * TAU, v = sp * (0.3 + Math.random() * 0.7); this.parts.list.push({ x, y, z: (Math.random() - 0.5) * 0.8, vx: Math.cos(a) * v, vy: Math.sin(a) * v + grav * 0.15, vz: (Math.random() - 0.5) * 2, t: 0, life: 0.5 + Math.random() * 0.5, c: new THREE.Color(c[i % c.length]), grav }); } };
     for (const e of evs) {
-      if (e.type === 'enemyDie') add(e.x, e.y, 24, ['#d8d0ff', '#ffe9a0', '#a090c0'], 5, 2);
+      if (e.type === 'enemyDie') { add(e.x, e.y, 14, ['#d8d0ff', '#ffe9a0', '#a090c0'], 5, 2); const D = ENEMY_DROPS[e.kind]; if (D) this.spawnChunks(D, e.x, e.y, e.foot ?? e.y - 0.8, e.face, false); } // 種類ごとの残骸
       else if (e.type === 'enemyHit' || e.type === 'bossHit') { const f = hitFx(e.weapon); add(e.x ?? g.boss.x, e.y ?? g.boss.y + 1, f.n + 2 + (f.extra || 0), f.cols, f.sp, f.rise ? -3 : 6); }
       else if (e.type === 'armorBreak') add(e.x, e.y, 30, ['#eef4ff', '#9fb2c8'], 8, 18);
-      else if (e.type === 'bossDie') add(e.x, e.y, 120, ['#fff6d0', '#ff9a40', '#ff4020'], 10, 3);
+      else if (e.type === 'bossDie') { add(e.x, e.y, 70, ['#fff6d0', '#ff9a40', '#ff4020'], 10, 3); const D = BOSS_DROPS[e.boss]; if (D) { let floor = Math.floor(e.y); while (floor > 0 && !tileAt(g.def, e.x, floor - 0.5)) floor--; this.spawnChunks(D, e.x, e.y, floor, 1, true); } } // ボスの持ち物が跳ねて転がる
       else if (e.type === 'ghoulEmerge') add(e.x, e.y + 0.1, 14, ['#8a6a48', '#6a5238'], 4, 18);
       else if (e.type === 'splash') add(e.x, e.y, 20, ['#cfefff', '#7ac8ff'], 6, 18);
       else if (e.type === 'burn' || e.type === 'jet') add(e.x + 0.5, e.y + 0.3, 10, ['#ffcf6a', '#ff6a20'], 3, -2);

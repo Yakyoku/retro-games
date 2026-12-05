@@ -201,6 +201,17 @@ export function bossDeath(type, deadT, time = 0) {
   return X;
 }
 // ボスのやられで落とす持ち物（2D の破片）: [形, 数, 色]
+// 雑魚のやられ方の残骸 [形, 数, 色]（2D・3D 共通）: 骨がばらばらに崩れる・兜が転がる・仮面が落ちる・石が割れる・鎧の板が飛ぶ・沼の飛沫・毛の房・翼の切れ端
+export const ENEMY_DROPS = {
+  skeleton: [['skull', 1, '#ece4cc'], ['bone', 5, '#e2d8bc'], ['helm', 1, '#8a949e']],
+  ghoul: [['rag', 4, '#3d2f3a'], ['clod', 6, '#5a4632'], ['bone', 1, '#cfc6a8']],
+  imp: [['wing', 2, '#4a1a3e'], ['horn', 2, '#f0dcb0']],
+  beast: [['tuft', 6, '#3a2c34'], ['horn', 2, '#f4ecd6']],
+  caster: [['mask', 1, '#e8dcc0'], ['rag', 5, '#5a3590'], ['gem', 1, '#d8a0ff']],
+  hopper: [['drop', 10, '#8ad06a'], ['drop', 6, '#d8f0a0']],
+  brute: [['plate', 4, '#8a949e'], ['helm', 1, '#6c7680'], ['clod', 4, '#5a4a4a']],
+  turret: [['rock', 9, '#8d8a96'], ['rock', 5, '#4c4a56'], ['gem', 2, '#ffb040']],
+};
 export const BOSS_DROPS = {
   gravekeeper: [['shovel', 1, '#8a7a66'], ['clod', 8, '#5a4632'], ['skull', 1, '#ece4cc']],
   witch: [['hat', 1, '#3a2456'], ['rag', 5, '#5a3590'], ['gem', 2, '#d8a0ff']],

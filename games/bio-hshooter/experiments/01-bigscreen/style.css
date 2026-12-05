@@ -135,3 +135,12 @@ body.tall #touch .t-pause { top: calc(env(safe-area-inset-top, 0px) + 16px); }
 .chain.hot { color: #fff3b0; text-shadow: 0 0 12px rgba(255,220,120,.9); }
 .chain.pop { animation: chainPop .28s cubic-bezier(.2,1.6,.4,1); }
 @keyframes chainPop { 0% { transform: scale(1.5); } 100% { transform: scale(1); } }
+
+/* 自走 66: 横長の画面では、黒帯の中の残機と装備を縦に積んで大きく（盤面の外なので弾を隠さない）。
+   残機の機影は 1.35 倍で折り返し、SPEED は次の行へ。装備は SEED と SPORELET を 2 行に */
+body.wide:not(.touching) #hud .bottom { align-items: flex-end; }
+body.wide:not(.touching) #lives { flex-wrap: wrap; row-gap: calc(var(--u) * .8); max-width: calc(var(--band) - var(--u) * 4); min-width: 0; }
+body.wide:not(.touching) #lives i { width: calc(var(--u) * 3.8); height: calc(var(--u) * 1.55); }
+body.wide:not(.touching) #lives .spd { flex-basis: 100%; margin-left: 0; font-size: .95em; }
+body.wide:not(.touching) #equip { max-width: calc(var(--band) - var(--u) * 4); min-width: 0; font-size: .86em; line-height: 1.7; }
+body.wide:not(.touching) #equip .sep { display: block; height: 0; overflow: hidden; }

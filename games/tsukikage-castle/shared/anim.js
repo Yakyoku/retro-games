@@ -200,6 +200,35 @@ export function bossDeath(type, deadT, time = 0) {
   X.alpha = Math.max(0, Math.min(1, X.alpha));
   return X;
 }
+// ボスの登場の見せ場（t = 登場からの秒、0〜INTRO_T。2D・3D 共通。clip は足元より下を隠す＝地面・水面から出てくる）
+export const INTRO_T = 1.8;
+export function bossIntro(type, t) {
+  const e = (k) => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); }, X = { dx: 0, dy: 0, rot: 0, sx: 1, sy: 1, alpha: 1, clip: false, fx: null, fk: 0, fy: 0 };
+  if (!(t >= 0) || t >= INTRO_T) return X;
+  t = Math.max(0, t - 0.4) * INTRO_T / (INTRO_T - 0.4); // 最初の 0.4 秒はカメラがボスの間へ寄る間なので「出る前」の姿で待つ
+  if (type === 'gravekeeper') { // 墓土を割って這い上がり、肩を震わせる
+    const k = e(t / 1.1); X.dy = -2.3 * (1 - k); X.clip = true; X.rot = Math.sin(t * 22) * 0.06 * (1 - k); X.sy = 1 + 0.08 * Math.sin(Math.max(0, t - 1.1) * 14) * Math.max(0, 1 - (t - 1.1) * 2.5) * (t > 1.1);
+    X.fx = 'dirt'; X.fk = Math.max(0, 1 - Math.abs(t - 0.5) / 0.7);
+  } else if (type === 'witch') { // 夜空から弧を描いて急降下し、くるりと止まる
+    const k = e(t / 1.2), r = 1 - k; X.dx = -7 * r; X.dy = 5 * r * r; X.rot = -0.5 * r + Math.sin(t * 9) * 0.05 * r; X.alpha = Math.min(1, t / 0.3);
+    X.fx = 'trail'; X.fk = r;
+  } else if (type === 'riverbeast') { // 水面を割って高く跳ね、しぶきを上げて水へ戻る（ふだんは水の中にいるので跳ねて姿を見せる）
+    const k = Math.min(1, t / 1.6); X.dy = 6.8 * Math.sin(Math.PI * k) ** 0.8; X.fy = 3; X.rot = (k - 0.5) * 0.9; X.sy = 1 + 0.15 * Math.cos(Math.PI * k); X.sx = 1 / X.sy;
+    X.fx = 'splash'; X.fk = Math.max(0, 1 - Math.min(t, Math.abs(t - 1.6)) / 0.45);
+  } else if (type === 'warden') { // 天井から落ちてきて着地でつぶれ、羽根を広げる
+    const k = Math.min(1, t / 0.75); X.dy = 7 * (1 - k * k);
+    if (t > 0.75) { const a = t - 0.75, sq = Math.exp(-a * 6) * Math.cos(a * 18); X.sy = 1 - 0.3 * sq; X.sx = 1 + 0.2 * sq; }
+    X.fx = 'dust'; X.fk = t > 0.75 ? Math.max(0, 1 - (t - 0.75) / 0.7) : 0;
+  } else if (type === 'flameknight') { // 片膝から立ち上がり、剣に火が走る
+    const k = e((t - 0.3) / 0.9); X.sy = 0.7 + 0.3 * k; X.rot = -0.3 * (1 - k); X.alpha = Math.min(1, 0.4 + t);
+    X.fx = 'ignite'; X.fk = e((t - 0.6) / 0.6) * (1 - Math.max(0, (t - 1.5) / 0.3));
+  } else if (type === 'lord') { // 闇の渦から細い影が広がって実体になる
+    const k = e(t / 1.3); X.sx = 0.08 + 0.92 * k; X.sy = 1 + 0.35 * (1 - k); X.dy = 0.6 * (1 - k); X.alpha = Math.min(1, t / 0.9) * (0.75 + 0.25 * Math.sin(t * 40) * (1 - k) + 0.25 * k);
+    X.fx = 'vortex'; X.fk = 1 - e((t - 1.0) / 0.8);
+  }
+  X.alpha = Math.max(0, Math.min(1, X.alpha));
+  return X;
+}
 // ボスのやられで落とす持ち物（2D の破片）: [形, 数, 色]
 // 雑魚のやられ方の残骸 [形, 数, 色]（2D・3D 共通）: 骨がばらばらに崩れる・兜が転がる・仮面が落ちる・石が割れる・鎧の板が飛ぶ・沼の飛沫・毛の房・翼の切れ端
 export const ENEMY_DROPS = {

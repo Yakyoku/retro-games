@@ -3,7 +3,7 @@
 // 座標: 1u = 1 タイル。足元が原点、+x が向いている方向、+y 上、+z 手前（カメラ側）。
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { knightPose, BONES, enemyAnim, ANTIC, bossDeath } from '../shared/anim.js';
+import { knightPose, BONES, enemyAnim, ANTIC, bossDeath, bossIntro } from '../shared/anim.js';
 
 const V = (x, y) => new THREE.Vector2(x, y);
 const TAU = Math.PI * 2;
@@ -840,7 +840,7 @@ export function poseBoss(g, b, time) {
       break;
     }
     case 'riverbeast': {
-      g.visible = st !== 'submerged' && st !== 'ripple' && st !== 'geyserWind';
+      g.visible = b.introT > 0 || (st !== 'submerged' && st !== 'ripple' && st !== 'geyserWind');
       const open = st === 'onLand' && t > 0.75 && t < 1.3 ? 1 : 0;
       q.jaw.rotation.z = -open * 0.5; q.body.rotation.z = st === 'leap' ? Math.atan2(b.vy, Math.abs(b.vx) + 1) * 0.5 : 0;
       break;
@@ -874,6 +874,7 @@ export function poseBoss(g, b, time) {
       break;
     }
   }
+  if (b.introT >= 0) { const I = bossIntro(b.type, b.introT); if (I.alpha < 1 || I.dx || I.dy || I.rot || I.sx !== 1 || I.sy !== 1) { g.scale.set(g.scale.x * I.sx, g.scale.y * I.sy, g.scale.z * I.sx); g.position.x += I.dx * (b.face || -1); g.position.y += I.dy; g.rotation.z = -I.rot * (b.face || -1); g.visible = g.visible && I.alpha > 0.15; } } // 登場の見せ場（2D と同じ表。地面・水面からの出現は地形の奥行きで隠れる）
   if (st === 'dying') { const X = bossDeath(b.type, b.deadT, time), f = 0.55 + 0.45 * X.alpha; g.scale.set(g.scale.x * X.sx * f, g.scale.y * X.sy * f, g.scale.z * X.sx * f); g.position.x += X.dx; g.position.y += X.dy; g.rotation.z = X.rot; g.visible = g.visible && X.alpha > 0.04; } // ボスごとのやられ方（2D と同じ表）
   setFlash(g, b.hitT > 0 ? (b.hitT / 0.1) * 0.7 : 0);
 }

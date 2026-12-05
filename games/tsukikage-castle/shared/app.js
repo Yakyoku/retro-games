@@ -198,6 +198,8 @@ export class GameApp {
       if (e.type === 'armorGet') this.notice = { msg: '鎧をまとった', t: 2.2, col: '#bcd8ff' };
       if (e.type === 'treasure') this.notice = { msg: '宝を見つけた　200 点', t: 2.0 };
       if (e.type === 'checkpoint') this.notice = { msg: '中間地点', t: 1.6, col: '#d8d0ff' };
+      if (e.type === 'ambush') this.notice = { msg: '待ち伏せだ！　囲みを破れ', t: 1.8, col: '#d8a0ff' };
+      if (e.type === 'ambushClear') this.notice = { msg: '囲みを破った　1000 点', t: 2.0, col: '#ffd860' };
       if (e.type === 'armorBreak') this.notice = { msg: '鎧が砕けた！', t: 1.6, col: '#ff8a6a' };
       if (e.type === 'gameOver') { this.recordHi(); this.openGameOver(); }
       if (e.type === 'ending') { this.recordHi(); this.save.clears[this.diff]++; this.persist(); this.openEnding(); }

@@ -17,12 +17,13 @@ export class SpriteBatch {
     g.instanceCount = 0;
     this.mat = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending, toneMapped: false,
+      uniforms: { uUnder: { value: new THREE.Color(0, 0, 0) } }, // 形 5 の煙の下側を照らす毒の光（面の下からの照明の色×強さ。atmosphere が毎フレーム入れる）
       vertexShader: `attribute vec3 iPos; attribute vec3 iSz; attribute vec4 iCol; attribute float iShp;
         varying vec2 vUv; varying vec4 vCol; varying float vShp;
         void main() { vUv = position.xy * 2.0; vCol = iCol; vShp = iShp;
           float c = cos(iSz.z), s = sin(iSz.z); vec2 p = position.xy * iSz.xy; p = vec2(p.x * c - p.y * s, p.x * s + p.y * c);
           gl_Position = projectionMatrix * modelViewMatrix * vec4(iPos + vec3(p, 0.0), 1.0); }`,
-      fragmentShader: `varying vec2 vUv; varying vec4 vCol; varying float vShp;
+      fragmentShader: `uniform vec3 uUnder; varying vec2 vUv; varying vec4 vCol; varying float vShp;
         void main() { float d = length(vUv); float a; vec3 c = vCol.rgb;
           if (vShp < 0.5) { a = smoothstep(1.0, 0.0, d); a = a * a; float core = smoothstep(0.42, 0.12, d); c = mix(c, vec3(1.0) * max(1.4, dot(c, vec3(0.4))), core); a = max(a, core); }
           else if (vShp < 1.5) { float y = abs(vUv.y), x = abs(vUv.x); a = smoothstep(1.0, 0.0, y) * smoothstep(1.0, 0.82, x); a *= a; float core = smoothstep(0.35, 0.05, y) * smoothstep(1.0, 0.85, x); c = mix(c, vec3(1.6), core); a = max(a, core); }
@@ -33,7 +34,8 @@ export class SpriteBatch {
             a = smoothstep(lobe, lobe * 0.55, d);
             float lit = clamp(0.45 + 0.75 * vUv.y - 0.15 * vUv.x, 0.0, 1.0);
             float rim = smoothstep(0.45, 0.85, d / lobe) * max(0.0, dot(normalize(vUv + 1e-4), vec2(-0.35, 0.94)));
-            c = vCol.rgb * (0.18 + 1.25 * lit) + vec3(0.55, 0.42, 0.3) * rim * 0.35; a *= 0.92; }
+            float under = smoothstep(0.35, 0.9, d / lobe) * max(0.0, dot(normalize(vUv + 1e-4), vec2(0.15, -0.99))); /* 自走 65: 下のふちだけ毒の照り返し */
+            c = vCol.rgb * (0.18 + 1.25 * lit) + vec3(0.55, 0.42, 0.3) * rim * 0.35 + uUnder * under * (1.0 - 0.5 * lit); a *= 0.92; }
           else { a = smoothstep(1.0, 0.0, d); a = a * a * 0.6; }
           if (a < 0.003) discard; gl_FragColor = vec4(c * a * vCol.a, a * vCol.a); }`,
     });

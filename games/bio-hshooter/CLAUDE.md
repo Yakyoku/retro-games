@@ -432,6 +432,7 @@ games/bio-hshooter/
 - 2026-12-06 00:31 自走 83 回目（キャラクター 9 のまま）: materials.js の折れ目の光 curv = |fwidth(法線)| / |fwidth(視点座標)| は視点座標が VR では m なので約 18 倍（1/S）になり、曲面全体が光っていた → U.unit（World が unit を設定）で fwidth(視点座標)/uUnit。VR の点光源（距離 4.5・減衰 2）は IWER で点灯・消灯を撮り比べ、自機付近の差はわずかなので据え置き
 - 2026-12-06 00:40 自走 84 回目（端末対応 9 のまま）: vesper の 18 節の帯（M.steel）と棘（M.bone）を InstancedMesh 2 つに（行列は毎フレーム setMatrixAt、frustumCulled=false）。addOutline は InstancedMesh なら同じ instanceMatrix を共有する InstancedMesh の輪郭線を作り、outlineMat の頂点シェーダーに USE_INSTANCING の instanceMatrix。部品 87→19（scratchpad stat.mjs）。ギャラリーで見た目が同じことを確認（fl.mjs）。VR 縮尺の残り（霧 1.9〜9m は大画面 40〜175u の換算とほぼ同じ、リボン・速度線は u のまま）は問題なし
 - 2026-12-06 00:45 自走 85 回目（端末対応 9 のまま）: coilworm の節の帯を InstancedMesh 1 つに、SplineBody に置き換わって visible=false のまま毎フレーム setLink していた linkMesh を削除。部品 46→12（stat.mjs）、ギャラリーで確認（fl.mjs）
+- 2026-12-06 00:56 自走 86 回目（端末対応 9 のまま、測定のみ）: scratchpad load2.mjs quest で Quest の描画回数/三角形: S1 141/124k・S2 99/119k・S3 139/60k・S4 135/128k・1 面ボス 106/116k（自走 53 の S1 158・S2 129・S3 131・S4 173 から。自機の統合・節のインスタンス化の効果）
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

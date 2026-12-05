@@ -267,7 +267,7 @@ export class BuildingView {
     // 「安全区画」の旗
     const flag = makeTextTexture((ctx, w, h) => { ctx.fillStyle = '#2fbf71'; ctx.fillRect(0, 0, w, h); ctx.fillStyle = '#fff'; ctx.font = `900 ${h * 0.42}px "Hiragino Sans","Noto Sans JP",sans-serif`; ctx.textAlign = 'center'; ctx.fillText('ひとやすみ', w / 2, h * 0.62); }, 256, 96).tex;
     const fp = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.3), new THREE.MeshStandardMaterial({ map: flag, roughness: 0.8, side: THREE.DoubleSide }));
-    fp.position.set(l.x, l.y + 0.72, 0.9); g.add(fp);
+    fp.position.set(l.x, l.y - 0.2, 0.92); g.add(fp); /* 旗は床の下に下げる（手すりの高さにあると、休んでいる主人公の体と手を隠してしまう） */
     return g;
   }
   makeRoof(b, envMap, th) {

@@ -28,6 +28,7 @@ const only = opt('--only', '') ? new Set(opt('--only', '').split(',')) : null;
 const write = !args.includes('--no-write');
 const wantOgg = write && !args.includes('--no-ogg');
 const retro = args.includes('--retro');
+const PART = opt('--part', 'lead');
 const FFMPEG = ['/usr/bin/ffmpeg', 'ffmpeg'].find((p) => { try { execFileSync(p, ['-version'], { stdio: 'ignore' }); return true; } catch { return false; } });
 const f = (v, n = 2) => (Number.isFinite(v) ? v.toFixed(n) : String(v));
 const TARGET_LUFS = -15;       // 曲の目標（bgm 音量 100% のとき）。全曲 ±1.5 LU 以内にそろえる
@@ -68,7 +69,7 @@ function musical(id, comp) {
           mn = Math.min(mn, m); mx = Math.max(mx, m);
           const pc = (((m - h.k - key.root) % 12) + 12) % 12;
           all += e.len; if (scale.includes(pc)) inKey += e.len;
-          if (t.name === 'lead' && (tick % 48 === 0 || e.len >= 36)) {
+          if (t.name === PART && (tick % 48 === 0 || e.len >= 36)) {   // 和音との関係を見る声部（既定は旋律。--part ctr で対旋律）
             const rel = (((m - h.k - h.c.root) % 12) + 12) % 12;
             const tones = h.c.ints.map((i) => i % 12);
             strong++;

@@ -383,9 +383,10 @@ song({
     sections: [
       { bars: ['Gm', 'Gm', 'Gm', 'Gm'], sweep: true, arp: 'mech16', bass: ['hold', 'hold', 'mech', 'mech'], dr: ['hat', 'kick4', 'mech', 'roll2'], layers: false },
       sec(0, 8, { dr: 'mech', fill: 'fillA' }),
-      sec(8, 16, { dr: 'blast', fill: 'fillB' }),
+      // 2 番目と 4 番目の節は手書きの対旋律（白玉の和音から、旋律と反対に動く線へ）
+      sec(8, 16, { dr: 'blast', fill: 'fillB', ctr: ['g2 e-4 f4', 'g4 a-4 g4 f4', 'd2 g4 a4', 'g2. f4', 'e-2 c4 e-4', 'f2 d4 f4', 'g4 e-4 g4 >c4<', 'a2 f+2'] }),
       sec(16, 24, { dr: 'mech', fill: 'fillA' }),
-      sec(24, 32, { dr: 'blast', fill: 'fillC', riser: true }),
+      sec(24, 32, { dr: 'blast', fill: 'fillC', riser: true, ctr: ['b-2 g2', 'a2 >c2<', '>d4 c4< b-4 a4', 'g2 b-2', 'b-4 >c4 d4 e-4<', '>f2 e-4 d4<', '>d2< a4 f+4', 'd4 f+4 a4 >c4<'] }),
       // ブレイク（新規）: 機械が息をつく 8 小節。半分の速さの打楽器から 16 分の連打へ
       { bars: ['Eb', 'F', 'Gm', 'Gm', 'Eb', 'F', 'D', 'D'], crash: true, sweep: true, leadPatch: 'ssaw', leadVol: 13,
         lead: ['g4 b-4 >e-4 d4<', 'a4 >c4 f4 e-4<', '>d2. c8< b-8', 'g2. r4', 'b-4 >e-4 g4 f4<', '>c4 f4 a4 g4<', '>f+2 d2<', '>d4< a4 f+4 d4'],
@@ -410,6 +411,7 @@ song({
       // 戻りのリフ（新規）: 全員で同じ刻み
       { bars: ['C#m', 'C#m', 'A', 'G#7'], crash: true,
         lead: ['c+8 c+ c+ e8 c+ c+ g+8 c+ c+ f+8 e8', 'c+8 c+ c+ e8 c+ c+ a8 g+ f+ e8 d+8', 'a8 a a >c+8< a a >e8 d+ c+ <b8 a8', 'g+8 g+ g+ b+8 g+ g+ >d+8 f+8 g+4<'],
+        ctr: ['g+2 e2', 'g+4 a4 b4 g+4', 'a2 >c+4 e4<', 'b+2 g+2'],   // 手書きの対旋律（刻みの上で長い音が動く）
         arp: 'stab', arpPatch: 'stab', bass: 'gallop', dr: ['gallop', 'gallop', 'gallop', 'roll2'], riser: true },
     ],
   });

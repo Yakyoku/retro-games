@@ -91,7 +91,7 @@ const input = new Input(touch);
 const audio = new GameAudio();
 audio.setVolume({ master: opts.master / 10, music: opts.music / 10, sfx: opts.sfx / 10 });
 let hi = LS.get('hi', 50000);
-let screen = 'boot', game = null, demo = null, acc = 0, menuIdx = 0, contT = 0, endingT = 0, bannerT = 0;
+let stopT = 0, screen = 'boot', game = null, demo = null, acc = 0, menuIdx = 0, contT = 0, endingT = 0, bannerT = 0;
 function newDemo() { const d = createGame({ stage: Math.floor(Math.random() * STAGES.length), seed: Date.now() & 0xffff }); d.spawnIdx = d.stage.spawns.length; d.player.alive = false; d.player.x = -50; d.scrollSpeed *= 1.4; d.events.length = 0; return d; }
 demo = newDemo();
 
@@ -223,6 +223,7 @@ function onEvents(s) {
     else if (e.t === 'complete') { endingT = 0; $('roll').textContent = ENDING_TEXT(s); setScreen('ending'); }
     else if (e.t === 'extend') banner('EXTEND', '', 1.5);
     else if (e.t === 'sfx' && e.id === 'death' && touch.visible) touch.vibrate(120);
+    else if (e.t === 'hitstop') stopT = Math.max(stopT, e.sec); // 大型の敵を倒した瞬間のごく短い停止
     else if (e.t === 'sfx' && e.id === 'burst') hints.burst();
   }
   ev.length = 0;
@@ -276,7 +277,7 @@ function frame(now) {
   } else if (screen === 'play') {
     if (inp.pressed.pause) { setScreen('pause'); menuIdx = 0; buildPause(); audio.sfx('pause'); }
     else {
-      acc += dt * (game.mode === 'bossdown' && game.timer < 50 ? 0.3 : 1); // ボス撃破の瞬間は 0.3 倍速（ゲームの中身は同じ、見せ方だけ）
+      if (stopT > 0) stopT -= dt; else acc += dt * (game.mode === 'bossdown' && game.timer < 50 ? 0.3 : 1); // ボス撃破の瞬間は 0.3 倍速（ゲームの中身は同じ、見せ方だけ）
       let n = 0;
       while (acc >= DT && n++ < 8) { step(game, inp); acc -= DT; onEvents(game); }
       if (acc > DT * 8) acc = 0;

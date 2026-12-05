@@ -173,5 +173,7 @@ export class Hazards {
     this.items = this.items.filter((it) => Math.hypot(it.x - x, it.y - y) > 9);
     this.birds = this.birds.filter((bd) => Math.abs(bd.y - y) > 4);
     this.dropT = Math.max(this.dropT, 3); this.birdT = Math.max(this.birdT, 4);
+    /* 落ちて戻ったら「進んでいない」の計りも最初から（残すと、元の高さに戻るまで障害がずっと 0.45 倍速のままになる） */
+    this.topY = y; this.stallT = 0;
   }
 }

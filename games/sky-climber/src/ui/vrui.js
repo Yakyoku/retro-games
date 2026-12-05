@@ -19,7 +19,15 @@ export class VRPanel {
     if (spec.title) { c.fillStyle = '#ffffff'; c.font = `900 56px ${FONT}`; c.textAlign = 'center'; c.fillText(spec.title, W / 2, y); y += 54; }
     if (spec.sub) { c.fillStyle = '#9fd4ff'; c.font = `700 30px ${FONT}`; c.textAlign = 'center'; c.fillText(spec.sub, W / 2, y); y += 46; }
     c.textAlign = 'left';
-    for (const line of spec.lines || []) { if (line.parts) { /* 1 行の中で色を変える（星の並びなど） */ let x = 60; const sz = line.size || 30; for (const pt of line.parts) { c.font = `${pt.bold ? 800 : 500} ${sz}px ${FONT}`; c.fillStyle = pt.color || '#dfe9f3'; c.fillText(pt.text, x, y); x += c.measureText(pt.text).width + sz * 0.9; } y += sz * 1.35; continue; } c.fillStyle = line.color || '#dfe9f3'; c.font = `${line.bold ? 800 : 500} ${line.size || 30}px ${FONT}`; wrap(c, line.text, 60, y, W - 120, (line.size || 30) * 1.35).forEach((l, i, a) => { c.fillText(l, 60, y); y += (line.size || 30) * 1.35; }); }
+    /* 行が多くてボタンの下にもぐるときは、省いてよい行（opt。区間タイムの一覧など）を後ろから外して収める */
+    let lines = spec.lines || [];
+    if ((spec.buttons || []).length && lines.some((l) => l.opt)) {
+      const cols0 = spec.cols || 1, limit = H - Math.ceil(spec.buttons.length / cols0) * ((spec.bh || 78) + 16) - (spec.footer ? 50 : 14) - 12;
+      const hOf = (l) => { const sz = l.size || 30; if (l.parts) return sz * 1.35; c.font = `${l.bold ? 800 : 500} ${sz}px ${FONT}`; return wrap(c, l.text, 60, 0, W - 120, sz * 1.35).length * sz * 1.35; };
+      lines = lines.slice(); let total = lines.reduce((t, l) => t + hOf(l), 0);
+      for (let i = lines.length - 1; i >= 0 && y + total > limit; i--) if (lines[i].opt) { total -= hOf(lines[i]); lines.splice(i, 1); }
+    }
+    for (const line of lines) { if (line.parts) { /* 1 行の中で色を変える（星の並びなど） */ let x = 60; const sz = line.size || 30; for (const pt of line.parts) { c.font = `${pt.bold ? 800 : 500} ${sz}px ${FONT}`; c.fillStyle = pt.color || '#dfe9f3'; c.fillText(pt.text, x, y); x += c.measureText(pt.text).width + sz * 0.9; } y += sz * 1.35; continue; } c.fillStyle = line.color || '#dfe9f3'; c.font = `${line.bold ? 800 : 500} ${line.size || 30}px ${FONT}`; wrap(c, line.text, 60, y, W - 120, (line.size || 30) * 1.35).forEach((l, i, a) => { c.fillText(l, 60, y); y += (line.size || 30) * 1.35; }); }
     this.items = [];
     const btns = spec.buttons || [];
     if (btns.length) {

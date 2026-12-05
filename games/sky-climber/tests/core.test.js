@@ -227,3 +227,25 @@ test('クラシック: 先行入力（片方の手が伸びている最中に入
   assert.ok(grabs >= 32, `つかみ ${grabs} / 40`);
   assert.ok(noreach <= 8, `届かない ${noreach} 回`);
 });
+
+test('落ちて戻ったら、障害の「進んでいない」計りは最初から（元の高さに戻るまで遅いまま、にならない）', () => {
+  const g = new Game({ stageId: 'b3', difficulty: 'standard', seed: 7 });
+  g.hz.topY = 40; g.hz.stallT = 30;
+  g.respawn();
+  assert.equal(g.hz.stallT, 0);
+  assert.ok(g.hz.topY < 10, `topY ${g.hz.topY}`);
+});
+
+test('落下物は建物の端から 0.9m より内側に、カモメは胸より 1m 以上高く出る', () => {
+  for (const stageId of ['b3', 'b4']) {
+    const g = new Game({ stageId, difficulty: 'standard', seed: 11 }); g.run.lives = 99; const bot = classicBotFor(g);
+    for (let i = 0; i < 60 * 120 && g.state !== 'clear'; i++) {
+      g.step({ classic: bot() });
+      for (const e of g.hz.events) {
+        if (e.type === 'dropWarn') assert.ok(Math.abs(e.x) <= g.b.halfW - 0.9 + 1e-9, `${stageId} 落下物 x=${e.x}`);
+        if (e.type === 'birdWarn') assert.ok(e.y - g.climber.body.y >= 1.0 - 1e-9, `${stageId} カモメ ${e.y - g.climber.body.y}`);
+      }
+      g.takeEvents();
+    }
+  }
+});

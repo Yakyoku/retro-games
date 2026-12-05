@@ -37,7 +37,7 @@ export class TouchInput {
     };
     /* コマ落ちの間に「置いて・なぞって・離す」が終わってしまうと、poll が一度も読まないまま消えて入力が捨てられる。
        一度も読まれなかったなぞりは、離したときの向きを次の poll で 1 回ぶんだけ返す */
-    const up = (e) => { for (const s of ['L', 'R']) { const p = this.pads[s]; if (p && p.id === e.pointerId) { if (!p.read) this.ghost[s] = { nx: (p.x - p.x0) / R, ny: -(p.y - p.y0) / R }; this.pads[s] = null; this.show(s); } } };
+    const up = (e) => { for (const s of ['L', 'R']) { const p = this.pads[s]; if (p && p.id === e.pointerId) { if (!p.read && e.type === 'pointerup') this.ghost[s] = { nx: (p.x - p.x0) / R, ny: -(p.y - p.y0) / R }; this.pads[s] = null; this.show(s); } } };
     root.addEventListener('pointermove', move, opt); root.addEventListener('pointerup', up); root.addEventListener('pointercancel', up);
     // iOS Safari の拡大ジェスチャー・ダブルタップ拡大・ページのずれを止める
     for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, (e) => e.preventDefault(), opt);

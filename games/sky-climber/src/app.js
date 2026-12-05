@@ -47,7 +47,7 @@ class App {
     this.perf = { frames: [], long: 0, lastAdjust: 0, log: [] };
     this.calib = { seat: 0, headZ: 0, armScale: this.settings.reach };
     this.vrPanel = new VRPanel(0.9, 0.62); this.vrPanel.mesh.visible = false; this.world.camera.add(this.vrPanel.mesh); this.vrPanel.mesh.position.set(0, -0.05, -0.85);
-    this.hud = new WristHUD(); this.vrCoach = new VRPanel(0.6, 0.2, 960); this.vrCoach.mesh.visible = false; this.vrCoach.mesh.renderOrder = 14;
+    this.hud = new WristHUD(); this.vrCoach = new VRPanel(0.6, 0.2, 960); this.vrCoach.mesh.visible = false; this.vrCoach.mesh.renderOrder = 14; this.vrCoach.mesh.scale.setScalar(0.75);
     this.rayLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(), V(0, 0, -1)]), new THREE.LineBasicMaterial({ color: 0xffd34a, transparent: true, opacity: 0.8, depthTest: false }));
     this.rayLine.renderOrder = 30; this.rayLine.visible = false;
     this.fadeMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0, depthTest: false, depthWrite: false }));
@@ -254,7 +254,7 @@ class App {
   }
   nextBuilding() {
     if (this.practice || !this.run) return this.show('select');
-    if (this.run.done) return this.show('final');
+    if (this.run.done) { this.audio.music('allclear', { loop: false }); return this.show('final'); }
     this.beginGame(this.newGame(this.run.stageId, this.run));
   }
   toTop() {
@@ -290,7 +290,9 @@ class App {
       this.progress.cleared[g.def.id] = true;
       this.lastGoals = this.recordGoals(g);
       this.run.finishBuilding(g);
-      if (this.run.done) { this.progress.run = null; this.fillFinal(); this.store.submitBest(this.run.difficulty, this.run.control, this.run.score) && (this.newBest = true); this.store.saveProgress(this.progress); this.audio.music('allclear', { loop: false }); this.show('final'); }
+      /* 最後の棟でも、まずその棟の結果（星・バッジ・ごほうび・区間タイム）を見せてから「全棟制覇」へ進む。
+         以前は制覇の画面へ直行していて、4 棟目で取ったバッジや虹のハチマキが一度も表示されなかった。自己ベストの判定は表示を作る前に行う */
+      if (this.run.done) { this.progress.run = null; this.newBest = !!this.store.submitBest(this.run.difficulty, this.run.control, this.run.score); this.fillFinal(); this.store.saveProgress(this.progress); this.fillResult(g, false); $('#btn-next').textContent = '全棟制覇の結果へ ▶'; this.show('result'); }
       else { this.progress.run = { index: this.run.index, score: this.run.score, lives: this.run.lives, difficulty: this.run.difficulty, control: this.run.control }; this.store.saveProgress(this.progress); this.fillResult(g, false); this.show('result'); }
     }, 3600);
   }
@@ -344,7 +346,7 @@ class App {
       else if (cl.contains('goals') && !cl.contains('bdgs')) out.push({ size: 26, parts: [...li.querySelectorAll('span')].map((sp) => ({ text: sp.textContent, bold: sp.classList.contains('ok'), color: sp.classList.contains('ok') ? '#ffd34a' : '#93a3b6' })) });
       else if (cl.contains('goals')) for (const sp of li.querySelectorAll('span')) out.push({ text: sp.querySelector('i') ? sp.textContent.replace(sp.querySelector('i').textContent, '（' + sp.querySelector('i').textContent + '）') : sp.textContent, size: 27, bold: sp.classList.contains('ok') || sp.classList.contains('got'), color: sp.classList.contains('ok') ? '#ffd34a' : sp.classList.contains('got') ? '#7fe3ff' : sp.classList.contains('had') ? '#6fb6c9' : '#93a3b6' });
       else if (cl.contains('bandrow')) out.push({ text: li.textContent, size: 25, color: '#cfe0ff' });
-      else if (cl.contains('secs')) { out.push({ text: '区間（秒） ' + [...li.querySelectorAll('.sp')].map((sp) => sp.querySelector('em').textContent + ' ' + sp.querySelector('b').textContent).join(' ／ '), size: 23, color: '#9fb4d6' }); out.push({ text: '→ ' + (li.querySelector('.sec-aim')?.textContent || ''), size: 26, bold: true, color: '#ffe9a8' }); }
+      else if (cl.contains('secs')) { out.push({ text: '区間（秒） ' + [...li.querySelectorAll('.sp')].map((sp) => sp.querySelector('em').textContent + ' ' + sp.querySelector('b').textContent).join(' ／ '), size: 23, color: '#9fb4d6' , opt: true }); out.push({ text: '→ ' + (li.querySelector('.sec-aim')?.textContent || ''), size: 26, bold: true, color: '#ffe9a8' }); }
       else if (cl.contains('nums')) for (const sp of li.querySelectorAll('span')) plain.push(sp.textContent.trim());
       else plain.push(li.textContent.trim()); }
     const head = []; if (plain.length >= 4) { head.push({ text: plain.slice(0, 3).join(' ・ '), size: 29, bold: true, color: '#ffffff' }); head.push({ text: plain[3], size: 29, bold: true, color: '#ffffff' }); plain.splice(0, 4); }
@@ -692,9 +694,11 @@ class App {
       if (headW) this.hud.mesh.lookAt(headW);
       this.hud.draw({ height: Math.max(0, Math.floor(g.climber.body.y - 1.45)), score: g.run.score, lives: this.practice ? 9 : g.run.lives, combo: g.combo, label: g.def.ja });
     }
-    /* 練習の案内の板: 頭の右ななめ前にゆっくりついてくる（左手の甲の表示と重ならない側）（頭に固定しないので、視界をふさがず酔いにくい） */
+    /* 練習の案内の板: 頭の右側に、壁の少し手前（壁から 0.2m）でゆっくりついてくる（左手の甲の表示と重ならない側。頭に固定しないので酔いにくい）。
+       以前は頭の 0.72m 前に置いていたが、壁までは 0.4m ほどしか無く、板が「壁より奥の距離なのに壁の手前に描かれる」状態になっていた（両目の距離感と前後関係が食い違い、目が疲れる）。
+       壁より手前に収め、近くなるぶん小さくした */
     const cm = this.vrCoach.mesh; cm.visible = !!(this.coach && this.screen === 'play' && headW && !this.vrMenuActive());
-    if (cm.visible) { const tx = headW.x + 0.5, ty = headW.y - 0.2, tz = headW.z - 0.72; if (!this.vrCoachOn) cm.position.set(tx, ty, tz); else { const k = 1 - Math.exp(-dt * 2.2); cm.position.x += (tx - cm.position.x) * k; cm.position.y += (ty - cm.position.y) * k; cm.position.z += (tz - cm.position.z) * k; } cm.lookAt(headW); }
+    if (cm.visible) { const tx = headW.x + 0.42, ty = headW.y - 0.12, tz = Math.max(0.2, headW.z - 0.72); if (!this.vrCoachOn) cm.position.set(tx, ty, tz); else { const k = 1 - Math.exp(-dt * 2.2); cm.position.x += (tx - cm.position.x) * k; cm.position.y += (ty - cm.position.y) * k; cm.position.z += (tz - cm.position.z) * k; } cm.lookAt(headW); }
     this.vrCoachOn = cm.visible;
     // VR 内メニュー: 光線とトリガー
     const menu = this.vrMenuActive();
@@ -765,7 +769,7 @@ class App {
       const small = v !== 'seat' && hy > 0.7 && hy < 1.4;
       this.calib.seat = v === 'seat' || small ? Math.max(0, standEye - hy) : 0;
       this.calib.headZ = xi.head ? xi.head.z : 0;
-      let grew = 0; if (small) { const auto = Math.min(1.4, Math.round((standEye / hy) * 20) / 20); if (auto > s.reach) { s.reach = auto; grew = auto; if (this.game) this.game.reachMul = auto; } }
+      let grew = 0; if (small) { const auto = Math.min(1.4, Math.round((standEye / hy) * 20) / 20); if (auto > s.reach) { s.reach = auto; grew = auto; if (this.game) this.game.climber.reachMul = auto; } }
       this.saveSettings(); this.toast(v === 'seat' ? `座位: 目の高さを ${this.calib.seat.toFixed(2)}m 補います` : small ? `目の高さ ${hy.toFixed(2)}m に合わせて、高さを ${this.calib.seat.toFixed(2)}m 補いました${grew ? `（腕の届く距離 ×${grew.toFixed(2)}）` : ''}` : `立位: 目の高さ ${hy.toFixed(2)}m を記録しました`);
       this.audio.play('respawn');
     }

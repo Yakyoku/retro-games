@@ -361,6 +361,18 @@ games/bio-hshooter/
 - 2026-12-05 19:32 自走 47 回目（光と演出 8 のまま）: 大画面 app.js の autoExp。描画直後に canvas を 2D の 192×108 へ drawImage → getImageData で平均の明るさ（露出前に直す）、0.5 秒ごと。
   want = (0.03/平均)^0.6 を 1〜1.35 に、時定数 1.5 秒で追う。ボス戦・閃光（flashV>0.05）・HUD が隠れている間は 1。露出 = (1.05+0.85·flashV)×k。デバッグ表示に exp と平均。
   32×18 だと間引きで小さな光を取りこぼし平均が 1/3 ほどに出た。測った平均: 第 1 面 0.017・第 2/3 面 約 0.03・第 4 面 0.009〜0.014
+- 2026-12-05 19:40 自走 48 回目（光と演出 8→9）: world.js の drawVrGlow（VR のみ）に、爆発（handle の boom で vrBooms 12 枚を使い回し。寿命 0.4+0.4s、幅 2.4+6.5s、色は火の色寄り、(1−u)² で消えつつ 1+u 倍に広がる）、
+  溜め中の機首の光（charge≥0.18、幅 1.2+3k、脈 10+14k Hz）、burst（2.4+2.2lv）・rico・crawl のにじみ。sprites.js の Particles に ember（生まれた直後の煙を橙に。(1−3k)² で冷める、r+0.4e・g+0.09e）、boomSmoke の煙に ember 0.5〜1。
+  確認は scratchpad/xr48.mjs（IWER で burst を置き world.handle に boom を 2 つ送ってにじみあり・なしを撮る。暖色の画素 302→1182）。最初の ember（r+0.9e）は煙がベージュの綿に見えたので弱めた
+- 2026-12-05 19:43 自走 49 回目（UI・わかりやすさ 8 のまま）: VR の文字の視角（大文字の高さ＝0.72×px、msgP は 1600px＝1.25m・約 1.23m 先、hudP は 2048px＝1.76m・約 1.37m 先）。
+  VR_CTRL 34→40px（15→18 dmm）、タイトルの操作案内 34→40px、HI-SCORE・MADE WITH CLAUDE 30→34px。大画面 setScreen: play・pause・cont 以外へ移るとき #banner を隠し bannerT=0（タイトルに STAGE 1 の札が残っていた）
+- 2026-12-05 19:50 自走 50 回目（UI・わかりやすさ 8 のまま）: input.js の lastDevice='pad' を「スティック 0.3 超か、16 番（ホーム）以外のどのボタン」に（以前は A・B・スティックだけで、START・十字キー・RT だけだとキーボードの表記のままだった）。
+  大画面 CTRL.touch の表記を「撃つ」「連射」「SEED」・右上の Ⅱ に。確認は scratchpad/pad.mjs（addInitScript で navigator.getGamepads を疑似パッドに差し替え、__press(i,on) で押す）と pk.mjs（Pixel 7・iPhone SE 横向きで一時停止を撮り #pkeys の位置を測る）
+- 2026-12-05 19:53 自走 51 回目（UI・わかりやすさ 8→9）: 大画面 resize で band=(innerWidth−177.78u)/2 が 22u 以上なら body.wide と --band。style.css で body.wide:not(.touching) の #hud .top/.bottom を left/right = 2u−band（黒帯の端から 2u）、.hud-curve を画面いっぱいに。
+  確認は scratchpad/shotw.mjs（VW・VH で窓の大きさを変える shot.mjs）で 1720×720 と 1280×720 の要素の位置を測る
+- 2026-12-05 20:04 自走 52 回目（端末対応 8 のまま）: 縦向きの案内 #rotate を CSS の (orientation: portrait) and (pointer: coarse) から body.need-rotate に（pointer: coarse かつ window.screen の短い辺 < 600 かつ縦長の窓）。
+  iPad の縦向き・画面分割で全面に出て遊べなかった。盤面の上下の帯が max(130, 36u)+60px 以上なら body.tall（--edge-b = 24px＋セーフエリア、一時停止は上 16px）。
+  注意: app.js にはモジュール変数 screen（画面の状態）があるので端末の画面は window.screen と書く（初回は screen.width で TDZ の例外になった）。確認は scratchpad/split.mjs
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

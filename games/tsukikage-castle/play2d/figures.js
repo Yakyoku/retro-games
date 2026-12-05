@@ -6,6 +6,15 @@ import { drawPixelKnight } from './pixelknight.js';
 import { PIXEL_ENEMY } from './pixelenemy.js';
 // 魔物をドット絵で描くか（設定「キャラの絵」= save.knightArt に合わせて render.js が毎フレーム決める）
 let pixOn = false;
+// 鉄塊鬼の構え: 正面に鋼色の弧（弾く範囲）。弾いた瞬間は白く光って広がる
+function guardArc(ctx, e, time) {
+  const f = (e.guardT || 0) / 0.25, a = (e.guard ? 0.22 + 0.08 * Math.sin(time * 4 + (e.phase || 0)) : 0) + 0.7 * f, r = 1.0 + 0.25 * f;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  ctx.strokeStyle = `rgba(170,200,255,${a})`; ctx.lineWidth = 0.09 + 0.08 * f; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.ellipse(0.35, 1.1, r * 0.75, r * 1.0, 0, -1.05, 1.05); ctx.stroke();
+  ctx.strokeStyle = `rgba(255,255,255,${a * 0.7})`; ctx.lineWidth = 0.035; ctx.beginPath(); ctx.ellipse(0.35, 1.1, r * 0.75 + 0.08, r * 1.0 + 0.08, 0, -0.7, 0.7); ctx.stroke();
+  ctx.restore();
+}
 export function setPixelEnemies(on) { pixOn = !!on; }
 
 const TAU = Math.PI * 2;
@@ -475,6 +484,7 @@ const ENEMY = {
   },
   // 鉄塊鬼: 角の兜・牙・胸の鉄板・棘の金棒。振りかぶり → 叩きつけ → 長い硬直
   brute(ctx, e, A, time) {
+    if (e.guard || e.guardT > 0) guardArc(ctx, e, time);
     const wind = e.st === 'windup' ? Math.min(1, e.t / 0.6) : 0, smash = e.st === 'smash', rec = e.st === 'recover';
     const s = e.st === 'walk' ? Math.sin(A.walk) : 0, SK = '#8a6464', IR = '#8a949e';
     if (pixOn) { PIXEL_ENEMY.brute(ctx, e, A, time, ANTIC); if (smash) { ctx.globalAlpha = 0.6; ell(ctx, 1.4, 0.05, 0.95, 0.13, '#d8c8a8'); ctx.globalAlpha = 1; } return; }

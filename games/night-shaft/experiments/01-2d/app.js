@@ -10,6 +10,7 @@ import { Renderer2D } from './render2d.js';
 import { Input2D, PAD_GLYPH } from './input2d.js';
 import { CAST, drawPortrait } from './portraits.js';
 import { BRIEF, drawBriefPic } from './brief2d.js';
+import { areaOf } from '../../shared/art/areas.js';
 
 installErrorOverlay('NIGHT SHAFT');
 const $ = (s) => document.querySelector(s);
@@ -455,6 +456,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { pau
 // ---- ループ ----
 let slowMo = 0; let hitStop = 0; // 撃破の瞬間だけ時間を止める（連続撃破ほど長い）
 let last = performance.now(), fpsAcc = 0, fpsN = 0, fps = 0, frameMs = 0;
+const frameLog = new Float32Array(600); let frameLogI = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
@@ -476,7 +478,7 @@ function frame(now) {
       for (const ev of evs) {
         if (ev.type === 'kill' && (ev.how === 'light' || ev.how === 'car')) slowMo = Math.max(slowMo, 0.55);
         if (ev.type === 'kill') hitStop = Math.max(hitStop, 0.05 + Math.min(0.05, ((ev.combo || 1) - 1) * 0.015));
-        if (ev.type === 'zone') toast(`${ev.lo}〜${ev.hi}F ${ev.name}：${ev.hint}`, 'info', 4);
+        if (ev.type === 'zone') { const ar = areaOf(game.stage.theme, ev.lo); toast(`${ev.lo}〜${ev.hi}F ${ar ? ar.name + '／' : ''}${ev.name}：${ev.hint}`, 'info', 4); }
         if (ev.type === 'needDocs') toast(`書類があと ${ev.left} 件：${ev.floors.map((f) => f + 'F').join('・')}`, '', 2.6);
         if (ev.type === 'doc' && ev.got === ev.total) toast('書類をすべて回収！ 1 階の出口へ', 'info', 3);
         if (ev.type === 'boss') toast(`警報！ 警備隊長が出口に。弾 ${ev.hp} 発か照明・キックで倒せ（高い弾と低い弾を交互に撃つ）。出口の階の周りは増援が早い`, 'info', 5);
@@ -505,6 +507,7 @@ function frame(now) {
   if (state !== 'play' && Math.floor(now / 33) !== animatePortraits.last) { animatePortraits.last = Math.floor(now / 33); animatePortraits(now / 1000); }
   if (state === 'play' || state === 'pause') updateHud(dt);
   frameMs = performance.now() - t0;
+  frameLog[frameLogI++ % frameLog.length] = frameMs; // 計測用（tools/e2e/frame-time.cjs）
   watchPerf(dt, frameMs);
   fpsAcc += dt; fpsN++;
   if (fpsAcc >= 0.5) { fps = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; if (DEBUG) debugInfo(); }
@@ -522,7 +525,7 @@ if (DEBUG) {
     if (e.code === 'KeyC') { for (const d of game.doors) if (d.kind === 'doc' && !d.collected) { d.collected = true; game.docsGot++; } toast('（デバッグ）書類をすべて回収済みにしました', 'info'); }
   });
 }
-window.__ns = { get autoTier() { return autoTier; }, get game() { return game; }, get demo() { return demo; }, get state() { return state; }, audio, R, save, input, startRun, pause, resume };
+window.__ns = { frameStats() { const n = Math.min(frameLogI, frameLog.length); const a = Array.from(frameLog.slice(0, n)).sort((x, y) => x - y); const q = (k) => a[Math.min(n - 1, Math.floor(n * k))] || 0; return { n, p50: q(0.5), p95: q(0.95), max: a[n - 1] || 0 }; }, resetFrames() { frameLogI = 0; }, get autoTier() { return autoTier; }, get game() { return game; }, get demo() { return demo; }, get state() { return state; }, audio, R, save, input, startRun, pause, resume };
 
 layout(true);
 titleScreen();

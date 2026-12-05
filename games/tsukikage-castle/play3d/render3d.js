@@ -208,7 +208,7 @@ export class Renderer3D {
         : new THREE.MeshStandardMaterial({ color: 0x1a5a70, roughness: 0.15, metalness: 0.3, transparent: true, opacity: 0.85, envMap: this.env });
       const geo = new THREE.BoxGeometry(d.w, surf + 1, 2.6, Math.max(1, d.w * 2), 1, 4); geo.translate(d.w / 2, (surf + 1) / 2 - 1, -0.4);
       const m = new THREE.Mesh(geo, mat); m.position.x = d.x; m.receiveShadow = !lava; this.stageGroup.add(m);
-      this.liquids.push({ m, lava, base: geo.attributes.position.array.slice(), surf });
+      this.liquids.push({ m, lava, base: geo.attributes.position.array.slice(), surf, x0: d.x, mat });
       if (lava) for (let x = d.x + 2; x < d.x + d.w; x += 6) this.lightAnchors.push({ x, y: surf + 1.2, z: 1, color: 0xff6a20, i: 6, d: 7 });
     }
     // 炎の柱の口
@@ -379,7 +379,9 @@ export class Renderer3D {
     g.jets.forEach((j, i) => { const m = this.jetMeshes[i]; if (!m) return; m.visible = j.on || j.warn; m.scale.set(j.on ? 1 + Math.sin(t * 30) * 0.1 : 0.3, j.on ? 1 : 0.15, j.on ? 1 + Math.cos(t * 27) * 0.1 : 0.3); m.material.opacity = j.on ? 0.85 : 0.5; });
     for (const lq of this.liquids) {
       const p = lq.m.geometry.attributes.position, b = lq.base;
-      for (let i = 0; i < p.count; i++) { const y0 = b[i * 3 + 1]; if (y0 > lq.surf - 1.01 - 1e-3 + 0.99) p.array[i * 3 + 1] = y0 + Math.sin(b[i * 3] * 2.4 + t * (lq.lava ? 2 : 3)) * 0.05; }
+      const td = lq.lava && g.tides ? g.tides.find((q) => q.x0 === lq.x0) : null, rise = td ? Math.max(0, td.level - lq.surf) : 0; // 満ち引きする溶岩は上面ごと持ち上げる
+      if (td) lq.mat.emissiveIntensity = 1.6 + (td.warn ? 0.8 + 0.6 * Math.sin(t * 14) : td.rising ? 1.0 : 0);
+      for (let i = 0; i < p.count; i++) { const y0 = b[i * 3 + 1]; if (y0 > lq.surf - 1.01 - 1e-3 + 0.99) p.array[i * 3 + 1] = y0 + rise + Math.sin(b[i * 3] * 2.4 + t * (lq.lava ? 2 : 3)) * (td && td.warn ? 0.14 : 0.05); }
       p.needsUpdate = true;
     }
     if (this.gate) { this.gateK += ((g.lockCam ? 1 : 0) - this.gateK) * 0.1; this.gate.position.y = (1 - this.gateK) * 5.4; }

@@ -422,9 +422,9 @@ export function createActors(R, A, fx, terrain) {
   }
   // タイトル画面の自機（ゆっくり左右に振れる）
   function drawAttractShip(c, F) {
-    const time = F.time, x = W / 2 + Math.sin(time * 0.6) * 46, y = H * 0.86 + Math.sin(time * 0.9) * 5, vx = Math.cos(time * 0.6) * 46 * 0.6;
+    const time = F.time, x = W / 2 + Math.sin(time * 0.6) * 46, y = H * 0.935 + Math.sin(time * 0.9) * 2.5, vx = Math.cos(time * 0.6) * 46 * 0.6;
     pl.bank += (clamp(vx / 30, -1, 1) - pl.bank) * (1 - Math.exp(-6 * F.dt));
-    const bi = clamp(Math.round((pl.bank + 1) * 4), 0, 8), fk = 1.1 * (0.86 + 0.14 * Math.sin(time * 61)), fv = (time * 30) % 3 | 0, S = 1.5;
+    const bi = clamp(Math.round((pl.bank + 1) * 4), 0, 8), fk = 1.1 * (0.86 + 0.14 * Math.sin(time * 61)), fv = (time * 30) % 3 | 0, S = 1.1; // タイトルの項目や操作の説明に重ならないよう、盤面のいちばん下を小さめに飛ぶ
     trailPush(pl.tr[0], x - 1.65 * S, y + 13 * S, F.dt, 110); trailPush(pl.tr[1], x + 1.65 * S, y + 13 * S, F.dt, 110);
     c.globalCompositeOperation = 'lighter'; c.strokeStyle = '#5ac8ff'; trailDraw(c, pl.tr[0], 2, 0.5, 1 / R.K); trailDraw(c, pl.tr[1], 2, 0.5, 1 / R.K);
     A.glow(c, 'cyan', x, y + 13 * S, 16, 0.5);

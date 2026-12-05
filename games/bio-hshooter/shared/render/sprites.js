@@ -102,7 +102,8 @@ export class Particles {
       if (o.shrink) { w *= 1 - k; h = w; }
       const rot = o.streak ? Math.atan2(o.vy, o.vx) : 0;
       if (o.streak) { w = o.h * (0.3 + Math.min(1, Math.hypot(o.vx, o.vy) / 8)); h = o.w * 2; }
-      batch.add(o.x, o.y, o.z, w, h, rot, o.r, o.g, o.b, a, o.sh);
+      if (o.ember) { const e = o.ember * Math.pow(Math.max(0, 1 - k * 3), 2); batch.add(o.x, o.y, o.z, w, h, rot, o.r + e * 0.4, o.g + e * 0.09, o.b, a, o.sh); } // 生まれたての煙は内側の火に照らされて橙に色づき、冷めて灰色へ
+      else batch.add(o.x, o.y, o.z, w, h, rot, o.r, o.g, o.b, a, o.sh);
       arr[j++] = o;
     }
     arr.length = j;

@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { W, CAR_W, FLOOR_H, level, LIGHT_RADIUS } from '../../shared/core/const.js';
 import { THEME } from '../../shared/art/palette.js';
 import { makeRng } from '../../shared/core/rng.js';
+import { areaOf } from '../../shared/art/areas.js';
 
 export const ZB = -2.0, ZF = 2.0;       // 奥の壁・手前の壁
 export const ESC_Z0 = 0.95, ESC_Z1 = 1.9; // エスカレーターの帯（窓側）
@@ -204,8 +205,10 @@ export class World3D {
     if (f < g.stage.floors) b.plane(L + FLOOR_H - 0.001, col(th.wallTop).multiplyScalar(0.7), false, holesC, xs, zs);
     else b.plane(L + FLOOR_H - 0.001, col(th.wallTop).multiplyScalar(0.7), false, [], xs, zs);
     // 奥の壁（腰壁＋上壁）・手前の壁（窓）・両端
-    b.gridX(0, W, L, L + 1.0, ZB, col(th.wallLow), 1);
-    b.gridX(0, W, L + 1.0, L + FLOOR_H, ZB, col(th.wall), 1);
+    // 内装の区画（10 階ごと。2D と同じ表）: 奥の壁の色調を変える
+    const area = areaOf(g.stage.theme, f); const am = (c0) => (area ? c0.multiply(new THREE.Color(...area.mul)) : c0);
+    b.gridX(0, W, L, L + 1.0, ZB, am(col(th.wallLow)), 1);
+    b.gridX(0, W, L + 1.0, L + FLOOR_H, ZB, am(col(th.wall)), 1);
     b.gridX(0, W, L, L + 0.9, ZF, col(th.wallLow), -1);
     b.gridX(0, W, L + 2.45, L + FLOOR_H, ZF, col(th.wall), -1);
     for (let x = 0; x < W; x += 2) b.gridX(x, x + 0.18, L + 0.9, L + 2.45, ZF - 0.01, col('#20252e'), -1, 0.5); // 窓の桟
@@ -231,6 +234,10 @@ export class World3D {
     // 階の表示（奥の壁）
     const sign = this.textPlane(`${f}F`, 0.9, 0.42, { bg: '#0d1018', fg: '#e9eef5', size: 150 });
     sign.position.set(0.85, L + 2.25, ZB + 0.02); grp.add(sign);
+    if (area) { // 区画の案内板
+      const ap = this.textPlane(area.name, 1.5, 0.36, { bg: area.plate, fg: area.ink, size: Math.min(110, Math.floor(470 / area.name.length)) });
+      ap.position.set(2.3, L + 2.25, ZB + 0.02); grp.add(ap);
+    }
     const sign2 = sign.clone(); sign2.position.set(W - 0.85, L + 2.25, ZB + 0.02); grp.add(sign2);
     const fd = { f, grp, mesh, geo, doors: [], lamps: [], lasers: [], covers: [] };
     this.floors[f] = fd;
@@ -271,7 +278,11 @@ export class World3D {
     for (const c of g.cars) if (f >= c.lo - 1 && f <= c.hi) busy.push([c.x - CAR_W / 2 - 0.85, c.x + CAR_W / 2 + 0.85]);
     for (const e of g.stage.escalators) if (e.upper - 1 === f || e.upper === f) busy.push([Math.min(e.xBot, e.xTop) - 0.6, Math.max(e.xBot, e.xTop) + 0.6]);
     if (f === g.stage.start.floor) busy.push([0, 2.4]); if (f === g.stage.exit.floor) busy.push([g.stage.exit.x - 1.4, W]);
-    const kinds = { office: ['desk', 'desk', 'cabinet', 'shelf', 'plant', 'cooler'], lab: ['rack', 'rack', 'bench', 'tank', 'plant'], security: ['locker', 'locker', 'monitors', 'crates', 'equip'], training: ['target', 'target', 'bench', 'locker'] }[theme] || ['desk'];
+    const ar = areaOf(theme, f);
+    const kinds0 = { office: ['desk', 'desk', 'cabinet', 'shelf', 'plant', 'cooler'], lab: ['rack', 'rack', 'bench', 'tank', 'plant'], security: ['locker', 'locker', 'monitors', 'crates', 'equip'], training: ['target', 'target', 'bench', 'locker'] }[theme] || ['desk'];
+    const known = ['desk', 'cabinet', 'shelf', 'plant', 'cooler', 'rack', 'bench', 'tank', 'locker', 'monitors', 'crates', 'equip', 'target'];
+    const fromArea = ar ? Object.entries(ar.bag).flatMap(([k, n]) => (known.includes(k) ? Array(n).fill(k) : [])) : [];
+    const kinds = fromArea.length >= 3 ? fromArea : kinds0;
     const z1 = ZB + 0.55, z0 = ZB + 0.02;
     let x = 0.5 + r() * 0.6, guard = 0;
     const E = (x0, x1, y0, y1, color) => em.quad([x0, y0, z1 + 0.003], [x1, y0, z1 + 0.003], [x1, y1, z1 + 0.003], [x0, y1, z1 + 0.003], col(color));

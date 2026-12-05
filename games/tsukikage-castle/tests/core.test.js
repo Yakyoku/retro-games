@@ -393,3 +393,34 @@ test('先行入力: 着地の 2 フレーム前に押して離したジャンプ
     assert.ok(n0 >= 1 && fired, `${d}: 間隔中の攻撃も出る`);
   }
 });
+
+test('ステージ 5 の満ち引きする溶岩: 予兆 → 上昇 → 引く、満ちた溶岩に触れると死ぬ（床の高さは越えない）', async () => {
+  const { tideLevel } = await import('../shared/core.js');
+  const def = getStages()[4], t = def.tides[0];
+  assert.ok(t, 'ステージ 5 に満ち引きがある');
+  const at = (k, d = 'hard') => tideLevel(t, k - t.phase, d);
+  assert.equal(at(1).level, t.base); assert.ok(at(3).warn, '上がる前に知らせる');
+  assert.ok(Math.abs(at(4.8).level - t.peak.hard) < 1e-9 && at(4.8, 'easy').level < at(4.8).level, '易しいは低い');
+  assert.ok(t.peak.hard < 4, '両岸の床（高さ 4）より上には満ちない');
+  const g = play({ stage: 4 }); g.player.x = (t.x0 + t.x1) / 2; g.player.y = 3.3; g.player.vy = 0; g.player.ground = true;
+  g.tw = 4.8 - t.phase - 1 / 60; step(g, {});
+  assert.equal(g.mode, 'dying', '満ちた溶岩の中で死ぬ'); assert.equal(g.player.cause, 'lava');
+});
+
+test('鉄塊鬼の構え: 正面の槍・短剣は弾く、背中・振り下ろした後・斧は通る', () => {
+  const mk = (st, face, weapon, fromRight, D = 4) => {
+    const g = play({ stage: 4 }); g.enemies.length = 0; g.weapon = weapon;
+    const p = g.player; p.y = 4; p.ground = true;
+    const e = { id: 999, type: 'brute', x: p.x + (fromRight ? -D : D), y: 4, w: 1.3, h: 2.1, hp: 9, max: 9, st, t: 0, face, vx: 0, vy: 0, hittable: true, dead: false, deadT: 0, hitT: 0, phase: 0, ground: true, walker: true };
+    g.enemies.push(e); p.face = fromRight ? -1 : 1; p.x = e.x + (fromRight ? D : -D);
+    return { g, e };
+  };
+  // 正面（鬼は左向き＝騎士の方）から槍: 弾かれる
+  { const { g, e } = mk('idle', -1, 'lance', false); g.enemies[0].guard = true; let guard = 0; for (let i = 0; i < 40; i++) { step(g, { attack: i === 0 }); guard += g.events.filter((v) => v.type === 'guard').length; if (e.st !== 'idle' && e.st !== 'walk') break; } assert.ok(guard >= 1 && e.hp === 9, '正面の槍は弾く'); }
+  // 背中から槍: 当たる
+  { const { g, e } = mk('idle', 1, 'lance', false); e.ai = 'none'; let hit = false; for (let i = 0; i < 30 && !hit; i++) { e.face = 1; step(g, { attack: i === 0 }); hit = e.hp < 9; } assert.ok(hit, '背中は当たる'); }
+  // 振り下ろした後（recover）は正面でも当たる
+  { const { g, e } = mk('recover', -1, 'lance', false); let hit = false; for (let i = 0; i < 30 && !hit; i++) { e.st = 'recover'; e.t = 0; step(g, { attack: i === 0 }); hit = e.hp < 9; } assert.ok(hit, '隙は当たる'); }
+  // 斧の弧は構えを越える
+  { const { g, e } = mk('idle', -1, 'axe', false, 6); let hit = false; for (let i = 0; i < 60 && !hit; i++) { step(g, { attack: i === 0 }); hit = e.hp < 9; } assert.ok(hit, '斧は通る'); }
+});

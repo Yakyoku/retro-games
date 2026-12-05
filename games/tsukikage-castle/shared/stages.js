@@ -5,7 +5,7 @@ export const T = { EMPTY: 0, SOLID: 1, PLAT: 2, LADDER: 3, LAVA: 4, WATER: 5 };
 
 class Builder {
   constructor(id, name, W, H, theme) {
-    this.def = { id, name, W, H, theme, tiles: new Uint8Array(W * H), deco: [], enemies: [], spawners: [], items: [], movers: [], jets: [],
+    this.def = { id, name, W, H, theme, tiles: new Uint8Array(W * H), deco: [], enemies: [], spawners: [], items: [], movers: [], jets: [], tides: [],
       checkpoints: [], boss: null, music: id, start: { x: 2.5, y: 0 } };
   }
   set(x, y, v) { const d = this.def; if (x >= 0 && y >= 0 && x < d.W && y < d.H) d.tiles[y * d.W + x] = v; }
@@ -42,6 +42,8 @@ class Builder {
   // 吊り足場: 支点は (x + w/2, y + len)。amp ラジアンの振れ幅で period 秒ごとに往復
   swing(x, y, w, len, amp, period, phase = 0) { this.def.movers.push({ x, y, w, ax: 0, ay: 0, period, phase, swing: { len, amp } }); return this; }
   sink(x, y, w, depth = 1.6, speed = 0.9) { this.def.movers.push({ x, y, w, ax: 0, ay: 0, period: 1, phase: 0, sink: { depth, speed } }); return this; }
+  // 満ち引きする溶岩: x0〜x1 の溶岩が period 秒ごとに予兆（泡立ち）→ 上昇 → 留まる → 引く。peak は難しさ別の最高の高さ
+  tide(x0, x1, base, peak, period = 6, phase = 0) { this.def.tides.push({ x0, x1, base, peak, period, phase }); return this; }
   jet(x, y, h, period = 3.0, phase = 0) { this.def.jets.push({ x, y, h, period, phase }); return this; }
   cp(x, y, easyOnly = false) { this.def.checkpoints.push({ x, y, easyOnly }); return this; }
   // ボスの間: 幅 24（画面 1 枚）。右端に壁を立てる。左は戦闘開始で閉じる（core の門）
@@ -244,7 +246,7 @@ function stage5() {
   b.lava(90, 94, 2); b.ground(94, 120, 4);
   b.cp(97, 4);
   b.e('brute', 106, 4, { drop: 'axe' }); b.jet(112, 4, 4, 2.4, 0); b.e('caster', 118, 4);
-  b.lava(120, 140, 2); b.mover(121, 5, 3, 0, 2.5, 3.4); b.mover(126, 6, 3, 4, 0, 4.4, 1); b.mover(135, 5, 3, 0, 2.0, 3.0, 2);
+  b.lava(120, 140, 2); b.tide(120, 140, 2, { hard: 3.8, easy: 3.2 }, 6, 0); b.mover(121, 3.2, 3, 0, 2.4, 3.0); b.mover(126, 3.4, 3, 4, 0, 6.0, 1); b.mover(135, 3.3, 3, 0, 2.2, 3.0, 1.5); // 低い移動床は満ちた溶岩に沈む
   b.e('imp', 130, 13);
   b.ground(140, 170, 5); b.fill(160, 5, 162, 6); b.e('turret', 161, 6, { dir: -1 });
   b.jet(146, 5, 4, 2.8, 0); b.jet(150, 5, 4, 2.8, 1.4); b.e('brute', 154, 5); b.item('armor', 143, 5);

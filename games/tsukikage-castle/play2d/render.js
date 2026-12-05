@@ -4,7 +4,7 @@ import { createGLQuant } from './glquant.js';
 import { T as TT, tileAt } from '../shared/stages.js';
 import { QUALITY } from '../shared/config.js';
 import { setView, surfaceBelow } from '../shared/core.js';
-import { knightPose, knightJoints, STRIDE, bossTell, knightStretch, BOSS_DROPS } from '../shared/anim.js';
+import { knightPose, knightJoints, STRIDE, bossTell, knightStretch, BOSS_DROPS, BOSS_TELL } from '../shared/anim.js';
 import { UI } from '../shared/ui.js';
 import { setOutlinePx, setPixelEnemies } from './figures.js';
 import { hitFx } from '../shared/hitfx.js';
@@ -527,8 +527,16 @@ export class Renderer2D {
     for (const d of g.def.deco) {
       if (d.type !== 'lava' && d.type !== 'water') continue;
       if (d.x + d.w < v.x0 || d.x > v.x1) continue;
-      const surf = d.type === 'water' ? 2 : d.y;
+      const tide = d.type === 'lava' && g.tides ? g.tides.find((t) => t.x0 === d.x) : null;
+      const surf = d.type === 'water' ? 2 : tide ? Math.max(d.y, tide.level) : d.y;
       this.at(ctx, d.x, 0);
+      if (tide && (tide.warn || tide.rising)) { // 満ちる前: 届く高さに点線・大きな泡・熱のゆらぎ
+        const top = tide.peak[g.diff.id] ?? tide.peak.hard, a = 0.35 + 0.25 * Math.sin(time * 12);
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        ctx.strokeStyle = `rgba(255,120,40,${a})`; ctx.lineWidth = 0.06; ctx.setLineDash([0.3, 0.25]); ctx.beginPath(); ctx.moveTo(0, top); ctx.lineTo(d.w, top); ctx.stroke(); ctx.setLineDash([]);
+        const gl = ctx.createLinearGradient(0, d.y, 0, top); gl.addColorStop(0, 'rgba(255,90,20,0.30)'); gl.addColorStop(1, 'rgba(255,90,20,0)'); ctx.fillStyle = gl; ctx.fillRect(0, d.y, d.w, top - d.y);
+        ctx.restore();
+      }
       if (d.type === 'water') {
         ctx.fillStyle = lin(ctx, 0, surf, 0, -1, ['rgba(40,120,150,0.9)', 'rgba(5,20,40,1)']); ctx.fillRect(0, -1.5, d.w, surf + 1.5);
         ctx.strokeStyle = 'rgba(190,240,255,0.7)'; ctx.lineWidth = 0.05; ctx.beginPath();
@@ -540,6 +548,7 @@ export class Renderer2D {
         ctx.save(); ctx.globalCompositeOperation = 'lighter';
         const gl = ctx.createLinearGradient(0, surf, 0, surf + 2.5); gl.addColorStop(0, 'rgba(255,120,30,0.45)'); gl.addColorStop(1, 'rgba(255,60,10,0)');
         ctx.fillStyle = gl; ctx.fillRect(0, surf, d.w, 2.5);
+        if (tide && tide.warn) for (let i = 0; i < d.w * 0.8; i++) { const k = (time * 1.6 + i * 0.37) % 1, x = (i * 1.31 + Math.floor(time * 1.6 + i * 0.37) * 0.77) % d.w; ctx.strokeStyle = `rgba(255,230,150,${1 - k})`; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.arc(x, surf + 0.05, 0.12 + k * 0.3, 0, Math.PI); ctx.stroke(); }
         for (let i = 0; i < d.w * 1.5; i++) { const k = (time * 0.7 + i * 0.61) % 1; ctx.fillStyle = `rgba(255,240,180,${1 - k})`; ctx.beginPath(); ctx.arc((i * 0.67) % d.w, surf - 0.1 + k * 0.4, 0.08 * (1 - k) + 0.03, 0, TAU); ctx.fill(); }
         ctx.restore();
         ctx.strokeStyle = '#fff2a0'; ctx.lineWidth = 0.05; ctx.beginPath(); for (let x = 0; x <= d.w; x += 0.25) ctx.lineTo(x, surf - 0.04 + Math.sin(x * 2.3 + time * 2) * 0.05); ctx.stroke();
@@ -742,10 +751,14 @@ export class Renderer2D {
     c.setTransform(U, 0, 0, -U, cx, base - (H - py) * 0 );
     const t = this.time;
     // 攻撃の型を繰り返し再生: 構え → 予備動作 → 攻撃後 → 被弾の光（4.5 秒周期。倒した魔物だけ）
-    const cyc = z.seen ? t % 4.5 : 0, baseSt = z.type === 'ghoul' ? 'walk' : 'idle';
-    const WIND = { gravekeeper: 'chargeWind', witch: 'fanWind', riverbeast: 'onLand', warden: 'diveWind', flameknight: 'waveWind', lord: 'ringWind' };
-    const st = cyc < 1.6 ? baseSt : cyc < 3.1 ? (z.kind === 'boss' ? WIND[z.type] : 'windup') : cyc < 3.7 ? (z.kind === 'boss' ? 'idle' : 'recover') : baseSt;
-    const lt = cyc < 1.6 ? t % 2 : cyc < 3.1 ? cyc - 1.6 : cyc < 3.7 ? cyc - 3.1 : t % 2, hitT = cyc >= 3.1 && cyc < 3.35 ? 0.15 : 0;
+    // ボスは予兆を順に再生（1 つ 3 秒: 構え 1.0 → 予兆 1.5 → 構え 0.5）。予兆の光の色と攻撃の名前を下に並べる
+    const tells = z.kind === 'boss' && z.tells ? z.tells : null, TC = tells ? 3 : 4.5;
+    const ti = tells && z.seen ? Math.floor(t / TC) % tells.length : 0;
+    const cyc = z.seen ? (tells ? (t % TC) * 1.5 + 0.1 : t % 4.5) : 0, baseSt = z.type === 'ghoul' ? 'walk' : 'idle';
+    const st = cyc < 1.6 ? baseSt : cyc < 3.1 ? (tells ? tells[ti][0] : 'windup') : cyc < 3.7 ? (z.kind === 'boss' ? 'idle' : 'recover') : baseSt;
+    const lt = cyc < 1.6 ? t % 2 : cyc < 3.1 ? (cyc - 1.6) / 1.5 * 1.0 : cyc < 3.7 ? cyc - 3.1 : t % 2, hitT = !tells && cyc >= 3.1 && cyc < 3.35 ? 0.15 : 0;
+    const tellCol = tells && cyc >= 1.6 && cyc < 3.1 ? BOSS_TELL[st] : null;
+    if (tellCol && z.seen) { const k = Math.min(1, (cyc - 1.6) / 1.2), pu = 0.55 + 0.45 * Math.sin(t * (6 + 18 * k)), gy = base - U * size * 0.45, rr = U * (1.6 + 1.6 * k); const g2 = ctx.createRadialGradient(cx, gy, 0, cx, gy, rr); g2.addColorStop(0, `rgba(${tellCol},${0.55 * pu})`); g2.addColorStop(1, `rgba(${tellCol},0)`); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g2; ctx.fillRect(cx - rr, gy - rr, rr * 2, rr * 2); ctx.restore(); }
     this.zkPhase = st;
     try {
       if (z.kind === 'boss') drawBoss(c, { type: z.type, st, t: lt, x: 0, y: 0, x0: 0, vx: 0, vy: 0, face: 1, hitT, phase: 1, hp: 1, max: 1, deadT: 0, w: 2, h: 3, n: 1 }, t);
@@ -753,6 +766,7 @@ export class Renderer2D {
     } catch (err) { void err; }
     if (!z.seen) { c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-atop'; c.fillStyle = '#05060c'; c.fillRect(0, 0, px, py); c.globalCompositeOperation = 'source-over'; }
     ctx.drawImage(this.zkCv, 0, 0);
+    this.app.zkTell = ti; // 予兆の色の凡例は右の説明欄（ui.js）に出す。今どれを再生しているか
     if (!z.seen) { ctx.save(); ctx.font = `700 ${U * 1.2}px serif`; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(200,210,255,0.5)'; ctx.fillText('？', cx, base - U * size * 0.4); ctx.restore(); }
   }
   // 被弾した敵: 小さな別のキャンバスに描いて、その絵の上だけを白→赤に光らせてから重ねる（周りの背景は光らない）
@@ -957,6 +971,7 @@ export class Renderer2D {
       else if (e.type === 'crumbleShake') this.burst(e.x, e.y - 0.4, 5, ['#a59fb0', '#d8d0c0'], 2, 'dirt');
       else if (e.type === 'splash') this.burst(e.x, e.y, 14, ['#cfefff', '#7ac8ff'], 6, 'drop');
       else if (e.type === 'clink') this.burst(e.x, e.y, 5, ['#ffffff', '#ffe9a0'], 4, 'spark');
+      else if (e.type === 'guard') { this.burst(e.x, e.y, 9, ['#ffffff', '#bcd4ff', '#ffe9a0'], 7, 'streak'); if (this.parts.length < 400) this.parts.push({ kind: 'flash', x: e.x, y: e.y, vx: 0, vy: 0, t: 0, life: 0.12, s: 0.8, c: '#cfe0ff', rot: 0.4, vr: 0 }); }
       else if (e.type === 'death' && (e.cause === 'enemy' || e.cause === 'shot' || e.cause === 'boss' || e.cause === 'fire')) this.burst(e.x, e.y + 0.8, 16, ['#d23a3a', '#ffe9a0', '#cfe0ff'], 6, 'spark');
       else if (e.type === 'burn') this.burst(e.x, e.y + 0.2, 8, ['#ffcf6a', '#ff6a20'], 3, 'spark');
       else if (e.type === 'land') this.dust(g.player.x, g.player.y, 7);

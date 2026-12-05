@@ -54,7 +54,7 @@ export function createDomUI(root, app, opts = {}) {
     document.documentElement.style.setProperty('--hu', Math.max(side ? 0.85 : 1, Math.min(4.5, hu)) * app.settings.uiScale);
     L.style.display = R.style.display = side ? 'flex' : 'none';
     TOP.style.display = side ? 'none' : 'flex';
-    TOP.classList.toggle('narrow', !side && lay.fw < 400); // せまい画面では HI を省いて 1 段に収める
+    TOP.classList.toggle('narrow', !side && lay.fw < 520); // せまい画面では HI を省いて 1 段に収める（412〜430px でも「やさしい」「デバッグ」の札が付くと 2 段になっていた）
     if (side) {
       const sw = lay.fx;
       Object.assign(L.style, { left: '0', top: lay.fy + 'px', width: sw + 'px', alignItems: 'flex-end' });
@@ -128,7 +128,7 @@ export function createDomUI(root, app, opts = {}) {
     let head = '';
     if (s === 'title') {
       head = `<div class="logo">AEGIS RELAY</div><div class="logo-kana">イージス・リレー</div>
-        <div class="note">1980 年代の縦スクロールシューティングに影響を受けた<b>非公式のオリジナル作品</b>です。<br>名称・機体・ステージ・曲・効果音はすべて新しく作ったもので、既存作品とは関係ありません。</div>`;
+        <div class="note"><span>1980 年代の縦スクロールシューティングに</span><span>影響を受けた<b>非公式のオリジナル作品</b>です。</span><br><span>名称・機体・ステージ・曲・効果音は</span><span>すべて新しく作ったもので、</span><span>既存作品とは関係ありません。</span></div>`;
     } else if (s === 'howto') {
       head = `<h2>${esc(m.title)}　<span style="color:var(--dim);font-size:.6em">${app.howtoPage + 1} / ${HOWTO.length}</span></h2>${HOWTO[app.howtoPage].cast
         ? `<div class="page cast">${HOWTO[app.howtoPage].cast.map(([k, n, t]) => `<div class="who">${opts.portrait ? `<canvas data-c="${k}"></canvas>` : `<img src="../shared/cast/${k}.png" alt="">`}<div><b>${esc(n)}</b><p>${rubyHtml(t, esc)}</p></div></div>`).join('')}</div>`
@@ -151,6 +151,10 @@ export function createDomUI(root, app, opts = {}) {
     const hint = s === 'title' ? `<div class="hint">${opts.titleHint || '↑↓ で選び Enter / Z / A ボタンで決定'}</div>` : '';
     menuEl.innerHTML = head + `<ul>${items}</ul>` + hint;
     const sel = menuEl.querySelector('li.sel'); if (sel && s === 'settings') sel.scrollIntoView({ block: 'nearest' });
+    if (s === 'settings') { // 項目が入りきらない画面（スマホ縦）では「下に つづく」の目印を出す。いちばん下まで送ると消える
+      const ul = menuEl.querySelector('ul'), more = document.createElement('div'); more.className = 'more'; more.textContent = '▼ 下に つづく（指で おくる）'; menuEl.appendChild(more);
+      const upd = () => { more.style.display = ul.scrollHeight - ul.clientHeight - ul.scrollTop > 4 ? '' : 'none'; }; ul.addEventListener('scroll', upd, { passive: true }); upd();
+    }
   }
   menuEl.addEventListener('pointerup', (e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return; // 右クリック（ポーズ）でメニューを選ばない

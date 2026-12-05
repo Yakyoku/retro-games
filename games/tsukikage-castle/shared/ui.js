@@ -2,6 +2,8 @@
 // すべて実際の画素数で描くので、4K でも文字がにじまない。座標の基準は 1920×1080（s 倍して描く）。
 import { CREDIT, REFERENCE, TITLE } from './app.js';
 import { WEAPONS, BOSSES, DIFFICULTY } from './config.js';
+import { BOSS_TELL } from './anim.js';
+import { T as TL, getStages } from './stages.js';
 
 const FONT = '"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Serif CJK JP",serif';
 const SANS = '"Hiragino Sans","Yu Gothic UI","Meiryo","Noto Sans JP","Noto Sans CJK JP",system-ui,sans-serif';
@@ -140,11 +142,15 @@ export class UI {
       this.text(ctx, l2, W / 2, H / 2 + 30 * s, 56 * s, C.ink, 'center', FONT, 700);
       ctx.restore();
     };
-    if (g.mode === 'ready') card(`STAGE ${g.stageIndex + 1}${g.loop > 1 ? '（2周目）' : ''}`, g.cp >= 0 ? `${g.def.name}　—　中間地点から` : g.def.name, Math.min(1, g.modeT * 3));
+    if (g.mode === 'ready') { const a = Math.min(1, g.modeT * 3); card(`STAGE ${g.stageIndex + 1}${g.loop > 1 ? '（2周目）' : ''}`, g.cp >= 0 ? `${g.def.name}　—　中間地点から` : g.def.name, a); this.stageMap(ctx, g, W, H, s, a); }
     if (g.mode === 'bossIntro') card('— 守護者 —', BOSSES[g.boss.type].name, Math.min(1, (1.8 - g.modeT) * 3, g.modeT * 3));
     if (g.mode === 'clear') {
       const t = g.tally;
       card('STAGE CLEAR', `残り時間 ${t.time} 秒 × 10 ＝ ${t.bonus} 点`);
+      const st0 = g.stageStats || g.stats, items = [['倒した魔物', `${g.stats.kills - st0.kills} 体`], ['見つけた宝', `${g.stats.treasures - st0.treasures} 個`], ['やられた回数', `${g.stats.deaths - st0.deaths} 回`]];
+      const a2 = Math.max(0, Math.min(1, (-g.modeT - 0.4) * 3)); // modeT は減っていく（結果画面では負の経過） ctx.save(); ctx.globalAlpha = a2;
+      items.forEach(([k, v], i) => { const x = W / 2 + (i - 1) * 300 * s, y = H / 2 + 130 * s; this.panel(ctx, x - 130 * s, y - 34 * s, 260 * s, 68 * s, s); this.text(ctx, k, x, y - 12 * s, 20 * s, C.dim, 'center', SANS, 600); this.text(ctx, v, x, y + 16 * s, 28 * s, i === 2 && v === '0 回' ? C.gold : C.ink, 'center', FONT, 700); });
+      ctx.restore();
     }
     if (g.mode === 'dying' && g.player.cause === 'time') card('', '時間切れ');
   }
@@ -185,7 +191,8 @@ export class UI {
     const mn = app.menu, W = rect.w, H = rect.h;
     const items = mn.items;
     const lh = 64 * s, infoH = 46 * s;
-    const hTotal = items.reduce((a, it) => a + (it.info ? infoH : lh), 0) + 110 * s;
+    const ih = (it) => (it.art ? it.h * s : it.info ? infoH : lh);
+    const hTotal = items.reduce((a, it) => a + ih(it), 0) + 110 * s;
     const pw = Math.min(W - 40 * s, 1240 * s);
     const isTitle = app.screen === 'title';
     let y = isTitle ? H * 0.43 : app.screen === 'zukan' ? H - hTotal - 24 * s : Math.max(30 * s, H / 2 - hTotal / 2);
@@ -198,16 +205,17 @@ export class UI {
     void maxH;
     // 選択中の項目が見えるようにずらす
     let off = 0; let acc = 0;
-    for (let i = 0; i < mn.sel; i++) acc += items[i].info ? infoH : lh;
+    for (let i = 0; i < mn.sel; i++) acc += ih(items[i]);
     const visH = ph - (isTitle ? 0 : 110 * s);
     if (acc + lh > visH) off = acc + lh - visH;
     ctx.save(); ctx.beginPath(); ctx.rect(x, y - 6 * s, pw, visH + 6 * s); ctx.clip();
     let yy = y - off;
     items.forEach((it, i) => {
-      const h = it.info ? infoH : lh;
+      const h = ih(it);
       const label = typeof it.label === 'function' ? it.label() : it.label;
       if (yy + h > y - 10 * s && yy < y + visH + 10 * s) {
-        if (it.info) { this.text(ctx, label, x + 40 * s, yy + h / 2, 22 * s, C.dim, 'left', SANS, 500, false); }
+        if (it.art) this.controlsArt(ctx, x, yy, pw, h, s, app);
+        else if (it.info) { this.text(ctx, label, x + 40 * s, yy + h / 2, 22 * s, C.dim, 'left', SANS, 500, false); }
         else {
           const sel = i === mn.sel;
           if (sel) { this.selY = this.selY == null || this.selMenu !== mn ? yy : this.selY + (yy - this.selY) * 0.3; this.selMenu = mn; // 選択の帯は滑って移る
@@ -223,6 +231,93 @@ export class UI {
     const L = app.input.labels();
     this.text(ctx, `選ぶ ↑↓　決定 ${L.ok}　値を変える ←→　戻る ${L.back}`, W / 2, (isTitle ? H - 162 * s - (opt.reserveBottom || 0) : y + visH + 30 * s), 20 * s, C.dim, 'center');
   }
+  // 操作説明の図: キーボード・コントローラー・タッチの 3 枚。ボタンの絵に役目を添える
+  controlsArt(ctx, x, y, pw, h, s, app) {
+    const n = 3, gap = 18 * s, cw = (pw - 80 * s - gap * (n - 1)) / n, ch = h - 12 * s, now = app.t || 0;
+    const ACT = { move: '#9fe8ff', jump: C.gold, atk: '#ff8a7a', pause: '#c8c0e8', climb: '#a8e8a0' };
+    const key = (kx, ky, kw, kh, label, col, cap) => {
+      ctx.fillStyle = 'rgba(0,0,0,0.45)'; roundRect(ctx, kx, ky + 3 * s, kw, kh, 7 * s); ctx.fill();
+      ctx.fillStyle = '#2a2838'; roundRect(ctx, kx, ky, kw, kh, 7 * s); ctx.fill();
+      ctx.strokeStyle = col || 'rgba(220,210,190,0.6)'; ctx.lineWidth = 2 * s; ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.08)'; roundRect(ctx, kx + 3 * s, ky + 3 * s, kw - 6 * s, kh * 0.45, 5 * s); ctx.fill();
+      this.text(ctx, label, kx + kw / 2, ky + kh / 2, Math.min(kh * 0.5, 20 * s), '#f4eee0', 'center', SANS, 700);
+      if (cap) this.text(ctx, cap, kx + kw / 2, ky + kh + 16 * s, 17 * s, col, 'center', SANS, 700);
+    };
+    const btn = (bx, by, r, label, col, cap, capDy = 1) => {
+      ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.arc(bx, by + 3 * s, r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = col ? col : '#3a3848'; ctx.globalAlpha = col ? 0.9 : 1; ctx.beginPath(); ctx.arc(bx, by, r, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+      ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1.5 * s; ctx.stroke();
+      if (label) this.text(ctx, label, bx, by + 1, r * 0.95, col ? '#1a1420' : '#e8e0d0', 'center', SANS, 800);
+      if (cap) this.text(ctx, cap, bx, by + capDy * (r + 15 * s), 16 * s, col || C.dim, 'center', SANS, 700);
+    };
+    ['キーボード', 'コントローラー', 'タッチ'].forEach((title, i) => {
+      const cx0 = x + 40 * s + i * (cw + gap), cy0 = y + 6 * s, mx = cx0 + cw / 2;
+      ctx.fillStyle = 'rgba(255,255,255,0.04)'; roundRect(ctx, cx0, cy0, cw, ch, 14 * s); ctx.fill(); ctx.strokeStyle = 'rgba(243,200,106,0.35)'; ctx.lineWidth = 1.5 * s; ctx.stroke();
+      this.text(ctx, title, mx, cy0 + 24 * s, 22 * s, C.gold, 'center', FONT, 700);
+      const top = cy0 + 50 * s, k = Math.min(cw / 360, (ch - 70 * s) / 190); // 図の倍率（cw・ch は既に画面の倍率込み）
+      if (i === 0) {
+        const u = 40 * k, ax = mx - 150 * k, ay = top + 20 * k;
+        key(ax + u * 1.1, ay, u, u, '↑', ACT.climb); key(ax, ay + u * 1.1, u, u, '←', ACT.move); key(ax + u * 1.1, ay + u * 1.1, u, u, '↓', ACT.climb); key(ax + u * 2.2, ay + u * 1.1, u, u, '→', ACT.move);
+        this.text(ctx, '移動', ax + u * 1.6, ay + u * 2.55, 17 * s, ACT.move, 'center', SANS, 700); this.text(ctx, '↑↓ はしご・↓ しゃがむ', ax + u * 1.6, ay + u * 3.1, 14 * s, ACT.climb, 'center', SANS, 600);
+        key(mx + 30 * k, ay + u * 1.1, u, u, 'Z', ACT.atk, '攻撃'); key(mx + 30 * k + u * 1.2, ay + u * 1.1, u * 2.2, u, 'Space', ACT.jump, 'ジャンプ');
+        key(mx + 30 * k, ay - u * 0.1, u * 1.2, u * 0.8, 'Esc', ACT.pause); this.text(ctx, 'ポーズ', mx + 30 * k + u * 1.4, ay + u * 0.3, 15 * s, ACT.pause, 'left', SANS, 700);
+        this.text(ctx, 'A D / W S・X・J でも同じ', mx, cy0 + ch - 16 * s, 14 * s, C.dim, 'center', SANS, 500);
+      } else if (i === 1) {
+        const gw = 300 * k, gh = 140 * k, gx = mx - gw / 2, gy = top + 10 * k;
+        ctx.fillStyle = '#26243a'; ctx.strokeStyle = 'rgba(220,210,190,0.55)'; ctx.lineWidth = 2 * s;
+        ctx.beginPath(); ctx.moveTo(gx + gw * 0.2, gy); ctx.lineTo(gx + gw * 0.8, gy); ctx.quadraticCurveTo(gx + gw, gy, gx + gw * 0.98, gy + gh * 0.55); ctx.quadraticCurveTo(gx + gw * 0.97, gy + gh * 1.05, gx + gw * 0.8, gy + gh); ctx.quadraticCurveTo(gx + gw * 0.68, gy + gh * 0.95, gx + gw * 0.62, gy + gh * 0.72); ctx.lineTo(gx + gw * 0.38, gy + gh * 0.72); ctx.quadraticCurveTo(gx + gw * 0.32, gy + gh * 0.95, gx + gw * 0.2, gy + gh); ctx.quadraticCurveTo(gx + gw * 0.03, gy + gh * 1.05, gx + gw * 0.02, gy + gh * 0.55); ctx.quadraticCurveTo(gx, gy, gx + gw * 0.2, gy); ctx.fill(); ctx.stroke();
+        // 十字キー
+        const dx = gx + gw * 0.24, dy = gy + gh * 0.38, d = 13 * k; ctx.fillStyle = ACT.move; ctx.globalAlpha = 0.9; ctx.fillRect(dx - d * 1.5, dy - d * 0.5, d * 3, d); ctx.fillRect(dx - d * 0.5, dy - d * 1.5, d, d * 3); ctx.globalAlpha = 1;
+        this.text(ctx, '移動', dx, gy + gh * 0.72, 16 * s, ACT.move, 'center', SANS, 700);
+        // 右の 4 ボタン（下＝ジャンプ、左＝攻撃）
+        const bx = gx + gw * 0.76, by = gy + gh * 0.38, r = 12 * k, o = 22 * k;
+        btn(bx, by - o, r, '', null); btn(bx + o, by, r, '', null);
+        btn(bx, by + o, r, 'A', C.gold); btn(bx - o, by, r, 'X', ACT.atk);
+        this.text(ctx, 'ジャンプ', bx + 34 * k, by + o + 2 * k, 15 * s, C.gold, 'left', SANS, 700); this.text(ctx, '攻撃', bx - o - r - 6 * k, by + 1, 15 * s, ACT.atk, 'right', SANS, 700);
+        ctx.fillStyle = ACT.pause; roundRect(ctx, gx + gw * 0.55, gy + gh * 0.2, 22 * k, 9 * k, 4 * k); ctx.fill(); this.text(ctx, 'Start ポーズ', gx + gw * 0.5, gy - 12 * k, 14 * s, ACT.pause, 'center', SANS, 700);
+        this.text(ctx, '左スティックでも移動・×/□ の配置も同じ位置', mx, cy0 + ch - 16 * s, 14 * s, C.dim, 'center', SANS, 500);
+      } else {
+        const tw = 300 * k, th = 150 * k, tx = mx - tw / 2, ty = top + 4 * k;
+        ctx.fillStyle = '#141420'; ctx.strokeStyle = 'rgba(220,210,190,0.55)'; ctx.lineWidth = 3 * s; roundRect(ctx, tx, ty, tw, th, 16 * k); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = 'rgba(120,140,220,0.12)'; roundRect(ctx, tx + 8 * k, ty + 8 * k, tw - 16 * k, th - 16 * k, 10 * k); ctx.fill();
+        const pulse = 0.5 + 0.5 * Math.sin(now * 4);
+        ctx.strokeStyle = ACT.move; ctx.lineWidth = 2 * s; ctx.beginPath(); ctx.arc(tx + tw * 0.2, ty + th * 0.66, 30 * k, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = ACT.move; ctx.globalAlpha = 0.6 + 0.3 * pulse; ctx.beginPath(); ctx.arc(tx + tw * 0.2 + 12 * k * Math.sin(now * 2), ty + th * 0.66, 12 * k, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+        this.text(ctx, '移動', tx + tw * 0.2, ty + th * 0.25, 16 * s, ACT.move, 'center', SANS, 700);
+        btn(tx + tw * 0.68, ty + th * 0.7, 17 * k, '投', ACT.atk); btn(tx + tw * 0.86, ty + th * 0.55, 17 * k, '跳', C.gold);
+        this.text(ctx, '攻撃', tx + tw * 0.68, ty + th * 0.7 - 28 * k, 15 * s, ACT.atk, 'center', SANS, 700); this.text(ctx, 'ジャンプ', tx + tw * 0.86, ty + th * 0.55 + 30 * k, 15 * s, C.gold, 'center', SANS, 700);
+        btn(tx + tw - 20 * k, ty + 20 * k, 10 * k, 'II', ACT.pause);
+        this.text(ctx, '左右の指で同時に押せる', mx, cy0 + ch - 16 * s, 14 * s, C.dim, 'center', SANS, 500);
+      }
+    });
+  }
+  // ステージの地図の帯: 6 面の道のり（済んだ面・今の面）と、今の面の地形の影絵（始点・中間地点・溶岩・水・ボスの間）
+  stageMap(ctx, g, W, H, s, a) {
+    const def = g.def; this._maps = this._maps || {};
+    let m = this._maps[def.id];
+    if (!m && typeof document !== 'undefined') {
+      const cv = document.createElement('canvas'); cv.width = def.W; cv.height = def.H; const c = cv.getContext('2d'), img = c.createImageData(def.W, def.H);
+      for (let y = 0; y < def.H; y++) for (let x = 0; x < def.W; x++) { const v = def.tiles[y * def.W + x], o = ((def.H - 1 - y) * def.W + x) * 4; const col = v === TL.SOLID ? [120, 120, 150, 255] : v === TL.PLAT ? [150, 140, 120, 255] : v === TL.LADDER ? [170, 150, 100, 200] : v === TL.LAVA ? [255, 110, 30, 255] : v === TL.WATER ? [60, 150, 220, 255] : null; if (col) img.data.set(col, o); }
+      c.putImageData(img, 0, 0); m = this._maps[def.id] = cv;
+    }
+    ctx.save(); ctx.globalAlpha = a;
+    // 6 面の道のり
+    const n = getStages().length, y0 = H / 2 - 128 * s, gap = 70 * s, x0 = W / 2 - gap * (n - 1) / 2;
+    ctx.strokeStyle = 'rgba(200,190,160,0.5)'; ctx.lineWidth = 3 * s; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + gap * (n - 1), y0); ctx.stroke();
+    for (let i = 0; i < n; i++) { const x = x0 + gap * i, cur = i === g.stageIndex, done = i < g.stageIndex; ctx.fillStyle = cur ? C.gold : done ? 'rgba(230,220,190,0.9)' : 'rgba(40,40,60,0.95)'; ctx.strokeStyle = cur ? '#fff8e0' : 'rgba(200,190,160,0.7)'; ctx.lineWidth = 2 * s; ctx.beginPath(); ctx.arc(x, y0, (cur ? 13 : 9) * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); this.text(ctx, String(i + 1), x, y0 + 1 * s, (cur ? 15 : 12) * s, cur || done ? '#201810' : C.dim, 'center', SANS, 700); }
+    // 今の面の地形の影絵
+    if (m) {
+      const bw = Math.min(W * 0.8, 1100 * s), bh = (def.H > def.W ? 200 : 100) * s, k = Math.min(bw / def.W, bh / def.H), w = def.W * k, h = def.H * k, bx = W / 2 - w / 2, by = H / 2 + 100 * s;
+      ctx.fillStyle = 'rgba(4,6,16,0.72)'; ctx.fillRect(bx - 10 * s, by - 8 * s, w + 20 * s, h + 16 * s);
+      ctx.imageSmoothingEnabled = false; ctx.drawImage(m, bx, by, w, h); ctx.imageSmoothingEnabled = true;
+      const P = (x, y) => [bx + x * k, by + (def.H - y) * k];
+      const mark = (x, y, col, r) => { const [px, py] = P(x, y); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(px, py, r * s, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#0a0a14'; ctx.lineWidth = 1.5 * s; ctx.stroke(); };
+      for (const c of g.cps) mark(c.x, c.y + 1, C.gold, 4);
+      if (def.boss) mark(def.boss.x0 + 12, (def.boss.y0 ?? 3) + 2, '#ff5a4a', 6);
+      const st = g.cp >= 0 && g.cps[g.cp] ? g.cps[g.cp] : def.start; mark(st.x, st.y + 1, '#9fe8ff', 5);
+    }
+    ctx.restore();
+  }
   // 魔物図鑑: 右側に名前・出る場所・説明・攻略のこつ（絵は描画側が左側に描く）
   zukan(ctx, app, rect, s) {
     const z = app.zukanEntry(), W = rect.w, H = rect.h;
@@ -234,7 +329,19 @@ export class UI {
     this.text(ctx, z.where, x + 36 * s, y + 150 * s, 22 * s, C.dim, 'left', SANS, 500);
     if (seen) this.text(ctx, `倒した数 ${z.kills} ${z.kind === 'boss' ? '回' : '体'}`, x + w - 36 * s, y + 150 * s, 24 * s, z.kills >= (z.kind === 'boss' ? 3 : 50) ? C.gold : C.ink, 'right', SANS, 700);
     const wrap = (str, yy, size, color, maxLines) => { ctx.font = `500 ${size}px ${SANS}`; let line = '', n = 0; for (const ch of str) { if (ctx.measureText(line + ch).width > w - 72 * s) { this.text(ctx, line, x + 36 * s, yy + n * size * 1.55, size, color, 'left', SANS, 500); line = ch; if (++n >= maxLines) return; } else line += ch; } if (line) this.text(ctx, line, x + 36 * s, yy + n * size * 1.55, size, color, 'left', SANS, 500); };
-    if (seen) { wrap(z.text, y + 215 * s, 32 * s, C.ink, 4); this.text(ctx, 'こつ', x + 36 * s, y + h - 125 * s, 26 * s, C.gold, 'left', SANS, 700); wrap(z.tip, y + h - 80 * s, 30 * s, '#d8e8ff', 2); }
+    if (seen && z.tells) { // 予兆の光の色と攻撃の対応（左の絵で今再生している予兆を明るく）
+      const yy = y + h - 205 * s, fs = 22 * s, gap = 12 * s;
+      this.text(ctx, '予兆の光の色', x + 36 * s, yy - 34 * s, 22 * s, C.gold, 'left', SANS, 700);
+      ctx.save(); ctx.font = `700 ${fs}px ${SANS}`; ctx.textBaseline = 'middle';
+      let xx = x + 36 * s;
+      z.tells.forEach(([st, n], i) => { const c = BOSS_TELL[st] || [255, 255, 255], on = i === (app.zkTell || 0), ww = ctx.measureText(n).width + fs * 1.7;
+        ctx.globalAlpha = on ? 1 : 0.6; ctx.fillStyle = on ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.35)'; roundRect(ctx, xx, yy - fs * 0.85, ww, fs * 1.7, fs * 0.85); ctx.fill();
+        if (on) { ctx.strokeStyle = `rgb(${c})`; ctx.lineWidth = 2 * s; ctx.stroke(); }
+        ctx.fillStyle = `rgb(${c})`; ctx.beginPath(); ctx.arc(xx + fs * 0.8, yy, fs * 0.4, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#eef0ff'; ctx.textAlign = 'left'; ctx.fillText(n, xx + fs * 1.4, yy + 1); xx += ww + gap; });
+      ctx.restore();
+    }
+    if (seen) { wrap(z.text, y + 215 * s, 32 * s, C.ink, z.tells ? 2 : 4); this.text(ctx, 'こつ', x + 36 * s, y + h - 125 * s, 26 * s, C.gold, 'left', SANS, 700); wrap(z.tip, y + h - 80 * s, 30 * s, '#d8e8ff', 2); }
     else wrap('まだ倒していない魔物。倒すと姿と説明が分かる。', y + 215 * s, 32 * s, C.dim, 3);
     this.text(ctx, `見つけた数 ${app.zukanCount()} / ${app.zukanTotal()}`, x + w - 36 * s, y + 46 * s, 22 * s, C.dim, 'right', SANS, 600);
   }

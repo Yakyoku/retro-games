@@ -13,6 +13,9 @@ import { World3D, lampLight, ZB, ZF, ESC_Z0, ESC_Z1 } from './world3d.js';
 import { Person3D, makeGunModel, makeHandModel } from './chars3d.js';
 import { MenuPanel, WristHud, MessagePanel, HintPanel } from './vrui.js';
 import { Buddy3D } from './buddy3d.js';
+import { EdgeCue, playHaptic } from './edgecue.js';
+import { Range } from './range3d.js';
+import { areaOf } from '../../shared/art/areas.js';
 
 installErrorOverlay('NIGHT SHAFT VR');
 const $ = (s) => document.querySelector(s);
@@ -122,6 +125,12 @@ const wrist = new WristHud();
 const msg = new MessagePanel(); scene.add(msg.mesh);
 const hintPanel = new HintPanel(); scene.add(hintPanel.mesh);
 const buddy = new Buddy3D(); buddy.root.visible = false; scene.add(buddy.root); // 相棒ドローン BIT
+const edgeCue = new EdgeCue(camera); // 視界の端の方向表示
+const hz = (name, which = 'gun', scale = 1) => { // 振動（which: gun / off / both / left / right）
+  const g = gunHandName(), o = g === 'left' ? 'right' : 'left';
+  const list = which === 'both' ? ['left', 'right'] : which === 'gun' ? [g] : which === 'off' ? [o] : [which];
+  for (const h of list) { const c = hands[h]; if (c) playHaptic(c.src, name, scale); }
+};
 const flatGun = makeGunModel(); flatGun.scale.setScalar(0.8); flatGun.position.set(0.2, -0.19, -0.42); flatGun.visible = false; camera.add(flatGun);
 
 // テレポートの弧と目印
@@ -252,12 +261,31 @@ addEventListener('blur', () => { keys.clear(); if (mode === 'flat' && state === 
 
 // ---- ゲームの進行 ----
 function startRun(stage, difficulty) { run = { stage, difficulty, score: 0, lives: DIFF[difficulty].lives }; startStage(); }
-function startStage() {
+// 射撃練習（訓練棟・敵なし）。then: 終わったら始めるステージ（null ならタイトルへ）
+let range = null, rangeThen = null, rangeMsg = '';
+function startRange(then) {
+  run = { stage: 0, difficulty: 'easy', score: 0, lives: 9 }; rangeThen = then;
+  startStage({ noEnemies: true });
+  range = new Range(scene, game); game.player.x = range.startX; game.player.lastSafe = { x: range.startX, y: game.player.y }; placeRigAtPlayer(true);
+  rangeMsg = range.message(); showMsg(rangeMsg, 99, '#7fe0ff');
+}
+function updateRange(dt) {
+  if (!range || state !== 'play') return;
+  range.update(dt);
+  const m = range.message(); if (m !== rangeMsg) { rangeMsg = m; showMsg(m, range.done ? 2.5 : 99, range.done ? '#ffd36b' : '#7fe0ff'); }
+  if (range.done && range.doneT > 2.4) {
+    S.seenRange = true; save.write();
+    const th = rangeThen; range.dispose(); range = null;
+    if (th) startRun(th.stage, th.diff); else { audio.stopAll(); state = 'menu'; openMenu(titleModel(), null); }
+  }
+}
+function startStage(extra = {}) {
+  if (range) { range.dispose(); range = null; }
   run.stageStartScore = run.score;
   if (world) world.dispose();
   for (const m of enemyModels.values()) { m.root.visible = false; scene.remove(m.root); }
   enemyModels.clear(); for (const p of projectiles) scene.remove(p.mesh); projectiles.length = 0;
-  game = new Game({ stageIndex: run.stage, difficulty: run.difficulty, mode: 'vr', score: run.score, lives: run.lives });
+  game = new Game({ stageIndex: run.stage, difficulty: run.difficulty, mode: 'vr', score: run.score, lives: run.lives, ...extra });
   world = new World3D(scene, game);
   state = 'play'; playTime = 0; virtualCrouch = false; carStick = 0; carPulse = 0;
   closeMenu();
@@ -265,7 +293,7 @@ function startStage() {
   audio.stopAll(); audio.clearPaused(); audio.setIntensity(0);
   audio.setStage(run.stage, STAGE_SONG[run.stage]);
   const d = audio.playJingle('start') || 0; bgmAt = d ? d - 0.35 : 0.01;
-  showMsg(`${STAGES[run.stage].name}　書類 ${game.docTotal} 件を回収せよ`, 4, '#7fe0ff');
+  if (!extra.noEnemies) showMsg(`${STAGES[run.stage].name}　書類 ${game.docTotal} 件を回収せよ`, 4, '#7fe0ff');
   setFade(1); fadeV = 1; setTimeout(() => setFade(0), 120);
 }
 // プレイヤーの位置へリグを合わせる（頭の追跡はそのまま。リグだけ動かす）
@@ -289,7 +317,8 @@ function placeRigAtPlayer(faceCorridor) {
   } else { yaw = -Math.PI / 2; pitch = 0; }
 }
 const rigY = () => game.player.y + (VS.seated ? 0.45 : 0) + VS.heightOffset - (virtualCrouch && mode === 'xr' ? 0.55 : 0);
-function retryStage() { run.score = run.stageStartScore; run.lives = DIFF[run.difficulty].lives; startStage(); }
+function retryStage() {
+  if (range) { startRange(rangeThen); return; } run.score = run.stageStartScore; run.lives = DIFF[run.difficulty].lives; startStage(); }
 function pauseGame(silent) {
   if (state !== 'play') return;
   state = 'menu';
@@ -315,7 +344,7 @@ function titleModel() {
   const st = Number(stageSel.value);
   return { title: 'NIGHT SHAFT', sub: 'このゲームは、Claude Codeのクラウドセッションで制作しました。独自に制作したオリジナル作品です（非公式・既存作品の再制作ではありません）。',
     items: [it('スタート', 'startsel', { primary: true }), it('ステージ', 'stagesel', { val: STAGES[st].name, adj: true }), it('難易度', 'diffsel', { val: DIFF[S.difficulty].label, adj: true }),
-      it('設定', 'settings'), it('操作方法', 'help'), it('クレジット', 'credits'), ...(mode === 'xr' ? [it('VR を終了', 'exitxr')] : [it('トップページへ', 'exitflat')])] };
+      it('射撃練習', 'range', { sub: '的を撃つ・照明を落とす（1 分）' }), it('設定', 'settings'), it('操作方法', 'help'), it('クレジット', 'credits'), ...(mode === 'xr' ? [it('VR を終了', 'exitxr')] : [it('トップページへ', 'exitflat')])] };
 }
 function settingsModel() {
   const pct = (v) => Math.round(v * 100) + '%';
@@ -372,11 +401,12 @@ const ACT = {
   credits: () => openMenu(creditsModel(), () => openMenu(titleModel())),
   back: () => (menuBack ? menuBack() : openMenu(menuStackTop())),
   retry: () => retryStage(),
-  title: () => { audio.stopAll(); state = 'menu'; openMenu(titleModel(), null); },
+  title: () => { if (range) { range.dispose(); range = null; } audio.stopAll(); state = 'menu'; openMenu(titleModel(), null); },
   next: () => { run.stage++; startStage(); },
   exitxr: () => { const s = renderer.xr.getSession(); if (s) s.end(); },
   exitflat: () => { state = 'top'; mode = 'none'; closeMenu(); audio.stopAll(); document.body.classList.remove('playing'); $('#flat-ui').hidden = true; document.exitPointerLock && document.exitPointerLock(); },
-  startsel: () => startRun(Number(stageSel.value), S.difficulty),
+  startsel: () => (mode === 'xr' && !S.seenRange ? startRange({ stage: Number(stageSel.value), diff: S.difficulty }) : startRun(Number(stageSel.value), S.difficulty)),
+  range: () => startRange(null),
   stagesel: (dx) => { const opts = STAGES.map((_, i) => i).filter((i) => save.unlocked(i)); stageSel.value = String(cycle(opts, Number(stageSel.value), dx)); openMenu(titleModel(), null, true); },
   diffsel: (dx) => { S.difficulty = cycle(['easy', 'normal', 'hard'], S.difficulty, dx); save.write(); $('#sel-diff').value = S.difficulty; openMenu(titleModel(), null, true); },
   loco: (dx) => { VS.locomotion = cycle(['teleport', 'smooth'], VS.locomotion, dx); refreshSettings(); },
@@ -555,7 +585,7 @@ function tryFire(c) {
   const q = new THREE.Quaternion(); muzzle.getWorldQuaternion(q);
   const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(q);
   fireProjectile(o, dir, gunModel);
-  if (c.src && c.src.gamepad && c.src.gamepad.hapticActuators && c.src.gamepad.hapticActuators[0]) c.src.gamepad.hapticActuators[0].pulse(0.4, 40).catch?.(() => {});
+  playHaptic(c.src, 'shot');
 }
 function flatFire() {
   const now = performance.now() / 1000;
@@ -563,7 +593,10 @@ function flatFire() {
   lastFire = now;
   const o = new THREE.Vector3(); flatGun.userData.muzzle.getWorldPosition(o);
   camera.getWorldDirection(fwd);
-  const target = camera.getWorldPosition(new THREE.Vector3()).addScaledVector(fwd, 25);
+  const cp = camera.getWorldPosition(new THREE.Vector3());
+  let D = 25; // 照準の先にある練習の的の距離（近い的は銃口との視差で外れるので、そこへ向けて撃つ）
+  if (range) { seg.origin.copy(cp); seg.direction.copy(fwd); const r = range.hitTest(seg, cp, 25, rangeP); if (r) D = r.d; }
+  const target = cp.addScaledVector(fwd, D);
   fireProjectile(o, target.sub(o).normalize(), flatGun);
 }
 function fireProjectile(o, dir, gun) {
@@ -591,7 +624,7 @@ const hitTex = (() => { const c = document.createElement('canvas'); c.width = c.
 function hitMarker(at) {
   const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: hitTex, color: 0xffe6a0, transparent: true, depthTest: false })); m.position.copy(at); m.renderOrder = 50; m.userData.t = 0; scene.add(m); hitMarks.push(m);
   const ch = document.querySelector('#crosshair'); if (ch && mode === 'flat') { ch.classList.remove('hit'); void ch.offsetWidth; ch.classList.add('hit'); }
-  const gh = hands[gunHandName()]; const ha = gh && gh.src && gh.src.gamepad && gh.src.gamepad.hapticActuators; if (ha && ha[0]) ha[0].pulse(0.7, 30);
+  hz('hit');
 }
 
 // 世界の操作対象（ドア・呼び出しボタン・かごの操作盤・エスカレーターの看板）
@@ -781,6 +814,9 @@ function loop(time, frame) {
     else if (fadeTarget > 0 && !teleportFadeHold()) setFade(0);
   }
   if (game && state === 'play') { headWorld(headW); buddy.update(game, headW, game.player.face || 1, vrSlow > 0 ? dt * VR_SLOW_RATE : dt, t); } else buddy.root.visible = false;
+  updateRange(dt);
+  edgeCue.group.visible = !!(game && state === 'play');
+  if (edgeCue.group.visible) for (const side of edgeCue.update(game, camera, enemyModels, dt, t)) hz('warn', side < 0 ? 'left' : 'right');
   updateRings(dt);
   if (world) { const gdt = vrSlow > 0 ? dt * VR_SLOW_RATE : dt; world.update(dt, t); updateEnemies(gdt, t); updateBullets(gdt); updateProjectiles(gdt); }
   updateSparks(dt); updateGunFeel(dt);
@@ -812,13 +848,13 @@ function followLazy(mesh, dist, dy, dt) {
 
 function handleEvents(evs) {
   for (const ev of evs) {
-    if (ev.type === 'zone') showMsg(`${ev.lo}〜${ev.hi}F ${ev.name}`, 3.5, '#ffd36b');
+    if (ev.type === 'zone') { const ar = areaOf(game.stage.theme, ev.lo); showMsg(`${ev.lo}〜${ev.hi}F ${ar ? ar.name + '／' : ''}${ev.name}`, 3.5, '#ffd36b'); }
     if (ev.type === 'boss') showMsg(`警報！ 警備隊長が出口に。弾 ${ev.hp} 発か照明・キックで倒せ（出口の周りは増援が早い）`, 4.5, '#ff6a5a');
     if (ev.type === 'needBoss') showMsg('警備隊長を倒さないと出口は開かない', 2.5, '#e0414f');
     if (ev.type === 'bossHit') { showMsg(`隊長 あと ${ev.hp}`, 1.2, '#ffd36b'); spark(new THREE.Vector3(ev.x, ev.y + 1.3, (enemyModels.get(ev.id) || { z: 0 }).z), 0xcfe3ff, 12); }
     if (ev.type === 'barricade' && world) { const fd = world.floors[ev.floor]; const cv = game.byFloor[ev.floor].covers.find((c) => c.portable); if (fd && cv && !fd.covers.some((k) => k.c === cv)) world.buildCover(fd, cv); }
     if (ev.type === 'bossReload') showMsg('隊長が照明の下で弾込め中！ 今だ', 1.6, '#7fe0ff');
-    if (ev.type === 'nearMiss') { const s = hands[gunHandName() === 'left' ? 'right' : 'left'] || hands[gunHandName()]; const h = s && s.src && s.src.gamepad && s.src.gamepad.hapticActuators; if (h && h[0]) h[0].pulse(0.35, 35); if (!(msg.t > 0)) showMsg('かわした！', 0.9, '#9ef0ff'); }
+    if (ev.type === 'nearMiss') { hz('nearMiss', 'off'); if (!(msg.t > 0)) showMsg('かわした！', 0.9, '#9ef0ff'); }
     if (ev.type === 'bossDown') showMsg('警備隊長を倒した！ 出口へ', 3, '#ff9b3a');
     if (ev.type === 'needDocs') showMsg(`書類があと ${ev.left} 件：${ev.floors.map((f) => f + 'F').join('・')}`, 3, '#e0414f');
     if (ev.type === 'doc') showMsg(ev.got === ev.total ? '書類をすべて回収！ 1 階の出口へ' : `書類 ${ev.got}/${ev.total}　+${ev.pts}`, 2.5, '#ffd36b');
@@ -829,14 +865,19 @@ function handleEvents(evs) {
         const pow = ev.cause === 'shot' ? 0.7 : 1.15; m.kb = { dx: dx / d * pow, dz: dz / d * pow, t: 0, spin: (Math.random() < 0.5 ? -1 : 1) * (0.35 + Math.random() * 0.3) }; }
       // 照明落とし・かごで挟んだ・隊長撃破: 0.5 秒のスロー、光の輪、強めの振動、ひとこと
       const big = ev.how === 'light' || ev.how === 'car' || (m && m.hpBar);
+      if (!big) hz('kill', 'gun', ev.combo >= 2 ? 1.2 : 1);
       if (big) {
         vrSlow = 0.5; burstRing(new THREE.Vector3(ev.x, ev.y + 1.1, m ? m.z : 0), ev.how === 'light' || ev.how === 'car' ? 0x7fe0ff : 0xff9b3a);
-        const s = hands[gunHandName()]; const ha = s && s.src && s.src.gamepad && s.src.gamepad.hapticActuators; if (ha && ha[0]) ha[0].pulse(1.0, 120);
+        hz('big', 'both');
         if (ev.how === 'light' || ev.how === 'car') showMsg(ev.how === 'light' ? '照明落とし！' : 'かごで挟んだ！', 1.4, '#7fe0ff');
       }
     }
+    if (ev.type === 'lightCrash' && range && range.lightCrash(ev.x)) { hz('big', 'both'); burstRing(new THREE.Vector3(ev.x, level(ev.floor) + 1.0, 0), 0x7fe0ff); showMsg('照明落とし！', 1.2, '#7fe0ff'); }
     if (ev.type === 'lightCrash') spark(new THREE.Vector3(ev.x, level(ev.floor) + 0.1, 0), 0xd8f2ff, 18);
-    if (ev.type === 'miss') { const s = hands[gunHandName()]; const h = s && s.src && s.src.gamepad && s.src.gamepad.hapticActuators; if (h && h[0]) h[0].pulse(0.8, 200); }
+    if (ev.type === 'miss') hz('hurt', 'both');
+    if (ev.type === 'eshot') edgeCue.shotFrom(ev.id);
+    if (ev.type === 'doc') hz('doc', 'both');
+    if (ev.type === 'bossHit') hz('bossHit');
     if (ev.type === 'respawn') { setFade(1); fadeV = 1; setTimeout(() => setFade(0), 150); }
   }
 }
@@ -910,6 +951,7 @@ function updateBullets() {
   for (; i < ebPool.length; i++) ebPool[i].visible = false;
 }
 const box = new THREE.Box3(), seg = new THREE.Ray(), hitP = new THREE.Vector3();
+const rangeP = new THREE.Vector3();
 function updateProjectiles(dt) {
   for (let k = projectiles.length - 1; k >= 0; k--) {
     const pr = projectiles[k];
@@ -933,8 +975,10 @@ function updateProjectiles(dt) {
     for (const c of game.byFloor[floorOf(L)].covers) { box.min.set(c.x - c.w / 2, L, -0.5); box.max.set(c.x + c.w / 2, L + c.h, 1.7); if (seg.intersectBox(box, hitP)) consider(hitP.distanceTo(from), 'cover'); }
     const out = to.x < 0 || to.x > W || to.z < ZB || to.z > ZF || to.y < L || to.y > L + FLOOR_H;
     pr.life -= dt;
+    if (range) { const r = range.hitTest(seg, from, len, rangeP); if (r && (!best || r.d < best.d)) best = { d: r.d, kind: 'target', obj: r.t }; }
     if (best) {
       const at = from.clone().addScaledVector(seg.direction, best.d);
+      if (best.kind === 'target') { range.hit(best.obj); spark(at, 0xfff0c0, 12); hitMarker(at); audio.sfx('hit', { gain: 0.6 }); scene.remove(pr.mesh); pbPool.push(pr.mesh); projectiles.splice(k, 1); continue; }
       if (best.kind === 'enemy') { game.vrHitEnemy(best.obj.id); spark(at, 0xffe0a0, 8); hitMarker(at); }
       else if (best.kind === 'light') game.vrHitLight(best.obj.id);
       else { spark(at, 0xffcf8a, 6); audio.sfx('bulletCover', { max: 2 }); }
@@ -961,5 +1005,5 @@ function debugInfo() {
   const i = renderer.info.render;
   d.textContent = `fps ${fps.toFixed(1)} frame ${frameMs.toFixed(2)}ms calls ${i.calls} tris ${i.triangles}\nmode ${mode} state ${state} xr-fb ${xrFramebuffer() || '-'} rates ${xrInfo.rates || '-'}\nfloor ${game ? game.playerFloor : '-'} enemies ${game ? game.enemies.length : 0}`;
 }
-window.__ns = { get enemyModels() { return enemyModels; }, teleportTo: (x, z = 0) => doTeleport(x, z), get game() { return game; }, get projectiles() { return projectiles.length; }, get state() { return state; }, get mode() { return mode; }, renderer, scene, camera, dolly, enterFlat, startRun, audio, wrist, buddy, setYaw: (y, p = 0) => { yaw = y; pitch = p; } };
+window.__ns = { get enemyModels() { return enemyModels; }, teleportTo: (x, z = 0) => doTeleport(x, z), get game() { return game; }, get projectiles() { return projectiles.length; }, get state() { return state; }, get mode() { return mode; }, renderer, scene, camera, dolly, enterFlat, startRun, audio, wrist, buddy, edgeCue, get range() { return range; }, startRange, fire: () => flatFire(), setYaw: (y, p = 0) => { yaw = y; pitch = p; } };
 $('#loading').hidden = true;

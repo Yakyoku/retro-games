@@ -172,7 +172,7 @@ export function createRenderer2D(canvas, app) {
       actors.drawGround(c, g, F); fx.drawLights(c);
       if (!R.skip.upper) sky.drawUpper(c, sc, time * 60, warpK);
       actors.drawAir(c, g, F); actors.drawPartner(c, g, F); actors.drawShots(c, g, F); actors.drawPlayer(c, g, F, app.settings.hitbox);
-    } else { sky.drawUpper(c, sc, time * 60, 0); actors.drawAttractShip(c, F); }
+    } else { sky.drawUpper(c, sc, time * 60, 0); if (app.screen === 'title' && lay.fh >= 480) actors.drawAttractShip(c, F); } // 飾りの自機はタイトルだけ（設定・あそびかた・記録・結果では文字に重なるので出さない）
     if (!R.skip.fx) fx.draw(c);
     if (!R.skip.amb) fx.drawAmbient(c, art.amb, time * 60, fdt, dsc);
     c.restore(); c.save(); c.beginPath(); c.rect(ox, oy, fw, fh); c.clip();

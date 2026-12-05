@@ -56,3 +56,19 @@ test('効果音の大きさ: 全部に役割があり、測定値が目標 ±1dB
   assert.ok(lv('shot') > lv('carWarn') + 2);
   assert.ok(lv('shot') > lv('eshot'), '主人公の銃声は敵の銃声より大きい');
 });
+test('効果音の変化: 主要な音は 2〜3 種あり、互いに違う波形で、測定した大きさは 1 種目と ±3dB 以内（音量はそろえた後に同じ目標）', async () => {
+  const { SFX_VARIANTS, renderVariant } = await import('../shared/audio/sfx2.js');
+  const { loudness } = await import('../shared/audio/levels.js');
+  for (const [name, k] of Object.entries(SFX_VARIANTS)) {
+    assert.ok(SFX2[name] && k >= 2 && k <= 3, name);
+    const base = SFX2[name](); const lb = loudness(base[0], base[1], SR).st;
+    for (let v = 1; v < k; v++) {
+      const x = renderVariant(name, v);
+      let diff = 0; const n = Math.min(x[0].length, base[0].length); for (let i = 0; i < n; i++) diff += Math.abs(x[0][i] - base[0][i]);
+      assert.ok(diff / n > 0.005, `${name}~${v} がほぼ同じ`);
+      const lv = loudness(x[0], x[1], SR).st; assert.ok(Math.abs(lv - lb) < 3, `${name}~${v} ${lv.toFixed(1)} vs ${lb.toFixed(1)}`);
+    }
+  }
+  // 変化を作った後は元の音に戻る（作り方の状態を残さない）
+  const a = SFX2.shot()[0], b = SFX2.shot()[0]; for (let i = 0; i < a.length; i += 97) assert.equal(a[i], b[i]);
+});

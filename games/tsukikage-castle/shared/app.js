@@ -74,9 +74,7 @@ export class GameApp {
     this.screen = 'howto';
     const L = this.input.labels();
     this.setMenu('howto', '操作説明', [
-      { info: true, label: 'キーボード: ←→ / A D 移動・↑↓ / W S はしご・↓ / S しゃがむ・Space / X ジャンプ・Z / J 攻撃・Esc ポーズ' },
-      { info: true, label: 'コントローラー: 十字キー / 左スティック 移動・下ボタン（A / ×）ジャンプ・左ボタン（X / □）攻撃・Start ポーズ' },
-      { info: true, label: 'タッチ: 左側の円で移動・右側「跳」ジャンプ・「投」攻撃・右上 II ポーズ（同時押し可）' },
+      { art: 'controls', h: 250, info: true, label: '' }, // キーボード・コントローラー・タッチの図（ui.js controlsArt）
       { info: true, label: 'Quest 3: 左スティック 移動・右 A ジャンプ・右トリガー 攻撃・右 B ポーズ・メニューはレーザーとトリガー' },
       { info: true, label: '鎧を着ていれば 1 回は耐える。鎧が壊れた後に当たるとやられる。穴・水・溶岩は即死' },
       { info: true, label: '攻撃ボタン長押しで連射。武器は拾うと持ち替え（槍・短剣・斧・火炎）。ボスは攻撃の後の隙に 1.5 倍のダメージ' },

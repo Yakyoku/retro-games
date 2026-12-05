@@ -282,6 +282,32 @@ const S3B_MML = [
 if (S3B_MML.length !== S3.tracks.length) throw new Error('S3B tracks');
 S3.tracks = S3.tracks.map((t, i) => ({ ...t, mml: t.mml + ' ' + S3B_MML[i] }));
 
+
+// ---------- 警備隊長戦（D マイナー・160 BPM）。出口の前で隊長が現れたら切り替わる。太鼓のような刻みと金管の連打 ----------
+const BOSS_PROG = [[['D', 'm', 16]], [['D', 'm', 16]], [['A#', 'M', 16]], [['A', 'M', 16]], [['D', 'm', 16]], [['D', 'm', 16]], [['G', 'm', 16]], [['A', 'sus', 8], ['A', 'M', 8]],
+  [['A#', 'M', 16]], [['C', 'M', 16]], [['D', 'm', 16]], [['D', 'm', 16]], [['G', 'm', 16]], [['A#', 'M', 16]], [['A', 'sus', 8], ['A', 'd7', 8]], [['A', 'd7', 16]]];
+const BOSS_ROOTS = BOSS_PROG.map((bar) => bar[0][0]);
+const BOSS = {
+  tempo: 160, loop: true,
+  master: { room: 0.8, damp: 0.35, rev: 0.85, delayBeats: 0.75, delayFb: 0.28, loud: 0.19 },
+  tracks: [
+    { drum: true, mml: drum('k', rep(['X...X...X...X.x.', 'X...X...X...X...', 'X...X...X...X.x.', 'X...X...X.X.XXXX'], 4)), send: 0.03 },
+    { drum: true, mml: drum('s', rep(['....X.......X...', '....X.......X...', '....X.......X...', '....X...X.X.XXXX'], 4)), send: 0.25 },
+    { drum: true, mml: drum('h', rep(['xoxoxoxoxoxoxoxo'], 16)), gain: 0.28, pans: { h: -0.3 } },
+    { drum: true, mml: drum('t', rep(['X..x..x.X..x..x.'], 16)), gain: 0.55, send: 0.3 },
+    { drum: true, mml: drum('x', ['X...............', ...rep(['................'], 7), 'X...............', ...rep(['................'], 7)]), send: 0.4 },
+    { inst: INST.reese, mml: bass(BOSS_ROOTS, [[0, 2], [0, 2], [12, 2], [0, 2], [0, 2], [7, 2], [0, 2], [10, 2]]), duck: 0.6, send: 0.05 },
+    { inst: INST.brass, mml: mel(BOSS_PROG.map((bar) => { const [r, t] = bar[0]; const ns = chordMidis(r, t, 57).map((m) => NN[m % 12] + (Math.floor(m / 12) - 1)).join(','); return `(${ns}):2 r:2 (${ns}):2 r:6 (${ns}):2 r:2`; }).join(' | ')), send: 0.35, duck: 0.4 },
+    { inst: INST.lead, mml: mel(
+      'd6:4 a5:4 d6:2 e6:2 f6:4 | e6:4 d6:4 c+6:4 a5:4 | d6:4 f6:4 a+6:6 a6:2 | a6:8 g6:4 e6:4 | ' +
+      'd6:4 a5:4 d6:2 e6:2 f6:4 | g6:4 f6:4 e6:4 d6:4 | g6:6 a+6:2 a6:4 g6:4 | e6:8 c+6:8 | ' +
+      'f6:2 r:2 f6:2 g6:2 a6:8 | g6:2 r:2 g6:2 a6:2 c7:8 | d7:6 c7:2 a6:4 f6:4 | a6:4 g6:4 f6:4 e6:4 | ' +
+      'd6:4 g6:4 a+6:4 d7:4 | c7:4 a+6:4 f6:8 | e6:4 g6:4 a6:4 c+7:4 | e7:12 r:4'), send: 0.3, delay: 0.25 },
+    { inst: INST.arp, mml: arp(BOSS_PROG, [0, 2, 4, 2, 1, 3, 5, 3], 62, 1), send: 0.2, delay: 0.2, pan: 0.3 },
+    { inst: INST.pad, mml: pads(BOSS_PROG, 53), send: 0.5, duck: 0.8 },
+  ],
+};
+
 // ---------- ジングル ----------
 const START = { tempo: 120, loop: false, master: { room: 0.85, loud: 0.17 }, tracks: [
   { inst: INST.riser, mml: mel('c5:16 | r:16'), send: 0.4 },
@@ -322,6 +348,6 @@ const GAMEOVER = { tempo: 72, loop: false, master: { room: 0.92, loud: 0.15 }, t
   { inst: INST.sub, mml: mel('a1:16 | f1:16 | d1:16 | e1:16') },
 ] };
 
-export const SONGS2 = { title: TITLE, stage1: S1, stage2: S2, stage3: S3, start: START, doc: DOC, clear: CLEAR, allclear: ALLCLEAR, miss: MISS, gameover: GAMEOVER };
+export const SONGS2 = { title: TITLE, stage1: S1, stage2: S2, stage3: S3, boss: BOSS, start: START, doc: DOC, clear: CLEAR, allclear: ALLCLEAR, miss: MISS, gameover: GAMEOVER };
 // ステージ番号 → 曲（訓練棟は第1ビルの曲を落ち着いた層だけで）
 export const STAGE_SONG = ['stage1', 'stage1', 'stage2', 'stage3'];

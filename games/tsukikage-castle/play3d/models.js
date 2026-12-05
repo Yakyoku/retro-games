@@ -495,6 +495,9 @@ E.brute = () => {
   const head = mesh(new THREE.CylinderGeometry(0.22, 0.17, 0.85, 12), MAT.iron); head.position.y = -0.85; club.add(head);
   for (const y of [-0.5, -1.2]) { const r = rim(0.205, 0.025, MAT.blackIron, 1); r.position.y = y; club.add(r); }
   for (let i = 0; i < 12; i++) { const s = cone(0.045, 0.15, MAT.horn, 5); const a = (i / 6) * TAU + (i >= 6 ? 0.5 : 0); s.position.set(Math.cos(a) * 0.2, -0.68 - (i >= 6 ? 0.34 : 0), Math.sin(a) * 0.2); s.rotation.set(Math.sin(a) * 1.57, 0, -Math.cos(a) * 1.57); club.add(s); }
+  // 構え（正面の槍・短剣を弾く範囲）: 鋼色に光る弧。mergeStatic でまとめられないよう userData.dynamic を付ける
+  const gm = new THREE.MeshBasicMaterial({ color: 0xaac8ff, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  q.guard = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.05, 6, 24, 2.1), gm); q.guard.rotation.z = -1.05; q.guard.scale.set(0.75, 1, 1); q.guard.position.set(0.35, 1.1, 0); q.guard.userData.dynamic = true; q.guard.castShadow = false; g.add(q.guard);
   g.userData.q = q; return g;
 };
 E.turret = () => {
@@ -595,6 +598,7 @@ export function poseEnemy(g, e, time) {
       const walk = e.st === 'walk' ? s : 0; q.legs.forEach((l, i) => (l.rotation.z = (i ? 1 : -1) * walk * 0.3));
       q.arm.rotation.z = smash ? 2.2 : wind ? -2.0 * ANTIC * wind - 0.4 : rec ? 2.2 - Math.min(1, e.t) * 1.6 : 0.5;
       q.body.rotation.z = smash ? -0.25 : wind ? 0.15 * wind : 0;
+      if (q.guard) { const f = (e.guardT || 0) / 0.25; q.guard.visible = !!e.guard || f > 0; q.guard.material.opacity = (e.guard ? 0.22 + 0.08 * Math.sin(time * 4) : 0) + 0.7 * f; q.guard.scale.set(0.75 * (1 + 0.25 * f), 1 + 0.25 * f, 1); }
       break;
     }
     case 'turret': {

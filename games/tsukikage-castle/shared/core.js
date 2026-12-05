@@ -31,6 +31,7 @@ export function loadStage(g, index, cpIndex = -1) {
   g.stageIndex = index; g.def = def;
   g.cps = def.checkpoints.filter((c) => !c.easyOnly || g.diff.extraCheckpoints);
   g.cp = cpIndex; g.cpScore = g.score; g.stageStartScore = g.score;
+  if (cpIndex < 0 || !g.stageStats || g.stageStats.index !== index) g.stageStats = { index, ...g.stats }; // ステージ開始時の記録（結果画面の内訳に使う）
   // 倒した敵・拾ったアイテムの記録。チェックポイントを通った時点の写しを残し、死亡で写しへ戻す（得点も同じ時点へ戻る）
   g.collected = new Set(); g.killed = new Set(); g.cpKilled = new Set(); g.cpCollected = new Set();
   g.weapon = 'lance';
@@ -64,6 +65,7 @@ function resetAttempt(g, fresh) {
   g.spawners = g.noEnemies ? [] : def.spawners.map((s) => ({ ...s, cd: 2.5, made: 0 }));
   g.movers = def.movers.map((m) => ({ ...m, cx: m.x, cy: m.y, dx: 0, dy: 0 }));
   g.jets = def.jets.map((j) => ({ ...j, on: false, warn: false }));
+  g.tides = (def.tides || []).map((t) => ({ ...t, level: t.base, warn: false, rising: false }));
   g.boss = null; g.bossState = 'none'; g.lockCam = false;
   g.cam = { x: 0, y: 0 }; updateCamera(g, true); g.pcam = { ...g.cam };
   g.mode = 'ready'; g.modeT = fresh ? 2.4 : 1.0;
@@ -236,7 +238,7 @@ export function step(g, input = {}) {
 }
 
 function updateWorld(g, dying) {
-  updateJets(g);
+  updateJets(g); updateTides(g);
   updateEnemies(g, dying);
   updateEShots(g);
   updateBurns(g);
@@ -410,6 +412,8 @@ function hitTargets(g, s, w) {
     if (e.dead || !e.hittable || s.hits.has(e)) continue;
     if (overlap(box, e)) {
       s.hits.add(e);
+      // 鉄塊鬼の構え: 立っている・歩いている間は正面からのまっすぐな弾（槍・短剣）を金棒で弾く。振り下ろした後の隙・背中・斧の弧・火炎は通る
+      if (e.guard && w.path === 'line' && Math.sign(s.vx) === -e.face) { s.dead = true; e.guardT = 0.25; emit(g, 'guard', { x: e.x + e.face * 0.7, y: s.y, weapon: w.id }); return; }
       damageEnemy(g, e, w.dmg, s.face, w.id);
       if (!w.pierce) { s.dead = true; if (w.path === 'lob') land(g, s); return; }
     }
@@ -485,6 +489,7 @@ function checkPlayerHazards(g) {
   if (g.god) { if (p.y < -1.2 && p.safe) { p.x = p.safe.x; p.y = p.safe.y; p.vy = 0; p.vx = 0; } return; }
   if (p.y < -1.2) return killPlayer(g, 'pit');
   if (bodyTouches(g, p, T.LAVA, 0.4)) return killPlayer(g, 'lava');
+  for (const t of g.tides) if (p.x > t.x0 && p.x < t.x1 && p.y < t.level - 0.15) return killPlayer(g, 'lava'); // 満ちた溶岩
   if (bodyTouches(g, p, T.WATER, 0.4)) return killPlayer(g, 'water');
   if (p.inv > 0) return;
   const pb = { x: p.x, y: p.y, w: p.w * 0.8, h: p.h * 0.92 };
@@ -579,6 +584,19 @@ function updateMovers(g) {
   for (const m of g.movers) if (m.blink) { const B = m.blink, k = (((g.tw - B.phase) % B.period) + B.period) % B.period; m.off = k >= B.on; m.warn = !m.off && B.on - k < 0.6; m.appear = !m.off && k < 0.25 ? 1 - k / 0.25 : 0; }
   for (const m of g.movers) { if (m.crumble || m.sink || m.bell) continue; const q = moverPos(m, g.tw); m.dx = q.x - m.cx; m.dy = q.y - m.cy; m.cx = q.x; m.cy = q.y; if (m.swing) m.ang = q.a; }
 }
+// 満ち引きする溶岩: 0〜2.6 秒は静か、2.6〜3.6 秒は泡立って知らせ、3.6〜4.4 秒で上がり、5.2 秒まで留まり、6.0 秒で引く
+export function tideLevel(t, tw, diff = 'hard') {
+  const k = (((tw + t.phase) % t.period) + t.period) % t.period, top = t.peak[diff] ?? t.peak.hard, e = (u) => u * u * (3 - 2 * u);
+  const r = k < 3.6 ? 0 : k < 4.4 ? e((k - 3.6) / 0.8) : k < 5.2 ? 1 : k < 6.0 ? 1 - e((k - 5.2) / 0.8) : 0;
+  return { level: t.base + (top - t.base) * r + (k > 2.6 && k < 3.6 ? 0.12 * Math.sin(k * 30) : 0), warn: k > 2.6 && k < 3.6, rising: k >= 3.6 && k < 4.4, k };
+}
+function updateTides(g) {
+  for (const t of g.tides) {
+    const q = tideLevel(t, g.tw, g.diff.id);
+    if (q.warn && !t.warn) emit(g, 'tideWarn', { x: (t.x0 + t.x1) / 2, y: t.base });
+    t.level = q.level; t.warn = q.warn; t.rising = q.rising;
+  }
+}
 function updateJets(g) {
   for (const j of g.jets) {
     const ph = (g.tw + j.phase) % j.period;
@@ -628,7 +646,8 @@ function updateEnemies(g, frozen) {
     updateSpawners(g);
   }
   for (const e of g.enemies) {
-    e.t += TICK; e.hitT = Math.max(0, e.hitT - TICK);
+    e.t += TICK; e.hitT = Math.max(0, e.hitT - TICK); e.guardT = Math.max(0, (e.guardT || 0) - TICK);
+    e.guard = e.type === 'brute' && (e.st === 'idle' || e.st === 'walk'); // 鉄塊鬼の構え（正面の槍・短剣を弾く）
     if (e.dead) { e.deadT += TICK; continue; }
     if (frozen) continue;
     ENEMY_AI[e.type](g, e, rank);

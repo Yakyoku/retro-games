@@ -97,6 +97,9 @@ function resize() {
   const u = Math.min(innerHeight / 100, innerWidth / 177.7778);
   $('stage').style.setProperty('--u', u + 'px');
   document.documentElement.style.setProperty('--u', u + 'px');
+  document.body.classList.toggle('need-rotate', matchMedia('(pointer: coarse)').matches && Math.min(window.screen.width, window.screen.height) < 600 && innerHeight > innerWidth); // 回して意味があるのは画面の短い辺が 600px 未満の端末（スマートフォン）だけ。iPad の画面分割で縦長になっても回す必要はない
+  { const bandV = (innerHeight - u * 100) / 2; document.body.classList.toggle('tall', bandV >= Math.max(130, u * 36) + 60); } // 縦長の窓（iPad の縦向き・画面分割）で盤面の上下が大きく空くときは、操作ボタンを盤面の外（下の帯）へ
+  { const band = (innerWidth - u * 177.7778) / 2, wide = band >= u * 22; document.body.classList.toggle('wide', wide); document.documentElement.style.setProperty('--band', (wide ? band : 0) + 'px'); } // 16:9 より横長（21:9 など）で左右の黒帯が広いときは、得点・残機・装備を黒帯へ寄せて盤面を空ける
   baseDpr = Math.min(window.devicePixelRatio || 1, TOUCH ? 2 : 4); // スマートフォンは描画倍率を 2 までに
   setupComposer();
 }
@@ -118,6 +121,7 @@ function setScreen(s) {
   screen = s;
   for (const id of ['boot', 'title', 'pause', 'cont', 'ending']) show(id, id === s);
   show('hud', s === 'play' || s === 'pause' || s === 'cont');
+  if (s !== 'play' && s !== 'pause' && s !== 'cont') { show('banner', false); bannerT = 0; } // タイトル・エンディングへ戻ったら面の名前の札を残さない（タイトルに STAGE 1 が重なっていた）
   $('banner').style.visibility = s === 'pause' ? 'hidden' : ''; // 一時停止中は面の名前を隠す（PAUSE と重なっていた）
   if (s === 'title') { buildMenu(); audio.music('title'); $('hi2').textContent = String(hi).padStart(8, '0'); }
 }
@@ -175,7 +179,7 @@ const pauseItems = () => [
 const CTRL = {
   key: [['矢印・WASD', '移動'], ['Z', '撃つ ／ 長押しで溜め撃ち'], ['C', '押しっぱなしで連射'], ['X', 'SEED 切り離し・呼び戻し'], ['Esc', '一時停止'], ['F', 'フルスクリーン']],
   pad: [['左スティック', '移動'], ['A', '撃つ ／ 長押しで溜め撃ち'], ['X・RT', '押しっぱなしで連射'], ['B・LB・RB', 'SEED 切り離し・呼び戻し'], ['START', '一時停止']],
-  touch: [['左半分をなぞる', '移動'], ['撃つ', '撃つ ／ 長押しで溜め撃ち'], ['連射', '押しっぱなしで連射'], ['SEED', '切り離し・呼び戻し'], ['右上 Ⅱ', '一時停止']],
+  touch: [['左半分をなぞる', '移動'], ['「撃つ」', '押すたびに 1 発 ／ 長押しで溜め撃ち'], ['「連射」', '押しっぱなしで連射'], ['「SEED」', '切り離し・呼び戻し'], ['右上の Ⅱ', '一時停止']],
 };
 function buildKeys() { const el = $('pkeys'); if (!el) return; el.innerHTML = CTRL[hints.dev()].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join(''); }
 function buildPause() { buildKeys(); const ul = $('pmenu'); ul.innerHTML = ''; pauseItems().forEach((it, k) => { const li = document.createElement('li'); li.className = k === menuIdx ? 'on' : ''; li.textContent = it.t; li.onclick = () => { menuIdx = k; it.go(); }; ul.appendChild(li); }); }

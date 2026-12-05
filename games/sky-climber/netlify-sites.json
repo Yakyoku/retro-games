@@ -1,6 +1,20 @@
 {
   "sites": [
-    { "name": "sky-climber-rg-yk", "siteId": "b2b80a98-f84d-4bd1-8561-16bd04ddf767", "url": "https://sky-climber-rg-yk.netlify.app/",
-      "env": { "GAME": "sky-climber", "VARIANT": "all" }, "note": "このゲーム専用の新規サイト。1 つの成果物に通常 3D と WebXR が同居" }
+    {
+      "name": "sky-climber-rg-yk",
+      "siteId": "b2b80a98-f84d-4bd1-8561-16bd04ddf767",
+      "url": "https://sky-climber-rg-yk.netlify.app/",
+      "env": {
+        "GAME": "sky-climber",
+        "VARIANT": "all"
+      },
+      "note": "このゲーム専用の新規サイト。1 つの成果物に通常 3D と WebXR が同居",
+      "lastDeploy": {
+        "time": "2026-12-05 17:22 JST",
+        "commit": "697c88d",
+        "deployId": "6b13c9bf2469e2ca4673cd1d",
+        "round": 35
+      }
+    }
   ]
 }

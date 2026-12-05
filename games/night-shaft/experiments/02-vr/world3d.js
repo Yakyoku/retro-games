@@ -120,7 +120,10 @@ export class World3D {
   }
 
   buildSky() {
-    // 夜空と街（遠景）。BGM 同様、遠景は動かない
+    // 夜空と街（遠景）。すべて this.root の下に置く（ステージを替えたら一緒に消える）。
+    // 2D の遠景と同じ密度: 星空と地平線の街の灯り／遠くの稜線（円筒）／近い列と遠い列のビル（窓の模様 3 種）／屋上のアンテナと航空障害灯／
+    // ネオンの看板／探照灯／道路・街灯・車の流れ。描画の呼び出しが増えないよう、繰り返す物はインスタンスにまとめる
+    const R = this.root;
     const c = document.createElement('canvas'); c.width = 2048; c.height = 1024;
     const g = c.getContext('2d');
     const gr = g.createLinearGradient(0, 0, 0, 1024);
@@ -136,52 +139,113 @@ export class World3D {
     const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.mapping = THREE.EquirectangularReflectionMapping;
     const sky = new THREE.Mesh(new THREE.SphereGeometry(400, 48, 24), new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, depthWrite: false, fog: false }));
     sky.renderOrder = -10;
-    this.sky = sky; this.scene.add(sky);
-    // 近くのビル群（窓の外に見える）
-    const n = 140; const geo = new THREE.BoxGeometry(1, 1, 1); geo.translate(0, 0.5, 0);
-    const wc = document.createElement('canvas'); wc.width = 64; wc.height = 256; const wg = wc.getContext('2d');
-    wg.fillStyle = '#0b0f1e'; wg.fillRect(0, 0, 64, 256);
-    for (let y = 4; y < 256; y += 10) for (let x = 4; x < 64; x += 10) if (r() < 0.45) { wg.fillStyle = r() < 0.8 ? '#e8c27a' : '#8fc8ff'; wg.fillRect(x, y, 6, 6); }
-    const wt = new THREE.CanvasTexture(wc); wt.colorSpace = THREE.SRGBColorSpace; wt.wrapS = wt.wrapT = THREE.RepeatWrapping; wt.repeat.set(2, 6);
-    const im = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ map: wt, color: 0xa0a8c0 }), n);
-    const m = new THREE.Matrix4(); const tops = [];
-    for (let i = 0; i < n; i++) {
-      const a = r() * Math.PI * 2; const d = 45 + r() * 150;
-      const x = W / 2 + Math.cos(a) * d, z = Math.sin(a) * d;
-      if (z < 25 && z > -25 && x > -20 && x < 44) { m.makeScale(0, 0, 0); im.setMatrixAt(i, m); continue; } // 使わない枠は潰す（原点に箱を残さない）
-      const h = 15 + r() * 110, w = 8 + r() * 16;
-      m.compose(new THREE.Vector3(x, -1, z), new THREE.Quaternion(), new THREE.Vector3(w, h, w * (0.6 + r())));
-      im.setMatrixAt(i, m);
-      if (h > 60) tops.push([x, h - 0.4, z, r() * 6]);
+    this.sky = sky; R.add(sky);
+    // 遠くの稜線: 地平線に沿う円筒（上は透明）。ビルの影と窓明かり
+    {
+      const sc = document.createElement('canvas'); sc.width = 4096; sc.height = 256; const sg = sc.getContext('2d');
+      let x = 0;
+      while (x < 4096) { const w = 20 + r() * 60, h = 30 + Math.pow(r(), 1.5) * 200; const sh = 10 + (r() * 12 | 0);
+        sg.fillStyle = `rgb(${sh},${sh + 2},${sh + 9})`; sg.fillRect(x, 256 - h, w, h);
+        for (let wy = 256 - h + 6; wy < 252; wy += 7) for (let wx = x + 3; wx < x + w - 3; wx += 6) if (r() < 0.22) { sg.fillStyle = r() < 0.8 ? 'rgba(255,205,140,0.8)' : 'rgba(170,210,255,0.8)'; sg.fillRect(wx, wy, 2, 3); }
+        if (h > 150 && r() < 0.6) { sg.fillStyle = '#ff3020'; sg.fillRect(x + w / 2 - 1.5, 256 - h - 4, 3, 3); }
+        x += w + r() * 6; }
+      const st = new THREE.CanvasTexture(sc); st.colorSpace = THREE.SRGBColorSpace;
+      const ring = new THREE.Mesh(new THREE.CylinderGeometry(330, 330, 70, 64, 1, true), new THREE.MeshBasicMaterial({ map: st, transparent: true, side: THREE.BackSide, depthWrite: false, fog: false }));
+      ring.position.set(W / 2, 34, 0); ring.renderOrder = -9; R.add(ring);
     }
-    this.scene.add(im); this.city = im;
-    // 高さで変わる眺め: 高層ビルの屋上には赤い航空障害灯（上の階ほど同じ高さに見える）、地上には道路と車の流れ（下の階ほど近い）
+    // 近い列・遠い列のビル（窓の模様 3 種）
+    const geo = new THREE.BoxGeometry(1, 1, 1); geo.translate(0, 0.5, 0);
+    const winTex = (k) => {
+      const wc = document.createElement('canvas'); wc.width = 64; wc.height = 256; const wg = wc.getContext('2d');
+      wg.fillStyle = ['#0b0f1e', '#10131a', '#0a1018'][k]; wg.fillRect(0, 0, 64, 256);
+      if (k === 0) { for (let y = 4; y < 256; y += 10) for (let x = 4; x < 64; x += 10) if (r() < 0.45) { wg.fillStyle = r() < 0.8 ? '#e8c27a' : '#8fc8ff'; wg.fillRect(x, y, 6, 6); } }
+      else if (k === 1) { for (let y = 3; y < 256; y += 8) { if (r() < 0.5) { wg.fillStyle = r() < 0.7 ? 'rgba(232,194,122,0.9)' : 'rgba(143,200,255,0.9)'; wg.fillRect(2, y, 60 * (0.3 + r() * 0.7), 3); } } } // 横長の帯窓
+      else { for (let y = 6; y < 256; y += 16) for (let x = 6; x < 64; x += 18) { wg.fillStyle = r() < 0.35 ? '#f0d08a' : '#1c2433'; wg.fillRect(x, y, 12, 10); } } // 大きな窓（集合住宅）
+      const t = new THREE.CanvasTexture(wc); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 6); return t;
+    };
+    const m = new THREE.Matrix4(); const tops = []; const q0 = new THREE.Quaternion();
+    const blocks = [0, 1, 2].map((k) => new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ map: winTex(k), color: [0xa0a8c0, 0x9aa2b8, 0xa8a8b0][k] }), 110));
+    const used = [0, 0, 0]; this.signSpots = [];
+    for (let i = 0; i < 330; i++) {
+      const near = i < 140; const a = r() * Math.PI * 2; const d = near ? 42 + r() * 60 : 100 + r() * 140;
+      const x = W / 2 + Math.cos(a) * d, z = Math.sin(a) * d;
+      if (z < 25 && z > -25 && x > -20 && x < 44) continue;
+      const k = Math.floor(r() * 3); if (used[k] >= 110) continue;
+      const h = near ? 10 + Math.pow(r(), 1.6) * 75 : 20 + Math.pow(r(), 1.3) * 120, w = 8 + r() * 16, dz = w * (0.6 + r()); // 近い列は低め（上の階からは見下ろせる）
+      m.compose(new THREE.Vector3(x, -1, z), q0, new THREE.Vector3(w, h, dz)); blocks[k].setMatrixAt(used[k]++, m);
+      if (h > 55) tops.push([x, h - 1, z]);
+      if (near && z > 25 && h > 14 && h < 62 && this.signSpots.length < 10 && r() < 0.6) this.signSpots.push([x, z, w, dz, h]); // 窓の側の近い列だけ（見える所に）
+    }
+    for (let k = 0; k < 3; k++) { blocks[k].count = used[k]; R.add(blocks[k]); }
+    this.city = blocks[0];
+    // 屋上のアンテナと航空障害灯（上の階ほど同じ高さに見える）
+    const mast = new THREE.InstancedMesh(new THREE.BoxGeometry(0.35, 1, 0.35).translate(0, 0.5, 0), new THREE.MeshBasicMaterial({ color: 0x23262e }), tops.length);
     const bGeo = new THREE.SphereGeometry(0.7, 8, 6);
     this.beacons = new THREE.InstancedMesh(bGeo, new THREE.MeshBasicMaterial({ color: 0xff2a20, transparent: true, fog: false }), tops.length);
-    tops.forEach(([x, y, z], i) => { m.makeTranslation(x, y, z); this.beacons.setMatrixAt(i, m); });
-    this.scene.add(this.beacons);
-    const roadMat = new THREE.MeshBasicMaterial({ color: 0x15161b });
-    const lineMat = new THREE.MeshBasicMaterial({ color: 0x8a7a40 });
-    this.traffic = [];
-    const carGeo = new THREE.BoxGeometry(1.8, 0.5, 0.9);
-    const head = new THREE.MeshBasicMaterial({ color: 0xfff1c8 }), tail = new THREE.MeshBasicMaterial({ color: 0xff3020 });
-    const lampGeo = new THREE.BoxGeometry(0.3, 4.5, 0.3), lampHead = new THREE.SphereGeometry(0.35, 6, 4);
-    const lampMat = new THREE.MeshBasicMaterial({ color: 0x2a2c33 }), lampLit = new THREE.MeshBasicMaterial({ color: 0xffc070 });
-    for (const rz of [28, -28]) {
-      const road = new THREE.Mesh(new THREE.PlaneGeometry(400, 9), roadMat); road.rotation.x = -Math.PI / 2; road.position.set(W / 2, -1.0, rz); this.scene.add(road);
-      for (let x = -180; x < 200; x += 8) { const ln = new THREE.Mesh(new THREE.PlaneGeometry(3, 0.25), lineMat); ln.rotation.x = -Math.PI / 2; ln.position.set(x, -0.98, rz); this.scene.add(ln); }
-      for (let x = -120; x < 150; x += 14) { const pole = new THREE.Mesh(lampGeo, lampMat); pole.position.set(x, 1.25, rz - Math.sign(rz) * 5); this.scene.add(pole); const lh = new THREE.Mesh(lampHead, lampLit); lh.position.set(x, 3.5, rz - Math.sign(rz) * 5); this.scene.add(lh); }
-      for (const lane of [-1, 1]) for (let k = 0; k < 9; k++) {
-        const car = new THREE.Group();
-        const body = new THREE.Mesh(carGeo, new THREE.MeshBasicMaterial({ color: [0x30343c, 0x4a2a2a, 0x2a3a4a, 0x55585e][Math.floor(r() * 4)] })); car.add(body);
-        const f = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.2, 0.7), lane > 0 ? head : tail); f.position.x = 0.92; car.add(f);
-        const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.2, 0.7), lane > 0 ? tail : head); b2.position.x = -0.92; car.add(b2);
-        car.position.set(-180 + r() * 380, -0.7, rz + lane * 2.2);
-        this.scene.add(car); this.traffic.push({ o: car, v: lane * (9 + r() * 7) });
-      }
+    tops.forEach(([x, y, z], i) => { const mh = 4 + r() * 10; m.compose(new THREE.Vector3(x, y, z), q0, new THREE.Vector3(1, mh, 1)); mast.setMatrixAt(i, m); m.makeTranslation(x, y + mh, z); this.beacons.setMatrixAt(i, m); });
+    R.add(mast); R.add(this.beacons);
+    // ネオンの看板（近い列のビルの、塔に向いた面）
+    const WORDS = [['ホテル', '#ff4fa3'], ['24時間', '#4fd8ff'], ['カフェ', '#ffd34f'], ['駐車場', '#7dff8a'], ['ニュース', '#ff7a3a'], ['BAR', '#c07aff'], ['薬局', '#4fffd0'], ['OPEN', '#ff4f4f']];
+    this.neon = [];
+    this.signSpots.forEach(([x, z, w, dz, h], i) => {
+      const [word, col] = WORDS[i % WORDS.length];
+      const nc = document.createElement('canvas'); nc.width = 256; nc.height = 96; const ng = nc.getContext('2d');
+      ng.fillStyle = 'rgba(8,8,14,0.85)'; ng.fillRect(0, 0, 256, 96); ng.strokeStyle = col; ng.lineWidth = 5; ng.strokeRect(6, 6, 244, 84);
+      ng.shadowColor = col; ng.shadowBlur = 18; ng.fillStyle = col; ng.font = '900 54px "Hiragino Sans","Noto Sans JP",system-ui,sans-serif'; ng.textAlign = 'center'; ng.textBaseline = 'middle'; ng.fillText(word, 128, 50);
+      const t = new THREE.CanvasTexture(nc); t.colorSpace = THREE.SRGBColorSpace;
+      const sw = Math.min(w * 0.8, 9), sh = sw * 96 / 256;
+      const p = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), new THREE.MeshBasicMaterial({ map: t, fog: false }));
+      // 屋上の看板（塔の方を向く。ほかのビルに埋もれない）
+      p.position.set(x, h - 1 + sh / 2 + 0.6, z);
+      const face = new THREE.Vector3(W / 2 - x, 0, -z).normalize();
+      const legs = new THREE.Mesh(new THREE.BoxGeometry(sw * 0.9, 0.6, 0.2), new THREE.MeshBasicMaterial({ color: 0x1a1c22 })); legs.position.set(x, h - 1 + 0.3, z); legs.lookAt(legs.position.clone().add(face)); R.add(legs);
+      p.lookAt(p.position.clone().add(face)); R.add(p); this.neon.push({ m: p, ph: r() * 10 });
+    });
+    // 探照灯（地上から夜空をなでる光の柱）
+    const beamTex = (() => { const bc = document.createElement('canvas'); bc.width = 32; bc.height = 256; const bg = bc.getContext('2d'); const gg = bg.createLinearGradient(0, 0, 0, 256); gg.addColorStop(0, 'rgba(200,220,255,0.75)'); gg.addColorStop(0.5, 'rgba(190,210,255,0.3)'); gg.addColorStop(1, 'rgba(190,210,255,0)'); bg.fillStyle = gg; bg.fillRect(0, 0, 32, 256); return new THREE.CanvasTexture(bc); })();
+    this.beams = [];
+    for (const [bx, bz, ph] of [[-90, 150, 0], [150, 170, 2.1], [W / 2 + 30, 230, 4.0], [-120, -160, 1.2]]) {
+      const bm = new THREE.Mesh(new THREE.ConeGeometry(12, 240, 16, 1, true).translate(0, -120, 0), new THREE.MeshBasicMaterial({ map: beamTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }));
+      bm.rotation.x = Math.PI; // 先端（細い方）を地面に
+      const pivot = new THREE.Group(); pivot.position.set(bx, -1, bz); pivot.add(bm); R.add(pivot); this.beams.push({ pivot, ph });
     }
+    // 道路・街灯・車（下の階ほど近い）。線・街灯・車はインスタンスにまとめる
+    const roadMat = new THREE.MeshBasicMaterial({ color: 0x15161b });
+    const lines = new THREE.InstancedMesh(new THREE.PlaneGeometry(3, 0.25).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x8a7a40 }), 2 * 48);
+    const poles = new THREE.InstancedMesh(new THREE.BoxGeometry(0.3, 4.5, 0.3), new THREE.MeshBasicMaterial({ color: 0x2a2c33 }), 2 * 20);
+    const heads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.35, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffc070 }), 2 * 20);
+    let li = 0, pi = 0;
+    for (const rz of [28, -28]) {
+      const road = new THREE.Mesh(new THREE.PlaneGeometry(400, 9), roadMat); road.rotation.x = -Math.PI / 2; road.position.set(W / 2, -1.0, rz); R.add(road);
+      for (let x = -180; x < 200 && li < lines.count; x += 8) { m.makeTranslation(x, -0.98, rz); lines.setMatrixAt(li++, m); }
+      for (let x = -120; x < 150 && pi < poles.count; x += 14) { m.makeTranslation(x, 1.25, rz - Math.sign(rz) * 5); poles.setMatrixAt(pi, m); m.makeTranslation(x, 3.5, rz - Math.sign(rz) * 5); heads.setMatrixAt(pi++, m); }
+    }
+    lines.count = li; poles.count = pi; heads.count = pi; R.add(lines); R.add(poles); R.add(heads);
+    const NCAR = 2 * 2 * 9;
+    this.carBody = new THREE.InstancedMesh(new THREE.BoxGeometry(1.8, 0.5, 0.9), new THREE.MeshBasicMaterial({ color: 0xffffff }), NCAR);
+    this.carHead = new THREE.InstancedMesh(new THREE.BoxGeometry(0.12, 0.2, 0.7), new THREE.MeshBasicMaterial({ color: 0xfff1c8 }), NCAR);
+    this.carTail = new THREE.InstancedMesh(new THREE.BoxGeometry(0.12, 0.2, 0.7), new THREE.MeshBasicMaterial({ color: 0xff3020 }), NCAR);
+    const cc = new THREE.Color();
+    this.traffic = [];
+    for (const rz of [28, -28]) for (const lane of [-1, 1]) for (let k = 0; k < 9; k++) {
+      const i = this.traffic.length;
+      this.carBody.setColorAt(i, cc.set([0x30343c, 0x4a2a2a, 0x2a3a4a, 0x55585e][Math.floor(r() * 4)]));
+      this.traffic.push({ x: -180 + r() * 380, z: rz + lane * 2.2, v: lane * (9 + r() * 7) });
+    }
+    for (const o of [this.carBody, this.carHead, this.carTail]) { o.frustumCulled = false; R.add(o); }
+    this.placeTraffic();
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(800, 800), new THREE.MeshBasicMaterial({ color: 0x07080d }));
-    ground.rotation.x = -Math.PI / 2; ground.position.set(W / 2, -1.05, 0); this.scene.add(ground);
+    ground.rotation.x = -Math.PI / 2; ground.position.set(W / 2, -1.05, 0); R.add(ground);
+  }
+  placeTraffic() {
+    const m = this.mTmp || (this.mTmp = new THREE.Matrix4());
+    this.traffic.forEach((c, i) => {
+      const s = Math.sign(c.v);
+      m.makeTranslation(c.x, -0.7, c.z); this.carBody.setMatrixAt(i, m);
+      m.makeTranslation(c.x + s * 0.92, -0.7, c.z); this.carHead.setMatrixAt(i, m);
+      m.makeTranslation(c.x - s * 0.92, -0.7, c.z); this.carTail.setMatrixAt(i, m);
+    });
+    for (const o of [this.carBody, this.carHead, this.carTail]) o.instanceMatrix.needsUpdate = true;
   }
 
   holesAt(f) {
@@ -522,7 +586,9 @@ export class World3D {
   update(dt, t) {
     const g = this.game;
     if (this.beacons) this.beacons.material.opacity = (t % 1.6) < 0.8 ? 1 : 0.15; // 航空障害灯の明滅
-    if (this.traffic) for (const c of this.traffic) { c.o.position.x += c.v * dt; if (c.o.position.x > 200) c.o.position.x -= 380; else if (c.o.position.x < -180) c.o.position.x += 380; }
+    if (this.traffic) { for (const c of this.traffic) { c.x += c.v * dt; if (c.x > 200) c.x -= 380; else if (c.x < -180) c.x += 380; } this.placeTraffic(); }
+    if (this.beams) for (const b of this.beams) { b.pivot.rotation.z = Math.sin(t * 0.21 + b.ph) * 0.5; b.pivot.rotation.x = Math.cos(t * 0.17 + b.ph) * 0.35; }
+    if (this.neon) for (const n of this.neon) n.m.material.color.setScalar(Math.sin(t * 7 + n.ph) > 0.97 ? 0.35 : 1); // ときどきちらつく
     this.visibleAround(g.playerFloor);
     for (const k of Object.keys(this.floors)) {
       const fd = this.floors[k];

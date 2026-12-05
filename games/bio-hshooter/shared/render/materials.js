@@ -122,6 +122,10 @@ export function materials() {
     fleshTealBig: fleshPatch(new THREE.MeshStandardMaterial({ color: 0x163a3a, metalness: 0.1, roughness: 0.45, emissive: 0x021010 }), { vein: 0x40ffd0, freq: 0.5 }),
     trim: new THREE.MeshBasicMaterial({ color: new THREE.Color(0x4fe3ff).multiplyScalar(1.6), toneMapped: false }),
     fleshTeal: fleshPatch(new THREE.MeshStandardMaterial({ color: 0x163a3a, metalness: 0.1, roughness: 0.45, emissive: 0x021010 }), { vein: 0x40ffd0 }),
+    // 敵の種類ごとの主の色を分ける（自走 29 回目。ギャラリーで発光の色相を測ると、1・2 面の敵の多くが赤紫 335〜345° に集まっていた）
+    fleshAmber: fleshPatch(new THREE.MeshStandardMaterial({ color: 0x4a2410, metalness: 0.08, roughness: 0.5, emissive: 0x140602 }), { vein: 0xff7a1a, rim: 0xff9a40 }),
+    fleshLimeBig: fleshPatch(new THREE.MeshStandardMaterial({ color: 0x2c3410, metalness: 0.08, roughness: 0.48, emissive: 0x080c02 }), { vein: 0xc8ff2a, freq: 0.42, pulse: 0.08, rim: 0xd8ff6a }),
+    gEyeAmber: glow(0xff8a1a, 3.0), gEyeViolet: glow(0xb070ff, 3.0), gLime: glow(0xd0ff30, 2.4),
     fleshViolet: fleshPatch(new THREE.MeshStandardMaterial({ color: 0x2c1640, metalness: 0.2, roughness: 0.4, emissive: 0x080210 }), { vein: 0xc080ff }),
     // 黒曜石のような毒の結晶（暗い本体の奥で毒の色がくすぶる）
     crystal: new THREE.MeshStandardMaterial({ color: 0x0e1a16, metalness: 0.4, roughness: 0.1, transparent: true, opacity: 0.88, emissive: 0x0b3a16, envMapIntensity: 0.9 }),

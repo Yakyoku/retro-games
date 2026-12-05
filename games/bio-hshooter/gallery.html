@@ -26,6 +26,10 @@
   aside .stat { display: flex; gap: 18px; color: #9fb2c4; font-size: 13px; margin: 10px 0 16px; }
   aside p { color: #b8c6d2; }
   aside .stages { margin-top: 28px; border-top: 1px solid #16202b; padding-top: 14px; font-size: 13px; color: #8a9aab; }
+  #acts { position: absolute; right: 16px; bottom: 12px; display: flex; gap: 8px; }
+  #acts button { background: rgba(10, 22, 32, .8); color: #cfe6f5; border: 1px solid #2a4a60; border-radius: 999px; padding: 7px 16px; font: inherit; font-size: 13px; cursor: pointer; }
+  #acts button:hover { border-color: #4fe3ff; } #acts button.on { background: #1d3a4e; color: #fff; border-color: #4fe3ff; }
+  #acts[hidden] { display: none; }
   .made { position: fixed; right: 14px; bottom: 10px; font: 700 11px ui-monospace, monospace; letter-spacing: .3em; color: #c9b6ff; }
   a { color: #8fdfff; }
   @media (max-width: 900px) { #app { grid-template-columns: 1fr; grid-template-rows: auto 50vh auto; } html, body { overflow: auto; } }
@@ -34,7 +38,7 @@
 <body>
 <div id="app">
   <nav id="nav"><h1>VOIDBLOOM</h1></nav>
-  <div id="view"><canvas id="c"></canvas><div class="hint">ドラッグで回す ／ ホイールで寄る</div></div>
+  <div id="view"><canvas id="c"></canvas><div class="hint">ドラッグで回す ／ ホイールで寄る</div><div id="acts"><button data-act="fire">攻撃</button><button data-act="hit">被弾</button><button data-act="hurt">深手（体力 2 割）</button></div></div>
   <aside id="info"></aside>
 </div>
 <span class="made">MADE WITH CLAUDE</span>

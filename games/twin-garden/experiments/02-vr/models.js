@@ -70,6 +70,7 @@ const G = {
   eyeW: sphere(0.075, 16, 12), eyeP: sphere(0.04, 12, 8), eyeHL: sphere(0.013, 8, 6),
   smile: new THREE.TorusGeometry(0.05, 0.012, 6, 16, Math.PI * 0.8).rotateZ(Math.PI * 0.1),
   mouthOpen: new THREE.CircleGeometry(0.065, 24, Math.PI, Math.PI), // 下向きの半月（大きく開けた口）
+  ohMouth: new THREE.CircleGeometry(0.05, 20), // 丸い「お」の口（キノコの子の驚き）
   tongue: new THREE.CircleGeometry(0.035, 16, 0, Math.PI),
   happyEye: new THREE.TorusGeometry(0.05, 0.014, 6, 16, Math.PI), // ∩ の形（笑った目）
   brow: new THREE.BoxGeometry(0.1, 0.022, 0.02),
@@ -182,9 +183,12 @@ export function makeMush(id) {
     s.position.set(Math.cos(a) * 0.29 * Math.cos(el * 0.9), 0.3 + Math.sin(el) * 0.17, Math.sin(a) * 0.29 * Math.cos(el * 0.9)).multiplyScalar(1);
     s.scale.set(1, 0.4, 1); s.lookAt(0, -0.5, 0); body.add(s);
   }
-  eyes(body, 0.17, 0.12, 0.055, 0.45);
+  const me = eyes(body, 0.17, 0.12, 0.055, 0.45);
+  // 口: ふだんは小さなにっこり、自機が近いと「お」の口（驚き）
+  const sm = new THREE.Mesh(G.smile, MAT.eye); sm.position.set(0, 0.115, 0.152); sm.rotation.z = Math.PI; sm.scale.setScalar(0.32); body.add(sm);
+  const oh = new THREE.Mesh(G.ohMouth, MAT.mouth); oh.position.set(0, 0.11, 0.155); oh.scale.set(0.4, 0.5, 0.4); oh.visible = false; body.add(oh);
   g.add(blob(0.3, 0.8));
-  g.userData.body = body;
+  g.userData.body = body; g.userData.eyes = me; g.userData.smile = sm; g.userData.oh = oh;
   return g;
 }
 

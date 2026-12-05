@@ -267,7 +267,7 @@ function hud(s) {
   const ch = Math.round(s.player.charge * 100);
   if (hudCache.beam !== ch) { hudCache.beam = ch; $('beam').style.width = ch + '%'; $('beam').parentElement.classList.toggle('full', ch >= 100); }
   const pod = s.pod;
-  const eq = (pod ? `SEED ${pod.level ? '<b style="background:' + ({ C: '#4fe3ff', M: '#ff4fb4', A: '#ffb347' })[pod.color] + '">' + ({ C: 'LANCE', M: 'RICOCHET', A: 'CRAWLER' })[pod.color] + ' ' + 'Ⅰ Ⅱ Ⅲ'.split(' ')[pod.level - 1] + '</b>' : '—'} ${pod.state === 'front' ? '前' : pod.state === 'back' ? '後' : '離'}` : 'SEED なし') + (s.bits.length ? ` · SPORELET ×${s.bits.length}` : '');
+  const eq = (pod ? `SEED ${pod.level ? '<b style="background:' + ({ C: '#4fe3ff', M: '#ff4fb4', A: '#ffb347' })[pod.color] + '">' + ({ C: 'LANCE', M: 'RICOCHET', A: 'CRAWLER' })[pod.color] + ' ' + 'Ⅰ Ⅱ Ⅲ'.split(' ')[pod.level - 1] + '</b>' : '—'} ${pod.state === 'front' ? '前' : pod.state === 'back' ? '後' : '離'}` : 'SEED なし') + (s.bits.length ? `<span class="sep"> · </span>SPORELET ×${s.bits.length}` : '');
   if (hudCache.eq !== eq) { hudCache.eq = eq; $('equip').innerHTML = eq; }
   const b = s.boss;
   show('bossbar', !!b && !b.dying);

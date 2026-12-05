@@ -405,6 +405,8 @@ games/bio-hshooter/
   accel 0.955・turnAt 42+3k・turnSpd 7.5。テスト tests/bossturn.test.js（向き直る直前は 1.5u/s 未満・向きは自機へ）。human boss 10 回（only=4）でボス戦ミス 0〜1・19〜68 秒
 - 2026-12-05 21:49 自走 65 回目（光と演出 9 のまま）: sprites.js の SpriteBatch に uniform uUnder、形 5 で under = smoothstep(0.35,0.9,d/lobe)·max(0, dot(向き,(0.15,−0.99)))、c += uUnder·under·(1−0.5 lit)。
   atmosphere.update で darkSB の uUnder = W.under.color × 0.22·W.under.intensity（第 1 面で約 (0.05,0.26,0.02)）。確認は eval で world.handle に boom を 3 つ送って撮る
+- 2026-12-05 21:57 自走 66 回目（UI・わかりやすさ 9 のまま）: style.css の body.wide:not(.touching) で #lives を折り返し（機影 3.8×1.55u、.spd は次の行）、#equip を 2 行（app.js で「 · SPORELET」を span.sep にして block に、.86em）。
+  1720×720 で装備は 2 行（高さ 55px）・1280×720 は従来どおり 1 行。確認は shotw.mjs で ?debug=1 の E（装備一式）
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

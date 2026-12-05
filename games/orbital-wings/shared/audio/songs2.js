@@ -243,6 +243,8 @@ song({
     // ブレイク（新規）: 打楽器を半分に落として和音と分散和音で一息つき、最後に盛り上げて頭へ戻る
     { bars: ['F#m', 'D', 'A', 'E', 'F#m', 'D', 'E', 'E'], crash: true, sweep: true, leadPatch: 'lead_soft', leadVol: 13,
       lead: ['c+2 a4 f+4', 'f+2. d4', 'e2 a4 e4', 'g+2. r4', 'a2 >c+4< a4', 'f+2 a4 >d4<', 'b2 g+4 b4', '>e2.< r4'],
+      // 手書きの対旋律: 旋律が伸ばす間にオルガンが答え、最後の小節は頭へ駆け上がる
+      ctr: ['r4 f+4 a4 >c+4<', 'r2 d4 a4', 'a4 >c+4< r2', 'r2 b4 >e4<', 'r4 c+4 f+4 a4', 'f+4 d4 r2', 'r4 b4 g+4 e4', 'g+4 b4 >e4 g+4<'], ctrHead: 'o4 l4',
       arp: 'up16', arpPatch: 'harp', bass: ['hold', 'hold', 'hold', 'hold', 'pump', 'pump', 'r8', 'r16'], dr: ['halfr', 'halfr', 'halfr', 'halfr', 'half', 'half', 'build', 'build2'], riser: true },
   ],
 });

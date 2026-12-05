@@ -40,6 +40,7 @@ function makeGlove(side) {
   for (let i = 0; i < 4; i++) { const f = new THREE.Mesh(new THREE.CapsuleGeometry(0.012, 0.04, 4, 8), m); f.rotation.x = Math.PI / 2 - 0.5; f.position.set((i - 1.5) * 0.02, -0.02, -0.03); g.add(f); }
   const th = new THREE.Mesh(new THREE.CapsuleGeometry(0.013, 0.03, 4, 8), m); th.position.set(side * -0.04, 0, 0.0); th.rotation.z = side * 0.9; g.add(th);
   const c = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.042, 0.04, 16), cuff); c.rotation.x = Math.PI / 2; c.position.z = 0.085; g.add(c);
+  g.userData.mat = m;   // はしごをつかめるときに光らせる
   return g;
 }
 
@@ -380,6 +381,14 @@ export class VRMode {
       for (const c of this.ctrl) { c.ray.visible = false; c.dot.visible = false; }
     }
     this.hazardCues(dt, t, run, w);
+    // はしごをつかめる位置なら手袋を水色に光らせる（グリップでつかめる合図）
+    let canGrab = false;
+    if (p && this.view === 'first' && p.state === 'ground' && run.g.phase === 'play') {
+      for (const l of run.g.stage.ladders) if (!l.broken && Math.abs(l.x - p.x) <= 0.32 && (Math.abs(p.y - l.y0) < 0.28 || Math.abs(p.y - l.y1) < 0.28)) { canGrab = true; break; }
+    }
+    if (p && p.state === 'climb') canGrab = true;
+    this.canGrab = canGrab;
+    for (const o of this.ctrl) if (o.glove) { const m = o.glove.userData.mat; m.emissive.set(0x3fd8ff); m.emissiveIntensity += ((canGrab ? 0.55 + Math.sin(t * 8) * 0.25 : 0) - m.emissiveIntensity) * (1 - Math.exp(-12 * dt)); }
     // 快適性: ジャンプ・昇降・落下中の周辺減光（設定で無効化できる）
     let vig = 0;
     if (p && this.view === 'first' && this.S.vrVignette) {

@@ -85,7 +85,7 @@ const ART = {
   },
   // ---- 宵の魔女ヘクセ: 箒に横座りの老婆。緑の肌・鉤鼻・白い乱れ髪・曲がった尖り帽、裂けた裾、鉤爪の指、詠唱の光
   witch(ctx, b, time) {
-    const fan = k(b, 'fanWind', 0.8), land = st(b, 'landed'), dive = st(b, 'dive') || st(b, 'diveWind');
+    const fan = Math.max(k(b, 'fanWind', 0.8), k(b, 'boltWind', 0.7)), bolt = st(b, 'boltWind') ? Math.min(1, b.t / 0.5) : 0, land = st(b, 'landed'), dive = st(b, 'dive') || st(b, 'diveWind');
     ctx.translate(0, Math.sin(time * 4) * 0.05);
     if (dive) ctx.rotate(-0.35);
     if (!land) {
@@ -117,10 +117,11 @@ const ART = {
     ctx.beginPath(); ctx.rect(-0.22, 0.2, 0.44, 0.09); finish(ctx, '#7a2a5a', 0.02); ctx.beginPath(); ctx.rect(-0.04, 0.2, 0.09, 0.09); finish(ctx, '#d8b25a', 0.015);
     ctx.restore();
     // 前の腕と詠唱の光
-    const hx = 0.58 + fan * 0.2, hy = 1.25 + fan * 0.22;
+    const hx = 0.58 + fan * 0.2 - bolt * 0.25, hy = 1.25 + fan * 0.22 + bolt * 0.9; // 落雷の詠唱は手を高く掲げる
     limb(ctx, [0.18, 1.32], [hx, hy], 0.075, 0.06, '#9cc28a');
     for (let i = 0; i < 3; i++) { ctx.strokeStyle = '#2a3a1a'; ctx.lineWidth = 0.025; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.quadraticCurveTo(hx + 0.08, hy + 0.06 - i * 0.05, hx + 0.13, hy + 0.02 - i * 0.07); ctx.stroke(); }
     glowDot(ctx, hx + 0.15, hy, 0.1 + fan * 0.18 + Math.sin(time * 20) * 0.02, 'rgba(220,140,255,0.95)');
+    if (bolt > 0) { ctx.strokeStyle = `rgba(240,220,255,${0.5 + 0.5 * Math.sin(time * 40)})`; ctx.lineWidth = 0.04; ctx.beginPath(); let y = hy; ctx.moveTo(hx + 0.15, y); for (let i = 1; i < 6; i++) { y += 0.35; ctx.lineTo(hx + 0.15 + (i % 2 ? 0.12 : -0.12), y); } ctx.stroke(); }
     if (fan > 0) { ctx.strokeStyle = `rgba(230,170,255,${fan})`; ctx.lineWidth = 0.035; ctx.beginPath(); ctx.arc(hx + 0.15, hy, 1.4 - fan * 1.1, 0, TAU); ctx.stroke(); }
     if (land) stars(ctx, 0.1, 2.55, time);
   },

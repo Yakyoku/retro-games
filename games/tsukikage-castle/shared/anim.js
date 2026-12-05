@@ -132,7 +132,7 @@ export function enemyAnim(e, time) {
 // 色は予兆の音（sfx.js の BOSS_CUE）と同じ組み分け: 突進・叩きつけ＝橙、術＝紫、急降下・羽根＝白青、水面＝水色、斬撃・薙ぎ払い＝赤、召喚＝緑、瞬間移動＝青紫
 export const BOSS_TELL = {
   chargeWind: [255, 140, 50], slamWind: [255, 140, 50],
-  fanWind: [190, 110, 255], ringWind: [190, 110, 255], ballWind: [190, 110, 255], waveWind: [190, 110, 255],
+  fanWind: [190, 110, 255], ringWind: [190, 110, 255], ballWind: [190, 110, 255], waveWind: [190, 110, 255], boltWind: [190, 110, 255],
   diveWind: [210, 235, 255], featherWind: [210, 235, 255], ripple: [120, 220, 255],
   slashWind: [255, 70, 50], sweepWind: [255, 70, 50], summon: [120, 255, 140], lanternWind: [120, 255, 140], warpOut: [150, 110, 255],
 };

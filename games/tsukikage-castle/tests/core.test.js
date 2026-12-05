@@ -315,3 +315,17 @@ test('墓守の 3 つ目の攻撃: 体力 2/3 以下でランタンを掲げ、�
   if (!w.dead) homed = Math.hypot(g.player.x - w.x, g.player.y + 0.8 - w.y) < d0;
   assert.ok(homed || w.dead, '鬼火は騎士へ寄ってくる');
 });
+
+test('魔女の 3 つ目の攻撃: 体力 2/3 以下で高く昇り、騎士の足元と左右へ時間差の落雷（予告つき）', () => {
+  const si = getStages().findIndex((s) => s.boss && s.boss.type === 'witch');
+  const g = toPlay(createGame({ stage: si, noEnemies: true, god: true }));
+  debugWarpBoss(g); toPlay(g); g.player.x = g.def.boss.x0 + 4; run(g, { right: true }, 10); run(g, {}, 400);
+  const b = g.boss; assert.ok(b && b.type === 'witch', 'ボスが出る');
+  b.hp = b.max * 0.5; b.phase = 2;
+  const seen = new Set(); let bolts = [];
+  for (let i = 0; i < 60 * 30 && !bolts.length; i++) { step(g, {}); seen.add(b.st); bolts = g.eshots.filter((s) => s.kind === 'pillar' && s.bolt); }
+  assert.ok(seen.has('boltWind') && bolts.length >= 3, `落雷 ${bolts.length}`);
+  const warns = bolts.map((s) => s.warn);
+  assert.ok(warns.every((w, i) => i === 0 || w > warns[i - 1]) && warns[0] >= 0.5, '印が出てから順に落ちる');
+  assert.ok(!bolts.some((s) => s.active), '予告の間は当たらない');
+});

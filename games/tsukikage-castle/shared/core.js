@@ -967,11 +967,19 @@ const BOSS_AI = {
     if (b.st === 'intro' || b.st === 'hover') {
       if (b.st === 'intro' || b.t === TICK) { b.tx = clamp(p.x + (g.rand() < 0.5 ? -6 : 6), A.l + 1, A.r - 1); b.ty = b.n % 3 === 1 ? lowY : highY; if (b.st === 'intro') bset(b, 'hover'); }
       fly(); b.face = sign(p.x - b.x) || b.face;
-      if (b.t > 1.4) { b.n++; bset(b, b.n % 3 === 0 ? 'diveWind' : 'fanWind'); emit(g, 'bossWarn', { kind: b.st }); }
+      if (b.t > 1.4) { b.n++; bset(b, b.n % 3 === 0 ? 'diveWind' : b.phase >= 2 && b.n % 3 === 2 ? 'boltWind' : 'fanWind'); emit(g, 'bossWarn', { kind: b.st }); }
     } else if (b.st === 'fanWind') { fly(); if (b.t > warnT(g, b, 0.8)) {
       const n = b.phase >= 2 ? 7 : 5, base = Math.atan2(p.y + 0.8 - (b.y + 1), p.x - b.x);
       for (let i = 0; i < n; i++) { const a = base + (i - (n - 1) / 2) * 0.24; g.eshots.push({ kind: 'orb', x: b.x, y: b.y + 1, px: b.x, py: b.y + 1, vx: Math.cos(a) * 6, vy: Math.sin(a) * 6, r: 0.26, t: 0, life: 5, ghost: true }); }
       emit(g, 'eShot', { kind: 'fan' }); bset(b, 'hover'); } }
+    else if (b.st === 'boltWind') { // 体力 2/3 以下で加わる 3 つ目: 高く昇って杖を掲げ、騎士の足元と左右に時間差で落雷（印が出てから落ちる。順に避ける）
+      b.ty = highY; fly(); b.face = sign(p.x - b.x) || b.face;
+      if (b.t > warnT(g, b, 0.7)) {
+        const n = b.phase >= 3 ? 4 : 3;
+        for (let i = 0; i < n; i++) { const x = clamp(p.x + [0, -3.2, 3.2, 0][i], A.l + 0.5, A.r - 0.5); g.eshots.push({ kind: 'pillar', bolt: true, x, y: b.floor, px: x, py: b.floor, vx: 0, vy: 0, r: 0, box: { w: 0.9, h: 12 }, t: 0, warn: 0.6 + i * 0.35, on: 0.3, life: 3 }); }
+        emit(g, 'eShot', { kind: 'pillar' }); bset(b, 'cackle');
+      }
+    } else if (b.st === 'cackle') { fly(); if (b.t > 1.2) bset(b, 'hover'); }
     else if (b.st === 'diveWind') { b.tx = clamp(p.x, A.l + 1, A.r - 1); b.ty = highY + 0.5; fly(); if (b.t > warnT(g, b, 0.75)) { bset(b, 'dive'); b.dx = b.x; b.vx = (clamp(p.x, A.l + 1, A.r - 1) - b.x) / 0.55; emit(g, 'bossRoar'); } }
     else if (b.st === 'dive') { b.x += b.vx * TICK; b.y -= 14 * TICK; if (b.y <= b.floor) { b.y = b.floor; bset(b, 'landed'); emit(g, 'thud', {}); g.fx.push({ kind: 'shake', t: 0.25 });
       for (const d of [-1, 1]) g.eshots.push({ kind: 'wave', x: b.x + d * 0.8, y: b.floor, px: b.x, py: b.floor, vx: d * 5, vy: 0, r: 0.35, box: { w: 0.6, h: 0.5 }, t: 0, life: 1.4 }); } }

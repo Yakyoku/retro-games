@@ -461,11 +461,12 @@ vr.onPauseRequest = (why) => pauseGame(why);
 function startDemo() {
   demo = createGame({ difficulty: 'easy', stage: 0, practice: true, seed: 7 });
   demo.player.invT = 1e9;
+  world.demoMode = true;   // 見本では面の始まりの案内（矢印）を出さない
   demoBot = new Bot(ROUTES.girders, { dodge: true });   // 見本も樽を跳び越し・はしごで待つ（無敵だが、すり抜けて見せない）
   if (world.vr && !vr.active) rebuildWorld(false);
   world.build(demo.stage); world.capture(demo); fitCamera();
 }
-function stopDemo() { demo = null; demoBot = null; }
+function stopDemo() { demo = null; demoBot = null; world.demoMode = false; }
 
 // ---------------------------------------------------------------- HUD・演出
 let bannerT = 0;
@@ -615,7 +616,14 @@ window.__game = { charsTap: (w) => charsTap(w), cam: cam2d, get run() { return r
 
 // ---------------------------------------------------------------- ループ
 let prevFrame = performance.now();
+// ゲームパッドで操作しているのに音が開いていない（パッドのボタンはブラウザーの「操作」にならない）ときだけ案内を出す
+function soundHint() {
+  const need = input.lastDevice === 'pad' && !vr.active && (!audio.ctx || audio.ctx.state !== 'running');
+  if (need && !audio.ctx) unlockAudio();   // 以前にこのサイトで操作していれば、パッドからでも開けることがある
+  const el = $('sound-hint'); if (el.hidden === need) el.hidden = !need;
+}
 function loop(now, xrFrame) {
+  soundHint();
   const dt = frameClock(now);
   timeSec += dt;
   const o = input.poll();

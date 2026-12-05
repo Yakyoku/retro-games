@@ -1,0 +1,47 @@
+{
+ "at": "2026-12-05T10:05:55.715Z",
+ "policy": "user-gesture-required（ページ側で再現）",
+ "cases": {
+  "key": {
+   "before": {
+    "ctx": "none",
+    "hint": false
+   },
+   "after": {
+    "ctx": "running",
+    "hint": false
+   },
+   "errors": []
+  },
+  "touch": {
+   "before": {
+    "ctx": "none",
+    "hint": false
+   },
+   "after": {
+    "ctx": "running",
+    "hint": false
+   },
+   "errors": []
+  },
+  "pad": {
+   "before": {
+    "t": 3178,
+    "ctx": "none",
+    "hint": false
+   },
+   "afterPad": {
+    "t": 5980,
+    "ctx": "suspended",
+    "hint": true
+   },
+   "afterClick": {
+    "t": 10045,
+    "ctx": "running",
+    "hint": false
+   },
+   "errors": []
+  }
+ },
+ "ok": true
+}

@@ -73,3 +73,12 @@ test('音源のコードで、行の途中のコメントがその後ろの命�
   }
   assert.ok(/src\.start\(t0, [^;]+\); src\.stop\(t0 \+ d \+ 0\.02\);/.test(src), 'ノイズの音源を止めている');
 });
+
+test('最初の操作で音が出る（tools/audio-unlock.mjs の記録）: キー・タッチ 1 回で鳴り、パッドだけなら案内が出てクリックで鳴る', async () => {
+  const { readFileSync } = await import('node:fs');
+  const r = JSON.parse(readFileSync(new URL('../progress/audio-unlock.json', import.meta.url), 'utf8'));
+  assert.equal(r.ok, true);
+  assert.equal(r.cases.key.after.ctx, 'running'); assert.equal(r.cases.touch.after.ctx, 'running');
+  assert.equal(r.cases.pad.afterPad.hint, true); assert.notEqual(r.cases.pad.afterPad.ctx, 'running');
+  assert.equal(r.cases.pad.afterClick.ctx, 'running'); assert.equal(r.cases.pad.afterClick.hint, false);
+});

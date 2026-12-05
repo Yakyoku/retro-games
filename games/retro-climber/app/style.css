@@ -123,3 +123,6 @@ body.touch .tutorial { bottom: calc(var(--safe-b) + 3vh + var(--t) * 2.1); }
 /* 左右の入れ替え（左手でジャンプ・道具、右手で移動） */
 body.touch-swap .t-stick { left: auto; right: calc(var(--safe-r) + 3vw); }
 body.touch-swap .t-buttons { right: auto; left: calc(var(--safe-l) + 3vw); flex-direction: row-reverse; }
+
+/* ゲームパッドだけで遊んでいて音がまだ開いていないときの案内（ブラウザーはパッドのボタンを「操作」と見なさない） */
+.sound-hint { position: fixed; left: 50%; top: calc(var(--safe-t, 0px) + 14px); transform: translateX(-50%); z-index: 40; max-width: min(92vw, 46em); padding: .6em 1.1em; border-radius: .8em; background: rgba(10,14,26,.88); border: 2px solid #ffd34a; color: #fff3c4; font: 600 clamp(13px, 1.4vw, 22px)/1.5 var(--font, sans-serif); text-align: center; pointer-events: none; }

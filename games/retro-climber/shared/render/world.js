@@ -389,13 +389,14 @@ export class World {
       });
     }
     const st = g.stage;
-    const k = g.phase === 'intro' ? Math.min(1, g.phaseT / 0.3) : g.phase === 'play' && g.phaseT < 0.8 ? 1 - g.phaseT / 0.8 : 0;
+    let k = g.phase === 'intro' ? Math.min(1, g.phaseT / 0.3) : g.phase === 'play' && g.phaseT < 0.8 ? 1 - g.phaseT / 0.8 : 0;
     let n = 0;
     const put = (mat, x, y, ang, phase) => {
       if (n >= this.cues.length) return; const m = this.cues[n++];
       m.material = mat; m.visible = true; m.position.set(x, y, 0.8); m.rotation.set(0, 0, ang);
       m.scale.setScalar(0.85 + 0.15 * Math.sin(t * 8 - phase));
     };
+    if (this.demoMode) k = 0;
     if (k > 0 && !st.tutorial && !this.firstPerson) {
       const wave = (x) => x * 1.4;
       if (st.lifts && st.lifts.length) {

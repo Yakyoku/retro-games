@@ -442,13 +442,15 @@ B.stilter = () => {
   const body = mesh(geo('st-b', () => blob(0.5, 2, 0.1, 6.1, 1.3, 0.7, 0.9)), M.gunmetal); body.position.y = 0.15; g.add(body);
   const eye = mesh(geo('st-e', () => new THREE.SphereGeometry(0.12, 12, 8)), M.gEye); eye.position.set(-0.45, 0.25, 0); eye.scale.setScalar(1.25); g.add(eye);
   // 背の赤い灯 3 つ（鋼の青い映り込みで自機側の水色に見えていた → 赤を主の色に）
-  for (let k = 0; k < 3; k++) { const l = mesh(geo('st-l', () => new THREE.SphereGeometry(0.055, 8, 6)), M.gRed); l.position.set(-0.1 + k * 0.2, 0.55 - Math.abs(k - 1) * 0.06, 0.12); g.add(l); }
+  g.add(mesh(geo('st-l3', () => mergeGeos([0, 1, 2].map((k) => [new THREE.SphereGeometry(0.055, 8, 6), new THREE.Matrix4().makeTranslation(-0.1 + k * 0.2, 0.55 - Math.abs(k - 1) * 0.06, 0.12)]))), M.gRed)); // 自走 87: 3 つを 1 回の描画に
   const segG = geo('st-seg', () => { const c = new THREE.CylinderGeometry(1, 0.8, 1, 8); return c; });
   const joints = geo('st-j', () => new THREE.SphereGeometry(0.07, 8, 6));
   const A = 0.5, Bn = 0.55, FLOOR = -0.88;   // 腿・すねの長さ、足の高さ（ローカル）
+  // 自走 87: 腿・すね 6 本と膝 3 つを InstancedMesh 2 つに（行列は毎フレーム書き込む）
+  const legIM = new THREE.InstancedMesh(segG, M.gunmetal, 6), kneeIM = new THREE.InstancedMesh(joints, M.darkSteel, 3); for (const im of [legIM, kneeIM]) { im.frustumCulled = false; g.add(im); }
   const legs = [-0.38, 0, 0.38].map((hx, k) => {
-    const thigh = mesh(segG, M.gunmetal), shin = mesh(segG, M.gunmetal), knee = mesh(joints, M.darkSteel);
-    const z = k === 1 ? 0.28 : -0.2; g.add(thigh, shin, knee);
+    const thigh = new THREE.Object3D(), shin = new THREE.Object3D(), knee = new THREE.Object3D();
+    const z = k === 1 ? 0.28 : -0.2;
     return { hx, z, thigh, shin, knee, rest: hx * 1.7, fw: null, lift: 0, from: 0, to: 0, t: 1 };
   });
   let sq = { x: 1, v: 0 }; const eyeBase = eye.position.clone(); const blink = makeBlink(Math.random() * 9);
@@ -480,7 +482,9 @@ B.stilter = () => {
       setLink(L.thigh, L.hx, hy, L.z, kx, ky, L.z, 0.05);
       setLink(L.shin, kx, ky, L.z, fx, fy, L.z, 0.04);
       L.knee.position.set(kx, ky, L.z);
+      for (const [im, o, j] of [[legIM, L.thigh, i * 2], [legIM, L.shin, i * 2 + 1], [kneeIM, L.knee, i]]) { o.updateMatrix(); im.setMatrixAt(j, o.matrix); }
     });
+    legIM.instanceMatrix.needsUpdate = true; kneeIM.instanceMatrix.needsUpdate = true;
     blinkEye(eye, blink(dt, crouch)); lookAt(eye, eyeBase, ctx, 0.06, e.flip, dt);
   } };
 };

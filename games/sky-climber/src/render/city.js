@@ -107,7 +107,7 @@ function makeFacadeMaterial(theme, s) {
   const night = theme === 'night', dusk = theme === 'dusk';
   return new THREE.ShaderMaterial({
     uniforms: { uSunDir: { value: new THREE.Vector3(...s.sunDir).normalize() }, uSun: { value: C(s.sun).multiplyScalar(night ? 0.12 : dusk ? 0.62 : 1.0) }, uAmb: { value: C(s.hor).multiplyScalar(night ? 0.05 : dusk ? 0.32 : 0.5) },
-      uSky: { value: C(s.top).lerp(C(s.hor), 0.5) }, uFogColor: { value: C(s.fog) }, uFogD: { value: s.fogD }, uLit: { value: night ? 0.5 : dusk ? 0.34 : 0.0 }, uTime: { value: 0 } },
+      uSky: { value: C(s.top).lerp(C(s.hor), 0.5) }, uFogColor: { value: C(s.fog) }, uFogD: { value: s.fogD }, uLit: { value: night ? 0.38 : dusk ? 0.34 : 0.0 }, uGl: { value: night ? 0.4 : 1.0 }, uTime: { value: 0 } },
     vertexShader: `
       attribute vec4 aInfo; // x=種 y=様式(0-1) z=色相 w=明るさ
       varying vec3 vL; varying vec3 vNl; varying vec3 vN; varying vec3 vSize; varying vec4 vInfo; varying float vDist; varying vec3 vW;
@@ -119,7 +119,7 @@ function makeFacadeMaterial(theme, s) {
         vec4 mv = viewMatrix * wp; vDist = -mv.z; gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: `
-      uniform vec3 uSunDir, uSun, uAmb, uSky, uFogColor; uniform float uFogD, uLit, uTime;
+      uniform vec3 uSunDir, uSun, uAmb, uSky, uFogColor; uniform float uFogD, uLit, uGl, uTime;
       varying vec3 vL; varying vec3 vNl; varying vec3 vN; varying vec3 vSize; varying vec4 vInfo; varying float vDist; varying vec3 vW;
       // 桁落ちに強い乱数（sin を使わない）。大きな引数の sin は GPU ごと・画素ごとに値がぶれて、窓の中に点々が出る
       float h(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
@@ -128,9 +128,11 @@ function makeFacadeMaterial(theme, s) {
         vec3 wall = mix(vec3(0.62, 0.64, 0.68), vec3(0.78, 0.7, 0.6), vInfo.z) * vInfo.w;
         vec3 col; vec3 em = vec3(0.0);
         float diff = max(dot(n, uSunDir), 0.0);
+        vec3 glow = uLit * vec3(0.1, 0.105, 0.16);   /* 夜・夕方: 街あかりの照り返し。これが無いと壁と屋上が真っ黒で、窓だけが宙に浮いて見える */
         if (vNl.y > 0.5) { // 屋上: 暗い防水面と設備の影
           vec2 r = vL.xz * vSize.xz; float eq = step(0.86, h(floor(r / 3.0) + seed));
-          col = mix(vec3(0.26, 0.27, 0.29), vec3(0.5), eq * 0.5) * (uAmb + uSun * diff);
+          vec2 ed = vSize.xz * 0.5 - abs(r); float rim = 1.0 - smoothstep(0.3, 0.55, min(ed.x, ed.y));   /* 屋上のふちの立ち上がり（上から見下ろしたとき、屋上と分かるように） */
+          col = mix(mix(vec3(0.26, 0.27, 0.29), vec3(0.5), eq * 0.5), vec3(0.46, 0.46, 0.44), rim * 0.7) * (uAmb + uSun * diff + glow * 1.7);
         } else {
           float u = (abs(vNl.x) > 0.5 ? vL.z * vSize.z : vL.x * vSize.x), v = vL.y * vSize.y;
           float style = vInfo.y;
@@ -156,12 +158,14 @@ function makeFacadeMaterial(theme, s) {
           wall *= 1.0 - nearK * (0.3 * band + 0.5 * frame);
           wall *= 1.0 - nearK * 0.16 * h(vec2(floor(u * 2.5), sI)) * (1.0 - f.y);
           wall *= 0.86 + 0.14 * clamp(v / max(vSize.y, 1.0), 0.0, 1.0);
-          col = mix(wall * (uAmb + uSun * diff), glass, win);
+          col = mix(wall * (uAmb + uSun * diff + glow), glass * uGl, win);
           // 灯り: 窓ごとに点灯・色温度が違い、ゆっくり点いたり消えたりする
           float on = step(r1, uLit + 0.08 * sin(uTime * 0.07 + r2 * 40.0)) * step(0.01, uLit);
           vec3 lc = mix(vec3(1.0, 0.72, 0.42), vec3(0.75, 0.9, 1.0), step(0.78, r2)) * (0.5 + 1.1 * r2);
           float tv = step(0.93, r2) * (0.5 + 0.5 * sin(uTime * 9.0 + r1 * 30.0));
-          em = lc * on * win * (1.0 - lod * 0.55) * 0.75 + vec3(0.3, 0.45, 1.0) * tv * on * win * 0.3;
+          /* ガラス張りの棟は升目いっぱいが光ると市松模様に見える。灯りは升目の内側（部屋の窓ぶん）だけにして、升目どうしの間に暗い帯を残す */
+          float winE = style < 0.66 ? win : mix(wx * wy, 0.45, lod);
+          em = lc * on * winE * (1.0 - lod * 0.55) * 0.75 + vec3(0.3, 0.45, 1.0) * tv * on * winE * 0.3;
           /* ガラス張りの棟は窓の面積が大きく、一面の光の壁になってしまうので灯りを抑える。近くで斜めから見たときも同じ */
           em *= (style < 0.66 ? 1.0 : 0.38) * mix(1.0, 0.55, smoothstep(0.75, 1.0, fres));
           /* 近くの窓の灯りは、のっぺりした一色にしない: 天井側が明るく、カーテンのひだ・窓の桟の影を入れる */

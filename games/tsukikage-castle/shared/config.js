@@ -5,6 +5,7 @@ export const TICK = 1 / 60;
 export const PLAYER = {
   w: 0.62, hStand: 1.62, hCrouch: 1.0,       // 当たり判定（足元中央が基準）
   speed: 4.0, jumpV: 9.0, gravity: 24.0, maxFall: 16,
+  apexVy: 0.8, apexK: 0.6,                   // 頂点の浮遊感: 上下の速さが apexVy 未満の間は重力を apexK 倍（約 3 フレーム長く浮く・高さは +0.01u）
   ladderSpeed: 2.5,
   knockVX: 3.2, knockVY: 6.0,                // 被弾ノックバック
   hurtInvuln: 1.2, respawnInvuln: 2.0, deathTime: 1.0,

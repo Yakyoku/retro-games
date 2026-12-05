@@ -678,7 +678,8 @@ export class Game {
     if (this.state === 'clear') {
       this.clearTimer++;
       this.ebullets = [];
-      if (this.clearTimer === 150) { this.state = 'stageclear'; this.clearTimer = 0; this.emit({ t: 'music', id: this.stageNo === 7 ? 'ending' : 'clear' }); this.emit({ t: 'stageclear', n: this.stageNo }); }
+      if (this.clearTimer === 195) {   // 最後の大爆発（約 2.4 秒）のあと 1 秒ほど煙だけの「間」を置いてから評価へ
+        this.state = 'stageclear'; this.clearTimer = 0; this.emit({ t: 'music', id: this.stageNo === 7 ? 'ending' : 'clear' }); this.emit({ t: 'stageclear', n: this.stageNo }); }
     } else if (this.state === 'stageclear') {
       this.clearTimer++;
       if (this.clearTimer >= 300) {

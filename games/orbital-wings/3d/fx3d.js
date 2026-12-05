@@ -191,6 +191,7 @@ export class Fx3D {
       }
       case 'respawn': case 'stage': this.enterFx = 1; break;
       case 'fire': this.muzzleT = 1; this.muzzleW = ev.w; break;
+      case 'stageclear': this.flashA = Math.max(this.flashA, 0.2); break;
       case 'bosswarn': this.flashA = Math.max(this.flashA, 0.25); break;
     }
   }

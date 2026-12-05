@@ -96,6 +96,7 @@ export class Render2D {
         break;
       case 'dust': for (let i = 0; i < 7; i++) fx.smoke(ev.x + (R01() - 0.5) * 1.8, ev.y + R01() * 0.4, (R01() - 0.5), -0.8 - R01(), 0.35 + R01() * 0.2, 0.9, 0.5, 'dust'); for (let i = 0; i < 4; i++) fx.debris(ev.x + (R01() - 0.5) * 1.5, ev.y, (R01() - 0.5) * 2, -1, 0.07, 0.8, 'rock'); break;
       case 'die': fx.ring(ev.x, ev.y, 0.5, 6, 0.7, 1, 0.7); break;
+      case 'stageclear': fx.flash(0.16, '#fff1d0'); break;   // 評価の出だしをやわらかく照らす
       case 'phase': fx.flash(0.4); fx.shake(0.6); break;
       case 'shieldhit': if (this.pv) { this.pv.hitT = 0; this.pv.hitLeft = ev.left + 1; } fx.spark((this.px ?? 0) + 1.1, this.py ?? 0, true, false); break;
       case 'fire': if (this.pv) { this.pv.muzzle = 0; this.pv.mcol = ev.w === 'laser' ? '#7ad8ff' : '#ffe890'; } break;

@@ -385,6 +385,9 @@ games/bio-hshooter/
   ヴェスパー: 目 vEyes の縦 ×(1−0.85·flinch)、頭は headZ（dampAngle の値）+0.22·flinch（damp の入力にひるみを混ぜない）。m.obj の rotation は world.js が撃破の傾きに使うので触らない。確認は scratchpad/fl.mjs（ギャラリーで __gallery.fx.hit=1）
 - 2026-12-05 20:45 自走 57 回目（キャラクター 9 のまま）: keelheart: ctx.hit が 0.6 を超えた瞬間に一度だけ（khHit）各輪の角速度 w を w×(−0.6)−1.5 に、kFlinch（減衰 5）で輪の大きさ ×(1−0.07·kFlinch)。
   heart: flinch（減衰 4）で芯 ×(1−0.16·flinch)、花弁の広がり out ×(1−0.14·flinch·(1−gone))。確認は scratchpad/fl.mjs（IDS=keelheart,heart W=150）
+- 2026-12-05 20:54 自走 58 回目（画面の見やすさ 9 のまま）: キャラクター（表の一番上）の残りは測定道具の手直しと実機確認だけなので、ゲームに効く次の観点へ。
+  world.drawBullets で crowd = damp(→ clamp((敵弾数−25)/50, 0, 1))、残像の不透明度 0.35×(1−0.6·crowd)（丸い弾・針）、drawVrGlow の敵弾のにじみ 0.75×(1−0.65·crowd)（光線は除く）。
+  確認は scratchpad/xr58.mjs（IWER で敵弾 80 発を止めて並べ、drawBullets の後で crowd=0 に戻す版と撮り比べ）
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

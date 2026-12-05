@@ -80,8 +80,12 @@ export class Hazards {
        時間で出続けると、予告を見て慎重に待つ人ほど多く浴びて損をするため（自動操作の計測で確認）。最高到達から 2.5 秒進んでいなければ 0.45 倍速で数える */
     if (player.body.y > (this.topY ?? -1e9) + 0.02) { this.topY = player.body.y; this.stallT = 0; } else this.stallT = (this.stallT || 0) + dt;
     const pace = this.stallT > 2.5 ? 0.45 : 1;
+    /* ゴンドラ・鉄骨の帯を抜けている最中か（帯の少し下から、体が抜け切るまで）。この間は落下物もカモメも新しく出さない:
+       帯は「通り過ぎた直後に一気に抜ける」のが正解で、そこへ別の予告を重ねると止まるしかなく、戻ってきた鉄骨に当たる */
+    const inBand = this.zones.some((z) => z.kind !== 'neon' && player.body.y + 1.0 > z.y0 && player.body.y - 0.8 < z.y1);
     if (hz.drops > 0) {
       this.dropT -= dt * pace;
+      if (this.dropT <= 0 && inBand) this.dropT = 0.6;
       if (this.dropT <= 0) {
         this.dropT = (HZ.dropBase / hz.drops) * d.interval * this.rng.range(0.7, 1.3);
         const cands = b.windows.filter((w, i) => this.win[i].state === 'open' && w.y > player.body.y + 1.0 && w.y < player.body.y + 8.5 &&
@@ -110,7 +114,7 @@ export class Hazards {
       this.birdT -= dt * pace;
       /* 地面や「ひとやすみ」の出っ張りに立っている間は鳥を出さない（下へ逃げられず、安全なはずの場所で当たってしまうため）。離れたらすぐ数え直す */
       /* ゴンドラ・鉄骨の帯の中にいる間は、カモメを重ねない（帯を抜けることに集中している最中で、上下によける余地が無い） */
-      if (this.birdT <= 0 && (player.grounded || this.zones.some((z) => z.kind !== 'neon' && player.body.y + 1.0 > z.y0 && player.body.y - 0.8 < z.y1))) this.birdT = 1.0;
+      if (this.birdT <= 0 && (player.grounded || inBand)) this.birdT = 1.0;
       if (this.birdT <= 0) {
         this.birdT = (HZ.birdBase / hz.birds) * d.interval * this.rng.range(0.7, 1.3);
         const dir = this.rng.chance(0.5) ? 1 : -1;

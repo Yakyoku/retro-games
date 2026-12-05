@@ -23,6 +23,13 @@ export const SFX = {
   hitBody: pcm(2, [[0, 'pcm', 'tom', 5, 0.35]], 8), // 命中の肉の手応え（打撃層）
   hitSq: sq(1, [[0, 'on', 100, 0, 0.16, -120], [3, 'off']], 5), // 命中の高いきらめき（金属層）
   killBody: fm(3, [[0, 'on', 40, P.SFX_THUD, 0.5, -14], [10, 'off']], 20), // 撃破の低い胴鳴り（余韻層）
+  // 武器ごとの命中（短剣は軽く高く、斧は重く低く、火炎は焦げる音）
+  hitDagger: fm(3, [[0, 'on', 93, P.SFX_CLANG, 0.3, -60], [3, 'off']], 7),
+  hitDaggerSq: sq(1, [[0, 'on', 108, 0, 0.14, -200], [2, 'off']], 4),
+  hitAxe: fm(3, [[0, 'on', 70, P.SFX_CLANG, 0.46, -30], [3, 'on', 58, P.SFX_THUD, 0.42, -20], [9, 'off']], 16),
+  hitAxeBody: pcm(3, [[0, 'pcm', 'crunch', -2, 0.48]], 14),
+  hitFire: pcm(2, [[0, 'pcm', 'noise', 8, 0.32]], 12),
+  hitFireFm: fm(2, [[0, 'on', 62, P.SFX_THUD, 0.3, 24], [5, 'off']], 10),
   bossHitBody: pcm(3, [[0, 'pcm', 'crunch', -5, 0.5]], 14),
   bossHitRing: sq(2, [[0, 'on', 91, 0, 0.2, -30], [6, 'off']], 10),
   bossWeakRing: pcm(4, [[0, 'pcm', 'ring', 4, 0.5]], 30),
@@ -90,9 +97,9 @@ export const AUDIO_EVENTS = {
   fire: { by: (e) => [({ lance: 'throwLance', dagger: 'throwDagger', axe: 'throwAxe', torch: 'throwTorch' })[e.weapon], 'whoosh'], throttle: 40, origin: 'arcade' },
   burn: { sfx: ['burn'], throttle: 120, origin: 'arcade' },
   clink: { sfx: ['clink', 'clinkSq'], throttle: 60, origin: 'arcade' },
-  enemyHit: { sfx: ['hit', 'hitBody', 'hitSq'], throttle: 50, origin: 'arcade' },
+  enemyHit: { by: (e) => HIT_SFX[e.weapon] || HIT_SFX.lance, throttle: 50, origin: 'arcade' },
   enemyDie: { sfx: ['kill', 'killSq', 'killBody'], throttle: 40, origin: 'arcade' },
-  bossHit: { by: (e) => (e.weak ? ['bossWeak', 'bossHitBody', 'bossWeakRing'] : ['bossHit', 'bossHitBody', 'bossHitRing']), throttle: 60, origin: 'arcade' },
+  bossHit: { by: (e) => (e.weak ? ['bossWeak', 'bossHitBody', 'bossWeakRing'] : e.weapon === 'axe' ? ['hitAxe', 'bossHitBody', 'bossHitRing'] : e.weapon === 'dagger' ? ['hitDagger', 'bossHitBody', 'hitDaggerSq'] : e.weapon === 'torch' ? ['hitFireFm', 'hitFire', 'bossHitRing'] : ['bossHit', 'bossHitBody', 'bossHitRing']), throttle: 60, origin: 'arcade' },
   bossDie: { sfx: ['bossBoom'], origin: 'arcade' },
   armorBreak: { sfx: ['armorBreak', 'armorCrunch', 'hurtSq'], origin: 'arcade' },
   death: { by: (e) => (e.cause === 'pit' || e.cause === 'lava' || e.cause === 'water' ? 'pitFall' : null), origin: 'arcade' },
@@ -117,6 +124,8 @@ export const AUDIO_EVENTS = {
   land: { sfx: [], origin: 'none' }, // 着地音は鳴らさない（当時の雰囲気を変えないため。音は用意してある）
 };
 // ボスの予備動作（core の状態名）→ 合図の音
+// 武器ごとの命中音（FM・PCM・矩形波の別々の枠に重ねる）
+export const HIT_SFX = { lance: ['hit', 'hitBody', 'hitSq'], dagger: ['hitDagger', 'hitBody', 'hitDaggerSq'], axe: ['hitAxe', 'hitAxeBody', 'clinkSq'], torch: ['hitFireFm', 'hitFire', 'hitSq'] };
 export const BOSS_CUE = {
   chargeWind: 'cueCharge', slamWind: 'cueSlam', fanWind: 'cueSpell', ringWind: 'cueSpell', ballWind: 'cueSpell', waveWind: 'cueSpell',
   diveWind: 'cueDive', featherWind: 'cueFlap', ripple: 'cueRipple', slashWind: 'cueBlade', sweepWind: 'cueSweep', summon: 'cueSummon', warpOut: 'cueWarp',

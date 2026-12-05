@@ -166,10 +166,13 @@ export function createWorld3D(renderer, { quality = 'high' } = {}) {
   rig.add(camera);
   const hemi = new THREE.HemisphereLight(0xfff1dc, 0x3a2414, 0.85); scene.add(hemi);
   const lamp = new THREE.SpotLight(0xfff4d6, 13, 20, 0.8, 0.65, 2.0); camera.add(lamp); lamp.position.set(0.1, 0.05, 0); lamp.target.position.set(0, -0.15, -1); camera.add(lamp.target);
+  const crystalLight = new THREE.PointLight(0x7fe8ff, 0, 7, 1.4); scene.add(crystalLight);
   const fill = new THREE.PointLight(0xffd9a0, 3.5, 8, 2.0); camera.add(fill); fill.position.set(0, -0.6, 0.2);
   const texSize = quality === 'high' ? 2048 : 1024;
 
   let built = null; // 面ごとの物
+  let built_crystals = []; // 結晶の束の位置（近づくと手元の光が結晶の色に染まる）
+  let tintOff = false; const hemiBase = new THREE.Color(0xfff1dc); const fillBase = new THREE.Color(0xffd9a0), tintA = new THREE.Color(0x7fe8ff), tintB = new THREE.Color(0xc09cff), tmpC = new THREE.Color();
   const enemyObjs = new Map();
   const rockObjs = new Map();
   const nozzle = makeNozzle();
@@ -254,6 +257,7 @@ export function createWorld3D(renderer, { quality = 'high' } = {}) {
     const perCell = new Map();
     const wood = new THREE.MeshStandardMaterial({ color: 0x8a5a2b, roughness: 0.8 });
     const woodDark = new THREE.MeshStandardMaterial({ color: 0x5a3818, roughness: 0.85 });
+    const crystalSpots = [];
     const crystalMat = new THREE.MeshStandardMaterial({ color: 0x9ff4ff, emissive: 0x4fc8ff, emissiveIntensity: 0.7, roughness: 0.15, transparent: true, opacity: 0.92 });
     const crystalMat2 = new THREE.MeshStandardMaterial({ color: 0xd6b8ff, emissive: 0xa070ff, emissiveIntensity: 0.6, roughness: 0.15 });
     const octGeo = new THREE.OctahedronGeometry(0.16, 0);
@@ -278,12 +282,14 @@ export function createWorld3D(renderer, { quality = 'high' } = {}) {
             c.scale.set(0.7, 1.6 + k * 0.3, 0.7); c.rotation.set(dz * 0.6, 0, -dx * 0.6 + (k - 1) * 0.3);
             grp.add(c);
           }
+          crystalSpots.push({ x: fx, z: fz, grp, hue: (x + z) % 2 });
         }
       }
       if (grp.children.length) { scene.add(grp); perCell.set(i, grp); }
     }
+    built_crystals = crystalSpots;
     // 結晶の地層は光が足りないので、坑道に淡い色の光を少し
-    hemi.color.set(m.theme === 'crystal' ? 0xdfe6ff : m.theme === 'volcano' ? 0xffe0c8 : 0xfff1dc);
+    hemiBase.set(m.theme === 'crystal' ? 0xdfe6ff : m.theme === 'volcano' ? 0xffe0c8 : 0xfff1dc); hemi.color.copy(hemiBase);
     const props = buildProps(m, g);
     scene.add(props);
     built = { walls, floor, ceil, border, perCell, props, wallMat, version: m.version, changedN: 0, mats: [wallMat], texs: [wallT, floorT, ceilT] };
@@ -343,7 +349,25 @@ export function createWorld3D(renderer, { quality = 'high' } = {}) {
 
   // ---------- 毎フレーム ----------
   // view: { aimO: Vector3, aimD: Vector3, handPos?: Vector3（ホースの根元）, vr: bool }
+  // 結晶の近くでは手元の補助光が結晶の色（水色／紫）にほんのり染まり、ゆっくり脈打つ
+  function crystalTint(t) {
+    let best = null, bd = 9;
+    if (built_crystals.length) { const o = new THREE.Vector3(); camera.getWorldPosition(o);
+      const f = new THREE.Vector3(); camera.getWorldDirection(f);
+      for (const c of built_crystals) { if (!c.grp.parent) continue; const dx = c.x - o.x, dz = c.z - o.z, d = Math.hypot(dx, dz);
+        const front = d > 0.01 ? (dx * f.x + dz * f.z) / d : 1; const w = d * (front > 0.2 ? 1 : 1.8); // 目の前の束を優先
+        if (w < bd) { bd = w; best = c; } } }
+    const k = tintOff ? 0 : best ? Math.max(0, 1 - bd / 6) * (0.75 + 0.25 * Math.sin(t * 1.7)) : 0;
+    const tc = best && best.hue ? tintB : tintA;
+    fill.color.copy(fillBase).lerp(tc, k * 0.5);
+    hemi.color.copy(hemiBase).lerp(tc, k * 0.25);
+    // いちばん近い結晶の束そのものに色の光を置き、まわりの壁・床をその色で照らす
+    if (best && !tintOff) { crystalLight.position.set(best.x, 1.3, best.z); crystalLight.color.copy(tc); crystalLight.intensity = 11 * (0.8 + 0.2 * Math.sin(t * 1.7)); }
+    else crystalLight.intensity = 0;
+    return k;
+  }
   function update(g, alpha, t, dt, view) {
+    crystalTint(t);
     if (!built || built.mapRef !== g.map) { build(g); built.mapRef = g.map; }
     syncTerrain(g);
     const L = (a, b) => a + (b - a) * alpha;
@@ -495,7 +519,7 @@ export function createWorld3D(renderer, { quality = 'high' } = {}) {
     const s = textSprite(text, color); const p = new THREE.Vector3(); camera.getWorldPosition(p); const d = new THREE.Vector3(); camera.getWorldDirection(d); d.y = 0; d.normalize();
     s.position.copy(p).addScaledVector(d, 2.6); s.position.y = p.y + 0.15; scene.add(s); big = { s, t: 0 };
   }
-  return { scene, rig, camera, nozzle, update, build, setFade, setVignette, resize, spawn, bigText, get built() { return built; }, get big() { return big; }, get rings() { return rings; }, get ringsMade() { return ringsMade; } };
+  return { scene, rig, camera, nozzle, update, build, setFade, setVignette, resize, spawn, bigText, get built() { return built; }, set tintOff(v) { tintOff = !!v; }, get fillInfo() { return fill.color.getHexString() + ' ' + fill.intensity.toFixed(2) + ' n=' + built_crystals.length; }, get big() { return big; }, get rings() { return rings; }, get ringsMade() { return ringsMade; } };
 }
 
 function makeCrackTex() {

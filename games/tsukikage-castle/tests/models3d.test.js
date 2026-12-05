@@ -15,3 +15,10 @@ test('騎士の鎧と服の切り替えはまとめた後も働く', () => {
   for (const l of [q.legF, q.legB, q.armF, q.armB]) { assert.ok(l.armor.length > 0 && l.cloth.length > 0); for (const m of [...l.armor, ...l.cloth]) assert.ok(m.parent, 'まとめた部品が木に入っている'); }
   assert.ok(q.armorTorso.length && q.clothTorso.length && q.armorHead.length && q.clothHead.length);
 });
+
+test('魔物のドット絵: 手で置いた部品の色はすべてパレットにあり、0 番は透明', async () => {
+  const { PIXEL_ENEMY, PIXEL_ENEMY_INFO: I } = await import('../play2d/pixelenemy.js');
+  assert.equal(I.KEYS[0], '.'); assert.equal(I.PAL['.'], null);
+  for (const [name, v] of Object.entries(I.STAMPS)) for (const st of [].concat(v)) for (const row of st.rows) for (const ch of row) assert.ok(ch in I.PAL, `${name} の色 ${ch}`);
+  assert.ok(PIXEL_ENEMY.ghoul && PIXEL_ENEMY.skeleton);
+});

@@ -6,7 +6,7 @@ import { QUALITY } from '../shared/config.js';
 import { setView, surfaceBelow } from '../shared/core.js';
 import { knightPose, knightJoints, STRIDE, bossTell } from '../shared/anim.js';
 import { UI } from '../shared/ui.js';
-import { setOutlinePx } from './figures.js';
+import { setOutlinePx, setPixelEnemies } from './figures.js';
 import { hitFx } from '../shared/hitfx.js';
 import { skyExtras, lightning, backExtras, frontExtras, bossTint } from './ambience.js';
 import { drawKnight, drawShot, drawBurn, drawEnemy, drawEShot, drawItem, drawBoss, fireBlob, PAL } from './art.js';
@@ -179,6 +179,7 @@ export class Renderer2D {
   // ---------------------------------------------------------------- 毎フレーム
   render(g, alpha, dt) {
     const t0 = performance.now();
+    setPixelEnemies(this.app.save.knightArt !== 'vector'); // 魔物も騎士と同じ設定でドット絵に
     this.time += dt; this.lastDt = dt;
     const ctx = this.wctx, F = this.field;
     ctx.setTransform(1, 0, 0, 1, 0, 0);

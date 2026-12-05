@@ -96,6 +96,7 @@
 - 2026-12-05 区画の目印（play2d/landmarks.js）: 各ステージ 3 つを地形より奥に描く（backExtras から呼ぶ）。足元は groundY（下から埋まったタイルの上端）。地下墓所の上や水路の上は避けて置いた（村の目印は地上の両端、洞窟は地面のある島）。ドット表示の空は不透明度 0.9 で描いて印にし、印の残る画素だけ網点を弱める（render.js quantize）
 - 2026-12-05 3D の描画命令: 騎士は buildKnight の最後で mergeKnight（鎧／服の切り替えの組ごとに、骨・素材が同じ部品をまとめる。parts から参照される物は残す）。部品を 1 個ずつ Group に入れると親が別になりまとめられないので、回転は部品に焼き込む（守護者の羽根）。小さな部品（半径 0.09 未満）は影を落とさない。tests/models3d.test.js が部品数の上限を見張る
 - 2026-12-05 ドット表示の色の丸めは play2d/glquant.js（WebGL の 1 パス）。式は render.js の quantize（CPU）と同じで、WebGL が無い・失われたら CPU に戻る。GPU のときは低解像度キャンバスを willReadFrequently なしで作る（読み戻さないので GPU に置いたまま）。?quant=cpu で CPU に切り替えて比べられる。式を変えるときは両方を直すこと
+- 2026-12-05 魔物のドット絵は play2d/pixelenemy.js（騎士と同じ作り方・関節の式はベクター版と同じ）。figures.js の ENEMY.<種類> の先頭で pixOn なら PIXEL_ENEMY を呼ぶ。pixOn は render.js が毎フレーム save.knightArt（設定名は「キャラの絵」）から決める
 
 ## 未解決・未確認
 - Quest 3 実機・50 インチ 4K 実機・GPU 付き環境での性能と見え方は未確認（headless は SwiftShader の CPU 描画）

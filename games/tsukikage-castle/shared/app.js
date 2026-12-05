@@ -98,7 +98,7 @@ export class GameApp {
       { label: () => `画質: ${qn[this.save.quality]}`, adj: (d) => { this.save.quality = qs[(qs.indexOf(this.save.quality) + d + 4) % 4]; this.persist(); this.renderer && this.renderer.setQuality(this.save.quality); } },
       ...(this.variant === '2d' ? [
         { label: () => `表示: ${this.save.display === 'smooth' ? 'なめらか（高精細）' : 'ドット絵（アーケード）'}`, adj: () => { this.save.display = this.save.display === 'smooth' ? 'pixel' : 'smooth'; this.persist(); this.renderer && this.renderer.resize(); } },
-        { label: () => `騎士の絵: ${this.save.knightArt === 'vector' ? 'ベクター（なめらか）' : 'ドット絵（手描き）'}`, adj: () => { this.save.knightArt = this.save.knightArt === 'vector' ? 'pixel' : 'vector'; this.persist(); } },
+        { label: () => `キャラの絵: ${this.save.knightArt === 'vector' ? 'ベクター（なめらか）' : 'ドット絵（手描き）'}`, adj: () => { this.save.knightArt = this.save.knightArt === 'vector' ? 'pixel' : 'vector'; this.persist(); } },
         { label: () => `網点（色数を絞った質感）: ${this.save.dither === false ? 'オフ' : 'オン'}`, adj: () => { this.save.dither = this.save.dither === false; this.persist(); } },
         { label: () => `走査線: ${this.save.scanlines ? 'オン' : 'オフ'}`, adj: () => { this.save.scanlines = !this.save.scanlines; this.persist(); } },
       ] : []),

@@ -33,6 +33,7 @@ jobs:
           df -h /
 
       - name: Generate project, run EditMode tests, and build WebGL
+        timeout-minutes: 45
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
         run: |
@@ -40,5 +41,9 @@ jobs:
             -e UNITY_PATH=/opt/unity/Editor/Unity \
             -v "$GITHUB_WORKSPACE:/work" -w /work \
             unityci/editor:ubuntu-6000.0.64f1-webgl-3.2.2 \
-            xvfb-run -a bash games/skyward-ruins/ci/unity-build.sh
+            bash -ec '
+              test -x "$UNITY_PATH"
+              echo "Unity editor executable found at $UNITY_PATH"
+              exec bash games/skyward-ruins/ci/unity-build.sh
+            '
           test -s games/skyward-ruins/unity/SkywardRuins/Builds/WebGL/index.html

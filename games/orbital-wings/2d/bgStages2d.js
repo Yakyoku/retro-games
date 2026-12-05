@@ -637,8 +637,11 @@ STAGE_ART[6] = { build(B) {
             // 画素の境目に合わせて並べる（加算なので重なりも隙間も線になって見える）
             for (let y = -oy; y < VIEW_H; y += h) { const y0 = Math.round(y * S), y1 = Math.round((y + h) * S); for (let x = -ox; x < VIEW_W; x += w) { const x0 = Math.round(x * S), x1 = Math.round((x + w) * S); ctx.drawImage(img, x0, y0, x1 - x0, y1 - y0); } }
           };
+          // 網目の絵はほぼ等倍で貼るので補間を切る（見た目は変わらず、GPU なしでは遠景が約 2ms 速くなる）
+          ctx.imageSmoothingEnabled = false;
           lay(L.c1, 11, 6.6, cam * 0.1 + now * 0.35, now * 0.12, 0.1 + 0.03 * Math.sin(now * 0.9));
           if (!F.lite) lay(L.c2, 15, 8.6, cam * 0.14 - now * 0.22, -now * 0.17, 0.075);
+          ctx.imageSmoothingEnabled = true;
         } },
       { t: 'strip', inside: true, par: 0.16, k: 0.5, P: 64, y0: -1, y1: 19, bob: [0.3, 0.45, 0],
         paint(c) { rep3(c, 64, () => cellsA.forEach(([x, y, r], i) => cell(c, x, y, r, i * 13 + 5, { hi: '#7adcae', mid: '#1c7a60', lo: '#052a20' }, 0.75))); } },

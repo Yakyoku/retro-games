@@ -83,7 +83,7 @@ export class WristHud extends CanvasPanel {
   draw(game, hi) {
     const g = this.g, W = this.c.width, H = this.c.height;
     const p = game.player, pf = game.playerFloor;
-    const key = [game.score, game.docsGot, game.lives, pf, Math.round(p.x * 2), game.enemies.length, Math.floor(performance.now() / 250)].join(',');
+    const key = [game.score, game.docsGot, game.lives, pf, Math.round(p.x * 2), game.enemies.length, game.combo, Math.ceil((game.comboT || 0) * 12), Math.floor(performance.now() / 250)].join(',');
     if (key === this.last) return; this.last = key;
     g.clearRect(0, 0, W, H);
     g.fillStyle = 'rgba(8,12,22,0.92)'; rr(g, 2, 2, W - 4, H - 4, 30); g.fill(); g.strokeStyle = 'rgba(127,224,255,0.4)'; g.lineWidth = 3; g.stroke();
@@ -96,6 +96,17 @@ export class WristHud extends CanvasPanel {
     let x = 24;
     for (const f of left) { const w = g.measureText(f + 'F').width + 18; g.fillStyle = '#e0414f'; rr(g, x, 112, w, 38, 10); g.fill(); g.fillStyle = '#fff'; g.fillText(f + 'F', x + 9, 117); x += w + 8; }
     if (!left.length) { g.fillStyle = '#36f08a'; g.fillText('全書類回収 → 1F の出口へ', 24, 117); }
+    // 連続撃破の残り時間（2 連続以上で右端に。次の撃破まで何秒あるかを帯で見せる）
+    if (game.combo >= 2 && game.comboT > 0) {
+      const k = Math.min(1, game.comboT / 3), bx = W - 190, by = 108, bw = 168, bh = 46;
+      const hot = k < 0.34 && Math.floor(performance.now() / 160) % 2 === 0;
+      g.fillStyle = 'rgba(8,12,22,0.96)'; rr(g, bx - 6, by - 4, bw + 12, bh + 8, 12); g.fill();
+      g.fillStyle = 'rgba(255,208,64,0.18)'; rr(g, bx, by, bw, bh, 10); g.fill();
+      g.fillStyle = hot ? '#ff5a4a' : '#ffd040'; rr(g, bx, by, Math.max(10, bw * k), bh, 10); g.fill();
+      g.lineJoin = 'round'; g.strokeStyle = '#10141f'; g.lineWidth = 7; g.fillStyle = '#fff';
+      g.font = `900 34px ${FONT}`; g.strokeText(`×${game.combo}`, bx + 12, by + 6); g.fillText(`×${game.combo}`, bx + 12, by + 6);
+      g.font = `800 22px ${FONT}`; const bn = `+${Math.min(350, game.combo * 50)}`; g.strokeText(bn, bx + 92, by + 12); g.fillText(bn, bx + 92, by + 12);
+    }
     // 上下階の気配（±2 階）
     const top = 170, rowH = 58;
     for (let k = 2; k >= -2; k--) {

@@ -39,13 +39,27 @@ function rubyDraw(c, text, x, y, maxW, px, lh, color = '#e8eefc') {
   while ((m = re.exec(text))) { for (const ch of text.slice(last, m.index)) toks.push({ b: ch }); toks.push({ b: m[1], r: m[2] }); last = re.lastIndex; }
   for (const ch of text.slice(last)) toks.push({ b: ch });
   c.textAlign = 'left'; c.textBaseline = 'alphabetic'; let cx = x, cy = y;
-  for (const t of toks) {
-    c.font = FONT(px, 400); const w = c.measureText(t.b).width;
-    if (cx + w > x + maxW && cx > x) { cx = x; cy += lh; }
+  /* 折り返し: 行の長さをそろえ、読点・句点・空白・助詞の後ろで切る（「…閉じこめてい / る。」のように 1〜2 文字だけ次の行に残さない） */
+  c.font = FONT(px, 400); let total = 0; for (const t of toks) { t.w = c.measureText(t.b).width; total += t.w; }
+  const NO_HEAD = /^[、。！？!?」』）)ーっゃゅょゎぁぃぅぇぉッャュョ・:：]/, NO_TAIL = /[「『（(]$/, PUNCT = /[、。！？!? 　]$/, PART = /^[がをにはとでもへ]$/, KATA = /^[ァ-ヶー]$/, ASC = /^[A-Za-z0-9]$/;
+  const brk = new Set(); let i0 = 0, rest = total;
+  while (rest > maxW) {
+    const n = Math.ceil(rest / maxW), target = rest / n; let w = 0, best = -1, bestS = Infinity;
+    for (let i = i0; i < toks.length - 1; i++) {
+      w += toks[i].w; if (w > maxW) break;
+      if (NO_HEAD.test(toks[i + 1].b) || NO_TAIL.test(toks[i].b) || (KATA.test(toks[i].b) && KATA.test(toks[i + 1].b)) || (ASC.test(toks[i].b) && ASC.test(toks[i + 1].b))) continue; /* カタカナ語・英数字の途中では切らない */
+      const bonus = PUNCT.test(toks[i].b) || /^[・\/]$/.test(toks[i].b) ? 0.14 * maxW : PART.test(toks[i].b) && !toks[i + 1].r && !/^[ぁ-ん]$/.test(toks[i + 1].b) ? 0.07 * maxW : PART.test(toks[i].b) ? 0.03 * maxW : 0;
+      const sc = Math.abs(w - target) - bonus; if (sc < bestS) { bestS = sc; best = i; }
+    }
+    if (best < 0) { w = 0; for (let i = i0; i < toks.length; i++) { w += toks[i].w; if (w > maxW) { best = Math.max(i0, i - 1); break; } } }
+    brk.add(best); let used = 0; for (let i = i0; i <= best; i++) used += toks[i].w; rest -= used; i0 = best + 1;
+  }
+  toks.forEach((t, i) => {
+    const w = t.w; c.font = FONT(px, 400);
     c.fillStyle = color; c.fillText(t.b, cx, cy);
     if (t.r) { c.font = FONT(px * 0.46, 400); c.fillStyle = '#9fb4dc'; c.textAlign = 'center'; c.fillText(t.r, cx + w / 2, cy - px * 0.98); c.textAlign = 'left'; }
-    cx += w;
-  }
+    cx += w; if (brk.has(i)) { cx = x; cy += lh; }
+  });
   return cy + lh;
 }
 const FONT = (px, w = 800) => `${w} ${px}px 'AR Sans', sans-serif`;

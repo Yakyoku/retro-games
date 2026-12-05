@@ -40,6 +40,8 @@ export class World {
     this.resize();
     if (this.sun) { const s = this.quality.shadow; this.sun.castShadow = s > 0; if (s > 0) { this.sun.shadow.mapSize.set(s, s); if (this.sun.shadow.map) { this.sun.shadow.map.dispose(); this.sun.shadow.map = null; } } }
     if (this.renderer.xr.isPresenting === false) this.renderer.xr.setFramebufferScaleFactor(this.quality.xrScale);
+    /* 窓の住人（1 人 約 4.3 万三角形）の影は、通常ブラウザー高画質だけ。窓の奥にいて影はほとんど見えないのに、影の描画でもう 1 回ぶん描いていた */
+    for (const rm of this.residents || []) rm.group.traverse((o) => { if (o.isMesh) o.castShadow = this.quality.id === 'pcHigh'; });
   }
   resize() {
     const r = this.renderer, c = r.domElement;

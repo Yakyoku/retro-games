@@ -38,6 +38,8 @@ export const Save = {
   unlock(variant, n) { const d = load(); if (n > (d.unlocked[variant] || 1)) { d.unlocked[variant] = Math.min(7, n); persist(); } },
   zukan(id) { return load().zukan[id] || 0; },                     // 図鑑: 倒した回数
   zukanBump(id) { const d = load(); d.zukan[id] = (d.zukan[id] || 0) + 1; persist(); return d.zukan[id]; },
+  rank(key) { return load().zukan['r:' + key] || 0; },                // 面ごとの最高評価（4=S 3=A 2=B 1=C、0=まだ）
+  rankSubmit(key, v) { const d = load(); if (v > (d.zukan['r:' + key] || 0)) { d.zukan['r:' + key] = v; persist(); return true; } return false; },
   markCleared(key) { load().cleared[key] = true; persist(); },
   get ok() { return ok; }, get error() { return lastError; },
   _reset() { mem = null; },

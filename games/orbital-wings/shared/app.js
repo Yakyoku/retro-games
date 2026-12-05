@@ -219,7 +219,8 @@ export class App {
   }
   choosePractice() {
     const n = Save.unlocked(this.variant);
-    const items = STAGES.map((s) => ({ label: `${s.id}. ${s.name}  ${s.en}`, disabled: s.id > n, hint: s.id > n ? '本編でこの面に到達すると解放' : `ボス: ${BOSS[s.boss].name}`, act: () => this.chooseDifficulty('practice', s.id) }));
+    const rk = (id) => ' CBAS'[Save.rank(`${this.variant}:${id}`)].trim();
+    const items = STAGES.map((s) => ({ label: `${s.id}. ${s.name}  ${s.en}${rk(s.id) ? `　［最高 ${rk(s.id)}］` : ''}`, disabled: s.id > n, hint: s.id > n ? '本編でこの面に到達すると解放' : `ボス: ${BOSS[s.boss].name}${rk(s.id) ? `　／　これまでの最高評価 ${rk(s.id)}${rk(s.id) === 'S' ? '（ノーミス達成！）' : '（ノーミスで S）'}` : '　／　まだクリアしていない'}`, act: () => this.chooseDifficulty('practice', s.id) }));
     items.push({ label: 'もどる', act: () => this.popMenu() });
     this.setMenu({ title: '練習モード（ステージ選択）', items }, true);
   }
@@ -391,8 +392,9 @@ export class App {
           case 'stageclear': {   // 面ごとの評価: ミス 0 = S、1 = A、2 = B、3 以上 = C。ノーミスはほめる
             const s0 = this._st0 || { kills: 0, deaths: 0, tick: 0 }, miss = g.stats.deaths - s0.deaths, kills = g.stats.kills - s0.kills, sec = Math.floor((g.tickN - s0.tick) / 60);
             const rank = rankOf(miss);
+            const best = !demo && !g.debug.invincible && Save.rankSubmit(`${this.variant}:${ev.n}`, 'CBAS'.indexOf(rank) + 1);   // 面ごとの最高評価を保存
             if (!demo) { (this.stageRanks || (this.stageRanks = [])).push({ n: ev.n, rank, miss, kills, sec }); if (rank === 'S') setTimeout(() => this.screen === 'play' && this.sfx('extend'), 900); }
-            this.banner(`<small>STAGE ${ev.n} CLEAR</small><b class="rank r${rank}">${rank}</b><span>${miss === 0 ? 'ノーミス！ すばらしい' : `ミス ${miss} 回`} ／ 撃墜 ${kills} ／ ${Math.floor(sec / 60)}分${String(sec % 60).padStart(2, '0')}秒</span>`, 4500, 'clear');
+            this.banner(`<small>STAGE ${ev.n} CLEAR</small><b class="rank r${rank}">${rank}</b><span>${miss === 0 ? 'ノーミス！ すばらしい' : `ミス ${miss} 回`} ／ 撃墜 ${kills} ／ ${Math.floor(sec / 60)}分${String(sec % 60).padStart(2, '0')}秒</span>${best ? '<em class="best">自己ベスト更新！</em>' : ''}`, 4500, 'clear');
             break;
           }
           case 'die': this.input.rumble(0.5, 220); this.stop(7); break;

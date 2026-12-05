@@ -32,6 +32,17 @@ for (const f of files.filter((f) => f.endsWith('.js') && !rel(f).startsWith('too
     if (!existsSync(resolve(dirname(f), spec))) bad.push(`${rel(f)}: import 先がない "${spec}"`);
   }
 }
+// 行末のコメント（//）に、後ろのコードが巻き込まれていないか（実際に 4 回起きた: 閉じかっこ・ボタンの描画・星雲の層の向き・効果音の音量）。
+// 「日本語の説明の後ろに、空白をはさんでコードらしいもの（代入・関数の呼び出し）が続き、; や } で終わる」行を見つける。説明の途中にコードを書きたいときは /* */ を使う
+for (const f of files) {
+  if (!f.endsWith('.js') || rel(f).startsWith('tests') || rel(f).startsWith('tools')) continue;
+  readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
+    if (line.trimStart().startsWith('//')) return;
+    const m = /(?<![:'"`\\])\/\/([^\n]*)$/.exec(line); if (!m) return;
+    const c = m[1];
+    if (/[;})]\s*(?:\/\*.*\*\/\s*)?$/.test(c) && /[　-鿿）。、」][)）]? +(?:const |let |var |if \(|for \(|return |[A-Za-z_$][\w$.\[\]']*\s*(?:=[^=]|\(|\.[a-zA-Z_$]+\())/.test(c)) bad.push(`${rel(f)}:${i + 1}: 行末のコメントにコードが巻き込まれているかもしれない（/* */ に直すか、改行する）`);
+  });
+}
 const mustMark = ['index.html'];
 for (const m of mustMark) if (!readFileSync(join(root, m), 'utf8').includes('MADE WITH CLAUDE')) bad.push(`${m}: MADE WITH CLAUDE がない`);
 for (const m of ['README.md', 'CLAUDE.md']) {

@@ -675,8 +675,9 @@ export class Bg2D {
     const com = this.bgCommon;
     const vw = this.bw * 0.2;
     ctx.globalAlpha = 0.8 + 0.2 * F.mood;
-    ctx.drawImage(com.edge, 0, 0, vw, this.bh);
-    ctx.setTransform(-1, 0, 0, 1, this.bw, 0); ctx.drawImage(com.edge, 0, 0, vw, this.bh); ctx.setTransform(1, 0, 0, 1, 0, 0);
+    // 小さな絵を引き伸ばす代わりに、同じ色の段階のグラデーションで直接塗る（GPU なしでは画像の拡大より速い）
+    let vg = this._vigG; if (!vg || vg.w !== this.bw) { const mk = (x0, x1) => { const q = ctx.createLinearGradient(x0, 0, x1, 0); q.addColorStop(0, 'rgba(0,0,0,0.55)'); q.addColorStop(0.45, 'rgba(0,0,0,0.16)'); q.addColorStop(1, 'rgba(0,0,0,0)'); return q; }; vg = this._vigG = { w: this.bw, l: mk(0, vw), r: mk(this.bw, this.bw - vw) }; }
+    ctx.fillStyle = vg.l; ctx.fillRect(0, 0, vw, this.bh); ctx.fillStyle = vg.r; ctx.fillRect(this.bw - vw, 0, vw, this.bh);
     if (F.lite || this._grainInFar) { ctx.globalAlpha = 1; return; }
     const gs = Math.max(1, Math.round(S / 50));
     if (!C.grainPat) C.grainPat = ctx.createPattern(com.grain, 'repeat');

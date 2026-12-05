@@ -107,6 +107,7 @@ const ART = {
     limb(ctx, [-0.05, 1.32], [-0.38, 0.95], 0.07, 0.06, '#7a9a6a');
     // 頭（髪 → 顔 → 帽子）
     ctx.save(); ctx.translate(0.1, 1.75); ctx.rotate(land ? Math.sin(time * 6) * 0.2 : 0);
+    anchor(ctx, b, 'face'); anchor(ctx, b, 'hat'); // 手置きの顔と帽子
     ctx.strokeStyle = '#e8e4f0'; ctx.lineWidth = 0.035;
     for (let i = 0; i < 7; i++) { ctx.beginPath(); ctx.moveTo(-0.1, 0.05); ctx.quadraticCurveTo(-0.3 - i * 0.03, -0.05 - i * 0.04 + Math.sin(time * 6 + i) * 0.04, -0.35 - i * 0.04, -0.3 - i * 0.06); ctx.stroke(); }
     ctx.beginPath(); ctx.ellipse(0.05, 0.0, 0.22, 0.24, 0.1, 0, TAU); finish(ctx, lit(ctx, 0.2, 0.2, -0.1, -0.2, '#9cc28a', 0.3, 0.5));

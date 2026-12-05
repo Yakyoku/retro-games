@@ -82,13 +82,63 @@ const BLADE = [
   '.........k5k.........',
   '..........k..........',
 ];
-const mk = (rows, ax, ay, pal) => ({ rows, ax, ay, pal, w: Math.max(...rows.map((r) => r.length)), h: rows.length });
+// 魔女: 緑の肌・鉤鼻のいぼ・白い乱れ髪（顔は帽子のつばの下だけ。帽子は別の部品で上に重ねる）
+const HAG = { k: '#0e140a', 1: '#3e5a30', 2: '#5e8248', 3: '#8cb478', 4: '#bcdca4', b: '#1a2a12', e: '#ffd650', E: '#fff6c0', m: '#2a1010', t: '#f0ead0', w: '#2e4422', h: '#e8e4f0', H: '#a8a0bc' };
+const HAG_CAST = { ...HAG, e: '#e070ff', E: '#ffe0ff' };
+const HAG_FACE = [
+  'Hhk2233333334k',
+  'hk22333bbbb34k',
+  'hk2233333eE334k',
+  'hk12233333333444k',
+  'hk122233333333344k',
+  'Hk1222333w3332k44k',
+  'hk122mmmmmm32k.kk',
+  '.k1122mtmm22k',
+  '..k11122222k',
+  '...kkkkkkkk',
+];
+const HAT = { k: '#0a0614', 1: '#1a1230', 2: '#2a1d48', 3: '#3e2c66', 4: '#5a4488', p: '#6a2450', P: '#a8407a', z: '#d8b25a', Z: '#fff0a0' };
+const WITCH_HAT = [
+  '..........kk',
+  '..........k3kk',
+  '...........k33kk',
+  '............k233k',
+  '.............k233k',
+  '.............k2234k',
+  '.............k22234k',
+  '............k122234k',
+  '............k122234k',
+  '...........k1222334k',
+  '...........k1222334k',
+  '..........k12222334k',
+  '..........k122223334k',
+  '.........k1122223334k',
+  '.........k1122223334k',
+  '........k11222223334k',
+  '........k11222223334k',
+  '.......k111222223334k',
+  '.......k1112222233344k',
+  '.......kppppPPPPPPppk',
+  '.......kpppppzZzpppPk',
+  '.kkkkkkkppppzkzppppPkkkkk',
+  'k1122222222222223333344kk',
+  'k11122222222222333334443k',
+  '.kk1111222222222333344kk',
+  '...kkkkkkkkkkkkkkkkkkk',
+];
+// 行の長さがまちまちでも右を '.' で埋めてそろえる（描くときは右端を気にしなくてよい）
+const mk = (rows, ax, ay, pal) => { const w = Math.max(...rows.map((r) => r.length)); return { rows: rows.map((r) => r.padEnd(w, '.')), ax, ay, pal, w, h: rows.length }; };
 export const BOSS_PARTS = {
   gravekeeper: {
     // 顔: 頭巾の中の原点（bosses.js で translate/rotate した直後）。x は −0.125〜0.58u、y は +0.42〜−0.46u
     face: (b) => mk(b.st === 'chargeWind' || b.st === 'charge' ? FACE_ANGRY : FACE, 3, 10, b.st === 'chargeWind' || b.st === 'charge' ? ANGRY : SKIN),
     // 刃: シャベルの枠の原点。刃は x −0.42〜0.46u、y −1.92〜−2.92u（柄の付け根は −1.9u 付近）
     blade: () => mk(BLADE, 10, -46, IRON),
+  },
+  witch: {
+    // 頭の枠（bosses.js の translate(0.1, 1.75) の直後）。顔はつばの下（y +2〜−8 ドット）、帽子はつば〜先（y +27〜+2）
+    face: (b) => mk(HAG_FACE, 5, 2, b.st === 'fanWind' || b.st === 'boltWind' ? HAG_CAST : HAG),
+    hat: () => mk(WITCH_HAT, 13, 27, HAT),
   },
 };
 

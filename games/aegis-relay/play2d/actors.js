@@ -142,6 +142,8 @@ export function createActors(R, A, fx, terrain) {
           A.glow(c, col, x, y, run ? 12 + 2 * Math.sin(time * 10) : 9, run ? 0.5 : 0.2); break;
         }
         case 'core': { const ratio = o.hp / o.hp0, fa = 96 * fireMul(g), tele = smooth(fa - 30, fa, o.fireT); A.glow(c, 'pink', x, y, 17 + 3 * Math.sin(time * 6) + tele * 9, 0.6 + tele * 0.4); if (tele > 0.1) A.glow(c, 'white', x, y, 9 * tele, tele * 0.8);
+          // 顔は光の上に描く（光に埋もれて目が見えなくならないように）
+          c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; coreFace(c, x, y, g.area, ratio > 0.75 ? 0 : ratio > 0.5 ? 1 : ratio > 0.25 ? 2 : 3, tele, (o.flash / 6) * 0.9, F); c.globalCompositeOperation = 'lighter';
           for (let k = 0; k < 8; k++) { const a = k * TAU / 8 + time * 0.12 + TAU / 16; A.glow(c, ratio < 0.5 ? 'red' : 'pink', x + Math.cos(a) * 19.8, y + Math.sin(a) * 19.8, 2, 0.4 + 0.4 * Math.sin(time * 5 + k)); } break; }
       }
       if (hurt && o.type !== 'panel') { c.globalAlpha = 0.55 + 0.35 * Math.sin(time * 23 + o.gid); const r = o.r * 0.95; c.drawImage(A.crack, x - r, y - r, r * 2, r * 2); }
@@ -277,6 +279,27 @@ export function createActors(R, A, fx, terrain) {
       c.fillStyle = mad ? '#d01818' : '#161022'; c.beginPath(); c.arc(ex + (dx / d) * r * 0.42, ey + (dy / d) * r * 0.42, r * 0.5, 0, TAU); c.fill();
       c.fillStyle = '#fff'; c.beginPath(); c.arc(ex + (dx / d) * r * 0.42 - r * 0.18, ey + (dy / d) * r * 0.42 - r * 0.2, r * 0.16, 0, TAU); c.fill();
       if (two) { c.fillStyle = '#0a0612'; c.beginPath(); c.moveTo(ex - sd * r * 1.3, ey - r * (mad ? 0.1 : 0.55)); c.lineTo(ex + sd * r * 1.3, ey - r * 1.5); c.lineTo(ex - sd * r * 1.3, ey - r * 1.5); c.closePath(); c.fill(); } // まゆ（内側が下がる: いたずらな顔。突進の前はもっと怒る）
+    }
+  }
+
+  // ── エリアコアの顔: エリアごとに目の数が違う「そのエリアの主」。はじめは眠そうで、装甲がはがれるほど目をむいて怒る ──
+  const CORE_EYES = [[[-4.3, -0.4, 3.3], [4.3, -0.4, 3.3]], [[0, 0, 5.6]], [[-4.6, 0.6, 3], [4.6, 0.6, 3]], [[-5, 1.4, 2.6], [5, 1.4, 2.6], [0, -4.2, 3]],
+    [[-4.3, -0.4, 3.3], [4.3, -0.4, 3.3]], [[0, 0, 5.6]], [[-4.6, 0.6, 3], [4.6, 0.6, 3]], [[-5, 1.4, 2.6], [5, 1.4, 2.6], [0, -4.2, 3]]];
+  const CORE_IRIS = ['#8a8f9c', '#2aa6e0', '#e0531c', '#2fae4a', '#3f9a3a', '#d09a10', '#7a3fd0', '#e03a8c'];
+  function coreFace(c, x, y, area, stage, tele, fl, F) {
+    const a = stage / 3, mad = tele > 0.3;
+    for (const [ex0, ey0, r] of CORE_EYES[area % 8]) {
+      const ex = x + ex0, ey = y + ey0, dx = F.ppx - ex, dy = F.ppy - ey, d = Math.hypot(dx, dy) || 1, sd = Math.sign(ex0);
+      c.fillStyle = '#12040e'; c.beginPath(); c.arc(ex, ey, r * 1.2, 0, TAU); c.fill();
+      if (fl > 0.25) { c.strokeStyle = '#fff'; c.lineWidth = r * 0.36; c.lineCap = 'round'; c.beginPath(); c.moveTo(ex - r * 0.7, ey - r * 0.5); c.lineTo(ex + r * 0.5, ey); c.lineTo(ex - r * 0.7, ey + r * 0.5); c.stroke(); continue; } // 撃たれた: ぎゅっと目をつぶる
+      c.fillStyle = mad ? '#ffd9d0' : '#fff'; c.beginPath(); c.arc(ex, ey, r, 0, TAU); c.fill();
+      const px = ex + (dx / d) * r * 0.4, py = ey + (dy / d) * r * 0.4;
+      c.fillStyle = mad ? '#d01818' : CORE_IRIS[area % 8]; c.beginPath(); c.arc(px, py, r * 0.58, 0, TAU); c.fill();
+      c.fillStyle = '#12040e'; c.beginPath(); c.arc(px, py, r * (0.3 - 0.1 * a), 0, TAU); c.fill();
+      c.fillStyle = '#fff'; c.beginPath(); c.arc(px - r * 0.2, py - r * 0.22, r * 0.15, 0, TAU); c.fill();
+      // まぶた: 眠そう（平ら）→ 怒り（内側が下がる）。ひとつ目は開いていく
+      const yo = ey - r * (sd ? lerp(0.3, 1.25, a) : lerp(0.3, 0.95, a)), yi = ey - r * (sd ? lerp(0.3, -0.05, a) : lerp(0.3, 0.95, a));
+      c.fillStyle = '#12040e'; c.beginPath(); c.moveTo(ex - r * 1.3, ey - r * 1.5); c.lineTo(ex + r * 1.3, ey - r * 1.5); c.lineTo(ex + r * 1.3, sd > 0 ? yo : yi); c.lineTo(ex - r * 1.3, sd < 0 ? yo : yi); c.closePath(); c.fill();
     }
   }
 

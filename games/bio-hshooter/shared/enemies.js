@@ -8,7 +8,8 @@ function steer(e, dvx, dvy, maxAcc) {
   if (m > lim) { ax *= lim / m; ay *= lim / m; }
   e.vx += ax; e.vy += ay;
 }
-const fireOK = (s, e) => s.player.alive && s.mode === 'play' && e.x > 3 && e.x < FIELD_W - 1;
+// 公平さ: 自機から 4u 以内の敵は撃たない（至近距離の狙い撃ちは反応できない。2026-12-05 自走 22、人並みの反応の自動操作で第 3 面冒頭のミスの山から）
+const fireOK = (s, e) => s.player.alive && s.mode === 'play' && e.x > 3 && e.x < FIELD_W - 1 && Math.hypot(e.x - s.player.x, e.y - s.player.y) > 4;
 
 export const ENEMY = {
   // ドリフトリング: 群れで波打って飛ぶ小さな胞子殻

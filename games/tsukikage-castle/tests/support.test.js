@@ -107,3 +107,24 @@ test('後半の盛り上げ: 中間地点の後だけ、ステージ曲に裏拍
   assert.ok(hits('stage1', 1) >= 12, '4 秒でおよそ 2 小節ぶん以上の裏拍');
   assert.equal(hits('boss', 1), hits('boss', 0));
 });
+
+test('魔物図鑑: 倒した数は正の整数だけ残り、壊れた値は捨てる', () => {
+  const mk = (v) => ({ getItem: () => v, setItem() {} });
+  const d = loadSave(mk(JSON.stringify({ ...DEFAULTS, v: SAVE_VERSION, kills: { ghoul: 12, imp: -3, BAD: 5, beast: 'x', lord: 2.7 } }))).data;
+  assert.deepEqual(d.kills, { ghoul: 12, lord: 2 });
+  assert.deepEqual(loadSave(mk(JSON.stringify({ ...DEFAULTS, v: SAVE_VERSION, kills: [1, 2] }))).data.kills, {});
+});
+
+test('ドット絵の騎士: 手描きの部品はパレットにある色だけを使い、つなぎ目が部品の中にある', async () => {
+  const { PIXEL_KNIGHT } = await import('../play2d/pixelknight.js');
+  const { PAL, STAMPS } = PIXEL_KNIGHT;
+  assert.ok(Object.values(PAL).filter(Boolean).length <= 24);
+  for (const [name, list] of Object.entries(STAMPS)) for (const s of [].concat(list)) {
+    for (const row of s.rows) for (const ch of row) assert.ok(ch in PAL, `${name} の「${ch}」がパレットにない`);
+    assert.ok(s.ax >= 0 && s.ax < s.w && s.ay >= 0 && s.ay < s.h, `${name} のつなぎ目`);
+  }
+});
+test('ドット絵の騎士: 0 番の色は透明（板の地が塗られない）', async () => {
+  const src = (await import('node:fs')).readFileSync(new URL('../play2d/pixelknight.js', import.meta.url), 'utf8');
+  assert.match(src, /const KEYS = \['\.'/);
+});

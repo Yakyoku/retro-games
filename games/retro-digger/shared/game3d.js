@@ -315,6 +315,9 @@ function updateRocks(g, dt, missPhase) {
   for (const r of g.rocks) {
     if (r.state === 'gone') continue;
     if (r.state === 'held' && !missPhase && r.supports.length && r.supports.every((i) => !m.solid[i])) { rockLoosen(r); emit(g, 'rock-shake', { rock: r }); }
+    // 支えが 2 本以上の岩: 一部を掘ると 1 回だけ「きしむ」（短く揺れて砂がこぼれる）。全部掘ると落ちる
+    if (r.state === 'held' && !missPhase && r.supports.length > 1 && !r.creaked && r.supports.some((i) => !m.solid[i])) { r.creaked = true; r.creakT = 0.6; emit(g, 'rock-creak', { rock: r }); }
+    if (r.creakT > 0) r.creakT = Math.max(0, r.creakT - dt);
     rockTick(r, dt, g.diff.warn, (t, d) => emit(g, t, d));
     if (r.state === 'fall') {
       const y0 = r.y;

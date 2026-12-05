@@ -5,7 +5,7 @@ import { createGame, step, debug as simDebug } from './sim.js';
 import { makeStepper } from './stepper.js';
 import { routeSound } from './sound-map.js';
 import { store, modeOf } from './store.js';
-import { AREAS } from './rules.js';
+import { AREAS, FIELD } from './rules.js';
 
 // あそびかた。{漢字|よみ} はふりがな（HTML では ruby、VR のキャンバスでは漢字だけ）。1 文は短く
 export const HOWTO = [
@@ -30,6 +30,8 @@ export const STORY = [
   '{黒|くろ}い{砦|とりで}。あと{少|すこ}しで {空|そら}の てっぺんだ。',
   '{天|てん}の{玉座|ぎょくざ}。さいごの ひかりを とりもどそう！',
 ];
+// エリアコアの名前（そのエリアの主）。コアが見えたときに名乗る
+export const CORE_NAMES = ['モクモク', 'カチコチ', 'メラメラ', 'ギリギリ', 'モサモサ', 'ピカピカ', 'ゴツゴツ', 'キラボシ'];
 // ゲームオーバーのとき ARC が出す「つぎは ここを ためそう」のひとこと（結果から 1 つだけ選ぶ）
 export function tipFor(r) {
   const st = r.stats || {};
@@ -138,7 +140,7 @@ export function createApp({ input, audio, variant, hooks = {} }) {
   function startGame() {
     audio.unlock();
     const g = createGame({ easy: settings.level === 'easy', autofire: settings.autofire, invincible: DEBUG && params.has('inv'), startArea: DEBUG ? (+params.get('area') || 0) : 0 });
-    app.game = g; app.result = null; app.mode = modeOf(settings);
+    app.game = g; app.result = null; app.mode = modeOf(settings); coreSaid = '';
     stepper = makeStepper(() => step(g, input.state()));
     input.clear();
     app.screen = 'play'; app.menu = null; hooks.menuChanged?.(app); hooks.gameStarted?.(g);
@@ -185,7 +187,7 @@ export function createApp({ input, audio, variant, hooks = {} }) {
   app.hover = (i) => { if (app.menu && app.menu.idx !== i) { app.menu.idx = i; hooks.menuChanged?.(app); } };
 
   // ── 毎フレーム ──
-  let overT = 0, hitstop = 0, lastAlpha = 0;
+  let overT = 0, hitstop = 0, lastAlpha = 0, coreSaid = '';
   app.update = (dt) => {
     input.poll();
     const acts = input.take();
@@ -201,6 +203,10 @@ export function createApp({ input, audio, variant, hooks = {} }) {
         }
       }
       const g = app.game;
+      // エリアコアが見えたら名乗る（エリアごとに 1 回）
+      if (g.phase === 'play' && coreSaid !== g.area + ':' + g.loop && [...g.ground.values()].some((o) => o.type === 'core' && !o.dead && o.y > 10 && o.y < FIELD.H)) {
+        coreSaid = g.area + ':' + g.loop; app.banner('エリアコア', `「${CORE_NAMES[g.area % CORE_NAMES.length]}」が あらわれた！`, 130, 'まんなかを {撃|う}って、ひかりを とりもどそう！');
+      }
       // ヒットストップ中は論理を進めない（描画・音・頭の追跡は続く）
       if (hitstop > 0) { hitstop -= dt; routeSound(audio, [], g); return lastAlpha; }
       const alpha = lastAlpha = stepper.advance(dt);

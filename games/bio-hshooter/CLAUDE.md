@@ -378,6 +378,9 @@ games/bio-hshooter/
   multiview: three r187 では src/renderers/common/XRManager.js（WebGPURenderer 用）にだけあり、WebGLRenderer では使えない
 - 2026-12-05 20:22 自走 54 回目（音楽・効果音 8 のまま）: fm-core の playSfx で、FM の効果音枠（6・7）に空きが無く prio ≥ 5 なら、this.seq.tracks の FM の ch に無い声（5→0 の順、owner が music で効果音が使っていないもの）を借りる。
   大事な合図の損失 2→0（bossRoar＋weakOpen の間の chargeStep3/4 が鳴るように）。tests/sfxvoices.test.js を「損失 0」に
+- 2026-12-05 20:29 自走 55 回目（音楽・効果音 8→9）: tools/bands.mjs（4096 点の FFT・ハン窓・半分ずつずらし、−50 dB 未満の枠は捨てる。帯は 63〜16k のオクターブ、抜け＝max(効果音−曲) を 63 Hz〜8 kHz で）。
+  sfx.js: charge の音程 55→67、hit 'hat' +3→+9・0.6→0.9、crawlHit −5→+2・0.6→0.9、explodeL 'rumble' 0→+4・1→1.35。bossDown は曲を止めてから鳴るので ALONE で除外。
+  テスト tests/bands.test.js（stage1・boss の曲で全効果音の抜け ≥ 1.5 dB）。注意: また行の途中に // を差し込んで残りをコメントにした（node --check で発見）。一行の文の中の注釈は /* */ で書く
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

@@ -84,8 +84,9 @@ export class Autopilot {
       // 立ち上がっている敵は、遮蔽物の上を越えて撃てる（立ち撃ちの弾は 1.3m）
       const exposed = g.enemies.find((q) => q.alive && q.stance === 'stand' && q.state !== 'spawn' && Math.abs(q.y - p.y) < 0.6 && Math.abs(q.x - p.x) < 9 && !g.coverBlocks(p.x, q.x, p.y + 1.3));
       if (exposed && Math.sign(exposed.x - p.x) === p.face) { inp.fire = true; }
+      if (exposed && exposed.boss && Math.sign(exposed.x - p.x) !== p.face) { this.hold(inp, Math.sign(exposed.x - p.x)); return inp; } // 隊長が背中側にいたら振り向く
       const e = g.enemies.find((q) => q.alive && Math.abs(q.y - p.y) < 0.6 && Math.abs(q.x - p.x) < 9 && q.state !== 'spawn'
-        && !g.coverBlocks(p.x, q.x, p.y + 0.72) && (this.engage.get(q.id) || 0) < 3);
+        && !g.coverBlocks(p.x, q.x, p.y + 0.72) && (q.boss || (this.engage.get(q.id) || 0) < 3)); // 隊長は倒すまで出口が開かないので撃ち続ける
       if (e) {
         this.engage.set(e.id, (this.engage.get(e.id) || 0) + 1 / 60);
         if (Math.sign(e.x - p.x) !== p.face) { this.hold(inp, Math.sign(e.x - p.x)); return inp; }

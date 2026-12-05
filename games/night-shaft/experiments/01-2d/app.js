@@ -430,6 +430,10 @@ function frame(now) {
         if (ev.type === 'zone') toast(`${ev.lo}〜${ev.hi}F ${ev.name}：${ev.hint}`, 'info', 4);
         if (ev.type === 'needDocs') toast(`書類があと ${ev.left} 件：${ev.floors.map((f) => f + 'F').join('・')}`, '', 2.6);
         if (ev.type === 'doc' && ev.got === ev.total) toast('書類をすべて回収！ 1 階の出口へ', 'info', 3);
+        if (ev.type === 'boss') toast(`警備隊長が出口に現れた！ 弾を ${ev.hp} 発当てるか、照明・キックで倒せ（高い弾と低い弾を交互に撃ってくる）`, 'info', 4.5);
+        if (ev.type === 'needBoss') toast('警備隊長を倒さないと出口は開かない', '', 2.4);
+        if (ev.type === 'bossDown') toast('警備隊長を倒した！ 出口へ', 'info', 2.6);
+        if (ev.type === 'bossDown') slowMo = Math.max(slowMo, 0.7);
       }
       if (game.phase === 'clear' && game.phaseT > 2.4) resultScreen();
       if (game.phase === 'gameover' && game.phaseT > 2.6) gameoverScreen();

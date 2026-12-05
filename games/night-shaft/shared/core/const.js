@@ -30,7 +30,9 @@ export const DARK_DETECT = 0.55;   // 暗がりでは発見距離が 55% に
 export const DARK_WINDUP = 0.3;    // 暗がりでは構えが 0.3 秒長い
 export const LIGHT_RADIUS = 4.2;
 
-export const SCORE = { shot: 100, kick: 200, env: 300, doc: 500, clear: 1000 };
+export const SCORE = { shot: 100, kick: 200, env: 300, doc: 500, clear: 1000, boss: 1500 };
+// 警備隊長の耐久（撃った弾の数。照明・かご・キックは一撃）
+export const BOSS_HP = { easy: 2, normal: 3, hard: 4 };
 // 同一撃破は優先順位の最も高い 1 種類だけ加点: env > kick > shot
 export const CAUSE_RANK = { shot: 1, kick: 2, env: 3 };
 

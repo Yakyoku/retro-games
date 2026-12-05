@@ -23,7 +23,7 @@ export class Person3D {
   constructor(look, seed = 0) {
     this.look = look; this.anim = new Animator(seed);
     const L = look; const guard = L.kind === 'guard';
-    const bulk = this.bulk = L.vest ? 1.2 : guard ? 1.05 : 1;
+    const bulk = this.bulk = L.vest ? 1.2 : L.captain ? 1.14 : guard ? 1.05 : 1;
     this.root = new THREE.Group();
     this.inner = new THREE.Group(); this.root.add(this.inner);
     const M = this.mats = {

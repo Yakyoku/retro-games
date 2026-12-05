@@ -9,6 +9,9 @@ export const LOOK = {
       helmet: '#a3acb7', helmetDark: '#6e7782', visor: '#d8f0ff', shoe: '#141214', gun: '#4a4f57', gunDark: '#2a2d33', glove: '#1e1e22', band: '#f4c430' },
     { kind: 'guard', coat: '#6e2132', coatDark: '#4b1622', coatLight: '#913046', pants: '#45404a', pantsDark: '#312d35', skin: '#d9a685', skinDark: '#b3815f',
       helmet: '#596270', helmetDark: '#3b424d', visor: '#ffd9a0', shoe: '#141214', gun: '#4a4f57', gunDark: '#2a2d33', glove: '#1e1e22', vest: '#4a5260', vestDark: '#353b46' },
+    // 警備隊長（各棟の山場）: 紺の長いコート・金の肩章と帽章・赤い腕章。制帽と色眼鏡は班長と同じ描き分け
+    { kind: 'guard', coat: '#232a44', coatDark: '#161b2e', coatLight: '#36406a', pants: '#2a2e3c', pantsDark: '#1c1f29', skin: '#d9a685', skinDark: '#b3815f',
+      helmet: '#a3acb7', helmetDark: '#6e7782', visor: '#ffcf70', shoe: '#0e0e10', gun: '#4a4f57', gunDark: '#2a2d33', glove: '#1e1e22', band: '#d23a3a', captain: true, gold: '#e8c050' },
   ],
 };
 

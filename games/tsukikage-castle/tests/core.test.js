@@ -5,6 +5,7 @@ import { createGame, step, hurtPlayer, killPlayer, retryStage, nextStage, debugW
 import { PLAYER, WEAPONS, DIFFICULTY, SCORE, TICK } from '../shared/config.js';
 import { getStages } from '../shared/stages.js';
 import { solveStage, replay } from '../tools/reach.js';
+import { pressure } from '../tools/difficulty.js';
 
 const run = (g, input, n) => { for (let i = 0; i < n; i++) step(g, input); };
 const toPlay = (g) => { for (let i = 0; i < 400 && g.mode !== 'play'; i++) step(g, {}); return g; };
@@ -156,13 +157,18 @@ test('得点: 通常敵 100・強敵 300・ボス 1000・宝 200・残り時間 
 });
 
 test('全 6 ステージ: 通常の操作だけで無傷のままボスの間に着ける（実際の物理で探索・再生）', () => {
+  const curve = [];
   for (let i = 0; i < 6; i++) {
     const r = solveStage(i);
     assert.ok(r.ok, `ステージ ${i + 1} 到達不可 最遠 ${JSON.stringify(r.best)}`);
     assert.ok(r.seconds < DIFFICULTY.hard.time * 0.6, `ステージ ${i + 1} ${r.seconds}s`);
     assert.ok(replay(i, r.inputs).ok, `ステージ ${i + 1} 再生`);
     assert.ok(replay(i, r.inputs, { enemies: true, god: true }).ok, `ステージ ${i + 1} 敵ありの再生（無敵）`);
+    curve.push(pressure(i, r.inputs).perMin);
   }
+  // 難しさの曲線（撃たずに走り抜けたときの接触回数／分）は後のステージほど上がる（前のステージより 0.5 以上下がらない、最後は最初の 1.4 倍以上）
+  for (let i = 1; i < 6; i++) assert.ok(curve[i] >= curve[i - 1] - 0.5, `難しさの曲線 ${curve.map((v) => v.toFixed(1)).join(' → ')}`);
+  assert.ok(curve[5] >= curve[0] * 1.4, `難しさの曲線 ${curve.map((v) => v.toFixed(1)).join(' → ')}`);
 });
 
 // ボス戦の自動操作: ボスに向き、武器に合った距離を保ち、攻撃を押し続ける。高い所の相手には跳ぶ

@@ -87,6 +87,8 @@ export class World {
       for (let i = 0; i < n; i++) { const c = pal[i % pal.length]; col.set(c, i * 3); }
       const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); cg.setAttribute('color', new THREE.BufferAttribute(col, 3));
       this.confetti = new THREE.Points(cg, new THREE.PointsMaterial({ size: 0.085, vertexColors: true, transparent: true, depthWrite: false, toneMapped: false }));
+      /* カメラのすぐ前を通る紙が画面をふさがないよう、1 枚の大きさに上限をつける */
+      this.confetti.material.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <fog_vertex>', 'gl_PointSize = min(gl_PointSize, 13.0 * scale / 270.0);\n#include <fog_vertex>'); };
       this.confetti.visible = false; this.confetti.frustumCulled = false; this.confT = -1; root.add(this.confetti); }
     if (this.post) this.post.setTheme(sky.grade);
     // 建物と都市

@@ -477,11 +477,14 @@ export class Bg2D {
       let fb = this._farBuf; if (!fb || fb.width !== w || fb.height !== h) { fb = this._farBuf = document.createElement('canvas'); fb.width = w; fb.height = h; this._farCtx = fb.getContext('2d'); }
       const fc = this._farCtx; fc.setTransform(1, 0, 0, 1, 0, 0); fc.globalAlpha = 1; fc.globalCompositeOperation = 'source-over'; if (!this._skyInFar) fc.clearRect(0, 0, w, h);
       this.ctx = fc; this.S = S * k; this.bw = w; this.bh = h; F.shx = shx * k; F.shy = shy * k;
-      try { this.bgList(C.layers, cam, F); if (C.portal && F.clip) this.bgPortalRim(cam, now); }
+      try { this.bgList(C.layers, cam, F); if (C.portal && F.clip) this.bgPortalRim(cam, now);
+        // 粒状感は空・遠景（なめらかな階調で縞が出やすい所）だけに、半分の解像度のうちに掛ける。全画面に掛けるより画素数が 1/4
+        if (!F.lite) { const com = this.bgCommon; if (!C.grainPat) C.grainPat = fc.createPattern(com.grain, 'repeat'); const ox = ((now * 977) | 0) % 128, oy = ((now * 613) | 0) % 128;
+          fc.setTransform(1, 0, 0, 1, -ox, -oy); fc.globalAlpha = 0.06; fc.fillStyle = C.grainPat; fc.fillRect(ox, oy, w + 1, h + 1); fc.globalAlpha = 1; fc.setTransform(1, 0, 0, 1, 0, 0); this._grainInFar = true; } else this._grainInFar = false; }
       finally { this.ctx = main; this.S = S; this.bw = bw; this.bh = bh; F.shx = shx; F.shy = shy; }
       main.setTransform(1, 0, 0, 1, 0, 0); main.globalAlpha = 1; main.globalCompositeOperation = 'source-over';
       main.imageSmoothingEnabled = true; main.imageSmoothingQuality = 'low'; main.drawImage(fb, 0, 0, bw, bh);
-    } else { this.bgList(C.layers, cam, F); if (C.portal && F.clip) this.bgPortalRim(cam, now); }
+    } else { this._grainInFar = false; this.bgList(C.layers, cam, F); if (C.portal && F.clip) this.bgPortalRim(cam, now); }
     const ctx = this.ctx;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     // ボス戦の空気: 背景を沈め、警告中は赤く脈打ち、ボスの背に光を置く
@@ -635,7 +638,7 @@ export class Bg2D {
     ctx.globalAlpha = 0.8 + 0.2 * F.mood;
     ctx.drawImage(com.edge, 0, 0, vw, this.bh);
     ctx.setTransform(-1, 0, 0, 1, this.bw, 0); ctx.drawImage(com.edge, 0, 0, vw, this.bh); ctx.setTransform(1, 0, 0, 1, 0, 0);
-    if (F.lite) { ctx.globalAlpha = 1; return; }
+    if (F.lite || this._grainInFar) { ctx.globalAlpha = 1; return; }
     const gs = Math.max(1, Math.round(S / 50));
     if (!C.grainPat) C.grainPat = ctx.createPattern(com.grain, 'repeat');
     const ox = ((now * 977) | 0) % 128, oy = ((now * 613) | 0) % 128;

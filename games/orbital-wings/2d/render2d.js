@@ -145,8 +145,14 @@ export class Render2D {
     // 画面全体の効果: 閃光・ボス接近の赤い縁・上下端の暗がり
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     if (fx.flashA > 0.004) { ctx.globalAlpha = Math.min(0.6, fx.flashA); ctx.fillStyle = fx.flashC; ctx.fillRect(0, 0, this.bw, this.bh); ctx.globalAlpha = 1; }
-    if (this.warnT > 0) { this.warnT -= dt; ctx.globalAlpha = clamp(this.warnT, 0, 1) * (0.3 + 0.25 * Math.sin(now * 9)) * (0.4 + 0.6 * fx.k); ctx.drawImage(this.edgeCanvas('#ff2030'), 0, 0, this.bw, this.bh); ctx.globalAlpha = 1; }
-    ctx.drawImage(this.edgeCanvas('#000000'), 0, 0, this.bw, this.bh);
+    if (this.warnT > 0) { this.warnT -= dt; ctx.globalAlpha = clamp(this.warnT, 0, 1) * (0.3 + 0.25 * Math.sin(now * 9)) * (0.4 + 0.6 * fx.k); this.drawEdge('#ff2030'); ctx.globalAlpha = 1; }
+    this.drawEdge('#000000');
+  }
+  // 上下端の帯だけを描く（中央は透明なので塗らない。全画面に引き伸ばすと GPU なしで 3.6ms かかっていた）
+  drawEdge(col) {
+    const cv = this.edgeCanvas(col), H = cv.height, k = this.bh / H, n = cv.band;
+    this.ctx.drawImage(cv, 0, 0, 2, n, 0, 0, this.bw, n * k);
+    this.ctx.drawImage(cv, 0, H - n, 2, n, 0, (H - n) * k, this.bw, n * k);
   }
   // 上下端のぼかし帯（縦 1 列の小さな絵を引き伸ばす）
   edgeCanvas(col) {
@@ -157,6 +163,7 @@ export class Render2D {
     const vg = c.createLinearGradient(0, 0, 0, 256);
     vg.addColorStop(0, `rgba(${rgb},${a})`); vg.addColorStop(w, `rgba(${rgb},0)`); vg.addColorStop(1 - w, `rgba(${rgb},0)`); vg.addColorStop(1, `rgba(${rgb},${a})`);
     c.fillStyle = vg; c.fillRect(0, 0, 2, 256);
+    cv.band = Math.min(128, Math.ceil(w * 256) + 2);   // 透明でない上下の帯の高さ（1 画素の余裕つき）
     return (m[col] = cv);
   }
   // カプセルが消えた時、自機の近くなら取得とみなして吸い込みの演出を出す

@@ -189,7 +189,7 @@ function song(d) {
     if (!d.loop && meta[t].layer) continue;
     tracks[t] = { mml: out[t].join(' | ') + ' |', patch: P[t] || P.lead, ...meta[t], gain: ((d.gains && d.gains[t]) ?? 1) * (meta[t].g ?? 1) };
   }
-  MSONGS[d.id] = { title: d.title, tempo: d.tempo, key: d.key, loop: !!d.loop, tracks, lead: d.lead || null, rush: d.rush, duck: d.duck, fx: d.fx, trim: d.trim ?? 0,
+  MSONGS[d.id] = { title: d.title, tempo: d.tempo, key: d.key, loop: !!d.loop, tracks, lead: d.lead || null, rush: d.rush, duck: d.duck, air: d.air, fx: d.fx, trim: d.trim ?? 0,
     chords: d.sections.map((s) => ({ bars: s.bars, k: s.k || 0 })) };
   if (d.trim) for (const t of Object.keys(tracks)) tracks[t].gain *= Math.pow(10, d.trim / 20);
 }
@@ -325,7 +325,7 @@ song({
     'g-2 b-4 a4', 'a2. f+4', 'a-2 f4 a-4', 'g-2. e-4', 'f+2 d+4 f+4', 'f2. d-4', 'd-4 e-4 g-4 b-4', 'a1',
     'b-2 a2', 'b2 a+2', 'b-4 a4 a-4 g4', 'e-2 <a2>'];
   song({
-    id: 'stage5', trim: 0.5, title: 'Biomass', tempo: 132, key: 'Bbm', loop: true, loopAt: 1, lead: { song: 'start', transpose: -2, tempo: 132 }, ctrHead: 'l8',
+    id: 'stage5', trim: 0.5, air: 0.9, title: 'Biomass', tempo: 132, key: 'Bbm', loop: true, loopAt: 1, lead: { song: 'start', transpose: -2, tempo: 132 }, ctrHead: 'l8',
     patches: { lead: 'eerie', ctr: 'bell', pad: 'pad_glass', arp: 'arp_sq', bass: 'bass_saw' }, vol: { ctr: 12, arp: 11 }, fx: { t60: 2.4, damp: 0.25, rev: 1 },
     sections: [
       { bars: ['Bbm', 'Bbm', 'Bbm', 'Bbm'], sweep: true, bass: ['hold', 'hold', 'beat', 'beat'], dr: ['none', 'beat5', 'beat5', 'beat5'], layers: false },

@@ -392,7 +392,11 @@ function drawMinimap() {
   c.fillStyle = '#36f08a'; c.fillRect(sx(st.exit.x) - 4, fy(1) + 1, 8, fh - 1);
   const p = game.player;
   c.fillStyle = '#ff9b3a'; c.strokeStyle = '#000'; c.lineWidth = 1;
-  c.beginPath(); c.arc(sx(p.x), fy(p.y / 3 + 1) + fh / 2, Math.max(3.5, fh * 0.75), 0, 7); c.fill(); c.stroke();
+  // 自分の印は階の高さに合わせる（階が少ない訓練棟でも大きくなりすぎない）
+  c.beginPath(); c.arc(sx(p.x), fy(p.y / 3 + 1) + fh / 2, Math.min(6, Math.max(3.5, fh * 0.45)), 0, 7); c.fill(); c.stroke();
+  // 警備隊長（生きている間だけ、赤いひし形）
+  const b = game.boss;
+  if (b && b.alive) { const bx = sx(b.x), by = fy(b.y / 3 + 1) + fh / 2, r = Math.min(6, Math.max(3.5, fh * 0.45)); c.fillStyle = (performance.now() % 600) < 300 ? '#ff4a3a' : '#ffd36b'; c.beginPath(); c.moveTo(bx, by - r); c.lineTo(bx + r, by); c.lineTo(bx, by + r); c.lineTo(bx - r, by); c.closePath(); c.fill(); c.stroke(); }
   mm.style.height = Math.min(innerHeight * 0.35, 220) + 'px';
 }
 

@@ -109,7 +109,7 @@ export class World {
     this.zoneViews = new Map();
     for (const z of game.hz.zones) {
       if (z.kind === 'gondola') { const g = makeGondola(this.env); root.add(g); this.zoneViews.set(z.id, g); }
-      if (z.kind === 'crane') { const g = makeBeam(this.env); root.add(g); this.zoneViews.set(z.id, g); }
+      if (z.kind === 'crane') { const g = makeBeam(this.env); g.scale.x = z.w / 2.8; root.add(g); this.zoneViews.set(z.id, g); }
     }
     this.heli = new HelicopterModel(this.M); this.heli.group.position.set(0, game.b.top + 1.0, -5.5); this.heli.group.rotation.y = 0.4; root.add(this.heli.group);
     this.heliLift = 0;
@@ -194,7 +194,7 @@ export class World {
       const w = b.windows[it.win];
       if (it.phase === 'warn') { useRes(w.x, w.y + WIN.y0 - 0.25, 0.02, 'lean', 0, it.win); if (!pipNext) pipNext = { x: w.x, y: w.y + WIN.y0 - 0.25, win: it.win }; }
     }
-    this.pip = flat ? pipNext : null;
+    this.pip = flat && !(view.sinceHit < 1.8) ? pipNext : null;   /* 当たった直後は「何が・どこに」の文が同じ場所に出るので、小窓は出さない */
     for (let i = 0; i < hz.win.length && ri < this.residents.length; i++) { const w = hz.win[i]; if (w.resident && w.state === 'closing' && Math.abs(b.windows[i].y - P.body.y) < 8) useRes(b.windows[i].x, b.windows[i].y + WIN.y0 - 0.2, -0.45, 'close', w.close, i); }
     for (let i = 0; i < this.residents.length; i++) if (!used.has(i)) this.residents[i].group.visible = false;
     // 落下物

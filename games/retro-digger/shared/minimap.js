@@ -13,6 +13,10 @@ export function drawMinimap(ctx, g, x0, y0, size, { full = false, yaw = 0, t = 0
     const i = z * m.w + x;
     ctx.fillStyle = m.solid[i] ? (m.support[i] ? '#a0703a' : th.bands[1]) : '#1a120c';
     ctx.fillRect(ox + x * cs, oy + z * cs, cs + 0.5, cs + 0.5);
+    if (m.hard && m.hard[i]) { // 黒い岩盤（掘れない柱）は黒地に灰色の枠
+      ctx.fillStyle = '#16161c'; ctx.fillRect(ox + x * cs, oy + z * cs, cs + 0.5, cs + 0.5);
+      ctx.strokeStyle = '#8a8a99'; ctx.lineWidth = Math.max(1, cs * 0.12); ctx.strokeRect(ox + x * cs + cs * 0.15, oy + z * cs + cs * 0.15, cs * 0.7, cs * 0.7);
+    }
   }
   const C = T.cell; const P = g.player;
   const near = (e) => full || Math.hypot(e.x - P.x, e.z - P.z) < C * 5;

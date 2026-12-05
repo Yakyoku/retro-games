@@ -116,7 +116,7 @@ export function raycastCells(g, o, d, maxD) {
   for (let i = 0; i < 64; i++) {
     if (!isOpen(m, gx, gz)) {
       if (t > lim) return null;
-      const diggable = inside(m, gx, gz);
+      const diggable = inside(m, gx, gz) && !(m.hard && m.hard[gz * m.w + gx]); // 黒い岩盤は掘れない
       return { gx, gz, t, face, diggable, point: [o[0] + d[0] * t, o[1] + d[1] * t, o[2] + d[2] * t] };
     }
     if (tmx < tmz) { t = tmx; tmx += tdx; gx += sx; face = [-sx, 0]; } else { t = tmz; tmz += tdz; gz += sz; face = [0, -sz]; }
@@ -299,7 +299,7 @@ function onPump(g, t, d) {
 
 export function digCell(g, gx, gz) {
   const m = g.map; const i = gz * m.w + gx;
-  if (!inside(m, gx, gz) || !m.solid[i]) return false;
+  if (!inside(m, gx, gz) || !m.solid[i] || (m.hard && m.hard[i])) return false;
   m.solid[i] = 0; m.version++; m.changed.push(i);
   const wasSupport = m.support[i]; m.support[i] = 0;
   const pts = scoreDig(g.score, `${g.stageIndex}:${gx}:${gz}`);

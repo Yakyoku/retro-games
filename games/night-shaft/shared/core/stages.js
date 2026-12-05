@@ -4,7 +4,7 @@ import { W, CAR_W } from './const.js';
 import { makeRng } from './rng.js';
 
 export const STAGES = [
-  { id: 'tutorial', name: '訓練棟', sub: 'チュートリアル', floors: 6, theme: 'training', hand: true },
+  { id: 'tutorial', name: '訓練棟', sub: 'チュートリアル', floors: 6, theme: 'training', hand: true, boss: false },
   { id: 'office', name: '第1ビル オフィス棟', sub: '基本の移動と回収', floors: 30, theme: 'office', seed: 1103,
     columns: [4, 9.5, 15, 20], shaftLen: [5, 9], escP: 0.22, autoP: 0, carAtTop: 1.0, extra: 3,
     lights: [3, 9, 12.25, 17.5, 22.5], covers: [0, 0], enemies: [0, 1], types: [0], doors: [1, 2], tune: { spawnMul: 0.75, fireCdMul: 0.9 }, zones: ['plain', 'dark', 'cover'] },

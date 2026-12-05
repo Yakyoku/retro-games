@@ -392,7 +392,11 @@ function drawMinimap() {
   c.fillStyle = '#36f08a'; c.fillRect(sx(st.exit.x) - 4, fy(1) + 1, 8, fh - 1);
   const p = game.player;
   c.fillStyle = '#ff9b3a'; c.strokeStyle = '#000'; c.lineWidth = 1;
-  c.beginPath(); c.arc(sx(p.x), fy(p.y / 3 + 1) + fh / 2, Math.max(3.5, fh * 0.75), 0, 7); c.fill(); c.stroke();
+  // 自分の印は階の高さに合わせる（階が少ない訓練棟でも大きくなりすぎない）
+  c.beginPath(); c.arc(sx(p.x), fy(p.y / 3 + 1) + fh / 2, Math.min(6, Math.max(3.5, fh * 0.45)), 0, 7); c.fill(); c.stroke();
+  // 警備隊長（生きている間だけ、赤いひし形）
+  const b = game.boss;
+  if (b && b.alive) { const bx = sx(b.x), by = fy(b.y / 3 + 1) + fh / 2, r = Math.min(6, Math.max(3.5, fh * 0.45)); c.fillStyle = (performance.now() % 600) < 300 ? '#ff4a3a' : '#ffd36b'; c.beginPath(); c.moveTo(bx, by - r); c.lineTo(bx + r, by); c.lineTo(bx, by + r); c.lineTo(bx - r, by); c.closePath(); c.fill(); c.stroke(); }
   mm.style.height = Math.min(innerHeight * 0.35, 220) + 'px';
 }
 
@@ -430,6 +434,10 @@ function frame(now) {
         if (ev.type === 'zone') toast(`${ev.lo}〜${ev.hi}F ${ev.name}：${ev.hint}`, 'info', 4);
         if (ev.type === 'needDocs') toast(`書類があと ${ev.left} 件：${ev.floors.map((f) => f + 'F').join('・')}`, '', 2.6);
         if (ev.type === 'doc' && ev.got === ev.total) toast('書類をすべて回収！ 1 階の出口へ', 'info', 3);
+        if (ev.type === 'boss') toast(`警備隊長が出口に現れた！ 弾を ${ev.hp} 発当てるか、照明・キックで倒せ（高い弾と低い弾を交互に撃ってくる）`, 'info', 4.5);
+        if (ev.type === 'needBoss') toast('警備隊長を倒さないと出口は開かない', '', 2.4);
+        if (ev.type === 'bossDown') toast('警備隊長を倒した！ 出口へ', 'info', 2.6);
+        if (ev.type === 'bossDown') slowMo = Math.max(slowMo, 0.7);
       }
       if (game.phase === 'clear' && game.phaseT > 2.4) resultScreen();
       if (game.phase === 'gameover' && game.phaseT > 2.6) gameoverScreen();

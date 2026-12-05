@@ -91,7 +91,7 @@ const s2 = {
   spawns: [
     sp(34, 'drifter', { y: c2(40) + 2, n: 6 }), sp(40, 'drifter', { y: c2(46) - 2, n: 4, ph: 3 }), // 自走 23: 狭い肉の通路で 12 体の狙い撃ち → 2 群目 6→4
     sp(44, 'lantern', { y: c2(50), drop: 'P' }),
-    sp(48, 'nodule', { on: 'floor' }), sp(50, 'nodule', { on: 'ceil' }), sp(56, 'nodule', { on: 'floor' }),
+    sp(48, 'nodule', { on: 'floor' }), sp(53, 'nodule', { on: 'ceil' }), sp(58, 'nodule', { on: 'floor' }), // 自走 43: 床と天井の砲台がほぼ同じ位置（48・50）で上下から挟み、パフの胞子と重なってミスの山 → 間隔を空ける
     sp(60, 'puff', { y: c2(66) }),
     sp(74, 'coilworm', { y: c2(80), spd: 6 }), // 自走 38: 速さ 4.2→6 で狭い所にいる時間を短く（30 回通しで 4.2→3.8、ぶれの範囲内）。自走 23: パフの胞子と同じ狭い所でぶつかる → 66→74 へ離す
     sp(78, 'lantern', { y: c2(84), drop: 'B' }),

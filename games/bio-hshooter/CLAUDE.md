@@ -351,6 +351,7 @@ games/bio-hshooter/
 - 2026-12-05 18:45 自走 42 回目（ステージ構成・難易度 8 のまま）: ボス前の予兆。game-core の spawnTick で st.bossX（BOSS の出現位置）を求め、scroll+FIELD_W+1.5 ≥ bossX − speed×3.2 で一度だけ
   { t:'approach' }＋{ t:'music', id:null }（曲を消す）＋効果音 warnBeam、ボスが出るまで s.shake ≥ 0.08（地鳴り）。s.approach は startStage で 0 に。
   大画面は banner('', '奥から巨大な鼓動が近づいてくる', 2.8)、VR は setBanner。テスト tests/approach.test.js（4 面とも 1 回・曲を消す・2.4〜4.5 秒前）
+- 2026-12-05 18:47 自走 43 回目（ステージ構成・難易度 8 のまま）: 第 2 面 nodule 48(床)/50(天井)/56(床) → 48/53/58。30 回通しで 2 面 2.8→2.5±0.4（1 面 1.2・3 面 2.4・4 面 2.4）
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

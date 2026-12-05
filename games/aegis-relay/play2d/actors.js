@@ -58,6 +58,18 @@ export function createActors(R, A, fx, terrain) {
     if (s.smoke <= 0) { s.smoke = 0.09 + Math.random() * 0.08; fx.smokePuff(x + (Math.random() - 0.5) * r, y + (Math.random() - 0.5) * r, r * 0.55, 0.7, (Math.random() - 0.5) * 10, sk ? -14 : -26, sk, 0.45); if (Math.random() < 0.3) fx.sparks(x + (Math.random() - 0.5) * r, y, 2, 'yellow', 70, 0.3, 4, sk); }
   }
 
+  // 地上の砲台の目: 砲塔といっしょに回り、黒目は自機を追う。ときどき まばたき、撃たれると ぎゅっと つぶる
+  function gEyes(c, x, y, ang, sep, back, r, tx, ty, hurt, t) {
+    const ca = Math.cos(ang), sa = Math.sin(ang), blink = hurt || (t * 0.31) % 1 < 0.03;
+    for (const d of [-1, 1]) {
+      const lx = d * sep, ly = back, ex = x + lx * ca - ly * sa, ey = y + lx * sa + ly * ca;
+      if (blink) { c.strokeStyle = '#10131c'; c.lineWidth = r * 0.5; c.lineCap = 'round'; c.beginPath(); c.moveTo(ex - r * ca, ey - r * sa); c.lineTo(ex + r * ca, ey + r * sa); c.stroke(); continue; }
+      c.fillStyle = '#10131c'; c.beginPath(); c.arc(ex, ey, r * 1.22, 0, TAU); c.fill();
+      c.fillStyle = '#f4f7ff'; c.beginPath(); c.arc(ex, ey, r, 0, TAU); c.fill();
+      const dx = tx - ex, dy = ty - ey, dd = Math.hypot(dx, dy) || 1;
+      c.fillStyle = '#10131c'; c.beginPath(); c.arc(ex + dx / dd * r * 0.38, ey + dy / dd * r * 0.38, r * 0.56, 0, TAU); c.fill();
+    }
+  }
   // ── 地上の標的 ──
   function drawGround(c, g, F) {
     const p = g.player, ppx = F.ppx, ppy = F.ppy, D = fireMul(g), kS = 1 - Math.exp(-7 * F.dt), time = F.time;
@@ -77,6 +89,7 @@ export function createActors(R, A, fx, terrain) {
           A.spr(c, 'turretBase', x, y); flashOver(c, 'turretBase', x, y, 0, 1, 1, fl);
           const rx = Math.sin(s.ang) * s.recoil * 1.8, ry = -Math.cos(s.ang) * s.recoil * 1.8;
           A.spr(c, 'turretHead', x + rx, y + ry, s.ang); flashOver(c, 'turretHead', x + rx, y + ry, s.ang, 1, 1, fl);
+          gEyes(c, x + rx, y + ry, s.ang, 2.5, 2.1, 1.25, ppx, ppy, fl > 0.05, time + o.gid * 1.7);
           break;
         }
         case 'bunker': {
@@ -88,6 +101,7 @@ export function createActors(R, A, fx, terrain) {
           for (let k = 0; k < 6; k++) { const a = k * TAU / 6; A.spr(c, 'bunkerPetal', x + Math.sin(a) * off, y - Math.cos(a) * off, a); }
           const rx = Math.sin(s.ang) * s.recoil * 1.6, ry = -Math.cos(s.ang) * s.recoil * 1.6, gs = 0.82 + 0.18 * s.open;
           A.spr(c, 'bunkerGun', x + rx, y + ry, s.ang, gs); flashOver(c, 'bunkerGun', x + rx, y + ry, s.ang, gs, gs, fl);
+          if (s.open > 0.25) gEyes(c, x + rx, y + ry, s.ang, 3.1, 2.6, 1.35 * Math.min(1, s.open * 1.6), ppx, ppy, fl > 0.05, time + o.gid * 1.7); // 花びらが開いたときだけ、中の目がのぞく
           break;
         }
         case 'dock': {
@@ -462,7 +476,7 @@ export function createActors(R, A, fx, terrain) {
     }
   }
   // ── キャラクター紹介の絵: ゲーム中と同じ描き方で 1 体だけを px 四方の canvas に描く ──
-  const PORT = { ship: 21, arc: 15, scout: 13, weaver: 13, slicer: 13, gunner: 16, spinner: 13, diver: 15, lancer: 23, twinM: 21 }; // 半分の高さに収める大きさ（論理 px）
+  const PORT = { ship: 21, arc: 15, scout: 13, weaver: 13, slicer: 13, gunner: 16, spinner: 13, diver: 15, lancer: 23, twinM: 21, core: 29, dock: 17 }; // 半分の高さに収める大きさ（論理 px）
   function portrait(c, kind, px, time) {
     const k = px / 2 / (PORT[kind] || 16), bob = Math.sin(time * 1.6 + kind.length) * 0.8;
     const F = { a: 0, time, dt: 1 / 60, sc: 1e6, ppx: Math.sin(time * 0.7) * 30, ppy: 40 }; // 目は、ゆっくり左右に動く点を追う
@@ -473,6 +487,16 @@ export function createActors(R, A, fx, terrain) {
       c.globalCompositeOperation = 'lighter'; for (const d of [-1, 1]) A.draw(c, A.get('flame' + fv), d * 1.65, bob + 12.2 + 5 * fk, 0, 0.82, fk);
       c.globalCompositeOperation = 'source-over'; c.imageSmoothingQuality = 'high'; A.spr(c, 'ship4', 0, bob, 0, 1);
       c.globalCompositeOperation = 'lighter'; A.glow(c, 'cyan', 0, bob + 0.6, 5.5, 0.6); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+    } else if (kind === 'core') { // エリアコア（エリア 1 の顔）。ときどき怒って光る
+      const tele = time % 6 > 4.6 ? 1 : 0, y = bob * 0.6;
+      c.imageSmoothingQuality = 'high'; A.spr(c, 'coreBase', 0, y); A.spr(c, 'coreArmor0', 0, y, time * 0.12);
+      A.spr(c, 'coreRingA', 0, y, time * 0.9); A.spr(c, 'coreRingB', 0, y, -time * 1.5); A.spr(c, 'coreNucleus', 0, y, 0, 1 + 0.07 * Math.sin(time * 5) + tele * 0.16);
+      c.globalCompositeOperation = 'lighter'; A.glow(c, 'pink', 0, y, 17 + 3 * Math.sin(time * 6) + tele * 9, 0.5 + tele * 0.4);
+      c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; coreFace(c, 0, y, 0, 0, tele, 0, F);
+    } else if (kind === 'dock') { // 金色の格納庫。とびらが ゆっくり開いたり閉じたりする
+      const open = 0.12 + 0.3 * (0.5 + 0.5 * Math.sin(time * 1.3)), sx = 1 - open * 0.9;
+      c.imageSmoothingQuality = 'high'; A.spr(c, 'dockBase', 0, 0); A.spr(c, 'dockDoorL', -8.4 * (1 - sx), 0, 0, sx, 1); A.spr(c, 'dockDoorR', 8.4 * (1 - sx), 0, 0, sx, 1);
+      c.globalCompositeOperation = 'lighter'; A.glow(c, 'gold', 0, 0, 15 + 3 * Math.sin(time * 4), 0.3 + open * 0.5); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
     } else if (kind === 'arc') {
       drawPartner(c, { partner: { x: 0, y: bob, px: 0, py: bob, t: 100 }, player: { alive: true } }, { ...F, ppx: Math.sin(time * 0.7) * 6, ppy: 9 }); // 近くにいるので、にっこり
     } else {

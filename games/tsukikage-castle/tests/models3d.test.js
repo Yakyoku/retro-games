@@ -168,7 +168,7 @@ test('魔物のドット絵は速く塗っても以前と同じ画素を出す',
     const ctx = new Proxy({}, { get: () => () => {}, set: () => true });
     const M = await import('../play2d/pixelenemy.js');
     for (const k of Object.keys(M.PIXEL_ENEMY)) for (const st of ['walk', 'cast', 'windup', 'smash', 'hop', 'dive']) for (let i = 0; i < 12; i++) M.PIXEL_ENEMY[k](ctx, { st, t: (i % 9) * 0.1, phase: i * 0.37, face: 1, w: 1, h: 1.6, vx: 1, vy: i - 6, dir: 1 }, { walk: i * 0.23, antic: (i % 5) / 4 }, i / 17, (i % 4) / 3);
-    assert.equal(all.digest('hex').slice(0, 16), '1516c5903489a50f');
+    assert.equal(all.digest('hex').slice(0, 16), 'e5cdd6a39f881c0f'); // 2026-12-05 鉄塊鬼の胸を革帯と小さな鉄板に描き直して更新
   } finally { globalThis.document = saved; }
 });
 

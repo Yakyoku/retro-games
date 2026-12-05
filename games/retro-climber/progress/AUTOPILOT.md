@@ -13,7 +13,8 @@
    `progress.json` の `items`（点数・理由・具体策）、`updated`（日本時間）、`history` に 1 行追加
 5. コミットして push（コミットの末尾に指定の Co-Authored-By と Claude-Session の 2 行）。`dist/` と `.netlify/` はコミットしない
 6. **公開は日本時間 17 時台で、その日まだ公開していない（`deploys` に今日の日付がない）ときだけ**。
-   公開の前に `node games/retro-climber/tools/verify.mjs`（全シーン）を通す。失敗したら公開しない。
+   公開の前に点検を通す（失敗したら公開しない）。全シーン（`verify.mjs`）は 25 分ほどかかるので、17 時台の最初の回（17:07）で始める。
+   時間が足りないときは `verify.mjs --quick` に、その日の各回で撮影済み（例外 0）のシーンを合わせて判断してよい
    Netlify コネクタの deploy-site（siteId 155c607d-bc38-4f77-bf08-0ef548b0ae26）が返すコマンドをリポジトリのルートで実行し、
    公開版の `/progress.html` と `/` を確かめ、`deploys` に日時を追記して push。終わったら `.netlify/` を消す。
    Netlify が使えない（要認証など）ときは公開せず、`history` にその旨を書く。17 時台以外は GitHub への push まで

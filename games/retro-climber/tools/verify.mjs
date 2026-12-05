@@ -9,7 +9,7 @@ const game = join(dirname(fileURLToPath(import.meta.url)), '..'), root = join(ga
 const quick = process.argv.includes('--quick');
 const run = (label, cmd, args, opts = {}) => {
   const t = Date.now(); process.stdout.write(`▶ ${label} … `);
-  try { execFileSync(cmd, args, { stdio: 'pipe', timeout: 2400000,   // 全シーンの撮影は 15 分ほどかかる（SwiftShader） ...opts }); console.log(`OK（${((Date.now() - t) / 1000).toFixed(0)} 秒）`); return true; }
+  try { execFileSync(cmd, args, { stdio: 'pipe', timeout: 2400000 /* 全シーンの撮影は 15 分ほどかかる（SwiftShader） */, ...opts }); console.log(`OK（${((Date.now() - t) / 1000).toFixed(0)} 秒）`); return true; }
   catch (e) { console.log('失敗'); console.log(String(e.stdout || '').slice(-2000), String(e.stderr || '').slice(-2000)); return false; }
 };
 const node = process.execPath;

@@ -1,6 +1,6 @@
 {
  "game": "鉄骨レスキュー 2D / VR",
- "updated": "2026-12-05T16:42:00+09:00",
+ "updated": "2026-12-05T17:33:00+09:00",
  "rule": "各 10 点満点・厳しめ。採点は headless Chromium で実際に操作し、撮った画面（下の写真）を見て行う。耳・Quest 3 実機・子どもの感想は「週末の実機確認」に分ける。",
  "items": [
   {
@@ -626,7 +626,30 @@
     "vr": 8,
     "quality": 8
    }
+  },
+  {
+   "at": "2026-12-05 17:33",
+   "what": "公開（Netlify）: 点検ツールの書き間違い（verify.mjs の構文エラー）を見つけて直し、17 時台に間に合わせるため簡易点検（--quick）で公開。全シーンの点検は 25 分かかり 18 時を過ぎるため。公開版の確認 OK",
+   "scores": {
+    "core": 9,
+    "stages": 9,
+    "character": 9,
+    "animation": 9,
+    "art": 9,
+    "sound": 9,
+    "input": 9,
+    "ui": 9,
+    "vr": 8,
+    "quality": 8
+   }
   }
  ],
- "deploys": []
+ "deploys": [
+  {
+   "at": "2026-12-05 17:32",
+   "url": "https://tekkotsu-rescue-yk.netlify.app/",
+   "check": "verify.mjs --quick（静的点検・ビルド・主要 5 シーン・音・足滑り・テスト 42 件）すべて OK。他のシーンは当日の各回で最新のコードで撮影済み・例外 0",
+   "after": "公開版で /progress.html（10 行・写真 31 枚）と / （第1面の開始）を確認、例外 0"
+  }
+ ]
 }

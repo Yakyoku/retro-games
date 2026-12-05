@@ -161,6 +161,7 @@ const s3 = {
     sp(224, 'cannon', { y: 4.5 }), sp(241, 'cannon', { y: 12.3, flip: true }), /* 自走 23: 224/228 の上下の挟み撃ちが狭い通路でミスの山 → 天井側を 241 へ */ sp(234, 'vent', { y: 4.4 }), sp(238, 'vent', { y: 12.4, flip: true }),
     sp(250, 'lantern', { y: 9, drop: 'A' }),
     sp(254, 'drifter', { y: 9, n: 8, amp: 3 }),
+    sp(258, 'skimmer', { top: false, n: 3, gap: 20 }), /* 自走 72: 第 3 面の後半も下からの急降下で締める */
     sp(264, 'cannon', { y: 5 }), sp(268, 'cannon', { y: 14, flip: true }), sp(272, 'hookjaw', { fromLeft: true, n: 4, gap: 24 }),
     sp(282, 'lantern', { y: 10, drop: 'S' }),
     sp(290, 'drifter', { y: 12, n: 6 }), sp(292, 'drifter', { y: 7, n: 6, ph: 3 }),
@@ -206,6 +207,7 @@ const s4 = {
     sp(122, 'lantern', { y: 12, drop: 'C' }),
     sp(130, 'nodule', { on: 'floor' }), sp(138, 'nodule', { on: 'floor' }), sp(146, 'nodule', { on: 'ceil' }),
     sp(152, 'skimmer', { top: true, n: 3, gap: 18 }),
+    sp(212, 'skimmer', { top: false, n: 3, gap: 18 }), sp(222, 'hookjaw', { fromLeft: true, n: 2, gap: 26 }), /* 自走 72: 最終面の後半（scroll 180〜240）はミスがほぼ 0 → 下からの急降下と背後からの鉤で締める（弾は増やさない） */
     sp(162, 'lantern', { y: 9, drop: 'M' }),
     sp(168, 'bulwark', { y: 6, stopX: 24 }), sp(170, 'bulwark', { y: 12, stopX: 26 }),
     sp(178, 'coilworm', { y: 9 }),

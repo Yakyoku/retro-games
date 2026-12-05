@@ -95,9 +95,17 @@ export function makeBeginnerBot(delay = 15) {
   const bot = makeSkillBot(), q = [];
   return (g) => { const i = bot(g); q.push([i.mx || 0, i.my || 0, i.mz || 0]); const m = q.length > delay ? q.shift() : [0, 0, 0]; return { ...i, mx: m[0], my: m[1], mz: m[2] }; };
 }
+// 初心者モデル（2）: 移動を遅らせる代わりに「判断を変えるのは react tick に 1 回（長さは毎回 ±40% ばらつく）」とする。
+// 遅らせた入力では先読みと実際の動きがずれて結果が乱れたが、こちらは乱数（seed）を変えた時のばらつきが小さい。2026-12-05
+export function makeHoldBot(react = 9, seed = 1) {
+  const bot = makeSkillBot(); let hold = null, left = 0, r = (seed * 2654435761) >>> 0;
+  const rnd = () => ((r = (r * 1664525 + 1013904223) >>> 0) / 4294967296);
+  return (g) => { const i = bot(g); if (!hold || --left <= 0) { hold = [i.mx || 0, i.my || 0]; left = Math.max(3, Math.round(react * (0.6 + 0.8 * rnd()))); } return { ...i, mx: hold[0], my: hold[1] }; };
+}
 export function runStage(stage, difficulty, seed, maxMin = 9, delay = 0) {
   const g = new Game({ stage, difficulty, lives: 99, mode: 'practice', seed });
-  const bot = delay ? makeBeginnerBot(delay) : makeSkillBot(); let n = 0, bossStart = -1; const causes = {};
+  const hold = +(process.env.HOLD || 0);   // HOLD=9 で初心者モデル（2）
+  const bot = hold ? makeHoldBot(hold, seed + stage * 101) : delay ? makeBeginnerBot(delay) : makeSkillBot(); let n = 0, bossStart = -1; const causes = {};
   while (!g.bossDone && n < 3600 * maxMin) {
     g.tick(bot(g)); n++;
     if (g.boss && bossStart < 0) bossStart = n;

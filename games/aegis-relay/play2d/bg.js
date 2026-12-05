@@ -209,6 +209,8 @@ export function createBackdrop(R) {
       if (h1 < H + 8) c.drawImage(e.neb, 0, 0, e.neb.width, (H + 8 - h1) * nk, 0, -4 + h1, W, H + 8 - h1);
       c.globalAlpha = 1;
     }
+    // とりもどした ひかり（0〜1）: エリアをクリアするたびに星が明るくなり、空の上から金色のひかりが差す。2 周目からはずっと明るい
+    const lit = loop > 0 ? 1 : Math.min(1, area / 7), starK = 0.85 + 0.45 * lit;
     // 星（遠い層は最小 1 実ピクセルの点、近い層は光の粒）
     const px1 = 1 / K;
     for (let li = 0; li < 3; li++) {
@@ -216,12 +218,13 @@ export function createBackdrop(R) {
       for (const s of L.stars) {
         const y = mod(s.y + sc * L.par, SP) - 40; if (y < -3 || y > H + 3) continue;
         const tw = 0.62 + 0.38 * Math.sin(time * 0.05 * s.sp + s.ph);
-        c.globalAlpha = L.a * s.b * tw;
+        c.globalAlpha = Math.min(1, L.a * s.b * tw * starK);
         if (L.sz === 0) { const d = Math.max(px1, 0.32); c.fillStyle = STAR_COLS[s.col]; c.fillRect(s.x, y, d, d); }
         else { const sp = starSpr[(L.sz - 1) * 5 + s.col]; c.drawImage(sp, s.x - sp.u / 2, y - sp.u / 2, sp.u, sp.u); }
       }
     }
     c.globalCompositeOperation = 'lighter';
+    if (lit > 0) { const g = c.createLinearGradient(0, 0, 0, H * 0.62); g.addColorStop(0, `rgba(255,232,180,${(0.5 * lit).toFixed(3)})`); g.addColorStop(0.45, `rgba(190,215,255,${(0.2 * lit).toFixed(3)})`); g.addColorStop(1, 'rgba(190,215,255,0)'); c.globalAlpha = 1; c.fillStyle = g; c.fillRect(-4, -4, W + 8, H * 0.62 + 4); }
     for (const f of flares) {
       const y = mod(f.y + sc * 0.14, SP) - 40; if (y < -10 || y > H + 10) continue;
       const tw = 0.7 + 0.3 * Math.sin(time * 0.04 * f.sp + f.ph), sp = flareSpr[f.col], ext = sp.ext * f.s * (0.9 + 0.1 * tw);

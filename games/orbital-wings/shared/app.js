@@ -213,7 +213,8 @@ export class App {
     ];
     if (this.renderer.titleItems) items.splice(1, 0, ...this.renderer.titleItems(this));
     const hi = ['easy', 'normal', 'arcade'].map((d) => `${DIFFICULTY[d].label} ${fmt(Save.hi(`${v}:${d}:main`))}`).join('　');
-    this.setMenu({ cls: 'title', logo: this.logoHtml(), items, foot: `HI SCORE　${hi}${Save.ok ? '' : '<br><span class="warn">保存できない環境です（記録はこの画面を閉じると消えます）</span>'}`, onBack: () => {} });
+    const md = [['perfect', 'PERFECT ACE'], ['s', 'FLAWLESS'], ['ace', 'ACE PILOT']].filter(([k]) => Save.rank(`${v}:medal:${k}`)).map(([, n]) => n);
+    this.setMenu({ cls: 'title', logo: this.logoHtml(), items, foot: `${md.length ? `<span class="medals">勲章　${md.join('・')}</span><br>` : ''}HI SCORE　${hi}${Save.ok ? '' : '<br><span class="warn">保存できない環境です（記録はこの画面を閉じると消えます）</span>'}`, onBack: () => {} });
   }
   chooseDifficulty(mode, stage) {
     const mk = (d) => ({ label: DIFFICULTY[d].label, hint: { easy: '敵弾が遅く少ない。ミスしてもその場で復帰し、再装備用カプセルが出る', normal: '標準。ミスするとチェックポイントから・装備を失う', arcade: '敵弾が速く多い。ミスするとチェックポイントから・装備を失う' }[d], act: () => this.startGame(mode, stage, d) });
@@ -226,7 +227,9 @@ export class App {
     const aces = STAGES.filter((q) => ace(q.id)).length;
     const items = STAGES.map((s) => ({ label: `${s.id}. ${s.name}  ${s.en}${rk(s.id) ? `　［最高 ${rk(s.id)}${ace(s.id)}］` : ''}`, disabled: s.id > n, hint: s.id > n ? '本編でこの面に到達すると解放' : `ボス: ${BOSS[s.boss].name}${rk(s.id) ? `　／　これまでの最高評価 ${rk(s.id)}${rk(s.id) === 'S' ? '（ノーミス達成！）' : '（ノーミスで S）'}` : '　／　まだクリアしていない'}`, act: () => this.chooseDifficulty('practice', s.id) }));
     items.push({ label: 'もどる', act: () => this.popMenu() });
-    this.setMenu({ title: `練習モード（ステージ選択）${aces ? `　★エース ${aces}/${STAGES.length}` : ''}`, items }, true);
+    const allS = STAGES.every((q) => rk(q.id) === 'S'), allA = aces === STAGES.length;   // 面ごとの最高記録を集めきった時のしるし
+    const crown = allS && allA ? '　【全面 S★ 制覇】' : allS ? '　【全面 S 制覇】' : allA ? '　【全面 ★エース】' : '';
+    this.setMenu({ title: `練習モード（ステージ選択）${aces ? `　★エース ${aces}/${STAGES.length}` : ''}${crown}`, items }, true);
   }
   settingItems() {
     const s = this.settings, set = (k, v) => { Save.setSetting(k, v); this.settings = Save.settings; this.applySettings(); };
@@ -352,15 +355,23 @@ export class App {
     const g = this.game, ranks = this.stageRanks || [];
     const rows = STAGES.map((st) => { const r = ranks.find((q) => q.n === st.id), zk = ZUKAN.find((z) => z.stage === st.id);
       return `<div class="er"><i>STAGE ${st.id}</i><b>${esc(st.name)}</b><span>${esc(st.en)}</span>${zk ? `<img src="../shared/zukan/${zk.img}" alt=""><span>${esc(zk.name)}　撃破</span>` : ''}${r ? `<em class="rank r${r.rank}">${r.rank}${r.ace ? '★' : ''}</em><small>ミス ${r.miss} ／ 撃墜率 ${r.rate}%</small>` : ''}</div>`; }).join('');
+    // ごほうび: 1 回の通しで全面 S（ノーミス）・全面 ★エースを取ったら勲章を出す（記録にも残し、タイトルと練習メニューに表示）
+    const allS = ranks.length >= STAGES.length && ranks.every((r) => r.rank === 'S'), allAce = ranks.length >= STAGES.length && ranks.every((r) => r.ace);
+    const medal = allS && allAce ? ['perfect', 'PERFECT ACE', '全 7 面を ノーミス・撃墜率 85% 以上で制覇', '伝説のパイロット'] : allS ? ['s', 'FLAWLESS', '全 7 面を ノーミス（S）で制覇', '無傷の翼'] : allAce ? ['ace', 'ACE PILOT', '全 7 面で ★エース（撃墜率 85% 以上）', '撃墜王'] : null;
+    if (medal && !g.debug.invincible) Save.rankSubmit(`${this.variant}:medal:${medal[0]}`, 1);
+    const medalHtml = medal ? `<div class="medal m-${medal[0]}"><div class="disc"><span>${medal[0] === 'perfect' ? 'S★' : medal[0] === 's' ? 'S' : '★'}</span></div><h3>${medal[1]}</h3><p>${medal[2]}</p><b>称号「${medal[3]}」</b></div>` : '';
     const el = document.createElement('div'); el.className = 'ending';
-    el.innerHTML = `<div class="roll"><h2>MISSION COMPLETE</h2><p class="lead">オービタル・ウィングス、全 7 ステージ制覇</p>${rows}
+    el.innerHTML = `<div class="roll"><h2>MISSION COMPLETE</h2><p class="lead">オービタル・ウィングス、全 7 ステージ制覇</p>${rows}${medalHtml}
       <div class="staff"><h3>STAFF</h3><dl><dt>ゲームデザイン・プログラム</dt><dd>Claude</dd><dt>キャラクター・背景・3D モデル</dt><dd>Claude</dd><dt>作曲・効果音（ブラウザ内で合成）</dt><dd>Claude</dd><dt>テストプレイ</dt><dd>自動操縦ボットのみなさん</dd><dt>そして</dt><dd>ここまで遊んでくれた あなた</dd></dl></div>
       <h2 class="ty">THANK YOU FOR PLAYING</h2><p class="skip">決定ボタンで飛ばせます</p></div>`;
     this.root.appendChild(el); this.endingEl = el; this.endingT0 = performance.now();
+    // 流す時間は中身の長さで決める（1 秒に約 130px。短くても 17 秒）。以前は箱が画面の高さに縮み、後半が画面に出ないまま終わっていた
+    const roll = el.querySelector('.roll'), dur = Math.max(17, Math.min(45, (el.clientHeight + roll.offsetHeight) / 130));
+    roll.style.animationDuration = `${dur}s`; this.endingDur = dur;
     this.el.hud.hidden = true; this.el.banner.hidden = true;
-    this.vrBanner = { text: `MISSION COMPLETE\n全 7 ステージ制覇\n${ranks.map((r) => `${r.n}:${r.rank}${r.ace ? '★' : ''}`).join(' ')}`, until: performance.now() + 17000, kind: '' };
+    this.vrBanner = { text: `MISSION COMPLETE\n全 7 ステージ制覇\n${ranks.map((r) => `${r.n}:${r.rank}${r.ace ? '★' : ''}`).join(' ')}${medal ? `\n${medal[1]}　称号「${medal[3]}」` : ''}`, until: performance.now() + dur * 1000, kind: '' };
     el.querySelector('.roll').addEventListener('animationend', () => this.finishEnding());
-    this._endT = setTimeout(() => this.finishEnding(), 19000);   // 念のため（アニメーションが止められている時など）
+    this._endT = setTimeout(() => this.finishEnding(), dur * 1000 + 2000);   // 念のため（アニメーションが止められている時など）
   }
   // エンドロールの後ろで自機がゆったり 8 の字に飛ぶ（ルールは止まっているので、描画用に位置だけ動かす）
   endingFly(g, now) {

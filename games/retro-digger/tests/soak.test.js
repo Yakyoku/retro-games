@@ -43,3 +43,11 @@ for (let si = 0; si < 6; si++) {
     for (const e of g.enemies.filter((x) => x.alive)) assert.ok(reached.has(e.id), `敵 ${e.id}（${e.type}）が一度も近づかなかった`);
   });
 }
+
+test('通しプレイ: 自動操作（全滅キーなし）で「かんたん」の 1→6 面を残機を引き継いでクリアできる', async () => {
+  const { runThrough } = await import('../tools/bot2d.js');
+  const r = runThrough('easy', 1);
+  assert.ok(r.done, JSON.stringify(r));
+  assert.equal(r.perStageSec.length, 6);
+  assert.ok(r.score > 0 && r.lives >= 0);
+});

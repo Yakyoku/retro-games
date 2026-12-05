@@ -151,7 +151,7 @@ const ART = {
   // ---- 翼の守護者: 青銅の羽根の梟頭の戦士。3 段の羽根の翼、刻みの入った胸当て、鉤爪。狙うと目が赤く光る
   warden(ctx, b, time) {
     const dw = k(b, 'diveWind', 0.8), perch = st(b, 'perch'), dive = st(b, 'dive') || st(b, 'impact');
-    const flap = perch ? 0.1 : dive ? -0.6 : Math.sin(time * 9) * 0.6 + dw * 0.8, BR = '#c88a3a';
+    const flap = perch ? 0.1 : dive ? -0.6 : st(b, 'rainWind') ? Math.sin(time * 22) * 1.0 + 0.3 : Math.sin(time * 9) * 0.6 + dw * 0.8, BR = '#c88a3a';
     for (const s of [-1, 1]) {
       ctx.save(); ctx.translate(0, 1.5); ctx.rotate(s * (0.25 + flap * 0.5)); ctx.scale(s, 1);
       for (let row = 2; row >= 0; row--) for (let i = 5; i >= 0; i--) {

@@ -186,13 +186,17 @@ export class World3D {
     b.gridZ(ZB, ZF, L, L + FLOOR_H, 0, col(th.wall), 1);
     b.gridZ(ZB, ZF, L, L + FLOOR_H, W, col(th.wall), -1);
     // 腰の見切り・幅木（帯）
-    b.gridX(0, W, L + 0.98, L + 1.04, ZB + 0.005, col(th.trim).multiplyScalar(0.8), 1, 0.5, 0.06);
+    // 区画の色調（2D と同じ: 暗い区画＝赤い非常灯、警備強化＝青、資料庫＝黄土）。見切りの帯の色と発光で区別する
+    const zone = (g.stage.floor && g.stage.floor[f] && g.stage.floor[f].zone) || 'plain';
+    const ZONE_TRIM = { dark: '#8a2028', guard: '#3d6bd6', cover: '#b8a640' };
+    b.gridX(0, W, L + 0.98, L + 1.04, ZB + 0.005, ZONE_TRIM[zone] ? col(ZONE_TRIM[zone]) : col(th.trim).multiplyScalar(0.8), 1, 0.5, 0.06);
     b.gridX(0, W, L, L + 0.12, ZB + 0.006, col('#15171b'), 1, 0.5, 0.12);
     // 床の縁（穴の警告）
     for (const c of g.cars) if (f >= c.lo && f <= c.hi) for (const ex of [c.x - CAR_W / 2 - 0.25, c.x + CAR_W / 2]) b.plane(L + 0.004, col('#d9a72a'), true, [], [ex, ex + 0.25], zs);
     const em = new Builder();
     this.props3d(b, em, f, L);
     this.ceiling3d(b, em, f, L, holesC);
+    this.zone3d(b, em, f, L, zone, holesF);
     const geo = b.geometry();
     const mesh = new THREE.Mesh(geo, this.mats.baked); grp.add(mesh);
     if (em.pos.length) grp.add(new THREE.Mesh(em.geometry(), this.mats.emit));
@@ -268,6 +272,23 @@ export class World3D {
         default: break;
       }
       x += w + 0.25 + r() * 0.9;
+    }
+  }
+
+  // 区画ごとの目印。暗い区画: 5 m ごとの赤い非常灯と天井際の赤い帯。警備強化: 床の青い警戒線と壁の青い帯。資料庫: 黄土の棚札の帯
+  zone3d(b, em, f, L, zone, holes) {
+    if (zone === 'plain') return;
+    const EZ = ZB + 0.012;
+    const eq = (x0, x1, y0, y1, c, z = EZ) => em.quad([x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], col(c));
+    if (zone === 'dark') {
+      for (let x = 2.5; x < W - 1; x += 5) { b.box(x - 0.16, x + 0.16, L + 2.5, L + 2.66, ZB, ZB + 0.1, '#1b1d22'); eq(x - 0.12, x + 0.12, L + 2.52, L + 2.64, '#ff2a30', ZB + 0.105); }
+      eq(0, W, L + FLOOR_H - 0.12, L + FLOOR_H - 0.08, '#6a1018');
+    } else if (zone === 'guard') {
+      const zs = [ZB + 0.9, ZB + 1.0];
+      for (let x = 0.5; x < W - 0.5; x += 1.2) { if (holes.some((h) => x + 0.6 > h[0] && x < h[1])) continue; b.plane(L + 0.005, col('#3d6bd6'), true, [], [x, x + 0.6], zs); }
+      eq(0, W, L + 2.3, L + 2.36, '#2f5fd0');
+    } else if (zone === 'cover') {
+      for (let x = 1.5; x < W - 1; x += 3.5) b.box(x, x + 0.5, L + 1.55, L + 1.7, ZB, ZB + 0.03, '#b8a640');
     }
   }
 

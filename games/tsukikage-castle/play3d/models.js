@@ -807,7 +807,7 @@ export function poseBoss(g, b, time) {
     }
     case 'warden': {
       const dw = k('diveWind', 0.8), perch = st === 'perch', dive = st === 'dive' || st === 'impact';
-      const flap = perch ? 0.1 : dive ? -0.6 : Math.sin(time * 9) * 0.6 + dw * 0.8;
+      const flap = perch ? 0.1 : dive ? -0.6 : st === 'rainWind' ? Math.sin(time * 22) * 1.0 + 0.3 : Math.sin(time * 9) * 0.6 + dw * 0.8; // 羽根の雨は大きく速く羽ばたく
       q.wings.forEach((w, i) => (w.rotation.x = (i ? -1 : 1) * (0.3 + flap * 0.5)));
       q.eyes.forEach((e) => (e.material = dw ? MAT.eyeRed : MAT.socket));
       q.body.rotation.z = dive ? -0.5 : 0;

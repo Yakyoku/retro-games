@@ -1030,10 +1030,19 @@ const BOSS_AI = {
       const tx = clamp(p.x + Math.sin(b.t * 1.2) * 4, A.l + 1, A.r - 1);
       b.x += (tx - b.x) * (1 - Math.exp(-TICK * 1.6)); b.y += (hy + Math.sin(b.t * 3) * 0.5 - b.y) * (1 - Math.exp(-TICK * 3));
       b.face = sign(p.x - b.x) || b.face;
-      if (b.t > 1.5) { b.n++; bset(b, b.n % 2 ? 'diveWind' : 'featherWind'); emit(g, 'bossWarn', { kind: b.st }); b.combo = b.phase >= 2 ? 2 : 1; }
+      if (b.t > 1.5) { b.n++; bset(b, b.n % 2 ? 'diveWind' : b.phase >= 2 && b.n % 4 === 0 ? 'rainWind' : 'featherWind'); emit(g, 'bossWarn', { kind: b.st }); b.combo = b.phase >= 2 ? 2 : 1; }
     } else if (b.st === 'featherWind') { if (b.t > warnT(g, b, 0.65)) {
       for (const da of [-0.22, 0, 0.22]) { const a = Math.atan2(p.y + 0.8 - b.y, p.x - b.x) + da; g.eshots.push({ kind: 'feather', x: b.x, y: b.y + 0.5, px: b.x, py: b.y, vx: Math.cos(a) * 8, vy: Math.sin(a) * 8, r: 0.24, t: 0, life: 4, ghost: true }); }
       emit(g, 'eShot', { kind: 'feather' }); bset(b, 'hover'); } }
+    else if (b.st === 'rainWind') { // 体力 2/3 以下で加わる 3 つ目: 高く舞い上がって羽ばたき、間の 1 か所だけを空けて羽根の雨を降らせる（すき間は騎士から離れた所。走って入る）
+      b.y += (hy + 0.8 - b.y) * (1 - Math.exp(-TICK * 4));
+      if (b.t > warnT(g, b, 0.8)) {
+        const W = A.r - A.l, opts = []; for (let x = A.l + 2; x <= A.r - 2; x += 0.5) if (Math.abs(x - p.x) >= 3 && Math.abs(x - p.x) <= 7) opts.push(x);
+        const gap = opts.length ? opts[Math.floor(g.rand() * opts.length)] : A.l + W / 2;
+        for (let x = A.l + 0.6; x < A.r - 0.3; x += 1.25) if (Math.abs(x - gap) > 1.3) g.eshots.push({ kind: 'feather', rain: true, x: x + (g.rand() - 0.5) * 0.3, y: b.floor + 11, px: x, py: b.floor + 11.3, vx: 0, vy: -5.5, r: 0.24, t: 0, life: 4, ghost: true });
+        b.gap = gap; emit(g, 'eShot', { kind: 'feather' }); bset(b, 'hover');
+      }
+    }
     else if (b.st === 'diveWind') { if (b.t < 0.3) { b.tx = clamp(p.x, A.l + 1, A.r - 1); } if (b.t > warnT(g, b, 0.85)) { bset(b, 'dive'); const d = Math.hypot(b.tx - b.x, b.floor - b.y); b.vx = ((b.tx - b.x) / d) * 16; b.vy = ((b.floor - b.y) / d) * 16; emit(g, 'bossRoar'); } }
     else if (b.st === 'dive') { b.x += b.vx * TICK; b.y += b.vy * TICK; if (b.y <= b.floor) { b.y = b.floor; bset(b, 'impact'); emit(g, 'thud', {}); g.fx.push({ kind: 'shake', t: 0.35 });
       for (const d of [-1, 1]) g.eshots.push({ kind: 'wave', x: b.x + d, y: b.floor, px: b.x, py: b.floor, vx: d * 7, vy: 0, r: 0.4, box: { w: 0.7, h: 0.6 }, t: 0, life: 3 }); } }

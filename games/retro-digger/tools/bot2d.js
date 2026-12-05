@@ -1,13 +1,13 @@
 // 2D の難易度の目安を測る自動プレイヤー（ルールの層で動く。描画なし）。
-// 使い方: node tools/bot2d.js [試行回数=3]
+// 使い方: node tools/bot2d.js [試行回数=3]　／　通しプレイ（全滅キーなしで 1→6 面）: node tools/bot2d.js run
 // 作戦: 近い敵へ（通路は 1、土は 3 の重みで）最短経路で進み、同じ行・列で 3 セル以内に並んで間に土がなければポンプを連打。
 // 火炎型が溜めて同じ行にいれば縦に逃げる。岩は使わない（＝人より弱い目安）。1 面 240 秒まで。
-import { createGame2D, step, edgeOpen } from '../shared/game2d.js';
+import { createGame2D, step, edgeOpen, nextStage } from '../shared/game2d.js';
 import { RULES } from '../shared/config.js';
 import { makeScore } from '../shared/rules.js';
 
 const DV = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
-function plan(g) {
+export function plan(g) {
   const b = g.board, P = g.player, pc = Math.round(P.x), pr = Math.round(P.y);
   const alive = g.enemies.filter((e) => e.alive && e.state !== 'ghost' && e.state !== 'ghostWarn');
   // 炎を避ける
@@ -44,22 +44,44 @@ function plan(g) {
   return { dir: null, pump: false };
 }
 
-const trials = +(process.argv[2] || 3);
-const rows = [];
-for (const diff of ['easy', 'normal', 'hard']) {
-  for (let st = 0; st < 6; st++) {
-    let clears = 0, timeSum = 0, livesLost = 0;
-    for (let t = 0; t < trials; t++) {
-      const g = createGame2D({ difficulty: diff, stageIndex: st, score: makeScore(), seed: 100 + t * 17 });
-      const lives0 = g.lives; let tick = 0, pumpT = 0;
-      while (tick < 240 / RULES.tick && !['clear', 'over', 'overShown'].includes(g.phase)) {
-        const pl = g.phase === 'play' ? plan(g) : { dir: null, pump: false };
-        pumpT++; step(g, { dir: pl.dir, pump: pl.pump && pumpT % 12 < 6 }); tick++;
-      }
-      if (g.phase === 'clear') { clears++; timeSum += g.playT || tick * RULES.tick; }
-      livesLost += lives0 - g.lives + (g.phase === 'over' ? 1 : 0);
-    }
-    rows.push({ diff, stage: st + 1, clearRate: `${clears}/${trials}`, avgClearSec: clears ? Math.round(timeSum / clears) : '-', livesLostPerTry: +(livesLost / trials).toFixed(1) });
+// 通しプレイ: 1 面から残機を引き継いで進む。全面クリア（done）かゲームオーバーで終わる。描画もデバッグキーも使わない
+export function runThrough(difficulty, seed = 1, maxSec = 240 * 6) {
+  const g = createGame2D({ difficulty, stageIndex: 0, score: makeScore(), seed });
+  let tick = 0, pumpT = 0; const perStage = [];
+  let stageT = 0;
+  while (tick < maxSec / RULES.tick) {
+    if (g.phase === 'clear') { perStage.push(Math.round(stageT * RULES.tick)); stageT = 0; if (!nextStage(g)) break; continue; }
+    if (g.phase === 'over' || g.phase === 'overShown' || g.phase === 'done') break;
+    const pl = g.phase === 'play' ? plan(g) : { dir: null, pump: false };
+    pumpT++; step(g, { dir: pl.dir, pump: pl.pump && pumpT % 12 < 6 }); tick++; stageT++;
+    if (g.events) g.events.length = 0;
   }
+  return { done: g.phase === 'done', stageReached: g.stageIndex + 1, lives: g.lives, score: g.score.score, perStageSec: perStage, simSec: Math.round(tick * RULES.tick) };
 }
-console.table(rows);
+
+const isMain = import.meta.url === 'file://' + process.argv[1] || process.argv[1]?.endsWith('bot2d.js');
+if (isMain && process.argv[2] === 'run') {
+  const out = [];
+  for (const diff of ['easy', 'normal', 'hard']) for (const seed of [1, 2, 3]) out.push({ diff, seed, ...runThrough(diff, seed) });
+  console.table(out.map((r) => ({ ...r, perStageSec: r.perStageSec.join(',') })));
+} else if (isMain) {
+const trials = +(process.argv[2] || 3);
+  const rows = [];
+  for (const diff of ['easy', 'normal', 'hard']) {
+    for (let st = 0; st < 6; st++) {
+      let clears = 0, timeSum = 0, livesLost = 0;
+      for (let t = 0; t < trials; t++) {
+        const g = createGame2D({ difficulty: diff, stageIndex: st, score: makeScore(), seed: 100 + t * 17 });
+        const lives0 = g.lives; let tick = 0, pumpT = 0;
+        while (tick < 240 / RULES.tick && !['clear', 'over', 'overShown'].includes(g.phase)) {
+          const pl = g.phase === 'play' ? plan(g) : { dir: null, pump: false };
+          pumpT++; step(g, { dir: pl.dir, pump: pl.pump && pumpT % 12 < 6 }); tick++;
+        }
+        if (g.phase === 'clear') { clears++; timeSum += g.playT || tick * RULES.tick; }
+        livesLost += lives0 - g.lives + (g.phase === 'over' ? 1 : 0);
+      }
+      rows.push({ diff, stage: st + 1, clearRate: `${clears}/${trials}`, avgClearSec: clears ? Math.round(timeSum / clears) : '-', livesLostPerTry: +(livesLost / trials).toFixed(1) });
+    }
+  }
+  console.table(rows);
+}

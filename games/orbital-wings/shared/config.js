@@ -46,7 +46,7 @@ export const SCORE = { small: 100, turret: 200, medium: 500, boss: 5000, capsule
 export const DIFFICULTY = {
   easy:   { label: 'EASY',   bulletSpeed: 0.75, fireInterval: 1.25, respawn: 'safe' },
   normal: { label: 'NORMAL', bulletSpeed: 1.0,  fireInterval: 1.0,  respawn: 'checkpoint' },
-  arcade: { label: 'ARCADE', bulletSpeed: 1.2,  fireInterval: 0.85, respawn: 'checkpoint' },
+  arcade: { label: 'ARCADE', bulletSpeed: 1.3,  fireInterval: 0.75, respawn: 'checkpoint' },   // 2026-12-05 1.2・0.85 から強化（初心者モデルで Normal とミス数が同じだったため）
 };
 
 // 得点による残機の追加（1UP）: 最初は 30,000 点、以後 50,000 点ごと（1 周で 3 回ほど）

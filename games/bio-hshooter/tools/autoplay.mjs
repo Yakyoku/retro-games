@@ -35,9 +35,15 @@ const BOSS = process.argv.includes('boss');
 // 判断の遅れ: 決めた向きを DELAY tick 後に実行する
 function decide(q, s) { q.push(choose(s)); return q.length > DELAY ? q.shift() : [0, 0]; }
 const heat = {};
+// seeds=30 で種の数を変える（10 回通しは小さな変更で大きくぶれる。自走 38）
+const SEEDS_ARG = process.argv.find((a) => a.startsWith('seeds='));
+const SEEDS = Array.from({ length: SEEDS_ARG ? +SEEDS_ARG.slice(6) : (HUMAN ? 10 : 3) }, (_, k) => k + 1);
+const summary = [];
+const ONLY = process.argv.find((a) => a.startsWith('only=')); // only=2 で第 2 面だけ
 for (let i = 0; i < STAGES.length; i++) {
+  if (ONLY && i !== +ONLY.slice(5) - 1) continue;
   const all = [], bossRes = [];
-  for (const seed of (HUMAN ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] : [1, 2, 3])) {
+  for (const seed of SEEDS) {
     const q = [];
     const s = createGame({ stage: i, seed }); s.lives = 99;
     let g = 0, wasAlive = true; const deaths = [];
@@ -59,6 +65,9 @@ for (let i = 0; i < STAGES.length; i++) {
       bossRes.push(`${bd}ミス/${b >= 60 * 150 ? '撃破できず' : (b / 60).toFixed(0) + '秒'}`);
     }
   }
-  console.log(`stage ${i + 1}: ミス`, all.map(d => d.length).join('/'), JSON.stringify(all), BOSS ? 'ボス: ' + bossRes.join(' ') : '');
+  { const n = all.map((d) => d.length), m = n.reduce((a, b) => a + b, 0) / n.length, se = Math.sqrt(n.reduce((a, b) => a + (b - m) ** 2, 0) / Math.max(1, n.length - 1) / n.length);
+    summary.push(`${i + 1}面 ${m.toFixed(1)}±${se.toFixed(1)}`); }
+  if (SEEDS.length <= 10) console.log(`stage ${i + 1}: ミス`, all.map(d => d.length).join('/'), JSON.stringify(all), BOSS ? 'ボス: ' + bossRes.join(' ') : '');
 }
 if (HUMAN) console.log('ミスの山（面:scroll の 10u 区間 → 回数、多い順）:', Object.entries(heat).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, v]) => `${+k.split(':')[0] + 1}面 ${k.split(':')[1]}〜 ${v}`).join(' / '));
+console.log(`1 回通しの平均ミス（±標準誤差、種 ${SEEDS.length} 個）:`, summary.join(' / '));

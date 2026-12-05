@@ -93,7 +93,7 @@ const s2 = {
     sp(44, 'lantern', { y: c2(50), drop: 'P' }),
     sp(48, 'nodule', { on: 'floor' }), sp(50, 'nodule', { on: 'ceil' }), sp(56, 'nodule', { on: 'floor' }),
     sp(60, 'puff', { y: c2(66) }),
-    sp(74, 'coilworm', { y: c2(80) }), // 自走 23: パフの胞子と同じ狭い所でぶつかる → 66→74 へ離す
+    sp(74, 'coilworm', { y: c2(80), spd: 6 }), // 自走 38: 速さ 4.2→6 で狭い所にいる時間を短く（30 回通しで 4.2→3.8、ぶれの範囲内）。自走 23: パフの胞子と同じ狭い所でぶつかる → 66→74 へ離す
     sp(78, 'lantern', { y: c2(84), drop: 'B' }),
     sp(82, 'hatcher', { on: 'ceil' }), sp(90, 'hatcher', { on: 'floor' }),
     sp(98, 'drifter', { y: c2(104), n: 6, amp: 1.6 }),

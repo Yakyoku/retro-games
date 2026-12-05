@@ -439,6 +439,7 @@ const ENEMY = {
     ctx.globalAlpha *= a;
     ctx.translate(0, Math.sin(time * 2.5) * 0.04);
     const R = '#6b3fa0';
+    if (!pixOn) {
     ctx.beginPath(); ctx.moveTo(-0.38, 0.02); ctx.bezierCurveTo(-0.34, 0.6, -0.26, 1.1, -0.18, 1.32); ctx.bezierCurveTo(-0.1, 1.72, 0.26, 1.7, 0.28, 1.35); ctx.bezierCurveTo(0.34, 0.9, 0.38, 0.4, 0.44, 0.02);
     for (let i = 0; i < 6; i++) ctx.lineTo(0.44 - i * 0.165, 0.02 + (i % 2) * 0.1 + Math.sin(time * 4 + i) * 0.02);
     ctx.closePath(); finish(ctx, lit(ctx, 0.2, 1.6, -0.2, 0.0, R, 0.3, 0.65));
@@ -447,10 +448,11 @@ const ENEMY = {
     ctx.beginPath(); ctx.ellipse(0.12, 1.32, 0.12, 0.15, 0.1, 0, TAU); finish(ctx, lit(ctx, 0.2, 1.45, 0.0, 1.2, '#efe4c8', 0.3, 0.4), 0.02);
     ctx.fillStyle = '#140818'; ctx.beginPath(); ctx.ellipse(0.17, 1.35, 0.03, 0.018, 0, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.ellipse(0.06, 1.35, 0.025, 0.016, 0, 0, TAU); ctx.fill();
     ctx.strokeStyle = '#140818'; ctx.lineWidth = 0.015; ctx.beginPath(); ctx.moveTo(0.08, 1.24); ctx.quadraticCurveTo(0.13, 1.22, 0.19, 1.25); ctx.stroke();
+    }
     const cast = e.st === 'cast' ? Math.min(1, e.t / 0.85) : 0;
     const hx = 0.47 + cast * 0.1, hy = 1.02 + cast * 0.15;
-    limb(ctx, [0.14, 1.08], [hx, hy], 0.07, 0.09, dark(R, 0.15));
-    ell(ctx, hx + 0.05, hy, 0.045, 0.04, '#d8c8e8');
+    if (pixOn) PIXEL_ENEMY.caster(ctx, e, A, time);
+    else { limb(ctx, [0.14, 1.08], [hx, hy], 0.07, 0.09, dark(R, 0.15)); ell(ctx, hx + 0.05, hy, 0.045, 0.04, '#d8c8e8'); }
     const r = 0.08 + cast * 0.18 + 0.02 * Math.sin(time * 20);
     glowDot(ctx, hx + 0.12, hy, r, 'rgba(200,120,255,0.95)');
     if (cast > 0) { ctx.strokeStyle = `rgba(220,160,255,${0.8 * cast})`; ctx.lineWidth = 0.03; ctx.beginPath(); ctx.arc(hx + 0.12, hy, 0.9 - cast * 0.7, 0, TAU); ctx.stroke(); }
@@ -462,6 +464,7 @@ const ENEMY = {
     const air = e.st === 'hop' || e.st === 'leap', G = '#6fb646';
     const sq = e.st === 'wait' ? 1 - 0.2 * Math.min(1, e.t / 0.6) : air ? 1.12 : 1;
     ctx.scale(1 / Math.sqrt(sq), sq);
+    if (pixOn) return PIXEL_ENEMY.hopper(ctx, e, A, time);
     for (const s of [-1, 1]) { const k = [s * 0.28, air ? 0.18 : 0.12], f = [s * (air ? 0.36 : 0.5), air ? -0.08 : 0.03]; limb(ctx, [s * 0.18, 0.3], k, 0.1, 0.07, s > 0 ? G : dark(G, 0.3)); limb(ctx, k, f, 0.07, 0.05, s > 0 ? G : dark(G, 0.3)); ctx.beginPath(); ctx.ellipse(f[0] + 0.05 * s, f[1], 0.1, 0.04, 0, 0, TAU); finish(ctx, dark(G, 0.2), 0.02); }
     ctx.beginPath(); ctx.ellipse(0, 0.42, 0.46, 0.37, 0, 0, TAU); finish(ctx, lit(ctx, 0.15, 0.8, -0.15, 0.05, G, 0.35, 0.6));
     for (let i = 0; i < 6; i++) ell(ctx, -0.25 + (i % 3) * 0.18, 0.55 + Math.floor(i / 3) * 0.12, 0.035, 0.03, 'rgba(30,70,20,0.6)');
@@ -474,6 +477,7 @@ const ENEMY = {
   brute(ctx, e, A, time) {
     const wind = e.st === 'windup' ? Math.min(1, e.t / 0.6) : 0, smash = e.st === 'smash', rec = e.st === 'recover';
     const s = e.st === 'walk' ? Math.sin(A.walk) : 0, SK = '#8a6464', IR = '#8a949e';
+    if (pixOn) { PIXEL_ENEMY.brute(ctx, e, A, time, ANTIC); if (smash) { ctx.globalAlpha = 0.6; ell(ctx, 1.4, 0.05, 0.95, 0.13, '#d8c8a8'); ctx.globalAlpha = 1; } return; }
     limb(ctx, [-0.22, 0.88], [-0.26 + s * 0.12, 0.44], 0.17, 0.14, dark(SK, 0.35)); limb(ctx, [-0.26 + s * 0.12, 0.44], [-0.28 + s * 0.15, 0.06], 0.14, 0.12, dark(IR, 0.3));
     ctx.beginPath(); ctx.ellipse(-0.25 + s * 0.15, 0.04, 0.2, 0.08, 0, 0, TAU); finish(ctx, dark(IR, 0.4), 0.025);
     ctx.save(); ctx.translate(0, 0.85); ctx.rotate(smash ? -0.25 : wind ? 0.12 * wind : 0);
@@ -506,6 +510,7 @@ const ENEMY = {
     const warn = e.st === 'warn' ? Math.min(1, e.t / 0.6) : 0;
     if (e.down) { ctx.scale(1, -1); ctx.translate(0, -1.2); }
     const ST = '#8e8a98';
+    if (pixOn) { PIXEL_ENEMY.turret(ctx, e, A, time); if (warn > 0) glowDot(ctx, 0.52, 0.6, 0.06 + warn * 0.08, 'rgba(255,150,50,0.95)'); return; }
     ctx.beginPath(); ctx.moveTo(-0.52, 0); ctx.lineTo(0.52, 0); ctx.lineTo(0.46, 0.12); ctx.lineTo(0.4, 0.3); ctx.lineTo(-0.4, 0.3); ctx.lineTo(-0.46, 0.12); ctx.closePath(); finish(ctx, lit(ctx, 0, 0.3, 0, 0, dark(ST, 0.2), 0.4, 0.5));
     ctx.beginPath(); ctx.moveTo(-0.42, 0.3); ctx.bezierCurveTo(-0.6, 0.8, -0.35, 1.28, 0.0, 1.27); ctx.bezierCurveTo(0.42, 1.26, 0.55, 1.0, 0.56, 0.78); ctx.lineTo(0.58, 0.5); ctx.quadraticCurveTo(0.42, 0.3, 0.42, 0.3); ctx.closePath();
     finish(ctx, lit(ctx, 0.3, 1.25, -0.3, 0.3, ST, 0.45, 0.6));

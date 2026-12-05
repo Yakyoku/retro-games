@@ -8,7 +8,7 @@ import { knightPose, knightJoints, STRIDE, bossTell } from '../shared/anim.js';
 import { UI } from '../shared/ui.js';
 import { setOutlinePx, setPixelEnemies } from './figures.js';
 import { hitFx } from '../shared/hitfx.js';
-import { skyExtras, lightning, backExtras, frontExtras, bossTint } from './ambience.js';
+import { skyExtras, lightning, backExtras, frontExtras, bossTint, farMotion } from './ambience.js';
 import { drawKnight, drawShot, drawBurn, drawEnemy, drawEShot, drawItem, drawBoss, fireBlob, PAL } from './art.js';
 
 const TAU = Math.PI * 2;
@@ -303,6 +303,7 @@ export class Renderer2D {
         ctx.fillStyle = gr; ctx.save(); ctx.translate(cx2, cy2); ctx.scale(1, 0.22); ctx.translate(-cx2, -cy2); ctx.beginPath(); ctx.arc(cx2, cy2, cw, 0, TAU); ctx.fill(); ctx.restore(); }
     }
     par(bg.far, 0.12, 0.05);
+    farMotion(this, ctx, cx); // 遠景の動き（ステージ固有）
     { const hz = ctx.createLinearGradient(0, F.y + F.h * 0.45, 0, F.y + F.h * 0.85); hz.addColorStop(0, 'rgba(0,0,0,0)'); hz.addColorStop(0.6, th.fog.replace(/[\d.]+\)$/, '0.22)')); hz.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = hz; ctx.fillRect(F.x, F.y + F.h * 0.45, F.w, F.h * 0.4); }
     par(bg.mid, 0.35, vert ? 0.35 : 0.15);
     if (bg.near && ['graveyard', 'cave', 'fortress'].includes(this.def.theme)) { ctx.globalAlpha = 0.72; par(bg.near, 0.58, vert ? 0.55 : 0.25); ctx.globalAlpha = 1; } // 壁で埋まる中景（塔・魔城・村）には使わない

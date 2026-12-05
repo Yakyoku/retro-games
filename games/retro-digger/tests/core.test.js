@@ -336,3 +336,12 @@ test('2D: 土をはさんだ真下の敵には当たらない（掘り破るま�
   step(g, { dir: null, pump: false });
   assert.equal(g.phase, 'miss', '通路でつながると当たる');
 });
+
+test('3D 面5: 黒い岩盤は掘れず、狙うと hard になる', () => {
+  const g = createGame3D({ stageIndex: 4 });
+  const m = g.map; const i = 9 * m.w + 6;
+  assert.equal(m.hard[i], 1); assert.equal(m.solid[i], 1);
+  assert.equal(digCell(g, 6, 9), false); assert.equal(m.solid[i], 1);
+  const S = TUNE3D.cell; const a = aimInfo(g, [5.4 * S, 1.6, 9.5 * S], [1, 0, 0]);
+  assert.equal(a.kind, 'hard'); assert.equal(a.dig, null);
+});

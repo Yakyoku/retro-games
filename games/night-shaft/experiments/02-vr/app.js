@@ -123,7 +123,8 @@ const arc = new THREE.Line(arcGeo, new THREE.LineBasicMaterial({ color: 0x7fe0ff
 const marker = new THREE.Mesh(new THREE.RingGeometry(0.18, 0.26, 32), new THREE.MeshBasicMaterial({ color: 0x7fe0ff, side: THREE.DoubleSide })); marker.rotation.x = -Math.PI / 2; marker.visible = false; scene.add(marker);
 
 // ---- 敵・弾・火花の見た目 ----
-const enemyModels = new Map(); const pool = [[], [], []];
+let vrSlow = 0; const VR_SLOW_RATE = 0.3;
+const enemyModels = new Map(); const pool = [[], [], [], []];
 const ebPool = []; const ebMap = new WeakMap(); const pbPool = []; const projectiles = []; const sparks = [];
 const ebGeo = new THREE.SphereGeometry(0.07, 12, 8), ebMat = new THREE.MeshBasicMaterial({ color: 0xffe0c0 });
 const ebHaloMat = new THREE.MeshBasicMaterial({ color: 0xff5a2a, transparent: true, opacity: 0.45, depthWrite: false });
@@ -134,6 +135,15 @@ function getEnemyModel(e) {
   let m = enemyModels.get(e.id);
   if (!m) { m = pool[e.type].pop() || new Person3D(LOOK.guard[e.type] || LOOK.guard[0]); scene.add(m.root); enemyModels.set(e.id, m); m.root.visible = true; m.z = 0; m.anim = new Animator(e.id); }
   return m;
+}
+// 撃破の強調: 広がって消える光の輪（いつもこちらを向く）
+const rings = [];
+function burstRing(pos, color) {
+  const m = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.42, 40), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+  m.position.copy(pos); m.userData.t = 0; scene.add(m); rings.push(m);
+}
+function updateRings(dt) {
+  for (let i = rings.length - 1; i >= 0; i--) { const m = rings[i]; m.userData.t += dt; const u = m.userData.t / 0.6; m.scale.setScalar(1 + u * 3.5); m.material.opacity = 0.9 * (1 - u); m.quaternion.copy(camera.getWorldQuaternion(new THREE.Quaternion())); if (u >= 1) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); rings.splice(i, 1); } }
 }
 function spark(pos, color = 0xffd27a, n = 10) {
   for (let i = 0; i < n; i++) {
@@ -729,7 +739,8 @@ function loop(time, frame) {
     }
     carPulse = Math.max(0, carPulse - dt);
     const prevX = p.x, prevY = p.y;
-    game.step(dt, {});
+    vrSlow = Math.max(0, vrSlow - dt);
+    game.step(vrSlow > 0 ? dt * VR_SLOW_RATE : dt, {}); // 照明・かご・隊長の撃破は一瞬だけ世界をゆっくりに（頭の動きはそのまま）
     playTime += dt;
     if (bgmAt && playTime >= bgmAt && game.phase === 'play') { audio.playBgm('stage'); bgmAt = 0; }
     // ゲームが決めた位置にリグを合わせる（壁・穴・走行中のかご・エスカレーター）
@@ -762,7 +773,8 @@ function loop(time, frame) {
     else if (game.phase === 'dead') setFade(0.6, 0x400000);
     else if (fadeTarget > 0 && !teleportFadeHold()) setFade(0);
   }
-  if (world) { world.update(dt, t); updateEnemies(dt, t); updateBullets(dt); updateProjectiles(dt); }
+  updateRings(dt);
+  if (world) { const gdt = vrSlow > 0 ? dt * VR_SLOW_RATE : dt; world.update(dt, t); updateEnemies(gdt, t); updateBullets(gdt); updateProjectiles(gdt); }
   updateSparks(dt); updateGunFeel(dt);
   // 暗転・ビネット
   fadeV += (fadeTarget - fadeV) * Math.min(1, dt * 14);
@@ -791,6 +803,10 @@ function followLazy(mesh, dist, dy, dt) {
 function handleEvents(evs) {
   for (const ev of evs) {
     if (ev.type === 'zone') showMsg(`${ev.lo}〜${ev.hi}F ${ev.name}`, 3.5, '#ffd36b');
+    if (ev.type === 'boss') showMsg(`警備隊長が出口に現れた！ 弾 ${ev.hp} 発か照明・キックで倒せ`, 4.5, '#ff6a5a');
+    if (ev.type === 'needBoss') showMsg('警備隊長を倒さないと出口は開かない', 2.5, '#e0414f');
+    if (ev.type === 'bossHit') { showMsg(`隊長 あと ${ev.hp}`, 1.2, '#ffd36b'); spark(new THREE.Vector3(ev.x, ev.y + 1.3, (enemyModels.get(ev.id) || { z: 0 }).z), 0xcfe3ff, 12); }
+    if (ev.type === 'bossDown') showMsg('警備隊長を倒した！ 出口へ', 3, '#ff9b3a');
     if (ev.type === 'needDocs') showMsg(`書類があと ${ev.left} 件：${ev.floors.map((f) => f + 'F').join('・')}`, 3, '#e0414f');
     if (ev.type === 'doc') showMsg(ev.got === ev.total ? '書類をすべて回収！ 1 階の出口へ' : `書類 ${ev.got}/${ev.total}　+${ev.pts}`, 2.5, '#ffd36b');
     if (ev.type === 'kill') {
@@ -798,6 +814,13 @@ function handleEvents(evs) {
       // 倒れる向き: 撃った人（頭の位置）から離れる方向へ吹き飛ぶ。蹴り・照明・かごは強め
       if (m) { const hp = camera.getWorldPosition(new THREE.Vector3()); const dx = ev.x - hp.x, dz = m.z - hp.z; const d = Math.hypot(dx, dz) || 1;
         const pow = ev.cause === 'shot' ? 0.7 : 1.15; m.kb = { dx: dx / d * pow, dz: dz / d * pow, t: 0, spin: (Math.random() < 0.5 ? -1 : 1) * (0.35 + Math.random() * 0.3) }; }
+      // 照明落とし・かごで挟んだ・隊長撃破: 0.5 秒のスロー、光の輪、強めの振動、ひとこと
+      const big = ev.how === 'light' || ev.how === 'car' || (m && m.hpBar);
+      if (big) {
+        vrSlow = 0.5; burstRing(new THREE.Vector3(ev.x, ev.y + 1.1, m ? m.z : 0), ev.how === 'light' || ev.how === 'car' ? 0x7fe0ff : 0xff9b3a);
+        const s = hands[gunHandName()]; const ha = s && s.src && s.src.gamepad && s.src.gamepad.hapticActuators; if (ha && ha[0]) ha[0].pulse(1.0, 120);
+        if (ev.how === 'light' || ev.how === 'car') showMsg(ev.how === 'light' ? '照明落とし！' : 'かごで挟んだ！', 1.4, '#7fe0ff');
+      }
     }
     if (ev.type === 'lightCrash') spark(new THREE.Vector3(ev.x, level(ev.floor) + 0.1, 0), 0xd8f2ff, 18);
     if (ev.type === 'miss') { const s = hands[gunHandName()]; const h = s && s.src && s.src.gamepad && s.src.gamepad.hapticActuators; if (h && h[0]) h[0].pulse(0.8, 200); }
@@ -840,6 +863,12 @@ function updateEnemies(dt, t) {
     let emerge = 1;
     if (m.emergeId === e.id && m.emergeT < EMERGE_LEN) { m.emergeT += dt; const u = Math.min(1, m.emergeT / EMERGE_LEN); emerge = 1 - (1 - u) * (1 - u); oz += (ZB - 0.3 - m.z) * (1 - emerge); }
     m.update(e.x + ox, e.y + oy, m.z + oz, st, dt);
+    if (e.boss) { // 隊長の残り耐久（頭上の赤い目盛り。いつもこちらを向く）
+      if (!m.hpBar) { m.hpBar = new THREE.Group(); m.hpPips = []; const mat0 = new THREE.MeshBasicMaterial({ color: 0x1a1d26 }); m.hpBar.add(Object.assign(new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.11), mat0), { renderOrder: 3 })); for (let i = 0; i < 4; i++) { const q = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.06), new THREE.MeshBasicMaterial({ color: 0xff5a4a })); q.position.z = 0.002; m.hpBar.add(q); m.hpPips.push(q); } scene.add(m.hpBar); }
+      const n = e.hpMax; m.hpBar.visible = e.alive && e.state !== 'spawn'; m.hpBar.children[0].scale.x = (n * 0.14 + 0.04) / 0.62;
+      m.hpPips.forEach((q, i) => { q.visible = i < n; q.position.x = (i - (n - 1) / 2) * 0.14; q.material.color.set(i < e.hp ? 0xff5a4a : 0x3a3f4a); });
+      m.hpBar.position.set(e.x + ox, e.y + oy + 2.35, m.z + oz); m.hpBar.quaternion.copy(camera.getWorldQuaternion(new THREE.Quaternion()));
+    } else if (m.hpBar) m.hpBar.visible = false;
     m.root.rotation.y = m.kb ? m.kb.spin * Math.min(1, m.kb.t / 0.45) : emerge < 1 ? -Math.sign(e.dir || 1) * (Math.PI / 2) * (1 - Math.min(1, emerge * 1.3)) : 0;
     if (!m.kb && st.hitT != null && st.hitT < 0.25) { const k = 1 - st.hitT / 0.25; m.root.rotation.z = -Math.sign(e.dir || 1) * 0.25 * k * k; } else m.root.rotation.z = 0;
     m.setBrightness(lampLight(game, Math.max(1, Math.min(game.stage.floors, ef)), e.x, e.y + 1.2, m.z) * 0.9);
@@ -847,7 +876,7 @@ function updateEnemies(dt, t) {
     m.root.visible = !(kind === 'dead' && e.deadT > 1.0 && Math.floor(e.deadT * 16) % 2);
     e._z = m.z;
   }
-  for (const [id, m] of enemyModels) if (!seen.has(id)) { scene.remove(m.root); pool[LOOK.guard.indexOf(m.look)]?.push(m); enemyModels.delete(id); }
+  for (const [id, m] of enemyModels) if (!seen.has(id)) { scene.remove(m.root); if (m.hpBar) m.hpBar.visible = false; pool[LOOK.guard.indexOf(m.look)]?.push(m); enemyModels.delete(id); }
 }
 function updateBullets() {
   let i = 0;
@@ -919,5 +948,5 @@ function debugInfo() {
   const i = renderer.info.render;
   d.textContent = `fps ${fps.toFixed(1)} frame ${frameMs.toFixed(2)}ms calls ${i.calls} tris ${i.triangles}\nmode ${mode} state ${state} xr-fb ${xrFramebuffer() || '-'} rates ${xrInfo.rates || '-'}\nfloor ${game ? game.playerFloor : '-'} enemies ${game ? game.enemies.length : 0}`;
 }
-window.__ns = { get enemyModels() { return enemyModels; }, teleportTo: (x, z = 0) => doTeleport(x, z), get game() { return game; }, get projectiles() { return projectiles.length; }, get state() { return state; }, get mode() { return mode; }, renderer, scene, camera, dolly, enterFlat, startRun, audio, setYaw: (y, p = 0) => { yaw = y; pitch = p; } };
+window.__ns = { get enemyModels() { return enemyModels; }, teleportTo: (x, z = 0) => doTeleport(x, z), get game() { return game; }, get projectiles() { return projectiles.length; }, get state() { return state; }, get mode() { return mode; }, renderer, scene, camera, dolly, enterFlat, startRun, audio, wrist, setYaw: (y, p = 0) => { yaw = y; pitch = p; } };
 $('#loading').hidden = true;

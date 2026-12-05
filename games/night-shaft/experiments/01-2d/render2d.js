@@ -67,6 +67,9 @@ export class Renderer2D {
         case 'doc': this.smileT = 1.8; this.popup(ev.x, ev.y != null ? ev.y : level(ev.floor) + 2.5, `書類 ${ev.got}/${ev.total}  +${ev.pts}`, '#ffd36b'); this.fx.push({ kind: 'ring', x: ev.x, y: level(ev.floor) + 1.3, t: 0, life: 0.45, col: '255,210,110', big: true }); break;
         case 'miss': this.shake = 0.18; this.flash = 0.35; break;
         case 'spot': this.fx.push({ kind: 'alert', id: ev.id, t: 0, life: 0.7 }); break;
+        case 'boss': this.popup(ev.x, level(ev.floor) + 3.4, '警備隊長が出口に！', '#ff6a5a'); this.shake = Math.max(this.shake, 0.12); break;
+        case 'bossHit': this.spark(ev.x, ev.y + 1.3, '#cfe3ff', 14, 3); this.fx.push({ kind: 'ring', x: ev.x, y: ev.y + 1.3, t: 0, life: 0.3, col: '207,227,255' }); this.popup(ev.x, ev.y + 2.6, `あと ${ev.hp}`, '#ffd36b'); this.shake = Math.max(this.shake, 0.08); break;
+        case 'bossDown': this.punch = { x: ev.x, y: ev.y + 1.0, t: 0, life: 1.0 }; this.popup(ev.x, ev.y + 3.4, `隊長撃破！ +${ev.pts}`, '#ff9b3a'); this.fx.push({ kind: 'ring', x: ev.x, y: ev.y + 1.0, t: 0, life: 0.7, col: '255,155,58', big: true }); this.shake = Math.max(this.shake, 0.2); break;
         default: break;
       }
     }
@@ -122,6 +125,7 @@ export class Renderer2D {
     this.lastDt = dt;
     // 3) 人物（接地影 → 人物）
     for (const e of game.enemies) if (e.y > camB - 3 && e.y < camB + viewH + 1) this.drawEnemy(game, e, t);
+    for (const e of game.enemies) if (e.boss) this.drawBossBar(game, e);
     this.drawPlayer(game, t, dt);
     this.drawBuddy(game, t, dt);
     for (let f = fTop; f >= fBot; f--) this.drawCovers(game, f, th);
@@ -726,6 +730,18 @@ export class Renderer2D {
       c.beginPath(); c.moveTo(R * 0.4, 0); c.lineTo(-R * 0.2, -R * 0.32); c.lineTo(-R * 0.2, R * 0.32); c.closePath(); c.fill();
     }
     c.restore();
+    c.restore();
+  }
+  // 隊長の残り耐久（頭上の目盛りと「隊長」の札）。画面の画素で描く
+  drawBossBar(game, e) {
+    if (!e.boss || !e.alive || e.state === 'spawn' && e.spawnT > 0.4) return;
+    const c = this.ctx, s = this.s; c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
+    const X = this.wx(e.x), Y = this.wy(e.y + 2.25); const w = 0.26 * s, h = 0.09 * s, gap = 0.05 * s; const n = e.hpMax;
+    const tw = n * w + (n - 1) * gap;
+    c.fillStyle = 'rgba(10,12,20,0.75)'; c.fillRect(X - tw / 2 - gap, Y - h - gap, tw + gap * 2, h + gap * 2);
+    for (let i = 0; i < n; i++) { c.fillStyle = i < e.hp ? '#ff5a4a' : 'rgba(255,255,255,0.15)'; c.fillRect(X - tw / 2 + i * (w + gap), Y - h, w, h); }
+    c.fillStyle = '#ffd36b'; c.font = `800 ${Math.round(0.2 * s)}px "Hiragino Sans","Noto Sans JP",system-ui,sans-serif`; c.textAlign = 'center'; c.textBaseline = 'bottom';
+    c.fillText('警備隊長', X, Y - h - gap * 2);
     c.restore();
   }
   drawEnemy(game, e, t) {

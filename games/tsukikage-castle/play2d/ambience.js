@@ -143,3 +143,54 @@ export function bossTint(r, ctx, g) {
   const k = g.boss.type === 'lord' && g.boss.phase >= 3 ? 0.16 : 0.08, pulse = 0.85 + 0.15 * Math.sin(r.time * 2);
   ctx.fillStyle = `rgba(150,20,40,${k * pulse})`; ctx.fillRect(0, 0, r.W, r.H);
 }
+// 遠景の動き（ステージ固有）: 遠景の層の手前・中景の奥に、視差 0.12 で描く
+// 墓地＝漂う鬼火 / 村＝遠い家の煙と灯 / 洞窟＝遠い滝と水晶のきらめき / 塔＝遠い塔の灯台の光 / 城塞＝遠い火山の噴火 / 魔城＝空の渦
+export function farMotion(r, ctx, cx) {
+  const F = r.field, t = r.time, T = r.T, theme = r.def.theme, P = F.w * 1.4;
+  const sx = (base) => F.x + ((((base * P - cx * T * 0.12) % P) + P) % P) - F.w * 0.2; // 0..1 の位置 → 画面 x（視差つき・繰り返し）
+  const hz = F.y + F.h * 0.6; // 遠景の地平のあたり
+  ctx.save();
+  if (theme === 'graveyard') {
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 7; i++) {
+      const x = sx(H(i, 31)) + Math.sin(t * 0.3 + i) * T * 1.5, y = hz - F.h * 0.04 * H(i, 32) + Math.sin(t * 1.1 + i * 2) * T * 0.3;
+      const a = 0.35 + 0.35 * Math.sin(t * 2 + i * 1.7);
+      ctx.fillStyle = `rgba(120,255,170,${a * 0.25})`; ctx.fillRect(Math.round(x) - 2, Math.round(y) - 2, 5, 5);
+      ctx.fillStyle = `rgba(190,255,210,${a})`; ctx.fillRect(Math.round(x), Math.round(y), 2, 2);
+    }
+  } else if (theme === 'village') {
+    for (let i = 0; i < 4; i++) {
+      const x = sx(H(i, 41)), y = hz - F.h * (0.05 + 0.03 * H(i, 42));
+      for (let k = 0; k < 6; k++) { const q = (t * 0.12 + k / 6 + H(i, 43)) % 1; ctx.fillStyle = `rgba(150,150,170,${0.16 * (1 - q)})`; ctx.beginPath(); ctx.arc(x + Math.sin(q * 4 + i) * T * 0.4 + q * T * 1.2, y - q * F.h * 0.18, T * (0.15 + q * 0.5), 0, TAU); ctx.fill(); }
+      const on = Math.sin(t * 0.37 + i * 2.3) > -0.6; if (on) { ctx.fillStyle = 'rgba(255,200,110,0.8)'; ctx.fillRect(Math.round(x - T * 0.5), Math.round(y + T * 0.6), 2, 2); }
+    }
+  } else if (theme === 'cave') {
+    for (let i = 0; i < 2; i++) {
+      const x = sx(0.25 + i * 0.5), y0 = F.y + F.h * 0.25, y1 = hz + F.h * 0.05;
+      ctx.fillStyle = 'rgba(150,200,255,0.10)'; ctx.fillRect(Math.round(x), y0, Math.max(2, Math.round(T * 0.4)), y1 - y0);
+      for (let k = 0; k < 8; k++) { const q = (t * 0.6 + k / 8) % 1; ctx.fillStyle = 'rgba(210,235,255,0.35)'; ctx.fillRect(Math.round(x + (k % 2)), Math.round(y0 + q * (y1 - y0)), 1, Math.max(2, Math.round(T * 0.3))); }
+      ctx.fillStyle = 'rgba(200,230,255,0.12)'; ctx.beginPath(); ctx.ellipse(x + T * 0.2, y1, T * (1 + 0.15 * Math.sin(t * 5 + i)), T * 0.25, 0, 0, TAU); ctx.fill();
+    }
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 10; i++) { const tw = Math.max(0, Math.sin(t * 1.3 + i * 2.1)) ** 6; if (tw < 0.05) continue; ctx.fillStyle = `rgba(150,240,255,${tw})`; const x = sx(H(i, 51)), y = F.y + F.h * (0.35 + 0.3 * H(i, 52)); ctx.fillRect(Math.round(x), Math.round(y), 1, 1); ctx.fillRect(Math.round(x) - 1, Math.round(y) + 1, 3, 1); ctx.fillRect(Math.round(x), Math.round(y) + 2, 1, 1); }
+  } else if (theme === 'tower') {
+    const x = sx(0.6), y = F.y + F.h * 0.3, a = t * 0.7;
+    ctx.globalCompositeOperation = 'lighter';
+    const L = F.w * 0.35, w = 0.06, c = Math.cos(a); // 光は奥と手前を回るので、横に伸び縮みして見える
+    ctx.fillStyle = `rgba(255,230,160,${0.05 + 0.06 * Math.abs(c)})`;
+    for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + sd * L * c, y - L * w * 2); ctx.lineTo(x + sd * L * c, y + L * w * 2); ctx.closePath(); ctx.fill(); }
+    ctx.fillStyle = `rgba(255,240,190,${0.6 + 0.4 * Math.abs(Math.sin(a))})`; ctx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 3, 3);
+  } else if (theme === 'fortress') {
+    const x = sx(0.45), y = hz - F.h * 0.08, p = 0.5 + 0.5 * Math.sin(t * 0.9);
+    const gr = ctx.createRadialGradient(x, y, 0, x, y, F.h * 0.25); gr.addColorStop(0, `rgba(255,110,40,${0.22 + 0.15 * p})`); gr.addColorStop(1, 'rgba(255,60,20,0)');
+    ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = gr; ctx.fillRect(x - F.h * 0.25, y - F.h * 0.25, F.h * 0.5, F.h * 0.5);
+    const cyc = 6, k = Math.floor(t / cyc), q = t / cyc - k; // 噴火（6 秒ごとに 2 秒）
+    if (q < 0.33) for (let i = 0; i < 14; i++) { const s = q / 0.33, vx = (H(k, i) - 0.5) * T * 4, vy = T * (5 + H(i, k) * 4), gx = x + vx * s * 2, gy = y - (vy * s * 2 - T * 9 * s * s * 4) * 0.5; ctx.fillStyle = `rgba(255,${150 + 80 * (1 - s)},60,${1 - s})`; ctx.fillRect(Math.round(gx), Math.round(gy), 2, 2); }
+  } else if (theme === 'citadel') {
+    const x = sx(0.5), y = F.y + F.h * 0.22;
+    ctx.globalCompositeOperation = 'lighter';
+    for (let arm = 0; arm < 3; arm++) for (let i = 0; i < 28; i++) { const q = i / 28, a = t * 0.15 + arm * TAU / 3 + q * 4, rr = q * F.h * 0.22; ctx.fillStyle = `rgba(170,90,255,${0.22 * (1 - q)})`; ctx.fillRect(Math.round(x + Math.cos(a) * rr * 1.6), Math.round(y + Math.sin(a) * rr * 0.5), 2, 2); }
+    ctx.fillStyle = 'rgba(220,170,255,0.5)'; ctx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 3, 3);
+  }
+  ctx.restore();
+}

@@ -91,7 +91,7 @@ const s2 = {
   spawns: [
     sp(34, 'drifter', { y: c2(40) + 2, n: 6 }), sp(40, 'drifter', { y: c2(46) - 2, n: 4, ph: 3 }), // 自走 23: 狭い肉の通路で 12 体の狙い撃ち → 2 群目 6→4
     sp(44, 'lantern', { y: c2(50), drop: 'P' }),
-    sp(48, 'nodule', { on: 'floor' }), sp(50, 'nodule', { on: 'ceil' }), sp(56, 'nodule', { on: 'floor' }),
+    sp(48, 'nodule', { on: 'floor' }), sp(53, 'nodule', { on: 'ceil' }), sp(58, 'nodule', { on: 'floor' }), // 自走 43: 床と天井の砲台がほぼ同じ位置（48・50）で上下から挟み、パフの胞子と重なってミスの山 → 間隔を空ける
     sp(60, 'puff', { y: c2(66) }),
     sp(74, 'coilworm', { y: c2(80), spd: 6 }), // 自走 38: 速さ 4.2→6 で狭い所にいる時間を短く（30 回通しで 4.2→3.8、ぶれの範囲内）。自走 23: パフの胞子と同じ狭い所でぶつかる → 66→74 へ離す
     sp(78, 'lantern', { y: c2(84), drop: 'B' }),
@@ -172,7 +172,7 @@ const s3 = {
 // ---------------------------------------------------------------- 第 4 面
 const shard = (x, y, w, h) => ({ x, y, w, h, kind: 'crystal' });
 const s4 = {
-  press: 1.8, id: 4, name: 'HEART OF THE BLOOM', ja: '花芯', music: 'stage4', speed: 2.2, bossStop: 244, checkpoints: [0, 82, 164, 232],
+  press: 1.8, bspd: 1.07, id: 4, name: 'HEART OF THE BLOOM', ja: '花芯', music: 'stage4', speed: 2.2, bossStop: 244, checkpoints: [0, 82, 164, 232],
   recover: ['M', 'S'],
   // 花芯: 毒の紫と死の緑、全体が心臓のように脈打つ
   palette: { sky: 0x020004, fog: 0x0b0314, metal: 0x4a3c62, flesh: 0x1a0826, glow: 0xc23cff, accent: 0x5cff8e, toxic: 0xd04cff, nebula: [0x22053a, 0x053626], quake: 1 },
@@ -186,7 +186,7 @@ const s4 = {
     shard(186, 11.5, 1.4, 8), shard(196, -2, 1.4, 7.5), shard(206, 11, 1.4, 8),
   ],
   spawns: [
-    sp(32, 'drifter', { y: 12, n: 6 }), sp(36, 'drifter', { y: 6, n: 6, ph: 3 }),
+    sp(32, 'drifter', { y: 12, n: 6 }), sp(36, 'drifter', { y: 6, n: 6, ph: 3, quiet: true }), // 自走 44: 弾を速くした（bspd）ら入ってすぐの 12 体の狙い撃ちに山が集中 → 2 群目は撃たない
     sp(42, 'lantern', { y: 9, drop: 'P' }),
     sp(46, 'bulwark', { y: 11, stopX: 25 }), sp(50, 'nodule', { on: 'floor' }), sp(54, 'nodule', { on: 'floor' }),
     sp(58, 'thistle', { y: 6 }), sp(60, 'thistle', { y: 13 }), sp(63, 'thistle', { y: 9.5 }),

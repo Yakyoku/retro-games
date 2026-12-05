@@ -251,7 +251,8 @@ export function createSky(renderer, stage, board, clip, getOpts) {
         #include <colorspace_fragment>
         #include <dithering_fragment>
       }` });
-  const deepGeo = new THREE.PlaneGeometry(HW * 2, HH * 2); // 盤面と同じ大きさ（クリップ面で切れる前に、縁のぼかしで消えるように） deepGeo.rotateX(-Math.PI / 2);
+  /* 盤面と同じ大きさ（クリップ面で切れる前に、縁のぼかしで消えるように） */
+  const deepGeo = new THREE.PlaneGeometry(HW * 2, HH * 2); deepGeo.rotateX(-Math.PI / 2);
   const deep = new THREE.Mesh(deepGeo, deepMat); deep.position.y = -170; deep.renderOrder = -6; deep.frustumCulled = false; win.add(deep);
 
   // 雲・霧（下の層と上の薄い層）
@@ -386,7 +387,7 @@ export function createSky(renderer, stage, board, clip, getOpts) {
       if (bakeGen && bakeGen.next().done) bakeGen = null;   // 星雲の焼き直しを 1 フレームに 1 帯ずつ
       domeMat.uniforms.uGain.value = gain; planetMat.uniforms.uGain.value = gain;
       const lite = getOpts().lite;
-      cloudHi.visible = !lite; rocks.count = lite ? 12 : RN;
+      cloudHi.visible = !lite; deep.visible = !lite; /* 軽量画質: 盤面の下の星雲の層は描かない（計測で 1 フレームの約 3 割を占めていた） */ rocks.count = lite ? 12 : RN;
       for (let i = 0; i < liteAware.length; i++) liteAware[i][0].setDrawRange(0, lite ? liteAware[i][1] >> 1 : liteAware[i][1]);
       for (let i = 0; i < rocks.count; i++) { const d = rockD[i]; const sp = 0.25 + (d.y + 140) / 90 * 0.3; const range = HH * 2.5; const z = ((d.z * range + scroll * sp) % range) - range / 2;
         dm.position.set(d.x, d.y, z); dm.rotation.set(d.rx + shared.time.value * d.w, d.ry, 0); dm.scale.setScalar(d.s); dm.updateMatrix(); rocks.setMatrixAt(i, dm.matrix); }

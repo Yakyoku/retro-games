@@ -60,6 +60,7 @@ export function knightPose(p, time) {
   const te = p.throwT > 0 ? THROW_T - p.throwT : -1;            // 投げてからの経過秒（-1 は投げていない）
   const throwK = te >= 0 ? Math.max(0, 1 - te / 0.07) : 0;         // 手に武器が見える間（振り抜くまで）
   P.throwK = throwK;
+  P.throwE = te; // 投げてからの秒（-1 は投げていない）。振り抜きの残像に使う
   if (st === 'run') {
     // 走りのキーポーズ（接地→沈み込み→すれ違い→蹴り出し、後半は左右を入れ替え）を緩急つきで補間
     const u = ((p.walkPhase / STRIDE) % 1 + 1) % 1, half = u < 0.5 ? 0 : 1, k = runKey((u * 2) % 1);
@@ -67,6 +68,7 @@ export function knightPose(p, time) {
     P.legF = half ? b : a; P.legB = half ? a : b;
     P.armF = [half ? -k[4] : k[4], -0.7 - 0.15 * Math.abs(k[4])]; P.armB = [half ? k[4] : -k[4], -0.7];
     P.bob = k[5]; P.lean = k[6]; P.cape = 0.6 - 0.8 * k[5];
+    P.runK = (u * 2) % 1; // 半周期の中の位置（0 接地・0.25 沈み込み・0.5 すれ違い・0.75 蹴り出し）。ドット絵の決めコマに使う
   } else if (st === 'jump' || st === 'fall') {
     const up = st === 'jump';
     P.legF = [up ? 0.9 : 0.4, up ? 1.5 : 0.6]; P.legB = [up ? -0.2 : -0.35, up ? 0.9 : 0.4];

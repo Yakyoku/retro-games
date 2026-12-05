@@ -194,3 +194,16 @@ test('ボスの手置き部品（墓守の顔・刃）を行列どおりに貼�
   const rot = count(new M2(24 * Math.cos(0.25), -24 * Math.sin(0.25), -24 * Math.sin(0.25), -24 * Math.cos(0.25), 30, 32));
   assert.ok(Math.abs(rot.n - solid) < solid * 0.12, '傾けても形はほぼ保つ（最近傍）');
 });
+
+// 騎士の走りの決めコマ: 1 周期のうち、後ろへ伸びた脚の蹴り出しはつま先、前へ出た脚の接地はかかとの靴になる。待機は平らな靴
+test('走りの決めコマ（蹴り出しはつま先・接地はかかと）', async () => {
+  const { bootKind } = await import('../play2d/pixelknight.js');
+  const { knightPose, STRIDE } = await import('../shared/anim.js');
+  const seen = { toe: 0, heel: 0, flat: 0 };
+  for (let i = 0; i < 40; i++) {
+    const P = knightPose({ state: 'run', walkPhase: (i / 40) * STRIDE, armor: true, throwT: 0 }, 0);
+    for (const L of [P.legF, P.legB]) { const k = bootKind(P, L); seen[k]++; if (k === 'toe') assert.ok(L[0] < -0.3, 'つま先は後ろの脚'); if (k === 'heel') assert.ok(L[0] > 0.35, 'かかとは前の脚'); }
+  }
+  assert.ok(seen.toe >= 4 && seen.heel >= 4 && seen.flat >= 20, JSON.stringify(seen));
+  assert.equal(bootKind(knightPose({ state: 'idle', armor: true, throwT: 0 }, 0), [0, 0]), 'flat');
+});

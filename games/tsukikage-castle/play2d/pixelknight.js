@@ -88,6 +88,13 @@ const HAND = stamp(['.kk.', 'k34k', 'k23k', '.kk.'], 1, 1);
 const HAND_B = stamp(['.kk.', 'k23k', 'k12k', '.kk.'], 1, 1);
 const BOOT = stamp(['.kkkk..', 'k23445k', 'k122334k', '.kkkkkk.'], 2, 1);
 const BOOT_B = stamp(['.kkkk..', 'k12334k', 'k112223k', '.kkkkkk.'], 2, 1);
+// 決めコマの靴: 蹴り出し（かかとが上がり、つま先で地面を押す）と接地（かかとから着いて、つま先が上がる）
+const BOOT_TOE = stamp(['kk.....', 'k3kk...', 'k234kk.', '.k1234k', '..kkkkk'], 1, 1);
+const BOOT_TOE_B = stamp(['kk.....', 'k2kk...', 'k123kk.', '.k1123k', '..kkkkk'], 1, 1);
+const BOOT_HEEL = stamp(['.....kk', '.kkkk5k', 'k23445k', 'k1223k.', '.kkkk..'], 2, 2);
+const BOOT_HEEL_B = stamp(['.....kk', '.kkkk4k', 'k12334k', 'k1112k.', '.kkkk..'], 2, 2);
+// 蹴り出しの土ぼこり（輪郭なしで後から置く）
+const DUST = ['..4.', '.4.3', '3.4.', '.3..'];
 
 // ---- 作業板
 let cv = null, cx = null, img = null, buf = null;
@@ -138,6 +145,38 @@ function flush(flash) {
   cx.putImageData(img, 0, 0);
 }
 
+// 走りの決めコマ: 蹴り出し（半周期の 0.6〜0.92、脚が後ろ）はつま先、接地（0.92〜0.1、脚が前）はかかとの靴
+export function bootKind(P, leg) {
+  if (P.runK == null) return 'flat';
+  const k = P.runK;
+  if (k > 0.6 && k < 0.92 && leg[0] < -0.3) return 'toe';
+  if ((k > 0.92 || k < 0.1) && leg[0] > 0.35) return 'heel';
+  return 'flat';
+}
+function bootFor(P, leg, flat, toe, heel) { const b = bootKind(P, leg); return b === 'toe' ? toe : b === 'heel' ? heel : flat; }
+function keyFX(P, J) {
+  // 蹴り出しの土ぼこり: つま先の後ろの地面に
+  for (const L of [J.legF, J.legB]) {
+    if (P.runK == null || P.runK < 0.68 || P.runK > 0.88) continue;
+    const [fx] = P2B(L[1]); if (L[1][0] > -0.05) continue; // 後ろへ伸びた脚だけ
+    DUST.forEach((r, j) => [...r].forEach((c, i) => { if (c !== '.') { const x = Math.round(fx) - 6 + i, y = OY - 3 + j; if (!buf[y * BW + x]) put(x, y, IDX[c]); } }));
+  }
+  // 振り抜きの残像: 溜めの腕の角度（3.0）から今の腕までを、肩を中心に弧で塗る（外ほど明るく、古いほど網点で薄く）
+  const te = P.throwE ?? -1;
+  if (te >= 0.03 && te <= 0.1 && J.sh) {
+    const a1 = P.armF[0], a0 = 3.0, R = (0.3 + 0.28) * PPU, [sx, sy] = P2B(J.sh), fade = 1 - (te - 0.03) / 0.07;
+    for (let a = a1; a <= a0; a += 0.02) {
+      const q = (a - a1) / (a0 - a1); // 0 = 腕の所、1 = 振り始め
+      if (q > fade) break;
+      for (const [dr, c] of [[7, '5'], [6, '5'], [5, '5'], [4, '4'], [3, '4'], [2, '3'], [1, '3']]) { // 籠手から武器の先までの帯（すき間なく）
+        if (q > 0.5 && dr < 3) continue; // 古い所ほど細く
+        const x = Math.round(sx + Math.sin(a) * (R + dr)), y = Math.round(sy + Math.cos(a) * (R + dr));
+        if (q > 0.25 && (x + y) & 1) continue; // 古い所は網点
+        if (!buf[y * BW + x]) put(x, y, IDX[c]);
+      }
+    }
+  }
+}
 // 騎士（鎧あり）を描く。ctx は足元が原点・上が +y・右が前（向きは呼ぶ側で反転済み）
 export function drawPixelKnight(ctx, P, J, opt = {}) {
   board();
@@ -152,7 +191,7 @@ export function drawPixelKnight(ctx, P, J, opt = {}) {
   }
   // 奥の脚・奥の腕
   limb(J.hip, knee(J.legB), 2.6, 2.2, true, STEEL); limb(knee(J.legB), foot(J.legB), 2.2, 1.8, true, STEEL);
-  { const [fx, fy] = P2B(foot(J.legB)); drawStamp(BOOT_B, fx, fy); }
+  { const [fx, fy] = P2B(foot(J.legB)); drawStamp(bootFor(P, P.legB, BOOT_B, BOOT_TOE_B, BOOT_HEEL_B), fx, fy); }
   limb(J.sh, J.armB[0], 1.9, 1.7, true, STEEL); limb(J.armB[0], J.armB[1], 1.7, 1.5, true, STEEL);
   { const [hx, hy] = P2B(J.armB[1]); drawStamp(HAND_B, hx, hy); }
   { const [sx, sy] = P2B(J.sh); drawStamp(PAULDRON_B, sx - 3, sy); }
@@ -163,7 +202,7 @@ export function drawPixelKnight(ctx, P, J, opt = {}) {
   // 前の脚
   limb(J.hip, knee(J.legF), 2.7, 2.3, false, STEEL_F); limb(knee(J.legF), foot(J.legF), 2.3, 1.9, false, STEEL_F);
   { const [kx, ky] = P2B(knee(J.legF)); put(kx + 1, ky, IDX.g); put(kx + 1, ky - 1, IDX.w); put(kx, ky, IDX.G); }
-  { const [fx, fy] = P2B(foot(J.legF)); drawStamp(BOOT, fx, fy); }
+  { const [fx, fy] = P2B(foot(J.legF)); drawStamp(bootFor(P, P.legF, BOOT, BOOT_TOE, BOOT_HEEL), fx, fy); }
   // 頭（羽根は速さでなびく形に切り替え）
   { const [hx, hy] = P2B(J.neck); drawStamp(HEAD[(opt.plume ?? 0) > 0.35 ? 1 : 0], hx, hy + 1); }
   // 前の腕と肩当て
@@ -172,6 +211,7 @@ export function drawPixelKnight(ctx, P, J, opt = {}) {
   { const [ex, ey] = P2B(J.armF[0]); put(ex, ey, IDX.g); }
   { const [hx, hy] = P2B(J.armF[1]); drawStamp(HAND, hx, hy); }
   outline();
+  keyFX(P, J); // 決めコマの飾り（土ぼこり・振り抜きの残像）
   // のぞき穴の光（表情で強さが変わる）
   flush(opt.flash || 0);
   if (opt.eye) { const [hx, hy] = P2B(J.neck); cx.fillStyle = opt.eye; cx.fillRect(Math.round(hx) + 4, Math.round(hy) - 4, 2, 1); }
@@ -241,4 +281,4 @@ export function drawPixelKnightBare(ctx, P, J, opt = {}) {
 }
 // 1 体が使う色（アーケード基板の 1 スプライト 24 色までに収める）
 const VARIANTS = { armor: ['k', '1', '2', '3', '4', '5', 'g', 'G', 'r', 'R', 'v', 'e', 'l', 'L', 'w', 'c', 'C', 'b', 'B'], bare: ['k', 'v', 'e', 'l', 'L', 'g', 'G', 'S', 'T', 'U', 'V', 'x', 'y', 'z', 'Z', 'p', 'q', 'Q', 'P', 'h', 'H', 'n', 'W', 'M'] };
-export const PIXEL_KNIGHT = { PPU, PAL, FACE, VARIANTS, STAMPS: { HEAD, TORSO, PAULDRON, PAULDRON_B, HAND, HAND_B, BOOT, BOOT_B, BARE_HEAD, BARE_HAIR_UP, BARE_BOOT } };
+export const PIXEL_KNIGHT = { PPU, PAL, FACE, VARIANTS, STAMPS: { HEAD, TORSO, PAULDRON, PAULDRON_B, HAND, HAND_B, BOOT, BOOT_B, BOOT_TOE, BOOT_TOE_B, BOOT_HEEL, BOOT_HEEL_B, BARE_HEAD, BARE_HAIR_UP, BARE_BOOT } };

@@ -130,7 +130,7 @@ export const AUDIO_EVENTS = {
 // 武器ごとの命中音（FM・PCM・矩形波の別々の枠に重ねる）
 export const HIT_SFX = { lance: ['hit', 'hitBody', 'hitSq'], dagger: ['hitDagger', 'hitBody', 'hitDaggerSq'], axe: ['hitAxe', 'hitAxeBody', 'clinkSq'], torch: ['hitFireFm', 'hitFire', 'hitSq'] };
 export const BOSS_CUE = {
-  chargeWind: 'cueCharge', slamWind: 'cueSlam', fanWind: 'cueSpell', ringWind: 'cueSpell', ballWind: 'cueSpell', waveWind: 'cueSpell', boltWind: 'cueSpell',
+  chargeWind: 'cueCharge', slamWind: 'cueSlam', fanWind: 'cueSpell', ringWind: 'cueSpell', ballWind: 'cueSpell', waveWind: 'cueSpell', eruptWind: 'cueSlam', boltWind: 'cueSpell',
   diveWind: 'cueDive', featherWind: 'cueFlap', rainWind: 'cueFlap', ripple: 'cueRipple', geyserWind: 'cueRipple', slashWind: 'cueBlade', sweepWind: 'cueSweep', summon: 'cueSummon', lanternWind: 'cueSummon', warpOut: 'cueWarp',
 };
 // 曲の切り替え（出来事 → 曲）

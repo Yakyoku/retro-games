@@ -112,6 +112,14 @@ export function drawEShotNew(ctx, s, time) {
     }
   }
   else if (k === 'mark') { const a = 0.5 + 0.5 * Math.sin(time * 20); ctx.strokeStyle = `rgba(255,90,60,${0.5 + 0.5 * a})`; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.ellipse(0, 0.03, 0.55, 0.13, 0, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.ellipse(0, 0.03, 0.3 + a * 0.2, 0.07, 0, 0, TAU); ctx.stroke(); ctx.strokeStyle = `rgba(255,90,60,${0.35 * a})`; ctx.beginPath(); ctx.moveTo(0, 0.2); ctx.lineTo(0, 1.2); ctx.stroke(); }
+  else if (k === 'geyser' && s.fire) { // 炎騎士の火柱: 予告は地面の割れ目の赤い光（噴く時が近いほど明るい）、噴くと炎の柱
+    const h = s.box.h, w = s.box.w;
+    if (!s.active) { const a = Math.min(1, s.t / Math.max(0.01, s.warn)), fl = 0.5 + 0.5 * Math.sin(time * (10 + a * 30)); ctx.strokeStyle = `rgba(255,${120 + a * 100},40,${0.3 + 0.7 * a * fl})`; ctx.lineWidth = 0.05 + a * 0.06; ctx.beginPath(); ctx.moveTo(-w * 0.45, 0.03); ctx.lineTo(-w * 0.15, 0.08); ctx.lineTo(0.05, 0.0); ctx.lineTo(w * 0.25, 0.09); ctx.lineTo(w * 0.45, 0.02); ctx.stroke(); for (let i = 0; i < 2 + Math.floor(a * 5); i++) { const q = (time * 2 + i * 0.23) % 1; ctx.fillStyle = `rgba(255,${150 + 80 * (1 - q)},60,${(1 - q) * a})`; ctx.fillRect(Math.sin(i * 2.1) * w * 0.4 - 0.03, q * (0.4 + a), 0.06, 0.06); } }
+    else add(ctx, () => { const e = Math.min(1, (s.t - s.warn) / 0.1), top = h * e;
+      const gr = ctx.createLinearGradient(-w / 2, 0, w / 2, 0); gr.addColorStop(0, 'rgba(255,60,20,0)'); gr.addColorStop(0.5, 'rgba(255,220,120,0.95)'); gr.addColorStop(1, 'rgba(255,60,20,0)'); ctx.fillStyle = gr;
+      ctx.beginPath(); ctx.moveTo(-w * 0.5, 0); for (let y = 0; y <= top; y += 0.4) ctx.lineTo(-w * 0.5 * (1 - y / (top + 1) * 0.5) + Math.sin(y * 3 + time * 25) * 0.08, y); ctx.lineTo(Math.sin(time * 20) * 0.1, top + 0.4); for (let y = top; y >= 0; y -= 0.4) ctx.lineTo(w * 0.5 * (1 - y / (top + 1) * 0.5) + Math.sin(y * 3.3 + time * 23) * 0.08, y); ctx.closePath(); ctx.fill();
+      for (let i = 0; i < 6; i++) { const q = (time * 2.5 + i / 6) % 1; ctx.fillStyle = `rgba(255,${200 - q * 120},60,${1 - q})`; ctx.fillRect(Math.sin(i * 1.9 + time) * w * 0.5, top * 0.4 + q * (top * 0.8), 0.07, 0.07); } });
+  }
   else if (k === 'geyser') { // 沼獣の間欠泉: 予告は泡と波紋、噴くと水の柱としぶき
     const h = s.box.h, w = s.box.w;
     if (!s.active) { const a = Math.min(1, s.t / Math.max(0.01, s.warn)); for (let i = 0; i < 3; i++) { const q = (time * 1.6 + i / 3) % 1; ctx.strokeStyle = `rgba(200,240,255,${(1 - q) * (0.4 + 0.6 * a)})`; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.ellipse(0, 0.9, 0.3 + q * w * 0.6, 0.08 + q * 0.18, 0, 0, TAU); ctx.stroke(); } for (let i = 0; i < 4 + Math.floor(a * 6); i++) { const q = (time * 2.5 + i * 0.17) % 1; ctx.fillStyle = 'rgba(225,250,255,0.85)'; ctx.beginPath(); ctx.arc(Math.sin(i * 2.3) * w * 0.35, 0.9 + q * (0.6 + a), 0.05 + 0.04 * (1 - q), 0, TAU); ctx.fill(); } }

@@ -815,7 +815,8 @@ export function poseBoss(g, b, time) {
     }
     case 'flameknight': {
       const ww = k('waveWind', 0.7), bw = k('ballWind', 0.6), sw = k('slashWind', 0.5), slash = st === 'slash', rec = st === 'recover';
-      q.arm.rotation.z = slash ? -1.6 : sw ? 1.2 * sw : ww ? 2.8 * ww : bw ? 2.0 * bw : rec ? -1.3 : -0.5;
+      const ew = k('eruptWind', 0.7), plant = st === 'plant'; // 火柱: 剣を高く掲げ → 地に突き立てる
+      q.arm.rotation.z = plant ? 0.25 : ew ? 3.0 * ew : slash ? -1.6 : sw ? 1.2 * sw : ww ? 2.8 * ww : bw ? 2.0 * bw : rec ? -1.3 : -0.5;
       q.legs.forEach((l, i) => (l.rotation.z = st === 'walk' ? Math.sin(time * 7 + i * 3) * 0.3 : 0));
       // 第 2 段階から全身と剣が燃える（炎は揺らぐ）
       const hot = b.phase >= 2; q.aura.visible = hot; q.blaze.visible = hot || slash || sw > 0;

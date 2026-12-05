@@ -353,7 +353,8 @@ export class Renderer3D {
       this.stageGroup.add(o);
     }
     // 移動床
-    this.moverMeshes = g.movers.map((m) => { const mm = new THREE.Mesh(new THREE.BoxGeometry(m.w, 0.45, 1.6), new THREE.MeshStandardMaterial({ color: m.sink ? 0x4a3828 : m.crumble ? 0x8a8496 : m.blink ? 0x7a5ad0 : this.th.plat, roughness: m.crumble ? 1 : 0.8, emissive: m.blink ? 0x2a1460 : 0x000000 })); mm.geometry.translate(m.w / 2, -0.225, -0.2); mm.castShadow = mm.receiveShadow = true; this.stageGroup.add(mm);
+    this.moverMeshes = g.movers.map((m) => { if (m.bell) { const pts = [[0.02, 0], [0.22, 0], [0.44, -0.3], [0.48, -0.75], [0.62, -1.24], [0.7, -1.3], [0.02, -1.3]].map(([x, y]) => new THREE.Vector2(x, y)); const mm = new THREE.Mesh(new THREE.LatheGeometry(pts, 20), new THREE.MeshStandardMaterial({ color: 0xa8843c, metalness: 0.7, roughness: 0.35, side: THREE.DoubleSide })); mm.geometry.translate(m.w / 2, 0, 0); mm.castShadow = true; mm.userData.bell = true; this.stageGroup.add(mm); return mm; } // 落ちる鐘
+      const mm = new THREE.Mesh(new THREE.BoxGeometry(m.w, 0.45, 1.6), new THREE.MeshStandardMaterial({ color: m.sink ? 0x4a3828 : m.crumble ? 0x8a8496 : m.blink ? 0x7a5ad0 : this.th.plat, roughness: m.crumble ? 1 : 0.8, emissive: m.blink ? 0x2a1460 : 0x000000 })); mm.geometry.translate(m.w / 2, -0.225, -0.2); mm.castShadow = mm.receiveShadow = true; this.stageGroup.add(mm);
       if (m.swing) { mm.userData.ropes = [0.2, m.w - 0.2].map((x) => { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1, 6), new THREE.MeshStandardMaterial({ color: 0x8a6a44, roughness: 1 })); r.userData.x = x; return r; }); } // 吊り足場の縄（板と同じ親に後から付ける。地形の結合で外されないように）
       return mm; });
     // 炎の柱（光る円柱）
@@ -372,7 +373,7 @@ export class Renderer3D {
     if (!this.def || this.def !== g.def) this.setStage(g);
     const L = (o) => [o.px + (o.x - o.px) * alpha, o.py + (o.y - o.py) * alpha];
     // 移動床・炎・液体
-    g.movers.forEach((m, i) => { const mm = this.moverMeshes[i]; if (!mm) return; mm.visible = m.st !== 'gone' && !(m.blink && (m.off || (m.warn && Math.sin(performance.now() * 0.04) < 0))); const sh = m.st === 'shake' ? Math.sin(performance.now() * 0.07) * 0.05 : 0; mm.position.set(m.pcx + (m.cx - m.pcx) * alpha + sh, m.pcy + (m.cy - m.pcy) * alpha, 0); if (m.crumble) { mm.rotation.z = m.st === 'fall' ? -m.t * 0.6 : 0; mm.scale.setScalar(m.back > 0 ? 1 - m.back : 1); }
+    g.movers.forEach((m, i) => { const mm = this.moverMeshes[i]; if (!mm) return; mm.visible = m.st !== 'gone' && !(m.blink && (m.off || (m.warn && Math.sin(performance.now() * 0.04) < 0))); const sh = m.st === 'shake' && !m.bell ? Math.sin(performance.now() * 0.07) * 0.05 : 0; if (m.bell) mm.rotation.z = m.st === 'shake' ? Math.sin(performance.now() * 0.04) * 0.15 : 0; mm.position.set(m.pcx + (m.cx - m.pcx) * alpha + sh, m.pcy + (m.cy - m.pcy) * alpha, 0); if (m.crumble) { mm.rotation.z = m.st === 'fall' ? -m.t * 0.6 : 0; mm.scale.setScalar(m.back > 0 ? 1 - m.back : 1); }
       if (mm.userData.ropes) { const px = m.x + m.w / 2, py = m.y + m.swing.len; for (const r of mm.userData.ropes) { if (r.parent !== mm.parent && mm.parent) mm.parent.add(r); const ax = mm.position.x + r.userData.x, ay = mm.position.y, dx = px - ax, dy = py - ay, L = Math.hypot(dx, dy); r.position.set((ax + px) / 2, (ay + py) / 2, -0.2); r.scale.set(1, L, 1); r.rotation.set(0, 0, -Math.atan2(dx, dy)); } } });
     g.jets.forEach((j, i) => { const m = this.jetMeshes[i]; if (!m) return; m.visible = j.on || j.warn; m.scale.set(j.on ? 1 + Math.sin(t * 30) * 0.1 : 0.3, j.on ? 1 : 0.15, j.on ? 1 + Math.cos(t * 27) * 0.1 : 0.3); m.material.opacity = j.on ? 0.85 : 0.5; });
     for (const lq of this.liquids) {

@@ -106,6 +106,7 @@ export function surfaceBelow(g, x, y, depth = 12) {
   }
   return null;
 }
+export const BELL_H = 1.3; // 落ちる鐘の高さ（mover の cy が鐘の上面）
 export function moverPos(m, tw) {
   if (m.swing) { // 吊り足場: 真上の支点（m.x + w/2, m.y + len）から振り子のように揺れる。端では少し持ち上がる
     const a = m.swing.amp * Math.sin((tw * 2 * Math.PI) / m.period + m.phase), L = m.swing.len;
@@ -558,9 +559,24 @@ function updateMovers(g) {
     else if (m.st === 'gone' && m.t >= 3.0) { m.st = 'idle'; m.t = 0; m.off = false; m.cy = m.y; m.back = 0.4; }
     if (m.back > 0) m.back -= TICK;
   }
+  // 落ちる鐘: idle（天井に吊られて揺れる）→ shake（真下に来た。予告）→ fall（当たると被弾）→ landed（床で足場になる）
+  for (let i = 0; i < g.movers.length; i++) {
+    const m = g.movers[i];
+    if (!m.bell) continue;
+    m.dx = 0; m.dy = 0; m.t = (m.t || 0) + TICK;
+    const p = g.player, H = BELL_H;
+    if (!m.st) { m.st = 'idle'; m.off = true; }
+    if (m.st === 'idle') { if (pAlive(g) && p.x > m.cx - 0.6 && p.x < m.cx + m.w + 0.6 && p.y < m.cy) { m.st = 'shake'; m.t = 0; emit(g, 'bellShake', { x: m.cx + m.w / 2, y: m.cy }); } }
+    else if (m.st === 'shake') { if (m.t >= (g.diff.id === 'easy' ? 0.8 : 0.5)) { m.st = 'fall'; m.t = 0; m.vy = 0; } }
+    else if (m.st === 'fall') {
+      m.vy -= 30 * TICK; const ny = Math.max(m.bell.floor + H, m.cy + m.vy * TICK); m.dy = ny - m.cy; m.cy = ny;
+      if (pAlive(g) && !p.inv && p.x + p.w / 2 > m.cx + 0.1 && p.x - p.w / 2 < m.cx + m.w - 0.1 && p.y < m.cy - 0.1 && p.y + p.h > m.cy - H) hurtPlayer(g, m.cx + m.w / 2, 'bell');
+      if (ny <= m.bell.floor + H) { m.st = 'landed'; m.t = 0; m.off = false; emit(g, 'thud', {}); emit(g, 'bellLand', { x: m.cx + m.w / 2, y: m.bell.floor }); }
+    }
+  }
   for (let i = 0; i < g.movers.length; i++) { const m = g.movers[i]; if (!m.sink) continue; const on = g.player.ground && g.player.onMover === i, target = on ? m.y - m.sink.depth : m.y, sp = (on ? m.sink.speed : m.sink.speed * 1.5) * TICK; const ny = m.cy + Math.max(-sp, Math.min(sp, target - m.cy)); m.dx = 0; m.dy = ny - m.cy; m.cy = ny; m.sinking = on && m.cy > target + 1e-3; }
   for (const m of g.movers) if (m.blink) { const B = m.blink, k = (((g.tw - B.phase) % B.period) + B.period) % B.period; m.off = k >= B.on; m.warn = !m.off && B.on - k < 0.6; m.appear = !m.off && k < 0.25 ? 1 - k / 0.25 : 0; }
-  for (const m of g.movers) { if (m.crumble || m.sink) continue; const q = moverPos(m, g.tw); m.dx = q.x - m.cx; m.dy = q.y - m.cy; m.cx = q.x; m.cy = q.y; if (m.swing) m.ang = q.a; }
+  for (const m of g.movers) { if (m.crumble || m.sink || m.bell) continue; const q = moverPos(m, g.tw); m.dx = q.x - m.cx; m.dy = q.y - m.cy; m.cx = q.x; m.cy = q.y; if (m.swing) m.ang = q.a; }
 }
 function updateJets(g) {
   for (const j of g.jets) {

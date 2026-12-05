@@ -30,6 +30,7 @@ export const SFX = {
   hitAxeBody: pcm(3, [[0, 'pcm', 'crunch', -2, 0.48]], 14),
   hitFire: pcm(2, [[0, 'pcm', 'noise', 8, 0.32]], 12),
   hitFireFm: fm(2, [[0, 'on', 62, P.SFX_THUD, 0.3, 24], [5, 'off']], 10),
+  bellShake: fm(4, [[0, 'on', 79, P.SFX_CLANG, 0.42, 0], [4, 'on', 74, P.SFX_CLANG, 0.36, 0], [10, 'on', 79, P.SFX_CLANG, 0.3, 0], [16, 'off']], 30), // 鐘が揺れて鳴る（予告）
   bossHitBody: pcm(3, [[0, 'pcm', 'crunch', -5, 0.5]], 14),
   bossHitRing: sq(2, [[0, 'on', 91, 0, 0.2, -30], [6, 'off']], 10),
   bossWeakRing: pcm(4, [[0, 'pcm', 'ring', 4, 0.5]], 30),
@@ -97,6 +98,8 @@ export const AUDIO_EVENTS = {
   fire: { by: (e) => [({ lance: 'throwLance', dagger: 'throwDagger', axe: 'throwAxe', torch: 'throwTorch' })[e.weapon], 'whoosh'], throttle: 40, origin: 'arcade' },
   burn: { sfx: ['burn'], throttle: 120, origin: 'arcade' },
   clink: { sfx: ['clink', 'clinkSq'], throttle: 60, origin: 'arcade' },
+  bellShake: { sfx: ['bellShake'], throttle: 200, origin: 'arcade' },
+  bellLand: { sfx: ['bossHitBody', 'bossWeakRing'], throttle: 200, origin: 'arcade' },
   enemyHit: { by: (e) => HIT_SFX[e.weapon] || HIT_SFX.lance, throttle: 50, origin: 'arcade' },
   enemyDie: { sfx: ['kill', 'killSq', 'killBody'], throttle: 40, origin: 'arcade' },
   bossHit: { by: (e) => (e.weak ? ['bossWeak', 'bossHitBody', 'bossWeakRing'] : e.weapon === 'axe' ? ['hitAxe', 'bossHitBody', 'bossHitRing'] : e.weapon === 'dagger' ? ['hitDagger', 'bossHitBody', 'hitDaggerSq'] : e.weapon === 'torch' ? ['hitFireFm', 'hitFire', 'bossHitRing'] : ['bossHit', 'bossHitBody', 'bossHitRing']), throttle: 60, origin: 'arcade' },

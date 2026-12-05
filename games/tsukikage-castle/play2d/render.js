@@ -615,6 +615,23 @@ export class Renderer2D {
   }
   moverArt(ctx, m) {
     const th = this.th;
+    if (m.bell) { // 落ちる鐘: 青銅の鐘。吊られている間は鎖、揺れる間は首を振り、落ちたら床に刺さって足場になる（切れた鎖が天井に残る）
+      const w = m.w, H = 1.3, top = m.y - m.cy;
+      ctx.strokeStyle = '#6a6470'; ctx.lineWidth = 0.05;
+      if (m.st === 'idle' || m.st === 'shake' || !m.st) { ctx.beginPath(); for (let y = 0; y < top + 0.3; y += 0.22) { ctx.moveTo(w / 2 - 0.05, y); ctx.lineTo(w / 2 + 0.05, y + 0.18); } ctx.stroke(); }
+      else { ctx.beginPath(); for (let y = top - 0.6; y < top + 0.3; y += 0.22) { ctx.moveTo(w / 2 - 0.05, y); ctx.lineTo(w / 2 + 0.05, y + 0.18); } ctx.stroke(); }
+      const sw = m.st === 'shake' ? Math.sin(this.time * 38) * 0.18 * (0.4 + m.t * 1.5) : m.st === 'idle' ? Math.sin(this.time * 1.3 + m.x) * 0.03 : 0;
+      ctx.save(); ctx.translate(w / 2, 0); ctx.rotate(sw);
+      ctx.fillStyle = lin(ctx, -w / 2, 0, w / 2, 0, ['#5a4a24', '#c8a050', '#8a6a30', '#3a2c14']);
+      ctx.beginPath(); ctx.moveTo(-0.22, 0); ctx.quadraticCurveTo(-0.42, -0.1, -0.46, -0.6); ctx.quadraticCurveTo(-0.5, -1.05, -w / 2, -H + 0.06); ctx.lineTo(w / 2, -H + 0.06); ctx.quadraticCurveTo(0.5, -1.05, 0.46, -0.6); ctx.quadraticCurveTo(0.42, -0.1, 0.22, 0); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(20,12,4,0.95)'; ctx.lineWidth = 0.05; ctx.stroke();
+      ctx.fillStyle = '#3a2c14'; ctx.fillRect(-w / 2, -H + 0.02, w, 0.1); ctx.fillRect(-0.4, -0.75, 0.8, 0.06);
+      ctx.fillStyle = 'rgba(255,240,190,0.45)'; ctx.fillRect(-0.3, -1.0, 0.06, 0.7);
+      if (m.st !== 'landed') { ctx.fillStyle = '#2a2010'; ctx.beginPath(); ctx.arc(Math.sin(this.time * 38) * (m.st === 'shake' ? 0.12 : 0), -H + 0.02, 0.12, 0, TAU); ctx.fill(); }
+      ctx.restore();
+      if (m.st === 'shake') { ctx.strokeStyle = `rgba(255,230,160,${0.5 + 0.5 * Math.sin(this.time * 20)})`; ctx.lineWidth = 0.04; for (const d of [-1, 1]) { ctx.beginPath(); ctx.arc(w / 2, -0.6, 0.8 + (this.time * 3 % 1) * 0.4, d > 0 ? -0.6 : Math.PI - 0.6, d > 0 ? 0.6 : Math.PI + 0.6); ctx.stroke(); } }
+      return;
+    }
     if (m.swing) { // 揺れる吊り足場: 天井の金具から 2 本の縄で吊った板。揺れても板は水平（縄が斜めになる）
       const w = m.w, L = m.swing.len, a = m.ang || 0, px = w / 2 - L * Math.sin(a), py = L * Math.cos(a);
       ctx.strokeStyle = '#8a6a44'; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.moveTo(0.2, -0.05); ctx.lineTo(px - 0.08, py); ctx.moveTo(w - 0.2, -0.05); ctx.lineTo(px + 0.08, py); ctx.stroke();
@@ -912,6 +929,7 @@ export class Renderer2D {
       else if (e.type === 'armorBreak') { this.burst(e.x, e.y, 14, ['#eef4ff', '#9fb2c8', '#5a6a80'], 8, 'shard'); this.shake = 0.2; }
       else if (e.type === 'bossDie') { for (let i = 0; i < 6; i++) setTimeout(() => this.burst(e.x + (Math.random() - 0.5) * 3, e.y + (Math.random() - 0.5) * 3, 24, ['#fff6d0', '#ff9a40', '#ff4020'], 9, 'puff'), i * 280); this.shake = 1.2; }
       else if (e.type === 'ghoulEmerge') this.burst(e.x, e.y + 0.1, 10, ['#6a5238', '#4b3a2a'], 4, 'dirt');
+      else if (e.type === 'bellLand') { this.burst(e.x, e.y + 0.1, 16, ['#a59fb0', '#6c6678', '#d8c8a0'], 5, 'dirt'); this.shake = Math.max(this.shake, 0.18); }
       else if (e.type === 'crumble') this.burst(e.x, e.y - 0.2, 16, ['#a59fb0', '#6c6678', '#d8d0c0'], 4, 'dirt');
       else if (e.type === 'crumbleShake') this.burst(e.x, e.y - 0.4, 5, ['#a59fb0', '#d8d0c0'], 2, 'dirt');
       else if (e.type === 'splash') this.burst(e.x, e.y, 14, ['#cfefff', '#7ac8ff'], 6, 'drop');

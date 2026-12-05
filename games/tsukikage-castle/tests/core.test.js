@@ -286,3 +286,16 @@ test('揺れる吊り足場: 塔の 2 か所にあり、振り子の弧で動き
   assert.ok(Math.max(...xs) - Math.min(...xs) > 2, '左右に 2u 以上揺れる');
   assert.ok(Math.abs((m.cy - m.y) - m.swing.len * (1 - Math.cos(m.ang))) < 1e-9, '端では持ち上がる（振り子の弧）');
 });
+
+test('落ちる鐘: 真下で揺れて落ち、立ち止まると当たり、床で足場として残る', () => {
+  const g = toPlay(createGame({ stage: 1, noEnemies: true }));
+  const i = g.movers.findIndex((m) => m.bell), m = g.movers[i];
+  assert.ok(i >= 0 && g.movers.filter((q) => q.bell).length === 3, '地下墓所に 3 つ');
+  const p = g.player; p.x = m.cx + m.w / 2; p.y = 3; p.vx = p.vy = 0; p.armor = true; p.inv = 0;
+  const evs = [];
+  for (let k = 0; k < 120 && m.st !== 'landed'; k++) { step(g, {}); evs.push(...g.events.map((e) => e.type)); }
+  assert.ok(evs.includes('bellShake'), '揺れの予告');
+  assert.ok(evs.includes('armorBreak') || evs.includes('death') || !p.armor, '立ち止まると当たる');
+  assert.equal(m.st, 'landed');
+  assert.ok(Math.abs(m.cy - (3 + 1.3)) < 1e-9 && !m.off, '床の上に高さ 1.3 の足場');
+});

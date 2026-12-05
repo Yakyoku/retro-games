@@ -91,6 +91,9 @@ for (const n of names) {
   result[n] = { ...state, errors: errs, at: new Date().toISOString() };
   console.log(n, JSON.stringify(result[n]));
   await page.close();
+  // 1 シーンごとに記録（途中で止まっても撮れた分は残る）
+  let prev0 = {}; try { prev0 = JSON.parse(readFileSync(join(outDir, 'shots.json'), 'utf8')); } catch {}
+  writeFileSync(join(outDir, 'shots.json'), JSON.stringify({ ...prev0, [n]: result[n] }, null, 2));
 }
 await browser.close();
 const file = join(outDir, 'shots.json');

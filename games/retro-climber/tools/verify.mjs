@@ -1,0 +1,28 @@
+// 鉄骨レスキュー — まとめて点検（リポジトリのルートで実行）: 静的点検 → ビルド → 撮影（全シーン）→ 音の測定 → 足滑りの測定 → テスト。
+// どれかで例外・失敗があれば終了コード 1。自走の毎回の確認と、公開前の最終確認に使う。
+//   node games/retro-climber/tools/verify.mjs [--quick]   （--quick は撮影を主要 5 シーンに絞る）
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+const game = join(dirname(fileURLToPath(import.meta.url)), '..'), root = join(game, '..', '..');
+const quick = process.argv.includes('--quick');
+const run = (label, cmd, args, opts = {}) => {
+  const t = Date.now(); process.stdout.write(`▶ ${label} … `);
+  try { execFileSync(cmd, args, { stdio: 'pipe', timeout: 2400000,   // 全シーンの撮影は 15 分ほどかかる（SwiftShader） ...opts }); console.log(`OK（${((Date.now() - t) / 1000).toFixed(0)} 秒）`); return true; }
+  catch (e) { console.log('失敗'); console.log(String(e.stdout || '').slice(-2000), String(e.stderr || '').slice(-2000)); return false; }
+};
+const node = process.execPath;
+let ok = true;
+ok = run('静的点検', node, [join(game, 'tools/check.js')]) && ok;
+ok = run('ビルド', node, [join(root, 'tools/build-game.js')], { cwd: root, env: { ...process.env, GAME: 'retro-climber', VARIANT: 'all' } }) && ok;
+const scenes = quick ? ['title', 'stage1', 'stage2', 'stage3', 'stage4'] : [];
+ok = run(`撮影（${quick ? scenes.join(' ') : '全シーン'}）`, node, [join(game, 'tools/shoot.mjs'), ...scenes], { cwd: root }) && ok;
+ok = run('音の測定', node, [join(game, 'tools/sound-levels.mjs')], { cwd: root }) && ok;
+ok = run('足滑りの測定', node, [join(game, 'tools/walk-check.mjs')], { cwd: root }) && ok;
+ok = run('テスト', node, ['--test', ...['core', 'save-input', 'audio', 'shots'].map((n) => join(game, 'tests', `${n}.test.js`))], { cwd: game }) && ok;
+const shots = JSON.parse(readFileSync(join(game, 'progress/shots/shots.json'), 'utf8'));
+const bad = Object.entries(shots).filter(([, v]) => (v.errors && v.errors.length) || v.overlay);
+if (bad.length) { ok = false; console.log('撮影で例外:', bad.map(([k, v]) => `${k}: ${(v.errors || []).join(' / ')}`).join('\n')); }
+console.log(ok ? '\n✔ すべて OK' : '\n✘ 失敗あり');
+process.exit(ok ? 0 : 1);

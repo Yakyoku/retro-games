@@ -126,12 +126,13 @@ function spikeRing(n, r, len, w, mat, axis = 'z') {
 }
 // 被弾の光（白い殻）。不透明度で 0〜1 を表す（以前は出る／出ないの 2 値だった）
 function flashShell(r) {
-  const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, uniforms: { uO: { value: 0 } },
+  const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, uniforms: { uO: { value: 0 }, uD: { value: 0 } },
     vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vN = normalize(normalMatrix*normal); vec4 mv = modelViewMatrix*vec4(position,1.); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }',
-    fragmentShader: 'uniform float uO; varying vec3 vN; varying vec3 vV; void main(){ float f = pow(1.0 - abs(dot(vN, vV)), 2.2); float a = (f * 1.3 + 0.12) * uO; gl_FragColor = vec4(vec3(1.0, 0.97, 0.92) * a, a); }' });
+    fragmentShader: 'uniform float uO; uniform float uD; varying vec3 vN; varying vec3 vV; void main(){ float f = pow(1.0 - abs(dot(vN, vV)), 2.2); float a = (f * 1.6 + 0.2) * uO; vec3 c = mix(vec3(1.0, 0.97, 0.92), vec3(1.0, 0.42, 0.18), uD); gl_FragColor = vec4(c * a, a); }' });
+  // 手触り: 光を強め（ふち 1.3→1.6・面 0.12→0.2）、体力が減るほど白→橙赤に（uD = 減った割合）
   const m = mesh(geo('flash', () => new THREE.SphereGeometry(1, 24, 16)), mat);
   m.scale.setScalar(r); m.visible = false;
-  m.userData.set = (h) => { m.visible = h > 0.02; mat.uniforms.uO.value = h; };
+  m.userData.set = (h, d = 0) => { m.visible = h > 0.02; mat.uniforms.uO.value = h; mat.uniforms.uD.value = d; };
   return m;
 }
 // ---- 線と光の道具 ----

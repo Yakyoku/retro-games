@@ -35,7 +35,7 @@ export function createDomUI(root, app, opts = {}) {
   root.innerHTML = `
     <div class="dim"></div>
     <div class="hud left"></div><div class="hud right"></div><div class="hud top"></div>
-    <div class="banner" style="opacity:0"><div class="t"></div><div class="s"></div></div>
+    <div class="banner" style="opacity:0"><div class="t"></div><div class="s"></div><div class="n"></div></div>
     <div class="say" style="opacity:0"></div>
     <div class="menu"></div>
     <div class="fade"></div>
@@ -170,7 +170,7 @@ export function createDomUI(root, app, opts = {}) {
   function bannerUpdate() {
     const f = app.flash;
     if (!f || app.screen !== 'play') { banner.style.opacity = 0; return; }
-    if (shown._bt !== f.text) { shown._bt = f.text; banner.querySelector('.t').textContent = f.text; banner.querySelector('.s').textContent = f.sub || ''; }
+    if (shown._bt !== f.text) { shown._bt = f.text; banner.querySelector('.t').textContent = f.text; banner.querySelector('.s').textContent = f.sub || ''; banner.querySelector('.n').innerHTML = f.note ? rubyHtml(f.note, esc) : ''; }
     // 入り: 0.3 秒で広がりながら現れる（ease-out）、出: 0.35 秒で上へ抜ける
     const tin = Math.min(1, f.t / 18), tout = Math.max(0, Math.min(1, (f.ticks - f.t) / 21));
     const ein = 1 - (1 - tin) ** 3, eout = tout * tout * (3 - 2 * tout);

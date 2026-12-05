@@ -102,5 +102,6 @@ games/retro-climber/
 - 進捗ページ: `progress.html`（データは `progress/progress.json`、採点に使った画面は `progress/shots/`）。公開後は https://tekkotsu-rescue-yk.netlify.app/progress.html
 - 観点 10 個（遊びの核・面の構成・キャラクター・アニメーション・美術・音・操作・画面の流れ・VR・安定性）を各 10 点で厳しめに採点。耳・Quest 3 実機・子どもの感想は「週末の実機確認」
 - 撮影: `node games/retro-climber/tools/shoot.mjs [シーン]`（headless Chromium で操作して撮る。サーバーは立てない）
-- 自走: 定期実行 2 本（日本時間 毎時 7 分 `trig_011aVz2zbk8WvsWwqGeutUS4`・毎時 37 分 `trig_01F9JbYWgk4eroM7K1bgnuZu`、このセッションへ）。手順は `progress/AUTOPILOT.md`。全観点 10 点で両方を止める
+- 自走: セッション内の 5 分ごとの起床（CronCreate job 424ded9e。定期実行の最短は 1 時間で 5 分は拒否されたため）＋予備の定期実行 毎時 7 分 `trig_011aVz2zbk8WvsWwqGeutUS4`。
+  毎時 37 分 `trig_01F9JbYWgk4eroM7K1bgnuZu` は二重起床を避けるため停止（2026-12-05 18:29）。1 つ終えても非実機の作業が残れば続けて次へ。手順は `progress/AUTOPILOT.md`。全観点 10 点で全部止める
 - 公開: 1 日 1 回、日本時間 17 時台だけ（Netlify の使用量を抑える）。ほかの時間は GitHub への push まで

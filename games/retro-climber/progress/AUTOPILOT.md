@@ -1,6 +1,7 @@
-# 30 分ごとの自走の手順（鉄骨レスキュー）
+# 自走の手順（鉄骨レスキュー）
 
-この作品は Claude（Claude Code のクラウドセッション）で制作しました。定期実行（30 分ずらした毎時 2 本）が起こすたびに、この手順を 1 回だけ行う。
+この作品は Claude（Claude Code のクラウドセッション）で制作しました。起床（セッション内の 5 分ごとの起床 job 424ded9e と、予備の定期実行 毎時 7 分）のたびに、まず前の回の作業が続いていればそれを仕上げ、この手順を行う。
+10 点未満の観点が残り、実機確認や持ち主の手が要らない作業があれば、**ターンを終えずに次の改善へ続ける**（公開は 17 時台に 1 日 1 回のまま）。
 
 ## 毎回の手順
 1. `git pull --rebase origin claude/determined-archimedes-626izy`（リポジトリのルート）。`games/retro-climber/` の外は変更しない
@@ -18,4 +19,4 @@
    Netlify コネクタの deploy-site（siteId 155c607d-bc38-4f77-bf08-0ef548b0ae26）が返すコマンドをリポジトリのルートで実行し、
    公開版の `/progress.html` と `/` を確かめ、`deploys` に日時を追記して push。終わったら `.netlify/` を消す。
    Netlify が使えない（要認証など）ときは公開せず、`history` にその旨を書く。17 時台以外は GitHub への push まで
-7. **全観点が 10 点になったら**、定期実行 2 本（CLAUDE.md の「自走」に ID）を delete_trigger で止め、`history` に記録する
+7. **全観点が 10 点になったら**、5 分ごとの起床（CronDelete 424ded9e）と定期実行（CLAUDE.md の「自走」に ID）を止め、`history` に記録する

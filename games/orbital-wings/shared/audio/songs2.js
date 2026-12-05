@@ -442,9 +442,10 @@ song({
       { bars: ['Fm', 'C'], crash: true, bass: 'r16', dr: ['roll', 'roll2'], riser: true, layers: false },
       { bars: ch.slice(0, 8), crash: true, lead: m.slice(0, 8), ctr: w(0, 8), arp: 'wide16', bass: 'mech', dr: 'blast', fill: 'fillA' },
       { bars: ch.slice(8, 16), crash: true, lead: m.slice(8, 16), ctr: w(8, 16), arp: 'up16', bass: 'r16', dr: 'drive', fill: 'fillC' },
-      { bars: ch.slice(0, 8), k: 2, crash: true, lead: m.slice(0, 8), ctr: w(0, 8), leadPatch: 'ssaw', arp: 'wide16', bass: 'mech', dr: 'mech', fill: 'fillB' },
+      // 転調した 3 番目の節は手書きの対旋律（合唱が旋律と反対へ動き、最後は旋律と声部を入れ替える）
+      { bars: ch.slice(0, 8), k: 2, crash: true, lead: m.slice(0, 8), ctr: ['c2 a-4 f4', 'f2 a-2', 'd-2 f2', 'g2 e2', 'f2 a-2', 'a-2 f2', 'e-2 g2', 'g2 e2'], leadPatch: 'ssaw', arp: 'wide16', bass: 'mech', dr: 'mech', fill: 'fillB' },
       // 戻り（新規）: 金管の下降で F マイナーへ帰る
-      { bars: ['Db', 'Eb', 'C', 'C'], crash: true, lead: ['a-4. f a-4 >d-4<', 'b-4. g b-4 >e-4<', '>e2 c4< g4', '>c2.< r4'], arp: 'stab', arpPatch: 'stab', bass: 'gallop', dr: ['gallop', 'gallop', 'march', 'roll2'], riser: true },
+      { bars: ['Db', 'Eb', 'C', 'C'], crash: true, lead: ['a-4. f a-4 >d-4<', 'b-4. g b-4 >e-4<', '>e2 c4< g4', '>c2.< r4'], ctr: ['f2 a-2', 'g2 b-2', 'g2 e2', 'e2 c2'], arp: 'stab', arpPatch: 'stab', bass: 'gallop', dr: ['gallop', 'gallop', 'march', 'roll2'], riser: true },
     ],
   });
 }

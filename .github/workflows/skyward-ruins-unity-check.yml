@@ -37,7 +37,8 @@ jobs:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
         run: |
           docker run --rm -e UNITY_LICENSE -e HOME=/root \
+            -e UNITY_PATH=/opt/unity/Editor/Unity \
             -v "$GITHUB_WORKSPACE:/work" -w /work \
             unityci/editor:ubuntu-6000.0.64f1-webgl-3.2.2 \
-            bash games/skyward-ruins/ci/unity-build.sh
+            xvfb-run -a bash games/skyward-ruins/ci/unity-build.sh
           test -s games/skyward-ruins/unity/SkywardRuins/Builds/WebGL/index.html

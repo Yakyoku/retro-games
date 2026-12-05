@@ -19,3 +19,14 @@ test('VR（Quest 3 想定）の 1 フレームの負荷が上限以内: 描画 2
   assert.equal(Object.keys(stages).length, 4);
   for (const [k, v] of Object.entries(stages)) { assert.ok(v.calls <= 220, `${k}: 描画 ${v.calls}`); assert.ok(v.tris <= 200000, `${k}: 三角形 ${v.tris}`); }
 });
+
+test('撮影の見た目の指紋: 同じ場面の撮り直しは小さな差、絵が壊れた（真っ黒）・別の場面は大きな差として検出できる', () => {
+  const shots = JSON.parse(readFileSync(new URL('../progress/shots/shots.json', import.meta.url), 'utf8'));
+  const d = (a, b) => Math.round(a.filter((v, i) => Math.abs(v - b[i]) >= 40).length / a.length * 100);
+  const t = shots.title.sig, s1 = shots.stage1.sig;
+  assert.ok(t && t.length === 576 && s1 && s1.length === 576, '指紋がある');
+  assert.ok(d(t, t.map(() => 0)) > 25, `真っ黒との差 ${d(t, t.map(() => 0))}%`);
+  assert.ok(d(t, s1) > 25, `タイトルと第1面の差 ${d(t, s1)}%`);
+  assert.equal(shots.stage1.diffFromPrev, 0, '撮り直しで差 0%');
+  for (const [k, v] of Object.entries(shots)) if (v.diffFromPrev != null) assert.equal(v.bigChange, v.diffFromPrev > 25, k);
+});

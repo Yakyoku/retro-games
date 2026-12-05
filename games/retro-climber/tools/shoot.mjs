@@ -118,10 +118,18 @@ for (const n of names) {
     s.crop.x = Math.max(0, Math.min(1 - s.crop.w, c[0] - s.crop.w / 2)); s.crop.y = Math.max(0, Math.min(1 - s.crop.h, c[1] - s.crop.h * 0.55));
   }
   const clip = s.crop ? { x: vp.width * s.crop.x, y: vp.height * s.crop.y, width: vp.width * s.crop.w, height: vp.height * s.crop.h } : undefined;
-  await page.screenshot({ path: join(outDir, `${n}.jpg`), type: 'jpeg', quality: 78, clip, timeout: 120000 });
+  const buf = await page.screenshot({ path: join(outDir, `${n}.jpg`), type: 'jpeg', quality: 78, clip, timeout: 120000 });
+  // 見た目の指紋: 32×18 の明るさ（0〜255）。前回の撮影と比べ、大きく変わったシーンを知らせる（絵が壊れたら気づく）
+  const sig = await page.evaluate(async (b64) => { const img = new Image(); img.src = 'data:image/jpeg;base64,' + b64; await img.decode();
+    const c = document.createElement('canvas'); c.width = 32; c.height = 18; const g = c.getContext('2d'); g.drawImage(img, 0, 0, 32, 18);
+    const d = g.getImageData(0, 0, 32, 18).data, out = []; for (let i = 0; i < d.length; i += 4) out.push(Math.round(d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114)); return out; }, buf.toString('base64'));
   const state = await page.evaluate(() => { const G = window.__game, r = G.run; return { screen: G.screen, ...(r ? { stage: r.g.stage.id, phase: r.g.phase, score: r.g.score } : {}), overlay: (window.__errors || []).length }; });
-  result[n] = { ...state, errors: errs, at: new Date().toISOString() };
-  console.log(n, JSON.stringify(result[n]));
+  let prevSig = null; try { prevSig = JSON.parse(readFileSync(join(outDir, 'shots.json'), 'utf8'))[n]?.sig || null; } catch {}
+  // 前回との差: 明るさが 40 以上ちがう点の割合（%）。25% を超えたら「大きく変わった」
+  const diff = prevSig && prevSig.length === sig.length ? Math.round(sig.filter((v, i) => Math.abs(v - prevSig[i]) >= 40).length / sig.length * 100) : null;
+  result[n] = { ...state, errors: errs, at: new Date().toISOString(), sig, diffFromPrev: diff, bigChange: diff != null && diff > 25 };
+  if (diff != null && diff > 25) console.log(`  ⚠ ${n}: 前回の撮影から ${diff}% 変わった（意図した変更か確認）`);
+  console.log(n, JSON.stringify({ ...result[n], sig: undefined }));
   await page.close();
   // 1 シーンごとに記録（途中で止まっても撮れた分は残る）
   let prev0 = {}; try { prev0 = JSON.parse(readFileSync(join(outDir, 'shots.json'), 'utf8')); } catch {}

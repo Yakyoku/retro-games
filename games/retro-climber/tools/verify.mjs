@@ -24,5 +24,7 @@ ok = run('テスト', node, ['--test', ...['core', 'save-input', 'audio', 'shots
 const shots = JSON.parse(readFileSync(join(game, 'progress/shots/shots.json'), 'utf8'));
 const bad = Object.entries(shots).filter(([, v]) => (v.errors && v.errors.length) || v.overlay);
 if (bad.length) { ok = false; console.log('撮影で例外:', bad.map(([k, v]) => `${k}: ${(v.errors || []).join(' / ')}`).join('\n')); }
+const changed = Object.entries(shots).filter(([, v]) => v.bigChange);
+if (changed.length) console.log('⚠ 前回から大きく変わったシーン（意図した変更か画像で確認）:', changed.map(([k, v]) => `${k} ${v.diffFromPrev}%`).join('、'));
 console.log(ok ? '\n✔ すべて OK' : '\n✘ 失敗あり');
 process.exit(ok ? 0 : 1);

@@ -76,6 +76,7 @@ const SCENES = {
       G.world.capture(g); G.world.capture(g); for (let i = 0; i < 4; i++) G.world.update(g, 1, 1 / 60, 30 + i * 0.013);
       G.renderer.render(G.world.root.parent.parent || G.world.root.parent, G.cam); });
     await p.waitForTimeout(300); } },
+  guide: { q: '?start=4&debug', w: 1920, h: 1080, dpr: 2, crop: { hero: true, w: 0.3, h: 0.3 }, run: async (p) => { await waitPlay(p, 90000); await p.evaluate(() => { const g = window.__game.run.g; g.player.invT = 0; g.bots.forEach((b) => (b.alive = false)); if (g.boss) g.boss.timer = 1e9; }); await p.waitForTimeout(2500); } },
   pause: { q: '?start=1', run: async (p) => { await waitPlay(p); await p.keyboard.press('Escape'); await p.waitForTimeout(1500); } },
 };
 const names = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(SCENES);

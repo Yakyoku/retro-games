@@ -344,6 +344,32 @@ export class World {
     });
   }
 
+  // 最終面: 次の装置への道しるべ。同じ段なら装置の方へ、違う段なら上へ行けるいちばん近いはしごの方へ、主人公の前に黄色の矢印
+  deviceGuide(g, hx, hy, t) {
+    if (!this.guide) {
+      const sh = new THREE.Shape(); sh.moveTo(0.28, 0); sh.lineTo(-0.1, 0.22); sh.lineTo(-0.1, 0.09); sh.lineTo(-0.3, 0.09); sh.lineTo(-0.3, -0.09); sh.lineTo(-0.1, -0.09); sh.lineTo(-0.1, -0.22); sh.closePath();
+      this.guide = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color: 0xffd34a, transparent: true, opacity: 0.85, depthTest: false, toneMapped: false }));
+      this.guide.renderOrder = 25; this.root.add(this.guide);
+    }
+    const a = this.guide, p = g.player;
+    a.visible = false;
+    if (!g.devices.length || g.stage.tutorial || this.firstPerson || g.phase !== 'play' || p.state === 'climb') return;
+    const d = g.devices.find((q) => q.order === g.nextDevice); if (!d) return;
+    let tx = null, up = false;
+    if (p.state === 'ground' && d.plat === p.plat) tx = d.x;
+    else if (p.state === 'ground') {
+      // 装置が上の段にあるとき: 今の段から上へ行ける（壊れていない）はしごのうち近いもの
+      const ls = g.stage.ladders.filter((l) => !l.broken && l.lo === p.plat);
+      if (d.y > p.y + 0.5 && ls.length) { tx = ls.reduce((m, l) => (Math.abs(l.x - p.x) < Math.abs(m.x - p.x) ? l : m)).x; up = true; }
+    }
+    if (tx == null || Math.abs(tx - p.x) < 0.35) {
+      if (tx != null && up) { a.visible = true; a.position.set(hx, hy + 1.35 + Math.sin(t * 5) * 0.06, 0.8); a.rotation.set(0, 0, Math.PI / 2); }   // はしごの前: 上向き
+      return;
+    }
+    const dir = Math.sign(tx - p.x);
+    a.visible = true; a.rotation.set(0, 0, dir > 0 ? 0 : Math.PI);
+    a.position.set(hx + dir * (0.75 + Math.sin(t * 6) * 0.08), hy + 0.55, 0.8);
+  }
   // 跳んでいる主人公の真下の足場に丸い影（どこに降りるか読める。高いほど小さく薄く）
   heroShadow(g, hx, hy) {
     if (!this.hShadow) {
@@ -553,6 +579,7 @@ export class World {
     }
     this.landMarks(g, t);
     this.heroShadow(g, hx, hy);
+    this.deviceGuide(g, hx, hy, t);
     for (const c of g.crates) {
       const e = this.entity(c.id, makeCrate);
       const [x, y] = this.lerp(c.id, alpha, c.x, c.y);

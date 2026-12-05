@@ -172,5 +172,14 @@
     "overlay": 0,
     "errors": [],
     "at": "2026-12-05T04:11:27.576Z"
+  },
+  "guide": {
+    "screen": "play",
+    "stage": "summit",
+    "phase": "play",
+    "score": 0,
+    "overlay": 0,
+    "errors": [],
+    "at": "2026-12-05T04:39:52.782Z"
   }
 }

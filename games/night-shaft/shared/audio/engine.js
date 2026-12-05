@@ -9,6 +9,7 @@ import { SR } from './synth2.js';
 import { applyLevel } from './levels.js';
 
 export const DEFAULT_VOLUME = { master: 0.8, bgm: 0.7, sfx: 0.85, ui: 0.6, muteMaster: false, muteBgm: false, muteSfx: false, muteUi: false };
+const URGENT_RATE = Math.pow(2, 1 / 12); // 脱出モードの曲（半音上・約 6% 速い）
 const FIRST_SFX = ['shot', 'eshot', 'hit', 'windup', 'step0', 'step1', 'step2', 'step3', 'uiMove', 'uiOk', 'jump', 'land'];
 
 export class AudioEngine {
@@ -119,7 +120,9 @@ export class AudioEngine {
       return { src, g };
     };
     const main = start(m.main, 1);
+    if (this.urgent && m.loop) main.src.playbackRate.value = URGENT_RATE;
     const hot = m.hot ? start(m.hot, this.intensity) : null;
+    if (hot && this.urgent && m.loop) hot.src.playbackRate.value = URGENT_RATE;
     this.bgm = { name, main, hot, startedAt: when - offset, loopLen };
     this.log('bgm:' + name);
   }
@@ -134,9 +137,18 @@ export class AudioEngine {
   resumeBgm() { if (this.paused) { const { name, pos } = this.paused; this.paused = null; this.playBgm(name, { offset: pos }); } if (this.amb) this.amb.g.gain.setTargetAtTime(0.3, this.ctx.currentTime, 0.2); }
   clearPaused() { this.paused = null; }
   // 緊張の層（0..1）。急に変わらないよう 0.8 秒かけて追従
+  // 脱出モード（全書類を回収した後）: 曲を半音上げて速め、緊張の層を常に半分以上鳴らす
+  setUrgent(on) {
+    on = !!on; if (this.urgent === on) return; this.urgent = on;
+    if (this.ctx && this.bgm) { const t = this.ctx.currentTime; for (const x of [this.bgm.main, this.bgm.hot]) if (x && x.src.loop) x.src.playbackRate.setTargetAtTime(on ? URGENT_RATE : 1, t, 0.25); }
+    this.setIntensity(this.intensity);
+    this.log('urgent:' + on);
+  }
   setIntensity(v) {
+    v = Math.max(v, this.urgent ? 0.5 : 0);
     this.intensity = Math.max(0, Math.min(1, v));
-    if (this.bgm && this.bgm.hot) this.bgm.hot.g.gain.setTargetAtTime(this.intensity * 0.9, this.ctx.currentTime, 0.8);
+    // ジングルで下げている最中なら、戻り終わってから変える（下げる予定を上書きしない）
+    if (this.bgm && this.bgm.hot) this.bgm.hot.g.gain.setTargetAtTime(this.intensity * 0.9, Math.max(this.ctx.currentTime, this.duckEnd || 0), 0.8);
   }
 
   playJingle(name, { stopBgm = true, duck = false } = {}) {
@@ -150,6 +162,7 @@ export class AudioEngine {
     const t = this.ctx.currentTime; src.start(t + 0.01);
     this.jingle = src;
     if (duck && this.bgm) for (const s of [this.bgm.main, this.bgm.hot]) if (s) { const gg = s.g.gain; const v = gg.value; gg.cancelScheduledValues(t); gg.setValueAtTime(v, t); gg.linearRampToValueAtTime(v * 0.3, t + 0.05); gg.setValueAtTime(v * 0.3, t + 1.4); gg.linearRampToValueAtTime(v, t + 2.2); }
+    if (duck) this.duckEnd = t + 2.25;
     this.log('jingle:' + name);
     return m.length;
   }
@@ -202,7 +215,7 @@ export class AudioEngine {
       this.hum = null;
     }
   }
-  stopAll() { this.stopBgm(0.03); this.stopJingle(); this.setHum(false); for (const l of Object.values(this.voices)) for (const s of l) { try { s.stop(); } catch { /* */ } } this.voices = {}; }
+  stopAll() { this.urgent = false; this.stopBgm(0.03); this.stopJingle(); this.setHum(false); for (const l of Object.values(this.voices)) for (const s of l) { try { s.stop(); } catch { /* */ } } this.voices = {}; }
   suspend() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend(); }
   resume() { if (this.ctx && this.ctx.state !== 'running') this.ctx.resume(); }
   log(s) { this.playLog.push([this.ctx ? +this.ctx.currentTime.toFixed(3) : 0, s]); if (this.playLog.length > 200) this.playLog.shift(); }
@@ -244,14 +257,14 @@ export function playGameEvents(audio, game, events, { panOf = () => 0 } = {}) {
       case 'doorWarn': audio.sfx('doorWarn', { max: 2, pan: (() => { const d = game.doors.find((q) => q.id === ev.door); return d ? panOf(d.x) : 0; })() }); break;
       case 'spawn': audio.sfx('doorOpen', { max: 2 }); break;
       case 'doorEnter': audio.sfx('doorEnter', { max: 1 }); break;
-      case 'doc': audio.sfx('docGrab', { max: 1 }); audio.playJingle('doc', { stopBgm: false, duck: true }); break;
+      case 'doc': audio.sfx('docGrab', { max: 1 }); audio.playJingle('doc', { stopBgm: false, duck: true }); if (ev.got >= ev.total) audio.setUrgent(true); break;
       case 'bulletCover': audio.sfx('bulletCover', { pan, max: 2 }); break;
       case 'needDocs': audio.sfx('needDocs', { max: 1 }); break;
       case 'dodge': audio.sfx('dodge', { max: 1 }); break;
       case 'miss': audio.setHum(false); audio.playJingle('miss'); if (ev.cause === 'crush') audio.sfx('crush'); break;
       case 'respawn': audio.playBgm('stage'); break;
-      case 'clear': audio.setHum(false); audio.setIntensity(0); audio.playJingle('clear'); break;
-      case 'gameover': audio.setHum(false); audio.setIntensity(0); audio.playJingle('gameover'); break;
+      case 'clear': audio.setUrgent(false); audio.setHum(false); audio.setIntensity(0); audio.playJingle('clear'); break;
+      case 'gameover': audio.setUrgent(false); audio.setHum(false); audio.setIntensity(0); audio.playJingle('gameover'); break;
       default: break;
     }
   }

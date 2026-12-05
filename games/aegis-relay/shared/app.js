@@ -9,6 +9,7 @@ import { AREAS } from './rules.js';
 
 // あそびかた。{漢字|よみ} はふりがな（HTML では ruby、VR のキャンバスでは漢字だけ）。1 文は短く
 export const HOWTO = [
+  { h: 'おはなし', lines: ['{空|そら}に うかぶ{大陸|たいりく}から、ひかりが{消|き}えた。', '8 つの「エリアコア」が、{星|ほし}の ひかりを{閉|と}じこめている。', 'きみは{小|ちい}さな{船|ふね}「イージス」の パイロット。', 'なかまの ARC と{力|ちから}を{合|あ}わせて、ひかりを とりもどそう！'] },
   { h: 'あそびかた', lines: ['{動|うご}いて、{前|まえ}へ{撃|う}とう。', '{空|そら}の{敵|てき}と、{地面|じめん}の{標的|ひょうてき}をこわして{進|すす}む。', 'エリアの{最後|さいご}の「エリアコア」をこわすと、{次|つぎ}のエリアへ。', 'むずかしいときは、タイトルで「やさしい」をえらぼう。'] },
   { h: 'なかまの ARC（アーク）', lines: ['{金色|きんいろ}の{格納庫|かくのうこ}をこわすと、なかまの「ARC」が{出|で}てくる。', 'ARC にさわると{合体|がったい}！ {弾|たま}が 3 {列|れつ}になって{強|つよ}くなる。', 'やられると{合体|がったい}はとける。もういちど{助|たす}けよう。', '「やさしい」では、{合体中|がったいちゅう}に{当|あ}たっても ARC が 1 {回|かい}まもってくれる。'] },
   { h: 'ボーナス', lines: ['ジェミニ: {左右|さゆう}から{来|く}る 2 {機|き}を、くっつく{前|まえ}に{両方|りょうほう}こわすと 5000 {点|てん}。', 'ラティス: ならんだ 8 {枚|まい}のパネルを、つづけてこわすと 10000 {点|てん}。', 'シジル: {地面|じめん}のどこかに、かくれた{印|しるし}がある。かすかに{光|ひか}る{場所|ばしょ}を{撃|う}とう。'] },
@@ -17,6 +18,17 @@ export const HOWTO = [
     [['gunner', 'ガンナー', 'ねらって{撃|う}ってくる。{早|はや}めにたおそう。'], ['spinner', 'スピナー', 'くるくる{回|まわ}って、{弾|たま}をまく。'], ['diver', 'ダイバー', '{赤|あか}くおこったら、とっしんしてくる！'], ['lancer', 'ランサー', '{大|おお}きくてかたい。5 {回|かい}あてよう。'], ['twinM', 'ジェミニ', 'ふたごがくっつくと、{大|おお}きなひとつ{目|め}に。']],
   ].map((cast, i) => ({ h: `なかまと てき ${i + 1}`, cast, lines: cast.map(([, n, t]) => `${n}: ${t}`) })),
   { h: 'そうさ', lines: ['{移動|いどう}: やじるしキー / WASD・{左|ひだり}スティック・マウス（{船|ふね}がついてくる）', '{射撃|しゃげき}: Space / Z・A ボタン・マウスの{左|ひだり}ボタン（おしつづけて{連射|れんしゃ}）', 'ポーズ: Esc・Start・{右|みぎ}クリック　タッチ: {左|ひだり}でうごく、{右下|みぎした}で{撃|う}つ'] },
+];
+// エリアごとの ひとこと（エリアの始まりに、名前の下へ出す）
+export const STORY = [
+  '{灰|はい}に うもれた{浅瀬|あさせ}。さいしょの ひかりを とりもどそう。',
+  '{氷|こおり}の{島|しま}じま。こおった ひかりを とかしに{行|い}こう。',
+  '{火|ひ}の{階段|かいだん}。あつさに{負|ま}けず、{前|まえ}へ{進|すす}め。',
+  'こわれた{歯車|はぐるま}の{墓場|はかば}。{動|うご}きだす{前|まえ}に{通|とお}りぬけよう。',
+  '{苔|こけ}の{丸天井|まるてんじょう}。しずかな{森|もり}に ひかりを。',
+  '{黄金|おうごん}の{広間|ひろま}。まぶしさに だまされるな。',
+  '{黒|くろ}い{砦|とりで}。あと{少|すこ}しで {空|そら}の てっぺんだ。',
+  '{天|てん}の{玉座|ぎょくざ}。さいごの ひかりを とりもどそう！',
 ];
 // ゲームオーバーのとき ARC が出す「つぎは ここを ためそう」のひとこと（結果から 1 つだけ選ぶ）
 export function tipFor(r) {
@@ -36,7 +48,7 @@ export function createApp({ input, audio, variant, hooks = {} }) {
   const app = {
     variant, screen: 'title', menu: null, game: null, howtoPage: 0, result: null, debug: DEBUG,
     flash: null, // 画面中央の短い文字（エリア名など）
-    banner(text, sub, ticks = 120) { app.flash = { text, sub, t: 0, ticks }; },
+    banner(text, sub, ticks = 120, note = '') { app.flash = { text, sub, t: 0, ticks, note }; },
     speech: null, // ARC のせりふ（ふきだし）。at: 'partner' = ARC のそば / 'player' = 自機のそば
     say(text, at = 'player', ticks = 110) { app.speech = { text, at, t: 0, ticks }; },
   };
@@ -202,14 +214,14 @@ export function createApp({ input, audio, variant, hooks = {} }) {
             else if (e.t === 'die') hitstop = Math.max(hitstop, 0.09);
             else if (e.t === 'twinBreak' || e.t === 'chainBonus' || e.t === 'sigil') hitstop = Math.max(hitstop, 0.06);
           }
-          if (e.t === 'areaStart') app.banner(`AREA ${e.area + 1}${g.loop ? '  —  LOOP ' + (g.loop + 1) : ''}`, `${AREAS[e.area].name}　${AREAS[e.area].jp}`, 150);
+          if (e.t === 'areaStart') app.banner(`AREA ${e.area + 1}${g.loop ? '  —  LOOP ' + (g.loop + 1) : ''}`, `${AREAS[e.area].name}　${AREAS[e.area].jp}`, g.loop ? 150 : 230, g.loop ? '' : STORY[e.area] || '');
           if (e.t === 'loop') app.banner(`LOOP ${e.loop + 1}`, '周回達成 — 敵が速くなる', 150);
           if (e.t === 'guard') { app.banner('ARC が まもった！', 'もういちど ARC を たすけよう', 110); app.say('あぶない！ まもるよ！', 'player', 100); }
           if (e.t === 'partnerFree') app.say('たすけてくれて ありがとう！', 'partner', 120);
           if (e.t === 'dock') app.say('いっしょに いこう！', 'player', 110);
           if (e.t === 'partnerLost') app.say('またね…', 'partner', 80);
           if (e.t === 'coreMiss') app.banner('CORE MISSED', '大陸の手前から再接近', 120);
-          if (e.t === 'areaClear') app.banner('AREA CLEAR', g.deathsThisArea === 0 ? 'NO MISS BONUS' : '', 150);
+          if (e.t === 'areaClear') app.banner('AREA CLEAR', g.deathsThisArea === 0 ? 'NO MISS BONUS' : '', 150, `ひかりが もどった！（${g.area + 1} / ${AREAS.length}）`);
         }
         hooks.events?.(evs, g);
       } else routeSound(audio, evs, g);

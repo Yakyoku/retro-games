@@ -1,7 +1,7 @@
 // 3D 坑道モード（通常 3D ＋ Meta Quest 3 の WebXR 没入型 VR）。ゲーム進行と世界は共通で、視点・入力・UI を切り替える。
 import * as THREE from 'three';
 import { createGame3D, createTutorial3D, step3d, nextStage3D, TUTORIAL_STEPS_3D, isSolidAt, circleFree, tryStep } from '../../shared/game3d.js';
-import { createWorld3D } from '../../shared/render3d.js';
+import { createWorld3D, textSprite } from '../../shared/render3d.js';
 import { drawMinimap } from '../../shared/minimap.js';
 import { createVRMenu, createWristPanel } from '../../shared/vrui.js';
 import { createInput } from '../../shared/input.js';
@@ -47,6 +47,7 @@ resize();
 
 let hitStop = 0; // 破裂・複数撃破の瞬間の一瞬の静止（秒）
 let stepT = 0; // 敵の足音の間隔
+let seatHintShown = false, lastScoreVR = 0; const handPops = []; // VR の座位の案内・手元の得点表示
 let mode = 'menu';      // 'menu' | 'play' | 'paused'
 let g = null, run = null;
 let acc = 0, simT = 0;
@@ -220,6 +221,8 @@ async function beginStage() {
   placeAtStart();
   updateHud(true);
   audio.music.stop(); audio.amb.start(g.map.theme);
+  // 座って遊んでいそうなのに目の高さ合わせがオフなら、1 回だけ案内する
+  if (inXR() && !S.vrSeated && camera.position.y < 1.3 && !seatHintShown) { seatHintShown = true; setTimeout(() => banner('座って遊ぶときは', '一時停止（B/Y）→ 設定 →「座って遊ぶ」で目の高さを合わせられます'), 3200); }
   if (!g.tut) { g.holdStart = true; banner(`STAGE ${g.stageIndex + 1}　${g.map.name}`, g.map.goal); await audio.jingle('start'); g.holdStart = false; }
   audio.music.start(g.tut ? 'tutorial' : 'stage-' + g.map.theme);
 }
@@ -536,6 +539,15 @@ renderer.setAnimationLoop((now, frame) => {
     if (wrist.mesh.parent) { camera.getWorldPosition(wristHead); wrist.mesh.getWorldPosition(wristPos); const near = wristPos.distanceTo(wristHead) < 0.5; const tgt = near ? 1.9 : 1.0; const k = wrist.mesh.scale.x + (tgt - wrist.mesh.scale.x) * Math.min(1, dt * 10); wrist.mesh.scale.setScalar(k);
       if (near) { const gp = new THREE.Vector3(); wrist.mesh.parent.getWorldPosition(gp); const at = gp.clone().lerp(wristHead, 0.3); at.y += 0.07; wrist.mesh.position.copy(wrist.mesh.parent.worldToLocal(at)); wrist.mesh.lookAt(wristHead); } else { wrist.mesh.position.set(0, 0.06, 0.06); wrist.mesh.rotation.set(-1.1, 0, 0); } }
     updateStepMarker();
+    // 得点が増えたら、利き手のノズルのそばに小さく「+10」（照準から目を離さずに分かる）
+    if (g && g.score.score !== lastScoreVR) {
+      const gain = g.score.score - lastScoreVR; lastScoreVR = g.score.score;
+      if (gain > 0 && gain < 100000 && domHand()) {
+        const sp = textSprite('+' + gain, gain >= 300 ? '#ffe66b' : '#ffffff'); sp.scale.set(0.05 * sp.userData.aspect, 0.05, 1);
+        const at = new THREE.Vector3(0, 0.06, -0.08); domHand().grip.localToWorld(at); sp.position.copy(at); scene.add(sp); handPops.push({ sp, t: 0 });
+      }
+    }
+    for (let i = handPops.length - 1; i >= 0; i--) { const h = handPops[i]; h.t += dt; h.sp.position.y += dt * 0.08; h.sp.material.opacity = Math.max(0, 1 - h.t / 0.9); if (h.t > 0.9) { scene.remove(h.sp); h.sp.material.map.dispose(); handPops.splice(i, 1); } }
     // 大きなマップ
     bigPanel.visible = mapBig && !!g && mode === 'play';
     if (bigPanel.visible) { const c = bigCanvas.getContext('2d'); c.clearRect(0, 0, 900, 900); drawMinimap(c, g, 40, 40, 820, { full: true, yaw: headYaw(), t: simT }); bigTex.needsUpdate = true; if (!bigPanel.userData.placed) { placeInFront(bigPanel, 1.2, -0.15); bigPanel.userData.placed = true; } }

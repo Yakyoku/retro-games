@@ -436,6 +436,7 @@ games/bio-hshooter/
 - 2026-12-06 00:57 自走 87 回目（端末対応 9 のまま）: stilter の腿・すね（segG・gunmetal）6 本と膝 3 つを InstancedMesh 2 つに（setLink は Object3D に掛けてから setMatrixAt）、背の灯 3 つを mergeGeos で 1 つ（st-l3）。部品 25→9、ギャラリーで脚の逆運動学が同じに動くことを確認
 - 2026-12-06 01:10 自走 88 回目（端末対応 9 のまま）: style.css で #touch .t-hint を max(u×1.6, 11px)・不透明度 .35→.5、.t-btn を max(u×2.4, 14px)、small を max(.5em, 10px)、(pointer: coarse) の #hud を max(u×2.6, 11px)・.lbl を max(.7em, 9px)。測定は scratchpad btn88.mjs（Galaxy S9+ 658×320・iPhone SE・iPhone 15 Pro Max・Pixel 7・iPad Mini の横向きで、ボタンの位置と HUD の要素がボタンと重ならない・画面外に出ないかを数える）→ 重なり・はみ出しなし
 - 2026-12-06 01:18 自走 89 回目（端末対応 9 のまま）: (pointer: coarse) の #lives .spd・#equip・#stname を max(.8em, 10px)。確認は scratchpad btn89.mjs（?debug=1 で E を押して装備一式にし、#lives・#beam・#equip・#score・#hi・#stname・#chain の重なりを数える）: Galaxy S9+・iPhone SE・Pixel 7 で重なりなし
+- 2026-12-06 01:26 自走 90 回目（UI・わかりやすさ 9 のまま）: (pointer: coarse) で .sub ≥10px・.blink ≥14px・.small ≥11px・.made/.hi-title ≥10px・.menu ≥12px。app.js: TOUCH なら #boot の案内を「画面をタップして開始」「音が鳴ります。横向きでお遊びください」に（クリック・F キーの説明を出さない）。測定は scratchpad fs.js（見えている文字のうち 10px 未満を列挙）と pk90.mjs（Pixel 7・iPhone SE で開始前・タイトル・一時停止）→ 残りは 9px の .lbl（1P・HI・BEAM、自走 88 の下限）だけ。iPhone SE のメニューは下端 299/320 で収まる
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

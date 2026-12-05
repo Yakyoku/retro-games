@@ -15,6 +15,8 @@ import { Input } from '../../shared/input.js';
 import { TouchControls, isTouchDevice } from '../../shared/touch.js';
 import { installNoZoom } from '../../shared/no-zoom.js';
 const TOUCH = isTouchDevice();
+// 自走 90: 指で遊ぶ端末では開始前の案内を「タップ」に（クリック・キー・F キーの説明は出さない）
+if (TOUCH) { const b = document.querySelector('#boot .blink'), sm = document.querySelector('#boot .small'); if (b) b.textContent = '画面をタップして開始'; if (sm) sm.textContent = '音が鳴ります。横向きでお遊びください'; }
 import { GameAudio } from '../../shared/audio/audio.js';
 import { ENDING_TEXT } from '../../shared/story.js';
 import { makeFrameClock } from '../../shared/frame-clock.js';

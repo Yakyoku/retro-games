@@ -807,7 +807,7 @@ export class Renderer2D {
     const f = b.face || -1;
     if (this.app.save.knightArt !== 'vector') { // ドット表示: 24 ドット／単位の板に描いてドット絵に置き直し、拡大して貼る
       const P = BOSS_PPU, key = `${Math.floor(time * 30)}|${b.type}|${f}`; let B = this._pbB;
-      if (!B || this._pbK !== key) { B = this._pbB = bossBoard(S); this._pbK = key; B.c.setTransform(P * f, 0, 0, -P, B.n / 2, B.n - P * 1.2); drawBoss(B.c, b, time); pixelizeBoard(B.cv); } // 描き直しは 1 秒 30 回（読み戻しが重いので間引く）
+      if (!B || this._pbK !== key) { B = this._pbB = bossBoard(S); this._pbK = key; B.c.setTransform(P * f, 0, 0, -P, B.n / 2, B.n - P * 1.2); b._anc = {}; drawBoss(B.c, b, time); pixelizeBoard(B.cv, b); b._anc = null; } // 描き直しは 1 秒 30 回（読み戻しが重いので間引く）
       c.imageSmoothingEnabled = false; c.drawImage(B.cv, 0, 0, B.n, B.n, 0, 0, px * B.n / (S * P), px * B.n / (S * P)); c.imageSmoothingEnabled = true;
     } else { c.setTransform(T * f, 0, 0, -T, px / 2, px - T * 1.2); drawBoss(c, b, time); }
     r.setTransform(1, 0, 0, 1, 0, 0); r.clearRect(0, 0, px, px); r.globalCompositeOperation = 'source-over'; r.drawImage(this.bossCv, 0, 0);

@@ -1,6 +1,7 @@
 // 月影の魔城 — ボスのドット絵化。ベクターの絵を 1 単位 = 24 ドット（騎士・魔物と同じ密度）の板に描き、
 // ① 半透明の縁は 2×2 の網点で「塗る／塗らない」に分け ② 色合いは保ったまま明るさを 8 段に丸め ③ 外側に 1 ドットの輪郭を付ける。
 // 動き・予兆・やられ方はベクター版の式のまま、にじまないドット絵で出る（設定「キャラの絵」でベクターに戻せる）。
+import { BOSS_PARTS, stampPart } from './bossparts.js';
 export const BOSS_PPU = 24;
 const OUT = [11, 10, 20];
 const BAYER = [0, 2, 3, 1]; // 2×2
@@ -13,7 +14,8 @@ export function bossBoard(units) {
   return { cv: low, c, n };
 }
 // 板の画素をドット絵に置き直す（その場で書き換える）
-export function pixelizeBoard(cv) {
+// b を渡すと、描画中に覚えた位置（b._anc）へ手置きの部品（顔・武器）を重ねる（bossparts.js）
+export function pixelizeBoard(cv, b) {
   const c = cv.getContext('2d', { willReadFrequently: true }), W = cv.width, H = cv.height, im = c.getImageData(0, 0, W, H), d = im.data;
   const solid = new Uint8Array(W * H);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -34,6 +36,8 @@ export function pixelizeBoard(cv) {
       const o = i * 4; d[o] = OUT[0]; d[o + 1] = OUT[1]; d[o + 2] = OUT[2]; d[o + 3] = 255; solid[i] = 2;
     }
   }
+  const set = b && b._anc && BOSS_PARTS[b.type];
+  if (set) for (const [name, fn] of Object.entries(set)) if (b._anc[name]) stampPart(d, W, H, fn(b), b._anc[name]);
   c.putImageData(im, 0, 0);
   return solid;
 }

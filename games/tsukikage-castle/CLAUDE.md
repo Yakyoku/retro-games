@@ -122,3 +122,8 @@
 - 区間ごとの実測で、空（drawSky）は 0.1〜0.4ms・量子化 0.1〜0.4ms・UI 0.2ms と軽い。重いのは背景の目印のドット化（shared/landmarks.js の pixelize）とドット絵の魔物（play2d/pixelenemy.js の poly）だった。
 - pixelize は位置だけで決まる係数を `pixTable`（テーマ・大きさ・ox ごとに 1 回）へ。係数は Float64Array（Float32 だと 1 段ずれる画素が出る）。STILL_LANDMARKS の目印は 1 回描いたら描き直さない。
 - poly は行ごとに交点を求めて偶奇で塗る（判定の式は従来と同じ）。両方とも書き換え前の出力の指紋（sha1 先頭 16 桁）をテストで照合しているので、絵を変えたら指紋を更新すること。
+
+### ボスの手置き部品（play2d/bossparts.js）
+- bosses.js の絵の中で `anchor(ctx, b, '名前')` を呼ぶと、ドット表示のとき（render.js が b._anc = {} を用意した時だけ）その時点の変換行列を覚える。pixelizeBoard(cv, b) がドット化の後に BOSS_PARTS[type][名前](b) の部品を最近傍で貼る。
+- 部品の座標: 1 ドット = 1/24u、rows は右向き・上の行から。ax, ay はアンカーの原点に重なるドット（ay は上向きのドット数。原点より下の部品は負）。
+- 今あるのは墓守の face（普段／溜め・突進の怒り顔）と blade。ベクター表示・図鑑・3D には影響しない。

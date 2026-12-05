@@ -171,3 +171,26 @@ test('魔物のドット絵は速く塗っても以前と同じ画素を出す',
     assert.equal(all.digest('hex').slice(0, 16), '1516c5903489a50f');
   } finally { globalThis.document = saved; }
 });
+
+// ボスの手置き部品: 全部品の行の幅がそろい、使う文字はすべて色があり、左右反転・回転の行列でも部品の形どおりに貼られる
+test('ボスの手置き部品（墓守の顔・刃）を行列どおりに貼る', async () => {
+  const { BOSS_PARTS, stampPart } = await import('../play2d/bossparts.js');
+  class M2 { constructor(a, b, c, d, e, f) { Object.assign(this, { a, b, c, d, e, f }); }
+    transformPoint(p) { return { x: this.a * p.x + this.c * p.y + this.e, y: this.b * p.x + this.d * p.y + this.f }; }
+    inverse() { const { a, b, c, d, e, f } = this, det = a * d - b * c; return new M2(d / det, -b / det, -c / det, a / det, (c * f - d * e) / det, (b * e - a * f) / det); } }
+  for (const [type, set] of Object.entries(BOSS_PARTS)) for (const [name, fn] of Object.entries(set)) for (const st of ['idle', 'chargeWind', 'charge']) {
+    const p = fn({ type, st });
+    assert.equal(new Set(p.rows.map((r) => r.length)).size, 1, `${type}.${name} の行の幅`);
+    for (const ch of new Set(p.rows.join(''))) if (ch !== '.') assert.ok(/^#[0-9a-f]{6}$/i.test(p.pal[ch] || ''), `${type}.${name} の「${ch}」に色`);
+  }
+  const face = BOSS_PARTS.gravekeeper.face({ st: 'idle' }), W = 64, H = 64;
+  const count = (M) => { const d = new Uint8ClampedArray(W * H * 4); return { n: stampPart(d, W, H, face, M), d }; };
+  const right = count(new M2(24, 0, 0, -24, 20, 32)), left = count(new M2(-24, 0, 0, -24, 44, 32));
+  const solid = face.rows.join('').replace(/\./g, '').length;
+  assert.equal(right.n, solid, '回転なしは部品のドットがちょうど全部貼られる');
+  assert.equal(left.n, solid, '左右反転でも同じ数');
+  // 反転したら左右が鏡写し: 右向きの (20+i, y) と左向きの (43-i, y) が同じ色
+  for (let y = 22; y < 44; y++) for (let i = -3; i < 14; i++) { const a = (y * W + 20 + i) * 4, b = (y * W + 43 - i) * 4; assert.equal(right.d[a + 3], left.d[b + 3]); }
+  const rot = count(new M2(24 * Math.cos(0.25), -24 * Math.sin(0.25), -24 * Math.sin(0.25), -24 * Math.cos(0.25), 30, 32));
+  assert.ok(Math.abs(rot.n - solid) < solid * 0.12, '傾けても形はほぼ保つ（最近傍）');
+});

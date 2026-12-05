@@ -2,6 +2,7 @@
 // 座標: 足元中央が原点、y 上、x は向いている方向が +。
 import { bossDeath } from '../shared/anim.js';
 import { lit, limb, finish, glowDot, lite, dark, OUT } from './figures.js';
+import { anchor } from './bossparts.js';
 
 const TAU = Math.PI * 2;
 const st = (b, s) => b.st === s;
@@ -63,6 +64,7 @@ const ART = {
     ctx.strokeStyle = '#3a3a40'; ctx.lineWidth = 0.025; for (const x of [-0.08, 0.08]) { ctx.beginPath(); ctx.moveTo(lx + x, ly - 0.26); ctx.lineTo(lx + x * 1.2, ly + 0.2); ctx.stroke(); }
     // 頭巾と顔
     ctx.save(); ctx.translate(0.65 + (charge ? 0.2 : 0), 2.95 - wind * 0.1); ctx.rotate(stun ? Math.sin(time * 8) * 0.25 : wind * 0.3);
+    anchor(ctx, b, 'face'); // 手置きの顔をここに重ねる（ドット表示）
     blob(ctx, [[-0.55, -0.35], [-0.65, 0.25], [-0.2, 0.62], [0.35, 0.5], [0.5, 0.0], [0.2, -0.4]], lit(ctx, 0.2, 0.6, -0.3, -0.3, '#3e3226', 0.3, 0.6));
     blob(ctx, [[-0.05, -0.32], [-0.1, 0.22], [0.25, 0.36], [0.55, 0.12], [0.55, -0.22], [0.25, -0.42]], lit(ctx, 0.4, 0.35, 0.0, -0.4, '#d2bfa0', 0.25, 0.5), 0.035);
     ell(ctx, 0.36, 0.02, 0.09, 0.1, '#1a0e08'); ell(ctx, 0.13, 0.05, 0.07, 0.08, '#1a0e08');
@@ -75,6 +77,7 @@ const ART = {
     // 前の腕と大シャベル
     const sh = slamW ? -2.5 * slamW : st(b, 'slam') || st(b, 'recover') ? 0.9 : charge ? 1.2 : 0.35;
     ctx.save(); ctx.translate(0.9, 2.15); ctx.rotate(-sh);
+    anchor(ctx, b, 'blade'); // 手置きの刃
     limb(ctx, [0, 0], [0.05, -0.75], 0.2, 0.17, C, { spec: true });
     blob(ctx, [[-0.1, -0.68], [0.18, -0.7], [0.2, -0.92], [-0.12, -0.92]], '#c2a888', 0.03);
     limb(ctx, [0.04, -0.3], [0.04, -2.15], 0.06, 0.06, '#7a5a34', { rim: false });

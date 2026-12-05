@@ -54,6 +54,24 @@ test('ボスごとのやられ方（6 体とも違う動き・持ち物の表が
   assert.ok(bossDeath('flameknight', 1.0, 0).sy < 0.75, '炎騎士は膝をつく');
 });
 
+test('ボスごとの登場（6 体とも違う見せ場・最後は元の姿に戻る）', async () => {
+  const { bossIntro, INTRO_T } = await import('../shared/anim.js');
+  const types = ['gravekeeper', 'witch', 'riverbeast', 'warden', 'flameknight', 'lord'];
+  const sig = new Set();
+  for (const t of types) {
+    const a = bossIntro(t, 0.2), m = bossIntro(t, 1.0), z = bossIntro(t, INTRO_T - 0.01), done = bossIntro(t, INTRO_T);
+    for (const k of ['dx', 'dy', 'rot', 'sx', 'sy', 'alpha']) assert.ok(Number.isFinite(a[k]) && Number.isFinite(m[k]) && Number.isFinite(z[k]), `${t}.${k}`);
+    assert.ok(Math.abs(z.dx) < 0.05 && Math.abs(z.dy) < 0.05 && z.alpha > 0.95, `${t}: 終わりで元の位置`);
+    assert.deepEqual([done.dx, done.dy, done.sx, done.sy, done.alpha], [0, 0, 1, 1, 1], `${t}: 登場の後は何もしない`);
+    assert.ok(a.fx, `${t}: 飾りがある`);
+    sig.add([a.dx, a.dy, a.sx, a.alpha, m.dy, m.sy].map((v) => v.toFixed(2)).join(','));
+  }
+  assert.equal(sig.size, 6, '6 体の登場がすべて違う');
+  assert.ok(bossIntro('gravekeeper', 0.2).dy < -2 && bossIntro('gravekeeper', 0.2).clip, '墓守は地面の下から');
+  assert.ok(bossIntro('riverbeast', 1.1).dy > 4, '沼獣は水から高く跳ねる');
+  assert.ok(bossIntro('warden', 0.2).dy > 5, '守護者は上から落ちる');
+});
+
 test('騎士の走り・やられはキーポーズの表（周期でつながる・倒れて終わる）', async () => {
   const { runKey, RUN_KEYS, deadKey, knightPose, STRIDE } = await import('../shared/anim.js');
   const a = runKey(0), z = runKey(1);

@@ -4,7 +4,7 @@ import { createGLQuant } from './glquant.js';
 import { T as TT, tileAt } from '../shared/stages.js';
 import { QUALITY } from '../shared/config.js';
 import { setView, surfaceBelow } from '../shared/core.js';
-import { knightPose, knightJoints, STRIDE, bossTell, knightStretch, BOSS_DROPS, ENEMY_DROPS, BOSS_TELL } from '../shared/anim.js';
+import { knightPose, knightJoints, STRIDE, bossTell, knightStretch, BOSS_DROPS, ENEMY_DROPS, BOSS_TELL, bossIntro } from '../shared/anim.js';
 import { UI } from '../shared/ui.js';
 import { setOutlinePx, setPixelEnemies } from './figures.js';
 import { bossBoard, pixelizeBoard, BOSS_PPU } from './pixelboss.js';
@@ -813,8 +813,36 @@ export class Renderer2D {
     r.globalCompositeOperation = 'source-in'; const tl = bossTell(b, time); r.fillStyle = tl ? `rgba(${tl.col[0]},${tl.col[1]},${tl.col[2]},${0.6 + 0.4 * tl.pulse})` : 'rgba(170,205,255,0.9)'; r.fillRect(0, 0, px, px); // 予兆の間は縁の光も予兆の色
     const v = this.view, sx = v.ox + x * T - px / 2, sy = v.oy - y * T - (px - T * 1.2);
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const I = bossIntro(b.type, b.introT), fx0 = sx + px / 2, fy0 = sy + px - T * 1.2; // 登場の見せ場（足元を中心に動かす）
+    if (I.fx) this.introFX(ctx, I, fx0, fy0 - I.fy * T, T, time, f); // fy: 飾りの高さ（沼獣は水面＝足元の 3u 上）
+    if (I.clip) { ctx.beginPath(); ctx.rect(sx - px, sy - px, px * 3, fy0 - (sy - px) + T * 0.05); ctx.clip(); }
+    ctx.globalAlpha *= I.alpha; ctx.translate(fx0 + I.dx * T * f, fy0 - I.dy * T); ctx.rotate(-I.rot * f); ctx.scale(I.sx, I.sy); ctx.translate(-fx0, -fy0);
     { const o = T * (bossTell(b, time) ? 0.09 : 0.05); ctx.drawImage(this.rimCv, sx - o, sy - o); if (bossTell(b, time)) ctx.drawImage(this.rimCv, sx + o * 0.6, sy - o); }
     ctx.drawImage(this.bossCv, sx, sy);
+    ctx.restore();
+  }
+  // 登場の見せ場の飾り（画面座標・足元 x,y・T は 1u の画素数）
+  introFX(ctx, I, x, y, T, time, f) {
+    const k = I.fk; if (k <= 0.01) return;
+    ctx.save();
+    if (I.fx === 'dirt' || I.fx === 'dust') { // 土くれ・土煙が左右に散る
+      const n = 14, col = I.fx === 'dirt' ? '90,70,50' : '150,140,130';
+      for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI, sp = 0.6 + ((i * 37) % 10) / 10, r = (1 - k) * 2.2 * sp + 0.3; const px = x + Math.cos(a) * r * T * 1.2, py = y - Math.sin(a) * r * T * 0.5 * (I.fx === 'dirt' ? 1.6 : 0.6);
+        ctx.fillStyle = `rgba(${col},${0.8 * k})`; const s = T * (I.fx === 'dirt' ? 0.16 : 0.32) * (0.6 + sp * 0.4); ctx.fillRect(px - s / 2, py - s / 2, s, s); }
+    } else if (I.fx === 'splash') { // 水柱としぶき
+      for (let i = 0; i < 18; i++) { const a = Math.PI * (0.15 + 0.7 * (i / 17)), r = (1 - k * 0.6) * (1.2 + (i % 4) * 0.5); const px = x + Math.cos(a) * r * T, py = y - Math.sin(a) * r * T * 1.4;
+        ctx.fillStyle = `rgba(170,215,255,${0.85 * k})`; ctx.fillRect(px - T * 0.08, py - T * 0.08, T * 0.16, T * 0.16); }
+      ctx.strokeStyle = `rgba(200,230,255,${0.7 * k})`; ctx.lineWidth = Math.max(1, T * 0.06); ctx.beginPath(); ctx.ellipse(x, y, T * (2.6 - k * 1.2), T * 0.25, 0, 0, Math.PI * 2); ctx.stroke();
+    } else if (I.fx === 'trail') { // 急降下の軌跡（羽根のような紫の筋）
+      for (let i = 1; i <= 6; i++) { const r = 1 - Math.min(1, (1 - k) + i * 0.06); ctx.fillStyle = `rgba(190,120,255,${0.18 * k * (1 - i / 7)})`; const px = x - 7 * r * T * f - i * T * 0.25 * f, py = y - 5 * r * r * T - T * 1.2;
+        ctx.beginPath(); ctx.arc(px, py, T * (0.9 - i * 0.1), 0, Math.PI * 2); ctx.fill(); }
+    } else if (I.fx === 'ignite') { // 足元から炎が立ち、赤く照らす
+      const g = ctx.createRadialGradient(x, y - T, 0, x, y - T, T * 3); g.addColorStop(0, `rgba(255,150,40,${0.45 * k})`); g.addColorStop(1, 'rgba(255,80,20,0)'); ctx.fillStyle = g; ctx.fillRect(x - T * 3, y - T * 4, T * 6, T * 6);
+      for (let i = 0; i < 10; i++) { const ph = (time * 2.5 + i * 0.37) % 1, px = x + (((i * 53) % 21) / 10 - 1) * T * 1.1, py = y - ph * T * 2.4 * k; ctx.fillStyle = `rgba(255,${180 - ph * 120 | 0},40,${(1 - ph) * k})`; ctx.fillRect(px - T * 0.07, py - T * 0.07, T * 0.14, T * 0.14); }
+    } else if (I.fx === 'vortex') { // 闇の渦
+      ctx.translate(x, y - T * 1.4); ctx.scale(1, 0.55);
+      for (let i = 0; i < 3; i++) { ctx.strokeStyle = `rgba(${150 + i * 30},80,255,${0.55 * k})`; ctx.lineWidth = Math.max(1, T * 0.08); ctx.beginPath(); const r = T * (0.9 + i * 0.55) * (0.6 + 0.4 * k); ctx.arc(0, 0, r, time * (3 + i) + i, time * (3 + i) + i + Math.PI * 1.3); ctx.stroke(); }
+    }
     ctx.restore();
   }
   // ---------------------------------------------------------------- 表情の吹き出し

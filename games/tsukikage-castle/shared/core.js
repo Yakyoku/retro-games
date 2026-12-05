@@ -891,7 +891,7 @@ function makeBoss(g, bd) {
   const c = BOSSES[bd.type];
   const floorY = surfaceBelow(g, bd.x0 + 18.5, bd.y0 + 12, 13) ?? bd.y0 + 1;
   const b = { type: bd.type, x: bd.x0 + 18, y: floorY, px: 0, py: 0, vx: 0, vy: 0, w: c.w, h: c.h, hp: c.hp * (g.loop > 1 ? 1.25 : 1), max: 0, face: -1,
-    st: 'intro', t: 0, hittable: false, harm: false, hitT: 0, dead: false, deadT: 0, phase: 1, x0: bd.x0, y0: bd.y0, floor: floorY, cd: 1.2, n: 0, ground: true, onMover: -1, mem: {} };
+    st: 'intro', t: 0, introT: 0, hittable: false, harm: false, hitT: 0, dead: false, deadT: 0, phase: 1, x0: bd.x0, y0: bd.y0, floor: floorY, cd: 1.2, n: 0, ground: true, onMover: -1, mem: {} };
   b.max = b.hp; b.px = b.x; b.py = b.y;
   BOSS_INIT[b.type] && BOSS_INIT[b.type](g, b);
   return b;
@@ -927,7 +927,8 @@ function updateBoss(g) {
     if (b.deadT > 2.6 && g.mode === 'play') startClear(g);
     return;
   }
-  if (g.mode === 'bossIntro') { b.hittable = false; b.harm = false; BOSS_AI[b.type](g, b, true); return; }
+  if (g.mode === 'bossIntro') { b.hittable = false; b.harm = false; b.introT = 1.8 - g.modeT; BOSS_AI[b.type](g, b, true); return; } // introT は描画の見せ場用（ロジックは読まない）
+  b.introT = -1;
   if (g.mode !== 'play') return;
   b.hittable = true; b.harm = true; b.extraHit = null; b.hb = null;
   BOSS_AI[b.type](g, b, false);

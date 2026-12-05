@@ -243,7 +243,8 @@ export function groundKinds() {
     h.push(P(lathe([[4.3, 0], [4.5, 1.2], [3.6, 3.0], [1.8, 3.9], [0, 4.1]], 18), steel));
     for (const s of [1, -1]) h.push(P(box(1.4, 2.6, 4.6, 0.4), steelD, { p: [s * 3.9, 1.6, 0.6] }));
     h.push(P(box(2.6, 2.0, 2.2, 0.4), steelD, { p: [0, 1.8, 3.6] }));
-    h.push(P(sphere(0.7, 8, 6), { c: C.red, e: 4, f: 4 }, { p: [1.6, 3.5, 1.6] }));
+    h.push(P(sphere(0.55, 8, 6), { c: C.red, e: 4, f: 4 }, { p: [0, 4.0, -1.6] }));
+    EYES(h, [[-1.9, 3.5, 1.5, 1.25], [1.9, 3.5, 1.5, 1.25]]); // 砲塔の上の目（砲身といっしょに自機のほうを向く）
     const g = [];
     g.push(P(cylZ(0.85, 1.05, 8.5, 12), brl, { p: [0, 1.8, 8.4] }));
     g.push(P(cylZ(1.3, 1.3, 1.6, 12), steelD, { p: [0, 1.8, 12.4] }));
@@ -262,6 +263,7 @@ export function groundKinds() {
     h.push(P(lathe([[3.4, 0], [3.4, 1.6], [2.4, 3.0], [0, 3.4]], 16), steel));
     for (let j = -1; j <= 1; j++) { h.push(P(cylZ(0.7, 0.85, 8, 10), brl, { p: [j * 2.2, 1.4, 5.6], r: [0, j * 0.22, 0] })); h.push(P(cylZ(0.5, 0.5, 0.3, 8), { c: C.warn, e: 3 }, { p: [j * 2.2 + Math.sin(j * 0.22) * 4.1, 1.4, 9.7] })); }
     h.push(P(box(6.6, 1.6, 2.2, 0.4), steelD, { p: [0, 1.4, 2.2] }));
+    EYES(h, [[-1.45, 3.0, 0.9, 1.1], [1.45, 3.0, 0.9, 1.1]]);
     K.bunker = { parts: [merge(b), merge(pt), merge(h)], cap: 6, pose(k, o, st) { k.part(0); const op = st.open; k.part(1, 0, 4.4 - 0.9 * op, 0, 0, op * 0.5, 0, 1 + 0.42 * op, 1, 1 + 0.42 * op); k.part(2, 0, 3.2 + 1.6 * op, 0, 0, st.aim, 0, 1, 1, 1 - 0.25 * st.recoil); } };
   }
   { // 格納庫: 金色の基部、開閉するハッチ、流れる誘導灯

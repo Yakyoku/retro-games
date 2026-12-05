@@ -345,3 +345,12 @@ test('3D 面5: 黒い岩盤は掘れず、狙うと hard になる', () => {
   const S = TUNE3D.cell; const a = aimInfo(g, [5.4 * S, 1.6, 9.5 * S], [1, 0, 0]);
   assert.equal(a.kind, 'hard'); assert.equal(a.dig, null);
 });
+
+test('3D: 揺れている岩の真下にいると rock-overhead が 1 回だけ出る', () => {
+  const g = createGame3D({ stageIndex: 0 });
+  const r = g.rocks[0]; for (const i of r.supports) g.map.solid[i] = 0;
+  g.phase = 'play'; const P = g.player; P.x = P.bx = r.x; P.z = P.bz = r.z;
+  let n = 0;
+  for (let k = 0; k < 30; k++) { g.events.length = 0; step3d(g, { move: [0, 0], aim: null, trigger: false }); P.x = P.bx = r.x; P.z = P.bz = r.z; n += g.events.filter((e) => e.type === 'rock-overhead').length; }
+  assert.equal(n, 1);
+});

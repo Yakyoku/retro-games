@@ -65,6 +65,7 @@ export class Renderer2D {
         case 'bulletWall': this.spark(ev.x, ev.y, '#ffe9a0', 4, 1.8); break;
         case 'land': if (ev.drop > 0.4) this.dustPuff(game.player.x, game.player.y, 6, 1.4); break;
         case 'doc': this.smileT = 1.8; this.popup(ev.x, ev.y != null ? ev.y : level(ev.floor) + 2.5, `書類 ${ev.got}/${ev.total}  +${ev.pts}`, '#ffd36b'); this.fx.push({ kind: 'ring', x: ev.x, y: level(ev.floor) + 1.3, t: 0, life: 0.45, col: '255,210,110', big: true }); break;
+        case 'nearMiss': this.popup(ev.x, game.player.y + 2.3, ev.how === 'duck' ? 'しゃがんでかわした！' : ev.how === 'jump' ? '跳んでかわした！' : 'かわした！', '#9ef0ff'); this.fx.push({ kind: 'ring', x: ev.x, y: ev.y, t: 0, life: 0.35, col: '158,240,255' }); break;
         case 'miss': this.shake = 0.18; this.flash = 0.35; break;
         case 'spot': this.fx.push({ kind: 'alert', id: ev.id, t: 0, life: 0.7 }); break;
         case 'boss': this.popup(ev.x, level(ev.floor) + 3.4, '警備隊長が出口に！', '#ff6a5a'); this.shake = Math.max(this.shake, 0.12); break;
@@ -81,7 +82,12 @@ export class Renderer2D {
     const st = game.stage; const th = THEME[st.theme] || THEME.office; const bt = themeOf(st.theme);
     const p = game.player;
     // カメラ: 縦はプレイヤーの階を、横は（寄りのとき）向いている方を少し先まで見せて追う。回転・強い揺れはしない
-    const targetY = p.y + 1.35;
+    // かごで移動している間は進む向きへ視野を寄せ、行き先の階（上下 1 階ぶん）を早めに見せる
+    const rc = p.support && p.support.kind === 'car' ? p.support.car : null;
+    const leadT = rc && rc.state === 'moving' ? Math.sign(rc.target - rc.y) * 1.7 : 0;
+    this.camLead = (this.camLead || 0) + (leadT - (this.camLead || 0)) * Math.min(1, dt * (leadT ? 2.2 : 1.6));
+    if (opts.snap) this.camLead = 0;
+    const targetY = p.y + 1.35 + this.camLead;
     if (this.camY == null || opts.snap) this.camY = targetY;
     this.camY += (targetY - this.camY) * Math.min(1, dt * 6);
     const viewW = this.viewW;

@@ -318,6 +318,8 @@ function updateRocks(g, dt, missPhase) {
     // 支えが 2 本以上の岩: 一部を掘ると 1 回だけ「きしむ」（短く揺れて砂がこぼれる）。全部掘ると落ちる
     if (r.state === 'held' && !missPhase && r.supports.length > 1 && !r.creaked && r.supports.some((i) => !m.solid[i])) { r.creaked = true; r.creakT = 0.6; emit(g, 'rock-creak', { rock: r }); }
     if (r.creakT > 0) r.creakT = Math.max(0, r.creakT - dt);
+    // 揺れている岩の真下に主人公がいる: 1 回だけ「頭上注意」を知らせる（下から見上げないと気づきにくいため）
+    if (r.state === 'loose' && !r.warnedOver && !P.dead && Math.abs(P.x - r.x) < C * 0.6 && Math.abs(P.z - r.z) < C * 0.6) { r.warnedOver = true; emit(g, 'rock-overhead', { rock: r }); }
     rockTick(r, dt, g.diff.warn, (t, d) => emit(g, t, d));
     if (r.state === 'fall') {
       const y0 = r.y;

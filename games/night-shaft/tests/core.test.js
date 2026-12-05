@@ -175,6 +175,29 @@ test('しゃがむと高い弾をよけ、低い弾はジャンプでよけら�
   assert.equal(g.phase, 'play', 'ジャンプで回避');
 });
 
+test('すれすれでかわすと 1 発につき 1 回だけ知らせる（しゃがみ・ジャンプ）。当たったときと遠くの弾では知らせない', () => {
+  const g = new Game({ stageIndex: 0, noEnemies: true });
+  const p = g.player; p.inv = 0; p.x = 3;
+  const evs = [];
+  const go = (sec, f = () => ({})) => { for (let t = 0; t < sec; t += 1 / 60) { g.step(1 / 60, f(t)); evs.push(...g.drainEvents()); } };
+  g.eBullets.push({ x: 7, y: p.y + 1.35, z: 0, dir: -1, speed: 6.5, life: 5 });
+  go(1.5, () => ({ down: true }));
+  let nm = evs.filter((e) => e.type === 'nearMiss');
+  assert.equal(nm.length, 1); assert.equal(nm[0].how, 'duck');
+  evs.length = 0;
+  g.eBullets.push({ x: 5.6, y: p.y + 0.42, z: 0, dir: -1, speed: 6.5, life: 5 });
+  go(0.2); go(0.05, () => ({ jump: true })); go(1);
+  nm = evs.filter((e) => e.type === 'nearMiss');
+  assert.equal(nm.length, 1); assert.equal(nm[0].how, 'jump'); assert.equal(g.nearMisses, 2);
+  evs.length = 0;
+  g.eBullets.push({ x: 7, y: p.y + 3.5, z: 0, dir: -1, speed: 6.5, life: 5 }); // 上の階の高さ
+  go(1.5);
+  assert.equal(evs.filter((e) => e.type === 'nearMiss').length, 0);
+  g.eBullets.push({ x: 7, y: p.y + 1.35, z: 0, dir: -1, speed: 6.5, life: 5 }); // 立ったまま当たる
+  go(1.5);
+  assert.equal(evs.filter((e) => e.type === 'nearMiss').length, 0); assert.notEqual(g.phase, 'play');
+});
+
 test('同一撃破は最も高い 1 種類だけ加点（キックと射撃が同時なら 200 点）', () => {
   const g = new Game({ stageIndex: 0, noEnemies: true });
   const e = g.addEnemy(5, g.player.y, 0); e.state = 'alert';

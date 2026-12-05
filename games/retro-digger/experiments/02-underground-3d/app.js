@@ -310,7 +310,7 @@ function pulse(h, intensity, ms) {
   try { const a = h && h.src && h.src.gamepad && h.src.gamepad.hapticActuators && h.src.gamepad.hapticActuators[0]; if (a && a.pulse) a.pulse(intensity, ms); } catch {}
 }
 const HAPTIC = { digging: ['dom', 0.12, 18], dig: ['dom', 0.4, 45], 'pump-hit': ['dom', 0.45, 50], 'pump-air': ['dom', 0.3, 40], pop: ['dom', 0.85, 90],
-  'rock-shake': ['both', 0.15, 60], 'rock-land': ['both', 0.6, 120], miss: ['both', 1.0, 220], 'step-blocked': ['off', 0.25, 35], clear: ['both', 0.5, 160] };
+  'rock-shake': ['both', 0.15, 60], 'rock-overhead': ['both', 0.7, 180], 'rock-land': ['both', 0.6, 120], miss: ['both', 1.0, 220], 'step-blocked': ['off', 0.25, 35], clear: ['both', 0.5, 160] };
 function onEvents() {
   const head = new THREE.Vector3(); camera.getWorldPosition(head);
   const d = new THREE.Vector3(); camera.getWorldDirection(d); const hy = Math.atan2(d.x, d.z);
@@ -332,6 +332,7 @@ function onEvents() {
     if (e.type === 'rock-crush') hitStop = Math.max(hitStop, 0.05 + 0.03 * (e.count || 1));
     if (e.type === 'gameover') { audio.music.stop(); audio.jingle('gameover'); }
     if (e.type === 'extra') toast('残機が 1 つ増えた！');
+    if (e.type === 'rock-overhead') { audio.play('rock-shake', { gain: 1 }); banner('頭上の岩が揺れている！', '岩の下からすぐ離れよう'); }
     if (e.type === 'rock-creak') { audio.play('rock-shake', { gain: 0.55 }); banner('岩がきしんだ', '支えはあと 1 本'); }
     if (e.type === 'pump-blocked' && (window.__blockedHint = (window.__blockedHint || 0) + 1) <= 2) toast('ポンプは土を通らない。敵と同じ通路から狙おう', 2600);
     if (e.type === 'hurry') { banner('いそげ！', '敵が速くなった'); audio.play('hurry'); audio.music.setTempo(1.2); }

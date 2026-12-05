@@ -321,6 +321,8 @@ export class Render3D {
     this.shield.visible = false;
     const U = this.mat;
     U.shield.uniforms.uTime.value = U.exhaust.uniforms.uTime.value = U.spiral.uniforms.uTime.value = U.bubble.uniforms.uTime.value = now % 1000;
+    // 戦場が無い画面（結果画面など）では前景を出さない。前景の VR 判定は毎フレーム更新の中にしか無いため、ここで止める
+    if (!g && this.env?.fore) this.env.fore.mesh.visible = false;
     if (g) {
       if (g.stage !== this.stage || this.terrainRef !== g.stage.terrain) this.setStage(g.stage, g);
       const cam = this.cam = g.camX - (g.scrollD || 0) * (1 - alpha);

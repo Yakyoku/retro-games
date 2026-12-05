@@ -347,6 +347,7 @@ export class Env3D {
     // 不透明の物は手前から描く（地形 → 前景 → 中景 → 遠景 → 空）。奥の画素の塗りつぶしを減らす
     layer(sc.far, E.matFar, PF, 3, 1, 5); layer(sc.mid, E.matFar, PM, 3, 1, 4);
     E.fore = layer(sc.fore, E.matFore, PFORE, 3, 1.22, 1);
+    if (E.fore) E.fore.mesh.visible = false;   // 最初の毎フレーム更新で位置が決まるまでは出さない（並べる前は原点に重なって VR の手前を黒く塞ぐ）
     E.rays = sc.rays ? layer(sc.rays, E.matRays, PM, 3, 1, 1) : null;
     if (sc.spinGeo && sc.spin.length) { E.spin = layer(sc.spinGeo, E.matSpin, PM, sc.spin.length * 3, 1, 3); E.spin.list = sc.spin; E.spin.isSpin = true; }
     E.caustic.visible = !!cfg.caustic; if (cfg.caustic) E.caustic.material.uniforms.uCol.value.set(cfg.caustic);

@@ -130,8 +130,8 @@ export function createDomUI(root, app, opts = {}) {
       head = `<div class="logo">AEGIS RELAY</div><div class="logo-kana">イージス・リレー</div>
         <div class="note">1980 年代の縦スクロールシューティングに影響を受けた<b>非公式のオリジナル作品</b>です。<br>名称・機体・ステージ・曲・効果音はすべて新しく作ったもので、既存作品とは関係ありません。</div>`;
     } else if (s === 'howto') {
-      head = `<h2>${esc(m.title)}　<span style="color:var(--dim);font-size:.6em">${app.howtoPage + 1} / ${HOWTO.length}</span></h2>${HOWTO[app.howtoPage].cast && opts.portrait
-        ? `<div class="page cast">${HOWTO[app.howtoPage].cast.map(([k, n, t]) => `<div class="who"><canvas data-c="${k}"></canvas><div><b>${esc(n)}</b><p>${rubyHtml(t, esc)}</p></div></div>`).join('')}</div>`
+      head = `<h2>${esc(m.title)}　<span style="color:var(--dim);font-size:.6em">${app.howtoPage + 1} / ${HOWTO.length}</span></h2>${HOWTO[app.howtoPage].cast
+        ? `<div class="page cast">${HOWTO[app.howtoPage].cast.map(([k, n, t]) => `<div class="who">${opts.portrait ? `<canvas data-c="${k}"></canvas>` : `<img src="../shared/cast/${k}.png" alt="">`}<div><b>${esc(n)}</b><p>${rubyHtml(t, esc)}</p></div></div>`).join('')}</div>`
         : `<div class="page">${HOWTO[app.howtoPage].lines.map((l) => `<p>${rubyHtml(l, esc)}</p>`).join('')}</div>`}`;
     } else if (s === 'records') {
       const rows = (mode) => { const l = store.hiList(mode); return l.length ? l.map((r, i) => `<tr><td>${i + 1}</td><td>${r.score}</td><td>AREA ${r.area}・LOOP ${r.loop}</td><td>${esc(r.date || '')}</td></tr>`).join('') : '<tr><td colspan="4" style="text-align:center">まだ記録がありません</td></tr>'; };

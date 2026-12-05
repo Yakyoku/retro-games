@@ -355,7 +355,8 @@ export function createWorld3D(renderer, { quality = 'high' } = {}) {
     for (const r of g.rocks) {
       const o = rockObjs.get(r); if (!o) continue;
       o.visible = r.state !== 'gone';
-      const shake = r.state === 'loose' ? Math.sin(t * 45) * 0.06 * Math.min(1, r.t * 3) : 0;
+      const shake = r.state === 'loose' ? Math.sin(t * 45) * 0.06 * Math.min(1, r.t * 3) : r.creakT > 0 ? Math.sin(t * 50) * 0.04 * r.creakT : 0;
+      if (r.creakT > 0.5 && Math.random() < 0.6) spawn(r.x + (Math.random() - 0.5) * 0.8, H - 0.3, r.z + (Math.random() - 0.5) * 0.8, 1, THEMES[g.map.theme].bands[0], 0.2, 0, 0.5, 1.0);
       o.position.set(r.x + shake, r.y, r.z + shake * 0.5);
       if (r.state === 'landed') { const k = r.t / 0.9; o.scale.setScalar(1 - k * 0.5); o.position.y = r.y - k * 0.5; o.rotation.z = k; }
       else o.scale.setScalar(1);

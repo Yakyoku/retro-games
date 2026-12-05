@@ -327,6 +327,7 @@ function onEvents() {
     if (e.type === 'rock-crush') hitStop = Math.max(hitStop, 0.05 + 0.03 * (e.count || 1));
     if (e.type === 'gameover') { audio.music.stop(); audio.jingle('gameover'); }
     if (e.type === 'extra') toast('残機が 1 つ増えた！');
+    if (e.type === 'rock-creak') { audio.play('rock-shake', { gain: 0.55 }); banner('岩がきしんだ', '支えはあと 1 本'); }
     if (e.type === 'pump-blocked' && (window.__blockedHint = (window.__blockedHint || 0) + 1) <= 2) toast('ポンプは土を通らない。敵と同じ通路から狙おう', 2600);
     if (e.type === 'hurry') { banner('いそげ！', '敵が速くなった'); audio.play('hurry'); audio.music.setTempo(1.2); }
     if (e.type === 'last-one') { banner('のこり 1 体！', ''); audio.play('last-one'); }

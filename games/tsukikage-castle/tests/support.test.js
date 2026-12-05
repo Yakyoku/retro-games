@@ -218,3 +218,14 @@ test('タッチの方向の円: 既定は触れた所が中心、決まった位
   assert.equal(loadSave(st).data.controls.touchStick, 'fixed');
   assert.equal(loadSave(mem({ [SAVE_KEY]: JSON.stringify({ v: SAVE_VERSION, controls: { touchStick: 'xyz' } }) })).data.controls.touchStick, 'float');
 });
+
+test('図鑑: 雑魚 8 種すべてに溜めの姿（状態名）と避け方の図の種類・一言がある', async () => {
+  const { ZUKAN } = await import('../shared/zukan.js');
+  const en = ZUKAN.filter((z) => z.kind === 'enemy');
+  assert.equal(en.length, 8);
+  for (const z of en) {
+    assert.ok(['emerge', 'windup', 'warn', 'cast'].includes(z.tell), `${z.type} tell`);
+    assert.ok(['wait', 'crouch', 'side', 'jump', 'shoot', 'away', 'arc'].includes(z.dodge), `${z.type} dodge`);
+    assert.ok(z.how && z.how.length <= 12, `${z.type} how は短く`);
+  }
+});

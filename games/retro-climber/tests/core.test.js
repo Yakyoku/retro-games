@@ -263,3 +263,9 @@ test('危険ありでも、危険をよける自動プレイ（入力だけ）�
     assert.ok(ok > 0, `${st.name}: 危険ありで通せなかった`);
   }
 });
+
+test('歩くときの接地中の足の滑りが 3cm 以内（tools/walk-check.mjs の記録）', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { feet } = JSON.parse(readFileSync(new URL('../progress/walk-check.json', import.meta.url), 'utf8'));
+  for (const f of feet) { assert.ok(f.worstSlideCm <= 3.0, `滑り ${f.worstSlideCm}cm`); assert.ok(f.stancePeriods >= 4); }
+});

@@ -198,7 +198,8 @@ const ART = {
     ctx.fillStyle = '#ff7a2a'; ctx.fillRect(0.04, -0.03, 0.32, 0.07); glowDot(ctx, 0.25, 0.0, 0.03, 'rgba(255,200,80,1)');
     for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * 0.18, 0.3); ctx.quadraticCurveTo(s * 0.45, 0.55, s * 0.4, 0.85); ctx.quadraticCurveTo(s * 0.3, 0.55, s * 0.08, 0.32); ctx.closePath(); finish(ctx, '#2a2228', 0.025); }
     ctx.restore();
-    const ang = slash ? 1.6 : sw ? -1.2 * sw : ww ? -2.8 * ww : bw ? -2.0 * bw : rec ? 1.3 : 0.5;
+    const ew = k(b, 'eruptWind', 0.7), plant = st(b, 'plant'); // 火柱: 剣を高く掲げ → 地に突き立てる
+    const ang = plant ? -0.25 : ew ? -3.0 * ew : slash ? 1.6 : sw ? -1.2 * sw : ww ? -2.8 * ww : bw ? -2.0 * bw : rec ? 1.3 : 0.5;
     ctx.save(); ctx.translate(0.45, 1.95); ctx.rotate(-ang);
     limb(ctx, [0, 0.2], [0, -0.35], 0.13, 0.11, IR, { spec: true });
     ctx.beginPath(); ctx.rect(-0.22, -0.42, 0.44, 0.08); finish(ctx, '#d8b25a', 0.02);

@@ -223,7 +223,7 @@ async function beginStage() {
   updateHud(true);
   audio.music.stop(); audio.amb.start(g.map.theme);
   // 座って遊んでいそうなのに目の高さ合わせがオフなら、1 回だけ案内する
-  if (inXR() && !S.vrSeated && camera.position.y < 1.3 && !seatHintShown) { seatHintShown = true; setTimeout(() => banner('座って遊ぶときは', '一時停止（B/Y）→ 設定 →「座って遊ぶ」で目の高さを合わせられます'), 3200); }
+  if (inXR() && !S.vrSeated && camera.position.y < 1.3 && !seatHintShown) { seatHintShown = true; setTimeout(() => banner('座って遊んでいますか？', 'B／Y で一時停止 →「目の高さを合わせる」', 6), 3200); }
   if (!g.tut) { g.holdStart = true; banner(`STAGE ${g.stageIndex + 1}　${g.map.name}`, g.map.goal); await audio.jingle('start'); g.holdStart = false; }
   audio.music.start(g.tut ? 'tutorial' : 'stage-' + g.map.theme);
 }
@@ -257,11 +257,13 @@ function rotateRigAroundHead(a) {
 }
 function pause() {
   if (mode !== 'play') return;
-  mode = 'paused'; audio.suspend(); input.reset(); stepFade.t = -1;
+  mode = 'paused'; audio.suspend(); input.reset(); stepFade.t = -1; bannerT = 0; // 案内の帯がメニューに重ならないように
   if (document.pointerLockElement) document.exitPointerLock();
   show({ kicker: 'PAUSE', title: '一時停止', credit: true,
     items: [
       { label: '続ける', action: resume },
+      // 座った高さなのに目の高さ合わせがオフ: 設定の奥まで行かずに 1 回で合わせられる
+      ...(inXR() && !S.vrSeated && camera.position.y < 1.3 ? [{ label: '目の高さを合わせる（座って遊ぶ）', action: () => { save.setSetting('vrSeated', true); fitHeight(); resume(); } }] : []),
       { label: 'マップを見る', action: () => { mapBig = true; resume(); } },
       { label: '設定', action: () => settingsScreen(() => { mode = 'play'; pause(); }) },
       ...(g.tut ? [{ label: 'チュートリアルを飛ばす', action: finishTutorial }] : [{ label: 'この面をやり直す', action: retryStage }]),

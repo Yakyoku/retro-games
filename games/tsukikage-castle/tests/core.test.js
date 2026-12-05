@@ -360,3 +360,18 @@ test('守護者の 3 つ目の攻撃: 体力 2/3 以下で羽根の雨（すき�
   assert.ok(!rain.some((s) => Math.abs(s.x - b.gap) < 1.0), 'すき間には降らない');
   assert.ok(rain.every((s) => s.y > g.player.y + 6), '高い所から降り始める（見てから動ける）');
 });
+
+test('炎騎士の 3 つ目の攻撃: 体力 2/3 以下で前方に火柱を 2 回に分けて噴かせる（交互・印つき・避ける場所がある）', () => {
+  const si = getStages().findIndex((s) => s.boss && s.boss.type === 'flameknight');
+  const g = toPlay(createGame({ stage: si, noEnemies: true, god: true }));
+  debugWarpBoss(g); toPlay(g); g.player.x = g.def.boss.x0 + 3; run(g, { right: true }, 10); run(g, {}, 400);
+  const b = g.boss; assert.ok(b && b.type === 'flameknight', 'ボスが出る');
+  b.hp = b.max * 0.5; b.phase = 2;
+  const seen = new Set(); let fs = [];
+  for (let i = 0; i < 60 * 40 && !fs.length; i++) { step(g, { left: (i % 120) < 60, right: (i % 120) >= 60 && g.player.x < b.x - 6 }); seen.add(b.st); fs = g.eshots.filter((s) => s.kind === 'geyser' && s.fire); }
+  assert.ok(seen.has('eruptWind') && fs.length >= 4, `火柱 ${fs.length}`);
+  const ws = [...new Set(fs.map((s) => s.warn.toFixed(3)))];
+  assert.equal(ws.length, 2, '2 回に分けて噴く');
+  assert.ok(fs.every((s, i) => i === 0 || s.warn !== fs[i - 1].warn), '隣どうしは別の回（間に立てる）');
+  assert.ok(!fs.some((s) => s.active), '予告の間は当たらない');
+});

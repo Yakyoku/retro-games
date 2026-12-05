@@ -168,3 +168,10 @@ html.aim, html.aim * { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.
 .hud.top.narrow .card { padding: 4px 8px; min-width: 0; }
 .hud.top.narrow .lab, .hud.top.narrow .tag { white-space: nowrap; letter-spacing: .06em; }
 .hud.top.narrow .tag { padding: 2px 7px; font-size: 11px; }
+
+/* とりもどした ひかり（AREA カードの下の 8 つの星） */
+.lights { display: flex; gap: calc(var(--u) * 1.6); margin-top: calc(var(--u) * 3); }
+.lights i { width: calc(var(--u) * 7.5); height: calc(var(--u) * 7.5); min-width: 12px; min-height: 12px; background: rgba(140,170,220,.22); clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
+.lights i.on { background: var(--gold); filter: drop-shadow(0 0 calc(var(--u) * 2) rgba(255,209,102,.9)); }
+.lights i.pop { animation: lightPop 1.6s ease-out; }
+@keyframes lightPop { 0% { transform: scale(.2) rotate(-90deg); background: #fff; } 35% { transform: scale(2.4) rotate(0); background: #fff; } 100% { transform: scale(1); } }

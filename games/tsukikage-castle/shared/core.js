@@ -1063,12 +1063,18 @@ const BOSS_AI = {
       b.vx = ad > 5 ? b.face * 1.6 : ad < 3 ? -b.face * 0.8 : 0;
       b.cd -= TICK;
       if (b.cd <= 0) {
-        if (ad < 3.6) bset(b, 'slashWind'); else { b.n++; bset(b, b.n % 2 ? 'waveWind' : 'ballWind'); }
+        if (ad < 3.6) bset(b, 'slashWind'); else { b.n++; bset(b, b.phase >= 2 && b.n % 3 === 0 ? 'eruptWind' : b.n % 2 ? 'waveWind' : 'ballWind'); }
         b.vx = 0; emit(g, 'bossWarn', { kind: b.st });
       }
     } else if (b.st === 'waveWind') { b.vx = 0; if (b.t > warnT(g, b, 0.75)) {
       g.eshots.push({ kind: 'wave', fire: true, x: b.x + b.face, y: b.floor, px: b.x, py: b.floor, vx: b.face * 7.5, vy: 0, r: 0.5, box: { w: 0.8, h: 1.0 }, t: 0, life: 4 });
       emit(g, 'eShot', { kind: 'flame' }); bset(b, 'recover'); } }
+    else if (b.st === 'eruptWind') { b.vx = 0; if (b.t > warnT(g, b, 0.7)) { // 体力 2/3 以下で加わる 3 つ目: 剣を地に突き立て、前方の地面から火柱を 2 回に分けて噴かせる（1 回目の印の間に立ち、噴き終わったら 1 回目の所へ移る）
+      const w0 = warnT(g, b, 0.75);
+      for (let i = 0; i < 12; i++) { const x = b.x + b.face * (1.6 + i * 1.05); if (x < A.l + 0.4 || x > A.r - 0.4) break;
+        g.eshots.push({ kind: 'geyser', fire: true, x, y: b.floor, px: x, py: b.floor, vx: 0, vy: 0, r: 0, box: { w: 0.95, h: 4 }, t: 0, warn: w0 + (i % 2) * 0.85, on: 0.45, life: 4 }); }
+      emit(g, 'eShot', { kind: 'flame' }); bset(b, 'plant'); } }
+    else if (b.st === 'plant') { b.vx = 0; if (b.t > 2.2) { bset(b, 'recover'); } }
     else if (b.st === 'ballWind') { b.vx = 0; if (b.t > warnT(g, b, 0.6)) {
       const n = b.phase >= 3 ? 4 : 3;
       for (let i = 0; i < n; i++) g.eshots.push({ kind: 'fireball', x: b.x + b.face * 0.6, y: b.y + 2.4, px: b.x, py: b.y + 2, vx: b.face * (2.8 + i * 1.9), vy: 8, grav: 16, r: 0.3, t: 0, life: 4 });

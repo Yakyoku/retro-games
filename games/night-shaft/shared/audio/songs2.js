@@ -238,6 +238,33 @@ const S3 = {
   ],
 };
 
+// 第3ビルの B パート（22 小節）: 4 小節の抜き → 16 小節の新しい進行と旋律 → 2 小節の駆け上がり（連打）で A へ
+const S3B_BD = [['F', 'm'], ['G#', 'M'], ['A#', 'M'], ['G', 'd7']];
+const S3B_MAIN = [['G#', 'M'], ['A#', 'M'], ['G', 'm'], ['C', 'm'], ['F', 'm'], ['A#', 'M'], ['D#', 'M'], ['G', 'd7'], ['G#', 'M'], ['A#', 'M'], ['C', 'm'], ['D#', 'M'], ['F', 'm'], ['G#', 'M'], ['G', 'sus'], ['G', 'd7']];
+const S3B_BR = [['G#', 'M'], ['G', 'M']];
+const S3B_PROG = toProg([...S3B_BD, ...S3B_MAIN, ...S3B_BR]);
+const stabBar = (r, t) => { const ns = chordStr(r, t, 60); return `(${ns}):1 r:2 (${ns}):1 r:2 (${ns}):2 r:4 (${ns}):1 r:3`; };
+const S3B_MML = [
+  drum('k', [...rep(['................'], 3), 'X...X...X...XXXX', ...rep(['X.....X...X.....', 'X.....X...x...x.'], 8), 'X...X...X...X...', 'X.X.X.X.XXXXXXXX']),
+  drum('s', [...rep(['................'], 3), '........X.X.XXXX', ...rep(['....X.......X...', '....X.......X.oX'], 8), 'X.X.X.X.X.X.X.X.', 'XXXXXXXXXXXXXXXX']),
+  drum('h', [...rep(['x...x...x...x...'], 4), ...rep(['xxxoxxxoxxxoxxxo'], 16), ...rep(['xxxxxxxxxxxxxxxx'], 2)]),
+  bass(S3B_BD.map((b) => b[0]), [[0, 16]]) + ' ' + bass(S3B_MAIN.map((b) => b[0]), [[0, 6], [0, 2], [3, 4], [-2, 4]]) + ' ' + bass(S3B_BR.map((b) => b[0]), [[0, 2], [0, 2], [0, 2], [0, 2], [12, 2], [12, 2], [12, 2], [12, 2]]),
+  mel([...rep(['r:16'], 4), ...[...S3B_MAIN, ...S3B_BR].map(([r, t]) => stabBar(r, t))].join(' | ')),
+  mel('c6:16 | c6:8 d+6:8 | d6:16 | b5:12 r:4 | ' +
+    'd+6:4 c6:2 g+5:2 c6:4 d+6:4 | f6:4 d6:2 a+5:2 d6:4 f6:4 | g6:6 f6:2 d6:4 a+5:4 | c6:2 d+6:2 g6:4 c7:8 | ' +
+    'g+6:4 f6:2 c6:2 f6:4 g+6:4 | a+6:6 g+6:2 f6:4 d6:4 | g6:4 d+6:2 a+5:2 d+6:4 g6:4 | b6:8 g6:4 f6:4 | ' +
+    'g+6:4 g6:2 d+6:2 c6:4 d+6:4 | d6:4 f6:4 a+6:8 | c7:4 a+6:2 g6:2 d+6:4 g6:4 | g6:4 a+6:4 d+7:8 | ' +
+    'c7:6 a+6:2 g+6:4 f6:4 | d+6:4 g+6:4 c7:8 | c7:8 d7:8 | b6:12 r:4 | ' +
+    'c6:4 d+6:4 g+6:4 c7:4 | d7:4 b6:4 g6:4 d6:4'),
+  pads(S3B_PROG, 55),
+  arp(S3B_PROG, [0, 2, 4, 2, 1, 3, 5, 3], 67, 1),
+  drum('z', rep(['xxxxxxxxxxxxxxxx'], 22)),
+  drum('t', [...rep(['................', '..............xx', '................', 'x.x.x.x.xxxxxxxx'], 5), 'x.x.x.x.x.x.x.x.', 'xxxxxxxxxxxxxxxx']),
+  mel([...S3B_BD, ...S3B_MAIN, ...S3B_BR].map(([r, t]) => { const m = chordMidis(r, t, 58)[0]; return `${NN[m % 12]}${Math.floor(m / 12) - 1}:4 r:12`; }).join(' | ')),
+];
+if (S3B_MML.length !== S3.tracks.length) throw new Error('S3B tracks');
+S3.tracks = S3.tracks.map((t, i) => ({ ...t, mml: t.mml + ' ' + S3B_MML[i] }));
+
 // ---------- ジングル ----------
 const START = { tempo: 120, loop: false, master: { room: 0.85, loud: 0.17 }, tracks: [
   { inst: INST.riser, mml: mel('c5:16 | r:16'), send: 0.4 },

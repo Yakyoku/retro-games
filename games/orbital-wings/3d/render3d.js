@@ -10,6 +10,7 @@ import { buildMaterials, spriteMaterial, shieldMaterial, exhaustMaterial, spiral
 import { SpriteBatch, installFx } from './fx3d.js';
 import { installChars } from './chars3d.js';
 import { installBosses } from './bosses3d.js';
+import { Bloom } from './bloom3d.js';
 import { modelGeo } from './models.js';
 import { XRSupport } from './xr.js';
 import { install as installEnv } from './env3d.js';
@@ -154,6 +155,7 @@ export class Render3D {
     this.quality = s.quality || 'auto';
     const fixed = { high: 1, medium: 0.8, low: 0.6 }[this.quality];
     if (fixed) this.pr = fixed;
+    this.bloomOn = this.quality !== 'low';   // 通常画面の光のにじみ（画質「低」では切る。VR では常に使わない）
     this.xr?.applySettings(s);
     this.resize(true);
   }
@@ -188,7 +190,7 @@ export class Render3D {
     this.qT = (this.qT || 0) + dt;
     if (this.qT < 2 || this.ft.length < 60) return;
     const avg = this.ft.reduce((a, b) => a + b, 0) / this.ft.length;
-    if (avg > 1 / 50 && this.pr > 0.6) { this.pr = Math.max(0.6, this.pr * 0.85); this.qT = 0; this.ft = []; this.good = 0; this.resize(true); }
+    if (avg > 1 / 50 && this.pr > 0.6) { if (this.pr < 0.75) this.bloomOn = false;   /* 重い機器では先に光のにじみを切る */ this.pr = Math.max(0.6, this.pr * 0.85); this.qT = 0; this.ft = []; this.good = 0; this.resize(true); }
     else if (avg < 1 / 58) { this.good = (this.good || 0) + this.qT; this.qT = 0; if (this.good > 6 && this.pr < 1) { this.pr = Math.min(1, this.pr + 0.1); this.good = 0; this.resize(true); } }
     else { this.qT = 0; this.good = 0; }
   }
@@ -353,6 +355,7 @@ export class Render3D {
     this.endModels();
     this.sp.end(); this.spB.end(); this.spT.end();
     this.xr.drawPanels(g, now);
+    if (this.bloomOn && !xrOn) { try { (this.bloom ||= new Bloom(this.renderer)).render(this.scene, this.camera); return; } catch (e) { console.warn('bloom off', e); this.bloomOn = false; } }
     this.renderer.render(this.scene, this.camera);
   }
   // 演出の強さ（揺れ・閃光）。設定 fx（full/weak/off）に従い、画質「低」では半分

@@ -112,7 +112,7 @@ export function resetToCheckpoint(s, cp, keepEquip) {
   s.pscroll = s.scrollX;
   s.scrollSpeed = st.speed;
   const startX = s.scrollX + (s.cp === 0 ? 0 : FIELD_W * 0.85);
-  s.spawnIdx = 0;
+  s.spawnIdx = 0; s.approach = 0;
   while (s.spawnIdx < st.spawns.length && st.spawns[s.spawnIdx].x < startX) s.spawnIdx++;
   s.shots = []; s.enemies = []; s.ebullets = []; s.items = []; s.pending = [];
   s.boss = null; s.warn = 0;
@@ -177,6 +177,12 @@ export function step(s, input = {}) {
 function spawnTick(s) {
   const st = s.stage;
   if (s.mode !== 'play' && s.mode !== 'dying') return;
+  // ボス前の予兆（自走 42）: ボスが出る 3.2 秒前に曲を消し、地鳴り（弱い揺れ）と「近づいてくる」の一言で溜めを作る
+  if (st.bossX === undefined) { const b = st.spawns.find((q) => BOSS[q.type]); st.bossX = b ? b.x : Infinity; }
+  if (!s.approach && st.bossX < Infinity && s.scrollX + FIELD_W + 1.5 >= st.bossX - st.speed * 3.2) {
+    s.approach = 1; emit(s, { t: 'approach' }); emit(s, { t: 'music', id: null }); sfx(s, 'warnBeam');
+  }
+  if (s.approach && !s.boss) s.shake = Math.max(s.shake, 0.08);
   while (s.spawnIdx < st.spawns.length && st.spawns[s.spawnIdx].x <= s.scrollX + FIELD_W + 1.5) {
     const sp = st.spawns[s.spawnIdx++];
     const n = sp.n || 1;

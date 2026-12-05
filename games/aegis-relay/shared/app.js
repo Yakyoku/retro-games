@@ -142,6 +142,7 @@ export function createApp({ input, audio, variant, hooks = {} }) {
   function startGame() {
     audio.unlock();
     const g = createGame({ easy: settings.level === 'easy', autofire: settings.autofire, invincible: DEBUG && params.has('inv'), startArea: DEBUG ? (+params.get('area') || 0) : 0 });
+    if (DEBUG) g.flags.tainted = true; // デバッグ用の URL で遊んだ回は記録しない → ハイスコアのジングルも鳴らさない（sound-map の isRecord が見る）
     app.game = g; app.result = null; app.mode = modeOf(settings); coreSaid = '';
     stepper = makeStepper(() => step(g, input.state()));
     input.clear();

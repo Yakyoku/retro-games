@@ -172,7 +172,7 @@ const s3 = {
 // ---------------------------------------------------------------- 第 4 面
 const shard = (x, y, w, h) => ({ x, y, w, h, kind: 'crystal' });
 const s4 = {
-  press: 1.55, id: 4, name: 'HEART OF THE BLOOM', ja: '花芯', music: 'stage4', speed: 2.2, bossStop: 244, checkpoints: [0, 82, 164, 232],
+  press: 1.8, id: 4, name: 'HEART OF THE BLOOM', ja: '花芯', music: 'stage4', speed: 2.2, bossStop: 244, checkpoints: [0, 82, 164, 232],
   recover: ['M', 'S'],
   // 花芯: 毒の紫と死の緑、全体が心臓のように脈打つ
   palette: { sky: 0x020004, fog: 0x0b0314, metal: 0x4a3c62, flesh: 0x1a0826, glow: 0xc23cff, accent: 0x5cff8e, toxic: 0xd04cff, nebula: [0x22053a, 0x053626], quake: 1 },

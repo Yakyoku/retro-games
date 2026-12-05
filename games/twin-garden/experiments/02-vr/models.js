@@ -452,3 +452,42 @@ export function makeScenery(theme) {
 }
 
 export { G, roundRectShape };
+
+// 面ごとの背景の目印（2D の bakeMotifs と同じ種類・同じ場所。shared/core/motifs.js）。見た目だけで判定に無関係。
+// 材質は使い回し、ジオメトリは面ごとに作る（scene.js の props と一緒に解放される）
+const MOTIF_MAT = {};
+const mm = (key, color, opts = {}) => MOTIF_MAT[key] || (MOTIF_MAT[key] = new THREE.MeshStandardMaterial({ color, roughness: 0.8, ...opts }));
+export function makeMotif(kind, r) {
+  const g = new THREE.Group(), S = 1.6; // 2D と同じ 1.6 倍
+  const add = (geo, mat, x, y, z, ry = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x * S, y, z * S); m.rotation.y = ry; g.add(m); return m; };
+  if (kind === 'stones') { // 飛び石の小道
+    const a0 = r.next() * Math.PI * 2;
+    for (let i = 0; i < 5; i++) { const u = (i - 2) * 0.62; add(new THREE.CylinderGeometry(0.27 * S, 0.29 * S, 0.06, 16).scale(1, 1, 0.63), mm('stone', 0xc4c4b4), Math.cos(a0) * u + Math.sin(u) * 0.25, 0.03, Math.sin(a0) * u, -a0); }
+  } else if (kind === 'clover') { // クローバー（ひとつだけ四つ葉）
+    const leaf = new THREE.SphereGeometry(0.075 * S, 8, 5).scale(1, 0.25, 0.8);
+    for (let i = 0; i < 9; i++) { const px = (r.next() - 0.5) * 1.4, pz = (r.next() - 0.5) * 1.0, n = i === 0 ? 4 : 3; for (let k = 0; k < n; k++) { const a = (k / n) * Math.PI * 2 + i; add(leaf, i === 0 ? mm('clover4', 0x96e66e) : mm('clover', 0x46963c), px + Math.cos(a) * 0.07, 0.06, pz + Math.sin(a) * 0.07, -a); } }
+  } else if (kind === 'puffs') { // たんぽぽの綿毛
+    const stem = new THREE.CylinderGeometry(0.012, 0.012, 0.45, 5).translate(0, 0.225, 0), ball = new THREE.SphereGeometry(0.15 * S, 12, 8);
+    for (let i = 0; i < 4; i++) { const px = (r.next() - 0.5) * 1.6, pz = (r.next() - 0.5) * 1.1; add(stem, mm('stem', 0x467832), px, 0, pz); add(ball, mm('puff', 0xffffff, { transparent: true, opacity: 0.75, emissive: 0x333333 }), px, 0.45 + 0.1, pz); }
+  } else if (kind === 'petals') { // 散った桜の花びら
+    const pe = new THREE.SphereGeometry(0.08 * S, 8, 4).scale(1, 0.15, 0.56);
+    for (let i = 0; i < 14; i++) add(pe, mm('petal', 0xffbed2, { emissive: 0x301018 }), (r.next() - 0.5) * 2, 0.03, (r.next() - 0.5) * 1.4, r.next() * Math.PI * 2);
+  } else if (kind === 'reeds') { // 葦と蒲の穂
+    for (let i = 0; i < 7; i++) { const px = (i - 3) * 0.13 + (r.next() - 0.5) * 0.06, h = (0.5 + r.next() * 0.35) * S, lean = (r.next() - 0.5) * 0.25; const st = add(new THREE.CylinderGeometry(0.018, 0.025, h, 5).translate(0, h / 2, 0), mm('reed', 0x507838), px, 0, 0); st.rotation.z = lean; if (i % 2) { const c = add(new THREE.CapsuleGeometry(0.045, 0.14, 3, 6), mm('cattail', 0x82502a), 0, 0, 0); c.position.set(px * S - Math.sin(lean) * h, Math.cos(lean) * h, 0); c.rotation.z = lean; } }
+  } else if (kind === 'pebbles') { // 小石の浅瀬
+    const cols = [0xaaafb9, 0x8c8278, 0xc8c8be];
+    for (let i = 0; i < 12; i++) { const s = (0.06 + r.next() * 0.06) * S; add(new THREE.SphereGeometry(s, 8, 5).scale(1, 0.45, 0.7), mm('pebble' + (i % 3), cols[i % 3]), (r.next() - 0.5) * 1.6, 0.02, (r.next() - 0.5) * 1.0, r.next() * Math.PI * 2); }
+  } else if (kind === 'leaves') { // 落ち葉
+    const lf = new THREE.SphereGeometry(0.13 * S, 10, 4).scale(1, 0.08, 0.5), cols = [0xe68c32, 0xc85a28, 0xe6be46];
+    for (let i = 0; i < 9; i++) { const m = add(lf, mm('leaf' + (i % 3), cols[i % 3]), (r.next() - 0.5) * 1.8, 0.03, (r.next() - 0.5) * 1.2, r.next() * Math.PI * 2); m.rotation.z = (r.next() - 0.5) * 0.4; }
+  } else if (kind === 'moss') { // 苔むした平たい岩
+    add(new THREE.SphereGeometry(0.5 * S, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.32, 0.52), mm('rock', 0x787d82), 0, 0, 0, -0.2);
+    const ms = new THREE.SphereGeometry(0.12 * S, 8, 5).scale(1, 0.35, 0.5);
+    for (let i = 0; i < 6; i++) add(ms, mm('moss', 0x5aa050), (r.next() - 0.5) * 0.7, 0.2 + r.next() * 0.05, (r.next() - 0.6) * 0.3, -0.2);
+  } else if (kind === 'star') { // 星の形の小さな白い花（夜に光る）
+    const sh = new THREE.Shape(); for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2 - Math.PI / 2, rr = (k % 2 ? 0.04 : 0.1) * S; k ? sh.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : sh.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+    const geo = new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2);
+    for (let i = 0; i < 6; i++) add(geo, mm('star', 0xffffe6, { emissive: 0x8a8a60, side: THREE.DoubleSide }), (r.next() - 0.5) * 1.6, 0.04, (r.next() - 0.5) * 1.1, r.next());
+  }
+  return g;
+}

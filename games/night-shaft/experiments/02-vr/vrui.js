@@ -130,3 +130,72 @@ export class MessagePanel extends CanvasPanel {
     this.mesh.visible = true;
   }
 }
+
+// 絵入りのヒント（左にコントローラーの図、右に文）。pic = { hand: 'L'|'R'|'LR', on: ['stick','trigger','A','B','X','Y'], arrow: 'ud'|'tilt'|null, icon: 'door'|'lamp'|'exit'|'car'|'sign'|'button'|null }
+export class HintPanel extends CanvasPanel {
+  constructor() { super(1.15, 0.38, 1150); this.text = ''; this.t = 0; this.mesh.visible = false; }
+  set(text, pic, sec = 6) {
+    if (text === this.text && this.t > 0.2) { this.t = Math.max(this.t, sec); return; }
+    this.text = text; this.t = sec;
+    const g = this.g, W = this.c.width, H = this.c.height;
+    g.clearRect(0, 0, W, H);
+    g.fillStyle = 'rgba(10,14,26,0.92)'; rr(g, 4, 4, W - 8, H - 8, 34); g.fill(); g.strokeStyle = '#ff9b3a'; g.lineWidth = 4; g.stroke();
+    const pw = pic ? 420 : 0;
+    if (pic) drawHintPic(g, 20, 20, pw - 20, H - 40, pic);
+    g.fillStyle = '#fff'; g.font = `700 42px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'middle';
+    const lines = wrap(g, text, W - pw - 70);
+    lines.forEach((l, i) => g.fillText(l, pw + 30, H / 2 + (i - (lines.length - 1) / 2) * 52));
+    this.flush(); this.mesh.visible = true;
+  }
+}
+const HI = '#ff9b3a';
+// Quest のコントローラーを上から見た図。光る部品がこの場面で使う操作
+function drawController(g, cx, cy, s, hand, on, arrow) {
+  const L = hand === 'L', sx = L ? 1 : -1;
+  const lit = (k) => on.includes(k);
+  g.save(); g.translate(cx, cy); g.scale(s, s);
+  // トラッキングリング
+  g.strokeStyle = '#59606c'; g.lineWidth = 9; g.beginPath(); g.ellipse(0, -40, 52, 32, 0, Math.PI * 0.95, Math.PI * 2.05); g.stroke();
+  // トリガー（上に飛び出した舌）
+  g.fillStyle = lit('trigger') ? HI : '#3a3f48'; rr(g, -18, -66, 36, 30, 9); g.fill();
+  if (lit('trigger')) { g.strokeStyle = HI; g.lineWidth = 3; g.beginPath(); g.moveTo(18, -58); g.lineTo(40, -74); g.stroke(); g.fillStyle = HI; g.font = `800 16px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('トリガー', 42, -80); }
+  // 本体
+  g.fillStyle = '#2b2f37'; g.strokeStyle = '#8a929e'; g.lineWidth = 3; g.beginPath(); g.ellipse(0, 10, 38, 58, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+  // スティック
+  const stx = -12 * sx, sty = -10;
+  g.fillStyle = lit('stick') ? HI : '#4a505a'; g.beginPath(); g.arc(stx, sty, 15, 0, 7); g.fill();
+  g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.arc(stx, sty, 7, 0, 7); g.fill();
+  // ボタン（左手 X 下・Y 上、右手 A 下・B 上）
+  const btns = L ? [['X', 14, 22], ['Y', 18, -2]] : [['A', -14, 22], ['B', -18, -2]];
+  for (const [k, x, y] of btns) { g.fillStyle = lit(k) ? HI : '#4a505a'; g.beginPath(); g.arc(x, y, 10, 0, 7); g.fill(); g.fillStyle = lit(k) ? '#111' : '#cfd5de'; g.font = `800 13px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(k, x, y + 1); }
+  // スティックの動き
+  g.strokeStyle = HI; g.fillStyle = HI; g.lineWidth = 4;
+  const arr = (x0, y0, x1, y1) => { g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); const a = Math.atan2(y1 - y0, x1 - x0); g.beginPath(); g.moveTo(x1, y1); g.lineTo(x1 - 9 * Math.cos(a - 0.5), y1 - 9 * Math.sin(a - 0.5)); g.lineTo(x1 - 9 * Math.cos(a + 0.5), y1 - 9 * Math.sin(a + 0.5)); g.fill(); };
+  if (arrow === 'ud') { arr(stx, sty - 20, stx, sty - 42); arr(stx, sty + 20, stx, sty + 42); }
+  if (arrow === 'tilt') { arr(stx, sty - 20, stx, sty - 44); }
+  g.fillStyle = '#cfd5de'; g.font = `800 18px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(L ? '左手' : '右手', 0, 86);
+  g.restore();
+}
+function drawIcon(g, x, y, s, icon) {
+  g.save(); g.translate(x, y); g.scale(s, s); g.lineWidth = 4;
+  if (icon === 'door') { g.fillStyle = '#c4313d'; rr(g, -22, -36, 44, 72, 4); g.fill(); g.fillStyle = '#f2ead7'; g.fillRect(-12, -18, 24, 18); g.fillStyle = '#c4313d'; g.font = `800 12px ${FONT}`; g.textAlign = 'center'; g.fillText('書類', 0, -6); }
+  else if (icon === 'exit') { g.fillStyle = '#0e5a32'; rr(g, -26, -36, 52, 72, 4); g.fill(); g.fillStyle = '#eafff2'; g.font = `800 16px ${FONT}`; g.textAlign = 'center'; g.fillText('EXIT', 0, -16); }
+  else if (icon === 'lamp') { g.strokeStyle = '#8a929e'; g.beginPath(); g.moveTo(0, -40); g.lineTo(0, -18); g.stroke(); g.fillStyle = '#3a3f48'; g.beginPath(); g.moveTo(-24, 0); g.lineTo(24, 0); g.lineTo(10, -18); g.lineTo(-10, -18); g.fill(); g.fillStyle = 'rgba(255,220,150,0.5)'; g.beginPath(); g.moveTo(-20, 0); g.lineTo(20, 0); g.lineTo(34, 40); g.lineTo(-34, 40); g.fill(); g.strokeStyle = HI; g.beginPath(); g.moveTo(-30, -30); g.lineTo(-12, -12); g.stroke(); }
+  else if (icon === 'car') { g.strokeStyle = '#8a929e'; g.strokeRect(-24, -38, 48, 76); g.fillStyle = '#4a6a8a'; g.fillRect(-20, -10, 40, 40); g.fillStyle = HI; g.beginPath(); g.moveTo(0, -34); g.lineTo(-10, -20); g.lineTo(10, -20); g.fill(); g.beginPath(); g.moveTo(0, 34); g.lineTo(-10, 20); g.lineTo(10, 20); g.fill(); }
+  else if (icon === 'sign' || icon === 'button') { g.fillStyle = icon === 'sign' ? '#1f6a4a' : '#3a3f48'; rr(g, -26, -18, 52, 36, 6); g.fill(); g.fillStyle = '#fff'; g.font = `800 15px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(icon === 'sign' ? '下り' : '呼ぶ', 0, 1); }
+  else if (icon === 'crouch') { g.fillStyle = '#cfd5de'; g.beginPath(); g.arc(0, -10, 9, 0, 7); g.fill(); g.fillRect(-10, 0, 20, 18); g.fillRect(-14, 18, 28, 8); g.strokeStyle = '#ff5040'; g.beginPath(); g.moveTo(-40, -26); g.lineTo(40, -26); g.stroke(); }
+  g.restore();
+}
+function drawHintPic(g, x, y, w, h, pic) {
+  g.fillStyle = 'rgba(255,255,255,0.05)'; rr(g, x, y, w, h, 24); g.fill();
+  const hands = pic.hand === 'LR' ? ['L', 'R'] : [pic.hand];
+  const hasIcon = !!pic.icon;
+  const n = hands.length + (hasIcon ? 1 : 0);
+  const step = w / n; const s = Math.min(1.75, h / 190, step / 105);
+  hands.forEach((hd, i) => drawController(g, x + step * (i + 0.5), y + h * 0.5, s, hd, pic.on.filter((k) => !k.includes(':') || k.startsWith(hd + ':')).map((k) => k.replace(/^[LR]:/, '')), hd === (pic.arrowHand || hd) ? pic.arrow : null));
+  if (hasIcon) {
+    const ix = x + step * (n - 0.5), iy = y + h * 0.47;
+    if (pic.ray) { g.strokeStyle = 'rgba(120,200,255,0.9)'; g.lineWidth = 4; g.setLineDash([10, 8]); g.beginPath(); g.moveTo(x + step * (n - 1.5) + 40, iy - 60); g.lineTo(ix - 30, iy - 10); g.stroke(); g.setLineDash([]); }
+    drawIcon(g, ix, iy, s * 1.1, pic.icon);
+  }
+}

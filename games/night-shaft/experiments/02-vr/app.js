@@ -11,7 +11,7 @@ import { LOOK } from '../../shared/art/palette.js';
 import { Animator, enemyAnimState } from '../../shared/art/pose.js';
 import { World3D, lampLight, ZB, ZF, ESC_Z0, ESC_Z1 } from './world3d.js';
 import { Person3D, makeGunModel, makeHandModel } from './chars3d.js';
-import { MenuPanel, WristHud, MessagePanel } from './vrui.js';
+import { MenuPanel, WristHud, MessagePanel, HintPanel } from './vrui.js';
 
 installErrorOverlay('NIGHT SHAFT VR');
 const $ = (s) => document.querySelector(s);
@@ -35,6 +35,20 @@ const VR_HINTS = [
   'かごが居ない昇降路は赤いレーザーで閉じている。横のボタンをレイで押すとかごを呼べる',
   '低い弾は横へ動く（本当に動くか Y）とよけられる。近くの敵には X でキック',
   '書類をすべて持って、1 階の右の出口へ',
+];
+// 各ヒントの絵（光らせる操作と、相手の物）。'L:trigger' のように手を指定できる
+const VR_HINT_PICS = [
+  { hand: 'L', on: ['stick'], arrow: 'tilt' },
+  { hand: 'R', on: ['stick'], arrow: 'ud', icon: 'car' },
+  { hand: 'R', on: ['trigger', 'A'] },
+  { hand: 'L', on: ['trigger'], icon: 'door', ray: true },
+  { hand: 'R', on: ['stick'], arrow: 'ud', icon: 'car' },
+  { hand: 'R', on: ['A'], icon: 'crouch' },
+  { hand: 'L', on: ['trigger'], icon: 'sign', ray: true },
+  { hand: 'R', on: ['trigger'], icon: 'lamp' },
+  { hand: 'L', on: ['trigger'], icon: 'button', ray: true },
+  { hand: 'L', on: ['X', 'Y'] },
+  { hand: 'L', on: ['stick'], arrow: 'tilt', icon: 'exit' },
 ];
 
 // ---- three の基本 ----
@@ -100,6 +114,7 @@ function attachModels() {
 const menuPanel = new MenuPanel(); menuPanel.mesh.visible = false; scene.add(menuPanel.mesh);
 const wrist = new WristHud();
 const msg = new MessagePanel(); scene.add(msg.mesh);
+const hintPanel = new HintPanel(); scene.add(hintPanel.mesh);
 const flatGun = makeGunModel(); flatGun.scale.setScalar(0.8); flatGun.position.set(0.2, -0.19, -0.42); flatGun.visible = false; camera.add(flatGun);
 
 // テレポートの弧と目印
@@ -439,8 +454,13 @@ function uiHit(c) {
   return null;
 }
 
+function bval(c, i) { const g = c && c.src && c.src.gamepad; const b = g && g.buttons[i]; return b ? b.value || (b.pressed ? 1 : 0) : 0; }
+function btouch(c, i) { const g = c && c.src && c.src.gamepad; const b = g && g.buttons[i]; return !!(b && (b.touched || b.pressed)); }
 function xrInput(dt) {
   const gh = hands[gunHandName()], rh = hands[rayHandName()];
+  // 指の動き: 銃の手は引き金の押し込みで人差し指が曲がる。もう片方の手は握りボタンで中指〜小指、トリガーで人差し指、スティックやボタンに触れると親指
+  if (gh) gunModel.userData.setTrigger(bval(gh, 0));
+  if (rh) handModel.userData.setCurl(bval(rh, 1), bval(rh, 0), [3, 4, 5].some((i) => btouch(rh, i)) ? 1 : 0);
   const menuOpen = !!menuModel;
   for (const c of ctrls) { c.line.visible = false; c.dot.visible = false; }
   // 光線とメニュー操作（どちらの手でも）
@@ -542,6 +562,7 @@ function updateGunFeel(dt) {
   for (const g of [gunModel, flatGun]) {
     const u = g.userData; if (!u.base) { u.base = g.position.clone(); u.baseRx = g.rotation.x; }
     u.recoil = Math.max(0, (u.recoil || 0) - dt * 9);
+    if (g === flatGun) u.setTrigger(Math.min(1, u.recoil * 1.6)); // 平面モード: 撃った瞬間に人差し指が引き金を引く
     const r = u.recoil * u.recoil;
     g.position.set(u.base.x, u.base.y + 0.012 * r, u.base.z + 0.05 * r);
     g.rotation.x = u.baseRx + 0.32 * r;
@@ -736,7 +757,7 @@ function loop(time, frame) {
     if (game.phase === 'clear' && game.phaseT > 2.4) toResult();
     if (game.phase === 'gameover' && game.phaseT > 2.6) toGameover();
     // ヒント
-    if (game.stage.hints && game.hint) { const i = game.stage.hints.findIndex((h) => h.text === game.hint); if (i >= 0 && i !== lastHint) { lastHint = i; showMsg(mode === 'xr' ? VR_HINTS[i] : flatHint(VR_HINTS[i]), 6); } }
+    if (game.stage.hints && game.hint) { const i = game.stage.hints.findIndex((h) => h.text === game.hint); if (i >= 0 && i !== lastHint) { lastHint = i; if (mode === 'xr') { hintPanel.set(VR_HINTS[i], VR_HINT_PICS[i], 8); placeInFront(hintPanel.mesh, 1.5, -0.68); } else showMsg(flatHint(VR_HINTS[i]), 6); } }
     if (p.state === 'door') setFade(1);
     else if (game.phase === 'dead') setFade(0.6, 0x400000);
     else if (fadeTarget > 0 && !teleportFadeHold()) setFade(0);
@@ -751,6 +772,7 @@ function loop(time, frame) {
   // UI
   if (mode === 'xr' && game) { wrist.draw(game, save.data.hi); }
   if (msg.t > 0) { msg.t -= dt; if (msg.t <= 0) msg.mesh.visible = false; else if (mode === 'xr') followLazy(msg.mesh, 1.6, -0.35, dt); }
+  if (hintPanel.t > 0) { hintPanel.t -= dt; if (hintPanel.t <= 0) hintPanel.mesh.visible = false; else if (mode === 'xr') followLazy(hintPanel.mesh, 1.5, -0.68, dt); }
   if (mode === 'flat' && game) flatHud();
   renderer.render(scene, camera);
   frameMs = performance.now() - t0;

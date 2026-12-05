@@ -54,7 +54,7 @@ export function createDomUI(root, app, opts = {}) {
     document.documentElement.style.setProperty('--hu', Math.max(side ? 0.85 : 1, Math.min(4.5, hu)) * app.settings.uiScale);
     L.style.display = R.style.display = side ? 'flex' : 'none';
     TOP.style.display = side ? 'none' : 'flex';
-    TOP.classList.toggle('narrow', !side && lay.fw < 400); // せまい画面では HI を省いて 1 段に収める
+    TOP.classList.toggle('narrow', !side && lay.fw < 520); // せまい画面では HI を省いて 1 段に収める（412〜430px でも「やさしい」「デバッグ」の札が付くと 2 段になっていた）
     if (side) {
       const sw = lay.fx;
       Object.assign(L.style, { left: '0', top: lay.fy + 'px', width: sw + 'px', alignItems: 'flex-end' });

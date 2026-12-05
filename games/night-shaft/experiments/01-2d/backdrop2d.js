@@ -133,9 +133,9 @@ function busyRanges(game, f) {
 
 // ---------- 家具・機材 ----------
 const PROPS = {
-  office: [['desk', 1.6, 4], ['cabinet', 0.6, 2], ['plant', 0.6, 2], ['shelf', 1.1, 2], ['cooler', 0.45, 1], ['board', 1.3, 1], ['art', 0.9, 2], ['blinds', 1.5, 2], ['clock', 0.4, 1], ['printer', 0.7, 1]],
-  lab: [['rack', 0.75, 4], ['bench', 1.7, 3], ['glass', 1.4, 2], ['screen', 1.2, 2], ['tank', 0.6, 2], ['sign', 0.5, 1], ['plant', 0.5, 1]],
-  security: [['locker', 1.3, 3], ['monitors', 1.6, 2], ['equip', 0.8, 2], ['crates', 1.0, 2], ['fence', 1.2, 2], ['cam', 0.4, 1], ['beacon', 0.3, 1], ['sign', 0.5, 1]],
+  office: [['desk', 1.6, 4], ['cabinet', 0.6, 2], ['plant', 0.6, 2], ['shelf', 1.1, 2], ['cooler', 0.45, 1], ['board', 1.3, 1], ['art', 0.9, 2], ['blinds', 1.5, 2], ['clock', 0.4, 1], ['printer', 0.7, 1], ['window', 1.5, 0]],
+  lab: [['rack', 0.75, 4], ['bench', 1.7, 3], ['glass', 1.4, 2], ['screen', 1.2, 2], ['tank', 0.6, 2], ['sign', 0.5, 1], ['plant', 0.5, 1], ['window', 1.4, 0]],
+  security: [['locker', 1.3, 3], ['monitors', 1.6, 2], ['equip', 0.8, 2], ['crates', 1.0, 2], ['fence', 1.2, 2], ['cam', 0.4, 1], ['beacon', 0.3, 1], ['sign', 0.5, 1], ['window', 1.3, 0]],
   training: [['target', 0.7, 4], ['mat', 1.4, 1], ['bench', 1.4, 1], ['locker', 1.0, 1], ['board', 1.2, 1]],
 };
 function props(c, game, f, L, th, r, dyn) {
@@ -168,6 +168,55 @@ function props(c, game, f, L, th, r, dyn) {
     }
   }
 }
+// 窓の外の眺め（高さで変わる）。高層: 星空と地平線まで続く街の灯り／中層: 目の高さに並ぶビルの窓明かり／
+// 低層: 通りの向かいのビルの壁と街灯・行き交う車の光。保存する静止画なので描く手間は 1 回だけ
+function viewWindow(c, x, w, yb, L, theme, r) {
+  const f = Math.round(L / FLOOR_H) + 1; const u = Math.max(0, Math.min(1, (f - 1) / 29));
+  const y0 = yb + 0.85, h = 1.3, x0 = x + 0.05, gw = w - 0.1, gy = y0 + 0.04, gh = h - 0.08;
+  c.fillStyle = theme === 'lab' ? '#cfd9de' : theme === 'security' ? '#3a3f38' : '#c7a77a'; c.fillRect(x - 0.04, y0 - 0.04, w + 0.08, h + 0.08); // 窓枠
+  c.save(); c.beginPath(); c.rect(x0, gy, gw, gh); c.clip();
+  // 空（地平線の街明かり）。地平線の高さ: 高いほど下に見下ろす（＝地平線が上がって見える）
+  const hz = gy + gh * (u > 0.66 ? 0.5 : u > 0.33 ? 0.28 : 0.12);
+  // 空（y は上向き。上ほど濃い紺、地平線に近いほど街明かりで赤みがかる）
+  c.fillStyle = lg(c, 0, gy + gh, 0, hz, [[0, '#0b1020'], [0.6, '#1b2440'], [1, '#4a3440']]); c.fillRect(x0, gy, gw, gh);
+  // 星（高層ほど多い）
+  const ns = Math.round(4 + u * 26);
+  for (let i = 0; i < ns; i++) { const sx = x0 + r() * gw, sy = hz + 0.08 + r() * (gy + gh - hz - 0.08); c.fillStyle = `rgba(255,255,255,${0.25 + r() * 0.6})`; c.fillRect(sx, sy, 0.012 + r() * 0.01, 0.012 + r() * 0.01); }
+  if (u > 0.66) {
+    // 地平線の光の帯と、下一面の街の灯り（地平線に近いほど細かく密に）
+    c.fillStyle = lg(c, 0, hz - 0.15, 0, hz + 0.18, [[0, 'rgba(255,170,110,0)'], [0.5, 'rgba(255,170,110,0.35)'], [1, 'rgba(255,170,110,0)']]); c.fillRect(x0, hz - 0.15, gw, 0.33);
+    c.fillStyle = '#05070c'; c.fillRect(x0, gy, gw, hz - gy);
+    for (let i = 0; i < 260; i++) { const k = Math.pow(r(), 0.6); const yy = hz - (1 - k) * (hz - gy); const sz = 0.008 + (1 - k) * 0.02;
+      c.fillStyle = r() < 0.75 ? `rgba(255,${190 + r() * 50 | 0},${120 + r() * 60 | 0},${0.5 + r() * 0.5})` : 'rgba(200,225,255,0.8)'; c.fillRect(x0 + r() * gw, yy, sz, sz * 0.7); }
+    for (let i = 0; i < 3; i++) { const bx = x0 + r() * gw, bw = 0.06 + r() * 0.08, bh = 0.05 + r() * 0.18; c.fillStyle = '#0c0f18'; c.fillRect(bx, hz - 0.01, bw, bh); c.fillStyle = 'rgba(255,60,50,0.9)'; c.fillRect(bx + bw / 2 - 0.008, hz + bh, 0.016, 0.016); }
+  } else if (u > 0.33) {
+    // 目の高さのビル群（窓明かりの格子）
+    c.fillStyle = '#070910'; c.fillRect(x0, gy, gw, hz - gy);
+    let bx = x0 - r() * 0.2;
+    while (bx < x0 + gw) { const bw = 0.22 + r() * 0.35, top = hz + 0.15 + r() * (gh * 0.62); const shade = 12 + (r() * 14 | 0);
+      c.fillStyle = `rgb(${shade},${shade + 3},${shade + 10})`; c.fillRect(bx, gy, bw, top - gy);
+      for (let wy = gy + 0.05; wy < top - 0.06; wy += 0.075) for (let wx = bx + 0.03; wx < bx + bw - 0.04; wx += 0.06) if (r() < 0.32) { c.fillStyle = r() < 0.8 ? 'rgba(255,214,150,0.85)' : 'rgba(190,220,255,0.8)'; c.fillRect(wx, wy, 0.03, 0.035); }
+      if (r() < 0.4) { c.fillStyle = 'rgba(255,60,50,0.9)'; c.fillRect(bx + bw / 2 - 0.01, top, 0.02, 0.02); }
+      bx += bw + 0.02 + r() * 0.08; }
+  } else {
+    // 通りの向かいのビル（大きな窓）・街灯・車の光
+    const top = gy + gh * 0.88;
+    c.fillStyle = '#141820'; c.fillRect(x0, gy + gh * 0.16, gw, top - gy - gh * 0.16);
+    for (let wy = gy + gh * 0.22; wy < top - 0.15; wy += 0.32) for (let wx = x0 + 0.06; wx < x0 + gw - 0.2; wx += 0.3) { const lit = r() < 0.4;
+      c.fillStyle = lit ? 'rgba(255,214,150,0.75)' : 'rgba(40,52,70,0.9)'; c.fillRect(wx, wy, 0.22, 0.22); if (lit && r() < 0.5) { c.fillStyle = 'rgba(30,25,20,0.6)'; c.fillRect(wx + 0.03, wy, 0.06, 0.12); } }
+    c.fillStyle = '#0a0b0e'; c.fillRect(x0, gy, gw, gh * 0.16); // 通り
+    const lx = x0 + gw * (0.25 + r() * 0.5); c.fillStyle = '#2a2d33'; c.fillRect(lx, gy, 0.025, gh * 0.42);
+    c.fillStyle = lg(c, 0, gy + gh * 0.42, 0, gy, [[0, 'rgba(255,220,150,0.5)'], [1, 'rgba(255,220,150,0)']]); c.beginPath(); c.moveTo(lx - 0.02, gy + gh * 0.42); c.lineTo(lx + 0.05, gy + gh * 0.42); c.lineTo(lx + 0.3, gy); c.lineTo(lx - 0.25, gy); c.fill();
+    c.fillStyle = 'rgba(255,240,200,0.95)'; c.fillRect(lx - 0.02, gy + gh * 0.42, 0.07, 0.02);
+    for (let i = 0; i < 4; i++) { const cx = x0 + r() * gw; c.fillStyle = i % 2 ? 'rgba(255,60,50,0.8)' : 'rgba(255,240,200,0.9)'; c.fillRect(cx, gy + 0.05 + (i % 2) * 0.04, 0.12 + r() * 0.2, 0.012); }
+  }
+  if (theme === 'security') { c.strokeStyle = 'rgba(200,215,235,0.18)'; c.lineWidth = 0.006; for (let i = 0; i < 26; i++) { const sx = x0 + r() * gw, sy = gy + r() * gh; c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx - 0.03, sy - 0.12); c.stroke(); } } // 雨
+  // ガラスの映り込み
+  c.fillStyle = 'rgba(180,210,255,0.08)'; c.beginPath(); c.moveTo(x0, gy + gh); c.lineTo(x0 + gw * 0.35, gy + gh); c.lineTo(x0, gy + gh * 0.35); c.fill();
+  c.restore();
+  c.fillStyle = theme === 'lab' ? '#b8c4ca' : theme === 'security' ? '#2c302a' : '#a88a62'; c.fillRect(x0 + gw / 2 - 0.02, gy, 0.04, gh); c.fillRect(x0, gy + gh * 0.55, gw, 0.03); // 桟
+  c.fillStyle = 'rgba(0,0,0,0.35)'; c.fillRect(x - 0.06, y0 - 0.1, w + 0.12, 0.06); // 窓台の影
+}
 // 区画の案内板（壁の階番号の右。名前・英字・階の範囲）
 function areaPlate(c, area, range, x, y, s) {
   const w = 1.75, h = 0.42;
@@ -187,6 +236,7 @@ function areaPlate(c, area, range, x, y, s) {
 function drawProp(c, kind, x, w, yb, L, th, r, dyn, theme) {
   const cx = x + w / 2;
   switch (kind) {
+    case 'window': viewWindow(c, x, w, yb, L, theme, r); break;
     case 'desk': {
       c.fillStyle = '#2a1d15'; c.fillRect(x + 0.05, yb, 0.06, 0.72); c.fillRect(x + w - 0.11, yb, 0.06, 0.72);
       c.fillStyle = lg(c, 0, yb + 0.7, 0, yb + 0.78, [[0, '#3e2b1f'], [1, '#6b4a34']]); c.fillRect(x, yb + 0.7, w, 0.08);

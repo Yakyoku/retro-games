@@ -407,7 +407,7 @@ export class Renderer3D {
       if (pv) {
         const key = pv.poly.map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(';');
         if (key !== this.previewKey) { this.previewKey = key; this.previewMesh.geometry.dispose(); this.previewMesh.geometry = new THREE.ShapeGeometry(new THREE.Shape(pv.poly.map((p) => new THREE.Vector2(p.x - 12, -(p.y - 9))))).rotateX(-Math.PI / 2); }
-        this.previewMat.opacity = 0.18 + 0.22 * (1 - pv.d / 1.6) * (0.75 + 0.25 * Math.sin(t * 8));
+        this.previewMat.opacity = 0.26 + 0.26 * (1 - pv.d / 1.6) * (0.75 + 0.25 * Math.sin(t * 8));
         const u = (t * 1.6) % 1; this.previewRing.position.set(pv.c.x - 12, 0.12, pv.c.y - 9); this.previewRing.scale.setScalar(0.3 + u * 0.45); this.previewRing.material.opacity = 1 - u;
       }
     }

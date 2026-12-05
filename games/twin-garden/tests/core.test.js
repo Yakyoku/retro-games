@@ -473,3 +473,17 @@ test('ボーナスのすごい！（花火）の条件', async () => {
   assert.equal(bonusGreat({ type: 'harvest', t: 0 }, [{ alive: false }]), false);
   assert.equal(bonusGreat({ type: 'harvest', t: 30 }, [{ alive: true }]), false);
 });
+
+test('外周の辺で閉じる形の予告', async () => {
+  const { closePreview } = await import('../shared/core/preview.js');
+  // 杭 1 本を掛けて、両端が上の辺へ近づいている
+  const pv = closePreview([{ x: 5, y: 1.2 }, { x: 12, y: 8 }, { x: 19, y: 1.4 }], C.minLoopArea);
+  assert.ok(pv, '予告が出る');
+  assert.ok(Math.abs(pv.d - (1.4 - C.edgeTol - C.playerRadius)) < 1e-9, '遠いほうの端の距離');
+  assert.equal(pv.c.y, 0);
+  assert.deepEqual(pv.poly.slice(-2), [{ x: 19, y: 0 }, { x: 5, y: 0 }], '辺の区間で閉じる（detectLoops (b) と同じ順）');
+  // 両端がもう辺の上: 閉じない状態なので出さない
+  assert.equal(closePreview([{ x: 5, y: 0.3 }, { x: 12, y: 8 }, { x: 19, y: 0.3 }], C.minLoopArea), null);
+  // 遠すぎる
+  assert.equal(closePreview([{ x: 5, y: 4 }, { x: 12, y: 8 }, { x: 19, y: 4 }], C.minLoopArea), null);
+});

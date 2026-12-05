@@ -241,7 +241,7 @@ export class Game {
     e.dead = true;
     const def = ENEMY[e.type] || BOSS[e.type];
     if (byPlayer) { this.score += e.score; this.stats.kills++; }
-    this.emit({ t: 'explode', x: e.x, y: e.y, z: e.z, size: e.boom ?? (e.r > 1.2 ? 'm' : 's'), kind: e.type, color: e.color });
+    this.emit({ t: 'explode', x: e.x, y: e.y, z: e.z, size: e.boom ?? (e.r > 1.2 ? 'm' : 's'), kind: e.type, color: e.color, by: byPlayer ? 1 : 0 });
     this.emit({ t: 'sfx', n: e.r > 1.2 ? 'explode_m' : 'explode_s' });
     if (def && def.onDeath) def.onDeath(e, this, byPlayer);
     if (e.carrier && byPlayer) this.dropCapsule(e.x, e.y, e.z);

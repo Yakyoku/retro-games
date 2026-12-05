@@ -6,7 +6,7 @@ import { STAGES } from './stages.js';
 import { BOSS } from './bosses.js';
 import { GAUGE, GAUGE_JA, DIFFICULTY, PLAYER, OPTION, VIEW_W, VIEW_H } from './config.js';
 import { Input, attachTouch } from './input.js';
-import { ZUKAN } from './zukan.js';
+import { ZUKAN, ZUKAN_ENEMY } from './zukan.js';
 import { Save } from './save.js';
 import { FixedStep } from './loop.js';
 import { botInput } from './bot.js';
@@ -287,7 +287,11 @@ export class App {
     const cards = ZUKAN.map((z) => { const n = z.open ? -1 : Save.zukan(z.id), open = z.open || n > 0;
       return `<div class="zk${open ? '' : ' lock'}"><img src="../shared/zukan/${z.img}" alt=""><div><b>${open ? esc(z.name) : '？？？'}</b><small>${open ? esc(z.en) : `第 ${z.stage} 面のボス`}</small><p>${open ? esc(z.line) : 'まだ倒していない。倒すと紹介が読める。'}</p>${n > 0 ? `<em>倒した回数 ${n}</em>` : ''}</div></div>`; }).join('');
     const got = ZUKAN.filter((z) => !z.open && Save.zukan(z.id) > 0).length, all = ZUKAN.filter((z) => !z.open).length;
-    this.setMenu({ id: 'zukan', cls: 'wide', title: `キャラクター図鑑　${got} / ${all}`, body: `<div class="zukan">${cards}</div>`, items: [{ label: 'もどる', hint: '上下キー・スティックで図鑑を送る', act: () => this.popMenu() }] }, true);
+    // 小型の敵: 小さな札を並べる（倒すと開く）
+    const eGot = ZUKAN_ENEMY.filter((z) => Save.zukan('e:' + z.id) > 0).length;
+    const ecards = ZUKAN_ENEMY.map((z) => { const n = Save.zukan('e:' + z.id), open = n > 0;
+      return `<div class="zk zs${open ? '' : ' lock'}"><img src="../shared/zukan/e/${z.id}.jpg" alt=""><div><b>${open ? esc(z.name) : '？？？'}</b><small>第 ${z.stage} 面${open ? `・倒した数 ${n}` : ''}</small><p>${open ? esc(z.line) : 'まだ倒していない。'}</p></div></div>`; }).join('');
+    this.setMenu({ id: 'zukan', cls: 'wide', title: `キャラクター図鑑　ボス ${got} / ${all}・小型の敵 ${eGot} / ${ZUKAN_ENEMY.length}`, body: `<div class="zukan">${cards}<h4 class="zkh">小型の敵</h4>${ecards}</div>`, items: [{ label: 'もどる', hint: '上下キー・スティックで図鑑を送る', act: () => this.popMenu() }] }, true);
   }
   showCredits() {
     this.setMenu({ cls: 'wide', title: 'クレジット', body: `
@@ -404,7 +408,7 @@ export class App {
         switch (ev.t) {
           case 'sfx': this.gameSfx(ev, g, last); break;
           case 'music': this.gameMusic(ev, g, respawned); break;
-          case 'explode': last.x = ev.x; last.size = ev.size; break;
+          case 'explode': last.x = ev.x; last.size = ev.size; if (ev.by && !g.debug.invincible && ZUKAN_ENEMY.some((z) => z.id === ev.kind)) Save.zukanBump('e:' + ev.kind); break;
           case 'bossdown': this.stop(10); this.input.rumble(0.6, 400); if (!g.debug.invincible) Save.zukanBump('boss' + g.stageNo); break;
           case 'respawn': respawned = true;   // ミスの後: どこから再開するかと残りを一言で伝える
             if (g.stats.deaths > 0) this.toast(`${{ start: 'この面のはじめから再開', mid: '中間地点から再開', boss: 'ボスの手前から再開', here: 'その場で復帰（シールドつき）' }[ev.where] || '再開'} ／ 残り ${Math.max(0, g.lives)} 機`, 2200);

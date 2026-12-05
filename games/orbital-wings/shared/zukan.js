@@ -17,3 +17,28 @@ export const ZUKAN = [
   { id: 'boss7', img: 'boss7.jpg', name: 'オメガ', en: 'OMEGA CORE', stage: 7,
     line: '要塞の中枢。壁 → 回る障壁 → むき出しの心臓、と 3 回すがたを変える最後の相手。' },
 ];
+
+// 小型の敵（1 回倒すと名前と紹介が開く。記録は Save.zukan('e:<種類>')）
+export const ZUKAN_ENEMY = [
+  { id: 'dart', name: 'ダート', stage: 1, line: '編隊で飛んでくる小さな戦闘機。列をまるごと倒すとカプセルが出ることがある。' },
+  { id: 'walker', name: 'ウォーカー', stage: 1, line: '二本足で地面を歩くロボット。足もとから弾を撃ってくる。' },
+  { id: 'turret', name: 'タレット', stage: 1, line: '地面や天井にくっついた砲台。砲をきみのほうへ向ける。' },
+  { id: 'hatch', name: 'ハッチ', stage: 1, line: 'ふたが開くと小型機が飛び出す格納庫。開く前にこわしてしまおう。' },
+  { id: 'drone', name: 'ドローン', stage: 1, line: '群れで動く小さな機体。数が多いので弾をばらまいて倒そう。' },
+  { id: 'rock', name: 'ロック', stage: 1, line: '火山から飛んでくる燃える岩。かたいので撃ちつづけよう。' },
+  { id: 'heavy', name: 'ヘビー', stage: 1, line: '赤い大型機。かたいけれど、倒すとカプセルを落とす。' },
+  { id: 'brick', name: 'ブリック', stage: 2, line: '遺跡の石のブロック。撃てばくずして道をあけられる。' },
+  { id: 'popper', name: 'ポッパー', stage: 2, line: '遺跡のすきまから顔を出す砲台。出てきた瞬間がねらいめ。' },
+  { id: 'wheel', name: 'ホイール', stage: 3, line: 'くるくる回りながら飛んでくる輪っか。' },
+  { id: 'stonehead', name: 'ストーンヘッド', stage: 3, line: '地面から生えた石の頭。口のあたりから弾を吐く。' },
+  { id: 'pebble', name: 'ペブル', stage: 3, line: 'ふわふわ浮かぶ小石。列になって近づいてくる。' },
+  { id: 'piston', name: 'ピストン', stage: 4, line: '上下に動くプレス機。すき間を通るタイミングをよく見よう。' },
+  { id: 'slider', name: 'スライダー', stage: 4, line: '道の上を行ったり来たりするかたい扉。' },
+  { id: 'tentacle', name: 'テンタクル', stage: 5, line: '壁から生えた触手。先の目がきみをじっと見ている。' },
+  { id: 'spore', name: 'スポア', stage: 5, line: 'とげのある胞子。ふわふわ漂って近づいてくる。' },
+  { id: 'blob', name: 'ブロブ', stage: 6, line: 'ぷるぷるのアメーバ。ゆらゆら動きながら近づいてくる。' },
+  { id: 'membrane', name: 'メンブレン', stage: 6, line: '細胞のまく。撃って穴をあけて進もう。' },
+  { id: 'zapper', name: 'ザッパー', stage: 7, line: '要塞の防衛装置。光ったら近づかないこと。' },
+  { id: 'cannon', name: 'キャノン', stage: 7, line: '要塞の大砲。大きな弾をまっすぐ撃ってくる。' },
+  { id: 'shutter', name: 'シャッター', stage: 7, line: '道をふさぐ金属のシャッター。少しずつ削って開けよう。' },
+];

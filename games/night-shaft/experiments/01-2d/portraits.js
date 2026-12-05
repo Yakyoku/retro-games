@@ -31,7 +31,7 @@ export function drawPortrait(cv, entry, t = 0, { face = 1, plate = true, pose: p
   const kind = poseKind || entry.pose;
   const pose = computePose(kind, { t, aimK: kind === 'victory' ? 0 : 1, gunY: kind === 'aimLow' ? 0.42 : 1.3, seed: entry.id.length });
   if (kind === 'victory') drawFolder(c, pose.arms[1].hand, face, t, true);
-  drawPerson(c, 0, 0, face, { pose, hem: Math.sin(t * 1.3) * 0.06 - 0.05, blink: (t % 3.7) < 0.12 }, entry.look, { scarf: entry.id === 'kite' });
+  drawPerson(c, 0, 0, face, { pose, hem: Math.sin(t * 1.3) * 0.06 - 0.05, blink: (t % 3.7) < 0.12 }, entry.look, { scarf: entry.id === 'kite', expr: kind === 'victory' ? 'smile' : kind === 'defeat' ? 'hurt' : 'normal' });
   if (plate) {
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.fillStyle = entry.color; c.font = `900 ${Math.round(h * 0.075)}px "Inter","Hiragino Sans","Noto Sans JP",system-ui,sans-serif`;

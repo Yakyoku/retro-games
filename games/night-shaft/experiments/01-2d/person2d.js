@@ -190,7 +190,7 @@ function head(c, P, A, look, OL, poly, circle, guard, o) {
     poly([[-0.125, -0.02], [-0.12, 0.08], [-0.06, 0.135], [0.03, 0.145], [0.1, 0.115], [0.13, 0.07], [0.09, 0.075], [0.05, 0.095], [-0.01, 0.07], [-0.05, 0.03], [-0.07, -0.04], [-0.1, -0.06]], look.hair);
     if (!OL) {
       c.strokeStyle = 'rgba(160,170,200,0.45)'; c.lineWidth = 0.012; c.beginPath(); c.moveTo(-0.07, 0.12); c.quadraticCurveTo(0.0, 0.14, 0.07, 0.115); c.stroke();
-      face(c, A, look, 0.07);
+      face(c, A, look, 0.07, o.expr);
     }
   } else if (look.band) {
     // 腕章の班長: ヘルメットではなく制帽（高い天井・前のつば・金の帽章）と、細い色眼鏡。顔が見える＝ほかの隊員と一目で違う
@@ -243,8 +243,30 @@ function head(c, P, A, look, OL, poly, circle, guard, o) {
   c.restore();
 }
 
-function face(c, A, look, ex) {
-  // 目（まばたき）・眉・鼻・口
+function face(c, A, look, ex, expr = 'normal') {
+  // 目（まばたき）・眉・鼻・口。表情: surprise（目を見開き眉が上がり口が「o」）・hurt（ぎゅっと閉じた目と下がり眉）・smile（にっこり目と口角）
+  if (expr === 'surprise') {
+    c.fillStyle = '#f6f2ea'; c.beginPath(); c.ellipse(ex + 0.004, 0.014, 0.021, 0.018, 0, 0, 7); c.fill();
+    c.fillStyle = '#1a1210'; c.beginPath(); c.arc(ex + 0.013, 0.013, 0.006, 0, 7); c.fill();
+    c.strokeStyle = look.hair; c.lineWidth = 0.011; c.beginPath(); c.moveTo(ex - 0.02, 0.055); c.quadraticCurveTo(ex + 0.002, 0.068, ex + 0.025, 0.06); c.stroke();
+    c.fillStyle = look.skin; c.beginPath(); c.moveTo(0.118, 0.0); c.lineTo(0.138, -0.03); c.lineTo(0.116, -0.035); c.fill();
+    c.fillStyle = '#3a1a14'; c.beginPath(); c.ellipse(0.093, -0.07, 0.011, 0.014, 0, 0, 7); c.fill();
+    return;
+  }
+  if (expr === 'hurt') {
+    c.strokeStyle = '#2a1a14'; c.lineWidth = 0.009; c.beginPath(); c.moveTo(ex - 0.014, 0.022); c.lineTo(ex + 0.016, 0.011); c.lineTo(ex - 0.012, 0.0); c.stroke();
+    c.strokeStyle = look.hair; c.lineWidth = 0.011; c.beginPath(); c.moveTo(ex - 0.02, 0.03); c.lineTo(ex + 0.025, 0.048); c.stroke();
+    c.fillStyle = look.skin; c.beginPath(); c.moveTo(0.118, 0.0); c.lineTo(0.138, -0.03); c.lineTo(0.116, -0.035); c.fill();
+    c.strokeStyle = look.skinDark; c.lineWidth = 0.008; c.beginPath(); c.moveTo(0.072, -0.07); c.lineTo(0.082, -0.062); c.lineTo(0.092, -0.072); c.lineTo(0.104, -0.064); c.stroke();
+    return;
+  }
+  if (expr === 'smile') {
+    c.strokeStyle = '#2a1a14'; c.lineWidth = 0.009; c.beginPath(); c.moveTo(ex - 0.014, 0.008); c.quadraticCurveTo(ex + 0.002, 0.026, ex + 0.018, 0.008); c.stroke();
+    c.strokeStyle = look.hair; c.lineWidth = 0.011; c.beginPath(); c.moveTo(ex - 0.02, 0.045); c.lineTo(ex + 0.025, 0.048); c.stroke();
+    c.fillStyle = look.skin; c.beginPath(); c.moveTo(0.118, 0.0); c.lineTo(0.138, -0.03); c.lineTo(0.116, -0.035); c.fill();
+    c.strokeStyle = look.skinDark; c.lineWidth = 0.008; c.beginPath(); c.moveTo(0.07, -0.06); c.quadraticCurveTo(0.09, -0.078, 0.11, -0.058); c.stroke();
+    return;
+  }
   if (A.blink) { c.strokeStyle = '#2a1a14'; c.lineWidth = 0.008; c.beginPath(); c.moveTo(ex - 0.014, 0.012); c.lineTo(ex + 0.018, 0.012); c.stroke(); }
   else {
     c.fillStyle = '#f6f2ea'; c.beginPath(); c.ellipse(ex + 0.004, 0.012, 0.017, 0.012, 0, 0, 7); c.fill();

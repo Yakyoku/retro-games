@@ -154,7 +154,7 @@ export function createDomUI(root, app, opts = {}) {
       const v = it.get ? `<span class="v"><span class="arr" data-i="${i}" data-d="-1">◀</span>${esc(it.get())}<span class="arr" data-i="${i}" data-d="1">▶</span></span>` : '';
       return `<li class="${i === m.idx ? 'sel' : ''} ${v ? '' : 'center'}" data-i="${i}"><span>${esc(it.label)}</span>${v}</li>`;
     }).join('');
-    const hint = s === 'title' ? `<div class="hint">${opts.titleHint || '↑↓ で選び Enter / Z / A ボタンで決定'}</div>` : '';
+    const hint = s === 'title' ? `<div class="hint">${(opts.titleHint || '↑↓ で選び Enter / Z / A ボタンで決定').split('　｜　').map((t) => `<span>${t}</span>`).join('')}</div>` : '';
     menuEl.innerHTML = head + `<ul>${items}</ul>` + hint;
     const sel = menuEl.querySelector('li.sel'); if (sel && s === 'settings') sel.scrollIntoView({ block: 'nearest' });
     if (s === 'settings') { // 項目が入りきらない画面（スマホ縦）では「下に つづく」の目印を出す。いちばん下まで送ると消える

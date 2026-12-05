@@ -223,3 +223,6 @@ html.aim, html.aim * { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.
 .hud:not(.top) .tag { text-wrap: balance; }
 .hud:not(.top) [data-k=area] { white-space: nowrap; }
 .hud:not(.top) .goal .lab { letter-spacing: .04em; white-space: nowrap; }
+/* タイトルの注意書きと操作の説明: うしろが明るい場面（3D の岩や盤面）でも読めるように影をつける。説明は「｜」の位置でだけ折り返す */
+.menu .note, .menu .hint { text-shadow: 0 1px 3px #000, 0 0 8px #000, 0 0 14px rgba(0, 0, 0, .8); color: #c4d0ea; }
+.menu .hint span { display: inline-block; margin: 0 .7em; }

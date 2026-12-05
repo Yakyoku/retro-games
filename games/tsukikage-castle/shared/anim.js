@@ -142,3 +142,11 @@ export function bossTell(b, time) {
   const k = Math.min(1, b.t / 0.8), rate = 6 + 18 * k;
   return { col, k, pulse: 0.55 + 0.45 * Math.sin(time * rate), r: 1.2 + 1.3 * k };
 }
+
+// 踏み切り・着地の伸び縮み（足元を支点にした縦の倍率）。踏み切りの 0.12 秒は大きく伸ばし、着地はつぶす
+export function knightStretch(p) {
+  const kick = p.state === 'jump' && p.st < 0.12 && p.vy > 0 ? 1 - p.st / 0.12 : 0;
+  const up = p.state === 'jump' ? Math.max(0, Math.min(1, p.vy / 9)) : 0;
+  const land = p.landT > 0 ? p.landT / 0.12 : 0;
+  return 1 + kick * 0.16 + up * 0.05 - land * 0.15;
+}

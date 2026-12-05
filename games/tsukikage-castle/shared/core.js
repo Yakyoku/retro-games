@@ -73,7 +73,7 @@ function resetAttempt(g, fresh) {
 
 function makePlayer(x, y) {
   return { x, y, px: x, py: y, vx: 0, vy: 0, face: 1, ground: true, onMover: -1, armor: true, inv: 0, crouch: false, climb: false, ladderX: 0,
-    fireCD: 0, throwT: 0, stopT: 0, leap: false, hurtT: 0, deadT: 0, coyote: 0, buffer: 0, state: 'idle', st: 0, landT: 0, turnT: 0, drop: 0, cause: '', w: P.w, h: P.hStand,
+    fireCD: 0, throwT: 0, stopT: 0, leap: false, hurtT: 0, deadT: 0, coyote: 0, buffer: 0, atkBuf: 0, state: 'idle', st: 0, landT: 0, turnT: 0, drop: 0, cause: '', w: P.w, h: P.hStand,
     walkPhase: 0, climbPhase: 0, armorT: 0, dir: 0, safe: { x, y } };
 }
 
@@ -254,7 +254,8 @@ function updatePlayer(g, inp, pr) {
   p.dir = dir;
   if (pr.jump) p.buffer = P.bufferTime[g.diff.id] + 1e-6;
   else p.buffer = Math.max(0, p.buffer - dt);
-  const wantJump = pr.jump || (easy && p.buffer > 0 && inp.jump);
+  const wantJump = pr.jump || p.buffer > 0;
+  if (pr.attack) p.atkBuf = P.attackBuffer; else p.atkBuf = Math.max(0, (p.atkBuf || 0) - dt);
 
   // 移動床に乗っていれば一緒に動く
   if (p.ground && p.onMover >= 0) { const m = g.movers[p.onMover]; pushX(g, p, m.dx); p.y += m.dy; }
@@ -327,9 +328,9 @@ function updatePlayer(g, inp, pr) {
   }
 
   // 攻撃（長押しで規定間隔の連射）
-  if ((pr.attack || inp.attack) && p.fireCD <= 0) {
+  if ((p.atkBuf > 0 || inp.attack) && p.fireCD <= 0) {
     if (dir && dir !== p.face && !p.ground) p.face = dir; // 空中で後ろへ投げられる（速度は変えない）
-    if (fire(g, p)) { p.fireCD = WEAPONS[g.weapon].interval; p.throwT = THROW_T; p.stopT = g.diff.throwStop ?? 0.1; }
+    if (fire(g, p)) { p.atkBuf = 0; p.fireCD = WEAPONS[g.weapon].interval; p.throwT = THROW_T; p.stopT = g.diff.throwStop ?? 0.1; }
   }
 
   // 重力と移動（跳んでいる間だけ、頂点の近くで重力を弱めて一瞬ふわっと浮かせる）

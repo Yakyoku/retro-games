@@ -12,7 +12,8 @@ export const PLAYER = {
   landLag: 0.06,                             // 着地の小さな沈み（見た目のみ。操作は止めない）
   turnTime: 0.08,                            // 旋回の見た目
   airControl: { hard: 0.0, easy: 0.35 },     // 空中で速度を変えられる割合（高難度は踏み切りの方向・速度で固定）
-  bufferTime: { hard: 0, easy: 0.08 },       // 入力の先行受付（易しいのみ）
+  bufferTime: { hard: 0.05, easy: 0.1 },     // ジャンプの先行受付（着地の直前に押しても跳ぶ。高難度も 3 フレームだけ）
+  attackBuffer: 0.12,                         // 攻撃の先行受付（投げの間隔中に押した分を取りこぼさない）
   coyoteTime: { hard: 0, easy: 0.08 },       // 足場を離れた後のジャンプ猶予（易しいのみ）
 };
 

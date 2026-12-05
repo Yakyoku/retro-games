@@ -375,3 +375,21 @@ test('炎騎士の 3 つ目の攻撃: 体力 2/3 以下で前方に火柱を 2 �
   assert.ok(fs.every((s, i) => i === 0 || s.warn !== fs[i - 1].warn), '隣どうしは別の回（間に立てる）');
   assert.ok(!fs.some((s) => s.active), '予告の間は当たらない');
 });
+
+test('先行入力: 着地の 2 フレーム前に押して離したジャンプも、投げの間隔中に押した攻撃も取りこぼさない', () => {
+  for (const d of ['hard', 'easy']) {
+    // 着地までのフレーム数を同じ条件の別の試合で測る
+    const a = play({ difficulty: d }); step(a, { jump: true }); let land = 1; while (!a.player.ground && land < 200) { step(a, {}); land++; }
+    const g = play({ difficulty: d }); step(g, { jump: true });
+    for (let i = 1; i < land - 2; i++) step(g, {});
+    step(g, { jump: true }); step(g, {}); step(g, {}); step(g, {}); step(g, {});
+    assert.equal(g.player.state, 'jump', `${d}: 着地前の押しで跳び直す`);
+    assert.ok(g.player.vy > 0);
+    // 攻撃: 1 本投げた直後（間隔中）に 1 フレームだけ押して離す → 間隔が明けたら出る
+    const h = play({ difficulty: d }); step(h, { attack: true }); const n0 = h.shots.length;
+    while (h.player.fireCD > 0.1) step(h, {}); // 間隔の明ける 0.1 秒前に押す
+    step(h, { attack: true }); assert.ok(!h.events.some((e) => e.type === 'fire')); let fired = false;
+    for (let i = 0; i < 40; i++) { step(h, {}); if (h.events.some((e) => e.type === 'fire')) fired = true; }
+    assert.ok(n0 >= 1 && fired, `${d}: 間隔中の攻撃も出る`);
+  }
+});

@@ -581,7 +581,9 @@ class App {
         /* 地面や「ひとやすみ」に立っているときは下がれない。上にいるカモメへ「上へ」と言うと当たりに行ってしまうので、手を下ろして待つ */
         const msg = safe ? (bd.y > by ? '止まって待とう ✋' : 'そのまま！') : down ? '下へよけよう ▼' : c.grounded() && bd.y > by ? '手を下ろして待とう ✋' : '上へよけよう ▲';
         out.push(`<i class="bird ${fromL ? 'fl' : 'fr'}${safe ? ' ok' : ''}" style="top:${Math.round(y)}px">${fromL ? '▶ ' : ''}カモメ！ ${msg}${fromL ? '' : ' ◀'}</i>`); } }
-    const html = out.join(''); if (html !== this._hzHtml) { el.innerHTML = html; this._hzHtml = html; }
+    const html = out.join(''); if (html !== this._hzHtml) { el.innerHTML = html; this._hzHtml = html;
+      /* カモメの札の幅を測って、小窓を札のすぐ外側に置く（札の文が長いと小窓に重なっていた） */
+      let bw = 0; for (const q of el.querySelectorAll('.bird')) { const r = q.getBoundingClientRect(); bw = Math.max(bw, q.classList.contains('fl') ? r.right : innerWidth - r.left); } this.world.birdLabelW = bw; }
     { const pf = $('#pip'), pr = this.world.pipRect; if (pf) { if (pr) { pf.style.cssText = `left:${pr.x}px;top:${pr.y}px;width:${pr.w}px;height:${pr.h}px`; pf.hidden = false; const lb = pf.firstElementChild, tx = pr.bird ? 'クワッ！' : 'こらー！'; if (lb && lb.textContent !== tx) lb.textContent = tx; } else pf.hidden = true; } }
   }
   updateHUD(g) {

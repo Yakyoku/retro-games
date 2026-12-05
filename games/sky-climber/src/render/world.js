@@ -316,7 +316,7 @@ export class World {
     const cam = this.pipCam || (this.pipCam = new THREE.PerspectiveCamera(31, 1, 0.1, 40));
     if (p.bird) {   /* カモメ: 来る側の端、予告の札のとなりに。高さはカモメが通る高さに合わせる */
       w = small ? 92 : 124; h = small ? 74 : 100; v.set(0, p.y, 0.3).project(this.camera); const sy = (1 - (v.y * 0.5 + 0.5)) * H;
-      x = p.dir > 0 ? 232 : W - w - 232; top = Math.round(Math.max(small ? 70 : 96, Math.min(H - h - 96, sy - h / 2)));
+      const off = Math.round(Math.max(small ? 150 : 200, (this.birdLabelW || 0) + 10)); x = p.dir > 0 ? off : W - w - off; top = Math.round(Math.max(small ? 70 : 96, Math.min(H - h - 96, sy - h / 2)));
       cam.position.set(p.x + p.dir * 0.5, p.y + 0.1, p.z + 0.34); cam.lookAt(p.x + p.dir * 0.13, p.y + 0.045, p.z);
     } else {
       v.set(p.x, p.y + 0.3, 0.3).project(this.camera); if (v.y < 0.72 && Math.abs(v.x) < 1) return; /* 住人が画面に見えているなら出さない */

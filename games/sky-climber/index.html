@@ -104,6 +104,11 @@
   .reward .hk i { position:absolute; right:-16px; width:24px; height:9px; border-radius:2px 6px 6px 2px; background:linear-gradient(180deg,#ffe98a,#d99a10); transform-origin:left center; } .reward .hk i:first-child { top:1px; transform:rotate(-24deg); } .reward .hk i:last-child { top:11px; transform:rotate(22deg); }
   .reward.lv2 { border-color:#c79bff; background:linear-gradient(100deg,rgba(255,122,122,.2),rgba(127,200,255,.14)); } .reward.lv2 .hk, .reward.lv2 .hk i { background:linear-gradient(90deg,#ff7a7a,#ffd45a,#7fe38a,#7fc8ff,#c79bff); box-shadow:0 0 14px rgba(199,155,255,.7); }
   .reward .rt { display:flex; flex-direction:column; line-height:1.25; } .reward .rt small { font-size:11px; font-weight:800; letter-spacing:.12em; color:#ffd45a; } .reward .rt b { font-size:20px; color:#fff; } .reward .rt em { font-style:normal; font-size:12px; color:#c9d6e8; }
+  .how3 { list-style:none; display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:0 0 14px; padding:0; }
+  .how3 li { display:flex; flex-direction:column; align-items:center; text-align:center; gap:4px; padding:10px 8px; border-radius:14px; background:rgba(255,255,255,.06); border:1px solid var(--line); }
+  .how3 svg { width:96px; height:64px; } .how3 b { font-size:16px; color:#fff; } .how3 span { font-size:12.5px; line-height:1.45; color:#c9d6e8; }
+  .how-more { margin:4px 0 6px; font-size:13px; letter-spacing:.08em; color:var(--dim); }
+  @media (max-height:430px) { .how3 svg { width:72px; height:48px; } .how3 li { padding:6px; } }
   .bandrow { color:#c9d6e8; } .bandup { color:#ffd45a; } .bandup.lv2 { background:linear-gradient(90deg,#ff7a7a,#ffd45a,#7fe38a,#7fc8ff,#c79bff); -webkit-background-clip:text; background-clip:text; color:transparent; }
   #bld-list { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
   @media (max-width:820px) { #bld-list { grid-template-columns:repeat(2,1fr); } }
@@ -233,7 +238,7 @@
       <label>音量 <input type="range" min="0" max="1" step="0.05" data-set="vol.master" aria-label="全体の音量"><output></output></label>
     </div>
     <div class="top-links">
-      <button id="btn-help">操作説明</button><button id="btn-settings">設定</button><a href="credits.html">クレジット・素材と音について</a><a href="gallery.html">キャラクター設定資料</a><a href="progress.html">進捗と採点</a><a href="sound-test.html">サウンドテスト</a>
+      <button id="btn-help">あそびかた</button><button id="btn-settings">設定</button><a href="credits.html">クレジット・素材と音について</a><a href="gallery.html">キャラクター設定資料</a><a href="progress.html">進捗と採点</a><a href="sound-test.html">サウンドテスト</a>
     </div>
     <div><small style="color:var(--dim)">自己ベスト</small><ul id="best-list"></ul></div>
   </div>
@@ -338,7 +343,13 @@
 </div></div>
 
 <div class="overlay" id="ov-help"><div class="panel">
-  <h2>操作説明</h2>
+  <h2>あそびかた</h2>
+  <ol class="how3">
+    <li><svg viewBox="0 0 96 64" aria-hidden="true"><circle cx="30" cy="38" r="17" fill="none" stroke="#7f8fa6" stroke-width="3"/><circle cx="36" cy="30" r="9" fill="#58b8ff"/><path d="M52 24 L78 12" stroke="#58b8ff" stroke-width="4" stroke-linecap="round"/><path d="M70 9 L80 11 L74 19" fill="none" stroke="#58b8ff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><b>1. たおす</b><span>スティックを行きたい向きへ。<br>手がのびる</span></li>
+    <li><svg viewBox="0 0 96 64" aria-hidden="true"><rect x="14" y="14" width="68" height="8" rx="3" fill="#c9d6e8"/><circle cx="48" cy="18" r="11" fill="none" stroke="#ffb14a" stroke-width="4"/><path d="M48 58 L48 30" stroke="#f0c9a8" stroke-width="9" stroke-linecap="round"/><rect x="40" y="13" width="16" height="12" rx="5" fill="#f0c9a8"/></svg><b>2. もどす</b><span>はなすと、輪の出ている所をつかむ</span></li>
+    <li><svg viewBox="0 0 96 64" aria-hidden="true"><path d="M30 56 L30 34" stroke="#58b8ff" stroke-width="8" stroke-linecap="round"/><path d="M66 44 L66 14" stroke="#ffb14a" stroke-width="8" stroke-linecap="round"/><path d="M48 60 L48 8" stroke="#7fe38a" stroke-width="3" stroke-dasharray="5 5"/><path d="M42 14 L48 6 L54 14" fill="none" stroke="#7fe38a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><b>3. 左右こうごに</b><span>片手でつかめば落ちない。<br>屋上まで登ろう</span></li>
+  </ol>
+  <h3 class="how-more">くわしい説明</h3>
   <table class="keys">
     <tr><th>VR（直接）</th><td>窓枠・配管の留め金・看板の縁に手を近づけ、<b>グリップ</b>を握ってつかむ。つかんだ手を体のほうへ引くと体が動く（両手でも移動は 1 回分）。離すとき指を開く。<b>B/Y</b> 一時停止、メニューは<b>トリガー</b>で選ぶ。</td></tr>
     <tr><th>VR（クラシック）</th><td>左スティック＝左手、右スティック＝右手。倒すと隣の保持点へ伸ばし、中立に戻すとつかむ。</td></tr>

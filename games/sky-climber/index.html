@@ -107,6 +107,7 @@
   .how3 { list-style:none; display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:0 0 14px; padding:0; }
   .how3 li { display:flex; flex-direction:column; align-items:center; text-align:center; gap:4px; padding:10px 8px; border-radius:14px; background:rgba(255,255,255,.06); border:1px solid var(--line); }
   .how3 svg { width:96px; height:64px; } .how3 b { font-size:16px; color:#fff; } .how3 span { font-size:12.5px; line-height:1.45; color:#c9d6e8; }
+  .how3 i { font-style:normal; } .how3 .only-touch { display:none; } body.touch .how3 .only-touch { display:inline; } body.touch .how3 .no-touch { display:none; }
   .how-more { margin:4px 0 6px; font-size:13px; letter-spacing:.08em; color:var(--dim); }
   @media (max-height:430px) { .how3 svg { width:72px; height:48px; } .how3 li { padding:6px; } }
   .bandrow { color:#c9d6e8; } .bandup { color:#ffd45a; } .bandup.lv2 { background:linear-gradient(90deg,#ff7a7a,#ffd45a,#7fe38a,#7fc8ff,#c79bff); -webkit-background-clip:text; background-clip:text; color:transparent; }
@@ -345,7 +346,7 @@
 <div class="overlay" id="ov-help"><div class="panel">
   <h2>あそびかた</h2>
   <ol class="how3">
-    <li><svg viewBox="0 0 96 64" aria-hidden="true"><circle cx="30" cy="38" r="17" fill="none" stroke="#7f8fa6" stroke-width="3"/><circle cx="36" cy="30" r="9" fill="#58b8ff"/><path d="M52 24 L78 12" stroke="#58b8ff" stroke-width="4" stroke-linecap="round"/><path d="M70 9 L80 11 L74 19" fill="none" stroke="#58b8ff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><b>1. たおす</b><span>スティックを行きたい向きへ。<br>手がのびる</span></li>
+    <li><svg viewBox="0 0 96 64" aria-hidden="true"><circle cx="30" cy="38" r="17" fill="none" stroke="#7f8fa6" stroke-width="3"/><circle cx="36" cy="30" r="9" fill="#58b8ff"/><path d="M52 24 L78 12" stroke="#58b8ff" stroke-width="4" stroke-linecap="round"/><path d="M70 9 L80 11 L74 19" fill="none" stroke="#58b8ff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><b>1. たおす</b><span><i class="no-touch">スティックを行きたい向きへ。</i><i class="only-touch">指で行きたい向きへなぞる。</i><br>手がのびる</span></li>
     <li><svg viewBox="0 0 96 64" aria-hidden="true"><rect x="14" y="14" width="68" height="8" rx="3" fill="#c9d6e8"/><circle cx="48" cy="18" r="11" fill="none" stroke="#ffb14a" stroke-width="4"/><path d="M48 58 L48 30" stroke="#f0c9a8" stroke-width="9" stroke-linecap="round"/><rect x="40" y="13" width="16" height="12" rx="5" fill="#f0c9a8"/></svg><b>2. もどす</b><span>はなすと、輪の出ている所をつかむ</span></li>
     <li><svg viewBox="0 0 96 64" aria-hidden="true"><path d="M30 56 L30 34" stroke="#58b8ff" stroke-width="8" stroke-linecap="round"/><path d="M66 44 L66 14" stroke="#ffb14a" stroke-width="8" stroke-linecap="round"/><path d="M48 60 L48 8" stroke="#7fe38a" stroke-width="3" stroke-dasharray="5 5"/><path d="M42 14 L48 6 L54 14" fill="none" stroke="#7fe38a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><b>3. 左右こうごに</b><span>片手でつかめば落ちない。<br>屋上まで登ろう</span></li>
   </ol>

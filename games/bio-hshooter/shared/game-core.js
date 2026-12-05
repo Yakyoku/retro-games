@@ -217,6 +217,7 @@ export function spawnEnemy(s, sp, i = 0, at) {
   e.px = e.x; e.py = e.y;
   def.init && def.init(e, s, sp);
   if (sp.quiet) e.quiet = true; // 撃たない個体（面の構成で狙い撃ちが重なる場所用。自走 35）
+  if (sp.minD) e.minD = sp.minD; // 自機からこの距離以内では撃たない（既定 4u。自走 71）
   s.enemies.push(e);
   if (isBoss) {
     s.boss = e;

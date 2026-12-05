@@ -1,0 +1,430 @@
+{
+ "variant": "vr",
+ "minutes": 10,
+ "at": "2026-12-05T07:48:57.103Z",
+ "errors": [],
+ "errorCount": 0,
+ "heapMB": {
+  "first": 7.27,
+  "last": 8.45,
+  "max": 8.46
+ },
+ "nodes": {
+  "first": 243,
+  "last": 245
+ },
+ "gl": {
+  "first": {
+   "geo": 76,
+   "tex": 8,
+   "calls": 683
+  },
+  "last": {
+   "geo": 79,
+   "tex": 9,
+   "calls": 570
+  }
+ },
+ "games": 3,
+ "samples": [
+  {
+   "t": 0,
+   "heapMB": 7.02,
+   "nodes": 289,
+   "listeners": 28,
+   "soak": {
+    "games": 1,
+    "stages": 0,
+    "captures": 0,
+    "misses": 0
+   },
+   "phase": "intro",
+   "stage": 6,
+   "gl": {
+    "geo": 75,
+    "tex": 8,
+    "calls": 683
+   }
+  },
+  {
+   "t": 30,
+   "heapMB": 7.27,
+   "nodes": 243,
+   "listeners": 28,
+   "soak": {
+    "games": 1,
+    "stages": 0,
+    "captures": 0,
+    "misses": 0
+   },
+   "phase": "play",
+   "stage": 6,
+   "gl": {
+    "geo": 76,
+    "tex": 8,
+    "calls": 683
+   }
+  },
+  {
+   "t": 60,
+   "heapMB": 7.39,
+   "nodes": 242,
+   "listeners": 28,
+   "soak": {
+    "games": 1,
+    "stages": 0,
+    "captures": 0,
+    "misses": 0
+   },
+   "phase": "play",
+   "stage": 6,
+   "gl": {
+    "geo": 76,
+    "tex": 8,
+    "calls": 683
+   }
+  },
+  {
+   "t": 90,
+   "heapMB": 7.48,
+   "nodes": 241,
+   "listeners": 28,
+   "soak": {
+    "games": 1,
+    "stages": 0,
+    "captures": 0,
+    "misses": 0
+   },
+   "phase": "play",
+   "stage": 6,
+   "gl": {
+    "geo": 76,
+    "tex": 8,
+    "calls": 652
+   }
+  },
+  {
+   "t": 120,
+   "heapMB": 7.7,
+   "nodes": 241,
+   "listeners": 28,
+   "soak": {
+    "games": 1,
+    "stages": 0,
+    "captures": 0,
+    "misses": 0
+   },
+   "phase": "play",
+   "stage": 6,
+   "gl": {
+    "geo": 76,
+    "tex": 8,
+    "calls": 683
+   }
+  },
+  {
+   "t": 150,
+   "heapMB": 8,
+   "nodes": 244,
+   "listeners": 28,
+   "soak": {
+    "games": 2,
+    "stages": 0,
+    "captures": 0,
+    "misses": 0
+   },
+   "phase": "play",
+   "stage": 11,
+   "gl": {
+    "geo": 69,
+    "tex": 9,
+    "calls": 790
+   }
+  },
+  {
+   "t": 180,
+   "heapMB": 8.06,
+   "nodes": 243,
+   "listeners": 28,
+   "soak": {
+    "games": 2,
+    "stages": 0,
+    "captures": 0,
+    "misses": 0
+   },
+   "phase": "play",
+   "stage": 11,
+   "gl": {
+    "geo": 69,
+    "tex": 9,
+    "calls": 759
+   }
+  },
+  {
+   "t": 210,
+   "heapMB": 8.11,
+   "nodes": 242,
+   "listeners": 28,
+   "soak": {
+    "games": 2,
+    "stages": 0,
+    "captures": 0,
+    "misses": 0
+   },
+   "phase": "play",
+   "stage": 11,
+   "gl": {
+    "geo": 69,
+    "tex": 9,
+    "calls": 759
+   }
+  },
+  {
+   "t": 240,
+   "heapMB": 8.25,
+   "nodes": 246,
+   "listeners": 28,
+   "soak": {
+    "games": 3,
+    "stages": 0,
+    "captures": 0,
+    "misses": 0
+   },
+   "phase": "play",
+   "stage": 4,
+   "gl": {
+    "geo": 79,
+    "tex": 9,
+    "calls": 570
+   }
+  },
+  {
+   "t": 271,
+   "heapMB": 8.33,
+   "nodes": 246,
+   "listeners": 28,
+   "soak": {
+    "games": 3,
+    "stages": 0,
+    "captures": 0,
+    "misses": 0
+   },
+   "phase": "play",
+   "stage": 4,
+   "gl": {
+    "geo": 79,
+    "tex": 9,
+    "calls": 570
+   }
+  },
+  {
+   "t": 301,
+   "heapMB": 8.34,
+   "nodes": 283,
+   "listeners": 28,
+   "soak": {
+    "games": 3,
+    "stages": 0,
+    "captures": 0,
+    "misses": 0
+   },
+   "phase": "intro",
+   "stage": 4,
+   "gl": {
+    "geo": 79,
+    "tex": 9,
+    "calls": 570
+   }
+  },
+  {
+   "t": 331,
+   "heapMB": 8.34,
+   "nodes": 245,
+   "listeners": 28,
+   "soak": {
+    "games": 3,
+    "stages": 0,
+    "captures": 0,
+    "misses": 0
+   },
+   "phase": "play",
+   "stage": 4,
+   "gl": {
+    "geo": 79,
+    "tex": 9,
+    "calls": 570
+   }
+  },
+  {
+   "t": 361,
+   "heapMB": 8.39,
+   "nodes": 245,
+   "listeners": 28,
+   "soak": {
+    "games": 3,
+    "stages": 0,
+    "captures": 0,
+    "misses": 0
+   },
+   "phase": "play",
+   "stage": 4,
+   "gl": {
+    "geo": 79,
+    "tex": 9,
+    "calls": 570
+   }
+  },
+  {
+   "t": 391,
+   "heapMB": 8.38,
+   "nodes": 245,
+   "listeners": 28,
+   "soak": {
+    "games": 3,
+    "stages": 0,
+    "captures": 0,
+    "misses": 0
+   },
+   "phase": "play",
+   "stage": 4,
+   "gl": {
+    "geo": 79,
+    "tex": 9,
+    "calls": 570
+   }
+  },
+  {
+   "t": 421,
+   "heapMB": 8.39,
+   "nodes": 245,
+   "listeners": 28,
+   "soak": {
+    "games": 3,
+    "stages": 0,
+    "captures": 0,
+    "misses": 0
+   },
+   "phase": "play",
+   "stage": 4,
+   "gl": {
+    "geo": 79,
+    "tex": 9,
+    "calls": 570
+   }
+  },
+  {
+   "t": 451,
+   "heapMB": 8.42,
+   "nodes": 245,
+   "listeners": 28,
+   "soak": {
+    "games": 3,
+    "stages": 0,
+    "captures": 0,
+    "misses": 0
+   },
+   "phase": "play",
+   "stage": 4,
+   "gl": {
+    "geo": 79,
+    "tex": 9,
+    "calls": 570
+   }
+  },
+  {
+   "t": 481,
+   "heapMB": 8.42,
+   "nodes": 245,
+   "listeners": 28,
+   "soak": {
+    "games": 3,
+    "stages": 0,
+    "captures": 0,
+    "misses": 0
+   },
+   "phase": "play",
+   "stage": 4,
+   "gl": {
+    "geo": 79,
+    "tex": 9,
+    "calls": 570
+   }
+  },
+  {
+   "t": 511,
+   "heapMB": 8.43,
+   "nodes": 245,
+   "listeners": 28,
+   "soak": {
+    "games": 3,
+    "stages": 0,
+    "captures": 0,
+    "misses": 0
+   },
+   "phase": "play",
+   "stage": 4,
+   "gl": {
+    "geo": 79,
+    "tex": 9,
+    "calls": 570
+   }
+  },
+  {
+   "t": 541,
+   "heapMB": 8.46,
+   "nodes": 245,
+   "listeners": 28,
+   "soak": {
+    "games": 3,
+    "stages": 0,
+    "captures": 0,
+    "misses": 0
+   },
+   "phase": "play",
+   "stage": 4,
+   "gl": {
+    "geo": 79,
+    "tex": 9,
+    "calls": 570
+   }
+  },
+  {
+   "t": 571,
+   "heapMB": 8.44,
+   "nodes": 245,
+   "listeners": 28,
+   "soak": {
+    "games": 3,
+    "stages": 0,
+    "captures": 0,
+    "misses": 0
+   },
+   "phase": "play",
+   "stage": 4,
+   "gl": {
+    "geo": 79,
+    "tex": 9,
+    "calls": 570
+   }
+  },
+  {
+   "t": 601,
+   "heapMB": 8.45,
+   "nodes": 245,
+   "listeners": 28,
+   "soak": {
+    "games": 3,
+    "stages": 0,
+    "captures": 0,
+    "misses": 0
+   },
+   "phase": "play",
+   "stage": 4,
+   "gl": {
+    "geo": 79,
+    "tex": 9,
+    "calls": 570
+   }
+  }
+ ]
+}

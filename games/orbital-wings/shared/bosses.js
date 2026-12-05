@@ -386,9 +386,11 @@ export const BOSS = {
       for (let k = 0; k < 2; k++) for (let i = 0; i < 4; i++) { const q = part('bar', 0, 0, 0.5, { armor: true }); q.free = true; q.k = k; q.i = i; q.vis = false; e.parts.push(q); }
     },
     onPartDown(q, g, e) {
-      if (q.name === 'gun' && e.parts.filter((p) => p.name === 'gun' && p.alive).length === 0) { e.phase = 2; e.st = 'idle'; e.stT = 0; g.emit({ t: 'phase', n: 2 }); g.emit({ t: 'sfx', n: 'phase_change' }); }
+      // 段階が変わる瞬間は画面の敵弾を火花にして消す（ひと息つく「間」。残った弾に不意に当たらない）
+      const clear = () => { for (const b of g.ebullets) g.emit({ t: 'spark', x: b.x, y: b.y, z: b.z }); g.ebullets = []; };
+      if (q.name === 'gun' && e.parts.filter((p) => p.name === 'gun' && p.alive).length === 0) { clear(); e.phase = 2; e.st = 'idle'; e.stT = 0; g.emit({ t: 'phase', n: 2 }); g.emit({ t: 'sfx', n: 'phase_change' }); }
       if (q.name === 'core') {
-        e.phase = 3; e.st = 'idle'; e.stT = 0;
+        clear(); e.phase = 3; e.st = 'idle'; e.stT = 0;
         e.parts[8].vis = true;
         for (const p of e.parts) if (p.name === 'bar') p.vis = false;
         g.emit({ t: 'phase', n: 3 }); g.emit({ t: 'explode', x: q.x, y: q.y, z: q.z, size: 'l' }); g.emit({ t: 'sfx', n: 'boss_explode' });
@@ -416,7 +418,8 @@ export const BOSS = {
       } else if (e.phase === 2) {
         e.y += (VIEW_H / 2 + Math.sin(e.t * 0.015) * 2.2 - e.y) * 0.02;
         // 回る扇状の弾と、狙う 3 連射
-        if (e.stT % g.fireInterval(7) === 0) { const a = Math.PI + Math.sin(e.t * 0.035) * 0.9; g.fire(e, { x: e.x - 0.4, y: e.y, z: e.z, ang: a, speed: 7.5, minDist: 0, force: true }); }
+        // 第 2 段階の始まりは 0.8 秒だけ撃たない（砲台を全部壊した直後に至近距離の扇弾で落とされないように）
+        if (e.stT > 48 && e.stT % g.fireInterval(7) === 0) { const a = Math.PI + Math.sin(e.t * 0.035) * 0.9; g.fire(e, { x: e.x - 0.4, y: e.y, z: e.z, ang: a, speed: 7.5, minDist: 0, force: true }); }
         if (e.stT % g.fireInterval(90) === 45) g.fire(e, { x: e.x - 0.4, y: e.y, z: e.z, spread: [-0.12, 0, 0.12], speed: 10, minDist: 0 });
       } else {
         // 露出した中枢: 8 の字に動き、放射弾と小型機

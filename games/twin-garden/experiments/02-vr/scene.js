@@ -249,6 +249,7 @@ export class Renderer3D {
       else if (e.type === 'gemsOut' && g.chest) this.burst(g.chest.x, g.chest.y, 0xfff6b0, 60);
       else if (e.type === 'power') { for (const p of [g.red, g.blue]) for (let k = 0; k < 2; k++) this.ringFx(p.x, p.y, 0xffd36b, k * 0.18); this.pop((g.red.x + g.blue.x) / 2, (g.red.y + g.blue.y) / 2, 'むてき！', '', '#ffe38a'); }
       else if (e.type === 'clear') this.clearBloom();
+      else if (e.type === 'bonusEnd' && e.great) this.fireworks();
       else if (e.type === 'bonusHit') { this.burst(e.x, e.y, 0xfff6b0, 50); this.pop(e.x, e.y, `+${e.points}`, ''); }
     }
   }
@@ -406,7 +407,7 @@ export class Renderer3D {
       if (pv) {
         const key = pv.poly.map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(';');
         if (key !== this.previewKey) { this.previewKey = key; this.previewMesh.geometry.dispose(); this.previewMesh.geometry = new THREE.ShapeGeometry(new THREE.Shape(pv.poly.map((p) => new THREE.Vector2(p.x - 12, -(p.y - 9))))).rotateX(-Math.PI / 2); }
-        this.previewMat.opacity = 0.18 + 0.22 * (1 - pv.d / 1.6) * (0.75 + 0.25 * Math.sin(t * 8));
+        this.previewMat.opacity = 0.26 + 0.26 * (1 - pv.d / 1.6) * (0.75 + 0.25 * Math.sin(t * 8));
         const u = (t * 1.6) % 1; this.previewRing.position.set(pv.c.x - 12, 0.12, pv.c.y - 9); this.previewRing.scale.setScalar(0.3 + u * 0.45); this.previewRing.material.opacity = 1 - u;
       }
     }
@@ -429,6 +430,7 @@ export class Renderer3D {
       r.m.scale.setScalar(0.4 + u * 3.2); r.mat.opacity = 0.9 * (1 - u);
       if (u >= 1) { this.garden.remove(r.m); r.mat.dispose(); this.rings.splice(i, 1); }
     }
+    if (this.fw) this.updateFireworks(dt);
     // 面クリアの花（盤いっぱいに少しずつ遅れて咲き、ふわっと消える）
     for (let i = (this.blossoms || []).length - 1; i >= 0; i--) {
       const b = this.blossoms[i]; b.t += dt; const u = (b.t - b.delay) / 1.8;
@@ -503,6 +505,48 @@ export class Renderer3D {
     const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
     const m = new THREE.Mesh(this.ringGeo, mat); m.position.set(x - 12, 0.12, y - 9); m.visible = false; this.garden.add(m);
     (this.rings = this.rings || []).push({ m, mat, t: 0, delay });
+  }
+  // すごい！の花火（オリジナル）: 6 発。玉が 0.6 秒で上がり、48 の火花が球状に開いて 1.3 秒で消える。
+  // 火花は 1 つの InstancedMesh（加算の光の玉）にまとめ、使い回す
+  fireworks() {
+    const N = 6, S = 48;
+    if (!this.fw) {
+      const mat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+      const m = new THREE.InstancedMesh(new THREE.SphereGeometry(0.14, 8, 6), mat, N * (S + 1));
+      m.frustumCulled = false; this.garden.add(m);
+      this.fw = { m, N, S, shells: [], dummy: new THREE.Object3D(), col: new THREE.Color() };
+    }
+    let seed = 11; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const cols = [0xff8fc8, 0xffe27a, 0x9ae8ff, 0xc8f57a, 0xffb3a0, 0xffffff];
+    this.fw.shells = [];
+    for (let i = 0; i < N; i++) {
+      const dirs = [];
+      for (let k = 0; k < S; k++) { const z = 1 - (2 * (k + 0.5)) / S, r = Math.sqrt(1 - z * z), a = k * 2.39996; dirs.push(new THREE.Vector3(Math.cos(a) * r, z, Math.sin(a) * r)); }
+      this.fw.shells.push({ x: -9 + (i / (N - 1)) * 18 + (rnd() - 0.5) * 2, z: -6 + rnd() * 8, h: 3.2 + rnd() * 1.6, t: -i * 0.22, col: cols[i], dirs });
+    }
+    this.fw.m.visible = true;
+  }
+  updateFireworks(dt) {
+    const F = this.fw, D = F.dummy; let alive = false, n = 0;
+    for (const sh of F.shells) {
+      sh.t += dt;
+      const rise = 0.6, life = 1.3, u = sh.t / rise, v = (sh.t - rise) / life;
+      // 上がる玉
+      if (u > 0 && u < 1) { D.position.set(sh.x, sh.h * (1 - (1 - u) * (1 - u)), sh.z); D.scale.setScalar(0.9); } else D.scale.setScalar(0);
+      D.updateMatrix(); F.m.setMatrixAt(n, D.matrix); F.m.setColorAt(n, F.col.set(0xfff2c0)); n++;
+      for (const d of sh.dirs) {
+        if (v > 0 && v < 1) {
+          const r = 2.2 * (1 - (1 - v) * (1 - v));
+          D.position.set(sh.x + d.x * r, sh.h + d.y * r - 1.2 * v * v, sh.z + d.z * r); D.scale.setScalar(1 - v * 0.8);
+          F.col.set(sh.col).multiplyScalar(1 - v * 0.7);
+        } else { D.scale.setScalar(0); F.col.set(0); }
+        D.updateMatrix(); F.m.setMatrixAt(n, D.matrix); F.m.setColorAt(n, F.col); n++;
+      }
+      if (v < 1) alive = true;
+    }
+    F.m.instanceMatrix.needsUpdate = true; if (F.m.instanceColor) F.m.instanceColor.needsUpdate = true;
+    F.m.visible = alive;
+    if (!alive) F.shells = [];
   }
   clearBloom() {
     if (!this.blossomParts) {

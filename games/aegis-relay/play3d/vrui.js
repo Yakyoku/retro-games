@@ -45,7 +45,10 @@ function rubyDraw(c, text, x, y, maxW, px, lh, color = '#e8eefc') {
 const FONT = (px, w = 800) => `${w} ${px}px 'AR Sans', sans-serif`;
 
 export function createVrUI(scene, stage, app) {
-  const hud = panel(0.9, 0.24, 1800, 480); stage.add(hud.mesh);
+  // HUD の板の大きさ: 目から約 1.73m（戦域の奥の縁の上）。文字の高さが視野で 0.9° 以上になるように決めた。
+  // 幅 1.25m ÷ 1800px = 0.69mm/px → 小さい見出し 40px = 0.92°、目標の文 52px = 1.2°、得点 86px = 2.0°（以前の幅 0.9m では 0.66°・0.86°・1.4°）
+  const HUD_W = 1.25, HUD_H = HUD_W * 480 / 1800;
+  const hud = panel(HUD_W, HUD_H, 1800, 480); stage.add(hud.mesh);
   const menu = panel(0.66, 0.66, 1400, 1400); stage.add(menu.mesh);
   let hudKey = '', menuKey = '', rects = [], menuBtn = null;
 
@@ -54,7 +57,7 @@ export function createVrUI(scene, stage, app) {
     // HUD: 戦域の奥の縁の少し上。メニュー: 正面・目の少し下（毎フレーム呼ぶので、オブジェクトを作らない）
     const c = world.boardCorners();
     _far.copy(c[0]).add(c[1]).multiplyScalar(0.5); stage.worldToLocal(_far);
-    hud.mesh.position.set(_far.x, _far.y + 0.19, _far.z - 0.02); hud.mesh.rotation.set(-0.15, 0, 0);
+    hud.mesh.position.set(_far.x, _far.y + 0.07 + HUD_H / 2, _far.z - 0.02); hud.mesh.rotation.set(-0.15, 0, 0);
     menu.mesh.position.set(0, 1.08 + app.settings.vrHeight * 0.5, -0.78); menu.mesh.rotation.set(-0.12, 0, 0);
   }
 
@@ -77,15 +80,15 @@ export function createVrUI(scene, stage, app) {
     menuBtn = { x: 1560, y: 60, w: 200, h: 140 };
     rr(c, menuBtn.x, menuBtn.y, menuBtn.w, menuBtn.h, 28); c.fillStyle = hoverHud ? 'rgba(46,197,255,.45)' : 'rgba(46,197,255,.18)'; c.fill(); c.strokeStyle = '#2ec5ff'; c.stroke();
     c.fillStyle = '#fff'; c.font = FONT(38); c.textAlign = 'center'; c.fillText('II メニュー', menuBtn.x + menuBtn.w / 2, menuBtn.y + 84, menuBtn.w - 24);
-    c.textAlign = 'left'; c.fillStyle = '#8fa0c2'; c.font = FONT(34, 400); c.fillText(AREAS[g.area].jp + '　' + AREAS[g.area].name + (mode === 'easy' ? '　｜　やさしい' : mode === 'assist' ? '　｜　自動連射' : ''), 50, 290);
+    c.textAlign = 'left'; c.fillStyle = '#8fa0c2'; c.font = FONT(40, 400); c.fillText(AREAS[g.area].jp + '　' + AREAS[g.area].name + (mode === 'easy' ? '　｜　やさしい' : mode === 'assist' ? '　｜　自動連射' : ''), 50, 290);
     // つぎの目標（ARC の顔つき）。エリア名などの知らせが出ている間はそちらを出す
     rr(c, 40, 320, W - 80, 124, 30); c.fillStyle = 'rgba(46,197,255,.12)'; c.fill();
     arcFace(c, 110, 382, 44, g.player.docked || !!g.partner);
     const kana = (t) => t.replace(/\{[^|{}]+\|([^|{}]+)\}/g, '$1'); // ふりがなつきの文は、よみだけにして 1 行に収める
-    if (app.speech) { c.fillStyle = '#8fa0c2'; c.font = FONT(30, 400); c.fillText('ARC', 190, 362); c.fillStyle = '#ffd166'; c.font = FONT(56); c.fillText('「' + app.speech.text + '」', 190, 426, W - 260); } // ARC のせりふ
+    if (app.speech) { c.fillStyle = '#8fa0c2'; c.font = FONT(34, 400); c.fillText('ARC', 190, 362); c.fillStyle = '#ffd166'; c.font = FONT(56); c.fillText('「' + app.speech.text + '」', 190, 426, W - 260); } // ARC のせりふ
     else if (app.flash && app.flash.note) { c.fillStyle = '#9ff4ff'; c.font = FONT(34); c.fillText(app.flash.text + (app.flash.sub ? '　' + app.flash.sub : ''), 190, 364, W - 260); c.fillStyle = '#ffe9a8'; c.font = FONT(46); c.fillText(kana(app.flash.note), 190, 424, W - 260); }
     else if (app.flash) { c.fillStyle = '#9ff4ff'; c.font = FONT(60); c.fillText(app.flash.text + (app.flash.sub ? '　' + app.flash.sub : ''), 190, 404, W - 260); }
-    else { c.fillStyle = '#8fa0c2'; c.font = FONT(30, 400); c.fillText('つぎの もくひょう', 190, 362); c.fillStyle = '#ffe9a8'; c.font = FONT(52); c.fillText(goal, 190, 424, W - 260); }
+    else { c.fillStyle = '#8fa0c2'; c.font = FONT(34, 400); c.fillText('つぎの もくひょう', 190, 362); c.fillStyle = '#ffe9a8'; c.font = FONT(52); c.fillText(goal, 190, 424, W - 260); }
     hud.tex.needsUpdate = true;
   }
 
@@ -184,6 +187,13 @@ export function createVrUI(scene, stage, app) {
       pointer(click); drawHud(); drawMenu();
     },
     invalidate() { hudKey = menuKey = ''; },
+    // 自動検証用: メニューの i 番目の項目（-1 なら HUD のメニューボタン）の中心の、空間の中での位置。レーザーをそこへ向けて操作を確かめる
+    itemPoint(i) {
+      const P = i < 0 ? hud : menu, r = i < 0 ? menuBtn : rects.find((q) => q.i === i); if (!r) return null;
+      const g = P.mesh.geometry.parameters, v = new THREE.Vector3(((r.x + r.w * 0.3) / P.cv.width - 0.5) * g.width, (0.5 - (r.y + r.h / 2) / P.cv.height) * g.height, 0);
+      P.mesh.updateMatrixWorld(true); return P.mesh.localToWorld(v).toArray();
+    },
+    get hover() { return { idx: hoverIdx, hud: hoverHud }; },
     // 自動検証用: VR に入らずに HUD とメニューの板を描いて返す
     snapshot() { hudKey = menuKey = ''; drawHud(); drawMenu(); return { hud: hud.cv.toDataURL('image/png'), menu: menu.mesh.visible ? menu.cv.toDataURL('image/png') : null }; },
   };

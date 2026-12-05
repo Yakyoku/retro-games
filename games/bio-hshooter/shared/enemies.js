@@ -58,7 +58,8 @@ export const ENEMY = {
     update(e, s) {
       const a = aimAngle(s, e.x, e.y);
       e.ang = a;
-      const ok = e.flip ? Math.sin(a) < 0.15 : Math.sin(a) > -0.15;
+      // 真上・真下に近い向き（水平から 63° より急）には撃たない: 狭い通路で頭上から胞子と一緒に降ってくるのがミスの山だった（自走 39）
+      const ok = (e.flip ? Math.sin(a) < 0.15 : Math.sin(a) > -0.15) && Math.abs(Math.cos(a)) > 0.45;
       if (--e.cd <= 0) { e.cd = Math.round(100 / s.rank); if (turretOK(s, e) && ok) aim(s, e, 6.0, 0, 'orb', Math.cos(a) * 0.5, Math.sin(a) * 0.5); }
     },
   },

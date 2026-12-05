@@ -177,7 +177,43 @@ export function buildKnight() {
   for (const w of ['lance', 'dagger', 'axe', 'torch']) { const g = buildWeapon(w); g.rotation.z = Math.PI; g.scale.setScalar(0.8); g.visible = false; parts.armF.hand.add(g); parts.held[w] = g; }
   root.userData.parts = parts;
   root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  mergeKnight(root, parts); smallNoShadow(root);
   return root;
+}
+// 小さな部品（鋲・目・爪など）は影を落とさない。影は輪郭だけで見分けがつかず、影の描画命令だけが増えるため
+export function smallNoShadow(g, min = 0.09) {
+  g.updateMatrixWorld(true); const v = new THREE.Vector3();
+  g.traverse((o) => { if (!o.isMesh || !o.castShadow) return; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); o.getWorldScale(v); if (o.geometry.boundingSphere.radius * Math.max(v.x, v.y, v.z) < min) o.castShadow = false; });
+  return g;
+}
+// 騎士の部品（86 個）を、骨ごと・素材ごと・「鎧／服」の切り替えの組ごとに 1 つへまとめる。影の描画も同じ数だけ走るので、描画命令が半分以下になる（Quest 向け）
+function mergeGroupOf(list) {
+  const geos = list.map((m) => { m.updateMatrix(); let geo = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); geo.applyMatrix4(m.matrix);
+    for (const k of Object.keys(geo.attributes)) if (!['position', 'normal', 'uv'].includes(k)) geo.deleteAttribute(k);
+    if (!geo.attributes.uv) geo.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(geo.attributes.position.count * 2), 2));
+    if (!geo.attributes.normal) geo.computeVertexNormals();
+    geo.morphAttributes = {}; return geo; });
+  const merged = mergeGeometries(geos, false); geos.forEach((x) => x.dispose()); if (!merged) return null;
+  const par = list[0].parent, m = new THREE.Mesh(merged, list[0].material); m.castShadow = true; m.visible = list[0].visible; par.add(m);
+  for (const o of list) { par.remove(o); o.geometry.dispose(); }
+  return m;
+}
+function mergeKnight(root, parts) {
+  const lists = [];
+  for (const l of [parts.legF, parts.legB, parts.armF, parts.armB]) if (l) { if (l.armor) lists.push([l, 'armor']); if (l.cloth) lists.push([l, 'cloth']); }
+  for (const k of ['armorTorso', 'clothTorso', 'armorHead', 'clothHead']) if (parts[k]) lists.push([parts, k]);
+  const inList = new Set(); lists.forEach(([o, k]) => o[k].forEach((m) => inList.add(m)));
+  // 動かす・差し替える物（parts から参照される Object3D）は残す
+  const keep = new Set(); const seen = new Set();
+  const mark = (v, d) => { if (!v || d > 4 || seen.has(v)) return; if (typeof v !== 'object') return; seen.add(v); if (v.isObject3D) { keep.add(v); return; } if (Array.isArray(v)) v.forEach((x) => mark(x, d + 1)); else if (v.constructor === Object) Object.values(v).forEach((x) => mark(x, d + 1)); };
+  mark(parts, 0);
+  const groupBy = (arr) => { const mp = new Map(); for (const m of arr) { if (!m.isMesh || m.children.length || !m.parent) continue; const key = m.parent.uuid + '|' + (m.material ? m.material.uuid : 'none'); if (!mp.has(key)) mp.set(key, []); mp.get(key).push(m); } return [...mp.values()]; };
+  // 1) 切り替えの組の中でまとめる
+  for (const [o, k] of lists) { const out = o[k].filter((m) => !m.isMesh || m.children.length); for (const grp of groupBy(o[k])) { if (grp.length < 2) { out.push(...grp); continue; } const m = mergeGroupOf(grp); if (m) out.push(m); else out.push(...grp); } o[k] = out; }
+  // 2) 切り替えも動きもしない部品をまとめる
+  const rest = []; root.traverse((m) => { if (m.isMesh && !m.children.length && !inList.has(m) && !keep.has(m) && m.geometry && !m.geometry.morphAttributes?.position) rest.push(m); });
+  const listed = new Set(); lists.forEach(([o, k]) => o[k].forEach((m) => listed.add(m)));
+  for (const grp of groupBy(rest.filter((m) => !listed.has(m)))) if (grp.length >= 2) mergeGroupOf(grp);
 }
 export function poseKnight(model, p, time, weapon) {
   const P = knightPose(p, time), q = model.userData.parts;
@@ -501,7 +537,7 @@ export function mergeStatic(g) {
   }
   return g;
 }
-export function buildEnemy(type) { const g = E[type](); g.traverse((o) => { if (o.isMesh) o.castShadow = true; }); return mergeStatic(g); }
+export function buildEnemy(type) { const g = E[type](); g.traverse((o) => { if (o.isMesh) o.castShadow = true; }); return smallNoShadow(mergeStatic(g)); }
 
 export function poseEnemy(g, e, time) {
   const q = g.userData.q, A = enemyAnim(e, time);
@@ -700,7 +736,7 @@ B.warden = () => {
     for (let row = 0; row < 3; row++) for (let i = 0; i < 6; i++) {
       const L = [0.6, 0.9, 1.3][row] + i * 0.08, x0 = 0.25 + i * 0.32;
       const f = extrude(shapeOf([[0, 0], [0.09, -L * 0.15], [0.05, -L], [-0.03, -L * 0.85], [-0.07, -L * 0.1]]), 0.025, row === 2 ? MAT.bronze : row === 1 ? MAT.bronzeDark : MAT.bronze, 0.006);
-      f.position.set(x0, 0.45 - row * 0.12 + Math.sin(i * 0.5) * 0.1, row * 0.01); f.rotation.z = -0.35 - i * 0.08; const h = new THREE.Group(); h.add(f); h.rotation.y = s > 0 ? -Math.PI / 2 : Math.PI / 2; p.add(h);
+      f.position.set(x0, 0.45 - row * 0.12 + Math.sin(i * 0.5) * 0.1, row * 0.01); f.rotation.z = -0.35 - i * 0.08; const h = new THREE.Group(); h.rotation.y = s > 0 ? -Math.PI / 2 : Math.PI / 2; h.updateMatrix(); f.updateMatrix(); f.applyMatrix4(h.matrix); p.add(f); // 回転を羽根に焼き込み、同じ翼の羽根をまとめられるようにする
     }
     return p;
   });
@@ -775,7 +811,7 @@ B.lord = () => {
   for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2, m = sph(0.07, MAT.eyeBlue); m.position.set(Math.cos(a) * 0.55, Math.sin(a) * 0.2, Math.sin(a) * 0.55); q.orb.add(m); }
   g.userData.q = q; return g;
 };
-export function buildBoss(type) { const g = B[type](); g.traverse((o) => { if (o.isMesh) o.castShadow = true; }); return mergeStatic(g); }
+export function buildBoss(type) { const g = B[type](); g.traverse((o) => { if (o.isMesh) o.castShadow = true; }); return smallNoShadow(mergeStatic(g)); }
 export function poseBoss(g, b, time) {
   const q = g.userData.q, st = b.st, t = b.t;
   const k = (s, d) => (st === s ? Math.min(1, t / d) : 0);

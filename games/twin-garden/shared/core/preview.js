@@ -1,13 +1,26 @@
 // 閉じそうな形の予告（見た目のための計算。判定は game.js の findClosure）
 // 端が自分のラインの離れた線分に range 単位まで近づいたら、そこへ触れたときに閉じる形と触れる場所を返す。2D・3D で共通。
 import { closestOnSeg, area } from './geom.js';
+import { C, BOARD } from './config.js';
 
 /** pts: 赤 → 杭 … → 青 の点列。戻り値: { d（距離）, c（触れる場所）, poly } または null */
 export function closePreview(pts, minArea, range = 1.6) {
   const m = pts.length - 1;
-  if (m < 3) return null;
+  if (m < 2) return null;
   let best = null;
   const take = (c, poly) => { const d = Math.sqrt(c.d2); if (d < range && (!best || d < best.d) && area(poly) >= minArea) best = { d, c, poly }; };
+  // 外周の辺で閉じる形（game.js の detectLoops (b) と同じ形）: 杭に 1 つ以上掛けて、両端が同じ辺へ range まで近づいたとき。
+  // 距離は遠いほうの端から辺の判定位置まで。両端がもう辺の上にいる（閉じない状態）なら出さない
+  const t = C.edgeTol + C.playerRadius, a = pts[0], b = pts[m];
+  const gap = [(p) => p.y - t, (p) => BOARD.w - t - p.x, (p) => BOARD.h - t - p.y, (p) => p.x - t];
+  const proj = [(p) => ({ x: p.x, y: 0 }), (p) => ({ x: BOARD.w, y: p.y }), (p) => ({ x: p.x, y: BOARD.h }), (p) => ({ x: 0, y: p.y })];
+  for (let e = 0; e < 4; e++) {
+    const da = Math.max(0, gap[e](a)), db = Math.max(0, gap[e](b)), d = Math.max(da, db);
+    if (d <= 0.02) continue;
+    const far = da >= db ? a : b, c = proj[e](far);
+    take({ x: c.x, y: c.y, d2: d * d }, [...pts.map((p) => ({ x: p.x, y: p.y })), proj[e](b), proj[e](a)]);
+  }
+  if (m < 3) return best;
   for (let k = 2; k < m; k++) { const c = closestOnSeg(pts[0], pts[k], pts[k + 1]); take(c, [{ x: c.x, y: c.y }, ...pts.slice(1, k + 1)]); }
   for (let k = 0; k <= m - 3; k++) { const c = closestOnSeg(pts[m], pts[k], pts[k + 1]); take(c, [{ x: c.x, y: c.y }, ...pts.slice(k + 1, m)]); }
   return best;

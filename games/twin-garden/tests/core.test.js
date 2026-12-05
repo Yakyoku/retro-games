@@ -461,3 +461,29 @@ test('操作の設定: スティックの遊びは設定の値で効き、外側
   assert.equal(s.stickDead, 0.4); assert.equal(s.touchSize, 0.7);
   const d = sanitize(null).settings; assert.equal(d.stickDead, 0.2); assert.equal(d.touchSize, 1);
 });
+
+test('ボーナスのすごい！（花火）の条件', async () => {
+  const { bonusGreat } = await import('../shared/core/game.js');
+  const def5 = { targets: [1, 2, 3, 4, 5] };
+  assert.equal(bonusGreat({ type: 'memory', points: 3000 }, []), true);
+  assert.equal(bonusGreat({ type: 'memory', points: 1500 }, []), false);
+  assert.equal(bonusGreat({ type: 'precision', points: 7200, k: 5, def: def5 }, []), true);
+  assert.equal(bonusGreat({ type: 'precision', points: 7200, k: 4, def: def5 }, []), false);
+  assert.equal(bonusGreat({ type: 'harvest', t: 30 }, [{ alive: false }]), true);
+  assert.equal(bonusGreat({ type: 'harvest', t: 0 }, [{ alive: false }]), false);
+  assert.equal(bonusGreat({ type: 'harvest', t: 30 }, [{ alive: true }]), false);
+});
+
+test('外周の辺で閉じる形の予告', async () => {
+  const { closePreview } = await import('../shared/core/preview.js');
+  // 杭 1 本を掛けて、両端が上の辺へ近づいている
+  const pv = closePreview([{ x: 5, y: 1.2 }, { x: 12, y: 8 }, { x: 19, y: 1.4 }], C.minLoopArea);
+  assert.ok(pv, '予告が出る');
+  assert.ok(Math.abs(pv.d - (1.4 - C.edgeTol - C.playerRadius)) < 1e-9, '遠いほうの端の距離');
+  assert.equal(pv.c.y, 0);
+  assert.deepEqual(pv.poly.slice(-2), [{ x: 19, y: 0 }, { x: 5, y: 0 }], '辺の区間で閉じる（detectLoops (b) と同じ順）');
+  // 両端がもう辺の上: 閉じない状態なので出さない
+  assert.equal(closePreview([{ x: 5, y: 0.3 }, { x: 12, y: 8 }, { x: 19, y: 0.3 }], C.minLoopArea), null);
+  // 遠すぎる
+  assert.equal(closePreview([{ x: 5, y: 4 }, { x: 12, y: 8 }, { x: 19, y: 4 }], C.minLoopArea), null);
+});

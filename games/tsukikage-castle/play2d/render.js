@@ -1,5 +1,6 @@
 // 月影の魔城 — 2D 描画（Canvas 2D）。盤面は常に 16:9（縦 13.5u）で、余白は黒帯＋装飾。HUD とメニューは同じキャンバスに実画素で描く。
 // 地形は「タイルの絵」をステージごとに 1 回だけ作り、毎フレームは見えるタイルだけを並べる（4K でも軽い）。
+import { createGLQuant } from './glquant.js';
 import { T as TT } from '../shared/stages.js';
 import { QUALITY } from '../shared/config.js';
 import { setView, surfaceBelow } from '../shared/core.js';
@@ -61,7 +62,7 @@ export class Renderer2D {
     this.S = S;
     const lw = Math.ceil(W / S), lh = Math.ceil(H / S);
     if (S > 1) {
-      if (!this.lowCv) { this.lowCv = document.createElement('canvas'); this.lowCtx = this.lowCv.getContext('2d', { willReadFrequently: true }); }
+      if (!this.lowCv) { if (this.glq === undefined) this.glq = /[?&]quant=cpu/.test(location.search) ? null : createGLQuant(); this.lowCv = document.createElement('canvas'); this.lowCtx = this.lowCv.getContext('2d', { willReadFrequently: !this.glq }); } // GPU で丸めるときは読み戻さないので、2D キャンバスを GPU に置いたままにする
       if (this.lowCv.width !== lw || this.lowCv.height !== lh) { this.lowCv.width = lw; this.lowCv.height = lh; }
       this.wctx = this.lowCtx;
     } else this.wctx = this.ctx;
@@ -205,9 +206,14 @@ export class Renderer2D {
     // ドット表示: 色を段階に丸め（4×4 の網点で中間色を表す）、整数倍で画面へ拡大
     const mctx = this.ctx;
     if (this.wctx !== this.ctx) {
-      if (this.app.save.dither !== false) this.quantize(this.lowCtx, this.W, this.H);
+      let src = this.lowCv;
+      if (this.app.save.dither !== false) {
+        // GPU で丸める（?quant=cpu で従来の CPU。WebGL が無い・失われたら CPU に戻る）
+        if (this.glq && this.glq.run(this.lowCv, this.W, this.H)) { src = this.glq.canvas; this.quantMode = 'gpu'; }
+        else { this.quantize(this.lowCtx, this.W, this.H); this.quantMode = 'cpu'; }
+      }
       mctx.setTransform(1, 0, 0, 1, 0, 0); mctx.imageSmoothingEnabled = false;
-      mctx.drawImage(this.lowCv, 0, 0, this.W * this.S, this.H * this.S);
+      mctx.drawImage(src, 0, 0, this.W * this.S, this.H * this.S);
       if (this.app.save.scanlines) this.scanlines(mctx);
     }
     // HUD・メニュー（実画素の画面に描く。文字はにじまない）
@@ -239,7 +245,7 @@ export class Renderer2D {
   debugText(g) {
     if (!this.app.debug) return '';
     const avg = this.frameMs.reduce((a, b) => a + b, 0) / (this.frameMs.length || 1);
-    return `FPS ${this.fps.toFixed(0)}  描画 ${avg.toFixed(1)}ms\n画面 ${this.info.css}(css) dpr ${this.info.dpr} → 内部 ${this.info.internal}  盤面 ${this.info.field}  1u=${this.info.tilePx}px  ${this.info.quality}` +
+    return `FPS ${this.fps.toFixed(0)}  描画 ${avg.toFixed(1)}ms 丸め ${this.quantMode || '-'}\n画面 ${this.info.css}(css) dpr ${this.info.dpr} → 内部 ${this.info.internal}  盤面 ${this.info.field}  1u=${this.info.tilePx}px  ${this.info.quality}` +
       (g ? `\n敵 ${g.enemies.length} 弾 ${g.eshots.length} 粒子 ${this.parts.length} x ${g.player.x.toFixed(2)} y ${g.player.y.toFixed(2)} ${g.player.state}` : '');
   }
   // 空（グラデーション・月・暈）と、手前の霧・夜の色味・周辺減光は、盤面の大きさの絵に 1 回だけ焼く（毎フレームの全画面塗りを減らす）

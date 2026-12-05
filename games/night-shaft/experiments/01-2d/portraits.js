@@ -5,7 +5,7 @@ import { drawPerson } from './person2d.js';
 
 export const CAST = [
   { id: 'kite', name: 'KITE（カイト）', role: '潜入エージェント', look: LOOK.agent, pose: 'aim', color: '#ff9b3a',
-    bio: '橙のマフラーがトレードマークの、ひとりで夜のビルに潜る工作員。高い所が得意で、エレベーターの屋根の上もへっちゃら。書類を取り返すまでは帰らない。' },
+    bio: '橙のマフラーがトレードマークの、ひとりで夜のビルに潜る工作員。高い所が得意で、エレベーターの屋根の上もへっちゃら。書類を取り返すまでは帰らない。相棒は小型ドローンの BIT（ビット）。残りの書類の方向を目で教え、敵が構えると赤く光って知らせてくれる。' },
   { id: 'g0', name: 'ナイトウォッチ隊員', role: '巡回する警備員', look: LOOK.guard[0], pose: 'idle', color: '#e8edf2',
     bio: 'えんじの制服と白いバイザー。各階を見回り、侵入者に気づくと「!」。バイザーが光ったら撃ってくる合図。' },
   { id: 'g1', name: '腕章の隊員', role: 'ベテランの射手', look: LOOK.guard[1], pose: 'aimLow', color: '#f4c430',

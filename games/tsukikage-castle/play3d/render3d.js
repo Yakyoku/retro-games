@@ -729,6 +729,7 @@ export class Renderer3D {
       }
       if (src.handedness === actHand) { out.jump = b(4); out.attack = b(0) && !this.rayOnMenu; out.pause = b(5); out.back = b(5); out.ok = b(4); }
     }
+    if (!this.app.input.xrHaptic) this.app.input.xrHaptic = (ms, k) => { const ss = this.r.xr.getSession(); if (!ss) return; for (const src of ss.inputSources) { const h = src.gamepad && src.gamepad.hapticActuators && src.gamepad.hapticActuators[0]; const ah = this.app.save.controls.leftHanded ? 'left' : 'right'; if (h && h.pulse && (src.handedness === ah || k >= 0.5)) h.pulse(Math.min(1, k), ms); } }; // Quest のコントローラーの振動（強い出来事は両手）
     this.app.input.setXR(out);
     if (Object.values(out).some(Boolean)) this.app.input.lastDevice = 'xr';
   }

@@ -14,6 +14,16 @@ export const CREDIT = '本作は、Claude Codeのクラウドセッションで�
 export const REFERENCE = '参考作品：1985年アーケード版『魔界村』／非公式作品';
 export const TITLE = '月影の魔城';
 
+// 出来事ごとの振動 [長さ ms, 強さ 0〜1]（コントローラー・Quest）。命中は武器で強さを変え、斧は重く
+export const RUMBLE = {
+  enemyHit: (e) => (e.weapon === 'axe' ? [45, 0.35] : e.weapon === 'dagger' ? [18, 0.12] : [25, 0.18]),
+  bossHit: (e) => (e.weak ? [60, 0.5] : [35, 0.28]),
+  enemyDie: (e) => (e.strong ? [70, 0.45] : [35, 0.22]),
+  guard: () => [50, 0.35], armorBreak: () => [140, 0.7], death: () => [260, 1], bossDie: () => [400, 0.8],
+  bellLand: () => [90, 0.5], crumble: () => [70, 0.3], tideWarn: () => [300, 0.22], jet: () => [60, 0.15],
+  armorGet: () => [40, 0.2], weaponGet: () => [40, 0.2], treasure: () => [30, 0.15],
+};
+export const rumbleFor = (e) => (RUMBLE[e.type] ? RUMBLE[e.type](e) : null);
 export class GameApp {
   constructor(opts) {
     this.variant = opts.variant; // '2d' | '3d'
@@ -101,6 +111,8 @@ export class GameApp {
         { label: () => `走査線: ${this.save.scanlines ? 'オン' : 'オフ'}`, adj: () => { this.save.scanlines = !this.save.scanlines; this.persist(); } },
       ] : []),
       { label: () => `左利き（タッチの左右を入れ替え・Quest は左手で操作）: ${this.save.controls.leftHanded ? 'オン' : 'オフ'}`, adj: () => { this.save.controls.leftHanded = !this.save.controls.leftHanded; this.persist(); this.renderer && this.renderer.onControls && this.renderer.onControls(); } },
+      { label: () => `タッチのボタンの大きさ: ${['小さめ', '標準', '大きめ'][[0.85, 1, 1.2].indexOf(this.save.controls.touchScale ?? 1)] || '標準'}`, adj: (d) => { const L = [0.85, 1, 1.2], i = Math.max(0, L.indexOf(this.save.controls.touchScale ?? 1)); this.save.controls.touchScale = L[(i + (d || 1) + 3) % 3]; this.persist(); this.renderer && this.renderer.onControls && this.renderer.onControls(); } },
+      { label: () => `タッチのボタンの高さ: ${['低め', '標準', '高め'][[0.5, 1, 1.8].indexOf(this.save.controls.touchLift ?? 1)] || '標準'}`, adj: (d) => { const L = [0.5, 1, 1.8], i = Math.max(0, L.indexOf(this.save.controls.touchLift ?? 1)); this.save.controls.touchLift = L[(i + (d || 1) + 3) % 3]; this.persist(); this.renderer && this.renderer.onControls && this.renderer.onControls(); } },
       { label: () => `振動（対応機器のみ）: ${this.save.controls.rumble ? 'オン' : 'オフ'}`, adj: () => { this.save.controls.rumble = this.input.rumbleOn = !this.save.controls.rumble; this.persist(); } },
       { label: 'キーボードの割り当て', act: () => this.openKeys(from) },
       { label: 'コントローラーの割り当て', act: () => this.openPadMap(from) },
@@ -171,7 +183,7 @@ export class GameApp {
     this.audio.events(evs, g.stageIndex);
     for (const e of evs) {
       if (e.type === 'stageStart') { this.renderer.setStage(g); this.audio.ambient(g.def.theme); if (g.stageIndex > this.save.reached[this.diff]) { this.save.reached[this.diff] = g.stageIndex; this.persist(); } }
-      if (e.type === 'armorBreak') this.input.rumble(140, 0.7);
+      const rb = rumbleFor(e); if (rb) this.input.rumble(rb[0], rb[1]);
       if (e.type === 'enemyDie' || e.type === 'bossDie') { const k = e.kind || e.boss; this.save.seen = this.save.seen || {}; if (k) { this.save.kills = this.save.kills || {}; this.save.kills[k] = (this.save.kills[k] || 0) + 1; this.killsDirty = true; } if (k && !this.save.seen[k]) { this.save.seen[k] = true; this.persist(); if (this.variant === '2d') this.say(`魔物図鑑に「${(e.boss ? BOSSES : ENEMIES)[k].name}」が加わった`); } }
       if ((e.type === 'death' || e.type === 'stageClear' || e.type === 'gameOver' || e.type === 'bossDie' || e.type === 'checkpoint') && this.killsDirty) { this.killsDirty = false; this.persist(); } // 倒した数はまとめて保存
       if (e.type === 'enemyDie') this.hitstop = Math.max(this.hitstop || 0, e.strong ? 0.07 : 0.04);
@@ -184,8 +196,6 @@ export class GameApp {
       if (e.type === 'treasure') this.notice = { msg: '宝を見つけた　200 点', t: 2.0 };
       if (e.type === 'checkpoint') this.notice = { msg: '中間地点', t: 1.6, col: '#d8d0ff' };
       if (e.type === 'armorBreak') this.notice = { msg: '鎧が砕けた！', t: 1.6, col: '#ff8a6a' };
-      if (e.type === 'death') this.input.rumble(260, 1);
-      if (e.type === 'bossDie') this.input.rumble(400, 0.8);
       if (e.type === 'gameOver') { this.recordHi(); this.openGameOver(); }
       if (e.type === 'ending') { this.recordHi(); this.save.clears[this.diff]++; this.persist(); this.openEnding(); }
       if (e.type === 'stageDone') { this.recordHi(); nextStage(g); }

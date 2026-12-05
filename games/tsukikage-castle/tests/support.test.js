@@ -192,3 +192,11 @@ test('ボスの予兆: 音の合図がある溜めには必ず光もあり、同
   assert.ok(b.k > a.k && b.r > a.r, '溜めるほど強く大きい');
   assert.equal(bossTell({ st: 'stun', t: 1 }, 0), null);
 });
+
+test('振動の表: 出来事ごとに長さと強さ、斧の命中は短剣より強い', async () => {
+  const { rumbleFor } = await import('../shared/app.js');
+  const axe = rumbleFor({ type: 'enemyHit', weapon: 'axe' }), dag = rumbleFor({ type: 'enemyHit', weapon: 'dagger' });
+  assert.ok(axe[1] > dag[1] && axe[0] > dag[0]);
+  for (const t of ['bossHit', 'enemyDie', 'guard', 'armorBreak', 'death', 'bossDie', 'bellLand', 'crumble', 'tideWarn']) { const r = rumbleFor({ type: t }); assert.ok(r && r[0] > 0 && r[1] > 0 && r[1] <= 1, t); }
+  assert.equal(rumbleFor({ type: 'tick' }), null);
+});

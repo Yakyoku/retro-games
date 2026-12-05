@@ -93,6 +93,7 @@ const ART = {
     const fan = Math.max(k(b, 'fanWind', 0.8), k(b, 'boltWind', 0.7)), bolt = st(b, 'boltWind') ? Math.min(1, b.t / 0.5) : 0, land = st(b, 'landed'), dive = st(b, 'dive') || st(b, 'diveWind');
     ctx.translate(0, Math.sin(time * 4) * 0.05);
     if (dive) ctx.rotate(-0.35);
+    for (const n of ['moon', 'star1', 'star2', 'star3']) anchor(ctx, b, n); // 手置きの衣の刺繍
     if (!land) {
       limb(ctx, [-1.05, 0.52], [1.05, 0.72], 0.055, 0.045, '#7a5a34', { rim: false });
       ctx.beginPath(); ctx.moveTo(-1.0, 0.6); for (let i = 0; i <= 8; i++) { const t = i / 8; ctx.lineTo(-1.7 - Math.sin(time * 10 + i) * 0.05, 0.25 + t * 0.62); } ctx.lineTo(-1.0, 0.48); ctx.closePath();
@@ -171,6 +172,7 @@ const ART = {
       ctx.restore();
     }
     for (const x of [-0.22, 0.22]) { limb(ctx, [x, 0.5], [x * 1.2, 0.12], 0.08, 0.06, '#5a4020'); for (let t = -1; t <= 1; t++) { ctx.beginPath(); ctx.moveTo(x * 1.2, 0.12); ctx.quadraticCurveTo(x * 1.2 + t * 0.1 + 0.08, 0.05, x * 1.2 + t * 0.12 + 0.12, -0.05); ctx.strokeStyle = '#1a1410'; ctx.lineWidth = 0.035; ctx.stroke(); } }
+    anchor(ctx, b, 'chest'); // 手置きの胸の鱗
     blob(ctx, [[-0.5, 0.45], [0.5, 0.45], [0.62, 1.2], [0.4, 1.9], [0, 2.05], [-0.4, 1.9], [-0.62, 1.2]], lit(ctx, 0.3, 2.0, -0.3, 0.4, '#d8a858', 0.4, 0.6), 0.05);
     ctx.strokeStyle = 'rgba(90,50,10,0.6)'; ctx.lineWidth = 0.03;
     for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(0, 1.0 + i * 0.22, 0.32, 0.25, Math.PI - 0.25); ctx.stroke(); }
@@ -192,6 +194,7 @@ const ART = {
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     for (let i = 0; i < 8; i++) { const ph = time * 8 + i * 1.3, x = (i - 3.5) * 0.18, h = 0.7 + 0.3 * Math.sin(ph); ctx.beginPath(); ctx.moveTo(x - 0.18, 1.6); ctx.quadraticCurveTo(x, 1.6 + h * 1.4, x + Math.sin(ph) * 0.15, 2.9 + h * 0.6); ctx.quadraticCurveTo(x + 0.1, 2.0, x + 0.18, 1.6); ctx.fillStyle = 'rgba(255,110,30,0.3)'; ctx.fill(); }
     ctx.restore();
+    anchor(ctx, b, 'chest'); // 手置きの胸の継ぎ目と割れ目
     const crack = (pts) => { ctx.strokeStyle = 'rgba(255,140,40,0.95)'; ctx.lineWidth = 0.035; ctx.beginPath(); ctx.moveTo(...pts[0]); for (const p of pts.slice(1)) ctx.lineTo(...p); ctx.stroke(); };
     for (const [x, back] of [[-0.25, true], [0.22, false]]) {
       const s = walk * (back ? 1 : -1) * 0.2;

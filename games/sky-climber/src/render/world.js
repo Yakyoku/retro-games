@@ -213,6 +213,8 @@ export class World {
       bm.group.rotation.set(0, bd.dir > 0 ? Math.PI / 2 : -Math.PI / 2, Math.sin(performance.now() / 200) * 0.1);
       bm.update(dt, bd.phase === 'warn' ? 0.5 : 1.2);
     });
+    /* カモメが来る前の「顔見せ」: ゲーム中のカモメは頭が 12px ほどで顔が読めない（撮影で確認）。予告のあいだだけ、画面の外で待っているカモメの顔を小窓に映す */
+    if (flat && !this.pip && !(view.sinceHit < 1.8)) { const i = hz.birds.findIndex((x) => x.phase === 'warn'); if (i >= 0 && i < this.birds.length) { const g = this.birds[i].group.position; this.pip = { bird: true, x: g.x, y: g.y, z: g.z, dir: hz.birds[i].dir }; } }
     // 大型障害
     for (const z of hz.zones) {
       const v = this.zoneViews.get(z.id);
@@ -301,10 +303,18 @@ export class World {
      小窓の位置（CSS ピクセル・左上基準）は pipRect に入れ、枠は app 側の DOM が描く */
   renderPip() {
     const p = this.pip, r = this.renderer, c = r.domElement, W = c.clientWidth || innerWidth, H = c.clientHeight || innerHeight; this.pipRect = null; if (!p) return;
-    const v = this._pv || (this._pv = new THREE.Vector3()); v.set(p.x, p.y + 0.3, 0.3).project(this.camera); if (v.y < 0.72 && Math.abs(v.x) < 1) return; /* 住人が画面に見えているなら出さない */
-    const small = H < 500, w = small ? 104 : 148, h = small ? 84 : 118, cx = Math.max(-0.8, Math.min(0.8, v.x)), x = Math.round(Math.max(8, Math.min(W - w - 8, (cx * 0.5 + 0.5) * W - w / 2))), top = small ? 128 : 132;
-    const cam = this.pipCam || (this.pipCam = new THREE.PerspectiveCamera(31, 1, 0.1, 40)); cam.aspect = w / h; cam.updateProjectionMatrix();
-    cam.position.set(p.x + 0.18, p.y - 0.12, 1.95); cam.lookAt(p.x, p.y + 0.6, 0.2);
+    const v = this._pv || (this._pv = new THREE.Vector3()); const small = H < 500; let w = small ? 104 : 148, h = small ? 84 : 118, x, top;
+    const cam = this.pipCam || (this.pipCam = new THREE.PerspectiveCamera(31, 1, 0.1, 40));
+    if (p.bird) {   /* カモメ: 来る側の端、予告の札のとなりに。高さはカモメが通る高さに合わせる */
+      w = small ? 92 : 124; h = small ? 74 : 100; v.set(0, p.y, 0.3).project(this.camera); const sy = (1 - (v.y * 0.5 + 0.5)) * H;
+      x = p.dir > 0 ? 232 : W - w - 232; top = Math.round(Math.max(small ? 70 : 96, Math.min(H - h - 96, sy - h / 2)));
+      cam.position.set(p.x + p.dir * 0.5, p.y + 0.1, p.z + 0.34); cam.lookAt(p.x + p.dir * 0.13, p.y + 0.045, p.z);
+    } else {
+      v.set(p.x, p.y + 0.3, 0.3).project(this.camera); if (v.y < 0.72 && Math.abs(v.x) < 1) return; /* 住人が画面に見えているなら出さない */
+      const cx = Math.max(-0.8, Math.min(0.8, v.x)); x = Math.round(Math.max(8, Math.min(W - w - 8, (cx * 0.5 + 0.5) * W - w / 2))); top = small ? 128 : 132;
+      cam.position.set(p.x + 0.18, p.y - 0.12, 1.95); cam.lookAt(p.x, p.y + 0.6, 0.2);
+    }
+    cam.aspect = w / h; cam.updateProjectionMatrix();
     const ac = r.autoClear, viaRT = !!(this.quality.post && this.post);
     /* 画面効果つきの画質では、本編は「いったん別の面に描いてから画面へ出す」。小窓だけ画面へ直接描くと、同じ材質でも別の描画プログラムが要り、
        初めて小窓が出る瞬間に 40 個以上を作り直して止まる（計測で判明）。そこで小窓も同じく別の面に描き、板 1 枚で画面へ貼る */
@@ -313,7 +323,7 @@ export class World {
       r.autoClear = true; r.setRenderTarget(this.pipRT); r.render(this.scene, cam); r.setRenderTarget(null);
     }
     r.autoClear = false; r.setViewport(x, H - top - h, w, h); r.setScissor(x, H - top - h, w, h); r.setScissorTest(true); r.clearDepth();
-    r.render(viaRT ? this.pipScene : this.scene, viaRT ? this.pipQuadCam : cam); r.setScissorTest(false); r.setViewport(0, 0, W, H); r.autoClear = ac; this.pipRect = { x, y: top, w, h };
+    r.render(viaRT ? this.pipScene : this.scene, viaRT ? this.pipQuadCam : cam); r.setScissorTest(false); r.setViewport(0, 0, W, H); r.autoClear = ac; this.pipRect = { x, y: top, w, h, bird: !!p.bird };
   }
   // 通常 3D は画面効果つき、WebXR と「軽量」は直接描く
   render() {

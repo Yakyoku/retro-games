@@ -17,7 +17,8 @@ export const SONGS = {
     { wave: 'drum', vol: 0.22, mml: 'l8 k h s h k k s h | k h s h k k s h | k h s h k k s h | k h s h k h s s | k h s h k k s h | k h s h k k s h | k h s h k k s h | k h s h k r s r' },
   ] },
   dusk: { bpm: 112, loop: true, tracks: [
-    { wave: 'p25', vol: 0.18, mml: 'o5 l8 d4 f a g4 f4 | e4 c e d2 | a4 >c< b a4 g4 | f g a f e4 r4 | d4 f a >d4< b4 | >c4< a f g4 e4 | f e d e f4 a4 | d2. r4' },
+    // 夕暮れは細い 12.5% パルスの旋律（テーマごとに音色を変える。この作品の自作曲）
+    { wave: 'p12', vol: 0.22, mml: 'o5 l8 d4 f a g4 f4 | e4 c e d2 | a4 >c< b a4 g4 | f g a f e4 r4 | d4 f a >d4< b4 | >c4< a f g4 e4 | f e d e f4 a4 | d2. r4' },
     { wave: 'p12', vol: 0.08, mml: 'o4 l8 r a r a r a r a | r g r g r g r g | r e r e r e r e | r c r c r c r c | r a r a r a r a | r f r f r f r f | r d r d r g r g | r f r f a4 r4' },
     { wave: 'tri', vol: 0.32, mml: 'o2 l4 d a d a | c g c g | a >e< a >e< | f >c< c g | d a d a | f >c< f >c< | g >d< g >d< | d a d r' },
     { wave: 'drum', vol: 0.20, mml: 'l8 k4 h h s4 h h | k4 h h s4 h h | k4 h h s4 h h | k4 h h s h s s | k4 h h s4 h h | k4 h h s4 h h | k4 h h s4 h h | k4 h h s4 r r' },
@@ -69,7 +70,7 @@ export const SONGS = {
 };
 
 // 曲ごとの音量合わせ（倍率）。tools/audio-measure.mjs で書き出して測り、繰り返す曲の RMS をそろえた値（ジングルは 1 のまま）
-export const SONG_TRIM = {title: 1.007, meadow: 0.978, dusk: 1.021, moon: 0.825, bonus: 1, power: 1.013};
+export const SONG_TRIM = {title: 1.007, meadow: 0.978, dusk: 1.058, moon: 0.825, bonus: 1, power: 1.013};
 
 export const STAGE_SONG = { meadow: 'meadow', dusk: 'dusk', moon: 'moon' };
 

@@ -64,8 +64,9 @@ export class World {
     // 空と環境マップ（反射と環境光に使う。項目 1〜4）
     const lite = this.quality.skyLite || this.renderer.xr.isPresenting;
     const skyMesh = makeSky(theme, { lite }); this.skyMesh = skyMesh; root.add(skyMesh);
-    const envScene = new THREE.Scene(); envScene.add(makeSky(theme, { lite: true }));
+    const envScene = new THREE.Scene(); const envSky = makeSky(theme, { lite: true }); envScene.add(envSky);
     this.envRT = this.pmrem.fromScene(envScene, 0.02, 1, 2000); this.env = this.envRT.texture;
+    envSky.geometry.dispose(); envSky.material.dispose(); /* 環境マップを焼いたら空の複製は不要 */
     this.scene.environment = this.env; this.scene.environmentIntensity = sky.env;   // キャラクターなど envMap を持たない材質にも空の光が回る
     this.scene.fog = new THREE.FogExp2(sky.fog, sky.fogD); this.fogBase = sky.fogD;
     this.renderer.toneMappingExposure = sky.exposure;

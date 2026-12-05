@@ -6,7 +6,7 @@ import { stickToDir } from './dirs.js';
 const R = 56; // パッドの半径（px）
 export class TouchInput {
   constructor(root) {
-    this.root = root; this.pads = { L: null, R: null }; this.ghost = { L: null, R: null }; this.dirOn = { L: false, R: false }; this.active = false;
+    this.root = root; this.pads = { L: null, R: null }; this.ghost = { L: null, R: null }; this.dirOn = { L: false, R: false }; this.active = false; this.spare = { L: null, R: null };
     this.el = {}; this.taps = 0;
     for (const s of ['L', 'R']) {
       const base = document.createElement('div'); base.className = 'tpad tpad-' + s; base.innerHTML = `<div class="knob"></div><span>${s === 'L' ? '左手' : '右手'}</span><i class="arrow"></i>`;
@@ -20,13 +20,14 @@ export class TouchInput {
       if (e.pointerType === 'mouse') return; // マウスはメニューと一時停止ボタンだけ
       markTouch(); root.classList.add('busy');
       const s = e.clientX < innerWidth / 2 ? 'L' : 'R';
-      if (this.pads[s]) return;
+      if (this.pads[s]) { this.spare[s] = { id: e.pointerId, x: e.clientX, y: e.clientY }; try { root.setPointerCapture(e.pointerId); } catch (er) { /* 無視 */ } return; }   /* 同じ側の 2 本目は控えとして覚えておく */
       this.pads[s] = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY };
       try { root.setPointerCapture(e.pointerId); } catch (er) { /* 無視 */ }
       this.show(s); e.preventDefault();
     }, opt);
     const move = (e) => {
       for (const s of ['L', 'R']) {
+        const sp = this.spare[s]; if (sp && sp.id === e.pointerId) { sp.x = e.clientX; sp.y = e.clientY; }
         const p = this.pads[s]; if (!p || p.id !== e.pointerId) continue;
         p.x = e.clientX; p.y = e.clientY;
         // 指が半径の 1.6 倍より外へ出たら、台座を指の方へ引き寄せる（向きを変えやすく）
@@ -37,7 +38,7 @@ export class TouchInput {
     };
     /* コマ落ちの間に「置いて・なぞって・離す」が終わってしまうと、poll が一度も読まないまま消えて入力が捨てられる。
        一度も読まれなかったなぞりは、離したときの向きを次の poll で 1 回ぶんだけ返す */
-    const up = (e) => { for (const s of ['L', 'R']) { const p = this.pads[s]; if (p && p.id === e.pointerId) { if (!p.read && e.type === 'pointerup') this.ghost[s] = { nx: (p.x - p.x0) / R, ny: -(p.y - p.y0) / R }; this.pads[s] = null; this.show(s); } } };
+    const up = (e) => { for (const s of ['L', 'R']) { if (this.spare[s] && this.spare[s].id === e.pointerId) this.spare[s] = null; const p = this.pads[s]; if (p && p.id === e.pointerId) { if (!p.read && e.type === 'pointerup') this.ghost[s] = { nx: (p.x - p.x0) / R, ny: -(p.y - p.y0) / R }; const sp = this.spare[s]; this.spare[s] = null; this.pads[s] = sp ? { id: sp.id, x0: sp.x, y0: sp.y, x: sp.x, y: sp.y } : null; this.show(s); } } };   /* 先の指を離したら、同じ側に残っている指がパッドを引き継ぐ */
     root.addEventListener('pointermove', move, opt); root.addEventListener('pointerup', up); root.addEventListener('pointercancel', up);
     // iOS Safari の拡大ジェスチャー・ダブルタップ拡大・ページのずれを止める
     for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, (e) => e.preventDefault(), opt);
@@ -64,5 +65,5 @@ export class TouchInput {
     }
     return out;
   }
-  setVisible(v) { this.root.classList.toggle('play', v); if (!v) { this.pads = { L: null, R: null }; this.ghost = { L: null, R: null }; this.show('L'); this.show('R'); } }
+  setVisible(v) { this.root.classList.toggle('play', v); if (!v) { this.pads = { L: null, R: null }; this.spare = { L: null, R: null }; this.ghost = { L: null, R: null }; this.show('L'); this.show('R'); } }
 }

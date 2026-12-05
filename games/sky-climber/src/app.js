@@ -524,7 +524,10 @@ class App {
   /* つかんだ手ごたえ: その保持点から手の色の輪が広がり、画面がわずかに沈む（通常画面のみ） */
   grabFx(g, e) { if (this.vr || this.attract === g) return; const h = g.b.holds[e.hold]; if (!h) return; (this.pulses = this.pulses || []).push({ x: h.x, y: h.y, side: e.side, t0: performance.now() }); if (this.pulses.length > 6) this.pulses.shift(); this.world.camKickY = 0.035; }
   /* 倒した向きに届く所がないとき: その向きに赤い輪を小さく出し、低い音で知らせる（無反応に見えないように） */
-  noReachFx(g, e) { if (this.vr || this.attract === g) return; const h = g.climber.hands[e.side], l = Math.hypot(e.dx, e.dy) || 1; (this.pulses = this.pulses || []).push({ x: h.x + e.dx / l * 0.3, y: h.y + e.dy / l * 0.3, side: 'X', t0: performance.now() }); if (this.pulses.length > 6) this.pulses.shift(); this.audio.play('uiBack', { gain: 0.35, minGap: 0.25 }); }
+  noReachFx(g, e) { if (this.vr || this.attract === g) return; const h = g.climber.hands[e.side], l = Math.hypot(e.dx, e.dy) || 1; (this.pulses = this.pulses || []).push({ x: h.x + e.dx / l * 0.3, y: h.y + e.dy / l * 0.3, side: 'X', t0: performance.now() }); if (this.pulses.length > 6) this.pulses.shift(); this.audio.play('uiBack', { gain: 0.35, minGap: 0.25 });
+    /* 同じ理由で続けて手が出なかったら（6 秒以内に 2 回）、理由を短い文で知らせる。1 回だけなら × 印と音だけ（うるさくしない） */
+    const now = performance.now(), nr = this._nr && this._nr.why === e.why && now - this._nr.t < 6000 ? this._nr : { why: e.why, n: 0 }; nr.n++; nr.t = now; this._nr = nr;
+    if (nr.n >= 2) { nr.n = 0; const el = $('#reach-tip'); if (el) { el.textContent = e.why === 'unsupported' ? '片手だけでは動かせない。先に反対の手でつかもう' : 'その向きには手がかりがない。ほかの向きへ'; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); } } }
   /* 当たった原因を知らせる: 何が・どちらから・どこに当たったかを短い文と、その向きの画面のふちの赤い光で（次によけられるように） */
   hitFx(g, e) { if (this.vr || this.attract === g) return; const b = g.climber.body, dx = e.x - b.x, dy = e.y - b.y;
     const what = { drop: '落下物', bird: 'カモメ', gondola: 'ゴンドラ', crane: '鉄骨', neon: 'ネオンの火花' }[e.kind] || '障害物';

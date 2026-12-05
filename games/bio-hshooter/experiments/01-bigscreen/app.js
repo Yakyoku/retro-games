@@ -97,6 +97,7 @@ function resize() {
   const u = Math.min(innerHeight / 100, innerWidth / 177.7778);
   $('stage').style.setProperty('--u', u + 'px');
   document.documentElement.style.setProperty('--u', u + 'px');
+  { const band = (innerWidth - u * 177.7778) / 2, wide = band >= u * 22; document.body.classList.toggle('wide', wide); document.documentElement.style.setProperty('--band', (wide ? band : 0) + 'px'); } // 16:9 より横長（21:9 など）で左右の黒帯が広いときは、得点・残機・装備を黒帯へ寄せて盤面を空ける
   baseDpr = Math.min(window.devicePixelRatio || 1, TOUCH ? 2 : 4); // スマートフォンは描画倍率を 2 までに
   setupComposer();
 }

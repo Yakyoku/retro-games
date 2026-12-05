@@ -37,7 +37,7 @@ export class Hazards {
   makeZone(kind, f) {
     const b = this.b, id = this.nextId++;
     if (kind === 'gondola') return { id, kind, floor: f, x: -b.halfW + 1.2, dir: 1, speed: 0.75, w: 2.3, y0: f * FLOOR_H + 0.25, y1: f * FLOOR_H + 1.95, wait: 0, on: true, warn: 0 };
-    if (kind === 'crane') return { id, kind, floor: f, x: 0, phase: this.rng.range(0, 6.28), period: 11, amp: b.halfW - 1.0, w: 2.2, /* 計測で、まん中の列では通り抜ける時間（約 3 秒）ぶんの空きが無かったため、ゆっくり・短くした（空き 3.0 → 約 4 秒） */ y0: f * FLOOR_H + 1.05, y1: f * FLOOR_H + 1.6, on: true, warn: 0 };
+    if (kind === 'crane') return { id, kind, floor: f, x: 0, phase: this.rng.range(0, 6.28), period: 16, amp: b.halfW - 1.0, w: 2.0, /* 計測（tools/dodge-sim.mjs）で、先を読んで待つ操作でも 1 回の登りで約 2 回当たっていたため、往復 11 → 16 秒・幅 2.2 → 2.0m にした（約 0.6〜0.9 回に。よけない操作は 1.3〜1.6 回のまま） */ y0: f * FLOOR_H + 1.05, y1: f * FLOOR_H + 1.6, on: true, warn: 0 };
     // ネオン: ネオン看板の列とその両隣を、予告ののち 1.4 秒だけ帯電させる
     const blk = b.def.blocks.find((k) => k.kind === 'neon');
     const cx = blk ? colX(b.def, blk.c0) : 0;

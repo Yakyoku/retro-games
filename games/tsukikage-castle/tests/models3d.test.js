@@ -53,3 +53,15 @@ test('ボスごとのやられ方（6 体とも違う動き・持ち物の表が
   assert.ok(bossDeath('gravekeeper', 1.4, 0).rot > 1, '墓守は後ろへ倒れる');
   assert.ok(bossDeath('flameknight', 1.0, 0).sy < 0.75, '炎騎士は膝をつく');
 });
+
+test('騎士の走り・やられはキーポーズの表（周期でつながる・倒れて終わる）', async () => {
+  const { runKey, RUN_KEYS, deadKey, knightPose, STRIDE } = await import('../shared/anim.js');
+  const a = runKey(0), z = runKey(1);
+  assert.ok(Math.abs(a[0] - z[2]) < 1e-9 && Math.abs(a[2] - z[0]) < 1e-9, '半周期で左右が入れ替わってつながる');
+  assert.ok(runKey(0.25)[5] < runKey(0.75)[5], '沈み込みは蹴り出しより低い');
+  assert.equal(RUN_KEYS.length, 5);
+  const P0 = knightPose({ state: 'run', walkPhase: 0, throwT: 0, landT: 0, turnT: 0, armor: true }, 0), P1 = knightPose({ state: 'run', walkPhase: STRIDE / 2, throwT: 0, landT: 0, turnT: 0, armor: true }, 0);
+  assert.ok(Math.abs(P0.legF[0] - P1.legB[0]) < 1e-9, '半周期後は脚が入れ替わる');
+  assert.ok(deadKey(0.1)[1] < -0.4 && deadKey(0.1)[7] > 2, 'のけぞって腕が跳ね上がる');
+  assert.ok(deadKey(1)[2] < 0.25 && deadKey(1)[0] === 1, '最後は仰向け');
+});

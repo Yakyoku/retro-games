@@ -26,6 +26,33 @@ export function throwPose(t) {
   return [1, 2, 3, 4, 5].map((j) => lerp(a[j], b[j], e));
 }
 
+// キーポーズの表を時刻 u で補間（区間ごとに smoothstep で緩急）。keys: [[時刻, ...値]]
+function keyed(keys, u) {
+  if (u <= keys[0][0]) return keys[0].slice(1);
+  for (let i = 1; i < keys.length; i++) if (u <= keys[i][0]) { const a = keys[i - 1], b = keys[i], e = ease((u - a[0]) / (b[0] - a[0])); return a.slice(1).map((v, j) => lerp(v, b[j + 1], e)); }
+  return keys[keys.length - 1].slice(1);
+}
+// 走り（半周期）: [時刻, 前脚の腿, 前脚の膝, 後脚の腿, 後脚の膝, 腕の振り, 上下, 前傾]
+export const RUN_KEYS = [
+  [0.00, RUN_A, 0.10, -RUN_A, 0.35, -0.6, 0.00, 0.12],   // 接地: 前の足を伸ばして着く
+  [0.25, 0.30, 0.55, -0.30, 1.25, -0.3, -0.06, 0.17],   // 沈み込み: 体重を受けて膝が曲がる
+  [0.50, -0.10, 0.20, 0.30, 1.60, 0.05, -0.01, 0.14],   // すれ違い: 後ろの脚を高くたたんで前へ
+  [0.75, -0.50, 0.25, 0.62, 0.90, 0.45, 0.05, 0.10],    // 蹴り出し: 体が一番高い
+  [1.00, -RUN_A, 0.35, RUN_A, 0.10, 0.6, 0.00, 0.12],   // 次の接地（左右が入れ替わる）
+];
+export const runKey = (u) => keyed(RUN_KEYS, u);
+// やられ: [秒, dead, 前傾, 腰の高さ, 前脚腿, 膝, 後脚腿, 膝, 前腕, 後腕, 頭]
+const H0 = BONES.thigh + BONES.shin + BONES.foot;
+export const DEAD_KEYS = [
+  [0.00, 0.0, 0.00, H0, 0.1, 0.1, -0.1, 0.1, 0.4, -0.3, 0.0],
+  [0.10, 0.2, -0.55, H0 - 0.02, 0.5, 0.3, -0.2, 0.2, 2.2, 1.6, -0.5],   // のけぞる（腕が跳ね上がる）
+  [0.30, 0.5, -0.35, 0.55, 0.9, 1.4, 0.3, 1.6, 1.0, -0.8, 0.2],         // 膝が折れてよろける
+  [0.55, 0.95, -1.5, 0.16, 1.5, 0.2, 1.3, 0.3, 2.6, 2.2, -0.7],         // 仰向けに倒れる
+  [0.65, 0.98, -1.38, 0.22, 1.6, 0.4, 1.4, 0.4, 2.4, 2.0, -0.55],       // 小さく弾む
+  [0.80, 1.0, -1.45, 0.18, 1.5, 0.2, 1.4, 0.3, 2.6, 2.2, -0.6],
+];
+export const deadKey = (t) => keyed(DEAD_KEYS, t);
+
 export function knightPose(p, time) {
   const P = { lean: 0, head: 0, bob: 0, hipY: BONES.thigh + BONES.shin + BONES.foot, armF: [0.1, -0.3], armB: [-0.1, -0.3], legF: [0, 0], legB: [0, 0],
     cape: 0.25, crouch: 0, climb: false, back: false, dead: 0, hurt: 0, throwK: 0, plume: 0, squash: 1, mood: 'calm', win: 0 };
@@ -34,12 +61,12 @@ export function knightPose(p, time) {
   const throwK = te >= 0 ? Math.max(0, 1 - te / 0.07) : 0;         // 手に武器が見える間（振り抜くまで）
   P.throwK = throwK;
   if (st === 'run') {
-    const ph = (p.walkPhase / STRIDE) * Math.PI * 2;
-    const s = Math.sin(ph), c = Math.cos(ph);
-    P.legF = [RUN_A * s, 0.15 + 1.0 * Math.max(0, -Math.cos(ph + 0.4))];
-    P.legB = [-RUN_A * s, 0.15 + 1.0 * Math.max(0, Math.cos(ph + 0.4))];
-    P.armF = [-0.55 * s, -0.7]; P.armB = [0.55 * s, -0.7];
-    P.bob = 0.045 * Math.abs(c) - 0.03; P.lean = 0.12; P.cape = 0.6 + 0.1 * s;
+    // 走りのキーポーズ（接地→沈み込み→すれ違い→蹴り出し、後半は左右を入れ替え）を緩急つきで補間
+    const u = ((p.walkPhase / STRIDE) % 1 + 1) % 1, half = u < 0.5 ? 0 : 1, k = runKey((u * 2) % 1);
+    const a = [k[0], k[1]], b = [k[2], k[3]];
+    P.legF = half ? b : a; P.legB = half ? a : b;
+    P.armF = [half ? -k[4] : k[4], -0.7 - 0.15 * Math.abs(k[4])]; P.armB = [half ? k[4] : -k[4], -0.7];
+    P.bob = k[5]; P.lean = k[6]; P.cape = 0.6 - 0.8 * k[5];
   } else if (st === 'jump' || st === 'fall') {
     const up = st === 'jump';
     P.legF = [up ? 0.9 : 0.4, up ? 1.5 : 0.6]; P.legB = [up ? -0.2 : -0.35, up ? 0.9 : 0.4];
@@ -57,9 +84,9 @@ export function knightPose(p, time) {
   } else if (st === 'hurt') {
     P.hurt = 1; P.lean = -0.5; P.armF = [1.6, -0.3]; P.armB = [-1.2, -0.3]; P.legF = [0.7, 0.8]; P.legB = [-0.3, 0.3]; P.cape = 1.3; P.head = -0.3;
   } else if (st === 'dead') {
-    const k = ease(Math.min(1, p.deadT / 0.6));
-    P.dead = k; P.lean = lerp(-0.4, -1.45, k); P.hipY = lerp(0.6, 0.18, k); P.legF = [lerp(0.6, 1.5, k), lerp(0.5, 0.2, k)]; P.legB = [lerp(0.2, 1.4, k), 0.3];
-    P.armF = [lerp(1.4, 2.6, k), -0.2]; P.armB = [lerp(-1, 2.2, k), -0.2]; P.head = lerp(-0.3, -0.6, k); P.cape = 1.6;
+    // やられのキーポーズ: 被弾でのけぞる（0.1 秒）→ 膝が折れてよろける（0.3 秒）→ 仰向けに倒れる（0.6 秒・小さく弾む）
+    const k = deadKey(p.deadT);
+    P.dead = k[0]; P.lean = k[1]; P.hipY = k[2]; P.legF = [k[3], k[4]]; P.legB = [k[5], k[6]]; P.armF = [k[7], -0.2]; P.armB = [k[8], -0.2]; P.head = k[9]; P.cape = 1.6;
   } else {
     const br = Math.sin(time * 2.2);
     P.bob = 0.012 * br;

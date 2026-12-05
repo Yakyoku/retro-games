@@ -121,6 +121,17 @@ export class World {
       const im = new THREE.InstancedMesh(new THREE.SphereGeometry(0.018, 8, 6), boltM, rivets.length);
       rivets.forEach((m, i) => im.setMatrixAt(i, m)); im.castShadow = false; im.receiveShadow = true; this.static.add(im);
     }
+    // 2D: 足場の手前の縁に黄黒の注意の帯（縁がはっきりし、足場と背景を分ける）
+    if (!this.vr) {
+      const bands = [];
+      for (const p of stage.platforms) {
+        if (p.kind === 'floor' || p.kind === 'conveyor') continue;
+        const L = p.x1 - p.x0, ang = Math.atan2(p.y1 - p.y0, L), len = L / Math.cos(ang);
+        const g = new THREE.BoxGeometry(len, 0.018, 0.14); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * len / 0.5);
+        bands.push(placed(g, new THREE.Matrix4().compose(new THREE.Vector3((p.x0 + p.x1) / 2, (p.y0 + p.y1) / 2 + 0.009, DEPTH / 2 - 0.16), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, ang)), new THREE.Vector3(1, 1, 1))));
+      }
+      if (bands.length) { const t = T.hazard.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; const e = new THREE.Mesh(mergeGeometries(bands.map((q) => q.toNonIndexed())), new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 })); e.receiveShadow = true; this.static.add(e); }
+    }
     // VR: 足場の手前と奥の上の縁を細く光らせる（一人称で落ちる場所が分かる）
     if (this.vr) {
       const edges = [];
@@ -437,6 +448,10 @@ export class World {
     if (!this.vr) {
       const m = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, fog: false }); m.userData.own = true;
       const plane = new THREE.Mesh(new THREE.PlaneGeometry(W * 4.2, H * 1.6), m); plane.position.set(W / 2, H * 0.55, -24); this.envStatic.add(plane);
+      // 遠景のかすみ: 空の地平の色を薄く重ね、手前の足場・人物を浮かせる（夜は弱め）
+      const night = stage.id === 'summit' || stage.id === 'elevators';
+      const haze = new THREE.Mesh(new THREE.PlaneGeometry(W * 4.2, H * 1.6), new THREE.MeshBasicMaterial({ color: theme.sky[2][1], transparent: true, opacity: night ? 0.16 : 0.3, depthWrite: false, toneMapped: false, fog: false }));
+      haze.position.set(W / 2, H * 0.55, -23.5); this.envStatic.add(haze);
     } else {
       const m = new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, toneMapped: false }); m.userData.own = true;
       tex.repeat.set(2, 1);

@@ -5,7 +5,8 @@ export class KeyboardInput {
     addEventListener('keydown', (e) => {
       if (e.repeat) return;
       this.down.add(e.code); this.edges.add(e.code);
-      if (/^Arrow|^Space$/.test(e.code) && !(e.target && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName))) e.preventDefault();
+      /* ボタンにフォーカスがあるときの Space は止めない（止めると Space で決定できなくなる） */
+      if (/^Arrow|^Space$/.test(e.code) && !(e.target && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) && !(e.code === 'Space' && e.target && /BUTTON|^A$/.test(e.target.tagName))) e.preventDefault();
     });
     addEventListener('keyup', (e) => this.down.delete(e.code));
     addEventListener('blur', () => this.down.clear());

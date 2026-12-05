@@ -96,6 +96,8 @@ class App {
   fail(msg, e) { console.error(e); $('#load-msg').textContent = msg; $('#load-retry').hidden = false; window.__showError?.(msg, e && e.stack); }
   pickQuality(xr) {
     if (this.settings.quality !== 'auto') return this.settings.quality;
+    /* 自動で下げた画質は、この起動中は覚えておく（以前は棟を始めるたびに元の重い画質へ戻り、毎回カクつきと「下げました」の表示が出ていた） */
+    const cap = this.autoCap && this.autoCap[xr ? 'xr' : 'flat']; if (cap) return cap;
     if (xr) return 'questHigh';
     const touch = matchMedia('(pointer: coarse)').matches;
     if (touch) return Math.min(screen.width, screen.height) < 500 ? 'light' : 'standard';   /* スマートフォンは最初から軽い設定で */
@@ -427,7 +429,7 @@ class App {
     if (G && this.curPose) {
       const a = Math.max(0, Math.min(1, this.acc / TICK));
       const interp = lerpPose(this.prevPose || this.curPose, this.curPose, a);
-      const view = { mode: this.vr ? 'xr' : 'flat', interp, sinceHit: this.sinceHit, idle: this.idle, markers: this.settings.markers && g ? this.markersFor(G, interp, xi) : [] };
+      const view = { mode: this.vr ? 'xr' : 'flat', noPip: this.screen !== 'play', interp, sinceHit: this.sinceHit, idle: this.idle, markers: this.settings.markers && g ? this.markersFor(G, interp, xi) : [] };
       this.world.update(dt, G, view);
       if (this.vr) this.updateVR(dt, G, interp, xi);
       else {
@@ -650,7 +652,7 @@ class App {
   }
   onXREnd() {
     this.vr = false; this.rayLine.visible = false; this.vrPanel.mesh.visible = false; this.vrCoach.mesh.visible = false;
-    this.world.rig.position.set(0, 0, 0); this.world.camera.position.set(0, 2, 4); this.world.resize();
+    this.world.rig.position.set(0, 0, 0); this.world.camera.position.set(0, 2, 4); this.world.setQuality(this.pickQuality(false)); this.world.resize();
     /* 直接つかむ操作の途中で VR を抜けると、通常画面では手を動かせない。その棟を通常 3D の操作で最初からやり直せるようにする */
     const direct = this.game && this.game.control === 'direct';
     if (this.screen === 'play') this.pause(direct ? 'VR を終了しました。「再開」を押すと、このビルを通常 3D の操作で最初から始めます。' : 'VR を終了しました。通常 3D で続けられます。');
@@ -825,6 +827,8 @@ class App {
     if (!els.length) return;
     const a = document.activeElement;
     if (!els.includes(a)) { els[0].focus(); return; }
+    /* 選択肢（画質など）は左右で切り替える。ゲームパッドだけでも変えられるように */
+    if (a.tagName === 'SELECT' && (dir === 'l' || dir === 'r')) { const n = a.options.length, i = Math.max(0, Math.min(n - 1, a.selectedIndex + (dir === 'r' ? 1 : -1))); if (i !== a.selectedIndex) { a.selectedIndex = i; a.dispatchEvent(new Event('change', { bubbles: true })); this.audio.play('uiMove'); } return; }
     if (a.type === 'range' && (dir === 'l' || dir === 'r')) { const st = +a.step || 0.05; a.value = +a.value + (dir === 'r' ? st : -st); a.dispatchEvent(new Event('input')); return; }
     const r0 = a.getBoundingClientRect(), c0 = { x: r0.left + r0.width / 2, y: r0.top + r0.height / 2 };
     let best = null, bs = Infinity;
@@ -848,6 +852,7 @@ class App {
     // 下げるのは 90% 値が目標の 1.25 倍を超えたときだけ。上げ直しはしない（頻繁に往復させない）
     if (p90 > target * 1.25 && i < QUALITY_ORDER.length - 1) {
       const nq = QUALITY_ORDER[i + 1]; p.log.push({ t: Math.round(now / 1000), from: this.world.quality.id, to: nq, p90 }); p.lastAdjust = now; p.frames = [];
+      (this.autoCap = this.autoCap || {})[this.vr ? 'xr' : 'flat'] = nq;
       this.world.setQuality(nq); this.toast(`動きを滑らかにするため、画質を「${QUALITY[nq].ja}」に下げました（設定で固定できます）`);
     }
   }

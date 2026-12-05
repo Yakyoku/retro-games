@@ -13,7 +13,8 @@ export class Store {
     try { const k = PREFIX + '__probe'; this.s.setItem(k, '1'); this.s.removeItem(k); } catch (e) { this.ok = false; this.error = '端末に保存できません（プライベートモードや保存の制限）。設定と記録はこの画面を閉じるまでだけ有効です。'; }
   }
   get(key, def) {
-    try { const v = this.ok ? this.s.getItem(PREFIX + key) : mem[key]; return v == null ? def : JSON.parse(v); } catch (e) { return def; }
+    /* 保存に失敗したあとも、メモリに無い項目は端末に残っている値を読む（1 回の失敗で進み具合や記録が全部消えたように見えないように） */
+    try { let v = this.ok ? this.s.getItem(PREFIX + key) : mem[key]; if (v == null && !this.ok) { try { v = this.s.getItem(PREFIX + key); } catch (e2) { v = null; } } const out = v == null ? def : JSON.parse(v); return out == null ? def : out; } catch (e) { return def; }
   }
   set(key, val) {
     const v = JSON.stringify(val);

@@ -63,6 +63,7 @@ export class AudioEngine {
     }
     if (this.ctx.state !== 'running') { try { await this.ctx.resume(); } catch (e) { /* 次の操作で再試行 */ } }
     if (this.pendingSong && this.ready) { const p = this.pendingSong; this.pendingSong = null; this.music(p.name, p.opt); }
+    if (this.pendingAmb && this.ready) { const th = this.pendingAmb; this.pendingAmb = null; const wasPaused = this.paused; this.startAmbient(th); if (wasPaused) this.setPaused(true); }
     return this.ready;
   }
   // iOS: 本体の消音スイッチが入っていても鳴るように、無音の <audio> をループ再生しておく（Web Audio が「再生」扱いになる）
@@ -120,7 +121,7 @@ export class AudioEngine {
     const was = this.soundSet; this.mode = m || 'vr';
     if (!this.ctx) return;
     this.applyVolumes(); this.updateAmbient(this.altitude);
-    if (was !== this.soundSet) { const n = this.songName, loop = this.song && this.song.loop; if (n) { this.stopMusic(0.05); this.music(n, { loop }); } if (!this.modern) this.stopLoops(); if (this.ambNodes) this.startAmbient(this.ambNodes.theme); }
+    if (was !== this.soundSet) { const n = this.songName, loop = this.song && this.song.loop; if (n) { this.stopMusic(0.05); this.music(n, { loop }); } if (!this.modern) this.stopLoops(); if (this.ambNodes) { const wasPaused = this.paused; this.startAmbient(this.ambNodes.theme); if (wasPaused) this.setPaused(true);   /* 一時停止中に切り替えても、止めたままにする */ } }
   }
   applyVolumes() {
     if (!this.ctx) return;
@@ -283,7 +284,7 @@ export class AudioEngine {
   }
   fadeOut(song, fade) { const t = this.ctx.currentTime; if (song.g2) song.g2.gain.setTargetAtTime(0, t + Math.max(0, fade - 0.12), 0.04); song.g.gain.cancelScheduledValues(t); song.g.gain.setTargetAtTime(0, t + Math.max(0, fade - 0.12), 0.04); for (const src of song.srcs) { try { src.stop(t + fade + 0.1); } catch (e) { /* 済 */ } } }
   stopMusic(fade = 0.15, keepToken = false) {
-    if (!keepToken) this.musicToken++;
+    if (!keepToken) { this.musicToken++; this.pendingSong = null; }
     if (!this.song) { if (!keepToken) this.songName = null; return; }
     this.fadeOut(this.song, fade);
     this.song = null; this.songName = null;
@@ -300,7 +301,8 @@ export class AudioEngine {
   }
   // 追加の環境音（空間モードのみ）: 交通（低い所ほど大きく、高い所ではこもる）・風（高い所ほど大きい）・雨（夜の棟）
   startAmbient(theme) {
-    if (!this.ready) return;
+    if (!this.ready) { this.pendingAmb = theme; return; }   /* 音がまだ出せないとき（iOS で最初のタップ前など）は、出せるようになったら始める */
+    this.pendingAmb = null;
     this.stopAmbient();
     this.tape = false; this.setPaused(false); // 新しい挑戦: 落下・一時停止の効果を戻す
     const sr = this.ctx.sampleRate, len = sr * 4;
@@ -336,7 +338,7 @@ export class AudioEngine {
     if (n.rain) n.rain.g.gain.setTargetAtTime(0.10, t, 0.5);
   }
   stopAmbient() {
-    this.tape = false; if (this.paused) this.setPaused(false); this.intensity.height01 = 1; this.intensity.oneHand = false; this.intensity.danger = false;
+    this.pendingAmb = null; this.tape = false; if (this.paused) this.setPaused(false); this.intensity.height01 = 1; this.intensity.oneHand = false; this.intensity.danger = false;
     const n = this.ambNodes; if (!n) { this.stopLoops(); return; }
     for (const k of ['traffic', 'wind', 'rain', 'whistle']) if (n[k]) { try { n[k].s.stop(); } catch (e) { /* 済 */ } n[k].g.disconnect(); }
     try { n.lfo.stop(); } catch (e) { /* 済 */ }

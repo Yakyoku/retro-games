@@ -123,12 +123,17 @@ export class World {
     this.trails = new Map();
     this.setQuality(this.quality.id);
     this.renderer.shadowMap.needsUpdate = true;
+    /* 前の棟だけが使っていた材質・テクスチャを GPU から解放する。新しい棟でも使うもの（主人公・住人など共有のもの）は残す。
+       以前はジオメトリしか解放しておらず、棟を出入りするたびにテクスチャが約 30 枚ずつ残っていた（12 回で 41 → 413 枚を計測） */
+    if (this.oldRes) { const cur = stageResources(this.scene); for (const t of this.oldRes.tex) if (!cur.tex.has(t)) t.dispose(); for (const m of this.oldRes.mat) if (!cur.mat.has(m)) m.dispose(); this.oldRes = null; }
   }
   clearStage() {
     if (!this.stageRoot) return;
+    { const r = stageResources(this.stageRoot); if (this.oldRes) { for (const t of r.tex) this.oldRes.tex.add(t); for (const m of r.mat) this.oldRes.mat.add(m); } else this.oldRes = r; }
     this.scene.remove(this.stageRoot);
     this.bv?.dispose();
-    this.stageRoot.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+    /* 骨のテクスチャ（主人公・住人・カモメを棟ごとに作り直すので 1 棟あたり約 9 枚）と、棟の中の光の影の地図も解放する */
+    this.stageRoot.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.isSkinnedMesh && o.skeleton) o.skeleton.dispose(); if (o.isLight && o.shadow && o.shadow.map) { o.shadow.map.dispose(); o.shadow.map = null; } });
     this.envRT?.dispose();
     this.stageRoot = null;
   }
@@ -197,7 +202,8 @@ export class World {
       const w = b.windows[it.win];
       if (it.phase === 'warn') { useRes(w.x, w.y + WIN.y0 - 0.25, 0.02, 'lean', 0, it.win); if (!pipNext) pipNext = { x: w.x, y: w.y + WIN.y0 - 0.25, win: it.win }; }
     }
-    this.pip = flat && !(view.sinceHit < 1.8) ? pipNext : null;   /* 当たった直後は「何が・どこに」の文が同じ場所に出るので、小窓は出さない */
+    const pipOk = flat && !view.noPip;   /* 小窓はプレイ中の通常画面だけ（タイトルの実演や結果画面には出さない） */
+    this.pip = pipOk && !(view.sinceHit < 1.8) ? pipNext : null;   /* 当たった直後は「何が・どこに」の文が同じ場所に出るので、小窓は出さない */
     for (let i = 0; i < hz.win.length && ri < this.residents.length; i++) { const w = hz.win[i]; if (w.resident && w.state === 'closing' && Math.abs(b.windows[i].y - P.body.y) < 8) useRes(b.windows[i].x, b.windows[i].y + WIN.y0 - 0.2, -0.45, 'close', w.close, i); }
     for (let i = 0; i < this.residents.length; i++) if (!used.has(i)) this.residents[i].group.visible = false;
     // 落下物
@@ -216,7 +222,7 @@ export class World {
       bm.update(dt, bd.phase === 'warn' ? 0.5 : 1.2);
     });
     /* カモメが来る前の「顔見せ」: ゲーム中のカモメは頭が 12px ほどで顔が読めない（撮影で確認）。予告のあいだだけ、画面の外で待っているカモメの顔を小窓に映す */
-    if (flat && !this.pip && !(view.sinceHit < 1.8)) { const i = hz.birds.findIndex((x) => x.phase === 'warn'); if (i >= 0 && i < this.birds.length) { const g = this.birds[i].group.position; this.pip = { bird: true, x: g.x, y: g.y, z: g.z, dir: hz.birds[i].dir }; } }
+    if (pipOk && !this.pip && !(view.sinceHit < 1.8)) { const i = hz.birds.findIndex((x) => x.phase === 'warn'); if (i >= 0 && i < this.birds.length) { const g = this.birds[i].group.position; this.pip = { bird: true, x: g.x, y: g.y, z: g.z, dir: hz.birds[i].dir }; } }
     // 大型障害
     for (const z of hz.zones) {
       const v = this.zoneViews.get(z.id);
@@ -247,7 +253,7 @@ export class World {
     // 落下物の光の尾
     for (const it of hz.items) { if (it.phase !== 'fall') continue; let tr = this.trails.get(it.id); if (!tr) { tr = this.puffs.makeTrail(); this.stageRoot.add(tr); this.trails.set(it.id, tr); }
       const len = Math.min(1.6, 0.25 + it.vy * 0.16); tr.position.set(it.x, it.y + len / 2 + 0.08, it.z - 0.02); tr.scale.set(0.2, len, 1); }
-    for (const [id, tr] of this.trails) if (!hz.items.some((it) => it.id === id && it.phase === 'fall')) { this.stageRoot.remove(tr); this.trails.delete(id); }
+    for (const [id, tr] of this.trails) if (!hz.items.some((it) => it.id === id && it.phase === 'fall')) { this.stageRoot.remove(tr); tr.geometry.dispose(); tr.material.dispose(); this.trails.delete(id); }
     // 影: 太陽の光の範囲を主人公の周りに寄せ、画質設定の間隔で更新
     const focus = V(P.body.x, P.body.y, 0.4);
     this.sun.position.copy(focus).addScaledVector(this.sunDir, 20); this.sun.target.position.copy(focus); this.sun.target.updateMatrixWorld();
@@ -336,4 +342,13 @@ export class World {
       catch (e) { console.warn('画面効果を使えないため直接描画します', e); this.quality = { ...this.quality, post: false }; r.render(this.scene, this.camera); return; } }
     this.post.render(dt); this.renderPip();
   }
+}
+
+/* ある枝の下で使われている材質とテクスチャを集める（材質の項目と、シェーダーの uniforms の中） */
+function stageResources(root) {
+  const tex = new Set(), mat = new Set();
+  root.traverse((o) => { if (!o.material) return; for (const m of Array.isArray(o.material) ? o.material : [o.material]) { if (!m) continue; mat.add(m);
+    for (const k in m) { const v = m[k]; if (v && v.isTexture) tex.add(v); }
+    if (m.uniforms) for (const k in m.uniforms) { const v = m.uniforms[k] && m.uniforms[k].value; if (v && v.isTexture) tex.add(v); } } });
+  return { tex, mat };
 }

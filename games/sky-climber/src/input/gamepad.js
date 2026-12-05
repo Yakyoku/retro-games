@@ -14,12 +14,12 @@ export class GamepadInput {
   constructor() {
     this.index = null; this.prev = {}; this.dirOn = { L: false, R: false }; this.connected = false; this.labels = padLabels();
     this.onDisconnect = null; this.onConnect = null;
-    addEventListener('gamepadconnected', (e) => { if (this.index == null) this.index = e.gamepad.index; this.labels = padLabels(e.gamepad.id); this.connected = true; this.onConnect?.(e.gamepad); });
+    addEventListener('gamepadconnected', (e) => { if (this.index == null && e.gamepad.mapping === 'standard') this.index = e.gamepad.index;   /* 標準配置でない機器（操縦かん等）は軸の意味が違うので使わない */ this.labels = padLabels(e.gamepad.id); this.connected = true; this.onConnect?.(e.gamepad); });
     addEventListener('gamepaddisconnected', (e) => { if (e.gamepad.index === this.index) { this.index = null; this.connected = false; this.prev = {}; this.onDisconnect?.(e.gamepad); } });
   }
   pad() {
     const list = navigator.getGamepads ? navigator.getGamepads() : [];
-    if (this.index != null && list[this.index] && list[this.index].connected) return list[this.index];
+    if (this.index != null && list[this.index] && list[this.index].connected && list[this.index].mapping === 'standard') return list[this.index];
     for (const g of list) if (g && g.connected && g.mapping === 'standard') { this.index = g.index; this.labels = padLabels(g.id); this.connected = true; return g; }
     return null;
   }

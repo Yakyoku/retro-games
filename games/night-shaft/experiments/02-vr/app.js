@@ -13,6 +13,7 @@ import { World3D, lampLight, ZB, ZF, ESC_Z0, ESC_Z1 } from './world3d.js';
 import { Person3D, makeGunModel, makeHandModel } from './chars3d.js';
 import { MenuPanel, WristHud, MessagePanel, HintPanel } from './vrui.js';
 import { Buddy3D } from './buddy3d.js';
+import { EdgeCue, playHaptic } from './edgecue.js';
 import { areaOf } from '../../shared/art/areas.js';
 
 installErrorOverlay('NIGHT SHAFT VR');
@@ -123,6 +124,12 @@ const wrist = new WristHud();
 const msg = new MessagePanel(); scene.add(msg.mesh);
 const hintPanel = new HintPanel(); scene.add(hintPanel.mesh);
 const buddy = new Buddy3D(); buddy.root.visible = false; scene.add(buddy.root); // 相棒ドローン BIT
+const edgeCue = new EdgeCue(camera); // 視界の端の方向表示
+const hz = (name, which = 'gun', scale = 1) => { // 振動（which: gun / off / both / left / right）
+  const g = gunHandName(), o = g === 'left' ? 'right' : 'left';
+  const list = which === 'both' ? ['left', 'right'] : which === 'gun' ? [g] : which === 'off' ? [o] : [which];
+  for (const h of list) { const c = hands[h]; if (c) playHaptic(c.src, name, scale); }
+};
 const flatGun = makeGunModel(); flatGun.scale.setScalar(0.8); flatGun.position.set(0.2, -0.19, -0.42); flatGun.visible = false; camera.add(flatGun);
 
 // テレポートの弧と目印
@@ -556,7 +563,7 @@ function tryFire(c) {
   const q = new THREE.Quaternion(); muzzle.getWorldQuaternion(q);
   const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(q);
   fireProjectile(o, dir, gunModel);
-  if (c.src && c.src.gamepad && c.src.gamepad.hapticActuators && c.src.gamepad.hapticActuators[0]) c.src.gamepad.hapticActuators[0].pulse(0.4, 40).catch?.(() => {});
+  playHaptic(c.src, 'shot');
 }
 function flatFire() {
   const now = performance.now() / 1000;
@@ -592,7 +599,7 @@ const hitTex = (() => { const c = document.createElement('canvas'); c.width = c.
 function hitMarker(at) {
   const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: hitTex, color: 0xffe6a0, transparent: true, depthTest: false })); m.position.copy(at); m.renderOrder = 50; m.userData.t = 0; scene.add(m); hitMarks.push(m);
   const ch = document.querySelector('#crosshair'); if (ch && mode === 'flat') { ch.classList.remove('hit'); void ch.offsetWidth; ch.classList.add('hit'); }
-  const gh = hands[gunHandName()]; const ha = gh && gh.src && gh.src.gamepad && gh.src.gamepad.hapticActuators; if (ha && ha[0]) ha[0].pulse(0.7, 30);
+  hz('hit');
 }
 
 // 世界の操作対象（ドア・呼び出しボタン・かごの操作盤・エスカレーターの看板）
@@ -782,6 +789,8 @@ function loop(time, frame) {
     else if (fadeTarget > 0 && !teleportFadeHold()) setFade(0);
   }
   if (game && state === 'play') { headWorld(headW); buddy.update(game, headW, game.player.face || 1, vrSlow > 0 ? dt * VR_SLOW_RATE : dt, t); } else buddy.root.visible = false;
+  edgeCue.group.visible = !!(game && state === 'play');
+  if (edgeCue.group.visible) for (const side of edgeCue.update(game, camera, enemyModels, dt, t)) hz('warn', side < 0 ? 'left' : 'right');
   updateRings(dt);
   if (world) { const gdt = vrSlow > 0 ? dt * VR_SLOW_RATE : dt; world.update(dt, t); updateEnemies(gdt, t); updateBullets(gdt); updateProjectiles(gdt); }
   updateSparks(dt); updateGunFeel(dt);
@@ -819,7 +828,7 @@ function handleEvents(evs) {
     if (ev.type === 'bossHit') { showMsg(`隊長 あと ${ev.hp}`, 1.2, '#ffd36b'); spark(new THREE.Vector3(ev.x, ev.y + 1.3, (enemyModels.get(ev.id) || { z: 0 }).z), 0xcfe3ff, 12); }
     if (ev.type === 'barricade' && world) { const fd = world.floors[ev.floor]; const cv = game.byFloor[ev.floor].covers.find((c) => c.portable); if (fd && cv && !fd.covers.some((k) => k.c === cv)) world.buildCover(fd, cv); }
     if (ev.type === 'bossReload') showMsg('隊長が照明の下で弾込め中！ 今だ', 1.6, '#7fe0ff');
-    if (ev.type === 'nearMiss') { const s = hands[gunHandName() === 'left' ? 'right' : 'left'] || hands[gunHandName()]; const h = s && s.src && s.src.gamepad && s.src.gamepad.hapticActuators; if (h && h[0]) h[0].pulse(0.35, 35); if (!(msg.t > 0)) showMsg('かわした！', 0.9, '#9ef0ff'); }
+    if (ev.type === 'nearMiss') { hz('nearMiss', 'off'); if (!(msg.t > 0)) showMsg('かわした！', 0.9, '#9ef0ff'); }
     if (ev.type === 'bossDown') showMsg('警備隊長を倒した！ 出口へ', 3, '#ff9b3a');
     if (ev.type === 'needDocs') showMsg(`書類があと ${ev.left} 件：${ev.floors.map((f) => f + 'F').join('・')}`, 3, '#e0414f');
     if (ev.type === 'doc') showMsg(ev.got === ev.total ? '書類をすべて回収！ 1 階の出口へ' : `書類 ${ev.got}/${ev.total}　+${ev.pts}`, 2.5, '#ffd36b');
@@ -830,14 +839,18 @@ function handleEvents(evs) {
         const pow = ev.cause === 'shot' ? 0.7 : 1.15; m.kb = { dx: dx / d * pow, dz: dz / d * pow, t: 0, spin: (Math.random() < 0.5 ? -1 : 1) * (0.35 + Math.random() * 0.3) }; }
       // 照明落とし・かごで挟んだ・隊長撃破: 0.5 秒のスロー、光の輪、強めの振動、ひとこと
       const big = ev.how === 'light' || ev.how === 'car' || (m && m.hpBar);
+      if (!big) hz('kill', 'gun', ev.combo >= 2 ? 1.2 : 1);
       if (big) {
         vrSlow = 0.5; burstRing(new THREE.Vector3(ev.x, ev.y + 1.1, m ? m.z : 0), ev.how === 'light' || ev.how === 'car' ? 0x7fe0ff : 0xff9b3a);
-        const s = hands[gunHandName()]; const ha = s && s.src && s.src.gamepad && s.src.gamepad.hapticActuators; if (ha && ha[0]) ha[0].pulse(1.0, 120);
+        hz('big', 'both');
         if (ev.how === 'light' || ev.how === 'car') showMsg(ev.how === 'light' ? '照明落とし！' : 'かごで挟んだ！', 1.4, '#7fe0ff');
       }
     }
     if (ev.type === 'lightCrash') spark(new THREE.Vector3(ev.x, level(ev.floor) + 0.1, 0), 0xd8f2ff, 18);
-    if (ev.type === 'miss') { const s = hands[gunHandName()]; const h = s && s.src && s.src.gamepad && s.src.gamepad.hapticActuators; if (h && h[0]) h[0].pulse(0.8, 200); }
+    if (ev.type === 'miss') hz('hurt', 'both');
+    if (ev.type === 'eshot') edgeCue.shotFrom(ev.id);
+    if (ev.type === 'doc') hz('doc', 'both');
+    if (ev.type === 'bossHit') hz('bossHit');
     if (ev.type === 'respawn') { setFade(1); fadeV = 1; setTimeout(() => setFade(0), 150); }
   }
 }
@@ -962,5 +975,5 @@ function debugInfo() {
   const i = renderer.info.render;
   d.textContent = `fps ${fps.toFixed(1)} frame ${frameMs.toFixed(2)}ms calls ${i.calls} tris ${i.triangles}\nmode ${mode} state ${state} xr-fb ${xrFramebuffer() || '-'} rates ${xrInfo.rates || '-'}\nfloor ${game ? game.playerFloor : '-'} enemies ${game ? game.enemies.length : 0}`;
 }
-window.__ns = { get enemyModels() { return enemyModels; }, teleportTo: (x, z = 0) => doTeleport(x, z), get game() { return game; }, get projectiles() { return projectiles.length; }, get state() { return state; }, get mode() { return mode; }, renderer, scene, camera, dolly, enterFlat, startRun, audio, wrist, buddy, setYaw: (y, p = 0) => { yaw = y; pitch = p; } };
+window.__ns = { get enemyModels() { return enemyModels; }, teleportTo: (x, z = 0) => doTeleport(x, z), get game() { return game; }, get projectiles() { return projectiles.length; }, get state() { return state; }, get mode() { return mode; }, renderer, scene, camera, dolly, enterFlat, startRun, audio, wrist, buddy, edgeCue, setYaw: (y, p = 0) => { yaw = y; pitch = p; } };
 $('#loading').hidden = true;

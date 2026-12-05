@@ -153,6 +153,7 @@ const s3 = {
     sp(116, 'drifter', { y: 9, n: 6, amp: 2 }),
     sp(122, 'cannon', { y: 13.0, flip: true }), sp(130, 'vent', { y: 13.1, flip: true }), sp(134, 'cannon', { y: 4.5 }),
     sp(143, 'lantern', { y: 8, drop: 'B' }),
+    sp(149, 'skimmer', { top: true, n: 3, gap: 20 }), /* 自走 61: 中盤（scroll 140〜150 台）のミスがほぼ 0 → 上からの急降下で締める（発進口も足すと 3.6 に上がりすぎた） */
     sp(158, 'cannon', { y: 13, flip: true }), sp(162, 'cannon', { y: 4.5 }), sp(170, 'vent', { y: 4.4 }), sp(176, 'cannon', { y: 13, flip: true }),
     sp(184, 'lantern', { y: 9, drop: 'M' }),
     sp(192, 'bulwark', { y: 8.5, stopX: 22 }),

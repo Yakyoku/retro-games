@@ -168,6 +168,7 @@ export function createSky(renderer, stage, board, clip, getOpts) {
         #include <colorspace_fragment>
       }` });
   const ringGeo = new THREE.PlaneGeometry(2, 2); ringGeo.rotateX(-Math.PI / 2);
+  let ringWant = false, ringWarm = 4; /* 輪のない星のエリアから始めても、最初の数フレームだけ点の大きさで描いて描画プログラムを先に作る（輪のある星のエリアに入った瞬間の引っかかりをなくす） */
   const ring = new THREE.Mesh(ringGeo, ringMat); ring.renderOrder = -16; ring.frustumCulled = false; skyG.add(ring);
   // 月（小さい 2 つ目の天体）
   const moon = new THREE.Mesh(planet.geometry, planetMat); moon.renderOrder = -18; moon.frustumCulled = false; skyG.add(moon);
@@ -178,7 +179,7 @@ export function createSky(renderer, stage, board, clip, getOpts) {
     const az = THREE.MathUtils.degToRad(xr ? (B.az ? sgn * 52 : 0) : B.az), el = THREE.MathUtils.degToRad(xr ? (B.az ? 4 : 30) : B.el), D = 60;
     planet.position.set(Math.sin(az) * Math.cos(el) * D, 1.2 + Math.sin(el) * D, -Math.cos(az) * Math.cos(el) * D); planet.scale.setScalar(B.r);
     halo.position.copy(planet.position); halo.scale.setScalar(B.r * 1.16);
-    ring.visible = !!B.ring; ring.position.copy(planet.position); ring.scale.setScalar(B.r * 1.95); ring.rotation.set(0.42, 0, 0.3 * sgn);
+    ringWant = !!B.ring; ring.visible = ringWant || ringWarm > 0; ring.position.copy(planet.position); ring.scale.setScalar(ringWant ? B.r * 1.95 : 0.0001); ring.rotation.set(0.42, 0, 0.3 * sgn);
     moon.position.copy(planet.position); moon.position.x += -sgn * B.r * 1.5; moon.position.y += B.r * 1.0; moon.position.z += 6; moon.scale.setScalar(B.r * 0.17);
   }
   function setBody(area, loop) {
@@ -203,6 +204,7 @@ export function createSky(renderer, stage, board, clip, getOpts) {
   const evR = rng(1234);
   let evWarm = 4; // 最初の数フレームだけ見えない明るさで描き、描画プログラムを先に作っておく（プレイ中の最初の流れ星で引っかからないように）
   function farEvents(dt) {
+    if (ringWarm > 0 && --ringWarm === 0 && !ringWant) ring.visible = false;
     if (evWarm > 0) { evWarm--; if (ev.life <= 0) { evMesh.visible = evWarm > 0; evMat.uniforms.uK.value = 0; evMesh.position.set(0, 1.2, -60); evMesh.scale.setScalar(0.01); } }
     ev.next -= dt;
     if (ev.life <= 0 && ev.next <= 0) {

@@ -18,6 +18,14 @@ import { area, properIntersect, closestOnSeg, pointInPoly, sweptMinDist, dist2 }
 const sec = (s) => Math.round(s * 60);
 const R = C.playerRadius;
 
+// ボーナスの「すごい！」（花火の演出）: 記憶の宝は小さく囲んで 3000 点、ぴったり囲みは 5 つ全部で 7000 点以上、まとめどりは時間内に全部
+export function bonusGreat(b, mush) {
+  if (b.type === 'memory') return b.points >= 3000;
+  if (b.type === 'precision') return b.k >= b.def.targets.length && b.points >= 7000;
+  if (b.type === 'harvest') return b.t > 0 && mush.every((m) => !m.alive);
+  return false;
+}
+
 export class Game {
   /**
    * @param {object} o
@@ -232,7 +240,8 @@ export class Game {
         this.score += this.bonus.points;
         this.stats.bonuses++;
         this.setPhase('bonusEnd', sec(C.bonusEndSec));
-        this.emit('bonusEnd', { points: this.bonus.points, success: this.bonus.points > 0 });
+        this.bonus.great = bonusGreat(this.bonus, this.mush);
+        this.emit('bonusEnd', { points: this.bonus.points, success: this.bonus.points > 0, great: this.bonus.great });
       }
       return;
     }

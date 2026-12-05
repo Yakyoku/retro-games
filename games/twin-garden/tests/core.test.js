@@ -461,3 +461,15 @@ test('操作の設定: スティックの遊びは設定の値で効き、外側
   assert.equal(s.stickDead, 0.4); assert.equal(s.touchSize, 0.7);
   const d = sanitize(null).settings; assert.equal(d.stickDead, 0.2); assert.equal(d.touchSize, 1);
 });
+
+test('ボーナスのすごい！（花火）の条件', async () => {
+  const { bonusGreat } = await import('../shared/core/game.js');
+  const def5 = { targets: [1, 2, 3, 4, 5] };
+  assert.equal(bonusGreat({ type: 'memory', points: 3000 }, []), true);
+  assert.equal(bonusGreat({ type: 'memory', points: 1500 }, []), false);
+  assert.equal(bonusGreat({ type: 'precision', points: 7200, k: 5, def: def5 }, []), true);
+  assert.equal(bonusGreat({ type: 'precision', points: 7200, k: 4, def: def5 }, []), false);
+  assert.equal(bonusGreat({ type: 'harvest', t: 30 }, [{ alive: false }]), true);
+  assert.equal(bonusGreat({ type: 'harvest', t: 0 }, [{ alive: false }]), false);
+  assert.equal(bonusGreat({ type: 'harvest', t: 30 }, [{ alive: true }]), false);
+});

@@ -86,6 +86,11 @@ export class Renderer2D {
       else if (e.type === 'freeze') { const b = g.blooms[e.id]; this.burst(b.x, b.y, '#bfe3ff', 40); this.pops.push({ x: b.x, y: b.y - 0.4, text: 'ストップ！', sub: '3びょう', t: 0, color: '#bfe3ff' }); this.fx.push({ kind: 'flash', t: 0, life: 0.5, color: 'rgba(150,210,255,' }); }
       else if (e.type === 'spring') { const s = g.springs[e.id]; this.burst(s.x, s.y, '#c8f57a', 16); this.pops.push({ x: s.x, y: s.y - 0.5, text: 'ぴょん！', sub: '', t: 0, color: '#d9ff9a' }); }
       else if (e.type === 'bonusHit') { this.burst(e.x, e.y, '#fff6b0', 40); this.pops.push({ x: e.x, y: e.y, text: `+${e.points}`, sub: '', t: 0 }); }
+      else if (e.type === 'bonusEnd' && e.great) {
+        // すごい！の花火（オリジナル）: 6 発が下から上がり、0.25 秒ずつ遅れて開く
+        const r = makeRng((g.tick | 0) + 99);
+        for (let i = 0; i < 6; i++) this.fx.push({ kind: 'rocket', x: 3 + (i / 5) * 18 + (r.next() - 0.5) * 2, y: 3 + r.next() * 6, t: -i * 0.25, rise: 0.5, life: 0.62, col: ['#ff8fc8', '#ffe27a', '#9ae8ff', '#c8f57a', '#ffb3a0', '#ffffff'][i] });
+      }
       else if (e.type === 'clear') {
         this.fx.push({ kind: 'flash', t: 0, life: 0.8, color: 'rgba(255,255,220,' });
         // 盤いっぱいに花が咲く（オリジナルの演出）: 格子状に少しずつ遅らせて花を開かせる
@@ -101,6 +106,15 @@ export class Renderer2D {
       if (this.parts.length > 700) this.parts.shift();
       const a = r.next() * TAU, s = 1.5 + r.next() * 4.5;
       this.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 1.5, life: 0, max: 0.5 + r.next() * 0.6, color, size: 0.05 + r.next() * 0.09 });
+    }
+  }
+
+  // 花火の玉: 輪に広がる火花（重力は弱く、長めに残る）
+  spark(x, y, color) {
+    for (let i = 0; i < 48; i++) {
+      if (this.parts.length > 700) this.parts.shift();
+      const a = (i / 48) * TAU, s = 6 + (i % 3) * 1.2;
+      this.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0, max: 1.1 + (i % 4) * 0.12, color: i % 6 === 0 ? '#ffffff' : color, size: 0.11 });
     }
   }
 
@@ -705,6 +719,13 @@ export class Renderer2D {
 
   drawFx(ctx, f) {
     if (f.kind === 'bloomFx') { if (f.t < 0) return; const u = f.t / f.life, sc = Math.min(1, f.t / 0.35) * (u > 0.8 ? 1 - (u - 0.8) / 0.2 : 1); ctx.save(); ctx.translate(f.x, f.y); ctx.scale(sc, sc); ctx.rotate(f.t * 0.8); ctx.fillStyle = f.col; for (let k = 0; k < 5; k++) { const a = (k / 5) * TAU; ctx.beginPath(); ctx.ellipse(Math.cos(a) * 0.17, Math.sin(a) * 0.17, 0.15, 0.08, a, 0, TAU); ctx.fill(); } ctx.fillStyle = '#ffd34d'; ctx.beginPath(); ctx.arc(0, 0, 0.08, 0, TAU); ctx.fill(); ctx.restore(); return; }
+    if (f.kind === 'rocket') {
+      if (f.t < 0) return;
+      const u = Math.min(1, f.t / f.rise), y = 18 + (f.y - 18) * (1 - (1 - u) * (1 - u));
+      if (u < 1) { ctx.save(); ctx.strokeStyle = f.col; ctx.globalAlpha = 0.8; ctx.lineWidth = 0.09; ctx.beginPath(); ctx.moveTo(f.x, y); ctx.lineTo(f.x, y + 1.1); ctx.stroke(); ctx.restore(); }
+      else if (!f.done) { f.done = true; this.spark(f.x, f.y, f.col); }
+      return;
+    }
     if (f.kind === 'ring') { const u = f.t / f.life; ctx.save(); ctx.strokeStyle = `rgba(${f.color},${1 - u})`; ctx.lineWidth = 0.18 * (1 - u) + 0.03; ctx.beginPath(); ctx.arc(f.x, f.y, 0.4 + u * 2.6, 0, TAU); ctx.stroke(); ctx.restore(); return; }
     if (f.kind === 'pillar') { const u = f.t / f.life; const a = u < 0.2 ? u / 0.2 : 1 - (u - 0.2) / 0.8; ctx.save(); const gr = ctx.createLinearGradient(0, f.y - 7, 0, f.y); gr.addColorStop(0, 'rgba(255,245,180,0)'); gr.addColorStop(1, `rgba(255,245,180,${0.55 * a})`); ctx.fillStyle = gr; ctx.fillRect(f.x - 0.55, f.y - 7, 1.1, 7); ctx.restore(); return; }
     const u = f.t / f.life;

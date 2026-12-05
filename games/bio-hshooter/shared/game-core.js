@@ -86,7 +86,8 @@ const fx = (s, k, x, y, size = 1, color = 'w') => emit(s, { t: 'fx', k, x, y, s:
 export function startStage(s, index, cp = 0, keepEquip = true) {
   s.stageIndex = index;
   s.stage = STAGES[index];
-  s.rank = 1 + 0.3 * (s.loop - 1);
+  // 面ごとの圧（後の面ほど弾が多く速い）× 周回。2026-12-05 自走 23: 人並みの反応の自動操作で 3・4 面が 1・2 面より易しかったため
+  s.rank = (s.stage.press ?? 1) * (1 + 0.3 * (s.loop - 1));
   if (!keepEquip) { s.pod = null; s.bits = []; }
   resetToCheckpoint(s, cp, keepEquip);
   emit(s, { t: 'stage', index, name: s.stage.name });

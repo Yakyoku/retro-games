@@ -1,5 +1,5 @@
 // 使い方: node tools/autoplay.mjs（作品フォルダで）。各面を 3 回、自動操作で通してミスの位置（scroll）を出す。難易度の偏りを測る道具
-// node tools/autoplay.mjs human … 人並みの反応（弾と敵の先読み 10 tick・地形は 40 tick・判断を 6 tick 遅らせて実行）でミスの集中箇所を 10u ごとの山で出す
+// node tools/autoplay.mjs human … 人並みの反応（弾と敵の先読み 10 tick・地形は 40 tick・判断を 6 tick 遅らせて実行、種 10 個）でミスの集中箇所を 10u ごとの山で出す
 // node tools/autoplay.mjs boss … 道中を通したあと、そのままボス戦も続けて、ボス戦のミス回数と撃破までの秒数（150 秒で打ち切り）を出す
 // 先読みで逃げる自動操作: 9 方向それぞれ 24 tick 先までの自機・敵弾・敵の位置を等速で予測し、最も安全な向きを選ぶ
 import { createGame, step, hitsTerrain, SPEEDS, partPos } from '../shared/game-core.js';
@@ -37,7 +37,7 @@ function decide(q, s) { q.push(choose(s)); return q.length > DELAY ? q.shift() :
 const heat = {};
 for (let i = 0; i < STAGES.length; i++) {
   const all = [], bossRes = [];
-  for (const seed of (HUMAN ? [1, 2, 3, 4, 5] : [1, 2, 3])) {
+  for (const seed of (HUMAN ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] : [1, 2, 3])) {
     const q = [];
     const s = createGame({ stage: i, seed }); s.lives = 99;
     let g = 0, wasAlive = true; const deaths = [];

@@ -10,6 +10,8 @@ function steer(e, dvx, dvy, maxAcc) {
 }
 // 公平さ: 自機から 4u 以内の敵は撃たない（至近距離の狙い撃ちは反応できない。2026-12-05 自走 22、人並みの反応の自動操作で第 3 面冒頭のミスの山から）
 const fireOK = (s, e) => s.player.alive && s.mode === 'play' && e.x > 3 && e.x < FIELD_W - 1 && Math.hypot(e.x - s.player.x, e.y - s.player.y) > 4;
+// 地形に付いた砲台は、自機の後ろへ通り過ぎたら撃たない（見えない背後からの狙い撃ちを避ける。自走 23）
+const turretOK = (s, e) => fireOK(s, e) && e.x > s.player.x + 1;
 
 export const ENEMY = {
   // ドリフトリング: 群れで波打って飛ぶ小さな胞子殻
@@ -52,12 +54,12 @@ export const ENEMY = {
   // ノジュール: 床・天井にこびりついた砲台
   nodule: {
     name: 'NODULE', ja: 'ノジュール', hp: 4, r: 0.55, score: 200, anchored: true, color: 'w',
-    init(e, s, sp) { e.cd = 50 + Math.floor(rand(s) * 60); e.ang = Math.PI; },
+    init(e, s, sp) { e.cd = 80 + Math.floor(rand(s) * 90); e.ang = Math.PI; }, // 撃ち始めをばらす（並んだ砲台が入ってすぐ一斉に撃たない。自走 23）
     update(e, s) {
       const a = aimAngle(s, e.x, e.y);
       e.ang = a;
       const ok = e.flip ? Math.sin(a) < 0.15 : Math.sin(a) > -0.15;
-      if (--e.cd <= 0) { e.cd = Math.round(100 / s.rank); if (fireOK(s, e) && ok) aim(s, e, 7.2, 0, 'orb', Math.cos(a) * 0.5, Math.sin(a) * 0.5); }
+      if (--e.cd <= 0) { e.cd = Math.round(100 / s.rank); if (turretOK(s, e) && ok) aim(s, e, 6.0, 0, 'orb', Math.cos(a) * 0.5, Math.sin(a) * 0.5); }
     },
   },
   // スティルター: 床を歩き、ときどき跳ねて上へ 3 方向に撃つ
@@ -222,7 +224,7 @@ export const ENEMY = {
       const a = aimAngle(s, e.x, e.y);
       e.ang += Math.atan2(Math.sin(a - e.ang), Math.cos(a - e.ang)) * 0.08;
       if (--e.cd <= 0) { e.cd = Math.round(120 / s.rank); e.burst = 3; }
-      if (e.burst > 0 && e.t % 7 === 0) { e.burst--; if (fireOK(s, e)) { fireBullet(s, e.x + Math.cos(e.ang) * 1, e.y + Math.sin(e.ang) * 1, e.ang, 8.5); e.fireT = s.tick; e.fireAng = e.ang; } }
+      if (e.burst > 0 && e.t % 7 === 0) { e.burst--; if (turretOK(s, e)) { fireBullet(s, e.x + Math.cos(e.ang) * 1, e.y + Math.sin(e.ang) * 1, e.ang, 8.5); e.fireT = s.tick; e.fireAng = e.ang; } }
     },
   },
   // エンジン: 艦尾の推進器。噴射が後ろ（左）へ吹き出す。壊せば止まる

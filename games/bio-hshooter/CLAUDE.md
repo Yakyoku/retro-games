@@ -428,6 +428,7 @@ games/bio-hshooter/
 - 2026-12-05 23:56 自走 79 回目（音楽・効果音 9 のまま）: sfx.js の shot に borrow: true、fm-core の playSfx で prio ≥ 5 または borrow なら曲の使っていない FM の声を借りる。tools/sfxvoices.mjs で shot の鳴らない 366→0・止められる 820→392、tests/sfxvoices.test.js に shot.drop = 0。波形（FMSynth を Node で 5 tick おきに鳴らす）: 発音の頭の段差 0.0003・本体の 1 サンプル差の最大 0.029・直前の残り 0.0034 → クリックは無い（5 tick おきだと 7・6 の枠を交互に使い、同じ声の鳴らし直しも起きない）
 - 2026-12-06 00:11 自走 80 回目（背景・世界観 9 のまま）: World に opts.unit（VR は S=0.055）と uVHu（画面の高さ×unit、setViewportHeight で更新）。atmosphere の点 3 種（影の目・胞子と灰の mkPts・艦の標識灯）の uVH を W.uVHu に。点の大きさ＝大きさ(u)×画面の高さ÷距離の距離が VR では m なので 1/S 倍に膨らんでいた。星（world.starMat）は見た目が合っているので触っていない。確認は scratchpad/xr80.mjs（IWER で入場→N で 4 面を撮る）
 - 2026-12-06 00:16 自走 81 回目（端末対応 9 のまま）: world.starMat の uVH を this.uVHu（画面の高さ×unit）に共有、VR の setViewportHeight(framebufferHeight, framebufferHeight/1080)（星の最小の大きさ uDpr×aSize×0.9 を 4K の倍率 2 と同じ割合に。IWER は高さ 720 なので 0.67、実機は約 1.9）
+- 2026-12-06 00:20 自走 82 回目（背景・世界観 9 のまま）: World に uUnit（unit）。atmosphere の buildReef・buildCathedral・buildBloom・buildArk の vD = -mv.z / uUnit（奥の減衰 exp(-(vD-40)/45) などは u 前提）。VR は 4 つとも depth=1 に張り付いていた。確認は scratchpad/xr80.mjs、窓の外の平均の明るさ 1 面 1.32→1.13・2 面 0.68→0.63
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

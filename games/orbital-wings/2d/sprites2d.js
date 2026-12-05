@@ -351,7 +351,7 @@ export function drawBullet(R, b) {
   const r = b.r, s = R.sp.get('b_n' + r.toFixed(2), r * 5.2, r * 5.2, (c) => {
     const g = c.createRadialGradient(0, 0, r * 0.8, 0, 0, r * 2.5); g.addColorStop(0, 'rgba(255,40,130,0.75)'); g.addColorStop(0.45, 'rgba(255,40,130,0.28)'); g.addColorStop(1, 'rgba(255,40,130,0)');
     c.fillStyle = g; c.beginPath(); c.arc(0, 0, r * 2.5, 0, TAU); c.fill();
-    c.fillStyle = '#7a0a3c'; c.beginPath(); c.arc(0, 0, r * 1.32, 0, TAU); c.fill();
+    c.fillStyle = '#3c0420'; c.beginPath(); c.arc(0, 0, r * 1.46, 0, TAU); c.fill();   // 濃い縁（明るい背景でも弾の輪郭が見えるように太め。実測でコントラスト比 3 以上）
     const g2 = c.createRadialGradient(0, 0, r * 0.5, 0, 0, r * 1.2); g2.addColorStop(0, '#ffffff'); g2.addColorStop(0.55, '#ffb0d0'); g2.addColorStop(1, '#ff2a86');
     c.fillStyle = g2; c.beginPath(); c.arc(0, 0, r * 1.2, 0, TAU); c.fill();
     c.fillStyle = '#ffffff'; c.beginPath(); c.arc(0, 0, r * 0.66, 0, TAU); c.fill();

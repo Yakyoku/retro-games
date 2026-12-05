@@ -13,7 +13,7 @@
    次に作業ブランチ: `git push origin HEAD:claude/dazzling-cray-sfcy32`。rebase で書き換わって拒否されたら、force push はせず、
    `M=$(git commit-tree HEAD^{tree} -p HEAD -p origin/claude/dazzling-cray-sfcy32 -m "作業ブランチを main に合わせる")` → `git push origin $M:refs/heads/claude/dazzling-cray-sfcy32`（内容は main と同じ。main には押さない）
 7. **公開（Netlify）は日本時間 17:00〜17:59 の回だけ**、かつ各サイト 1 日 1 回まで（`progress.json` の `lastDeploy` に日付を記録して判定）。それ以外の時間は GitHub への push まで。公開したら実 URL で起動とエラーなしを確かめる
-   - 公開の前に、Netlify コネクタ（netlify-open-deployments）で各サイトの最新の公開日時を見る。今日（日本時間）すでに公開があれば（別のセッションがまとめて公開することがある）公開しない
+   - 公開の前に、Netlify コネクタ（netlify-open-deployments）で各サイトの最新の公開日時を見る。今日（日本時間）すでに公開があれば公開しない。17 時台の公開は「キャットウォー 3D タワーディフェンス制作」のセッションがツイン・ガーデン（2D・VR）も含めてまとめて行うので、まだ済んでいなくても自分では公開せず、その時点の状況（各サイトの最新の公開日時）を日本語で報告する（重ねるとクレジットが余計に減る）
    - Netlify の認証切れを利用者に伝える前に、必ずコネクタの読み取り（netlify-open-deployments など）を実際に呼んで確かめる。読めるなら認証は有効なので、利用者に作業を頼まない
 8. 全観点が 10 点（週末待ちの観点は上限）になったら、定期実行 2 本を削除して止め、その旨を報告する
 

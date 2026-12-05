@@ -8,6 +8,7 @@ import { VIEW_W, VIEW_H } from '../shared/config.js';
 import { hash1 } from '../shared/rng.js';
 import { TAU, lerp, clamp, smooth, rgba, mix, canvas, cloudCanvas, tint, grainTile, glowSprite, starSprite } from './bgUtil2d.js';
 import { STAGE_ART } from './bgStages2d.js';
+import { landmarkLayer } from './landmark2d.js';
 import { buildMaterial, drawBlock } from './bgTerrain2d.js';
 
 const SKY_EXTRA = 16;          // 空の絵は盤面より 16u 広く焼いて、ゆっくり流す
@@ -212,7 +213,10 @@ export class Bg2D {
       }
     };
     for (const b of def.bodies || []) { C.bodies.push(b); C.steps.push(() => { b.cv = b.make(B); }); }
-    reg(def.layers, C.layers);
+    const lm = landmarkLayer(st.id, def, pal);   // 面の後半に見えてくる遠景の目印（一番奥に置く）
+    // 中に入る面（portal）は、内側の不透明な奥の壁の直後に置く（それより前だと壁に隠れる）
+    const li = lm && def.portal ? def.layers.findIndex((L) => L.inside && L.t === 'strip') + 1 : 0;
+    reg(lm ? [...def.layers.slice(0, li), lm, ...def.layers.slice(li)] : def.layers, C.layers);
     reg(def.front || [], C.front);
     C.lightSpr = [tint(this.bgCommon.light, '#ffd9a0'), tint(this.bgCommon.light, pal.glow)];
     this.bgPump(0, 2);       // 地形の材質と空はすぐ要る。残りは次のフレームから少しずつ

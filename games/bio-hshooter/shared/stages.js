@@ -50,7 +50,7 @@ const s1 = {
     sp(118, 'hatcher', { on: 'floor' }), sp(131, 'hatcher', { on: 'ceil' }),
     sp(136, 'puff', { y: 9 }), sp(143, 'puff', { y: 10 }),
     sp(147, 'lantern', { y: 9, drop: 'B' }),
-    sp(152, 'hookjaw', { fromLeft: true, n: 4, gap: 24 }),
+    sp(152, 'hookjaw', { fromLeft: true, n: 2, gap: 30 }), // 2026-12-05 自走 22: 孵化体の子・胞子と重なってミスの山 → 4→2 体
     sp(158, 'thistle', { y: 5 }), sp(160, 'thistle', { y: 12 }), sp(164, 'thistle', { y: 8.5 }), sp(170, 'thistle', { y: 14 }), sp(172, 'thistle', { y: 4 }),
     sp(175, 'lantern', { y: 11, drop: 'M' }),
     sp(178, 'drifter', { y: 9, n: 6, amp: 2.5 }),
@@ -141,11 +141,13 @@ const s3 = {
     hull(262, 14.5, 80, 5), hull(262, -2, 80, 6.5), hull(330, -2, 12, 22, 'bow'),
   ],
   spawns: [
-    sp(34, 'drifter', { y: 12, n: 6 }), sp(38, 'drifter', { y: 15, n: 6, ph: 2 }),
+    // 2026-12-05 自走 22: 人並みの反応の自動操作で冒頭のミスが集中（狭い船上で 12 体が同時に撃つ）→ 2 群目を後ろへずらして 5 体に
+    sp(34, 'drifter', { y: 12, n: 6 }), sp(48, 'drifter', { y: 15, n: 5, ph: 2 }),
     sp(45.2, 'engine', { y: 4 }), sp(45.2, 'engine', { y: 7.5, ph: 80 }),
     sp(52, 'lantern', { y: 14, drop: 'P' }),
     sp(59, 'cannon', { y: 10.5 }), sp(64, 'lantern', { y: 13, drop: 'C' }),
-    sp(70, 'cannon', { y: 4.5 }), sp(78, 'vent', { y: 4.4 }), sp(85.5, 'cannon', { y: 12.4 }), sp(96, 'cannon', { y: 4.5 }),
+    // 同: scroll 60 台で艦砲 3 基の 3 連射と発進口の誘導弾が重なっていた → 間隔を空ける（砲が同時に 2 基まで）
+    sp(72, 'cannon', { y: 4.5 }), sp(82, 'vent', { y: 4.4 }), sp(92, 'cannon', { y: 12.4 }), sp(98, 'cannon', { y: 4.5 }),
     sp(100, 'hookjaw', { fromLeft: true, n: 3, gap: 30 }),
     sp(108, 'lantern', { y: 10, drop: 'S' }),
     sp(116, 'drifter', { y: 9, n: 6, amp: 2 }),

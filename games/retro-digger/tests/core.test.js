@@ -264,3 +264,14 @@ test('2D: 曲がり角の先行受付 — 右へ進む途中で上を 2 tick だ
   // 止まったあとは勝手に動き続けない
   const y1 = P.y; for (let i = 0; i < 30; i++) step(g, { dir: null, pump: false }); assert.equal(P.y, y1);
 });
+
+test('3D の固有の仕掛け: 6 面の支えが 2 本の岩は、1 本目で「きしむ」だけ、2 本目で落ちる', () => {
+  const g = createGame3D({ difficulty: 'normal', stageIndex: 5 }); g.phase = 'play';
+  const r = g.rocks.find((k) => k.supports.length === 2); assert.ok(r, '支えが 2 本の岩がある');
+  const m = g.map; const P = g.player; P.x = P.bx = cellCenter(10, 11)[0]; P.z = P.bz = cellCenter(10, 11)[1];
+  const ev = []; const tick = () => { g.player.guard = 99; step3d(g, { trigger: false }); for (const e of g.events) ev.push(e.type); };
+  digCell(g, r.supports[0] % m.w, (r.supports[0] / m.w) | 0); for (let i = 0; i < 60; i++) tick();
+  assert.equal(r.state, 'held'); assert.equal(ev.filter((t) => t === 'rock-creak').length, 1);
+  digCell(g, r.supports[1] % m.w, (r.supports[1] / m.w) | 0); tick();
+  assert.equal(r.state, 'loose');
+});

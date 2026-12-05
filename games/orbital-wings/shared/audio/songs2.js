@@ -335,6 +335,8 @@ song({
       // ブレイク（新規）: 脈だけが残る
       { bars: ['Bbm', 'Bbm', 'Gb', 'Gb', 'Ebm', 'Ebm', 'F', 'F'], sweep: true, leadVol: 13,
         lead: ['d-2 f2', 'b-2. a-8 f8', 'g-2 b-2', '>d-2.< r4', 'e-2 g-2', 'b-2. >c8 d-8<', '>c2< a2', 'f1'],
+        // 手書きの対旋律: 旋律が伸ばしている間に鈴が滴る（2 小節で 1 組、2 小節目は下へこぼれる）
+        ctr: ['o6 r4 f8 d-8 r2', 'o6 r2 r8 d-8 <b-8 f8', 'o6 r4 g-8 d-8 r2', 'o6 r2 b-8 g-8 d-8 <b-8', 'o6 r4 g-8 e-8 r2', 'o6 r2 r8 e-8 <b-8 g-8', 'o6 r4 a8 f8 r4 c8 <a8', 'o5 f8 a8 >c8 f8 r2'],
         arp: 'off8', arpPatch: 'bell', bass: ['hold', 'hold', 'hold', 'hold', 'beat', 'beat', 'pulse', 'pulse'], dr: ['none', 'none', 'hat4', 'hat4', 'beat5', 'beat5', 'build', 'build2'], riser: true },
     ],
   });

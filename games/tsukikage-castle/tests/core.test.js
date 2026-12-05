@@ -346,3 +346,17 @@ test('沼獣の 3 つ目の攻撃: 体力 2/3 以下で潜ったまま全部の�
   assert.ok(!g.eshots.some((s) => s.kind === 'geyser'), '噴き終わると消える');
   assert.ok(seen.has('geyserWind') && ['submerged', 'ripple', 'leap', 'onLand', 'back', 'geyserWind'].includes(b.st), 'また潜って次の攻撃へ');
 });
+
+test('守護者の 3 つ目の攻撃: 体力 2/3 以下で羽根の雨（すき間は 1 か所・騎士から離れた所）', () => {
+  const si = getStages().findIndex((s) => s.boss && s.boss.type === 'warden');
+  const g = toPlay(createGame({ stage: si, noEnemies: true, god: true }));
+  debugWarpBoss(g); toPlay(g); g.player.x = g.def.boss.x0 + 6; g.player.y = g.def.boss.y0 + 0.5; g.player.vy = 0; run(g, { right: true }, 10); run(g, {}, 400);
+  const b = g.boss; assert.ok(b && b.type === 'warden', 'ボスが出る');
+  b.hp = b.max * 0.5; b.phase = 2;
+  const seen = new Set(); let rain = [];
+  for (let i = 0; i < 60 * 40 && !rain.length; i++) { step(g, {}); seen.add(b.st); rain = g.eshots.filter((s) => s.kind === 'feather' && s.rain); }
+  assert.ok(seen.has('rainWind') && rain.length >= 8, `羽根 ${rain.length}`);
+  const d = Math.abs(b.gap - g.player.x); assert.ok(d >= 3 && d <= 7.01, `すき間までの距離 ${d}`);
+  assert.ok(!rain.some((s) => Math.abs(s.x - b.gap) < 1.0), 'すき間には降らない');
+  assert.ok(rain.every((s) => s.y > g.player.y + 6), '高い所から降り始める（見てから動ける）');
+});

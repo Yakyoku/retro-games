@@ -131,7 +131,7 @@ export const AUDIO_EVENTS = {
 export const HIT_SFX = { lance: ['hit', 'hitBody', 'hitSq'], dagger: ['hitDagger', 'hitBody', 'hitDaggerSq'], axe: ['hitAxe', 'hitAxeBody', 'clinkSq'], torch: ['hitFireFm', 'hitFire', 'hitSq'] };
 export const BOSS_CUE = {
   chargeWind: 'cueCharge', slamWind: 'cueSlam', fanWind: 'cueSpell', ringWind: 'cueSpell', ballWind: 'cueSpell', waveWind: 'cueSpell', boltWind: 'cueSpell',
-  diveWind: 'cueDive', featherWind: 'cueFlap', ripple: 'cueRipple', geyserWind: 'cueRipple', slashWind: 'cueBlade', sweepWind: 'cueSweep', summon: 'cueSummon', lanternWind: 'cueSummon', warpOut: 'cueWarp',
+  diveWind: 'cueDive', featherWind: 'cueFlap', rainWind: 'cueFlap', ripple: 'cueRipple', geyserWind: 'cueRipple', slashWind: 'cueBlade', sweepWind: 'cueSweep', summon: 'cueSummon', lanternWind: 'cueSummon', warpOut: 'cueWarp',
 };
 // 曲の切り替え（出来事 → 曲）
 export function songFor(evt, stageIndex) {

@@ -133,7 +133,7 @@ export function enemyAnim(e, time) {
 export const BOSS_TELL = {
   chargeWind: [255, 140, 50], slamWind: [255, 140, 50],
   fanWind: [190, 110, 255], ringWind: [190, 110, 255], ballWind: [190, 110, 255], waveWind: [190, 110, 255], boltWind: [190, 110, 255],
-  diveWind: [210, 235, 255], featherWind: [210, 235, 255], ripple: [120, 220, 255], geyserWind: [120, 220, 255],
+  diveWind: [210, 235, 255], featherWind: [210, 235, 255], rainWind: [210, 235, 255], ripple: [120, 220, 255], geyserWind: [120, 220, 255],
   slashWind: [255, 70, 50], sweepWind: [255, 70, 50], summon: [120, 255, 140], lanternWind: [120, 255, 140], warpOut: [150, 110, 255],
 };
 export function bossTell(b, time) {

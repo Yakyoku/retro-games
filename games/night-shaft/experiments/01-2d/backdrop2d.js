@@ -7,6 +7,7 @@
 // 壁の汚れ・角の陰り（アンビエントオクルージョン）。
 import { W, CAR_W, FLOOR_H, level } from '../../shared/core/const.js';
 import { makeRng } from '../../shared/core/rng.js';
+import { areaOf, bandOf, BAND_RANGE } from '../../shared/art/areas.js';
 
 export const CX0 = -1.6, CX1 = W + 1.6; // 保存する範囲（外壁を含む）
 export const FLOOR_BAND = 0.28;          // 床の奥行きの帯
@@ -109,6 +110,9 @@ function wall(c, game, f, L, th, r) {
     for (let y = yw, row = 0; y < L + FLOOR_H; y += 0.3, row++) for (let x = (row % 2) * 0.3; x < W; x += 0.6) { c.beginPath(); c.moveTo(x, y); c.lineTo(x, y + 0.3); c.stroke(); }
     c.fillStyle = 'rgba(242,194,48,0.45)'; c.fillRect(0, yw + 0.95, W, 0.06);
   }
+  // 内装の区画の色調（10 階ごと）
+  const area = areaOf(theme, f);
+  if (area && area.wash) { c.fillStyle = area.wash; c.fillRect(0, yw, W, FLOOR_H - FLOOR_BAND); }
   // 角の陰り（床際と天井際）
   c.fillStyle = lg(c, 0, yw, 0, yw + 0.4, [[0, 'rgba(0,0,0,0.45)'], [1, 'rgba(0,0,0,0)']]); c.fillRect(0, yw, W, 0.4);
   c.fillStyle = lg(c, 0, L + FLOOR_H - 0.6, 0, L + FLOOR_H, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,0.5)']]); c.fillRect(0, L + FLOOR_H - 0.6, W, 0.6);
@@ -137,7 +141,9 @@ const PROPS = {
 function props(c, game, f, L, th, r, dyn) {
   const list = PROPS[game.stage.theme] || PROPS.office;
   const busy = busyRanges(game, f);
-  const bag = list.flatMap(([k, w, n]) => Array(n).fill([k, w]));
+  const area = areaOf(game.stage.theme, f);
+  const bag = area ? Object.entries(area.bag).flatMap(([k, n]) => { const it = list.find((q) => q[0] === k); return it ? Array(n).fill([k, it[1]]) : []; })
+    : list.flatMap(([k, w, n]) => Array(n).fill([k, w]));
   const yb = L + FLOOR_BAND * 0.6; // 床の帯の奥に置く
   let x = 0.5 + r() * 0.6;
   let guard = 0;
@@ -153,6 +159,29 @@ function props(c, game, f, L, th, r, dyn) {
   c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
   c.fillStyle = 'rgba(255,255,255,0.07)'; c.font = `900 ${Math.round(1.05 * s)}px "Inter","Helvetica Neue",Arial,sans-serif`; c.textBaseline = 'middle';
   c.fillText(String(f).padStart(2, '0'), (0.95 - CX0) * s, (L + FLOOR_H - (L + 2.0)) * s);
+  c.restore();
+  if (area) { // 照明・かご・ドアに重ならない最初の場所（無ければ出さない）
+    const lx = game.byFloor[f].lights.map((l) => l.x);
+    for (let px = 2.0; px < W - 2.2; px += 0.25) {
+      if (busy.some(([a, b]) => px - 0.1 < b && px + 1.85 > a) || lx.some((q) => q > px - 0.7 && q < px + 2.45)) continue;
+      areaPlate(c, area, BAND_RANGE[bandOf(f)], px, L + 2.2, s); break;
+    }
+  }
+}
+// 区画の案内板（壁の階番号の右。名前・英字・階の範囲）
+function areaPlate(c, area, range, x, y, s) {
+  const w = 1.75, h = 0.42;
+  c.save(); c.fillStyle = 'rgba(0,0,0,0.35)'; rr(c, x + 0.03, y - 0.03, w, h, 0.05); c.fill();
+  c.fillStyle = area.plate; rr(c, x, y, w, h, 0.05); c.fill();
+  c.fillStyle = area.ink; c.fillRect(x + 0.08, y + 0.07, 0.035, h - 0.14);
+  c.restore();
+  // 文字はピクセル座標で描く（y 反転のため）
+  const T0 = c.getTransform(); c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
+  const px = (X) => X * T0.a + T0.e, py = (Y) => Y * T0.d + T0.f;
+  c.fillStyle = area.ink; c.textBaseline = 'alphabetic';
+  c.font = `800 ${Math.round(0.17 * s)}px "Inter","Hiragino Sans","Noto Sans JP",sans-serif`; c.fillText(area.name, px(x + 0.2), py(y + 0.2));
+  c.globalAlpha = 0.75; c.font = `700 ${Math.round(0.1 * s)}px "Inter","Helvetica Neue",Arial,sans-serif`;
+  c.fillText(`${area.en}  ${range}`, px(x + 0.2), py(y + 0.07));
   c.restore();
 }
 function drawProp(c, kind, x, w, yb, L, th, r, dyn, theme) {

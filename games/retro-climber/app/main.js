@@ -128,6 +128,13 @@ function unlockAudio() {
   }
 }
 for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, unlockAudio, { passive: true });
+// タッチのボタンの大きさ・左右の入れ替え（設定から）
+function applyTouch() {
+  const k = { s: 0.82, m: 1, l: 1.22 }[S.touchSize] || 1;
+  document.getElementById('touch').style.setProperty('--tk', k);
+  document.body.classList.toggle('touch-swap', !!S.touchSwap);
+}
+applyTouch();
 function applyVolumes() {
   audio.ambientOn = S.ambient;
   audio.spatial = vr.active && S.vrSpatialAudio;
@@ -265,6 +272,8 @@ function settingsPanel(back, sel = 0) {
   const items = [
     vol('volMaster', '全体の音量'), vol('volMusic', '曲'), vol('volSfx', '効果音'), vol('volAmbient', '工事現場の環境音'),
     cyc('ambient', '環境音', [true, false], ['あり', 'なし'], () => { applyVolumes(); audio.ambient(S.ambient && screenName === 'play'); }),
+    cyc('touchSize', 'タッチのボタンの大きさ', ['s', 'm', 'l'], ['小', '中', '大'], applyTouch),
+    cyc('touchSwap', 'タッチの左右', [false, true], ['左で移動・右でジャンプ', '左でジャンプ・右で移動'], applyTouch),
     cyc('camera2d', '2D のカメラ', ['follow', 'all'], ['主人公を追う（大きく）', '面の全体'], () => fitCamera()),
     cyc('quality', '画質（大画面）', ['auto', 'ultra', 'high', 'standard'], ['自動', 'Ultra（4K）', 'High', 'Standard'], () => { quality = qualityLevel(); dynScale = 1; resize(); }),
     cyc('vrView', 'VR の視点', ['first', 'model'], ['体験（一人称）', '俯瞰の模型'], () => vr.applySettings()),
@@ -276,7 +285,7 @@ function settingsPanel(back, sel = 0) {
     cyc('vrRefresh', 'VR のリフレッシュレート', [72, 90], ['72Hz', '90Hz'], () => vr.applySettings()),
     cyc('vrSpatialAudio', 'VR の位置音響', [true, false], ['あり', 'なし（2D と同じ）'], applyVolumes),
     cyc('showFps', 'FPS 表示', [false, true], ['なし', 'あり']),
-    { label: '記録と設定を初期化', act: () => confirmPanel('記録・設定・解放面をすべて初期化します。よろしいですか？', () => { save.reset(); Object.assign(S, save.settings); location.reload(); }, () => settingsPanel(back, 16)) },
+    { label: '記録と設定を初期化', act: () => confirmPanel('記録・設定・解放面をすべて初期化します。よろしいですか？', () => { save.reset(); Object.assign(S, save.settings); location.reload(); }, () => settingsPanel(back, 18)) },
     { label: 'もどる', act: back },
   ];
   openPanel({ title: '設定', items, sel, back, hint: save.recovered ? `保存データを復旧しました（${save.fixes.join('、')}）` : '設定はこの端末に保存されます' });

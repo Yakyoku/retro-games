@@ -90,7 +90,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1424; col
 .fps { position: absolute; left: calc(var(--safe-l) + 8px); bottom: calc(var(--safe-b) + 8px); font: 12px/1.4 ui-monospace, Consolas, monospace; background: rgba(0,0,0,.6); padding: 4px 8px; border-radius: 4px; white-space: pre; }
 
 /* ---------- タッチ操作（左: 移動・昇降、右: ジャンプ・道具）。回転・ツールバーの出入りでも欠けないよう、セーフエリアと画面の短辺から大きさを決める */
-#touch { position: fixed; inset: 0; pointer-events: none; z-index: 8; display: none; --t: clamp(64px, min(16vw, 22vh), 150px); }
+#touch { position: fixed; inset: 0; pointer-events: none; z-index: 8; display: none; --tk: 1; --t: calc(clamp(64px, min(16vw, 22vh), 150px) * var(--tk)); }
 #touch.show { display: block; }
 .t-stick { position: absolute; left: calc(var(--safe-l) + 3vw); bottom: calc(var(--safe-b) + max(3vh, 22px)); width: calc(var(--t) * 1.9); height: calc(var(--t) * 1.9); border-radius: 50%;
   background: radial-gradient(circle, rgba(255,255,255,.08), rgba(255,255,255,.03)); border: 2px solid rgba(255,255,255,.22); pointer-events: auto; touch-action: none; }
@@ -118,3 +118,7 @@ body.touch .tutorial { bottom: calc(var(--safe-b) + 3vh + var(--t) * 2.1); }
 #panel.bottom .panel-box { max-height: 46vh; padding: calc(var(--u) * 0.8) calc(var(--u) * 1.4); gap: calc(var(--u) * 0.5); }
 #panel.bottom h2 { font-size: calc(var(--u) * 1.2); }
 #panel.bottom #panel-body { font-size: calc(var(--u) * 0.82); line-height: 1.55; }
+
+/* 左右の入れ替え（左手でジャンプ・道具、右手で移動） */
+body.touch-swap .t-stick { left: auto; right: calc(var(--safe-r) + 3vw); }
+body.touch-swap .t-buttons { right: auto; left: calc(var(--safe-l) + 3vw); flex-direction: row-reverse; }

@@ -111,6 +111,8 @@ export class Atmosphere {
     }
     // --- 第 1 面「硝子の礁」だけ: 地形の奥に立ち並ぶ硝子の結晶の礁と、はるか奥を漂う砕けた月の残骸
     if (st.id === 1) this.buildReef(x0, x1, tox);
+    // --- 第 2 面「脈の聖堂」だけ: 奥に立ち並ぶ肉の柱と、柱どうしを結ぶ肋のアーチ（聖堂の身廊）。血管が拍に合わせて光る
+    if (st.id === 2) this.buildCathedral(x0, x1, tox);
     // --- 蝕の死んだ惑星（黒い本体のふちだけ毒の光）
     {
       const Rp = this.vr ? 40 : 60, d = this.vr ? 650 : 1100;
@@ -204,6 +206,45 @@ export class Atmosphere {
       mm.compose(ps, q, sc); rm.setMatrixAt(j++, mm);
     }
     rm.count = j; rm.frustumCulled = false; rm.renderOrder = -6; this.add(rm, W.scroll);
+  }
+
+  // 脈の聖堂: 肉の柱（ふくらみのある回転体）と、2 本の柱を結ぶ半円のアーチ。暗い肉の地に血管の光が下から上へ脈打って流れる、奥ほど闇に沈む
+  buildCathedral(x0, x1, tox) {
+    const W = this.w, flesh = new THREE.Color(0x3a0c12), vein = tox.clone().lerp(new THREE.Color(0xff3050), 0.45);
+    const mat = new THREE.ShaderMaterial({ fog: false, toneMapped: false, transparent: true, depthWrite: false,
+      uniforms: { uTime: U.time, uFlesh: { value: flesh }, uVein: { value: vein } },
+      vertexShader: `varying vec3 vN; varying vec3 vV; varying vec3 vP; varying float vD, vPh;
+        void main(){ mat4 mvI = modelViewMatrix * instanceMatrix; vec4 mv = mvI * vec4(position, 1.); vN = normalize(mat3(mvI) * normal); vV = normalize(-mv.xyz);
+          vP = (instanceMatrix * vec4(position, 1.)).xyz; vD = -mv.z; vPh = instanceMatrix[3].x * 0.21; gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: `uniform float uTime; uniform vec3 uFlesh, uVein; varying vec3 vN; varying vec3 vV; varying vec3 vP; varying float vD, vPh;
+        void main(){ vec3 n = normalize(vN); float f = pow(1.0 - abs(dot(n, vV)), 2.5);
+          float ph = fract(uTime * 0.9 + vPh); float beat = exp(-pow(ph - 0.05, 2.0) / 0.002) + 0.6 * exp(-pow(ph - 0.2, 2.0) / 0.002); // どくん・どくん
+          float v1 = pow(0.5 + 0.5 * sin(vP.x * 2.3 + sin(vP.y * 1.7) * 2.0), 18.0);              // 縦に走る血管
+          float v2 = pow(0.5 + 0.5 * sin(vP.y * 3.1 - uTime * 2.2 + vPh * 4.0), 10.0) * 0.5;        // 上へ流れる脈
+          float lit = smoothstep(-0.4, 0.9, n.y * 0.6 + n.x * 0.3);
+          float depth = clamp(exp(-(vD - 45.0) / 40.0), 0.15, 1.0);
+          vec3 c = uFlesh * (0.4 + 0.8 * lit) + uVein * (v1 * (0.24 + 0.5 * beat) + v2 * v1 * 0.6 + f * (0.08 + 0.12 * beat));
+          gl_FragColor = vec4(c * depth, 0.55 + 0.4 * depth); }`,
+    });
+    // 柱: 根元と頭が太い回転体（節のふくらみ 2 つ）
+    const prof = []; for (let i = 0; i <= 14; i++) { const y = -1 + i / 7; const r = 0.42 + 0.22 * Math.exp(-((y + 0.95) ** 2) * 12) + 0.18 * Math.exp(-((y - 0.95) ** 2) * 12) + 0.06 * Math.sin(y * 9); prof.push(new THREE.Vector2(r, y)); }
+    const pillarG = new THREE.LatheGeometry(prof, 10);
+    // アーチ: 半円の管（太さは頂上で細く）
+    const archG = new THREE.TorusGeometry(1, 0.11, 8, 28, Math.PI);
+    const nP = this.vr || this.lite ? 40 : 80, pim = new THREE.InstancedMesh(pillarG, mat, nP), aim = new THREE.InstancedMesh(archG, mat, nP / 2);
+    const mm = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sc = new THREE.Vector3(), ps = new THREE.Vector3();
+    let k = 0, j = 0;
+    for (let x = x0 + 16; x < x1 && k < nP - 1; x += rnd(9, 15)) {
+      const z = Math.random() < 0.55 ? rnd(-22, -32) : rnd(-40, -60), span = rnd(5, 9), h = rnd(10, 16), base = rnd(-8, -3), lean = rnd(-0.08, 0.08);
+      for (const dx of [-span / 2, span / 2]) {
+        e.set(0, rnd(0, 6.28), lean); q.setFromEuler(e); ps.set(x + dx, base + h / 2, z); sc.set(rnd(0.9, 1.3), h / 2, rnd(0.9, 1.3));
+        mm.compose(ps, q, sc); pim.setMatrixAt(k++, mm);
+      }
+      e.set(0, 0, lean); q.setFromEuler(e); ps.set(x, base + h - 0.4, z); sc.set(span / 2, span / 2 * rnd(0.8, 1.2), span / 2 * 0.9 + 0.6);
+      mm.compose(ps, q, sc); aim.setMatrixAt(j++, mm);
+    }
+    pim.count = k; aim.count = j;
+    for (const m of [pim, aim]) { m.frustumCulled = false; m.renderOrder = -2.5; this.add(m, W.scroll); }
   }
 
   // 毎フレーム。s: ゲーム状態、scroll: 補間したスクロール量

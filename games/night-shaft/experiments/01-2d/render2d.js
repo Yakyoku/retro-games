@@ -616,6 +616,21 @@ export class Renderer2D {
     c.fillStyle = 'rgba(255,170,40,0.14)'; c.fillRect(xa, L + 2.2, xb - xa, 0.025);
   }
   drawZoneTint(game, f, t) {
+    const A = game.alarm;
+    if (A && game.boss && game.boss.alive && Math.abs(f - A.floor) <= 3) { // 警戒中: 赤い回転灯の光が床を掃く
+      const c = this.ctx, L = level(f), xa = Math.max(0, this.view.x0 - 0.5), xb = Math.min(W, this.view.x0 + this.view.w + 0.5);
+      if (xb > xa) {
+        const fl = Math.max(0, Math.sin(t * 5.5 + f * 0.7));
+        c.fillStyle = `rgba(255,24,24,${(0.08 + 0.15 * fl).toFixed(3)})`; c.fillRect(xa, L, xb - xa, FLOOR_H - 0.12);
+        for (let x = Math.ceil(xa / 8) * 8 + 4; x < xb + 4; x += 8) {
+          const sw = Math.sin(t * 3.2 + x * 0.4) * 2.6; // 光の帯が左右に振れる
+          const g = c.createRadialGradient(x + sw, L + 1.2, 0.05, x + sw, L + 1.2, 1.9);
+          g.addColorStop(0, `rgba(255,50,40,${(0.22 * (0.4 + 0.6 * fl)).toFixed(3)})`); g.addColorStop(1, 'rgba(255,50,40,0)');
+          c.fillStyle = g; c.fillRect(x + sw - 1.9, L, 3.8, FLOOR_H - 0.12);
+          c.fillStyle = `rgba(255,40,30,${(0.25 + 0.5 * fl).toFixed(3)})`; c.beginPath(); c.arc(x, L + 2.4, 0.22, 0, 7); c.fill(); c.fillStyle = `rgba(255,${60 + 140 * fl | 0},60,1)`; c.beginPath(); c.arc(x, L + 2.4, 0.1, 0, 7); c.fill(); // 天井の回転灯
+        }
+      }
+    }
     const z = game.stage.floor[f] && game.stage.floor[f].zone;
     if (!z || z === 'plain') return;
     const c = this.ctx; const L = level(f);

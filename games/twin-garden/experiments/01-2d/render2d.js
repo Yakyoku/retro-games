@@ -4,6 +4,7 @@ import { BOARD, C } from '/shared/core/config.js';
 import { MARKS } from '/shared/ui/marks.js';
 import { makeRng } from '/shared/core/rng.js';
 import { closePreview } from '/shared/core/preview.js';
+import { motifSpots } from '/shared/core/motifs.js';
 
 const TAU = Math.PI * 2;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -264,7 +265,7 @@ export class Renderer2D {
     }
     c.globalAlpha = 1;
     // 面ごとの目印の小物（同じテーマの 4 面でも見分けられるように。杭と見まちがえない低い色・平たい形。宝の位置とは無関係）
-    if (g && g.kind !== 'bonus' && !g.def.lesson) this.bakeMotifs(c, g, makeRng(g.def.number * 977 + 13));
+    if (g && g.kind !== 'bonus' && !g.def.lesson) this.bakeMotifs(c, g);
     // 池（夕暮れ）・月明かり
     if (th === THEME.dusk) {
       c.fillStyle = 'rgba(60,120,160,0.16)'; for (const [x, y, rr] of [[3, 15.5, 1.6], [21.5, 2.2, 1.3]]) { c.beginPath(); c.ellipse(x, y, rr * 1.3, rr * 0.8, 0.3, 0, TAU); c.fill(); }
@@ -577,19 +578,9 @@ export class Renderer2D {
     ctx.restore();
   }
 
-  bakeMotifs(c, g, r) {
-    const PLAN = { 1: ['stones'], 2: ['clover'], 3: ['puffs'], 4: ['petals'], 5: ['reeds'], 6: ['pebbles'], 7: ['leaves'], 8: ['reeds', 'pebbles'], 9: ['moss'], 10: ['star'], 11: ['leaves'], 12: ['moss', 'star'] };
-    const kinds = PLAN[g.def.number] || [];
-    const avoid = [...g.def.pegs.map((p) => [p.x, p.y, 1.4]), ...g.def.plants.map((p) => [p.x, p.y, 1.2]), ...(g.def.spring || []).map((p) => [p.x, p.y, 1.2]), ...(g.def.bloom || []).map((p) => [p.x, p.y, 1.2]), [g.def.start.red.x, g.def.start.red.y, 1.6], [g.def.start.blue.x, g.def.start.blue.y, 1.6]];
-    const free = (x, y) => avoid.every(([ax, ay, d]) => (x - ax) ** 2 + (y - ay) ** 2 > d * d);
-    for (const kind of kinds) {
-      for (let k = 0, tries = 0; k < 3 && tries < 400; tries++) {
-        const x = 1.5 + r.next() * (BOARD.w - 3), y = 1.5 + r.next() * (BOARD.h - 3);
-        if (!free(x, y)) continue;
-        k++; avoid.push([x, y, 3]);
-        this.motif(c, kind, x, y, r);
-      }
-    }
+  bakeMotifs(c, g) {
+    const { spots, rng } = motifSpots(g.def);
+    for (const m of spots) this.motif(c, m.kind, m.x, m.y, rng);
   }
 
   motif(c, kind, x, y, r) {

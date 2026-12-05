@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import * as M from './models.js';
 import { MARKS } from '/shared/ui/marks.js';
 import { closePreview } from '/shared/core/preview.js';
+import { motifSpots } from '/shared/core/motifs.js';
 import { C } from '/shared/core/config.js';
 
 const TAU = Math.PI * 2;
@@ -198,6 +199,8 @@ export class Renderer3D {
         this.props.add(f);
       }
     }
+    // 面ごとの背景の目印（2D と同じ種類・同じ場所。練習とボーナスには置かない）
+    if (g && g.kind !== 'bonus' && !g.def.lesson) { const { spots, rng } = motifSpots(g.def); for (const sp of spots) { const o = M.makeMotif(sp.kind, rng); o.position.set(sp.x - 12, 0, sp.y - 9); this.props.add(o); } }
     const pegs = g ? g.pegs : [{ x: 12, y: 9 }];
     while (this.pegs.length < pegs.length) { const p = M.makePeg(); this.pegs.push(p); this.layer.add(p); }
     this.pegs.forEach((p, i) => { p.visible = i < pegs.length; if (p.visible) p.position.set(pegs[i].x - 12, 0, pegs[i].y - 9); });

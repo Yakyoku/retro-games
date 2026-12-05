@@ -1,7 +1,26 @@
 // HTML のメニュー（2D と通常 3D で共通）。マウス・タッチ・キーボード・ゲームパッドだけで全画面を操作できる。
 // 項目: { label, sub?, action?, kind?: 'button'|'choice'|'slider'|'toggle', get?, set?, options?, min?, max?, step?, disabled? }
 export const CREDIT = 'このゲームはClaude Codeのクラウドセッションで制作しました。';
+import { drawHero } from './sprites2d.js';
 
+// 結果画面の主人公（クリア: ノズルを掲げて跳ねる／ゲームオーバー: 目を回す）
+function heroStage(panel, pose) {
+  const c = document.createElement('canvas'); c.width = 360; c.height = 220; c.className = 'menu-hero';
+  c.style.cssText = 'display:block;width:180px;height:110px;margin:4px auto 10px';
+  panel.insertBefore(c, panel.querySelector('.menu-list'));
+  const x = c.getContext('2d'); const t0 = performance.now();
+  (function f(now) {
+    if (!c.isConnected) return;
+    const t = (now - t0) / 1000; x.clearRect(0, 0, 360, 220);
+    x.fillStyle = 'rgba(255,220,170,0.08)'; x.beginPath(); x.ellipse(180, 196, 90, 12, 0, 0, 7); x.fill();
+    if (pose === 'win') {
+      const hop = Math.abs(Math.sin(t * 5)) * 26;
+      drawHero(x, 180, 140 - hop, 150, { face: 'right', moving: false, walk: 0, pumping: -1, cheer: true }, t);
+      for (let i = 0; i < 5; i++) { const a = t * 2 + i * 1.26; x.fillStyle = i % 2 ? '#ffc93c' : '#5fe0b5'; x.beginPath(); x.arc(180 + Math.cos(a) * 120, 100 + Math.sin(a) * 50, 5, 0, 7); x.fill(); }
+    } else drawHero(x, 180, 150, 150, { face: 'right', dead: true, deadT: 0.35 + (t % 0.3), cause: 'enemy' }, t); // ×の目でふらふら、頭の上に星
+    requestAnimationFrame(f);
+  })(t0);
+}
 // ハイスコア更新などの紙吹雪（DOM の小片が回りながら落ちる。動きを減らす設定の環境では出さない）
 function confetti(layer) {
   if (matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -55,6 +74,7 @@ export function createMenu(root, { onSound } = {}) {
     if (s.credit) { const c = document.createElement('div'); c.className = 'menu-credit'; c.textContent = CREDIT; panel.appendChild(c); }
     if (s.confetti) confetti(el);
     el.appendChild(panel);
+    if (s.hero) heroStage(panel, s.hero); // 画面に付けてから動かし始める（付ける前だと 1 回目で止まる）
     mark();
   }
   function valueText(it) {

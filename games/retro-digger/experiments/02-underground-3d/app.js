@@ -279,24 +279,24 @@ function afterClear() {
   save.unlock(run.mode, run.difficulty, idx + 2);
   if (run.kind === 'practice') {
     const better = save.submitRecord(recKey('practice'), g.score.score, idx + 1);
-    show({ kicker: 'PRACTICE CLEAR', confetti: better, title: `${idx + 1}. ${STAGES_3D[idx].name} クリア`, text: `得点 ${g.score.score.toLocaleString()}${better ? '　練習の最高記録！' : ''}`,
+    show({ kicker: 'PRACTICE CLEAR', hero: 'win', confetti: better, title: `${idx + 1}. ${STAGES_3D[idx].name} クリア`, text: `得点 ${g.score.score.toLocaleString()}${better ? '　練習の最高記録！' : ''}`,
       items: [...(idx + 1 < 6 ? [{ label: `次の面を練習`, action: () => startRun('practice', idx + 1) }] : []), { label: 'もう一度', action: () => startRun('practice', idx) }, { label: 'タイトルへ', back: true, action: titleScreen }], onBack: titleScreen });
     return;
   }
   if (idx + 1 >= STAGES_3D.length) {
     const better = save.submitRecord(recKey('run'), g.score.score, 6);
     audio.jingle(better ? 'highscore' : 'allclear');
-    show({ kicker: 'ALL CLEAR', title: '全 6 面クリア！', credit: true, confetti: true, text: `最終得点 ${g.score.score.toLocaleString()}　残機 ${g.lives}${better ? '\nハイスコア更新！' : ''}`,
+    show({ kicker: 'ALL CLEAR', hero: 'win', title: '全 6 面クリア！', credit: true, confetti: true, text: `最終得点 ${g.score.score.toLocaleString()}　残機 ${g.lives}${better ? '\nハイスコア更新！' : ''}`,
       items: [{ label: '新しく挑戦する', action: () => startRun('run') }, { label: 'タイトルへ', back: true, action: titleScreen }], onBack: titleScreen });
     return;
   }
-  show({ kicker: `STAGE ${idx + 1} CLEAR`, title: `${STAGES_3D[idx].name} クリア`, text: `得点 ${g.score.score.toLocaleString()}（クリア +${RULES.score.clear}）　残機 ${g.lives}\n次: ${idx + 2}. ${STAGES_3D[idx + 1].name}`,
+  show({ kicker: `STAGE ${idx + 1} CLEAR`, hero: 'win', title: `${STAGES_3D[idx].name} クリア`, text: `得点 ${g.score.score.toLocaleString()}（クリア +${RULES.score.clear}）　残機 ${g.lives}\n次: ${idx + 2}. ${STAGES_3D[idx + 1].name}`,
     items: [{ label: '次の面へ', action: () => { nextStage3D(g); beginStage(); } }, { label: 'タイトルへ（記録して終わる）', back: true, action: () => { save.submitRecord(recKey('run'), g.score.score, idx + 1); titleScreen(); } }], onBack: () => {} });
 }
 function gameOver() {
   mode = 'menu'; if (document.pointerLockElement) document.exitPointerLock();
   const better = save.submitRecord(recKey(run.kind), g.score.score, g.stageIndex);
-  show({ kicker: 'GAME OVER', title: 'ゲームオーバー', confetti: better, text: `得点 ${g.score.score.toLocaleString()}　${g.stageIndex + 1} 面まで${better ? '\nハイスコア更新！' : ''}`,
+  show({ kicker: 'GAME OVER', hero: 'lose', title: 'ゲームオーバー', confetti: better, text: `得点 ${g.score.score.toLocaleString()}　${g.stageIndex + 1} 面まで${better ? '\nハイスコア更新！' : ''}`,
     items: [{ label: '新しく挑戦する', action: () => startRun(run.kind, run.kind === 'practice' ? g.stageIndex : 0) }, { label: 'タイトルへ', back: true, action: titleScreen }], onBack: titleScreen });
 }
 

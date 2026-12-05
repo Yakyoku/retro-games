@@ -126,7 +126,7 @@ export class Game {
     this.history = [];
     this.ensureHistory();
     this.state = 'enter';
-    if (!fresh) this.emit({ t: 'respawn' });
+    if (!fresh) this.emit({ t: 'respawn', where: cpIndex === 0 ? 'start' : cpIndex >= this.stage.checkpoints.length - 1 ? 'boss' : 'mid' });
     this.emit({ t: 'music', id: 'stage' + this.stageNo, restart: true });
   }
   // 安全な復帰（Easy）: スクロールはそのまま。敵弾は消し、近い敵は退かせ、再装備用カプセルを出す
@@ -141,7 +141,7 @@ export class Game {
     this.history = []; this.ensureHistory();
     for (let k = 0; k < 3; k++) this.capsules.push({ id: this.nextId++, x: this.camX + 11 + k * 3.2, y: p.y + (k - 1) * 1.2, z: 0, px: 0, py: 0, pz: 0, t: 0, drift: true });
     this.state = this.boss ? 'boss' : 'enter';
-    this.emit({ t: 'respawn' });
+    this.emit({ t: 'respawn', where: 'here' });
   }
   safeY(wx, prefer) {
     let best = prefer, bestScore = -1e9;

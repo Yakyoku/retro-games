@@ -369,7 +369,9 @@ export class App {
           case 'music': this.gameMusic(ev, g, respawned); break;
           case 'explode': last.x = ev.x; last.size = ev.size; break;
           case 'bossdown': this.stop(10); this.input.rumble(0.6, 400); if (!g.debug.invincible) Save.zukanBump('boss' + g.stageNo); break;
-          case 'respawn': respawned = true; break;
+          case 'respawn': respawned = true;   // ミスの後: どこから再開するかと残りを一言で伝える
+            if (g.stats.deaths > 0) this.toast(`${{ start: 'この面のはじめから再開', mid: '中間地点から再開', boss: 'ボスの手前から再開', here: 'その場で復帰（シールドつき）' }[ev.where] || '再開'} ／ 残り ${Math.max(0, g.lives)} 機`, 2200);
+            break;
           case 'gauge': this.sfx('capsule', { step: ev.sel, pan: this.panOf(g, g.player.x) });
             // はじめの 3 回のプレイだけ: 最初のカプセルでゲージの使い方を案内する（使っている入力に合わせたボタン名で）
             if (!this._guided && Save.zukan('_guide') < 3) { this._guided = true; Save.zukanBump('_guide');

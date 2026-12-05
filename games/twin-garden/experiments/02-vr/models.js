@@ -383,7 +383,19 @@ export function makeScenery(theme) {
   // 木（低い多面体を並べる。GPU インスタンシング）
   const r = makeRng(theme.length * 31);
   const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.12, 0.18, 1.2, 6).translate(0, 0.6, 0), std({ color: 0x5a3a24, roughness: 1 }), 48);
-  const crown = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.9, 1).translate(0, 1.8, 0), std({ color: new THREE.Color(th.g2).multiplyScalar(0.8), roughness: 0.9, flatShading: true }), 48);
+  // 樹冠は葉の塊 4 つの重ね（下ほど暗く、上ほど明るい頂点色）。1 つの多面体より木らしく見える
+  const crownGeo = (() => {
+    const parts = [[0, 1.55, 0, 0.78], [0.5, 1.95, 0.15, 0.6], [-0.45, 2.0, -0.2, 0.62], [0.05, 2.45, 0, 0.55]].map(([x, y, z, rr]) => new THREE.IcosahedronGeometry(rr, 1).translate(x, y, z));
+    const pos = [], nor = [];
+    for (const g2 of parts) { pos.push(...g2.attributes.position.array); nor.push(...g2.attributes.normal.array); }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    const base = new THREE.Color(th.g2), col = [], c = new THREE.Color();
+    for (let i = 0; i < pos.length; i += 3) { const k = 0.55 + 0.45 * Math.min(1, Math.max(0, (pos[i + 1] - 0.9) / 2.0)); c.copy(base).multiplyScalar(k); col.push(c.r, c.g, c.b); }
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    return geo;
+  })();
+  const crown = new THREE.InstancedMesh(crownGeo, std({ color: 0xffffff, vertexColors: true, roughness: 0.9, flatShading: true }), 48);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
   for (let i = 0; i < 48; i++) {
     const a = (i / 48) * TAU + r.range(-0.05, 0.05), d = 12 + r.next() * 14, sc = 0.8 + r.next() * 1.4;

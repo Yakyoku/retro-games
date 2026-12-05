@@ -151,6 +151,10 @@ export function createDomUI(root, app, opts = {}) {
     const hint = s === 'title' ? `<div class="hint">${opts.titleHint || '↑↓ で選び Enter / Z / A ボタンで決定'}</div>` : '';
     menuEl.innerHTML = head + `<ul>${items}</ul>` + hint;
     const sel = menuEl.querySelector('li.sel'); if (sel && s === 'settings') sel.scrollIntoView({ block: 'nearest' });
+    if (s === 'settings') { // 項目が入りきらない画面（スマホ縦）では「下に つづく」の目印を出す。いちばん下まで送ると消える
+      const ul = menuEl.querySelector('ul'), more = document.createElement('div'); more.className = 'more'; more.textContent = '▼ 下に つづく（指で おくる）'; menuEl.appendChild(more);
+      const upd = () => { more.style.display = ul.scrollHeight - ul.clientHeight - ul.scrollTop > 4 ? '' : 'none'; }; ul.addEventListener('scroll', upd, { passive: true }); upd();
+    }
   }
   menuEl.addEventListener('pointerup', (e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return; // 右クリック（ポーズ）でメニューを選ばない

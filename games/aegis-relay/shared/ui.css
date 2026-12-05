@@ -196,3 +196,6 @@ html.aim, html.aim * { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.
 .menu table { font-size: max(12px, calc(var(--u) * 5 * var(--ui))); }
 .menu h2 { font-size: max(20px, calc(var(--u) * 11 * var(--ui))); }
 .menu { max-width: 100%; }
+.menu .more { font-size: max(12px, calc(var(--u) * 4.6 * var(--ui))); color: var(--accent); letter-spacing: .08em; margin-top: calc(var(--u) * -1.5); animation: moreBob 1.2s ease-in-out infinite; }
+@keyframes moreBob { 50% { transform: translateY(3px); } }
+@media (prefers-reduced-motion: reduce) { .menu .more { animation: none; } }

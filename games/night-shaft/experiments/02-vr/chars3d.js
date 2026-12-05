@@ -222,6 +222,15 @@ export class Person3D {
 export { enemyAnimState };
 
 // 一人称の手: 右手の銃と左手（指し示すレイ）
+// 指 1 本（付け根・中節の 2 関節）。curl 0=伸ばす 1=握る
+function makeFinger(mat, r, l1, l2) {
+  const base = new THREE.Group();
+  const p1 = new THREE.Mesh(new THREE.CapsuleGeometry(r, l1, 3, 6), mat); p1.rotation.x = Math.PI / 2; p1.position.z = -l1 / 2; base.add(p1);
+  const mid = new THREE.Group(); mid.position.z = -l1 - r * 0.6; base.add(mid);
+  const p2 = new THREE.Mesh(new THREE.CapsuleGeometry(r * 0.92, l2, 3, 6), mat); p2.rotation.x = Math.PI / 2; p2.position.z = -l2 / 2; mid.add(p2);
+  base.userData.set = (k, a0 = 0.15, a1 = 1.45, b0 = 0.1, b1 = 1.5) => { base.rotation.x = -(a0 + (a1 - a0) * k); mid.rotation.x = -(b0 + (b1 - b0) * k); };
+  return base;
+}
 export function makeGunModel() {
   const g = new THREE.Group();
   const metal = toon('#c8d1dc'), dark = toon('#59636f'), glove = toon('#2a2a2e'), sleeve = toon('#27385a');
@@ -229,20 +238,38 @@ export function makeGunModel() {
   const frame = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.03, 0.17), dark); frame.position.set(0, 0.0, -0.06); g.add(frame);
   const grip = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.11, 0.045), dark); grip.position.set(0, -0.05, 0.0); grip.rotation.x = -0.25; g.add(grip);
   const sight = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.012, 0.006), new THREE.MeshBasicMaterial({ color: 0xff9b3a })); sight.position.set(0, 0.058, -0.16); g.add(sight);
-  const hand = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 10), glove); hand.scale.set(1, 1.1, 1.3); hand.position.set(0, -0.03, 0.02); g.add(hand);
-  const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 0.1, 12), sleeve); cuff.rotation.x = Math.PI / 2; cuff.position.set(0, -0.03, 0.1); g.add(cuff);
+  // 用心金と引き金（引き金は押し込みに合わせて後ろへ動く）
+  const guard = new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.004, 5, 12, Math.PI), dark); guard.rotation.set(0, Math.PI / 2, Math.PI); guard.position.set(0, -0.016, -0.045); g.add(guard);
+  const trig = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.024, 0.007), metal); trig.position.set(0, -0.022, -0.045); g.add(trig);
+  // 手: 甲（にぎりを包む）・中指〜小指はにぎりに巻き付け、人差し指は引き金、親指はにぎりの反対側
+  const back = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.09, 0.07), glove); back.position.set(0.026, -0.05, 0.012); back.rotation.x = -0.25; g.add(back);
+  // 指の組み方: makeFinger は -z へ伸び、-y へ曲がる。roll（z 軸回り -90°）で曲がる向きを -x に変え、さらに aim（y 軸回り）で伸びる向きを決める
+  const mount = (f, x, y, z, yaw) => { const aim = new THREE.Group(); aim.position.set(x, y, z); aim.rotation.y = yaw; const roll = new THREE.Group(); roll.rotation.z = -Math.PI / 2; aim.add(roll); roll.add(f); g.add(aim); return aim; };
+  for (let i = 0; i < 3; i++) { const ry = 0.005 - i * 0.022; const f = makeFinger(glove, 0.0088, 0.026, 0.024); mount(f, 0.02, -0.05 + ry, -0.027 - ry * 0.25, Math.PI / 2); f.userData.set(1, 0.1, 0.1, 1.55, 1.55); } // 中指〜小指: 握りの前を横切り、左側へ巻き込む
+  const index = makeFinger(glove, 0.0085, 0.03, 0.026); mount(index, 0.022, -0.02, -0.022, 0); // 人差し指: 右側面を前へ。引くと内側（引き金）へ曲がる
+  const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.0095, 0.04, 3, 6), glove); thumb.rotation.set(Math.PI / 2 - 0.15, 0, 0); thumb.position.set(-0.024, -0.028, -0.012); g.add(thumb);
+  const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 0.1, 12), sleeve); cuff.rotation.x = Math.PI / 2; cuff.position.set(0.012, -0.05, 0.09); g.add(cuff);
   const muzzle = new THREE.Object3D(); muzzle.position.set(0, 0.03, -0.18); g.add(muzzle);
   const flash = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), new THREE.MeshBasicMaterial({ color: 0xfff2b0 })); flash.position.copy(muzzle.position); flash.visible = false; g.add(flash);
-  g.userData = { muzzle, flash };
+  // v: 引き金の押し込み 0〜1。人差し指が伸びた状態（用心金の外）から引き金に掛かって曲がる
+  const setTrigger = (v) => { index.userData.set(v, 0.0, 0.55, 0.0, 1.1); trig.position.z = -0.045 + v * 0.008; };
+  setTrigger(0);
+  g.userData = { muzzle, flash, setTrigger };
   return g;
 }
 export function makeHandModel() {
   const g = new THREE.Group();
   const glove = toon('#2a2a2e'), sleeve = toon('#27385a');
   const palm = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.03, 0.09), glove); palm.position.set(0, -0.01, -0.02); g.add(palm);
-  for (let i = 0; i < 4; i++) { const f = new THREE.Mesh(new THREE.CapsuleGeometry(0.009, 0.045, 3, 6), glove); f.rotation.x = Math.PI / 2 - 0.3; f.position.set(-0.027 + i * 0.018, -0.015, -0.085); g.add(f); }
-  const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.01, 0.04, 3, 6), glove); thumb.rotation.set(Math.PI / 2, 0, 0.8); thumb.position.set(0.045, -0.005, -0.03); g.add(thumb);
+  const fingers = [];
+  for (let i = 0; i < 4; i++) { const f = makeFinger(glove, 0.009, 0.026 - Math.abs(i - 1.5) * 0.003, 0.022); f.position.set(-0.027 + i * 0.018, -0.012, -0.062); g.add(f); fingers.push(f); }
+  const tb = new THREE.Group(); tb.position.set(0.04, -0.008, -0.02); tb.rotation.set(0, -0.9, 0); g.add(tb);
+  const thumb = makeFinger(glove, 0.01, 0.025, 0.022); tb.add(thumb);
   const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 0.1, 12), sleeve); cuff.rotation.x = Math.PI / 2; cuff.position.set(0, -0.01, 0.07); g.add(cuff);
+  // grip: 中指〜小指（握りボタン）、trig: 人差し指（トリガー）、thumb: 親指（スティック・ボタンに触れているとき）
+  const setCurl = (grip, trigV, th = 0) => { fingers.forEach((f, i) => f.userData.set(i === 3 ? trigV : grip)); thumb.userData.set(th * 0.7); };
+  setCurl(0, 0, 0);
+  g.userData = { setCurl };
   return g;
 }
 

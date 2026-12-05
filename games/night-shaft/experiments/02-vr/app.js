@@ -439,8 +439,13 @@ function uiHit(c) {
   return null;
 }
 
+function bval(c, i) { const g = c && c.src && c.src.gamepad; const b = g && g.buttons[i]; return b ? b.value || (b.pressed ? 1 : 0) : 0; }
+function btouch(c, i) { const g = c && c.src && c.src.gamepad; const b = g && g.buttons[i]; return !!(b && (b.touched || b.pressed)); }
 function xrInput(dt) {
   const gh = hands[gunHandName()], rh = hands[rayHandName()];
+  // 指の動き: 銃の手は引き金の押し込みで人差し指が曲がる。もう片方の手は握りボタンで中指〜小指、トリガーで人差し指、スティックやボタンに触れると親指
+  if (gh) gunModel.userData.setTrigger(bval(gh, 0));
+  if (rh) handModel.userData.setCurl(bval(rh, 1), bval(rh, 0), [3, 4, 5].some((i) => btouch(rh, i)) ? 1 : 0);
   const menuOpen = !!menuModel;
   for (const c of ctrls) { c.line.visible = false; c.dot.visible = false; }
   // 光線とメニュー操作（どちらの手でも）
@@ -542,6 +547,7 @@ function updateGunFeel(dt) {
   for (const g of [gunModel, flatGun]) {
     const u = g.userData; if (!u.base) { u.base = g.position.clone(); u.baseRx = g.rotation.x; }
     u.recoil = Math.max(0, (u.recoil || 0) - dt * 9);
+    if (g === flatGun) u.setTrigger(Math.min(1, u.recoil * 1.6)); // 平面モード: 撃った瞬間に人差し指が引き金を引く
     const r = u.recoil * u.recoil;
     g.position.set(u.base.x, u.base.y + 0.012 * r, u.base.z + 0.05 * r);
     g.rotation.x = u.baseRx + 0.32 * r;

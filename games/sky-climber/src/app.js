@@ -316,7 +316,8 @@ class App {
   }
   fillResult(g, practice) {
     $('#res-title').textContent = practice ? '練習完了！' : `${g.def.ja} 屋上到達！`;
-    $('#res-stats').innerHTML = `<li>到達 <b>${g.maxMeters}m</b></li><li>時間 <b>${fmtTime(g.time)}</b></li><li>落下 <b>${g.falls}</b> 回・命中 <b>${g.hits}</b> 回</li><li>得点 <b>${g.run.score.toLocaleString()}</b>（クリア +${RULES.clearBonus}）</li>`;
+    /* 数字 4 つは 1 行にまとめる（ごほうびカードが出ても、区間タイムまで 1 画面に収めるため） */
+    $('#res-stats').innerHTML = `<li class="nums"><span>到達 <b>${g.maxMeters}m</b></span><span>時間 <b>${fmtTime(g.time)}</b></span><span>落下 <b>${g.falls}</b> 回・命中 <b>${g.hits}</b> 回</span><span>得点 <b>${g.run.score.toLocaleString()}</b>（クリア +${RULES.clearBonus}）</span></li>`;
     if (!practice && this.lastGoals) { const G = this.lastGoals, names = ['屋上まで登りきる', '一度も落ちない', `目標タイム ${fmtTime(G.par)} 以内`];
       $('#res-stats').innerHTML += `<li class="goals">${names.map((nm, i) => `<span class="${G.got[i] ? 'ok' : 'ng'}">${G.got[i] ? '★' : '☆'} ${nm}</span>`).join('')}</li><li>${G.isNew ? '<b>星の記録を更新！</b> ' : ''}${G.prevTime != null ? `前回までの最速 ${fmtTime(G.prevTime)}${G.faster ? ' → <b>最速更新！</b>' : ''}` : 'はじめてのクリア！'}</li>`; }
     if (!practice && this.lastGoals?.badge) { const B = this.lastGoals.badge, row = (k, nm, hint) => `<span class="bdg${B.now[k] ? ' got' : B.had[k] ? ' had' : ''}">${B.now[k] || B.had[k] ? '◆' : '◇'} ${nm}${B.now[k] ? (B.had[k] ? '' : ' <b>NEW!</b>') : B.had[k] ? '（獲得ずみ）' : `<i>${hint}</i>`}</span>`;
@@ -338,6 +339,7 @@ class App {
       else if (cl.contains('goals')) for (const sp of li.querySelectorAll('span')) out.push({ text: sp.querySelector('i') ? sp.textContent.replace(sp.querySelector('i').textContent, '（' + sp.querySelector('i').textContent + '）') : sp.textContent, size: 27, bold: sp.classList.contains('ok') || sp.classList.contains('got'), color: sp.classList.contains('ok') ? '#ffd34a' : sp.classList.contains('got') ? '#7fe3ff' : sp.classList.contains('had') ? '#6fb6c9' : '#93a3b6' });
       else if (cl.contains('bandrow')) out.push({ text: li.textContent, size: 25, color: '#cfe0ff' });
       else if (cl.contains('secs')) { out.push({ text: '区間（秒） ' + [...li.querySelectorAll('.sp')].map((sp) => sp.querySelector('em').textContent + ' ' + sp.querySelector('b').textContent).join(' ／ '), size: 23, color: '#9fb4d6' }); out.push({ text: '→ ' + (li.querySelector('.sec-aim')?.textContent || ''), size: 26, bold: true, color: '#ffe9a8' }); }
+      else if (cl.contains('nums')) for (const sp of li.querySelectorAll('span')) plain.push(sp.textContent.trim());
       else plain.push(li.textContent.trim()); }
     const head = []; if (plain.length >= 4) { head.push({ text: plain.slice(0, 3).join(' ・ '), size: 29, bold: true, color: '#ffffff' }); head.push({ text: plain[3], size: 29, bold: true, color: '#ffffff' }); plain.splice(0, 4); }
     const ri = out.findIndex((l) => l.size === 38), reward = ri >= 0 ? out.splice(ri, 1) : [];

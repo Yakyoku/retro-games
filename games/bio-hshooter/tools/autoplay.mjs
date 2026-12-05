@@ -39,6 +39,10 @@ const heat = {}; let PREV = null;
 const SEEDS_ARG = process.argv.find((a) => a.startsWith('seeds='));
 const SEEDS = Array.from({ length: SEEDS_ARG ? +SEEDS_ARG.slice(6) : (HUMAN ? 10 : 3) }, (_, k) => k + 1);
 const summary = [];
+// WHO=a-b: その scroll 区間のミスの直前に、自機・近くの敵・2u 以内の弾（撃った瞬間に一番近かった敵）を出す（自走 106）
+const WHO = process.env.WHO ? process.env.WHO.split('-').map(Number) : null;
+function tagBullets(s) { for (const b of s.ebullets) if (!b.src) { let be = null, bd = 1e9; for (const e of s.enemies) { if (e.dead) continue; const d = Math.hypot(e.x - b.x, e.y - b.y); if (d < bd) { bd = d; be = e; } } b.src = be ? be.type : '?'; } }
+function whoSnap(s) { const p = s.player; return `p(${p.x.toFixed(1)},${p.y.toFixed(1)}) 敵:` + s.enemies.filter((e) => !e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 3).map((e) => e.type).join(',') + ' 弾:' + s.ebullets.filter((b) => Math.hypot(b.x - p.x, b.y - p.y) < 2).map((b) => (b.src || '?') + '/' + b.kind).join(','); }
 const ONLY = process.argv.find((a) => a.startsWith('only=')); // only=2 で第 2 面だけ
 for (let i = 0; i < STAGES.length; i++) {
   if (ONLY && i !== +ONLY.slice(5) - 1) continue;
@@ -49,9 +53,12 @@ for (let i = 0; i < STAGES.length; i++) {
     let g = 0, wasAlive = true; const deaths = [];
     while (!s.boss && g++ < 60 * 400) {
       const [x, y] = decide(q, s);
+      const snap = WHO && s.scrollX >= WHO[0] && s.scrollX < WHO[1] ? whoSnap(s) : null;
       step(s, { x, y, fire: g % 8 < 4, rapid: true }); s.events.length = 0;
+      if (WHO) tagBullets(s);
       if (s.lives < 50) s.lives = 99;
-      const alive = s.player.alive; if (wasAlive && !alive) { deaths.push(Math.round(s.scrollX)); const k = i + ':' + Math.floor(s.scrollX / 10) * 10; heat[k] = (heat[k] || 0) + 1; } wasAlive = alive;
+      const alive = s.player.alive; if (wasAlive && !alive && snap) console.log('who', i + 1, seed, s.scrollX.toFixed(1), snap);
+      if (wasAlive && !alive) { deaths.push(Math.round(s.scrollX)); const k = i + ':' + Math.floor(s.scrollX / 10) * 10; heat[k] = (heat[k] || 0) + 1; } wasAlive = alive;
     }
     all.push(deaths);
     if (BOSS && s.boss) {

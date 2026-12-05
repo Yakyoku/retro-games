@@ -207,6 +207,15 @@ export function createRenderer2D(canvas) {
       const crumble = rk.state === 'landed' ? rk.t / 0.9 : 0;
       drawRock(ctx, X(rk.c) + wob, Y(y), S, th.id, crumble, t);
       if (rk.state === 'loose') { // 砂がこぼれる・警告
+        { // 落ちる道筋と着地点（3D の床の赤い輪と同じ役目）。下の通路を通って止まる所まで
+          const b = g.board; let r = rk.r; while (r + 1 < b.rows && b.open[(r + 1) * b.cols + rk.c] && !g.rocks.some((o) => o !== rk && o.state !== 'gone' && o.c === rk.c && Math.round(o.y) === r + 1)) r++;
+          if (r > rk.r) {
+            const k = 0.5 + 0.5 * Math.sin(t * 12), top = Y(y) + S * 0.5, bot = Y(r) + S * 0.5;
+            ctx.fillStyle = `rgba(255,60,50,${(0.10 + 0.08 * k).toFixed(3)})`; ctx.fillRect(X(rk.c) - S * 0.4, top, S * 0.8, bot - top);
+            ctx.strokeStyle = `rgba(255,70,60,${(0.55 + 0.4 * k).toFixed(3)})`; ctx.lineWidth = Math.max(2, S * 0.07);
+            ctx.beginPath(); ctx.moveTo(X(rk.c) - S * 0.42, bot - S * 0.04); ctx.lineTo(X(rk.c) + S * 0.42, bot - S * 0.04); ctx.stroke();
+          }
+        }
         for (let i = 0; i < 3; i++) {
           const ph = (t * 2.2 + i * 0.33) % 1;
           ctx.fillStyle = th.bands[0]; ctx.globalAlpha = 1 - ph;

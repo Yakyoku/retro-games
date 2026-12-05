@@ -145,5 +145,23 @@
     "overlay": 0,
     "errors": [],
     "at": "2026-12-04T23:39:19.301Z"
+  },
+  "ending": {
+    "screen": "panel",
+    "stage": "summit",
+    "phase": "ending",
+    "score": 3830,
+    "overlay": 0,
+    "errors": [],
+    "at": "2026-12-05T02:10:38.867Z"
+  },
+  "results": {
+    "screen": "panel",
+    "stage": "summit",
+    "phase": "ending",
+    "score": 3830,
+    "overlay": 0,
+    "errors": [],
+    "at": "2026-12-05T02:10:00.223Z"
   }
 }

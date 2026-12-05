@@ -149,11 +149,12 @@ let activeMenu = null, panelBack = null, panelModel = null;
 function show(id, on) { $(id).classList.toggle('show', on); }
 function setScreen(name) {
   screenName = name;
-  if (charsOn && !(name === 'panel' && panelIsChars)) { charsOn = false; $('panel').classList.remove('bottom'); }
+  if (charsOn && !(name === 'panel' && panelIsChars)) { charsOn = false; charsMode = 'intro'; $('panel').classList.remove('bottom'); }
   panelIsChars = false;
   show('title', name === 'title');
   show('panel', name === 'panel');
-  $('hud').classList.toggle('show', name === 'play' || (name === 'panel' && !!run));
+  $('hud').classList.toggle('show', name === 'play' || (name === 'panel' && !!run && !charsOn));   // 3D の 3 人を見せる画面では HUD を隠す
+  if (charsOn) { $('hud-banner').hidden = true; bannerT = 0; }
   touch.show(name === 'play');
   activeMenu = name === 'title' ? titleMenu : name === 'panel' ? panelMenu : null;
   vr.setMenu(name === 'title' ? titleModel() : name === 'panel' ? panelModel : null);
@@ -215,7 +216,7 @@ function modeMenu(mode, sel = 0) {
 }
 
 // ---------------------------------------------------------------- キャラクター紹介（3 人を 3D の台の上で回して見せる）
-let charsOn = false, panelIsChars = false, chars = null;
+let charsOn = false, panelIsChars = false, chars = null, charsMode = 'intro';
 function buildChars() {
   const sc = new THREE.Scene(); sc.background = new THREE.Color(0x14203a);
   sc.add(new THREE.HemisphereLight(0xdfeeff, 0x3a2a20, 1.4));
@@ -233,9 +234,11 @@ function renderChars(dt) {
   const c = chars; c.t += dt;
   c.cam.aspect = innerWidth / innerHeight; c.cam.position.z = innerWidth / innerHeight < 1.2 ? 15 : 10.5; c.cam.updateProjectionMatrix();
   for (const g of [c.gh, c.gg, c.gm]) g.rotation.y = Math.sin(c.t * 0.6 + g.position.x) * 0.6;
-  poseHero(c.hero, { state: 'ground', vy: 0, moving: false, walkPhase: 0, climbPhase: 0, hammer: 0, swingT: 0, landT: 0, facing: 1, victory: Math.sin(c.t * 0.5) > 0.6 }, dt);
-  poseGiant(c.giant, { state: 'idle', t: c.t, mood: Math.sin(c.t * 0.4) > 0.3 ? 1 : 0, kind: 'barrel' }, dt);
-  poseCaptive(c.mina, { state: Math.sin(c.t * 0.45) > 0.5 ? 'happy' : 'idle', yaw: 0 }, dt);
+  const end = charsMode === 'ending';   // エンディング: テツは勝利、ミナは喜び、ゴンザは目を回す
+  poseHero(c.hero, { state: 'ground', vy: 0, moving: false, walkPhase: 0, climbPhase: 0, hammer: 0, swingT: 0, landT: 0, facing: 1, victory: end || Math.sin(c.t * 0.5) > 0.6 }, dt);
+  poseGiant(c.giant, { state: end ? 'defeat' : 'idle', t: c.t, mood: Math.sin(c.t * 0.4) > 0.3 ? 1 : 0, kind: 'barrel' }, dt);
+  poseCaptive(c.mina, { state: end || Math.sin(c.t * 0.45) > 0.5 ? 'happy' : 'idle', yaw: 0 }, dt);
+  c.giant.rotation.z = end ? Math.sin(c.t * 1.5) * 0.15 : 0;
   c.mina.userData.bub.visible = false;
   renderer.render(c.sc, c.cam);
 }
@@ -244,7 +247,7 @@ function charsPanel(back) {
     <tr><th>テツ</th><td>工事現場の作業員。黄色い安全帽と作業灯、太い口ひげがトレードマーク。高い所は少し苦手だけど、仲間のためなら鉄骨をどこまでも登る。好きなもの: 朝の缶コーヒー。</td></tr>
     <tr><th>ゴンザ</th><td>現場に住みついた力持ちの巨大な類人猿。小さすぎる安全帽がお気に入り。樽を投げるのは遊んでほしいからという説も。怒ると鼻息で胸がふくらむ。</td></tr>
     <tr><th>ミナ</th><td>新人の技術者。最上階の点検中にゴンザに連れ去られた。こわがりだけど、テツが来ると笑顔で手を振る。好きなもの: 設計図と夕焼け。</td></tr></table>`;
-  charsOn = true; panelIsChars = true;
+  charsOn = true; panelIsChars = true; charsMode = 'intro';
   openPanel({ title: 'キャラクター紹介', html, items: [{ label: 'もどる', act: back }], back });
   $('panel').classList.add('bottom');
   charsOn = true;
@@ -302,7 +305,7 @@ function beginRun({ mode, stage, practice }) {
   stopDemo();
   const g = createGame({ difficulty: S.difficulty, stage: stage === 'tutorial' ? 0 : stage, practice, mode, seed: (Date.now() & 0x7fffffff) >>> 0, ladderNeedsGrab: mode === 'vr' && S.vrView === 'first' });
   if (stage === 'tutorial') startStage(g, 'tutorial');
-  run = { g, mode, practice, tutorial: stage === 'tutorial', stageStartScore: g.score, musicKey: '', switched: false, startStage: stage };
+  run = { g, mode, practice, tutorial: stage === 'tutorial', stageStartScore: g.score, stageScores: [], missesAtStart: 0, musicKey: '', switched: false, startStage: stage };
   setupStage();
   paused = false;
   setScreen('play');
@@ -500,6 +503,11 @@ function afterTick() {
   world.onEvents(g);
   const [song, key] = musicFor(g);
   if (key !== run.musicKey && !paused) { run.musicKey = key; if (song) audio.music(song, { restart: true }); else audio.stopMusic(); }
+  if ((g.phase === 'stageDone' || g.phase === 'ending') && !run.stageLogged?.[g.stageIdx] && !g.stage.tutorial) {
+    (run.stageLogged ||= {})[g.stageIdx] = true;
+    (run.stageScores ||= []).push({ name: g.stage.name, score: g.score - run.stageStartScore, bonus: g.clearBonus || 0, misses: g.stats.misses - (run.missesAtStart || 0) });
+    run.missesAtStart = g.stats.misses;
+  }
   if (g.phase === 'stageDone') {
     const next = g.stageIdx + 1;
     save.unlock(next + 1);
@@ -517,8 +525,10 @@ function afterTick() {
 
 function endingPanel() {
   const g = run.g;
-  messagePanel('エンディング', `<p class="center">最後のボルトが外れ、ゴンザは足場ごと地上の砂山へ転がり落ちた。<br>ミナ「来てくれると思ってた！」<br>夜明けの鉄骨の上で、二人は町を見下ろした。</p><p class="big">${g.score.toLocaleString()}</p>`,
+  charsMode = 'ending'; charsOn = true; panelIsChars = true;
+  messagePanel('エンディング', `<p class="center">最後のボルトが外れ、ゴンザは足場ごと地上の砂山へ転がり落ちて目を回した。<br>ミナ「来てくれると思ってた！」<br>夜明けの鉄骨の上で、二人は町を見下ろした。</p><p class="big">${g.score.toLocaleString()}</p>`,
     [{ label: '結果へ', act: () => resultsPanel('救出成功') }]);
+  $('panel').classList.add('bottom'); charsOn = true;
 }
 function resultsPanel(title) {
   const g = run.g, mode = run.mode;
@@ -528,7 +538,8 @@ function resultsPanel(title) {
   const reached = g.stage.tutorial ? 'チュートリアル' : g.stage.name;
   const html = `<p class="big">${g.score.toLocaleString()}</p>
     <p class="center">${isRecord ? '★ 最高記録を更新！<br>' : ''}到達: ${reached}　ミス ${g.stats.misses} 回　ジャンプ ${g.stats.jumps} 回　破壊 ${g.stats.smashes}<br>
-    ${counted ? `記録（${mode === 'vr' ? 'VR' : '2D'}・${DIFFICULTY[g.difficulty].label}）: ${save.data.records[`${mode}:${g.difficulty}`].hi.toLocaleString()}` : '練習扱いのため記録には残りません'}</p>`;
+    ${counted ? `記録（${mode === 'vr' ? 'VR' : '2D'}・${DIFFICULTY[g.difficulty].label}）: ${save.data.records[`${mode}:${g.difficulty}`].hi.toLocaleString()}` : '練習扱いのため記録には残りません'}</p>`
+    + (run.stageScores && run.stageScores.length ? `<table><tr><th>面</th><th>得点</th><th>うちクリアボーナス</th><th>ミス</th></tr>${run.stageScores.map((q) => `<tr><td>${q.name}</td><td>${q.score.toLocaleString()}</td><td>${q.bonus.toLocaleString()}</td><td>${q.misses}</td></tr>`).join('')}</table>` : '');
   const again = { mode, stage: run.practice && !run.switched ? (g.stage.tutorial ? 'tutorial' : g.stageIdx) : 0, practice: run.practice && !run.switched };
   run.recorded = true;
   messagePanel(title, html, [

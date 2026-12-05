@@ -30,6 +30,12 @@ export function plan(g) {
   for (const e of alive) {
     if (e.state !== 'walk') continue;
     const dx = e.x - P.x, dy = e.y - P.y, d = Math.hypot(dx, dy);
+    // 真上・真横から土ごと近づきすぎた（まだ通路がつながらずポンプが届かない）なら、一歩下がって通路に出てくるのを待つ
+    if (d < 1.25 && !edgeOpen(b, pc, pr, Math.round(e.x), Math.round(e.y)) && !(Math.round(e.x) === pc && Math.round(e.y) === pr)) {
+      const away = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'left' : 'right') : (dy > 0 ? 'up' : 'down');
+      const [ax, ay] = DV[away];
+      if (edgeOpen(b, pc, pr, pc + ax, pr + ay)) return { dir: away, pump: false };
+    }
     if (d < 2.2 && Math.abs(dx) > 0.4 && Math.abs(dy) > 0.4) {
       const face = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
       return { dir: null, pump: false, face };
@@ -46,6 +52,7 @@ export function plan(g) {
     for (const [dx, dy] of Object.values(DV)) {
       const c = uc + dx, r = ur + dy; if (c < 0 || r < 1 || c >= b.cols || r >= b.rows) continue;
       if (g.rocks.some((k) => k.state !== 'gone' && k.c === c && Math.round(k.y) === r)) continue;
+      if (b.hard && b.hard[id(c, r)]) continue; // 黒い岩盤は掘れない
       const w = edgeOpen(b, uc, ur, c, r) ? 1 : 3; const v = id(c, r);
       if (dist[u] + w < dist[v]) { dist[v] = dist[u] + w; prev[v] = u; }
     }

@@ -232,7 +232,7 @@ function tryMove(g, dir, d) {
   // 行き先のセル（先端が 0.5 を超えたら隣のセル）。岩があれば入れない
   const lead = 0.5;
   const fc = Math.round(P.x + dx * (d + lead - EPS)), fr = Math.round(P.y + dy * (d + lead - EPS));
-  const rk = rockAt(g, fc, fr);
+  const rk = rockAt(g, fc, fr) || (b.hard && b.hard[idx(b, fc, fr)]); // 岩・黒い岩盤には入れない
   if (rk && !(fc === Math.round(P.x) && fr === Math.round(P.y))) {
     // 岩の手前（セルの中心）まで
     const cx = Math.round(P.x), cy = Math.round(P.y);
@@ -460,7 +460,13 @@ function checkPlayerHit(g) {
   for (const e of g.enemies) {
     if (!e.alive || e.state === 'wait' || e.state === 'ghost' || e.state === 'ghostWarn' || e.state === 'land' || e.inf.stage > 0) continue;
     // 円の当たり判定（四角だと、土の壁をはさんだ斜め隣の敵に角が触れただけでミスになるため）
-    if (Math.hypot(e.x - P.x, e.y - P.y) < 0.58) { playerMiss(g, 'enemy'); return; }
+    // さらに、土をはさんでいる（同じセルでも、通路でつながった隣のセルでもない）ときは当たらない:
+    // 上から掘り進んで、まだ土を破っていないのに下の通路の敵に触れてミス、を防ぐ
+    if (Math.hypot(e.x - P.x, e.y - P.y) < 0.58) {
+      const pc = Math.round(P.x), pr = Math.round(P.y), ec = Math.round(e.x), er = Math.round(e.y);
+      const touching = (pc === ec && pr === er) || (Math.abs(pc - ec) + Math.abs(pr - er) === 1 && edgeOpen(g.board, pc, pr, ec, er));
+      if (touching) { playerMiss(g, 'enemy'); return; }
+    }
   }
 }
 function playerMiss(g, cause) {

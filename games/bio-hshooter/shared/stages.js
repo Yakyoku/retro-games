@@ -98,7 +98,7 @@ const s2 = {
     sp(82, 'hatcher', { on: 'ceil' }), sp(90, 'hatcher', { on: 'floor' }),
     sp(98, 'drifter', { y: c2(104), n: 6, amp: 1.6 }),
     sp(106, 'lantern', { y: c2(112), drop: 'A' }),
-    sp(110, 'hookjaw', { fromLeft: true, n: 3, gap: 30, y: 9 }),
+    sp(126, 'hookjaw', { fromLeft: true, n: 3, gap: 30, y: 9 }), // 自走 41: 110 だとハッチャー 2 体のニットと背後のフックジョーが重なりミスの山（scroll 70 台）→ ハッチャーを抜けた後へ
     sp(120, 'nodule', { on: 'floor' }), sp(124, 'nodule', { on: 'ceil' }), sp(128, 'nodule', { on: 'floor' }), sp(132, 'nodule', { on: 'ceil' }),
     sp(140, 'puff', { y: c2(146) }), sp(148, 'coilworm', { y: c2(154) }),
     sp(158, 'lantern', { y: c2(164), drop: 'S' }),

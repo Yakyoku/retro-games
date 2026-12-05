@@ -1,0 +1,94 @@
+// 目標時間の見直し用の自動ボット（見た目なし・共通コアだけで速く回す）。
+// 使い方: node tools/par-bot.mjs [seeds=5]  → 各面のクリア秒数・ミス数・目標時間（parSec）を表にして docs/par-bot.json に書く
+// 作戦: 回収対象が多いところの杭 2 本を囲む円を決め、赤は円の外で待ち、青が円を回ってラインを 2 本の杭に掛け、
+// 自分のラインを横切って囲む。人のうまい遊び方より遅い「下限の目安」で、敵は避けない（ミスは数えるだけ）
+import { writeFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Game, parSec } from '../shared/core/game.js';
+import { STAGES } from '../shared/core/stages.js';
+import { BOARD } from '../shared/core/config.js';
+const here = join(dirname(fileURLToPath(import.meta.url)), '..');
+const seeds = +(process.argv[2] || 5);
+const toward = (p, t, k = 1) => { const dx = t.x - p.x, dy = t.y - p.y, d = Math.hypot(dx, dy); return d < 0.05 ? { x: 0, y: 0 } : { x: (dx / d) * k, y: (dy / d) * k }; };
+const clampIn = (p, m = 0.8) => ({ x: Math.min(BOARD.w - m, Math.max(m, p.x)), y: Math.min(BOARD.h - m, Math.max(m, p.y)) });
+
+// 囲める形は「端 → 杭の列 → 端」の折れ線なので、回収対象の多い場所を杭 3 本以上の凸な輪で囲む
+function inPoly(p, poly) { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a.y > p.y) !== (b.y > p.y) && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) c = !c; } return c; }
+function hull(pts) {
+  const s = [...pts].sort((a, b) => a.x - b.x || a.y - b.y), cr = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+  const lo = [], up = []; for (const p of s) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+  for (const p of s.reverse()) { while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+  return lo.slice(0, -1).concat(up.slice(0, -1));
+}
+function plan(g) {
+  const alive = g.mush.filter((m) => m.alive);
+  if (!alive.length) return null;
+  let best = null;
+  for (const m of alive) {
+    for (const rad of [5, 7.5, 11]) {
+      const ps = g.pegs.filter((p) => Math.hypot(p.x - m.x, p.y - m.y) < rad);
+      if (ps.length < 3) continue;
+      const h = hull(ps); if (h.length < 3) continue;
+      const n = alive.filter((q) => inPoly(q, h)).length; if (!n) continue;
+      let per = 0; for (let i = 0; i < h.length; i++) per += Math.hypot(h[i].x - h[(i + 1) % h.length].x, h[i].y - h[(i + 1) % h.length].y);
+      const score = n / (per + 6);
+      if (!best || score > best.score) best = { h, score };
+      break;
+    }
+  }
+  // 杭 2 本と、回収対象の向こう側に赤が立つ三角形（赤も形の頂点になる）。輪の外の回収対象はこちらで取る
+  for (const m of alive) {
+    const ps = [...g.pegs].sort((p, q) => Math.hypot(p.x - m.x, p.y - m.y) - Math.hypot(q.x - m.x, q.y - m.y)).slice(0, 2);
+    if (ps.length < 2) continue;
+    const mid = { x: (ps[0].x + ps[1].x) / 2, y: (ps[0].y + ps[1].y) / 2 }, l = Math.hypot(m.x - mid.x, m.y - mid.y) || 1;
+    const X = clampIn({ x: m.x + ((m.x - mid.x) / l) * 1.6, y: m.y + ((m.y - mid.y) / l) * 1.6 }, 0.45);
+    const tri = [X, ps[0], ps[1]], n = alive.filter((q) => inPoly(q, tri)).length; if (!n) continue;
+    const per = Math.hypot(X.x - ps[0].x, X.y - ps[0].y) + Math.hypot(ps[0].x - ps[1].x, ps[0].y - ps[1].y) + Math.hypot(ps[1].x - X.x, ps[1].y - X.y);
+    const score = n / (per + 6);
+    if (!best || score > best.score) best = { h: tri, score, free: true };
+  }
+  if (!best) return null;
+  // 赤が待つ頂点は、追ってくる敵からいちばん遠い杭にする（待っている間につかまらないように）
+  const chasers = g.enemies.filter((e) => e.alive && e.kind === 'chaser');
+  const far = (p) => (chasers.length ? Math.min(...chasers.map((e) => Math.hypot(e.x - p.x, e.y - p.y))) : 0);
+  if (!best.free && chasers.length) { let k = 0; best.h.forEach((p, i) => { if (far(p) > far(best.h[k])) k = i; }); best.h = [...best.h.slice(k), ...best.h.slice(0, k)]; }
+  const h = best.h, c = h.reduce((s, p) => ({ x: s.x + p.x / h.length, y: s.y + p.y / h.length }), { x: 0, y: 0 });
+  const out = (p, k) => { const dx = p.x - c.x, dy = p.y - c.y, l = Math.hypot(dx, dy) || 1; return clampIn({ x: p.x + (dx / l) * k, y: p.y + (dy / l) * k }, 0.45); };
+  // 赤は最初の杭の外で待ち、青は残りの杭の外側を順に回って最初の杭の外へ戻り、赤に触れて閉じる
+  const park = best.free ? h[0] : out(h[0], 1.1);
+  const way = best.free ? [...h.slice(1).map((p) => out(p, 0.9)), park] : [...h.slice(1).map((p) => out(p, 0.9)), out(h[0], 0.9), park];
+  return { park, way, k: 0, t: 0 };
+}
+
+export function runStage(i, seed) {
+  const g = new Game({ difficulty: 'normal', mode: 'arcade', startStage: i, seed });
+  g.lives = 999;
+  let pl = null, lastAng = 0, caps0 = 0;
+  for (let tick = 0; tick < 60 * 400; tick++) {
+    if (g.phase !== 'play') { pl = null; g.step({ r: { x: 0, y: 0 }, b: { x: 0, y: 0 } }); if (g.phase === 'clear' || g.phase === 'bonusIntro' || g.phase === 'complete') return { sec: g.stageTicks / 60, misses: g.stats.misses }; continue; }
+    g.energy = Math.max(g.energy, 100); // エネルギーは減らさない（植物を集める動きは入れていないので、囲む速さだけを測る）
+    if (!pl) { pl = plan(g); caps0 = g.stats.captures; if (!pl) { g.step({ r: { x: 0, y: 0 }, b: { x: 0, y: 0 } }); continue; } }
+    let r = toward(g.red, pl.park), b = toward(g.blue, pl.way[0]);
+    if (pl.k === 0 && Math.hypot(g.red.x - pl.park.x, g.red.y - pl.park.y) > 0.4) b = toward(g.blue, pl.park); // 先に 2 人で最初の杭の外へ
+    else { const w = pl.way[pl.k - 1 < 0 ? 0 : pl.k]; b = toward(g.blue, w); if (Math.hypot(g.blue.x - w.x, g.blue.y - w.y) < 0.35) pl.k++; if (pl.k === 0) pl.k = 0; }
+    if (pl.k >= pl.way.length || g.stats.captures > caps0 || ++pl.t > 60 * 25) pl = null;
+    // 敵が近いときは離れる向きを足す（止まっている間は気にしない）
+    const avoid = (p, v) => { if (g.freezeT > 0) return v; let x = v.x, y = v.y; for (const e of g.enemies) { if (!e.alive) continue; const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy); if (d < 2.4) { const w = ((2.4 - d) / 2.4) * 3; x += (dx / (d || 1)) * w; y += (dy / (d || 1)) * w; } } const l = Math.hypot(x, y); return l < 1e-6 ? v : { x: x / Math.max(1, l), y: y / Math.max(1, l) }; };
+    r = avoid(g.red, r); b = avoid(g.blue, b);
+    g.step({ r, b });
+  }
+  if (process.env.BOT_DEBUG) console.log('stage', i + 1, 'left', g.mush.filter((m) => m.alive).length, 'caps', g.stats.captures, 'miss', g.stats.misses, g.lastMiss);
+  return { sec: null, misses: g.stats.misses };
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  const rows = STAGES.map((def, i) => {
+    const runs = Array.from({ length: seeds }, (_, s) => runStage(i, 1000 + s * 77));
+    const ok = runs.filter((x) => x.sec != null).map((x) => x.sec).sort((a, b) => a - b);
+    const med = ok.length ? ok[Math.floor(ok.length / 2)] : null;
+    return { stage: def.number, name: def.name.replace(/\[([^|]+)\|[^\]]+\]/g, '$1'), mush: def.mush.length, par: parSec(def), botMedianSec: med && Math.round(med), cleared: `${ok.length}/${seeds}`, missesAvg: +(runs.reduce((s, x) => s + x.misses, 0) / seeds).toFixed(1) };
+  });
+  console.table(rows);
+  writeFileSync(join(here, 'docs/par-bot.json'), JSON.stringify({ at: new Date().toISOString(), seeds, rows }, null, 2) + '\n');
+}

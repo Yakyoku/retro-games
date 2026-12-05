@@ -354,10 +354,12 @@ song({
       { bars: ['Em', 'Em', 'Em', 'Em'], sweep: true, arp: 'cell16', bass: ['hold', 'hold', 'pulse', 'pulse'], dr: ['none', 'hat4', 'kick4', 'build'], layers: false },
       { bars: ch.slice(0, 8), crash: true, lead: m.slice(0, 8), ctr: ch.slice(0, 8).map((c) => bell[c]), arp: 'cell16', bass: 'pulse', dr: 'fourc', fill: 'fillA' },
       { bars: ch.slice(8, 16), crash: true, lead: m.slice(8, 16), ctr: ch.slice(8, 16).map((c) => bell[c]), arp: 'cell16', bass: 'pulse', dr: 'four', fill: 'fillB' },
-      { bars: ch.slice(16, 24), crash: true, lead: m.slice(16, 24), ctr: ch.slice(16, 24).map((c) => bell[c]), arp: 'cell16', bass: 'pulse', dr: 'fourc', fill: 'fillC', riser: true },
+      // 3 番目の節は手書きの対旋律: 旋律が伸ばしている間に鈴が答える
+      { bars: ch.slice(16, 24), crash: true, lead: m.slice(16, 24), ctr: ['r2 e8 f+8 g8 e8', '>d4 <b4 g4 e4', 'r2 g8 e8 c8 e8', 'g4 >c4< b4 g4', 'r2 e8 a8 e8 c8', '>d+4 <b4 f+4 d+4', 'e4 g4 e4 c4', 'f+2 d+2'], arp: 'cell16', bass: 'pulse', dr: 'fourc', fill: 'fillC', riser: true },
       // ブレイク（新規）: キックを抜いて漂う
       { bars: ['C', 'D', 'Em', 'Em', 'C', 'D', 'B', 'B'], sweep: true, leadPatch: 'lead_soft', leadVol: 13,
         lead: ['e2 g2', 'f+2 a2', 'g2. b4', 'e1', 'g2 >c2<', 'a2 >d2<', 'b2 >d+2<', '>f+2.< r4'],
+        ctr: ['r4 g4 e4 g4', 'r4 a4 f+4 a4', 'r2 e4 g4', 'b4 g4 b4 >e4<', 'r4 e4 c4 e4', 'r4 f+4 d4 f+4', 'r2 f+4 d+4', '<b2 >d+2'], ctrVol: 10,
         arp: 'cell16', arpPatch: 'harp', bass: ['hold', 'hold', 'hold', 'hold', 'pump', 'pump', 'pulse', 'r16'], dr: ['hat4', 'hat4', 'halfr', 'halfr', 'kick4', 'kick4', 'build', 'build2'], riser: true },
     ],
   });

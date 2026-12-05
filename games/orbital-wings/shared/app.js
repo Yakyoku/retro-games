@@ -4,7 +4,7 @@
 import { Game } from './game.js';
 import { STAGES } from './stages.js';
 import { BOSS } from './bosses.js';
-import { GAUGE, GAUGE_JA, DIFFICULTY, PLAYER, OPTION, VIEW_W } from './config.js';
+import { GAUGE, GAUGE_JA, DIFFICULTY, PLAYER, OPTION, VIEW_W, VIEW_H } from './config.js';
 import { Input, attachTouch } from './input.js';
 import { ZUKAN } from './zukan.js';
 import { Save } from './save.js';
@@ -358,6 +358,16 @@ export class App {
     el.querySelector('.roll').addEventListener('animationend', () => this.finishEnding());
     this._endT = setTimeout(() => this.finishEnding(), 19000);   // 念のため（アニメーションが止められている時など）
   }
+  // エンドロールの後ろで自機がゆったり 8 の字に飛ぶ（ルールは止まっているので、描画用に位置だけ動かす）
+  endingFly(g, now) {
+    const p = g && g.player; if (!p) return;
+    const t = (now - this.endingT0) / 1000, k = Math.min(1, t / 2.5), e = k * k * (3 - 2 * k);
+    const x = g.camX + VIEW_W * (0.2 + 0.08 * Math.sin(t * 0.45)), y = VIEW_H * (0.5 + 0.22 * Math.sin(t * 0.9)), z = Math.sin(t * 0.45) * 1.5;
+    p.px = p.x; p.py = p.y; p.pz = p.z;
+    p.x = g.camX - 3 + (x - g.camX + 3) * e; p.y += (y - p.y) * 0.08; p.z = z;
+    p.vx = 0; p.vy = (p.y - p.py) * 6; p.vz = 0; p.alive = true; p.enter = 0; p.invuln = 0;
+    if (g.capsules.length) g.capsules.length = 0;   // 取り残しのカプセルは片付ける
+  }
   finishEnding() {
     if (!this.endingEl) return;
     clearTimeout(this._endT); this.endingEl.remove(); this.endingEl = null; this.vrBanner = null;
@@ -463,7 +473,7 @@ export class App {
       this.updateHud(g);
     } else if (this.screen === 'ending') {
       // 結果画面の直前（描画だけ続ける）。エンディングの振り返りは決定・一時停止で飛ばせる（始まって 1.5 秒後から）
-      if (this.endingEl) { const m = this.input.poll().menu; if ((m.confirm || m.pause || m.back) && performance.now() - this.endingT0 > 1500) this.finishEnding(); }
+      if (this.endingEl) { this.endingFly(this.game, performance.now()); const m = this.input.poll().menu; if ((m.confirm || m.pause || m.back) && performance.now() - this.endingT0 > 1500) this.finishEnding(); }
     } else {
       // メニュー画面（背景はデモ）
       const d = this.demo;

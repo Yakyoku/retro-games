@@ -434,6 +434,7 @@ games/bio-hshooter/
 - 2026-12-06 00:45 自走 85 回目（端末対応 9 のまま）: coilworm の節の帯を InstancedMesh 1 つに、SplineBody に置き換わって visible=false のまま毎フレーム setLink していた linkMesh を削除。部品 46→12（stat.mjs）、ギャラリーで確認（fl.mjs）
 - 2026-12-06 00:56 自走 86 回目（端末対応 9 のまま、測定のみ）: scratchpad load2.mjs quest で Quest の描画回数/三角形: S1 141/124k・S2 99/119k・S3 139/60k・S4 135/128k・1 面ボス 106/116k（自走 53 の S1 158・S2 129・S3 131・S4 173 から。自機の統合・節のインスタンス化の効果）
 - 2026-12-06 00:57 自走 87 回目（端末対応 9 のまま）: stilter の腿・すね（segG・gunmetal）6 本と膝 3 つを InstancedMesh 2 つに（setLink は Object3D に掛けてから setMatrixAt）、背の灯 3 つを mergeGeos で 1 つ（st-l3）。部品 25→9、ギャラリーで脚の逆運動学が同じに動くことを確認
+- 2026-12-06 01:10 自走 88 回目（端末対応 9 のまま）: style.css で #touch .t-hint を max(u×1.6, 11px)・不透明度 .35→.5、.t-btn を max(u×2.4, 14px)、small を max(.5em, 10px)、(pointer: coarse) の #hud を max(u×2.6, 11px)・.lbl を max(.7em, 9px)。測定は scratchpad btn88.mjs（Galaxy S9+ 658×320・iPhone SE・iPhone 15 Pro Max・Pixel 7・iPad Mini の横向きで、ボタンの位置と HUD の要素がボタンと重ならない・画面外に出ないかを数える）→ 重なり・はみ出しなし
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

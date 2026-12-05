@@ -75,16 +75,16 @@ html, body { touch-action: none; -webkit-user-select: none; user-select: none; -
    左端も Safari の「戻る」スワイプと重ならないよう少し空ける */
 #touch { --edge-b: calc(env(safe-area-inset-bottom, 0px) + max(24%, 96px)); }
 #touch .t-zone { position: absolute; left: calc(env(safe-area-inset-left, 0px) + max(2%, 16px)); top: 12%; bottom: var(--edge-b); width: 50%; pointer-events: auto; }
-#touch .t-hint { position: absolute; left: 6%; bottom: 2%; font-size: calc(var(--u) * 1.6); color: rgba(220, 240, 255, .35); letter-spacing: .1em; }
+#touch .t-hint { position: absolute; left: 6%; bottom: 2%; font-size: max(calc(var(--u) * 1.6), 11px); color: rgba(220, 240, 255, .5); letter-spacing: .1em; } /* 自走 88: 小さいスマホで 7px になっていた */
 #touch .t-base { position: absolute; left: 30%; top: 58%; width: calc(var(--u) * 20); height: calc(var(--u) * 20); transform: translate(-50%, -50%); border-radius: 50%;
   border: 2px solid rgba(160, 230, 255, .28); background: radial-gradient(circle, rgba(79, 227, 255, .08), rgba(79, 227, 255, .02) 70%); opacity: .45; transition: opacity .15s; }
 #touch .t-base.on { opacity: 1; transition: none; }
 #touch .t-knob { position: absolute; left: 50%; top: 50%; width: 42%; height: 42%; transform: translate(-50%, -50%); border-radius: 50%;
   background: radial-gradient(circle at 40% 35%, rgba(230, 250, 255, .55), rgba(79, 227, 255, .25)); box-shadow: 0 0 calc(var(--u) * 2) rgba(79, 227, 255, .35); }
 #touch .t-btn { position: absolute; pointer-events: auto; border-radius: 50%; border: 2px solid rgba(160, 230, 255, .35); background: rgba(10, 30, 45, .28); color: rgba(235, 248, 255, .85);
-  font: 700 calc(var(--u) * 2.4) system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0; overflow: hidden; touch-action: none; }
+  font: 700 max(calc(var(--u) * 2.4), 14px) system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0; overflow: hidden; touch-action: none; }
 #touch .t-btn.on { background: rgba(79, 227, 255, .32); border-color: #bff3ff; transform: scale(.95); }
-#touch .t-btn small { font-size: .5em; font-weight: 500; opacity: .7; margin-top: .2em; }
+#touch .t-btn small { font-size: max(.5em, 10px); font-weight: 500; opacity: .7; margin-top: .2em; }
 #touch .t-btn b { position: relative; z-index: 1; }
 #touch .t-fire { right: calc(4% + env(safe-area-inset-right)); bottom: var(--edge-b); width: max(76px, calc(var(--u) * 22)); height: max(76px, calc(var(--u) * 22)); }
 #touch .t-charge { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(rgba(79, 227, 255, .55) var(--c, 0%), transparent 0); }
@@ -144,3 +144,5 @@ body.wide:not(.touching) #lives i { width: calc(var(--u) * 3.8); height: calc(va
 body.wide:not(.touching) #lives .spd { flex-basis: 100%; margin-left: 0; font-size: .95em; }
 body.wide:not(.touching) #equip { max-width: calc(var(--band) - var(--u) * 4); min-width: 0; font-size: .86em; line-height: 1.7; }
 body.wide:not(.touching) #equip .sep { display: block; height: 0; overflow: hidden; }
+/* 自走 88: 小さいスマホ（盤面の高さ 320px 前後）で HUD の文字が 6〜8px になっていた → 下限 11px（.lbl などの .7em は約 7.7px→ 下限 9px） */
+@media (pointer: coarse) { #hud { font-size: max(calc(var(--u) * 2.6), 11px); } #hud .lbl { font-size: max(.7em, 9px); } }

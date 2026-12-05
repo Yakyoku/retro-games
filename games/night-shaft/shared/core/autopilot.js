@@ -79,7 +79,10 @@ export class Autopilot {
       const inCarNow = p.support && p.support.kind === 'car';
       // 撃たれた弾が自分の高さで向かってくる間は、よけ続ける
       const inbound = g.eBullets.find((b) => Math.sign(p.x - b.x) === b.dir && Math.abs(p.x - b.x) < 6 && Math.abs(b.y - p.y) < 2);
-      if (inbound && !inCarNow) { if (inbound.low) { if (!this.tap.jump && p.grounded) this.press('jump'); } else inp.down = true; return inp; }
+      // 出口へ向かう途中で後ろから撃たれたら、弾が近づくまでは止まらず進む（後ろの遮蔽物の陰の敵にしゃがみ続けて動けなくなるのを防ぐ）
+      const gl = inbound && g.boss && !g.boss.alive ? this.goal() : null;
+      const fromBehind = gl && gl.floor === floorOf(p.y) && Math.sign(gl.x - p.x) === inbound.dir && Math.abs(p.x - inbound.x) > 2.2;
+      if (inbound && !inCarNow && !fromBehind) { if (inbound.low) { if (!this.tap.jump && p.grounded) this.press('jump'); } else inp.down = true; return inp; }
       if (threat && !inCarNow) { if (threat.lowShot) { if (!this.tap.jump) this.press('jump'); } else { inp.down = true; inp.fire = !g.coverBlocks(p.x, threat.x, p.y + 0.72); } return inp; }
       // 立ち上がっている敵は、遮蔽物の上を越えて撃てる（立ち撃ちの弾は 1.3m）
       const exposed = g.enemies.find((q) => q.alive && q.stance === 'stand' && q.state !== 'spawn' && Math.abs(q.y - p.y) < 0.6 && Math.abs(q.x - p.x) < 9 && !g.coverBlocks(p.x, q.x, p.y + 1.3));

@@ -435,6 +435,8 @@ function frame(now) {
         if (ev.type === 'needDocs') toast(`書類があと ${ev.left} 件：${ev.floors.map((f) => f + 'F').join('・')}`, '', 2.6);
         if (ev.type === 'doc' && ev.got === ev.total) toast('書類をすべて回収！ 1 階の出口へ', 'info', 3);
         if (ev.type === 'boss') toast(`警報！ 警備隊長が出口に。弾 ${ev.hp} 発か照明・キックで倒せ（高い弾と低い弾を交互に撃つ）。出口の階の周りは増援が早い`, 'info', 5);
+        if (ev.type === 'boss' && game.boss && game.boss.tactic === 'lure') toast('隊長は照明の真下を避けて構え、2 発撃つと照明の下で弾を込める。その瞬間を狙え', '', 4);
+        if (ev.type === 'boss' && game.boss && game.boss.tactic === 'cover') toast('隊長は防弾板を置いて陰から陰へ移る。立ち上がって構えた瞬間を撃て', '', 4);
         if (ev.type === 'needBoss') toast('警備隊長を倒さないと出口は開かない', '', 2.4);
         if (ev.type === 'bossDown') toast('警備隊長を倒した！ 出口へ', 'info', 2.6);
         if (ev.type === 'bossDown') slowMo = Math.max(slowMo, 0.7);

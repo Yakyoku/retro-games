@@ -816,6 +816,8 @@ function handleEvents(evs) {
     if (ev.type === 'boss') showMsg(`警報！ 警備隊長が出口に。弾 ${ev.hp} 発か照明・キックで倒せ（出口の周りは増援が早い）`, 4.5, '#ff6a5a');
     if (ev.type === 'needBoss') showMsg('警備隊長を倒さないと出口は開かない', 2.5, '#e0414f');
     if (ev.type === 'bossHit') { showMsg(`隊長 あと ${ev.hp}`, 1.2, '#ffd36b'); spark(new THREE.Vector3(ev.x, ev.y + 1.3, (enemyModels.get(ev.id) || { z: 0 }).z), 0xcfe3ff, 12); }
+    if (ev.type === 'barricade' && world) { const fd = world.floors[ev.floor]; const cv = game.byFloor[ev.floor].covers.find((c) => c.portable); if (fd && cv && !fd.covers.some((k) => k.c === cv)) world.buildCover(fd, cv); }
+    if (ev.type === 'bossReload') showMsg('隊長が照明の下で弾込め中！ 今だ', 1.6, '#7fe0ff');
     if (ev.type === 'nearMiss') { const s = hands[gunHandName() === 'left' ? 'right' : 'left'] || hands[gunHandName()]; const h = s && s.src && s.src.gamepad && s.src.gamepad.hapticActuators; if (h && h[0]) h[0].pulse(0.35, 35); if (!(msg.t > 0)) showMsg('かわした！', 0.9, '#9ef0ff'); }
     if (ev.type === 'bossDown') showMsg('警備隊長を倒した！ 出口へ', 3, '#ff9b3a');
     if (ev.type === 'needDocs') showMsg(`書類があと ${ev.left} 件：${ev.floors.map((f) => f + 'F').join('・')}`, 3, '#e0414f');

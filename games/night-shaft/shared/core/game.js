@@ -544,9 +544,35 @@ export class Game {
     const x = ex.x + inward * 1.0; const a = ex.x + inward * 0.8, b = ex.x + inward * 1.8;
     const e = this.addEnemy(x, level(ex.floor), 3, 'spawn', [Math.max(0.6, Math.min(a, b)), Math.min(W - 0.6, Math.max(a, b))]);
     e.spawnT = 0.8; e.boss = true; e.hp = e.hpMax = BOSS_HP[this.opts.difficulty] || BOSS_HP.normal; e.dir = inward; e.fireCd = 1.4; e.pref = 6;
+    e.tactic = this.stageDef.bossTactic || 'guard'; e.shots = 0; e.coverIdx = 0; e.reloadT = 0;
+    if (e.tactic === 'cover') { // 警備棟: 持ち込みの防弾板を置き、出口前の遮蔽物と行き来しながら撃つ
+      const fl = this.byFloor[ex.floor]; const bx = ex.x + inward * 4.6;
+      if (!fl.covers.some((c) => Math.abs(c.x - bx) < 1.2)) { const cv = { x: bx, w: 0.9, h: 1, id: 900, floor: ex.floor, portable: true }; fl.covers.push(cv); this.emit('barricade', { x: bx, floor: ex.floor }); }
+    }
     this.boss = e;
     this.alarm = { floor: ex.floor, t: this.time }; // 出口の階の上下 3 階は警戒中（赤い回転灯・増援が早い）
     this.emit('boss', { id: e.id, floor: ex.floor, x, hp: e.hp });
+  }
+  // 棟ごとの隊長の戦い方。lure: 照明の真下を避けて構え、2 発ごとに照明の下で弾を込める（落とす好機）。cover: 遮蔽物を行き来する
+  bossGoal(e, toward, f, dt) {
+    const ex = this.stage.exit, fl = this.byFloor[f];
+    if (e.tactic === 'lure') {
+      if (e.reloadT > 0) e.reloadT -= dt;
+      const lit = fl.lights.filter((l) => l.state === 'on' && Math.abs(l.x - ex.x) < 7);
+      if (e.reloadT > 0 && lit.length) return lit.sort((a, b) => Math.abs(a.x - e.x) - Math.abs(b.x - e.x))[0].x;
+      // 照明からいちばん離れた位置（出口から 2〜6m の範囲）
+      let best = e.x, bd = -1; const inward = ex.x > W / 2 ? -1 : 1;
+      for (let d = 2; d <= 6; d += 0.25) { const x = ex.x + inward * d; const m = Math.min(9, ...fl.lights.filter((l) => l.state === 'on').map((l) => Math.abs(l.x - x))); if (m > bd + 0.01) { bd = m; best = x; } }
+      return best;
+    }
+    if (e.tactic === 'cover') {
+      const cvs = fl.covers.filter((c) => Math.abs(c.x - ex.x) < 6.5).sort((a, b) => b.x - a.x);
+      if (!cvs.length) return null;
+      const c = cvs[e.coverIdx % cvs.length];
+      if (e.stance === 'crouch' && e.fireCd <= 0.35 && e.dodgeT <= 0) e.stance = 'stand'; // 撃つ前に陰から立ち上がる
+      return c.x - toward * 0.75; // 相手から見て遮蔽物の向こう側
+    }
+    return null;
   }
   clearStage() {
     this.phase = 'clear'; this.phaseT = 0;
@@ -608,7 +634,7 @@ export class Game {
       } else if (e.state === 'alert') {
         e.dir = toward;
         e.fireCd -= dt;
-        if (!sees) { e.lostT += dt; if (e.lostT > 2.5) { e.state = 'patrol'; e.lostT = 0; } }
+        if (!sees) { e.lostT += dt; if (e.lostT > 2.5 && !(e.boss && e.tactic === 'cover')) { e.state = 'patrol'; e.lostT = 0; } }
         else e.lostT = 0;
         // 好みの間合いまで寄る（遮蔽物を使う敵は、近くの遮蔽物の陰へ）
         let goal = null;
@@ -617,12 +643,14 @@ export class Game {
           if (cv.length) { const c = cv[0]; goal = c.x - toward * 0.75; }
         }
         if (goal == null && sees) goal = dist > e.pref + 1 ? p.x - toward * e.pref : dist < 2.2 ? e.x - toward * 0.8 : null;
-        if (goal != null && Math.abs(goal - e.x) > 0.15 && e.stance === 'stand') this.enemyWalk(e, Math.sign(goal - e.x), D.walk, dt, false);
+        if (e.boss && e.tactic !== 'guard') goal = this.bossGoal(e, toward, ef, dt);
+        if (goal != null && Math.abs(goal - e.x) > 0.15 && e.stance === 'stand') this.enemyWalk(e, Math.sign(goal - e.x), D.walk * (e.boss && e.tactic === 'cover' ? 1.6 : 1), dt, false);
+        if (e.boss && e.tactic === 'cover' && goal != null && Math.abs(goal - e.x) < 0.3 && e.fireCd > 0.35) e.stance = 'crouch'; // 遮蔽物の陰で弾を込める
         if (e.type === 2 && goal != null && Math.abs(goal - e.x) < 0.3 && e.fireCd > 0.4) e.stance = 'crouch';
-        if (sees && e.fireCd <= 0 && e.dodgeT <= 0) {
+        if (sees && e.fireCd <= 0 && e.dodgeT <= 0 && !(e.reloadT > 0) && !(e.boss && e.tactic === 'cover' && e.moving)) {
           e.state = 'windup';
-          e.t = D.windup + (lit ? 0 : DARK_WINDUP);
-          e.lowShot = e.type === 1 ? this.rng.chance(0.5) : e.boss ? !e.lastLow : false; // 隊長は高い弾と低い弾を交互に撃つ
+          e.t = D.windup + (lit ? 0 : DARK_WINDUP) + (e.boss && e.tactic === 'cover' ? (this.opts.difficulty === 'hard' ? 0.1 : 0.3) : 0); // 陰から立って構えるまでの間（見てから撃ち返せる）
+          e.lowShot = e.type === 1 ? this.rng.chance(0.5) : e.boss ? (e.tactic === 'cover' ? false : !e.lastLow) : false; // 隊長は高い弾と低い弾を交互に撃つ
           if (e.boss) e.lastLow = e.lowShot;
           e.stance = e.lowShot ? 'crouch' : 'stand';
           e.aimZ = p.z;
@@ -639,6 +667,7 @@ export class Game {
             this.emit('eshot', { id: e.id, x: e.x, y, low: e.lowShot });
           }
           e.state = 'cool'; e.t = 0.4; e.fireCd = D.fireCd * (0.8 + 0.4 * this.rng()) * (e.boss ? 0.8 : 1);
+          if (e.boss) { e.shots++; if (e.tactic === 'cover') e.coverIdx++; if (e.tactic === 'lure' && e.shots % 2 === 0) { e.reloadT = 2.2; this.emit('bossReload', { id: e.id }); } }
         }
       } else if (e.state === 'cool') {
         e.t -= dt;

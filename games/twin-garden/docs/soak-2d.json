@@ -1,0 +1,338 @@
+{
+ "variant": "2d",
+ "minutes": 10,
+ "at": "2026-12-05T07:48:51.898Z",
+ "errors": [],
+ "errorCount": 0,
+ "heapMB": {
+  "first": 1.85,
+  "last": 2.26,
+  "max": 2.27
+ },
+ "nodes": {
+  "first": 261,
+  "last": 238
+ },
+ "gl": {
+  "first": null,
+  "last": null
+ },
+ "games": 3,
+ "samples": [
+  {
+   "t": 0,
+   "heapMB": 1.36,
+   "nodes": 285,
+   "listeners": 41,
+   "soak": {
+    "games": 1,
+    "stages": 0,
+    "captures": 0,
+    "misses": 0
+   },
+   "phase": "intro",
+   "stage": 6,
+   "gl": null
+  },
+  {
+   "t": 30,
+   "heapMB": 1.85,
+   "nodes": 261,
+   "listeners": 41,
+   "soak": {
+    "games": 1,
+    "stages": 0,
+    "captures": 0,
+    "misses": 0
+   },
+   "phase": "miss",
+   "stage": 6,
+   "gl": null
+  },
+  {
+   "t": 60,
+   "heapMB": 1.93,
+   "nodes": 277,
+   "listeners": 41,
+   "soak": {
+    "games": 2,
+    "stages": 0,
+    "captures": 0,
+    "misses": 0
+   },
+   "phase": "intro",
+   "stage": 11,
+   "gl": null
+  },
+  {
+   "t": 90,
+   "heapMB": 1.96,
+   "nodes": 238,
+   "listeners": 41,
+   "soak": {
+    "games": 2,
+    "stages": 0,
+    "captures": 0,
+    "misses": 0
+   },
+   "phase": "play",
+   "stage": 11,
+   "gl": null
+  },
+  {
+   "t": 120,
+   "heapMB": 1.97,
+   "nodes": 237,
+   "listeners": 41,
+   "soak": {
+    "games": 2,
+    "stages": 0,
+    "captures": 0,
+    "misses": 0
+   },
+   "phase": "play",
+   "stage": 11,
+   "gl": null
+  },
+  {
+   "t": 150,
+   "heapMB": 2.04,
+   "nodes": 279,
+   "listeners": 41,
+   "soak": {
+    "games": 3,
+    "stages": 0,
+    "captures": 0,
+    "misses": 0
+   },
+   "phase": "intro",
+   "stage": 4,
+   "gl": null
+  },
+  {
+   "t": 180,
+   "heapMB": 2.11,
+   "nodes": 241,
+   "listeners": 41,
+   "soak": {
+    "games": 3,
+    "stages": 0,
+    "captures": 0,
+    "misses": 0
+   },
+   "phase": "play",
+   "stage": 4,
+   "gl": null
+  },
+  {
+   "t": 210,
+   "heapMB": 2.27,
+   "nodes": 241,
+   "listeners": 41,
+   "soak": {
+    "games": 3,
+    "stages": 0,
+    "captures": 0,
+    "misses": 0
+   },
+   "phase": "play",
+   "stage": 4,
+   "gl": null
+  },
+  {
+   "t": 240,
+   "heapMB": 2.26,
+   "nodes": 241,
+   "listeners": 41,
+   "soak": {
+    "games": 3,
+    "stages": 0,
+    "captures": 0,
+    "misses": 0
+   },
+   "phase": "play",
+   "stage": 4,
+   "gl": null
+  },
+  {
+   "t": 270,
+   "heapMB": 2.13,
+   "nodes": 241,
+   "listeners": 41,
+   "soak": {
+    "games": 3,
+    "stages": 0,
+    "captures": 0,
+    "misses": 0
+   },
+   "phase": "play",
+   "stage": 4,
+   "gl": null
+  },
+  {
+   "t": 301,
+   "heapMB": 2.1,
+   "nodes": 240,
+   "listeners": 41,
+   "soak": {
+    "games": 3,
+    "stages": 0,
+    "captures": 0,
+    "misses": 0
+   },
+   "phase": "play",
+   "stage": 4,
+   "gl": null
+  },
+  {
+   "t": 331,
+   "heapMB": 2.14,
+   "nodes": 240,
+   "listeners": 41,
+   "soak": {
+    "games": 3,
+    "stages": 0,
+    "captures": 0,
+    "misses": 0
+   },
+   "phase": "play",
+   "stage": 4,
+   "gl": null
+  },
+  {
+   "t": 361,
+   "heapMB": 2.14,
+   "nodes": 239,
+   "listeners": 41,
+   "soak": {
+    "games": 3,
+    "stages": 0,
+    "captures": 0,
+    "misses": 0
+   },
+   "phase": "play",
+   "stage": 4,
+   "gl": null
+  },
+  {
+   "t": 391,
+   "heapMB": 2.21,
+   "nodes": 239,
+   "listeners": 41,
+   "soak": {
+    "games": 3,
+    "stages": 0,
+    "captures": 0,
+    "misses": 0
+   },
+   "phase": "play",
+   "stage": 4,
+   "gl": null
+  },
+  {
+   "t": 421,
+   "heapMB": 2.21,
+   "nodes": 239,
+   "listeners": 41,
+   "soak": {
+    "games": 3,
+    "stages": 0,
+    "captures": 0,
+    "misses": 0
+   },
+   "phase": "play",
+   "stage": 4,
+   "gl": null
+  },
+  {
+   "t": 451,
+   "heapMB": 2.22,
+   "nodes": 239,
+   "listeners": 41,
+   "soak": {
+    "games": 3,
+    "stages": 0,
+    "captures": 0,
+    "misses": 0
+   },
+   "phase": "play",
+   "stage": 4,
+   "gl": null
+  },
+  {
+   "t": 481,
+   "heapMB": 2.26,
+   "nodes": 239,
+   "listeners": 41,
+   "soak": {
+    "games": 3,
+    "stages": 0,
+    "captures": 0,
+    "misses": 0
+   },
+   "phase": "play",
+   "stage": 4,
+   "gl": null
+  },
+  {
+   "t": 511,
+   "heapMB": 2.27,
+   "nodes": 239,
+   "listeners": 41,
+   "soak": {
+    "games": 3,
+    "stages": 0,
+    "captures": 0,
+    "misses": 0
+   },
+   "phase": "play",
+   "stage": 4,
+   "gl": null
+  },
+  {
+   "t": 541,
+   "heapMB": 2.18,
+   "nodes": 276,
+   "listeners": 41,
+   "soak": {
+    "games": 3,
+    "stages": 0,
+    "captures": 0,
+    "misses": 0
+   },
+   "phase": "intro",
+   "stage": 4,
+   "gl": null
+  },
+  {
+   "t": 571,
+   "heapMB": 2.24,
+   "nodes": 238,
+   "listeners": 41,
+   "soak": {
+    "games": 3,
+    "stages": 0,
+    "captures": 0,
+    "misses": 0
+   },
+   "phase": "play",
+   "stage": 4,
+   "gl": null
+  },
+  {
+   "t": 601,
+   "heapMB": 2.26,
+   "nodes": 238,
+   "listeners": 41,
+   "soak": {
+    "games": 3,
+    "stages": 0,
+    "captures": 0,
+    "misses": 0
+   },
+   "phase": "play",
+   "stage": 4,
+   "gl": null
+  }
+ ]
+}

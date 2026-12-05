@@ -61,6 +61,7 @@ export function createWorld3D(renderer, app) {
   const sky = createSky(renderer, stage, board, clip, getOpts);
   const terrain = createTerrain(scrollG, clip, fx.lights, decorMat, jobs, getOpts);
   const bezel = createFrame(board, scene, frameMat);
+  terrain.initTexture = (t) => renderer.initTexture(t);
   terrain.onFirstTheme = () => { warmN = 3; }; // 地表のテクスチャが初めてそろったら、その組み合わせのシェーダーも先に用意する
 
   // ── 物体 ──

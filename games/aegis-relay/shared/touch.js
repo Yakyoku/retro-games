@@ -10,7 +10,7 @@ export function installTouch(root, input, app) {
   const zone = el.querySelector('.zone'), stick = el.querySelector('.stick'), knob = el.querySelector('.knob');
   const fire = el.querySelector('.fire'), auto = el.querySelector('.auto'), pauseB = el.querySelector('.pause');
   let stickId = null, cx = 0, cy = 0, fireIds = new Set();
-  const R = 54;
+  let R = 54, lastKey = '';
 
   const show = (on) => { el.classList.toggle('on', on); };
   addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') { show(app.screen === 'play'); input.device = 'touch'; } }, true);
@@ -43,5 +43,7 @@ export function installTouch(root, input, app) {
   function sync() { auto.classList.toggle('on', !!app.game?.flags.autofire); }
   const reset = () => { stickId = null; fireIds.clear(); input.ext.mx = input.ext.my = 0; input.ext.fire = false; stick.style.display = 'none'; fire.classList.remove('down'); };
   addEventListener('blur', reset); document.addEventListener('visibilitychange', reset);
-  return { update() { if (app.screen !== 'play') { el.classList.remove('on'); reset(); } else if (input.device === 'touch') el.classList.add('on'); sync(); } };
+  /* 設定: FIRE の左右（左ききむけ）とボタンの大きさ */
+  const applySettings = () => { const side = app.settings.touchSide === 'left' ? 'left' : 'right', size = Math.max(1, Math.min(1.5, +app.settings.touchSize || 1)), key = side + size; if (key === lastKey) return; lastKey = key; el.classList.toggle('left', side === 'left'); el.style.setProperty('--ts', size); R = 54 * size; };
+  return { update() { applySettings(); if (app.screen !== 'play') { el.classList.remove('on'); reset(); } else if (input.device === 'touch') el.classList.add('on'); sync(); } };
 }

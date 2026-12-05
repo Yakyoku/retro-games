@@ -301,11 +301,11 @@ export class Atmosphere {
     const W = this.w, hull = new THREE.Color(0x2c2620), lamp = new THREE.Color(0xffa850), rust = tox.clone().lerp(new THREE.Color(0xff6a20), 0.5);
     const mat = new THREE.ShaderMaterial({ fog: false, toneMapped: false,
       uniforms: { uTime: U.time, uHull: { value: hull }, uLamp: { value: lamp }, uRust: { value: rust } },
-      vertexShader: `varying vec3 vN; varying vec3 vL; varying float vD, vId; varying vec3 vS;
-        void main(){ mat4 mvI = modelViewMatrix * instanceMatrix; vec4 mv = mvI * vec4(position, 1.); vN = normalize(mat3(mvI) * normal);
+      vertexShader: `varying vec3 vN; varying vec3 vL; varying float vD, vId, vWy; varying vec3 vS;
+        void main(){ vWy = (modelMatrix * instanceMatrix * vec4(position, 1.)).y; mat4 mvI = modelViewMatrix * instanceMatrix; vec4 mv = mvI * vec4(position, 1.); vN = normalize(mat3(mvI) * normal);
           vS = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)); vL = position * vS; // 船体の中の位置（u）
           vD = -mv.z; vId = instanceMatrix[3].x * 0.37 + instanceMatrix[3].y; gl_Position = projectionMatrix * mv; }`,
-      fragmentShader: `uniform float uTime; uniform vec3 uHull, uLamp, uRust; varying vec3 vN; varying vec3 vL; varying float vD, vId; varying vec3 vS;
+      fragmentShader: `uniform float uTime; uniform vec3 uHull, uLamp, uRust; varying vec3 vN; varying vec3 vL; varying float vD, vId, vWy; varying vec3 vS;
         float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         void main(){ vec3 n = normalize(vN); float lit = 0.35 + 0.65 * smoothstep(-0.5, 1.0, n.y * 0.7 + n.z * 0.4);
           vec3 c = uHull * lit;
@@ -320,11 +320,16 @@ export class Atmosphere {
             // 錆の筋（上から垂れる）
             c += uRust * 0.05 * pow(0.5 + 0.5 * sin(vL.x * 3.7 + h(vec2(floor(vL.x * 1.2), vId)) * 6.0), 30.0) * smoothstep(-vS.y * 0.5, vS.y * 0.5, vL.y); }
           // 上辺の縁だけ毒の光（黒い空に船体の輪郭を浮かせる）
-          c += uRust * 0.38 * smoothstep(vS.y * 0.5 - 0.6, vS.y * 0.5, vL.y) * step(0.2, n.y + n.z); // 自走 63: 0.6 だと黄色い甲板が手前の地形に見えた
+          // 自走 74: 甲板の面全体が光って平らな黄色の板に見えたので、光るのは「手前の面の上の帯」と「甲板の手前のふち」だけ。甲板そのものは暗い鉄に
+          float rim = step(0.5, n.z) * smoothstep(vS.y * 0.5 - 0.5, vS.y * 0.5, vL.y) + step(0.5, n.y) * smoothstep(vS.z * 0.5 - 0.45, vS.z * 0.5, vL.z);
+          if (n.y > 0.5) c *= 0.55;
+          c += uRust * 0.34 * min(rim, 1.0);
           // 甲板の作業灯（上の面に点々と並ぶ白い灯）
           if (n.y > 0.5) { float lx = fract(vL.x / 2.4); c += vec3(1.0, 0.85, 0.6) * 1.6 * smoothstep(0.08, 0.0, abs(lx - 0.5) * 2.4) * smoothstep(0.35, 0.0, abs(vL.z)) * step(0.5, h(vec2(floor(vL.x / 2.4), vId))); }
           float depth = clamp(exp(-(vD - 55.0) / 55.0), 0.3, 1.0);
-          gl_FragColor = vec4(c * depth * 0.8 + uRust * 0.012, 1.0); }`, /* 自走 63: 遠くの霞（毒の色の薄い膜）をかけて奥にあると読ませる */
+          // 自走 74: 沈んだ部分は下の濁り（毒の泥）に溶ける。盤面の下端（y≈0）より下ほど暗く、窓の灯も沈む
+          float silt = smoothstep(-9.0, 1.5, vWy);
+          gl_FragColor = vec4(c * depth * 0.8 * (0.12 + 0.88 * silt) + uRust * (0.012 + 0.02 * (1.0 - silt)), 1.0); }`, /* 自走 63: 遠くの霞（毒の色の薄い膜）をかけて奥にあると読ませる */
     });
     const box = new THREE.BoxGeometry(1, 1, 1), N = this.q.arkParts, im = new THREE.InstancedMesh(box, mat, N);
     const mm = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sc = new THREE.Vector3(), ps = new THREE.Vector3(), v = new THREE.Vector3();

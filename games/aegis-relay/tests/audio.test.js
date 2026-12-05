@@ -15,7 +15,7 @@ import { EVENT_SE } from '../shared/sound-map.js';
 
 const pc = (m) => ((m % 12) + 12) % 12;
 const C = Object.fromEntries(Object.entries(SONGS).map(([k, s]) => [k, compileSong(s)]));
-const LOOPS = ['title', 'stageA', 'stageB', 'stageC', 'core'], STAGES = ['stageA', 'stageB', 'stageC'];
+const LOOPS = ['title', 'stageA', 'stageB', 'stageC', 'stageD', 'core'], STAGES = ['stageA', 'stageB', 'stageC', 'stageD'];
 
 test('MML: 長さ・付点・ループ位置・小節線の検査', () => {
   const p = parseMML('l8 c d L e4. r8 f2');
@@ -35,8 +35,8 @@ test('曲: 長さとループ位置が小節単位、全イベントが曲の中
   }
 });
 
-test('曲の展開: ステージ曲はイントロ → A → A2 → B → サビ、ループ部分が 32 小節以上、3 曲ある', () => {
-  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7].map(AREA_SONG), ['stageA', 'stageB', 'stageC', 'stageA', 'stageB', 'stageC', 'stageA', 'stageB']);
+test('曲の展開: ステージ曲はイントロ → A → A2 → B → サビ、ループ部分が 32 小節以上、4 曲ある', () => {
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7].map(AREA_SONG), ['stageA', 'stageB', 'stageC', 'stageD', 'stageB', 'stageA', 'stageD', 'stageC']);
   for (const n of STAGES) {
     const c = C[n];
     assert.deepEqual(c.sections.map((s) => s.name), ['intro', 'A', 'A2', 'B', 'chorus'], n);

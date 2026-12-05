@@ -635,7 +635,11 @@ B.ossuary = (e) => {
   const lobes = [2, 3].map(() => { const m = mesh(geo('os-lobe', () => blob(1.5, 3, 0.12, 4.2)), M.fleshBig); g.add(m); return m; });
   const ribG = geo('os-rib2', () => { const pts = []; for (let k = 0; k <= 20; k++) { const a = k / 20 * Math.PI * 0.9; pts.push(new THREE.Vector3(Math.cos(a) * 2.4, Math.sin(a) * 2.4, 0)); } return taperTube(new THREE.CatmullRomCurve3(pts), 48, 10, 0.17, (t) => 0.35 + 0.65 * Math.sin(Math.PI * t)); });
   const ribLine = geo('os-ribl', () => { const pts = []; for (let k = 0; k <= 20; k++) { const a2 = k / 20 * Math.PI * 0.9; pts.push(V3(Math.cos(a2) * 2.4, Math.sin(a2) * 2.4, 0.16)); } return taperTube(new THREE.CatmullRomCurve3(pts), 40, 5, 0.03, (t) => Math.pow(Math.sin(Math.PI * t), 0.6)); });
-  for (let k = 0; k < 5; k++) { const r = mesh(ribG, M.bone); { const l = mesh(ribLine, glowMat(0x9dff6a, 1.2)); l.userData.noOutline = true; r.add(l); } r.rotation.y = Math.PI / 2; r.rotation.x = -Math.PI * 0.45; r.position.set(1.2 + k * 0.55, 0, 0); r.scale.setScalar(1 - Math.abs(k - 2) * 0.12); g.add(r); }
+  { // 自走 92: 動かない肋 5 本と光の線 5 本を、それぞれ 1 つの形に（10 回 → 2 回の描画＋輪郭線 5 → 1）
+    const mats = [0, 1, 2, 3, 4].map((k) => { const o = new THREE.Object3D(); o.rotation.y = Math.PI / 2; o.rotation.x = -Math.PI * 0.45; o.position.set(1.2 + k * 0.55, 0, 0); o.scale.setScalar(1 - Math.abs(k - 2) * 0.12); o.updateMatrix(); return o.matrix; });
+    g.add(mesh(geo('os-rib5', () => mergeGeos(mats.map((m) => [ribG, m]))), M.bone));
+    const l = mesh(geo('os-ribl5', () => mergeGeos(mats.map((m) => [ribLine, m]))), glowMat(0x9dff6a, 1.2)); l.userData.noOutline = true; g.add(l);
+  }
   const coreM = new THREE.MeshBasicMaterial({ color: 0xff4fb4, toneMapped: false });
   const core = mesh(geo('os-core', () => new THREE.IcosahedronGeometry(0.95, 3)), coreM); g.add(core);
   const petalG = geo('os-petal2', () => bladeGeo(2.5, 1.35, 0.16));

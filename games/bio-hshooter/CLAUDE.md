@@ -438,6 +438,7 @@ games/bio-hshooter/
 - 2026-12-06 01:18 自走 89 回目（端末対応 9 のまま）: (pointer: coarse) の #lives .spd・#equip・#stname を max(.8em, 10px)。確認は scratchpad btn89.mjs（?debug=1 で E を押して装備一式にし、#lives・#beam・#equip・#score・#hi・#stname・#chain の重なりを数える）: Galaxy S9+・iPhone SE・Pixel 7 で重なりなし
 - 2026-12-06 01:26 自走 90 回目（UI・わかりやすさ 9 のまま）: (pointer: coarse) で .sub ≥10px・.blink ≥14px・.small ≥11px・.made/.hi-title ≥10px・.menu ≥12px。app.js: TOUCH なら #boot の案内を「画面をタップして開始」「音が鳴ります。横向きでお遊びください」に（クリック・F キーの説明を出さない）。測定は scratchpad fs.js（見えている文字のうち 10px 未満を列挙）と pk90.mjs（Pixel 7・iPhone SE で開始前・タイトル・一時停止）→ 残りは 9px の .lbl（1P・HI・BEAM、自走 88 の下限）だけ。iPhone SE のメニューは下端 299/320 で収まる
 - 2026-12-06 01:37 自走 91 回目（不具合の修正）: progress.html が例外（criteria.find の結果が undefined）で表示されなくなっていた。原因は自走 54 回目（a50aa5f）で sound の reason・plan を置き換えたとき、weekend・log の見出しごと消し、ログが criteria の中に入っていたこと。95e6758 の weekend を戻した。再発防止に tests/progress.test.js（10 観点・score は 0〜10 の整数・weekend と log がある・時刻の形）。ログの追記は「最後の \n  ]\n};」の前に入れる。公開版（自走 37 の 17 時台の公開）は壊れる前なので影響なし。スマホの文字の測定（scratchpad fs91.mjs: 入口・ギャラリー・サウンドテスト・進捗・OPTIONS）で 10px 未満はなし
+- 2026-12-06 01:44 自走 92 回目（端末対応 9 のまま）: ossuary の肋（ribG・M.bone）5 本と光の線（ribLine・glowMat）5 本を mergeGeos で 1 つずつ（os-rib5 / os-ribl5）。子を持つので mergeStatic では拾えなかった。部品 61→49（stat.mjs）、ギャラリーで撮り比べて同じ
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

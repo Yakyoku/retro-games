@@ -689,15 +689,15 @@ export class World {
       // 見やすさ: 敵弾の後ろに暗い影を敷き、明るい地形・爆発・光線の上でも弾の形が浮く（暗くする合成の板に後で描く）
       if (b.kind !== 'flame' && !b.beam) halo.push(x, y, b.kind === 'needle' ? 1.1 : b.r * (b.kind === 'big' ? 6 : 6.4));
       switch (b.kind) {
-        case 'needle': { const r = Math.atan2(b.vy, b.vx); sb.add(x - b.vx * 0.03, y - b.vy * 0.03, 0.29, 0.75, 0.22, r, 1.6, 0.5, 1.0, 0.35, 1); sb.add(x, y, 0.3, 0.75, 0.3, r, 2.4, 0.45, 1.3, 1, 4); break; } // 見やすさ: 芯まで赤紫を保つ（白い自機弾と見分ける）
-        case 'big': if (b.beam) sb.add(x, y, 0.3, 2.2, b.r * 3.2, 0, 2.8, 1.6, 0.5, 1, 1); else { sb.add(x, y, 0.3, b.r * 3.4, b.r * 3.4, 0, 2.4, 0.4, 0.9, 1, 0); sb.add(x, y, 0.28, b.r * 4.6, b.r * 4.6, this.t * 3, 1.4, 0.2, 0.6, 0.8, 2); sb.add(x, y, 0.31, b.r * 2.9, b.r * 2.9, 0, 2.4, 0.15, 0.8, 1, 2); } // 見やすさ: 大きい弾にも濃い赤紫の内輪 break;
+        case 'needle': { const r = Math.atan2(b.vy, b.vx); sb.add(x - b.vx * 0.03, y - b.vy * 0.03, 0.29, 0.75, 0.22, r, 1.8, 0.55, 0.3, 0.35, 1); sb.add(x, y, 0.3, 0.75, 0.3, r, 2.6, 0.62, 0.32, 1, 4); break; } // 見やすさ: 芯まで深紅〜橙を保つ（青い自機弾と、赤緑の見分けが苦手な色覚でも黄⇔青で分かれる）
+        case 'big': if (b.beam) sb.add(x, y, 0.3, 2.2, b.r * 3.2, 0, 2.8, 1.6, 0.5, 1, 1); else { sb.add(x, y, 0.3, b.r * 3.4, b.r * 3.4, 0, 2.6, 0.6, 0.3, 1, 0); sb.add(x, y, 0.28, b.r * 4.6, b.r * 4.6, this.t * 3, 1.5, 0.22, 0.2, 0.8, 2); sb.add(x, y, 0.31, b.r * 2.9, b.r * 2.9, 0, 2.4, 0.14, 0.3, 1, 2); } // 見やすさ: 大きい弾にも深紅の内輪 break;
         case 'flame': { const k = b.t / b.life; sb.add(x, y, 0.2, 1.2 + k * 1.6, 1.2 + k * 1.6, 0, 2.4 * (1 - k * 0.5), 1.1 * (1 - k), 0.3 * (1 - k), 1 - k * 0.7, 0); break; }
         default: {
           // 撃ち出した瞬間にふくらんで縮む（どこから撃たれたかが一瞬で分かる）＋進行方向の後ろに淡い残像
           const pop = 1 + 0.9 * Math.max(0, 1 - b.t / 7), w = b.r * 3.6 * pop;
-          sb.add(x - b.vx * 0.035, y - b.vy * 0.035, 0.29, b.r * 2.6, b.r * 2.6, 0, 1.6, 0.3, 0.45, 0.35, 0);
-          sb.add(x, y, 0.3, w, w, 0, 2.6, 0.55, 0.75, 1, 0);
-          sb.add(x, y, 0.31, w * 0.78, w * 0.78, 0, 2.4, 0.2, 0.75, 0.95, 2); // 見やすさ: 濃い赤紫の輪（芯が白く飛んでも敵弾だと分かる）
+          sb.add(x - b.vx * 0.035, y - b.vy * 0.035, 0.29, b.r * 2.6, b.r * 2.6, 0, 1.7, 0.4, 0.2, 0.35, 0);
+          sb.add(x, y, 0.3, w, w, 0, 2.7, 0.7, 0.32, 1, 0);
+          sb.add(x, y, 0.31, w * 0.78, w * 0.78, 0, 2.4, 0.14, 0.3, 0.95, 2); // 見やすさ: 深紅の輪（芯が白く飛んでも敵弾だと分かる。自走 31 回目に赤紫→深紅・橙へ: 赤緑の見分けが苦手な色覚では赤紫が自機弾の水色と同じ淡い青白になった）
         }
       }
     }
@@ -705,7 +705,7 @@ export class World {
 
   // VR のにじみ: 敵弾は赤紫、自機の弾は水色の、大きく淡い柔らかい板（形 3）を後ろに 1 枚ずつ。光の板の描画 1 回に含まれるので負荷は小さい
   drawVrGlow(s, sb, L) {
-    for (const b of s.ebullets) { if (b.kind === 'flame') continue; const [x, y] = L(b), w = b.beam ? 3.4 : b.kind === 'needle' ? 2 : b.r * 10; sb.add(x, y, 0.27, w * (b.beam ? 2 : 1), w, 0, 1.5, 0.15, 0.8, 0.75, 3); }
+    for (const b of s.ebullets) { if (b.kind === 'flame') continue; const [x, y] = L(b), w = b.beam ? 3.4 : b.kind === 'needle' ? 2 : b.r * 10; sb.add(x, y, 0.27, w * (b.beam ? 2 : 1), w, 0, 1.6, 0.3, 0.15, 0.75, 3); }
     for (const o of s.shots) { if (o.kind !== 'pel') continue; const [x, y] = L(o); sb.add(x, y, 0.17, 2.4, 1.1, Math.atan2(o.vy, o.vx), 0.2, 0.8, 1.5, 0.7, 3); }
   }
 

@@ -419,6 +419,7 @@ games/bio-hshooter/
 - 2026-12-05 22:37 自走 71 回目（ステージ構成・難易度 9 のまま）: 出現の設定に minD（game-core で e.minD、enemies の fireOK が距離 > (e.minD || 4)）。第 4 面 sp(32 drifter) に minD 8。
   scratchpad/who71.mjs（第 4 面 scroll 0〜30）で 30 回中 13 回が最初の群れの 4〜6u からの狙い弾（速さ 8.6）。30 回通し 4 面 3.3→1.9±0.3（scroll 0〜30 の山 54→11、180 台 14→1）
 - 2026-12-05 22:47 自走 72 回目（ステージ構成・難易度 9 のまま）: stages.js 第 4 面 sp(212 skimmer 下 n3)・sp(222 hookjaw fromLeft n2)、第 3 面 sp(258 skimmer 下 n3)。30 回通し 3 面 1.7→1.8・4 面 1.9→2.1（ぶれの範囲。急降下は自動操作には易しい）
+- 2026-12-05 22:50 自走 73 回目（光と演出 9 のまま）: VR_EXP = { 1: 1.38, 2: 1.15, 3: 1.15, 4: 1.45 }、ボス戦 1.15。toneMappingExposure を 1-exp(-dt/1.5) で寄せる（experiments/02-vr-quest3/app.js）。IWER で第 1 面 1.42→1.40 と寄ることを確認
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

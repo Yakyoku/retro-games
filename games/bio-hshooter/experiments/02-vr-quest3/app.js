@@ -29,6 +29,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight, false);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
+const VR_EXP = { 1: 1.38, 2: 1.15, 3: 1.15, 4: 1.45 }; let vrExp = 1.15; // 面ごとの露出（大画面で測った平均: 1 面 0.017・2/3 面 約 0.03・4 面 約 0.012）
 renderer.xr.enabled = true;
 renderer.xr.setReferenceSpaceType('local-floor');
 renderer.xr.setFramebufferScaleFactor(FB);
@@ -331,6 +332,9 @@ renderer.setAnimationLoop((now) => {
   else world.setViewportHeight(innerHeight * renderer.getPixelRatio(), renderer.getPixelRatio());
   hudP.mesh.visible = topP.mesh.visible = !!game;
   drawHUD(game, fps);
+  // 自走 73: 面ごとの固定露出（Quest は描画結果の読み戻しが重いので、大画面の自動露出 47 回目で測った平均の明るさから決めた値。ボス戦・閃光の間は基準へ）
+  { const id = s && s.stage ? s.stage.id : 0, base = VR_EXP[id] ?? 1.15, want = s && s.boss && !s.boss.dying ? 1.15 : base;
+    vrExp += (want - vrExp) * (1 - Math.exp(-dt / 1.5)); renderer.toneMappingExposure = vrExp; }
   if (!inXR) camera.lookAt(anchor.position);
   renderer.render(scene, camera);
   if (DEBUG && !inXR) $('hud2d').textContent = `FPS ${fps.toFixed(0)} calls ${renderer.info.render.calls} tris ${(renderer.info.render.triangles / 1000).toFixed(0)}k  ${world.q.name}\n${game ? 'scroll ' + game.scrollX.toFixed(1) + ' e' + game.enemies.length + ' b' + game.ebullets.length + (game.opts.invincible ? ' INV' : '') : ''}\naudio ${audio.mode || '-'}`;

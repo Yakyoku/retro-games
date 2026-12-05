@@ -11,6 +11,10 @@ export const HZ = {
   dropBase: 6.5,           // 落下物の平均間隔（秒）＝ dropBase / 密度 × interval
   dropVmax: 7.0, dropG: 9.0,
   birdBase: 11, birdSpeed: 3.0,
+  /* カモメが飛ぶ高さ（主人公の胸からの差）。以前は −0.1〜1.3m で、胸の真横に来ると上にも下にも 1.2m 以上動かないとよけられず、
+     予告を見て動いても 9〜17% 当たっていた（tools/dodge-sim.mjs）。頭より上（1.0〜2.0m）だけにして「登るのをやめて待つ・少し下がる」でよけられるようにした:
+     予告を見て動いたときの命中 3 棟目 17% → 1%・9% → 2%、4 棟目 13% → 7%・12% → 8%。予告を無視して登り続けると 2〜3% → 7〜8% に上がる */
+  birdY: [1.0, 2.0],
   handR: 0.22, bodyR: 0.30, // 当たり判定の半径
 };
 const ITEMS = ['pot', 'can', 'bucket', 'bottle', 'pot'];
@@ -84,7 +88,10 @@ export class Hazards {
           Math.abs(w.x - player.body.x) < 1.9 && !this.items.some((it) => it.win === i));
         if (cands.length) {
           const w = this.rng.pick(cands);
-          const it = { id: this.nextId++, kind: 'drop', item: this.rng.pick(ITEMS), win: w.id, x: w.x + this.rng.range(-0.25, 0.25), y: w.y + 0.9, z: 0.30,
+          /* 建物の端の雨どい（端から 0.32m 内側）を登っている人は外側へよけられない。端の窓の落下物が雨どいの人に届く位置（体の半径 0.46m 以内）へ
+             ぶれないよう、落ちる位置を端から 0.9m より内側に収める（tools/dodge-sim.mjs: 4 棟目で予告を見て動いても当たった 29 回のうち 25 回がこの位置だった） */
+          const edge = b.halfW - 0.9;
+          const it = { id: this.nextId++, kind: 'drop', item: this.rng.pick(ITEMS), win: w.id, x: Math.max(-edge, Math.min(edge, w.x + this.rng.range(-0.25, 0.25))), y: w.y + 0.9, z: 0.30,
             phase: 'warn', t: d.warn + 0.3, vy: 0, spin: this.rng.range(-6, 6), rot: 0 };
           this.items.push(it); this.emit({ type: 'dropWarn', id: it.id, x: it.x, y: it.y });
         }
@@ -102,11 +109,12 @@ export class Hazards {
     if (hz.birds > 0) {
       this.birdT -= dt * pace;
       /* 地面や「ひとやすみ」の出っ張りに立っている間は鳥を出さない（下へ逃げられず、安全なはずの場所で当たってしまうため）。離れたらすぐ数え直す */
-      if (this.birdT <= 0 && player.grounded) this.birdT = 1.0;
+      /* ゴンドラ・鉄骨の帯の中にいる間は、カモメを重ねない（帯を抜けることに集中している最中で、上下によける余地が無い） */
+      if (this.birdT <= 0 && (player.grounded || this.zones.some((z) => z.kind !== 'neon' && player.body.y + 1.0 > z.y0 && player.body.y - 0.8 < z.y1))) this.birdT = 1.0;
       if (this.birdT <= 0) {
         this.birdT = (HZ.birdBase / hz.birds) * d.interval * this.rng.range(0.7, 1.3);
         const dir = this.rng.chance(0.5) ? 1 : -1;
-        const bd = { id: this.nextId++, dir, x: -dir * (b.halfW + 2.5), y: player.body.y + this.rng.range(-0.1, 1.3), z: 0.42, phase: 'warn', t: d.warn + 0.5, flap: 0 };
+        const bd = { id: this.nextId++, dir, x: -dir * (b.halfW + 2.5), y: player.body.y + this.rng.range(HZ.birdY[0], HZ.birdY[1]), z: 0.42, phase: 'warn', t: d.warn + 0.5, flap: 0 };
         this.birds.push(bd); this.emit({ type: 'birdWarn', id: bd.id, x: bd.x, y: bd.y, dir });
       }
     }

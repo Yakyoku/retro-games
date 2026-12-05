@@ -1,6 +1,6 @@
 // 障害の公平さを数える（描画なし・node tools/dodge-sim.mjs）: ゲームの中身だけを回し、(A) よけずに登り続ける操作 と (B) 予告を見て動く操作（気づくまで 0.3 秒おくれる。落下物は遠ざかる側へ、カモメは画面の案内どおり上か下へ、ゴンドラ・鉄骨は通り抜ける時間ぶん先を読んで待つ、ネオンは列の外へ）で、各棟 × 難易度 × 乱数 8 通りを登らせて命中・落下・クリア数を比べる。環境変数: ST=b3,b4 POL=careful DOWN_T=0.2 LAG=0.3
 const root = new URL('../src/core/', import.meta.url).href;
-const { Game } = await import(root + 'game.js'); const { classicBot } = await import(root + 'bot.js');
+const { Game } = await import(root + 'game.js'); { const { HZ } = await import(root + 'hazards.js'); if (process.env.BIRD_LO) HZ.birdY = [+process.env.BIRD_LO, +process.env.BIRD_HI]; } const { classicBot } = await import(root + 'bot.js');
 const MARG = +(process.env.MARG ?? 0.3), SPD = +(process.env.SPD ?? 0.65); const DOWN_T = +(process.env.DOWN_T ?? 0.2); const LAG = +(process.env.LAG || 0.3);
 const stats = { down: 0, downNone: 0 }; const last = { why: '' }; const zoneHits = {}; const adv = new Map(), advN = { stay: 0, down: 0, up: 0 }, birdHits = {}; const dropHits = {};
 function careful(g) { let alt = 'L', hold = 0, settle = 0; const seen = new Map();
@@ -9,11 +9,13 @@ function careful(g) { let alt = 'L', hold = 0, settle = 0; const seen = new Map(
     for (const it of hz.items) if (!seen.has('i' + it.id)) seen.set('i' + it.id, g.time); for (const bd of hz.birds) if (!seen.has('b' + bd.id)) seen.set('b' + bd.id, g.time);
     hz.win.forEach((w, i) => { if (w.state === 'closing') { if (!seen.has('w' + i)) seen.set('w' + i, g.time); } else seen.delete('w' + i); });
     const aware = (k) => seen.has(k) && g.time - seen.get(k) >= LAG;
+    /* 両手が離れた（つかみ直しの猶予中）: 近い手がかりへすぐ手を出す。人なら反射で押す場面 */
+    if (g.state === 'grace' && !L.reach && !R.reach) { for (const hand of ['L', 'R']) for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0], [0.5, 1], [-0.5, 1]]) if (c.findTarget(hand, dx, dy)) { input[hand] = { x: dx, y: dy }; return input; } }
     if (g.state !== 'play' || L.reach || R.reach) return input;
     const t0 = c.bodyTarget(); if (t0 && Math.hypot(t0.x - b.x, t0.y - b.y) > 0.08 && ++settle < 60) return input; settle = 0;
     if (hold > 0) { hold -= dt; return input; }
     const s = L.hold == null ? 'L' : R.hold == null ? 'R' : (Math.abs(L.y - R.y) < 0.05 ? (alt = alt === 'L' ? 'R' : 'L') : (L.y < R.y ? 'L' : 'R'));
-    const drop = (x) => hz.items.find((it) => aware('i' + it.id) && (it.phase === 'warn' || it.phase === 'fall') && Math.abs(it.x - x) < 0.62 && it.y > b.y - 0.8);
+    const drop = (x) => hz.items.find((it) => aware('i' + it.id) && (it.phase === 'warn' || it.phase === 'fall') && Math.abs(it.x - x) < 0.84 && it.y > b.y - 0.8);
     const ok = (dx, dy) => { const t = c.findTarget(s, dx, dy); if (!t) return null; if (t.win >= 0) { const w = hz.win[t.win]; if (w.state === 'closed' || (w.state === 'closing' && aware('w' + t.win))) return null; }
       for (const z of hz.zones) { if (z.kind === 'neon') { if (z.state !== 'idle' && Math.abs(t.x - z.x) < z.w / 2 + 0.3 && t.y > z.y0 - 0.3 && t.y < z.y1 + 0.95) return null; continue; }
         /* ゴンドラ・鉄骨: 帯の下で待ち、通り抜ける時間ぶん先まで自分の列に来ないと読めたら入る。もう帯の中にいるなら止まらず抜ける */

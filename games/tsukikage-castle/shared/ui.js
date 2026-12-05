@@ -2,6 +2,7 @@
 // すべて実際の画素数で描くので、4K でも文字がにじまない。座標の基準は 1920×1080（s 倍して描く）。
 import { CREDIT, REFERENCE, TITLE } from './app.js';
 import { WEAPONS, BOSSES, DIFFICULTY } from './config.js';
+import { BOSS_TELL } from './anim.js';
 
 const FONT = '"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Serif CJK JP",serif';
 const SANS = '"Hiragino Sans","Yu Gothic UI","Meiryo","Noto Sans JP","Noto Sans CJK JP",system-ui,sans-serif';
@@ -234,7 +235,19 @@ export class UI {
     this.text(ctx, z.where, x + 36 * s, y + 150 * s, 22 * s, C.dim, 'left', SANS, 500);
     if (seen) this.text(ctx, `倒した数 ${z.kills} ${z.kind === 'boss' ? '回' : '体'}`, x + w - 36 * s, y + 150 * s, 24 * s, z.kills >= (z.kind === 'boss' ? 3 : 50) ? C.gold : C.ink, 'right', SANS, 700);
     const wrap = (str, yy, size, color, maxLines) => { ctx.font = `500 ${size}px ${SANS}`; let line = '', n = 0; for (const ch of str) { if (ctx.measureText(line + ch).width > w - 72 * s) { this.text(ctx, line, x + 36 * s, yy + n * size * 1.55, size, color, 'left', SANS, 500); line = ch; if (++n >= maxLines) return; } else line += ch; } if (line) this.text(ctx, line, x + 36 * s, yy + n * size * 1.55, size, color, 'left', SANS, 500); };
-    if (seen) { wrap(z.text, y + 215 * s, 32 * s, C.ink, 4); this.text(ctx, 'こつ', x + 36 * s, y + h - 125 * s, 26 * s, C.gold, 'left', SANS, 700); wrap(z.tip, y + h - 80 * s, 30 * s, '#d8e8ff', 2); }
+    if (seen && z.tells) { // 予兆の光の色と攻撃の対応（左の絵で今再生している予兆を明るく）
+      const yy = y + h - 205 * s, fs = 22 * s, gap = 12 * s;
+      this.text(ctx, '予兆の光の色', x + 36 * s, yy - 34 * s, 22 * s, C.gold, 'left', SANS, 700);
+      ctx.save(); ctx.font = `700 ${fs}px ${SANS}`; ctx.textBaseline = 'middle';
+      let xx = x + 36 * s;
+      z.tells.forEach(([st, n], i) => { const c = BOSS_TELL[st] || [255, 255, 255], on = i === (app.zkTell || 0), ww = ctx.measureText(n).width + fs * 1.7;
+        ctx.globalAlpha = on ? 1 : 0.6; ctx.fillStyle = on ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.35)'; roundRect(ctx, xx, yy - fs * 0.85, ww, fs * 1.7, fs * 0.85); ctx.fill();
+        if (on) { ctx.strokeStyle = `rgb(${c})`; ctx.lineWidth = 2 * s; ctx.stroke(); }
+        ctx.fillStyle = `rgb(${c})`; ctx.beginPath(); ctx.arc(xx + fs * 0.8, yy, fs * 0.4, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#eef0ff'; ctx.textAlign = 'left'; ctx.fillText(n, xx + fs * 1.4, yy + 1); xx += ww + gap; });
+      ctx.restore();
+    }
+    if (seen) { wrap(z.text, y + 215 * s, 32 * s, C.ink, z.tells ? 2 : 4); this.text(ctx, 'こつ', x + 36 * s, y + h - 125 * s, 26 * s, C.gold, 'left', SANS, 700); wrap(z.tip, y + h - 80 * s, 30 * s, '#d8e8ff', 2); }
     else wrap('まだ倒していない魔物。倒すと姿と説明が分かる。', y + 215 * s, 32 * s, C.dim, 3);
     this.text(ctx, `見つけた数 ${app.zukanCount()} / ${app.zukanTotal()}`, x + w - 36 * s, y + 46 * s, 22 * s, C.dim, 'right', SANS, 600);
   }

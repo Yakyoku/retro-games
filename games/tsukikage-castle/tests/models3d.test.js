@@ -65,3 +65,11 @@ test('騎士の走り・やられはキーポーズの表（周期でつなが�
   assert.ok(deadKey(0.1)[1] < -0.4 && deadKey(0.1)[7] > 2, 'のけぞって腕が跳ね上がる');
   assert.ok(deadKey(1)[2] < 0.25 && deadKey(1)[0] === 1, '最後は仰向け');
 });
+
+test('図鑑の予兆: 6 体のボスの攻撃がすべて予兆の色の表にある', async () => {
+  const { ZUKAN } = await import('../shared/zukan.js');
+  const { BOSS_TELL } = await import('../shared/anim.js');
+  const bosses = ZUKAN.filter((z) => z.kind === 'boss');
+  assert.equal(bosses.length, 6);
+  for (const z of bosses) { assert.ok(z.tells && z.tells.length >= 2, z.type); for (const [st, name] of z.tells) assert.ok(BOSS_TELL[st] && name, `${z.type}.${st}`); }
+});

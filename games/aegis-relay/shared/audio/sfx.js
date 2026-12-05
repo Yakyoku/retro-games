@@ -194,4 +194,4 @@ export const SFX = {
   pause:  { ui: true, pri: 5, gap: 100, gain: 0.4, voices: 1, make() { const x = alloc(0.22); bell(x, { dur: 0.12, f: hz(88), amp: 0.5, ratio: 2, idx: 1, tau: 0.04 }); bell(x, { t0: 0.06, dur: 0.16, f: hz(76), amp: 0.5, ratio: 2, idx: 1, tau: 0.05 }); osc(x, { dur: 0.1, f: (t) => 90 + 80 * Math.exp(-t / 0.02), amp: (t) => 0.4 * Math.exp(-t / 0.04) }); return finish(x, 0.85); } },
 };
 // 旧チップ音源での呼び名（S30）。チップ音源に無い音は近いもので代用、null は無音
-export const CHIP_NAME = { killMid: 'kill', killCore: 'killBig', coreAlert: null, arcHello: null, arcYay: null, arcGuard: null, arcBye: null, arcCheer: null };
+export const CHIP_NAME = { killMid: 'kill', killCore: 'killBig', coreAlert: null, arcHello: null, arcYay: null, arcBye: null }; // この 3 つの声はチップ音源では もとの音（partnerFree・dock・partnerLost）の後ろに入っている。arcGuard・arcCheer はチップ音源にもある

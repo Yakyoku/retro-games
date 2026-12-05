@@ -14,6 +14,7 @@ import { Person3D, makeGunModel, makeHandModel } from './chars3d.js';
 import { MenuPanel, WristHud, MessagePanel, HintPanel } from './vrui.js';
 import { Buddy3D } from './buddy3d.js';
 import { EdgeCue, playHaptic } from './edgecue.js';
+import { Range } from './range3d.js';
 import { areaOf } from '../../shared/art/areas.js';
 
 installErrorOverlay('NIGHT SHAFT VR');
@@ -260,12 +261,31 @@ addEventListener('blur', () => { keys.clear(); if (mode === 'flat' && state === 
 
 // ---- ゲームの進行 ----
 function startRun(stage, difficulty) { run = { stage, difficulty, score: 0, lives: DIFF[difficulty].lives }; startStage(); }
-function startStage() {
+// 射撃練習（訓練棟・敵なし）。then: 終わったら始めるステージ（null ならタイトルへ）
+let range = null, rangeThen = null, rangeMsg = '';
+function startRange(then) {
+  run = { stage: 0, difficulty: 'easy', score: 0, lives: 9 }; rangeThen = then;
+  startStage({ noEnemies: true });
+  range = new Range(scene, game); game.player.x = range.startX; game.player.lastSafe = { x: range.startX, y: game.player.y }; placeRigAtPlayer(true);
+  rangeMsg = range.message(); showMsg(rangeMsg, 99, '#7fe0ff');
+}
+function updateRange(dt) {
+  if (!range || state !== 'play') return;
+  range.update(dt);
+  const m = range.message(); if (m !== rangeMsg) { rangeMsg = m; showMsg(m, range.done ? 2.5 : 99, range.done ? '#ffd36b' : '#7fe0ff'); }
+  if (range.done && range.doneT > 2.4) {
+    S.seenRange = true; save.write();
+    const th = rangeThen; range.dispose(); range = null;
+    if (th) startRun(th.stage, th.diff); else { audio.stopAll(); state = 'menu'; openMenu(titleModel(), null); }
+  }
+}
+function startStage(extra = {}) {
+  if (range) { range.dispose(); range = null; }
   run.stageStartScore = run.score;
   if (world) world.dispose();
   for (const m of enemyModels.values()) { m.root.visible = false; scene.remove(m.root); }
   enemyModels.clear(); for (const p of projectiles) scene.remove(p.mesh); projectiles.length = 0;
-  game = new Game({ stageIndex: run.stage, difficulty: run.difficulty, mode: 'vr', score: run.score, lives: run.lives });
+  game = new Game({ stageIndex: run.stage, difficulty: run.difficulty, mode: 'vr', score: run.score, lives: run.lives, ...extra });
   world = new World3D(scene, game);
   state = 'play'; playTime = 0; virtualCrouch = false; carStick = 0; carPulse = 0;
   closeMenu();
@@ -273,7 +293,7 @@ function startStage() {
   audio.stopAll(); audio.clearPaused(); audio.setIntensity(0);
   audio.setStage(run.stage, STAGE_SONG[run.stage]);
   const d = audio.playJingle('start') || 0; bgmAt = d ? d - 0.35 : 0.01;
-  showMsg(`${STAGES[run.stage].name}　書類 ${game.docTotal} 件を回収せよ`, 4, '#7fe0ff');
+  if (!extra.noEnemies) showMsg(`${STAGES[run.stage].name}　書類 ${game.docTotal} 件を回収せよ`, 4, '#7fe0ff');
   setFade(1); fadeV = 1; setTimeout(() => setFade(0), 120);
 }
 // プレイヤーの位置へリグを合わせる（頭の追跡はそのまま。リグだけ動かす）
@@ -297,7 +317,8 @@ function placeRigAtPlayer(faceCorridor) {
   } else { yaw = -Math.PI / 2; pitch = 0; }
 }
 const rigY = () => game.player.y + (VS.seated ? 0.45 : 0) + VS.heightOffset - (virtualCrouch && mode === 'xr' ? 0.55 : 0);
-function retryStage() { run.score = run.stageStartScore; run.lives = DIFF[run.difficulty].lives; startStage(); }
+function retryStage() {
+  if (range) { startRange(rangeThen); return; } run.score = run.stageStartScore; run.lives = DIFF[run.difficulty].lives; startStage(); }
 function pauseGame(silent) {
   if (state !== 'play') return;
   state = 'menu';
@@ -323,7 +344,7 @@ function titleModel() {
   const st = Number(stageSel.value);
   return { title: 'NIGHT SHAFT', sub: 'このゲームは、Claude Codeのクラウドセッションで制作しました。独自に制作したオリジナル作品です（非公式・既存作品の再制作ではありません）。',
     items: [it('スタート', 'startsel', { primary: true }), it('ステージ', 'stagesel', { val: STAGES[st].name, adj: true }), it('難易度', 'diffsel', { val: DIFF[S.difficulty].label, adj: true }),
-      it('設定', 'settings'), it('操作方法', 'help'), it('クレジット', 'credits'), ...(mode === 'xr' ? [it('VR を終了', 'exitxr')] : [it('トップページへ', 'exitflat')])] };
+      it('射撃練習', 'range', { sub: '的を撃つ・照明を落とす（1 分）' }), it('設定', 'settings'), it('操作方法', 'help'), it('クレジット', 'credits'), ...(mode === 'xr' ? [it('VR を終了', 'exitxr')] : [it('トップページへ', 'exitflat')])] };
 }
 function settingsModel() {
   const pct = (v) => Math.round(v * 100) + '%';
@@ -380,11 +401,12 @@ const ACT = {
   credits: () => openMenu(creditsModel(), () => openMenu(titleModel())),
   back: () => (menuBack ? menuBack() : openMenu(menuStackTop())),
   retry: () => retryStage(),
-  title: () => { audio.stopAll(); state = 'menu'; openMenu(titleModel(), null); },
+  title: () => { if (range) { range.dispose(); range = null; } audio.stopAll(); state = 'menu'; openMenu(titleModel(), null); },
   next: () => { run.stage++; startStage(); },
   exitxr: () => { const s = renderer.xr.getSession(); if (s) s.end(); },
   exitflat: () => { state = 'top'; mode = 'none'; closeMenu(); audio.stopAll(); document.body.classList.remove('playing'); $('#flat-ui').hidden = true; document.exitPointerLock && document.exitPointerLock(); },
-  startsel: () => startRun(Number(stageSel.value), S.difficulty),
+  startsel: () => (mode === 'xr' && !S.seenRange ? startRange({ stage: Number(stageSel.value), diff: S.difficulty }) : startRun(Number(stageSel.value), S.difficulty)),
+  range: () => startRange(null),
   stagesel: (dx) => { const opts = STAGES.map((_, i) => i).filter((i) => save.unlocked(i)); stageSel.value = String(cycle(opts, Number(stageSel.value), dx)); openMenu(titleModel(), null, true); },
   diffsel: (dx) => { S.difficulty = cycle(['easy', 'normal', 'hard'], S.difficulty, dx); save.write(); $('#sel-diff').value = S.difficulty; openMenu(titleModel(), null, true); },
   loco: (dx) => { VS.locomotion = cycle(['teleport', 'smooth'], VS.locomotion, dx); refreshSettings(); },
@@ -571,7 +593,10 @@ function flatFire() {
   lastFire = now;
   const o = new THREE.Vector3(); flatGun.userData.muzzle.getWorldPosition(o);
   camera.getWorldDirection(fwd);
-  const target = camera.getWorldPosition(new THREE.Vector3()).addScaledVector(fwd, 25);
+  const cp = camera.getWorldPosition(new THREE.Vector3());
+  let D = 25; // 照準の先にある練習の的の距離（近い的は銃口との視差で外れるので、そこへ向けて撃つ）
+  if (range) { seg.origin.copy(cp); seg.direction.copy(fwd); const r = range.hitTest(seg, cp, 25, rangeP); if (r) D = r.d; }
+  const target = cp.addScaledVector(fwd, D);
   fireProjectile(o, target.sub(o).normalize(), flatGun);
 }
 function fireProjectile(o, dir, gun) {
@@ -789,6 +814,7 @@ function loop(time, frame) {
     else if (fadeTarget > 0 && !teleportFadeHold()) setFade(0);
   }
   if (game && state === 'play') { headWorld(headW); buddy.update(game, headW, game.player.face || 1, vrSlow > 0 ? dt * VR_SLOW_RATE : dt, t); } else buddy.root.visible = false;
+  updateRange(dt);
   edgeCue.group.visible = !!(game && state === 'play');
   if (edgeCue.group.visible) for (const side of edgeCue.update(game, camera, enemyModels, dt, t)) hz('warn', side < 0 ? 'left' : 'right');
   updateRings(dt);
@@ -846,6 +872,7 @@ function handleEvents(evs) {
         if (ev.how === 'light' || ev.how === 'car') showMsg(ev.how === 'light' ? '照明落とし！' : 'かごで挟んだ！', 1.4, '#7fe0ff');
       }
     }
+    if (ev.type === 'lightCrash' && range && range.lightCrash(ev.x)) { hz('big', 'both'); burstRing(new THREE.Vector3(ev.x, level(ev.floor) + 1.0, 0), 0x7fe0ff); showMsg('照明落とし！', 1.2, '#7fe0ff'); }
     if (ev.type === 'lightCrash') spark(new THREE.Vector3(ev.x, level(ev.floor) + 0.1, 0), 0xd8f2ff, 18);
     if (ev.type === 'miss') hz('hurt', 'both');
     if (ev.type === 'eshot') edgeCue.shotFrom(ev.id);
@@ -924,6 +951,7 @@ function updateBullets() {
   for (; i < ebPool.length; i++) ebPool[i].visible = false;
 }
 const box = new THREE.Box3(), seg = new THREE.Ray(), hitP = new THREE.Vector3();
+const rangeP = new THREE.Vector3();
 function updateProjectiles(dt) {
   for (let k = projectiles.length - 1; k >= 0; k--) {
     const pr = projectiles[k];
@@ -947,8 +975,10 @@ function updateProjectiles(dt) {
     for (const c of game.byFloor[floorOf(L)].covers) { box.min.set(c.x - c.w / 2, L, -0.5); box.max.set(c.x + c.w / 2, L + c.h, 1.7); if (seg.intersectBox(box, hitP)) consider(hitP.distanceTo(from), 'cover'); }
     const out = to.x < 0 || to.x > W || to.z < ZB || to.z > ZF || to.y < L || to.y > L + FLOOR_H;
     pr.life -= dt;
+    if (range) { const r = range.hitTest(seg, from, len, rangeP); if (r && (!best || r.d < best.d)) best = { d: r.d, kind: 'target', obj: r.t }; }
     if (best) {
       const at = from.clone().addScaledVector(seg.direction, best.d);
+      if (best.kind === 'target') { range.hit(best.obj); spark(at, 0xfff0c0, 12); hitMarker(at); audio.sfx('hit', { gain: 0.6 }); scene.remove(pr.mesh); pbPool.push(pr.mesh); projectiles.splice(k, 1); continue; }
       if (best.kind === 'enemy') { game.vrHitEnemy(best.obj.id); spark(at, 0xffe0a0, 8); hitMarker(at); }
       else if (best.kind === 'light') game.vrHitLight(best.obj.id);
       else { spark(at, 0xffcf8a, 6); audio.sfx('bulletCover', { max: 2 }); }
@@ -975,5 +1005,5 @@ function debugInfo() {
   const i = renderer.info.render;
   d.textContent = `fps ${fps.toFixed(1)} frame ${frameMs.toFixed(2)}ms calls ${i.calls} tris ${i.triangles}\nmode ${mode} state ${state} xr-fb ${xrFramebuffer() || '-'} rates ${xrInfo.rates || '-'}\nfloor ${game ? game.playerFloor : '-'} enemies ${game ? game.enemies.length : 0}`;
 }
-window.__ns = { get enemyModels() { return enemyModels; }, teleportTo: (x, z = 0) => doTeleport(x, z), get game() { return game; }, get projectiles() { return projectiles.length; }, get state() { return state; }, get mode() { return mode; }, renderer, scene, camera, dolly, enterFlat, startRun, audio, wrist, buddy, edgeCue, setYaw: (y, p = 0) => { yaw = y; pitch = p; } };
+window.__ns = { get enemyModels() { return enemyModels; }, teleportTo: (x, z = 0) => doTeleport(x, z), get game() { return game; }, get projectiles() { return projectiles.length; }, get state() { return state; }, get mode() { return mode; }, renderer, scene, camera, dolly, enterFlat, startRun, audio, wrist, buddy, edgeCue, get range() { return range; }, startRange, fire: () => flatFire(), setYaw: (y, p = 0) => { yaw = y; pitch = p; } };
 $('#loading').hidden = true;

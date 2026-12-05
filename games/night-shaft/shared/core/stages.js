@@ -8,10 +8,10 @@ export const STAGES = [
   { id: 'office', name: '第1ビル オフィス棟', sub: '基本の移動と回収', floors: 30, theme: 'office', seed: 1103,
     columns: [4, 9.5, 15, 20], shaftLen: [5, 9], escP: 0.22, autoP: 0, carAtTop: 1.0, extra: 3,
     lights: [3, 9, 12.25, 17.5, 22.5], covers: [0, 0], enemies: [0, 1], types: [0], doors: [1, 2], tune: { spawnMul: 0.75, fireCdMul: 0.9 }, zones: ['plain', 'dark', 'cover'] },
-  { id: 'lab', name: '第2ビル 研究・通信棟', sub: '乗り換えと照明', floors: 30, theme: 'lab', seed: 2207,
+  { id: 'lab', name: '第2ビル 研究・通信棟', sub: '乗り換えと照明', floors: 30, theme: 'lab', seed: 2207, bossTactic: 'lure',
     columns: [3.5, 8.5, 13.5, 18.5], shaftLen: [3, 6], escP: 0.38, autoP: 0.35, carAtTop: 0.6, extra: 5,
     lights: [1.6, 6, 11, 16, 21, 23], covers: [0, 1], enemies: [0, 2], types: [0, 0, 1], doors: [1, 3], zones: ['dark', 'guard', 'cover'] },
-  { id: 'security', name: '第3ビル 警備棟', sub: '遮蔽物と敵の配置', floors: 30, theme: 'security', seed: 3301,
+  { id: 'security', name: '第3ビル 警備棟', sub: '遮蔽物と敵の配置', floors: 30, theme: 'security', seed: 3301, bossTactic: 'cover',
     columns: [5, 10.5, 16, 21], shaftLen: [2, 6], escP: 0.3, autoP: 0.25, carAtTop: 0.5, extra: 6,
     lights: [2.5, 7.75, 13.25, 18.5, 23], covers: [1, 2], enemies: [1, 2], types: [0, 1, 2, 2], doors: [2, 3], tune: { spawnMul: 1.2, fireCdMul: 1.2, windupAdd: 0.1, maxAdd: -1, hard: { spawnMul: 1.0, fireCdMul: 1.05, windupAdd: 0.03, maxAdd: 0 } }, zones: ['guard', 'dark', 'cover'] },
 ];

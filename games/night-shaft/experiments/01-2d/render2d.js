@@ -65,6 +65,8 @@ export class Renderer2D {
         case 'bulletWall': this.spark(ev.x, ev.y, '#ffe9a0', 4, 1.8); break;
         case 'land': if (ev.drop > 0.4) this.dustPuff(game.player.x, game.player.y, 6, 1.4); break;
         case 'doc': this.smileT = 1.8; this.popup(ev.x, ev.y != null ? ev.y : level(ev.floor) + 2.5, `書類 ${ev.got}/${ev.total}  +${ev.pts}`, '#ffd36b'); this.fx.push({ kind: 'ring', x: ev.x, y: level(ev.floor) + 1.3, t: 0, life: 0.45, col: '255,210,110', big: true }); break;
+        case 'bossReload': { const b = game.boss; if (b) this.popup(b.x, b.y + 2.9, '弾込め中！ 照明を撃て', '#7fe0ff'); break; }
+        case 'barricade': this.dustPuff(ev.x, level(ev.floor), 10, 2); break;
         case 'signal': this.popup(ev.x, ev.y + 2.5, '合図！', '#ffd36b'); break;
         case 'nearMiss': this.popup(ev.x, game.player.y + 2.3, ev.how === 'duck' ? 'しゃがんでかわした！' : ev.how === 'jump' ? '跳んでかわした！' : 'かわした！', '#9ef0ff'); this.fx.push({ kind: 'ring', x: ev.x, y: ev.y, t: 0, life: 0.35, col: '158,240,255' }); break;
         case 'miss': this.shake = 0.18; this.flash = 0.35; break;

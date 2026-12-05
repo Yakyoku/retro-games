@@ -113,6 +113,8 @@ export function poseEnemy(o, e, amt, recovering, t, look) {
   const s = 1 + amt * 1.0;
   if (u.kind === 'chaser') {
     const hop = !amt && (e.state === 'walk' || e.state === 'land') ? Math.abs(Math.sin(e.anim * 8)) * 0.08 : 0;
+    // 待機中のしぐさ: ときどき首をかしげる
+    u.body.rotation.z = e.state === 'wait' ? Math.sin(e.anim * 1.3) * 0.22 * Math.max(0, Math.sin(e.anim * 0.5)) : 0;
     u.body.position.y = 0.6 * (1 + amt * 0.9) + hop;
     u.ball.scale.set(s * (1 + wob), s * (amt ? 1 - wob : 0.94), s * (1 + wob * 0.5));
     u.skin.color.set(recovering && Math.floor(t * 10) % 2 ? '#a8ffe4' : PAL.chaser);
@@ -160,7 +162,9 @@ export function poseEnemy(o, e, amt, recovering, t, look) {
       ey.brow.position.y = charging || breath ? 0.12 : amt ? 0.2 : 0.16;
     }
     u.mouth.position.set(0, 0.42 * hs, 0.6 * s);
-    u.mouth.scale.set(1 + amt * 0.5, breath ? 2.4 : charging ? 1 + Math.min(1, e.t * 2) : amt ? 1.5 : 0.6, 1);
+    // 待機中のしぐさ: ときどき大あくび（口を大きく開けて、まぶたが下がる）
+    const yawn = e.state === 'wait' ? Math.max(0, Math.sin(e.anim * 0.9)) ** 6 : 0;
+    u.mouth.scale.set(1 + amt * 0.5, breath ? 2.4 : charging ? 1 + Math.min(1, e.t * 2) : amt ? 1.5 : 0.6 + yawn * 2.2, 1);
     u.mouthM.emissiveIntensity = breath ? 2.2 : charging ? 0.8 + 0.8 * Math.sin(t * 30) : 0;
     u.teeth.visible = charging || breath; u.teeth.position.set(0, 0.42 * hs + 0.04 * u.mouth.scale.y, 0.65 * s);
     u.cheekM.emissiveIntensity = charging || breath ? 0.8 + 0.6 * Math.sin(t * 30) : 0;

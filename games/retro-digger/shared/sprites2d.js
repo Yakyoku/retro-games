@@ -57,9 +57,12 @@ export function drawHero(ctx, x, y, S, st, t) {
   // 手とノズル（発射中は前へ突き出す）
   const push = st.shooting ? 0.06 : st.pumping >= 0 ? 0.03 * Math.sin(st.pumping * Math.PI) : 0;
   const armY = st.digging ? Math.sin(t * 30) * 0.04 : 0;
+  // ガッツポーズ（st.cheer）: 肩を軸にノズルを空へ掲げ、小さく振る
+  if (st.cheer) { ctx.save(); ctx.translate(0.24, 0.08); ctx.rotate(-1.35 + Math.sin(t * 9) * 0.15); ctx.translate(-0.24, -0.08); }
   ctx.fillStyle = PAL.metal; rrect(ctx, 0.24 + push, 0.03 + armY, 0.2, 0.08, 0.03); ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#7d8592'; rrect(ctx, 0.4 + push, 0.01 + armY, 0.06, 0.12, 0.02); ctx.fill(); ctx.stroke();
   ctx.fillStyle = PAL.glove; circ(ctx, 0.24 + push, 0.08 + armY, 0.08); ctx.fill(); ctx.stroke();
+  if (st.cheer) ctx.restore();
   // 頭
   ctx.fillStyle = PAL.skin; circ(ctx, 0.04, -0.24, 0.2); ctx.fill(); ctx.stroke();
   // 目（大きく、進行方向を見る）

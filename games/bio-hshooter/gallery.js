@@ -56,6 +56,7 @@ function select(id) {
     dist = isBoss ? 16 : Math.max(4, ent.r * 6 + (ent.parts ? 8 : 0));
   }
   pivot.add(model.obj);
+  acts.hidden = !(ENEMY[id] || BOSS[id]); fx.hit = fx.recoil = fx.kx = fx.kv = 0;
   const L = LORE[id] || {}, def = ENEMY[id] || BOSS[id];
   const name = L.name || (def && def.name) || id;
   document.getElementById('info').innerHTML = `<div class="en">${L.cat || (BOSS[id] ? 'BOSS' : 'ENEMY')}</div><h2>${name}</h2><div>${L.ja || ''}</div>` +
@@ -66,6 +67,15 @@ function select(id) {
     `<div class="stages">${STAGE_LORE.join('<br>')}</div><p style="margin-top:20px"><a href="./">← 入口へ</a></p>`;
   location.hash = id;
 }
+// 動きの再生: 攻撃（反動で下がって戻る）・被弾（ふちが光り、押されて揺れ、つぶれて弾む）・深手（体力 2 割で光が橙赤に脈打ち続ける）
+const fx = { hit: 0, recoil: 0, kx: 0, kv: 0, hurt: false };
+const acts = document.getElementById('acts');
+acts.addEventListener('click', (e) => {
+  const a = e.target.dataset && e.target.dataset.act; if (!a) return;
+  if (a === 'fire') fx.recoil = 1;
+  if (a === 'hit') { fx.hit = 1; fx.kv += BOSS[cur] ? 1.2 : 7; }
+  if (a === 'hurt') { fx.hurt = !fx.hurt; e.target.classList.toggle('on', fx.hurt); }
+});
 let rotY = -0.5, rotX = 0.15, drag = null;
 canvas.addEventListener('pointerdown', (e) => { drag = [e.clientX, e.clientY, rotY, rotX]; canvas.setPointerCapture(e.pointerId); });
 canvas.addEventListener('pointermove', (e) => { if (drag) { rotY = drag[2] + (e.clientX - drag[0]) * 0.01; rotX = Math.max(-1.2, Math.min(1.2, drag[3] + (e.clientY - drag[1]) * 0.01)); } });
@@ -86,10 +96,21 @@ function frame(now) {
     if (cur === 'player') { ent.tilt = Math.sin(t) * 0.8; ent.alive = true; ent.inv = 0; ent.charge = (Math.sin(t * 0.7) * 0.5 + 0.5); }
     // 自機と SEED は上下に動いているつもりで傾きを見せる
     const ctx = { vx: Math.cos(t * 0.9) * 6, vy: Math.sin(t * 1.3) * 9, hit: 0 };
+    if (ENEMY[cur] || BOSS[cur]) {
+      // ゲームと同じ減衰・ばね（world.js と同じ係数）
+      fx.hit *= Math.exp(-11 * dt); fx.recoil *= Math.exp(-9 * dt);
+      { const h = Math.min(dt, 1 / 60); for (let t2 = 0; t2 < dt - 1e-6; t2 += h) { fx.kv += (-260 * fx.kx - 22 * fx.kv) * h; fx.kx += fx.kv * h; } }
+      const boss = !!BOSS[cur], dmg = fx.hurt ? 0.8 : 0;
+      const idle = dmg > 0.5 ? (dmg - 0.5) * 0.36 * (0.6 + 0.4 * Math.sin(t * 9)) : 0;
+      ctx.hit = fx.hit; ctx.recoil = fx.recoil; ctx.lookX = -6; ctx.lookY = 0;
+      model.obj.position.x = fx.kx * (boss ? 0.05 : 0.08) + fx.recoil * (boss ? 0.12 : 0.22);
+      const sq = 1 - fx.hit * (boss ? 0.04 : 0.12); model.obj.scale.set(sq, 2 - sq, sq);
+      if (model.flash) model.flash.userData.set(Math.max(fx.hit, idle), dmg);
+    }
     model.anim(ent, t, 1, dt, ctx);
   }
   renderer.render(scene, camera);
 }
 select(location.hash.slice(1) || 'player');
 requestAnimationFrame(frame);
-window.__gallery = { select };
+window.__gallery = { select, fx };

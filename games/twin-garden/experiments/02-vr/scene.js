@@ -315,7 +315,15 @@ export class Renderer3D {
         const hop = Math.abs(Math.sin(t * 3.2 + i * 1.7));
         o.userData.body.position.y = hop * 0.12;
         o.userData.body.scale.set(1 + (0.12 - hop * 0.12), 1 - (0.12 - hop * 0.12), 1 + (0.12 - hop * 0.12));
-        o.rotation.y = Math.sin(t * 0.7 + i) * 0.6;
+        // 近い自機のほうを向き、近づくと目を見開いて「お」の口で震える（2D と同じ驚き）。ふだんはときどきまばたき
+        const da = Math.hypot(a.x - tmp.x, a.y - tmp.y), db = Math.hypot(b.x - tmp.x, b.y - tmp.y);
+        const near = da < db ? a : b, dn = Math.min(da, db), scared = dn < 2.6;
+        const face = Math.atan2(near.x - tmp.x, near.y - tmp.y);
+        o.rotation.y = scared ? face + Math.sin(t * 40 + i) * 0.08 : face * 0.5 + Math.sin(t * 0.7 + i) * 0.4;
+        const blink = !scared && ((t + i * 0.83) % 3.4) < 0.12;
+        for (const e of o.userData.eyes) e.scale.set(0.45 * (scared ? 1.25 : 1), 0.45 * (scared ? 1.35 : blink ? 0.12 : 1), 0.45);
+        o.userData.smile.visible = !scared; o.userData.oh.visible = scared;
+        if (scared) { o.userData.body.position.y = 0.02; o.userData.body.scale.set(1, 1, 1); }
       });
       // 敵
       this.enemies.forEach((o, i) => {

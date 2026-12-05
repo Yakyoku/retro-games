@@ -109,6 +109,12 @@ for (const [vw, vh, tag] of [[1280, 800, '2d']]) {
   await page.evaluate(() => { const r3 = window.__r3, g = window.__app.game, s = r3.s, c = r3.garden.position; const p = g.red; const x = c.x + (p.x - 12) * s, z = c.z + (p.y - 9) * s; r3.camera.position.set(x + 0.05, c.y + 0.06, z + 0.09); r3.camera.lookAt(x, c.y + 0.012, z); r3.__freeze = true; });
   await page.evaluate(() => { const r3 = window.__r3; const orig = r3.fitCamera.bind(r3); r3.fitCamera = () => {}; });
   await page.waitForTimeout(500); await shot(page, 'vr-02-close');
+  // キノコの子の近接（ふだん → 自機が近いときの驚き顔）
+  const mushCam = (near) => page.evaluate((near) => { const r3 = window.__r3, g = window.__app.game, s = r3.s, c = r3.garden.position; const m = g.mush.find((q) => q.alive); for (const p of [g.red, g.blue]) { p.x = p.px = m.x + (near ? 1.2 : 7); p.y = p.py = m.y + (p === g.red ? 1.5 : -1.5); } const x = c.x + (m.x - 12) * s, z = c.z + (m.y - 9) * s; r3.camera.position.set(x + 0.03, c.y + 0.05, z + 0.08); r3.camera.lookAt(x, c.y + 0.01, z); }, near);
+  await page.evaluate(() => { window.__app.pause(); document.querySelectorAll('.menu,.banner').forEach((e) => { e.style.visibility = 'hidden'; }); });
+  await mushCam(false); await page.waitForTimeout(400); await shot(page, 'vr-02b-mush-calm');
+  await mushCam(true); await page.waitForTimeout(400); await shot(page, 'vr-02c-mush-scared');
+  await page.evaluate(() => { document.querySelectorAll('.menu,.banner').forEach((e) => { e.style.visibility = ''; }); window.__app.resume(); });
   if (iw) {
     await page.evaluate(() => window.__app.pause()); await page.waitForTimeout(300);
     await page.click('.mi[data-i="0"]').catch(() => {});

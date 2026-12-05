@@ -158,3 +158,15 @@ test('武器ごとの命中: 全武器に火花と命中音があり、音は FM
   }
   assert.ok(new Set(WEAPON_ORDER.map((w) => HIT_SFX[w][0])).size === 4, '武器ごとに主の音が違う');
 });
+
+test('投げのキーポーズ: 溜めで深く振りかぶり、振り抜きで腕が前へ伸び、途切れずにつながる', async () => {
+  const { throwPose, THROW_KEYS, THROW_T, knightPose } = await import('../shared/anim.js');
+  const at = (t) => throwPose(t);
+  assert.ok(at(0.03)[0] > at(0)[0], '溜めは開始より深く振りかぶる');
+  assert.ok(at(0.07)[0] < at(0.03)[0] - 1, '振り抜きで腕が前へ大きく動く');
+  for (const k of THROW_KEYS) assert.deepEqual(at(k[0]).map((v) => +v.toFixed(6)), k.slice(1).map((v) => +v.toFixed(6)));
+  for (let t = 0; t < THROW_T; t += 0.002) { const a = at(t), b = at(t + 0.002); assert.ok(Math.abs(a[0] - b[0]) < 0.3, `t=${t.toFixed(3)} で飛ぶ`); }
+  const base = { state: 'idle', st: 0, walkPhase: 0, climbPhase: 0, landT: 0, turnT: 0, armor: true, deadT: 0, face: 1, vx: 0, vy: 0 };
+  assert.ok(knightPose({ ...base, throwT: THROW_T - 0.02 }, 0).throwK > 0.2, '振り抜く前は手に武器');
+  assert.equal(knightPose({ ...base, throwT: THROW_T - 0.1 }, 0).throwK, 0, '振り抜いた後は手から消える');
+});

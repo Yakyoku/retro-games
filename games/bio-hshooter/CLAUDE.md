@@ -315,6 +315,9 @@ games/bio-hshooter/
   tools/sfxvoices.mjs（measure(): 4 面を無敵・溜め撃ち＋連射の自動操作で 150 秒ずつ、イベントを FMSynth.playSfx に流して cut / drop を数える。IMPORTANT 17 種）。
   sfx.js の weakOpen の優先度 5→7、fm-core の playSfx の止める相手を「優先度の低い順→古い順」に（以前は古い順だけ）。大事な合図の損失 4→2（ボス登場の bossRoar＋weakOpen の間の chargeStep3/4）。
   テスト tests/sfxvoices.test.js（損失 3 回以下・weakOpen は 0、約 7 秒）
+- 2026-12-05 13:20 自走 29 回目（キャラクター 8 据え置き）: materials.js に fleshAmber（脈 0xff7a1a）・fleshLimeBig（0xc8ff2a）・gEyeAmber・gEyeViolet・gLime。
+  フックジョー = fleshAmber＋gEyeAmber＋鉤の内側 0xff8a2a、ノジュール = fleshViolet＋gEyeViolet、ハッチャー = fleshLimeBig＋gLime、スティルター = 脚 gunmetal・目 1.25 倍・背に gRed の灯 3 つ。
+  色相の測定は scratchpad/hue.mjs（ギャラリーで全モデルを撮る）＋hue.py（V>0.55・S>0.45 の画素の色相の山）。ギャラリーの再生ボタン（gallery.js の fx: hit は exp(−11t)、反動 exp(−9t)、押しは K260・C22 のばね）
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

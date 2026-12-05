@@ -64,10 +64,10 @@ export function createFx(R, A) {
   // エリアコアの撃破: 長い連鎖爆発と大きな輪
   function coreBlast(x, y) {
     explode(x, y, 22, { ground: true, big: true, col: 'pink', shake: 6, flash: 0.6 });
-    for (let i = 0; i < 16; i++) later(0.12 + i * 0.11, () => { const a = rnd() * TAU, d = 6 + rnd() * 26; explode(x + Math.cos(a) * d, y + Math.sin(a) * d, 7 + rnd() * 8, { ground: true, col: i % 3 ? 'orange' : 'pink', lite: i % 4 !== 0 }); if (i % 4 === 0) addShake(3.5); });
+    for (let i = 0; i < 16; i++) later(0.12 + i * 0.11, () => { const a = rnd() * TAU, d = 6 + rnd() * 26; explode(x + Math.cos(a) * d, y + Math.sin(a) * d, 7 + rnd() * 8, { ground: true, col: i % 3 ? 'orange' : 'pink', lite: true }); if (i % 4 === 0) addShake(3.5); });
     for (let i = 0; i < 3; i++) later(i * 0.22, () => ring(x, y, i === 1 ? 'pink' : 'white', 10, 130 + i * 30, 0.9, 0.9, 1));
-    later(1.0, () => { glowPuff(x, y, 'white', 30, 150, 0.5, 1, 1); addFlash(0.5); addShake(5); });
-    light(x, y, 190, 1.8, 'pink', 1);
+    later(1.0, () => { glowPuff(x, y, 'white', 30, 110, 0.45, 1, 1); addFlash(0.5); addShake(5); });
+    light(x, y, 120, 1.4, 'pink', 1); // 地面を照らす光。半径 190 だと盤面のほぼ全体を毎フレーム加算で塗るので 120 に
   }
   function playerDeath(x, y) {
     glowPuff(x, y, 'white', 10, 46, 0.14); glowPuff(x, y, 'cyan', 14, 60, 0.5, 0.9);

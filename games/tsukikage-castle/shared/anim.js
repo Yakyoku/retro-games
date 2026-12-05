@@ -7,11 +7,31 @@ export const STRIDE = 4 * (BONES.thigh + BONES.shin) * Math.sin(RUN_A); // 1 周
 const lerp = (a, b, t) => a + (b - a) * t;
 const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 
+// 投げの見た目の長さ（秒）。core の throwT もこの値で始まる（発射は押した瞬間。絵だけが続く）
+export const THROW_T = 0.22;
+// [経過秒, 前の腕の肩, 前の腕の肘, 後ろの腕の肩, 前傾, 縦の伸び]
+export const THROW_KEYS = [
+  [0.00, 2.6, -1.6, 0.5, 0.16, 0.00],
+  [0.03, 3.0, -2.0, 0.75, 0.22, -0.03], // 溜め: 振りかぶって沈む
+  [0.07, 1.5, -0.02, -0.65, -0.12, 0.04], // 振り抜き: 腕が前へ伸び切り、体が前へ行き過ぎて伸びる
+  [0.12, 1.2, -0.15, -0.4, -0.05, 0.01],  // 余韻: 戻り始め
+  [THROW_T, 0.9, -0.3, -0.2, 0, 0],
+];
+// キーの間は区間ごとの緩急で補間（溜めは加速、振り抜きは減速、余韻はなめらか）
+export function throwPose(t) {
+  const K = THROW_KEYS;
+  let i = 0; while (i < K.length - 2 && t > K[i + 1][0]) i++;
+  const a = K[i], b = K[i + 1], u = Math.min(1, Math.max(0, (t - a[0]) / (b[0] - a[0])));
+  const e = i === 0 ? u * u : i === 1 ? 1 - (1 - u) * (1 - u) * (1 - u) : ease(u);
+  return [1, 2, 3, 4, 5].map((j) => lerp(a[j], b[j], e));
+}
+
 export function knightPose(p, time) {
   const P = { lean: 0, head: 0, bob: 0, hipY: BONES.thigh + BONES.shin + BONES.foot, armF: [0.1, -0.3], armB: [-0.1, -0.3], legF: [0, 0], legB: [0, 0],
     cape: 0.25, crouch: 0, climb: false, back: false, dead: 0, hurt: 0, throwK: 0, plume: 0, squash: 1, mood: 'calm', win: 0 };
   const st = p.state;
-  const throwK = p.throwT > 0 ? ease(p.throwT / 0.14) : 0;
+  const te = p.throwT > 0 ? THROW_T - p.throwT : -1;            // 投げてからの経過秒（-1 は投げていない）
+  const throwK = te >= 0 ? Math.max(0, 1 - te / 0.07) : 0;         // 手に武器が見える間（振り抜くまで）
   P.throwK = throwK;
   if (st === 'run') {
     const ph = (p.walkPhase / STRIDE) * Math.PI * 2;
@@ -55,13 +75,14 @@ export function knightPose(p, time) {
     P.hipY -= 0.1 * dip; P.cape = 0.9 + 0.15 * Math.sin(time * 3); P.bob = 0.01 * Math.sin(time * 4) * w;
   }
   // 表情（素顔のときに見える。兜のときはのぞき穴の光の強さに出る）
-  P.mood = p.winT != null && st !== 'dead' ? 'win' : st === 'hurt' || st === 'dead' ? 'hurt' : !p.armor && p.armorT > 0 ? 'panic' : st === 'jump' || throwK > 0 ? 'effort' : !p.armor ? 'worried' : 'calm';
+  P.mood = p.winT != null && st !== 'dead' ? 'win' : st === 'hurt' || st === 'dead' ? 'hurt' : !p.armor && p.armorT > 0 ? 'panic' : st === 'jump' || te >= 0 ? 'effort' : !p.armor ? 'worried' : 'calm';
   if (p.landT > 0 && st !== 'crouch') { const k = p.landT / 0.12; P.hipY -= 0.08 * k; P.legF[1] += 0.5 * k; P.legB[1] += 0.5 * k; P.squash = 1 - 0.05 * k; }
-  if (throwK > 0 && !P.climb) {
-    // 投げ: 前の腕を後ろから前へ振り抜く（0.14 秒）。発射の瞬間が振り抜きの頂点
-    const k = 1 - throwK;
-    P.armF = [lerp(2.9, 1.35, ease(k * 2)), lerp(-1.9, -0.05, ease(k * 1.6))]; // 大きく振りかぶってから振り抜く
-    P.lean += 0.18 * (1 - k) - 0.06 * k;
+  if (te >= 0 && !P.climb) {
+    // 投げのキーポーズ: 溜め（0.03 秒で深く振りかぶる）→ 振り抜き（0.04 秒で一気に・少し行き過ぎる）→ 余韻（ゆっくり戻る）
+    const k = throwPose(te), w = te < 0.12 ? 1 : ease(1 - (te - 0.12) / (THROW_T - 0.12)); // 余韻の後半は元のポーズへ溶かす
+    P.armF = [lerp(P.armF[0], k[0], w), lerp(P.armF[1], k[1], w)];
+    P.armB = [lerp(P.armB[0], k[2], w), P.armB[1]];
+    P.lean += k[3] * w; P.squash *= 1 + k[4] * w;
   }
   if (p.turnT > 0) P.lean -= 0.15 * (p.turnT / 0.08);
   P.plume = Math.sin(time * 5) * 0.08 + (st === 'run' ? 0.3 : 0) + (st === 'jump' ? -0.3 : 0);

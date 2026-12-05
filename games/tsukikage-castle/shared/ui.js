@@ -191,7 +191,8 @@ export class UI {
     const mn = app.menu, W = rect.w, H = rect.h;
     const items = mn.items;
     const lh = 64 * s, infoH = 46 * s;
-    const hTotal = items.reduce((a, it) => a + (it.info ? infoH : lh), 0) + 110 * s;
+    const ih = (it) => (it.art ? it.h * s : it.info ? infoH : lh);
+    const hTotal = items.reduce((a, it) => a + ih(it), 0) + 110 * s;
     const pw = Math.min(W - 40 * s, 1240 * s);
     const isTitle = app.screen === 'title';
     let y = isTitle ? H * 0.43 : app.screen === 'zukan' ? H - hTotal - 24 * s : Math.max(30 * s, H / 2 - hTotal / 2);
@@ -204,16 +205,17 @@ export class UI {
     void maxH;
     // 選択中の項目が見えるようにずらす
     let off = 0; let acc = 0;
-    for (let i = 0; i < mn.sel; i++) acc += items[i].info ? infoH : lh;
+    for (let i = 0; i < mn.sel; i++) acc += ih(items[i]);
     const visH = ph - (isTitle ? 0 : 110 * s);
     if (acc + lh > visH) off = acc + lh - visH;
     ctx.save(); ctx.beginPath(); ctx.rect(x, y - 6 * s, pw, visH + 6 * s); ctx.clip();
     let yy = y - off;
     items.forEach((it, i) => {
-      const h = it.info ? infoH : lh;
+      const h = ih(it);
       const label = typeof it.label === 'function' ? it.label() : it.label;
       if (yy + h > y - 10 * s && yy < y + visH + 10 * s) {
-        if (it.info) { this.text(ctx, label, x + 40 * s, yy + h / 2, 22 * s, C.dim, 'left', SANS, 500, false); }
+        if (it.art) this.controlsArt(ctx, x, yy, pw, h, s, app);
+        else if (it.info) { this.text(ctx, label, x + 40 * s, yy + h / 2, 22 * s, C.dim, 'left', SANS, 500, false); }
         else {
           const sel = i === mn.sel;
           if (sel) { this.selY = this.selY == null || this.selMenu !== mn ? yy : this.selY + (yy - this.selY) * 0.3; this.selMenu = mn; // 選択の帯は滑って移る
@@ -228,6 +230,66 @@ export class UI {
     ctx.restore();
     const L = app.input.labels();
     this.text(ctx, `選ぶ ↑↓　決定 ${L.ok}　値を変える ←→　戻る ${L.back}`, W / 2, (isTitle ? H - 162 * s - (opt.reserveBottom || 0) : y + visH + 30 * s), 20 * s, C.dim, 'center');
+  }
+  // 操作説明の図: キーボード・コントローラー・タッチの 3 枚。ボタンの絵に役目を添える
+  controlsArt(ctx, x, y, pw, h, s, app) {
+    const n = 3, gap = 18 * s, cw = (pw - 80 * s - gap * (n - 1)) / n, ch = h - 12 * s, now = app.t || 0;
+    const ACT = { move: '#9fe8ff', jump: C.gold, atk: '#ff8a7a', pause: '#c8c0e8', climb: '#a8e8a0' };
+    const key = (kx, ky, kw, kh, label, col, cap) => {
+      ctx.fillStyle = 'rgba(0,0,0,0.45)'; roundRect(ctx, kx, ky + 3 * s, kw, kh, 7 * s); ctx.fill();
+      ctx.fillStyle = '#2a2838'; roundRect(ctx, kx, ky, kw, kh, 7 * s); ctx.fill();
+      ctx.strokeStyle = col || 'rgba(220,210,190,0.6)'; ctx.lineWidth = 2 * s; ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.08)'; roundRect(ctx, kx + 3 * s, ky + 3 * s, kw - 6 * s, kh * 0.45, 5 * s); ctx.fill();
+      this.text(ctx, label, kx + kw / 2, ky + kh / 2, Math.min(kh * 0.5, 20 * s), '#f4eee0', 'center', SANS, 700);
+      if (cap) this.text(ctx, cap, kx + kw / 2, ky + kh + 16 * s, 17 * s, col, 'center', SANS, 700);
+    };
+    const btn = (bx, by, r, label, col, cap, capDy = 1) => {
+      ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.arc(bx, by + 3 * s, r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = col ? col : '#3a3848'; ctx.globalAlpha = col ? 0.9 : 1; ctx.beginPath(); ctx.arc(bx, by, r, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+      ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1.5 * s; ctx.stroke();
+      if (label) this.text(ctx, label, bx, by + 1, r * 0.95, col ? '#1a1420' : '#e8e0d0', 'center', SANS, 800);
+      if (cap) this.text(ctx, cap, bx, by + capDy * (r + 15 * s), 16 * s, col || C.dim, 'center', SANS, 700);
+    };
+    ['キーボード', 'コントローラー', 'タッチ'].forEach((title, i) => {
+      const cx0 = x + 40 * s + i * (cw + gap), cy0 = y + 6 * s, mx = cx0 + cw / 2;
+      ctx.fillStyle = 'rgba(255,255,255,0.04)'; roundRect(ctx, cx0, cy0, cw, ch, 14 * s); ctx.fill(); ctx.strokeStyle = 'rgba(243,200,106,0.35)'; ctx.lineWidth = 1.5 * s; ctx.stroke();
+      this.text(ctx, title, mx, cy0 + 24 * s, 22 * s, C.gold, 'center', FONT, 700);
+      const top = cy0 + 50 * s, k = Math.min(cw / 360, (ch - 70 * s) / 190); // 図の倍率（cw・ch は既に画面の倍率込み）
+      if (i === 0) {
+        const u = 40 * k, ax = mx - 150 * k, ay = top + 20 * k;
+        key(ax + u * 1.1, ay, u, u, '↑', ACT.climb); key(ax, ay + u * 1.1, u, u, '←', ACT.move); key(ax + u * 1.1, ay + u * 1.1, u, u, '↓', ACT.climb); key(ax + u * 2.2, ay + u * 1.1, u, u, '→', ACT.move);
+        this.text(ctx, '移動', ax + u * 1.6, ay + u * 2.55, 17 * s, ACT.move, 'center', SANS, 700); this.text(ctx, '↑↓ はしご・↓ しゃがむ', ax + u * 1.6, ay + u * 3.1, 14 * s, ACT.climb, 'center', SANS, 600);
+        key(mx + 30 * k, ay + u * 1.1, u, u, 'Z', ACT.atk, '攻撃'); key(mx + 30 * k + u * 1.2, ay + u * 1.1, u * 2.2, u, 'Space', ACT.jump, 'ジャンプ');
+        key(mx + 30 * k, ay - u * 0.1, u * 1.2, u * 0.8, 'Esc', ACT.pause); this.text(ctx, 'ポーズ', mx + 30 * k + u * 1.4, ay + u * 0.3, 15 * s, ACT.pause, 'left', SANS, 700);
+        this.text(ctx, 'A D / W S・X・J でも同じ', mx, cy0 + ch - 16 * s, 14 * s, C.dim, 'center', SANS, 500);
+      } else if (i === 1) {
+        const gw = 300 * k, gh = 140 * k, gx = mx - gw / 2, gy = top + 10 * k;
+        ctx.fillStyle = '#26243a'; ctx.strokeStyle = 'rgba(220,210,190,0.55)'; ctx.lineWidth = 2 * s;
+        ctx.beginPath(); ctx.moveTo(gx + gw * 0.2, gy); ctx.lineTo(gx + gw * 0.8, gy); ctx.quadraticCurveTo(gx + gw, gy, gx + gw * 0.98, gy + gh * 0.55); ctx.quadraticCurveTo(gx + gw * 0.97, gy + gh * 1.05, gx + gw * 0.8, gy + gh); ctx.quadraticCurveTo(gx + gw * 0.68, gy + gh * 0.95, gx + gw * 0.62, gy + gh * 0.72); ctx.lineTo(gx + gw * 0.38, gy + gh * 0.72); ctx.quadraticCurveTo(gx + gw * 0.32, gy + gh * 0.95, gx + gw * 0.2, gy + gh); ctx.quadraticCurveTo(gx + gw * 0.03, gy + gh * 1.05, gx + gw * 0.02, gy + gh * 0.55); ctx.quadraticCurveTo(gx, gy, gx + gw * 0.2, gy); ctx.fill(); ctx.stroke();
+        // 十字キー
+        const dx = gx + gw * 0.24, dy = gy + gh * 0.38, d = 13 * k; ctx.fillStyle = ACT.move; ctx.globalAlpha = 0.9; ctx.fillRect(dx - d * 1.5, dy - d * 0.5, d * 3, d); ctx.fillRect(dx - d * 0.5, dy - d * 1.5, d, d * 3); ctx.globalAlpha = 1;
+        this.text(ctx, '移動', dx, gy + gh * 0.72, 16 * s, ACT.move, 'center', SANS, 700);
+        // 右の 4 ボタン（下＝ジャンプ、左＝攻撃）
+        const bx = gx + gw * 0.76, by = gy + gh * 0.38, r = 12 * k, o = 22 * k;
+        btn(bx, by - o, r, '', null); btn(bx + o, by, r, '', null);
+        btn(bx, by + o, r, 'A', C.gold); btn(bx - o, by, r, 'X', ACT.atk);
+        this.text(ctx, 'ジャンプ', bx + 34 * k, by + o + 2 * k, 15 * s, C.gold, 'left', SANS, 700); this.text(ctx, '攻撃', bx - o - r - 6 * k, by + 1, 15 * s, ACT.atk, 'right', SANS, 700);
+        ctx.fillStyle = ACT.pause; roundRect(ctx, gx + gw * 0.55, gy + gh * 0.2, 22 * k, 9 * k, 4 * k); ctx.fill(); this.text(ctx, 'Start ポーズ', gx + gw * 0.5, gy - 12 * k, 14 * s, ACT.pause, 'center', SANS, 700);
+        this.text(ctx, '左スティックでも移動・×/□ の配置も同じ位置', mx, cy0 + ch - 16 * s, 14 * s, C.dim, 'center', SANS, 500);
+      } else {
+        const tw = 300 * k, th = 150 * k, tx = mx - tw / 2, ty = top + 4 * k;
+        ctx.fillStyle = '#141420'; ctx.strokeStyle = 'rgba(220,210,190,0.55)'; ctx.lineWidth = 3 * s; roundRect(ctx, tx, ty, tw, th, 16 * k); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = 'rgba(120,140,220,0.12)'; roundRect(ctx, tx + 8 * k, ty + 8 * k, tw - 16 * k, th - 16 * k, 10 * k); ctx.fill();
+        const pulse = 0.5 + 0.5 * Math.sin(now * 4);
+        ctx.strokeStyle = ACT.move; ctx.lineWidth = 2 * s; ctx.beginPath(); ctx.arc(tx + tw * 0.2, ty + th * 0.66, 30 * k, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = ACT.move; ctx.globalAlpha = 0.6 + 0.3 * pulse; ctx.beginPath(); ctx.arc(tx + tw * 0.2 + 12 * k * Math.sin(now * 2), ty + th * 0.66, 12 * k, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+        this.text(ctx, '移動', tx + tw * 0.2, ty + th * 0.25, 16 * s, ACT.move, 'center', SANS, 700);
+        btn(tx + tw * 0.68, ty + th * 0.7, 17 * k, '投', ACT.atk); btn(tx + tw * 0.86, ty + th * 0.55, 17 * k, '跳', C.gold);
+        this.text(ctx, '攻撃', tx + tw * 0.68, ty + th * 0.7 - 28 * k, 15 * s, ACT.atk, 'center', SANS, 700); this.text(ctx, 'ジャンプ', tx + tw * 0.86, ty + th * 0.55 + 30 * k, 15 * s, C.gold, 'center', SANS, 700);
+        btn(tx + tw - 20 * k, ty + 20 * k, 10 * k, 'II', ACT.pause);
+        this.text(ctx, '左右の指で同時に押せる', mx, cy0 + ch - 16 * s, 14 * s, C.dim, 'center', SANS, 500);
+      }
+    });
   }
   // ステージの地図の帯: 6 面の道のり（済んだ面・今の面）と、今の面の地形の影絵（始点・中間地点・溶岩・水・ボスの間）
   stageMap(ctx, g, W, H, s, a) {

@@ -6,7 +6,7 @@ export const T = { EMPTY: 0, SOLID: 1, PLAT: 2, LADDER: 3, LAVA: 4, WATER: 5 };
 class Builder {
   constructor(id, name, W, H, theme) {
     this.def = { id, name, W, H, theme, tiles: new Uint8Array(W * H), deco: [], enemies: [], spawners: [], items: [], movers: [], jets: [], tides: [], ambushes: [],
-      checkpoints: [], boss: null, music: id, start: { x: 2.5, y: 0 } };
+      checkpoints: [], secrets: [], boss: null, music: id, start: { x: 2.5, y: 0 } };
   }
   set(x, y, v) { const d = this.def; if (x >= 0 && y >= 0 && x < d.W && y < d.H) d.tiles[y * d.W + x] = v; }
   get(x, y) { const d = this.def; return x < 0 || y < 0 || x >= d.W || y >= d.H ? 0 : d.tiles[y * d.W + x]; }
@@ -26,6 +26,13 @@ class Builder {
   lava(x0, x1, surf) { this.pit(x0, x1); this.def.deco.pop(); this.fill(x0, 0, x1, surf, T.LAVA); this.def.deco.push({ type: 'lava', x: x0, y: surf, w: x1 - x0 }); return this; }
   hole(x0, x1, surf) { this.clear(x0, 0, x1, surf); this.def.deco.push({ type: 'pit', x: x0, y: 0, w: x1 - x0 }); return this; }
   grave(x, surf, h = 1) { this.fill(x, surf, x + 1, surf + h); this.deco.push({ type: 'grave', x, y: surf, h, v: (x * 7) % 3 }); return this; }
+  // 隠し部屋: 部屋の中（x0〜x1、面 y から高さ 2）と、ひびの入った壁の列 wallX を固い岩にしておく。
+  // 武器を 3 回当てると壁と部屋の中が崩れて空き、宝が出る（core の hitSecret）。周りの岩（天井・床・奥の壁）は呼ぶ側で用意する
+  secret(x0, x1, y, wallX, reward = { kind: 'treasure' }) {
+    this.fill(Math.min(x0, wallX), y, Math.max(x1, wallX + 1), y + 2, T.SOLID);
+    this.def.secrets.push({ x0, x1, y, wallX, hp: 3, reward });
+    return this;
+  }
   get deco() { return this.def.deco; }
   d(type, x, y, extra = {}) { this.def.deco.push({ type, x, y, ...extra }); return this; }
   e(type, x, y, extra = {}) { this.def.enemies.push({ type, x, y, ...extra }); return this; }
@@ -73,6 +80,7 @@ function stage1() {
   b.item('weapon', 63, 4, { weapon: 'dagger' }); b.grave(66, 4); b.e('skeleton', 70, 4);
   // 地下納骨堂の屋根（はしごで登って越える）
   b.ladder(73, 4, 8); b.fill(74, 4, 79, 8); b.d('crypt', 74, 4, { w: 5, h: 4 });
+  b.secret(75, 78, 4, 78); // 納骨堂の右の壁にひび → 中に隠し部屋
   b.e('imp', 80, 11);
   b.cp(60, 4, true);
   b.ground(82, 100, 3);
@@ -115,6 +123,7 @@ function stage2() {
   b.e('imp', 30, 18);
   // 地下へ降りる
   b.clear(33, 3, 34, 12); b.ladder(33, 3, 12);
+  b.secret(29, 32, 3, 32); // はしごを降りた左の壁にひび → 地下の隠し部屋
   b.fill(35, 12, 38, 15); b.d('rubble', 35, 12, { w: 3, h: 3 });
   b.cp(36, 3);
   b.e('skeleton', 46, 3);
@@ -151,6 +160,7 @@ function stage2() {
 function stage3() {
   const b = new Builder(3, '洞窟と水路', 236, 22, 'cave');
   b.ground(0, 236, 4); b.fill(0, 4, 1, 22); b.fill(0, 19, 236, 22);
+  b.fill(1, 6, 2, 7); b.secret(0, 1, 4, 1); // 出発地点の後ろの岩にひび → 洞窟の隠し部屋（岩の割れ目の奥）
   b.d('stalactites', 0, 19, { w: 236 });
   b.e('imp', 14, 11);
   b.pit(20, 34, true); b.mover(20.5, 4, 3, 10, 0, 6.0);
@@ -214,6 +224,7 @@ function stage4() {
     const [d0, d1] = span(side, 18, 23); b.plat(d0, d1, prev + 4, 'beam');
     prev = y;
   }
+  b.fill(25, 44, 26, 45); b.secret(26, 28, 42, 25); // 5 階の右の壁にひび → 塔の壁の中の隠し部屋
   b.e('skeleton', 20, 2); b.e('imp', 12, 9);
   b.e('caster', 20, 12); b.e('imp', 8, 20);
   b.e('turret', 2.6, 22, { dir: 1 }); b.e('hopper', 15, 22);
@@ -245,7 +256,8 @@ function stage5() {
   b.ground(58, 70, 5); b.jet(62, 5, 4, 2.6, 0.6); b.jet(66, 5, 4, 2.6, 1.9);
   b.item('weapon', 60, 5, { weapon: 'torch' });
   b.cp(59, 5, true);
-  b.ladder(70, 5, 10); b.fill(71, 0, 90, 10); b.e('skeleton', 82, 10); b.e('imp', 86, 15);
+  b.ladder(70, 5, 10); b.fill(71, 0, 90, 10); b.secret(72, 75, 5, 71); // はしごの右の城壁にひび → 隠し部屋
+  b.e('skeleton', 82, 10); b.e('imp', 86, 15);
   b.item('treasure', 88, 10);
   b.lava(90, 94, 2); b.ground(94, 120, 4);
   b.cp(97, 4);
@@ -269,6 +281,7 @@ function stage5() {
 function stage6() {
   const b = new Builder(6, '魔城中枢', 252, 28, 'citadel');
   b.ground(0, 252, 4); b.fill(0, 4, 1, 28);
+  b.fill(1, 6, 2, 7); b.secret(0, 1, 4, 1); // 出発地点の後ろの柱にひび → 魔城の隠し部屋（振り返ると見つかる）
   b.d('pillars', 0, 4, { w: 252 });
   b.spawner(6, 28, { cap: 5 });
   b.e('skeleton', 22, 4); b.pit(28, 30);

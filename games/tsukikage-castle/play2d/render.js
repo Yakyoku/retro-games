@@ -337,7 +337,9 @@ export class Renderer2D {
     // 背景側の飾り（地下墓所の壁・塔の柱など）
     for (const d of def.deco) if (d.x + (d.w || 3) > v.x0 - 3 && d.x < v.x1 + 3) this.decoBack(ctx, d, g);
     backExtras(this, ctx, g);
+    for (const sc of g.secrets || []) if (sc.open) this.secretRoom(ctx, sc); // 開いた隠し部屋の奥（暗い石壁と小さな燭台の灯り）
     this.drawTiles(ctx, g);
+    for (const sc of g.secrets || []) if (!sc.open) this.secretCrack(ctx, sc, time); // 隠し部屋の壁のひび（当てるほど増える）
     this.drawLiquids(ctx, g);
     for (const d of def.deco) if (d.x + (d.w || 3) > v.x0 - 3 && d.x < v.x1 + 3) this.decoFront(ctx, d, g);
     // 移動床
@@ -413,9 +415,32 @@ export class Renderer2D {
     if (g.mode === 'clear' && g.tally && g.tally.doneT && g.tally.phase > g.tally.doneT + 1.6) { ctx.fillStyle = `rgba(0,0,0,${Math.min(1, (g.tally.phase - g.tally.doneT - 1.6) / 0.6)})`; ctx.fillRect(F.x, F.y, F.w, F.h); }
   }
   // ---------------------------------------------------------------- 地形（6×6 タイルの区画ごとに「描いた地面」を焼いて使い回す）
+  secretRoom(ctx, sc) {
+    const lo = Math.min(sc.x0, sc.wallX), hi = Math.max(sc.x1, sc.wallX + 1), w = hi - lo;
+    this.at(ctx, lo, sc.y);
+    ctx.fillStyle = '#120c1c'; ctx.fillRect(0, 0, w, 2);
+    ctx.fillStyle = 'rgba(70,58,96,0.5)'; for (let r = 0; r < 4; r++) for (let k = 0; k < w * 2; k++) ctx.fillRect(k * 0.5 + (r % 2) * 0.25, r * 0.5 + 0.47, 0.46, 0.03); // 奥の石積みの目地
+    const cx = (sc.x0 + sc.x1) / 2 - lo, gr = ctx.createRadialGradient(cx, 1.3, 0, cx, 1.3, 1.4); gr.addColorStop(0, 'rgba(255,190,110,0.35)'); gr.addColorStop(1, 'rgba(255,190,110,0)');
+    ctx.fillStyle = gr; ctx.fillRect(0, 0, w, 2);
+    ctx.fillStyle = '#d8c8a0'; ctx.fillRect(cx - 0.04, 1.55, 0.08, 0.16); ctx.fillStyle = '#ffd27a'; ctx.fillRect(cx - 0.025, 1.71, 0.05, 0.07); // 燭台
+  }
+  secretCrack(ctx, sc, time) {
+    // 最初から細いひび（よく見ると分かる）。当てるたびに枝が増え、最後の 1 回の前は縁から小石がこぼれる
+    const dmg = 3 - sc.hp, x = sc.wallX;
+    this.at(ctx, x, sc.y);
+    const lines = [[[0.55, 2], [0.42, 1.55], [0.6, 1.1], [0.38, 0.6], [0.52, 0]], [[0.42, 1.55], [0.12, 1.4]], [[0.6, 1.1], [0.9, 0.95]], [[0.38, 0.6], [0.1, 0.45]], [[0.52, 0.3], [0.85, 0.2]]];
+    const n = 1 + dmg * 2;
+    for (const [col, lw, off] of [['rgba(6,4,10,0.85)', 0.07, 0], ['rgba(200,210,235,0.22)', 0.03, 0.05]]) {
+      ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath();
+      for (const L of lines.slice(0, n)) { ctx.moveTo(L[0][0] + off, L[0][1] - off); for (const q of L.slice(1)) ctx.lineTo(q[0] + off, q[1] - off); }
+      ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(165,159,176,0.8)'; for (const [px, py] of [[1.1, 0.04], [1.25, 0.03], [-0.15, 0.03]]) ctx.fillRect(px, py, 0.07, 0.05); // 足元の小石（手がかり）
+    if (dmg >= 2 && Math.floor(time * 3) % 2 === 0) { ctx.fillStyle = 'rgba(200,190,170,0.8)'; ctx.fillRect(0.5, 1.9 - ((time * 2) % 1) * 1.8, 0.05, 0.05); }
+  }
   drawTiles(ctx, g) {
     const v = this.view, C = 6, def = g.def;
-    if (this.chunkTiles !== g.tiles || this.chunkT !== v.T || this.chunkLock !== g.lockCam) { this.chunks = new Map(); this.chunkTiles = g.tiles; this.chunkT = v.T; this.chunkLock = g.lockCam; }
+    if (this.chunkTiles !== g.tiles || this.chunkT !== v.T || this.chunkLock !== g.lockCam || this.chunkVer !== (g.tilesVer || 0)) { this.chunks = new Map(); this.chunkTiles = g.tiles; this.chunkT = v.T; this.chunkLock = g.lockCam; this.chunkVer = g.tilesVer || 0; }
     const cx0 = Math.floor(Math.max(0, v.x0) / C), cx1 = Math.floor(Math.min(def.W - 1, v.x1) / C), cy0 = Math.floor(Math.max(0, v.y0) / C), cy1 = Math.floor(Math.min(def.H - 1, v.y1) / C);
     const m = 0.5;
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -1037,6 +1062,8 @@ export class Renderer2D {
       else if (e.type === 'crumble') this.burst(e.x, e.y - 0.2, 16, ['#a59fb0', '#6c6678', '#d8d0c0'], 4, 'dirt');
       else if (e.type === 'crumbleShake') this.burst(e.x, e.y - 0.4, 5, ['#a59fb0', '#d8d0c0'], 2, 'dirt');
       else if (e.type === 'splash') this.burst(e.x, e.y, 14, ['#cfefff', '#7ac8ff'], 6, 'drop');
+      else if (e.type === 'wallHit') { this.burst(e.x, e.y, 6, ['#a59fb0', '#6c6678', '#d8d0c0'], 3, 'dirt'); this.shake = Math.max(this.shake, 0.06); }
+      else if (e.type === 'secretOpen') { for (let x = e.x0; x < e.x1; x++) this.burst(x + 0.5, e.y0 + 1, 8, ['#a59fb0', '#6c6678', '#d8d0c0'], 4, 'dirt'); this.shake = Math.max(this.shake, 0.25); }
       else if (e.type === 'graze') { const n0 = this.parts.length; this.burst(e.x, e.y + 0.1, 6, ['#ffffff', '#ffe9a0', '#9fd0ff'], 6, 'streak'); for (let j = n0; j < this.parts.length; j++) { this.parts[j].s *= 0.8; this.parts[j].life *= 0.7; } if (this.parts.length < 400) this.parts.push({ kind: 'flash', x: e.x, y: e.y + 0.1, vx: 0, vy: 0, t: 0, life: 0.09, s: 0.45, c: '#fff4c0', rot: 0.3, vr: 0 }); }
       else if (e.type === 'clink') this.burst(e.x, e.y, 5, ['#ffffff', '#ffe9a0'], 4, 'spark');
       else if (e.type === 'guard') { this.burst(e.x, e.y, 9, ['#ffffff', '#bcd4ff', '#ffe9a0'], 7, 'streak'); if (this.parts.length < 400) this.parts.push({ kind: 'flash', x: e.x, y: e.y, vx: 0, vy: 0, t: 0, life: 0.12, s: 0.8, c: '#cfe0ff', rot: 0.4, vr: 0 }); }

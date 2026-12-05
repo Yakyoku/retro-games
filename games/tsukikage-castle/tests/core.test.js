@@ -501,3 +501,20 @@ test('かすめた弾: 当たらずに近くを通ると graze が 1 回だけ�
   ev.length = 0; fly(2.5);
   assert.equal(ev.filter((e) => e.type === 'graze').length, 0, '遠い弾ではかすめない');
 });
+
+test('隠し部屋: 各ステージに 1 つ。ひびの壁に 3 回当てると崩れて宝が出て、部屋に入って取れる', () => {
+  for (let i = 0; i < 6; i++) {
+    const g = createGame({ stage: i, god: true, noEnemies: true }); toPlay(g); g.time = 999;
+    assert.equal(g.secrets.length, 1, `ステージ ${i + 1} に隠し部屋`);
+    const sc = g.secrets[0], fromLeft = sc.wallX < sc.x0, p = g.player;
+    Object.assign(p, { x: fromLeft ? sc.wallX - 1.2 : sc.wallX + 1.8, y: sc.y, vx: 0, vy: 0, face: fromLeft ? 1 : -1, climb: false, ground: true });
+    const ev = [];
+    for (let k = 0; k < 240 && !sc.open; k++) { step(g, { attack: k % 20 < 2 }); ev.push(...g.events); }
+    assert.ok(sc.open, `ステージ ${i + 1} の壁が崩れる`);
+    assert.equal(ev.filter((e) => e.type === 'wallHit').length, 3, `ステージ ${i + 1} は 3 回で崩れる`);
+    assert.ok(ev.some((e) => e.type === 'secretOpen'));
+    const t0 = g.stats.treasures;
+    for (let k = 0; k < 240 && g.stats.treasures === t0; k++) step(g, { [fromLeft ? 'right' : 'left']: true, jump: k % 40 < 12 }); // 段差は跳んで越える
+    assert.equal(g.stats.treasures, t0 + 1, `ステージ ${i + 1} の隠し部屋の宝を取れる`);
+  }
+});

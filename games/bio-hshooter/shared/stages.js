@@ -188,7 +188,7 @@ const s4 = {
     shard(186, 11.5, 1.4, 8), shard(196, -2, 1.4, 7.5), shard(206, 11, 1.4, 8),
   ],
   spawns: [
-    sp(32, 'drifter', { y: 12, n: 6, minD: 8 }), /* 自走 71: 入ってすぐ 4〜6u から速い狙い弾でミスの山（scroll 0〜30 で 30 回中 54 回）→ 8u 以内では撃たない */ sp(36, 'drifter', { y: 6, n: 6, ph: 3, quiet: true }), // 自走 44: 弾を速くした（bspd）ら入ってすぐの 12 体の狙い撃ちに山が集中 → 2 群目は撃たない
+    sp(32, 'drifter', { y: 12, n: 6, minD: 11 }), /* 自走 104: 弾が速くなった（bspd 1.12）ので 8→11u。自走 71: 入ってすぐ 4〜6u から速い狙い弾でミスの山（scroll 0〜30 で 30 回中 54 回）→ 8u 以内では撃たない */ sp(36, 'drifter', { y: 6, n: 6, ph: 3, quiet: true }), // 自走 44: 弾を速くした（bspd）ら入ってすぐの 12 体の狙い撃ちに山が集中 → 2 群目は撃たない
     sp(42, 'lantern', { y: 9, drop: 'P' }),
     sp(46, 'bulwark', { y: 11, stopX: 25 }), sp(50, 'nodule', { on: 'floor' }), sp(54, 'nodule', { on: 'floor' }),
     sp(58, 'thistle', { y: 6 }), sp(60, 'thistle', { y: 13 }), sp(63, 'thistle', { y: 9.5 }),
@@ -209,6 +209,7 @@ const s4 = {
     sp(152, 'skimmer', { top: true, n: 3, gap: 18 }),
     sp(212, 'skimmer', { top: false, n: 3, gap: 18 }), sp(222, 'hookjaw', { fromLeft: true, n: 2, gap: 26 }), /* 自走 72: 最終面の後半（scroll 180〜240）はミスがほぼ 0 → 下からの急降下と背後からの鉤で締める（弾は増やさない） */
     sp(132, 'bulwark', { y: 9, stopX: 26 }), sp(144, 'thistle', { y: 9, fuse: 190 }), // 自走 100: スティルターの背後撃ちをやめて最終面が易しくなった分、前から来る圧を中盤へ
+    sp(150, 'drifter', { y: 5, n: 6, amp: 2 }), sp(186, 'drifter', { y: 13, n: 6, amp: 2 }), sp(204, 'drifter', { y: 9, n: 6, amp: 3 }), // 自走 104: 後半（scroll 120〜240）はミスがほぼ 0 で手薄 → 群れを 3 つ
     sp(162, 'lantern', { y: 9, drop: 'M' }),
     sp(168, 'bulwark', { y: 6, stopX: 24 }), sp(170, 'bulwark', { y: 12, stopX: 26 }),
     sp(178, 'coilworm', { y: 9 }),

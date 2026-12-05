@@ -286,6 +286,8 @@ export function createTerrain(scrollG, clip, lights, decorMat, jobs, getOpts) {
     if (!cliffMat.map) { cliffMat.map = cl.map; cliffMat.normalMap = cl.normalMap; cliffMat.normalScale.set(1.4, 1.4); cliffMat.needsUpdate = true; }
     let t = null;
     if (themeName !== theme) { t = yield* bakeTheme(theme); if (my !== gen) { t.map.dispose(); t.normalMap.dispose(); t.mask.dispose(); return; } }
+    /* 新しい地表の絵 3 枚は、材質に付ける前に 1 フレームに 1 枚ずつ GPU へ送る（3 枚まとめて送ると、エリアの切り替えで 1 フレームだけ長くなる） */
+    if (t && api.initTexture) for (const tx of [t.map, t.normalMap, t.mask]) { api.initTexture(tx); yield; if (my !== gen) { t.map.dispose(); t.normalMap.dispose(); t.mask.dispose(); return; } }
     const old = cur; cur = st; disposeArea(old); if (t) { applyTheme(t, theme); themeName = theme; }
     yield;
     const order = def.islands.map((isl, i) => i).sort((a, b) => Math.abs(def.islands[a].wy0 - st.near) - Math.abs(def.islands[b].wy0 - st.near)); // 近い島から
@@ -298,7 +300,7 @@ export function createTerrain(scrollG, clip, lights, decorMat, jobs, getOpts) {
   }
 
   const api = {
-    uScroll, topMat, cliffMat, warmG, onFirstTheme: null,
+    uScroll, topMat, cliffMat, warmG, onFirstTheme: null, initTexture: null,
     // エリアの地形を作り始める（前のエリアは、新しいテクスチャができた時点で入れ替える）
     request(def, areaIdx, near = 0) {
       gen++; jobs.clear('terrain');

@@ -5,6 +5,8 @@ import { hash1 } from '../shared/rng.js';
 import { TAU, lerp, rgba, mix, lum, canvas, tint, pfbm1, glowSprite } from './bgUtil2d.js';
 
 const TW = 8;
+// 発光の絵も地形の絵と同じ細かさで焼く（以前は半分）。画面と同じ細かさなら補間なしで塗れて速く、拡大のにじみも無くなる
+const EMIS_K = 1;
 function mkTile(B, paint, k = 1) {
   const T = Math.min(1024, Math.max(128, Math.round(TW * B.S * k)));
   const cv = canvas(T, T), c = cv.getContext('2d');
@@ -79,7 +81,7 @@ const MATS = {
         const bx = pts[8], by = pts[9];
         glowStroke(c, (cc) => { cc.beginPath(); cc.moveTo(bx, by); cc.lineTo(bx + 0.4, by - 0.5); cc.lineTo(bx + 0.3, by - 0.95); }, p.glow, 0.03, '#ffe9a8');
       }
-    }), 0.5);
+    }), EMIS_K);
     const decor = [
       spr(B, 1.5, 0.95, 0.12, (c, w, h, s) => {      // 埋まった岩
         const pts = []; for (let k = 0; k < 9; k++) { const a = k / 9 * TAU, rr = 0.8 + H(k, 71) * 0.25; pts.push(w / 2 + Math.cos(a) * w * 0.46 * rr, h * 0.5 + Math.sin(a) * h * 0.47 * rr); }
@@ -136,7 +138,7 @@ const MATS = {
       if (H(i, 13) < 0.86 || w < 1.0) return;
       const cx = x + w / 2, cy = y + CH / 2, s = 0.2, P3 = (k) => [cx + ((k % 3) - 1) * s, cy + (((k / 3) | 0) - 1) * s];
       glowStroke(c, (cc) => { cc.beginPath(); let k = (H(i, 14) * 9) | 0; cc.moveTo(...P3(k)); for (let j = 0; j < 4; j++) { k = (k + 1 + ((H(i * 3 + j, 15) * 7) | 0)) % 9; cc.lineTo(...P3(k)); } }, p.glow, 0.03, '#e8fbff');
-    })), 0.5);
+    })), EMIS_K);
     const decor = [
       spr(B, 1.3, 0.95, 0, (c, w, h) => {            // 紋様の石板
         c.fillStyle = rgba('#000000', 0.45); c.fillRect(0.05, 0.05, w - 0.1, h - 0.1);
@@ -186,7 +188,7 @@ const MATS = {
     const emis = mkTile(B, (c) => {
       glowStroke(c, (cc) => { cc.beginPath(); cc.moveTo(0, 2.63); cc.lineTo(TW, 2.63); cc.moveTo(0, 3.37); cc.lineTo(TW, 3.37); }, p.glow, 0.02, '#fff6d8');
       wrap(c, () => { for (let i = 0; i < 4; i++) { const x = 1 + i * 2 + H(i, 3) * 0.6, y = i % 2 ? 6.9 : 1.3; glowStroke(c, (cc) => { cc.beginPath(); cc.ellipse(x, y, 0.3, 0.14, 0, 0, TAU); cc.moveTo(x + 0.07, y); cc.arc(x, y, 0.07, 0, TAU); cc.moveTo(x, y - 0.14); cc.lineTo(x, y - 0.4); }, p.glow, 0.022, '#fff6d8'); } });
-    }, 0.5);
+    }, EMIS_K);
     const decor = [
       spr(B, 1.4, 1.0, 0, (c, w, h) => {             // 目の浮き彫り
         c.fillStyle = 'rgba(0,0,0,0.4)'; c.fillRect(0.04, 0.04, w - 0.08, h - 0.08);
@@ -231,7 +233,7 @@ const MATS = {
     });
     const emis = mkTile(B, (c) => wrap(c, () => {
       for (let i = 0; i < 9; i++) { const x = ((i * 3 + 1) % 8) + 0.9, y = ((i * 5 + 2) % 5) * PH + 1.25; glowStroke(c, (cc) => { cc.beginPath(); cc.moveTo(x, y); cc.lineTo(x + (i % 3 ? 0.14 : 0.5), y); }, p.glow, 0.035, '#fff0c0'); }
-    }), 0.5);
+    }), EMIS_K);
     const decor = [
       spr(B, 2.0, 0.62, 0.1, (c, w, h, s) => {       // 表面を這う配管
         const y = s - 0.22, r = 0.17;
@@ -291,7 +293,7 @@ const MATS = {
         glowStroke(c, (cc) => { cc.beginPath(); cc.moveTo(pts[0], pts[1]); for (let k = 2; k < pts.length; k += 2) cc.lineTo(pts[k], pts[k + 1]); }, p.glow, 0.022, '#fff0c8');
         const g = c.createRadialGradient(pts[0], pts[1], 0, pts[0], pts[1], 0.3); g.addColorStop(0, rgba('#fff0c8', 0.9)); g.addColorStop(0.3, rgba(p.glow, 0.7)); g.addColorStop(1, rgba(p.glow, 0)); c.fillStyle = g; c.fillRect(pts[0] - 0.3, pts[1] - 0.3, 0.6, 0.6);
       }
-    }), 0.5);
+    }), EMIS_K);
     const decor = [
       spr(B, 1.4, 0.7, 0.14, (c, w, h, s) => {       // ポリープのこぶ
         for (let k = 0; k < 6; k++) { const x = 0.2 + k * 0.2, r = 0.13 + H(k, 41) * 0.1, y = s - r * 0.55 + H(k, 42) * 0.04;
@@ -338,7 +340,7 @@ const MATS = {
     const emis = mkTile(B, (c) => wrap(c, () => cells.forEach(([x, y, r], i) => {
       if (H(i, 13) < 0.6) return;
       const g = c.createRadialGradient(x, y, 0, x, y, r * 0.7); g.addColorStop(0, rgba(p.glow, 0.75)); g.addColorStop(0.4, rgba(p.glow, 0.25)); g.addColorStop(1, rgba(p.glow, 0)); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2);
-    })), 0.5);
+    })), EMIS_K);
     const decor = [
       spr(B, 1.2, 0.8, 0.2, (c, w, h, s) => {        // 繊毛
         for (let k = 0; k < 15; k++) { const x = 0.12 + k * 0.07, len = 0.22 + H(k, 21) * 0.2; c.strokeStyle = rgba(k % 2 ? p.edge : p.ground[1], 0.7); c.lineWidth = 0.022; c.beginPath(); c.moveTo(x, s - 0.25); c.quadraticCurveTo(x + 0.06, s, x + (H(k, 22) - 0.3) * 0.2, Math.min(h - 0.01, s - 0.22 + len + 0.2)); c.stroke(); }
@@ -390,7 +392,7 @@ const MATS = {
       const k = H(i, 9);
       if (k > 0.55) glowStroke(c, (cc) => { cc.beginPath(); cc.moveTo(x + 0.5, y + 0.4); cc.lineTo(x + w - 0.5, y + 0.4); }, p.glow, 0.022, '#e8f8ff');
       else if (k < 0.3) for (let s = 0; s < 3; s++) glowStroke(c, (cc) => { cc.beginPath(); cc.moveTo(x + 0.45 + s * 0.16, y + h - 0.45); cc.lineTo(x + 0.5 + s * 0.16, y + h - 0.45); }, s === 1 ? '#ffb040' : p.glow, 0.03, '#ffffff');
-    }), 0.5);
+    }), EMIS_K);
     const decor = [
       spr(B, 1.2, 0.95, 0, (c, w, h) => {            // 灯の付いた点検口
         c.fillStyle = 'rgba(0,0,0,0.55)'; rrect(c, 0.05, 0.05, w - 0.1, h - 0.1, 0.12); c.fill();

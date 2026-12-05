@@ -211,6 +211,9 @@ export class Bg2D {
       const pm = new DOMMatrix([M.TW / M.tile.width, 0, 0, -M.TW / M.tile.height, 0, 0]);
       M.pat = this.ctx.createPattern(M.tile, 'repeat'); M.pat.setTransform(pm);
       if (M.emis) { M.epat = this.ctx.createPattern(M.emis, 'repeat'); M.epat.setTransform(new DOMMatrix([M.TW / M.emis.width, 0, 0, -M.TW / M.emis.height, 0, 0])); }
+      // 焼いた絵が画面とほぼ同じ細かさ（拡大も縮小もしない）なら、なめらかな補間を切って塗る。見た目はほぼ同じで、GPU なしでは塗りが半分以下の時間になる
+      // （低い解像度で焼いた発光の絵や 4K で焼き込みの上限に当たった時は補間を残す。拡大すると点々が目立つため）
+      M.patK = M.tile.width / M.TW; M.epatK = M.emis ? M.emis.width / M.TW : 0;   // 1u あたりの画素数（描く時の倍率と比べる。画質の自動調整で倍率は変わる）
     });
     C.steps.push(() => buildSky(B, def, C));
     const reg = (list, out) => {
@@ -542,6 +545,7 @@ export class Bg2D {
   // ---- 地形（当たり判定と同じ形。脈動する壁も含む） ----------------------------------------
   drawTerrain(g, cam, pal) {
     const C = this.stageCache, ctx = this.ctx, M = C.mat, F = C.F, now = F.now, tk = g.stageTick, t = g.terrain;
+    const patNear = Math.abs(M.patK / this.S - 1) < 0.1, epatNear = Math.abs(M.epatK / this.S - 1) < 0.1;
     const x0 = Math.floor(cam * 2) / 2 - 1;
     for (let i = 0; i < NV; i++) { const x = x0 + i * 0.5; _xs[i] = x; _yf[i] = g.floorAt(x); _yc[i] = g.ceilAt(x); }
     const T = M.cfg;
@@ -559,12 +563,12 @@ export class Bg2D {
         const band = (d0, d1) => { ctx.beginPath(); ctx.moveTo(_xs[a0], ys[a0] + sg * d0); for (let i = a0 + 1; i <= b0; i++) ctx.lineTo(_xs[i], ys[i] + sg * d0); for (let i = b0; i >= a0; i--) ctx.lineTo(_xs[i], ys[i] + sg * d1); ctx.closePath(); };
         const line = (d) => { ctx.beginPath(); ctx.moveTo(_xs[a0], ys[a0] + sg * d); for (let i = a0 + 1; i <= b0; i++) ctx.lineTo(_xs[i], ys[i] + sg * d); };
         // 材質
-        poly(0); ctx.fillStyle = M.pat; ctx.fill();
+        poly(0); ctx.fillStyle = M.pat; if (patNear) { ctx.imageSmoothingEnabled = false; ctx.fill(); ctx.imageSmoothingEnabled = true; } else ctx.fill();
         // 発光する模様（溶岩の割れ目・紋様・表示灯・発光斑）が脈動
         if (M.epat) {
           ctx.globalCompositeOperation = 'lighter';
           ctx.globalAlpha = T.emis[0] + T.emis[1] * (0.5 + 0.5 * Math.sin(now * T.emis[2] + side * 1.7)) + F.flash * 0.3;
-          ctx.fillStyle = M.epat; ctx.fill();
+          ctx.fillStyle = M.epat; if (epatNear) { ctx.imageSmoothingEnabled = false; ctx.fill(); ctx.imageSmoothingEnabled = true; } else ctx.fill();
           ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
         }
         // 奥を暗く落とす（環境遮蔽）。縁の形に沿った段で深さを出す

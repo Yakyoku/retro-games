@@ -104,7 +104,7 @@ export class Atmosphere {
     if (eyesPos.length) {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(eyesPos, 3)); g.setAttribute('aPh', new THREE.Float32BufferAttribute(eyesPh, 1));
       const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false,
-        uniforms: { uTime: U.time, uCol: { value: tox.clone().lerp(new THREE.Color(0xffffff), 0.2) }, uVH: W.starMat ? W.starMat.uniforms.uVH : { value: 1080 } },
+        uniforms: { uTime: U.time, uCol: { value: tox.clone().lerp(new THREE.Color(0xffffff), 0.2) }, uVH: W.uVHu },
         vertexShader: 'attribute float aPh; uniform float uTime, uVH; varying float vA; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); gl_Position = projectionMatrix*mv; float cyc = mod(uTime*0.13 + aPh, 1.0); float open = smoothstep(0.0,0.04,cyc)*(1.0-smoothstep(0.5,0.53,cyc)); float blink = step(0.02, abs(fract(uTime*0.4+aPh*3.1)-0.5)); vA = open*blink; gl_PointSize = max(2.0, 1.1 * projectionMatrix[1][1] * uVH * 0.5 / -mv.z); }',
         fragmentShader: 'uniform vec3 uCol; varying float vA; void main(){ vec2 d = gl_PointCoord*2.-1.; float a = smoothstep(1.,0.,length(d*vec2(1.,2.2))); gl_FragColor = vec4(uCol*a*vA*1.8, a*vA); }' });
       const p = new THREE.Points(g, m); p.frustumCulled = false; p.renderOrder = -3; this.add(p, W.scroll);
@@ -137,7 +137,7 @@ export class Atmosphere {
       for (let i = 0; i < n; i++) { pos[i * 3] = rnd(x0, x1); pos[i * 3 + 1] = rnd(-12, FIELD_H + 12); pos[i * 3 + 2] = rnd(zr[0], zr[1]); ph[i] = Math.random() * 100; }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aPh', new THREE.BufferAttribute(ph, 1));
       const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, toneMapped: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending,
-        uniforms: { uTime: U.time, uCol: { value: color }, uVH: W.starMat ? W.starMat.uniforms.uVH : { value: 1080 }, uSize: { value: size }, uFall: { value: fall } },
+        uniforms: { uTime: U.time, uCol: { value: color }, uVH: W.uVHu, uSize: { value: size }, uFall: { value: fall } },
         vertexShader: `attribute float aPh; uniform float uTime, uVH, uSize, uFall; varying float vA;
           void main(){ vec3 p = position; p.x += sin(uTime*0.23 + aPh)*0.9; p.y += sin(uTime*0.17 + aPh*1.7)*1.1;
             p.y = mod(p.y - uTime*uFall + 12.0, ${(FIELD_H + 24).toFixed(1)}) - 12.0;
@@ -170,10 +170,10 @@ export class Atmosphere {
     lathe1.computeVertexNormals(); // 面ごとの法線（結晶の切り子面）
     const nMax = this.q.reef, im = new THREE.InstancedMesh(lathe1, new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, fog: false, toneMapped: false, side: THREE.DoubleSide,
-      uniforms: { uTime: U.time, uGlass: { value: glass }, uTox: { value: tox.clone() } },
-      vertexShader: `varying vec3 vN; varying vec3 vV; varying float vY, vD, vPh;
+      uniforms: { uUnit: W.uUnit, uTime: U.time, uGlass: { value: glass }, uTox: { value: tox.clone() } },
+      vertexShader: `uniform float uUnit; varying vec3 vN; varying vec3 vV; varying float vY, vD, vPh;
         void main(){ mat4 mvI = modelViewMatrix * instanceMatrix; vec4 mv = mvI * vec4(position, 1.); vN = normalize(mat3(mvI) * normal); vV = normalize(-mv.xyz);
-          vY = position.y; vD = -mv.z; vPh = instanceMatrix[3].x * 0.37; gl_Position = projectionMatrix * mv; }`,
+          vY = position.y; vD = -mv.z / uUnit; vPh = instanceMatrix[3].x * 0.37; gl_Position = projectionMatrix * mv; }`,
       fragmentShader: `uniform float uTime; uniform vec3 uGlass, uTox; varying vec3 vN; varying vec3 vV; varying float vY, vD, vPh;
         void main(){ float f = pow(1.0 - abs(dot(normalize(vN), vV)), 2.2);
           float band = pow(0.5 + 0.5 * sin(vY * 9.0 - uTime * 0.7 + vPh), 8.0);          // 中を上へ流れる光の層（屈折のゆらぎ）
@@ -216,10 +216,10 @@ export class Atmosphere {
   buildCathedral(x0, x1, tox) {
     const W = this.w, flesh = new THREE.Color(0x3a0c12), vein = tox.clone().lerp(new THREE.Color(0xff3050), 0.45);
     const mat = new THREE.ShaderMaterial({ fog: false, toneMapped: false, transparent: true, depthWrite: false,
-      uniforms: { uTime: U.time, uFlesh: { value: flesh }, uVein: { value: vein } },
-      vertexShader: `varying vec3 vN; varying vec3 vV; varying vec3 vP; varying float vD, vPh;
+      uniforms: { uUnit: W.uUnit, uTime: U.time, uFlesh: { value: flesh }, uVein: { value: vein } },
+      vertexShader: `uniform float uUnit; varying vec3 vN; varying vec3 vV; varying vec3 vP; varying float vD, vPh;
         void main(){ mat4 mvI = modelViewMatrix * instanceMatrix; vec4 mv = mvI * vec4(position, 1.); vN = normalize(mat3(mvI) * normal); vV = normalize(-mv.xyz);
-          vP = (instanceMatrix * vec4(position, 1.)).xyz; vD = -mv.z; vPh = instanceMatrix[3].x * 0.21; gl_Position = projectionMatrix * mv; }`,
+          vP = (instanceMatrix * vec4(position, 1.)).xyz; vD = -mv.z / uUnit; vPh = instanceMatrix[3].x * 0.21; gl_Position = projectionMatrix * mv; }`,
       fragmentShader: `uniform float uTime; uniform vec3 uFlesh, uVein; varying vec3 vN; varying vec3 vV; varying vec3 vP; varying float vD, vPh;
         void main(){ vec3 n = normalize(vN); float f = pow(1.0 - abs(dot(n, vV)), 2.5);
           float ph = fract(uTime * 0.9 + vPh); float beat = exp(-pow(ph - 0.05, 2.0) / 0.002) + 0.6 * exp(-pow(ph - 0.2, 2.0) / 0.002); // どくん・どくん
@@ -262,8 +262,8 @@ export class Atmosphere {
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aX', new THREE.Float32BufferAttribute(ax, 1)); g.setAttribute('aY', new THREE.Float32BufferAttribute(ay, 1));
     this.bloomBeat = { value: 0 };
     const mat = new THREE.ShaderMaterial({ fog: false, toneMapped: false, transparent: true, depthWrite: false, side: THREE.DoubleSide,
-      uniforms: { uTime: U.time, uTox: { value: tox.clone() }, uBeat: this.bloomBeat },
-      vertexShader: `attribute float aX, aY; attribute vec4 aFl; attribute vec2 aPe; uniform float uTime, uBeat; varying float vX, vY, vD, vOpen;
+      uniforms: { uUnit: W.uUnit, uTime: U.time, uTox: { value: tox.clone() }, uBeat: this.bloomBeat },
+      vertexShader: `uniform float uUnit; attribute float aX, aY; attribute vec4 aFl; attribute vec2 aPe; uniform float uTime, uBeat; varying float vX, vY, vD, vOpen;
         // aFl = 花の中心 xyz・大きさ、aPe = 花弁の向き（角度）・花の位相
         void main(){
           float open = 0.5 + 0.5 * sin(uTime * 0.21 + aPe.y);                  // 約 30 秒で開いて閉じる
@@ -274,7 +274,7 @@ export class Atmosphere {
           vec3 q = vec3(p.x, p.y * cos(fold), p.y * sin(fold) + p.z);           // 根元を軸に手前へ倒す
           float a = aPe.x + sway; vec3 r = vec3(q.x * cos(a) - q.y * sin(a), q.x * sin(a) + q.y * cos(a), q.z);
           vec4 mv = modelViewMatrix * vec4(aFl.xyz + r * aFl.w, 1.0);
-          vX = aX; vY = aY; vD = -mv.z; vOpen = open; gl_Position = projectionMatrix * mv; }`,
+          vX = aX; vY = aY; vD = -mv.z / uUnit; vOpen = open; gl_Position = projectionMatrix * mv; }`,
       fragmentShader: `uniform vec3 uTox; uniform float uBeat; varying float vX, vY, vD, vOpen;
         void main(){
           float ax = abs(vX);
@@ -300,11 +300,11 @@ export class Atmosphere {
   buildArk(x0, x1, tox) {
     const W = this.w, hull = new THREE.Color(0x2c2620), lamp = new THREE.Color(0xffa850), rust = tox.clone().lerp(new THREE.Color(0xff6a20), 0.5);
     const mat = new THREE.ShaderMaterial({ fog: false, toneMapped: false,
-      uniforms: { uTime: U.time, uHull: { value: hull }, uLamp: { value: lamp }, uRust: { value: rust } },
-      vertexShader: `varying vec3 vN; varying vec3 vL; varying float vD, vId, vWy; varying vec3 vS;
+      uniforms: { uUnit: W.uUnit, uTime: U.time, uHull: { value: hull }, uLamp: { value: lamp }, uRust: { value: rust } },
+      vertexShader: `uniform float uUnit; varying vec3 vN; varying vec3 vL; varying float vD, vId, vWy; varying vec3 vS;
         void main(){ vWy = (modelMatrix * instanceMatrix * vec4(position, 1.)).y; mat4 mvI = modelViewMatrix * instanceMatrix; vec4 mv = mvI * vec4(position, 1.); vN = normalize(mat3(mvI) * normal);
           vS = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)); vL = position * vS; // 船体の中の位置（u）
-          vD = -mv.z; vId = instanceMatrix[3].x * 0.37 + instanceMatrix[3].y; gl_Position = projectionMatrix * mv; }`,
+          vD = -mv.z / uUnit; vId = instanceMatrix[3].x * 0.37 + instanceMatrix[3].y; gl_Position = projectionMatrix * mv; }`,
       fragmentShader: `uniform float uTime; uniform vec3 uHull, uLamp, uRust; varying vec3 vN; varying vec3 vL; varying float vD, vId, vWy; varying vec3 vS;
         float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         void main(){ vec3 n = normalize(vN); float lit = 0.35 + 0.65 * smoothstep(-0.5, 1.0, n.y * 0.7 + n.z * 0.4);
@@ -352,7 +352,7 @@ export class Atmosphere {
     // 標識灯: 赤くゆっくり明滅（1.6〜2.6 秒周期、灯るのは周期の 15%）
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(beacons, 3)); g.setAttribute('aPh', new THREE.Float32BufferAttribute(bph, 1));
     const pm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false,
-      uniforms: { uTime: U.time, uVH: W.starMat ? W.starMat.uniforms.uVH : { value: 1080 } },
+      uniforms: { uTime: U.time, uVH: W.uVHu },
       vertexShader: 'attribute float aPh; uniform float uTime, uVH; varying float vA; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); gl_Position = projectionMatrix*mv; float p = fract(uTime / (1.6 + aPh) + aPh); vA = exp(-pow((p - 0.07) / 0.05, 2.0)); gl_PointSize = uVH * 0.9 / -mv.z; }',
       fragmentShader: 'varying float vA; void main(){ vec2 d = gl_PointCoord*2.-1.; float a = exp(-dot(d,d)*4.0); gl_FragColor = vec4(vec3(1.6,0.18,0.12)*a*vA, a*vA); }' });
     const pts = new THREE.Points(g, pm); pts.frustumCulled = false; pts.renderOrder = -2; this.add(pts, W.scroll);

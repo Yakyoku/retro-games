@@ -118,6 +118,7 @@ function setScreen(s) {
   screen = s;
   for (const id of ['boot', 'title', 'pause', 'cont', 'ending']) show(id, id === s);
   show('hud', s === 'play' || s === 'pause' || s === 'cont');
+  if (s !== 'play' && s !== 'pause' && s !== 'cont') { show('banner', false); bannerT = 0; } // タイトル・エンディングへ戻ったら面の名前の札を残さない（タイトルに STAGE 1 が重なっていた）
   $('banner').style.visibility = s === 'pause' ? 'hidden' : ''; // 一時停止中は面の名前を隠す（PAUSE と重なっていた）
   if (s === 'title') { buildMenu(); audio.music('title'); $('hi2').textContent = String(hi).padStart(8, '0'); }
 }

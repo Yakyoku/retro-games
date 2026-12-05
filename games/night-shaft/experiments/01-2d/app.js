@@ -43,7 +43,7 @@ async function startAudio() {
   if (audioStarted) { audio.resume(); return; }
   audioStarted = true;
   await audio.init();
-  if (state !== 'play') audio.playBgm('title');
+  if (state !== 'play') { audio.playBgm('title'); audio.setAmbience('night'); }
 }
 for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, startAudio, { passive: true });
 
@@ -144,7 +144,7 @@ function titleScreen() {
   state = 'title';
   $('#hud').hidden = true; $('#touch').hidden = true; $('#hint').hidden = true; $('#minimap').hidden = true;
   if (!demo) startDemo();
-  if (audioStarted) audio.playBgm('title');
+  if (audioStarted) { audio.playBgm('title'); audio.setAmbience('night'); } // タイトルは夜景の環境音（街・風・遠いサイレン）
   const pad = PAD_GLYPH[input.padStyle];
   showScreen(`
     <div class="title-wrap">

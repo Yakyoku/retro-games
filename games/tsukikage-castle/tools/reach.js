@@ -1,14 +1,14 @@
 // 到達確認: 本物の core（敵なし）で「歩く・跳ぶ・はしご・待つ」の操作を幅優先で試し、
 // スタートからボスの間まで通常の操作だけで行けるかを調べる。見つかった操作列（60Hz の入力）を返す。
 // 使い方: node tools/reach.js [ステージ番号 1-6]  （省略で全部）
-import { createGame, step } from '../shared/core.js';
+import { createGame, step, moverPos } from '../shared/core.js';
 import { getStages } from '../shared/stages.js';
 
 const CR = ['st', 't', 'cy', 'off', 'vy', 'back'];
 function snapshot(g) { return { p: { ...g.player }, tw: g.tw, prevIn: { ...g.prevIn }, cr: g.movers.map((m) => (m.crumble || m.sink ? CR.map((k) => m[k]) : null)) }; }
 function restore(g, s) {
   g.player = { ...s.p }; g.tw = s.tw; g.prevIn = { ...s.prevIn };
-  for (const m of g.movers) { const k = 0.5 - 0.5 * Math.cos((g.tw * 2 * Math.PI) / m.period + m.phase); m.cx = m.x + m.ax * k; m.cy = m.y + m.ay * k; m.dx = 0; m.dy = 0; }
+  for (const m of g.movers) { const q = moverPos(m, g.tw); m.cx = q.x; m.cy = q.y; m.dx = 0; m.dy = 0; }
   if (s.cr) g.movers.forEach((m, i) => { if (s.cr[i]) CR.forEach((k, j) => (m[k] = s.cr[i][j])); });
   g.mode = 'play'; g.time = 9999;
 }
@@ -24,7 +24,7 @@ export function solveStage(index, opts = {}) {
   const g = createGame({ stage: index, noEnemies: true, difficulty: opts.difficulty || 'hard' });
   g.mode = 'play'; g.time = 9999;
   const def = getStages()[index];
-  const moversNear = (p) => g.movers.some((m) => Math.abs(p.x - (m.x + m.ax / 2 + m.w / 2)) < m.ax / 2 + m.w / 2 + 5 && Math.abs(p.y - m.y) < 6)
+  const moversNear = (p) => g.movers.some((m) => Math.abs(p.x - (m.x + m.ax / 2 + m.w / 2)) < Math.abs(m.ax) / 2 + m.w / 2 + 5 + (m.swing ? m.swing.len : 0) && Math.abs(p.y - m.y) < 6)
     || g.jets.some((j) => Math.abs(p.x - j.x) < 5 && Math.abs(p.y - j.y) < 5);
   const key = (s) => {
     const p = s.p;

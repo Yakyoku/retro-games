@@ -37,6 +37,8 @@ class Builder {
   // 消えては現れる足場: 周期 period 秒のうち on 秒だけ現れる（消える前の 0.6 秒は点滅で知らせる）
   blink(x, y, w, period, on, phase = 0) { this.def.movers.push({ x, y, w, ax: 0, ay: 0, period: 1, phase: 0, blink: { period, on, phase } }); return this; }
   // 沈む墓土: 乗っている間ゆっくり沈み（最大 depth）、降りると元の高さへ戻る
+  // 吊り足場: 支点は (x + w/2, y + len)。amp ラジアンの振れ幅で period 秒ごとに往復
+  swing(x, y, w, len, amp, period, phase = 0) { this.def.movers.push({ x, y, w, ax: 0, ay: 0, period, phase, swing: { len, amp } }); return this; }
   sink(x, y, w, depth = 1.6, speed = 0.9) { this.def.movers.push({ x, y, w, ax: 0, ay: 0, period: 1, phase: 0, sink: { depth, speed } }); return this; }
   jet(x, y, h, period = 3.0, phase = 0) { this.def.jets.push({ x, y, h, period, phase }); return this; }
   cp(x, y, easyOnly = false) { this.def.checkpoints.push({ x, y, easyOnly }); return this; }
@@ -196,7 +198,9 @@ function stage4() {
     const l1 = mx(side, 4), l2 = mx(side, 13);
     b.ladder(l1, prev, prev + 5);
     const [a0, a1] = span(side, 5, 9); b.plat(a0, a1, prev + 5, 'beam');
-    const [c0, c1] = span(side, 11, 15); b.plat(c0, c1, prev + 6, 'beam');
+    const [c0, c1] = span(side, 11, 15);
+    if (i === 3 || i === 7) b.swing(c0 + 0.5, prev + 6, 3, 3.2, 0.42, 3.4, i); // 揺れる吊り足場（4 階・8 階）: 梁の代わりに天井から吊られた板
+    else b.plat(c0, c1, prev + 6, 'beam');
     b.clear(l2, y - 1, l2 + 1, y); b.ladder(l2, prev + 6, y);
     const [d0, d1] = span(side, 18, 23); b.plat(d0, d1, prev + 4, 'beam');
     prev = y;

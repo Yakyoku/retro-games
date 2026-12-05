@@ -370,6 +370,9 @@ games/bio-hshooter/
   大画面 CTRL.touch の表記を「撃つ」「連射」「SEED」・右上の Ⅱ に。確認は scratchpad/pad.mjs（addInitScript で navigator.getGamepads を疑似パッドに差し替え、__press(i,on) で押す）と pk.mjs（Pixel 7・iPhone SE 横向きで一時停止を撮り #pkeys の位置を測る）
 - 2026-12-05 19:53 自走 51 回目（UI・わかりやすさ 8→9）: 大画面 resize で band=(innerWidth−177.78u)/2 が 22u 以上なら body.wide と --band。style.css で body.wide:not(.touching) の #hud .top/.bottom を left/right = 2u−band（黒帯の端から 2u）、.hud-curve を画面いっぱいに。
   確認は scratchpad/shotw.mjs（VW・VH で窓の大きさを変える shot.mjs）で 1720×720 と 1280×720 の要素の位置を測る
+- 2026-12-05 20:04 自走 52 回目（端末対応 8 のまま）: 縦向きの案内 #rotate を CSS の (orientation: portrait) and (pointer: coarse) から body.need-rotate に（pointer: coarse かつ window.screen の短い辺 < 600 かつ縦長の窓）。
+  iPad の縦向き・画面分割で全面に出て遊べなかった。盤面の上下の帯が max(130, 36u)+60px 以上なら body.tall（--edge-b = 24px＋セーフエリア、一時停止は上 16px）。
+  注意: app.js にはモジュール変数 screen（画面の状態）があるので端末の画面は window.screen と書く（初回は screen.width で TDZ の例外になった）。確認は scratchpad/split.mjs
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

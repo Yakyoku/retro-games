@@ -441,7 +441,10 @@ export class World {
         const idle = dmg > 0.5 && e.maxHp >= 4 ? (dmg - 0.5) * 0.36 * (0.6 + 0.4 * Math.sin(this.t * 9 + m.phase)) : 0;
         m.flash.userData.set(Math.max(m.hit, idle), dmg);
       }
-      m.anim(e, this.t + m.phase, alpha, dt, { vx: m.vx, vy: m.vy, vxRel: m.vx + (e.anchored ? s.scrollSpeed : 0), hit: m.hit, recoil: m.recoil,
+      // 第 2 形態（体力が半分を切ったボス）: 全身が赤く脈打つ（自走 46）
+      m.rage = damp(m.rage || 0, e.boss && e.phase2 && !e.dying ? 1 : 0, 3, dt);
+      const rage = m.rage * (0.2 + 0.16 * Math.sin(this.t * 7.5));
+      m.anim(e, this.t + m.phase, alpha, dt, { vx: m.vx, vy: m.vy, vxRel: m.vx + (e.anchored ? s.scrollSpeed : 0), hit: m.hit, recoil: m.recoil, rage,
         lookX: p.alive ? p.x - x : -1, lookY: p.alive ? p.y - y : 0, tick: s.tick, alpha, dying, x, y, emit: m.emit, blocked });
       m.cx = m.obj.position.x; m.cy = m.obj.position.y; m.anchored = !!e.anchored; m.flip = !!e.flip;
       if (m.chains) this.updateChains(m, e, dt);

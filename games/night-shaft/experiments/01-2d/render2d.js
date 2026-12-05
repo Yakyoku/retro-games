@@ -65,6 +65,9 @@ export class Renderer2D {
         case 'bulletWall': this.spark(ev.x, ev.y, '#ffe9a0', 4, 1.8); break;
         case 'land': if (ev.drop > 0.4) this.dustPuff(game.player.x, game.player.y, 6, 1.4); break;
         case 'doc': this.smileT = 1.8; this.popup(ev.x, ev.y != null ? ev.y : level(ev.floor) + 2.5, `書類 ${ev.got}/${ev.total}  +${ev.pts}`, '#ffd36b'); this.fx.push({ kind: 'ring', x: ev.x, y: level(ev.floor) + 1.3, t: 0, life: 0.45, col: '255,210,110', big: true }); break;
+        case 'bossReload': { const b = game.boss; if (b) this.popup(b.x, b.y + 2.9, '弾込め中！ 照明を撃て', '#7fe0ff'); break; }
+        case 'barricade': this.dustPuff(ev.x, level(ev.floor), 10, 2); break;
+        case 'signal': this.popup(ev.x, ev.y + 2.5, '合図！', '#ffd36b'); break;
         case 'nearMiss': this.popup(ev.x, game.player.y + 2.3, ev.how === 'duck' ? 'しゃがんでかわした！' : ev.how === 'jump' ? '跳んでかわした！' : 'かわした！', '#9ef0ff'); this.fx.push({ kind: 'ring', x: ev.x, y: ev.y, t: 0, life: 0.35, col: '158,240,255' }); break;
         case 'miss': this.shake = 0.18; this.flash = 0.35; break;
         case 'spot': this.fx.push({ kind: 'alert', id: ev.id, t: 0, life: 0.7 }); break;
@@ -439,7 +442,9 @@ export class Renderer2D {
     g.addColorStop(0, shade(col, -0.18)); g.addColorStop(0.5, col); g.addColorStop(1, shade(col, -0.25));
     // 出現の予兆: 少しずつ開いて光が漏れる
     const tele = d.tele > 0 ? 1 - d.tele / game.D.spawnTele : 0;
-    const open = Math.max(tele * 0.35, d.open > 0 ? Math.min(1, d.open * 2) * 0.9 : 0);
+    const pl = game.player; let pOpen = 0; // 主人公が出入りする扉は開く（入る→閉じる→出るときにまた開いて閉じる）
+    if (pl.state === 'door' && pl.door === d) { const tt = pl.t; pOpen = tt > 0.8 ? Math.min(1, (1.1 - tt) / 0.12) : tt > 0.55 ? Math.max(0, (tt - 0.55) / 0.25) : tt > 0.3 ? Math.min(1, (0.55 - tt) / 0.12) : Math.min(1, tt / 0.12 + 0.0); pOpen *= 0.92; }
+    const open = Math.max(tele * 0.35, d.open > 0 ? Math.min(1, d.open * 2) * 0.9 : 0, pOpen);
     if (open > 0) {
       c.fillStyle = '#fff2c0'; c.fillRect(x - 0.55, L, 1.1, 2.38);
       this.drawRoomPeek(x, L, x - 0.55, L, 1.1, 2.38, doc, d.collected, t, d.id, true);
@@ -613,6 +618,21 @@ export class Renderer2D {
     c.fillStyle = 'rgba(255,170,40,0.14)'; c.fillRect(xa, L + 2.2, xb - xa, 0.025);
   }
   drawZoneTint(game, f, t) {
+    const A = game.alarm;
+    if (A && game.boss && game.boss.alive && Math.abs(f - A.floor) <= 3) { // 警戒中: 赤い回転灯の光が床を掃く
+      const c = this.ctx, L = level(f), xa = Math.max(0, this.view.x0 - 0.5), xb = Math.min(W, this.view.x0 + this.view.w + 0.5);
+      if (xb > xa) {
+        const fl = Math.max(0, Math.sin(t * 5.5 + f * 0.7));
+        c.fillStyle = `rgba(255,24,24,${(0.08 + 0.15 * fl).toFixed(3)})`; c.fillRect(xa, L, xb - xa, FLOOR_H - 0.12);
+        for (let x = Math.ceil(xa / 8) * 8 + 4; x < xb + 4; x += 8) {
+          const sw = Math.sin(t * 3.2 + x * 0.4) * 2.6; // 光の帯が左右に振れる
+          const g = c.createRadialGradient(x + sw, L + 1.2, 0.05, x + sw, L + 1.2, 1.9);
+          g.addColorStop(0, `rgba(255,50,40,${(0.22 * (0.4 + 0.6 * fl)).toFixed(3)})`); g.addColorStop(1, 'rgba(255,50,40,0)');
+          c.fillStyle = g; c.fillRect(x + sw - 1.9, L, 3.8, FLOOR_H - 0.12);
+          c.fillStyle = `rgba(255,40,30,${(0.25 + 0.5 * fl).toFixed(3)})`; c.beginPath(); c.arc(x, L + 2.4, 0.22, 0, 7); c.fill(); c.fillStyle = `rgba(255,${60 + 140 * fl | 0},60,1)`; c.beginPath(); c.arc(x, L + 2.4, 0.1, 0, 7); c.fill(); // 天井の回転灯
+        }
+      }
+    }
     const z = game.stage.floor[f] && game.stage.floor[f].zone;
     if (!z || z === 'plain') return;
     const c = this.ctx; const L = level(f);
@@ -662,7 +682,9 @@ export class Renderer2D {
     const A = this.anim('p', 3).update(dt, { ...playerAnimState(p, t), deadT: undefined });
     if (A.step) { this.steps.push({ x: p.x, y: p.y, gain: 0.6 + A.run * 0.5, player: true }); if (A.run > 0.5) this.dustPuff(p.x - (p.face || 1) * 0.15, p.y, 2, 0.6); }
     let alpha = 1;
-    if (p.state === 'door') alpha = p.t > 0.8 ? 1 - (1.1 - p.t) / 0.3 : p.t < 0.3 ? 1 - p.t / 0.3 : 0;
+    // 扉の出入り: 開いた扉の奥へ小さく暗くなって消え、出るときは奥の影から大きくなって現れる
+    let depth = 0;
+    if (p.state === 'door') { depth = p.t > 0.8 ? (1.1 - p.t) / 0.3 : p.t < 0.3 ? p.t / 0.3 : 1; alpha = depth > 0.75 ? 1 - (depth - 0.75) / 0.25 : 1; }
     this.muzzleT = (this.muzzleT ?? 9) + dt;
     this.updateScarf(p, A, dt);
     const inv = p.inv > 0 && p.state === 'play' ? 0.5 + 0.5 * Math.sin(t * 14) : 0;
@@ -674,7 +696,7 @@ export class Renderer2D {
     else if (game.enemies.some((e) => e.alive && e.state === 'windup' && Math.abs(e.y - p.y) < 0.6 && Math.abs(e.x - p.x) < 7) || game.eBullets.some((b) => Math.abs(b.y - (p.y + 1)) < 1.2 && Math.abs(b.x - p.x) < 2.2)) expr = 'surprise';
     else if (this.smileT > 0 || game.phase === 'clear') expr = 'smile';
     this.expr = expr;
-    if (alpha > 0.01) this.drawCharacter(game, 'p', p.x, p.y, A, LOOK.agent, { scarf: true, expr }, { alpha, inv, muzzle: Math.max(0, 1 - this.muzzleT / 0.07), scarfPts: this.scarf, hitFlash: p.hitT != null && p.hitT < 0.1 ? 1 - p.hitT / 0.1 : 0 });
+    if (alpha > 0.01) this.drawCharacter(game, 'p', p.x, p.y, A, LOOK.agent, { scarf: true, expr }, { alpha, inv, depth, silhouette: depth * 0.65, muzzle: Math.max(0, 1 - this.muzzleT / 0.07), scarfPts: this.scarf, hitFlash: p.hitT != null && p.hitT < 0.1 ? 1 - p.hitT / 0.1 : 0 });
     if (this.frameNo % 120 === 0) for (const [k, a] of this.anims) if (a.seen < this.frameNo - 60) this.anims.delete(k);
   }
   // 相棒の小型ドローン「BIT」: 主人公の肩の後ろをふわふわ付いてくる。目のレンズで残りの書類の方向を指し、敵が構えると赤く「!」、書類を取ると一回転して喜ぶ
@@ -819,7 +841,10 @@ export class Renderer2D {
     const sx = this.wx(x) - W2 * s, sy = this.wy(y) - H2 * s;
     m.globalAlpha = fx.alpha ?? 1;
     if (fx.inv > 0) { m.shadowColor = `rgba(110,220,255,${0.9 * fx.inv})`; m.shadowBlur = 0.25 * s; }
-    m.drawImage(oc, 0, 0, pw, ph, sx, sy, pw, ph);
+    if (fx.depth > 0) { // 奥へ: 足元を中心に縮める
+      const k = 1 - 0.16 * fx.depth, fx0 = this.wx(x), fy0 = this.wy(y) - 0.12 * fx.depth * s;
+      m.drawImage(oc, 0, 0, pw, ph, fx0 - W2 * s * k, fy0 - H2 * s * k, pw * k, ph * k);
+    } else m.drawImage(oc, 0, 0, pw, ph, sx, sy, pw, ph);
     m.restore();
   }
   updateScarf(p, A, dt) {

@@ -637,7 +637,7 @@ B.ossuary = (e) => {
       b.tail.forEach((p, k) => { tail[k].position.set(lx(p, a), ly(p, a), 0); tail[k].rotation.z = t + k; });
       eyes.forEach((m, k) => { const bl = blinks[k](dt, tell); const base = 0.8 + 0.3 * Math.sin(t * 4 + m.userData.bx); m.scale.set(base * bl.pupil, base * bl.pupil * bl.lid, base * bl.pupil); });
       for (const m of eyes) { const lxx = ctx.lookX ?? -1, lyy = ctx.lookY ?? 0, d = Math.hypot(lxx, lyy) || 1; m.position.x = damp(m.position.x, m.userData.bx + lxx / d * 0.08, 8, dt); m.position.y = damp(m.position.y, m.userData.by + lyy / d * 0.08, 8, dt); }
-      flash.position.copy(core.position); flash.userData.set(ctx.hit || 0);
+      flash.position.copy(core.position); flash.userData.set(Math.max(ctx.hit || 0, ctx.rage || 0), (ctx.rage || 0) > (ctx.hit || 0) ? 1 : 0);
     },
   };
 };
@@ -684,7 +684,7 @@ B.vesper = (e) => {
       }
       // 頭から尾まで 1 本の流れる胴
       { const pts = [{ x: 0.6, y: head.position.y, z: 0, r: 0.72 }, ...segs.map((q, k) => ({ x: q.s.position.x, y: q.s.position.y, z: q.s.position.z, r: b.parts[k + 2].r * 0.9 }))]; vsBody.update(pts); vsLine.update(pts); }
-      flash.userData.set(ctx.hit || 0);
+      flash.userData.set(Math.max(ctx.hit || 0, ctx.rage || 0), (ctx.rage || 0) > (ctx.hit || 0) ? 1 : 0);
     },
   };
 };
@@ -718,7 +718,7 @@ B.keelheart = (e) => {
         if (m.userData.arc) { m.position.set(0, 0, 0.2); m.rotation.set(0, 0, ang + Math.PI / 2); }
         else { m.position.set(x, y, 0.2); m.rotation.z = ang; }
       }
-      flash.userData.set(ctx.hit || 0);
+      flash.userData.set(Math.max(ctx.hit || 0, ctx.rage || 0), (ctx.rage || 0) > (ctx.hit || 0) ? 1 : 0);
     },
   };
 };
@@ -741,7 +741,7 @@ B.heart = (e) => {
   return {
     obj: g, anim(b, t, a = 1, dt = 1 / 60, ctx = {}) {
       open = damp(open, b.open, 12, dt);
-      coreM.uniforms.uOpen.value = open; coreM.uniforms.uFlash.value = (ctx.hit || 0) * 0.8;
+      coreM.uniforms.uOpen.value = open; coreM.uniforms.uFlash.value = Math.max((ctx.hit || 0) * 0.8, (ctx.rage || 0) * 1.4);
       core.rotation.y = t * 0.5; core.rotation.x = t * 0.3;
       const pre = open > 0.6 && (b.t % 40) > 28 ? ((b.t % 40) - 28) / 12 : 0; core.scale.setScalar(1 + pre * 0.18 + Math.sin(t * 3) * 0.02);
       const sp = b.parts[1]; shell.position.set(lx(sp, a) - 1.1, ly(sp, a), 0); shell.rotation.z = open * 1.2; shell.visible = !sp.off || open < 0.95;

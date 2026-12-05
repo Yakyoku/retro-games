@@ -320,3 +320,48 @@ test('警備隊長: 出口を守り、弾を数発耐える（照明は一撃）
   // 訓練棟には出ない
   const g3 = new Game({ stageIndex: 0 }); g3.spawnBoss(); assert.equal(g3.boss, null);
 });
+
+test('班長は見つけると指差しで合図し、同じ階の近くで巡回中の隊員も気づく（別の階・遠くの隊員は気づかない）', () => {
+  const g = new Game({ stageIndex: 1, noEnemies: true });
+  g.enemies.length = 0; g.opts.noEnemies = false;
+  const p = g.player; p.inv = 99;
+  const lead = g.addEnemy(p.x + 4, p.y, 1, 'patrol'); lead.dir = -1; lead.turnT = 99;
+  const near = g.addEnemy(p.x + 8, p.y, 0, 'patrol'); near.dir = 1; near.turnT = 99;
+  const far = g.addEnemy(p.x + 4 + 12, p.y, 0, 'patrol'); far.dir = 1; far.turnT = 99;
+  const other = g.addEnemy(p.x + 4, p.y - 3, 0, 'patrol'); other.dir = 1; other.turnT = 99;
+  for (const e of [lead, near, far, other]) e.patrol = [0, 24];
+  const evs = [];
+  for (let i = 0; i < 30 && !evs.some((e) => e.type === 'signal'); i++) { g.step(1 / 60, {}); evs.push(...g.drainEvents()); }
+  assert.ok(evs.some((e) => e.type === 'signal'), '合図が出る');
+  assert.equal(near.state, 'alert'); assert.ok(near.fireCd >= 0.9, 'すぐには撃たない');
+  assert.equal(far.state === 'alert' && evs.some((e) => e.type === 'spot' && e.id === far.id && e.by), false);
+  assert.ok(!evs.some((e) => e.type === 'spot' && e.id === other.id), '別の階は気づかない');
+});
+
+test('警報: 書類をすべて取ると出口の階の上下 3 階が警戒中になり、増援の間隔が短くなる（隊長の階は除く）', () => {
+  const g = new Game({ stageIndex: 1 });
+  for (const d of g.doors) if (d.kind === 'doc') d.collected = true;
+  g.docsGot = g.docTotal; g.spawnBoss();
+  assert.ok(g.alarm && g.alarm.floor === g.stage.exit.floor);
+  const ex = g.stage.exit.floor; const near = ex + 2 <= g.stage.floors ? ex + 2 : ex - 2; const far = ex + 8;
+  const avg = (f) => { let tot = 0; for (let k = 0; k < 40; k++) { const fl = g.byFloor[f]; fl.spawnT = 0; g.player.y = (f - 1) * 3; g.player.grounded = true; g.player.state = 'play';
+    for (const d of fl.doors) { d.cooldown = 99; } g.updateSpawns(0.001); tot += fl.spawnT; } return tot / 40; };
+  assert.ok(avg(near) < avg(far) * 0.7, `${avg(near)} < ${avg(far)}`);
+});
+
+test('棟ごとの隊長の戦い方: 第2ビルは照明の真下を避け 2 発ごとに照明の下で弾込め、警備棟は防弾板を置いて遮蔽物を行き来する', () => {
+  const setup = (si) => { const g = new Game({ stageIndex: si }); g.enemies.length = 0; for (const d of g.doors) if (d.kind === 'doc') d.collected = true; g.docsGot = g.docTotal;
+    const p = g.player; p.inv = 1e9; p.y = 0; p.x = si === 3 ? 14.5 : 9; p.grounded = true; p.support = { kind: 'floor' }; g.spawnBoss(); g.opts.noSpawn = true; return g; };
+  // 第2ビル
+  let g = setup(2); const B = g.boss; assert.equal(B.tactic, 'lure');
+  let reload = false, underLight = false; const lights = g.byFloor[1].lights;
+  for (let t = 0; t < 20 && !underLight; t += 1 / 60) { g.step(1 / 60, {}); for (const e of g.drainEvents()) if (e.type === 'bossReload') reload = true;
+    if (reload && B.reloadT > 0 && lights.some((l) => l.state === 'on' && Math.abs(l.x - B.x) < 0.3)) underLight = true; }
+  assert.ok(reload, '弾込めの合図'); assert.ok(underLight, '照明の下へ移る');
+  // 警備棟
+  g = setup(3); const C = g.boss; assert.equal(C.tactic, 'cover');
+  assert.ok(g.byFloor[1].covers.some((c) => c.portable), '防弾板を置く');
+  const spots = new Set();
+  for (let t = 0; t < 25; t += 1 / 60) { g.step(1 / 60, {}); g.drainEvents(); if (C.alive && C.stance === 'crouch') spots.add(Math.round(C.x)); }
+  assert.ok(spots.size >= 2, `遮蔽物を行き来する ${[...spots]}`);
+});

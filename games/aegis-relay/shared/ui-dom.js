@@ -73,7 +73,7 @@ export function createDomUI(root, app, opts = {}) {
     if (mode === 'none') { H = null; return; }
     if (mode === 'side') {
       L.innerHTML = card('score', 'SCORE') + card('best', 'HI-SCORE', 'val small') + `<div class="card"><div class="lab">AREA</div><div class="val small" data-k="area"></div><div class="lab" data-k="areaName" style="margin-top:4px"></div><div class="lights" data-k="lights" title="とりもどした ひかり">${'<i></i>'.repeat(AREAS.length)}</div></div>`;
-      R.innerHTML = `<div class="card"><div class="lab">SHIPS</div><div class="lives" data-k="lives"></div></div>` + card('relay', 'RELAY', 'val small relay') + `<div class="card goal"><div class="lab">つぎの もくひょう</div><div class="goalrow">${opts.portrait ? '<canvas data-c="arc" data-k="arcPic"></canvas>' : ''}<div class="bonus" data-k="bonus"></div></div></div><div data-k="tags"></div>`;
+      R.innerHTML = `<div class="card"><div class="lab">SHIPS</div><div class="lives" data-k="lives"></div></div>` + card('relay', 'RELAY', 'val small relay') + `<div class="card goal"><div class="lab">つぎの もくひょう</div><div class="goalrow">${opts.portrait ? '<canvas data-c="arc" data-k="arcPic"></canvas>' : '<img src="../shared/cast/arc.png" alt="" data-k="arcPic">'}<div class="bonus" data-k="bonus"></div></div></div><div data-k="tags"></div>`;
     } else {
       TOP.innerHTML = card('score', 'SCORE') + card('best', 'HI') + `<div class="card"><div class="lab" data-k="area"></div><div class="lives" data-k="lives"></div></div>` + card('relay', 'RELAY', 'val relay') + `<div data-k="tags"></div><div class="goalline"><span class="lab">つぎは</span><span data-k="bonus"></span></div>`;
     }
@@ -132,7 +132,7 @@ export function createDomUI(root, app, opts = {}) {
     } else if (s === 'howto') {
       head = `<h2>${esc(m.title)}　<span style="color:var(--dim);font-size:.6em">${app.howtoPage + 1} / ${HOWTO.length}</span></h2>${HOWTO[app.howtoPage].cast
         ? `<div class="page cast">${HOWTO[app.howtoPage].cast.map(([k, n, t]) => `<div class="who">${opts.portrait ? `<canvas data-c="${k}"></canvas>` : `<img src="../shared/cast/${k}.png" alt="">`}<div><b>${esc(n)}</b><p>${rubyHtml(t, esc)}</p></div></div>`).join('')}</div>`
-        : `<div class="page">${HOWTO[app.howtoPage].lines.map((l) => `<p>${rubyHtml(l, esc)}</p>`).join('')}</div>`}`;
+        : `<div class="page">${HOWTO[app.howtoPage].steps ? `<div class="steps">${HOWTO[app.howtoPage].steps.map(([k, t]) => `<div class="step">${opts.portrait ? `<canvas data-c="${k}"></canvas>` : `<img src="../shared/cast/${k}.png" alt="">`}<span>${rubyHtml(t, esc)}</span></div>`).join('<i>▶</i>')}</div>` : ''}${HOWTO[app.howtoPage].lines.map((l) => `<p>${rubyHtml(l, esc)}</p>`).join('')}</div>`}`;
     } else if (s === 'records') {
       const rows = (mode) => { const l = store.hiList(mode); return l.length ? l.map((r, i) => `<tr><td>${i + 1}</td><td>${r.score}</td><td>AREA ${r.area}・LOOP ${r.loop}</td><td>${esc(r.date || '')}</td></tr>`).join('') : '<tr><td colspan="4" style="text-align:center">まだ記録がありません</td></tr>'; };
       head = `<h2>記録</h2><table><tr><th colspan="4" style="text-align:left">補助なし</th></tr>${rows('standard')}<tr><th colspan="4" style="text-align:left">補助: 自動連射</th></tr>${rows('assist')}<tr><th colspan="4" style="text-align:left">やさしい</th></tr>${rows('easy')}</table>
@@ -140,9 +140,9 @@ export function createDomUI(root, app, opts = {}) {
     } else if (s === 'result') {
       const r = app.result;
       head = `<h2>GAME OVER</h2><div class="big">${r.score}</div>
-        <div class="hint">AREA ${r.area + 1}・LOOP ${r.loop + 1}　｜　撃破 ${r.stats.kills}　合体 ${r.stats.docks}　ラティス ${r.stats.chainsFull}　ジェミニ ${r.stats.twinBreaks}　シジル ${r.stats.sigils}</div>
+        <div class="hint stats"><span>AREA ${r.area + 1}・LOOP ${r.loop + 1}</span> <span>撃破 ${r.stats.kills}</span> <span>合体 ${r.stats.docks}</span> <span>ラティス ${r.stats.chainsFull}</span> <span>ジェミニ ${r.stats.twinBreaks}</span> <span>シジル ${r.stats.sigils}</span></div>
         <div class="hint">${r.tainted ? 'デバッグ機能を使ったので記録しません' : r.rank === 0 ? '★ ハイスコア更新！' : r.rank > 0 ? `${r.rank + 1} 位に記録しました` : '記録の 10 位までに入りませんでした'}　（${({ easy: 'やさしい（別枠の記録）', assist: '補助: 自動連射', standard: '補助なし' })[r.mode]}）</div>
-        <div class="tip">${opts.portrait ? '<canvas data-c="arc"></canvas>' : ''}<div><b>ARC の ひとこと</b><p>${rubyHtml(tipFor(r), esc)}</p></div></div>`;
+        <div class="tip">${opts.portrait ? '<canvas data-c="arc"></canvas>' : '<img src="../shared/cast/arc.png" alt="">'}<div><b>ARC の ひとこと</b><p>${rubyHtml(tipFor(r), esc)}</p></div></div>`;
     } else if (m.title) head = `<h2>${esc(m.title)}</h2>`;
     const items = m.items.map((it, i) => {
       const v = it.get ? `<span class="v"><span class="arr" data-i="${i}" data-d="-1">◀</span>${esc(it.get())}<span class="arr" data-i="${i}" data-d="1">▶</span></span>` : '';

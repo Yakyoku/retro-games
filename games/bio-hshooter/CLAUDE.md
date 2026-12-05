@@ -356,6 +356,8 @@ games/bio-hshooter/
   第 4 面 sp(36 drifter 2 群目) を quiet に。30 回通し: 1 面 1.2・2 面 2.5・3 面 2.4・4 面 3.3±0.5。ボス戦（human boss 10 回）はミス 0〜1・10〜69 秒
 - 2026-12-05 19:05 自走 45 回目（ボス戦 8 のまま）: bosses.js ossuary の big を 90 tick・速さ 6 → 130 tick・5（人並み 10 回のミス 9→2）。keelheart: 第 2 形態は狙い弾 5 方向・輪 22 発 5.0。heart: 第 2 形態の big 200→120 tick。
   autoplay の boss: ボスの体力 0 以下・bossdown のときの自機の消失はミスに数えない、DBG=1 でミスの瞬間の 1.6u 以内の弾（種類・速度・半径）を出す
+- 2026-12-05 19:08 自走 46 回目（ボス戦 8→9）: world.js で m.rage（ボスの phase2 で 1 へ、減衰 3）、ctx.rage = rage×(0.2+0.16 sin 7.5t)。models.js のボス 3 体は flashShell を max(hit, rage)・uD=1（赤橙）、ハートは芯の uFlash を max(hit×0.8, rage×1.4)。
+  atmosphere の this.rage（減衰 2）で赤い脈の速さ 2.4→5.6・強さ ×2、下からの光を赤へ +0.35
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

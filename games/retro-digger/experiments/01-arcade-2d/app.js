@@ -52,9 +52,10 @@ function titleScreen() {
     kicker: 'ARCADE 2D', title: '地底探検：ポンプ・パトロール', credit: true,
     text: `地面の断面を掘り進み、ポンプで敵を膨らませて倒す。岩の支えを掘れば、まとめて落とせる。\n通しプレイのハイスコア（${diffName()}）: ${hi.toLocaleString()}`,
     items: [
+      ...(!S.tutorialDone['2d'] ? [{ label: 'はじめて遊ぶ', sub: '遊び方（約 1 分）を試してから、そのまま 1 面へ', action: () => startRun('run') }] : []),
       { label: '難易度', kind: 'choice', get: () => S.difficulty, set: (v) => { save.setSetting('difficulty', v); titleScreen(); },
         options: DIFFICULTY_IDS.map((id) => ({ value: id, label: DIFFICULTIES[id].label })), sub: '残機・膨らませる回数・予兆の長さが変わる' },
-      { label: '通しプレイ', sub: '1〜6 面を続けて遊ぶ（記録に残る）', action: () => startRun('run') },
+      ...(S.tutorialDone['2d'] ? [{ label: '通しプレイ', sub: '1〜6 面を続けて遊ぶ（記録に残る）', action: () => startRun('run') }] : []),
       { label: '練習（ステージ選択）', sub: 'クリアした面までを選んで練習（記録は通しプレイと別）', action: practiceScreen },
       { label: '遊び方（チュートリアル）', sub: '掘る・ポンプ・落石を順番に試す', action: () => startTutorial(null) },
       { label: 'キャラクター紹介', sub: '主人公と 2 種類の敵', action: castScreen },

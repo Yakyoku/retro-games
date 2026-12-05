@@ -347,6 +347,20 @@ export function createActors(R, A, fx, terrain) {
     A.glow(c, 'gold', x, y + 6, 9 + 2.5 * Math.sin(time * 9), 0.3); // 顔が白く飛ばないよう、光は弱く・下寄りに
     for (const d of [-1, 1]) { c.globalAlpha = 1; A.draw(c, A.get('flameW' + ((time * 24 + d + 1) % 3 | 0)), x + d * 6.6, y + 7 + 5 * 0.6, 0, 0.7, 0.6); }
     c.globalAlpha = 0.3 + 0.25 * Math.sin(time * 6); const rr = TUNING.partner.dockR; c.drawImage(fx.rings.gold, x - rr * 1.12, y - rr * 1.12, rr * 2.24, rr * 2.24); // 合体できる範囲
+    // 道しるべ: 自機から ARC へ流れる金色の「く」の字（はなれているときだけ）。「あそこへ行けば合体できる」を標準でも伝える
+    const pl = g.player;
+    if (pl.alive && !leaving && q.t > 24) {
+      const ax = lerp(pl.px, pl.x, F.a), ay = lerp(pl.py, pl.y, F.a), gx = x - ax, gy = y - ay, gd = Math.hypot(gx, gy);
+      if (gd > rr * 2) {
+        const ux = gx / gd, uy = gy / gd, flow = (time * 1.8) % 1, n = Math.min(6, Math.floor((gd - rr - 12) / 9));
+        c.strokeStyle = '#ffd166'; c.lineWidth = 1.5; c.lineCap = 'round'; c.lineJoin = 'round';
+        for (let i = 0; i < n; i++) {
+          const sd = 13 + (i + flow) * 9, cx = ax + ux * sd, cy = ay + uy * sd, w = 3.2;
+          c.globalAlpha = 0.85 * Math.min(1, (i + flow) / 1.2, (n - i - flow) / 1.2);
+          c.beginPath(); c.moveTo(cx - ux * w - uy * w, cy - uy * w + ux * w); c.lineTo(cx, cy); c.lineTo(cx - ux * w + uy * w, cy - uy * w - ux * w); c.stroke();
+        }
+      }
+    }
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   }
 
@@ -476,7 +490,7 @@ export function createActors(R, A, fx, terrain) {
     }
   }
   // ── キャラクター紹介の絵: ゲーム中と同じ描き方で 1 体だけを px 四方の canvas に描く ──
-  const PORT = { ship: 21, arc: 15, scout: 13, weaver: 13, slicer: 13, gunner: 16, spinner: 13, diver: 15, lancer: 23, twinM: 21, core: 29, dock: 17 }; // 半分の高さに収める大きさ（論理 px）
+  const PORT = { ship: 21, arc: 15, scout: 13, weaver: 13, slicer: 13, gunner: 16, spinner: 13, diver: 15, lancer: 23, twinM: 21, core: 29, dock: 17, relay: 25 }; // 半分の高さに収める大きさ（論理 px）
   function portrait(c, kind, px, time) {
     const k = px / 2 / (PORT[kind] || 16), bob = Math.sin(time * 1.6 + kind.length) * 0.8;
     const F = { a: 0, time, dt: 1 / 60, sc: 1e6, ppx: Math.sin(time * 0.7) * 30, ppy: 40 }; // 目は、ゆっくり左右に動く点を追う
@@ -487,6 +501,13 @@ export function createActors(R, A, fx, terrain) {
       c.globalCompositeOperation = 'lighter'; for (const d of [-1, 1]) A.draw(c, A.get('flame' + fv), d * 1.65, bob + 12.2 + 5 * fk, 0, 0.82, fk);
       c.globalCompositeOperation = 'source-over'; c.imageSmoothingQuality = 'high'; A.spr(c, 'ship4', 0, bob, 0, 1);
       c.globalCompositeOperation = 'lighter'; A.glow(c, 'cyan', 0, bob + 0.6, 5.5, 0.6); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+    } else if (kind === 'relay') { // 合体した姿: 自機の左右に ARC の装備、後ろに ARC の顔
+      const fk = 0.9 * (0.86 + 0.14 * Math.sin(time * 61)), fv = (time * 30) % 3 | 0, y = bob, fy = y + 8.6, bl = (time * 0.37 + 0.2) % 1 < 0.035 ? 0.35 : 1;
+      c.globalCompositeOperation = 'lighter'; for (const d of [-1, 1]) { A.draw(c, A.get('flame' + fv), d * 1.65, y + 12.2 + 5 * fk, 0, 0.82, fk); A.draw(c, A.get('flameW' + ((fv + 1) % 3)), d * 17.4, y + 12.6 + 4 * fk, 0, 0.75, fk * 0.8); }
+      c.globalCompositeOperation = 'source-over'; c.imageSmoothingQuality = 'high'; A.spr(c, 'ship4', 0, y, 0, 1); A.spr(c, 'gear4', 0, y, 0, 1, 1);
+      c.fillStyle = '#1a1208'; c.beginPath(); c.ellipse(0, fy, 3.5, 2.5, 0, 0, TAU); c.fill(); c.fillStyle = '#e2a93a'; c.beginPath(); c.ellipse(0, fy, 3.1, 2.1, 0, 0, TAU); c.fill();
+      c.fillStyle = '#081426'; c.beginPath(); c.ellipse(0, fy, 2.5, 1.5, 0, 0, TAU); c.fill(); c.fillStyle = '#7fe9ff'; for (const sd of [-1, 1]) { c.beginPath(); c.ellipse(sd * 1.05, fy, 0.5, 0.7 * bl, 0, 0, TAU); c.fill(); }
+      c.globalCompositeOperation = 'lighter'; A.glow(c, 'cyan', 0, y + 0.6, 5.5, 0.6); for (const d of [-1, 1]) A.glow(c, 'gold', d * 13.1, y + 7.3, 3.2, 0.5 + 0.25 * Math.sin(time * 8)); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     } else if (kind === 'core') { // エリアコア（エリア 1 の顔）。ときどき怒って光る
       const tele = time % 6 > 4.6 ? 1 : 0, y = bob * 0.6;
       c.imageSmoothingQuality = 'high'; A.spr(c, 'coreBase', 0, y); A.spr(c, 'coreArmor0', 0, y, time * 0.12);

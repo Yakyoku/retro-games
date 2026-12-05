@@ -495,7 +495,7 @@ function damageBlock(s, b, dmg) {
 // ---------- 敵 ----------
 export function fireBullet(s, x, y, ang, spd, kind = 'orb', r) {
   if (s.ebullets.length > 420) return null;
-  const v = spd * (0.85 + 0.15 * s.rank);
+  const v = spd * (0.85 + 0.15 * s.rank) * (s.stage.bspd ?? 1); // bspd: 面ごとの弾の速さ（最終面は開けて逃げ場が多いので速く。自走 44）
   const b = { id: nextId++, x, y, px: x, py: y, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v, r: r ?? (kind === 'big' ? 0.5 : kind === 'needle' ? 0.16 : kind === 'flame' ? 0.36 : 0.22), kind, t: 0, life: kind === 'flame' ? 42 : 900 };
   s.ebullets.push(b);
   return b;

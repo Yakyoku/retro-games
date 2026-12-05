@@ -343,17 +343,19 @@ export class World {
       bo.o.scale.setScalar(1 + 0.05 * bo.hit);
     }
     // 自機・SEED・僚機
+    // 危険の度合い: 一番近い敵弾までの距離（0.7u 以内で 1、2.2u で 0）。SEED・僚機は目をつむり、自機は風防がちらつく
+    const danger = (x, y) => { let d = 99; for (const b of s.ebullets) { const q = Math.hypot(b.x - x, b.y - y) - (b.r || 0.2); if (q < d) d = q; } return Math.max(0, Math.min(1, (2.2 - d) / 1.5)); };
     const p = s.player, [px, py] = L(p);
     this.player.obj.position.set(px, py, 0);
-    this.player.anim(p, this.t, alpha, dt, vel(this.player, px, py));
+    { const pv = vel(this.player, px, py); pv.danger = p.alive ? danger(p.x, p.y) : 0; this.player.anim(p, this.t, alpha, dt, pv); }
     if (s.pod) {
-      const [x, y] = L(s.pod); const pv = vel(this.pod, x, y);
+      const [x, y] = L(s.pod); const pv = vel(this.pod, x, y); pv.danger = danger(s.pod.x, s.pod.y);
       this.pod.obj.visible = true; this.pod.obj.position.set(x, y, 0); this.pod.anim(s.pod, this.t, alpha, dt, pv);
       // 速く飛んでいるときは軌跡を残す
       const sp = Math.hypot(pv.vx, pv.vy);
       if (sp > 4) { const c = COL[s.pod.level ? s.pod.color : 'P']; this.ribbons.touch('pod', x, y, -0.1, 0.32, [c[0] * 0.9, c[1] * 0.9, c[2] * 0.9], 0.38, Math.min(1, (sp - 4) / 10)); }
     } else { this.pod.obj.visible = false; this.pod.lx = null; }
-    this.bits.forEach((bo, k) => { const b = s.bits[k]; bo.obj.visible = !!b; if (b) { const [x, y] = L(b); bo.obj.position.set(x, y, 0); bo.anim(b, this.t, alpha, dt, vel(bo, x, y)); } else bo.lx = null; });
+    this.bits.forEach((bo, k) => { const b = s.bits[k]; bo.obj.visible = !!b; if (b) { const [x, y] = L(b); bo.obj.position.set(x, y, 0); const bv = vel(bo, x, y); bv.danger = danger(b.x, b.y); bo.anim(b, this.t, alpha, dt, bv); } else bo.lx = null; });
     // 敵
     const seen = new Set();
     this.muzzles.length = 0;

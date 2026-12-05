@@ -231,16 +231,19 @@ export function buildPlayer() {
   addOutline(body, 0.02, 1, 0x0f4a66); // 黒い背景でも形が読めるよう、自機だけ輪郭線を暗い水色に
   // ばね: 上下の速度で機体を傾け（ロール）、機首を少し上げ下げ（ピッチ）、前後の速度で炎の長さ
   const roll = { x: 0, v: 0 }, pitch = { x: 0, v: 0 }, thrust = { x: 0.5, v: 0 };
-  let chargeVis = 0;
+  let chargeVis = 0, scare = 0;
   return {
     obj: g,
     anim(p, t, a = 1, dt = 1 / 60, ctx = {}) {
-      const vx = ctx.vx || 0, vy = ctx.vy || 0;
+      const vx = ctx.vx || 0, vy = ctx.vy || 0, M = materials();
       body.rotation.x = spring(roll, Math.max(-0.8, Math.min(0.8, -vy * 0.075)), 16, dt);
       body.rotation.z = spring(pitch, Math.max(-0.16, Math.min(0.16, vy * 0.014)), 12, dt);
       const th = spring(thrust, 0.55 + Math.max(-0.35, Math.min(0.6, vx * 0.05)), 18, dt, 0.9);
       for (let k = 0; k < 2; k++) { const f = flames[k]; f.scale.set(Math.max(0.15, th) * (0.92 + 0.08 * Math.sin(t * 70 + k * 2.1)), 1, 1); f.material.opacity = 0.45 + 0.35 * th; }
       chargeVis = damp(chargeVis, p.charge, 20, dt);
+      // 操縦席の表情: 溜めるほど風防が明るく、敵弾がかすめると一瞬ちらつく（危険 ctx.danger 0〜1）
+      scare = Math.max(scare * Math.exp(-5 * dt), ctx.danger || 0);
+      M.canopy.emissiveIntensity = 1 + chargeVis * 1.6 + scare * (0.8 + 0.8 * Math.sin(t * 55));
       chargeOrb.visible = chargeVis > 0.04;
       if (chargeOrb.visible) { const k = 0.12 + chargeVis * 0.42 + Math.sin(t * 40) * 0.025 * chargeVis; chargeOrb.scale.setScalar(k); chargeOrb.material.uniforms.opacity.value = 0.3 + chargeVis * 0.6; }
       g.visible = p.alive && !(p.inv > 0 && Math.floor(t * 20) % 2 === 0);
@@ -275,7 +278,7 @@ export function buildPod() {
   const iris = mesh(geo('pod-iris', () => new THREE.CircleGeometry(0.15, 28)), irisM); eye.add(iris);
   const pupil = mesh(geo('pod-pupil', () => new THREE.CircleGeometry(0.075, 20)), new THREE.MeshBasicMaterial({ color: 0x020306 })); pupil.position.z = 0.004; eye.add(pupil);
   const glint = mesh(geo('pod-glint', () => new THREE.CircleGeometry(0.022, 10)), new THREE.MeshBasicMaterial({ color: new THREE.Color(2, 2, 2), toneMapped: false })); glint.position.set(0.035, 0.04, 0.008); eye.add(glint);
-  let blinkT = 2 + Math.random() * 2, blink = 0, lookX = 0, lookY = 0;
+  let blinkT = 2 + Math.random() * 2, blink = 0, lookX = 0, lookY = 0, squint = 0;
   const col = new THREE.Color(), tcol = new THREE.Color();
   let yaw = 0, spin = 2.2, cageA = 0, prevState = null, punch = 0, punchT = 1;
   let nodT = 9, wideT = 9; // 装着で「うなずく」・切り離しで「目を見開く」（経過秒）
@@ -312,7 +315,9 @@ export function buildPod() {
       blinkT -= dt; if (blinkT <= 0) { blink = 0.14; blinkT = 2 + Math.random() * 3; }
       if (blink > 0) blink -= dt;
       const lid = blink > 0 ? Math.max(0.08, Math.abs(blink / 0.07 - 1)) : 1;
-      eye.scale.y *= lid;
+      // 敵弾が近いと目をぎゅっとつむる（すぐ閉じて、ゆっくり開く）
+      const dn = ctx.danger || 0; squint = dn > squint ? damp(squint, dn, 30, dt) : damp(squint, dn, 5, dt);
+      eye.scale.y *= Math.min(lid, 1 - 0.85 * squint);
       // うなずき: 目が下へ 2 回こくこく沈み、うれしそうに細める（0.6 秒）
       nodT += dt; wideT += dt;
       const nod = nodT < 0.6 ? Math.sin(nodT / 0.6 * Math.PI * 2) ** 2 * (1 - nodT / 0.6) : 0;
@@ -343,7 +348,7 @@ export function buildBit() {
   const pupil = mesh(geo('bit-pupil', () => new THREE.CircleGeometry(0.058, 16)), new THREE.MeshBasicMaterial({ color: 0x020306 })); pupil.position.z = 0.004; eye.add(pupil);
   const glint = mesh(geo('bit-glint', () => new THREE.CircleGeometry(0.018, 8)), new THREE.MeshBasicMaterial({ color: new THREE.Color(2, 2, 2), toneMapped: false })); glint.position.set(0.03, 0.035, 0.008); eye.add(glint);
   const tilt = { x: 0, v: 0 };
-  let blinkT = 1.5 + Math.random() * 3, blink = 0, lx = 0, ly = 0;
+  let blinkT = 1.5 + Math.random() * 3, blink = 0, lx = 0, ly = 0, squint = 0;
   return { obj: g, anim(b, t, a = 1, dt = 1 / 60, ctx = {}) {
     r.rotation.x = t * 3; r.rotation.y = t * 2; r2.rotation.y = -t * 2.6; r2.rotation.x = 0.6; r3.rotation.x = -t * 2.2; r3.rotation.z = t * 1.4;
     g.rotation.z = spring(tilt, Math.max(-0.6, Math.min(0.6, (ctx.vy || 0) * 0.05)), 10, dt) + Math.sin(t * 2 + b.side) * 0.12;
@@ -351,7 +356,8 @@ export function buildBit() {
     if (blink > 0) blink -= dt;
     const lid = blink > 0 ? Math.max(0.1, Math.abs(blink / 0.065 - 1)) : 1;
     eye.rotation.z = -g.rotation.z; // 体が傾いても目は水平
-    eye.scale.set(1, lid, 1);
+    const dn = ctx.danger || 0; squint = dn > squint ? damp(squint, dn, 30, dt) : damp(squint, dn, 5, dt);
+    eye.scale.set(1, Math.min(lid, 1 - 0.85 * squint), 1); // 敵弾が近いと目をつむる
     lx = damp(lx, Math.max(-0.04, Math.min(0.04, 0.025 + (ctx.vx || 0) * 0.005)), 8, dt);
     ly = damp(ly, Math.max(-0.04, Math.min(0.04, (ctx.vy || 0) * 0.005)), 8, dt);
     pupil.position.x = lx; pupil.position.y = ly; glint.position.x = 0.03 + lx * 0.5; glint.position.y = 0.035 + ly * 0.5;
@@ -498,9 +504,9 @@ B.coilworm = (e) => {
 };
 B.hatcher = () => {
   const M = materials(), g = new THREE.Group();
-  const sac = mesh(geo('ht-s', () => blob(1.05, 3, 0.12, 5.5, 1.2, 0.9, 1)), M.fleshLimeBig); sac.position.y = -0.3; g.add(sac);
+  const sac = mesh(geo('ht-s', () => blob(1.05, 3, 0.12, 5.5, 1.2, 0.9, 1)), M.fleshCrimsonBig); sac.position.y = -0.3; g.add(sac);
   const lips = spikeRing(7, 0.4, 0.5, 0.11, M.bone, 'x'); lips.position.y = 0.55; lips.rotation.z = Math.PI / 2; lips.rotation.y = Math.PI / 2; g.add(lips);
-  const mouth = mesh(geo('ht-m', () => new THREE.SphereGeometry(0.3, 14, 10)), M.gLime); mouth.position.y = 0.5; g.add(mouth);
+  const mouth = mesh(geo('ht-m', () => new THREE.SphereGeometry(0.3, 14, 10)), M.gCrimson); mouth.position.y = 0.5; g.add(mouth);
   let contract = 0, lastCd = 99;
   return { obj: g, anim(e, t, a = 1, dt = 1 / 60) {
     g.rotation.z = e.flip ? Math.PI : 0;

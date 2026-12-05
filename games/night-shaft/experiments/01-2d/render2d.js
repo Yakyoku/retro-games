@@ -174,7 +174,11 @@ export class Renderer2D {
 
   // 夜空・3 層の街（視差）・動く車の光・探照灯・飛行機の灯・（警備棟）雨と稲光
   drawSky(game, x0, camB, viewH, dt) {
-    const c = this.ctx; const vp = this.vp; const t = this.t;
+    const vp = this.vp; const t = this.t; const M = this.ctx;
+    // 空・探照灯・遠景のビルは半分の解像度の作業キャンバスに描いてから 1 回で拡大して貼る（ぼけても目立たない遠景。描く画素が 1/4）
+    const W2 = Math.max(1, Math.ceil(vp.w / 2)), H2 = Math.max(1, Math.ceil(vp.h / 2));
+    if (!this.skyBuf || this.skyBuf.width !== W2 || this.skyBuf.height !== H2) { this.skyBuf = Object.assign(document.createElement('canvas'), { width: W2, height: H2 }); this.skyBufCtx = this.skyBuf.getContext('2d'); }
+    let c = this.skyBufCtx; c.setTransform(0.5, 0, 0, 0.5, -vp.x * 0.5, -vp.y * 0.5);
     if (!this.sky) this.sky = makeSkyLayers(Math.round(vp.w), Math.round(vp.h));
     c.drawImage(this.sky.sky, vp.x, vp.y, vp.w, vp.h);
     // 探照灯
@@ -196,6 +200,9 @@ export class Renderer2D {
       c.drawImage(L.cv, off, 0, w1, vp.h, vp.x, vp.y + yo, w1, vp.h);
       if (w1 < vp.w) c.drawImage(L.cv, 0, 0, vp.w - w1, vp.h, vp.x + w1, vp.y + yo, vp.w - w1, vp.h);
     }
+    c.restore(); c.setTransform(1, 0, 0, 1, 0, 0);
+    M.drawImage(this.skyBuf, vp.x, vp.y, vp.w, vp.h);
+    c = M; c.save(); c.beginPath(); c.rect(vp.x, vp.y, vp.w, vp.h); c.clip();
     // 遠くの道路を走る車の光
     const roadY = vp.y + vp.h * 0.96;
     for (let i = 0; i < 18; i++) {
@@ -309,13 +316,10 @@ export class Renderer2D {
       c.stroke();
     }
     if (this.lowFx) { c.restore(); return; }
-    if (!this.post) this.post = makePost(Math.round(vp.w), Math.round(vp.h));
-    c.globalCompositeOperation = 'soft-light'; c.fillStyle = bt.tint.replace(/[\d.]+\)$/, (m) => String(Math.min(1, parseFloat(m) * 4)) + ')'); c.fillRect(vp.x, vp.y, vp.w, vp.h);
-    c.globalCompositeOperation = 'source-over';
-    c.drawImage(this.post.vig, vp.x, vp.y, vp.w, vp.h);
-    c.globalAlpha = 0.05; const ox = Math.floor(Math.random() * 128), oy = Math.floor(Math.random() * 128);
-    c.fillStyle = this.post.grainPat || (this.post.grainPat = c.createPattern(this.post.grain, 'repeat')); c.translate(vp.x - ox, vp.y - oy); c.fillRect(ox, oy, vp.w, vp.h); c.globalAlpha = 1;
-    c.setTransform(1, 0, 0, 1, 0, 0);
+    // 色かぶり・周辺減光・粒子を前もって 1 枚に焼いた画像（半分の解像度で 3 枚。毎フレーム全画面の描画は 1 回だけ）
+    const key = `${Math.round(vp.w)}x${Math.round(vp.h)}:${bt.tint}`;
+    if (!this.post || this.post.key !== key) this.post = makePost(Math.round(vp.w), Math.round(vp.h), bt.tint, key);
+    c.drawImage(this.post.frames[(this.frameNo >> 1) % this.post.frames.length], vp.x, vp.y, vp.w, vp.h);
     if (this.flash > 0) { c.fillStyle = `rgba(255,40,30,${this.flash * 0.5})`; c.fillRect(vp.x, vp.y, vp.w, vp.h); this.flash -= dt; }
     c.restore();
   }
@@ -1045,13 +1049,22 @@ function shade(hex, k) {
 function roundRect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 
 function lg2(c, x0, y0, x1, y1, a, b) { const g = c.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, a); g.addColorStop(1, b); return g; }
-function makePost(w, h) {
+function makePost(w, h, tint, key) {
   const mk = (ww, hh) => { const cv = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(ww, hh) : Object.assign(document.createElement('canvas'), { width: ww, height: hh }); return [cv, cv.getContext('2d')]; };
-  const [vig, v] = mk(Math.max(1, w), Math.max(1, h));
-  const g = v.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.max(w, h) * 0.75);
-  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.55)'); v.fillStyle = g; v.fillRect(0, 0, w, h);
+  const w2 = Math.max(1, Math.ceil(w / 2)), h2 = Math.max(1, Math.ceil(h / 2));
   const [grain, gc] = mk(128, 128); const id = gc.createImageData(128, 128);
-  for (let i = 0; i < id.data.length; i += 4) { const n = Math.random() * 255; id.data[i] = id.data[i + 1] = id.data[i + 2] = n; id.data[i + 3] = 255; }
-  gc.putImageData(id, 0, 0);
-  return { vig, grain };
+  const frames = [];
+  for (let k = 0; k < 3; k++) {
+    for (let i = 0; i < id.data.length; i += 4) { const n = Math.random() * 255; id.data[i] = id.data[i + 1] = id.data[i + 2] = n; id.data[i + 3] = 255; }
+    gc.putImageData(id, 0, 0);
+    const [cv, v] = mk(w2, h2);
+    // 棟ごとの色かぶり（以前のソフトライト 4 倍の近似: 同じ色を薄く重ねる）
+    const m = /rgba\((\d+),(\d+),(\d+),([\d.]+)\)/.exec(tint || '');
+    if (m && parseFloat(m[4]) > 0) { v.fillStyle = `rgba(${m[1]},${m[2]},${m[3]},${Math.min(0.1, parseFloat(m[4]) * 0.9)})`; v.fillRect(0, 0, w2, h2); }
+    const g = v.createRadialGradient(w2 / 2, h2 / 2, Math.min(w2, h2) * 0.35, w2 / 2, h2 / 2, Math.max(w2, h2) * 0.75);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.55)'); v.fillStyle = g; v.fillRect(0, 0, w2, h2);
+    v.globalAlpha = 0.05; v.fillStyle = v.createPattern(grain, 'repeat'); v.fillRect(0, 0, w2, h2); v.globalAlpha = 1;
+    frames.push(cv);
+  }
+  return { frames, key };
 }

@@ -168,3 +168,6 @@ dd.ranks u { display: block; text-decoration: none; font-size: 0.82em; margin-to
 .ending .staff dt { color: #9aa6c4; font-size: 0.9em; margin-top: 1.1em; } .ending .staff dd { margin: 0.2em 0 0; font-size: 1.25em; font-weight: 700; }
 .ending .ty { margin-top: 3em; } .ending .skip { color: #6f7ba0; font-size: 0.85em; }
 @media (prefers-reduced-motion: reduce) { .ending .roll { animation-duration: 0.01s; } }
+/* 図鑑の小型の敵（小さな札） */
+.zukan .zkh { grid-column: 1 / -1; margin: 0.6em 0 0; font-size: 0.95em; color: var(--accent); letter-spacing: 0.1em; border-bottom: 1px solid rgba(255,255,255,0.15); padding-bottom: 0.2em; }
+.zk.zs { padding: 0.35em; gap: 0.55em; } .zk.zs img { width: 3.6em; height: 3.6em; } .zk.zs p { font-size: 0.76em; line-height: 1.4; } .zk.zs b { font-size: 0.95em; }

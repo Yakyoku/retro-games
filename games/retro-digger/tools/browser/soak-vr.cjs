@@ -7,7 +7,7 @@ const { chromium } = require('playwright'); const serve = require('./serve.cjs')
 const [,, minutes = '6'] = process.argv;
 const IWER = fs.readFileSync(process.env.IWER, 'utf8');
 (async () => {
-  const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--enable-precise-memory-info'] });
+  const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--enable-precise-memory-info', '--js-flags=--expose-gc'] });
   const ctx = await b.newContext({ viewport: { width: 960, height: 600 } });
   const origin = await serve(ctx, process.env.DIST);
   await ctx.addInitScript(IWER + '\n;window.__xrdev = new IWER.XRDevice(IWER.metaQuest3); window.__xrdev.installRuntime({forceInstall:true}); window.__xrdev.position.set(0, 1.6, 0);'
@@ -34,6 +34,7 @@ const IWER = fs.readFileSync(process.env.IWER, 'utf8');
     await ev(`__xrdev.controllers.left.updateAxes('thumbstick', 0, 0); __xrdev.controllers.right.updateAxes('thumbstick', 0, 0); __xrdev.controllers.right.updateButtonValue('trigger', 0);`);
     if (Date.now() >= nextSample) {
       nextSample += 60000;
+      await p.evaluate(() => { if (window.gc) window.gc(); }); // 測る前に GC（増え続けるかどうかだけを見る）
       const m = await p.evaluate(() => { const g = window.__game && window.__game(); const w = window.__world; let objs = null; if (w) { objs = 0; w.scene.traverse(() => objs++); }
         return { heapMB: performance.memory ? +(performance.memory.usedJSHeapSize / 1048576).toFixed(1) : null, objs, xr: !!(window.__renderer && window.__renderer.xr.isPresenting), stage: g ? g.stageIndex : null, phase: g ? g.phase : null, score: g ? g.score.score : null, time: g ? +g.time.toFixed(1) : null }; });
       samples.push({ min: Math.round((Date.now() - t0) / 60000), ...m, errors: errs.length });

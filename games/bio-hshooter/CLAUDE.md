@@ -373,6 +373,16 @@ games/bio-hshooter/
 - 2026-12-05 20:04 自走 52 回目（端末対応 8 のまま）: 縦向きの案内 #rotate を CSS の (orientation: portrait) and (pointer: coarse) から body.need-rotate に（pointer: coarse かつ window.screen の短い辺 < 600 かつ縦長の窓）。
   iPad の縦向き・画面分割で全面に出て遊べなかった。盤面の上下の帯が max(130, 36u)+60px 以上なら body.tall（--edge-b = 24px＋セーフエリア、一時停止は上 16px）。
   注意: app.js にはモジュール変数 screen（画面の状態）があるので端末の画面は window.screen と書く（初回は screen.width で TDZ の例外になった）。確認は scratchpad/split.mjs
+- 2026-12-05 20:20 自走 53 回目（端末対応 8→9）: models.js に mergeGeos([[geo, matrix], …])（複製に行列を掛けて頂点・添字を連結）。spikeRing は n 本を 1 つの形に（geo キャッシュ ring{n}_{r}_{len}_{w}_{axis}）、
+  シスルの光点 8 個（th-t8）、バルワークの肋 4 本（bw-rib4±1）。Quest の描画回数 S1 182→158・S2 159→129・S3 152→131・S4 252→173。内訳の測定は scratchpad/load2.mjs＋brk2.js（world.enemyObjs を敵の種類ごとに数える）。
+  multiview: three r187 では src/renderers/common/XRManager.js（WebGPURenderer 用）にだけあり、WebGLRenderer では使えない
+- 2026-12-05 20:22 自走 54 回目（音楽・効果音 8 のまま）: fm-core の playSfx で、FM の効果音枠（6・7）に空きが無く prio ≥ 5 なら、this.seq.tracks の FM の ch に無い声（5→0 の順、owner が music で効果音が使っていないもの）を借りる。
+  大事な合図の損失 2→0（bossRoar＋weakOpen の間の chargeStep3/4 が鳴るように）。tests/sfxvoices.test.js を「損失 0」に
+- 2026-12-05 20:29 自走 55 回目（音楽・効果音 8→9）: tools/bands.mjs（4096 点の FFT・ハン窓・半分ずつずらし、−50 dB 未満の枠は捨てる。帯は 63〜16k のオクターブ、抜け＝max(効果音−曲) を 63 Hz〜8 kHz で）。
+  sfx.js: charge の音程 55→67、hit 'hat' +3→+9・0.6→0.9、crawlHit −5→+2・0.6→0.9、explodeL 'rumble' 0→+4・1→1.35。bossDown は曲を止めてから鳴るので ALONE で除外。
+  テスト tests/bands.test.js（stage1・boss の曲で全効果音の抜け ≥ 1.5 dB）。注意: また行の途中に // を差し込んで残りをコメントにした（node --check で発見）。一行の文の中の注釈は /* */ で書く
+- 2026-12-05 20:37 自走 56 回目（キャラクター 9 のまま）: models.js の ossuary・vesper に flinch = max(flinch·exp(−4.5dt), ctx.hit)。オッスアリー: 目の縦 ×(1−0.82·flinch)・横 ×(1+0.15·flinch)、body.rotation.z −0.12·flinch、body と core を x +0.18/+0.25。
+  ヴェスパー: 目 vEyes の縦 ×(1−0.85·flinch)、頭は headZ（dampAngle の値）+0.22·flinch（damp の入力にひるみを混ぜない）。m.obj の rotation は world.js が撃破の傾きに使うので触らない。確認は scratchpad/fl.mjs（ギャラリーで __gallery.fx.hit=1）
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

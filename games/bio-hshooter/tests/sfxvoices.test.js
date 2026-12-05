@@ -3,9 +3,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { measure, IMPORTANT } from '../tools/sfxvoices.mjs';
 
-test('大事な合図はほとんど消されない（4 面で合計 3 回以下。ボス登場の咆哮と弱点の合図が重なる瞬間だけ）', () => {
+test('大事な合図は消されない（4 面で 0 回。効果音の 2 枠が埋まっても曲の使っていない FM の声を借りる）', () => {
   const c = measure();
   const lost = IMPORTANT.reduce((a, id) => a + (c[id] ? c[id].cut + c[id].drop : 0), 0);
-  assert.ok(lost <= 3, `大事な合図が ${lost} 回消された`);
+  assert.equal(lost, 0, `大事な合図が ${lost} 回消された`); // 53 回目: 曲の使っていない FM の声を借りるようになり 0 回
   assert.equal((c.weakOpen?.cut || 0) + (c.weakOpen?.drop || 0), 0, '弱点が開いた合図');
 });

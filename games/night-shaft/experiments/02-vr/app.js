@@ -1005,5 +1005,5 @@ function debugInfo() {
   const i = renderer.info.render;
   d.textContent = `fps ${fps.toFixed(1)} frame ${frameMs.toFixed(2)}ms calls ${i.calls} tris ${i.triangles}\nmode ${mode} state ${state} xr-fb ${xrFramebuffer() || '-'} rates ${xrInfo.rates || '-'}\nfloor ${game ? game.playerFloor : '-'} enemies ${game ? game.enemies.length : 0}`;
 }
-window.__ns = { get enemyModels() { return enemyModels; }, teleportTo: (x, z = 0) => doTeleport(x, z), get game() { return game; }, get projectiles() { return projectiles.length; }, get state() { return state; }, get mode() { return mode; }, renderer, scene, camera, dolly, enterFlat, startRun, audio, wrist, buddy, edgeCue, get range() { return range; }, startRange, fire: () => flatFire(), setYaw: (y, p = 0) => { yaw = y; pitch = p; } };
+window.__ns = { get enemyModels() { return enemyModels; }, get world() { return world; }, teleportTo: (x, z = 0) => doTeleport(x, z), get game() { return game; }, get projectiles() { return projectiles.length; }, get state() { return state; }, get mode() { return mode; }, renderer, scene, camera, dolly, enterFlat, startRun, audio, wrist, buddy, edgeCue, get range() { return range; }, startRange, fire: () => flatFire(), setYaw: (y, p = 0) => { yaw = y; pitch = p; } };
 $('#loading').hidden = true;

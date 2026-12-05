@@ -113,15 +113,25 @@ function latheX(profile, seg = 16) {
   g.rotateZ(-Math.PI / 2);
   return g;
 }
+// 同じ材質の動かない部品を 1 つの形にまとめる（描画の回数を減らす。Quest は両目で 2 倍になるので効く）
+function mergeGeos(parts) {
+  const gs = parts.map(([g0, mtx]) => { let g = g0.clone().applyMatrix4(mtx); return g; });
+  const indexed = gs.every((g) => g.index), names = Object.keys(gs[0].attributes).filter((n) => gs.every((g) => g.attributes[n]));
+  const out = new THREE.BufferGeometry(); let vOff = 0; const idx = [];
+  for (const n of names) { const size = gs[0].attributes[n].itemSize, arr = new Float32Array(gs.reduce((s, g) => s + g.attributes[n].count * size, 0)); let o = 0; for (const g of gs) { const a = g.attributes[n]; for (let i = 0; i < a.count; i++) for (let c = 0; c < size; c++) arr[o++] = a.getComponent(i, c); } out.setAttribute(n, new THREE.BufferAttribute(arr, size)); }
+  if (indexed) { for (const g of gs) { for (let i = 0; i < g.index.count; i++) idx.push(g.index.getX(i) + vOff); vOff += g.attributes.position.count; } out.setIndex(idx); }
+  out.computeBoundingSphere(); return out;
+}
 function spikeRing(n, r, len, w, mat, axis = 'z') {
   const grp = new THREE.Group();
   const cg = geo('horn' + len + w, () => hornGeo(len, w)); // まっすぐな円錐をやめ、反った角に
-  for (let k = 0; k < n; k++) {
-    const a = (k / n) * Math.PI * 2, m = mesh(cg, mat);
-    if (axis === 'z') { m.position.set(Math.cos(a) * r, Math.sin(a) * r, 0); m.rotation.z = a - Math.PI / 2; }
-    else { m.position.set(0, Math.cos(a) * r, Math.sin(a) * r); m.rotation.x = a; }
-    grp.add(m);
-  }
+  const rg = geo(`ring${n}_${r}_${len}_${w}_${axis}`, () => mergeGeos(Array.from({ length: n }, (_, k) => {
+    const a = (k / n) * Math.PI * 2, o = new THREE.Object3D();
+    if (axis === 'z') { o.position.set(Math.cos(a) * r, Math.sin(a) * r, 0); o.rotation.z = a - Math.PI / 2; }
+    else { o.position.set(0, Math.cos(a) * r, Math.sin(a) * r); o.rotation.x = a; }
+    o.updateMatrix(); return [cg, o.matrix];
+  })));
+  grp.add(mesh(rg, mat)); // n 本の角を 1 回の描画に
   return grp;
 }
 // 被弾の光（白い殻）。不透明度で 0〜1 を表す（以前は出る／出ないの 2 値だった）
@@ -528,7 +538,7 @@ B.bulwark = () => {
   const ribG = geo('bw-rib', () => new THREE.TorusGeometry(1.1, 0.045, 6, 28, Math.PI));
   const halves = [1, -1].map((sg) => {
     const pv = new THREE.Group(), sh = mesh(shellG, shellM); sh.rotation.x = -sg * Math.PI / 2; pv.add(sh);
-    for (const k of [0.35, 1.05, 1.75, 2.45]) { const r = mesh(ribG, M.steel); r.rotation.set(sg > 0 ? 0 : Math.PI, k, 0); pv.add(r); }
+    pv.add(mesh(geo('bw-rib4' + sg, () => mergeGeos([0.35, 1.05, 1.75, 2.45].map((k) => [ribG, new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(sg > 0 ? 0 : Math.PI, k, 0))]))), M.steel)); // 肋 4 本を 1 回の描画に
     g.add(pv); return pv;
   });
   const seamM = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff3048).multiplyScalar(2.4), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
@@ -545,7 +555,7 @@ B.thistle = () => {
   g.add(spikeRing(8, 0.34, 0.5, 0.05, M.steel));
   g.add(spikeRing(8, 0.34, 0.5, 0.05, M.steel, 'x'));
   const tipG = geo('th-t', () => new THREE.SphereGeometry(0.045, 6, 4));
-  for (let k = 0; k < 8; k++) { const a2 = k / 8 * Math.PI * 2; const m = mesh(tipG, M.gAmber); m.position.set(Math.cos(a2) * 0.3, Math.sin(a2) * 0.3, 0); g.add(m); }
+  g.add(mesh(geo('th-t8', () => mergeGeos(Array.from({ length: 8 }, (_, k) => { const a2 = k / 8 * Math.PI * 2; return [tipG, new THREE.Matrix4().makeTranslation(Math.cos(a2) * 0.3, Math.sin(a2) * 0.3, 0)]; }))), M.gAmber)); // 針の付け根の光点 8 個を 1 回の描画に
   const spk = g.children.filter((c) => c.isGroup); return { obj: g, anim(e, t) { const arm = e.arm ? 1 - e.arm / 24 : 0; for (const q of spk) q.scale.setScalar(0.85 + 0.15 * breath(t * 1.3, e.id) + arm * 0.5); g.rotation.z = t * (1.5 + arm * 10); g.rotation.y = t; glowC.scale.setScalar(0.85 + 0.25 * Math.max(0, Math.sin(t * 8)) + arm * (1.2 + Math.sin(t * 50) * 0.4)); g.scale.setScalar(1 + arm * 0.35); } };
 };
 B.skimmer = () => {
@@ -619,7 +629,7 @@ B.ossuary = (e) => {
   const eyes = [];
   for (let k = 0; k < 6; k++) { const m = mesh(geo('os-eye', () => new THREE.SphereGeometry(0.16, 12, 8)), M.gEye); m.position.set(1.3 + (k % 3) * 0.7, (k < 3 ? 1 : -1) * (1.6 + (k % 3) * 0.2), 1.6); m.userData.bx = m.position.x; m.userData.by = m.position.y; g.add(m); eyes.push(m); }
   const flash = flashShell(1.1); g.add(flash);
-  let glow = 0.9; const plag = e.petals.map(() => ({ x: 0, v: 0 })); const blinks = eyes.map((m, k) => makeBlink(k * 3.7 + 1));
+  let glow = 0.9, flinch = 0; const plag = e.petals.map(() => ({ x: 0, v: 0 })); const blinks = eyes.map((m, k) => makeBlink(k * 3.7 + 1));
   return {
     obj: g, anim(b, t, a = 1, dt = 1 / 60, ctx = {}) {
       const br = 1 + 0.025 * Math.sin(t * 1.7), out = 1 + (ctx.dying || 0) * 0.35; // 呼吸と、撃破時に部位が外へずれる
@@ -635,7 +645,9 @@ B.ossuary = (e) => {
       b.petals.forEach((p, k) => { const m = petals[k], x = lx(p, a) * out, y = ly(p, a) * out, tr = tell * Math.sin(t * 55 + k) * 0.08; m.position.set(x + tr, y, 0.6);
         const want = Math.atan2(y, x - 0.3) - Math.PI / 2; if (plag[k].init == null) { plag[k].x = want; plag[k].init = 1; } const r2 = spring(plag[k], want, 9, dt, 0.5); m.rotation.z = r2 + tr; m.scale.set(1, 1 + (want - r2) * 0.4, 1); });
       b.tail.forEach((p, k) => { tail[k].position.set(lx(p, a), ly(p, a), 0); tail[k].rotation.z = t + k; });
-      eyes.forEach((m, k) => { const bl = blinks[k](dt, tell); const base = 0.8 + 0.3 * Math.sin(t * 4 + m.userData.bx); m.scale.set(base * bl.pupil, base * bl.pupil * bl.lid, base * bl.pupil); });
+      flinch = Math.max(flinch * Math.exp(-4.5 * dt), ctx.hit || 0); // ひるみ: 弱点を撃たれた瞬間に 6 つの目をぎゅっと細め、体がのけぞって（右へ傾いて）ゆっくり戻る
+      body.rotation.z = -0.12 * flinch; body.position.x += 0.18 * flinch; core.position.x += 0.25 * flinch;
+      eyes.forEach((m, k) => { const bl = blinks[k](dt, tell); const base = 0.8 + 0.3 * Math.sin(t * 4 + m.userData.bx); m.scale.set(base * bl.pupil * (1 + 0.15 * flinch), base * bl.pupil * bl.lid * (1 - 0.82 * flinch), base * bl.pupil); });
       for (const m of eyes) { const lxx = ctx.lookX ?? -1, lyy = ctx.lookY ?? 0, d = Math.hypot(lxx, lyy) || 1; m.position.x = damp(m.position.x, m.userData.bx + lxx / d * 0.08, 8, dt); m.position.y = damp(m.position.y, m.userData.by + lyy / d * 0.08, 8, dt); }
       flash.position.copy(core.position); flash.userData.set(Math.max(ctx.hit || 0, ctx.rage || 0), (ctx.rage || 0) > (ctx.hit || 0) ? 1 : 0);
     },
@@ -650,7 +662,7 @@ B.vesper = (e) => {
   const jt = mesh(jawG, M.bone), jb = mesh(jawG, M.bone); jt.position.set(-0.6, 0.25, 0); jb.position.set(-0.6, -0.25, 0); head.add(jt, jb);
   const coreM = new THREE.MeshBasicMaterial({ color: 0xff4fb4, toneMapped: false });
   const core = mesh(geo('vs-core', () => new THREE.SphereGeometry(0.55, 20, 14)), coreM); core.position.x = -0.6; head.add(core);
-  for (const z of [0.55, -0.55]) { const m = mesh(geo('vs-eye', () => new THREE.SphereGeometry(0.15, 10, 8)), M.gEye); m.position.set(-0.3, 0.42, z); head.add(m); }
+  const vEyes = [0.55, -0.55].map((z) => { const m = mesh(geo('vs-eye', () => new THREE.SphereGeometry(0.15, 10, 8)), M.gEye); m.position.set(-0.3, 0.42, z); head.add(m); return m; });
   const segG = geo('vs-s', () => blob(0.8, 2, 0.07, 3.3)), bandG = geo('vs-b', () => new THREE.TorusGeometry(0.72, 0.12, 8, 28));
   const segs = [];
   for (let k = 0; k < 18; k++) {
@@ -662,13 +674,15 @@ B.vesper = (e) => {
   const vsBody = new SplineBody(72, 16, M.fleshBig); g.add(vsBody.mesh);
   const vsLine = new SplineBody(72, 5, flowMat(0xff5a8a, 0.4), 0.93, 0.06); vsLine.mesh.userData.noOutline = true; g.add(vsLine.mesh);
   const flash = flashShell(0.9); head.add(flash); flash.position.x = -0.6;
-  let dir = Math.PI, mouth = 0, glow = 0.5;
+  let dir = Math.PI, mouth = 0, glow = 0.5, flinch = 0, headZ = 0;
   return {
     obj: g, anim(b, t, a = 1, dt = 1 / 60, ctx = {}) {
       dir = dampAngle(dir, b.dir ?? Math.PI, 10, dt);
       const aimA = Math.atan2(ctx.lookY ?? 0, ctx.lookX ?? -1); let hz = dir - Math.PI;
       if (b.mouth > 0.25) hz += Math.atan2(Math.sin(aimA - dir), Math.cos(aimA - dir)) * Math.min(1, (b.mouth - 0.25) * 2) * 0.6;
-      head.rotation.z = dampAngle(head.rotation.z, hz, 10, dt);
+      flinch = Math.max(flinch * Math.exp(-4.5 * dt), ctx.hit || 0); // ひるみ: 顎の奥の弱点を撃たれると目を細め、頭を振り上げる
+      headZ = dampAngle(headZ, hz, 10, dt); head.rotation.z = headZ + 0.22 * flinch;
+      for (const m of vEyes) m.scale.set(1 + 0.2 * flinch, 1 - 0.85 * flinch, 1);
       const c = b.t % 240, shiver = c > 132 && c < 150 ? Math.sin(t * 70) * 0.06 : 0;
       mouth = damp(mouth, b.mouth, 14, dt); jt.rotation.z = mouth * 0.5 + shiver; jb.rotation.z = -mouth * 0.5 - shiver;
       head.position.y = Math.sin(t * 2.1) * 0.08;

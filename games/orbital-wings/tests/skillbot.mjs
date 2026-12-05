@@ -6,7 +6,8 @@ import { TICK, VIEW_W, VIEW_H, PLAYER, GAUGE } from '../shared/config.js';
 const DIRS = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [.7, .7], [.7, -.7], [-.7, .7], [-.7, -.7]];
 const H = 26, MARGIN = 0.22;
 
-export function makeSkillBot() {
+export function makeSkillBot(opt = {}) {
+  const edgeK = opt.edgeK || 0;   // 画面の左端（後ろに逃げ場がない所）に寄るほど減点する強さ。0 で従来どおり
   const prev = new Map();   // 敵の前 tick の位置（速度の推定）
   let want = null;
   return function skillInput(g) {
@@ -72,7 +73,7 @@ export function makeSkillBot() {
         if (g.solidAt(x + a, y, PLAYER.radius + 0.5, p.z)) { ahead = 9 - a; break; }
         for (const q of SOFT.concat(D)) if (Math.abs(q[2]) < 0.06 && Math.abs(q[3]) < 0.02) { const dx = q[0] - (x + a), dy = q[1] - y, r = q[4] + PLAYER.radius + 0.5; if (dx * dx + dy * dy < r * r) { ahead = 9 - a; break; } }   // 動かない障害（柱など）も早めに避ける
       }
-      const score = hitAt * 100 + Math.min(near, 1.5) * 20 - ahead * 12 - Math.abs(y - ty) * (lane ? 14 : 3) - Math.abs(x - tx) * 1.5 - (d === want ? -2 : 0);
+      const score = hitAt * 100 + Math.min(near, 1.5) * 20 - ahead * 12 - Math.abs(y - ty) * (lane ? 14 : 3) - Math.abs(x - tx) * 1.5 - Math.max(0, g.camX + cv * H + 3.5 - x) * edgeK - (d === want ? -2 : 0);
       if (score > pickScore) { pickScore = score; pick = d; }
     }
     want = pick;
@@ -97,8 +98,8 @@ export function makeBeginnerBot(delay = 15) {
 }
 // 初心者モデル（2）: 移動を遅らせる代わりに「判断を変えるのは react tick に 1 回（長さは毎回 ±40% ばらつく）」とする。
 // 遅らせた入力では先読みと実際の動きがずれて結果が乱れたが、こちらは乱数（seed）を変えた時のばらつきが小さい。2026-12-05
-export function makeHoldBot(react = 9, seed = 1) {
-  const bot = makeSkillBot(); let hold = null, left = 0, r = (seed * 2654435761) >>> 0;
+export function makeHoldBot(react = 9, seed = 1, edgeK = +(process.env.EDGE || 0)) {
+  const bot = makeSkillBot({ edgeK }); let hold = null, left = 0, r = (seed * 2654435761) >>> 0;
   const rnd = () => ((r = (r * 1664525 + 1013904223) >>> 0) / 4294967296);
   return (g) => { const i = bot(g); if (!hold || --left <= 0) { hold = [i.mx || 0, i.my || 0]; left = Math.max(3, Math.round(react * (0.6 + 0.8 * rnd()))); } return { ...i, mx: hold[0], my: hold[1] }; };
 }

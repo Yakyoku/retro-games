@@ -106,7 +106,7 @@ export function createDomUI(root, app, opts = {}) {
       const lit = g.loop > 0 ? AREAS.length : g.area, box = document.querySelector('[data-k="lights"]');
       if (box && box.dataset.n !== String(lit)) { const old = +(box.dataset.n ?? lit); box.dataset.n = lit; [...box.children].forEach((el, i) => { el.className = i < lit ? (i >= old ? 'on pop' : 'on') : ''; }); }
     }
-    if (hudMode === 'side') { put('area', `${g.area + 1} / ${AREAS.length}　LOOP ${g.loop + 1}`, true); put('areaName', AREAS[g.area].jp); put('relay', p.docked ? '合体中 ×3' : '単機', true); put('bonus', bonus, true); if (H.arcPic) H.arcPic.classList.toggle('off', !p.docked && !g.partner); }
+    if (hudMode === 'side') { put('area', `${g.area + 1} / ${AREAS.length}　LOOP ${g.loop + 1}`, true); put('areaName', rubyHtml(AREAS[g.area].yomi, esc), false, true); put('relay', p.docked ? '<ruby>合体中<rt>がったいちゅう</rt></ruby> ×3' : '<ruby>単機<rt>たんき</rt></ruby>', true, true); /* 漢字にはふりがな */ put('bonus', bonus, true); if (H.arcPic) H.arcPic.classList.toggle('off', !p.docked && !g.partner); }
     else { put('area', `AREA ${g.area + 1}・LOOP ${g.loop + 1}`); put('relay', p.docked ? '×3' : '—', true); put('bonus', bonus, true); }
     H.relay.classList.toggle('off', !p.docked);
     put('lives', nLives ? '<i></i>'.repeat(nLives) : '<span class="lab">—</span>', true, true);

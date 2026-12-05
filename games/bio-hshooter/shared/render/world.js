@@ -464,6 +464,7 @@ export class World {
     const sb = this.sprites; sb.begin();
     this.drawShots(s, sb, L);
     this.drawBullets(s, sb, L);
+    if (this.vr) this.drawVrGlow(s, sb, L); // Quest 3 版はブルームが無いので、光る物の後ろに柔らかい光の板でにじみを作る
     for (const it of s.items) { const [x, y] = L(it); const c = COL[it.kind] || COL.w; sb.add(x, y, 0.1, 2.4, 2.4, 0, c[0] * 0.5, c[1] * 0.5, c[2] * 0.5, 0.6 + 0.3 * Math.sin(this.t * 6), 0); }
     if (s.pod) { const [x, y] = L(s.pod); const c = COL[s.pod.level ? s.pod.color : 'P']; sb.add(x, y, -0.2, 2.6, 2.6, 0, c[0] * 0.35, c[1] * 0.35, c[2] * 0.35, 0.8, 0); }
     this.chargeVis = damp(this.chargeVis || 0, p.alive ? p.charge : 0, 20, dt);
@@ -679,6 +680,12 @@ export class World {
         }
       }
     }
+  }
+
+  // VR のにじみ: 敵弾は赤紫、自機の弾は水色の、大きく淡い柔らかい板（形 3）を後ろに 1 枚ずつ。光の板の描画 1 回に含まれるので負荷は小さい
+  drawVrGlow(s, sb, L) {
+    for (const b of s.ebullets) { if (b.kind === 'flame') continue; const [x, y] = L(b), w = b.beam ? 3.4 : b.kind === 'needle' ? 2 : b.r * 10; sb.add(x, y, 0.27, w * (b.beam ? 2 : 1), w, 0, 1.5, 0.15, 0.8, 0.75, 3); }
+    for (const o of s.shots) { if (o.kind !== 'pel') continue; const [x, y] = L(o); sb.add(x, y, 0.17, 2.4, 1.1, Math.atan2(o.vy, o.vx), 0.2, 0.8, 1.5, 0.7, 3); }
   }
 
   // 爆発のあとに残る陰影のある煙（下は影・上は照り返し。暗くする合成なので背景の光を遮る）

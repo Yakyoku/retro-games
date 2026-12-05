@@ -300,6 +300,8 @@ games/bio-hshooter/
 - 2026-12-05 13:05 自走 24 回目（ボス戦 7→8）: game-core の enemiesTick に第 2 形態（e.phase2: hp < maxHp/2 で roar＋fx 'phase2'＋bossRoar＋shake 0.9、以後 150 tick おきに速さ 3.6 の 10 方向の弾）。
   keelheart に e.beamOn（c 116〜168）。vesper: 顎 c 125〜232・斉射 c 160/195（半分以下で 222）・hp 92→115。autoplay: 光線の減点を距離に比例、弾の避ける幅 0.68+b.r。
   `node tools/autoplay.mjs human boss` で道中＋ボスを人並みの反応で（ボスの「1ミス/Xs」はやられて復帰点に戻るまでの秒数）。scratchpad/bdet.mjs はボス戦でやられた瞬間の様子
+- 2026-12-05 11:35 自走 25 回目（光と演出 7→8）: world.drawVrGlow（VR のみ）: 敵弾 形 3・幅 r×10（針 2・光線 3.4）・色 (1.5,0.15,0.8)×0.75、自機の弾 2.4×1.1・(0.2,0.8,1.5)×0.7。
+  大画面 app.js: flashV = max(s.flash/20, flashV·exp(−3.2dt))、露出 1.05+0.85·flashV。確認は scratchpad/xrglow.mjs（IWER で inj2.js の弾を置き、drawVrGlow を空にして撮り比べ）
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

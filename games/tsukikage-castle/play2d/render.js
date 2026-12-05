@@ -346,7 +346,7 @@ export class Renderer2D {
         // 振り向きは一瞬で反転せず、横幅をつぶして返す（0.08 秒）
         this.kf = this.kf == null ? p.face : this.kf + (p.face - this.kf) * Math.min(1, (this.lastDt || 0.016) * 26);
         const fs = Math.abs(this.kf) < 0.2 ? 0.2 : Math.abs(this.kf);
-        this.at(ctx, x, y, Math.sign(this.kf) || p.face); ctx.scale(sx * fs, sy); drawKnight(ctx, p, time, { weapon: g.weapon, time, ...fx });
+        this.at(ctx, x, y, Math.sign(this.kf) || p.face); ctx.scale(sx * fs, sy); drawKnight(ctx, p, time, { weapon: g.weapon, time, pixel: this.app.save.knightArt !== 'vector', ...fx });
       }
       this.knightEmote(ctx, fx.pose.mood, x, y + (p.state === 'crouch' ? 1.5 : 2.15));
     }

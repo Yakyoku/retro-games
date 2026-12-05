@@ -1,7 +1,7 @@
 // 月影の魔城 — 2D の人物と魔物（作り直し版）
 // 方針: 線の棒ではなく「先細りの丸い手足」と「曲面の鎧板」で形を作り、3 段の陰影＋月光の縁取り（リムライト）＋鏡面の光で立体感を出す。
 // 座標: 1u = 1 タイル、原点は足元中央、y 上、x は向いている方向が +（呼ぶ側で変換済み）。
-import { knightPose, knightJoints, BONES, enemyAnim } from '../shared/anim.js';
+import { knightPose, knightJoints, BONES, enemyAnim, ANTIC } from '../shared/anim.js';
 import { drawPixelKnight } from './pixelknight.js';
 
 const TAU = Math.PI * 2;
@@ -286,6 +286,9 @@ export function drawEnemy(ctx, e, time) {
   ctx.translate(A.shake, 0);
   if (A.flash > 0 && !e.dead) { const h = Math.min(e.h || 1, 1.5) * 0.5; ctx.translate(0, h); ctx.rotate(-0.22 * A.flash); ctx.translate(-0.08 * A.flash, -h); } // 当たった瞬間にのけぞる
   const fn = ENEMY[e.type];
+  // 溜め: 足元を支点に後ろへ沈む（ANTIC 倍の誇張）。攻撃の出だし: 前へ伸び、後ろに残像を 1 枚
+  if (A.antic > 0) { ctx.translate(-0.06 * A.antic, 0); ctx.scale(1 + 0.05 * A.antic, 1 - 0.07 * A.antic); }
+  if (A.smear > 0 && fn) { ctx.save(); ctx.globalAlpha *= 0.3 * A.smear; ctx.translate(-0.45 * A.smear, 0); ctx.scale(1 + 0.2 * A.smear, 1); fn(ctx, e, A, time); ctx.restore(); ctx.scale(1 + 0.32 * A.smear, 1 - 0.1 * A.smear); }
   fn && fn(ctx, e, A, time);
   // 被弾の光（白→赤）は描画側が「この敵だけを描いた別のキャンバス」の上で重ねる（render.js の drawFlashed）
   ctx.globalAlpha = 1;
@@ -353,7 +356,7 @@ const ENEMY = {
     bone([0.02, 0.8], [0.12 - 0.2 * s, 0.42], 0.05, B); bone([0.12 - 0.2 * s, 0.42], [0.13 - 0.22 * s, 0.04], 0.045, B);
     // 腕（後ろ・前）
     bone([-0.04, 1.33], [-0.18, 1.0], 0.035, BD); bone([-0.18, 1.0], [-0.12, 0.72], 0.03, BD);
-    const raise = e.st === 'windup' ? Math.min(1, e.t / 0.4) : e.st === 'recover' ? Math.max(0, 1 - e.t * 4) : 0;
+    const raise = e.st === 'windup' ? Math.min(ANTIC, ANTIC * e.t / 0.4) : e.st === 'recover' ? Math.max(0, 1 - e.t * 4) : 0;
     const ha = -0.4 + raise * 2.7, ex = 0.06 + Math.sin(ha) * 0.28, ey = 1.33 - Math.cos(ha) * 0.28, hx = ex + Math.sin(ha + 0.3) * 0.26, hy = ey - Math.cos(ha + 0.3) * 0.26;
     bone([0.06, 1.33], [ex, ey], 0.04, B); bone([ex, ey], [hx, hy], 0.035, B);
     if (raise > 0.2) { ctx.save(); ctx.translate(hx, hy); ctx.rotate(time * 3); boneShape(ctx); ctx.restore(); }
@@ -397,7 +400,7 @@ const ENEMY = {
   // 牙獣: 筋肉の盛り上がった黒い獣・たてがみ・牙・光る目。溜めで身を沈め、突進で前のめり
   beast(ctx, e, A, time) {
     const wind = e.st === 'windup', ch = e.st === 'charge', rec = e.st === 'recover';
-    const crouch = wind ? 0.18 * Math.min(1, e.t * 3) : 0, run = ch ? 26 : 4, FUR = '#4a3a44';
+    const crouch = wind ? 0.18 * ANTIC * Math.min(1, e.t * 3) : 0, run = ch ? 26 : 4, FUR = '#4a3a44';
     ctx.translate(0, -crouch);
     const legs = [[-0.55, 0, true], [0.45, Math.PI, true], [-0.4, Math.PI * 0.5, false], [0.6, Math.PI * 1.5, false]];
     for (const [x, ph, back] of legs) {
@@ -480,7 +483,7 @@ const ENEMY = {
     limb(ctx, [0.22, 0.88], [0.24 - s * 0.12, 0.44], 0.18, 0.15, SK); limb(ctx, [0.24 - s * 0.12, 0.44], [0.26 - s * 0.15, 0.06], 0.15, 0.13, IR, { spec: true });
     ctx.beginPath(); ctx.ellipse(0.3 - s * 0.15, 0.04, 0.22, 0.08, 0, 0, TAU); finish(ctx, IR, 0.025);
     // 金棒
-    const ang = smash ? 1.9 : wind ? -1.2 - wind * 1.0 + Math.sin(time * 40) * 0.05 * wind : rec ? 1.9 - Math.min(1, e.t) * 1.4 : 0.4;
+    const ang = smash ? 1.9 : wind ? -1.2 - wind * 1.0 * ANTIC + Math.sin(time * 40) * 0.05 * wind : rec ? 1.9 - Math.min(1, e.t) * 1.4 : 0.4;
     ctx.save(); ctx.translate(0.48, 1.58); ctx.rotate(-ang);
     limb(ctx, [0, 0], [0, 0.45], 0.1, 0.08, SK);
     limb(ctx, [0, 0.45], [0, 1.28], 0.17, 0.22, IR, { spec: true });

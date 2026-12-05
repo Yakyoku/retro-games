@@ -170,3 +170,15 @@ test('投げのキーポーズ: 溜めで深く振りかぶり、振り抜きで
   assert.ok(knightPose({ ...base, throwT: THROW_T - 0.02 }, 0).throwK > 0.2, '振り抜く前は手に武器');
   assert.equal(knightPose({ ...base, throwT: THROW_T - 0.1 }, 0).throwK, 0, '振り抜いた後は手から消える');
 });
+
+test('敵の予備動作とスミア: 溜めは 1.3 倍まで沈み、攻撃の出だしだけ伸びる', async () => {
+  const { enemyAnim, STRIKE, ANTIC, SMEAR_T } = await import('../shared/anim.js');
+  const E = (o) => ({ x: 0, phase: 0, hitT: 0, dead: false, deadT: 0, t: 0, ...o });
+  assert.ok(Math.abs(enemyAnim(E({ type: 'brute', st: 'windup', t: 2 }), 0).antic - ANTIC) < 1e-9);
+  assert.equal(enemyAnim(E({ type: 'brute', st: 'idle' }), 0).antic, 0);
+  for (const [type, st] of Object.entries(STRIKE)) {
+    assert.equal(enemyAnim(E({ type, st, t: 0 }), 0).smear, 1, `${type} の出だし`);
+    assert.equal(enemyAnim(E({ type, st, t: SMEAR_T + 0.01 }), 0).smear, 0, `${type} は一瞬だけ`);
+    assert.equal(enemyAnim(E({ type, st, t: 0, dead: true }), 0).smear, 0, '倒れた敵は伸びない');
+  }
+});

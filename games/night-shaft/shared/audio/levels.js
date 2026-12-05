@@ -32,7 +32,7 @@ export const SFX_ROLE = {
   shot: 'main', hit: 'main', kick: 'main', crush: 'main', lightCrash: 'main',
   eshot: 'threat', windup: 'warn', bossAlarm: 'warn', bossHit: 'main',
   carWarn: 'cue', call: 'cue', carStop: 'cue', doorWarn: 'cue', needDocs: 'cue', combo: 'cue', docGrab: 'cue', spot: 'cue', bulletCover: 'cue', lightHit: 'cue', carLimit: 'cue',
-  jump: 'action', land: 'action', kickSwing: 'action', dodge: 'action', bodyfall: 'action', whizz: 'action', doorOpen: 'action', doorEnter: 'action', carStart: 'action',
+  jump: 'action', land: 'action', kickSwing: 'action', dodge: 'action', bodyfall: 'action', whizz: 'action', nearMiss: 'action', doorOpen: 'action', doorEnter: 'action', carStart: 'action',
   shell: 'detail', carPass: 'detail',
   uiMove: 'ui', uiOk: 'ui', uiBack: 'ui',
   step0: 'step', step1: 'step', step2: 'step', step3: 'step',

@@ -81,6 +81,7 @@ export const SFX2 = {
   needDocs() { const b = buf(0.6); for (const t of [0, 0.2]) tone(...b, t, 0.16, { f0: 196, decay: 0.15, gain: 0.5, fmRatio: 1.5, fmIndex: 2 }); return finish(b, 0.45); },
   crush() { const b = buf(0.8); tone(...b, 0, 0.4, { f0: 70, f1: 35, decay: 0.15, gain: 1.0, type: 'saw' }); metal(...b, 0, 0.5, { base: 600, n: 6, decay: 0.15, gain: 0.5, seed: 95 }); noise(...b, 0, 0.6, { fc: 800, res: 0.2, decay: 0.2, gain: 0.7 }); return finish(b, 0.85); },
   dodge() { const b = buf(0.3); noise(...b, 0, 0.25, { fc: 900, res: 0.4, decay: 0.1, gain: 0.8, sweepTo: 3000, attack: 0.04 }); return finish(b, 0.4); },
+  nearMiss() { const b = buf(0.4); noise(...b, 0, 0.16, { fc: 2400, res: 0.5, decay: 0.06, gain: 0.35, sweepTo: 5200, attack: 0.01 }); tone(...b, 0.04, 0.22, { f0: 1568, f1: 2093, decay: 0.09, gain: 0.22, fmRatio: 2, fmIndex: 0.6 }); return finish(b, 0.4); },
   combo() { const b = buf(0.45); tone(...b, 0, 0.3, { f0: 1318.5, decay: 0.12, gain: 0.3, fmRatio: 3, fmIndex: 1.4 }); tone(...b, 0.05, 0.35, { f0: 1975.5, decay: 0.14, gain: 0.22, fmRatio: 2, fmIndex: 0.8 }); metal(...b, 0, 0.04, { base: 5200, decay: 0.01, gain: 0.2, seed: 97 }); return finish(b, 0.35); },
   // 警備隊長の出現: 低い 2 音の警報ホーンと金属の響き
   bossAlarm() { const b = buf(1.4); for (const [t, f] of [[0, 233], [0.36, 196], [0.72, 233]]) tone(...b, t, 0.32, { f0: f, decay: 0.3, gain: 0.55, type: 'saw', attack: 0.02 }); metal(...b, 0, 0.9, { base: 420, n: 5, decay: 0.35, gain: 0.25, seed: 101 }); return finish(b, 0.6); },

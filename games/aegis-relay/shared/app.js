@@ -20,6 +20,8 @@ export const HOWTO = [
   { h: 'そうさ', lines: ['{移動|いどう}: やじるしキー / WASD・{左|ひだり}スティック・マウス（{船|ふね}がついてくる）', '{射撃|しゃげき}: Space / Z・A ボタン・マウスの{左|ひだり}ボタン（おしつづけて{連射|れんしゃ}）', 'ポーズ: Esc・Start・{右|みぎ}クリック　タッチ: {左|ひだり}でうごく、{右下|みぎした}で{撃|う}つ'] },
 ];
 // エリアごとの ひとこと（エリアの始まりに、名前の下へ出す）
+// 8 エリアを全部クリアしたときの結末（次の周のはじめに出す）
+export const ENDING = '8つの ひかりが ぜんぶ もどった！ つぎは もっと とおくの そらへ';
 export const STORY = [
   '{灰|はい}に うもれた{浅瀬|あさせ}。さいしょの ひかりを とりもどそう。',
   '{氷|こおり}の{島|しま}じま。こおった ひかりを とかしに{行|い}こう。',
@@ -220,7 +222,9 @@ export function createApp({ input, audio, variant, hooks = {} }) {
             else if (e.t === 'die') hitstop = Math.max(hitstop, 0.09);
             else if (e.t === 'twinBreak' || e.t === 'chainBonus' || e.t === 'sigil') hitstop = Math.max(hitstop, 0.06);
           }
-          if (e.t === 'areaStart') app.banner(`AREA ${e.area + 1}${g.loop ? '  —  LOOP ' + (g.loop + 1) : ''}`, `${AREAS[e.area].name}　${AREAS[e.area].jp}`, g.loop ? 150 : 230, g.loop ? '' : STORY[e.area] || '');
+          const ending = e.t === 'areaStart' && g.loop > 0 && e.area === 0; // 8 エリアを全部クリアして 次の周へ入ったところ = おはなしの結末
+          if (e.t === 'areaStart') app.banner(`AREA ${e.area + 1}${g.loop ? '  —  LOOP ' + (g.loop + 1) : ''}`, `${AREAS[e.area].name}　${AREAS[e.area].jp}`, ending ? 300 : g.loop ? 150 : 230, ending ? ENDING : g.loop ? '' : STORY[e.area] || '');
+          if (e.t === 'areaStart' && ending) { app.say('そらが あかるくなったよ！ ありがとう！', 'player', 240); audio.se('arcYay', { x: g.player.x }); }
           if (e.t === 'loop') app.banner(`LOOP ${e.loop + 1}`, '周回達成 — 敵が速くなる', 150);
           if (e.t === 'guard') { app.banner('ARC が まもった！', 'もういちど ARC を たすけよう', 110); app.say('あぶない！ まもるよ！', 'player', 100); }
           if (e.t === 'partnerFree') app.say('たすけてくれて ありがとう！', 'partner', 120);

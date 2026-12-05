@@ -187,7 +187,7 @@ const s4 = {
     shard(186, 11.5, 1.4, 8), shard(196, -2, 1.4, 7.5), shard(206, 11, 1.4, 8),
   ],
   spawns: [
-    sp(32, 'drifter', { y: 12, n: 6 }), sp(36, 'drifter', { y: 6, n: 6, ph: 3, quiet: true }), // 自走 44: 弾を速くした（bspd）ら入ってすぐの 12 体の狙い撃ちに山が集中 → 2 群目は撃たない
+    sp(32, 'drifter', { y: 12, n: 6, minD: 8 }), /* 自走 71: 入ってすぐ 4〜6u から速い狙い弾でミスの山（scroll 0〜30 で 30 回中 54 回）→ 8u 以内では撃たない */ sp(36, 'drifter', { y: 6, n: 6, ph: 3, quiet: true }), // 自走 44: 弾を速くした（bspd）ら入ってすぐの 12 体の狙い撃ちに山が集中 → 2 群目は撃たない
     sp(42, 'lantern', { y: 9, drop: 'P' }),
     sp(46, 'bulwark', { y: 11, stopX: 25 }), sp(50, 'nodule', { on: 'floor' }), sp(54, 'nodule', { on: 'floor' }),
     sp(58, 'thistle', { y: 6 }), sp(60, 'thistle', { y: 13 }), sp(63, 'thistle', { y: 9.5 }),

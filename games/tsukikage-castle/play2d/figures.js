@@ -2,7 +2,7 @@
 // 方針: 線の棒ではなく「先細りの丸い手足」と「曲面の鎧板」で形を作り、3 段の陰影＋月光の縁取り（リムライト）＋鏡面の光で立体感を出す。
 // 座標: 1u = 1 タイル、原点は足元中央、y 上、x は向いている方向が +（呼ぶ側で変換済み）。
 import { knightPose, knightJoints, BONES, enemyAnim, ANTIC } from '../shared/anim.js';
-import { drawPixelKnight } from './pixelknight.js';
+import { drawPixelKnight, drawPixelKnightBare } from './pixelknight.js';
 import { PIXEL_ENEMY } from './pixelenemy.js';
 // 魔物をドット絵で描くか（設定「キャラの絵」= save.knightArt に合わせて render.js が毎フレーム決める）
 let pixOn = false;
@@ -88,6 +88,12 @@ export function drawKnight(ctx, p, time, opt) {
   if (P.back) return knightBack(ctx, P, J, armor, opt);
   // マント（体の後ろ）
   if (armor && opt.cape && !opt.pixel) drawCape(ctx, opt.cape, J);
+  if (!armor && opt.pixel) { // 鎧なしもドット絵（素顔の表情は 5 種）
+    drawPixelKnightBare(ctx, P, J, { plume: opt.plume, flash: opt.flash || 0 });
+    if (P.throwK > 0.2 && opt.weapon) { const [el, hand] = J.armF; ctx.save(); ctx.translate(hand[0], hand[1]); ctx.rotate(Math.atan2(hand[1] - el[1], hand[0] - el[0]) - Math.PI / 2 + 0.6); heldWeapon(ctx, opt.weapon); ctx.restore(); }
+    if (P.dead > 0.3) { ctx.globalAlpha = (P.dead - 0.3) * 0.7; ell(ctx, J.neck[0], J.neck[1] + P.dead * 0.7, 0.2, 0.3, 'rgba(190,220,255,0.55)'); ctx.globalAlpha = 1; }
+    return;
+  }
   if (armor && opt.pixel) {
     // 手描きのドット絵の騎士（play2d/pixelknight.js）。のぞき穴の光は表情で変わる
     const eye = P.mood === 'win' ? '#ffe68c' : P.mood === 'effort' ? '#ffffff' : P.mood === 'hurt' ? '#3a6a8a' : '#8cd8ff';

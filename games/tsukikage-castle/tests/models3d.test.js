@@ -92,3 +92,14 @@ test('ボスのドット絵化（pixelizeBoard）', async () => {
   assert.equal(solid[0], 0, '離れた所は透明のまま');
   assert.equal(solid[3 * W + 2], 2, 'ほぼ透明の画素は塗らず、輪郭になる');
 });
+
+// 鎧なしの騎士のドット絵: 表情 6 種の顔の部品が頭の板の中に収まり、パレットの色だけを使う
+test('鎧なしの騎士のドット絵（表情 6 種）', async () => {
+  const { PIXEL_KNIGHT } = await import('../play2d/pixelknight.js');
+  const H = PIXEL_KNIGHT.STAMPS.BARE_HEAD;
+  for (const m of ['calm', 'worried', 'panic', 'hurt', 'effort', 'win']) {
+    const f = PIXEL_KNIGHT.FACE[m]; assert.ok(f && f.length >= 5, m);
+    for (const [x, y, c] of f) { assert.ok(x >= 0 && x < H.w && y >= 0 && y < H.h, `${m} ${x},${y}`); assert.ok(PIXEL_KNIGHT.PAL[c], `${m} 色 ${c}`); }
+  }
+  for (const st of Object.values(PIXEL_KNIGHT.STAMPS)) for (const row of (Array.isArray(st) ? st : [st]).flatMap((s) => s.rows)) for (const ch of row) assert.ok(ch === '.' || PIXEL_KNIGHT.PAL[ch], `未定義の色 ${ch}`);
+});

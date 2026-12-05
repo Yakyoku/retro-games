@@ -117,8 +117,9 @@ test('魔物図鑑: 倒した数は正の整数だけ残り、壊れた値は捨
 
 test('ドット絵の騎士: 手描きの部品はパレットにある色だけを使い、つなぎ目が部品の中にある', async () => {
   const { PIXEL_KNIGHT } = await import('../play2d/pixelknight.js');
-  const { PAL, STAMPS } = PIXEL_KNIGHT;
-  assert.ok(Object.values(PAL).filter(Boolean).length <= 24);
+  const { PAL, STAMPS, VARIANTS } = PIXEL_KNIGHT;
+  for (const [k, keys] of Object.entries(VARIANTS)) { assert.ok(keys.length <= 24, `${k} は 24 色まで`); for (const c of keys) assert.ok(PAL[c], `${k} の ${c}`); } // 鎧あり・鎧なしそれぞれ 24 色まで
+  assert.equal(Object.keys(PAL).filter((c) => PAL[c] && !Object.values(VARIANTS).some((v) => v.includes(c))).length, 0, 'どの姿にも属さない色はない');
   for (const [name, list] of Object.entries(STAMPS)) for (const s of [].concat(list)) {
     for (const row of s.rows) for (const ch of row) assert.ok(ch in PAL, `${name} の「${ch}」がパレットにない`);
     assert.ok(s.ax >= 0 && s.ax < s.w && s.ay >= 0 && s.ay < s.h, `${name} のつなぎ目`);

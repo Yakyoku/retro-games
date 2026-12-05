@@ -100,7 +100,7 @@ const s2 = {
     sp(106, 'lantern', { y: c2(112), drop: 'A' }),
     sp(126, 'hookjaw', { fromLeft: true, n: 3, gap: 30, y: 9 }), // 自走 41: 110 だとハッチャー 2 体のニットと背後のフックジョーが重なりミスの山（scroll 70 台）→ ハッチャーを抜けた後へ
     sp(120, 'nodule', { on: 'floor' }), sp(124, 'nodule', { on: 'ceil' }), sp(128, 'nodule', { on: 'floor' }), sp(132, 'nodule', { on: 'ceil' }),
-    sp(140, 'puff', { y: c2(146) }), sp(148, 'coilworm', { y: c2(154) }),
+    sp(140, 'puff', { y: c2(146) }), sp(148, 'coilworm', { y: c2(154), spd: 6 }), // 自走 76: 砲台の並ぶ狭い通路で体当たりされるミス（127 付近）→ 74 のものと同じく速く抜けさせる
     sp(158, 'lantern', { y: c2(164), drop: 'S' }),
     sp(162, 'stilter', { on: 'floor' }), sp(166, 'stilter', { on: 'ceil' }),
     sp(174, 'drifter', { y: c2(180), n: 6 }),

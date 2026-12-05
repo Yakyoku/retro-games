@@ -378,6 +378,7 @@ export class Atmosphere {
     W.under.intensity = (1.2 + beat * 0.8 + pulse * 0.6) * sink + this.flash * 1.2;
     W.key.intensity = 1.7 * (1 - 0.75 * this.intro) + this.flash * 0.8;
     W.under.color.copy(this.toxC).lerp(new THREE.Color(0xff1030), Math.min(1, this.dark * 0.6 + this.rage * 0.35));
+    if (W.darkSB) W.darkSB.mat.uniforms.uUnder.value.copy(W.under.color).multiplyScalar(0.22 * W.under.intensity); // 煙の下側の照り返し（自走 65）
     W.rim.intensity = 1.0 * sink + this.flash * 1.5;
     if (W.fog) W.fog.color.copy(this.fogC).lerp(new THREE.Color(0x120004), this.dark * 0.7).multiplyScalar(1 + beat * 0.6 + this.flash * 2);
     if (W.veinMul) W.veinMul.value = 1 + beat * 1.6 + this.flash * 0.8;

@@ -512,6 +512,7 @@ class App {
       out.push(`<i class="${it.phase === 'fall' ? 'fall' : ''}" style="left:${Math.round(x)}px">▼ ${it.phase === 'fall' ? '落ちてくる！' : '上から！'}</i>`);
     }
     const html = out.join(''); if (html !== this._hzHtml) { el.innerHTML = html; this._hzHtml = html; }
+    { const pf = $('#pip'), pr = this.world.pipRect; if (pf) { if (pr) { pf.style.cssText = `left:${pr.x}px;top:${pr.y}px;width:${pr.w}px;height:${pr.h}px`; pf.hidden = false; } else pf.hidden = true; } }
   }
   updateHUD(g) {
     this.updateHazardHints(g);

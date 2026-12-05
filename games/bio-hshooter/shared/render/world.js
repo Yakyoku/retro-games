@@ -403,7 +403,12 @@ export class World {
       if (!m.face) m.obj.rotation.z = rz;
       const rc = m.recoil * (m.boss ? 0.12 : 0.22);
       m.obj.position.set(x + jx + m.kx * (m.boss ? 0.05 : 0.08) - Math.cos(m.fireAng || 0) * rc, y + jy - Math.sin(m.fireAng || 0) * rc, e.boss ? -0.4 : 0);
-      if (m.flash) m.flash.userData.set(m.hit);
+      if (m.flash) {
+        // 削れていく感じ: 減った割合 dmg で光の色が白→橙赤へ。半分を切ったら弱い光が脈打ち続ける（あと少しで倒せると分かる）
+        const dmg = e.maxHp > 0 && isFinite(e.maxHp) ? Math.max(0, Math.min(1, 1 - e.hp / e.maxHp)) : 0;
+        const idle = dmg > 0.5 && e.maxHp >= 4 ? (dmg - 0.5) * 0.36 * (0.6 + 0.4 * Math.sin(this.t * 9 + m.phase)) : 0;
+        m.flash.userData.set(Math.max(m.hit, idle), dmg);
+      }
       m.anim(e, this.t + m.phase, alpha, dt, { vx: m.vx, vy: m.vy, vxRel: m.vx + (e.anchored ? s.scrollSpeed : 0), hit: m.hit, recoil: m.recoil,
         lookX: p.alive ? p.x - x : -1, lookY: p.alive ? p.y - y : 0, tick: s.tick, alpha, dying, x, y, emit: m.emit, blocked });
       m.cx = m.obj.position.x; m.cy = m.obj.position.y; m.anchored = !!e.anchored; m.flip = !!e.flip;

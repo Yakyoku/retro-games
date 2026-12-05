@@ -25,7 +25,7 @@ export function computeLayout(w, h) {
 export function goalText(g) {
   const p = g.player, chain = Object.values(g.chains).find((c) => c.state === 'run'), twin = Object.values(g.twins).find((t) => !t.resolved);
   const core = [...g.ground.values()].some((o) => o.type === 'core' && !o.dead && o.y > -30 && o.y < FIELD.H);
-  return g.phase === 'clear' ? 'やったね！ つぎの エリアへ' : chain ? `パネルを つづけて こわそう（${chain.count}/8）` : twin ? 'ジェミニが くっつく前に 両方 こわそう' : g.partner ? (g.flags.easy ? 'ARC が くるよ。まって 合体しよう！' : 'ARC に さわって 合体しよう！') : core ? 'エリアコアを こわそう！' : p.docked ? 'ARC と いっしょ！ エリアコアを めざそう' : '金色の 格納庫を こわして ARC を たすけよう';
+  return g.phase === 'clear' ? 'やったね！ つぎの エリアへ' : chain ? `パネルを つづけて こわそう（${chain.count}/8）` : twin ? 'ジェミニが くっつく まえに りょうほう こわそう' : g.partner ? (g.flags.easy ? 'ARC が くるよ。まって がったいしよう！' : 'ARC に さわって がったいしよう！') : core ? 'エリアコアを こわそう！' : p.docked ? 'ARC と いっしょ！ エリアコアを めざそう' : 'きんいろの かくのうこを こわして ARC を たすけよう';
 }
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -175,7 +175,7 @@ export function createDomUI(root, app, opts = {}) {
   function bannerUpdate() {
     const f = app.flash;
     if (!f || app.screen !== 'play') { banner.style.opacity = 0; return; }
-    if (shown._bt !== f.text) { shown._bt = f.text; banner.querySelector('.t').textContent = f.text; banner.querySelector('.s').textContent = f.sub || ''; banner.querySelector('.n').innerHTML = f.note ? rubyHtml(f.note, esc) : ''; }
+    if (shown._bt !== f.text) { shown._bt = f.text; banner.querySelector('.t').textContent = f.text; banner.querySelector('.s').innerHTML = rubyHtml(f.sub || '', esc); banner.querySelector('.n').innerHTML = f.note ? rubyHtml(f.note, esc) : ''; }
     // 入り: 0.3 秒で広がりながら現れる（ease-out）、出: 0.35 秒で上へ抜ける
     const tin = Math.min(1, f.t / 18), tout = Math.max(0, Math.min(1, (f.ticks - f.t) / 21));
     const ein = 1 - (1 - tin) ** 3, eout = tout * tout * (3 - 2 * tout);

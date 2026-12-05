@@ -51,7 +51,9 @@ export function buildStage(st) {
       const x = colX(st, c);
       const blk = inBlock(st, c, f);
       // 蛇腹（階の帯）: 窓の中心の下。看板の下でも帯は続く（地上階 f=0 は帯なし）
-      if (f > 0 && !(blk && blk.kind !== 'neon' && f > blk.f0)) addHold({ x, y: y0 + ROW.cornice, kind: 'cornice', win: -1, col: c, floor: f });
+      /* 帯の手がかりは、窓枠の手がかりと同じ x（中心 ±0.40）に置く。以前は窓の中心 1 点だったため、まっすぐ上を入れても帯の段で手が半歩ずれ、
+         9m 登る間に 3.4m 横へ流れていた（計測）。帯は横に続く出っ張りなので、どこを持ってもよい */
+      if (f > 0 && !(blk && blk.kind !== 'neon' && f > blk.f0)) for (const sx of [-1, 1]) addHold({ x: x + sx * 0.40, y: y0 + ROW.cornice, kind: 'cornice', win: -1, col: c, floor: f });
       if (blk) continue;
       const w = { id: windows.length, col: c, floor: f, x, y: y0, style: rng.int(0, 5), room: rng.next(),
         lit: rng.chance(0.55), curtain: rng.int(0, 3), ac: rng.chance(0.12) && f > 0, plant: rng.chance(0.15) };

@@ -5,6 +5,7 @@ import { createGame, step, nextStage, retryStage, startLoop2, debugWarpBoss } fr
 import { TICK, DIFFICULTY, QUALITY, WEAPONS, ENEMIES, BOSSES } from './config.js';
 import { ZUKAN } from './zukan.js';
 import { getStages } from './stages.js';
+import { hitStop } from './hitfx.js';
 import { loadSave, writeSave } from './save.js';
 import { Input, ACTIONS, keyLabel, padLabel, padStyle, DEFAULT_KEYS, DEFAULT_PAD } from './input.js';
 import { GameAudio } from './audio/audio.js';
@@ -186,8 +187,8 @@ export class GameApp {
       const rb = rumbleFor(e); if (rb) this.input.rumble(rb[0], rb[1]);
       if (e.type === 'enemyDie' || e.type === 'bossDie') { const k = e.kind || e.boss; this.save.seen = this.save.seen || {}; if (k) { this.save.kills = this.save.kills || {}; this.save.kills[k] = (this.save.kills[k] || 0) + 1; this.killsDirty = true; } if (k && !this.save.seen[k]) { this.save.seen[k] = true; this.persist(); if (this.variant === '2d') this.say(`魔物図鑑に「${(e.boss ? BOSSES : ENEMIES)[k].name}」が加わった`); } }
       if ((e.type === 'death' || e.type === 'stageClear' || e.type === 'gameOver' || e.type === 'bossDie' || e.type === 'checkpoint') && this.killsDirty) { this.killsDirty = false; this.persist(); } // 倒した数はまとめて保存
-      if (e.type === 'enemyDie') this.hitstop = Math.max(this.hitstop || 0, e.strong ? 0.07 : 0.04);
-      if (e.type === 'bossHit' && e.weak) this.hitstop = Math.max(this.hitstop || 0, 0.035);
+      if (e.type === 'enemyDie') this.hitstop = Math.max(this.hitstop || 0, hitStop('enemyDie', e.weapon, e.strong)); // 武器ごとの重さ（斧は長く・短剣は止めない）
+      if (e.type === 'bossHit' && e.weak) this.hitstop = Math.max(this.hitstop || 0, hitStop('bossHit', e.weapon));
       if (e.type === 'bossDie') this.hitstop = 0.28;
       if (e.type === 'armorBreak') this.hitstop = Math.max(this.hitstop || 0, 0.09);
       const WN = { lance: '槍', dagger: '短剣', axe: '斧', torch: '火炎' };

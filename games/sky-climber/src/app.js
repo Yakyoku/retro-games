@@ -748,12 +748,16 @@ class App {
     else if (id === 'close') this.closeOverlay();
     else if (id === 'next') { if (this.screen === 'setup') this.show('calib'); else this.nextBuilding(); }
     else if (k === 'measure') {
-      const xi = this.xr.poll(); const hy = xi.head ? xi.head.y : 1.6;
+      let xi = this.xr.poll(); if (!xi.head && this.lastXI && this.lastXI.head) xi = this.lastXI; const hy = xi.head ? xi.head.y : 1.6;
       this.settings.stance = v === 'seat' ? 'seat' : 'stand';
       const standEye = (s.height / 100) * 0.93;
-      this.calib.seat = v === 'seat' ? Math.max(0, standEye - hy) : 0;
+      /* 立って測って目の高さが 1.4m 未満（子ども・小柄な人）のときは、座位と同じように目の高さを補い、腕の届く距離も背の比で伸ばす。
+         こうしないと、手がかりの間隔（約 0.66m）に短い腕が届かず登れない。届く距離は上げるだけで、手で広げた設定は下げない */
+      const small = v !== 'seat' && hy > 0.7 && hy < 1.4;
+      this.calib.seat = v === 'seat' || small ? Math.max(0, standEye - hy) : 0;
       this.calib.headZ = xi.head ? xi.head.z : 0;
-      this.saveSettings(); this.toast(v === 'seat' ? `座位: 目の高さを ${this.calib.seat.toFixed(2)}m 補います` : `立位: 目の高さ ${hy.toFixed(2)}m を記録しました`);
+      let grew = 0; if (small) { const auto = Math.min(1.4, Math.round((standEye / hy) * 20) / 20); if (auto > s.reach) { s.reach = auto; grew = auto; if (this.game) this.game.reachMul = auto; } }
+      this.saveSettings(); this.toast(v === 'seat' ? `座位: 目の高さを ${this.calib.seat.toFixed(2)}m 補います` : small ? `目の高さ ${hy.toFixed(2)}m に合わせて、高さを ${this.calib.seat.toFixed(2)}m 補いました${grew ? `（腕の届く距離 ×${grew.toFixed(2)}）` : ''}` : `立位: 目の高さ ${hy.toFixed(2)}m を記録しました`);
       this.audio.play('respawn');
     }
     else if (id === 'practice') this.startPractice();

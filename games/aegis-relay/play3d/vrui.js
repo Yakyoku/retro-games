@@ -93,7 +93,7 @@ export function createVrUI(scene, stage, app) {
     rr(c, 40, 320, W - 80, 124, 30); c.fillStyle = 'rgba(46,197,255,.12)'; c.fill();
     arcFace(c, 110, 382, 44, g.player.docked || !!g.partner);
     const kana = (t) => t.replace(/\{[^|{}]+\|([^|{}]+)\}/g, '$1'); // ふりがなつきの文は、よみだけにして 1 行に収める
-    if (app.speech) { c.fillStyle = '#8fa0c2'; c.font = FONT(34, 400); c.fillText('ARC', 190, 362); c.fillStyle = '#ffd166'; c.font = FONT(56); c.fillText('「' + app.speech.text + '」', 190, 426, W - 260); } // ARC のせりふ
+    if (app.speech) { const nt = app.flash && app.flash.note; /* 結末などの知らせと ARC のせりふが重なるときは、上の行に知らせ・下の行にせりふ（VR には中央の帯がないので、知らせが読めなくならないように） */ c.fillStyle = nt ? '#ffe9a8' : '#8fa0c2'; c.font = nt ? FONT(38) : FONT(34, 400); c.fillText(nt ? kana(nt) : 'ARC', 190, 362, W - 260); c.fillStyle = '#ffd166'; c.font = FONT(56); c.fillText('「' + app.speech.text + '」', 190, 426, W - 260); } // ARC のせりふ
     else if (app.flash && app.flash.note) { c.fillStyle = '#9ff4ff'; c.font = FONT(34); c.fillText(app.flash.text + (app.flash.sub ? '　' + app.flash.sub.replace(/\{([^|}]*)\|[^}]*\}/g, '$1') : ''), 190, 364, W - 260); c.fillStyle = '#ffe9a8'; c.font = FONT(46); c.fillText(kana(app.flash.note), 190, 424, W - 260); }
     else if (app.flash) { c.fillStyle = '#9ff4ff'; c.font = FONT(60); c.fillText(app.flash.text + (app.flash.sub ? '　' + app.flash.sub.replace(/\{([^|}]*)\|[^}]*\}/g, '$1') : ''), 190, 404, W - 260); }
     else { c.fillStyle = '#8fa0c2'; c.font = FONT(34, 400); c.fillText('つぎの もくひょう', 190, 362); c.fillStyle = '#ffe9a8'; c.font = FONT(52); c.fillText(goal, 190, 424, W - 260); }

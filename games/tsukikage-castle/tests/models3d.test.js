@@ -73,3 +73,22 @@ test('図鑑の予兆: 6 体のボスの攻撃がすべて予兆の色の表に�
   assert.equal(bosses.length, 6);
   for (const z of bosses) { assert.ok(z.tells && z.tells.length >= 2, z.type); for (const [st, name] of z.tells) assert.ok(BOSS_TELL[st] && name, `${z.type}.${st}`); }
 });
+
+// ボスのドット絵化: 半透明の縁は網点で塗り分け、色合いを保って明るさを段に丸め、外側に 1 ドットの輪郭
+test('ボスのドット絵化（pixelizeBoard）', async () => {
+  const { pixelizeBoard } = await import('../play2d/pixelboss.js');
+  const W = 6, H = 6, data = new Uint8ClampedArray(W * H * 4);
+  const set = (x, y, r, g, b, a) => { const o = (y * W + x) * 4; data[o] = r; data[o + 1] = g; data[o + 2] = b; data[o + 3] = a; };
+  set(2, 2, 200, 100, 50, 255); set(3, 2, 200, 100, 50, 255); set(2, 3, 10, 10, 10, 10); // 塗り 2 つと、ほぼ透明 1 つ
+  const im = { data }; let put = null;
+  const cv = { width: W, height: H, getContext: () => ({ getImageData: () => im, putImageData: (i) => { put = i; } }) };
+  const solid = pixelizeBoard(cv);
+  assert.ok(put, '書き戻す');
+  const px = (x, y) => [...data.slice((y * W + x) * 4, (y * W + x) * 4 + 4)];
+  const [r, g, b, a] = px(2, 2);
+  assert.equal(a, 255); assert.ok(Math.abs(r / g - 2) < 0.05 && Math.abs(g / b - 2) < 0.08, `色合いを保つ ${r},${g},${b}`);
+  assert.equal(solid[2 * W + 2], 1); assert.equal(solid[2 * W + 1], 2, '左隣は輪郭'); assert.equal(solid[1 * W + 3], 2, '上隣は輪郭');
+  assert.equal(px(1, 2)[3], 255); assert.ok(px(1, 2)[0] < 20, '輪郭は暗い');
+  assert.equal(solid[0], 0, '離れた所は透明のまま');
+  assert.equal(solid[3 * W + 2], 2, 'ほぼ透明の画素は塗らず、輪郭になる');
+});

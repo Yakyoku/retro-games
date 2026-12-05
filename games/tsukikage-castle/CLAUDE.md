@@ -97,6 +97,7 @@
 - 2026-12-05 目印のドット絵化（landmarks.js pixelize）: 目印を 240×180 の作業板（1u=12 ドット）に描き、輝度 105 未満の画素だけを輪郭・月明かり・陰・素材で置き直す。目印ごとに作業板を持ち 1/15 秒ごとに描き直す。キャラの絵＝ベクターのときは従来の影絵。遠景の動きは ambience.js farMotion（drawSky の far 層の直後）
 - 2026-12-05 3D の描画命令: 騎士は buildKnight の最後で mergeKnight（鎧／服の切り替えの組ごとに、骨・素材が同じ部品をまとめる。parts から参照される物は残す）。部品を 1 個ずつ Group に入れると親が別になりまとめられないので、回転は部品に焼き込む（守護者の羽根）。小さな部品（半径 0.09 未満）は影を落とさない。tests/models3d.test.js が部品数の上限を見張る
 - 2026-12-05 3D の地形: 固い地形は buildTerrain で 24 列ずつの区画（BufferGeometry）にし、見える面だけを作る（背面・隣と接する面は作らない）。質感は stoneAtlas（岩肌｜上面を横に並べた 64×32 のドット絵、NearestFilter）1 枚、下面は頂点の色で暗くする。区画は userData.dynamic で mergeStatic から外す（まとめると画面外を省けず、頂点の色も消えて真っ黒になる）。VR の手元の表示は移動の手の grip に付けた板（wristTex/drawWrist、内容が変わったときだけ描き直し、毎フレーム目の方へ lookAt）
+- 2026-12-05 2D のボスのドット絵: drawBossLit でドット表示（knightArt !== 'vector'）のときだけ、play2d/pixelboss.js の 24 ドット／単位の板（9×9 単位）に描いて pixelizeBoard（縁の網点・明るさ 8 段・1 ドット輪郭）してから bossCv へ拡大して貼る。1 秒 30 回だけ描き直す。予告の線を盤面に直接描く状態（sweepWind/diveWind）と図鑑はベクターのまま
 - 2026-12-05 ドット表示の色の丸めは play2d/glquant.js（WebGL の 1 パス）。式は render.js の quantize（CPU）と同じで、WebGL が無い・失われたら CPU に戻る。GPU のときは低解像度キャンバスを willReadFrequently なしで作る（読み戻さないので GPU に置いたまま）。?quant=cpu で CPU に切り替えて比べられる。式を変えるときは両方を直すこと
 - 2026-12-05 魔物のドット絵は play2d/pixelenemy.js（騎士と同じ作り方・関節の式はベクター版と同じ）。figures.js の ENEMY.<種類> の先頭で pixOn なら PIXEL_ENEMY を呼ぶ。pixOn は render.js が毎フレーム save.knightArt（設定名は「キャラの絵」）から決める
 

@@ -833,6 +833,7 @@ export class Renderer2D {
     const hf = this.hitFlash && this.hitFlash[e.id] > 0 ? this.hitFlash[e.id] / 0.12 : (e.hitT < 0.1 ? 1 - e.hitT / 0.1 : 0);
     if (this.hitFlash && this.hitFlash[e.id] > 0) this.hitFlash[e.id] -= this.lastDt || 0.016;
     if (alpha < 0.01) return;
+    if (ex < this.view.x0 - 1.8 || ex > this.view.x0 + this.view.w + 1.8) return; // 画面の外は描かない（動きの計算と足音は続ける）
     if (e.alive || e.deadT < 1.2) this.drawShadow(game, ex, e.y, A);
     this.drawCharacter(game, e.id, ex, e.y, A, look, { windup: e.state === 'windup' ? 1 - Math.max(0, e.t) / game.D.windup : 0, scale: spawning ? 0.9 + 0.1 * (1 - e.spawnT / 0.35) : 1 }, { alpha, hitFlash: hf, silhouette: spawning ? 1 - Math.min(1, (0.35 - e.spawnT) / 0.25) : 0 });
   }
@@ -850,12 +851,27 @@ export class Renderer2D {
   // 人物を作業用キャンバスに描き、形の内側にだけ照明・被弾の光を重ねてから貼る
   drawCharacter(game, key, x, y, A, look, o, fx) {
     if (this.lowFx) { const m = this.ctx; m.save(); m.globalAlpha = fx.alpha ?? 1; drawPerson(m, x, y, A.faceV, A, look, o); m.restore(); return; }
-    const s = this.s; const W2 = 1.9, H2 = 2.7, HB = 0.25;
+    const s = this.s; const W2 = 1.5, H2 = 2.35, HB = 0.2; // 作業用キャンバスは人物（倒れた姿・マフラーの尾を含む）が収まる最小の大きさ
     const pw = Math.ceil(W2 * 2 * s), ph = Math.ceil((H2 + HB) * s);
-    let oc = this.charCv && this.charCv.width >= pw && this.charCv.height >= ph ? this.charCv : null;
-    if (!oc) { oc = this.charCv = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(pw, ph) : Object.assign(document.createElement('canvas'), { width: pw, height: ph }); this.charCtx = oc.getContext('2d'); }
-    const c = this.charCtx;
-    c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.clearRect(0, 0, pw, ph);
+    // 1 フレームの中では人物ごとに別の作業用キャンバスを使う（同じキャンバスを描き直すと、前の貼り付けの完了待ちが入る）
+    if (this.charPoolFrame !== this.frameNo) { this.charPoolFrame = this.frameNo; this.charPoolI = 0; }
+    this.charPool = this.charPool || [];
+    let slot = this.charPool[this.charPoolI % 12]; this.charPoolI++;
+    if (!slot || slot.cv.width < pw || slot.cv.height < ph) { const cv = Object.assign(document.createElement('canvas'), { width: pw, height: ph }); slot = { cv, ctx: cv.getContext('2d'), dirty: null }; this.charPool[(this.charPoolI - 1) % 12] = slot; }
+    const oc = slot.cv; this.charDirty = slot.dirty; this.charDirtyCv = oc;
+    const c = slot.ctx;
+    // 前回描いた範囲だけ消す。今回の範囲は姿勢の関節＋余白（銃・帽子・マフラー）から求め、塗りと貼り付けもその範囲だけにする
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+    const dr = this.charDirty; if (dr && oc === this.charDirtyCv) c.clearRect(dr[0], dr[1], dr[2], dr[3]); else c.clearRect(0, 0, oc.width, oc.height);
+    const P0 = A.pose, fs = A.faceV >= 0 ? 1 : -1, sc0 = o.scale || 1;
+    let mnx = 0, mxx = 0, mny = 0, mxy = 1.8;
+    const addp = (q) => { if (!q) return; const qx = q[0] * fs * sc0, qy = q[1] * sc0; if (qx < mnx) mnx = qx; if (qx > mxx) mxx = qx; if (qy < mny) mny = qy; if (qy > mxy) mxy = qy; };
+    if (P0) { addp(P0.head); addp(P0.hip); addp(P0.neck); for (const l of P0.legs || []) { addp(l.knee); addp(l.ankle); addp(l.toe); addp(l.heel); } for (const a of P0.arms || []) { addp(a.elbow); addp(a.hand); } } else { mnx = -W2; mxx = W2; mny = -HB; mxy = H2; }
+    if (fx.scarfPts) for (const q of fx.scarfPts) addp([(q.x - x) * fs / sc0, (q.y - y) / sc0]);
+    const bx0 = Math.max(0, Math.floor((W2 + mnx - 0.55) * s)), bx1 = Math.min(pw, Math.ceil((W2 + mxx + 0.55) * s));
+    const by0 = Math.max(0, Math.floor((H2 - mxy - 0.38) * s)), by1 = Math.min(ph, Math.ceil((H2 - mny + 0.12) * s));
+    const bw = Math.max(1, bx1 - bx0), bh = Math.max(1, by1 - by0);
+    slot.dirty = [bx0, by0, bw, bh];
     c.setTransform(s, 0, 0, -s, W2 * s, H2 * s);
     if (fx.scarfPts) { // マフラーの尾（布の帯）
       for (const [col, w] of [['#07090f', 0.13], [look.scarfDark, 0.095], [look.scarf, 0.055]]) {
@@ -874,16 +890,16 @@ export class Renderer2D {
       const dir = Math.sign(lamp.x - x) || 1; const k = Math.max(0, 1 - Math.abs(lamp.x - x) / 5) * 0.4;
       const gx0 = W2 * s + dir * 0.45 * s, gx1 = W2 * s - dir * 0.35 * s;
       const gr = c.createLinearGradient(gx0, 0, gx1, 0); gr.addColorStop(0, `rgba(255,225,170,${k})`); gr.addColorStop(1, 'rgba(255,225,170,0)');
-      c.fillStyle = gr; c.fillRect(0, 0, pw, ph);
+      c.fillStyle = gr; c.fillRect(bx0, by0, bw, bh);
       const top = c.createLinearGradient(0, (H2 - 2.0) * s, 0, (H2 - 0.8) * s); top.addColorStop(0, `rgba(255,235,200,${k * 0.6})`); top.addColorStop(1, 'rgba(255,235,200,0)');
-      c.fillStyle = top; c.fillRect(0, 0, pw, ph);
+      c.fillStyle = top; c.fillRect(bx0, by0, bw, bh);
     }
     // 暗がりでは青い月明かりの縁取り
     const rim = c.createLinearGradient(W2 * s - 0.5 * s, 0, W2 * s + 0.1 * s, 0); rim.addColorStop(0, `rgba(110,160,255,${0.22 * (1.3 - amt)})`); rim.addColorStop(1, 'rgba(110,160,255,0)');
-    c.fillStyle = rim; c.fillRect(0, 0, pw, ph);
-    if (fx.muzzle > 0) { const mg = c.createRadialGradient(W2 * s + (A.faceV >= 0 ? 0.6 : -0.6) * s, (H2 - 1.3) * s, 0, W2 * s + (A.faceV >= 0 ? 0.6 : -0.6) * s, (H2 - 1.3) * s, 1.0 * s); mg.addColorStop(0, `rgba(255,220,140,${0.7 * fx.muzzle})`); mg.addColorStop(1, 'rgba(255,220,140,0)'); c.fillStyle = mg; c.fillRect(0, 0, pw, ph); }
-    if (fx.hitFlash > 0) { c.fillStyle = `rgba(255,255,255,${0.85 * fx.hitFlash})`; c.fillRect(0, 0, pw, ph); }
-    if (fx.silhouette > 0) { c.fillStyle = `rgba(10,12,20,${fx.silhouette})`; c.fillRect(0, 0, pw, ph); } // 扉の光を背にした影から現れる
+    c.fillStyle = rim; c.fillRect(bx0, by0, bw, bh);
+    if (fx.muzzle > 0) { const mg = c.createRadialGradient(W2 * s + (A.faceV >= 0 ? 0.6 : -0.6) * s, (H2 - 1.3) * s, 0, W2 * s + (A.faceV >= 0 ? 0.6 : -0.6) * s, (H2 - 1.3) * s, 1.0 * s); mg.addColorStop(0, `rgba(255,220,140,${0.7 * fx.muzzle})`); mg.addColorStop(1, 'rgba(255,220,140,0)'); c.fillStyle = mg; c.fillRect(bx0, by0, bw, bh); }
+    if (fx.hitFlash > 0) { c.fillStyle = `rgba(255,255,255,${0.85 * fx.hitFlash})`; c.fillRect(bx0, by0, bw, bh); }
+    if (fx.silhouette > 0) { c.fillStyle = `rgba(10,12,20,${fx.silhouette})`; c.fillRect(bx0, by0, bw, bh); } // 扉の光を背にした影から現れる
     // 貼り付け
     const m = this.ctx; m.save(); m.setTransform(1, 0, 0, 1, 0, 0);
     const sx = this.wx(x) - W2 * s, sy = this.wy(y) - H2 * s;
@@ -891,8 +907,8 @@ export class Renderer2D {
     if (fx.inv > 0) { m.shadowColor = `rgba(110,220,255,${0.9 * fx.inv})`; m.shadowBlur = 0.25 * s; }
     if (fx.depth > 0) { // 奥へ: 足元を中心に縮める
       const k = 1 - 0.16 * fx.depth, fx0 = this.wx(x), fy0 = this.wy(y) - 0.12 * fx.depth * s;
-      m.drawImage(oc, 0, 0, pw, ph, fx0 - W2 * s * k, fy0 - H2 * s * k, pw * k, ph * k);
-    } else m.drawImage(oc, 0, 0, pw, ph, sx, sy, pw, ph);
+      m.drawImage(oc, bx0, by0, bw, bh, fx0 - (W2 * s - bx0) * k, fy0 - (H2 * s - by0) * k, bw * k, bh * k);
+    } else m.drawImage(oc, bx0, by0, bw, bh, sx + bx0, sy + by0, bw, bh);
     m.restore();
   }
   updateScarf(p, A, dt) {

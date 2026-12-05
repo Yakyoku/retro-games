@@ -128,3 +128,18 @@ test('ドット絵の騎士: 0 番の色は透明（板の地が塗られない�
   const src = (await import('node:fs')).readFileSync(new URL('../play2d/pixelknight.js', import.meta.url), 'utf8');
   assert.match(src, /const KEYS = \['\.'/);
 });
+
+test('区画の目印: 各ステージに 3 つ、描き方があり、盤面の中・ボスの間より手前・空中に浮かない', async () => {
+  const { LANDMARKS, LANDMARK_KINDS, groundY } = await import('../play2d/landmarks.js');
+  const { getStages } = await import('../shared/stages.js');
+  for (const def of getStages()) {
+    const list = LANDMARKS[def.id];
+    assert.equal(list.length, 3, `stage ${def.id}`);
+    for (const m of list) {
+      assert.ok(LANDMARK_KINDS.includes(m.kind), m.kind);
+      assert.ok(m.x > 4 && m.x < def.W - 4, `${m.kind} x`);
+      if (!def.vertical) { assert.ok(m.x + 8 < def.boss.x0, `${m.kind} はボスの間より手前`); assert.ok(groundY(def, m.x) > 0, `${m.kind} の足元に地面`); }
+      else assert.ok(m.y > 2 && m.y < def.H - 10, `${m.kind} y`);
+    }
+  }
+});

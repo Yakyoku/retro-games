@@ -1,0 +1,232 @@
+// 区画の目印（ステージごとに 3 つ）: 地形より奥に立つ大きな景色。区画が変わったことが絵でわかるように置く
+// 座標はワールドの u（y は上向き）。y を省くと、その列の地面の上に立てる
+import { tileAt } from '../shared/stages.js';
+
+const TAU = Math.PI * 2;
+
+// stage id → [{ x, y?, kind }]（横長のステージは区画の 1/3 ごと、塔は階の高さで）
+export const LANDMARKS = {
+  1: [{ x: 28, kind: 'chapel' }, { x: 104, kind: 'angel' }, { x: 150, kind: 'gallows' }],
+  2: [{ x: 15, kind: 'windmill' }, { x: 142, kind: 'belfry' }, { x: 195, kind: 'waterwheel' }], // 中ほどは地下墓所なので地上の両側に
+  3: [{ x: 43, kind: 'bones' }, { x: 100, kind: 'crystals' }, { x: 156, kind: 'idol' }],
+  4: [{ x: 14, y: 32, kind: 'rose' }, { x: 14, y: 62, kind: 'clock' }, { x: 14, y: 92, kind: 'bell' }],
+  5: [{ x: 32, kind: 'furnace' }, { x: 100, kind: 'gears' }, { x: 168, kind: 'dragonskull' }],
+  6: [{ x: 34, kind: 'statue' }, { x: 104, kind: 'sigil' }, { x: 172, kind: 'shard' }],
+};
+
+// その列の地面の高さ（下から埋まっているタイルの上端）
+export function groundY(def, x) {
+  let y = 0;
+  while (y < def.H && tileAt(def, x, y + 0.5)) y++;
+  return y;
+}
+
+// 影絵の色（テーマの壁より少し明るい群青〜赤み）
+const INK = { graveyard: '#262c4a', village: '#3a2c36', cave: '#1e3a44', tower: '#342a48', fortress: '#3e221a', citadel: '#3c2656' };
+const RIM = { graveyard: 'rgba(170,190,255,0.35)', village: 'rgba(230,190,140,0.30)', cave: 'rgba(120,230,230,0.30)', tower: 'rgba(200,170,255,0.30)', fortress: 'rgba(255,150,80,0.35)', citadel: 'rgba(210,130,255,0.35)' };
+
+function poly(ctx, pts) { ctx.beginPath(); ctx.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]); ctx.closePath(); ctx.fill(); }
+function glow(ctx, x, y, r, rgb, a) {
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(1, `rgba(${rgb},0)`);
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); ctx.restore();
+}
+
+const DRAW = {
+  // 崩れた礼拝堂: 片側の折れた尖塔と、月明かりの抜けるバラ窓
+  chapel(ctx, t, ink, rim) {
+    ctx.fillStyle = ink;
+    poly(ctx, [-4, 0, -4, 5, -2.4, 7.2, -0.8, 5, -0.8, 0]);
+    poly(ctx, [-0.8, 0, -0.8, 4.4, 1.2, 5.6, 2.4, 4.6, 3.2, 3.2, 4, 3.6, 4, 0]);
+    poly(ctx, [-3.6, 5.4, -2.4, 10.5, -1.9, 9.4, -1.2, 5.4]);
+    ctx.fillStyle = 'rgba(150,170,230,0.55)'; ctx.beginPath(); ctx.arc(-2.4, 4.2, 0.8, 0, TAU); ctx.fill();
+    ctx.strokeStyle = ink; ctx.lineWidth = 0.12; for (let i = 0; i < 4; i++) { const a = i * Math.PI / 4; ctx.beginPath(); ctx.moveTo(-2.4 - Math.cos(a) * 0.8, 4.2 - Math.sin(a) * 0.8); ctx.lineTo(-2.4 + Math.cos(a) * 0.8, 4.2 + Math.sin(a) * 0.8); ctx.stroke(); }
+    ctx.fillStyle = 'rgba(0,0,0,0.5)'; poly(ctx, [0.6, 0, 0.6, 2.2, 1.3, 2.8, 2, 2.2, 2, 0]);
+    ctx.strokeStyle = rim; ctx.lineWidth = 0.08; ctx.beginPath(); ctx.moveTo(-3.6, 5.4); ctx.lineTo(-2.4, 10.5); ctx.lineTo(-1.9, 9.4); ctx.stroke();
+  },
+  // 首の折れた天使像（翼を広げ、剣を地に突く）
+  angel(ctx, t, ink, rim) {
+    ctx.fillStyle = ink;
+    poly(ctx, [-1.6, 0, -1.6, 1.2, 1.6, 1.2, 1.6, 0]);
+    poly(ctx, [-0.7, 1.2, -0.5, 4.6, 0.5, 4.6, 0.8, 1.2]);
+    poly(ctx, [-0.4, 4.4, -3.4, 6.8, -3.0, 5.2, -2.6, 5.6, -2.2, 4.4, -1.6, 4.6, -1.2, 3.6]);
+    poly(ctx, [0.4, 4.4, 3.4, 6.8, 3.0, 5.2, 2.6, 5.6, 2.2, 4.4, 1.6, 4.6, 1.2, 3.6]);
+    ctx.fillRect(-0.06, 1.2, 0.12, 2.4); ctx.fillRect(-0.4, 3.2, 0.8, 0.12);
+    ctx.beginPath(); ctx.arc(0.9, 0.35, 0.35, 0, TAU); ctx.fill(); // 落ちた頭
+    ctx.strokeStyle = rim; ctx.lineWidth = 0.08; ctx.beginPath(); ctx.moveTo(-3.4, 6.8); ctx.lineTo(-0.4, 4.4); ctx.lineTo(0.4, 4.4); ctx.lineTo(3.4, 6.8); ctx.stroke();
+  },
+  // 吊るされたランタンの揺れる大樹
+  gallows(ctx, t, ink, rim) {
+    ctx.fillStyle = ink;
+    poly(ctx, [-0.9, 0, -0.5, 5, -2.8, 7.4, -2.5, 7.6, -0.2, 5.8, 0, 9, 0.3, 9, 0.4, 5.6, 2.6, 7.8, 2.9, 7.6, 0.6, 5, 1.0, 0]);
+    poly(ctx, [-2.6, 7.5, -4.2, 7.2, -4.2, 7.0, -2.4, 7.2]);
+    for (const [x, y, k] of [[-3.8, 7.1, 0], [2.4, 7.5, 1.7]]) {
+      const sw = Math.sin(t * 1.3 + k) * 0.25;
+      ctx.strokeStyle = ink; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + sw, y - 1.2); ctx.stroke();
+      ctx.fillStyle = '#ffcf7a'; ctx.fillRect(x + sw - 0.12, y - 1.5, 0.24, 0.3);
+      glow(ctx, x + sw, y - 1.35, 1.0 + Math.sin(t * 9 + k) * 0.08, '255,170,80', 0.45);
+    }
+    ctx.strokeStyle = rim; ctx.lineWidth = 0.06; ctx.beginPath(); ctx.moveTo(-0.5, 5); ctx.lineTo(-2.8, 7.4); ctx.stroke();
+  },
+  // 羽の破れた風車（ゆっくり回る）
+  windmill(ctx, t, ink, rim) {
+    ctx.fillStyle = ink;
+    poly(ctx, [-1.6, 0, -1.1, 6, 1.1, 6, 1.6, 0]); poly(ctx, [-1.4, 6, 0, 7.4, 1.4, 6]);
+    ctx.fillStyle = 'rgba(255,190,110,0.7)'; ctx.fillRect(-0.25, 3.2, 0.5, 0.6);
+    ctx.save(); ctx.translate(0, 6.2); ctx.rotate(t * 0.25); ctx.fillStyle = ink; ctx.strokeStyle = ink; ctx.lineWidth = 0.14;
+    for (let i = 0; i < 4; i++) { ctx.rotate(TAU / 4); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 4.2); ctx.stroke(); if (i !== 2) poly(ctx, [0.1, 1.2, 0.1, 4.1, 0.9, 4.0, 0.8, 1.4]); else poly(ctx, [0.1, 1.2, 0.1, 2.4, 0.7, 2.1, 0.5, 1.3]); }
+    ctx.beginPath(); ctx.arc(0, 0, 0.3, 0, TAU); ctx.fill(); ctx.restore();
+    ctx.strokeStyle = rim; ctx.lineWidth = 0.07; ctx.beginPath(); ctx.moveTo(-1.6, 0); ctx.lineTo(-1.1, 6); ctx.lineTo(0, 7.4); ctx.stroke();
+  },
+  // 鐘楼（鐘がときどき揺れる）
+  belfry(ctx, t, ink, rim) {
+    ctx.fillStyle = ink;
+    poly(ctx, [-1.5, 0, -1.5, 7, 1.5, 7, 1.5, 0]); poly(ctx, [-1.8, 7, 0, 10, 1.8, 7]);
+    ctx.fillStyle = 'rgba(0,0,0,0.6)'; poly(ctx, [-1, 4.6, -1, 6.2, 0, 6.8, 1, 6.2, 1, 4.6]);
+    const sw = Math.sin(t * 2.2) * Math.max(0, Math.sin(t * 0.21)) * 0.35;
+    ctx.save(); ctx.translate(0, 6.3); ctx.rotate(sw); ctx.fillStyle = '#7a6a40'; poly(ctx, [-0.5, -1.3, -0.35, -0.2, 0.35, -0.2, 0.5, -1.3]); ctx.restore();
+    ctx.strokeStyle = ink; ctx.lineWidth = 0.08; ctx.beginPath(); ctx.moveTo(0, 10); ctx.lineTo(0, 11); ctx.moveTo(-0.3, 10.7); ctx.lineTo(0.3, 10.7); ctx.stroke();
+    ctx.strokeStyle = rim; ctx.lineWidth = 0.07; ctx.beginPath(); ctx.moveTo(-1.5, 0); ctx.lineTo(-1.5, 7); ctx.lineTo(0, 10); ctx.stroke();
+  },
+  // 水車小屋（車輪が回る）
+  waterwheel(ctx, t, ink, rim) {
+    ctx.fillStyle = ink;
+    poly(ctx, [-3.6, 0, -3.6, 3, -1.8, 4.6, 0, 3, 0, 0]);
+    ctx.fillStyle = 'rgba(255,190,110,0.6)'; ctx.fillRect(-2.6, 1.2, 0.6, 0.6);
+    ctx.save(); ctx.translate(1.6, 2); ctx.rotate(-t * 0.6); ctx.strokeStyle = ink; ctx.lineWidth = 0.18; ctx.beginPath(); ctx.arc(0, 0, 1.9, 0, TAU); ctx.stroke(); ctx.lineWidth = 0.1;
+    for (let i = 0; i < 8; i++) { const a = i * TAU / 8; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * 2.1, Math.sin(a) * 2.1); ctx.stroke(); }
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(160,210,255,0.35)'; ctx.lineWidth = 0.05; for (let i = 0; i < 3; i++) { const q = (t * 1.5 + i / 3) % 1; ctx.beginPath(); ctx.moveTo(2.6 + q * 0.3, 3.4 - q * 3); ctx.lineTo(2.7 + q * 0.3, 3.0 - q * 3); ctx.stroke(); }
+    ctx.strokeStyle = rim; ctx.lineWidth = 0.07; ctx.beginPath(); ctx.moveTo(-3.6, 3); ctx.lineTo(-1.8, 4.6); ctx.stroke();
+  },
+  // 巨大な獣の骨（肋骨のアーチ）
+  bones(ctx, t, ink, rim) {
+    ctx.strokeStyle = '#4a5450'; ctx.lineCap = 'round';
+    ctx.lineWidth = 0.35; ctx.beginPath(); ctx.moveTo(-5, 4.2); ctx.quadraticCurveTo(0, 5.4, 5, 3.6); ctx.stroke();
+    ctx.lineWidth = 0.22; for (let i = 0; i < 7; i++) { const x = -4 + i * 1.3, top = 4.4 + Math.sin(i * 0.5) * 0.6; ctx.beginPath(); ctx.moveTo(x, top); ctx.quadraticCurveTo(x + 1.0, top - 1.8, x + 0.2, 0); ctx.stroke(); }
+    ctx.fillStyle = '#4a5450'; poly(ctx, [5, 3.6, 7, 3.0, 7.4, 2.0, 5.4, 2.2]); ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.beginPath(); ctx.arc(6.2, 2.8, 0.22, 0, TAU); ctx.fill();
+    ctx.strokeStyle = rim; ctx.lineWidth = 0.06; ctx.beginPath(); ctx.moveTo(-5, 4.35); ctx.quadraticCurveTo(0, 5.55, 5, 3.75); ctx.stroke(); ctx.lineCap = 'butt';
+  },
+  // 青く光る水晶の群れ（明滅）
+  crystals(ctx, t, ink, rim) {
+    for (const [x, h, w, a, k] of [[-2.2, 3.2, 0.7, -0.25, 0], [-1.2, 5.0, 0.9, -0.08, 1], [0, 3.8, 0.8, 0.15, 2], [1.1, 2.4, 0.6, 0.35, 3], [2.0, 4.2, 0.7, 0.1, 4]]) {
+      const p = 0.5 + 0.5 * Math.sin(t * 1.4 + k * 1.3);
+      ctx.save(); ctx.translate(x, 0); ctx.rotate(a);
+      ctx.fillStyle = `rgb(${40 + p * 40},${120 + p * 60},${150 + p * 60})`; poly(ctx, [-w / 2, 0, -w / 2, h * 0.8, 0, h, w / 2, h * 0.8, w / 2, 0]);
+      ctx.fillStyle = 'rgba(220,255,255,0.35)'; poly(ctx, [-w / 2, 0, -w / 2, h * 0.8, 0, h, 0, 0]);
+      ctx.restore();
+    }
+    glow(ctx, 0, 2.6, 4.5, '80,220,230', 0.22 + 0.06 * Math.sin(t * 1.4));
+  },
+  // 苔むした古代の石の顔（目が時々光る）
+  idol(ctx, t, ink, rim) {
+    ctx.fillStyle = ink; poly(ctx, [-2.4, 0, -2.6, 5, -1.6, 6.6, 1.6, 6.6, 2.6, 5, 2.4, 0]);
+    ctx.fillStyle = 'rgba(0,0,0,0.6)'; poly(ctx, [-1.6, 4.2, -0.5, 4.0, -0.6, 3.5, -1.5, 3.6]); poly(ctx, [1.6, 4.2, 0.5, 4.0, 0.6, 3.5, 1.5, 3.6]);
+    poly(ctx, [-1.2, 1.2, 1.2, 1.2, 0.9, 0.6, -0.9, 0.6]); poly(ctx, [-0.25, 3.2, 0.25, 3.2, 0.4, 2.0, -0.4, 2.0]);
+    const e = Math.max(0, Math.sin(t * 0.5)) ** 6;
+    if (e > 0.02) { glow(ctx, -1.0, 3.85, 0.8, '255,90,60', 0.6 * e); glow(ctx, 1.0, 3.85, 0.8, '255,90,60', 0.6 * e); }
+    ctx.fillStyle = 'rgba(70,110,60,0.6)'; poly(ctx, [-2.6, 5, -1.6, 6.6, -0.4, 6.6, -1.8, 5.6, -2.2, 4.0]);
+    ctx.strokeStyle = rim; ctx.lineWidth = 0.07; ctx.beginPath(); ctx.moveTo(-2.4, 0); ctx.lineTo(-2.6, 5); ctx.lineTo(-1.6, 6.6); ctx.stroke();
+  },
+  // 塔: 月の光が差すバラ窓
+  rose(ctx, t, ink, rim) {
+    ctx.fillStyle = ink; ctx.beginPath(); ctx.arc(0, 5, 3, 0, TAU); ctx.fill();
+    const p = 0.8 + 0.2 * Math.sin(t * 0.7);
+    for (let i = 0; i < 8; i++) { const a = i * TAU / 8; ctx.fillStyle = i % 2 ? `rgba(180,60,90,${0.7 * p})` : `rgba(70,90,200,${0.7 * p})`; ctx.beginPath(); ctx.moveTo(0, 5); ctx.arc(0, 5, 2.5, a + 0.08, a + TAU / 8 - 0.08); ctx.closePath(); ctx.fill(); }
+    ctx.fillStyle = `rgba(240,200,90,${p})`; ctx.beginPath(); ctx.arc(0, 5, 0.6, 0, TAU); ctx.fill();
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(150,140,255,${0.06 * p})`; poly(ctx, [-2.4, 5, 2.4, 5, 5, -0.5, -1, -0.5]); ctx.restore();
+  },
+  // 塔: 大時計（針が進む）
+  clock(ctx, t, ink, rim) {
+    ctx.fillStyle = ink; ctx.beginPath(); ctx.arc(0, 4.6, 3, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#c8b88a'; ctx.beginPath(); ctx.arc(0, 4.6, 2.5, 0, TAU); ctx.fill();
+    ctx.fillStyle = ink; for (let i = 0; i < 12; i++) { const a = i * TAU / 12; ctx.fillRect(Math.cos(a) * 2.1 - 0.1, 4.6 + Math.sin(a) * 2.1 - 0.1, 0.2, 0.2); }
+    ctx.strokeStyle = ink; ctx.lineCap = 'round';
+    ctx.lineWidth = 0.18; ctx.beginPath(); ctx.moveTo(0, 4.6); ctx.lineTo(Math.sin(t * 0.02) * 1.3, 4.6 + Math.cos(t * 0.02) * 1.3); ctx.stroke();
+    ctx.lineWidth = 0.1; ctx.beginPath(); ctx.moveTo(0, 4.6); ctx.lineTo(Math.sin(t * 0.25) * 2.0, 4.6 + Math.cos(t * 0.25) * 2.0); ctx.stroke(); ctx.lineCap = 'butt';
+    ctx.strokeStyle = rim; ctx.lineWidth = 0.08; ctx.beginPath(); ctx.arc(0, 4.6, 3, Math.PI * 0.6, Math.PI * 1.2); ctx.stroke();
+  },
+  // 塔: 吊り鐘（大きく揺れる）
+  bell(ctx, t, ink, rim) {
+    ctx.fillStyle = ink; ctx.fillRect(-3.4, 8.2, 6.8, 0.4);
+    const sw = Math.sin(t * 1.1) * 0.22;
+    ctx.save(); ctx.translate(0, 8.2); ctx.rotate(sw);
+    ctx.fillStyle = '#6a5a34'; poly(ctx, [-0.5, 0, -0.6, -0.6, -1.4, -2.2, -2.2, -4.2, 2.2, -4.2, 1.4, -2.2, 0.6, -0.6, 0.5, 0]);
+    ctx.fillStyle = 'rgba(255,230,160,0.25)'; poly(ctx, [-0.6, -0.6, -1.4, -2.2, -2.2, -4.2, -1.4, -4.2, -0.8, -2.2]);
+    ctx.fillStyle = ink; ctx.beginPath(); ctx.arc(Math.sin(t * 1.1 + 0.6) * 0.5, -4.4, 0.35, 0, TAU); ctx.fill();
+    ctx.restore();
+  },
+  // 城塞: 溶鉱炉（口が赤く脈打つ）
+  furnace(ctx, t, ink, rim) {
+    ctx.fillStyle = ink; poly(ctx, [-3, 0, -2.4, 5, -1, 6, -1, 9, 0.4, 9, 0.4, 6, 2.4, 5, 3, 0]);
+    const p = 0.7 + 0.3 * Math.sin(t * 2.3);
+    ctx.fillStyle = `rgb(${200 + p * 55},${80 + p * 60},30)`; poly(ctx, [-1.4, 0.4, -1.4, 2.2, 0, 3, 1.4, 2.2, 1.4, 0.4]);
+    glow(ctx, 0, 1.6, 3.6, '255,120,40', 0.4 * p);
+    for (let i = 0; i < 4; i++) { const q = (t * 0.25 + i / 4) % 1; ctx.fillStyle = `rgba(60,50,50,${0.5 * (1 - q)})`; ctx.beginPath(); ctx.arc(-0.3 + Math.sin(q * 5 + i) * 0.5, 9.2 + q * 4, 0.4 + q * 0.9, 0, TAU); ctx.fill(); }
+    ctx.strokeStyle = rim; ctx.lineWidth = 0.08; ctx.beginPath(); ctx.moveTo(-3, 0); ctx.lineTo(-2.4, 5); ctx.lineTo(-1, 6); ctx.lineTo(-1, 9); ctx.stroke();
+  },
+  // 城塞: かみ合って回る大歯車
+  gears(ctx, t, ink, rim) {
+    const gear = (x, y, R, n, a) => { ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.fillStyle = ink; ctx.beginPath();
+      for (let i = 0; i < n * 2; i++) { const r = i % 2 ? R : R + 0.4, b = i * Math.PI / n; ctx.lineTo(Math.cos(b - 0.12) * r, Math.sin(b - 0.12) * r); ctx.lineTo(Math.cos(b + 0.12) * r, Math.sin(b + 0.12) * r); }
+      ctx.closePath(); ctx.fill(); ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.beginPath(); ctx.arc(0, 0, R * 0.35, 0, TAU); ctx.fill();
+      ctx.strokeStyle = rim; ctx.lineWidth = 0.07; ctx.beginPath(); ctx.arc(0, 0, R, Math.PI * 0.6, Math.PI * 1.1); ctx.stroke(); ctx.restore(); };
+    gear(-1.2, 4.2, 2.6, 12, t * 0.3); gear(2.55, 6.9, 1.6, 8, -t * 0.3 * 12 / 8 + 0.2);
+    ctx.fillStyle = ink; ctx.fillRect(-1.5, 0, 0.6, 4.2);
+  },
+  // 城塞: 竜の頭骨（目の奥に残り火）
+  dragonskull(ctx, t, ink, rim) {
+    ctx.fillStyle = '#4a3a30';
+    poly(ctx, [-3.6, 0, -3.8, 2.4, -2.4, 4.2, 0, 4.6, 2.6, 3.4, 5, 2.2, 5.4, 1.2, 3.2, 1.0, 1.8, 0.4, 0.6, 1.0, -0.6, 0]);
+    poly(ctx, [-2.4, 4.0, -4.4, 6.4, -3.8, 4.0]); poly(ctx, [-1.2, 4.4, -2.0, 7.0, -0.6, 4.6]);
+    ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.beginPath(); ctx.ellipse(0.4, 3.0, 0.7, 0.5, -0.2, 0, TAU); ctx.fill();
+    glow(ctx, 0.4, 3.0, 0.9, '255,110,40', 0.4 + 0.2 * Math.sin(t * 3));
+    ctx.fillStyle = '#d8c8a8'; for (let i = 0; i < 5; i++) poly(ctx, [1.6 + i * 0.7, 1.0, 1.9 + i * 0.7, 0.4, 2.2 + i * 0.7, 1.0]);
+    ctx.strokeStyle = rim; ctx.lineWidth = 0.07; ctx.beginPath(); ctx.moveTo(-3.8, 2.4); ctx.lineTo(-2.4, 4.2); ctx.lineTo(0, 4.6); ctx.lineTo(2.6, 3.4); ctx.stroke();
+  },
+  // 魔城: 角の生えた魔王像
+  statue(ctx, t, ink, rim) {
+    ctx.fillStyle = ink;
+    poly(ctx, [-2, 0, -2, 1.2, 2, 1.2, 2, 0]);
+    poly(ctx, [-1.6, 1.2, -2.6, 6, -1.4, 7.4, 1.4, 7.4, 2.6, 6, 1.6, 1.2]);
+    ctx.beginPath(); ctx.arc(0, 8.2, 0.9, 0, TAU); ctx.fill();
+    poly(ctx, [-0.6, 8.8, -1.8, 10.2, -1.4, 8.6]); poly(ctx, [0.6, 8.8, 1.8, 10.2, 1.4, 8.6]);
+    const p = 0.6 + 0.4 * Math.sin(t * 1.7);
+    ctx.fillStyle = `rgba(230,80,255,${p})`; ctx.fillRect(-0.45, 8.2, 0.3, 0.12); ctx.fillRect(0.15, 8.2, 0.3, 0.12);
+    glow(ctx, 0, 8.25, 1.4, '200,80,255', 0.3 * p);
+    ctx.strokeStyle = rim; ctx.lineWidth = 0.08; ctx.beginPath(); ctx.moveTo(-1.6, 1.2); ctx.lineTo(-2.6, 6); ctx.lineTo(-1.4, 7.4); ctx.stroke();
+  },
+  // 魔城: 宙に浮かんで回る魔法陣
+  sigil(ctx, t, ink, rim) {
+    const y = 5 + Math.sin(t * 0.8) * 0.3;
+    ctx.save(); ctx.translate(0, y); ctx.globalCompositeOperation = 'lighter';
+    ctx.strokeStyle = 'rgba(200,110,255,0.55)'; ctx.lineWidth = 0.08;
+    ctx.beginPath(); ctx.arc(0, 0, 3, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.arc(0, 0, 2.5, 0, TAU); ctx.stroke();
+    ctx.rotate(t * 0.2); ctx.beginPath(); for (let i = 0; i <= 5; i++) { const a = i * TAU * 2 / 5 + Math.PI / 2; ctx[i ? 'lineTo' : 'moveTo'](Math.cos(a) * 2.5, Math.sin(a) * 2.5); } ctx.stroke();
+    ctx.rotate(-t * 0.5); for (let i = 0; i < 12; i++) { const a = i * TAU / 12; ctx.fillStyle = 'rgba(230,170,255,0.6)'; ctx.fillRect(Math.cos(a) * 2.75 - 0.08, Math.sin(a) * 2.75 - 0.08, 0.16, 0.16); }
+    ctx.restore();
+    glow(ctx, 0, y, 3.4, '160,70,255', 0.18);
+  },
+  // 魔城: 浮かぶ黒い結晶の柱（周りを欠片が回る）
+  shard(ctx, t, ink, rim) {
+    const y = 1.6 + Math.sin(t * 0.6) * 0.3;
+    ctx.fillStyle = ink; poly(ctx, [0, y, -1.1, y + 3, 0, y + 7.5, 1.1, y + 3]);
+    ctx.fillStyle = 'rgba(200,120,255,0.35)'; poly(ctx, [0, y, -1.1, y + 3, 0, y + 7.5]);
+    for (let i = 0; i < 5; i++) { const a = t * 0.7 + i * TAU / 5, x = Math.cos(a) * 2.2, yy = y + 3.5 + Math.sin(a) * 0.6; ctx.fillStyle = Math.sin(a) > 0 ? ink : 'rgba(210,140,255,0.8)'; poly(ctx, [x, yy + 0.3, x - 0.15, yy, x, yy - 0.3, x + 0.15, yy]); }
+    glow(ctx, 0, y + 3.5, 3, '170,80,255', 0.2);
+  },
+};
+
+// backExtras から呼ぶ（地形より奥・視界の内側だけ）
+export function drawLandmarks(r, ctx, g) {
+  const list = LANDMARKS[g.def.id]; if (!list) return;
+  const v = r.view, theme = g.def.theme, ink = INK[theme] || '#1c1c2c', rim = RIM[theme] || 'rgba(200,200,255,0.3)';
+  for (const m of list) {
+    if (m.x + 8 < v.x0 || m.x - 8 > v.x1) continue;
+    const y = m.y != null ? m.y : groundY(g.def, m.x);
+    if (y + 12 < v.y0 || y - 1 > v.y1) continue;
+    r.at(ctx, m.x, y);
+    ctx.save(); DRAW[m.kind](ctx, r.time, ink, rim); ctx.restore();
+  }
+}
+export const LANDMARK_KINDS = Object.keys(DRAW);

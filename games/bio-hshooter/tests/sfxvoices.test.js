@@ -8,4 +8,5 @@ test('大事な合図は消されない（4 面で 0 回。効果音の 2 枠が
   const lost = IMPORTANT.reduce((a, id) => a + (c[id] ? c[id].cut + c[id].drop : 0), 0);
   assert.equal(lost, 0, `大事な合図が ${lost} 回消された`); // 53 回目: 曲の使っていない FM の声を借りるようになり 0 回
   assert.equal((c.weakOpen?.cut || 0) + (c.weakOpen?.drop || 0), 0, '弱点が開いた合図');
+  assert.equal(c.shot?.drop || 0, 0, '連射の音が抜けた'); // 自走 79: 以前は 3392 発中 366 発が鳴らなかった
 });

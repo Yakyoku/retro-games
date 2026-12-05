@@ -18,7 +18,7 @@
   .thint { position: fixed; left: 0; right: 0; bottom: calc(14px + env(safe-area-inset-bottom)); display: none; justify-content: space-around; z-index: 7; pointer-events: none; color: rgba(255,255,255,.7); font-size: 15px; transition: opacity .6s; }
   .touch-on .tpause { display: block; } .touch-on .thint { display: flex; }
   .thint span { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-  .thint .ring { display: block; width: 84px; height: 84px; border-radius: 50%; border: 2px dashed rgba(255,110,115,.55); background: rgba(255,255,255,.04); }
+  .thint .ring { display: block; width: var(--ring, 84px); height: var(--ring, 84px); border-radius: 50%; border: 2px dashed rgba(255,110,115,.55); background: rgba(255,255,255,.04); }
   .thint .ring.b { border-color: rgba(100,180,255,.55); border-radius: 28%; }
   .debug { position: fixed; left: 8px; bottom: 8px; z-index: 20; font: 12px ui-monospace, monospace; background: rgba(0,0,0,.7); padding: 4px 8px; border-radius: 6px; }
   #boot { position: fixed; inset: 0; display: grid; place-items: center; z-index: 30; background: #0b1410; color: #cfe; font-size: 18px; }

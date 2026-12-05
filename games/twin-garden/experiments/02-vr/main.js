@@ -1,6 +1,7 @@
 // ツイン・ガーデン VR — 3D／WebXR 版の入口（Meta Quest 3 のブラウザーで単体動作。PC では通常の 3D 画面）
 import * as THREE from 'three';
 import { App } from '/shared/app.js';
+import { deadzone } from '/shared/ui/input.js';
 import { DomUI } from '/shared/ui/dom-ui.js';
 import { C, DT } from '/shared/core/config.js';
 import { Renderer3D } from './scene.js';
@@ -163,7 +164,6 @@ app.preFrame = (dt, frame) => {
     if (!src || !src.gamepad) continue;
     const gp = src.gamepad, ax = gp.axes;
     const sx = ax.length >= 4 ? ax[2] : ax[0] || 0, sy = ax.length >= 4 ? ax[3] : ax[1] || 0;
-    const dz = Math.hypot(sx, sy) > 0.18 ? 1 : 0;
     const btn = (k) => !!(gp.buttons[k] && gp.buttons[k].pressed);
     const trig = gp.buttons[0] ? gp.buttons[0].value > 0.5 : false;
     if (!trig) u.armed = true;
@@ -186,7 +186,8 @@ app.preFrame = (dt, frame) => {
     if (!side) continue;
     if (S.vrControl === 'stick') {
       // 盤面基準: 奥へ倒す（sy < 0）と庭の奥（盤面の y が小さい方）へ。頭の向きは使わない
-      if (dz) { out[side].x = sx; out[side].y = sy; }
+      // 遊びは設定の値。外側は 0〜1 に引き伸ばすので、倒し始めから速さがなめらかに上がる
+      const v = deadzone(sx, sy, S.stickDead); if (v.x || v.y) { out[side].x = v.x; out[side].y = v.y; }
     } else if (trig && u.armed) {
       // 直接操作: レーザーと庭の面の交点へ、通常の速さで向かう（瞬間移動しない）
       setRay(c);

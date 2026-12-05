@@ -771,7 +771,9 @@ class App {
     let best = null, bs = Infinity;
     for (const e of els) { if (e === a) continue; const r = e.getBoundingClientRect(), c = { x: r.left + r.width / 2, y: r.top + r.height / 2 }; const dx = c.x - c0.x, dy = c.y - c0.y;
       const ok = dir === 'r' ? dx > 4 : dir === 'l' ? dx < -4 : dir === 'u' ? dy < -4 : dy > 4; if (!ok) continue;
-      const main = dir === 'r' || dir === 'l' ? Math.abs(dx) : Math.abs(dy), side = dir === 'r' || dir === 'l' ? Math.abs(dy) : Math.abs(dx); const sc = main + side * 2.5; if (sc < bs) { bs = sc; best = e; } }
+      const hz = dir === 'r' || dir === 'l', main = hz ? Math.abs(dx) : Math.abs(dy);
+      /* 横ずれは「中心どうしの差」ではなく「幅（高さ）の重なり」で測る。重なっていれば 0。こうしないと、行いっぱいの横長ボタンは中心が遠いので選ばれず、十字移動で届かない部品ができていた */
+      const gap = hz ? Math.max(0, r.top - r0.bottom, r0.top - r.bottom) : Math.max(0, r.left - r0.right, r0.left - r.right), side = gap > 0 ? gap + 8 : Math.min(hz ? Math.abs(dy) : Math.abs(dx), 6) * 0.2; const sc = main + side * 2.5; if (sc < bs) { bs = sc; best = e; } }
     (best || a).focus(); best?.scrollIntoView?.({ block: 'nearest' });
   }
 

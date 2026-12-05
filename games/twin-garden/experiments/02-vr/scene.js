@@ -3,6 +3,8 @@
 import * as THREE from 'three';
 import * as M from './models.js';
 import { MARKS } from '/shared/ui/marks.js';
+import { closePreview } from '/shared/core/preview.js';
+import { C } from '/shared/core/config.js';
 
 const TAU = Math.PI * 2;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -65,6 +67,11 @@ export class Renderer3D {
     this.fireflies = new THREE.Points(ffGeo, new THREE.PointsMaterial({ color: 0xe6ff96, size: 0.5, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, map: dotTexture() }));
     this.fireflies.frustumCulled = false; this.fireflies.visible = false; this.garden.add(this.fireflies);
     this.pillars = [];
+    // 閉じそうな形の予告（2D と同じ計算）: 薄い面と、触れる場所の広がる輪
+    this.previewMat = new THREE.MeshBasicMaterial({ color: 0xfff6c8, transparent: true, opacity: 0.3, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
+    this.previewMesh = new THREE.Mesh(new THREE.BufferGeometry(), this.previewMat); this.previewMesh.position.y = 0.06; this.previewMesh.visible = false; this.garden.add(this.previewMesh);
+    this.previewRing = new THREE.Mesh(new THREE.TorusGeometry(1, 0.06, 8, 40).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffec78, transparent: true, toneMapped: false }));
+    this.previewRing.visible = false; this.garden.add(this.previewRing); this.previewKey = '';
     // 演出
     this.fx = [];
     this.parts = { n: 700, i: 0, pos: new Float32Array(700 * 3), col: new Float32Array(700 * 3), vel: new Float32Array(700 * 3), life: new Float32Array(700), max: new Float32Array(700) };
@@ -366,6 +373,15 @@ export class Renderer3D {
         this.precisionRing.position.set(tg.x - 12, 0.04, tg.y - 9); this.precisionRing.scale.setScalar(rr);
       }
       this.updateRope([a, ...g.rope.anchors.map((x) => g.pegs[x.peg]), b], t);
+      // 閉じそうな形の予告
+      const pv = (g.phase === 'play' || g.phase === 'bonus') ? closePreview([a, ...g.rope.anchors.map((x) => g.pegs[x.peg]), b], C.minLoopArea) : null;
+      this.previewMesh.visible = this.previewRing.visible = !!pv;
+      if (pv) {
+        const key = pv.poly.map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(';');
+        if (key !== this.previewKey) { this.previewKey = key; this.previewMesh.geometry.dispose(); this.previewMesh.geometry = new THREE.ShapeGeometry(new THREE.Shape(pv.poly.map((p) => new THREE.Vector2(p.x - 12, -(p.y - 9))))).rotateX(-Math.PI / 2); }
+        this.previewMat.opacity = 0.18 + 0.22 * (1 - pv.d / 1.6) * (0.75 + 0.25 * Math.sin(t * 8));
+        const u = (t * 1.6) % 1; this.previewRing.position.set(pv.c.x - 12, 0.12, pv.c.y - 9); this.previewRing.scale.setScalar(0.3 + u * 0.45); this.previewRing.material.opacity = 1 - u;
+      }
     }
     // 蛍・光の柱
     if (this.fireflies.visible) {

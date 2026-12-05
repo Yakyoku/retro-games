@@ -22,7 +22,7 @@ const input = createInput();
 const audio = await loadAudio(S);
 const menu = createMenu(document.body, { onSound: (n) => audio.play(n) });
 const renderer = createRenderer2D(cv);
-const touch = installTouch(input, { onPause: () => { if (mode === 'play') pause(); else input.tap('back'); } });
+const touch = installTouch(input, { onPause: () => { if (mode === 'play') pause(); else input.tap('back'); }, floating: () => S.touchFloat });
 $('loading').remove();
 
 let hitStop = 0; // 破裂・複数撃破の瞬間の一瞬の静止（秒）
@@ -134,6 +134,7 @@ function settingsScreen(back) {
   menu.show({ kicker: 'SETTINGS', title: '設定',
     items: [vol('master', '全体の音量'), vol('bgm', '音楽'), vol('sfx', '効果音'), vol('amb', '環境音（洞窟の気配）'),
       { label: '消音', kind: 'toggle', get: () => S.muted, set: (v) => { save.setSetting('muted', v); audio.setMuted(v); } },
+      { label: 'タッチのパッド', kind: 'choice', get: () => S.touchFloat, set: (v) => save.setSetting('touchFloat', v), options: [{ value: false, label: '固定' }, { value: true, label: '浮き（指を置いた所が中心）' }] },
       { label: 'FPS を表示', kind: 'toggle', get: () => S.showFps, set: (v) => save.setSetting('showFps', v) },
       { label: 'チュートリアルをもう一度見る', sub: '次の通しプレイの前に表示', action: () => { S.tutorialDone['2d'] = false; save.persist(); toast('次の通しプレイの前に表示します'); } },
       { label: '戻る', back: true, action: back }],

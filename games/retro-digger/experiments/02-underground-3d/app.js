@@ -47,6 +47,7 @@ resize();
 
 let hitStop = 0; // 破裂・複数撃破の瞬間の一瞬の静止（秒）
 let stepT = 0; // 敵の足音の間隔
+let stickHold = 0; // 右スティックを倒しきっている時間
 let seatHintShown = false, lastScoreVR = 0; const handPops = []; // VR の座位の案内・手元の得点表示
 let mode = 'menu';      // 'menu' | 'play' | 'paused'
 let g = null, run = null;
@@ -446,7 +447,11 @@ function buildInput(inp, dt) {
     const a = inp.axes; const held = inp.heldDirs;
     let mx = (held.has('right') ? 1 : 0) - (held.has('left') ? 1 : 0) + a.lx, mz = (held.has('down') ? 1 : 0) - (held.has('up') ? 1 : 0) + a.ly;
     const L = Math.hypot(mx, mz); if (L > 1) { mx /= L; mz /= L; }
-    yaw -= a.rx * 2.6 * dt * S.mouseSens; pitch -= a.ry * 2.0 * dt * S.mouseSens * (S.invertY ? -1 : 1); pitch = Math.max(-1.35, Math.min(1.35, pitch));
+    // 右スティックの加速カーブ: 小さく倒すと精密＋ 倒しきったまま 0.4 秒でさらに 1.5 倍まで加速
+    const curve = (v) => 0.5 * v + 0.5 * v * Math.abs(v); // 半分はそのまま、半分は 2 乗（小さく倒しても止まりすぎない）
+    stickHold = Math.hypot(a.rx, a.ry) > 0.92 ? stickHold + dt : 0;
+    const boost = 1 + 0.5 * Math.min(1, Math.max(0, stickHold - 0.4) / 0.3);
+    yaw -= curve(a.rx) * 3.2 * boost * dt * S.mouseSens; pitch -= curve(a.ry) * 2.4 * boost * dt * S.mouseSens * (S.invertY ? -1 : 1); pitch = Math.max(-1.35, Math.min(1.35, pitch));
     if (L > 0.05) {
       const sp = T.moveSpeed * dt; const s = Math.sin(yaw), c = Math.cos(yaw);
       out.move = [(mx * c + mz * s) * sp, (-mx * s + mz * c) * sp]; out.locomoting = L > 0.3;

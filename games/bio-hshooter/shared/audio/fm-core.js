@@ -173,7 +173,7 @@ export class FMSynth {
       const busy = this.sfx.filter((x) => x.kind === prog.ch);
       ch = chs.find((c) => !busy.some((x) => x.ch === c));
       if (ch == null) {
-        const victim = busy.filter((x) => (x.prog.prio || 0) <= (prog.prio || 0)).sort((a, b) => a.start - b.start)[0];
+        const victim = busy.filter((x) => (x.prog.prio || 0) <= (prog.prio || 0)).sort((a, b) => (a.prog.prio || 0) - (b.prog.prio || 0) || a.start - b.start)[0]; // 優先度の一番低いものから（同じなら古いもの）。大事な合図どうしで消し合わない
         if (!victim) return;
         ch = victim.ch; this.sfx.splice(this.sfx.indexOf(victim), 1);
       }

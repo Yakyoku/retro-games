@@ -204,7 +204,7 @@ SONG_DEFS.ending = {
 
 // 曲ごとの音量の補正（dB）。tools/loudness.mjs で 4〜34 秒の RMS を測り、道中は約 −26 dBFS・ボスは約 −25 dBFS にそろえた（2026-12-05）。
 // 補正前: title −30.0 / stage1 −24.1 / stage2 −32.0 / stage3 −22.2 / stage4 −29.6 / boss −21.5 / final −24.0。短い曲（clear・gameover・ending）は無音を含むので据え置き
-export const SONG_GAIN_DB = { title: 3, stage1: -1.9, stage2: 6, stage3: -3.8, stage4: 3.6, boss: -3.5, final: -1 };
+export const SONG_GAIN_DB = { title: 3, stage1: -1.9, stage2: 6, stage3: -3.8, stage4: 3.6, boss: -3.5, final: -1, gameover: 2.5, ending: 4.8 }; // 短い曲は鳴っている区間だけで測って −28 dBFS 付近へ（tools/loudness.mjs のゲート付き）
 let cache = null;
 export function getSongs() {
   if (cache) return cache;

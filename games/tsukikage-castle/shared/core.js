@@ -72,7 +72,7 @@ function resetAttempt(g, fresh) {
 
 function makePlayer(x, y) {
   return { x, y, px: x, py: y, vx: 0, vy: 0, face: 1, ground: true, onMover: -1, armor: true, inv: 0, crouch: false, climb: false, ladderX: 0,
-    fireCD: 0, throwT: 0, stopT: 0, hurtT: 0, deadT: 0, coyote: 0, buffer: 0, state: 'idle', st: 0, landT: 0, turnT: 0, drop: 0, cause: '', w: P.w, h: P.hStand,
+    fireCD: 0, throwT: 0, stopT: 0, leap: false, hurtT: 0, deadT: 0, coyote: 0, buffer: 0, state: 'idle', st: 0, landT: 0, turnT: 0, drop: 0, cause: '', w: P.w, h: P.hStand,
     walkPhase: 0, climbPhase: 0, armorT: 0, dir: 0, safe: { x, y } };
 }
 
@@ -326,10 +326,11 @@ function updatePlayer(g, inp, pr) {
     if (fire(g, p)) { p.fireCD = WEAPONS[g.weapon].interval; p.throwT = 0.14; p.stopT = g.diff.throwStop ?? 0.1; }
   }
 
-  // 重力と移動
-  p.vy = Math.max(-P.maxFall, p.vy - P.gravity * dt);
+  // 重力と移動（跳んでいる間だけ、頂点の近くで重力を弱めて一瞬ふわっと浮かせる）
+  p.vy = Math.max(-P.maxFall, p.vy - P.gravity * (p.leap && !p.ground && Math.abs(p.vy) < P.apexVy ? P.apexK : 1) * dt);
   const wasAir = !p.ground;
   moveBody(g, p, dt, { gate: gateX(g) });
+  if (p.ground || p.vy < -P.apexVy) p.leap = false; // 頂点を過ぎたら、または着地したら通常の重力
   if (p.ground && wasAir) { p.landT = 0.12; emit(g, 'land'); if (!inp.left && !inp.right) p.vx = 0; }
   if (p.ground) p.walkPhase += Math.abs(p.vx) * dt;
   // 状態
@@ -342,7 +343,7 @@ function setState(p, s) { if (p.state !== s) { p.state = s; p.st = 0; } }
 function startClimb(p, col) { p.climb = true; p.ladderX = col; p.x = col + 0.5; p.vx = 0; p.vy = 0; p.crouch = false; p.h = P.hStand; p.ground = false; setState(p, 'climb'); }
 function endClimb(p, stand) { p.climb = false; p.ground = stand; p.vy = 0; if (!stand) setState(p, 'fall'); }
 function doJump(g, p, dir) {
-  p.vy = P.jumpV; p.vx = dir * P.speed; p.ground = false; p.coyote = 0; p.buffer = 0; p.onMover = -1;
+  p.vy = P.jumpV; p.vx = dir * P.speed; p.ground = false; p.leap = true; p.coyote = 0; p.buffer = 0; p.onMover = -1;
   if (dir) p.face = dir;
   setState(p, 'jump');
 }

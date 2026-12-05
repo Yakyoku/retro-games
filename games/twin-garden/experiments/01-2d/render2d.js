@@ -3,7 +3,7 @@
 import { BOARD, C } from '/shared/core/config.js';
 import { MARKS } from '/shared/ui/marks.js';
 import { makeRng } from '/shared/core/rng.js';
-import { closestOnSeg, area } from '/shared/core/geom.js';
+import { closePreview } from '/shared/core/preview.js';
 
 const TAU = Math.PI * 2;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -288,14 +288,7 @@ export class Renderer2D {
   // 閉じそうな形の予告（見た目だけ。判定は共通コア）: 端が自分のラインの離れた線分に 1.6 単位まで近づいたら、
   // そこへ触れたときに閉じる形を薄く塗り、触れる場所を光らせる
   drawClosePreview(ctx, g, red, blue, t) {
-    const pts = [red, ...g.rope.anchors.map((a) => g.pegs[a.peg]), blue];
-    const m = pts.length - 1;
-    if (m < 3) return;
-    const cands = [];
-    for (let k = 2; k < m; k++) { const c = closestOnSeg(pts[0], pts[k], pts[k + 1]); cands.push({ d: Math.sqrt(c.d2), c, poly: [{ x: c.x, y: c.y }, ...pts.slice(1, k + 1)] }); }
-    for (let k = 0; k <= m - 3; k++) { const c = closestOnSeg(pts[m], pts[k], pts[k + 1]); cands.push({ d: Math.sqrt(c.d2), c, poly: [{ x: c.x, y: c.y }, ...pts.slice(k + 1, m)] }); }
-    let best = null;
-    for (const q of cands) if (q.d < 1.6 && area(q.poly) >= C.minLoopArea && (!best || q.d < best.d)) best = q;
+    const best = closePreview([red, ...g.rope.anchors.map((a) => g.pegs[a.peg]), blue], C.minLoopArea);
     if (!best) return;
     const a = 0.2 + 0.25 * (1 - best.d / 1.6) * (0.75 + 0.25 * Math.sin(t * 8));
     ctx.save();

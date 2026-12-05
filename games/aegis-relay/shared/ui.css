@@ -161,3 +161,10 @@ html.aim, html.aim * { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.
 .banner .n:empty { display: none; }
 
 .banner .s { text-shadow: 0 2px 8px #000, 0 0 3px #000; color: #dfe8fb; font-weight: 800; }
+
+/* せまい縦画面（幅 400px 未満）: HI の札を省き、すき間をつめて 1 段に収める */
+.hud.top.narrow { gap: 6px 8px; padding: 6px 8px; flex-wrap: nowrap; }
+.hud.top.narrow .card:nth-child(2) { display: none; }
+.hud.top.narrow .card { padding: 4px 8px; min-width: 0; }
+.hud.top.narrow .lab, .hud.top.narrow .tag { white-space: nowrap; letter-spacing: .06em; }
+.hud.top.narrow .tag { padding: 2px 7px; font-size: 11px; }

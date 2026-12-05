@@ -257,3 +257,17 @@ test('投げた瞬間の足止め: 高難度は 0.10 秒だけ止まり、易し
     assert.ok(g.player.x - x0 > 0.1, `${diff} は 0.10 秒後に歩き出す`);
   }
 });
+
+test('ジャンプの頂点: 高さはほぼ変えずに、頂点付近で約 3 フレーム長く浮く', () => {
+  const jump = () => {
+    const g = toPlay(createGame({ noEnemies: true }));
+    run(g, {}, 10);
+    const y0 = g.player.y; let top = y0, hang = 0;
+    step(g, { jump: true });
+    for (let i = 0; i < 90 && !(g.player.ground && i > 5); i++) { step(g, {}); top = Math.max(top, g.player.y); if (Math.abs(g.player.vy) < PLAYER.apexVy) hang++; }
+    return { h: top - y0, hang };
+  };
+  const k = PLAYER.apexK; PLAYER.apexK = 1; const plain = jump(); PLAYER.apexK = k; const now = jump();
+  assert.ok(Math.abs(now.h - plain.h) < 0.03, `頂点 ${plain.h.toFixed(3)} → ${now.h.toFixed(3)}u`);
+  assert.ok(now.hang >= plain.hang + 2, `浮く時間 ${plain.hang} → ${now.hang} フレーム`);
+});

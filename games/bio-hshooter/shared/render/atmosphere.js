@@ -104,7 +104,7 @@ export class Atmosphere {
     if (eyesPos.length) {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(eyesPos, 3)); g.setAttribute('aPh', new THREE.Float32BufferAttribute(eyesPh, 1));
       const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false,
-        uniforms: { uTime: U.time, uCol: { value: tox.clone().lerp(new THREE.Color(0xffffff), 0.2) }, uVH: W.starMat ? W.starMat.uniforms.uVH : { value: 1080 } },
+        uniforms: { uTime: U.time, uCol: { value: tox.clone().lerp(new THREE.Color(0xffffff), 0.2) }, uVH: W.uVHu },
         vertexShader: 'attribute float aPh; uniform float uTime, uVH; varying float vA; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); gl_Position = projectionMatrix*mv; float cyc = mod(uTime*0.13 + aPh, 1.0); float open = smoothstep(0.0,0.04,cyc)*(1.0-smoothstep(0.5,0.53,cyc)); float blink = step(0.02, abs(fract(uTime*0.4+aPh*3.1)-0.5)); vA = open*blink; gl_PointSize = max(2.0, 1.1 * projectionMatrix[1][1] * uVH * 0.5 / -mv.z); }',
         fragmentShader: 'uniform vec3 uCol; varying float vA; void main(){ vec2 d = gl_PointCoord*2.-1.; float a = smoothstep(1.,0.,length(d*vec2(1.,2.2))); gl_FragColor = vec4(uCol*a*vA*1.8, a*vA); }' });
       const p = new THREE.Points(g, m); p.frustumCulled = false; p.renderOrder = -3; this.add(p, W.scroll);
@@ -137,7 +137,7 @@ export class Atmosphere {
       for (let i = 0; i < n; i++) { pos[i * 3] = rnd(x0, x1); pos[i * 3 + 1] = rnd(-12, FIELD_H + 12); pos[i * 3 + 2] = rnd(zr[0], zr[1]); ph[i] = Math.random() * 100; }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aPh', new THREE.BufferAttribute(ph, 1));
       const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, toneMapped: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending,
-        uniforms: { uTime: U.time, uCol: { value: color }, uVH: W.starMat ? W.starMat.uniforms.uVH : { value: 1080 }, uSize: { value: size }, uFall: { value: fall } },
+        uniforms: { uTime: U.time, uCol: { value: color }, uVH: W.uVHu, uSize: { value: size }, uFall: { value: fall } },
         vertexShader: `attribute float aPh; uniform float uTime, uVH, uSize, uFall; varying float vA;
           void main(){ vec3 p = position; p.x += sin(uTime*0.23 + aPh)*0.9; p.y += sin(uTime*0.17 + aPh*1.7)*1.1;
             p.y = mod(p.y - uTime*uFall + 12.0, ${(FIELD_H + 24).toFixed(1)}) - 12.0;
@@ -352,7 +352,7 @@ export class Atmosphere {
     // 標識灯: 赤くゆっくり明滅（1.6〜2.6 秒周期、灯るのは周期の 15%）
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(beacons, 3)); g.setAttribute('aPh', new THREE.Float32BufferAttribute(bph, 1));
     const pm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false,
-      uniforms: { uTime: U.time, uVH: W.starMat ? W.starMat.uniforms.uVH : { value: 1080 } },
+      uniforms: { uTime: U.time, uVH: W.uVHu },
       vertexShader: 'attribute float aPh; uniform float uTime, uVH; varying float vA; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); gl_Position = projectionMatrix*mv; float p = fract(uTime / (1.6 + aPh) + aPh); vA = exp(-pow((p - 0.07) / 0.05, 2.0)); gl_PointSize = uVH * 0.9 / -mv.z; }',
       fragmentShader: 'varying float vA; void main(){ vec2 d = gl_PointCoord*2.-1.; float a = exp(-dot(d,d)*4.0); gl_FragColor = vec4(vec3(1.6,0.18,0.12)*a*vA, a*vA); }' });
     const pts = new THREE.Points(g, pm); pts.frustumCulled = false; pts.renderOrder = -2; this.add(pts, W.scroll);

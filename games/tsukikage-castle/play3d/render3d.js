@@ -108,6 +108,7 @@ export class Renderer3D {
     this.buildBackdrop(g);
     this.buildDeco(g);
     this.buildLandmarks(g);
+    this.buildFarMotion(g);
     this.mergeStatic(this.stageGroup);
     this.applyClip(this.stageGroup); this.applyClip(this.knight); this.applyClip(this.parts.points);
     this.vrSection = null;
@@ -378,6 +379,47 @@ export class Renderer3D {
     }
     void PX;
   }
+  // 遠景の動き（2D の farMotion と同じ題材）: 点の集まり 1 つを毎フレーム動かす。カメラの高さに少し遅れて付いてくる
+  buildFarMotion(g) {
+    const theme = g.def.theme, W = g.def.W, H = (a, b = 0) => { let h = (a * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+    const N = { graveyard: 9, village: 30, cave: 40, tower: 1, fortress: 22, citadel: 84 }[theme] || 0;
+    this.farFx = null; if (!N) return;
+    if (!this._glowTex) { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'); const gr = x.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32); this._glowTex = new THREE.CanvasTexture(c); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(N * 3), 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(N * 4), 4));
+    const smoke = theme === 'village';
+    const mat = new THREE.PointsMaterial({ size: { graveyard: 3.2, village: 7, cave: 2.2, tower: 9, fortress: 3.6, citadel: 3.4 }[theme], map: this._glowTex, transparent: true, depthWrite: false, vertexColors: true, blending: smoke ? THREE.NormalBlending : THREE.AdditiveBlending, fog: false });
+    const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; pts.userData.dynamic = true; pts.renderOrder = -5;
+    const grp = new THREE.Group(); grp.add(pts); this.stageGroup.add(grp);
+    const fx = this.farFx = { theme, N, pts, grp, H, W, z: -34, extra: null };
+    if (theme === 'tower') { // 灯台の光: 回る光の帯（奥と手前を回るので横に伸び縮み）
+      const beam = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, -0.06, 0, 1, 0.06, 0, 0, 0, 0, -1, 0.06, 0, -1, -0.06, 0], 3)), new THREE.MeshBasicMaterial({ color: 0xffe6a0, transparent: true, opacity: 0.1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+      beam.scale.set(40, 40, 1); grp.add(beam); fx.extra = beam;
+    } else if (theme === 'fortress') { // 火山の赤い照り返し
+      const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: this._glowTex, color: 0xff6a28, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); glow.scale.set(26, 26, 1); grp.add(glow); fx.extra = glow;
+    }
+  }
+  updateFarMotion(cx, cy) {
+    const fx = this.farFx; if (!fx) return;
+    const t = this.time, H = fx.H, P = fx.pts.geometry.attributes.position, C = fx.pts.geometry.attributes.color, p = P.array, c = C.array, z = fx.z;
+    fx.grp.position.set(0, cy * 0.75, 0); // 高さはほぼカメラに付いてくる
+    const span = 70, ox = -span / 2; // 群の幅（カメラの周り）
+    const wx = (x) => cx + ((((x - ox) - cx * 0.12) % span) + span) % span - span / 2; // 横は 2D と同じく視差つきで回り込む
+    const set = (i, x, y, zz, r, g, b, a) => { p[i * 3] = wx(x); p[i * 3 + 1] = y; p[i * 3 + 2] = zz; c[i * 4] = r; c[i * 4 + 1] = g; c[i * 4 + 2] = b; c[i * 4 + 3] = Math.max(0, a); };
+    switch (fx.theme) {
+      case 'graveyard': for (let i = 0; i < fx.N; i++) { const a = 0.55 + 0.4 * Math.sin(t * 2 + i * 1.7); set(i, ox + span * H(i, 31) + Math.sin(t * 0.3 + i) * 2, -1 + 2 * H(i, 32) + Math.sin(t * 1.1 + i * 2) * 0.5, z + H(i, 33) * 8, 0.5, 1, 0.7, a); } break;
+      case 'village': for (let i = 0; i < fx.N; i++) { const ch = i % 5, k = (i / 5) | 0, q = (t * 0.12 + k / 6 + H(ch, 43)) % 1; set(i, ox + span * (0.1 + 0.2 * ch + 0.05 * H(ch, 41)) + Math.sin(q * 4 + ch) * 0.8 + q * 3, 4 + q * 10, z, 0.62, 0.6, 0.7, 0.5 * (1 - q)); } break;
+      case 'cave': for (let i = 0; i < fx.N; i++) {
+        if (i < 24) { const w = i % 2, k = (i / 2) | 0, q = (t * 0.6 + k / 12) % 1; set(i, ox + span * (0.3 + 0.4 * w) + (k % 2) * 0.3, 10 - q * 14, z, 0.75, 0.9, 1, 0.55); } // 滝
+        else if (i < 30) { const w = i % 2, k = i - 24, q = (t * 0.8 + k / 6) % 1; set(i, ox + span * (0.3 + 0.4 * w) + (q - 0.5) * 3, -4 + q * 1.2, z, 0.8, 0.9, 1, 0.3 * (1 - q)); } // しぶき
+        else { const tw = Math.max(0, Math.sin(t * 1.3 + i * 2.1)) ** 6; set(i, ox + span * H(i, 51), 2 + 8 * H(i, 52), z + 2, 0.6, 0.95, 1, tw); } } break;
+      case 'tower': { const a = t * 0.7, x = ox + span * 0.6, y = 8; set(0, x, y, z - 10, 1, 0.94, 0.75, 0.6 + 0.4 * Math.abs(Math.sin(a))); fx.extra.position.set(wx(x), y, z - 10.5); fx.extra.scale.x = 40 * Math.cos(a); fx.extra.material.opacity = 0.05 + 0.08 * Math.abs(Math.cos(a)); break; }
+      case 'fortress': { const x = ox + span * 0.45, y = -1, pp = 0.5 + 0.5 * Math.sin(t * 0.9); fx.extra.position.set(wx(x), y, z - 12); fx.extra.material.opacity = 0.45 + 0.3 * pp;
+        const cyc = 6, k = Math.floor(t / cyc), q = t / cyc - k; // 6 秒ごとに噴火
+        for (let i = 0; i < fx.N; i++) { if (q > 0.33) { set(i, 0, 0, 0, 0, 0, 0, 0); continue; } const s2 = q / 0.33, vx = (H(k, i) - 0.5) * 8, vy = 10 + H(i, k) * 8; set(i, x + vx * s2 * 2, y + vy * s2 * 1.6 - 18 * s2 * s2, z - 11, 1, (150 + 80 * (1 - s2)) / 255, 0.25, 1 - s2); } break; }
+      case 'citadel': { const x = ox + span * 0.5, y = 9; for (let i = 0; i < fx.N; i++) { const arm = i % 3, k = (i / 3) | 0, q = k / 28, a = t * 0.15 + arm * Math.PI * 2 / 3 + q * 4, rr = q * 9; set(i, x + Math.cos(a) * rr * 1.6, y + Math.sin(a) * rr * 0.5, z - 12, 0.75, 0.45, 1, 0.85 * (1 - q) + (k === 0 ? 0.5 : 0)); } break; }
+    }
+    P.needsUpdate = true; C.needsUpdate = true;
+  }
   // 目印の動く部分（風車・振り子・炎など）: 画面の近くの板だけ 1/15 秒ごとに描き直す
   updateLandmarks(cx) {
     if (!this.lm3 || !this.app.g) return;
@@ -523,6 +565,7 @@ export class Renderer3D {
     this.moon.position.set(fx - 8, fy + 14, 12); this.moon.target.position.set(fx, fy, 0);
     this.updateLights(fx, fy);
     this.updateLandmarks(fx);
+    this.updateFarMotion(fx, fy);
     const vrOn = this.r.xr.isPresenting && this.vrSection;
     const bx = vrOn ? this.vrSection.x : cx, by = vrOn ? this.vrSection.y : cy;
     if (this.sky) { this.sky.position.set(cx, cy, 0); if (this.moonMesh) this.moonMesh.position.set(bx + (vrOn ? 7 : 30), by + (vrOn ? 3 : 26), vrOn ? -40 : -110); if (this.moonMesh) this.moonMesh.scale.setScalar(vrOn ? 0.45 : 1); }

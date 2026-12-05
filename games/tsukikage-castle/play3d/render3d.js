@@ -460,6 +460,7 @@ export class Renderer3D {
     const glow = (col, r) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), new THREE.MeshBasicMaterial({ color: col })); const h = new THREE.Mesh(new THREE.SphereGeometry(r * 2.1, 12, 8), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false })); g.add(m, h); };
     if (k === 'bone') g.add(buildBone());
     else if (k === 'orb') glow(0xc070ff, 0.22);
+    else if (k === 'wisp') glow(0x70ff90, 0.22);
     else if (k === 'fireball') glow(0xff8030, s.r || 0.25);
     else if (k === 'water') glow(0x70c8ff, 0.24);
     else if (k === 'feather') { const f = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.6, 4), MAT.bronze); f.rotation.z = -Math.PI / 2; g.add(f); }

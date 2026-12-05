@@ -97,6 +97,7 @@ export function drawEShotNew(ctx, s, time) {
   const k = s.kind;
   ctx.lineCap = 'round';
   if (k === 'bone') { ctx.rotate(s.t * 12); limb(ctx, [-0.16, 0], [0.16, 0], 0.035, 0.035, '#efe6cc', { rim: false }); for (const x of [-0.18, 0.18]) for (const y of [-0.04, 0.04]) { ctx.beginPath(); ctx.arc(x, y, 0.045, 0, TAU); finish(ctx, '#efe6cc', 0.015); } }
+  else if (k === 'wisp') { tail(ctx, s, 0.22, '110,255,150'); orb(ctx, 0.16, '230,255,230', '90,255,130', time, true); ctx.fillStyle = 'rgba(10,30,14,0.9)'; for (const x of [-0.06, 0.06]) { ctx.beginPath(); ctx.arc(x, 0.03, 0.03, 0, Math.PI * 2); ctx.fill(); } } // 鬼火（緑の火の玉に小さな目）
   else if (k === 'orb') { tail(ctx, s, 0.2, '190,110,255'); orb(ctx, 0.17, '250,220,255', '170,90,255', time, true); }
   else if (k === 'fireball') { tail(ctx, s, s.r || 0.25, '255,120,40'); flame(ctx, 0, -0.1, (s.r || 0.25) * 0.9, time, s.x); orb(ctx, (s.r || 0.25) * 0.6, '255,245,200', '255,120,40', time, false); }
   else if (k === 'water') { tail(ctx, s, 0.2, '140,210,255'); ctx.rotate(Math.atan2(s.vy, s.vx) - Math.PI / 2); ctx.beginPath(); ctx.moveTo(0, -0.28); ctx.quadraticCurveTo(0.26, 0.05, 0, 0.22); ctx.quadraticCurveTo(-0.26, 0.05, 0, -0.28); finish(ctx, lit(ctx, 0.1, 0.2, -0.1, -0.2, '#6ab8e8', 0.6, 0.4), 0.02); ell(ctx, -0.06, 0.06, 0.05, 0.08, 'rgba(255,255,255,0.85)'); }

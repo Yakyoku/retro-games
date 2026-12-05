@@ -53,11 +53,12 @@ const ART = {
     ell(ctx, 0.55, 0.15, 0.16, 0.15, '#e8e0c8'); ell(ctx, 0.5, 0.17, 0.04, 0.05, '#140c0c'); ell(ctx, 0.62, 0.17, 0.04, 0.05, '#140c0c');
     ctx.restore();
     // 後ろの腕とランタン（緑の鬼火）
-    const lx = -0.95, ly = 1.35 + Math.sin(time * 3) * 0.06;
-    limb(ctx, [-0.55, 2.4], [-0.9, 1.75], 0.18, 0.15, dark(C, 0.35));
-    ctx.strokeStyle = '#1a1a1a'; ctx.lineWidth = 0.03; ctx.beginPath(); ctx.moveTo(-0.9, 1.75); ctx.lineTo(lx, ly + 0.3); ctx.stroke();
+    const lw = k(b, 'lanternWind', 0.9), lup = Math.max(lw, st(b, 'lantern') ? 1 : 0); // ランタンを頭上へ掲げる
+    const hx = -0.9 + lup * 0.1, hy = 1.75 + lup * 1.75, lx = -0.95 + lup * 0.1, ly = 1.35 + lup * 1.95 + Math.sin(time * 3) * 0.06 + (lw ? Math.sin(time * 30) * 0.03 * lw : 0);
+    limb(ctx, [-0.55, 2.4], [hx, hy], 0.18, 0.15, dark(C, 0.35));
+    ctx.strokeStyle = '#1a1a1a'; ctx.lineWidth = 0.03; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(lx, ly + 0.3); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(lx - 0.18, ly - 0.26); ctx.lineTo(lx + 0.18, ly - 0.26); ctx.lineTo(lx + 0.22, ly + 0.2); ctx.lineTo(lx - 0.22, ly + 0.2); ctx.closePath(); finish(ctx, '#252528', 0.03);
-    glowDot(ctx, lx, ly - 0.03, 0.12 + wind * 0.08 + Math.sin(time * 13) * 0.015, 'rgba(120,255,150,0.95)');
+    glowDot(ctx, lx, ly - 0.03, 0.12 + wind * 0.08 + lup * 0.12 + Math.sin(time * 13) * 0.015, 'rgba(120,255,150,0.95)');
     ctx.strokeStyle = '#3a3a40'; ctx.lineWidth = 0.025; for (const x of [-0.08, 0.08]) { ctx.beginPath(); ctx.moveTo(lx + x, ly - 0.26); ctx.lineTo(lx + x * 1.2, ly + 0.2); ctx.stroke(); }
     // 頭巾と顔
     ctx.save(); ctx.translate(0.65 + (charge ? 0.2 : 0), 2.95 - wind * 0.1); ctx.rotate(stun ? Math.sin(time * 8) * 0.25 : wind * 0.3);

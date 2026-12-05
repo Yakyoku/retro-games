@@ -299,3 +299,19 @@ test('落ちる鐘: 真下で揺れて落ち、立ち止まると当たり、床
   assert.equal(m.st, 'landed');
   assert.ok(Math.abs(m.cy - (3 + 1.3)) < 1e-9 && !m.off, '床の上に高さ 1.3 の足場');
 });
+
+test('墓守の 3 つ目の攻撃: 体力 2/3 以下でランタンを掲げ、追ってくる鬼火を放つ', () => {
+  const g = toPlay(createGame({ stage: 0, noEnemies: true, god: true }));
+  debugWarpBoss(g); toPlay(g); g.player.x = g.def.boss.x0 + 4; run(g, { right: true }, 10); run(g, {}, 400);
+  const b = g.boss; assert.ok(b, 'ボスが出る');
+  b.hp = b.max * 0.5; b.phase = 2;
+  const seen = new Set(); let wisps = 0, homed = false;
+  for (let i = 0; i < 60 * 30 && !wisps; i++) { step(g, {}); seen.add(b.st); wisps = g.eshots.filter((s) => s.kind === 'wisp').length; }
+  assert.ok(seen.has('lanternWind') && wisps >= 3, `鬼火 ${wisps}`);
+  const w = g.eshots.find((s) => s.kind === 'wisp');
+  for (let i = 0; i < 40; i++) step(g, {});
+  const d0 = Math.hypot(g.player.x - w.x, g.player.y + 0.8 - w.y);
+  for (let i = 0; i < 60; i++) step(g, {});
+  if (!w.dead) homed = Math.hypot(g.player.x - w.x, g.player.y + 0.8 - w.y) < d0;
+  assert.ok(homed || w.dead, '鬼火は騎士へ寄ってくる');
+});

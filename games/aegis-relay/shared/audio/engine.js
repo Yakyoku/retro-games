@@ -85,7 +85,7 @@ export function createAudio(opt = {}) {
     const ric = typeof requestIdleCallback === 'function';
     const step = (dl) => { const budget = ric && dl && dl.timeRemaining ? Math.max(4, Math.min(12, dl.timeRemaining() - 1)) : 6; if (precompute(budget)) next(); };
     const next = () => (ric ? requestIdleCallback(step, { timeout: 120 }) : setTimeout(step, 30));
-    setTimeout(next, 150);
+    setTimeout(next, 0);
   }
 
   function ensure() {

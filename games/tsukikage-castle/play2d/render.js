@@ -527,8 +527,16 @@ export class Renderer2D {
     for (const d of g.def.deco) {
       if (d.type !== 'lava' && d.type !== 'water') continue;
       if (d.x + d.w < v.x0 || d.x > v.x1) continue;
-      const surf = d.type === 'water' ? 2 : d.y;
+      const tide = d.type === 'lava' && g.tides ? g.tides.find((t) => t.x0 === d.x) : null;
+      const surf = d.type === 'water' ? 2 : tide ? Math.max(d.y, tide.level) : d.y;
       this.at(ctx, d.x, 0);
+      if (tide && (tide.warn || tide.rising)) { // 満ちる前: 届く高さに点線・大きな泡・熱のゆらぎ
+        const top = tide.peak[g.diff.id] ?? tide.peak.hard, a = 0.35 + 0.25 * Math.sin(time * 12);
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        ctx.strokeStyle = `rgba(255,120,40,${a})`; ctx.lineWidth = 0.06; ctx.setLineDash([0.3, 0.25]); ctx.beginPath(); ctx.moveTo(0, top); ctx.lineTo(d.w, top); ctx.stroke(); ctx.setLineDash([]);
+        const gl = ctx.createLinearGradient(0, d.y, 0, top); gl.addColorStop(0, 'rgba(255,90,20,0.30)'); gl.addColorStop(1, 'rgba(255,90,20,0)'); ctx.fillStyle = gl; ctx.fillRect(0, d.y, d.w, top - d.y);
+        ctx.restore();
+      }
       if (d.type === 'water') {
         ctx.fillStyle = lin(ctx, 0, surf, 0, -1, ['rgba(40,120,150,0.9)', 'rgba(5,20,40,1)']); ctx.fillRect(0, -1.5, d.w, surf + 1.5);
         ctx.strokeStyle = 'rgba(190,240,255,0.7)'; ctx.lineWidth = 0.05; ctx.beginPath();
@@ -540,6 +548,7 @@ export class Renderer2D {
         ctx.save(); ctx.globalCompositeOperation = 'lighter';
         const gl = ctx.createLinearGradient(0, surf, 0, surf + 2.5); gl.addColorStop(0, 'rgba(255,120,30,0.45)'); gl.addColorStop(1, 'rgba(255,60,10,0)');
         ctx.fillStyle = gl; ctx.fillRect(0, surf, d.w, 2.5);
+        if (tide && tide.warn) for (let i = 0; i < d.w * 0.8; i++) { const k = (time * 1.6 + i * 0.37) % 1, x = (i * 1.31 + Math.floor(time * 1.6 + i * 0.37) * 0.77) % d.w; ctx.strokeStyle = `rgba(255,230,150,${1 - k})`; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.arc(x, surf + 0.05, 0.12 + k * 0.3, 0, Math.PI); ctx.stroke(); }
         for (let i = 0; i < d.w * 1.5; i++) { const k = (time * 0.7 + i * 0.61) % 1; ctx.fillStyle = `rgba(255,240,180,${1 - k})`; ctx.beginPath(); ctx.arc((i * 0.67) % d.w, surf - 0.1 + k * 0.4, 0.08 * (1 - k) + 0.03, 0, TAU); ctx.fill(); }
         ctx.restore();
         ctx.strokeStyle = '#fff2a0'; ctx.lineWidth = 0.05; ctx.beginPath(); for (let x = 0; x <= d.w; x += 0.25) ctx.lineTo(x, surf - 0.04 + Math.sin(x * 2.3 + time * 2) * 0.05); ctx.stroke();

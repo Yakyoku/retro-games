@@ -393,3 +393,16 @@ test('先行入力: 着地の 2 フレーム前に押して離したジャンプ
     assert.ok(n0 >= 1 && fired, `${d}: 間隔中の攻撃も出る`);
   }
 });
+
+test('ステージ 5 の満ち引きする溶岩: 予兆 → 上昇 → 引く、満ちた溶岩に触れると死ぬ（床の高さは越えない）', async () => {
+  const { tideLevel } = await import('../shared/core.js');
+  const def = getStages()[4], t = def.tides[0];
+  assert.ok(t, 'ステージ 5 に満ち引きがある');
+  const at = (k, d = 'hard') => tideLevel(t, k - t.phase, d);
+  assert.equal(at(1).level, t.base); assert.ok(at(3).warn, '上がる前に知らせる');
+  assert.ok(Math.abs(at(4.8).level - t.peak.hard) < 1e-9 && at(4.8, 'easy').level < at(4.8).level, '易しいは低い');
+  assert.ok(t.peak.hard < 4, '両岸の床（高さ 4）より上には満ちない');
+  const g = play({ stage: 4 }); g.player.x = (t.x0 + t.x1) / 2; g.player.y = 3.3; g.player.vy = 0; g.player.ground = true;
+  g.tw = 4.8 - t.phase - 1 / 60; step(g, {});
+  assert.equal(g.mode, 'dying', '満ちた溶岩の中で死ぬ'); assert.equal(g.player.cause, 'lava');
+});

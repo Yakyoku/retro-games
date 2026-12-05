@@ -64,6 +64,7 @@ function resetAttempt(g, fresh) {
   g.spawners = g.noEnemies ? [] : def.spawners.map((s) => ({ ...s, cd: 2.5, made: 0 }));
   g.movers = def.movers.map((m) => ({ ...m, cx: m.x, cy: m.y, dx: 0, dy: 0 }));
   g.jets = def.jets.map((j) => ({ ...j, on: false, warn: false }));
+  g.tides = (def.tides || []).map((t) => ({ ...t, level: t.base, warn: false, rising: false }));
   g.boss = null; g.bossState = 'none'; g.lockCam = false;
   g.cam = { x: 0, y: 0 }; updateCamera(g, true); g.pcam = { ...g.cam };
   g.mode = 'ready'; g.modeT = fresh ? 2.4 : 1.0;
@@ -236,7 +237,7 @@ export function step(g, input = {}) {
 }
 
 function updateWorld(g, dying) {
-  updateJets(g);
+  updateJets(g); updateTides(g);
   updateEnemies(g, dying);
   updateEShots(g);
   updateBurns(g);
@@ -485,6 +486,7 @@ function checkPlayerHazards(g) {
   if (g.god) { if (p.y < -1.2 && p.safe) { p.x = p.safe.x; p.y = p.safe.y; p.vy = 0; p.vx = 0; } return; }
   if (p.y < -1.2) return killPlayer(g, 'pit');
   if (bodyTouches(g, p, T.LAVA, 0.4)) return killPlayer(g, 'lava');
+  for (const t of g.tides) if (p.x > t.x0 && p.x < t.x1 && p.y < t.level - 0.15) return killPlayer(g, 'lava'); // 満ちた溶岩
   if (bodyTouches(g, p, T.WATER, 0.4)) return killPlayer(g, 'water');
   if (p.inv > 0) return;
   const pb = { x: p.x, y: p.y, w: p.w * 0.8, h: p.h * 0.92 };
@@ -578,6 +580,19 @@ function updateMovers(g) {
   for (let i = 0; i < g.movers.length; i++) { const m = g.movers[i]; if (!m.sink) continue; const on = g.player.ground && g.player.onMover === i, target = on ? m.y - m.sink.depth : m.y, sp = (on ? m.sink.speed : m.sink.speed * 1.5) * TICK; const ny = m.cy + Math.max(-sp, Math.min(sp, target - m.cy)); m.dx = 0; m.dy = ny - m.cy; m.cy = ny; m.sinking = on && m.cy > target + 1e-3; }
   for (const m of g.movers) if (m.blink) { const B = m.blink, k = (((g.tw - B.phase) % B.period) + B.period) % B.period; m.off = k >= B.on; m.warn = !m.off && B.on - k < 0.6; m.appear = !m.off && k < 0.25 ? 1 - k / 0.25 : 0; }
   for (const m of g.movers) { if (m.crumble || m.sink || m.bell) continue; const q = moverPos(m, g.tw); m.dx = q.x - m.cx; m.dy = q.y - m.cy; m.cx = q.x; m.cy = q.y; if (m.swing) m.ang = q.a; }
+}
+// 満ち引きする溶岩: 0〜2.6 秒は静か、2.6〜3.6 秒は泡立って知らせ、3.6〜4.4 秒で上がり、5.2 秒まで留まり、6.0 秒で引く
+export function tideLevel(t, tw, diff = 'hard') {
+  const k = (((tw + t.phase) % t.period) + t.period) % t.period, top = t.peak[diff] ?? t.peak.hard, e = (u) => u * u * (3 - 2 * u);
+  const r = k < 3.6 ? 0 : k < 4.4 ? e((k - 3.6) / 0.8) : k < 5.2 ? 1 : k < 6.0 ? 1 - e((k - 5.2) / 0.8) : 0;
+  return { level: t.base + (top - t.base) * r + (k > 2.6 && k < 3.6 ? 0.12 * Math.sin(k * 30) : 0), warn: k > 2.6 && k < 3.6, rising: k >= 3.6 && k < 4.4, k };
+}
+function updateTides(g) {
+  for (const t of g.tides) {
+    const q = tideLevel(t, g.tw, g.diff.id);
+    if (q.warn && !t.warn) emit(g, 'tideWarn', { x: (t.x0 + t.x1) / 2, y: t.base });
+    t.level = q.level; t.warn = q.warn; t.rising = q.rising;
+  }
 }
 function updateJets(g) {
   for (const j of g.jets) {

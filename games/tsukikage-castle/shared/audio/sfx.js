@@ -118,6 +118,7 @@ export const AUDIO_EVENTS = {
   splash: { sfx: ['splash'], throttle: 120, origin: 'added' },
   thud: { by: (e) => (e.soft ? 'thudSoft' : ['thud', 'thudRumble']), throttle: 80, origin: 'arcade' },
   jet: { sfx: ['jet'], throttle: 300, origin: 'added' },
+  tideWarn: { sfx: ['thudRumble'], throttle: 500, origin: 'added' }, // 溶岩が満ちる前の地鳴り
   bossWarn: { by: (e) => ['warn', BOSS_CUE[e.kind]], throttle: 150, origin: 'added' },
   bossRoar: { sfx: ['roar'], throttle: 300, origin: 'arcade' },
   slash: { sfx: ['slash'], origin: 'arcade' },

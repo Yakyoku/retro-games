@@ -219,6 +219,8 @@ export class Renderer3D {
     const solids = [], tops = [], plats = [], ladders = [];
     const skip = new Set();
     for (const d of def.deco) if (d.type === 'grave') for (let k = 0; k < (d.h || 1); k++) skip.add((d.y + k) * W + d.x);
+    const secRect = (sc) => [Math.min(sc.x0, sc.wallX), Math.max(sc.x1, sc.wallX + 1)];
+    for (const sc of def.secrets || []) { const [lo, hi] = secRect(sc); for (let y = sc.y; y < sc.y + 2; y++) for (let x = lo; x < hi; x++) skip.add(y * W + x); } // 隠し部屋は別の箱で描き、開いたら消す
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const t = def.tiles[y * W + x];
       if (t === TT.SOLID && !skip.has(y * W + x)) {
@@ -275,6 +277,20 @@ export class Renderer3D {
     });
     rails.count = rungs.count = ladders.length * 2; rails.castShadow = rungs.castShadow = true; rails.frustumCulled = rungs.frustumCulled = false;
     lg.add(rails, rungs); this.stageGroup.add(lg);
+    // 隠し部屋: 奥の暗い壁（いつもある）と、部屋をふさぐ岩の箱（ひびの入った壁の列だけ前面に割れ目の板）。開いたら箱を隠す
+    this.secretMeshes = [];
+    for (const sc of def.secrets || []) {
+      const [lo, hi] = secRect(sc), w = hi - lo;
+      const back = new THREE.Mesh(new THREE.PlaneGeometry(w, 2), new THREE.MeshStandardMaterial({ color: '#120c1c', roughness: 1 })); back.position.set(lo + w / 2, sc.y + 1, Z0 + 0.02); this.stageGroup.add(back);
+      const tex = this.stoneTexture(th, 'side', 1); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(w, 2);
+      const grp = new THREE.Group();
+      const box = new THREE.Mesh(new THREE.BoxGeometry(w, 2, Z1 - Z0), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95 })); box.position.set(lo + w / 2, sc.y + 1, (Z0 + Z1) / 2); box.castShadow = box.receiveShadow = true; box.userData.dynamic = true;
+      const cc = document.createElement('canvas'); cc.width = 16; cc.height = 32; const cx = cc.getContext('2d');
+      cx.fillStyle = 'rgba(8,6,12,0.9)'; for (const [x0, y0, x1, y1] of [[8, 0, 6, 9], [6, 9, 10, 16], [10, 16, 5, 24], [5, 24, 9, 32], [6, 9, 2, 13], [10, 16, 14, 19]]) { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); for (let k = 0; k <= n; k++) cx.fillRect(Math.round(x0 + (x1 - x0) * k / n), Math.round(y0 + (y1 - y0) * k / n), 1, 1); }
+      const ct = new THREE.CanvasTexture(cc); ct.magFilter = THREE.NearestFilter; ct.colorSpace = THREE.SRGBColorSpace;
+      const crack = new THREE.Mesh(new THREE.PlaneGeometry(1, 2), new THREE.MeshBasicMaterial({ map: ct, transparent: true })); crack.position.set(sc.wallX + 0.5, sc.y + 1, Z1 + 0.01); crack.userData.dynamic = true;
+      grp.add(box, crack); this.stageGroup.add(grp); this.secretMeshes.push(grp);
+    }
     // 水と溶岩（光る面。溶岩は自分で光るので照明を足さない）
     this.liquids = [];
     for (const d of def.deco) {
@@ -539,6 +555,7 @@ export class Renderer3D {
     poseKnight(this.knight, p, t, g.weapon);
     { const sy = knightStretch(p), sx = 1 / Math.sqrt(sy); this.knight.scale.set(sx, sy, sx); } // 踏み切りで伸び、着地でつぶれる
     this.knight.visible = !(p.inv > 0 && g.mode === 'play' && Math.floor(t * 20) % 2 === 0);
+    if (this.secretMeshes && g.secrets) g.secrets.forEach((sc, i) => { const m = this.secretMeshes[i]; if (m) m.visible = !sc.open; });
     // 敵・ボス・弾・アイテム（ゲームの物体ごとにモデルを 1 つ。消えた物体のモデルは片付ける）
     const seen = new Set();
     const sync = (obj, make, place) => { let m = this.models.get(obj); if (!m) { m = make(); this.applyClip(m); this.models.set(obj, m); this.entGroup.add(m); } seen.add(obj); place(m); };
@@ -725,6 +742,8 @@ export class Renderer3D {
       else if (e.type === 'armorBreak') add(e.x, e.y, 30, ['#eef4ff', '#9fb2c8'], 8, 18);
       else if (e.type === 'bossDie') { add(e.x, e.y, 70, ['#fff6d0', '#ff9a40', '#ff4020'], 10, 3); const D = BOSS_DROPS[e.boss]; if (D) { let floor = Math.floor(e.y); while (floor > 0 && !tileAt(g.def, e.x, floor - 0.5)) floor--; this.spawnChunks(D, e.x, e.y, floor, 1, true); } } // ボスの持ち物が跳ねて転がる
       else if (e.type === 'ghoulEmerge') add(e.x, e.y + 0.1, 14, ['#8a6a48', '#6a5238'], 4, 18);
+      else if (e.type === 'wallHit') add(e.x, e.y, 6, ['#a59fb0', '#6c6678'], 3, 18);
+      else if (e.type === 'secretOpen') { for (let x = e.x0; x < e.x1; x++) add(x + 0.5, e.y0 + 1, 10, ['#a59fb0', '#6c6678', '#d8d0c0'], 4, 18); }
       else if (e.type === 'graze') add(e.x, e.y + 0.1, 4, ['#ffffff', '#ffe9a0', '#9fd0ff'], 4, 0);
       else if (e.type === 'splash') add(e.x, e.y, 20, ['#cfefff', '#7ac8ff'], 6, 18);
       else if (e.type === 'burn' || e.type === 'jet') add(e.x + 0.5, e.y + 0.3, 10, ['#ffcf6a', '#ff6a20'], 3, -2);

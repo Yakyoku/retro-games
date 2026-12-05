@@ -30,7 +30,7 @@ export class World {
   constructor(renderer, opts = {}) {
     this.renderer = renderer; this.vr = !!opts.vr; this.lite = !!opts.lite; this.q = qualityFor(opts); // 端末ごとの重さは quality.js
     // 自走 80: VR は 1u = unit m に縮めて置くので、点（胞子・灰・目・標識灯）の大きさの式「大きさ(u)×画面の高さ÷距離」の距離が m になり 1/unit 倍（約 18 倍）に膨らんでいた → 点の式には高さ×unit を渡す
-    this.unit = opts.unit || 1; this.uVHu = { value: 1080 * this.unit };
+    this.unit = opts.unit || 1; this.uVHu = { value: 1080 * this.unit }; this.uUnit = { value: this.unit }; U.unit.value = this.unit; // 自走 82: 奥の景色の「距離で暗く」も u で測る（VR は m なので奥まで同じ明るさだった）
     this.root = new THREE.Group();
     this.scroll = new THREE.Group(); this.field = new THREE.Group(); this.skyG = new THREE.Group();
     this.root.add(this.skyG, this.scroll, this.field);
@@ -174,7 +174,7 @@ export class World {
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aSize', new THREE.BufferAttribute(sz, 1)); g.setAttribute('aCol', new THREE.BufferAttribute(col, 3));
     this.starMat = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
-      uniforms: { uVH: { value: 1080 }, uTime: U.time, uDpr: { value: 1 } },
+      uniforms: { uVH: this.uVHu, uTime: U.time, uDpr: { value: 1 } }, // 自走 81: 画面の高さ×縮尺（VR で星が約 18 倍に膨らんでいた）
       vertexShader: `attribute float aSize; attribute vec3 aCol; uniform float uVH; uniform float uTime; uniform float uDpr; varying vec3 vC; varying float vA;
         void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); gl_Position = projectionMatrix*mv;
           float px = aSize * 0.05 * projectionMatrix[1][1] * uVH * 0.5 / -mv.z; float tw = 0.75 + 0.25*sin(uTime*2.3 + position.x*12.7);
@@ -765,6 +765,6 @@ export class World {
     }
   }
 
-  setViewportHeight(h, dpr = 1) { this.uVHu.value = h * this.unit; if (this.starMat) { this.starMat.uniforms.uVH.value = h; this.starMat.uniforms.uDpr.value = dpr; } }
+  setViewportHeight(h, dpr = 1) { this.uVHu.value = h * this.unit; if (this.starMat) this.starMat.uniforms.uDpr.value = dpr; }
 }
 

@@ -142,3 +142,12 @@
 ### 梯子・しゃがみのキーポーズ（shared/anim.js）
 - CLIMB_KEYS（1 周期 = climbPhase 2、伸ばす→引き上げるを左右交互）と CROUCH_KEYS（入りの沈み過ぎ→落ち着き）。立ち上がりは core の setState が残す p.prev === 'crouch' と p.st < 0.1 で補間する（p.prev は絵だけに使う）。
 - 後ろ姿（figures.js の knightBack）の脚は左右に分け、膝と足の高さだけ関節から取る。
+
+### 隠し部屋（stages.js の secret・core.js の hitSecret / openSecret）
+- `b.secret(x0, x1, y, wallX)`: 部屋の中（x0〜x1、高さ 2）とひびの壁の列 wallX を固い岩にして def.secrets に記録。周りの岩は呼ぶ側で用意する。
+- 武器が壁の列に当たると hp−1（'wallHit'）、0 で g.tiles から部屋と壁を消し g.tilesVer を進め、宝を出す（'secretOpen'、500 点）。開けたことは g.killed の 'sec'+id、宝は 'secT'+id。
+- 2D は tilesVer で地形の作り置きを捨て、ひび（secretCrack）と開いた部屋の奥（secretRoom）を描く。3D は部屋の範囲を地形から除き、別の岩の箱＋ひびの板を置いて開いたら隠す。
+- 置き場所は到達探索の道と難しさの曲線（tests の「後のステージほど上がる」）を変えない所に。出発地点のすぐ横の列を変えると曲線が動いた（3 面・6 面は幅 1 の割れ目にした）。
+
+### 図鑑の雑魚の頁（zukan.js の tell / dodge / how・render.js の zukanTell）
+- ui.js の zukan が、説明と「こつ」の間に app.drawZukanTell(ctx, x, y, w, h, z, s) を呼ぶ（2D の描画側が登録。図鑑は 2D だけ）。左に tell の状態で止めた敵、右に dodge の種類ごとの図（騎士は drawKnight、攻撃の線は赤の点線、逃げ道は水色の矢印）。

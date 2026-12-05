@@ -34,7 +34,7 @@ export const THEMES = {
 
 export class Renderer2D {
   constructor(canvas, app) {
-    this.cv = canvas; this.ctx = canvas.getContext('2d', { alpha: false }); this.app = app; this.ui = new UI();
+    this.cv = canvas; this.ctx = canvas.getContext('2d', { alpha: false }); this.app = app; this.ui = new UI(); app.drawZukanTell = (...a) => this.zukanTell(...a);
     this.parts = []; this.shake = 0; this.time = 0; this.quality = app.save.quality; this.reserve = { bottom: 0, right: 0 };
     this.fps = 60; this.frameMs = []; this.tiles = null; this.def = null; this.trails = new WeakMap(); this.faceAnim = new WeakMap(); this.born = new WeakMap();
     this.resize();
@@ -337,7 +337,9 @@ export class Renderer2D {
     // 背景側の飾り（地下墓所の壁・塔の柱など）
     for (const d of def.deco) if (d.x + (d.w || 3) > v.x0 - 3 && d.x < v.x1 + 3) this.decoBack(ctx, d, g);
     backExtras(this, ctx, g);
+    for (const sc of g.secrets || []) if (sc.open) this.secretRoom(ctx, sc); // 開いた隠し部屋の奥（暗い石壁と小さな燭台の灯り）
     this.drawTiles(ctx, g);
+    for (const sc of g.secrets || []) if (!sc.open) this.secretCrack(ctx, sc, time); // 隠し部屋の壁のひび（当てるほど増える）
     this.drawLiquids(ctx, g);
     for (const d of def.deco) if (d.x + (d.w || 3) > v.x0 - 3 && d.x < v.x1 + 3) this.decoFront(ctx, d, g);
     // 移動床
@@ -413,9 +415,32 @@ export class Renderer2D {
     if (g.mode === 'clear' && g.tally && g.tally.doneT && g.tally.phase > g.tally.doneT + 1.6) { ctx.fillStyle = `rgba(0,0,0,${Math.min(1, (g.tally.phase - g.tally.doneT - 1.6) / 0.6)})`; ctx.fillRect(F.x, F.y, F.w, F.h); }
   }
   // ---------------------------------------------------------------- 地形（6×6 タイルの区画ごとに「描いた地面」を焼いて使い回す）
+  secretRoom(ctx, sc) {
+    const lo = Math.min(sc.x0, sc.wallX), hi = Math.max(sc.x1, sc.wallX + 1), w = hi - lo;
+    this.at(ctx, lo, sc.y);
+    ctx.fillStyle = '#120c1c'; ctx.fillRect(0, 0, w, 2);
+    ctx.fillStyle = 'rgba(70,58,96,0.5)'; for (let r = 0; r < 4; r++) for (let k = 0; k < w * 2; k++) ctx.fillRect(k * 0.5 + (r % 2) * 0.25, r * 0.5 + 0.47, 0.46, 0.03); // 奥の石積みの目地
+    const cx = (sc.x0 + sc.x1) / 2 - lo, gr = ctx.createRadialGradient(cx, 1.3, 0, cx, 1.3, 1.4); gr.addColorStop(0, 'rgba(255,190,110,0.35)'); gr.addColorStop(1, 'rgba(255,190,110,0)');
+    ctx.fillStyle = gr; ctx.fillRect(0, 0, w, 2);
+    ctx.fillStyle = '#d8c8a0'; ctx.fillRect(cx - 0.04, 1.55, 0.08, 0.16); ctx.fillStyle = '#ffd27a'; ctx.fillRect(cx - 0.025, 1.71, 0.05, 0.07); // 燭台
+  }
+  secretCrack(ctx, sc, time) {
+    // 最初から細いひび（よく見ると分かる）。当てるたびに枝が増え、最後の 1 回の前は縁から小石がこぼれる
+    const dmg = 3 - sc.hp, x = sc.wallX;
+    this.at(ctx, x, sc.y);
+    const lines = [[[0.55, 2], [0.42, 1.55], [0.6, 1.1], [0.38, 0.6], [0.52, 0]], [[0.42, 1.55], [0.12, 1.4]], [[0.6, 1.1], [0.9, 0.95]], [[0.38, 0.6], [0.1, 0.45]], [[0.52, 0.3], [0.85, 0.2]]];
+    const n = 1 + dmg * 2;
+    for (const [col, lw, off] of [['rgba(6,4,10,0.85)', 0.07, 0], ['rgba(200,210,235,0.22)', 0.03, 0.05]]) {
+      ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath();
+      for (const L of lines.slice(0, n)) { ctx.moveTo(L[0][0] + off, L[0][1] - off); for (const q of L.slice(1)) ctx.lineTo(q[0] + off, q[1] - off); }
+      ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(165,159,176,0.8)'; for (const [px, py] of [[1.1, 0.04], [1.25, 0.03], [-0.15, 0.03]]) ctx.fillRect(px, py, 0.07, 0.05); // 足元の小石（手がかり）
+    if (dmg >= 2 && Math.floor(time * 3) % 2 === 0) { ctx.fillStyle = 'rgba(200,190,170,0.8)'; ctx.fillRect(0.5, 1.9 - ((time * 2) % 1) * 1.8, 0.05, 0.05); }
+  }
   drawTiles(ctx, g) {
     const v = this.view, C = 6, def = g.def;
-    if (this.chunkTiles !== g.tiles || this.chunkT !== v.T || this.chunkLock !== g.lockCam) { this.chunks = new Map(); this.chunkTiles = g.tiles; this.chunkT = v.T; this.chunkLock = g.lockCam; }
+    if (this.chunkTiles !== g.tiles || this.chunkT !== v.T || this.chunkLock !== g.lockCam || this.chunkVer !== (g.tilesVer || 0)) { this.chunks = new Map(); this.chunkTiles = g.tiles; this.chunkT = v.T; this.chunkLock = g.lockCam; this.chunkVer = g.tilesVer || 0; }
     const cx0 = Math.floor(Math.max(0, v.x0) / C), cx1 = Math.floor(Math.min(def.W - 1, v.x1) / C), cy0 = Math.floor(Math.max(0, v.y0) / C), cy1 = Math.floor(Math.min(def.H - 1, v.y1) / C);
     const m = 0.5;
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -790,6 +815,44 @@ export class Renderer2D {
     this.app.zkTell = ti; // 予兆の色の凡例は右の説明欄（ui.js）に出す。今どれを再生しているか
     if (!z.seen) { ctx.save(); ctx.font = `700 ${U * 1.2}px serif`; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(200,210,255,0.5)'; ctx.fillText('？', cx, base - U * size * 0.4); ctx.restore(); }
   }
+  // 図鑑の雑魚の頁: 「溜めの姿」（予兆の状態で止めた絵）→「避け方」（騎士・攻撃の線・逃げ道の矢印の図）
+  zukanTell(ctx, bx, by, bw, bh, z, s) {
+    const t = this.time, lab = 18 * s, ih = bh - lab - 6 * s, U = ih / 3.0, lw = Math.min(ih * 1.15, bw * 0.3), rw = Math.min(U * 6.2, bw - lw - 40 * s);
+    const box = (x, w, title) => { ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(x, by + lab + 4 * s, w, ih); ctx.strokeStyle = 'rgba(217,179,92,0.45)'; ctx.lineWidth = Math.max(1, s); ctx.strokeRect(x + 0.5, by + lab + 4 * s + 0.5, w - 1, ih - 1);
+      ctx.fillStyle = '#d9b35c'; ctx.font = `700 ${lab * 0.95}px sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillText(title, x, by + lab * 0.9); };
+    const gy = by + lab + 4 * s + ih * 0.88; // 地面の線
+    const W2 = (x0, ux) => (ctx2) => ctx2.setTransform(U * ux, 0, 0, -U, x0, gy);
+    const enemy = (x0, st, et, face, sc = 1, y = 0) => { ctx.save(); ctx.setTransform(U * sc * face, 0, 0, -U * sc, x0, gy - y * U); try { drawEnemy(ctx, { type: z.type, st, t: et, x: 0, y: 0, vx: 0, vy: 0, face: 1, hitT: 0, dead: false, deadT: 0, phase: 0.5, hp: 1, max: 1, w: 1, h: 1.5, down: false, ground: true }, t); } catch (err) { void err; } ctx.restore(); };
+    const knight = (x0, state, y = 0, sc = 0.8) => { ctx.save(); ctx.setTransform(U * sc, 0, 0, -U * sc, x0, gy - y * U); try { drawKnight(ctx, { state, st: 1, prev: null, armor: true, face: 1, throwT: 0, walkPhase: 0.6, climbPhase: 0, landT: 0, turnT: 0, deadT: 0, vx: 0, vy: 0, x: 0, y: 0 }, t, { weapon: 'lance', pixel: true, time: t }); } catch (err) { void err; } ctx.restore(); };
+    // 左: 溜めの姿（予兆の状態の中ほどで止める）
+    const lx = bx; box(lx, lw, '溜めの姿');
+    ctx.save(); ctx.beginPath(); ctx.rect(lx, by + lab + 4 * s, lw, ih); ctx.clip();
+    { const glow = ctx.createRadialGradient(lx + lw / 2, gy - U, 0, lx + lw / 2, gy - U, U * 1.6); glow.addColorStop(0, `rgba(255,120,90,${0.25 + 0.15 * Math.sin(t * 8)})`); glow.addColorStop(1, 'rgba(255,120,90,0)'); ctx.fillStyle = glow; ctx.fillRect(lx, by, lw, bh); }
+    enemy(lx + lw / 2, z.tell, z.tell === 'emerge' ? 0.55 : 0.45 + 0.1 * Math.sin(t * 6), 1, z.type === 'brute' ? 0.62 : 0.85, z.type === 'imp' ? 0.6 : 0);
+    ctx.restore();
+    // 矢印
+    const ax = lx + lw + 8 * s, ay = by + lab + 4 * s + ih / 2; ctx.fillStyle = '#d9b35c'; ctx.beginPath(); ctx.moveTo(ax, ay - 7 * s); ctx.lineTo(ax + 14 * s, ay); ctx.lineTo(ax, ay + 7 * s); ctx.closePath(); ctx.fill();
+    // 右: 避け方の図
+    const rx = ax + 22 * s; box(rx, rw, '避け方'); ctx.fillStyle = '#9fe0ff'; ctx.font = `700 ${lab * 0.9}px sans-serif`; ctx.textAlign = 'right'; ctx.fillText(z.how || '', rx + rw, by + lab * 0.9);
+    ctx.save(); ctx.beginPath(); ctx.rect(rx, by + lab + 4 * s, rw, ih); ctx.clip();
+    ctx.strokeStyle = 'rgba(200,210,255,0.35)'; ctx.lineWidth = Math.max(1, s); ctx.beginPath(); ctx.moveTo(rx, gy); ctx.lineTo(rx + rw, gy); ctx.stroke();
+    const X = (u) => rx + u * U, Y = (u) => gy - u * U, ex = rw / U - 1.0;
+    const path = (pts, col, dash, w = 2.5) => { ctx.strokeStyle = col; ctx.lineWidth = w * s; ctx.setLineDash(dash ? [6 * s, 5 * s] : []); ctx.beginPath(); pts.forEach(([u, v], i) => (i ? ctx.lineTo(X(u), Y(v)) : ctx.moveTo(X(u), Y(v)))); ctx.stroke(); ctx.setLineDash([]); };
+    const curve = (a, c, b, col, dash, w = 2.5) => { ctx.strokeStyle = col; ctx.lineWidth = w * s; ctx.setLineDash(dash ? [6 * s, 5 * s] : []); ctx.beginPath(); ctx.moveTo(X(a[0]), Y(a[1])); ctx.quadraticCurveTo(X(c[0]), Y(c[1]), X(b[0]), Y(b[1])); ctx.stroke(); ctx.setLineDash([]); };
+    const head = (u, v, ang, col) => { ctx.fillStyle = col; ctx.save(); ctx.translate(X(u), Y(v)); ctx.rotate(-ang); ctx.beginPath(); ctx.moveTo(8 * s, 0); ctx.lineTo(-5 * s, -6 * s); ctx.lineTo(-5 * s, 6 * s); ctx.closePath(); ctx.fill(); ctx.restore(); };
+    const RED = 'rgba(255,110,90,0.95)', CY = '#7fe0ff', k = (t * 0.6) % 1; // 攻撃の線の上を動く点（向きが分かる）
+    const dot = (u, v) => { ctx.fillStyle = '#ffd0c0'; ctx.beginPath(); ctx.arc(X(u), Y(v), 3 * s, 0, TAU); ctx.fill(); };
+    const d = z.dodge;
+    if (d === 'crouch') { enemy(X(ex), 'windup', 0.5, -1, 0.75); curve([ex - 0.4, 1.9], [(ex + 1.2) / 2, 3.1], [0.3, 1.4], RED, true); head(0.3, 1.4, Math.PI + 0.5, RED); dot(ex - 0.4 + (0.3 - ex + 0.4) * k, 1.9 + (1.4 - 1.9) * k + 1.2 * Math.sin(k * Math.PI)); knight(X(1.1), 'crouch'); path([[1.1, 2.6], [1.1, 1.9]], CY, false, 3); head(1.1, 1.75, -Math.PI / 2, CY); }
+    else if (d === 'side') { enemy(X(ex - 0.6), 'warn', 0.5, -1, 0.75, 1.9); path([[ex - 0.6, 2.3], [1.4, 0.3]], RED, true); head(1.4, 0.3, Math.PI + 0.75, RED); dot(ex - 0.6 + (1.4 - ex + 0.6) * k, 2.3 - 2.0 * k); knight(X(1.6), 'run'); path([[1.3, 0.35], [0.3, 0.35]], CY, false, 3); head(0.2, 0.35, Math.PI, CY); }
+    else if (d === 'jump') { if (z.type === 'turret') { enemy(X(ex), 'warn', 0.5, -1, 0.75); path([[ex - 0.4, 0.8], [0.2, 0.8]], RED, true); head(0.2, 0.8, Math.PI, RED); dot(ex - 0.4 - (ex - 0.6) * k, 0.8); } else { enemy(X(ex), 'charge', 0.5, -1, 0.75); path([[ex - 0.6, 0.45], [0.2, 0.45]], RED, true); head(0.2, 0.45, Math.PI, RED); dot(ex - 0.6 - (ex - 0.8) * k, 0.45); }
+      curve([0.4, 0.1], [1.6, 3.2], [2.8, 0.1], CY, false, 3); head(2.8, 0.1, -1.0, CY); knight(X(1.6), 'jump', 1.25, 0.7); }
+    else if (d === 'away') { const lx2 = 2.2; enemy(X(ex), 'hop', 0.4, -1, 0.75, 0.2); curve([ex - 0.3, 1.0], [(ex + lx2) / 2, 3.2], [lx2, 0.05], RED, true); ctx.strokeStyle = RED; ctx.lineWidth = 3 * s; ctx.beginPath(); ctx.moveTo(X(lx2 - 0.3), Y(0.35)); ctx.lineTo(X(lx2 + 0.3), Y(-0.05)); ctx.moveTo(X(lx2 + 0.3), Y(0.35)); ctx.lineTo(X(lx2 - 0.3), Y(-0.05)); ctx.stroke(); knight(X(1.0), 'run'); path([[0.75, 0.35], [0.15, 0.35]], CY, false, 3); head(0.05, 0.35, Math.PI, CY); }
+    else if (d === 'wait') { ctx.fillStyle = '#4b3a2a'; ctx.beginPath(); ctx.ellipse(X(ex - 1.6), gy, U * 0.5, U * 0.18, 0, Math.PI, 0); ctx.fill(); path([[ex - 1.6, 0.3], [ex - 1.6, 1.1]], RED, true); head(ex - 1.6, 1.2, Math.PI / 2, RED); enemy(X(ex), 'walk', 0.4, -1, 0.75); knight(X(0.9), 'idle'); path([[1.4, 1.1], [ex - 0.4, 1.1]], CY, true, 3); head(ex - 0.35, 1.1, 0, CY); }
+    else if (d === 'shoot') { enemy(X(ex), 'cast', 0.45, -1, 0.75); ctx.strokeStyle = `rgba(190,120,255,${0.6 + 0.3 * Math.sin(t * 8)})`; ctx.lineWidth = 2 * s; ctx.beginPath(); ctx.ellipse(X(ex), gy, U * 0.7, U * 0.16, 0, 0, TAU); ctx.stroke(); knight(X(0.9), 'idle'); path([[1.4, 1.1], [ex - 0.4, 1.1]], CY, true, 3); head(ex - 0.35, 1.1, 0, CY); }
+    else if (d === 'arc') { enemy(X(ex), 'windup', 0.3, -1, 0.55); path([[1.4, 1.0], [ex - 0.9, 1.0]], RED, true); ctx.strokeStyle = RED; ctx.lineWidth = 3 * s; const cx2 = ex - 0.8; ctx.beginPath(); ctx.moveTo(X(cx2 - 0.2), Y(1.25)); ctx.lineTo(X(cx2 + 0.2), Y(0.75)); ctx.moveTo(X(cx2 + 0.2), Y(1.25)); ctx.lineTo(X(cx2 - 0.2), Y(0.75)); ctx.stroke(); curve([1.4, 1.4], [(ex + 1.4) / 2, 3.4], [ex - 0.1, 1.8], CY, true, 3); head(ex - 0.1, 1.8, -0.9, CY); knight(X(0.9), 'idle'); }
+    ctx.restore();
+  }
   // 被弾した敵: 小さな別のキャンバスに描いて、その絵の上だけを白→赤に光らせてから重ねる（周りの背景は光らない）
   drawFlashed(ctx, x, y, face, sx, sy, k, fn) {
     const T = this.view.T, S = 6, px = Math.ceil(S * T);
@@ -1037,6 +1100,8 @@ export class Renderer2D {
       else if (e.type === 'crumble') this.burst(e.x, e.y - 0.2, 16, ['#a59fb0', '#6c6678', '#d8d0c0'], 4, 'dirt');
       else if (e.type === 'crumbleShake') this.burst(e.x, e.y - 0.4, 5, ['#a59fb0', '#d8d0c0'], 2, 'dirt');
       else if (e.type === 'splash') this.burst(e.x, e.y, 14, ['#cfefff', '#7ac8ff'], 6, 'drop');
+      else if (e.type === 'wallHit') { this.burst(e.x, e.y, 6, ['#a59fb0', '#6c6678', '#d8d0c0'], 3, 'dirt'); this.shake = Math.max(this.shake, 0.06); }
+      else if (e.type === 'secretOpen') { for (let x = e.x0; x < e.x1; x++) this.burst(x + 0.5, e.y0 + 1, 8, ['#a59fb0', '#6c6678', '#d8d0c0'], 4, 'dirt'); this.shake = Math.max(this.shake, 0.25); }
       else if (e.type === 'graze') { const n0 = this.parts.length; this.burst(e.x, e.y + 0.1, 6, ['#ffffff', '#ffe9a0', '#9fd0ff'], 6, 'streak'); for (let j = n0; j < this.parts.length; j++) { this.parts[j].s *= 0.8; this.parts[j].life *= 0.7; } if (this.parts.length < 400) this.parts.push({ kind: 'flash', x: e.x, y: e.y + 0.1, vx: 0, vy: 0, t: 0, life: 0.09, s: 0.45, c: '#fff4c0', rot: 0.3, vr: 0 }); }
       else if (e.type === 'clink') this.burst(e.x, e.y, 5, ['#ffffff', '#ffe9a0'], 4, 'spark');
       else if (e.type === 'guard') { this.burst(e.x, e.y, 9, ['#ffffff', '#bcd4ff', '#ffe9a0'], 7, 'streak'); if (this.parts.length < 400) this.parts.push({ kind: 'flash', x: e.x, y: e.y, vx: 0, vy: 0, t: 0, life: 0.12, s: 0.8, c: '#cfe0ff', rot: 0.4, vr: 0 }); }

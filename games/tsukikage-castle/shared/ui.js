@@ -414,7 +414,11 @@ export class UI {
         ctx.fillStyle = '#eef0ff'; ctx.textAlign = 'left'; ctx.fillText(n, xx + fs * 1.4, yy + 1); xx += ww + gap; });
       ctx.restore();
     }
-    if (seen) { wrap(z.text, y + 215 * s, 32 * s, C.ink, z.tells ? 2 : 4); this.text(ctx, 'こつ', x + 36 * s, y + h - 125 * s, 26 * s, C.gold, 'left', SANS, 700); wrap(z.tip, y + h - 80 * s, 30 * s, '#d8e8ff', 2); }
+    if (seen && z.dodge && app.drawZukanTell) { // 雑魚: 溜めの姿 → 避け方の図（描くのは 2D の描画側）
+      const sy = y + 300 * s, sh = y + h - 160 * s - sy;
+      if (sh > 60 * s) app.drawZukanTell(ctx, x + 36 * s, sy, w - 72 * s, sh, z, s);
+    }
+    if (seen) { wrap(z.text, y + 215 * s, 32 * s, C.ink, z.tells || z.dodge ? 2 : 4); this.text(ctx, 'こつ', x + 36 * s, y + h - 125 * s, 26 * s, C.gold, 'left', SANS, 700); wrap(z.tip, y + h - 80 * s, 30 * s, '#d8e8ff', 2); }
     else wrap('まだ倒していない魔物。倒すと姿と説明が分かる。', y + 215 * s, 32 * s, C.dim, 3);
     this.text(ctx, `見つけた数 ${app.zukanCount()} / ${app.zukanTotal()}`, x + w - 36 * s, y + 46 * s, 22 * s, C.dim, 'right', SANS, 600);
   }

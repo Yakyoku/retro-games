@@ -53,12 +53,15 @@ function behindCp(g, x, y) {
 function resetAttempt(g, fresh) {
   const def = g.def;
   g.tiles = def.tiles.slice();
+  // 隠し部屋: チェックポイントを通った後に開けた部屋は、やり直しても開いたまま。宝を取る前にやられたら宝もまた出す
+  g.secrets = (def.secrets || []).map((sc, i) => ({ ...sc, id: i, hp: sc.hp, open: false }));
   const sp = spawnPoint(g);
   g.player = makePlayer(sp.x, sp.y);
   g.player.inv = fresh ? 0 : P.respawnInvuln;
   g.time = g.diff.time; g.tw = 0;
   g.shots = []; g.eshots = []; g.burns = []; g.fx = [];
   g.items = def.items.map((it, i) => ({ ...it, id: i, x: it.x, y: it.y, vy: 0, t: 0, ground: true })).filter((it) => !g.collected.has(it.id) && !behindCp(g, it.x, it.y));
+  for (const sc of g.secrets) if (g.killed.has('sec' + sc.id)) openSecret(g, sc, true);
   g.enemies = [];
   g.dormant = g.noEnemies ? [] : def.enemies.map((e, i) => ({ ...e, id: i })).filter((e) => !g.killed.has(e.id) && !behindCp(g, e.x, e.y)
     && Math.hypot(e.x - sp.x, e.y - sp.y) > 4.5);
@@ -385,6 +388,7 @@ function updateShots(g) {
       s.x += (s.vx * dt) / n; s.y += (s.vy * dt) / n;
       s.dist += Math.abs(s.vx * dt) / n;
       const tv = tile(g, s.x, s.y);
+      if (tv === T.SOLID) { const sc = secretAt(g, Math.floor(s.x), Math.floor(s.y)); if (sc) { s.dead = true; hitSecret(g, sc, s); break; } }
       if (tv === T.SOLID || (w.path === 'lob' && (tv === T.PLAT) && s.vy < 0 && s.y - Math.floor(s.y) > 0.7)) {
         if (w.path === 'lob') { land(g, s); }
         else { s.dead = true; emit(g, 'clink', { x: s.x, y: s.y, weapon: s.kind }); }
@@ -401,6 +405,28 @@ function updateShots(g) {
     if (s.dist > w.range || s.y < -2 || Math.abs(s.x - bx.x) > VW(g) / 2 + 3 || s.y > bx.y + VH(g) / 2 + 6) s.dead = true;
   }
   g.shots = g.shots.filter((s) => !s.dead);
+}
+// 隠し部屋の壁（ひびの列）に当たったか。部屋の中の岩は壁が崩れるまで判定しない
+function secretAt(g, tx, ty) {
+  for (const sc of g.secrets || []) if (!sc.open && tx === sc.wallX && ty >= sc.y && ty < sc.y + 2) return sc;
+  return null;
+}
+function hitSecret(g, sc, s) {
+  sc.hp--;
+  emit(g, 'wallHit', { x: s.x, y: s.y, hp: sc.hp, wallX: sc.wallX });
+  if (sc.hp <= 0) openSecret(g, sc, false);
+}
+function openSecret(g, sc, quiet) {
+  sc.open = true; g.killed.add('sec' + sc.id);
+  const W = g.def.W, lo = Math.min(sc.x0, sc.wallX), hi = Math.max(sc.x1, sc.wallX + 1);
+  for (let y = sc.y; y < sc.y + 2; y++) for (let x = lo; x < hi; x++) g.tiles[y * W + x] = T.EMPTY;
+  g.tilesVer = (g.tilesVer || 0) + 1; // 描画側が地形の作り置きを捨てる合図
+  if (g.killed.has('secT' + sc.id)) return;
+  const rx = (sc.x0 + sc.x1) / 2;
+  g.items.push({ ...sc.reward, secret: sc.id, x: rx, y: sc.y, vy: quiet ? 0 : 3, t: quiet ? 1 : 0, ground: quiet });
+  if (quiet) return;
+  addScore(g, 500, sc.wallX + 0.5, sc.y + 2.2);
+  emit(g, 'secretOpen', { x: sc.wallX + 0.5, y: sc.y + 1, x0: lo, x1: hi, y0: sc.y, score: 500 });
 }
 function land(g, s) {
   s.dead = true;
@@ -670,7 +696,7 @@ function updateItems(g) {
       it.dead = true;
       if (it.id != null) g.collected.add(it.id);
       if (it.kind === 'weapon') { g.weapon = it.weapon; emit(g, 'weaponGet', { weapon: it.weapon }); }
-      else if (it.kind === 'treasure') { addScore(g, SCORE.treasure, it.x, it.y + 1); g.stats.treasures++; emit(g, 'treasure'); }
+      else if (it.kind === 'treasure') { addScore(g, SCORE.treasure, it.x, it.y + 1); g.stats.treasures++; if (it.secret != null) g.killed.add('secT' + it.secret); emit(g, 'treasure'); }
       else if (it.kind === 'armor') { if (!p.armor) { p.armor = true; p.armorT = -0.6; } addScore(g, 200, it.x, it.y + 1); emit(g, 'armorGet'); }
     }
   }

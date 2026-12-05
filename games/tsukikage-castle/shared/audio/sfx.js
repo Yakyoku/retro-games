@@ -100,7 +100,9 @@ export const AUDIO_EVENTS = {
   fire: { by: (e) => [({ lance: 'throwLance', dagger: 'throwDagger', axe: 'throwAxe', torch: 'throwTorch' })[e.weapon], 'whoosh'], throttle: 40, origin: 'arcade' },
   burn: { sfx: ['burn'], throttle: 120, origin: 'arcade' },
   clink: { sfx: ['clink', 'clinkSq'], throttle: 60, origin: 'arcade' },
-  graze: { sfx: ['graze', 'grazeAir'], throttle: 150, origin: 'added' }, // 敵の弾がかすめた（ニアミス）
+  graze: { sfx: ['graze', 'grazeAir'], throttle: 150, origin: 'added' },
+  wallHit: { sfx: ['thudSoft', 'clinkSq'], throttle: 60, origin: 'added' }, // ひびの入った壁に当てた
+  secretOpen: { sfx: ['thudRumble', 'checkpoint'], origin: 'added' }, // 隠し部屋の壁が崩れた // 敵の弾がかすめた（ニアミス）
   guard: { sfx: ['clink', 'clinkSq'], throttle: 60, origin: 'added' }, // 鉄塊鬼が金棒で弾いた
   bellShake: { sfx: ['bellShake'], throttle: 200, origin: 'arcade' },
   bellLand: { sfx: ['bossHitBody', 'bossWeakRing'], throttle: 200, origin: 'arcade' },

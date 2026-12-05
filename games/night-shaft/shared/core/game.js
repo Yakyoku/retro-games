@@ -516,7 +516,15 @@ export class Game {
   }
   respawn() {
     const p = this.player;
-    p.x = p.lastSafe.x; p.y = p.lastSafe.y; p.vx = 0; p.vy = 0; p.grounded = true; p.support = { kind: 'floor' };
+    p.x = p.lastSafe.x; p.y = p.lastSafe.y;
+    // 隊長のすぐそば（出口の前）で倒れたときは、隊長から離れた側に戻す（同じ場所でのやられ続けを防ぐ）
+    const B = this.boss;
+    if (B && B.alive && Math.abs(B.y - p.y) < 0.5 && Math.abs(B.x - p.x) < 5) {
+      const f = floorOf(p.y); const pits = this.cars.filter((c) => f >= c.lo && f <= c.hi).map((c) => c.x);
+      const side = B.x < W / 2 ? 1 : -1; // 出口と反対側（建物の内側）へ
+      for (const dx of [6.5, 5.5, 7.5, 8.5, 4.5]) { const nx = B.x + side * dx; if (nx > 1 && nx < W - 1 && pits.every((cx) => Math.abs(cx - nx) > CAR_W / 2 + 0.6)) { p.x = nx; break; } }
+    }
+    p.vx = 0; p.vy = 0; p.grounded = true; p.support = { kind: 'floor' };
     p.state = 'play'; p.inv = P.invuln; p.crouch = false; p.h = P.h; p.esc = null; p.door = null; p.fallFrom = p.y;
     this.eBullets = [];
     // 復帰した直後に一斉射撃されないよう、同じ階の敵は撃つ時刻をずらし、近くの敵は見失わせる（もう一度見つけるまで撃たない）
@@ -586,7 +594,16 @@ export class Game {
         if (e.turnT <= 0) { e.dir = -e.dir; e.turnT = 2.5 + this.rng() * 4; }
         if (e.patrol && (e.x < e.patrol[0] && e.dir < 0 || e.x > e.patrol[1] && e.dir > 0)) e.dir = -e.dir;
         this.enemyWalk(e, e.dir, D.walk * 0.55, dt, true);
-        if (sees) { e.state = 'alert'; e.t = 0; e.dir = toward; this.emit('spot', { id: e.id }); }
+        if (sees) { e.state = 'alert'; e.t = 0; e.dir = toward; e.spotAt = this.time; this.emit('spot', { id: e.id });
+          if (e.type === 1) { e.fireCd = Math.max(e.fireCd, 0.7); // 班長は指差しで仲間に知らせる: 同じ階の近くで巡回中の隊員も気づく（すぐには撃たない）
+            for (const o of this.enemies) {
+              if (o === e || !o.alive || o.state !== 'patrol' || Math.abs(o.y - e.y) > 0.5 || Math.abs(o.x - e.x) > 9) continue;
+              o.state = 'alert'; o.t = 0; o.lostT = 0; o.dir = Math.sign(p.x - o.x) || o.dir; o.fireCd = Math.max(o.fireCd, 1.0);
+              this.emit('spot', { id: o.id, by: e.id });
+            }
+            this.emit('signal', { id: e.id, x: e.x, y: e.y });
+          }
+        }
       } else if (e.state === 'alert') {
         e.dir = toward;
         e.fireCd -= dt;
@@ -667,7 +684,9 @@ export class Game {
     fl.spawnT = this.D.spawnEvery * (0.7 + 0.6 * this.rng());
     const active = this.enemies.filter((e) => e.alive && Math.abs(e.y - p.y) <= 2 * FLOOR_H + 0.1).length
       + this.doors.filter((d) => d.tele > 0).length;
-    if (active >= this.D.maxEnemies) return;
+    // 隊長がいる階は隊長との一騎打ちに近づける（増援を絞る）
+    const bossHere = this.boss && this.boss.alive && Math.abs(this.boss.y - p.y) < 0.5;
+    if (active >= (bossHere ? Math.min(3, this.D.maxEnemies) : this.D.maxEnemies)) return;
     const cand = fl.doors.filter((d) => d.kind === 'normal' && !d.noSpawn && d.cooldown <= 0 && d.tele <= 0
       && Math.abs(d.x - p.x) >= SPAWN_MIN_DIST && Math.abs(d.x - p.x) <= 14);
     if (!cand.length) return;

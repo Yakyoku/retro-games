@@ -222,9 +222,11 @@ export class App {
   choosePractice() {
     const n = Save.unlocked(this.variant);
     const rk = (id) => ' CBAS'[Save.rank(`${this.variant}:${id}`)].trim();
-    const items = STAGES.map((s) => ({ label: `${s.id}. ${s.name}  ${s.en}${rk(s.id) ? `　［最高 ${rk(s.id)}］` : ''}`, disabled: s.id > n, hint: s.id > n ? '本編でこの面に到達すると解放' : `ボス: ${BOSS[s.boss].name}${rk(s.id) ? `　／　これまでの最高評価 ${rk(s.id)}${rk(s.id) === 'S' ? '（ノーミス達成！）' : '（ノーミスで S）'}` : '　／　まだクリアしていない'}`, act: () => this.chooseDifficulty('practice', s.id) }));
+    const ace = (id) => (Save.rank(`${this.variant}:ace:${id}`) ? '★' : '');   // 撃墜率 85% 以上でクリアしたことがある面
+    const aces = STAGES.filter((q) => ace(q.id)).length;
+    const items = STAGES.map((s) => ({ label: `${s.id}. ${s.name}  ${s.en}${rk(s.id) ? `　［最高 ${rk(s.id)}${ace(s.id)}］` : ''}`, disabled: s.id > n, hint: s.id > n ? '本編でこの面に到達すると解放' : `ボス: ${BOSS[s.boss].name}${rk(s.id) ? `　／　これまでの最高評価 ${rk(s.id)}${rk(s.id) === 'S' ? '（ノーミス達成！）' : '（ノーミスで S）'}` : '　／　まだクリアしていない'}`, act: () => this.chooseDifficulty('practice', s.id) }));
     items.push({ label: 'もどる', act: () => this.popMenu() });
-    this.setMenu({ title: '練習モード（ステージ選択）', items }, true);
+    this.setMenu({ title: `練習モード（ステージ選択）${aces ? `　★エース ${aces}/${STAGES.length}` : ''}`, items }, true);
   }
   settingItems() {
     const s = this.settings, set = (k, v) => { Save.setSetting(k, v); this.settings = Save.settings; this.applySettings(); };
@@ -400,6 +402,7 @@ export class App {
             const sp = g.stats.spawned - (s0.spawned || 0), rate = sp > 0 ? Math.min(100, Math.round(kills / sp * 100)) : 0, ace = rate >= ACE_RATE;   // 撃墜率 と「エース」の星
             const rank = rankOf(miss);
             const best = !demo && !g.debug.invincible && Save.rankSubmit(`${this.variant}:${ev.n}`, 'CBAS'.indexOf(rank) + 1);   // 面ごとの最高評価を保存
+            if (ace && !demo && !g.debug.invincible) Save.rankSubmit(`${this.variant}:ace:${ev.n}`, 1);   // ★エースを取った面を記録（練習メニューに星が付く）
             if (!demo) { (this.stageRanks || (this.stageRanks = [])).push({ n: ev.n, rank, miss, kills, sec, rate, ace }); if (rank === 'S') setTimeout(() => this.screen === 'play' && this.sfx('extend'), 900); }
             this.banner(`<small>STAGE ${ev.n} CLEAR</small><b class="rank r${rank}">${rank}</b><span>${miss === 0 ? 'ノーミス！ すばらしい' : `ミス ${miss} 回`} ／ 撃墜率 ${rate}%${ace ? ' <i class="ace">★エース</i>' : ''} ／ ${Math.floor(sec / 60)}分${String(sec % 60).padStart(2, '0')}秒</span>${best ? '<em class="best">自己ベスト更新！</em>' : ''}`, 4500, 'clear');
             break;

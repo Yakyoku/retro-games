@@ -39,7 +39,7 @@ const s1 = {
   spawns: [
     sp(36, 'drifter', { y: 12, n: 6, gap: 12 }), sp(44, 'drifter', { y: 6, n: 6, gap: 12, ph: 3.1 }),
     sp(52, 'lantern', { y: 9, drop: 'P' }),
-    sp(58, 'drifter', { y: 13, n: 5, amp: 1.4 }), sp(64, 'hookjaw', { fromLeft: true, n: 3, gap: 30 }),
+    sp(58, 'drifter', { y: 13, n: 5, amp: 1.4 }), sp(80, 'hookjaw', { fromLeft: true, n: 3, gap: 30 }), // 自走 103: 鉤 64→80。上の群れの狙い弾と、後ろから追い越す鉤の体を同時に避けさせていた（scroll 30 台の山 13→8）
     sp(68, 'nodule', { on: 'floor' }), sp(72, 'nodule', { on: 'floor' }), sp(76, 'nodule', { on: 'ceil' }),
     sp(80, 'lantern', { y: 10, drop: 'C' }),
     sp(86, 'drifter', { y: 9, n: 6, amp: 3 }),

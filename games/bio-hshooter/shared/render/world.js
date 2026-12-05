@@ -46,6 +46,7 @@ export class World {
     // 動く光: 自機の推進器（青）・溜め（白）・閃光（爆発や発射。使い回す）。光は周りの機体・敵・地形を実際に照らす
     this.engineLight = new THREE.PointLight(0x5fe8ff, 0, 4.5, 2); this.field.add(this.engineLight);
     this.chargeLight = new THREE.PointLight(0xbff6ff, 0, 6, 2); this.field.add(this.chargeLight);
+    this.vrBooms = Array.from({ length: 12 }, () => ({ t: 1, life: 1 })); this.vrBoomIdx = 0; // Quest 3 版の爆発のにじみ（古いものから使い回す）
     this.flashLights = Array.from({ length: this.q.flashLights }, () => { const l = new THREE.PointLight(0xffc890, 0, 9, 2); this.field.add(l); return { l, t: 1, i0: 0 }; });
     this.flashIdx = 0;
     setOutlineLevel(this.q.outline);
@@ -510,6 +511,7 @@ export class World {
     { const v = Math.hypot(this.player.vx || 0, this.player.vy || 0), th = 0.6 + Math.min(1, Math.max(0, (this.player.vx || 0) * 0.08)) + Math.min(0.4, v * 0.03);
       this.engineLight.position.set(px - 1.1, py, 0.4); this.engineLight.intensity = p.alive ? th * (2.2 + Math.sin(this.t * 60) * 0.25) : 0;
       this.chargeLight.position.set(px + 1.3, py, 0.6); this.chargeKick = Math.max(0, (this.chargeKick || 0) - dt * 6); this.chargeLight.intensity = p.alive ? this.chargeVis * this.chargeVis * 9 + this.chargeKick * 5 : 0; }
+    for (const g of this.vrBooms) g.t += dt;
     for (const f of this.flashLights) { f.t += dt; f.l.intensity = f.i0 * Math.exp(-f.t * 9); }
     // ボスの発射の閃光も周りを照らす
     for (const [mx, my, k, boss] of this.muzzles) if (boss && k > 0.95) this.flashAt(mx, my, 3, 0xff9a70);
@@ -720,7 +722,15 @@ export class World {
   // VR のにじみ: 敵弾は赤紫、自機の弾は水色の、大きく淡い柔らかい板（形 3）を後ろに 1 枚ずつ。光の板の描画 1 回に含まれるので負荷は小さい
   drawVrGlow(s, sb, L) {
     for (const b of s.ebullets) { if (b.kind === 'flame') continue; const [x, y] = L(b), w = b.beam ? 3.4 : b.kind === 'needle' ? 2 : b.r * 10; sb.add(x, y, 0.27, w * (b.beam ? 2 : 1), w, 0, 1.6, 0.3, 0.15, 0.75, 3); }
-    for (const o of s.shots) { if (o.kind !== 'pel') continue; const [x, y] = L(o); sb.add(x, y, 0.17, 2.4, 1.1, Math.atan2(o.vy, o.vx), 0.2, 0.8, 1.5, 0.7, 3); }
+    for (const o of s.shots) {
+      const [x, y] = L(o);
+      if (o.kind === 'pel') sb.add(x, y, 0.17, 2.4, 1.1, Math.atan2(o.vy, o.vx), 0.2, 0.8, 1.5, 0.7, 3);
+      else if (o.kind === 'burst') { const w = 2.4 + 2.2 * o.lv; sb.add(x, y, 0.17, w * 1.4, w, 0, 0.5, 1.1, 1.9, 0.8, 3); } // 溜め撃ちの塊: 段階に応じて大きなにじみ
+      else if (o.kind === 'rico' || o.kind === 'crawl') sb.add(x, y, 0.17, 2.6, 2.6, 0, 0.4, 1.4, 1.2, 0.6, 3);
+    }
+    const p = s.player;
+    if (p && p.alive && p.charge >= 0.18) { const [x, y] = L(p), k = p.charge, pul = 0.85 + 0.15 * Math.sin(this.t * (10 + 14 * k)); sb.add(x + 1.15, y, 0.18, (1.2 + 3 * k) * pul, (1.2 + 3 * k) * pul, 0, 0.5 * k, 1.1 * k, 2 * k, 0.8, 3); } // 溜めている間: 機首に育つ青白い光
+    for (const g of this.vrBooms) { const u = g.t / g.life; if (u >= 1) continue; const a = (1 - u) * (1 - u); sb.add(g.x, g.y, 0.3, g.w * (1 + u), g.w * (1 + u), 0, g.c[0] * 2.4 * a, g.c[1] * 1.9 * a, g.c[2] * 1.4 * a, 0.9, 3); } // 爆発: 立ち上がりの強い火の色のにじみが広がりながら消える
   }
 
   // 爆発のあとに残る陰影のある煙（下は影・上は照り返し。暗くする合成なので背景の光を遮る）
@@ -729,7 +739,7 @@ export class World {
     for (let k = 0; k < n; k++) {
       const a = Math.random() * Math.PI * 2, r = Math.random() * s * 0.5, g = 0.1 + Math.random() * 0.05;
       this.smoke.spawn({ x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, z: 0.32, vx: Math.cos(a) * s * 0.9 - 0.6, vy: Math.sin(a) * s * 0.6 + 0.7, vz: 0, life: 1.1 + Math.random() * 0.9, t: 0, w: s * (0.9 + Math.random() * 0.7), h: 0,
-        r: g * 1.15, g: g, b: g * 0.85, a: 0.6 + Math.random() * 0.25, sh: 5, drag: 0.95, grow: 1.6, fade: true, curl: (Math.random() - 0.5) * 0.8 });
+        r: g * 1.15, g: g, b: g * 0.85, a: 0.6 + Math.random() * 0.25, sh: 5, drag: 0.95, grow: 1.6, fade: true, curl: (Math.random() - 0.5) * 0.8, ember: 0.5 + Math.random() * 0.5 });
     }
   }
 
@@ -741,7 +751,7 @@ export class World {
     for (const ev of events) {
       if (ev.t !== 'fx') continue;
       const c = COL[ev.c] || COL.w;
-      if (ev.k === 'boom') { this.parts.boom(ev.x, ev.y, ev.s, ev.c === 'big' ? [1.4, 1.2, 1.6] : c, this.q.liteBoom); if (ev.s >= 0.5) this.boomSmoke(ev.x, ev.y, ev.s); if (ev.s >= 0.7) this.flashAt(ev.x, ev.y, 3 + ev.s * 5, new THREE.Color(c[0], c[1], c[2]).lerp(new THREE.Color(1, 0.85, 0.6), 0.5)); }
+      if (ev.k === 'boom') { if (this.vr) { const g = this.vrBooms[this.vrBoomIdx++ % this.vrBooms.length]; Object.assign(g, { x: ev.x, y: ev.y, t: 0, life: 0.4 + ev.s * 0.4, w: 2.4 + ev.s * 6.5, c: ev.c === 'big' ? [1, 0.75, 0.55] : [Math.max(c[0], 0.9), Math.max(c[1] * 0.8, 0.5), c[2] * 0.5] }); } this.parts.boom(ev.x, ev.y, ev.s, ev.c === 'big' ? [1.4, 1.2, 1.6] : c, this.q.liteBoom); if (ev.s >= 0.5) this.boomSmoke(ev.x, ev.y, ev.s); if (ev.s >= 0.7) this.flashAt(ev.x, ev.y, 3 + ev.s * 5, new THREE.Color(c[0], c[1], c[2]).lerp(new THREE.Color(1, 0.85, 0.6), 0.5)); }
       else if (ev.k === 'spark') this.parts.spark(ev.x, ev.y, ev.s, c);
       else if (ev.k === 'weakopen') { for (let k = 0; k < 2; k++) this.parts.spawn({ x: ev.x, y: ev.y, z: 0.3, vx: 0, vy: 0, vz: 0, life: 0.45 + k * 0.15, t: 0, w: 1.2 + k * 0.8, h: 0, r: 2.2, g: 1.9, b: 0.9, sh: 2, drag: 1, grow: 3.2 }); this.flashAt(ev.x, ev.y, 6, 0xffe2a0); } // 弱点が開いた: 金色の輪が広がり、周りを照らす
       else if (ev.k === 'roar') { this.atmos.flash = 1; this.atmos.flashT = 0.03; /* flashT も必ず初期化（未定義だと NaN で全照明が消える） */ this.flashAt(ev.x, ev.y, 9, 0xffd0c0); for (let k = 0; k < 3; k++) this.parts.spawn({ x: ev.x, y: ev.y, z: 0.2, vx: 0, vy: 0, vz: 0, life: 0.5 + k * 0.18, t: 0, w: ev.s * (1.2 + k * 0.7), h: 0, r: 1.4, g: 0.5, b: 0.6, sh: 2, drag: 1, grow: 2.4 }); } // 咆哮: 影から現れたボスが一瞬照らされ、衝撃の輪

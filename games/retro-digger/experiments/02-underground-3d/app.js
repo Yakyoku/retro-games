@@ -195,6 +195,7 @@ function settingsScreen(back) {
       { label: 'スムーズ移動の速さ', kind: 'choice', get: () => S.vrSpeed, set: (v) => save.setSetting('vrSpeed', v), options: [{ value: 0.7, label: 'ゆっくり' }, { value: 1.0, label: 'ふつう' }, { value: 1.3, label: 'はやい' }] },
       { label: '移動中の周辺暗転', kind: 'choice', get: () => S.vrVignetteLevel, set: (v) => save.setSetting('vrVignetteLevel', v), options: [{ value: 0, label: 'オフ' }, { value: 1, label: '弱' }, { value: 2, label: '中' }, { value: 3, label: '強' }], sub: 'スムーズ移動のとき視界の周りを暗くして酔いを抑える' },
       { label: '座って遊ぶ（目の高さを合わせる）', kind: 'toggle', get: () => S.vrSeated, set: (v) => { save.setSetting('vrSeated', v); fitHeight(); }, sub: 'オンにすると、今の頭の高さを立ったときの目の高さ 1.55m に合わせる' },
+      { label: '気配の表示', kind: 'toggle', get: () => S.threatHint !== false, set: (v) => save.setSetting('threatHint', v), sub: '横や背後の近い敵を、その方向の画面の縁の赤い光で知らせる' },
       { label: '向きを変える角度', kind: 'choice', get: () => S.snapTurn, set: (v) => save.setSetting('snapTurn', v), options: [{ value: 30, label: '30°' }, { value: 45, label: '45°' }] },
       { label: '左利き', kind: 'toggle', get: () => S.leftHanded, set: (v) => { save.setSetting('leftHanded', v); layoutHands(); } },
       vol('master', '全体の音量'), vol('bgm', '音楽'), vol('sfx', '効果音'), vol('amb', '環境音'),
@@ -404,11 +405,11 @@ Object.assign(threatCv.style, { position: 'fixed', inset: '0', width: '100%', he
 document.body.appendChild(threatCv);
 const threatVR = document.createElement('canvas'); threatVR.width = threatVR.height = 512;
 const threatTex = new THREE.CanvasTexture(threatVR);
-const threatMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9), new THREE.MeshBasicMaterial({ map: threatTex, transparent: true, depthTest: false, depthWrite: false }));
+const threatMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.3), new THREE.MeshBasicMaterial({ map: threatTex, transparent: true, depthTest: false, depthWrite: false }));
 threatMesh.renderOrder = 40; threatMesh.position.set(0, 0, -0.55); threatMesh.visible = false; camera.add(threatMesh);
 let threatKey = '';
 function threatList() {
-  if (!g || mode !== 'play' || g.phase !== 'play' || g.player.dead) return [];
+  if (!g || mode !== 'play' || g.phase !== 'play' || g.player.dead || S.threatHint === false) return [];
   const head = new THREE.Vector3(); camera.getWorldPosition(head);
   const d = new THREE.Vector3(); camera.getWorldDirection(d); const hy = Math.atan2(d.x, d.z);
   const out = [];
@@ -421,11 +422,11 @@ function threatList() {
   }
   return out;
 }
-function drawThreat(c, W, H, list, t, rad) {
+function drawThreat(c, W, H, list, t, rad, rs = 0.42) {
   c.clearRect(0, 0, W, H);
   for (const th of list) {
     const pulse = 0.75 + 0.25 * Math.sin(t * 9);
-    const x = W / 2 + Math.sin(th.a) * W * rad, y = H / 2 - Math.cos(th.a) * H * rad, R = Math.min(W, H) * 0.42;
+    const x = W / 2 + Math.sin(th.a) * W * rad, y = H / 2 - Math.cos(th.a) * H * rad, R = Math.min(W, H) * rs;
     const gr = c.createRadialGradient(x, y, 0, x, y, R);
     const col = th.fire ? '255,150,30' : '235,20,60';
     gr.addColorStop(0, `rgba(${col},${Math.min(1, 1.15 * th.k * pulse).toFixed(3)})`); gr.addColorStop(0.55, `rgba(${col},${(0.45 * th.k * pulse).toFixed(3)})`); gr.addColorStop(1, `rgba(${col},0)`);
@@ -442,7 +443,7 @@ function updateThreat(t) {
   if (xr) {
     threatCv.style.display = 'none';
     threatMesh.visible = list.length > 0;
-    if (list.length) { drawThreat(threatVR.getContext('2d'), 512, 512, list, t, 0.42); threatTex.needsUpdate = true; }
+    if (list.length) { drawThreat(threatVR.getContext('2d'), 512, 512, list, t, 0.28, 0.2); threatTex.needsUpdate = true; }
   } else {
     threatMesh.visible = false; threatCv.style.display = '';
     const W = Math.round(innerWidth / 2), H = Math.round(innerHeight / 2);

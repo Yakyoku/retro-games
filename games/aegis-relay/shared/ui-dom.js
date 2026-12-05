@@ -128,7 +128,7 @@ export function createDomUI(root, app, opts = {}) {
     let head = '';
     if (s === 'title') {
       head = `<div class="logo">AEGIS RELAY</div><div class="logo-kana">イージス・リレー</div>
-        <div class="note">1980 年代の縦スクロールシューティングに影響を受けた<b>非公式のオリジナル作品</b>です。<br>名称・機体・ステージ・曲・効果音はすべて新しく作ったもので、既存作品とは関係ありません。</div>`;
+        <div class="note"><span>1980 年代の縦スクロールシューティングに</span><span>影響を受けた<b>非公式のオリジナル作品</b>です。</span><br><span>名称・機体・ステージ・曲・効果音は</span><span>すべて新しく作ったもので、</span><span>既存作品とは関係ありません。</span></div>`;
     } else if (s === 'howto') {
       head = `<h2>${esc(m.title)}　<span style="color:var(--dim);font-size:.6em">${app.howtoPage + 1} / ${HOWTO.length}</span></h2>${HOWTO[app.howtoPage].cast
         ? `<div class="page cast">${HOWTO[app.howtoPage].cast.map(([k, n, t]) => `<div class="who">${opts.portrait ? `<canvas data-c="${k}"></canvas>` : `<img src="../shared/cast/${k}.png" alt="">`}<div><b>${esc(n)}</b><p>${rubyHtml(t, esc)}</p></div></div>`).join('')}</div>`

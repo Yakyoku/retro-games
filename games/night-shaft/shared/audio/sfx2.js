@@ -41,7 +41,8 @@ function finish(LR, gain = 1) { // 簡単な残響の尾（短い多重反射）
 
 export const SFX2 = {
   // 主人公の銃: 鋭いクリック＋胴鳴り＋低い衝撃＋スライド＋尾
-  shot() { const b = buf(0.5); noise(...b, 0, 0.004, { fc: 6000, mode: 'hp', decay: 0.002, gain: 1.4 }); noise(...b, 0, 0.12, { fc: 1400, res: 0.25, decay: 0.035, gain: 1.2, sweepTo: 600 }); tone(...b, 0, 0.12, { f0: 160, f1: 48, decay: 0.05, gain: 0.9 }); metal(...b, 0.045, 0.08, { base: 3000, decay: 0.02, gain: 0.25 }); noise(...b, 0.02, 0.45, { fc: 900, mode: 'lp', decay: 0.13, gain: 0.25 }); return finish(b, 0.95); },
+  // 主人公の銃声: 立ち上がりの破裂を抑え、胴（中域の破裂音と低い衝撃）を太く長めにして密度を上げる
+  shot() { const b = buf(0.5); noise(...b, 0, 0.004, { fc: 6000, mode: 'hp', decay: 0.002, gain: 0.9 }); noise(...b, 0, 0.14, { fc: 1400, res: 0.25, decay: 0.05, gain: 1.25, sweepTo: 600 }); noise(...b, 0.006, 0.1, { fc: 2600, res: 0.2, decay: 0.03, gain: 0.55, sweepTo: 1200 }); tone(...b, 0, 0.14, { f0: 160, f1: 48, decay: 0.065, gain: 1.0 }); metal(...b, 0.045, 0.08, { base: 3000, decay: 0.02, gain: 0.25 }); noise(...b, 0.02, 0.45, { fc: 900, mode: 'lp', decay: 0.15, gain: 0.32 }); return finish(b, 1.15); },
   // 敵の銃: 低く重い（主人公の銃と聞き分けられる）
   eshot() { const b = buf(0.6); noise(...b, 0, 0.005, { fc: 4000, mode: 'hp', decay: 0.003, gain: 1.0 }); noise(...b, 0, 0.16, { fc: 800, res: 0.3, decay: 0.05, gain: 1.3, sweepTo: 350 }); tone(...b, 0, 0.16, { f0: 120, f1: 38, decay: 0.07, gain: 1.0 }); noise(...b, 0.02, 0.55, { fc: 600, mode: 'lp', decay: 0.18, gain: 0.3 }); return finish(b, 0.9); },
   // 構え（撃ってくる合図）: 撃鉄を起こす 2 つの金属音＋バイザーの充電音

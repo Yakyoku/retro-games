@@ -66,7 +66,10 @@ export class Bot {
       const s = ventState(g, v), vy = g.stage.byId[v.plat].y0;
       if (Math.abs(vy - p.y) > 0.3) continue;
       const dx = v.x - p.x;
-      if (Math.sign(dx) === Math.sign(o.x) && Math.abs(dx) < 1.3 && (s.state !== 'off' || s.k > 0.7)) { o.x = 0; o.jump = false; }
+      // ベルトに運ばれて噴き出し口へ近づく場合も待つ（止まっていてもベルトが運ぶので、逆向きにゆっくり歩いてその場にとどまる）
+      const belt = g.stage.byId[p.plat] && g.stage.byId[p.plat].belt || 0;
+      const toward = Math.sign(o.x) || Math.sign(belt);
+      if (Math.sign(dx) === toward && Math.abs(dx) < 1.3 && (s.state !== 'off' || s.k > 0.7)) { o.x = belt ? -Math.sign(belt) * Math.min(1, Math.abs(belt) / 3 + 0.02) : 0; o.jump = false; }
     }
     // はしご: 樽がはしごを下りている・上端に近いときは登り始めない
     if (o.y > 0 && p.state === 'ground') {

@@ -1,0 +1,37 @@
+{
+ "at": "2026-12-05T11:19:48.156Z",
+ "emulator": "IWER 2.8.0 metaQuest3",
+ "steps": {
+  "VR に入って一人称で開始": {
+   "ok": true,
+   "view": "first",
+   "session": true
+  },
+  "左スティックで移動": {
+   "ok": true,
+   "dx": 1.8
+  },
+  "右 A でジャンプ": {
+   "ok": true
+  },
+  "右 B でポーズ（コントローラーの光線がメニューに当たる）、もう一度 B で再開": {
+   "ok": true,
+   "title": "ポーズ",
+   "hover": "2D に切り替える"
+  },
+  "救出 → エンディングで 3 人が立体で見える": {
+   "ok": true,
+   "visible": true,
+   "mode": "ending",
+   "dist": 2.6,
+   "below": 0.42,
+   "menuBelow": 0.62
+  },
+  "結果の画面では 3 人を片づける": {
+   "ok": true,
+   "title": "救出成功"
+  }
+ },
+ "errors": [],
+ "ok": true
+}

@@ -673,7 +673,7 @@ function loop(now, xrFrame) {
     });
   }
   updateHUD(dt);
-  if (vr.active) { vr.frame(dt, timeSec, run, xrFrame, o, activeMenu); renderer.render(scene, vr.camera); }
+  if (vr.active) { vr.charsMode = charsOn ? charsMode : null; vr.frame(dt, timeSec, run, xrFrame, o, activeMenu); renderer.render(scene, vr.camera); }
   else if (charsOn) { renderChars(dt); }
   else { fitCamera(dt); renderer.render(scene, cam2d); }
   // 計測（平均だけでなく、遅いフレームの割合も）

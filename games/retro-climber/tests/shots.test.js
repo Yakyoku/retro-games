@@ -30,3 +30,10 @@ test('撮影の見た目の指紋: 同じ場面の撮り直しは小さな差、
   assert.equal(shots.stage1.diffFromPrev, 0, '撮り直しで差 0%');
   for (const [k, v] of Object.entries(shots)) if (v.diffFromPrev != null) assert.equal(v.bigChange, v.diffFromPrev > 25, k);
 });
+
+test('VR の自動確認（tools/vr-check.mjs の記録）: エミュレーターで入場から結果まで全段 OK・例外 0 件、エンディングで 3 人が立体で見える', () => {
+  const r = JSON.parse(readFileSync(new URL('../progress/vr-check.json', import.meta.url), 'utf8'));
+  assert.equal(r.ok, true); assert.deepEqual(r.errors, []);
+  assert.ok(Object.keys(r.steps).length >= 6);
+  for (const [k, v] of Object.entries(r.steps)) assert.ok(v.ok, k);
+});

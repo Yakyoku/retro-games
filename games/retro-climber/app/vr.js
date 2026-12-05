@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { DEPTH } from '../shared/render/world.js';
 import { surfaceY } from '../shared/stages.js';
-import { makeHammer } from '../shared/render/models.js';
+import { makeHammer, makeHero, makeGiant, makeCaptive, poseHero, poseGiant, poseCaptive } from '../shared/render/models.js';
 
 const K_FIRST = 1.85;            // 一人称の縮尺（主人公 0.95m → 約 1.75m）
 const K_MODEL = 1 / 13;          // 模型の縮尺（16m → 約 1.23m）
@@ -144,7 +144,8 @@ export class VRMode {
     this.active = false; this.session = null; this.input.suppressPads = false; this.input.releaseAll();
     this.getWorld().firstPerson = false; this.menuP.mesh.visible = false; this.hudP.mesh.visible = false; this.banP.mesh.visible = false;
     for (const o of this.ctrl) { o.ray.visible = false; o.dot.visible = false; }
-    this.stageHolder.position.set(0, 0, 0); this.stageHolder.rotation.set(0, 0, 0); this.stageHolder.scale.setScalar(1);
+    this.stageHolder.position.set(0, 0, 0); this.stageHolder.rotation.set(0, 0, 0); this.stageHolder.scale.setScalar(1); this.stageHolder.visible = true;
+    if (this.charsG) this.charsG.visible = false;
     const w = this.getWorld(); w.env.position.set(0, 0, 0); w.env.scale.setScalar(1); w.setShadowFrame(1);
     this.onExit && this.onExit();
   }
@@ -369,8 +370,12 @@ export class VRMode {
     // メニュー（開いたときに頭の正面へ置き、その場に固定）
     if (this.menu) {
       if (!this.menuPlaced) {
-        const mp = head.clone().add(fwd.clone().multiplyScalar(1.45)); mp.y = head.y - 0.05;
-        this.menuP.mesh.position.copy(mp); this.menuP.mesh.lookAt(head.x, head.y - 0.05, head.z);
+        // 3 人を見せる画面（エンディング・キャラクター紹介）では、板を小さく低めに置き、その奥の台に 3 人を立たせる
+        const chars = !!this.charsMode;
+        const mp = head.clone().add(fwd.clone().multiplyScalar(1.45)); mp.y = head.y - (chars ? 0.62 : 0.05);
+        this.menuP.mesh.position.copy(mp); this.menuP.mesh.lookAt(head.x, head.y - (chars ? 0.3 : 0.05), head.z);
+        this.menuP.mesh.scale.setScalar(chars ? 0.78 : 1);
+        if (chars) this.placeChars(head, fwd);
         this.menuPlaced = true;
       }
       this.menuP.mesh.visible = true;
@@ -380,6 +385,7 @@ export class VRMode {
       this.menuP.mesh.visible = false;
       for (const c of this.ctrl) { c.ray.visible = false; c.dot.visible = false; }
     }
+    this.poseChars(dt, t);
     this.hazardCues(dt, t, run, w);
     // はしごをつかめる位置なら手袋を水色に光らせる（グリップでつかめる合図）
     let canGrab = false;
@@ -405,6 +411,55 @@ export class VRMode {
     this.fade.material.opacity += (fadeTarget - this.fade.material.opacity) * (1 - Math.exp(-14 * dt));
     this.fade.visible = this.fade.material.opacity > 0.01;
     void t; void o;
+  }
+
+  // ---------------------------------------------------------------- 3 人（エンディング・キャラクター紹介）を立体で
+  placeChars(head, fwd) {
+    if (!this.charsG) {
+      const g = new THREE.Group(); g.name = 'vr-chars';
+      const baseM = new THREE.MeshStandardMaterial({ color: 0x2a3550, roughness: 0.5, metalness: 0.4 });
+      const ringM = new THREE.MeshBasicMaterial({ color: 0xffc51a, toneMapped: false });
+      const mk = (m, x, s) => {
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 0.1, 40), baseM); base.position.set(x, -0.05, 0); g.add(base);
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.012, 6, 48), ringM); ring.rotation.x = Math.PI / 2; ring.position.set(x, 0.002, 0); g.add(ring);
+        const h = new THREE.Group(); h.position.set(x, 0, 0); h.scale.setScalar(s); h.add(m); g.add(h); return h;
+      };
+      this.cHero = makeHero(); this.cGiant = makeGiant(); this.cMina = makeCaptive();
+      this.cMina.userData.bub.visible = false;
+      this.cG = [mk(this.cHero, -0.95, 1.05), mk(this.cGiant, 0, 0.42), mk(this.cMina, 0.95, 1.05)];
+      // 床から台までの舞台（面の模型は隠すので、夜景の中に舞台だけが立つ）
+      this.cStage = new THREE.Mesh(new THREE.BoxGeometry(3.1, 1, 1.3), new THREE.MeshStandardMaterial({ color: 0x1b2438, roughness: 0.7, metalness: 0.3 }));
+      g.add(this.cStage);
+      const edge = new THREE.Mesh(new THREE.BoxGeometry(3.12, 0.03, 0.03), ringM); edge.position.set(0, -0.11, 0.66); g.add(edge);
+      // 照明（面の模型の照明は模型と一緒に隠れるので、舞台に専用の明かりを置く）と、足元の床
+      g.add(new THREE.HemisphereLight(0xdfeeff, 0x3a2a20, 1.5));
+      const key = new THREE.DirectionalLight(0xfff2dc, 2.6); key.position.set(1.5, 3, 3); key.target.position.set(0, 0.5, 0); g.add(key, key.target);
+      const rim = new THREE.DirectionalLight(0x7fd8ff, 1.2); rim.position.set(-2, 2, -2); g.add(rim);
+      this.cFloor = new THREE.Mesh(new THREE.CircleGeometry(7, 48), new THREE.MeshStandardMaterial({ color: 0x232c40, roughness: 0.9 }));
+      this.cFloor.rotation.x = -Math.PI / 2; g.add(this.cFloor);
+      this.charsG = g; this.scene.add(g); this.charsT = 0;
+    }
+    // 板の奥（2.6m）・目の高さより少し下の台。板の上に 3 人の全身が見える
+    const c = head.clone().add(fwd.clone().multiplyScalar(2.6)); c.y = head.y - 0.42;
+    this.charsG.position.copy(c); this.charsG.lookAt(head.x, c.y, head.z);
+    const floor = new THREE.Vector3(); this.rig.getWorldPosition(floor);
+    const h = Math.max(0.2, c.y - 0.1 - floor.y); this.cStage.scale.y = h; this.cStage.position.set(0, -0.1 - h / 2, 0); this.cFloor.position.set(0, floor.y - c.y + 0.002, 1.6);
+  }
+  poseChars(dt, t) {
+    const on = !!this.charsMode && !!this.menu && this.menuPlaced;
+    if (this.charsG) this.charsG.visible = on;
+    // 3 人を見せる間は面の模型（足場・装置）と HUD を隠す（一人称だとすぐ横の装置などが 3 人を隠すため）。夜景は残す
+    this.stageHolder.visible = !on;
+    if (on) this.hudP.mesh.visible = false; else if (this.active) this.hudP.mesh.visible = true;
+    if (!on || !this.charsG) return;
+    this.charsT += dt; const ct = this.charsT, end = this.charsMode === 'ending';
+    this.cG.forEach((h, i) => { h.rotation.y = Math.sin(ct * 0.6 + i * 2) * 0.45; });
+    poseHero(this.cHero, { state: 'ground', vy: 0, moving: false, walkPhase: 0, climbPhase: 0, hammer: 0, swingT: 0, landT: 0, facing: 1, victory: end || Math.sin(ct * 0.5) > 0.6 }, dt);
+    poseGiant(this.cGiant, { state: end ? 'defeat' : 'idle', t: ct, mood: Math.sin(ct * 0.4) > 0.3 ? 1 : 0, kind: 'barrel' }, dt);
+    this.cGiant.rotation.z = end ? Math.sin(ct * 1.5) * 0.15 : 0;
+    poseCaptive(this.cMina, { state: end || Math.sin(ct * 0.45) > 0.5 ? 'happy' : 'idle', thanks: end, yaw: 0 }, dt);
+    this.cMina.userData.bub.visible = false;
+    void t;
   }
 
   hazardCues(dt, t, run, w) {

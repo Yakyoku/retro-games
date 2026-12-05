@@ -545,6 +545,7 @@ export class Game {
     const e = this.addEnemy(x, level(ex.floor), 3, 'spawn', [Math.max(0.6, Math.min(a, b)), Math.min(W - 0.6, Math.max(a, b))]);
     e.spawnT = 0.8; e.boss = true; e.hp = e.hpMax = BOSS_HP[this.opts.difficulty] || BOSS_HP.normal; e.dir = inward; e.fireCd = 1.4; e.pref = 6;
     this.boss = e;
+    this.alarm = { floor: ex.floor, t: this.time }; // 出口の階の上下 3 階は警戒中（赤い回転灯・増援が早い）
     this.emit('boss', { id: e.id, floor: ex.floor, x, hp: e.hp });
   }
   clearStage() {
@@ -681,7 +682,8 @@ export class Game {
     if (!fl) return;
     fl.spawnT -= dt;
     if (fl.spawnT > 0) return;
-    fl.spawnT = this.D.spawnEvery * (0.7 + 0.6 * this.rng());
+    const alarmed = this.alarm && this.boss && this.boss.alive && Math.abs(f - this.alarm.floor) <= 3 && f !== this.alarm.floor;
+    fl.spawnT = this.D.spawnEvery * (0.7 + 0.6 * this.rng()) * (alarmed ? 0.55 : 1);
     const active = this.enemies.filter((e) => e.alive && Math.abs(e.y - p.y) <= 2 * FLOOR_H + 0.1).length
       + this.doors.filter((d) => d.tele > 0).length;
     // 隊長がいる階は隊長との一騎打ちに近づける（増援を絞る）

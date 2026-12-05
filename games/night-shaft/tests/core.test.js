@@ -337,3 +337,14 @@ test('班長は見つけると指差しで合図し、同じ階の近くで巡�
   assert.equal(far.state === 'alert' && evs.some((e) => e.type === 'spot' && e.id === far.id && e.by), false);
   assert.ok(!evs.some((e) => e.type === 'spot' && e.id === other.id), '別の階は気づかない');
 });
+
+test('警報: 書類をすべて取ると出口の階の上下 3 階が警戒中になり、増援の間隔が短くなる（隊長の階は除く）', () => {
+  const g = new Game({ stageIndex: 1 });
+  for (const d of g.doors) if (d.kind === 'doc') d.collected = true;
+  g.docsGot = g.docTotal; g.spawnBoss();
+  assert.ok(g.alarm && g.alarm.floor === g.stage.exit.floor);
+  const ex = g.stage.exit.floor; const near = ex + 2 <= g.stage.floors ? ex + 2 : ex - 2; const far = ex + 8;
+  const avg = (f) => { let tot = 0; for (let k = 0; k < 40; k++) { const fl = g.byFloor[f]; fl.spawnT = 0; g.player.y = (f - 1) * 3; g.player.grounded = true; g.player.state = 'play';
+    for (const d of fl.doors) { d.cooldown = 99; } g.updateSpawns(0.001); tot += fl.spawnT; } return tot / 40; };
+  assert.ok(avg(near) < avg(far) * 0.7, `${avg(near)} < ${avg(far)}`);
+});

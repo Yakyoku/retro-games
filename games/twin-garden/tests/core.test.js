@@ -414,3 +414,18 @@ test('ボーナス: 残り 5 秒で hurry（曲を速める合図）が 1 回だ
   const ev = idle(g, 60 * 25);
   assert.equal(ev.filter((e) => e.type === 'hurry').length, 1);
 });
+
+test('流れ: 5〜8 面にあり、流れの中では入力なしでも流れの向きへ運ばれ、外では動かない', () => {
+  for (const st of STAGES) assert.equal(st.stream.length, st.theme === 'dusk' ? 1 : 0, `${st.number}面`);
+  for (const st of STAGES) for (const z of st.stream) for (const p of [st.start.red, st.start.blue]) assert.ok(!(p.x >= z.x && p.x <= z.x + z.w && p.y >= z.y && p.y <= z.y + z.h), `${st.number}面 出発点が流れの中`);
+  const g = playing({ difficulty: 'normal', startStage: 4 });
+  g.enemies.forEach((e) => { e.alive = false; });
+  const z = g.streams[0];
+  const x0 = g.red.x, y0 = g.red.y;
+  idle(g, 30);
+  assert.equal(g.red.x, x0); assert.equal(g.red.y, y0);
+  g.red.x = g.red.px = z.x + 1; g.red.y = g.red.py = z.y + z.h / 2;
+  const sx = g.red.x;
+  idle(g, 60);
+  assert.ok(Math.abs(g.red.x - (sx + 1.6)) < 1e-6, `流れで 1 秒に 1.6 単位運ばれていない: ${g.red.x - sx}`);
+});

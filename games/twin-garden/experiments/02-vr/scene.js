@@ -174,6 +174,17 @@ export class Renderer3D {
     const ne = g ? g.enemies : [];
     for (const e of this.enemies) this.layer.remove(e);
     this.enemies = ne.map((e) => { const o = e.kind === 'patrol' ? M.makeBeetle() : M.makeBurr(); const f = M.makeFrost(); o.add(f); o.userData.frost = f; this.layer.add(o); return o; });
+    for (const w of this.streams || []) this.layer.remove(w);
+    // 流れ: 半透明の水面に、流れる向きへ動く矢印の模様（テクスチャのずらし）
+    this.streams = (g ? g.streams : []).map((st) => {
+      const tex = streamTexture().clone(); tex.needsUpdate = true;
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      const along = st.dx !== 0; tex.repeat.set(along ? st.w / 1.2 : st.h / 1.2, along ? st.h : st.w);
+      tex.rotation = st.dx > 0 ? 0 : st.dx < 0 ? Math.PI : st.dy > 0 ? -Math.PI / 2 : Math.PI / 2; tex.center.set(0.5, 0.5);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(st.w, st.h).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: tex, color: 0x9fd0ff, transparent: true, opacity: 0.55, depthWrite: false, toneMapped: false }));
+      m.position.set(st.x + st.w / 2 - 12, 0.03, st.y + st.h / 2 - 9); m.userData.tex = tex; m.userData.st = st;
+      this.layer.add(m); return m;
+    });
     for (const b of this.blooms || []) this.layer.remove(b);
     this.blooms = (g ? g.blooms : []).map((b) => { const o = M.makeBloom(); o.position.set(b.x - 12, 0, b.y - 9); this.layer.add(o); return o; });
     const np = g ? g.plants.length : 0;
@@ -284,6 +295,7 @@ export class Renderer3D {
         if (e.kind === 'patrol') o.userData.body.position.y = Math.abs(Math.sin(t * 14 + i)) * 0.03;
         else { o.userData.spikes.rotation.y = t * 2.4; o.userData.spikes.rotation.x = t * 1.3; o.userData.body.position.y = Math.sin(t * 6 + i) * 0.05; }
       });
+      for (const w of this.streams || []) w.userData.tex.offset.x = -(t * 1.6 / 1.2) % 1; // 流れる向きへ動かす
       // 月光花
       (this.blooms || []).forEach((o, i) => { const b = g.blooms[i]; if (!b) return; o.userData.sprout.visible = b.alive; o.userData.halo.visible = b.alive; o.userData.halo.material.opacity = 0.18 + 0.08 * Math.sin(t * 3); if (b.alive) o.userData.flower.rotation.y = t * 0.4; });
       // 植物
@@ -417,6 +429,18 @@ export class Renderer3D {
     if (this.ropeJoint.instanceColor) this.ropeJoint.instanceColor.needsUpdate = true;
     this.ropeGlow.material.opacity = 0.14 + 0.06 * Math.sin(t * 5);
   }
+}
+
+let streamTex = null;
+function streamTexture() {
+  if (streamTex) return streamTex;
+  const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+  const g = c.getContext('2d');
+  g.fillStyle = 'rgba(60,130,200,0.55)'; g.fillRect(0, 0, 64, 64);
+  g.strokeStyle = 'rgba(235,248,255,0.9)'; g.lineWidth = 5; g.lineCap = 'round'; g.lineJoin = 'round';
+  g.beginPath(); g.moveTo(22, 16); g.lineTo(38, 32); g.lineTo(22, 48); g.stroke();
+  streamTex = new THREE.CanvasTexture(c); streamTex.colorSpace = THREE.SRGBColorSpace;
+  return streamTex;
 }
 
 function centroid(poly) { let x = 0, y = 0; for (const p of poly) { x += p.x; y += p.y; } return { x: x / poly.length, y: y / poly.length }; }

@@ -185,22 +185,39 @@ function head(ctx, J, P, armor, opt) {
     ctx.fillStyle = '#05070d';
     for (const y of [0.02, -0.035]) { ctx.beginPath(); ctx.moveTo(0.1, y + 0.012); ctx.lineTo(0.31, y + 0.004); ctx.lineTo(0.3, y - 0.012); ctx.lineTo(0.1, y - 0.008); ctx.closePath(); ctx.fill(); }
     const eg = 0.6 + 0.4 * Math.sin((opt.time ?? performance.now() / 1000) * 3); // のぞき穴の奥の光がゆっくり脈打つ
-    glowDot(ctx, 0.235, 0.018, 0.012 + eg * 0.008, `rgba(140,210,255,${0.6 + eg * 0.4})`);
+    const fierce = P.mood === 'effort' || P.mood === 'win' ? 1.8 : P.mood === 'hurt' ? 0.4 : 1; // 気合・勝利でのぞき穴の光が強まる
+    glowDot(ctx, 0.235, 0.018, (0.012 + eg * 0.008) * fierce, P.mood === 'win' ? `rgba(255,230,140,${0.7 + eg * 0.3})` : `rgba(140,210,255,${Math.min(1, (0.6 + eg * 0.4) * fierce)})`);
     // 鋲・縁取り・鏡面
     for (const [x, y] of [[-0.12, -0.02], [-0.03, -0.05], [0.07, -0.11]]) ell(ctx, x, y, 0.018, 0.018, '#e8eef8');
     ctx.strokeStyle = RIM; ctx.lineWidth = 0.025; ctx.beginPath(); ctx.moveTo(-0.2, -0.08); ctx.bezierCurveTo(-0.24, 0.12, -0.12, 0.25, 0.0, 0.26); ctx.stroke();
     ell(ctx, 0.08, 0.2, 0.06, 0.025, 'rgba(255,255,255,0.95)', -0.4);
   } else {
-    // 素顔: 驚いて目を見開き、髪が揺れる
+    // 素顔: 表情で目・眉・口が変わる（calm/worried 不安げ・panic 慌てる・hurt 目をつぶる・effort 気合・win 笑顔）、髪が揺れる
+    const mood = P.mood || 'worried', t = opt.time ?? performance.now() / 1000;
     ctx.beginPath(); ctx.ellipse(0.04, 0.0, 0.18, 0.2, 0, 0, TAU); finish(ctx, lit(ctx, 0.15, 0.15, -0.1, -0.15, '#f0c8a0', 0.35, 0.4));
     ell(ctx, 0.21, -0.02, 0.05, 0.045, '#e0aa80');
-    const sway = (opt.plume ?? 0) * 0.5;
+    if (mood === 'win' || mood === 'panic') ell(ctx, 0.13, -0.06, 0.04, 0.022, 'rgba(240,110,110,0.55)'); // 頬の赤み
+    const sway = (opt.plume ?? 0) * 0.5 + (mood === 'panic' ? Math.sin(t * 30) * 0.15 : 0);
     ctx.beginPath(); ctx.moveTo(-0.2, 0.0); ctx.quadraticCurveTo(-0.22, 0.22, 0.0, 0.25);
-    for (let i = 0; i < 4; i++) ctx.lineTo(0.02 + i * 0.05, 0.3 + (i % 2) * 0.05 + sway * 0.1); ctx.lineTo(0.17, 0.12);
+    for (let i = 0; i < 4; i++) ctx.lineTo(0.02 + i * 0.05, 0.3 + (i % 2) * 0.05 + sway * 0.1 + (mood === 'panic' ? 0.05 : 0)); ctx.lineTo(0.17, 0.12);
     ctx.quadraticCurveTo(0.0, 0.17, -0.12, 0.06); ctx.closePath(); finish(ctx, lit(ctx, 0, 0.3, 0, 0.0, '#6a4426', 0.35, 0.5), 0.02);
-    ell(ctx, 0.13, 0.04, 0.045, 0.055, '#fff'); ell(ctx, 0.145, 0.035, 0.022, 0.03, '#141018');
-    ctx.strokeStyle = '#3a2210'; ctx.lineWidth = 0.02; ctx.beginPath(); ctx.moveTo(0.09, 0.11); ctx.lineTo(0.18, 0.13); ctx.stroke();
-    ell(ctx, 0.16, -0.11, 0.035, 0.03, '#6a1e1e');
+    ctx.strokeStyle = '#141018'; ctx.lineWidth = 0.022; ctx.lineCap = 'round';
+    const line = (pts) => { ctx.beginPath(); ctx.moveTo(...pts[0]); for (let i = 1; i < pts.length; i++) ctx.lineTo(...pts[i]); ctx.stroke(); };
+    if (mood === 'hurt') { line([[0.1, 0.07], [0.15, 0.04], [0.1, 0.01]]); line([[0.18, 0.07], [0.13, 0.04], [0.18, 0.01]]); } // ぎゅっとつぶった目
+    else if (mood === 'win') { ctx.beginPath(); ctx.arc(0.14, 0.03, 0.035, Math.PI * 0.1, Math.PI * 0.9); ctx.stroke(); } // 笑った目
+    else { const big = mood === 'panic' ? 1.35 : mood === 'effort' ? 0.8 : 1; ell(ctx, 0.13, 0.04, 0.045 * big, 0.055 * big, '#fff'); ell(ctx, 0.15, mood === 'panic' ? 0.04 : 0.032, 0.02 * (mood === 'panic' ? 0.8 : 1), 0.028, '#141018'); }
+    // 眉
+    ctx.strokeStyle = '#3a2210'; ctx.lineWidth = 0.022;
+    if (mood === 'effort') line([[0.08, 0.13], [0.19, 0.09]]); else if (mood === 'win') line([[0.08, 0.13], [0.19, 0.135]]); else if (mood === 'panic') line([[0.08, 0.15], [0.18, 0.17]]); else line([[0.09, 0.11], [0.18, 0.13]]);
+    // 口
+    if (mood === 'panic') ell(ctx, 0.16, -0.11, 0.045, 0.055, '#5a1414');
+    else if (mood === 'win') { ctx.beginPath(); ctx.moveTo(0.1, -0.08); ctx.quadraticCurveTo(0.16, -0.17, 0.21, -0.08); ctx.closePath(); ctx.fillStyle = '#6a1e1e'; ctx.fill(); ell(ctx, 0.16, -0.095, 0.035, 0.012, '#fff'); }
+    else if (mood === 'effort') { ctx.beginPath(); ctx.moveTo(0.1, -0.1); ctx.lineTo(0.21, -0.1); ctx.lineTo(0.2, -0.14); ctx.lineTo(0.11, -0.14); ctx.closePath(); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#3a2210'; ctx.lineWidth = 0.012; ctx.stroke(); }
+    else if (mood === 'hurt') line([[0.1, -0.11], [0.14, -0.09], [0.17, -0.12], [0.21, -0.1]]);
+    else ell(ctx, 0.16, -0.11, 0.03, 0.022, '#6a1e1e');
+    // 汗（不安・慌て）
+    if (mood === 'panic' || mood === 'worried') { const dy = mood === 'panic' ? (t * 0.6) % 0.2 : 0; ctx.beginPath(); ctx.moveTo(-0.08, 0.12 - dy); ctx.quadraticCurveTo(-0.12, 0.04 - dy, -0.08, 0.03 - dy); ctx.quadraticCurveTo(-0.04, 0.04 - dy, -0.08, 0.12 - dy); ctx.fillStyle = 'rgba(170,220,255,0.9)'; ctx.fill(); }
+    if (mood === 'panic') for (const [x, y, a] of [[-0.24, 0.18, 2.4], [-0.27, 0.06, 3.0]]) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 0.018; line([[x, y], [x + Math.cos(a) * 0.08, y + Math.sin(a) * 0.08]]); } // 慌ての線
   }
   ctx.restore();
 }

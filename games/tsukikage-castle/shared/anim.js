@@ -9,7 +9,7 @@ const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 
 export function knightPose(p, time) {
   const P = { lean: 0, head: 0, bob: 0, hipY: BONES.thigh + BONES.shin + BONES.foot, armF: [0.1, -0.3], armB: [-0.1, -0.3], legF: [0, 0], legB: [0, 0],
-    cape: 0.25, crouch: 0, climb: false, back: false, dead: 0, hurt: 0, throwK: 0, plume: 0, squash: 1 };
+    cape: 0.25, crouch: 0, climb: false, back: false, dead: 0, hurt: 0, throwK: 0, plume: 0, squash: 1, mood: 'calm', win: 0 };
   const st = p.state;
   const throwK = p.throwT > 0 ? ease(p.throwT / 0.14) : 0;
   P.throwK = throwK;
@@ -47,6 +47,15 @@ export function knightPose(p, time) {
     const look = Math.sin(time * 0.45); P.head = look > 0.85 ? -(look - 0.85) * 2.2 : look < -0.9 ? (look + 0.9) * 2.5 : 0;
     if (!p.armor) { P.bob += Math.sin(time * 38) * 0.006; P.legF[1] += 0.12 + Math.sin(time * 38) * 0.04; P.legB[1] += 0.12 - Math.sin(time * 38) * 0.04; P.armF = [0.5, -1.6]; P.armB = [0.4, -1.5]; } P.armF = [0.15 + 0.03 * br, -0.35]; P.armB = [-0.08, -0.25]; P.legF = [0.08, 0.05]; P.legB = [-0.08, 0.05]; P.cape = 0.25 + 0.05 * br;
   }
+  if (p.winT != null && st !== 'dead') {
+    // 決めポーズ: 一度かがんでから、前の腕で武器を高く掲げ、後ろの腕は腰に。足を開いて胸を張る
+    const w = ease(Math.min(1, Math.max(0, (p.winT - 0.15) / 0.35))), dip = Math.max(0, 1 - Math.abs(p.winT - 0.1) / 0.1);
+    P.win = w; P.armF = [lerp(P.armF[0], 2.35, w), lerp(P.armF[1], -0.5, w)]; P.armB = [lerp(P.armB[0], -0.7, w), lerp(P.armB[1], -2.2, w)];
+    P.legF = [lerp(P.legF[0], 0.32, w), 0.05]; P.legB = [lerp(P.legB[0], -0.3, w), 0.05]; P.lean = lerp(P.lean, -0.12, w); P.head = lerp(P.head, -0.15, w);
+    P.hipY -= 0.1 * dip; P.cape = 0.9 + 0.15 * Math.sin(time * 3); P.bob = 0.01 * Math.sin(time * 4) * w;
+  }
+  // 表情（素顔のときに見える。兜のときはのぞき穴の光の強さに出る）
+  P.mood = p.winT != null && st !== 'dead' ? 'win' : st === 'hurt' || st === 'dead' ? 'hurt' : !p.armor && p.armorT > 0 ? 'panic' : st === 'jump' || throwK > 0 ? 'effort' : !p.armor ? 'worried' : 'calm';
   if (p.landT > 0 && st !== 'crouch') { const k = p.landT / 0.12; P.hipY -= 0.08 * k; P.legF[1] += 0.5 * k; P.legB[1] += 0.5 * k; P.squash = 1 - 0.05 * k; }
   if (throwK > 0 && !P.climb) {
     // 投げ: 前の腕を後ろから前へ振り抜く（0.14 秒）。発射の瞬間が振り抜きの頂点

@@ -89,6 +89,7 @@
   .grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:14px; }
   .opt { display:flex; flex-direction:column; gap:10px; }
   .opt h3 { margin:0; font-size:17px; color:#ffe29a; }
+  .more-body { display:flex; flex-direction:column; gap:10px; } .more-body[hidden] { display:none; } .chip.more { align-self:flex-start; opacity:.9; }
   .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
   .bgdim { background:rgba(5,12,26,.72); }
   /* ビル選択 */
@@ -301,25 +302,25 @@
       <h3>画質</h3><select data-set="quality"><option value="auto">自動（遅いときだけ下げる）</option><option value="pcHigh">通常ブラウザー高画質（4K 想定）</option><option value="questHigh">Quest 高画質</option><option value="standard">標準</option><option value="light">軽量</option></select>
       <h3>移動の速さ</h3><label class="row"><input type="range" min="0.6" max="1.6" step="0.05" data-set="speed"><output></output></label>
       <label class="row"><input type="checkbox" data-set="markers"> つかめる場所の目印を出す</label>
-      <h3>届いたらつかむ</h3><div class="chips"><button class="chip" data-set="autoGrab" data-val="touch">タッチのときだけ</button><button class="chip" data-set="autoGrab" data-val="on">いつも</button><button class="chip" data-set="autoGrab" data-val="off">しない（中立に戻してつかむ）</button></div></div>
+      <button class="chip more" data-more aria-expanded="false">くわしい設定 ▼</button><div class="more-body" hidden><h3>届いたらつかむ</h3><div class="chips"><button class="chip" data-set="autoGrab" data-val="touch">タッチのときだけ</button><button class="chip" data-set="autoGrab" data-val="on">いつも</button><button class="chip" data-set="autoGrab" data-val="off">しない（中立に戻してつかむ）</button></div></div></div>
     <div class="opt"><h3>VR</h3>
       <div class="chips"><button class="chip" data-set="vrControl" data-val="direct">直接つかむ</button><button class="chip" data-set="vrControl" data-val="classic">クラシック（スティック）</button></div>
-      <div class="chips"><button class="chip" data-set="gripMode" data-val="hold">握り続ける</button><button class="chip" data-set="gripMode" data-val="toggle">押すたびに切替</button></div>
+      <button class="chip more" data-more aria-expanded="false">くわしい設定 ▼</button><div class="more-body" hidden><div class="chips"><button class="chip" data-set="gripMode" data-val="hold">握り続ける</button><button class="chip" data-set="gripMode" data-val="toggle">押すたびに切替</button></div>
       <div class="chips"><button class="chip" data-set="stance" data-val="stand">立って</button><button class="chip" data-set="stance" data-val="seat">座って</button></div>
       <label class="row">身長 <input type="range" min="120" max="200" step="1" data-set="height"><output></output></label>
       <label class="row">到達距離 <input type="range" min="1" max="1.4" step="0.05" data-set="reach"><output></output></label>
       <label class="row">つかみの補助 <input type="range" min="1" max="2" step="0.1" data-set="grabAssist"><output></output></label>
       <label class="row"><input type="checkbox" data-set="vignette"> 移動中のビネット（酔いにくく）</label>
-      <label class="row"><input type="checkbox" data-set="fallFx"> 落下の演出（切ると即暗転）</label></div>
+      <label class="row"><input type="checkbox" data-set="fallFx"> 落下の演出（切ると即暗転）</label></div></div>
     <div class="opt"><h3>音</h3>
       <div class="chips"><button class="chip" data-set="audioMode" data-val="vr">モダン音源（空間・環境音）</button><button class="chip" data-set="audioMode" data-val="retrovr">レトロ音源（空間）</button><button class="chip" data-set="audioMode" data-val="classic">クラシック音響（原作基準・モノラル）</button></div>
       <label class="row">全体 <input type="range" min="0" max="1" step="0.05" data-set="vol.master"><output></output> <input type="checkbox" data-set="mute.master" aria-label="全体ミュート">消音</label>
-      <label class="row">曲 <input type="range" min="0" max="1" step="0.05" data-set="vol.bgm"><output></output> <input type="checkbox" data-set="mute.bgm" aria-label="曲ミュート">消音</label>
+      <button class="chip more" data-more aria-expanded="false">くわしい設定 ▼</button><div class="more-body" hidden><label class="row">曲 <input type="range" min="0" max="1" step="0.05" data-set="vol.bgm"><output></output> <input type="checkbox" data-set="mute.bgm" aria-label="曲ミュート">消音</label>
       <label class="row">効果音 <input type="range" min="0" max="1" step="0.05" data-set="vol.sfx"><output></output> <input type="checkbox" data-set="mute.sfx" aria-label="効果音ミュート">消音</label>
       <label class="row">掛け声 <input type="range" min="0" max="1" step="0.05" data-set="vol.voice"><output></output> <input type="checkbox" data-set="mute.voice" aria-label="掛け声ミュート">消音</label>
       <label class="row">環境音 <input type="range" min="0" max="1" step="0.05" data-set="vol.amb"><output></output> <input type="checkbox" data-set="mute.amb" aria-label="環境音ミュート">消音</label>
       <label class="row">案内音声 <input type="range" min="0" max="1" step="0.05" data-set="vol.guide"><output></output> <input type="checkbox" data-set="mute.guide" aria-label="案内音声ミュート">消音</label>
-      <label class="row">案内の速さ <input type="range" min="0.7" max="1.4" step="0.05" data-set="guideRate"><output></output></label></div>
+      <label class="row">案内の速さ <input type="range" min="0.7" max="1.4" step="0.05" data-set="guideRate"><output></output></label></div></div>
   </div>
   <div class="row" style="margin-top:14px"><button class="btn primary close-overlay" autofocus>閉じる</button></div>
 </div></div>

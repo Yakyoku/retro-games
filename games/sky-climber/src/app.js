@@ -111,7 +111,7 @@ class App {
     on('#btn-continue', () => this.continueRun());
     on('#btn-settings, .open-settings', () => this.openSettings());
     on('#btn-help, .open-help', () => this.openOverlay('help'));
-    on('.close-overlay', () => this.closeOverlay());
+    on('.close-overlay', () => this.closeOverlay()); this.bindMore();
     on('#btn-setup-next', () => { this.saveSettings(); this.show('calib'); });
     on('#btn-practice', () => this.startPractice());
     on('#btn-skip-practice', () => this.show('select'));
@@ -169,6 +169,8 @@ class App {
     if (this.vr) this.drawVRScreen();
     requestAnimationFrame(() => this.focusFirst());
   }
+  /* 設定の「くわしい設定」: 押すと直後のまとまりを開閉する */
+  bindMore() { document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-more]'); if (!b) return; const body = b.nextElementSibling, open = body.hidden; body.hidden = !open; b.setAttribute('aria-expanded', String(open)); b.textContent = open ? 'くわしい設定をとじる ▲' : 'くわしい設定 ▼'; if (this.vr) this.drawVRScreen?.(); }); }
   focusFirst() { const root = this.overlay ? $('#ov-' + this.overlay) : $('#scr-' + this.screen); const f = root?.querySelector('[autofocus]:not([disabled]):not([hidden])') || root?.querySelector('button:not([disabled]):not([hidden])'); if (f && !this.vr) f.focus({ preventScroll: true }); }
   openOverlay(n) { this.overlay = n; $$('.overlay').forEach((o) => o.classList.toggle('show', o.id === 'ov-' + n)); this.focusFirst(); if (this.vr) this.drawVRScreen(); }
   closeOverlay() { const was = this.overlay; this.overlay = null; $$('.overlay').forEach((o) => o.classList.remove('show')); if (was === 'settings' && this.screen === 'play' && this.paused) this.openOverlay('pause'); else this.focusFirst(); if (this.vr) this.drawVRScreen(); }

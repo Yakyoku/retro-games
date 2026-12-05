@@ -173,6 +173,7 @@ export class Renderer2D {
     this.drawRed(ctx, red, g.red, t, power, blink && face !== 'hurt', face);
     this.drawBlue(ctx, blue, g.blue, t, power, blink && face !== 'hurt', face);
     if (g.phase === 'play' || g.phase === 'bonus') this.drawClosePreview(ctx, g, red, blue, t); // 自機の上に重ねて見えるように
+    if (g.def.lesson && g.def.index === 0 && g.phase === 'play') this.drawLessonGuide(ctx, g, red, blue, t);
     // テーマの生き物（飾り。判定には関わらない）: 月夜は蛍、春は蝶
     if (g.def.theme === 'moon') for (let i = 0; i < 14; i++) {
       const x = (i * 7.3 + Math.sin(t * 0.3 + i) * 1.5 + 24) % 24, y = (i * 4.1 + Math.cos(t * 0.37 + i * 1.7) * 1.2 + 18) % 18, a = 0.35 + 0.35 * Math.sin(t * 2.3 + i * 1.9);
@@ -304,6 +305,28 @@ export class Renderer2D {
     // 触れる場所: 広がる輪（自機の上でも見える）
     const pulse = (t * 1.6) % 1;
     ctx.strokeStyle = `rgba(255,236,120,${1 - pulse})`; ctx.lineWidth = 0.07; ctx.beginPath(); ctx.arc(best.c.x, best.c.y, 0.3 + pulse * 0.45, 0, TAU); ctx.stroke();
+    ctx.restore();
+  }
+
+  // 練習 1 の盤上の案内（ひらがなのみ）: 杭に掛ける前は杭を指し、掛けたら「横切る」ことを示す
+  drawLessonGuide(ctx, g, red, blue, t) {
+    const bob = Math.sin(t * 4) * 0.12;
+    const label = (x, y, text) => {
+      ctx.font = '800 0.5px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const w = ctx.measureText(text).width + 0.5;
+      ctx.fillStyle = 'rgba(10,20,14,0.78)'; roundRect(ctx, x - w / 2, y - 0.38, w, 0.76, 0.3); ctx.fill();
+      ctx.fillStyle = '#ffe9a8'; ctx.fillText(text, x, y + 0.02);
+    };
+    ctx.save();
+    if (g.rope.anchors.length === 0) {
+      for (const p of g.pegs) {
+        ctx.strokeStyle = 'rgba(255,233,168,0.9)'; ctx.lineWidth = 0.08; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(p.x, p.y + 1.3 + bob); ctx.lineTo(p.x, p.y + 0.55 + bob); ctx.moveTo(p.x - 0.22, p.y + 0.8 + bob); ctx.lineTo(p.x, p.y + 0.55 + bob); ctx.lineTo(p.x + 0.22, p.y + 0.8 + bob); ctx.stroke();
+      }
+      const p = g.pegs[0]; label((g.pegs[0].x + g.pegs[g.pegs.length - 1].x) / 2, p.y + 2.1, 'ラインを くいに かけよう');
+    } else {
+      label((red.x + blue.x) / 2, Math.min(red.y, blue.y) - 1.4 + bob, 'じぶんの ラインを よこぎると かこめる');
+    }
     ctx.restore();
   }
 

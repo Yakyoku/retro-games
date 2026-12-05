@@ -1,7 +1,7 @@
 // 月影の魔城 — 魔物のドット絵（騎士と同じ作り方: 1 単位 = 24 ドット、手で置いた部品＋関節に沿ったドット塗り＋1 ドットの輪郭）
 // 関節の位置はベクター版（figures.js）と同じ式で求めるので、歩き・溜め・投げの動きはそのまま、にじまないドット絵で出る。
 const PPU = 24;
-const BW = 56, BH = 64, OX = 24, OY = 58; // 作業用の板（足元が OX, OY）
+let BW = 56, BH = 64, OX = 24, OY = 58; // 作業用の板（足元が OX, OY）。種類ごとに board() で大きさを変える
 
 // パレット: 0 番は透明。数字のキーは先に並ぶので '.' を明示して先頭に置く
 const PAL = {
@@ -17,6 +17,14 @@ const PAL = {
   E: '#5a1424', F: '#8e2638', G: '#d24458', H: '#f07888', w: '#2a0a22', x: '#4a1a40', W: '#6a2758', X: '#8e4a7a', n: '#f0dcb0',
   // 牙獣の毛（暗→明）とたてがみ・目
   5: '#1a1216', 6: '#33282f', 7: '#4e3e48', 8: '#6e5a66', M: '#140e12', Y: '#ffe14d',
+  // 術者の長衣・仮面・金の縁
+  i: '#24103a', j: '#43256a', I: '#6b3fa0', J: '#9468c8', K: '#efe4c8', O: '#a89a7c', z: '#d8b25a',
+  // 跳ね鬼の肌・腹・目
+  l: '#2c561a', L: '#4a8a2c', v: '#6fb646', V: '#9ad86e', B: '#ecd47c', Z: '#fffae0',
+  // 鉄塊鬼の肌と鉄
+  A: '#4a2e30', C: '#6e4a4c', D: '#8a6464', N: '#b48a88', P: '#343a44', Q: '#5a626e', R: '#8a949e', T: '#ccd4dc',
+  // 石像の石
+  e: '#3a3842', f: '#5c5868', g: '#8e8a98', h: '#bab6c6',
   y: '#d8ff6a', r: '#ff4a34', o: '#130c0c', m: '#3a1a1a', t: '#f0e8c8', s: '#5a4430', S: '#7a5c3c',
 };
 const KEYS = ['.', ...Object.keys(PAL).filter((k) => k !== '.')];
@@ -113,9 +121,11 @@ const BONE_ITEM = [stamp([ // 投げる骨（横・縦の 2 枚を時間で切�
 ], 2, 3)];
 
 // ---- 作業用の板
-let cv = null, cx = null, img = null, buf = null;
-function board() {
-  if (!cv) { cv = document.createElement('canvas'); cv.width = BW; cv.height = BH; cx = cv.getContext('2d'); img = cx.createImageData(BW, BH); buf = new Uint8Array(BW * BH); }
+const boards = new Map(); let cv = null, cx = null, img = null, buf = null;
+function board(w = 56, h = 64, ox = 24, oy = 58) {
+  const key = w + 'x' + h;
+  if (!boards.has(key)) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); boards.set(key, { c, x, img: x.createImageData(w, h), buf: new Uint8Array(w * h) }); }
+  const b = boards.get(key); cv = b.c; cx = b.x; img = b.img; buf = b.buf; BW = w; BH = h; OX = ox; OY = oy;
   buf.fill(0);
 }
 const put = (x, y, c) => { x |= 0; y |= 0; if (x >= 0 && y >= 0 && x < BW && y < BH) buf[y * BW + x] = c; };
@@ -261,6 +271,82 @@ export const PIXEL_ENEMY = {
     for (const [fx, l] of [[0.32, 0.2], [0.14, 0.16]]) limb(R([fx, -0.08]), R([fx + 0.04, -0.1 - l * 0.6]), 1.0, 0.4, false, ['t', 't', '4', '4']); // 牙
     { const [x, y] = P2B(R([0.17, 0.07])); const ec = wind || ch ? 'r' : 'Y'; put(x, y, IDX[ec]); put(x + 1, y, IDX[ec]); put(x, y - 1, IDX[ec]); }
     { const [x, y] = P2B(R([0.44, 0.0])); put(x, y, IDX.o); } // 鼻
+    outline(); flush(ctx);
+  },
+  // 術者: 頭巾と裾の割れた長衣・白い仮面・袖から伸びる手（光の玉と輪は呼ぶ側がベクターで重ねる）
+  caster(ctx, e, A, time) {
+    board();
+    const RB = ['i', 'j', 'I', 'J'];
+    const hem = []; for (let i = 0; i <= 6; i++) hem.push([0.44 - i * 0.137, 0.02 + (i % 2) * 0.1 + Math.sin(time * 4 + i) * 0.02]);
+    poly([[-0.38, 0.02], [-0.33, 0.6], [-0.24, 1.15], [-0.14, 1.45], [0.06, 1.66], [0.24, 1.52], [0.3, 1.2], [0.36, 0.7], [0.44, 0.02], ...hem], 'I');
+    poly([[-0.38, 0.02], [-0.33, 0.6], [-0.24, 1.15], [-0.14, 1.45], [-0.02, 1.2], [-0.1, 0.6], [-0.14, 0.02]], 'j'); // 影の側
+    poly([[0.3, 1.2], [0.36, 0.7], [0.44, 0.06], [0.36, 0.06], [0.28, 0.7], [0.24, 1.2]], 'J'); // 月光の側
+    for (const fx of [-0.12, 0.08]) limb([fx, 1.15], [fx - 0.04, 0.12], 0.5, 0.5, true, ['i', 'i', 'i', 'i']); // 衣のひだ
+    { const [x0, y] = P2B([-0.36, 0.12]); const [x1] = P2B([0.42, 0.12]); for (let x = Math.round(x0); x <= x1; x++) put(x, y, IDX.z); } // 金の縁
+    poly([[-0.04, 1.42], [0.0, 1.62], [0.14, 1.66], [0.26, 1.56], [0.26, 1.22], [0.1, 1.14], [-0.02, 1.22]], 'i'); // 頭巾の中の暗がり
+    limb([0.12, 1.28], [0.13, 1.38], 2.8, 3.0, false, ['O', 'O', 'K', 'K']); // 仮面
+    { const [x, y] = P2B([0.17, 1.35]); put(x, y, IDX.o); put(x + 1, y, IDX.o); const [x2, y2] = P2B([0.06, 1.35]); put(x2, y2, IDX.o); const [x3, y3] = P2B([0.1, 1.25]); put(x3, y3, IDX.o); put(x3 + 1, y3 + 1, IDX.o); put(x3 + 2, y3, IDX.o); }
+    const cast = e.st === 'cast' ? Math.min(1, e.t / 0.85) : 0, hx = 0.47 + cast * 0.1, hy = 1.02 + cast * 0.15;
+    limb([0.14, 1.08], [hx, hy], 1.7, 2.2, false, RB);
+    { const [x, y] = P2B([hx + 0.05, hy]); put(x, y, IDX.K); put(x + 1, y, IDX.K); put(x, y - 1, IDX.K); }
+    outline(); flush(ctx);
+  },
+  // 跳ね鬼: ずんぐりした角の蛙の鬼（縮み・伸びは呼ぶ側で済み）
+  hopper(ctx, e, A, time) {
+    board();
+    const air = e.st === 'hop' || e.st === 'leap', GR = ['l', 'L', 'v', 'V'];
+    const legs = (s) => { const k = [s * 0.28, air ? 0.18 : 0.12], f = [s * (air ? 0.36 : 0.5), air ? -0.08 : 0.03]; limb([s * 0.18, 0.3], k, 2.4, 1.7, s < 0, GR); limb(k, f, 1.7, 1.2, s < 0, GR); const [x, y] = P2B(f); for (let i = -2; i <= 2; i++) put(x + i, y, IDX[s < 0 ? 'l' : 'L']); };
+    legs(-1);
+    limb([-0.06, 0.4], [0.06, 0.44], 9.4, 8.8, false, GR); // 丸い体
+    for (let i = 0; i < 6; i++) { const [x, y] = P2B([-0.25 + (i % 3) * 0.18, 0.55 + Math.floor(i / 3) * 0.12]); put(x, y, IDX.l); put(x + 1, y, IDX.l); } // いぼ
+    limb([0.0, 0.3], [0.16, 0.3], 4.4, 4.0, false, ['B', 'B', 'B', 'Z']); // 黄色い腹
+    for (const [hx, sd] of [[0.18, 1], [-0.16, -1]]) limb([hx, 0.72], [hx + 0.14 * sd, 1.05], 1.6, 0.5, sd < 0, ['2', '3', '3', '4']); // 角
+    limb([0.24, 0.67], [0.25, 0.67], 2.8, 2.8, false, ['Z', 'Z', 'Z', 'Z']); // 目玉
+    { const [x, y] = P2B([0.29, 0.67]); put(x, y, IDX.o); put(x, y + 1, IDX.o); put(x - 1, y, IDX.o); put(x + 1, y - 1, IDX.Z); }
+    { for (let i = 0; i <= 10; i++) { const t = i / 10; const [x, y] = P2B([-0.02 + t * 0.48, 0.43 - Math.sin(t * Math.PI) * 0.1 + t * 0.03]); put(x, y, IDX.o); } } // 大きな口
+    legs(1);
+    outline(); flush(ctx);
+  },
+  // 鉄塊鬼: 角の兜・牙・胸の鉄板・棘の金棒（金棒は大きく振るので板を広く取る）
+  brute(ctx, e, A, time, ANTIC) {
+    board(104, 100, 44, 92);
+    const wind = e.st === 'windup' ? Math.min(1, e.t / 0.6) : 0, smash = e.st === 'smash', rec = e.st === 'recover';
+    const s = e.st === 'walk' ? Math.sin(A.walk) : 0, SK = ['A', 'C', 'D', 'N'], IR = ['P', 'Q', 'R', 'T'];
+    limb([-0.22, 0.88], [-0.26 + s * 0.12, 0.44], 4.0, 3.4, true, SK); limb([-0.26 + s * 0.12, 0.44], [-0.28 + s * 0.15, 0.06], 3.4, 2.9, true, IR);
+    { const [x, y] = P2B([-0.25 + s * 0.15, 0.04]); for (let i = -4; i <= 4; i++) put(x + i, y, IDX.P); }
+    const c0 = [0, 0.85], br = smash ? -0.25 : wind ? 0.12 * wind : 0, B = (p) => rot(c0, [p[0], p[1] + 0.85], br);
+    limb(B([-0.05, 0.3]), B([0.0, 0.72]), 13.5, 12.5, false, SK); // 胴
+    poly([B([-0.45, 0.3]), B([0.5, 0.3]), B([0.46, 0.8]), B([0.0, 0.86]), B([-0.42, 0.8])], 'R'); // 胸の鉄板
+    poly([B([-0.42, 0.72]), B([0.47, 0.72]), B([0.46, 0.8]), B([0.0, 0.86]), B([-0.42, 0.8])], 'Q');
+    for (const q of [[-0.3, 0.42], [0.0, 0.42], [0.3, 0.42], [-0.3, 0.64], [0.3, 0.64]]) { const [x, y] = P2B(B(q)); put(x, y, IDX.T); }
+    { const [x0, y0] = P2B(B([-0.4, 0.34])); for (let i = 0; i < 20; i++) put(x0 + i, y0, IDX.T); } // 鉄板の上の光
+    const H = (p) => B([0.18 + p[0], 1.15 + p[1]]);
+    for (const [sd, hx] of [[-1, -0.2], [1, 0.18]]) limb(H([hx, 0.12]), H([hx + sd * 0.25, 0.55]), 2.2, 0.6, sd < 0, ['2', '3', '3', '4']); // 兜の角
+    limb(H([-0.02, 0.02]), H([0.04, 0.08]), 7.2, 6.8, false, IR); // 兜
+    { for (let i = 0; i < 7; i++) { const [x, y] = P2B(H([0.04 + i * 0.04, -0.02])); put(x, y, IDX.o); put(x, y + 1, IDX.o); } const [ex, ey] = P2B(H([0.2, -0.02])); put(ex, ey, IDX[rec ? '2' : 'r']); put(ex + 1, ey, IDX[rec ? '2' : 'r']); }
+    for (const fx of [0.1, 0.22]) limb(H([fx + 0.03, -0.08]), H([fx + 0.03, -0.2]), 1.1, 0.4, false, ['t', 't', '4', '4']); // 牙
+    limb([0.22, 0.88], [0.24 - s * 0.12, 0.44], 4.3, 3.6, false, SK); limb([0.24 - s * 0.12, 0.44], [0.26 - s * 0.15, 0.06], 3.6, 3.1, false, IR);
+    { const [x, y] = P2B([0.3 - s * 0.15, 0.04]); for (let i = -4; i <= 5; i++) put(x + i, y, IDX.Q); }
+    const ang = smash ? 1.9 : wind ? -1.2 - wind * 1.0 * ANTIC + Math.sin(time * 40) * 0.05 * wind : rec ? 1.9 - Math.min(1, e.t) * 1.4 : 0.4;
+    const pv = [0.48, 1.58], CL = (L, off = 0) => [pv[0] + L * Math.sin(ang) + off * Math.cos(ang), pv[1] + L * Math.cos(ang) - off * Math.sin(ang)];
+    limb(B([0.32, 0.62]), pv, 3.6, 3.0, false, SK); // 金棒を握る腕
+    limb(CL(0), CL(0.45), 2.4, 2.0, false, SK); limb(CL(0.45), CL(1.28), 4.0, 5.3, false, IR);
+    for (let i = 0; i < 3; i++) for (const sd of [-1, 1]) limb(CL(0.65 + i * 0.25, sd * 0.18), CL(0.65 + i * 0.25, sd * 0.34), 1.2, 0.4, false, ['R', 'T', 'T', 'T']); // 棘
+    outline(); flush(ctx);
+  },
+  // 呪い石像: 台座の上の角の生えた石の顔。目と口が赤く光ってから火を吐く（逆さ吊りは呼ぶ側で反転済み）
+  turret(ctx, e, A, time) {
+    board();
+    const warn = e.st === 'warn' ? Math.min(1, e.t / 0.6) : 0, ST = ['e', 'f', 'g', 'h'];
+    poly([[-0.52, 0], [0.52, 0], [0.46, 0.12], [0.4, 0.3], [-0.4, 0.3], [-0.46, 0.12]], 'f'); // 台座
+    { const [x0, y] = P2B([-0.44, 0.13]); for (let i = 0; i < 21; i++) put(x0 + i, y, IDX.g); }
+    for (const [hx, sd] of [[-0.22, -1], [0.1, 1]]) limb([hx, 1.12], [hx - 0.15, 1.6], 2.6, 0.8, sd < 0, ST); // 角
+    limb([-0.02, 0.6], [0.06, 0.98], 11.0, 9.6, false, ST); // 顔
+    for (const [a, b] of [[[-0.3, 0.5], [-0.1, 0.9]], [[0.1, 1.15], [0.25, 0.95]]]) limb(a, b, 0.5, 0.5, true, ['e', 'e', 'e', 'e']); // ひび
+    { const [x0, y0] = P2B([0.2, 1.05]); for (let i = 0; i < 6; i++) put(x0 + i, y0 + (i >> 1), IDX.e); } // 眉
+    limb([0.3, 0.92], [0.33, 0.92], 1.9, 1.9, false, ['o', 'o', 'o', 'o']); // 眼窩
+    { const [x, y] = P2B([0.32, 0.92]); const c = warn ? 'r' : 'Y'; put(x, y, IDX[c]); if (warn > 0.5) { put(x + 1, y, IDX[c]); put(x, y - 1, IDX[c]); } }
+    { const h = 1 + Math.round(warn * 2); const [x0, y0] = P2B([0.34, 0.62]); for (let j = -h; j <= h; j++) for (let i = 0; i < 6; i++) put(x0 + i, y0 + j, IDX[warn > 0.4 && Math.abs(j) < h ? 'r' : 'o']); for (let i = 0; i < 3; i++) put(x0 + 1 + i * 2, y0 - h, IDX.t); } // 口と歯
     outline(); flush(ctx);
   },
 };

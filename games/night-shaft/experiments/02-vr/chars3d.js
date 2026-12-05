@@ -18,11 +18,12 @@ function toon(hex, extra = {}) {
   return new THREE.MeshToonMaterial({ color: new THREE.Color(hex), gradientMap: gradTex, ...extra });
 }
 
+function shadeHex(hex, k) { const c = new THREE.Color(hex); return c.multiplyScalar(1 + k); }
 export class Person3D {
   constructor(look, seed = 0) {
     this.look = look; this.anim = new Animator(seed);
     const L = look; const guard = L.kind === 'guard';
-    const bulk = this.bulk = L.vest ? 1.12 : guard ? 1.05 : 1;
+    const bulk = this.bulk = L.vest ? 1.2 : guard ? 1.05 : 1;
     this.root = new THREE.Group();
     this.inner = new THREE.Group(); this.root.add(this.inner);
     const M = this.mats = {
@@ -30,7 +31,7 @@ export class Person3D {
       skin: toon(L.skin), shoe: toon(L.shoe), sole: toon('#050506'), gun: toon(L.gun), gunDark: toon(L.gunDark), glove: toon(L.glove || L.skin),
       hair: toon(L.hair || '#111'), helmet: toon(L.helmet || '#999'), helmetDark: toon(L.helmetDark || '#666'), visor: new THREE.MeshBasicMaterial({ color: L.visor || '#cdf' }),
       scarf: toon(L.scarf || '#f90'), band: toon(L.band || '#fc3'), vest: toon(L.vest || '#444'), vestDark: toon(L.vestDark || '#333'), belt: toon('#121318'),
-      brass: toon('#c9b48a'), eyeW: new THREE.MeshBasicMaterial({ color: 0xf6f2ea }), eye: new THREE.MeshBasicMaterial({ color: 0x141010 }), radio: toon('#1b1d22'),
+      brass: toon('#c9b48a'), eyeW: new THREE.MeshBasicMaterial({ color: 0xf6f2ea }), eye: new THREE.MeshBasicMaterial({ color: 0x141010 }), radio: toon('#1b1d22'), cap: toon(shadeHex(L.coat, -0.35)), mus: toon('#3a2a24'), ridge: toon('#ff9b3a'),
     };
     this.base = Object.fromEntries(Object.entries(M).map(([k, m]) => [k, m.color.clone()]));
     const add = (m, parent = this.inner) => { parent.add(m); return m; };
@@ -106,6 +107,27 @@ export class Person3D {
       }
       this.scarfRing = add(new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.038, 8, 18), M.scarf)); this.scarfRing.rotation.x = Math.PI / 2;
       this.scarfTail = [0, 1, 2, 3].map(() => add(new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.035, 0.09), M.scarf)));
+    } else if (L.band) {
+      // 腕章の班長: 制帽（高い天井・前のつば・金の帽章）・色眼鏡・口ひげ（2D と同じ描き分け）
+      const R = SKEL.headR;
+      const crown = new THREE.Mesh(new THREE.CylinderGeometry(R * 1.28, R * 1.04, 0.12, 22), M.cap); crown.position.set(-0.005, 0.1, 0); crown.rotation.z = 0.12; this.head.add(crown);
+      const hb = new THREE.Mesh(new THREE.CylinderGeometry(R * 1.06, R * 1.06, 0.04, 22), M.radio); hb.position.y = 0.05; this.head.add(hb);
+      const brim = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.012, 0.18), M.radio); brim.position.set(0.14, 0.04, 0); brim.rotation.z = -0.2; this.head.add(brim);
+      const badge = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.035, 0.035), M.band); badge.position.set(R * 1.12, 0.11, 0); badge.rotation.x = Math.PI / 4; this.head.add(badge);
+      this.visorCol = '#1c2a33';
+      this.visor = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.028, 0.15), new THREE.MeshBasicMaterial({ color: this.visorCol })); this.visor.position.set(R * 1.0, 0.012, 0); this.head.add(this.visor);
+      this.mats.visorM = this.visor.material;
+      const mus = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.014, 0.07), M.mus); mus.position.set(0.1, -0.05, 0); this.head.add(mus);
+    } else if (L.vest) {
+      // 重装: 大きく角ばったヘルメット・首当て・あごまで覆う琥珀色の面体
+      const R = SKEL.headR;
+      const helmet = new THREE.Mesh(new THREE.SphereGeometry(R * 1.38, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), M.helmet); helmet.scale.set(1.05, 1.0, 1.05); helmet.position.y = 0.0; this.head.add(helmet);
+      const ridge = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.024, 0.3), M.ridge); ridge.position.y = 0.06; this.head.add(ridge);
+      const neckG = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.1, 0.26), M.helmetDark); neckG.position.set(-0.15, -0.06, 0); this.head.add(neckG);
+      const sg = new THREE.CylinderGeometry(R * 1.3, R * 1.18, 0.2, 20, 1, true, Math.PI / 2 - 1.0, 2.0);
+      this.visorCol = L.visor;
+      this.visor = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ color: L.visor, side: THREE.DoubleSide, transparent: true, opacity: 0.6 })); this.visor.position.y = -0.04; this.head.add(this.visor);
+      this.mats.visorM = this.visor.material;
     } else {
       const helmet = new THREE.Mesh(new THREE.SphereGeometry(SKEL.headR * 1.15, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.46), M.helmet); helmet.position.y = 0.025; this.head.add(helmet);
       const rim = new THREE.Mesh(new THREE.TorusGeometry(SKEL.headR * 1.12, 0.012, 6, 24), M.helmetDark); rim.rotation.x = Math.PI / 2; rim.position.y = 0.04; this.head.add(rim);
@@ -132,7 +154,7 @@ export class Person3D {
   setBrightness(k) { for (const [n, m] of Object.entries(this.mats)) if (m.isMeshToonMaterial && this.base[n]) m.color.copy(this.base[n]).multiplyScalar(k); }
   setFlash(k) { for (const m of Object.values(this.mats)) if (m.isMeshToonMaterial) m.emissive.setScalar(k * 0.9); }
   setVisor(glow) {
-    if (this.glow) { this.glow.visible = glow > 0.02; this.glow.material.opacity = 0.8 * glow; this.glow.scale.setScalar(0.16 + glow * 0.26); } if (this.mats.visorM) { if (glow > 0) this.mats.visorM.color.setRGB(1, 0.88 - glow * 0.65, 0.62 - glow * 0.52); else this.mats.visorM.color.set(this.look.visor); } }
+    if (this.glow) { this.glow.visible = glow > 0.02; this.glow.material.opacity = 0.8 * glow; this.glow.scale.setScalar(0.16 + glow * 0.26); } if (this.mats.visorM) { if (glow > 0) this.mats.visorM.color.setRGB(1, 0.88 - glow * 0.65, 0.62 - glow * 0.52); else this.mats.visorM.color.set(this.visorCol || this.look.visor); } }
 
   placeLimb(mesh, a, b) { // a, b: THREE.Vector3（inner の座標）
     vD.subVectors(b, a); const len = vD.length() || 1e-4;

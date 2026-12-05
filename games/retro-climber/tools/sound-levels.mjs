@@ -21,7 +21,7 @@ const res = await page.evaluate(async () => {
   for (const n of Object.keys(SONGS)) { const raw = await GameAudio.renderOffline('music', n); const lim = await GameAudio.renderOffline('music', n, { limiter: true }); out.push({ ...raw, peakLimDb: lim.peakDb, clippedLim: lim.clipped }); }
   for (const n of Object.keys(SFX)) { const raw = await GameAudio.renderOffline('sfx', n); const lim = await GameAudio.renderOffline('sfx', n, { limiter: true }); out.push({ ...raw, peakLimDb: lim.peakDb, clippedLim: lim.clipped }); }
   const mix = [];
-  for (const [song, jingle, target] of [['stage', null, 'jump'], ['stage', null, 'jumpOver'], ['stage', null, 'device'], ['hammer', null, 'smash'], ['stage', null, 'ventWarn'], ['stage', 'miss', 'jump'], ['stage', null, 'timeWarn']]) mix.push(await GameAudio.renderMix({ song: song, jingle, target }));
+  for (const [song, jingle, target] of [['stage', null, 'jump'], ['stage', null, 'jumpOver'], ['stage', null, 'device'], ['hammer', null, 'smash'], ['stage', null, 'ventWarn'], ['stage', 'miss', 'jump'], ['stage', null, 'timeWarn'], ['summit', null, 'jump'], ['conveyor', null, 'ventWarn']]) mix.push(await GameAudio.renderMix({ song: song, jingle, target }));
   const seams = []; for (const n of Object.keys(SONGS)) seams.push(await GameAudio.renderSeam(n));
   return { out, mix, seams };
 });

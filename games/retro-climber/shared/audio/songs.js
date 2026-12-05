@@ -13,6 +13,21 @@ export const SONGS = {
     't132 @3 q5 o3 l8 v12 c v6 >c< v12 g v6 >g< v12 a v6 >a< v12 g v6 >g< v12 f v6 >f< v12 c v6 >c< v12 d v6 >d< v12 g v6 >g< v12 c v6 >c< v12 g v6 >g< v12 a v6 >a< v12 g v6 >g< v12 f v6 >f< v12 e v6 >e< v12 d v6 >d< v12 g v6 >g<',   // 低音の休符にオクターブ上の弱い裏拍（拍が途切れない）
     't132 @0 v7 q4 o5 l8 r2 e g r4 r2 f a r4 r2 e g r4 r2 d f e d',
   ] },
+  // 第2面 搬送設備（ループ・16 拍）: ベルトの規則正しさを短調寄りの機械的な反復で
+  conveyor: { loop: true, gain: 1.23, tracks: [
+    't144 @3 q5 o3 l8 v12 a v6 >a< v12 e v6 >e< v12 a v6 >a< v12 e v6 >e< v12 f v6 >f< v12 c v6 >c< v12 f v6 >f< v12 g v6 >g< v12 a v6 >a< v12 e v6 >e< v12 a v6 >a< v12 e v6 >e< v12 d v6 >d< v12 e v6 >e< v12 g v6 >g< v12 e v6 >e<',
+    't144 @0 v7 q4 o5 l8 r4 a >c< b a r4 e g a g r4 f a >c< b a g e r4 a >c d c< b a g e4',
+  ] },
+  // 第3面 昇降機（ループ・16 拍）: 上がっていく分散和音（夜の昇降機）
+  lift: { loop: true, gain: 1.1, tracks: [
+    't126 @3 q6 o3 l8 v12 c v6 g v12 >c< v6 g v12 d v6 a v12 >d< v6 a v12 e v6 b v12 >e< v6 b v12 f v6 >c< v12 f v6 >c< v12 c v6 g v12 >c< v6 g v12 d v6 a v12 >d< v6 a v12 g v6 >d< v12 g v6 >d< v12 g v6 b v12 >d< v6 <b',
+    't126 @1 v6 q5 o5 l8 r2 c d e g r2 d e f a r2 e f g >c< r4 g f e d c4',
+  ] },
+  // 第4面 最上階（ループ・16 拍）: 緊張感のある低音の歩みと短い合図
+  summit: { loop: true, gain: 1.16, tracks: [
+    't138 @3 q5 o3 l8 v13 d v6 >d< v13 d v6 >d< v13 f v6 >f< v13 e v6 >e< v13 d v6 >d< v13 d v6 >d< v13 a- v6 >a-< v13 g v6 >g< v13 d v6 >d< v13 d v6 >d< v13 f v6 >f< v13 e v6 >e< v13 c v6 >c< v13 c+ v6 >c+< v13 d v6 >d< v13 a v6 >a<',
+    't138 @0 v7 q4 o5 l8 r2 d f a4 r2 c e g4 r2 d f a >d< r2 c+ e a4',
+  ] },
   // チュートリアル（ループ・やわらかい）
   training: { loop: true, gain: 0.91, tracks: [
     't112 @3 v11 q6 o3 l4 c g a g f c d g',

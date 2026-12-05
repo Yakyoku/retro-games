@@ -1,5 +1,5 @@
 {
- "at": "2026-12-04T21:08:19.370Z",
+ "at": "2026-12-05T01:09:04.749Z",
  "note": "既定の音量（全体 8・曲 7・効果音 9）。raw はリミッター前、Lim はリミッター後。mix は背景（曲＋樽・木箱・足音）の中での目立ち方（その音のエネルギー÷背景、dB）",
  "items": [
   {
@@ -22,6 +22,39 @@
    "clipped": 0,
    "leadMs": 50,
    "peakLimDb": -14.1,
+   "clippedLim": 0
+  },
+  {
+   "kind": "music",
+   "name": "conveyor",
+   "seconds": 7.07,
+   "peakDb": -16.3,
+   "rmsDb": -29,
+   "clipped": 0,
+   "leadMs": 50,
+   "peakLimDb": -14.7,
+   "clippedLim": 0
+  },
+  {
+   "kind": "music",
+   "name": "lift",
+   "seconds": 8.02,
+   "peakDb": -17.4,
+   "rmsDb": -29,
+   "clipped": 0,
+   "leadMs": 50,
+   "peakLimDb": -15.9,
+   "clippedLim": 0
+  },
+  {
+   "kind": "music",
+   "name": "summit",
+   "seconds": 7.36,
+   "peakDb": -16.1,
+   "rmsDb": -29,
+   "clipped": 0,
+   "leadMs": 50,
+   "peakLimDb": -14.6,
    "clippedLim": 0
   },
   {
@@ -511,6 +544,16 @@
    "song": "stage",
    "target": "timeWarn",
    "ratioDb": 3.1
+  },
+  {
+   "song": "summit",
+   "target": "jump",
+   "ratioDb": 9.1
+  },
+  {
+   "song": "conveyor",
+   "target": "ventWarn",
+   "ratioDb": 15.3
   }
  ],
  "seams": [
@@ -527,6 +570,36 @@
    "seconds": 7.27,
    "seamMin": 0,
    "seamMax": 2,
+   "seamGapMs": 50,
+   "innerMaxGapMs": 50,
+   "firstNoteAt": 0
+  },
+  {
+   "name": "conveyor",
+   "loop": true,
+   "seconds": 6.67,
+   "seamMin": 0,
+   "seamMax": 1.9,
+   "seamGapMs": 50,
+   "innerMaxGapMs": 50,
+   "firstNoteAt": 0
+  },
+  {
+   "name": "lift",
+   "loop": true,
+   "seconds": 7.62,
+   "seamMin": 0.08,
+   "seamMax": 1.84,
+   "seamGapMs": 0,
+   "innerMaxGapMs": 50,
+   "firstNoteAt": 0
+  },
+  {
+   "name": "summit",
+   "loop": true,
+   "seconds": 6.96,
+   "seamMin": 0,
+   "seamMax": 2.15,
    "seamGapMs": 50,
    "innerMaxGapMs": 50,
    "firstNoteAt": 0

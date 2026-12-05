@@ -167,13 +167,13 @@ const OL = {};
 function outlineMat(w, c) {
   const k = w + '_' + c; if (OL[k]) return OL[k];
   return (OL[k] = new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { uW: { value: w }, uC: { value: new THREE.Color(c) } },
-    vertexShader: 'uniform float uW; void main(){ vec3 p = position + normal * uW; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }',
+    vertexShader: 'uniform float uW; void main(){ vec3 p = position + normal * uW;\n#ifdef USE_INSTANCING\n p = (instanceMatrix * vec4(p, 1.0)).xyz;\n#endif\n gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }',
     fragmentShader: 'uniform vec3 uC; void main(){ gl_FragColor = vec4(uC, 1.0); }' }));
 }
 export function addOutline(root, w, level = 2, color = 0x010407) {
   if (level > OUTLINE_LEVEL) return root;
   const list = []; root.traverse((o) => { if (o.isMesh && !o.userData.noOutline && o.material && (o.material.isMeshStandardMaterial) && !o.material.transparent) list.push(o); });
-  for (const o of list) { const ol = new THREE.Mesh(o.geometry, outlineMat(w, color)); ol.userData.noOutline = true; ol.renderOrder = -1; o.add(ol); }
+  for (const o of list) { const ol = o.isInstancedMesh ? new THREE.InstancedMesh(o.geometry, outlineMat(w, color), o.count) : new THREE.Mesh(o.geometry, outlineMat(w, color)); if (o.isInstancedMesh) { ol.instanceMatrix = o.instanceMatrix; ol.frustumCulled = false; } ol.userData.noOutline = true; ol.renderOrder = -1; o.add(ol); }
   return root;
 }
 // 発光の線の材質（色ごとに 1 つ）
@@ -679,13 +679,11 @@ B.vesper = (e) => {
   const core = mesh(geo('vs-core', () => new THREE.SphereGeometry(0.55, 20, 14)), coreM); core.position.x = -0.6; head.add(core);
   const vEyes = [0.55, -0.55].map((z) => { const m = mesh(geo('vs-eye', () => new THREE.SphereGeometry(0.15, 10, 8)), M.gEye); m.position.set(-0.3, 0.42, z); head.add(m); return m; });
   const segG = geo('vs-s', () => blob(0.8, 2, 0.07, 3.3)), bandG = geo('vs-b', () => new THREE.TorusGeometry(0.72, 0.12, 8, 28));
-  const segs = [];
-  for (let k = 0; k < 18; k++) {
-    const s = new THREE.Group(), spin = new THREE.Group(); s.add(spin);
-    const b = mesh(bandG, M.steel); b.rotation.y = Math.PI / 2; s.add(b);
-    spin.add(spikeRing(3, 0.75, 0.4, 0.08, M.bone));
-    s.scale.setScalar(e.parts[k + 2].r / 0.8); g.add(s); segs.push({ s, spin });
-  }
+  // 自走 84: 18 節の帯と棘を InstancedMesh 2 つに（以前は節ごとに 2 回＋輪郭線 2 回 = 72 回の描画）
+  const segs = [], bandIM = new THREE.InstancedMesh(bandG, M.steel, 18), spikeIM = new THREE.InstancedMesh(spikeRing(3, 0.75, 0.4, 0.08, M.bone).children[0].geometry, M.bone, 18);
+  for (const im of [bandIM, spikeIM]) { im.frustumCulled = false; g.add(im); }
+  for (let k = 0; k < 18; k++) { const s = new THREE.Object3D(), spin = new THREE.Object3D(); s.scale.setScalar(e.parts[k + 2].r / 0.8); segs.push({ s, spin }); }
+  const _rb = new THREE.Matrix4().makeRotationY(Math.PI / 2), _m = new THREE.Matrix4(), _r = new THREE.Matrix4();
   const vsBody = new SplineBody(72, 16, M.fleshBig); g.add(vsBody.mesh);
   const vsLine = new SplineBody(72, 5, flowMat(0xff5a8a, 0.4), 0.93, 0.06); vsLine.mesh.userData.noOutline = true; g.add(vsLine.mesh);
   const flash = flashShell(0.9); head.add(flash); flash.position.x = -0.6;
@@ -710,7 +708,9 @@ B.vesper = (e) => {
         const ang2 = Math.atan2(qy - y, qx - x), wave = Math.sin(t * 3.2 - k * 0.55) * 0.14 * Math.min(1, k / 3);
         segs[k].s.position.set(x - Math.sin(ang2) * wave, y + Math.cos(ang2) * wave, Math.cos(t * 2.4 - k * 0.5) * 0.25); segs[k].s.rotation.z = ang2;
         segs[k].spin.rotation.x = t * 1.5 + k * 0.4;
+        segs[k].s.updateMatrix(); bandIM.setMatrixAt(k, _m.multiplyMatrices(segs[k].s.matrix, _rb)); spikeIM.setMatrixAt(k, _m.multiplyMatrices(segs[k].s.matrix, _r.makeRotationX(segs[k].spin.rotation.x)));
       }
+      bandIM.instanceMatrix.needsUpdate = true; spikeIM.instanceMatrix.needsUpdate = true;
       // 頭から尾まで 1 本の流れる胴
       { const pts = [{ x: 0.6, y: head.position.y, z: 0, r: 0.72 }, ...segs.map((q, k) => ({ x: q.s.position.x, y: q.s.position.y, z: q.s.position.z, r: b.parts[k + 2].r * 0.9 }))]; vsBody.update(pts); vsLine.update(pts); }
       flash.userData.set(Math.max(ctx.hit || 0, ctx.rage || 0), (ctx.rage || 0) > (ctx.hit || 0) ? 1 : 0);

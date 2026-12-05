@@ -430,6 +430,7 @@ games/bio-hshooter/
 - 2026-12-06 00:16 自走 81 回目（端末対応 9 のまま）: world.starMat の uVH を this.uVHu（画面の高さ×unit）に共有、VR の setViewportHeight(framebufferHeight, framebufferHeight/1080)（星の最小の大きさ uDpr×aSize×0.9 を 4K の倍率 2 と同じ割合に。IWER は高さ 720 なので 0.67、実機は約 1.9）
 - 2026-12-06 00:20 自走 82 回目（背景・世界観 9 のまま）: World に uUnit（unit）。atmosphere の buildReef・buildCathedral・buildBloom・buildArk の vD = -mv.z / uUnit（奥の減衰 exp(-(vD-40)/45) などは u 前提）。VR は 4 つとも depth=1 に張り付いていた。確認は scratchpad/xr80.mjs、窓の外の平均の明るさ 1 面 1.32→1.13・2 面 0.68→0.63
 - 2026-12-06 00:31 自走 83 回目（キャラクター 9 のまま）: materials.js の折れ目の光 curv = |fwidth(法線)| / |fwidth(視点座標)| は視点座標が VR では m なので約 18 倍（1/S）になり、曲面全体が光っていた → U.unit（World が unit を設定）で fwidth(視点座標)/uUnit。VR の点光源（距離 4.5・減衰 2）は IWER で点灯・消灯を撮り比べ、自機付近の差はわずかなので据え置き
+- 2026-12-06 00:40 自走 84 回目（端末対応 9 のまま）: vesper の 18 節の帯（M.steel）と棘（M.bone）を InstancedMesh 2 つに（行列は毎フレーム setMatrixAt、frustumCulled=false）。addOutline は InstancedMesh なら同じ instanceMatrix を共有する InstancedMesh の輪郭線を作り、outlineMat の頂点シェーダーに USE_INSTANCING の instanceMatrix。部品 87→19（scratchpad stat.mjs）。ギャラリーで見た目が同じことを確認（fl.mjs）。VR 縮尺の残り（霧 1.9〜9m は大画面 40〜175u の換算とほぼ同じ、リボン・速度線は u のまま）は問題なし
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

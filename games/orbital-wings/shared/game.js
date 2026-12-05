@@ -137,6 +137,7 @@ export class Game {
     Object.assign(p, { x: this.camX - 2, alive: true, invuln: PLAYER.respawnInvuln + PLAYER.enterTicks, enter: PLAYER.enterTicks, dead: 0, vx: 0, vy: 0, vz: 0, z: 0 });
     p.y = this.safeY(this.camX + 4, VIEW_H * 0.55);
     p.px = p.x; p.py = p.y; p.pz = 0;
+    this.power.shield = Math.max(this.power.shield, 2);   // Easy の復帰: 2 回分のシールドを付けて立て直しやすく
     this.history = []; this.ensureHistory();
     for (let k = 0; k < 3; k++) this.capsules.push({ id: this.nextId++, x: this.camX + 11 + k * 3.2, y: p.y + (k - 1) * 1.2, z: 0, px: 0, py: 0, pz: 0, t: 0, drift: true });
     this.state = this.boss ? 'boss' : 'enter';

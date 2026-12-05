@@ -90,9 +90,14 @@ export function makeSkillBot() {
 }
 
 // 1 面を通しで測る。本編と同じ条件（装備なしで開始、残機は数えるだけ）
-export function runStage(stage, difficulty, seed, maxMin = 9) {
+// 初心者モデル: 見てから動くまでに delay tick（15 = 約 0.25 秒）遅れる。移動だけ遅らせ、射撃・パワーアップはそのまま
+export function makeBeginnerBot(delay = 15) {
+  const bot = makeSkillBot(), q = [];
+  return (g) => { const i = bot(g); q.push([i.mx || 0, i.my || 0, i.mz || 0]); const m = q.length > delay ? q.shift() : [0, 0, 0]; return { ...i, mx: m[0], my: m[1], mz: m[2] }; };
+}
+export function runStage(stage, difficulty, seed, maxMin = 9, delay = 0) {
   const g = new Game({ stage, difficulty, lives: 99, mode: 'practice', seed });
-  const bot = makeSkillBot(); let n = 0, bossStart = -1; const causes = {};
+  const bot = delay ? makeBeginnerBot(delay) : makeSkillBot(); let n = 0, bossStart = -1; const causes = {};
   while (!g.bossDone && n < 3600 * maxMin) {
     g.tick(bot(g)); n++;
     if (g.boss && bossStart < 0) bossStart = n;
@@ -103,11 +108,12 @@ export function runStage(stage, difficulty, seed, maxMin = 9) {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const seeds = Array.from({ length: +(process.argv[2] || 3) }, (_, i) => 11 + i * 7);
+  const delay = +(process.env.DELAY || 0);   // DELAY=15 で初心者モデル
   const out = {};
   for (const diff of ['easy', 'normal', 'arcade']) {
     const row = [];
     for (let st = 1; st <= 7; st++) {
-      const rs = seeds.map((s) => runStage(st, diff, s));
+      const rs = seeds.map((s) => runStage(st, diff, s, 9, delay));
       const avg = (f) => Math.round(rs.reduce((a, r) => a + f(r), 0) / rs.length * 10) / 10;
       const c = {}; for (const r of rs) for (const k in r.causes) c[k] = (c[k] || 0) + r.causes[k];
       const cell = { clear: rs.filter((r) => r.done).length + '/' + rs.length, deaths: avg((r) => r.deaths), bossSec: avg((r) => r.bossSec || 0), causes: c };

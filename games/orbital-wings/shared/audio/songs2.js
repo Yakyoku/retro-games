@@ -312,6 +312,8 @@ song({
     // ブレイク（新規）: 3+3+2 の刻みを和音だけに残し、旋律は伸びやかに
     { bars: ['D', 'E', 'F#m', 'F#m', 'D', 'E', 'C#', 'C#'], crash: true, sweep: true, leadPatch: 'lead_soft', leadVol: 13,
       lead: ['a4. f+8 a4 >d4<', 'b4. g+8 b4 >e4<', '>c+2.< a8 >c+8<', 'a2. r4', '>d4. c+8< a4 f+4', '>e4. d8< b4 g+4', 'e+2 g+2', '>c+2.< r4'],
+      // 手書きの対旋律: 打楽器から抜いた 3+3+2 の刻みを弦が引き継ぐ
+      ctr: ['f+4. a4. f+4', 'g+4. b4. g+4', 'a4. >c+4.< a4', 'f+4. e4. c+4', 'f+4. a4. >d4<', 'g+4. b4. >e4<', 'e+4. g+4. >c+4<', 'g+2 e+2'],
       arp: 'gate16', arpPatch: 'pluck', bass: ['hold', 'hold', 'hold', 'hold', 'pump', 'pump', 'synco', 'r16'], dr: ['half', 'half', 'half', 'half', 'four', 'four', 'build', 'build2'], riser: true },
   ],
 });

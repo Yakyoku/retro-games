@@ -276,7 +276,13 @@ export class World {
   burst(x, y, kind) { this.shards.burst(x, y, 0.3, kind); this.puffs.burst(x, y, 0.32, kind); }
   /* 事前準備: いま隠れている物（落下物・住人・鳥・予告・破片など）も一度だけ全部描いて、描画プログラムを先に作っておく。
      これをしないと、初めて出る瞬間に作ることになり、画面が引っかかる。「準備中」の表示の裏で呼ぶ */
+  pipSetup() { if (this.pipRT) return; this.pipRT = new THREE.WebGLRenderTarget(296, 236, { type: THREE.HalfFloatType, depthBuffer: true });
+    this.pipScene = new THREE.Scene(); this.pipQuadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    this.pipScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: this.pipRT.texture, depthTest: false, depthWrite: false, fog: false }))); }
   prewarm() {
+    /* 落下物は出番が来てから作っていたので、その材質の描画プログラムが途中で作られていた。種類ごとに 1 個ずつ先に作って隠しておく */
+    for (const k of Object.keys(this.itemPool)) if (!this.itemPool[k].length) { const m = makeItem(k, this.env); m.visible = false; m.userData.kind = k; this.stageRoot.add(m); this.itemPool[k].push(m); }
+    if (this.quality.post) { this.pipSetup(); try { this.renderer.compile(this.pipScene, this.pipQuadCam); } catch (e) { /* 先に作れなくても、出番で作られるだけ */ } }
     const hidden = [], culled = [];
     this.scene.traverse((o) => { if (!o.visible) { hidden.push(o); o.visible = true; } if (o.isMesh && o.frustumCulled) { culled.push(o); o.frustumCulled = false; } });
     if (this.quality.shadow > 0) this.renderer.shadowMap.needsUpdate = true;   /* 影の描画プログラムも一緒に */
@@ -291,8 +297,15 @@ export class World {
     const small = H < 500, w = small ? 104 : 148, h = small ? 84 : 118, cx = Math.max(-0.8, Math.min(0.8, v.x)), x = Math.round(Math.max(8, Math.min(W - w - 8, (cx * 0.5 + 0.5) * W - w / 2))), top = small ? 128 : 132;
     const cam = this.pipCam || (this.pipCam = new THREE.PerspectiveCamera(31, 1, 0.1, 40)); cam.aspect = w / h; cam.updateProjectionMatrix();
     cam.position.set(p.x + 0.18, p.y - 0.12, 1.95); cam.lookAt(p.x, p.y + 0.6, 0.2);
-    const ac = r.autoClear; r.autoClear = false; r.setRenderTarget(null); r.setViewport(x, H - top - h, w, h); r.setScissor(x, H - top - h, w, h); r.setScissorTest(true); r.clearDepth();
-    r.render(this.scene, cam); r.setScissorTest(false); r.setViewport(0, 0, W, H); r.autoClear = ac; this.pipRect = { x, y: top, w, h };
+    const ac = r.autoClear, viaRT = !!(this.quality.post && this.post);
+    /* 画面効果つきの画質では、本編は「いったん別の面に描いてから画面へ出す」。小窓だけ画面へ直接描くと、同じ材質でも別の描画プログラムが要り、
+       初めて小窓が出る瞬間に 40 個以上を作り直して止まる（計測で判明）。そこで小窓も同じく別の面に描き、板 1 枚で画面へ貼る */
+    if (viaRT) {
+      this.pipSetup();
+      r.autoClear = true; r.setRenderTarget(this.pipRT); r.render(this.scene, cam); r.setRenderTarget(null);
+    }
+    r.autoClear = false; r.setViewport(x, H - top - h, w, h); r.setScissor(x, H - top - h, w, h); r.setScissorTest(true); r.clearDepth();
+    r.render(viaRT ? this.pipScene : this.scene, viaRT ? this.pipQuadCam : cam); r.setScissorTest(false); r.setViewport(0, 0, W, H); r.autoClear = ac; this.pipRect = { x, y: top, w, h };
   }
   // 通常 3D は画面効果つき、WebXR と「軽量」は直接描く
   render() {

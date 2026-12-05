@@ -30,7 +30,7 @@ export class Input {
       o.fire = o.fire || b(0); o.pod = o.pod || b(1) || b(4) || b(5); o.rapid = o.rapid || b(2) || b(7) || b(6);
       o.pause = o.pause || b(9); o.start = o.start || b(9) || b(0); o.back = o.back || b(8) || b(1);
       o.up = o.up || ay < -0.5; o.down = o.down || ay > 0.5; o.left = o.left || ax < -0.5; o.right = o.right || ax > 0.5;
-      if (b(0) || b(1) || m > 0.3) this.lastDevice = 'pad';
+      if (m > 0.3 || p.buttons.some((q, i) => i !== 16 && (q.pressed || q.value > 0.5))) this.lastDevice = 'pad'; // どのボタンでも（START・十字キー・RT だけで遊ぶ人も、案内をゲームパッドの表記に）
     }
     // タッチ操作（スマートフォン）を混ぜる
     o.touchTap = false;

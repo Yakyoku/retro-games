@@ -176,7 +176,7 @@ const pauseItems = () => [
 const CTRL = {
   key: [['矢印・WASD', '移動'], ['Z', '撃つ ／ 長押しで溜め撃ち'], ['C', '押しっぱなしで連射'], ['X', 'SEED 切り離し・呼び戻し'], ['Esc', '一時停止'], ['F', 'フルスクリーン']],
   pad: [['左スティック', '移動'], ['A', '撃つ ／ 長押しで溜め撃ち'], ['X・RT', '押しっぱなしで連射'], ['B・LB・RB', 'SEED 切り離し・呼び戻し'], ['START', '一時停止']],
-  touch: [['左半分をなぞる', '移動'], ['撃つ', '撃つ ／ 長押しで溜め撃ち'], ['連射', '押しっぱなしで連射'], ['SEED', '切り離し・呼び戻し'], ['右上 Ⅱ', '一時停止']],
+  touch: [['左半分をなぞる', '移動'], ['「撃つ」', '押すたびに 1 発 ／ 長押しで溜め撃ち'], ['「連射」', '押しっぱなしで連射'], ['「SEED」', '切り離し・呼び戻し'], ['右上の Ⅱ', '一時停止']],
 };
 function buildKeys() { const el = $('pkeys'); if (!el) return; el.innerHTML = CTRL[hints.dev()].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join(''); }
 function buildPause() { buildKeys(); const ul = $('pmenu'); ul.innerHTML = ''; pauseItems().forEach((it, k) => { const li = document.createElement('li'); li.className = k === menuIdx ? 'on' : ''; li.textContent = it.t; li.onclick = () => { menuIdx = k; it.go(); }; ul.appendChild(li); }); }

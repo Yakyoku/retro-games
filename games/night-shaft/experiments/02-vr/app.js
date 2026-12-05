@@ -13,6 +13,7 @@ import { World3D, lampLight, ZB, ZF, ESC_Z0, ESC_Z1 } from './world3d.js';
 import { Person3D, makeGunModel, makeHandModel } from './chars3d.js';
 import { MenuPanel, WristHud, MessagePanel, HintPanel } from './vrui.js';
 import { Buddy3D } from './buddy3d.js';
+import { areaOf } from '../../shared/art/areas.js';
 
 installErrorOverlay('NIGHT SHAFT VR');
 const $ = (s) => document.querySelector(s);
@@ -812,7 +813,7 @@ function followLazy(mesh, dist, dy, dt) {
 
 function handleEvents(evs) {
   for (const ev of evs) {
-    if (ev.type === 'zone') showMsg(`${ev.lo}〜${ev.hi}F ${ev.name}`, 3.5, '#ffd36b');
+    if (ev.type === 'zone') { const ar = areaOf(game.stage.theme, ev.lo); showMsg(`${ev.lo}〜${ev.hi}F ${ar ? ar.name + '／' : ''}${ev.name}`, 3.5, '#ffd36b'); }
     if (ev.type === 'boss') showMsg(`警報！ 警備隊長が出口に。弾 ${ev.hp} 発か照明・キックで倒せ（出口の周りは増援が早い）`, 4.5, '#ff6a5a');
     if (ev.type === 'needBoss') showMsg('警備隊長を倒さないと出口は開かない', 2.5, '#e0414f');
     if (ev.type === 'bossHit') { showMsg(`隊長 あと ${ev.hp}`, 1.2, '#ffd36b'); spark(new THREE.Vector3(ev.x, ev.y + 1.3, (enemyModels.get(ev.id) || { z: 0 }).z), 0xcfe3ff, 12); }

@@ -114,7 +114,7 @@ export const AUDIO_EVENTS = {
   impDive: { sfx: ['impDive'], throttle: 150, origin: 'added' },
   growl: { by: (e) => (e.deep ? 'growlDeep' : 'growl'), throttle: 300, origin: 'added' },
   casterAppear: { sfx: ['appear'], throttle: 150, origin: 'arcade' },
-  eShot: { by: (e) => ({ bone: 'bone', orb: 'orb', fan: 'orb', ring: 'zapBig', fireball: 'fireball', flame: 'fireball', water: 'water', feather: 'feather', pillar: 'zapBig', beam: 'zapBig' })[e.kind], throttle: 70, origin: 'arcade' },
+  eShot: { by: (e) => ({ bone: 'bone', orb: 'orb', fan: 'orb', wisp: 'orb', ring: 'zapBig', fireball: 'fireball', flame: 'fireball', water: 'water', feather: 'feather', pillar: 'zapBig', beam: 'zapBig' })[e.kind], throttle: 70, origin: 'arcade' },
   splash: { sfx: ['splash'], throttle: 120, origin: 'added' },
   thud: { by: (e) => (e.soft ? 'thudSoft' : ['thud', 'thudRumble']), throttle: 80, origin: 'arcade' },
   jet: { sfx: ['jet'], throttle: 300, origin: 'added' },
@@ -131,7 +131,7 @@ export const AUDIO_EVENTS = {
 export const HIT_SFX = { lance: ['hit', 'hitBody', 'hitSq'], dagger: ['hitDagger', 'hitBody', 'hitDaggerSq'], axe: ['hitAxe', 'hitAxeBody', 'clinkSq'], torch: ['hitFireFm', 'hitFire', 'hitSq'] };
 export const BOSS_CUE = {
   chargeWind: 'cueCharge', slamWind: 'cueSlam', fanWind: 'cueSpell', ringWind: 'cueSpell', ballWind: 'cueSpell', waveWind: 'cueSpell',
-  diveWind: 'cueDive', featherWind: 'cueFlap', ripple: 'cueRipple', slashWind: 'cueBlade', sweepWind: 'cueSweep', summon: 'cueSummon', warpOut: 'cueWarp',
+  diveWind: 'cueDive', featherWind: 'cueFlap', ripple: 'cueRipple', slashWind: 'cueBlade', sweepWind: 'cueSweep', summon: 'cueSummon', lanternWind: 'cueSummon', warpOut: 'cueWarp',
 };
 // 曲の切り替え（出来事 → 曲）
 export function songFor(evt, stageIndex) {

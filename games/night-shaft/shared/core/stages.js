@@ -13,7 +13,7 @@ export const STAGES = [
     lights: [1.6, 6, 11, 16, 21, 23], covers: [0, 1], enemies: [0, 2], types: [0, 0, 1], doors: [1, 3], zones: ['dark', 'guard', 'cover'] },
   { id: 'security', name: '第3ビル 警備棟', sub: '遮蔽物と敵の配置', floors: 30, theme: 'security', seed: 3301,
     columns: [5, 10.5, 16, 21], shaftLen: [2, 6], escP: 0.3, autoP: 0.25, carAtTop: 0.5, extra: 6,
-    lights: [2.5, 7.75, 13.25, 18.5, 23], covers: [1, 2], enemies: [1, 2], types: [0, 1, 2, 2], doors: [2, 3], tune: { spawnMul: 1.2, fireCdMul: 1.2, windupAdd: 0.1, maxAdd: -1 }, zones: ['guard', 'dark', 'cover'] },
+    lights: [2.5, 7.75, 13.25, 18.5, 23], covers: [1, 2], enemies: [1, 2], types: [0, 1, 2, 2], doors: [2, 3], tune: { spawnMul: 1.2, fireCdMul: 1.2, windupAdd: 0.1, maxAdd: -1, hard: { spawnMul: 1.0, fireCdMul: 1.05, windupAdd: 0.03, maxAdd: 0 } }, zones: ['guard', 'dark', 'cover'] },
 ];
 
 const near = (a, b, d) => Math.abs(a - b) < d;

@@ -275,6 +275,6 @@ test('難しさの計測: 棟が進むほど・難易度が上がるほどミス
   const M = {}; for (const d of ['easy', 'normal', 'hard']) M[d] = [1, 2, 3].map((si) => avg(si, d));
   const msg = JSON.stringify(M);
   for (const d of ['easy', 'normal', 'hard']) { assert.ok(M[d][0] < M[d][1], `${d}: 第1 < 第2 ${msg}`); assert.ok(M[d][1] < M[d][2] + 0.01, `${d}: 第2 ≤ 第3 ${msg}`); }
-  for (let i = 0; i < 3; i++) { assert.ok(M.easy[i] <= M.normal[i], `やさしい ≤ ふつう ${msg}`); assert.ok(M.hard[i] >= M.normal[i] - 0.5, `むずかしい ≥ ふつう（自動操縦の揺れ 0.5 まで）${msg}`); }
+  for (let i = 0; i < 3; i++) { assert.ok(M.easy[i] <= M.normal[i], `やさしい ≤ ふつう ${msg}`); assert.ok(M.hard[i] > M.normal[i], `むずかしい > ふつう ${msg}`); }
   assert.ok(M.normal[2] >= 4 && M.normal[2] <= 14, `第3ビル（ふつう）は自動操縦で 4〜14 回のミス ${msg}`);
 });

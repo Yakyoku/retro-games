@@ -857,6 +857,7 @@ function updateEShots(g) {
       if (s.t > (s.warn || 0) + (s.on || 0.6)) s.dead = true;
       continue;
     } else {
+      if (s.home && s.t > 0.35) { const p = g.player, dx = p.x - s.x, dy = p.y + 0.8 - s.y, d = Math.hypot(dx, dy) || 1, k = Math.min(1, s.home * TICK); s.vx += (dx / d * s.spd - s.vx) * k; s.vy += (dy / d * s.spd - s.vy) * k; } // 追ってくる弾（鬼火）
       s.x += s.vx * TICK; s.y += s.vy * TICK;
       if (!s.ghost && isSolid(g, Math.floor(s.x), Math.floor(s.y))) { s.dead = true; if (s.kind === 'clod') emit(g, 'thud', { soft: true }); }
     }
@@ -931,8 +932,16 @@ const BOSS_AI = {
       b.face = sign(p.x - b.x) || b.face;
       b.vx = b.face * 1.2;
       b.cd -= TICK;
-      if (b.cd <= 0) { bset(b, b.n % 2 === 0 ? 'chargeWind' : 'slamWind'); b.vx = 0; b.n++; emit(g, 'bossWarn', { kind: b.st }); }
-    } else if (b.st === 'chargeWind') { b.vx = 0; if (b.t > warnT(g, b, 0.9)) { bset(b, 'charge'); emit(g, 'bossRoar'); } }
+      if (b.cd <= 0) { bset(b, b.phase >= 2 ? ['chargeWind', 'slamWind', 'lanternWind'][b.n % 3] : b.n % 2 === 0 ? 'chargeWind' : 'slamWind'); b.vx = 0; b.n++; emit(g, 'bossWarn', { kind: b.st }); }
+    } else if (b.st === 'lanternWind') { // 体力 2/3 以下で加わる 3 つ目: ランタンを掲げ、追ってくる鬼火を 3 つ放つ（ゆっくり曲がるので走って振り切れる）
+      b.vx = 0;
+      if (b.t > warnT(g, b, 0.9)) {
+        bset(b, 'lantern'); emit(g, 'eShot', { kind: 'wisp' });
+        const lx = b.x - b.face * 0.95, ly = b.y + 1.5, n = b.phase >= 3 ? 4 : 3;
+        for (let i = 0; i < n; i++) { const a = Math.PI / 2 + (i - (n - 1) / 2) * 0.7; g.eshots.push({ kind: 'wisp', x: lx, y: ly, px: lx, py: ly, vx: Math.cos(a) * 3, vy: Math.sin(a) * 3, spd: 3.1, home: 1.6, ghost: true, r: 0.28, t: 0, life: 4.2 + i * 0.3 }); }
+      }
+    } else if (b.st === 'lantern') { if (b.t > 0.6) { bset(b, 'recover'); } }
+    else if (b.st === 'chargeWind') { b.vx = 0; if (b.t > warnT(g, b, 0.9)) { bset(b, 'charge'); emit(g, 'bossRoar'); } }
     else if (b.st === 'charge') {
       b.vx = b.face * 10 * Math.min(1, b.t * 3);
       if (b.x < A.l + b.w / 2 + 0.05 || b.x > A.r - b.w / 2 - 0.05) { bset(b, 'stun'); b.vx = 0; emit(g, 'thud', {}); g.fx.push({ kind: 'shake', t: 0.4 }); }

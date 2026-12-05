@@ -788,7 +788,7 @@ export function poseBoss(g, b, time) {
       q.arm.rotation.z = slamW ? 2.4 * slamW : st === 'slam' || st === 'recover' ? -0.9 : charge ? -1.2 : -0.3;
       q.eyes.forEach((e) => (e.material = wind || charge ? MAT.eyeRed : MAT.eyeGlow));
       q.head.rotation.z = st === 'stun' ? Math.sin(time * 8) * 0.3 : wind * 0.3;
-      q.lantern.position.y = 0.5 + Math.sin(time * 3) * 0.05;
+      { const lup = b.st === 'lanternWind' ? Math.min(1, b.t / 0.9) : b.st === 'lantern' ? 1 : 0; q.lantern.position.y = 0.5 + lup * 1.9 + Math.sin(time * 3) * 0.05; q.lantern.scale.setScalar(1 + lup * 0.4); } // 3 つ目の攻撃: ランタンを掲げる
       break;
     }
     case 'witch': {

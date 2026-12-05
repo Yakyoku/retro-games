@@ -283,3 +283,18 @@ test('危険の予兆は効果音の声が埋まっていても必ず鳴る（�
     assert.ok(c.sv.some((v) => v.segs && v.name === warn), `${warn} が鳴っている`);
   }
 });
+
+test('曲の途中で速さを変えると、次の拍の頭で切り替わる（拍の途中では変わらない）', async () => {
+  const { WSGCore } = await import('../shared/audio/wsg-core.js');
+  const c = new WSGCore(48000); const got = []; c.emit = (m) => got.push(m);
+  c.handle({ type: 'walk', on: true }); c.handle({ type: 'music', name: 'stage-soil' });
+  const L = new Float32Array(128), R = new Float32Array(128);
+  for (let i = 0; i < 300; i++) c.render(L, R, 128);
+  while (c.seq.tick % PPQ === 0) c.render(L, R, 128); // 拍の途中にいる状態で変える
+  c.handle({ type: 'tempo', mul: 1.25 });
+  assert.equal(c.tempo, 1, '拍の途中ではまだ元の速さ');
+  for (let i = 0; i < 400 && c.tempo === 1; i++) c.render(L, R, 128);
+  assert.equal(c.tempo, 1.25);
+  const ap = got.find((m) => m.type === 'tempo-applied');
+  assert.ok(ap && ap.tick % PPQ === 0, JSON.stringify(ap));
+});

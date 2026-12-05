@@ -158,3 +158,23 @@ test('旧チップ音源の曲: 全トラックの長さとループ位置が小
     assert.equal(s.drums.loop.length * c.spb / 4, c.len, `${name} drums`);
   }
 });
+
+test('効果音の音量のつり合い（tools/sound-check.js の測定）: 音割れなし・大きさの順・ARC の声の幅', async () => {
+  const { measureSfx, LIMITS } = await import('../tools/sound-check.js');
+  const rows = measureSfx(), by = Object.fromEntries(rows.map((r) => [r.name, r]));
+  for (const r of rows) {
+    assert.equal(r.clip + r.nan, 0, `${r.name}: 音割れ・不正な値`);
+    assert.ok(r.loud >= LIMITS.loud[0] && r.loud <= LIMITS.loud[1], `${r.name}: 大きさ ${r.loud.toFixed(1)}dB`);
+    assert.ok(r.pkOut <= LIMITS.pkOut, `${r.name}: 最大値 ${r.pkOut.toFixed(2)}`);
+    assert.ok(Math.abs(r.dc) < 0.01 && r.end < 0.03, `${r.name}: 直流・終わりの切れ目`);
+    if (r.ui) assert.ok(r.loud <= LIMITS.uiBelow, `${r.name}: メニューの音が大きすぎる`);
+  }
+  const arc = rows.filter((r) => r.name.startsWith('arc'));
+  assert.equal(arc.length, 5);
+  for (const r of arc) { assert.ok(r.loud >= LIMITS.arcLoud[0] && r.loud <= LIMITS.arcLoud[1], `${r.name}: ${r.loud.toFixed(1)}dB`); assert.ok(r.bright <= LIMITS.arcBright, `${r.name}: 高い成分 ${r.bright.toFixed(3)}`); }
+  // 大きさの順: 自機の爆発・大きな爆発 ＞ ARC の声 ＞ ショット・被弾の合図
+  const quietArc = Math.min(...arc.map((r) => r.loud)), loudArc = Math.max(...arc.map((r) => r.loud));
+  for (const n of ['killCore', 'die', 'killBig']) assert.ok(by[n].loud > loudArc + 3, `${n} は ARC の声より 3dB 以上大きい`);
+  for (const n of ['shot', 'eshot', 'hit']) assert.ok(by[n].loud < quietArc - 2, `${n} は ARC の声より 2dB 以上小さい`);
+  assert.ok(by.shotDocked.loud > by.shot.loud, '合体中のショットは単機より太い');
+});

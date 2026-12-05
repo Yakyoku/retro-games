@@ -64,7 +64,8 @@ export class Input {
     this.pad = pad;
     if (!pad) return null;
     const b = (i) => !!(pad.buttons[i] && pad.buttons[i].pressed);
-    const [lx, ly] = deadzone(pad.axes[0] || 0, pad.axes[1] || 0);
+    let [lx, ly] = deadzone(pad.axes[0] || 0, pad.axes[1] || 0);
+    if (Math.abs(lx) < 0.1) lx = 0; if (Math.abs(ly) < 0.1) ly = 0;   // まっすぐ倒した時のわずかな横ずれで自機が流れないようにする
     const ry = Math.abs(pad.axes[3] || 0) > DEAD ? pad.axes[3] : 0;
     const st = {
       mx: lx + (b(15) ? 1 : 0) - (b(14) ? 1 : 0),

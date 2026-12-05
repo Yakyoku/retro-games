@@ -11,6 +11,7 @@ import { QUALITY, VR } from '../shared/config.js';
 import { UI } from '../shared/ui.js';
 import { bossTell, knightStretch } from '../shared/anim.js';
 import { THEMES3 } from './themes.js';
+import { LANDMARKS, groundY, landmarkBoard, LM_BOARD } from '../shared/landmarks.js';
 import { makeMaterials, MAT, buildKnight, poseKnight, buildEnemy, poseEnemy, buildBoss, poseBoss, buildWeapon, buildBone } from './models.js';
 
 const VW = 24, VH = 13.5;
@@ -106,6 +107,7 @@ export class Renderer3D {
     this.buildTerrain(g);
     this.buildBackdrop(g);
     this.buildDeco(g);
+    this.buildLandmarks(g);
     this.mergeStatic(this.stageGroup);
     this.applyClip(this.stageGroup); this.applyClip(this.knight); this.applyClip(this.parts.points);
     this.vrSection = null;
@@ -146,25 +148,64 @@ export class Renderer3D {
   }
   applyClip(obj) { obj.traverse((o) => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) m.clippingPlanes = this.clip; }); }
   disposeGroup(grp) { for (const c of [...grp.children]) { grp.remove(c); c.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); } }
+  // 地形の質感: 1 マス 32 ドットのドット絵（石積み／岩肌・上面の草）。拡大しても滲ませない
   stoneTexture(th, kind) {
-    const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
+    const N = 32, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d');
     const r = rng(th.seed + (kind === 'top' ? 3 : 1));
-    x.fillStyle = kind === 'top' ? th.top : th.rock[0]; x.fillRect(0, 0, 256, 256);
-    if (th.brick && kind !== 'top') {
-      x.strokeStyle = 'rgba(0,0,0,0.45)'; x.lineWidth = 6;
-      x.beginPath(); x.moveTo(0, 128); x.lineTo(256, 128); x.moveTo(128, 0); x.lineTo(128, 128); x.moveTo(40, 128); x.lineTo(40, 256); x.stroke();
+    const hex = (h) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16));
+    const mix = (a, b, t) => `rgb(${a.map((v, k) => Math.round(v + (b[k] - v) * t)).join(',')})`;
+    const A = hex(kind === 'top' ? th.top : th.rock[0]), B = hex(th.rock[1]), Wt = [255, 246, 226], K = [8, 6, 12];
+    const px = (X, Y, col) => { x.fillStyle = col; x.fillRect(((X % N) + N) % N, ((Y % N) + N) % N, 1, 1); };
+    x.fillStyle = mix(A, B, 0.1); x.fillRect(0, 0, N, N);
+    if (kind === 'top') {
+      // 上面: 土の上に草（明るい葉先・暗い根元の 2 段）と小石
+      for (let y = 0; y < N; y++) for (let X = 0; X < N; X++) if ((X + y) % 2 === 0 && r() < 0.35) px(X, y, mix(A, B, 0.35));
+      for (let k = 0; k < 46; k++) { const X = (r() * N) | 0, Y = (r() * N) | 0, h = 2 + ((r() * 3) | 0); for (let t = 0; t < h; t++) px(X, Y + t, t === 0 ? 'rgb(150,190,140)' : t === h - 1 ? 'rgb(24,44,30)' : 'rgb(70,110,70)'); }
+      for (let k = 0; k < 6; k++) { const X = (r() * N) | 0, Y = (r() * N) | 0; px(X, Y, mix(A, Wt, 0.45)); px(X + 1, Y, mix(A, B, 0.6)); }
+    } else if (th.brick) {
+      // 石積み: 段ごとに半分ずらした切石。左上に光、右下に影、目地は暗く、ところどころ欠けと苔
+      const rows = 4, bh = N / rows;
+      for (let row = 0; row < rows; row++) {
+        const off = row % 2 ? N / 4 : 0, y0 = row * bh;
+        for (let k = 0; k < 2; k++) {
+          const x0 = off + k * (N / 2), w = N / 2, tone = r();
+          for (let yy = 1; yy < bh; yy++) for (let xx = 1; xx < w; xx++) {
+            let t = 0.05 + tone * 0.25; if ((xx + yy) % 2 === 0 && r() < 0.25) t += 0.18;
+            px(x0 + xx, y0 + yy, mix(A, B, Math.min(1, t)));
+          }
+          for (let xx = 1; xx < w; xx++) { px(x0 + xx, y0 + 1, mix(A, Wt, 0.28)); px(x0 + xx, y0 + bh - 1, mix(A, B, 0.75)); }
+          for (let yy = 1; yy < bh; yy++) { px(x0 + 1, y0 + yy, mix(A, Wt, 0.18)); px(x0 + w - 1, y0 + yy, mix(A, B, 0.65)); }
+          for (let xx = 0; xx < w; xx++) px(x0 + xx, y0, mix(B, K, 0.45));
+          for (let yy = 0; yy < bh; yy++) px(x0, y0 + yy, mix(B, K, 0.45));
+          if (r() < 0.35) { const cx = x0 + 2 + ((r() * (w - 5)) | 0), cy = y0 + 2 + ((r() * (bh - 4)) | 0); px(cx, cy, mix(B, K, 0.5)); px(cx + 1, cy + 1, mix(B, K, 0.5)); px(cx + 2, cy + 1, mix(B, K, 0.3)); }
+          if (r() < 0.2) for (let t = 0; t < 4; t++) px(x0 + 1 + t + ((r() * 3) | 0), y0 + bh - 1 - (t % 2), 'rgb(60,96,62)');
+        }
+      }
+    } else {
+      // 岩肌: 不揃いな塊（丸い明るい面と暗い割れ目）を重ねる
+      for (let y = 0; y < N; y++) for (let X = 0; X < N; X++) px(X, y, mix(A, B, 0.25 + ((X * 7 + y * 13) % 5) * 0.03));
+      for (let k = 0; k < 9; k++) {
+        const cx = r() * N, cy = r() * N, rx = 4 + r() * 5, ry = 3 + r() * 4;
+        for (let y = -6; y <= 6; y++) for (let X = -9; X <= 9; X++) {
+          const d = (X / rx) ** 2 + (y / ry) ** 2; if (d > 1) continue;
+          const lit = (-X / rx - y / ry) * 0.5;
+          let t = 0.3 - lit * 0.35 + d * 0.15; if ((X + y) % 2 === 0) t += 0.06;
+          px(Math.round(cx + X), Math.round(cy + y), d > 0.8 ? mix(B, K, 0.35) : t < 0.12 ? mix(A, Wt, 0.2) : mix(A, B, Math.min(1, t)));
+        }
+      }
+      for (let k = 0; k < 3; k++) { let X = (r() * N) | 0, Y = (r() * N) | 0; for (let t = 0; t < 7; t++) { px(X, Y, mix(B, K, 0.55)); X += r() < 0.5 ? 1 : 0; Y += 1; } }
     }
-    for (let i = 0; i < 60; i++) { x.fillStyle = `rgba(${r() < 0.5 ? '0,0,0' : '255,255,255'},${0.04 + r() * 0.07})`; x.beginPath(); x.ellipse(r() * 256, r() * 256, 8 + r() * 30, 5 + r() * 16, r() * 3, 0, TAU); x.fill(); }
-    if (kind === 'top') for (let i = 0; i < 90; i++) { x.fillStyle = r() < 0.5 ? 'rgba(20,40,30,0.5)' : 'rgba(120,160,130,0.35)'; x.fillRect(r() * 256, r() * 256, 3, 10); }
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestMipmapLinearFilter; t.anisotropy = 4; return t;
+  }
+  // 岩肌（左半分）と上面（右半分）を 1 枚に並べた質感。地形の区画を 1 回の描画命令で描くため
+  stoneAtlas(th) {
+    const a = this.stoneTexture(th, 'side').image, b = this.stoneTexture(th, 'top').image, N = a.width;
+    const c = document.createElement('canvas'); c.width = N * 2; c.height = N; const x = c.getContext('2d'); x.drawImage(a, 0, 0); x.drawImage(b, N, 0);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestMipmapLinearFilter; t.anisotropy = 4; return t;
   }
   buildTerrain(g) {
     const def = g.def, th = this.th, W = def.W, H = def.H;
-    const rockMat = new THREE.MeshStandardMaterial({ map: this.stoneTexture(th, 'side'), roughness: 0.95, color: 0xffffff });
-    const topMat = new THREE.MeshStandardMaterial({ map: this.stoneTexture(th, 'top'), roughness: 1 });
-    const darkMat = new THREE.MeshStandardMaterial({ color: th.rock[1], roughness: 1 });
     // 箱の奥行き: 手前 +0.9 〜 奥 −1.7（キャラクターは z=0 の上を歩く）
-    const box = new THREE.BoxGeometry(1, 1, 2.6); box.translate(0.5, 0.5, -0.4);
     const solids = [], tops = [], plats = [], ladders = [];
     const skip = new Set();
     for (const d of def.deco) if (d.type === 'grave') for (let k = 0; k < (d.h || 1); k++) skip.add((d.y + k) * W + d.x);
@@ -184,8 +225,29 @@ export class Renderer3D {
       m.count = list.length; m.receiveShadow = true; m.castShadow = true; m.frustumCulled = false;
       this.stageGroup.add(m); return m;
     };
-    inst(box, [rockMat, rockMat, rockMat, darkMat, rockMat, darkMat], solids);
-    inst(box, [rockMat, rockMat, topMat, darkMat, rockMat, darkMat], tops);
+    // 固い地形は 24 列ずつの区画にまとめ、見える面（手前・空いた側の横・上・下）だけを作る。
+    // 区画ごとに画面の外なら描かない（背面や隣と接した面は最初から作らない）。質感は 1 枚にまとめ、下面は頂点の色で暗くする（区画 1 つ = 描画命令 1 回）
+    const solidAt = (x, y) => x < 0 || x >= W || y < 0 ? true : y >= H ? false : def.tiles[y * W + x] === TT.SOLID && !skip.has(y * W + x);
+    const Z0 = -1.7, Z1 = 0.9, CW = 24, terrMat = new THREE.MeshStandardMaterial({ map: this.stoneAtlas(th), vertexColors: true, roughness: 0.95 });
+    for (let c0 = 0; c0 < W; c0 += CW) {
+      const P = [], Nn = [], U = [], C = [];
+      const e = 0.5 / 64; // 半ドット内側から取り、隣の半分の色がにじまないように
+      const quad = (m, p, n, uv) => { const u0 = m === 1 ? 0.5 : 0, sh = m === 2 ? 0.42 : 1; for (const k of [0, 1, 2, 0, 2, 3]) { P.push(...p[k]); Nn.push(...n); U.push(u0 + e + uv[k][0] * (0.5 - 2 * e), e * 2 + uv[k][1] * (1 - 4 * e)); C.push(sh, sh, sh); } };
+      for (const list of [solids, tops]) for (const [x, y] of list) {
+        if (x < c0 || x >= c0 + CW) continue;
+        quad(0, [[x, y, Z1], [x + 1, y, Z1], [x + 1, y + 1, Z1], [x, y + 1, Z1]], [0, 0, 1], [[0, 0], [1, 0], [1, 1], [0, 1]]);
+        if (!solidAt(x, y + 1)) quad(1, [[x, y + 1, Z1], [x + 1, y + 1, Z1], [x + 1, y + 1, Z0], [x, y + 1, Z0]], [0, 1, 0], [[0, 0], [1, 0], [1, 1], [0, 1]]);
+        if (!solidAt(x, y - 1)) quad(2, [[x, y, Z0], [x + 1, y, Z0], [x + 1, y, Z1], [x, y, Z1]], [0, -1, 0], [[0, 0], [1, 0], [1, 1], [0, 1]]);
+        if (!solidAt(x - 1, y)) quad(0, [[x, y, Z0], [x, y, Z1], [x, y + 1, Z1], [x, y + 1, Z0]], [-1, 0, 0], [[0, 0], [1, 0], [1, 1], [0, 1]]);
+        if (!solidAt(x + 1, y)) quad(0, [[x + 1, y, Z1], [x + 1, y, Z0], [x + 1, y + 1, Z0], [x + 1, y + 1, Z1]], [1, 0, 0], [[0, 0], [1, 0], [1, 1], [0, 1]]);
+      }
+      if (!P.length) continue;
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(Nn, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); geo.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+      geo.computeBoundingSphere();
+      const mesh = new THREE.Mesh(geo, terrMat); mesh.castShadow = mesh.receiveShadow = true; mesh.userData.terrainChunk = true; mesh.userData.dynamic = true; /* 区画ごとに画面外を省くので、まとめ処理（mergeStatic）に入れない */
+      this.stageGroup.add(mesh);
+    }
     const plat = new THREE.BoxGeometry(1, 0.3, 1.8); plat.translate(0.5, 0.85, -0.3);
     inst(plat, new THREE.MeshStandardMaterial({ color: th.plat, roughness: 0.85 }), plats);
     // はしご（キャラクターの少し奥）
@@ -300,6 +362,30 @@ export class Renderer3D {
     };
     br(g, h * 0.45, h * 0.06, 3);
     return g;
+  }
+  // 区画の目印（2D と同じドット絵の板）を地形の奥に立てる。月明かりの縁・陰・素材は板に描いてあるので光を当てない
+  buildLandmarks(g) {
+    this.lm3 = [];
+    const list = LANDMARKS[g.def.id]; if (!list) return;
+    const { PX, BX, BY0, BY1 } = LM_BOARD;
+    for (const m of list) {
+      const b = landmarkBoard(g.def, m, this.time || 0); if (!b) continue;
+      const tex = new THREE.CanvasTexture(b.cv); tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false;
+      const w = BX * 2, h = BY1 - BY0, y = m.y != null ? m.y : groundY(g.def, m.x);
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.35, depthWrite: true }));
+      mesh.position.set(m.x, y + BY0 + h / 2, -4.2); mesh.userData.dynamic = true; mesh.renderOrder = -2;
+      this.stageGroup.add(mesh); this.lm3.push({ m, b, tex, mesh });
+    }
+    void PX;
+  }
+  // 目印の動く部分（風車・振り子・炎など）: 画面の近くの板だけ 1/15 秒ごとに描き直す
+  updateLandmarks(cx) {
+    if (!this.lm3 || !this.app.g) return;
+    for (const L of this.lm3) {
+      if (Math.abs(L.m.x - cx) > 30) continue;
+      landmarkBoard(this.app.g.def, L.m, this.time);
+      if (L.b.fresh) { L.b.fresh = false; L.tex.needsUpdate = true; }
+    }
   }
   buildDeco(g) {
     const def = g.def, r = rng(def.id * 17);
@@ -436,6 +522,7 @@ export class Renderer3D {
     const fx = this.r.xr.isPresenting && this.vrSection ? this.vrSection.x : cx, fy = this.r.xr.isPresenting && this.vrSection ? this.vrSection.y : cy;
     this.moon.position.set(fx - 8, fy + 14, 12); this.moon.target.position.set(fx, fy, 0);
     this.updateLights(fx, fy);
+    this.updateLandmarks(fx);
     const vrOn = this.r.xr.isPresenting && this.vrSection;
     const bx = vrOn ? this.vrSection.x : cx, by = vrOn ? this.vrSection.y : cy;
     if (this.sky) { this.sky.position.set(cx, cy, 0); if (this.moonMesh) this.moonMesh.position.set(bx + (vrOn ? 7 : 30), by + (vrOn ? 3 : 26), vrOn ? -40 : -110); if (this.moonMesh) this.moonMesh.scale.setScalar(vrOn ? 0.45 : 1); }

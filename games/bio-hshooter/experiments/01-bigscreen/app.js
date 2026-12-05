@@ -259,6 +259,8 @@ let hudCache = {};
 function hud(s) {
   const set = (id, v) => { if (hudCache[id] !== v) { hudCache[id] = v; $(id).textContent = v; } };
   set('score', fmt(s.score)); set('hi', fmt(Math.max(hi, s.score)));
+  const cn = s.chain >= 3 && s.tick - s.chainT <= 60 ? s.chain : 0; // 連鎖（3 以上・つながっている間だけ）。段が上がるたびに弾ませる
+  if (hudCache.chain !== cn) { const el = $('chain'); if (cn) { el.textContent = '×' + cn; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } el.classList.toggle('on', !!cn); el.classList.toggle('hot', cn >= 8); hudCache.chain = cn; }
   set('stname', `${s.loop > 1 ? 'LOOP ' + s.loop + ' · ' : ''}STAGE ${s.stageIndex + 1} ${s.stage.name}`);
   const lv = `${s.lives}|${s.player.speedLv}`;
   if (hudCache.lives !== lv) { hudCache.lives = lv; $('lives').innerHTML = '<i></i>'.repeat(Math.min(8, s.lives)) + `<span class="spd">SPEED ${'▸'.repeat(s.player.speedLv + 1)}</span>`; }

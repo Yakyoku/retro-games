@@ -209,11 +209,12 @@ function debugKey(code) {
 
 // ---------------------------------------------------------------- 板の描画
 const fmt = (n) => String(Math.floor(n)).padStart(8, '0');
+const chainN = (s) => (s && s.chain >= 3 && s.tick - s.chainT <= 60 ? s.chain : 0);
 function drawHUD(s, fps) {
   const errs = window.__errors || [];
   const pod = s ? s.pod : null;
   const hv = s && screen === 'play' ? hints.view() : null;
-  const key = s ? [s.score, s.lives, s.player.speedLv, Math.round(s.player.charge * 40), pod && pod.level, pod && pod.color, pod && pod.state, s.bits.length, errs.length, DEBUG ? Math.round(fps) : 0, hv ? hv.text + Math.round(hv.a * 10) : ''].join('|') : 'none' + errs.length;
+  const key = s ? [s.score, s.lives, s.player.speedLv, Math.round(s.player.charge * 40), pod && pod.level, pod && pod.color, pod && pod.state, s.bits.length, errs.length, DEBUG ? Math.round(fps) : 0, hv ? hv.text + Math.round(hv.a * 10) : '', chainN(s)].join('|') : 'none' + errs.length;
   hudP.draw(key, (g, W, H) => {
     if (!s) return;
     g.fillStyle = 'rgba(4,10,16,.72)'; g.beginPath(); g.roundRect(8, 8, W - 16, H - 16, 28); g.fill();
@@ -237,6 +238,7 @@ function drawHUD(s, fps) {
     if (pod) { g.fillStyle = pod.level ? ccol[pod.color] : '#cccccc'; g.fillText(`SEED ${pod.level ? cname[pod.color] + ' ' + ['Ⅰ', 'Ⅱ', 'Ⅲ'][pod.level - 1] : '—'} ${pod.state === 'front' ? '前' : pod.state === 'back' ? '後' : '離'}`, W - 60, 110); }
     else { g.fillStyle = '#7d8b99'; g.fillText('SEED なし', W - 60, 110); }
     g.fillStyle = '#7dffb0'; g.font = `600 40px ${MONO}`; if (s.bits.length) g.fillText(`SPORELET ×${s.bits.length}`, W - 60, 200);
+    { const cn = chainN(s); if (cn) { g.textAlign = 'center'; g.font = `800 48px ${MONO}`; g.fillStyle = cn >= 8 ? '#fff3b0' : '#ffd36b'; g.fillText(`CHAIN ×${cn}`, W / 2, 196); g.textAlign = 'right'; } } // 連鎖（3 以上・つながっている間だけ）
     if (DEBUG) { g.fillStyle = '#9f9'; g.fillText(`${Math.round(fps)} fps  e${s.enemies.length} b${s.ebullets.length}`, W - 60, 260); }
     g.textAlign = 'left';
     if (hv && !errs.length) { // 操作のヒント: 下段に明るい水色の札（約 1.0°）

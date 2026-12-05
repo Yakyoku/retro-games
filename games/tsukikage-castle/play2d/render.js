@@ -7,6 +7,7 @@ import { setView, surfaceBelow } from '../shared/core.js';
 import { knightPose, knightJoints, STRIDE, bossTell, knightStretch, BOSS_DROPS, BOSS_TELL } from '../shared/anim.js';
 import { UI } from '../shared/ui.js';
 import { setOutlinePx, setPixelEnemies } from './figures.js';
+import { bossBoard, pixelizeBoard, BOSS_PPU } from './pixelboss.js';
 import { hitFx } from '../shared/hitfx.js';
 import { skyExtras, lightning, backExtras, frontExtras, bossTint, farMotion } from './ambience.js';
 import { drawKnight, drawShot, drawBurn, drawEnemy, drawEShot, drawItem, drawBoss, fireBlob, PAL } from './art.js';
@@ -803,7 +804,11 @@ export class Renderer2D {
     const c = this.bossCv.getContext('2d'), r = this.rimCv.getContext('2d');
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, px, px);
     const f = b.face || -1;
-    c.setTransform(T * f, 0, 0, -T, px / 2, px - T * 1.2); drawBoss(c, b, time);
+    if (this.app.save.knightArt !== 'vector') { // ドット表示: 24 ドット／単位の板に描いてドット絵に置き直し、拡大して貼る
+      const P = BOSS_PPU, key = `${Math.floor(time * 30)}|${b.type}|${f}`; let B = this._pbB;
+      if (!B || this._pbK !== key) { B = this._pbB = bossBoard(S); this._pbK = key; B.c.setTransform(P * f, 0, 0, -P, B.n / 2, B.n - P * 1.2); drawBoss(B.c, b, time); pixelizeBoard(B.cv); } // 描き直しは 1 秒 30 回（読み戻しが重いので間引く）
+      c.imageSmoothingEnabled = false; c.drawImage(B.cv, 0, 0, B.n, B.n, 0, 0, px * B.n / (S * P), px * B.n / (S * P)); c.imageSmoothingEnabled = true;
+    } else { c.setTransform(T * f, 0, 0, -T, px / 2, px - T * 1.2); drawBoss(c, b, time); }
     r.setTransform(1, 0, 0, 1, 0, 0); r.clearRect(0, 0, px, px); r.globalCompositeOperation = 'source-over'; r.drawImage(this.bossCv, 0, 0);
     r.globalCompositeOperation = 'source-in'; const tl = bossTell(b, time); r.fillStyle = tl ? `rgba(${tl.col[0]},${tl.col[1]},${tl.col[2]},${0.6 + 0.4 * tl.pulse})` : 'rgba(170,205,255,0.9)'; r.fillRect(0, 0, px, px); // 予兆の間は縁の光も予兆の色
     const v = this.view, sx = v.ox + x * T - px / 2, sy = v.oy - y * T - (px - T * 1.2);

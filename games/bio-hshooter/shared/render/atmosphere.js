@@ -115,6 +115,8 @@ export class Atmosphere {
     if (st.id === 2) this.buildCathedral(x0, x1, tox);
     // --- 第 3 面「墓標の方舟」だけ: はるか奥に傾いて沈む僚艦の残骸（墓標のように並ぶ船体。窓の灯りはほとんど死に、甲板の塔に赤い標識灯が明滅）
     if (st.id === 3) this.buildArk(x0, x1, tox);
+    // --- 第 4 面「花芯」だけ: はるか奥で、心拍に合わせてゆっくり開いては閉じる巨大な花の影（自走 60）
+    if (st.id === 4) this.buildBloom(x0, x1, tox);
     // --- 蝕の死んだ惑星（黒い本体のふちだけ毒の光）
     {
       const Rp = this.vr ? 40 : 60, d = this.vr ? 650 : 1100;
@@ -249,6 +251,52 @@ export class Atmosphere {
     for (const m of [pim, aim]) { m.frustumCulled = false; m.renderOrder = -2.5; this.add(m, W.scroll); }
   }
 
+  buildBloom(x0, x1, tox) {
+    const W = this.w;
+    // 花弁 1 枚: 根元 (0,0) から +y へ長さ 1。幅 0.34·sin(πy)^0.75。格子で作り、横の位置 aX（−1〜1）と縦 aY を持たせる
+    const NY = 22, NX = 4, pos = [], ax = [], ay = [], idx = [];
+    for (let j = 0; j <= NY; j++) { const y = j / NY, w = 0.34 * Math.pow(Math.sin(Math.PI * Math.min(y, 0.999) ), 0.75) + 0.02 * (1 - y);
+      for (let i = 0; i <= NX; i++) { const u = i / NX * 2 - 1; pos.push(u * w, y, -0.12 * u * u * Math.sin(Math.PI * y)); ax.push(u); ay.push(y); } }
+    for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const a = j * (NX + 1) + i, b = a + NX + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+    const g = new THREE.InstancedBufferGeometry(); g.setIndex(idx);
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aX', new THREE.Float32BufferAttribute(ax, 1)); g.setAttribute('aY', new THREE.Float32BufferAttribute(ay, 1));
+    this.bloomBeat = { value: 0 };
+    const mat = new THREE.ShaderMaterial({ fog: false, toneMapped: false, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      uniforms: { uTime: U.time, uTox: { value: tox.clone() }, uBeat: this.bloomBeat },
+      vertexShader: `attribute float aX, aY; attribute vec4 aFl; attribute vec2 aPe; uniform float uTime, uBeat; varying float vX, vY, vD, vOpen;
+        // aFl = 花の中心 xyz・大きさ、aPe = 花弁の向き（角度）・花の位相
+        void main(){
+          float open = 0.5 + 0.5 * sin(uTime * 0.21 + aPe.y);                  // 約 30 秒で開いて閉じる
+          open = clamp(open + uBeat * 0.05, 0.0, 1.0);
+          float fold = mix(1.25, 0.12, open) + 0.25 * aY * aY * (1.0 - open);   // 閉じると手前へ巻き込む（先ほど強く）
+          vec3 p = position; p.y *= mix(0.9, 1.05, open);
+          float sway = 0.04 * sin(uTime * 0.7 + aPe.x * 3.0 + aY * 2.0);
+          vec3 q = vec3(p.x, p.y * cos(fold), p.y * sin(fold) + p.z);           // 根元を軸に手前へ倒す
+          float a = aPe.x + sway; vec3 r = vec3(q.x * cos(a) - q.y * sin(a), q.x * sin(a) + q.y * cos(a), q.z);
+          vec4 mv = modelViewMatrix * vec4(aFl.xyz + r * aFl.w, 1.0);
+          vX = aX; vY = aY; vD = -mv.z; vOpen = open; gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: `uniform vec3 uTox; uniform float uBeat; varying float vX, vY, vD, vOpen;
+        void main(){
+          float ax = abs(vX);
+          float edge = smoothstep(0.72, 1.0, ax) * smoothstep(1.0, 0.05, vY);   // ふちに毒の光（先端で消える）
+          float vein = exp(-vX * vX * 60.0) * (1.0 - vY) ;                     // 中央の筋
+          float side = pow(0.5 + 0.5 * sin(vX * 9.0 + vY * 14.0), 12.0) * 0.4;   // 細い葉脈
+          float depth = clamp(exp(-(vD - 90.0) / 70.0), 0.25, 1.0);
+          vec3 c = vec3(0.012, 0.004, 0.016) + uTox * (edge * 0.42 + (vein + side * vein) * (0.18 + 0.4 * uBeat) * (0.4 + 0.6 * vOpen));
+          float al = (0.82 - 0.25 * vY) * smoothstep(1.0, 0.9, ax);
+          gl_FragColor = vec4(c * depth, al); }`,
+    });
+    const nMax = this.q.petals, fl = [], pe = [];
+    let n = 0;
+    for (let x = x0 + 30; x < x1 && n + 9 <= nMax; x += rnd(38, 60)) {
+      const np = 7 + (Math.random() < 0.4 ? 2 : 0), R = rnd(20, 32), cy = FIELD_H / 2 + rnd(-8, 12), cz = rnd(-80, -125), ph = rnd(0, 6.28), rot = rnd(0, 6.28);
+      for (let k = 0; k < np; k++) { fl.push(x, cy, cz, R * rnd(0.85, 1.1)); pe.push(rot + k / np * Math.PI * 2 + rnd(-0.08, 0.08), ph + k * 0.05); n++; }
+    }
+    g.setAttribute('aFl', new THREE.InstancedBufferAttribute(new Float32Array(fl), 4)); g.setAttribute('aPe', new THREE.InstancedBufferAttribute(new Float32Array(pe), 2));
+    g.instanceCount = n;
+    const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.renderOrder = -2.6; this.add(mesh, W.scroll);
+  }
+
   buildArk(x0, x1, tox) {
     const W = this.w, hull = new THREE.Color(0x2c2620), lamp = new THREE.Color(0xffa850), rust = tox.clone().lerp(new THREE.Color(0xff6a20), 0.5);
     const mat = new THREE.ShaderMaterial({ fog: false, toneMapped: false,
@@ -313,6 +361,7 @@ export class Atmosphere {
     if (this.nextBolt <= 0) { this.flash = 1; this.flashT = 0; this.nextBolt = rnd(6, 14); }
     if (this.flash > 0) { this.flashT += dt; this.flash = Math.max(0, Math.exp(-this.flashT * 7) * (0.7 + 0.3 * Math.sin(this.flashT * 90))); }
     const beat = st.palette.quake ? heartbeat(t) : 0;
+    if (this.bloomBeat) this.bloomBeat.value = beat;
     // ボス戦は暗く沈み、赤黒く脈打つ
     this.dark += ((s.boss && !s.boss.dying ? 1 : 0) - this.dark) * (1 - Math.exp(-1.5 * dt));
     // 登場の見せ場: WARNING の間（ボスの無敵が解けるまで）は画面がさらに深く沈み、ボスは影の中から現れる

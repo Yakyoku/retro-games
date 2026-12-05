@@ -383,6 +383,18 @@ games/bio-hshooter/
   テスト tests/bands.test.js（stage1・boss の曲で全効果音の抜け ≥ 1.5 dB）。注意: また行の途中に // を差し込んで残りをコメントにした（node --check で発見）。一行の文の中の注釈は /* */ で書く
 - 2026-12-05 20:37 自走 56 回目（キャラクター 9 のまま）: models.js の ossuary・vesper に flinch = max(flinch·exp(−4.5dt), ctx.hit)。オッスアリー: 目の縦 ×(1−0.82·flinch)・横 ×(1+0.15·flinch)、body.rotation.z −0.12·flinch、body と core を x +0.18/+0.25。
   ヴェスパー: 目 vEyes の縦 ×(1−0.85·flinch)、頭は headZ（dampAngle の値）+0.22·flinch（damp の入力にひるみを混ぜない）。m.obj の rotation は world.js が撃破の傾きに使うので触らない。確認は scratchpad/fl.mjs（ギャラリーで __gallery.fx.hit=1）
+- 2026-12-05 20:45 自走 57 回目（キャラクター 9 のまま）: keelheart: ctx.hit が 0.6 を超えた瞬間に一度だけ（khHit）各輪の角速度 w を w×(−0.6)−1.5 に、kFlinch（減衰 5）で輪の大きさ ×(1−0.07·kFlinch)。
+  heart: flinch（減衰 4）で芯 ×(1−0.16·flinch)、花弁の広がり out ×(1−0.14·flinch·(1−gone))。確認は scratchpad/fl.mjs（IDS=keelheart,heart W=150）
+- 2026-12-05 20:54 自走 58 回目（画面の見やすさ 9 のまま）: キャラクター（表の一番上）の残りは測定道具の手直しと実機確認だけなので、ゲームに効く次の観点へ。
+  world.drawBullets で crowd = damp(→ clamp((敵弾数−25)/50, 0, 1))、残像の不透明度 0.35×(1−0.6·crowd)（丸い弾・針）、drawVrGlow の敵弾のにじみ 0.75×(1−0.65·crowd)（光線は除く）。
+  確認は scratchpad/xr58.mjs（IWER で敵弾 80 発を止めて並べ、drawBullets の後で crowd=0 に戻す版と撮り比べ）
+- 2026-12-05 21:04 自走 59 回目（操作感・手触り 9 のまま）: game-core の killEnemy に連鎖（s.chain / s.chainT、CHAIN_TICKS=45）。段 lv=min(chain−1,7) で得点 ×(1+0.1lv)（10 点単位）、爆発音のイベントに tr=lv（半音）、3 以上で { t:'chain' }、stats.maxChain。
+  音の移調は audio.sfx(id, tr) → post の tr → fm-core の playSfx(prog, slot, tr)（FM の keyOn と PCM の pitch に足す。fm-worklet・ScriptProcessor の両方）。
+  大画面は #score の横に #chain（金色、段が上がるたびに 0.28 秒弾む、8 以上は明るく）、VR は hudP の中央 y=196 に 800 48px。表示は chain≥3 かつ 60 tick 以内。テスト tests/chain.test.js
+- 2026-12-05 21:10 自走 60 回目（背景・世界観 9 のまま）: atmosphere.js に buildBloom（第 4 面のみ）。花弁 1 枚＝根元から +y へ長さ 1・幅 0.34·sin(πy)^0.75 の格子（aX・aY）を InstancedBufferGeometry で、
+  aFl（花の中心 xyz・大きさ R 20〜32）と aPe（花弁の角度・花の位相）。頂点シェーダーで open=0.5+0.5 sin(0.21t+位相)、fold=mix(1.25,0.12,open)＋先ほど巻き込む量で根元を軸に手前へ倒す。
+  色は黒（0.012,0.004,0.016）＋ふちと中央の筋だけ毒の色（筋は心拍 bloomBeat で強まる）、奥の減衰 exp(−(d−90)/70)。花は 40〜60u おき・z −80〜−125・7〜9 枚、quality.js の petals（大画面 112・他 56）。
+  最初の R 14〜24 は小さく、遠くの花が手のひら大にしか見えなかった
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

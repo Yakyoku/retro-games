@@ -1,6 +1,6 @@
 // 区画の目印（ステージごとに 3 つ）: 地形より奥に立つ大きな景色。区画が変わったことが絵でわかるように置く
 // 座標はワールドの u（y は上向き）。y を省くと、その列の地面の上に立てる
-import { tileAt } from '../shared/stages.js';
+import { tileAt } from './stages.js';
 
 const TAU = Math.PI * 2;
 
@@ -280,6 +280,22 @@ export function pixelize(img, theme, ox = 0) {
   return img;
 }
 
+// 目印 1 つ分のドット絵の作業板を（1/15 秒に 1 回だけ）描き直して返す。2D と 3D の両方が使う
+export const LM_BOARD = { PX, BX, BY0, BY1, BW, BH };
+export function landmarkBoard(def, m, time) {
+  const b = getBoard(def.id + ':' + m.kind); if (!b) return null;
+  const tick = Math.floor(time * 15);
+  if (b.tick !== tick) {
+    const theme = def.theme, c = b.c; b.tick = tick;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, BW, BH);
+    c.setTransform(PX, 0, 0, -PX, BX * PX, BY1 * PX);
+    c.save(); DRAW[m.kind](c, time, INK[theme] || '#1c1c2c', RIM[theme] || 'rgba(200,200,255,0.3)'); c.restore();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.putImageData(pixelize(c.getImageData(0, 0, BW, BH), theme, m.x * PX | 0), 0, 0);
+    b.fresh = true;
+  }
+  return b;
+}
 // backExtras から呼ぶ（地形より奥・視界の内側だけ）
 export function drawLandmarks(r, ctx, g) {
   const list = LANDMARKS[g.def.id]; if (!list) return;
@@ -289,14 +305,8 @@ export function drawLandmarks(r, ctx, g) {
     if (m.x + 10 < v.x0 || m.x - 10 > v.x1) continue;
     const y = m.y != null ? m.y : groundY(g.def, m.x);
     if (y + 14 < v.y0 || y - 1 > v.y1) continue;
-    const b = pix && getBoard(g.def.id + ':' + m.kind), tick = Math.floor(r.time * 15);
+    const b = pix && landmarkBoard(g.def, m, r.time);
     if (b) {
-      const c = b.c;
-      if (b.tick !== tick) { b.tick = tick; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, BW, BH);
-      c.setTransform(PX, 0, 0, -PX, BX * PX, BY1 * PX);
-      c.save(); DRAW[m.kind](c, r.time, ink, rim); c.restore();
-      c.setTransform(1, 0, 0, 1, 0, 0);
-      c.putImageData(pixelize(c.getImageData(0, 0, BW, BH), theme, m.x * PX | 0), 0, 0); }
       r.at(ctx, m.x, y); ctx.save(); ctx.scale(1 / PX, -1 / PX);
       const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
       ctx.drawImage(b.cv, -BX * PX, -BY1 * PX); ctx.imageSmoothingEnabled = sm; ctx.restore();

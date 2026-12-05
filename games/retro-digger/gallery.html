@@ -44,7 +44,7 @@
 <section>
   <h2>3D モデル（ドラッグで回転）</h2>
   <div class="row">
-    <div class="card"><canvas id="c-3d" width="1200" height="640" style="touch-action:none"></canvas><p>外部のモデルファイルは使わず、プリミティブから組み立てています。膨張では胴・頬・目・手足が連動します（下のつまみ）。</p>
+    <div class="card"><canvas id="c-3d" width="1200" height="640" style="touch-action:none"></canvas><p>外部のモデルファイルは使わず、プリミティブから組み立てています。膨張では胴・頬・目・手足が連動します（下のつまみ）。主人公は膨らみを上げるとポンプを押すしぐさになります。</p>
       <label>膨らみ <input type="range" id="amt" min="0" max="100" value="0"></label>　<label><input type="checkbox" id="charge"> ボイランの溜め</label>　<label><input type="checkbox" id="front"> 正面で止める</label></div>
   </div>
   <div class="pal" id="pal"></div>
@@ -62,7 +62,7 @@
 <script type="module">
   import { drawHero, drawChaser, drawFire, PAL } from './shared/sprites2d.js';
   import * as THREE from 'three';
-  import { makeChaser, makeFire, poseEnemy, makeNozzle } from './shared/models3d.js';
+  import { makeChaser, makeFire, poseEnemy, makeHero, poseHero } from './shared/models3d.js';
   const ctxOf = (id) => document.getElementById(id).getContext('2d');
   function bg(c) { const g = c.createLinearGradient(0, 0, 0, c.canvas.height); g.addColorStop(0, '#c98a3c'); g.addColorStop(1, '#6e3a1c'); c.fillStyle = g; c.fillRect(0, 0, c.canvas.width, c.canvas.height); c.fillStyle = '#1a0f0a'; c.fillRect(0, 150, c.canvas.width, 150); }
   function frame(now) {
@@ -86,13 +86,13 @@
   const cv = document.getElementById('c-3d');
   const r = new THREE.WebGLRenderer({ canvas: cv, antialias: true }); r.setPixelRatio(Math.min(2, devicePixelRatio)); r.outputColorSpace = THREE.SRGBColorSpace;
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x1a120c);
-  const cam = new THREE.PerspectiveCamera(35, cv.width / cv.height, 0.1, 50); cam.position.set(0, 1.4, 5.2); cam.lookAt(0, 0.6, 0);
+  const cam = new THREE.PerspectiveCamera(35, cv.width / cv.height, 0.1, 50); cam.position.set(0, 1.4, 5.8); cam.lookAt(0, 0.6, 0);
   scene.add(new THREE.HemisphereLight(0xfff1dc, 0x3a2414, 1.2)); const d = new THREE.DirectionalLight(0xffffff, 1.5); d.position.set(2, 4, 3); scene.add(d);
   const floor = new THREE.Mesh(new THREE.CircleGeometry(4, 48), new THREE.MeshStandardMaterial({ color: 0x5a3a20, roughness: 1 })); floor.rotation.x = -Math.PI / 2; scene.add(floor);
   const turn = new THREE.Group(); scene.add(turn);
   const ch = makeChaser(); ch.position.x = -1.1; turn.add(ch);
   const fi = makeFire(); fi.position.x = 1.1; turn.add(fi);
-  const nz = makeNozzle(); nz.scale.setScalar(4); nz.position.set(0, 1.9, 0); nz.rotation.y = Math.PI / 2; turn.add(nz);
+  const hero = makeHero(); hero.scale.setScalar(0.85); turn.add(hero); ch.position.x = -1.35; fi.position.x = 1.35;
   let rot = 0, drag = null;
   cv.addEventListener('pointerdown', (e) => { drag = e.clientX; cv.setPointerCapture(e.pointerId); });
   cv.addEventListener('pointermove', (e) => { if (drag != null) { rot += (e.clientX - drag) * 0.01; drag = e.clientX; } });
@@ -100,6 +100,7 @@
   function loop(now) {
     const t = now / 1000; if (document.getElementById('front').checked) rot = 0; else if (drag == null) rot += 0.004; turn.rotation.y = rot;
     const amt = document.getElementById('amt').value / 100;
+    poseHero(hero, amt ? 'pump' : 'wait', t);
     poseEnemy(ch, { state: amt ? 'inflated' : 'walk', anim: t, t: 0, id: 0 }, amt, false, t, [0, 0]);
     poseEnemy(fi, { state: document.getElementById('charge').checked ? 'charge' : amt ? 'inflated' : 'walk', anim: t, t: t % 1, id: 1 }, amt, false, t, [0, 0]);
     r.render(scene, cam); requestAnimationFrame(loop);

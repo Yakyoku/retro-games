@@ -14,7 +14,7 @@ class VoidbloomFM extends AudioWorkletProcessor {
       case 'init': sy.setPatches(m.patches); sy.setSamples(m.samples); this.songs = m.songs; this.sfx = m.sfx; break;
       case 'song': sy.playSong(m.id ? this.songs[m.id] : null, { fadeIn: m.fadeIn }); break;
       case 'fade': sy.fadeOut(m.sec || 1.5); break;
-      case 'sfx': sy.playSfx(this.sfx[m.id]); break;
+      case 'sfx': sy.playSfx(this.sfx[m.id], null, m.tr); break;
       case 'patch': sy.patches[m.index] = m.patch; break;
       case 'note': if (m.on) { sy.fm[m.ch].owner = 'test'; sy.programChannel(sy.fm[m.ch], sy.patches[m.patch]); sy.fm[m.ch].vol = 0.8; sy.fm[m.ch].panL = sy.fm[m.ch].panR = 1; sy.keyOn(m.ch, m.note); } else { sy.keyOff(m.ch); sy.fm[m.ch].owner = 'music'; } break;
       case 'vol': if (m.music != null) sy.musicVol = m.music; if (m.sfx != null) sy.sfxVol = m.sfx; break;

@@ -11,6 +11,11 @@ const PAL = {
   g: '#e0bb62', G: '#8a6a2a', r: '#ec4a30', R: '#9a2418', v: '#05070d', e: '#8cd8ff',
   l: '#5a3e28', L: '#2e2016', w: '#fff4c0',
   c: '#14205a', C: '#22389a', b: '#3456c8', B: '#5a7ae6',
+  // 鎧なし: 肌（暗→明）・赤い胴着・濃い脚衣・髪・靴・白目・口
+  S: '#8a5a3c', T: '#c08a64', U: '#f0c8a0', V: '#ffe4c4',
+  x: '#5a1418', y: '#8a2a2a', z: '#c63b3b', Z: '#e86a5a',
+  p: '#1e1824', q: '#2a2432', Q: '#3e3448', P: '#5a4c66',
+  h: '#3a2210', H: '#6a4426', n: '#4a2e1a', W: '#ffffff', M: '#6a1e1e',
 };
 const KEYS = ['.', ...Object.keys(PAL).filter((k) => k !== '.')]; // 0 番を透明に固定（数字のキーは先に並ぶため明示する）
 const IDX = Object.fromEntries(KEYS.map((k, i) => [k, i]));
@@ -172,4 +177,68 @@ export function drawPixelKnight(ctx, P, J, opt = {}) {
   if (opt.eye) { const [hx, hy] = P2B(J.neck); cx.fillStyle = opt.eye; cx.fillRect(Math.round(hx) + 4, Math.round(hy) - 4, 2, 1); }
   ctx.save(); ctx.imageSmoothingEnabled = false; ctx.scale(1 / PPU, -1 / PPU); ctx.drawImage(cv, -OX, -OY); ctx.restore();
 }
-export const PIXEL_KNIGHT = { PPU, PAL, STAMPS: { HEAD, TORSO, PAULDRON, PAULDRON_B, HAND, HAND_B, BOOT, BOOT_B } };
+// ---- 鎧なしの騎士（赤い胴着・素顔）。顔の部品は表情ごとに 1 ドットずつ置く
+const BARE_HEAD = stamp([
+  '...hhhhhh....',
+  '..hHHHHHHh...',
+  '.hHTTHHHHHh..',
+  '.hHHHTHHHHHh.',
+  'hHHHHHHHHHHHh',
+  'hHHHHUUUUUUhh',
+  'hHHHTUUUUUUU.',
+  'hHHTUUUUUUUUU',
+  '.hHTUUUUUUUUU',
+  '.hTTUUUUUUUUV',
+  '..TTUUUUUUUU.',
+  '..TTTUUUUUUT.',
+  '...TTTTTTTT..',
+  '.....TTTT....',
+], 6, 13);
+const BARE_HAIR_UP = stamp([ // 慌てたとき・速いとき、髪が逆立つ
+  '..h.h.h.h....',
+  '.hHhHhHhHh...',
+], 6, 1);
+// 顔の部品（頭の板の左上が 0,0。右が前）。[x, y, 色]
+const FACE = {
+  calm: [[8, 6, 'h'], [9, 6, 'h'], [10, 6, 'h'], [8, 7, 'W'], [9, 7, 'v'], [8, 8, 'W'], [9, 8, 'v'], [9, 10, 'M'], [10, 10, 'M']],
+  worried: [[8, 5, 'h'], [9, 5, 'h'], [10, 6, 'h'], [8, 7, 'W'], [9, 7, 'v'], [8, 8, 'W'], [9, 8, 'v'], [10, 10, 'M'], [3, 6, 'e'], [3, 7, 'e'], [2, 7, 'e']],
+  panic: [[8, 5, 'h'], [9, 5, 'h'], [10, 4, 'h'], [8, 7, 'W'], [9, 7, 'W'], [10, 7, 'W'], [8, 8, 'W'], [9, 8, 'v'], [10, 8, 'W'], [9, 10, 'M'], [10, 10, 'M'], [9, 11, 'M'], [10, 11, 'M'], [7, 9, 'z']],
+  hurt: [[8, 6, 'h'], [9, 7, 'h'], [8, 8, 'h'], [11, 6, 'h'], [10, 7, 'h'], [11, 8, 'h'], [9, 10, 'M'], [10, 11, 'M'], [11, 10, 'M']],
+  effort: [[8, 5, 'h'], [9, 6, 'h'], [10, 6, 'h'], [8, 7, 'W'], [9, 7, 'v'], [9, 10, 'W'], [10, 10, 'W'], [11, 10, 'W'], [9, 11, 'M'], [10, 11, 'M'], [11, 11, 'M']],
+  win: [[8, 7, 'h'], [9, 6, 'h'], [10, 7, 'h'], [9, 9, 'M'], [10, 10, 'M'], [11, 10, 'M'], [12, 9, 'M'], [10, 9, 'W'], [11, 9, 'W'], [7, 9, 'z']],
+};
+const BARE_BOOT = stamp(['.nnnn.', 'nnnnnn'], 2, 1);
+// 騎士（鎧なし）を描く。手足は鎧ありと同じ関節に沿って塗る
+export function drawPixelKnightBare(ctx, P, J, opt = {}) {
+  board();
+  const SKIN = ['S', 'T', 'U', 'V'], TUNIC = ['x', 'y', 'z', 'Z'], PANTS = ['p', 'q', 'Q', 'P'];
+  const knee = (L) => L[0], foot = (L) => L[1];
+  // 奥の脚・奥の腕
+  limb(J.hip, knee(J.legB), 2.2, 1.9, true, PANTS); limb(knee(J.legB), foot(J.legB), 1.9, 1.6, true, PANTS);
+  { const [fx, fy] = P2B(foot(J.legB)); drawStamp(BARE_BOOT, fx, fy); }
+  limb(J.sh, J.armB[0], 1.7, 1.5, true, TUNIC); limb(J.armB[0], J.armB[1], 1.5, 1.3, true, SKIN);
+  { const [hx, hy] = P2B(J.armB[1]); put(hx, hy, IDX.T); put(hx + 1, hy, IDX.T); put(hx, hy + 1, IDX.S); }
+  // 胴着（下ほど少し広い）と革の帯
+  limb(J.hip, J.neck, 3.6, 3.0, false, TUNIC);
+  { const [hx, hy] = P2B(J.hip), [nx, ny] = P2B(J.neck);
+    for (let i = -3; i <= 3; i++) { put(hx + i, hy - 1, IDX.l); put(hx + i, hy - 2, IDX.L); } put(hx + 2, hy - 1, IDX.g); put(hx + 2, hy - 2, IDX.G);
+    for (let k = 1; k <= 2; k++) { const t = k / 3, x = hx + (nx - hx) * t, y = hy + (ny - hy) * t; put(x + 1, y, IDX.x); put(x, y + 1, IDX.x); } } // しわ
+  // 前の脚
+  limb(J.hip, knee(J.legF), 2.3, 2.0, false, PANTS); limb(knee(J.legF), foot(J.legF), 2.0, 1.7, false, PANTS);
+  { const [fx, fy] = P2B(foot(J.legF)); drawStamp(BARE_BOOT, fx, fy); }
+  // 頭と顔
+  { const [hx, hy] = P2B(J.neck), x0 = Math.round(hx) - BARE_HEAD.ax, y0 = Math.round(hy) + 1 - BARE_HEAD.ay;
+    drawStamp(BARE_HEAD, hx, hy + 1);
+    const mood = FACE[P.mood] ? P.mood : 'calm';
+    if (mood === 'panic' || (opt.plume ?? 0) > 0.35) drawStamp(BARE_HAIR_UP, hx, hy + 1 - 14); // 頭の上の 2 段
+    for (const [x, y, c] of FACE[mood]) put(x0 + x, y0 + y, IDX[c]); }
+  // 前の腕（赤い袖と素手）
+  limb(J.sh, J.armF[0], 1.8, 1.6, false, TUNIC); limb(J.armF[0], J.armF[1], 1.6, 1.4, false, SKIN);
+  { const [hx, hy] = P2B(J.armF[1]); put(hx, hy, IDX.U); put(hx + 1, hy, IDX.U); put(hx, hy + 1, IDX.T); put(hx + 1, hy - 1, IDX.V); }
+  outline();
+  flush(opt.flash || 0);
+  ctx.save(); ctx.imageSmoothingEnabled = false; ctx.scale(1 / PPU, -1 / PPU); ctx.drawImage(cv, -OX, -OY); ctx.restore();
+}
+// 1 体が使う色（アーケード基板の 1 スプライト 24 色までに収める）
+const VARIANTS = { armor: ['k', '1', '2', '3', '4', '5', 'g', 'G', 'r', 'R', 'v', 'e', 'l', 'L', 'w', 'c', 'C', 'b', 'B'], bare: ['k', 'v', 'e', 'l', 'L', 'g', 'G', 'S', 'T', 'U', 'V', 'x', 'y', 'z', 'Z', 'p', 'q', 'Q', 'P', 'h', 'H', 'n', 'W', 'M'] };
+export const PIXEL_KNIGHT = { PPU, PAL, FACE, VARIANTS, STAMPS: { HEAD, TORSO, PAULDRON, PAULDRON_B, HAND, HAND_B, BOOT, BOOT_B, BARE_HEAD, BARE_HAIR_UP, BARE_BOOT } };

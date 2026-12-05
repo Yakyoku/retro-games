@@ -507,6 +507,18 @@ export class Bg2D {
   // 遠景をまとめて半分の解像度の別キャンバスに描き、1 回で拡大して重ねる（重ね描きの画素数が 1/4 になる）。
   // 遠景はもともと大気遠近でぼかしてあるので差は小さい。window.__owFarHalf=false で無効（比較用）
   farHalfOn() { return window.__owFarHalf !== false && this.bw * this.bh > 700000; }
+  // 地形が画面の上下を端から端まで覆う行（遠景を描いても見えない）を除いた、遠景を描く縦の範囲 [上, 下)（全解像度の画素）
+  // 地形は折れ線なので標本の最小・最大で足りる。揺れと縁のにじみの分だけ余白を取る
+  farRows(F) {
+    const g = this.g, bh = this.bh;
+    if (window.__owFarCover === false || !g || !g.floorAt || g.state === 'over') return [0, bh];
+    const cam = F.cam ?? g.camX; let lo = 1e9, hi = -1e9;
+    for (let x = Math.floor(cam * 2) / 2 - 1.5; x <= cam + VIEW_W + 1.5; x += 0.5) { const f = g.floorAt(x), c = g.ceilAt(x); if (f < lo) lo = f; if (c > hi) hi = c; }
+    const S = this.S, m = 6;
+    let t = hi < VIEW_H ? Math.floor((VIEW_H - hi) * S + F.shy) - m : 0, b = lo > 0 ? Math.ceil((VIEW_H - lo) * S + F.shy) + m : bh;
+    t = clamp(t & ~3, 0, bh); b = clamp((b + 3) & ~3, t, bh);
+    return [t, b];
+  }
   drawFar(cam, pal, now) {
     const C = this.stageCache, F = C.F, g = this.g;
     if (this.farHalfOn()) {
@@ -514,14 +526,17 @@ export class Bg2D {
       const w = Math.ceil(bw * k), h = Math.ceil(bh * k);
       let fb = this._farBuf; if (!fb || fb.width !== w || fb.height !== h) { fb = this._farBuf = document.createElement('canvas'); fb.width = w; fb.height = h; this._farCtx = fb.getContext('2d'); }
       const fc = this._farCtx; fc.setTransform(1, 0, 0, 1, 0, 0); fc.globalAlpha = 1; fc.globalCompositeOperation = 'source-over'; if (!this._skyInFar) fc.clearRect(0, 0, w, h);
+      const [r0, r1] = this.farRows(F), part = r0 > 0 || r1 < bh;
+      if (part) { fc.save(); fc.beginPath(); fc.rect(0, r0 * k, w, (r1 - r0) * k); fc.clip(); }
       this.ctx = fc; this.S = S * k; this.bw = w; this.bh = h; F.shx = shx * k; F.shy = shy * k;
       try { this.bgList(C.layers, cam, F); if (C.portal && F.clip) this.bgPortalRim(cam, now); this.bgLate(cam);
         // 粒状感は空・遠景（なめらかな階調で縞が出やすい所）だけに、半分の解像度のうちに掛ける。全画面に掛けるより画素数が 1/4
         if (!F.lite) { const com = this.bgCommon; if (!C.grainPat) C.grainPat = fc.createPattern(com.grain, 'repeat'); const ox = ((now * 977) | 0) % 128, oy = ((now * 613) | 0) % 128;
           fc.setTransform(1, 0, 0, 1, -ox, -oy); fc.globalAlpha = 0.06; fc.fillStyle = C.grainPat; fc.fillRect(ox, oy, w + 1, h + 1); fc.globalAlpha = 1; fc.setTransform(1, 0, 0, 1, 0, 0); this._grainInFar = true; } else this._grainInFar = false; }
-      finally { this.ctx = main; this.S = S; this.bw = bw; this.bh = bh; F.shx = shx; F.shy = shy; }
+      finally { this.ctx = main; this.S = S; this.bw = bw; this.bh = bh; F.shx = shx; F.shy = shy; if (part) fc.restore(); }
       main.setTransform(1, 0, 0, 1, 0, 0); main.globalAlpha = 1; main.globalCompositeOperation = 'source-over';
-      main.imageSmoothingEnabled = true; main.imageSmoothingQuality = 'low'; main.drawImage(fb, 0, 0, bw, bh);
+      main.imageSmoothingEnabled = true; main.imageSmoothingQuality = 'low';
+      if (part) { if (r1 > r0) main.drawImage(fb, 0, r0 * k, w, (r1 - r0) * k, 0, r0, bw, r1 - r0); } else main.drawImage(fb, 0, 0, bw, bh);   // 地形に隠れる行は拡大しない
     } else { this._grainInFar = false; this.bgList(C.layers, cam, F); if (C.portal && F.clip) this.bgPortalRim(cam, now); this.bgLate(cam); }
     const ctx = this.ctx;
     ctx.setTransform(1, 0, 0, 1, 0, 0);

@@ -187,6 +187,13 @@ export function createVrUI(scene, stage, app) {
       pointer(click); drawHud(); drawMenu();
     },
     invalidate() { hudKey = menuKey = ''; },
+    // 自動検証用: メニューの i 番目の項目（-1 なら HUD のメニューボタン）の中心の、空間の中での位置。レーザーをそこへ向けて操作を確かめる
+    itemPoint(i) {
+      const P = i < 0 ? hud : menu, r = i < 0 ? menuBtn : rects.find((q) => q.i === i); if (!r) return null;
+      const g = P.mesh.geometry.parameters, v = new THREE.Vector3(((r.x + r.w * 0.3) / P.cv.width - 0.5) * g.width, (0.5 - (r.y + r.h / 2) / P.cv.height) * g.height, 0);
+      P.mesh.updateMatrixWorld(true); return P.mesh.localToWorld(v).toArray();
+    },
+    get hover() { return { idx: hoverIdx, hud: hoverHud }; },
     // 自動検証用: VR に入らずに HUD とメニューの板を描いて返す
     snapshot() { hudKey = menuKey = ''; drawHud(); drawMenu(); return { hud: hud.cv.toDataURL('image/png'), menu: menu.mesh.visible ? menu.cv.toDataURL('image/png') : null }; },
   };

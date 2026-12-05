@@ -139,20 +139,22 @@ export class GameApp {
   }
   openKeys(from) {
     const names = { left: '左', right: '右', up: '上（はしご）', down: '下（しゃがむ・はしご）', jump: 'ジャンプ', attack: '攻撃', pause: 'ポーズ' };
-    const items = ACTIONS.map((a) => ({ label: () => `${names[a]}: ${this.input.keys[a].map(keyLabel).join(' / ')}`, act: () => {
+    const items = [{ art: 'keymap', h: 190, info: true, label: '' }]; // 今の割り当ての図（ui.js keymapArt。選んでいる動作を明るく）
+    items.push(...ACTIONS.map((a) => ({ act0: a, label: () => `${names[a]}: ${this.input.keys[a].map(keyLabel).join(' / ')}`, act: () => {
       this.say(`${names[a]} に割り当てるキーを押してください`, 5);
       this.input.captureNext((k) => { this.input.keys[a] = [k.code, ...this.input.keys[a].filter((c) => c !== k.code)].slice(0, 2); this.persist(); this.say(`${names[a]}: ${keyLabel(k.code)}`); });
-    } }));
+    } })));
     items.push({ label: '初期設定に戻す', act: () => { this.input.keys = structuredClone(DEFAULT_KEYS); this.persist(); } });
     items.push({ label: '戻る', act: () => this.openSettings(from) });
     this.setMenu('keys', 'キーボードの割り当て', items);
   }
   openPadMap(from) {
     const names = { jump: 'ジャンプ（決定）', attack: '攻撃', pause: 'ポーズ', back: '戻る（メニュー）' };
-    const items = Object.keys(names).map((a) => ({ label: () => `${names[a]}: ${padLabel(padStyle(this.input.padId), this.input.pad[a])}`, act: () => {
+    const items = [{ art: 'padmap', h: 220, info: true, label: '' }]; // 今の割り当てをコントローラーの絵に色で示す（ui.js padmapArt）
+    items.push(...Object.keys(names).map((a) => ({ act0: a, label: () => `${names[a]}: ${padLabel(padStyle(this.input.padId), this.input.pad[a])}`, act: () => {
       this.say(`${names[a]} に割り当てるボタンを押してください`, 5);
       this.input.waitPadButton((i) => { this.input._padWait = false; this.input.pad[a] = i; this.persist(); this.say(`${names[a]}: ${padLabel(padStyle(this.input.padId), i)}`); this.ignoreOk = 0.3; });
-    } }));
+    } })));
     items.push({ info: true, label: '十字キーと左スティックは移動に固定。ホームボタンなどシステム用のボタンは使いません' });
     items.push({ label: '初期設定に戻す', act: () => { this.input.pad = { ...DEFAULT_PAD }; this.persist(); } });
     items.push({ label: '戻る', act: () => this.openSettings(from) });

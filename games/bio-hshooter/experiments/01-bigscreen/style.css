@@ -145,4 +145,4 @@ body.wide:not(.touching) #lives .spd { flex-basis: 100%; margin-left: 0; font-si
 body.wide:not(.touching) #equip { max-width: calc(var(--band) - var(--u) * 4); min-width: 0; font-size: .86em; line-height: 1.7; }
 body.wide:not(.touching) #equip .sep { display: block; height: 0; overflow: hidden; }
 /* 自走 88: 小さいスマホ（盤面の高さ 320px 前後）で HUD の文字が 6〜8px になっていた → 下限 11px（.lbl などの .7em は約 7.7px→ 下限 9px） */
-@media (pointer: coarse) { #hud { font-size: max(calc(var(--u) * 2.6), 11px); } #hud .lbl { font-size: max(.7em, 9px); } }
+@media (pointer: coarse) { #hud { font-size: max(calc(var(--u) * 2.6), 11px); } #hud .lbl { font-size: max(.7em, 9px); } #lives .spd, #equip, #stname { font-size: max(.8em, 10px); } } /* 自走 89: SPEED・装備・面の名前も */

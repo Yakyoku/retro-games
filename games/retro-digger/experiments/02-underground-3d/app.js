@@ -312,10 +312,10 @@ function onEvents() {
   const d = new THREE.Vector3(); camera.getWorldDirection(d); const hy = Math.atan2(d.x, d.z);
   for (const e of g.events) {
     const name = EVENT_SFX[e.type];
-    let pan = 0, gain = 1;
+    let pan = 0, gain = 1, back = 0;
     const src = e.enemy || e.rock;
-    if (src) { const a = Math.atan2(src.x - head.x, src.z - head.z) - hy; pan = Math.max(-1, Math.min(1, -Math.sin(a))) * 0.8; gain = Math.max(0.35, 1 - Math.hypot(src.x - head.x, src.z - head.z) / 25); }
-    if (name) audio.play(name, { pan, gain, stage: e.stage || (e.count | 0) });
+    if (src) { const a = Math.atan2(src.x - head.x, src.z - head.z) - hy; pan = Math.max(-1, Math.min(1, -Math.sin(a))) * 0.8; back = Math.max(0, -Math.cos(a)); gain = Math.max(0.35, 1 - Math.hypot(src.x - head.x, src.z - head.z) / 25); }
+    if (name) audio.play(name, { pan, back, gain, stage: e.stage || (e.count | 0) });
     if (e.type === 'digging') audio.play('dig', { gain: 0.6 });
     const hp = inXR() && HAPTIC[e.type];
     if (hp) { const hs = hp[0] === 'dom' ? [domHand()] : hp[0] === 'off' ? [offHand()] : [domHand(), offHand()]; for (const h of hs) pulse(h, hp[1], hp[2]); }
@@ -516,7 +516,7 @@ renderer.setAnimationLoop((now, frame) => {
       stepT -= dt;
       if (g.phase === 'play' && !(g.player.moved > 0.001) && !g.tut && stepT <= 0) {
         const P = g.player; const w = g.enemies.filter((e) => e.alive && e.state === 'walk' && Math.hypot(e.x - P.x, e.z - P.z) < 14);
-        if (w.length) { const n = w.reduce((a, b) => (Math.hypot(a.x - P.x, a.z - P.z) < Math.hypot(b.x - P.x, b.z - P.z) ? a : b)); const d = new THREE.Vector3(); camera.getWorldDirection(d); const a = Math.atan2(n.x - P.x, n.z - P.z) - Math.atan2(d.x, d.z); audio.play('enemy-step', { pan: Math.max(-1, Math.min(1, -Math.sin(a))) * 0.7, gain: Math.max(0.3, 1 - Math.hypot(n.x - P.x, n.z - P.z) / 14) }); }
+        if (w.length) { const n = w.reduce((a, b) => (Math.hypot(a.x - P.x, a.z - P.z) < Math.hypot(b.x - P.x, b.z - P.z) ? a : b)); const d = new THREE.Vector3(); camera.getWorldDirection(d); const a = Math.atan2(n.x - P.x, n.z - P.z) - Math.atan2(d.x, d.z); audio.play('enemy-step', { pan: Math.max(-1, Math.min(1, -Math.sin(a))) * 0.7, back: Math.max(0, -Math.cos(a)), gain: Math.max(0.3, 1 - Math.hypot(n.x - P.x, n.z - P.z) / 14) }); }
         stepT = 0.32;
       }
       if (g.phase === 'clear' && g.phaseT >= RULES.clearDuration) afterClear(); // 着地・得点・CLEAR の表示を見せてから

@@ -130,7 +130,9 @@ export class WSGCore {
       for (const v of this.sv) if (!v.segs && (!pick || v.vol < pick.vol)) pick = v;
       if (!pick) for (const v of this.sv) if (v.prio <= prio && (!pick || v.prio < pick.prio || (v.prio === pick.prio && v.start < pick.start))) pick = v;
       if (!pick) continue;
-      Object.assign(pick, { segs: layer.segs, si: 0, delay: Math.round((layer.at || 0) * this.sr), name, prio, start: this.frame, gain, tgt: 0 });
+      Object.assign(pick, { segs: layer.segs, si: 0, delay: Math.round((layer.at || 0) * this.sr), name, prio, start: this.frame, gain, tgt: 0,
+        // 後ろの音はこもらせる（高い成分を削る）: 前後の聞き分けの手がかり。back 0 = 正面〜真横、1 = 真後ろ
+        lpk: 1 - 0.82 * Math.max(0, Math.min(1, +opts.back || 0)), lpz: 0 });
       balance(pick, (opts.pan || 0) + (layer.pan || 0));
       this.startSeg(pick);
     }
@@ -270,7 +272,8 @@ export class WSGCore {
         const w = W[v.w] || W[0], h = v.inc * 0.5;
         const x = ((w[(v.ph | 0) & 31] + w[((v.ph + h) | 0) & 31]) * 0.5 - 7.5) / 7.5 * (v.vol / 15);
         v.ph = (v.ph + v.inc) % STEPS;
-        sl += x * v.gl; sr += x * v.gr;
+        let y = x; if (v.lpk < 1) { v.lpz += (x - v.lpz) * v.lpk; y = v.lpz; }
+        sl += y * v.gl; sr += y * v.gr;
       }
       this.gm += (tm - this.gm) * kg; this.gs += (ts - this.gs) * kg; this.ga += (ta - this.ga) * kg;
       let l = (ml * MUSIC_LEVEL) * this.gm + (sl * SFX_LEVEL) * this.gs;

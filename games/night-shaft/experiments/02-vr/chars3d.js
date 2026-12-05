@@ -93,7 +93,7 @@ export class Person3D {
     const jaw = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 10), M.skin); jaw.scale.set(1.0, 0.75, 0.85); jaw.position.set(0.035, -0.07, 0); this.head.add(jaw);
     const nose = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.05, 8), M.skin); nose.rotation.z = -Math.PI / 2; nose.position.set(0.12, -0.015, 0); this.head.add(nose);
     for (const z of [-1, 1]) { const ear = new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 8), M.skin); ear.scale.set(0.7, 1, 0.45); ear.position.set(-0.025, 0, z * 0.105); this.head.add(ear); }
-    const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.008, 0.045), M.eye); mouth.position.set(0.105, -0.07, 0); this.head.add(mouth);
+    const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.008, 0.045), M.eye); mouth.position.set(0.121, -0.072, 0); this.head.add(mouth); this.mouth = mouth; // あごの球より前に出す（正面から見える）
     this.eyes = [];
     if (!guard) {
       const hair = new THREE.Mesh(new THREE.SphereGeometry(SKEL.headR * 1.08, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), M.hair); hair.scale.set(1.0, 1.05, 0.95); hair.position.set(-0.012, 0.012, 0); hair.rotation.z = 0.3; this.head.add(hair);
@@ -196,7 +196,14 @@ export class Person3D {
     vA.set(P.shoulder[0], P.shoulder[1], 0); vB.set(P.neck[0], P.neck[1], 0); this.placeLimb(this.neck, vA, vB);
     this.head.position.set(P.head[0], P.head[1], 0);
     this.head.rotation.set(0, 0, -(P.lean + P.headTilt) * 0.55);
-    for (const e of this.eyes) e.scale.y = A.blink ? 0.12 : e === this.eyes[0] || e === this.eyes[2] ? 0.75 : 1;
+    // 表情: 驚き＝口を丸く開け目を見開く／やられ＝口をゆがめ目をつぶる（2D と同じ 3 種）
+    const ex = s.expr || 'normal';
+    if (this.mouth) {
+      if (ex === 'surprise') { this.mouth.scale.set(1, 3.6, 0.55); this.mouth.rotation.x = 0; }
+      else if (ex === 'hurt') { this.mouth.scale.set(1, 1.8, 1.25); this.mouth.rotation.x = 0.35; }
+      else { this.mouth.scale.set(1, 1, 1); this.mouth.rotation.x = 0; }
+    }
+    for (const e of this.eyes) { const base = e === this.eyes[0] || e === this.eyes[2] ? 0.75 : 1; e.scale.y = ex === 'hurt' || A.blink ? 0.12 : ex === 'surprise' ? base * 1.3 : base; }
     if (this.scarfRing) {
       this.scarfRing.position.set(P.neck[0], P.neck[1] - 0.04, 0);
       let px = P.neck[0] - 0.07, py = P.neck[1] - 0.05;

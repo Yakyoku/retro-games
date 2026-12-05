@@ -328,6 +328,8 @@ class App {
     if (kb.edge.debug) $('#debug').hidden = !$('#debug').hidden;
     const g = this.game;
     if (g && this.screen === 'play') {
+      /* スマホを縦に持つと「横向きに」の幕が出る。その間に進まないよう一時停止する */
+      if (!this.vr && !this.paused && !this.warmFrames && (this.rotMQ ||= matchMedia('(orientation:portrait) and (pointer:coarse) and (max-width:700px)')).matches) this.pause('横向きにしてから「再開」を押してください');
       const trackingLost = this.vr && (!xi?.head || xi.head.emulated);
       if (!this.paused && !trackingLost && !this.warmFrames) {
         this.acc = Math.min(this.acc + dt, 0.25);

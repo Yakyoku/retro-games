@@ -125,6 +125,7 @@
   #coach i { grid-row:1 / 3; font-style:normal; font-weight:900; font-size:15px; color:#14203a; background:#ffd45a; border-radius:999px; padding:4px 10px; white-space:nowrap; }
   #coach b { font-size:clamp(16px,2vw,22px); font-weight:900; color:#fff; } #coach span { font-size:clamp(13px,1.4vw,16px); font-weight:700; color:#cfe0ff; }
   #coach.pop { animation:coachpop .45s ease; } @keyframes coachpop { from { transform:translateX(-50%) scale(.86); opacity:.2; } to { transform:translateX(-50%) scale(1); opacity:1; } }
+  @media (min-height:600px) and (pointer:coarse) { #coach { bottom:auto; top:calc(96px + var(--sat, 0px)); } }
   #coach.done { border-color:#7be08a; } #coach.done i { background:#7be08a; }
   @media (max-height:500px) { #coach { bottom:calc(40px + var(--sab, 0px)); padding:5px 14px 5px 8px; border-radius:12px; } #coach b { font-size:15px; } #coach span { font-size:12px; } #coach i { font-size:12px; padding:3px 8px; } }
   #stage-load { position:fixed; inset:0; z-index:60; display:none; place-items:center; align-content:center; gap:14px; background:rgba(6,10,22,.9); text-align:center; }

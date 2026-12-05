@@ -429,6 +429,7 @@ export class Renderer3D {
       u.face.smile.rotation.z = mood === 'hurt' ? 0 : Math.PI; // ミスはへの字
       for (const c of u.face.cheeks) c.visible = mood !== 'hurt';
       if (mood === 'happy') body.position.y += Math.abs(Math.sin(t * 12)) * 0.08; // うれしくて跳ねる
+      body.rotation.y = mood === 'hurt' ? t * 9 : 0; // ミスでくるくる回る
     }
   }
 

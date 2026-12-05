@@ -307,9 +307,12 @@ class App {
   recordGoals(g) {
     const r = this.goalsFor(g), n = r.got.filter(Boolean).length, st = (this.progress.stars = this.progress.stars || {}), prev = st[g.def.id] || { stars: 0, time: null };
     const isNew = n > prev.stars, faster = prev.time == null || g.time < prev.time;
-    /* やりこみバッジ: 無傷（落下も命中もなし）・はやわざ（目標タイムの半分以内）。一度とれば残る */
-    const pb = prev.badges || {}, half = Math.round(r.par / 2), now = { nohit: g.falls === 0 && g.hits === 0, fast: g.time <= half }, badges = { nohit: !!pb.nohit || now.nohit, fast: !!pb.fast || now.fast };
-    r.badge = { half, now, had: { nohit: !!pb.nohit, fast: !!pb.fast } }; const lvBefore = this.bandLevel();
+    /* やりこみバッジ: 無傷（落下なし・命中は棟ごとの許容まで）・はやわざ（目標タイムの半分以内）。一度とれば残る。
+       命中の許容: 1 棟目 0 回・2 棟目 1 回・3 棟目 2 回・4 棟目 3 回。計測（tools/dodge-sim.mjs の「予告を見て動く操作」16 回ずつ）で、命中 0 回は
+       3 棟目 0〜2 回・4 棟目 0 回しか出ず、虹のハチマキ（バッジ 8 個）に事実上届かなかったため、後半の棟ほどゆるめた（同じ計測で 3〜5 回に 1 回届く見込み） */
+    const allow = Math.max(0, BUILDINGS.findIndex((b) => b.id === g.def.id));
+    const pb = prev.badges || {}, half = Math.round(r.par / 2), now = { nohit: g.falls === 0 && g.hits <= allow, fast: g.time <= half }, badges = { nohit: !!pb.nohit || now.nohit, fast: !!pb.fast || now.fast };
+    r.badge = { half, allow, now, had: { nohit: !!pb.nohit, fast: !!pb.fast } }; const lvBefore = this.bandLevel();
     st[g.def.id] = { stars: Math.max(prev.stars, n), time: faster ? Math.round(g.time) : prev.time, splits: faster ? { ...(this.splits || {}) } : prev.splits, badges };
     r.bandUp = this.bandLevel() > lvBefore ? this.bandLevel() : 0; r.badgeCount = this.badgeCount(); this.world.setBand(this.bandLevel());
     return { ...r, n, isNew, faster, prevTime: prev.time, prevSplits: prev.splits || null, splits: { ...(this.splits || {}) } };
@@ -321,7 +324,7 @@ class App {
     if (!practice && this.lastGoals) { const G = this.lastGoals, names = ['屋上まで登りきる', '一度も落ちない', `目標タイム ${fmtTime(G.par)} 以内`];
       $('#res-stats').innerHTML += `<li class="goals">${names.map((nm, i) => `<span class="${G.got[i] ? 'ok' : 'ng'}">${G.got[i] ? '★' : '☆'} ${nm}</span>`).join('')}</li><li>${G.isNew ? '<b>星の記録を更新！</b> ' : ''}${G.prevTime != null ? `前回までの最速 ${fmtTime(G.prevTime)}${G.faster ? ' → <b>最速更新！</b>' : ''}` : 'はじめてのクリア！'}</li>`; }
     if (!practice && this.lastGoals?.badge) { const B = this.lastGoals.badge, row = (k, nm, hint) => `<span class="bdg${B.now[k] ? ' got' : B.had[k] ? ' had' : ''}">${B.now[k] || B.had[k] ? '◆' : '◇'} ${nm}${B.now[k] ? (B.had[k] ? '' : ' <b>NEW!</b>') : B.had[k] ? '（獲得ずみ）' : `<i>${hint}</i>`}</span>`;
-      $('#res-stats').innerHTML += `<li class="goals bdgs">${row('nohit', '無傷バッジ', `あと 落下 ${g.falls}・命中 ${g.hits} 回をゼロに`)}${row('fast', `はやわざバッジ（${fmtTime(B.half)} 以内）`, `あと ${Math.max(1, Math.ceil(g.time - B.half))} 秒`)}</li>`; }
+      $('#res-stats').innerHTML += `<li class="goals bdgs">${row('nohit', B.allow ? `無傷バッジ（命中 ${B.allow} 回まで）` : '無傷バッジ', B.allow ? `落下 0・命中 ${B.allow} 回以内で（今回 落下 ${g.falls}・命中 ${g.hits}）` : `あと 落下 ${g.falls}・命中 ${g.hits} 回をゼロに`)}${row('fast', `はやわざバッジ（${fmtTime(B.half)} 以内）`, `あと ${Math.max(1, Math.ceil(g.time - B.half))} 秒`)}</li>`; }
     if (!practice && this.lastGoals?.badge) { const G = this.lastGoals, all = BUILDINGS.length * 2, next = G.badgeCount >= all ? 0 : G.badgeCount >= all / 2 ? all : all / 2;
       /* 手に入れた瞬間は、文字 1 行ではなく「ごほうびカード」を結果のいちばん上に出す（ハチマキの絵＋きらめき） */
       /* ごほうびの合図: 連続つかみの音を、低い音から高い音へ 5 つ続けて鳴らす（新しい音の素材は足さない） */

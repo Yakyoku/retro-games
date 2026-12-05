@@ -207,7 +207,7 @@ export class ModernSynth {
     this.scEnv = 0; this.scSm = 0; this.scDepth = 0.3; this.scRel = Math.exp(-1 / (0.11 * sr));
     this.sfxDuck = 1; this.pauseG = 1;
     this.lpCut = 20000; this.lpMix = 0; this.lpL1 = 0; this.lpL2 = 0; this.lpR1 = 0; this.lpR2 = 0;
-    this.shL = 0; this.shR = 0; this.shK = 1 - Math.exp(-2 * Math.PI * 3200 / sr);
+    this.shL = 0; this.shR = 0; this.shAmt = 0.42; this.shK = 1 - Math.exp(-2 * Math.PI * 3200 / sr);
     this.dcxL = 0; this.dcyL = 0; this.dcxR = 0; this.dcyR = 0; this.dcR = Math.exp(-2 * Math.PI * 16 / sr);
     this.cEnv = 0; this.cAtt = 1 - Math.exp(-1 / (0.012 * sr)); this.cRel = 1 - Math.exp(-1 / (0.16 * sr));
     this.revIn1 = 0; this.revIn2 = 0; this.revHp = 1 - Math.exp(-2 * Math.PI * 220 / sr);
@@ -282,6 +282,7 @@ export class ModernSynth {
     st.spt = this.sr * 60 / (tempo * TPQ); st.tickLeft = 0; st.transpose = o.transpose || 0; st.chain = o.chain || null; st.loop = comp.loop; st.rush = def.rush ?? 1.04;
     this.song = st;
     this.scDepth = def.duck ?? 0.3;
+    this.shAmt = def.air ?? 0.42;   // 高域の持ち上げ量（曲ごと。帯域の測定で他の曲と揃える）
     const fx = def.fx || {};
     this._setReverb(fx.t60 ?? 1.5, fx.damp ?? 0.35); this.revLvl = fx.rev ?? 0.9;
     const beat = 60 / tempo;
@@ -893,7 +894,7 @@ export class ModernSynth {
     // 曲のローパス
     const lg = Math.tan(Math.PI * Math.min(this.lpCut, 0.42 * sr) / sr), lk = 1.3, la1 = 1 / (1 + lg * (lg + lk)), la2 = lg * la1, la3 = lg * la2;
     const lpOn = this.lpCut < 17000; let lpMix = this.lpMix; const lpT = lpOn ? 1 : 0;
-    let shL = this.shL, shR = this.shR; const shK = this.shK;
+    let shL = this.shL, shR = this.shR; const shK = this.shK, shA = this.shAmt;
     let lL1 = this.lpL1, lL2 = this.lpL2, lR1 = this.lpR1, lR2 = this.lpR2;
     // マスター
     let dcxL = this.dcxL, dcyL = this.dcyL, dcxR = this.dcxR, dcyR = this.dcyR; const dcR = this.dcR;
@@ -933,8 +934,8 @@ export class ModernSynth {
       if (++p4 >= fl[4]) p4 = 0; if (++p5 >= fl[5]) p5 = 0; if (++p6 >= fl[6]) p6 = 0; if (++p7 >= fl[7]) p7 = 0;
       const wl = (z0 - z2 + z4 - z6) * 0.35 * revLvl, wr = (z1 - z3 + z5 - z7) * 0.35 * revLvl;
       xl += el * dLvl + wl; xr += er * dLvl + wr;
-      // 曲の高域を少し持ち上げる（3kHz から上を約 +3dB。こもりを防ぐ）
-      shL += (xl - shL) * shK; xl += 0.42 * (xl - shL); shR += (xr - shR) * shK; xr += 0.42 * (xr - shR);
+      // 曲の高域を少し持ち上げる（3kHz から上を既定で約 +3dB。こもりを防ぐ。量は曲ごとに def.air）
+      shL += (xl - shL) * shK; xl += shA * (xl - shL); shR += (xr - shR) * shK; xr += shA * (xr - shR);
       // 曲のローパス（一時停止・切り替え）
       if (lpMix !== lpT) { lpMix += (lpT - lpMix) * 0.002; if (lpMix < 0.0005 && lpT === 0) lpMix = 0; else if (lpMix > 0.9995 && lpT === 1) lpMix = 1; }
       if (lpMix > 0) {

@@ -383,7 +383,9 @@ export class Atmosphere {
     W.under.intensity = (1.2 + beat * 0.8 + pulse * 0.6) * sink + this.flash * 1.2;
     W.key.intensity = 1.7 * (1 - 0.75 * this.intro) + this.flash * 0.8;
     W.under.color.copy(this.toxC).lerp(new THREE.Color(0xff1030), Math.min(1, this.dark * 0.6 + this.rage * 0.35));
-    if (W.darkSB) W.darkSB.mat.uniforms.uUnder.value.copy(W.under.color).multiplyScalar(0.22 * W.under.intensity); // 煙の下側の照り返し（自走 65）
+    if (W.darkSB) { // 煙の下側の照り返し（自走 65）。自走 77: 紫・赤は同じ強さでも緑の 1/3 ほどにしか見えないので、色の明るさ（輝度）で揃える（最大 2 倍）
+      const c = W.under.color, lc = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b, k = Math.min(2, Math.max(1, 0.7 / Math.max(lc, 1e-3)));
+      W.darkSB.mat.uniforms.uUnder.value.copy(c).multiplyScalar(0.22 * W.under.intensity * k); }
     W.rim.intensity = 1.0 * sink + this.flash * 1.5;
     if (W.fog) W.fog.color.copy(this.fogC).lerp(new THREE.Color(0x120004), this.dark * 0.7).multiplyScalar(1 + beat * 0.6 + this.flash * 2);
     if (W.veinMul) W.veinMul.value = 1 + beat * 1.6 + this.flash * 0.8;

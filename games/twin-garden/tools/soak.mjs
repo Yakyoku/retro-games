@@ -1,0 +1,43 @@
+// 長時間の自動プレイ試験: ビルド済み dist を headless Chromium で開き、ランダムな操作で実時間 N 分遊び続ける（サーバーは立てない）。
+// ゲームオーバーや最終結果になったら次のゲームを始める。30 秒ごとに JS ヒープ・DOM ノード数・（3D は）描画の資源数を記録し、
+// 最初と最後の差（増え続けていないか）と、ページのエラーを docs/soak-<版>.json に書く。
+// 使い方（作品フォルダで）: node tools/soak.mjs 2d|vr <分>
+import { readFileSync, existsSync, statSync, writeFileSync } from 'node:fs';
+import { join, extname, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+const here = join(dirname(fileURLToPath(import.meta.url)), '..');
+const variant = process.argv[2] || '2d', minutes = +(process.argv[3] || 5);
+const { chromium } = await import(process.env.PLAYWRIGHT || '/opt/node-tools/node_modules/playwright/index.mjs');
+const dist = join(here, 'dist');
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' };
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-precise-memory-info', '--js-flags=--expose-gc'] });
+const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+await ctx.route('https://tg.test/**', (r) => { let f = join(dist, decodeURIComponent(new URL(r.request().url()).pathname)); if (existsSync(f) && statSync(f).isDirectory()) f = join(f, 'index.html'); if (!existsSync(f)) return r.fulfill({ status: 404, body: '' }); r.fulfill({ status: 200, body: readFileSync(f), headers: { 'content-type': MIME[extname(f)] || 'application/octet-stream' } }); });
+const page = await ctx.newPage();
+const errs = []; page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
+await page.goto(`https://tg.test/experiments/${variant === 'vr' ? '02-vr' : '01-2d'}/`); await page.waitForTimeout(2500);
+await page.evaluate(() => {
+  const a = window.__app; let v = { r: { x: 0, y: 0 }, b: { x: 0, y: 0 } }, next = 0; window.__soak = { games: 0, stages: 0, captures: 0, misses: 0 };
+  a.input.extra.push(() => { const now = performance.now(); if (now > next) { next = now + 300 + Math.random() * 900; const d = () => ({ x: Math.random() * 2 - 1, y: Math.random() * 2 - 1 }); v = Math.random() < 0.15 ? { r: { x: 0, y: 0 }, b: { x: 0, y: 0 } } : { r: d(), b: d() }; } return v; });
+  const start = () => { window.__soak.games++; a.startGame(['easy', 'normal', 'hard'][window.__soak.games % 3], 'arcade', (window.__soak.games * 5) % 12); };
+  start();
+  setInterval(() => { const g = a.game; if (!g || a.screen !== 'play' || ['gameover', 'ending', 'final'].includes(g.phase)) { if (a.screen !== 'play' || !g || g.phase === 'gameover' || g.phase === 'final') start(); } }, 1000);
+  a.on((w) => { if (w === 'end') setTimeout(start, 500); });
+});
+const cdp = await ctx.newCDPSession(page); await cdp.send('Performance.enable');
+const samples = [];
+const sample = async (t) => {
+  await page.evaluate(() => window.gc && window.gc());
+  const m = Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((x) => [x.name, x.value]));
+  const extra = await page.evaluate(() => { const r = window.__renderer; return { soak: { ...window.__soak }, phase: window.__app.game?.phase, stage: window.__app.game?.def?.number, gl: r ? { geo: r.info.memory.geometries, tex: r.info.memory.textures, calls: r.info.render.calls } : null }; });
+  samples.push({ t, heapMB: +(m.JSHeapUsedSize / 1048576).toFixed(2), nodes: m.Nodes, listeners: m.JSEventListeners, ...extra });
+  console.log(JSON.stringify(samples.at(-1)));
+};
+const t0 = Date.now();
+await sample(0);
+while (Date.now() - t0 < minutes * 60000) { await page.waitForTimeout(30000); await sample(Math.round((Date.now() - t0) / 1000)); }
+const first = samples[1] || samples[0], last = samples.at(-1);
+const report = { variant, minutes, at: new Date().toISOString(), errors: errs.slice(0, 20), errorCount: errs.length, heapMB: { first: first.heapMB, last: last.heapMB, max: Math.max(...samples.map((s) => s.heapMB)) }, nodes: { first: first.nodes, last: last.nodes }, gl: { first: first.gl, last: last.gl }, games: last.soak.games, samples };
+writeFileSync(join(here, `docs/soak-${variant}.json`), JSON.stringify(report, null, 1));
+console.log('DONE', JSON.stringify({ errors: report.errorCount, heap: report.heapMB, nodes: report.nodes, gl: report.gl, games: report.games }));
+await browser.close();

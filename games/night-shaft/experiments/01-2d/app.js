@@ -168,6 +168,13 @@ function titleScreen() {
     </div>`, [], { onBack: null });
 }
 handlers.start = () => withBrief(() => startRun(save.data.cleared.includes(0) ? 1 : 0, S.difficulty));
+// ヒントの中のキーボードのキー名を、使っている機器の呼び方に置き換える（ゲームパッドはボタン名、タッチは画面のボタン名）
+function deviceText(t) {
+  const dev = input.device;
+  if (dev === 'pad') { const g = PAD_GLYPH[input.padStyle]; return t.replace(/Z で/g, `${g.fire} ボタンで`).replace(/（X）/g, `（${g.jump} ボタン）`).replace(/←→ で/g, '左スティック／十字キーの ←→ で'); }
+  if (dev === 'touch' || touchUi()) return t.replace(/Z で/g, '射撃ボタンで').replace(/（X）/g, '（ジャンプボタン）').replace(/←→ で/g, '方向パッドの ←→ で');
+  return t;
+}
 // 初回だけ、始める前に要点を絵で見せる（操作方法の画面からいつでも見直せる）
 function withBrief(go) { if (save.data.seenBrief) return go(); briefScreen(() => { save.data.seenBrief = true; save.write(); go(); }); }
 function briefScreen(go, onBack = null) {
@@ -367,7 +374,7 @@ function updateHud(dt) {
     }
   }
   setHtml('#h-lives', '<i></i>'.repeat(Math.max(0, game.lives - (game.phase === 'dead' ? 1 : 0))));
-  const hint = S.hints && game.hint && state === 'play' ? game.hint : '';
+  const hint = S.hints && game.hint && state === 'play' ? deviceText(game.hint) : '';
   if (hudCache.hint !== hint) { hudCache.hint = hint; $('#hint').textContent = hint; $('#hint').hidden = !hint; }
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('#toast').hidden = true; }
   const touch = touchUi() && state === 'play';

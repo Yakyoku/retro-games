@@ -29,6 +29,10 @@ const view = {
 const app = new App({ variant: '2d', view, ui });
 window.__app = app;
 const touch = new TouchSticks(root, { onPause: () => (app.screen === 'play' ? app.pause() : null) });
+// 設定の「タッチの大きさ」: 操作の輪と、指を置く場所の案内の輪の両方に効かせる
+const applyTouchSize = () => { touch.sizeMul = app.store.data.settings.touchSize; touch.hint.style.setProperty('--ring', Math.round(84 * touch.sizeMul) + 'px'); };
+applyTouchSize();
+app.on((w) => { if (w === 'setting:touchSize') applyTouchSize(); });
 app.input.extra.push(() => touch.dir());
 
 function autoQuality() {

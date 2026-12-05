@@ -16,6 +16,7 @@ export class App {
     this.store = new Store(`twin-garden.${variant}.v1`);
     const S = this.store.data.settings;
     this.input = new Input(S.keys);
+    this.input.dead = S.stickDead;
     this.audio = new Audio();
     this.audio.setVolume({ master: S.master, bgm: S.bgm, sfx: S.sfx, mute: S.mute });
     this.view = view; this.ui = ui;
@@ -237,6 +238,7 @@ export class App {
     const S = this.store.data.settings;
     S[k] = v;
     if (k === 'mute') this.audio.setVolume({ mute: v });
+    if (k === 'stickDead') this.input.dead = v;
     this.store.save();
     this.refreshMenu();
     this.emitChange('setting:' + k);

@@ -340,7 +340,7 @@ let hudKey = '', mapBig = false;
 function updateHud(force) {
   if (!g) return;
   const hi = Math.max(g.score.score, save.getRecord(recKey(run.kind)).hi);
-  const goal = g.tut ? TUTORIAL_STEPS_3D[g.tut.step].text : '';
+  const goal = g.tut ? tutText3D(TUTORIAL_STEPS_3D[g.tut.step].text) : '';
   const key = [g.score.score, hi, g.lives, g.stageIndex, goal].join('|');
   if (force || key !== hudKey) {
     hudKey = key;
@@ -353,8 +353,21 @@ function updateHud(force) {
   }
   const cross = $('cross'); const k = g.act || (g.aim ? g.aim.kind : 'none'); cross.className = 'cross ' + (k === 'dig' || k === 'pump' ? k : '');
 }
+// チュートリアルの案内を入力機器（マウス＋キーボード・ゲームパッド・VR コントローラー）に合わせて言い換える
+function tutText3D(text) {
+  if (inXR()) return text.replace('トリガー（クリック）', '右手のトリガー').replace('マップ（M／A ボタン）', 'マップ（A／X ボタン）');
+  if (input.device === 'gamepad') return text.replace('トリガー（クリック）', 'RT（A ボタン）').replace('を狙ってトリガー', 'を狙って RT').replace('マップ（M／A ボタン）', 'マップ（Y ボタン）');
+  return text.replace('トリガー（クリック）', '左クリック（Space）').replace('を狙ってトリガー', 'を狙って左クリック').replace('マップ（M／A ボタン）', 'マップ（M キー）');
+}
+// VR では画面の案内文が見えないので、段階が変わるたび（と 15 秒ごと）に目の前の帯で出す
+let tutShown = -1, tutRepeat = 0;
+function tutVR(dt) {
+  if (!g || !g.tut || !inXR() || g.phase !== 'play') { tutShown = -1; return; }
+  tutRepeat -= dt;
+  if (g.tut.step !== tutShown || tutRepeat <= 0) { tutShown = g.tut.step; tutRepeat = 15; banner(`れんしゅう ${Math.min(3, g.tut.step + 1)}/3`, tutText3D(TUTORIAL_STEPS_3D[g.tut.step].text), 7); }
+}
 let wristDirty = true, wristT = 0, bannerText = null, bannerT = 0;
-function banner(a, b) { bannerText = [a, b]; bannerT = 3.0; if (!inXR()) toast(a + (b ? '　' + b : ''), 2600); }
+function banner(a, b, dur = 3.0) { bannerText = [a, b]; bannerT = dur; if (!inXR()) toast(a + (b ? '　' + b : ''), 2600); }
 function drawWrist(t) {
   const c = wrist.ctx, W = wrist.canvas.width, Hh = wrist.canvas.height;
   c.clearRect(0, 0, W, Hh);
@@ -562,13 +575,25 @@ renderer.setAnimationLoop((now, frame) => {
     bigPanel.visible = mapBig && !!g && mode === 'play';
     if (bigPanel.visible) { const c = bigCanvas.getContext('2d'); c.clearRect(0, 0, 900, 900); drawMinimap(c, g, 40, 40, 820, { full: true, yaw: headYaw(), t: simT }); bigTex.needsUpdate = true; if (!bigPanel.userData.placed) { placeInFront(bigPanel, 1.2, -0.15); bigPanel.userData.placed = true; } }
     else bigPanel.userData.placed = false;
-    // 面の案内
+    // 面の案内（チュートリアル中は段階の説明も）
+    tutVR(dt);
     bannerT -= dt; bannerMesh.visible = bannerT > 0 && !!bannerText;
     if (bannerMesh.visible) {
       if (bannerMesh.userData.text !== bannerText) {
         const c = bannerCanvas.getContext('2d'); c.clearRect(0, 0, 1400, 300); c.fillStyle = 'rgba(14,9,7,0.85)'; c.beginPath(); c.roundRect(0, 0, 1400, 300, 40); c.fill();
         c.fillStyle = '#ffc93c'; c.font = '900 76px system-ui, "Noto Sans JP", sans-serif'; c.textAlign = 'center'; c.fillText(bannerText[0], 700, 120);
-        c.fillStyle = '#fff'; c.font = '600 44px system-ui, "Noto Sans JP", sans-serif'; c.fillText(bannerText[1] || '', 700, 210);
+        c.fillStyle = '#fff'; c.font = '600 44px system-ui, "Noto Sans JP", sans-serif';
+        { // 長い文は 2 行に折り返す（行頭に句読点を置かない）
+          const t2 = bannerText[1] || ''; const lines = []; let cur = '';
+          for (const ch of t2) { if (c.measureText(cur + ch).width > 1300 && !'、。！？）」'.includes(ch)) { lines.push(cur); cur = ch; } else cur += ch; }
+          lines.push(cur);
+          if (lines.length > 1) { // 句読点で切れるなら、真ん中にいちばん近い「、」「。」の後ろで切る
+            let best = -1; [...t2].forEach((ch, i) => { if ('、。！'.includes(ch) && i < t2.length - 2 && c.measureText(t2.slice(0, i + 1)).width <= 1300 && c.measureText(t2.slice(i + 1)).width <= 1300 && (best < 0 || Math.abs(i - t2.length / 2) < Math.abs(best - t2.length / 2))) best = i; });
+            if (best >= 0) { lines.length = 0; lines.push(t2.slice(0, best + 1), t2.slice(best + 1)); }
+          }
+          if (lines.length === 1) c.fillText(lines[0], 700, 210);
+          else { c.font = '600 40px system-ui, "Noto Sans JP", sans-serif'; c.fillText(lines[0], 700, 190); c.fillText(lines.slice(1).join(''), 700, 248); }
+        }
         bannerTex.needsUpdate = true; bannerMesh.userData.text = bannerText; placeInFront(bannerMesh, 1.8, 0.35);
       }
     }

@@ -17,6 +17,8 @@ export function defaults() {
       vrPosture: 'seated',    // seated | standing
       tableHeight: 0, tableDist: 0, tableSize: 1, // 調整（m・倍率）
       showTouch: 'auto',
+      stickDead: 0.2,         // スティックの遊び（中心から何割までを 0 とみなすか）
+      touchSize: 1,           // タッチの操作の輪の大きさ（倍率）
       lastDifficulty: 'normal',
     },
     high: { easy: 0, normal: 0, hard: 0 },
@@ -47,6 +49,8 @@ export function sanitize(raw) {
   o.tableHeight = clampNum(s.tableHeight, -0.4, 0.4, 0);
   o.tableDist = clampNum(s.tableDist, -0.4, 0.6, 0);
   o.tableSize = clampNum(s.tableSize, 0.6, 1.6, 1);
+  o.stickDead = clampNum(s.stickDead, 0.08, 0.4, 0.2);
+  o.touchSize = clampNum(s.touchSize, 0.7, 1.5, 1);
   o.showTouch = pick(s.showTouch, ['auto', 'on', 'off'], 'auto');
   o.lastDifficulty = pick(s.lastDifficulty, ['practice', 'easy', 'normal', 'hard'], 'normal');
   if (s.keys && typeof s.keys === 'object') {

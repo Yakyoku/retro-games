@@ -102,7 +102,7 @@
 | ゲームオーバー | — | over（記録更新なら hiscore） | — | — |
 | メニューの移動・決定・戻る・ポーズ | uiMove / uiOk / uiBack / pause | — | 3〜5 | 中央 |
 
-メニューの 4 つの音はこの作品で足した UI の音。クラシック音源では killMid → kill、killCore → killBig、coreAlert は無音、stageC は stageA と同じ曲、hiscore は clear と同じ曲になる。重要な情報（被弾・ボーナスの成否など）は画面の文字・光でも伝えている。
+メニューの 4 つの音はこの作品で足した UI の音。クラシック音源では killMid → kill、killCore → killBig、coreAlert は無音、ARC の声は細い矩形波のすべる音で入る（たすけた・合体・はなれたは もとの音の後ろに続け、まもった arcGuard と残り 1 機のはげまし arcCheer は専用の音）、stageC は stageA と同じ曲、hiscore は clear と同じ曲になる。重要な情報（被弾・ボーナスの成否など）は画面の文字・光でも伝えている。
 
 ## 検証結果（docs/verification/audio-*.png、audio-results.json）
 

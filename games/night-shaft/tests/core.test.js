@@ -266,3 +266,15 @@ test('10 階ごとの区画: 停電区画は照明が半分、警備強化区画
   const evs = []; for (let t = 0; t < 5; t += 1 / 60) { g.step(1 / 60, {}); evs.push(...g.drainEvents().filter((e) => e.type === 'zone')); }
   assert.equal(evs.length, 1); assert.equal(evs[0].kind, 'dark');
 });
+
+// 難しさの上がり方を保つ: 回避する自動操縦（ふつうの入力だけ）で各棟を 5 回ずつ遊び、ミスの平均を比べる。
+// 自動操縦は人より回避が上手いので絶対値は目安にならないが、棟ごと・難易度ごとの順序が崩れたら調整の失敗とみなす
+test('難しさの計測: 棟が進むほど・難易度が上がるほどミスが増える（全部クリアできる）', () => {
+  const N = 5;
+  const avg = (si, d) => { let tot = 0; for (let k = 0; k < N; k++) { let m = 0; const g = new Game({ stageIndex: si, difficulty: d, lives: 99, rngSalt: k + 1 }); const bot = new Autopilot(g, { shoot: true }); let t = 0; while (g.phase !== 'clear' && t < 900) { g.step(1 / 30, bot.input()); for (const e of g.drainEvents()) if (e.type === 'miss') m++; t += 1 / 30; } assert.equal(g.phase, 'clear', `棟 ${si}（${d}）を 900 秒でクリアできない`); tot += m; } return tot / N; };
+  const M = {}; for (const d of ['easy', 'normal', 'hard']) M[d] = [1, 2, 3].map((si) => avg(si, d));
+  const msg = JSON.stringify(M);
+  for (const d of ['easy', 'normal', 'hard']) { assert.ok(M[d][0] < M[d][1], `${d}: 第1 < 第2 ${msg}`); assert.ok(M[d][1] < M[d][2] + 0.01, `${d}: 第2 ≤ 第3 ${msg}`); }
+  for (let i = 0; i < 3; i++) { assert.ok(M.easy[i] <= M.normal[i], `やさしい ≤ ふつう ${msg}`); assert.ok(M.hard[i] >= M.normal[i] - 0.5, `むずかしい ≥ ふつう（自動操縦の揺れ 0.5 まで）${msg}`); }
+  assert.ok(M.normal[2] >= 4 && M.normal[2] <= 14, `第3ビル（ふつう）は自動操縦で 4〜14 回のミス ${msg}`);
+});

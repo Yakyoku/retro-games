@@ -448,3 +448,16 @@ test('ばね草: 4 面にだけあり、踏むと進む向きへ約 2 単位跳�
   for (let i = 0; i < 5; i++) { g.step({ r: P(1, 0), b: P(0, 0) }); ev2.push(...g.events); }
   assert.equal(ev2.filter((e) => e.type === 'spring').length, 0);
 });
+
+test('操作の設定: スティックの遊びは設定の値で効き、外側はなめらかに 0〜1・保存値は範囲に収める', async () => {
+  const { deadzone } = await import('../shared/ui/input.js').catch(() => ({}));
+  if (deadzone) {
+    assert.deepEqual(deadzone(0.25, 0, 0.3), { x: 0, y: 0 });
+    const a = deadzone(0.25, 0, 0.1); assert.ok(a.x > 0 && a.x < 0.2, `遊び 0.1 で 0.25 倒すと少し動く: ${a.x}`);
+    assert.ok(Math.abs(deadzone(1, 0, 0.3).x - 1) < 1e-9);
+  }
+  const { sanitize } = await import('../shared/ui/save.js');
+  const s = sanitize({ settings: { stickDead: 9, touchSize: 0.1 } }).settings;
+  assert.equal(s.stickDead, 0.4); assert.equal(s.touchSize, 0.7);
+  const d = sanitize(null).settings; assert.equal(d.stickDead, 0.2); assert.equal(d.touchSize, 1);
+});

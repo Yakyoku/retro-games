@@ -182,3 +182,13 @@ test('敵の予備動作とスミア: 溜めは 1.3 倍まで沈み、攻撃の�
     assert.equal(enemyAnim(E({ type, st, t: 0, dead: true }), 0).smear, 0, '倒れた敵は伸びない');
   }
 });
+
+test('ボスの予兆: 音の合図がある溜めには必ず光もあり、同じ組は同じ色', async () => {
+  const { BOSS_TELL, bossTell } = await import('../shared/anim.js');
+  assert.deepEqual(Object.keys(BOSS_TELL).sort(), Object.keys(BOSS_CUE).sort());
+  const byCue = {};
+  for (const [st, cue] of Object.entries(BOSS_CUE)) { const c = BOSS_TELL[st].join(','); if (byCue[cue]) assert.equal(byCue[cue], c, `${st} の色`); byCue[cue] = c; }
+  const a = bossTell({ st: 'slamWind', t: 0.1 }, 0), b = bossTell({ st: 'slamWind', t: 2 }, 0);
+  assert.ok(b.k > a.k && b.r > a.r, '溜めるほど強く大きい');
+  assert.equal(bossTell({ st: 'stun', t: 1 }, 0), null);
+});

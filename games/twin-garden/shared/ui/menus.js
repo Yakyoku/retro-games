@@ -70,6 +70,8 @@ export function buildMenu(app, id) {
           { label: '[画質|がしつ]', kind: 'toggle', value: () => (S.quality === 'max' ? '[大画面|だいがめん]・[最高画質|さいこうがしつ]' : '[自動|じどう]'), adj: () => app.setSetting('quality', S.quality === 'max' ? 'auto' : 'max'), act: () => app.setSetting('quality', S.quality === 'max' ? 'auto' : 'max') },
           { label: 'キー[設定|せってい]', act: () => app.openMenu('keys') },
         ] : []),
+        { label: 'スティックの[遊|あそ]び', desc: '[小|ちい]さいほど[少|すこ]し[倒|たお]しただけで[動|うご]く', kind: 'slider', value: () => `${Math.round(S.stickDead * 100)}%`, adj: (d) => app.setSetting('stickDead', round2(clamp(S.stickDead + d * 0.04, 0.08, 0.4))) },
+        ...(!vr ? [{ label: 'タッチの[大|おお]きさ', kind: 'slider', value: () => `${Math.round(S.touchSize * 100)}%`, adj: (d) => app.setSetting('touchSize', round2(clamp(S.touchSize + d * 0.1, 0.7, 1.5))) }] : []),
         ...(!vr ? [{ label: 'タッチ[操作|そうさ]', kind: 'toggle', value: () => ({ auto: '[自動|じどう]', on: '[常|つね]に[表示|ひょうじ]', off: '[表示|ひょうじ]しない' })[S.showTouch], adj: () => app.setSetting('showTouch', { auto: 'on', on: 'off', off: 'auto' }[S.showTouch]), act: () => app.setSetting('showTouch', { auto: 'on', on: 'off', off: 'auto' }[S.showTouch]) }] : []),
         { label: '[戻|もど]る', act: () => app.openMenu(app.settingsBack || 'title') },
       ],

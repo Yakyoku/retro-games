@@ -28,6 +28,7 @@ export function deadzone(x, y, d = DEAD) {
 export class Input {
   constructor(keys) {
     this.keys = { ...DEFAULT_KEYS, ...(keys || {}) };
+    this.dead = DEAD; // スティックの遊び（設定で変えられる）
     this.down = new Set();
     this.queue = [];
     this.padPrev = new Map();
@@ -85,7 +86,7 @@ export class Input {
       else if (/057e|nintendo|pro controller/i.test(gp.id)) this.padLabel = 'nintendo';
       else this.padLabel = 'xbox';
       const ax = gp.axes || [];
-      const l = deadzone(ax[0] || 0, ax[1] || 0), r = deadzone(ax[2] || 0, ax[3] || 0);
+      const l = deadzone(ax[0] || 0, ax[1] || 0, this.dead), r = deadzone(ax[2] || 0, ax[3] || 0, this.dead);
       const b = (i) => !!(gp.buttons[i] && gp.buttons[i].pressed);
       // 十字キーは赤の補助（スティックの無いパッド用）
       const dx = (b(15) ? 1 : 0) - (b(14) ? 1 : 0), dy = (b(13) ? 1 : 0) - (b(12) ? 1 : 0);

@@ -113,6 +113,8 @@ export class Atmosphere {
     if (st.id === 1) this.buildReef(x0, x1, tox);
     // --- 第 2 面「脈の聖堂」だけ: 奥に立ち並ぶ肉の柱と、柱どうしを結ぶ肋のアーチ（聖堂の身廊）。血管が拍に合わせて光る
     if (st.id === 2) this.buildCathedral(x0, x1, tox);
+    // --- 第 3 面「墓標の方舟」だけ: はるか奥に傾いて沈む僚艦の残骸（墓標のように並ぶ船体。窓の灯りはほとんど死に、甲板の塔に赤い標識灯が明滅）
+    if (st.id === 3) this.buildArk(x0, x1, tox);
     // --- 蝕の死んだ惑星（黒い本体のふちだけ毒の光）
     {
       const Rp = this.vr ? 40 : 60, d = this.vr ? 650 : 1100;
@@ -245,6 +247,57 @@ export class Atmosphere {
     }
     pim.count = k; aim.count = j;
     for (const m of [pim, aim]) { m.frustumCulled = false; m.renderOrder = -2.5; this.add(m, W.scroll); }
+  }
+
+  buildArk(x0, x1, tox) {
+    const W = this.w, hull = new THREE.Color(0x14100e), lamp = new THREE.Color(0xffa850), rust = tox.clone().lerp(new THREE.Color(0xff6a20), 0.5);
+    const mat = new THREE.ShaderMaterial({ fog: false, toneMapped: false,
+      uniforms: { uTime: U.time, uHull: { value: hull }, uLamp: { value: lamp }, uRust: { value: rust } },
+      vertexShader: `varying vec3 vN; varying vec3 vL; varying float vD, vId; varying vec3 vS;
+        void main(){ mat4 mvI = modelViewMatrix * instanceMatrix; vec4 mv = mvI * vec4(position, 1.); vN = normalize(mat3(mvI) * normal);
+          vS = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)); vL = position * vS; // 船体の中の位置（u）
+          vD = -mv.z; vId = instanceMatrix[3].x * 0.37 + instanceMatrix[3].y; gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: `uniform float uTime; uniform vec3 uHull, uLamp, uRust; varying vec3 vN; varying vec3 vL; varying float vD, vId; varying vec3 vS;
+        float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        void main(){ vec3 n = normalize(vN); float lit = 0.35 + 0.65 * smoothstep(-0.5, 1.0, n.y * 0.7 + n.z * 0.4);
+          vec3 c = uHull * lit;
+          // 窓: 手前の面にだけ 0.9u × 0.5u の格子。生きている窓は 1 割、ときどきちらつく
+          if (n.z > 0.5) { vec2 g = vec2(vL.x / 1.8, vL.y / 1.1); vec2 id = floor(g); vec2 f = fract(g);
+            float win = step(0.25, f.x) * step(f.x, 0.75) * step(0.3, f.y) * step(f.y, 0.7) * step(abs(vL.y), vS.y * 0.5 - 0.6);
+            float on = step(0.72, h(id + vId)); float fl = 0.75 + 0.25 * sin(uTime * (3.0 + 9.0 * h(id * 1.7)) + h(id) * 6.0); fl *= step(0.08, fract(uTime * 0.13 + h(id * 3.1)));
+            c += uLamp * win * on * fl * 1.3;
+            // 錆の筋（上から垂れる）
+            c += uRust * 0.05 * pow(0.5 + 0.5 * sin(vL.x * 3.7 + h(vec2(floor(vL.x * 1.2), vId)) * 6.0), 30.0) * smoothstep(-vS.y * 0.5, vS.y * 0.5, vL.y); }
+          // 上辺の縁だけ毒の光（黒い空に船体の輪郭を浮かせる）
+          c += uRust * 0.35 * smoothstep(vS.y * 0.5 - 0.5, vS.y * 0.5, vL.y) * step(0.2, n.y + n.z);
+          float depth = clamp(exp(-(vD - 50.0) / 45.0), 0.18, 1.0);
+          gl_FragColor = vec4(c * depth, 1.0); }`,
+    });
+    const box = new THREE.BoxGeometry(1, 1, 1), N = this.q.arkParts, im = new THREE.InstancedMesh(box, mat, N);
+    const mm = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sc = new THREE.Vector3(), ps = new THREE.Vector3(), v = new THREE.Vector3();
+    const beacons = [], bph = []; let k = 0;
+    for (let x = x0 + 20; x < x1 && k < N - 6; x += rnd(30, 48)) {
+      // 1 隻: 傾いて半分沈んだ長い船体＋甲板の塔 2〜4 本
+      const z = rnd(-34, -55), L = rnd(26, 40), H = rnd(5, 8), tilt = rnd(-0.32, 0.32), sink = rnd(-11, -6), cx = x, cy = sink + H * 0.5;
+      const qq = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, rnd(-0.15, 0.15), tilt));
+      const put = (lx, ly, sx, sy, sz) => { if (k >= N) return null; v.set(lx, ly, 0).applyQuaternion(qq); ps.set(cx + v.x, cy + v.y, z); sc.set(sx, sy, sz); mm.compose(ps, qq, sc); im.setMatrixAt(k++, mm); return ps.clone(); };
+      put(0, 0, L, H, 6); put(L * 0.5 + 2, -H * 0.15, 4, H * 0.7, 5); // 船体と細くなる艦首
+      const nT = 2 + Math.floor(Math.random() * 3);
+      for (let t = 0; t < nT; t++) {
+        const tx = rnd(-L * 0.4, L * 0.3), th = rnd(3, 7), tw = rnd(1.5, 3.2);
+        put(tx, H / 2 + th / 2, tw, th, rnd(1.5, 3));
+        const top = put(tx + rnd(-0.3, 0.3), H / 2 + th + 1.5, 0.15, 3, 0.15); // アンテナ
+        if (top) { v.set(0, 1.5, 0).applyQuaternion(qq); beacons.push(top.x + v.x, top.y + v.y, z + 0.2); bph.push(Math.random()); }
+      }
+    }
+    im.count = k; im.frustumCulled = false; im.renderOrder = -2.5; this.add(im, W.scroll);
+    // 標識灯: 赤くゆっくり明滅（1.6〜2.6 秒周期、灯るのは周期の 15%）
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(beacons, 3)); g.setAttribute('aPh', new THREE.Float32BufferAttribute(bph, 1));
+    const pm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false,
+      uniforms: { uTime: U.time, uVH: W.starMat ? W.starMat.uniforms.uVH : { value: 1080 } },
+      vertexShader: 'attribute float aPh; uniform float uTime, uVH; varying float vA; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); gl_Position = projectionMatrix*mv; float p = fract(uTime / (1.6 + aPh) + aPh); vA = exp(-pow((p - 0.07) / 0.05, 2.0)); gl_PointSize = uVH * 0.9 / -mv.z; }',
+      fragmentShader: 'varying float vA; void main(){ vec2 d = gl_PointCoord*2.-1.; float a = exp(-dot(d,d)*4.0); gl_FragColor = vec4(vec3(1.6,0.18,0.12)*a*vA, a*vA); }' });
+    const pts = new THREE.Points(g, pm); pts.frustumCulled = false; pts.renderOrder = -2; this.add(pts, W.scroll);
   }
 
   // 毎フレーム。s: ゲーム状態、scroll: 補間したスクロール量

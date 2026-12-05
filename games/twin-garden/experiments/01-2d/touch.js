@@ -29,7 +29,7 @@ export class TouchSticks {
     document.addEventListener('visibilitychange', () => this.releaseAll());
   }
 
-  get radius() { return Math.max(44, Math.min(innerWidth, innerHeight) * 0.11); }
+  get radius() { return Math.max(44, Math.min(innerWidth, innerHeight) * 0.11) * (this.sizeMul || 1); } // sizeMul: 設定の「タッチの大きさ」
 
   down(e) {
     if (!this.enabled || e.pointerType === 'mouse') return;

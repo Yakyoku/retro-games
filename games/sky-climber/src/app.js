@@ -511,6 +511,14 @@ class App {
       if (x < 30 || x > innerWidth - 30) continue;
       out.push(`<i class="${it.phase === 'fall' ? 'fall' : ''}" style="left:${Math.round(x)}px">▼ ${it.phase === 'fall' ? '落ちてくる！' : '上から！'}</i>`);
     }
+    /* カモメ: 来る側の画面の端に、飛んでくる高さで「どちらへよければよいか」を出す。
+       その場で止まって待つといちばん当たりやすい（計測で約 8 割）ので、上か下の近い側を具体的に言う */
+    { const c = g.climber, top = Math.max(c.hands.L.y, c.hands.R.y);
+      for (const bd of g.hz.birds) { if (bd.phase !== 'warn' && (bd.x - c.body.x) * bd.dir > 0.6) continue;
+        const v = new THREE.Vector3(c.body.x, bd.y, 0.4).project(cam), y = Math.max(96, Math.min(innerHeight - 96, (-v.y * 0.5 + 0.5) * innerHeight));
+        const safe = bd.y - top > 0.6 || (by - 0.7) - bd.y > 0.7, down = bd.y - by > 0.45, fromL = bd.dir > 0;
+        const msg = safe ? 'そのまま！' : down ? '下へよけよう ▼' : '上へよけよう ▲';
+        out.push(`<i class="bird ${fromL ? 'fl' : 'fr'}${safe ? ' ok' : ''}" style="top:${Math.round(y)}px">${fromL ? '▶ ' : ''}カモメ！ ${msg}${fromL ? '' : ' ◀'}</i>`); } }
     const html = out.join(''); if (html !== this._hzHtml) { el.innerHTML = html; this._hzHtml = html; }
     { const pf = $('#pip'), pr = this.world.pipRect; if (pf) { if (pr) { pf.style.cssText = `left:${pr.x}px;top:${pr.y}px;width:${pr.w}px;height:${pr.h}px`; pf.hidden = false; } else pf.hidden = true; } }
   }

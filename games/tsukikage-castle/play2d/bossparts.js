@@ -171,6 +171,108 @@ function lordMask(ph, red) {
     SOCK.forEach((r, j) => [...r].forEach((c, i) => { if (c !== '.' && g[cy + j] && g[cy + j][cx + i] && g[cy + j][cx + i] !== '.') g[cy + j][cx + i] = c; })); }
   rows = g.map((r) => r.join('')); maskCache.set(key, rows); return rows;
 }
+// 炎騎士: 角の兜（覗き穴から溶岩の光・息抜きの穴）と、根元ほど白熱する大剣
+const HELM = { k: '#0a0608', 1: '#1e161c', 2: '#352a32', 3: '#54474f', 4: '#807279', 5: '#b2a5ac', h: '#2a2228', H: '#4e424a', f: '#ff6a1a', F: '#ffb040', W: '#fff2b8' };
+const FK_HELM = [
+  '.k..................k',
+  '.kk................kk',
+  '.kHk..............kHk',
+  '..kHk............kHk',
+  '..kHhk..........khHk',
+  '..kHhk..........khHk',
+  '...kHhk........khHk',
+  '...kHhk........khHk',
+  '...kHhhk......khhHk',
+  '....kHhk......khHk',
+  '....kHhhk....khhHk',
+  '.....kHhk....khHk',
+  '.....kHhkkkkkkhHk',
+  '.......k4555554kk',
+  '......k345555554kk',
+  '.....k33455555543k',
+  '....k2334555555543k',
+  '....k23344555555443k',
+  '...k223344555554443k',
+  '...k2233444555544433k',
+  '...k22333kkkkkkkkkkkk',
+  '...k2233kfFFWWFFFFffk',
+  '...k22333kkkkkkkkkkk',
+  '...k12233443k4k4k43k',
+  '....k1223344344k4k3k',
+  '....k11223333333332k',
+  '.....kk11222222222kk',
+  '.......kkkkkkkkkkk',
+];
+const BLADE_PAL = { k: '#1a0804', z: '#b88a3a', Z: '#f0d080', g: '#6a4a1e', W: '#fff6d0', Y: '#ffe08a', F: '#ffb040', f: '#ff7a24', r: '#c8401a' };
+const FK_SWORD = (() => {
+  const rows = ['kkkkkkkkkkk', 'kZZzzzzzzgk', 'kkkkWYFkkkk']; // 鍔（金）と根元
+  const n = 32;
+  for (let i = 0; i < n; i++) { // 根元は白熱 → 先へ行くほど橙・赤。ところどころ火の粉のような明るい点
+    const q = i / n, core = q < 0.3 ? 'W' : q < 0.65 ? 'Y' : 'F', edge = q < 0.45 ? 'Y' : q < 0.8 ? 'F' : 'f', back = q < 0.5 ? 'F' : q < 0.85 ? 'f' : 'r';
+    const spark = (i * 7) % 11 === 3;
+    rows.push('...k' + edge + (spark ? 'W' : core) + back + 'k...');
+  }
+  rows.push('...kYFrk...', '....kFk....', '....kfk....', '.....k.....');
+  return rows;
+})();
+// 沼獣: 太い眉の下の縦長の瞳（飛び出た目）と、閉じた口の線から出る牙（口を開けている間は絵の牙のまま）
+const FISH = { k: '#06100e', s: '#24524c', S: '#3f7a74', L: '#76aaa0', o: '#b86818', y: '#e8c838', Y: '#fff090', p: '#0a0a0a', w: '#ffffff', t: '#f4ecd6', T: '#b8ae98' };
+const FISH_RED = { ...FISH, y: '#ff6a30', Y: '#ffd0a0', o: '#a02010' };
+const RB_EYE = [
+  '...kkkkkkkk',
+  '.kkSSSSSSSSkk',
+  'kSSLLLLLLSSSSk',
+  'kssSSSSSSSSssSk',
+  'kkkkkkkkkkkksSk',
+  '.koyyyywYyyokSk',
+  '.koyyypYYyyyokk',
+  '.koyyyppYyyyok',
+  '.koyyyppyyyyok',
+  '..koyyppyyyok',
+  '...kooyyyook',
+  '....kkkkkkk',
+];
+const RB_MOUTH = (() => { // 口の線（絵と同じ 2 次曲線 (1.4,0.75)→(0.9,0.62)→(0.35,0.78)）と上下の牙
+  const W = 28, H = 9, g = Array.from({ length: H }, () => Array(W).fill('.')), AY = 21, AX = -8;
+  for (let i = 0; i <= 80; i++) { const t = i / 80, x = (1 - t) ** 2 * 1.4 + 2 * (1 - t) * t * 0.9 + t * t * 0.35, y = (1 - t) ** 2 * 0.75 + 2 * (1 - t) * t * 0.62 + t * t * 0.78;
+    const c = Math.round(x * 24) + AX, r = AY - Math.round(y * 24); for (const dr of [0, 1]) if (g[r + dr] && c >= 0 && c < W) g[r + dr][c] = 'k'; }
+  const fang = (c, down, len) => { let r = g.findIndex((row) => row[c] === 'k'); if (r < 0) return; if (down) { while (g[r + 1] && g[r + 1][c] === 'k') r++; for (let j = 1; j <= len; j++) if (g[r + j]) { g[r + j][c] = j === len ? 'T' : 't'; if (g[r + j][c + 1] === '.') g[r + j][c + 1] = 'k'; } } else for (let j = 1; j <= len; j++) if (g[r - j]) { g[r - j][c] = 't'; if (g[r - j][c - 1] === '.') g[r - j][c - 1] = 'k'; } };
+  fang(24, true, 3); fang(19, true, 2); fang(12, true, 3); fang(21, false, 2); fang(15, false, 2);
+  return { rows: g.map((r) => r.join('')), ax: -AX, ay: AY };
+})();
+// 番人（梟頭）: 顔の円盤・耳の羽角・怒った眉・鉤のくちばし。左半分を描いて鏡写し
+const OWL = { k: '#140e08', 1: '#6a4a20', 2: '#9a7034', 3: '#c08c44', 4: '#e0b060', 5: '#f4d488', b: '#3a2414', w: '#fff0c0', W: '#d8c898', i: '#ff9a20', I: '#ffd060', p: '#140e08', B: '#3a2a18', C: '#7a5a30' };
+const OWL_RED = { ...OWL, i: '#ff3a20', I: '#ffc0a0' };
+const OWL_HALF = [
+  'k............',
+  'kk...........',
+  'k3k..........',
+  '.k3k.........',
+  '.k33k........',
+  '..k33k.......',
+  '..k343k......',
+  '...k34kkkkkkk',
+  '..k3344444444',
+  '.k33444455555',
+  'k333444555555',
+  'k33bbb4555555',
+  'k3344bbbb4555',
+  'k3344wwbbbbb5',
+  'k334wwwwwbbb5',
+  'k33wwwiiiwww5',
+  'k33wwiipIiww5',
+  'k33wwiippiww5',
+  'k33wwwiiiwwwC',
+  'k334wwwwwwwCB',
+  'k3344444444CB',
+  '.k33444444kCB',
+  '.k333444444kB',
+  '..k33344444kB',
+  '...kk33333kkk',
+  '.....kkkkkkk.',
+];
+const ODIM = { 5: '4', 4: '3', 3: '2' };
+const OWL_ROWS = OWL_HALF.map((r) => r + r.slice(0, 12).split('').map((c, i) => (i < 6 ? ODIM[c] || c : c)).reverse().join(''));
 export const BOSS_PARTS = {
   gravekeeper: {
     // 顔: 頭巾の中の原点（bosses.js で translate/rotate した直後）。x は −0.125〜0.58u、y は +0.42〜−0.46u
@@ -181,6 +283,21 @@ export const BOSS_PARTS = {
   lord: {
     // 頭の枠（bosses.js の translate(0, 3.35) の直後）。王冠の付け根（y 0.45u〜）は絵のまま残す
     face: (b) => mk(lordMask(b.phase || 1, b.st === 'sweepWind'), 13, 11, b.st === 'sweepWind' ? MASK_RED : MASK),
+  },
+  flameknight: {
+    // 兜: 頭の枠（translate(0.12, 2.55) の直後）。角の先 y +0.88u〜あご −0.27u
+    helm: () => mk(FK_HELM, 11, 21, HELM),
+    // 大剣: 剣の枠（translate(0.45, 1.95)・rotate の直後）。鍔 y −0.33u から刃先 −1.9u まで
+    sword: () => mk(FK_SWORD, 5, -8, BLADE_PAL),
+  },
+  riverbeast: {
+    // 体の原点（足元）。目は (0.85, 1.45) を中心に、口は閉じている間だけ
+    eye: (b) => mk(RB_EYE, -13, 42, b.st === 'onLand' ? FISH_RED : FISH),
+    mouth: (b) => (b.st === 'onLand' && b.t > 0.75 && b.t < 1.3 ? null : mk(RB_MOUTH.rows, RB_MOUTH.ax, RB_MOUTH.ay, FISH)),
+  },
+  warden: {
+    // 顔の枠（translate(0, 2.15) の直後）。羽角の先 y +0.7u〜くちばしの先 −0.35u
+    face: (b) => mk(OWL_ROWS, 12, 17, b.st === 'diveWind' ? OWL_RED : OWL),
   },
   witch: {
     // 頭の枠（bosses.js の translate(0.1, 1.75) の直後）。顔はつばの下（y +2〜−8 ドット）、帽子はつば〜先（y +27〜+2）

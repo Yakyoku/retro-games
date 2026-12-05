@@ -37,7 +37,7 @@ export function pixelizeBoard(cv, b) {
     }
   }
   const set = b && b._anc && BOSS_PARTS[b.type];
-  if (set) for (const [name, fn] of Object.entries(set)) if (b._anc[name]) stampPart(d, W, H, fn(b), b._anc[name]);
+  if (set) for (const [name, fn] of Object.entries(set)) if (b._anc[name]) { const part = fn(b); if (part) stampPart(d, W, H, part, b._anc[name]); } // null = その状態では貼らない
   c.putImageData(im, 0, 0);
   return solid;
 }

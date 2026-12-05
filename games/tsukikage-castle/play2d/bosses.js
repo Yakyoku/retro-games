@@ -134,6 +134,7 @@ const ART = {
   riverbeast(ctx, b, time) {
     if ((st(b, 'submerged') || st(b, 'ripple') || st(b, 'geyserWind')) && !(b.introT > 0)) return; // 登場の跳ねだけは水の中でも描く
     const land = st(b, 'onLand'), open = land && b.t > 0.75 && b.t < 1.3 ? 1 : 0, S = '#3f7a74', sw = Math.sin(time * 6) * 0.08;
+    anchor(ctx, b, 'eye'); anchor(ctx, b, 'mouth'); // 手置きの目と牙（体の原点）
     if (land) for (const x of [-0.7, 0.75]) { limb(ctx, [x, 0.6], [x + 0.2, 0.1], 0.16, 0.12, dark(S, 0.25)); ell(ctx, x + 0.3, 0.05, 0.22, 0.07, dark(S, 0.35)); }
     // 背びれ（膜とトゲ）
     ctx.beginPath(); ctx.moveTo(-1.2, 1.4); for (let i = 0; i <= 6; i++) { const x = -1.2 + i * 0.33; ctx.lineTo(x + 0.08, 2.05 + Math.sin(time * 5 + i) * 0.08 - Math.abs(i - 3) * 0.06); ctx.lineTo(x + 0.2, 1.65); } ctx.lineTo(0.9, 1.4); ctx.closePath();
@@ -174,6 +175,7 @@ const ART = {
     for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(0, 1.0 + i * 0.22, 0.32, 0.25, Math.PI - 0.25); ctx.stroke(); }
     ctx.strokeStyle = 'rgba(255,240,200,0.7)'; ctx.beginPath(); ctx.moveTo(0.15, 0.6); ctx.lineTo(0.35, 1.7); ctx.stroke();
     ctx.save(); ctx.translate(0, 2.15);
+    anchor(ctx, b, 'face'); // 手置きの梟の顔
     blob(ctx, [[-0.45, -0.2], [-0.5, 0.25], [-0.3, 0.42], [0.3, 0.42], [0.5, 0.25], [0.45, -0.2], [0, -0.35]], lit(ctx, 0.2, 0.4, -0.2, -0.3, '#e0b060', 0.4, 0.6));
     for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * 0.32, 0.3); ctx.lineTo(s * 0.5, 0.7); ctx.lineTo(s * 0.18, 0.38); ctx.closePath(); finish(ctx, dark('#e0b060', 0.3), 0.025); }
     for (const x of [-0.17, 0.17]) { ctx.beginPath(); ctx.arc(x, 0.04, 0.16, 0, TAU); finish(ctx, lit(ctx, x, 0.2, x, -0.1, '#fff0c0', 0.2, 0.3), 0.03); if (dw > 0) eye(ctx, x + 0.03, 0.04, 0.06, true); else ell(ctx, x + 0.03, 0.04, 0.07, 0.07, '#140e08'); }
@@ -199,6 +201,7 @@ const ART = {
     crack([[-0.3, 2.0], [-0.1, 1.75], [0.05, 1.8], [0.3, 1.45]]); crack([[0.1, 1.2], [0.25, 1.35], [0.4, 1.3]]);
     for (const [x, y] of [[-0.2, 1.1], [0.2, 1.1]]) ell(ctx, x, y, 0.035, 0.035, '#8a8088');
     ctx.save(); ctx.translate(0.12, 2.55);
+    anchor(ctx, b, 'helm'); // 手置きの兜
     blob(ctx, [[-0.3, -0.25], [0.32, -0.25], [0.38, 0.1], [0.2, 0.36], [-0.15, 0.36], [-0.32, 0.12]], lit(ctx, 0.2, 0.35, -0.2, -0.25, '#4a4048', 0.5, 0.6), 0.04);
     ctx.fillStyle = '#ff7a2a'; ctx.fillRect(0.04, -0.03, 0.32, 0.07); glowDot(ctx, 0.25, 0.0, 0.03, 'rgba(255,200,80,1)');
     for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * 0.18, 0.3); ctx.quadraticCurveTo(s * 0.45, 0.55, s * 0.4, 0.85); ctx.quadraticCurveTo(s * 0.3, 0.55, s * 0.08, 0.32); ctx.closePath(); finish(ctx, '#2a2228', 0.025); }
@@ -206,6 +209,7 @@ const ART = {
     const ew = k(b, 'eruptWind', 0.7), plant = st(b, 'plant'); // 火柱: 剣を高く掲げ → 地に突き立てる
     const ang = plant ? -0.25 : ew ? -3.0 * ew : slash ? 1.6 : sw ? -1.2 * sw : ww ? -2.8 * ww : bw ? -2.0 * bw : rec ? 1.3 : 0.5;
     ctx.save(); ctx.translate(0.45, 1.95); ctx.rotate(-ang);
+    anchor(ctx, b, 'sword'); // 手置きの大剣
     limb(ctx, [0, 0.2], [0, -0.35], 0.13, 0.11, IR, { spec: true });
     ctx.beginPath(); ctx.rect(-0.22, -0.42, 0.44, 0.08); finish(ctx, '#d8b25a', 0.02);
     ctx.beginPath(); ctx.moveTo(-0.09, -0.42); ctx.lineTo(0.09, -0.42); ctx.lineTo(0.06, -1.7); ctx.lineTo(0, -1.88); ctx.lineTo(-0.06, -1.7); ctx.closePath();

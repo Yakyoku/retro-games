@@ -179,7 +179,7 @@ test('ボスの手置き部品（墓守の顔・刃）を行列どおりに貼�
     transformPoint(p) { return { x: this.a * p.x + this.c * p.y + this.e, y: this.b * p.x + this.d * p.y + this.f }; }
     inverse() { const { a, b, c, d, e, f } = this, det = a * d - b * c; return new M2(d / det, -b / det, -c / det, a / det, (c * f - d * e) / det, (b * e - a * f) / det); } }
   for (const [type, set] of Object.entries(BOSS_PARTS)) for (const [name, fn] of Object.entries(set)) for (const st of ['idle', 'chargeWind', 'charge']) {
-    const p = fn({ type, st });
+    const p = fn({ type, st }); if (!p) continue; // null = その状態では貼らない
     assert.equal(new Set(p.rows.map((r) => r.length)).size, 1, `${type}.${name} の行の幅`);
     for (const ch of new Set(p.rows.join(''))) if (ch !== '.') assert.ok(/^#[0-9a-f]{6}$/i.test(p.pal[ch] || ''), `${type}.${name} の「${ch}」に色`);
   }

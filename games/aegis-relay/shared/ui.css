@@ -208,7 +208,7 @@ html.aim, html.aim * { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.
 /* ふりがなの下限: 小さい画面でも 10px 以上（HUD のエリア名・単機／合体中、エリア開始の文字、ARC のひとこと、あそびかた） */
 .hud rt, .banner rt, .menu rt, .say rt { font-size: max(10px, .5em); }
 /* 設定の項目: 画面の高さと幅の両方に合わせて 13〜18px（720p で 16px。スマホ縦は幅が足りないので 13px 台） */
-.menu.settings li { font-size: clamp(13px, min(2.25vh, 3.5vw), 18px); }
+.menu.settings li { font-size: max(calc(var(--u) * 5.2 * var(--ui)), clamp(13px, min(2.25vh, 3.5vw), 18px)); } /* 大きい画面（4K など）では盤面に合わせた大きさのほうを使う */
 .menu.settings ul { max-height: calc(var(--u) * 268); margin-top: 0; }
 .menu.settings h2 { margin-bottom: calc(var(--u) * 1); }
 .menu li .v { white-space: nowrap; flex: none; }

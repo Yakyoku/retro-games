@@ -616,7 +616,7 @@ export class Game {
         if (e.t <= 0) {
           if (same) {
             const y = e.y + (e.lowShot ? E.gunLow : E.gunStand);
-            this.eBullets.push({ x: e.x + e.dir * 0.4, y, z: this.mode === 'vr' ? (e.aimZ ?? 0) : 0, dir: e.dir, speed: D.bullet, low: e.lowShot, life: 6, from: e.id });
+            this.eBullets.push({ x: e.x + e.dir * 0.4, ox: e.x, y, z: this.mode === 'vr' ? (e.aimZ ?? 0) : 0, dir: e.dir, speed: D.bullet, low: e.lowShot, life: 6, from: e.id });
             e.shootT = 0;
             this.emit('eshot', { id: e.id, x: e.x, y, low: e.lowShot });
           }
@@ -712,6 +712,7 @@ export class Game {
 
     for (const b of this.eBullets) {
       const x0 = b.x;
+      if (b.ox == null) b.ox = x0;
       b.x += b.dir * b.speed * dt; b.life -= dt;
       if (b.x < 0 || b.x > W || b.life <= 0) { b.dead = true; continue; }
       const cv = this.coverBlocks(x0, b.x, b.y);
@@ -721,6 +722,11 @@ export class Game {
         && Math.abs((b.z || 0) - p.z) < 0.42 && p.dodge <= 0) {
         b.dead = true;
         if (p.inv <= 0) { p.hitT = 0; this.die('shot'); }
+      } else if (!b.nm && p.state === 'play' && c > p.x - P.w / 2 && a < p.x + P.w / 2 && b.y > p.y - 0.7 && b.y < p.y + P.h + 0.25
+        && Math.abs((b.z || 0) - p.z) < 0.9 && Math.abs(b.ox - p.x) > 0.8) {
+        // すれすれでかわした（しゃがんで頭上を・跳んで足元を・回避中に・横に寄って）。1 発につき 1 回
+        b.nm = true; this.nearMisses = (this.nearMisses || 0) + 1;
+        this.emit('nearMiss', { x: p.x, y: b.y, dir: b.dir, how: b.y >= p.y + p.h ? 'duck' : b.y <= p.y ? 'jump' : p.dodge > 0 ? 'dodge' : 'side' });
       }
     }
     this.eBullets = this.eBullets.filter((b) => !b.dead);

@@ -252,6 +252,7 @@ export function playGameEvents(audio, game, events, { panOf = () => 0 } = {}) {
       case 'carStop': { const c = game.cars[ev.car]; if (Math.abs(c.y - p.y) < 7) audio.sfx('carStop', { max: 1, pan: panOf(c.x), muffle: muf(c.y) }); break; }
       case 'carPass': if (p.support && p.support.car === game.cars[ev.car]) audio.sfx('carPass', { max: 1, verb: 0.1 }); break;
       case 'carWarn': { const c = game.cars[ev.car]; if (Math.abs(c.y - p.y) < 7) audio.sfx('carWarn', { max: 1, pan: panOf(c.x), muffle: muf(c.y) }); break; }
+      case 'nearMiss': audio.sfx('nearMiss', { max: 1, gain: 0.7 }); break;
       case 'carLimit': audio.sfx('carLimit', { max: 1 }); break;
       case 'call': audio.sfx('call', { max: 1 }); break;
       case 'doorWarn': audio.sfx('doorWarn', { max: 2, pan: (() => { const d = game.doors.find((q) => q.id === ev.door); return d ? panOf(d.x) : 0; })() }); break;

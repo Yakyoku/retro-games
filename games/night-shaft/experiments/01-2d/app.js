@@ -438,6 +438,7 @@ function frame(now) {
         if (ev.type === 'needBoss') toast('警備隊長を倒さないと出口は開かない', '', 2.4);
         if (ev.type === 'bossDown') toast('警備隊長を倒した！ 出口へ', 'info', 2.6);
         if (ev.type === 'bossDown') slowMo = Math.max(slowMo, 0.7);
+        if (ev.type === 'nearMiss') slowMo = Math.max(slowMo, 0.12);
       }
       if (game.phase === 'clear' && game.phaseT > 2.4) resultScreen();
       if (game.phase === 'gameover' && game.phaseT > 2.6) gameoverScreen();

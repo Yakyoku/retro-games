@@ -319,13 +319,9 @@ export function bakeSky(cfg) {
       for (let i = 0; i < cnt; i++) { const t = r2(); blob(n, cx + (t - 0.5) * wd + (r2() - 0.5) * nb.spread, cy + (t - 0.5) * sl * wd + (r2() - 0.5) * nb.spread * 0.6, nb.r * (0.5 + r2()), nb.cols[Math.floor(r2() * nb.cols.length)], nb.a * 0.85); }
     }
     n.globalCompositeOperation = 'destination-in';
-    const wm = wispMask(), s = nb.scale || 2.2, ox = rng() * 100, oy = rng() * 100;
-    const mw = wm.width, mh = wm.height, wm2 = cv(mw * 2, mh * 2), w2 = c2d(wm2);   // 型を上下左右の鏡映しでつなぎ、継ぎ目を消す
-    for (const [fx, fy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { w2.setTransform(fx, 0, 0, fy, fx < 0 ? mw * 2 : 0, fy < 0 ? mh * 2 : 0); w2.drawImage(wm, 0, 0); }
-    const pc = cv(W, Hh), p = c2d(pc); p.fillStyle = p.createPattern(wm2, 'repeat'); p.save(); p.translate(OFF - ox, -oy); p.scale(s, s * (nb.sy || 0.7)); p.fillRect(-W, 0, W * 3, Hh * 2); p.restore();
-    n.drawImage(pc, 0, 0);
-    const sg = n.createLinearGradient(0, 0, W, 0); sg.addColorStop(0, 'rgba(0,0,0,0)'); sg.addColorStop(200 / W, '#000'); sg.addColorStop(1 - 200 / W, '#000'); sg.addColorStop(1, 'rgba(0,0,0,0)');   // 継ぎ目（真後ろ）で型の模様が食い違わないよう薄くする
-    n.fillStyle = sg; n.fillRect(0, 0, W, Hh);
+    // 抜き型は 360° ぶんを 1 枚で作る（横方向に周期のあるノイズ）。同じ模様の繰り返し・左右対称・真後ろの継ぎ目が出ない
+    const sc = nb.scale || 2.2, ox = rng() * 100, oy = rng() * 100;
+    n.drawImage(skyWisp(Math.floor(ox * 7 + oy), sc, nb.sy || 0.7), 0, 0, W, Hh);
     x.globalCompositeOperation = nb.mode || 'screen'; x.drawImage(nc, 0, 0);
   }
   // 地平線のもや
@@ -339,6 +335,19 @@ export function bakeSky(cfg) {
   // 従来の貼り方（正面は左右反転）に合わせて左右を反転して返す
   const out = cv(W, Hh), o = c2d(out); o.translate(W, 0); o.scale(-1, 1); o.drawImage(c, 0, 0);
   return tex(out, { wrapS: THREE.RepeatWrapping, wrapT: THREE.ClampToEdgeWrapping, aniso: 2 });
+}
+
+// 空ぜんたい（4096×512）用のちぎれ雲の抜き型。半分の解像度で作り、横は 1 周でちょうどつながる
+function skyWisp(seed, sc, sy) {
+  const MW = 2048, MH = 256, c = cv(MW, MH), x = c2d(c), im = x.createImageData(MW, MH), d = im.data;
+  const P1 = Math.max(8, Math.round(MW / (20 * sc))), P2 = Math.round(P1 * 40 / 14), ky = 1 / (20 * sc * sy);   // 横の周期（ノイズの升目の数）
+  for (let j = 0; j < MH; j++) for (let i = 0; i < MW; i++) {
+    const a = fbm2(i / MW * P1, j * ky, 21 + seed, 5, P1, 0), b = fbm2(i / MW * P2 + a * 3, j * ky * 40 / 14 - a * 2, 33 + seed, 3, P2, 0);
+    const v = clamp01((a * 0.65 + b * 0.5 - 0.36) * 3.2), o = (j * MW + i) * 4;
+    d[o] = d[o + 1] = d[o + 2] = 255; d[o + 3] = v * 255;
+  }
+  x.putImageData(im, 0, 0);
+  return c;
 }
 
 // ---- 天体（1024×512 に 2 コマ。惑星・月・恒星・輪） ------------------------------------------

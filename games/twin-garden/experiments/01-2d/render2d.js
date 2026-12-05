@@ -116,6 +116,7 @@ export class Renderer2D {
     // 植物
     for (const p of g.plants) this.drawPlant(ctx, p, t);
     for (const b of g.blooms || []) this.drawBloom(ctx, b, t);
+    for (const st of g.streams || []) this.drawStream(ctx, st, t);
     // ボーナスの目印
     if (g.kind === 'bonus') this.drawBonus(ctx, g, t);
     // 演出（塗り）
@@ -510,6 +511,26 @@ export class Renderer2D {
       for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU; ctx.fillStyle = '#9fd4ff'; ctx.beginPath(); ctx.ellipse(Math.cos(a) * 0.15, Math.sin(a) * 0.15, 0.14, 0.075, a, 0, TAU); ctx.fill(); }
       ctx.fillStyle = '#fff6c8'; ctx.beginPath(); ctx.arc(0, 0, 0.085, 0, TAU); ctx.fill();
       ctx.fillStyle = '#9fd4ff'; ctx.beginPath(); ctx.arc(0.035, -0.02, 0.07, 0, TAU); ctx.fill(); // 三日月の芯
+    }
+    ctx.restore();
+  }
+
+  // 夕暮れの池の流れ（オリジナルの仕掛け）: 水の帯と、流れる向きへ動く「く」の字
+  drawStream(ctx, st, t) {
+    ctx.save();
+    roundRect(ctx, st.x, st.y, st.w, st.h, 0.4);
+    ctx.fillStyle = 'rgba(70,150,210,0.30)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(190,230,255,0.45)'; ctx.lineWidth = 0.05; ctx.stroke();
+    ctx.clip();
+    const along = st.dx !== 0, len = along ? st.w : st.h, cross = along ? st.h : st.w;
+    const dir = (st.dx || st.dy) > 0 ? 1 : -1, ofs = ((t * 1.6) % 1.2) * dir;
+    ctx.strokeStyle = 'rgba(225,245,255,0.6)'; ctx.lineWidth = 0.07; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (let a = -1.2; a < len + 1.2; a += 1.2) for (let c = 0.5; c < cross; c += 1.0) {
+      const u = a + ofs, k = 0.22 * dir;
+      ctx.beginPath();
+      if (along) { const x = st.x + u, y = st.y + c; ctx.moveTo(x - k, y - 0.22); ctx.lineTo(x, y); ctx.lineTo(x - k, y + 0.22); }
+      else { const x = st.x + c, y = st.y + u; ctx.moveTo(x - 0.22, y - k); ctx.lineTo(x, y); ctx.lineTo(x + 0.22, y - k); }
+      ctx.stroke();
     }
     ctx.restore();
   }

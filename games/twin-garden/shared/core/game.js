@@ -72,6 +72,7 @@ export class Game {
     // 月光花（9〜12 面）: 囲むと敵が 3 秒止まる。30 秒でまた咲く
     this.blooms = (def.bloom || []).map((p, id) => ({ id, x: p.x, y: p.y, alive: true, t: 0 }));
     this.freezeT = 0;
+    this.streams = def.stream || [];
     this.treasure = def.treasure ? { x: def.treasure.x, y: def.treasure.y, found: false } : null;
     this.chest = null;
     this.gems = [];
@@ -99,7 +100,7 @@ export class Game {
     this.blue = mover({ x: 15, y: 16.6 });
     this.enemies = [];
     this.plants = [];
-    this.blooms = []; this.freezeT = 0;
+    this.blooms = []; this.freezeT = 0; this.streams = [];
     this.treasure = null; this.chest = null; this.gems = []; this.gemsGot = 0;
     this.mush = [];
     if (type === 'memory') {
@@ -258,8 +259,11 @@ export class Game {
     if (!Number.isFinite(vx) || !Number.isFinite(vy)) { vx = 0; vy = 0; }
     const s = C.playerSpeed * DT;
     const p0 = { x: p.x, y: p.y };
-    p.x = clamp(p.x + vx * s, R, BOARD.w - R);
-    p.y = clamp(p.y + vy * s, R, BOARD.h - R);
+    // 夕暮れの池の流れ（5〜8 面）: 流れの中にいると、入力に加えて流れの向きへ運ばれる
+    let fx = 0, fy = 0;
+    for (const st of this.streams || []) if (p.x >= st.x && p.x <= st.x + st.w && p.y >= st.y && p.y <= st.y + st.h) { fx += st.dx * C.streamSpeed * DT; fy += st.dy * C.streamSpeed * DT; }
+    p.x = clamp(p.x + vx * s + fx, R, BOARD.w - R);
+    p.y = clamp(p.y + vy * s + fy, R, BOARD.h - R);
     if (p.x === p0.x && p.y === p0.y) return;
     if (isRed) this.rope.moveRed(p0, p, this.blue); else this.rope.moveBlue(p0, p, this.red);
   }

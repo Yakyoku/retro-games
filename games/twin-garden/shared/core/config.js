@@ -46,6 +46,7 @@ export const C = {
   bonusSec: 20,
   freezeSec: 3,          // 月光花を囲むと敵が止まる時間（秒）
   bloomRegrowSec: 30,    // 月光花がまた咲くまで（秒）
+  streamSpeed: 1.6,      // 夕暮れの池の流れが自機を運ぶ速さ（単位/秒）
 };
 
 export const DIFFICULTY = {

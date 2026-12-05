@@ -77,6 +77,19 @@ const SCENES = {
       G.renderer.render(G.world.root.parent.parent || G.world.root.parent, G.cam); });
     await p.waitForTimeout(300); } },
   guide: { q: '?start=4&debug', w: 1920, h: 1080, dpr: 2, crop: { hero: true, w: 0.3, h: 0.3 }, run: async (p) => { await waitPlay(p, 90000); await p.evaluate(() => { const g = window.__game.run.g; g.player.invT = 0; g.bots.forEach((b) => (b.alive = false)); if (g.boss) g.boss.timer = 1e9; }); await p.waitForTimeout(2500); } },
+  pullup: { q: '?start=1&debug', w: 1920, h: 1080, dpr: 2, crop: { hero: true, w: 0.22, h: 0.24 }, run: async (p) => {
+    await waitPlay(p, 90000);
+    await p.evaluate(() => { const G = window.__game, g = G.run.g, pl = g.player; if (g.boss) g.boss.timer = 1e9; pl.invT = 0;
+      const l = g.stage.ladders.find((q) => q.lo === 'L0' && !q.broken); pl.x = l.x; pl.y = l.y1; pl.plat = 'L1'; pl.state = 'ground'; pl.pullT = 0.12; pl.facing = 1;
+      G.renderer.setAnimationLoop(null); G.world.capture(g); G.world.capture(g); for (let i = 0; i < 3; i++) G.world.update(g, 1, 1 / 60, 40 + i / 60);
+      G.renderer.render(G.world.root.parent.parent || G.world.root.parent, G.cam); });
+    await p.waitForTimeout(300); } },
+  throw: { q: '?start=1&debug', w: 1920, h: 1080, dpr: 2, crop: { x: 0.2, y: 0.05, w: 0.32, h: 0.34 }, run: async (p) => {
+    await waitPlay(p, 90000); await p.evaluate(() => window.__game.save.setSetting('camera2d', 'all')); await p.waitForTimeout(7000);
+    await p.evaluate(() => { const G = window.__game, g = G.run.g; G.renderer.setAnimationLoop(null);
+      g.boss.state = 'throw'; g.boss.t = 0.16; for (let i = 0; i < 20; i++) G.world.update(g, 1, 1 / 60, 50 + i / 60);
+      G.renderer.render(G.world.root.parent.parent || G.world.root.parent, G.cam); });
+    await p.waitForTimeout(300); } },
   pause: { q: '?start=1', run: async (p) => { await waitPlay(p); await p.keyboard.press('Escape'); await p.waitForTimeout(1500); } },
 };
 const names = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(SCENES);
@@ -93,7 +106,7 @@ for (const n of names) {
   const vp = page.viewportSize();
   if (s.crop && (s.crop.hero || s.crop.target)) {
     // 主人公（または救出対象）の画面上の位置を中心に切り出す（カメラが追従しても真ん中に来る）
-    const c = await page.evaluate((tg) => { const G = window.__game, h = tg === 'captive' ? G.world.captive : G.world.hero; const v = h.position.clone(); v.y += 0.5; h.parent.localToWorld(v); v.project(G.cam); return [(v.x + 1) / 2, (1 - v.y) / 2]; }, s.crop.target || 'hero');
+    const c = await page.evaluate((tg) => { const G = window.__game, h = tg === 'captive' ? G.world.captive : tg === 'giant' ? G.world.giant : G.world.hero; const v = h.position.clone(); v.y += 0.5; h.parent.localToWorld(v); v.project(G.cam); return [(v.x + 1) / 2, (1 - v.y) / 2]; }, s.crop.target || 'hero');
     s.crop.x = Math.max(0, Math.min(1 - s.crop.w, c[0] - s.crop.w / 2)); s.crop.y = Math.max(0, Math.min(1 - s.crop.h, c[1] - s.crop.h * 0.55));
   }
   const clip = s.crop ? { x: vp.width * s.crop.x, y: vp.height * s.crop.y, width: vp.width * s.crop.w, height: vp.height * s.crop.h } : undefined;

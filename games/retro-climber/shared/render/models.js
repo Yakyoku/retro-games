@@ -175,6 +175,8 @@ export function poseHero(h, s, dt) {
     leanT = run ? 0.14 : 0;
     set(u.torso, leanT, 0, 0); set(u.head, run ? -0.1 : -0.08 + Math.sin(t * 0.7) * 0.04, run ? 0 : -(s.facing || 1) * 0.35 + Math.sin(t * 0.45) * 0.1, 0);   // 待機中は顔をこちらへ向け、少し見上げる
     if (s.landT > 0) { squashT = 1 - s.landT * 1.1; bodyY -= s.landT * 0.12; }
+    // はしごの上端から体を引き上げる: しゃがんで前かがみ、両手で足場を押す → 伸び上がる
+    if (s.pullT > 0) { const k = s.pullT / 0.2; bodyY -= 0.14 * k; u.torso.rotation.x = 0.55 * k; for (const a of A) { a.sh.rotation.x = -0.9 * k; a.el.rotation.x = -0.2; } for (const l of L) { l.hp.rotation.x = -0.9 * k; l.kn.rotation.x = 1.3 * k; } }
     // ハンマーを振る: 振りかぶり（予備動作）→ 振り下ろし
     if (s.swingT > 0) {
       const k = 1 - s.swingT / 0.22; const R = near;
@@ -298,6 +300,7 @@ export function poseGiant(m, s, dt) {
   const set = (j, x, y, z, k = 10) => { j.rotation.x = damp(j.rotation.x, x, k, dt); j.rotation.y = damp(j.rotation.y, y, k, dt); j.rotation.z = damp(j.rotation.z, z, k, dt); };
   let bodyY = 0, crouch = 0, jaw = 0.05, brow = 0;
   u.held.visible = false; u.heldBolt.visible = false;
+  u.body.position.z += (0 - u.body.position.z) * (1 - Math.exp(-8 * dt));   // 投げの反動から戻る
   const holdItem = s.kind === 'bolt' ? u.heldBolt : u.held;
   if (s.state === 'lift') {
     // 予備動作: 一度しゃがんでから、両腕で頭上へ持ち上げる
@@ -310,6 +313,9 @@ export function poseGiant(m, s, dt) {
     const k = Math.min(1, s.t / 0.45);
     for (const a of A) { set(a.sh, -2.8 + k * 2.4, 0, a.s * 0.35, 20); set(a.el, -0.2, 0, 0, 20); }
     set(u.torso, 0.35 * Math.sin(k * Math.PI), 0, 0, 20);
+    // 投げた反動: 体が後ろへのけぞり、小さく跳ねて着地（地響き）
+    u.body.position.z = -0.25 * Math.sin(Math.min(1, k * 1.4) * Math.PI);
+    bodyY = Math.max(0, Math.sin(k * Math.PI)) * 0.12;
     jaw = 0.45 * (1 - k); brow = 1;
   } else if (s.state === 'defeat') {
     // 目を回し、足場ごと落ちていく

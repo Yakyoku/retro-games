@@ -180,6 +180,7 @@ function tickPlayer(g, inp) {
   if (p.swingCd > 0) p.swingCd = Math.max(0, p.swingCd - DT);
   if (p.swingT > 0) p.swingT = Math.max(0, p.swingT - DT);
   if (p.landT > 0) p.landT = Math.max(0, p.landT - DT);
+  if (p.pullT > 0) p.pullT = Math.max(0, p.pullT - DT);
   if (inp.jumpPressed) p.jumpBuf = MOVE.jumpBuffer; else p.jumpBuf = Math.max(0, p.jumpBuf - DT);
   const plats = allPlatforms(g);
 
@@ -203,7 +204,7 @@ function tickPlayer(g, inp) {
     p.climbDir = dy;
     p.y += dy * MOVE.climb * DT;
     if (dy) { p.walkPhase += DT * 6; if (Math.floor(p.walkPhase / Math.PI) !== Math.floor((p.walkPhase - DT * 6) / Math.PI)) g.events.push({ type: 'climbStep' }); }
-    if (p.y >= l.y1) { p.y = l.y1; if (dy > 0) { p.state = 'ground'; p.plat = l.hi; p.ladder = null; g.events.push({ type: 'ladderOff' }); } }
+    if (p.y >= l.y1) { p.y = l.y1; if (dy > 0) { p.state = 'ground'; p.plat = l.hi; p.ladder = null; p.pullT = 0.2; g.events.push({ type: 'ladderOff' }); } }   // 上端: 体を引き上げる 0.2 秒（見た目だけ）
     if (p.y <= l.y0) { p.y = l.y0; if (dy < 0) { p.state = 'ground'; p.plat = l.lo; p.ladder = null; g.events.push({ type: 'ladderOff' }); } }
     p.vx = 0;
     return;

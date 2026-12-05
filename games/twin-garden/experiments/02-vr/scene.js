@@ -247,6 +247,8 @@ export class Renderer3D {
       else if (e.type === 'miss') { const p = e.who === 'blue' ? g.blue : g.red; this.burst(p.x, p.y, 0xff5050, 50); }
       else if (e.type === 'plant') { const p = g.plants[e.id]; this.pop(p.x, p.y, `+${e.heal}`, 'エネルギー', '#aaffaa'); }
       else if (e.type === 'gemsOut' && g.chest) this.burst(g.chest.x, g.chest.y, 0xfff6b0, 60);
+      else if (e.type === 'power') { for (const p of [g.red, g.blue]) for (let k = 0; k < 2; k++) this.ringFx(p.x, p.y, 0xffd36b, k * 0.18); this.pop((g.red.x + g.blue.x) / 2, (g.red.y + g.blue.y) / 2, 'むてき！', '', '#ffe38a'); }
+      else if (e.type === 'clear') this.clearBloom();
       else if (e.type === 'bonusHit') { this.burst(e.x, e.y, 0xfff6b0, 50); this.pop(e.x, e.y, `+${e.points}`, ''); }
     }
   }
@@ -409,6 +411,21 @@ export class Renderer3D {
       }
       this.ffCore.instanceMatrix.needsUpdate = true; this.ffGlow.instanceMatrix.needsUpdate = true;
     }
+    // 金色の輪（強化の始まり）: 地面すれすれに広がって消える
+    for (let i = (this.rings || []).length - 1; i >= 0; i--) {
+      const r = this.rings[i]; r.t += dt; const u = (r.t - r.delay) / 0.8;
+      r.m.visible = u > 0; if (u <= 0) continue;
+      r.m.scale.setScalar(0.4 + u * 3.2); r.mat.opacity = 0.9 * (1 - u);
+      if (u >= 1) { this.garden.remove(r.m); r.mat.dispose(); this.rings.splice(i, 1); }
+    }
+    // 面クリアの花（盤いっぱいに少しずつ遅れて咲き、ふわっと消える）
+    for (let i = (this.blossoms || []).length - 1; i >= 0; i--) {
+      const b = this.blossoms[i]; b.t += dt; const u = (b.t - b.delay) / 1.8;
+      b.m.visible = u > 0; if (u <= 0) continue;
+      const sc = Math.min(1, u / 0.2) * (u > 0.8 ? 1 - (u - 0.8) / 0.2 : 1);
+      b.m.scale.setScalar(Math.max(0.001, sc)); b.m.rotation.y = b.t * 0.9;
+      if (u >= 1) { this.garden.remove(b.m); this.blossoms.splice(i, 1); }
+    }
     for (let i = this.pillars.length - 1; i >= 0; i--) {
       const p = this.pillars[i]; p.t += dt; const u = p.t / p.life;
       p.mat.opacity = 0.5 * (u < 0.15 ? u / 0.15 : 1 - (u - 0.15) / 0.85);
@@ -443,6 +460,27 @@ export class Renderer3D {
     this.r.render(this.scene, camera || this.camera);
   }
 
+  ringFx(x, y, color, delay = 0) {
+    if (!this.ringGeo) this.ringGeo = new THREE.TorusGeometry(0.5, 0.05, 8, 40).rotateX(Math.PI / 2);
+    const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+    const m = new THREE.Mesh(this.ringGeo, mat); m.position.set(x - 12, 0.12, y - 9); m.visible = false; this.garden.add(m);
+    (this.rings = this.rings || []).push({ m, mat, t: 0, delay });
+  }
+  clearBloom() {
+    if (!this.blossomParts) {
+      const petal = new THREE.SphereGeometry(0.16, 10, 6).scale(1, 0.25, 0.55);
+      this.blossomParts = { petal, core: new THREE.SphereGeometry(0.09, 10, 8), cols: [0xff8fc8, 0xffe27a, 0xffffff, 0xbfe3ff, 0xffb3a0].map((c) => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.35, roughness: 0.5 })), coreMat: new THREE.MeshStandardMaterial({ color: 0xffd34d, emissive: 0x806000, roughness: 0.4 }) };
+    }
+    const P = this.blossomParts; let seed = 7;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 40; i++) {
+      const m = new THREE.Group(), mat = P.cols[i % 5];
+      for (let k = 0; k < 5; k++) { const a = (k / 5) * TAU, pe = new THREE.Mesh(P.petal, mat); pe.position.set(Math.cos(a) * 0.15, 0, Math.sin(a) * 0.15); pe.rotation.y = -a; m.add(pe); }
+      m.add(new THREE.Mesh(P.core, P.coreMat));
+      m.position.set(-11 + rnd() * 22, 0.15 + rnd() * 0.25, -8 + rnd() * 16); m.visible = false; this.garden.add(m);
+      (this.blossoms = this.blossoms || []).push({ m, t: 0, delay: rnd() * 0.6 });
+    }
+  }
   placeActor(o, p, v, t, live, mood = 'normal') {
     o.position.set(p.x - 12, 0, p.y - 9);
     const moving = Math.hypot(v.x, v.y) > 1e-4;

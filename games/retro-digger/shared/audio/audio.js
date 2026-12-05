@@ -86,7 +86,7 @@ export function createAudio() {
   function play(name, opts = {}) {
     if (typeof SFX[name] !== 'function') return; // 知らない名前は黙って無視
     const o = opts || {};
-    post({ type: 'sfx', name, opts: { pan: +o.pan || 0, gain: Number.isFinite(o.gain) ? o.gain : 1, stage: o.stage | 0 } });
+    post({ type: 'sfx', name, opts: { pan: +o.pan || 0, back: +o.back || 0, gain: Number.isFinite(o.gain) ? o.gain : 1, stage: o.stage | 0 } });
   }
 
   const music = {

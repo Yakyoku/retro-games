@@ -39,7 +39,7 @@ ${rows}
 </tbody></table>
 <h2>採点の方法</h2><p>${esc(d.method)}</p>
 <h2>週末の実機確認（Claude だけでは確かめられないこと）</h2><ul class="wk">${d.weekend.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>
-<h2>確かめたときの画面</h2><div class="shots">${['play', 'catacomb', 'boss-tower', 'ipad', '3d', '3d-knight', '3d-enemies', '3d-bosses', 'zukan', 'moods', 'emotes', 'pixel-knight', 'throw-keys', 'smear', 'swing', 'bell', 'boss-tell', 'landmarks', 'death', 'crumble', 'blink', 'sink', 'title'].map((n) => `<img src="progress/shots/${n}.jpg" alt="${n}" loading="lazy">`).join('')}</div>
+<h2>確かめたときの画面</h2><div class="shots">${['play', 'catacomb', 'boss-tower', 'ipad', '3d', '3d-knight', '3d-enemies', '3d-bosses', 'zukan', 'moods', 'emotes', 'pixel-knight', 'throw-keys', 'smear', 'swing', 'bell', 'boss-tell', 'witch-bolt', 'landmarks', 'death', 'crumble', 'blink', 'sink', 'title'].map((n) => `<img src="progress/shots/${n}.jpg" alt="${n}" loading="lazy">`).join('')}</div>
 <h2>採点の履歴</h2><ul>${hist}</ul>
 <footer>本作は、Claude Codeのクラウドセッションで制作しました。参考作品：1985年アーケード版『魔界村』／非公式作品　｜　<a href="./" style="color:var(--gold)">トップへ</a></footer>
 </main></body></html>

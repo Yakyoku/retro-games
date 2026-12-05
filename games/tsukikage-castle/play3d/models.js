@@ -794,7 +794,8 @@ export function poseBoss(g, b, time) {
     case 'witch': {
       const fan = k('fanWind', 0.8), land = st === 'landed';
       q.broom.visible = !land; q.root.position.y = Math.sin(time * 4) * 0.05;
-      q.arm.rotation.z = 1.2 + fan * 0.6; q.orb.scale.setScalar(0.7 + fan * 1.5);
+      const bolt = st === 'boltWind' ? Math.min(1, t / 0.5) : 0; // 落雷の詠唱は腕を高く
+      q.arm.rotation.z = 1.2 + fan * 0.6 + bolt * 1.0; q.orb.scale.setScalar(0.7 + Math.max(fan, bolt) * 1.5);
       q.head.rotation.z = land ? Math.sin(time * 6) * 0.2 : 0;
       break;
     }

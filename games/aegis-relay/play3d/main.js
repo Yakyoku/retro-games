@@ -5,12 +5,13 @@
 import * as THREE from 'three';
 import { createApp } from '../shared/app.js';
 import { createInput } from '../shared/input.js';
+import { installMouse } from '../shared/mouse.js';
 import { createAudio } from '../shared/audio/engine.js';
 import { createDomUI, computeLayout } from '../shared/ui-dom.js';
 import { installNoZoom } from '../shared/no-zoom.js';
 import { makeFrameClock } from '../shared/frame-clock.js';
 import { otherUrl } from '../shared/sites.js';
-import { createWorld3D } from './world3d.js';
+import { createWorld3D, AIR_H } from './world3d.js';
 import { createVrUI } from './vrui.js';
 import { createPost } from './post3d.js';
 
@@ -95,6 +96,17 @@ function fitCamera(lay) {
   camBase.copy(center).addScaledVector(dir, d);
   camera.position.copy(camBase); camera.lookAt(center);
 }
+// マウス操作（通常画面だけ）: ポインタからの視線が、自機の飛ぶ高さの面と交わる点を盤面の座標にする
+const mRay = new THREE.Raycaster(), mNdc = new THREE.Vector2(), mA = new THREE.Vector3(), mB = new THREE.Vector3();
+const mouse = installMouse(uiRoot, input, app, () => ui.layout, (e, tgt) => {
+  if (renderer.xr.isPresenting) return false;
+  mNdc.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); mRay.setFromCamera(mNdc, camera);
+  world.board.worldToLocal(mA.copy(mRay.ray.origin)); world.board.worldToLocal(mB.copy(mRay.ray.origin).add(mRay.ray.direction));
+  const dy = mB.y - mA.y; if (Math.abs(dy) < 1e-6) return false;
+  const k = (AIR_H - mA.y) / dy; if (k <= 0) return false;
+  tgt.x = mA.x + (mB.x - mA.x) * k + 120; tgt.y = mA.z + (mB.z - mA.z) * k + 160; return true;
+});
+window.__mouse = mouse;
 installNoZoom(layout);
 
 // ── WebXR ──
@@ -183,7 +195,7 @@ renderer.setAnimationLoop((t) => {
   const dt = clock(t);
   const rawDt = lastT ? Math.min(0.25, (t - lastT) / 1000) : 1 / 60; lastT = t;
   const xr = renderer.xr.isPresenting;
-  if (xr) pollXR(); else { input.ext.fire = input.ext.fire && false; }
+  if (xr) pollXR(); else { input.ext.fire = input.ext.fire && false; mouse.update(); }
   const alpha = app.update(dt);
   world.frame(alpha, dt, xr);
   vrui.place(world); vrui.frame(xr, triggerClick);

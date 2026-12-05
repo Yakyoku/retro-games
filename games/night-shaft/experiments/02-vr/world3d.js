@@ -192,6 +192,7 @@ export class World3D {
     for (const c of g.cars) if (f >= c.lo && f <= c.hi) for (const ex of [c.x - CAR_W / 2 - 0.25, c.x + CAR_W / 2]) b.plane(L + 0.004, col('#d9a72a'), true, [], [ex, ex + 0.25], zs);
     const em = new Builder();
     this.props3d(b, em, f, L);
+    this.ceiling3d(b, em, f, L, holesC);
     const geo = b.geometry();
     const mesh = new THREE.Mesh(geo, this.mats.baked); grp.add(mesh);
     if (em.pos.length) grp.add(new THREE.Mesh(em.geometry(), this.mats.emit));
@@ -267,6 +268,41 @@ export class World3D {
         default: break;
       }
       x += w + 0.25 + r() * 0.9;
+    }
+  }
+
+  // 天井の設備（ダクト・スプリンクラーの配管と散水口・換気口・ケーブルラック）。昇降路やエスカレーターの穴の上は避ける
+  ceiling3d(b, em, f, L, holes) {
+    const theme = this.game.stage.theme; const top = L + FLOOR_H;
+    const segs = (z0, z1) => { // 穴と重なる x の区間を除いた [x0,x1] の並び
+      const cut = holes.filter((h) => h[2] < z1 && h[3] > z0).map((h) => [h[0] - 0.15, h[1] + 0.15]).sort((a, c) => a[0] - c[0]);
+      const out = []; let x = 0.05;
+      for (const [a, c] of cut) { if (a > x + 0.3) out.push([x, a]); x = Math.max(x, c); }
+      if (W - 0.05 > x + 0.3) out.push([x, W - 0.05]); return out;
+    };
+    // 下から見上げるので、下面と奥の面も張る（Builder.box は手前・上・両側だけ）
+    const bx = (x0, x1, y0, y1, z0, z1, c) => { b.box(x0, x1, y0, y1, z0, z1, c); const cc = col(c).multiplyScalar(0.7);
+      b.quad([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], cc); b.quad([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], cc); };
+    const duct = theme === 'lab' ? '#b8c2c8' : theme === 'security' ? '#5a6068' : '#9aa1a8';
+    // 角ダクト（奥寄り）と 3m ごとの継ぎ目・吊り金具
+    for (const [x0, x1] of segs(ZB + 0.35, ZB + 0.95)) {
+      bx(x0, x1, top - 0.36, top - 0.1, ZB + 0.35, ZB + 0.95, duct);
+      for (let x = Math.ceil(x0 / 3) * 3; x < x1 - 0.1; x += 3) { bx(x - 0.04, x + 0.04, top - 0.38, top - 0.08, ZB + 0.33, ZB + 0.97, '#3a3f46'); bx(x - 0.01, x + 0.01, top - 0.1, top, ZB + 0.6, ZB + 0.7, '#2a2d33'); }
+    }
+    // スプリンクラーの配管（手前寄り）と 2.5m ごとの散水口（赤い感熱部）
+    for (const [x0, x1] of segs(ZF - 0.95, ZF - 0.85)) {
+      bx(x0, x1, top - 0.2, top - 0.15, ZF - 0.95, ZF - 0.9, '#a3342c');
+      for (let x = Math.ceil(x0 / 2.5) * 2.5 + 0.6; x < x1; x += 2.5) { bx(x - 0.015, x + 0.015, top - 0.3, top - 0.2, ZF - 0.94, ZF - 0.91, '#c9b48a'); em.quad([x - 0.02, top - 0.33, ZF - 0.905], [x + 0.02, top - 0.33, ZF - 0.905], [x + 0.02, top - 0.3, ZF - 0.905], [x - 0.02, top - 0.3, ZF - 0.905], col('#ff4a3a')); }
+    }
+    // 換気口（天井中央の黒い格子）4m ごと
+    for (const [x0, x1] of segs(-0.3, 0.3)) for (let x = Math.ceil(x0 / 4) * 4 + 2; x < x1 - 0.35; x += 4) {
+      bx(x - 0.32, x + 0.32, top - 0.03, top - 0.002, -0.28, 0.28, '#1a1d22');
+      for (let i = -2; i <= 2; i++) bx(x - 0.3, x + 0.3, top - 0.045, top - 0.03, i * 0.1 - 0.012, i * 0.1 + 0.012, '#6a7078');
+    }
+    // 警備棟と研究棟はケーブルラック（ダクトの手前）
+    if (theme === 'security' || theme === 'lab') for (const [x0, x1] of segs(ZB + 1.05, ZB + 1.45)) {
+      bx(x0, x1, top - 0.5, top - 0.47, ZB + 1.05, ZB + 1.45, '#3b4048');
+      for (let x = x0 + 0.2; x < x1; x += 0.9) bx(x, x + 0.5, top - 0.47, top - 0.43, ZB + 1.1, ZB + 1.4, ['#c84a2a', '#2a6ac8', '#d8b030'][Math.floor(x * 7) % 3]);
     }
   }
 

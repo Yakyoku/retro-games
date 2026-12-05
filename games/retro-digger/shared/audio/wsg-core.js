@@ -49,7 +49,7 @@ export class WSGCore {
     this.lp = [0, 0, 0, 0]; this.dc = [0, 0, 0, 0]; this.lim = 0;
     this.kRel = 1 - Math.exp(-1 / (sr * 0.12));
     this.last = Object.create(null); this.queue = [];
-    this.seed = 0x1234567; this.emit = () => {};
+    this.seed = 0x1234567; this.emit = () => {}; this.tempo = 1; this.pendingTempo = null;
     this.posTimer = 0;
     // 環境音
     this.amb = null; this.ambLvl = 0; this.ambTgt = 0; this.kAmb = 0;
@@ -71,7 +71,10 @@ export class WSGCore {
         if (m.muted != null) this.muted = !!m.muted;
         break;
       case 'walk': this.walking = !!m.on; break;
-      case 'tempo': this.tempo = Math.max(0.5, Math.min(2, +m.mul || 1)); break; // 曲の速さの倍率（いそげで速くなる）
+      case 'tempo': { // 曲の速さの倍率（いそげで速くなる）。曲の途中なら次の拍の頭で切り替える（拍の途中で揺れない）
+        const v = Math.max(0.5, Math.min(2, +m.mul || 1));
+        if (this.seq && !this.seq.jingle && !this.seq.ended && this.seq.tick >= 0) this.pendingTempo = v; else { this.tempo = v; this.pendingTempo = null; }
+        break; }
       case 'music': this.startMusic(m.name); break;
       case 'musicStop':
         if (this.seq && this.seq.jingle) this.saved = null; else { this.seq = null; this.releaseMusic(); }
@@ -157,6 +160,7 @@ export class WSGCore {
   tick() {
     const s = this.seq;
     s.tick++;
+    if (this.pendingTempo != null && s.tick % PPQ === 0) { this.tempo = this.pendingTempo; this.pendingTempo = null; this.emit && this.emit({ type: 'tempo-applied', tick: s.tick, mul: this.tempo }); }
     if (s.tick >= s.tr.ticks) {
       if (s.tr.loop) { s.tick = 0; s.ptr.fill(0); }
       else { s.ended = true; s.tail = Math.round(JINGLE_TAIL * this.sr); this.releaseMusic(); return; }
@@ -243,7 +247,7 @@ export class WSGCore {
       if (s) {
         if (s.ended) {
           if (--s.tail <= 0) { this.emit({ type: 'jingleEnd', id: s.id }); this.seq = this.saved; this.saved = null; }
-        } else if (adv && --s.left <= 0) { s.left += s.jingle ? s.spt : s.spt / (this.tempo || 1); this.tick(); }
+        } else if (adv && --s.left <= 0) { this.tick(); s.left += s.jingle ? s.spt : s.spt / (this.tempo || 1); } // 次の間隔は拍の頭で切り替えた速さで
       }
       if ((this.frame & (CTRL - 1)) === 0) {
         const a2 = this.advancing();

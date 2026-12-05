@@ -52,7 +52,7 @@ export const BOSS = {
 
   // 第 2 面: ヴェスパー・コイル — 闘技場をめぐる 18 節の大蛇。口が開いた瞬間だけ頭に効く
   vesper: {
-    name: 'VESPER COIL', ja: 'ヴェスパー・コイル', hp: 92, r: 2.5, score: 40000, music: 'boss', color: 'bio',
+    name: 'VESPER COIL', ja: 'ヴェスパー・コイル', hp: 115, r: 2.5, score: 40000, music: 'boss', color: 'bio',
     init(e) {
       e.x = FIELD_W + 4; e.y = FIELD_H / 2; e.inv = 120; e.hist = []; e.keep = true; e.mouth = 0; e.dir = Math.PI;
       for (let k = 0; k < 200; k++) e.hist.push(e.x + k * 0.06, e.y); // 最初から胴が右へ伸びた形で現れる（節が頭に重なって跳ばない）
@@ -77,7 +77,7 @@ export const BOSS = {
       e.x = nx; e.y = ny;
       e.hist.unshift(e.x, e.y); if (e.hist.length > 400) e.hist.length = 400;
       const c = e.t % 240;
-      const want = c > 150 && c < 230 ? 1 : 0;
+      const want = c > 125 && c < 232 ? 1 : 0; // 顎を開く時間 80→107 tick（人並みの反応の自動操作で撃破 56〜124 秒と長すぎた。自走 24）
       e.mouth += (want - e.mouth) * 0.1;
       e.parts[0].active = e.mouth > 0.6 && e.inv <= 0;
       // 頭の向き（進行方向）に口と頭殻を置く
@@ -92,7 +92,7 @@ export const BOSS = {
         p.ox = (e.hist[j] ?? e.x) - e.x; p.oy = (e.hist[j + 1] ?? e.y) - e.y;
       }
       if (e.inv > 0 || !alive(s)) return;
-      if (c === 160 || c === 185 || (hpk < 0.5 && c === 210)) for (let k = -3; k <= 3; k++) aim(s, e, 7, k * 0.16, 'orb', e.parts[0].ox, e.parts[0].oy);
+      if (c === 160 || c === 195 || (hpk < 0.5 && c === 222)) for (let k = -3; k <= 3; k++) aim(s, e, 7, k * 0.16, 'orb', e.parts[0].ox, e.parts[0].oy);
       if (e.t % 70 === 35) { const p = e.parts[2 + 6 + Math.floor(rand(s) * 12)]; aim(s, e, 5.5, 0, 'needle', p.ox, p.oy); }
       if (hpk < 0.6 && e.t % 300 === 100) { const p = e.parts[e.parts.length - 1]; ring(s, e.x + p.ox, e.y + p.oy, 10, 4.2); }
     },
@@ -124,6 +124,7 @@ export const BOSS = {
       // 予告つきの横一文字の光線（自機の高さを狙う）
       if (c === 60) { e.beamY = s.player.y; s.warn = 60; s.events.push({ t: 'sfx', id: 'warnBeam' }); e.beamWarn = 60; }
       if (e.beamWarn > 0) e.beamWarn--;
+      e.beamOn = c >= 116 && c < 168; // 光線を撃っている間（自動操作と描画の手がかり）
       if (c >= 120 && c < 160 && c % 2 === 0) { const b = fireBullet(s, e.x - 1.4, e.beamY, Math.PI, 26, 'big'); if (b) { b.r = 0.42; b.beam = true; } }
       if (c === 200 || c === 230 || (hpk < 0.5 && c === 260)) ring(s, e.x, e.y, 16, 4.4, e.rot);
       if (c % 50 === 0) for (let k = -1; k <= 1; k++) aim(s, e, 6.5, k * 0.25, 'orb');

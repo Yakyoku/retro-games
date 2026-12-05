@@ -1,5 +1,5 @@
 // 使い方: node tools/autoplay.mjs（作品フォルダで）。各面を 3 回、自動操作で通してミスの位置（scroll）を出す。難易度の偏りを測る道具
-// node tools/autoplay.mjs human … 人並みの反応（弾と敵の先読み 10 tick・地形は 40 tick・判断を 6 tick 遅らせて実行）でミスの集中箇所を 10u ごとの山で出す
+// node tools/autoplay.mjs human … 人並みの反応（弾と敵の先読み 10 tick・地形は 40 tick・判断を 6 tick 遅らせて実行、種 10 個）でミスの集中箇所を 10u ごとの山で出す
 // node tools/autoplay.mjs boss … 道中を通したあと、そのままボス戦も続けて、ボス戦のミス回数と撃破までの秒数（150 秒で打ち切り）を出す
 // 先読みで逃げる自動操作: 9 方向それぞれ 24 tick 先までの自機・敵弾・敵の位置を等速で予測し、最も安全な向きを選ぶ
 import { createGame, step, hitsTerrain, SPEEDS, partPos } from '../shared/game-core.js';
@@ -21,10 +21,10 @@ function choose(s) {
       const w = 1 / k;
       if (hitsTerrain(s, x + s.stage.speed * DT * k, y, 0.5)) { score -= 50 * w; }
       if (k > LOOK) continue; // 地形は遠くから見えるが、弾と敵は LOOK tick 先まで
-      for (const b of s.ebullets) { const bx = b.x + b.vx * DT * k, by = b.y + b.vy * DT * k; const d = Math.hypot(bx - x, by - y); if (d < 0.9) score -= (0.9 - d) * 60 * w; }
+      for (const b of s.ebullets) { const bx = b.x + b.vx * DT * k, by = b.y + b.vy * DT * k; const d = Math.hypot(bx - x, by - y), R = 0.68 + (b.r || 0.22); if (d < R) score -= (R - d) * 60 * w; } // 弾の大きさに合わせて避ける幅を広げる
       for (const e of s.enemies) { if (e.dead) continue; const ex = e.x + (e.vx || 0) * DT * k, ey = e.y + (e.vy || 0) * DT * k; const d = Math.hypot(ex - x, ey - y) - (e.r || 0.8); if (d < 0.8) score -= (0.8 - d) * 40 * w;
         if (e.parts) for (const part of e.parts) { if (part.gone || part.off || part.noContact) continue; const q = partPos(e, part); const dp = Math.hypot(q.x - x, q.y - y) - part.r; if (dp < 0.7) score -= (0.7 - dp) * 40 * w; } }
-      if (s.boss && s.boss.beamWarn > 0 && Math.abs(y - s.boss.beamY) < 1.6) score -= 8 * w; // 光線の予告の高さから離れる
+      if (s.boss && (s.boss.beamWarn > 0 || s.boss.beamOn) && Math.abs(y - s.boss.beamY) < 1.6) score -= (1.6 - Math.abs(y - s.boss.beamY)) * 8 * w; // 近いほど減点（帯を抜けきれない先読みでも離れる向きが選べる） // 光線の予告の高さから離れる
     }
     score -= Math.abs(x - 7) * 0.2 + (x < 3 ? (3 - x) * 3 : 0) + Math.abs(y - aimY(s)) * (s.boss ? 0.08 : 0.005); // ボス戦は弱点の高さへ寄って撃つ
     if (score > bs) { bs = score; best = [dx, dy]; }
@@ -37,7 +37,7 @@ function decide(q, s) { q.push(choose(s)); return q.length > DELAY ? q.shift() :
 const heat = {};
 for (let i = 0; i < STAGES.length; i++) {
   const all = [], bossRes = [];
-  for (const seed of (HUMAN ? [1, 2, 3, 4, 5] : [1, 2, 3])) {
+  for (const seed of (HUMAN ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] : [1, 2, 3])) {
     const q = [];
     const s = createGame({ stage: i, seed }); s.lives = 99;
     let g = 0, wasAlive = true; const deaths = [];

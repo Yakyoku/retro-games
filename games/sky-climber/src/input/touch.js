@@ -6,7 +6,7 @@ import { stickToDir } from './dirs.js';
 const R = 56; // パッドの半径（px）
 export class TouchInput {
   constructor(root) {
-    this.root = root; this.pads = { L: null, R: null }; this.dirOn = { L: false, R: false }; this.active = false;
+    this.root = root; this.pads = { L: null, R: null }; this.ghost = { L: null, R: null }; this.dirOn = { L: false, R: false }; this.active = false;
     this.el = {}; this.taps = 0;
     for (const s of ['L', 'R']) {
       const base = document.createElement('div'); base.className = 'tpad tpad-' + s; base.innerHTML = `<div class="knob"></div><span>${s === 'L' ? '左手' : '右手'}</span><i class="arrow"></i>`;
@@ -35,7 +35,9 @@ export class TouchInput {
         this.show(s); e.preventDefault();
       }
     };
-    const up = (e) => { for (const s of ['L', 'R']) { const p = this.pads[s]; if (p && p.id === e.pointerId) { this.pads[s] = null; this.show(s); } } };
+    /* コマ落ちの間に「置いて・なぞって・離す」が終わってしまうと、poll が一度も読まないまま消えて入力が捨てられる。
+       一度も読まれなかったなぞりは、離したときの向きを次の poll で 1 回ぶんだけ返す */
+    const up = (e) => { for (const s of ['L', 'R']) { const p = this.pads[s]; if (p && p.id === e.pointerId) { if (!p.read) this.ghost[s] = { nx: (p.x - p.x0) / R, ny: -(p.y - p.y0) / R }; this.pads[s] = null; this.show(s); } } };
     root.addEventListener('pointermove', move, opt); root.addEventListener('pointerup', up); root.addEventListener('pointercancel', up);
     // iOS Safari の拡大ジェスチャー・ダブルタップ拡大・ページのずれを止める
     for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, (e) => e.preventDefault(), opt);
@@ -53,13 +55,14 @@ export class TouchInput {
     const out = {};
     for (const s of ['L', 'R']) {
       const p = this.pads[s];
-      if (!p) { out[s] = null; this.dirOn[s] = false; continue; }
+      if (!p) { const gh = this.ghost[s]; this.ghost[s] = null; out[s] = gh ? stickToDir(gh.nx, gh.ny, false) : null; this.dirOn[s] = false; continue; }
+      this.ghost[s] = null;
       const nx = (p.x - p.x0) / R, ny = -(p.y - p.y0) / R;
-      out[s] = stickToDir(nx, ny, this.dirOn[s]); this.dirOn[s] = !!out[s];
+      out[s] = stickToDir(nx, ny, this.dirOn[s]); this.dirOn[s] = !!out[s]; if (out[s]) p.read = true;   /* 向きが 1 回でも読まれたら、離したあとの拾い直しはしない */
       /* いま入っている向きを、台座のふちの矢印で見せる（指で隠れない外側に出す） */
       const d = out[s], key = d ? `${Math.round(d.x * 2)},${Math.round(d.y * 2)}` : ''; if (this.el[s].dataset.dir !== key) { this.el[s].dataset.dir = key; this.el[s].classList.toggle('dir', !!d); if (d) this.el[s].lastChild.style.transform = `rotate(${Math.atan2(d.x, d.y)}rad) translateY(-84px)`; }
     }
     return out;
   }
-  setVisible(v) { this.root.classList.toggle('play', v); if (!v) { this.pads = { L: null, R: null }; this.show('L'); this.show('R'); } }
+  setVisible(v) { this.root.classList.toggle('play', v); if (!v) { this.pads = { L: null, R: null }; this.ghost = { L: null, R: null }; this.show('L'); this.show('R'); } }
 }

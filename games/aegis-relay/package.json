@@ -7,6 +7,7 @@
     "build": "node tools/build.js",
     "check": "node tools/check.js",
     "test": "node --test tests/*.test.js",
-    "sound": "node tools/sound-check.js"
+    "sound": "node tools/sound-check.js",
+    "perf3d": "node tools/perf3d.js"
   }
 }

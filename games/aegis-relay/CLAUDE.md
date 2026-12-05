@@ -13,7 +13,7 @@
 - 初版のデプロイ（2026-11-12）: 2D 6af571c975633c04e580e31a ／ VR 6af571d63d078b7023285c96
 - 最終デプロイ（2026-11-13、品質向上版）: 2D 6af6dbe4f3572d0c915478e3 ／ VR 6af6dbf8b20293bb91a2c31e（本番 URL で 2D のプレイ・VR の模擬開始を確認、例外と 404 なし）
 - 2026-12-05 17:11 JST の公開: 2D 6b13c7496bad40412a216780（33 回目までの内容、進捗ページを含む。VR も同じ内容）。このセッションの操作ではなく「Deploy triggered by upload」。git push による自動ビルドではない（commit_ref なし）ことを Netlify の記録で確認
-- ビルド: ルートで `GAME=aegis-relay VARIANT=all node tools/build-game.js`。テスト: 作品フォルダで `node --test tests/*.test.js`、点検 `node tools/check.js`
+- ビルド: ルートで `GAME=aegis-relay VARIANT=all node tools/build-game.js`。テスト: 作品フォルダで `node --test tests/*.test.js`、点検 `node tools/check.js`、3D の引っかかりの計測 `node tools/perf3d.js [エリア]`（Playwright が要る。サーバーは立てない）
 
 ## 評価と改善の仕組み（2026-12-05 から）
 - 進捗ページ: progress.html（データは progress/data.json、画面は progress/*.jpg）。公開先 https://aegis-relay-2d.netlify.app/progress.html （VR サイトにも同じページ）

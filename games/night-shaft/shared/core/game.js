@@ -18,7 +18,8 @@ export class Game {
     this.opts = { stageIndex: 1, difficulty: 'normal', mode: '2d', noEnemies: false, invincible: false, ...opts };
     // 難易度 × 棟ごとの調整（難しさの上がり方をなめらかにする。配置は変えない）
     const base = DIFF[this.opts.difficulty] || DIFF.normal;
-    const tune = (STAGES[this.opts.stageIndex] && STAGES[this.opts.stageIndex].tune) || {};
+    const tune0 = (STAGES[this.opts.stageIndex] && STAGES[this.opts.stageIndex].tune) || {};
+    const tune = { ...tune0, ...(tune0[this.opts.difficulty] || {}) }; // 難易度ごとの上書き（例: 第3ビルの むずかしい は緩めを弱める）
     this.D = { ...base, spawnEvery: base.spawnEvery * (tune.spawnMul ?? 1), fireCd: base.fireCd * (tune.fireCdMul ?? 1), windup: base.windup + (tune.windupAdd ?? 0), maxEnemies: Math.max(2, base.maxEnemies + (tune.maxAdd ?? 0)) };
     this.stageIndex = this.opts.stageIndex;
     this.stageDef = STAGES[this.stageIndex];

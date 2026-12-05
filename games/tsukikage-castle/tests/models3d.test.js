@@ -22,3 +22,18 @@ test('魔物のドット絵: 手で置いた部品の色はすべてパレット
   for (const [name, v] of Object.entries(I.STAMPS)) for (const st of [].concat(v)) for (const row of st.rows) for (const ch of row) assert.ok(ch in I.PAL, `${name} の色 ${ch}`);
   assert.ok(PIXEL_ENEMY.ghoul && PIXEL_ENEMY.skeleton);
 });
+
+// 目印のドット絵化: 暗い影絵の画素だけを置き直し、縁に 1 ドットの輪郭、明るい画素はそのまま
+test('目印のドット絵化（輪郭・月明かり・明るい画素は残す）', async () => {
+  const { pixelize } = await import('../play2d/landmarks.js');
+  const w = 12, h = 12, data = new Uint8ClampedArray(w * h * 4);
+  const set = (x, y, c) => { const o = (y * w + x) * 4; data[o] = c[0]; data[o + 1] = c[1]; data[o + 2] = c[2]; data[o + 3] = c[3]; };
+  for (let y = 4; y < 12; y++) for (let x = 3; x < 9; x++) set(x, y, [38, 44, 74, 255]); // 影絵
+  set(5, 8, [255, 200, 120, 255]); // 光る窓
+  const img = pixelize({ data, width: w, height: h }, 'graveyard');
+  const px = (x, y) => Array.from(img.data.slice((y * w + x) * 4, (y * w + x) * 4 + 4));
+  assert.equal(px(2, 6)[3], 230, '左の縁に輪郭');
+  assert.deepEqual(px(5, 8), [255, 200, 120, 255], '光る窓はそのまま');
+  assert.ok(px(5, 4)[2] > 74, '上の縁は月明かりで明るい');
+  assert.equal(px(0, 0)[3], 0, '離れた所は透明のまま');
+});

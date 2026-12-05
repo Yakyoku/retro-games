@@ -87,21 +87,21 @@ export const STAGES_2D = [
     '#--c-----c--##',
     '##############',
   ] },
-  { name: '火山の地層', theme: 'volcano', goal: '炎は土で止まる。向きと溜めを見て、土の陰から狙おう', map: [
+  { name: '火山の地層', theme: 'volcano', goal: '炎は土で止まる。黒い岩盤は掘れないが炎の盾になる。陰から狙おう', map: [
     '==============',
     '######|#######',
     '#R####|####R##',
     '######|#######',
     '#-f--#|#######',
-    '######|##-c-##',
+    '######|X#-c-##',
     '######|#######',
     '######P#######',
     '##############',
     '###R######R###',
     '##############',
-    '#-f---###--f-#',
+    '#-f---#X#--f-#',
     '##############',
-    '###R##########',
+    '###R####XX####',
     '#######-c---##',
     '##############',
   ] },
@@ -227,9 +227,11 @@ export function parse2D(st) {
   const h = new Uint8Array(rows * cols); // (r,c) と (r,c+1) がつながる
   const v = new Uint8Array(rows * cols); // (r,c) と (r+1,c) がつながる
   const enemies = []; const rocks = []; let start = null;
+  const hard = new Uint8Array(rows * cols); // X: 黒い岩盤（掘れない・炎も止まる。砂になった敵は抜けられる）
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
     const ch = cell(r, c); const i = r * cols + c;
     if (OPEN2D.has(ch)) open[i] = 1;
+    if (ch === 'X') hard[i] = 1;
     if (ch === 'P') start = { r, c };
     if (ch === 'c' || ch === 'f') enemies.push({ type: ch === 'c' ? 'chaser' : 'fire', r, c });
     if (ch === 'R') rocks.push({ r, c });
@@ -240,7 +242,7 @@ export function parse2D(st) {
     if (c + 1 < cols) { const b = cell(r, c + 1); if (OPEN2D.has(b) && a !== '|' && b !== '|') h[r * cols + c] = 1; }
     if (r + 1 < rows) { const b = cell(r + 1, c); if (OPEN2D.has(b) && a !== '-' && b !== '-') v[r * cols + c] = 1; }
   }
-  return { rows, cols, open, h, v, enemies, rocks, start };
+  return { rows, cols, open, h, v, enemies, rocks, start, hard };
 }
 
 // ---------- 3D の解析 ----------

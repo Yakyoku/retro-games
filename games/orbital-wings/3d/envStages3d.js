@@ -311,7 +311,7 @@ function buildCells(c) {
   // 浮かぶ細胞（縁が明るい＝透けて見える膜。核が光り、繊毛が生える）
   const cell = (G, x, y, z, s, i) => {
     const ry = 0.75 + rng() * 0.3, hue = i % 3;
-    G.add(PR.ico(2), mat4(x, y, z, rng(), rng(), rng(), s, s * ry, s), (p, n, out) => { const f = 1 - Math.abs(n.z); out.set(hue ? '#145a58' : '#1c4a7a').multiplyScalar(0.3 + 1.1 * f * f); return 0.12 + 0.25 * f * f; }, { flat: false, jitter: 0.1, seed: i, phase: i * 0.7 });
+    G.add(PR.ico(G === far || s < 2.2 ? 1 : 2), mat4(x, y, z, rng(), rng(), rng(), s, s * ry, s), (p, n, out) => { const f = 1 - Math.abs(n.z); out.set(hue ? '#145a58' : '#1c4a7a').multiplyScalar(0.3 + 1.1 * f * f); return 0.12 + 0.25 * f * f; }, { flat: false, jitter: 0.1, seed: i, phase: i * 0.7 });
     G.add(PR.sph(8, 6), mat4(x + s * 0.2, y + s * 0.1, z + s * 0.72, 0, 0, 0, s * 0.34, s * 0.3, s * 0.2), glow, { glow: 0.85, phase: i * 1.3, flat: false });
     if (s > 2.4 && G === mid) for (let k = 0; k < 14; k++) { const a = k / 14 * TAU; G.add(PR.cone(4), mat4(x + Math.cos(a) * s * 1.2, y + Math.sin(a) * s * ry * 1.2, z, 0, 0, a - Math.PI / 2, 0.12 * s, s * 0.5, 0.12 * s), '#7adcae', { glow: 0.4, phase: i }); }
   };

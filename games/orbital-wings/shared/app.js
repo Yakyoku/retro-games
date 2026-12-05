@@ -136,7 +136,7 @@ export class App {
   banner(html, ms = 2200, cls = '') {
     const b = this.el.banner; b.innerHTML = html; b.className = 'banner ' + cls; b.hidden = false;
     clearTimeout(this._banT); this._banT = setTimeout(() => { b.hidden = true; }, ms);
-    this.vrBanner = { text: html.replace(/<[^>]+>/g, '\n').replace(/\n+/g, '\n').trim(), until: performance.now() + ms };
+    this.vrBanner = { text: html.replace(/<[^>]+>/g, '\n').replace(/\n+/g, '\n').trim(), until: performance.now() + ms, kind: cls };
   }
 
   // ---- メニュー --------------------------------------------------------------

@@ -236,9 +236,10 @@ export class XRSupport {
     const t = performance.now();
     const ban = app.vrBanner && app.vrBanner.until > t ? app.vrBanner.text : '';
     const toast = app.vrToast && app.vrToast.until > t ? app.vrToast.text : '';
-    const ok = ban + '|' + toast;
+    const kind = ban ? app.vrBanner.kind : '';
+    const ok = ban + '|' + toast + '|' + kind;
     this.overP.visible = !!(ban || toast);
-    if (this.overP.visible && ok !== this.overKey) { this.overKey = ok; this.drawOverlay(ban, toast); }
+    if (this.overP.visible && ok !== this.overKey) { this.overKey = ok; this.drawOverlay(ban, toast, kind); }
   }
   drawMenu(m) {
     const { ctx: x, tex } = this.menuP.userData, W = 1024, H = 1024;
@@ -278,7 +279,8 @@ export class XRSupport {
     y += m.items.length * rowH + 8;
     x.textAlign = 'left';
     const hint = m.items[m.sel]?.hint;
-    if (hint) { x.font = `400 24px ${FONT}`; x.fillStyle = '#9aa6c4'; for (const ln of wrap(x, hint, W - 112).slice(0, 2)) { x.fillText(ln, 56, y + 24); y += 30; } }
+    // 説明文は 32px（1.5m 先で約 1.1°）。行数が多い画面では下のボタンに重ならない範囲で縮める（最小 26px）
+    if (hint) { const room = H - 112 - y, fs = room >= 84 ? 32 : room >= 70 ? 28 : 26, lh = fs + 8; x.font = `500 ${fs}px ${FONT}`; x.fillStyle = '#c4d0ee'; for (const ln of wrap(x, hint, W - 112).slice(0, Math.max(1, Math.floor(room / lh)))) { x.fillText(ln, 56, y + fs); y += lh; } }
     // 常にある VR 用のボタン
     const by = H - 100;
     const btn = (label, bx, kind) => { x.fillStyle = 'rgba(30,50,110,0.9)'; roundRect(x, bx, by, 440, 64, 12); x.fill(); x.strokeStyle = '#5ad8ff'; x.lineWidth = 2; x.stroke(); x.fillStyle = '#fff'; x.font = `600 30px ${FONT}`; x.textAlign = 'center'; x.fillText(label, bx + 220, by + 43); this.rects.push({ btn: kind, x: bx, y: by, w: 440, h: 64 }); };
@@ -325,11 +327,18 @@ export class XRSupport {
     }
     tex.needsUpdate = true;
   }
-  drawOverlay(ban, toast) {
+  drawOverlay(ban, toast, kind) {
     const { ctx: x, tex } = this.overP.userData, W = 1300, H = 400;
     x.clearRect(0, 0, W, H);
     x.textAlign = 'center';
-    if (ban) {
+    if (ban && kind === 'clear') {   // 面クリア: 評価（S/A/B/C）を大きく色つきで
+      const lines = ban.split('\n'), col = { S: '#ffd84a', A: '#7dffb0', B: '#7fd0ff', C: '#c8cfe6' }[lines[1]] || '#fff';
+      x.fillStyle = 'rgba(0,0,0,0.55)'; roundRect(x, 60, 8, W - 120, lines.length > 3 ? 300 : 250, 20); x.fill();
+      x.font = `700 40px ${FONT}`; x.fillStyle = '#ffcf3a'; x.fillText(lines[0] || '', W / 2, 54);
+      x.font = `italic 900 150px ${FONT}`; x.lineWidth = 10; x.strokeStyle = 'rgba(0,0,0,0.7)'; x.strokeText(lines[1] || '', W / 2, 190); x.fillStyle = col; x.fillText(lines[1] || '', W / 2, 190);
+      x.font = `600 36px ${FONT}`; x.fillStyle = '#fff'; x.fillText(lines[2] || '', W / 2, 240, W - 160);
+      if (lines[3]) { x.font = `800 38px ${FONT}`; x.fillStyle = '#ffd84a'; x.fillText(lines[3], W / 2, 290); }
+    } else if (ban) {
       const lines = ban.split('\n');
       x.fillStyle = 'rgba(0,0,0,0.45)'; roundRect(x, 100, 20, W - 200, 60 + lines.length * 70, 20); x.fill();
       lines.forEach((ln, i) => { x.font = `${i === (lines.length > 1 ? 1 : 0) ? 800 : 600} ${i === 1 || lines.length === 1 ? 72 : 40}px ${FONT}`; x.fillStyle = i === 1 || lines.length === 1 ? '#ffffff' : '#ffcf3a'; x.fillText(ln, W / 2, 80 + i * 72); });

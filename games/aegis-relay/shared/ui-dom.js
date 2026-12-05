@@ -52,6 +52,8 @@ export function createDomUI(root, app, opts = {}) {
     // HUD は画面の大きさに合わせて拡大する（50 インチ・4K でも離れて読める）。横長は左右の余白の幅と高さ、縦長は盤面の幅が基準
     const hu = side ? Math.min(lay.fx / 235, lay.fh / 520) : lay.fw / 475;
     document.documentElement.style.setProperty('--hu', Math.max(side ? 0.85 : 1, Math.min(4.5, hu)) * app.settings.uiScale);
+    // 4:3 に近い横長（iPad 横など）は左右の余白がせまく、HUD 全体は大きくできない。高さには余裕があるので、小さい文字（ラベル・札・目標・エリア名）だけ最大 1.3 倍にする
+    document.documentElement.style.setProperty('--hf', side ? Math.max(1, Math.min(1.3, lay.fx / 175, lay.fh / 520 / Math.max(0.85, Math.min(4.5, hu)))) : 1);
     L.style.display = R.style.display = side ? 'flex' : 'none';
     TOP.style.display = side ? 'none' : 'flex';
     TOP.classList.toggle('narrow', !side && lay.fw < 520); // せまい画面では HI を省いて 1 段に収める（412〜430px でも「やさしい」「デバッグ」の札が付くと 2 段になっていた）

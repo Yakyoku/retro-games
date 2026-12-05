@@ -143,7 +143,7 @@ export function createVrUI(scene, stage, app) {
       c.font = FONT(44, 400); c.fillStyle = '#8fa0c2';
       c.fillText(`AREA ${r.area + 1}・LOOP ${r.loop + 1}　撃破 ${r.stats.kills}　合体 ${r.stats.docks}`, W / 2, 430);
       c.fillText(r.tainted ? 'デバッグ機能を使ったので記録しません' : r.rank === 0 ? '★ ハイスコア更新！' : r.rank > 0 ? `${r.rank + 1} 位に記録` : '10 位以内に入りませんでした', W / 2, 500);
-      c.textAlign = 'left'; c.fillStyle = '#ffd166'; const ty = rubyDraw(c, tipFor(r), 110, 610, W - 220, 46, 90, '#ffd166'); c.textAlign = 'center'; c.fillStyle = '#e8eefc'; y = Math.max(760, ty + 40);
+      c.textAlign = 'left'; c.fillStyle = '#ffd166'; let ty = 610; for (const part of tipFor(r).split(/(?<=[。！]) ?/).filter(Boolean)) ty = rubyDraw(c, part, 110, ty, W - 220, 46, 90, '#ffd166'); /* 文ごとに行を分ける（文の途中で折れにくくする） */ c.textAlign = 'center'; c.fillStyle = '#e8eefc'; y = Math.max(760, ty + 40);
     } else if (s === 'records') {
       c.fillStyle = '#e8eefc'; c.font = FONT(80); c.fillText('記録', W / 2, 110); c.font = FONT(40, 400);
       ['standard', 'assist', 'easy'].forEach((mode, k) => { c.fillStyle = '#8fa0c2'; c.fillText({ standard: '補助なし', assist: '補助: 自動連射', easy: 'やさしい' }[mode], W / 2, 190 + k * 290); store.hiList(mode).slice(0, 4).forEach((r, i) => { c.fillStyle = '#e8eefc'; c.fillText(`${i + 1}.  ${r.score}   AREA ${r.area}・LOOP ${r.loop}`, W / 2, 250 + k * 290 + i * 56); }); });

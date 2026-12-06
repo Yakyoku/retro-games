@@ -10,6 +10,7 @@
 - フォントは Noto Sans JP Medium の 582 文字サブセット（GitHub raw が使えず Google Fonts の text= 配信で取得）
 - Netlify：既存の `skyward-ruins-unity` は別物として触らず、新規 `skyward-ruins-cloud-yk` を作成
 - ルートの package.json には依存を足していない。GitHub Actions のワークフローは作品フォルダ外（.github/）になるため ci/ に置き、配置は利用者の確認後
+- 2026-12-06 藤田さんが案B（このセッションから .github/workflows へ push）を承認 → .github/workflows/skyward-ruins-unity.yml を配置。Netlify 公開の工程は「17時台に1日1回」の決まりに合わせ手動実行のときだけに限定
 - 地形チャンク高 120 とエリア長 3240（=27 本）を合わせ、エリア切替で帯を描き直さない
 
 ## 調整値

@@ -11,6 +11,8 @@ set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 PROJECT=$(cd "$HERE/../unity/SkywardRuins" && pwd)
 UNITY=${UNITY_PATH:-$(command -v unity-editor || echo /opt/unity/Editor/Unity)}
+# GameCI のイメージは UNITY_PATH=/opt/unity（フォルダ）を設定しているので、フォルダなら中の Editor/Unity を使う
+if [ -d "$UNITY" ]; then UNITY="$UNITY/Editor/Unity"; fi
 UDIR=$(dirname "$(readlink -f "$UNITY" 2>/dev/null || echo "$UNITY")")
 LC=$(ls "$UDIR"/Data/Resources/Licensing/Client/Unity.Licensing.Client 2>/dev/null || find / -name Unity.Licensing.Client -type f 2>/dev/null | head -1)
 OUT=${OUT:-$PROJECT/Builds/WebGL}

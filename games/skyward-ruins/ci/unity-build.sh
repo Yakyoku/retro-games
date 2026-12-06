@@ -20,17 +20,33 @@ LOGS=${LOGS:-$PROJECT/Logs/ci}; mkdir -p "$LOGS"
 echo "[ci] Unity: $UNITY"; "$UNITY" -version 2>/dev/null || true
 
 activated=0
+# ログから認証の結果だけを抜き出す（メールアドレスは伏せる。ライセンスの中身は出さない）
+licmsg() { grep -iE "licen[cs].*(error|fail|success|invalid|expire|machine|not )|No valid Unity" "$1" 2>/dev/null | grep -viE "password|<|serial" | sed -E 's/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+/<email>/g' | tail -12 || true; }
+# 方式 1: ULF（Unity Hub が作った Unity_lic.ulf の中身）。Windows の改行を除き、-manualLicenseFile で読み込ませる（GameCI と同じ）
 if [ -n "${UNITY_LICENSE:-}" ]; then
-  mkdir -p "$HOME/.local/share/unity3d/Unity"; printf '%s' "$UNITY_LICENSE" > "$HOME/.local/share/unity3d/Unity/Unity_lic.ulf"; activated=1; echo "[ci] ULF を配置しました"; echo "::notice title=license::ULF（UNITY_LICENSE）で認証を試みます"
-elif [ -n "${UNITY_SERIAL:-}" ]; then
-  "$UNITY" -batchmode -nographics -quit -serial "$UNITY_SERIAL" -username "$UNITY_EMAIL" -password "$UNITY_PASSWORD" -logFile "$LOGS/activate.log" && activated=2
-elif [ -n "${UNITY_EMAIL:-}" ] && [ -n "${UNITY_PASSWORD:-}" ]; then
-  "$LC" --activate-all --include-personal --username "$UNITY_EMAIL" --password "$UNITY_PASSWORD" > "$LOGS/activate.log" 2>&1 && activated=3 || { echo "::error title=license::メールとパスワードでのライセンス認証に失敗（2 段階認証・パスワード違いの可能性）"; echo "[ci] ライセンス認証に失敗（$LOGS/activate.log）"; grep -v -i password "$LOGS/activate.log" | tail -20; exit 10; }
-else
-  echo "[ci] ライセンスの環境変数がありません（UNITY_EMAIL/UNITY_PASSWORD など）"; exit 10
+  ULF="$LOGS/../ci-license.ulf"; printf '%s' "$UNITY_LICENSE" | tr -d '\r' > "$ULF"
+  mkdir -p "$HOME/.local/share/unity3d/Unity"; cp "$ULF" "$HOME/.local/share/unity3d/Unity/Unity_lic.ulf"
+  echo "::notice title=license::ULF（UNITY_LICENSE）で認証を試みます"
+  set +e; "$UNITY" -batchmode -nographics -quit -manualLicenseFile "$ULF" -logFile "$LOGS/activate-ulf.log"; c=$?; set -e
+  rm -f "$ULF"; licmsg "$LOGS/activate-ulf.log"
+  if [ $c -eq 0 ] && ! grep -q "No valid Unity Editor license" "$LOGS/activate-ulf.log"; then activated=1; echo "::notice title=license::ULF の読み込み成功"
+  else echo "::warning title=license::ULF の読み込みに失敗（終了コード $c）。別の PC で作った ULF や期限切れの可能性。メールとパスワードの方式を試します"; rm -f "$HOME/.local/share/unity3d/Unity/Unity_lic.ulf"; fi
 fi
+# 方式 2: Pro/Plus のシリアル
+if [ $activated = 0 ] && [ -n "${UNITY_SERIAL:-}" ]; then
+  "$UNITY" -batchmode -nographics -quit -serial "$UNITY_SERIAL" -username "$UNITY_EMAIL" -password "$UNITY_PASSWORD" -logFile "$LOGS/activate.log" && activated=2 || licmsg "$LOGS/activate.log"
+fi
+# 方式 3: Unity ID のメールとパスワード（Personal）。Licensing Client で認証
+if [ $activated = 0 ] && [ -n "${UNITY_EMAIL:-}" ] && [ -n "${UNITY_PASSWORD:-}" ]; then
+  echo "::notice title=license::メールとパスワード（Licensing Client）で認証を試みます"
+  if [ -n "$LC" ] && "$LC" --activate-all --include-personal --username "$UNITY_EMAIL" --password "$UNITY_PASSWORD" > "$LOGS/activate.log" 2>&1; then activated=3; echo "::notice title=license::メールとパスワードでの認証成功"
+  else echo "::error title=license::メールとパスワードでの認証に失敗（2 段階認証・パスワード違いの可能性）"; licmsg "$LOGS/activate.log"; fi
+fi
+if [ $activated = 0 ]; then echo "::error title=license::どの方式でもライセンス認証できませんでした"; exit 10; fi
 echo "[ci] ライセンス: 方式 $activated"
 cleanup() {
+  # 成果物として上げるログからメールアドレスを伏せる
+  sed -i -E 's/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]+/<email>/g' "$LOGS"/*.log 2>/dev/null || true
   if [ "$activated" = 3 ]; then "$LC" --deactivate-all --username "$UNITY_EMAIL" --password "$UNITY_PASSWORD" > "$LOGS/deactivate.log" 2>&1 || true; fi
   if [ "$activated" = 2 ]; then "$UNITY" -batchmode -nographics -quit -returnlicense -username "$UNITY_EMAIL" -password "$UNITY_PASSWORD" -logFile "$LOGS/return.log" || true; fi
 }

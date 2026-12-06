@@ -10,10 +10,11 @@
       },
       "note": "このゲーム専用の新規サイト。1 つの成果物に通常 3D と WebXR が同居",
       "lastDeploy": {
-        "time": "2026-12-05 17:22 JST",
-        "commit": "697c88d",
-        "deployId": "6b13c9bf2469e2ca4673cd1d",
-        "round": 35
+        "time": "2026-12-06 11:51 JST",
+        "commit": "3749646",
+        "deployId": "6b14cd8da985c8478f9dad8f",
+        "round": 95,
+        "note": "持ち主の依頼による 17 時台以外の例外公開（12/6）"
       }
     }
   ]

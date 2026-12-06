@@ -151,3 +151,8 @@
 
 ### 図鑑の雑魚の頁（zukan.js の tell / dodge / how・render.js の zukanTell）
 - ui.js の zukan が、説明と「こつ」の間に app.drawZukanTell(ctx, x, y, w, h, z, s) を呼ぶ（2D の描画側が登録。図鑑は 2D だけ）。左に tell の状態で止めた敵、右に dodge の種類ごとの図（騎士は drawKnight、攻撃の線は赤の点線、逃げ道は水色の矢印）。
+
+### ステージ曲の形と拍の環境音（2026-12-06、藤田さんの許可で聴く前に作った）
+- songs.js の form(def): chorus を持つ曲は A(8)-B(8)-A(8)-C(8) の 32 小節。A の繰り返しの 8 小節目は chorus.turn（サビへの駆け上がり）、C は chorus.prog / chorus.bars。対旋律を書いた曲は A の繰り返しで休み、サビは autoCounter。
+- synth.js の AMB_BEAT: テーマごとに [[何小節ごと, 何小節目], 拍, 音, 音程, 音量, 左右] を seqTick で PCM 2 番に鳴らす（ステージ曲だけ・効果音が PCM 2 を使っていない時だけ）。種類と音量は audio.js が {type:'amb'} で送る（環境音の音量・消音・ポーズに従う）。音は pcm.js の bell / drip / bubble。
+- 聴感は未確認。週末に聴いて音量・音色・サビを直す。

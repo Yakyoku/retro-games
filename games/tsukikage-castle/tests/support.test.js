@@ -31,7 +31,10 @@ test('保存: 壊れたデータ・範囲外・古い版・使えない保存先
   assert.equal(loadSave(broken).status, 'corrupt'); assert.equal(writeSave(DEFAULTS, broken), false);
 });
 test('曲: 全小節が 4/4 で、ループする曲は全トラックのループ長がそろう（ずれ・無音の継ぎ目がない）', () => {
-  for (const [k, d] of Object.entries(SONG_DEFS)) d.bars.forEach((b, i) => assert.equal(compileTrack(b).endTick, TPQ * 4, `${k} 小節 ${i + 1}`));
+  for (const [k, d] of Object.entries(SONG_DEFS)) {
+    d.bars.forEach((b, i) => assert.equal(compileTrack(b).endTick, TPQ * 4, `${k} 小節 ${i + 1}`));
+    if (d.chorus) [...d.chorus.bars, d.chorus.turn].forEach((b, i) => assert.equal(compileTrack(b).endTick, TPQ * 4, `${k} サビ ${i + 1}`));
+  }
   for (const [k, s] of Object.entries(getSongs())) {
     if (SONG_DEFS[k].kind !== 'song') continue;
     const ends = new Set(s.tracks.map((t) => t.endTick)), loops = new Set(s.tracks.map((t) => t.loopTick));
@@ -227,5 +230,38 @@ test('図鑑: 雑魚 8 種すべてに溜めの姿（状態名）と避け方の
     assert.ok(['emerge', 'windup', 'warn', 'cast'].includes(z.tell), `${z.type} tell`);
     assert.ok(['wait', 'crouch', 'side', 'jump', 'shoot', 'away', 'arc'].includes(z.dodge), `${z.type} dodge`);
     assert.ok(z.how && z.how.length <= 12, `${z.type} how は短く`);
+  }
+});
+
+test('曲の形: ステージ曲は 32 小節（A-B-A-C）でループし、サビ C は A より高い音域・別の和音進行', () => {
+  const S = getSongs();
+  for (let i = 1; i <= 6; i++) {
+    const id = 'stage' + i, d = SONG_DEFS[id], t = S[id].tracks;
+    assert.ok(d.chorus && d.chorus.bars.length === 8 && d.chorus.prog.split(/\s+/).length === 8, id + ' のサビ');
+    assert.equal((t[0].endTick - t[0].loopTick) / (TPQ * 4), 32, id + ' のループ長');
+    assert.notEqual(d.chorus.prog, d.prog.split(/\s+/).slice(0, 8).join(' '), id + ' サビの和音進行');
+    const lead = t.find((x) => x.kind === 'psg' && x.ch === 0), bar = TPQ * 4, L0 = t[0].loopTick;
+    const avg = (b0, b1) => { const ns = lead.events.filter((e) => e[1] === 'n' && e[0] >= L0 + b0 * bar && e[0] < L0 + b1 * bar).map((e) => e[2]); return ns.reduce((a, b) => a + b, 0) / ns.length; };
+    assert.ok(avg(24, 32) > avg(0, 8) + 3, `${id} サビの平均音高 ${avg(24, 32).toFixed(1)} / A ${avg(0, 8).toFixed(1)}`);
+    // A の繰り返し（17〜23 小節）は前半と同じ旋律
+    const pick = (b0) => lead.events.filter((e) => e[1] === 'n' && e[0] >= L0 + b0 * bar && e[0] < L0 + (b0 + 7) * bar).map((e) => [e[0] - L0 - b0 * bar, e[2]]);
+    assert.deepEqual(pick(16), pick(0), id + ' A の繰り返し');
+  }
+});
+test('環境音の拍: ステージ曲ではテーマごとの鐘・水滴・泡が拍の位置で鳴り、環境音を消すと鳴らない', async () => {
+  const { AMB_BEAT } = await import('../shared/audio/synth.js');
+  const run = (song, kind, vol) => {
+    const sy = new FMSynth(48000); sy.setPatches(PATCHES); sy.setSamples(makeSamples()); sy.playSong(getSongs()[song]); sy.ambKind = kind; sy.ambVol = vol;
+    const at = []; const o = sy.pcmPlay.bind(sy); sy.pcmPlay = (ch, name, ...a) => { if (ch === 2) at.push([sy.seq.tick, name]); return o(ch, name, ...a); };
+    const L = new Float32Array(48000 * 8), R = new Float32Array(48000 * 8); sy.render(L, R, L.length);
+    assert.ok(L.every(Number.isFinite), kind); return at;
+  };
+  for (const kind of ['graveyard', 'village', 'cave', 'tower', 'fortress', 'citadel']) {
+    const at = run('stage1', kind, 0.5);
+    assert.ok(at.length >= 2, kind + ' が鳴る ' + at.length);
+    for (const [tick] of at) assert.equal((tick - 0) % (TPQ / 4), 0, kind + ' は 16 分の格子の上'); // 拍に揃う
+    assert.ok(AMB_BEAT[kind].length >= 2);
+    assert.equal(run('stage1', kind, 0).length, 0, kind + ' 音量 0');
+    assert.equal(run('boss', kind, 0.5).length, 0, kind + ' ボス曲では鳴らさない');
   }
 });

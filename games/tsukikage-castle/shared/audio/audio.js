@@ -45,6 +45,7 @@ export class GameAudio {
     if (this.ctx.state !== 'running') await this.ctx.resume().catch(() => {});
     this.ready = true;
     this.applyVolume();
+    if (this.ambientKind) this.post({ type: 'amb', kind: this.ambientKind });
     if (this.pending !== undefined) { const p = this.pending; this.pending = undefined; this.music(p.id, p.opts); }
     return this;
   }
@@ -58,6 +59,7 @@ export class GameAudio {
     else if (m.type === 'vol') { if (m.music != null) sy.musicVol = m.music; if (m.sfx != null) sy.sfxVol = m.sfx; }
     else if (m.type === 'tempo') sy.tempoK = m.k;
     else if (m.type === 'drive') sy.drive = m.on;
+    else if (m.type === 'amb') { if (m.kind !== undefined) sy.ambKind = m.kind; if (m.vol != null) sy.ambVol = m.vol; }
     else if (m.type === 'stopAll') sy.playSong(null);
   }
   // 曲の速さ（1 = 楽譜どおり）。同じ値は送らない
@@ -119,6 +121,7 @@ export class GameAudio {
   }
   ambient(kind) {
     this.ambientKind = kind;
+    this.post({ type: 'amb', kind: kind || null }); // 拍に合わせた環境音（鐘・水滴・泡）は音源側で曲の拍に揃える
     if (!this.amb) return;
     const P = { graveyard: [420, 0.8, 0.05], village: [520, 0.9, 0.04], cave: [900, 4, 0.03], tower: [360, 0.8, 0.05], fortress: [140, 1.2, 0.07], citadel: [220, 1.0, 0.05] }[kind];
     const t = this.ctx.currentTime;
@@ -131,6 +134,7 @@ export class GameAudio {
   applyVolume() {
     const v = this.vol;
     this.post({ type: 'vol', music: v.muteMusic ? 0 : v.music * (this.ducked ?? 1) * (this.pausedK ?? 1), sfx: v.muteSfx ? 0 : v.sfx });
+    this.post({ type: 'amb', vol: v.muteAmbient ? 0 : v.ambient * (this.pausedK ?? 1) });
     if (this.amb && this.ctx) this.amb.gain.gain.setTargetAtTime(this.ambientKind && !v.muteAmbient ? (this.amb.level || 0) * v.ambient * 4 : 0, this.ctx.currentTime, 0.4);
   }
   // フォーカス喪失・VR 開始/終了・復帰

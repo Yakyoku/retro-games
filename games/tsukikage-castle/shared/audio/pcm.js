@@ -29,6 +29,13 @@ export function makeSamples() {
     metal: gen(R, 0.4, (t, u, st) => { const a = Math.sin(t * 2 * Math.PI * 517), b = Math.sin(t * 2 * Math.PI * 1373), c = Math.sin(t * 2 * Math.PI * 731); return a * b * c * 0.9 * Math.exp(-t * 8) + rnd() * 0.15 * Math.exp(-t * 30); }),
     swell: gen(R, 0.9, (t, u, st) => { st.lp += (rnd() - st.lp) * (0.08 + u * 0.5); return st.lp * Math.pow(u, 2.2) * 1.4; }),
     ring: gen(R, 0.9, (t) => (Math.sin(t * 2 * Math.PI * 2640) * 0.5 + Math.sin(t * 2 * Math.PI * 3960) * 0.3 + Math.sin(t * 2 * Math.PI * 5470) * 0.2) * Math.exp(-t * 5)),
+    // 環境音の拍の音（曲の拍に合わせて鳴らす。synth.js の AMB_BEAT）
+    // 鐘: 不協和な倍音（1・2.0・2.4・3.0・4.2 倍）を長く残す遠い鐘
+    bell: gen(R, 2.2, (t) => { let v = 0; for (const [m, a, d] of [[1, 0.5, 1.6], [2.0, 0.3, 2.4], [2.4, 0.22, 3.2], [3.0, 0.16, 4], [4.2, 0.1, 6]]) v += Math.sin(t * 2 * Math.PI * 330 * m) * a * Math.exp(-t * d); return v * Math.min(1, t * 400) * 0.9; }),
+    // 水滴: 900→2200Hz へ跳ね上がる短い音（しずくが水面に落ちる「ポチャ」）
+    drip: gen(R, 0.16, (t, u, st) => sine(st, 900 + 1300 * (1 - Math.exp(-t * 60)), R) * Math.exp(-t * 30) * 0.8),
+    // 溶岩の泡: 低いうなりが上へずれて弾ける（ゴボッ）
+    bubble: gen(R, 0.3, (t, u, st) => { st.lp += (rnd() - st.lp) * 0.2; return (sine(st, 70 + 160 * u * u, R) * 0.8 + st.lp * 0.5) * Math.sin(Math.PI * Math.min(1, u * 1.4)) * (u > 0.66 ? Math.exp(-(u - 0.66) * 18) : 1); }),
     // 効果音用の大きめのもの（さらに低いレートで粗く）
     boom: gen(6000, 1.3, (t, u, st) => { st.lp += (rnd() - st.lp) * (0.35 - u * 0.3); return (st.lp * 1.5 + Math.sin(t * 2 * Math.PI * (55 - 30 * u)) * 0.6) * Math.exp(-t * 2.6); }),
     crunch: gen(R, 0.35, (t, u, st) => { st.lp += (rnd() - st.lp) * 0.7; return Math.sign(st.lp) * Math.min(1, Math.abs(st.lp) * 3) * Math.exp(-t * 10) * 0.7; }),

@@ -4,6 +4,16 @@
 //   FM 4 オペレータ × 6（曲 0〜3 / 効果音 4・5）・矩形波 × 3（曲 0〜1 / 効果音 2）・PCM（8bit・補間なし）× 3（曲 0〜1 / 効果音 2）
 // 残響（エコー）は付けない（当時の素朴な鳴り方を優先。依頼の「過剰なリバーブを加えない」）。
 
+// 環境音の拍の表: [[何小節ごと, 何小節目], 拍の位置（4 分 = 1）, 音, 音程（半音・小節の関数も可）, 音量, 左右（1 左 2 右 3 中央）]
+// 鐘は小節の頭、水滴は裏拍、泡は 2・4 拍の 16 分遅れ。同じ曲の中で同じ位置に鳴るので、拍に揃って聞こえる
+export const AMB_BEAT = {
+  graveyard: [[[4, 0], 0, 'bell', -5, 0.5, 1], [[8, 6], 2, 'bell', -12, 0.35, 2]],
+  village: [[[8, 0], 0, 'bell', 0, 0.35, 2], [[8, 4], 0, 'bell', 2, 0.3, 1], [[4, 2], 3.5, 'drip', -7, 0.35, 3]],
+  cave: [[[2, 0], 1.5, 'drip', (b) => [0, 3, -2, 5][(b >> 1) & 3], 0.6, 1], [[2, 1], 3.5, 'drip', (b) => [7, 2, 4, -3][(b >> 1) & 3], 0.5, 2], [[4, 3], 2.5, 'drip', 10, 0.35, 3]],
+  tower: [[[4, 0], 0, 'bell', -9, 0.4, 3], [[2, 1], 3, 'metal', -10, 0.25, 1]],
+  fortress: [[[2, 0], 1.25, 'bubble', (b) => [0, -3, 2, -5][(b >> 1) & 3], 0.7, 1], [[2, 1], 3.25, 'bubble', (b) => [-2, 1, -4, 3][(b >> 1) & 3], 0.6, 2]],
+  citadel: [[[4, 0], 0, 'bell', -17, 0.6, 3], [[4, 2], 2, 'bell', -10, 0.3, 1], [[8, 7], 3, 'swell', -5, 0.35, 2]],
+};
 export const FM_CH = 6, PSG_CH = 3, PCM_CH = 3, TPQ = 48; // 4 分音符 = 48 tick
 // 矩形波の音色: 減衰（dB/秒）・持続の大きさ（0〜1）・離したあとの減衰・ビブラート（cent）・デューティ比
 export const PSG_PATCHES = [
@@ -68,6 +78,7 @@ export class FMSynth {
     this.lpL = 0; this.lpR = 0; this.lpK = 1 - Math.exp(-2 * Math.PI * 11500 / sr); // 出力の低域通過（基板の DAC 後段のこもり）
     this.seq = null; this.sfx = []; this.idleFade = 1; this.tempoK = 1; this.drive = 0; // drive: 中間地点の後、ステージ曲に裏拍のハイハットを足す（1 = 足す）。 tempoK: 曲の速さの倍率（残り時間が少ない・鎧なしで少し速める）
     this.meter = new Float32Array(FM_CH + PCM_CH + PSG_CH);
+    this.ambKind = null; this.ambVol = 0; // 拍に合わせた環境音（AMB_BEAT）の種類と音量
   }
 
   // ---------- 音色・サンプル ----------
@@ -151,6 +162,16 @@ export class FMSynth {
       const pos = q.tick % (TPQ * 4);
       if (pos % TPQ === TPQ / 2) this.pcmPlay(1, 'hat', pos === TPQ * 3.5 ? 2 : 0, volCurve(8) * 0.8, 3);
       else if (pos === TPQ * 3 + TPQ * 3 / 4) this.pcmPlay(1, 'snare', 3, volCurve(6), 3);
+    }
+    // 環境音の拍: ステージ曲の拍に合わせて、空いている PCM 2 番（効果音が使っていない時だけ）で鐘・水滴・泡などを鳴らす。音量は環境音の音量
+    const ab = this.ambKind && /^stage/.test(q.song.id || '') && AMB_BEAT[this.ambKind];
+    if (ab && this.ambVol > 0 && this.pcm[2].owner !== 'sfx') {
+      const bar = Math.floor(q.tick / (TPQ * 4)), pos = q.tick % (TPQ * 4);
+      for (const [every, at, name, pitch, vol, pan] of ab) {
+        if (bar % every[0] !== every[1] || pos !== Math.round(at * TPQ)) continue;
+        const pt = typeof pitch === 'function' ? pitch(bar) : pitch;
+        this.pcmPlay(2, name, pt, vol * this.ambVol, pan); this.pcm[2].echo = 0.25; this.ambHits = (this.ambHits || 0) + 1;
+      }
     }
     q.tick++;
   }

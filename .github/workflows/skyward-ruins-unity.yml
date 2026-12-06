@@ -1,0 +1,63 @@
+# Skyward Ruins：Unity WebGL を GitHub Actions でビルドし、Netlify の同じサイトへ公開する。
+# 置き場所: リポジトリの .github/workflows/skyward-ruins-unity.yml（2026-12-06 藤田さんの承認（案B）で配置。こちらは控え）
+# 必要な Secrets: UNITY_EMAIL, UNITY_PASSWORD（または UNITY_LICENSE / UNITY_SERIAL）
+# 任意の Secrets: NETLIFY_AUTH_TOKEN（あれば Netlify へ公開。サイト ID は netlify-sites.json から読む）
+name: skyward-ruins-unity
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths: [ 'games/skyward-ruins/unity/**', 'games/skyward-ruins/ci/**' ]
+concurrency: { group: skyward-ruins-unity, cancel-in-progress: true }
+jobs:
+  webgl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Secrets の登録確認（値は表示しない。設定済みか未設定かだけ）
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+        run: |
+          for n in UNITY_EMAIL UNITY_PASSWORD UNITY_LICENSE UNITY_SERIAL; do
+            if [ -n "${!n}" ]; then echo "::notice title=secret::$n は設定済み"; else echo "::warning title=secret::$n は未設定"; fi
+          done
+          if [ -n "$UNITY_LICENSE" ]; then
+            if printf '%s' "$UNITY_LICENSE" | grep -q '<License'; then echo "::notice title=secret::UNITY_LICENSE は .ulf の形式（<License ...> を含む）"; else echo "::warning title=secret::UNITY_LICENSE が .ulf の形式に見えません（ファイルの中身を全部貼ったか確認）"; fi
+          fi
+      - name: 空き容量を作る（Unity イメージ用）
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: games/skyward-ruins/unity/SkywardRuins/Library
+          key: skyward-library-${{ hashFiles('games/skyward-ruins/unity/SkywardRuins/Packages/manifest.json') }}
+      - name: Unity で生成・テスト・ビルド（GameCI の Unity 6000.0.64f1 WebGL イメージ）
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+        run: |
+          docker run --rm -e UNITY_EMAIL -e UNITY_PASSWORD -e UNITY_LICENSE -e UNITY_SERIAL -e HOME=/root \
+            -v "$GITHUB_WORKSPACE:/work" -w /work unityci/editor:ubuntu-6000.0.64f1-webgl-3.2.2 \
+            bash games/skyward-ruins/ci/unity-build.sh
+      - name: 成果物を作品フォルダへ（tools/build.js が webgl/ を配信する）
+        run: |
+          sudo chown -R "$(id -u)" games/skyward-ruins
+          rm -rf games/skyward-ruins/webgl && cp -r games/skyward-ruins/unity/SkywardRuins/Builds/WebGL games/skyward-ruins/webgl
+          GAME=skyward-ruins VARIANT=all node tools/build-game.js || (npm ci && GAME=skyward-ruins VARIANT=all node tools/build-game.js)
+      - uses: actions/upload-artifact@v4
+        with: { name: skyward-ruins-webgl, path: dist, retention-days: 30 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: skyward-ruins-unity-logs, path: games/skyward-ruins/unity/SkywardRuins/Logs/ci, retention-days: 14 }
+      # 公開は日本時間17時台に1日1回の決まりがあるため、push では公開せず、手動実行（workflow_dispatch）のときだけ
+      - name: Netlify へ公開（手動実行で NETLIFY_AUTH_TOKEN がある場合だけ）
+        env: { NETLIFY_AUTH_TOKEN: '${{ secrets.NETLIFY_AUTH_TOKEN }}' }
+        if: github.event_name == 'workflow_dispatch' && env.NETLIFY_AUTH_TOKEN != ''
+        run: |
+          SITE=$(node -e "console.log(require('./games/skyward-ruins/netlify-sites.json').sites[0].siteId)")
+          npx -y netlify-cli@17 deploy --prod --dir dist --site "$SITE" --message "Unity WebGL ${GITHUB_SHA::7}"

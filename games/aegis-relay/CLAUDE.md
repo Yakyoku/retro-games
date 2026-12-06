@@ -13,6 +13,8 @@
 - 初版のデプロイ（2026-11-12）: 2D 6af571c975633c04e580e31a ／ VR 6af571d63d078b7023285c96
 - 最終デプロイ（2026-11-13、品質向上版）: 2D 6af6dbe4f3572d0c915478e3 ／ VR 6af6dbf8b20293bb91a2c31e（本番 URL で 2D のプレイ・VR の模擬開始を確認、例外と 404 なし）
 - 2026-12-05 17:11 JST の公開: 2D 6b13c7496bad40412a216780（33 回目までの内容、進捗ページを含む。VR も同じ内容）。このセッションの操作ではなく「Deploy triggered by upload」。git push による自動ビルドではない（commit_ref なし）ことを Netlify の記録で確認
+- 2026-12-06 11:55 JST ごろの公開: 2D 6b14cd9d3e9067bf597ece7f／VR 6b14cdb4bd32ba448ffe6756（89 回目までの内容）。持ち主の依頼による、17 時台の決まりの例外の 1 回。本番の 2D・3D を開いてプレイ開始まで確認（例外 0）
+- 2026-12-06 11:14 JST: 持ち主の依頼で定期実行 2 本を停止（enabled=false。削除はしていない）。次の作業は持ち主からの連絡を待つ
 - ビルド: ルートで `GAME=aegis-relay VARIANT=all node tools/build-game.js`。テスト: 作品フォルダで `node --test tests/*.test.js`、点検 `node tools/check.js`、3D の引っかかりの計測 `node tools/perf3d.js [エリア]`（Playwright が要る。サーバーは立てない）、実出力の音量の測定 `node tools/sound-live.js`、連続動作・回転・タブ切り替えの確認 `node tools/soak.js [2d|3d] [秒]`（どちらも Playwright）
 
 ## 評価と改善の仕組み（2026-12-05 から）

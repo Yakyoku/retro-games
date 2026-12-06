@@ -11,6 +11,7 @@
 - Netlify：既存の `skyward-ruins-unity` は別物として触らず、新規 `skyward-ruins-cloud-yk` を作成
 - ルートの package.json には依存を足していない。GitHub Actions のワークフローは作品フォルダ外（.github/）になるため ci/ に置き、配置は利用者の確認後
 - 2026-12-06 藤田さんが案B（このセッションから .github/workflows へ push）を承認 → .github/workflows/skyward-ruins-unity.yml を配置。Netlify 公開の工程は「17時台に1日1回」の決まりに合わせ手動実行のときだけに限定
+- 2026-12-06 CI 実行結果：Secrets は UNITY_EMAIL・UNITY_PASSWORD・UNITY_LICENSE が登録済み。Unity は起動するが認証で停止。ULF は「Machine bindings don't match」（家の PC 専用の ULF のため CI では使えない）、メール＋パスワードは「Invalid Credential（143.002）」。Unity ID のパスワード／2 段階認証／Google 等でのサインイン登録を藤田さんに確認待ち
 - 地形チャンク高 120 とエリア長 3240（=27 本）を合わせ、エリア切替で帯を描き直さない
 
 ## 調整値

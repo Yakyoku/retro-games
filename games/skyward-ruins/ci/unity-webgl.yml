@@ -1,5 +1,5 @@
 # Skyward Ruins：Unity WebGL を GitHub Actions でビルドし、Netlify の同じサイトへ公開する。
-# 置き場所: リポジトリの .github/workflows/skyward-ruins-unity.yml（作品フォルダ外のため、利用者の確認後に配置する）
+# 置き場所: リポジトリの .github/workflows/skyward-ruins-unity.yml（2026-12-06 藤田さんの承認（案B）で配置。こちらは控え）
 # 必要な Secrets: UNITY_EMAIL, UNITY_PASSWORD（または UNITY_LICENSE / UNITY_SERIAL）
 # 任意の Secrets: NETLIFY_AUTH_TOKEN（あれば Netlify へ公開。サイト ID は netlify-sites.json から読む）
 name: skyward-ruins-unity
@@ -54,9 +54,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: skyward-ruins-unity-logs, path: games/skyward-ruins/unity/SkywardRuins/Logs/ci, retention-days: 14 }
-      - name: Netlify へ公開（NETLIFY_AUTH_TOKEN がある場合）
+      # 公開は日本時間17時台に1日1回の決まりがあるため、push では公開せず、手動実行（workflow_dispatch）のときだけ
+      - name: Netlify へ公開（手動実行で NETLIFY_AUTH_TOKEN がある場合だけ）
         env: { NETLIFY_AUTH_TOKEN: '${{ secrets.NETLIFY_AUTH_TOKEN }}' }
-        if: env.NETLIFY_AUTH_TOKEN != ''
+        if: github.event_name == 'workflow_dispatch' && env.NETLIFY_AUTH_TOKEN != ''
         run: |
           SITE=$(node -e "console.log(require('./games/skyward-ruins/netlify-sites.json').sites[0].siteId)")
           npx -y netlify-cli@17 deploy --prod --dir dist --site "$SITE" --message "Unity WebGL ${GITHUB_SHA::7}"

@@ -20,7 +20,7 @@ const DIST = process.env.DIST || path.join(__dirname, '../../../dist');
         const L = (x, y) => { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= W || y >= H) return -1; const i = (y * W + x) * 4; return 0.2126 * lin(im[i]) + 0.7152 * lin(im[i + 1]) + 0.0722 * lin(im[i + 2]); };
         const P = (x, y, z) => { V.set(x, y, z).project(R.camera); return [(V.x + 1) / 2 * W, (1 - V.y) / 2 * H]; };
         const HW = 16, HH = 9;
-        for (const q of g.ebullets) { if (q.kind === 'beam' || q.x < g.camX + 0.6 || q.x > g.camX + 31.4 || q.y < 0.4 || q.y > 17.6) continue;   // 遊び場の外（3D では枠で切られて描かれない）の弾は除く const wx = q.x - g.camX - HW, wy = q.y - HH, wz = -(q.z || 0); const [sx, sy] = P(wx, wy, wz), [ex] = P(wx + (q.r || 0.25), wy, wz), rp = Math.max(2, Math.abs(ex - sx));
+        for (const q of g.ebullets) { if (q.kind === 'beam' || q.x < g.camX + 0.6 || q.x > g.camX + 31.4 || q.y < 0.4 || q.y > 17.6) continue; /* 遊び場の外（3D では枠で切られて描かれない）の弾は除く */ const wx = q.x - g.camX - HW, wy = q.y - HH, wz = -(q.z || 0); const [sx, sy] = P(wx, wy, wz), [ex] = P(wx + (q.r || 0.25), wy, wz), rp = Math.max(2, Math.abs(ex - sx));
           if (sx < rp * 4 || sy < rp * 4 || sx > W - rp * 4 || sy > H - rp * 4) continue;
           if (g.ebullets.some((o) => o !== q && Math.abs(o.x - q.x) < q.r * 2.5 && Math.abs(o.y - q.y) < q.r * 2.5)) continue;
           let c = 0, dm = 9; const R1 = Math.ceil(rp * 1.4); for (let dy = -R1; dy <= R1; dy++) for (let dx = -R1; dx <= R1; dx++) { const d2 = dx * dx + dy * dy; if (d2 > R1 * R1) continue; const v = L(sx + dx, sy + dy); if (v < 0) continue; if (d2 <= rp * rp * 1.21 && v > c) c = v; if (v < dm) dm = v; }

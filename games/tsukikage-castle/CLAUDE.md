@@ -163,3 +163,4 @@
 - 2026-12-08 耳に刺さる帯域: tools/mix.js の harshness(効果音) が 4〜12kHz の強さを塔の曲の最大と比べる（32kHz で鳴らす）。テストは +6dB 以内。合図の音を大きくするときは masking と harshness の両方を確かめる。
 - 2026-12-08 サビの盛り上げ: song() の cFrom（サビの始まる小節 24）から、太鼓は CHORUS_DRUM の一段細かい型（頭は CHORUS_IN）、旋律と和音は v を 1 段上げ（ループの頭で戻す）、伸ばす和音は push に替える。tools/mix.js の sections がサビ C の音量を測り、テストが A・B より 0.3dB 以上大きいことを見張る。
 - 2026-12-08 タッチの押せる範囲: iPhone SE/15・iPad mini/Pro を縦横で模して elementFromPoint で測定。ポーズ 22〜28px・小さめ設定の跳ぶ 39px が 44px 未満、跳ぶ・投げるの間 7px だったので、`.t-btn::before`（inset -4px、ポーズは 48px 角になるまで）で押せる範囲だけ広げ、投げるの位置を 6px 外へ。見た目の大きさは変えない。
+- 2026-12-08 遅い CPU の模擬（CDP Emulation.setCPUThrottlingRate 4・844×390）: requestAnimationFrame の中の処理時間を測る。ボス戦が重く、原因はボスのドット化の描き直し。bossparts.js stampPart は逆行列の掛け算を直書き（transformPoint と同じ式の順）、pixelboss.js pixelizeBoard は透明画素を Uint32 で飛ばし・明るさの倍率を表（QTAB）に・輪郭探索を塗った外枠＋1 に絞る。solid の配列は使い回す（戻り値を持ち続けるなら写すこと）。tests/models3d.test.js の「速くした版と前の版の画素が一致」が書き換え前の実装と照合する。

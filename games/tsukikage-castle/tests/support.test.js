@@ -305,3 +305,7 @@ test('ステージの効果音が曲に埋もれない（危険の合図は曲�
     for (const [k, [ids, min]] of Object.entries(plain)) { const v = masking(song, ids); assert.ok(v >= min, `${song} ${k} ${v.toFixed(1)}dB`); }
   }
 });
+test('効果音が耳に刺さりすぎない（4〜12kHz の強さが塔の曲の最大 +6dB 以内）', async () => {
+  const { harshness } = await import('../tools/mix.js');
+  for (const id of Object.keys(SFX)) { const h = harshness(id); assert.ok(h <= 6, `${id} ${h.toFixed(1)}dB`); }
+});

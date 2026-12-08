@@ -620,7 +620,7 @@ B.engine = () => {
 };
 B.vent = () => {
   const M = materials(), g = new THREE.Group();
-  const box = mesh(geo('vn-b', () => new THREE.BoxGeometry(1.5, 0.5, 1.4)), M.hull); box.position.y = -0.3; g.add(box);
+  const box = mesh(geo('vn-b', () => new THREE.BoxGeometry(1.5, 0.5, 1.4)), M.amberShell); box.position.y = -0.3; /* 自走 110: 船体の材質だと正面が真っ黒（背景との差 ΔE 1）で撃てる的に見えなかった */ g.add(box);
   const hg = geo('vn-h', () => new THREE.BoxGeometry(0.7, 0.08, 1.2));
   const h1 = mesh(hg, M.amberShell), h2 = mesh(hg, M.amberShell); h1.position.set(-0.36, 0, 0); h2.position.set(0.36, 0, 0); g.add(h1, h2);
   const glow = mesh(geo('vn-g', () => new THREE.BoxGeometry(1.1, 0.05, 1.0)), M.gAmber); glow.position.y = -0.05; g.add(glow);

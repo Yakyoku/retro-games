@@ -566,7 +566,8 @@ export class Bosses3D {
       }
       case 'crusher': {
         const c = e.parts[3], s = e.shutter, cf = fl(c);
-        this.M3('crusherBody', lx, ly, lz, 0, 0, 0, 1, 1, 1, e.flash * 0.25, tint);
+        const jx = angry ? Math.sin(now * 53) * 0.035 : 0, jy = angry ? Math.cos(now * 47) * 0.035 : 0;   // 怒ると過負荷で小刻みに震える
+        this.M3('crusherBody', lx + jx, ly + jy, lz, 0, 0, 0, 1, 1, 1, e.flash * 0.25, tint);
         // コア（上下の殻が開くと現れる）
         const cs = 1 + beat * 0.06 * s;
         this.M3('crusherCore', lx - 0.4, ly, lz, 0, now * 1.5, 0, cs, cs, cs, cf);
@@ -575,6 +576,8 @@ export class Bosses3D {
         S.put(SP.glow, lx - 0.4, ly, lz, 1.2 + s * 2.4 + (angry ? 0.8 : 0), 1.2 + s * 2.4 + (angry ? 0.8 : 0), 0, angry ? 0xff2a14 : 0xff8a3a, 0.25 + s * 0.8 + beat * 0.2 * s + (angry ? 0.3 : 0));
         // 蒸気（排気筒）と警告灯
         if (this.every(e.st === 'slam' || e.st === 'retract' ? 16 : 3)) { const sd = rnd() < 0.5 ? 1 : -1; this.smokePuff(x + 2.8, y + sd * 4.1, z, 0.8, 0xc8c8d0, 0.4, sd * 1.6, 0.9, 0.35); }
+        if (angry && this.every(4)) { const sd = rnd() < 0.5 ? 1 : -1; this.smokePuff(x + 2.6, y + sd * 3.0, z + 1.0, 1.0, 0x6a5a50, 0.6, sd * 2.4, 1.0, 0.65); }   // 怒ると後ろの排気口から黒い煙
+        if (angry) for (let sd = -1; sd <= 1; sd += 2) S.put(SP.glow, lx + 2.6, ly + sd * 2.9, lz + 1.4, 1.2, 1.2, 0, 0xff3a10, 0.45 + 0.25 * Math.sin(now * 9 + sd));
         const bk = e.warn ? 0.5 + 0.5 * Math.sin(now * 25) : 0.3;
         for (let sd = -1; sd <= 1; sd += 2) S.put(SP.glow, lx + 0.4, ly + sd * 2.75, lz + 1.35, angry ? 1.3 : 0.9, angry ? 1.3 : 0.9, 0, angry ? 0xff2010 : 0xff5028, angry ? Math.max(bk, 0.7 + 0.3 * Math.sin(now * 11)) : bk);   // 怒ると左右の灯が赤い目のように脈打つ
         // 予告: 挟む位置に赤い柱と照準の輪

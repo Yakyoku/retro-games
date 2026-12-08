@@ -307,8 +307,16 @@ function crusher(R, e, x, y, v, o) {
     solid(c, ci(-0.4, 0, 1.12), '#4a3c2a', { d: 0.08, lw: 0.05 }); fillP(c, ci(-0.4, 0, 0.86), '#0a0806');
     for (let k = 0; k < 10; k++) { const a = k / 10 * TAU; rivet(c, -0.4 + Math.cos(a) * 0.99, Math.sin(a) * 0.99, 0.035); }
   }, { ox: 1.3 });
-  ctx.save(); ctx.translate(x, y);
+  // 怒ると機体が小刻みに震え（過負荷）、後ろの排気口から黒い煙を噴き、排気口が赤熱する
+  const jit = o.angry ? 0.035 : 0;
+  ctx.save(); ctx.translate(x + Math.sin(now * 53) * jit, y + Math.cos(now * 47) * jit);
+  if (o.angry) for (const s of [1, -1]) {
+    for (let k = 0; k < 6; k++) { const u = (now * 1.1 + k / 6 + (s > 0 ? 0 : 0.08)) % 1; ctx.globalAlpha = (1 - u) * 0.6 * pw; ctx.fillStyle = u < 0.2 ? '#c8562a' : k & 1 ? '#6a5a50' : '#8a7868';   // 噴き出し口は赤熱、離れると灰色の煙
+      ctx.beginPath(); ctx.arc(3.2 + u * 1.2, s * (2.3 + u * 2.6), 0.2 + u * 0.65, 0, TAU); ctx.fill(); }
+    ctx.globalAlpha = 1;
+  }
   put(ctx, body);
+  if (o.angry) for (const s of [1, -1]) glow(ctx, 3.2, s * 2.0, 0.6, '#ff3a10', (0.45 + 0.25 * Math.sin(now * 9 + s)) * pw);
   if (o.lv > 0) put(ctx, R.sp.get('cr_dmg' + o.lv, 5.4, 6.6, (c) => { crack(c, 1.0, 2.2, -1.9, 1.6, 111, 0.045); crack(c, 2.6, -1.4, 2.6, 1.4, 112, 0.04); fillP(c, el(1.4, -2.0, 0.5, 0.26, 0.2), 'rgba(8,6,4,0.55)'); if (o.lv > 1) { crack(c, 0.4, -2.4, 0.9, 2.0, 113, 0.05, '#ff8a2a'); crack(c, 3.0, 1.0, 2.0, 1.6, 114, 0.05, '#ff8a2a'); fillP(c, pg([[3.6, 0.6], [3.1, 0.8], [3.2, 0.1], [3.6, -0.1]]), '#0a0806'); } }, { ox: 1.3 }));
   // コア（シャッターの奥で脈打つ）
   const core = e.parts[3], cf = fl(R, core), beat = Math.pow(Math.max(0, Math.sin(now * 6)), 4);
@@ -355,7 +363,7 @@ function crusher(R, e, x, y, v, o) {
     if ((top && hy > VIEW_H + 2) || (!top && hy < -2)) continue;
     for (let i = qs.length - 1; i >= 1; i--) { const yy = hy + s * i * 1.15; ctx.save(); ctx.translate(ax, yy); put(ctx, seg); ctx.restore(); }
     ctx.save(); ctx.translate(ax, hy); put(ctx, hd(!top)); ctx.restore();
-    glowE(ctx, ax, hy - s * 0.3, 1.0, 0.16, '#ff4a2a', e.st === 'slam' ? 0.6 : 0.15);
+    glowE(ctx, ax, hy - s * 0.3, 1.0, 0.16, '#ff4a2a', e.st === 'slam' ? 0.6 : o.angry ? 0.4 + 0.15 * Math.sin(now * 11) : 0.15);   // 怒ると挟む歯が赤熱したまま
   }
   // 挟んだ瞬間の火花と揺れ
   if ((e.armExt || 0) >= 1 && !v.slam) { v.slam = true; R.fx.shake(0.45); for (let i = 0; i < 24; i++) R.fx.spk(ax + (R01() - 0.5) * 2, e.clampY, (R01() - 0.5) * 22, (R01() - 0.5) * 6, 0.25 + R01() * 0.2, 0, 2); R.fx.flashAt(ax, e.clampY, 1.6, 0.12, 4); R.fx.ring(ax, e.clampY, 0.3, 3, 0.3, 0, 0.8); for (let i = 0; i < 6; i++) R.fx.smoke(ax + (R01() - 0.5) * 2, e.clampY, (R01() - 0.5) * 5, (R01() - 0.5), 0.4, 0.6, 0.5, 'steam'); }

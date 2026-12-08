@@ -191,5 +191,7 @@ export function getSongs() {
   cache = {};
   for (const [k, d] of Object.entries(SONG_DEFS)) cache[k] = d.kind === 'song' ? song(d) : jingle(d);
   for (const [k, db] of Object.entries(SONG_TRIM)) if (cache[k]) cache[k].gain = Math.pow(10, db / 20);
+  // 左右の広がり: 伴奏の矩形波（psg 1 番）だけ左寄り（右 0.55）に置く。旋律・ベース・太鼓は中央。直す前は全曲が左右まったく同じ（相関 1.00）だった
+  for (const sg of Object.values(cache)) for (const t of sg.tracks) if (t.kind === 'psg' && t.ch === 1 && !t.events.some((e) => e[1] === 'p')) t.events.unshift([0, 'p', 1]);
   return cache;
 }

@@ -72,6 +72,7 @@ export class FMSynth {
     this.samples = {};
     this.lfoPhase = 0; this.lfoRate = 5.2 / sr;
     this.master = 1.4; this.musicVol = 1; this.sfxVol = 1;
+    this.dcK = Math.exp(-2 * Math.PI * 10 / sr); this.dcXL = this.dcXR = this.dcYL = this.dcYR = 0;
     // エコー（宇宙の残響。当時の基板には無いが、静けさのために薄く足す）
     this.dlen = Math.floor(sr * 0.75); this.dL = new Float32Array(this.dlen); this.dR = new Float32Array(this.dlen); this.dpos = 0;
     this.dtime = Math.floor(sr * 0.33); this.dfb = 0.28; this.dmix = 0.22; // 旋律だけに付ける拍に合った短い反復（当時の作曲で使われた「チャンネルのエコー」の再現。全体の残響は付けない）
@@ -328,12 +329,15 @@ export class FMSynth {
         // 帯域制限した矩形波（PolyBLEP）: 高い音の折り返しノイズを抑え、耳に刺さる硬さを取る
         const D = v.p.duty;
         let sq = (v.ph < D ? 1 : -1) + blep(v.ph, dt1) - blep((v.ph - D + 1) % 1, dt1);
-        if (v.p.uni) { const dt2 = dt1 * Math.pow(2, v.p.uni / 1200); v.ph2 += dt2; if (v.ph2 >= 1) v.ph2 -= Math.floor(v.ph2); sq = (sq + (v.ph2 < D ? 1 : -1) + blep(v.ph2, dt2) - blep((v.ph2 - D + 1) % 1, dt2)) * 0.62; } // 少しずらした 2 本目（厚み）
+        let sqR = sq; // 右の出力（2 本目が無いときは左と同じ）
+        if (v.p.uni) { const dt2 = dt1 * Math.pow(2, v.p.uni / 1200); v.ph2 += dt2; if (v.ph2 >= 1) v.ph2 -= Math.floor(v.ph2); const s2 = (v.ph2 < D ? 1 : -1) + blep(v.ph2, dt2) - blep((v.ph2 - D + 1) % 1, dt2);
+          // 少しずらした 2 本目（厚み）。1 本目を左寄り・2 本目を右寄りに置いて広がりを出す（左右の平均は従来の 0.62×(1本目+2本目) と同じなので、1 つのスピーカーで聴いても大きさは変わらない）
+          const k = 0.62 / 0.8; const a1 = sq; sq = (a1 + 0.6 * s2) * k; sqR = (0.6 * a1 + s2) * k; }
         const amp = Math.round(v.lvl * 15) / 15; // 4bit 相当の音量段階
-        const g = sq * amp * v.vol * 0.75 * (v.owner === 'music' ? mfade : 1);
-        if (v.echo) { el += g * v.panL * v.echo; er += g * v.panR * v.echo; }
+        const gk = amp * v.vol * 0.75 * (v.owner === 'music' ? mfade : 1), g = sq * gk, gR = sqR * gk;
+        if (v.echo) { el += g * v.panL * v.echo; er += gR * v.panR * v.echo; }
         this.meter[FM_CH + PCM_CH + si] = Math.max(this.meter[FM_CH + PCM_CH + si] * 0.9995, Math.abs(g));
-        sl += g * v.panL; sr2 += g * v.panR;
+        sl += g * v.panL; sr2 += gR * v.panR;
       }
       for (let pi = 0; pi < PCM_CH; pi++) {
         const v = pcm[pi];
@@ -353,7 +357,9 @@ export class FMSynth {
       this.dpos = (this.dpos + 1) % dlen;
       let ol = (sl + yl * this.dmix * 3) * this.master * 0.32, or = (sr2 + yr * this.dmix * 3) * this.master * 0.32;
       this.lpL += (ol - this.lpL) * this.lpK; this.lpR += (or - this.lpR) * this.lpK;
-      L[off + k] = softclip(this.lpL); R[off + k] = softclip(this.lpR);
+      // 直流を除く（10Hz の 1 次高域通過）。細い矩形波は波形そのものに直流を含み、頭打ちの手前で片側だけ先に詰まってしまうため（2026-12-08）
+      const dl = this.lpL - this.dcXL + this.dcK * this.dcYL, dr = this.lpR - this.dcXR + this.dcK * this.dcYR; this.dcXL = this.lpL; this.dcXR = this.lpR; this.dcYL = dl; this.dcYR = dr;
+      L[off + k] = softclip(dl); R[off + k] = softclip(dr);
     }
   }
 }

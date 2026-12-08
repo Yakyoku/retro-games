@@ -33,7 +33,7 @@ const OUT = process.argv[2]; const ST = +(process.argv[3] || 1);
       const face = dir || (p.face || 1);
       set('KeyA', (toNeg && face > 0) || (toPos && face < 0)); set('KeyD', (toPos && face > 0) || (toNeg && face < 0));
       set('ArrowUp', inCar && !!inp.up); set('ArrowDown', inCar && !!inp.down);
-      if ((inp.up || inp.down) && !inCar && performance.now() - lastUp > 400) { lastUp = performance.now(); key('KeyE', true); key('KeyE', false); g.vrInteract && g.vrInteract(); }
+      if ((inp.up || inp.down) && !inCar && performance.now() - lastUp > 400) { lastUp = performance.now(); g.vrInteract(); } // 照準を合わせない自動操縦なので、E の代わりに足元の操作を直接呼ぶ
       if (inp.fire) window.__ns.fire();
     }, 50);
   }, ST);

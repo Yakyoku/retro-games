@@ -60,7 +60,7 @@ const res = await page.evaluate(async () => {
     songs[name] = row; music[name] = bands(d, 'peak');
   }
   const sfx = {};
-  for (const n of ['move', 'ok', 'wrap', 'unwrap', 'capture', 'empty', 'plant', 'power', 'hint', 'chest', 'gem', 'hit', 'bonusHit', 'warn', 'spring']) {
+  for (const n of ['move', 'ok', 'wrap', 'unwrap', 'capture', 'empty', 'plant', 'power', 'hint', 'chest', 'gem', 'hit', 'bonusHit', 'warn', 'spring', 'danger']) {
     const r = await Audio.measureSfx(n, n === 'capture' ? 3 : 3, 44100, true);
     const b = bands(r.data, 'peak'), k = b.indexOf(Math.max(...b));
     const worst = Object.entries(music).filter(([m]) => SONGS[m].loop).map(([m, mb]) => [m, dB(b[k]) - dB(mb[k])]).sort((x, y) => x[1] - y[1])[0];

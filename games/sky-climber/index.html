@@ -140,7 +140,7 @@
   #res-stats .goals { display:flex; flex-wrap:wrap; gap:8px 16px; list-style:none; margin:8px 0 4px -1.2em; font-weight:800; } #res-stats .ok { color:#ffd34a; } #res-stats .ng { color:#8fa0b4; }
   .bld:focus-visible, .bld:hover { outline:3px solid var(--acc); }
   .t-day { background:linear-gradient(160deg,#5aa6f0,#1f4f8a); } .t-dusk { background:linear-gradient(160deg,#ff9a5a,#5a2f6b); } .t-night { background:linear-gradient(160deg,#2a2346,#0a0f1e); } .t-tower { background:linear-gradient(160deg,#9fd0ff,#2a5fb0); }
-  .bld:disabled { filter:grayscale(.7); opacity:.6; }
+  .bld:disabled { filter:grayscale(.75) brightness(.72); opacity:1; cursor:not-allowed; }  /* 半透明だと後ろの壁が透けて読めない → 不透明のまま暗く */ .bld:disabled:hover { outline:none; } .bld:disabled .lock::before { content:'🔒 '; }
   /* プレイ中の HUD */
   #scr-play { padding:0; pointer-events:none; }
   #hud { position:absolute; left:calc(14px + var(--sal)); top:calc(12px + var(--sat)); display:flex; gap:10px; pointer-events:auto; }

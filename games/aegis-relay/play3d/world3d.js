@@ -258,6 +258,8 @@ export function createWorld3D(renderer, app) {
         if (t2 < st.s2) { fx.debris(x, 14, z, 12, 110, 2.0, 0x6a7282); fx.sparks(x, 14, z, 26, 150, 0xff9fd2, 0.7, 2.2); fx.spawn(4, x, 12, z, 0, 0, 0, 0.5, 10, 90, 0xff9fd2, 0.8, 1, 0, 0, -1); shake(0.4); }
         st.s1 = t1; st.s2 = t2; st.shell1 = damp(st.shell1, t1, 7, k); st.shell2 = damp(st.shell2, t2, 7, k); st.hurt = flash; hgt = 14;
         fx.top.put(x, 9, z, 58, 1, 0.31, 0.66, 0.25 + 0.6 * hpK, 8, 0.012, 0, 1, 0, 0, 0, -1);   // 耐久の輪
+        { const beat = 1.7 - (1 - hpK) * 0.8, ph = (T % beat) / beat, hot = hpK < 0.5; // 113 回目: 鼓動の波（2D の 104 回目と同じ。弱るほど速く赤く）
+          fx.top.put(x, 9, z, 60 + ph * 84, 1, hot ? 0.32 : 0.36, hot ? 0.36 : 0.72, 0.6 * (1 - ph) ** 1.5, 8, 0.03 * (1 - ph) + 0.008, 0, 1, 0, 0, 0, -1); }
         fx.fx.put(x, 13, z, 34 + 6 * Math.sin(T * 5), 1, 0.35, 0.7, 0.55, 0, 0, 0, 1);
       }
       if (K2.add(x, 0, z)) { gndDef[o.type].pose(K2, o, st, T); K2.fx(flash, dmg, lit, st.phase); }

@@ -238,7 +238,7 @@ export class GameApp {
     if (this.screen === 'play' && this.g) {
       if (m.pause) { this.pause(); this.input.endFrame(); return; }
       if (this.flash > 0 && !this.hold) this.flash = Math.max(0, this.flash - dt / 0.28); // 被弾の閃きが引いていく（ポーズ中は止まる）
-      if (this.hitstop > 0) { this.hitstop -= dt; this.input.endFrame(); return; } // 当てた瞬間のわずかな静止（手応え）
+      if (this.hitstop > 0) { this.hitstop -= dt; return; } // 当てた瞬間のわずかな静止（手応え）。静止中の短い押しは捨てず、静止明けの最初の 1 歩に渡す
       if (!this.hold) {
         this.acc = Math.min(this.acc + dt, TICK * 8); // 大きく遅れたら追いつこうとしない（処理落ち時に一気に進めない）
         let n = 0;
@@ -249,6 +249,7 @@ export class GameApp {
           if (this.screen !== 'play') break;
           if (this.debug) this.debugKeys();
         }
+        if (n === 0) return; // 1 歩も進まないフレーム（120Hz の画面では 2 回に 1 回）は短い押しを次のフレームへ持ち越す
         if (this.g) { this.audio.tempo(musicTempo(this.g)); this.audio.drive(musicDrive(this.g)); } // 残り時間が少ない・鎧なしで曲を少し速める
       }
     } else if (this.menu) this.navigate(m);

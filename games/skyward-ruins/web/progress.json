@@ -484,6 +484,21 @@
         "stability": 4,
         "release": 2
       }
+    },
+    {
+      "at": "2026-12-08T18:20:00Z",
+      "what": "安定性（4 のまま）：WebGL の落とし穴を監査（スレッド・ファイル・async・Core の LINQ なしを確認）。HUD の文字列を毎フレーム作り直していたのを、表示内容が変わったときだけに変更（GC による引っかかりを減らす）。compile-check 0 エラー、参照 102 件 0 エラー、Core 253 件合格。実機での体感確認は Unity ビルド待ち",
+      "scores": {
+        "character": 9,
+        "mechanics": 9,
+        "stages": 9,
+        "play2d": 4,
+        "play3d": 4,
+        "sound": 8,
+        "ui": 5,
+        "stability": 4,
+        "release": 2
+      }
     }
   ],
   "lastDeployJST": "",

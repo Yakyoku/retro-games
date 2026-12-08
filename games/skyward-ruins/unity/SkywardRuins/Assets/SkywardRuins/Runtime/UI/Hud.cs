@@ -108,17 +108,29 @@ namespace SkywardRuins
             popups.Add((t, Time.unscaledTime + 0.9f, normPos));
         }
 
+        int cScore = int.MinValue, cHi = int.MinValue, cArea = int.MinValue, cLives = int.MinValue, cWeapons = -1;
+        /// <summary>シーンや表示モードが切り替わったときに HUD の文字を必ず作り直させる。</summary>
+        public void InvalidateText() { cScore = cHi = cArea = cLives = int.MinValue; cWeapons = -1; }
+
         public void Tick(Sim sim, Settings s, bool vr, bool showTouch, bool tutorial)
         {
             if (sim == null) return;
             int hs = Mathf.Max(hiScore, sim.Score);
-            score.text = $"SCORE {sim.Score:N0}";
-            hi.text = tutorial ? "操作練習" : (Session.difficulty == Difficulty.Practice ? "練習（記録なし）" : $"HI {hs:N0}");
-            area.text = $"AREA {sim.AreaIndex + 1}/16" + (sim.Loop > 0 ? $"  周回 {sim.Loop + 1}" : "") + $"\n<size=18>{sim.Area.profile.nameJa}</size>";
-            lives.text = "残機 " + new string('▲', Mathf.Clamp(sim.Lives, 0, 9)) + (sim.Lives > 9 ? $"×{sim.Lives}" : "");
-            string air = sim.AirCooldown <= 0 ? "対空 ●" : "対空 ○", gnd = sim.GroundCooldown <= 0 ? "対地 ●" : "対地 ○";
-            string assist = (s.autoAir ? " 自動連射" : "") + (s.holdAutoBomb ? " 長押し爆撃" : "");
-            weapons.text = air + "  " + gnd + (sim.SightHint ? "  <color=#ffd040>照準反応</color>" : "") + "<size=16>" + assist + "</size>";
+            // WebGL では毎フレームの文字列生成が GC の引っかかりになるので、表示内容が変わったときだけ作り直す
+            if (sim.Score != cScore) { cScore = sim.Score; score.text = $"SCORE {sim.Score:N0}"; }
+            int hiKey = tutorial ? -1 : (Session.difficulty == Difficulty.Practice ? -2 : hs);
+            if (hiKey != cHi) { cHi = hiKey; hi.text = tutorial ? "操作練習" : (hiKey == -2 ? "練習（記録なし）" : $"HI {hs:N0}"); }
+            int areaKey = sim.AreaIndex * 1000 + sim.Loop;
+            if (areaKey != cArea) { cArea = areaKey; area.text = $"AREA {sim.AreaIndex + 1}/16" + (sim.Loop > 0 ? $"  周回 {sim.Loop + 1}" : "") + $"\n<size=18>{sim.Area.profile.nameJa}</size>"; }
+            if (sim.Lives != cLives) { cLives = sim.Lives; lives.text = "残機 " + new string('▲', Mathf.Clamp(sim.Lives, 0, 9)) + (sim.Lives > 9 ? $"×{sim.Lives}" : ""); }
+            int wKey = (sim.AirCooldown <= 0 ? 1 : 0) | (sim.GroundCooldown <= 0 ? 2 : 0) | (sim.SightHint ? 4 : 0) | (s.autoAir ? 8 : 0) | (s.holdAutoBomb ? 16 : 0);
+            if (wKey != cWeapons)
+            {
+                cWeapons = wKey;
+                string air = (wKey & 1) != 0 ? "対空 ●" : "対空 ○", gnd = (wKey & 2) != 0 ? "対地 ●" : "対地 ○";
+                string assist = (s.autoAir ? " 自動連射" : "") + (s.holdAutoBomb ? " 長押し爆撃" : "");
+                weapons.text = air + "  " + gnd + (sim.SightHint ? "  <color=#ffd040>照準反応</color>" : "") + "<size=16>" + assist + "</size>";
+            }
             if (Time.unscaledTime > msgUntil) { message.text = ""; sub.text = ""; }
             for (int i = popups.Count - 1; i >= 0; i--)
             {

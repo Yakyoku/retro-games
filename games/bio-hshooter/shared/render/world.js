@@ -59,6 +59,9 @@ export class World {
     this.parts = new Particles(this.q.particles);
     // 煙・靄・湯気（暗くする合成）。光の板より先に描く
     this.darkSB = new SpriteBatch(this.q.darkSprites, 'dark'); this.darkSB.mesh.renderOrder = 9; this.field.add(this.darkSB.mesh);
+    // 見やすさ（自走 122）: 敵弾は専用の 2 枚（影＝暗くする合成 → 弾＝光）で爆発の光・煙より後に描く。大きな爆発の上でも弾のまわりが暗く抜けて弾が浮く
+    this.haloSB = new SpriteBatch(768, 'dark'); this.haloSB.mesh.renderOrder = 10.5; this.field.add(this.haloSB.mesh);
+    this.bulletSB = new SpriteBatch(2048); this.bulletSB.mesh.renderOrder = 11; this.field.add(this.bulletSB.mesh);
     this.smoke = new Particles(this.q.smoke);
     // 奥ほど毒の色の闇に沈む霧（app が scene.fog に入れる）。VR は 1u=5.5cm なので m で指定
     this.fog = this.vr ? new THREE.Fog(0x000000, 1.9, 9) : new THREE.Fog(0x000000, 40, 175);
@@ -501,7 +504,7 @@ export class World {
     // 光の板
     const sb = this.sprites; sb.begin();
     this.drawShots(s, sb, L);
-    this.drawBullets(s, sb, L);
+    { const bs = this.bulletSB; bs.begin(); this.drawBullets(s, bs, L); bs.end(); }
     if (this.vr) this.drawVrGlow(s, sb, L); // Quest 3 版はブルームが無いので、光る物の後ろに柔らかい光の板でにじみを作る
     for (const it of s.items) { const [x, y] = L(it); const c = COL[it.kind] || COL.w; sb.add(x, y, 0.1, 2.4, 2.4, 0, c[0] * 0.5, c[1] * 0.5, c[2] * 0.5, 0.6 + 0.3 * Math.sin(this.t * 6), 0); }
     if (s.pod) { const [x, y] = L(s.pod); const c = COL[s.pod.level ? s.pod.color : 'P']; sb.add(x, y, -0.2, 2.6, 2.6, 0, c[0] * 0.35, c[1] * 0.35, c[2] * 0.35, 0.8, 0); }
@@ -524,7 +527,8 @@ export class World {
     this.parts.update(dt, sb);
     this.ribbons.update(dt);
     // 煙・靄（暗くする合成）
-    const ds = this.darkSB; ds.begin(); { const h = this.bulletHalo || []; for (let i = 0; i < h.length; i += 3) ds.add(h[i], h[i + 1], 0.27, h[i + 2], h[i + 2], 0, 0.02, 0.0, 0.03, 1.6, 3); } this.smoke.update(dt, ds); ds.end();
+    const ds = this.darkSB; ds.begin(); this.smoke.update(dt, ds); ds.end();
+    { const hs = this.haloSB, h = this.bulletHalo || []; hs.begin(); for (let i = 0; i < h.length; i += 3) { hs.add(h[i], h[i + 1], 0.27, h[i + 2], h[i + 2], 0, 0.02, 0.0, 0.03, 1.6, 3); hs.add(h[i], h[i + 1], 0.271, h[i + 2], h[i + 2], 0, 0.01, 0.0, 0.015, 0.75, 6); } hs.end(); }
     // 背景の空気（霧・稲妻・心拍・滴・泡・霞）
     this.atmos.update(dt, s, scroll);
     // 船体の灯火のちらつき（壊れかけた電気）

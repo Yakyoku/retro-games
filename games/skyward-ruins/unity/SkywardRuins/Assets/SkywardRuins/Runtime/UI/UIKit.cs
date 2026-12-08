@@ -47,6 +47,8 @@ namespace SkywardRuins
             var nav = b.navigation; nav.mode = Navigation.Mode.None; b.navigation = nav;   // 選択移動は MenuView が行う
             b.onClick.AddListener(() => onClick?.Invoke());
             var t = Txt(im.transform, label, size, TextAnchor.MiddleCenter, Ink, "Label"); t.rectTransform.offsetMin = new Vector2(12, 0); t.rectTransform.offsetMax = new Vector2(-12, 0);
+            // 長い行（「難易度  やさしい（5 機・敵弾 70%）」など）はボタンからはみ出したので、入りきらない時だけ 18 まで縮める（tools/menu-rows.mjs）
+            t.resizeTextForBestFit = true; t.resizeTextMinSize = Mathf.Min(18, size); t.resizeTextMaxSize = size; t.verticalOverflow = VerticalWrapMode.Truncate;
             return b;
         }
     }

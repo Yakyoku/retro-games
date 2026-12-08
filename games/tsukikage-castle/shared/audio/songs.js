@@ -183,9 +183,13 @@ export const SONG_DEFS = {
 };
 
 let cache = null;
+// ステージ曲の大きさの揃え（dB）。tools/loudness.js（BS.1770 の考え方の LUFS）で測り、ステージ 6 曲が平均 ±0.75 LU に入るように合わせた
+// （直す前は −16.2〜−14.2 LUFS と 2 LU 開いていた）。ボス曲は少し大きく、タイトル・エンディング・短い曲は静かに、はわざと残す
+export const SONG_TRIM = { stage2: 0.9, stage3: 0.8, stage4: -0.2, stage5: -1.1 };
 export function getSongs() {
   if (cache) return cache;
   cache = {};
   for (const [k, d] of Object.entries(SONG_DEFS)) cache[k] = d.kind === 'song' ? song(d) : jingle(d);
+  for (const [k, db] of Object.entries(SONG_TRIM)) if (cache[k]) cache[k].gain = Math.pow(10, db / 20);
   return cache;
 }

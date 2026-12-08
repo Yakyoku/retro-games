@@ -344,3 +344,14 @@ test('静止中・0 歩のフレームの短い押しを落とさない', async 
       run(app, TICK, seen); assert.equal(seen[seen.length - 1], false, '読んだ後は消える（押しっぱなしにならない）'); }
   } finally { globalThis.addEventListener = g0.addEventListener; globalThis.document = g0.document; }
 });
+
+// 曲の大きさ（tools/loudness.js の LUFS）: ステージ 6 曲は平均 ±0.75 LU に揃い、ボス曲はステージより小さくなく、どの曲も割れない（ピーク −1dBFS 未満）
+test('曲の大きさが揃い、割れない', async () => {
+  const { loudness } = await import('../tools/loudness.js');
+  const { getSongs } = await import('../shared/audio/songs.js');
+  const r = {}; for (const id of Object.keys(getSongs())) r[id] = loudness(id);
+  const st = ['stage1', 'stage2', 'stage3', 'stage4', 'stage5', 'stage6'], mean = st.reduce((a, k) => a + r[k].lufs, 0) / st.length;
+  for (const k of st) assert.ok(Math.abs(r[k].lufs - mean) <= 0.75, `${k} ${r[k].lufs} LUFS（平均 ${mean.toFixed(1)}）`);
+  for (const k of ['boss', 'lastboss']) assert.ok(r[k].lufs >= mean - 0.5, `${k} がステージより小さい ${r[k].lufs}`);
+  for (const [k, v] of Object.entries(r)) assert.ok(v.peak < -1, `${k} のピーク ${v.peak}dBFS`);
+});

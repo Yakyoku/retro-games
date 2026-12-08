@@ -276,3 +276,12 @@ test('曲の音量のつり合い（耳の代わりの測定 tools/mix.js）: �
     if (r.amb != null) assert.ok(r.amb <= r.lead - 15 && r.amb >= r.lead - 30, `${id} 環境音の拍 ${r.amb} / ${r.lead}`);
   }
 });
+test('伴奏の置き場所: 自動で作る分散和音・対旋律は旋律の下に置き、旋律と重ならない（旋律がいちばん上に聞こえる）', async () => {
+  const { overlap } = await import('../tools/mix.js');
+  for (const [id, d] of Object.entries(SONG_DEFS)) {
+    if (d.kind !== 'song') continue;
+    const o = overlap(id);
+    if (o.arp) assert.ok(o.arp.above <= 0.02 && o.arp.near <= 0.05, `${id} 分散和音 上 ${(o.arp.above * 100).toFixed(0)}% 近 ${(o.arp.near * 100).toFixed(0)}%`);
+    if (o.counter && !d.counter) assert.ok(o.counter.above <= 0.02 && o.counter.near <= 0.05, `${id} 自動の対旋律 上 ${(o.counter.above * 100).toFixed(0)}% 近 ${(o.counter.near * 100).toFixed(0)}%`);
+  }
+});

@@ -39,3 +39,16 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     console.log(id.padEnd(9), Object.entries(r).map(([k, v]) => `${k} ${v}${k !== 'lead' && r.lead != null ? `(${(v - r.lead).toFixed(1)})` : ''}`).join('  '));
   }
 }
+// 旋律とほかのパートの音の高さの重なり: 両方が鳴っている時間のうち、2 半音以内に近づく割合 near と、旋律より上に出る割合 above
+export function overlap(id) {
+  const s = getSongs()[id], T = s.tracks, L0 = T[0].loopTick, E = T[0].endTick;
+  const on = (tr) => tr.events.filter((e) => e[1] === 'n' && typeof e[2] === 'number').map((e) => [e[0], e[0] + e[4], e[2]]);
+  const at = (xs, t) => { for (const [a, b, m] of xs) if (t >= a && t < b) return m; return null; };
+  const lead = on(T.find(GROUPS.lead)), out = {};
+  for (const [g, f] of Object.entries({ counter: GROUPS.counter, arp: GROUPS.arp })) {
+    const tr = T.find(f); if (!tr) continue; const xs = on(tr); let both = 0, near = 0, above = 0;
+    for (let t = L0; t < E; t += 12) { const a = at(lead, t), b = at(xs, t); if (a == null || b == null) continue; both++; if (Math.abs(b - a) <= 2) near++; if (b > a) above++; }
+    out[g] = { near: both ? near / both : 0, above: both ? above / both : 0 };
+  }
+  return out;
+}

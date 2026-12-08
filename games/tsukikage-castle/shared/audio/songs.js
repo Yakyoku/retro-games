@@ -1,7 +1,7 @@
 // 月影の魔城 — 曲。旋律・和音進行・リズム型はすべてこの作品のために新しく書いた（既存曲の引用・採譜ではない）。
 // 1980 年代中盤のアーケード作品の作曲上の雰囲気（短調・速いテンポ・跳ねるベース・矩形波の旋律・金管の刺し）を目指した。
 // 割り当て: FM 0 ベース / FM 1・2 和音 / FM 3 対旋律・重ね / PSG 0 旋律 / PSG 1 分散和音 / PCM 0 太鼓 / PCM 1 打楽器
-import { compileSong } from './mml.js';
+import { compileSong, compileTrack } from './mml.js';
 import { P } from './patches.js';
 
 const NN = ['c', 'c+', 'd', 'd+', 'e', 'f', 'f+', 'g', 'g+', 'a', 'a+', 'b'];
@@ -35,13 +35,18 @@ const STAB = {
   half: (c, i) => `${n(c.v[i], 2)} ${n(c.v[i], 2)}`,
   hit: (c, i) => `${n(c.v[i], 4)} r2.`,
 };
+// o: 和音からのオクターブ上げ（既定 12）。旋律の下に収まるよう小節ごとに 12 か 0 を選ぶ（voiceUnder）
 const ARP = {
-  up16: (c) => Array.from({ length: 16 }, (_, k) => n(c.arp[k % 4] + 12, 16)).join(' '),
-  wave16: (c) => { const o = [0, 1, 2, 3, 2, 1]; return Array.from({ length: 16 }, (_, k) => n(c.arp[o[k % 6]] + 12, 16)).join(' '); },
-  eighth: (c) => Array.from({ length: 8 }, (_, k) => n(c.arp[k % 4] + 12, 8)).join(' '),
-  drip: (c) => `${n(c.arp[3] + 12, 8)} r8 ${n(c.arp[1] + 12, 8)} r8 r8 ${n(c.arp[2] + 12, 8)} r4`,
+  up16: (c, o = 12) => Array.from({ length: 16 }, (_, k) => n(c.arp[k % 4] + o, 16)).join(' '),
+  wave16: (c, o = 12) => { const w = [0, 1, 2, 3, 2, 1]; return Array.from({ length: 16 }, (_, k) => n(c.arp[w[k % 6]] + o, 16)).join(' '); },
+  eighth: (c, o = 12) => Array.from({ length: 8 }, (_, k) => n(c.arp[k % 4] + o, 8)).join(' '),
+  drip: (c, o = 12) => `${n(c.arp[3] + o, 8)} r8 ${n(c.arp[1] + o, 8)} r8 r8 ${n(c.arp[2] + o, 8)} r4`,
   none: () => 'r1',
 };
+// 小節ごとの旋律のいちばん低い音（休みだけの小節は Infinity）
+const leadLow = (B) => B.map((b) => { const ns = compileTrack(b).events.filter((e) => e[1] === 'n').map((e) => e[2]); return ns.length ? Math.min(...ns) : Infinity; });
+// 伴奏の最高音 top が旋律の最低音より gap 以上下になる、いちばん高いオクターブ上げを選ぶ（なければ 0）
+const voiceUnder = (top, low, gap = 2) => (top + 12 <= low - gap ? 12 : 0);
 const DRUM = {
   rock: 'l8 K H S H K K S H',
   drive: 'l16 K r H r S r H H K r K r S r H r',
@@ -56,7 +61,7 @@ const bars = (list) => list.join(' ');
 const FILL = 'l16 S S T T S S T T K r S S S S C8';
 const drumLine = (pat, n) => Array.from({ length: n }, (_, i) => ((i + 1) % 8 === 0 ? FILL : DRUM[pat])).join(' ');
 // 対旋律がない曲には、和音の 3 度と 5 度を行き来する 2 分音符の対旋律を自動で付ける（厚みと動き）
-const autoCounter = (pr) => pr.map((c, i) => `${n(c.v[(i % 2) + 1] + 12, 2)} ${n(c.v[2 - (i % 2)] + 12, 2)}`).join(' ');
+const autoCounter = (pr, low = []) => pr.map((c, i) => { const o = voiceUnder(Math.max(c.v[1], c.v[2]), low[i] ?? Infinity, 3); return `${n(c.v[(i % 2) + 1] + o, 2)} ${n(c.v[2 - (i % 2)] + o, 2)}`; }).join(' ');
 const each = (pr, fn) => pr.map(fn).join(' ');
 
 // 32 小節の形（A-B-A-C）: ステージ曲は chorus を持つ。A（前半 8 小節）をもう一度鳴らし、その最後の小節を turn（サビへの駆け上がり）に替えて、
@@ -67,7 +72,7 @@ function form(def) {
   const p16 = prog(def.prog), pc = prog(c.prog);
   const pr = [...p16, ...p16.slice(0, 8), ...pc];
   const B = [...def.bars, ...def.bars.slice(0, 7), c.turn || def.bars[7], ...c.bars];
-  const counter = def.counter ? `${def.counter} ${rep('r1', 8)} ${c.counter || autoCounter(pc)}` : undefined;
+  const counter = def.counter ? `${def.counter} ${rep('r1', 8)} ${c.counter || autoCounter(pc, leadLow(c.bars))}` : undefined;
   return { pr, B, counter };
 }
 
@@ -76,6 +81,7 @@ function song(def) {
   const pr = f.pr;
   const B = f.B;
   def = { ...def, counter: f.counter };
+  const low = leadLow(B); // 伴奏（分散和音・自動の対旋律）は旋律の下に置く（旋律がいちばん上に聞こえる）
   // 前奏（ループの外。introProg の和音で、ベースは刻み・和音は伸ばし・旋律は introLead・太鼓は introDrum）
   const ipr = def.introProg ? prog(def.introProg) : null;
   const rest = ipr ? rep('r1', ipr.length) : '';
@@ -85,11 +91,11 @@ function song(def) {
     `t${def.tempo} @${def.bassP ?? P.SLAP_BASS} v${def.bassV ?? 13} q6 ${I.bass} L ` + each(pr, BASS[def.bass]),
     `@${def.padP ?? P.TOMB_BRASS} v${def.padV ?? 9} q${def.padQ ?? 5} ${I.pad(1)} L ` + each(pr, (c) => STAB[def.stab](c, 1)),
     `@${def.padP ?? P.TOMB_BRASS} v${def.padV ?? 9} q${def.padQ ?? 5} ${I.pad(2)} L ` + each(pr, (c) => STAB[def.stab](c, 2)),
-    `@${def.counter ? def.counterP ?? P.GHOST_LEAD : P.GHOST_LEAD} v${def.counter ? def.counterV ?? 9 : 6} q7 D4 ${I.rest} L ${def.counter || autoCounter(pr)}`,
+    `@${def.counter ? def.counterP ?? P.GHOST_LEAD : P.GHOST_LEAD} v${def.counter ? def.counterV ?? 9 : 6} q7 D4 ${I.rest} L ${def.counter || autoCounter(pr, low)}`,
   ];
   const psg = [
     `@${def.leadP ?? 0} v${def.leadV ?? 12} q7 y3 ${I.lead} L ${bars(B)}`, // 旋律に拍子の合った短いエコー
-    def.arp ? `@${def.arpP ?? 1} v${def.arpV ?? 8} q5 ${I.rest} L ` + each(pr, ARP[def.arp]) : null,
+    def.arp ? `@${def.arpP ?? 1} v${def.arpV ?? 8} q5 ${I.rest} L ` + pr.map((c, i) => ARP[def.arp](c, voiceUnder(c.arp[3], low[i], 1))).join(' ') : null,
   ];
   const pcm = [
     def.drum ? `v${def.drumV ?? 12} ${I.drum} L ${drumLine(def.drum, pr.length)}` : null,

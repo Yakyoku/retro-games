@@ -394,7 +394,7 @@ export function buildBit() {
 const B = {};
 B.drifter = () => {
   const M = materials(), g = new THREE.Group();
-  const b = mesh(geo('dr-b2', () => { const x = latheX(spline2([[-0.52, 0], [-0.44, 0.2], [-0.15, 0.33], [0.25, 0.24], [0.6, 0.07], [0.78, 0]], 36), 24); x.scale(1, 0.85, 0.85); return x; }), M.chitin); g.add(b);
+  const b = mesh(geo('dr-b2', () => { const x = latheX(spline2([[-0.52, 0], [-0.44, 0.2], [-0.15, 0.33], [0.25, 0.24], [0.6, 0.07], [0.78, 0]], 36), 24); x.scale(1, 0.85, 0.85); return x; }), M.chitinTeal); g.add(b);
   b.add(glowLine(new THREE.CatmullRomCurve3([V3(-0.44, 0.175), V3(-0.15, 0.285), V3(0.25, 0.21), V3(0.6, 0.065), V3(0.76, 0.01)]), 0.014, glowMat(0x7dffb0, 1.5), 32));
   const collar = mesh(geo('dr-c', () => new THREE.TorusGeometry(0.33, 0.045, 6, 20)), M.bone); collar.rotation.y = Math.PI / 2; collar.position.x = 0.12; g.add(collar);
   const sp = spikeRing(5, 0.3, 0.42, 0.06, M.bone, 'x'); sp.position.x = 0.38; sp.rotation.z = -Math.PI / 2; g.add(sp);
@@ -439,7 +439,7 @@ B.nodule = () => {
 };
 B.stilter = () => {
   const M = materials(), g = new THREE.Group();
-  const body = mesh(geo('st-b', () => blob(0.5, 2, 0.1, 6.1, 1.3, 0.7, 0.9)), M.gunmetal); body.position.y = 0.15; g.add(body);
+  const body = mesh(geo('st-b', () => blob(0.5, 2, 0.1, 6.1, 1.3, 0.7, 0.9)), M.stilterShell); body.position.y = 0.15; g.add(body);
   const eye = mesh(geo('st-e', () => new THREE.SphereGeometry(0.12, 12, 8)), M.gEye); eye.position.set(-0.45, 0.25, 0); eye.scale.setScalar(1.25); g.add(eye);
   // 背の赤い灯 3 つ（鋼の青い映り込みで自機側の水色に見えていた → 赤を主の色に）
   g.add(mesh(geo('st-l3', () => mergeGeos([0, 1, 2].map((k) => [new THREE.SphereGeometry(0.055, 8, 6), new THREE.Matrix4().makeTranslation(-0.1 + k * 0.2, 0.55 - Math.abs(k - 1) * 0.06, 0.12)]))), M.gRed)); // 自走 87: 3 つを 1 回の描画に

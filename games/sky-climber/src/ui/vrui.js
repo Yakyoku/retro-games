@@ -40,6 +40,8 @@ export class VRPanel {
         c.strokeStyle = hov ? '#fff' : 'rgba(160,210,255,0.5)'; c.lineWidth = 3; c.stroke();
         c.fillStyle = hov ? '#111' : b.disabled ? '#8a96a0' : '#fff'; c.font = `800 ${b.sub ? 32 : 36}px ${FONT}`; c.textAlign = 'center';
         c.fillText(b.label, bx + bw / 2, yy + (b.sub ? bh * 0.44 : bh * 0.62));
+        /* 選んでいる項目は色だけでなく、左端のチェックの印でも分かるように（✓ の字はフォントに無いので線で描く） */
+        if (b.sel && !hov) { const cx = bx + 34, cy = yy + bh / 2; c.beginPath(); c.arc(cx, cy, 15, 0, Math.PI * 2); c.fillStyle = '#ffd34a'; c.fill(); c.beginPath(); c.moveTo(cx - 7, cy); c.lineTo(cx - 2, cy + 6); c.lineTo(cx + 8, cy - 6); c.strokeStyle = '#1a1205'; c.lineWidth = 4; c.lineCap = 'round'; c.lineJoin = 'round'; c.stroke(); }
         if (b.sub) { c.font = `500 22px ${FONT}`; c.fillStyle = hov ? '#333' : '#b8cde0'; c.fillText(b.sub, bx + bw / 2, yy + bh * 0.8); }
         this.items.push({ ...b, x: bx / W, y: yy / H, w: bw / W, h: bh / H });
       });

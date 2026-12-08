@@ -22,7 +22,8 @@ const OUT = process.argv[2]; const ST = +(process.argv[3] || 1);
     setInterval(() => {
       if (window.__ns.state !== 'play') return;
       const inp = bot.input(); const p = g.player; const inCar = p.support && p.support.kind === 'car';
-      const dir = inp.right ? 1 : inp.left ? -1 : 0;
+      // 2D の自動操縦は木箱をジャンプで越えようとする。VR にジャンプは無いので、その向きへ歩いて（壁ぎわへよけて）越える
+      const dir = inp.right ? 1 : inp.left ? -1 : inp.jump ? (p.face || 1) : 0;
       if (dir) window.__ns.setYaw(dir > 0 ? -Math.PI / 2 : Math.PI / 2, -0.05);
       set('KeyW', !!dir);
       // 木箱（遮蔽物）が進む先 1.3m 以内にあれば、奥の壁ぎわ（z<-0.9）へよけて通る。無ければ中央へ戻る

@@ -322,6 +322,7 @@ class App {
     setTimeout(() => { if (this.game !== g) return; $('#over-score').textContent = (this.run?.score ?? 0).toLocaleString(); $('#over-best').textContent = isNew ? '自己ベスト更新！' : `自己ベスト ${this.store.best(this.run?.difficulty, this.run?.control).toLocaleString()} 点`; $('#over-height').textContent = `${g.maxMeters}m / ${Math.round(g.top)}m（${g.def.ja}）・屋上まであと ${Math.max(1, Math.round(g.top) - g.maxMeters)}m`;
       /* いちばん多く当たった障害に合わせて、次に試すことを 1 行で（責めずに、具体的な動きを言う） */
       { const TIP = { drop: '落下物: 「▼ 上から！」が出た列から、横の手がかりへ 1 列ずれてやり過ごそう', bird: 'カモメ: 札の「上へ／手を下ろして」のとおりに動くと当たりにくい。止まって待つのがいちばん当たる', neon: 'ネオン看板: 光りだす前の「ジジッ」が聞こえたら、帯の外で待とう', gondola: 'ゴンドラ: 通り道の帯の外で、通り過ぎるのを待ってから登ろう', crane: '鉄骨: 往復の向きを見て、離れていく間に帯を抜けよう' };
+        if (this.vr) Object.assign(TIP, { drop: '落下物: 住人の「こらー！」が聞こえたら、横の手がかりへ 1 列ずれてやり過ごそう', bird: 'カモメ: 鳴き声のする方を見て、飛んでくる高さより上か下へ体をずらそう。止まって待つのがいちばん当たる' });  /* VR には画面の札（▼ 上から！・よける向き）が出ないので、声と鳴き声を手がかりに言う */
         const top = Object.entries(this.hitLog || {}).sort((p, q) => q[1] - p[1])[0]; const tp = $('#over-tip'); if (tp) tp.textContent = top && TIP[top[0]] ? `ヒント — ${TIP[top[0]]}（今回 ${top[1]} 回）` : ''; } this.show('over'); }, 2200);
   }
   // ビルごとの 3 つの目標（星）: 登りきる・一度も落ちない・目標タイム以内。最高記録を保存する

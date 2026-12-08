@@ -27,6 +27,15 @@ for (const f of files.filter((f) => f.endsWith('.js') && rel(f).startsWith('src'
 for (const f of files.filter((f) => f.endsWith('.js') && rel(f).startsWith('src') && !rel(f).endsWith('error-overlay.js'))) {
   try { execFileSync(process.execPath, ['--check', f], { stdio: 'pipe' }); } catch (e) { bad.push(`${rel(f)}: 構文エラー ${String(e.stderr || e.message).split('\n').slice(0, 3).join(' ')}`); }
 }
+// フォントの収録漏れ: 画面と文で使っている字（コメントを除く）が、同梱の日本語フォントに入っているか。文言を足したら tools/make-font.py で作り直す
+{ const cov = existsSync(join(root, 'fonts/chars.txt')) ? new Set(readFileSync(join(root, 'fonts/chars.txt'), 'utf8')) : null;
+  const OUTSIDE = new Set('✋✔❚🔒');   /* 元の Noto Sans JP にも無い絵文字・記号（端末の字体に任せる） */
+  if (!cov) bad.push('fonts/chars.txt がない（tools/make-font.py で作る）');
+  else { const miss = new Map();
+    for (const f of files.filter((f) => /\.(html|js)$/.test(f) && (rel(f).startsWith('src') || !rel(f).includes('/')))) {
+      const s = readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
+      for (const ch of s) if (ch.codePointAt(0) > 0x7f && !cov.has(ch) && !OUTSIDE.has(ch)) miss.set(ch, rel(f)); }
+    if (miss.size) bad.push(`フォントに無い字 ${[...miss].map(([c, f]) => c + '（' + f + '）').join(' ')} → tools/make-font.py で作り直す`); } }
 const top = readFileSync(join(root, 'index.html'), 'utf8');
 const NOTE = '本ゲームはClaude Codeのクラウドセッションで制作しました。';
 if (!top.includes(`<span>${NOTE}</span>`)) bad.push('index.html: トップページ下部の制作注釈（テキスト）がない');

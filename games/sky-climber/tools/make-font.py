@@ -43,3 +43,9 @@ for w in (500, 800):
     print(out, os.path.getsize(out))
     css.append(f"@font-face {{ font-family: 'Noto Sans JP'; font-style: normal; font-weight: {w - 100} {w + 199 if w == 500 else 900}; font-display: swap; src: url('noto-sans-jp-{w}.woff2') format('woff2'); }}")
 open(os.path.join(here, 'fonts', 'fonts.css'), 'w').write('\n'.join(css) + '\n')
+# 収録した文字の一覧（両方の太さに入っている字）。tools/check.js が「使っている字がフォントに入っているか」を確かめるのに使う
+cov = None
+for w in (500, 800):
+    cm = set(TTFont(os.path.join(here, 'fonts', f'noto-sans-jp-{w}.woff2')).getBestCmap())
+    cov = cm if cov is None else cov & cm
+open(os.path.join(here, 'fonts', 'chars.txt'), 'w', encoding='utf-8').write(''.join(chr(u) for u in sorted(cov) if u > 0x7f) + '\n')

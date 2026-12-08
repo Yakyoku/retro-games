@@ -8,6 +8,10 @@ const geoCache = new Map();
 const G = (key, make) => { if (!geoCache.has(key)) geoCache.set(key, make()); return geoCache.get(key); };
 const sphere = (r, w = 32, h = 24) => G('s' + r + w, () => new THREE.SphereGeometry(r, w, h));
 const INK = 0x1a1020;
+// 輪郭（裏返しの殻）: 体と同じ形を少し大きくし、裏面だけ暗く描く。土の壁の前でも形が切り出される
+// （12/8 計測: 7m 先の敵と壁の明るさの比が 1.5〜2.3 しかなく、火山の赤茶の壁の前のボイランが最も埋もれやすかった。1.06 倍では 7m で 1px ほどで効かず 1.1 倍に）
+const hullM = new THREE.MeshBasicMaterial({ color: 0x120a08, side: THREE.BackSide });
+const outline = (geo, k = 1.1) => { const m = new THREE.Mesh(geo, hullM); m.scale.setScalar(k); m.name = 'outline'; return m; };
 
 // ---------- 追跡型「プクモ」 ----------
 export function makeChaser() {
@@ -15,7 +19,7 @@ export function makeChaser() {
   const body = new THREE.Group(); root.add(body); body.position.y = 0.6;
   const skin = std(PAL.chaser, { roughness: 0.42, emissive: new THREE.Color(PAL.chaser), emissiveIntensity: 0.12 });
   const dark = std(PAL.chaserDark, { roughness: 0.5 });
-  const ball = new THREE.Mesh(sphere(0.5, 40, 30), skin); ball.scale.set(1, 0.94, 1); body.add(ball);
+  const ball = new THREE.Mesh(sphere(0.5, 40, 30), skin); ball.scale.set(1, 0.94, 1); body.add(ball); ball.add(outline(sphere(0.5, 40, 30)));
   const belly = new THREE.Mesh(sphere(0.36, 32, 20), std('#d8fff0', { roughness: 0.5 })); belly.position.set(0, -0.12, 0.2); belly.scale.set(1, 0.8, 0.55); body.add(belly);
   const eyes = []; const white = std('#ffffff', { roughness: 0.25 }); const ink = std(INK, { roughness: 0.2 });
   for (const s of [-1, 1]) {
@@ -58,6 +62,7 @@ export function makeFire() {
   // 釜の胴（回転体）
   const prof = [[0, 0], [0.42, 0.04], [0.6, 0.25], [0.64, 0.5], [0.58, 0.78], [0.42, 0.92], [0.0, 0.95]].map(([x, y]) => new THREE.Vector2(x, y));
   const pot = new THREE.Mesh(G('pot', () => new THREE.LatheGeometry(prof, 40)), skin); body.add(pot);
+  { const o = outline(pot.geometry, 1); o.scale.set(1.1, 1.07, 1.1); o.position.y = -0.03; pot.add(o); }
   const rim = new THREE.Mesh(G('rim', () => new THREE.TorusGeometry(0.6, 0.045, 10, 40)), dark); rim.rotation.x = Math.PI / 2; rim.position.y = 0.62; body.add(rim);
   // 煙突
   const chim = new THREE.Group(); chim.position.set(-0.18, 0.9, -0.05); body.add(chim);

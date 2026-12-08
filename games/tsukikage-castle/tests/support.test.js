@@ -316,3 +316,31 @@ test('曲の展開: 32 小節の曲はサビ C が A・B より 0.3dB 以上大�
     assert.ok(r.C.db >= r.A.db + 0.3 && r.C.db >= r.B.db + 0.3, `${id} A ${r.A.db.toFixed(1)} B ${r.B.db.toFixed(1)} C ${r.C.db.toFixed(1)}`);
   }
 });
+
+// 短い押しの持ち越し: ヒットストップ中や、1 歩も進まないフレーム（120Hz の画面）に押して離したジャンプも、次に進む 1 歩で読まれる
+test('静止中・0 歩のフレームの短い押しを落とさない', async () => {
+  const L = {}; const g0 = { addEventListener: globalThis.addEventListener, document: globalThis.document };
+  globalThis.addEventListener = (t, f) => { L[t] = f; }; globalThis.document = { addEventListener() {}, hidden: false };
+  try {
+    const { GameApp } = await import('../shared/app.js');
+    const { Input } = await import('../shared/input.js');
+    const { TICK } = await import('../shared/config.js');
+    const core = await import('../shared/core.js');
+    const mk = () => { const input = new Input(); const seen = [];
+      const app = { t: 0, input, screen: 'play', started: true, hold: false, flash: 0, hitstop: 0, acc: 0, ignoreOk: 0, debug: false,
+        g: (() => { const g = core.createGame({ stage: 0, noEnemies: true }); for (let i = 0; i < 400 && g.mode !== 'play'; i++) core.step(g, {}); for (let i = 0; i < 60; i++) core.step(g, {}); return g; })(),
+        audio: { tempo() {}, drive() {} }, unlock() {}, pause() {}, handleEvents() {} };
+      input.pollPad = () => {};
+      return { app, input, seen }; };
+    const tap = (input) => { const code = input.keys.jump[0]; L.keydown({ code, preventDefault() {} }); L.keyup({ code }); };
+    const run = (app, dt, seen) => { const inp = app.input, st = inp.state.bind(inp), mn = inp.menu.bind(inp); let inMenu = false;
+      inp.menu = (d) => { inMenu = true; try { return mn(d); } finally { inMenu = false; } };
+      inp.state = () => { const s = st(); if (!inMenu) seen.push(s.jump); return s; }; // メニュー判定の読み取りは数えない（ゲームの 1 歩だけ）
+      try { GameApp.prototype.frame.call(app, dt); } finally { inp.state = st; inp.menu = mn; } };
+    { const { app, input, seen } = mk(); app.hitstop = 0.1; tap(input); run(app, 1 / 60, seen); assert.equal(seen.length, 0, '静止中は 1 歩も進まない');
+      app.hitstop = 0; run(app, TICK, seen); assert.equal(seen[0], true, '静止明けの 1 歩でジャンプが読まれる'); assert.ok(app.g.player.vy > 0, '跳び始める'); }
+    { const { app, input, seen } = mk(); app.acc = 0; tap(input); run(app, TICK / 2.2, seen); assert.equal(seen.length, 0, '0 歩のフレーム');
+      run(app, TICK, seen); assert.equal(seen[0], true, '次に進む 1 歩でジャンプが読まれる'); assert.ok(app.g.player.vy > 0, '跳び始める');
+      run(app, TICK, seen); assert.equal(seen[seen.length - 1], false, '読んだ後は消える（押しっぱなしにならない）'); }
+  } finally { globalThis.addEventListener = g0.addEventListener; globalThis.document = g0.document; }
+});

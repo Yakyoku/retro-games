@@ -1,6 +1,6 @@
 // 目標時間の見直し用の自動ボット（見た目なし・共通コアだけで速く回す）。
 // 使い方: node tools/par-bot.mjs [seeds=5]  → 各面のクリア秒数・ミス数・目標時間（parSec）を表にして docs/par-bot.json に書く
-// 作戦: 回収対象の多い場所を、杭 3 本以上の輪・杭 2 本＋赤の三角形・杭 1 本＋外周の辺のどれかで囲む（いちばん効率のよいもの）。人のうまい遊び方より遅い「下限の目安」で、敵は避けない（ミスは数えるだけ）
+// 作戦: 回収対象の多い場所を、杭 3 本以上の輪・杭 2 本＋赤の三角形・杭 1 本＋外周の辺・杭 1 本＋角をはさむ隣の辺のどれかで囲む（いちばん効率のよいもの）。人のうまい遊び方より遅い「下限の目安」で、敵は避けない（ミスは数えるだけ）
 import { writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -62,6 +62,20 @@ function plan(g) {
       if (!best || score > best.score) best = { h: tri, score, free: true, edge: true, P }; // 杭の形が無いときだけの予備
     }
   }
+  // 角をはさむ隣の辺で閉じる形: 角の近くの回収対象は、角に近い杭 1 本を回って、赤は一方の辺・青は隣の辺に着ける
+  for (const [cx, cy] of [[0, 0], [BOARD.w, 0], [BOARD.w, BOARD.h], [0, BOARD.h]]) {
+    const near = alive.filter((q) => Math.hypot(q.x - cx, q.y - cy) < 6); if (!near.length) continue;
+    for (const P of g.pegs) {
+      if (Math.hypot(P.x - cx, P.y - cy) > 9) continue;
+      const sx = cx ? -1 : 1, sy = cy ? -1 : 1; // 角から盤の内へ向かう向き
+      const A = clampIn({ x: P.x + sx * 2.5, y: cy }, 0.2), B = clampIn({ x: cx, y: P.y + sy * 2.5 }, 0.2);
+      const poly = [A, { x: P.x, y: P.y }, B, { x: cx, y: cy }];
+      const n = alive.filter((q) => inPoly(q, poly)).length; if (!n) continue;
+      const per = Math.hypot(A.x - P.x, A.y - P.y) + Math.hypot(B.x - P.x, B.y - P.y) + 6;
+      const score = n / (per + 6);
+      if (!best || score > best.score) best = { h: [A, P, B], score, free: true, edge: true, P, out: { x: sx, y: sy } };
+    }
+  }
   if (!best) return null;
   // 赤が待つ頂点は、追ってくる敵からいちばん遠い杭にする（待っている間につかまらないように）
   const chasers = g.enemies.filter((e) => e.alive && e.kind === 'chaser');
@@ -71,7 +85,7 @@ function plan(g) {
   const out = (p, k) => { const dx = p.x - c.x, dy = p.y - c.y, l = Math.hypot(dx, dy) || 1; return clampIn({ x: p.x + (dx / l) * k, y: p.y + (dy / l) * k }, 0.45); };
   // 赤は最初の杭の外で待ち、青は残りの杭の外側を順に回って最初の杭の外へ戻り、赤に触れて閉じる
   const park = best.free ? h[0] : out(h[0], 1.1);
-  if (best.edge) { const P = best.P, A = best.h[0], B = best.h[2]; const ix = P.x - (A.x + B.x) / 2, iy = P.y - (A.y + B.y) / 2, l = Math.hypot(ix, iy) || 1; return { park: A, way: [clampIn({ x: P.x + (ix / l) * 0.9, y: P.y + (iy / l) * 0.9 }, 0.45), B], k: 0, t: 0 }; }
+  if (best.edge) { const P = best.P, A = best.h[0], B = best.h[2]; const ix = best.out ? best.out.x : P.x - (A.x + B.x) / 2, iy = best.out ? best.out.y : P.y - (A.y + B.y) / 2, l = Math.hypot(ix, iy) || 1; return { park: A, way: [clampIn({ x: P.x + (ix / l) * 0.9, y: P.y + (iy / l) * 0.9 }, 0.45), B], k: 0, t: 0 }; }
   const way = best.free ? [...h.slice(1).map((p) => out(p, 0.9)), park] : [...h.slice(1).map((p) => out(p, 0.9)), out(h[0], 0.9), park];
   return { park, way, k: 0, t: 0 };
 }

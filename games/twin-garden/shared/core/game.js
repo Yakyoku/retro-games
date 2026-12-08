@@ -374,8 +374,10 @@ export class Game {
     const pts = this.rope.points(this.red, this.blue, this._pts);
     const nA = this.rope.anchors.length;
     const edge = sameEdge(this.red, this.blue);
-    const risingEdge = edge >= 0 && edge !== this.prevEdge;
-    this.prevEdge = edge;
+    const cor = edge < 0 ? cornerEdges(this.red, this.blue) : null;
+    const key = edge >= 0 ? edge : cor ? 4 + cor.k : -1; // 同じ辺 0〜3・角をはさむ隣の辺 4〜7
+    const risingEdge = key >= 0 && key !== this.prevEdge;
+    this.prevEdge = key;
 
     // (a) 両端が出会った: 折れ線全体が閉じる
     if (nA >= 2 && Math.hypot(this.red.x - this.blue.x, this.red.y - this.blue.y) < C.endMeetDist) {
@@ -385,7 +387,8 @@ export class Game {
     // (b) 両端が外周の同じ辺に到達: 折れ線と、その辺の区間で閉じる
     if (!loops.length && risingEdge && nA >= 1) {
       const poly = pts.map((p) => ({ x: p.x, y: p.y }));
-      poly.push(projEdge(this.blue, edge), projEdge(this.red, edge));
+      if (edge >= 0) poly.push(projEdge(this.blue, edge), projEdge(this.red, edge));
+      else poly.push(projEdge(this.blue, cor.eb), cor.c, projEdge(this.red, cor.ea)); // 角をはさむ隣の辺: 角の側を閉じる
       if (area(poly) >= C.minLoopArea) loops.push(poly);
     }
     // (c) 自己交差と、端が既存ラインに触れる。小さい輪から順に切り出す（8 の字は 2 つの輪になり、盤面全体にはならない）
@@ -398,7 +401,7 @@ export class Game {
         work = hit.rest;
       }
     }
-    if (loops.length) { this.rope.reset(); this.prevEdge = edge; }
+    if (loops.length) { this.rope.reset(); this.prevEdge = key; }
     return loops;
   }
 
@@ -559,6 +562,22 @@ export function sameEdge(a, b) {
   for (let i = 0; i < 4; i++) if (ea[i] && eb[i]) return i;
   return -1;
 }
+/** 両端が角をはさむ隣どうしの辺にいれば { ea（a の辺）, eb（b の辺）, c（その角）, k（角の番号） }、いなければ null */
+export function cornerEdges(a, b) {
+  const t = C.edgeTol + R;
+  const on = (p) => [p.y <= t, p.x >= BOARD.w - t, p.y >= BOARD.h - t, p.x <= t];
+  const ea = on(a), eb = on(b);
+  for (let i = 0; i < 4; i++) for (const j of [(i + 1) % 4, (i + 3) % 4]) {
+    if (!ea[i] || !eb[j]) continue;
+    const k = cornerIndex(i, j);
+    return { ea: i, eb: j, c: CORNERS[k], k };
+  }
+  return null;
+}
+// 角: 0 左上（上・左）・1 右上（上・右）・2 右下（右・下）・3 左下（下・左）
+const CORNERS = [{ x: 0, y: 0 }, { x: BOARD.w, y: 0 }, { x: BOARD.w, y: BOARD.h }, { x: 0, y: BOARD.h }];
+export function cornerIndex(i, j) { const s = new Set([i, j]); return s.has(0) && s.has(3) ? 0 : s.has(0) && s.has(1) ? 1 : s.has(1) && s.has(2) ? 2 : 3; }
+export function cornerPoint(k) { return CORNERS[k]; }
 function projEdge(p, e) {
   if (e === 0) return { x: p.x, y: 0 };
   if (e === 1) return { x: BOARD.w, y: p.y };

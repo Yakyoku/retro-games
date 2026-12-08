@@ -23,11 +23,28 @@ namespace SkywardRuins
             rt.anchorMin = anchorMin; rt.anchorMax = anchorMax; rt.offsetMin = offMin; rt.offsetMax = offMax;
             return rt;
         }
+        // VR では UI を立体空間のキャンバス（World Space）に置く。World Space の UI は奥行きの判定（LEqual）で描かれるため、
+        // 45° 起こした卓上盤面（奥の端が高さ約 1.62m・奥行き 1.62m）より後ろのキャンバス下 2/3 が盤面に隠れていた（tools/vr-hud.mjs）。
+        // UI は常に手前に描く（unity_GUIZTestMode = Always）。画面のキャンバスでは元々手前なので見た目は変わらない
+        static Material onTop;
+        public static Material OnTop
+        {
+            get
+            {
+                if (onTop == null) { onTop = new Material(Canvas.GetDefaultCanvasMaterial()) { name = "UI_OnTop" }; onTop.SetInt("unity_GUIZTestMode", (int)UnityEngine.Rendering.CompareFunction.Always); }
+                return onTop;
+            }
+        }
+        /// <summary>独自の素材を持たない UI 部品に OnTop を付ける（VR に付け替えた時や、AddComponent で作った部品用）。</summary>
+        public static void ApplyOnTop(Transform root)
+        {
+            foreach (var g in root.GetComponentsInChildren<Graphic>(true)) if (g.material == null || g.material == g.defaultMaterial) g.material = OnTop;
+        }
         public static Image Img(Transform parent, Color c, string name = "Image")
         {
             var rt = Rect(name, parent, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             var im = rt.gameObject.AddComponent<Image>(); im.color = c; im.raycastTarget = false;
-            var db = GameDatabase.Instance; if (db != null && db.uiMaterial != null) im.material = db.uiMaterial;
+            var db = GameDatabase.Instance; im.material = db != null && db.uiMaterial != null ? db.uiMaterial : OnTop;
             return im;
         }
         public static Text Txt(Transform parent, string s, int size, TextAnchor anchor, Color c, string name = "Text")
@@ -35,7 +52,7 @@ namespace SkywardRuins
             var rt = Rect(name, parent, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             var t = rt.gameObject.AddComponent<Text>();
             var db = GameDatabase.Instance; t.font = db != null ? db.font : null;
-            t.text = s; t.fontSize = size; t.alignment = anchor; t.color = c; t.raycastTarget = false;
+            t.text = s; t.fontSize = size; t.alignment = anchor; t.color = c; t.raycastTarget = false; t.material = OnTop;
             t.horizontalOverflow = HorizontalWrapMode.Wrap; t.verticalOverflow = VerticalWrapMode.Overflow;
             t.supportRichText = true; t.lineSpacing = 1.05f;
             return t;
@@ -94,6 +111,7 @@ namespace SkywardRuins
             worldCanvas.gameObject.SetActive(vr);
             var layer = vr ? worldLayer : screenLayer;
             foreach (Transform child in new List<Transform>(Children(vr ? screenLayer : worldLayer))) child.SetParent(layer, false);
+            if (vr) UIF.ApplyOnTop(worldLayer);   // 盤面に隠れないよう、付け替えた UI をすべて手前に描く
             if (rayL) rayL.enabled = vr; if (rayR) rayR.enabled = vr;
         }
         static IEnumerable<Transform> Children(Transform t) { foreach (Transform c in t) yield return c; }

@@ -87,7 +87,7 @@ namespace SkywardRuins
             card = UIF.Rect("GuardianCard", UIRoot.Instance.Layer, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
             UIF.Img(card, new Color(0.03f, 0.06f, 0.12f, 0.72f), "Bg");
             var ir = UIF.Rect("Pic", card, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
-            cardImg = ir.gameObject.AddComponent<Image>(); cardImg.preserveAspect = true;
+            cardImg = ir.gameObject.AddComponent<Image>(); cardImg.preserveAspect = true; cardImg.material = UIF.OnTop;
             cardName = UIF.Txt(card, "", 28, TextAnchor.UpperCenter, UIF.Accent, "Name");
             cardName.gameObject.AddComponent<Shadow>().effectColor = Color.black;
             cardRole = UIF.Txt(card, "", 18, TextAnchor.UpperCenter, UIF.InkDim, "Role");

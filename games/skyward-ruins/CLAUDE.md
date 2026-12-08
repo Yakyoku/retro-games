@@ -13,6 +13,7 @@
 - ルートの package.json には依存を足していない。GitHub Actions のワークフローは作品フォルダ外（.github/）になるため ci/ に置き、配置は利用者の確認後
 - 2026-12-06 藤田さんが案B（このセッションから .github/workflows へ push）を承認 → .github/workflows/skyward-ruins-unity.yml を配置。Netlify 公開の工程は「17時台に1日1回」の決まりに合わせ手動実行のときだけに限定
 - 2026-12-06 CI 実行結果：Secrets は UNITY_EMAIL・UNITY_PASSWORD・UNITY_LICENSE が登録済み。Unity は起動するが認証で停止。ULF は「Machine bindings don't match」（家の PC 専用の ULF のため CI では使えない）、メール＋パスワードは「Invalid Credential（143.002）」。Unity ID のパスワード／2 段階認証／Google 等でのサインイン登録を藤田さんに確認待ち
+- 2026-12-08 Netlify の _headers の `*` は後ろ全部に一致する書き方で、`/Build/*.wasm.br` のような拡張子指定は効かない恐れがある（効かないと Brotli のファイルに Content-Encoding: br が付かず、Unity のローダーが「.br を解釈できない」で止まる。decompressionFallback は false）→ tools/build.js で webgl/Build の実在ファイルを 1 つずつ正確なパスで書く（拡張子の行は予備で残す）。偽のビルドで生成を確認
 - 地形チャンク高 120 とエリア長 3240（=27 本）を合わせ、エリア切替で帯を描き直さない
 
 ## 調整値

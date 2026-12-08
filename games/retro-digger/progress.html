@@ -52,6 +52,9 @@
   </table>
 </section>
 <section>
+  <div class="card"><b>自走の間隔と期限</b><p id="schedule"></p></div>
+</section>
+<section>
   <div class="card"><b>週末の実機確認（Claude だけでは確かめられないこと）</b><ul id="weekend"></ul></div>
 </section>
 <section>
@@ -75,6 +78,7 @@
     document.getElementById('rows').innerHTML = d.criteria.map(function (c) {
       return '<tr class="' + (c === firstLow && low < 10 ? 'low' : '') + '"><td class="name">' + esc(c.name) + '</td><td class="score" style="color:' + col(c.score) + '">' + c.score + '</td><td>' + esc(c.reason) + '</td><td>' + esc(c.plan) + '</td></tr>';
     }).join('');
+    document.getElementById('schedule').textContent = d.schedule || '';
     document.getElementById('weekend').innerHTML = d.weekend.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('');
     document.getElementById('history').innerHTML = d.history.slice().reverse().map(function (h) { return '<li><span class="meta">' + new Date(h.at).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' }) + '</span>　' + esc(h.note) + '</li>'; }).join('');
   })();

@@ -2,7 +2,7 @@
 // ゲームオーバーや最終結果になったら次のゲームを始める。30 秒ごとに JS ヒープ・DOM ノード数・（3D は）描画の資源数を記録し、
 // 最初と最後の差（増え続けていないか）と、ページのエラーを docs/soak-<版>.json に書く。
 // 使い方（作品フォルダで）: node tools/soak.mjs 2d|vr <分> [advance]
-//   advance を付けると、15 秒ごとに残りの回収対象を消して面クリアを起こし、面の移り変わり（盤の作り直し）を多く通す
+//   advance を付けると、2.5 秒ごとに本物の捕獲の道で 1 体ずつ捕まえ（閉じ方 4 種を順に）、15 秒ごとに残りを消して面クリアを起こし、面の移り変わり（盤の作り直し）を多く通す
 import { readFileSync, existsSync, statSync, writeFileSync } from 'node:fs';
 import { join, extname, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,7 +24,21 @@ await page.evaluate((advance) => {
   start();
   setInterval(() => { const g = a.game; if (!g || a.screen !== 'play' || ['gameover', 'ending', 'final'].includes(g.phase)) { if (a.screen !== 'play' || !g || g.phase === 'gameover' || g.phase === 'final') start(); } }, 1000);
   a.on((w) => { if (w === 'end') setTimeout(start, 500); });
-  if (advance) setInterval(() => { const g = a.game; if (g && g.phase === 'play' && g.kind !== 'bonus') { g.mush.forEach((m) => { m.alive = false; }); window.__soak.stages++; } }, 15000);
+  if (advance) {
+    // 本物の捕獲の道（captureIn → capture・chain・corner のイベント → 音・お別れの動き・わざの数え方）を通す:
+    // 2.5 秒ごとに残っている回収対象の 1 体を小さな四角で囲んだ輪を、detectLoops の結果として 1 回だけ差し込む。閉じ方は 4 種を順に
+    const HOW = ['cross', 'edge', 'corner', 'meet']; let k = 0;
+    setInterval(() => {
+      const g = a.game; if (!g || g.phase !== 'play' || g.kind === 'bonus') return;
+      if (!g.__soakPatched) { const orig = g.detectLoops; g.detectLoops = function () { if (this.__force) { const p = this.__force; this.__force = null; return [p]; } return orig.call(this); }; g.__soakPatched = true; }
+      const m = g.mush.find((q) => q.alive); if (!m) return;
+      const s = 0.9, poly = [{ x: m.x - s, y: m.y - s }, { x: m.x + s, y: m.y - s }, { x: m.x + s, y: m.y + s }, { x: m.x - s, y: m.y + s }];
+      poly.how = HOW[k++ % 4]; if (poly.how === 'corner') poly.corner = { x: m.x, y: m.y };
+      g.__force = poly; window.__soak.captures++;
+    }, 2500);
+    // それでも終わらない面（敵に囲まれるなど）は 15 秒ごとに回収対象を消して面クリアを起こし、面の移り変わり（盤の作り直し）を多く通す
+    setInterval(() => { const g = a.game; if (g && g.phase === 'play' && g.kind !== 'bonus') { g.mush.forEach((m) => { m.alive = false; }); window.__soak.stages++; } }, 15000);
+  }
 }, advance);
 const cdp = await ctx.newCDPSession(page); await cdp.send('Performance.enable');
 const samples = [];

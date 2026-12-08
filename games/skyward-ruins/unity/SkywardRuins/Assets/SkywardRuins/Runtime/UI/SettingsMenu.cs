@@ -70,7 +70,7 @@ namespace SkywardRuins
                 p.Add(new MenuItem(() => $"{InputRouter.KeyActionNames[k]}: " + (InputRouter.Instance != null && InputRouter.Instance.WaitingRebind && waiting == k ? "（キーを押してください）" : InputRouter.Instance?.KeyName(k)),
                     () => { waiting = k; InputRouter.Instance?.BeginRebind(k, _ => waiting = -1); }));
             }
-            p.Add(new MenuItem(() => "ゲームパッド: " + (S.swapPadButtons ? "West=対空 / South=対地" : "South=対空 / West=対地"), () => { S.swapPadButtons = !S.swapPadButtons; Save(); }, d => { S.swapPadButtons = !S.swapPadButtons; Save(); }));
+            p.Add(new MenuItem(() => "パッド  " + (S.swapPadButtons ? "対空 West・対地 South" : "対空 South・対地 West"), () => { S.swapPadButtons = !S.swapPadButtons; Save(); }, d => { S.swapPadButtons = !S.swapPadButtons; Save(); }));
             p.Add(new MenuItem(() => "キー割当を初期値に戻す", () => { S.keys = Settings.KeyDefaults(); Save(); InputRouter.Instance?.LoadKeys(); }));
             p.Add(new MenuItem(() => "もどる", () => UIRoot.Instance.menu.Back()));
             return p;

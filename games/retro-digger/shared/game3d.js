@@ -161,7 +161,9 @@ export function aimInfo(g, o, d) {
     }
     en = best;
   }
-  const enemyOk = en && (!cell || en.t < cell.t) && lineClear(g, o[0], o[2], en.e.x, en.e.z);
+  // 吸着した敵は、狙いの線が先に横の壁に当たっても、その壁が掘れる距離より遠ければ有効（弾は敵の中心へまっすぐ飛ぶ）。
+  // 12/8: 6〜7m 先の敵で、細い坑道の横壁に線が先に当たり、吸着の受付が設計の 14° → 11° に狭まっていた
+  const enemyOk = en && (!cell || en.t < cell.t || (en.assist && cell.t > T.reach)) && lineClear(g, o[0], o[2], en.e.x, en.e.z);
   const dirtOk = cell && cell.diggable && cell.t <= T.reach;
   return { cell, enemy: enemyOk ? en.e : null, enemyT: en ? en.t : null, dig: dirtOk ? cell : null, kind: enemyOk ? 'pump' : dirtOk ? 'dig' : (cell && cell.t <= T.reach ? 'hard' : 'none') };
 }

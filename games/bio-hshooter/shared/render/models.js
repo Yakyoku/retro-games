@@ -502,8 +502,9 @@ B.coilworm = (e) => {
   const head = new THREE.Group(); g.add(head);
   head.add(mesh(geo('cw-h', () => blob(0.7, 3, 0.1, 3.9, 1.3, 0.9, 0.9)), M.flesh));
   const jaw = spikeRing(4, 0.45, 0.5, 0.09, M.bone, 'x'); jaw.position.x = -0.7; jaw.rotation.z = Math.PI / 2; head.add(jaw);
-  const eye = mesh(geo('cw-e', () => new THREE.SphereGeometry(0.16, 12, 8)), M.gEye); eye.position.set(-0.55, 0.25, 0.3); head.add(eye);
-  const eye2 = eye.clone(); eye2.position.z = -0.3; head.add(eye2);
+  const eye = mesh(geo('cw-e', () => new THREE.SphereGeometry(0.16, 12, 8)), M.gEye); eye.position.set(-0.55, 0.25, 0.5); head.add(eye); /* 自走 113: z 0.3 では頭の楕円体（0.91×0.63×0.63）の内側に埋まって目がほとんど見えなかった */
+  const eye2 = eye.clone(); eye2.position.z = -0.5; head.add(eye2);
+  const mouthGlow = mesh(geo('cw-mg', () => new THREE.SphereGeometry(0.2, 12, 8)), M.gRed); mouthGlow.position.x = -0.98; mouthGlow.visible = false; mouthGlow.userData.noOutline = true; head.add(mouthGlow); // 自走 113: 撃つ前に口の奥で溜まる光
   const segG = geo('cw-s', () => blob(0.58, 2, 0.08, 1.1)), bandG = geo('cw-band', () => new THREE.TorusGeometry(0.5, 0.08, 8, 24));
   // 自走 85: 節の帯を InstancedMesh 1 つに。節をつなぐ膜（linkMesh）は 1 本の胴（SplineBody）に置き換わって見えていなかったので外した
   const segs = [], nSeg = e.parts.length - 1, bandIM = new THREE.InstancedMesh(bandG, M.steel, nSeg); bandIM.frustumCulled = false; g.add(bandIM);
@@ -524,7 +525,11 @@ B.coilworm = (e) => {
       }
       bandIM.instanceMatrix.needsUpdate = true;
       { const x1 = lx(e2.parts[1], a), y1 = ly(e2.parts[1], a); if (x1 * x1 + y1 * y1 > 1e-4) head.rotation.z = Math.atan2(-y1, -x1) - Math.PI; }
-      jaw.rotation.x = Math.sin(t * 6) * 0.4;
+      // 自走 113: 撃つ前の予告（論理は e.t % 80 === 40 で撃つ。その 16 tick 前から顎が開いて震え、目がふくらむ）
+      const ph = (e2.t % 80) - 24, tell = ph >= 0 && ph < 16 ? (ph + 1) / 16 : 0;
+      jaw.rotation.x = Math.sin(t * (6 + tell * 30)) * (0.4 + tell * 0.25);
+      eye.scale.setScalar(1 + tell * 1.1); eye2.scale.setScalar(1 + tell * 1.1); jaw.scale.setScalar(1 + tell * 0.6);
+      mouthGlow.visible = tell > 0; mouthGlow.scale.setScalar(0.3 + tell * 1.2 + Math.sin(t * 50) * 0.12 * tell);
       { const pts = [{ x: -0.2, y: 0, r: 0.5 }, ...segs.map((q, k) => ({ x: q.position.x, y: q.position.y, r: e2.parts[k + 1].r * 0.86 * (1 + 0.06 * Math.sin(t * 7 - k * 0.8)) }))]; cwBody.update(pts); cwLine.update(pts); }
     },
   };

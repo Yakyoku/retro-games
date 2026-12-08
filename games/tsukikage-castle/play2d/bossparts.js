@@ -415,9 +415,10 @@ export function stampPart(d, W, H, part, M) {
   const x0 = Math.max(0, Math.floor(Math.min(...cs.map((p) => p.x)))), x1 = Math.min(W - 1, Math.ceil(Math.max(...cs.map((p) => p.x))));
   const y0 = Math.max(0, Math.floor(Math.min(...cs.map((p) => p.y)))), y1 = Math.min(H - 1, Math.ceil(Math.max(...cs.map((p) => p.y))));
   let n = 0;
+  const A = inv.a, B = inv.b, C = inv.c, D = inv.d, E = inv.e, F = inv.f; // 画素ごとに点の入れ物を作らないよう、逆行列の掛け算を直接書く（transformPoint と同じ順の式）
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-    const q = inv.transformPoint({ x: x + 0.5, y: y + 0.5 });
-    const i = Math.floor(q.x * PPU + ax), j = Math.floor(ay - q.y * PPU);
+    const px = x + 0.5, py = y + 0.5, qx = A * px + C * py + E, qy = B * px + D * py + F;
+    const i = Math.floor(qx * PPU + ax), j = Math.floor(ay - qy * PPU);
     if (j < 0 || j >= h || i < 0) continue;
     const ch = rows[j][i]; if (!ch || ch === '.') continue;
     const c = rgb(pal[ch]), o = (y * W + x) * 4; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255; n++;

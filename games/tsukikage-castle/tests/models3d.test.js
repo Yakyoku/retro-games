@@ -138,6 +138,35 @@ test('ボスのドット絵化（pixelizeBoard）', async () => {
   assert.equal(solid[3 * W + 2], 2, 'ほぼ透明の画素は塗らず、輪郭になる');
 });
 
+// 速くした pixelizeBoard が、書き換え前の素直な実装と 1 画素も違わないこと（ランダムな板 40 枚）
+test('ボスのドット絵化: 速くした版と前の版の画素が一致', async () => {
+  const { pixelizeBoard } = await import('../play2d/pixelboss.js');
+  const OUT = [11, 10, 20], BAYER = [0, 2, 3, 1], L = 8;
+  const ref = (d, W, H) => { // 書き換え前の実装（手を加えない）
+    const solid = new Uint8Array(W * H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x, o = i * 4, a = d[o + 3]; if (a === 0) continue;
+      const b = BAYER[(y & 1) * 2 + (x & 1)];
+      if (a >= 140 || (a >= 50 && b < 2) || (a >= 24 && b === 0)) { solid[i] = 1; const r = d[o], g = d[o + 1], bl = d[o + 2], v = Math.max(r, g, bl);
+        if (v > 0) { const q = Math.max(1, Math.round((v / 255) * L)) / L * 255 / v; d[o] = Math.min(255, r * q); d[o + 1] = Math.min(255, g * q); d[o + 2] = Math.min(255, bl * q); } d[o + 3] = 255; } else d[o + 3] = 0;
+    }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (solid[i]) continue;
+      if ((x > 0 && solid[i - 1] === 1) || (x < W - 1 && solid[i + 1] === 1) || (y > 0 && solid[i - W] === 1) || (y < H - 1 && solid[i + W] === 1)) { const o = i * 4; d[o] = OUT[0]; d[o + 1] = OUT[1]; d[o + 2] = OUT[2]; d[o + 3] = 255; solid[i] = 2; } }
+    return solid;
+  };
+  let seed = 7; const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
+  for (let k = 0; k < 40; k++) {
+    const W = 8 + ((rnd() * 60) | 0), H = 8 + ((rnd() * 60) | 0), A = new Uint8ClampedArray(W * H * 4);
+    const cx = rnd() * W, cy = rnd() * H, rr = 2 + rnd() * W / 2; // 塊（中は不透明、縁は半透明、ところどころ黒や真っ白）
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const dd = Math.hypot(x - cx, y - cy) / rr; if (dd > 1.15 && rnd() > 0.02) continue; const o = (y * W + x) * 4;
+      A[o] = rnd() * 256; A[o + 1] = rnd() < 0.1 ? 0 : rnd() * 256; A[o + 2] = rnd() < 0.05 ? 255 : rnd() * 256; A[o + 3] = dd < 0.8 ? 255 : rnd() * 256; if (rnd() < 0.03) A[o] = A[o + 1] = A[o + 2] = 0; }
+    const B = new Uint8ClampedArray(A); const sRef = ref(A, W, H);
+    const im = { data: B }; const cv = { width: W, height: H, getContext: () => ({ getImageData: () => im, putImageData: () => {} }) };
+    const sNew = pixelizeBoard(cv);
+    assert.deepEqual([...sNew], [...sRef], `solid ${k}`); assert.deepEqual([...B], [...A], `画素 ${k}`);
+  }
+});
+
 // 鎧なしの騎士のドット絵: 表情 6 種の顔の部品が頭の板の中に収まり、パレットの色だけを使う
 test('鎧なしの騎士のドット絵（表情 6 種）', async () => {
   const { PIXEL_KNIGHT } = await import('../play2d/pixelknight.js');

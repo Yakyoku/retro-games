@@ -1,0 +1,37 @@
+// タッチ操作のボタン配置を、代表的なスマホ・タブレットの画面で計算して確かめる（Unity の TouchLayout と Hud.Layout と同じ式）。
+// ・ボタンがゲーム画面（224×288）にどれだけ重なるか、特に自機がいる下の帯（下から 30%）を指で隠さないか
+// ・対空と爆弾のボタンの当たり範囲どうしが重ならないか／画面の安全領域（ノッチ・ホームバー）の中にあるか
+// 使い方: node tools/touch-layout.mjs [old]   （old で変更前の式）
+const OLD = process.argv[2] === 'old';
+const devices = [
+  // 名前, CSS ピクセルの幅・高さ, 安全領域の上・下・左・右
+  ['iPhone SE 縦', 375, 667, 20, 0, 0, 0], ['iPhone 15 縦', 393, 852, 59, 34, 0, 0], ['Pixel 8 縦', 412, 915, 24, 16, 0, 0],
+  ['iPhone 15 横', 852, 393, 0, 21, 59, 59], ['Pixel 8 横', 915, 412, 0, 16, 24, 0], ['iPad 縦', 820, 1180, 24, 20, 0, 0], ['iPad 横', 1180, 820, 24, 20, 0, 0],
+];
+const aspect = 224 / 288;
+let bad = 0;
+for (const [name, W, H, st, sb, sl, sr] of devices) {
+  // Unity の座標は左下原点
+  const safe = { xMin: sl, yMin: sb, w: W - sl - sr, h: H - st - sb }; safe.xMax = safe.xMin + safe.w;
+  const U = Math.min(Math.max(Math.min(safe.w, safe.h) / 6.5, 56), 150), R = U * 0.95, hitR = R * 1.15;
+  const air = [safe.xMax - U * 1.25, safe.yMin + U * 2.75], gnd = [safe.xMax - U * 2.65, safe.yMin + U * 1.35];
+  const portrait = safe.w < safe.h;
+  const reserve = portrait ? (OLD ? safe.h * 0.22 : Math.max(safe.h * 0.22, air[1] + R + 8 - safe.yMin)) : 0;
+  let gh = safe.h - reserve, gw = gh * aspect; if (gw > safe.w) { gw = safe.w; gh = gw / aspect; }
+  let gx0 = safe.xMin + safe.w / 2 - gw / 2; const gy0 = safe.yMin + reserve + (safe.h - reserve) / 2 - gh / 2;
+  // 横持ちでは、ゲーム画面の右端がボタン（左端の爆弾ボタン）にかかるなら左へ寄せ、それでもかかるなら縮める
+  if (!portrait && !OLD) { const right = gnd[0] - R - 8; if (gx0 + gw > right) { gx0 = Math.max(safe.xMin, right - gw); if (gx0 + gw > right) { gw = right - gx0; gh = gw / aspect; } } }
+  // 円と長方形の重なり（面積をグリッドで数える）
+  const cover = (c, r, x0, y0, x1, y1) => { let n = 0, m = 0; for (let y = y0; y < y1; y += 2) for (let x = x0; x < x1; x += 2) { m++; if ((x - c[0]) ** 2 + (y - c[1]) ** 2 < r * r) n++; } return m ? n / m : 0; };
+  const shipBand = [gx0, gy0, gx0 + gw, gy0 + gh * 0.30];
+  const covShip = Math.max(cover(air, R, ...shipBand), cover(gnd, R, ...shipBand));
+  const covGame = cover(air, R, gx0, gy0, gx0 + gw, gy0 + gh) + cover(gnd, R, gx0, gy0, gx0 + gw, gy0 + gh);
+  const between = Math.hypot(air[0] - gnd[0], air[1] - gnd[1]);
+  const hitOverlap = between < hitR * 2;
+  const inSafe = [air, gnd].every(c => c[0] + R <= safe.xMax && c[1] - R >= safe.yMin);
+  const scale = gh / 288;
+  const ok = covShip < 0.02 && inSafe && scale >= 1.2;
+  if (!ok) bad++;
+  console.log(`${ok ? 'OK ' : 'NG '} ${name.padEnd(12)} ボタン半径 ${R.toFixed(0)}px  画面の倍率 ${scale.toFixed(2)}  自機の帯を隠す ${(covShip * 100).toFixed(1)}%  画面に重なる ${(covGame * 100).toFixed(1)}%  当たり範囲の重なり ${hitOverlap ? 'あり（近い方を採用）' : 'なし'}  安全領域内 ${inSafe ? 'はい' : 'いいえ'}`);
+}
+console.log(bad ? `NG ${bad} 件` : 'すべて OK'); process.exit(bad ? 1 : 0);

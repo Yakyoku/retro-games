@@ -123,8 +123,10 @@ namespace SkywardRuins
                 if (!fingerRole.TryGetValue(id, out int role))
                 {
                     if (t.phase != TouchPhase.Began) continue;
-                    if (Vector2.Distance(p, TouchLayout.AirButton) < TouchLayout.ButtonRadius * 1.15f) role = 1;
-                    else if (Vector2.Distance(p, TouchLayout.GroundButton) < TouchLayout.ButtonRadius * 1.15f) role = 2;
+                    // 2 つのボタンの当たり範囲は少し重なるので、両方に入ったら近い方を採る
+                    float da = Vector2.Distance(p, TouchLayout.AirButton), dg = Vector2.Distance(p, TouchLayout.GroundButton), hr = TouchLayout.ButtonRadius * 1.15f;
+                    if (da < hr && (da <= dg || dg >= hr)) role = 1;
+                    else if (dg < hr) role = 2;
                     else if (TouchLayout.InMoveZone(p)) { role = 0; StickOrigin = p; }
                     else continue;
                     fingerRole[id] = role;

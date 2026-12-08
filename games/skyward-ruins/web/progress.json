@@ -561,6 +561,21 @@
         "stability": 4,
         "release": 2
       }
+    },
+    {
+      "at": "2026-12-08T20:40:00Z",
+      "what": "2D の遊び・画面まわり（点は据え置き）：HUD の文字の重なりを点検する tools/hud-fit.mjs を作成。最悪の長さ（SCORE 9,999,990・周回 10・支援 2 つ・照準反応）で、上段（SCORE・中央の HI・AREA）は 588px、下段（残機・武器）は 699px 必要なのに、2D 画面の幅は 380〜580px で、すべての画面で重なっていた → HI を SCORE の下へ、周回をエリア名の行へ、照準反応と支援を武器の上の小行へ、残機は 4 機以上で ▲×N に。4 種の幅で重なりなしを数値と画像で確認。compile-check 0 エラー、フォント欠け 0、参照 114 件 0 エラー、Core 253 件合格",
+      "scores": {
+        "character": 9,
+        "mechanics": 9,
+        "stages": 9,
+        "play2d": 4,
+        "play3d": 4,
+        "sound": 8,
+        "ui": 5,
+        "stability": 4,
+        "release": 2
+      }
     }
   ],
   "lastDeployJST": "",

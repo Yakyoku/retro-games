@@ -529,7 +529,7 @@ export class Bg2D {
       const [r0, r1] = this.farRows(F), part = r0 > 0 || r1 < bh;
       if (part) { fc.save(); fc.beginPath(); fc.rect(0, r0 * k, w, (r1 - r0) * k); fc.clip(); }
       this.ctx = fc; this.S = S * k; this.bw = w; this.bh = h; F.shx = shx * k; F.shy = shy * k;
-      try { this.bgList(C.layers, cam, F); if (C.portal && F.clip) this.bgPortalRim(cam, now); this.bgLate(cam);
+      try { this.bgList(C.layers, cam, F); if (C.portal && F.clip) this.bgPortalRim(cam, now); this.bgLate(cam); if (window.__owMoodFar !== false) this.farMood(cam, now);
         // 粒状感は空・遠景（なめらかな階調で縞が出やすい所）だけに、半分の解像度のうちに掛ける。全画面に掛けるより画素数が 1/4
         if (!F.lite) { const com = this.bgCommon; if (!C.grainPat) C.grainPat = fc.createPattern(com.grain, 'repeat'); const ox = ((now * 977) | 0) % 128, oy = ((now * 613) | 0) % 128;
           fc.setTransform(1, 0, 0, 1, -ox, -oy); fc.globalAlpha = 0.06; fc.fillStyle = C.grainPat; fc.fillRect(ox, oy, w + 1, h + 1); fc.globalAlpha = 1; fc.setTransform(1, 0, 0, 1, 0, 0); this._grainInFar = true; } else this._grainInFar = false; }
@@ -538,7 +538,11 @@ export class Bg2D {
       main.imageSmoothingEnabled = true; main.imageSmoothingQuality = 'low';
       if (part) { if (r1 > r0) main.drawImage(fb, 0, r0 * k, w, (r1 - r0) * k, 0, r0, bw, r1 - r0); } else main.drawImage(fb, 0, 0, bw, bh);   // 地形に隠れる行は拡大しない
     } else { this._grainInFar = false; this.bgList(C.layers, cam, F); if (C.portal && F.clip) this.bgPortalRim(cam, now); this.bgLate(cam); }
-    const ctx = this.ctx;
+    if (!this.farHalfOn() || window.__owMoodFar === false) this.farMood(cam, now);   // __owMoodFar=false で全解像度に塗る（比較用）
+  }
+  // ボス戦の空気と爆発の照り返し（遠景の上に全面を塗る）。半解像度のときは遠景バッファの中で塗る（画素数 1/4）
+  farMood(cam, now) {
+    const C = this.stageCache, F = C.F, g = this.g, ctx = this.ctx;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     // ボス戦の空気: 背景を沈め、警告中は赤く脈打ち、ボスの背に光を置く
     if (F.mood > 0.01) {

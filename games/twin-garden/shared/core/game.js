@@ -396,11 +396,13 @@ export class Game {
     // (a) 両端が出会った: 折れ線全体が閉じる
     if (nA >= 2 && Math.hypot(this.red.x - this.blue.x, this.red.y - this.blue.y) < C.endMeetDist) {
       const poly = pts.map((p) => ({ x: p.x, y: p.y }));
+      poly.how = 'meet';
       if (area(poly) >= C.minLoopArea) loops.push(poly);
     }
     // (b) 両端が外周の同じ辺に到達: 折れ線と、その辺の区間で閉じる
     if (!loops.length && risingEdge && nA >= 1) {
       const poly = pts.map((p) => ({ x: p.x, y: p.y }));
+      poly.how = edge >= 0 ? 'edge' : 'corner';
       if (edge >= 0) poly.push(projEdge(this.blue, edge), projEdge(this.red, edge));
       else { poly.push(projEdge(this.blue, cor.eb), cor.c, projEdge(this.red, cor.ea)); poly.corner = cor.c; } // 角をはさむ隣の辺: 角の側を閉じる
       if (area(poly) >= C.minLoopArea) loops.push(poly);
@@ -480,6 +482,8 @@ export class Game {
     this.score += isBonus ? 0 : points;
     this.stats.captures++;
     if (mult > this.stats.bestMult) this.stats.bestMult = mult;
+    // 使ったわざ（結果の画面で見せる）: 閉じ方ごとの回数と、一度に捕まえた最多
+    if (n > 0) { const w = this.stats.waza || (this.stats.waza = {}); const how = poly.how || 'cross'; w[how] = (w[how] || 0) + 1; if (n > (this.stats.bestCatch || 0)) this.stats.bestCatch = n; }
     if (poly.corner && n > 0) this.emit('corner', { x: poly.corner.x, y: poly.corner.y, n }); // 角で閉じた（演出用）
     this.emit('capture', { poly, area: a, n, mult, points: isBonus && this.bonus.type === 'harvest' ? Math.floor(base * mult) : points, items: got });
   }

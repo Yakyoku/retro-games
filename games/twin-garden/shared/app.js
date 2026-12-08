@@ -10,6 +10,24 @@ import { Store } from './ui/save.js';
 import { buildMenu } from './ui/menus.js';
 import { Audio, playEvents } from './audio/audio.js';
 
+// 使ったわざ（閉じ方 4 つ・れんさ・一度に捕まえた数）と、まだ使っていないわざの 1 つをやさしい言葉で「つぎは」。
+// 結果の画面で見せ、遊び方の幅に気づかせる（2D・VR 共通。VR の文字盤は 1 行 26 字くらいまで）
+export const WAZA = [
+  { k: 'cross', name: 'くるり', hint: 'ラインを[自分|じぶん]で[横切|よこぎ]って[囲|かこ]む' },
+  { k: 'edge', name: 'へん', hint: '[赤|あか]と[青|あお]を[同|おな]じ[辺|へん]へ[走|はし]らせる' },
+  { k: 'corner', name: 'かど', hint: '[角|かど]をはさむ[二|ふた]つの[辺|へん]へ[分|わ]かれる' },
+  { k: 'meet', name: 'ごっつん', hint: '[杭|くい]を[回|まわ]って[赤|あか]と[青|あお]を[会|あ]わせる' },
+];
+export function wazaLines(stats) {
+  const w = stats.waza || {}, chain = stats.bestChain || 1, best = stats.bestCatch || 0;
+  const out = [`[技|わざ]　${WAZA.map((z) => `${z.name}${w[z.k] ? '★' : '・'}`).join('　')}　れんさ${chain >= 2 ? '×' + chain : '・'}`];
+  if (best) out.push(`いちどに ${best}[匹|ひき]`);
+  const next = WAZA.find((z) => !w[z.k]);
+  if (next) out.push(`つぎは「${next.name}」: ${next.hint}`);
+  else if (chain < 2) out.push('つぎは「れんさ」: 4[秒|びょう]いないに[続|つづ]けて[捕|つか]まえる');
+  return out;
+}
+
 export class App {
   constructor({ variant, view, ui }) {
     this.variant = variant;
@@ -226,6 +244,7 @@ export class App {
     if (g.mode === 'arcade') lines.push(`${d}　ハイスコア ${st.high[g.diffId]}　[到達|とうたつ] ${r.stage}[面|めん]`);
     else lines.push(g.mode === 'lesson' ? '[練習|れんしゅう]（[記録|きろく]は[別|べつ]）' : `${g.startStage + 1}[面|めん]の[練習|れんしゅう]（[通常|つうじょう]の[記録|きろく]とは[別|べつ]）`);
     lines.push(`[捕獲|ほかく] ${r.stats.captures}[回|かい]　[最高倍率|さいこうばいりつ] ×${r.stats.bestMult.toFixed(2)}　[宝箱|たからばこ] ${r.stats.chests}　ボーナス ${r.stats.bonuses}`);
+    lines.push(...wazaLines(r.stats));
     return lines;
   }
 

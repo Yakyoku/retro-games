@@ -10,10 +10,13 @@ const DIST = process.env.DIST || path.join(__dirname, '../../../dist');
       const off = document.createElement('canvas'), c2 = off.getContext('2d', { willReadFrequently: true }); const V = new R.camera.position.constructor();
       const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
       const out = [], byKind = {}; let worst = null, frames = 0;
-      for (let n = 1; n <= +(window.__N || 9000) && !g.over; n++) { g.tick(botInput(g)); __ow.handleEvents(g.drainEvents());
-        if (n % +(window.__STEP || 150) || !g.ebullets.length) continue;
+      // 実際の遊びと同じく 1 tick ごとに描く区間（測る直前の 40 tick）だけ効果を流す。それ以外は効果の出来事を捨てる（描かずに溜めると爆発の光が積み重なって画面が白く飛ぶため）
+      const STEP = +(window.__STEP || 150), WARM = Math.min(40, STEP - 1); let vt = 1000;
+      for (let n = 1; n <= +(window.__N || 9000) && !g.over; n++) { g.tick(botInput(g)); const ev = g.drainEvents(); vt += 1 / 60;
+        if (n % STEP >= STEP - WARM) { __ow.handleEvents(ev); R.render(g, 1, vt); } else __ow.handleEvents(ev.filter((e) => e.t === 'music' || e.t === 'stageclear' || e.t === 'bossdown'));
+        if (n % STEP || !g.ebullets.length) continue;
         if (R.shakeA !== undefined) R.shakeA = 0; if (R.fx) { R.fx.flashA = 0; R.fx.shakeA = 0; if (R.fx.shakeT !== undefined) R.fx.shakeT = 0; }
-        R.render(g, 1, performance.now() / 1000); const W = off.width = cv.width, H = off.height = cv.height; c2.drawImage(cv, 0, 0); const im = c2.getImageData(0, 0, W, H).data; frames++;
+        R.render(g, 1, vt); const W = off.width = cv.width, H = off.height = cv.height; c2.drawImage(cv, 0, 0); const im = c2.getImageData(0, 0, W, H).data; frames++;
         const L = (x, y) => { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= W || y >= H) return -1; const i = (y * W + x) * 4; return 0.2126 * lin(im[i]) + 0.7152 * lin(im[i + 1]) + 0.0722 * lin(im[i + 2]); };
         const P = (x, y, z) => { V.set(x, y, z).project(R.camera); return [(V.x + 1) / 2 * W, (1 - V.y) / 2 * H]; };
         const HW = 16, HH = 9;

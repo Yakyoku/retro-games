@@ -172,6 +172,18 @@ namespace SkywardRuins
             var parentRect = panel.parent as RectTransform;
             float ph = parentRect != null && parentRect.rect.height > 1 ? parentRect.rect.height : 600f, pw = parentRect != null && parentRect.rect.width > 1 ? parentRect.rect.width : 600f;
             float availH = topFrac >= 0 ? ph * (topFrac - bottomFrac) : ph;   // 上吊りのときは、上端と下限のあいだに収める
+            // 見出しの文（操作の一覧・ハイスコア一覧など）は長さがまちまち。固定 120px だとはみ出して行に重なったので、
+            // 実際の折り返し後の高さに合わせる。行を最低 3 行残せる高さまでで、入らなければ文字を 24→16 まで小さくする
+            if (page.header != null)
+            {
+                float textW = Mathf.Min(Width + 40, pw - 16f) - 48f;
+                float cap = Mathf.Max(120f, availH - 24 - headH - footH - 3 * (RowH + 8));
+                string ht = page.header() ?? "";
+                int size = 24; float need = MeasureText(header, ht, textW, size);
+                while (need > cap - 10 && size > 16) { size -= 2; need = MeasureText(header, ht, textW, size); }
+                header.fontSize = size;
+                headerH = Mathf.Clamp(need + 10, 60f, cap);
+            }
             maxRows = Mathf.Max(3, Mathf.FloorToInt((availH - 24 - headH - headerH - footH) / (RowH + 8)));
             // 見出しのないページ（タイトル）でも行を送るときは、▲▼ を出す見出しの高さを確保する（行と重ならないように）
             if (headH < 60 && visible.Count > maxRows) { headH = 60; maxRows = Mathf.Max(3, Mathf.FloorToInt((availH - 24 - headH - headerH - footH) / (RowH + 8))); }
@@ -203,6 +215,14 @@ namespace SkywardRuins
                 y += RowH + 8;
             }
             Refresh();
+        }
+        /// <summary>幅 w・文字サイズ size で折り返したときの文の高さ（uGUI の Text と同じ計算）。</summary>
+        static float MeasureText(Text t, string s, float w, int size)
+        {
+            int keep = t.fontSize; t.fontSize = size;
+            var gs = t.GetGenerationSettings(new Vector2(w, 0)); gs.resizeTextForBestFit = false;
+            float h = t.cachedTextGeneratorForLayout.GetPreferredHeight(s, gs) / Mathf.Max(t.pixelsPerUnit, 0.01f);
+            t.fontSize = keep; return h;
         }
         static void Place(RectTransform rt, float top, float height) { rt.anchorMin = new Vector2(0, 1); rt.anchorMax = new Vector2(1, 1); rt.offsetMin = new Vector2(24, -(top + height)); rt.offsetMax = new Vector2(-24, -top); }
         static void Anchor(Button b, float x0, float y0, float x1, float y1) { var rt = (RectTransform)b.transform; rt.anchorMin = new Vector2(x0, 0); rt.anchorMax = new Vector2(x1, 1); rt.offsetMin = Vector2.zero; rt.offsetMax = Vector2.zero; }

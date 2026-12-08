@@ -240,7 +240,7 @@ class App {
   beginGameNow(g, practice = false) {
     this.game = g; this.practice = practice; this.attract = null;
     if (!practice && this.run) this.runAtStart = { run: this.run, score: this.run.score, lives: this.run.lives };
-    this.splits = {};
+    this.splits = {}; this.hitLog = {};
     this.reloadStageVisual();
     this.prevPose = this.capture(); this.curPose = this.capture();
     this.acc = 0; this.paused = false; this.sinceHit = 9; this.idle = 0; this.ganbare = false; this.resumeGuard = 0;
@@ -319,7 +319,10 @@ class App {
     this.audio.stopMusic(0.05); this.audio.music('gameover', { loop: false });
     const isNew = this.run ? this.store.submitBest(this.run.difficulty, this.run.control, this.run.score) : false;
     this.progress.run = null; this.store.saveProgress(this.progress);
-    setTimeout(() => { if (this.game !== g) return; $('#over-score').textContent = (this.run?.score ?? 0).toLocaleString(); $('#over-best').textContent = isNew ? '自己ベスト更新！' : `自己ベスト ${this.store.best(this.run?.difficulty, this.run?.control).toLocaleString()} 点`; $('#over-height').textContent = `${g.maxMeters}m（${g.def.ja}）`; this.show('over'); }, 2200);
+    setTimeout(() => { if (this.game !== g) return; $('#over-score').textContent = (this.run?.score ?? 0).toLocaleString(); $('#over-best').textContent = isNew ? '自己ベスト更新！' : `自己ベスト ${this.store.best(this.run?.difficulty, this.run?.control).toLocaleString()} 点`; $('#over-height').textContent = `${g.maxMeters}m / ${Math.round(g.top)}m（${g.def.ja}）・屋上まであと ${Math.max(1, Math.round(g.top) - g.maxMeters)}m`;
+      /* いちばん多く当たった障害に合わせて、次に試すことを 1 行で（責めずに、具体的な動きを言う） */
+      { const TIP = { drop: '落下物: 「▼ 上から！」が出た列から、横の手がかりへ 1 列ずれてやり過ごそう', bird: 'カモメ: 札の「上へ／手を下ろして」のとおりに動くと当たりにくい。止まって待つのがいちばん当たる', neon: 'ネオン看板: 光りだす前の「ジジッ」が聞こえたら、帯の外で待とう', gondola: 'ゴンドラ: 通り道の帯の外で、通り過ぎるのを待ってから登ろう', crane: '鉄骨: 往復の向きを見て、離れていく間に帯を抜けよう' };
+        const top = Object.entries(this.hitLog || {}).sort((p, q) => q[1] - p[1])[0]; const tp = $('#over-tip'); if (tp) tp.textContent = top && TIP[top[0]] ? `ヒント — ${TIP[top[0]]}（今回 ${top[1]} 回）` : ''; } this.show('over'); }, 2200);
   }
   // ビルごとの 3 つの目標（星）: 登りきる・一度も落ちない・目標タイム以内。最高記録を保存する
   // 目標タイムは、自動操作の最速（1 棟目 39 秒）の約 3 倍を目安に（高さ 1m あたり 4 秒）
@@ -503,7 +506,7 @@ class App {
         /* ネオンの帯電も窓と同じく、帯までの距離で鳴らし分ける（計測: 予告の中央値は主人公から 14m、3m 以内は 1 分に約 1 回だけだった） */
         case 'zoneWarn': { const d = zdist(e); if (d < 3.5) A.play('buzz', { pos: { x: e.x, y: e.y, z: 0.2 }, warn: true, duck: 0.75, duckLen: 0.4 }); else if (d < 6) A.play('buzz', { pos: { x: e.x, y: e.y, z: 0.2 }, gain: 0.35 }); break; }
         case 'zoneOn': { const d = zdist(e); if (d < 6) A.play('zap', { pos: { x: e.x, y: e.y, z: 0.2 }, gain: d < 3.5 ? 1 : 0.4 }); break; }
-        case 'hit': this.hitFx(g, e); this.world.climber?.impulse('hit', e.side || 'R'); A.play('hit'); A.play(e.kind === 'bird' ? 'wa' : 'itte', { minGap: 0.3 }); this.sinceHit = 0; if (e.side) this.haptic(e.side, 1, 120); this.world.burst(e.x, e.y, e.kind === 'neon' ? 'spark' : 'glass'); if (!this.vr) this.pad.rumble(120, 0.8); break;
+        case 'hit': this.hitLog[e.kind || 'drop'] = (this.hitLog[e.kind || 'drop'] || 0) + 1; this.hitFx(g, e); this.world.climber?.impulse('hit', e.side || 'R'); A.play('hit'); A.play(e.kind === 'bird' ? 'wa' : 'itte', { minGap: 0.3 }); this.sinceHit = 0; if (e.side) this.haptic(e.side, 1, 120); this.world.burst(e.x, e.y, e.kind === 'neon' ? 'spark' : 'glass'); if (!this.vr) this.pad.rumble(120, 0.8); break;
         case 'combo': A.play('combo', { n: e.n }); this.popCombo(e); break;
         case 'grace': A.play('grace'); break;
         case 'fall': A.tapeStop(); A.play('fall'); A.play('are', { minGap: 0.5 }); if (!this.vr) this.pad.rumble(300, 1); this.haptic('L', 0.6, 200); this.haptic('R', 0.6, 200); break;
@@ -778,7 +781,7 @@ class App {
       case 'select': return P.draw({ title: 'ビル選択', buttons: BUILDINGS.map((b, i) => ({ id: 'bld:' + i, label: `${i + 1}. ${b.ja}`, sub: `${b.floors} 階・${this.progress.cleared[b.id] ? 'クリア済み' : (i === 0 || this.progress.cleared[BUILDINGS[i - 1].id] || DEBUG) ? '登れます' : '前のビルをクリア'}`, disabled: !(i === 0 || this.progress.cleared[BUILDINGS[i - 1].id] || DEBUG) })).concat(this.progress.run && BUILDINGS[this.progress.run.index] ? [{ id: 'continue', label: '続きから', sub: `${BUILDINGS[this.progress.run.index].ja}・${DIFFICULTY[this.progress.run.difficulty]?.ja ?? ''}・${this.progress.run.score.toLocaleString()} 点・残り ${this.progress.run.lives}` }] : []).concat([{ id: 'practice', label: '練習壁' }, { id: 'top', label: 'タイトルへ' }]), cols: 2, bh: 76 });
       case 'result': return P.draw({ title: $('#res-title').textContent, lines: this.vrResultLines(), buttons: [{ id: 'next', label: $('#btn-next').textContent }, { id: 'top', label: 'タイトルへ' }], cols: 2 });
       case 'final': return P.draw({ title: '4 棟すべて制覇！', sub: `${$('#fin-score').textContent} 点`, lines: $$('#fin-list li').map((l) => ({ text: l.textContent, size: 26 })).concat([{ text: $('#fin-best').textContent, color: '#ffd34a', bold: true }]), buttons: [{ id: 'select', label: 'もう一度' }, { id: 'top', label: 'タイトルへ' }], cols: 2 });
-      case 'over': return P.draw({ title: 'ゲームオーバー', sub: `${$('#over-score').textContent} 点・${$('#over-height').textContent}`, lines: [{ text: $('#over-best').textContent, color: '#ffd34a' }], buttons: [{ id: 'overretry', label: 'このビルから再挑戦' }, { id: 'top', label: 'タイトルへ' }], cols: 2 });
+      case 'over': return P.draw({ title: 'ゲームオーバー', sub: `${$('#over-score').textContent} 点・${$('#over-height').textContent}`, lines: [{ text: $('#over-best').textContent, color: '#ffd34a' }].concat($('#over-tip')?.textContent ? [{ text: $('#over-tip').textContent, size: 22 }] : []), buttons: [{ id: 'overretry', label: 'このビルから再挑戦' }, { id: 'top', label: 'タイトルへ' }], cols: 2 });
       case 'top': default: return P.draw({ title: 'SKY CLIMBER VR', sub: 'VR を始めました', buttons: [{ id: 'gosetup', label: 'はじめる' }, { id: 'exitvr', label: 'VR を終了' }], cols: 2, footer: '本ゲームはClaude Codeのクラウドセッションで制作しました。' });
     }
   }

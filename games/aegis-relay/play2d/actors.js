@@ -2,7 +2,7 @@
 // ・位置は前 tick との補間（alpha）。回転・傾き・炎・反動は描画側の実時間のばねで動かす（何 Hz でも同じ速さ）
 // ・絵はすべて焼いたスプライトの drawImage。毎フレームのグラデーション生成はしない
 // ・判定には一切さわらない（見た目だけ）。当たり半径の表示は sim の値そのまま
-import { FIELD, TUNING, AIR } from '../shared/rules.js';
+import { FIELD, TUNING, AIR, AREAS } from '../shared/rules.js';
 import { TAU, lerp, clamp, smooth, easeOut, easeBack } from './util.js';
 import { BANKS } from './sprites/player.js';
 import { PANEL_TRACE } from './sprites/ground.js';
@@ -24,6 +24,19 @@ function groundRim(c, x, y, r, hurt, t) {
   c.globalAlpha = 0.55; c.fillStyle = '#05070c'; c.beginPath(); c.arc(x, y, r + 1.6, 0, Math.PI * 2); c.fill();
   c.globalAlpha = pulse; c.lineWidth = 1.1; c.strokeStyle = hurt ? '#ff4a3d' : '#ff9a2e'; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.stroke();
   c.restore();
+}
+/* 107 回目: 地上の砲台がどのエリアでも同じに見えた（辛口レビュー）→ 台座の四隅にエリアの飾り（石・氷の棘・溶岩の角・ボルト・葉・金の鋲・黒い破片・光の羽）。判定には関係しない */
+const CREST = {
+  ash: ['#b8bccb', [[-1.6, -1.2], [1.6, -1.2], [1.6, 1.2], [-1.6, 1.2]]], ice: ['#bff4ff', [[0, -3.4], [1.1, 0.6], [-1.1, 0.6]]], ember: ['#ff8a3a', [[0, -3], [1.4, 0.9], [0, 0.2], [-1.4, 0.9]]],
+  mech: ['#9cffd0', [[-1.3, -1.3], [1.3, -1.3], [1.3, 1.3], [-1.3, 1.3]]], moss: ['#9ce870', [[0, -2.8], [1.4, -0.6], [0, 1.4], [-1.4, -0.6]]], gold: ['#ffd86a', [[0, -1.8], [1.8, 0], [0, 1.8], [-1.8, 0]]],
+  obsid: ['#c99cff', [[0.4, -3.2], [1.2, 0.8], [-1, 0.4]]], zenith: ['#ffffff', [[0, -3.2], [0.9, -0.4], [0, 1], [-0.9, -0.4]]] };
+function crest(c, x, y, area, r) {
+  const [col, pts] = CREST[AREAS[area].theme] || CREST.ash;
+  for (let k = 0; k < 4; k++) {
+    const a = k * TAU / 4 + TAU / 8, cx = x + Math.cos(a) * r, cy = y + Math.sin(a) * r, cs = Math.cos(a + Math.PI / 2), sn = Math.sin(a + Math.PI / 2);
+    c.beginPath(); pts.forEach(([px, py], i) => { const X = cx + px * cs - py * sn, Y = cy + px * sn + py * cs; i ? c.lineTo(X, Y) : c.moveTo(X, Y); }); c.closePath();
+    c.fillStyle = col; c.strokeStyle = 'rgba(6,6,14,.85)'; c.lineWidth = 0.7; c.stroke(); c.fill();
+  }
 }
 const KILL_COL = { scout: 'orange', weaver: 'green', slicer: 'orange', gunner: 'purple', spinner: 'cyan', diver: 'red', lancer: 'gold', twinL: 'pink', twinR: 'pink', twinM: 'pink', turret: 'orange', bunker: 'orange', dock: 'gold', panel: 'cyan' };
 
@@ -102,7 +115,7 @@ export function createActors(R, A, fx, terrain) {
       switch (o.type) {
         case 'turret': {
           s.ang += angDiff(s.ang, aim) * kS;
-          A.spr(c, 'turretBase', x, y); flashOver(c, 'turretBase', x, y, 0, 1, 1, fl);
+          A.spr(c, 'turretBase', x, y); flashOver(c, 'turretBase', x, y, 0, 1, 1, fl); crest(c, x, y, g.area, 9.2);
           const rx = Math.sin(s.ang) * s.recoil * 1.8, ry = -Math.cos(s.ang) * s.recoil * 1.8;
           A.spr(c, 'turretHead', x + rx, y + ry, s.ang); flashOver(c, 'turretHead', x + rx, y + ry, s.ang, 1, 1, fl);
           gEyes(c, x + rx, y + ry, s.ang, 2.5, 2.1, 1.25, ppx, ppy, fl > 0.05, time + o.gid * 1.7);

@@ -146,6 +146,9 @@ export const LESSONS = [
   { name: '[練習|れんしゅう]3 [宝|たから]さがし', ruby: 'れんしゅう3 たからさがし', theme: 'moon',
     steps: ['どこかに宝が1つ隠れています。大きく囲むと「？」で教えてくれます', '小さく（盤の8%以下）囲むと宝箱が見つかります', '飛び出した6つの宝を囲んで集めよう'],
     pegs: P(6, 5, 12, 5, 18, 5, 6, 13, 12, 13, 18, 13), mush: [[3, 9, 3, 1.2]], plants: P(21, 9), treasure: { x: 15, y: 9 }, energy: 100 },
+  { name: '[練習|れんしゅう]4 [辺|へん]と[角|かど]', ruby: 'れんしゅう4 へんとかど', theme: 'meadow',
+    steps: ['[杭|くい]に[掛|か]けたまま[赤|あか]と[青|あお]が[同|おな]じ[辺|へん]に[着|つ]くと[囲|かこ]める', '[角|かど]をはさむ[隣|となり]の[辺|へん]でも[閉|と]じる。[左上|ひだりうえ]を[角|かど]ごと[囲|かこ]もう', '[上|うえ]の[辺|へん]のキノコの[子|こ]は、[杭|くい]を[回|まわ]って[両方|りょうほう]とも[上|うえ]の[辺|へん]へ'],
+    pegs: P(6, 6, 14, 5.5), mush: [[2.4, 2.4, 4, 0.8], [14, 1.8, 4, 0.9]], plants: [], treasure: null, energy: 100 },
 ].map((raw, i) => ({
   index: i, number: i + 1, lesson: true, name: raw.name, ruby: raw.ruby, theme: raw.theme, tip: raw.steps[0], steps: raw.steps,
   pegs: raw.pegs, plants: raw.plants, treasure: raw.treasure, energy: raw.energy,

@@ -419,7 +419,7 @@ class App {
         if (this.idle > 6 && !this.ganbare && g.state === 'play' && g.climber.heldCount() === 2) { this.audio.play('ganbare'); this.ganbare = true; }
         if (moving) this.ganbare = false;
       } else if (trackingLost && !this.paused) { this.toastOnce('追跡が途切れています。周りを明るくするか、コントローラーを視界に戻してください', 'track'); }
-      this.updateHUD(g);
+      this.updateHUD(g, dt);
     } else if (this.attract) {
       // トップの代表映像: 自動で登り、屋上に着いたら下からやり直す
       this.acc = Math.min(this.acc + dt, 0.25);
@@ -593,11 +593,11 @@ class App {
       let bw = 0; for (const q of el.querySelectorAll('.bird')) { const r = q.getBoundingClientRect(); bw = Math.max(bw, q.classList.contains('fl') ? r.right : innerWidth - r.left); } this.world.birdLabelW = bw; }
     { const pf = $('#pip'), pr = this.world.pipRect; if (pf) { if (pr) { pf.style.cssText = `left:${pr.x}px;top:${pr.y}px;width:${pr.w}px;height:${pr.h}px`; pf.hidden = false; const lb = pf.firstElementChild, tx = pr.bird ? 'クワッ！' : 'こらー！'; if (lb && lb.textContent !== tx) lb.textContent = tx; } else pf.hidden = true; } }
   }
-  updateHUD(g) {
+  updateHUD(g, dt = 1 / 60) {
     this.updateHazardHints(g);
     /* 下の操作案内: 登り方が分かったら（4m 登る か 25 秒たつ）消して足元を見やすくする。練習壁と一時停止中は出したまま */
     { const ht = $('#hud .hint') || document.querySelector('.hint'); if (ht) { const off = !g.practice && !this.paused && (g.maxMeters >= 4 || g.time > 25); if (ht.classList.contains('off') !== off) ht.classList.toggle('off', off); } }
-    this.coachTick(1 / 60);
+    this.coachTick(this.paused ? 0 : dt);  /* 画面の更新回数（60/90/120Hz）によらず、できました表示は 4 秒 */
     const h = Math.max(0, Math.floor(g.climber.body.y - 1.45));
     $('#hud-height').textContent = `${h}m / ${Math.round(g.top)}m`;
     $('#hud-score').textContent = g.run.score.toLocaleString();

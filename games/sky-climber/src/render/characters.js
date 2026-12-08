@@ -412,7 +412,7 @@ export class ClimberModel {
       if (mode === 'fall') tgt = thigh.clone().add(V(sg * 0.25, -0.55 + Math.sin(this.t * 14 + sg * 2) * 0.15, 0.4));
       if (mode === 'joy') tgt = V(thigh.x + sg * 0.11, Math.max(thigh.y - 0.84, (st.floorY ?? -9) + 0.088), 0.2);
       if (!f.pos) { f.pos = tgt.clone(); f.from = tgt.clone(); f.target = tgt.clone(); }
-      if (f.target.distanceTo(tgt) > 0.06) { f.from = f.pos.clone(); f.target = tgt.clone(); f.t = 0; } else f.target.lerp(tgt, 0.2);
+      if (f.target.distanceTo(tgt) > 0.06) { f.from = f.pos.clone(); f.target = tgt.clone(); f.t = 0; } else f.target.lerp(tgt, 1 - Math.exp(-dt * 13.4));  /* 60fps で 0.2 と同じ。120Hz の画面でも足の追い方が変わらないように時間で決める */
       f.t = Math.min(1, f.t + dt * 4.5);
       const e = f.t * f.t * (3 - 2 * f.t);
       f.pos.lerpVectors(f.from, f.target, e); f.pos.z += Math.sin(e * Math.PI) * 0.12; f.pos.y += Math.sin(e * Math.PI) * 0.05;

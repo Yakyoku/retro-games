@@ -240,6 +240,22 @@ export function createRenderer2D(canvas) {
     for (const f of g.fires) drawFlame(ctx, X(f.x), Y(f.y), f.dir === 'left' ? -1 : 1, f.reach, S, t);
     // 敵
     const P = g.player;
+    // 掘ったときの土くれは主人公・敵より奥に描く（体の上に重なると顔に見える）
+    for (const f of g.fx) {
+      if (f.kind !== 'crumb') continue;
+      const k = f.t / f.life;
+      { // 掘ったときの土くれ（その深さの地層の色。進む向きの逆と横へ散って落ちる）
+        const band = th.bands[Math.min(3, Math.max(0, Math.floor((f.r - 1) / Math.max(1, (g.board.rows - 1) / 4))))];
+        ctx.fillStyle = band; ctx.strokeStyle = 'rgba(30,15,8,0.55)'; ctx.lineWidth = Math.max(1, S * 0.012); ctx.globalAlpha = 1 - k * k;
+        for (let i = 0; i < 6; i++) {
+          const h = Math.abs(Math.sin((Math.floor(f.x * 4) * 12.9898 + Math.floor(f.y * 4) * 78.233 + i * 37.7)) * 43758.5453) % 1;
+          const a = -Math.PI / 2 + (i / 5 - 0.5) * 2.6 + (h - 0.5) * 0.4, sp = 0.3 + h * 0.35; // 掘った面から上へ扇形に跳ね、重さで落ちる（主人公の体に重ならない）
+          const ox = Math.cos(a) * sp * k, oy = Math.sin(a) * sp * k - 0.35 * k + 1.1 * k * k;
+          ctx.beginPath(); ctx.arc(X(f.x + ox), Y(f.y + oy), S * (0.05 + h * 0.05) * (1 - k * 0.35), 0, 7); ctx.fill(); ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
+    }
     for (const e of g.enemies) {
       const x = X(L(e.px, e.x)), y = Y(L(e.py, e.y));
       const amt = inflateAmount(e.inf, g.diff.pumpsToPop);

@@ -20,6 +20,16 @@ export function closePreview(pts, minArea, range = 1.6) {
     const far = da >= db ? a : b, c = proj[e](far);
     take({ x: c.x, y: c.y, d2: d * d }, [...pts.map((p) => ({ x: p.x, y: p.y })), proj[e](b), proj[e](a)]);
   }
+  // 角をはさむ隣の辺で閉じる形（detectLoops (b) の角の場合と同じ形）: 赤が辺 i、青が隣の辺 j へ近づいたとき
+  const CORNER = [{ x: 0, y: 0 }, { x: BOARD.w, y: 0 }, { x: BOARD.w, y: BOARD.h }, { x: 0, y: BOARD.h }];
+  const cornerOf = (i, j) => (i + j === 3 && i * j === 0 ? 0 : i + j === 1 ? 1 : i + j === 3 ? 2 : 3);
+  for (let i = 0; i < 4; i++) for (const j of [(i + 1) % 4, (i + 3) % 4]) {
+    const da = Math.max(0, gap[i](a)), db = Math.max(0, gap[j](b)), d = Math.max(da, db);
+    if (d <= 0.02) continue;
+    if (gap[j](a) <= 0 && gap[j](b) <= 0) continue; // 同じ辺の形のほうで扱う
+    const far = da >= db ? proj[i](a) : proj[j](b);
+    take({ x: far.x, y: far.y, d2: d * d }, [...pts.map((p) => ({ x: p.x, y: p.y })), proj[j](b), CORNER[cornerOf(i, j)], proj[i](a)]);
+  }
   if (m < 3) return best;
   for (let k = 2; k < m; k++) { const c = closestOnSeg(pts[0], pts[k], pts[k + 1]); take(c, [{ x: c.x, y: c.y }, ...pts.slice(1, k + 1)]); }
   for (let k = 0; k <= m - 3; k++) { const c = closestOnSeg(pts[m], pts[k], pts[k + 1]); take(c, [{ x: c.x, y: c.y }, ...pts.slice(k + 1, m)]); }

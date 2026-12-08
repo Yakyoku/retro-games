@@ -9,9 +9,11 @@ import { hash1 } from '../shared/rng.js';
 import { NONE_FLOOR, NONE_CEIL } from '../shared/terrain.js';
 import { makeUniforms, layerMaterial, terrainMaterial, EnvSprites, makeStars, causticMaterial, fbm2, smooth } from './envKit3d.js';
 import { bakeTerrain, bakeSky, bakeBodies, spriteAtlas, causticTex } from './envTextures3d.js';
-import { stageEnv, buildScenery, Z5, PM, PF, PFORE } from './envStages3d.js';
+import { stageEnv, buildScenery, Z5, PM, PF, PFORE, buildLandmark3d } from './envStages3d.js';
 
 const TAU = Math.PI * 2, HW = VIEW_W / 2, HH = VIEW_H / 2;
+// 後半の目印は戦場の箱のすぐ奥（中景より手前）に縮めて置く。奥の遠景に置くと中景の山や壁に隠れて見えない（撮影で確認）
+const LM_Z = -9, LM_K = 0.36;   // 奥行きは 1/3 に詰める（箱の奥 −3.9 に食い込まず、中景の −9.5 より手前に収める）
 const D = DEPTH + 1.3;              // 地形の奥行き（戦場の外まで）
 const lerp = (a, b, t) => a + (b - a) * t;
 const _c = new THREE.Color(), _c2 = new THREE.Color(), _v = new THREE.Vector3(), _v2 = new THREE.Vector2(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3();
@@ -315,6 +317,7 @@ export class Env3D {
     // 前の面の物を捨てる
     for (const L of E.layers) { L.mesh.parent?.remove(L.mesh); L.mesh.geometry.dispose(); L.mesh.dispose?.(); }
     E.layers = []; E.spin = null;
+    if (E.lm) { E.lm.mesh.parent?.remove(E.lm.mesh); E.lm.mesh.geometry.dispose(); E.lm.mesh.dispose?.(); E.lm = null; }
     for (const m of E.chunkPool) m.geometry.dispose();
     E.chunkPool = [];
     for (const k of ['map', 'normalMap', 'emissiveMap']) E.tex?.[k]?.dispose();
@@ -350,6 +353,9 @@ export class Env3D {
     if (E.fore) E.fore.mesh.visible = false;   // 最初の毎フレーム更新で位置が決まるまでは出さない（並べる前は原点に重なって VR の手前を黒く塞ぐ）
     E.rays = sc.rays ? layer(sc.rays, E.matRays, PM, 3, 1, 1) : null;
     if (sc.spinGeo && sc.spin.length) { E.spin = layer(sc.spinGeo, E.matSpin, PM, sc.spin.length * 3, 1, 3); E.spin.list = sc.spin; E.spin.isSpin = true; }
+    // 面の後半に地平の向こうからせり上がる目印（1 つだけ。位置は面に固定）
+    const lm = buildLandmark3d(stage.id, cfg, bk);
+    if (lm) { const mesh = new THREE.InstancedMesh(lm.geo, E.matFar, 1); mesh.frustumCulled = false; mesh.renderOrder = 5; mesh.visible = false; this.vol.add(mesh); E.lm = { mesh, z: lm.z, h: lm.h }; }
     E.caustic.visible = !!cfg.caustic; if (cfg.caustic) E.caustic.material.uniforms.uCol.value.set(cfg.caustic);
     // 壊れない箱を専用の造形に差し替える
     for (const m of this.blockMeshes) { this.vol.remove(m); m.geometry.dispose(); }
@@ -488,6 +494,11 @@ export class Env3D {
       const base = -((camHW * L.f) % L.period);
       for (let i = 0; i < L.n; i++) { _m.makeTranslation(base + (i - 1) * L.period, 0, 0); L.mesh.setMatrixAt(i, _m); }
       L.mesh.instanceMatrix.needsUpdate = true;
+    }
+    if (E.lm) {     // 目印: 面の 50〜70% で床の下からせり上がり、後半をかけて右から左へゆっくり横切る（横の動きは 0.3 倍＝遠くにある大きな物に見せる。2D と同じく後半だけの景色）
+      const span = Math.max(1, E.xout - E.xin), p = (camHW - E.xin) / span, rise = smooth((p - 0.5) / 0.2), lm = E.lm;
+      lm.mesh.visible = rise > 0.01 && kin > 0.01;
+      if (lm.mesh.visible) { const k = LM_K; _m.makeScale(k, k, k * 0.33).setPosition((E.xin + span * 0.78 - camHW) * 0.3, -HH - 1 - lm.h * k * (1 - rise), LM_Z); lm.mesh.setMatrixAt(0, _m); lm.mesh.instanceMatrix.needsUpdate = true; }
     }
     if (E.rays) E.rays.mesh.visible = kin > 0.01;
     if (E.fore) E.fore.mesh.visible = !xr;     // 前景は通常画面の縁取り。VR では出さない（ジオラマの手前を何も遮らない）

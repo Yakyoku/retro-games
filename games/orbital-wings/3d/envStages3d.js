@@ -502,3 +502,50 @@ export function buildScenery(cfg, add, alpha, light) {
   if (cfg.spin) out.spinGeo = cfg.spin === 'gear' ? gearGeo(light, 14, '#8a7458') : fanGeo(light, '#6a7898');
   return out;
 }
+
+// ---- 面の後半に地平の向こうからせり上がる目印（2D の landmark2d.js と同じ顔ぶれ）。1 つだけ置き、位置は面に固定 ---------
+// 原点 = 目印の足元（x 中央・地平の高さ）。返す z は置く奥行き（霧の濃い面は手前に）、h は高さ（せり上げる量）
+const LM3 = {
+  1: { z: -128, h: 62, build(G, a) {      // 噴火する巨大火山（火口と溶岩の筋が光る）
+    G.add(PR.cone(9, 3), mat4(0, 26, 0, 0, 0.2, 0, 46, 52, 30), '#3a2420', { jitter: 0.05, yGrad: [0, 52, 0.55, 1.1] });
+    G.add(PR.cyl(9, 0.85, true), mat4(0, 50.5, 0, 0, 0, 0, 7, 3, 5), '#ff6a20', { glow: 1, phase: 0.3 });
+    for (let k = 0; k < 5; k++) { const an = -0.9 + k * 0.45; G.add(PR.box(), mat4(Math.sin(an) * 12, 38, Math.abs(Math.cos(an)) * 4 + 6, 0, 0, an * 0.9, 1.2, 22, 0.6), '#ff7a28', { glow: 0.9, phase: k * 0.7 }); }
+    G.add(PR.sph(10, 7), mat4(0, 60, 0, 0, 0, 0, 9, 7, 6), '#5a3a34', { jitter: 0.1 }); } },
+  2: { z: -96, h: 46, build(G, a) {       // 沈んだ神殿（柱・破風・中の光）
+    G.add(PR.box(), mat4(0, 2, 0, 0, 0, 0, 48, 4, 20), '#3c5a6a'); G.add(PR.box(), mat4(0, 5, 0, 0, 0, 0, 42, 2, 17), '#4c6e7e');
+    for (let i = 0; i < 7; i++) if (i !== 5) G.add(PR.cyl(10, 0.9), mat4(-18 + i * 6, 18, 5, 0, 0, i === 1 ? 0.12 : 0, 2, 24, 2), '#6a8e9a');
+    G.add(PR.box(), mat4(0, 31, 5, 0, 0, 0, 44, 3, 6), '#5a7e8a'); G.add(PR.cyl(3), mat4(0, 36.5, 5, Math.PI / 2, 0, 0, 22, 6, 8), '#4c6e7e');
+    G.add(PR.box(), mat4(0, 18, -1, 0, 0, 0, 30, 22, 1), a, { glow: 0.55, phase: 0.5 }); } },
+  3: { z: -130, h: 70, build(G, a) {      // 地平に座る巨人の石像（頭巾の頭と胸の紋章が光る）
+    const st = '#5a5470';
+    G.add(PR.box(), mat4(0, 4, 0, 0, 0, 0, 40, 8, 26), '#4a4460');
+    for (const s of [-1, 1]) { G.add(PR.cyl(8, 0.86), mat4(s * 8, 18, 9, 0, 0, 0, 5, 20, 5), st); G.add(PR.cyl(8, 1), mat4(s * 8, 29, 2, Math.PI / 2, 0, 0, 5.2, 18, 5), st); G.add(PR.cyl(8, 0.8), mat4(s * 12.5, 40, -2, 0, 0, s * -0.08, 4.4, 18, 4.4), st); }
+    G.add(PR.cyl(8, 1.3), mat4(0, 42, -3, 0, 0, 0, 10, 24, 7), st); G.add(PR.cyl(4, 0.62), mat4(0, 60, -3, 0, Math.PI / 4, 0, 12, 18, 9), '#4a4460');
+    G.add(PR.sph(10, 8), mat4(0, 61, -1, 0, 0, 0, 6, 7.5, 5.5), st);
+    for (const s of [-2.6, 2.6]) G.add(PR.box(), mat4(s, 63, 4.2, 0, 0, 0, 2.6, 0.7, 0.6), a, { glow: 1, phase: 1 });
+    G.add(PR.box(), mat4(0, 45, 4.2, 0, 0, 0, 4, 4, 0.6), a, { glow: 0.9, phase: 2 }); } },
+  4: { z: -112, h: 66, build(G, a) {      // 窓の灯る工場の塔（煙突・窓の列・先端の灯）
+    G.add(PR.box(), mat4(0, 26, 0, 0, 0, 0, 18, 52, 14), '#3a3a40', { yGrad: [0, 52, 0.6, 1.1] }); G.add(PR.box(), mat4(-14, 15, 0, 0, 0, 0, 12, 30, 12), '#34343a');
+    for (const x of [6, 11]) G.add(PR.cyl(10, 0.8), mat4(x + 4, 58, 0, 0, 0, 0, 1.8, 18, 1.8), '#4a4448');
+    for (let r = 0; r < 9; r++) for (let c = 0; c < 3; c++) if ((r * 3 + c) % 4) G.add(PR.box(), mat4(-5 + c * 5, 8 + r * 5, 7.1, 0, 0, 0, 2.6, 2.2, 0.3), '#ffc060', { glow: 0.95, phase: r * 0.9 + c });
+    G.add(PR.sph(8, 6), mat4(0, 54, 0, 0, 0, 0, 1.6, 1.6, 1.6), '#ff4030', { glow: 1, phase: 0 }); } },
+  5: { z: -46, h: 30, build(G, a) {       // 脈打つ心臓（2 つの膨らみ・太い血管・光る筋）
+    G.add(PR.sph(14, 10), mat4(-4, 12, 0, 0, 0, 0.3, 10, 12, 8), '#7a1828', { jitter: 0.04 }); G.add(PR.sph(14, 10), mat4(5, 10, 0, 0, 0, -0.4, 9, 10, 8), '#8a2030', { jitter: 0.04 });
+    G.add(PR.cyl(10, 0.9), mat4(-2, 26, -1, 0, 0, -0.2, 3, 10, 3), '#9a3040'); G.add(PR.cyl(10, 0.9), mat4(4, 24, -1, 0, 0, 0.5, 2.2, 8, 2.2), '#6a1828');
+    for (let k = 0; k < 4; k++) G.add(PR.box(), mat4(-6 + k * 4, 10 + (k & 1) * 4, 8.2, 0, 0, 0.5 - k * 0.3, 0.5, 8, 0.4), '#ff4a60', { glow: 0.9, phase: 0 }); } },
+  6: { z: -86, h: 50, build(G, a) {       // 核の透ける巨大な細胞（膜・核・小器官）
+    G.add(PR.sph(16, 12), mat4(0, 24, 0, 0, 0, 0, 22, 22, 14), '#1e5a5a', { yGrad: [0, 46, 0.7, 1.15] });
+    G.add(PR.sph(12, 9), mat4(-3, 26, 12.5, 0, 0, 0, 8, 7, 2.5), a, { glow: 0.85, phase: 0.5 });
+    for (let k = 0; k < 6; k++) G.add(PR.sph(8, 6), mat4(Math.cos(k * 1.1) * 14, 24 + Math.sin(k * 1.7) * 12, 11 + (k & 1), 0, 0, 0, 1.6, 1.2, 1), '#8affd8', { glow: 0.7, phase: k }); } },
+  7: { z: -130, h: 72, build(G, a) {      // 赤い灯が点滅する要塞の塔（段の塔・銃座・アンテナ）
+    G.add(PR.cyl(8, 0.7), mat4(0, 20, 0, 0, Math.PI / 8, 0, 18, 40, 18), '#2a3044', { yGrad: [0, 40, 0.6, 1.1] }); G.add(PR.cyl(8, 0.75), mat4(0, 48, 0, 0, Math.PI / 8, 0, 10, 18, 10), '#323a52');
+    for (const s of [-1, 1]) G.add(PR.box(), mat4(s * 16, 34, 0, 0, 0, 0, 10, 4, 6), '#2a3044');
+    G.add(PR.cyl(6, 0.3), mat4(0, 63, 0, 0, 0, 0, 0.8, 14, 0.8), '#5a6070');
+    for (const [x, y] of [[0, 70], [-16, 37], [16, 37], [0, 57]]) G.add(PR.sph(8, 6), mat4(x, y, 3, 0, 0, 0, 1.5, 1.5, 1.5), '#ff2020', { glow: 1, phase: x * 0.1 + y * 0.05 }); } },
+};
+export function buildLandmark3d(id, cfg, light) {
+  const L = LM3[id];
+  if (!L) return null;
+  const G = new EnvGeo(light); L.build(G, cfg.accent);
+  return { geo: G.build(), z: L.z, h: L.h };
+}

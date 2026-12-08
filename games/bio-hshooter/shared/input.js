@@ -11,6 +11,11 @@ export class Input {
     addEventListener('keyup', (e) => this.down.delete(e.code));
     addEventListener('blur', () => this.down.clear());
   }
+  // 手触り（自走 127）: ゲームパッドの振動（Chrome / Edge の vibrationActuator の dual-rumble）。最後に使ったのがゲームパッドのときだけ
+  rumble(strong, weak, ms) {
+    if (this.lastDevice !== 'pad' || !navigator.getGamepads) return;
+    for (const p of navigator.getGamepads()) { const a = p && p.connected && p.vibrationActuator; if (a && a.playEffect) a.playEffect('dual-rumble', { startDelay: 0, duration: ms, strongMagnitude: strong, weakMagnitude: weak }).catch(() => {}); }
+  }
   key(name) { return KEYS[name].some((k) => this.down.has(k) || this.tapped.has(k)); }
   poll() {
     const o = { x: 0, y: 0 };

@@ -177,7 +177,14 @@ export function createActors(R, A, fx, terrain) {
         case 'core': { const ratio = o.hp / o.hp0, fa = 96 * fireMul(g), tele = smooth(fa - 30, fa, o.fireT); A.glow(c, 'pink', x, y, 17 + 3 * Math.sin(time * 6) + tele * 9, 0.6 + tele * 0.4); if (tele > 0.1) A.glow(c, 'white', x, y, 9 * tele, tele * 0.8);
           // 顔は光の上に描く（光に埋もれて目が見えなくならないように）
           c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; coreFace(c, x, y, g.area, ratio > 0.75 ? 0 : ratio > 0.5 ? 1 : ratio > 0.25 ? 2 : 3, tele, (o.flash / 6) * 0.9, F); c.globalCompositeOperation = 'lighter';
-          for (let k = 0; k < 8; k++) { const a = k * TAU / 8 + time * 0.12 + TAU / 16; A.glow(c, ratio < 0.5 ? 'red' : 'pink', x + Math.cos(a) * 19.8, y + Math.sin(a) * 19.8, 2, 0.4 + 0.4 * Math.sin(time * 5 + k)); } break; }
+          for (let k = 0; k < 8; k++) { const a = k * TAU / 8 + time * 0.12 + TAU / 16; A.glow(c, ratio < 0.5 ? 'red' : 'pink', x + Math.cos(a) * 19.8, y + Math.sin(a) * 19.8, 2, 0.4 + 0.4 * Math.sin(time * 5 + k)); }
+          /* 104 回目: コアの迫力（大きな鼓動の波・地面を走る 4 本の光の筋・撃つ前に外から縮む輪）。弱るほど鼓動が速く赤くなる */
+          { const beat = 1.7 - (1 - ratio) * 0.8, ph = (time % beat) / beat, hot = ratio < 0.5, cs = hot ? '255,80,90' : '255,90,180';
+            c.lineWidth = 2.6 * (1 - ph) + 0.6; c.strokeStyle = `rgba(${cs},${(0.6 * (1 - ph) ** 1.5).toFixed(3)})`; c.beginPath(); c.arc(x, y, 27 + ph * 38, 0, TAU); c.stroke();
+            for (let k = 0; k < 4; k++) { const a = k * TAU / 4 - time * 0.35, r0 = 28, r1 = 46 + 4 * Math.sin(time * 3 + k), q = 0.35 + 0.25 * Math.sin(time * 6 + k * 1.7);
+              c.lineWidth = 2.2; c.strokeStyle = `rgba(${cs},${q.toFixed(3)})`; c.beginPath(); c.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0); c.lineTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1); c.stroke(); } // 筋の先に光の玉は置かない（敵弾と紛らわしい）
+            if (tele > 0.05) { c.lineWidth = 1.2 + tele * 1.4; c.strokeStyle = `rgba(255,240,250,${(0.25 + tele * 0.6).toFixed(3)})`; c.beginPath(); c.arc(x, y, 26 + (1 - tele) * 40, 0, TAU); c.stroke(); } }
+          break; }
       }
       if (hurt && o.type !== 'panel') { c.globalAlpha = 0.55 + 0.35 * Math.sin(time * 23 + o.gid); const r = o.r * 0.95; c.drawImage(A.crack, x - r, y - r, r * 2, r * 2); }
     }

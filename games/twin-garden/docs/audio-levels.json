@@ -1,91 +1,91 @@
 {
-  "measured": "2026-12-05T03:09:20.969Z",
+  "measured": "2026-12-08T13:40:52.444Z",
   "method": "OfflineAudioContext 44.1kHz モノラル・マスター音量 1・1 周分。RMS は無音を除いた区間",
-  "targetLoopRmsDb": -16.3,
+  "targetLoopRmsDb": -16.29,
   "suggestedTrim": {
-    "title": 1.007,
-    "meadow": 0.978,
-    "dusk": 1.058,
-    "moon": 0.825,
+    "title": 1.008,
+    "meadow": 0.979,
+    "dusk": 1.054,
+    "moon": 0.828,
     "bonus": 1,
-    "power": 1.013
+    "power": 1.007
   },
   "songs": {
     "title": {
       "loop": true,
       "raw": {
-        "peakDb": -2.87,
+        "peakDb": -2.31,
         "rmsDb": -16.36,
         "clip": 0
       },
       "trimmed": {
-        "peakDb": -2.81,
-        "rmsDb": -16.3,
+        "peakDb": -2.21,
+        "rmsDb": -16.26,
         "clip": 0
       }
     },
     "meadow": {
       "loop": true,
       "raw": {
-        "peakDb": -2.62,
+        "peakDb": -2.55,
         "rmsDb": -16.11,
         "clip": 0
       },
       "trimmed": {
-        "peakDb": -2.81,
-        "rmsDb": -16.3,
+        "peakDb": -2.69,
+        "rmsDb": -16.26,
         "clip": 0
       }
     },
     "dusk": {
       "loop": true,
       "raw": {
-        "peakDb": -4.23,
-        "rmsDb": -16.79,
+        "peakDb": -3.5,
+        "rmsDb": -16.75,
         "clip": 0
       },
       "trimmed": {
-        "peakDb": -3.75,
-        "rmsDb": -16.3,
+        "peakDb": -3.02,
+        "rmsDb": -16.26,
         "clip": 0
       }
     },
     "moon": {
       "loop": true,
       "raw": {
-        "peakDb": -1.7,
-        "rmsDb": -14.63,
+        "peakDb": -1.63,
+        "rmsDb": -14.65,
         "clip": 0
       },
       "trimmed": {
-        "peakDb": -3.36,
-        "rmsDb": -16.3,
+        "peakDb": -3.22,
+        "rmsDb": -16.26,
         "clip": 0
       }
     },
     "bonus": {
       "loop": true,
       "raw": {
-        "peakDb": -3.22,
-        "rmsDb": -16.3,
+        "peakDb": -2.49,
+        "rmsDb": -16.29,
         "clip": 0
       },
       "trimmed": {
-        "peakDb": -3.22,
-        "rmsDb": -16.3,
+        "peakDb": -2.49,
+        "rmsDb": -16.29,
         "clip": 0
       }
     },
     "power": {
       "loop": true,
       "raw": {
-        "peakDb": -3.26,
-        "rmsDb": -16.41,
+        "peakDb": -3.28,
+        "rmsDb": -16.35,
         "clip": 0
       },
       "trimmed": {
-        "peakDb": -3.15,
-        "rmsDb": -16.3,
+        "peakDb": -3.17,
+        "rmsDb": -16.24,
         "clip": 0
       }
     },
@@ -93,77 +93,77 @@
       "loop": false,
       "raw": {
         "peakDb": -5.7,
-        "rmsDb": -16.79,
+        "rmsDb": -16.77,
         "clip": 0
       },
       "trimmed": {
         "peakDb": -5.7,
-        "rmsDb": -16.79,
+        "rmsDb": -16.77,
         "clip": 0
       }
     },
     "clear": {
       "loop": false,
       "raw": {
-        "peakDb": -5.01,
-        "rmsDb": -16.37,
+        "peakDb": -5.13,
+        "rmsDb": -16.34,
         "clip": 0
       },
       "trimmed": {
-        "peakDb": -5.01,
-        "rmsDb": -16.37,
+        "peakDb": -5.13,
+        "rmsDb": -16.34,
         "clip": 0
       }
     },
     "miss": {
       "loop": false,
       "raw": {
-        "peakDb": -6.43,
-        "rmsDb": -16.55,
+        "peakDb": -5.86,
+        "rmsDb": -16.52,
         "clip": 0
       },
       "trimmed": {
-        "peakDb": -6.43,
-        "rmsDb": -16.55,
+        "peakDb": -5.86,
+        "rmsDb": -16.52,
         "clip": 0
       }
     },
     "gameover": {
       "loop": false,
       "raw": {
-        "peakDb": -6.15,
-        "rmsDb": -16.8,
+        "peakDb": -5.33,
+        "rmsDb": -16.78,
         "clip": 0
       },
       "trimmed": {
-        "peakDb": -6.15,
-        "rmsDb": -16.8,
+        "peakDb": -5.33,
+        "rmsDb": -16.78,
         "clip": 0
       }
     },
     "bonusEnd": {
       "loop": false,
       "raw": {
-        "peakDb": -6.11,
-        "rmsDb": -16.91,
+        "peakDb": -5.28,
+        "rmsDb": -16.88,
         "clip": 0
       },
       "trimmed": {
-        "peakDb": -6.11,
-        "rmsDb": -16.91,
+        "peakDb": -5.28,
+        "rmsDb": -16.88,
         "clip": 0
       }
     },
     "ending": {
       "loop": false,
       "raw": {
-        "peakDb": -5.36,
-        "rmsDb": -16.83,
+        "peakDb": -4.46,
+        "rmsDb": -16.75,
         "clip": 0
       },
       "trimmed": {
-        "peakDb": -5.36,
-        "rmsDb": -16.83,
+        "peakDb": -4.46,
+        "rmsDb": -16.75,
         "clip": 0
       }
     }

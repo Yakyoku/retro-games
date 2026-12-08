@@ -23,3 +23,16 @@ test('曲のテンポ: 同じテーマの中で後の面ほど速く（1.00〜1.
   const T = (n, lesson = false) => stageTempo({ def: { number: n, lesson } });
   assert.equal(T(1), 1); assert.ok(Math.abs(T(4) - 1.09) < 1e-9); assert.equal(T(5), 1); assert.equal(T(2, true), 1);
 });
+
+test('曲: 繰り返す曲は最後の拍にも音がある（つなぎ目で 0.3〜0.6 秒の無音にならない。tools/audio-analyze.mjs で見つけた）', () => {
+  for (const [name, s] of Object.entries(SONGS)) {
+    if (!s.loop) continue;
+    let sounding = false;
+    for (const t of s.tracks) {
+      const p = parseMML(t.mml, t.wave === 'drum');
+      for (const n of p.notes) if (n.t < p.length && n.t + (n.d || 0.25) > p.length - 1 + 1e-6) sounding = true;
+      if (t.wave === 'drum') for (const n of p.notes) if (n.t >= p.length - 1 - 1e-6) sounding = true;
+    }
+    assert.ok(sounding, `${name}: 最後の拍がすべて休み`);
+  }
+});

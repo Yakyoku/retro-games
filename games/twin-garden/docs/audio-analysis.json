@@ -1,0 +1,179 @@
+{
+  "at": "2026-12-08T13:42:06.721Z",
+  "note": "数値による点検（耳で聞いた評価ではない）",
+  "songs": {
+    "title": {
+      "loop": true,
+      "above300": 0.263,
+      "seamGapMs": 22,
+      "seamStepDb": null,
+      "seamJumpRatio": 4.7
+    },
+    "meadow": {
+      "loop": true,
+      "above300": 0.316,
+      "seamGapMs": 16,
+      "seamStepDb": 33.3,
+      "seamJumpRatio": 1.9
+    },
+    "dusk": {
+      "loop": true,
+      "above300": 0.152,
+      "seamGapMs": 24,
+      "seamStepDb": null,
+      "seamJumpRatio": 2.2
+    },
+    "moon": {
+      "loop": true,
+      "above300": 0.465,
+      "seamGapMs": 28,
+      "seamStepDb": null,
+      "seamJumpRatio": 1.8
+    },
+    "bonus": {
+      "loop": true,
+      "above300": 0.242,
+      "seamGapMs": 47,
+      "seamStepDb": null,
+      "seamJumpRatio": 2.4
+    },
+    "power": {
+      "loop": true,
+      "above300": 0.104,
+      "seamGapMs": 0,
+      "seamStepDb": 9.7,
+      "seamJumpRatio": 3.8
+    },
+    "start": {
+      "loop": false,
+      "above300": 0.318
+    },
+    "clear": {
+      "loop": false,
+      "above300": 0.343
+    },
+    "miss": {
+      "loop": false,
+      "above300": 0.257
+    },
+    "gameover": {
+      "loop": false,
+      "above300": 0.267
+    },
+    "bonusEnd": {
+      "loop": false,
+      "above300": 0.356
+    },
+    "ending": {
+      "loop": false,
+      "above300": 0.291
+    }
+  },
+  "sfx": {
+    "move": {
+      "band": "300-1000Hz",
+      "overMusicDb": -11.3,
+      "duckDb": 0,
+      "withDuckDb": -11.3,
+      "worstSong": "meadow"
+    },
+    "ok": {
+      "band": "1000-3000Hz",
+      "overMusicDb": -8.4,
+      "duckDb": 3.1,
+      "withDuckDb": -5.3,
+      "worstSong": "moon"
+    },
+    "wrap": {
+      "band": "3000-8000Hz",
+      "overMusicDb": 0.6,
+      "duckDb": 0,
+      "withDuckDb": 0.6,
+      "worstSong": "dusk"
+    },
+    "unwrap": {
+      "band": "1000-3000Hz",
+      "overMusicDb": -11.1,
+      "duckDb": 4.4,
+      "withDuckDb": -6.7,
+      "worstSong": "moon"
+    },
+    "capture": {
+      "band": "300-1000Hz",
+      "overMusicDb": -4.2,
+      "duckDb": 3.1,
+      "withDuckDb": -1.1,
+      "worstSong": "meadow"
+    },
+    "empty": {
+      "band": "300-1000Hz",
+      "overMusicDb": -8.3,
+      "duckDb": 3.1,
+      "withDuckDb": -5.2,
+      "worstSong": "meadow"
+    },
+    "plant": {
+      "band": "1000-3000Hz",
+      "overMusicDb": 0.3,
+      "duckDb": 0,
+      "withDuckDb": 0.3,
+      "worstSong": "moon"
+    },
+    "power": {
+      "band": "1000-3000Hz",
+      "overMusicDb": -5.8,
+      "duckDb": 4.4,
+      "withDuckDb": -1.4,
+      "worstSong": "moon"
+    },
+    "hint": {
+      "band": "1000-3000Hz",
+      "overMusicDb": -7.7,
+      "duckDb": 4.4,
+      "withDuckDb": -3.3,
+      "worstSong": "moon"
+    },
+    "chest": {
+      "band": "1000-3000Hz",
+      "overMusicDb": -5.4,
+      "duckDb": 4.4,
+      "withDuckDb": -1,
+      "worstSong": "moon"
+    },
+    "gem": {
+      "band": "1000-3000Hz",
+      "overMusicDb": -2.8,
+      "duckDb": 0,
+      "withDuckDb": -2.8,
+      "worstSong": "moon"
+    },
+    "hit": {
+      "band": "300-1000Hz",
+      "overMusicDb": -4.9,
+      "duckDb": 6,
+      "withDuckDb": 1.1,
+      "worstSong": "meadow"
+    },
+    "bonusHit": {
+      "band": "3000-8000Hz",
+      "overMusicDb": 3.4,
+      "duckDb": 0,
+      "withDuckDb": 3.4,
+      "worstSong": "dusk"
+    },
+    "warn": {
+      "band": "300-1000Hz",
+      "overMusicDb": -7.4,
+      "duckDb": 6,
+      "withDuckDb": -1.4,
+      "worstSong": "meadow"
+    },
+    "spring": {
+      "band": "300-1000Hz",
+      "overMusicDb": -1.5,
+      "duckDb": 0,
+      "withDuckDb": -1.5,
+      "worstSong": "meadow"
+    }
+  }
+}

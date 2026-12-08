@@ -7,28 +7,28 @@ export const SONGS = {
   title: { bpm: 116, loop: true, tracks: [
     { wave: 'p25', vol: 0.20, mml: 'o5 l8 e4 g >c< b4 a4 | g4 e c d4 e4 | f4 a >c< b4 g4 | a2 g4 r4 | e4 g >c< b4 a4 | g4 >c d e4 d4< | a4 f a g4 d4 | c2. r4' },
     { wave: 'p12', vol: 0.09, mml: 'o4 l8 r4 c e g4 e4 | r4 c e g4 c4 | r4 c f a4 f4 | r4 d g b4 g4 | r4 c e g4 e4 | r4 e g >c4< g4 | r4 c f d4 f4 | e2. r4' },
-    { wave: 'tri', vol: 0.30, mml: 'o3 l4 c g c g | a e a e | f >c< f >c< | g d g d | c g c g | a e a e | f g f g | c g c r' },
-    { wave: 'drum', vol: 0.22, mml: 'l8 k h s h k h s h | k h s h k h s h | k h s h k h s h | k h s h k k s h | k h s h k h s h | k h s h k h s h | k h s h k h s h | k h s h k r s s' },
+    { wave: 'tri', vol: 0.30, mml: 'o3 l4 c g c g | a e a e | f >c< f >c< | g d g d | c g c g | a e a e | f g f g | c g c g' },
+    { wave: 'drum', vol: 0.22, mml: 'l8 k h s h k h s h | k h s h k h s h | k h s h k h s h | k h s h k k s h | k h s h k h s h | k h s h k h s h | k h s h k h s h | k h s h k h s s' },
   ] },
   meadow: { bpm: 132, loop: true, tracks: [
     { wave: 'p25', vol: 0.19, mml: 'o5 l8 c f a f >c4< a4 | b- g e g >c4< r4 | a f c f a4 g4 | f2 e4 r4 | c f a f >c4< a4 | b-4 >d c< b-4 g4 | a b- a g f4 e4 | f2. r4' },
     { wave: 'p50', vol: 0.07, mml: 'o4 l4 a >c< a >c< | g e g e | a f a f | a g e g | a >c< a >c< | d f d f | c e c e | a2. r4' },
-    { wave: 'tri', vol: 0.30, mml: 'o3 l4 f >c< f >c< | c g c g | f >c< f >c< | c g c g | f >c< f >c< | b- >f< b- >f< | c g c g | f >c< f r' },
-    { wave: 'drum', vol: 0.22, mml: 'l8 k h s h k k s h | k h s h k k s h | k h s h k k s h | k h s h k h s s | k h s h k k s h | k h s h k k s h | k h s h k k s h | k h s h k r s r' },
+    { wave: 'tri', vol: 0.30, mml: 'o3 l4 f >c< f >c< | c g c g | f >c< f >c< | c g c g | f >c< f >c< | b- >f< b- >f< | c g c g | f >c< f c' },
+    { wave: 'drum', vol: 0.22, mml: 'l8 k h s h k k s h | k h s h k k s h | k h s h k k s h | k h s h k h s s | k h s h k k s h | k h s h k k s h | k h s h k k s h | k h s h k h s s' },
   ] },
   dusk: { bpm: 112, loop: true, tracks: [
     // 夕暮れは細い 12.5% パルスの旋律（テーマごとに音色を変える。この作品の自作曲）
     { wave: 'p12', vol: 0.22, mml: 'o5 l8 d4 f a g4 f4 | e4 c e d2 | a4 >c< b a4 g4 | f g a f e4 r4 | d4 f a >d4< b4 | >c4< a f g4 e4 | f e d e f4 a4 | d2. r4' },
     { wave: 'p12', vol: 0.08, mml: 'o4 l8 r a r a r a r a | r g r g r g r g | r e r e r e r e | r c r c r c r c | r a r a r a r a | r f r f r f r f | r d r d r g r g | r f r f a4 r4' },
-    { wave: 'tri', vol: 0.32, mml: 'o2 l4 d a d a | c g c g | a >e< a >e< | f >c< c g | d a d a | f >c< f >c< | g >d< g >d< | d a d r' },
-    { wave: 'drum', vol: 0.20, mml: 'l8 k4 h h s4 h h | k4 h h s4 h h | k4 h h s4 h h | k4 h h s h s s | k4 h h s4 h h | k4 h h s4 h h | k4 h h s4 h h | k4 h h s4 r r' },
+    { wave: 'tri', vol: 0.32, mml: 'o2 l4 d a d a | c g c g | a >e< a >e< | f >c< c g | d a d a | f >c< f >c< | g >d< g >d< | d a d a' },
+    { wave: 'drum', vol: 0.20, mml: 'l8 k4 h h s4 h h | k4 h h s4 h h | k4 h h s4 h h | k4 h h s h s s | k4 h h s4 h h | k4 h h s4 h h | k4 h h s4 h h | k4 h h s4 s s' },
   ] },
   moon: { bpm: 104, loop: true, tracks: [
     // 月夜は柔らかい三角波の旋律（夜の静けさ。この作品の自作曲）
     { wave: 'tri', vol: 0.30, mml: 'o5 l8 a4 >c e d4 c4< | b4 g b a2 | f4 a >c< b4 a4 | g a b g e4 r4 | a4 >c e a4 g4< | f4 e d e4 c4 | d c < b > c d4 e4 | a2. r4' },
     { wave: 'p12', vol: 0.07, mml: 'o5 l4 e e e e | d d c c | c c d d | e e e r | e e e e | a a g g | f f g# g# | e2. r4' },
-    { wave: 'tri', vol: 0.32, mml: 'o2 l4 a >e< a >e< | g >d< e b | f >c< f >c< | e b e b | a >e< a >e< | d a d a | e b e b | a >e< a r' },
-    { wave: 'drum', vol: 0.18, mml: 'l8 k r h h s h k h | k r h h s h k h | k r h h s h k h | k r h h s h s s | k r h h s h k h | k r h h s h k h | k r h h s h k h | k r h h s r r r' },
+    { wave: 'tri', vol: 0.32, mml: 'o2 l4 a >e< a >e< | g >d< e b | f >c< f >c< | e b e b | a >e< a >e< | d a d a | e b e b | a >e< a e' },
+    { wave: 'drum', vol: 0.18, mml: 'l8 k r h h s h k h | k r h h s h k h | k r h h s h k h | k r h h s h s s | k r h h s h k h | k r h h s h k h | k r h h s h k h | k r h h s h s s' },
   ] },
   bonus: { bpm: 152, loop: true, tracks: [
     { wave: 'p25', vol: 0.18, mml: 'o5 l8 c e g >c< g e c e | d f a >d< a f d f | e g b >e< b g e g | f a >c f< c4 r4' },
@@ -70,7 +70,7 @@ export const SONGS = {
 };
 
 // 曲ごとの音量合わせ（倍率）。tools/audio-measure.mjs で書き出して測り、繰り返す曲の RMS をそろえた値（ジングルは 1 のまま）
-export const SONG_TRIM = {title: 1.007, meadow: 0.978, dusk: 1.058, moon: 0.825, bonus: 1, power: 1.013};
+export const SONG_TRIM = {title: 1.008, meadow: 0.979, dusk: 1.054, moon: 0.828, bonus: 1, power: 1.007};
 
 export const STAGE_SONG = { meadow: 'meadow', dusk: 'dusk', moon: 'moon' };
 

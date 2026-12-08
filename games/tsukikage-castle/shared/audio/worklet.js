@@ -14,7 +14,7 @@ class CastleSynth extends AudioWorkletProcessor {
       case 'init': sy.setPatches(m.patches); sy.setSamples(m.samples); this.songs = m.songs; this.sfx = m.sfx; break;
       case 'song': sy.playSong(m.id ? this.songs[m.id] : null, { fadeIn: m.fadeIn }); break;
       case 'fade': sy.fadeOut(m.sec || 1.0); break;
-      case 'sfx': sy.playSfx(this.sfx[m.id], undefined, m.tr || 0, m.pan || 0); break;
+      case 'sfx': sy.playSfx(this.sfx[m.id], undefined, m.tr || 0, m.pan || 0, m.gain ?? 1); break;
       case 'tempo': sy.tempoK = m.k; break;
       case 'drive': sy.drive = m.on; break;
       case 'amb': if (m.kind !== undefined) sy.ambKind = m.kind; if (m.vol != null) sy.ambVol = m.vol; break;

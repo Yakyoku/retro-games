@@ -404,3 +404,12 @@ test('敵の効果音が主人公から見た左右に聞こえる', async () =>
     assert.ok(e(id, -1) > 4 && e(id, 1) < -4, `${id} 左 ${e(id, -1).toFixed(1)} / 右 ${e(id, 1).toFixed(1)}dB`);
   }
 });
+
+// 遠い効果音ほど小さい（audio.js の sfxGain → playSfx(…, gain)）
+test('画面の外の遠い敵の効果音は小さく鳴る', async () => {
+  const { sfxGain } = await import('../shared/audio/audio.js');
+  assert.equal(sfxGain(undefined, 0), 1); assert.equal(sfxGain(8, 0), 1); assert.equal(sfxGain(-6, 0), 1); assert.equal(sfxGain(40, 0), 0.45);
+  assert.ok(sfxGain(14, 0) < 1 && sfxGain(14, 0) > sfxGain(20, 0));
+  const lvl = (g) => { const sy = new FMSynth(48000); sy.setPatches(PATCHES); sy.setSamples(makeSamples()); sy.playSfx(SFX.orb, undefined, 0, 0, g); const n = 24000, L = new Float32Array(n), R = new Float32Array(n); sy.render(L, R, n); let e = 0; for (let i = 0; i < n; i++) e += L[i] * L[i]; return 10 * Math.log10(e + 1e-12); };
+  const d = lvl(1) - lvl(0.45); assert.ok(d > 5 && d < 9, `遠い音は ${d.toFixed(1)}dB 小さい`);
+});

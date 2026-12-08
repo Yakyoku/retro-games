@@ -104,8 +104,14 @@ void main() {
   } else if (kind < 12.5) {         // 12: 焦げ跡
     float n = texture2D(tNoise, vUv * 0.8 + seed).r;
     a = smoothstep(0.0, 0.5, (1.0 - d) * 1.25 + n * 0.8 - 0.8);
-  } else {                          // 13: やわらかい影
+  } else if (kind < 13.5) {         // 13: やわらかい影
     float g = max(0.0, 1.0 - d); a = g * g * (3.0 - 2.0 * g);
+  } else {                          // 14: 下向きの矢印（目じるし。暗いふち＋色の本体）
+    vec2 q = vec2(abs(p.x), p.y); vec2 A = vec2(0.0, -0.17), B = vec2(0.36, 0.19), e = B - A;
+    float h = clamp(dot(q - A, e) / dot(e, e), 0.0, 1.0), sd = length(q - A - e * h);
+    float aa = fwidth(sd) * 1.2;
+    float body = 1.0 - smoothstep(0.075 - aa, 0.075 + aa, sd), rim = 1.0 - smoothstep(0.125 - aa, 0.125 + aa, sd);
+    a = rim; col = mix(vec3(0.06, 0.03, 0.0), col, body);
   }
   a = clamp(a * vCol.a, 0.0, 1.0);
   gl_FragColor = vec4(col, 1.0);

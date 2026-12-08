@@ -259,6 +259,7 @@ function tryMove(g, dir, d) {
     if (!b.open[idx(b, c, r)]) {
       b.open[idx(b, c, r)] = 1; b.version++;
       if (r > 0) { const pts = scoreDig(g.score, `${g.stageIndex}:${c}:${r}`); if (pts) emit(g, 'dig', { c, r }); }
+      if (r > 0 && g.fx.length < 40) g.fx.push({ kind: 'crumb', x: P.x + dx * 0.8, y: P.y + dy * 0.8, dx, dy, r, t: 0, life: 0.38 }); // 掘った手応え: 進む先から土くれが散る
     }
     if (!edgeOpen(b, oc, orr, c, r)) openEdge(b, oc, orr, c, r);
   }

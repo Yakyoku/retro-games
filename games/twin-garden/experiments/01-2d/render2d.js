@@ -383,6 +383,7 @@ export class Renderer2D {
     if (on) { ctx.fillStyle = `rgba(255,240,200,${0.25 + 0.15 * Math.sin(t * 8)})`; ctx.beginPath(); ctx.arc(0, 0, 0.52, 0, TAU); ctx.fill(); }
     const gr = ctx.createRadialGradient(-0.09, -0.1, 0.02, 0, 0, 0.3);
     gr.addColorStop(0, '#f2e6cf'); gr.addColorStop(0.55, '#b89a74'); gr.addColorStop(1, '#6b5238');
+    ctx.fillStyle = 'rgba(52,36,20,0.9)'; ctx.beginPath(); ctx.arc(0, 0, 0.35, 0, TAU); ctx.fill(); // 濃い縁: 杭も赤緑の色覚で芝に溶けやすい（ΔE 5〜8）ので明るさの差で浮かせる
     ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, 0.28, 0, TAU); ctx.fill();
     ctx.strokeStyle = 'rgba(60,40,20,0.7)'; ctx.lineWidth = 0.035; ctx.stroke();
     ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 0.03; ctx.beginPath(); ctx.arc(0, 0, 0.17, 0, TAU); ctx.stroke();
@@ -414,9 +415,12 @@ export class Renderer2D {
     ctx.scale(1 + sq, 1 - sq);
     const gr = ctx.createRadialGradient(-0.14, -0.16, 0.04, 0, 0, 0.5);
     gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.3, color); gr.addColorStop(1, dark);
-    ctx.fillStyle = gr; ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.lineWidth = 0.04;
+    ctx.fillStyle = gr; ctx.lineWidth = 0.04;
     ctx.beginPath();
     if (shape === 'round') ctx.arc(0, 0, 0.42, 0, TAU); else roundRect(ctx, -0.39, -0.39, 0.78, 0.78, 0.2);
+    // 明るい縁どり: 赤緑の色覚では赤と芝が同じ色に見える（tools/color-audit.mjs で ΔE 0.3）ので、明るさの違う縁で形を浮かせる
+    ctx.strokeStyle = 'rgba(255,250,232,0.95)'; ctx.lineWidth = 0.13; ctx.stroke();
+    ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.lineWidth = 0.04;
     ctx.fill(); ctx.stroke();
     // 顔（オリジナルのキャラクター: 赤＝アカネ、青＝ソラ）。進む向きを見る・まばたき・笑顔・ミスで目を回す
     const idle = moving ? null : this._idle, pt = this._partner, pl = pt ? Math.hypot(pt.x, pt.y) || 1 : 1;

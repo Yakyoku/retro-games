@@ -425,5 +425,12 @@
     "power": 0.031
    }
   }
+ },
+ "comboClashes": 0,
+ "comboWorst": {
+  "n": 1,
+  "chain": 0,
+  "corner": false,
+  "clashes": 0
  }
 }

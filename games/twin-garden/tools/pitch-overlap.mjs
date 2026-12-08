@@ -8,7 +8,7 @@ import { writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SONGS, parseMML } from '../shared/audio/songs.js';
-import { Audio } from '../shared/audio/audio.js';
+import { Audio, playEvents } from '../shared/audio/audio.js';
 
 export const PLAY_SONGS = ['meadow', 'dusk', 'moon', 'bonus', 'power'];
 // 遊びの最中に鳴る効果音（メニューの音・ジングルと重なる音は除く）。arg は代表の値
@@ -41,7 +41,7 @@ export function sfxNotes(name, arg = 0) {
   const out = [];
   a.ctx = { state: 'running', currentTime: 0 };
   a.sfxBus = {};
-  a.tone = (wave, hz, at, dur, vol) => out.push({ midi: hzMidi(hz), w: dur * vol, wave });
+  a.tone = (wave, hz, at, dur, vol) => out.push({ midi: hzMidi(hz), w: dur * vol, wave, at, dur });
   a.noiseHit = () => {};
   a.lastSfx = {};
   a.sfx(name, arg);
@@ -60,6 +60,38 @@ export function overlap(notes, share) {
   return { v: wt ? sum / wt : 0, worst };
 }
 
+/** 同じ tick に出るイベントを playEvents に通し、別の効果音どうしで同じ高さ（±0.5 半音）の音が 30ms 以内に始まる組を数える */
+export function comboClashes(events) {
+  const a = new Audio(), notes = [];
+  let cur = '';
+  a.ctx = { state: 'running', currentTime: 0 }; a.sfxBus = {}; a.lastSfx = {};
+  a.tone = (wave, hz, at, dur) => notes.push({ name: cur, midi: hzMidi(hz), at });
+  a.noiseHit = () => {};
+  const sfx = a.sfx.bind(a);
+  a.sfx = (name, ...r) => { cur = name; sfx(name, ...r); };
+  a.playSong = a.stopSong = () => {}; a.songPos = () => null;
+  playEvents(a, { kind: 'stage', def: { number: 1 } }, events);
+  const clash = [];
+  for (let i = 0; i < notes.length; i++) for (let j = i + 1; j < notes.length; j++) {
+    const p = notes[i], q = notes[j];
+    if (p.name !== q.name && Math.abs(p.midi - q.midi) < 0.5 && Math.abs(p.at - q.at) < 0.03) clash.push(`${p.name}/${q.name} ${Math.round(p.midi)}`);
+  }
+  return clash;
+}
+
+/** 捕獲 1〜8 体 × れんさ なし・2〜5 × かど あり／なし の全部の組み合わせ */
+export function comboTable() {
+  const rows = [];
+  for (let n = 1; n <= 8; n++) for (const k of [0, 2, 3, 4, 5]) for (const corner of [false, true]) {
+    const ev = [];
+    if (k) ev.push({ type: 'chain', n: k });
+    if (corner) ev.push({ type: 'corner', n });
+    ev.push({ type: 'capture', n, items: new Array(n).fill({}) });
+    rows.push({ n, chain: k, corner, clashes: comboClashes(ev).length });
+  }
+  return rows;
+}
+
 export function analyze() {
   const shares = Object.fromEntries(PLAY_SONGS.map((s) => [s, songPitchShare(s)]));
   const rows = {};
@@ -72,7 +104,8 @@ export function analyze() {
     rows[name] = { songs: Object.keys(per), range: [Math.round(Math.min(...notes.map((n) => n.midi))), Math.round(Math.max(...notes.map((n) => n.midi)))], max: Math.max(...vals), mean: +(vals.reduce((x, y) => x + y, 0) / vals.length).toFixed(3), per };
   }
   const songRange = Object.fromEntries(PLAY_SONGS.map((s) => { const ks = Object.keys(shares[s]).map(Number); return [s, [Math.min(...ks), Math.max(...ks)]]; }));
-  return { songRange, sfx: rows };
+  const combos = comboTable();
+  return { songRange, sfx: rows, comboClashes: combos.reduce((x, r) => x + r.clashes, 0), comboWorst: combos.sort((p, q) => q.clashes - p.clashes)[0] };
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
@@ -81,5 +114,6 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   writeFileSync(join(here, 'docs/pitch-overlap.json'), JSON.stringify({ note: '効果音の音の高さと曲の旋律・伴奏の重なり（±1 半音を鳴らしている時間の割合。0 は重ならない）。耳での評価ではない', ...r }, null, 1) + '\n');
   const list = Object.entries(r.sfx).sort((a, b) => b[1].max - a[1].max);
   console.log('曲の音域', JSON.stringify(r.songRange));
+  console.log('同時に鳴る効果音の同じ高さの重なり（80 通りの合計）', r.comboClashes, JSON.stringify(r.comboWorst));
   for (const [k, v] of list) console.log(k.padEnd(9), 'max', v.max.toFixed(3), 'mean', v.mean.toFixed(3), 'range', v.range.join('-'), JSON.stringify(v.per));
 }

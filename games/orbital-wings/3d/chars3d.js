@@ -171,7 +171,7 @@ export class Chars3D {
     T.flat(SP.disc, x, y, -DEPTH + 0.05, r * 0.8, r * 0.8, 0, 0xff5a96, 0.9, 0.9);
     if (bl.kind === 'ring') {
       const s = r * 2.5, pu = 1 + 0.06 * Math.sin(now * 14 + bl.id);
-      T.put(SP.halo, x, y, z, s * 1.5, s * 1.5, 0, 0x000000, 0, 0.5);
+      T.put(SP.halo, x, y, z, s * 1.5, s * 1.5, 0, 0x000000, 0, 0.85);
       T.put(SP.halo, x, y, z, s * 1.45 * pu, s * 1.45 * pu, 0, 0x30b8ff, 1.3);
       T.put(SP.ring, x, y, z, s * pu, s * pu, 0, 0xffffff, 1.6, 0.8);
       T.put(SP.ring2, x, y, z, s * 0.8, s * 0.8, now * 5 + bl.id, 0xa0e8ff, 0.8);
@@ -189,7 +189,7 @@ export class Chars3D {
       // 誘導弾: ひし形の橙の弾。尾を引き、点滅する
       const bk = 0.7 + 0.3 * Math.sin(now * 30 + bl.id);
       T.axis(SP.trail, x - ux * 0.7, y - uy * 0.7, z - uz * 0.7, ux * 1.8, uy * 1.8, uz * 1.8, 0.5, 0xff6a20, 1.1);
-      T.put(SP.disc, x, y, z, r * 3.4, r * 3.4, 0, 0x000000, 0, 0.5);
+      T.put(SP.disc, x, y, z, r * 3.4, r * 3.4, 0, 0x000000, 0, 0.92);
       T.put(SP.star, x, y, z, r * 6, r * 6, PI / 4 + now * 3, 0xff8a30, 1.2 * bk);
       T.put(SP.disc, x, y, z, r * 2.5, r * 2.5, 0, 0xff8a30, 1.2, 1);
       T.put(SP.disc, x, y, z, r * 1.4, r * 1.4, 0, 0xffffff, 1.5, 1);
@@ -198,7 +198,7 @@ export class Chars3D {
     // 通常弾: 速度の向きに尾が伸びる
     const tl = Math.min(1.6, sp * 9), pu = 1 + 0.08 * Math.sin(now * 18 + bl.id * 1.3);
     T.axis(SP.trail, x - ux * tl * 0.42, y - uy * tl * 0.42, z - uz * tl * 0.42, ux * tl, uy * tl, uz * tl, r * 2.4, 0xff2a8a, 0.9);
-    T.put(SP.disc, x, y, z, r * 3.3, r * 3.3, 0, 0x000000, 0, 0.55);
+    T.put(SP.disc, x, y, z, r * 3.3, r * 3.3, 0, 0x000000, 0, 0.92);   // 濃い下地: 爆発の強い光（HDR で 1 を超える）の上でも弾の縁を暗く抜く
     T.put(SP.glow, x, y, z, r * 6.5 * pu, r * 6.5 * pu, 0, 0xff2a8a, 0.9);
     T.put(SP.disc, x, y, z, r * 2.7 * pu, r * 2.7 * pu, 0, 0xff3a96, 1.3, 1);
     T.put(SP.disc, x, y, z, r * 1.6, r * 1.6, 0, 0xffffff, 1.6, 1);

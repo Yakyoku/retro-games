@@ -114,7 +114,7 @@ export class Atmosphere {
     // --- 第 2 面「脈の聖堂」だけ: 奥に立ち並ぶ肉の柱と、柱どうしを結ぶ肋のアーチ（聖堂の身廊）。血管が拍に合わせて光る
     if (st.id === 2) this.buildCathedral(x0, x1, tox);
     // --- 第 3 面「墓標の方舟」だけ: はるか奥に傾いて沈む僚艦の残骸（墓標のように並ぶ船体。窓の灯りはほとんど死に、甲板の塔に赤い標識灯が明滅）
-    if (st.id === 3) this.buildArk(x0, x1, tox);
+    if (st.id === 3) { this.buildArk(x0, x1, tox); this.buildDebris(x0, x1, tox); }
     // --- 第 4 面「花芯」だけ: はるか奥で、心拍に合わせてゆっくり開いては閉じる巨大な花の影（自走 60）
     if (st.id === 4) this.buildBloom(x0, x1, tox);
     // --- 蝕の死んだ惑星（黒い本体のふちだけ毒の光）
@@ -356,6 +356,47 @@ export class Atmosphere {
       vertexShader: 'attribute float aPh; uniform float uTime, uVH; varying float vA; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); gl_Position = projectionMatrix*mv; float p = fract(uTime / (1.6 + aPh) + aPh); vA = exp(-pow((p - 0.07) / 0.05, 2.0)); gl_PointSize = uVH * 0.9 / -mv.z; }',
       fragmentShader: 'varying float vA; void main(){ vec2 d = gl_PointCoord*2.-1.; float a = exp(-dot(d,d)*4.0); gl_FragColor = vec4(vec3(1.6,0.18,0.12)*a*vA, a*vA); }' });
     const pts = new THREE.Points(g, pm); pts.frustumCulled = false; pts.renderOrder = -2; this.add(pts, W.scroll);
+  }
+
+  // 自走 128: 第 3 面の中景（盤面から 9〜26u 奥）。tools/layers.mjs で描く深さごとに測ると、第 3 面だけ中の層が空（大画面 平均 1.5・上位 5% 0、VR 0.7/0）で、
+  // 明るさが 奥 > 中 < 手前 と途切れていた。沈んだ艦から剥がれて漂う鉄骨（トラスの梁。長い軸のまわりにゆっくり回る）と外板の破片を置き、奥の艦と手前の地形のあいだを埋める
+  buildDebris(x0, x1, tox) {
+    const W = this.w, N = this.q.arkDebris || 0; if (!N) return;
+    const geo = new THREE.InstancedBufferGeometry().copy(new THREE.BoxGeometry(1, 1, 1));
+    const spin = new Float32Array(N * 3); const mm = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), ps = new THREE.Vector3(), sc = new THREE.Vector3();
+    const mat = new THREE.ShaderMaterial({ fog: false, toneMapped: false, side: THREE.DoubleSide,
+      uniforms: { uUnit: W.uUnit, uTime: U.time, uHull: { value: new THREE.Color(0x40352b) }, uRust: { value: tox.clone().lerp(new THREE.Color(0xff6a20), 0.55) } },
+      vertexShader: `attribute vec3 aSpin; uniform float uUnit, uTime; varying vec3 vN, vL; varying float vD, vK; varying vec3 vS;
+        void main(){ float a = aSpin.z > 0.5 ? 0.0 : uTime * aSpin.x + aSpin.y; float c = cos(a), s = sin(a);
+          vec3 p = vec3(position.x, c * position.y - s * position.z, s * position.y + c * position.z); vec3 nn = vec3(normal.x, c * normal.y - s * normal.z, s * normal.y + c * normal.z);
+          mat4 mvI = modelViewMatrix * instanceMatrix; vec4 mv = mvI * vec4(p, 1.); vN = normalize(mat3(mvI) * nn);
+          vS = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)); vL = position * vS; vK = aSpin.z;
+          vD = -mv.z / uUnit; gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: `uniform vec3 uHull, uRust; varying vec3 vN, vL; varying float vD, vK; varying vec3 vS;
+        void main(){ vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
+          // 梁（vK=0）は側面をトラスの格子に抜く（縁の枠＋斜めの筋）。外板（vK=1）は抜かずに継ぎ目だけ
+          if (vK < 0.5 && abs(vL.x) < vS.x * 0.5 - 0.05) { float u = fract(vL.x / 1.3); float w = abs(vL.y) > abs(vL.z) ? vL.y / vS.y : vL.z / vS.z; float v = w + 0.5;
+            if (abs(vL.y) < vS.y * 0.5 - 0.01 || abs(vL.z) < vS.z * 0.5 - 0.01) { float tv = abs(vL.y) < vS.y * 0.5 - 0.01 ? vL.y / vS.y + 0.5 : vL.z / vS.z + 0.5;
+              if (tv > 0.17 && tv < 0.83 && u > 0.08 && abs(u - tv) > 0.08) discard; } }
+          float lit = 0.3 + 0.7 * smoothstep(-0.6, 1.0, n.y * 0.75 + n.z * 0.35);
+          vec3 c = uHull * lit;
+          if (vK > 0.5) c *= 0.85 + 0.15 * step(0.05, fract(vL.x / 2.0)) * step(0.05, fract(vL.y / 1.4));
+          c += uRust * 0.05 * smoothstep(0.2, -0.9, n.y);                     // 下から照り返す毒の光
+          c += uRust * 0.3 * pow(max(n.y, 0.0), 3.0);                                // 上を向いた面に錆の照り
+          c += uRust * 0.28 * pow(1.0 - abs(n.z), 4.0) * step(0.0, n.y);          // 輪郭の上側に細い毒の光（黒い空から形を浮かせる）
+          float depth = clamp(exp(-(vD - 42.0) / 40.0), 0.45, 1.0);
+          gl_FragColor = vec4(c * depth + uRust * 0.008, 1.0); }`,
+    });
+    const im = new THREE.InstancedMesh(geo, mat, N); let k = 0;
+    for (let x = x0 + 10; x < x1 && k < N; x += rnd(4, 9)) {
+      const beam = Math.random() < 0.62, z = rnd(-26, -9), y = rnd(-3, FIELD_H + 3);
+      if (beam) { const L = rnd(5, 13), t = rnd(0.6, 1.0); sc.set(L, t, t); e.set(0, rnd(-0.5, 0.5), rnd(-1.2, 1.2)); }
+      else { sc.set(rnd(2.5, 5.5), rnd(1.8, 3.8), 0.18); e.set(rnd(-0.8, 0.8), rnd(-0.9, 0.9), rnd(-3.1, 3.1)); }
+      q.setFromEuler(e); ps.set(x, y, z); mm.compose(ps, q, sc); im.setMatrixAt(k, mm);
+      spin[k * 3] = rnd(0.04, 0.16) * (Math.random() < 0.5 ? -1 : 1); spin[k * 3 + 1] = rnd(0, 6.28); spin[k * 3 + 2] = beam ? 0 : 1; k++;
+    }
+    geo.setAttribute('aSpin', new THREE.InstancedBufferAttribute(spin, 3));
+    im.count = k; im.frustumCulled = false; im.renderOrder = -2.4; this.add(im, W.scroll);
   }
 
   // 毎フレーム。s: ゲーム状態、scroll: 補間したスクロール量

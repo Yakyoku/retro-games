@@ -378,4 +378,4 @@ function autoScale() {
 
 setScreen('boot');
 requestAnimationFrame(frame);
-window.__vb = { get game() { return game; }, world, renderer, audio, hints, autoExp };
+window.__vb = { get game() { return game; }, world, renderer, camera, audio, hints, autoExp };

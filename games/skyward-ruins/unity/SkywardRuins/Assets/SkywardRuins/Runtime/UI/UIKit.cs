@@ -129,7 +129,7 @@ namespace SkywardRuins
         UIRoot root; RectTransform panel; Text title, header, footer;
         class Row { public MenuItem item; public Button main, left, right; public Text label; public RectTransform rt; }
         readonly List<Row> rows = new List<Row>();
-        MenuPage page; int sel; readonly Stack<(MenuPage, int)> history = new Stack<(MenuPage, int)>();
+        MenuPage page; int sel; int maxRows = int.MaxValue; float rowsTop; readonly Stack<(MenuPage, int)> history = new Stack<(MenuPage, int)>();
         public bool Visible => panel != null && panel.gameObject.activeSelf;
         public MenuPage Page => page;
         const float RowH = 56, Width = 660;
@@ -166,9 +166,16 @@ namespace SkywardRuins
             float headH = string.IsNullOrEmpty(page.title) ? 20 : 70;
             float headerH = page.header != null ? 120 : 0;
             float footH = page.footer != null ? 90 : 20;
-            float h = headH + headerH + visible.Count * (RowH + 8) + footH;
-            panel.sizeDelta = new Vector2(Width + 40, h);
+            // 画面に入りきらない項目数なら、入る行数だけ表示して選択に合わせて送る（設定は最大 17 行で、どの画面にも入りきらなかった）
+            var parentRect = panel.parent as RectTransform;
+            float ph = parentRect != null && parentRect.rect.height > 1 ? parentRect.rect.height : 600f, pw = parentRect != null && parentRect.rect.width > 1 ? parentRect.rect.width : 600f;
+            maxRows = Mathf.Max(3, Mathf.FloorToInt((ph - 24 - headH - headerH - footH) / (RowH + 8)));
+            int shown = Mathf.Min(visible.Count, maxRows);
+            float h = headH + headerH + shown * (RowH + 8) + footH;
+            // 縦持ちなど幅が足りない画面では、文字は縮めずにメニューの幅だけ画面に合わせる（行は左右いっぱいに伸びる作り）
+            panel.sizeDelta = new Vector2(Mathf.Min(Width + 40, pw - 16f), h);
             Place(title.rectTransform, 10, 60); title.text = page.title ?? "";
+            rowsTop = headH + headerH;
             Place(header.rectTransform, headH, headerH); header.gameObject.SetActive(page.header != null);
             footer.rectTransform.anchorMin = new Vector2(0, 0); footer.rectTransform.anchorMax = new Vector2(1, 0);
             footer.rectTransform.offsetMin = new Vector2(20, 10); footer.rectTransform.offsetMax = new Vector2(-20, footH);
@@ -201,8 +208,13 @@ namespace SkywardRuins
             if (page == null) return;
             if (page.header != null) header.text = page.header();
             if (page.footer != null) footer.text = page.footer();
+            int first = rows.Count > maxRows ? Mathf.Clamp(sel - maxRows / 2, 0, rows.Count - maxRows) : 0;
+            if (rows.Count > maxRows) { string t = (page.title ?? "") + (first > 0 ? "  ▲" : "") + (first + maxRows < rows.Count ? "  ▼" : ""); if (title.text != t) title.text = t; }
             for (int i = 0; i < rows.Count; i++)
             {
+                bool on = i >= first && i < first + maxRows;
+                if (rows[i].rt.gameObject.activeSelf != on) rows[i].rt.gameObject.SetActive(on);
+                if (on) { float y = rowsTop + (i - first) * (RowH + 8); rows[i].rt.offsetMin = new Vector2(20, -(y + RowH)); rows[i].rt.offsetMax = new Vector2(-20, -y); }
                 var r = rows[i]; string s = r.item.label(); if (r.label.text != s) r.label.text = s;
                 var c = i == sel ? UIF.RowSel : UIF.Row;
                 r.main.targetGraphic.color = c; r.label.color = i == sel ? new Color(0.08f, 0.08f, 0.1f) : UIF.Ink;
@@ -236,6 +248,7 @@ namespace SkywardRuins
         public Button ButtonAt(Vector3 world)
         {
             foreach (var r in rows)
+                if (r.rt.gameObject.activeSelf)
                 foreach (var b in new[] { r.left, r.right, r.main })
                 {
                     if (b == null || !b.gameObject.activeInHierarchy) continue;

@@ -265,3 +265,23 @@ test('環境音の拍: ステージ曲ではテーマごとの鐘・水滴・泡
     assert.equal(run('boss', kind, 0.5).length, 0, kind + ' ボス曲では鳴らさない');
   }
 });
+test('曲の音量のつり合い（耳の代わりの測定 tools/mix.js）: 旋律が前に出て、和音・書いた対旋律が埋もれず、環境音は控えめ', async () => {
+  const { levels } = await import('../tools/mix.js');
+  for (const id of ['title', 'stage1', 'stage2', 'stage3', 'stage4', 'stage5', 'stage6', 'boss', 'lastboss', 'ending']) {
+    const r = levels(id), d = SONG_DEFS[id];
+    for (const [g, v] of Object.entries(r)) if (g !== 'lead' && g !== 'amb') assert.ok(v < r.lead, `${id} の ${g} ${v} が旋律 ${r.lead} より大きい`);
+    assert.ok(r.bass <= r.lead - 3, `${id} ベースが旋律に近すぎる ${r.bass} / ${r.lead}`);
+    assert.ok(r.pad >= r.lead - 16.5, `${id} 和音が埋もれる ${r.pad} / ${r.lead}`);
+    if (d.counter) assert.ok(r.counter >= r.lead - 16.5, `${id} 書いた対旋律が埋もれる ${r.counter} / ${r.lead}`);
+    if (r.amb != null) assert.ok(r.amb <= r.lead - 15 && r.amb >= r.lead - 30, `${id} 環境音の拍 ${r.amb} / ${r.lead}`);
+  }
+});
+test('伴奏の置き場所: 自動で作る分散和音・対旋律は旋律の下に置き、旋律と重ならない（旋律がいちばん上に聞こえる）', async () => {
+  const { overlap } = await import('../tools/mix.js');
+  for (const [id, d] of Object.entries(SONG_DEFS)) {
+    if (d.kind !== 'song') continue;
+    const o = overlap(id);
+    if (o.arp) assert.ok(o.arp.above <= 0.02 && o.arp.near <= 0.05, `${id} 分散和音 上 ${(o.arp.above * 100).toFixed(0)}% 近 ${(o.arp.near * 100).toFixed(0)}%`);
+    if (o.counter && !d.counter) assert.ok(o.counter.above <= 0.02 && o.counter.near <= 0.05, `${id} 自動の対旋律 上 ${(o.counter.above * 100).toFixed(0)}% 近 ${(o.counter.near * 100).toFixed(0)}%`);
+  }
+});

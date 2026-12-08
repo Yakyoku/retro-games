@@ -394,7 +394,7 @@ export function buildBit() {
 const B = {};
 B.drifter = () => {
   const M = materials(), g = new THREE.Group();
-  const b = mesh(geo('dr-b2', () => { const x = latheX(spline2([[-0.52, 0], [-0.44, 0.2], [-0.15, 0.33], [0.25, 0.24], [0.6, 0.07], [0.78, 0]], 36), 24); x.scale(1, 0.85, 0.85); return x; }), M.chitin); g.add(b);
+  const b = mesh(geo('dr-b2', () => { const x = latheX(spline2([[-0.52, 0], [-0.44, 0.2], [-0.15, 0.33], [0.25, 0.24], [0.6, 0.07], [0.78, 0]], 36), 24); x.scale(1, 0.85, 0.85); return x; }), M.chitinTeal); g.add(b);
   b.add(glowLine(new THREE.CatmullRomCurve3([V3(-0.44, 0.175), V3(-0.15, 0.285), V3(0.25, 0.21), V3(0.6, 0.065), V3(0.76, 0.01)]), 0.014, glowMat(0x7dffb0, 1.5), 32));
   const collar = mesh(geo('dr-c', () => new THREE.TorusGeometry(0.33, 0.045, 6, 20)), M.bone); collar.rotation.y = Math.PI / 2; collar.position.x = 0.12; g.add(collar);
   const sp = spikeRing(5, 0.3, 0.42, 0.06, M.bone, 'x'); sp.position.x = 0.38; sp.rotation.z = -Math.PI / 2; g.add(sp);
@@ -439,7 +439,7 @@ B.nodule = () => {
 };
 B.stilter = () => {
   const M = materials(), g = new THREE.Group();
-  const body = mesh(geo('st-b', () => blob(0.5, 2, 0.1, 6.1, 1.3, 0.7, 0.9)), M.gunmetal); body.position.y = 0.15; g.add(body);
+  const body = mesh(geo('st-b', () => blob(0.5, 2, 0.1, 6.1, 1.3, 0.7, 0.9)), M.stilterShell); body.position.y = 0.15; g.add(body);
   const eye = mesh(geo('st-e', () => new THREE.SphereGeometry(0.12, 12, 8)), M.gEye); eye.position.set(-0.45, 0.25, 0); eye.scale.setScalar(1.25); g.add(eye);
   // 背の赤い灯 3 つ（鋼の青い映り込みで自機側の水色に見えていた → 赤を主の色に）
   g.add(mesh(geo('st-l3', () => mergeGeos([0, 1, 2].map((k) => [new THREE.SphereGeometry(0.055, 8, 6), new THREE.Matrix4().makeTranslation(-0.1 + k * 0.2, 0.55 - Math.abs(k - 1) * 0.06, 0.12)]))), M.gRed)); // 自走 87: 3 つを 1 回の描画に
@@ -567,7 +567,7 @@ B.bulwark = () => {
 // シスル: 金属の芯から針。針の付け根だけが琥珀に光る（以前の黄一色の芯は強すぎた）
 B.thistle = () => {
   const M = materials(), g = new THREE.Group();
-  g.add(mesh(geo('th-b', () => new THREE.IcosahedronGeometry(0.3, 1)), M.gunmetal));
+  g.add(mesh(geo('th-b', () => new THREE.IcosahedronGeometry(0.3, 1)), M.amberShell));
   const glowC = mesh(geo('th-g', () => new THREE.SphereGeometry(0.17, 12, 8)), M.gAmber); g.add(glowC);
   g.add(spikeRing(8, 0.34, 0.5, 0.05, M.steel));
   g.add(spikeRing(8, 0.34, 0.5, 0.05, M.steel, 'x'));
@@ -588,7 +588,7 @@ B.skimmer = () => {
 B.cannon = () => {
   const M = materials(), g = new THREE.Group();
   const base = mesh(geo('cn-b', () => new THREE.CylinderGeometry(0.85, 1.0, 0.4, 16)), M.hull); base.position.y = -0.4; g.add(base);
-  const tur = mesh(geo('cn-t', () => new THREE.SphereGeometry(0.62, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2)), M.gunmetal); tur.position.y = -0.25; g.add(tur);
+  const tur = mesh(geo('cn-t', () => new THREE.SphereGeometry(0.62, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2)), M.amberShell); tur.position.y = -0.25; g.add(tur);
   const bar = new THREE.Group(); bar.position.y = 0.05; g.add(bar);
   const bg = geo('cn-bar', () => { const c = new THREE.CylinderGeometry(0.09, 0.12, 1.1, 10); c.rotateZ(Math.PI / 2); c.translate(0.55, 0, 0); return c; });
   const barrels = [0.16, -0.16].map((z) => { const b = mesh(bg, M.steel); b.position.z = z; bar.add(b); return b; });
@@ -610,7 +610,7 @@ B.cannon = () => {
 };
 B.engine = () => {
   const M = materials(), g = new THREE.Group();
-  const nozM = M.gunmetal.clone(); nozM.side = THREE.DoubleSide;
+  const nozM = M.amberShell.clone(); nozM.side = THREE.DoubleSide;
   g.add(mesh(geo('en-n', () => latheX([[0.9, 0.7], [0.2, 1.05], [-0.6, 1.25], [-0.9, 1.3]], 24)), nozM));
   const innerM = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffb347).multiplyScalar(2), toneMapped: false });
   const inner = mesh(geo('en-i', () => { const c = new THREE.CircleGeometry(1.05, 28); c.rotateY(-Math.PI / 2); return c; }), innerM); inner.position.x = -0.2; g.add(inner);
@@ -622,7 +622,7 @@ B.vent = () => {
   const M = materials(), g = new THREE.Group();
   const box = mesh(geo('vn-b', () => new THREE.BoxGeometry(1.5, 0.5, 1.4)), M.hull); box.position.y = -0.3; g.add(box);
   const hg = geo('vn-h', () => new THREE.BoxGeometry(0.7, 0.08, 1.2));
-  const h1 = mesh(hg, M.darkSteel), h2 = mesh(hg, M.darkSteel); h1.position.set(-0.36, 0, 0); h2.position.set(0.36, 0, 0); g.add(h1, h2);
+  const h1 = mesh(hg, M.amberShell), h2 = mesh(hg, M.amberShell); h1.position.set(-0.36, 0, 0); h2.position.set(0.36, 0, 0); g.add(h1, h2);
   const glow = mesh(geo('vn-g', () => new THREE.BoxGeometry(1.1, 0.05, 1.0)), M.gAmber); glow.position.y = -0.05; g.add(glow);
   let o = 0, lastCd = 99, after = 0;
   return { obj: g, anim(e, t, a = 1, dt = 1 / 60) { g.rotation.z = e.flip ? Math.PI : 0; if (e.cd > lastCd) after = 0.35; lastCd = e.cd; after = Math.max(0, after - dt); const want = e.cd < 20 || after > 0 ? 1 : 0; o = damp(o, want, want ? 14 : 5, dt); h1.rotation.z = o * 1.1; h2.rotation.z = -o * 1.1; glow.scale.set(1, 1 + o * 2, 1); } };

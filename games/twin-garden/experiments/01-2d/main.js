@@ -27,7 +27,7 @@ const view = {
 };
 
 const app = new App({ variant: '2d', view, ui });
-window.__app = app;
+window.__app = app; window.__r2d = r2d; // 試験・撮影用
 const touch = new TouchSticks(root, { onPause: () => (app.screen === 'play' ? app.pause() : null) });
 // 設定の「タッチの大きさ」: 操作の輪と、指を置く場所の案内の輪の両方に効かせる
 const applyTouchSize = () => { touch.sizeMul = app.store.data.settings.touchSize; touch.hint.style.setProperty('--ring', Math.round(84 * touch.sizeMul) + 'px'); };

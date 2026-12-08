@@ -32,6 +32,7 @@ static class Program
         Run("respawn no dup reward", TestRespawnNoDup);
         Run("long bot play", TestLongPlay);
         Run("fairness audit", TestFairness);
+        Run("soak (seeds x difficulty x start area)", TestSoak);
         Console.WriteLine($"\nRESULT: {pass} passed, {fail} failed");
         return fail == 0 ? 0 : 1;
     }
@@ -452,6 +453,37 @@ static class Program
         ages.Sort();
         Console.WriteLine($"  hits {hits} (bullet {bullet}, body {body}: {string.Join(", ", bodyKinds.Select(k => k.Key + " " + k.Value))}) bulletAge min {(ages.Count > 0 ? ages[0] : 0):0.00}s median {(ages.Count > 0 ? ages[ages.Count / 2] : 0):0.00}s unfair {unfair}");
         Check(unfair == 0, $"no unavoidable bullets ({unfair})");
+    }
+
+    // 耐久: 乱数の種・難易度・開始エリアを組み合わせて長く遊ばせ、例外・数値の破綻・敵や弾の増えすぎ・1 フレームの重さを確かめる
+    static void TestSoak()
+    {
+        int runs = 0, maxAir = 0, maxBul = 0, maxShot = 0, maxBomb = 0, frames = 0; bool finite = true; long worstTicks = 0; var sw = new System.Diagnostics.Stopwatch();
+        var times = new List<double>();
+        foreach (uint seed in new uint[] { 7, 101, 2024, 65521 })
+        foreach (Difficulty d in new[] { Difficulty.Standard, Difficulty.Easy, Difficulty.Practice })
+        foreach (int start in new[] { 0, 7, 15 })
+        {
+            var s = new Sim(T, Areas, d, new AssistSettings(), start, seed); var r = new Rng(seed ^ 0xA5A5u); runs++;
+            for (int f = 0; f < 7200 && s.State != SimState.GameOver; f++)
+            {
+                var inp = Bot(s, r);
+                sw.Restart(); s.Step(inp); sw.Stop(); frames++;
+                if (sw.ElapsedTicks > worstTicks) worstTicks = sw.ElapsedTicks; if ((f & 15) == 0) times.Add(sw.Elapsed.TotalMilliseconds);
+                maxAir = Math.Max(maxAir, s.Air.Count); maxBul = Math.Max(maxBul, s.Bullets.Count); maxShot = Math.Max(maxShot, s.Shots.Count); maxBomb = Math.Max(maxBomb, s.Bombs.Count);
+                if (!float.IsFinite(s.Player.x) || !float.IsFinite(s.Player.y) || !float.IsFinite(s.Scroll)) finite = false;
+                foreach (var b in s.Bullets) if (!float.IsFinite(b.pos.x) || !float.IsFinite(b.pos.y)) finite = false;
+                foreach (var a in s.Air) if (!float.IsFinite(a.pos.x) || !float.IsFinite(a.pos.y)) finite = false;
+            }
+        }
+        times.Sort(); double p99 = times[(int)(times.Count * 0.99)];
+        Console.WriteLine($"  runs {runs} frames {frames} maxAir {maxAir} maxBullets {maxBul} maxShots {maxShot} maxBombs {maxBomb} step p99 {p99:F3}ms worst {worstTicks * 1000.0 / System.Diagnostics.Stopwatch.Frequency:F2}ms");
+        Check(runs == 36, "soak runs");
+        Check(finite, "soak all positions finite");
+        Check(maxAir <= 48, $"soak air bounded ({maxAir})");
+        Check(maxBul <= 160, $"soak bullets bounded ({maxBul})");
+        Check(maxShot <= 32 && maxBomb <= 8, $"soak shots/bombs bounded ({maxShot}/{maxBomb})");
+        Check(p99 < 1.0, $"soak step p99 under 1ms ({p99:F3})");
     }
 
     static InputFrame NaiveBot(Sim s, Rng r)

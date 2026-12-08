@@ -88,6 +88,13 @@ for (const [vw, vh, tag] of [[1280, 800, '2d']]) {
   const m0 = await cp.evaluate(() => { const g = window.__app.game; const m = g.mush.find((x) => x.alive); g.red.x = g.red.px = m.x - 1.2; g.red.y = g.red.py = m.y; return { x: m.x, y: m.y }; });
   await cp.waitForTimeout(250);
   await cp.screenshot({ timeout: 120000, path: join(out, `${tag}-11-close-scared.png`), clip: clip({ x: m0.x - 0.5, y: m0.y }, 3.5) });
+  // 待ちぼうけ: 2 人とも止めておくと、4 秒で相手を見る → 7 秒でアカネがあくび（撮影が遅いので経過時間は固定して撮る）
+  const pinIdle = (v) => cp.evaluate((v) => Object.defineProperty(window.__r2d, 'idleT', { get: () => v, set() {}, configurable: true }), v);
+  await cp.evaluate(() => { const g = window.__app.game; g.red.x = g.red.px = g.blue.x - 3; g.red.y = g.red.py = g.blue.py = g.blue.y; });
+  await pinIdle(5); await cp.waitForTimeout(100); P = await pos();
+  await cp.screenshot({ timeout: 120000, path: join(out, `${tag}-11-close-idle-look.png`), clip: { ...clip({ x: (P.r.x + P.b.x) / 2, y: P.r.y }, 6), height: 3 * k, y: bb.y + (P.r.y + 0.7 - 1.5) * k } });
+  await pinIdle(7.65); await cp.waitForTimeout(100);
+  await cp.screenshot({ timeout: 120000, path: join(out, `${tag}-11-close-idle-yawn.png`), clip: { ...clip({ x: (P.r.x + P.b.x) / 2, y: P.r.y }, 6), height: 3 * k, y: bb.y + (P.r.y + 0.7 - 1.5) * k } });
     await cctx.close();
   }
   log.push('closeups');
@@ -120,6 +127,10 @@ for (const [vw, vh, tag] of [[1280, 800, '2d']]) {
   const burrCam = (near) => page.evaluate((near) => { const r3 = window.__r3, g = window.__app.game, s = r3.s, c = r3.garden.position; const e = g.enemies.find((q) => q.kind === 'chaser'); e.x = e.px = 12; e.y = e.py = 9; e.h = Math.PI / 2; for (const p of [g.red, g.blue]) { p.x = p.px = e.x + (p === g.red ? 1.8 : -1.8); p.y = p.py = e.y + (near ? 1.5 : 8); } const x = c.x, z = c.z; r3.camera.position.set(x, c.y + 0.04, z + 0.1); r3.camera.lookAt(x, c.y + 0.012, z); }, near);
   await burrCam(false); await page.waitForTimeout(400); await shot(page, 'vr-02d-burr-calm');
   await burrCam(true); await page.waitForTimeout(400); await shot(page, 'vr-02e-burr-mad');
+  // 待ちぼうけ（2 人を止めて経過時間を固定）: 相手のほうを向く → アカネのあくび
+  const idleCam = (v) => page.evaluate((v) => { const r3 = window.__r3, g = window.__app.game, s = r3.s, c = r3.garden.position; g.enemies.forEach((e) => { e.x = e.px = 2; e.y = e.py = 2; }); g.red.x = g.red.px = 10.6; g.blue.x = g.blue.px = 13.4; g.red.y = g.red.py = g.blue.y = g.blue.py = 12; Object.defineProperty(r3, 'idleT', { get: () => v, set() {}, configurable: true }); const z = c.z + 3 * s; r3.camera.position.set(c.x, c.y + 0.05, z + 0.11); r3.camera.lookAt(c.x, c.y + 0.012, z); }, v);
+  await idleCam(5); await page.waitForTimeout(1500); await shot(page, 'vr-02f-idle-look');
+  await idleCam(7.65); await page.waitForTimeout(400); await shot(page, 'vr-02g-idle-yawn');
   await page.evaluate(() => { document.querySelectorAll('.menu,.banner').forEach((e) => { e.style.visibility = ''; }); window.__app.resume(); });
   if (iw) {
     await page.evaluate(() => window.__app.pause()); await page.waitForTimeout(300);

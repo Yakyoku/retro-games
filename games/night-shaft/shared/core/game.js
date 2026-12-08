@@ -137,7 +137,7 @@ export class Game {
     if (this.stage.zones && this.stage.zones.length && this.player.grounded && this.time > 4.5) { // 開始直後は任務の表示を優先
       const pf = floorOf(this.player.y);
       const z = this.stage.zones.find((q) => pf >= q.lo && pf <= q.hi);
-      if (z && z !== this.zoneNow) { this.zoneNow = z; if (!this.zonesSeen.has(z.lo)) { this.zonesSeen.add(z.lo); if (z.kind !== 'plain') this.emit('zone', { name: z.name, hint: z.hint, kind: z.kind, lo: z.lo, hi: z.hi }); } }
+      if (z && z !== this.zoneNow) { this.zoneNow = z; if (!this.zonesSeen.has(z.lo)) { this.zonesSeen.add(z.lo); this.emit('zone', { name: z.name, hint: z.hint, kind: z.kind, lo: z.lo, hi: z.hi }); } }
     }
     const p = this.player;
     if (this.phase === 'clear' || this.phase === 'gameover') { this.phaseT += dt; this.updateEnemiesIdle(dt); return; }
@@ -361,7 +361,9 @@ export class Game {
 
     // チュートリアルのヒント
     if (this.stage.hints) {
-      const h = this.stage.hints.find((hh) => hh.floor === f && p.x >= hh.x0 && p.x < hh.x1);
+      // until: 'doc' はその階の書類を取るまで、after: 'doc' は取った後だけ出す（取る前に「次の階へ」と言わない）
+      const docLeft = this.doors.some((d) => d.kind === 'doc' && d.floor === f && !d.collected);
+      const h = this.stage.hints.find((hh) => hh.floor === f && p.x >= hh.x0 && p.x < hh.x1 && !(hh.until === 'doc' && !docLeft) && !(hh.after === 'doc' && docLeft));
       this.hint = h ? h.text : null;
     }
   }

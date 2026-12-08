@@ -46,6 +46,7 @@
     <h2>観点別の自己採点（各 10 点満点・厳しめ）</h2>
     <table><thead><tr><th>観点</th><th>点数</th><th>理由</th><th>10 点に上げる具体策</th></tr></thead><tbody id="rows"></tbody></table>
     <h2>いま止まっていること</h2>
+    <div class="box" id="loop"></div>
     <div class="box blocked" id="blocked"></div>
     <h2>週末の実機確認（Claude だけでは確かめられないこと）</h2>
     <div class="box"><ul id="weekend"></ul></div>
@@ -69,6 +70,7 @@
       <td data-label="理由">${esc(c.reason)}</td>
       <td data-label="10 点に上げる具体策">${esc(c.plan)}</td></tr>`).join('');
     document.getElementById('blocked').textContent = d.blocked + (d.claudeCapNote ? '\n\n' + d.claudeCapNote : ''); document.getElementById('blocked').style.whiteSpace = 'pre-line';
+    if (d.loop) { const L = document.getElementById('loop'); L.style.whiteSpace = 'pre-line'; L.textContent = '自走の定期実行\n間隔: ' + d.loop.interval + '\n期限: ' + d.loop.expires + '\n再開: ' + d.loop.resumed + '\n公開: ' + d.loop.publish; } else document.getElementById('loop').remove();
     document.getElementById('weekend').innerHTML = d.weekend.map(w => `<li>${esc(w.item)}（${esc(w.who)}）</li>`).join('');
     document.getElementById('method').textContent = d.method;
     document.getElementById('hist').innerHTML = d.history.slice().reverse().map(h => `<tr><td>${esc(h.at.replace('T', ' ').replace('Z', ''))}</td><td>${Object.values(h.scores).reduce((a, b) => a + b, 0)}</td><td>${esc(h.note)}</td></tr>`).join('');

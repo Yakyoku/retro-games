@@ -453,10 +453,11 @@ function omegaCage() {      // 壊れた檻の輪
 
 export const BOSS_MODELS = {
   ignisHull, ignisPlate0: () => ignisPlate(0), ignisPlate1: () => ignisPlate(1), ignisPlateX: () => ignisPlate(2), ignisCore, coreRing: () => coreRing(), ignisTurret,
-  wardenGate, wardenJawT: () => wardenJaw(1), wardenJawB: () => wardenJaw(-1), wardenGear, wardenEye: () => eyeball(0.92, '#cfe8f4', '#58d2ff', false),
+  wardenGate, wardenJawT: () => wardenJaw(1), wardenJawB: () => wardenJaw(-1), wardenGear, wardenEye: () => eyeball(0.92, '#cfe8f4', '#58d2ff', false), wardenEyeR: () => eyeball(0.92, '#f0d8d0', '#ff3a1e', true),   // 怒り: 赤い虹彩・細い瞳孔
+ 
   colossusHead, colossusJaw, colossusCracks0: () => colossusCracks(0), colossusCracks1: () => colossusCracks(1),
   crusherBody, crusherShell, crusherCore, crusherSeg, crusherHead,
-  hydraBrain, hydraLid, hydraLidB, hydraTip, hydraEye: () => eyeball(0.84, '#ffe890', '#ff9a20', true),
+  hydraBrain, hydraLid, hydraLidB, hydraTip, hydraEye: () => eyeball(0.84, '#ffe890', '#ff9a20', true), hydraEyeR: () => eyeball(0.84, '#ffd0a8', '#ff2414', true),
   nucCore, nucOrg,
   omegaWall1: () => omegaWall(1), omegaWall2: () => omegaWall(2), omegaWall3: () => omegaWall(3), omegaGun: () => omegaGun(false), omegaGunX: () => omegaGun(true),
   omegaPetal, omegaReactor, omegaBar, omegaHeart, omegaCage,
@@ -485,6 +486,7 @@ export class Bosses3D {
       if (v.fl > 0) { const k = v.fl * v.fl; dx += k * 0.9; dy += Math.sin(v.fl * 14) * 0.12 * k; }
       if (!e.dead && v.lv > 1) { dx += Math.sin(now * 47) * 0.035; dy += Math.cos(now * 41) * 0.025; if (this.every(4)) this.flashAt(e.x + rr(-1.5, 1.5), e.y + rr(-1.5, 1.5), e.z, 11, 0xff3020, 0.8, 0.35); }
     }
+    const angry = !e.dead && e.type !== 'omega' && e._v3 && e._v3.lv > 1;   // 残り 1/3 からの怒り（目の色を変える）
     x += dx; y += dy;
     const lx = x - cam - HW, ly = y - HH, lz = -z;
     // 部位の位置（補間つき）→ T3
@@ -538,9 +540,9 @@ export class Bosses3D {
         // 目（虹彩が自機を追う）
         if (o > 0.04) {
           const s = Math.min(1, 0.25 + o), ex = x + 0.2;
-          this.M3('wardenEye', lx + 0.2, ly, lz, now * 0.0, clamp((pl.z - z) * 0.12, -0.5, 0.5), clamp(wrap(Math.atan2(pl.y - y, pl.x - ex) - PI), -0.6, 0.6), s, s, s, fl(eye));
-          S.put(SP.glow, lx - 0.4, ly, lz, 3.6 * o, 3.6 * o, 0, 0x58d2ff, 0.6 * o + beat * 0.2);
-          if (o >= 1) S.put(SP.star, lx - 0.7, ly, lz, 2.4, 2.4, now * 0.6, 0xbfeeff, 0.5);
+          this.M3(angry ? 'wardenEyeR' : 'wardenEye', lx + 0.2, ly, lz, now * 0.0, clamp((pl.z - z) * 0.12, -0.5, 0.5), clamp(wrap(Math.atan2(pl.y - y, pl.x - ex) - PI), -0.6, 0.6), s, s, s, fl(eye));
+          S.put(SP.glow, lx - 0.4, ly, lz, 3.6 * o, 3.6 * o, 0, angry ? 0xff2a14 : 0x58d2ff, (angry ? 0.8 : 0.6) * o + beat * 0.2);   // 怒ると目の光が赤く強まる
+          if (o >= 1) S.put(SP.star, lx - 0.7, ly, lz, 2.4, 2.4, now * 0.6, angry ? 0xffb0a0 : 0xbfeeff, 0.5);
         }
         for (let s = -1; s <= 1; s += 2) for (let k = 0; k < 3; k++) S.put(SP.glow, lx + 2.75, ly + s * (2.6 + k * 1.4), lz + 2.2, 0.8, 0.5, 0, 0x58d2ff, 0.25 + o * 0.4);
         // 崩れる石片と砂（震え・開閉のとき）
@@ -554,7 +556,7 @@ export class Bosses3D {
         if (hk < 0.66) this.M3('colossusCracks0', lx, ly, lz, 0, 0, 0, 1, 1, 1);          // 損傷で光るひびが広がる
         if (hk < 0.33) this.M3('colossusCracks1', lx, ly, lz, 0, 0, 0, 1, 1, 1);
         // 目: 光線の溜め（光が強まり、輪が縮む）
-        for (let s = -1; s <= 1; s += 2) { S.put(SP.glow, lx - 0.62, ly + 1.28, lz + s * 3.0, 2.0 + ey * 2.4, 1.0 + ey * 1.6, 0, ey > 0.3 ? 0xff3a4a : 0xff78c8, 0.5 + ey * 0.9); if (ey > 0.1) S.put(SP.star, lx - 0.7, ly + 1.28, lz + s * 3.05, ey * 3.4, ey * 3.4, now * 2, 0xffc0d0, ey); }
+        for (let s = -1; s <= 1; s += 2) { S.put(SP.glow, lx - 0.62, ly + 1.28, lz + s * 3.0, 2.0 + ey * 2.4, 1.0 + ey * 1.6, 0, ey > 0.3 || angry ? 0xff3a4a : 0xff78c8, 0.5 + ey * 0.9 + (angry ? 0.35 : 0)); if (ey > 0.1) S.put(SP.star, lx - 0.7, ly + 1.28, lz + s * 3.05, ey * 3.4, ey * 3.4, now * 2, 0xffc0d0, ey); }
         if (ey > 0.05) { S.put(SP.glow, lx - 1.7, ly + 1.25, lz, 1 + ey * 2, 1 + ey * 2, 0, 0xff3a5a, ey); S.put(SP.ring2, lx - 1.7, ly + 1.25, lz, 3 - ey * 2, 3 - ey * 2, now * 5, 0xff90a8, ey); }
         // 口の奥の光
         if (m > 0.05) { const t = P(mo), mf = fl(mo); S.put(SP.glow, t[0], t[1], t[2], 3.4 + m * 1.6, 1.6 + m * 2.4, 0, mf > 0.3 ? 0xffffff : 0xff4ab0, 0.5 + m * 0.7); S.put(SP.halo, t[0] - 0.3, t[1], t[2], 2.2 * m, 3.0 * m, 0, 0xffa0e0, m * 0.6); S.put(SP.star, t[0] + 0.5, t[1], t[2] + 1.5, 2 * m, 2 * m, now, 0xffd0f0, m * 0.5); }
@@ -616,7 +618,7 @@ export class Bosses3D {
         if (e.pulse > 0.05) S.put(SP.ring2, lx + 0.5, ly, lz, 13 - e.pulse * 4, 13 - e.pulse * 4, now * 2, 0xff7a9a, e.pulse * 0.35);
         // 目: まぶたが開き、瞳孔が自機を追う
         const op = e.eye, eye = e.parts[3], ex = lx - 1.4 * sc, th = op * 1.2;
-        if (op > 0.04) { this.M3('hydraEye', ex, ly, lz, 0, clamp((pl.z - z) * 0.12, -0.5, 0.5), clamp(wrap(Math.atan2(pl.y - y, pl.x - (x - 1.4)) - PI), -0.6, 0.6), 1, 1, 1, fl(eye)); S.put(SP.glow, ex - 0.6, ly, lz, 2.6 * op, 2.6 * op, 0, 0xffb040, 0.5 * op); }
+        if (op > 0.04) { this.M3(angry ? 'hydraEyeR' : 'hydraEye', ex, ly, lz, 0, clamp((pl.z - z) * 0.12, -0.5, 0.5), clamp(wrap(Math.atan2(pl.y - y, pl.x - (x - 1.4)) - PI), -0.6, 0.6), 1, 1, 1, fl(eye)); S.put(SP.glow, ex - 0.6, ly, lz, 2.6 * op, 2.6 * op, 0, angry ? 0xff3020 : 0xffb040, (angry ? 0.75 : 0.5) * op); }
         this.M3('hydraLid', ex, ly, lz, 0, 0, -th, sc, sc, sc, 0, tint);
         this.M3('hydraLidB', ex, ly, lz, 0, 0, th, sc, sc, sc, 0, tint);
         break;

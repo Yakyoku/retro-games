@@ -178,13 +178,19 @@ function warden(R, e, x, y, v, o) {
       c.strokeStyle = 'rgba(4,30,60,0.55)'; c.lineWidth = 0.022; for (let k = 0; k < 36; k++) { const a = k / 36 * TAU; c.beginPath(); c.moveTo(Math.cos(a) * 0.2, Math.sin(a) * 0.2); c.lineTo(Math.cos(a + 0.05) * 0.53, Math.sin(a + 0.05) * 0.53); c.stroke(); }
       c.strokeStyle = 'rgba(200,245,255,0.6)'; c.lineWidth = 0.03; c.beginPath(); c.arc(0, 0, 0.3, 0, TAU); c.stroke();
     });
+    // 怒り（残り 1/3）: 虹彩が赤く燃え、目を細めてにらむ
+    const irisR = o.angry && R.sp.get('wd_iris_r', 1.3, 1.3, (c) => {
+      ball(c, 0, 0, 0.56, '#e8321e', { hi: '#ffb070', lo: '#5a0606', lw: 0.035, line: '#200202', spec: 0 });
+      c.strokeStyle = 'rgba(60,0,0,0.6)'; c.lineWidth = 0.022; for (let k = 0; k < 36; k++) { const a = k / 36 * TAU; c.beginPath(); c.moveTo(Math.cos(a) * 0.2, Math.sin(a) * 0.2); c.lineTo(Math.cos(a + 0.05) * 0.53, Math.sin(a + 0.05) * 0.53); c.stroke(); }
+      c.strokeStyle = 'rgba(255,220,120,0.75)'; c.lineWidth = 0.035; c.beginPath(); c.arc(0, 0, 0.3, 0, TAU); c.stroke();
+    });
     const an = Math.atan2(p.y - ey, p.x - ex), look = 0.3 * op, ix = Math.cos(an) * look, iy = Math.sin(an) * look;
     ctx.save(); ctx.translate(ex, ey);
-    ctx.save(); ctx.beginPath(); ctx.ellipse(0.1, 0, 1.36, 0.35 + op * 1.0, 0, 0, TAU); ctx.clip();       // まぶた（くぼみ）の内側だけ
+    ctx.save(); ctx.beginPath(); ctx.ellipse(0.1, 0, 1.36, (0.35 + op * 1.0) * (o.angry ? 0.62 : 1), o.angry ? -0.12 : 0, 0, TAU); ctx.clip();       // まぶた（くぼみ）の内側だけ
     const s2 = 1 + ef * 0.06; ctx.scale(s2, s2);
     putF(ctx, R.sp, es, ef);
-    ctx.save(); ctx.translate(ix, iy); put(ctx, iris);
-    const pr = 0.2 + 0.05 * Math.sin(now * 3) - ef * 0.08; ctx.fillStyle = '#02060c'; ctx.beginPath(); ctx.arc(0, 0, pr, 0, TAU); ctx.fill();
+    ctx.save(); ctx.translate(ix, iy); put(ctx, irisR || iris);
+    const pr = 0.2 + 0.05 * Math.sin(now * 3) - ef * 0.08; ctx.fillStyle = '#02060c'; ctx.beginPath(); if (o.angry) ctx.ellipse(0, 0, pr * 0.45, pr * 1.5, 0, 0, TAU); else ctx.arc(0, 0, pr, 0, TAU); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.beginPath(); ctx.arc(-0.18, 0.2, 0.09, 0, TAU); ctx.fill();
     ctx.restore();
     ctx.restore();
@@ -260,7 +266,11 @@ function colossus(R, e, x, y, v, o) {
   // 目: 光線の溜め（光が集まり、筋が伸びる）
   const ex = -0.75, eyy = 1.5;
   const ea = (0.55 + 0.1 * Math.sin(now * 3) + ey0 * 0.45 + (e.st === 'eyes' && e.stT >= 40 ? 0.3 * Math.sin(now * 50) : 0)) * pw;
-  glowE(ctx, ex, eyy, 0.9 + ey0 * 0.5, 0.36 + ey0 * 0.2, ey0 > 0 ? '#ff3a5a' : '#ff5ac8', ea); glow(ctx, ex - 0.4, eyy - 0.1, 0.18 + ey0 * 0.3, '#ffffff', ea);
+  glowE(ctx, ex, eyy, 0.9 + ey0 * 0.5, 0.36 + ey0 * 0.2, ey0 > 0 || o.angry ? '#ff3a5a' : '#ff5ac8', o.angry ? Math.min(1.4, ea + 0.35 * pw) : ea);
+  if (o.angry) {   // 怒り: 眉間に深い影を落とし（つり上がった眉）、目の光が赤く強まる
+    ctx.fillStyle = 'rgba(14,8,20,0.85)'; ctx.beginPath(); ctx.moveTo(ex - 1.5, eyy + 0.9); ctx.lineTo(ex + 1.3, eyy + 0.35); ctx.lineTo(ex + 1.3, eyy + 0.75); ctx.lineTo(ex - 1.5, eyy + 1.35); ctx.closePath(); ctx.fill();
+    glow(ctx, ex, eyy, 1.6, '#ff2030', (0.25 + 0.12 * Math.sin(now * 7)) * pw);
+  } glow(ctx, ex - 0.4, eyy - 0.1, 0.18 + ey0 * 0.3, '#ffffff', ea);
   if (ey0 > 0) { streak(ctx, ex - 9.6, eyy - 0.25, 9, 0.06, '#ff3050', ey0 * 0.4, 'bar'); glowE(ctx, ex - 0.6, eyy - 0.25, 2.2 * ey0, 0.07, '#ffffff', ey0 * 0.8); glowE(ctx, ex - 0.6, eyy - 0.25, 0.07, 1.2 * ey0, '#ffffff', ey0 * 0.6); if (R.chance(70)) { const an = R01() * TAU; R.fx.ember(x + ex - 0.5 + Math.cos(an) * 1.3, y + eyy + Math.sin(an) * 1.3, -Math.cos(an) * 5, -Math.sin(an) * 5, 0.07, 0.25, 1, 0); } }
   if (o.lv > 1) glow(ctx, 2.0, 1.0, 3.5, '#ff5ac8', 0.1 + 0.05 * Math.sin(now * 4));
   ctx.restore();
@@ -425,18 +435,22 @@ function hydra(R, e, x, y, v, o) {
       vein(c, 0.85, 0.2, 2.9, 0.6, 211, 'rgba(210,40,60,0.6)', 0.022); vein(c, 0.6, -0.65, 2.3, 0.6, 212, 'rgba(210,40,60,0.6)', 0.022); vein(c, -0.5, 0.75, -0.9, 0.5, 213, 'rgba(210,40,60,0.6)', 0.022);
     });
     const ir = R.sp.get('hy_iris', 1.3, 1.3, (c) => { ball(c, 0, 0, 0.55, '#ffc82a', { hi: '#fff6a0', lo: '#9a4a00', lw: 0.035, line: '#3a1a00', spec: 0 }); c.strokeStyle = 'rgba(120,50,0,0.5)'; c.lineWidth = 0.02; for (let k = 0; k < 30; k++) { const an = k / 30 * TAU; c.beginPath(); c.moveTo(Math.cos(an) * 0.16, Math.sin(an) * 0.16); c.lineTo(Math.cos(an) * 0.52, Math.sin(an) * 0.52); c.stroke(); } });
+    // 怒り（残り 1/3）: 虹彩が血の色に変わり、瞳孔は糸のように細く、まぶたを細めてにらむ
+    const irR = o.angry && R.sp.get('hy_iris_r', 1.3, 1.3, (c) => { ball(c, 0, 0, 0.55, '#ff3a2a', { hi: '#ffc070', lo: '#6a0008', lw: 0.035, line: '#2a0004', spec: 0 }); c.strokeStyle = 'rgba(80,0,0,0.55)'; c.lineWidth = 0.02; for (let k = 0; k < 30; k++) { const an = k / 30 * TAU; c.beginPath(); c.moveTo(Math.cos(an) * 0.18, Math.sin(an) * 0.18); c.lineTo(Math.cos(an) * 0.52, Math.sin(an) * 0.52); c.stroke(); } });
+    const sq = o.angry ? 0.6 : 1;
     const an = Math.atan2(p.y - y, p.x - (x - 1.4)), ix = Math.cos(an) * 0.26, iy = Math.sin(an) * 0.26;
-    ctx.save(); ctx.translate(-1.4, 0); ctx.beginPath(); ctx.ellipse(0, 0, 0.96, 0.06 + eo * 0.86, 0, 0, TAU); ctx.clip();
+    ctx.save(); ctx.translate(-1.4, 0); ctx.beginPath(); ctx.ellipse(0, 0, 0.96, (0.06 + eo * 0.86) * sq, 0, 0, TAU); ctx.clip();
     putF(ctx, R.sp, eb, ef);
-    ctx.translate(ix, iy); put(ctx, ir);
-    ctx.fillStyle = '#120206'; ctx.beginPath(); ctx.ellipse(0, 0, 0.1 + ef * 0.1, 0.42 - ef * 0.1, 0, 0, TAU); ctx.fill();
+    ctx.translate(ix, iy); put(ctx, irR || ir);
+    ctx.fillStyle = '#120206'; ctx.beginPath(); ctx.ellipse(0, 0, (0.1 + ef * 0.1) * (o.angry ? 0.45 : 1), 0.42 - ef * 0.1, 0, 0, TAU); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.beginPath(); ctx.arc(-0.2, 0.22, 0.08, 0, TAU); ctx.fill();
     ctx.restore();
-    glow(ctx, -1.4 + ix, iy, 1.2, '#ffd24a', 0.3 * eo * pw);
+    glow(ctx, -1.4 + ix, iy, 1.2, o.angry ? '#ff3020' : '#ffd24a', (o.angry ? 0.5 : 0.3) * eo * pw);
   }
   // まぶたの縁
-  ctx.strokeStyle = '#6a1430'; ctx.lineWidth = 0.1; ctx.beginPath(); ctx.ellipse(-1.4, 0, 0.98, 0.07 + eo * 0.87, 0, 0, TAU); ctx.stroke();
-  ctx.strokeStyle = 'rgba(255,170,190,0.6)'; ctx.lineWidth = 0.03; ctx.beginPath(); ctx.ellipse(-1.4, 0.03, 0.98, 0.07 + eo * 0.87, 0, Math.PI * 0.1, Math.PI * 0.9); ctx.stroke();
+  const sqE = o.angry ? 0.6 : 1;
+  ctx.strokeStyle = '#6a1430'; ctx.lineWidth = 0.1; ctx.beginPath(); ctx.ellipse(-1.4, 0, 0.98, (0.07 + eo * 0.87) * sqE, 0, 0, TAU); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,170,190,0.6)'; ctx.lineWidth = 0.03; ctx.beginPath(); ctx.ellipse(-1.4, 0.03, 0.98, (0.07 + eo * 0.87) * sqE, 0, Math.PI * 0.1, Math.PI * 0.9); ctx.stroke();
   ctx.restore();
   if (R.chance(4)) R.fx.debris(x + R01() * 3 - 1, y - 3.4, 0, -0.6, 0.07, 0.8, 'flesh');
 }
@@ -648,7 +662,7 @@ export function drawBoss(R, e, x, y) {
   // 表情: 体力が 2/3・1/3 を切った瞬間にひるむ（のけぞり＋衝撃の輪）。残り 1/3 からは怒り（小刻みな震えと赤い脈動）
   if (!e.dead && e.st !== 'enter' && o.lv > (v.lvSeen || 0)) { v.lvSeen = o.lv; v.flinch = 1; R.fx.ring(x, y, 1.5, 9, 0.5, o.lv > 1 ? 0 : 4, 0.7); R.fx.shake(0.35); R.fx.flash(0.12, o.lv > 1 ? '#ff6a50' : '#ffffff'); }
   v.flinch = Math.max(0, (v.flinch || 0) - R.dt * 2.2);
-  const angry = !e.dead && (v.lvSeen || 0) > 1;
+  const angry = !e.dead && (v.lvSeen || 0) > 1; o.angry = angry;
   if (angry) { const pu = 0.5 + 0.5 * Math.sin(now * 7), gr = ctx.createRadialGradient(x, y, 0.5, x, y, 9); gr.addColorStop(0, `rgba(255,50,30,${0.3 + 0.2 * pu})`); gr.addColorStop(1, 'rgba(255,60,40,0)'); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = gr; ctx.fillRect(x - 9, y - 9, 18, 18); ctx.restore(); }
   ctx.save();
   if (v.flinch > 0) { const k = v.flinch * v.flinch; ctx.translate(k * 0.9, Math.sin(v.flinch * 14) * 0.12 * k); }

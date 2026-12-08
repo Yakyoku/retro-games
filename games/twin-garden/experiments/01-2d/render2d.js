@@ -199,11 +199,13 @@ export class Renderer2D {
     const still = (o) => Math.hypot(o.x - o.px, o.y - o.py) < 1e-4;
     this.idleT = (g.phase === 'play' || g.phase === 'bonus') && still(g.red) && still(g.blue) ? (this.idleT || 0) + dt : 0;
     const idleFace = (k) => { if (face !== 'normal' || this.idleT < 4) return null; const c = (this.idleT - 7) % 6; return this.idleT >= 7 && ((k === 0 && c < 1.3) || (k === 1 && c >= 3 && c < 4.3)) ? 'yawn' : 'look'; };
-    this._idle = idleFace(0); this._partner = { x: blue.x - red.x, y: blue.y - red.y };
-    this._lift = lift(0); this.drawRed(ctx, red, g.red, t, power, blink && face !== 'hurt', face);
-    this._idle = idleFace(1); this._partner = { x: red.x - blue.x, y: red.y - blue.y };
-    this._lift = lift(1); this.drawBlue(ctx, blue, g.blue, t, power, blink && face !== 'hurt', face);
-    this._lift = 0; this._idle = null;
+    // こわがり: 動いている敵が 2.4 単位以内に来ると、その自機だけ目を見開いて敵のほうを見る・「お」の口・汗（危ないことを顔でも知らせる。見た目だけ）
+    const threat = (o) => { if (face !== 'normal' || g.invulnT > 0 || g.freezeT > 0 || !(g.phase === 'play' || g.phase === 'bonus')) return null; let best = null; for (const e of g.enemies || []) { if (!e.alive) continue; const d = Math.hypot(e.x - o.x, e.y - o.y); if (d < 2.4 && (!best || d < best.d)) best = { d, x: (e.x - o.x) / (d || 1), y: (e.y - o.y) / (d || 1) }; } return best; };
+    this._threat = threat(g.red); this._idle = this._threat ? null : idleFace(0); this._partner = { x: blue.x - red.x, y: blue.y - red.y };
+    this._lift = lift(0); this.drawRed(ctx, red, g.red, t, power, blink && face !== 'hurt', this._threat ? 'scared' : face);
+    this._threat = threat(g.blue); this._idle = this._threat ? null : idleFace(1); this._partner = { x: red.x - blue.x, y: red.y - blue.y };
+    this._lift = lift(1); this.drawBlue(ctx, blue, g.blue, t, power, blink && face !== 'hurt', this._threat ? 'scared' : face);
+    this._lift = 0; this._idle = null; this._threat = null;
     if (g.phase === 'play' || g.phase === 'bonus') this.drawClosePreview(ctx, g, red, blue, t); // 自機の上に重ねて見えるように
     if (g.def.lesson && g.def.index === 0 && g.phase === 'play') this.drawLessonGuide(ctx, g, red, blue, t);
     // テーマの生き物（飾り。判定には関わらない）: 月夜は蛍、春は蝶
@@ -414,7 +416,7 @@ export class Renderer2D {
     const cur = this.lean[shape] || 0, k = 1 - Math.exp(-(this.lastDt || 0.016) * 9);
     const lean = (this.lean[shape] = cur + (target - cur) * k);
     // ミス: くるくる回って目を回す（見た目だけ）
-    const spin = face === 'hurt' ? Math.sin(this.t * 14) * 0.55 : 0;
+    const spin = face === 'hurt' ? Math.sin(this.t * 14) * 0.55 : face === 'scared' ? Math.sin(this.t * 38) * 0.05 : 0; // こわがりは小刻みに震える
     ctx.rotate(sway + lean + spin);
     const sq = moving ? 0.06 : 0;
     ctx.scale(1 + sq, 1 - sq);
@@ -446,6 +448,17 @@ export class Renderer2D {
       ctx.fillStyle = '#5a1020'; ctx.beginPath(); ctx.ellipse(0, 0.07, 0.05 + 0.02 * k, 0.03 + 0.07 * k, 0, 0, TAU); ctx.fill();
       ctx.fillStyle = '#ff8a9a'; ctx.beginPath(); ctx.ellipse(0, 0.07 + 0.045 * k, 0.03 * k, 0.02 * k, 0, 0, TAU); ctx.fill();
       if (k > 0.6) { ctx.fillStyle = 'rgba(160,210,255,0.85)'; ctx.beginPath(); ctx.arc(0.27, -0.12, 0.035 * k, 0, TAU); ctx.fill(); } // 涙のしずく
+    } else if (face === 'scared') {
+      // こわがり: 大きな白目に小さな黒目（敵のほう）、丸く開いた口、こめかみの汗
+      const th = this._threat, qx = th.x * 0.03, qy = th.y * 0.03;
+      ctx.fillStyle = '#fff';
+      for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sd * 0.135, -0.09, 0.09, 0.115, 0, 0, TAU); ctx.fill(); ctx.stroke(); }
+      ctx.fillStyle = '#1a1420';
+      for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 0.135 + qx, -0.085 + qy, 0.03, 0, TAU); ctx.fill(); }
+      ctx.fillStyle = '#5a1020'; ctx.beginPath(); ctx.ellipse(0, 0.075, 0.04, 0.05, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = 'rgba(160,215,255,0.95)'; ctx.strokeStyle = 'rgba(40,90,150,0.7)'; ctx.lineWidth = 0.015;
+      const sx = shape === 'round' ? 0.3 : 0.29, sy = -0.2 + ((t * 1.6) % 1) * 0.06;
+      ctx.beginPath(); ctx.moveTo(sx, sy - 0.07); ctx.quadraticCurveTo(sx + 0.05, sy, sx, sy + 0.035); ctx.quadraticCurveTo(sx - 0.05, sy, sx, sy - 0.07); ctx.fill(); ctx.stroke();
     } else if (face === 'happy') {
       for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 0.13 + ex, -0.06 + ey, 0.055, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); }
       ctx.fillStyle = '#5a1020'; ctx.beginPath(); ctx.arc(ex, 0.03 + ey, 0.075, 0, Math.PI); ctx.closePath(); ctx.fill();

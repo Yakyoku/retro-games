@@ -265,9 +265,10 @@ namespace SkywardRuins
         public void Hover(Button b) { for (int i = 0; i < rows.Count; i++) if (rows[i].main == b || rows[i].left == b || rows[i].right == b) { if (sel != i) { sel = i; Move(); } } }
 
         /// <summary>メニューを画面のどこに置くか（タイトルでは下寄せ）。</summary>
-        public void SetAnchorY(float y) { topFrac = -1; panel.anchorMin = panel.anchorMax = new Vector2(0.5f, y); panel.pivot = new Vector2(0.5f, y); }
+        public void SetAnchorY(float y) { topFrac = -1; panel.anchorMin = panel.anchorMax = new Vector2(0.5f, y); panel.pivot = new Vector2(0.5f, y); panel.anchoredPosition = Vector2.zero; }
         /// <summary>メニューの上端を画面の高さ top（0〜1）に吊るし、下端が bottom より下に出ないよう行数を絞る（入らない行は ▲▼ で送る）。
-        /// タイトルでは作品名と制作注記の下に置き、それらを隠さないために使う。</summary>
-        public void SetTopAnchor(float top, float bottom) { topFrac = top; bottomFrac = bottom; panel.anchorMin = panel.anchorMax = new Vector2(0.5f, top); panel.pivot = new Vector2(0.5f, 1f); if (page != null) Build(); }
+        /// タイトルでは作品名と制作注記の下に置き、それらを隠さないために使う。
+        /// x は中央からの横のずれ（横長のタイトルでは右の段に寄せる）。</summary>
+        public void SetTopAnchor(float top, float bottom, float x = 0) { topFrac = top; bottomFrac = bottom; panel.anchorMin = panel.anchorMax = new Vector2(0.5f, top); panel.pivot = new Vector2(0.5f, 1f); panel.anchoredPosition = new Vector2(x, 0); if (page != null) Build(); }
     }
 }

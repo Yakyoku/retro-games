@@ -89,5 +89,6 @@ games/twin-garden/
 - 2026-12-08 改善 45 回目（わかりやすさ 9 のまま、手法の切り替え）: tools/ui-audit.mjs（Playwright で 375×667・667×375・1024×768・1280×800・1920×1080、メニュー 7・遊び・一時停止。文字 12px・読みがな 8px 未満、画面の外、横／縦の切れ、重なり、6 字以下の折り返し、残機の玉の折り返し）。732 件 → 0 件: style.css の文字に max(…, 12px)、rt は max(.5em, 9px)、.hud-k・.hud-row を nowrap、.ebar を max(.95em, 16px)、520px 以下でエネルギーの数字を左寄せ。最初は縦の切れと折り返しを見落としていた（撮影で気づいて点検に追加）
 - 2026-12-08 改善 46 回目（操作 9 のまま）: キーから自機が動くまでを Playwright で測ると 2D・3D とも 1 フレーム。反対のキーの同時押しは打ち消して 0 だったのを keyAxis（input.js、押した順の Set で後から押したほう）に。試験 1 件（53 件）
 - 2026-12-08 改善 47 回目（2D 9 のまま、手法の切り替え）: tools/color-audit.mjs（1・5・9 面の画素から中心の中央値と縁の輪〔明るいほう 3 割の中央値〕を取り、Machado 2009 の P/D/T 行列で線形 RGB を変換して CIELAB ΔE）。2 型でアカネと春の芝 ΔE 0.3 など。drawPlayerBase に明るい縁（rgba(255,250,232,.95)・幅 0.13）、drawPeg に濃い縁（r 0.35）。縁と背景の ΔE は全部 16 以上。キノコの子と背景は 1・2 型で 12〜19（顔と影で見分けられるので今回は据え置き）。3D は未点検
+- 2026-12-08 改善 48 回目（3D 9 のまま、手法の切り替え）: tools/color-audit-3d.mjs と共通の tools/color-math.mjs。最初は撮影とカメラの位置計算の時刻がずれ（撮影中もカメラが動く・描画先は HUD の下にずれている）値が無意味だったので、ページ内で renderer.render → gl.readPixels → project を 1 回で行う形にした。MAT.burr を 0x4a2216（emissive 0x6a1a00）、burrSpike を 0x3e2618、自機に shell()（BackSide の MeshBasic 0xfff6e0、赤 1.16・青 1.14 倍）、杭に G.pegRim（RingGeometry 0.27〜0.46、0x2e1f12）。月夜のイガ火とキノコの子は 10〜13 でまだ近め（形と目で区別）
 ## 未解決・未確認
 - Quest 3 実機・iPad 実機・50 インチ実物・人の耳での試聴（docs/TEST_REPORT.md）

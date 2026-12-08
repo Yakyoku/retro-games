@@ -495,3 +495,14 @@ test('全 12 面を自動ボットでクリアできる（面の作り替えで�
     assert.ok(r.sec != null && r.sec < 400, `${i + 1} 面: ${JSON.stringify(r)}`);
   }
 });
+
+test('反対向きのキーを同時に押すと、あとから押したほうへ進む（止まらない）', async () => {
+  const { keyAxis } = await import('../shared/ui/input.js');
+  assert.equal(keyAxis(new Set(['KeyD']), 'KeyA', 'KeyD'), 1);
+  assert.equal(keyAxis(new Set(['KeyD', 'KeyA']), 'KeyA', 'KeyD'), -1, '右を押したまま左 → 左');
+  assert.equal(keyAxis(new Set(['KeyA', 'KeyD']), 'KeyA', 'KeyD'), 1, '左を押したまま右 → 右');
+  const d = new Set(['KeyD', 'KeyA']); d.add('KeyD'); // 押しっぱなしの繰り返しでは順番が変わらない
+  assert.equal(keyAxis(d, 'KeyA', 'KeyD'), -1);
+  d.delete('KeyA'); assert.equal(keyAxis(d, 'KeyA', 'KeyD'), 1, '左を離すと右へ戻る');
+  assert.equal(keyAxis(new Set(), 'KeyA', 'KeyD'), 0);
+});

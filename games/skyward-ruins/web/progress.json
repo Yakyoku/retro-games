@@ -1,6 +1,6 @@
 {
   "game": "Skyward Ruins",
-  "updated": "2026-12-04T21:50:00Z",
+  "updated": "2026-12-08T13:50:00Z",
   "method": "Unity の WebGL 版は未ビルド（Unity ライセンス未設定）のため、ゲームそのものはまだ操作できない。現時点の採点は、共通のゲーム論理（C#）をボットに 30 分遊ばせ、その場面を実際のドット絵・3D モデルで Playwright の Chromium に合成して撮った画面と、テスト結果・公開ページの表示確認にもとづく。Unity での表示・操作が確かめられない観点は低めに付けている。",
   "criteria": [
     {
@@ -70,10 +70,11 @@
     {
       "id": "release",
       "name": "公開（遊べる状態で届いているか）",
-      "score": 1,
-      "reason": "公開 URL は制作状況ページのみで、ゲームはまだ遊べない。Unity のライセンス（利用者の Unity ID）が未設定のためビルドできない。",
-      "plan": "①利用者が GitHub Secrets に UNITY_EMAIL / UNITY_PASSWORD を登録し、ci/unity-webgl.yml の配置を許可する ②ビルド成功後、17 時台の公開枠で同じサイトへ公開 ③公開版で注記・両モード・再読込を確認",
-      "claudeCap": 1
+      "score": 2,
+      "reason": "公開 URL は制作状況ページのみで、ゲームはまだ遊べない。ただし Unity の自動ビルド（GitHub Actions・GameCI）を配置して実際に走らせ、Secrets の登録・Unity の起動までは確認済み。止まっているのはライセンス認証だけ（ULF はマシン不一致、メール＋パスワードは Invalid Credential）。制作状況ページにもこの状況を正確に表示した。",
+      "plan": "①藤田さんが Unity ID のパスワードを確かめて UNITY_PASSWORD を登録し直す（2 段階認証は外す）②CI を再実行し、EditMode テストと WebGL ビルドの成功を確認 ③17 時台の公開枠（キャットウォー3D がまとめて公開）で同じサイトへ ④公開版で注記・両モード・再読込を確認",
+      "claudeCap": 2,
+      "updated": "2026-12-08T13:50:00Z"
     }
   ],
   "weekend": [
@@ -338,6 +339,21 @@
         "ui": 4,
         "stability": 4,
         "release": 1
+      }
+    },
+    {
+      "at": "2026-12-08T13:50:00Z",
+      "what": "公開 1→2：自動ビルドの配置と実行結果（Unity 起動まで確認・認証で停止）を根拠に。制作状況ページの検証欄を CI の実状とテスト 247 項目に更新",
+      "scores": {
+        "character": 9,
+        "mechanics": 9,
+        "stages": 9,
+        "play2d": 3,
+        "play3d": 2,
+        "sound": 8,
+        "ui": 4,
+        "stability": 4,
+        "release": 2
       }
     }
   ],

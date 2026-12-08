@@ -49,7 +49,8 @@ export class Buddy3D {
     const warn = !dead && game.enemies.some((e) => e.alive && e.state === 'windup' && Math.round(e.y / 3) + 1 === pf);
     // 頭の斜め前上（案内の向きの側）に、ばねで遅れて付いてくる
     const side = gx || face;
-    const tx = head.x + side * 0.55, ty = dead ? head.y - 1.0 : head.y + 0.18 + Math.sin(t * 2.6) * 0.03, tz = head.z - 0.45;
+    // 顔に近すぎると視界をふさぐので、斜め前 1m あまり・目より少し上に浮かべる
+    const tx = head.x + side * 0.95, ty = dead ? head.y - 1.0 : head.y + 0.3 + Math.sin(t * 2.6) * 0.03, tz = head.z - 0.6;
     const k = dead ? 3 : 7;
     this.vel.x += ((tx - this.pos.x) * k * k - this.vel.x * 2 * k) * dt;
     this.vel.y += ((ty - this.pos.y) * k * k - this.vel.y * 2 * k) * dt;

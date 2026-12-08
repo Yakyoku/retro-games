@@ -138,6 +138,8 @@ const PROPS = {
   security: [['locker', 1.3, 3], ['monitors', 1.6, 2], ['equip', 0.8, 2], ['crates', 1.0, 2], ['fence', 1.2, 2], ['cam', 0.4, 1], ['beacon', 0.3, 1], ['sign', 0.5, 1], ['window', 1.3, 0]],
   training: [['target', 0.7, 4], ['mat', 1.4, 1], ['bench', 1.4, 1], ['locker', 1.0, 1], ['board', 1.2, 1]],
 };
+// 壁の上の方まで届く小物（看板と重ねない）
+const TALL = new Set(['window', 'art', 'board', 'blinds', 'clock', 'shelf', 'screen', 'rack', 'glass', 'monitors', 'locker', 'sign', 'cam', 'beacon', 'tank', 'equip', 'fence', 'target']);
 function props(c, game, f, L, th, r, dyn) {
   const list = PROPS[game.stage.theme] || PROPS.office;
   const busy = busyRanges(game, f);
@@ -146,11 +148,15 @@ function props(c, game, f, L, th, r, dyn) {
     : list.flatMap(([k, w, n]) => Array(n).fill([k, w]));
   const yb = L + FLOOR_BAND * 0.6; // 床の帯の奥に置く
   let x = 0.5 + r() * 0.6;
+  // 区画の看板の場所を先に決める（照明・かご・ドアを避ける）。そこには背の高い小物を置かない
+  let at = null;
+  if (area) { const lx = game.byFloor[f].lights.map((l) => l.x); for (let px = 2.0; px < W - 2.2; px += 0.25) if (!(busy.some(([a, b]) => px - 0.1 < b && px + 1.85 > a) || lx.some((q) => q > px - 0.7 && q < px + 2.45))) { at = px; break; } }
   let guard = 0;
   while (x < W - 0.5 && guard++ < 60) {
     const [kind, w] = bag[Math.floor(r() * bag.length)];
     if (x + w > W - 0.3) break;
     if (busy.some(([a, b]) => x < b && x + w > a)) { x += 0.4; continue; }
+    if (at != null && TALL.has(kind) && x < at + 1.95 && x + w > at - 0.15) { x += 0.4; continue; }
     drawProp(c, kind, x, w, yb, L, th, r, dyn, game.stage.theme);
     x += w + 0.25 + r() * 0.9;
   }
@@ -160,12 +166,8 @@ function props(c, game, f, L, th, r, dyn) {
   c.fillStyle = 'rgba(255,255,255,0.07)'; c.font = `900 ${Math.round(1.05 * s)}px "Inter","Helvetica Neue",Arial,sans-serif`; c.textBaseline = 'middle';
   c.fillText(String(f).padStart(2, '0'), (0.95 - CX0) * s, (L + FLOOR_H - (L + 2.0)) * s);
   c.restore();
-  if (area) { // 照明・かご・ドアに重ならない最初の場所（無ければ出さない）
-    const lx = game.byFloor[f].lights.map((l) => l.x);
-    for (let px = 2.0; px < W - 2.2; px += 0.25) {
-      if (busy.some(([a, b]) => px - 0.1 < b && px + 1.85 > a) || lx.some((q) => q > px - 0.7 && q < px + 2.45)) continue;
-      areaPlate(c, area, BAND_RANGE[bandOf(f)], px, L + 2.2, s); break;
-    }
+  if (area && at != null) { // 場所が無ければ出さない
+    areaPlate(c, area, BAND_RANGE[bandOf(f)], at, L + 2.02, s);
   }
 }
 // 窓の外の眺め（高さで変わる）。高層: 星空と地平線まで続く街の灯り／中層: 目の高さに並ぶビルの窓明かり／

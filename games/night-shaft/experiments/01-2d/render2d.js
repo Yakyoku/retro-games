@@ -48,7 +48,12 @@ export class Renderer2D {
     }
   }
   dustPuff(x, y, n = 4, k = 1) { for (let i = 0; i < n; i++) this.fx.push({ kind: 'dust', x: x + (Math.random() - 0.5) * 0.3, y: y + 0.03, vx: (Math.random() - 0.5) * 0.8 * k, vy: 0.2 + Math.random() * 0.3, life: 0.5 + Math.random() * 0.3, t: 0, r: 0.06 + Math.random() * 0.06 }); }
-  popup(x, y, text, color = '#fff') { this.popups.push({ x, y, text, color, t: 0 }); }
+  // 文字の吹き出し。同じ場所に重ならないよう、近くにまだ若い吹き出しがあれば上へずらす。key が同じ古いものは置き換える
+  popup(x, y, text, color = '#fff', key = null) {
+    if (key) this.popups = this.popups.filter((q) => q.key !== key);
+    for (let k = 0; k < 4; k++) { if (!this.popups.some((q) => q.t < 0.9 && Math.abs(q.x - x) < 1.6 && Math.abs((q.y + q.t * 0.6) - y) < 0.5)) break; y += 0.55; }
+    this.popups.push({ x, y, text, color, t: 0, key });
+  }
   onEvents(game, events) {
     for (const ev of events) {
       switch (ev.type) {
@@ -73,8 +78,8 @@ export class Renderer2D {
         case 'miss': this.shake = 0.18; this.flash = 0.35; break;
         case 'spot': this.fx.push({ kind: 'alert', id: ev.id, t: 0, life: 0.7 }); break;
         case 'boss': this.popup(ev.x, level(ev.floor) + 3.4, '警備隊長が出口に！', '#ff6a5a'); this.shake = Math.max(this.shake, 0.12); break;
-        case 'bossHit': this.spark(ev.x, ev.y + 1.3, '#cfe3ff', 14, 3); this.fx.push({ kind: 'ring', x: ev.x, y: ev.y + 1.3, t: 0, life: 0.3, col: '207,227,255' }); this.popup(ev.x, ev.y + 2.6, `あと ${ev.hp}`, '#ffd36b'); this.shake = Math.max(this.shake, 0.08); break;
-        case 'bossDown': this.punch = { x: ev.x, y: ev.y + 1.0, t: 0, life: 1.0 }; this.popup(ev.x, ev.y + 3.4, `隊長撃破！ +${ev.pts}`, '#ff9b3a'); this.fx.push({ kind: 'ring', x: ev.x, y: ev.y + 1.0, t: 0, life: 0.7, col: '255,155,58', big: true }); this.shake = Math.max(this.shake, 0.2); break;
+        case 'bossHit': this.spark(ev.x, ev.y + 1.3, '#cfe3ff', 14, 3); this.fx.push({ kind: 'ring', x: ev.x, y: ev.y + 1.3, t: 0, life: 0.3, col: '207,227,255' }); this.popup(ev.x, ev.y + 2.6, `あと ${ev.hp}`, '#ffd36b', 'bossHp'); this.shake = Math.max(this.shake, 0.08); break;
+        case 'bossDown': this.popups = this.popups.filter((q) => !(q.key === 'bossHp' || (Math.abs(q.x - ev.x) < 1.6 && q.text === '+' + ev.pts))); this.punch = { x: ev.x, y: ev.y + 1.0, t: 0, life: 1.0 }; this.popup(ev.x, ev.y + 3.4, `隊長撃破！ +${ev.pts}`, '#ff9b3a'); this.fx.push({ kind: 'ring', x: ev.x, y: ev.y + 1.0, t: 0, life: 0.7, col: '255,155,58', big: true }); this.shake = Math.max(this.shake, 0.2); break;
         default: break;
       }
     }

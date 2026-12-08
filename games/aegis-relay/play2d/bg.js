@@ -23,6 +23,9 @@ export function createBackdrop(R) {
   const cloudsLo = (() => { const r = rng(515); return Array.from({ length: 6 }, (_, i) => ({ x: r() * W, y: i * 117 + r() * 60, i: i % 3, s: 0.7 + r() * 0.7, vx: (r() - 0.5) * 3, a: 0.4 + r() * 0.3 })); })();
   const cloudsHi = (() => { const r = rng(616); return Array.from({ length: 4 }, (_, i) => ({ x: r() * W, y: i * 225 + r() * 80, i: i % 3, s: 0.9 + r() * 0.6, vx: 2 + r() * 4, a: 0.6 + r() * 0.4 })); })();
   const shooting = { t: 3, x: 0, y: 0, vx: 0, vy: 0, life: 0 }, flashFar = { t: 5, x: 0, y: 0, life: 0, col: 2 };
+  /* エリアごとに遠景の岩・雲の並びを変える（同じ形を色だけ変えたように見えないよう、左右反転・ずらし・流れる速さと向きをエリアで変える） */
+  function layoutFor(area) { const r = rng(3100 + area * 71); return { flip: area % 2 === 1, ox: r() * W, oy: r() * 700, cv: (0.55 + r() * 1.1) * (r() < 0.3 ? -1 : 1), rs: 0.8 + r() * 0.45 }; }
+  const lx = (L, x) => mod((L.flip ? W - x : x) + L.ox, W);
   const warp = (() => { const r = rng(88); return Array.from({ length: 46 }, () => ({ x: r() * W, y: r() * H, v: 0.6 + r() * 0.8, l: 0.5 + r(), w: 0.5 + r() })); })();
 
   function bakeCommon() {
@@ -189,7 +192,7 @@ export function createBackdrop(R) {
     bakeCommon();
     const k = area + '|' + loop + '|' + R.BK.toFixed(3) + (R.low ? 'L' : ''); let e = cache.get(k);
     if (!e) {
-      e = { k, area, loop, neb: null, planet: null, fade: 0, pal: palette(area, loop) };
+      e = { k, area, loop, neb: null, planet: null, fade: 0, pal: palette(area, loop), lay: layoutFor(area) };
       for (const [k2, e2] of cache) if (cache.size >= 2 && e2 !== keep) { freeEntry(e2); cache.delete(k2); }
       cache.set(k, e); bakeRocks(e);
       R.jobs.add('sky:' + k, bakeNebula(e)); R.jobs.add('planet:' + k, bakePlanet(e));
@@ -251,16 +254,16 @@ export function createBackdrop(R) {
     // 遠景の岩
     c.imageSmoothingQuality = 'high';
     for (const r of farRocks) {
-      const y = mod(r.y + sc * r.par, 760) - 40; if (y < -30 || y > H + 30) continue;
-      const sp = e.rocks[r.i], ext = sp.ext * r.s; c.globalAlpha = 0.85;
-      c.save(); c.translate(r.x, y); c.rotate(r.rot * 0.2 + Math.sin(time * 0.004 + r.rot) * 0.05); c.drawImage(sp, -ext, -ext, ext * 2, ext * 2); c.restore();
+      const L = e.lay, y = mod(r.y + L.oy + sc * r.par, 760) - 40; if (y < -30 || y > H + 30) continue;
+      const sp = e.rocks[r.i], ext = sp.ext * r.s * L.rs; c.globalAlpha = 0.85;
+      c.save(); c.translate(lx(L, r.x), y); c.rotate(r.rot * 0.2 + Math.sin(time * 0.004 + r.rot) * 0.05); c.drawImage(sp, -ext, -ext, ext * 2, ext * 2); c.restore();
     }
     // 大陸の下を流れる雲
     c.imageSmoothingQuality = 'low';
     for (const cl of cloudsLo) {
-      const y = mod(cl.y + sc * 0.5, 700) - 190, w = 150 * cl.s, h = 75 * cl.s; if (y + h < 0 || y > H) continue;
-      const x = mod(cl.x + time * cl.vx * 0.016 + w, W + w * 2) - w * 1.5;
-      c.globalAlpha = cl.a * 0.5; c.drawImage(e.clouds[cl.i], x, y, w, h);
+      const L = e.lay, y = mod(cl.y + L.oy + sc * 0.5, 700) - 190, w = 150 * cl.s, h = 75 * cl.s; if (y + h < 0 || y > H) continue;
+      const x = mod(lx(L, cl.x) + time * cl.vx * L.cv * 0.016 + w, W + w * 2) - w * 1.5;
+      c.globalAlpha = cl.a * 0.5; if (L.flip) { c.save(); c.scale(-1, 1); c.drawImage(e.clouds[cl.i], -x - w, y, w, h); c.restore(); } else c.drawImage(e.clouds[cl.i], x, y, w, h);
     }
     c.globalAlpha = 1;
   }
@@ -279,8 +282,8 @@ export function createBackdrop(R) {
     if (!R.low) {
       c.imageSmoothingQuality = 'low';
       for (const cl of cloudsHi) {
-        const y = mod(cl.y + sc * 1.3, 900) - 260, w = 170 * cl.s, h = 85 * cl.s; if (y + h < 0 || y > H) continue;
-        const x = mod(cl.x + time * cl.vx * 0.016 + w, W + w * 2) - w * 1.5;
+        const L = cur.lay, y = mod(cl.y + L.oy + sc * 1.3, 900) - 260, w = 170 * cl.s, h = 85 * cl.s; if (y + h < 0 || y > H) continue;
+        const x = mod(lx(L, cl.x) + time * cl.vx * L.cv * 0.016 + w, W + w * 2) - w * 1.5;
         c.globalAlpha = cl.a * 0.16; c.drawImage(cur.clouds[cl.i], x, y, w, h);
       }
       c.globalAlpha = 1;

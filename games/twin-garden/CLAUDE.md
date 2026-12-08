@@ -81,6 +81,7 @@ games/twin-garden/
 - 2026-12-05 改善 40 回目（ステージ・安定性 9 のまま・週末待ちに）: tools/par-bot.mjs（自動ボット。囲める形は「端 → 杭 → 端」の折れ線なので、杭 1 本の周回では閉じない・円で回っても中身は杭の多角形、の 2 点で最初は捕まえられなかった。杭 3 本以上の凸包を回って赤に触れる／杭 2 本＋赤の三角形、敵を避ける、赤は追跡型から遠い杭で待つ、で全 12 面クリア）。結果 docs/par-bot.json（15 通り）。目標時間は人の通し遊びと合わせて決めるので変えていない。全面ボットで解ける試験を追加（48 件）。WebKit はコンテナになく playwright install は環境の決まりで行わないので安定性も週末待ち。これで全観点が週末待ちの上限（音 8・ほか 9）になったので定期実行を止める
 - 2026-12-06 利用者の依頼（別セッション経由・今回だけ 17 時台の例外）で両サイトを公開（2D deploy 6b14cdc05fdb9ad32e645693・VR 6b14cdee789188c28f0891f7、11:5x JST）。公開版で最新のコード（bonusGreat・motifs）が読み込まれ例外 0 を確認。定期実行は止めたまま
 - 2026-12-08 藤田さんの依頼（別セッション経由）で改善を再開。定期実行 trig_01TMe96YmdecKWaGr5ddQfVH（毎時 07 分）・trig_01PZzGWc7Xdrm6c5UeZv2zrG（毎時 37 分）、日本時間。waitWeekend の印を外し、24 時間上がらない観点は別の手法へ。Netlify 公開はしない（17 時台にキャットウォー 3D がまとめて）。進捗ページに schedule を表示
+- 2026-12-08 改善 41 回目（音 8→9、手法の切り替え）: tools/audio-analyze.mjs（OfflineAudioContext で書き出し、ループのつなぎ目の無音・300Hz 以上に残る割合・効果音が曲に埋もれる dB を測る。結果 docs/audio-analysis.json）。measureSong/measureSfx に raw。繰り返す曲 4 曲の最後の拍にベースとドラム（つなぎ目の無音 0.3〜0.6 秒 → 15〜47ms、試験 1 件）。tone() で 200Hz 未満の曲の三角波ベースに 2 倍の p12 を 0.22 で重ねる。duck ゲイン段（bgmBus → duck → master）と DUCK 表（warn・hit 0.5 など、0.2 秒後に戻す）、warn の SFX_GAIN 1.6→2.2。SONG_TRIM を測り直し
 
 ## 未解決・未確認
 - Quest 3 実機・iPad 実機・50 インチ実物・人の耳での試聴（docs/TEST_REPORT.md）

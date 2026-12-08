@@ -5,7 +5,9 @@ import { SONGS, parseMML, SONG_TRIM } from './songs.js';
 
 // 効果音の音量倍率。計測（docs/audio-levels.json）で、ライン・ヒントの音が曲（RMS 約 −16dB）より 15〜19dB 小さく埋もれていたので上げた。
 // 目標: 合図の音は曲より 5〜8dB 小さい程度、ピークは −3dB 以下
-export const SFX_GAIN = { wrap: 3.4, unwrap: 3.4, hint: 2.2, move: 1.4, back: 1.3, empty: 1.4, grow: 1.6, warn: 1.6, powerEnd: 1.3, hit: 0.8 };
+export const SFX_GAIN = { wrap: 3.4, unwrap: 3.4, hint: 2.2, move: 1.4, back: 1.3, empty: 1.4, grow: 1.6, warn: 2.2, powerEnd: 1.3, hit: 0.8 };
+// 大事な効果音の間だけ曲を下げる倍率（0.5 で −6dB）。tools/audio-analyze.mjs で、効果音が曲に埋もれる量を測って決めた
+export const DUCK = { warn: 0.5, hit: 0.5, unwrap: 0.6, hint: 0.6, power: 0.6, chest: 0.6, capture: 0.7, ok: 0.7, empty: 0.7 };
 
 const midiHz = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
@@ -44,7 +46,9 @@ export class Audio {
     this.master = c.createGain();
     this.bgmBus = c.createGain();
     this.sfxBus = c.createGain();
-    this.bgmBus.connect(this.master); this.sfxBus.connect(this.master);
+    // 曲は「ダッキング」の段を通す（大事な効果音の間だけ曲を少し下げる。音量の設定とは別の段）
+    this.duck = c.createGain();
+    this.bgmBus.connect(this.duck).connect(this.master); this.sfxBus.connect(this.master);
     this.master.connect(c.destination);
     this.waves = {};
     for (const [k, duty] of [['p12', 0.125], ['p25', 0.25], ['p50', 0.5]]) this.waves[k] = pulseWave(c, duty);
@@ -59,7 +63,7 @@ export class Audio {
    * 曲を音を出さずに書き出して、ピークと音の大きさ（RMS）を測る（tools/audio-measure.mjs から使う）。
    * 音量の設定は 1（マスター・曲とも）。曲の音量合わせ（SONG_TRIM）を掛けるかは trim で選ぶ
    */
-  static async measureSong(name, { loops = 1, trim = true, sampleRate = 44100 } = {}) {
+  static async measureSong(name, { loops = 1, trim = true, sampleRate = 44100, raw = false } = {}) {
     const a = new Audio();
     const p = a.prep(name);
     const spb = 60 / p.bpm, len = p.length * spb * loops + 0.5;
@@ -71,17 +75,19 @@ export class Audio {
       if (tr.wave === 'drum') a.drum(n.drum, at, tr.vol * k, a.bgmBus);
       else a.tone(tr.wave, midiHz(n.midi), at, n.d * spb, tr.vol * k, a.bgmBus, null);
     }
-    return stats((await c.startRendering()).getChannelData(0));
+    const data = (await c.startRendering()).getChannelData(0);
+    return raw ? { data, loopSec: p.length * spb, start: 0.01 } : stats(data);
   }
 
   /** 効果音 1 つを書き出して測る */
-  static async measureSfx(name, arg = 3, sampleRate = 44100) {
+  static async measureSfx(name, arg = 3, sampleRate = 44100, raw = false) {
     const a = new Audio();
     const c = new OfflineAudioContext(1, Math.ceil(1.2 * sampleRate), sampleRate);
     a.ctx = c; a.initGraph(c);
     Object.defineProperty(c, 'state', { value: 'running' });
     a.sfx(name, arg);
-    return stats((await c.startRendering()).getChannelData(0));
+    const data = (await c.startRendering()).getChannelData(0);
+    return raw ? { data } : stats(data);
   }
 
   setVolume(v) { Object.assign(this.vol, v); this.applyVolume(); }
@@ -180,6 +186,14 @@ export class Audio {
     g.gain.linearRampToValueAtTime(0, end + rel);
     o.connect(g).connect(bus);
     o.start(at); o.stop(end + rel + 0.02);
+    // 曲の低いベース（三角波 200Hz 未満）には、1 オクターブ上の細いパルスを薄く重ねる。
+    // スマホ・タブレット・Quest の内蔵スピーカーは 300Hz より下がほぼ鳴らないので、ベースの動きがそこでも聞こえるように（tools/audio-analyze.mjs で測定）
+    if (wave === 'tri' && hz < 200 && bus === this.bgmBus && this.waves.p12) {
+      const o2 = c.createOscillator(); o2.setPeriodicWave(this.waves.p12); o2.frequency.setValueAtTime(hz * 2, at);
+      const k = c.createGain(); k.gain.value = 0.22; o2.connect(k).connect(g);
+      o2.start(at); o2.stop(end + rel + 0.02);
+      if (keep) keep.push({ o: o2, g: k });
+    }
     if (keep) keep.push({ o, g });
     return { o, g };
   }
@@ -220,6 +234,7 @@ export class Audio {
     this.lastSfx[name] = now;
     // 効果音ごとの音量合わせ（tools/audio-measure.mjs の計測で、曲の下に埋もれないよう決めた倍率）
     const k = SFX_GAIN[name] ?? 1;
+    if (DUCK[name] && this.duck) { const gd = this.duck.gain; gd.cancelScheduledValues(t); gd.setTargetAtTime(DUCK[name], t, 0.01); gd.setTargetAtTime(1, t + 0.2, 0.09); }
     const T = (w, hz, at, d, v, env) => this.tone(w, hz, at, d, v * k, B, null, env);
     const NH = (at, d, v, type, f) => this.noiseHit(at, d, v * k, type, f, B);
     switch (name) {

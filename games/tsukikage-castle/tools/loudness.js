@@ -6,6 +6,7 @@ import { FMSynth, TPQ } from '../shared/audio/synth.js';
 import { PATCHES } from '../shared/audio/patches.js';
 import { makeSamples } from '../shared/audio/pcm.js';
 import { getSongs } from '../shared/audio/songs.js';
+import { SFX, AUDIO_EVENTS } from '../shared/audio/sfx.js';
 
 const SR = 24000;
 // RBJ のビクワッド（K 特性の 2 段を標本化周波数に合わせて作る）
@@ -32,6 +33,15 @@ export function loudness(id) {
   const sy = new FMSynth(SR); sy.setPatches(PATCHES); sy.setSamples(makeSamples()); sy.musicVol = 0.75; sy.playSong(s);
   const n = Math.ceil(SR * sec), L = new Float32Array(n), R = new Float32Array(n); sy.render(L, R, n);
   return { ...measure(L, R), sec: +sec.toFixed(1), loop: !!t0.loopTick || s.loop !== false };
+}
+// 出来事（AUDIO_EVENTS）の効果音を全部の層を重ねて鳴らし、400ms の区間の最大の大きさ（LUFS 相当）を返す。e は by() に渡す出来事の中身
+export function eventLoudness(ev, e = {}) {
+  const d = AUDIO_EVENTS[ev], ids = [].concat((d.sfx || (d.by ? d.by(e) : [])) || []).filter(Boolean);
+  const sy = new FMSynth(SR); sy.setPatches(PATCHES); sy.setSamples(makeSamples()); sy.sfxVol = 0.85; for (const id of ids) if (SFX[id]) sy.playSfx(SFX[id]);
+  const n = SR * 1.5, L = new Float32Array(n), R = new Float32Array(n); sy.render(L, R, n);
+  const k = filt(filt(L, K1), K2), B = Math.floor(0.4 * SR), H = Math.floor(0.05 * SR); let mx = 0;
+  for (let i = 0; i + B <= n; i += H) { let s = 0; for (let j = i; j < i + B; j++) s += k[j] * k[j]; mx = Math.max(mx, s / B); }
+  return +(-0.691 + 10 * Math.log10(mx * 2 + 1e-12)).toFixed(1);
 }
 if (import.meta.url === `file://${process.argv[1]}`) {
   for (const id of Object.keys(getSongs())) console.log(id.padEnd(10), JSON.stringify(loudness(id)));

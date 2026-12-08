@@ -35,18 +35,18 @@ export const SFX = {
   bellShake: fm(4, [[0, 'on', 79, P.SFX_CLANG, 0.42, 0], [4, 'on', 74, P.SFX_CLANG, 0.36, 0], [10, 'on', 79, P.SFX_CLANG, 0.3, 0], [16, 'off']], 30), // 鐘が揺れて鳴る（予告）
   bossHitBody: pcm(3, [[0, 'pcm', 'crunch', -5, 0.5]], 14),
   bossHitRing: sq(2, [[0, 'on', 91, 0, 0.2, -30], [6, 'off']], 10),
-  bossWeakRing: pcm(4, [[0, 'pcm', 'ring', 4, 0.5]], 30),
+  bossWeakRing: pcm(4, [[0, 'pcm', 'ring', 4, 0.75]], 30),
   kill: pcm(4, [[0, 'pcm', 'crunch', 0, 0.75]], 30),
   killSq: sq(3, [[0, 'on', 76, 1, 0.5, -60], [16, 'off']], 24),
   bossHit: fm(3, [[0, 'on', 72, P.SFX_CLANG, 0.44, -30], [5, 'off']], 12),
-  bossWeak: fm(4, [[0, 'on', 79, P.SFX_CLANG, 0.5, -20], [3, 'on', 86, P.SFX_CLANG, 0.42, -20], [8, 'off']], 16),
-  bossBoom: pcm(9, [[0, 'pcm', 'boom', 0, 1.0], [40, 'pcm', 'boom', -3, 0.9], [90, 'pcm', 'rumble', 0, 0.9]], 220),
+  bossWeak: fm(4, [[0, 'on', 79, P.SFX_CLANG, 0.8, -20], [3, 'on', 86, P.SFX_CLANG, 0.66, -20], [8, 'off']], 16), // 弱点への命中は普通の命中より大きく
+  bossBoom: pcm(9, [[0, 'pcm', 'boom', 0, 1.8], [40, 'pcm', 'boom', -3, 1.6], [90, 'pcm', 'rumble', 0, 1.4]], 220), // ボス撃破はいちばんの見せ場（2026-12-08 大きさの順位を見直して上げた）
   // プレイヤー
   armorBreak: fm(8, [[0, 'on', 88, P.SFX_CLANG, 0.6, -24], [3, 'on', 76, P.SFX_CLANG, 0.6, -36], [9, 'on', 64, P.SFX_CLANG, 0.5, -40], [22, 'off']], 40),
   armorCrunch: pcm(8, [[0, 'pcm', 'crunch', 3, 0.8], [6, 'pcm', 'ring', 0, 0.55]], 90),
   hurtSq: sq(7, [[0, 'on', 88, 1, 0.6, -90], [14, 'off']], 20),
   land: pcm(0, [[0, 'pcm', 'tom', 10, 0.18]], 6),
-  pitFall: sq(6, [[0, 'on', 84, 0, 0.5, -40], [60, 'off']], 70),
+  pitFall: sq(6, [[0, 'on', 84, 0, 0.85, -40], [60, 'off']], 70),
   // アイテム
   weaponGet: fm(6, [[0, 'on', 72, P.SFX_CHIME, 0.5, 0], [8, 'on', 79, P.SFX_CHIME, 0.5, 0], [16, 'on', 84, P.SFX_CHIME, 0.5, 0], [30, 'off']], 50),
   treasure: fm(5, [[0, 'on', 84, P.SFX_CHIME, 0.48, 0], [8, 'on', 91, P.SFX_CHIME, 0.45, 0], [22, 'off']], 40),
@@ -67,6 +67,7 @@ export const SFX = {
   feather: fm(3, [[0, 'on', 90, P.SFX_THROW, 0.32, -40], [6, 'off']], 12),
   thud: fm(5, [[0, 'on', 36, P.SFX_THUD, 0.75, -10], [16, 'off']], 30),
   thudRumble: pcm(4, [[0, 'pcm', 'rumble', 3, 0.5]], 40),
+  tideRumble: pcm(6, [[0, 'pcm', 'rumble', 0, 1.45], [24, 'pcm', 'rumble', -2, 1.3]], 70), // 溶岩が満ちる前の地鳴り（危険の知らせなので地響きより大きく・長く）
   thudSoft: fm(1, [[0, 'on', 43, P.SFX_THUD, 0.4, -10], [8, 'off']], 16),
   jet: pcm(2, [[0, 'pcm', 'noise', -3, 0.5]], 40),
   // ボス
@@ -85,7 +86,7 @@ export const SFX = {
   roar: fm(7, [[0, 'on', 36, P.SFX_ROAR, 0.6, -3], [12, 'on', 31, P.SFX_ROAR, 0.56, -2], [80, 'off']], 100),
   slash: fm(5, [[0, 'on', 60, P.SFX_THROW, 0.55, -60], [10, 'off']], 16),
   zapBig: fm(6, [[0, 'on', 55, P.SFX_ZAP, 0.5, 30], [30, 'off']], 40),
-  gate: pcm(7, [[0, 'pcm', 'rumble', 0, 0.85]], 120),
+  gate: pcm(7, [[0, 'pcm', 'rumble', 0, 1.4]], 120),
   // 進行・画面
   tally: sq(2, [[0, 'on', 96, 3, 0.25, 0], [2, 'off']], 4),
   uiMove: sq(1, [[0, 'on', 84, 1, 0.3, 0], [3, 'off']], 6),
@@ -129,7 +130,7 @@ export const AUDIO_EVENTS = {
   splash: { sfx: ['splash'], throttle: 120, origin: 'added' },
   thud: { by: (e) => (e.soft ? 'thudSoft' : ['thud', 'thudRumble']), throttle: 80, origin: 'arcade' },
   jet: { sfx: ['jet'], throttle: 300, origin: 'added' },
-  tideWarn: { sfx: ['thudRumble'], throttle: 500, origin: 'added' }, // 溶岩が満ちる前の地鳴り
+  tideWarn: { sfx: ['tideRumble'], throttle: 500, origin: 'added' }, // 溶岩が満ちる前の地鳴り
   bossWarn: { by: (e) => ['warn', BOSS_CUE[e.kind]], throttle: 150, origin: 'added' },
   bossRoar: { sfx: ['roar'], throttle: 300, origin: 'arcade' },
   slash: { sfx: ['slash'], origin: 'arcade' },

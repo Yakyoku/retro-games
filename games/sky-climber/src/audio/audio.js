@@ -169,7 +169,7 @@ export class AudioEngine {
     const src = this.ctx.createBufferSource(); src.buffer = buf; src.playbackRate.value = (r.rate || 1) * (opt.rate || 1);
     const g = this.ctx.createGain(); g.gain.value = (opt.gain ?? 1) * (r.modern || r.voice ? 1 : (RETRO_CUE_GAIN[name] ?? 1));
     /* 予告音（窓・落下物・鳥・看板など）は聞き逃すと当たるので、鳴り始めから約 0.6 秒だけ曲を 4.4dB 下げて前に出す */
-    if (opt.warn && this.duckNode) { const p = this.duckNode.gain; p.cancelScheduledValues(now); p.setTargetAtTime(0.6, now, 0.025); p.setTargetAtTime(1, now + 0.55, 0.16); }
+    if (opt.warn && this.duckNode) { /* 予告ごとに下げ幅と長さを変える（既定 0.6・0.55 秒）。すでに深く下がっているときは浅い予告で戻さない */ const to = opt.duck ?? 0.6, len = opt.duckLen ?? 0.55, p = this.duckNode.gain, cur = p.value; if (!(cur < to - 0.02 && now < (this.duckUntil || 0))) { p.cancelScheduledValues(now); p.setValueAtTime(cur, now); p.setTargetAtTime(to, now, 0.025); p.setTargetAtTime(1, now + len, 0.16); this.duckUntil = now + len; } }
     src.connect(g);
     const bus = this.bus[r.voice ? 'voice' : 'sfx'];
     let tail = g;

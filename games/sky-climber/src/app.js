@@ -490,16 +490,16 @@ class App {
         case 'noreach': this.noReachFx(g, e); break;
         case 'grab': this.grabFx(g, e); this.world.climber?.impulse('grab', e.side); A.play('grab', { pos: handPos(g, e.side), kind: g.b.holds[e.hold]?.kind }); this.haptic(e.side, 0.35, 30); if (Math.random() < 0.12 && g.climber.hands[e.side].y > 3) A.play('yoisho', { minGap: 10 });   /* 掛け声は 10 秒に 1 回まで（3 秒に 1 回だと 1 分に約 20 回で、耳につく） */ break;
         case 'release': if (e.reason === 'window') { A.play('itte'); this.haptic(e.side, 0.8, 80); } break;
-        case 'windowWarn': { const d = wnear(e.win); if (d < 3) A.play('windowWarn', { pos: wpos(e.win), warn: true, minGap: 0.2 }); else if (d < 5.5) A.play('windowWarn', { pos: wpos(e.win), gain: 0.35, minGap: 0.4 }); break; }
+        case 'windowWarn': { const d = wnear(e.win); if (d < 3) A.play('windowWarn', { pos: wpos(e.win), warn: true, duck: 0.7, duckLen: 0.35, minGap: 0.2 }); else if (d < 5.5) A.play('windowWarn', { pos: wpos(e.win), gain: 0.35, minGap: 0.4 }); break; }
         case 'windowClose': { const d = wnear(e.win); if (d < 5.5) A.play('windowClose', { pos: wpos(e.win), gain: d < 3 ? 0.9 : 0.4 }); break; }
         case 'windowOpen': if (wnear(e.win) < 4) A.play('windowOpen', { pos: wpos(e.win), gain: 0.5 }); break;
         case 'dropWarn': A.play('kora', { pos: { x: e.x, y: e.y, z: 0.1 }, warn: true, minGap: 0.5 }); break;
-        case 'dropFall': A.play('hoi', { pos: { x: e.x, y: e.y, z: 0.1 } }); A.play('dropFall', { pos: { x: e.x, y: e.y, z: 0.3 }, warn: true }); break;
+        case 'dropFall': A.play('hoi', { pos: { x: e.x, y: e.y, z: 0.1 } }); A.play('dropFall', { pos: { x: e.x, y: e.y, z: 0.3 }, warn: true, duck: 0.8, duckLen: 0.3 }); break;
         case 'dropBreak': A.play('dropBreak', { pos: { x: e.x, y: e.y, z: 0.3 }, item: e.item }); this.world.burst(e.x, e.y, e.item); break;
         case 'birdWarn': A.play('birdCall', { pos: { x: e.x, y: e.y, z: 0.4 }, warn: true }); A.sting?.('bird'); break;
         case 'birdFly': A.play('flap', { pos: { x: e.x, y: e.y, z: 0.4 } }); break;
         /* ネオンの帯電も窓と同じく、帯までの距離で鳴らし分ける（計測: 予告の中央値は主人公から 14m、3m 以内は 1 分に約 1 回だけだった） */
-        case 'zoneWarn': { const d = zdist(e); if (d < 3.5) A.play('buzz', { pos: { x: e.x, y: e.y, z: 0.2 }, warn: true }); else if (d < 6) A.play('buzz', { pos: { x: e.x, y: e.y, z: 0.2 }, gain: 0.35 }); break; }
+        case 'zoneWarn': { const d = zdist(e); if (d < 3.5) A.play('buzz', { pos: { x: e.x, y: e.y, z: 0.2 }, warn: true, duck: 0.75, duckLen: 0.4 }); else if (d < 6) A.play('buzz', { pos: { x: e.x, y: e.y, z: 0.2 }, gain: 0.35 }); break; }
         case 'zoneOn': { const d = zdist(e); if (d < 6) A.play('zap', { pos: { x: e.x, y: e.y, z: 0.2 }, gain: d < 3.5 ? 1 : 0.4 }); break; }
         case 'hit': this.hitFx(g, e); this.world.climber?.impulse('hit', e.side || 'R'); A.play('hit'); A.play(e.kind === 'bird' ? 'wa' : 'itte', { minGap: 0.3 }); this.sinceHit = 0; if (e.side) this.haptic(e.side, 1, 120); this.world.burst(e.x, e.y, e.kind === 'neon' ? 'spark' : 'glass'); if (!this.vr) this.pad.rumble(120, 0.8); break;
         case 'combo': A.play('combo', { n: e.n }); this.popCombo(e); break;

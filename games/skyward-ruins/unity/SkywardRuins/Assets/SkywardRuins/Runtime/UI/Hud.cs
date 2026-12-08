@@ -34,7 +34,8 @@ namespace SkywardRuins
             }
             var top = UIF.Rect("Top", gameRect, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -64), new Vector2(0, 0));
             score = UIF.Txt(top, "", 26, TextAnchor.UpperLeft, UIF.Ink, "Score"); Pad(score, 10, 6);
-            hi = UIF.Txt(top, "", 22, TextAnchor.UpperCenter, UIF.Accent, "Hi"); Pad(hi, 10, 8);
+            // HI は SCORE の下に（中央に置くと、狭い 2D 画面で SCORE・AREA と重なった。tools/hud-fit.mjs で確認）
+            hi = UIF.Txt(top, "", 20, TextAnchor.UpperLeft, UIF.Accent, "Hi"); Pad(hi, 10, 36);
             area = UIF.Txt(top, "", 22, TextAnchor.UpperRight, UIF.Ink, "Area"); Pad(area, 10, 8);
             var bottom = UIF.Rect("Bottom", gameRect, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 0), new Vector2(0, 56));
             lives = UIF.Txt(bottom, "", 24, TextAnchor.LowerLeft, UIF.Ink, "Lives"); Pad(lives, 10, 8);
@@ -121,15 +122,17 @@ namespace SkywardRuins
             int hiKey = tutorial ? -1 : (Session.difficulty == Difficulty.Practice ? -2 : hs);
             if (hiKey != cHi) { cHi = hiKey; hi.text = tutorial ? "操作練習" : (hiKey == -2 ? "練習（記録なし）" : $"HI {hs:N0}"); }
             int areaKey = sim.AreaIndex * 1000 + sim.Loop;
-            if (areaKey != cArea) { cArea = areaKey; area.text = $"AREA {sim.AreaIndex + 1}/16" + (sim.Loop > 0 ? $"  周回 {sim.Loop + 1}" : "") + $"\n<size=18>{sim.Area.profile.nameJa}</size>"; }
-            if (sim.Lives != cLives) { cLives = sim.Lives; lives.text = "残機 " + new string('▲', Mathf.Clamp(sim.Lives, 0, 9)) + (sim.Lives > 9 ? $"×{sim.Lives}" : ""); }
+            if (areaKey != cArea) { cArea = areaKey; area.text = $"AREA {sim.AreaIndex + 1}/16\n<size=18>{sim.Area.profile.nameJa}" + (sim.Loop > 0 ? $"  周回 {sim.Loop + 1}" : "") + "</size>"; }
+            if (sim.Lives != cLives) { cLives = sim.Lives; lives.text = "残機 " + (sim.Lives <= 3 ? new string('▲', Mathf.Max(0, sim.Lives)) : $"▲×{sim.Lives}"); }   // 4 機以上は ▲×N（右下の小行と重ならない幅）
             int wKey = (sim.AirCooldown <= 0 ? 1 : 0) | (sim.GroundCooldown <= 0 ? 2 : 0) | (sim.SightHint ? 4 : 0) | (s.autoAir ? 8 : 0) | (s.holdAutoBomb ? 16 : 0);
             if (wKey != cWeapons)
             {
                 cWeapons = wKey;
                 string air = (wKey & 1) != 0 ? "対空 ●" : "対空 ○", gnd = (wKey & 2) != 0 ? "対地 ●" : "対地 ○";
-                string assist = (s.autoAir ? " 自動連射" : "") + (s.holdAutoBomb ? " 長押し爆撃" : "");
-                weapons.text = air + "  " + gnd + (sim.SightHint ? "  <color=#ffd040>照準反応</color>" : "") + "<size=16>" + assist + "</size>";
+                string assist = (s.autoAir ? "自動連射" : "") + (s.autoAir && s.holdAutoBomb ? " " : "") + (s.holdAutoBomb ? "長押し爆撃" : "");
+                // 照準反応と支援の表示は上の小さな行に（1 行だと残機と重なった）
+                string extra = (sim.SightHint ? "<color=#ffd040>照準反応</color>" : "") + (sim.SightHint && assist.Length > 0 ? " " : "") + (assist.Length > 0 ? "<size=16>" + assist + "</size>" : "");
+                weapons.text = (sim.SightHint || assist.Length > 0 ? extra + "\n" : "") + air + "  " + gnd;
             }
             if (Time.unscaledTime > msgUntil) { message.text = ""; sub.text = ""; }
             for (int i = popups.Count - 1; i >= 0; i--)

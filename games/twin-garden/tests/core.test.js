@@ -354,7 +354,7 @@ test('ステージ: 12 面・配分・敵の初期距離・配置の妥当性・
   }
   assert.equal(layouts.size, 12, '杭の配置が重複している面がある');
   assert.deepEqual(new Set(STAGES.map((s) => s.bonus)), new Set(['memory', 'precision', 'harvest']));
-  assert.equal(LESSONS.length, 3);
+  assert.equal(LESSONS.length, 4);
 });
 test('ステージ: どの面も、出発点からの操作で最初の囲みが成立する（上辺へ回り込む）', () => {
   for (let i = 0; i < 12; i++) {
@@ -555,4 +555,15 @@ test('片手モード: 青を動かさないと赤の左右反対に動き、赤
   }
   const cap = ev.find((e) => e.type === 'capture');
   assert.ok(cap && cap.n >= 5, `赤だけで囲めない: ${JSON.stringify(cap && cap.n)}`);
+});
+
+test('練習 4（辺と角）: 角で左上の 4 匹、上の辺で残りの 4 匹を囲んでクリアできる', () => {
+  const g = playing({ difficulty: 'practice', mode: 'lesson', startStage: 3 });
+  assert.equal(g.def.number, 4);
+  const ev = [];
+  ev.push(...drive(g, P(8.5, 8.5), P(8.5, 8.5)), ...drive(g, P(9, 0.4), null), ...drive(g, null, P(0.4, 9)));
+  assert.deepEqual(ev.filter((e) => e.type === 'capture').map((e) => e.n), [4], '角で閉じる');
+  ev.push(...drive(g, P(14, 8), P(14, 8)), ...drive(g, P(10, 0.4), null), ...drive(g, null, P(18, 0.4)), ...idle(g, 30));
+  assert.equal(g.mush.filter((m) => m.alive).length, 0);
+  assert.ok(ev.some((e) => e.type === 'clear' || e.type === 'complete'), 'クリアにならない');
 });

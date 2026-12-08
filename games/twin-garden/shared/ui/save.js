@@ -65,7 +65,7 @@ export function sanitize(raw) {
     d.reached[k] = Math.floor(clampNum(raw.reached?.[k], 1, 12, 1));
   }
   if (raw.practice && typeof raw.practice === 'object') for (const [k, v] of Object.entries(raw.practice)) if (/^\d{1,2}$/.test(k)) d.practice[k] = Math.floor(clampNum(v, 0, 1e9, 0));
-  d.lessonsDone = Math.floor(clampNum(raw.lessonsDone, 0, 3, 0));
+  d.lessonsDone = Math.floor(clampNum(raw.lessonsDone, 0, 4, 0));
   if (raw.stars && typeof raw.stars === 'object') for (const [k, v] of Object.entries(raw.stars)) if (/^\d{1,2}$/.test(k)) d.stars[k] = Math.floor(clampNum(v, 0, 3, 0));
   return d;
 }

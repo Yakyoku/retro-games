@@ -327,7 +327,7 @@ if (DEBUG) {
     if (e.code === 'KeyN') { for (const en of g.enemies) en.alive = false; }
     if (e.code === 'KeyI') { g.player.guard = 9999; toast('無敵'); }
   });
-  window.__game = () => g; window.__audio = audio;
+  window.__game = () => g; window.__audio = audio; window.__renderer = renderer;
 }
 window.__credit = CREDIT;
 titleScreen();

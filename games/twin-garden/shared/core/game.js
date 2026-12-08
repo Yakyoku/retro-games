@@ -248,7 +248,7 @@ export class Game {
     }
     const allMush = this.mush.every((m) => !m.alive);
     const allGems = this.gemsGot === (1 << C.gemCount) - 1;
-    const goal = this.def.lesson ? ['mush', 'power', 'gems'][this.def.index] : 'any';
+    const goal = this.def.lesson ? ['mush', 'power', 'gems', 'mush'][this.def.index] : 'any'; // 練習 4（辺と角）は全部囲めばクリア
     let clear = false, bonus = false;
     if (goal === 'any') { clear = allMush || allGems; bonus = allGems && !!this.def.bonus; }
     else if (goal === 'mush') clear = allMush;

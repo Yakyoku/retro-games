@@ -1,7 +1,8 @@
 # tools/shotpair.mjs の撮影から、敵弾の縁と自弾の胴の色の差（Lab）を出す
 import json,math
 from PIL import Image
-exec(open('bc.py').read().split("for st in sorted")[0].replace("bc.json","ps.json"))
+import os
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'bulletcontrast.py')).read().split("for st in sorted")[0].replace("bc.json","ps.json"))
 def ring(pa,cx,cy,r0,r1,W,H,sx=1):
     c=[pa[int(cx+i),int(cy+j)] for j in range(-int(r1),int(r1)+1) for i in range(-int(r1*sx),int(r1*sx)+1) if r0<=math.hypot(i/sx,j)<=r1 and 0<=cx+i<W and 0<=cy+j<H]
     return sorted(c,key=sum)[len(c)//3:]

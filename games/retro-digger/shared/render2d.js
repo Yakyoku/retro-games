@@ -339,6 +339,24 @@ export function createRenderer2D(canvas) {
     const panel = (x, ph) => { ctx.fillStyle = 'rgba(14,9,7,0.72)'; rr(ctx, x, py, pw, ph, S * 0.4); ctx.fill(); ctx.strokeStyle = 'rgba(255,220,170,0.16)'; ctx.lineWidth = Math.max(1, S * 0.03); ctx.stroke(); };
     const txt = (str, x, y, size, col, weight = 700, align = 'left') => { ctx.fillStyle = col; ctx.font = `${weight} ${Math.round(size)}px system-ui, "Hiragino Sans", "Noto Sans JP", sans-serif`; ctx.textAlign = align; ctx.textBaseline = 'top'; ctx.fillText(str, x, y); };
     const wrap = (str, maxW, size) => { ctx.font = `600 ${Math.round(size)}px system-ui, "Hiragino Sans", "Noto Sans JP", sans-serif`; const out = []; let line = ''; for (const ch of str) { if (ctx.measureText(line + ch).width > maxW && !'、。！？）」'.includes(ch)) { out.push(line); line = ch; } else line += ch; } if (line) out.push(line); return out; };
+    // 小さな横長の画面（スマホ横など）では、文字が 9px を切るので中身を絞った簡易版にする（12/8 画面の大きさの総当たりで発見）
+    if (S / dpr < 28) {
+      const big = Math.max(S * 0.5, 13 * dpr), small = Math.max(S * 0.32, 12 * dpr), cp = Math.max(S * 0.3, 8 * dpr);
+      const lx2 = ox - S * 0.4 - pw, ph2 = cp * 2 + big * 1.3 + small * 1.5;
+      const panel2 = (x, h) => { ctx.fillStyle = 'rgba(14,9,7,0.72)'; rr(ctx, x, py, pw, h, S * 0.4); ctx.fill(); };
+      panel2(lx2, ph2); let yy = py + cp;
+      txt(th.name, lx2 + cp, yy, big, '#ffffff', 900); yy += big * 1.3;
+      th.bands.forEach((c, i) => { ctx.fillStyle = c; rr(ctx, lx2 + cp + i * (small * 1.4), yy, small * 1.2, small * 1.1, small * 0.2); ctx.fill(); });
+      const rx2 = ox + boardRef.cols * S + S * 0.4, alive2 = g.enemies.filter((e) => e.alive).length;
+      const ic = Math.min(S * 0.95, (pw - cp * 2) / Math.max(1, g.enemies.length) * 0.95, big * 2);
+      panel2(rx2, cp * 2 + big * 1.3 + ic * 1.05); yy = py + cp;
+      txt(`のこり ${alive2} / ${g.enemies.length}`, rx2 + cp, yy, big, alive2 === 1 ? '#ffd35a' : '#ffffff', 900); yy += big * 1.3;
+      g.enemies.forEach((e, i) => {
+        const cx = rx2 + cp + i * ic + ic / 2, cy = yy + ic / 2, st = { state: e.alive ? 'walk' : 'wait', anim: t + i, face: 'right', amt: 0, look: [0, 0], t: 0 };
+        ctx.globalAlpha = e.alive ? 1 : 0.28; if (e.type === 'chaser') drawChaser(ctx, cx, cy, ic, st, t); else drawFire(ctx, cx, cy, ic, st, t); ctx.globalAlpha = 1;
+      });
+      return;
+    }
     // 左: 地層の資料
     const lx = ox - S * 0.4 - pw; panel(lx, phL);
     const pad = S * 0.35; let y = py + pad;

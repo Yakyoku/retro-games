@@ -4,6 +4,8 @@
 // ・頭を動かしても盤面は空間に固定（酔わないよう画面揺れは使わない）
 // ・ロジックは大画面版と同じ shared/game-core.js（60Hz 固定）。描画は 72/90/120Hz で補間
 import * as THREE from 'three';
+import { TapLatch } from '../../shared/tap-latch.js';
+const tapLatch = new TapLatch();
 import { createGame, step, DT, FIELD_W, FIELD_H, continueGame, nextLoop, startStage, killEnemy } from '../../shared/game-core.js';
 import { STAGES } from '../../shared/stages.js';
 import { BOSS } from '../../shared/bosses.js';
@@ -302,7 +304,7 @@ renderer.setAnimationLoop((now) => {
     drawMsg([['VOIDBLOOM', 150, 'logo', 800], ['虚空に咲いた金属の花を焼き払え', 40, '#9fb2c4'], ['', 30], ...menuLines(menu()), ['', 20], ['左スティック 選ぶ ／ トリガー 決定', 40, '#8d9bab'], [`HI-SCORE ${fmt(hi)}     MADE WITH CLAUDE`, 34, '#c9b6ff']], 'title' + menuIdx + practice + vol.music + hi, { top: 150, swoosh: 248 });
   } else if (screen === 'play') {
     if (inp.pressed.pause) { screen = 'pause'; menuIdx = 0; audio.sfx('pause'); }
-    else { hints.tick(dt, game); if (stopT > 0) stopT -= dt; else acc += dt * (game.mode === 'bossdown' && game.timer < 50 ? 0.3 : 1); /* ボス撃破の瞬間は 0.3 倍速 */ let n = 0; while (acc >= DT && n++ < 6) { step(game, inp); acc -= DT; onEvents(game); } if (acc > DT * 6) acc = 0; }
+    else { hints.tick(dt, game); if (stopT > 0) stopT -= dt; else acc += dt * (game.mode === 'bossdown' && game.timer < 50 ? 0.3 : 1); /* ボス撃破の瞬間は 0.3 倍速 */ let n = 0; tapLatch.feed(inp); while (acc >= DT && n++ < 6) { step(game, tapLatch.forStep(inp)); acc -= DT; onEvents(game); } /* 手触り（自走 124）: tick の進まないフレームの間の短い押下も撃つ */ if (acc > DT * 6) acc = 0; }
   } else if (screen === 'pause') {
     if (inp.pressed.pause) screen = 'play'; else menuNav(inp, pauseMenu());
     drawMsg([['PAUSE', 100, '#ffffff', 800], ['', 16], ...menuLines(pauseMenu()), ['', 14], ...VR_CTRL.map(([k, v]) => [`${k}  ─  ${v}`, 40, '#9fdcf0', 500])], 'pause' + menuIdx, { dim: true, top: 110 });

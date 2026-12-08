@@ -82,6 +82,8 @@ games/twin-garden/
 - 2026-12-06 利用者の依頼（別セッション経由・今回だけ 17 時台の例外）で両サイトを公開（2D deploy 6b14cdc05fdb9ad32e645693・VR 6b14cdee789188c28f0891f7、11:5x JST）。公開版で最新のコード（bonusGreat・motifs）が読み込まれ例外 0 を確認。定期実行は止めたまま
 - 2026-12-08 藤田さんの依頼（別セッション経由）で改善を再開。定期実行 trig_01TMe96YmdecKWaGr5ddQfVH（毎時 07 分）・trig_01PZzGWc7Xdrm6c5UeZv2zrG（毎時 37 分）、日本時間。waitWeekend の印を外し、24 時間上がらない観点は別の手法へ。Netlify 公開はしない（17 時台にキャットウォー 3D がまとめて）。進捗ページに schedule を表示
 - 2026-12-08 改善 41 回目（音 8→9、手法の切り替え）: tools/audio-analyze.mjs（OfflineAudioContext で書き出し、ループのつなぎ目の無音・300Hz 以上に残る割合・効果音が曲に埋もれる dB を測る。結果 docs/audio-analysis.json）。measureSong/measureSfx に raw。繰り返す曲 4 曲の最後の拍にベースとドラム（つなぎ目の無音 0.3〜0.6 秒 → 15〜47ms、試験 1 件）。tone() で 200Hz 未満の曲の三角波ベースに 2 倍の p12 を 0.22 で重ねる。duck ゲイン段（bgmBus → duck → master）と DUCK 表（warn・hit 0.5 など、0.2 秒後に戻す）、warn の SFX_GAIN 1.6→2.2。SONG_TRIM を測り直し
+- 2026-12-08 改善 42 回目（ステージ 9 のまま）: par-bot に「杭 1 本＋外周の辺で閉じる」作戦。常に候補にすると 3 面 0/15・5 面 2/15 に落ちたので、杭の形が無いときだけの予備に。全 12 面完走、3 面の中央値 233 秒が最長
+- 2026-12-08 改善 43 回目（キャラクター 9 のまま）: 待ちぼうけのしぐさ（play／bonus で 2 人とも静止 → idleT。4 秒で相手を見る、7 秒から 6 秒周期でアカネ 0〜1.3 秒・ソラ 3〜4.3 秒にあくび）。2D は render2d の _idle／_partner、3D は placeActor の idle／mate（体を相手へ 0.6 倍だけ回す・口を縦に・のけぞり）。2D の main.js で window.__r2d を出す（撮影用）。撮影は 1 枚 10 秒かかるので idleT を defineProperty で固定して撮る（eval-shots に 2D 2 枚・3D 2 枚）
 
 ## 未解決・未確認
 - Quest 3 実機・iPad 実機・50 インチ実物・人の耳での試聴（docs/TEST_REPORT.md）

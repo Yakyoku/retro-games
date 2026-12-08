@@ -190,9 +190,15 @@ export class Renderer2D {
     const face = g.phase === 'miss' || g.phase === 'gameover' ? 'hurt' : this.mood.happy > 0 || g.phase === 'clear' || g.phase === 'complete' ? 'happy' : power ? 'happy' : 'normal';
     // ばね草で跳ねている間は体を弧の形に持ち上げる（影は地面に残す。見た目だけ）
     const lift = (k) => { const h = g.hops && g.hops[k]; return h && h.t > 0 ? Math.sin(Math.PI * (1 - h.t / Math.round(C.springSec * 60))) * 0.7 : 0; };
+    // 待ちぼうけ: 遊んでいる最中に 2 人とも 4 秒動かないと、相手のほうをちらっと見る。7 秒を過ぎると交互にあくび（見た目だけ）
+    const still = (o) => Math.hypot(o.x - o.px, o.y - o.py) < 1e-4;
+    this.idleT = (g.phase === 'play' || g.phase === 'bonus') && still(g.red) && still(g.blue) ? (this.idleT || 0) + dt : 0;
+    const idleFace = (k) => { if (face !== 'normal' || this.idleT < 4) return null; const c = (this.idleT - 7) % 6; return this.idleT >= 7 && ((k === 0 && c < 1.3) || (k === 1 && c >= 3 && c < 4.3)) ? 'yawn' : 'look'; };
+    this._idle = idleFace(0); this._partner = { x: blue.x - red.x, y: blue.y - red.y };
     this._lift = lift(0); this.drawRed(ctx, red, g.red, t, power, blink && face !== 'hurt', face);
+    this._idle = idleFace(1); this._partner = { x: red.x - blue.x, y: red.y - blue.y };
     this._lift = lift(1); this.drawBlue(ctx, blue, g.blue, t, power, blink && face !== 'hurt', face);
-    this._lift = 0;
+    this._lift = 0; this._idle = null;
     if (g.phase === 'play' || g.phase === 'bonus') this.drawClosePreview(ctx, g, red, blue, t); // 自機の上に重ねて見えるように
     if (g.def.lesson && g.def.index === 0 && g.phase === 'play') this.drawLessonGuide(ctx, g, red, blue, t);
     // テーマの生き物（飾り。判定には関わらない）: 月夜は蛍、春は蝶
@@ -413,7 +419,8 @@ export class Renderer2D {
     if (shape === 'round') ctx.arc(0, 0, 0.42, 0, TAU); else roundRect(ctx, -0.39, -0.39, 0.78, 0.78, 0.2);
     ctx.fill(); ctx.stroke();
     // 顔（オリジナルのキャラクター: 赤＝アカネ、青＝ソラ）。進む向きを見る・まばたき・笑顔・ミスで目を回す
-    const l = Math.hypot(vx, vy) || 1, ex = moving ? (vx / l) * 0.07 : 0, ey = moving ? (vy / l) * 0.05 : 0;
+    const idle = moving ? null : this._idle, pt = this._partner, pl = pt ? Math.hypot(pt.x, pt.y) || 1 : 1;
+    const l = Math.hypot(vx, vy) || 1, ex = moving ? (vx / l) * 0.07 : idle === 'look' && pt ? (pt.x / pl) * 0.08 : 0, ey = moving ? (vy / l) * 0.05 : idle === 'look' && pt ? (pt.y / pl) * 0.05 : 0;
     const wink = ((t + (shape === 'round' ? 0 : 1.7)) % 3.3) < 0.13; // 3.3 秒ごとにまばたき
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     // ほっぺ
@@ -423,6 +430,13 @@ export class Renderer2D {
     if (face === 'hurt') {
       for (const sd of [-1, 1]) { const cx = sd * 0.13, cy = -0.08; ctx.beginPath(); ctx.moveTo(cx - 0.05, cy - 0.05); ctx.lineTo(cx + 0.05, cy + 0.05); ctx.moveTo(cx + 0.05, cy - 0.05); ctx.lineTo(cx - 0.05, cy + 0.05); ctx.stroke(); }
       ctx.beginPath(); ctx.moveTo(-0.08, 0.06); for (let i = 1; i <= 4; i++) ctx.lineTo(-0.08 + i * 0.04, 0.06 + (i % 2 ? -0.025 : 0)); ctx.stroke();
+    } else if (idle === 'yawn') {
+      // あくび: 目を閉じて口を縦に大きく開け、少し上を向く
+      const k = Math.sin(Math.min(1, ((this.idleT - 7) % 3) / 1.3) * Math.PI);
+      for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 0.13, -0.1, 0.05, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke(); }
+      ctx.fillStyle = '#5a1020'; ctx.beginPath(); ctx.ellipse(0, 0.07, 0.05 + 0.02 * k, 0.03 + 0.07 * k, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#ff8a9a'; ctx.beginPath(); ctx.ellipse(0, 0.07 + 0.045 * k, 0.03 * k, 0.02 * k, 0, 0, TAU); ctx.fill();
+      if (k > 0.6) { ctx.fillStyle = 'rgba(160,210,255,0.85)'; ctx.beginPath(); ctx.arc(0.27, -0.12, 0.035 * k, 0, TAU); ctx.fill(); } // 涙のしずく
     } else if (face === 'happy') {
       for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 0.13 + ex, -0.06 + ey, 0.055, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); }
       ctx.fillStyle = '#5a1020'; ctx.beginPath(); ctx.arc(ex, 0.03 + ey, 0.075, 0, Math.PI); ctx.closePath(); ctx.fill();

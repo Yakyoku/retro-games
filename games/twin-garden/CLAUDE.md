@@ -101,6 +101,7 @@ games/twin-garden/
 - 2026-12-08 改善 57 回目（安定性 9 のまま、新しい自動測定）: tests/save-fuzz.test.js（makeRng で 3000 通りの壊れた保存データ → sanitize が例外なし・型と範囲・冪等・practice のプロトタイプ不変。Store は globalThis.localStorage の偽物で、途中で切れた JSON・読み書きの例外）。不具合なし。clampNum の isFinite を外す／practice をそのまま入れる、で落ちることを確認（61 件）
 - 2026-12-08 改善 58 回目（音 9 のまま）: 共通コアに checkDanger（moveEnemies の直後。生きている敵が C.dangerDist 1.9 以内に入った瞬間に danger {who}、C.dangerCoolSec 4 秒休む、powerT・invulnT・freezeT の間は数えない）。音 danger（p50 1175Hz の 2 打）、SFX_GAIN 2.6・DUCK 0.6。最初の 2.4／2.5 秒はボットで 6.5 回/分 → 4.1 回/分。audio-analyze の対象に danger、埋もれ −10dB → +2.7dB。feedback.test の VIEW_BY_STATE に danger（こわがりの顔）。試験 1 件（62 件）
 - 2026-12-08 改善 59 回目（演出と手応え 9 のまま）: 共通コアの captureIn で角を含む囲み（poly.corner）に中身があるとき corner {x,y,n} を出す。2D は「かど！」のポップ（#9fe8ff・盤内に収める）とバースト 18、3D は同じ文字の pop。音 corner は p25 の 4 音（midi 79+[0,4,7,12]、捕獲音の 0.12 秒後から 0.045 秒刻み）。練習 4 で 2D・3D とも撮影して確認
+- 2026-12-08 改善 60 回目（音 9 のまま、新しい自動測定）: tools/pitch-overlap.mjs（曲の旋律・伴奏〔ベースの三角波と打楽器を除く〕の音の高さごとの鳴る時間の割合と、Audio.sfx を本物のまま動かして tone を記録に差し替えた効果音の高さを、±1 半音で重ね、大きさ×長さで重みづけ。結果 docs/pitch-overlap.json。warn・gem・bonusHit はボーナスの曲だけと比べる）。れんさ 0.26・捕獲 3 体 0.18・4 体の和音 0.21（どれも月夜）→ 捕獲の音階とれんさを 76→79 始まり、4 体以上の和音を m+24→m+15 にして 0.09・0.06・0.08。埋もれ（audio-analyze）は捕獲 −4.2→−4.1dB で変わらず。全効果音 0.17 以下（捕獲 1〜8 体・れんさ 2〜5）を試験に（63 件）
 
 ## 未解決・未確認
 - Quest 3 実機・iPad 実機・50 インチ実物・人の耳での試聴（docs/TEST_REPORT.md）

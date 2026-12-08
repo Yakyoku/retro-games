@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-08T21:10:19.321Z",
+  "at": "2026-12-08T22:10:20.064Z",
   "note": "数値による点検（耳で聞いた評価ではない）",
   "songs": {
     "title": {
@@ -100,9 +100,9 @@
     },
     "capture": {
       "band": "300-1000Hz",
-      "overMusicDb": -4.2,
+      "overMusicDb": -4.1,
       "duckDb": 3.1,
-      "withDuckDb": -1.1,
+      "withDuckDb": -1,
       "worstSong": "meadow"
     },
     "empty": {

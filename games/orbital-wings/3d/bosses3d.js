@@ -505,7 +505,8 @@ export class Bosses3D {
         const el = entering ? 3.4 : 1.7 + 0.15 * Math.sin(now * 31);
         for (let s = -1; s <= 1; s += 2) for (let zz = -1; zz <= 1; zz += 2) this.exh(lx + 3.75, ly + s * 2.2, lz + zz * 0.7, el, 0.4, 0x5aa0ff, PI, 1);
         this.exh(lx + 3.0, ly, lz, el * 0.8, 0.55, 0x5aa0ff, PI, 1);
-        S.put(SP.glow, lx + 4.0, ly + 2.2, lz, 3, 3, 0, 0x4a90ff, 0.6); S.put(SP.glow, lx + 4.0, ly - 2.2, lz, 3, 3, 0, 0x4a90ff, 0.6);
+        { const ac = angry ? 0xff2a14 : 0x4a90ff, aa = angry ? 0.85 + 0.15 * Math.sin(now * 9) : 0.6;   /* 怒ると機関の灯が赤くにらむ */
+          S.put(SP.glow, lx + 4.0, ly + 2.2, lz, 3, 3, 0, ac, aa); S.put(SP.glow, lx + 4.0, ly - 2.2, lz, 3, 3, 0, ac, aa); }
         // 光線砲の溜めと発射
         const ch = e.charge || 0, firing = e.st === 'beam';
         for (let s = -1; s <= 1; s += 2) for (let k = 0; k < 2; k++) {
@@ -571,11 +572,11 @@ export class Bosses3D {
         this.M3('crusherCore', lx - 0.4, ly, lz, 0, now * 1.5, 0, cs, cs, cs, cf);
         this.M3('crusherShell', lx - 0.4, ly + s * 0.85, lz, 0, 0, 0, 1, 1, 1, 0, tint);
         this.M3('crusherShell', lx - 0.4, ly - s * 0.85, lz, PI, 0, 0, 1, 1, 1, 0, tint);
-        S.put(SP.glow, lx - 0.4, ly, lz, 1.2 + s * 2.4, 1.2 + s * 2.4, 0, 0xff8a3a, 0.25 + s * 0.8 + beat * 0.2 * s);
+        S.put(SP.glow, lx - 0.4, ly, lz, 1.2 + s * 2.4 + (angry ? 0.8 : 0), 1.2 + s * 2.4 + (angry ? 0.8 : 0), 0, angry ? 0xff2a14 : 0xff8a3a, 0.25 + s * 0.8 + beat * 0.2 * s + (angry ? 0.3 : 0));
         // 蒸気（排気筒）と警告灯
         if (this.every(e.st === 'slam' || e.st === 'retract' ? 16 : 3)) { const sd = rnd() < 0.5 ? 1 : -1; this.smokePuff(x + 2.8, y + sd * 4.1, z, 0.8, 0xc8c8d0, 0.4, sd * 1.6, 0.9, 0.35); }
         const bk = e.warn ? 0.5 + 0.5 * Math.sin(now * 25) : 0.3;
-        for (let sd = -1; sd <= 1; sd += 2) S.put(SP.glow, lx + 0.4, ly + sd * 2.75, lz + 1.35, 0.9, 0.9, 0, 0xff5028, bk);
+        for (let sd = -1; sd <= 1; sd += 2) S.put(SP.glow, lx + 0.4, ly + sd * 2.75, lz + 1.35, angry ? 1.3 : 0.9, angry ? 1.3 : 0.9, 0, angry ? 0xff2010 : 0xff5028, angry ? Math.max(bk, 0.7 + 0.3 * Math.sin(now * 11)) : bk);   // 怒ると左右の灯が赤い目のように脈打つ
         // 予告: 挟む位置に赤い柱と照準の輪
         const ax = g.camX + e.armX - cam - HW;
         if (e.warn) {
@@ -647,8 +648,8 @@ export class Bosses3D {
         const c = e.parts[0], cf = fl(c), cs = 1 + beat * 0.05 + gl * 0.06;
         this.M3('nucCore', lx, ly, lz, now * 0.25, now * 0.4, 0, cs, cs, cs, cf, tint);
         b.bubble.put3(lx, ly, lz, 1.34 * cs, 1.34 * cs, 1.34 * cs, Q, 0xffb060, 0.8);
-        S.put(SP.glow, lx, ly, lz, 3.6 + gl * 1.6, 3.6 + gl * 1.6, 0, 0xff8a2a, 0.3 + gl * 0.3 + beat * 0.12);
-        S.put(SP.glow, lx, ly, lz, 9, 9, 0, 0x20c080, 0.08 + gl * 0.14);
+        S.put(SP.glow, lx, ly, lz, 3.6 + gl * 1.6 + (angry ? 1 : 0), 3.6 + gl * 1.6 + (angry ? 1 : 0), 0, angry ? 0xff2a2a : 0xff8a2a, 0.3 + gl * 0.3 + beat * 0.12 + (angry ? 0.3 : 0));
+        S.put(SP.glow, lx, ly, lz, 9, 9, 0, angry ? 0xff2a5a : 0x20c080, 0.08 + gl * 0.14 + (angry ? 0.12 + 0.06 * Math.sin(now * 8) : 0));   // 怒ると細胞の膜が赤く脈打つ
         if (gl > 0.05) S.put(SP.ring2, lx, ly, lz, 12 - gl * 4, 12 - gl * 4, now * 2, 0x60e0b0, gl * 0.35);
         if (e.st === 'lunge' && e.stT >= 30 && e.stT < 60) for (let k = 1; k <= 3; k++) S.axis(SP.trail, lx + 2 + k * 1.6, ly, lz, -4, 0, 0, 4.4 - k * 0.6, 0x3affb0, 0.35 - k * 0.08);
         break;

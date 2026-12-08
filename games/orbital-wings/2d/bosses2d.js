@@ -74,7 +74,10 @@ function ignis(R, e, x, y, v, o) {
     if (o.lv > 1) { crack(c, -0.5, -2.4, 0.7, 2.0, 73, 0.05, '#ff8a2a'); crack(c, 2.6, 1.5, 2.4, 1.6, 74, 0.045, '#ff8a2a'); fillP(c, pg([[-0.9, 2.0], [-0.3, 2.3], [-0.2, 1.5], [-0.8, 1.3]]), '#0c0e14'); for (let k = 0; k < 3; k++) fillP(c, rr(-0.75 + k * 0.17, 1.5, 0.08, 0.6), '#ff7a2a'); }
   }, { ox: 1.0 }));
   // 艦橋の窓・航行灯
-  glowE(ctx, 1.6, 3.74, 0.6, 0.2, '#ffd880', 0.5 * pw); if ((now * 1.2) % 1 < 0.2) glow(ctx, 1.535, 4.6, 0.3, '#ff4a3a', pw);
+  if (o.angry) {   // 怒り（残り 1/3）: 艦橋の窓が赤くにらみ、航行灯が速く点滅する
+    glowE(ctx, 1.6, 3.74, 0.75, 0.24, '#ff3a24', (0.85 + 0.15 * Math.sin(now * 9)) * pw); glowE(ctx, 1.6, 3.74, 0.3, 0.07, '#fff0d0', 0.7 * pw);
+    if ((now * 4) % 1 < 0.45) glow(ctx, 1.535, 4.6, 0.45, '#ff2a1a', pw);
+  } else { glowE(ctx, 1.6, 3.74, 0.6, 0.2, '#ffd880', 0.5 * pw); if ((now * 1.2) % 1 < 0.2) glow(ctx, 1.535, 4.6, 0.3, '#ff4a3a', pw); }
   // 砲塔（狙い撃ち）: 発射で後座
   const firing = e.st === 'spread';
   const tur = R.sp.get('ig_tur', 1.4, 0.7, (c) => { solid(c, rr(-0.1, -0.07, 0.75, 0.14, 0.02), '#9aa6bc', { g: 'cyl', d: 0.01, lw: 0.025 }); solid(c, rr(0.55, -0.1, 0.16, 0.2, 0.03), '#2a3142', { g: 'cyl', d: 0.01, lw: 0.025 }); ball(c, 0, 0, 0.26, '#6f7b98', { lw: 0.03 }); });
@@ -98,8 +101,14 @@ function ignis(R, e, x, y, v, o) {
     c.strokeStyle = 'rgba(190,235,255,0.7)'; c.lineWidth = 0.03; for (let k = 0; k < 3; k++) { c.beginPath(); c.ellipse(0, 0, 0.62, 0.2 + k * 0.16, k * 1.05, 0, TAU); c.stroke(); }
     ball(c, 0, 0, 0.3, '#9fe4ff', { hi: '#ffffff', lo: '#2a8ad8', lw: 0, spec: 0 });
   });
-  ctx.save(); ctx.translate(cx, cy); const sc = 1 + beat * 0.07 + cf * 0.08; ctx.scale(sc, sc); putF(ctx, R.sp, cs, cf); ctx.restore();
-  glow(ctx, cx, cy, (open ? 1.6 : 1.0) + beat * 0.5, open ? '#5ad8ff' : '#2a6ad0', ((open ? 0.75 : 0.4) + beat * 0.3) * pw);
+  // 怒り（残り 1/3）: コアが青から赤熱に変わり、鼓動が強まる
+  const csR = o.angry && R.sp.get('ig_core_r', 1.9, 1.9, (c) => {
+    ball(c, 0, 0, 0.7, '#a81a0a', { hi: '#ffd0a0', lo: '#3a0602', lw: 0.04, line: '#1e0402', spec: 0.6 });
+    c.strokeStyle = 'rgba(255,200,150,0.7)'; c.lineWidth = 0.03; for (let k = 0; k < 3; k++) { c.beginPath(); c.ellipse(0, 0, 0.62, 0.2 + k * 0.16, k * 1.05, 0, TAU); c.stroke(); }
+    ball(c, 0, 0, 0.3, '#ffb060', { hi: '#ffffff', lo: '#d83a0a', lw: 0, spec: 0 });
+  });
+  ctx.save(); ctx.translate(cx, cy); const sc = 1 + beat * (o.angry ? 0.12 : 0.07) + cf * 0.08; ctx.scale(sc, sc); putF(ctx, R.sp, csR || cs, cf); ctx.restore();
+  glow(ctx, cx, cy, (open ? 1.6 : 1.0) + beat * 0.5, o.angry ? '#ff3a1a' : open ? '#5ad8ff' : '#2a6ad0', ((open ? 0.75 : 0.4) + beat * 0.3 + (o.angry ? 0.2 : 0)) * pw);
   if (open) { ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = `rgba(160,230,255,${0.6 * pw})`; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.ellipse(cx, cy, 0.95, 0.95 * Math.abs(Math.sin(now * 1.7)) + 0.1, now * 0.9, 0, TAU); ctx.stroke(); ctx.globalCompositeOperation = 'source-over'; }
   const plate = (lv) => R.sp.get('ig_plate' + lv, 0.8, 1.6, (c) => {
     const sh = rpg([[-0.2, -0.64], [0.16, -0.64], [0.24, 0], [0.16, 0.64], [-0.2, 0.64], [-0.26, 0]], 0.05);
@@ -305,7 +314,7 @@ function crusher(R, e, x, y, v, o) {
   const core = e.parts[3], cf = fl(R, core), beat = Math.pow(Math.max(0, Math.sin(now * 6)), 4);
   const cs = R.sp.get('cr_core', 1.8, 1.8, (c) => { ball(c, 0, 0, 0.74, '#ff8a2a', { hi: '#fff6d0', lo: '#8a2a04', lw: 0.035, line: '#2a0a00', spec: 0.5 }); c.strokeStyle = 'rgba(90,20,0,0.6)'; c.lineWidth = 0.04; for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; c.beginPath(); c.moveTo(Math.cos(a) * 0.36, Math.sin(a) * 0.36); c.lineTo(Math.cos(a) * 0.72, Math.sin(a) * 0.72); c.stroke(); } ball(c, 0, 0, 0.32, '#fff0c0', { hi: '#ffffff', lo: '#ffb040', lw: 0, spec: 0 }); });
   ctx.save(); ctx.translate(-0.4, 0); const s2 = 1 + beat * 0.05 + cf * 0.07; ctx.scale(s2, s2); putF(ctx, R.sp, cs, cf); ctx.restore();
-  glow(ctx, -0.4, 0, 1.2 + beat * 0.4, '#ff8a2a', (0.25 + sh0 * 0.5 + beat * 0.2) * pw);
+  glow(ctx, -0.4, 0, 1.2 + beat * 0.4 + (o.angry ? 0.5 : 0), o.angry ? '#ff3a1a' : '#ff8a2a', (0.25 + sh0 * 0.5 + beat * 0.2 + (o.angry ? 0.25 : 0)) * pw);
   // シャッター（6 枚の羽根が回りながら開く絞り）
   const blade = R.sp.get('cr_blade', 1.2, 1.2, (c) => { solid(c, pg([[0, 0], [0.92, -0.08], [0.82, 0.5], [0.3, 0.62]]), '#7a6a52', { g: 'flat', d: 0.035, lw: 0.035, line: '#1a140c', hi: '#c8b890' }); hazard(c, pg([[0.62, 0.12], [0.86, 0.1], [0.8, 0.44], [0.6, 0.48]]), 0.08); rivet(c, 0.3, 0.3, 0.03); }, { ox: 0.45, oy: 0.25 });
   ctx.save(); ctx.translate(-0.4, 0); ctx.beginPath(); ctx.arc(0, 0, 0.9, 0, TAU); ctx.clip();
@@ -313,7 +322,7 @@ function crusher(R, e, x, y, v, o) {
   ctx.restore();
   // 動作灯・蒸気
   const moving = e.st === 'open' && sh0 < 1 || e.st === 'shut';
-  for (const s of [1, -1]) { glow(ctx, 1.2, s * 2.62, 0.5, e.warn ? '#ff4a2a' : '#ffc04a', (e.warn ? 0.5 + 0.5 * Math.sin(now * 25) : 0.3) * pw); if ((moving || e.st === 'slam') && R.chance(30)) R.fx.smoke(x + 3.3, y + s * 2.0, 1.5 + R01() * 2, s * R01(), 0.4, 0.7, 0.5, 'steam'); }
+  for (const s of [1, -1]) { glow(ctx, 1.2, s * 2.62, o.angry ? 0.7 : 0.5, e.warn || o.angry ? '#ff3a1a' : '#ffc04a', (e.warn ? 0.5 + 0.5 * Math.sin(now * 25) : o.angry ? 0.7 + 0.3 * Math.sin(now * 11) : 0.3) * pw); /* 怒ると左右の灯が赤い目のように強く脈打つ */ if ((moving || e.st === 'slam') && R.chance(30)) R.fx.smoke(x + 3.3, y + s * 2.0, 1.5 + R01() * 2, s * R01(), 0.4, 0.7, 0.5, 'steam'); }
   ctx.restore();
   // 腕（画面の上下から閉じる柱）: 予告 → 挟む
   const ax = g.camX + e.armX - (g.scrollD || 0) * (1 - R.alpha);
@@ -470,7 +479,7 @@ function nucleus(R, e, x, y, v, o) {
     for (let n = 0; n < 16; n++) { const an = q() * TAU, d = 1.5 + q() * 0.9, ox = Math.cos(an) * d, oy = Math.sin(an) * d, rot = q() * 3; if (n % 3) { c.save(); c.translate(ox, oy); c.rotate(rot); c.fillStyle = 'rgba(40,150,120,0.4)'; c.beginPath(); c.ellipse(0, 0, 0.24, 0.11, 0, 0, TAU); c.fill(); c.strokeStyle = 'rgba(190,255,230,0.45)'; c.lineWidth = 0.02; c.stroke(); c.beginPath(); for (let k = -2; k <= 2; k++) { c.moveTo(k * 0.08, -0.07); c.lineTo(k * 0.08 + 0.03, 0.07); } c.stroke(); c.restore(); } else { c.strokeStyle = 'rgba(190,255,230,0.4)'; c.lineWidth = 0.025; c.beginPath(); c.arc(ox, oy, 0.12, 0, TAU); c.stroke(); } }
   });
   ctx.save(); ctx.translate(x, y); ctx.scale(sx, sy); ctx.rotate(e.rot * 0.5); ctx.globalAlpha = 0.9; put(ctx, gel); ctx.globalAlpha = 1; ctx.restore();
-  glow(ctx, x, y, 3.6 + gl * 0.6, '#3affc0', (0.14 + gl * 0.35) * pw);
+  glow(ctx, x, y, 3.6 + gl * 0.6, o.angry ? '#ff3a6a' : '#3affc0', (0.14 + gl * 0.35 + (o.angry ? 0.16 + 0.1 * Math.sin(now * 8) : 0)) * pw); /* 怒ると細胞の膜が赤く脈打つ */
   // 膜細胞の輪（再生する）
   const cell = (hurt) => R.sp.get('nu_cell' + (hurt ? 'h' : ''), 1.7, 1.7, (c) => {
     const col = hurt ? '#c8f0a0' : '#5adcb0', r = 0.73;
@@ -501,14 +510,15 @@ function nucleus(R, e, x, y, v, o) {
     const q = rnd(707); c.lineCap = 'round';
     for (let n = 0; n < 7; n++) { let an = q() * TAU, px = Math.cos(an) * 0.3, py = Math.sin(an) * 0.3; c.beginPath(); c.moveTo(px, py); for (let i = 0; i < 9; i++) { an += (q() - 0.5) * 2.2; px = clamp(px + Math.cos(an) * 0.2, -0.75, 0.75); py = clamp(py + Math.sin(an) * 0.2, -0.75, 0.75); c.lineTo(px, py); } c.strokeStyle = 'rgba(140,30,0,0.75)'; c.lineWidth = 0.09; c.stroke(); c.strokeStyle = 'rgba(255,230,150,0.6)'; c.lineWidth = 0.03; c.stroke(); }
   });
-  const nucl = R.sp.get('nu_nucl', 1.0, 1.0, (c) => { ball(c, 0, 0, 0.38, '#ffe27a', { hi: '#ffffff', lo: '#e0601a', lw: 0.03, line: '#5a1a00' }); });
+  const nucl = o.angry ? R.sp.get('nu_nucl_r', 1.0, 1.0, (c) => { ball(c, 0, 0, 0.38, '#ff3a3a', { hi: '#ffd0d0', lo: '#7a0010', lw: 0.03, line: '#3a0006' }); })   // 怒ると核が赤く染まる
+    : R.sp.get('nu_nucl', 1.0, 1.0, (c) => { ball(c, 0, 0, 0.38, '#ffe27a', { hi: '#ffffff', lo: '#e0601a', lw: 0.03, line: '#5a1a00' }); });
   const sc = 1 + beat * 0.05 + cf * 0.08;
   ctx.save(); ctx.translate(x, y); ctx.scale(sx * sc, sy * sc);
   putF(ctx, R.sp, shell, cf);
   ctx.save(); ctx.rotate(now * 0.8); put(ctx, chrom); ctx.restore();
   ctx.save(); ctx.translate(Math.cos(now * 1.3) * 0.18, Math.sin(now * 1.7) * 0.14); put(ctx, nucl); ctx.restore();
   ctx.restore();
-  glow(ctx, x, y, 2.0 + beat * 0.4 + gl, '#ff7a2a', (0.22 + beat * 0.12 + gl * 0.4) * pw);
+  glow(ctx, x, y, 2.0 + beat * 0.4 + gl + (o.angry ? 0.6 : 0), o.angry ? '#ff2a2a' : '#ff7a2a', (0.22 + beat * 0.12 + gl * 0.4 + (o.angry ? 0.3 : 0)) * pw);
   // 分裂（細胞を生む）: 核の左に芽がふくらむ
   if (e.st === 'spawn') { const t = e.stT, k = t < 20 ? t / 20 : t < 50 ? (t - 20) / 30 : 0, up = t < 20 ? 1 : -1; if (k > 0) { glow(ctx, x - 3.5 * k, y + up * 2 * k, 0.9 * k, '#7af0c8', 0.8); if (R.chance(40)) R.fx.bubbleP(x - 3 * k + (R01() - 0.5), y + up * 2 * k + (R01() - 0.5), 0, 0.5, 0.14, 0.5); } }
   if (e.shake && R.chance(60)) R.fx.bubbleP(x + (R01() - 0.5) * 6, y + (R01() - 0.5) * 6, -2, 0, 0.16, 0.4);

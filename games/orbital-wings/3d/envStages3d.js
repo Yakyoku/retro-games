@@ -188,18 +188,43 @@ function buildColossi(c) {
   const { mid, far, rng, rays } = c, st = '#9a94ac', eye = c.cfg.accent;
   const gy = (x, z) => -9.5 + (fbm2(x / PM * 8, z * 0.1, 6, 3, 8, 0) - 0.5) * 2;
   ground(mid, PM, -D - 9, -80, -9.5, 1, 6, (p, n, out) => { out.set('#6a6478').multiplyScalar(0.7 + hash2(Math.round(p.x), Math.round(p.z), 2) * 0.5); }, { n: 8 });
-  // 座した巨像（台座・脚・胴・肩・腕・頭・冠。目が光る）。s が大きさ、ruin で頭が欠ける
+  // 座した巨像（段の台座・すね・もも・先細りの胴・胸の首飾り・腕と拳・頭巾・顔・あごひげ。目が光る）。s が大きさ、ruin で頭が落ちている
+  // 色は頂点ごとに: 下ほど暗く（地面の照り返しが届かない）、上を向いた面に苔、細かな石のむら、y の帯で彫りの溝
+  const stoneC = (base, groove = 0, seed = 0) => { const c0 = new THREE.Color(base), moss = new THREE.Color('#5c7048'), dk = new THREE.Color('#2c2838');
+    return (p, n, out) => { const hN = hash2(Math.round(p.x * 3), Math.round(p.y * 3 + p.z * 2), 31 + seed);
+      out.copy(c0).multiplyScalar(0.82 + hN * 0.3);
+      if (groove && Math.abs(((p.y / groove) % 1 + 1) % 1 - 0.5) < 0.09) out.lerp(dk, 0.55);
+      if (n.y > 0.55 && hash2(Math.round(p.x * 0.8), Math.round(p.z * 0.8), 7 + seed) > 0.55) out.lerp(moss, 0.5 * n.y); }; };
   const statue = (G, x, z, s, y0, ruin, ph) => {
-    const b = (dx, dy, dz, sx, sy, sz, col = st, o = {}) => box(G, x + dx * s, y0 + dy * s, z + dz * s, sx * s, sy * s, sz * s, col, o);
-    b(0, 0.6, 0, 7.4, 1.2, 6.4, '#7a7488'); b(0, 1.5, 0.2, 6.6, 0.6, 5.8);
-    for (const sx of [-1.7, 1.7]) { b(sx, 3.3, 2.0, 1.9, 3.0, 1.9); b(sx, 5.2, 0.8, 2.0, 1.4, 4.4); b(sx * 1.5, 7.2, -0.6, 1.3, 4.2, 1.5); b(sx * 1.5, 5.6, 1.2, 1.2, 1.0, 3.2); }
-    G.add(PR.cyl(4, 1.25), mat4(x, y0 + 7.6 * s, z - 0.9 * s, 0, Math.PI / 4, 0, 2.7 * s, 5.2 * s, 1.7 * s), st, {}); b(0, 10.3, -0.9, 6.6, 1.3, 2.9); b(0, 8.4, 0.45, 2.2, 2.4, 0.3, '#a59fb8');
-    if (ruin) { G.add(PR.ico(0), mat4(x + 4.5 * s, y0 + 1.2 * s, z + 3 * s, 0.4, 0.3, 0.2, 1.6 * s, 1.4 * s, 1.5 * s), st, { jitter: 0.2 }); return; }
-    b(0, 11.4, -0.7, 1.6, 1.0, 1.6); b(0, 12.9, -0.6, 2.5, 2.6, 2.5); G.add(PR.cyl(4, 0.55), mat4(x, y0 + 14.9 * s, z - 0.7 * s, 0, Math.PI / 4, 0, 2.6 * s, 1.8 * s, 2.3 * s), '#b4aec8', {});
-    for (const sx of [-1.7, 1.7]) G.add(PR.cyl(4, 0.6), mat4(x + sx * s, y0 + 12.4 * s, z - 0.9 * s, Math.PI, Math.PI / 4, 0, 0.75 * s, 3.6 * s, 1.5 * s), '#b4aec8', {});
-    b(0, 12.3, 0.75, 0.5, 1.2, 0.3);
-    for (const sx of [-0.6, 0.6]) b(sx, 13.25, 0.68, 0.6, 0.16, 0.12, eye, { glow: 1, phase: ph });
-    b(0, 8.4, 0.62, 0.9, 0.9, 0.1, eye, { glow: 0.9, phase: ph + 1 });
+    const sk = stoneC(st, 0, ph | 0), skT = stoneC(st, 0.55 * s, 4), skB = stoneC('#7a7488', 0.5 * s, 1), skD = stoneC('#8c86a0', 0.36 * s, 2), skL = stoneC('#b4aec8', 0, 3);
+    const A = (geo, dx, dy, dz, sx, sy, sz, col = sk, rx = 0, ry = 0, rz = 0, o = {}) => G.add(geo, mat4(x + dx * s, y0 + dy * s, z + dz * s, rx, ry, rz, sx * s, sy * s, sz * s), col, o);
+    const b = (dx, dy, dz, sx, sy, sz, col = sk, o = {}) => A(PR.box(), dx, dy, dz, sx, sy, sz, col, 0, 0, 0, o);
+    // 台座: 3 段（溝の帯つき）
+    b(0, 0.45, 0, 8.0, 0.9, 6.8, skB); b(0, 1.15, 0.1, 7.2, 0.5, 6.2, skB); b(0, 1.6, 0.2, 6.6, 0.4, 5.8, sk);
+    for (const sx of [-1, 1]) {
+      A(PR.cyl(8, 0.86), sx * 1.7, 3.35, 2.2, 1.0, 3.1, 1.05);                                    // すね（先細りの円柱）
+      A(PR.box(), sx * 1.7, 1.95, 2.75, 1.25, 0.45, 1.7, skD);                                      // 足
+      A(PR.cyl(8, 1), sx * 1.7, 5.25, 0.7, 1.05, 3.6, 1.0, sk, Math.PI / 2, 0, 0);                  // もも（横に寝かせた円柱）
+      A(PR.cyl(8, 0.78), sx * 2.35, 7.7, -0.6, 0.92, 3.4, 0.95, sk, 0, 0, sx * -0.08);                 // 上腕
+      A(PR.cyl(8, 0.85), sx * 2.25, 6.35, 0.9, 0.7, 3.0, 0.62, sk, Math.PI / 2, 0, 0);             // 前腕（ももの上に置く）
+      A(PR.box(), sx * 2.2, 6.5, 2.55, 0.95, 0.6, 0.9, skD, 0, 0, 0, {});          // 拳（ももの上に置く）
+      A(PR.sph(10, 7), sx * 2.15, 9.45, -0.8, 0.95, 0.62, 0.95, skL);                                    // 肩
+    }
+    A(PR.cyl(8, 1.3), 0, 7.9, -0.8, 1.9, 4.6, 1.35, skT);                                            // 胴（肩が広い）
+    A(PR.torus(Math.PI, 6, 14, 0.2), 0, 9.6, -0.2, 1.55, 1.25, 1.2, skL, Math.PI / 2 + 0.25, 0, Math.PI);   // 胸の首飾り（前だけ半周）
+    b(0, 8.2, 0.42, 0.8, 0.8, 0.12, eye, { glow: 0.9, phase: ph + 1 });                              // 胸の紋章（光る）
+    if (ruin) { A(PR.cyl(8, 0.8), 0, 10.6, -0.7, 0.8, 0.9, 0.8, skD, 0, 0, 0, { jitter: 0.12 });       // 折れた首
+      A(PR.ico(1), 4.6, 2.6, 3.0, 1.7, 1.5, 1.6, sk, 0.5, 0.4, 1.2, { jitter: 0.12 }); A(PR.cone(4), 4.0, 3.6, 3.4, 1.6, 2.2, 0.8, skD, 0.3, 0.8, 2.2, {}); return; }
+    A(PR.cyl(8, 0.9), 0, 10.7, -0.7, 0.75, 1.0, 0.75, sk);                                           // 首
+    // 頭巾（縞の溝つきの台形の垂れ布）と頭
+    A(PR.cyl(4, 0.62), 0, 12.6, -0.85, 2.3, 3.4, 1.7, skD, 0, Math.PI / 4, 0);
+    A(PR.sph(10, 8), 0, 12.9, -0.55, 1.15, 1.45, 1.1, sk);                                            // 顔の丸み
+    A(PR.cyl(4, 0.4), 0, 14.6, -0.75, 1.5, 0.9, 1.25, skL, 0, Math.PI / 4, 0);                        // 冠
+    b(0, 13.55, 0.42, 1.9, 0.22, 0.32, skD);                                                           // 眉
+    A(PR.cone(4), 0, 12.95, 0.55, 0.22, 0.8, 0.22, sk, 0.12, Math.PI / 4, 0);                          // 鼻
+    A(PR.cyl(4, 0.35), 0, 11.15, 0.1, 0.42, 1.4, 0.32, skD, 0.18, Math.PI / 4, 0);                     // あごひげ
+    for (const sx of [-0.5, 0.5]) b(sx, 13.25, 0.5, 0.48, 0.13, 0.12, eye, { glow: 1, phase: ph });   // 目（光る）
+    b(0.35, 9.0, 0.32, 0.06, 2.6, 0.06, '#2a2636');                                                    // ひび
   };
   for (let i = 0; i < 6; i++) { const x = 8 + i * 16, z = -15 - (i & 1) * 2; statue(mid, x, z, 1.0, gy(x, z) - 0.4, i === 2, i * 1.7); }
   for (let i = 0; i < 3; i++) { const x = 16 + i * 32, z = -40; statue(mid, x, z, 1.9, gy(x, z) - 0.6, false, i * 2.3 + 1); }

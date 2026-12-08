@@ -96,7 +96,8 @@ function buildSky(B, art, C) {
 }
 
 function buildStrip(B, L) {
-  const S = B.Sb, k = L.k || 1, hgt = L.y1 - L.y0;
+  // 半解像度の遠景バッファに描く層は、描く時の大きさ（半分）で焼く。大きく焼いて毎フレーム縮小するより読む画素が 1/4 で、縮小のちらつきもない
+  const S = B.Sb * (L.far && B.half ? 0.5 : 1), k = L.k || 1, hgt = L.y1 - L.y0;
   const w = Math.min(4096, Math.round(L.P * S * k)), h = Math.max(2, Math.round(hgt * S * k));
   const mk = (paint) => {
     const cv = canvas(w, h), c = cv.getContext('2d');
@@ -189,13 +190,14 @@ export class Bg2D {
     // 焼いた絵は「世界の単位」で描くので解像度に依らない。同じ面で解像度が少し変わっただけ（画質の自動調整・小さな
     // リサイズ・同じ面のやり直し）なら作り直さずに使い回す。大きく変わったときと面が変わったときだけ焼き直す
     const prev = this.bgPrev, fits = (s0) => S <= s0 * 1.25 && S >= s0 * 0.4;
-    if (prev && prev.stage === st && fits(prev.S) && this.bgCommon && fits(this.bgCommon.S)) { this.stageCache = prev; return; }
+    const half = this.farHalfOn() && window.__owStripExact !== false;   // __owStripExact=false で遠景の帯を全解像度で焼く（比較用）
+    if (prev && prev.stage === st && prev.B.half === half && fits(prev.S) && this.bgCommon && fits(this.bgCommon.S)) { this.stageCache = prev; return; }
     // 前の絵はすぐ手放す（GC 待ちにするとメモリが膨らむ）
     if (prev) { freeCanvases(prev); this.bgPrev = null; }
     if (!this.bgCommon || !fits(this.bgCommon.S)) { if (this.bgCommon) freeCanvases(this.bgCommon); this.bgCommon = buildCommon(this); }
     const art = STAGE_ART[st.id] || STAGE_ART[1];
     // 焼き込みの解像度の上限（4K では遠景を少し粗く焼く。巨大なテクスチャで GPU のキャッシュがあふれるのを防ぐ。地形の材質は実解像度のまま）
-    const B = { S, Sb: Math.min(S, BAKE_MAX), pal, id: st.id, stage: st, bw: this.bw, bh: this.bh, com: this.bgCommon, ctx: this.ctx };
+    const B = { S, Sb: Math.min(S, BAKE_MAX), half, pal, id: st.id, stage: st, bw: this.bw, bh: this.bh, com: this.bgCommon, ctx: this.ctx };
     const C = this.stageCache = {
       S, id: st.id, stage: st, art, pal, B, steps: [], buildMs: 0, maxStep: 0, nSteps: 0, log: [],
       sky: null, stars: null, bodies: [], mat: null, layers: [], front: [],
@@ -216,9 +218,9 @@ export class Bg2D {
       M.patK = M.tile.width / M.TW; M.epatK = M.emis ? M.emis.width / M.TW : 0;   // 1u あたりの画素数（描く時の倍率と比べる。画質の自動調整で倍率は変わる）
     });
     C.steps.push(() => buildSky(B, def, C));
-    const reg = (list, out) => {
+    const reg = (list, out, far) => {
       for (const L of list) {
-        out.push(L);
+        out.push(L); if (far) L.far = true;
         const add = (fn, tag) => { fn.tag = tag; C.steps.push(fn); };
         if (L.t === 'strip') add(() => buildStrip(B, L), 'strip' + L.par);
         else if (L.t === 'fog') add(() => buildFog(B, L), 'fog');
@@ -232,7 +234,7 @@ export class Bg2D {
     const lm = landmarkLayer(st.id, def, pal);   // 面の後半に見えてくる遠景の目印（一番奥に置く）
     // 中に入る面（portal）は、内側の不透明な奥の壁の直後に置く（それより前だと壁に隠れる）
     const li = lm && def.portal ? def.layers.findIndex((L) => L.inside && L.t === 'strip') + 1 : 0;
-    reg(lm ? [...def.layers.slice(0, li), lm, ...def.layers.slice(li)] : def.layers, C.layers);
+    reg(lm ? [...def.layers.slice(0, li), lm, ...def.layers.slice(li)] : def.layers, C.layers, true);
     reg(def.front || [], C.front);
     C.lightSpr = [tint(this.bgCommon.light, '#ffd9a0'), tint(this.bgCommon.light, pal.glow)];
     this.bgPump(0, 2);       // 地形の材質と空はすぐ要る。残りは次のフレームから少しずつ

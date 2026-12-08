@@ -268,9 +268,16 @@ export class Bg2D {
 
   // ---- 空・星・天体（最背面） -----------------------------------------------------
   // 空も遠景と同じ半解像度のキャンバスに描く（drawFar が続けて重ね、最後に 1 回だけ拡大する）
+  // 遠景バッファ（半解像度）。空を全面に塗るので不透明（alpha: false）で作り、拡大して重ねる時の合成を軽くする。
+  // window.__owFarOpaque=false で従来の透明なバッファ（比較用）
+  farBuf(w, h) {
+    const op = window.__owFarOpaque !== false; let fb = this._farBuf;
+    if (!fb || fb.width !== w || fb.height !== h || fb._op !== op) { fb = this._farBuf = document.createElement('canvas'); fb.width = w; fb.height = h; fb._op = op; this._farCtx = fb.getContext('2d', op ? { alpha: false } : undefined); }
+    return fb;
+  }
   farBegin() {
     const C = this.stageCache, F = C.F, k = 0.5, w = Math.ceil(this.bw * k), h = Math.ceil(this.bh * k);
-    let fb = this._farBuf; if (!fb || fb.width !== w || fb.height !== h) { fb = this._farBuf = document.createElement('canvas'); fb.width = w; fb.height = h; this._farCtx = fb.getContext('2d'); }
+    const fb = this.farBuf(w, h);
     const sv = { ctx: this.ctx, S: this.S, bw: this.bw, bh: this.bh, shx: F.shx, shy: F.shy };
     this.ctx = this._farCtx; this.S = sv.S * k; this.bw = w; this.bh = h; F.shx = sv.shx * k; F.shy = sv.shy * k;
     this.ctx.setTransform(1, 0, 0, 1, 0, 0); this.ctx.globalAlpha = 1; this.ctx.globalCompositeOperation = 'source-over';
@@ -282,7 +289,7 @@ export class Bg2D {
     if (!(window.__owFarHalf !== false && this.bw * this.bh > 700000)) return this.drawSkyRaw(cam, pal, now);
     // F（フレームの状態）は drawSkyRaw の中で作られるので、まず全解像度の値で作らせるために 1 度だけ寸法を借りる
     const main = this.ctx, k = 0.5, S = this.S, bw = this.bw, bh = this.bh, w = Math.ceil(bw * k), h = Math.ceil(bh * k);
-    let fb = this._farBuf; if (!fb || fb.width !== w || fb.height !== h) { fb = this._farBuf = document.createElement('canvas'); fb.width = w; fb.height = h; this._farCtx = fb.getContext('2d'); }
+    const fb = this.farBuf(w, h);
     const fc = this._farCtx; fc.setTransform(1, 0, 0, 1, 0, 0); fc.globalAlpha = 1; fc.globalCompositeOperation = 'source-over'; fc.clearRect(0, 0, w, h);
     this.ctx = fc; this.S = S * k; this.bw = w; this.bh = h; this._farK = k; this._mainCtx = main;
     try { this.drawSkyRaw(cam, pal, now); } finally { this.ctx = main; this.S = S; this.bw = bw; this.bh = bh; this._farK = 1; this._mainCtx = null; }
@@ -524,7 +531,7 @@ export class Bg2D {
     if (this.farHalfOn()) {
       const main = this.ctx, bw = this.bw, bh = this.bh, S = this.S, shx = F.shx, shy = F.shy, k = 0.5;
       const w = Math.ceil(bw * k), h = Math.ceil(bh * k);
-      let fb = this._farBuf; if (!fb || fb.width !== w || fb.height !== h) { fb = this._farBuf = document.createElement('canvas'); fb.width = w; fb.height = h; this._farCtx = fb.getContext('2d'); }
+      const fb = this.farBuf(w, h);
       const fc = this._farCtx; fc.setTransform(1, 0, 0, 1, 0, 0); fc.globalAlpha = 1; fc.globalCompositeOperation = 'source-over'; if (!this._skyInFar) fc.clearRect(0, 0, w, h);
       const [r0, r1] = this.farRows(F), part = r0 > 0 || r1 < bh;
       if (part) { fc.save(); fc.beginPath(); fc.rect(0, r0 * k, w, (r1 - r0) * k); fc.clip(); }

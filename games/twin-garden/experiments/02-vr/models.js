@@ -28,8 +28,10 @@ export const MAT = {
   beetle: std({ color: 0x7a2fb0, roughness: 0.25, metalness: 0.35 }),
   beetleDark: std({ color: 0x2a1636, roughness: 0.6 }),
   spike: std({ color: 0xffd1f0, roughness: 0.4 }),
-  burr: std({ color: 0xff5a2a, roughness: 0.4, emissive: 0x501000, emissiveIntensity: 1 }),
-  burrSpike: std({ color: 0xff9a3c, roughness: 0.45 }),
+  burr: std({ color: 0x4a2216, roughness: 0.5, emissive: 0x6a1a00, emissiveIntensity: 1 }), // 燃えさしの濃い芯（赤いキノコの子と明るさで見分ける）
+  burrSpike: std({ color: 0x3e2618, roughness: 0.6 }), // 濃い栗色のとげ（赤いキノコの子と色が近すぎた〔tools/color-audit-3d.mjs で ΔE 3.6〕。光る芯は橙のまま）
+  outline: new THREE.MeshBasicMaterial({ color: 0xfff6e0, side: THREE.BackSide }), // 自機の明るい縁どり（赤緑の色覚で芝に溶けないように）
+  pegRim: new THREE.MeshBasicMaterial({ color: 0x2e1f12, transparent: true, opacity: 0.85, depthWrite: false }),
   glowEye: std({ color: 0xfff15a, emissive: 0xffe030, emissiveIntensity: 1.6 }),
   soil: std({ color: 0x6b4a2e, roughness: 1 }),
   petal: std({ color: 0xff8fc8, roughness: 0.5, side: THREE.DoubleSide }),
@@ -96,6 +98,7 @@ const G = {
   chestBody: (() => { const s = roundRectShape(0.9, 0.4, 0.06); return new THREE.ExtrudeGeometry(s, { depth: 0.6, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 2 }).translate(0, 0.2, -0.3); })(),
   chestLid: new THREE.CylinderGeometry(0.31, 0.31, 0.92, 28, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).translate(0, 0, 0.31),
   band: new THREE.BoxGeometry(0.94, 0.07, 0.64),
+  pegRim: new THREE.RingGeometry(0.27, 0.46, 36).rotateX(-Math.PI / 2),
   lock: new THREE.BoxGeometry(0.12, 0.16, 0.06),
 };
 /** 面ごとに作り直すものを片付けるとき、共有のジオメトリ・素材は残す（他の面・他の物でも使うため） */
@@ -144,6 +147,7 @@ function face(parent, y, z, cheekCol) {
 export function makePeg() {
   const g = new THREE.Group();
   const m = new THREE.Mesh(G.peg, MAT.stone); m.castShadow = true; m.receiveShadow = true; g.add(m);
+  const rim = new THREE.Mesh(G.pegRim, MAT.pegRim); rim.position.y = 0.02; g.add(rim); // 根もとの濃い輪（赤緑の色覚で杭が芝に溶けないように）
   const r = new THREE.Mesh(G.pegRing, MAT.stoneDark); r.position.y = 0.66; g.add(r);
   // 縄を巻いた帯（ねじれた輪を 2 本）と、根もとの苔
   for (const [y, rot] of [[0.46, 0.3], [0.5, -0.3]]) { const band = new THREE.Mesh(G.pegRope, MAT.rope); band.position.y = y; band.rotation.set(Math.PI / 2 + rot * 0.15, 0, rot); g.add(band); }
@@ -154,9 +158,15 @@ export function makePeg() {
   return g;
 }
 
+/** 縁どりの殻: 体のジオメトリを中心から少し大きくした裏面だけの面（上から見ると体のまわりに明るい輪が出る） */
+function shell(geo, k) {
+  const g2 = geo.clone(); g2.computeBoundingBox(); const c = new THREE.Vector3(); g2.boundingBox.getCenter(c);
+  g2.translate(-c.x, -c.y, -c.z).scale(k, k, k).translate(c.x, c.y, c.z);
+  return new THREE.Mesh(g2, MAT.outline);
+}
 export function makeRed() {
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
-  const m = new THREE.Mesh(G.redBody, MAT.red); m.castShadow = true; body.add(m);
+  const m = new THREE.Mesh(G.redBody, MAT.red); m.castShadow = true; body.add(m); body.add(shell(G.redBody, 1.16));
   const redEyes = eyes(body, 0.52, 0.37, 0.13);
   const redFace = face(body, 0.41, 0.405, 0xffb4c0);
   const tri = new THREE.Mesh(G.tri, MAT.mark); tri.position.set(0, 0.25, 0.36); tri.rotation.x = -0.25; body.add(tri);
@@ -171,7 +181,7 @@ export function makeBlue() {
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
   const geo = new THREE.ExtrudeGeometry(roundRectShape(0.62, 0.62, 0.16), { depth: 0.56, bevelEnabled: true, bevelThickness: 0.1, bevelSize: 0.08, bevelSegments: 5, curveSegments: 10 });
   geo.translate(0, 0.42, -0.28);
-  const m = new THREE.Mesh(geo, MAT.blue); m.castShadow = true; body.add(m);
+  const m = new THREE.Mesh(geo, MAT.blue); m.castShadow = true; body.add(m); body.add(shell(geo, 1.14));
   const blueEyes = eyes(body, 0.57, 0.4, 0.14);
   const blueFace = face(body, 0.45, 0.425, 0xffc8e6);
   const ring = new THREE.Mesh(G.ring, MAT.mark); ring.position.set(0, 0.26, 0.39); body.add(ring);

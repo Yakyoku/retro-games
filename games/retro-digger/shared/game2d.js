@@ -201,8 +201,19 @@ function movePlayer(g, dir, dt) {
   let dist = TUNE2D.playerSpeed * dt;
   const horiz = dir === 'left' || dir === 'right';
   // 曲がるとき: 今の軸で最寄りの格子点へ寄せてから曲がる（角への引っ掛かりを防ぐ）
+  // 先行の曲がり: 最寄りの格子点からはその向きに通路が無いが、進んでいる先 0.8 セル以内の格子点からは通路がある（曲がり角の手前で早めに押した）なら、先の格子点へ寄せる
+  let tx = null, ty = null;
+  {
+    const [ddx, ddy] = DV[dir], ax = horiz ? P.y : P.x, near = Math.round(ax);
+    const fs = horiz ? (P.face === 'down' ? 1 : P.face === 'up' ? -1 : 0) : (P.face === 'right' ? 1 : P.face === 'left' ? -1 : 0);
+    const ahead = fs > 0 ? Math.ceil(ax - EPS) : fs < 0 ? Math.floor(ax + EPS) : near;
+    const cellOpen = (c, r) => c >= 0 && r >= 0 && c < b.cols && r < b.rows && b.open[idx(b, c, r)] === 1;
+    // その向きに通路がある＝つながっている、または薄い壁の向こうがすぐ通路（見えている坑道へ曲がりたい）
+    const openFrom = (k) => horiz ? edgeOpen(b, Math.round(P.x), k, Math.round(P.x) + ddx, k) || cellOpen(Math.round(P.x) + ddx, k) : edgeOpen(b, k, Math.round(P.y), k, Math.round(P.y) + ddy) || cellOpen(k, Math.round(P.y) + ddy);
+    if (ahead !== near && Math.abs(ahead - ax) < 0.8 + EPS && !openFrom(near) && openFrom(ahead)) { if (horiz) ty = ahead; else tx = ahead; }
+  }
   for (let guard = 0; guard < 3 && dist > EPS; guard++) {
-    const offX = P.x - Math.round(P.x), offY = P.y - Math.round(P.y);
+    const offX = P.x - (tx ?? Math.round(P.x)), offY = P.y - (ty ?? Math.round(P.y));
     if (horiz && Math.abs(offY) > EPS) {
       const toward = offY > 0 ? 'up' : 'down';
       const d = Math.min(dist, Math.abs(offY));

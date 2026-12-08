@@ -354,3 +354,21 @@ test('3D: 揺れている岩の真下にいると rock-overhead が 1 回だけ�
   for (let k = 0; k < 30; k++) { g.events.length = 0; step3d(g, { move: [0, 0], aim: null, trigger: false }); P.x = P.bx = r.x; P.z = P.bz = r.z; n += g.events.filter((e) => e.type === 'rock-overhead').length; }
   assert.equal(n, 1);
 });
+
+test('2D: 曲がり角の 0.6〜0.8 セル手前で押しても先の通路に曲がる（土を掘らない）。通路が無ければ最寄りで掘る', () => {
+  const run = (off, withShaft) => {
+    const g = createGame2D({ difficulty: 'easy', stageIndex: 0, score: makeScore(), seed: 1 });
+    g.enemies = g.enemies.slice(0, 1); g.phase = 'play';
+    const pin = () => { g.enemies[0].x = 0; g.enemies[0].y = 1; };
+    const b = g.board, r = 11, c = 8;
+    const open = (c1, r1, c2, r2) => { b.open[r1 * b.cols + c1] = 1; b.open[r2 * b.cols + c2] = 1; if (r1 === r2) b.h[r1 * b.cols + Math.min(c1, c2)] = 1; else b.v[Math.min(r1, r2) * b.cols + c1] = 1; };
+    for (let x = 4; x < 12; x++) open(x, r, x + 1, r);
+    if (withShaft) for (let y = r - 3; y < r; y++) open(c, y, c, y + 1);
+    const P = g.player; P.x = P.px = c - off - 1.5; P.y = P.py = r; P.face = 'right'; P.guard = 99; pin();
+    for (let t = 0; t < 300 && P.x < c - off - 1e-6; t++) { step(g, { dir: 'right', pump: false }); pin(); }
+    for (let k = 0; k < 40; k++) { step(g, { dir: 'up', pump: false }); pin(); }
+    return P;
+  };
+  for (const off of [0.6, 0.7, 0.8]) { const P = run(off, true); assert.equal(Math.round(P.x), 8); assert.ok(P.y < 10.5); }
+  const P = run(0.7, false); assert.equal(Math.round(P.x), 7); // 通路が無ければ今までどおり最寄りの列で掘り上がる
+});

@@ -161,3 +161,4 @@
 - 2026-12-08 合図の音の埋もれ: tools/mix.js の masking(曲, 効果音, 曲の下げ幅) が帯域 7 つで効果音と曲（12 箇所の窓の最悪）を比べる。audio.js は bossWarn のとき曲を 0.5 秒 6dB 下げる（もっと深く下げている最中は上書きしない）。テストが全合図 +3dB 以上を見張るので、合図の音や曲の金物を変えたら確かめる。
 - 2026-12-08 ステージの効果音の埋もれ: masking は効果音の鳴っている長さ（頂点 −30dB まで）だけで比べ、帯域のエネルギーは窓の数で割る。audio.js の DANGER（eShot・ghoulEmerge・impDive・casterAppear・ambushSpawn）で曲を 0.3 秒 3dB 下げる。亡者の出現は emerge＋emergeSq（中音域の層）。テストは 6 曲 × 20 種で 1 分半ほどかかる。
 - 2026-12-08 耳に刺さる帯域: tools/mix.js の harshness(効果音) が 4〜12kHz の強さを塔の曲の最大と比べる（32kHz で鳴らす）。テストは +6dB 以内。合図の音を大きくするときは masking と harshness の両方を確かめる。
+- 2026-12-08 サビの盛り上げ: song() の cFrom（サビの始まる小節 24）から、太鼓は CHORUS_DRUM の一段細かい型（頭は CHORUS_IN）、旋律と和音は v を 1 段上げ（ループの頭で戻す）、伸ばす和音は push に替える。tools/mix.js の sections がサビ C の音量を測り、テストが A・B より 0.3dB 以上大きいことを見張る。

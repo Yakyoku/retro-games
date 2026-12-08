@@ -54,12 +54,16 @@ const DRUM = {
   half: 'l4 K S K S',
   soft: 'l4 K H S H',
   boss: 'l16 K r H K S r H r K K H r S r S S',
+  bossC: 'l16 K H H K S H K H K K H K S H S S', // ボス曲のサビ（16 分を埋める）
   none: 'r1',
 };
 const bars = (list) => list.join(' ');
 // 8 小節ごとの区切りに入れるフィル（タムの連打からクラッシュ）。16 分 × 14 ＋ 8 分 = 1 小節
 const FILL = 'l16 S S T T S S T T K r S S S S C8';
-const drumLine = (pat, n) => Array.from({ length: n }, (_, i) => ((i + 1) % 8 === 0 ? FILL : DRUM[pat])).join(' ');
+const drumLine = (pat, n, cFrom = Infinity) => Array.from({ length: n }, (_, i) => ((i + 1) % 8 === 0 ? FILL : i === cFrom ? CHORUS_IN : DRUM[i >= cFrom ? CHORUS_DRUM[pat] || pat : pat])).join(' ');
+// サビ（C）では太鼓を一段細かくし、頭の小節はクラッシュで入る（曲の展開: tools/mix.js の sections で測る）
+const CHORUS_DRUM = { half: 'rock', soft: 'rock', march: 'drive', rock: 'drive', drive: 'boss', boss: 'bossC' };
+const CHORUS_IN = 'l16 C r H H S r H H K r K H S r O8';
 // 対旋律がない曲には、和音の 3 度と 5 度を行き来する 2 分音符の対旋律を自動で付ける（厚みと動き）
 const autoCounter = (pr, low = []) => pr.map((c, i) => { const o = voiceUnder(Math.max(c.v[1], c.v[2]), low[i] ?? Infinity, 3); return `${n(c.v[(i % 2) + 1] + o, 2)} ${n(c.v[2 - (i % 2)] + o, 2)}`; }).join(' ');
 const each = (pr, fn) => pr.map(fn).join(' ');
@@ -81,6 +85,10 @@ function song(def) {
   const pr = f.pr;
   const B = f.B;
   def = { ...def, counter: f.counter };
+  const cFrom = def.chorus ? 24 : Infinity; // サビの始まる小節（ループの中の位置）
+  // 和音: サビでは 1 段大きく、伸ばす型（long・half）は刻む型（push）に替えて前へ押し出す
+  const padV = def.padV ?? 9, cStab = def.stab === 'long' || def.stab === 'half' ? 'push' : def.stab;
+  const padLine = (k) => pr.map((c, i) => (i === 0 ? `v${padV} ` : i === cFrom ? `v${padV + 1} ` : '') + STAB[i >= cFrom ? cStab : def.stab](c, k)).join(' ');
   const low = leadLow(B); // 伴奏（分散和音・自動の対旋律）は旋律の下に置く（旋律がいちばん上に聞こえる）
   // 前奏（ループの外。introProg の和音で、ベースは刻み・和音は伸ばし・旋律は introLead・太鼓は introDrum）
   const ipr = def.introProg ? prog(def.introProg) : null;
@@ -89,16 +97,16 @@ function song(def) {
   def = { ...def, intro: undefined };
   const fm = [
     `t${def.tempo} @${def.bassP ?? P.SLAP_BASS} v${def.bassV ?? 13} q6 ${I.bass} L ` + each(pr, BASS[def.bass]),
-    `@${def.padP ?? P.TOMB_BRASS} v${def.padV ?? 9} q${def.padQ ?? 5} ${I.pad(1)} L ` + each(pr, (c) => STAB[def.stab](c, 1)),
-    `@${def.padP ?? P.TOMB_BRASS} v${def.padV ?? 9} q${def.padQ ?? 5} ${I.pad(2)} L ` + each(pr, (c) => STAB[def.stab](c, 2)),
+    `@${def.padP ?? P.TOMB_BRASS} v${padV} q${def.padQ ?? 5} ${I.pad(1)} L ` + padLine(1),
+    `@${def.padP ?? P.TOMB_BRASS} v${padV} q${def.padQ ?? 5} ${I.pad(2)} L ` + padLine(2),
     `@${def.counter ? def.counterP ?? P.GHOST_LEAD : P.GHOST_LEAD} v${def.counter ? def.counterV ?? 9 : 6} q7 D4 ${I.rest} L ${def.counter || autoCounter(pr, low)}`,
   ];
   const psg = [
-    `@${def.leadP ?? 0} v${def.leadV ?? 12} q7 y3 ${I.lead} L ${bars(B)}`, // 旋律に拍子の合った短いエコー
+    `@${def.leadP ?? 0} v${def.leadV ?? 12} q7 y3 ${I.lead} L ` + B.map((b, i) => (i === 0 ? `v${def.leadV ?? 12} ` : i === cFrom ? `v${(def.leadV ?? 12) + 1} ` : '') + b).join(' '), // 旋律に拍子の合った短いエコー。サビは 1 段大きく、ループの頭で戻す
     def.arp ? `@${def.arpP ?? 1} v${def.arpV ?? 8} q5 ${I.rest} L ` + pr.map((c, i) => ARP[def.arp](c, voiceUnder(c.arp[3], low[i], 1))).join(' ') : null,
   ];
   const pcm = [
-    def.drum ? `v${def.drumV ?? 12} ${I.drum} L ${drumLine(def.drum, pr.length)}` : null,
+    def.drum ? `v${def.drumV ?? 12} ${I.drum} L ${drumLine(def.drum, pr.length, cFrom)}` : null,
     def.perc ? `v10 ${I.rest} L ${def.perc}${def.chorus ? ' ' + def.perc : ''}` : null, // 32 小節の曲では打楽器の 16 小節を 2 回
   ];
   return compileSong({ id: def.id, title: def.title, tempo: def.tempo, fm, psg, pcm, loopBars: pr.length, barsSrc: B });

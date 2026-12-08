@@ -35,6 +35,9 @@ function snap() {
   out.redEdge = spots.red.map((sp) => take(sp, sp.r * 1.8, sp.r * 3.6, true)).filter(Boolean); out.blueEdge = spots.blue.map((sp) => take(sp, sp.r * 1.8, sp.r * 3.6, true)).filter(Boolean);
   // 杭の根もとの濃い輪: 根もと（高さ 0）を写した点のまわり、輪の内径〜外径（0.27〜0.46）の帯の暗いほう 15%
   out.pegEdge = r3.pegs.map((o) => { const b = o.localToWorld(new V(0, 0.02, 0)), [x, y] = scr(b), [xi] = scr(o.localToWorld(new V(0.3, 0.02, 0))), [xo] = scr(o.localToWorld(new V(0.46, 0.02, 0))); return take({ x, y }, Math.abs(xi - x), Math.abs(xo - x), false, true); }).filter(Boolean);
+  // キノコの子のかさの縁: かさの高さ（0.33）で半径 0.29〜0.40 の帯の暗いほう 15%（月夜は縁が明るいので明るいほう 15%）
+  const moon = window.__app.game.def.theme === 'moon';
+  out.mushEdge = r3.mush.filter((o) => o.visible).slice(0, 10).map((o) => { const b = o.localToWorld(new V(0, 0.33, 0)), [x, y] = scr(b), [xi] = scr(o.localToWorld(new V(0.29, 0.33, 0))), [xo] = scr(o.localToWorld(new V(0.40, 0.33, 0))); return take({ x, y }, Math.abs(xi - x), Math.abs(xo - x), moon, !moon); }).filter(Boolean);
   return out;
 }
 
@@ -48,7 +51,7 @@ await ctx.route('https://tg.test/**', (r) => {
 });
 const page = await ctx.newPage();
 await page.goto('https://tg.test/experiments/02-vr/'); await page.waitForTimeout(3000);
-const PAIRS = [['enemy', 'mush', '敵とキノコの子'], ['enemy', 'bg', '敵と地面'], ['mush', 'bg', 'キノコの子と地面'], ['red', 'blue', '赤と青'], ['peg', 'bg', '杭と地面'], ['red', 'bg', '赤と地面'], ['blue', 'bg', '青と地面'], ['redEdge', 'bg', '赤の縁と地面'], ['blueEdge', 'bg', '青の縁と地面'], ['pegEdge', 'bg', '杭の縁と地面']];
+const PAIRS = [['enemy', 'mush', '敵とキノコの子'], ['enemy', 'bg', '敵と地面'], ['mush', 'bg', 'キノコの子と地面'], ['red', 'blue', '赤と青'], ['peg', 'bg', '杭と地面'], ['red', 'bg', '赤と地面'], ['blue', 'bg', '青と地面'], ['redEdge', 'bg', '赤の縁と地面'], ['blueEdge', 'bg', '青の縁と地面'], ['pegEdge', 'bg', '杭の縁と地面'], ['mushEdge', 'bg', 'キノコの子の縁と地面']];
 const report = [];
 for (const [st, theme] of [[0, '春'], [4, '夕暮れ'], [8, '月夜']]) {
   await page.evaluate((st) => window.__app.startGame('normal', 'arcade', st), st); await page.waitForTimeout(3500);

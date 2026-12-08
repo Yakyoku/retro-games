@@ -154,6 +154,7 @@ export class Renderer3D {
     if (this.theme === theme) return;
     this.theme = theme;
     const th = M.THEME3[theme];
+    M.MAT.capRim.color.setHex(theme === 'moon' ? 0x8ea4c6 : 0x3a2414); // 月夜は地面が暗いので、かさの縁を月明かりの明るい色に
     this.ground.material.map = M.grassTexture(theme, this.maxAniso, this.quality === 'low' ? 1024 : 2048);
     this.ground.material.needsUpdate = true;
     this.frame.material.color.set(th.frame);

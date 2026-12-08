@@ -30,6 +30,7 @@ export const MAT = {
   spike: std({ color: 0xffd1f0, roughness: 0.4 }),
   burr: std({ color: 0x4a2216, roughness: 0.5, emissive: 0x6a1a00, emissiveIntensity: 1 }), // 燃えさしの濃い芯（赤いキノコの子と明るさで見分ける）
   burrSpike: std({ color: 0x3e2618, roughness: 0.6 }), // 濃い栗色のとげ（赤いキノコの子と色が近すぎた〔tools/color-audit-3d.mjs で ΔE 3.6〕。光る芯は橙のまま）
+  capRim: new THREE.MeshBasicMaterial({ color: 0x3a2414 }), // キノコの子のかさの濃い縁どり（かさの回転体は点の並びが上から下なので面の向きが内向き。表面だけ描けば奥側の殻だけが見える）（1・2 型の色覚で黄・橙のかさが芝に溶けないように明るさの差をつける）
   outline: new THREE.MeshBasicMaterial({ color: 0xfff6e0, side: THREE.BackSide }), // 自機の明るい縁どり（赤緑の色覚で芝に溶けないように）
   pegRim: new THREE.MeshBasicMaterial({ color: 0x2e1f12, transparent: true, opacity: 0.85, depthWrite: false }),
   glowEye: std({ color: 0xfff15a, emissive: 0xffe030, emissiveIntensity: 1.6 }),
@@ -164,6 +165,8 @@ function shell(geo, k) {
   g2.translate(-c.x, -c.y, -c.z).scale(k, k, k).translate(c.x, c.y, c.z);
   return new THREE.Mesh(g2, MAT.outline);
 }
+let _capRim = null; // かさの縁どりのジオメトリはすべてのキノコの子で使い回す（面を移っても解放しない）
+function capRimGeo() { if (!_capRim) { _capRim = shell(G.mushCap, 1.12).geometry; SHARED_GEO.add(_capRim); } return _capRim; }
 export function makeRed() {
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
   const m = new THREE.Mesh(G.redBody, MAT.red); m.castShadow = true; body.add(m); body.add(shell(G.redBody, 1.16));
@@ -197,6 +200,7 @@ export function makeMush(id) {
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
   const st = new THREE.Mesh(G.mushStem, MAT.mushStem); st.castShadow = true; body.add(st);
   const cap = new THREE.Mesh(G.mushCap, MAT.caps[id % 3]); cap.castShadow = true; body.add(cap);
+  body.add(new THREE.Mesh(capRimGeo(), MAT.capRim));
   const r = makeRng(id * 97 + 3);
   for (let i = 0; i < 5; i++) {
     const a = r.next() * TAU, el = 0.35 + r.next() * 0.5;

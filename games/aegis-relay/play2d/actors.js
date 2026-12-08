@@ -453,8 +453,12 @@ export function createActors(R, A, fx, terrain) {
   }
 
   // ── 敵弾（いちばん上に描く。暗い縁 → 桃色 → 白い芯。出現でふくらみ、脈動する）──
+  /* 102 回目: 敵弾のまわりの暗い影（桃色のにじみが紫・赤の空に溶けて、色の差が 66〜67 に落ちていた。弾のすぐ外を暗くして背景から切り離す） */
+  let shade = null;
+  function shadeSpr() { if (shade) return shade; const n = 64; shade = document.createElement('canvas'); shade.width = shade.height = n; const x = shade.getContext('2d'), gr = x.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2); gr.addColorStop(0, 'rgba(6,4,14,0.9)'); gr.addColorStop(0.5, 'rgba(6,4,14,0.6)'); gr.addColorStop(1, 'rgba(6,4,14,0)'); x.fillStyle = gr; x.fillRect(0, 0, n, n); return shade; }
   function drawBullets(c, g, F, hitbox) {
     const K = R.K, time = F.time, bs = A.get('bullet');
+    { const sp = shadeSpr(); c.globalAlpha = 0.9; for (const b of g.bullets) { const x = lerp(b.px, b.x, F.a), y = lerp(b.py, b.y, F.a), r = b.r * 4.4; c.drawImage(sp, x - r, y - r, r * 2, r * 2); } c.globalAlpha = 1; }
     c.imageSmoothingQuality = 'high'; c.globalCompositeOperation = 'lighter';
     for (const b of g.bullets) { // 尾と光のにじみ（弾そのものより下）
       const x = lerp(b.px, b.x, F.a), y = lerp(b.py, b.y, F.a), v = Math.hypot(b.vx, b.vy), len = v * 0.075, ang = Math.atan2(b.vy, b.vx), cs = Math.cos(ang) * K, sn = Math.sin(ang) * K;

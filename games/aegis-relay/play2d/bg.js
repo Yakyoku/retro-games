@@ -271,8 +271,8 @@ export function createBackdrop(R) {
       for (const m of landmarks) {
         const y = mod(m.y + L.oy + sc * 0.065, 760) - 20; if (y < -10 || y > H + 100) continue;
         c.save(); c.translate(lx(L, m.x), y); c.scale(m.s * L.rs * (L.flip ? -1 : 1), m.s * L.rs);
-        landmarkPath(c, kind, 1); c.globalAlpha = 0.5 * e.fade; c.fillStyle = `rgb(${sk[0] * 0.35 | 0},${sk[1] * 0.35 | 0},${sk[2] * 0.4 | 0})`; c.fill();
-        c.globalAlpha = 0.22 * e.fade; c.strokeStyle = css(rim); c.lineWidth = 0.8; c.stroke(); c.restore();
+        landmarkPath(c, kind, 1); c.globalAlpha = 0.42 * e.fade; c.fillStyle = `rgb(${sk[0] * 0.35 | 0},${sk[1] * 0.35 | 0},${sk[2] * 0.4 | 0})`; c.fill();
+        c.globalAlpha = 0.12 * e.fade; c.strokeStyle = css(rim); c.lineWidth = 0.8; c.stroke(); c.restore();
       }
       c.globalAlpha = 1; }
     // 遠景の岩

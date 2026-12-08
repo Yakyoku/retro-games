@@ -7,7 +7,8 @@
 - URP（WebXR Export 0.20 以降の推奨）、Linear（Unity 6 で WebXR Export の要件）、WebGL2 のみ、スレッドなし（クロスオリジン分離不要）、Brotli＋Netlify _headers
 - URP アセットはリフレクションで生成（エディタ処理を URP のソースに依存させない）
 - 頭部追跡は Input System の TrackedPoseDriver（<XRHMD>/centerEye*）。WebXR Export のサンプルは旧 TrackedPoseDriver なので、実機で動かなければ legacyinputhelpers の TrackedPoseDriver に切り替える
-- フォントは Noto Sans JP Medium の 582 文字サブセット（GitHub raw が使えず Google Fonts の text= 配信で取得）
+- フォントは Noto Sans JP Medium のサブセット（GitHub raw が使えず Google Fonts の text= 配信で取得）
+- 2026-12-08 tools/font-check.py で、画面の文字のうち 63 字（▼・「今の向きを正面に」の今向正・設定の水・守り手紹介の文）がフォントに無く、WebGL では空白になると判明 → tools/fetch-font.py で 645 字に取り直し。文言を足したら font-check.py を通す
 - Netlify：既存の `skyward-ruins-unity` は別物として触らず、新規 `skyward-ruins-cloud-yk` を作成
 - ルートの package.json には依存を足していない。GitHub Actions のワークフローは作品フォルダ外（.github/）になるため ci/ に置き、配置は利用者の確認後
 - 2026-12-06 藤田さんが案B（このセッションから .github/workflows へ push）を承認 → .github/workflows/skyward-ruins-unity.yml を配置。Netlify 公開の工程は「17時台に1日1回」の決まりに合わせ手動実行のときだけに限定

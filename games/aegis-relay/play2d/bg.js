@@ -267,12 +267,12 @@ export function createBackdrop(R) {
     // ワープの光の筋（エリアの切り替え）
     if (warpK > 0.01) drawWarp(c, time, warpK, 0, 30);
     // エリア固有の遠くの影絵（空の色を暗くした色。弾の見えやすさを保つため薄く、とても遅い視差）
-    { const kind = LANDMARK[AREAS[area].theme], L = e.lay, sk = e.pal.sky[0], rim = e.pal.neb[2];
+    { const kind = LANDMARK[AREAS[area].theme], L = e.lay, sk = e.pal.sky[0];
       for (const m of landmarks) {
         const y = mod(m.y + L.oy + sc * 0.065, 760) - 20; if (y < -10 || y > H + 100) continue;
         c.save(); c.translate(lx(L, m.x), y); c.scale(m.s * L.rs * (L.flip ? -1 : 1), m.s * L.rs);
-        landmarkPath(c, kind, 1); c.globalAlpha = 0.42 * e.fade; c.fillStyle = `rgb(${sk[0] * 0.35 | 0},${sk[1] * 0.35 | 0},${sk[2] * 0.4 | 0})`; c.fill();
-        c.globalAlpha = 0.12 * e.fade; c.strokeStyle = css(rim); c.lineWidth = 0.8; c.stroke(); c.restore();
+        landmarkPath(c, kind, 1); c.globalAlpha = 0.6 * e.fade; c.fillStyle = `rgb(${sk[0] * 0.35 | 0},${sk[1] * 0.35 | 0},${sk[2] * 0.4 | 0})`; c.fill();
+        c.restore(); // 105 回目: 縁の線は「中が空の図形」に見えたので外し、塗りだけの遠い影にした
       }
       c.globalAlpha = 1; }
     // 遠景の岩

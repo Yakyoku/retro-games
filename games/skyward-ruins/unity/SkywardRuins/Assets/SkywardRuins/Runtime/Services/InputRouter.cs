@@ -73,7 +73,22 @@ namespace SkywardRuins
         }
 
         public static readonly string[] KeyActionNames = { "上", "下", "左", "右", "対空", "対地", "一時停止", "上(2)", "下(2)", "左(2)", "右(2)" };
-        public string KeyName(int i) => keys[i].ToString();
+        public string KeyName(int i) => KeyLabel(keys[i]);
+        /// <summary>画面に出すキー名。Input System の名前（UpArrow・Escape・Digit1 など）を、矢印や短い名前にする。</summary>
+        public static string KeyLabel(Key k)
+        {
+            switch (k)
+            {
+                case Key.UpArrow: return "↑"; case Key.DownArrow: return "↓"; case Key.LeftArrow: return "←"; case Key.RightArrow: return "→";
+                case Key.Escape: return "Esc"; case Key.Enter: return "Enter"; case Key.Space: return "Space"; case Key.Backspace: return "BS";
+                case Key.LeftShift: return "左Shift"; case Key.RightShift: return "右Shift"; case Key.LeftCtrl: return "左Ctrl"; case Key.RightCtrl: return "右Ctrl";
+                case Key.LeftAlt: return "左Alt"; case Key.RightAlt: return "右Alt"; case Key.None: return "なし";
+            }
+            string n = k.ToString();
+            if (n.StartsWith("Digit")) return n.Substring(5);
+            if (n.StartsWith("Numpad")) return "テンキー" + n.Substring(6);
+            return n;
+        }
 
         /// <summary>キーの再割当：次に押されたキーを i 番目の操作に割り当てる。</summary>
         public void BeginRebind(int i, Action<string> done) { rebindIndex = i; rebindDone = done; blockUntilRelease = true; }
@@ -234,13 +249,20 @@ namespace SkywardRuins
         /// <summary>現在の割当の表示文字列（実際に読んでいる入力をそのまま書く）。</summary>
         public string BindingSummary(bool vr)
         {
-            string kb = $"キーボード: 移動 {keys[0]}/{keys[1]}/{keys[2]}/{keys[3]}（{keys[7]}{keys[9]}{keys[8]}{keys[10]}）・対空 {keys[4]}・対地 {keys[5]}・一時停止 {keys[6]}";
+            string kb = $"キーボード: 移動 {KeyName(0)}{KeyName(1)}{KeyName(2)}{KeyName(3)}・{KeyName(7)}{KeyName(9)}{KeyName(8)}{KeyName(10)}・対空 {KeyName(4)}・対地 {KeyName(5)}・一時停止 {KeyName(6)}";
             string pad = SaveService.Settings.swapPadButtons ? "ゲームパッド: スティック/十字キーで移動・West(□/X)で対空・South(×/A)で対地・Start で一時停止"
                                                              : "ゲームパッド: スティック/十字キーで移動・South(×/A)で対空・West(□/X)で対地・Start で一時停止";
             string touch = "タッチ: 画面左で移動・右下の大きなボタン（上=対空 / 下=対地）";
             string xr = SaveService.Settings.leftHanded ? "Quest: 右スティックで移動・左トリガーで対空・右トリガーで対地" : "Quest: 左スティックで移動・右トリガーで対空・左トリガーで対地";
             if (vr && XRBridge.Instance != null) xr += "（" + XRBridge.Instance.ProfileText() + "）";
             return kb + "\n" + pad + "\n" + touch + "\n" + xr;
+        }
+
+        /// <summary>今使っている操作方法の 1 行だけ（一時停止の見出し用。全部は「設定 → 操作の割当」）。</summary>
+        public string ActiveBindingSummary(bool vr)
+        {
+            var lines = BindingSummary(vr).Split('\n');   // 0: キーボード 1: ゲームパッド 2: タッチ 3: Quest
+            return vr ? lines[3] : TouchActive ? lines[2] : UsingGamepad ? lines[1] : lines[0];
         }
     }
 }

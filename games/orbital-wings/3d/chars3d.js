@@ -168,7 +168,7 @@ export class Chars3D {
     const vx = bl.vx, vy = bl.vy, vz = -(bl.vz || 0), sp = Math.hypot(vx, vy, vz) || 1, ux = vx / sp, uy = vy / sp, uz = vz / sp, r = bl.r;
     // 奥の壁の影と印（奥行きの手がかり）
     this.wallShadow(x, y, r * 2.6, r * 2.6, 0.5);
-    T.flat(SP.disc, x, y, -DEPTH + 0.05, r * 0.8, r * 0.8, 0, 0xff5a96, 0.9, 0.9);
+    this.sp.flat(SP.disc, x, y, -DEPTH + 0.05, r * 0.8, r * 0.8, 0, 0xff5a96, 0.9, 0.9);   // 奥の壁の印は奥行きの判定ありの層へ（手前の地形に隠れる）
     if (bl.kind === 'ring') {
       const s = r * 2.5, pu = 1 + 0.06 * Math.sin(now * 14 + bl.id);
       T.put(SP.halo, x, y, z, s * 1.5, s * 1.5, 0, 0x000000, 0, 0.85);

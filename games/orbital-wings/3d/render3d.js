@@ -103,7 +103,9 @@ export class Render3D {
     // 光の粒: 奥（煙・影）→ 手前（光）→ 最前面（敵弾。どの効果にも隠れない）
     this.spB = new SpriteBatch(M.sprite, 900, v, 3);
     this.sp = new SpriteBatch(M.sprite, 3000, v, 5);
-    this.spT = new SpriteBatch(M.sprite, 1400, v, 7);
+    // 敵弾は地形や柱の中を通る時も隠さない（2D と同じく常に見える。奥行きの判定を切った材質を使う）
+    const spTop = M.sprite.clone(); spTop.depthTest = false; spTop.uniforms.uMap = M.sprite.uniforms.uMap;
+    this.spT = new SpriteBatch(spTop, 1400, v, 7);
     // シールド（1 枚の球。六角格子はシェーダーで描く）
     this.shield = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), M.shield); this.shield.renderOrder = 6; this.shield.visible = false; v.add(this.shield);
     this.pools = new Map();

@@ -100,5 +100,7 @@ games/twin-garden/
 - 2026-12-08 改善 56 回目（わかりやすさ 9 のまま）: 練習 4「辺と角」（LESSONS に追加。杭 (6,6)(14,5.5)、左上の角に 4 匹・上の辺に 4 匹）。game.js のクリア条件の表 ['mush','power','gems'] に 4 課目 'mush' を足した（無いと goal が undefined でクリアしない）。save の lessonsDone の上限 3→4、試験の LESSONS.length 3→4。説明は rubyAuto が明示の読みと混ざると補わないので全部手で読みを付け、1 行に収まる長さに。試験 1 件（59 件）
 - 2026-12-08 改善 57 回目（安定性 9 のまま、新しい自動測定）: tests/save-fuzz.test.js（makeRng で 3000 通りの壊れた保存データ → sanitize が例外なし・型と範囲・冪等・practice のプロトタイプ不変。Store は globalThis.localStorage の偽物で、途中で切れた JSON・読み書きの例外）。不具合なし。clampNum の isFinite を外す／practice をそのまま入れる、で落ちることを確認（61 件）
 - 2026-12-08 改善 58 回目（音 9 のまま）: 共通コアに checkDanger（moveEnemies の直後。生きている敵が C.dangerDist 1.9 以内に入った瞬間に danger {who}、C.dangerCoolSec 4 秒休む、powerT・invulnT・freezeT の間は数えない）。音 danger（p50 1175Hz の 2 打）、SFX_GAIN 2.6・DUCK 0.6。最初の 2.4／2.5 秒はボットで 6.5 回/分 → 4.1 回/分。audio-analyze の対象に danger、埋もれ −10dB → +2.7dB。feedback.test の VIEW_BY_STATE に danger（こわがりの顔）。試験 1 件（62 件）
+- 2026-12-08 改善 59 回目（演出と手応え 9 のまま）: 共通コアの captureIn で角を含む囲み（poly.corner）に中身があるとき corner {x,y,n} を出す。2D は「かど！」のポップ（#9fe8ff・盤内に収める）とバースト 18、3D は同じ文字の pop。音 corner は p25 の 4 音（midi 79+[0,4,7,12]、捕獲音の 0.12 秒後から 0.045 秒刻み）。練習 4 で 2D・3D とも撮影して確認
+
 ## 未解決・未確認
 - Quest 3 実機・iPad 実機・50 インチ実物・人の耳での試聴（docs/TEST_REPORT.md）

@@ -402,7 +402,7 @@ export class Game {
     if (!loops.length && risingEdge && nA >= 1) {
       const poly = pts.map((p) => ({ x: p.x, y: p.y }));
       if (edge >= 0) poly.push(projEdge(this.blue, edge), projEdge(this.red, edge));
-      else poly.push(projEdge(this.blue, cor.eb), cor.c, projEdge(this.red, cor.ea)); // 角をはさむ隣の辺: 角の側を閉じる
+      else { poly.push(projEdge(this.blue, cor.eb), cor.c, projEdge(this.red, cor.ea)); poly.corner = cor.c; } // 角をはさむ隣の辺: 角の側を閉じる
       if (area(poly) >= C.minLoopArea) loops.push(poly);
     }
     // (c) 自己交差と、端が既存ラインに触れる。小さい輪から順に切り出す（8 の字は 2 つの輪になり、盤面全体にはならない）
@@ -480,6 +480,7 @@ export class Game {
     this.score += isBonus ? 0 : points;
     this.stats.captures++;
     if (mult > this.stats.bestMult) this.stats.bestMult = mult;
+    if (poly.corner && n > 0) this.emit('corner', { x: poly.corner.x, y: poly.corner.y, n }); // 角で閉じた（演出用）
     this.emit('capture', { poly, area: a, n, mult, points: isBonus && this.bonus.type === 'harvest' ? Math.floor(base * mult) : points, items: got });
   }
 

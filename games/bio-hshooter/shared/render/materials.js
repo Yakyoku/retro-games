@@ -116,6 +116,9 @@ export function materials() {
     hull: new THREE.MeshStandardMaterial({ color: 0x6e6c66, metalness: 0.7, roughness: 0.62, map: panel, roughnessMap: panel }),  // 腐食して煤けた船体
     gHull: new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffa040).multiplyScalar(1.05), toneMapped: false }),  // 船体の灯火（ちらつく）
     chitin: patch(new THREE.MeshStandardMaterial({ color: 0x34404c, metalness: 0.5, roughness: 0.18 }), { rim: 0x8fd0ff, rimGain: 0.7, irid: true, glint: 1.1 }),
+    // 自走 108: 面の照明の中で輪郭の内側だけを測ると、ドリフトリング（ΔE 12）とスティルター（ΔE 6）が背景の闇に沈んでいた → 本体に弱い自己発光と色つきの輪郭光
+    chitinTeal: patch(new THREE.MeshStandardMaterial({ color: 0x3e6264, metalness: 0.45, roughness: 0.2, emissive: 0x0c3030 }), { rim: 0x7dffd0, rimGain: 0.95, irid: true, glint: 1.1 }),
+    stilterShell: patch(new THREE.MeshStandardMaterial({ color: 0x7a6e74, metalness: 0.5, roughness: 0.34, emissive: 0x4a1812 }), { rim: 0xff8a70, rimGain: 0.7, mech: true }),
     bone: patch(new THREE.MeshStandardMaterial({ color: 0xcfc6b4, metalness: 0.15, roughness: 0.5 }), { rim: 0xffe8c8, rimGain: 0.25, glint: 0.4 }),
     flesh: fleshPatch(new THREE.MeshStandardMaterial({ color: 0x4a1c2a, metalness: 0.08, roughness: 0.5, emissive: 0x12030a }), { vein: 0xff3a7a }),
     fleshBig: fleshPatch(new THREE.MeshStandardMaterial({ color: 0x4a1c2a, metalness: 0.08, roughness: 0.48, emissive: 0x12030a }), { vein: 0xff3a7a, freq: 0.42, pulse: 0.08 }),

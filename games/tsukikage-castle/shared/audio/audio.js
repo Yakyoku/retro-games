@@ -106,6 +106,7 @@ export class GameAudio {
         const jit = e.type === 'fire' || e.type === 'enemyHit' || e.type === 'clink' || e.type === 'eShot' ? Math.round((Math.random() - 0.5) * 2) : 0;
         this.sfx(id, jit);
       }
+      if (e.type === 'bossWarn' && !(this.ducked < 0.5)) this.duck(0.5, 0.5); // ボスの合図の 0.5 秒だけ曲を 6dB 下げ、合図の音を前へ（tools/mix.js の masking で測定）
       if (e.type === 'armorBreak' || e.type === 'death' || e.type === 'bossDie') this.duck(e.type === 'bossDie' ? 0.4 : e.type === 'armorBreak' ? 0.35 : 0.55, e.type === 'bossDie' ? 1.4 : e.type === 'armorBreak' ? 0.5 : 0.7); // 鎧が砕けた瞬間は曲を深く絞り、砕ける音を前へ
     }
   }

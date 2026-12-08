@@ -285,3 +285,14 @@ test('伴奏の置き場所: 自動で作る分散和音・対旋律は旋律の
     if (o.counter && !d.counter) assert.ok(o.counter.above <= 0.02 && o.counter.near <= 0.05, `${id} 自動の対旋律 上 ${(o.counter.above * 100).toFixed(0)}% 近 ${(o.counter.near * 100).toFixed(0)}%`);
   }
 });
+test('ボスの合図の音が曲に埋もれない（周波数の帯ごとに比べ、合図の 0.5 秒は曲を 6dB 下げた状態で +3dB 以上）', async () => {
+  const { masking } = await import('../tools/mix.js');
+  const lord = ['summon', 'ringWind', 'boneWind', 'quakeWind', 'warpOut', 'hellWind', 'sweepWind'];
+  for (const [kind, id] of Object.entries(BOSS_CUE)) {
+    for (const song of lord.includes(kind) ? ['boss', 'lastboss'] : ['boss']) {
+      const smr = masking(song, id, 0.5);
+      assert.ok(smr >= 3, `${song} の ${kind}（${id}）SMR ${smr.toFixed(1)}dB`);
+    }
+  }
+  assert.ok(masking('boss', 'warn', 0.5) >= 3, '警告音');
+});

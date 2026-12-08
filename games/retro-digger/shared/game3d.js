@@ -393,9 +393,13 @@ function updateEnemy(g, e, dt, df) {
       e.x += dx / L * s; e.z += dz / L * s; e.yaw = Math.atan2(dx, dz);
       e.x = Math.max(C * 0.5, Math.min((m.w - 0.5) * C, e.x)); e.z = Math.max(C * 0.5, Math.min((m.h - 0.5) * C, e.z));
       const [gx, gz] = toCell(e.x, e.z); const [cx, cz] = cellCenter(gx, gz);
+      // 主人公の目の前で実体化しない。ただし行ける場所が主人公のすぐ横しかない小部屋では、長く漂った後に隣のセルへ降りる
+      // （12/9: 小部屋で立ち止まると、通り抜け中の敵が主人公に重なったまま実体化せず、面が終わらなかった）
+      const stuck = e.t > T.ghostMax * 2, [pgx, pgz] = toCell(P.bx, P.bz);
       if (e.t > 1.2 && Math.hypot(e.x - cx, e.z - cz) < 0.3 && isOpen(m, gx, gz) && df[gz * m.w + gx] >= 0 && !rockBlocks(g, gx, gz)
-        && Math.hypot(cx - P.bx, cz - P.bz) > 1.6) { // 主人公の目の前で実体化しない
-        e.x = cx; e.z = cz; snap(e); e.state = 'land'; e.t = 0; e.noPath = 0; e.ghostIn = g.rng.range(...T.ghostEvery); emit(g, 'ghost-off', { enemy: e });
+        && (Math.hypot(cx - P.bx, cz - P.bz) > 1.6 || (stuck && (gx !== pgx || gz !== pgz) && Math.hypot(cx - P.bx, cz - P.bz) > 0.9))) {
+        const close = Math.hypot(cx - P.bx, cz - P.bz) <= 1.6; // すぐ横に降りたときは、立ち止まる時間を長くして気づく間を作る
+        e.x = cx; e.z = cz; snap(e); e.state = 'land'; e.t = close ? -0.8 : 0; e.noPath = 0; e.ghostIn = g.rng.range(...T.ghostEvery); emit(g, 'ghost-off', { enemy: e });
       }
       return;
     }
@@ -434,10 +438,11 @@ function updateEnemy(g, e, dt, df) {
   const want = Math.atan2(dx, dz); let dy = want - e.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); e.yaw += dy * Math.min(1, dt * 10);
 }
 function nearestReachable(g, e, df) {
-  const m = g.map; let best = [g.player.bx, g.player.bz], bd = 1e9;
+  const m = g.map, P = g.player, [pgx, pgz] = toCell(P.bx, P.bz), stuck = e.t > T.ghostMax * 2; let best = [P.bx, P.bz], bd = 1e9;
   for (let z = 0; z < m.h; z++) for (let x = 0; x < m.w; x++) {
     if (df[z * m.w + x] < 0) continue; const [cx, cz] = cellCenter(x, z); const d = Math.hypot(cx - e.x, cz - e.z);
-    if (d < bd && Math.hypot(cx - g.player.bx, cz - g.player.bz) > 1.6) { bd = d; best = [cx, cz]; }
+    const away = Math.hypot(cx - P.bx, cz - P.bz);
+    if (d < bd && (away > 1.6 || (stuck && (x !== pgx || z !== pgz) && away > 0.9))) { bd = d; best = [cx, cz]; }
   }
   return best;
 }

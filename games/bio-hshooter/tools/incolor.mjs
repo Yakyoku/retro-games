@@ -9,6 +9,7 @@ const b = await chromium.launch({ args: ['--use-gl=angle','--use-angle=swiftshad
 const p = await b.newPage({ viewport: { width: 960, height: 540 } });
 await p.route('http://g/**', (r) => { const u = new URL(r.request().url()); let f = path.join(DIST, decodeURIComponent(u.pathname)); if (f.endsWith('/')) f += 'index.html';
   if (!fs.existsSync(f)) return r.fulfill({ status: 404 }); r.fulfill({ body: fs.readFileSync(f), contentType: types[path.extname(f)] || 'application/octet-stream' }); });
+if (process.env.REV) await p.addInitScript(() => { window.__rev = true; }); // 置き場所の順番を逆に（位置の偏りの確認）
 const errs = []; p.on('pageerror', (e) => errs.push(e.message));
 await p.goto('http://g/experiments/01-bigscreen/?debug=1&inv');
 await p.waitForTimeout(4000); await p.mouse.click(480, 270); await p.waitForTimeout(3000);

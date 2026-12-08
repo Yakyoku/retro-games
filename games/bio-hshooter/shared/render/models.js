@@ -587,7 +587,7 @@ B.skimmer = () => {
 };
 B.cannon = () => {
   const M = materials(), g = new THREE.Group();
-  const base = mesh(geo('cn-b', () => new THREE.CylinderGeometry(0.85, 1.0, 0.4, 16)), M.hull); base.position.y = -0.4; g.add(base);
+  const base = mesh(geo('cn-b', () => new THREE.CylinderGeometry(0.85, 1.0, 0.4, 16)), M.amberShell); base.position.y = -0.4; /* 自走 111: 船体の材質の台座が闇に沈み、砲が背景との差 ΔE 8〜15 だった */ g.add(base);
   const tur = mesh(geo('cn-t', () => new THREE.SphereGeometry(0.62, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2)), M.amberShell); tur.position.y = -0.25; g.add(tur);
   const bar = new THREE.Group(); bar.position.y = 0.05; g.add(bar);
   const bg = geo('cn-bar', () => { const c = new THREE.CylinderGeometry(0.09, 0.12, 1.1, 10); c.rotateZ(Math.PI / 2); c.translate(0.55, 0, 0); return c; });

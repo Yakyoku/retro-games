@@ -737,12 +737,25 @@ function flatInput(dt) {
   flatPos.x += (f.x * mz + r.x * mx) * sp; flatPos.z += (f.z * mz + r.z * mx) * sp;
 }
 const flatPos = { x: 0, z: 0 };
-function flatInteract() {
+// 照準の先（4m 以内）にある操作できる物。E はこれを優先する
+function flatAimTarget() {
   const r = rayFrom(camera); r.far = 4;
   const objs = world.interact.filter((o) => o.mesh.visible);
   const hits = r.intersectObjects(objs.map((o) => o.mesh), false);
-  if (hits.length) { useInteractable(objs.find((o) => o.mesh === hits[0].object)); return; }
+  return hits.length ? objs.find((o) => o.mesh === hits[0].object) : null;
+}
+function flatInteract() {
+  const it = flatAimTarget();
+  if (it) { useInteractable(it); return; }
   game.vrInteract();
+}
+// HUD の「E: …」は、E を押したときに実際に起きることを書く（照準の先の看板が優先）
+function aimLabel(it) {
+  if (it.kind === 'door') return '書類を回収';
+  if (it.kind === 'esc') return it.dir > 0 ? 'エスカレーターで上へ' : 'エスカレーターで下へ';
+  if (it.kind === 'call') return 'かごを呼ぶ';
+  if (it.kind === 'carBtn') return it.dir > 0 ? 'かごを上へ' : 'かごを下へ';
+  return '';
 }
 
 // ---- 1 フレーム ----
@@ -997,7 +1010,7 @@ function updateSparks(dt) {
 
 function flatHud() {
   const g = game; const left = g.remainingDocFloors();
-  const html = `<b>${g.score.toLocaleString()}</b>　書類 <b>${g.docsGot}/${g.docTotal}</b>　<b>${g.playerFloor}F</b>　残機 ${'●'.repeat(Math.max(0, g.lives - (g.phase === 'dead' ? 1 : 0)))}<br>${left.map((f) => `<span class="chip">${f}F</span>`).join('')}${g.player.ctx ? `<br>E: ${({ door: '書類を回収', escDown: 'エスカレーターで下へ', escUp: 'エスカレーターで上へ', call: 'かごを呼ぶ', car: '↑↓ でかごを動かす' })[g.player.ctx.kind] || ''}` : ''}`;
+  const html = `<b>${g.score.toLocaleString()}</b>　書類 <b>${g.docsGot}/${g.docTotal}</b>　<b>${g.playerFloor}F</b>　残機 ${'●'.repeat(Math.max(0, g.lives - (g.phase === 'dead' ? 1 : 0)))}<br>${left.map((f) => `<span class="chip">${f}F</span>`).join('')}${(() => { const it = world && flatAimTarget(); const lab = it ? aimLabel(it) : g.player.ctx ? ({ door: '書類を回収', escDown: 'エスカレーターで下へ', escUp: 'エスカレーターで上へ', call: 'かごを呼ぶ', car: '↑↓ でかごを動かす' })[g.player.ctx.kind] || '' : ''; return lab ? `<br>E: ${lab}${it ? '（照準の先）' : ''}` : ''; })()}`;
   if (flatHud.last !== html) { $('#fhud').innerHTML = html; flatHud.last = html; }
 }
 function debugInfo() {

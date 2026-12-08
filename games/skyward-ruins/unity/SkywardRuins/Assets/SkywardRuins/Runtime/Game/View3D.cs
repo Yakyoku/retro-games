@@ -10,6 +10,7 @@ namespace SkywardRuins
     public class View3D : GameViewBase
     {
         public const float AirH = 18f;         // 空中層の高さ（論理単位）
+        public const float TableScale = 0.0045f, TableFrontY = 0.70f, TableFrontZ = 0.70f, TableTiltDeg = 45f;   // VR 卓上盤面（tools/vr-comfort.mjs と同じ値）
         Transform board;                        // 盤面ルート
         TerrainChunks terrain; readonly List<MeshRenderer> ground = new List<MeshRenderer>();
         Mesh chunkQuad, ringMesh, quadMesh; Material terrainMat;
@@ -98,10 +99,15 @@ namespace SkywardRuins
                 }
                 else
                 {
-                    // VR 見下ろし（初期）：座ったまま全体を見渡せる卓上の盤面。目の高さより 0.6m ほど下、手前 0.4m から奥へ
-                    float k = 0.0105f * s.vrScale;
+                    // VR 見下ろし（初期）：座ったまま首を大きく振らずに全体を見渡せる、製図台のように奥を 45° 起こした盤面。
+                    // tools/vr-comfort.mjs で計算：左右 ±33°・上下 -31°〜+19° に収まり、いちばん遠い敵弾も約 16 ピクセル（Quest 3）。
+                    // 以前の水平 2.4m の盤面は左右 ±55° まで広がり、画面の端の敵を見るのに首を振る必要があった。
+                    float k = TableScale * s.vrScale;
                     board.localScale = Vector3.one * k;
-                    board.position = new Vector3(0, 0.55f, 0.42f);
+                    board.position = new Vector3(0, TableFrontY, TableFrontZ);
+                    board.rotation = Quaternion.Euler(-TableTiltDeg, 0, 0);
+                    svc.PlaceRig(Vector3.zero, Quaternion.identity);
+                    return;
                 }
                 board.rotation = Quaternion.identity;
                 svc.PlaceRig(Vector3.zero, Quaternion.identity);

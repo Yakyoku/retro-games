@@ -133,10 +133,12 @@ export function drawChaser(ctx, x, y, S, st, t) {
   if (ghost || warn) {
     const a = ghost ? 0.85 : 0.5 + 0.5 * Math.sin(t * 30);
     // 砂の輪郭（波打つ）
-    ctx.setLineDash([0.06, 0.05]); ctx.lineWidth = 0.04; ctx.strokeStyle = `rgba(255,225,160,${a})`;
+    ctx.setLineDash([0.06, 0.05]);
     ctx.beginPath();
     for (let i = 0; i <= 24; i++) { const an = i / 24 * TAU; const rr2 = r0 * (1 + 0.08 * Math.sin(an * 5 + t * 8)); ctx.lineTo(Math.cos(an) * rr2, Math.sin(an) * rr2); }
-    ctx.stroke(); ctx.setLineDash([]);
+    // 明るい土の上でも見えるよう、濃い縁取りを下に敷いてから明るい砂の線（コントラスト 2:1 → 両方の色で 5:1 以上）
+    ctx.lineWidth = 0.085; ctx.strokeStyle = `rgba(26,15,10,${a * 0.8})`; ctx.stroke();
+    ctx.lineWidth = 0.04; ctx.strokeStyle = `rgba(255,225,160,${a})`; ctx.stroke(); ctx.setLineDash([]);
     if (warn) { ctx.globalAlpha = 0.45 + 0.35 * Math.sin(t * 30); body(); ctx.globalAlpha = 1; }
     eyes(0.65); antennae(0.85);
     if (warn) { ctx.fillStyle = '#ffd35a'; ctx.beginPath(); ctx.moveTo(0.42 * flip, -0.62); ctx.lineTo(0.56 * flip, -0.36); ctx.lineTo(0.28 * flip, -0.36); ctx.closePath(); ctx.fill(); ctx.strokeStyle = PAL.ink; ctx.lineWidth = 0.025; ctx.stroke(); }
@@ -224,8 +226,10 @@ export function drawFire(ctx, x, y, S, st, t) {
   ctx.translate(shake, 0); ctx.rotate(waddle * 0.5);
   ctx.scale(flip, 1);
   if (ghost || warn) {
-    ctx.setLineDash([0.06, 0.05]); ctx.lineWidth = 0.04; ctx.strokeStyle = `rgba(255,200,140,${ghost ? 0.85 : 0.5 + 0.5 * Math.sin(t * 30)})`;
-    ell(ctx, 0, 0.04, 0.44, 0.34); ctx.stroke(); ctx.setLineDash([]);
+    const ga = ghost ? 0.85 : 0.5 + 0.5 * Math.sin(t * 30);
+    ctx.setLineDash([0.06, 0.05]); ell(ctx, 0, 0.04, 0.44, 0.34);
+    ctx.lineWidth = 0.085; ctx.strokeStyle = `rgba(26,15,10,${ga * 0.8})`; ctx.stroke();
+    ctx.lineWidth = 0.04; ctx.strokeStyle = `rgba(255,200,140,${ga})`; ctx.stroke(); ctx.setLineDash([]);
     eyesF(0.7); ctx.restore(); return;
   }
   ctx.strokeStyle = PAL.ink; ctx.lineWidth = 0.035;

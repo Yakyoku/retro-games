@@ -47,7 +47,7 @@
 | 穴・水・溶岩へ落ちる | pitFall（矩形波）＋曲 death | — | arcade |
 | 武器・宝・鎧を拾う | weaponGet／treasure／armorGet（FM） | — | arcade |
 | 中間地点を通る | checkpoint（矩形波、小さく） | — | added |
-| 亡者が湧く | emerge（PCM の低いうなり） | 200ms | arcade |
+| 亡者が湧く | emerge（PCM の低いうなり）＋ emergeSq（中音域の這い出る音。曲の低音に埋もれないよう 2026-12-08 追加） | 200ms | arcade |
 | 夜魔の急降下・牙獣と鉄塊鬼の唸り | impDive（矩形波）／growl・growlDeep（FM） | 150／300ms | added |
 | 敵の弾がかすめた（当たり判定の外 0.45u 以内を初めて通った） | graze（矩形波、高く短い）＋grazeAir（PCM の風） | 150ms | added |
 | 隠し部屋のひびの壁に当てた／壁が崩れて部屋が開いた | thudSoft＋clinkSq ／ thudRumble＋checkpoint | 60ms／— | added |

@@ -9,6 +9,7 @@ const b = await chromium.launch({ args: ['--use-gl=angle','--use-angle=swiftshad
 const p = await b.newPage({ viewport: { width: 960, height: 540 } });
 await p.route('http://g/**', (r) => { const u = new URL(r.request().url()); let f = path.join(DIST, decodeURIComponent(u.pathname)); if (f.endsWith('/')) f += 'index.html';
   if (!fs.existsSync(f)) return r.fulfill({ status: 404 }); r.fulfill({ body: fs.readFileSync(f), contentType: types[path.extname(f)] || 'application/octet-stream' }); });
+if (process.env.REV) await p.addInitScript(() => { window.__rev = true; }); // 置き場所の順番を逆に（位置の偏りの確認）
 const errs = []; p.on('pageerror', (e) => errs.push(e.message));
 await p.goto('http://g/experiments/01-bigscreen/?debug=1&inv');
 await p.waitForTimeout(4000); await p.mouse.click(480, 270); await p.waitForTimeout(3000);
@@ -25,9 +26,9 @@ for (const st of STAGES_ONLY) {
   await p.waitForTimeout(9000); // 面の入りを過ぎて照明が落ち着くまで
   const slots = await p.evaluate(async () => {
     const gc = await import('/shared/game-core.js'); const { ENEMY } = await import('/shared/enemies.js');
-    const g = window.__vb.game; g.enemies = []; g.bullets = []; g.player.x = 1.5; g.player.y = 1.5;
+    const g = window.__vb.game; g.enemies = []; g.bullets = []; g.scrollSpeed = 0; /* 自走 110: 2 枚の撮影の間に地形が動いて敵を隠さないよう、スクロールを止める */ g.player.x = 1.5; g.player.y = 1.5;
     window.__saveUpd = window.__saveUpd || {}; for (const t in ENEMY) { window.__saveUpd[t] = window.__saveUpd[t] || ENEMY[t].update; ENEMY[t].update = () => {}; }
-    const pos = []; for (const y of [14.5, 9, 3.5]) for (const x of [6, 12, 18, 24, 29.5]) pos.push([x, y]);
+    const pos = []; for (const y of [13.5, 9, 4.5]) for (const x of [5.5, 11, 16.5, 22, 27]) pos.push([x, y]); /* 自走 110: 右上の角（29.5, 14.5）は周辺減光で暗く、そこに置いた敵がいつも最も暗く出ていた */ if (window.__rev) window.__used.reverse();
     const slots = [];
     window.__used.slice(0, 15).forEach((t, i) => { const [x, y] = pos[i]; const e = gc.spawnEnemy(g, { type: t, x: 0, sx: x, y, drop: null, on: null }, 0, { x, y }); e.x = x; e.y = y; e.anchored = false; e.quiet = true; slots.push([t, x, y]); });
     return slots;

@@ -1,0 +1,362 @@
+[
+ {
+  "size": "スマホ縦",
+  "w": 375,
+  "h": 667,
+  "scene": "メニュー:title",
+  "texts": 33,
+  "issues": []
+ },
+ {
+  "size": "スマホ縦",
+  "w": 375,
+  "h": 667,
+  "scene": "メニュー:difficulty",
+  "texts": 44,
+  "issues": []
+ },
+ {
+  "size": "スマホ縦",
+  "w": 375,
+  "h": 667,
+  "scene": "メニュー:practice",
+  "texts": 51,
+  "issues": []
+ },
+ {
+  "size": "スマホ縦",
+  "w": 375,
+  "h": 667,
+  "scene": "メニュー:settings",
+  "texts": 59,
+  "issues": []
+ },
+ {
+  "size": "スマホ縦",
+  "w": 375,
+  "h": 667,
+  "scene": "メニュー:keys",
+  "texts": 47,
+  "issues": []
+ },
+ {
+  "size": "スマホ縦",
+  "w": 375,
+  "h": 667,
+  "scene": "メニュー:records",
+  "texts": 45,
+  "issues": []
+ },
+ {
+  "size": "スマホ縦",
+  "w": 375,
+  "h": 667,
+  "scene": "メニュー:howto",
+  "texts": 137,
+  "issues": []
+ },
+ {
+  "size": "スマホ縦",
+  "w": 375,
+  "h": 667,
+  "scene": "遊んでいる画面",
+  "texts": 19,
+  "issues": []
+ },
+ {
+  "size": "スマホ縦",
+  "w": 375,
+  "h": 667,
+  "scene": "一時停止",
+  "texts": 63,
+  "issues": []
+ },
+ {
+  "size": "スマホ横",
+  "w": 667,
+  "h": 375,
+  "scene": "メニュー:title",
+  "texts": 33,
+  "issues": []
+ },
+ {
+  "size": "スマホ横",
+  "w": 667,
+  "h": 375,
+  "scene": "メニュー:difficulty",
+  "texts": 44,
+  "issues": []
+ },
+ {
+  "size": "スマホ横",
+  "w": 667,
+  "h": 375,
+  "scene": "メニュー:practice",
+  "texts": 51,
+  "issues": []
+ },
+ {
+  "size": "スマホ横",
+  "w": 667,
+  "h": 375,
+  "scene": "メニュー:settings",
+  "texts": 59,
+  "issues": []
+ },
+ {
+  "size": "スマホ横",
+  "w": 667,
+  "h": 375,
+  "scene": "メニュー:keys",
+  "texts": 47,
+  "issues": []
+ },
+ {
+  "size": "スマホ横",
+  "w": 667,
+  "h": 375,
+  "scene": "メニュー:records",
+  "texts": 45,
+  "issues": []
+ },
+ {
+  "size": "スマホ横",
+  "w": 667,
+  "h": 375,
+  "scene": "メニュー:howto",
+  "texts": 137,
+  "issues": []
+ },
+ {
+  "size": "スマホ横",
+  "w": 667,
+  "h": 375,
+  "scene": "遊んでいる画面",
+  "texts": 19,
+  "issues": []
+ },
+ {
+  "size": "スマホ横",
+  "w": 667,
+  "h": 375,
+  "scene": "一時停止",
+  "texts": 63,
+  "issues": []
+ },
+ {
+  "size": "iPad 横",
+  "w": 1024,
+  "h": 768,
+  "scene": "メニュー:title",
+  "texts": 33,
+  "issues": []
+ },
+ {
+  "size": "iPad 横",
+  "w": 1024,
+  "h": 768,
+  "scene": "メニュー:difficulty",
+  "texts": 44,
+  "issues": []
+ },
+ {
+  "size": "iPad 横",
+  "w": 1024,
+  "h": 768,
+  "scene": "メニュー:practice",
+  "texts": 51,
+  "issues": []
+ },
+ {
+  "size": "iPad 横",
+  "w": 1024,
+  "h": 768,
+  "scene": "メニュー:settings",
+  "texts": 59,
+  "issues": []
+ },
+ {
+  "size": "iPad 横",
+  "w": 1024,
+  "h": 768,
+  "scene": "メニュー:keys",
+  "texts": 47,
+  "issues": []
+ },
+ {
+  "size": "iPad 横",
+  "w": 1024,
+  "h": 768,
+  "scene": "メニュー:records",
+  "texts": 45,
+  "issues": []
+ },
+ {
+  "size": "iPad 横",
+  "w": 1024,
+  "h": 768,
+  "scene": "メニュー:howto",
+  "texts": 137,
+  "issues": []
+ },
+ {
+  "size": "iPad 横",
+  "w": 1024,
+  "h": 768,
+  "scene": "遊んでいる画面",
+  "texts": 19,
+  "issues": []
+ },
+ {
+  "size": "iPad 横",
+  "w": 1024,
+  "h": 768,
+  "scene": "一時停止",
+  "texts": 63,
+  "issues": []
+ },
+ {
+  "size": "PC",
+  "w": 1280,
+  "h": 800,
+  "scene": "メニュー:title",
+  "texts": 33,
+  "issues": []
+ },
+ {
+  "size": "PC",
+  "w": 1280,
+  "h": 800,
+  "scene": "メニュー:difficulty",
+  "texts": 44,
+  "issues": []
+ },
+ {
+  "size": "PC",
+  "w": 1280,
+  "h": 800,
+  "scene": "メニュー:practice",
+  "texts": 51,
+  "issues": []
+ },
+ {
+  "size": "PC",
+  "w": 1280,
+  "h": 800,
+  "scene": "メニュー:settings",
+  "texts": 59,
+  "issues": []
+ },
+ {
+  "size": "PC",
+  "w": 1280,
+  "h": 800,
+  "scene": "メニュー:keys",
+  "texts": 47,
+  "issues": []
+ },
+ {
+  "size": "PC",
+  "w": 1280,
+  "h": 800,
+  "scene": "メニュー:records",
+  "texts": 45,
+  "issues": []
+ },
+ {
+  "size": "PC",
+  "w": 1280,
+  "h": 800,
+  "scene": "メニュー:howto",
+  "texts": 137,
+  "issues": []
+ },
+ {
+  "size": "PC",
+  "w": 1280,
+  "h": 800,
+  "scene": "遊んでいる画面",
+  "texts": 16,
+  "issues": []
+ },
+ {
+  "size": "PC",
+  "w": 1280,
+  "h": 800,
+  "scene": "一時停止",
+  "texts": 63,
+  "issues": []
+ },
+ {
+  "size": "テレビ",
+  "w": 1920,
+  "h": 1080,
+  "scene": "メニュー:title",
+  "texts": 33,
+  "issues": []
+ },
+ {
+  "size": "テレビ",
+  "w": 1920,
+  "h": 1080,
+  "scene": "メニュー:difficulty",
+  "texts": 44,
+  "issues": []
+ },
+ {
+  "size": "テレビ",
+  "w": 1920,
+  "h": 1080,
+  "scene": "メニュー:practice",
+  "texts": 51,
+  "issues": []
+ },
+ {
+  "size": "テレビ",
+  "w": 1920,
+  "h": 1080,
+  "scene": "メニュー:settings",
+  "texts": 59,
+  "issues": []
+ },
+ {
+  "size": "テレビ",
+  "w": 1920,
+  "h": 1080,
+  "scene": "メニュー:keys",
+  "texts": 47,
+  "issues": []
+ },
+ {
+  "size": "テレビ",
+  "w": 1920,
+  "h": 1080,
+  "scene": "メニュー:records",
+  "texts": 45,
+  "issues": []
+ },
+ {
+  "size": "テレビ",
+  "w": 1920,
+  "h": 1080,
+  "scene": "メニュー:howto",
+  "texts": 137,
+  "issues": []
+ },
+ {
+  "size": "テレビ",
+  "w": 1920,
+  "h": 1080,
+  "scene": "遊んでいる画面",
+  "texts": 16,
+  "issues": []
+ },
+ {
+  "size": "テレビ",
+  "w": 1920,
+  "h": 1080,
+  "scene": "一時停止",
+  "texts": 63,
+  "issues": []
+ }
+]

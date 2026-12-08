@@ -183,7 +183,7 @@ export class FMSynth {
         ch = victim.ch; this.sfx.splice(this.sfx.indexOf(victim), 1);
       }
     }
-    const v = { prog, ch, tr: tr || 0, kind: prog.ch, i: 0, t: 0, acc: 0, spt: this.sr / 120, start: this.sfxClock = (this.sfxClock || 0) + 1 };
+    const v = { prog, ch, tr: tr || 0, kind: prog.ch, i: 0, t: 0, acc: this.sr / 120 - 1, /* 手触り（自走 124 の続き）: 最初の段は次の 1 サンプルで鳴らす（acc 0 から始めると 1/120 秒＝8.3ms 待っていた） */ spt: this.sr / 120, start: this.sfxClock = (this.sfxClock || 0) + 1 };
     if (prog.ch === 'fm') { const c = this.fm[ch]; c.owner = 'sfx'; this.keyOff(ch); } else this.pcm[ch].owner = 'sfx';
     this.sfx.push(v);
   }

@@ -26,7 +26,7 @@ export function bandsOf(x) {
 export function measure(songId = 'stage1') {
   const sy = synth(); sy.playSong(songs[songId]); render(sy, 4); const song = bandsOf(render(sy, 12));
   const rows = {};
-  for (const id of Object.keys(SFX)) { const prog = SFX[id], sec = Math.min(3, (prog.len || 30) / 120 + 0.4); const s2 = synth(); s2.playSfx(prog); const b = bandsOf(render(s2, sec)); const diff = b.map((v, i) => (BANDS[i] > 8000 ? -99 : v - song[i])); /* 16 kHz 帯は 8 kHz の PCM の折り返し（補間なしの再生で出る像）が主で耳に届きにくいので「抜け」には数えない */ const top = diff.indexOf(Math.max(...diff)); rows[id] = { bands: b, margin: diff[top], top: BANDS[top] }; }
+  for (const id of Object.keys(SFX)) { const prog = SFX[id], sec = Math.min(3, (prog.len || 30) / 120 + 0.4); const s2 = synth(); const pre = render(s2, 2048 / SR); s2.playSfx(prog); const body = render(s2, sec), x = new Float32Array(pre.length + body.length); x.set(pre); x.set(body, pre.length); const b = bandsOf(x); /* 自走 125: 効果音が 1 サンプル目から鳴るようになったので、窓（ハン）の端に音の頭が重ならないよう前に 2048 サンプルの無音を置く */ const diff = b.map((v, i) => (BANDS[i] > 8000 ? -99 : v - song[i])); /* 16 kHz 帯は 8 kHz の PCM の折り返し（補間なしの再生で出る像）が主で耳に届きにくいので「抜け」には数えない */ const top = diff.indexOf(Math.max(...diff)); rows[id] = { bands: b, margin: diff[top], top: BANDS[top] }; }
   return { song, rows };
 }
 if (process.argv[1] && process.argv[1].endsWith('bands.mjs')) {

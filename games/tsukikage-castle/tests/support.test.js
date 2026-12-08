@@ -381,3 +381,15 @@ test('曲に直流がなく、左右に少し広がる', async () => {
     assert.ok(Math.abs(10 * Math.log10(el / er)) < 0.5, `${id} 左右の音量差`);
   }
 });
+
+// 効果音の大きさの順位（tools/loudness.js の eventLoudness）: 大事な出来事ほど大きい
+test('効果音の大きさが出来事の大事さの順になっている', async () => {
+  const { eventLoudness: L } = await import('../tools/loudness.js');
+  const bossDie = L('bossDie'), death = L('death', { cause: 'pit' }), weak = L('bossHit', { weak: true }), hitL = L('bossHit', { weapon: 'lance' }), hitA = L('bossHit', { weapon: 'axe' });
+  for (const ev of ['ghoulEmerge', 'growl', 'checkpoint', 'armorBreak', 'enemyDie']) assert.ok(bossDie >= L(ev), `ボス撃破 ${bossDie} ≥ ${ev}`);
+  assert.ok(death >= L('enemyDie') && death >= L('weaponGet'), `死亡 ${death}`);
+  assert.ok(weak >= Math.max(hitL, hitA) + 1, `弱点への命中 ${weak} は普通の命中 ${hitL}/${hitA} より 1 以上大きい`);
+  assert.ok(L('tideWarn') >= L('fire', { weapon: 'lance' }) + 2, '溶岩の知らせは投げる音より大きい');
+  assert.ok(L('bossIntro') >= L('enemyHit', { weapon: 'lance' }), 'ボスの登場は普通の命中より大きい');
+  for (const ev of ['tally', 'graze', 'burn', 'clink']) assert.ok(L(ev) <= L('enemyHit', { weapon: 'lance' }), `頻繁な ${ev} は命中より小さい`);
+});

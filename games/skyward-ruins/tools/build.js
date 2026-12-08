@@ -71,5 +71,17 @@ const progDir = join(dist, 'progress'); mkdirSync(progDir, { recursive: true });
 const progJson = readFileSync(join(here, 'web', 'progress.json'), 'utf8');
 JSON.parse(progJson);   // 壊れた JSON を公開しない
 writeFileSync(join(progDir, 'index.html'), readFileSync(join(here, 'web', 'progress.html'), 'utf8').replace('/*PROGRESS_JSON*/', progJson.replace(/</g, '\\u003c')));
-writeFileSync(join(dist, '_headers'), headers);
+// Netlify の _headers の * は「その後ろ全部」に一致する書き方で、/Build/*.wasm.br のような拡張子での指定は効かない恐れがある。
+// Unity はファイル名をハッシュにする（nameFilesAsHashes）ので、ビルド時に実在するファイルを 1 つずつ正確なパスで書く（上の拡張子の行は予備）
+function exactHeaders() {
+  if (!hasUnity) return '';
+  const types = [[/\.wasm\.br$/, 'application/wasm'], [/\.js\.br$/, 'application/javascript'], [/\.data\.br$/, 'application/octet-stream'], [/\.json\.br$/, 'application/json']];
+  let out = '';
+  for (const f of readdirSync(join(unityBuild, 'Build'))) {
+    const t = types.find(([re]) => re.test(f));
+    if (t) out += `/Build/${f}\n  Content-Type: ${t[1]}\n  Content-Encoding: br\n`;
+  }
+  return out;
+}
+writeFileSync(join(dist, '_headers'), exactHeaders() + headers);
 console.log(`[skyward-ruins] dist/ を作成（Unity WebGL: ${hasUnity ? 'あり' : 'なし → 制作状況ページをトップに配置'}）`);

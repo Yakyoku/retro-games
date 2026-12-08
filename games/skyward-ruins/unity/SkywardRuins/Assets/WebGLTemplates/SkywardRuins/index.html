@@ -51,7 +51,8 @@
     var startBtn = document.getElementById('start'), retryBtn = document.getElementById('retry'), vrBtn = document.getElementById('entervr');
     var canvas = document.getElementById('unity-canvas');
     function setStatus(t) { statusEl.textContent = t; }
-    function fail(msg) { setStatus(msg); retryBtn.hidden = false; document.getElementById('progress').classList.add('error'); }
+    // 開始後（トップを隠した後）に起きたエラーも見えるよう、トップを出し直す。「はじめる」は押せないよう隠す
+    function fail(msg) { setStatus(msg); retryBtn.hidden = false; startBtn.hidden = true; top.classList.remove('hide'); document.getElementById('progress').classList.add('error'); }
     retryBtn.onclick = function () { location.reload(); };
 
     // 拡大・スクロールの誤動作を防ぐ（ゲーム画面上の複数タッチは Unity に渡す）

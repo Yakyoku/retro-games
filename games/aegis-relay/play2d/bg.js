@@ -25,6 +25,21 @@ export function createBackdrop(R) {
   const shooting = { t: 3, x: 0, y: 0, vx: 0, vy: 0, life: 0 }, flashFar = { t: 5, x: 0, y: 0, life: 0, col: 2 };
   /* エリアごとに遠景の岩・雲の並びを変える（同じ形を色だけ変えたように見えないよう、左右反転・ずらし・流れる速さと向きをエリアで変える） */
   function layoutFor(area) { const r = rng(3100 + area * 71); return { flip: area % 2 === 1, ox: r() * W, oy: r() * 700, cv: (0.55 + r() * 1.1) * (r() < 0.3 ? -1 : 1), rs: 0.8 + r() * 0.45 }; }
+  /* 99 回目: エリア固有の遠くの影絵（遺跡の塔・氷の尖塔・火山・鉄塔・大樹・神殿・黒い破片・光の門）。空のずっと奥をゆっくり流れる */
+  const LANDMARK = { ash: 'tower', ice: 'spire', ember: 'volcano', mech: 'mast', moss: 'tree', gold: 'temple', obsid: 'shard', zenith: 'gate' };
+  function landmarkPath(c, kind, s) {
+    c.beginPath();
+    if (kind === 'tower') { c.moveTo(-14, 0); c.lineTo(-10, -60); c.lineTo(-12, -64); c.lineTo(-4, -70); c.lineTo(-2, -58); c.lineTo(3, -66); c.lineTo(10, -52); c.lineTo(14, 0); c.moveTo(18, 0); c.lineTo(21, -30); c.lineTo(26, -36); c.lineTo(30, 0); }
+    else if (kind === 'spire') { c.moveTo(-22, 0); c.lineTo(-12, -40); c.lineTo(-6, -18); c.lineTo(0, -78); c.lineTo(7, -24); c.lineTo(13, -50); c.lineTo(22, 0); }
+    else if (kind === 'volcano') { c.moveTo(-40, 0); c.quadraticCurveTo(-16, -30, -9, -48); c.lineTo(9, -48); c.quadraticCurveTo(16, -30, 40, 0); }
+    else if (kind === 'mast') { c.moveTo(-12, 0); c.lineTo(-3, -62); c.lineTo(-1, -82); c.lineTo(1, -82); c.lineTo(3, -62); c.lineTo(12, 0); c.rect(-16, -44, 32, 4); c.rect(-11, -24, 22, 4); }
+    else if (kind === 'tree') { c.moveTo(-6, 0); c.lineTo(-4, -34); c.lineTo(4, -34); c.lineTo(6, 0); c.moveTo(0, -30); c.arc(-14, -40, 14, 0, TAU); c.moveTo(14, -40); c.arc(12, -44, 16, 0, TAU); c.moveTo(0, -58); c.arc(-2, -62, 15, 0, TAU); }
+    else if (kind === 'temple') { c.moveTo(-34, 0); c.lineTo(-34, -6); c.lineTo(-26, -6); c.lineTo(-26, -14); c.lineTo(-18, -14); c.lineTo(-18, -22); c.lineTo(-10, -22); c.lineTo(-10, -30); c.lineTo(-3, -30); c.lineTo(0, -40); c.lineTo(3, -30); c.lineTo(10, -30); c.lineTo(10, -22); c.lineTo(18, -22); c.lineTo(18, -14); c.lineTo(26, -14); c.lineTo(26, -6); c.lineTo(34, -6); c.lineTo(34, 0); }
+    else if (kind === 'shard') { c.moveTo(-20, 0); c.lineTo(-16, -44); c.lineTo(-8, -10); c.lineTo(-2, -70); c.lineTo(6, -16); c.lineTo(16, -52); c.lineTo(22, 0); }
+    else { c.moveTo(-26, 0); c.lineTo(-26, -40); c.arc(0, -40, 26, Math.PI, 0); c.lineTo(26, 0); c.lineTo(18, 0); c.lineTo(18, -40); c.arc(0, -40, 18, 0, Math.PI, true); c.lineTo(-18, 0); }
+    c.closePath();
+  }
+  const landmarks = (() => { const r = rng(7171); return Array.from({ length: 3 }, (_, i) => ({ y: i * 253 + r() * 90, x: i % 2 ? W * (0.72 + r() * 0.2) : W * (0.08 + r() * 0.2), s: 1.25 + r() * 0.5 })); })();
   const lx = (L, x) => mod((L.flip ? W - x : x) + L.ox, W);
   const warp = (() => { const r = rng(88); return Array.from({ length: 46 }, () => ({ x: r() * W, y: r() * H, v: 0.6 + r() * 0.8, l: 0.5 + r(), w: 0.5 + r() })); })();
 
@@ -251,6 +266,15 @@ export function createBackdrop(R) {
     }
     // ワープの光の筋（エリアの切り替え）
     if (warpK > 0.01) drawWarp(c, time, warpK, 0, 30);
+    // エリア固有の遠くの影絵（空の色を暗くした色。弾の見えやすさを保つため薄く、とても遅い視差）
+    { const kind = LANDMARK[AREAS[area].theme], L = e.lay, sk = e.pal.sky[0], rim = e.pal.neb[2];
+      for (const m of landmarks) {
+        const y = mod(m.y + L.oy + sc * 0.065, 760) - 20; if (y < -10 || y > H + 100) continue;
+        c.save(); c.translate(lx(L, m.x), y); c.scale(m.s * L.rs * (L.flip ? -1 : 1), m.s * L.rs);
+        landmarkPath(c, kind, 1); c.globalAlpha = 0.5 * e.fade; c.fillStyle = `rgb(${sk[0] * 0.35 | 0},${sk[1] * 0.35 | 0},${sk[2] * 0.4 | 0})`; c.fill();
+        c.globalAlpha = 0.22 * e.fade; c.strokeStyle = css(rim); c.lineWidth = 0.8; c.stroke(); c.restore();
+      }
+      c.globalAlpha = 1; }
     // 遠景の岩
     c.imageSmoothingQuality = 'high';
     for (const r of farRocks) {

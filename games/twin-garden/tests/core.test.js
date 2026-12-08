@@ -567,3 +567,20 @@ test('練習 4（辺と角）: 角で左上の 4 匹、上の辺で残りの 4 �
   assert.equal(g.mush.filter((m) => m.alive).length, 0);
   assert.ok(ev.some((e) => e.type === 'clear' || e.type === 'complete'), 'クリアにならない');
 });
+
+test('あぶない: 動く敵が近づいた瞬間に 1 回だけ鳴らし、休みの間・むてき中・止まっている間は鳴らさない', () => {
+  const g = playing({ difficulty: 'normal', startStage: 0, seed: 5 });
+  const e = g.enemies[0]; g.enemies.slice(1).forEach((q) => { q.alive = false; });
+  g.invulnT = 0;
+  const near = () => { e.x = g.red.x + 1.5; e.y = g.red.y - 0.6; }, far = () => { e.x = 2; e.y = 2; };
+  const count = (n, f) => { let c = 0; for (let i = 0; i < n; i++) { f(); g.moveEnemies = () => {}; g.step({ r: P(0, 0), b: P(0, 0) }); c += g.events.filter((v) => v.type === 'danger').length; } return c; };
+  g.lives = 99; g.checkMiss = () => {};
+  assert.equal(count(1, near), 1, '近づいた瞬間に鳴る');
+  assert.equal(count(30, near), 0, '近くにい続けても鳴らない');
+  count(5, far);
+  assert.equal(count(1, near), 0, '休み（4 秒）の間は鳴らない');
+  count(Math.round(C.dangerCoolSec * 60), far);
+  assert.equal(count(1, near), 1, '休みが明ければまた鳴る');
+  count(5, far); g.dangerCool = 0; g.powerT = 300;
+  assert.equal(count(1, near), 0, 'むてき中は鳴らない');
+});

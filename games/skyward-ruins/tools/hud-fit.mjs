@@ -19,6 +19,12 @@ const b = await chromium.launch(); const p = await b.newPage();
 await p.setContent(`<style>@font-face{font-family:S;src:url(data:font/ttf;base64,${font})}span{font-family:S;white-space:pre}</style><span id=s></span>`);
 const W = {};
 for (const [k, [t, size]] of Object.entries(cases)) W[k] = await p.evaluate(([t, size]) => { const s = document.getElementById('s'); s.style.fontSize = size + 'px'; s.textContent = t; return s.getBoundingClientRect().width; }, [t, size]);
+// 中央の説明（Hud.sub：幅 90%・高さ 15%・24px）が、決められた帯に収まるか
+const subs = ['緑の門\n操作練習：移動 → 対空 → 対地 の順にためしてください', '右下の下のボタン（対地）で照準の下の地上物を爆撃しよう', 'South（×/A）ボタン（対地）で照準の下の地上物を爆撃しよう',
+  '照準が金色に点滅したら、その下に何かが埋まっている', '大型要塞 接近 — コアが開いた瞬間に対地攻撃', '地中から石柱が現れた — さらに爆撃で破壊', '次の周回へ。敵の弾が少し速くなります'];
+await p.setContent(`<style>@font-face{font-family:S;src:url(data:font/ttf;base64,${font})}div{font-family:S;font-size:24px;line-height:1.05;white-space:pre-wrap;word-break:break-all}</style><div id=d></div>`);
+const subH = {};
+for (const [, gw] of widths) for (const t of subs) subH[gw + t] = await p.evaluate(([t, w]) => { const d = document.getElementById('d'); d.style.width = w + 'px'; d.textContent = t; return d.getBoundingClientRect().height; }, [t, gw * 0.9]);
 const shot = gw => `<div style="position:relative;width:${gw}px;height:${gw / (224 / 288)}px;background:linear-gradient(#3d6b4a,#5a8a5e);display:inline-block;margin:8px;font-family:S;color:#eef;text-shadow:2px 2px #000">
   <div style="position:absolute;left:10px;top:6px;font-size:26px">SCORE 9,999,990</div><div style="position:absolute;left:10px;top:36px;font-size:20px;color:#ffd040">練習（記録なし）</div>
   <div style="position:absolute;right:10px;top:8px;font-size:22px;text-align:right;line-height:1.05">AREA 16/16<br><span style="font-size:18px">${longest}  周回 10</span></div>
@@ -33,7 +39,8 @@ for (const [name, gw] of widths) {
   const left1 = W.score, left2 = Math.max(W.hi, W.hiPrac), right1 = W.area, right2 = W.areaName;
   const topOk = left1 + gap + right1 <= inner && left2 + gap + right2 <= inner;
   const lv = Math.max(W.lives, W.lives2), botOk = lv + gap + W.weapons <= inner && lv + gap + W.hint + W.assist <= inner;   // 小行は残機の文字の上端と高さが重なるので、横でも避ける
-  if (!topOk || !botOk) bad++;
-  console.log(`${topOk && botOk ? 'OK' : 'NG'}  ${name}（幅 ${gw}）上 1 行目 ${(left1 + right1).toFixed(0)}・2 行目 ${(left2 + right2).toFixed(0)}（${longest}）/${inner}  下 1 行目 ${(lv + W.weapons).toFixed(0)}・上の小行 ${(lv + W.hint + W.assist).toFixed(0)}/${inner}`);
+  const band = gw / (224 / 288) * 0.15, worst = Math.max(...subs.map(t => subH[gw + t])), subOk = worst <= band;
+  if (!topOk || !botOk || !subOk) bad++;
+  console.log(`${topOk && botOk && subOk ? 'OK' : 'NG'}  ${name}（幅 ${gw}）上 1 行目 ${(left1 + right1).toFixed(0)}・2 行目 ${(left2 + right2).toFixed(0)}（${longest}）/${inner}  下 1 行目 ${(lv + W.weapons).toFixed(0)}・上の小行 ${(lv + W.hint + W.assist).toFixed(0)}/${inner}  中央の説明 ${worst.toFixed(0)}/${band.toFixed(0)}px${subOk ? '' : ' はみ出す'}`);
 }
 process.exit(bad ? 1 : 0);

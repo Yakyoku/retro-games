@@ -355,3 +355,12 @@ test('曲の大きさが揃い、割れない', async () => {
   for (const k of ['boss', 'lastboss']) assert.ok(r[k].lufs >= mean - 0.5, `${k} がステージより小さい ${r[k].lufs}`);
   for (const [k, v] of Object.entries(r)) assert.ok(v.peak < -1, `${k} のピーク ${v.peak}dBFS`);
 });
+
+// 出力の頭打ち（softclip）: 段差がなく（隣り合う入力で出力が飛ばない）、単調に増え、±1 を超えない。0.6 以下は従来の式のまま
+test('出力の頭打ちはなめらかで段差がない', async () => {
+  const { softclip } = await import('../shared/audio/synth.js');
+  let prev = softclip(-3), maxStep = 0;
+  for (let x = -3 + 1e-4; x <= 3; x += 1e-4) { const y = softclip(x); assert.ok(y >= prev - 1e-12, `単調 ${x.toFixed(4)}`); maxStep = Math.max(maxStep, y - prev); assert.ok(Math.abs(y) < 1, `±1 未満 ${x}`); prev = y; }
+  assert.ok(maxStep < 1.01e-4, `段差 ${maxStep}`);
+  for (const x of [0.1, 0.3, 0.5, 0.6]) assert.ok(Math.abs(softclip(x) - (x - x ** 3 / 4.32 * 0.35)) < 1e-12, `小さい音は従来の式 ${x}`);
+});

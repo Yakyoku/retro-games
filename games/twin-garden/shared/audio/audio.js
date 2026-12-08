@@ -5,9 +5,9 @@ import { SONGS, parseMML, SONG_TRIM } from './songs.js';
 
 // 効果音の音量倍率。計測（docs/audio-levels.json）で、ライン・ヒントの音が曲（RMS 約 −16dB）より 15〜19dB 小さく埋もれていたので上げた。
 // 目標: 合図の音は曲より 5〜8dB 小さい程度、ピークは −3dB 以下
-export const SFX_GAIN = { wrap: 3.4, unwrap: 3.4, hint: 2.2, move: 1.4, back: 1.3, empty: 1.4, grow: 1.6, warn: 2.2, powerEnd: 1.3, hit: 0.8 };
+export const SFX_GAIN = { wrap: 3.4, unwrap: 3.4, hint: 2.2, move: 1.4, back: 1.3, empty: 1.4, grow: 1.6, warn: 2.2, powerEnd: 1.3, hit: 0.8, danger: 2.6 };
 // 大事な効果音の間だけ曲を下げる倍率（0.5 で −6dB）。tools/audio-analyze.mjs で、効果音が曲に埋もれる量を測って決めた
-export const DUCK = { warn: 0.5, hit: 0.5, unwrap: 0.6, hint: 0.6, power: 0.6, chest: 0.6, capture: 0.7, ok: 0.7, empty: 0.7 };
+export const DUCK = { warn: 0.5, danger: 0.6, hit: 0.5, unwrap: 0.6, hint: 0.6, power: 0.6, chest: 0.6, capture: 0.7, ok: 0.7, empty: 0.7 };
 
 const midiHz = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
@@ -273,6 +273,7 @@ export class Audio {
       case 'freeze': for (let i = 0; i < 6; i++) T('tri', midiHz(96 - i * 3), t + i * 0.05, 0.12, 0.16); NH(t, 0.4, 0.12, 'highpass', 8000); break;
       case 'tick': T('p50', 1760, t, 0.02, 0.06, { gate: 1 }); break;
       case 'warn': T('p25', 880, t, 0.08, 0.1); break;
+      case 'danger': T('p50', 1175, t, 0.05, 0.07); T('p50', 1175, t + 0.09, 0.05, 0.07); break; // あぶない: 短い 2 打（曲の旋律より高いレ）
       default: break;
     }
   }
@@ -318,6 +319,7 @@ export function playEvents(audio, game, events) {
       case 'chest': audio.sfx('chest'); break;
       case 'freeze': audio.sfx('freeze'); break;
       case 'spring': audio.sfx('spring'); break;
+      case 'danger': audio.sfx('danger'); break;
       case 'chain': audio.sfx('chain', e.n); break;
       case 'bloom': audio.sfx('bloom'); break;
       case 'unfreeze': audio.sfx('unfreeze'); break;

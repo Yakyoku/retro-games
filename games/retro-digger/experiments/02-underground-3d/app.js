@@ -312,8 +312,12 @@ function gameOver() {
 function pulse(h, intensity, ms) {
   try { const a = h && h.src && h.src.gamepad && h.src.gamepad.hapticActuators && h.src.gamepad.hapticActuators[0]; if (a && a.pulse) a.pulse(intensity, ms); } catch {}
 }
-const HAPTIC = { digging: ['dom', 0.12, 18], dig: ['dom', 0.4, 45], 'pump-hit': ['dom', 0.45, 50], 'pump-air': ['dom', 0.3, 40], pop: ['dom', 0.85, 90],
-  'rock-shake': ['both', 0.15, 60], 'rock-overhead': ['both', 0.7, 180], 'rock-land': ['both', 0.6, 120], miss: ['both', 1.0, 220], 'step-blocked': ['off', 0.25, 35], clear: ['both', 0.5, 160] };
+// 12/8 出来事と振動の対応表で、ポンプを撃つ・土に止められる・外れる・膨らませた敵が戻り始める・まとめて潰す・炎の溜め・1UP・いそげに
+// 振動が無かったので追加。位置のある出来事（岩・敵）は遠いほど弱くする
+const HAPTIC = { digging: ['dom', 0.12, 18], dig: ['dom', 0.4, 45], 'pump-shot': ['dom', 0.18, 25], 'pump-hit': ['dom', 0.45, 50], 'pump-air': ['dom', 0.3, 40],
+  'pump-miss': ['dom', 0.15, 30], 'pump-blocked': ['dom', 0.3, 40], detach: ['dom', 0.35, 70], 'recover-warn': ['dom', 0.3, 90], pop: ['dom', 0.85, 90],
+  'rock-shake': ['both', 0.15, 60], 'rock-overhead': ['both', 0.7, 180], 'rock-land': ['both', 0.6, 120], 'rock-crush': ['both', 0.75, 160],
+  'fire-charge': ['off', 0.25, 90], miss: ['both', 1.0, 220], 'step-blocked': ['off', 0.25, 35], clear: ['both', 0.5, 160], extra: ['both', 0.4, 120], hurry: ['both', 0.3, 100] };
 function onEvents() {
   const head = new THREE.Vector3(); camera.getWorldPosition(head);
   const d = new THREE.Vector3(); camera.getWorldDirection(d); const hy = Math.atan2(d.x, d.z);
@@ -325,7 +329,7 @@ function onEvents() {
     if (name) audio.play(name, { pan, back, gain, stage: e.stage || (e.count | 0) });
     if (e.type === 'digging') audio.play('dig', { gain: 0.6 });
     const hp = inXR() && HAPTIC[e.type];
-    if (hp) { const hs = hp[0] === 'dom' ? [domHand()] : hp[0] === 'off' ? [offHand()] : [domHand(), offHand()]; for (const h of hs) pulse(h, hp[1], hp[2]); }
+    if (hp) { const k = src && e.type !== 'recover-warn' && e.type !== 'pop' ? Math.min(1, gain * 1.15) : 1; const hs = hp[0] === 'dom' ? [domHand()] : hp[0] === 'off' ? [offHand()] : [domHand(), offHand()]; for (const h of hs) pulse(h, hp[1] * k, hp[2]); if (DEBUG) (window.__pulseLog ||= []).push(e.type); }
     if (e.type === 'pop' || e.type === 'rock-crush') audio.play('score-pop');
     if (e.type === 'miss') { audio.music.stop(); audio.jingle('miss'); }
     if (e.type === 'respawn') audio.music.start('stage-' + g.map.theme);

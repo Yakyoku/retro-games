@@ -359,5 +359,8 @@ export class FMSynth {
 }
 
 function blep(t, dt) { if (t < dt) { t /= dt; return t + t - t * t - 1; } if (t > 1 - dt) { t = (t - 1) / dt; return t * t + t + t + 1; } return 0; }
-function softclip(x) { return x > 1.2 ? 1 : x < -1.2 ? -1 : x - (x * x * x) / 4.32 * (Math.abs(x) > 0.6 ? 1 : 0.35); }
+// 出力の柔らかい頭打ち。|x| ≤ 0.6 は従来どおり x − 0.081x³。その先は、0.6 での値と傾きを引き継いだ tanh の肩で 1 へ近づく（なめらかで段差なし）。
+// 以前は 0.6（0.5825→0.55）と 1.2（0.8→1）で値が飛んでおり、効果音が重なって越えるたびにプツッと鳴る恐れがあった（2026-12-08 修正）
+const SC_T = 0.6, SC_O = SC_T - 0.35 * SC_T ** 3 / 4.32, SC_S = 1 - 3 * 0.35 * SC_T * SC_T / 4.32, SC_R = 1 - SC_O;
+export function softclip(x) { const a = Math.abs(x); if (a <= SC_T) return x - (x * x * x) / 4.32 * 0.35; const y = SC_O + SC_R * Math.tanh((a - SC_T) * SC_S / SC_R); return x < 0 ? -y : y; }
 export const volCurve = (v) => (v <= 0 ? 0 : Math.pow(10, -(15 - Math.min(15, v)) * 2.4 / 20));

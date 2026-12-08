@@ -93,6 +93,7 @@ export class Game {
     this.powerUsed = false; // 強化を一度でも始めたか（練習 2 の達成条件）
     this.invulnT = fresh ? 0 : sec(C.invulnSec);
     this.chain = 0; this.lastCapTick = null; // れんさは面ごと（ミスでやり直しても切れる）
+    this.danger = [false, false]; this.dangerCool = 0;
     this.stageTicks = 0;                 // この面でプレイした tick（やり直すと 0 から）
     if (fresh) this.stageMisses = 0;     // この面でのミスの数（やり直しても数え続ける）
     this.stars = 0;
@@ -188,6 +189,7 @@ export class Game {
     else if (after < before) this.emit('unwrap', { n: after });
     this.moveMush();
     this.moveEnemies();
+    this.checkDanger();
     this.moveGems();
     if (this.chest && !this.chest.spawned && ++this.chest.t >= sec(0.8)) this.spawnGems();
     const loops = this.detectLoops();
@@ -300,6 +302,18 @@ export class Game {
       if (dx * dx + dy * dy > C.mushWanderRadius ** 2) m.a = Math.atan2(dy, dx);
       m.x += Math.cos(m.a) * sp; m.y += Math.sin(m.a) * sp;
     }
+  }
+
+  /** あぶない: 動いている敵が自機に dangerDist まで近づいた瞬間に danger（音で知らせる。前を見ていない VR やソラ側を見ていないときのため）。続けて鳴らないよう dangerCoolSec 休む */
+  checkDanger() {
+    if (this.dangerCool > 0) this.dangerCool--;
+    const calm = this.powerT > 0 || this.invulnT > 0 || this.freezeT > 0;
+    [this.red, this.blue].forEach((p, k) => {
+      let near = false;
+      if (!calm) for (const e of this.enemies) if (e.alive && Math.hypot(e.x - p.x, e.y - p.y) < C.dangerDist) { near = true; break; }
+      if (near && !this.danger[k] && this.dangerCool === 0) { this.emit('danger', { who: k }); this.dangerCool = sec(C.dangerCoolSec); }
+      this.danger[k] = near;
+    });
   }
 
   moveEnemies() {

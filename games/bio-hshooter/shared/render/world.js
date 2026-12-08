@@ -528,7 +528,7 @@ export class World {
     this.ribbons.update(dt);
     // 煙・靄（暗くする合成）
     const ds = this.darkSB; ds.begin(); this.smoke.update(dt, ds); ds.end();
-    { const hs = this.haloSB, h = this.bulletHalo || []; hs.begin(); for (let i = 0; i < h.length; i += 3) { hs.add(h[i], h[i + 1], 0.27, h[i + 2], h[i + 2], 0, 0.02, 0.0, 0.03, 1.6, 3); hs.add(h[i], h[i + 1], 0.271, h[i + 2], h[i + 2], 0, 0.01, 0.0, 0.015, 0.75, 6); } hs.end(); }
+    { const hs = this.haloSB, h = this.bulletHalo || [], ha = this.vr ? 1.0 : 0.75, hk = this.vr ? 1.15 : 1; hs.begin(); /* 自走 123: VR はブルームが無く弾が小さく見えるので、影を少し濃く広く */ for (let i = 0; i < h.length; i += 3) { hs.add(h[i], h[i + 1], 0.27, h[i + 2], h[i + 2], 0, 0.02, 0.0, 0.03, 1.6, 3); hs.add(h[i], h[i + 1], 0.271, h[i + 2] * hk, h[i + 2] * hk, 0, 0.01, 0.0, 0.015, ha, 6); } hs.end(); }
     // 背景の空気（霧・稲妻・心拍・滴・泡・霞）
     this.atmos.update(dt, s, scroll);
     // 船体の灯火のちらつき（壊れかけた電気）

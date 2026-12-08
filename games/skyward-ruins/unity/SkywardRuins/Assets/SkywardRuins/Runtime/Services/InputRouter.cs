@@ -258,6 +258,28 @@ namespace SkywardRuins
             return kb + "\n" + pad + "\n" + touch + "\n" + xr;
         }
 
+        /// <summary>操作練習の手順（0: 移動 1: 対空 2: 対地）を、今使っている操作方法の言葉で返す。キーの割当・パッドの入れ替え・利き手も反映。</summary>
+        public string TutorialStep(int step, bool vr)
+        {
+            var st = SaveService.Settings;
+            if (vr)
+            {
+                string move = st.leftHanded ? "右スティック" : "左スティック", airT = st.leftHanded ? "左トリガー" : "右トリガー", gndT = st.leftHanded ? "右トリガー" : "左トリガー";
+                return step == 0 ? move + "で移動してみよう" : step == 1 ? airT + "（対空）で空の敵を撃とう" : gndT + "（対地）で照準の下の地上物を爆撃しよう";
+            }
+            if (TouchActive)
+                return step == 0 ? "画面の左側をなぞって移動してみよう" : step == 1 ? "右下の上のボタン（対空）で空の敵を撃とう" : "右下の下のボタン（対地）で照準の下の地上物を爆撃しよう";
+            if (UsingGamepad)
+            {
+                string air = st.swapPadButtons ? "West（□/X）" : "South（×/A）", gnd = st.swapPadButtons ? "South（×/A）" : "West（□/X）";
+                return step == 0 ? "スティックか十字キーで移動してみよう" : step == 1 ? air + "ボタン（対空）で空の敵を撃とう" : gnd + "ボタン（対地）で照準の下の地上物を爆撃しよう";
+            }
+            return step == 0 ? $"{KeyName(0)}{KeyName(1)}{KeyName(2)}{KeyName(3)} か {KeyName(7)}{KeyName(9)}{KeyName(8)}{KeyName(10)} で移動してみよう"
+                 : step == 1 ? $"{KeyName(4)} キー（対空）で空の敵を撃とう" : $"{KeyName(5)} キー（対地）で照準の下の地上物を爆撃しよう";
+        }
+        /// <summary>今の操作方法を表す番号（操作練習の文を出し直す判断に使う）。</summary>
+        public int DeviceKind(bool vr) => vr ? 3 : TouchActive ? 2 : UsingGamepad ? 1 : 0;
+
         /// <summary>今使っている操作方法の 1 行だけ（一時停止の見出し用。全部は「設定 → 操作の割当」）。</summary>
         public string ActiveBindingSummary(bool vr)
         {

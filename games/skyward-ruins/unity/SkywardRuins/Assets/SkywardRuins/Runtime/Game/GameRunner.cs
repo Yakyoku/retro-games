@@ -179,10 +179,18 @@ namespace SkywardRuins
         }
 
         // ---- 操作練習（短いチュートリアル） ----
+        int tutorialDevice = -1;
+        void ShowTutorialStep()
+        {
+            var ir = InputRouter.Instance;
+            tutorialDevice = ir != null ? ir.DeviceKind(VR) : -1;
+            string text = tutorialStep < 3 ? (ir != null ? ir.TutorialStep(tutorialStep, VR) : "") : "照準が金色に点滅したら、その下に何かが埋まっている";
+            hud.Message("操作練習 " + (tutorialStep + 1) + "/4", text, 99f);
+        }
         void TutorialTick(InputFrame f, float dt)
         {
             tutorialT += dt;
-            string[] steps = { "スティック / 矢印キーで移動してみよう", "対空（Z / 右ボタン / 右トリガー）で空の敵を撃つ", "対地（X / 左ボタン / 左トリガー）で照準の下の地上物を爆撃", "照準が金色に点滅したら、その下に何かが埋まっている" };
+            const int StepCount = 4;
             bool done = tutorialStep == 0 ? (Mathf.Abs(f.mx) + Mathf.Abs(f.my) > 0.5f && tutorialT > 1.5f)
                       : tutorialStep == 1 ? tutorialSeen.Contains(EvType.AirKill)
                       : tutorialStep == 2 ? tutorialSeen.Contains(EvType.GroundKill) || tutorialSeen.Contains(EvType.ObeliskReveal)
@@ -190,9 +198,11 @@ namespace SkywardRuins
             if (tutorialT < 0.02f || done)
             {
                 if (done) { tutorialStep++; tutorialT = 0; }
-                if (tutorialStep >= steps.Length) { resultAt = Time.unscaledTime + 0.5f; Session.tutorial = true; return; }
-                hud.Message("操作練習 " + (tutorialStep + 1) + "/" + steps.Length, steps[tutorialStep], 99f);
+                if (tutorialStep >= StepCount) { resultAt = Time.unscaledTime + 0.5f; Session.tutorial = true; return; }
+                ShowTutorialStep();
             }
+            // 途中で操作方法が変わったら（キーボード→タッチなど）、その操作の言葉で出し直す
+            else if (InputRouter.Instance != null && InputRouter.Instance.DeviceKind(VR) != tutorialDevice) ShowTutorialStep();
             if (tutorialSeen.Contains(EvType.PlayerHit)) tutorialSeen.Remove(EvType.PlayerHit);
             if (sim.Lives < 2) { /* 練習中は残機切れで止めない */ }
         }

@@ -329,6 +329,7 @@ const DETAIL = {
 export const LANDMARK_DETAIL = DETAIL;
 // 動かない目印（時間で絵が変わらない）は 1 回描いたら描き直さない。テストで「時間を変えても描く命令が同じ」を確かめている
 export const STILL_LANDMARKS = new Set(['chapel', 'angel', 'bones']);
+export const LM_STATS = { redraws: 0 }; // 目印を描き直した回数（ボスの描き直しと同じフレームに重ならないよう、2D の描画が見る）
 export function landmarkBoard(def, m, time) {
   const b = getBoard(def.id + ':' + m.kind); if (!b) return null;
   const tick = Math.floor(time * 15);
@@ -341,7 +342,7 @@ export function landmarkBoard(def, m, time) {
     const im = pixelize(c.getImageData(0, 0, BW, BH), theme, m.x * PX | 0);
     if (DETAIL[m.kind]) DETAIL[m.kind](im); // 主役の部分への手置きの描き込み
     c.putImageData(im, 0, 0);
-    b.fresh = true;
+    b.fresh = true; LM_STATS.redraws++;
   }
   return b;
 }

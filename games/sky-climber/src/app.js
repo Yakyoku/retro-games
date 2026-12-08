@@ -481,6 +481,7 @@ class App {
     const wpos = (i) => { const w = b.windows[i]; return { x: w.x, y: w.y + WIN.y0 + 0.7, z: 0 }; };
     /* 窓の音は、手や体に近い窓だけ大きく鳴らす。上下 9m 以内の窓はすべて開け閉めするので、全部を予告音で鳴らすと 1 分に 40〜80 回になり、
        そのたびに曲も下がって、肝心の近い窓の予告が埋もれていた（計測: 予告の約 7 割は 5m 以上離れた、手の届かない窓） */
+    const zdist = (e) => { const z = g.hz.zones.find((q) => q.id === e.id), c = g.climber.body; if (!z) return 0; const dx = Math.max(0, Math.abs(c.x - z.x) - (z.w || 0) / 2), dy = Math.max(0, z.y0 - c.y, c.y - z.y1); return Math.hypot(dx, dy); };
     const wnear = (i) => { const p = wpos(i), c = g.climber; return Math.min(Math.hypot(p.x - c.body.x, p.y - c.body.y), Math.hypot(p.x - c.hands.L.x, p.y - c.hands.L.y), Math.hypot(p.x - c.hands.R.x, p.y - c.hands.R.y)); };
     for (const e of evs) {
       this.coachEvent(e);
@@ -497,8 +498,9 @@ class App {
         case 'dropBreak': A.play('dropBreak', { pos: { x: e.x, y: e.y, z: 0.3 }, item: e.item }); this.world.burst(e.x, e.y, e.item); break;
         case 'birdWarn': A.play('birdCall', { pos: { x: e.x, y: e.y, z: 0.4 }, warn: true }); A.sting?.('bird'); break;
         case 'birdFly': A.play('flap', { pos: { x: e.x, y: e.y, z: 0.4 } }); break;
-        case 'zoneWarn': A.play('buzz', { pos: { x: e.x, y: e.y, z: 0.2 }, warn: true }); break;
-        case 'zoneOn': A.play('zap', { pos: { x: e.x, y: e.y, z: 0.2 } }); break;
+        /* ネオンの帯電も窓と同じく、帯までの距離で鳴らし分ける（計測: 予告の中央値は主人公から 14m、3m 以内は 1 分に約 1 回だけだった） */
+        case 'zoneWarn': { const d = zdist(e); if (d < 3.5) A.play('buzz', { pos: { x: e.x, y: e.y, z: 0.2 }, warn: true }); else if (d < 6) A.play('buzz', { pos: { x: e.x, y: e.y, z: 0.2 }, gain: 0.35 }); break; }
+        case 'zoneOn': { const d = zdist(e); if (d < 6) A.play('zap', { pos: { x: e.x, y: e.y, z: 0.2 }, gain: d < 3.5 ? 1 : 0.4 }); break; }
         case 'hit': this.hitFx(g, e); this.world.climber?.impulse('hit', e.side || 'R'); A.play('hit'); A.play(e.kind === 'bird' ? 'wa' : 'itte', { minGap: 0.3 }); this.sinceHit = 0; if (e.side) this.haptic(e.side, 1, 120); this.world.burst(e.x, e.y, e.kind === 'neon' ? 'spark' : 'glass'); if (!this.vr) this.pad.rumble(120, 0.8); break;
         case 'combo': A.play('combo', { n: e.n }); this.popCombo(e); break;
         case 'grace': A.play('grace'); break;

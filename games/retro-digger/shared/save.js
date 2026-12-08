@@ -1,6 +1,7 @@
 // 設定・進行・ハイスコアの保存（ブラウザ内 localStorage のみ。端末間の同期はしない）。
 // 保存できない（プライベートモード・容量不足）、壊れている、旧形式でも、既定値で起動する。
 // 記録の区別: モード（2d / 3d / vr）× 難易度 × 種別（run = 通しプレイ / practice = 練習）。VR は移動方式も分ける。
+import { DIFFICULTIES } from './config.js';
 const KEY = 'retro-digger:save';
 export const SAVE_VERSION = 2;
 
@@ -24,6 +25,22 @@ export const DEFAULT_SETTINGS = {
   quality: 'auto',       // 'auto' | 'high' | 'standard'
   showFps: false,
 };
+
+// 値の範囲（12/8 追加）: 型が合っていても範囲外・知らない値なら既定値に戻す。
+// 以前は保存に知らない難易度が入っていると、タイトル画面の難易度名で例外になり、毎回起動できなかった
+const oneOf = (...a) => (v) => a.includes(v);
+const range = (lo, hi) => (v) => Number.isFinite(v) && v >= lo && v <= hi;
+const VALID = {
+  difficulty: (v) => Object.prototype.hasOwnProperty.call(DIFFICULTIES, v), vrMove: oneOf('step', 'smooth'), vrSpeed: range(0.5, 1.5),
+  vrVignetteLevel: (v) => Number.isInteger(v) && v >= 0 && v <= 3, snapTurn: oneOf(30, 45), mouseSens: range(0.2, 3), fov: range(50, 100),
+  quality: oneOf('auto', 'high', 'standard'),
+};
+function validate(st) {
+  for (const [k, ok] of Object.entries(VALID)) if (!ok(st[k])) st[k] = structuredCloneSafe(DEFAULT_SETTINGS[k]);
+  for (const k of Object.keys(DEFAULT_SETTINGS.vol)) if (!range(0, 1)(st.vol[k])) st.vol[k] = DEFAULT_SETTINGS.vol[k];
+  for (const k of Object.keys(DEFAULT_SETTINGS.tutorialDone)) if (typeof st.tutorialDone[k] !== 'boolean') st.tutorialDone[k] = false;
+  return st;
+}
 
 let memory = null; // 保存できない環境では、メモリ上だけで持つ
 export let saveStatus = 'ok'; // 'ok' | 'unavailable' | 'reset-corrupt' | 'migrated'
@@ -60,6 +77,7 @@ export function load() {
       }
     } catch { data = blank(); saveStatus = 'reset-corrupt'; }
   }
+  validate(data.settings);
   memory = data;
   return data;
 }

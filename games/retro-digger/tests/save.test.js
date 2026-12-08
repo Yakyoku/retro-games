@@ -38,3 +38,11 @@ test('不正な値は捨てる', () => {
   store['retro-digger:save'] = JSON.stringify({ v: 2, settings: { difficulty: 42, vol: { master: 'x' } }, records: { k: { hi: 'NaN' } }, progress: { 'p': 99 } });
   const d = save.load(); assert.equal(d.settings.difficulty, 'normal'); assert.equal(d.settings.vol.master, 0.8); assert.equal(d.records.k, undefined); assert.equal(d.progress.p, 6);
 });
+
+test('範囲外・知らない設定値は既定値に戻す（知らない難易度で起動できなくなっていた）', () => {
+  store['retro-digger:save'] = JSON.stringify({ v: 2, settings: { difficulty: 'impossible', fov: 0, snapTurn: 999, vrSpeed: 1e9, vrVignetteLevel: 2.5, quality: 'ultra', mouseSens: -1, vol: { master: 5, bgm: -1, sfx: 0.5, amb: 0.2 }, vrMove: 'fly' } });
+  const s = save.load().settings;
+  assert.equal(s.difficulty, 'normal'); assert.equal(s.fov, 72); assert.equal(s.snapTurn, 45); assert.equal(s.vrSpeed, 1.0);
+  assert.equal(s.vrVignetteLevel, 2); assert.equal(s.quality, 'auto'); assert.equal(s.mouseSens, 1.0); assert.equal(s.vrMove, 'step');
+  assert.equal(s.vol.master, 0.8); assert.equal(s.vol.bgm, 0.7); assert.equal(s.vol.sfx, 0.5);
+});

@@ -180,3 +180,15 @@ dd.ranks u { display: block; text-decoration: none; font-size: 0.82em; margin-to
 /* 図鑑の小型の敵（小さな札） */
 .zukan .zkh { grid-column: 1 / -1; margin: 0.6em 0 0; font-size: 0.95em; color: var(--accent); letter-spacing: 0.1em; border-bottom: 1px solid rgba(255,255,255,0.15); padding-bottom: 0.2em; }
 .zk.zs { padding: 0.35em; gap: 0.55em; } .zk.zs img { width: 3.6em; height: 3.6em; } .zk.zs p { font-size: 0.76em; line-height: 1.4; } .zk.zs b { font-size: 0.95em; }
+
+/* 縦長の画面（iPad 縦持ちなど。描画側が #root に .tall を付ける）: HUD と案内を盤面の上下の余白に大きく出し、タッチのボタンはさらに下へ */
+#root.tall .hud { font-size: clamp(12px, calc(var(--u) * 2.3), 24px); }
+#root.tall .hud-top, #root.tall .lives .ln { white-space: nowrap; }
+#root.tall .lives { min-width: 0; }
+#root.tall .hud-top { top: auto; bottom: calc(100% + 0.6em); }
+#root.tall .hud-bot { bottom: auto; top: calc(100% + 0.6em); }
+#root.tall .toast { top: calc(var(--py) + var(--ph) + 3.8em); height: auto; align-items: flex-start; padding: 0 4%; text-align: center; font-size: clamp(14px, calc(var(--u) * 2.3), 24px); line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }   /* 改行は空白・句読点の所だけ（「パワ／ーアップ」のような切れ方を防ぐ） */
+@media (max-width: 600px) { #root.tall .eq { display: none; } }   /* スマホ縦: 装備の欄はゲージと重なるので隠す（取得済みはゲージの色で分かる） */
+#root.tall .tfire { bottom: calc(4% + env(safe-area-inset-bottom)); }
+#root.tall .tpow { bottom: calc(2% + env(safe-area-inset-bottom)); }
+

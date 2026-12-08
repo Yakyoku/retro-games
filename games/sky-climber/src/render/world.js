@@ -321,6 +321,8 @@ export class World {
     } else {
       v.set(p.x, p.y + 0.3, 0.3).project(this.camera); if (v.y < 0.72 && Math.abs(v.x) < 1) return; /* 住人が画面に見えているなら出さない */
       const cx = Math.max(-0.8, Math.min(0.8, v.x)); x = Math.round(Math.max(8, Math.min(W - w - 8, (cx * 0.5 + 0.5) * W - w / 2))); top = small ? 128 : 132;
+      /* 低い画面（スマートフォンの横向き）では、札の真下に置くと主人公の 1 階上の手がかりを隠す → 「▼ 上から！」の札の横（画面の中央寄り）へ、上の方に並べる */
+      if (small) { const lx = (cx * 0.5 + 0.5) * W; x = Math.round(Math.max(8, Math.min(W - w - 8, lx < W / 2 ? lx + 78 : lx - 78 - w))); top = 76; }
       cam.position.set(p.x + 0.18, p.y - 0.12, 1.95); cam.lookAt(p.x, p.y + 0.6, 0.2);
     }
     cam.aspect = w / h; cam.updateProjectionMatrix();

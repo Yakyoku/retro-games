@@ -506,3 +506,16 @@ test('反対向きのキーを同時に押すと、あとから押したほう�
   d.delete('KeyA'); assert.equal(keyAxis(d, 'KeyA', 'KeyD'), 1, '左を離すと右へ戻る');
   assert.equal(keyAxis(new Set(), 'KeyA', 'KeyD'), 0);
 });
+
+test('れんさ: 4 秒以内に続けて捕まえると 2・3 れんさで点が上乗せされ、時間があくと切れる', async () => {
+  const { Game } = await import('../shared/core/game.js');
+  const g = new Game({ difficulty: 'normal', mode: 'arcade', startStage: 0, seed: 9 });
+  while (g.phase !== 'play') g.step({ r: { x: 0, y: 0 }, b: { x: 0, y: 0 } });
+  const sq = (m) => [{ x: m.x - 0.3, y: m.y - 0.3 }, { x: m.x + 0.3, y: m.y - 0.3 }, { x: m.x + 0.3, y: m.y + 0.3 }, { x: m.x - 0.3, y: m.y + 0.3 }];
+  const cap = () => { const m = g.mush.find((q) => q.alive); g.events.length = 0; const s0 = g.score; g.captureIn(sq(m), false); return { d: g.score - s0, ch: g.events.find((e) => e.type === 'chain') }; };
+  const a = cap(); assert.equal(a.d, 100); assert.equal(a.ch, undefined, '1 回目はれんさなし');
+  g.tick += 60; const b = cap(); assert.equal(b.ch.n, 2); assert.equal(b.d, 110, '2 れんさは +10%');
+  g.tick += 60; const c = cap(); assert.equal(c.ch.n, 3); assert.equal(c.d, 120, '3 れんさは +20%');
+  g.tick += 60 * 5; const d = cap(); assert.equal(d.ch, undefined, '5 秒あくと切れる'); assert.equal(d.d, 100);
+  for (let i = 0; i < 6; i++) { g.tick += 30; cap(); } assert.equal(g.chain, 5, '最大 5 れんさ');
+});

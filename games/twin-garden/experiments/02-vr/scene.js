@@ -250,6 +250,7 @@ export class Renderer3D {
       else if (e.type === 'miss') { const p = e.who === 'blue' ? g.blue : g.red; this.burst(p.x, p.y, 0xff5050, 50); }
       else if (e.type === 'plant') { const p = g.plants[e.id]; this.pop(p.x, p.y, `+${e.heal}`, 'エネルギー', '#aaffaa'); }
       else if (e.type === 'gemsOut' && g.chest) this.burst(g.chest.x, g.chest.y, 0xfff6b0, 60);
+      else if (e.type === 'chain') this.pop(e.x, e.y - 1.8, `${e.n}れんさ！`, `+${e.extra}`, ['#ffffff', '#ffe38a', '#ffb86b', '#ff8ad0', '#9fe8ff'][e.n - 1]);
       else if (e.type === 'power') { for (const p of [g.red, g.blue]) for (let k = 0; k < 2; k++) this.ringFx(p.x, p.y, 0xffd36b, k * 0.18); this.pop((g.red.x + g.blue.x) / 2, (g.red.y + g.blue.y) / 2, 'むてき！', '', '#ffe38a'); }
       else if (e.type === 'clear') this.clearBloom();
       else if (e.type === 'bonusEnd' && e.great) this.fireworks();

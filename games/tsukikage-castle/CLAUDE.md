@@ -162,3 +162,4 @@
 - 2026-12-08 ステージの効果音の埋もれ: masking は効果音の鳴っている長さ（頂点 −30dB まで）だけで比べ、帯域のエネルギーは窓の数で割る。audio.js の DANGER（eShot・ghoulEmerge・impDive・casterAppear・ambushSpawn）で曲を 0.3 秒 3dB 下げる。亡者の出現は emerge＋emergeSq（中音域の層）。テストは 6 曲 × 20 種で 1 分半ほどかかる。
 - 2026-12-08 耳に刺さる帯域: tools/mix.js の harshness(効果音) が 4〜12kHz の強さを塔の曲の最大と比べる（32kHz で鳴らす）。テストは +6dB 以内。合図の音を大きくするときは masking と harshness の両方を確かめる。
 - 2026-12-08 サビの盛り上げ: song() の cFrom（サビの始まる小節 24）から、太鼓は CHORUS_DRUM の一段細かい型（頭は CHORUS_IN）、旋律と和音は v を 1 段上げ（ループの頭で戻す）、伸ばす和音は push に替える。tools/mix.js の sections がサビ C の音量を測り、テストが A・B より 0.3dB 以上大きいことを見張る。
+- 2026-12-08 タッチの押せる範囲: iPhone SE/15・iPad mini/Pro を縦横で模して elementFromPoint で測定。ポーズ 22〜28px・小さめ設定の跳ぶ 39px が 44px 未満、跳ぶ・投げるの間 7px だったので、`.t-btn::before`（inset -4px、ポーズは 48px 角になるまで）で押せる範囲だけ広げ、投げるの位置を 6px 外へ。見た目の大きさは変えない。

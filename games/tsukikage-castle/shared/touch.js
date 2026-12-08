@@ -24,15 +24,17 @@ export function installTouch(app, host) {
   #touch .t-btn { position:absolute; pointer-events:auto; touch-action:none; border-radius:50%; border:1.5px solid rgba(243,200,106,.45); color:rgba(255,248,230,.92);
     font:700 calc(var(--u) * 0.36) "Hiragino Mincho ProN","Yu Mincho",serif; background:radial-gradient(circle at 35% 30%, rgba(90,80,140,.42), rgba(20,16,40,.42));
     -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; transition:transform .06s, background .06s; }
+  #touch .t-btn::before { content:''; position:absolute; inset:-4px; border-radius:50%; } /* 見た目は小さくても、指で押せる範囲は 44px 以上（Apple の目安）に広げる */
+  #touch .t-pause::before { inset:calc(min(-4px, (var(--u) * 0.58 - 48px) / 2)); }
   #touch .t-btn.down { background:radial-gradient(circle at 35% 30%, rgba(243,200,106,.85), rgba(120,80,20,.75)); color:#000; transform:scale(.92); }
   #touch .t-jump { width:var(--u); height:var(--u); right:calc(14px + env(safe-area-inset-right)); bottom:calc(var(--lift) + var(--u) * 0.55 + env(safe-area-inset-bottom)); }
-  #touch .t-attack { width:calc(var(--u) * 1.08); height:calc(var(--u) * 1.08); right:calc(14px + var(--u) * 1.18 + env(safe-area-inset-right)); bottom:calc(var(--lift) + env(safe-area-inset-bottom)); }
+  #touch .t-attack { width:calc(var(--u) * 1.08); height:calc(var(--u) * 1.08); right:calc(20px + var(--u) * 1.18 + env(safe-area-inset-right)); bottom:calc(var(--lift) + env(safe-area-inset-bottom)); }
   #touch .t-pause { width:calc(var(--u) * 0.58); height:calc(var(--u) * 0.58); right:calc(10px + env(safe-area-inset-right)); top:calc(10px + env(safe-area-inset-top)); font:700 calc(var(--u) * 0.2) system-ui; opacity:.75; }
   #touch.fixed .t-ring { opacity:.7; border-color:rgba(243,200,106,.45); } /* 決まった位置の円はいつも見えるように */
   #touch.lefty .t-zone { left:auto; right:calc(12px + env(safe-area-inset-right)); }
   #touch.lefty .t-zone .t-ring { left:auto; right:calc(var(--u) * 0.0); }
   #touch.lefty .t-jump { right:auto; left:calc(14px + env(safe-area-inset-left)); }
-  #touch.lefty .t-attack { right:auto; left:calc(14px + var(--u) * 1.18 + env(safe-area-inset-left)); }
+  #touch.lefty .t-attack { right:auto; left:calc(20px + var(--u) * 1.18 + env(safe-area-inset-left)); }
   #touch.lefty .t-pause { right:auto; left:calc(10px + env(safe-area-inset-left)); }
   @media (max-height:500px) { #touch { --u:calc(clamp(42px, 12.5vmin, 62px) * var(--ks, 1)); --lift:calc(max(6vh, 20px) * var(--kl, 1)); } }`;
   document.head.appendChild(st);

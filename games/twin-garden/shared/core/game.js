@@ -92,6 +92,7 @@ export class Game {
     this.powerT = 0;
     this.powerUsed = false; // 強化を一度でも始めたか（練習 2 の達成条件）
     this.invulnT = fresh ? 0 : sec(C.invulnSec);
+    this.chain = 0; this.lastCapTick = null; // れんさは面ごと（ミスでやり直しても切れる）
     this.stageTicks = 0;                 // この面でプレイした tick（やり直すと 0 から）
     if (fresh) this.stageMisses = 0;     // この面でのミスの数（やり直しても数え続ける）
     this.stars = 0;
@@ -444,6 +445,17 @@ export class Game {
         g.alive = false; this.gemsGot |= 1 << g.id; points += C.pts.gem;
         got.push({ kind: 'gem', id: g.id, mark: g.mark, x: g.x, y: g.y });
         this.emit('gem', { id: g.id, mark: g.mark, count: popcount(this.gemsGot) });
+      }
+    }
+    // れんさ: 前の捕獲（回収対象か敵を 1 体以上）から chainSec 以内にまた捕まえると、倍率つきの点に 10% ずつ上乗せ（ボーナス中は数えない）
+    if (n > 0 && !isBonus) {
+      this.chain = this.lastCapTick != null && this.tick - this.lastCapTick <= sec(C.chainSec) ? Math.min(C.chainMax, (this.chain || 1) + 1) : 1;
+      this.lastCapTick = this.tick;
+      if (this.chain >= 2) {
+        const extra = Math.floor(base * mult * 0.1 * (this.chain - 1)); points += extra;
+        let cx = 0, cy = 0; for (const q of poly) { cx += q.x; cy += q.y; }
+        this.emit('chain', { n: this.chain, extra, x: cx / poly.length, y: cy / poly.length });
+        if (this.chain > (this.stats.bestChain || 1)) this.stats.bestChain = this.chain;
       }
     }
     if (isBonus) points += this.bonusCapture(poly, a);

@@ -266,6 +266,7 @@ export class Audio {
       case 'gem': T('p12', midiHz(84 + arg * 2), t, 0.06, 0.13); T('tri', midiHz(96 + arg * 2), t + 0.05, 0.1, 0.18); break;
       case 'hit': NH(t, 0.25, 0.4, 'lowpass', 1400); T('p50', 600, t, 0.3, 0.18, { slide: 0.2, gate: 1 }); break;
       case 'bonusHit': for (let i = 0; i < 4; i++) T('p25', midiHz(84 + [0, 7, 12, 19][i]), t + i * 0.05, 0.08, 0.14); break;
+      case 'chain': { const k = Math.min(5, arg || 2); for (let i = 0; i < k; i++) T('p25', midiHz(76 + [0, 4, 7, 12, 16][i]), t + 0.12 + i * 0.045, 0.07, 0.14); break; } // れんさ: 数だけ上がる短いアルペジオ（捕獲の音のあと）
       case 'spring': for (let i = 0; i < 3; i++) T('tri', midiHz(67 + [0, 5, 12][i]), t + i * 0.035, 0.06, 0.22); T('p25', midiHz(91), t + 0.1, 0.06, 0.08); break;
       case 'freeze': for (let i = 0; i < 6; i++) T('tri', midiHz(96 - i * 3), t + i * 0.05, 0.12, 0.16); NH(t, 0.4, 0.12, 'highpass', 8000); break;
       case 'tick': T('p50', 1760, t, 0.02, 0.06, { gate: 1 }); break;
@@ -315,6 +316,7 @@ export function playEvents(audio, game, events) {
       case 'chest': audio.sfx('chest'); break;
       case 'freeze': audio.sfx('freeze'); break;
       case 'spring': audio.sfx('spring'); break;
+      case 'chain': audio.sfx('chain', e.n); break;
       case 'hurry': { const ps = audio.songPos(); if (ps && ps.name === 'bonus') audio.playSong('bonus', true, ps.beat * 1, 1.18); audio.sfx('warn'); break; } // ボーナス残り 5 秒: 同じ位置から速く
       case 'gem': audio.sfx('gem', e.count); break;
       case 'bonusHit': audio.sfx('bonusHit'); break;

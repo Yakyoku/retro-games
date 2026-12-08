@@ -44,7 +44,9 @@ export const C = {
   mushWanderSpeed: 0.35, mushWanderRadius: 0.6,
 
   bonusSec: 20,
-  freezeSec: 3,          // 月光花を囲むと敵が止まる時間（秒）
+  freezeSec: 3,
+  chainSec: 4,           // れんさ: 前の捕獲から 4 秒以内にまた捕まえると、1 つにつき +10%（最大 +40%）
+  chainMax: 5,          // 月光花を囲むと敵が止まる時間（秒）
   bloomRegrowSec: 30,    // 月光花がまた咲くまで（秒）
   streamSpeed: 1.6,
   springSec: 0.35,      // ばね草（4 面）で跳ねている時間（秒）

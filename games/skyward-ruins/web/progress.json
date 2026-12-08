@@ -499,6 +499,21 @@
         "stability": 4,
         "release": 2
       }
+    },
+    {
+      "at": "2026-12-08T18:45:00Z",
+      "what": "安定性（4 のまま）：2D・3D の爆発エフェクトを構造体にし、3D の破片の初速を共通の表に（爆発ごとのリスト確保をなくす）。弾の位置計算の二重呼び出しも解消。compile-check 0 エラー、参照 102 件 0 エラー、Core 253 件合格。体感の確認は Unity ビルド待ち",
+      "scores": {
+        "character": 9,
+        "mechanics": 9,
+        "stages": 9,
+        "play2d": 4,
+        "play3d": 4,
+        "sound": 8,
+        "ui": 5,
+        "stability": 4,
+        "release": 2
+      }
     }
   ],
   "lastDeployJST": "",

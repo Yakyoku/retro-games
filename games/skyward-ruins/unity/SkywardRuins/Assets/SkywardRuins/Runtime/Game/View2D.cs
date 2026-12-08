@@ -14,7 +14,7 @@ namespace SkywardRuins
         readonly Dictionary<Texture2D, Sprite> chunkSprites = new Dictionary<Texture2D, Sprite>();
         readonly Stack<SpriteRenderer> pool = new Stack<SpriteRenderer>();
         readonly List<SpriteRenderer> used = new List<SpriteRenderer>();
-        class Fx { public SpriteSet set; public Vector2 pos; public bool ground; public float t0, scale; public int order; }
+        struct Fx { public SpriteSet set; public Vector2 pos; public bool ground; public float t0, scale; public int order; }
         readonly List<Fx> fx = new List<Fx>();
         readonly HashSet<int> summoned = new HashSet<int>();
 

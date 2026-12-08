@@ -20,7 +20,11 @@ namespace SkywardRuins
         readonly List<Matrix4x4> trees = new List<Matrix4x4>(), rocks = new List<Matrix4x4>(), buildings = new List<Matrix4x4>();
         readonly Dictionary<int, List<Vector3>> propCache = new Dictionary<int, List<Vector3>>(); int propArea = -1;
         MaterialPropertyBlock mpb; static readonly int FlashId = Shader.PropertyToID("_Flash"), ColorId = Shader.PropertyToID("_Color"), MainTexId = Shader.PropertyToID("_MainTex");
-        class Fx { public string set; public Vector3 local; public bool ground; public float t0, size; public List<(Vector3 p, Vector3 v)> debris; }
+        // 構造体にして、爆発ごとのヒープ確保（GC の引っかかり）をなくす。破片の初速は個数だけで決まるので共通の表を使う
+        struct Fx { public string set; public Vector3 local; public bool ground; public float t0, size; public int debris; }
+        const int MaxDebris = 16;
+        static readonly Vector3[] DebrisVel = MakeDebrisVel();
+        static Vector3[] MakeDebrisVel() { var v = new Vector3[MaxDebris]; for (int i = 0; i < MaxDebris; i++) { float a = i * 2.39f; v[i] = new Vector3(Mathf.Cos(a) * 30, 25 + (i % 3) * 10, Mathf.Sin(a) * 30); } return v; }
         readonly List<Fx> fx = new List<Fx>();
         GameObject vignette; Material vignetteMat; Vector2 lastPlayer; float moveAmt;
         public bool VR => XRBridge.Instance != null && XRBridge.Instance.IsVR;
@@ -286,7 +290,7 @@ namespace SkywardRuins
                 if (o != null) o.go.transform.localRotation = Quaternion.Euler(0, 0, bank);
                 Shadow(pp, 1.2f);
             }
-            foreach (var b in sim.Bullets) Put("bullet", L(Pos(b.uid, b.pos).x, Pos(b.uid, b.pos).y, AirH), time * 200);
+            foreach (var b in sim.Bullets) { var bp = Pos(b.uid, b.pos); Put("bullet", L(bp.x, bp.y, AirH), time * 200); }
             // エフェクト
             for (int i = fx.Count - 1; i >= 0; i--)
             {
@@ -295,7 +299,7 @@ namespace SkywardRuins
                 if (ss == null || fr >= ss.frames.Length) { fx.RemoveAt(i); continue; }
                 var lp = e.local; if (e.ground) lp.z -= scroll;
                 Flat(quadMesh, db.unlitTransparent, lp, e.size, Color.white, ss.frames[fr].texture, true);
-                if (e.debris != null) foreach (var d in e.debris) { var q = lp + d.p + d.v * age + Vector3.down * 30 * age * age; if (q.y > 0) Put("debris", q, age * 400, 1); }
+                for (int d = 0; d < e.debris; d++) { var q = lp + DebrisVel[d] * age + Vector3.down * 30 * age * age; if (q.y > 0) Put("debris", q, age * 400, 1); }
             }
             // 周辺減光（VR で、自機の移動に連動して視界が動くコックピットのときに強める）
             moveAmt = Mathf.Lerp(moveAmt, Vector2.Distance(pp, lastPlayer) / Mathf.Max(dt, 1e-3f) / t.playerSpeed, dt * 8);
@@ -320,7 +324,7 @@ namespace SkywardRuins
         void AddFx(string set, float x, float y, float h, bool groundAnchored, float size, int debris = 0)
         {
             var e = new Fx { set = set, local = L(x, groundAnchored ? y + sim.Scroll : y, h), ground = groundAnchored, t0 = time, size = size };
-            if (debris > 0) { e.debris = new List<(Vector3, Vector3)>(); for (int i = 0; i < debris; i++) { float a = i * 2.39f; e.debris.Add((Vector3.zero, new Vector3(Mathf.Cos(a) * 30, 25 + (i % 3) * 10, Mathf.Sin(a) * 30))); } }
+            e.debris = Mathf.Clamp(debris, 0, MaxDebris);
             fx.Add(e);
         }
 

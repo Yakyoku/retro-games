@@ -99,6 +99,8 @@
   /* タッチ端末では、ゲームパッドとキーボードの説明を後ろに回してタッチの説明を先に */
   /* 低い画面（スマートフォンの横向き）では操作の表を「見出しの下に説明」の 2 段にして、説明の幅を広く使う */
   @media (max-height:560px) { body table.keys th, body table.keys td { display:block; border-bottom:0; padding:2px 4px; width:auto; } body table.keys tr { display:block; border-bottom:1px solid var(--line); padding:4px 0; } body table.keys th { font-size:13px; } }
+  /* 全棟制覇の画面: 低い画面では余白を詰め、4 棟の結果を 2 列にして、ボタンの帯に隠れないように */
+  @media (max-height:560px) { #scr-final .panel > p, #scr-final .panel > ul { margin:0; } #scr-final .panel > p:first-of-type { font-size:30px !important; } #fin-list { display:grid; grid-template-columns:1fr 1fr; gap:2px 18px; padding-left:1.1em; font-size:14px; } }
   .only-touch { display:none; } body.touch .only-touch { display:revert; } body.touch .no-touch { display:none; }
   .grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:14px; }
   .opt { display:flex; flex-direction:column; gap:10px; }

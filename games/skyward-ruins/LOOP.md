@@ -12,7 +12,8 @@
 3. その観点の「10 点に上げる具体策」から、1 回（約 25 分）で終わる改善を 1 つ実装する。
 4. **実際に動かして確かめる**：素材を再生成（`node tools/gen-sprites.mjs` など）→ `cd core-tests && dotnet run`（209 項目以上が合格）→
    `dotnet bin/Debug/net8.0/CoreTests.dll preview ../tools/preview/sim` → `node tools/compose-frames.mjs` / `node tools/preview-models.mjs` で画面を撮り、画像を目で見る。
-   Unity 側を触ったら `tools/compile-check` でコンパイル（エラー 0）。
+   Unity 側を触ったら `tools/compile-check` でコンパイル（エラー 0）と `python3 tools/ref-check.py`（名前で呼ぶ絵・モデル・音が実在するか。エラー 0）。
+   画面の配置を変えたら `node tools/touch-layout.mjs`・`node tools/ui-fit.mjs`・`node tools/vr-comfort.mjs 0.0045 0.70 0.70 45` がすべて合格。
 5. 厳しめに採点し直し、`progress.json` の score・reason・plan・updated と `history` を更新（上がらなければ上げない）。
 6. `GAME=skyward-ruins VARIANT=all node tools/build-game.js`（リポジトリのルート）→ `node games/skyward-ruins/tools/check.js dist` が全部 OK。
 7. コミットして作業ブランチと main に push（main は `git pull --rebase` してから）。

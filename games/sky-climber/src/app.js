@@ -516,7 +516,9 @@ class App {
     { const c = g.climber, by = c.body.y, lp = { motor: 0, creak: 0, hum: 0, heli: Math.max(0, 1 - (g.top + 2 - by) / 14) };
       for (const z of g.hz.zones) { const k = Math.max(0, 1 - Math.hypot(z.x - c.body.x, (z.y0 + z.y1) / 2 - by) / 9); if (z.kind === 'gondola') lp.motor = Math.max(lp.motor, k * (z.wait > 0 ? 0.3 : 1)); else if (z.kind === 'crane') lp.creak = Math.max(lp.creak, k); else lp.hum = Math.max(lp.hum, k * (z.on || z.state === 'warn' ? 1 : 0.35)); }
       A.updateAmbient(by);
-      A.setIntensity({ height01: (by - 1.45) / Math.max(1, g.top - 1.45), oneHand: g.state === 'play' && c.heldCount() === 1 && !c.grounded(), danger: g.state === 'grace' || g.hz.items.some((it) => it.phase === 'fall') || g.hz.birds.some((b) => b.phase === 'fly'), lives: this.practice ? 3 : g.run.lives, loops: lp }); }
+      /* 片手の継続時間はゲームの時間で数える（音の見回りの 0.12 秒ごとの実時間で数えると、描画が重い端末では短い片手が長く数えられ、心拍が鳴りっぱなしになっていた） */
+      const oh = g.state === 'play' && c.heldCount() === 1 && !c.grounded(); if (!oh) this.ohStart = null; else if (this.ohStart == null || this.ohStart > g.time) this.ohStart = g.time;
+      A.setIntensity({ height01: (by - 1.45) / Math.max(1, g.top - 1.45), oneHand: oh, oneHandFor: oh ? g.time - this.ohStart : 0, danger: g.state === 'grace' || g.hz.items.some((it) => it.phase === 'fall') || g.hz.birds.some((b) => b.phase === 'fly'), lives: this.practice ? 3 : g.run.lives, loops: lp }); }
   }
   haptic(side, i, ms) { if (this.vr) this.xr.pulse(side, i, ms); }
   toastOnce(msg, key) { if (this.toasted === key) return; this.toasted = key; this.toast(msg); setTimeout(() => { if (this.toasted === key) this.toasted = null; }, 6000); }

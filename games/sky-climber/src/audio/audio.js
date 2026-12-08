@@ -350,7 +350,7 @@ export class AudioEngine {
   tick() {
     if (!this.ready) return;
     const dt = 0.12, I = this.intensity;
-    const was = this.oneHandT; this.oneHandT = I.oneHand && !this.paused ? this.oneHandT + dt : 0;
+    const was = this.oneHandT; this.oneHandT = this.paused ? 0 : I.oneHandFor != null ? I.oneHandFor : I.oneHand ? this.oneHandT + dt : 0;  /* ゲーム側の継続時間があればそれを使う */
     if ((was > 1.2) !== (this.oneHandT > 1.2)) this.applyLayers();
     if (!this.modern || !this.modernReady || this.paused) return;
     const now = this.ctx.currentTime;

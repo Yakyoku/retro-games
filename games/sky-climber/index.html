@@ -97,6 +97,8 @@
   }
   @media (max-height:430px) and (min-width:600px) { #scr-select #bld-list { grid-template-columns:repeat(4,1fr); gap:8px; } #bld-list .bld .d { display:none; } #bld-list .bld { padding:8px 10px; min-height:0; } #bld-list .bld strong { font-size:15px; } #bld-list .bld .no { font-size:30px; right:8px; top:2px; } #bld-list .bld .h { font-size:12px; } #bld-list .bld em { display:none; } #bld-list .bld .bh { font-size:10.5px; gap:0 6px; } #scr-select h2 { display:none; } body #bdg-book { margin:0 0 2px; } }
   /* タッチ端末では、ゲームパッドとキーボードの説明を後ろに回してタッチの説明を先に */
+  /* 低い画面（スマートフォンの横向き）では操作の表を「見出しの下に説明」の 2 段にして、説明の幅を広く使う */
+  @media (max-height:560px) { body table.keys th, body table.keys td { display:block; border-bottom:0; padding:2px 4px; width:auto; } body table.keys tr { display:block; border-bottom:1px solid var(--line); padding:4px 0; } body table.keys th { font-size:13px; } }
   .only-touch { display:none; } body.touch .only-touch { display:revert; } body.touch .no-touch { display:none; }
   .grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:14px; }
   .opt { display:flex; flex-direction:column; gap:10px; }
@@ -274,7 +276,7 @@
       <div class="panel opt"><h3>操作（通常 3D）</h3>
         <table class="keys"><tr class="only-touch"><th>タッチ（この端末）</th><td><b>左半分を指でなぞる＝左手、右半分＝右手</b>。なぞった向きの窓枠へ手を伸ばし、届くとつかみます（指は離しても押したままでも可）。片手でつかんでいる間に、もう片方を伸ばします。</td></tr><tr class="no-touch"><th>ゲームパッド</th><td>左スティック＝左手、右スティック＝右手。<span class="kbd pad-ok">A</span> 決定・<span class="kbd pad-back">B</span> 戻る・<span class="kbd pad-start">Start</span> 一時停止</td></tr>
         <tr class="no-touch"><th>キーボード</th><td>左手 <span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span>、右手 <span class="kbd">↑</span><span class="kbd">←</span><span class="kbd">↓</span><span class="kbd">→</span>、<span class="kbd">Esc</span> 一時停止</td></tr>
-        <tr><th>タッチ</th><td>画面の左半分を指でなぞる＝左手、右半分＝右手（横向き）</td></tr></table></div>
+        <tr class="no-touch"><th>タッチ</th><td>画面の左半分を指でなぞる＝左手、右半分＝右手（横向き）</td></tr></table></div>
     </div>
     <div class="row"><button class="btn primary" id="btn-setup-next" autofocus>次へ（練習）</button><button class="btn back-top">タイトルへ</button></div>
   </div>

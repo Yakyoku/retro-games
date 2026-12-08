@@ -46,7 +46,7 @@ window.__app = app; window.__input = input; // 自動検証用
 ui = createDomUI(uiRoot, app, { titleHint: '↑↓ で選び Enter / Z / A ボタンで決定　｜　VR は Quest 3 のブラウザで' });
 world = createWorld3D(renderer, app);
 vrui = createVrUI(world.scene, world.stage, app); window.__vrui = vrui; // 自動検証用
-const camera = new THREE.PerspectiveCamera(42, 1, 0.02, 200);
+const camera = new THREE.PerspectiveCamera(30, 1, 0.02, 200); // 106 回目: 42→30（望遠ぎみにして奥と手前の大きさの差を減らし、戦域を画面いっぱいに。VR では XR の視野が使われる）
 world.scene.add(camera); // カメラは基準空間の直下（stage を動かす再センタリングで頭まで動かないように）
 
 const post = createPost(renderer, world.scene, camera); // 通常画面: MSAA → ブルーム → 周辺減光（XR と軽量画質では使わない）
@@ -80,18 +80,18 @@ let camX = 0;
 function fitCamera(lay) {
   world.placeBoard(false);
   const center = camCenter.set(0, 0.72 + app.settings.vrHeight, -1.05 * app.settings.vrDist);
-  const dir = new THREE.Vector3(0, 0.66, 0.75).normalize(); // 見下ろし約 41°
+  const dir = new THREE.Vector3(0, 0.74, 0.67).normalize(); // 見下ろし約 48°（106 回目: 41°→48°。奥の敵が小さすぎた。厚みが見える角度は残す）
   const corners = world.boardCorners();
   // 盤面の枠の位置（画面の中心からのずれ）も考えて、少しずつ離す
   const ndcX = (lay.fw / lay.w) * 0.98, ndcY = (lay.fh / lay.h) * 0.98;
   let d = 0.6;
-  for (let i = 0; i < 80; i++) {
+  for (let i = 0; i < 400; i++) { // 刻み 0.02・最大 8.6m（望遠ぎみの視野では遠くまで離れる）
     let ok = true;
     for (const ox of [-CAM_EASE, 0, CAM_EASE]) {
       camera.position.copy(center).addScaledVector(dir, d); camera.position.x += ox; camera.lookAt(center); camera.updateMatrixWorld(); camera.updateProjectionMatrix();
       if (!corners.every((c) => { const p = c.clone().project(camera); return Math.abs(p.x) <= ndcX && Math.abs(p.y) <= ndcY; })) ok = false;
     }
-    if (ok) break; d += 0.04;
+    if (ok) break; d += 0.02;
   }
   camBase.copy(center).addScaledVector(dir, d);
   camera.position.copy(camBase); camera.lookAt(center);

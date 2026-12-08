@@ -12,6 +12,8 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const MAX_SEG = 220; // 線分を細かく分けた数の上限（色のグラデーション用）
 const ROPE_Y = 0.34;
 
+const LEAVE_SEC = 0.8; // 捕まえたもののお別れの長さ（秒。2D の GHOST_SEC と同じ）
+
 export class Renderer3D {
   constructor(renderer) {
     this.r = renderer;
@@ -183,6 +185,7 @@ export class Renderer3D {
     const key = g ? `${g.kind}:${g.def.number}:${g.mode}:${g.bonus ? g.bonus.type : ''}` : 'none';
     if (key === this.stageKey) return;
     this.stageKey = key;
+    this.leaving = new Map();
     if (g) this.setTheme(g.def.theme);
     // テーマの小物を置き直す
     for (const c of [...this.props.children]) { this.props.remove(c); c.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
@@ -238,6 +241,8 @@ export class Renderer3D {
         if (e.items.length) this.happy = 0.9;
         this.fillFx(e.poly, e.items.length ? 0xfff2b0 : 0xffffff, e.items.length ? 0.6 : 0.3, 0.8);
         for (const it of e.items) {
+          // 捕まえたもののお別れ（2D の drawGhost と同じ動き）: 消さずに LEAVE_SEC 秒だけ動かす
+          if (it.kind === 'mush' || it.kind === 'patrol' || it.kind === 'chaser') (this.leaving || (this.leaving = new Map())).set((it.kind === 'mush' ? 'm' : 'e') + it.id, { t: 0, x: it.x, y: it.y });
           const col = it.kind === 'mush' ? 0xffcf6b : it.kind === 'plant' ? 0x9cff8a : it.kind === 'gem' ? new THREE.Color(MARKS[it.mark].color).getHex() : it.kind === 'chest' ? 0xffe28a : 0xff8a8a;
           this.burst(it.x, it.y, col, it.kind === 'chest' ? 50 : 18);
         }
@@ -296,6 +301,30 @@ export class Renderer3D {
   }
 
   // ───────── 描画 ─────────
+  /** 捕まえたもののお別れ: キノコの子は笑って 2 回跳ね、後半にくるりと回って小さくなる。敵はぐるぐる回って縮む（見た目だけ） */
+  leaveAnim(o, key, dt, isMush) {
+    const L = this.leaving && this.leaving.get(key);
+    if (!L || L.t >= LEAVE_SEC) return;
+    L.t += dt;
+    const u = Math.min(1, L.t / LEAVE_SEC), shrink = u < 0.6 ? 1 : Math.max(0.001, 1 - (u - 0.6) / 0.4);
+    o.visible = true;
+    o.position.set(L.x - 12, 0, L.y - 9);
+    o.scale.setScalar(shrink);
+    const ud = o.userData;
+    if (isMush) {
+      ud.body.position.set(0, Math.abs(Math.sin(u * Math.PI * 2)) * 0.9 * (1 - u * 0.5) + u * 0.5, 0);
+      ud.body.scale.set(1, 1, 1);
+      o.rotation.y = u > 0.5 ? (u - 0.5) * 2 * Math.PI * 2 : 0;
+      // うれしい顔: 目を丸く開き、大きなにっこり口（細めた目と「お」の口は眠そう／ぼんやりに見えた）
+      for (const e of ud.eyes) e.scale.set(0.5, 0.55, 0.45);
+      ud.smile.visible = true; ud.smile.scale.setScalar(0.6); ud.oh.visible = false;
+    } else {
+      o.rotation.y += dt * 18;
+      ud.body.position.set(0, u * 0.4, 0);
+      if (ud.frost) ud.frost.visible = false;
+    }
+  }
+
   render(g, alpha, dt, camera) {
     this.t += dt;
     const t = this.t;
@@ -334,7 +363,8 @@ export class Renderer3D {
       this.mush.forEach((o, i) => {
         const m = g.mush[i];
         o.visible = !!m && m.alive;
-        if (!o.visible) return;
+        if (!o.visible) { if (m) this.leaveAnim(o, 'm' + i, dt, true); return; }
+        o.scale.setScalar(1);
         ip(m, tmp);
         o.position.set(tmp.x - 12, 0, tmp.y - 9);
         const hop = Math.abs(Math.sin(t * 3.2 + i * 1.7));
@@ -347,14 +377,15 @@ export class Renderer3D {
         o.rotation.y = scared ? face + Math.sin(t * 40 + i) * 0.08 : face * 0.5 + Math.sin(t * 0.7 + i) * 0.4;
         const blink = !scared && ((t + i * 0.83) % 3.4) < 0.12;
         for (const e of o.userData.eyes) e.scale.set(0.45 * (scared ? 1.25 : 1), 0.45 * (scared ? 1.35 : blink ? 0.12 : 1), 0.45);
-        o.userData.smile.visible = !scared; o.userData.oh.visible = scared;
+        o.userData.smile.visible = !scared; o.userData.smile.scale.setScalar(0.32); o.userData.oh.visible = scared;
         if (scared) { o.userData.body.position.y = 0.02; o.userData.body.scale.set(1, 1, 1); }
       });
       // 敵
       this.enemies.forEach((o, i) => {
         const e = g.enemies[i];
         o.visible = e.alive;
-        if (!e.alive) return;
+        if (!e.alive) { this.leaveAnim(o, 'e' + i, dt, false); return; }
+        o.scale.setScalar(1);
         ip(e, tmp);
         o.position.set(tmp.x - 12, 0, tmp.y - 9);
         o.rotation.y = -e.h + Math.PI / 2;

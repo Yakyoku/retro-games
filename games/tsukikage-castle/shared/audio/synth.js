@@ -211,7 +211,7 @@ export class FMSynth {
 
   // ---------- 効果音 ----------
   // prog: { ch: 'fm' | 'pcm', steps: [[tick, kind, ...]], prio }
-  playSfx(prog, slot, tr = 0) {
+  playSfx(prog, slot, tr = 0, pan = 0) {
     if (!prog) return;
     const chs = prog.ch === 'pcm' ? [2] : prog.ch === 'psg' ? [2] : [5, 4];
     let ch = slot ?? null;
@@ -225,7 +225,7 @@ export class FMSynth {
         ch = victim.ch; this.sfx.splice(this.sfx.indexOf(victim), 1);
       }
     }
-    const v = { prog, ch, kind: prog.ch, i: 0, t: 0, acc: 0, spt: this.sr / 120, start: this.sfxClock = (this.sfxClock || 0) + 1, tr };
+    const v = { prog, ch, kind: prog.ch, i: 0, t: 0, acc: 0, spt: this.sr / 120, start: this.sfxClock = (this.sfxClock || 0) + 1, tr, pL: 1 - Math.max(0, pan) * 0.5, pR: 1 + Math.min(0, pan) * 0.5 };
     if (prog.ch === 'fm') { const c = this.fm[ch]; c.owner = 'sfx'; this.keyOff(ch); } else if (prog.ch === 'psg') { this.psg[ch].owner = 'sfx'; this.psgOff(ch); } else this.pcm[ch].owner = 'sfx';
     this.sfx.push(v);
   }
@@ -235,15 +235,15 @@ export class FMSynth {
       const s = steps[v.i++];
       if (v.kind === 'fm') {
         const c = this.fm[v.ch];
-        if (s[1] === 'on') { this.programChannel(c, this.patches[s[3]]); c.vol = (s[4] ?? 1) * this.sfxVol; c.panL = c.panR = 1; c.echo = s[6] || 0; c.detune = 0; c.slide = (s[5] || 0) / this.sr; this.keyOn(v.ch, s[2] + (v.tr || 0), 1); }
+        if (s[1] === 'on') { this.programChannel(c, this.patches[s[3]]); c.vol = (s[4] ?? 1) * this.sfxVol; c.panL = v.pL ?? 1; c.panR = v.pR ?? 1; c.echo = s[6] || 0; c.detune = 0; c.slide = (s[5] || 0) / this.sr; this.keyOn(v.ch, s[2] + (v.tr || 0), 1); }
         else if (s[1] === 'off') this.keyOff(v.ch);
         else if (s[1] === 'slide') c.slide = s[2] / this.sr;
       } else if (v.kind === 'psg') {
         const q = this.psg[v.ch];
-        if (s[1] === 'on') { this.psgOn(v.ch, s[2] + (v.tr || 0), s[3] || 0, (s[4] ?? 1) * this.sfxVol * 0.9); q.slide = (s[5] || 0) / this.sr; q.panL = q.panR = 1; q.echo = 0; }
+        if (s[1] === 'on') { this.psgOn(v.ch, s[2] + (v.tr || 0), s[3] || 0, (s[4] ?? 1) * this.sfxVol * 0.9); q.slide = (s[5] || 0) / this.sr; q.panL = v.pL ?? 1; q.panR = v.pR ?? 1; q.echo = 0; }
         else if (s[1] === 'off') this.psgOff(v.ch);
         else if (s[1] === 'slide') q.slide = s[2] / this.sr;
-      } else if (s[1] === 'pcm') { this.pcmPlay(v.ch, s[2], s[3] || 0, (s[4] ?? 1) * this.sfxVol, 3); this.pcm[v.ch].echo = s[5] || 0; }
+      } else if (s[1] === 'pcm') { this.pcmPlay(v.ch, s[2], s[3] || 0, (s[4] ?? 1) * this.sfxVol, 3); const pc = this.pcm[v.ch]; pc.echo = s[5] || 0; pc.panL = v.pL ?? 1; pc.panR = v.pR ?? 1; }
     }
     v.t++;
     return v.i >= steps.length && v.t > (v.prog.len || 0);

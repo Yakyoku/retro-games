@@ -16,6 +16,8 @@ const THEME = {
   moon: { g1: '#3d6b62', g2: '#2f574f', g3: '#23443f', blade: ['#4d8277', '#3a6a60', '#5f9488'], frame1: '#36405e', frame2: '#1f2640', flowers: ['#e6f0ff', '#bfe3ff', '#fff6c8', '#d7c8ff'], sky: '#0a1020', tint: 'rgba(90,130,255,0.10)' },
 };
 
+const GHOST_SEC = 0.8; // 捕まえたもののお別れの長さ（秒）
+
 export class Renderer2D {
   constructor(canvas) {
     this.cv = canvas;
@@ -175,7 +177,7 @@ export class Renderer2D {
     }
     // 捕まえたもの（跳ねて消える）
     for (const gh of this.ghosts) this.drawGhost(ctx, gh, dt);
-    this.ghosts = this.ghosts.filter((gh) => gh.t < 0.6);
+    this.ghosts = this.ghosts.filter((gh) => gh.t < GHOST_SEC);
     // ライン
     const red = ip(g.red), blue = ip(g.blue);
     // 動いているときの土ぼこり（見た目だけ。0.07 秒ごとに足もとへ小さな粒）
@@ -500,18 +502,24 @@ export class Renderer2D {
   drawBlue(ctx, p, o, t, pw, bl, face) { this.drawPlayerBase(ctx, p, o, t, pw, bl, '#4aa8ff', '#13417e', 'square', 'ring', face); }
 
   drawMush(ctx, p, m, t, look = { d: 99, lx: 0 }) {
-    const scared = look.d < 2.2;
-    const hop = Math.abs(Math.sin(t * (scared ? 7 : 3.2) + m.id * 1.7)) * (scared ? 0.16 : 0.12);
+    const happy = !!look.happy, scared = !happy && look.d < 2.2;
+    const hop = happy ? 0 : Math.abs(Math.sin(t * (scared ? 7 : 3.2) + m.id * 1.7)) * (scared ? 0.16 : 0.12);
     const caps = [['#ff6b4a', '#9c2a1a'], ['#ffa94a', '#a5521a'], ['#e85d8c', '#86203f']];
     const [c1, c2] = caps[m.id % 3];
     ctx.save(); ctx.translate(p.x, p.y); ctx.scale(1.25, 1.25); // 通常の画面でも表情が読めるよう少し大きく（判定は変えない）
-    ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.beginPath(); ctx.ellipse(0.04, 0.2, 0.26 - hop * 0.6, 0.1, 0, 0, TAU); ctx.fill();
+    if (!happy) { ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.beginPath(); ctx.ellipse(0.04, 0.2, 0.26 - hop * 0.6, 0.1, 0, 0, TAU); ctx.fill(); } // お別れの跳ねる間は影を地面に別に描く
     ctx.translate(0, -hop);
     const sq = 1 + (0.12 - hop) * 0.5;
     ctx.scale(sq, 2 - sq);
     ctx.fillStyle = '#fff1d6'; roundRect(ctx, -0.13, -0.05, 0.26, 0.26, 0.09); ctx.fill();
     const lx = look.lx * 0.02, wink = ((t * 0.8 + m.id * 0.37) % 2.9) < 0.1;
-    if (scared) {
+    if (happy) {
+      // 捕まえてもらえてうれしい顔: ∩ の目と大きく開いた口
+      ctx.strokeStyle = '#2a1a14'; ctx.lineWidth = 0.02; ctx.lineCap = 'round';
+      for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 0.055, 0.08, 0.024, Math.PI, 0); ctx.stroke(); }
+      ctx.fillStyle = '#7a2a1e'; ctx.beginPath(); ctx.arc(0, 0.115, 0.035, 0, Math.PI); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(255,120,120,0.55)'; for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sd * 0.095, 0.12, 0.025, 0.016, 0, 0, TAU); ctx.fill(); }
+    } else if (scared) {
       ctx.fillStyle = '#fff'; for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 0.055 + lx, 0.065, 0.04, 0, TAU); ctx.fill(); }
       ctx.fillStyle = '#2a1a14'; for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 0.055 + lx * 1.6, 0.065, 0.018, 0, TAU); ctx.fill(); }
       ctx.beginPath(); ctx.ellipse(lx, 0.14, 0.022, 0.03, 0, 0, TAU); ctx.fill();
@@ -815,12 +823,27 @@ export class Renderer2D {
     ctx.restore();
   }
 
+  // 捕まえたもののお別れ（GHOST_SEC 秒、見た目だけ）: キノコの子はうれしい顔で 2 回跳ねてくるりと回り小さくなる。
+  // 敵は目を回してぐるぐる回りながら縮んで消える。どちらも本物の絵で描く（以前は ★ の丸だった）
   drawGhost(ctx, gh, dt) {
     gh.t += dt;
-    const u = gh.t / 0.6;
-    ctx.save(); ctx.globalAlpha = 1 - u; ctx.translate(gh.x, gh.y - u * 1.2); ctx.scale(1 + u * 0.4, 1 + u * 0.4);
-    ctx.fillStyle = gh.kind === 'mush' ? '#ffcf6b' : '#ff9a9a'; ctx.beginPath(); ctx.arc(0, 0, 0.25, 0, TAU); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.font = '800 0.32px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('★', 0, 0.01);
+    const u = Math.min(1, gh.t / GHOST_SEC);
+    const shrink = u < 0.6 ? 1 : 1 - (u - 0.6) / 0.4;
+    ctx.save(); ctx.globalAlpha = Math.min(1, shrink * 1.6);
+    if (gh.kind === 'mush') {
+      const hop = Math.abs(Math.sin(u * Math.PI * 2)) * 0.9 * (1 - u * 0.5) + u * 0.5;
+      ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(gh.x + 0.05, gh.y + 0.25, 0.32 * shrink / (1 + hop), 0.12 * shrink / (1 + hop), 0, 0, TAU); ctx.fill(); // 影は地面に残し、高いほど小さく
+      if (u < 0.7) { ctx.fillStyle = '#ff7a9a'; ctx.font = '800 0.3px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('♥', gh.x + 0.4, gh.y - hop - 0.55 - u * 0.4); }
+      ctx.translate(gh.x, gh.y - hop); ctx.rotate(u > 0.5 ? (u - 0.5) * 2 * TAU : 0); ctx.scale(shrink, shrink);
+      this.drawMush(ctx, { x: 0, y: 0 }, { id: gh.id }, 0, { d: 99, lx: 0, happy: true });
+    } else {
+      ctx.translate(gh.x, gh.y - u * 0.4); ctx.scale(shrink, shrink);
+      const h = u * TAU * 3;
+      if (gh.kind === 'patrol') this.drawBeetle(ctx, { x: 0, y: 0 }, h, 0); else this.drawBurr(ctx, { x: 0, y: 0 }, h, 0);
+      // 目を回した印: 頭の上をまわる小さな渦
+      ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = 0.04; ctx.lineCap = 'round';
+      ctx.beginPath(); for (let i = 0; i <= 24; i++) { const a = i / 24 * TAU * 1.5 + u * 12, r = 0.04 + i * 0.006; const px = Math.cos(a) * r, py = -0.62 + Math.sin(a) * r * 0.6; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.stroke();
+    }
     ctx.restore();
   }
 

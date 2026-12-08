@@ -393,3 +393,14 @@ test('効果音の大きさが出来事の大事さの順になっている', as
   assert.ok(L('bossIntro') >= L('enemyHit', { weapon: 'lance' }), 'ボスの登場は普通の命中より大きい');
   for (const ev of ['tally', 'graze', 'burn', 'clink']) assert.ok(L(ev) <= L('enemyHit', { weapon: 'lance' }), `頻繁な ${ev} は命中より小さい`);
 });
+
+// 敵・仕掛けの効果音は主人公から見た左右に振る（audio.js の sfxPan → synth の playSfx(…, pan)）
+test('敵の効果音が主人公から見た左右に聞こえる', async () => {
+  const { sfxPan } = await import('../shared/audio/audio.js');
+  assert.equal(sfxPan(undefined, 5), 0); assert.equal(sfxPan(14, 5), 1); assert.equal(sfxPan(-20, 5), -1); assert.ok(Math.abs(sfxPan(9.5, 5) - 0.5) < 1e-9);
+  const e = (id, pan) => { const sy = new FMSynth(48000); sy.setPatches(PATCHES); sy.setSamples(makeSamples()); sy.playSfx(SFX[id], undefined, 0, pan); const n = 24000, L = new Float32Array(n), R = new Float32Array(n); sy.render(L, R, n); let l = 0, r = 0; for (let i = 0; i < n; i++) { l += L[i] * L[i]; r += R[i] * R[i]; } return 10 * Math.log10((l + 1e-12) / (r + 1e-12)); };
+  for (const id of ['bone', 'orb', 'fireball', 'growl', 'kill', 'killBody']) {
+    assert.ok(Math.abs(e(id, 0)) < 0.5, `${id} 真ん中`);
+    assert.ok(e(id, -1) > 4 && e(id, 1) < -4, `${id} 左 ${e(id, -1).toFixed(1)} / 右 ${e(id, 1).toFixed(1)}dB`);
+  }
+});

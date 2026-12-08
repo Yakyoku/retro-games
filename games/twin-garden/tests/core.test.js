@@ -474,6 +474,23 @@ test('ボーナスのすごい！（花火）の条件', async () => {
   assert.equal(bonusGreat({ type: 'harvest', t: 30 }, [{ alive: true }]), false);
 });
 
+test('角: 両端が角をはさむ隣の辺に届くと、角の側を閉じて捕まえる（3 面「かどの庭」の左上）', () => {
+  const g = playing({ difficulty: 'normal', startStage: 2, seed: 1 });
+  g.enemies.forEach((e) => { e.alive = false; });
+  drive(g, P(6.5, 6.5), P(6.5, 6.5));
+  drive(g, P(7, 0.4), null);               // 赤は上の辺
+  const ev = drive(g, null, P(0.4, 7));    // 青は杭 (4.5,4.5) を回って左の辺へ
+  const cap = ev.find((e) => e.type === 'capture');
+  assert.ok(cap, '角で閉じない');
+  assert.equal(cap.n, 5, '左上のかたまり 5 匹');
+  assert.ok(g.mush.filter((m) => !m.alive).every((m) => m.x < 4.5 && m.y < 4.5), '角の側だけを捕まえる');
+});
+test('角で閉じる形の予告', async () => {
+  const { closePreview } = await import('../shared/core/preview.js');
+  const pv = closePreview([{ x: 7, y: 0.3 }, { x: 4.5, y: 4.5 }, { x: 1.6, y: 7 }], C.minLoopArea);
+  assert.ok(pv, '予告が出る');
+  assert.deepEqual(pv.poly.slice(-3), [{ x: 0, y: 7 }, { x: 0, y: 0 }, { x: 7, y: 0 }], '青の射影 → 角 → 赤の射影');
+});
 test('外周の辺で閉じる形の予告', async () => {
   const { closePreview } = await import('../shared/core/preview.js');
   // 杭 1 本を掛けて、両端が上の辺へ近づいている

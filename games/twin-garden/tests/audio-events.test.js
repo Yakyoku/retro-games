@@ -1,0 +1,46 @@
+// 遊びのイベントを本物の音の経路に通す試験: 自動ボットで全 12 面を遊び、毎 tick のイベントを playEvents → Audio.sfx に渡す。
+// WebAudio の代わりに記録だけする偽の ctx を使い、例外が出ないこと・鳴らす音の高さと長さと時刻が数であること・
+// 捕獲の音が実際に鳴ること、使ったわざ（閉じ方）が数えられていることを確かめる（feedback.test は文字列を数えるだけで動かさない）
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Audio, playEvents } from '../shared/audio/audio.js';
+import { STAGES } from '../shared/core/stages.js';
+import { runStage } from '../tools/par-bot.mjs';
+
+function fakeAudio() {
+  const a = new Audio(), log = { tones: [], sfx: {}, songs: [] };
+  let clock = 0;
+  a.ctx = { state: 'running', get currentTime() { return clock; } };
+  a.sfxBus = {}; a.duck = { gain: { cancelScheduledValues() {}, setTargetAtTime() {} } };
+  a.tone = (wave, hz, at, dur, vol) => log.tones.push({ wave, hz, at, dur, vol });
+  a.noiseHit = () => {};
+  const sfx = a.sfx.bind(a);
+  a.sfx = (name, ...r) => { log.sfx[name] = (log.sfx[name] || 0) + 1; a.lastSfx = {}; sfx(name, ...r); }; // 40ms の間引きは時計が進まないので外す
+  a.playSong = (name) => log.songs.push(name); a.stopSong = () => {}; a.songPos = () => ({ name: 'bonus', beat: 0 });
+  return { a, log, tick: () => { clock += 1 / 60; } };
+}
+
+test('全 12 面をボットで遊んだイベントを音の経路に通しても壊れず、鳴らす音がすべて数', () => {
+  const { a, log, tick } = fakeAudio();
+  const waza = {}, types = new Set();
+  for (let i = 0; i < STAGES.length; i++) {
+    let last = null;
+    runStage(i, 4242 + i, (g) => {
+      last = g;
+      for (const e of g.events) types.add(e.type);
+      playEvents(a, g, g.events); tick();
+    });
+    for (const [k, v] of Object.entries(last.stats.waza || {})) waza[k] = (waza[k] || 0) + v;
+  }
+  for (const t of log.tones) {
+    assert.ok(Number.isFinite(t.hz) && t.hz > 20 && t.hz < 20000, `音の高さ ${t.hz}`);
+    assert.ok(Number.isFinite(t.at) && Number.isFinite(t.dur) && t.dur > 0 && Number.isFinite(t.vol) && t.vol >= 0, JSON.stringify(t));
+  }
+  assert.ok(log.sfx.capture > 20, `捕獲の音 ${log.sfx.capture}`);
+  for (const k of ['go', 'capture', 'clear']) assert.ok(types.has(k), `イベント ${k} を通っていない`);
+  assert.ok(log.songs.length > 12, '曲の切り替え');
+  // ボットの閉じ方（杭を回って赤に触れる＝ごっつん／くるり、角）が「わざ」に数えられている。数の合計は捕獲の音（中身ありの捕獲）以下
+  const sum = Object.values(waza).reduce((x, y) => x + y, 0);
+  assert.ok(sum > 0 && sum <= log.sfx.capture, JSON.stringify({ waza, capture: log.sfx.capture }));
+  assert.ok(Object.keys(waza).every((k) => ['cross', 'edge', 'corner', 'meet'].includes(k)), JSON.stringify(waza));
+});

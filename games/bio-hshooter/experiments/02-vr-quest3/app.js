@@ -4,6 +4,7 @@
 // ・頭を動かしても盤面は空間に固定（酔わないよう画面揺れは使わない）
 // ・ロジックは大画面版と同じ shared/game-core.js（60Hz 固定）。描画は 72/90/120Hz で補間
 import * as THREE from 'three';
+import { hapticFor } from '../../shared/haptics.js';
 import { TapLatch } from '../../shared/tap-latch.js';
 const tapLatch = new TapLatch();
 import { createGame, step, DT, FIELD_W, FIELD_H, continueGame, nextLoop, startStage, killEnemy } from '../../shared/game-core.js';
@@ -186,6 +187,7 @@ function onEvents(s) {
   const ev = s.events;
   audio.handle(ev); world.handle(ev);
   for (const e of ev) {
+    { const h = hapticFor(e); if (h) haptic(Math.max(h[0], h[1]), h[2]); } // 手触り（自走 127）: 振動は shared/haptics.js の表で（大型の撃破・アイテム・ボス撃破なども）
     if (e.t === 'stage' && game) setBanner(`STAGE ${e.index + 1}`, e.name);
     else if (e.t === 'approach') setBanner('', '奥から巨大な鼓動が近づいてくる');
     else if (e.t === 'boss') { warnName = e.name; warnT = 2.6; }
@@ -193,11 +195,8 @@ function onEvents(s) {
     else if (e.t === 'gameover') { contT = 10; screen = 'cont'; }
     else if (e.t === 'complete') { endingT = 0; screen = 'ending'; }
     else if (e.t === 'extend') setBanner('EXTEND', '', 1.5);
-    else if (e.t === 'sfx' && (e.id === 'death')) haptic(1, 250);
     else if (e.t === 'hitstop') stopT = Math.max(stopT, e.sec); // 大型の敵を倒した瞬間のごく短い停止
-    else if (e.t === 'sfx' && e.id === 'burst') { hints.burst(); haptic(0.25 + (e.lv || 1) * 0.12, 60 + (e.lv || 1) * 25); }
-    else if (e.t === 'sfx' && e.id === 'podAttach') haptic(0.3, 30);
-    else if (e.t === 'sfx' && /^chargeStep/.test(e.id)) haptic(0.15, 18);
+    else if (e.t === 'sfx' && e.id === 'burst') hints.burst();
   }
   ev.length = 0;
   if (s.score > hi) hi = s.score;
@@ -341,4 +340,4 @@ renderer.setAnimationLoop((now) => {
   renderer.render(scene, camera);
   if (DEBUG && !inXR) $('hud2d').textContent = `FPS ${fps.toFixed(0)} calls ${renderer.info.render.calls} tris ${(renderer.info.render.triangles / 1000).toFixed(0)}k  ${world.q.name}\n${game ? 'scroll ' + game.scrollX.toFixed(1) + ' e' + game.enemies.length + ' b' + game.ebullets.length + (game.opts.invincible ? ' INV' : '') : ''}\naudio ${audio.mode || '-'}`;
 });
-window.__vb = { get game() { return game; }, world, renderer, audio, recenter, hints };
+window.__vb = { get game() { return game; }, world, renderer, camera, audio, recenter, hints };

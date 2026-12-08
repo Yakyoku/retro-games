@@ -2,6 +2,7 @@
 // ・描画は盤面 16:9 をネイティブ解像度で（devicePixelRatio をそのまま。重いときだけ自動で下げる）
 // ・ロジックは 60Hz 固定、描画は表示の更新間隔（120Hz なども）で補間
 import * as THREE from 'three';
+import { hapticFor } from '../../shared/haptics.js';
 import { TapLatch } from '../../shared/tap-latch.js';
 const tapLatch = new TapLatch();
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -242,6 +243,7 @@ function onEvents(s) {
   audio.handle(ev);
   world.handle(ev);
   for (const e of ev) {
+    { const h = hapticFor(e); if (h) input.rumble(h[0], h[1], h[2]); } // 手触り（自走 127）: ゲームパッドの振動（最後に使ったのがゲームパッドのときだけ）
     if (e.t === 'stage' && game) banner(`STAGE ${e.index + 1}`, e.name, 2.2);
     else if (e.t === 'approach') banner('', '奥から巨大な鼓動が近づいてくる', 2.8);
     else if (e.t === 'boss') { $('warnname').textContent = e.name; show('warn', true); setTimeout(() => show('warn', false), 2600); }
@@ -376,4 +378,4 @@ function autoScale() {
 
 setScreen('boot');
 requestAnimationFrame(frame);
-window.__vb = { get game() { return game; }, world, renderer, audio, hints, autoExp };
+window.__vb = { get game() { return game; }, world, renderer, camera, audio, hints, autoExp };

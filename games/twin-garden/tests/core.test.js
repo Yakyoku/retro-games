@@ -484,6 +484,20 @@ test('角: 両端が角をはさむ隣の辺に届くと、角の側を閉じて
   assert.ok(cap, '角で閉じない');
   assert.equal(cap.n, 5, '左上のかたまり 5 匹');
   assert.ok(g.mush.filter((m) => !m.alive).every((m) => m.x < 4.5 && m.y < 4.5), '角の側だけを捕まえる');
+  // 使ったわざに「かど」が 1 回、一度に 5 匹
+  assert.deepEqual(g.stats.waza, { corner: 1 });
+  assert.equal(g.stats.bestCatch, 5);
+});
+
+test('結果の画面のわざ: 使ったものに★、まだのわざを 1 つ「つぎは」で教える。VR の文字盤に収まる長さ', async () => {
+  const { wazaLines, WAZA } = await import('../shared/app.js');
+  const plain = (l) => l.replace(/\[([^|\]]+)\|[^\]]+\]/g, '$1');
+  const a = wazaLines({ waza: { corner: 1 }, bestCatch: 5 });
+  assert.match(a[0], /かど★/); assert.match(a[0], /くるり・/); assert.match(a[1], /5/); assert.match(a[2], /くるり/);
+  const all = wazaLines({ waza: { cross: 1, edge: 1, corner: 1, meet: 1 }, bestChain: 1 });
+  assert.match(all.at(-1), /れんさ/);
+  assert.equal(wazaLines({ waza: { cross: 1, edge: 1, corner: 1, meet: 1 }, bestChain: 3 }).length, 1, '全部使えば「つぎは」は出さない');
+  for (const z of WAZA) for (const l of wazaLines({ waza: Object.fromEntries(WAZA.filter((q) => q !== z).map((q) => [q.k, 1])), bestCatch: 8 })) assert.ok(plain(l).length <= 30, plain(l));
 });
 test('角で閉じる形の予告', async () => {
   const { closePreview } = await import('../shared/core/preview.js');

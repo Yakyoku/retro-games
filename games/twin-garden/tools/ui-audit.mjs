@@ -73,6 +73,11 @@ for (const [w, h, label] of SIZES) {
   scenes.push(['遊んでいる画面', await page.evaluate(`(${audit})()`)]);
   await page.evaluate(() => window.__app.pause()); await page.waitForTimeout(200);
   scenes.push(['一時停止', await page.evaluate(`(${audit})()`)]);
+  // 結果の画面（いちばん長い行の組み合わせ: わざ・いちどに・つぎは。新記録つき）
+  for (const [sc, waza] of [['結果（わざ 1 つ）', { corner: 1 }], ['結果（わざなし）', {}]]) {
+    await page.evaluate((waza) => { const a = window.__app; a.lastNewRecord = true; a.lastResultTitle = 'クリア！'; a.game.result = { score: 123450, stage: 12, stats: { captures: 38, bestMult: 1.75, chests: 3, bonuses: 2, waza, bestChain: 1, bestCatch: Object.keys(waza).length ? 8 : 0 } }; a.openMenu('result'); }, waza);
+    await page.waitForTimeout(150); scenes.push([sc, await page.evaluate(`(${audit})()`)]);
+  }
   for (const [sc, r] of scenes) report.push({ size: label, w, h, scene: sc, texts: r.texts, issues: r.issues });
   if (errs.length) report.push({ size: label, scene: 'エラー', issues: errs.map((e) => ({ kind: '例外', el: e })) });
   await ctx.close();

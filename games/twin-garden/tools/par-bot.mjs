@@ -90,12 +90,12 @@ function plan(g) {
   return { park, way, k: 0, t: 0 };
 }
 
-export function runStage(i, seed) {
+export function runStage(i, seed, onStep = null) { // onStep(g) は各 tick の後に呼ぶ（試験でイベントを読む）
   const g = new Game({ difficulty: 'normal', mode: 'arcade', startStage: i, seed });
   g.lives = 999;
   let pl = null, lastAng = 0, caps0 = 0;
   for (let tick = 0; tick < 60 * 400; tick++) {
-    if (g.phase !== 'play') { pl = null; g.step({ r: { x: 0, y: 0 }, b: { x: 0, y: 0 } }); if (g.phase === 'clear' || g.phase === 'bonusIntro' || g.phase === 'complete') return { sec: g.stageTicks / 60, misses: g.stats.misses }; continue; }
+    if (g.phase !== 'play') { pl = null; g.step({ r: { x: 0, y: 0 }, b: { x: 0, y: 0 } }); if (onStep) onStep(g); if (g.phase === 'clear' || g.phase === 'bonusIntro' || g.phase === 'complete') return { sec: g.stageTicks / 60, misses: g.stats.misses }; continue; }
     g.energy = Math.max(g.energy, 100); // エネルギーは減らさない（植物を集める動きは入れていないので、囲む速さだけを測る）
     if (!pl) { pl = plan(g); caps0 = g.stats.captures; if (!pl) { g.step({ r: { x: 0, y: 0 }, b: { x: 0, y: 0 } }); continue; } }
     let r = toward(g.red, pl.park), b = toward(g.blue, pl.way[0]);
@@ -106,6 +106,7 @@ export function runStage(i, seed) {
     const avoid = (p, v) => { if (g.freezeT > 0) return v; let x = v.x, y = v.y; for (const e of g.enemies) { if (!e.alive) continue; const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy); if (d < 2.4) { const w = ((2.4 - d) / 2.4) * 3; x += (dx / (d || 1)) * w; y += (dy / (d || 1)) * w; } } const l = Math.hypot(x, y); return l < 1e-6 ? v : { x: x / Math.max(1, l), y: y / Math.max(1, l) }; };
     r = avoid(g.red, r); b = avoid(g.blue, b);
     g.step({ r, b });
+    if (onStep) onStep(g);
   }
   if (process.env.BOT_DEBUG) console.log('stage', i + 1, 'left', g.mush.filter((m) => m.alive).length, 'caps', g.stats.captures, 'miss', g.stats.misses, g.lastMiss);
   return { sec: null, misses: g.stats.misses };

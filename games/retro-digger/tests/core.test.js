@@ -388,3 +388,28 @@ test('3D: 照準の吸着は、細い坑道の 7m 先の敵でも設計どおり
   const near = { o: [x0, TUNE3D.eye, z], d: [0, 0, 1] };
   assert.notEqual(aimInfo(g, near.o, near.d).kind, 'pump');
 });
+
+test('3D: どの面も開始位置から 4 セル以上の坑道につながっている（閉じた小部屋から始まらない）', () => {
+  for (const st of STAGES_3D) {
+    const m = parse3D(st), seen = new Set([m.start.z * m.w + m.start.x]), q = [[m.start.x, m.start.z]];
+    for (let i = 0; i < q.length; i++) for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const x = q[i][0] + dx, z = q[i][1] + dz, k = z * m.w + x;
+      if (x < 0 || z < 0 || x >= m.w || z >= m.h || m.solid[k] || seen.has(k)) continue; seen.add(k); q.push([x, z]);
+    }
+    assert.ok(seen.size >= 4, `${st.name}: 開始の坑道が ${seen.size} セル`);
+  }
+});
+
+test('3D: 主人公が 2 セルの小部屋で立ち止まっても、通り抜け中の敵はいつか実体に戻る（面が終わらなくならない）', () => {
+  const g = createGame3D({ difficulty: 'easy', stageIndex: 3, score: makeScore(), seed: 5 });
+  const m = g.map, [sx, sz] = [m.start.x, m.start.z];
+  m.solid[(sz - 2) * m.w + sx] = 1; m.version = (m.version || 0) + 1; // 開始の小部屋を閉じる（12/9 以前の 4 面と同じ形）
+  g.player.z = g.player.bz = sz * TUNE3D.cell; // 2 つのセルの境目に立つ（どちらのセルの中心も 1.6m より近い）
+  let off = 0;
+  for (let i = 0; i < Math.round(60 / tick); i++) {
+    step3d(g, { move: [0, 0], aim: null, trigger: false, step: null, locomoting: false, body: null });
+    off += g.events.filter((e) => e.type === 'ghost-off').length;
+    if (off || g.phase === 'miss' || g.phase === 'over') break;
+  }
+  assert.ok(off > 0, '一度も実体に戻らなかった');
+});

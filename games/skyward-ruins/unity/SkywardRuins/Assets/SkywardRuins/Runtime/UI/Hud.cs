@@ -13,6 +13,7 @@ namespace SkywardRuins
         Text score, hi, lives, area, weapons, message, sub, bindHelp;
         Image airBtn, gndBtn, stickBase, stickKnob, airFill, gndFill;
         readonly List<(Text t, float until, Vector2 at)> popups = new List<(Text, float, Vector2)>();
+        readonly Stack<Text> popupPool = new Stack<Text>();
         readonly List<Image> radarDots = new List<Image>();
         float msgUntil; int hiScore;
         public RectTransform GameRect => gameRect;
@@ -103,9 +104,18 @@ namespace SkywardRuins
 
         public void Popup(int pts, Vector2 normPos)
         {
-            var t = UIF.Txt(gameRect, pts.ToString(), pts >= 1000 ? 30 : 22, TextAnchor.MiddleCenter, pts >= 1000 ? UIF.Accent : UIF.Ink, "Pop");
-            t.gameObject.AddComponent<Shadow>().effectColor = Color.black;
-            var rt = t.rectTransform; rt.anchorMin = rt.anchorMax = normPos; rt.sizeDelta = new Vector2(160, 40);
+            // 撃破のたびに GameObject を作って壊すと、GC とキャンバスの作り直しで引っかかるので使い回す
+            Text t;
+            if (popupPool.Count > 0) { t = popupPool.Pop(); t.gameObject.SetActive(true); }
+            else
+            {
+                t = UIF.Txt(gameRect, "", 22, TextAnchor.MiddleCenter, UIF.Ink, "Pop");
+                t.gameObject.AddComponent<Shadow>().effectColor = Color.black;
+                t.rectTransform.sizeDelta = new Vector2(160, 40);
+            }
+            bool big = pts >= 1000;
+            t.text = pts.ToString(); t.fontSize = big ? 30 : 22; t.color = big ? UIF.Accent : UIF.Ink;
+            var rt = t.rectTransform; rt.anchorMin = rt.anchorMax = normPos; rt.SetAsLastSibling();
             popups.Add((t, Time.unscaledTime + 0.9f, normPos));
         }
 
@@ -138,7 +148,7 @@ namespace SkywardRuins
             for (int i = popups.Count - 1; i >= 0; i--)
             {
                 var p = popups[i]; float left = p.until - Time.unscaledTime;
-                if (left <= 0) { Destroy(p.t.gameObject); popups.RemoveAt(i); continue; }
+                if (left <= 0) { p.t.gameObject.SetActive(false); popupPool.Push(p.t); popups.RemoveAt(i); continue; }
                 p.t.rectTransform.anchorMin = p.t.rectTransform.anchorMax = p.at + new Vector2(0, (0.9f - left) * 0.03f);
                 var c = p.t.color; c.a = Mathf.Clamp01(left * 3); p.t.color = c;
             }

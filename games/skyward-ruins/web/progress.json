@@ -110,7 +110,8 @@
     "タイトル：横長の画面でメニューの ▲▼ 送りが分かるか、守り手紹介カードが邪魔でないか（スマホ縦はメニューの下に帯で出る）",
     "一時停止：見出しの操作説明が読みやすいか、キー名（↑↓←→・Esc）が分かるか。▼（続きがある印）が表示されるか",
     "操作練習：タッチ・パッド・キーボード・Quest で、出てくる説明が手元の操作と一致しているか",
-    "公開後：ブラウザの開発者ツールで Build/*.br の応答に Content-Encoding: br が付いているか（付いていなければ _headers を見直す）"
+    "公開後：ブラウザの開発者ツールで Build/*.br の応答に Content-Encoding: br が付いているか（付いていなければ _headers を見直す）",
+    "Quest 3：VR のタイトル・一時停止メニューと HUD が盤面に隠れず手前に見えるか（盤面に重なる所は UI が上に描かれる）"
   ],
   "blocked": "Unity のビルドには利用者の Unity ID（無料の Personal で可）が必要。GitHub Secrets への登録と .github/workflows への CI 配置の許可が済むまで、play2d・play3d・ui・stability・release は大きく上げられない。自走ではこれらを飛ばし、Claude だけで上げられる観点（キャラクター・ステージ・音・仕組み）から改善する。",
   "history": [
@@ -642,6 +643,36 @@
     {
       "at": "2026-12-08T22:50:00Z",
       "what": "公開（2 のまま）：Netlify の配信設定を点検。Brotli 圧縮の Unity ファイルに Content-Encoding: br を付ける _headers が「/Build/*.wasm.br」のような拡張子指定で、Netlify では一致しない恐れがあった（付かないと公開後にゲームが読み込めない。Unity 側の自前展開 decompressionFallback は無効）→ ビルド時に webgl/Build の実在ファイル名（ハッシュ名）を 1 つずつ正確なパスで書くよう tools/build.js を修正。偽の Unity 成果物で _headers の生成を確認し、成果物が無いときは従来どおり",
+      "scores": {
+        "character": 9,
+        "mechanics": 9,
+        "stages": 9,
+        "play2d": 4,
+        "play3d": 4,
+        "sound": 8,
+        "ui": 5,
+        "stability": 4,
+        "release": 2
+      }
+    },
+    {
+      "at": "2026-12-08T23:25:00Z",
+      "what": "3D/VR（4 のまま）：VR の UI キャンバスと卓上盤面の位置関係を計算する tools/vr-hud.mjs を作成。座った目（1.15m）から見ると、キャンバスの約 55%（下から 70% の高さまで）が 45° 起こした盤面の陰になり、World Space の UI は奥行き判定で描かれるため、VR のタイトル・一時停止メニューや HUD の下段が盤面に隠れていた → UI の素材を「常に手前に描く」設定（unity_GUIZTestMode=Always）に変え、VR へ付け替えた時にも全部品へ適用。compile-check（実行時・エディタ）0 エラー、参照・フォント・Core 253 件合格。実機での見え方は Quest 3 で確認",
+      "scores": {
+        "character": 9,
+        "mechanics": 9,
+        "stages": 9,
+        "play2d": 4,
+        "play3d": 4,
+        "sound": 8,
+        "ui": 5,
+        "stability": 4,
+        "release": 2
+      }
+    },
+    {
+      "at": "2026-12-08T23:50:00Z",
+      "what": "安定性（4 のまま）：得点表示（撃破のたびに出る数字）が毎回 GameObject を作って 0.9 秒後に壊していたため、WebGL で GC とキャンバスの作り直しが連打される作りだった → 表示部品を使い回す方式に変更（作るのは同時に出る最大数だけ）。compile-check 0 エラー、フォント・参照・Core 253 件・HUD 配置の確認すべて合格。実機での引っかかりの有無は Unity ビルド後に確認",
       "scores": {
         "character": 9,
         "mechanics": 9,

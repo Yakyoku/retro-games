@@ -40,7 +40,7 @@ export function plan3d(g, tick, opt = {}) {
   // 狙える敵（見通しが通り、射程の 9 割以内）
   let tgt = null, td = 1e9;
   for (const e of alive) { const d = Math.hypot(e.x - P.x, e.z - P.z); if (d < T.pumpRange * 0.9 && d < td && lineClear(g, P.x, P.z, e.x, e.z)) { tgt = e; td = d; } }
-  if (tgt) { if (g._seen !== tgt) { g._seen = tgt; g._seenT = 0; } g._seenT += RULES.tick; } else g._seen = null;
+  if (tgt) { if (g._seen !== tgt) { g._seen = tgt; g._seenAt = tick; } g._seenT = (tick - g._seenAt + 1) * RULES.tick; } else g._seen = null; // 判断を間引いても実時間で数える
   if (tgt && g._seenT < react && g.pump.state === 'idle') tgt = null; // まだ気づいていない（そのまま進む）
   if (tgt && !(fire && fire === tgt && tgt.inf.stage === 0)) {
     const v = [tgt.x - P.x, 0.75 + tgt.y - EYE, tgt.z - P.z], L = Math.hypot(...v);
@@ -82,6 +82,27 @@ export function runThrough3d(difficulty, seed = 1, maxSec = 300 * 6) {
   return { done: g.phase === 'done', stageReached: g.stageIndex + 1, lives: g.lives, score: g.score.score, perStageSec: perStage, simSec: Math.round(tick * RULES.tick) };
 }
 
+// 反応の遅れつき 1 面（2D の curveOne と同じ考え方）: 判断は react 秒ごとにしか更新せず、敵に気づくのも react 秒遅れる。
+// 試行ごとに判断の時機をずらし、ときどき 1〜6 tick 迷う。ミスの平均（クリアできなければ +3）を返す
+export function curveOne3d(diff, st, react, trials, maxSec = 300) {
+  const K = Math.max(1, Math.round(react / RULES.tick)); let sum = 0;
+  for (let t = 0; t < trials; t++) {
+    const g = createGame3D({ difficulty: diff, stageIndex: st, score: makeScore(), seed: 300 + t * 31 });
+    const lives0 = g.lives; let tick = 0, wait = 0, pl = { move: [0, 0], aim: null, trigger: false };
+    let rs = 977 + t * 7919; const rnd = () => (rs = (rs * 1103515245 + 12345) >>> 0) / 4294967296;
+    while (tick < maxSec / RULES.tick && !['clear', 'over', 'done'].includes(g.phase)) {
+      if (g.phase !== 'play') pl = { move: [0, 0], aim: null, trigger: false };
+      else if (wait > 0) wait--;
+      else if ((tick + t) % K === 0) { pl = plan3d(g, tick, { react: react * 2 }); if (rnd() < 0.04) wait = 1 + ((rnd() * 6) | 0); } // 気づくまでの遅れは判断の間隔の 2 倍
+      // 押し続けの点滅は毎 tick 進める（判断を保持していても引き金の押し直しは手が覚えている）
+      const trig = pl.trigger && (g.pump.state !== 'idle' || tick % 10 < 5);
+      step3d(g, { ...pl, trigger: trig, step: null, locomoting: false, body: null }); tick++;
+    }
+    sum += lives0 - g.lives + (g.phase === 'over' ? 1 : 0) + (g.phase === 'clear' ? 0 : 3);
+  }
+  return +(sum / trials).toFixed(1);
+}
+
 const isMain = process.argv[1]?.endsWith('bot3d.js');
 if (isMain && process.argv[2] === 'why') {
   // ミスの場面: node tools/bot3d.js why <面 1-6> [難易度=hard] [反応の遅れ秒=1.0]。見通しが通る敵か、土越しかを書く（理不尽なミスがないかを見る）
@@ -93,6 +114,15 @@ if (isMain && process.argv[2] === 'why') {
     for (const e of g.events) if (e.type === 'miss') { const P = g.player; console.log((tick * RULES.tick).toFixed(1) + 's', e.cause, '主人公', cl(P.x), cl(P.z), '敵', g.enemies.filter((x) => x.alive).map((x) => `${x.type[0]}:${x.state}@${cl(x.x)},${cl(x.z)}` + (Math.hypot(x.x - P.x, x.z - P.z) < 4 ? (lineClear(g, P.x, P.z, x.x, x.z) ? '(見通し)' : '(土越し)') : '')).join(' ')); }
   }
   console.log('結果', g.phase);
+} else if (isMain && process.argv[2] === 'curve') {
+  // 3D の難しさの曲線: node tools/bot3d.js curve [試行=4] [反応の遅れ秒=0,0.1,0.2]。谷（前の面より易しい）と崖（急な跳ね上がり）を探す
+  const trials = +(process.argv[3] || 4), rows = [];
+  for (const diff of ['easy', 'normal', 'hard']) for (const react of (process.argv[4] || '0,0.1,0.2').split(',').map(Number)) {
+    const row = { diff, react };
+    for (let st = 0; st < 6; st++) row['面' + (st + 1)] = curveOne3d(diff, st, react, trials);
+    rows.push(row);
+  }
+  console.table(rows);
 } else if (isMain && process.argv[2] === 'run') {
   const out = [];
   for (const diff of ['easy', 'normal', 'hard']) for (const seed of [1, 2]) { const r = runThrough3d(diff, seed); out.push({ diff, seed, ...r, perStageSec: r.perStageSec.join(',') }); }

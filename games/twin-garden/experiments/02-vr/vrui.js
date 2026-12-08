@@ -87,7 +87,8 @@ export class VRUI {
     rubyText(g, d.title, W / 2, 128, 76, 'center', grd, 800);
     if (d.sub) rubyText(g, d.sub, W / 2, 182, 30, 'center', '#b9c4b5', 600);
     let y = 230;
-    if (d.lines) for (const l of d.lines) { rubyText(g, l, 60, y + 30, 32, 'left', '#f4f1e6', 600); y += 64; }
+    // 結果の行（得点・わざ・つぎは など）は文字盤の幅（左右 60px を残す 904px）に収まらなければ字を縮める
+    if (d.lines) for (const l of d.lines) { g.font = `600 32px ${FONT}`; const w = segs(l).reduce((a, p) => a + g.measureText(p.t).width, 0); rubyText(g, l, 60, y + 30, w > 904 ? Math.floor(32 * 904 / w) : 32, 'left', '#f4f1e6', 600); y += 64; }
     this.rows = [];
     d.items.forEach((it, i) => {
       const ry = top + i * (rowH + 12);

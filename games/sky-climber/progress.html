@@ -30,13 +30,15 @@
   <h1>進捗と自己採点</h1>
   <p id="note"></p>
   <div class="sum"><div>平均 <b id="avg">-</b> / 10</div><div>いちばん低い観点 <b id="low">-</b></div><div>更新 <span id="upd">-</span>（<span id="round">-</span> 回目）</div></div>
+  <h2>定期実行（自動の改善）</h2>
+  <p id="loop" class="note"></p>
   <h2>観点ごとの点数</h2>
   <table><thead><tr><th>観点</th><th>点数</th><th>理由（実際に操作して確かめたこと）</th><th>10 点に上げる具体策</th></tr></thead><tbody id="rows"></tbody></table>
   <h2>週末の実機確認（Claude だけでは確かめられないこと）</h2>
   <ul id="weekend"></ul>
   <h2>改善の履歴</h2>
   <ul id="hist"></ul>
-  <p class="note">本ゲームはClaude Codeのクラウドセッションで制作しました。採点は Claude 自身による自己評価です。約 30 分ごとに、いちばん低い観点を 1 つ改善して採点し直します。公開は 1 日 1 回（17 時台）です。</p>
+  <p class="note">本ゲームはClaude Codeのクラウドセッションで制作しました。採点は Claude 自身による自己評価です。約 30 分ごとに、いちばん低い観点を 1 つ改善して採点し直します。公開は 1 日 1 回（17 時台）で、別のセッションがまとめて行います。</p>
 </main>
 <script>
 fetch('progress.json', { cache: 'no-store' }).then((r) => r.json()).then((d) => {
@@ -45,6 +47,7 @@ fetch('progress.json', { cache: 'no-store' }).then((r) => r.json()).then((d) => 
   document.getElementById('note').textContent = d.note; document.getElementById('avg').textContent = avg.toFixed(1);
   document.getElementById('low').textContent = low.name + '（' + low.score + '）'; document.getElementById('upd').textContent = d.updated; document.getElementById('round').textContent = d.round;
   document.getElementById('rows').innerHTML = cs.map((c) => `<tr><td class="n">${esc(c.name)}</td><td class="s">${c.score}<div class="bar"><i style="width:${c.score * 10}%;background:${c.score >= 8 ? '#7dffb0' : c.score >= 6 ? '#ffd34a' : '#ff8a6b'}"></i></div></td><td class="r">${esc(c.reason)}</td><td class="p">${esc(c.plan)}</td></tr>`).join('');
+  { const L = d.loop; document.getElementById('loop').textContent = L ? `${L.state}。間隔: ${L.interval}。期限: ${L.until}。${L.rules}` : ''; }
   document.getElementById('weekend').innerHTML = d.weekend.map((w) => `<li>${esc(w)}</li>`).join('');
   document.getElementById('hist').innerHTML = [...d.history].reverse().map((h) => `<li>${esc(h.time)}（${h.round} 回目・平均 ${h.avg}）: ${esc(h.change)}</li>`).join('');
 }).catch((e) => { document.getElementById('note').textContent = '採点データを読み込めませんでした: ' + e.message; });

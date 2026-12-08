@@ -16,14 +16,14 @@ export const SFX = {
   throwTorch: fm(2, [[0, 'on', 52, P.SFX_THROW, 0.45, 20], [10, 'off']], 18),
   burn: pcm(1, [[0, 'pcm', 'noise', 4, 0.45]], 30),
   whoosh: pcm(1, [[0, 'pcm', 'noise', 14, 0.22]], 8), // 投擲の風切り（重ね用）
-  clinkSq: sq(1, [[0, 'on', 103, 0, 0.18, 0], [2, 'off']], 4), // 弾かれた金属の余韻
-  clink: fm(1, [[0, 'on', 96, P.SFX_CLANG, 0.25, 0], [3, 'off']], 8),
-  graze: sq(1, [[0, 'on', 106, 0, 0.12, -260], [3, 'off']], 5), // 弾がかすめた（高く短い擦れ）
-  grazeAir: pcm(1, [[0, 'pcm', 'noise', 18, 0.14]], 5), // かすめた風
+  clinkSq: sq(1, [[0, 'on', 103, 0, 0.32, 0], [2, 'off']], 4), // 弾かれた金属の余韻
+  clink: fm(1, [[0, 'on', 96, P.SFX_CLANG, 0.45, 0], [3, 'off']], 8),
+  graze: sq(1, [[0, 'on', 106, 0, 0.3, -260], [3, 'off']], 5), // 弾がかすめた（高く短い擦れ）
+  grazeAir: pcm(1, [[0, 'pcm', 'noise', 18, 0.3]], 5), // かすめた風
   // 命中・撃破
-  hit: fm(3, [[0, 'on', 84, P.SFX_CLANG, 0.38, -40], [4, 'off']], 10),
-  hitBody: pcm(2, [[0, 'pcm', 'tom', 5, 0.35]], 8), // 命中の肉の手応え（打撃層）
-  hitSq: sq(1, [[0, 'on', 100, 0, 0.16, -120], [3, 'off']], 5), // 命中の高いきらめき（金属層）
+  hit: fm(3, [[0, 'on', 84, P.SFX_CLANG, 0.62, -40], [4, 'off']], 10),
+  hitBody: pcm(2, [[0, 'pcm', 'tom', 5, 0.55]], 8), // 命中の肉の手応え（打撃層）
+  hitSq: sq(1, [[0, 'on', 100, 0, 0.3, -120], [3, 'off']], 5), // 命中の高いきらめき（金属層）
   killBody: fm(3, [[0, 'on', 40, P.SFX_THUD, 0.5, -14], [10, 'off']], 20), // 撃破の低い胴鳴り（余韻層）
   // 武器ごとの命中（短剣は軽く高く、斧は重く低く、火炎は焦げる音）
   hitDagger: fm(3, [[0, 'on', 93, P.SFX_CLANG, 0.3, -60], [3, 'off']], 7),
@@ -50,26 +50,27 @@ export const SFX = {
   // アイテム
   weaponGet: fm(6, [[0, 'on', 72, P.SFX_CHIME, 0.5, 0], [8, 'on', 79, P.SFX_CHIME, 0.5, 0], [16, 'on', 84, P.SFX_CHIME, 0.5, 0], [30, 'off']], 50),
   treasure: fm(5, [[0, 'on', 84, P.SFX_CHIME, 0.48, 0], [8, 'on', 91, P.SFX_CHIME, 0.45, 0], [22, 'off']], 40),
-  armorGet: fm(6, [[0, 'on', 67, P.SFX_CHIME, 0.5, 0], [6, 'on', 72, P.SFX_CHIME, 0.5, 0], [12, 'on', 76, P.SFX_CHIME, 0.5, 0], [18, 'on', 79, P.SFX_CHIME, 0.5, 0], [36, 'off']], 60),
-  checkpoint: sq(2, [[0, 'on', 79, 3, 0.35, 0], [6, 'on', 84, 3, 0.35, 0], [16, 'off']], 24),
+  armorGet: fm(6, [[0, 'on', 67, P.SFX_CHIME, 0.8, 0], [6, 'on', 72, P.SFX_CHIME, 0.8, 0], [12, 'on', 76, P.SFX_CHIME, 0.8, 0], [18, 'on', 79, P.SFX_CHIME, 0.8, 0], [36, 'off']], 60),
+  checkpoint: sq(2, [[0, 'on', 79, 3, 0.7, 0], [6, 'on', 84, 3, 0.7, 0], [16, 'off']], 24),
   // 敵
-  emerge: pcm(1, [[0, 'pcm', 'rumble', 6, 0.45]], 40),
-  impDive: sq(3, [[0, 'on', 96, 4, 0.4, -50], [26, 'off']], 32),
+  emerge: pcm(1, [[0, 'pcm', 'rumble', 6, 0.9]], 40),
+  emergeSq: sq(2, [[0, 'on', 57, 3, 0.85, 30], [6, 'on', 60, 3, 0.85, 30], [12, 'on', 63, 3, 0.9, 40], [22, 'off']], 26), // 土を割って這い出る（地鳴りが曲の低音に埋もれないよう中音域の層を重ねる）
+  impDive: sq(3, [[0, 'on', 96, 4, 0.8, -50], [26, 'off']], 32),
   growl: fm(4, [[0, 'on', 40, P.SFX_ROAR, 0.55, -6], [40, 'off']], 60),
   growlDeep: fm(4, [[0, 'on', 33, P.SFX_ROAR, 0.6, -4], [50, 'off']], 70),
-  appear: fm(3, [[0, 'on', 60, P.SFX_ZAP, 0.35, 60], [18, 'off']], 26),
-  bone: sq(2, [[0, 'on', 81, 1, 0.38, 20], [8, 'off']], 12),
+  appear: fm(3, [[0, 'on', 60, P.SFX_ZAP, 0.55, 60], [18, 'off']], 26),
+  bone: sq(2, [[0, 'on', 81, 1, 0.95, 20], [8, 'off']], 12),
   orb: fm(3, [[0, 'on', 76, P.SFX_ZAP, 0.38, -40], [14, 'off']], 22),
-  fireball: pcm(3, [[0, 'pcm', 'noise', 0, 0.55]], 20),
-  water: pcm(3, [[0, 'pcm', 'swell', 6, 0.55]], 30),
-  splash: pcm(2, [[0, 'pcm', 'noise', 7, 0.5]], 24),
+  fireball: pcm(3, [[0, 'pcm', 'noise', 0, 1.0]], 20),
+  water: pcm(3, [[0, 'pcm', 'swell', 6, 1.0]], 30),
+  splash: pcm(2, [[0, 'pcm', 'noise', 7, 0.95]], 24),
   feather: fm(3, [[0, 'on', 90, P.SFX_THROW, 0.32, -40], [6, 'off']], 12),
   thud: fm(5, [[0, 'on', 36, P.SFX_THUD, 0.75, -10], [16, 'off']], 30),
   thudRumble: pcm(4, [[0, 'pcm', 'rumble', 3, 0.5]], 40),
   thudSoft: fm(1, [[0, 'on', 43, P.SFX_THUD, 0.4, -10], [8, 'off']], 16),
   jet: pcm(2, [[0, 'pcm', 'noise', -3, 0.5]], 40),
   // ボス
-  warn: sq(6, [[0, 'on', 93, 2, 0.6, 0], [5, 'off'], [9, 'on', 93, 2, 0.6, 0], [14, 'off']], 20),
+  warn: sq(6, [[0, 'on', 93, 2, 0.9, 0], [5, 'off'], [9, 'on', 93, 2, 0.9, 0], [14, 'off']], 20),
   // ボスの予備動作ごとの合図（警告音に重ねる。音を聞けば次の攻撃が分かる）
   cueCharge: fm(6, [[0, 'on', 45, P.SFX_ROAR, 0.5, 8], [10, 'on', 47, P.SFX_ROAR, 0.5, 12], [24, 'off']], 34), // 鼻を鳴らして突進の構え
   cueSlam: fm(6, [[0, 'on', 36, P.SFX_THUD, 1.0, 24], [36, 'off']], 46), // 地鳴りがせり上がる（叩きつけ）
@@ -120,7 +121,7 @@ export const AUDIO_EVENTS = {
   ambushWave: { sfx: ['warn'], origin: 'added' },
   ambushSpawn: { sfx: ['appear'], throttle: 120, origin: 'added' },
   ambushClear: { sfx: ['treasure', 'checkpoint'], origin: 'added' },
-  ghoulEmerge: { sfx: ['emerge'], throttle: 200, origin: 'arcade' },
+  ghoulEmerge: { sfx: ['emerge', 'emergeSq'], throttle: 200, origin: 'arcade' },
   impDive: { sfx: ['impDive'], throttle: 150, origin: 'added' },
   growl: { by: (e) => (e.deep ? 'growlDeep' : 'growl'), throttle: 300, origin: 'added' },
   casterAppear: { sfx: ['appear'], throttle: 150, origin: 'arcade' },

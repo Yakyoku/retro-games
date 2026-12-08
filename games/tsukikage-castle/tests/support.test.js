@@ -8,7 +8,7 @@ import { compileTrack } from '../shared/audio/mml.js';
 import { FMSynth, TPQ } from '../shared/audio/synth.js';
 import { PATCHES } from '../shared/audio/patches.js';
 import { makeSamples } from '../shared/audio/pcm.js';
-import { SFX, AUDIO_EVENTS, BOSS_CUE } from '../shared/audio/sfx.js';
+import { SFX, AUDIO_EVENTS, BOSS_CUE, HIT_SFX } from '../shared/audio/sfx.js';
 import { AUDIO } from '../shared/config.js';
 
 const mem = (init = {}) => { const m = new Map(Object.entries(init)); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), m }; };
@@ -295,4 +295,13 @@ test('ボスの合図の音が曲に埋もれない（周波数の帯ごとに�
     }
   }
   assert.ok(masking('boss', 'warn', 0.5) >= 3, '警告音');
+});
+test('ステージの効果音が曲に埋もれない（危険の合図は曲を 3dB 下げて +3dB 以上、手応えの音は 0dB・命中は −3dB・かすめは −9dB 以上）', async () => {
+  const { masking } = await import('../tools/mix.js');
+  const danger = { bone: ['bone'], orb: ['orb'], fireball: ['fireball'], water: ['water'], feather: ['feather'], zapBig: ['zapBig'], splash: ['splash'], emerge: AUDIO_EVENTS.ghoulEmerge.sfx, impDive: ['impDive'], appear: ['appear'] };
+  const plain = { armorBreak: [AUDIO_EVENTS.armorBreak.sfx, 0], fire: [['throwLance', 'whoosh'], 0], enemyDie: [AUDIO_EVENTS.enemyDie.sfx, 0], weaponGet: [['weaponGet'], 0], treasure: [['treasure'], 0], armorGet: [['armorGet'], 0], checkpoint: [['checkpoint'], 0], hit: [HIT_SFX.lance, -3], clink: [AUDIO_EVENTS.clink.sfx, -3], graze: [AUDIO_EVENTS.graze.sfx, -9] };
+  for (const song of ['stage1', 'stage2', 'stage3', 'stage4', 'stage5', 'stage6']) {
+    for (const [k, ids] of Object.entries(danger)) { const v = masking(song, ids, 0.7); assert.ok(v >= 3, `${song} ${k} ${v.toFixed(1)}dB`); }
+    for (const [k, [ids, min]] of Object.entries(plain)) { const v = masking(song, ids); assert.ok(v >= min, `${song} ${k} ${v.toFixed(1)}dB`); }
+  }
 });

@@ -60,12 +60,15 @@ const SR = 16000, N = 1024;
 const fft = (re) => { const n = re.length, im = new Float64Array(n); for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { [re[i], re[j]] = [re[j], re[i]]; } }
   for (let len = 2; len <= n; len <<= 1) { const a = -2 * Math.PI / len; for (let i = 0; i < n; i += len) for (let k = 0; k < len / 2; k++) { const c = Math.cos(a * k), s = Math.sin(a * k), xr = re[i + k + len / 2] * c - im[i + k + len / 2] * s, xi = re[i + k + len / 2] * s + im[i + k + len / 2] * c; re[i + k + len / 2] = re[i + k] - xr; im[i + k + len / 2] = im[i + k] - xi; re[i + k] += xr; im[i + k] += xi; } } return [re, im]; };
 const BANDS = [[90, 180], [180, 355], [355, 710], [710, 1400], [1400, 2800], [2800, 5600], [5600, 8000]];
-const bands = (x) => { const e = BANDS.map(() => 0); for (let o = 0; o + N <= x.length; o += N / 2) { const re = new Float64Array(N); for (let i = 0; i < N; i++) re[i] = x[o + i] * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / N)); const [r, im] = fft(re); for (let k = 1; k < N / 2; k++) { const f = k * SR / N, p = r[k] * r[k] + im[k] * im[k]; BANDS.forEach(([a, b], j) => { if (f >= a && f < b) e[j] += p; }); } } return e.map((v) => 10 * Math.log10(v + 1e-12)); };
+const bands = (x) => { const e = BANDS.map(() => 0); let w = 0; for (let o = 0; o + N <= x.length; o += N / 2) { w++; const re = new Float64Array(N); for (let i = 0; i < N; i++) re[i] = x[o + i] * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / N)); const [r, im] = fft(re); for (let k = 1; k < N / 2; k++) { const f = k * SR / N, p = r[k] * r[k] + im[k] * im[k]; BANDS.forEach(([a, b], j) => { if (f >= a && f < b) e[j] += p; }); } } return e.map((v) => 10 * Math.log10(v / Math.max(1, w) + 1e-12)); }; // 窓の数で割る（長さの違う音と曲を同じ尺度で比べる）
 const render = (fn, sec, duck = 1) => { const sy = new FMSynth(SR); sy.setPatches(PATCHES); sy.setSamples(makeSamples()); sy.musicVol = 0.75 * duck; sy.sfxVol = 0.85; fn(sy); const n = Math.floor(SR * sec), L = new Float32Array(n), R = new Float32Array(n); sy.render(L, R, n); return L.map((v, i) => (v + R[i]) / 2); };
 const musicCache = {};
 export function masking(song, id, duck = 1) {
   const key = song + duck, m = musicCache[key] || (musicCache[key] = render((sy) => sy.playSong(getSongs()[song]), 40, duck));
-  const sx = render((sy) => sy.playSfx(SFX[id]), 0.9), eb = bands(sx), len = sx.length;
+  const full = render((sy) => { for (const x of [].concat(id)) sy.playSfx(SFX[x]); }, 0.9); // id は 1 つか配列（同時に鳴らす層）
+  // 鳴っている長さだけで比べる（短い音を後ろの無音で薄めない）: 包絡が頂点の −30dB を最後に越えた所まで、最短 N サンプル
+  let pk = 0; for (const v of full) pk = Math.max(pk, Math.abs(v)); let end = N; for (let i = full.length - 1; i >= 0; i--) if (Math.abs(full[i]) > pk * 0.0316) { end = Math.max(N, i + 1); break; }
+  const sx = full.slice(0, end), eb = bands(sx), len = sx.length;
   let worst = Infinity;
   for (let k = 0; k < 12; k++) { const o = SR * 8 + k * SR * 2.5, mb = bands(m.slice(o, o + len)); worst = Math.min(worst, Math.max(...eb.map((v, j) => v - mb[j]))); }
   return worst;

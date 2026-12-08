@@ -10,6 +10,7 @@
     "sound": "node tools/sound-check.js",
     "perf3d": "node tools/perf3d.js",
     "sound-live": "node tools/sound-live.js",
-    "soak": "node tools/soak.js"
+    "soak": "node tools/soak.js",
+    "contrast": "node tools/contrast.js"
   }
 }

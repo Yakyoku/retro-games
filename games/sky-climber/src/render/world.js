@@ -283,7 +283,10 @@ export class World {
     this.camPos.lerp(want, opts.snap ? 1 : k); this.camLook.lerp(look, opts.snap ? 1 : k);
     this.rig.position.set(0, 0, 0); this.rig.quaternion.identity();
     this.camKickY = (this.camKickY || 0) * Math.exp(-dt * 12);   /* つかんだ瞬間の小さな沈み込み（体重が乗った手ごたえ） */
-    this.camera.position.copy(this.camPos); this.camera.position.y -= this.camKickY; this.camera.lookAt(this.camLook);
+    this.camera.position.copy(this.camPos); this.camera.position.y -= this.camKickY;
+    /* 屋上到達で後ろ（壁の手前）から前（屋上側）へ回り込むとき、まっすぐ寄せると体と壁の縁を突き抜ける → 途中ほど高く・横へふくらませて、頭の上を弧を描いて回る */
+    if (opts.arc) { const r = Math.min(1, Math.abs(this.camPos.z - want.z) / 5.25), s = Math.sin(Math.PI * r); this.camera.position.y += 1.5 * s; this.camera.position.x += 1.1 * s * Math.sign(off.x || 1); }
+    this.camera.lookAt(this.camLook);
   }
   /* ごほうびのハチマキ: 0 = いつもの黄色、1 = 金（つやのある金属）、2 = 虹（色がゆっくり変わって光る）。材質の値を変えるだけなので描画プログラムは増えない */
   setBand(lv) { const b = this.M.band, t = this.M.bandTail; if (!this.bandBase) this.bandBase = { r: b.roughness, m: b.metalness, tc: t.color.clone(), tr: t.roughness, tm: t.metalness };

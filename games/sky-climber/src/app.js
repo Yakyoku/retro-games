@@ -512,7 +512,7 @@ class App {
         case 'fall': A.tapeStop(); A.play('fall'); A.play('are', { minGap: 0.5 }); if (!this.vr) this.pad.rumble(300, 1); this.haptic('L', 0.6, 200); this.haptic('R', 0.6, 200); break;
         case 'respawn': A.tapeStart(); A.play('respawn'); this.banner(e.ledge ? '「ひとやすみ」から もう一度' : '下から もう一度', this.practice ? '練習は何度でも' : `残り ${g.run.lives}`); if (this.vr) this.positionRigForStart(); break;
         case 'mantle': A.play('yoisho'); break;
-        case 'clear': this.coachStart(false); this.banner('屋上到達！', `+${RULES.clearBonus} 点`); this.onClear(); break;
+        case 'clear': this.coachStart(false); $('#hit-pop')?.classList.remove('show'); $('#reach-tip')?.classList.remove('show');  /* 屋上到達の文字と、直前の当たりの知らせが重ならないように */ this.banner('屋上到達！', `+${RULES.clearBonus} 点`); this.onClear(); break;
         case 'gameover': this.banner('ゲームオーバー', ''); this.onGameOver(); break;
         case 'meter': if (e.m % 10 === 0) A.play('floor'); this.splitAt(g, e.m); break;
       }
@@ -532,7 +532,7 @@ class App {
     const best = this.progress.stars?.[g.def.id]?.splits?.[m]; if (best == null) return; const d = Math.round((t - best) * 10) / 10, el = $('#split-pop');
     el.textContent = `${m}m  自己ベストより ${Math.abs(d).toFixed(1)} 秒 ${d <= 0 ? 'はやい' : 'おそい'}`; el.classList.toggle('slow', d > 0); el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }
   /* 屋上に着いたら、屋上側へ回り込んで、喜ぶ主人公の顔を正面から映す（ふだんは背中しか見えないので） */
-  clearCam(g) { return g && g.state === 'clear' ? { offset: V(0.6, 0.45, -1.55), lookOffset: V(0, 0.4, 0) } : null; }
+  clearCam(g) { return g && g.state === 'clear' ? { offset: V(0.6, 0.45, -1.55), lookOffset: V(0, 0.4, 0), arc: true } : null; }
   /* つかんだ手ごたえ: その保持点から手の色の輪が広がり、画面がわずかに沈む（通常画面のみ） */
   grabFx(g, e) { if (this.vr || this.attract === g) return; const h = g.b.holds[e.hold]; if (!h) return; (this.pulses = this.pulses || []).push({ x: h.x, y: h.y, side: e.side, t0: performance.now() }); if (this.pulses.length > 6) this.pulses.shift(); this.world.camKickY = 0.035; }
   /* 倒した向きに届く所がないとき: その向きに赤い輪を小さく出し、低い音で知らせる（無反応に見えないように） */

@@ -267,6 +267,8 @@ function pause() {
   show({ kicker: 'PAUSE', title: '一時停止', credit: true,
     items: [
       { label: '続ける', action: resume },
+      // VR を途中で出たときに、通しプレイを捨てずに VR に戻れるように（12/8）
+      ...(!inXR() && xrSupported ? [{ label: 'VR に戻る', sub: '今の面の続きから', action: enterVR }] : []),
       // 座った高さなのに目の高さ合わせがオフ: 設定の奥まで行かずに 1 回で合わせられる
       ...(inXR() && !S.vrSeated && camera.position.y < 1.3 ? [{ label: '目の高さを合わせる（座って遊ぶ）', action: () => { save.setSetting('vrSeated', true); fitHeight(); resume(); } }] : []),
       { label: 'マップを見る', action: () => { mapBig = true; resume(); } },
@@ -786,7 +788,7 @@ async function enterVR() {
     rig.rotation.set(0, 0, 0); camera.position.set(0, 0, 0); camera.rotation.set(0, 0, 0);
     input.reset();
     xrInfo(session);
-    setTimeout(() => { if (mode === 'play' && g) { placeAtStart([g.player.x, g.player.z]); pause(); } else titleScreen(); }, 300);
+    setTimeout(() => { if ((mode === 'play' || mode === 'paused') && g) { placeAtStart([g.player.x, g.player.z]); mode = 'play'; pause(); } else titleScreen(); }, 300);
   } catch (e) {
     toast('VR を開始できませんでした: ' + (e && e.message || e), 4000);
   }
@@ -807,10 +809,16 @@ function onXREnd() {
   rig.position.set(0, 0, 0); rig.rotation.set(0, 0, 0);
   for (const h of ctrlObjs) { h.prev = {}; }
   input.reset();
-  if (mode === 'play') pause();
-  else if (lastScreen) setTimeout(() => show(lastScreen), 0);
-  else titleScreen();
-  resize();
+  // 'end' の時点ではまだ isPresenting が true のため、そのまま pause() すると一時停止のメニューが VR の板に出て、
+  // 画面には何も出ない（12/8 VR の出入りの繰り返し試験で発見）。セッションが閉じきってから HTML に出す
+  const toHtml = () => {
+    if (inXR()) { setTimeout(toHtml, 30); return; }
+    vrMenu.hide();
+    // 終了の途中（コントローラーの切断・追跡の喪失）で VR 用に作られた一時停止は、HTML 用に作り直す（「VR に戻る」を出す）
+    if (mode === 'play' || mode === 'paused') { mode = 'play'; pause(); } else if (lastScreen) show(lastScreen); else titleScreen();
+    resize();
+  };
+  setTimeout(toHtml, 0);
 }
 if (navigator.xr && navigator.xr.isSessionSupported) {
   navigator.xr.isSessionSupported('immersive-vr').then((ok) => { xrSupported = ok; if (mode === 'menu' && !g) titleScreen(); if (WANT_VR && !ok) toast('このブラウザでは VR を使えません。通常の 3D で遊べます', 4000); }).catch(() => {});

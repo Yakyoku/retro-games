@@ -372,3 +372,19 @@ test('2D: 曲がり角の 0.6〜0.8 セル手前で押しても先の通路に�
   for (const off of [0.6, 0.7, 0.8]) { const P = run(off, true); assert.equal(Math.round(P.x), 8); assert.ok(P.y < 10.5); }
   const P = run(0.7, false); assert.equal(Math.round(P.x), 7); // 通路が無ければ今までどおり最寄りの列で掘り上がる
 });
+
+test('3D: 照準の吸着は、細い坑道の 7m 先の敵でも設計どおり（左右 12° ずれても当たる）', () => {
+  const g = createGame3D({ stageIndex: 0 }); const m = g.map, C = TUNE3D.cell, row = 6;
+  for (let gz = 0; gz < m.h; gz++) for (let gx = 0; gx < m.w; gx++) m.solid[gz * m.w + gx] = (gz === row && gx >= 1 && gx <= 11) ? 0 : 1;
+  m.changed = true; g.rocks.length = 0; const e = g.enemies[0]; g.enemies.length = 1;
+  const z = (row + 0.5) * C, x0 = 1.5 * C; g.player.x = g.player.bx = x0; g.player.z = g.player.bz = z;
+  g.phase = 'play'; e.x = x0 + 7; e.z = z; e.state = 'wait'; e.wake = 99; e.y = 0;
+  const a = 12 * Math.PI / 180, pc = Math.atan2(TUNE3D.eye - 0.75, 7);
+  const aim = { o: [x0, TUNE3D.eye, z], d: [Math.cos(a) * Math.cos(pc), -Math.sin(pc), Math.sin(a) * Math.cos(pc)] };
+  assert.equal(aimInfo(g, aim.o, aim.d).kind, 'pump');
+  for (let t = 0; t < 90; t++) step3d(g, { aim, trigger: t < 80 });
+  assert.ok(e.inf.stage > 0 || !e.alive, '吸着した敵に当たって膨らむ');
+  // 近くの壁（掘れる距離）を狙っているときは、遠くの敵より掘るのが優先のまま
+  const near = { o: [x0, TUNE3D.eye, z], d: [0, 0, 1] };
+  assert.notEqual(aimInfo(g, near.o, near.d).kind, 'pump');
+});

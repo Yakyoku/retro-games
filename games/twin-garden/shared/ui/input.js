@@ -33,10 +33,17 @@ export function keyAxis(down, neg, pos) {
   return (p ? 1 : 0) - (n ? 1 : 0);
 }
 
+/** 片手モード: on で、青の入力がほぼ 0 なら赤の入力を左右反対にして青に入れる（両手で動かすのが難しい子ども向け。青を自分で動かせばそちらが優先） */
+export function mirrorAssist(out, on) {
+  if (on && Math.hypot(out.b.x, out.b.y) < 0.05) { out.b.x = -out.r.x; out.b.y = out.r.y; }
+  return out;
+}
+
 export class Input {
   constructor(keys) {
     this.keys = { ...DEFAULT_KEYS, ...(keys || {}) };
     this.dead = DEAD; // スティックの遊び（設定で変えられる）
+    this.mirror = false; // 片手モード: 青に何も入力していないとき、赤の動きを左右反対にして青も動かす
     this.down = new Set();
     this.queue = [];
     this.padPrev = new Map();
@@ -126,6 +133,7 @@ export class Input {
       if (e.b) { out.b.x += e.b.x; out.b.y += e.b.y; }
     }
     for (const s of [out.r, out.b]) { const l = Math.hypot(s.x, s.y); if (l > 1) { s.x /= l; s.y /= l; } }
+    mirrorAssist(out, this.mirror);
     if (!this.enabled) return { r: { x: 0, y: 0 }, b: { x: 0, y: 0 } };
     return out;
   }

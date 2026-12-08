@@ -76,8 +76,9 @@ export class UI {
     const rr = rect.w - (opt.safe ? opt.safe.r : 0) - 34 * s - (opt.reserveRight || 0);
     this.panel(ctx, rr - 250 * s, top - 26 * s, 266 * s, 82 * s, s);
     this.panel(ctx, W / 2 - 150 * s, top - 30 * s, 300 * s, 86 * s, s);
-    this.text(ctx, 'SCORE', pad, top, 22 * s, C.dim); this.text(ctx, String(shown).padStart(7, '0'), pad + 92 * s, top, 34 * s, rising ? '#fff3c0' : C.ink, 'left', 'ui-monospace,Consolas,monospace', 700);
-    this.text(ctx, 'HI', pad, top + 38 * s, 20 * s, C.dim); this.text(ctx, String(Math.max(g.hi, g.score)).padStart(7, '0'), pad + 92 * s, top + 38 * s, 26 * s, C.gold, 'left', 'ui-monospace,Consolas,monospace', 700);
+    ctx.font = `600 ${this.fs(22 * s)}px ${SANS}`; const nx = pad + Math.max(92 * s, ctx.measureText('SCORE').width + 10 * s); // VR で文字を大きくしても数字と重ならない
+    this.text(ctx, 'SCORE', pad, top, 22 * s, C.dim); this.text(ctx, String(shown).padStart(7, '0'), nx, top, 34 * s, rising ? '#fff3c0' : C.ink, 'left', 'ui-monospace,Consolas,monospace', 700);
+    this.text(ctx, 'HI', pad, top + 38 * s, 20 * s, C.dim); this.text(ctx, String(Math.max(g.hi, g.score)).padStart(7, '0'), nx, top + 38 * s, 26 * s, C.gold, 'left', 'ui-monospace,Consolas,monospace', 700);
     // 中央: ステージと時間
     const tm = Math.max(0, Math.ceil(g.time)), mm = Math.floor(tm / 60), ss = String(tm % 60).padStart(2, '0');
     const warn = tm <= 30 && g.mode === 'play' && (app.t * 2) % 1 < 0.5;
@@ -387,7 +388,7 @@ export class UI {
         ctx.font = `700 ${this.fs(15 * s)}px ${SANS}`; ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText('いまここ', hx, hy - 12 * s);
         const lx = tall ? bx + w / 2 : bx + w, ly = tall ? by + h + 26 * s : by - 14 * s; ctx.textAlign = tall ? 'center' : 'right'; ctx.font = `600 ${this.fs(13 * s)}px ${SANS}`; ctx.fillStyle = 'rgba(220,215,240,0.85)';
         const LG = [['◆', '#c890ff', tall ? '待伏' : '待ち伏せ'], ['●', C.gold, tall ? '中間' : '中間地点'], ['●', '#ff5a4a', tall ? 'ボス' : 'ボスの間']], gw = (t) => ctx.measureText(t).width;
-        let tw = LG.reduce((a, [m, , t]) => a + gw(m + ' ' + t) + 14 * s, 0), lx0 = tall ? lx - tw / 2 : lx - tw; ctx.textAlign = 'left';
+        let tw = LG.reduce((a, [m, , t]) => a + gw(m + ' ' + t) + 14 * s, 0), lx0 = Math.max(8 * s, tall ? lx - tw / 2 : lx - tw); ctx.textAlign = 'left'; // 左の端からはみ出さない
         for (const [m, col, t] of LG) { ctx.fillStyle = col; ctx.fillText(m, lx0, ly); ctx.fillStyle = 'rgba(220,215,240,0.9)'; ctx.fillText(' ' + t, lx0 + gw(m), ly); lx0 += gw(m + ' ' + t) + 14 * s; } // 印の色をそろえた凡例
       }
     }

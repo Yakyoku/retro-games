@@ -41,6 +41,10 @@ export function createDomUI(root, app, opts = {}) {
     <div class="fade"></div>
     <div class="foot">MADE WITH CLAUDE</div>`;
   const L = root.querySelector('.hud.left'), R = root.querySelector('.hud.right'), TOP = root.querySelector('.hud.top');
+  /* 108 回目: タイトルで「何をするゲームか」が絵で分からなかった（辛口レビュー）→ 横長の画面では右の余白に 3 こまの説明（うつ → 金の格納庫をこわす → ARC と合体） */
+  const titleSide = document.createElement('div'); titleSide.className = 'titleside';
+  titleSide.innerHTML = [['ship', 'うって よけて すすむ'], ['dock', '<ruby>金<rt>きん</rt></ruby>いろの <ruby>格納庫<rt>かくのうこ</rt></ruby>を こわす'], ['relay', 'ARC と <ruby>合体<rt>がったい</rt></ruby>して 3&nbsp;れんしゃ']].map(([k, t], i) => `<div class="step"><img src="../shared/cast/${k}.png" alt=""><span><b>${i + 1}</b>${t}</span></div>`).join('<i>▼</i>');
+  root.appendChild(titleSide);
   const banner = root.querySelector('.banner'), menuEl = root.querySelector('.menu'), dimEl = root.querySelector('.dim'), fadeEl = root.querySelector('.fade');
   let layout = null, hudMode = '', H = null, shown = {}, dispScore = 0, lastT = 0, lastScreen = '';
 
@@ -97,6 +101,8 @@ export function createDomUI(root, app, opts = {}) {
   function hud() {
     const g = app.game, now = performance.now(), dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
     const showHud = g && (app.screen === 'play' || app.screen === 'pause' || app.screen === 'settings');
+    { const on = app.screen === 'title' && layout && layout.hud === 'side' && layout.fx >= 150; titleSide.style.display = on ? 'flex' : 'none';
+      if (on && shown._tsW !== layout.w + 'x' + layout.h) { shown._tsW = layout.w + 'x' + layout.h; Object.assign(titleSide.style, { left: layout.fx + layout.fw + 'px', top: layout.fy + 'px', width: layout.fx + 'px', height: layout.fh + 'px' }); } }
     const want = showHud ? (layout.hud === 'side' ? 'side' : 'top') : 'none';
     if (want !== hudMode) { buildHud(want); if (g) dispScore = g.score; }
     if (!showHud) return;

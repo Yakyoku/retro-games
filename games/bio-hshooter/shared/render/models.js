@@ -219,7 +219,7 @@ export function buildPlayer() {
   wingShape.bezierCurveTo(0.12, 0.32, -0.3, 0.78, -0.6, 1.0); wingShape.quadraticCurveTo(-0.71, 1.04, -0.74, 0.93);
   wingShape.bezierCurveTo(-0.66, 0.55, -0.6, 0.22, -0.78, 0); wingShape.closePath();
   const wingG = geo('pl-wing2', () => { const e = new THREE.ExtrudeGeometry(wingShape, { depth: 0.035, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.018, bevelSegments: 2, curveSegments: 32 }); e.translate(0, 0, -0.0175); e.rotateX(Math.PI / 2); return e; });
-  const w1 = mesh(wingG, M.darkSteel), w2 = mesh(wingG, M.darkSteel); w2.scale.z = -1; w1.position.y = w2.position.y = -0.03; body.add(w1, w2);
+  const w1 = mesh(wingG, M.plWing), w2 = mesh(wingG, M.plWing); w2.scale.z = -1; w1.position.y = w2.position.y = -0.03; body.add(w1, w2);
   // 前縁の光も同じ曲線に沿わせる
   const edgeG = geo('pl-edge2', () => { const c = new THREE.CubicBezierCurve3(new THREE.Vector3(0.4, 0, 0.02), new THREE.Vector3(0.12, 0, 0.32), new THREE.Vector3(-0.3, 0, 0.78), new THREE.Vector3(-0.6, 0, 0.99)); return taperTube(c, 32, 5, 0.014, (t) => 1 - t * 0.5); });
   const flowC = flowMat(0x4fe3ff, 0.6);
@@ -231,7 +231,7 @@ export function buildPlayer() {
   // 前翼（曲線）と、外へ開く二枚の曲線の背びれ
   const canS = new THREE.Shape(); canS.moveTo(0.2, 0); canS.quadraticCurveTo(0.02, 0.18, -0.14, 0.34); canS.quadraticCurveTo(-0.2, 0.3, -0.12, 0); canS.closePath();
   const canG = geo('pl-canard2', () => { const e = new THREE.ExtrudeGeometry(canS, { depth: 0.02, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.008, bevelSegments: 1, curveSegments: 16 }); e.rotateX(Math.PI / 2); return e; });
-  const c1 = mesh(canG, M.darkSteel), c2 = mesh(canG, M.darkSteel); c2.scale.z = -1; c1.position.set(0.52, 0, 0); c2.position.set(0.52, 0, 0); body.add(c1, c2);
+  const c1 = mesh(canG, M.plWing), c2 = mesh(canG, M.plWing); c2.scale.z = -1; c1.position.set(0.52, 0, 0); c2.position.set(0.52, 0, 0); body.add(c1, c2);
   const finS = new THREE.Shape(); finS.moveTo(-0.15, 0); finS.bezierCurveTo(-0.32, 0.12, -0.55, 0.36, -0.8, 0.42); finS.quadraticCurveTo(-0.72, 0.2, -0.7, 0); finS.closePath();
   const finG = geo('pl-fin2', () => { const e = new THREE.ExtrudeGeometry(finS, { depth: 0.022, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.008, bevelSegments: 1, curveSegments: 20 }); e.translate(0, 0, -0.011); return e; });
   for (const zs of [1, -1]) { const f = mesh(finG, M.gunmetal); f.position.set(0, 0.08, 0.12 * zs); f.rotation.x = -0.32 * zs; body.add(f); }
@@ -261,7 +261,7 @@ export function buildPlayer() {
     obj: g,
     anim(p, t, a = 1, dt = 1 / 60, ctx = {}) {
       const vx = ctx.vx || 0, vy = ctx.vy || 0, M = materials();
-      body.rotation.x = spring(roll, Math.max(-0.8, Math.min(0.8, -vy * 0.075)), 16, dt);
+      body.rotation.x = spring(roll, 0.32 + Math.max(-0.8, Math.min(0.8, -vy * 0.075)), 16, dt); /* 自走 119: 常に 0.32rad 背を手前へ傾ける。真横からだと後退翼が縁しか見えず、盤面の中央の高さで自機が細く暗く沈んでいた */
       body.rotation.z = spring(pitch, Math.max(-0.16, Math.min(0.16, vy * 0.014)), 12, dt);
       const th = spring(thrust, 0.55 + Math.max(-0.35, Math.min(0.6, vx * 0.05)), 18, dt, 0.9);
       for (let k = 0; k < 2; k++) { const f = flames[k]; f.scale.set(Math.max(0.15, th) * (0.92 + 0.08 * Math.sin(t * 70 + k * 2.1)), 1, 1); f.material.opacity = 0.45 + 0.35 * th; }

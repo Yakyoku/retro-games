@@ -121,6 +121,8 @@ export function materials() {
     stilterShell: patch(new THREE.MeshStandardMaterial({ color: 0x7a6e74, metalness: 0.5, roughness: 0.34, emissive: 0x4a1812 }), { rim: 0xff8a70, rimGain: 0.7, mech: true }),
     // 自走 109: 琥珀の灯を持つ機械（シスル・艦砲・発進口・推進器）の殻。鋼のままだと面の照明の中で闇に沈んでいた（背景との差 ΔE 2〜8）
     amberShell: patch(new THREE.MeshStandardMaterial({ color: 0x7c7064, metalness: 0.5, roughness: 0.34, emissive: 0x3a1e08 }), { rim: 0xffb060, rimGain: 0.75, mech: true }),
+    // 自走 119: 自機の翼。暗い鋼だと盤面の中央の高さで背景との差 25〜31 に沈んだ → 明るめの鋼＋自機の色（水色）のかすかな発光と輪郭光
+    plWing: patch(new THREE.MeshStandardMaterial({ color: 0x6c7c8c, metalness: 0.7, roughness: 0.32, emissive: 0x0a1e2a }), { rim: 0x8fe6ff, rimGain: 0.6, mech: true }),
     bone: patch(new THREE.MeshStandardMaterial({ color: 0xcfc6b4, metalness: 0.15, roughness: 0.5 }), { rim: 0xffe8c8, rimGain: 0.25, glint: 0.4 }),
     flesh: fleshPatch(new THREE.MeshStandardMaterial({ color: 0x4a1c2a, metalness: 0.08, roughness: 0.5, emissive: 0x12030a }), { vein: 0xff3a7a }),
     fleshBig: fleshPatch(new THREE.MeshStandardMaterial({ color: 0x4a1c2a, metalness: 0.08, roughness: 0.48, emissive: 0x12030a }), { vein: 0xff3a7a, freq: 0.42, pulse: 0.08 }),

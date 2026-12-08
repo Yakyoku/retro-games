@@ -191,9 +191,9 @@
   /* タッチの操作パッド */
   #touch { position:fixed; inset:0; z-index:8; display:none; touch-action:none; }
   #touch.play { display:block; pointer-events:auto; } /* プレイ中はつねに指を受け取る（以前は最初のタッチを受け取れなかった） */
-  .tguide { display:none; position:absolute; top:50%; transform:translateY(-50%); width:38%; text-align:center; color:rgba(255,255,255,.55); font-weight:800; font-size:15px; pointer-events:none; }
+  .tguide { display:none; position:absolute; top:50%; transform:translate(-50%,-50%); text-align:center; color:#fff; font-weight:800; font-size:15px; line-height:1.4; pointer-events:none; background:rgba(6,12,24,.58); border:2px dashed currentColor; border-radius:16px; padding:8px 16px; white-space:nowrap; }  /* 明るい壁の上でも見えるように、濃い下地と手の色の点線枠 */
   body.touch #touch.play .tguide { display:block; } #touch.busy .tguide { display:none !important; }
-  .tguide.l { left:4%; } .tguide.r { right:4%; }
+  .tguide.l { left:23%; color:#8fd0ff; } .tguide.r { left:77%; color:#ffbd7a; } #touch.learned .tguide { display:none !important; }
   .tpad { position:absolute; width:124px; height:124px; margin:-62px 0 0 -62px; border-radius:50%; border:2px solid rgba(255,255,255,.35); background:rgba(10,20,40,.35); display:none; }
   .tpad.on { display:block; } .tpad .knob { position:absolute; left:37px; top:37px; width:50px; height:50px; border-radius:50%; background:rgba(255,211,74,.85); }
   .tpad span { position:absolute; left:0; right:0; top:-26px; text-align:center; font-size:13px; font-weight:800; }

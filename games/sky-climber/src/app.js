@@ -596,7 +596,7 @@ class App {
   updateHUD(g, dt = 1 / 60) {
     this.updateHazardHints(g);
     /* 下の操作案内: 登り方が分かったら（4m 登る か 25 秒たつ）消して足元を見やすくする。練習壁と一時停止中は出したまま */
-    { const ht = $('#hud .hint') || document.querySelector('.hint'); if (ht) { const off = !g.practice && !this.paused && (g.maxMeters >= 4 || g.time > 25); if (ht.classList.contains('off') !== off) ht.classList.toggle('off', off); } }
+    { const ht = $('#hud .hint') || document.querySelector('.hint'); if (ht) { const off = !g.practice && !this.paused && (g.maxMeters >= 4 || g.time > 25); if (ht.classList.contains('off') !== off) ht.classList.toggle('off', off); } const tz = $('#touch'); if (tz) { const ln = !g.practice && (g.maxMeters >= 4 || g.time > 25); if (tz.classList.contains('learned') !== ln) tz.classList.toggle('learned', ln); } }
     this.coachTick(this.paused ? 0 : dt);  /* 画面の更新回数（60/90/120Hz）によらず、できました表示は 4 秒 */
     const h = Math.max(0, Math.floor(g.climber.body.y - 1.45));
     $('#hud-height').textContent = `${h}m / ${Math.round(g.top)}m`;

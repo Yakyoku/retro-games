@@ -361,7 +361,9 @@ export class Game {
 
     // チュートリアルのヒント
     if (this.stage.hints) {
-      const h = this.stage.hints.find((hh) => hh.floor === f && p.x >= hh.x0 && p.x < hh.x1);
+      // until: 'doc' はその階の書類を取るまで、after: 'doc' は取った後だけ出す（取る前に「次の階へ」と言わない）
+      const docLeft = this.doors.some((d) => d.kind === 'doc' && d.floor === f && !d.collected);
+      const h = this.stage.hints.find((hh) => hh.floor === f && p.x >= hh.x0 && p.x < hh.x1 && !(hh.until === 'doc' && !docLeft) && !(hh.after === 'doc' && docLeft));
       this.hint = h ? h.text : null;
     }
   }

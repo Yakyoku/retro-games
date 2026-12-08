@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-05T09:40:16.636Z",
+  "at": "2026-12-08T13:45:22.844Z",
   "seeds": 15,
   "rows": [
     {
@@ -25,7 +25,7 @@
       "name": "かどの庭",
       "mush": 20,
       "par": 90,
-      "botMedianSec": 254,
+      "botMedianSec": 233,
       "cleared": "15/15",
       "missesAvg": 0
     },
@@ -43,7 +43,7 @@
       "name": "コの字の池",
       "mush": 24,
       "par": 98,
-      "botMedianSec": 56,
+      "botMedianSec": 54,
       "cleared": "15/15",
       "missesAvg": 0
     },

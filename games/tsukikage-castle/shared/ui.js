@@ -187,6 +187,11 @@ export class UI {
     const lg = ctx.createLinearGradient(W / 2 - lw / 2, 0, W / 2 + lw / 2, 0); lg.addColorStop(0, 'rgba(243,200,106,0)'); lg.addColorStop(0.5, 'rgba(243,200,106,0.9)'); lg.addColorStop(1, 'rgba(243,200,106,0)');
     ctx.fillStyle = lg; ctx.fillRect(W / 2 - lw / 2, ly, lw, 2 * s);
     ctx.fillStyle = '#f3c86a'; ctx.beginPath(); ctx.moveTo(W / 2, ly - 8 * s); ctx.lineTo(W / 2 + 8 * s, ly + 1 * s); ctx.lineTo(W / 2, ly + 10 * s); ctx.lineTo(W / 2 - 8 * s, ly + 1 * s); ctx.closePath(); ctx.fill();
+    { // 副題とハイスコアの下にだけ薄い夜の帯（縦長の画面では月に重なり、文字と背景の明るさの比が 1.7 まで落ちていた）
+      const bw = 640 * s, by = y0 + 80 * s, bh = 104 * s, bg = ctx.createLinearGradient(W / 2 - bw / 2, 0, W / 2 + bw / 2, 0);
+      bg.addColorStop(0, 'rgba(6,8,20,0)'); bg.addColorStop(0.18, 'rgba(6,8,20,0.62)'); bg.addColorStop(0.82, 'rgba(6,8,20,0.62)'); bg.addColorStop(1, 'rgba(6,8,20,0)');
+      ctx.fillStyle = bg; ctx.fillRect(W / 2 - bw / 2, by, bw, bh);
+    }
     this.text(ctx, app.variant === '2d' ? '2D 版　横スクロール・アクション' : '3D / VR 版　ジオラマ・アクション', W / 2, y0 + 108 * s, 30 * s, C.gold, 'center', FONT, 600);
     // 制作注記（開始前に見える位置。小さすぎず、操作ボタンに重ならない）
     const fy = H - 92 * s - (opt.reserveBottom || 0);
@@ -243,7 +248,7 @@ export class UI {
           const sel = i === mn.sel;
           if (sel) { this.selY = this.selY == null || this.selMenu !== mn ? yy : this.selY + (yy - this.selY) * 0.3; this.selMenu = mn; // 選択の帯は滑って移る
             ctx.fillStyle = 'rgba(243,200,106,0.16)'; roundRect(ctx, x + 18 * s, this.selY + 4 * s, pw - 36 * s, h - 8 * s, 10 * s); ctx.fill(); ctx.fillStyle = C.gold; ctx.beginPath(); ctx.moveTo(x + 36 * s, yy + h / 2 - 12 * s); ctx.lineTo(x + 54 * s, yy + h / 2); ctx.lineTo(x + 36 * s, yy + h / 2 + 12 * s); ctx.fill(); }
-          this.text(ctx, label, isTitle ? W / 2 : x + 70 * s, yy + h / 2, 30 * s, it.disabled ? '#6d6a63' : sel ? '#fff8e6' : C.ink, isTitle ? 'center' : 'left', SANS, sel ? 700 : 500);
+          this.text(ctx, label, isTitle ? W / 2 : x + 70 * s, yy + h / 2, 30 * s, it.disabled ? '#8d897e' : sel ? '#fff8e6' : C.ink, isTitle ? 'center' : 'left', SANS, sel ? 700 : 500);
           if (it.adj && sel) this.text(ctx, '◀ ▶', x + pw - 40 * s, yy + h / 2, 24 * s, C.gold, 'right');
           if (!it.disabled) this.hits.push({ i, x: rect.x + x, y: rect.y + yy, w: pw, h, adj: !!it.adj });
         }
@@ -252,7 +257,7 @@ export class UI {
     });
     ctx.restore();
     const L = app.input.labels();
-    this.text(ctx, `選ぶ ↑↓　決定 ${L.ok}　値を変える ←→　戻る ${L.back}`, W / 2, (isTitle ? H - 162 * s - (opt.reserveBottom || 0) : y + visH + 30 * s), 20 * s, C.dim, 'center');
+    this.text(ctx, `選ぶ ↑↓　決定 ${L.ok}　値を変える ←→　戻る ${L.back}`, W / 2, (isTitle ? H - 162 * s - (opt.reserveBottom || 0) : y + visH + 30 * s), 20 * s, '#d4cdbd', 'center'); // 案内の行は霧の明るい所でも 4.5:1 以上（画面の文字と背景の明るさの比を測って 4.2 → 5 以上に）
   }
   // 割り当ての図（キーボード）: 動作ごとに役目の色の札と、今のキーの絵。選んでいる動作を明るく
   keymapArt(ctx, x, y, pw, h, s, app) {

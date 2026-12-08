@@ -945,6 +945,13 @@ export class Renderer3D {
     this.world.position.set(-sec.x * s, -sec.y * s, 0);
     // HUD の板（盤面と同じ大きさ、少し手前）
     vr.uiPlane.scale.set(VW * s, VW * s, 1); vr.uiPlane.position.set(0, 0, 0.9 * s);
+    { // 表示を小さく・遠くして板の見かけが小さいとき（縦 34° 未満）は、文字の板だけを 34° まで広げる（箱庭より外へはみ出してよい。文字の読みやすさを優先）
+      const P = vr.uiPlane, eye = this._eyeL || (this._eyeL = new THREE.Vector3()), pc = this._pcL || (this._pcL = new THREE.Vector3()), ws = this._wsL || (this._wsL = new THREE.Vector3());
+      this.r.xr.getCamera().getWorldPosition(eye); P.updateMatrixWorld(true); P.getWorldPosition(pc); P.getWorldScale(ws);
+      const h = ws.y * 9 / 16, d = Math.max(0.3, eye.distanceTo(pc)), ang = 2 * Math.atan(h / 2 / d), MIN = 34 * Math.PI / 180;
+      vr.uiBoost = ang > 0 && ang < MIN ? Math.tan(MIN / 2) / Math.tan(ang / 2) : 1;
+      if (vr.uiBoost > 1) P.scale.multiplyScalar(vr.uiBoost);
+    }
     this.buildFrame(s);
     // 箱庭の外を切り落とす（左右・上下）。奥の背景は窓の中だけに見える
     this.vrRoot.updateMatrixWorld(true);

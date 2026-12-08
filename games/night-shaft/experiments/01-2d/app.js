@@ -118,9 +118,10 @@ function showScreen(html, items = [], { onBack = null, veil = true } = {}) {
     el.addEventListener('click', () => { focusMenu(i); activate(el, 0); });
     el.addEventListener('pointerenter', () => focusMenu(i, true));
   });
-  focusMenu(menu.i, true);
+  focusMenu(menu.i, true, true); // 開いた直後は上端から見せる（下の「始める」へ寄せると見出しが隠れる）
+  sc.scrollTop = 0; for (const p of sc.querySelectorAll('.panel')) p.scrollTop = 0;
 }
-function focusMenu(i, silent) {
+function focusMenu(i, silent, noScroll) {
   if (!menu || !menu.els.length) return;
   i = (i + menu.els.length) % menu.els.length;
   let guard = 0;
@@ -128,7 +129,7 @@ function focusMenu(i, silent) {
   if (menu.i !== i && !silent) audio.ui('uiMove');
   menu.i = i;
   menu.els.forEach((e, k) => e.classList.toggle('focus', k === i));
-  menu.els[i].scrollIntoView({ block: 'nearest' });
+  if (!noScroll) menu.els[i].scrollIntoView({ block: 'nearest' });
 }
 function activate(el, dx) {
   if (el.disabled) return;

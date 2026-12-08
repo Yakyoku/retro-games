@@ -233,10 +233,10 @@ test('図鑑: 雑魚 8 種すべてに溜めの姿（状態名）と避け方の
   }
 });
 
-test('曲の形: ステージ曲は 32 小節（A-B-A-C）でループし、サビ C は A より高い音域・別の和音進行', () => {
+test('曲の形: ステージ曲とボス曲は 32 小節（A-B-A-C）でループし、サビ C は A より高い音域・別の和音進行', () => {
   const S = getSongs();
-  for (let i = 1; i <= 6; i++) {
-    const id = 'stage' + i, d = SONG_DEFS[id], t = S[id].tracks;
+  for (const id of ['stage1', 'stage2', 'stage3', 'stage4', 'stage5', 'stage6', 'boss', 'lastboss']) {
+    const d = SONG_DEFS[id], t = S[id].tracks;
     assert.ok(d.chorus && d.chorus.bars.length === 8 && d.chorus.prog.split(/\s+/).length === 8, id + ' のサビ');
     assert.equal((t[0].endTick - t[0].loopTick) / (TPQ * 4), 32, id + ' のループ長');
     assert.notEqual(d.chorus.prog, d.prog.split(/\s+/).slice(0, 8).join(' '), id + ' サビの和音進行');

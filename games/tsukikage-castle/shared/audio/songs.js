@@ -99,7 +99,7 @@ function song(def) {
   ];
   const pcm = [
     def.drum ? `v${def.drumV ?? 12} ${I.drum} L ${drumLine(def.drum, pr.length)}` : null,
-    def.perc ? `v10 ${I.rest} L ${def.perc}` : null,
+    def.perc ? `v10 ${I.rest} L ${def.perc}${def.chorus ? ' ' + def.perc : ''}` : null, // 32 小節の曲では打楽器の 16 小節を 2 回
   ];
   return compileSong({ id: def.id, title: def.title, tempo: def.tempo, fm, psg, pcm, loopBars: pr.length, barsSrc: B });
 }
@@ -147,15 +147,17 @@ export const SONG_DEFS = {
     chorus: { prog: 'G A D Bm G A F# F#', turn: 'o5f+8a+8o6c+8e8f+8a+8o7c+8o6a+8', bars: ['o6d4.e8f+4d4', 'o6c+4.d8e4a4', 'o6f+4a4o7d4o6a4', 'o6f+2d4o5b4', 'o6g4.f+8e4d4', 'o6e4.d8c+4e4', 'o6f+4a+4o7c+4o6a+4', 'o6a+2f+2'] },
     bars: ['o5b4o6d4f+4e8d8', 'o6d8o5b8g8b8o6d2', 'o5e8g8b8o6e8d8o5b8g8e8', 'o5f+2a+2', 'o5b4o6d4f+4a8g8', 'o6g8f+8e8d8o5b4g4', 'o5g8o6c8e8g8f+8e8c8o5a+8', 'o5f+2.r4',
       'o6e4.f+8g4e4', 'o6f+4.e8d4o5b4', 'o5a+8o6c+8e8f+8e8c+8o5a+8f+8', 'o5b2o6d2', 'o6d4.e8f+4g4', 'o6e8f+8g8e8o5b4e4', 'o5f+8a+8o6c+8e8f+8e8c+8o5a+8', 'o5f+2a+2'] },
-  // ボス: 2 小節の前奏（属和音の上で駆け上がる）→ A（ハ短調 8 小節）→ B（全音上のニ短調へ転調して緊張を上げる 8 小節）→ A へ戻る
+  // ボス: 2 小節の前奏（属和音の上で駆け上がる）→ A（ハ短調 8 小節）→ B（全音上のニ短調へ転調して緊張を上げる 8 小節）→ A → C（変イ長調から上がるサビ 8 小節）→ A へ戻る
   boss: { kind: 'song', id: 'boss', title: '魔物の咆哮（ボス）', tempo: 176, prog: 'Cm Cm Db Cm Cm Cm Bbm G Dm Dm Eb Dm Dm Dm Cm A', bass: 'gallop', bassP: P.DEEP_BASS, stab: 'off', padP: P.GRIM_STRINGS, padV: 9, arp: null, drum: 'boss', drumV: 12,
     introProg: 'G G', introLead: 'o4g8b8o5d8g8b8o6d8g8b8 o6d2.r4', introDrum: 'l8 K r K r K r K r l16 S S S S T T T T S S S S C8 r8',
     perc: 'C1 r1 r1 r1 C1 r1 r1 r1 C1 r1 r1 r1 C1 r1 C1 r1',
+    chorus: { prog: 'Ab Bb Cm Cm Ab Bb G G', turn: 'o5b8o6d8f8g8b8o7d8f8d8', bars: ['o6c4.d+8g+4g4', 'o6f4d8f8a+4f4', 'o6g4.f8d+4c4', 'o6d+2g4o7c4', 'o7c4.o6a+8g+4d+4', 'o6d4f4a+4o7d4', 'o6b4.o7c8d4o6b4', 'o6g2b2'] },
     bars: ['o5c4r8c8d+8c8f+8g8', 'o5c4r8c8d+8f8f+8g8', 'o5c+8f8g+8o6c+8c8o5g+8f8c+8', 'o5c4g4o6c4o5g4', 'o6c8o5g8d+8c8o6d+8c8o5g8d+8', 'o6f8d+8c8o5g8o6f+8f8d+8c8', 'o5a+8o6c+8f8c+8o5a+4f4', 'o5b4d4f4g4',
       'o5d8f8a8o6d8c8o5a8f8a8', 'o6d4f4e8d8c8o5a8', 'o5a+8o6d+8g8d+8o5a+4g4', 'o6d4a4o7d4o6a4', 'o6f8e8d8a8f8d8o5a8o6d8', 'o6g8f8e8d8c+8d8e8f8', 'o6g8d+8c8o5g8o6c8d+8g8d+8', 'o6c+4e4a4o7c+4'] },
   lastboss: { kind: 'song', id: 'lastboss', title: '魔城の主', tempo: 160, introProg: 'B B', introLead: 'o4b8o5d+8f+8b8a8f+8d+8o4b8 o5d+2.r4', introDrum: 'l8 K r K r K r K r l16 S S S S T T T T S S S S C8 r8', prog: 'Em C Em C Am B Em B C D Bm Em Am F# B B', bass: 'gallop', bassP: P.DEEP_BASS, stab: 'push', padP: P.GRIM_STRINGS, padV: 9, arp: 'up16', arpV: 5, drum: 'boss', drumV: 12,
     counterP: P.FUZZ_LEAD, counterV: 8,
     counter: 'o4 e8g8b8>e8d+8e8<b8g8 >c8<g8e8g8>c4e4 e8f+8g8b8a8g8f+8e8 e8d8c8<g8>c4<g4 a8>c8e8a8g8e8c8e8 <d+8f+8b8>d+8f+4d+4 e4.f+8g4b4 a4g4f+4d+4 g4.f+8e4c4 f+4.e8d4<a4 b8>d8f+8b8a8f+8d8<b8 >e2.r4 c8e8a8>c8<b8a8e8c8 c+8e8f+8a+8>c+4<a+4 b4a4g4f+4 d+2f+4b4',
+    chorus: { prog: 'C D Bm Em C D B B', turn: 'o5b8o6d+8f+8a8b8a8f+8d+8', bars: ['o6e4.g8o7c4o6g4', 'o6f+4.a8o7d4o6a4', 'o6f+4d8f+8b4a4', 'o6g2e4b4', 'o6g4.a8b4o7c4', 'o7d4c8o6b8a4f+4', 'o6d+4f+4b4o7d+4', 'o7d+2o6b2'] },
     bars: ['o5e8g8b8o6e8d+8e8o5b8g8', 'o6c8o5g8e8g8o6c4e4', 'o6e8f+8g8b8a8g8f+8e8', 'o6e8d8c8o5g8o6c4o5g4', 'o5a8o6c8e8a8g8e8c8e8', 'o5d+8f+8b8o6d+8f+4d+4', 'o6e4.f+8g4b4', 'o6a4g4f+4d+4',
       'o6g4.f+8e4c4', 'o6f+4.e8d4o5a4', 'o5b8o6d8f+8b8a8f+8d8o5b8', 'o6e2.r4', 'o6c8e8a8o7c8o6b8a8e8c8', 'o6c+8e8f+8a+8o7c+4o6a+4', 'o6b4a4g4f+4', 'o6d+2f+4b4'] },
   ending: { kind: 'song', id: 'ending', title: '夜明けの帰路（エンディング）', tempo: 112, prog: 'F C Dm Bb F C Bb C Dm Am Bb F Gm C F F', bass: 'walk', stab: 'long', padP: P.WIND_CHOIR, padV: 11, arp: 'wave16', arpP: 3, arpV: 6, drum: 'soft', drumV: 8,

@@ -153,7 +153,7 @@
 - ui.js の zukan が、説明と「こつ」の間に app.drawZukanTell(ctx, x, y, w, h, z, s) を呼ぶ（2D の描画側が登録。図鑑は 2D だけ）。左に tell の状態で止めた敵、右に dodge の種類ごとの図（騎士は drawKnight、攻撃の線は赤の点線、逃げ道は水色の矢印）。
 
 ### ステージ曲の形と拍の環境音（2026-12-06、藤田さんの許可で聴く前に作った）
-- songs.js の form(def): chorus を持つ曲は A(8)-B(8)-A(8)-C(8) の 32 小節。A の繰り返しの 8 小節目は chorus.turn（サビへの駆け上がり）、C は chorus.prog / chorus.bars。対旋律を書いた曲は A の繰り返しで休み、サビは autoCounter。
+- songs.js の form(def): chorus を持つ曲（ステージ 6 曲・boss・lastboss）は A(8)-B(8)-A(8)-C(8) の 32 小節。A の繰り返しの 8 小節目は chorus.turn（サビへの駆け上がり）、C は chorus.prog / chorus.bars。対旋律を書いた曲は A の繰り返しで休み、サビは autoCounter。
 - synth.js の AMB_BEAT: テーマごとに [[何小節ごと, 何小節目], 拍, 音, 音程, 音量, 左右] を seqTick で PCM 2 番に鳴らす（ステージ曲だけ・効果音が PCM 2 を使っていない時だけ）。種類と音量は audio.js が {type:'amb'} で送る（環境音の音量・消音・ポーズに従う）。音は pcm.js の bell / drip / bubble。
 - 聴感は未確認。週末に聴いて音量・音色・サビを直す。
 - 2026-12-08 耳の代わりの測定 tools/mix.js（パートごとに鳴らし、250Hz 以下を弱めた RMS をループ 1 周で平均）。和音・書いた対旋律が旋律より 22〜27dB 小さく埋もれていた 7 曲の音量を上げた。tests/support.test.js が「旋律が最大・ベースは旋律 −3dB 以下・和音と書いた対旋律は −16.5dB 以内・環境音の拍は −15〜−30dB」を見張るので、音色や音量を変えたら node tools/mix.js で確かめる。

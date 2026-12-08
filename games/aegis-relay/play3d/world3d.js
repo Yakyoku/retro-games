@@ -248,7 +248,9 @@ export function createWorld3D(renderer, app) {
       if (o.type === 'turret' || o.type === 'bunker') st.aim = angDamp(st.aim, Math.atan2(ppx - x, ppz - z), 6, k || 0);
       let lit = 0, hgt = 6;
       if (o.type === 'bunker') { const thr = 150 * fireMul; st.open = damp(st.open, o.fireT > thr - 50 || st.recoil > 0.3 ? 1 : 0, 7, k); hgt = 9; }
-      else if (o.type === 'dock') { st.open = damp(st.open, 0.12 + 0.88 * (1 - hpK) + 0.06 * Math.sin(T * 2 + st.phase * 6), 6, k); fx.fx.put(x, 6, z, 30, 1, 0.82, 0.4, 0.22 + 0.2 * st.open, 0, 0, 0, 1); }
+      else if (o.type === 'dock') { st.open = damp(st.open, 0.12 + 0.88 * (1 - hpK) + 0.06 * Math.sin(T * 2 + st.phase * 6), 6, k); fx.fx.put(x, 6, z, 30, 1, 0.82, 0.4, 0.22 + 0.2 * st.open, 0, 0, 0, 1);
+        /* 目じるし: ARC がまだ中にいる間、格納庫の上で金色の矢印がはねる（2D と同じ。97 回目） */
+        if (!g.partner && !(g.player && g.player.docked)) fx.fx.put(x, 30 + Math.abs(Math.sin(T * 4.2)) * 5, z, 19, 1, 0.85, 0.38, 0.8 + 0.2 * Math.sin(T * 8), 14, 0, 0, 0); }
       else if (o.type === 'panel') { const ch = g.chains[o.chainId]; lit = ch && ch.state === 'run' ? 1 + ch.count / 8 : 0; if (lit) fx.fx.put(x, 4, z, 15, 0.45, 0.95, 1, 0.3, 0, 0, 0, 1); }
       else if (o.type === 'core') {
         const t1 = hpK > 0.66 ? 1 : 0, t2 = hpK > 0.33 ? 1 : 0;  // 装甲が段階的に剥がれる（C26）

@@ -31,7 +31,7 @@ footer{margin-top:48px;color:var(--dim);font-size:14px;border-top:1px solid var(
 @media (max-width:760px){table,thead,tbody,tr,th,td{display:block}thead{display:none}tbody th{width:auto}td{border-top:none;padding-top:4px}tr{border-top:1px solid var(--line);padding:10px 0}}
 </style></head><body><main>
 <h1>月影の魔城 — 進捗と自己採点</h1>
-<p class="lead">観点ごとに 10 点満点で厳しめに採点し、点数・理由・10 点に上げる具体策を並べています。30 分ごとにいちばん低い観点を 1 つ直し、実際に操作して確かめ、採点し直します。最終更新 ${jst(d.updated)}</p>
+<p class="lead">観点ごとに 10 点満点で厳しめに採点し、点数・理由・10 点に上げる具体策を並べています。30 分ごとにいちばん低い観点を 1 つ直し、実際に操作して確かめ、採点し直します。最終更新 ${jst(d.updated)}</p>${d.schedule ? `<p class="lead">定期実行: ${esc(d.schedule)}</p>` : ''}
 <div class="sum"><div>合計 <b>${total}</b> / ${max}</div><div>最低点 <b>${low}</b></div><div>観点 <b>${d.criteria.length}</b></div><div>Netlify 公開 <b style="font-size:18px">1 日 1 回 17 時台</b><br><small>最終公開 ${esc(st.lastNetlifyDeployJst)}</small></div></div>
 <h2>観点別の採点</h2>
 <table><thead><tr><th>観点</th><th>点数</th><th>理由（実際に操作・撮影して確かめた内容）</th><th>10 点に上げる具体策</th></tr></thead><tbody>

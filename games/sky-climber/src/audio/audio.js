@@ -15,6 +15,7 @@ const PRIORITY = { fall: 9, hit: 9, grace: 8, windowWarn: 7, buzz: 7, dropFall: 
 const RETRO_SONG_GAIN = 1.7, RETRO_CUE_GAIN = { windowWarn: 1.7, dropFall: 1.7, birdCall: 1.6, grab: 1.25, reach: 1.25, combo: 1.25, uiOk: 1.4, uiMove: 2.6 };   /* レトロ音源の実測にもとづく補正（曲 +4.6dB、予告音 +4〜4.6dB、メニューの移動音 +8dB） */
 const SONG_TRIM_DB = { practice: 1.6, climb1: 3.5, climb2: -1.4, climb3: -2.9, climb4: -1.1 };   /* 実測（リミッター後の平均の大きさ）をそろえるための補正 */
 const NO_DETUNE = /^(combo|ui|floor|respawn|grace|heart|loop_)/;
+const RETRO_VARY = /^(reach|grab|flap|dropBreak|windowClose|windowOpen|hit)$/;
 // ステムごとの残響の量（実行時に 1 つのリバーブへ送る）。シンセウェーブはスネアと旋律を深く
 const STEM_SEND = { drums: 0.07, perc: 0.1, bass: 0, chords: 0.28, lead: 0.34, tension: 0.2 };
 const smooth = (x, a, b) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -150,7 +151,8 @@ export class AudioEngine {
       if (list && list.length) { const i = (this.rr[n] = ((this.rr[n] ?? -1) + 1) % list.length); if (!NO_DETUNE.test(n)) rate *= 1 + (Math.random() - 0.5) * 0.06; return { key: n, buf: list[i], rate, modern: true }; }
     }
     if (/^grab_/.test(n)) n = 'grab'; else if (/^break_/.test(n)) n = 'dropBreak'; else if (n === 'combo') n = opt.n >= 6 ? 'combo3' : opt.n >= 4 ? 'combo2' : 'combo1';
-    return { key: n, buf: this.buf['sfx:' + n], rate: 1 };
+    /* レトロ音源は 1 つの音しかないので、つかむ・伸ばすのように 1 分に 100 回以上鳴る音が毎回まったく同じだと耳が疲れる。体の動きの音だけ音程を ±2% ゆらす */
+    return { key: n, buf: this.buf['sfx:' + n], rate: RETRO_VARY.test(n) ? 1 + (Math.random() - 0.5) * 0.04 : 1 };
   }
   // 効果音・掛け声。opt.pos = {x,y,z}（空間に置く）、opt.warn = 予告音（距離で消えないよう直接音も足す）、opt.material / opt.item / opt.n
   play(name, opt = {}) {

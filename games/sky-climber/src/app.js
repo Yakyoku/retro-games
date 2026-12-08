@@ -479,16 +479,19 @@ class App {
   handleEvents(evs) {
     const g = this.game, A = this.audio, b = g.b;
     const wpos = (i) => { const w = b.windows[i]; return { x: w.x, y: w.y + WIN.y0 + 0.7, z: 0 }; };
+    /* 窓の音は、手や体に近い窓だけ大きく鳴らす。上下 9m 以内の窓はすべて開け閉めするので、全部を予告音で鳴らすと 1 分に 40〜80 回になり、
+       そのたびに曲も下がって、肝心の近い窓の予告が埋もれていた（計測: 予告の約 7 割は 5m 以上離れた、手の届かない窓） */
+    const wnear = (i) => { const p = wpos(i), c = g.climber; return Math.min(Math.hypot(p.x - c.body.x, p.y - c.body.y), Math.hypot(p.x - c.hands.L.x, p.y - c.hands.L.y), Math.hypot(p.x - c.hands.R.x, p.y - c.hands.R.y)); };
     for (const e of evs) {
       this.coachEvent(e);
       switch (e.type) {
         case 'reach': this.world.climber?.impulse('reach', e.side); A.play('reach', { pos: handPos(g, e.side), gain: 0.7 }); break;
         case 'noreach': this.noReachFx(g, e); break;
-        case 'grab': this.grabFx(g, e); this.world.climber?.impulse('grab', e.side); A.play('grab', { pos: handPos(g, e.side), kind: g.b.holds[e.hold]?.kind }); this.haptic(e.side, 0.35, 30); if (Math.random() < 0.12 && g.climber.hands[e.side].y > 3) A.play('yoisho', { minGap: 3 }); break;
+        case 'grab': this.grabFx(g, e); this.world.climber?.impulse('grab', e.side); A.play('grab', { pos: handPos(g, e.side), kind: g.b.holds[e.hold]?.kind }); this.haptic(e.side, 0.35, 30); if (Math.random() < 0.12 && g.climber.hands[e.side].y > 3) A.play('yoisho', { minGap: 10 });   /* 掛け声は 10 秒に 1 回まで（3 秒に 1 回だと 1 分に約 20 回で、耳につく） */ break;
         case 'release': if (e.reason === 'window') { A.play('itte'); this.haptic(e.side, 0.8, 80); } break;
-        case 'windowWarn': A.play('windowWarn', { pos: wpos(e.win), warn: true, minGap: 0.2 }); break;
-        case 'windowClose': A.play('windowClose', { pos: wpos(e.win), gain: 0.9 }); break;
-        case 'windowOpen': A.play('windowOpen', { pos: wpos(e.win), gain: 0.5 }); break;
+        case 'windowWarn': { const d = wnear(e.win); if (d < 3) A.play('windowWarn', { pos: wpos(e.win), warn: true, minGap: 0.2 }); else if (d < 5.5) A.play('windowWarn', { pos: wpos(e.win), gain: 0.35, minGap: 0.4 }); break; }
+        case 'windowClose': { const d = wnear(e.win); if (d < 5.5) A.play('windowClose', { pos: wpos(e.win), gain: d < 3 ? 0.9 : 0.4 }); break; }
+        case 'windowOpen': if (wnear(e.win) < 4) A.play('windowOpen', { pos: wpos(e.win), gain: 0.5 }); break;
         case 'dropWarn': A.play('kora', { pos: { x: e.x, y: e.y, z: 0.1 }, warn: true, minGap: 0.5 }); break;
         case 'dropFall': A.play('hoi', { pos: { x: e.x, y: e.y, z: 0.1 } }); A.play('dropFall', { pos: { x: e.x, y: e.y, z: 0.3 }, warn: true }); break;
         case 'dropBreak': A.play('dropBreak', { pos: { x: e.x, y: e.y, z: 0.3 }, item: e.item }); this.world.burst(e.x, e.y, e.item); break;

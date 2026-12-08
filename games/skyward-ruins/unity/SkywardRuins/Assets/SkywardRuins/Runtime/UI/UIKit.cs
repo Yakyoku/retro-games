@@ -127,9 +127,11 @@ namespace SkywardRuins
     public class MenuView : MonoBehaviour
     {
         UIRoot root; RectTransform panel; Text title, header, footer;
+        /// <summary>メニューの枠（タイトルの紹介カードが重ならない位置を計算するのに使う）。</summary>
+        public RectTransform Panel => panel;
         class Row { public MenuItem item; public Button main, left, right; public Text label; public RectTransform rt; }
         readonly List<Row> rows = new List<Row>();
-        MenuPage page; int sel; int maxRows = int.MaxValue; float rowsTop; readonly Stack<(MenuPage, int)> history = new Stack<(MenuPage, int)>();
+        MenuPage page; int sel; int maxRows = int.MaxValue; float rowsTop; float topFrac = -1, bottomFrac; readonly Stack<(MenuPage, int)> history = new Stack<(MenuPage, int)>();
         public bool Visible => panel != null && panel.gameObject.activeSelf;
         public MenuPage Page => page;
         const float RowH = 56, Width = 660;
@@ -169,7 +171,10 @@ namespace SkywardRuins
             // 画面に入りきらない項目数なら、入る行数だけ表示して選択に合わせて送る（設定は最大 17 行で、どの画面にも入りきらなかった）
             var parentRect = panel.parent as RectTransform;
             float ph = parentRect != null && parentRect.rect.height > 1 ? parentRect.rect.height : 600f, pw = parentRect != null && parentRect.rect.width > 1 ? parentRect.rect.width : 600f;
-            maxRows = Mathf.Max(3, Mathf.FloorToInt((ph - 24 - headH - headerH - footH) / (RowH + 8)));
+            float availH = topFrac >= 0 ? ph * (topFrac - bottomFrac) : ph;   // 上吊りのときは、上端と下限のあいだに収める
+            maxRows = Mathf.Max(3, Mathf.FloorToInt((availH - 24 - headH - headerH - footH) / (RowH + 8)));
+            // 見出しのないページ（タイトル）でも行を送るときは、▲▼ を出す見出しの高さを確保する（行と重ならないように）
+            if (headH < 60 && visible.Count > maxRows) { headH = 60; maxRows = Mathf.Max(3, Mathf.FloorToInt((availH - 24 - headH - headerH - footH) / (RowH + 8))); }
             int shown = Mathf.Min(visible.Count, maxRows);
             float h = headH + headerH + shown * (RowH + 8) + footH;
             // 縦持ちなど幅が足りない画面では、文字は縮めずにメニューの幅だけ画面に合わせる（行は左右いっぱいに伸びる作り）
@@ -209,7 +214,7 @@ namespace SkywardRuins
             if (page.header != null) header.text = page.header();
             if (page.footer != null) footer.text = page.footer();
             int first = rows.Count > maxRows ? Mathf.Clamp(sel - maxRows / 2, 0, rows.Count - maxRows) : 0;
-            if (rows.Count > maxRows) { string t = (page.title ?? "") + (first > 0 ? "  ▲" : "") + (first + maxRows < rows.Count ? "  ▼" : ""); if (title.text != t) title.text = t; }
+            if (rows.Count > maxRows) { string t = ((page.title ?? "") + (first > 0 ? "  ▲" : "") + (first + maxRows < rows.Count ? "  ▼" : "")).Trim(); if (title.text != t) title.text = t; }
             for (int i = 0; i < rows.Count; i++)
             {
                 bool on = i >= first && i < first + maxRows;
@@ -260,6 +265,9 @@ namespace SkywardRuins
         public void Hover(Button b) { for (int i = 0; i < rows.Count; i++) if (rows[i].main == b || rows[i].left == b || rows[i].right == b) { if (sel != i) { sel = i; Move(); } } }
 
         /// <summary>メニューを画面のどこに置くか（タイトルでは下寄せ）。</summary>
-        public void SetAnchorY(float y) { panel.anchorMin = panel.anchorMax = new Vector2(0.5f, y); panel.pivot = new Vector2(0.5f, y); }
+        public void SetAnchorY(float y) { topFrac = -1; panel.anchorMin = panel.anchorMax = new Vector2(0.5f, y); panel.pivot = new Vector2(0.5f, y); }
+        /// <summary>メニューの上端を画面の高さ top（0〜1）に吊るし、下端が bottom より下に出ないよう行数を絞る（入らない行は ▲▼ で送る）。
+        /// タイトルでは作品名と制作注記の下に置き、それらを隠さないために使う。</summary>
+        public void SetTopAnchor(float top, float bottom) { topFrac = top; bottomFrac = bottom; panel.anchorMin = panel.anchorMax = new Vector2(0.5f, top); panel.pivot = new Vector2(0.5f, 1f); if (page != null) Build(); }
     }
 }

@@ -124,11 +124,37 @@ namespace SkywardRuins
             }
             else
             {
-                // 斜め上からの立体見下ろし：縦長画面では視野を広げ、戦場の横幅が必ず収まるようにする
-                float fov = aspect < 0.8f ? 62f : 42f;
-                Vector3 eye = board.TransformPoint(new Vector3(0, 205, -78)), look = board.TransformPoint(new Vector3(0, 0, 150));
-                svc.PlaceCamera(eye, Quaternion.LookRotation(look - eye, Vector3.up), fov);
+                // 斜め上からの立体見下ろし：視野角は 50° に固定し（広角のゆがみを避ける）、画面の縦横比に合わせてカメラを同じ向きのまま下げ、
+                // 戦場（幅 224・奥行き 288・空中の高さまで）が必ず収まるようにする（tools/cam3d-fit.mjs と同じ計算）。
+                // 以前の固定位置（視野 42°／縦長 62°）では、16:9 でも手前の端（自機のいる所）が画面の外に出ていた。
+                float dist = FitDistance(aspect, t.fieldW, t.fieldH);
+                Vector3 lookL = new Vector3(0, 0, 130), eyeL = lookL + CamDir * dist;
+                Vector3 eye = board.TransformPoint(eyeL), look = board.TransformPoint(lookL);
+                svc.PlaceCamera(eye, Quaternion.LookRotation(look - eye, Vector3.up), CamFov);
             }
+        }
+
+        const float CamFov = 50f;
+        static readonly Vector3 CamDir = new Vector3(0, 205, -228).normalized;   // 見下ろしの向き（注視点からカメラへ）
+        float fitAspect = -1, fitDist;
+        /// <summary>縦視野 CamFov で、戦場の 8 隅（地上と空中の高さ）が画面の ±0.96 に収まる最小の距離。縦横比が変わったときだけ計算し直す。</summary>
+        float FitDistance(float aspect, float w, float h)
+        {
+            if (Mathf.Abs(aspect - fitAspect) < 0.001f) return fitDist;
+            Vector3 look = new Vector3(0, 0, 130), f = -CamDir, r = Vector3.Cross(Vector3.up, f).normalized, u = Vector3.Cross(f, r);
+            float ty = Mathf.Tan(CamFov * 0.5f * Mathf.Deg2Rad), tx = ty * aspect, d = 150f;
+            for (; d < 1200f; d += 2f)
+            {
+                Vector3 eye = look + CamDir * d; bool ok = true;
+                for (int i = 0; i < 8 && ok; i++)
+                {
+                    var p = new Vector3((i & 1) == 0 ? -w / 2 : w / 2, (i & 4) == 0 ? 0 : AirH, (i & 2) == 0 ? 0 : h) - eye;
+                    float z = Vector3.Dot(p, f), sx = Vector3.Dot(p, r) / z / tx, sy = Vector3.Dot(p, u) / z / ty;
+                    ok = Mathf.Abs(sx) <= 0.96f && Mathf.Abs(sy) <= 0.96f;
+                }
+                if (ok) break;
+            }
+            fitAspect = aspect; fitDist = d; return d;
         }
 
         Vector3 L(float x, float y, float h) => new Vector3(x - db.tuning.fieldW / 2, h, y);

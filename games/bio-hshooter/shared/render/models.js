@@ -653,7 +653,7 @@ B.ossuary = (e) => {
   const tailG = geo('os-tail', () => blob(0.55, 2, 0.15, 6.6));
   const tail = e.tail.map((p) => { const m = mesh(tailG, M.bone); m.scale.setScalar(p.r / 0.55); g.add(m); return m; });
   const eyes = [];
-  for (let k = 0; k < 6; k++) { const m = mesh(geo('os-eye', () => new THREE.SphereGeometry(0.16, 12, 8)), M.gEye); m.position.set(1.3 + (k % 3) * 0.7, (k < 3 ? 1 : -1) * (1.6 + (k % 3) * 0.2), 1.6); m.userData.bx = m.position.x; m.userData.by = m.position.y; g.add(m); eyes.push(m); }
+  for (let k = 0; k < 6; k++) { const m = mesh(geo('os-eye', () => new THREE.SphereGeometry(0.16, 12, 8)), M.gEye); m.position.set(1.3 + (k % 3) * 0.7, (k < 3 ? 1 : -1) * (1.6 + (k % 3) * 0.2), 1.85); /* 自走 116: z 1.6 では左上の目が花弁の裏に隠れていた */ m.userData.bx = m.position.x; m.userData.by = m.position.y; g.add(m); eyes.push(m); }
   const flash = flashShell(1.1); g.add(flash);
   let glow = 0.9, flinch = 0; const plag = e.petals.map(() => ({ x: 0, v: 0 })); const blinks = eyes.map((m, k) => makeBlink(k * 3.7 + 1));
   return {

@@ -57,6 +57,8 @@ export class Render2D {
     this.app.root.style.setProperty('--ph', ch + 'px');
     this.app.root.style.setProperty('--px', (w - cw) / 2 + 'px');
     this.app.root.style.setProperty('--py', (h - ch) / 2 + 'px');
+    // 縦長の画面（iPad 縦持ちなど）: 上下の余白が十分あれば、HUD と案内を盤面の外の余白に大きく出す（盤面の中の文字は小さすぎるため）
+    this.app.root.classList.toggle('tall', (h - ch) / 2 >= Math.max(90, cw * 0.1));
     this.S = bw / VIEW_W;
     this.stageCache = null;
   }

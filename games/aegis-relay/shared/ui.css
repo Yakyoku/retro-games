@@ -130,7 +130,12 @@ canvas#view { position: absolute; inset: 0; width: 100%; height: 100%; display: 
 /* HUD: つぎの目標（ARC の顔つき） */
 .hud .goal .goalrow { display: flex; align-items: center; gap: calc(8px * var(--hu)); margin-top: calc(4px * var(--hu)); }
 .hud .goal canvas, .hud .goal img { width: calc(46px * var(--hu)); height: calc(46px * var(--hu)); flex: none; border-radius: calc(10px * var(--hu)); background: radial-gradient(circle at 50% 40%, #1b2a55, #070b1a 75%); border: 1px solid var(--line); transition: opacity .3s, filter .3s; }
-.hud .goal canvas.off, .hud .goal img.off { opacity: .4; filter: grayscale(1); }
+.hud .goal canvas.off, .hud .goal img.off { opacity: .78; filter: saturate(.5) brightness(.92); }
+.hud .goal .arcbox { display: flex; flex-direction: column; align-items: center; flex: none; gap: calc(2px * var(--hu)); }
+.hud .goal .arcname { font-size: max(11px, calc(11px * var(--hu))); font-weight: 800; letter-spacing: .12em; color: #7fe6ff; line-height: 1; }
+.hud .goal canvas.talk, .hud .goal img.talk { animation: arcTalk .7s ease-out; }
+@keyframes arcTalk { 0% { transform: translateY(0) scale(1); box-shadow: 0 0 0 rgba(127,230,255,0); } 25% { transform: translateY(-4px) scale(1.08); box-shadow: 0 0 14px rgba(127,230,255,.75); } 55% { transform: translateY(1px) scale(.98); } 100% { transform: none; box-shadow: 0 0 0 rgba(127,230,255,0); } }
+@media (prefers-reduced-motion: reduce) { .hud .goal canvas.talk, .hud .goal img.talk { animation: none; } }
 .hud .goal .bonus { font-size: calc(13.5px * var(--hu)); line-height: 1.45; font-weight: 800; word-break: keep-all; overflow-wrap: anywhere; }
 
 /* ARC のせりふ（ふきだし） */

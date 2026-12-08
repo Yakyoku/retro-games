@@ -164,7 +164,7 @@ function props(c, game, f, L, th, r, dyn) {
     const lx = game.byFloor[f].lights.map((l) => l.x);
     for (let px = 2.0; px < W - 2.2; px += 0.25) {
       if (busy.some(([a, b]) => px - 0.1 < b && px + 1.85 > a) || lx.some((q) => q > px - 0.7 && q < px + 2.45)) continue;
-      areaPlate(c, area, BAND_RANGE[bandOf(f)], px, L + 2.2, s); break;
+      areaPlate(c, area, BAND_RANGE[bandOf(f)], px, L + 2.02, s); break;
     }
   }
 }

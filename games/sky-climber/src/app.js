@@ -282,7 +282,9 @@ class App {
   pause(msg) {
     if (this.screen !== 'play' || this.paused) return;
     if (['clear', 'over'].includes(this.game?.state)) return;
-    this.paused = true; $('#pause-msg').textContent = msg || '';
+    this.paused = true;
+    /* 今どこまで来ているかを一時停止の板に出す（やり直すか続けるかを決めやすく）。理由の文があれば先に出す */
+    { const g = this.game, st = g ? `${g.def.ja}・${Math.max(0, Math.floor(g.climber.body.y - 1.45))}m / ${Math.round(g.top)}m・得点 ${g.run.score.toLocaleString()}${this.practice ? '' : '・残機 ' + g.run.lives}` : ''; $('#pause-msg').textContent = [msg, st].filter(Boolean).join('　'); }
     this.openOverlay('pause'); this.audio.play('uiBack');
     this.audio.setPaused(true);
   }

@@ -13,6 +13,7 @@ static class Program
 
     static int Main(string[] args)
     {
+        if (args.Length > 0 && args[0] == "curve") { Curve(); return 0; }
         if (args.Length > 0 && args[0] == "preview") { Preview.BotProxy = Bot; Preview.Run(args.Length > 1 ? args[1] : "preview"); return 0; }
         Run("stage data", TestStage);
         Run("movement", TestMovement);
@@ -484,6 +485,31 @@ static class Program
         Check(maxBul <= 160, $"soak bullets bounded ({maxBul})");
         Check(maxShot <= 32 && maxBomb <= 8, $"soak shots/bombs bounded ({maxShot}/{maxBomb})");
         Check(p99 < 1.0, $"soak step p99 under 1ms ({p99:F3})");
+    }
+
+    // 難しさの曲線: 各エリアの最初から標準難易度でボットに遊ばせ、エリアを抜けるまでの被弾数・敵弾の数・撃破数を数える（6 種の乱数で平均）
+    static void Curve()
+    {
+        Console.WriteLine("area\thits\tclear%\tbullets/s\tkills/s\tsecs");
+        for (int area = 0; area < Areas.Count; area++)
+        {
+            double hits = 0, clears = 0, bul = 0, kills = 0, secs = 0; int n = 0;
+            foreach (uint seed in new uint[] { 3, 17, 99, 512, 4097, 65000 })
+            {
+                var s = new Sim(T, Areas, Difficulty.Standard, new AssistSettings(), area, seed); var r = new Rng(seed * 7 + 1);
+                int f = 0, h = 0, k = 0; long bsum = 0; bool cleared = false;
+                for (; f < 60 * 240 && s.State != SimState.GameOver; f++)
+                {
+                    // ボットの動きに乱数のゆらぎ（反応の遅れ・ぶれ）を入れ、毎回同じ失敗をくり返さないようにする
+                    var inp = Bot(s, r); if ((f / 12) % 3 == 0) { inp.mx = Geo.Clamp(inp.mx + r.Range(-0.6f, 0.6f), -1, 1); inp.my = Geo.Clamp(inp.my + r.Range(-0.4f, 0.4f), -1, 1); }
+                    s.Step(inp); bsum += s.Bullets.Count;
+                    foreach (var e in s.Events) { if (e.type == EvType.PlayerHit) { h++; if (Environment.GetEnvironmentVariable("CURVE_DETAIL") == "1") { var L = s.LastHit; Console.WriteLine($"  hit area {area + 1} scroll {L.scroll:F0}/{T.areaLength:F0} bullet {L.byBullet} age {L.bulletAge:F2} dist {L.spawnDist:F0} body {(L.byBullet ? "-" : L.bodyKind.ToString())} forts {s.Forts.Count}"); } } if (e.type == EvType.AirKill || e.type == EvType.GroundKill) k++; }
+                    if (s.AreaIndex != area) { cleared = true; break; }
+                }
+                hits += h; clears += cleared ? 1 : 0; bul += bsum / (double)Math.Max(1, f); kills += k / (f / 60.0); secs += f / 60.0; n++;
+            }
+            Console.WriteLine($"{area + 1}\t{hits / n:F2}\t{clears / n * 100:F0}\t{bul / n:F2}\t{kills / n:F2}\t{secs / n:F0}");
+        }
     }
 
     static InputFrame NaiveBot(Sim s, Rng r)

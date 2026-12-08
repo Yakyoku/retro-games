@@ -56,6 +56,9 @@ export class Renderer2D {
   }
   onEvents(game, events) {
     for (const ev of events) {
+      // 操作の吹き出しは、その操作を 3 回したら出さない（覚えた後は画面を散らかさない。訓練棟では常に出す）
+      const used = { doorEnter: 'door', escStart: 'esc', call: 'call' }[ev.type] || (ev.type === 'carStart' && game.player.ctx && game.player.ctx.kind === 'car' ? 'car' : null);
+      if (used && !this.noPrompts) { this.promptUses = this.promptUses || {}; this.promptUses[used] = (this.promptUses[used] || 0) + 1; }
       switch (ev.type) {
         case 'shot':
           this.fx.push({ kind: 'flash', x: ev.x + ev.dir * 0.66, y: ev.y, t: 0, life: 0.07, dir: ev.dir });
@@ -1015,7 +1018,8 @@ export class Renderer2D {
     const p = game.player;
     if (p.ctx && p.state === 'play' && !this.noPrompts) {
       const label = { door: '↑ 書類を回収', escDown: '↓ エスカレーターで下へ', escUp: '↑ エスカレーターで上へ', call: '↑ かごを呼ぶ', car: '↑↓ かごを動かす' }[p.ctx.kind];
-      if (label) {
+      const learned = game.stage.id !== 'tutorial' && ((this.promptUses || {})[p.ctx.kind.startsWith('esc') ? 'esc' : p.ctx.kind] || 0) >= 3;
+      if (label && !learned) {
         const x = this.wx(p.x), y = this.wy(p.y + 2.35);
         c.font = `700 ${Math.round(s * 0.24)}px "Noto Sans JP",system-ui,sans-serif`;
         const w = c.measureText(label).width + s * 0.3;

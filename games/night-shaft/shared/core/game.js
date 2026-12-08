@@ -137,7 +137,7 @@ export class Game {
     if (this.stage.zones && this.stage.zones.length && this.player.grounded && this.time > 4.5) { // 開始直後は任務の表示を優先
       const pf = floorOf(this.player.y);
       const z = this.stage.zones.find((q) => pf >= q.lo && pf <= q.hi);
-      if (z && z !== this.zoneNow) { this.zoneNow = z; if (!this.zonesSeen.has(z.lo)) { this.zonesSeen.add(z.lo); if (z.kind !== 'plain') this.emit('zone', { name: z.name, hint: z.hint, kind: z.kind, lo: z.lo, hi: z.hi }); } }
+      if (z && z !== this.zoneNow) { this.zoneNow = z; if (!this.zonesSeen.has(z.lo)) { this.zonesSeen.add(z.lo); this.emit('zone', { name: z.name, hint: z.hint, kind: z.kind, lo: z.lo, hi: z.hi }); } }
     }
     const p = this.player;
     if (this.phase === 'clear' || this.phase === 'gameover') { this.phaseT += dt; this.updateEnemiesIdle(dt); return; }

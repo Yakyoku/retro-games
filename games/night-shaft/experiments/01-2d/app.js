@@ -479,7 +479,8 @@ function frame(now) {
       for (const ev of evs) {
         if (ev.type === 'kill' && (ev.how === 'light' || ev.how === 'car')) slowMo = Math.max(slowMo, 0.55);
         if (ev.type === 'kill') hitStop = Math.max(hitStop, 0.05 + Math.min(0.05, ((ev.combo || 1) - 1) * 0.015));
-        if (ev.type === 'zone') { const ar = areaOf(game.stage.theme, ev.lo); toast(`${ev.lo}〜${ev.hi}F ${ar ? ar.name + '／' : ''}${ev.name}：${ev.hint}`, 'info', 4); }
+        if (ev.type === 'zone' && ev.kind === 'plain') { const ar = areaOf(game.stage.theme, ev.lo); if (ar) toast(`${ev.lo}〜${ev.hi}F ${ar.name}`, 'info', 3); }
+        else if (ev.type === 'zone') { const ar = areaOf(game.stage.theme, ev.lo); toast(`${ev.lo}〜${ev.hi}F ${ar ? ar.name + '／' : ''}${ev.name}：${ev.hint}`, 'info', 4); }
         if (ev.type === 'needDocs') toast(`書類があと ${ev.left} 件：${ev.floors.map((f) => f + 'F').join('・')}`, '', 2.6);
         if (ev.type === 'doc' && ev.got === ev.total) toast('書類をすべて回収！ 1 階の出口へ', 'info', 3);
         if (ev.type === 'boss') toast(`警報！ 警備隊長が出口に。弾 ${ev.hp} 発か照明・キックで倒せ（高い弾と低い弾を交互に撃つ）。出口の階の周りは増援が早い`, 'info', 5);

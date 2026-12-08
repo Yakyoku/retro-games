@@ -14,6 +14,7 @@ const fireOK = (s, e) => !e.quiet && s.player.alive && s.mode === 'play' && e.x 
 // 自走 99: スティルターも使う（自機の真下〜後ろで跳んで上へ扇を撃ち、第 4 面 scroll 110 台のミスの山になっていた）
 const turretOK = (s, e) => fireOK(s, e) && e.x > s.player.x + 1;
 
+export const DRIFT_WIND = 16;
 export const ENEMY = {
   // ドリフトリング: 群れで波打って飛ぶ小さな胞子殻
   drifter: {
@@ -22,7 +23,9 @@ export const ENEMY = {
     update(e, s) {
       e.x += e.vx * DT;
       e.y = e.baseY + e.amp * Math.sin(e.t * e.freq + e.ph);
-      if (fireOK(s, e) && rand(s) < 0.0025 * s.rank) aim(s, e, 7.5);
+      // 自走 112: 撃つ前に 16 tick の予告（目がふくらむ）。以前は予告なしの不意打ちだった
+      if (e.wind > 0) { if (--e.wind === 0 && fireOK(s, e)) aim(s, e, 7.5); }
+      else if (fireOK(s, e) && rand(s) < 0.0025 * s.rank) e.wind = DRIFT_WIND;
     },
   },
   // フックジョー: 背後から現れ、追い越してから向きを変えて噛みつきに来る

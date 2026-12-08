@@ -395,13 +395,13 @@ const B = {};
 B.drifter = () => {
   const M = materials(), g = new THREE.Group();
   const b = mesh(geo('dr-b2', () => { const x = latheX(spline2([[-0.52, 0], [-0.44, 0.2], [-0.15, 0.33], [0.25, 0.24], [0.6, 0.07], [0.78, 0]], 36), 24); x.scale(1, 0.85, 0.85); return x; }), M.chitinTeal); g.add(b);
-  b.add(glowLine(new THREE.CatmullRomCurve3([V3(-0.44, 0.175), V3(-0.15, 0.285), V3(0.25, 0.21), V3(0.6, 0.065), V3(0.76, 0.01)]), 0.014, glowMat(0x7dffb0, 1.5), 32));
+  const line = glowLine(new THREE.CatmullRomCurve3([V3(-0.44, 0.175), V3(-0.15, 0.285), V3(0.25, 0.21), V3(0.6, 0.065), V3(0.76, 0.01)]), 0.014, glowMat(0x7dffb0, 1.5), 32); b.add(line); line.material = line.material.clone(); const lineC = line.material.color.clone();
   const collar = mesh(geo('dr-c', () => new THREE.TorusGeometry(0.33, 0.045, 6, 20)), M.bone); collar.rotation.y = Math.PI / 2; collar.position.x = 0.12; g.add(collar);
   const sp = spikeRing(5, 0.3, 0.42, 0.06, M.bone, 'x'); sp.position.x = 0.38; sp.rotation.z = -Math.PI / 2; g.add(sp);
   const eye = mesh(geo('dr-e', () => new THREE.SphereGeometry(0.12, 12, 8)), M.gEye); eye.position.x = -0.42; g.add(eye);
   const blink = makeBlink(Math.random() * 9);
   return { face: true, organic: true, chains: [{ ax: 0.42, ay: 0.12, n: 5, seg: 0.2, r: 0.05, mat: 'teal' }, { ax: 0.42, ay: -0.12, n: 5, seg: 0.2, r: 0.05, mat: 'teal' }],
-    obj: g, anim(e, t, a = 1, dt = 1 / 60, ctx = {}) { const v = Math.hypot(ctx.vx || 0, ctx.vy || 0); blinkEye(eye, blink(dt, ctx.recoil || 0)); const br = 1 + breath(t, e.id) * 0.04; b.scale.set(br, 2 - br, br); b.rotation.x = t * 3 + e.i; collar.rotation.x = t * 3 + e.i; sp.rotation.x = Math.sin(t * (5 + v * 0.8) + e.i) * (0.2 + v * 0.03); sp.scale.setScalar(1 - Math.min(0.25, v * 0.02)); } };
+    obj: g, anim(e, t, a = 1, dt = 1 / 60, ctx = {}) { const v = Math.hypot(ctx.vx || 0, ctx.vy || 0); const tell = e.wind > 0 ? 1 - e.wind / 16 : 0; /* 自走 112: 撃つ前の予告。目がふくらんで震え、体の光の線が明るむ */ blinkEye(eye, blink(dt, Math.max(ctx.recoil || 0, tell)), 1 + tell * 0.7 + Math.sin(t * 45) * 0.1 * tell); line.material.color.copy(lineC).multiplyScalar(1 + tell * 1.6); const br = 1 + breath(t, e.id) * 0.04; b.scale.set(br, 2 - br, br); b.rotation.x = t * 3 + e.i; collar.rotation.x = t * 3 + e.i; sp.rotation.x = Math.sin(t * (5 + v * 0.8) + e.i) * (0.2 + v * 0.03); sp.scale.setScalar(1 - Math.min(0.25, v * 0.02)); } };
 };
 B.hookjaw = () => {
   const M = materials(), g = new THREE.Group();

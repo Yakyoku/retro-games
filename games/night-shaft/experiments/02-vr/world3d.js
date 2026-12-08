@@ -564,8 +564,15 @@ export class World3D {
       const leaf = this.box(0.05, 2.5, d / 2, null, metal); leaf.userData = { side, zs };
       grp.add(leaf); doors.push(leaf);
     }
+    // 扉の上の階の表示（中から見て両側。正面を向くと、いまの階と動く向きが見える）と、扉の「◀ 操作盤」の案内
+    const ind = [];
+    for (const side of [-1, 1]) {
+      const p = this.textPlane('--', 0.5, 0.2, { bg: '#0a0c10', fg: '#7fffb0', size: 200 }); p.position.set(side * (w / 2 - 0.04), 2.38, 0); p.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2; grp.add(p); ind.push(p);
+      const tip = this.textPlane(side > 0 ? '◀ 操作盤は左の壁' : '操作盤は右の壁 ▶', 0.62, 0.11, { bg: '#2a2f38', fg: '#ffd36b', size: 64, font: '700' }); tip.position.set(side * (w / 2 - 0.07), 1.62, 0); tip.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2; grp.add(tip);
+      tip.userData.side = side; ind.push(tip);
+    }
     const autoLamp = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.06), new THREE.MeshBasicMaterial({ color: 0x46c8e0 })); autoLamp.position.set(0, FLOOR_H + 0.02, 0); autoLamp.visible = !!c.auto; grp.add(autoLamp);
-    this.cars.push({ c, grp, doors, disp, autoLamp, lastFloor: null, d });
+    this.cars.push({ c, grp, doors, disp, ind: ind.filter((m) => m.userData.side == null), tips: ind.filter((m) => m.userData.side != null), autoLamp, lastFloor: null, lastDir: 0, d });
   }
 
   buildRoof() {
@@ -634,7 +641,9 @@ export class World3D {
         leaf.scale.z = 1 - open * 0.85;
       }
       const fl = Math.round(c.y / FLOOR_H) + 1;
-      if (fl !== o.lastFloor) { o.lastFloor = fl; this.setText(o.disp, String(fl)); }
+      const dir = Math.abs(c.y - c.target) > 1e-3 ? Math.sign(c.target - c.y) : 0;
+      if (fl !== o.lastFloor || dir !== o.lastDir) { o.lastFloor = fl; o.lastDir = dir; this.setText(o.disp, String(fl)); for (const m of o.ind) this.setText(m, `${fl}F ${dir > 0 ? '▲' : dir < 0 ? '▼' : ''}`.trim()); }
+      for (const m of o.tips) m.visible = c.doors < 0.3; // 扉が開いている間は扉ごと引き込まれるので隠す
     }
   }
   setText(mesh, text) {

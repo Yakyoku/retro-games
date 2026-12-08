@@ -78,11 +78,11 @@ export const SFX = {
   cueDive: fm(6, [[0, 'on', 62, P.SFX_THROW, 0.6, 36], [28, 'off']], 36), // 上昇する風切り（急降下）
   cueFlap: pcm(6, [[0, 'pcm', 'noise', -6, 0.7], [9, 'pcm', 'noise', -4, 0.7], [18, 'pcm', 'noise', -2, 0.8]], 34), // 3 度の羽ばたき（羽根を撒く）
   cueRipple: pcm(6, [[0, 'pcm', 'swell', -7, 1.0], [5, 'pcm', 'drip', -5, 0.9], [11, 'pcm', 'drip', 0, 0.85], [14, 'pcm', 'swell', -2, 0.8], [19, 'pcm', 'drip', 4, 0.8]], 40), // 泡立つ水（水柱）。曲の金物（2.8〜5.6kHz）に埋もれないよう、低めのうねりと水滴（0.9〜2.2kHz）で作る
-  cueBlade: fm(6, [[0, 'on', 76, P.SFX_CLANG, 0.9, 30], [4, 'on', 83, P.SFX_CLANG, 0.8, 40], [14, 'off']], 24), // 刃を返す金属音（斬撃）
+  cueBlade: fm(6, [[0, 'on', 76, P.SFX_CLANG, 0.8, 30], [4, 'on', 83, P.SFX_CLANG, 0.7, 40], [14, 'off']], 24), // 刃を返す金属音（斬撃）
   cueSweep: fm(6, [[0, 'on', 45, P.SFX_ZAP, 1.0, -6], [40, 'off']], 50), // 低いうなり（薙ぎ払い）
   cueSummon: fm(6, [[0, 'on', 50, P.SFX_ROAR, 0.45, 0], [12, 'on', 49, P.SFX_ROAR, 0.45, 0], [24, 'on', 48, P.SFX_ROAR, 0.5, 0], [44, 'off']], 56), // 下がっていく低い呪文（召喚）
   cueWarp: fm(6, [[0, 'on', 84, P.SFX_ZAP, 0.6, -80], [18, 'off']], 26), // 消える音（瞬間移動）
-  roar: fm(7, [[0, 'on', 36, P.SFX_ROAR, 0.75, -3], [12, 'on', 31, P.SFX_ROAR, 0.7, -2], [80, 'off']], 100),
+  roar: fm(7, [[0, 'on', 36, P.SFX_ROAR, 0.6, -3], [12, 'on', 31, P.SFX_ROAR, 0.56, -2], [80, 'off']], 100),
   slash: fm(5, [[0, 'on', 60, P.SFX_THROW, 0.55, -60], [10, 'off']], 16),
   zapBig: fm(6, [[0, 'on', 55, P.SFX_ZAP, 0.5, 30], [30, 'off']], 40),
   gate: pcm(7, [[0, 'pcm', 'rumble', 0, 0.85]], 120),

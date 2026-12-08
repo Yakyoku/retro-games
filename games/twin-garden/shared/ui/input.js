@@ -25,6 +25,14 @@ export function deadzone(x, y, d = DEAD) {
   return { x: x * k, y: y * k };
 }
 
+/** 反対向きのキー（左右・上下）を同時に押したときは、あとから押したほうへ進む（打ち消して止まらない）。
+ *  down は押した順に並ぶ Set（押しっぱなしのキーの繰り返しでは順番は変わらない） */
+export function keyAxis(down, neg, pos) {
+  const n = down.has(neg), p = down.has(pos);
+  if (n && p) { let last = 0; for (const c of down) { if (c === neg) last = -1; else if (c === pos) last = 1; } return last; }
+  return (p ? 1 : 0) - (n ? 1 : 0);
+}
+
 export class Input {
   constructor(keys) {
     this.keys = { ...DEFAULT_KEYS, ...(keys || {}) };
@@ -108,7 +116,7 @@ export class Input {
 
   dir() {
     const k = this.keys, d = this.down;
-    const v = (u, dn, lf, rt) => ({ x: (d.has(rt) ? 1 : 0) - (d.has(lf) ? 1 : 0), y: (d.has(dn) ? 1 : 0) - (d.has(u) ? 1 : 0) });
+    const v = (u, dn, lf, rt) => ({ x: keyAxis(d, lf, rt), y: keyAxis(d, u, dn) });
     const out = { r: v(k.rUp, k.rDown, k.rLeft, k.rRight), b: v(k.bUp, k.bDown, k.bLeft, k.bRight) };
     if (this.pad) { out.r.x += this.pad.r.x; out.r.y += this.pad.r.y; out.b.x += this.pad.b.x; out.b.y += this.pad.b.y; }
     for (const f of this.extra) {

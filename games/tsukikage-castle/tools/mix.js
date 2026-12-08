@@ -73,3 +73,13 @@ export function masking(song, id, duck = 1) {
   for (let k = 0; k < 12; k++) { const o = SR * 8 + k * SR * 2.5, mb = bands(m.slice(o, o + len)); worst = Math.min(worst, Math.max(...eb.map((v, j) => v - mb[j]))); }
   return worst;
 }
+
+// 耳に刺さる帯域（4〜12kHz）の強さ: 32kHz で鳴らし、窓ごとの最大を dB で返す。効果音は塔の曲（stage4）の最大と比べ、+6dB 以内をテストが見張る
+const HSR = 32000;
+const renderH = (fn, sec) => { const sy = new FMSynth(HSR); sy.setPatches(PATCHES); sy.setSamples(makeSamples()); sy.musicVol = 0.75; sy.sfxVol = 0.85; fn(sy); const n = Math.floor(HSR * sec), L = new Float32Array(n), R = new Float32Array(n); sy.render(L, R, n); return L.map((v, i) => (v + R[i]) / 2); };
+const harshOf = (x) => { let worst = -200; for (let o = 0; o + N <= x.length; o += N / 2) { const re = new Float64Array(N); for (let i = 0; i < N; i++) re[i] = x[o + i] * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / N)); const [r, im] = fft(re); let e = 0; for (let k = 1; k < N / 2; k++) { const f = k * HSR / N; if (f >= 4000 && f < 12000) e += r[k] ** 2 + im[k] ** 2; } worst = Math.max(worst, 10 * Math.log10(e / (N * N / 8) + 1e-12)); } return worst; };
+let harshRef = null;
+export function harshness(id) {
+  if (harshRef == null) harshRef = harshOf(renderH((sy) => sy.playSong(getSongs().stage4), 20).slice(HSR * 4));
+  return harshOf(renderH((sy) => sy.playSfx(SFX[id]), 0.8)) - harshRef;
+}

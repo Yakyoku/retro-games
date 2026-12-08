@@ -10,6 +10,13 @@ import { PANEL_TRACE } from './sprites/ground.js';
 const W = FIELD.W, H = FIELD.H;
 const angDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; else if (d < -Math.PI) d += TAU; return d; };
 const CHAIN_COL = ['cyan', 'cyan', 'green', 'green', 'yellow', 'orange', 'pink', 'white', 'white'];
+/* 格納庫の目じるし（下向きの金色の矢印。暗いふちどりつき） */
+function dockMark(c, x, y, t) {
+  c.save(); c.translate(x, y); c.scale(1.35, 1.35); c.globalAlpha = 0.75 + 0.25 * Math.sin(t * 8);
+  c.beginPath(); c.moveTo(-5.5, -4); c.lineTo(0, 2.6); c.lineTo(5.5, -4); c.lineTo(3, -4); c.lineTo(0, -0.6); c.lineTo(-3, -4); c.closePath();
+  c.lineJoin = 'round'; c.lineWidth = 1.6; c.strokeStyle = 'rgba(20,10,0,.85)'; c.stroke(); c.fillStyle = '#ffd860'; c.fill();
+  c.restore();
+}
 /* 地上の砲台・トーチカを岩の上で見分けやすくする: 暗いふち（地面から浮かせる）＋ 細い橙の輪（弱ったら赤）がゆっくり脈打つ */
 function groundRim(c, x, y, r, hurt, t) {
   const pulse = 0.55 + 0.25 * Math.sin(t * 5);
@@ -156,7 +163,10 @@ export function createActors(R, A, fx, terrain) {
         case 'dock': {
           const run = Math.floor(time * 9) % 6;
           for (let k = 0; k < 6; k++) { const lx = x - 7.5 + k * 3, on = k === run || k === (run + 3) % 6 ? 1 : 0.16; A.glow(c, 'gold', lx, y - 8.3, 1.9, on); A.glow(c, 'gold', x + 7.5 - k * 3, y + 8.3, 1.9, on); }
-          A.glow(c, 'gold', x, y, 15 + 3 * Math.sin(time * 4), 0.3 + s.open * 0.5); break;
+          A.glow(c, 'gold', x, y, 15 + 3 * Math.sin(time * 4), 0.3 + s.open * 0.5);
+          /* 目じるし: ARC がまだ中にいる間、格納庫の上で金色の矢印がはねて「ここを撃つ」と教える（はじめて見た子にも目標がわかるように） */
+          if (!g.partner && !(g.player && g.player.docked) && y > 14 && y < H - 10) { c.globalCompositeOperation = 'source-over'; dockMark(c, x, y - 21 - Math.abs(Math.sin(time * 4.2)) * 4, time); c.globalCompositeOperation = 'lighter'; }
+          break;
         }
         case 'panel': {
           const ch = g.chains[o.chainId], cnt = ch ? ch.count : 0, col = CHAIN_COL[Math.min(8, cnt)], run = ch && ch.state === 'run';

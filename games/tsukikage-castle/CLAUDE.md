@@ -153,10 +153,11 @@
 - ui.js の zukan が、説明と「こつ」の間に app.drawZukanTell(ctx, x, y, w, h, z, s) を呼ぶ（2D の描画側が登録。図鑑は 2D だけ）。左に tell の状態で止めた敵、右に dodge の種類ごとの図（騎士は drawKnight、攻撃の線は赤の点線、逃げ道は水色の矢印）。
 
 ### ステージ曲の形と拍の環境音（2026-12-06、藤田さんの許可で聴く前に作った）
-- songs.js の form(def): chorus を持つ曲は A(8)-B(8)-A(8)-C(8) の 32 小節。A の繰り返しの 8 小節目は chorus.turn（サビへの駆け上がり）、C は chorus.prog / chorus.bars。対旋律を書いた曲は A の繰り返しで休み、サビは autoCounter。
+- songs.js の form(def): chorus を持つ曲（ステージ 6 曲・boss・lastboss）は A(8)-B(8)-A(8)-C(8) の 32 小節。A の繰り返しの 8 小節目は chorus.turn（サビへの駆け上がり）、C は chorus.prog / chorus.bars。対旋律を書いた曲は A の繰り返しで休み、サビは autoCounter。
 - synth.js の AMB_BEAT: テーマごとに [[何小節ごと, 何小節目], 拍, 音, 音程, 音量, 左右] を seqTick で PCM 2 番に鳴らす（ステージ曲だけ・効果音が PCM 2 を使っていない時だけ）。種類と音量は audio.js が {type:'amb'} で送る（環境音の音量・消音・ポーズに従う）。音は pcm.js の bell / drip / bubble。
 - 聴感は未確認。週末に聴いて音量・音色・サビを直す。
 - 2026-12-08 耳の代わりの測定 tools/mix.js（パートごとに鳴らし、250Hz 以下を弱めた RMS をループ 1 周で平均）。和音・書いた対旋律が旋律より 22〜27dB 小さく埋もれていた 7 曲の音量を上げた。tests/support.test.js が「旋律が最大・ベースは旋律 −3dB 以下・和音と書いた対旋律は −16.5dB 以内・環境音の拍は −15〜−30dB」を見張るので、音色や音量を変えたら node tools/mix.js で確かめる。
 - 2026-12-08 伴奏の置き場所: songs.js の leadLow（小節ごとの旋律の最低音）と voiceUnder で、自動の分散和音（ARP の第 2 引数 o）と自動の対旋律を旋律の下に収まるオクターブ（12 か 0）に置く。tools/mix.js の overlap が重なりを測り、テストが「上に出る 2% 以下・2 半音以内 5% 以下」を見張る（書いた対旋律は対象外）。
 - 2026-12-08 合図の音の埋もれ: tools/mix.js の masking(曲, 効果音, 曲の下げ幅) が帯域 7 つで効果音と曲（12 箇所の窓の最悪）を比べる。audio.js は bossWarn のとき曲を 0.5 秒 6dB 下げる（もっと深く下げている最中は上書きしない）。テストが全合図 +3dB 以上を見張るので、合図の音や曲の金物を変えたら確かめる。
 - 2026-12-08 ステージの効果音の埋もれ: masking は効果音の鳴っている長さ（頂点 −30dB まで）だけで比べ、帯域のエネルギーは窓の数で割る。audio.js の DANGER（eShot・ghoulEmerge・impDive・casterAppear・ambushSpawn）で曲を 0.3 秒 3dB 下げる。亡者の出現は emerge＋emergeSq（中音域の層）。テストは 6 曲 × 20 種で 1 分半ほどかかる。
+- 2026-12-08 耳に刺さる帯域: tools/mix.js の harshness(効果音) が 4〜12kHz の強さを塔の曲の最大と比べる（32kHz で鳴らす）。テストは +6dB 以内。合図の音を大きくするときは masking と harshness の両方を確かめる。

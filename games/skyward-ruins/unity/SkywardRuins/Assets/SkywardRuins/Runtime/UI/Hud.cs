@@ -78,12 +78,22 @@ namespace SkywardRuins
             var cr = ((RectTransform)canvas.transform).rect; var safe = Screen.safeArea; float sx = cr.width / Mathf.Max(1, Screen.width), sy = cr.height / Mathf.Max(1, Screen.height);
             float x0 = safe.xMin * sx, y0 = safe.yMin * sy, w = safe.width * sx, h = safe.height * sy;
             bool touch = InputRouter.Instance != null && InputRouter.Instance.TouchActive;
-            float reserve = touch && w < h ? h * 0.22f : 0f;   // 縦持ちのタッチでは下にボタン用の帯を空ける
+            // 縦持ちのタッチでは下にボタン用の帯を空ける。帯は対空ボタンの上端より上まで取り、指で自機を隠さない（tools/touch-layout.mjs で確認）
+            float btnTop = (TouchLayout.AirButton.y + TouchLayout.ButtonRadius + 8f - safe.yMin) * sy;
+            float reserve = touch && w < h ? Mathf.Max(h * 0.22f, btnTop) : 0f;
             float gh = h - reserve, gw = gh * aspect;
             if (gw > w) { gw = w; gh = gw / aspect; }
+            float cx = x0 + w / 2;
+            if (touch && w >= h)
+            {
+                // 横持ちのタッチでは、ゲーム画面の右端が爆弾ボタンにかかるなら左へ寄せ、それでもかかるなら縮める
+                float right = (TouchLayout.GroundButton.x - TouchLayout.ButtonRadius - 8f) * sx;
+                float left = cx - gw / 2;
+                if (left + gw > right) { left = Mathf.Max(x0, right - gw); if (left + gw > right) { gw = Mathf.Max(1f, right - left); gh = gw / aspect; } cx = left + gw / 2; }
+            }
             gameRect.anchorMin = gameRect.anchorMax = new Vector2(0, 0); gameRect.pivot = new Vector2(0.5f, 0.5f);
             gameRect.sizeDelta = new Vector2(gw, gh);
-            gameRect.anchoredPosition = new Vector2(x0 + w / 2, y0 + reserve + (h - reserve) / 2);
+            gameRect.anchoredPosition = new Vector2(cx, y0 + reserve + (h - reserve) / 2);
         }
         /// <summary>3D / VR では HUD を全面に。</summary>
         public void LayoutFull() { gameRect.anchorMin = Vector2.zero; gameRect.anchorMax = Vector2.one; gameRect.offsetMin = gameRect.offsetMax = Vector2.zero; gameRect.sizeDelta = Vector2.zero; gameRect.anchoredPosition = Vector2.zero; }

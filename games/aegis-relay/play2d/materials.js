@@ -65,10 +65,11 @@ export function makeMaterial(theme, th, seed) {
     }
     case 'obsid': { // 黒曜の砦: 段になったガラス質の岩と、紫に光る脈
       const vein = (x, y) => Math.abs(n(x, y, 3, sd + 500) - 0.5);
-      return { em: [176, 110, 255], emA: 0.8, grain: 0.3,
+      /* 脈は敵弾（桃色）と見分けやすいよう、明るさとにじみを控えめにする（94 回目で 0.8 → 0.42） */
+      return { em: [150, 96, 235], emA: 0.42, grain: 0.3,
         h(x, y) { const b = n(x, y, 2.2, sd) * 4.2, q = Math.floor(b * 1.6) / 1.6; return q + (b - q) * 0.25 + n(x, y, 9, 4) * 0.2; },
         col(x, y, h, o) { const v = vein(x, y), ve = 1 - smooth(0.006, 0.024, v), t = n(x, y, 6, 9) * 0.5 + clamp(h / 4) * 0.5, c = mix3([20, 16, 30], mix3(land, hi, 0.45), t * 0.8);
-          o.r = c[0] + 150 * ve; o.g = c[1] + 80 * ve; o.b = c[2] + 215 * ve; o.ks = 0.95; o.kp = 46; o.e = 1 - smooth(0, 0.06, v); o.flat = ve * 0.7; },
+          o.r = c[0] + 92 * ve; o.g = c[1] + 48 * ve; o.b = c[2] + 150 * ve; o.ks = 0.95; o.kp = 46; o.e = 1 - smooth(0, 0.032, v); o.flat = ve * 0.7; },
       };
     }
     default: { // 天頂の玉座: 白い大理石の大きな板と、ゆるい石目

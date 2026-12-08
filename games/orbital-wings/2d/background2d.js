@@ -104,6 +104,9 @@ function buildStrip(B, L) {
     c.setTransform(w / L.P, 0, 0, -h / hgt, 0, h + L.y0 * h / hgt);
     c.lineJoin = 'round'; c.lineCap = 'round';
     paint(c, B, L);
+    // 透明でない所だけを区画にまとめる。塗る面積が 8 割を切るときだけ使う（区画が多いと描く回数が増えるだけになる）
+    const sp = raySpans(c, w, h, 32, 6, 2); let a = 0; for (const [x0, x1, y0, y1] of sp) a += (x1 - x0) * (y1 - y0);
+    if (a < w * h * 0.8) cv.spans = sp;
     return cv;
   };
   L.cv = mk(L.paint);
@@ -144,17 +147,18 @@ function buildRays(B, L) {
   c.fillStyle = g; c.fillRect(0, 0, w, h);
   L.cv = cv; L.spans = raySpans(c, w, h);
 }
-// 光の筋の絵で「ほぼ透明でない」所だけを縦長の区画にまとめる（描くときに空の所を塗らないため）
-function raySpans(c, w, h) {
-  const T = 16, d = c.getImageData(0, 0, w, h).data, cols = [];
+// 光の筋・遠景の帯の絵で「ほぼ透明でない」所だけを縦長の区画（T 画素幅）にまとめる（描くときに空の所を塗らないため）
+// pad: 区画の上下に足す余白（拡大縮小の補間で縁がにじむ分）
+function raySpans(c, w, h, T = 16, tol = 24, pad = 0) {
+  const d = c.getImageData(0, 0, w, h).data, cols = [];
   for (let x0 = 0; x0 < w; x0 += T) {
     let y0 = h, y1 = -1;
     for (let y = 0; y < h; y++) for (let x = x0; x < Math.min(w, x0 + T); x++) if (d[(y * w + x) * 4 + 3] > 3) { if (y < y0) y0 = y; y1 = y; break; }
-    cols.push(y1 < 0 ? null : [x0, Math.min(w, x0 + T), y0, y1 + 1]);
+    cols.push(y1 < 0 ? null : [x0, Math.min(w, x0 + T), Math.max(0, y0 - pad), Math.min(h, y1 + 1 + pad)]);
   }
   const out = [];   // 隣どうしで縦の範囲が近い区画はつなげる（描く回数を減らす）
   for (const k of cols) { if (!k) continue; const p = out[out.length - 1];
-    if (p && p[1] === k[0] && Math.abs(p[3] - k[3]) < 24 && Math.abs(p[2] - k[2]) < 24) { p[1] = k[1]; p[2] = Math.min(p[2], k[2]); p[3] = Math.max(p[3], k[3]); } else out.push(k.slice()); }
+    if (p && p[1] === k[0] && Math.abs(p[3] - k[3]) < tol && Math.abs(p[2] - k[2]) < tol) { p[1] = k[1]; p[2] = Math.min(p[2], k[2]); p[3] = Math.max(p[3], k[3]); } else out.push(k.slice()); }
   return out;
 }
 function buildParts(B, L) {
@@ -406,8 +410,12 @@ export class Bg2D {
       if (px > this.bw || px + pw < 0) continue;
       // 1 枚おきに左右反転して並べる（つなぎ目は反転しても合う）。同じ絵の繰り返しの周期が 2 倍になり、見覚えが出にくい。
       // 層の座標で仕掛けを重ねる層（post）は位置がずれるので反転しない
-      if ((i & 1) && !L.post && !L.noMirror) { ctx.setTransform(-1, 0, 0, 1, px * 2 + pw + 1, 0); ctx.drawImage(cv, px, py, pw + 1, ph); ctx.setTransform(1, 0, 0, 1, 0, 0); }
+      const mir = (i & 1) && !L.post && !L.noMirror;
+      if (mir) ctx.setTransform(-1, 0, 0, 1, px * 2 + pw + 1, 0);
+      // 透明でない区画だけを描く（帯の絵の 4〜6 割が空。window.__owStripSpans=false で 1 枚描き＝比較用）
+      if (cv.spans && window.__owStripSpans !== false) { const sx = (pw + 1) / cv.width, sy = ph / cv.height; for (const [x0, x1, y0, y1] of cv.spans) ctx.drawImage(cv, x0, y0, x1 - x0, y1 - y0, px + x0 * sx, py + y0 * sy, (x1 - x0) * sx, (y1 - y0) * sy); }
       else ctx.drawImage(cv, px, py, pw + 1, ph);
+      if (mir) ctx.setTransform(1, 0, 0, 1, 0, 0);
     }
   }
   // 面の後半ほど空と遠景の色味を少しずつ変える（時間が経って夕暮れ・夜へ向かう）。前半と後半で同じ眺めに見えないように

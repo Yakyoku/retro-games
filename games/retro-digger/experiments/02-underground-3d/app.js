@@ -199,8 +199,9 @@ function settingsScreen(back) {
       { label: '向きを変える角度', kind: 'choice', get: () => S.snapTurn, set: (v) => save.setSetting('snapTurn', v), options: [{ value: 30, label: '30°' }, { value: 45, label: '45°' }] },
       { label: '左利き', kind: 'toggle', get: () => S.leftHanded, set: (v) => { save.setSetting('leftHanded', v); layoutHands(); } },
       vol('master', '全体の音量'), vol('bgm', '音楽'), vol('sfx', '効果音'), vol('amb', '環境音'),
+      ...(inXR() ? [] : [ // VR では使わない項目は出さない
       { label: '視野角（通常 3D）', kind: 'choice', get: () => S.fov, set: (v) => { save.setSetting('fov', v); applyFov(); }, options: [{ value: 60, label: '狭い 60°' }, { value: 72, label: 'ふつう 72°' }, { value: 85, label: '広い 85°' }] },
-      { label: 'マウス感度', kind: 'choice', get: () => S.mouseSens, set: (v) => save.setSetting('mouseSens', v), options: [{ value: 0.6, label: '低' }, { value: 1.0, label: '中' }, { value: 1.5, label: '高' }] },
+      { label: 'マウス感度', kind: 'choice', get: () => S.mouseSens, set: (v) => save.setSetting('mouseSens', v), options: [{ value: 0.6, label: '低' }, { value: 1.0, label: '中' }, { value: 1.5, label: '高' }] }]),
       { label: '画質（次に開いたとき）', kind: 'choice', get: () => S.quality, set: (v) => save.setSetting('quality', v), options: [{ value: 'auto', label: '自動' }, { value: 'high', label: '高画質' }, { value: 'standard', label: '標準' }] },
       { label: 'FPS を表示', kind: 'toggle', get: () => S.showFps, set: (v) => save.setSetting('showFps', v) },
       { label: '戻る', back: true, action: back }],
@@ -751,9 +752,9 @@ function vrMenuInput(dt) {
     const o = new THREE.Vector3(), q = new THREE.Quaternion(); h.ctrl.getWorldPosition(o); h.ctrl.getWorldQuaternion(q);
     const d = new THREE.Vector3(0, 0, -1).applyQuaternion(q);
     const hit = vrMenu.pick(o, d);
-    h.laser.visible = true; h.laser.scale.z = hit ? o.distanceTo(hit.point) : 1.5; h.laser.material.color.set(hit && hit.idx >= 0 ? 0xffc93c : 0xffffff);
-    if (hit && hit.idx >= 0) hovered = hit.idx;
-    if (edge(h, 'trig', btn(h, 0)) && hit && hit.idx >= 0) vrMenu.activate(hit.idx, hit.side);
+    h.laser.visible = true; h.laser.scale.z = hit ? o.distanceTo(hit.point) : 1.5; h.laser.material.color.set(hit && hit.idx !== -1 ? 0xffc93c : 0xffffff);
+    if (hit && hit.idx !== -1) hovered = hit.idx;
+    if (edge(h, 'trig', btn(h, 0)) && hit && hit.idx !== -1) vrMenu.activate(hit.idx, hit.side);
   }
   vrMenu.setHover(hovered);
   // スティック上下で選び、A（どちらの手でも）で決定

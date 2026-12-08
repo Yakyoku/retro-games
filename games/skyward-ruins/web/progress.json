@@ -669,6 +669,21 @@
         "stability": 4,
         "release": 2
       }
+    },
+    {
+      "at": "2026-12-08T23:50:00Z",
+      "what": "安定性（4 のまま）：得点表示（撃破のたびに出る数字）が毎回 GameObject を作って 0.9 秒後に壊していたため、WebGL で GC とキャンバスの作り直しが連打される作りだった → 表示部品を使い回す方式に変更（作るのは同時に出る最大数だけ）。compile-check 0 エラー、フォント・参照・Core 253 件・HUD 配置の確認すべて合格。実機での引っかかりの有無は Unity ビルド後に確認",
+      "scores": {
+        "character": 9,
+        "mechanics": 9,
+        "stages": 9,
+        "play2d": 4,
+        "play3d": 4,
+        "sound": 8,
+        "ui": 5,
+        "stability": 4,
+        "release": 2
+      }
     }
   ],
   "lastDeployJST": "",

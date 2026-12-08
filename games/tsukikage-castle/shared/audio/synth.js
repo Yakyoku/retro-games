@@ -273,7 +273,7 @@ export class FMSynth {
       }
       this.lfoPhase += this.lfoRate; if (this.lfoPhase >= 1) this.lfoPhase -= 1;
       const lfo = SINE[(this.lfoPhase * SINE_N) & SINE_MASK];
-      const mfade = (q ? q.fade : this.idleFade) * this.musicVol;
+      const mfade = (q ? q.fade * (q.song.gain || 1) : this.idleFade) * this.musicVol; // song.gain: 曲ごとの大きさの揃え（tools/loudness.js）
       let sl = 0, sr2 = 0, el = 0, er = 0;
       for (let ci = 0; ci < FM_CH; ci++) {
         const c = fmc[ci];

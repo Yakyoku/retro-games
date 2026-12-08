@@ -1,0 +1,436 @@
+{
+ "note": "効果音の音の高さと曲の旋律・伴奏の重なり（±1 半音を鳴らしている時間の割合。0 は重ならない）。耳での評価ではない",
+ "songRange": {
+  "meadow": [
+   60,
+   86
+  ],
+  "dusk": [
+   60,
+   86
+  ],
+  "moon": [
+   71,
+   93
+  ],
+  "bonus": [
+   72,
+   89
+  ],
+  "power": [
+   84,
+   98
+  ]
+ },
+ "sfx": {
+  "wrap": {
+   "songs": [
+    "meadow",
+    "dusk",
+    "moon",
+    "power"
+   ],
+   "range": [
+    91,
+    91
+   ],
+   "max": 0.109,
+   "mean": 0.035,
+   "per": {
+    "meadow": 0,
+    "dusk": 0,
+    "moon": 0.029,
+    "power": 0.109
+   }
+  },
+  "unwrap": {
+   "songs": [
+    "meadow",
+    "dusk",
+    "moon",
+    "power"
+   ],
+   "range": [
+    86,
+    86
+   ],
+   "max": 0.031,
+   "mean": 0.023,
+   "per": {
+    "meadow": 0.01,
+    "dusk": 0.021,
+    "moon": 0.029,
+    "power": 0.031
+   }
+  },
+  "capture": {
+   "songs": [
+    "meadow",
+    "dusk",
+    "moon",
+    "power"
+   ],
+   "range": [
+    57,
+    86
+   ],
+   "max": 0.06,
+   "mean": 0.04,
+   "per": {
+    "meadow": 0.048,
+    "dusk": 0.037,
+    "moon": 0.06,
+    "power": 0.014
+   }
+  },
+  "empty": {
+   "songs": [
+    "meadow",
+    "dusk",
+    "moon",
+    "power"
+   ],
+   "range": [
+    64,
+    64
+   ],
+   "max": 0.066,
+   "mean": 0.026,
+   "per": {
+    "meadow": 0.066,
+    "dusk": 0.039,
+    "moon": 0,
+    "power": 0
+   }
+  },
+  "plant": {
+   "songs": [
+    "meadow",
+    "dusk",
+    "moon",
+    "power"
+   ],
+   "range": [
+    84,
+    96
+   ],
+   "max": 0.086,
+   "mean": 0.047,
+   "per": {
+    "meadow": 0.02,
+    "dusk": 0.021,
+    "moon": 0.062,
+    "power": 0.086
+   }
+  },
+  "grow": {
+   "songs": [
+    "meadow",
+    "dusk",
+    "moon",
+    "power"
+   ],
+   "range": [
+    91,
+    91
+   ],
+   "max": 0.109,
+   "mean": 0.035,
+   "per": {
+    "meadow": 0,
+    "dusk": 0,
+    "moon": 0.029,
+    "power": 0.109
+   }
+  },
+  "power": {
+   "songs": [
+    "meadow",
+    "dusk",
+    "moon",
+    "power"
+   ],
+   "range": [
+    72,
+    91
+   ],
+   "max": 0.11,
+   "mean": 0.073,
+   "per": {
+    "meadow": 0.071,
+    "dusk": 0.059,
+    "moon": 0.11,
+    "power": 0.052
+   }
+  },
+  "powerEnd": {
+   "songs": [
+    "meadow",
+    "dusk",
+    "moon",
+    "power"
+   ],
+   "range": [
+    74,
+    84
+   ],
+   "max": 0.106,
+   "mean": 0.066,
+   "per": {
+    "meadow": 0.046,
+    "dusk": 0.1,
+    "moon": 0.106,
+    "power": 0.01
+   }
+  },
+  "hint": {
+   "songs": [
+    "meadow",
+    "dusk",
+    "moon",
+    "power"
+   ],
+   "range": [
+    79,
+    86
+   ],
+   "max": 0.046,
+   "mean": 0.035,
+   "per": {
+    "meadow": 0.033,
+    "dusk": 0.043,
+    "moon": 0.046,
+    "power": 0.019
+   }
+  },
+  "chest": {
+   "songs": [
+    "meadow",
+    "dusk",
+    "moon",
+    "power"
+   ],
+   "range": [
+    79,
+    96
+   ],
+   "max": 0.078,
+   "mean": 0.048,
+   "per": {
+    "meadow": 0.028,
+    "dusk": 0.028,
+    "moon": 0.058,
+    "power": 0.078
+   }
+  },
+  "gem": {
+   "songs": [
+    "bonus"
+   ],
+   "range": [
+    88,
+    100
+   ],
+   "max": 0.011,
+   "mean": 0.011,
+   "per": {
+    "bonus": 0.011
+   }
+  },
+  "hit": {
+   "songs": [
+    "meadow",
+    "dusk",
+    "moon",
+    "power"
+   ],
+   "range": [
+    74,
+    74
+   ],
+   "max": 0.161,
+   "mean": 0.062,
+   "per": {
+    "meadow": 0,
+    "dusk": 0.161,
+    "moon": 0.086,
+    "power": 0
+   }
+  },
+  "bonusHit": {
+   "songs": [
+    "bonus"
+   ],
+   "range": [
+    84,
+    103
+   ],
+   "max": 0.019,
+   "mean": 0.019,
+   "per": {
+    "bonus": 0.019
+   }
+  },
+  "bloom": {
+   "songs": [
+    "meadow",
+    "dusk",
+    "moon",
+    "power"
+   ],
+   "range": [
+    84,
+    96
+   ],
+   "max": 0.073,
+   "mean": 0.045,
+   "per": {
+    "meadow": 0.023,
+    "dusk": 0.021,
+    "moon": 0.063,
+    "power": 0.073
+   }
+  },
+  "unfreeze": {
+   "songs": [
+    "meadow",
+    "dusk",
+    "moon",
+    "power"
+   ],
+   "range": [
+    69,
+    79
+   ],
+   "max": 0.092,
+   "mean": 0.048,
+   "per": {
+    "meadow": 0.047,
+    "dusk": 0.092,
+    "moon": 0.052,
+    "power": 0
+   }
+  },
+  "chain": {
+   "songs": [
+    "meadow",
+    "dusk",
+    "moon",
+    "power"
+   ],
+   "range": [
+    79,
+    86
+   ],
+   "max": 0.087,
+   "mean": 0.058,
+   "per": {
+    "meadow": 0.069,
+    "dusk": 0.054,
+    "moon": 0.087,
+    "power": 0.021
+   }
+  },
+  "spring": {
+   "songs": [
+    "meadow",
+    "dusk",
+    "moon",
+    "power"
+   ],
+   "range": [
+    67,
+    91
+   ],
+   "max": 0.054,
+   "mean": 0.037,
+   "per": {
+    "meadow": 0.047,
+    "dusk": 0.033,
+    "moon": 0.054,
+    "power": 0.012
+   }
+  },
+  "freeze": {
+   "songs": [
+    "meadow",
+    "dusk",
+    "moon",
+    "power"
+   ],
+   "range": [
+    81,
+    96
+   ],
+   "max": 0.095,
+   "mean": 0.062,
+   "per": {
+    "meadow": 0.041,
+    "dusk": 0.032,
+    "moon": 0.095,
+    "power": 0.081
+   }
+  },
+  "warn": {
+   "songs": [
+    "bonus"
+   ],
+   "range": [
+    81,
+    81
+   ],
+   "max": 0.056,
+   "mean": 0.056,
+   "per": {
+    "bonus": 0.056
+   }
+  },
+  "corner": {
+   "songs": [
+    "meadow",
+    "dusk",
+    "moon",
+    "power"
+   ],
+   "range": [
+    79,
+    91
+   ],
+   "max": 0.073,
+   "mean": 0.052,
+   "per": {
+    "meadow": 0.052,
+    "dusk": 0.04,
+    "moon": 0.073,
+    "power": 0.043
+   }
+  },
+  "danger": {
+   "songs": [
+    "meadow",
+    "dusk",
+    "moon",
+    "power"
+   ],
+   "range": [
+    86,
+    86
+   ],
+   "max": 0.031,
+   "mean": 0.023,
+   "per": {
+    "meadow": 0.01,
+    "dusk": 0.021,
+    "moon": 0.029,
+    "power": 0.031
+   }
+  }
+ },
+ "comboClashes": 0,
+ "comboWorst": {
+  "n": 1,
+  "chain": 0,
+  "corner": false,
+  "clashes": 0
+ }
+}

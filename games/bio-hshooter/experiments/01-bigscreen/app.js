@@ -2,6 +2,8 @@
 // ・描画は盤面 16:9 をネイティブ解像度で（devicePixelRatio をそのまま。重いときだけ自動で下げる）
 // ・ロジックは 60Hz 固定、描画は表示の更新間隔（120Hz なども）で補間
 import * as THREE from 'three';
+import { TapLatch } from '../../shared/tap-latch.js';
+const tapLatch = new TapLatch();
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -306,7 +308,7 @@ function frame(now) {
     else {
       if (stopT > 0) stopT -= dt; else acc += dt * (game.mode === 'bossdown' && game.timer < 50 ? 0.3 : 1); // ボス撃破の瞬間は 0.3 倍速（ゲームの中身は同じ、見せ方だけ）
       let n = 0;
-      while (acc >= DT && n++ < 8) { step(game, inp); acc -= DT; onEvents(game); }
+      tapLatch.feed(inp); while (acc >= DT && n++ < 8) { step(game, tapLatch.forStep(inp)); acc -= DT; onEvents(game); } // 手触り（自走 124）: tick の進まないフレームの間の短い押下も撃つ
       if (acc > DT * 8) acc = 0;
     }
   } else if (screen === 'pause') {

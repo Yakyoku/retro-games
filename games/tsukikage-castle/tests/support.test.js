@@ -364,3 +364,20 @@ test('出力の頭打ちはなめらかで段差がない', async () => {
   assert.ok(maxStep < 1.01e-4, `段差 ${maxStep}`);
   for (const x of [0.1, 0.3, 0.5, 0.6]) assert.ok(Math.abs(softclip(x) - (x - x ** 3 / 4.32 * 0.35)) < 1e-12, `小さい音は従来の式 ${x}`);
 });
+
+// 直流と左右: どの曲も直流が音量（RMS）の 1% 未満、左右の相関は 0.85〜0.995（真ん中に寄りつつ少し広がる。逆相で消えない）、左右の音量差 0.5dB 未満
+test('曲に直流がなく、左右に少し広がる', async () => {
+  const { FMSynth, TPQ } = await import('../shared/audio/synth.js');
+  const { PATCHES } = await import('../shared/audio/patches.js');
+  const { makeSamples } = await import('../shared/audio/pcm.js');
+  const { getSongs } = await import('../shared/audio/songs.js');
+  for (const id of ['title', 'stage1', 'stage3', 'stage5', 'boss', 'ending']) {
+    const s = getSongs()[id], SR = 12000, sy = new FMSynth(SR); sy.setPatches(PATCHES); sy.setSamples(makeSamples()); sy.musicVol = 0.75; sy.playSong(s);
+    const n = Math.floor(SR * Math.min(30, s.tracks[0].endTick * 60 / (s.tempo * TPQ))), L = new Float32Array(n), R = new Float32Array(n); sy.render(L, R, n);
+    let ml = 0, el = 0, er = 0, c = 0; for (let i = 0; i < n; i++) { ml += L[i]; el += L[i] ** 2; er += R[i] ** 2; c += L[i] * R[i]; }
+    const rms = Math.sqrt(el / n), corr = c / Math.sqrt(el * er);
+    assert.ok(Math.abs(ml / n) < rms * 0.01, `${id} 直流 ${(ml / n / rms * 100).toFixed(1)}%`);
+    assert.ok(corr > 0.85 && corr < 0.995, `${id} 左右の相関 ${corr.toFixed(3)}`);
+    assert.ok(Math.abs(10 * Math.log10(el / er)) < 0.5, `${id} 左右の音量差`);
+  }
+});

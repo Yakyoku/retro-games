@@ -225,7 +225,7 @@ export class Audio {
   }
 
   // ───────── 効果音（確定したゲームイベントから 1 回だけ呼ぶ） ─────────
-  sfx(name, arg = 0) {
+  sfx(name, arg = 0, delay = null) {
     if (!this.ctx || this.ctx.state !== 'running') return;
     const c = this.ctx, t = c.currentTime + 0.005, B = this.sfxBus;
     // 同じ効果音の連打は 40ms 以内なら 1 回に（同時発音の上限の代わり）
@@ -249,10 +249,10 @@ export class Audio {
         T('p50', 220, t, 0.06, 0.16, { slide: 3.5, gate: 1 });
         const n = Math.min(8, Math.max(1, arg));
         const sc = [0, 4, 7, 12, 16, 19, 24, 28];
-        for (let i = 0; i < n; i++) T('p25', midiHz(76 + sc[i]), t + 0.06 + i * 0.045, 0.06, 0.12);
+        for (let i = 0; i < n; i++) T('p25', midiHz(79 + sc[i]), t + 0.06 + i * 0.045, 0.06, 0.12); // 79 始まり: 76 だと月夜・草原の旋律と同じ高さに重なった（tools/pitch-overlap.mjs）
         // たくさん捕まえたときほど豪華に: 4 体以上で和音、8 体以上で高い音のきらめき
         const end = t + 0.06 + n * 0.045;
-        if (n >= 4) for (const m of [64, 68, 71]) T('tri', midiHz(m + 12), end, 0.32, 0.14, { s: 0.6, dcy: 0.15, r: 0.12 });
+        if (n >= 4) for (const m of [64, 68, 71]) T('tri', midiHz(m + 15), end, 0.32, 0.14, { s: 0.6, dcy: 0.15, r: 0.12 });
         if (n >= 8) for (let i = 0; i < 6; i++) T('p12', midiHz(96 + [0, 4, 7, 12, 7, 12][i]), end + 0.05 + i * 0.035, 0.05, 0.07);
         break;
       }
@@ -268,11 +268,12 @@ export class Audio {
       case 'bonusHit': for (let i = 0; i < 4; i++) T('p25', midiHz(84 + [0, 7, 12, 19][i]), t + i * 0.05, 0.08, 0.14); break;
       case 'bloom': for (let i = 0; i < 3; i++) T('tri', midiHz(84 + [0, 7, 12][i]), t + i * 0.07, 0.18, 0.1); break; // 月光花がまた咲いた（やわらかく上がる）
       case 'unfreeze': for (let i = 0; i < 3; i++) T('p25', midiHz(79 - i * 5), t + i * 0.04, 0.05, 0.09); break; // 敵が動き出す（短く下がる）
-      case 'chain': { const k = Math.min(5, arg || 2); for (let i = 0; i < k; i++) T('p25', midiHz(76 + [0, 4, 7, 12, 16][i]), t + 0.12 + i * 0.045, 0.07, 0.14); break; } // れんさ: 数だけ上がる短いアルペジオ（捕獲の音のあと）
+      case 'chain': { const k = Math.min(5, arg || 2), d = delay ?? 0.12; for (let i = 0; i < k; i++) T('p25', midiHz(79 + [0, 4, 7, 12, 16][i]), t + d + i * 0.045, 0.07, 0.14); break; } // れんさ: 数だけ上がる短いアルペジオ（捕獲の音のあと。delay は playEvents が捕獲の音階の終わりに合わせる）
       case 'spring': for (let i = 0; i < 3; i++) T('tri', midiHz(67 + [0, 5, 12][i]), t + i * 0.035, 0.06, 0.22); T('p25', midiHz(91), t + 0.1, 0.06, 0.08); break;
       case 'freeze': for (let i = 0; i < 6; i++) T('tri', midiHz(96 - i * 3), t + i * 0.05, 0.12, 0.16); NH(t, 0.4, 0.12, 'highpass', 8000); break;
       case 'tick': T('p50', 1760, t, 0.02, 0.06, { gate: 1 }); break;
       case 'warn': T('p25', 880, t, 0.08, 0.1); break;
+      case 'corner': { const d = delay ?? 0.12; for (let i = 0; i < 4; i++) T('p25', midiHz(79 + [0, 4, 7, 12][i]), t + d + i * 0.045, 0.07, 0.12); break; } // 角で閉じた: 捕獲（とれんさ）の音のあとに上がるきらめき
       case 'danger': T('p50', 1175, t, 0.05, 0.07); T('p50', 1175, t + 0.09, 0.05, 0.07); break; // あぶない: 短い 2 打（曲の旋律より高いレ）
       default: break;
     }
@@ -298,8 +299,23 @@ function pulseWave(c, duty) {
 /** 同じテーマ（4 面ずつ）の中で、後の面ほど曲を 3% ずつ速くする（1 面目 1.00 → 4 面目 1.09）。練習は 1 */
 export function stageTempo(game) { return game.def.lesson ? 1 : 1 + 0.03 * ((game.def.number - 1) % 4); }
 
+/** 同じ tick の捕獲・れんさ・かどの音を順番に並べる（同時に始めると同じ高さの音が 60ms ずれて重なり、にごった。tools/pitch-overlap.mjs で測る）。
+ * 捕獲の音階（0.06 秒から 0.045 秒刻み）の終わり → れんさ → かど の順に、それぞれの開始の遅れ（秒）を返す */
+export function sfxSequence(events) {
+  const cap = events.find((e) => e.type === 'capture' && e.items && e.items.length);
+  const ch = events.find((e) => e.type === 'chain');
+  const n = cap ? Math.min(8, Math.max(1, cap.n || cap.items.length)) : 0;
+  // 4 体以上は音階の終わりに同じ高さの和音（79・83・86）が鳴るので、続きの音は 0.08 秒あけて別の動きに聞こえるようにする
+  let at = cap ? 0.06 + n * 0.045 + (n >= 4 ? 0.08 : 0.02) : 0.12;
+  const out = {};
+  if (ch) { out.chain = at; at += Math.min(5, ch.n || 2) * 0.045 + 0.02; }
+  out.corner = at;
+  return out;
+}
+
 /** ゲームイベント → 効果音・曲（AUDIO_REFERENCE.md の対応表と同じ） */
 export function playEvents(audio, game, events) {
+  const seq = sfxSequence(events);
   for (const e of events) {
     switch (e.type) {
       case 'wrap': audio.sfx('wrap'); break;
@@ -320,7 +336,8 @@ export function playEvents(audio, game, events) {
       case 'freeze': audio.sfx('freeze'); break;
       case 'spring': audio.sfx('spring'); break;
       case 'danger': audio.sfx('danger'); break;
-      case 'chain': audio.sfx('chain', e.n); break;
+      case 'corner': audio.sfx('corner', 0, seq.corner); break;
+      case 'chain': audio.sfx('chain', e.n, seq.chain); break;
       case 'bloom': audio.sfx('bloom'); break;
       case 'unfreeze': audio.sfx('unfreeze'); break;
       case 'hurry': { const ps = audio.songPos(); if (ps && ps.name === 'bonus') audio.playSong('bonus', true, ps.beat * 1, 1.18); audio.sfx('warn'); break; } // ボーナス残り 5 秒: 同じ位置から速く

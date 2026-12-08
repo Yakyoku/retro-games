@@ -36,3 +36,21 @@ test('曲: 繰り返す曲は最後の拍にも音がある（つなぎ目で 0.
     assert.ok(sounding, `${name}: 最後の拍がすべて休み`);
   }
 });
+
+test('遊びの効果音の音の高さが曲の旋律・伴奏と重なりすぎない（±1 半音の重なり 0.17 以下）', async () => {
+  const m = await import('../tools/pitch-overlap.mjs');
+  const r = m.analyze();
+  for (const [k, v] of Object.entries(r.sfx)) assert.ok(v.max <= 0.17, `${k} の重なり ${v.max}`);
+  // 捕まえた数・れんさの数が変わっても重なりは小さいまま
+  const sh = Object.fromEntries(['meadow', 'dusk', 'moon', 'power'].map((s) => [s, m.songPitchShare(s)]));
+  for (const [nm, args] of [['capture', [1, 2, 3, 4, 5, 6, 7, 8]], ['chain', [2, 3, 4, 5]]])
+    for (const a of args) for (const s in sh) { const v = m.overlap(m.sfxNotes(nm, a), sh[s]).v; assert.ok(v <= 0.17, `${nm}(${a}) と ${s}: ${v.toFixed(3)}`); }
+});
+
+test('同じ tick の捕獲・れんさ・かどの音は順番に鳴り、同じ高さの音が同時に始まらない（80 通り）', async () => {
+  const m = await import('../tools/pitch-overlap.mjs');
+  for (const r of m.comboTable()) assert.equal(r.clashes, 0, JSON.stringify(r));
+  const { sfxSequence } = await import('../shared/audio/audio.js');
+  const s = sfxSequence([{ type: 'chain', n: 3 }, { type: 'corner', n: 2 }, { type: 'capture', n: 2, items: [{}, {}] }]);
+  assert.ok(s.chain > 0.06 + 2 * 0.045 && s.corner > s.chain + 3 * 0.045, JSON.stringify(s));
+});

@@ -274,3 +274,6 @@ html.aim, html.aim * { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.
 .titleside span { font-size: max(13px, calc(13.5px * var(--hu))); font-weight: 800; color: var(--ink); line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }
 .titleside b { display: inline-block; color: var(--gold); margin-right: .4em; }
 .titleside > i { color: var(--gold); font-style: normal; font-size: max(12px, calc(12px * var(--hu))); line-height: 1; }
+/* 110 回目: HUD のエリア名で、ふりがなが漢字より長いと漢字の間が空いて「燠の段 丘」「苔の穹 窿」と間延びして見えた → 漢字は詰めたまま中央にそろえ、ふりがなは左右へ少しはみ出してよい */
+.hud ruby { ruby-align: center; }
+.hud rt { margin-inline: -.3em; letter-spacing: -.03em; }

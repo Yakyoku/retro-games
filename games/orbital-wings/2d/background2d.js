@@ -703,7 +703,13 @@ export class Bg2D {
     ctx.globalAlpha = 0.8 + 0.2 * F.mood;
     // 小さな絵を引き伸ばす代わりに、同じ色の段階のグラデーションで直接塗る（GPU なしでは画像の拡大より速い）
     let vg = this._vigG; if (!vg || vg.w !== this.bw) { const mk = (x0, x1) => { const q = ctx.createLinearGradient(x0, 0, x1, 0); q.addColorStop(0, 'rgba(0,0,0,0.55)'); q.addColorStop(0.45, 'rgba(0,0,0,0.16)'); q.addColorStop(1, 'rgba(0,0,0,0)'); return q; }; vg = this._vigG = { w: this.bw, l: mk(0, vw), r: mk(this.bw, this.bw - vw) }; }
-    ctx.fillStyle = vg.l; ctx.fillRect(0, 0, vw, this.bh); ctx.fillStyle = vg.r; ctx.fillRect(this.bw - vw, 0, vw, this.bh);
+    if (window.__owVigBlit === false) { ctx.fillStyle = vg.l; ctx.fillRect(0, 0, vw, this.bh); ctx.fillStyle = vg.r; ctx.fillRect(this.bw - vw, 0, vw, this.bh); }
+    else {   // さらに、同じグラデーションを塗った左右の帯を作り置き、等倍で貼るだけにする（塗りより速い）。window.__owVigBlit=false で従来の塗り（比較用）
+      const vk = this.bw + 'x' + this.bh; let vb = this._vigB;
+      if (!vb || vb.key !== vk) { const mk = (q, x0) => { const b = document.createElement('canvas'); b.width = Math.ceil(vw); b.height = this.bh; const c = b.getContext('2d'); c.translate(-x0, 0); c.fillStyle = q; c.fillRect(x0, 0, vw, this.bh); return b; };
+        vb = this._vigB = { key: vk, l: mk(vg.l, 0), r: mk(vg.r, this.bw - vw) }; }
+      ctx.drawImage(vb.l, 0, 0); ctx.drawImage(vb.r, Math.floor(this.bw - vw), 0);
+    }
     if (F.lite || this._grainInFar) { ctx.globalAlpha = 1; return; }
     const gs = Math.max(1, Math.round(S / 50));
     if (!C.grainPat) C.grainPat = ctx.createPattern(com.grain, 'repeat');

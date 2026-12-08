@@ -10,7 +10,8 @@ const { chromium } = require('playwright'); const route = require('./serve.cjs')
     const c = R.ctx, flush = () => { c.getImageData(0, 0, 1, 1); R._farCtx?.getImageData(0, 0, 1, 1); }, T = {};
     const wrap = (o, name, key) => { const f = o[name]; o[name] = function (...a) { flush(); const t = performance.now(); const v = f.apply(this, a); flush(); T[key] = (T[key] || 0) + performance.now() - t; return v; }; };
     for (const n of (FNS ? FNS.split(',') : ['drawSky', 'drawFar', 'drawTerrain', 'drawEnemy', 'drawFront', 'updateBossBoom', 'drawEdge'])) if (R[n]) wrap(R, n, n);
-    wrap(R.fx, 'draw', 'fx.draw');
+    { const f = R.fx.draw; R.fx.draw = function (cx, pass, ...a) { flush(); const t = performance.now(); const v = f.call(this, cx, pass, ...a); flush(); const k = 'fx' + pass; T[k] = (T[k] || 0) + performance.now() - t; return v; }; }
+    const AR = { n0: 0, n1: 0, a0: 0, a1: 0, big: 0 }; R._fxArea = AR;
     let tot = 0, frames = 0;
     for (let s = 0; s < N; s++) { let gone = false; for (let k = 0; k < 120 && !gone; k++) { g.tick(botInput(g)); if (__ow.game !== g) { gone = true; break; } __ow.handleEvents(g.drainEvents()); gone = !(g.boss && !g.boss.dead); } if (gone) break;
       for (let k = 0; k < 5; k++) { flush(); const t = performance.now(); R.render(g, 1, performance.now() / 1000); flush(); tot += performance.now() - t; frames++; } }

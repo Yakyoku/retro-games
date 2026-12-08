@@ -767,7 +767,11 @@ export class Renderer3D {
       if (this.uiAcc % (fast ? 3 : 5) !== 0) return;
       const tc = this.vr.uiTexCanvas, tx = tc.getContext('2d');
       tx.clearRect(0, 0, tc.width, tc.height);
-      this.ui.draw(tx, this.app, { x: 0, y: 0, w: tc.width, h: tc.height }, {});
+      // 文字の最小: 板の高さと目から上の角までの距離から、見かけ 0.85°（Quest 3 で約 21 画素）になる高さ
+      const P = this.vr.uiPlane, eye = this._eyeV || (this._eyeV = new THREE.Vector3()), pp = this._ppV || (this._ppV = new THREE.Vector3()), sc = this._scV || (this._scV = new THREE.Vector3());
+      this.r.xr.getCamera().getWorldPosition(eye); P.updateMatrixWorld(); pp.set(0.46, 9 / 32 * 0.9, 0).applyMatrix4(P.matrixWorld); P.getWorldScale(sc); // HUD のある上の角（中央より遠い）で測る
+      const planeH = sc.y * 9 / 16, d = Math.max(0.3, eye.distanceTo(pp)), minText = planeH > 0 ? tc.height * 2 * d * Math.tan((0.85 / 2) * Math.PI / 180) / planeH : 0;
+      this.ui.draw(tx, this.app, { x: 0, y: 0, w: tc.width, h: tc.height }, { minText });
       this.vr.uiTex.needsUpdate = true;
       return;
     }

@@ -265,7 +265,12 @@ function updateHud(force) {
   $('h-stage').textContent = g.tut ? 'TUTORIAL' : `STAGE ${g.stageIndex + 1} / 6`;
   $('h-sname').textContent = g.tut ? 'れんしゅう' : g.board.name;
   $('h-diff').textContent = (run.kind === 'practice' ? '練習・' : '') + DIFFICULTIES[run.difficulty].label;
-  $('h-goal').textContent = goal;
+  // 縦長の画面では下の情報の帯に同じ目標が出ているので、下の吹き出しは出さない（帯に重なる）
+  $('h-goal').textContent = renderer.hasStrip && !g.tut ? '' : goal;
+  // 縦長の画面のチュートリアル: 説明の吹き出しを下の帯にぴったり重ねる（帯の半分に掛かって敵の数を隠していた）
+  const sr = g.tut && renderer.stripRect(), gs = $('h-goal').style;
+  if (sr) Object.assign(gs, { left: sr.x + sr.w / 2 + 'px', bottom: (innerHeight - sr.y - sr.h) + 'px', width: sr.w + 'px', maxWidth: 'none', minHeight: sr.h + 'px', borderRadius: '14px', display: goal ? 'flex' : 'none', alignItems: 'center', justifyContent: 'center', background: 'rgb(12,8,6)', fontSize: Math.max(13, Math.min(17, sr.h / 4.2)) + 'px' });
+  else for (const k of ['left', 'bottom', 'width', 'maxWidth', 'minHeight', 'borderRadius', 'display', 'alignItems', 'justifyContent', 'background', 'fontSize']) gs[k] = '';
 }
 
 // ---------------- ループ ----------------
@@ -314,7 +319,7 @@ function drawIdle(now) {
 // 一時停止の自動化: タブ非表示・フォーカス喪失
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (mode === 'play') pause(); audio.suspend(); } else if (mode !== 'play') { /* 再開はメニューから */ } });
 addEventListener('blur', () => { if (mode === 'play') pause(); });
-addEventListener('resize', () => { if (g) renderer.layout(g); else if (idleG) renderer.layout(idleG); });
+addEventListener('resize', () => { hudCache = ''; if (g) renderer.layout(g); else if (idleG) renderer.layout(idleG); });
 
 if (DEBUG) {
   addEventListener('keydown', (e) => {

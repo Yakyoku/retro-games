@@ -432,7 +432,7 @@ B.nodule = () => {
   const base = mesh(geo('nd-b', () => blob(0.5, 2, 0.2, 4.4, 1.4, 0.5, 1.3)), M.fleshViolet); base.position.y = -0.45; g.add(base);
   const barrel = new THREE.Group(); barrel.position.y = -0.05; g.add(barrel);
   barrel.add(mesh(geo('nd-bar', () => { const c = new THREE.CylinderGeometry(0.08, 0.11, 0.7, 10); c.rotateZ(Math.PI / 2); c.translate(0.35, 0, 0); return c; }), M.gunmetal));
-  const eye = mesh(geo('nd-e', () => new THREE.SphereGeometry(0.13, 12, 8)), M.gEyeViolet); eye.position.y = 0.12; g.add(eye);
+  const eye = mesh(geo('nd-e', () => new THREE.SphereGeometry(0.13, 12, 8)), M.gEyeViolet); eye.position.set(0, 0.05, 0.58); g.add(eye); /* 自走 114: y 0.12 では殻（半径 0.62・中心 y −0.3）の中に埋まり、撃つ前に目がふくらむ予告が見えなかった */
   let ang = null; const eyeBase = eye.position.clone(); const blink = makeBlink(Math.random() * 9);
   return { chains: [{ ax: -0.3, ay: 0.15, n: 4, seg: 0.2, r: 0.035, mat: 'flesh', bx: 0, by: 3 }, { ax: 0.3, ay: 0.15, n: 4, seg: 0.2, r: 0.035, mat: 'flesh', bx: 0, by: 3 }], obj: g, anim(e, t, a = 1, dt = 1 / 60, ctx = {}) { g.rotation.z = e.flip ? Math.PI : 0; const target = lang(e, a); ang = ang == null ? target : dampAngle(ang, target, 14, dt); barrel.rotation.z = e.flip ? ang + Math.PI : ang;
     const tell = e.cd < 24 ? 1 - e.cd / 24 : 0; blinkEye(eye, blink(dt, tell), 1 + Math.sin(t * 6) * 0.05 + tell * 0.45 + Math.sin(t * 40) * 0.08 * tell); lookAt(eye, eyeBase, ctx, 0.08, e.flip, dt); } };

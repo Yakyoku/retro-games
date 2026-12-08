@@ -309,3 +309,10 @@ test('効果音が耳に刺さりすぎない（4〜12kHz の強さが塔の曲�
   const { harshness } = await import('../tools/mix.js');
   for (const id of Object.keys(SFX)) { const h = harshness(id); assert.ok(h <= 6, `${id} ${h.toFixed(1)}dB`); }
 });
+test('曲の展開: 32 小節の曲はサビ C が A・B より 0.3dB 以上大きい（太鼓を細かく・旋律と和音を 1 段上げる）', async () => {
+  const { sections } = await import('../tools/mix.js');
+  for (const id of ['stage1', 'stage2', 'stage3', 'stage4', 'stage5', 'stage6', 'boss', 'lastboss']) {
+    const r = sections(id);
+    assert.ok(r.C.db >= r.A.db + 0.3 && r.C.db >= r.B.db + 0.3, `${id} A ${r.A.db.toFixed(1)} B ${r.B.db.toFixed(1)} C ${r.C.db.toFixed(1)}`);
+  }
+});

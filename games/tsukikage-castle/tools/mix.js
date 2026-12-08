@@ -83,3 +83,15 @@ export function harshness(id) {
   if (harshRef == null) harshRef = harshOf(renderH((sy) => sy.playSong(getSongs().stage4), 20).slice(HSR * 4));
   return harshOf(renderH((sy) => sy.playSfx(SFX[id]), 0.8)) - harshRef;
 }
+// 曲の展開: ループの A・B・A・C（各 8 小節）の音量（dB）と音の数。サビ C が A・B より大きいことをテストが見張る
+export function sections(id) {
+  const s = getSongs()[id], t0 = s.tracks[0], bar = TPQ * 4, L0 = t0.loopTick, spt = 60 / (s.tempo * TPQ), sr = 12000;
+  const sy = new FMSynth(sr); sy.setPatches(PATCHES); sy.setSamples(makeSamples()); sy.playSong(s);
+  const n = Math.ceil(t0.endTick * spt * sr), L = new Float32Array(n), R = new Float32Array(n); sy.render(L, R, n);
+  const out = {};
+  for (const [k, b0] of [['A', 0], ['B', 8], ['A2', 16], ['C', 24]]) {
+    const i0 = Math.floor((L0 + b0 * bar) * spt * sr), i1 = Math.floor((L0 + (b0 + 8) * bar) * spt * sr); let e = 0; for (let i = i0; i < i1; i++) e += L[i] * L[i];
+    out[k] = { db: 10 * Math.log10(e / (i1 - i0) + 1e-12), notes: s.tracks.reduce((a, t) => a + t.events.filter((ev) => ev[1] === 'n' && ev[0] >= L0 + b0 * bar && ev[0] < L0 + (b0 + 8) * bar).length, 0) };
+  }
+  return out;
+}

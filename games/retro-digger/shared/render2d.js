@@ -478,7 +478,7 @@ export function createRenderer2D(canvas) {
   }
   function star(x, y, r) { ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283 - 1.57; const rr2 = i % 2 ? r * 0.45 : r; ctx.lineTo(x + Math.cos(a) * rr2, y + Math.sin(a) * rr2); } ctx.closePath(); ctx.fill(); }
 
-  return { draw, layout, get cell() { return S; }, boardRect: () => ({ x: ox / dpr, y: oy / dpr, w: (boardRef ? boardRef.cols * S : 0) / dpr, h: (boardRef ? (boardRef.rows + 1.6) * S : 0) / dpr }) };
+  return { draw, layout, get cell() { return S; }, get hasStrip() { return stripH > 0; }, stripRect: () => stripH > 0 && boardRef ? { x: ox / dpr, y: (oy + (boardRef.rows + 1.6) * S + S * 0.3) / dpr, w: boardRef.cols * S / dpr, h: (stripH - S * 0.3) / dpr } : null, boardRect: () => ({ x: ox / dpr, y: oy / dpr, w: (boardRef ? boardRef.cols * S : 0) / dpr, h: (boardRef ? (boardRef.rows + 1.6) * S : 0) / dpr }) };
 }
 
 export function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }

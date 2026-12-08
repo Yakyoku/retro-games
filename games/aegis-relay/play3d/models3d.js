@@ -10,7 +10,7 @@ const PI = Math.PI, TAU = PI * 2;
 const C = {
   hull: 0xe6ecf6, hullMid: 0x9fb0cc, hullDark: 0x3d4a66, accent: 0x2ec5ff, glass: 0x0b2a4a, dark: 0x1a1f2b, steel: 0x8f98a8, steelD: 0x3a404c, barrel: 0xcdd3dd,
   gold: 0xffc94a, goldD: 0x9a6a18, goldGlow: 0xffd98a,
-  scout: 0x9fb2d6, scoutD: 0x4b5a7c, red: 0xff4a4a,
+  scout: 0x9fb2d6, scoutD: 0x4b5a7c, scoutA: 0x3fe0c8, red: 0xff4a4a, // scoutA: 103 回目 スカウトの差し色（赤いダイバーと見分ける）
   weaver: 0x2f9f68, weaverD: 0x17503a, mint: 0x9dffc9,
   slicer: 0xf58a3c, slicerD: 0x7a3a12, amber: 0xffb45e,
   gunner: 0x8558d6, gunnerD: 0x3c2670, violet: 0xcfa4ff,
@@ -98,10 +98,10 @@ export function airKinds() {
     b.push(P(slab(mirrorPts([0, 9.5, 2.0, 3.5, 7.8, -5.2, 7.0, -7.6, 3.2, -5.0, 1.7, -7.8]), 1.3, 0.5), o, { p: [0, -0.2, 0] }));
     b.push(P(slab(mirrorPts([0, 6.5, 1.6, 2.5, 5.2, -3.6, 2.4, -3.4, 1.2, -5.6]), 0.5, 0.2), d, { p: [0, 0.55, 0] }));
     b.push(P(hullZ([[0, 10.5], [1.1, 7], [1.75, 1], [1.5, -5.5], [1.0, -8]], 12, 1, 0.8), o));
-    b.push(P(sphere(1.05, 10, 8), { c: C.red, e: 4, f: 4 }, { p: [0, 1.25, 3.2], s: [1, 0.7, 1.6] }));
+    b.push(P(sphere(1.05, 10, 8), { c: C.scoutA, e: 4, f: 4 }, { p: [0, 1.25, 3.2], s: [1, 0.7, 1.6] }));
     b.push(P(cylZ(1.0, 1.25, 2, 10), d, { p: [0, 0, -8] }));
     b.push(P(cylZ(0.8, 0.8, 0.4, 10), { c: 0xffb070, e: 5 }, { p: [0, 0, -9.1] }));
-    for (const s of [1, -1]) { b.push(P(slab([0, -4, 2.6, -7.4, 2.6, -8.4, 0, -7.6], 0.35, 0.12), d, { p: [s * 5.6, 0.2, 0], r: [0, 0, s * (PI / 2 - 0.3)] })); b.push(P(box(0.3, 0.3, 5.5), { c: C.red, e: 1.6 }, { p: [s * 4.6, 0.0, -0.4], r: [0, s * 0.59, 0] })); }
+    for (const s of [1, -1]) { b.push(P(slab([0, -4, 2.6, -7.4, 2.6, -8.4, 0, -7.6], 0.35, 0.12), d, { p: [s * 5.6, 0.2, 0], r: [0, 0, s * (PI / 2 - 0.3)] })); b.push(P(box(0.3, 0.3, 5.5), { c: C.scoutA, e: 1.6 }, { p: [s * 4.6, 0.0, -0.4], r: [0, s * 0.59, 0] })); }
     const ey = [], pu = []; EYES(ey, [[-1.25, 1.9, 3.0, 1.2], [1.25, 1.9, 3.0, 1.2]], pu);
     K.scout = { parts: [merge(b), merge(ey), merge(pu)], cap: 20, pose(k, e, st) { k.part(0); eyePose(k, 1, st, 1.9, 3.0); } };
   }

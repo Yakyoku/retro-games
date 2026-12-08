@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { GAUGE, DIFFICULTY } from '../shared/config.js';
 import { BOSS } from '../shared/bosses.js';
+import { wrapJa } from '../shared/textwrap.js';
 
 const DZ = 0.2;
 const dz = (v) => (Math.abs(v) < DZ ? 0 : (v - Math.sign(v) * DZ) / (1 - DZ));
@@ -347,7 +348,12 @@ export class XRSupport {
       x.fillStyle = 'rgba(0,0,0,0.45)'; roundRect(x, 100, 20, W - 200, 60 + lines.length * 70, 20); x.fill();
       lines.forEach((ln, i) => { x.font = `${i === (lines.length > 1 ? 1 : 0) ? 800 : 600} ${i === 1 || lines.length === 1 ? 72 : 40}px ${FONT}`; x.fillStyle = i === 1 || lines.length === 1 ? '#ffffff' : '#ffcf3a'; x.fillText(ln, W / 2, 80 + i * 72); });
     }
-    if (toast) { x.font = `700 44px ${FONT}`; x.fillStyle = 'rgba(0,0,0,0.6)'; const w = Math.min(W - 40, x.measureText(toast).width + 60); roundRect(x, (W - w) / 2, H - 92, w, 70, 16); x.fill(); x.fillStyle = '#fff'; x.fillText(toast, W / 2, H - 42); }
+    if (toast) {   // 長い案内は板の幅で折り返す（最大 3 行。1 行に詰めると板の外にはみ出して読めなかった）
+      x.font = `700 44px ${FONT}`; const lines = wrapJa(x, toast, W - 120).slice(0, 3), lh = 56;
+      const w = Math.min(W - 40, Math.max(...lines.map((l) => x.measureText(l).width)) + 60), h = 14 + lines.length * lh;
+      x.fillStyle = 'rgba(0,0,0,0.6)'; roundRect(x, (W - w) / 2, H - 22 - h, w, h, 16); x.fill(); x.fillStyle = '#fff';
+      lines.forEach((l, i) => x.fillText(l, W / 2, H - 22 - h + 50 + i * lh));
+    }
     tex.needsUpdate = true;
   }
   debugText() {
@@ -364,3 +370,4 @@ function wrap(x, text, maxW) {
   if (cur) out.push(cur);
   return out;
 }
+

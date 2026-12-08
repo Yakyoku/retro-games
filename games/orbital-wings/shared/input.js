@@ -12,9 +12,10 @@ export function deadzone(x, y, d = DEAD) {
 // コントローラーの名前から表示用の配列を決める（実際の id 文字列から推定。推定できなければ汎用表示）
 export function padProfile(id = '') {
   const s = id.toLowerCase();
+  // Xbox を先に調べる（Xbox の ID「Xbox Wireless Controller」が PlayStation の「Wireless Controller」に当たってしまうため）
+  if (/045e|xbox|xinput/.test(s)) return { kind: 'xbox', a: 'A', b: 'B', start: 'Menu', label: 'Xbox 系' };
   if (/054c|playstation|dualshock|dualsense|wireless controller/.test(s)) return { kind: 'ps', a: '×', b: '○', start: 'OPTIONS', label: 'PlayStation 系' };
   if (/057e|nintendo|pro controller|joy-con/.test(s)) return { kind: 'nin', a: 'B', b: 'A', start: '+', label: 'Nintendo 系' };
-  if (/045e|xbox|xinput/.test(s)) return { kind: 'xbox', a: 'A', b: 'B', start: 'Menu', label: 'Xbox 系' };
   return { kind: 'generic', a: 'A(下)', b: 'B(右)', start: 'Start', label: '汎用' };
 }
 
@@ -45,6 +46,8 @@ export class Input {
     const clear = () => this.releaseAll();
     addEventListener('blur', clear);
     document.addEventListener('visibilitychange', () => { if (document.hidden) clear(); });
+    // メニューなどゲーム画面の外を指で触った時もタッチで遊んでいると見なす（案内のボタン名を合わせるため）
+    addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') this._device('touch'); }, { passive: true });
     addEventListener('gamepadconnected', (e) => { this.padInfo = padProfile(e.gamepad.id); this._device('gamepad'); this.onPad?.('connected', e.gamepad); });
     addEventListener('gamepaddisconnected', (e) => { this.releaseAll(); this.onPad?.('disconnected', e.gamepad); });
   }

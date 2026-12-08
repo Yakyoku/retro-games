@@ -158,6 +158,7 @@ export class Renderer2D {
     const since = g.chest && g.chest.spawned ? (g.chest.t - 48) / 60 : 9; // 宝が出てからの秒数
     for (const gm of g.gems) if (gm.alive) { const q = ip(gm); if (since < 0.6) q.y -= Math.sin((since / 0.6) * Math.PI) * 1.4; this.drawGem(ctx, q, gm.mark, t + gm.id); }
     // 回収対象
+    this.theme = g.def.theme;
     for (const m of g.mush) {
       if (!m.alive) continue;
       const p = ip(m);
@@ -521,8 +522,10 @@ export class Renderer2D {
     }
     const gr = ctx.createRadialGradient(-0.08, -0.18, 0.02, 0, -0.06, 0.32);
     gr.addColorStop(0, '#fff'); gr.addColorStop(0.25, c1); gr.addColorStop(1, c2);
-    ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(0, -0.06, 0.3, 0.22, 0, Math.PI, 0); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 0.025; ctx.stroke();
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(0, -0.06, 0.3, 0.22, 0, Math.PI, 0); ctx.closePath();
+    // かさの濃い縁どり: 1・2 型の色覚では橙・黄のかさが芝と近い色になる（color-audit で ΔE 12〜15）ので、明るさの差で形を出す（3D と同じ考え）
+    ctx.strokeStyle = this.theme === 'moon' ? 'rgba(200,215,240,0.9)' : 'rgba(58,36,20,0.9)'; ctx.lineWidth = 0.075; ctx.stroke();
+    ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,0.9)';
     for (const [x, y, r] of [[-0.14, -0.13, 0.045], [0.04, -0.2, 0.055], [0.17, -0.1, 0.04]]) { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); }
     if (scared) { ctx.fillStyle = 'rgba(140,210,255,0.95)'; ctx.beginPath(); ctx.moveTo(0.25, -0.12); ctx.quadraticCurveTo(0.31, -0.02, 0.25, 0.0); ctx.quadraticCurveTo(0.19, -0.02, 0.25, -0.12); ctx.fill(); }

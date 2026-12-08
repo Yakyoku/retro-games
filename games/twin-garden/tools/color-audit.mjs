@@ -24,14 +24,16 @@ function sample(r) {
     for (let y = Math.round(cy - R); y <= cy + R; y++) for (let x = Math.round(cx - R); x <= cx + R; x++) { if ((x - cx) ** 2 + (y - cy) ** 2 > R * R || x < 0 || y < 0 || x >= W || y >= cv.height) continue; const i = (y * W + x) * 4; for (let c = 0; c < 3; c++) cs[c].push(img[i + c]); }
     return cs.map((a) => a.sort((u, v) => u - v)[a.length >> 1]); };
   // 縁（物の外側の輪）の色: 中心の色が背景と似ていても、縁の明るさで見分けられるかを見る
-  const ring = (p, r0, r1) => { const [cx, cy] = px(p), A = r0 * k * sx, B = r1 * k * sx, cs = [[], [], []];
+  const ring = (p, r0, r1, dark = false) => { const [cx, cy] = px(p), A = r0 * k * sx, B = r1 * k * sx, cs = [[], [], []];
     for (let y = Math.round(cy - B); y <= cy + B; y++) for (let x = Math.round(cx - B); x <= cx + B; x++) { const d2 = (x - cx) ** 2 + (y - cy) ** 2; if (d2 > B * B || d2 < A * A || x < 0 || y < 0 || x >= W || y >= cv.height) continue; const i = (y * W + x) * 4; for (let c = 0; c < 3; c++) cs[c].push(img[i + c]); }
     // 輪の中の明るいほう 3 割の中央値（縁どりは細いので、輪全体の中央値だと芝や影に負ける）
-    const idx = cs[0].map((_, i) => i).sort((i, j) => (cs[0][j] + cs[1][j] + cs[2][j]) - (cs[0][i] + cs[1][i] + cs[2][i])).slice(0, Math.max(1, Math.round(cs[0].length * 0.3)));
+    const idx = cs[0].map((_, i) => i).sort((i, j) => ((cs[0][j] + cs[1][j] + cs[2][j]) - (cs[0][i] + cs[1][i] + cs[2][i])) * (dark ? -1 : 1)).slice(0, Math.max(1, Math.round(cs[0].length * (dark ? 0.08 : 0.3))));
     return cs.map((a) => idx.map((i) => a[i]).sort((u, v) => u - v)[idx.length >> 1]); };
   const out = { red: [med(g.red, r)], blue: [med(g.blue, r)], enemy: [], mush: [], peg: [], bg: [], redEdge: [ring({ x: g.red.x, y: g.red.y - 0.06 }, 0.44, 0.54)], blueEdge: [ring({ x: g.blue.x, y: g.blue.y - 0.06 }, 0.42, 0.54)], pegEdge: g.pegs.map((p) => ring(p, 0.34, 0.39)) };
   for (const e of g.enemies) if (e.alive) out.enemy.push(med(e, r));
   for (const m of g.mush.filter((q) => q.alive).slice(0, 10)) out.mush.push(med({ x: m.x, y: m.y - 0.15 }, r * 0.8)); // かさ
+  // かさの縁（上半分の楕円の縁どり。月夜は明るい縁なので明るいほう、ほかは暗いほう 3 割）。かさの中心は (x, y−0.075)、半径は横 0.375・縦 0.275 なので、その間の 0.29〜0.44 の輪の上半分を見る
+  out.mushEdge = g.mush.filter((q) => q.alive).slice(0, 10).map((m) => ring({ x: m.x, y: m.y - 0.15 }, 0.3, 0.42, g.def.theme !== 'moon'));
   for (const p of g.pegs) out.peg.push(med(p, r * 0.6));
   const things = [g.red, g.blue, ...g.enemies, ...g.mush, ...g.pegs, ...(g.plants || [])];
   for (let y = 1.5; y < 17; y += 2.2) for (let x = 1.5; x < 23; x += 2.7) if (things.every((q) => Math.hypot(q.x - x, q.y - y) > 1.6)) out.bg.push(med({ x, y }, 0.3));
@@ -48,7 +50,7 @@ await ctx.route('https://tg.test/**', (r) => {
 });
 const page = await ctx.newPage();
 await page.goto('https://tg.test/experiments/01-2d/'); await page.waitForTimeout(1500);
-const PAIRS = [['enemy', 'mush', '敵とキノコの子'], ['enemy', 'bg', '敵と背景'], ['mush', 'bg', 'キノコの子と背景'], ['red', 'blue', '赤と青'], ['peg', 'bg', '杭と背景'], ['red', 'bg', '赤と背景'], ['blue', 'bg', '青と背景'], ['pegEdge', 'bg', '杭の縁と背景'], ['redEdge', 'bg', '赤の縁と背景'], ['blueEdge', 'bg', '青の縁と背景']];
+const PAIRS = [['enemy', 'mush', '敵とキノコの子'], ['enemy', 'bg', '敵と背景'], ['mush', 'bg', 'キノコの子と背景'], ['red', 'blue', '赤と青'], ['peg', 'bg', '杭と背景'], ['red', 'bg', '赤と背景'], ['blue', 'bg', '青と背景'], ['pegEdge', 'bg', '杭の縁と背景'], ['redEdge', 'bg', '赤の縁と背景'], ['blueEdge', 'bg', '青の縁と背景'], ['mushEdge', 'bg', 'キノコの子の縁と背景']];
 const report = [];
 for (const [st, theme] of [[0, '春'], [4, '夕暮れ'], [8, '月夜']]) {
   await page.evaluate((st) => window.__app.startGame('normal', 'arcade', st), st); await page.waitForTimeout(2800);

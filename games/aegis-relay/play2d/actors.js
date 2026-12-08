@@ -10,6 +10,14 @@ import { PANEL_TRACE } from './sprites/ground.js';
 const W = FIELD.W, H = FIELD.H;
 const angDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; else if (d < -Math.PI) d += TAU; return d; };
 const CHAIN_COL = ['cyan', 'cyan', 'green', 'green', 'yellow', 'orange', 'pink', 'white', 'white'];
+/* 地上の砲台・トーチカを岩の上で見分けやすくする: 暗いふち（地面から浮かせる）＋ 細い橙の輪（弱ったら赤）がゆっくり脈打つ */
+function groundRim(c, x, y, r, hurt, t) {
+  const pulse = 0.55 + 0.25 * Math.sin(t * 5);
+  c.save();
+  c.globalAlpha = 0.55; c.fillStyle = '#05070c'; c.beginPath(); c.arc(x, y, r + 1.6, 0, Math.PI * 2); c.fill();
+  c.globalAlpha = pulse; c.lineWidth = 1.1; c.strokeStyle = hurt ? '#ff4a3d' : '#ff9a2e'; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.stroke();
+  c.restore();
+}
 const KILL_COL = { scout: 'orange', weaver: 'green', slicer: 'orange', gunner: 'purple', spinner: 'cyan', diver: 'red', lancer: 'gold', twinL: 'pink', twinR: 'pink', twinM: 'pink', turret: 'orange', bunker: 'orange', dock: 'gold', panel: 'cyan' };
 
 // 残像つきの軌跡（実時間で 1/90 秒ごとに点を足す。点は後ろへ流れる）
@@ -83,6 +91,7 @@ export function createActors(R, A, fx, terrain) {
       s.recoil *= Math.exp(-9 * F.dt);
       const aim = Math.atan2(ppy - y, ppx - x) - Math.PI / 2;
       if (s.stage < 0) { s.ang = aim; s.stage = 0; }
+      if (o.type === 'turret' || o.type === 'bunker') groundRim(c, x, y, o.type === 'turret' ? 10.2 : 12.6, o.hp <= o.hp0 / 2, time + o.gid * 0.37);
       switch (o.type) {
         case 'turret': {
           s.ang += angDiff(s.ang, aim) * kS;

@@ -808,7 +808,7 @@ const ENEMY_AI = {
       if (e.t > c.windup / rank) {
         const t = clamp(ad / 6, 0.5, 1.2); // 骨は山なり
         shoot(g, e, e.x + e.face * 0.4, e.y + 1.4, (dx / t) * 0.95, 7, 'bone', { grav: 14, r: 0.24 });
-        emit(g, 'eShot', { kind: 'bone' }); setE(e, 'recover');
+        emit(g, 'eShot', { kind: 'bone', x: e.x }); setE(e, 'recover');
       }
     } else if (e.st === 'recover') { if (e.t > 0.5) { setE(e, 'idle'); e.cd = c.cool / rank + g.rand() * 0.8; } }
     walkerPhys(g, e, true);
@@ -824,7 +824,7 @@ const ENEMY_AI = {
       if (e.cd <= 0 && Math.abs(dx) < 6 && e.y > p.y + 1.5 && pAlive(g)) { setE(e, 'warn'); e.tx = p.x; e.ty = p.y + 0.8; }
     } else if (e.st === 'warn') { // 羽を広げて光る予告
       e.tx = g.player.x; e.ty = g.player.y + 0.8;
-      if (e.t > c.warn / Math.sqrt(rank)) { setE(e, 'dive'); const d = Math.hypot(e.tx - e.x, e.ty - e.y) || 1; e.vx = ((e.tx - e.x) / d) * c.dive * rank; e.vy = ((e.ty - e.y) / d) * c.dive * rank; emit(g, 'impDive'); }
+      if (e.t > c.warn / Math.sqrt(rank)) { setE(e, 'dive'); const d = Math.hypot(e.tx - e.x, e.ty - e.y) || 1; e.vx = ((e.tx - e.x) / d) * c.dive * rank; e.vy = ((e.ty - e.y) / d) * c.dive * rank; emit(g, 'impDive', { x: e.x }); }
     } else if (e.st === 'dive') {
       e.x += e.vx * TICK; e.y += e.vy * TICK;
       if (e.t > 1.0 || e.y < e.ty - 1.5 || isSolid(g, Math.floor(e.x), Math.floor(e.y))) { setE(e, 'rise'); e.vx = sign(e.vx) * 2.5; }
@@ -839,7 +839,7 @@ const ENEMY_AI = {
     if (e.st === 'idle') {
       e.vx = Math.sin(e.t * 1.3 + e.phase) * 0.8; e.face = sign(dx) || e.face;
       e.cd -= TICK;
-      if (e.cd <= 0 && Math.abs(dx) < c.sight && Math.abs(g.player.y - e.y) < 2 && pAlive(g)) { setE(e, 'windup'); e.vx = 0; e.face = sign(dx) || -1; emit(g, 'growl'); }
+      if (e.cd <= 0 && Math.abs(dx) < c.sight && Math.abs(g.player.y - e.y) < 2 && pAlive(g)) { setE(e, 'windup'); e.vx = 0; e.face = sign(dx) || -1; emit(g, 'growl', { x: e.x }); }
     } else if (e.st === 'windup') { e.vx = 0; if (e.t > c.windup / rank) { setE(e, 'charge'); } }
     else if (e.st === 'charge') {
       e.vx = e.face * c.speed * Math.min(1, e.t * 4);
@@ -858,11 +858,11 @@ const ENEMY_AI = {
         if (Math.abs(x - g.player.x) < 4) x = g.player.x + (x > g.player.x ? 4 : -4);
         const s = surfaceBelow(g, x, e.y + 1.5, 3);
         if (s != null && Math.abs(s - e.home.y) < 1.5) { e.x = x; e.y = s; }
-        setE(e, 'appear'); e.hittable = true; emit(g, 'casterAppear');
+        setE(e, 'appear'); e.hittable = true; emit(g, 'casterAppear', { x: e.x });
       }
     } else if (e.st === 'appear') { if (e.t > 0.45) { setE(e, 'cast'); e.harm = true; } }
     else if (e.st === 'cast') {
-      if (e.t > c.cast / rank) { const [vx, vy] = aimAt(g, e.x + e.face * 0.5, e.y + 1.2, c.shotV * rank); shoot(g, e, e.x + e.face * 0.5, e.y + 1.2, vx, vy, 'orb', { r: 0.3 }); emit(g, 'eShot', { kind: 'orb' }); setE(e, 'after'); }
+      if (e.t > c.cast / rank) { const [vx, vy] = aimAt(g, e.x + e.face * 0.5, e.y + 1.2, c.shotV * rank); shoot(g, e, e.x + e.face * 0.5, e.y + 1.2, vx, vy, 'orb', { r: 0.3 }); emit(g, 'eShot', { kind: 'orb', x: e.x }); setE(e, 'after'); }
     } else if (e.st === 'after') { if (e.t > 0.7) setE(e, 'vanish'); }
     else if (e.st === 'vanish') { e.harm = false; if (e.t > 0.4) { setE(e, 'hidden'); e.hittable = false; e.cd = c.cool / rank; } }
     if (e.st !== 'hidden') walkerPhys(g, e, true);
@@ -908,7 +908,7 @@ const ENEMY_AI = {
       if (e.t > c.warn) {
         if (e.down) shoot(g, e, e.x, e.y, 0, -c.shotV * rank, 'fireball', { r: 0.28 });
         else { const d = e.dir || sign(dist(g, e)) || -1; e.face = d; shoot(g, e, e.x + d * 0.6, e.y + 1.25, d * c.shotV * rank, 0, 'fireball', { r: 0.2 }); }
-        emit(g, 'eShot', { kind: 'fireball' }); setE(e, 'idle'); e.cd = c.period / rank;
+        emit(g, 'eShot', { kind: 'fireball', x: e.x }); setE(e, 'idle'); e.cd = c.period / rank;
       }
     }
     e.face = e.dir || e.face;
@@ -1033,7 +1033,7 @@ const BOSS_AI = {
     } else if (b.st === 'lanternWind') { // 体力 2/3 以下で加わる 3 つ目: ランタンを掲げ、追ってくる鬼火を 3 つ放つ（ゆっくり曲がるので走って振り切れる）
       b.vx = 0;
       if (b.t > warnT(g, b, 0.9)) {
-        bset(b, 'lantern'); emit(g, 'eShot', { kind: 'wisp' });
+        bset(b, 'lantern'); emit(g, 'eShot', { kind: 'wisp', x: b.x });
         const lx = b.x - b.face * 0.95, ly = b.y + 1.5, n = b.phase >= 3 ? 4 : 3;
         for (let i = 0; i < n; i++) { const a = Math.PI / 2 + (i - (n - 1) / 2) * 0.7; g.eshots.push({ kind: 'wisp', x: lx, y: ly, px: lx, py: ly, vx: Math.cos(a) * 3, vy: Math.sin(a) * 3, spd: 3.1, home: 1.6, ghost: true, r: 0.28, t: 0, life: 4.2 + i * 0.3 }); }
       }
@@ -1068,13 +1068,13 @@ const BOSS_AI = {
     } else if (b.st === 'fanWind') { fly(); if (b.t > warnT(g, b, 0.8)) {
       const n = b.phase >= 2 ? 7 : 5, base = Math.atan2(p.y + 0.8 - (b.y + 1), p.x - b.x);
       for (let i = 0; i < n; i++) { const a = base + (i - (n - 1) / 2) * 0.24; g.eshots.push({ kind: 'orb', x: b.x, y: b.y + 1, px: b.x, py: b.y + 1, vx: Math.cos(a) * 6, vy: Math.sin(a) * 6, r: 0.26, t: 0, life: 5, ghost: true }); }
-      emit(g, 'eShot', { kind: 'fan' }); bset(b, 'hover'); } }
+      emit(g, 'eShot', { kind: 'fan', x: b.x }); bset(b, 'hover'); } }
     else if (b.st === 'boltWind') { // 体力 2/3 以下で加わる 3 つ目: 高く昇って杖を掲げ、騎士の足元と左右に時間差で落雷（印が出てから落ちる。順に避ける）
       b.ty = highY; fly(); b.face = sign(p.x - b.x) || b.face;
       if (b.t > warnT(g, b, 0.7)) {
         const n = b.phase >= 3 ? 4 : 3;
         for (let i = 0; i < n; i++) { const x = clamp(p.x + [0, -3.2, 3.2, 0][i], A.l + 0.5, A.r - 0.5); g.eshots.push({ kind: 'pillar', bolt: true, x, y: b.floor, px: x, py: b.floor, vx: 0, vy: 0, r: 0, box: { w: 0.9, h: 12 }, t: 0, warn: 0.6 + i * 0.35, on: 0.3, life: 3 }); }
-        emit(g, 'eShot', { kind: 'pillar' }); bset(b, 'cackle');
+        emit(g, 'eShot', { kind: 'pillar', x: b.x }); bset(b, 'cackle');
       }
     } else if (b.st === 'cackle') { fly(); if (b.t > 1.2) bset(b, 'hover'); }
     else if (b.st === 'diveWind') { b.tx = clamp(p.x, A.l + 1, A.r - 1); b.ty = highY + 0.5; fly(); if (b.t > warnT(g, b, 0.75)) { bset(b, 'dive'); b.dx = b.x; b.vx = (clamp(p.x, A.l + 1, A.r - 1) - b.x) / 0.55; emit(g, 'bossRoar'); } }
@@ -1094,7 +1094,7 @@ const BOSS_AI = {
         if (b.phase >= 2 && b.n % 3 === 2) { // 体力 2/3 以下で加わる 3 つ目: 潜ったまま全部の井戸から間欠泉（騎士に近い井戸から順に噴く。泡の印が出てから）
           b.n++; bset(b, 'geyserWind'); emit(g, 'bossWarn', { kind: 'geyserWind' });
           ws.forEach((x, i) => g.eshots.push({ kind: 'geyser', x, y: b.floor - 1, px: x, py: b.floor - 1, vx: 0, vy: 0, r: 0, box: { w: 1.6, h: 6.5 }, t: 0, warn: warnT(g, b, 0.9) + i * 0.45, on: 0.55, life: 4 }));
-          emit(g, 'eShot', { kind: 'geyser' }); return;
+          emit(g, 'eShot', { kind: 'geyser', x: b.x }); return;
         }
         b.wx = b.n % 2 === 0 ? ws[0] : ws[1]; b.n++;
         b.x = b.wx; bset(b, 'ripple'); emit(g, 'bossWarn', { kind: 'ripple', x: b.wx });
@@ -1113,7 +1113,7 @@ const BOSS_AI = {
       b.face = sign(p.x - b.x) || b.face;
       if (b.t > 1.1 && !b.spat) { b.spat = true; const n = b.phase >= 2 ? 4 : 3;
         for (let i = 0; i < n; i++) g.eshots.push({ kind: 'water', x: b.x + b.face, y: b.y + 1.4, px: b.x, py: b.y + 1, vx: b.face * (3 + i * 1.6), vy: 6 + i * 0.6, grav: 14, r: 0.28, t: 0, life: 4 });
-        emit(g, 'eShot', { kind: 'water' }); }
+        emit(g, 'eShot', { kind: 'water', x: b.x }); }
       if (b.t > 1.9) { b.spat = false; bset(b, 'back'); const w = b.wells.slice().sort((a, c) => Math.abs(a - b.x) - Math.abs(c - b.x))[0]; b.vx = (w - b.x) / 0.8; b.vy = 7; }
     } else if (b.st === 'back') { b.vy -= 24 * TICK; b.x += b.vx * TICK; b.y += b.vy * TICK; if (b.y < b.floor - 2.4) { bset(b, 'submerged'); b.vx = 0; } }
     if (b.st === 'submerged' || b.st === 'ripple') b.y = b.floor - 3;
@@ -1130,14 +1130,14 @@ const BOSS_AI = {
       if (b.t > 1.5) { b.n++; bset(b, b.n % 2 ? 'diveWind' : b.phase >= 2 && b.n % 4 === 0 ? 'rainWind' : 'featherWind'); emit(g, 'bossWarn', { kind: b.st }); b.combo = b.phase >= 2 ? 2 : 1; }
     } else if (b.st === 'featherWind') { if (b.t > warnT(g, b, 0.65)) {
       for (const da of [-0.22, 0, 0.22]) { const a = Math.atan2(p.y + 0.8 - b.y, p.x - b.x) + da; g.eshots.push({ kind: 'feather', x: b.x, y: b.y + 0.5, px: b.x, py: b.y, vx: Math.cos(a) * 8, vy: Math.sin(a) * 8, r: 0.24, t: 0, life: 4, ghost: true }); }
-      emit(g, 'eShot', { kind: 'feather' }); bset(b, 'hover'); } }
+      emit(g, 'eShot', { kind: 'feather', x: b.x }); bset(b, 'hover'); } }
     else if (b.st === 'rainWind') { // 体力 2/3 以下で加わる 3 つ目: 高く舞い上がって羽ばたき、間の 1 か所だけを空けて羽根の雨を降らせる（すき間は騎士から離れた所。走って入る）
       b.y += (hy + 0.8 - b.y) * (1 - Math.exp(-TICK * 4));
       if (b.t > warnT(g, b, 0.8)) {
         const W = A.r - A.l, opts = []; for (let x = A.l + 2; x <= A.r - 2; x += 0.5) if (Math.abs(x - p.x) >= 3 && Math.abs(x - p.x) <= 7) opts.push(x);
         const gap = opts.length ? opts[Math.floor(g.rand() * opts.length)] : A.l + W / 2;
         for (let x = A.l + 0.6; x < A.r - 0.3; x += 1.25) if (Math.abs(x - gap) > 1.3) g.eshots.push({ kind: 'feather', rain: true, x: x + (g.rand() - 0.5) * 0.3, y: b.floor + 11, px: x, py: b.floor + 11.3, vx: 0, vy: -5.5, r: 0.24, t: 0, life: 4, ghost: true });
-        b.gap = gap; emit(g, 'eShot', { kind: 'feather' }); bset(b, 'hover');
+        b.gap = gap; emit(g, 'eShot', { kind: 'feather', x: b.x }); bset(b, 'hover');
       }
     }
     else if (b.st === 'diveWind') { if (b.t < 0.3) { b.tx = clamp(p.x, A.l + 1, A.r - 1); } if (b.t > warnT(g, b, 0.85)) { bset(b, 'dive'); const d = Math.hypot(b.tx - b.x, b.floor - b.y); b.vx = ((b.tx - b.x) / d) * 16; b.vy = ((b.floor - b.y) / d) * 16; emit(g, 'bossRoar'); } }
@@ -1165,17 +1165,17 @@ const BOSS_AI = {
       }
     } else if (b.st === 'waveWind') { b.vx = 0; if (b.t > warnT(g, b, 0.75)) {
       g.eshots.push({ kind: 'wave', fire: true, x: b.x + b.face, y: b.floor, px: b.x, py: b.floor, vx: b.face * 7.5, vy: 0, r: 0.5, box: { w: 0.8, h: 1.0 }, t: 0, life: 4 });
-      emit(g, 'eShot', { kind: 'flame' }); bset(b, 'recover'); } }
+      emit(g, 'eShot', { kind: 'flame', x: b.x }); bset(b, 'recover'); } }
     else if (b.st === 'eruptWind') { b.vx = 0; if (b.t > warnT(g, b, 0.7)) { // 体力 2/3 以下で加わる 3 つ目: 剣を地に突き立て、前方の地面から火柱を 2 回に分けて噴かせる（1 回目の印の間に立ち、噴き終わったら 1 回目の所へ移る）
       const w0 = warnT(g, b, 0.75);
       for (let i = 0; i < 12; i++) { const x = b.x + b.face * (1.6 + i * 1.05); if (x < A.l + 0.4 || x > A.r - 0.4) break;
         g.eshots.push({ kind: 'geyser', fire: true, x, y: b.floor, px: x, py: b.floor, vx: 0, vy: 0, r: 0, box: { w: 0.95, h: 4 }, t: 0, warn: w0 + (i % 2) * 0.85, on: 0.45, life: 4 }); }
-      emit(g, 'eShot', { kind: 'flame' }); bset(b, 'plant'); } }
+      emit(g, 'eShot', { kind: 'flame', x: b.x }); bset(b, 'plant'); } }
     else if (b.st === 'plant') { b.vx = 0; if (b.t > 2.2) { bset(b, 'recover'); } }
     else if (b.st === 'ballWind') { b.vx = 0; if (b.t > warnT(g, b, 0.6)) {
       const n = b.phase >= 3 ? 4 : 3;
       for (let i = 0; i < n; i++) g.eshots.push({ kind: 'fireball', x: b.x + b.face * 0.6, y: b.y + 2.4, px: b.x, py: b.y + 2, vx: b.face * (2.8 + i * 1.9), vy: 8, grav: 16, r: 0.3, t: 0, life: 4 });
-      emit(g, 'eShot', { kind: 'fireball' }); bset(b, 'recover'); } }
+      emit(g, 'eShot', { kind: 'fireball', x: b.x }); bset(b, 'recover'); } }
     else if (b.st === 'slashWind') { b.vx = -b.face * 0.6; if (b.t > warnT(g, b, 0.55)) { bset(b, 'slash'); emit(g, 'slash'); } }
     else if (b.st === 'slash') { b.vx = b.face * 4; b.extraHit = [{ x: b.x + b.face * 1.6, y: b.y, w: 2.4, h: 2.4 }]; if (b.t > 0.25) { bset(b, 'recover'); b.extraHit = null; } }
     else if (b.st === 'recover') { b.vx = 0; if (b.t > 1.0) { bset(b, 'walk'); b.cd = 0.9 + g.rand() * 0.5; } }
@@ -1202,7 +1202,7 @@ const BOSS_AI = {
     } else if (b.st === 'ringWind') { if (b.t > warnT(g, b, 0.8)) {
       const n = b.phase >= 3 ? 12 : 9, off = g.rand() * 6.28;
       for (let i = 0; i < n; i++) { const a = off + (i / n) * Math.PI * 2; g.eshots.push({ kind: 'orb', x: b.x, y: b.y + 1.7, px: b.x, py: b.y + 1.7, vx: Math.cos(a) * 4.6, vy: Math.sin(a) * 4.6, r: 0.27, t: 0, life: 5, ghost: true }); }
-      emit(g, 'eShot', { kind: 'ring' }); bset(b, 'tired'); } }
+      emit(g, 'eShot', { kind: 'ring', x: b.x }); bset(b, 'tired'); } }
     else if (b.st === 'summon') { if (b.t > 0.9) {
       const alive = g.enemies.filter((e) => e.type === 'imp' && !e.dead).length;
       for (let i = alive; i < 2; i++) { const e = makeEnemy(g, { type: 'imp', x: b.x + (i ? 3 : -3), y: b.floor + 7 }); e.home = null; e.id = null; e.cd = 1.5; g.enemies.push(e); }
@@ -1210,18 +1210,18 @@ const BOSS_AI = {
     else if (b.st === 'warpOut') { b.hittable = b.t < 0.25; b.harm = false; if (b.t > 0.5) {
       // 落雷の柱: プレイヤーの位置と左右 4u に印 → 0.8 秒後に落ちる
       for (const d of [0, -4.5, 4.5]) { const x = clamp(p.x + d, A.l + 0.5, A.r - 0.5); g.eshots.push({ kind: 'pillar', x, y: b.floor, px: x, py: b.floor, vx: 0, vy: 0, r: 0, box: { w: 1.0, h: 12 }, t: 0, warn: warnT(g, b, 0.85), on: 0.45, life: 2 }); }
-      emit(g, 'eShot', { kind: 'pillar' });
+      emit(g, 'eShot', { kind: 'pillar', x: b.x });
       b.x = p.x > (A.l + A.r) / 2 ? A.l + 3 : A.r - 3; bset(b, 'warpIn'); } }
     else if (b.st === 'warpIn') { b.hittable = b.t > 0.3; b.harm = b.t > 0.5; if (b.t > 1.4) bset(b, 'tired'); }
     else if (b.st === 'sweepWind') { if (b.t > warnT(g, b, 1.0)) {
       const y = b.low ? b.floor + 0.25 : b.floor + 1.12; // 低い光線（足元 0.25〜0.67）は跳び越え、高い光線（1.12〜1.54）はしゃがんでかわす
       g.eshots.push({ kind: 'beam', x: b.x + b.dir * 1.5, dir: b.dir, y, px: b.x, py: y, vx: b.dir * 18, vy: 0, r: 0, box: { w: 3, h: 0.42 }, t: 0, life: 2, ghost: true });
-      emit(g, 'eShot', { kind: 'beam' }); bset(b, 'sweep'); } }
+      emit(g, 'eShot', { kind: 'beam', x: b.x }); bset(b, 'sweep'); } }
     else if (b.st === 'sweep') { if (b.t > 0.8) bset(b, 'tired'); }
     else if (b.st === 'boneWind') { if (b.t > warnT(g, b, 0.8)) { // 骨の噴水: 冠から骨が山なりに左右へ 6 本。落ちる場所の間（約 2.8u）に立つ
       const off = (g.rand() - 0.5) * 1.2;
       for (const v of [-5.4, -3.6, -1.8, 1.8, 3.6, 5.4]) g.eshots.push({ kind: 'bone', x: b.x, y: b.y + 2.4, px: b.x, py: b.y + 2.4, vx: v + off, vy: 9, grav: 14, r: 0.26, t: 0, life: 4 });
-      emit(g, 'eShot', { kind: 'bone' }); bset(b, 'tired'); } }
+      emit(g, 'eShot', { kind: 'bone', x: b.x }); bset(b, 'tired'); } }
     else if (b.st === 'quakeWind') { b.y += (b.floor + 0.2 - b.y) * (1 - Math.exp(-TICK * 8)); // 地を這う衝撃波: 床へ降りて 2 度たたく（左右へ 2 組。続けて 2 回跳ぶ）
       if (b.t > warnT(g, b, 0.75) && !b.mem.q1) { b.mem.q1 = true; for (const d of [-1, 1]) g.eshots.push({ kind: 'wave', x: b.x + d * 1.2, y: b.floor, px: b.x, py: b.floor, vx: d * 6.2, vy: 0, r: 0.4, box: { w: 0.7, h: 0.65 }, t: 0, life: 4 }); emit(g, 'thud', {}); }
       if (b.t > warnT(g, b, 0.75) + 0.6) { b.mem.q1 = false; for (const d of [-1, 1]) g.eshots.push({ kind: 'wave', x: b.x + d * 1.2, y: b.floor, px: b.x, py: b.floor, vx: d * 6.2, vy: 0, r: 0.4, box: { w: 0.7, h: 0.65 }, t: 0, life: 4 }); emit(g, 'thud', {}); bset(b, 'tired'); } }
@@ -1231,7 +1231,7 @@ const BOSS_AI = {
       for (let x = A.l + 0.5; x < A.r; x += 1.0) { if (Math.abs(x - sx) < 1.6) continue;
         const k = x < sx ? (x - A.l) : (A.r - x); // 壁から近い順に
         g.eshots.push({ kind: 'geyser', fire: true, x, y: b.floor, px: x, py: b.floor, vx: 0, vy: 0, r: 0, box: { w: 0.95, h: 4.5 }, t: 0, warn: w0 + k * 0.07, on: 0.5, life: 4 }); }
-      emit(g, 'eShot', { kind: 'flame' }); bset(b, 'channel'); } }
+      emit(g, 'eShot', { kind: 'flame', x: b.x }); bset(b, 'channel'); } }
     else if (b.st === 'channel') { if (b.t > 2.0) bset(b, 'tired'); }
     else if (b.st === 'tired') { b.y = b.floor + 1.0; if (b.t > (b.phase === 3 ? 0.9 : 1.2)) bset(b, 'float'); }
     if (b.st !== 'warpOut' && b.st !== 'warpIn') b.harm = true;

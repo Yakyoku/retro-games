@@ -5,6 +5,8 @@ import { PATCHES } from './patches.js';
 import { makeSamples } from './pcm.js';
 import { getSongs } from './songs.js';
 import { SFX, AUDIO_EVENTS, songFor } from './sfx.js';
+// 効果音の左右（−1 = 左 … 1 = 右）。主人公の位置 refX からの距離 9 マスで端
+export const sfxPan = (x, refX) => (x == null || refX == null ? 0 : Math.max(-1, Math.min(1, (x - refX) / 9)));
 
 const DANGER = new Set(['eShot', 'ghoulEmerge', 'impDive', 'casterAppear', 'ambushSpawn']);
 
@@ -57,7 +59,7 @@ export class GameAudio {
     const sy = this.local;
     if (m.type === 'song') sy.playSong(m.id ? this.songs[m.id] : null, { fadeIn: m.fadeIn });
     else if (m.type === 'fade') sy.fadeOut(m.sec);
-    else if (m.type === 'sfx') sy.playSfx(SFX[m.id], undefined, m.tr || 0);
+    else if (m.type === 'sfx') sy.playSfx(SFX[m.id], undefined, m.tr || 0, m.pan || 0);
     else if (m.type === 'vol') { if (m.music != null) sy.musicVol = m.music; if (m.sfx != null) sy.sfxVol = m.sfx; }
     else if (m.type === 'tempo') sy.tempoK = m.k;
     else if (m.type === 'drive') sy.drive = m.on;
@@ -80,9 +82,9 @@ export class GameAudio {
   }
   duration(id) { const s = this.songs && this.songs[id]; if (!s) return 0; const end = Math.max(...s.tracks.map((t) => t.endTick)); return end / (s.tempo * TPQ / 60); }
   fade(sec = 1) { this.current = null; this.post({ type: 'fade', sec }); }
-  sfx(id, tr = 0) {
+  sfx(id, tr = 0, pan = 0) {
     if (!id || !SFX[id]) return;
-    this.post({ type: 'sfx', id, tr });
+    this.post({ type: 'sfx', id, tr, pan });
   }
   // 大きな出来事（鎧破壊・死亡・ボス撃破）の瞬間だけ曲を少し下げて効果音を立てる
   duck(k = 0.55, sec = 0.6) {
@@ -92,7 +94,8 @@ export class GameAudio {
   }
   setPaused(on) { this.pausedK = on ? 0.35 : 1; this.applyVolume(); }
   // ゲームの出来事の配列をまとめて鳴らす（同じ tick・短い間隔の重複は捨てる）
-  events(list, stageIndex) {
+  // refX: 主人公の x。x を持つ出来事（敵・仕掛け）は主人公から見た左右に少し振る（9 マス離れて反対側 −6dB）
+  events(list, stageIndex, refX) {
     const now = performance.now();
     for (const e of list) {
       const s = songFor(e, stageIndex);
@@ -106,7 +109,7 @@ export class GameAudio {
         this.last[id] = now;
         // 連続する同じ音は少しだけ音程を揺らす（機械的な繰り返しに聞こえない）
         const jit = e.type === 'fire' || e.type === 'enemyHit' || e.type === 'clink' || e.type === 'eShot' ? Math.round((Math.random() - 0.5) * 2) : 0;
-        this.sfx(id, jit);
+        this.sfx(id, jit, sfxPan(e.x, refX));
       }
       if (DANGER.has(e.type) && !(this.ducked < 0.7)) this.duck(0.7, 0.3); // 敵の攻撃・出現の 0.3 秒だけ曲を 3dB 下げる（危険の合図を聞き取れるように。tools/mix.js の masking）
       if (e.type === 'bossWarn' && !(this.ducked < 0.5)) this.duck(0.5, 0.5); // ボスの合図の 0.5 秒だけ曲を 6dB 下げ、合図の音を前へ（tools/mix.js の masking で測定）

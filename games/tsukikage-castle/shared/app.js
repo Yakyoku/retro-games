@@ -185,7 +185,7 @@ export class GameApp {
   }
   handleEvents(evs) {
     const g = this.g;
-    this.audio.events(evs, g.stageIndex);
+    this.audio.events(evs, g.stageIndex, g.player && g.player.x);
     for (const e of evs) {
       if (e.type === 'stageStart') { this.renderer.setStage(g); this.audio.ambient(g.def.theme); if (g.stageIndex > this.save.reached[this.diff]) { this.save.reached[this.diff] = g.stageIndex; this.persist(); } }
       const rb = rumbleFor(e); if (rb) this.input.rumble(rb[0], rb[1]);

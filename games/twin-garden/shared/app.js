@@ -17,6 +17,7 @@ export class App {
     const S = this.store.data.settings;
     this.input = new Input(S.keys);
     this.input.dead = S.stickDead;
+    this.input.mirror = !!S.mirror;
     this.audio = new Audio();
     this.audio.setVolume({ master: S.master, bgm: S.bgm, sfx: S.sfx, mute: S.mute });
     this.view = view; this.ui = ui;
@@ -240,6 +241,7 @@ export class App {
     S[k] = v;
     if (k === 'mute') this.audio.setVolume({ mute: v });
     if (k === 'stickDead') this.input.dead = v;
+    if (k === 'mirror') this.input.mirror = !!v;
     this.store.save();
     this.refreshMenu();
     this.emitChange('setting:' + k);

@@ -536,3 +536,23 @@ test('れんさ: 4 秒以内に続けて捕まえると 2・3 れんさで点が
   g.tick += 60 * 5; const d = cap(); assert.equal(d.ch, undefined, '5 秒あくと切れる'); assert.equal(d.d, 100);
   for (let i = 0; i < 6; i++) { g.tick += 30; cap(); } assert.equal(g.chain, 5, '最大 5 れんさ');
 });
+
+test('片手モード: 青を動かさないと赤の左右反対に動き、赤だけの操作で 1 面の真ん中を囲める', async () => {
+  const { mirrorAssist } = await import('../shared/ui/input.js');
+  assert.deepEqual(mirrorAssist({ r: { x: 0.6, y: -0.8 }, b: { x: 0, y: 0 } }, true).b, { x: -0.6, y: -0.8 });
+  assert.deepEqual(mirrorAssist({ r: { x: 1, y: 0 }, b: { x: 0, y: 1 } }, true).b, { x: 0, y: 1 }, '青を自分で動かせばそちらが優先');
+  assert.deepEqual(mirrorAssist({ r: { x: 1, y: 0 }, b: { x: 0, y: 0 } }, false).b, { x: 0, y: 0 }, 'オフなら何もしない');
+  // 1 面（左右対称）: 赤を左の杭の外 → 上 → 真ん中へ。青は鏡写しで右の杭を回り、真ん中で出会って閉じる
+  const g = playing({ difficulty: 'normal', startStage: 0, seed: 3 });
+  g.enemies.forEach((e) => { e.alive = false; });
+  const ev = [];
+  for (const t of [P(6.5, 13), P(6.5, 4.5), P(11.8, 4.5)]) {
+    for (let i = 0; i < 900; i++) {
+      const out = mirrorAssist({ r: toward(g.red, t), b: { x: 0, y: 0 } }, true);
+      g.step(out); ev.push(...g.events);
+      if (Math.hypot(g.red.x - t.x, g.red.y - t.y) < 0.05 || ev.some((e) => e.type === 'capture')) break;
+    }
+  }
+  const cap = ev.find((e) => e.type === 'capture');
+  assert.ok(cap && cap.n >= 5, `赤だけで囲めない: ${JSON.stringify(cap && cap.n)}`);
+});

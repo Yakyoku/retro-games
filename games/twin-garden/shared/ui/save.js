@@ -19,6 +19,7 @@ export function defaults() {
       showTouch: 'auto',
       stickDead: 0.2,         // スティックの遊び（中心から何割までを 0 とみなすか）
       touchSize: 1,           // タッチの操作の輪の大きさ（倍率）
+      mirror: false,          // 片手モード（青が赤の左右反対に動く）
       lastDifficulty: 'normal',
     },
     high: { easy: 0, normal: 0, hard: 0 },
@@ -51,6 +52,7 @@ export function sanitize(raw) {
   o.tableSize = clampNum(s.tableSize, 0.6, 1.6, 1);
   o.stickDead = clampNum(s.stickDead, 0.08, 0.4, 0.2);
   o.touchSize = clampNum(s.touchSize, 0.7, 1.5, 1);
+  o.mirror = s.mirror === true;
   o.showTouch = pick(s.showTouch, ['auto', 'on', 'off'], 'auto');
   o.lastDifficulty = pick(s.lastDifficulty, ['practice', 'easy', 'normal', 'hard'], 'normal');
   if (s.keys && typeof s.keys === 'object') {

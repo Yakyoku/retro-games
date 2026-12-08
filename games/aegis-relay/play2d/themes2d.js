@@ -10,7 +10,7 @@ export const ART = {
   mech:   { neb: ['#1f6a6a', '#2a4460', '#9cffd0'], cloud: '#8fb0b0', amb: 'spark',  fall: 'spark', crystal: '#9cffd0',
             planet: { type: 'city', R: 44, x: 44, y: 100, c: ['#56666c', '#2a3438', '#0e1416'], atmo: '#7fffd0' } },
   moss:   { neb: ['#1f8a5a', '#1c5a7a', '#d6ff8a'], cloud: '#a8d8b0', amb: 'spore',  fall: 'water', crystal: '#d6ff8a',
-            planet: { type: 'earth', R: 42, x: 192, y: 96, c: ['#3a9a6a', '#1c5a8a', '#e8fff0'], atmo: '#8affc8' } },
+            planet: { type: 'earth', R: 42, x: 50, y: 96, c: ['#3a9a6a', '#1c5a8a', '#e8fff0'], atmo: '#8affc8' } },
   gold:   { neb: ['#a8741c', '#7a3a1c', '#ffe9a0'], cloud: '#e0c890', amb: 'gold',   fall: 'gold',  crystal: '#ffe08a',
             planet: { type: 'gas', R: 34, x: 60, y: 76, c: ['#ffe6a8', '#d09a48', '#7a4a18'], atmo: '#ffd890', ring: { r0: 1.3, r1: 2.3, tilt: 0.22, rot: 0.3, col: '#ffe0a0' } } },
   obsid:  { neb: ['#5a2aa8', '#2a1c6a', '#c99cff'], cloud: '#9a80c8', amb: 'mote',   fall: 'mote',  crystal: '#c99cff',

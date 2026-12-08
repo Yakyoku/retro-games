@@ -14,7 +14,7 @@
    `dotnet bin/Debug/net8.0/CoreTests.dll preview ../tools/preview/sim` → `node tools/compose-frames.mjs` / `node tools/preview-models.mjs` で画面を撮り、画像を目で見る。
    Unity 側を触ったら `tools/compile-check` でコンパイル（エラー 0）と `python3 tools/ref-check.py`（名前で呼ぶ絵・モデル・音が実在するか。エラー 0）。
    難しさ・敵の配置を変えたら `cd core-tests && dotnet run -- curve` で 16 エリアの被弾数・クリア率を見て、急な壁や易しすぎる所がないか確かめる。
-   画面の配置を変えたら `node tools/touch-layout.mjs`・`node tools/ui-fit.mjs`・`node tools/vr-comfort.mjs 0.0045 0.70 0.70 45`・`node tools/cam3d-fit.mjs new` がすべて合格。
+   画面の配置を変えたら `node tools/touch-layout.mjs`・`node tools/ui-fit.mjs`・`node tools/vr-comfort.mjs 0.0045 0.70 0.70 45`・`node tools/cam3d-fit.mjs new`・`node tools/title-card.mjs`（タイトルの重なりと守り手紹介カード） がすべて合格。
 5. 厳しめに採点し直し、`progress.json` の score・reason・plan・updated と `history` を更新（上がらなければ上げない）。
 6. `GAME=skyward-ruins VARIANT=all node tools/build-game.js`（リポジトリのルート）→ `node games/skyward-ruins/tools/check.js dist` が全部 OK。
 7. コミットして作業ブランチと main に push（main は `git pull --rebase` してから）。

@@ -9,6 +9,7 @@ namespace SkywardRuins
     public class TitleController : MonoBehaviour
     {
         GameDatabase db; View3D demo; Sim demoSim; float acc; RectTransform titleRoot; Text notice, vrStatus;
+        Text logo; bool wide; RectTransform card; Image cardImg; Text cardName, cardRole, cardLore; int cardIdx = -1; float cardT;
         Rng botRng = new Rng(11);
         static Settings S => SaveService.Settings;
         bool VR => XRBridge.Instance != null && XRBridge.Instance.IsVR;
@@ -20,6 +21,7 @@ namespace SkywardRuins
             demo = GetComponent<View3D>();
             if (demo != null) { demo.Attract = true; demo.Setup(db, null); NewDemo(); }
             BuildTitle();
+            BuildCard();
             ShowMain();
             if (AudioDirector.Instance != null) { AudioDirector.Instance.Spatial3D = false; AudioDirector.Instance.PlayBgm(null); }
             if (XRBridge.Instance != null) XRBridge.Instance.OnVRChanged += OnVR;
@@ -28,7 +30,8 @@ namespace SkywardRuins
         {
             if (XRBridge.Instance != null) XRBridge.Instance.OnVRChanged -= OnVR;
             if (titleRoot != null) Destroy(titleRoot.gameObject);
-            if (UIRoot.Instance != null) UIRoot.Instance.menu.Hide();
+            if (card != null) Destroy(card.gameObject);
+            if (UIRoot.Instance != null) { UIRoot.Instance.menu.Hide(); UIRoot.Instance.menu.SetAnchorY(0.5f); }   // ゲーム中の一時停止メニューは中央に
         }
         void OnVR(bool vr) { ShowMain(); }
 
@@ -38,11 +41,13 @@ namespace SkywardRuins
         {
             var layer = UIRoot.Instance.Layer;
             titleRoot = UIF.Rect("TitleHeader", layer, new Vector2(0, 0.66f), new Vector2(1, 1), Vector2.zero, Vector2.zero);
-            var logo = UIF.Txt(titleRoot, "SKYWARD RUINS", 72, TextAnchor.MiddleCenter, new Color(0.95f, 0.96f, 1f), "Logo");
+            logo = UIF.Txt(titleRoot, "SKYWARD RUINS", 72, TextAnchor.MiddleCenter, new Color(0.95f, 0.96f, 1f), "Logo");
             logo.rectTransform.anchorMin = new Vector2(0, 0.42f); logo.fontStyle = FontStyle.Bold;
+            logo.resizeTextForBestFit = true; logo.resizeTextMinSize = 30; logo.resizeTextMaxSize = 72; logo.verticalOverflow = VerticalWrapMode.Truncate;
             var sh = logo.gameObject.AddComponent<Outline>(); sh.effectColor = new Color(0.1f, 0.15f, 0.25f, 0.9f); sh.effectDistance = new Vector2(3, -3);
             var sub = UIF.Txt(titleRoot, "空の遺跡 — 対空と対地を撃ち分ける縦スクロール・シューティング", 24, TextAnchor.UpperCenter, UIF.Accent, "Sub");
-            sub.rectTransform.anchorMax = new Vector2(1, 0.42f); sub.rectTransform.offsetMin = new Vector2(20, 0); sub.rectTransform.offsetMax = new Vector2(-20, 0);
+            sub.rectTransform.anchorMin = new Vector2(0, 0.21f); sub.rectTransform.anchorMax = new Vector2(1, 0.42f); sub.rectTransform.offsetMin = new Vector2(20, 0); sub.rectTransform.offsetMax = new Vector2(-20, 0);
+            sub.resizeTextForBestFit = true; sub.resizeTextMinSize = 14; sub.resizeTextMaxSize = 24; sub.verticalOverflow = VerticalWrapMode.Truncate;   // 横長の 2 段組で幅が狭くなっても注記に重ならない
             sub.gameObject.AddComponent<Shadow>().effectColor = Color.black;
             // 制作注記：ゲーム開始前に常時読める位置（作品名の下）。十分な大きさとコントラスト、折り返しで欠けない
             var noteBg = UIF.Rect("NoticeBox", titleRoot, new Vector2(0.03f, 0f), new Vector2(0.97f, 0.20f), Vector2.zero, Vector2.zero);
@@ -54,12 +59,142 @@ namespace SkywardRuins
             vrStatus.rectTransform.anchorMax = new Vector2(1, 0.06f); vrStatus.transform.SetParent(titleRoot.parent, false);
         }
 
+        // 守り手の紹介（web/bestiary.json と同じ内容。tools/ref-check.py で一致を確認）
+        static readonly (string sprite, string name, string role, string lore)[] Cast =
+        {
+            ("player", "スカイワード", "自機", "遺跡の空へ最後に飛び立った銀の偵察機。空には光弾、地上には爆弾。二つの武器を同時に使える唯一の機体。"),
+            ("dart", "ヤジリ", "空・編隊で直進", "遺跡の守り手のなかでいちばん数が多い見張り役。横一列で降りてきて、少しだけ自機のほうへ寄る。"),
+            ("arc", "ワカン", "空・旋回", "切れ目のある輪の守り手。輪を回しながら弧を描き、空へ帰っていく。旋回の途中で一度だけ撃つことがある。"),
+            ("seeker", "ヒトミ", "空・接近", "眼がいちばん大きい菱形の守り手。じっと見つめて曲がってくるが、曲がれるのは少しの間だけ。"),
+            ("crosser", "ヨコギリ", "空・横切り", "画面の横から横切る細長い守り手。真ん中で眼を光らせたら、1 発撃ってくる合図。"),
+            ("sniper", "ジュウジ", "空・狙い撃ち", "十字の腕を持つ射手。止まって眼を光らせ、3 方向に撃ったらすぐに上へ逃げる。"),
+            ("heavy", "ヤツカド", "空・強化", "八角の装甲に包まれた守り手の隊長。5 発当てないと倒れない。まばたきの間に弾を撃つ。"),
+            ("shard", "シャード", "空・壊せない", "古い神殿の扉のかけら。回りながら漂い、光弾をはね返す。よけて進もう。"),
+            ("obelisk", "オベリスク", "地中・隠し", "地面の下に眠る石柱。照準が金色に点滅したら、その下を爆撃。2 発目と 3 発目でくずれる。"),
+            ("banner", "空の旗", "地上・隠し", "どこかの草むらに隠された旗。爆撃で見つけて近づくと、機体が 1 機増える。"),
+            ("core", "遺跡の心臓（大型要塞）", "地上・要塞", "六角の基壇に眠る虹彩のコア。開いた一瞬にだけ爆撃が届く。外周の砲台を先に減らすと楽になる。")
+        };
+        const float CardSeconds = 4f;
+        // メニューは作品名・制作注記（画面の上 34%）の少し下に吊るし、下は「VR の状態」行（下 7%）の上まで
+        const float MenuTop = 0.645f, MenuBottom = 0.07f;
+        enum CardMode { Hidden, Full, Side, Strip, Column }
+        const float WideHeaderH = 250, MenuW = 700;
+        CardMode cardMode = (CardMode)(-1); Vector3 cardKey = new Vector3(-1, -1, -1);
+
+        void BuildCard()
+        {
+            // 画面の空きに合わせて形を変える：横に広い→左に縦長カード（説明つき）／16:9→左に小さいカード（絵と名前）／縦長→メニューの下に横長の帯
+            card = UIF.Rect("GuardianCard", UIRoot.Instance.Layer, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
+            UIF.Img(card, new Color(0.03f, 0.06f, 0.12f, 0.72f), "Bg");
+            var ir = UIF.Rect("Pic", card, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
+            cardImg = ir.gameObject.AddComponent<Image>(); cardImg.preserveAspect = true;
+            cardName = UIF.Txt(card, "", 28, TextAnchor.UpperCenter, UIF.Accent, "Name");
+            cardName.gameObject.AddComponent<Shadow>().effectColor = Color.black;
+            cardRole = UIF.Txt(card, "", 18, TextAnchor.UpperCenter, UIF.InkDim, "Role");
+            cardLore = UIF.Txt(card, "", 19, TextAnchor.UpperLeft, UIF.Ink, "Lore");
+            cardLore.verticalOverflow = VerticalWrapMode.Truncate; cardLore.resizeTextForBestFit = true; cardLore.resizeTextMinSize = 14; cardLore.resizeTextMaxSize = 19;
+            foreach (var g in card.GetComponentsInChildren<Graphic>()) g.raycastTarget = false;
+        }
+
+        // 親（左下原点）の中での矩形を、上端からの距離で置く
+        static void Place(RectTransform r, float x, float top, float w, float h, float parentH)
+        { r.anchorMin = r.anchorMax = new Vector2(0, 1); r.pivot = new Vector2(0, 1); r.anchoredPosition = new Vector2(x, -top); r.sizeDelta = new Vector2(w, h); }
+
+        void LayoutCard(CardMode m, float pw, float ph, float room, float freeBelow, float menuBottom, float menuH)
+        {
+            card.gameObject.SetActive(m != CardMode.Hidden);
+            if (m == CardMode.Hidden) return;
+            card.anchorMin = card.anchorMax = Vector2.zero; card.pivot = Vector2.zero;
+            float w, h, topY = ph * MenuTop;   // 横のカードはメニューの上端にそろえる（作品名・制作注記にかからない）
+            if (m == CardMode.Full) { w = 300; h = 330; card.anchoredPosition = new Vector2((room - w) * 0.5f, topY - h); }
+            else if (m == CardMode.Side) { w = Mathf.Min(170, room - 12); h = 200; card.anchoredPosition = new Vector2((room - w) * 0.5f, topY - h); }
+            else if (m == CardMode.Strip) { w = Mathf.Min(660, pw - 32); h = Mathf.Min(150, freeBelow - 12); card.anchoredPosition = new Vector2((pw - w) * 0.5f, menuBottom - 6 - h); }
+            else { float colW = pw - MenuW - 24; w = Mathf.Min(300, colW - 16); h = Mathf.Min(330, ph - WideHeaderH - 24 - ph * MenuBottom); card.anchoredPosition = new Vector2(8 + (colW - w) * 0.5f, ph - WideHeaderH - 16 - h); }
+            card.sizeDelta = new Vector2(w, h);
+            var pic = (RectTransform)cardImg.transform;
+            bool lore = m == CardMode.Full || m == CardMode.Strip || (m == CardMode.Column && h >= 250);
+            cardLore.gameObject.SetActive(lore);
+            if (m == CardMode.Strip)
+            {
+                float s = Mathf.Min(96, h - 24);
+                Place(pic, 14, (h - s) * 0.5f, s, s, h);
+                float tx = 14 + s + 14, tw = w - tx - 12;
+                cardName.alignment = TextAnchor.UpperLeft; cardRole.alignment = TextAnchor.UpperLeft;
+                Place((RectTransform)cardName.transform, tx, 10, tw * 0.5f, 36, h);
+                Place((RectTransform)cardRole.transform, tx + tw * 0.5f, 16, tw * 0.5f, 26, h);
+                Place((RectTransform)cardLore.transform, tx, 48, tw, h - 56, h);
+            }
+            else
+            {
+                float s = m == CardMode.Side ? 88 : 96;
+                Place(pic, (w - s) * 0.5f, 12, s, s, h);
+                cardName.alignment = TextAnchor.UpperCenter; cardRole.alignment = TextAnchor.UpperCenter;
+                Place((RectTransform)cardName.transform, 6, s + 18, w - 12, 36, h);
+                Place((RectTransform)cardRole.transform, 6, s + 54, w - 12, 44, h);
+                if (lore) Place((RectTransform)cardLore.transform, 16, s + 86, w - 32, h - s - 96, h);
+            }
+        }
+
+        void TickCard(float dt)
+        {
+            if (card == null || UIRoot.Instance == null) return;
+            var parent = (RectTransform)card.parent;
+            float pw = parent.rect.width, ph = parent.rect.height;
+            var panel = UIRoot.Instance.menu.Panel;
+            float menuW = panel != null ? panel.rect.width : Mathf.Min(700, pw - 16), menuH = panel != null ? panel.rect.height : 0;
+            // 横長（16:9 など）は 2 段組：左に作品名・制作注記・守り手紹介、右にメニューを縦いっぱいに
+            bool w2 = !VR && pw >= ph * 1.45f && pw - MenuW - 24 >= 330;
+            if (w2 != wide || new Vector2(pw, ph) != new Vector2(cardKey.x, cardKey.y)) { wide = w2; ApplyHeader(pw); ApplyMenuAnchor(); menuH = panel != null ? panel.rect.height : 0; }
+            float room = (pw - menuW) * 0.5f;
+            float menuBottom = ph * MenuTop - menuH;               // メニューの下端（親の下から）。メニューは上端を MenuTop に吊るす
+            float freeBelow = menuBottom - ph * MenuBottom;         // 下の「VR の状態」行のぶんを空ける
+            var m = wide ? (ph - WideHeaderH - 24 - ph * MenuBottom >= 200 ? CardMode.Column : CardMode.Hidden)
+                  : room >= 324 && ph * (MenuTop - MenuBottom) >= 330 ? CardMode.Full : room >= 150 && ph * (MenuTop - MenuBottom) >= 210 ? CardMode.Side : freeBelow >= 110 ? CardMode.Strip : CardMode.Hidden;
+            // 位置の設定はキャンバスの作り直しを招くので、画面やメニューの大きさが変わったときだけ
+            var key = new Vector3(pw, ph, menuH);
+            if (m != cardMode || key != cardKey) { LayoutCard(m, pw, ph, room, freeBelow, menuBottom, menuH); cardMode = m; cardKey = key; }
+            if (m == CardMode.Hidden) return;
+            cardT -= dt;
+            if (cardIdx < 0 || cardT <= 0)
+            {
+                cardIdx = (cardIdx + 1) % Cast.Length; cardT = CardSeconds;
+                var c = Cast[cardIdx];
+                cardName.text = c.name; cardRole.text = c.role; cardLore.text = c.lore;
+            }
+            var ss = db.Sprite(Cast[cardIdx].sprite);
+            if (ss != null && ss.frames.Length > 0) { int f = (int)(Time.unscaledTime * Mathf.Max(ss.fps, 1)) % ss.frames.Length; if (cardImg.sprite != ss.frames[f]) cardImg.sprite = ss.frames[f]; if (!cardImg.enabled) cardImg.enabled = true; }
+            else if (cardImg.enabled) cardImg.enabled = false;
+        }
+
+        void ApplyHeader(float pw)
+        {
+            if (titleRoot == null) return;
+            if (wide)
+            {
+                titleRoot.anchorMin = titleRoot.anchorMax = new Vector2(0, 1); titleRoot.pivot = new Vector2(0, 1);
+                titleRoot.anchoredPosition = new Vector2(8, -8); titleRoot.sizeDelta = new Vector2(pw - MenuW - 24 - 8, WideHeaderH);
+            }
+            else
+            {
+                titleRoot.anchorMin = new Vector2(0, 0.66f); titleRoot.anchorMax = Vector2.one; titleRoot.pivot = new Vector2(0.5f, 0.5f);
+                titleRoot.offsetMin = titleRoot.offsetMax = Vector2.zero;
+            }
+        }
+
+        void ApplyMenuAnchor()
+        {
+            var menu = UIRoot.Instance.menu; var parent = menu.Panel != null ? menu.Panel.parent as RectTransform : null;
+            float pw = parent != null ? parent.rect.width : 600;
+            if (wide) menu.SetTopAnchor(0.985f, MenuBottom, pw * 0.5f - 8 - MenuW * 0.5f);
+            else menu.SetTopAnchor(MenuTop, MenuBottom);
+        }
+
         static readonly string[] DiffNames = { "標準（3 機）", "やさしい（5 機・敵弾 70%）", "練習（エリア選択・記録なし）" };
 
         void ShowMain()
         {
             var menu = UIRoot.Instance.menu;
-            menu.SetAnchorY(0.36f);
+            ApplyMenuAnchor();
             var p = new MenuPage { title = "" };
             p.Add(new MenuItem(() => "2D アーケードで遊ぶ", () => StartGame(ViewMode.Mode2D, false), null, () => !VR));
             p.Add(new MenuItem(() => VR ? "VR で遊ぶ（3D）" : "3D で遊ぶ", () => StartGame(ViewMode.Mode3D, false)));
@@ -110,8 +245,9 @@ namespace SkywardRuins
 
         void Update()
         {
-            if (demo == null || demoSim == null) return;
-            float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f); acc += dt; int n = 0;
+            float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
+            TickCard(dt);
+            if (demo == null || demoSim == null) return; acc += dt; int n = 0;
             while (acc >= demoSim.Dt && n < 4)
             {
                 demo.Capture(); demoSim.Bullets.Clear(); demoSim.Step(Bot()); foreach (var e in demoSim.Events) demo.OnEvent(e);
@@ -120,7 +256,7 @@ namespace SkywardRuins
             }
             if (n >= 4) acc = 0;
             demo.Render(acc / demoSim.Dt, dt);
-            if (titleRoot != null && titleRoot.parent != UIRoot.Instance.Layer) { titleRoot.SetParent(UIRoot.Instance.Layer, false); vrStatus.transform.SetParent(UIRoot.Instance.Layer, false); }
+            if (titleRoot != null && titleRoot.parent != UIRoot.Instance.Layer) { titleRoot.SetParent(UIRoot.Instance.Layer, false); vrStatus.transform.SetParent(UIRoot.Instance.Layer, false); if (card != null) card.SetParent(UIRoot.Instance.Layer, false); }
         }
 
         InputFrame Bot()

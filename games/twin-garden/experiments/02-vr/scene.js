@@ -317,8 +317,11 @@ export class Renderer3D {
       const still = (o) => Math.hypot(o.x - o.px, o.y - o.py) < 1e-4;
       this.idleT = (g.phase === 'play' || g.phase === 'bonus') && still(g.red) && still(g.blue) ? (this.idleT || 0) + dt : 0;
       const idle = (k) => { if (mood !== 'normal' || this.idleT < 4) return null; const c = (this.idleT - 7) % 6; return this.idleT >= 7 && ((k === 0 && c < 1.3) || (k === 1 && c >= 3 && c < 4.3)) ? 'yawn' : 'look'; };
-      this.placeActor(this.red, a, { x: g.red.x - g.red.px, y: g.red.y - g.red.py }, t, true, mood, idle(0), b);
-      this.placeActor(this.blue, b, { x: g.blue.x - g.blue.px, y: g.blue.y - g.blue.py }, t + 1.3, true, mood, idle(1), a);
+      // こわがり（2D と同じ）: 動いている敵が 2.4 単位以内なら、その自機だけ目を見開き「お」の口で震え、止まっていれば敵のほうへ向く
+      const threat = (o) => { if (mood !== 'normal' || g.invulnT > 0 || g.freezeT > 0 || !(g.phase === 'play' || g.phase === 'bonus')) return null; let best = null; for (const e of g.enemies || []) { if (!e.alive) continue; const d = Math.hypot(e.x - o.x, e.y - o.y); if (d < 2.4 && (!best || d < best.d)) best = { d, x: e.x, y: e.y }; } return best; };
+      const tr = threat(g.red), tb = threat(g.blue);
+      this.placeActor(this.red, a, { x: g.red.x - g.red.px, y: g.red.y - g.red.py }, t, true, tr ? 'scared' : mood, tr ? 'face' : idle(0), tr || b);
+      this.placeActor(this.blue, b, { x: g.blue.x - g.blue.px, y: g.blue.y - g.blue.py }, t + 1.3, true, tb ? 'scared' : mood, tb ? 'face' : idle(1), tb || a);
       const pw = g.powerT > 0;
       this.auras[0].visible = this.auras[1].visible = pw;
       if (pw) { this.auras[0].position.set(a.x - 12, 0.3, a.y - 9); this.auras[1].position.set(b.x - 12, 0.3, b.y - 9); const s = 1 + 0.1 * Math.sin(t * 12); this.auras[0].scale.setScalar(s); this.auras[1].scale.setScalar(s); }
@@ -581,7 +584,7 @@ export class Renderer3D {
     o.position.set(p.x - 12, 0, p.y - 9);
     const moving = Math.hypot(v.x, v.y) > 1e-4;
     if (moving) { const want = Math.atan2(v.x, v.y); let d = want - o.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); o.rotation.y += d * 0.25; }
-    else if (idle && mate) { const want = Math.atan2(mate.x - p.x, mate.y - p.y) * 0.6; let d = want - o.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); o.rotation.y += d * 0.06; } // 相手のほうへ半分ほど向く（正面の顔は見えたまま）
+    else if (idle && mate) { const want = Math.atan2(mate.x - p.x, mate.y - p.y) * (idle === 'face' ? 0.8 : 0.6); let d = want - o.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); o.rotation.y += d * (idle === 'face' ? 0.2 : 0.06); } // 相手（こわがりは敵）のほうへ半分ほど向く（正面の顔は見えたまま）
     else if (!live) o.rotation.y = 0;
     const body = o.userData.body;
     const bob = Math.sin(t * (moving ? 14 : 4)) * (moving ? 0.04 : 0.025);
@@ -593,16 +596,18 @@ export class Renderer3D {
     if (u.eyes) {
       const wink = (t % 3.3) < 0.13;
       const yawn = idle === 'yawn' ? Math.sin(Math.min(1, ((this.idleT - 7) % 3) / 1.3) * Math.PI) : 0;
-      const ey = mood === 'hurt' ? 0.15 : idle === 'yawn' ? 0.12 : wink ? 0.12 : 1;
+      const scared = mood === 'scared';
+      const ey = mood === 'hurt' ? 0.15 : scared ? 1.35 : idle === 'yawn' ? 0.12 : wink ? 0.12 : 1;
       for (const e of u.eyes) { e.scale.y = e.scale.x * ey; e.visible = mood !== 'happy'; e.userData.arc.visible = mood === 'happy'; } // 笑顔は ∩ の目
-      u.face.open.visible = mood === 'happy' || yawn > 0.05;
-      u.face.open.scale.set(yawn ? 0.7 : 1, yawn ? 0.6 + 1.1 * yawn : 1, 1); // あくびは口を縦に開ける
-      u.face.smile.visible = mood !== 'happy' && !(yawn > 0.05);
+      u.face.open.visible = mood === 'happy' || scared || yawn > 0.05;
+      u.face.open.scale.set(scared ? 0.45 : yawn ? 0.7 : 1, scared ? 0.9 : yawn ? 0.6 + 1.1 * yawn : 1, 1); // あくびは口を縦に、こわがりは小さく丸く開ける
+      u.face.smile.visible = mood !== 'happy' && !scared && !(yawn > 0.05);
       u.face.smile.rotation.z = mood === 'hurt' ? 0 : Math.PI; // ミスはへの字
       for (const c of u.face.cheeks) c.visible = mood !== 'hurt';
       if (mood === 'happy') body.position.y += Math.abs(Math.sin(t * 12)) * 0.08; // うれしくて跳ねる
       body.rotation.y = mood === 'hurt' ? t * 9 : 0; // ミスでくるくる回る
-      body.rotation.x = -0.18 * yawn; // あくびで少しのけぞる
+      body.rotation.x = -0.18 * yawn + (scared ? -0.12 : 0); // あくび・こわがりで少しのけぞる
+      body.position.x = scared ? Math.sin(t * 38) * 0.018 : 0; // こわがりは小刻みに震える
     }
   }
 

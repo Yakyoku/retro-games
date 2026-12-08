@@ -37,6 +37,12 @@ for e in ev:
     if e.get('kind'): need(e['kind'], set(kinds), 'audio_events kind')
     if e.get('cue'): need(e['cue'], audio, f'audio_events {e["ev"]} cue')
     if e.get('bgm') and e['bgm'] not in ('-', '@area'): need(e['bgm'], audio, f'audio_events {e["ev"]} bgm')
+# タイトルの守り手紹介（TitleController.Cast）が web/bestiary.json と同じで、絵が実在すること
+best = json.load(open(os.path.join(here, '..', 'web', 'bestiary.json'), encoding='utf-8'))
+cast = re.findall(r'\("(\w+)", "([^"]*)", "([^"]*)", "([^"]*)"\)', src['Runtime/Game/TitleController.cs'])
+checked += 1
+if [tuple(b[k] for k in ('sprite', 'name', 'role', 'lore')) for b in best] != cast: errs.append('TitleController.Cast が web/bestiary.json と食い違う')
+for c in cast: need(c[0], sprites, 'タイトルの守り手紹介')
 unused = sorted(audio - set(re.findall(r'"(\w+)"', json.dumps(ev) + ''.join(src.values()) + rd('Runtime/Services/AudioDirector.cs'))))
 print(f'確認 {checked} 件、エラー {len(errs)} 件')
 for e in errs: print('  NG', e)

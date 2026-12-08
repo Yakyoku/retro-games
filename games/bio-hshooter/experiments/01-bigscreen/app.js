@@ -87,7 +87,7 @@ function setupComposer() {
         float l = dot(col, vec3(0.299, 0.587, 0.114));
         vec3 g = mix(vec3(l), col, 0.78 + 0.35 * smoothstep(0.25, 0.85, l));
         g = max(g - 0.012, 0.0) * 1.03; g = pow(g, vec3(1.1));
-        g *= 1.0 - uVig * smoothstep(0.08, 0.62, r * 1.7);
+        g *= 1.0 - uVig * smoothstep(0.08, 0.62, r * 1.7) * (1.0 - 0.75 * smoothstep(0.3, 0.85, l)); // 自走 118: 明るい物（弾・光）は周辺減光をほぼ受けない。盤面の右の角で敵弾が背景との差 26〜36（中央は約 80）まで沈んでいた
         float n = fract(sin(dot(gl_FragCoord.xy + fract(uTime) * 917.0, vec2(12.9898, 78.233))) * 43758.5453);
         g += (n - 0.5) * uGrain * (0.4 + 0.6 * (1.0 - l));
         gl_FragColor = vec4(g, 1.0); }`,

@@ -1,7 +1,7 @@
 // 2D の難易度の目安を測る自動プレイヤー（ルールの層で動く。描画なし）。
 // 使い方: node tools/bot2d.js [試行回数=3]　／　ミスの場面: node tools/bot2d.js why 4 hard　／　通しプレイ（全滅キーなしで 1→6 面）: node tools/bot2d.js run
 // 作戦: 近い敵へ（通路は 1、土は 3 の重みで）最短経路で進み、同じ行・列で 3 セル以内に並んで間に土がなければポンプを連打。
-// 火炎型が溜めて同じ行にいれば縦に逃げる。縦の通路の真上の岩は、通路に敵がいれば下を掘って落とす。1 面 240 秒まで。
+// 火炎型が溜めて同じ行にいれば縦に逃げる。膨らませている間に別の敵が近づいたら退く（挟み撃ち対策）。縦の通路の真上の岩は、通路に敵がいれば下を掘って落とす。1 面 240 秒まで。
 import { createGame2D, step, edgeOpen, nextStage } from '../shared/game2d.js';
 import { RULES } from '../shared/config.js';
 import { makeScore } from '../shared/rules.js';
@@ -13,6 +13,23 @@ export function plan(g) {
   // 炎を避ける
   for (const e of g.enemies) if (e.alive && (e.state === 'charge' || e.state === 'breath') && Math.abs(e.y - P.y) < 0.6 && Math.abs(e.x - P.x) < 5) {
     return { dir: pr > 1 && edgeOpen(b, pc, pr, pc, pr - 1) ? 'up' : 'down', pump: false };
+  }
+  // 挟み撃ちを避ける（12/8 追加）: ポンプで膨らませている最中に、別の敵が歩いて 1.6 セル以内に来たら、
+  // ポンプを離して、どの歩く敵からもいちばん遠くなる開いた方向へ退く（人なら後ろを見て逃げる場面）
+  if (g.pump && g.pump.state === 'attached') { // ポンプがつながっている（実際に膨らませている）ときだけ
+    const walkers = alive.filter((e) => e.state === 'walk' && !(e.inf && e.inf.stage > 0));
+    const near = walkers.filter((e) => Math.hypot(e.x - P.x, e.y - P.y) < 1.6);
+    if (near.length) {
+      let best = null, bestD = -1;
+      for (const [d, [dx, dy]] of Object.entries(DV)) {
+        const c = pc + dx, r = pr + dy;
+        if (r < 1 || !edgeOpen(b, pc, pr, c, r)) continue;
+        if (g.enemies.some((e) => e.alive && Math.round(e.x) === c && Math.round(e.y) === r)) continue;
+        const md = Math.min(...g.enemies.filter((e) => e.alive).map((e) => Math.hypot(e.x - c, e.y - r)));
+        if (md > bestD) { bestD = md; best = d; }
+      }
+      if (best && bestD > Math.min(...near.map((e) => Math.hypot(e.x - P.x, e.y - P.y)))) return { dir: best, pump: false };
+    }
   }
   // 並んでいればポンプ
   for (const e of alive) {
@@ -115,8 +132,12 @@ export function curveOne(diff, st, react, trials) {
   for (let t = 0; t < trials; t++) {
     const g = createGame2D({ difficulty: diff, stageIndex: st, score: makeScore(), seed: 300 + t * 31 });
     const lives0 = g.lives; let tick = 0, pumpT = 0, pl = { dir: null, pump: false };
+    // 試行ごとに判断の時機をずらし、ときどき 1〜6 tick 迷う（12/8: 種を変えても全試行が同じ展開になり、平均が実は 1 回分だった）
+    let rs = 977 + t * 7919; const rnd = () => (rs = (rs * 1103515245 + 12345) >>> 0) / 4294967296; let wait = 0;
     while (tick < 240 / RULES.tick && !['clear', 'over', 'overShown'].includes(g.phase)) {
-      if (g.phase !== 'play') pl = { dir: null, pump: false }; else if (tick % K === 0) pl = plan(g);
+      if (g.phase !== 'play') pl = { dir: null, pump: false };
+      else if (wait > 0) wait--;
+      else if ((tick + t) % K === 0) { pl = plan(g); if (rnd() < 0.04) wait = 1 + ((rnd() * 6) | 0); }
       pumpT++; step(g, { dir: pl.dir, pump: pl.pump && pumpT % 12 < 6 }); tick++;
     }
     sum += lives0 - g.lives + (g.phase === 'over' || g.phase === 'overShown' ? 1 : 0) + (g.phase === 'clear' ? 0 : 3);

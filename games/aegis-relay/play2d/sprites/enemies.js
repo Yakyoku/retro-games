@@ -4,17 +4,17 @@ import { TAU, path, mir, circlePts, lin, rad, plate, seam, lamp, glass, nozzle, 
 
 const eye = (c, x, y, r, cols) => { c.fillStyle = OUT; c.beginPath(); c.arc(x, y, r * 1.3, 0, TAU); c.fill(); c.fillStyle = rad(c, x - r * 0.3, y - r * 0.3, 0, r, cols); c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); };
 
-// スカウト: 小型の矢じり形戦闘機
+// スカウト: 小型の矢じり形戦闘機（103 回目: 差し色を赤から青緑へ。赤いダイバーと形が似ていて見分けにくかった）
 function scout(c) {
   const P = ['#e4ecfb', '#8fa0c2', '#2f3b58'], D = ['#9aa8c4', '#566482', '#1c2438'];
   for (const s of [-1, 1]) {
     plate(c, mir([2, -1.5, 8.4, -6.4, 9, -3.4, 3.4, 4.8, 2, 3.5], s), P, { spec: 0.4 });
-    plate(c, mir([4, -1.2, 7.6, -4, 7.8, -2.6, 4.2, 1.8], s), ['#ff9a9a', '#e0403a', '#6a1010'], { bev: 0.2, out: 0.2 });
+    plate(c, mir([4, -1.2, 7.6, -4, 7.8, -2.6, 4.2, 1.8], s), ['#a8fff0', '#1fb8a6', '#064a44'], { bev: 0.2, out: 0.2 });
     plate(c, mir([1.4, -7.6, 3.4, -8.6, 3, -4, 1.6, -3.4], s), D, { bev: 0.3 });
   }
   plate(c, [0, 9.4, 2.3, 3, 2.7, -4.2, 1.5, -7.4, -1.5, -7.4, -2.7, -4.2, -2.3, 3], P, { spec: 0.32, specA: 0.6 });
   seam(c, [-2.5, -2.4, 2.5, -2.4]);
-  glass(c, 0, 3.6, 1.35, 2.5, ['#2a0408', '#a01c1c', '#ff5a4a', '#ffe0d0']);
+  glass(c, 0, 3.6, 1.35, 2.5, ['#021e1c', '#0c7a70', '#4affe0', '#e0fff8']);
   nozzle(c, 0, -8.4, 1.2, 1.5);
 }
 // ウィーバー: 胴（静止）と、回る三枚羽

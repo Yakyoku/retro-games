@@ -25,6 +25,7 @@ export class UI {
   draw(ctx, app, rect, opt = {}) {
     const portrait = rect.h > rect.w * 1.15, s = portrait ? Math.min(rect.w / 1080, rect.h / 1920) : Math.min(rect.w / 1920, rect.h / 1080); // 縦長の画面は 1080×1920 を基準に（横基準だと文字が小さすぎる）
     this.portrait = portrait; this.s = s; this.rect = rect; this.hits = [];
+    this.minText = opt.minText || 0; // VR: 板の上の文字の最小の高さ（画素）。3D 版が目からの距離で決める（見かけ 0.85° 以上）
     ctx.save();
     ctx.translate(rect.x, rect.y);
     ctx.textBaseline = 'middle';
@@ -43,7 +44,9 @@ export class UI {
     if (app.debug && opt.debugText) { ctx.font = `${14 * s}px ui-monospace,monospace`; ctx.fillStyle = '#9f9'; ctx.textAlign = 'left'; opt.debugText.split('\n').forEach((l, i) => ctx.fillText(l, 20 * s, rect.h - (120 - i * 20) * s)); }
     ctx.restore();
   }
+  fs(px) { return Math.max(px, this.minText || 0); } // 文字の大きさ（VR の最小に合わせる）
   text(ctx, str, x, y, size, color = C.ink, align = 'left', font = SANS, weight = 600, shadow = true) {
+    size = this.fs(size);
     ctx.font = `${weight} ${size}px ${font}`; ctx.textAlign = align;
     if (shadow) { ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.fillText(str, x + size * 0.06, y + size * 0.07); }
     ctx.fillStyle = color; ctx.fillText(str, x, y);
@@ -73,8 +76,9 @@ export class UI {
     const rr = rect.w - (opt.safe ? opt.safe.r : 0) - 34 * s - (opt.reserveRight || 0);
     this.panel(ctx, rr - 250 * s, top - 26 * s, 266 * s, 82 * s, s);
     this.panel(ctx, W / 2 - 150 * s, top - 30 * s, 300 * s, 86 * s, s);
-    this.text(ctx, 'SCORE', pad, top, 22 * s, C.dim); this.text(ctx, String(shown).padStart(7, '0'), pad + 92 * s, top, 34 * s, rising ? '#fff3c0' : C.ink, 'left', 'ui-monospace,Consolas,monospace', 700);
-    this.text(ctx, 'HI', pad, top + 38 * s, 20 * s, C.dim); this.text(ctx, String(Math.max(g.hi, g.score)).padStart(7, '0'), pad + 92 * s, top + 38 * s, 26 * s, C.gold, 'left', 'ui-monospace,Consolas,monospace', 700);
+    ctx.font = `600 ${this.fs(22 * s)}px ${SANS}`; const nx = pad + Math.max(92 * s, ctx.measureText('SCORE').width + 10 * s); // VR で文字を大きくしても数字と重ならない
+    this.text(ctx, 'SCORE', pad, top, 22 * s, C.dim); this.text(ctx, String(shown).padStart(7, '0'), nx, top, 34 * s, rising ? '#fff3c0' : C.ink, 'left', 'ui-monospace,Consolas,monospace', 700);
+    this.text(ctx, 'HI', pad, top + 38 * s, 20 * s, C.dim); this.text(ctx, String(Math.max(g.hi, g.score)).padStart(7, '0'), nx, top + 38 * s, 26 * s, C.gold, 'left', 'ui-monospace,Consolas,monospace', 700);
     // 中央: ステージと時間
     const tm = Math.max(0, Math.ceil(g.time)), mm = Math.floor(tm / 60), ss = String(tm % 60).padStart(2, '0');
     const warn = tm <= 30 && g.mode === 'play' && (app.t * 2) % 1 < 0.5;
@@ -363,7 +367,7 @@ export class UI {
     // 6 面の道のり
     const n = getStages().length, y0 = o.pause ? o.top - 46 * s : H / 2 - 128 * s, gap = 70 * s, x0 = W / 2 - gap * (n - 1) / 2;
     ctx.strokeStyle = 'rgba(200,190,160,0.5)'; ctx.lineWidth = 3 * s; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + gap * (n - 1), y0); ctx.stroke();
-    for (let i = 0; i < n; i++) { const x = x0 + gap * i, cur = i === g.stageIndex, done = i < g.stageIndex; ctx.fillStyle = cur ? C.gold : done ? 'rgba(230,220,190,0.9)' : 'rgba(40,40,60,0.95)'; ctx.strokeStyle = cur ? '#fff8e0' : 'rgba(200,190,160,0.7)'; ctx.lineWidth = 2 * s; ctx.beginPath(); ctx.arc(x, y0, (cur ? 13 : 9) * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); this.text(ctx, String(i + 1), x, y0 + 1 * s, (cur ? 15 : 12) * s, cur || done ? '#201810' : C.dim, 'center', SANS, 700); }
+    for (let i = 0; i < n; i++) { const x = x0 + gap * i, cur = i === g.stageIndex, done = i < g.stageIndex; ctx.fillStyle = cur ? C.gold : done ? 'rgba(230,220,190,0.9)' : 'rgba(40,40,60,0.95)'; ctx.strokeStyle = cur ? '#fff8e0' : 'rgba(200,190,160,0.7)'; ctx.lineWidth = 2 * s; ctx.beginPath(); ctx.arc(x, y0, Math.max((cur ? 13 : 9) * s, this.fs((cur ? 15 : 12) * s) * 0.66), 0, Math.PI * 2); ctx.fill(); ctx.stroke(); this.text(ctx, String(i + 1), x, y0 + 1 * s, (cur ? 15 : 12) * s, cur || done ? '#201810' : C.dim, 'center', SANS, 700); }
     // 今の面の地形の影絵
     if (m) {
       const tall = def.H > def.W, bw = Math.min(W * 0.8, 1100 * s), bh = (tall ? (o.pause ? 300 : 200) : 100) * s, k = Math.min(bw / def.W, bh / def.H), w = def.W * k, h = def.H * k;
@@ -381,10 +385,10 @@ export class UI {
         const p = g.player, [hx, hy] = P(p.x, p.y + 1), pulse = 0.5 + 0.5 * Math.sin((typeof performance !== 'undefined' ? performance.now() : 0) / 160);
         ctx.strokeStyle = `rgba(255,255,255,${0.4 + 0.6 * pulse})`; ctx.lineWidth = 2 * s; ctx.beginPath(); ctx.arc(hx, hy, (7 + 4 * pulse) * s, 0, Math.PI * 2); ctx.stroke();
         mark(p.x, p.y + 1, '#ffffff', 4);
-        ctx.font = `700 ${15 * s}px ${SANS}`; ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText('いまここ', hx, hy - 12 * s);
-        const lx = tall ? bx + w / 2 : bx + w, ly = tall ? by + h + 26 * s : by - 14 * s; ctx.textAlign = tall ? 'center' : 'right'; ctx.font = `600 ${13 * s}px ${SANS}`; ctx.fillStyle = 'rgba(220,215,240,0.85)';
+        ctx.font = `700 ${this.fs(15 * s)}px ${SANS}`; ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText('いまここ', hx, hy - 12 * s);
+        const lx = tall ? bx + w / 2 : bx + w, ly = tall ? by + h + 26 * s : by - 14 * s; ctx.textAlign = tall ? 'center' : 'right'; ctx.font = `600 ${this.fs(13 * s)}px ${SANS}`; ctx.fillStyle = 'rgba(220,215,240,0.85)';
         const LG = [['◆', '#c890ff', tall ? '待伏' : '待ち伏せ'], ['●', C.gold, tall ? '中間' : '中間地点'], ['●', '#ff5a4a', tall ? 'ボス' : 'ボスの間']], gw = (t) => ctx.measureText(t).width;
-        let tw = LG.reduce((a, [m, , t]) => a + gw(m + ' ' + t) + 14 * s, 0), lx0 = tall ? lx - tw / 2 : lx - tw; ctx.textAlign = 'left';
+        let tw = LG.reduce((a, [m, , t]) => a + gw(m + ' ' + t) + 14 * s, 0), lx0 = Math.max(8 * s, tall ? lx - tw / 2 : lx - tw); ctx.textAlign = 'left'; // 左の端からはみ出さない
         for (const [m, col, t] of LG) { ctx.fillStyle = col; ctx.fillText(m, lx0, ly); ctx.fillStyle = 'rgba(220,215,240,0.9)'; ctx.fillText(' ' + t, lx0 + gw(m), ly); lx0 += gw(m + ' ' + t) + 14 * s; } // 印の色をそろえた凡例
       }
     }

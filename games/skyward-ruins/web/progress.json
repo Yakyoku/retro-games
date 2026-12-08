@@ -607,6 +607,21 @@
         "stability": 4,
         "release": 2
       }
+    },
+    {
+      "at": "2026-12-08T21:55:00Z",
+      "what": "公開・画面まわり（点は据え置き）：WebGL の読み込みページ（テンプレート）を Unity と同じ前処理で Chromium に開いて確認（tools/template-fit.mjs）。スマホ横持ち（iPhone 13・SE、高さ 320〜342px）では「はじめる」ボタンが画面外（下端 475〜492px）で、スクロールしないと始められなかった → 背の低い横長画面だけ 2 段組（左に作品名・制作注記・キャラクター、右に操作説明・進み具合・ボタン）にして、注記とボタンをスクロールなしで同時に表示。縦持ち・PC は従来どおり。5 機種で合格",
+      "scores": {
+        "character": 9,
+        "mechanics": 9,
+        "stages": 9,
+        "play2d": 4,
+        "play3d": 4,
+        "sound": 8,
+        "ui": 5,
+        "stability": 4,
+        "release": 2
+      }
     }
   ],
   "lastDeployJST": "",

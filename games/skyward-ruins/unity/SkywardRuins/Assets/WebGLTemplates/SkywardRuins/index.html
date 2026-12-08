@@ -17,6 +17,7 @@
   <!-- トップページ（ロード中から常時表示。Unity のタイトル画面にも同じ注記がある） -->
   <div id="top" role="dialog" aria-label="Skyward Ruins">
     <div class="card">
+      <div class="col-a">
       <h1>SKYWARD RUINS</h1>
       <p class="sub">空の遺跡 — 対空と対地を撃ち分ける縦スクロール・シューティング</p>
       <p class="notice">このゲームは Claude Code のクラウドセッションで制作しました。</p>
@@ -26,6 +27,8 @@
         <li><img src="TemplateData/cast/seeker.png" alt=""><span>ヒトミ<small>追いかける眼</small></span></li>
         <li><img src="TemplateData/cast/heavy.png" alt=""><span>ヤツカド<small>重い守り手</small></span></li>
       </ul>
+      </div>
+      <div class="col-b">
       <p class="howto">空の敵は<b>対空ショット</b>、地上の遺跡は<b>爆弾</b>で。キー: 矢印/WASD・Z（対空）・X（爆弾）／タッチ: 左で移動・右のボタン</p>
       <div id="progress" aria-hidden="true"><div id="bar"></div></div>
       <p id="status">読み込みの準備をしています…</p>
@@ -34,6 +37,7 @@
         <button id="retry" hidden>もう一度読み込む</button>
       </div>
       <p class="modes">2D アーケード / 3D・VR はタイトル画面で選べます。VR は Meta Quest のブラウザ等で「VR を開始」を押してください。</p>
+      </div>
     </div>
   </div>
   <button id="entervr" hidden>VR を開始</button>

@@ -29,6 +29,7 @@ export class SpriteBatch {
           else if (vShp < 1.5) { float y = abs(vUv.y), x = abs(vUv.x); a = smoothstep(1.0, 0.0, y) * smoothstep(1.0, 0.82, x); a *= a; float core = smoothstep(0.35, 0.05, y) * smoothstep(1.0, 0.85, x); c = mix(c, vec3(1.6), core); a = max(a, core); }
           else if (vShp < 2.5) { a = smoothstep(0.16, 0.0, abs(d - 0.8)) ; }
           else if (vShp > 3.5 && vShp < 4.5) { float y = abs(vUv.y), x = abs(vUv.x); a = smoothstep(1.0, 0.0, y) * smoothstep(1.0, 0.82, x); a *= a; float core = smoothstep(0.35, 0.05, y) * smoothstep(1.0, 0.85, x); c = mix(c, c * 1.35 + vec3(0.08), core); a = max(a, core); } // 4: 芯も色を保つ光線（白い塊にならない）
+          else if (vShp > 5.5) { a = smoothstep(1.0, 0.5, d) * 0.8; } // 6: ふちまで濃さが続く平たい影（敵弾の後ろ。爆発の光の中でも弾のまわりを暗く抜く）
           else if (vShp > 4.5) { // 5: 陰影のある煙の塊（暗くする合成の板用）。ふちは房のように揺らぎ、下は影・上は照り返し
             float ang = atan(vUv.y, vUv.x); float lobe = 0.82 + 0.1 * sin(ang * 5.0 + vCol.a * 40.0) + 0.06 * sin(ang * 9.0 - vCol.a * 23.0);
             a = smoothstep(lobe, lobe * 0.55, d);

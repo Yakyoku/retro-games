@@ -347,7 +347,7 @@ function frame(now) {
   renderer.toneMappingExposure = (1.05 + flashV * 0.85) * autoExp.k;
   // ブルームの自動調整: 光の板（弾・光線・火花）が多い混んだ場面ほど、にじみを弱く・しきい値を高くして白飛びを防ぐ（減衰で滑らかに）
   if (bloomPass) {
-    const load = Math.max(0, world.sprites.n - 160);
+    const load = Math.max(0, world.sprites.n + world.bulletSB.n - 160);
     const wantS = Math.max(0.42, 0.8 / (1 + load / 420)), wantT = 0.8 + Math.min(0.14, load / 2400);
     const kk = 1 - Math.exp(-4 * dt);
     bloomPass.strength += (wantS - bloomPass.strength) * kk; bloomPass.threshold += (wantT - bloomPass.threshold) * kk;

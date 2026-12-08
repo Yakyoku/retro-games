@@ -152,10 +152,22 @@ export class Render2D {
     this.drawEdge('#000000');
   }
   // 上下端の帯だけを描く（中央は透明なので塗らない。全画面に引き伸ばすと GPU なしで 3.6ms かかっていた）
+  // さらに、画面幅に引き伸ばした上下の帯を作り置き、毎フレームは等倍で貼るだけにする（引き伸ばし 0.7ms → 0.1ms、GPU なし 1600×900）。
+  // 画面の大きさが変わったら作り直す。window.__owEdgeBlit=false で従来の引き伸ばし（比較用）
   drawEdge(col) {
     const cv = this.edgeCanvas(col), H = cv.height, k = this.bh / H, n = cv.band;
-    this.ctx.drawImage(cv, 0, 0, 2, n, 0, 0, this.bw, n * k);
-    this.ctx.drawImage(cv, 0, H - n, 2, n, 0, (H - n) * k, this.bw, n * k);
+    if (window.__owEdgeBlit === false) {
+      this.ctx.drawImage(cv, 0, 0, 2, n, 0, 0, this.bw, n * k);
+      this.ctx.drawImage(cv, 0, H - n, 2, n, 0, (H - n) * k, this.bw, n * k);
+      return;
+    }
+    const hb = Math.ceil(n * k), key = this.bw + 'x' + this.bh;
+    if (cv.key !== key) {
+      const mk = (y0) => { const b = document.createElement('canvas'); b.width = this.bw; b.height = hb; b.getContext('2d').drawImage(cv, 0, y0, 2, n, 0, 0, this.bw, n * k); return b; };
+      cv.top = mk(0); cv.bot = mk(H - n); cv.key = key;
+    }
+    this.ctx.drawImage(cv.top, 0, 0);
+    this.ctx.drawImage(cv.bot, 0, Math.round((H - n) * k));
   }
   // 上下端のぼかし帯（縦 1 列の小さな絵を引き伸ばす）
   edgeCanvas(col) {

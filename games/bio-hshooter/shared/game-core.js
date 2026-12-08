@@ -265,10 +265,18 @@ function playerTick(s, inp) {
     if (p.charge >= 0.18) burst(s, Math.min(5, 1 + Math.floor(p.charge * 4.999)));
     p.charge = 0; p.hold = 0;
   }
-  if (rapid && !fire) { if (s.rapidT <= 0) { volley(s); s.rapidT = 5; } s.rapidT--; } else s.rapidT = 0;
+  if (rapid && !fire) { if (s.rapidT <= 0) { volley(s); s.rapidT = rapidGap(s); } s.rapidT--; } else s.rapidT = 0;
   s.prevFire = fire;
 }
 
+// 手触り（自走 126）: 連射は 5 tick おきだが、画面内 6 発の上限に当たると「5 発すばやく→0.25 秒途切れる」のリズムになっていた。
+// 自機の弾が 3 発以上飛んでいる（＝当たらずに遠くまで飛んでいる）ときは、画面を横切る時間を 6 等分した間隔にならして、途切れない流れにする。
+// 近くの敵に当たって弾がすぐ消えるときは 3 発未満なので 5 tick のまま（近い敵への火力は変わらない）
+function rapidGap(s) {
+  if (countShots(s, 'pel', 'p') < 3) return 5;
+  const flight = (FIELD_W + 1 - (s.player.x + 0.7)) / (44 * DT);
+  return Math.max(5, Math.ceil(flight / 6));
+}
 const countShots = (s, kind, owner) => { let n = 0; for (const o of s.shots) if (o.kind === kind && (!owner || o.owner === owner)) n++; return n; };
 function addShot(s, o) { o.id = nextId++; o.px = o.x; o.py = o.y; o.t = 0; o.hits = o.hits || null; s.shots.push(o); return o; }
 

@@ -109,6 +109,21 @@ export function runThrough(difficulty, seed = 1, maxSec = 240 * 6) {
   return { done: g.phase === 'done', stageReached: g.stageIndex + 1, lives: g.lives, score: g.score.score, perStageSec: perStage, simSec: Math.round(tick * RULES.tick) };
 }
 
+// 反応の遅れつき 1 面: 判断は react 秒ごとにしか更新しない（その間は前の入力のまま）。ミスの平均（クリアできなければ +3）を返す
+export function curveOne(diff, st, react, trials) {
+  const K = Math.max(1, Math.round(react / RULES.tick)); let sum = 0;
+  for (let t = 0; t < trials; t++) {
+    const g = createGame2D({ difficulty: diff, stageIndex: st, score: makeScore(), seed: 300 + t * 31 });
+    const lives0 = g.lives; let tick = 0, pumpT = 0, pl = { dir: null, pump: false };
+    while (tick < 240 / RULES.tick && !['clear', 'over', 'overShown'].includes(g.phase)) {
+      if (g.phase !== 'play') pl = { dir: null, pump: false }; else if (tick % K === 0) pl = plan(g);
+      pumpT++; step(g, { dir: pl.dir, pump: pl.pump && pumpT % 12 < 6 }); tick++;
+    }
+    sum += lives0 - g.lives + (g.phase === 'over' || g.phase === 'overShown' ? 1 : 0) + (g.phase === 'clear' ? 0 : 3);
+  }
+  return +(sum / trials).toFixed(1);
+}
+
 const isMain = import.meta.url === 'file://' + process.argv[1] || process.argv[1]?.endsWith('bot2d.js');
 if (isMain && process.argv[2] === 'why') {
   // ミスの場面を書き出す: node tools/bot2d.js why <面 1-6> [easy|normal|hard]（理不尽なミスがないかを見る）
@@ -124,6 +139,16 @@ if (isMain && process.argv[2] === 'why') {
     }
     console.log(`試行${t}`, '結果', g.phase, '残り敵', g.enemies.filter((x) => x.alive).length);
   }
+} else if (isMain && process.argv[2] === 'curve') {
+  // 難しさの曲線: node tools/bot2d.js curve [試行=6]。人らしい反応の遅れ（判断を K tick ごとにしか変えない）で、面ごとのミスの数を測る。
+  // 面が進むほど少しずつ難しくなるのが良い曲線。前の面よりはっきり易しい面（谷）や、急に跳ね上がる面（崖）を探す。
+  const trials = +(process.argv[3] || 6), rows = [];
+  for (const diff of ['easy', 'normal', 'hard']) for (const react of (process.argv[4] || '0,0.1,0.2').split(',').map(Number)) {
+    const row = { diff, react };
+    for (let st = 0; st < 6; st++) row['面' + (st + 1)] = curveOne(diff, st, react, trials);
+    rows.push(row);
+  }
+  console.table(rows);
 } else if (isMain && process.argv[2] === 'run') {
   const out = [];
   for (const diff of ['easy', 'normal', 'hard']) for (const seed of [1, 2, 3]) out.push({ diff, seed, ...runThrough(diff, seed) });

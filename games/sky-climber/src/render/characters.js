@@ -496,9 +496,12 @@ export class ClimberModel {
     const ex = { ...(EXPR[st.expr] || EXPR.calm) }; if (tremor > 0.5 && st.expr === 'strain') ex.jaw = 0.22;
     this.expr.update(dt, ex, this.face);
     for (const tl of this.tails) {
-      const a = tl.a.step(0.7 + Math.sin(this.t * 6.5 + tl.s) * 0.22 * (st.wind || 1) + (mode === 'fall' ? -1.6 : 0), dt, 3, 0.4);
-      const b2 = tl.b.step(0.35 + Math.sin(this.t * 7.3 + tl.s * 2) * 0.3 * (st.wind || 1), dt, 4, 0.4);
-      tl.t.rotation.set(a, 0, tl.s * 0.3); tl.j.rotation.x = b2;
+      /* はちまきの端も体の動きで遅れて揺れる（上へ動くと端が下がり、横へ動くと反対へなびく）。止まると 0.3〜0.5 秒で収まる */
+      const iy = Math.max(-0.5, Math.min(0.5, hv.y * 0.35)), ix = Math.max(-0.4, Math.min(0.4, -hv.x * 0.3));
+      const a = tl.a.step(0.7 + Math.sin(this.t * 6.5 + tl.s) * 0.22 * (st.wind || 1) + (mode === 'fall' ? -1.6 : 0) + iy, dt, 3, 0.4);
+      const b2 = tl.b.step(0.35 + Math.sin(this.t * 7.3 + tl.s * 2) * 0.3 * (st.wind || 1) + iy * 0.6, dt, 4, 0.4);
+      if (!tl.z) tl.z = new Spring1(0); const z = tl.z.step(ix, dt, 2.5, 0.35);
+      tl.t.rotation.set(a, 0, tl.s * 0.3 + z); tl.j.rotation.x = b2;
     }
   }
 }

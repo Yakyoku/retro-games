@@ -58,7 +58,7 @@ for (const e of events.filter((x) => x.kind === 'jingle')) {
 }
 // 環境音
 for (const kind of ['soil', 'crystal', 'volcano']) {
-  const b = el('button', { textContent: { soil: '土', crystal: '水晶', volcano: '火山' }[kind] });
+  const b = el('button', { textContent: { soil: '土', crystal: '結晶', volcano: '火山' }[kind] });
   b.onclick = () => { document.querySelectorAll('#ambs button').forEach((x) => x.classList.remove('on')); b.classList.add('on'); audio.amb.start(kind); };
   $('ambs').append(b);
 }

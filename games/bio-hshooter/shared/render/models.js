@@ -256,12 +256,15 @@ export function buildPlayer() {
   addOutline(body, 0.02, 1, 0x0f4a66); // 黒い背景でも形が読めるよう、自機だけ輪郭線を暗い水色に
   // ばね: 上下の速度で機体を傾け（ロール）、機首を少し上げ下げ（ピッチ）、前後の速度で炎の長さ
   const roll = { x: 0, v: 0 }, pitch = { x: 0, v: 0 }, thrust = { x: 0.5, v: 0 };
-  let chargeVis = 0, scare = 0, accX = 0, lastVx = 0;
+  let chargeVis = 0, scare = 0, accX = 0, lastVx = 0, idle = 0;
   return {
     obj: g, body, // body は測定用（tools/motion.mjs: 傾きの記録）
     anim(p, t, a = 1, dt = 1 / 60, ctx = {}) {
       const vx = ctx.vx || 0, vy = ctx.vy || 0, M = materials();
-      body.rotation.x = spring(roll, 0.32 + Math.max(-0.8, Math.min(0.8, -vy * 0.075)), 16, dt); /* 自走 119: 常に 0.32rad 背を手前へ傾ける。真横からだと後退翼が縁しか見えず、盤面の中央の高さで自機が細く暗く沈んでいた */
+      // 動き 7 番（自走 151）: 止まっていると、0.3 秒ほどで機体がゆっくり浮き沈みし（周期の違う正弦 2 つ）、わずかに揺れる＝生きて浮かんでいる待機。動き出すとすぐ消える（当たり判定は動かさない、最大 0.05u）
+      idle = damp(idle, Math.hypot(vx, vy) < 0.3 ? 1 : 0, Math.hypot(vx, vy) < 0.3 ? 3 : 18, dt);
+      body.position.y = idle * (0.035 * Math.sin(t * 2.1) + 0.012 * Math.sin(t * 3.7 + 1.3));
+      body.rotation.x = spring(roll, 0.32 + Math.max(-0.8, Math.min(0.8, -vy * 0.075)) + idle * 0.05 * Math.sin(t * 1.3 + 0.4), 16, dt); /* 自走 119: 常に 0.32rad 背を手前へ傾ける。真横からだと後退翼が縁しか見えず、盤面の中央の高さで自機が細く暗く沈んでいた */
       // 動き（2026-12-09）: 前後の加速で機首が上下に沈む（前へ加速すると機首が少し上がり、ブレーキで下がる。ばねで余韻）
       accX = damp(accX, (vx - lastVx) / Math.max(1e-4, dt), 14, dt); lastVx = vx;
       body.rotation.z = spring(pitch, Math.max(-0.16, Math.min(0.16, vy * 0.014)) + Math.max(-0.1, Math.min(0.1, accX * 0.003)), 12, dt);

@@ -50,6 +50,15 @@ static class Program
     static void TestStage()
     {
         Check(Areas.Count == 16, "16 areas");
+        {
+            // 使い回しのバッファ（前の帯の絵が残った状態）に描いても、新しく描いた絵と同じになる
+            var a3 = Areas[3]; var nx = Areas[4]; int w3 = a3.cols * 8;
+            var fresh = TerrainPainter.Paint(a3, 240, 120, nx);
+            var buf = TerrainPainter.Paint(Areas[9], 600, 120, Areas[10]);
+            var reused = TerrainPainter.Paint(a3, 240, 120, nx, buf);
+            Check(ReferenceEquals(reused, buf) && reused.SequenceEqual(fresh), "terrain paint reuses buffer identically");
+            Check(TerrainPainter.Paint(a3, 240, 60, nx, buf).Length == w3 * 60 * 4, "terrain paint buffer of wrong size is not reused");
+        }
         var names = new HashSet<string>();
         foreach (var a in Areas)
         {

@@ -34,6 +34,9 @@ export function keyAxis(down, neg, pos) {
 }
 
 /** 片手モード: on で、青の入力がほぼ 0 なら赤の入力を左右反対にして青に入れる（両手で動かすのが難しい子ども向け。青を自分で動かせばそちらが優先） */
+/** 標準配置のパッドの右側の 4 ボタン（0 下・1 右・2 左・3 上）を、青の十字キーとして読む（スティックの無いパッド用） */
+export function faceDir(pressed) { return { x: (pressed(1) ? 1 : 0) - (pressed(2) ? 1 : 0), y: (pressed(0) ? 1 : 0) - (pressed(3) ? 1 : 0) }; }
+
 export function mirrorAssist(out, on) {
   if (on && Math.hypot(out.b.x, out.b.y) < 0.05) { out.b.x = -out.r.x; out.b.y = out.r.y; }
   return out;
@@ -43,6 +46,7 @@ export class Input {
   constructor(keys) {
     this.keys = { ...DEFAULT_KEYS, ...(keys || {}) };
     this.dead = DEAD; // スティックの遊び（設定で変えられる）
+    this.faceBlue = false; // 右の 4 ボタンで青を動かす（スティックの無いパッド用。遊んでいる間は B で一時停止しない）
     this.mirror = false; // 片手モード: 青に何も入力していないとき、赤の動きを左右反対にして青も動かす
     this.down = new Set();
     this.queue = [];
@@ -107,6 +111,7 @@ export class Input {
       const dx = (b(15) ? 1 : 0) - (b(14) ? 1 : 0), dy = (b(13) ? 1 : 0) - (b(12) ? 1 : 0);
       this.pad.r.x += l.x + dx; this.pad.r.y += l.y + dy;
       this.pad.b.x += r.x; this.pad.b.y += r.y;
+      if (this.faceBlue) { const f = faceDir(b); this.pad.b.x += f.x; this.pad.b.y += f.y; }
       // メニュー: 押した瞬間だけ。上下左右は押し続けで繰り返し
       const prev = this.padPrev.get(gp.index) || {};
       const cur = { ok: b(0), back: b(1), pause: b(9), up: b(12) || l.y < -0.6, down: b(13) || l.y > 0.6, left: b(14) || l.x < -0.6, right: b(15) || l.x > 0.6 };

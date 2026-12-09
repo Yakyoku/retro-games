@@ -116,17 +116,23 @@ export function poseEnemy(o, e, amt, recovering, t, look) {
   const ghost = e.state === 'ghost', warn = e.state === 'ghostWarn';
   const wob = amt > 0 ? Math.sin(t * (recovering ? 26 : 9)) * 0.04 * (recovering ? 2 : 1) : 0;
   const s = 1 + amt * 1.0;
+  // 待機（面の始まり・復活直後の 1.5 秒）の中で、しぐさを必ず 1 回見せる（12/9: anim の位相まかせで、実際のプレイでは半分しか見えていなかった）
+  const st0 = (e.anim || 0) - (e.t || 0); // この状態に入った時の anim（敵ごとに違う。状態の間は一定）
+  const wk = e.state === 'wait' ? Math.min(1, Math.max(0, ((e.t || 0) - 0.15) / 1.25)) : 0;
+  const idle = e.state === 'wait' ? Math.sin(Math.PI * wk) : 0; // 0 → 1 → 0
+  // まばたき: 2.6 秒ごとに 0.13 秒だけ（敵ごとに時機をずらす。以前は待機中に 1 秒 2 回の点滅で半分の時間閉じていた）
+  const blinkNow = (((t + Math.abs(st0) * 1.7) % 2.6) + 2.6) % 2.6 < 0.13;
   if (u.kind === 'chaser') {
     const hop = !amt && (e.state === 'walk' || e.state === 'land') ? Math.abs(Math.sin(e.anim * 8)) * 0.08 : 0;
     // 待機中のしぐさ: ときどき首をかしげる
-    u.body.rotation.z = e.state === 'wait' ? Math.sin(e.anim * 1.3) * 0.22 * Math.max(0, Math.sin(e.anim * 0.5)) : 0;
+    u.body.rotation.z = idle * 0.24 * (Math.sin(st0 * 3.7) >= 0 ? 1 : -1);
     u.body.position.y = 0.6 * (1 + amt * 0.9) + hop;
     u.ball.scale.set(s * (1 + wob), s * (amt ? 1 - wob : 0.94), s * (1 + wob * 0.5));
     u.skin.color.set(recovering && Math.floor(t * 10) % 2 ? '#a8ffe4' : PAL.chaser);
     for (const ey of u.eyes) {
       const k = 1 + amt * 0.6; ey.g.scale.set(k, k, k);
       ey.g.position.set(Math.sign(ey.g.position.x) * 0.2 * s, 0.12 * s, 0.42 * s);
-      const blink = e.state === 'wait' && Math.floor(t * 4) % 2 === 0;
+      const blink = !amt && blinkNow;
       ey.w.scale.y = blink ? 0.12 : 1;
       // 膨らむほど瞳は目の中心へ（驚いて見開いた顔）。破裂直前（85% 以上）は目をぎゅっとつぶる
       const squeeze = amt >= 0.85;
@@ -149,6 +155,7 @@ export function poseEnemy(o, e, amt, recovering, t, look) {
     u.ball.visible = !ghost && !(warn && Math.floor(t * 20) % 2);
     u.sand.rotation.y = t * 2;
   } else {
+    const yawnK = idle ** 2; // 待機中に 1 回の大あくび
     const waddle = !amt && e.state === 'walk' ? Math.sin(e.anim * 7) * 0.08 : 0;
     const charging = e.state === 'charge', breath = e.state === 'breath';
     u.body.rotation.z = waddle;
@@ -160,7 +167,7 @@ export function poseEnemy(o, e, amt, recovering, t, look) {
     for (const ey of u.eyes) {
       ey.g.position.set(Math.sign(ey.g.position.x) * 0.21 * s, 0.68 * hs, 0.55 * s + 0.04 * amt);
       ey.g.scale.setScalar(1.25 + amt * 0.5);
-      ey.lid.visible = !amt; ey.lid.rotation.x = charging ? -1.0 : -0.4;
+      ey.lid.visible = !amt; ey.lid.rotation.x = charging ? -1.0 : -0.4 + yawnK * 0.55; // あくびでまぶたが下がる（12/9 撮影: 負の向きでは逆に見開いていた）
       ey.p.scale.setScalar(amt > 0.5 ? 0.5 : 1);
       // 眉: 溜め・噴射は怒り眉（内側が下がる）、膨らむと困り眉、ふだんは眠たげに水平
       ey.brow.rotation.z = charging || breath ? -ey.side * 0.5 : amt ? ey.side * 0.45 : 0;
@@ -168,7 +175,7 @@ export function poseEnemy(o, e, amt, recovering, t, look) {
     }
     u.mouth.position.set(0, 0.42 * hs, 0.6 * s);
     // 待機中のしぐさ: ときどき大あくび（口を大きく開けて、まぶたが下がる）
-    const yawn = e.state === 'wait' ? Math.max(0, Math.sin(e.anim * 0.9)) ** 6 : 0;
+    const yawn = yawnK;
     u.mouth.scale.set(1 + amt * 0.5, breath ? 2.4 : charging ? 1 + Math.min(1, e.t * 2) : amt ? 1.5 : 0.6 + yawn * 2.2, 1);
     u.mouthM.emissiveIntensity = breath ? 2.2 : charging ? 0.8 + 0.8 * Math.sin(t * 30) : 0;
     u.teeth.visible = charging || breath; u.teeth.position.set(0, 0.42 * hs + 0.04 * u.mouth.scale.y, 0.65 * s);

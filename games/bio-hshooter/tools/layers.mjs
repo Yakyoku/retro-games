@@ -26,6 +26,7 @@ for (const mode of MODES) {
     await p.evaluate(async (st) => { const gc = await import('/shared/game-core.js'); gc.startStage(window.__vb.game, st, 0, true); }, st);
     await p.waitForTimeout(Number(process.env.WAIT || 14000)); // 面の冒頭から少し進んだところ
     await p.evaluate(() => { const g = window.__vb.game; g.scrollSpeed = 0; g.enemies = []; g.ebullets = []; window.__vb.world.field.visible = false; });
+    if (process.env.HOOK) await p.evaluate(process.env.HOOK); // 調査用: 撮る前に任意の式を評価（例: 材質を消して原因を探す）
     await p.waitForTimeout(800);
     res[mode][st] = {};
     for (const [name, z0, z1] of BANDS) {

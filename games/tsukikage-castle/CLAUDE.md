@@ -176,3 +176,4 @@
 - 2026-12-08 効果音の左右（audio.js の sfxPan・synth.js の playSfx(prog, slot, tr, pan)）: 出来事の x と主人公の x の差 / 9 を −1〜1 に。反対側を最大 −6dB（pL/pR）。FM・PSG・PCM の効果音に適用、曲は次の音で自分の左右に戻る。core.js の eShot・impDive・growl・casterAppear に x を足した（ボスの eShot は b.x）。テスト「敵の効果音が主人公から見た左右に聞こえる」。
 - 2026-12-08 効果音の距離（audio.js の sfxGain・FULL、synth.js の playSfx の gain → v.g）: |x − 主人公 x| が 8 マスまで 1、そこから 22 マスで 0 に向かう直線、下限 0.45。FULL（tideWarn・bossDie・bossIntro・bossWarn・ambush・secretOpen・armorBreak・death）は 1。テスト「画面の外の遠い敵の効果音は小さく鳴る」。
 - 2026-12-09 文字のコントラスト（ui.js）: 選べない項目 #6d6a63→#8d897e、メニューの案内 C.dim→#d4cdbd、タイトルの副題・ハイスコアの下に両端が消える帯 rgba(6,8,20,0.62)。測り方: ui.text を差し替えて文字の枠を記録 → R.render → 枠内の明るい 1 割の画素と文字色で WCAG 比（scratchpad の contrast.cjs、1280×720・390×844・1920×1080 で全部 4.5 以上）。
+- 2026-12-09 スティックの 8 方向（input.js の stickDir(ax, ay, dz)）: 量 < dz+0.2 は中立、atan2 で横 ±30°・斜め 30〜60°・縦 60〜90°。pollPad と render3d.js の XR の移動の手で共通に使う（以前は軸ごとに 0.5／VR 0.55 で切り、1560 通りのうち 38% が抜けていた）。テスト「スティックを浅く・斜めに倒しても方向が抜けない」。

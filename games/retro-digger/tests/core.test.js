@@ -413,3 +413,17 @@ test('3D: 主人公が 2 セルの小部屋で立ち止まっても、通り抜�
   }
   assert.ok(off > 0, '一度も実体に戻らなかった');
 });
+
+test('3D: 壁際で斜めにステップしても、壁に沿って滑って 0.85m 以上進む（真っすぐなら 1 歩ちょうど）', () => {
+  const g = createGame3D({ difficulty: 'easy', stageIndex: 0, score: makeScore(), seed: 1 });
+  g.enemies.forEach((e) => { e.alive = false; });
+  const cc = (i) => (i + 0.5) * TUNE3D.cell;
+  for (const off of [0, 0.4, 0.8]) for (const a of [0, 20, 40]) {
+    g.player.x = cc(6) + off; g.player.z = cc(8); // 1 面の縦の通路を北へ。右の壁へ寄るほど・右へ倒すほど壁に当たる
+    const s = tryStep(g, Math.sin(a * Math.PI / 180), -Math.cos(a * Math.PI / 180), TUNE3D.stepDist);
+    assert.ok(s && s.d >= 0.85, `横ずれ ${off}m・${a}°: ${s ? s.d.toFixed(2) : '進めない'}`);
+    if (a === 0) assert.ok(Math.abs(s.d - TUNE3D.stepDist) < 0.06);
+  }
+  // 土に正面から向かうと進めない（滑りで横へ抜けない）
+  g.player.x = cc(6); g.player.z = cc(8) + 0.85; assert.equal(tryStep(g, 0.3, 1, TUNE3D.stepDist), null);
+});

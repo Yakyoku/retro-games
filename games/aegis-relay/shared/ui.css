@@ -277,3 +277,6 @@ html.aim, html.aim * { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.
 /* 110 回目: HUD のエリア名で、ふりがなが漢字より長いと漢字の間が空いて「燠の段 丘」「苔の穹 窿」と間延びして見えた → 漢字は詰めたまま中央にそろえ、ふりがなは左右へ少しはみ出してよい */
 .hud ruby { ruby-align: center; }
 .hud rt { margin-inline: -.3em; letter-spacing: -.03em; }
+/* 114 回目: 3D のタイトルでは説明文の後ろに明るい岩の島が来て読みにくかった → うすい暗い板を敷く（2D でも同じ見た目で問題ない） */
+.menu .note, .menu .hint { background: rgba(4, 8, 20, .55); border-radius: calc(var(--u) * 3); padding: calc(var(--u) * 1.5) calc(var(--u) * 4); box-sizing: border-box; }
+.menu .logo-kana { text-shadow: 0 1px 3px #000, 0 0 8px #000, 0 0 14px rgba(0, 0, 0, .9); color: #d4def5; }

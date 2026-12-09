@@ -32,10 +32,16 @@ namespace SkywardRuins.Core
         /// 地表の worldY0 から height 行ぶんを幅 cols*8 ピクセルで描く。出力は RGBA、行 0 が worldY0（下端）。
         /// Unity の Texture2D.SetPixelData は下の行から並ぶので、そのまま渡せる。
         /// </summary>
-        public static byte[] Paint(AreaData a, int worldY0, int height, AreaData next = null)
+        public static byte[] Paint(AreaData a, int worldY0, int height, AreaData next = null) => Paint(a, worldY0, height, next, null);
+
+        /// <summary>buffer（大きさ cols*8*height*4）に描いて返す。帯を描くたびに 100KB 級の配列を作ると
+        /// WebGL で GC が走って引っかかるので、Unity 側は 1 つのバッファを使い回す。足りなければ新しく作る。</summary>
+        public static byte[] Paint(AreaData a, int worldY0, int height, AreaData next, byte[] buffer)
         {
             int w = a.cols * 8;
-            var px = new byte[w * height * 4];
+            int size = w * height * 4;
+            var px = buffer != null && buffer.Length == size ? buffer : new byte[size];   // SetPixelData に渡すので大きさはぴったりに
+            Array.Clear(px, 0, size);
             var pal = Pal[a.profile.palette % Pal.Length];
             uint seed = (uint)(a.index * 977 + 13);
             int areaRows = (int)Math.Ceiling(a.rows * 8f);

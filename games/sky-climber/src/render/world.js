@@ -300,7 +300,11 @@ export class World {
     const k = 1 - Math.exp(-dt * 4);
     const off = opts.offset || V(0.95, 0.35, 3.7);
     const lo = opts.lookOffset || V(0, 0.85, 0);
-    const want = V(body.x + off.x, body.y + off.y, off.z), look = V(body.x + lo.x, body.y + lo.y, lo.z);
+    /* 先読み: 体の進む向き（ならした速さ）のぶんだけカメラと注視点を先へ寄せる。登っている間は上が広く見え、次の保持点と落下物の予告が早く入る */
+    if (!this.camBodyP || opts.snap || Math.hypot(body.x - this.camBodyP.x, body.y - this.camBodyP.y) > 2) { this.camBodyP = { x: body.x, y: body.y }; this.camVel = { x: 0, y: 0 }; }
+    if (dt > 0) { const kv = 1 - Math.exp(-dt * 1.0); this.camVel.x += ((body.x - this.camBodyP.x) / dt - this.camVel.x) * kv; this.camVel.y += ((body.y - this.camBodyP.y) / dt - this.camVel.y) * kv; this.camBodyP = { x: body.x, y: body.y }; }
+    const lead = opts.arc ? { x: 0, y: 0 } : { x: 0, y: Math.max(-0.25, Math.min(0.45, this.camVel.y * 0.5)) }; this.camLead = lead;
+    const want = V(body.x + off.x + lead.x, body.y + off.y + lead.y, off.z), look = V(body.x + lo.x + lead.x, body.y + lo.y + lead.y * 1.3, lo.z);
     this.camPos.lerp(want, opts.snap ? 1 : k); this.camLook.lerp(look, opts.snap ? 1 : k);
     this.rig.position.set(0, 0, 0); this.rig.quaternion.identity();
     this.camKickY = (this.camKickY || 0) * Math.exp(-dt * 12);   /* つかんだ瞬間の小さな沈み込み（体重が乗った手ごたえ） */

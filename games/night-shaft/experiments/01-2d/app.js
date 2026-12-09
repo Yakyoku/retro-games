@@ -461,7 +461,8 @@ let last = performance.now(), fpsAcc = 0, fpsN = 0, fps = 0, frameMs = 0;
 const frameLog = new Float32Array(600); let frameLogI = 0;
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
+  const rawDt = Math.min(1, Math.max(0, (now - last) / 1000)); // 実際に経った時間（重さの判定用。1 秒まで）
+  const dt = Math.min(0.1, rawDt);
   last = now;
   const t0 = performance.now();
   const inp = input.poll();
@@ -511,7 +512,7 @@ function frame(now) {
   if (state === 'play' || state === 'pause') updateHud(dt);
   frameMs = performance.now() - t0;
   frameLog[frameLogI++ % frameLog.length] = frameMs; // 計測用（tools/e2e/frame-time.cjs）
-  watchPerf(dt, frameMs);
+  watchPerf(rawDt, frameMs); // 重い端末（数 fps）でも実時間 2.5 秒で 1 段下げる
   fpsAcc += dt; fpsN++;
   if (fpsAcc >= 0.5) { fps = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; if (DEBUG) debugInfo(); }
 }

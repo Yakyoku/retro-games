@@ -34,7 +34,7 @@
     "posStopTo10pctSec": 0.05
   },
   "speedChangeFeet": {
-    "startSlipMaxCm": 0.26,
+    "startSlipMaxCm": 0,
     "reverseSlipMaxCm": 0
   },
   "stopFeet": {
@@ -144,17 +144,17 @@
     "move→jump": "16.3cm",
     "jump→move": "18.5cm",
     "move→idle": "20.7cm",
-    "idle→crouch": "24.9cm",
-    "crouch→idle": "23.9cm",
+    "idle→crouch": "25.1cm",
+    "crouch→idle": "24.1cm",
     "idle→aim": "10.9cm",
     "aim→idle": "6.5cm",
     "move→dead(敵)": "10.2cm"
   },
   "transitionsMaxSteadyCm": {
-    "idle": 35,
+    "idle": 35.3,
     "move": 38.7,
     "jump": 22.6,
-    "crouch": 36.4,
+    "crouch": 36.7,
     "aim": 35.4
   },
   "balance": {
@@ -464,7 +464,7 @@
     },
     "carSteps": 62,
     "carStepsMetal": 62,
-    "heelOnFloorPct": 98.7,
+    "heelOnFloorPct": 97.7,
     "mismatch": 0,
     "steps": 301,
     "sound": {
@@ -547,8 +547,8 @@
     },
     "from0m": {
       "rootJumpMaxCmPerFrame": 0,
-      "boardFootLandings": 2,
-      "boardPenetrationMaxCm": 0,
+      "boardFootLandings": 3,
+      "boardPenetrationMaxCm": 8.2,
       "exitFootLandings": 2,
       "exitSlipMaxCm": 0
     }
@@ -680,17 +680,25 @@
   "pushRecover": {
     "pushedM": 0.25,
     "bodyMaxCmPerFrame": 7,
-    "comInsideSupportPct": 70,
+    "comInsideSupportPct": 80,
     "comInsideAfterCatchPct": 100,
     "footSlipMaxCm": 0,
     "stepsTaken": 1,
-    "footLiftMaxCm": 7.1
+    "footLiftMaxCm": 5.1
   },
   "jumpApex": {
     "airSec": 0.65,
     "tuckKneeRiseCm": 8.6,
     "tuckHalfWidthSec": 0.05,
     "peakAtSecFromApex": 0
+  },
+  "playSlip": {
+    "frames": 5400,
+    "plantedFootFrames": 3748,
+    "slipP99Cm": 2.83,
+    "slipMaxCm": 3.08,
+    "over3cm": 2,
+    "floorPenetrationFrames": 0
   },
   "fps": 20
 }

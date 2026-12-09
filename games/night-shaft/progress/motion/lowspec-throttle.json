@@ -1,0 +1,83 @@
+{
+ "x1": {
+  "frames": 692,
+  "fpsMedian": 59.9,
+  "frameMsP95": 59.8,
+  "drawMs": {
+   "n": 600,
+   "p50": 2.0999999046325684,
+   "p95": 3.5999999046325684,
+   "max": 18.5
+  },
+  "autoTier": 2,
+  "lowFx": true,
+  "gameSecPerWallSec": 0.97,
+  "plantedFootFrames": 286,
+  "plantedFootSlipMaxCm": 3.07,
+  "tierAt": [
+   [
+    1,
+    2.1
+   ],
+   [
+    2,
+    4.7
+   ]
+  ],
+  "errors": 0
+ },
+ "x4": {
+  "frames": 132,
+  "fpsMedian": 13.5,
+  "frameMsP95": 353.6,
+  "drawMs": {
+   "n": 132,
+   "p50": 13.800000190734863,
+   "p95": 82.0999984741211,
+   "max": 492.3999938964844
+  },
+  "autoTier": 2,
+  "lowFx": true,
+  "gameSecPerWallSec": 0.64,
+  "plantedFootFrames": 44,
+  "plantedFootSlipMaxCm": 3.04,
+  "tierAt": [
+   [
+    1,
+    1.2
+   ],
+   [
+    2,
+    3.5
+   ]
+  ],
+  "errors": 0
+ },
+ "x6": {
+  "frames": 71,
+  "fpsMedian": 6.6,
+  "frameMsP95": 564.3,
+  "drawMs": {
+   "n": 71,
+   "p50": 34.20000076293945,
+   "p95": 394.3999938964844,
+   "max": 800.7000122070312
+  },
+  "autoTier": 2,
+  "lowFx": true,
+  "gameSecPerWallSec": 0.45,
+  "plantedFootFrames": 17,
+  "plantedFootSlipMaxCm": 3.04,
+  "tierAt": [
+   [
+    1,
+    2.2
+   ],
+   [
+    2,
+    3.5
+   ]
+  ],
+  "errors": 0
+ }
+}

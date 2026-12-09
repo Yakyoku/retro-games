@@ -127,6 +127,12 @@ function pushPose(P, k, time) {
   }
   P.ankF = lerp(P.ankF, 0, k); P.ankB = lerp(P.ankB, 0.6, k); P.push = k; P.runK = lerp(P.runK, 0.4, k);
 }
+// 踏み切りの蹴りの強さ（1→0）。地面から跳んだ（前の状態が走り・待機・しゃがみ）ときだけ、跳んでから 0.12 秒は 1、続く 0.15 秒で 0 へ
+export const JUMP_KICK = { legB: [-0.32, 0.04], legF: [1.25, 1.6], armF: [2.4, -0.25], armB: [1.7, -0.35], ankB: 0.95, lean: 0.12, cape: 0.7 };
+export function jumpKick(p) {
+  if (p.state !== 'jump' || !(p.prev === 'run' || p.prev === 'idle' || p.prev === 'crouch')) return 0;
+  const t = p.st ?? 1; return t < 0.12 ? 1 : t < 0.27 ? 1 - ease((t - 0.12) / 0.15) : 0;
+}
 // まばたき（0 開く〜1 閉じる）。1 秒ごとに 28% の確率で 0.13 秒閉じる（間隔は平均 3.6 秒で不規則。人のまばたきは 2〜10 秒に 1 回）
 export function blinkK(time, seed = 0) {
   const n = Math.floor(time), f = time - n, h = ((Math.sin(n * 12.9898 + seed * 78.233) * 43758.5453) % 1 + 1) % 1;
@@ -183,6 +189,15 @@ export function knightPose(p, time) {
     P.legF = [up ? 0.9 : 0.4, up ? 1.5 : 0.6]; P.legB = [up ? -0.2 : -0.35, up ? 0.9 : 0.4];
     P.armF = [up ? 1.0 : 0.6, -0.6]; P.armB = [up ? -0.6 : -0.9, -0.4];
     P.lean = up ? 0.15 : -0.05; P.cape = up ? -0.3 : 1.1;
+    // 踏み切りの蹴り（跳んだ直後 0.12 秒）: 後ろの脚を伸ばしきってつま先で床を押し、前の膝を高く引き上げ、両腕を前上へ振り上げる。
+    // その後の 0.15 秒で空中の形（膝を抱える）へ移る＝伸び→縮みの対比（knightStretch の縦の伸びと同じ時間）
+    const kick = jumpKick(p);
+    if (kick > 0) {
+      const K = JUMP_KICK;
+      P.legB = [lerp(P.legB[0], K.legB[0], kick), lerp(P.legB[1], K.legB[1], kick)]; P.legF = [lerp(P.legF[0], K.legF[0], kick), lerp(P.legF[1], K.legF[1], kick)];
+      P.armF = [lerp(P.armF[0], K.armF[0], kick), lerp(P.armF[1], K.armF[1], kick)]; P.armB = [lerp(P.armB[0], K.armB[0], kick), lerp(P.armB[1], K.armB[1], kick)];
+      P.ankB = lerp(P.ankB, K.ankB, kick); P.lean = lerp(P.lean, K.lean, kick); P.cape = lerp(P.cape, K.cape, kick); P.kick = kick;
+    }
   } else if (st === 'crouch') {
     // 入る: 0.05 秒で沈み過ぎ、0.11 秒で落ち着く（キーポーズ）
     const k = crouchKey(p.st ?? 1);
@@ -270,7 +285,7 @@ export function smoothPose(prev, target, dt, p) {
   if (!prev || p.state === 'dead' && prev.dead === 0 && target.dead === 0) { const c = JSON.parse(JSON.stringify(target)); c._v = {}; return c; }
   // 臨界減衰のばね（速さを引き継ぐ）で目標へ寄せる。指数の補間は切り替わりの最初のコマがいちばん速い（緩急がない）が、
   // ばねは今の動きの速さから滑らかに加速し、行き過ぎずに止まる（ゆっくり入って・ゆっくり収まる）。解析解なので dt が大きくても暴れない
-  const h = Math.min(0.05, dt), w = 1.8 * (p.throwT > 0 ? 60 : p.state === 'hurt' || p.state === 'dead' ? 24 : 15), e = Math.exp(-w * h);
+  const h = Math.min(0.05, dt), w = 1.8 * (p.throwT > 0 ? 60 : p.state === 'hurt' || p.state === 'dead' ? 24 : 15), e = Math.exp(-w * h); // 踏み切りの蹴りも普通の速さ（0.12 秒で 83% まで届く。速くすると腕の振り上げが最初のコマで 18cm 飛んだ）
   // 走りが続いている間は補間を外していく（腰の高さと脚を同じ時刻の値にしないと、床に止めた足がずれる）（切り替わりから 0.1〜0.3 秒でなめらかに。遅い補間は床に止めた足を引きずって滑らせるため）
   const fade = p.state === 'run' ? ease(((p.st ?? 1) - 0.1) / 0.2) : 0;
   const V = prev._v || (prev._v = {});
@@ -343,10 +358,21 @@ export function bipedLegs(e, A, footAmp, lift, walking = true) {
 // 牙獣の脚の順（[後・手前, 後・奥, 前・手前, 前・奥] の 1 周期の中の遅れ）。歩きは実物の四足の歩き（後左→前左→後右→前右、1/4 ずつ）、
 // 突進は駆け足（後ろの 2 本がほぼ同時に蹴り、半周期後に前の 2 本）。脚は進んだ距離で回す（向きに進むと進み、後ずさりでは逆に回る）
 export const BEAST_GAIT = { walk: [0, 0.5, 0.25, 0.75], gallop: [0, 0.1, 0.5, 0.6] };
-export const BEAST_GALLOP_K = 2.9 / 2.2; // 突進の脚の回りの速さ（歩きの何倍。速さ 9 で 1 秒約 4 周）
+// 脚は接地（duty の割合）の間は床に止まり（体の進む速さで後ろへ下がる）、残りで持ち上げて前へ戻す。歩幅は二本足と同じ相似則（腰の高さ BEAST.L）。
+// 返すのは 4 本の { dx: 足先の前後（u）, h: 足先の上がり, load: 接地中の体重のかかり 0〜1 } と、胴の上下 bob・前後の傾き pitch（+ で頭が上がる）。
+// 駆け足は後ろ足で蹴る間は頭が上がり（背が伸び）、前足で受ける間は頭が下がる（背が縮む）。全部の脚が宙にある瞬間に胴がいちばん高い
+export const BEAST = { L: 0.55, walk: { duty: 0.65, v: 0.8, lift: 0.07, bob: 0.015, pitch: 0.03 }, gallop: { duty: 0.3, lift: 0.16, bob: 0.07, pitch: 0.16 } };
+BEAST.walk.stride = natStride(BEAST.walk.v, BEAST.L); BEAST.gallop.stride = natStride(ENEMIES.beast.speed, BEAST.L);
 export function beastLegs(e, A) {
-  const ch = e.st === 'charge', s = A.walk * (e.face || 1), u = ch ? s * BEAST_GALLOP_K / (2 * Math.PI) : s / Math.PI;
-  return (ch ? BEAST_GAIT.gallop : BEAST_GAIT.walk).map((o) => Math.sin(2 * Math.PI * (u - o)));
+  const ch = e.st === 'charge', G = ch ? BEAST.gallop : BEAST.walk, d = A.walk * (e.face || 1) / 2.2, E = G.duty * G.stride;
+  const legs = (ch ? BEAST_GAIT.gallop : BEAST_GAIT.walk).map((o) => {
+    const c = ((d / G.stride - o) % 1 + 1) % 1;
+    if (c < G.duty) { const s = c / G.duty; return { dx: E / 2 - s * E, h: 0, load: Math.sin(Math.PI * s) }; }
+    const v = (c - G.duty) / (1 - G.duty); return { dx: -E / 2 + E * ease(v), h: G.lift * Math.sin(Math.PI * v), load: 0 };
+  });
+  const hind = legs[0].load + legs[1].load, front = legs[2].load + legs[3].load;
+  legs.bob = G.bob * (0.5 - (hind + front) / 2); legs.pitch = G.pitch * (hind - front) / 2;
+  return legs;
 }
 export const SMEAR_T = 0.06;
 export function enemyAnim(e, time) {

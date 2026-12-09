@@ -439,11 +439,12 @@ const ENEMY = {
     if (pixOn) PIXEL_ENEMY.beast(ctx, e, A, time, crouch); else {
     const legs = [[-0.55, 1, true], [0.45, 3, true], [-0.4, 0, false], [0.6, 2, false]], G = beastLegs(e, A); // [x, 脚の順の番号, 奥]
     for (const [x, ph, back] of legs) {
-      const a = ch ? G[ph] * 0.8 : wind && x > 0 ? Math.sin(time * 18) * 0.35 : G[ph] * 0.25;
-      const knee = [x + Math.sin(a) * 0.18, 0.28 + crouch * 0.5], paw = [x + Math.sin(a) * 0.3, 0.03 + crouch];
-      limb(ctx, [x, 0.55], knee, 0.11, 0.07, back ? dark(FUR, 0.35) : FUR); limb(ctx, knee, paw, 0.07, 0.06, back ? dark(FUR, 0.35) : FUR);
+      const L = G[ph], paw0 = wind && x > 0, dx = paw0 ? Math.sin(time * 18) * 0.1 : L.dx, h = paw0 ? 0 : L.h; // 溜めの間は前足で地面をかく
+      const knee = [x + dx * 0.6 + h * 0.3, 0.28 + crouch * 0.5 + h * 0.6 + G.bob * 0.5], paw = [x + dx, 0.03 + crouch + h];
+      limb(ctx, [x, 0.55 + G.bob + G.pitch * x], knee, 0.11, 0.07, back ? dark(FUR, 0.35) : FUR); limb(ctx, knee, paw, 0.07, 0.06, back ? dark(FUR, 0.35) : FUR);
       if (!back) { ctx.beginPath(); ctx.ellipse(paw[0] + 0.05, paw[1], 0.09, 0.05, 0, 0, TAU); finish(ctx, dark(FUR, 0.2), 0.02); }
     }
+    ctx.save(); ctx.translate(0, 0.6 + G.bob); ctx.rotate(G.pitch); ctx.translate(0, -0.6); // 駆け足の胴の上下と背のしなり（脚の付け根と同じ）
     ctx.beginPath(); ctx.moveTo(-0.8, 0.5); ctx.bezierCurveTo(-0.8, 0.95, -0.2, 1.05, 0.2, 0.98); ctx.bezierCurveTo(0.6, 1.05, 0.78, 0.9, 0.74, 0.62); ctx.quadraticCurveTo(0.6, 0.35, 0.0, 0.4); ctx.quadraticCurveTo(-0.6, 0.35, -0.8, 0.5); ctx.closePath();
     finish(ctx, lit(ctx, 0.2, 1.05, 0.0, 0.35, FUR, 0.3, 0.65));
     for (let i = 0; i < 8; i++) { const x = -0.55 + i * 0.15, h = 0.16 + (i % 3) * 0.05 + Math.sin(time * 6 + i) * 0.015; ctx.beginPath(); ctx.moveTo(x - 0.07, 0.97); ctx.quadraticCurveTo(x - 0.03, 0.97 + h, x + 0.06, 0.98 + h * 0.9); ctx.lineTo(x + 0.06, 0.96); ctx.closePath(); finish(ctx, '#201820', 0.015); }
@@ -454,7 +455,7 @@ const ENEMY = {
     for (const [x, l] of [[0.32, 0.2], [0.12, 0.16]]) { ctx.beginPath(); ctx.moveTo(x, -0.1); ctx.quadraticCurveTo(x + 0.08, 0.02, x + 0.03, 0.08 + l * 0.3); ctx.lineTo(x - 0.03, -0.08); ctx.closePath(); finish(ctx, '#f4ecd6', 0.015); }
     EYE(ctx, 0.17, 0.07, 0.03, wind || ch ? 'rgba(255,80,48,1)' : 'rgba(255,225,77,1)');
     ctx.beginPath(); ctx.moveTo(-0.08, 0.16); ctx.lineTo(0.0, 0.36); ctx.lineTo(0.06, 0.15); ctx.closePath(); finish(ctx, '#2a2026', 0.015);
-    ctx.restore();
+    ctx.restore(); ctx.restore();
     }
     if (rec) for (let i = 0; i < 3; i++) { const a = time * 6 + i * 2.1; glowDot(ctx, 0.75 + Math.cos(a) * 0.3, 1.25 + Math.sin(a) * 0.08, 0.035, 'rgba(255,225,77,1)'); }
     if (ch) { ctx.globalAlpha = 0.45; for (let i = 0; i < 3; i++) { ctx.strokeStyle = '#d8c8b0'; ctx.lineWidth = 0.035; ctx.beginPath(); ctx.moveTo(-0.95 - i * 0.25, 0.35 + i * 0.22); ctx.lineTo(-1.45 - i * 0.25, 0.35 + i * 0.22); ctx.stroke(); } ctx.globalAlpha = 1; }

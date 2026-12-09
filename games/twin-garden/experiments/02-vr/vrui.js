@@ -4,15 +4,14 @@ import * as THREE from 'three';
 import { C } from '/shared/core/config.js';
 import { MARKS, MARK_ORDER } from '/shared/ui/marks.js';
 import { rubyAuto } from '/shared/ui/dom-ui.js';
+import { segs, fitLine as fitLineFont } from '/shared/ui/textfit.js';
 
+/** VR の文字の大きさ（tools/vr-text-audit.mjs で目から見た角度を点検: 本文 1.0 度・読みがな 0.6 度以上）。
+ * menu・hud・ban は板の幅 ÷ 目からの距離、rubyMin は読みがなの最小の字の大きさ（canvas の px）、footer はメニューの下の操作の案内、
+ * lineMin は結果・遊び方の行を縮める下限（それより長い行は 2 行に）、rows はメニューに一度に出す行の数（多ければ送る） */
+export const VR_TEXT = { menu: 0.76, hud: 0.8, ban: 0.74, rubyMin: 19, footer: 30, lineMin: 30, rows: 8 };
 const FONT = '"Hiragino Sans","Yu Gothic UI","Noto Sans JP","Noto Sans CJK JP",system-ui,sans-serif';
 
-function segs(s) {
-  const out = []; let last = 0; const re = /\[([^|\]]+)\|([^\]]+)\]/g; let m;
-  while ((m = re.exec(s))) { if (m.index > last) out.push({ t: s.slice(last, m.index) }); out.push({ t: m[1], r: m[2] }); last = re.lastIndex; }
-  if (last < s.length) out.push({ t: s.slice(last) });
-  return out;
-}
 /** 読みがなつきの 1 行を描く。戻り値は幅 */
 export function rubyText(g, s, x, y, size, align = 'left', color = '#fff', weight = 700) {
   const parts = segs(s);
@@ -23,11 +22,13 @@ export function rubyText(g, s, x, y, size, align = 'left', color = '#fff', weigh
   g.textBaseline = 'alphabetic'; g.textAlign = 'left';
   parts.forEach((p, i) => {
     g.font = `${weight} ${size}px ${FONT}`; g.fillStyle = color; g.fillText(p.t, cx, y);
-    if (p.r) { g.font = `600 ${size * 0.42}px ${FONT}`; g.textAlign = 'center'; g.fillText(p.r, cx + widths[i] / 2, y - size * 0.92); g.textAlign = 'left'; }
+    if (p.r) { g.font = `600 ${Math.max(size * 0.42, VR_TEXT.rubyMin)}px ${FONT}`; g.textAlign = 'center'; g.fillText(p.r, cx + widths[i] / 2, y - size * 0.92, widths[i] + size * 0.6); g.textAlign = 'left'; }
     cx += widths[i];
   });
   return W;
 }
+
+const fitLine = (g, s, maxW, base, min) => fitLineFont(g, s, maxW, base, min, FONT);
 
 function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 
@@ -54,32 +55,48 @@ export class VRUI {
     this.debugLine = '';
   }
 
-  /** 庭の位置に合わせて板を置く（庭の奥の上に HUD、手前の上にメニュー） */
-  place(garden, s, immersive) {
+  /** 庭の位置に合わせて板を置く（庭の奥の上に HUD、手前の上にメニュー）。
+   * 板の幅は目からの距離 × VR_TEXT の比（見かけの角度を一定に）。庭が大きく遠いほど板も大きく、卓上の上下のずらしも同じ割合で */
+  place(garden, s, immersive, eye = 0) {
     const c = garden.position;
     const far = c.z - 9 * s; // 庭の奥の縁
+    const E = eye || (immersive ? 1.3 : c.y + 0.58);
+    const fit = (p, k) => { p.mesh.scale.setScalar(k * Math.hypot(p.mesh.position.x, p.mesh.position.y - E, p.mesh.position.z)); };
     if (immersive) {
-      this.hudP.mesh.scale.setScalar(1.6); this.hudP.mesh.position.set(c.x, c.y + 1.7, far - 0.3); this.hudP.mesh.rotation.set(0, 0, 0);
-      this.ban.mesh.scale.setScalar(1.3); this.ban.mesh.position.set(c.x, c.y + 1.4, c.z); this.ban.mesh.rotation.set(-0.15, 0, 0);
-      this.menu.mesh.scale.setScalar(1.0); this.menu.mesh.position.set(c.x, 1.3, c.z + 9 * s - 0.9); this.menu.mesh.rotation.set(-0.12, 0, 0);
+      this.hudP.mesh.position.set(c.x, c.y + 1.7, far - 0.3); this.hudP.mesh.rotation.set(0, 0, 0);
+      this.ban.mesh.position.set(c.x, c.y + 1.4, c.z); this.ban.mesh.rotation.set(-0.15, 0, 0);
+      this.menu.mesh.position.set(c.x, 1.3, c.z + 9 * s - 0.9); this.menu.mesh.rotation.set(-0.12, 0, 0);
     } else {
-      // 庭の奥の縁に HUD（低く）、その上にメニュー（目の高さあたり）。庭の上には重ねない
-      this.hudP.mesh.scale.setScalar(0.9); this.hudP.mesh.position.set(c.x, c.y + 0.13, far - 0.03); this.hudP.mesh.rotation.set(-0.3, 0, 0);
-      this.ban.mesh.scale.setScalar(0.62); this.ban.mesh.position.set(c.x, c.y + 0.33, far - 0.02); this.ban.mesh.rotation.set(-0.3, 0, 0); // HUD の上・庭の奥（庭の上には重ねない）
-      this.menu.mesh.scale.setScalar(0.8); this.menu.mesh.position.set(c.x, c.y + 0.62, far - 0.06); this.menu.mesh.rotation.set(-0.12, 0, 0);
+      // 庭の奥の縁に HUD（低く）、その上にお知らせ、その上にメニュー（目の高さあたり）。庭の上には重ねない
+      const f = Math.max(0.6, Math.hypot(far, c.y - E) / 1.26);
+      this.hudP.mesh.position.set(c.x, c.y + 0.14 * f, far - 0.03); this.hudP.mesh.rotation.set(-0.3, 0, 0);
+      this.ban.mesh.position.set(c.x, c.y + 0.375 * f, far - 0.02); this.ban.mesh.rotation.set(-0.3, 0, 0);
+      this.menu.mesh.position.set(c.x, c.y + 0.66 * f, far - 0.06); this.menu.mesh.rotation.set(-0.12, 0, 0);
     }
+    fit(this.hudP, VR_TEXT.hud); fit(this.ban, VR_TEXT.ban); fit(this.menu, VR_TEXT.menu);
   }
 
-  showMenu(def, focus) { this.def = def; this.focus = focus; this.menu.mesh.visible = true; this.drawMenu(); }
+  showMenu(def, focus) { if (!this.def || this.def.id !== def.id) this.scroll = 0; this.def = def; this.focus = focus; this.keepFocus = true; this.menu.mesh.visible = true; this.drawMenu(); }
   hideMenu() { this.def = null; this.menu.mesh.visible = false; }
-  setHover(i) { if (i !== this.hover) { this.hover = i; if (i >= 0) this.focus = i; this.drawMenu(); } }
+  /** レーザーの当たっている行（-2・-3 は上下の「まだあります」の帯。当て続けると 0.35 秒ごとに 1 行ずつ送る） */
+  setHover(i, now = performance.now()) {
+    if (i <= -2) { if (now - (this.lastScroll || 0) > 350) { this.lastScroll = now; this.scrollStep(i === -2 ? -1 : 1); } }
+    if (i !== this.hover) { this.hover = i; if (i >= 0) this.focus = i; this.drawMenu(); }
+  }
+  /** 行の多いメニューを 1 行ずつ送る（選んでいる行は動かさない） */
+  scrollStep(d) { const n = this.def ? this.def.items.length : 0, max = Math.max(0, n - VR_TEXT.rows), s = Math.min(max, Math.max(0, this.scroll + d)); if (s !== this.scroll) { this.scroll = s; this.keepFocus = false; this.drawMenu(); } }
 
   drawMenu() {
     const d = this.def; if (!d) return;
-    const rowH = 92, top = 210 + (d.lines ? d.lines.length * 64 : 0);
-    const H = Math.min(2048, top + d.items.length * (rowH + 12) + 110);
-    this.menu.resize(H);
     const g = this.menu.g, W = 1024;
+    const lines = d.lines ? d.lines.flatMap((l) => fitLine(g, l, 904, 32, VR_TEXT.lineMin)) : [];
+    const rowH = 92, top = 210 + lines.length * 64;
+    // 行が VR_TEXT.rows より多いときは窓を作って送る（縦に長い板は首を大きく動かさないと読めず、下の行ほど斜めで小さく見える）
+    const many = d.items.length > VR_TEXT.rows, n = many ? VR_TEXT.rows : d.items.length, strip = many ? 56 : 0;
+    this.scroll = Math.min(Math.max(0, d.items.length - n), Math.max(0, this.scroll || 0));
+    if (this.keepFocus) { if (this.focus < this.scroll) this.scroll = this.focus; else if (this.focus >= this.scroll + n) this.scroll = this.focus - n + 1; }
+    const H = Math.min(2048, top + strip * 2 + n * (rowH + 12) + 160);
+    this.menu.resize(H);
     g.clearRect(0, 0, W, H);
     g.fillStyle = 'rgba(12,24,18,0.97)'; rr(g, 8, 8, W - 16, H - 16, 44); g.fill();
     g.strokeStyle = 'rgba(255,255,255,0.25)'; g.lineWidth = 3; g.stroke();
@@ -87,24 +104,40 @@ export class VRUI {
     rubyText(g, d.title, W / 2, 128, 76, 'center', grd, 800);
     if (d.sub) rubyText(g, d.sub, W / 2, 182, 30, 'center', '#b9c4b5', 600);
     let y = 230;
-    // 結果の行（得点・わざ・つぎは など）は文字盤の幅（左右 60px を残す 904px）に収まらなければ字を縮める
-    if (d.lines) for (const l of d.lines) { g.font = `600 32px ${FONT}`; const w = segs(l).reduce((a, p) => a + g.measureText(p.t).width, 0); rubyText(g, l, 60, y + 30, w > 904 ? Math.floor(32 * 904 / w) : 32, 'left', '#f4f1e6', 600); y += 64; }
-    this.rows = [];
-    d.items.forEach((it, i) => {
-      const ry = top + i * (rowH + 12);
+    // 結果・遊び方の行は文字盤の幅（左右 60px を残す 904px）に収まるよう、VR_TEXT.lineMin まで縮め、それでも長ければ 2 行に分けた（fitLine）
+    for (const l of lines) { rubyText(g, l.s, 60, y + 30, l.size, 'left', '#f4f1e6', 600); y += 64; }
+    this.rows = []; this.strips = [];
+    const strip1 = (y0, up, on) => {
+      this.strips.push({ y0: y0 / H, y1: (y0 + strip - 8) / H, code: up ? -2 : -3 });
+      if (!on) return;
+      g.fillStyle = 'rgba(255,255,255,0.1)'; rr(g, 300, y0, W - 600, strip - 8, 20); g.fill();
+      g.font = `700 30px ${FONT}`; g.fillStyle = '#ffd36b'; g.textAlign = 'center'; g.fillText(up ? '▲ うえにも あります' : '▼ したにも あります', W / 2, y0 + 37); g.textAlign = 'left';
+    };
+    if (many) strip1(top, true, this.scroll > 0);
+    for (let k = 0; k < n; k++) {
+      const i = this.scroll + k, it = d.items[i];
+      const ry = top + strip + k * (rowH + 12);
       const f = i === this.focus;
       g.fillStyle = f ? 'rgba(255,211,107,0.22)' : 'rgba(255,255,255,0.06)'; rr(g, 48, ry, W - 96, rowH, 22); g.fill();
       if (f) { g.strokeStyle = 'rgba(255,211,107,0.95)'; g.lineWidth = 4; g.stroke(); }
       rubyText(g, it.label, 80, ry + 64, 40, 'left', '#fff', 700);
       if (it.value) rubyText(g, (it.kind === 'slider' || it.kind === 'toggle' ? '◀ ' : '') + it.value() + (it.kind === 'slider' || it.kind === 'toggle' ? ' ▶' : ''), W - 80, ry + 64, 34, 'right', '#ffd36b', 700);
-      this.rows.push({ y0: ry / H, y1: (ry + rowH) / H });
-    });
-    rubyText(g, 'レーザー＋トリガー：[決定|けってい]　スティック：[選|えら]ぶ・[調整|ちょうせい]　B / Y：[戻|もど]る', W / 2, H - 46, 26, 'center', '#b9c4b5', 600);
+      this.rows.push({ i, y0: ry / H, y1: (ry + rowH) / H });
+    }
+    if (many) strip1(top + strip + n * (rowH + 12), false, this.scroll + n < d.items.length);
+    // 操作の案内は 2 行（1 行では VR_TEXT.footer の大きさで幅に収まらない）
+    rubyText(g, 'レーザー＋トリガー：[決定|けってい]　B / Y：[戻|もど]る', W / 2, H - 100, VR_TEXT.footer, 'center', '#b9c4b5', 600);
+    rubyText(g, 'スティック：[選|えら]ぶ・[調整|ちょうせい]', W / 2, H - 44, VR_TEXT.footer, 'center', '#b9c4b5', 600);
     this.menu.tex.needsUpdate = true;
   }
 
-  /** レーザーが当たった UV から行番号（なければ -1） */
-  rowAt(uv) { const y = 1 - uv.y; return this.rows.findIndex((r) => y >= r.y0 && y <= r.y1); }
+  /** レーザーが当たった UV から項目の番号（上下の帯は -2・-3、なければ -1） */
+  rowAt(uv) {
+    const y = 1 - uv.y, r = this.rows.find((q) => y >= q.y0 && y <= q.y1);
+    if (r) return r.i;
+    const s = (this.strips || []).find((q) => y >= q.y0 && y <= q.y1);
+    return s ? s.code : -1;
+  }
 
   hud(g, extra = '') {
     if (!g) { this.hudP.mesh.visible = false; this.ban.mesh.visible = false; return; }

@@ -543,6 +543,10 @@ games/bio-hshooter/
   後: 全 11 種で最小 1.41（フックジョー−スキマー）。tests/persona.test.js。human seeds=30: 0.5 / 1.4 / 0.3 / 1.9（4 面のミスはドリフトリング・ノジュールの弾で、種 31〜60 では変更後 1.2・変更前 1.5＝ぶれ）
 - 2026-12-10 01:10 自走 160 回目（動き 8 のまま、26 番 8→9）: sfx.js に stilterStepGlass（pcm hat +6・0.75）・stilterStepFlesh（kick +6・0.75）・stilterStepWet（crunch +4・0.5）。world.js に STEP_SFX（面の順に Glass / Flesh / stilterStep（艦の金属）/ Wet）と stepSound(面, 地面に対する速さ, 脚)＝半音 round(clamp((速さ−1.5)×1.6, ±2)) ＋ 脚が奇数 +1・偶数 −1。models.js の ctx.step(脚の番号)、world.sfxOut は { id, tr }、両アプリは audio.sfx(o.id, o.tr)。enemies.js の着地 stilterLand に tr = −clamp(round((landV−5)/2), 0, 5)。
   bands（stage1・boss の曲の中の抜け）: Glass 9.7〜9.9・Flesh 2.5〜3.0・Wet 10.3〜10.5 dB。tools/motion.mjs に stepIds（種類:移調 → 回数）、着地 42〜43 回と足音が同じコマ・ずれ 0。tests/footstep.test.js（面ごとに違う・速いほど高い・左右・高く落ちるほど低い。着地のテストは scrollX 70 から。0 だと地形の外で消える）
+- 2026-12-10 01:40 自走 161 回目（動き 8 のまま、27 番 8→9）: tools/motion.mjs の stilterFeet に balance（脚を上げているコマで、体の中心 com と残る足の端の距離の最小・5%・中央・外の数。models.js の stilter が body.userData.bal = { com, lo, hi, swing } を残す）。
+  前（BAL_K=0）: 60fps で 329 コマ中 121 が外・最小 −0.48u。原因は踏み出しを脚の順番（0→1→2＝いつも左から）で決めていたこと: 3 本とも同じだけずれて同時にしきい値を超え、歩く向きの前の脚から上がって残る 2 本が体の後ろに並んだ。
+  models.js: 同時に上げるのは 1 本のまま、しきい値 STEP_DEV=0.3 を超えた脚のうち「残る 2 本に対する体の中心の余裕 min(m, 0.15)×4 ＋ ずれ」が最大の脚を踏み出す。重心の移動: 支えの足の平均 ×BAL_K=0.75（最大 ±BAL_MAX=0.24、damp 16）へ body.position.x、腰は 0.7 倍、body.rotation.z = −com×0.45、脚を上げている間は 0.03u 沈む。
+  後: 30/60fps 外 0・最小 0.03/0.024・中央 0.29/0.28u、120fps は 672 中 3 が −0.021u。STEP_DEV 0.22 も試したが外 1・最小 −0.073 で 0.3 のまま。motion.mjs は環境変数 BAL_K・STEP_DEV で差し替えられる。滑り 0・歩数 7.0/秒・足音のずれ 0・transitions の跳び 0。tests/balance.test.js（Node で buildEnemy の anim を 30/60/144fps・左右に 6 秒）
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

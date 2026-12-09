@@ -27,21 +27,31 @@ test('つなぎ: 補間ありなら状態の切り替わりで関節が 1 フレ
   for (const x of sm) assert.ok(x.cm < 10, `${x.tr} ${x.cm.toFixed(1)}cm`);
 });
 
-test('四足: 牙獣の歩きは 後左→前左→後右→前右、突進は後ろ 2 本→前 2 本の順に脚が前へ出る（進んだ距離で回る）', async () => {
-  const { beastLegs } = await import('../shared/anim.js');
-  // 脚が最も前に出る（sin が最大になる）順を、前へ進みながら調べる
-  const order = (st) => { const peaks = [null, null, null, null]; let prev = null;
-    for (let x = 0; x < 6; x += 0.005) { const e = { st, face: 1, x }, G = beastLegs(e, { walk: x * 2.2 });
-      if (prev) G.forEach((v, i) => { if (peaks[i] == null && prev[i] > v && prev[i] > 0.999 && x > 0.01) peaks[i] = x; }); prev = G; }
-    return peaks.map((p, i) => [p, i]).sort((a, b) => a[0] - b[0]).map(([, i]) => ['後手前', '後奥', '前手前', '前奥'][i]); };
-  const w = order('walk'), c = order('charge');
-  // 歩き: 同じ周期の中で 後左→前左→後右→前右（手前＝左）。始まりの脚によらないよう、後手前から回して比べる
+test('四足: 牙獣の歩きは 後左→前左→後右→前右、突進は後ろ 2 本→前 2 本の順に脚が着き（進んだ距離で回る）、接地中の足先は床で止まり、駆け足で胴が上下して背がしなる', async () => {
+  const { beastLegs, BEAST } = await import('../shared/anim.js');
+  // 脚が床に着く（足先がいちばん前に出る）順を、前へ進みながら調べる
+  const order = (st) => { const at = [null, null, null, null]; let prev = null;
+    for (let x = 0.01; x < 8; x += 0.005) { const G = beastLegs({ st, face: 1 }, { walk: x * 2.2 });
+      if (prev) G.forEach((l, i) => { if (at[i] == null && prev[i].load === 0 && l.load > 0) at[i] = x; }); prev = G; }
+    return at.map((p, i) => [p, i]).sort((a, b) => a[0] - b[0]).map(([, i]) => ['後手前', '後奥', '前手前', '前奥'][i]); };
   const rot = (a) => { const k = a.indexOf('後手前'); return a.slice(k).concat(a.slice(0, k)); };
-  assert.deepEqual(rot(w), ['後手前', '前手前', '後奥', '前奥']);
-  assert.deepEqual(rot(c), ['後手前', '後奥', '前手前', '前奥']);
-  // 後ずさり（向きと逆に進む）では脚が逆に回る
-  const a = beastLegs({ st: 'walk', face: 1 }, { walk: 1 }), b = beastLegs({ st: 'walk', face: 1 }, { walk: 1.01 }), cc = beastLegs({ st: 'walk', face: -1 }, { walk: 1.01 });
-  assert.ok(Math.sign(b[0] - a[0]) === -Math.sign(cc[0] - beastLegs({ st: 'walk', face: -1 }, { walk: 1 })[0]));
+  assert.deepEqual(rot(order('walk')), ['後手前', '前手前', '後奥', '前奥']);
+  assert.deepEqual(rot(order('charge')), ['後手前', '後奥', '前手前', '前奥']);
+  for (const st of ['walk', 'charge']) for (const face of [1, -1]) {
+    const G = st === 'charge' ? BEAST.gallop : BEAST.walk; let slide = 0, n = 0, bobs = [], pitches = [], prev = null, x0 = 3;
+    for (let i = 0; i < 600; i++) { const x = x0 + face * i * 0.004, L = beastLegs({ st, face }, { walk: x * 2.2 });
+      if (prev) for (let k = 0; k < 4; k++) if (L[k].h === 0 && prev.L[k].h === 0 && L[k].load > 0 && prev.L[k].load > 0) { slide = Math.max(slide, Math.abs((x + face * L[k].dx) - (prev.x + face * prev.L[k].dx))); n++; }
+      bobs.push(L.bob); pitches.push(L.pitch); prev = { x, L }; }
+    assert.ok(n > 100 && slide < 1e-9, `${st} ${face} 接地中の足先の滑り ${slide}`);
+    const range = (a) => Math.max(...a) - Math.min(...a);
+    if (st === 'charge') { assert.ok(range(bobs) > 0.05, `駆け足の胴の上下 ${range(bobs)}`); assert.ok(range(pitches) > 0.1, `背のしなり ${range(pitches)}`); }
+    else assert.ok(range(bobs) < 0.03, '歩きの上下は小さい');
+  }
+  // 後ずさり（向きと逆に進む。待機中のうろつき）でも接地中の足先は床に止まる（脚が逆に回る）
+  let back = 0, prev = null;
+  for (let i = 0; i < 400; i++) { const x = 5 - i * 0.004, L = beastLegs({ st: 'walk', face: 1 }, { walk: x * 2.2 });
+    if (prev) for (let k = 0; k < 4; k++) if (L[k].load > 0 && prev.L[k].load > 0) back = Math.max(back, Math.abs((x + L[k].dx) - (prev.x + prev.L[k].dx))); prev = { x, L }; }
+  assert.ok(back < 1e-9, `後ずさりの滑り ${back}`);
 });
 
 test('足音: 走ると半歩ごとに 1 回、足が床に着くコマ（半歩の STEP_U）で鳴る', async () => {
@@ -237,4 +247,20 @@ test('足音タイミング: 二本足の雑魚の足音（eStep）は描く足�
   }
   const { AUDIO_EVENTS, SFX } = await import('../shared/audio/sfx.js');
   for (const kind of Object.keys(BIPED)) { const s = AUDIO_EVENTS.eStep.by({ kind }); assert.ok(s.every((k) => SFX[k]), `${kind} の足音がある`); }
+});
+
+test('アニメ原則: 踏み切りの直後は後ろの脚を伸ばしきり・前の膝を引き上げ・腕を振り上げ（伸び）、その後に空中の形（縮み）へ移る', async () => {
+  const { knightPose, knightJoints, smoothPose, jumpKick, BONES } = await import('../shared/anim.js');
+  const g = createGame({ noEnemies: true, stage: 0 }); for (let i = 0; i < 400 && g.mode !== 'play'; i++) step(g, {});
+  const p = g.player; let t = 0, kp = null; const rec = [];
+  for (let i = 0; i < 40; i++) { step(g, { right: true }); t += TICK; kp = smoothPose(kp, knightPose(p, t), TICK, p); }
+  const floor = p.y;
+  for (let i = 0; i < 30; i++) { step(g, { right: true, jump: i === 0 }); t += TICK; kp = smoothPose(kp, knightPose(p, t), TICK, p);
+    const J = knightJoints(kp, 1); rec.push({ st: p.st, k: jumpKick(p), kneeB: kp.legB[1], thighF: kp.legF[0], hand: J.armF[1][1] - J.sh[1], toe: p.y + J.legB[1][1] - 0.2 * Math.sin(Math.max(0, kp.ankB)), y: p.y }); }
+  assert.equal(rec[0].k, 1, '跳んだ直後は蹴り');
+  const at = (s) => rec.reduce((a, b) => (Math.abs(b.st - s) < Math.abs(a.st - s) ? b : a));
+  const top = at(0.11), air = at(0.4);
+  assert.ok(top.kneeB < 0.25, `後ろの膝が伸びる ${top.kneeB.toFixed(2)}`); assert.ok(top.thighF > 1.0, `前の腿が上がる ${top.thighF.toFixed(2)}`); assert.ok(top.hand > 0.1, `手が肩より上 ${top.hand.toFixed(2)}`);
+  assert.equal(air.k, 0); assert.ok(air.kneeB > 0.6, `空中では後ろの膝を曲げる ${air.kneeB.toFixed(2)}`); assert.ok(air.hand < top.hand - 0.2, '腕は下りる');
+  for (const r of rec) assert.ok(r.toe > floor - 0.01, `つま先が床より下に入らない ${(r.toe - floor).toFixed(3)}`);
 });

@@ -276,7 +276,7 @@ export function createRenderer2D(canvas) {
       swayStep(sw, L(e.px, e.x), -L(e.py, e.y) + hp, 0, t);
       const moving = e.type === 'fire' ? e.state === 'walk' : e.state !== 'wait' && e.state !== 'ghost' && e.state !== 'ghostWarn';
       const hopW = blendTo(sw, !amt && moving ? 1 : 0, t); // 跳ね・揺れの重み（状態が変わると 0.12 秒でつなぐ）
-      const st = { state: e.state, t: e.t, anim: e.anim, face: e.face, flip: tn.flip, footL, sway: sw, hopW, amt, recovering, punch: airPunch(e.inf), look: fright ? [0, -1.3] : [lookX, lookY], wake: e.state === 'wait' ? e.wake - e.t : 0, fright, blinkOff: (e.id ?? g.enemies.indexOf(e)) * 0.91 };
+      const st = { state: e.state, t: e.t, anim: e.anim, face: e.face, flip: tn.flip, footL, spd: Math.abs(e.x - (e.px ?? e.x)) / RULES.tick / SPR, sway: sw, hopW, amt, recovering, punch: airPunch(e.inf), look: fright ? [0, -1.3] : [lookX, lookY], wake: e.state === 'wait' ? e.wake - e.t : 0, fright, blinkOff: (e.id ?? g.enemies.indexOf(e)) * 0.91 };
       if (e.state === 'pop' && e.t > 0.5) continue;
       if (e.type === 'chaser') drawChaser(ctx, x, y, S * SPR, st, t); else drawFire(ctx, x, y, S * SPR, st, t);
     }

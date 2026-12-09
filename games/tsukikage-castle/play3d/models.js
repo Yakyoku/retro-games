@@ -572,9 +572,11 @@ export function poseEnemy(g, e, time) {
     }
     case 'beast': {
       const ch = e.st === 'charge', wind = e.st === 'windup';
-      q.body.position.y = 0.62 - (wind ? 0.16 * ANTIC * Math.min(1, e.t * 3) : 0);
       const G = beastLegs(e, A); // 脚は [後・手前, 後・奥, 前・手前, 前・奥] の順に作ってある
-      q.legs.forEach((l, i) => (l.rotation.z = ch ? G[i] * 0.9 : wind && i >= 2 ? Math.sin(time * 18) * 0.5 : G[i] * 0.25));
+      q.body.position.y = 0.62 - (wind ? 0.16 * ANTIC * Math.min(1, e.t * 3) : 0) + G.bob; q.body.rotation.z = G.pitch; // 駆け足の胴の上下と背のしなり
+      const y0 = q.legs.y0 ??= q.legs.map((l) => l.position.y);
+      // 脚は胴の子なので、胴の上下・傾きの分を打ち消して足先を床に残す（脚の付け根の x は −0.8／0.3）
+      q.legs.forEach((l, i) => { const paw = wind && i >= 2, lx = i < 2 ? -0.8 : 0.3; l.rotation.z = (paw ? Math.sin(time * 18) * 0.3 : Math.asin(Math.max(-1, Math.min(1, G[i].dx / 0.6)))) - G.pitch; l.position.y = y0[i] + (paw ? 0 : G[i].h) - G.bob - G.pitch * lx; }); // 足先が床で止まる角度（脚の長さ約 0.6）
       q.head.rotation.z = wind ? 0.25 : ch ? -0.15 : 0;
       q.eyes.forEach((m) => (m.material = wind || ch ? MAT.eyeRed : MAT.eyeGlow));
       break;

@@ -5,7 +5,8 @@ import { deadzone } from '/shared/ui/input.js';
 import { DomUI } from '/shared/ui/dom-ui.js';
 import { C, DT } from '/shared/core/config.js';
 import { Renderer3D } from './scene.js';
-import { VRUI } from './vrui.js';
+import { VRUI, VR_TEXT } from './vrui.js';
+const VR_ROWS = VR_TEXT.rows - 1; // 上下の帯をトリガーで押すと 1 画面ぶん送る
 
 const params = new URLSearchParams(location.search);
 const debug = params.has('debug');
@@ -65,7 +66,7 @@ window.__app = app; window.__r3 = r3; window.__vrui = vrui; window.__renderer = 
 function applySettings() {
   const S = app.store.data.settings;
   r3.setMode({ scale: S.vrScale, posture: S.vrPosture, h: S.tableHeight, d: S.tableDist, size: S.tableSize, inXR: app.inXR, eye: app.inXR ? eyeY : 0 });
-  vrui.place(r3.garden, r3.s, S.vrScale === 'immersive' && app.inXR);
+  vrui.place(r3.garden, r3.s, S.vrScale === 'immersive' && app.inXR, app.inXR ? eyeY : 0);
   const ultra = S.vrQuality === 'ultra';
   r3.setShadowSize(app.inXR ? (ultra ? 2048 : 1024) : 2048);
   if (!app.inXR) resize();
@@ -138,7 +139,7 @@ function onSelect(c) {
   if (!app.inXR || app.screen === 'play') return;
   setRay(c);
   const hit = ray.intersectObject(vrui.menu.mesh, false)[0];
-  if (hit) { const i = vrui.rowAt(hit.uv); if (i >= 0) { app.focus = i; app.activate(i); } }
+  if (hit) { const i = vrui.rowAt(hit.uv); if (i >= 0) { app.focus = i; app.activate(i); } else if (i <= -2) vrui.scrollStep(i === -2 ? -VR_ROWS : VR_ROWS); }
 }
 
 // スティック・ボタン → ゲームの方向とメニューのコマンド
@@ -179,7 +180,7 @@ app.preFrame = (dt, frame) => {
     if (menuOpen) {
       setRay(c);
       const hit = ray.intersectObject(vrui.menu.mesh, false)[0];
-      if (hit) { const i = vrui.rowAt(hit.uv); if (i >= 0) hovered = i; u.ray.scale.z = hit.distance; u.dot.visible = true; u.dot.position.copy(hit.point); }
+      if (hit) { const i = vrui.rowAt(hit.uv); if (i >= 0 || i <= -2) hovered = i; u.ray.scale.z = hit.distance; u.dot.visible = true; u.dot.position.copy(hit.point); }
       else u.ray.scale.z = 3;
       continue;
     }

@@ -223,18 +223,22 @@ export class UI {
     const hTotal = items.reduce((a, it) => a + ih(it), 0) + 110 * s;
     const pw = Math.min(W - 40 * s, 1240 * s);
     const isTitle = app.screen === 'title';
-    let y = isTitle ? H * 0.43 : app.screen === 'zukan' ? H - hTotal - 24 * s : Math.max(30 * s, H / 2 - hTotal / 2);
+    const hintH = isTitle ? 0 : 40 * s; // 枠の下の案内の行（選ぶ↑↓…）の分をあける。以前は図鑑で画面の下に切れ、長い設定では枠の線に重なっていた
+    let y = isTitle ? H * 0.43 : app.screen === 'zukan' ? H - hTotal - 24 * s - hintH : Math.max(30 * s, (H - hintH) / 2 - hTotal / 2);
+    const y0 = y;
     const x = W / 2 - pw / 2;
     const maxH = (isTitle ? H * 0.43 : H) - 2 * 30 * s;
     ctx.fillStyle = C.panel; ctx.strokeStyle = C.line; ctx.lineWidth = 2 * s;
-    const ph = Math.min(hTotal, isTitle ? Math.max(limT - y, mn.items.length * lh) : H - 60 * s);
+    const ph = Math.min(hTotal, isTitle ? Math.max(limT - y, mn.items.length * lh) : H - 60 * s - hintH);
     if (!isTitle) { roundRect(ctx, x, y, pw, ph, 18 * s); ctx.fill(); ctx.stroke(); this.text(ctx, mn.title, W / 2, y + 46 * s, 40 * s, C.gold, 'center', FONT, 700); y += 96 * s; }
     else this.panel(ctx, x + 6 * s, y - 14 * s, pw - 12 * s, Math.min(hTotal - 110 * s, ph) + 28 * s, s); // タイトルの項目にも飾り枠（背景の木と重なっても読める）
     void maxH;
     // 選択中の項目が見えるようにずらす
     let off = 0; let acc = 0;
     for (let i = 0; i < mn.sel; i++) acc += ih(items[i]);
-    const visH = ph - (isTitle ? 0 : 110 * s);
+    let visH = ph - (isTitle ? 0 : 110 * s);
+    const total = items.reduce((a, it) => a + ih(it), 0);
+    if (!isTitle && total > visH && items.every((it) => !it.art && !it.info)) visH = Math.floor(visH / lh) * lh; // 収まらないときは行の切れ目で区切る（最後の行が半分に切れない）
     if (acc + lh > visH) off = acc + lh - visH;
     ctx.save(); ctx.beginPath(); ctx.rect(x, y - 6 * s, pw, visH + 6 * s); ctx.clip();
     let yy = y - off;
@@ -256,8 +260,11 @@ export class UI {
       yy += h;
     });
     ctx.restore();
+    // 枠に収まらない項目があるときは、上・下にまだ項目があることを矢印で示す（隠れた設定に気づける）
+    if (!isTitle && off > 1) this.text(ctx, '▲', W / 2, y - 9 * s, 16 * s, C.gold, 'center');
+    if (!isTitle && total - off > visH + 1) this.text(ctx, '▼', W / 2, Math.min(y0 + ph - 7 * s, y + visH + 8 * s), 18 * s, C.gold, 'center');
     const L = app.input.labels();
-    this.text(ctx, `選ぶ ↑↓　決定 ${L.ok}　値を変える ←→　戻る ${L.back}`, W / 2, (isTitle ? H - 162 * s - (opt.reserveBottom || 0) : y + visH + 30 * s), 20 * s, '#d4cdbd', 'center'); // 案内の行は霧の明るい所でも 4.5:1 以上（画面の文字と背景の明るさの比を測って 4.2 → 5 以上に）
+    this.text(ctx, `選ぶ ↑↓　決定 ${L.ok}　値を変える ←→　戻る ${L.back}`, W / 2, (isTitle ? H - 162 * s - (opt.reserveBottom || 0) : y0 + ph + 20 * s), 20 * s, '#d4cdbd', 'center'); // 案内の行は霧の明るい所でも 4.5:1 以上（画面の文字と背景の明るさの比を測って 4.2 → 5 以上に）
   }
   // 割り当ての図（キーボード）: 動作ごとに役目の色の札と、今のキーの絵。選んでいる動作を明るく
   keymapArt(ctx, x, y, pw, h, s, app) {

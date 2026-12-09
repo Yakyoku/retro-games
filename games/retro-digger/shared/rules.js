@@ -45,6 +45,24 @@ export function airPunch(inf) {
   if (!inf || inf.stage <= 0 || !inf.attached || inf.sinceAir >= 0.2) return 0;
   return Math.sin(inf.sinceAir / 0.2 * Math.PI) * 0.09;
 }
+// プクモの跳ねの姿勢（12/9: |sin| の一定の上下だけで、しゃがむ予備動作・着地のつぶれが無かった）。
+// 周期は以前と同じ π/8 秒（anim*8 で 1 回）。周期の HOP_CONTACT は接地: 着地でつぶれて沈み、しゃがんで（予備動作）跳ぶ。
+// 残りは空中: 高さは放物線（重力と同じ一定の加速）、上がり始めと降り際は縦に伸びる。
+// 返り値 lift: 0〜1（頂点で 1）、sx/sy: 横・縦の倍率（体積がほぼ一定になるよう sx≈1/√sy）、sink: 接地中の沈み 0〜1
+export const HOP_CONTACT = 0.36;
+export function hopPose(anim) {
+  const u = (((anim || 0) * 8 / Math.PI) % 1 + 1) % 1;
+  let lift = 0, sy = 1, sink = 0;
+  if (u < HOP_CONTACT) { // 着地（降りの伸びが戻る）→つぶれ・しゃがみ→最後の 1/4 で伸び上がる
+    const c = u / HOP_CONTACT;
+    if (c < 0.75) { sink = Math.sin(c / 0.75 * Math.PI); sy = 1 + 0.05 * Math.max(0, 1 - c / 0.3) - 0.15 * sink; }
+    else sy = 1 + 0.1 * (c - 0.75) / 0.25;
+  } else { // 上がり始めが最も伸び、頂点で 1、降りながら少し伸びる
+    const v = (u - HOP_CONTACT) / (1 - HOP_CONTACT); lift = 4 * v * (1 - v);
+    sy = v < 0.5 ? 1 + 0.1 * (1 - 2 * v) : 1 + 0.05 * (2 * v - 1);
+  }
+  return { lift, sy, sx: 1 / Math.sqrt(sy), sink, u, air: u >= HOP_CONTACT };
+}
 export function inflateAmount(inf, max) {
   if (inf.stage <= 0) return 0;
   let s = inf.stage;

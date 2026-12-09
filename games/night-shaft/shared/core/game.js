@@ -186,8 +186,14 @@ export class Game {
           c.state = 'moving';
         }
         const d = Math.sign(c.target - c.y);
-        c.y += d * CAR_SPEED * dt;
+        // 0.25 秒で最高速まで加速し、止まる階の手前で減速する。乗っている人が同じ向きを押し続けていれば減速せずに次の階へ
+        const held = ridden && this.phase === 'play' && (inp.up ? 1 : inp.down ? -1 : (this.vrCarDir || 0)) === d && floorOf(c.target) + d >= c.lo && floorOf(c.target) + d <= c.hi;
+        const VMAX = FLOOR_H / (FLOOR_H / CAR_SPEED - 0.25), A = VMAX / 0.25; // 1 階ぶんの所要時間は一定速度のときと同じ
+        c.v = Math.min(VMAX, (c.v || 0) + A * dt);
+        if (!held) c.v = Math.min(c.v, Math.max(0.35, Math.sqrt(2 * A * Math.abs(c.target - c.y))));
+        c.y += d * c.v * dt;
         if ((d > 0 && c.y >= c.target) || (d < 0 && c.y <= c.target)) {
+          if (!held) c.v = 0;
           c.y = c.target; c.state = 'stopped'; c.stillT = 0; c.stopEmitted = false;
           if (c.auto) { c.wait = AUTO_WAIT; c.warned = false; }
           this.emit('carPass', { car: c.id, floor: floorOf(c.y) });

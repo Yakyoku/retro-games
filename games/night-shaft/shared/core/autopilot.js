@@ -52,11 +52,11 @@ export class Autopilot {
     const f = floorOf(p.y);
     const dir = Math.sign(x - p.x);
     if (Math.abs(x - p.x) < 0.12) return true;
-    for (const c of g.cars) {
+    for (const c of g.cars.slice().sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))) { // 近い穴から確かめる
       if (f < c.lo || f > c.hi) continue;
       const between = (c.x - p.x) * dir > 0 && (x - c.x) * dir > -CAR_W / 2;
       if (!between) continue;
-      const present = Math.abs(c.y - level(f)) < 0.02 && c.state === 'stopped';
+      const present = Math.abs(c.y - level(f)) < 0.02 && c.state === 'stopped' && !(c.auto && c.wait < (Math.abs(c.x - p.x) + CAR_W / 2 + 0.3) / 3.0 + 0.25); // 渡り切る前に出発する自動かごは待つ
       if (present) continue;
       const edgeX = c.x - dir * (CAR_W / 2 + 0.45);
       if (Math.abs(p.x - edgeX) > 0.15 && (edgeX - p.x) * dir > 0) { this.go(inp, edgeX, 0.15); return false; }
@@ -82,6 +82,7 @@ export class Autopilot {
     if (this.shoot) {
       // 回避（人が遊ぶときの最低限）: 同じ階の敵が構えて 0.35 秒以内に撃つなら、高い弾はしゃがみ、低い弾はジャンプ
       const threat = g.enemies.find((q) => q.alive && q.state === 'windup' && q.t < 0.35 && Math.abs(q.y - p.y) < 0.6 && Math.abs(q.x - p.x) < 12);
+      for (const q of g.enemies) if (q.alive && q.state === 'windup' && Math.abs(q.y - p.y) < 0.6) this.engage.delete(q.id); // 構えてきた敵には、あきらめずに撃ち返す
       const inCarNow = p.support && p.support.kind === 'car';
       // 撃たれた弾が自分の高さで向かってくる間は、よけ続ける
       const inbound = g.eBullets.find((b) => Math.sign(p.x - b.x) === b.dir && Math.abs(p.x - b.x) < 6 && Math.abs(b.y - p.y) < 2);

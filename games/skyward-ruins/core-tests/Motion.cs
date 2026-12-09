@@ -38,6 +38,18 @@ static class Motion
             o["player_speed_units_per_s"] = T.playerSpeed;
         }
 
+        // ---- 避けやすさ：ボット 24 本（Standard・各エリア始まり・3 分）の被弾回数（加減速で避けにくくなっていないか） ----
+        {
+            int deaths = 0; double minutes = 0;
+            for (int run = 0; run < 24; run++)
+            {
+                var s = new Sim(T, areas, Difficulty.Standard, new AssistSettings(), run % areas.Count, (uint)(900 + run)); var r = new Rng((uint)(400 + run));
+                int f = 0; for (; f < 60 * 180 && s.State != SimState.GameOver; f++) { s.Step(bot(s, r)); foreach (var e in s.Events) if (e.type == EvType.PlayerHit) deaths++; }
+                minutes += f / 3600.0;
+            }
+            o["bot_hits_per_10min"] = Math.Round(deaths / minutes * 10, 2);
+        }
+
         // ---- 自機の傾き（Looks.BankStep：目標へ 1 フレーム最大 BankRate 度で近づく。2D は Looks.BankSprite で絵を選ぶ） ----
         {
             var s = new Sim(T, areas, Difficulty.Practice, new AssistSettings(), 0);

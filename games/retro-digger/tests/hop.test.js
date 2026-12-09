@@ -1,0 +1,40 @@
+// プクモの跳ね（12/9: |sin| の一定の上下だけで、しゃがむ予備動作・着地のつぶれが無かった）
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { hopPose, HOP_CONTACT } from '../shared/rules.js';
+import { makeChaser, poseEnemy } from '../shared/models3d.js';
+
+globalThis.document ??= { createElement: () => ({ width: 0, height: 0, getContext: () => ({ createRadialGradient: () => ({ addColorStop() {} }), fillRect() {} }) }) };
+const P = Math.PI / 8; // 1 回の跳ねの秒数（以前と同じ）
+
+test('接地中はしゃがんで（縦に縮む）浮かず、空中は放物線（一定の加速）で頂点 1', () => {
+  const mid = hopPose(P * HOP_CONTACT / 2);
+  assert.equal(mid.lift, 0); assert.ok(mid.sy < 0.9 && mid.sx > 1, JSON.stringify(mid));
+  const n = 60, h = [];
+  for (let i = 0; i <= n; i++) h.push(hopPose(P * (HOP_CONTACT + (1 - HOP_CONTACT) * (i / n) * 0.9999)).lift);
+  const d2 = []; for (let i = 1; i < n; i++) d2.push(h[i + 1] - 2 * h[i] + h[i - 1]);
+  assert.ok(Math.max(...d2) - Math.min(...d2) < 1e-6, '加速が一定でない'); assert.ok(d2[0] < 0);
+  assert.ok(Math.abs(Math.max(...h) - 1) < 0.01);
+  const top = hopPose(P * (HOP_CONTACT + (1 - HOP_CONTACT) / 2)); assert.ok(Math.abs(top.sy - 1) < 0.01, '頂点では伸び縮みしない');
+  const off = hopPose(P * (HOP_CONTACT + 0.02)); assert.ok(off.sy > 1.05, '跳び出しで縦に伸びる ' + off.sy);
+});
+
+test('1/60 秒ごとの変化がなめらかで、体積はほぼ一定', () => {
+  let last = hopPose(0), maxL = 0, maxS = 0;
+  for (let i = 1; i < 240; i++) { const H = hopPose(i / 60); maxL = Math.max(maxL, Math.abs(H.lift - last.lift)); maxS = Math.max(maxS, Math.abs(H.sy - last.sy)); last = H;
+    assert.ok(Math.abs(H.sx * H.sx * H.sy - 1) < 1e-9); }
+  assert.ok(maxL < 0.3 && maxS < 0.1, `${maxL} ${maxS}`);
+});
+
+test('3D: 跳ねの間、体の底は足より下にめり込まず、接地中は足の高さにとどまる', () => {
+  const o = makeChaser(), u = o.userData;
+  let minBottom = 9, contactMax = 0;
+  for (let i = 0; i < 120; i++) {
+    const e = { state: 'walk', anim: i / 60, t: i / 60, inf: null };
+    poseEnemy(o, e, 0, false, i / 60, [0, 0]);
+    const bottom = u.body.position.y - 0.47 * u.body.scale.y;
+    minBottom = Math.min(minBottom, bottom);
+    if (!hopPose(e.anim).air) contactMax = Math.max(contactMax, Math.abs(bottom - 0.13));
+  }
+  assert.ok(minBottom > 0.12, String(minBottom)); assert.ok(contactMax < 1e-9, String(contactMax));
+});

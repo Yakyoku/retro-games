@@ -12,7 +12,7 @@ import { capLift } from '/shared/anim/frame.js';
 import { advanceHop, makeHopClock, hopPose, joyLevel, joySpin } from '/shared/anim/hop.js';
 import { hurtPose, HURT, knockDirs } from '/shared/anim/hurt.js';
 import { makeBlink, stepBlink } from '/shared/anim/blink.js';
-import { personaPose, PERSONA } from '/shared/anim/persona.js';
+import { personaPose, PERSONA, makeStop, stepStop } from '/shared/anim/persona.js';
 import { talkOpen, chantOpen, exhaleOpen } from '/shared/anim/mouth.js';
 import { makeIdle, stepIdle, IDLE, yawnK } from '/shared/anim/idle.js';
 import { ringOut, PEG_POP, SPRING_BOING, makePegs, stepPegs } from '/shared/anim/react.js';
@@ -454,9 +454,10 @@ export class Renderer2D {
     // 歩き方（shared/anim/persona.js）: 位相は進んだ距離から。アカネは 0.55 単位で 1 跳ね（高さ 0.14・着地でつぶれる）、ソラは 1.3 単位で 1 周すべって左右に傾く
     this.persSt = this.persSt || {}; const pph = advanceGait((this.persSt[shape] = this.persSt[shape] || makeGait()), o.x, o.y, PERSONA[shape]);
     const pp = moving ? personaPose(shape, pph, 0.14, strobeFade(this.persSt[shape].dph)) : null;
-    const bob = pp ? -pp.y : shape === 'round' ? -Math.abs(Math.sin(t * 3.2)) * 0.06 : Math.sin(t * 2.2 + 1.3) * 0.015;
+    this.stopSt = this.stopSt || {}; const so = face === 'hurt' ? { y: 0, ox: 0, oy: 0 } : stepStop((this.stopSt[shape] = this.stopSt[shape] || makeStop()), shape, vx, vy, this.lastDt || 0.016); /* 止まり方の性格: アカネはもう 1 回小さく跳ね、ソラはすっとすべり出して戻る */
+    const bob = -so.y + (pp ? -pp.y : shape === 'round' ? -Math.abs(Math.sin(t * 3.2)) * 0.06 : Math.sin(t * 2.2 + 1.3) * 0.015);
     const sway = pp ? pp.roll : shape === 'round' ? 0 : Math.sin(t * 1.6) * 0.09;
-    ctx.save(); ctx.translate(p.x + (this._knock ? this._knock.x : 0), p.y + (this._knock ? this._knock.y : 0)); // ミスでは相手と反対へ飛ばされる（見た目だけ）
+    ctx.save(); ctx.translate(p.x + so.ox + (this._knock ? this._knock.x : 0), p.y + so.oy + (this._knock ? this._knock.y : 0)); // ミスでは相手と反対へ飛ばされる（見た目だけ）
     ctx.scale(1.15, 1.15); // 自機を少し大きく（判定の半径は変えない）
     const sh = 1 / (1 + (this._lift || 0) * 0.9); // 高く跳ぶほど影は小さく薄く（地面に残す）
     ctx.fillStyle = `rgba(0,0,0,${0.3 * sh})`; ctx.beginPath(); ctx.ellipse(0.08, 0.3, 0.38 * sh, 0.17 * sh, 0, 0, TAU); ctx.fill();

@@ -14,7 +14,7 @@ import { advanceHop, makeHopClock, hopPose, joyLevel, joySpin } from '/shared/an
 import { hurtPose, HURT, knockDirs } from '/shared/anim/hurt.js';
 import { makeBlink, stepBlink } from '/shared/anim/blink.js';
 import { ringOut, PEG_POP, SPRING_BOING, makePegs, stepPegs } from '/shared/anim/react.js';
-import { personaPose, PERSONA } from '/shared/anim/persona.js';
+import { personaPose, PERSONA, makeStop, stepStop, TURN_STYLE } from '/shared/anim/persona.js';
 import { talkOpen, chantOpen, exhaleOpen } from '/shared/anim/mouth.js';
 import { makeIdle, stepIdle, IDLE, yawnK } from '/shared/anim/idle.js';
 import { makeBump, stepBump, BUMP, makeReverse, stepReverse, REVERSE, makeStart, stepStart, START } from '/shared/anim/bump.js';
@@ -682,14 +682,16 @@ export class Renderer3D {
     const ry0 = o.rotation.y;
     const tdt = this.lastDt || 1 / 60; // 向きの補間は経過時間で（毎フレームの割合だと fps で速さが変わる。90° に約 0.3 秒）
     const wantY = moving ? Math.atan2(v.x, v.y) : idle && mate ? Math.atan2(mate.x - p.x, mate.y - p.y) * (idle === 'face' ? 0.8 : 0.6) : null;
-    if (moving) o.rotation.y = turnToward(o.rotation.y, wantY, tdt);
+    if (moving) o.rotation.y = turnToward(o.rotation.y, wantY, tdt, TURN_STYLE[o === this.red ? 'round' : 'square']); // 振り向きの性格: アカネは速く（k 12）、ソラはゆっくり（k 6.5）
     else if (idle && mate) o.rotation.y = turnToward(o.rotation.y, wantY, tdt, idle === 'face' ? 13 : 3.6); // 相手（こわがりは敵）のほうへ半分ほど向く（正面の顔は見えたまま）
     else if (!live) o.rotation.y = 0;
     const body = o.userData.body, u0 = o.userData;
     // 歩き方（shared/anim/persona.js）: アカネは距離 0.55 で 1 跳ね（高さ 0.12・着地でつぶれる）、ソラは 1.3 で 1 周すべって左右に傾く。止まっているときは前の上下
     const kind = o === this.red ? 'round' : 'square', pph = advanceGait((o.userData.persSt = o.userData.persSt || makeGait()), p.x, p.y, PERSONA[kind]);
     const pp = moving && live ? personaPose(kind, pph, 0.12, strobeFade(o.userData.persSt.dph)) : null; // 遅い fps では跳ね・傾きを平均の形へ寄せる
-    const bob = pp ? pp.y : (1 + Math.sin(t * 4)) * 0.0125; // 0 より下に沈まない（前は −0.02 まで地面にめり込んだ）
+    const so = live && mood !== 'hurt' ? stepStop((o.userData.stopSt = o.userData.stopSt || makeStop()), kind, v.x, v.y, tdt) : { y: 0, ox: 0, oy: 0 }; /* 止まり方の性格（2D と同じ）: アカネはもう 1 回小さく跳ね、ソラはすっとすべり出して戻る */
+    o.position.x += so.ox; o.position.z += so.oy;
+    const bob = so.y + (pp ? pp.y : (1 + Math.sin(t * 4)) * 0.0125); // 0 より下に沈まない（前は −0.02 まで地面にめり込んだ）
     body.position.y = bob;
     const sq = (u0.sq = (u0.sq || 0) + ((moving ? 0.05 : 0) - (u0.sq || 0)) * (1 - Math.exp(-tdt * 14))); // 動き出し・止まり際は指数でつなぐ
     const hp = o.userData.hopPose; // 跳ねのため・着地のつぶれ（無ければ 1）

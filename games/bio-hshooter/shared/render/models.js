@@ -599,7 +599,7 @@ B.puff = () => {
   const pores = spikeRing(8, 0.82, 0.18, 0.09, M.gBio); g.add(pores);
   return { organic: true, obj: g, anim(e, t) { const k = 1 + breath(t * 1.6, e.id) * 0.07; b.scale.set(k, 1 / (k * k), k); /* 自走 162: 体積を保つ */ g.rotation.z = t * 0.4; pores.scale.setScalar(1 + breath(t * 2.3, e.id + 3) * 0.12); } };
 };
-B.spore = () => { const M = materials(), g = new THREE.Group(); const b = mesh(geo('sp-b', () => blob(0.26, 2, 0.2, 2.2, 1.3, 0.85, 0.85)), M.fleshTeal); g.add(b); const c = mesh(geo('sp-c', () => new THREE.SphereGeometry(0.1, 8, 6)), M.gBio); c.position.x = -0.18; g.add(c); return { face: true, organic: true, obj: g, anim(e, t) { b.rotation.x = t * 6; } }; };
+B.spore = () => { const M = materials(), g = new THREE.Group(); const b = mesh(geo('sp-b', () => blob(0.26, 2, 0.2, 2.2, 1.3, 0.85, 0.85)), M.fleshTeal); g.add(b); const c = mesh(geo('sp-c', () => new THREE.SphereGeometry(0.1, 8, 6)), M.gBio); c.position.x = -0.18; g.add(c); return { face: true, organic: true, obj: g, anim(e, t) { const sd = (e.id || 0) * 1.93, k = breath(t * 2.4, sd); /* 動き 7 番（自走 173）: 一定の速さで回るだけだった → 回る速さを揺らし（6±1.6 rad/s 相当）、殻が体積を保ってゆっくり脈打ち、核の灯もふくらむ。個体ごとに位相をずらす */ b.rotation.x = t * 6 + 0.7 * breath(t * 0.9, sd + 4); b.scale.set(...squashY(1 + 0.08 * k, 0.5)); c.scale.setScalar(1 + 0.18 * breath(t * 3.3, sd + 1)); } }; };
 B.nit = () => { const M = materials(), g = new THREE.Group(); const b = mesh(geo('nt-b', () => { const x = new THREE.TetrahedronGeometry(0.3, 0); x.scale(1.3, 0.8, 0.8); return x; }), M.chitin); g.add(b); const c = mesh(geo('nt-c', () => new THREE.SphereGeometry(0.09, 8, 6)), M.gEye); c.position.x = -0.22; g.add(c); const wm = new THREE.MeshBasicMaterial({ color: 0x9dffd0, transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }); const wingG = geo('nt-w', () => { const x = new THREE.PlaneGeometry(0.42, 0.16); x.translate(0.06, 0, 0.1); x.rotateX(Math.PI / 2); return x; }); const wings = [1, -1].map((sg) => { const w = mesh(wingG, wm); w.scale.z = sg; w.position.y = 0.08; g.add(w); return w; }); return { face: true, organic: true, obj: g, anim(e, t) { const fl = Math.sin(t * 70) * 0.9; wings[0].rotation.x = fl; wings[1].rotation.x = -fl; const w = e.windup || 0; b.rotation.x = t * (8 + w * 30); b.position.y = Math.sin(t * 90) * 0.04 * w; c.scale.setScalar(1 + w * 1.2); } }; };
 B.dart = () => { const M = materials(), g = new THREE.Group(); g.add(mesh(geo('dt-b2', () => { const x = latheX(spline2([[-0.4, 0], [-0.25, 0.1], [0.1, 0.15], [0.3, 0.08], [0.36, 0]], 24), 16); return x; }), M.steel)); const stripe = mesh(geo('dt-st', () => { const x = new THREE.TorusGeometry(0.152, 0.012, 6, 28); x.rotateY(Math.PI / 2); return x; }), glowMat(0xffb347, 1.8)); stripe.position.x = 0.02; g.add(stripe); const fins = spikeRing(3, 0.12, 0.25, 0.05, M.darkSteel, 'x'); fins.position.x = 0.25; fins.rotation.z = -Math.PI / 2; g.add(fins); const f = mesh(geo('dt-f', () => new THREE.SphereGeometry(0.1, 8, 6)), M.gAmber); f.position.x = 0.38; g.add(f); return { face: true, obj: g, anim(e, t) { fins.rotation.x = t * 10; const k = Math.min(1, (e.spd || 3) / 10); f.scale.set(1 + k * 2.5, 1 + k * 0.3, 1 + k * 0.3); f.position.x = 0.38 + k * 0.15; } }; };
 B.coilworm = (e) => {
@@ -691,9 +691,15 @@ B.skimmer = () => {
   const w = mesh(geo('sk-w2', () => { const sh = new THREE.Shape(); sh.moveTo(-0.32, 0); sh.bezierCurveTo(-0.1, 0.15, 0.15, 0.45, 0.4, 0.58); sh.quadraticCurveTo(0.42, 0.4, 0.32, 0); sh.closePath(); const e = new THREE.ExtrudeGeometry(sh, { depth: 0.025, bevelEnabled: true, bevelSize: 0.01, bevelThickness: 0.01, bevelSegments: 1, curveSegments: 20 }); e.rotateX(Math.PI / 2); return e; }), M.darkSteel);
   const w2 = mesh(w.geometry, M.darkSteel); w2.scale.z = -1; g.add(w, w2);
   const skE = geo('sk-edge', () => taperTube(new THREE.CubicBezierCurve3(V3(-0.32, 0, 0), V3(-0.1, 0, 0.15), V3(0.15, 0, 0.45), V3(0.4, 0, 0.58)), 24, 5, 0.012, (t) => Math.pow(Math.sin(Math.PI * t), 0.3)));
-  for (const zs of [1, -1]) { const e = mesh(skE, glowMat(0xff6ac8, 1.6)); e.userData.noOutline = true; e.scale.z = zs; e.position.y = 0.02; g.add(e); }
+  const skEM = glowMat(0xff6ac8, 1.6).clone(); // 個体ごとに明るさを揺らすので共有の材質を複製
+  const edges = [1, -1].map((zs) => { const e = mesh(skE, skEM); e.userData.noOutline = true; e.scale.z = zs; e.position.y = 0.02; g.add(e); return e; });
   const f = mesh(geo('sk-f', () => new THREE.SphereGeometry(0.1, 8, 6)), M.gMagenta); f.position.x = 0.55; g.add(f);
-  return { face: true, obj: g, anim() {} };
+  // 動き 7 番（自走 173）: 待機の息づかい。以前は anim が空で、止まると完全に静止した。翼は周期の違う正弦の和でゆっくりしなり（左右対称、最大 約 0.1rad）、
+  // 鼻先の灯は少しふくらむ。個体ごとに位相をずらす（群れが同じ拍子で動かない）
+  const edgeM = edges[0].material, edgeC = edgeM.color.clone();
+  return { face: true, obj: g, anim(e, t) { const sd = (e.id || 0) * 2.39, k = breath(t * 1.3, sd), fl = 0.07 * k + 0.025 * Math.sin(t * 5.3 + sd);
+    w.rotation.x = -fl; w2.rotation.x = fl; edges[0].rotation.x = -fl; edges[1].rotation.x = fl;
+    f.scale.setScalar(1 + 0.12 * breath(t * 2.2, sd + 1)); edgeM.color.copy(edgeC).multiplyScalar(0.85 + 0.15 * breath(t * 1.7, sd + 2)); } };
 };
 const CANNON_WMAX = 4.5, CANNON_AMAX = 40; // 艦砲の砲塔のサーボ（自走 163）
 B.cannon = () => {
@@ -731,7 +737,7 @@ B.engine = () => {
   const inner = mesh(geo('en-i', () => { const c = new THREE.CircleGeometry(1.05, 28); c.rotateY(-Math.PI / 2); return c; }), innerM); inner.position.x = -0.2; g.add(inner);
   const ribs = spikeRing(8, 1.25, 0.3, 0.1, M.darkSteel, 'x'); ribs.position.x = 0.4; g.add(ribs);
   let heat = 0;
-  return { obj: g, anim(e, t, a = 1, dt = 1 / 60) { heat = damp(heat, e.burning ? 1 : 0, e.burning ? 10 : 3, dt); const k = 0.35 + heat * (2.0 + Math.sin(t * 50) * 0.5); innerM.color.setRGB(1.0 * k, 0.6 * k, 0.25 * k); } };
+  return { obj: g, anim(e, t, a = 1, dt = 1 / 60) { heat = damp(heat, e.burning ? 1 : 0, e.burning ? 10 : 3, dt); const k = 0.35 + 0.07 * breath(t * 1.1, (e.id || 0) * 1.7) + heat * (2.0 + Math.sin(t * 50) * 0.5); innerM.color.setRGB(1.0 * k, 0.6 * k, 0.25 * k); ribs.rotation.x = t * 0.25 + 0.15 * breath(t * 0.6, (e.id || 0) + 5); /* 動き 7 番（自走 173）: 燃えていない間も炉の灯がゆっくり不規則にうなり、ひれの輪がゆっくり回る（以前は止まっている間まったく動かなかった） */ } };
 };
 B.vent = () => {
   const M = materials(), g = new THREE.Group();

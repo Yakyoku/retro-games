@@ -154,7 +154,8 @@ export function knightPose(p, time) {
   }
   // 表情（素顔のときに見える。兜のときはのぞき穴の光の強さに出る）
   P.mood = p.winT != null && st !== 'dead' ? 'win' : st === 'hurt' || st === 'dead' ? 'hurt' : !p.armor && p.armorT > 0 ? 'panic' : st === 'jump' || te >= 0 ? 'effort' : !p.armor ? 'worried' : 'calm';
-  if (p.landT > 0 && st !== 'crouch') { const k = p.landT / 0.12; P.hipY -= 0.08 * k; P.legF[1] += 0.5 * k; P.legB[1] += 0.5 * k; P.squash = 1 - 0.05 * k; }
+  // 着地: 落ちてきた速さ（landK 0.3〜1.5、頂点からの普通の着地で 1）に比例して深く・長く沈む
+  if (p.landT > 0 && st !== 'crouch') { const k = p.landT / (p.landD || 0.12) * (p.landK ?? 1); P.hipY -= 0.08 * k; P.legF[1] += 0.5 * k; P.legB[1] += 0.5 * k; P.squash = 1 - 0.05 * k; }
   if (te >= 0 && !P.climb) {
     // 投げのキーポーズ: 溜め（0.03 秒で深く振りかぶる）→ 振り抜き（0.04 秒で一気に・少し行き過ぎる）→ 余韻（ゆっくり戻る）
     const k = throwPose(te), w = te < 0.12 ? 1 : ease(1 - (te - 0.12) / (THROW_T - 0.12)); // 余韻の後半は元のポーズへ溶かす
@@ -255,7 +256,7 @@ export function bossTell(b, time) {
 export function knightStretch(p) {
   const kick = p.state === 'jump' && p.st < 0.12 && p.vy > 0 ? 1 - p.st / 0.12 : 0;
   const up = p.state === 'jump' ? Math.max(0, Math.min(1, p.vy / 9)) : 0;
-  const land = p.landT > 0 ? p.landT / 0.12 : 0;
+  const land = p.landT > 0 ? p.landT / (p.landD || 0.12) * Math.min(1.3, p.landK ?? 1) : 0;
   return 1 + kick * 0.16 + up * 0.05 - land * 0.15;
 }
 

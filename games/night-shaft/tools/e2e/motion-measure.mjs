@@ -735,6 +735,22 @@ function contacts(p, o) {
   R.jumpApex = { airSec: round(rows.length * DT, 3), tuckKneeRiseCm: round(peak * 100, 1), tuckHalfWidthSec: round(over, 3), peakAtSecFromApex: round((extra.indexOf(peak) - apexI) * DT, 3) };
 }
 
+// ---- 通しプレイの足: 自動操縦で 3 棟 90 秒ずつ。床に着いた足の 1 フレームのずれ（振り向きの途中・上下に動く間は除く）と床へのめり込み ----
+{
+  const { Autopilot } = await import('../../shared/core/autopilot.js');
+  const all = []; let pen = 0, frames = 0, planted = 0;
+  for (const si of [0, 1, 2]) { const g = new Game({ stageIndex: si, invincible: true }); const bot = new Autopilot(g, { shoot: true }); const A = new Animator(3); let prev = null;
+    for (let i = 0; i < FPS * 90; i++) { g.step(DT, bot.input()); g.drainEvents(); const p = g.player; const o = A.update(DT, playerAnimState(p, i * DT, g)); frames++;
+      const f = Math.sign(o.faceV || 1) * Math.max(0.22, Math.abs(o.faceV || 1)); const feet = o.pose.legs.map((L) => [p.x + f * (L.heel[0] + L.toe[0]) / 2, Math.min(L.heel[1], L.toe[1])]);
+      if (p.state === 'play' && p.grounded && o.pose.legs.some((L) => Math.min(L.heel[1], L.toe[1]) < -0.005)) pen++;
+      const cur = { y: p.y, st: p.state, fv: o.faceV, feet };
+      if (prev && prev.st === 'play' && cur.st === 'play' && Math.abs(prev.y - cur.y) < 1e-4 && Math.abs(cur.fv) > 0.99 && Math.abs(prev.fv) > 0.99)
+        feet.forEach((F, j) => { const q = prev.feet[j]; if (F[1] < 0.003 && q[1] < 0.003) { planted++; all.push(Math.abs(F[0] - q[0])); } });
+      prev = cur; if (g.stageClear || g.over) break; } }
+  all.sort((a, b) => a - b);
+  R.playSlip = { frames, plantedFootFrames: planted, slipP99Cm: round((all[Math.floor(all.length * 0.99)] || 0) * 100, 2), slipMaxCm: round((all.at(-1) || 0) * 100, 2), over3cm: all.filter((v) => v > 0.03).length, floorPenetrationFrames: pen };
+}
+
 R.fps = FPS;
 const out = process.argv[2];
 if (out) writeFileSync(out, JSON.stringify(R, null, 2));

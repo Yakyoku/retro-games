@@ -550,11 +550,13 @@ export class Animator {
       out = { ...lerpPose(out, W, w), kind: out.kind };
     }
     // 足の固定: 歩き・走りで床に着いている足は、歩幅が変わっても（加減速・歩き↔走り）床の上で動かさない。浮いた足は 0.07 秒でもとの軌道に戻す
-    if (s.kind === 'move' && Math.abs(this.faceV) > 0.99) {
-      const f = Math.sign(this.faceV);
+    // 振り向きの途中も続ける（2D の描画と同じ横の倍率 f で床の上の位置を求める）
+    if (s.kind === 'move') {
+      const f = Math.sign(this.faceV || 1) * Math.max(0.22, Math.abs(this.faceV || 1));
       if (!this.lock) { // 歩き出し: 直前のフレームの足の位置（床の上）から固定を始める
-        const LP = this.lastPose, x0 = s.x - dx;
-        this.lock = [0, 1].map((i) => ({ c: 0, prev: LP && LP.legs ? { hx: x0 + f * LP.legs[i].heel[0], hy: LP.legs[i].heel[1], tx: x0 + f * LP.legs[i].toe[0], ty: LP.legs[i].toe[1] } : null }));
+        // 振り向きの直後は、前のフレームが横に縮めて描かれている（2D の描画と同じ倍率 max(0.22, |faceV|)）ので、その見えている位置から固定する
+        const LP = this.lastPose, x0 = s.x - dx, fp = this.lastFaceScale ?? f;
+        this.lock = [0, 1].map((i) => ({ c: 0, prev: LP && LP.legs ? { hx: x0 + fp * LP.legs[i].heel[0], hy: LP.legs[i].heel[1], tx: x0 + fp * LP.legs[i].toe[0], ty: LP.legs[i].toe[1] } : null }));
       }
       const lock = this.lock;
       out = { ...out, legs: out.legs.map((L, i) => {
@@ -562,12 +564,20 @@ export class Animator {
         const mk = (c) => leg(L.hip, { ankle: [L.ankle[0] + c, L.ankle[1]], heel: [L.heel[0] + c, L.heel[1]], toe: [L.toe[0] + c, L.toe[1]], footA: L.footA });
         let c = lk.c;
         const W = (Q) => ({ hx: s.x + f * Q.heel[0], hy: Q.heel[1], tx: s.x + f * Q.toe[0], ty: Q.toe[1] });
-        let w = W(mk(c)); const pv = lk.prev, G = 0.004;
-        if (pv && pv.hy < G && w.hy < G) c -= (w.hx - pv.hx) * f;
-        else if (pv && pv.ty < G && w.ty < G) c -= (w.tx - pv.tx) * f;
+        let w = W(mk(c)); const pv = lk.prev, G = 0.012;
+        if (pv && pv.hy < G && w.hy < G) c -= (w.hx - pv.hx) / f;
+        else if (pv && pv.ty < G && w.ty < G) c -= (w.tx - pv.tx) / f;
         else c *= Math.exp(-dt / 0.07);
-        c = clamp(c, -0.3, 0.3); lk.c = c;
-        const R = mk(c); lk.prev = W(R); return R;
+        const cm = Math.min(1, 0.3 / Math.abs(f)); c = clamp(c, -cm, cm); // 床の上で 0.3m まで（振り向きの途中は横の倍率で割る）
+        // 脚が届く範囲まで（届かないと脚の計算が足を持ち上げてしまい、足が床に着いたり離れたりする）
+        const reach = (SKEL.thigh + SKEL.shin) * 0.995, dy = L.ankle[1] - L.hip[1];
+        if (Math.abs(dy) < reach) { const mx = Math.sqrt(reach * reach - dy * dy), ax = L.ankle[0] - L.hip[0], c2 = clamp(c, -mx - ax, mx - ax); if (Math.abs(c2 - c) > 0.002 && !(lk.step > 0)) lk.step = 0.14; c = c2; }
+        // 届かなくなった足は、すべらせずに小さく 1 歩踏み直す（持ち上げて、ずれを 0.14 秒で戻す）
+        let lift = 0;
+        if (lk.step > 0) { lk.step -= dt; const u = 1 - Math.max(0, lk.step) / 0.14; lift = 0.05 * Math.sin(Math.PI * u); c *= Math.exp(-dt / 0.04); }
+        lk.c = c;
+        let R = mk(c); if (lift > 0) R = leg(L.hip, { ankle: [R.ankle[0], R.ankle[1] + lift], heel: [R.heel[0], R.heel[1] + lift], toe: [R.toe[0], R.toe[1] + lift], footA: R.footA });
+        lk.prev = W(R); return R;
       }) };
     } else if (this.lock) { this.lock = null; }
     // エスカレーターに乗る: 直前の足の位置から 1 歩ずつ段へ移す（先に遠い方の足、次に残りの足。床をこすらない）
@@ -618,6 +628,7 @@ export class Animator {
     }
     if (this.jumpLag > 0) out = { ...liftPose(out, -this.jumpLag), kind: out.kind };
     out.kind = s.kind;
+    this.lastFaceScale = Math.sign(this.faceV || 1) * Math.max(0.22, Math.abs(this.faceV || 1));
     this.lastPose = out;
     return { pose: out, faceV: this.faceV, hem: this.hem, blink: this.blink > 0, pupil: { x: this.look.x, y: this.look.y }, run, speed: this.speed, step: this.step };
   }

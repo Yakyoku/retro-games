@@ -620,18 +620,23 @@ function checkpoints(g) {
     if (passed) { g.cp = i; g.cpScore = g.score; g.cpKilled = new Set(g.killed); g.cpCollected = new Set(g.collected); emit(g, 'checkpoint', { index: i }); }
   }
 }
+export const CAM_UP = 2.2; // 跳躍の頂点 1.69u より上。これを越えて昇ったら（高い足場・上昇気流）カメラも上がる
 export function updateCamera(g, snap = false) {
   const p = g.player, d = g.def;
   let tx, ty;
   if (g.lockCam) { tx = d.boss.x0 + 12; ty = d.boss.y0 + VH(g) / 2; } // ボスの間（幅 24）の中央、床の位置は変えない
   else {
     g.look = (g.look ?? 0) + ((p.face * Math.min(2.4, 0.9 + Math.abs(p.vx) * 0.4)) - (g.look ?? 0)) * (1 - Math.exp(-TICK * 2.5)); // 進む向きの先を滑らかに見せる
-    tx = p.x + g.look; ty = p.y + (d.vertical ? 2.2 : 2.6);
+    // 縦は「足場の高さ」を追う（跳ぶたびに画面が上下しない＝酔いにくい）。地上・梯子では今の高さ、宙では最後の足場の高さのまま、
+    // 上へ CAM_UP 以上抜けた・足場より下へ落ちたときだけ付いていく
+    if (p.ground || p.climb || g.camAnchor == null) g.camAnchor = p.y;
+    else if (p.y > g.camAnchor + CAM_UP) g.camAnchor = p.y - CAM_UP; else if (p.y < g.camAnchor) g.camAnchor = p.y;
+    tx = p.x + g.look; ty = g.camAnchor + (d.vertical ? 2.2 : 2.6);
     if (g.amb) { const a = g.amb, w = a.x1 - a.x0; tx = w <= VW(g) ? (a.x0 + a.x1) / 2 : clamp(tx, a.x0 + VW(g) / 2, a.x1 - VW(g) / 2); } // 待ち伏せの間は囲いの中を見せる
     tx = clamp(tx, VW(g) / 2, d.W - VW(g) / 2); ty = clamp(ty, VH(g) / 2, d.H - VH(g) / 2);
     if (d.W <= VW(g) + 4) tx = d.W / 2;
   }
-  if (snap) { g.cam.x = tx; g.cam.y = ty; return; }
+  if (snap) { g.cam.x = tx; g.cam.y = ty; g.camAnchor = p.y; return; }
   const k = 1 - Math.exp(-TICK * (g.lockCam ? 3 : 6));
   g.cam.x += (tx - g.cam.x) * k; g.cam.y += (ty - g.cam.y) * (1 - Math.exp(-TICK * 4));
   // プレイヤーが画面外に出ない

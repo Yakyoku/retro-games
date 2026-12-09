@@ -446,7 +446,7 @@ export class Renderer3D {
       });
       for (const w of this.streams || []) w.userData.tex.offset.x = -(t * 1.6 / 1.2) % 1; // 流れる向きへ動かす
       // ばね草: 踏まれた直後は縮み、休みの間に揺れながら伸びる
-      (this.springs || []).forEach((o, i) => { const s = g.springs[i]; if (!s) return; const u = s.cool > 0 ? s.cool / Math.round(C.springCoolSec * 60) : 0; o.userData.coil.scale.y = u > 0 ? 1 - ringOut((1 - u) * C.springCoolSec, SPRING_BOING) : 1 + Math.sin(t * 2.4 + i) * 0.04; // 乗ると縮んでから伸びて、ぼよんと戻る });
+      (this.springs || []).forEach((o, i) => { const s = g.springs[i]; if (!s) return; const u = s.cool > 0 ? s.cool / Math.round(C.springCoolSec * 60) : 0; o.userData.coil.scale.y = u > 0 ? 1 - ringOut((1 - u) * C.springCoolSec, SPRING_BOING) : 1 + Math.sin(t * 2.4 + i) * 0.04; }); // 乗ると縮んでから伸びて、ぼよんと戻る
       // ばね草で跳ねている自機は弧の形に持ち上げる（見た目だけ）
       // ため → 伸びて飛ぶ → 着地でつぶれる（shared/anim/hop.js）。縦横の倍率は placeActor の体のつぶれに掛ける
       this.hopClk = this.hopClk || [makeHopClock(), makeHopClock()];

@@ -8,7 +8,8 @@ import { Save } from '../../shared/core/save.js';
 import { AudioEngine, playGameEvents, DEFAULT_VOLUME } from '../../shared/audio/engine.js';
 import { STAGE_SONG } from '../../shared/audio/songs2.js';
 import { LOOK } from '../../shared/art/palette.js';
-import { Animator, enemyAnimState } from '../../shared/art/pose.js';
+import { Animator, enemyAnimState, riderDip } from '../../shared/art/pose.js';
+import { EnemyLanes } from '../../shared/art/lanes.js';
 import { World3D, lampLight, ZB, ZF, ESC_Z0, ESC_Z1 } from './world3d.js';
 import { Person3D, makeGunModel, makeHandModel } from './chars3d.js';
 import { MenuPanel, WristHud, MessagePanel, HintPanel } from './vrui.js';
@@ -905,8 +906,10 @@ function toGameover() { state = 'menu'; save.submitScore(game.score); openMenu(g
 
 // ---- 敵・弾の見た目 ----
 const EMERGE_LEN = 0.75;
+const enemyLanes = new EnemyLanes();
 function updateEnemies(dt, t) {
   const pf = game.playerFloor;
+  enemyLanes.update(game, dt);
   const seen = new Set();
   for (const e of game.enemies) {
     const ef = Math.round(e.y / FLOOR_H) + 1;
@@ -915,6 +918,7 @@ function updateEnemies(dt, t) {
     const m = getEnemyModel(e);
     const nearCover = game.byFloor[ef] && game.byFloor[ef].covers.some((c) => Math.abs(c.x - e.x) < c.w / 2 + 0.6);
     m.z += ((nearCover ? -1.15 : 0) - m.z) * Math.min(1, dt * 3);
+    const laneZ = nearCover ? 0 : -0.35 * enemyLanes.get(e.id); // すれ違いの半歩（奥＝−z、手前＝＋z。物陰にいるときは物陰の奥行きを優先）
     const st = enemyAnimState(e, game, t);
     const kind = st.kind;
     st.expr = kind === 'dead' || (e.hitT != null && e.hitT < 0.25) ? 'hurt' : e.state === 'alert' || e.state === 'windup' ? 'surprise' : 'normal'; // 顔の表情
@@ -929,7 +933,10 @@ function updateEnemies(dt, t) {
     if (e.state === 'spawn' && m.emergeId !== e.id) { m.emergeId = e.id; m.emergeT = 0; }
     let emerge = 1;
     if (m.emergeId === e.id && m.emergeT < EMERGE_LEN) { m.emergeT += dt; const u = Math.min(1, m.emergeT / EMERGE_LEN); emerge = 1 - (1 - u) * (1 - u); oz += (ZB - 0.3 - m.z) * (1 - emerge); }
-    m.update(e.x + ox, e.y + oy, m.z + oz, st, dt);
+    // かごが止まった瞬間の沈み: 自分が乗っていないかごだけ（自分のかごは視点が揺れないよう沈めない。world3d と同じ判定）
+    const pc = game.player.support && game.player.support.kind === 'car' ? game.player.support.car : null;
+    if (!(e.support && e.support.car === pc)) oy += riderDip(e);
+    m.update(e.x + ox, e.y + oy, m.z + oz + laneZ, st, dt);
     if (e.boss) { // 隊長の残り耐久（頭上の赤い目盛り。いつもこちらを向く）
       if (!m.hpBar) { m.hpBar = new THREE.Group(); m.hpPips = []; const mat0 = new THREE.MeshBasicMaterial({ color: 0x1a1d26 }); m.hpBar.add(Object.assign(new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.11), mat0), { renderOrder: 3 })); for (let i = 0; i < 4; i++) { const q = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.06), new THREE.MeshBasicMaterial({ color: 0xff5a4a })); q.position.z = 0.002; m.hpBar.add(q); m.hpPips.push(q); } scene.add(m.hpBar); }
       const n = e.hpMax; m.hpBar.visible = e.alive && e.state !== 'spawn'; m.hpBar.children[0].scale.x = (n * 0.14 + 0.04) / 0.62;

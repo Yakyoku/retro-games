@@ -83,5 +83,17 @@ namespace SkywardRuins.Core
         }
         /// <summary>止まり終わってから次に止まれるまでのフレーム数（大きい撃破が続いても、止まりが重なって重く感じないように）。</summary>
         public const int HitStopCooldown = 12;
+    
+        /// <summary>
+        /// 撃破・爆発の出だしの「膨らみ」：最初のコマで 1.3 倍に膨らみ、0.08 秒で 0.95 倍まで縮んで（つぶれ）、0.14 秒で 1 倍に落ち着く。
+        /// </summary>
+        public const float PopPeak = 1.3f, PopDip = 0.95f, PopDipAt = 0.08f, PopEnd = 0.14f;
+        public static float Pop(float age)
+        {
+            if (age <= 0) return PopPeak;
+            if (age >= PopEnd) return 1f;
+            if (age < PopDipAt) { float k = age / PopDipAt; k = 1 - (1 - k) * (1 - k); return PopPeak + (PopDip - PopPeak) * k; }
+            float m = (age - PopDipAt) / (PopEnd - PopDipAt); return PopDip + (1 - PopDip) * m;
+        }
     }
 }

@@ -220,10 +220,12 @@ export function drawChaser(ctx, x, y, S, st, t) {
     // 手足（膨らむと外へ開き、小さくなる）
     ctx.fillStyle = PAL.chaserDark; ctx.strokeStyle = PAL.ink; ctx.lineWidth = 0.035;
     const fs = 1 - amt * 0.5, spread = r * 0.75;
-    const step = st.state === 'wait' || amt ? 0 : Math.sin(st.anim * 8) * 0.06 * (H && !H.air ? 0.3 : 1); // 接地中は足をそろえる
+    // 12/9: 両足をそろえて跳ぶ。接地中は足が地面に止まる（st.footL＝接地中に体が進む距離、描画単位）
+    const step = H ? H.slide * (st.footL || 0) * flip : st.state === 'wait' || amt ? 0 : Math.sin(st.anim * 8) * 0.06;
     const ank = H ? 0.45 * H.lift * flip : 0; // 足首: 空中はつま先が下がり、着地で地面と平ら（12/9）
+    const s2 = H ? step : -step;
     ell(ctx, -spread * 0.55 + step, r * 0.92, 0.1 * fs, 0.07 * fs, ank); ctx.fill(); ctx.stroke();
-    ell(ctx, spread * 0.55 - step, r * 0.92, 0.1 * fs, 0.07 * fs, ank); ctx.fill(); ctx.stroke();
+    ell(ctx, spread * 0.55 + s2, r * 0.92, 0.1 * fs, 0.07 * fs, ank); ctx.fill(); ctx.stroke();
     if (amt > 0) { ell(ctx, -r * 1.02, 0, 0.07 * fs, 0.05 * fs); ctx.fill(); ctx.stroke(); ell(ctx, r * 1.02, 0, 0.07 * fs, 0.05 * fs); ctx.fill(); ctx.stroke(); }
     // 胴（膨らむほど横にも縦にも張り、収縮前はぷるぷる）
     const g = ctx.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.1, 0, 0, r * 1.05);

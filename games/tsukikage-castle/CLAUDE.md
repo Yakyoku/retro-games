@@ -200,3 +200,4 @@
 - 2026-12-09 動き・歩き: 亡者・骸骨兵・鉄塊鬼の脚を anim.js の bipedLegs(e, A, 足の振れ幅, 上がり, 歩いているか) にまとめた（返り値 [奥, 手前] の u −1〜1 と h）。figures.js・pixelenemy.js は元の係数×u で前後、h を足と膝（半分）に足す。models.js は回転 u×係数と高さ h。歩幅は 4×振れ幅（接地中の足が体の速さで下がる）
 - 2026-12-09 動き・方向転換: render3d.js の騎士の向き this.kyaw を指数 30/秒で寄せる。右 −0.45・左 −π+0.45（間に正面 −π/2）・梯子 π/2 のうち、今の角度にいちばん近い 2π の倍数違いを目標にする
 - 2026-12-09 動き・ジャンプ着地: core.js が着地の直前の落ちる速さから landK=clamp(−vy/9, 0.3, 1.5) と landD=landT=0.07+0.05×landK を決める。anim.js の knightPose の着地の沈みと knightStretch のつぶれは landT/landD×landK に比例
+- 2026-12-09 動き・視線: core.js の lookAt(g, p, dt) が p.look（上が +、±0.6）と p.lookK（0〜1）を毎 tick 寄せる（見た目だけ）。anim.js の knightPose は P.head −= look×0.9×lookK（見回しは lookK で消す）。pixelknight.js は P.head が ±0.22 を超えると兜を 1 ドット・覗き穴の光を 2 ドット上下（素顔も頭ごと 1 ドット）

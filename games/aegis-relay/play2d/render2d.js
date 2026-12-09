@@ -216,6 +216,6 @@ export function createRenderer2D(canvas, app) {
     lines.forEach((l, i) => c.fillText(l, 10 * S, (20 + i * 16) * S));
   }
 
-  return { resize, frame, _soft: () => resize(lay, true), onEvents, _R: R, _A: A, portrait: actors.portrait,
+  return { resize, frame, _soft: () => resize(lay, true), onEvents, _R: R, _A: A, portrait: actors.portrait, _mood: actors._mood,
     get stats() { return { fps: 1 / Math.max(1e-3, auto.med), w: canvas.width, h: canvas.height, rs, out: [Math.round(lay.w * dpr), Math.round(lay.h * dpr)], cost: auto.costMed, bakedMB: mem.px * 4 / 1048576, bake: R.jobs.stats, strips: terrain.count, jobs: R.jobs.pending, parts: fx.count, bloom: bloomOn, level: auto.level }; } };
 }

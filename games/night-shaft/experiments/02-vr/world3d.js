@@ -6,6 +6,7 @@ import { W, CAR_W, FLOOR_H, level, LIGHT_RADIUS } from '../../shared/core/const.
 import { THEME } from '../../shared/art/palette.js';
 import { makeRng } from '../../shared/core/rng.js';
 import { areaOf } from '../../shared/art/areas.js';
+import { carDip } from '../../shared/art/pose.js';
 
 export const ZB = -2.0, ZF = 2.0;       // 奥の壁・手前の壁
 export const ESC_Z0 = 0.95, ESC_Z1 = 1.9; // エスカレーターの帯（窓側）
@@ -632,7 +633,9 @@ export class World3D {
     }
     for (const o of this.cars) {
       const c = o.c;
-      o.grp.position.set(c.x, c.y, 0);
+      // 止まった瞬間の沈み（1.2cm）は、自分が乗っていないかごだけに見せる（自分のかごは視点ごと揺れて酔うので沈めない）
+      const ps = g.player.support; const mine = ps && ps.kind === 'car' && ps.car === c;
+      o.grp.position.set(c.x, c.y + (mine ? 0 : carDip(c)), 0);
       o.grp.visible = Math.abs(c.y - g.player.y) < 3 * FLOOR_H;
       for (const leaf of o.doors) {
         const { side, zs } = leaf.userData;

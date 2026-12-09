@@ -3,7 +3,7 @@
     "speed": 3.2,
     "slipMedianCm": 0,
     "slipP90Cm": 0,
-    "slipMaxCm": 0.92,
+    "slipMaxCm": 0,
     "footSpeedRatioMedian": 1,
     "strideM": 1.067,
     "stepSec": 0.333,
@@ -13,10 +13,10 @@
     "leanStartMaxDeg": 20.4,
     "leanDeg": 11.6,
     "flightFrac": 0.2,
-    "armLegCorr": 0.711,
-    "headBobCm": 4.9,
+    "armLegCorr": 0.706,
+    "headBobCm": 6.4,
     "shoulderHipTwistCorr": -1,
-    "hipLegCorr": 0.911,
+    "hipLegCorr": 0.91,
     "twistShoulderCm": 10,
     "footBelowFloorMinCm": 0,
     "heelToe": {
@@ -35,31 +35,51 @@
   },
   "speedChangeFeet": {
     "startSlipMaxCm": 0.14,
-    "reverseSlipMaxCm": 5.34
+    "reverseSlipMaxCm": 0.13
   },
   "stopFeet": {
     "trials": 8,
-    "slipMaxCm": 1.65,
+    "slipMaxCm": 1.27,
     "slipP90Cm": 0,
     "liftOffsPerStop": [
       1,
       2,
       1,
-      0,
-      0,
+      1,
+      1,
       1,
       1,
       1
     ],
+    "footLandingsPerStop": [
+      3,
+      3,
+      2,
+      2,
+      2,
+      2,
+      2,
+      3
+    ],
     "feetStillAfterSec": [
-      0.45,
-      0.45,
-      0.45,
-      0.2,
-      0.2,
-      0.45,
-      0.45,
-      0.45
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5
+    ],
+    "hipAheadOfRootCm": [
+      16.4,
+      16.4,
+      13,
+      8.5,
+      8.5,
+      8.5,
+      16.4,
+      16.6
     ]
   },
   "turn": {
@@ -67,7 +87,7 @@
     "maxFaceDeltaPerFrame": 0.111,
     "walkTurn": {
       "frames": 17,
-      "maxLiftCm": 22.2,
+      "maxLiftCm": 24.7,
       "liftOffsPerFoot": [
         1,
         1
@@ -94,10 +114,12 @@
     "airSec": 0.65,
     "anticipationFrames": 0,
     "takeoff": {
-      "toeOnFloorFrames": 0,
-      "legExtMax": 0.995,
+      "toeOnFloorFrames": 2,
+      "legExtMax": 0.993,
       "legExtAt025s": 0.704,
-      "toeHeightAt01sCm": 65.3
+      "toeHeightAt01sCm": 65.3,
+      "drawnHipMaxStepCm": 15,
+      "physStepCm": 8.2
     },
     "landSquashCm": 15,
     "landSquashSec": 0.22
@@ -118,22 +140,22 @@
     "blinkLenSec": 0.13
   },
   "transitions": {
-    "idle→move": "2.9cm",
-    "move→jump": "3.1cm",
+    "idle→move": "2.4cm",
+    "move→jump": "2.5cm",
     "jump→move": "4.9cm",
-    "move→idle": "1cm",
-    "idle→crouch": "3.8cm",
-    "crouch→idle": "2.5cm",
-    "idle→aim": "1cm",
+    "move→idle": "1.1cm",
+    "idle→crouch": "4.5cm",
+    "crouch→idle": "3.4cm",
+    "idle→aim": "1.1cm",
     "aim→idle": "0.8cm",
-    "move→dead(敵)": "1.6cm"
+    "move→dead(敵)": "2cm"
   },
   "transitionsMaxSteadyCm": {
-    "idle": 9.9,
-    "move": 15,
-    "jump": 14.9,
-    "crouch": 14.8,
-    "aim": 12.7
+    "idle": 13.4,
+    "move": 71.2,
+    "jump": 12.1,
+    "crouch": 17.5,
+    "aim": 13
   },
   "balance": {
     "idle": 1,
@@ -145,14 +167,14 @@
   },
   "enemies_individual": {
     "n": 13,
-    "patrolMin": 0.81,
-    "patrolMax": 0.95,
-    "spreadPct": 17.8,
+    "patrolMin": 0.68,
+    "patrolMax": 1.03,
+    "spreadPct": 51.5,
     "startSecMin": 0.05,
     "startSecMax": 0.2,
     "heavyStartSec": [
       0.2,
-      0.2,
+      0.15,
       0.15
     ]
   },
@@ -164,17 +186,19 @@
         "p90": 0.95
       },
       "1": {
-        "median": 0.94,
-        "p10": 0.83,
-        "p90": 0.95
+        "median": 1.02,
+        "p10": 0.9,
+        "p90": 1.03
       },
       "2": {
-        "median": 0.92,
-        "p10": 0.81,
-        "p90": 0.94
+        "median": 0.77,
+        "p10": 0.68,
+        "p90": 0.79
       }
     },
-    "overlapFramesPer1000": 46.8,
+    "overlapFramesPer1000": 89.3,
+    "overlapSameDepthPer1000": 2.2,
+    "laneMaxStepPerFrame20fps": 0.255,
     "spawnTimes": [
       0.05,
       0.05,
@@ -252,10 +276,22 @@
   "wall": {
     "palmToWallCm": 0,
     "handHeightM": 1.32,
-    "touchAfterPushSec": 0.1,
-    "footSlipWhilePushingCm": 1.22
+    "touchAfterPushSec": 0.083,
+    "footSlipWhilePushingCm": 1.04
   },
   "look": {
+    "glanceBehind": {
+      "reach1Sec": 0.083,
+      "holdSec": 0.2,
+      "totalSec": 0.35,
+      "over50pctSec": 0.283,
+      "sameTargetAgain": 0
+    },
+    "docDoorWindow": {
+      "looksAtDoor": true,
+      "headUpDeg": 13.7,
+      "pupilY": 0.59
+    },
     "aheadUp": {
       "headTiltDeg": -22.9,
       "pupilX": 1,
@@ -275,7 +311,230 @@
       "to90pctSec": 0.317
     },
     "playerLooksAtWindupPct": 96,
+    "autoplayGlancesPerMin": 6,
+    "autoplayDoorLookSec": 0.9,
     "enemyLooksAtPlayerWhileAimingPct": 96.5
+  },
+  "deaths": {
+    "shotFront": {
+      "maxJointMoveCmPerFrame": 14.7,
+      "minJointYcm": 0,
+      "headDownSec": 0.72,
+      "endHeadX": -1.27
+    },
+    "shotBack": {
+      "maxJointMoveCmPerFrame": 10.9,
+      "minJointYcm": 0,
+      "headDownSec": 0.65,
+      "endHeadX": 1.27
+    },
+    "light": {
+      "maxJointMoveCmPerFrame": 9.9,
+      "minJointYcm": 0,
+      "headDownSec": 0.65,
+      "endHeadX": 1.27
+    },
+    "car": {
+      "maxJointMoveCmPerFrame": 14.4,
+      "minJointYcm": 0,
+      "headDownSec": 0.75,
+      "endHeadX": -1.27
+    }
+  },
+  "camera": {
+    "shortReverse": {
+      "tap0_1s": {
+        "camBackM": 0
+      },
+      "tap0_2s": {
+        "camBackM": 0
+      },
+      "hold0_5s": {
+        "camBackM": 1.57
+      }
+    },
+    "frames": 774,
+    "maxSpeedMps": 9.75,
+    "maxAccelMps2": 54,
+    "velocityReversals": 0,
+    "reversalsAt": [],
+    "playerScreenX": [
+      0.15,
+      0.41
+    ],
+    "playerScreenY": [
+      0.21,
+      0.55
+    ],
+    "stopSettleSec": 1.13,
+    "turnPanM": 1.58,
+    "carScreenYSwingPct": 15.6,
+    "carEndScreenY": 0.45,
+    "jumpCamMoveCm": 0,
+    "fallScreenY": [
+      0.21,
+      0.45
+    ],
+    "screenXLowAt": "walkR"
+  },
+  "gaitByType": {
+    "0": {
+      "speed": 1.6,
+      "strideM": 0.733,
+      "stepSec": 0.458,
+      "headBobCm": 4,
+      "leanDeg": 4.5,
+      "armSwingCm": 57,
+      "footLiftCm": 15.7,
+      "slipMaxCm": 0
+    },
+    "1": {
+      "speed": 1.73,
+      "strideM": 0.85,
+      "stepSec": 0.492,
+      "headBobCm": 6.8,
+      "leanDeg": 2.9,
+      "armSwingCm": 69.8,
+      "footLiftCm": 19,
+      "slipMaxCm": 0
+    },
+    "2": {
+      "speed": 1.34,
+      "strideM": 0.571,
+      "stepSec": 0.425,
+      "headBobCm": 6.7,
+      "leanDeg": 5.2,
+      "armSwingCm": 36.2,
+      "footLiftCm": 11.8,
+      "slipMaxCm": 0
+    },
+    "boss": {
+      "speed": 1.6,
+      "strideM": 0.787,
+      "stepSec": 0.492,
+      "headBobCm": 6.1,
+      "leanDeg": 1.7,
+      "armSwingCm": 47.5,
+      "footLiftCm": 15.7,
+      "slipMaxCm": 0
+    }
+  },
+  "footstepSurface": {
+    "bySurface": {
+      "carpet": 63,
+      "metal": 114,
+      "tile": 120
+    },
+    "byBuilding": {
+      "office": [
+        "carpet",
+        "metal",
+        "tile"
+      ],
+      "lab": [
+        "metal",
+        "tile"
+      ],
+      "security": [
+        "tile",
+        "metal"
+      ]
+    },
+    "carSteps": 64,
+    "carStepsMetal": 64,
+    "heelOnFloorPct": 98.3,
+    "mismatch": 0,
+    "steps": 297,
+    "sound": {
+      "tile": {
+        "zcPerMs": 5.83,
+        "ringMs": 50
+      },
+      "carpet": {
+        "zcPerMs": 2.23,
+        "ringMs": 60
+      },
+      "metal": {
+        "zcPerMs": 6.22,
+        "ringMs": 85
+      },
+      "concrete": {
+        "zcPerMs": 13.56,
+        "ringMs": 70
+      }
+    }
+  },
+  "buddy": {
+    "stopOvershootCm": 2.9,
+    "stopSettleSec": 0.6,
+    "cruiseTiltDeg": 9.2,
+    "brakeTiltMinDeg": -4.5,
+    "tiltMaxRateDegPerSec": 152.1,
+    "bodyTurn": {
+      "to90Sec": 0.3,
+      "overshootPct": 3.9
+    },
+    "bodyMoveAcross": {
+      "to90Sec": 0.3,
+      "overshootPct": 3.9
+    },
+    "lens": {
+      "to90Sec": 0.133,
+      "overshootPct": 11.2
+    },
+    "tiltMaxDeg": 22.9,
+    "lensMaxStepPerFrame": 0.281
+  },
+  "escalatorBoard": {
+    "from0.5m": {
+      "rootJumpMaxCmPerFrame": 0,
+      "boardFootLandings": 2,
+      "boardPenetrationMaxCm": 0,
+      "exitFootLandings": 3,
+      "exitSlipMaxCm": 0.88
+    },
+    "from0m": {
+      "rootJumpMaxCmPerFrame": 0,
+      "boardFootLandings": 2,
+      "boardPenetrationMaxCm": 0,
+      "exitFootLandings": 2,
+      "exitSlipMaxCm": 0.13
+    }
+  },
+  "headBobBySpeedCm": {
+    "1.2mps": 4,
+    "1.6mps": 4,
+    "2.4mps": 4.9,
+    "3.2mps": 6.5
+  },
+  "wallBump": {
+    "carWall": {
+      "palmToWallCm": 0,
+      "handHeightM": 1.32,
+      "footSlipCm": 1.27
+    },
+    "recoilLeanDeg": -12.1,
+    "recoilAtSec": 0.083
+  },
+  "landStart": {
+    "drop0.6m": {
+      "landed": true,
+      "toSpeed90Sec": 0.083,
+      "squashDeepestSec": 0.133,
+      "squashCm": 22.8
+    },
+    "drop2m": {
+      "landed": true,
+      "toSpeed90Sec": 0.117,
+      "squashDeepestSec": 0.133,
+      "squashCm": 29.5
+    },
+    "drop3m": {
+      "landed": true,
+      "toSpeed90Sec": 0.133,
+      "squashDeepestSec": 0.117,
+      "squashCm": 28.5
+    }
   },
   "fps": 60
 }

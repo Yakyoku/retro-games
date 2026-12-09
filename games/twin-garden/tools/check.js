@@ -3,6 +3,7 @@
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const bad = [];
@@ -50,5 +51,10 @@ for (const m of ['README.md', 'CLAUDE.md']) {
   if (!/Claude/.test(head)) bad.push(`${m}: 冒頭に Claude で作った旨の一文がない`);
 }
 for (const d of ['GAME_DESIGN', 'ENVIRONMENT', 'ASSET_LICENSES', 'AUDIO_REFERENCE', 'AUDIO_TEST_REPORT', 'GRAPHICS_QUALITY', 'MULTI_PROJECT_SETUP', 'TEST_REPORT', 'DEPLOYMENT']) if (!existsSync(join(root, 'docs', d + '.md'))) bad.push(`docs/${d}.md がない`);
+// 構文: 全 .js / .mjs を node --check で（改善 104 でコメントが閉じかっこを飲み込み、3D のページが読み込めなくなっていたのに気づけなかった）
+for (const f of files.filter((f) => /\.(m?js)$/.test(f))) {
+  const r = spawnSync(process.execPath, ['--check', f], { encoding: 'utf8' });
+  if (r.status !== 0) bad.push(`${rel(f)}: 構文エラー ${(r.stderr.match(/SyntaxError[^\n]*/) || [''])[0]}`);
+}
 if (bad.length) { console.error('[check] NG\n  ' + bad.join('\n  ')); process.exit(1); }
 console.log(`[check] OK（${files.length} ファイル）`);

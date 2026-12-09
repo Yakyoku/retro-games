@@ -137,6 +137,7 @@ export function knightPose(p, time) {
     P.bob = 0.012 * br;
     // 待機: 数秒ごとに辺りを見回し、鎧がないときは寒さに震える
     const look = Math.sin(time * 0.45); P.head = look > 0.85 ? -(look - 0.85) * 2.2 : look < -0.9 ? (look + 0.9) * 2.5 : 0;
+    P.head *= 1 - (p.lookK || 0); // 見る相手がいる間は見回さない
     if (!p.armor) { P.bob += Math.sin(time * 38) * 0.006; P.legF[1] += 0.12 + Math.sin(time * 38) * 0.04; P.legB[1] += 0.12 - Math.sin(time * 38) * 0.04; P.armF = [0.5, -1.6]; P.armB = [0.4, -1.5]; } P.armF = [0.15 + 0.03 * br, -0.35]; P.armB = [-0.08, -0.25]; P.legF = [0.08, 0.05]; P.legB = [-0.08, 0.05]; P.cape = 0.25 + 0.05 * br;
   }
   if (st === 'idle' && p.prev === 'crouch' && (p.st ?? 1) < 0.1) {
@@ -154,6 +155,8 @@ export function knightPose(p, time) {
   }
   // 表情（素顔のときに見える。兜のときはのぞき穴の光の強さに出る）
   P.mood = p.winT != null && st !== 'dead' ? 'win' : st === 'hurt' || st === 'dead' ? 'hurt' : !p.armor && p.armorT > 0 ? 'panic' : st === 'jump' || te >= 0 ? 'effort' : !p.armor ? 'worried' : 'calm';
+  // 視線: 近くの敵・弾へ首を上下に向ける（core の lookAt。上が + なので首は後ろへ反らす＝ −）。やられ・死・梯子では向けない
+  if (st !== 'hurt' && st !== 'dead' && st !== 'climb' && p.lookK) P.head -= (p.look || 0) * 0.9 * p.lookK;
   // 着地: 落ちてきた速さ（landK 0.3〜1.5、頂点からの普通の着地で 1）に比例して深く・長く沈む
   if (p.landT > 0 && st !== 'crouch') { const k = p.landT / (p.landD || 0.12) * (p.landK ?? 1); P.hipY -= 0.08 * k; P.legF[1] += 0.5 * k; P.legB[1] += 0.5 * k; P.squash = 1 - 0.05 * k; }
   if (te >= 0 && !P.climb) {

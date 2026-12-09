@@ -3,7 +3,7 @@
 // かかと接地とつま先の蹴り出し／走りの滞空と後ろ脚の蹴り上げ／肩と腰の逆ひねり／腕振りの遅れ／ローレディ／両手の構え（腕の IK）／
 // 反動／片膝立ちの射撃（銃の高さ＝当たり判定の高さ）／構えを上げていく予兆／ジャンプの上昇・頂点・下降／溜めてから伸ばす飛び蹴り／
 // 着地の沈み込み／のけぞり／膝が崩れて倒れ、床に横たわる死亡／呼吸と重心移動／まばたき／ドアの取っ手・エスカレーターの段。
-import { FLOOR_H, ESC_STEPS, CAR_W, W } from '../core/const.js';
+import { FLOOR_H, ESC_STEPS, CAR_W, W, level } from '../core/const.js';
 
 // エスカレーターの段の上面の高さ（u: 下の乗り口 0 → 上 1、ph: 段の位置）。斜面の線からの高さ。乗り口の前後 0.6m は段が平らになる
 export function escTread(e, u) {
@@ -354,19 +354,21 @@ const LYING = (() => {
       { hip: [-0.57, y], knee: [-0.15, 0.1], ankle: [0.27, 0.07], toe: [0.4, 0.2], heel: [0.22, 0.03], footA: 1.0 }],
     arms: [{ shoulder: [-1.03, 0.1], elbow: [-0.8, 0.06], hand: [-0.53, 0.06], gunA: 0.3 }, { shoulder: [-1.07, 0.1], elbow: [-1.32, 0.09], hand: [-1.58, 0.07], gunA: Math.PI }] };
 })();
+const DEAD_HIT = 0.24, DEAD_FALL = 0.5;
 function deadPose(t, standing) {
-  if (t < 0.12) { // のけぞり（腕が上がる）
-    const k = t / 0.12;
+  const TH = DEAD_HIT; // のけぞりの長さ（手が 1 コマに 15cm より速く飛ばないように）
+  if (t < TH) { // のけぞり（腕が上がる）
+    const k = ease(t / TH);
     const P = { ...standing, lean: standing.lean - 0.35 * k };
     return rebuildUpper(P, -0.35 * k, k);
   }
-  const e = Math.min(1, ((t - 0.12) / 0.43) ** 2);
+  const e = Math.min(1, ((t - TH) / DEAD_FALL) ** 1.6); // 倒れるほど速く（2 乗だと床に着く直前の手が速すぎる）
   const from = rebuildUpper({ ...standing, lean: standing.lean - 0.35 }, -0.35, 1);
   const P = lerpPose(from, LYING, e);
   // 倒れる途中は膝が前へ崩れる
   const buckle = Math.sin(Math.PI * e) * 0.18;
   P.legs = P.legs.map((L) => ({ ...L, knee: [L.knee[0] + buckle, L.knee[1] + buckle * 0.4] }));
-  if (t > 0.55) { const b = Math.exp(-(t - 0.55) * 10) * Math.abs(Math.sin((t - 0.55) * 22)) * 0.05; for (const k of ['hip', 'chest', 'shoulder', 'neck', 'head']) P[k] = [P[k][0], P[k][1] + b]; }
+  if (t > TH + DEAD_FALL) { const t0 = TH + DEAD_FALL; const b = Math.exp(-(t - t0) * 10) * Math.abs(Math.sin((t - t0) * 22)) * 0.05; for (const k of ['hip', 'chest', 'shoulder', 'neck', 'head']) P[k] = [P[k][0], P[k][1] + b]; }
   return P;
 }
 // 後ろから撃たれたとき: 前へつんのめって（腕は後ろへ跳ねる）、うつ伏せに倒れる
@@ -378,13 +380,14 @@ const LYING_FWD = (() => {
     arms: L.arms.map((a) => ({ shoulder: m(a.shoulder), elbow: m(a.elbow), hand: m(a.hand), gunA: Math.PI - a.gunA })) };
 })();
 function deadPoseFwd(t, standing) {
-  if (t < 0.12) { const k = t / 0.12; return rebuildUpper({ ...standing, lean: standing.lean + 0.4 * k }, 0.4 * k, -0.6 * k); }
-  const e = Math.min(1, ((t - 0.12) / 0.43) ** 2);
+  const TH = DEAD_HIT * 0.75; // つんのめりは、のけぞりより少し短い
+  if (t < TH) { const k = ease(t / TH); return rebuildUpper({ ...standing, lean: standing.lean + 0.4 * k }, 0.4 * k, -0.6 * k); }
+  const e = Math.min(1, ((t - TH) / DEAD_FALL) ** 1.6);
   const from = rebuildUpper({ ...standing, lean: standing.lean + 0.4 }, 0.4, -0.6);
   const P = lerpPose(from, LYING_FWD, e);
   const buckle = Math.sin(Math.PI * e) * 0.16;
   P.legs = P.legs.map((L) => ({ ...L, knee: [L.knee[0] + buckle, L.knee[1] + buckle * 0.3] }));
-  if (t > 0.55) { const b = Math.exp(-(t - 0.55) * 10) * Math.abs(Math.sin((t - 0.55) * 22)) * 0.04; for (const k of ['hip', 'chest', 'shoulder', 'neck', 'head']) P[k] = [P[k][0], P[k][1] + b]; }
+  if (t > TH + DEAD_FALL) { const t0 = TH + DEAD_FALL; const b = Math.exp(-(t - t0) * 10) * Math.abs(Math.sin((t - t0) * 22)) * 0.04; for (const k of ['hip', 'chest', 'shoulder', 'neck', 'head']) P[k] = [P[k][0], P[k][1] + b]; }
   return P;
 }
 // 上から当たったとき（照明・かごの屋根）: その場で真下へ崩れる。
@@ -393,7 +396,7 @@ function deadPoseFwd(t, standing) {
 function deadPoseDrop(t, standing, how) {
   const car = how !== 'light';
   const kneel = computePose('crouch', { t: 0 });
-  const tHit = car ? 0.16 : 0.08, tKneel = car ? 0.32 : 0.35, tLie = car ? 0.85 : 0.75;
+  const tHit = car ? 0.22 : 0.08, tKneel = car ? 0.38 : 0.35, tLie = car ? 0.88 : 0.75;
   const hit = rebuildUpper({ ...standing, lean: standing.lean + 0.25 }, 0.25, car ? 1 : -0.4);
   hit.headTilt = (standing.headTilt || 0) + 0.6; // 頭が下へ
   const knelt = rebuildUpper({ ...kneel, lean: 0.5 }, 0.5, car ? 1 : -0.3); knelt.headTilt = 0.5;
@@ -433,6 +436,8 @@ export function lerpPose(a, b, k) {
   return k < 0.5 ? a : b;
 }
 
+export const GLANCE = { in: 0.08, hold: 0.2, out: 0.08 };
+const smooth01 = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
 const FIDGETS = ['check', 'look', 'shrug'];
 const FIDGETS_BY_TYPE = { 1: ['radio', 'look', 'radio', 'check'], 2: ['yawn', 'check', 'shrug'] }; // 班長は無線で連絡、重装はあくび
 const PRESS_LEN = 0.55; // かごの操作盤のボタンを押す動き（秒）
@@ -489,7 +494,13 @@ export class Animator {
       const k = Math.min(1, dt / 0.15); L.x += (tg.x - L.x) * k; L.y += (tg.y - L.y) * k;
       // 頭は前にある相手の高さへだけ傾ける（後ろの相手は目だけで追う）
       const tilt = s.look && s.look.dx > 0 ? -Math.atan2(s.look.dy, Math.max(0.6, s.look.dx)) * 0.7 : 0;
-      this.lookTilt = (this.lookTilt || 0) + (tilt - (this.lookTilt || 0)) * k; }
+      this.lookTilt = (this.lookTilt || 0) + (tilt - (this.lookTilt || 0)) * k;
+      // 後ろに新しい相手が現れたら、0.2 秒だけ肩越しに振り返る（頭だけ後ろへ。入り 0.08 秒・とどまり 0.2 秒・戻り 0.08 秒）
+      const id = s.look ? s.look.id : null;
+      if (id != null && id !== this.lookId && s.look.dx < 0 && !s.look.door && s.kind !== 'dead') this.glanceT = 0;
+      this.lookId = id;
+      if (this.glanceT != null) { this.glanceT += dt; if (this.glanceT > GLANCE.in + GLANCE.hold + GLANCE.out) this.glanceT = null; }
+      const gt = this.glanceT; this.glance = gt == null ? 0 : gt < GLANCE.in ? smooth01(gt / GLANCE.in) : gt < GLANCE.in + GLANCE.hold ? 1 : smooth01(1 - (gt - GLANCE.in - GLANCE.hold) / GLANCE.out); }
     // 壁を押す姿勢へ 0.15 秒でうつる
     // 歩き・走りのまま壁に当たったら、速さに応じて 0.18 秒だけ跳ね返る（当たり判定は動かさない）
     if (s.wall && !this.wasWall && this.speed > 1) this.bump = { t: 0, k: clamp(this.speed / 3.2, 0, 1) };
@@ -635,7 +646,7 @@ export class Animator {
     out.kind = s.kind;
     this.lastFaceScale = Math.sign(this.faceV || 1) * Math.max(0.22, Math.abs(this.faceV || 1));
     this.lastPose = out;
-    return { pose: out, faceV: this.faceV, hem: this.hem, blink: this.blink > 0, pupil: { x: this.look.x, y: this.look.y }, run, speed: this.speed, step: this.step };
+    return { pose: out, faceV: this.faceV, hem: this.hem, blink: this.blink > 0, pupil: { x: this.look.x, y: this.look.y }, glance: this.glance || 0, run, speed: this.speed, step: this.step };
   }
 }
 
@@ -649,7 +660,14 @@ function playerLook(p, game) {
     const pri = e.state === 'windup' ? 0 : e.state === 'alert' || e.state === 'cool' ? 3 : 6;
     const sc = pri + Math.abs(e.x - p.x) * 0.5; if (sc < bs && (pri < 6 || Math.abs(e.x - p.x) < 4)) { bs = sc; best = e; }
   }
-  return best ? { dx: (best.x - p.x) * (p.face || 1), dy: (best.y + (best.stance === 'crouch' ? 1.0 : 1.55)) - (p.y + (p.crouch ? 1.0 : 1.6)) } : null;
+  if (best) return { id: best.id, dx: (best.x - p.x) * (p.face || 1), dy: (best.y + (best.stance === 'crouch' ? 1.0 : 1.55)) - (p.y + (p.crouch ? 1.0 : 1.6)) };
+  // 敵がいなければ、前 1.6m 以内のまだ取っていない書類の扉の小窓（床から 2.0m）を見上げる
+  const f = p.face || 1; let door = null, dd = 1e9;
+  for (const d of game.doors || []) {
+    if (d.kind !== 'doc' || d.collected || Math.abs(level(d.floor) - p.y) > 0.5) continue;
+    const ax = (d.x - p.x) * f; if (ax > 0.2 && ax < 1.6 && ax < dd) { dd = ax; door = d; }
+  }
+  return door ? { id: 'door' + door.id, door: true, dx: dd, dy: 2.0 - (p.crouch ? 1.0 : 1.6) } : null;
 }
 export function playerAnimState(p, t, game) {
   const air = !p.grounded && p.state === 'play';

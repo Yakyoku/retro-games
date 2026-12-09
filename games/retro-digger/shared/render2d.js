@@ -1,7 +1,7 @@
 // 2D の描画（Canvas 2D・ベクター）。画素を拡大せず、表示解像度（devicePixelRatio 込み）でそのまま描くので 4K でも輪郭が崩れない。
 // 土の層は面ごと・大きさが変わったときだけ描き直し、掘削跡は増えた分だけ足す（毎フレーム全体を作り直さない）。
 import { THEMES } from './stages.js';
-import { inflateAmount, inflateRecovering, airPunch } from './rules.js';
+import { inflateAmount, inflateRecovering, airPunch, HOP_CONTACT_SEC } from './rules.js';
 import { RULES } from './config.js';
 import { PAL, drawHero, drawChaser, drawFire, drawRock, drawFlame, turnTrack } from './sprites2d.js';
 const TURNS = new WeakMap(); // 主人公・敵ごとの向き変えのつなぎ（見た目だけ）
@@ -264,7 +264,8 @@ export function createRenderer2D(canvas) {
       const lookX = Math.sign(P.x - e.x), lookY = Math.sign(P.y - e.y);
       const fright = rockFright2d(g, e);
       const tn = turnTrack(TURNS.get(e) || (TURNS.set(e, {}), TURNS.get(e)), e.face, t);
-      const st = { state: e.state, t: e.t, anim: e.anim, face: e.face, flip: tn.flip, amt, recovering, punch: airPunch(e.inf), look: fright ? [0, -1.3] : [lookX, lookY], wake: e.state === 'wait' ? e.wake - e.t : 0, fright, blinkOff: (e.id ?? g.enemies.indexOf(e)) * 0.91 };
+      const footL = Math.abs(e.x - (e.px ?? e.x)) / RULES.tick * HOP_CONTACT_SEC / SPR; // 横に進むときだけ（描画単位）
+      const st = { state: e.state, t: e.t, anim: e.anim, face: e.face, flip: tn.flip, footL, amt, recovering, punch: airPunch(e.inf), look: fright ? [0, -1.3] : [lookX, lookY], wake: e.state === 'wait' ? e.wake - e.t : 0, fright, blinkOff: (e.id ?? g.enemies.indexOf(e)) * 0.91 };
       if (e.state === 'pop' && e.t > 0.5) continue;
       if (e.type === 'chaser') drawChaser(ctx, x, y, S * SPR, st, t); else drawFire(ctx, x, y, S * SPR, st, t);
     }

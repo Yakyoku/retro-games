@@ -1,6 +1,7 @@
 // 2D 版の描画。すべてベクターで描く（解像度を上げても粗くならない・素材の拡大劣化が無い）。
 // ワールド座標（m、y 上向き）のまま setTransform で描き、文字だけ画面座標に戻して描く。
 import { W, CAR_W, FLOOR_H, ESC_STEPS, level, floorOf } from '../../shared/core/const.js';
+import { EnemyLanes } from '../../shared/art/lanes.js';
 import { Animator, playerAnimState, enemyAnimState, escTread, doorOpenAmount, doorDepth, DOOR_KNOB, carDip, riderDip } from '../../shared/art/pose.js';
 import { drawPerson } from './person2d.js';
 import { LOOK, THEME } from '../../shared/art/palette.js';
@@ -20,7 +21,7 @@ export const stepSurface = (game, o) => surfaceAt(game.stage.theme, floorOf(o.y 
 export class Renderer2D {
   constructor(canvas) {
     this.cv = canvas; this.ctx = canvas.getContext('2d', { alpha: false });
-    this.fx = []; this.popups = []; this.anims = new Map(); this.steps = []; this.scarf = null; this.shake = 0; this.cam = new Camera2D(); this.bg = null;
+    this.fx = []; this.popups = []; this.anims = new Map(); this.steps = []; this.scarf = null; this.shake = 0; this.cam = new Camera2D(); this.lanes = new EnemyLanes(); this.bg = null;
     this.vp = { x: 0, y: 0, w: 1, h: 1 };
     this.cache = new FloorCache(); this.zoom = 'near'; this.flash = 0; this.lightning = 0; this.nextBolt = 6;
     this.rain = Array.from({ length: 140 }, (_, i) => ({ x: Math.random(), y: Math.random(), v: 0.8 + Math.random() * 0.6 }));
@@ -136,7 +137,10 @@ export class Renderer2D {
     for (const car of game.cars) this.drawCar(game, car, t);
     this.lastDt = dt;
     // 3) 人物（接地影 → 人物）
-    for (const e of game.enemies) if (e.y > camB - 3 && e.y < camB + viewH + 1) this.drawEnemy(game, e, t);
+    // すれ違う敵は半歩よける（奥の人を先に描く）
+    this.lanes.update(game, dt);
+    const vis = game.enemies.filter((e) => e.y > camB - 3 && e.y < camB + viewH + 1).sort((a, b) => this.lanes.get(b.id) - this.lanes.get(a.id));
+    for (const e of vis) this.drawEnemy(game, e, t);
     for (const e of game.enemies) if (e.boss) this.drawBossBar(game, e);
     this.drawPlayer(game, t, dt);
     this.drawBuddy(game, t, dt);
@@ -842,7 +846,7 @@ export class Renderer2D {
     if (alpha < 0.01) return;
     if (ex < this.view.x0 - 1.8 || ex > this.view.x0 + this.view.w + 1.8) return; // 画面の外は描かない（動きの計算と足音は続ける）
     if (e.alive || e.deadT < 1.2) this.drawShadow(game, ex, e.y, A);
-    this.drawCharacter(game, e.id, ex, e.y + riderDip(e), A, look, { windup: e.state === 'windup' ? 1 - Math.max(0, e.t) / game.D.windup : 0, scale: spawning ? 0.9 + 0.1 * (1 - e.spawnT / 0.35) : 1 }, { alpha, hitFlash: hf, silhouette: spawning ? 1 - Math.min(1, (0.35 - e.spawnT) / 0.25) : 0 });
+    this.drawCharacter(game, e.id, ex, e.y + riderDip(e), A, look, { windup: e.state === 'windup' ? 1 - Math.max(0, e.t) / game.D.windup : 0, scale: spawning ? 0.9 + 0.1 * (1 - e.spawnT / 0.35) : 1 }, { alpha, hitFlash: hf, silhouette: spawning ? 1 - Math.min(1, (0.35 - e.spawnT) / 0.25) : 0.1 * Math.max(0, this.lanes.get(e.id)), lane: this.lanes.get(e.id) });
   }
   // 接地影（足元の楕円。倒れている時は横長）
   drawShadow(game, x, y, A) {
@@ -914,6 +918,9 @@ export class Renderer2D {
     if (fx.inv > 0) { m.shadowColor = `rgba(110,220,255,${0.9 * fx.inv})`; m.shadowBlur = 0.25 * s; }
     if (fx.depth > 0) { // 奥へ: 足元を中心に縮める
       const k = 1 - 0.16 * fx.depth, fx0 = this.wx(x), fy0 = this.wy(y) - 0.12 * fx.depth * s;
+      m.drawImage(oc, bx0, by0, bw, bh, fx0 - (W2 * s - bx0) * k, fy0 - (H2 * s - by0) * k, bw * k, bh * k);
+    } else if (Math.abs(fx.lane || 0) > 0.01) { // すれ違いの半歩: 奥（+）は少し小さく上へ、手前（−）は少し大きく下へ。足元を中心に
+      const k = 1 - 0.06 * fx.lane, fx0 = this.wx(x), fy0 = this.wy(y) - 0.05 * fx.lane * s;
       m.drawImage(oc, bx0, by0, bw, bh, fx0 - (W2 * s - bx0) * k, fy0 - (H2 * s - by0) * k, bw * k, bh * k);
     } else m.drawImage(oc, bx0, by0, bw, bh, sx + bx0, sy + by0, bw, bh);
     m.restore();

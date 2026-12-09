@@ -94,3 +94,13 @@ test('ジャンプ着地: 着地の沈み込みは落ちてきた速さに比例
   assert.ok(lo.k < hi.k && lo.d < hi.d, `強さ ${lo.k.toFixed(2)}→${hi.k.toFixed(2)}・長さ ${lo.d.toFixed(3)}→${hi.d.toFixed(3)}`);
   assert.ok(hi.drop > lo.drop * 2, `腰の沈み ${lo.drop.toFixed(3)} → ${hi.drop.toFixed(3)}`);
 });
+
+test('視線: 前方の高い所にいる敵へ首を上げ、低い所の敵へ下げる。後ろの敵・敵がいないときは見ない', async () => {
+  const { knightPose } = await import('../shared/anim.js');
+  const g = createGame({ noEnemies: true, stage: 0 }); for (let i = 0; i < 400 && g.mode !== 'play'; i++) step(g, {});
+  const p = g.player, run = (y, dx) => { g.enemies = [{ type: 'imp', x: p.x + dx * p.face, y: p.y + y, h: 0.8, st: 'fly', dead: false, vx: 0, vy: 0, t: 0, hp: 9 }]; for (let i = 0; i < 40; i++) { g.enemies[0].x = p.x + dx * p.face; g.enemies[0].y = p.y + y; step(g, {}); } return { look: p.look, head: knightPose(p, 0).head }; };
+  const up = run(4, 3), down = run(-1.5, 3), behind = run(4, -3);
+  assert.ok(up.look > 0.4 && up.head < -0.3, `上 ${up.look.toFixed(2)} ${up.head.toFixed(2)}`);
+  assert.ok(down.look < -0.3 && down.head > 0.2, `下 ${down.look.toFixed(2)} ${down.head.toFixed(2)}`);
+  assert.ok(p.lookK < 0.1, `後ろは見ない ${p.lookK.toFixed(2)}`);
+});

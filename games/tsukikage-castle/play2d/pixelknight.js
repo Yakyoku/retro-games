@@ -204,7 +204,9 @@ export function drawPixelKnight(ctx, P, J, opt = {}) {
   { const [kx, ky] = P2B(knee(J.legF)); put(kx + 1, ky, IDX.g); put(kx + 1, ky - 1, IDX.w); put(kx, ky, IDX.G); }
   { const [fx, fy] = P2B(foot(J.legF)); drawStamp(bootFor(P, P.legF, BOOT, BOOT_TOE, BOOT_HEEL), fx, fy); }
   // 頭（羽根は速さでなびく形に切り替え）
-  { const [hx, hy] = P2B(J.neck); drawStamp(HEAD[(opt.plume ?? 0) > 0.35 ? 1 : 0], hx, hy + 1); }
+  // 首の上下（視線・見回し。P.head が − で見上げる）を 1 ドットの上下にする
+  const gy = P.head < -0.22 ? -1 : P.head > 0.22 ? 1 : 0;
+  { const [hx, hy] = P2B(J.neck); drawStamp(HEAD[(opt.plume ?? 0) > 0.35 ? 1 : 0], hx, hy + 1 + gy); }
   // 前の腕と肩当て
   { const [sx, sy] = P2B(J.sh); drawStamp(PAULDRON, sx, sy); }
   limb(J.sh, J.armF[0], 2.0, 1.8, false, STEEL_F); limb(J.armF[0], J.armF[1], 1.8, 1.6, false, STEEL_F);
@@ -214,7 +216,7 @@ export function drawPixelKnight(ctx, P, J, opt = {}) {
   keyFX(P, J); // 決めコマの飾り（土ぼこり・振り抜きの残像）
   // のぞき穴の光（表情で強さが変わる）
   flush(opt.flash || 0);
-  if (opt.eye) { const [hx, hy] = P2B(J.neck); cx.fillStyle = opt.eye; cx.fillRect(Math.round(hx) + 4, Math.round(hy) - 4, 2, 1); }
+  if (opt.eye) { const [hx, hy] = P2B(J.neck); cx.fillStyle = opt.eye; cx.fillRect(Math.round(hx) + 4, Math.round(hy) - 4 + gy * 2, 2, 1); } // のぞき穴の中で光も上下に動く
   ctx.save(); ctx.imageSmoothingEnabled = false; ctx.scale(1 / PPU, -1 / PPU); ctx.drawImage(cv, -OX, -OY); ctx.restore();
 }
 // ---- 鎧なしの騎士（赤い胴着・素顔）。顔の部品は表情ごとに 1 ドットずつ置く
@@ -267,7 +269,8 @@ export function drawPixelKnightBare(ctx, P, J, opt = {}) {
   limb(J.hip, knee(J.legF), 2.3, 2.0, false, PANTS); limb(knee(J.legF), foot(J.legF), 2.0, 1.7, false, PANTS);
   { const [fx, fy] = P2B(foot(J.legF)); drawStamp(BARE_BOOT, fx, fy); }
   // 頭と顔
-  { const [hx, hy] = P2B(J.neck), x0 = Math.round(hx) - BARE_HEAD.ax, y0 = Math.round(hy) + 1 - BARE_HEAD.ay;
+  const gy = P.head < -0.22 ? -1 : P.head > 0.22 ? 1 : 0; // 視線・見回しの首の上下（1 ドット）
+  { const [hx, hy0] = P2B(J.neck), hy = hy0 + gy, x0 = Math.round(hx) - BARE_HEAD.ax, y0 = Math.round(hy) + 1 - BARE_HEAD.ay;
     drawStamp(BARE_HEAD, hx, hy + 1);
     const mood = FACE[P.mood] ? P.mood : 'calm';
     if (mood === 'panic' || (opt.plume ?? 0) > 0.35) drawStamp(BARE_HAIR_UP, hx, hy + 1 - 14); // 頭の上の 2 段

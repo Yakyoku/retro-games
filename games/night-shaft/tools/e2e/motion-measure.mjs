@@ -204,13 +204,15 @@ function contacts(p, o) {
 
 // ---- 敵: 歩く速さのばらつき・仕草の種類・重なり（第1ビルを無敵で 120 秒） ----
 {
-  const speeds = {}; const overlaps = { n: 0, frames: 0 }; const starts = []; const seen = new Set(); const byId = {};
-  for (const si of [1, 2, 3]) { const g = new Game({ stageIndex: si, invincible: true }); let t = 0; for (const e of g.enemies) e.id += si * 1000; g.nextEnemyId += si * 1000;
+  const { EnemyLanes } = await import('../../shared/art/lanes.js');
+  const speeds = {}; const overlaps = { n: 0, frames: 0, vis: 0, laneMaxStep: 0 }; const starts = []; const seen = new Set(); const byId = {};
+  for (const si of [1, 2, 3]) { const g = new Game({ stageIndex: si, invincible: true }); let t = 0; const LN = new EnemyLanes(); const prevLane = new Map(); for (const e of g.enemies) e.id += si * 1000; g.nextEnemyId += si * 1000;
   for (let i = 0; i < 20 * 120; i++) {
-    g.step(1 / 20, {}); g.drainEvents(); t += 1 / 20;
+    g.step(1 / 20, {}); g.drainEvents(); t += 1 / 20; LN.update(g, 1 / 20);
+    for (const e of g.enemies) { const v = LN.get(e.id); if (prevLane.has(e.id)) overlaps.laneMaxStep = Math.max(overlaps.laneMaxStep, Math.abs(v - prevLane.get(e.id))); prevLane.set(e.id, v); }
     for (const e of g.enemies) { if (!e.alive) continue; if (!seen.has(e.id)) { seen.add(e.id); starts.push(round(t, 2)); } if (e.moving && e._lx != null) { const v = Math.abs(e.x - e._lx) * 20; (speeds[e.type] ||= []).push(v); ((byId[e.id] ||= { type: e.type, runs: [] }).runs.at(-1) && e._mv ? byId[e.id].runs.at(-1) : (byId[e.id].runs.push([]), byId[e.id].runs.at(-1))).push(v); } e._mv = e.moving; e._lx = e.x; }
     const al = g.enemies.filter((e) => e.alive);
-    for (let a = 0; a < al.length; a++) for (let b = a + 1; b < al.length; b++) if (Math.abs(al[a].y - al[b].y) < 0.5 && Math.abs(al[a].x - al[b].x) < 0.35) overlaps.n++;
+    for (let a = 0; a < al.length; a++) for (let b = a + 1; b < al.length; b++) if (Math.abs(al[a].y - al[b].y) < 0.5 && Math.abs(al[a].x - al[b].x) < 0.35) { overlaps.n++; if (Math.abs(LN.get(al[a].id) - LN.get(al[b].id)) < 0.8) overlaps.vis++; }
     overlaps.frames++;
   } }
   const stat = (a) => { a = a.filter((v) => v > 0.05).sort((x, y) => x - y); return a.length ? { median: round(a[a.length >> 1], 2), p10: round(a[Math.floor(a.length * 0.1)], 2), p90: round(a[Math.floor(a.length * 0.9)], 2) } : null; };
@@ -219,7 +221,7 @@ function contacts(p, o) {
   const per = Object.entries(byId).map(([id, o]) => { const all = o.runs.flat().filter((v) => v > 0.05); const m = med(all.filter((v) => v < 1.2)); const st = o.runs.filter((r) => r.length >= 8).map((r) => r.findIndex((v) => v >= 0.9 * m) / 20); return { id: +id, type: o.type, patrol: m, start: st.length ? med(st) : null }; }).filter((q) => q.patrol);
   const pv = per.map((q) => q.patrol), sv = per.map((q) => q.start).filter((v) => v != null);
   R.enemies_individual = { n: per.length, patrolMin: round(Math.min(...pv), 2), patrolMax: round(Math.max(...pv), 2), spreadPct: round((Math.max(...pv) / Math.min(...pv) - 1) * 100, 1), startSecMin: round(Math.min(...sv), 2), startSecMax: round(Math.max(...sv), 2), heavyStartSec: per.filter((q) => q.type === 2 && q.start != null).map((q) => q.start) };
-  R.enemies = { speedsByType: Object.fromEntries(Object.entries(speeds).map(([k, v]) => [k, stat(v)])), overlapFramesPer1000: round(overlaps.n / overlaps.frames * 1000, 1), spawnTimes: starts.slice(0, 12) };
+  R.enemies = { speedsByType: Object.fromEntries(Object.entries(speeds).map(([k, v]) => [k, stat(v)])), overlapFramesPer1000: round(overlaps.n / overlaps.frames * 1000, 1), overlapSameDepthPer1000: round(overlaps.vis / overlaps.frames * 1000, 1), laneMaxStepPerFrame20fps: round(overlaps.laneMaxStep, 3), spawnTimes: starts.slice(0, 12) };
 }
 
 // ---- 大きさと速さ ----
@@ -330,11 +332,28 @@ function contacts(p, o) {
     return { headTiltDeg: round(fin.h * 180 / Math.PI, 1), pupilX: round(fin.px, 2), pupilY: round(fin.py, 2), to90pctSec: round((n90 + 1) * DT, 3) }; };
   const { Autopilot } = await import('../../shared/core/autopilot.js');
   const g = new Game({ stageIndex: 1, invincible: true }); const bot = new Autopilot(g, { shoot: false }); let wind = 0, looked = 0, eWind = 0, eLooked = 0;
+  const PA = new Animator(13); let glances = 0, gPrev = 0, doorLooks = 0;
   for (let i = 0; i < 20 * 120; i++) { g.step(1 / 20, bot.input()); g.drainEvents(); const p = g.player;
+    { const ps = playerAnimState(p, i / 20, g); const r = PA.update(1 / 20, ps); if (r.glance > 0 && gPrev === 0) glances++; gPrev = r.glance; if (ps.look && ps.look.door) doorLooks++; }
     const w = g.enemies.filter((e) => e.alive && e.state === 'windup' && Math.abs(e.y - p.y) < 3.5 && Math.abs(e.x - p.x) < 9);
     if (w.length) { wind++; const s = playerAnimState(p, 0, g); if (s.look) looked++; }
     for (const e of g.enemies) if (e.alive && e.state === 'windup') { eWind++; if (enemyAnimState(e, g, 0).look) eLooked++; } }
-  R.look = { aheadUp: run({ dx: 4, dy: 2.5 }), aheadDown: run({ dx: 3, dy: -1.2 }), behind: run({ dx: -3, dy: 0 }), playerLooksAtWindupPct: wind ? round(looked / wind * 100, 1) : null, enemyLooksAtPlayerWhileAimingPct: eWind ? round(eLooked / eWind * 100, 1) : null };
+  // 肩越しの振り返り: 前の相手を見ているところへ、後ろに新しい相手（別の id）が現れる
+  const glance = (() => { const A = new Animator(11); const base = { x: 0, face: 1, kind: 'idle', air: false, vy: 0 }; let r; const L = [];
+    for (let i = 0; i < FPS * 0.5; i++) r = A.update(DT, { ...base, t: i * DT, look: { id: 1, dx: 3, dy: 0 } });
+    for (let i = 0; i < FPS * 0.8; i++) { r = A.update(DT, { ...base, t: 1 + i * DT, look: { id: 2, dx: -3, dy: 0 } }); L.push(r.glance); }
+    const on = L.map((v, i) => [v, i]).filter(([v]) => v > 0.5); const full = L.filter((v) => v > 0.999).length;
+    // 同じ相手のまま（id が変わらない）なら振り返らない
+    let again = 0; for (let i = 0; i < FPS * 0.5; i++) again = Math.max(again, A.update(DT, { ...base, t: 2 + i * DT, look: { id: 2, dx: -3, dy: 0 } }).glance);
+    return { reach1Sec: round((L.findIndex((v) => v > 0.999) + 1) * DT, 3), holdSec: round(full * DT, 3), totalSec: round(L.filter((v) => v > 0.001).length * DT, 3), over50pctSec: round(on.length * DT, 3), sameTargetAgain: round(again, 2) }; })();
+  // 書類の扉: 扉の 1m 手前に立つ（敵なし）と、小窓を見上げるか
+  const door = (() => { const g = new Game({ stageIndex: 1, noEnemies: true }); for (let i = 0; i < 10; i++) g.step(DT, {}); const p = g.player;
+    const d = g.doors.find((d) => d.kind === 'doc' && !d.collected); p.y = level(d.floor); p.x = d.x - 1.0; p.face = 1; p.grounded = true; p.vy = 0; p.support = { kind: 'floor' };
+    const s = playerAnimState(p, 0, g); const A = new Animator(12); let r; const base = { x: 0, face: 1, kind: 'idle', air: false, vy: 0 };
+    for (let i = 0; i < FPS * 0.5; i++) r = A.update(DT, { ...base, t: i * DT }); const h0 = r.pose.headTilt;
+    for (let i = 0; i < FPS * 0.6; i++) r = A.update(DT, { ...base, t: 1 + i * DT, look: s.look });
+    return { looksAtDoor: !!(s.look && s.look.door), headUpDeg: round(-(r.pose.headTilt - h0) * 180 / Math.PI, 1), pupilY: round(r.pupil.y, 2) }; })();
+  R.look = { glanceBehind: glance, docDoorWindow: door, aheadUp: run({ dx: 4, dy: 2.5 }), aheadDown: run({ dx: 3, dy: -1.2 }), behind: run({ dx: -3, dy: 0 }), playerLooksAtWindupPct: wind ? round(looked / wind * 100, 1) : null, autoplayGlancesPerMin: round(glances / 2, 1), autoplayDoorLookSec: round(doorLooks / 20, 1), enemyLooksAtPlayerWhileAimingPct: eWind ? round(eLooked / eWind * 100, 1) : null };
 }
 
 // ---- やられ方: 撃たれた（前から・後ろから）・照明・かご、の 4 通り。関節の 1 フレームの最大移動・床へのめり込み・横たわるまでの時間 ----
@@ -376,6 +395,14 @@ function contacts(p, o) {
     const up = Math.min(3, c.hi - c.lo);
     for (let i = 0; i < FPS * (2 + up * 1.4); i++) { if (i === 2) c.target = c.y + up * 3; g.step(DT, {}); g.drainEvents(); rec(g, cam, 'car'); }
   }
+  // 短く逆を押す（後ろを 0.1〜0.2 秒だけ撃ち返すような操作）: 先読みが振れてカメラが左右に動く量
+  // 右へ歩いている途中で、逆（左）を sec 秒だけ押してまた右へ歩く（後ろへ 1 発撃ち返すような操作）。カメラが後ろへ戻った量
+  const tap = (sec) => { const vw = 8; const g = setup(); const cam = new Camera2D(); cam.update(g.player, DT, vw, true, true); // 壁で止まらないよう縦長の画面（横 8m）で
+    for (let i = 0; i < FPS * 0.6; i++) { g.step(DT, { right: true }); g.drainEvents(); cam.update(g.player, DT, vw, true); }
+    let hi = -1e9, back = 0;
+    for (let i = 0; i < FPS * 1.2; i++) { g.step(DT, i < sec * FPS ? { left: true } : { right: true }); g.drainEvents(); const x = cam.update(g.player, DT, vw, true).x0; hi = Math.max(hi, x); back = Math.max(back, hi - x); }
+    return { camBackM: round(back, 2) }; };
+  const shortReverse = { tap0_1s: tap(0.1), tap0_2s: tap(0.2), hold0_5s: tap(0.5) };
   const sp = [], ac = []; let rev = 0; const revAt = [];
   for (let i = 1; i < log.length; i++) {
     if (log[i].tag !== log[i - 1].tag && (log[i].tag === 'car' || log[i - 1].tag === 'car' || log[i].tag === 'fall')) continue;
@@ -392,7 +419,7 @@ function contacts(p, o) {
   const turnI = log.findIndex((l) => l.tag === 'turnL'); const s2 = log.findIndex((l) => l.tag === 'stop2'); const x0a = log[turnI - 1].x0; const x0b = log[s2 - 1].x0;
   const carL = log.filter((l) => l.tag === 'car');
   const carLeadMax = round(Math.max(...carL.map((l) => l.sy)) * 100 - Math.min(...carL.map((l) => l.sy)) * 100, 1);
-  R.camera = { frames: log.length, maxSpeedMps: round(Math.max(...sp), 2), maxAccelMps2: round(Math.max(...ac), 1), velocityReversals: rev, reversalsAt: revAt,
+  R.camera = { shortReverse, frames: log.length, maxSpeedMps: round(Math.max(...sp), 2), maxAccelMps2: round(Math.max(...ac), 1), velocityReversals: rev, reversalsAt: revAt,
     playerScreenX: [round(Math.min(...sxs), 2), round(Math.max(...sxs), 2)], playerScreenY: [round(Math.min(...sys), 2), round(Math.max(...sys), 2)],
     stopSettleSec: settle, turnPanM: round(Math.abs(x0b - x0a), 2), carScreenYSwingPct: carLeadMax,
     carEndScreenY: round(carL.at(-1).sy, 2), jumpCamMoveCm: round((Math.max(...log.filter((l) => l.tag === 'jump' || l.tag === 'land').map((l) => l.cy)) - Math.min(...log.filter((l) => l.tag === 'jump' || l.tag === 'land').map((l) => l.cy))) * 100, 1),
@@ -457,7 +484,16 @@ function contacts(p, o) {
   const bodyX = after(0.5, 'x', 5 - 0.45, 5 + 0.45);
   const tiltMaxDeg = round(Math.max(...log.map((l) => Math.abs(l.tilt))) * 180 / Math.PI, 1);
   const lensSteps = log.slice(1).map((l, i) => Math.abs(l.lx - log[i].lx)); 
-  R.buddy = { bodyTurn: after(0.5, 'turn', 1, -1), bodyMoveAcross: bodyX, lens: after(1.8, 'lx', 1, -1), tiltMaxDeg, lensMaxStepPerFrame: round(Math.max(...lensSteps), 3) };
+  // 止まり際: 主人公が 3.2m/秒で 1.5 秒歩いて止まったとき、BIT が止まった位置からどれだけ行き過ぎて戻るか・落ち着くまで
+  const q = { x: 2, y: 0, face: 1 }; const bb = new BuddyMotion(q); const xs = []; let tStop = 1.5;
+  for (let i = 0; i < FPS * 4; i++) { const t = i * DT; q.x += 3.2 * Math.max(0, Math.min(1, (tStop - t) / 0.08 + 1)) * DT; /* ゲームと同じ 0.08 秒の減速 */ bb.update(q, DT, t, { gx: 1 }); xs.push({ t, x: bb.x, tilt: bb.tilt }); }
+  const fin = xs.at(-1).x; const aft = xs.filter((l) => l.t >= tStop);
+  const peak = Math.max(...aft.map((l) => l.x)); const settle = aft.findLastIndex((l) => Math.abs(l.x - fin) > 0.01);
+  const stopOvershootCm = round((peak - fin) * 100, 1), stopSettleSec = round((settle + 1) * DT, 3);
+  const deg = (v) => round(v * 180 / Math.PI, 1);
+  const cruiseTiltDeg = deg(xs.find((l) => l.t >= 1.2).tilt), brakeTiltMinDeg = deg(Math.min(...aft.filter((l) => l.t < tStop + 0.6).map((l) => l.tilt)));
+  const tiltSteps = xs.slice(1).map((l, i) => Math.abs(l.tilt - xs[i].tilt) / DT); const tiltMaxRateDegPerSec = deg(Math.max(...tiltSteps));
+  R.buddy = { stopOvershootCm, stopSettleSec, cruiseTiltDeg, brakeTiltMinDeg, tiltMaxRateDegPerSec, bodyTurn: after(0.5, 'turn', 1, -1), bodyMoveAcross: bodyX, lens: after(1.8, 'lx', 1, -1), tiltMaxDeg, lensMaxStepPerFrame: round(Math.max(...lensSteps), 3) };
 }
 
 
@@ -524,6 +560,27 @@ function contacts(p, o) {
   const k0 = L.findIndex((l) => l.push); const before = L[k0 - 1].lean;
   const win = L.slice(k0, k0 + Math.round(FPS * 0.3)); const minLean = Math.min(...win.map((l) => l.lean));
   R.wallBump = { carWall: { palmToWallCm: last && last.gapCm, handHeightM: last && last.handY, footSlipCm: round(slip * 100, 2) }, recoilLeanDeg: round((minLean - before) * 180 / Math.PI, 1), recoilAtSec: round(win.findIndex((l) => l.lean === minLean) * DT, 3) };
+}
+
+// ---- 落ちた高さごとの着地: 着地から 90% の速さまで（右を押したまま落ちる）と、絵の腰の沈みが最も深い時刻 ----
+{
+  const res = {};
+  for (const h of [0.6, 2.0, 3.0]) {
+    const g = setup(); const A = new Animator(1); let t = 0;
+    let stand = 0; for (let i = 0; i < 10; i++) stand = frame(g, A, {}, (t += DT)).o.pose.hip[1];
+    const p = g.player; p.y += h; p.grounded = false; p.vy = 0; p.vx = 0; p.fallFrom = p.y; p.support = null; p.airT = 0;
+    let land = -1, k90 = -1, hip0 = null, hipMin = 9, hipMinK = -1, drop = null;
+    for (let i = 0; i < FPS * 2; i++) {
+      const r = frame(g, A, i < 3 ? {} : { right: true }, (t += DT));
+      const le = r.ev.find((e) => e.type === 'land'); if (le && land < 0) { land = i; drop = le.drop ?? h; }
+      if (land < 0) { hip0 = r.o.pose.hip[1]; continue; }
+      const k = i - land; const hy = r.o.pose.hip[1];
+      if (k < FPS * 0.4 && hy < hipMin) { hipMin = hy; hipMinK = k; }
+      if (k90 < 0 && Math.abs(p.vx) >= 3.2 * 0.9) k90 = k;
+    }
+    res[`drop${h}m`] = { landed: land >= 0, toSpeed90Sec: round(k90 * DT, 3), squashDeepestSec: round(hipMinK * DT, 3), squashCm: round((stand - hipMin) * 100, 1) };
+  }
+  R.landStart = res;
 }
 
 R.fps = FPS;

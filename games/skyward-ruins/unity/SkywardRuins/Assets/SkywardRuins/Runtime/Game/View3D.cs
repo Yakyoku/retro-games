@@ -298,7 +298,7 @@ namespace SkywardRuins
                 int fr = ss != null ? (int)(age * ss.fps) : 99;
                 if (ss == null || fr >= ss.frames.Length) { fx.RemoveAt(i); continue; }
                 var lp = e.local; if (e.ground) lp.z -= scroll;
-                Flat(quadMesh, db.unlitTransparent, lp, e.size, Color.white, ss.frames[fr].texture, true);
+                Flat(quadMesh, db.unlitTransparent, lp, e.debris > 0 ? e.size * Looks.Pop(age) : e.size, Color.white, ss.frames[fr].texture, true);   // 撃破の爆発は出だしで膨らんでから落ち着く
                 for (int d = 0; d < e.debris; d++) { var q = lp + DebrisVel[d] * age + Vector3.down * 30 * age * age; if (q.y > 0) Put("debris", q, age * 400, 1); }
             }
             // 周辺減光（VR で、自機の移動に連動して視界が動くコックピットのときに強める）

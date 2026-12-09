@@ -232,12 +232,22 @@ export function createActors(R, A, fx, terrain) {
     c.globalAlpha = 1; c.imageSmoothingQuality = 'high';
     // ジェミニの半身を結ぶエネルギーの糸
     for (const e of g.enemies) if (e.type === 'twinL') { const o = g.enemies.find((q) => q.type === 'twinR' && q.key === e.key); if (o) thread(c, lerp(e.px, e.x, a), lerp(e.py, e.y, a), lerp(o.px, o.x, a), lerp(o.py, o.y, a), time, e.mergeK || 0); }
+    // 135 回目: 群れの反応（見た目だけ）。近くの機とは少し離れ合い、すぐ横を自機の弾が抜けると身をよじる。判定は sim の位置のまま
+    const EN = g.enemies, kA = 1 - Math.exp(-8 * dt);
+    for (const e of EN) {
+      if (/^twin/.test(e.type)) continue;
+      const s = eState(e); let ox = 0, oy = 0;
+      for (const o of EN) { if (o === e || /^twin/.test(o.type)) continue; const dx = e.x - o.x, dy = e.y - o.y, d = Math.hypot(dx, dy); if (d > 0.01 && d < 28) { const k = (28 - d) / 28; ox += (dx / d) * k * k * 6; oy += (dy / d) * k * k * 4; } }
+      for (const b of g.shots) { const dx = e.x - b.x, dy = e.y - b.y; if (dy < -4 && dy > -26 && Math.abs(dx) < 16 && Math.abs(dx) > 3) ox += Math.sign(dx) * (16 - Math.abs(dx)) / 16 * 2.2; }
+      const m = Math.hypot(ox, oy); if (m > 3.5) { ox *= 3.5 / m; oy *= 3.5 / m; }
+      s.sx = (s.sx || 0) + (ox - (s.sx || 0)) * kA; s.sy = (s.sy || 0) + (oy - (s.sy || 0)) * kA;
+    }
     for (let pass = 0; pass < 2; pass++) {
       if (pass) c.globalCompositeOperation = 'lighter';
       for (const e of g.enemies) {
         const s = eState(e), vx = (e.x - e.px) * 60, vy = (e.y - e.py) * 60, sp = Math.hypot(vx, vy), age = e.t + a, ph = e.id * 2.399;
         let x = lerp(e.px, e.x, a), y = lerp(e.py, e.y, a) - (e.flash / 6) * 1.3;
-        if (!pass && s.kx) { const dk = Math.exp(-11 * dt); s.kx *= dk; s.ky *= dk; if (Math.abs(s.kx) + Math.abs(s.ky) < 0.02) s.kx = s.ky = 0; } x += s.kx || 0; y += s.ky || 0; // のけぞりは 0.2 秒ほどで戻る
+        if (!pass && s.kx) { const dk = Math.exp(-11 * dt); s.kx *= dk; s.ky *= dk; if (Math.abs(s.kx) + Math.abs(s.ky) < 0.02) s.kx = s.ky = 0; } x += (s.kx || 0) + (s.sx || 0); y += (s.ky || 0) + (s.sy || 0); // のけぞりは 0.2 秒ほどで戻る
         if (!/^twin/.test(e.type)) { const w = e.type === 'scout' ? 1.0 : 0.6; x += Math.sin(time * (1.5 + (e.id % 5) * 0.13) + ph) * w; y += Math.sin(time * (1.1 + (e.id % 3) * 0.17) + ph * 1.7) * w * 0.7; } // 130 回目: 編隊の各機に見た目だけの小さな揺れ（位相と速さを機ごとにずらす。判定は sim の位置のまま）
         // 登場: 縦に引き伸ばされた光から収束する
         const kin = clamp(age / 14), ein = easeOut(kin), sx = lerp(0.3, 1, ein), sy = lerp(2.4, 1, ein), fl = (e.flash / 6) * 0.9;
@@ -245,10 +255,20 @@ export function createActors(R, A, fx, terrain) {
           if (s.fresh) { s.fresh = false; if (age < 6 && e.mv !== 'merged') fx.warpIn(clamp(x, 4, W - 4), clamp(y, 2, H)); }
           s.recoil *= Math.exp(-9 * dt);
           c.globalAlpha = 0.35 + 0.65 * kin;
+          { // 136 回目: 加速・減速の見た目。速度の変化（加速度）から、体を加速の向きへ傾け（ばねで少し行きすぎて戻る）、部品は遅れてついてくる。噴射炎は加速中に伸びる
+            if (s.vx0 === undefined) { s.vx0 = vx; s.vy0 = vy; s.ln = 0; s.lv = 0; s.ax = 0; s.ay = 0; s.boost = 0; }
+            const kv = 1 - Math.exp(-14 * dt), nvx = s.vx0 + (vx - s.vx0) * kv, nvy = s.vy0 + (vy - s.vy0) * kv;
+            if (dt > 0) { const ka = 1 - Math.exp(-10 * dt); s.ax += ((nvx - s.vx0) / dt - s.ax) * ka; s.ay += ((nvy - s.vy0) / dt - s.ay) * ka; }
+            s.vx0 = nvx; s.vy0 = nvy;
+            const lt = clamp(-s.ax * 0.0016, -0.16, 0.16); s.lv += ((lt - s.ln) * 130 - s.lv * 8) * Math.min(dt, 0.05); s.ln += s.lv * Math.min(dt, 0.05);
+            s.boost = clamp(Math.hypot(s.ax, s.ay) / 260);
+          }
+          const ln = /^twin/.test(e.type) ? 0 : s.ln, lgx = clamp(-s.ax * 0.006, -1.4, 1.4), lgy = clamp(-s.ay * 0.006, -1.4, 1.4), lcs = Math.cos(ln), lsn = Math.sin(ln);
+          const rp = (ox, oy) => [x + (ox * lcs - oy * lsn) * sx + lgx, y + (ox * lsn + oy * lcs) * sy + lgy]; // 傾いた体に付いた部品の位置（少し遅れる）
           switch (e.type) {
             case 'scout': {
               s.rot += angDiff(s.rot, clamp(Math.atan2(vy || 1, vx) - Math.PI / 2, -0.8, 0.8) + Math.sin(time * 1.5 + ph) * 0.07) * (1 - Math.exp(-10 * dt)); // 揺れに合わせて少し首を振る
-              A.spr(c, 'scout', x, y, s.rot, sx, sy); flashOver(c, 'scout', x, y, s.rot, sx, sy, fl); break;
+              A.spr(c, 'scout', x, y, s.rot + ln, sx, sy); flashOver(c, 'scout', x, y, s.rot + ln, sx, sy, fl); break;
             }
             case 'weaver': {
               const r = time * 13 + ph; c.globalAlpha *= 0.22; A.spr(c, 'weaverRotor', x, y, r - 0.5, sx, sy); c.globalAlpha = (0.35 + 0.65 * kin) * 0.4; A.spr(c, 'weaverRotor', x, y, r - 0.25, sx, sy); // 羽の残像
@@ -263,8 +283,8 @@ export function createActors(R, A, fx, terrain) {
             }
             case 'gunner': {
               const by = 4.4 - s.recoil * 2.4;
-              A.spr(c, 'gunBarrel', x - 6.3 * sx, y + by * sy, 0, sx, sy); A.spr(c, 'gunBarrel', x + 6.3 * sx, y + by * sy, 0, sx, sy);
-              A.spr(c, 'gunner', x, y, 0, sx, sy); flashOver(c, 'gunner', x, y, 0, sx, sy, fl); break;
+              for (const d of [-1, 1]) { const [bx, by2] = rp(d * 6.3, by); A.spr(c, 'gunBarrel', bx, by2, ln, sx, sy); }
+              A.spr(c, 'gunner', x, y, ln, sx, sy); flashOver(c, 'gunner', x, y, ln, sx, sy, fl); break;
             }
             case 'spinner': {
               const r = time * 5.5 + ph; c.globalAlpha *= 0.3; A.spr(c, 'spinnerBlades', x, y, r - 0.3, sx, sy); c.globalAlpha = 0.35 + 0.65 * kin;
@@ -283,8 +303,8 @@ export function createActors(R, A, fx, terrain) {
             }
             case 'lancer': {
               const dep = smooth(24, 70, age), py = -2.4 + dep * 3.2 - s.recoil * 1.6, px = 8.6 + dep * 2.6;
-              A.spr(c, 'lancerPodL', x - px * sx, y + py * sy, 0, sx, sy); A.spr(c, 'lancerPodR', x + px * sx, y + py * sy, 0, sx, sy);
-              A.spr(c, 'lancer', x, y, 0, sx, sy); flashOver(c, 'lancer', x, y, 0, sx, sy, fl); break;
+              { const [ax0, ay0] = rp(-px, py), [ax1, ay1] = rp(px, py); A.spr(c, 'lancerPodL', ax0, ay0, ln, sx, sy); A.spr(c, 'lancerPodR', ax1, ay1, ln, sx, sy); }
+              A.spr(c, 'lancer', x, y, ln, sx, sy); flashOver(c, 'lancer', x, y, ln, sx, sy, fl); break;
             }
             case 'twinL': case 'twinR': {
               const wob = Math.sin(time * 3 + ph) * 0.06 * (1 - (e.mergeK || 0)); A.spr(c, e.type, x, y, wob, sx, sy); flashOver(c, e.type, x, y, wob, sx, sy, fl);
@@ -302,7 +322,7 @@ export function createActors(R, A, fx, terrain) {
           if (e.telegraph) { const k = 0.5 + 0.5 * Math.sin(time * 36); c.globalAlpha = 0.55 + 0.45 * k; const rr = 15 - 3 * s.fold; c.drawImage(fx.rings.red, x - rr, y - rr, rr * 2, rr * 2); c.globalAlpha = 1; } // 突進の予告
         } else {
           // 光（加算）: 噴射炎・目・核・灯
-          const fk = 0.85 + 0.15 * Math.sin(time * 50 + ph), fv = 'flameW' + ((time * 24 + e.id) % 3 | 0);
+          const fk = (0.85 + 0.15 * Math.sin(time * 50 + ph)) * (1 + 0.7 * (s.boost || 0)), fv = 'flameW' + ((time * 24 + e.id) % 3 | 0);
           switch (e.type) {
             case 'scout': flame(c, fv, x, y, 0, -8.6, s.rot, 0.8, 0.6 + sp * 0.006 * fk, sx, sy); A.glow(c, 'red', x + Math.sin(-s.rot) * 3.6, y + Math.cos(s.rot) * 3.6, 3.4, 0.65); break;
             case 'weaver': A.glow(c, 'green', x, y, 5.5 + Math.sin(time * 8 + ph), 0.75); break;
@@ -336,20 +356,26 @@ export function createActors(R, A, fx, terrain) {
     }
   }
 
+  const WHITE = [255, 255, 255], MADW = [255, 217, 208];
+  const easeMood = (v, want, dt) => (dt > 0 && v !== undefined ? v + (want - v) * (1 - Math.exp(-dt / 0.11)) : want); // 時定数 0.11 秒: 0.25 秒で約 9 割
+  const moodC = (k, a, b) => `rgb(${Math.round(a[0] + (b[0] - a[0]) * k)},${Math.round(a[1] + (b[1] - a[1]) * k)},${Math.round(a[2] + (b[2] - a[2]) * k)})`;
+  const hexRgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+  const coreMood = { game: {}, port: {} }, arcMood = { game: {}, port: {} };
   // ── 敵の顔つき: 種類ごとに目の数・位置・大きさが違う。自機を目で追い、撃たれると目をつぶる ──
   const FACES = { scout: [[-1.7, 2.3, 1.25], [1.7, 2.3, 1.25]], weaver: [[0, 0, 2.3]], slicer: [[0, 0, 2.1]], gunner: [[-2.3, 1.2, 1.5], [2.3, 1.2, 1.5]], spinner: [[0, 0, 2]],
     diver: [[-1.5, 3, 1.2], [1.5, 3, 1.2]], lancer: [[-2.5, 5, 1.7], [2.5, 5, 1.7]], twinL: [[-2.6, 0.5, 1.9]], twinR: [[2.6, 0.5, 1.9]], twinM: [[0, 0, 3.2]] };
   function face(c, e, s, x, y, sc, fl, F) {
     const eyes = FACES[e.type]; if (!eyes) return;
-    const rot = e.type === 'scout' || e.type === 'diver' ? s.rot || 0 : 0, cs = Math.cos(rot), sn = Math.sin(rot), mad = !!e.telegraph, two = eyes.length > 1;
+    const rot = (e.type === 'scout' || e.type === 'diver' ? s.rot || 0 : 0) + (e.type === 'diver' || /^twin/.test(e.type) ? 0 : s.ln || 0), cs = Math.cos(rot), sn = Math.sin(rot), two = eyes.length > 1;
+    const m = s.mk = easeMood(s.mk, e.telegraph ? 1 : 0, F.dt), mad = m > 0.5; // 134 回目: 怒り顔へ 約 0.25 秒かけて移る（白目・瞳の色、まゆの角度を補間）
     for (const [ex0, ey0, r0] of eyes) {
       const ex = x + (ex0 * cs - ey0 * sn) * sc, ey = y + (ex0 * sn + ey0 * cs) * sc, r = r0 * sc, dx = F.ppx - ex, dy = F.ppy - ey, d = Math.hypot(dx, dy) || 1, sd = Math.sign(ex0);
       c.fillStyle = '#0a0612'; c.beginPath(); c.arc(ex, ey, r * 1.22, 0, TAU); c.fill();
       if (fl > 0.25) { c.strokeStyle = '#fff'; c.lineWidth = r * 0.4; c.lineCap = 'round'; c.beginPath(); c.moveTo(ex - r * 0.7, ey - r * 0.5); c.lineTo(ex + r * 0.5, ey); c.lineTo(ex - r * 0.7, ey + r * 0.5); c.stroke(); continue; } // 撃たれた: ぎゅっと目をつぶる
-      c.fillStyle = mad ? '#ffd9d0' : '#ffffff'; c.beginPath(); c.arc(ex, ey, r, 0, TAU); c.fill();
-      c.fillStyle = mad ? '#d01818' : '#161022'; c.beginPath(); c.arc(ex + (dx / d) * r * 0.42, ey + (dy / d) * r * 0.42, r * 0.5, 0, TAU); c.fill();
+      c.fillStyle = moodC(m, WHITE, MADW); c.beginPath(); c.arc(ex, ey, r * (1 + 0.08 * m), 0, TAU); c.fill();
+      c.fillStyle = moodC(m, [22, 16, 34], [208, 24, 24]); c.beginPath(); c.arc(ex + (dx / d) * r * 0.42, ey + (dy / d) * r * 0.42, r * 0.5, 0, TAU); c.fill();
       c.fillStyle = '#fff'; c.beginPath(); c.arc(ex + (dx / d) * r * 0.42 - r * 0.18, ey + (dy / d) * r * 0.42 - r * 0.2, r * 0.16, 0, TAU); c.fill();
-      if (two) { c.fillStyle = '#0a0612'; c.beginPath(); c.moveTo(ex - sd * r * 1.3, ey - r * (mad ? 0.1 : 0.55)); c.lineTo(ex + sd * r * 1.3, ey - r * 1.5); c.lineTo(ex - sd * r * 1.3, ey - r * 1.5); c.closePath(); c.fill(); } // まゆ（内側が下がる: いたずらな顔。突進の前はもっと怒る）
+      if (two) { c.fillStyle = '#0a0612'; c.beginPath(); c.moveTo(ex - sd * r * 1.3, ey - r * lerp(0.55, 0.1, m)); c.lineTo(ex + sd * r * 1.3, ey - r * 1.5); c.lineTo(ex - sd * r * 1.3, ey - r * 1.5); c.closePath(); c.fill(); } // まゆ（内側が下がる: いたずらな顔。突進の前はもっと怒る）
     }
   }
 
@@ -358,14 +384,14 @@ export function createActors(R, A, fx, terrain) {
     [[-4.3, -0.4, 3.3], [4.3, -0.4, 3.3]], [[0, 0, 5.6]], [[-4.6, 0.6, 3], [4.6, 0.6, 3]], [[-5, 1.4, 2.6], [5, 1.4, 2.6], [0, -4.2, 3]]];
   const CORE_IRIS = ['#8a8f9c', '#2aa6e0', '#e0531c', '#2fae4a', '#3f9a3a', '#d09a10', '#7a3fd0', '#e03a8c'];
   function coreFace(c, x, y, area, stage, tele, fl, F) {
-    const a = stage / 3, mad = tele > 0.3;
+    const st = coreMood[F.portrait ? 'port' : 'game'], m = st.mk = easeMood(st.mk, tele > 0.3 ? 1 : 0, F.dt), a = (st.a = easeMood(st.a, stage / 3, F.dt)); // 怒り・まぶたの段階も なめらかに移る
     for (const [ex0, ey0, r] of CORE_EYES[area % 8]) {
       const ex = x + ex0, ey = y + ey0, dx = F.ppx - ex, dy = F.ppy - ey, d = Math.hypot(dx, dy) || 1, sd = Math.sign(ex0);
       c.fillStyle = '#12040e'; c.beginPath(); c.arc(ex, ey, r * 1.2, 0, TAU); c.fill();
       if (fl > 0.25) { c.strokeStyle = '#fff'; c.lineWidth = r * 0.36; c.lineCap = 'round'; c.beginPath(); c.moveTo(ex - r * 0.7, ey - r * 0.5); c.lineTo(ex + r * 0.5, ey); c.lineTo(ex - r * 0.7, ey + r * 0.5); c.stroke(); continue; } // 撃たれた: ぎゅっと目をつぶる
-      c.fillStyle = mad ? '#ffd9d0' : '#fff'; c.beginPath(); c.arc(ex, ey, r, 0, TAU); c.fill();
+      c.fillStyle = moodC(m, WHITE, MADW); c.beginPath(); c.arc(ex, ey, r, 0, TAU); c.fill();
       const px = ex + (dx / d) * r * 0.4, py = ey + (dy / d) * r * 0.4;
-      c.fillStyle = mad ? '#d01818' : CORE_IRIS[area % 8]; c.beginPath(); c.arc(px, py, r * 0.58, 0, TAU); c.fill();
+      c.fillStyle = moodC(m, hexRgb(CORE_IRIS[area % 8]), [208, 24, 24]); c.beginPath(); c.arc(px, py, r * 0.58, 0, TAU); c.fill();
       c.fillStyle = '#12040e'; c.beginPath(); c.arc(px, py, r * (0.3 - 0.1 * a), 0, TAU); c.fill();
       c.fillStyle = '#fff'; c.beginPath(); c.arc(px - r * 0.2, py - r * 0.22, r * 0.15, 0, TAU); c.fill();
       // まぶた: 眠そう（平ら）→ 怒り（内側が下がる）。ひとつ目は開いていく
@@ -407,16 +433,19 @@ export function createActors(R, A, fx, terrain) {
       const dx = F.ppx - x, dy = F.ppy - y, d = Math.hypot(dx, dy) || 1, look = Math.min(1, d / 40); let lx = (dx / d) * 0.9 * look, ly = (dy / d) * 0.55 * look;
       const near = g.player.alive && !leaving && d < TUNING.partner.dockR * 2.2, bl = blinkAt(time, 0.11) ? 0.15 : 1;
       if (idl.look !== null && !near) { lx = idl.look * 1.0; ly = -0.15; } // 見回すあいだは自機から目をそらす
+      const am = arcMood[F.portrait ? 'port' : 'game'], hk = (am.h = easeMood(am.h, near ? 1 : 0, F.dt)), sk = (am.s = easeMood(am.s, leaving ? 1 : 0, F.dt)), ek = Math.max(hk, sk); // 134 回目: にっこり・しょんぼりへ 約 0.25 秒かけて移る
       c.save(); c.translate(x, ay); c.scale(1 / idl.sq ** 0.5, idl.sq); c.rotate(arot); c.scale(ak, ak); c.lineCap = 'round';
       for (const sd of [-1, 1]) {
         const ex = sd * 1.9 + lx, ey = -0.3 + ly;
-        if (near) { c.strokeStyle = '#bff6ff'; c.lineWidth = 0.75; c.beginPath(); c.arc(ex, ey + 0.5, 1.05, Math.PI * 1.12, Math.PI * 1.88); c.stroke(); } // にっこり
-        else if (leaving) { c.strokeStyle = '#8fc4e0'; c.lineWidth = 0.7; c.beginPath(); c.moveTo(ex - 0.9, ey - sd * 0.35); c.lineTo(ex + 0.9, ey + sd * 0.35); c.stroke(); } // しょんぼり
-        else { c.fillStyle = '#7fe9ff'; c.beginPath(); c.ellipse(ex, ey, 0.95, 1.25 * bl, 0, 0, TAU); c.fill(); c.fillStyle = '#ffffff'; c.beginPath(); c.arc(ex - 0.28, ey - 0.4 * bl, 0.32 * bl, 0, TAU); c.fill(); }
+        const op = (1 - ek) * bl; // 丸い目は細くなりながら消え、そのあとに にっこり・しょんぼりの線が濃くなる
+        if (op > 0.04) { c.fillStyle = '#7fe9ff'; c.beginPath(); c.ellipse(ex, ey, 0.95, 1.25 * op, 0, 0, TAU); c.fill(); c.fillStyle = '#ffffff'; c.beginPath(); c.arc(ex - 0.28, ey - 0.4 * op, 0.32 * op, 0, TAU); c.fill(); }
+        const ha = clamp((hk - 0.3) / 0.6), sa = clamp((sk - 0.3) / 0.6);
+        if (ha > 0) { c.globalAlpha = ha; c.strokeStyle = '#bff6ff'; c.lineWidth = 0.75; c.beginPath(); c.arc(ex, ey + 0.5, 1.05, Math.PI * 1.12, Math.PI * 1.88); c.stroke(); c.globalAlpha = 1; } // にっこり
+        if (sa > 0) { c.globalAlpha = sa; c.strokeStyle = '#8fc4e0'; c.lineWidth = 0.7; c.beginPath(); c.moveTo(ex - 0.9, ey - sd * 0.35); c.lineTo(ex + 0.9, ey + sd * 0.35); c.stroke(); c.globalAlpha = 1; } // しょんぼり
       }
       const mo = mouthOpen(F.talk);
       if (mo > 0.05) { c.fillStyle = '#7fe9ff'; c.beginPath(); c.ellipse(lx, 1.5 + ly, 0.7 + mo * 0.25, 0.2 + mo * 0.7, 0, 0, TAU); c.fill(); c.fillStyle = '#0a2a3a'; c.beginPath(); c.ellipse(lx, 1.5 + ly + 0.1, (0.7 + mo * 0.25) * 0.6, (0.2 + mo * 0.7) * 0.55, 0, 0, TAU); c.fill(); } // 話しているあいだは口が動く
-      else if (near) { c.strokeStyle = '#bff6ff'; c.lineWidth = 0.45; c.beginPath(); c.arc(lx, 1.2 + ly, 0.8, Math.PI * 0.15, Math.PI * 0.85); c.stroke(); } // 口
+      else if (hk > 0.05) { c.globalAlpha = hk; c.strokeStyle = '#bff6ff'; c.lineWidth = 0.45; c.beginPath(); c.arc(lx, 1.2 + ly, 0.8 * (0.5 + 0.5 * hk), Math.PI * 0.15, Math.PI * 0.85); c.stroke(); c.globalAlpha = 1; } // 口（笑うほど広がる）
       c.restore();
     }
     c.globalCompositeOperation = 'lighter';
@@ -581,7 +610,7 @@ export function createActors(R, A, fx, terrain) {
   const PORT = { ship: 21, arc: 15, scout: 13, weaver: 13, slicer: 13, gunner: 16, spinner: 13, diver: 15, lancer: 23, twinM: 21, core: 29, dock: 17, relay: 25 }; // 半分の高さに収める大きさ（論理 px）
   function portrait(c, kind, px, time) {
     const k = px / 2 / (PORT[kind] || 16), bob = Math.sin(time * 1.6 + kind.length) * 0.8;
-    const F = { a: 0, time, dt: 1 / 60, sc: 1e6, ppx: Math.sin(time * 0.7) * 30, ppy: 40 }; // 目は、ゆっくり左右に動く点を追う
+    const F = { a: 0, time, dt: 1 / 60, portrait: true, sc: 1e6, ppx: Math.sin(time * 0.7) * 30, ppy: 40 }; // 目は、ゆっくり左右に動く点を追う
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, px, px); c.setTransform(k, 0, 0, k, px / 2, px / 2);
     const K0 = R.K, bx0 = R.bx, by0 = R.by; R.K = k; R.bx = R.by = px / 2; // 回転つきの描画は R の座標系を使うので、描くあいだだけ差し替える
     if (kind === 'ship') {
@@ -617,5 +646,5 @@ export function createActors(R, A, fx, terrain) {
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   }
 
-  return { reset, onTick, onEvents, drawGround, drawAir, drawPartner, drawShots, drawPlayer, drawAttractShip, drawBullets, drawHitboxes, portrait };
+  return { reset, onTick, onEvents, drawGround, drawAir, drawPartner, drawShots, drawPlayer, drawAttractShip, drawBullets, drawHitboxes, portrait, _mood: () => ({ core: coreMood, arc: arcMood, est }) };
 }

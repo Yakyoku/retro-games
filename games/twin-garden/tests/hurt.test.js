@@ -33,3 +33,11 @@ test('やられ: 飛ばされる向きはぶつかった敵と反対。エネル
   assert.ok(r.x < -0.99 && b === null);
   assert.deepEqual(knockDirs(g, { who: 'both', cause: 'energy' }), [null, null]);
 });
+test('やられの回り始め: 回転の速さは 0 から上がり（急に回り出さない）、最後は正面で止まる', async () => {
+  const { hurtPose, HURT } = await import('../shared/anim/hurt.js');
+  const T = 2, w = (el) => (hurtPose(el + 1 / 240, T).ang - hurtPose(el, T).ang) * 240;
+  const peak = Math.max(...Array.from({ length: 200 }, (_, i) => w(HURT.HIT + i / 120)));
+  assert.ok(w(HURT.HIT) < peak * 0.1, `回り始め ${w(HURT.HIT)} / 最高 ${peak}`);
+  assert.ok(Math.abs(hurtPose(T, T).ang - 4 * Math.PI) < 1e-9);
+  const a = Array.from({ length: 121 }, (_, i) => hurtPose(i / 60, T).ang); assert.ok(a.slice(1).every((v, i) => v >= a[i] - 1e-12), '逆に回らない');
+});

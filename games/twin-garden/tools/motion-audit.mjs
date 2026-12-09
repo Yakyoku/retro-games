@@ -141,15 +141,17 @@ const SEQ = [['KeyD'], ['KeyD', 'KeyS'], ['KeyS'], ['KeyS', 'KeyA'], ['KeyA'], [
     g.enemies.forEach((e) => { e.alive = true; });
     const out = { red: size(r3.red), blue: size(r3.blue), mush: r3.mush[0] ? size(r3.mush[0]) : null };
     const pi = g.enemies.findIndex((e) => e.kind === 'patrol'); if (pi >= 0) out.beetle = size(r3.enemies[pi]);
+    const ci = g.enemies.findIndex((e) => e.kind !== 'patrol'); if (ci >= 0) out.burr = size(r3.enemies[ci]);
     return out;
   });
   const H = sizes;
   const row = (name, h, bob, hz, speed) => ({ name, height: h, bobRatio: h ? +(bob / h).toFixed(3) : null, bobHz: hz, speedHeightsPerSec: h ? +(speed / h).toFixed(2) : null });
   result.sizes = { heights: H, table: [
-    row('アカネ（走る）', H.red, 0.06, 2.23, C.playerSpeed),
-    row('ソラ（走る）', H.blue, 0.06, 2.23, C.playerSpeed),
+    row('アカネ（走る・跳ねる）', H.red, 0.12, +(C.playerSpeed / 0.55).toFixed(2), C.playerSpeed),
+    row('ソラ（走る・すべる）', H.blue, 0.012, +(C.playerSpeed / 1.3).toFixed(2), C.playerSpeed),
     row('キノコの子（ふだん）', H.mush, 0.12, '0.83〜1.19', C.mushWanderSpeed),
     row('トゲムシ（歩く）', H.beetle, 0.02, '1 歩ごと', C.patrolSpeed),
+    row('イガ火（転がって追う）', H.burr ?? 0.9, 0.1, 0.95, C.chaserSpeed ?? null),
     { name: 'ばね草の跳ね（自機）', height: H.red, hopRatio: H.red ? +(0.7 / H.red).toFixed(2) : null },
     { name: 'ミスのはね上がり（自機）', height: H.red, hopRatio: H.red ? +(0.32 / H.red).toFixed(2) : null },
   ], note: '小さく軽いキノコの子ほど体に対して大きく跳ね（約 2 割）、走る自機は 5% ほどの細かい上下、虫は脚で進むので体の上下は 4% と小さい。ばね草の跳ねは体の約半分' };

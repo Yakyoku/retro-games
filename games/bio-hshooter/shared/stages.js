@@ -60,6 +60,7 @@ const s1 = {
     sp(208, 'lantern', { y: 9, drop: 'A' }),
     sp(214, 'skimmer', { top: true, n: 3, gap: 20 }), sp(218, 'skimmer', { top: false, n: 3, gap: 20 }),
     sp(224, 'drifter', { y: 9, n: 8, amp: 4 }),
+    sp(220, 'nodule', { on: 'floor' }), sp(226, 'nodule', { on: 'ceil' }), sp(232, 'stilter', { on: 'floor' }), /* 自走 133: 第 1 面は最後の 15 秒が静か（後ろ 1/3 が前の 1.04 倍）→ ボス前の締め */
     sp(266, 'ossuary'),
   ],
 };
@@ -191,7 +192,7 @@ const s4 = {
     sp(32, 'drifter', { y: 12, n: 6, minD: 11 }), /* 自走 104: 弾が速くなった（bspd 1.12）ので 8→11u。自走 71: 入ってすぐ 4〜6u から速い狙い弾でミスの山（scroll 0〜30 で 30 回中 54 回）→ 8u 以内では撃たない */ sp(36, 'drifter', { y: 6, n: 6, ph: 3, quiet: true }), // 自走 44: 弾を速くした（bspd）ら入ってすぐの 12 体の狙い撃ちに山が集中 → 2 群目は撃たない
     sp(42, 'lantern', { y: 9, drop: 'P' }),
     sp(46, 'bulwark', { y: 11, stopX: 25 }), sp(50, 'nodule', { on: 'floor' }), sp(54, 'nodule', { on: 'floor' }),
-    sp(58, 'thistle', { y: 6 }), sp(60, 'thistle', { y: 13 }), sp(63, 'thistle', { y: 9.5 }),
+    sp(58, 'thistle', { y: 6 }), sp(60, 'thistle', { y: 13 }), /* 自走 133: 緊張の曲線で第 4 面は入ってすぐ（15〜20 秒）が最大の山 → 3 つ目（63）を終盤の盾へ回す */
     sp(66, 'lantern', { y: 9, drop: 'B' }),
     sp(70, 'coilworm', { y: 9, spd: 6 }), // 自走 96: scroll 50 台にミスの山（30 回中 17）→ 第 2 面と同じく速さ 6 で通り抜けを短く（4 面 1.8→1.6、山は消えた）。フックジョー 78→88・n 3 は効かず
     sp(78, 'hookjaw', { fromLeft: true, n: 4, gap: 22 }),
@@ -217,7 +218,7 @@ const s4 = {
     sp(204, 'lantern', { y: 9, drop: 'A' }),
     sp(210, 'thistle', { y: 4 }), sp(212, 'thistle', { y: 9 }), sp(214, 'thistle', { y: 14 }), sp(218, 'thistle', { y: 6.5 }), sp(220, 'thistle', { y: 11.5 }),
     sp(224, 'puff', { y: 7 }), sp(226, 'puff', { y: 12 }),
-    sp(232, 'drifter', { y: 9, n: 10, amp: 5, gap: 10 }),
+    sp(232, 'drifter', { y: 9, n: 10, amp: 5, gap: 10 }), sp(240, 'bulwark', { y: 9, stopX: 25 }),
     sp(274, 'heart'),
   ],
 };

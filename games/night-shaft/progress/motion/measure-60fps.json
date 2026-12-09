@@ -146,7 +146,7 @@
     "move→idle": "1.1cm",
     "idle→crouch": "4.5cm",
     "crouch→idle": "3.4cm",
-    "idle→aim": "1.1cm",
+    "idle→aim": "1cm",
     "aim→idle": "0.8cm",
     "move→dead(敵)": "2cm"
   },
@@ -155,7 +155,7 @@
     "move": 71.2,
     "jump": 16.6,
     "crouch": 17.5,
-    "aim": 13
+    "aim": 12.9
   },
   "balance": {
     "idle": 1,
@@ -636,6 +636,16 @@
     "leaderWaveSec": 0.6,
     "leaderHandAboveShoulderSec": 0.367,
     "waveLen": 0.6
+  },
+  "shot": {
+    "inputToShotFrames": 0,
+    "gunBackCm": 8.5,
+    "gunPeakSec": 0.017,
+    "shoulderBackCm": 4.7,
+    "shoulderPeakSec": 0.033,
+    "hipBackCm": 1.2,
+    "hipPeakSec": 0.033,
+    "settleSec": 0.183
   },
   "fps": 60
 }

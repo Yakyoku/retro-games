@@ -278,6 +278,9 @@ export function computePose(kind, o = {}) {
   }
   if (o.hitT != null && o.hitT < 0.25 && kind !== 'dead') { const k = 1 - o.hitT / 0.25; lean -= 0.35 * k * k; headTilt -= 0.3 * k; }
   lean += clamp(o.leanAcc || 0, -0.3, 0.3);
+  // 撃った反動が体へ伝わる: 銃（0 フレーム目）→ 肩が後ろへ（0.04 秒で最大）→ 0.2 秒で戻る。弾は押した瞬間に出す（溜めで入力を遅らせない）
+  const absorb = recoilAbsorb(o.shootT);
+  if (absorb > 0 && kind !== 'dead') { lean -= 0.07 * absorb; hip = [hip[0] - 0.012 * absorb, hip[1] - 0.008 * absorb]; headTilt -= 0.04 * absorb; }
   // 操作盤が遠いとき: 前の足を半歩踏み出し、腰を寄せて上体を傾け、手が届くようにする（押し終わると戻る）
   if (o.press != null && o.pressBtn && (kind === 'idle' || kind === 'aim')) {
     const u = clamp(o.press, 0, 1), k = Math.sin(Math.min(1, u / 0.85) * Math.PI), far = clamp(o.pressBtn[0] - 0.5, 0, 0.6);
@@ -489,6 +492,7 @@ const smooth01 = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2
 const FIDGETS = ['check', 'look', 'shrug'];
 const FIDGETS_BY_TYPE = { 1: ['radio', 'look', 'radio', 'check'], 2: ['yawn', 'check', 'shrug'] }; // 班長は無線で連絡、重装はあくび
 const PRESS_LEN = 0.55; // かごの操作盤のボタンを押す動き（秒）
+export function recoilAbsorb(t) { return t == null || t < 0 || t >= 0.2 ? 0 : t < 0.04 ? Math.sin(t / 0.04 * Math.PI / 2) : 1 - ease((t - 0.04) / 0.16); }
 export const WAVE_LEN = 0.6; // 班長の歩き出しの手振り（秒）
 export function heelSink(t) { return t < 0 ? 0 : t < 0.025 ? t / 0.025 : t < 0.1 ? 1 - ease((t - 0.025) / 0.075) : 0; }
 const POINT_LEN = 1.1; // 班長の合図の長さ（秒）

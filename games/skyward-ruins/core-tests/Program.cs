@@ -61,6 +61,12 @@ static class Program
         }
         Check(tanks >= 5 && movers >= tanks * 0.9, $"tanks drive along roads ({movers}/{tanks})");
         Check(jitter == 0, "tanks never flip direction within a quarter second");
+        // 守り手の瞳：近い自機は追い、遠いと左右を見回す（機体ごとにずれる）
+        { Looks.PupilDir(1, 0.5f, 30, -40, out float ax, out float ay); Check(Math.Abs(ax - 0.6f) < 1e-3 && Math.Abs(ay + 0.8f) < 1e-3, "pupil follows a near player");
+          float mn = 9, mx = -9; for (int f = 0; f < 600; f++) { Looks.PupilDir(2, f / 60f, 0, -400, out float wx, out _); mn = Math.Min(mn, wx); mx = Math.Max(mx, wx); }
+          int differ = 0; for (int f = 0; f < 600; f++) { Looks.PupilDir(3, f / 60f, 0, -400, out float b1, out _); Looks.PupilDir(4, f / 60f, 0, -400, out float b2, out _); if (Math.Abs(b1 - b2) > 0.5f) differ++; }
+          Check(mn < -0.8f && mx > 0.8f && differ > 60, "pupil searches side to side when player is far, out of sync");
+          Check(Looks.GloatEye(true, 0) == 1 && Looks.GloatEye(false, 2) == 2, "guardians squint while the player is down"); }
         // 戦車が撃つとき：予兆の間は止まり、撃った瞬間に撃った向きの逆へ反動
         {
             int kicks = 0, kicksStopped = 0;

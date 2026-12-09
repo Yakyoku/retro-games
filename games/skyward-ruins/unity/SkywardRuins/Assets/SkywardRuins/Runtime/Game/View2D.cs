@@ -122,7 +122,7 @@ namespace SkywardRuins
                 switch (g.kind)
                 {
                     case SpawnKind.Turret: case SpawnKind.FortTurret:
-                        { var ts = db.Sprite(SpriteName(g.kind)); int tf = g.tele > 0 && (set.reduceFlash || (int)(time * 16) % 2 == 0) ? (ts != null && ts.frames.Length > 4 ? 4 : 1) : Looks.EyeFrame(g.uid, time);
+                        { var ts = db.Sprite(SpriteName(g.kind)); int tf = g.tele > 0 && (set.reduceFlash || (int)(time * 16) % 2 == 0) ? (ts != null && ts.frames.Length > 4 ? 4 : 1) : Looks.GloatEye(sim.State == SimState.Dying, Looks.EyeFrame(g.uid, time));
                           Get(SpriteName(g.kind), tf, p, -5, AimAngle(p, pp), 1, fl); break; }   // 眼のまばたきは砲台ごとにずらす
                     case SpawnKind.Tank: Get("tank", g.spd > 0 ? FrameAt(db.Sprite("tank"), time) : 0, p + new Vector2(g.kickDir.x, g.kickDir.y) * (Looks.Recoil(g.kick) * 1.5f), -5, g.hd, 1, fl); break;   // 撃った瞬間に反動で下がる   // 車体は道に沿った向き。止まっている間は履帯の絵を止める
                     case SpawnKind.Bunker: Get("bunker", g.hp <= 1 ? 2 : (g.tele > 0 ? 1 : 0), p, -5, 0, 1, fl); break;
@@ -147,14 +147,14 @@ namespace SkywardRuins
             foreach (var a in sim.Air)
             {
                 var p = Pos(a.uid, a.pos); p.y += Looks.Recoil(a.hurt) * Looks.HurtPush + Looks.Hover(a.uid, time);   // ひるみ＋空の漂い   // 弾を受けたら上（弾から離れる向き）へのけぞる
-                int fr = a.kind == SpawnKind.Shard ? (int)(a.spin * 2.5f) % 8 : (a.tele > 0 ? 1 : Looks.HurtEye(a.hurt, Looks.EyeFrame(a.uid, time)));   // まばたきは機体ごとにずらす。ひるむと眼を細める
+                int fr = a.kind == SpawnKind.Shard ? (int)(a.spin * 2.5f) % 8 : (a.tele > 0 ? 1 : Looks.GloatEye(sim.State == SimState.Dying, Looks.HurtEye(a.hurt, Looks.EyeFrame(a.uid, time))));   // まばたきは機体ごとにずらす。ひるむと眼を細める
                 Get(SpriteName(a.kind), fr, p, 6, 0, 1, a.hurt > Looks.HurtTime - Looks.HurtFlash ? (set.reduceFlash ? 0.35f : 0.7f) : 0);
                 // 画面に入った瞬間：金の召喚の紋（遺跡が守り手を呼び出す）
                 if (!summoned.Contains(a.uid) && p.y < H - 6 && p.x > 4 && p.x < sim.T.fieldW - 4) { summoned.Add(a.uid); if (a.kind != SpawnKind.Shard) AddFx("summon", p, false, 5); }
                 // 守り手の瞳：自機の方向へ最大 1.4px ずらして重ねる（まばたきで閉じている間は描かない）
                 if (EyeOffset(a.kind, out var eo, out float er) && fr % 4 != 2)
                 {
-                    var eye = p + eo; var d = pp - eye; float m = d.magnitude; var look = m > 0.01f ? d / m * Mathf.Min(er, 1.4f) : Vector2.zero;
+                    var eye = p + eo; var d = pp - eye; Looks.PupilDir(a.uid, time, d.x, d.y, out float lx, out float ly); var look = new Vector2(lx, ly) * Mathf.Min(er, 1.4f);   // 近ければ自機を追い、遠ければ見回す
                     Get("pupil", 0, eye + look, 7);
                 }
             }

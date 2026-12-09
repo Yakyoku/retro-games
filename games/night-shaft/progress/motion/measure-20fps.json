@@ -281,7 +281,8 @@
   },
   "look": {
     "glanceBehind": {
-      "reach1Sec": 0.1,
+      "startSec": 0.1,
+      "reach1Sec": 0.15,
       "holdSec": 0.2,
       "totalSec": 0.35,
       "over50pctSec": 0.3,
@@ -289,22 +290,31 @@
     },
     "docDoorWindow": {
       "looksAtDoor": true,
-      "headUpDeg": 13.8,
+      "headUpDeg": 13.7,
       "pupilY": 0.59
     },
     "aheadUp": {
+      "eye50Sec": 0.1,
+      "head50Sec": 0.15,
+      "headAfterEyeSec": 0.05,
       "headTiltDeg": -23,
       "pupilX": 1,
       "pupilY": 0.84,
       "to90pctSec": 0.3
     },
     "aheadDown": {
+      "eye50Sec": 0.1,
+      "head50Sec": 0.15,
+      "headAfterEyeSec": 0.05,
       "headTiltDeg": 14.3,
       "pupilX": 1,
       "pupilY": -0.59,
       "to90pctSec": 0.3
     },
     "behind": {
+      "eye50Sec": 0.1,
+      "head50Sec": 0.05,
+      "headAfterEyeSec": -0.05,
       "headTiltDeg": -0.8,
       "pupilX": -0.98,
       "pupilY": 0,

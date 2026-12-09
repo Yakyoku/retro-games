@@ -13,6 +13,7 @@ import { advanceHop, makeHopClock } from '/shared/anim/hop.js';
 import { hurtPose } from '/shared/anim/hurt.js';
 import { makeBlink, stepBlink } from '/shared/anim/blink.js';
 import { makeBump, stepBump, BUMP } from '/shared/anim/bump.js';
+import { makeFright, stepFright } from '/shared/anim/crowd.js';
 const FACE_TAU = 0.05; // 表情の部品の出入りの時定数（秒）。3τ ≈ 0.15 秒で 95%
 
 const TAU = Math.PI * 2;
@@ -375,6 +376,8 @@ export class Renderer3D {
       this.pegs.forEach((p, i) => { p.userData.glow.material.opacity = on.has(i) ? 0.5 + 0.3 * Math.sin(t * 8) : 0; });
       // 回収対象
       const tmp = { x: 0, y: 0 };
+      this.fright = this.fright || makeFright(); // 驚きは近い子から 0.15 秒遅れて仲間へ伝わる
+      const fr = stepFright(this.fright, g.mush, (m) => !(g.huddleRole && g.huddleRole(m)) && Math.min(Math.hypot(a.x - m.x, a.y - m.y), Math.hypot(b.x - m.x, b.y - m.y)) < 2.6, dt);
       this.mush.forEach((o, i) => {
         const m = g.mush[i];
         o.visible = !!m && m.alive;
@@ -389,7 +392,7 @@ export class Renderer3D {
         // 近い自機のほうを向き、近づくと目を見開いて「お」の口で震える（2D と同じ驚き）。ふだんはときどきまばたき
         const da = Math.hypot(a.x - tmp.x, a.y - tmp.y), db = Math.hypot(b.x - tmp.x, b.y - tmp.y);
         const role = g.huddleRole ? g.huddleRole(m) : null; // なかまよび: 呼ぶ子は大きな笑顔で高く跳ね、寄る子は集まる先を向いて速く跳ねる
-        const near = da < db ? a : b, dn = Math.min(da, db), scared = !role && dn < 2.6;
+        const near = da < db ? a : b, dn = Math.min(da, db), scared = !role && (dn < 2.6 || fr.relayed.has(m.id));
         const face = role === 'walk' ? Math.atan2(g.huddleAt.x - tmp.x, g.huddleAt.y - tmp.y) : Math.atan2(near.x - tmp.x, near.y - tmp.y);
         // 向きの目標は経過時間でなめらかに追う（相手への角度の半分を向くので、相手が真後ろを横切ると目標が 1 フレームで 180° 変わり、向きが飛んでいた）
         const tgt = scared || role === 'walk' ? face : face * 0.5;

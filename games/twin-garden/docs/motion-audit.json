@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-09T08:42:48.573Z",
+  "at": "2026-12-09T08:47:43.292Z",
   "hop": {
     "frames": 21,
     "anticipationMs": 60,
@@ -1117,13 +1117,13 @@
     "patrolBodyPerSec": 2.8
   },
   "turn3d": {
-    "frames": 46,
-    "fps": 5.8,
-    "maxDegPerFrame": 112.6,
-    "maxDegPerSec": 563,
+    "frames": 42,
+    "fps": 5.4,
+    "maxDegPerFrame": 108.4,
+    "maxDegPerSec": 592,
     "popFramesAt30fpsUp": 0,
-    "turningFrames": 30,
-    "ms90": 0,
+    "turningFrames": 26,
+    "ms90": 150,
     "bobRange": [
       0,
       0.06
@@ -1136,22 +1136,22 @@
     "inputLatencyFrames": 1,
     "beetleLeg": {
       "frames": 60,
-      "stanceFramePairs": 10,
-      "liftOffs": 21,
+      "stanceFramePairs": 6,
+      "liftOffs": 22,
       "maxStanceSlideUnits": 0
     },
     "wobbleRange": [
-      -0.489,
-      0.039
+      -0.501,
+      0.05
     ],
     "lean": {
-      "forwardMax": 0.194,
+      "forwardMax": 0.202,
       "bankRange": [
-        -0.156,
-        0.086
+        -0.15,
+        0.08
       ],
-      "stopOvershoot": -0.02,
-      "settleMs": 600,
+      "stopOvershoot": -0.021,
+      "settleMs": 633,
       "note": "前傾 = 速さ×0.035（最大 0.2rad）、傾き = −向きの角速度×0.035（最大 0.22rad）、ばね k 60・c 9"
     }
   },
@@ -1159,7 +1159,7 @@
     "heights": {
       "red": 1.25,
       "blue": 1.07,
-      "mush": 0.59,
+      "mush": 0.47,
       "beetle": 0.46
     },
     "table": [
@@ -1179,10 +1179,10 @@
       },
       {
         "name": "キノコの子（ふだん）",
-        "height": 0.59,
-        "bobRatio": 0.203,
+        "height": 0.47,
+        "bobRatio": 0.255,
         "bobHz": "0.83〜1.19",
-        "speedHeightsPerSec": 0.59
+        "speedHeightsPerSec": 0.74
       },
       {
         "name": "トゲムシ（歩く）",
@@ -1205,54 +1205,56 @@
     "note": "小さく軽いキノコの子ほど体に対して大きく跳ね（約 2 割）、走る自機は 5% ほどの細かい上下、虫は脚で進むので体の上下は 4% と小さい。ばね草の跳ねは体の約半分"
   },
   "lean2d": {
+    "bankAfterTurn": 0.288,
+    "leanGoingStraightUp": 0.003,
     "wobble": {
-      "movingRad": -0.565,
+      "movingRad": -0.564,
       "overshootRad": 0.033,
       "settleMs": null,
       "series": [
         [
           0,
-          -0.536
+          -0.551
         ],
         [
           50,
-          -0.462
+          -0.49
         ],
         [
           100,
-          -0.367
+          -0.4
         ],
         [
           150,
-          -0.272
+          -0.304
         ],
         [
           200,
-          -0.187
+          -0.214
         ],
         [
           250,
-          -0.117
+          -0.139
         ],
         [
           300,
-          -0.063
+          -0.079
         ],
         [
           350,
-          -0.023
+          -0.035
         ],
         [
           400,
-          0.004
+          -0.004
         ],
         [
           450,
-          0.021
+          0.017
         ],
         [
           500,
-          0.03
+          0.028
         ],
         [
           550,
@@ -1260,17 +1262,17 @@
         ],
         [
           600,
-          0.032
+          0.033
         ],
         [
           650,
-          0.028
+          0.029
         ]
       ]
     },
-    "frames": 171,
+    "frames": 261,
     "maxLeanRad": 0.315,
-    "maxStepPerFrame": 0.0209,
+    "maxStepPerFrame": 0.1388,
     "errors": []
   },
   "faceBlend2d": {

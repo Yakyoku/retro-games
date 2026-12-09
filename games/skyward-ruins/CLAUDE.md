@@ -16,6 +16,7 @@
 - 2026-12-08 Netlify の _headers の `*` は後ろ全部に一致する書き方で、`/Build/*.wasm.br` のような拡張子指定は効かない恐れがある（効かないと Brotli のファイルに Content-Encoding: br が付かず、Unity のローダーが「.br を解釈できない」で止まる。decompressionFallback は false）→ tools/build.js で webgl/Build の実在ファイルを 1 つずつ正確なパスで書く（拡張子の行は予備で残す）。偽のビルドで生成を確認
 - 2026-12-08 VR の UI キャンバス（正面 1.7m・高さ 0.84〜2.06m）は World Space で奥行き判定されるため、45° 起こした卓上盤面（奥の端 高さ 1.62m・奥行き 1.62m）の陰に約 55% が隠れる（タイトル・一時停止のメニュー、HUD の下段）と計算で判明（tools/vr-hud.mjs）→ UI の素材を unity_GUIZTestMode=Always の UIF.OnTop にして常に手前に描く。キャンバスを動かす案は、見上げが 30° を超えるので採らない
 - 2026-12-09 CI の認証失敗を全件確認：12/6〜12/8 16:11 UTC は「Invalid Credential（143.002）」、12/8 17:40 UTC 以降の約 20 回は「User is blocked due to continuous failures（132.182）」＝失敗の繰り返しでアカウントが一時ブロック。自走の push（unity/ の変更）のたびにワークフローが自動でログインを試み、ブロックを長引かせていた。ULF は毎回「Machine bindings don't match」。→ 認証が直るまで unity/・ci/ を変える push はしない。再実行は手動（workflow_dispatch）で 1 回だけ
+- 2026-12-09 藤田さんの判断で CI を手動実行だけに変更。手動で 1 回だけ実行（run 48247598222）→ ブロックは解けていたが「Invalid Credential（143.002）」。登録済みの UNITY_EMAIL と UNITY_PASSWORD の組を Unity が受け付けていない。再実行はせず藤田さんの確認待ち
 - 地形チャンク高 120 とエリア長 3240（=27 本）を合わせ、エリア切替で帯を描き直さない
 
 ## 調整値

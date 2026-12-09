@@ -317,15 +317,15 @@
   },
   "deaths": {
     "shotFront": {
-      "maxJointMoveCmPerFrame": 55.6,
+      "maxJointMoveCmPerFrame": 39.2,
       "minJointYcm": 0,
-      "headDownSec": 0.55,
+      "headDownSec": 0.75,
       "endHeadX": -1.27
     },
     "shotBack": {
-      "maxJointMoveCmPerFrame": 46,
+      "maxJointMoveCmPerFrame": 31.3,
       "minJointYcm": 0,
-      "headDownSec": 0.55,
+      "headDownSec": 0.65,
       "endHeadX": 1.27
     },
     "light": {
@@ -335,7 +335,7 @@
       "endHeadX": 1.27
     },
     "car": {
-      "maxJointMoveCmPerFrame": 50.7,
+      "maxJointMoveCmPerFrame": 36,
       "minJointYcm": 0,
       "headDownSec": 0.75,
       "endHeadX": -1.27

@@ -8,13 +8,16 @@ const OUT = process.env.OUT || '.';
 const types = { '.html':'text/html', '.js':'text/javascript', '.json':'application/json', '.css':'text/css', '.png':'image/png', '.webmanifest':'application/json', '.svg':'image/svg+xml' };
 const STS = (process.env.ST || '0,1,2,3').split(',').map(Number);
 const MODES = (process.env.MODE || 'big,vr').split(',');
-const BANDS = [['near', -6, 1e9], ['mid', -30, -6], ['far', -1e9, -30], ['all', -1e9, 1e9]];
+// 自走 131: 奥を「物の層（−400〜−30）」と「空（−400 より奥: 星雲の球・死んだ惑星・星）」に分けた。空が画面いっぱいに入ると奥の平均が空の明るさで決まってしまうため
+const BANDS = [['near', -6, 1e9], ['mid', -30, -6], ['far', -400, -30], ['sky', -1e9, -400], ['all', -1e9, 1e9]];
 const b = await chromium.launch({ args: ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required'] });
 const res = {};
 for (const mode of MODES) {
   const p = await b.newPage({ viewport: { width: 960, height: 540 } });
   await p.route('http://g/**', (r) => { const u = new URL(r.request().url()); let f = path.join(DIST, decodeURIComponent(u.pathname)); if (f.endsWith('/')) f += 'index.html';
     if (!fs.existsSync(f)) return r.fulfill({ status: 404 }); r.fulfill({ body: fs.readFileSync(f), contentType: types[path.extname(f)] || 'application/octet-stream' }); });
+  // 自走 131: SEED=n で Math.random を固定（背景の配置が毎回変わり、比べると平均が ±0.4 ぶれていた）
+  if (process.env.SEED) await p.addInitScript((sd) => { let a = sd >>> 0; Math.random = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }, Number(process.env.SEED));
   await p.addInitScript(() => { try { localStorage.setItem('voidbloom:opts', JSON.stringify({ bloom: false })); } catch {} });
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   if (mode === 'vr') { await p.goto('http://g/experiments/02-vr-quest3/?debug=1&inv'); await p.waitForTimeout(4000); await p.click('#flat'); await p.waitForTimeout(3000); }
@@ -26,6 +29,9 @@ for (const mode of MODES) {
     await p.evaluate(async (st) => { const gc = await import('/shared/game-core.js'); gc.startStage(window.__vb.game, st, 0, true); }, st);
     await p.waitForTimeout(Number(process.env.WAIT || 14000)); // 面の冒頭から少し進んだところ
     await p.evaluate(() => { const g = window.__vb.game; g.scrollSpeed = 0; g.enemies = []; g.ebullets = []; window.__vb.world.field.visible = false; });
+    // 自走 131: HUD を隠す（大画面は DOM、VR は World の外の板）。HUD の明るい文字が「描かれた画素」の平均に入っていた。光源は消さない
+    await p.evaluate(() => { const gl = document.getElementById('gl'); for (const el of document.querySelectorAll('body *')) if (el !== gl && !el.contains(gl)) el.style.visibility = 'hidden';
+      const W = window.__vb.world, sc = W.root.parent; if (sc) for (const o of sc.children) if (o !== W.root && !o.isLight) o.visible = false; });
     if (process.env.HOOK) await p.evaluate(process.env.HOOK); // 調査用: 撮る前に任意の式を評価（例: 材質を消して原因を探す）
     await p.waitForTimeout(800);
     res[mode][st] = {};

@@ -365,7 +365,7 @@ export class Atmosphere {
     const geo = new THREE.InstancedBufferGeometry().copy(new THREE.BoxGeometry(1, 1, 1));
     const spin = new Float32Array(N * 3); const mm = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), ps = new THREE.Vector3(), sc = new THREE.Vector3();
     const mat = new THREE.ShaderMaterial({ fog: false, toneMapped: false, side: THREE.DoubleSide,
-      uniforms: { uUnit: W.uUnit, uTime: U.time, uHull: { value: new THREE.Color(0x463a30) }, uRust: { value: tox.clone().lerp(new THREE.Color(0xff6a20), 0.55) } },
+      uniforms: { uUnit: W.uUnit, uTime: U.time, uHull: { value: new THREE.Color(0x5e4e40) }, uRust: { value: tox.clone().lerp(new THREE.Color(0xff6a20), 0.55) } },
       vertexShader: `attribute vec3 aSpin; uniform float uUnit, uTime; varying vec3 vN, vL; varying float vD, vK; varying vec3 vS;
         void main(){ float a = aSpin.z > 0.5 ? 0.0 : uTime * aSpin.x + aSpin.y; float c = cos(a), s = sin(a);
           vec3 p = vec3(position.x, c * position.y - s * position.z, s * position.y + c * position.z); vec3 nn = vec3(normal.x, c * normal.y - s * normal.z, s * normal.y + c * normal.z);
@@ -386,7 +386,7 @@ export class Atmosphere {
             float win = step(0.28, f.x) * step(f.x, 0.72) * step(0.3, f.y) * step(f.y, 0.7) * step(abs(vL.x), vS.x * 0.5 - 0.3) * step(abs(vL.y), vS.y * 0.5 - 0.3);
             c += vec3(1.0, 0.62, 0.28) * win * step(0.82, fract(sin(dot(id + vec2(vS.x * 7.3, vS.y * 3.1), vec2(127.1, 311.7))) * 43758.5453)) * 0.9; }
           c += uRust * 0.05 * smoothstep(0.2, -0.9, n.y);                     // 下から照り返す毒の光
-          c += uRust * 0.3 * pow(max(n.y, 0.0), 3.0);                                // 上を向いた面に錆の照り
+          c += uRust * 0.42 * pow(max(n.y, 0.0), 3.0);                                // 上を向いた面に錆の照り
           c += uRust * 0.28 * pow(1.0 - abs(n.z), 4.0) * step(0.0, n.y);          // 輪郭の上側に細い毒の光（黒い空から形を浮かせる）
           float depth = clamp(exp(-(vD - 42.0) / 40.0), 0.45, 1.0);
           gl_FragColor = vec4(c * depth + uRust * 0.008, 1.0); }`,

@@ -227,7 +227,8 @@ export class World {
       sh.vertexShader = 'attribute float aMetal; varying float vMetal; varying vec3 vWP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vMetal = aMetal; vWP = position;');
       sh.fragmentShader = 'uniform float uTime; uniform vec3 uVein; uniform vec3 uOoze; uniform float uVeinMul; varying float vMetal; varying vec3 vWP;\n' + sh.fragmentShader
         .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor = mix(0.05, 0.95, vMetal);')
-        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(0.22, 0.5, vMetal);')   // 肉は濡れて光り、金属は錆びて鈍い
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(0.22, 0.5, vMetal);')
+        .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n { float zr = mix(0.35, 1.0, smoothstep(-10.0, -2.5, vWP.z)); radiance *= zr; iblIrradiance *= zr; }') // 自走 129: 奥の斜面の映り込み（緑の縞）が中の層を手前と同じ明るさにしていた   // 肉は濡れて光り、金属は錆びて鈍い
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
           float mask = smoothstep(0.55, 0.8, sin(vWP.x * 0.13 + vWP.z * 0.4) * 0.5 + 0.5 + sin(vWP.x * 0.31 - vWP.y * 0.2) * 0.25);
           float vv = abs(sin(vWP.x * 2.3 + sin(vWP.z * 1.1 + vWP.y * 1.3 + vWP.x * 0.37) * 2.4 + uTime * 0.35));
@@ -236,7 +237,9 @@ export class World {
           float flow = smoothstep(0.993, 1.0, sin(vWP.x * 1.9 - uTime * 1.1 + sin(vWP.z * 1.3 + vWP.y * 0.9) * 2.5)) * (1.0 - vMetal) * mask * 0.35;
           // 金属の腐食の継ぎ目にかすかな毒の光
           float rust = smoothstep(0.92, 1.0, abs(sin(vWP.x * 1.9 + vWP.y * 0.7))) * vMetal * 0.06;
-          totalEmissiveRadiance += (uVein * (vv * 1.6 + rust) + uOoze * flow) * uVeinMul;`);
+          // 自走 128: 地形の奥の斜面（z −2.5 より奥）は光の筋を弱める。描く深さで測ると第 1 面の中の層（−6 より奥）が手前と同じ明るさだった
+          float zf = mix(0.3, 1.0, smoothstep(-10.0, -2.5, vWP.z));
+          totalEmissiveRadiance += (uVein * (vv * 1.6 + rust) + uOoze * flow) * uVeinMul * zf;`);
     };
     // 面全体を 1 枚にすると画面外（面の 9 割）まで毎フレーム描いていた（1 面で 1 枚 約 3.1 万三角形）。
     // 法線は全体で計算してから、横 TERRAIN_CHUNK 列ごとの塊に切り分け、画面外の塊は描かない（継ぎ目の法線は同じなので見た目は変わらない）

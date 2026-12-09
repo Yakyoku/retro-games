@@ -194,3 +194,4 @@
 - 2026-12-09 タッチの方向の円（input.js の touchDir(dx, dy, r)、touch.js の setStick）: 遊び max(8px, 0.28r) の外なら stickDir と同じ角度で 8 方向（以前は左右 |dx|>0.5|dy|・上下は遊び 1.6 倍で、12% が抜けていた）。テスト「タッチの方向の円は遊びの外ならどの向きにも入り…」。確かめ方: CDP Input.dispatchTouchEvent で指を動かす（scratchpad の touchdir.cjs、harness の open に touch: true, mobile: true）。
 - 2026-12-09 評価「動き」（scores.json の criteria id movement・subs 32 観点）を追加: 別セッションからの依頼（利用者の許可付き）。足の位置の記録（core.js を走らせて knightPose→knightJoints、3D は補間なし・2D は描画と同じ指数補間）で接地足の滑り・めり込み・状態の切り替わりの関節の飛びを測り、progress/shots/foot-trace.jpg・json を根拠にした。点数は対象外を除いた平均の切り捨て（初回 6.56→6）。progress.js は subs のある観点の表を出す
 - 2026-12-09 動き・つなぎ: 描く前のポーズの補間を anim.js の smoothPose(prev, target, dt, p) にまとめ、2D（render.js の knightFX）と 3D（render3d.js → poseKnight の 5 番目の引数）で共用。tests/movement.test.js が状態の切り替わりの関節の飛び 25cm 未満を確かめる
+- 2026-12-09 動き・四足: 牙獣の脚の振りを anim.js の beastLegs(e, A)（BEAST_GAIT の歩き・駆け足の遅れ、脚は進んだ距離 A.walk×向きで回す）にまとめ、figures.js・pixelenemy.js・models.js で共用。脚の並びは [後・手前, 後・奥, 前・手前, 前・奥]

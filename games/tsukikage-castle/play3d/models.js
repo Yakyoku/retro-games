@@ -3,7 +3,7 @@
 // 座標: 1u = 1 タイル。足元が原点、+x が向いている方向、+y 上、+z 手前（カメラ側）。
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { knightPose, BONES, enemyAnim, ANTIC, bossDeath, bossIntro } from '../shared/anim.js';
+import { knightPose, BONES, enemyAnim, beastLegs, ANTIC, bossDeath, bossIntro } from '../shared/anim.js';
 
 const V = (x, y) => new THREE.Vector2(x, y);
 const TAU = Math.PI * 2;
@@ -573,7 +573,8 @@ export function poseEnemy(g, e, time) {
     case 'beast': {
       const ch = e.st === 'charge', wind = e.st === 'windup';
       q.body.position.y = 0.62 - (wind ? 0.16 * ANTIC * Math.min(1, e.t * 3) : 0);
-      q.legs.forEach((l, i) => (l.rotation.z = ch ? Math.sin(time * 26 + i * 1.6) * 0.9 : wind && i >= 2 ? Math.sin(time * 18) * 0.5 : Math.sin(A.walk * 2 + i * 1.6) * 0.25));
+      const G = beastLegs(e, A); // 脚は [後・手前, 後・奥, 前・手前, 前・奥] の順に作ってある
+      q.legs.forEach((l, i) => (l.rotation.z = ch ? G[i] * 0.9 : wind && i >= 2 ? Math.sin(time * 18) * 0.5 : G[i] * 0.25));
       q.head.rotation.z = wind ? 0.25 : ch ? -0.15 : 0;
       q.eyes.forEach((m) => (m.material = wind || ch ? MAT.eyeRed : MAT.eyeGlow));
       break;

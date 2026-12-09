@@ -1,7 +1,7 @@
 // 月影の魔城 — 2D の人物と魔物（作り直し版）
 // 方針: 線の棒ではなく「先細りの丸い手足」と「曲面の鎧板」で形を作り、3 段の陰影＋月光の縁取り（リムライト）＋鏡面の光で立体感を出す。
 // 座標: 1u = 1 タイル、原点は足元中央、y 上、x は向いている方向が +（呼ぶ側で変換済み）。
-import { knightPose, knightJoints, BONES, enemyAnim, ANTIC } from '../shared/anim.js';
+import { knightPose, knightJoints, BONES, enemyAnim, ANTIC, beastLegs } from '../shared/anim.js';
 import { drawPixelKnight, drawPixelKnightBare } from './pixelknight.js';
 import { PIXEL_ENEMY } from './pixelenemy.js';
 // 魔物をドット絵で描くか（設定「キャラの絵」= save.knightArt に合わせて render.js が毎フレーム決める）
@@ -429,12 +429,12 @@ const ENEMY = {
   // 牙獣: 筋肉の盛り上がった黒い獣・たてがみ・牙・光る目。溜めで身を沈め、突進で前のめり
   beast(ctx, e, A, time) {
     const wind = e.st === 'windup', ch = e.st === 'charge', rec = e.st === 'recover';
-    const crouch = wind ? 0.18 * ANTIC * Math.min(1, e.t * 3) : 0, run = ch ? 26 : 4, FUR = '#4a3a44';
+    const crouch = wind ? 0.18 * ANTIC * Math.min(1, e.t * 3) : 0, FUR = '#4a3a44';
     ctx.translate(0, -crouch);
     if (pixOn) PIXEL_ENEMY.beast(ctx, e, A, time, crouch); else {
-    const legs = [[-0.55, 0, true], [0.45, Math.PI, true], [-0.4, Math.PI * 0.5, false], [0.6, Math.PI * 1.5, false]];
+    const legs = [[-0.55, 1, true], [0.45, 3, true], [-0.4, 0, false], [0.6, 2, false]], G = beastLegs(e, A); // [x, 脚の順の番号, 奥]
     for (const [x, ph, back] of legs) {
-      const a = ch ? Math.sin(time * run + ph) * 0.8 : wind && x > 0 ? Math.sin(time * 18) * 0.35 : Math.sin(A.walk * 2 + ph) * 0.25;
+      const a = ch ? G[ph] * 0.8 : wind && x > 0 ? Math.sin(time * 18) * 0.35 : G[ph] * 0.25;
       const knee = [x + Math.sin(a) * 0.18, 0.28 + crouch * 0.5], paw = [x + Math.sin(a) * 0.3, 0.03 + crouch];
       limb(ctx, [x, 0.55], knee, 0.11, 0.07, back ? dark(FUR, 0.35) : FUR); limb(ctx, knee, paw, 0.07, 0.06, back ? dark(FUR, 0.35) : FUR);
       if (!back) { ctx.beginPath(); ctx.ellipse(paw[0] + 0.05, paw[1], 0.09, 0.05, 0, 0, TAU); finish(ctx, dark(FUR, 0.2), 0.02); }

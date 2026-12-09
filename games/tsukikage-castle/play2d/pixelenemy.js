@@ -1,5 +1,6 @@
 // 月影の魔城 — 魔物のドット絵（騎士と同じ作り方: 1 単位 = 24 ドット、手で置いた部品＋関節に沿ったドット塗り＋1 ドットの輪郭）
 // 関節の位置はベクター版（figures.js）と同じ式で求めるので、歩き・溜め・投げの動きはそのまま、にじまないドット絵で出る。
+import { beastLegs } from '../shared/anim.js';
 const PPU = 24;
 let BW = 56, BH = 64, OX = 24, OY = 58; // 作業用の板（足元が OX, OY）。種類ごとに board() で大きさを変える
 
@@ -260,10 +261,10 @@ export const PIXEL_ENEMY = {
   // 牙獣: 筋肉の盛り上がった黒い獣・たてがみ・牙・光る目。溜めで身を沈め、突進で前のめり（沈みは呼ぶ側で済み）
   beast(ctx, e, A, time, crouch) {
     board();
-    const wind = e.st === 'windup', ch = e.st === 'charge', run = ch ? 26 : 4, FUR = ['5', '6', '7', '8'];
-    const legs = [[-0.55, 0, true], [0.45, Math.PI, true], [-0.4, Math.PI * 0.5, false], [0.6, Math.PI * 1.5, false]];
+    const wind = e.st === 'windup', ch = e.st === 'charge', FUR = ['5', '6', '7', '8'];
+    const legs = [[-0.55, 1, true], [0.45, 3, true], [-0.4, 0, false], [0.6, 2, false]], G = beastLegs(e, A); // [x, 脚の順の番号, 奥]
     const leg = ([x, ph, back]) => {
-      const a = ch ? Math.sin(time * run + ph) * 0.8 : wind && x > 0 ? Math.sin(time * 18) * 0.35 : Math.sin(A.walk * 2 + ph) * 0.25;
+      const a = ch ? G[ph] * 0.8 : wind && x > 0 ? Math.sin(time * 18) * 0.35 : G[ph] * 0.25;
       const knee = [x + Math.sin(a) * 0.18, 0.28 + crouch * 0.5], paw = [x + Math.sin(a) * 0.3, 0.03 + crouch];
       limb([x, 0.55], knee, 2.8, 1.8, back, FUR); limb(knee, paw, 1.8, 1.5, back, FUR);
       const [px, py] = P2B(paw); for (let i = -1; i <= 2; i++) put(px + i, py, IDX[back ? '5' : '6']);

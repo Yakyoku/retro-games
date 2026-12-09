@@ -182,6 +182,14 @@ export function knightJoints(P, face) {
 // 敵の予備動作の誇張（1.3 倍）と、攻撃の出だしの「スミア」（体が進む向きへ伸びた形・残像）
 export const ANTIC = 1.3;
 export const STRIKE = { skeleton: 'recover', imp: 'dive', beast: 'charge', caster: 'after', hopper: 'leap', brute: 'smash' }; // 攻撃が出る瞬間の状態
+// 牙獣の脚の順（[後・手前, 後・奥, 前・手前, 前・奥] の 1 周期の中の遅れ）。歩きは実物の四足の歩き（後左→前左→後右→前右、1/4 ずつ）、
+// 突進は駆け足（後ろの 2 本がほぼ同時に蹴り、半周期後に前の 2 本）。脚は進んだ距離で回す（向きに進むと進み、後ずさりでは逆に回る）
+export const BEAST_GAIT = { walk: [0, 0.5, 0.25, 0.75], gallop: [0, 0.1, 0.5, 0.6] };
+export const BEAST_GALLOP_K = 2.9 / 2.2; // 突進の脚の回りの速さ（歩きの何倍。速さ 9 で 1 秒約 4 周）
+export function beastLegs(e, A) {
+  const ch = e.st === 'charge', s = A.walk * (e.face || 1), u = ch ? s * BEAST_GALLOP_K / (2 * Math.PI) : s / Math.PI;
+  return (ch ? BEAST_GAIT.gallop : BEAST_GAIT.walk).map((o) => Math.sin(2 * Math.PI * (u - o)));
+}
 export const SMEAR_T = 0.06;
 export function enemyAnim(e, time) {
   const wind = e.st === 'windup' || e.st === 'warn' || e.st === 'cast' || e.st === 'bubble' || e.st === 'chargeWind' || e.st === 'slamWind';

@@ -26,3 +26,20 @@ test('つなぎ: 補間ありなら状態の切り替わりで関節が 1 フレ
   assert.ok(Math.max(...raw.map((x) => x.cm)) > 40, '補間なしでは大きく飛ぶ（測り方の確認）');
   for (const x of sm) assert.ok(x.cm < 25, `${x.tr} ${x.cm.toFixed(1)}cm`);
 });
+
+test('四足: 牙獣の歩きは 後左→前左→後右→前右、突進は後ろ 2 本→前 2 本の順に脚が前へ出る（進んだ距離で回る）', async () => {
+  const { beastLegs } = await import('../shared/anim.js');
+  // 脚が最も前に出る（sin が最大になる）順を、前へ進みながら調べる
+  const order = (st) => { const peaks = [null, null, null, null]; let prev = null;
+    for (let x = 0; x < 6; x += 0.005) { const e = { st, face: 1, x }, G = beastLegs(e, { walk: x * 2.2 });
+      if (prev) G.forEach((v, i) => { if (peaks[i] == null && prev[i] > v && prev[i] > 0.999 && x > 0.01) peaks[i] = x; }); prev = G; }
+    return peaks.map((p, i) => [p, i]).sort((a, b) => a[0] - b[0]).map(([, i]) => ['後手前', '後奥', '前手前', '前奥'][i]); };
+  const w = order('walk'), c = order('charge');
+  // 歩き: 同じ周期の中で 後左→前左→後右→前右（手前＝左）。始まりの脚によらないよう、後手前から回して比べる
+  const rot = (a) => { const k = a.indexOf('後手前'); return a.slice(k).concat(a.slice(0, k)); };
+  assert.deepEqual(rot(w), ['後手前', '前手前', '後奥', '前奥']);
+  assert.deepEqual(rot(c), ['後手前', '後奥', '前手前', '前奥']);
+  // 後ずさり（向きと逆に進む）では脚が逆に回る
+  const a = beastLegs({ st: 'walk', face: 1 }, { walk: 1 }), b = beastLegs({ st: 'walk', face: 1 }, { walk: 1.01 }), cc = beastLegs({ st: 'walk', face: -1 }, { walk: 1.01 });
+  assert.ok(Math.sign(b[0] - a[0]) === -Math.sign(cc[0] - beastLegs({ st: 'walk', face: -1 }, { walk: 1 })[0]));
+});

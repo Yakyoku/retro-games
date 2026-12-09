@@ -12,7 +12,7 @@ import { flameSway, shipHeft, walkerSway, landSquash, ROLL, LANDING, tipSway, TI
 import { FACE } from '../shared/face.js';
 import { PLAYER } from '../shared/config.js';
 import { MEDIUM, trace } from '../shared/medium.js';
-import { face, moodFrom } from '../shared/face.js';
+import { face, moodFrom, angerLevel, ANGER } from '../shared/face.js';
 import { gazeAngle, picoEyes, picoTarget, visorLook, VISOR } from '../shared/gaze.js';
 import { ModernSynth } from '../shared/audio/modern.js';
 import { makeSkillBot } from './skillbot.mjs';
@@ -298,6 +298,11 @@ const stat = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y
     let maxStep = 0; for (let i = 1; i < v.length; i++) maxStep = Math.max(maxStep, Math.abs(v[i] - v[i - 1]));
     return { peak: +peak.toFixed(2), to90pctSec: +(up90 / 60).toFixed(2), holdSec: +((last - 6 - up90) / 60).toFixed(2), backSec: +((off - last) / 60).toFixed(2), maxStepPerFrame: +maxStep.toFixed(3) };
   };
+  { // ボスの怒りの移り変わり（shared/face.js angerLevel）: 体力が 1/3 を切った瞬間から
+    const st = {}, a = []; for (let i = 0; i < 40; i++) a.push(angerLevel(st, true, 1 / 60));
+    const steps = a.map((v, i) => v - (a[i - 1] || 0));
+    out.anger = { durSec: ANGER.dur, to50pctSec: +((a.findIndex((v) => v >= 0.5) + 1) / 60).toFixed(3), to95pctSec: +((a.findIndex((v) => v >= 0.95) + 1) / 60).toFixed(3), maxStepPerFrame: +Math.max(...steps).toFixed(3), firstFrame: +a[0].toFixed(4), curve: a.filter((_, i) => i % 3 === 0).map((v) => +v.toFixed(2)) };
+  }
   out.face = { happySmall: run({ t: 'powerup', item: 'SPEED' }), happyBig: run({ t: 'powerup', item: 'OPTION' }), wow: run({ t: 'shieldhit' }) };
 }
 

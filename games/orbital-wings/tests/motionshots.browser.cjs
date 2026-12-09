@@ -216,5 +216,21 @@ const OUT = process.argv[2] || '.';
     await shoot('rock', 15, -26, true, '岩 ミサイル');
     return sh.c.toDataURL();
   });
+  // N. ボスの怒りの移り変わり（shared/face.js angerLevel）: 体力を 1/3 未満にした瞬間から 3 tick ごと。1 段目 2 面の番人の目、2 段目 5 面のヒドラの目
+  await save('motion-anger.png', async () => {
+    const sh = __sheet(9, 2, 170);
+    for (const [st, ox, oy, lab] of [[2, -0.2, 0, '番人'], [5, -1.4, 0, 'ヒドラ']]) {
+      __ow.startGame('practice', st, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true;
+      g.debugSkipToBoss(); for (let i = 0; i < 4000 && !g.boss; i++) __run(1); const b = g.boss;
+      const opened = () => st === 2 ? (b.open || 0) > 0.9 : true;
+      for (let i = 0; i < 6000 && (b.st === 'enter' || !opened()); i++) __runR(1, {});
+      const keep = () => { if (st === 2) b.open = 1; else b.eye = 1; g.ebullets.length = 0; return {}; };
+      g.player.y = b.y; __runR(30, keep);
+      __snap(sh, `${lab} 前`, b.x + ox, b.y + oy, 3.2);
+      const parts = b.parts || []; const ratio = 0.3; if (b.maxHp) b.hp = Math.floor(b.maxHp * ratio); for (const q of parts) if (q.maxHp) q.hp = Math.max(1, Math.floor(q.maxHp * ratio));
+      for (let k = 0; k < 8; k++) { __runR(3, keep); __snap(sh, `${lab} 怒り +${(k + 1) * 3}t`, b.x + ox, b.y + oy, 3.2); }
+    }
+    return sh.c.toDataURL();
+  });
   console.log(errs.join(';') || 'no errors'); await b.close();
 })();

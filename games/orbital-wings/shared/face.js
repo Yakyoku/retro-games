@@ -21,3 +21,10 @@ export function face(st, mood, now, firing, dt) {
   st.ph = (st.ph || 0) + dt * (st.h > 0.01 ? 1 : 0); if (st.h <= 0.01) st.ph = 0;
   return { happy: st.h, wow: st.w, fire: st.f * (1 - Math.max(st.h, st.w)), hop: -Math.abs(Math.sin(st.ph * 10)) * 0.07 * st.h, calm: 1 - Math.max(st.h, st.w) };
 }
+// ボスの怒りの表情（見た目だけ）: 体力が 1/3 を切った瞬間に切り替えず、0.35 秒かけて目を細め・瞳孔を細め・虹彩を赤へ移す。
+// 出だしと終わりをゆるめる（smoothstep）。怒りが解けることはない（倒れた時は消える）
+export const ANGER = { dur: 0.35 };
+export function angerLevel(st, angry, dt) {
+  st.ar = Math.max(0, Math.min(1, (st.ar || 0) + (angry ? 1 : -1) * Math.min(dt, 0.1) / ANGER.dur));
+  const u = st.ar; return u * u * (3 - 2 * u);
+}

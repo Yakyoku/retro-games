@@ -59,6 +59,17 @@ export class Person3D {
       const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.016, 0.035, 3, 6), M.glove); thumb.position.set(0.02, 0.03, 0.035); thumb.rotation.z = -0.8; a.hand.add(thumb);
       // 人さし指（合図で指さす・操作盤を押すときだけ伸ばす）
       a.index = new THREE.Mesh(new THREE.CapsuleGeometry(0.013, 0.06, 3, 6), M.glove); a.index.rotation.z = -Math.PI / 2; a.index.position.set(0.075, 0.005, 0); a.index.visible = false; a.hand.add(a.index);
+      if (!i) {
+        // 銃の手: 中指〜小指の 3 本で銃把の前を包み（指の腹が前に並ぶ）、人さし指は引き金の外でフレームに沿ってまっすぐ
+        const GA = 0.28, gc = [-0.035, -0.045];
+        for (let k = 0; k < 3; k++) { const dy = 0.012 - k * 0.026, lx = 0.03; const f = new THREE.Mesh(new THREE.CapsuleGeometry(0.0115, 0.026, 3, 6), M.glove);
+          f.rotation.x = Math.PI / 2; f.position.set(gc[0] + lx * Math.cos(GA) - dy * Math.sin(GA), gc[1] + lx * Math.sin(GA) + dy * Math.cos(GA), 0.004); a.hand.add(f); }
+        const trig = new THREE.Mesh(new THREE.CapsuleGeometry(0.011, 0.05, 3, 6), M.glove); trig.rotation.z = -Math.PI / 2; trig.position.set(0.058, 0.014, 0.026); a.hand.add(trig); a.trig = trig;
+      } else {
+        // 奥の手: ふだん・添える＝軽く握った指の背（前に丸い塊）、壁に手をつく＝開いた指（平たく前へ）、指さし＝人さし指だけ伸ばす
+        a.curl = new THREE.Mesh(new THREE.CapsuleGeometry(0.017, 0.03, 3, 6), M.glove); a.curl.rotation.x = Math.PI / 2; a.curl.position.set(0.038, -0.018, 0); a.hand.add(a.curl);
+        a.flat = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.02, 0.07), M.glove); a.flat.position.set(0.075, 0.0, 0); a.flat.visible = false; a.hand.add(a.flat);
+      }
       if (!i && L.band) { a.bandM = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.07, 14), M.band); a.upper.add(a.bandM); a.bandM.position.y = 0.45; }
       return a;
     });
@@ -191,6 +202,7 @@ export class Person3D {
       this.placeLimb(m.fore, vA, vB);
       m.hand.position.copy(vB); m.hand.rotation.set(0, 0, Ar.gunA);
       m.index.visible = Ar.hand_ === 'point';
+      if (m.flat) { m.flat.visible = Ar.hand_ === 'open'; m.curl.visible = Ar.hand_ !== 'open'; m.curl.position.x = Ar.hand_ === 'point' ? 0.03 : 0.038; }
       if (!i) { this.gun.position.copy(vB); this.gun.rotation.set(0, 0, Ar.gunA); }
     });
     this.torso.position.set(P.hip[0], P.hip[1], 0);

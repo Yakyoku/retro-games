@@ -307,6 +307,8 @@ export function knightPose(p, time) {
   P.mood = p.winT != null && st !== 'dead' ? 'win' : st === 'hurt' || st === 'dead' ? 'hurt' : !p.armor && p.armorT > 0 ? 'panic' : st === 'jump' || te >= 0 ? 'effort' : !p.armor ? 'worried' : 'calm';
   // 視線: 近くの敵・弾へ首を上下に向ける（core の lookAt。上が + なので首は後ろへ反らす＝ −）。やられ・死・梯子では向けない
   if (st !== 'hurt' && st !== 'dead' && st !== 'climb' && p.lookK) P.head -= (p.look || 0) * 0.9 * p.lookK;
+  P.lookBack = st === 'idle' || st === 'run' || st === 'crouch' ? (p.lookBack || 0) : 0; // 肩越しの振り向き（0〜1。2D は 0.5 で頭を裏返し、3D は首を回す）
+  if (P.lookBack > 0) { P.head -= 0.1 * Math.sin(Math.PI * P.lookBack); P.lean -= 0.04 * P.lookBack; }
   P.blink = P.mood === 'hurt' || P.mood === 'win' || st === 'dead' ? 0 : blinkK(time);
   P.mouth = mouthK(p, te, time); // 叫び・気合・笑いの口の開き（0 閉じ〜1 大きく）。素顔の絵が使う // 痛み・勝ちの顔は目の形が決まっているのでまばたきしない
   // 着地: 落ちてきた速さ（landK 0.3〜1.5、頂点からの普通の着地で 1）に比例して深く・長く沈む

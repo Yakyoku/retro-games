@@ -209,7 +209,7 @@ export function drawPixelKnight(ctx, P, J, opt = {}) {
   // 頭（羽根は速さでなびく形に切り替え）
   // 首の上下（視線・見回し。P.head が − で見上げる）を 1 ドットの上下にする
   const gy = P.head < -0.22 ? -1 : P.head > 0.22 ? 1 : 0;
-  { const [hx, hy] = P2B(J.neck); drawStamp(HEAD[(opt.plume ?? 0) > 0.35 ? 1 : 0], hx, hy + 1 + gy); }
+  { const [hx, hy] = P2B(J.neck); drawStamp(HEAD[(opt.plume ?? 0) > 0.35 ? 1 : 0], hx, hy + 1 + gy, (P.lookBack || 0) > 0.5); } // 後ろの気配へ振り向くと兜が裏返る
   // 前の腕と肩当て
   { const [sx, sy] = P2B(J.sh); drawStamp(PAULDRON, sx, sy); }
   limb(J.sh, J.armF[0], 2.0, 1.8, false, STEEL_F); limb(J.armF[0], J.armF[1], 1.8, 1.6, false, STEEL_F);
@@ -274,14 +274,15 @@ export function drawPixelKnightBare(ctx, P, J, opt = {}) {
   // 頭と顔
   const gy = P.head < -0.22 ? -1 : P.head > 0.22 ? 1 : 0; // 視線・見回しの首の上下（1 ドット）
   { const [hx, hy0] = P2B(J.neck), hy = hy0 + gy, x0 = Math.round(hx) - BARE_HEAD.ax, y0 = Math.round(hy) + 1 - BARE_HEAD.ay;
-    drawStamp(BARE_HEAD, hx, hy + 1);
+    const fl = (P.lookBack || 0) > 0.5, fx = (x) => (fl ? Math.round(hx) + BARE_HEAD.ax - x - x0 : x); // 振り向き: 頭と顔を左右に裏返す
+    drawStamp(BARE_HEAD, hx, hy + 1, fl);
     const mood = FACE[P.mood] ? P.mood : 'calm';
-    if (mood === 'panic' || (opt.plume ?? 0) > 0.35) drawStamp(BARE_HAIR_UP, hx, hy + 1 - 14); // 頭の上の 2 段
+    if (mood === 'panic' || (opt.plume ?? 0) > 0.35) drawStamp(BARE_HAIR_UP, hx, hy + 1 - 14, fl); // 頭の上の 2 段
     // まばたき: 白目と瞳（W・v）を消して、目の下の段に閉じた線を引く
     const face = P.blink > 0.5 ? FACE[mood].filter(([, , c]) => c !== 'W' && c !== 'v').concat([[8, 8, 'h'], [9, 8, 'h']]) : FACE[mood];
     const m = P.mouth || 0, open = m > 0.25 && mood !== 'win'; // 口を開けている間は、顔の口の画素の代わりに開きに応じた穴を置く（上の段は歯）
-    for (const [x, y, c] of face) if (!(open && c === 'M')) put(x0 + x, y0 + y, IDX[c]);
-    if (open) { const w = m > 0.7 ? 3 : 2, h = 1 + (m > 0.5 ? 1 : 0) + (m > 0.8 ? 1 : 0); for (let i = 0; i < w; i++) { put(x0 + 9 + i, y0 + 10, IDX.W); for (let j = 1; j <= h; j++) put(x0 + 9 + i, y0 + 10 + j, IDX.M); } } }
+    for (const [x, y, c] of face) if (!(open && c === 'M')) put(x0 + fx(x), y0 + y, IDX[c]);
+    if (open) { const w = m > 0.7 ? 3 : 2, h = 1 + (m > 0.5 ? 1 : 0) + (m > 0.8 ? 1 : 0); for (let i = 0; i < w; i++) { put(x0 + fx(9 + i), y0 + 10, IDX.W); for (let j = 1; j <= h; j++) put(x0 + fx(9 + i), y0 + 10 + j, IDX.M); } } }
   // 前の腕（赤い袖と素手）
   limb(J.sh, J.armF[0], 1.8, 1.6, false, TUNIC); limb(J.armF[0], J.armF[1], 1.6, 1.4, false, SKIN);
   { const [hx, hy] = P2B(J.armF[1]); put(hx, hy, IDX.U); put(hx + 1, hy, IDX.U); put(hx, hy + 1, IDX.T); put(hx + 1, hy - 1, IDX.V); }

@@ -194,7 +194,7 @@ function pauldron(ctx, sh, P) {
 }
 function head(ctx, J, P, armor, opt) {
   const [hx, hy] = J.head;
-  ctx.save(); ctx.translate(hx, hy); ctx.rotate(-(P.lean + P.head) * 0.6); ctx.scale(1.27, 1.27); // アーケードらしく頭を大きめに（小さな表示でも兜と向きが読める）
+  ctx.save(); ctx.translate(hx, hy); ctx.rotate(-(P.lean + P.head) * 0.6); ctx.scale(1.27 * ((P.lookBack || 0) > 0.5 ? -1 : 1), 1.27); /* 後ろの気配へ振り向くと頭を裏返す */ // アーケードらしく頭を大きめに（小さな表示でも兜と向きが読める）
   if (armor) {
     // 羽根（3 本、ばねで揺れる）
     const pl = opt.plume ?? 0;

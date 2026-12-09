@@ -9,10 +9,11 @@ import { C } from '/shared/core/config.js';
 import { stepWobble, makeWobble, LEAN, INERTIA_KICK } from '/shared/anim/wobble.js';
 import { makeGait, advanceGait, tripodLeg } from '/shared/anim/gait.js';
 import { turnToward } from '/shared/anim/turn.js';
-import { advanceHop, makeHopClock } from '/shared/anim/hop.js';
+import { advanceHop, makeHopClock, hopPose, CHEER, CHEER_SEC } from '/shared/anim/hop.js';
 import { hurtPose } from '/shared/anim/hurt.js';
 import { makeBlink, stepBlink } from '/shared/anim/blink.js';
 import { makeBump, stepBump, BUMP } from '/shared/anim/bump.js';
+import { makeFright, stepFright } from '/shared/anim/crowd.js';
 const FACE_TAU = 0.05; // 表情の部品の出入りの時定数（秒）。3τ ≈ 0.15 秒で 95%
 
 const TAU = Math.PI * 2;
@@ -375,6 +376,8 @@ export class Renderer3D {
       this.pegs.forEach((p, i) => { p.userData.glow.material.opacity = on.has(i) ? 0.5 + 0.3 * Math.sin(t * 8) : 0; });
       // 回収対象
       const tmp = { x: 0, y: 0 };
+      this.fright = this.fright || makeFright(); // 驚きは近い子から 0.15 秒遅れて仲間へ伝わる
+      const fr = stepFright(this.fright, g.mush, (m) => !(g.huddleRole && g.huddleRole(m)) && Math.min(Math.hypot(a.x - m.x, a.y - m.y), Math.hypot(b.x - m.x, b.y - m.y)) < 2.6, dt);
       this.mush.forEach((o, i) => {
         const m = g.mush[i];
         o.visible = !!m && m.alive;
@@ -389,7 +392,7 @@ export class Renderer3D {
         // 近い自機のほうを向き、近づくと目を見開いて「お」の口で震える（2D と同じ驚き）。ふだんはときどきまばたき
         const da = Math.hypot(a.x - tmp.x, a.y - tmp.y), db = Math.hypot(b.x - tmp.x, b.y - tmp.y);
         const role = g.huddleRole ? g.huddleRole(m) : null; // なかまよび: 呼ぶ子は大きな笑顔で高く跳ね、寄る子は集まる先を向いて速く跳ねる
-        const near = da < db ? a : b, dn = Math.min(da, db), scared = !role && dn < 2.6;
+        const near = da < db ? a : b, dn = Math.min(da, db), scared = !role && (dn < 2.6 || fr.relayed.has(m.id));
         const face = role === 'walk' ? Math.atan2(g.huddleAt.x - tmp.x, g.huddleAt.y - tmp.y) : Math.atan2(near.x - tmp.x, near.y - tmp.y);
         // 向きの目標は経過時間でなめらかに追う（相手への角度の半分を向くので、相手が真後ろを横切ると目標が 1 フレームで 180° 変わり、向きが飛んでいた）
         const tgt = scared || role === 'walk' ? face : face * 0.5;
@@ -442,7 +445,7 @@ export class Renderer3D {
       // ばね草で跳ねている自機は弧の形に持ち上げる（見た目だけ）
       // ため → 伸びて飛ぶ → 着地でつぶれる（shared/anim/hop.js）。縦横の倍率は placeActor の体のつぶれに掛ける
       this.hopClk = this.hopClk || [makeHopClock(), makeHopClock()];
-      [this.red, this.blue].forEach((o, k) => { const hn = Math.round(C.springSec * 60), was = this.hopClk[k].el, ps = advanceHop(this.hopClk[k], g.hops && g.hops[k], hn, this.lastDt || 1 / 60), now = this.hopClk[k].el; if (was != null && was < hn / 60 && now != null && now >= hn / 60) { const p = k ? g.blue : g.red; this.burst(p.x, p.y, 0xe8dcb4, 12, true); } o.position.y = ps.y; o.userData.hopPose = ps; });
+      [this.red, this.blue].forEach((o, k) => { const hn = Math.round(C.springSec * 60), was = this.hopClk[k].el, ps = advanceHop(this.hopClk[k], g.hops && g.hops[k], hn, this.lastDt || 1 / 60), now = this.hopClk[k].el; if (was != null && was < hn / 60 && now != null && now >= hn / 60) { const p = k ? g.blue : g.red; this.burst(p.x, p.y, 0xe8dcb4, 12, true); } const pz = ps.y === 0 && ps.sx === 1 && ps.sy === 1 && this.happy > 0 ? hopPose(0.9 - this.happy, CHEER_SEC, CHEER) : ps; o.position.y = pz.y; o.userData.hopPose = pz; }); // 捕まえた瞬間は小さく跳ねる（決めのポーズ）
       // 盤の端にぶつかると縦につぶれて横に広がり、壁と反対へ少し跳ね返る（見た目だけ）
       this.bumpSt = this.bumpSt || [makeBump(), makeBump()];
       [this.red, this.blue].forEach((o, k) => { const bp = stepBump(this.bumpSt[k], k ? g.blue : g.red, C.playerRadius, 24, 18, this.lastDt || 1 / 60); if (this.bumpSt[k].el === 0) { const p = k ? g.blue : g.red; this.burst(p.x, p.y, 0xe8dcb4, 6, true); } if (!(bp.k > 0)) return; o.position.x += bp.nx * bp.off; o.position.z += bp.ny * bp.off; const b = o.userData.body; b.scale.y *= 1 - BUMP.squash * 0.8 * bp.k; b.scale.x *= 1 + BUMP.squash * 0.5 * bp.k; b.scale.z *= 1 + BUMP.squash * 0.5 * bp.k; });

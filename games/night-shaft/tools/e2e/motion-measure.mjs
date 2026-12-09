@@ -242,6 +242,33 @@ function contacts(p, o) {
   }
 }
 
+// ---- 扉: 入るときの手と取っ手の距離（2D の描画と同じく奥へ縮める補正をかける）。右向き・左向きの両方から ----
+{
+  const { doorOpenAmount, doorDepth, DOOR_KNOB } = await import('../../shared/art/pose.js');
+  R.door = {};
+  for (const face of [1, -1]) {
+    const g = setup(); const A = new Animator(6); let t = 0; const p = g.player;
+    const d = g.byFloor[Math.round(p.y / 3) + 1].doors[0];
+    p.face = face; for (let i = 0; i < 20; i++) frame(g, A, {}, (t += DT));
+    g.enterDoor(d);
+    const dist = [], jumps = []; let grip = 0, firstGrip = null, prevH = null, prevK = null, prevHold = false;
+    for (let i = 0; i < FPS * 0.6 && p.state === 'door'; i++) {
+      const r = frame(g, A, {}, (t += DT)); if (p.t < 0.55) break;
+      const depth = doorDepth(p.t), k = 1 - 0.16 * depth;
+      const f = Math.sign(r.o.faceV || 1) * Math.max(0.22, Math.abs(r.o.faceV));
+      const H = r.o.pose.arms[1].hand; const hx = p.x + f * k * H[0], hy = p.y + k * H[1] + 0.12 * depth;
+      const kx = d.x + DOOR_KNOB.x - doorOpenAmount(p.t) * DOOR_KNOB.slide, ky = p.y + DOOR_KNOB.y;
+      // つかんでから離すまで（t: 0.98〜0.92）の手と取っ手の距離。手の 1 フレームの動きも記録
+      const dd = Math.hypot(hx - kx, hy - ky); const gripped = firstGrip != null; if (firstGrip == null && dd < 0.03) firstGrip = i;
+      if (p.t <= 0.985 && p.t >= 0.92) { grip++; dist.push(dd); }
+      // 取っ手を握っている間は取っ手の動きを差し引いた手の動き（離した後は手そのものの動き）
+      if (prevH && gripped) jumps.push(Math.hypot(hx - prevH[0], hy - prevH[1]) - (prevHold ? Math.abs(kx - prevK) : 0)); prevH = [hx, hy]; prevK = kx; prevHold = p.t + DT >= 0.92 && p.t >= 0.92 - DT * 0.5 && dd < 0.03;
+    }
+    const sd = dist.slice().sort((a, b) => a - b);
+    R.door[face > 0 ? 'fromLeftFacingRight' : 'fromRightFacingLeft'] = { reachableFrames: grip, handKnobMedianCm: round((sd[sd.length >> 1] || 0) * 100, 1), handKnobMaxCm: round((sd.at(-1) || 0) * 100, 1), framesUntilGrip: firstGrip, handJumpMaxCmPerFrame: round(Math.max(...jumps) * 100, 1) };
+  }
+}
+
 // ---- フレームの速さに左右されないか（20fps と 60fps の足すべりの差は FPS=20 で別に実行） ----
 R.fps = FPS;
 const out = process.argv[2];

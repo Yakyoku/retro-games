@@ -30,3 +30,10 @@ test('跳ねの時計: 共通コアの跳ねが終わっても着地の分だけ
     assert.ok(Math.abs(land - HOP.L) < 1.5 / fps + 1e-9, `${fps}fps 着地 ${land}`);
   }
 });
+test('決めのポーズ（CHEER）: 跳ねと同じ形を小さく短く（0.3 秒で高さ 0.28、0.4 秒で元に戻る）', async () => {
+  const { CHEER, CHEER_SEC } = await import('../shared/anim/hop.js');
+  let peak = 0; for (let s = 0; s < 0.5; s += 1 / 240) peak = Math.max(peak, hopPose(s, CHEER_SEC, CHEER).y);
+  assert.ok(Math.abs(peak - 0.28) < 0.01);
+  assert.ok(hopPose(0.02, CHEER_SEC, CHEER).sy < 0.95, 'ため');
+  assert.deepEqual(hopPose(CHEER_SEC + CHEER.L + 0.01, CHEER_SEC, CHEER), { y: 0, sx: 1, sy: 1 });
+});

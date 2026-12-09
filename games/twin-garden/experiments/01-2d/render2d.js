@@ -7,10 +7,11 @@ import { closePreview } from '/shared/core/preview.js';
 import { motifSpots } from '/shared/core/motifs.js';
 import { stepWobble, makeWobble, LEAN, INERTIA_KICK } from '/shared/anim/wobble.js';
 import { makeGait, advanceGait, tripodLeg } from '/shared/anim/gait.js';
-import { advanceHop, makeHopClock } from '/shared/anim/hop.js';
+import { advanceHop, makeHopClock, hopPose, CHEER, CHEER_SEC } from '/shared/anim/hop.js';
 import { hurtPose } from '/shared/anim/hurt.js';
 import { makeBlink, stepBlink } from '/shared/anim/blink.js';
 import { makeBump, stepBump, BUMP } from '/shared/anim/bump.js';
+import { makeFright, stepFright } from '/shared/anim/crowd.js';
 const FACE_BLEND_SEC = 0.15;
 
 const TAU = Math.PI * 2;
@@ -172,6 +173,9 @@ export class Renderer2D {
     for (const gm of g.gems) if (gm.alive) { const q = ip(gm); if (since < 0.6) q.y -= Math.sin((since / 0.6) * Math.PI) * 1.4; this.drawGem(ctx, q, gm.mark, t + gm.id); }
     // 回収対象
     this.theme = g.def.theme;
+    // 驚きは近い子から 0.15 秒遅れて仲間へ伝わる（shared/anim/crowd.js）
+    this.fright = this.fright || makeFright();
+    const fr = stepFright(this.fright, g.mush, (m) => !(g.huddleRole && g.huddleRole(m)) && Math.min(Math.hypot(g.red.x - m.x, g.red.y - m.y), Math.hypot(g.blue.x - m.x, g.blue.y - m.y)) < 2.2, dt);
     for (const m of g.mush) {
       if (!m.alive) continue;
       const p = ip(m);
@@ -179,7 +183,7 @@ export class Renderer2D {
       const near = dr < db ? g.red : g.blue;
       const role = g.huddleRole ? g.huddleRole(m) : null; // なかまよび: 呼ぶ子は笑顔で ♪、寄る子は集まる先を見て速く跳ねる
       const lx = role === 'walk' ? Math.sign(g.huddleAt.x - p.x) : Math.sign(near.x - p.x);
-      this.drawMush(ctx, p, m, t, { d: role ? 99 : Math.min(dr, db), lx, role });
+      this.drawMush(ctx, p, m, t, { d: role ? 99 : fr.relayed.has(m.id) ? 0 : Math.min(dr, db), lx, role });
     }
     // 敵
     for (const e of g.enemies) if (e.alive) {
@@ -213,7 +217,7 @@ export class Renderer2D {
     // ため（踏み切りで縮む）→ 伸びて飛ぶ → 着地でつぶれる（shared/anim/hop.js）
     this.hopClk = this.hopClk || [makeHopClock(), makeHopClock()];
     const hopN = Math.round(C.springSec * 60), hopDur = hopN / 60;
-    const poses = [0, 1].map((k) => { const was = this.hopClk[k].el, ps = advanceHop(this.hopClk[k], g.hops && g.hops[k], hopN, dt), now = this.hopClk[k].el; if (was != null && was < hopDur && now != null && now >= hopDur) this.landDust(k ? g.blue : g.red, 12, 1); return ps; }); // 着地で土ぼこりが輪に広がる
+    const poses = [0, 1].map((k) => { const was = this.hopClk[k].el, ps = advanceHop(this.hopClk[k], g.hops && g.hops[k], hopN, dt), now = this.hopClk[k].el; if (was != null && was < hopDur && now != null && now >= hopDur) this.landDust(k ? g.blue : g.red, 12, 1); return ps.y === 0 && ps.sx === 1 && ps.sy === 1 && this.mood.happy > 0 ? hopPose(0.9 - this.mood.happy, CHEER_SEC, CHEER) : ps; }); // 捕まえた瞬間は 2 人で小さく跳ねる（決めのポーズ） // 着地で土ぼこりが輪に広がる
     // ミス: ぶつかってつぶれる → はね上がる → 首振りが弱まる（shared/anim/hurt.js）
     this._hurtP = face === 'hurt' ? hurtPose(g.phase === 'miss' ? (g.phaseLen - g.phaseT) / 60 : 99, C.missSec) : null;
     this.bumpSt = this.bumpSt || [makeBump(), makeBump()]; const bumps = [g.red, g.blue].map((o, k) => { const b = stepBump(this.bumpSt[k], o, C.playerRadius, BOARD.w, BOARD.h, dt); if (this.bumpSt[k].el === 0) this.landDust(o, 6, 0.6, this.bumpSt[k]); return b; }); // 盤の端にぶつかるとつぶれて跳ね返る
@@ -450,7 +454,10 @@ export class Renderer2D {
     // 進む向きへ少し傾き、止まると減衰で起き上がる（見た目だけの加減速。速さ・判定は変えない）
     this.lean = this.lean || {};
     // ばね（LEAN）で追い、速さが変わった瞬間に角速度を足す: 走り出しは体が後ろに残り、止まるとつんのめってから起きる（判定の速さは 1 tick で切り替わるまま）
-    const target = Math.max(-0.28, Math.min(0.28, vx * 3.2));
+    // 曲がるときは内側へ少し傾ける（進む向きの角速度 × 0.03、±0.15。縦に進むときも曲がりが見える）
+    this.head = this.head || {}; let turnRate = 0;
+    if (moving) { const hd = Math.atan2(vy, vx), ph = this.head[shape]; if (ph != null) { let dh = hd - ph; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); turnRate = dh / Math.max(this.lastDt || 0.016, 1e-3); } this.head[shape] = hd; } else this.head[shape] = null;
+    const target = Math.max(-0.28, Math.min(0.28, vx * 3.2)) + Math.max(-0.15, Math.min(0.15, turnRate * 0.03));
     this.leanS = this.leanS || {}; const ls = (this.leanS[shape] = this.leanS[shape] || { ...makeWobble(), pv: vx * 60 });
     ls.w += -(vx * 60 - ls.pv) * INERTIA_KICK; ls.pv = vx * 60;
     const lean = (this.lean[shape] = stepWobble(ls, target, this.lastDt || 0.016, LEAN));

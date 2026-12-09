@@ -172,7 +172,7 @@ const SEQ = [['KeyD'], ['KeyD', 'KeyS'], ['KeyS'], ['KeyS', 'KeyA'], ['KeyA'], [
     const loop = (ts) => { window.__log.push({ ts, lean: (r.lean && r.lean.round) || 0, wob: (r.wob && r.wob.round) ? r.wob.round.a : 0, key: window.__key || '' }); if (window.__log.length < 4000) requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
   });
-  for (const keys of [['KeyD'], [], ['KeyA'], []]) {
+  for (const keys of [['KeyD'], [], ['KeyA'], [], ['KeyW'], ['KeyW', 'KeyD'], ['KeyD'], []]) {
     await page.evaluate((k) => { window.__key = k; }, keys.join('+'));
     for (const k of keys) await page.keyboard.down(k);
     await page.waitForTimeout(700);
@@ -190,7 +190,10 @@ const SEQ = [['KeyD'], ['KeyD', 'KeyS'], ['KeyS'], ['KeyS', 'KeyA'], ['KeyA'], [
     const quiet = aft.find((r, i) => aft.slice(i).every((q) => Math.abs(q.wob) < 0.02));
     wob2d = { movingRad: +peak.toFixed(3), overshootRad: +back.toFixed(3), settleMs: quiet ? Math.round(quiet.ts - t0) : null, series: aft.filter((_, i) => i % 3 === 0).map((r) => [Math.round(r.ts - t0), +r.wob.toFixed(3)]) };
   }
-  result.lean2d = { wobble: wob2d, frames: log.length, maxLeanRad: +Math.max(...leans.map(Math.abs)).toFixed(3), maxStepPerFrame: +maxStep.toFixed(4), errors: errs };
+  // 曲がるときの傾き: 上（W）から右上（W+D）へ曲がった直後の 0.3 秒の傾きの最大（時計回りに曲がる＝正）
+  const iTurn = log.findIndex((q) => q.key === 'KeyW+KeyD'); const bank = iTurn > 0 ? +Math.max(...log.slice(iTurn, iTurn + 20).map((q) => q.lean)).toFixed(3) : null;
+  const iUp = log.findIndex((q) => q.key === 'KeyW'); const upLean = iUp > 0 ? +Math.max(...log.slice(iUp + 10, iTurn).map((q) => Math.abs(q.lean))).toFixed(3) : null;
+  result.lean2d = { bankAfterTurn: bank, leanGoingStraightUp: upLean, wobble: wob2d, frames: log.length, maxLeanRad: +Math.max(...leans.map(Math.abs)).toFixed(3), maxStepPerFrame: +maxStep.toFixed(4), errors: errs };
   // 表情の一覧（drawRed / drawBlue を顔の種類ごとに 1 枚の canvas へ）
   const png = await page.evaluate(() => {
     const r = window.__r2d, g = window.__app.game, S = 120, faces = ['normal', 'happy', 'hurt', 'scared', 'phew', 'puzzled', 'yawn'];

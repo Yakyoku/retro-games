@@ -1,7 +1,7 @@
 // 2D 版の描画。すべてベクターで描く（解像度を上げても粗くならない・素材の拡大劣化が無い）。
 // ワールド座標（m、y 上向き）のまま setTransform で描き、文字だけ画面座標に戻して描く。
 import { W, CAR_W, FLOOR_H, ESC_STEPS, level, floorOf } from '../../shared/core/const.js';
-import { Animator, playerAnimState, enemyAnimState, escTread } from '../../shared/art/pose.js';
+import { Animator, playerAnimState, enemyAnimState, escTread, doorOpenAmount, doorDepth, DOOR_KNOB } from '../../shared/art/pose.js';
 import { drawPerson } from './person2d.js';
 import { LOOK, THEME } from '../../shared/art/palette.js';
 import { makeRng } from '../../shared/core/rng.js';
@@ -458,7 +458,7 @@ export class Renderer2D {
     // 出現の予兆: 少しずつ開いて光が漏れる
     const tele = d.tele > 0 ? 1 - d.tele / game.D.spawnTele : 0;
     const pl = game.player; let pOpen = 0; // 主人公が出入りする扉は開く（入る→閉じる→出るときにまた開いて閉じる）
-    if (pl.state === 'door' && pl.door === d) { const tt = pl.t; pOpen = tt > 0.8 ? Math.min(1, (1.1 - tt) / 0.12) : tt > 0.55 ? Math.max(0, (tt - 0.55) / 0.25) : tt > 0.3 ? Math.min(1, (0.55 - tt) / 0.12) : Math.min(1, tt / 0.12 + 0.0); pOpen *= 0.92; }
+    if (pl.state === 'door' && pl.door === d) pOpen = doorOpenAmount(pl.t);
     const open = Math.max(tele * 0.35, d.open > 0 ? Math.min(1, d.open * 2) * 0.9 : 0, pOpen);
     if (open > 0) {
       c.fillStyle = '#fff2c0'; c.fillRect(x - 0.55, L, 1.1, 2.38);
@@ -468,7 +468,7 @@ export class Renderer2D {
     }
     c.fillStyle = g; c.fillRect(x - 0.55, L, 1.1 * (1 - open), 2.38);
     c.fillStyle = 'rgba(255,255,255,0.1)'; c.fillRect(x - 0.5, L + 0.1, 0.03, 2.2);
-    c.fillStyle = '#d7dde6'; c.fillRect(x + 0.32 - open * 1.1, L + 1.05, 0.12, 0.05);
+    c.fillStyle = '#d7dde6'; c.fillRect(x + DOOR_KNOB.x - 0.06 - open * DOOR_KNOB.slide, L + DOOR_KNOB.y - 0.025, 0.12, 0.05);
     if (doc) {
       // 書類マーク（形でも区別: 右上の角が折れた紙＋三角の旗）
       // 扉の小窓（網入りガラス）から部屋の中が少し見える
@@ -745,7 +745,7 @@ export class Renderer2D {
     let alpha = 1;
     // 扉の出入り: 開いた扉の奥へ小さく暗くなって消え、出るときは奥の影から大きくなって現れる
     let depth = 0;
-    if (p.state === 'door') { depth = p.t > 0.8 ? (1.1 - p.t) / 0.3 : p.t < 0.3 ? p.t / 0.3 : 1; alpha = depth > 0.75 ? 1 - (depth - 0.75) / 0.25 : 1; }
+    if (p.state === 'door') { depth = doorDepth(p.t); alpha = depth > 0.75 ? 1 - (depth - 0.75) / 0.25 : 1; }
     this.muzzleT = (this.muzzleT ?? 9) + dt;
     this.updateScarf(p, A, dt);
     const inv = p.inv > 0 && p.state === 'play' ? 0.5 + 0.5 * Math.sin(t * 14) : 0;

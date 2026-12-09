@@ -358,10 +358,21 @@ export function bipedLegs(e, A, footAmp, lift, walking = true) {
 // 牙獣の脚の順（[後・手前, 後・奥, 前・手前, 前・奥] の 1 周期の中の遅れ）。歩きは実物の四足の歩き（後左→前左→後右→前右、1/4 ずつ）、
 // 突進は駆け足（後ろの 2 本がほぼ同時に蹴り、半周期後に前の 2 本）。脚は進んだ距離で回す（向きに進むと進み、後ずさりでは逆に回る）
 export const BEAST_GAIT = { walk: [0, 0.5, 0.25, 0.75], gallop: [0, 0.1, 0.5, 0.6] };
-export const BEAST_GALLOP_K = 2.9 / 2.2; // 突進の脚の回りの速さ（歩きの何倍。速さ 9 で 1 秒約 4 周）
+// 脚は接地（duty の割合）の間は床に止まり（体の進む速さで後ろへ下がる）、残りで持ち上げて前へ戻す。歩幅は二本足と同じ相似則（腰の高さ BEAST.L）。
+// 返すのは 4 本の { dx: 足先の前後（u）, h: 足先の上がり, load: 接地中の体重のかかり 0〜1 } と、胴の上下 bob・前後の傾き pitch（+ で頭が上がる）。
+// 駆け足は後ろ足で蹴る間は頭が上がり（背が伸び）、前足で受ける間は頭が下がる（背が縮む）。全部の脚が宙にある瞬間に胴がいちばん高い
+export const BEAST = { L: 0.55, walk: { duty: 0.65, v: 0.8, lift: 0.07, bob: 0.015, pitch: 0.03 }, gallop: { duty: 0.3, lift: 0.16, bob: 0.07, pitch: 0.16 } };
+BEAST.walk.stride = natStride(BEAST.walk.v, BEAST.L); BEAST.gallop.stride = natStride(ENEMIES.beast.speed, BEAST.L);
 export function beastLegs(e, A) {
-  const ch = e.st === 'charge', s = A.walk * (e.face || 1), u = ch ? s * BEAST_GALLOP_K / (2 * Math.PI) : s / Math.PI;
-  return (ch ? BEAST_GAIT.gallop : BEAST_GAIT.walk).map((o) => Math.sin(2 * Math.PI * (u - o)));
+  const ch = e.st === 'charge', G = ch ? BEAST.gallop : BEAST.walk, d = A.walk * (e.face || 1) / 2.2, E = G.duty * G.stride;
+  const legs = (ch ? BEAST_GAIT.gallop : BEAST_GAIT.walk).map((o) => {
+    const c = ((d / G.stride - o) % 1 + 1) % 1;
+    if (c < G.duty) { const s = c / G.duty; return { dx: E / 2 - s * E, h: 0, load: Math.sin(Math.PI * s) }; }
+    const v = (c - G.duty) / (1 - G.duty); return { dx: -E / 2 + E * ease(v), h: G.lift * Math.sin(Math.PI * v), load: 0 };
+  });
+  const hind = legs[0].load + legs[1].load, front = legs[2].load + legs[3].load;
+  legs.bob = G.bob * (0.5 - (hind + front) / 2); legs.pitch = G.pitch * (hind - front) / 2;
+  return legs;
 }
 export const SMEAR_T = 0.06;
 export function enemyAnim(e, time) {

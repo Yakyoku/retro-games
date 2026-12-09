@@ -263,18 +263,19 @@ export const PIXEL_ENEMY = {
     board();
     const wind = e.st === 'windup', ch = e.st === 'charge', FUR = ['5', '6', '7', '8'];
     const legs = [[-0.55, 1, true], [0.45, 3, true], [-0.4, 0, false], [0.6, 2, false]], G = beastLegs(e, A); // [x, 脚の順の番号, 奥]
+    const BB = (p) => [p[0] - (p[1] - 0.6) * G.pitch, p[1] + G.bob + G.pitch * p[0]]; // 駆け足の胴の上下と背のしなり（ベクター版と同じ回転を小さい角度で）
     const leg = ([x, ph, back]) => {
-      const a = ch ? G[ph] * 0.8 : wind && x > 0 ? Math.sin(time * 18) * 0.35 : G[ph] * 0.25;
-      const knee = [x + Math.sin(a) * 0.18, 0.28 + crouch * 0.5], paw = [x + Math.sin(a) * 0.3, 0.03 + crouch];
-      limb([x, 0.55], knee, 2.8, 1.8, back, FUR); limb(knee, paw, 1.8, 1.5, back, FUR);
+      const L = G[ph], paw0 = wind && x > 0, dx = paw0 ? Math.sin(time * 18) * 0.1 : L.dx, h = paw0 ? 0 : L.h;
+      const knee = [x + dx * 0.6 + h * 0.3, 0.28 + crouch * 0.5 + h * 0.6 + G.bob * 0.5], paw = [x + dx, 0.03 + crouch + h];
+      limb(BB([x, 0.55]), knee, 2.8, 1.8, back, FUR); limb(knee, paw, 1.8, 1.5, back, FUR);
       const [px, py] = P2B(paw); for (let i = -1; i <= 2; i++) put(px + i, py, IDX[back ? '5' : '6']);
     };
     legs.filter((l) => l[2]).forEach(leg);
-    limb([-0.6, 0.66], [0.1, 0.72], 6.6, 7.6, false, FUR); limb([0.1, 0.72], [0.62, 0.74], 7.6, 6.4, false, FUR); // 胴（肩が盛り上がる）
-    for (let i = 0; i < 9; i++) { const [x, y] = P2B([-0.6 + i * 0.15, 0.96 + (i > 3 && i < 7 ? 0.04 : 0)]); const h = 3 + (i % 3) + (Math.sin(time * 6 + i) > 0.6 ? 1 : 0); for (let j = 0; j < h; j++) { put(x + Math.floor(j / 2), y - j, IDX.M); put(x + 1 + Math.floor(j / 2), y - j, IDX.M); } } // たてがみ
-    { const [x, y] = P2B([-0.5, 0.9]); for (let i = 0; i < 18; i++) put(x + i, y - (i > 6 ? 1 : 0), IDX['8']); } // 背の月光
+    limb(BB([-0.6, 0.66]), BB([0.1, 0.72]), 6.6, 7.6, false, FUR); limb(BB([0.1, 0.72]), BB([0.62, 0.74]), 7.6, 6.4, false, FUR); // 胴（肩が盛り上がる）
+    for (let i = 0; i < 9; i++) { const [x, y] = P2B(BB([-0.6 + i * 0.15, 0.96 + (i > 3 && i < 7 ? 0.04 : 0)])); const h = 3 + (i % 3) + (Math.sin(time * 6 + i) > 0.6 ? 1 : 0); for (let j = 0; j < h; j++) { put(x + Math.floor(j / 2), y - j, IDX.M); put(x + 1 + Math.floor(j / 2), y - j, IDX.M); } } // たてがみ
+    { const [x, y] = P2B(BB([-0.5, 0.9])); for (let i = 0; i < 18; i++) put(x + i, y - (i > 6 ? 1 : 0), IDX['8']); } // 背の月光
     legs.filter((l) => !l[2]).forEach(leg);
-    const c = [0.75, 0.74], a = wind ? 0.22 : ch ? -0.18 : Math.sin(time * 2) * 0.04, R = (p) => rot(c, [c[0] + p[0], c[1] + p[1]], a);
+    const c = BB([0.75, 0.74]), a = (wind ? 0.22 : ch ? -0.18 : Math.sin(time * 2) * 0.04) + G.pitch, R = (p) => rot(c, [c[0] + p[0], c[1] + p[1]], a);
     limb(R([-0.1, 0.02]), R([0.24, 0.02]), 5.0, 4.2, false, FUR); limb(R([0.24, 0.0]), R([0.44, -0.02]), 4.0, 3.0, false, FUR); // 頭と鼻づら
     limb(R([-0.04, 0.14]), R([0.02, 0.34]), 1.6, 0.6, false, FUR); // 耳
     for (const [fx, l] of [[0.32, 0.2], [0.14, 0.16]]) limb(R([fx, -0.08]), R([fx + 0.04, -0.1 - l * 0.6]), 1.0, 0.4, false, ['t', 't', '4', '4']); // 牙

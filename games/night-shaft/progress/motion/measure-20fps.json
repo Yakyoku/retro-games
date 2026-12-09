@@ -1,0 +1,123 @@
+{
+  "walk": {
+    "speed": 3.2,
+    "slipMedianCm": 8,
+    "slipP90Cm": 31,
+    "slipMaxCm": 31,
+    "footSpeedRatioMedian": 0.5,
+    "strideM": 1.04,
+    "stepSec": 0.325,
+    "stepsPerSec": 3.08,
+    "accelTo90pctSec_position": 0,
+    "accelTo90pctSec_pose": 0.1,
+    "leanDeg": 11.5,
+    "flightFrac": 0.1,
+    "armLegCorr": -0.745,
+    "headBobCm": 0.1,
+    "footBelowFloorMinCm": -6.8,
+    "heelToe": {
+      "n": 2,
+      "heelFirst": 2,
+      "toeLast": 1
+    }
+  },
+  "stop": {
+    "posStopSec": 0,
+    "poseSpeedBelow10pctSec": 0.1,
+    "hemSettleSec": 0.7,
+    "hemOvershoot": 0.015
+  },
+  "turn": {
+    "flipSec": 0.15,
+    "maxFaceDeltaPerFrame": 0.714
+  },
+  "latency": {
+    "framesToMove": 1,
+    "ms": 50
+  },
+  "jump": {
+    "gravityFit": 16,
+    "fitResidCm": 0,
+    "apexM": 0.887,
+    "airSec": 0.65,
+    "anticipationFrames": 0,
+    "landSquashCm": 14.9,
+    "landSquashSec": 0.22
+  },
+  "idle": {
+    "fidgets": [
+      "look@3.65s",
+      "shrug@9.95s",
+      "check@17.75s",
+      "look@24.55s"
+    ],
+    "fidgetTypes": 3,
+    "breathPeriodSec": 2.99,
+    "hipSwayCm": 9.6,
+    "blinkCount": 7,
+    "blinkIntervalMinSec": 2.45,
+    "blinkIntervalMaxSec": 5.3,
+    "blinkLenSec": 0.13
+  },
+  "transitions": {
+    "idle→move": "7.7cm",
+    "move→jump": "39.4cm",
+    "jump→move": "20cm",
+    "move→idle": "13.2cm",
+    "idle→crouch": "18.2cm",
+    "crouch→idle": "17.8cm",
+    "idle→aim": "11.2cm",
+    "aim→idle": "5.3cm",
+    "move→dead(敵)": "39cm"
+  },
+  "transitionsMaxSteadyCm": {
+    "idle": 26.1,
+    "move": 29.2,
+    "jump": 54.9,
+    "crouch": 26.5,
+    "aim": 34.8
+  },
+  "balance": {
+    "idle": 1,
+    "aim": 1,
+    "crouch": 1,
+    "aimLow": 1,
+    "victory": 1,
+    "defeat": 1
+  },
+  "enemies": {
+    "speedsByType": {
+      "0": {
+        "median": 0.88,
+        "p10": 0.88,
+        "p90": 0.88
+      }
+    },
+    "overlapFramesPer1000": 0,
+    "spawnTimes": [
+      0.05,
+      0.05,
+      0.05,
+      0.05,
+      0.05,
+      0.05,
+      0.05,
+      0.05,
+      0.05,
+      0.05,
+      0.05,
+      0.05
+    ]
+  },
+  "scale": {
+    "heightM": 1.8,
+    "playerSpeed": 3.2,
+    "playerSpeedPerHeight": 1.78,
+    "enemyWalkNormal": 1.6,
+    "enemyPerHeight": 0.89,
+    "jumpApexM": 0.91,
+    "jumpPerHeight": 0.51,
+    "gravity": 16
+  },
+  "fps": 20
+}

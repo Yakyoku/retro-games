@@ -32,11 +32,11 @@ const OUT = process.argv[2] || '.';
     const sh = __sheet(10, 3, 200);
     // 歩き: 跳ぶ直前でない時から
     for (let i = 0; i < 400 && (e.crouch > 0 || e.jump > 0 || e.land > 0 || Math.abs(e.vx) < 0.04); i++) __run(1);
-    for (let k = 0; k < 10; k++) { __snap(sh, `歩き +${k * 2}t`, e.x, e.y - 0.1, 3.2); __run(2); }
+    for (let k = 0; k < 10; k++) { __snap(sh, `歩き +${k * 2}t`, e.x, e.y - 0.1, 3.2); __runR(2); }
     const fc = () => g.enemies.find((q) => q.type === 'walker' && !q.dead && q.anchor === 'f' && q.crouch === 11 && q.y > 2.6 && q.x > g.camX + 5 && q.x < g.camX + 27);
     let j = null; for (let i = 0; i < 9000 && !(j = fc()); i++) __run(1, { my: 0.2 });
     const cy = j.y + 1.0;
-    for (let k = 0; k < 10; k++) { __snap(sh, `${j.crouch > 0 ? 'ため' : j.jump > 0 ? '空中' : j.land > 0 ? '着地' : '歩き'} +${k * 5}t`, j.x, cy, 4.6); __run(5); }
+    for (let k = 0; k < 10; k++) { __snap(sh, `${j.crouch > 0 ? 'ため' : j.jump > 0 ? '空中' : j.land > 0 ? '着地' : '歩き'} +${k * 5}t`, j.x, cy, 4.6); __runR(5); }
     // 振り向き: 左へ歩いているウォーカーの右側へ自機を移して、向きを変えさせる（3 tick ごと）
     const ft = () => g.enemies.find((q) => q.type === 'walker' && !q.dead && q.anchor === 'f' && q.jump === 0 && q.crouch === 0 && q.y > 2.6 && q.vx < -0.04 && q.x > g.camX + 8 && q.x < g.camX + 20);
     let tq = null; for (let i = 0; i < 12000 && !(tq = ft()); i++) __run(1, { my: 0.1 });

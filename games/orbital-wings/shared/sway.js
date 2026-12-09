@@ -27,3 +27,16 @@ export function shipHeft(st, vx, vy, speedMul, dt) {
   st.vs = st.vs === undefined ? vx : st.vs + (vx - st.vs) * (1 - Math.exp(-HEFT.slowRate * Math.min(dt, 0.1)));
   return { tilt, pitch: HEFT.pitchK * (vx - st.vs), k };
 }
+// 二脚の敵（ウォーカー）の胴とアンテナ（見た目だけ）: 胴は進む向きへ少し前のめりで、止まる・向きを変える時に遅れて揺れて戻る。
+// 跳ぶ・着地の上下は胴が腰より少し遅れて追う。アンテナは胴の動きと逆へしなって、細かく揺れて収まる
+export const WALKER_SWAY = { leanPerSpeed: 0.035, leanMax: 0.14, leanF: 2.2, leanZ: 0.32, bodyF: 3.2, bodyZ: 0.45, antF: 3.6, antZ: 0.14, antK: 0.5, antMax: 0.35 };
+export function walkerSway(st, vxs, by, dt) {
+  const W = WALKER_SWAY, lt = Math.max(-W.leanMax, Math.min(W.leanMax, -vxs * W.leanPerSpeed));
+  const lean = spring(st, 'wl', lt, dt, W.leanF, W.leanZ);
+  const prevB = st.wb === undefined ? by : st.wb, b = spring(st, 'wb', by, dt, W.bodyF, W.bodyZ);
+  const vb = (b - prevB) / Math.max(dt, 1e-3), lv = st.wlv || 0;
+  // アンテナの目標: 胴の傾きの速さ・上下の速さの逆向き（慣性で後ろへ残る）
+  const at = Math.max(-W.antMax, Math.min(W.antMax, -lv * W.antK * 0.3 - lean * 1.2 - vb * 0.04));
+  const ant = spring(st, 'wa', at, dt, W.antF, W.antZ);
+  return { lean, by: b, ant };
+}

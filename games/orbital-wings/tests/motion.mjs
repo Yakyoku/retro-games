@@ -8,7 +8,7 @@ import { WALKER_GAIT, drawAngle } from '../shared/gait.js';
 import { blink, shipIdle } from '../shared/idle.js';
 import { separate, CROWD } from '../shared/crowd.js';
 import { flinch } from '../shared/react.js';
-import { flameSway, shipHeft } from '../shared/sway.js';
+import { flameSway, shipHeft, walkerSway } from '../shared/sway.js';
 import { MEDIUM, trace } from '../shared/medium.js';
 import { face, moodFrom } from '../shared/face.js';
 import { gazeAngle, picoEyes, picoTarget } from '../shared/gaze.js';
@@ -267,6 +267,19 @@ const stat = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y
     prev = e.a;
   }
   out.picoEyes = { ticks: err.length, targetShare: kinds, angleErrDeg: stat(err), rateRadPerSec: stat(rate) };
+}
+
+// 31 ウォーカーの胴とアンテナ: 歩き（速さ 2.4）→ 1 秒後に止まる → 着地（腰が 0.3 下がって戻る）
+{
+  const st = {}, L = [], A = [], B = [];
+  for (let i = 0; i < 240; i++) {
+    const vx = i < 60 ? -2.4 : 0, by = i >= 150 && i < 156 ? -0.3 : 0;
+    const r = walkerSway(st, vx, by, TICK); L.push(r.lean); A.push(r.ant); B.push(r.by);
+  }
+  const lean0 = L[59], after = L.slice(60, 150), peak = Math.max(0, ...after.map((v) => -Math.sign(lean0) * v));
+  const settle = (a, eps) => a.findIndex((v, i) => a.slice(i).every((w) => Math.abs(w) < eps));
+  const antA = A.slice(60, 150), body = B.slice(150, 240);
+  out.walkerSway = { leanWalkRad: +lean0.toFixed(3), leanOvershootAfterStopRad: +peak.toFixed(3), leanOvershootPct: +(peak / Math.abs(lean0) * 100).toFixed(0), leanSettleSec: +(settle(after, 0.005) / 60).toFixed(2), antennaPeakRad: +Math.max(...antA.map(Math.abs)).toFixed(3), antennaSettleSec: +(settle(antA, 0.01) / 60).toFixed(2), bodyLagMin: +Math.min(...body).toFixed(3), bodyLagTicks: body.findIndex((v) => v === Math.min(...body)) };
 }
 
 const file = process.argv[2];

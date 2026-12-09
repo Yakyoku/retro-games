@@ -8,7 +8,7 @@ import { WALKER_GAIT, drawAngle } from '../shared/gait.js';
 import { blink, shipIdle } from '../shared/idle.js';
 import { CROWD } from '../shared/crowd.js';
 import { flinch } from '../shared/react.js';
-import { flameSway, shipHeft, HEFT } from '../shared/sway.js';
+import { flameSway, shipHeft, HEFT, walkerSway } from '../shared/sway.js';
 import { TAU, lerp, clamp, ease, rgba, mix, lite, dark, rnd, pg, rpg, ci, el, rr, blobPath, rot2, mirY, tex, solid, ball, seam, rivet, lamp, glass, shadow, crack, hazard, put, putF, glow, glowE, streak, K } from './kit2d.js';
 
 const R01 = Math.random;
@@ -551,7 +551,7 @@ function leg(ctx, hx, hy, fx, fy, bend) {
 }
 function drawWalker(R, e, f, v) {
   const ctx = R.ctx, c0 = isC(e), dir = c0 ? -1 : 1;
-  const body = R.sp.get('walker' + (c0 ? 'c' : 'f'), 1.7, 1.2, (c) => {
+  const body = R.sp.get('walker2' + (c0 ? 'c' : 'f'), 1.7, 1.2, (c) => {
     solid(c, rr(-0.82, -0.02, 0.5, 0.13, 0.03), '#3a4254', { g: 'cyl', d: 0.015, lw: 0.022 });         // 砲
     fillP(c, rr(-0.84, 0.0, 0.05, 0.09), '#08090c');
     const pod = rpg([[-0.5, 0.3], [0.1, 0.46], [0.5, 0.32], [0.56, 0.0], [0.34, -0.2], [-0.36, -0.2], [-0.56, 0.02]], 0.1);
@@ -560,7 +560,7 @@ function drawWalker(R, e, f, v) {
     glass(c, rpg([[-0.46, 0.26], [-0.1, 0.34], [-0.06, 0.14], [-0.5, 0.12]], 0.03), '#ff4a3a');     // 目（バイザー）
     hazard(c, rr(0.2, -0.2, 0.3, 0.08), 0.07);
     for (const [x, y] of [[0.26, 0.3], [0.42, 0.2], [0.3, -0.06]]) rivet(c, x, y, 0.02);
-    solid(c, rr(0.3, 0.38, 0.06, 0.2, 0.02), '#5a6478', { g: 'cylx', d: 0, lw: 0.018 }); lamp(c, 0.33, 0.6, 0.03, '#ff5a3a', 2);   // アンテナ
+    solid(c, rr(0.3, 0.38, 0.06, 0.06, 0.02), '#5a6478', { g: 'cylx', d: 0, lw: 0.018 });   // アンテナの根元（棒と灯は動きに合わせて描く）
   }, { flip: c0 });
   // 脚は shared/gait.js（接地中の足は地面に固定・足ごとに地面の高さへ・空中の姿勢と混ぜる・0.35 秒で振り向く）
   const P = WALKER_GAIT.pose(e, R.g, R.ex, R.ey, v, R.dt, true), fc = P.fc, sg = P.sgn;
@@ -574,8 +574,15 @@ function drawWalker(R, e, f, v) {
   // 奥の脚 → 体 → 手前の脚 の順でなく、従来どおり脚を先に描く（体が腰を隠す）
   for (const l of P.legs) leg(ctx, l.hx, by - 0.1, l.hx - l.f, l.y, -1);
   ctx.restore();
-  ctx.save(); ctx.translate(0, by * dir); ctx.scale(sg * w * (1 + land * 0.1), 1 - land * 0.12 + (air ? 0.05 : 0));
+  // 胴は前のめり・止まると遅れて揺れる、上下は腰より少し遅れる。アンテナはしなる（shared/sway.js）
+  const ws = walkerSway(v.ws || (v.ws = {}), (e.vx || 0) * 60, by, R.dt);
+  ctx.save(); ctx.translate(0, (ws.by - 0.1) * dir); ctx.rotate(ws.lean); ctx.translate(0, 0.1 * dir); ctx.scale(sg * w * (1 + land * 0.1), 1 - land * 0.12 + (air ? 0.05 : 0));
   putF(ctx, R.sp, body, f);
+  { // アンテナ: 根元 (0.33, 0.44) から 0.2 の棒。先はしなりの分だけ横へ（向きの反転は sg で吸収されるので、世界の向きに直す）
+    const ay = 0.44 * dir, L = 0.2, tipX = 0.33 + Math.sin(ws.ant * sg) * L, tipY = (0.44 + Math.cos(ws.ant) * L) * dir;
+    ctx.strokeStyle = '#5a6478'; ctx.lineWidth = 0.035; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(0.33, ay); ctx.quadraticCurveTo(0.33, ay + L * 0.5 * dir, tipX, tipY); ctx.stroke();
+    glow(ctx, tipX, tipY, 0.12, '#ff5a3a', 0.9); ctx.fillStyle = '#ffb090'; ctx.beginPath(); ctx.arc(tipX, tipY, 0.028, 0, TAU); ctx.fill();
+  }
   glow(ctx, -0.28, 0.23 * dir, 0.3, '#ff4a3a', (e.crouch > 0 ? 1 : 0.5) + 0.2 * Math.sin(R.now * 8));
   if (e.crouch > 0) glow(ctx, -0.84, 0.045 * dir, 0.3 * (1 - e.crouch / 12) + 0.05, '#ffb050', 0.9);
   ctx.restore();

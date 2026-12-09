@@ -9,6 +9,8 @@ import { VOICES, synthVoice } from './voice.js';
 import { MODERN_SONGS, STEMS, MODERN_SFX_NAMES, COMBO_SCALE, GRAB_MATERIAL } from './modern-songs.js';
 import { canRenderModern, renderModernSong, renderModernJingle, renderModernSfx, MODERN_SFX } from './modern.js';
 
+/* 数でない値（NaN・無限大）を 0 に。1 つでも鳴らすと、まとめの圧縮器とリミッターが NaN を出し続けて、その回は全部の音が消える（Chromium で確認） */
+function clean(d) { for (let i = 0; i < d.length; i++) if (!Number.isFinite(d[i])) d[i] = 0; return d; }
 const BUSES = ['bgm', 'sfx', 'voice', 'amb', 'guide'];
 // 鳴らす優先度（同時発音の上限を超えたら低いものから止める）
 const PRIORITY = { fall: 9, hit: 9, grace: 8, windowWarn: 7, buzz: 7, dropFall: 6, birdCall: 6, windowClose: 6, zap: 8, dropBreak: 5, grab: 4, reach: 2, flap: 1, creak: 2, motor: 1, floor: 1, heart: 1, horn: 0, train: 0, gust: 0 };
@@ -77,10 +79,10 @@ export class AudioEngine {
     } catch (e) { /* 対応していない環境 */ }
   }
   makeImpulse(sec, decay) { const c = this.ctx, n = Math.floor(c.sampleRate * sec), b = c.createBuffer(2, n, c.sampleRate); for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); let lp = 0; for (let i = 0; i < n; i++) { const t = i / n, w = (Math.random() * 2 - 1) * Math.pow(1 - t, decay); lp += (w - lp) * (0.6 * (1 - t) + 0.05); d[i] = lp; } } return b; }
-  mkBufFrom(chans, sr) { const b = this.ctx.createBuffer(chans.length, chans[0].length, sr); chans.forEach((d, i) => b.copyToChannel(d, i)); return b; }
+  mkBufFrom(chans, sr) { const b = this.ctx.createBuffer(chans.length, chans[0].length, sr); chans.forEach((d, i) => b.copyToChannel(clean(d), i)); return b; }
   renderAll() {
     const sr = this.ctx.sampleRate;
-    const mk = (pcm, srIn = sr) => { const b = this.ctx.createBuffer(1, pcm.length, srIn); b.copyToChannel(pcm, 0); return b; };
+    const mk = (pcm, srIn = sr) => { const b = this.ctx.createBuffer(1, pcm.length, srIn); b.copyToChannel(clean(pcm), 0); return b; };
     for (const k of Object.keys(SFX)) this.buf['sfx:' + k] = mk(renderSfx(k, sr));
     for (const k of Object.keys(VOICES)) this.buf['voice:' + k] = mk(synthVoice(k, sr));
     this.mkBuf = mk;
@@ -311,7 +313,7 @@ export class AudioEngine {
     const brown = new Float32Array(len), white = new Float32Array(len);
     let b = 0; for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; white[i] = w; b = (b + 0.02 * w) / 1.02; brown[i] = b * 3.5; }
     for (const a of [brown, white]) { const f = Math.floor(sr * 0.2); for (let i = 0; i < f; i++) { const t = i / f; a[i] = a[i] * t + a[len - f + i] * (1 - t); } }
-    const mk = (pcm) => { const bb = this.ctx.createBuffer(1, pcm.length, sr); bb.copyToChannel(pcm, 0); return bb; };
+    const mk = (pcm) => { const bb = this.ctx.createBuffer(1, pcm.length, sr); bb.copyToChannel(clean(pcm), 0); return bb; };
     const loop = (buf, filterType, freq, q) => {
       const s = this.ctx.createBufferSource(); s.buffer = buf; s.loop = true;
       const f = this.ctx.createBiquadFilter(); f.type = filterType; f.frequency.value = freq; f.Q.value = q;

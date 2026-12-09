@@ -31,14 +31,14 @@ export function renderFrames(frames, sampleRate = 44100, gain = 0.32) {
     while (nph >= 1) { nph -= 1; const bit = (lfsr ^ (lfsr >> 3)) & 1; lfsr = (lfsr >> 1) | (bit << 16); noiseOut = lfsr & 1; }
     let mix = 0;
     for (let k = 0; k < 3; k++) {
-      const c = fr[chans[k]]; if (!c || !c.v) continue;
+      const c = fr[chans[k]]; if (!c || !(c.v > 0)) continue; /* 0 以下や数でない音量は無音（範囲外を読むと NaN が出て、まとめの圧縮器ごと無音になる） */
       const f = periodFreq(c.p || 1);
       // 矩形波（周期の半分ずつで反転）。ナイキストを超える分は平均値に
       ph[k] += f / sampleRate;
       let tone;
       if (f > sampleRate / 2) tone = 0.5; else { while (ph[k] >= 1) ph[k] -= 1; tone = ph[k] < 0.5 ? 1 : 0; }
       const t = c.t === false ? 1 : tone, n = c.n ? noiseOut : 1;
-      mix += (t & n) * AY_VOL[c.v | 0]; // AY: (トーン or 無効) and (ノイズ or 無効)
+      mix += (t & n) * AY_VOL[Math.min(15, c.v | 0)]; // AY: (トーン or 無効) and (ノイズ or 無効)
     }
     const x = mix * gain;
     const hp = hpA * (hpPrevOut + x - hpPrevIn); hpPrevIn = x; hpPrevOut = hp;

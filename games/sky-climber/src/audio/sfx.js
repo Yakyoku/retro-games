@@ -28,7 +28,7 @@ export const SFX = {
   buzz: () => seq(40, (i) => fr(TN(i % 2 ? 100 : 120, 8 + (i % 3)), 28)),
   zap: () => seq(24, (i) => fr(TN(1600 * (1 - (i % 6) / 7), 14 - Math.floor(i / 3)), (i * 7) % 31 + 1)),
   // 鉄骨・ゴンドラのきしみ
-  creak: () => seq(30, (i) => fr(T(140 + 30 * Math.sin(i * 0.5), i < 20 ? 8 : 8 - (i - 20)))),
+  creak: () => seq(30, (i) => fr(T(140 + 30 * Math.sin(i * 0.5), i < 20 ? 8 : Math.max(0, 8 - (i - 20))))),
   motor: () => seq(30, (i) => fr(TN(70 + (i % 2) * 6, 7), 30)),
   // 命中: 速い下降
   hit: () => seq(14, (i) => fr(i % 2 ? T(1200 - i * 70, 14) : TN(900 - i * 50, 12), 4)),
@@ -47,4 +47,9 @@ export const SFX = {
   uiBack: () => seq(5, (i) => fr(T(659 - i * 40, 10 - i))),
   floor: () => seq(3, (i) => fr(T(2093, 6 - i * 2))),
 };
-export function renderSfx(name, sampleRate = 44100) { return renderFrames(SFX[name](), sampleRate, 0.36); }
+export function renderSfx(name, sampleRate = 44100) {
+  const d = renderFrames(SFX[name](), sampleRate, 0.36);
+  /* 最後の 4ms を 0 へ絞る（命中の音は最後の値が 0.12 で切れていて、毎回語尾に「プチッ」が乗っていた） */
+  const n = Math.min(d.length, Math.round(sampleRate * 0.004)); for (let i = 0; i < n; i++) d[d.length - 1 - i] *= i / n;
+  return d;
+}

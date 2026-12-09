@@ -5,7 +5,7 @@ import { MODERN_SONGS, CHORD, STEMS, MODERN_SFX_NAMES, GRAB_MATERIAL, COMBO_SCAL
 import { MODERN_SFX } from '../src/audio/modern.js';
 import { parseMML, renderSong } from '../src/audio/psg.js';
 import { SONGS, CLIMB_SONG } from '../src/audio/music.js';
-import { SFX } from '../src/audio/sfx.js';
+import { SFX, renderSfx } from '../src/audio/sfx.js';
 import { VOICES, synthVoice } from '../src/audio/voice.js';
 
 test('モダンの曲: 和音は小節数ぶんあり、旋律の長さは曲の長さと一致し、パターンは 16 分 × 16', () => {
@@ -53,5 +53,14 @@ test('レトロ音源（クラシック）は従来どおり: 全トラックの
     for (const l of lens) assert.ok(Math.abs(l - lens[0]) < 1e-6, `${k}: トラックの長さ`);
     const r = renderSong(s, 22050); assert.ok(Math.abs(r.pcm.length / 22050 - lens[0]) < 0.02);
     let pk = 0; for (const v of r.pcm) pk = Math.max(pk, Math.abs(v)); assert.ok(pk < 1);
+  }
+});
+
+test('レトロの効果音: どの音も中身がすべて有限の数で、音量の指定は 0〜15 の範囲（NaN が 1 つでも混ざると全体が無音になる）', () => {
+  for (const name of Object.keys(SFX)) {
+    for (const fr of SFX[name]()) for (const k of ['a', 'b', 'c']) { const c = fr[k]; if (c) assert.ok(c.v >= 0 && c.v <= 15, `${name} の音量 ${c.v}`); }
+    const d = renderSfx(name, 22050); let bad = 0; for (const x of d) if (!Number.isFinite(x)) bad++;
+    assert.equal(bad, 0, `${name} に数でない値が ${bad} 個`);
+    assert.ok(Math.abs(d[d.length - 1]) < 0.005, `${name} の最後の値 ${d[d.length - 1]}（切れ目でプチッと鳴る）`);
   }
 });

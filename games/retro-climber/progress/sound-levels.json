@@ -1,5 +1,5 @@
 {
- "at": "2026-12-05T11:11:43.940Z",
+ "at": "2026-12-09T04:50:20.775Z",
  "note": "既定の音量（全体 8・曲 7・効果音 9）。raw はリミッター前、Lim はリミッター後。mix は背景（曲＋樽・木箱・足音）の中での目立ち方（その音のエネルギー÷背景、dB）",
  "items": [
   {
@@ -15,51 +15,51 @@
    "clippedLim": 0
   },
   {
-   "zcr": 438,
+   "zcr": 519,
    "kind": "music",
    "name": "stage",
-   "seconds": 7.67,
+   "seconds": 14.95,
+   "peakDb": -15.1,
+   "rmsDb": -28.3,
+   "clipped": 0,
+   "leadMs": 50,
+   "peakLimDb": -13.5,
+   "clippedLim": 0
+  },
+  {
+   "zcr": 557,
+   "kind": "music",
+   "name": "conveyor",
+   "seconds": 13.73,
    "peakDb": -15.6,
-   "rmsDb": -28.4,
+   "rmsDb": -29,
    "clipped": 0,
    "leadMs": 50,
    "peakLimDb": -14.1,
    "clippedLim": 0
   },
   {
-   "zcr": 672,
-   "kind": "music",
-   "name": "conveyor",
-   "seconds": 7.07,
-   "peakDb": -16.3,
-   "rmsDb": -29,
-   "clipped": 0,
-   "leadMs": 50,
-   "peakLimDb": -14.7,
-   "clippedLim": 0
-  },
-  {
-   "zcr": 507,
+   "zcr": 492,
    "kind": "music",
    "name": "lift",
-   "seconds": 8.02,
-   "peakDb": -17.4,
+   "seconds": 15.64,
+   "peakDb": -16.9,
    "rmsDb": -29,
    "clipped": 0,
    "leadMs": 50,
-   "peakLimDb": -15.9,
+   "peakLimDb": -15.3,
    "clippedLim": 0
   },
   {
-   "zcr": 564,
+   "zcr": 573,
    "kind": "music",
    "name": "summit",
-   "seconds": 7.36,
-   "peakDb": -16.1,
+   "seconds": 14.31,
+   "peakDb": -15.5,
    "rmsDb": -29,
    "clipped": 0,
    "leadMs": 50,
-   "peakLimDb": -14.6,
+   "peakLimDb": -14,
    "clippedLim": 0
   },
   {
@@ -579,7 +579,7 @@
   {
    "song": "stage",
    "target": "ventWarn",
-   "ratioDb": 7.5
+   "ratioDb": 7.4
   },
   {
    "song": "miss",
@@ -613,29 +613,29 @@
   {
    "name": "stage",
    "loop": true,
-   "seconds": 7.27,
-   "seamMin": 0,
-   "seamMax": 2,
-   "seamGapMs": 50,
+   "seconds": 14.55,
+   "seamMin": 0.09,
+   "seamMax": 1.96,
+   "seamGapMs": 0,
    "innerMaxGapMs": 50,
    "firstNoteAt": 0
   },
   {
    "name": "conveyor",
    "loop": true,
-   "seconds": 6.67,
-   "seamMin": 0,
-   "seamMax": 1.9,
-   "seamGapMs": 50,
+   "seconds": 13.33,
+   "seamMin": 0.03,
+   "seamMax": 1.98,
+   "seamGapMs": 0,
    "innerMaxGapMs": 50,
    "firstNoteAt": 0
   },
   {
    "name": "lift",
    "loop": true,
-   "seconds": 7.62,
-   "seamMin": 0.08,
-   "seamMax": 1.84,
+   "seconds": 15.24,
+   "seamMin": 0.39,
+   "seamMax": 1.87,
    "seamGapMs": 0,
    "innerMaxGapMs": 50,
    "firstNoteAt": 0
@@ -643,9 +643,9 @@
   {
    "name": "summit",
    "loop": true,
-   "seconds": 6.96,
+   "seconds": 13.91,
    "seamMin": 0,
-   "seamMax": 2.15,
+   "seamMax": 2.17,
    "seamGapMs": 50,
    "innerMaxGapMs": 50,
    "firstNoteAt": 0

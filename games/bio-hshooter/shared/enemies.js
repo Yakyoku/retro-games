@@ -82,7 +82,7 @@ export const ENEMY = {
       if (e.land > 0) e.land--;
       if (e.air) {
         e.vy += (e.flip ? 22 : -22) * DT; e.y += e.vy * DT;
-        if ((!e.flip && e.y <= fl) || (e.flip && e.y >= fl)) { e.y = fl; e.air = false; e.vy = 0; e.land = 12; if (e.x > -1 && e.x < FIELD_W + 1) s.events.push({ t: 'sfx', id: 'stilterLand' }); }
+        if ((!e.flip && e.y <= fl) || (e.flip && e.y >= fl)) { e.landV = Math.abs(e.vy); e.y = fl; e.air = false; e.vy = 0; e.land = 12; /* 動き 5 番: 着地の速さを覚え、つぶれの深さに使う */ if (e.x > -1 && e.x < FIELD_W + 1) s.events.push({ t: 'sfx', id: 'stilterLand' }); }
       } else e.y = fl;
       // 跳ぶ前に 12 tick しゃがむ（予備動作）。跳んだ瞬間に撃つ
       if (e.crouch > 0 && --e.crouch === 0) {

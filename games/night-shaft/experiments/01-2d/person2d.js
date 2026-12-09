@@ -226,6 +226,12 @@ function head(c, P, A, look, OL, poly, circle, guard, o) {
   c.save();
   c.translate(P.head[0], P.head[1]);
   if (o.kx) c.scale(Math.max(o.kx, 0.7) / o.kx, 1); // 頭は振り向きの途中でも 7 割の幅を保つ
+  // 肩越しの振り返り: 頭だけを横に縮めて裏返す（6 割より細くはしない）。裏返っている間は瞳も頭の前へ
+  const gl = A.glance || 0;
+  if (gl > 0.001) {
+    const cs = Math.cos(Math.PI * gl); c.translate(-0.02 * Math.sin(Math.PI * Math.min(1, gl)), 0); c.scale((cs >= 0 ? 1 : -1) * Math.max(0.62, Math.abs(cs)), 1);
+    if (cs < 0 && A.pupil) A = { ...A, pupil: { x: Math.abs(A.pupil.x), y: A.pupil.y } };
+  }
   c.rotate(-(P.lean + P.headTilt) * 0.55);
   // 頭とあご
   poly([[-0.1, 0.07], [-0.02, 0.125], [0.08, 0.1], [0.12, 0.03], [0.125, -0.03], [0.1, -0.08], [0.05, -0.115], [-0.02, -0.11], [-0.09, -0.06], [-0.115, 0.0]], look.skin);

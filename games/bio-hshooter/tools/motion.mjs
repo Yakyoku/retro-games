@@ -80,11 +80,11 @@ const res = await p.evaluate(async (FPS) => {
       for (const type of ['drifter', 'hookjaw', 'skimmer', 'nit', 'dart']) {
         const s = fresh(0); s.player.x = 6; s.player.y = 4;
         const e = gc.spawnEnemy(s, { type, y: 12, top: true, x: 0, sx: type === 'hookjaw' ? undefined : 28, fromLeft: type === 'hookjaw' }, 0, type === 'nit' || type === 'dart' ? { x: 20, y: 12 } : undefined); e.quiet = true;
-        let prevA = null, pops = 0, maxStep = 0, maxBank = 0;
+        let prevA = null, pops = 0, maxStep = 0, maxBank = 0, n = 0, sat = 0;
         run(s, fps, 4, null, () => { const m = W.enemyObjs.get(e.id); if (!m || e.dead) return; const a = m.obj.rotation.z;
           if (prevA != null) { const d = Math.abs(Math.atan2(Math.sin(a - prevA), Math.cos(a - prevA))); maxStep = Math.max(maxStep, d); if (deg(d) >= 30) pops++; }
-          prevA = a; maxBank = Math.max(maxBank, Math.abs(m.inner.rotation.x)); });
-        r[type] = { pops, maxStepDeg: +deg(maxStep).toFixed(1), maxBankDeg: +deg(maxBank).toFixed(1) };
+          prevA = a; const bk = Math.abs(m.inner.rotation.x); maxBank = Math.max(maxBank, bk); n++; if (bk >= 0.85) sat++; });
+        r[type] = { pops, maxStepDeg: +deg(maxStep).toFixed(1), maxBankDeg: +deg(maxBank).toFixed(1), satPct: +(100 * sat / Math.max(1, n)).toFixed(1) /* 上限近く（0.85rad 以上）に張り付いたコマの割合 */ };
       }
       R.heading = r;
     }
@@ -108,6 +108,15 @@ const res = await p.evaluate(async (FPS) => {
       const log = []; for (let k = 0; k < 120; k++) { gc.step(s, {}); log.push({ c: e.crouch, a: e.air, l: e.land, y: e.y, vy: e.vy }); }
       const air = log.filter((o) => o.a), acc = air.slice(2).map((o, i) => ((o.y - air[i + 1].y) - (air[i + 1].y - air[i].y)) * 3600);
       R.stilterJump = { crouchTicks: 12, airTicks: air.length, landTicks: log.filter((o) => o.l > 0).length, accMin: +Math.min(...acc).toFixed(2), accMax: +Math.max(...acc).toFixed(2), peakU: +(Math.max(...air.map((o) => o.y)) - log[0].y).toFixed(2) };
+    }
+    // 4b) 着地のつぶれの深さ: 高さ h から落とし、体の縦の縮み（1−最小の scale.y）が落ちた速さで変わるか
+    if (fps === 60) { const rows = [];
+      for (const h of [0.6, 1.8, 3.6]) { const s = fresh(0, 70); s.player.x = 3;
+        const e = gc.spawnEnemy(s, { type: 'stilter', sx: 20, on: 'floor', x: 0 }); e.quiet = true; e.cd = 1e9;
+        gc.step(s, {}); e.y += h; e.air = true; e.vy = 0; let minY = 1, v = 0;
+        run(s, fps, 1.4, null, () => { if (e.air) v = Math.abs(e.vy); const m = W.enemyObjs.get(e.id); if (m && m.body && e.land > 0) minY = Math.min(minY, m.body.scale.y); });
+        rows.push({ h, landV: +v.toFixed(1), squash: +(1 - minY).toFixed(3) }); }
+      R.landSquash = rows;
     }
     // 5) SEED のまばたき: 60 秒の目の縦の大きさから、まばたきの間隔と長さ
     { const s = fresh(0); s.pod = { x: 11, y: 9, state: 'front', level: 0, color: 'P', vx: 0, vy: 0 };

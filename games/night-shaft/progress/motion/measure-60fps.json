@@ -280,6 +280,18 @@
     "footSlipWhilePushingCm": 1.04
   },
   "look": {
+    "glanceBehind": {
+      "reach1Sec": 0.083,
+      "holdSec": 0.2,
+      "totalSec": 0.35,
+      "over50pctSec": 0.283,
+      "sameTargetAgain": 0
+    },
+    "docDoorWindow": {
+      "looksAtDoor": true,
+      "headUpDeg": 13.7,
+      "pupilY": 0.59
+    },
     "aheadUp": {
       "headTiltDeg": -22.9,
       "pupilX": 1,
@@ -299,6 +311,8 @@
       "to90pctSec": 0.317
     },
     "playerLooksAtWindupPct": 96,
+    "autoplayGlancesPerMin": 6,
+    "autoplayDoorLookSec": 0.9,
     "enemyLooksAtPlayerWhileAimingPct": 96.5
   },
   "deaths": {

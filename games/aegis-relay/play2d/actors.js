@@ -281,7 +281,8 @@ export function createActors(R, A, fx, terrain) {
         if (!/^twin/.test(e.type)) { const w = e.type === 'scout' ? 1.0 : 0.6; x += Math.sin(time * (1.5 + (e.id % 5) * 0.13) + ph) * w; y += Math.sin(time * (1.1 + (e.id % 3) * 0.17) + ph * 1.7) * w * 0.7; } // 130 回目: 編隊の各機に見た目だけの小さな揺れ（位相と速さを機ごとにずらす。判定は sim の位置のまま）
         // 登場: 縦に引き伸ばされた光から収束する
         if (!pass && (s.jv || s.jq)) { const h = Math.min(dt, 1 / 30); s.jv += (-(s.jq || 0) * 520 - s.jv * 15) * h; s.jq = clamp((s.jq || 0) + s.jv * h, -0.22, 0.22); if (Math.abs(s.jq) + Math.abs(s.jv) < 0.004) s.jq = s.jv = 0; } // 142 回目: 撃たれるとぷるんと つぶれて伸び、ばねで揺れて戻る
-        const jq = s.jq || 0, kin = clamp(age / 14), ein = easeOut(kin), sx = lerp(0.3, 1, ein) * (1 + jq), sy = lerp(2.4, 1, ein) * (1 - jq), fl = (e.flash / 6) * 0.9;
+        // 145 回目: 重さと揚力。下へ加速すると縦に伸び、ブレーキ（上向きの加速）でふんわり縮む。速く落ちるほど伸びる（体積はほぼ保つ）
+        const jq = s.jq || 0, lift = /^twin/.test(e.type) ? 0 : clamp((s.ay || 0) * 0.00045, -0.09, 0.09) + clamp((Math.abs(vy) - 90) / 900, 0, 0.1), kin = clamp(age / 14), ein = easeOut(kin), sx = lerp(0.3, 1, ein) * (1 + jq) / Math.sqrt(1 + lift), sy = lerp(2.4, 1, ein) * (1 - jq) * (1 + lift), fl = (e.flash / 6) * 0.9; s.lift = lift;
         if (!pass) {
           if (s.fresh) { s.fresh = false; if (age < 6 && e.mv !== 'merged') fx.warpIn(clamp(x, 4, W - 4), clamp(y, 2, H)); }
           s.recoil *= Math.exp(-9 * dt);

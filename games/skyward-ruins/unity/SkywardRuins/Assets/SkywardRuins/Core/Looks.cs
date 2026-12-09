@@ -1,0 +1,53 @@
+// Skyward Ruins — 見た目だけの動きの式（判定には使わない）。2D/3D の描画と core-tests の motion 計測で同じ式を使う。
+using System;
+
+namespace SkywardRuins.Core
+{
+    public static class Looks
+    {
+        /// <summary>自機の傾きの最大（度）。右へ動くと負（右に傾く）。</summary>
+        public const float BankMax = 18f;
+        /// <summary>傾きが変わる速さ（度／論理フレーム）。切り返しでも 1 フレームで跳ばず、端から端まで約 0.2 秒。</summary>
+        public const float BankRate = 3f;
+        /// <summary>2D で傾いた絵に切り替える角度。これより浅いあいだは正面の絵（切り返しの途中に正面の絵が数フレーム挟まる）。</summary>
+        public const float BankSpriteAt = 7f;
+
+        /// <summary>1 論理フレームの横移動 dx から、傾きを目標へ一定の角速度で近づける。</summary>
+        public static float BankStep(float bank, float dx, float speedPerFrame)
+        {
+            float target = speedPerFrame > 1e-6f ? -dx / speedPerFrame * BankMax : 0f;
+            if (target > BankMax) target = BankMax; else if (target < -BankMax) target = -BankMax;
+            float d = target - bank;
+            if (d > BankRate) d = BankRate; else if (d < -BankRate) d = -BankRate;
+            return bank + d;
+        }
+
+        /// <summary>2D の自機の絵：-1=左に傾いた絵、0=正面、1=右に傾いた絵。</summary>
+        public static int BankSprite(float bank) => bank > BankSpriteAt ? -1 : bank < -BankSpriteAt ? 1 : 0;
+
+        /// <summary>まばたきの間隔（秒）の範囲と、目を閉じている長さ（秒）の範囲。</summary>
+        public const float BlinkGapMin = 2.5f, BlinkGapMax = 6f, BlinkLenMin = 0.1f, BlinkLenMax = 0.15f;
+
+        static float Hash01(int uid, uint salt)
+        {
+            uint h = (uint)uid * 0x9E3779B1u ^ salt; h ^= h >> 15; h *= 0x85EBCA77u; h ^= h >> 13; h *= 0xC2B2AE3Du; h ^= h >> 16;
+            return (h >> 8) * (1f / 16777216f);
+        }
+
+        /// <summary>
+        /// 守り手の眼の絵（0=開く 1=半目 2=閉じる）。機体ごとに平均間隔 2.5〜6 秒（実際の間は 2 秒以上）・長さ 0.1〜0.15 秒・位相をずらし、
+        /// 同じ種類でもそろってまばたきしない。間隔は 1 回ごとにも少し揺らす。
+        /// </summary>
+        public static int EyeFrame(int uid, float t)
+        {
+            float gap = BlinkGapMin + (BlinkGapMax - BlinkGapMin) * Hash01(uid, 0xA511E9B3u);
+            float len = BlinkLenMin + (BlinkLenMax - BlinkLenMin) * Hash01(uid, 0x63D83595u);
+            float u = t / gap + Hash01(uid, 0x2545F491u);
+            int n = (int)Math.Floor(u);
+            float local = (u - n) * gap - 0.2f * gap * Hash01(uid ^ n, 0x1B873593u);   // 回ごとに 0〜2 割ずらす（次のまばたきまで 2 秒以上は空く）
+            if (local < 0 || local >= len) return 0;
+            float k = local / len;
+            return k < 0.3f || k >= 0.7f ? 1 : 2;
+        }
+    }
+}

@@ -12,6 +12,7 @@ namespace SkywardRuins
         protected float alpha;                 // 前回ステップ → 今回ステップの補間率
         protected float prevScroll, curScroll; protected int prevArea, curArea;
         protected Vector2 prevPlayer, curPlayer;
+        protected float prevBank, curBank;   // 自機の見た目の傾き（度、Looks.BankStep で一定の角速度で変わる）
         readonly Dictionary<int, Vector2> prevPos = new Dictionary<int, Vector2>(), curPos = new Dictionary<int, Vector2>();
         protected readonly Dictionary<int, float> revealAt = new Dictionary<int, float>();   // オベリスク・旗の出現時刻
         protected float time;                  // 表示用の時計（一時停止中は止まる）
@@ -21,7 +22,7 @@ namespace SkywardRuins
 
         public virtual void Begin(Sim s)
         {
-            sim = s; prevPos.Clear(); curPos.Clear(); revealAt.Clear();
+            sim = s; prevBank = curBank = 0; prevPos.Clear(); curPos.Clear(); revealAt.Clear();
             Capture(); Capture();
         }
 
@@ -31,6 +32,7 @@ namespace SkywardRuins
             prevScroll = curScroll; prevArea = curArea; prevPlayer = curPlayer;
             prevPos.Clear(); foreach (var kv in curPos) prevPos[kv.Key] = kv.Value;
             curScroll = sim.Scroll; curArea = sim.AreaIndex; curPlayer = V(sim.Player);
+            prevBank = curBank; curBank = Looks.BankStep(curBank, curPlayer.x - prevPlayer.x, sim.T.playerSpeed / 60f);
             curPos.Clear();
             foreach (var a in sim.Air) curPos[a.uid] = V(a.pos);
             foreach (var b in sim.Bullets) curPos[b.uid] = V(b.pos);
@@ -47,6 +49,7 @@ namespace SkywardRuins
                 return Mathf.Lerp(prevScroll, curScroll, alpha);
             }
         }
+        protected float Bank => Mathf.Lerp(prevBank, curBank, alpha);
         protected Vector2 PlayerPos => Vector2.Lerp(prevPlayer, curPlayer, alpha);
         protected Vector2 Pos(int uid, Vec2 fallback)
         {

@@ -285,7 +285,7 @@ namespace SkywardRuins
             if (sim.State == SimState.Playing)
             {
                 bool blink = sim.Invuln > 0 && (set.reduceFlash ? (int)(time * 6) % 2 == 0 : (int)(time * 15) % 2 == 0);
-                float bank = Mathf.Clamp((pp.x - lastPlayer.x) * -8f, -18, 18);   // 見た目だけのわずかな傾き（カメラは傾けない）
+                float bank = Bank;   // 見た目だけの傾き。一定の角速度で変わり切り返しでも跳ばない（カメラは傾けない）
                 var o = Put("player", L(pp.x, pp.y, AirH), 0, 1, blink ? 0.5f : 0);
                 if (o != null) o.go.transform.localRotation = Quaternion.Euler(0, 0, bank);
                 Shadow(pp, 1.2f);

@@ -526,6 +526,27 @@ function contacts(p, o) {
   R.wallBump = { carWall: { palmToWallCm: last && last.gapCm, handHeightM: last && last.handY, footSlipCm: round(slip * 100, 2) }, recoilLeanDeg: round((minLean - before) * 180 / Math.PI, 1), recoilAtSec: round(win.findIndex((l) => l.lean === minLean) * DT, 3) };
 }
 
+// ---- 落ちた高さごとの着地: 着地から 90% の速さまで（右を押したまま落ちる）と、絵の腰の沈みが最も深い時刻 ----
+{
+  const res = {};
+  for (const h of [0.6, 2.0, 3.0]) {
+    const g = setup(); const A = new Animator(1); let t = 0;
+    let stand = 0; for (let i = 0; i < 10; i++) stand = frame(g, A, {}, (t += DT)).o.pose.hip[1];
+    const p = g.player; p.y += h; p.grounded = false; p.vy = 0; p.vx = 0; p.fallFrom = p.y; p.support = null; p.airT = 0;
+    let land = -1, k90 = -1, hip0 = null, hipMin = 9, hipMinK = -1, drop = null;
+    for (let i = 0; i < FPS * 2; i++) {
+      const r = frame(g, A, i < 3 ? {} : { right: true }, (t += DT));
+      const le = r.ev.find((e) => e.type === 'land'); if (le && land < 0) { land = i; drop = le.drop ?? h; }
+      if (land < 0) { hip0 = r.o.pose.hip[1]; continue; }
+      const k = i - land; const hy = r.o.pose.hip[1];
+      if (k < FPS * 0.4 && hy < hipMin) { hipMin = hy; hipMinK = k; }
+      if (k90 < 0 && Math.abs(p.vx) >= 3.2 * 0.9) k90 = k;
+    }
+    res[`drop${h}m`] = { landed: land >= 0, toSpeed90Sec: round(k90 * DT, 3), squashDeepestSec: round(hipMinK * DT, 3), squashCm: round((stand - hipMin) * 100, 1) };
+  }
+  R.landStart = res;
+}
+
 R.fps = FPS;
 const out = process.argv[2];
 if (out) writeFileSync(out, JSON.stringify(R, null, 2));

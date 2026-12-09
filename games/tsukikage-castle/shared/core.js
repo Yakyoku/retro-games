@@ -315,6 +315,7 @@ function updatePlayer(g, inp, pr) {
 
   // ---- 地上
   if (p.ground) {
+    const vx0 = p.vx; // 前のフレームの速さ（急停止・切り返しの滑りの判定）
     p.coyote = P.coyoteTime[g.diff.id];
     const wantCrouch = inp.down && !inp.up;
     if (wantCrouch) p.crouch = true;
@@ -326,12 +327,14 @@ function updatePlayer(g, inp, pr) {
       if (dir && dir !== p.face) {
         // 走りながらの切り返し（見た目だけ）: 直前まで逆向きに全速で走っていたら、踏ん張って蹴り返す形を REV_T 秒出す。
         // 脚の周期を「後ろの脚が床に着いて体の後ろにある所」（REV_U）へ合わせ、蹴る足が床に止まったまま伸びて離れるようにする
-        if (p.vx === -dir * P.speed && !wantJump) { p.revT = REV_T; p.walkPhase = (Math.floor(p.walkPhase / STRIDE) + REV_U) * STRIDE; }
+        if (p.vx === -dir * P.speed && !wantJump) { p.revT = REV_T; p.walkPhase = (Math.floor(p.walkPhase / STRIDE) + REV_U) * STRIDE; emit(g, 'skid', { x: p.x, y: p.y, dir: -dir, kind: 'rev' }); }
         p.face = dir; p.turnT = P.turnTime;
       }
       p.vx = dir * P.speed;
     }
     if (p.crouch && dir) { if (dir !== p.face) { p.face = dir; p.turnT = P.turnTime; } }
+    // 全速から急に止まった（入力を離した・しゃがんだ）瞬間: 靴が床をこする音と土ぼこり（dir は流れていた向き）
+    if (Math.abs(vx0) === P.speed && p.vx === 0 && !wantJump && p.stopT <= 0) emit(g, 'skid', { x: p.x, y: p.y, dir: Math.sign(vx0), kind: 'stop' });
     if (wantJump && !p.crouch) doJump(g, p, dir);
   } else {
     p.coyote = Math.max(0, p.coyote - dt);
@@ -764,7 +767,7 @@ export function enemyStep(g, e) {
   const bp = BIPED[e.type];
   if (!bp || e.st !== 'walk' || !e.ground) { e.stepI = null; return; }
   const k = Math.floor((e.x + (e.phase || 0) / 2.2) * e.face / (2 * bp.amp));
-  if (e.stepI != null && e.stepF === e.face && k !== e.stepI && Math.abs(e.x - g.player.x) < VW(g) / 2 + 2) emit(g, 'eStep', { x: e.x, y: e.y, kind: e.type });
+  if (e.stepI != null && e.stepF === e.face && k !== e.stepI && Math.abs(e.x - g.player.x) < VW(g) / 2 + 2) { emit(g, 'eStep', { x: e.x, y: e.y, kind: e.type }); if (e.type === 'brute' && g.player.ground && Math.abs(e.x - g.player.x) < 5 && Math.abs(e.y - g.player.y) < 1.5) g.fx.push({ kind: 'shake', t: 0.07 }); } // 鉄塊鬼の一歩は近くの床をわずかに揺らす
   e.stepI = k; e.stepF = e.face;
 }
 function damageEnemy(g, e, dmg, dir, weapon = 'lance') { // weapon は演出（火花・命中音）だけに使う

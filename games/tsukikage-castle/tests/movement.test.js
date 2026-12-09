@@ -298,3 +298,31 @@ test('方向転換: 走りながら切り返すと、後ろ（前の向き）の
   for (let i = 1; i < pl.length; i++) assert.ok(Math.abs(pl[i].fB[0] - pl[0].fB[0]) < 0.03, `蹴る足が床で滑る ${((pl[i].fB[0] - pl[0].fB[0]) * 104).toFixed(1)}cm`);
   assert.equal(run([[{}, 30]])[0].revT, 0, '止まってからの向き変えでは出ない');
 });
+
+test('反応と重さ（滑り）: 全速から急に止まる・切り返すと 1 回だけ skid（流れていた向き付き）が出て、擦れる音が鳴る。歩き出し・跳ぶ瞬間・走り続けでは出ない', async () => {
+  const { AUDIO_EVENTS, SFX } = await import('../shared/audio/sfx.js');
+  assert.ok(SFX.skid && AUDIO_EVENTS.skid.sfx[0] === 'skid');
+  const run = (seq) => {
+    const g = createGame({ noEnemies: true, stage: 0 }); for (let i = 0; i < 400 && g.mode !== 'play'; i++) step(g, {});
+    const out = []; for (const [inp, n] of seq) for (let i = 0; i < n; i++) { step(g, inp); for (const e of g.events) if (e.type === 'skid') out.push(e); }
+    return out;
+  };
+  const stop = run([[{}, 10], [{ right: true }, 40], [{}, 30]]);
+  assert.equal(stop.length, 1, `止まり ${stop.length}`); assert.equal(stop[0].kind, 'stop'); assert.equal(stop[0].dir, 1);
+  const rev = run([[{}, 10], [{ right: true }, 40], [{ left: true }, 30]]);
+  assert.equal(rev.length, 1); assert.equal(rev[0].kind, 'rev'); assert.equal(rev[0].dir, 1);
+  assert.equal(run([[{}, 10], [{ right: true }, 60]]).length, 0, '走り続け');
+  assert.equal(run([[{}, 10], [{ right: true }, 40], [{ right: true, jump: true }, 1], [{ right: true }, 60]]).length, 0, '跳んで着地して走り続け');
+});
+
+test('反応と重さ（重い敵）: 鉄塊鬼が近くを歩くと一歩ごとに床がわずかに揺れ（shake 0.07）、遠いときは揺れない', async () => {
+  const { enemyStep } = await import('../shared/core.js');
+  const count = (dx) => {
+    const g = createGame({ noEnemies: true, stage: 0 }); for (let i = 0; i < 400 && g.mode !== 'play'; i++) step(g, {});
+    const p = g.player, e = { type: 'brute', x: p.x + dx, y: p.y, face: -1, st: 'walk', ground: true, phase: 0, dead: false };
+    let n = 0; for (let i = 0; i < 240; i++) { e.x -= 1.0 * TICK; g.fx = []; enemyStep(g, e); n += g.fx.filter((f) => f.kind === 'shake' && f.t < 0.1).length; }
+    return n;
+  };
+  const near = count(3), far = count(30);
+  assert.ok(near >= 3, `近くの揺れ ${near}`); assert.equal(far, 0, `遠くの揺れ ${far}`);
+});

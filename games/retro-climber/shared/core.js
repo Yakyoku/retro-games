@@ -23,7 +23,7 @@ export function createGame({ difficulty = 'normal', stage = 0, seed = 12345, pra
     difficulty: diff.id, diff, mode, practice, seed: seed >>> 0, tick: 0,
     score, lives: lives ?? diff.lives, events: [], ladderNeedsGrab,
     stageIdx: stage, stage: null, phase: 'intro', phaseT: 0,
-    nextId: 1, snapshot: null, stats: { misses: 0, jumps: 0, smashes: 0 },
+    nextId: 1, snapshot: null, stats: { misses: 0, jumps: 0, smashes: 0, jumpOvers: 0 },
     runFromStart: !practice && stage === 0,
   };
   startStage(g, stage);
@@ -544,6 +544,7 @@ function collide(g) {
         && p.y >= ob.top - 0.05 && p.y <= ob.top + 2.2 && ob.ground >= p.airStartY - 0.6 && ob.ground <= p.airStartY + 0.35) {
       o.jumped = true;
       addScore(g, SCORE.jumpOver, ob.cx, ob.top + 0.8);
+      g.stats.jumpOvers++;
       g.events.push({ type: 'jumpOver', kind: ob.kind, x: ob.cx, y: ob.top });
       if (g.tut && (ob.kind === 'barrel')) g.tut.flags.jumpBarrel = true;
       if (g.tut && ob.kind === 'crate') g.tut.flags.jumpCrate = true;

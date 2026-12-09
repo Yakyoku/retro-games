@@ -291,3 +291,25 @@ test('樽がはしごを下りるときは、上端で 0.3 秒ためらってか
   assert.ok(sawLadder, 'はしごを下りた');
   assert.ok(waitTicks * DT >= 0.29 && waitTicks * DT <= 0.34, `ためらい ${waitTicks * DT}`);
 });
+
+test('得点と結果の統計が一致する: 危険あり・ミスなしで通した回は 得点＝跳び越し×点＋破壊×点＋装置×点＋クリア得点（全 4 面）', () => {
+  for (const st of STAGES) {
+    let checked = 0;
+    for (let seed = 1; seed <= 40 && !checked; seed++) {
+      const g = createGame({ stage: st.index, difficulty: 'easy', seed: seed * 104729 }); g.lives = 99;
+      const s0 = g.score, bot = new Bot(ROUTES[st.id], { dodge: true });
+      let devices = 0, missed = false;
+      for (let i = 0; i < 60 * 260; i++) {
+        step(g, bot.input(g));
+        for (const e of g.events) { if (e.type === 'miss') missed = true; if (e.type === 'device') devices++; }
+        if (missed || ['clear', 'rescue'].includes(g.phase)) break;
+      }
+      if (missed || !['clear', 'rescue'].includes(g.phase)) continue;
+      const want = g.stats.jumpOvers * SCORE.jumpOver + g.stats.smashes * SCORE.smash + devices * SCORE.device + g.clearBonus;
+      assert.equal(g.score - s0, want, `${st.name}: 得点 ${g.score - s0} と統計からの計算 ${want}`);
+      assert.ok(g.stats.jumps >= g.stats.jumpOvers, `${st.name}: ジャンプの回数 ≧ 跳び越し`);
+      checked++;
+    }
+    assert.ok(checked > 0, `${st.name}: ミスなしで通せた回がなかった`);
+  }
+});

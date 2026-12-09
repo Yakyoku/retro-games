@@ -581,7 +581,7 @@ function resultsPanel(title) {
   const counted = !run.practice && !run.switched && g.runFromStart && !(DEBUG && (Q.has('calm') || Q.has('autoplay') || autoBot));
   const reached = g.stage.tutorial ? 'チュートリアル' : g.stage.name;
   const html = `<p class="big">${g.score.toLocaleString()}</p>
-    <p class="center">${isRecord ? '★ 最高記録を更新！<br>' : ''}到達: ${reached}　ミス ${g.stats.misses} 回　ジャンプ ${g.stats.jumps} 回　破壊 ${g.stats.smashes}<br>
+    <p class="center">${isRecord ? '★ 最高記録を更新！<br>' : ''}到達: ${reached}　ミス ${g.stats.misses} 回　ジャンプ ${g.stats.jumps} 回（跳び越し ${g.stats.jumpOvers || 0}）　破壊 ${g.stats.smashes}<br>
     ${counted ? `記録（${mode === 'vr' ? 'VR' : '2D'}・${DIFFICULTY[g.difficulty].label}）: ${save.data.records[`${mode}:${g.difficulty}`].hi.toLocaleString()}` : '練習扱いのため記録には残りません'}</p>`
     + (run.stageScores && run.stageScores.length ? `<table><tr><th>面</th><th>得点</th><th>うちクリアボーナス</th><th>ミス</th></tr>${run.stageScores.map((q) => `<tr><td>${q.name}</td><td>${q.score.toLocaleString()}</td><td>${q.bonus.toLocaleString()}</td><td>${q.misses}</td></tr>`).join('')}</table>` : '');
   const again = { mode, stage: run.practice && !run.switched ? (g.stage.tutorial ? 'tutorial' : g.stageIdx) : 0, practice: run.practice && !run.switched };

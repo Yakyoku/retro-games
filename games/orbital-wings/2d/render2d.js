@@ -92,7 +92,7 @@ export class Render2D {
     switch (ev.t) {
       case 'explode': {
         const mat = ev.size === 'p' ? 'plasma' : matOf(ev.kind, ev.color);
-        fx.explode(ev.x, ev.y, ev.size, mat, ev.kind === 'rock' && ev.color !== 'stone');
+        fx.explode(ev.x, ev.y, ev.size, mat, ev.kind === 'rock' && ev.color !== 'stone', ev.hvx || 0, ev.hvy || 0);   // 破片は当たった弾の向きへ流れる
         break;
       }
       case 'spark': fx.spark(ev.x, ev.y, ev.armor, ev.big); break;

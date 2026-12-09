@@ -241,7 +241,7 @@ export class Game {
     e.dead = true;
     const def = ENEMY[e.type] || BOSS[e.type];
     if (byPlayer) { this.score += e.score; this.stats.kills++; }
-    this.emit({ t: 'explode', x: e.x, y: e.y, z: e.z, size: e.boom ?? (e.r > 1.2 ? 'm' : 's'), kind: e.type, color: e.color, by: byPlayer ? 1 : 0 });
+    this.emit({ t: 'explode', x: e.x, y: e.y, z: e.z, size: e.boom ?? (e.r > 1.2 ? 'm' : 's'), kind: e.type, color: e.color, by: byPlayer ? 1 : 0, hvx: e.hitVx || 0, hvy: e.hitVy || 0 });
     this.emit({ t: 'sfx', n: e.r > 1.2 ? 'explode_m' : 'explode_s' });
     if (def && def.onDeath) def.onDeath(e, this, byPlayer);
     if (e.carrier && byPlayer) this.dropCapsule(e.x, e.y, e.z);
@@ -269,7 +269,7 @@ export class Game {
     const def = ENEMY[e.type] || BOSS[e.type];
     if (def && def.onHit) { def.onHit(e, this, dmg, part, hx, hy, hz); return; }
     if (e.armor || (e.vuln && !e.vuln(e, this))) { this.emit({ t: 'spark', x: hx, y: hy, z: hz, armor: true }); return; }
-    e.hp -= dmg; e.flash = 1;
+    e.hp -= dmg; e.flash = 1; e.hitN = (e.hitN || 0) + 1; e.hitD = dmg;   // hitN・hitD は描画のひるみ用（ルールには使わない）
     if (e.hp <= 0) this.kill(e, true);
     else this.emit({ t: 'sfx', n: 'enemy_hit' });
   }
@@ -575,6 +575,7 @@ export class Game {
           const last = s.hits.get(key);
           if (last !== undefined && this.tickN - last < WEAPON.laserHitInterval) { if (flags & 1 && (e.armor || e.boss)) {} continue; }
           s.hits.set(key, this.tickN);
+          e.hitVx = s.vx; e.hitVy = 0;   // 当たった向き（見た目のひるみ・破片の向きだけに使う）
           this.damage(e, WEAPON.laserDamage, part, hx, hy, hz);
           // 装甲・大型の部位では止まる（貫通しない）
           if ((flags & 1) && (e.armor || e.r >= 1.2 || e.boss || e.solid)) { s.x = hx - hr; s.len = Math.min(s.len, Math.max(0.2, s.len)); s.dead = true; this.emit({ t: 'spark', x: hx - hr, y: s.y, z: s.z }); break; }
@@ -582,6 +583,7 @@ export class Game {
           const r = hr + (s.kind === 'missile' ? 0.3 : 0.18);
           const d2 = segDist2(s.px, s.py, s.pz, s.x, s.y, s.z, hx, hy, hz);
           if (d2 > r * r) continue;
+          e.hitVx = s.vx; e.hitVy = s.vy;   // 当たった向き（見た目のひるみ・破片の向きだけに使う）
           this.damage(e, s.kind === 'missile' ? WEAPON.missileDamage : WEAPON.shotDamage, part, hx, hy, hz);
           s.dead = true;
           if (s.kind === 'missile') this.emit({ t: 'spark', x: s.x, y: s.y, z: s.z, big: true });

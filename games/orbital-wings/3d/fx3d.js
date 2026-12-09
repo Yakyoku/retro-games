@@ -87,7 +87,8 @@ export class Fx3D {
   shake(a, t = 0.3) { this.shakeA = Math.max(this.shakeA * (this.shakeT > 0 ? 1 : 0), a); this.shakeT = Math.max(this.shakeT, t); }
 
   // 爆発（大きさ s/m/l/p、材質は kind から）
-  explode(x, y, z, size = 's', kind, color) {
+  explode(x, y, z, size = 's', kind, color, hvx = 0, hvy = 0) {
+    const hv = Math.hypot(hvx, hvy) || 1, bx = hvx / hv, by = hvy / hv;   // 当たった弾の向き。火・破片をその向きへ流す
     const R = { s: 0.7, m: 1.35, l: 3.0, p: 1.25 }[size] || 0.7, big = size === 'l', mid = size === 'm' || size === 'p';
     const mat = FLESH_KINDS[kind] || color === 'flesh' ? (kind === 'cell' || kind === 'blob' || kind === 'membrane' || kind === 'nucleus' ? 'cell' : 'flesh') : STONE_KINDS[kind] ? (kind === 'rock' && color !== 'stone' ? 'lava' : 'rock') : 'mech';
     const C = PAL[mat], soft = mat === 'flesh' || mat === 'cell', stone = mat === 'rock';
@@ -99,7 +100,7 @@ export class Fx3D {
     const nf = Math.round((big ? 15 : mid ? 7 : 4) * (stone ? 0.6 : 1) * many);
     for (let i = 0; i < nf; i++) {
       const a = rnd() * TAU, d = rnd() * R * 0.6, sp = rr(0.4, 2.2) * R;
-      p = this.P(FIRE, x + Math.cos(a) * d, y + Math.sin(a) * d, z + rr(-0.4, 0.4) * R, Math.cos(a) * sp, Math.sin(a) * sp + R * 0.3, rr(-0.5, 0.5) * R, rr(0.55, 1.0) * (big ? 1.4 : 1), R * rr(1.0, 1.8), C[1]);
+      p = this.P(FIRE, x + Math.cos(a) * d, y + Math.sin(a) * d, z + rr(-0.4, 0.4) * R, Math.cos(a) * sp + bx * R * 1.6, Math.sin(a) * sp + R * 0.3 + by * R * 1.6, rr(-0.5, 0.5) * R, rr(0.55, 1.0) * (big ? 1.4 : 1), R * rr(1.0, 1.8), C[1]);
       p.c2 = C[2]; p.c3 = C[3]; p.life = -rnd() * (big ? 0.5 : 0.12); p.f = rnd() < 0.5 ? SP.fire : SP.smokeB; p.vr = rr(-1.5, 1.5); p.drag = 0.05;
     }
     // 3. 衝撃波
@@ -110,7 +111,7 @@ export class Fx3D {
     const nd = Math.round((big ? 20 : mid ? 10 : 5) * (stone ? 1.5 : 1) * many);
     for (let i = 0; i < nd; i++) {
       const a = rnd() * TAU, sp = rr(3, 11) * (0.7 + R * 0.25);
-      p = this.P(soft ? DROP : DEBRIS, x, y, z, Math.cos(a) * sp, Math.sin(a) * sp + 1.5, rr(-3, 3), rr(0.6, 1.3), rr(0.07, 0.17) * (0.8 + R * 0.35), C[5]);
+      p = this.P(soft ? DROP : DEBRIS, x, y, z, Math.cos(a) * sp + bx * 3.5, Math.sin(a) * sp + 1.5 + by * 3.5, rr(-3, 3), rr(0.6, 1.3), rr(0.07, 0.17) * (0.8 + R * 0.35), C[5]);
       p.g = soft ? 7 : 9; p.vr = rr(-14, 14); p.drag = 0.35; p.c2 = C[6]; p.I = rnd() < 0.5 ? 1 : 0;   // I=1: 赤熱して尾を引く
     }
     // 5. 煙
@@ -163,7 +164,7 @@ export class Fx3D {
   fxEvent(ev, g) {
     const pl = g.player;
     switch (ev.t) {
-      case 'explode': this.explode(ev.x, ev.y, ev.z || 0, ev.size, ev.kind, ev.color); break;
+      case 'explode': this.explode(ev.x, ev.y, ev.z || 0, ev.size, ev.kind, ev.color, ev.hvx || 0, ev.hvy || 0); break;
       case 'spark': this.spark(ev.x, ev.y, ev.z || 0, ev.armor, ev.big); break;
       case 'bossdown': this.bossBoom = { t: 0, e: g.boss, final: false }; this.shake(0.12, 2.4); break;
       case 'vent': if (rnd() < 0.3) { this.smokePuff(ev.x + rr(-0.5, 0.5), ev.y, rr(-2, 2), rr(0.9, 1.6), 0x4a3028, -0.3, ev.up * rr(1, 2.2), 1.5, 0.5); if (rnd() < 0.5) this.ember(ev.x + rr(-0.4, 0.4), ev.y, rr(-1.5, 1.5), rr(-1, 1), ev.up * rr(3, 7), 0xff7a20, 1.2); } break;

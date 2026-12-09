@@ -7,6 +7,8 @@ import { writeFileSync } from 'node:fs';
 import { WALKER_GAIT, drawAngle } from '../shared/gait.js';
 import { blink, shipIdle } from '../shared/idle.js';
 import { separate, CROWD } from '../shared/crowd.js';
+import { flinch } from '../shared/react.js';
+import { makeSkillBot } from './skillbot.mjs';
 
 const out = {};
 const TICK = 1 / 60;
@@ -161,6 +163,33 @@ const stat = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y
     shipWingRockIntervals: rocks,
     idleStartsAfterSec: +((dys.findIndex((v, i) => i > 60 && Math.abs(v) > 0.002) - 60) / 60).toFixed(2),
   };
+}
+
+// ---- 15: 当たった向きのひるみ（自動操縦で撃って、被弾ごとにひるみの向きと弾の向きの角度差・押される量を記録） ----
+{
+  const ang = [], amp = {}, deaths = { n: 0, dir: 0 }, kinds = new Set();
+  for (const st of [1, 3, 5]) {
+    const g = new Game({ stage: st, difficulty: 'normal', lives: 99, mode: 'practice', seed: 21 + st, invincible: true });
+    g.debugFullPower?.();
+    const bot = makeSkillBot(), S = new Map();
+    for (let n = 0; n < 60 * 90 && !g.boss; n++) {
+      g.tick(bot(g));
+      for (const ev of g.drainEvents()) if (ev.t === 'explode' && ev.by) { deaths.n++; if (ev.hvx || ev.hvy) deaths.dir++; }
+      for (const e of g.enemies) {
+        if (e.dead || e.boss) continue;
+        const s = S.get(e.id) || S.set(e.id, {}).get(e.id), hn = s.hn || 0;
+        const f = flinch(s, e, 1 / 60);
+        if ((e.hitN || 0) !== hn && f) {
+          // 押される向き（2 フレーム目で最大になる向き）と弾の速度の角度差
+          const a1 = Math.atan2(s.ky, s.kx), a2 = Math.atan2(e.hitVy || 0, e.hitVx || 1); let d = Math.abs(a1 - a2); if (d > Math.PI) d = 2 * Math.PI - d;
+          ang.push(d * 180 / Math.PI);
+          const key = `${e.type}/${e.hitD}`; (amp[key] ||= []).push(+s.ka.toFixed(3)); kinds.add(Math.round(a2 * 180 / Math.PI / 15) * 15);
+        }
+      }
+    }
+  }
+  const amps = Object.fromEntries(Object.entries(amp).slice(0, 12).map(([k, v]) => [k, v[0]]));
+  out.flinch = { hits: ang.length, angleDiffDeg: stat(ang), pushByTypeAndDamage: amps, hitDirectionsDeg: [...kinds].sort((a, b) => a - b), deaths: deaths.n, deathsWithDirection: deaths.dir, outTicks: 2, backTicks: 8 };
 }
 
 const file = process.argv[2];

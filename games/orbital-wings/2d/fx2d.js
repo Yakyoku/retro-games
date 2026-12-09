@@ -130,7 +130,9 @@ export class Fx {
   flash(a, col = '#ffffff') { a *= this.k; if (a > this.flashA) { this.flashA = a; this.flashC = col; } }
 
   // ---- 爆発（6 段） -----------------------------------------------------------
-  explode(x, y, size = 's', mat = 'machine', lava = false) {
+  explode(x, y, size = 's', mat = 'machine', lava = false, hvx = 0, hvy = 0) {
+    // 当たった弾の向き（単位ベクトル）。火の塊・破片・残り火をその向きへ流す
+    const hv = Math.hypot(hvx, hvy) || 1, bx = hvx / hv, by = hvy / hv;
     const big = size === 'l', mid = size === 'm' || size === 'p';
     const Rr = { s: 0.62, m: 1.25, l: 2.5, p: 1.1 }[size] || 0.62;
     const nF = { s: 4, m: 7, l: 14, p: 8 }[size] || 4;
@@ -146,7 +148,7 @@ export class Fx {
     for (let i = 0; i < nF; i++) {
       const an = R() * TAU, sp = (0.8 + R() * 2.4) * Rr * 1.7, late = big && i > nF * 0.45 ? 0.08 + R() * 0.3 : R() * 0.05;
       const ox = late > 0.07 ? (R() - 0.5) * Rr * 1.2 : 0, oy = late > 0.07 ? (R() - 0.5) * Rr * 1.2 : 0;
-      this.add(T_SPR, i & 1 ? fire1 : fire0, 5, x + ox, y + oy, Math.cos(an) * sp, Math.sin(an) * sp + (mat === 'rock' ? 0 : 0.5), 0.45 + R() * 0.4 + Rr * 0.06, Rr * (0.3 + R() * 0.25), Rr * (big ? 0.5 + R() * 0.35 : 0.7 + R() * 0.5), mat === 'rock' ? 1.5 : -0.6, 0.06, R() * TAU, (R() - 0.5) * 2, 1, 0, late);
+      this.add(T_SPR, i & 1 ? fire1 : fire0, 5, x + ox, y + oy, Math.cos(an) * sp + bx * Rr * 1.6, Math.sin(an) * sp + (mat === 'rock' ? 0 : 0.5) + by * Rr * 1.6, 0.45 + R() * 0.4 + Rr * 0.06, Rr * (0.3 + R() * 0.25), Rr * (big ? 0.5 + R() * 0.35 : 0.7 + R() * 0.5), mat === 'rock' ? 1.5 : -0.6, 0.06, R() * TAU, (R() - 0.5) * 2, 1, 0, late);
     }
     // 3) 衝撃波
     this.add(T_RING, 0, 0, x, y, 0, 0, big ? 0.45 : 0.3, Rr * 0.5, Rr * (big ? 2.1 : 1.9), 0, 1, 0, 0, mat === 'rock' ? 0.4 : 0.7, 0, 0.02, mi === 0 ? 0 : mi);
@@ -157,7 +159,7 @@ export class Fx {
     const nD = { s: 5, m: 9, l: 20, p: 14 }[size] || 5;
     for (let i = 0; i < nD; i++) {
       const an = R() * TAU, sp = (2.5 + R() * 6.5) * (big ? 1.5 : mid ? 1.15 : 1);
-      this.add(T_SPR, sh + (i & 3), 1, x, y, Math.cos(an) * sp, Math.sin(an) * sp + 1.5, 0.6 + R() * 0.7, (0.1 + R() * 0.13) * (big ? 1.5 : 1) * (mat === 'rock' ? 1.3 : 1), 0.06, cOrg ? 5 : 9, 0.35, R() * TAU, (R() - 0.5) * 22, 1, 1, R() * 0.04);
+      this.add(T_SPR, sh + (i & 3), 1, x, y, Math.cos(an) * sp + bx * 3.5, Math.sin(an) * sp + 1.5 + by * 3.5, 0.6 + R() * 0.7, (0.1 + R() * 0.13) * (big ? 1.5 : 1) * (mat === 'rock' ? 1.3 : 1), 0.06, cOrg ? 5 : 9, 0.35, R() * TAU, (R() - 0.5) * 22, 1, 1, R() * 0.04);
     }
     if (mat === 'cell') for (let i = 0; i < nF; i++) { const an = R() * TAU, sp = 0.6 + R() * 2.4; this.add(T_SPR, IDX.bubble + (i & 1), 1, x, y, Math.cos(an) * sp * Rr, Math.sin(an) * sp * Rr, 0.6 + R() * 0.7, 0.08 + R() * 0.2, 0.2 + R() * 0.3, -1.2, 0.2, 0, 0, 0.9, 1, R() * 0.1); }
     // 5) 煙（遅れて立ちのぼる）
@@ -168,7 +170,7 @@ export class Fx {
     const nE = { s: 5, m: 9, l: 20, p: 16 }[size] || 5;
     for (let i = 0; i < nE; i++) {
       const an = R() * TAU, sp = (1.5 + R() * 5) * (big ? 1.4 : 1);
-      this.add(T_SPR, IDX.ember + (lava ? 5 : EMB[mat]), 1, x, y, Math.cos(an) * sp, Math.sin(an) * sp + 1, 0.7 + R() * 1.0, 0.07 + R() * 0.07, 0.02, 3.5, 0.3, 0, 0, 1, 1, R() * 0.1);
+      this.add(T_SPR, IDX.ember + (lava ? 5 : EMB[mat]), 1, x, y, Math.cos(an) * sp + bx * 2.5, Math.sin(an) * sp + 1 + by * 2.5, 0.7 + R() * 1.0, 0.07 + R() * 0.07, 0.02, 3.5, 0.3, 0, 0, 1, 1, R() * 0.1);
     }
     if (mat !== 'rock' || lava) for (let i = 0; i < nE; i++) {
       const an = R() * TAU, sp = (6 + R() * 10) * (big ? 1.4 : 1);

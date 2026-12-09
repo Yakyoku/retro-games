@@ -5,6 +5,7 @@ import { VIEW_W, VIEW_H, SHIELD } from '../shared/config.js';
 import { WALKER_GAIT, drawAngle } from '../shared/gait.js';
 import { blink, shipIdle } from '../shared/idle.js';
 import { CROWD } from '../shared/crowd.js';
+import { flinch } from '../shared/react.js';
 import { TAU, lerp, clamp, ease, rgba, mix, lite, dark, rnd, pg, rpg, ci, el, rr, blobPath, rot2, mirY, tex, solid, ball, seam, rivet, lamp, glass, shadow, crack, hazard, put, putF, glow, glowE, streak, K } from './kit2d.js';
 
 const R01 = Math.random;
@@ -1105,6 +1106,7 @@ export function drawEnemy(R, e, x, y) {
   if (!d) return false;
   const ctx = R.ctx, v = V(e), f = e.flash || 0;
   if (CROWD.types[e.type]) { x += v.cx || 0; y += v.cy || 0; }
+  { const fl = flinch(v, e, R.dt); if (fl) { x += fl.dx; y += fl.dy; } }   // 当たった向きにひるむ（shared/react.js）
   R.ex = x; R.ey = y;
   // 被弾反応（C28）: 体力が減った瞬間に火花。白フラッシュと一瞬の拡大は各描画で f を使う
   if (v.hp !== undefined && e.hp < v.hp && !d.world) {

@@ -92,5 +92,19 @@ const OUT = process.argv[2] || '.';
     }
     CROWD.max = keep; return sh.c.toDataURL();
   });
+  // G. 当たった向きのひるみ（正面の弾・斜め上からのミサイル。1 tick ごと）と、倒した時の破片の向き
+  await save('motion-hit.png', async () => {
+    __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true;
+    const fnd = () => g.enemies.find((e) => !e.dead && !e.boss && e.hp >= 2 && e.r <= 0.9 && !e.anchor && e.x > g.camX + 10 && e.x < g.camX + 26 && e.y > 3 && e.y < 15);
+    let e = null; for (let i = 0; i < 20000 && !(e = fnd()); i++) __run(1, { my: 0.05 });
+    const sh = __sheet(8, 3, 180), x0 = e.x, y0 = e.y, freeze = () => { e.x = e.px = x0; e.y = e.py = y0; e.vx = 0; e.vy = 0; };
+    const hit = (vx, vy) => { e.hitVx = vx; e.hitVy = vy; g.damage(e, 1, 0, e.x, e.y, e.z); e.hp = Math.max(e.hp, 2); };
+    const lab = (s, k) => `${s} +${k}t`;
+    const cross = () => { const i = sh.n - 1, cx = (i % sh.cols) * sh.cell + sh.cell / 2, cy = Math.floor(i / sh.cols) * (sh.cell + 26) + sh.cell / 2; sh.x.strokeStyle = '#00ff88'; sh.x.lineWidth = 1; sh.x.beginPath(); sh.x.moveTo(cx - 70, cy); sh.x.lineTo(cx + 70, cy); sh.x.moveTo(cx, cy - 70); sh.x.lineTo(cx, cy + 70); sh.x.stroke(); };   // 緑の十字 = ルールの位置
+    for (const [nm, vx, vy] of [['正面の弾', 0.5, 0], ['ミサイル', 0.3, -0.5]]) { hit(vx, vy); for (let k = 0; k < 8; k++) { freeze(); __snap(sh, lab(nm, k), x0, y0, 2.4); cross(); g.tick({}); __ow.handleEvents(g.drainEvents()); } }
+    e.hitVx = 0.5; e.hitVy = 0; freeze(); g.kill(e); __ow.handleEvents(g.drainEvents());
+    for (let k = 0; k < 8; k++) { __snap(sh, `撃破（右へ） +${k * 3}t`, x0 + 1, y0, 5); __run(3); }
+    return sh.c.toDataURL();
+  });
   console.log(errs.join(';') || 'no errors'); await b.close();
 })();

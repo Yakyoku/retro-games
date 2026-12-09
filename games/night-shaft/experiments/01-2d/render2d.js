@@ -744,7 +744,7 @@ export class Renderer2D {
     if (game !== this.animGame) { this.anims = new Map(); this.animGame = game; this.scarf = null; this.scarfSim = null; this.pool = []; this.exprW = null; }
     this.frameNo = (this.frameNo || 0) + 1;
     const A = this.anim('p', 3).update(dt, { ...playerAnimState(p, t, game), deadT: undefined });
-    if (A.step) { this.steps.push({ x: p.x, y: p.y, gain: 0.6 + A.run * 0.5, player: true, surf: stepSurface(game, p) }); if (A.run > 0.5) this.dustPuff(p.x - (p.face || 1) * 0.15, p.y, 2, 0.6); }
+    if (A.step) { this.steps.push({ x: p.x, y: p.y, gain: 0.6 + A.run * 0.8, player: true, surf: stepSurface(game, p), who: A.run > 0.5 ? 'run' : null }); if (A.run > 0.5) this.dustPuff(p.x - (p.face || 1) * 0.15, p.y, 2, 0.6); }
     let alpha = 1;
     // 扉の出入り: 開いた扉の奥へ小さく暗くなって消え、出るときは奥の影から大きくなって現れる
     let depth = 0;
@@ -841,7 +841,7 @@ export class Renderer2D {
     const st = enemyAnimState(e, game, t);
     const A = this.anim(e.id, e.id).update(this.lastDt || 1 / 60, st);
     const ex = e.x + (st.slide || 0); // 撃たれた向きへ少し滑る（見た目だけ）
-    if (A.step) this.steps.push({ x: e.x, y: e.y, gain: 0.35, surf: stepSurface(game, e) });
+    if (A.step) this.steps.push({ x: e.x, y: e.y, gain: e.type === 2 ? 0.42 : 0.35, surf: stepSurface(game, e), who: e.boss ? 'leader' : e.type === 2 ? 'heavy' : e.type === 1 ? 'leader' : null });
     const spawning = e.state === 'spawn';
     let alpha = spawning ? Math.max(0.15, 1 - e.spawnT / 0.35) : 1;
     if (!e.alive && e.deadT > 1.0) alpha = Math.max(0, 1 - (e.deadT - 1.0) / 0.4);

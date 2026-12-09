@@ -486,6 +486,36 @@
       }
     }
   },
+  "footstepWho": {
+    "guard": {
+      "zcPerMs": 10.64,
+      "activeMs": 54.8,
+      "lowUnder150HzPct": 40.2,
+      "rms": 4.29
+    },
+    "heavy": {
+      "zcPerMs": 0.7,
+      "activeMs": 103.5,
+      "lowUnder150HzPct": 78.5,
+      "rms": 10.2
+    },
+    "leader": {
+      "zcPerMs": 13.03,
+      "activeMs": 47.5,
+      "lowUnder150HzPct": 33.1,
+      "rms": 4.29
+    },
+    "playerRun": {
+      "zcPerMs": 4.31,
+      "activeMs": 65.4,
+      "lowUnder150HzPct": 58.4,
+      "rms": 7.21
+    },
+    "playerGainWalkRun": [
+      0.6,
+      1.4
+    ]
+  },
   "buddy": {
     "stopOvershootCm": 2.9,
     "stopSettleSec": 0.6,

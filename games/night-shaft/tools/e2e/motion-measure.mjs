@@ -486,6 +486,16 @@ function contacts(p, o) {
     let end = pi; const w = 240; for (let i = pi; i < L.length - w; i += w) { let m = 0; for (let j = 0; j < w; j++) m = Math.max(m, Math.abs(L[i + j])); if (m > pk * 0.1) end = i + w; } return { zcPerMs: round(zc / (L.length / 48), 2), ringMs: round((end - pi) / 48, 1) }; };
   out.sound = { tile: desc('step0'), carpet: desc('stepC0'), metal: desc('stepM0'), concrete: desc('stepK0') };
   R.footstepSurface = out;
+  // 足音の主ごとの音（タイルの床）: 床の音を rate で読み替え、型の音を重ねた混ぜた結果の明るさ・低音の割合・大きさ
+  const { STEP_WHO, STEP_SURF } = await import('../../shared/audio/engine.js');
+  const mix = (who) => { const W = STEP_WHO[who]; const [B] = SFX2.step0(); const n = Math.floor(B.length / W.rate); const m = new Float32Array(n + 24000);
+    for (let i = 0; i < n; i++) { const x = i * W.rate, k = Math.floor(x), f = x - k; m[i] = ((B[k] || 0) * (1 - f) + (B[k + 1] || 0) * f) * W.base; }
+    if (W.pre) { const [O] = SFX2[W.pre + '0'](); for (let i = 0; i < O.length && i < m.length; i++) m[i] += O[i] * W.gain; }
+    let zc = 0, e = 0, lo = 0, lp = 0, pk = 0; const a = 1 - Math.exp(-2 * Math.PI * 150 / 48000);
+    for (let i = 1; i < m.length; i++) { if ((m[i] >= 0) !== (m[i - 1] >= 0) && Math.abs(m[i]) > 1e-4) zc++; lp += a * (m[i] - lp); e += m[i] * m[i]; lo += lp * lp; pk = Math.max(pk, Math.abs(m[i])); }
+    let act = 0; for (let i = 0; i < m.length; i++) if (Math.abs(m[i]) > pk * 0.02) act++;
+    return { zcPerMs: round(zc / (act / 48 || 1), 2), activeMs: round(act / 48, 1), lowUnder150HzPct: round(lo / (e || 1) * 100, 1), rms: round(Math.sqrt(e / (act || 1)) * 100, 2) }; };
+  R.footstepWho = { guard: mix('none'), heavy: mix('heavy'), leader: mix('leader'), playerRun: mix('run'), playerGainWalkRun: [0.6, 1.4] };
 }
 
 

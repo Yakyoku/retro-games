@@ -416,7 +416,9 @@ export class ClimberModel {
     for (const S of ['L', 'R']) {
       const sg = S === 'L' ? -1 : 1, h = st.hands[S];
       const sh = worldPos(B['upper' + S]);
-      let target = V(h.x, h.y - (h.held ? 0.092 : 0.04), (h.z ?? 0.08) + 0.045);
+      /* 伸ばしている間は保持点の 4cm 下、つかんだら 9.2cm 下。切り替えの瞬間に目標が 5.2cm 跳び、つかんだ手が 2〜3cm 浮いた（154 回目）ので、伸ばしの終わり 40% で寄せておく */
+      const rk = h.reach && h.rt != null ? Math.min(1, Math.max(0, (h.rt - 0.6) / 0.4)) : 0;
+      let target = V(h.x, h.y - (h.held ? 0.092 : 0.04 + 0.052 * rk * rk), (h.z ?? 0.08) + 0.045);
       if (h.held && held === 1) target.x += shake * 1.5;
       if (mode === 'fall') target = sh.clone().add(V(sg * 0.35, 0.3 + Math.sin(this.t * 13 + sg) * 0.15, 0.25));
       if (mode === 'joy') target = sh.clone().add(V(sg * (0.18 + (S === 'R' ? 0.06 : 0)), S === 'R' ? 0.52 + Math.sin(this.t * 9) * 0.05 : 0.3, 0.05));

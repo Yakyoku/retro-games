@@ -169,7 +169,7 @@ export class World {
     const hands = {};
     for (const s of ['L', 'R']) {
       const h = game.climber.hands[s], ip = P.hands[s];
-      hands[s] = { x: ip.x, y: ip.y, z: 0.08, held: h.hold != null, reach: !!h.reach, curl: h.hold != null ? 0.9 : h.reach ? 0.05 : 0.35 };
+      hands[s] = { x: ip.x, y: ip.y, z: 0.08, held: h.hold != null, reach: !!h.reach, curl: h.hold != null ? 0.9 : h.reach ? 0.05 : 0.35 }; if (h.reach) hands[s].rt = h.reach.t;   /* 伸ばしの進み具合（つかむ直前に手の高さの目標をつかんだ後の高さへ寄せる） */
     }
     let expr = 'calm', look = null, mode = 'climb';
     const anyReach = game.climber.hands.L.reach || game.climber.hands.R.reach;

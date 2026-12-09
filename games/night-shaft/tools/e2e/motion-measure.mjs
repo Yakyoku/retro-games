@@ -601,6 +601,16 @@ function contacts(p, o) {
   R.jumpFeet = { stand: one(false), run: one(true) };
 }
 
+// ---- 表情: 目と眉が先、口が 0.05 秒遅れて動くか（ふだん→驚き、驚き→笑い、→やられ） ----
+{
+  const { ExprBlend } = await import('../../shared/art/expr.js');
+  const sw = (from, to) => { const E = new ExprBlend(); for (let i = 0; i < FPS; i++) E.update(from, DT); const L = [];
+    for (let i = 0; i < FPS * 0.6; i++) { E.update(to, DT); L.push([(i + 1) * DT, E.upper[to], E.mouth[to]]); }
+    const at = (j, v) => { const r = L.find((l) => l[j] >= v - 1e-9); return r ? round(r[0], 3) : null; };
+    return { upper50: at(1, 0.5), mouth50: at(2, 0.5), upper100: at(1, 1), mouth100: at(2, 1), mouthLagSec: round(at(2, 0.5) - at(1, 0.5), 3) }; };
+  R.expression = { toSurprise: sw('normal', 'surprise'), surpriseToSmile: sw('surprise', 'smile'), toHurt: sw('normal', 'hurt') };
+}
+
 R.fps = FPS;
 const out = process.argv[2];
 if (out) writeFileSync(out, JSON.stringify(R, null, 2));

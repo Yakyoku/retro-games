@@ -574,5 +574,28 @@
       "heelDownSec": 0.167
     }
   },
+  "expression": {
+    "toSurprise": {
+      "upper50": 0.1,
+      "mouth50": 0.15,
+      "upper100": 0.2,
+      "mouth100": 0.25,
+      "mouthLagSec": 0.05
+    },
+    "surpriseToSmile": {
+      "upper50": 0.1,
+      "mouth50": 0.15,
+      "upper100": 0.2,
+      "mouth100": 0.25,
+      "mouthLagSec": 0.05
+    },
+    "toHurt": {
+      "upper50": 0.017,
+      "mouth50": 0.15,
+      "upper100": 0.017,
+      "mouth100": 0.25,
+      "mouthLagSec": 0.133
+    }
+  },
   "fps": 60
 }

@@ -2,6 +2,7 @@
 // ワールド座標（m、y 上向き）のまま setTransform で描き、文字だけ画面座標に戻して描く。
 import { W, CAR_W, FLOOR_H, ESC_STEPS, level, floorOf } from '../../shared/core/const.js';
 import { EnemyLanes } from '../../shared/art/lanes.js';
+import { ExprBlend } from '../../shared/art/expr.js';
 import { Animator, playerAnimState, enemyAnimState, escTread, doorOpenAmount, doorDepth, DOOR_KNOB, carDip, riderDip } from '../../shared/art/pose.js';
 import { drawPerson } from './person2d.js';
 import { LOOK, THEME } from '../../shared/art/palette.js';
@@ -756,10 +757,9 @@ export class Renderer2D {
     else if (this.smileT > 0 || game.phase === 'clear') expr = 'smile';
     this.expr = expr;
     // 表情は 0.2 秒かけて混ぜる（やられだけは即座に）
-    const EW = this.exprW || (this.exprW = { normal: 1, surprise: 0, hurt: 0, smile: 0 });
-    const kx = expr === 'hurt' ? 1 : Math.min(1, dt / 0.2);
-    for (const k in EW) { const d = (k === expr ? 1 : 0) - EW[k]; EW[k] += Math.max(-kx, Math.min(kx, d)); }
-    if (alpha > 0.01) this.drawCharacter(game, 'p', p.x, p.y + riderDip(p), A, LOOK.agent, { scarf: true, expr: { ...EW } }, { alpha, inv, depth, silhouette: depth * 0.65, muzzle: Math.max(0, 1 - this.muzzleT / 0.07), scarfPts: this.scarf, hitFlash: p.hitT != null && p.hitT < 0.1 ? 1 - p.hitT / 0.1 : 0 });
+    // 目と眉が先に、口は 0.05 秒遅れて（shared/art/expr.js）
+    const EB = this.exprW || (this.exprW = new ExprBlend()); EB.update(expr, dt); const EW = EB.value;
+    if (alpha > 0.01) this.drawCharacter(game, 'p', p.x, p.y + riderDip(p), A, LOOK.agent, { scarf: true, expr: EW }, { alpha, inv, depth, silhouette: depth * 0.65, muzzle: Math.max(0, 1 - this.muzzleT / 0.07), scarfPts: this.scarf, hitFlash: p.hitT != null && p.hitT < 0.1 ? 1 - p.hitT / 0.1 : 0 });
     if (this.frameNo % 120 === 0) for (const [k, a] of this.anims) if (a.seen < this.frameNo - 60) this.anims.delete(k);
   }
   // 相棒の小型ドローン「BIT」: 主人公の肩の後ろをふわふわ付いてくる。目のレンズで残りの書類の方向を指し、敵が構えると赤く「!」、書類を取ると一回転して喜ぶ

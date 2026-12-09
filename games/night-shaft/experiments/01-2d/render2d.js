@@ -378,8 +378,11 @@ export class Renderer2D {
     c.fillStyle = 'rgba(255,240,200,0.35)'; c.fillRect(x0 + 0.3, y + 2.5, CAR_W - 0.6, 0.06);
     // 手すりと操作盤
     c.fillStyle = '#c7ced8'; c.fillRect(x0 + 0.1, y + 0.95, CAR_W - 0.2, 0.04);
-    c.fillStyle = '#20242c'; c.fillRect(car.x + 0.45, y + 1.15, 0.16, 0.36);
-    c.fillStyle = '#ffd36b'; c.fillRect(car.x + 0.49, y + 1.38, 0.08, 0.05); c.fillRect(car.x + 0.49, y + 1.22, 0.08, 0.05);
+    for (const sd of [1, -1]) { // 操作盤は左右の壁に 1 つずつ（どちらを向いていても前の盤を押せる）。▲ 1.405m・▼ 1.245m
+      const px = car.x + sd * 0.53;
+      c.fillStyle = '#20242c'; c.fillRect(px - 0.08, y + 1.15, 0.16, 0.36);
+      c.fillStyle = '#ffd36b'; c.fillRect(px - 0.04, y + 1.38, 0.08, 0.05); c.fillRect(px - 0.04, y + 1.22, 0.08, 0.05);
+    }
     // 扉（左右）。開き具合 car.doors
     const open = car.doors;
     for (const side of [-1, 1]) {

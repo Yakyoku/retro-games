@@ -302,7 +302,18 @@ function contacts(p, o) {
       if (prevH && gripped) jumps.push(Math.hypot(hx - prevH[0], hy - prevH[1]) - (prevHold ? Math.abs(kx - prevK) : 0)); prevH = [hx, hy]; prevK = kx; prevHold = p.t + DT >= 0.92 && p.t >= 0.92 - DT * 0.5 && dd < 0.03;
     }
     const sd = dist.slice().sort((a, b) => a - b);
-    R.door[face > 0 ? 'fromLeftFacingRight' : 'fromRightFacingLeft'] = { reachableFrames: grip, handKnobMedianCm: round((sd[sd.length >> 1] || 0) * 100, 1), handKnobMaxCm: round((sd.at(-1) || 0) * 100, 1), framesUntilGrip: firstGrip, handJumpMaxCmPerFrame: round(Math.max(...jumps) * 100, 1) };
+    // 出てくるとき（t 0.3→0）: 後ろ手で取っ手をつかんで引き戸を閉める。つかんでいる間（重み 0.95 以上）の手と取っ手の距離
+    const od = []; let oj = 0, oPrev = null, held = 0, oj2 = 0;
+    for (let i = 0; i < FPS * 1.5 && (p.state === 'door' || oPrev && i < 400); i++) { const r = frame(g, A, {}, (t += DT)); if (p.state === 'door' && p.t >= 0.3) continue; if (p.state !== 'door' && (oj2 = (oj2 || 0) + 1) > FPS * 0.2) break;
+      const depth = doorDepth(p.t), k = 1 - 0.16 * depth; const f = Math.sign(r.o.faceV || 1) * Math.max(0.22, Math.abs(r.o.faceV));
+      const H = r.o.pose.arms[1].hand; const hx = p.x + f * k * H[0], hy = p.y + k * H[1] + 0.12 * depth;
+      const kx = d.x + DOOR_KNOB.x - doorOpenAmount(p.t) * DOOR_KNOB.slide, ky = p.y + DOOR_KNOB.y; const s2 = playerAnimState(p, t);
+      const dd = Math.hypot(hx - kx, hy - ky); if (s2.knob && dd < 0.03) { held++; od.push(dd); }
+      // 手の 1 フレームの動き（取っ手を握っている間は取っ手の動きを差し引く）
+      if (oPrev) oj = Math.max(oj, Math.hypot(hx - oPrev[0], hy - oPrev[1]) - (oPrev[2] && dd < 0.03 ? Math.abs(kx - oPrev[3]) : 0)); oPrev = [hx, hy, s2.knob && dd < 0.03, kx]; }
+    const so = od.slice().sort((a, b) => a - b);
+    const exit = { gripSec: round(held * DT, 3), handKnobMedianCm: round((so[so.length >> 1] || 0) * 100, 1), handKnobMaxCm: round((so.at(-1) || 0) * 100, 1), handJumpMaxCmPerFrame: round(oj * 100, 1) };
+    R.door[face > 0 ? 'fromLeftFacingRight' : 'fromRightFacingLeft'] = { exit, reachableFrames: grip, handKnobMedianCm: round((sd[sd.length >> 1] || 0) * 100, 1), handKnobMaxCm: round((sd.at(-1) || 0) * 100, 1), framesUntilGrip: firstGrip, handJumpMaxCmPerFrame: round(Math.max(...jumps) * 100, 1) };
   }
 }
 
@@ -629,6 +640,24 @@ function contacts(p, o) {
   const a = runSeq(SCARF_K.push, 60).tips, b = runSeq(SCARF_K.push, 20).tips; let dmax = 0;
   for (const q of b) { const r = a.reduce((m, x) => (Math.abs(x.t - q.t) < Math.abs(m.t - q.t) ? x : m)); dmax = Math.max(dmax, Math.hypot(r.x - q.x, r.y - q.y)); }
   R.scarf = { insideBodyPct: on.insidePct, insideBodyPctWithoutPush: off.insidePct, tip60vs20MaxCm: round(dmax * 100, 1) };
+}
+
+// ---- かごの操作盤: 指先（手首から 7.5cm 先）とボタンの距離。かごの中の立つ位置・向き・上下を変えて押す ----
+{
+  const { CAR_PANEL, PRESS_FINGER } = await import('../../shared/art/pose.js');
+  const g = new Game({ stageIndex: 0, noEnemies: true }); const p = g.player; for (let i = 0; i < 30; i++) { g.step(DT, {}); g.drainEvents(); }
+  const c = g.cars.filter((k) => !k.auto).sort((a, b) => (b.hi - b.lo) - (a.hi - a.lo))[0];
+  const res = []; let reach = 0, n = 0;
+  for (const face of [1, -1]) for (const off of [-0.5, -0.3, -0.1, 0.1, 0.3, 0.5]) for (const up of [true, false]) {
+    c.y = level(c.lo + 1); c.target = up ? c.y + 3 : c.y - 3; c.state = 'moving';
+    p.x = c.x + off; p.y = c.y; p.face = face; p.support = { kind: 'car', car: c }; p.grounded = true; p.state = 'play';
+    const A = new Animator(7); let best = 9;
+    for (let i = 0; i < FPS * 0.5; i++) { p.pressT = i === 0 ? 0 : p.pressT + DT; if (i === 0) for (let k = 0; k < 10; k++) A.update(DT, { ...playerAnimState({ ...p, pressT: null }, k * DT) }); const s = playerAnimState(p, 1 + i * DT); const o = A.update(DT, s);
+      if (!s.pressBtn || s.press == null) continue; const H = o.pose.arms[1]; const ux = H.hand[0] - H.elbow[0], uy = H.hand[1] - H.elbow[1], ul = Math.hypot(ux, uy) || 1;
+      const tip = [H.hand[0] + ux / ul * PRESS_FINGER, H.hand[1] + uy / ul * PRESS_FINGER]; best = Math.min(best, Math.hypot(tip[0] - s.pressBtn[0], tip[1] - s.pressBtn[1])); }
+    n++; if (best < 0.03) reach++; res.push(best); }
+  res.sort((a, b) => a - b);
+  R.carPanel = { cases: n, tipWithin3cmPct: round(reach / n * 100, 1), tipToButtonMedianCm: round(res[res.length >> 1] * 100, 1), tipToButtonMaxCm: round(res.at(-1) * 100, 1) };
 }
 
 R.fps = FPS;

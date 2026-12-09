@@ -21,6 +21,8 @@ export function doorDepth(tt) { return tt > 0.98 ? 0 : tt > 0.62 ? (0.98 - tt) /
 export function carDip(c) { if (!c || !c.dip || c.state !== 'stopped') return 0; const t = c.stillT || 0; return t > 0.6 ? 0 : -0.02 * c.dip * Math.sin(t * 25) * Math.exp(-t * 9); }
 export function riderDip(o) { return o && o.grounded && o.support && o.support.kind === 'car' ? carDip(o.support.car) : 0; }
 export const DOOR_KNOB = { x: 0.38, y: 1.075, slide: 1.1 };
+// かごの操作盤（左右の壁。かごの中心から ±0.53m、▲ 1.405m・▼ 1.245m）と、指さしの手首から指先まで
+export const CAR_PANEL = { x: 0.53, up: 1.405, down: 1.245 }; export const PRESS_FINGER = 0.075;
 export const SKEL = { hip: 0.975, thigh: 0.46, shin: 0.45, ankleH: 0.075, toe: 0.17, heel: 0.06, torso: 0.5, neck: 0.09, headR: 0.12, upper: 0.3, fore: 0.28 };
 export const STEP_WALK = 0.72, STEP_RUN = 1.05; // 1 歩の長さ（m）。位相 π で 1 歩
 // 型ごとの歩き方: stride 歩幅の倍率、bob 上下動の倍率、lean 前傾の加算、swing 腕振りの倍率、lift 足の上がり方の倍率
@@ -196,7 +198,8 @@ export function computePose(kind, o = {}) {
     armMode = 'door';
     if (o.doorOut) { // 出てくる: 一歩踏み出し、奥の手で扉を後ろ手に閉める
       feet = [foot(0.2, 0), foot(-0.16, 0, 'none', 0.04)]; lean = 0.08; headTilt = 0.05;
-      armMode = 'custom'; armDefs = [{ a: 0.22, e: 0.72 }, { a: -0.75, e: 0.25 }];
+      if (o.knob) armMode = 'door'; // 取っ手を後ろ手につかんで引き戸を閉める（つかむ・離すは knobW で混ぜる）
+      else { armMode = 'custom'; armDefs = [{ a: 0.22, e: 0.72 }, { a: -0.75, e: 0.25 }]; }
     } else { lean = 0.02 + 0.12 * (o.doorIn || 0); feet = [foot(0.06 + 0.12 * (o.doorIn || 0), 0), foot(-0.06, 0)]; } // 入る: ノブを押して前へ
   } else if (kind === 'ride') {
     const up = (o.escDir || 0) > 0;
@@ -273,6 +276,24 @@ export function computePose(kind, o = {}) {
   }
   if (o.hitT != null && o.hitT < 0.25 && kind !== 'dead') { const k = 1 - o.hitT / 0.25; lean -= 0.35 * k * k; headTilt -= 0.3 * k; }
   lean += clamp(o.leanAcc || 0, -0.3, 0.3);
+  // 操作盤が遠いとき: 前の足を半歩踏み出し、腰を寄せて上体を傾け、手が届くようにする（押し終わると戻る）
+  if (o.press != null && o.pressBtn && (kind === 'idle' || kind === 'aim')) {
+    const u = clamp(o.press, 0, 1), k = Math.sin(Math.min(1, u / 0.85) * Math.PI), far = clamp(o.pressBtn[0] - 0.5, 0, 0.6);
+    if (far > 0.01) {
+      const fi = feet[0].ankle[0] >= feet[1].ankle[0] ? 0 : 1, x0 = feet[fi].ankle[0];
+      const lift = u < 0.35 ? 0.06 * Math.sin(Math.PI * u / 0.35) : 0;
+      feet = feet.map((f, i) => (i === fi ? foot(x0 + far * 0.85 * k, 0, 'none', lift) : f));
+      hip = [hip[0] + far * 0.62 * k, hip[1] - 0.02 * k]; lean += 0.22 * k * Math.min(1, far / 0.25);
+    }
+    // 近すぎるとき: 後ろの足を半歩引き、腰を下げて間合いを取る（肘を曲げて指先を壁へ向けられるように）
+    const near = clamp(0.24 - o.pressBtn[0], 0, 0.3);
+    if (near > 0.01) {
+      const bi = feet[0].ankle[0] < feet[1].ankle[0] ? 0 : 1, x0 = feet[bi].ankle[0];
+      const lift = u < 0.35 ? 0.05 * Math.sin(Math.PI * u / 0.35) : 0;
+      feet = feet.map((f, i) => (i === bi ? foot(x0 - near * 0.9 * k, 0, 'none', lift) : f));
+      hip = [hip[0] - near * 0.75 * k, hip[1] - 0.015 * k]; lean -= 0.12 * k * Math.min(1, near / 0.2);
+    }
+  }
 
   // 胴・頭
   const dir = [Math.sin(lean), Math.cos(lean)];
@@ -336,7 +357,17 @@ export function computePose(kind, o = {}) {
   if (o.press != null && (kind === 'idle' || kind === 'aim')) {
     const u = clamp(o.press, 0, 1), k = Math.sin(Math.min(1, u / 0.85) * Math.PI);
     const tap = u > 0.3 && u < 0.5 ? 0.12 : 0;
-    arms = [arms[0], armFK(shs[1], lerp(0.06, 1.38 + tap, k), lerp(0.3, 0.12 - tap * 0.5, k))];
+    let pk = armFK(shs[1], lerp(0.06, 1.38 + tap, k), lerp(0.3, 0.12 - tap * 0.5, k));
+    // 押すボタン（かごの左右の壁の操作盤の ▲／▼）に手が届くなら、指先をボタンへ持っていく（届かなければ前へ突く形のまま）
+    const b = o.pressBtn;
+    if (b) { const sh1 = pk.shoulder, dx = b[0] - sh1[0], dy = b[1] - sh1[1], dd = Math.hypot(dx, dy), ux = dx / (dd || 1), uy = dy / (dd || 1);
+      const reach = SKEL.upper + SKEL.fore + PRESS_FINGER;
+      if (b[0] > -0.02 && dd < reach * 0.97) { const push = u > 0.3 && u < 0.5 ? 0.012 : 0; // 押し込む 1.2cm
+        // 指は前腕の向きに伸びるので、いったん解いた前腕の向きから手首の位置を決め直す（2 回）
+        let tg = [b[0] - ux * (PRESS_FINGER - push), b[1] - uy * (PRESS_FINGER - push)], ik = armIK(shs[1], tg, -0.3);
+        for (let it = 0; it < 3; it++) { const fx = ik.hand[0] - ik.elbow[0], fy = ik.hand[1] - ik.elbow[1], fl = Math.hypot(fx, fy) || 1; tg = [b[0] - fx / fl * (PRESS_FINGER - push), b[1] - fy / fl * (PRESS_FINGER - push)]; ik = armIK(shs[1], tg, -0.3); }
+        pk = lerpPose(armFK(shs[1], 0.06, 0.3), ik, k); } }
+    arms = [arms[0], pk];
   }
   // 壁に手をつく: 奥の手のひらを肩の少し下の高さで壁に当てる（壁は体の前 0.3m）
   if (kind === 'idle' && (o.wallK || 0) > 0) {
@@ -573,7 +604,7 @@ export class Animator {
     this.airPrev = !!s.air; this.lastJH = s.jumpH; this.lastVy = s.vy;
     this.blend = Math.min(1, this.blend + dt / 0.12);
     const P = computePose(s.kind, { phase: this.phase, run, t: s.t, aimK: this.aimK, gunY: s.gunY, shootT: s.shootT, hitT: s.hitT, airT: s.airT, vy: s.vy,
-      kickT: s.kickT, deadT: s.deadT ?? this.deadT, landT: this.landT, landImpact: this.landImpact, leanAcc: s.kind === 'move' ? this.leanAcc : this.leanAcc * 0.5, escDir: s.escDir, escH: s.escH, jumpH: s.jumpH, jumpLag: this.jumpLag, knob: s.knob, knobW: s.knobW, stance: stanceNow, lookTilt: this.lookTilt, wallK: this.wallK, bumpK, wallX: s.wallX, seed: this.seed, fidget, fallFwd: s.fallFwd, deadHow: s.deadHow, gait: s.gait, point: s.point, brace: s.brace, press: s.press, doorOut: s.doorOut, doorIn: s.doorIn });
+      kickT: s.kickT, deadT: s.deadT ?? this.deadT, landT: this.landT, landImpact: this.landImpact, leanAcc: s.kind === 'move' ? this.leanAcc : this.leanAcc * 0.5, escDir: s.escDir, escH: s.escH, jumpH: s.jumpH, jumpLag: this.jumpLag, knob: s.knob, knobW: s.knobW, stance: stanceNow, lookTilt: this.lookTilt, wallK: this.wallK, bumpK, wallX: s.wallX, seed: this.seed, fidget, fallFwd: s.fallFwd, deadHow: s.deadHow, gait: s.gait, point: s.point, brace: s.brace, press: s.press, pressBtn: s.pressBtn, doorOut: s.doorOut, doorIn: s.doorIn });
     let out = this.prev && this.blend < 1 ? lerpPose(this.prev, P, ease(this.blend)) : P;
     // その場で振り向くときは、歩きの 1 歩を重ねて足を踏み替える
     if (this.turning && s.kind === 'idle') {
@@ -685,6 +716,12 @@ function playerLook(p, game) {
   }
   return door ? { id: 'door' + door.id, door: true, dx: dd, dy: 2.0 - (p.crouch ? 1.0 : 1.6) } : null;
 }
+// 押す操作盤のボタン（体から見た前後 x・高さ y）。向いている側の壁の操作盤の ▲（上へ）か ▼（下へ）
+function pressButton(p, face) {
+  const c = p.support && p.support.kind === 'car' ? p.support.car : null; if (!c || p.pressT == null) return null;
+  const up = c.target >= c.y, f = face || 1;
+  return [(c.x + f * CAR_PANEL.x - p.x) * f, up ? CAR_PANEL.up : CAR_PANEL.down];
+}
 export function playerAnimState(p, t, game) {
   const air = !p.grounded && p.state === 'play';
   let kind = 'idle', aimTarget = 0, gunY = 1.3;
@@ -710,8 +747,11 @@ export function playerAnimState(p, t, game) {
   // 引き戸が半分ほど開いたところ（t=0.92）で手を離し、0.1 秒かけて下ろす
   let face = p.face, knob = null, knobW = 1;
   if (p.state === 'door' && p.door && p.t >= 0.55) { face = 1; const tk = Math.max(p.t, 0.92); knob = [p.door.x + DOOR_KNOB.x - doorOpenAmount(tk) * DOOR_KNOB.slide - p.x, DOOR_KNOB.y]; knobW = 1 - ease(clamp((0.92 - p.t) / 0.1, 0, 1)); }
+  // 出てくるとき: 後ろ手を取っ手へ伸ばし（t 0.22→0.12）、引き戸が閉まるあいだ取っ手について行き、閉まり切ったら離す
+  else if (p.state === 'door' && p.door && p.t < 0.3) { const f = p.face || 1, dp = doorDepth(p.t), k = 1 - 0.16 * dp; // 2D は奥ほど足元を中心に縮めて描くので、その分を戻した位置を手の目標にする
+    knob = [(p.door.x + DOOR_KNOB.x - doorOpenAmount(p.t) * DOOR_KNOB.slide - p.x) * f / k, (DOOR_KNOB.y - 0.12 * dp) / k]; knobW = ease(clamp((0.22 - p.t) / 0.1, 0, 1)); } // 0.1 秒かけて手を伸ばし、閉まり始めにつかむ。離すのは扉から出た後の姿勢のつなぎ（0.12 秒）に任せる
   const look = playerLook(p, game);
-  return { x: p.x, face, knob, knobW, look, deadHow: p.state === 'dead' ? p.deadCause : null, wall: p.state === 'play' && p.grounded && !p.crouch && p.pushWall === p.face, wallX: wallDist(p), kind, air, vy: p.vy, aimTarget, gunY, shootT: p.shootT, hitT: p.hitT, airT: p.airT, kickT: p.kickT, deadT: p.t, escDir: p.escDir, escH, jumpH: air ? p.y - (p.fallFrom ?? p.y) : 0, t, doorOut: p.state === 'door' && p.t < 0.55, doorIn: p.state === 'door' && p.t >= 0.55 ? clamp((1.1 - p.t) / 0.3, 0, 1) : 0, press: p.pressT != null && p.pressT < PRESS_LEN && p.state === 'play' ? p.pressT / PRESS_LEN : null, calm: p.state === 'play' && p.grounded && !p.crouch };
+  return { x: p.x, face, knob, knobW, look, deadHow: p.state === 'dead' ? p.deadCause : null, wall: p.state === 'play' && p.grounded && !p.crouch && p.pushWall === p.face, wallX: wallDist(p), kind, air, vy: p.vy, aimTarget, gunY, shootT: p.shootT, hitT: p.hitT, airT: p.airT, kickT: p.kickT, deadT: p.t, escDir: p.escDir, escH, jumpH: air ? p.y - (p.fallFrom ?? p.y) : 0, t, doorOut: p.state === 'door' && p.t < 0.55, doorIn: p.state === 'door' && p.t >= 0.55 ? clamp((1.1 - p.t) / 0.3, 0, 1) : 0, press: p.pressT != null && p.pressT < PRESS_LEN && p.state === 'play' ? p.pressT / PRESS_LEN : null, pressBtn: pressButton(p, face), calm: p.state === 'play' && p.grounded && !p.crouch };
 }
 // 押している壁の面までの距離（m）。建物の外壁は x=0・W、動いているかごの中は扉の内側の面（扉の厚み 0.1m の半分だけ内側）
 function wallDist(p) {

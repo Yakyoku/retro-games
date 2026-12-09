@@ -146,6 +146,8 @@ function wardenGear() {
   for (let k = 0; k < 4; k++) m.m(box(0.9, 0.08, 0.26), '#8a6a28', [0, 0, 0], [0, 0, k * PI / 4], 1, BRONZE);
   return m.build();
 }
+// 目は −x（自機の方）を向くが、正面のカメラからは瞳が真横になって見えない。0.45 rad だけカメラ側へ振る（12/10。視線の上下はそのまま）
+export const EYE_YAW = 0.45;
 function eyeball(R, sclera, iris, slit) {   // −x を向く目（虹彩・瞳孔つき）
   const m = new ModelBuilder(1);
   m.f(sph(R, 20, 14), sclera, [0, 0, 0], [0, 0, 0], 1, { r: 0.12, e: sclera, ei: 0.18 });
@@ -551,7 +553,7 @@ export class Bosses3D {
         // 目（虹彩が自機を追う）
         if (o > 0.04) {
           const s = Math.min(1, 0.25 + o), ex = x + 0.2;
-          this.M3(ak > 0.5 ? 'wardenEyeR' : 'wardenEye', lx + 0.2, ly, lz, now * 0.0, clamp((pl.z - z) * 0.12, -0.5, 0.5), clamp(wrap(gazeAngle(e._gz3 || (e._gz3 = {}), ex, y, pl.x, pl.y, this.dt || 1 / 60) - PI), -0.6, 0.6), s, s, s, fl(eye));
+          this.M3(ak > 0.5 ? 'wardenEyeR' : 'wardenEye', lx + 0.2, ly, lz, now * 0.0, EYE_YAW + clamp((pl.z - z) * 0.12, -0.5, 0.5), clamp(wrap(gazeAngle(e._gz3 || (e._gz3 = {}), ex, y, pl.x, pl.y, this.dt || 1 / 60) - PI), -0.6, 0.6), s, s, s, fl(eye));
           S.put(SP.glow, lx - 0.4, ly, lz, 3.6 * o, 3.6 * o, 0, C(0x58d2ff, 0xff2a14), A(0.6, 0.8) * o + beat * 0.2);   // 怒ると目の光が赤く強まる
           if (o >= 1) S.put(SP.star, lx - 0.7, ly, lz, 2.4, 2.4, now * 0.6, C(0xbfeeff, 0xffb0a0), 0.5);
         }
@@ -632,7 +634,7 @@ export class Bosses3D {
         if (e.pulse > 0.05) S.put(SP.ring2, lx + 0.5, ly, lz, 13 - e.pulse * 4, 13 - e.pulse * 4, now * 2, 0xff7a9a, e.pulse * 0.35);
         // 目: まぶたが開き、瞳孔が自機を追う
         const op = e.eye, eye = e.parts[3], ex = lx - 1.4 * sc, th = op * 1.2;
-        if (op > 0.04) { this.M3(ak > 0.5 ? 'hydraEyeR' : 'hydraEye', ex, ly, lz, 0, clamp((pl.z - z) * 0.12, -0.5, 0.5), clamp(wrap(gazeAngle(e._gz3 || (e._gz3 = {}), x - 1.4, y, pl.x, pl.y, this.dt || 1 / 60) - PI), -0.6, 0.6), 1, 1, 1, fl(eye)); S.put(SP.glow, ex - 0.6, ly, lz, 2.6 * op, 2.6 * op, 0, C(0xffb040, 0xff3020), A(0.5, 0.75) * op); }
+        if (op > 0.04) { this.M3(ak > 0.5 ? 'hydraEyeR' : 'hydraEye', ex, ly, lz, 0, EYE_YAW + clamp((pl.z - z) * 0.12, -0.5, 0.5), clamp(wrap(gazeAngle(e._gz3 || (e._gz3 = {}), x - 1.4, y, pl.x, pl.y, this.dt || 1 / 60) - PI), -0.6, 0.6), 1, 1, 1, fl(eye)); S.put(SP.glow, ex - 0.6, ly, lz, 2.6 * op, 2.6 * op, 0, C(0xffb040, 0xff3020), A(0.5, 0.75) * op); }
         this.M3('hydraLid', ex, ly, lz, 0, 0, -th, sc, sc, sc, 0, tint);
         this.M3('hydraLidB', ex, ly, lz, 0, 0, th, sc, sc, sc, 0, tint);
         break;

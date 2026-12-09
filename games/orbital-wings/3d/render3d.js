@@ -274,8 +274,8 @@ export class Render3D {
       m.frustumCulled = false; m.count = 0; m.visible = false;
       this.vol.add(m); mi.meshes.push(m);
     }
-    // ピコの目は核の光（加算の光、renderOrder 2）の後に描く。先に描くと光が上に足されて目（暗い色）が消え、表情が読めない（12/9）
-    if (name === 'optionEyes' || name === 'optionEyesHappy') for (const m of mi.meshes) { m.material = m.material.clone(); m.material.transparent = true; m.renderOrder = 3; }
+    // ピコの目・ボスの目は光（加算の光、renderOrder 2）の後に描く。先に描くと光が上に足されて目（暗い色）が消え、表情が読めない（12/9）
+    if (name === 'optionEyes' || name === 'optionEyesHappy' || /^(wardenEye|hydraEye)R?$/.test(name)) for (const m of mi.meshes) { m.material = m.material.clone(); m.material.transparent = true; m.renderOrder = 3; }
     this.models.set(name, mi);
     return mi;
   }

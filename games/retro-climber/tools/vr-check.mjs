@@ -61,6 +61,14 @@ await ev(() => { window.__air = false; const f = () => { const p = window.__game
 await press('right', 'a-button', 300); await page.waitForTimeout(800);
 step('右 A でジャンプ', await ev(() => window.__air));
 
+// 面の始めの大きな札が消えたあと、視界の外のゴンザ・ミナの向きを視界の縁の小さな札で示す（正面 -z からは横と頭上にいる）
+await ev(() => { window.__game.run.g.phaseT = 10; });
+await until(() => !window.__game.vr.goalP.mesh.visible, 5000);
+await page.waitForTimeout(400);
+const marks = await ev(() => window.__game.vr.marksShown || []);
+await page.screenshot({ path: join(shots, 'vr-marks.jpg'), type: 'jpeg', quality: 80 });
+step('遊びの最中、視界の外のゴンザ・ミナの向きを縁の札で示す', marks.some((m) => m.startsWith('ゴンザ')) && marks.some((m) => m.startsWith('ミナ')), { marks });
+
 // 右 B でポーズ → 右トリガーで再開
 await until(() => window.__game.run.g.player.state === 'ground', 5000);
 await press('right', 'b-button'); await page.waitForTimeout(1500);

@@ -551,6 +551,38 @@ export class VRMode {
     const mp = head.clone().add(new THREE.Vector3(0, 0, -1).applyQuaternion(q).setY(0).normalize().multiplyScalar(2.2)).add(right.multiplyScalar(0.95)); mp.y = head.y + 0.05;
     this.mapP.mesh.position.copy(mp); this.mapP.mesh.lookAt(head.x, mp.y, head.z);
     this.mapP.mesh.visible = this.goalP.mesh.visible; this.mapP.mesh.material.opacity = this.goalP.mesh.material.opacity;
+    this.offscreenMarks(g, head);
+  }
+  // 遊びの最中、ゴンザ・ミナが視界の外（正面から左右 34°・上下 29° より外）にいるときは、視界の縁に「← ゴンザ」のような小さな札を出す
+  // （一人称では鉄骨が横と頭上にあり、ゴンザとミナが見回さないと分からなかったため）。面の始めの大きな札が出ている間は出さない
+  offscreenMarks(g, head) {
+    if (!this.markP) {
+      this.markP = [new Panel(360, 110, 0.4), new Panel(360, 110, 0.4)];
+      for (const m of this.markP) { m.mesh.renderOrder = 41; m.mesh.material.depthTest = false; this.goalG.add(m.mesh); }
+    }
+    const cap = g.stage.captive, cp = g.stage.byId[cap.plat];
+    const who = [[g.boss && !g.boss.defeated ? [g.boss.x, g.boss.y + 2.4] : null, 'ゴンザ', '#b48cff'], [[cap.x, (cp ? surfaceY(cp, cap.x) : g.stage.height) + 0.9], 'ミナ', '#3fd0b0']];
+    const inv = new THREE.Matrix4().copy(this.camera.matrixWorld).invert();
+    this.marksShown = [];
+    who.forEach(([pos, name, col], i) => {
+      const m = this.markP[i];
+      if (!pos || g.phase !== 'play' || this.goalP.mesh.visible) { m.mesh.visible = false; return; }
+      const v = new THREE.Vector3(...this.worldPos(pos[0], pos[1])).applyMatrix4(inv);
+      const yaw = Math.atan2(v.x, -v.z), pitch = Math.atan2(v.y, Math.hypot(v.x, v.z));
+      if (Math.abs(yaw) < 0.6 && Math.abs(pitch) < 0.5) { m.mesh.visible = false; return; }
+      const arrow = Math.abs(yaw) >= 0.6 ? (yaw > 0 ? '→' : '←') : (pitch > 0 ? '↑' : '↓');
+      m.draw('mark' + name + arrow, (c, W, H) => {
+        rrect(c, 4, 4, W - 8, H - 8, 50, 'rgba(6,10,20,0.82)', col);
+        c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = col; c.font = `900 60px ${MONO}`;
+        c.fillText(arrow === '←' ? '← ' + name : name + ' ' + arrow, W / 2, H / 2 + 2);
+      });
+      // 視界の縁（左右 0.5rad・上下 0.38rad まで）に寄せて 1.6m 先に置く。2 つ重ならないよう上下にずらす
+      const cy = Math.max(-0.38, Math.min(0.38, pitch)) + (i ? -0.12 : 0.12) * (Math.abs(yaw) >= 0.6 ? 1 : 0);
+      const cyaw = Math.max(-0.5, Math.min(0.5, yaw)) + (Math.abs(yaw) < 0.6 ? (i ? 0.2 : -0.2) : 0);
+      const dir = new THREE.Vector3(Math.sin(cyaw) * Math.cos(cy), Math.sin(cy), -Math.cos(cyaw) * Math.cos(cy)).multiplyScalar(1.6);
+      m.mesh.position.copy(dir.applyMatrix4(this.camera.matrixWorld)); m.mesh.lookAt(head);
+      m.mesh.visible = true; m.mesh.material.opacity = 1; this.marksShown.push(name + arrow);
+    });
   }
   headInside(head, w) {
     const K = K_FIRST, st = w.stage;

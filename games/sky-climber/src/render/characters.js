@@ -335,7 +335,14 @@ export class ClimberModel {
     dt = Math.min(dt, 0.05);
     this.t += dt;
     const B = this.B, sp = this.sp, bx = st.body.x, by = st.body.y, z0 = 0.34;
-    const shoulderC = V(bx, by, z0);
+    /* 遊びの上では肩から 0.92m 先の保持点もつかめるが、モデルの腕（肩〜手首 約 0.53m）では届かず、つかんだ手が保持点から最大 0.6m 離れていた（計測）。
+       届かない分だけ見た目の体を手の方へ寄せる（肩をすくめて体を引き上げた姿勢。カメラ・当たり判定は遊びの体のまま） */
+    const armMax = this.lenArm[0] + this.lenArm[1] - 0.01, lift = V();
+    if ((st.mode || 'climb') === 'climb') for (let it = 0; it < 2; it++) for (const S of ['L', 'R']) { const h = st.hands[S]; if (!h.held && !h.reach) continue;
+      const sx = bx + lift.x + (S === 'L' ? -1 : 1) * 0.21, sy = by + lift.y + 0.05, dx = h.x - sx, dy = h.y - (h.held ? 0.092 : 0.04) - sy, d = Math.hypot(dx, dy);
+      if (d > armMax) { const k = (d - armMax) / d; lift.x += dx * k; lift.y += dy * k; } }
+    lift.clampLength(0, 0.6); this.lift = this.lift || V(); this.lift.lerp(lift, 1 - Math.exp(-dt * 30));
+    const shoulderC = V(bx + this.lift.x, by + this.lift.y, z0);
     const mode = st.mode || 'climb';
     const L = st.hands.L, R = st.hands.R;
     const held = (L.held ? 1 : 0) + (R.held ? 1 : 0);
@@ -372,8 +379,15 @@ export class ClimberModel {
     if ((st.idle || 0) > 3 && mode === 'climb') { this.idleT -= dt; if (this.idleT < 0) { this.idleT = 1.5 + Math.random() * 2; const k = Math.random(); this.idleLook = k < 0.35 ? V(bx + 0.5, by - 6, 2) : k < 0.6 ? V(bx - 3, by + 0.5, 1.5) : k < 0.8 ? V(bx + 3, by + 1, 1.5) : null; } if (this.idleLook) lookT = this.idleLook; }
     const look = sp.look.step(lookT.clone().add(this.saccade), dt, 3.2, 0.85);
     const headP = worldPos(B.head);
-    const fwd = look.clone().sub(headP).normalize();
-    let headQ = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(headP, headP.clone().add(fwd), up));
+    /* 視線の目標が頭の近くを横切ると（壁の保持点 → 手前のカメラ）向きが 1 tick で反転していた（計測で最大 7,700°/秒）。
+       向きは目標の方向へ角速度の上限つきで回す（人の頭の速い振り向きは 1 秒に 300〜400° ほど） */
+    const toLook = look.clone().sub(headP); const want = toLook.length() > 0.2 ? toLook.normalize() : (this.headFwd || V(0, 0, -1)).clone();
+    if (!this.headFwd) this.headFwd = want.clone();
+    { const a = this.headFwd.angleTo(want), mx = 6.5 * dt; if (a > 1e-4) { const ax = new THREE.Vector3().crossVectors(this.headFwd, want); if (ax.lengthSq() < 1e-8) ax.copy(up); this.headFwd.applyAxisAngle(ax.normalize(), Math.min(a, mx)).normalize(); } }
+    const fwd = this.headFwd.clone();
+    /* 真上の保持点を見ると視線と体の上向きがほぼ平行になり、lookAt の向きが定まらず頭が反転していた。体の正面（-z）から視線への回転として作る */
+    const fwdLocal = fwd.clone().applyQuaternion(torsoQ.clone().invert());
+    let headQ = torsoQ.clone().multiply(new THREE.Quaternion().setFromUnitVectors(V(0, 0, -1), fwdLocal.z > 0.995 ? V(0, 0.3, -1).normalize() : fwdLocal));
     const tilt = sp.headTilt.step(0, dt, 3, 0.5);
     headQ.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, tilt * 0.1 + shake * 2)));
     const ang = torsoQ.angleTo(headQ); if (ang > 1.15) headQ = torsoQ.clone().slerp(headQ, 1.15 / ang);
@@ -408,12 +422,15 @@ export class ClimberModel {
     for (const S of ['L', 'R']) {
       const sg = S === 'L' ? -1 : 1, f = this.feet[S];
       const thigh = worldPos(B['thigh' + S]);
+      let dangle = !(st.feet && st.feet[S]);
       let tgt = st.feet && st.feet[S] ? V(st.feet[S].x, st.feet[S].y + 0.088, 0.13) : V(thigh.x + sg * 0.1, thigh.y - 0.76, 0.2 + Math.sin(this.t * 2 + sg) * 0.03);
+      if (st.feet && st.feet[S] && tgt.distanceTo(thigh) > (this.lenLeg[0] + this.lenLeg[1]) * 1.08) dangle = true, tgt = V(thigh.x + sg * 0.1, thigh.y - 0.78, 0.22 + Math.sin(this.t * 2 + sg) * 0.03); /* 体を引き上げて足場に届かない足はぶら下げる（伸びきった脚で足場に張りつかない） */
       if (mode === 'fall') tgt = thigh.clone().add(V(sg * 0.25, -0.55 + Math.sin(this.t * 14 + sg * 2) * 0.15, 0.4));
       if (mode === 'joy') tgt = V(thigh.x + sg * 0.11, Math.max(thigh.y - 0.84, (st.floorY ?? -9) + 0.088), 0.2);
       if (!f.pos) { f.pos = tgt.clone(); f.from = tgt.clone(); f.target = tgt.clone(); }
-      if (f.target.distanceTo(tgt) > 0.06) { f.from = f.pos.clone(); f.target = tgt.clone(); f.t = 0; } else f.target.lerp(tgt, 1 - Math.exp(-dt * 13.4));  /* 60fps で 0.2 と同じ。120Hz の画面でも足の追い方が変わらないように時間で決める */
-      f.t = Math.min(1, f.t + dt * 4.5);
+      if (dangle && f.dangle && f.t >= 1) f.target.lerp(tgt, 1 - Math.exp(-dt * 8)); /* ぶら下がった足は体について行くだけ（小さなずれのたびに一歩を踏み直さない） */
+      else if (f.target.distanceTo(tgt) > 0.06) { f.from = f.pos.clone(); f.target = tgt.clone(); f.t = 0; } else f.target.lerp(tgt, 1 - Math.exp(-dt * 13.4));  /* 60fps で 0.2 と同じ。120Hz の画面でも足の追い方が変わらないように時間で決める */
+      f.dangle = dangle; f.t = Math.min(1, f.t + dt * 4.5);
       const e = f.t * f.t * (3 - 2 * f.t);
       f.pos.lerpVectors(f.from, f.target, e); f.pos.z += Math.sin(e * Math.PI) * 0.12; f.pos.y += Math.sin(e * Math.PI) * 0.05;
       const pole = thigh.clone().add(V(sg * 0.3, 0, -0.7));
@@ -423,8 +440,10 @@ export class ClimberModel {
       aimBone(B['shin' + S], this.bind['shin' + S], ref0, ik.end.clone().sub(ik.mid), ik.bend);
       const onWall = !!(st.feet && st.feet[S] && !st.feet[S].ground);
       const toeTilt = mode === 'fall' ? 0.6 : (f.t < 1 ? -0.5 * Math.sin(e * Math.PI) : onWall ? 0.25 : -0.02);
-      setWorldQuat(B['foot' + S], new THREE.Quaternion().setFromEuler(new THREE.Euler(toeTilt, -twist * 0.3 - sg * 0.12, 0)));
-      B['toe' + S].rotation.set(onWall && f.t >= 1 ? -0.45 : 0, 0, 0);                                    // つま先で立つと指の付け根が曲がる
+      /* 足首とつま先の角度は 1 tick で切り替えず時間で寄せる（つま先が 0.45rad 跳ぶのを計測で確認したため） */
+      const ka = 1 - Math.exp(-dt * 18); f.tilt = f.tilt == null ? toeTilt : f.tilt + (toeTilt - f.tilt) * ka; f.toe = (f.toe ?? 0) + ((onWall && f.t >= 1 ? -0.45 : 0) - (f.toe ?? 0)) * ka;
+      setWorldQuat(B['foot' + S], new THREE.Quaternion().setFromEuler(new THREE.Euler(f.tilt, -twist * 0.3 - sg * 0.12, 0)));
+      B['toe' + S].rotation.set(f.toe, 0, 0);                                    // つま先で立つと指の付け根が曲がる
     }
     // 表情
     const ex = { ...(EXPR[st.expr] || EXPR.calm) }; if (tremor > 0.5 && st.expr === 'strain') ex.jaw = 0.22;

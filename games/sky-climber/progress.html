@@ -34,6 +34,10 @@
   <p id="loop" class="note"></p>
   <h2>観点ごとの点数</h2>
   <table><thead><tr><th>観点</th><th>点数</th><th>理由（実際に操作して確かめたこと）</th><th>10 点に上げる具体策</th></tr></thead><tbody id="rows"></tbody></table>
+  <h2>動き（観点表 32 項目の内訳）</h2>
+  <p id="mot-note" class="note"></p>
+  <table><thead><tr><th>項目</th><th>点数</th><th>根拠（自動操作・記録で測ったこと）</th><th>10 点に上げる具体策</th></tr></thead><tbody id="mot"></tbody></table>
+  <p><img src="docs/motion/expressions.png" alt="表情の一覧（主人公 6 種・住人 4 枚）" style="max-width:100%;border-radius:12px"></p>
   <h2>週末の実機確認（Claude だけでは確かめられないこと）</h2>
   <ul id="weekend"></ul>
   <h2>改善の履歴</h2>
@@ -47,6 +51,8 @@ fetch('progress.json', { cache: 'no-store' }).then((r) => r.json()).then((d) => 
   document.getElementById('note').textContent = d.note; document.getElementById('avg').textContent = avg.toFixed(1);
   document.getElementById('low').textContent = low.name + '（' + low.score + '）'; document.getElementById('upd').textContent = d.updated; document.getElementById('round').textContent = d.round;
   document.getElementById('rows').innerHTML = cs.map((c) => `<tr><td class="n">${esc(c.name)}</td><td class="s">${c.score}<div class="bar"><i style="width:${c.score * 10}%;background:${c.score >= 8 ? '#7dffb0' : c.score >= 6 ? '#ffd34a' : '#ff8a6b'}"></i></div></td><td class="r">${esc(c.reason)}</td><td class="p">${esc(c.plan)}</td></tr>`).join('');
+  if (d.motion) { const m = d.motion; document.getElementById('mot-note').textContent = `対象 ${m.items.filter((i) => i.score != null).length} 項目の平均 ${m.avg}。基準: ${m.source}。計測: ${m.measure}`;
+    document.getElementById('mot').innerHTML = m.items.map((i) => `<tr><td class="n">${i.no}. ${esc(i.name)}</td><td class="s">${i.score == null ? '<small style="font-size:14px;color:#9fb0c8">対象外</small>' : i.score + `<div class="bar"><i style="width:${i.score * 10}%;background:${i.score >= 8 ? '#7dffb0' : i.score >= 6 ? '#ffd34a' : '#ff8a6b'}"></i></div>`}</td><td class="r">${esc(i.evidence)}</td><td class="p">${esc(i.plan)}</td></tr>`).join(''); }
   { const L = d.loop; document.getElementById('loop').textContent = L ? `${L.state}。間隔: ${L.interval}。期限: ${L.until}。${L.rules}` : ''; }
   document.getElementById('weekend').innerHTML = d.weekend.map((w) => `<li>${esc(w)}</li>`).join('');
   document.getElementById('hist').innerHTML = [...d.history].reverse().map((h) => `<li>${esc(h.time)}（${h.round} 回目・平均 ${h.avg}）: ${esc(h.change)}</li>`).join('');

@@ -21,10 +21,10 @@ function pops(smooth) {
   return out;
 }
 
-test('つなぎ: 補間ありなら状態の切り替わりで関節が 1 フレームに 25cm 以上飛ばない（2D・3D 共通の smoothPose）', () => {
+test('つなぎ: 補間ありなら状態の切り替わりで関節が 1 フレームに 10cm 以上飛ばない（2D・3D 共通の smoothPose。速さを引き継ぐばねなので動き出しがゆっくり）', () => {
   const raw = pops(false), sm = pops(true);
   assert.ok(Math.max(...raw.map((x) => x.cm)) > 40, '補間なしでは大きく飛ぶ（測り方の確認）');
-  for (const x of sm) assert.ok(x.cm < 25, `${x.tr} ${x.cm.toFixed(1)}cm`);
+  for (const x of sm) assert.ok(x.cm < 10, `${x.tr} ${x.cm.toFixed(1)}cm`);
 });
 
 test('四足: 牙獣の歩きは 後左→前左→後右→前右、突進は後ろ 2 本→前 2 本の順に脚が前へ出る（進んだ距離で回る）', async () => {

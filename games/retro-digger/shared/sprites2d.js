@@ -1,4 +1,4 @@
-import { hopPose, flail, blinkOpen } from './rules.js';
+import { hopPose, hopScaled, flail, blinkOpen } from './rules.js';
 // 2D のキャラクター（ベクターで描く。単位は 1 セル = S）。造形はすべてこの作品のオリジナル。
 //   主人公「ポンプ隊員」: 黄色いヘルメット＋ヘッドランプ、大きな目、緑のつなぎ、背中の赤い空気タンク、手元のノズルとホース
 //   追跡型「プクモ」: ミント色の丸い体、頭に双葉の触角、大きな目と頬。通り抜け中は砂の輪郭と目と触角だけ
@@ -199,7 +199,8 @@ export function drawChaser(ctx, x, y, S, st, t) {
   const r = r0 * (1 + amt * 0.95) * (1 + (st.punch || 0));
   const wob = amt > 0 ? Math.sin(t * (st.recovering ? 26 : 9)) * 0.03 * (st.recovering ? 2 : 1) : 0;
   const hopping = !amt && !ghost && !warn && st.state !== 'wait';
-  const H = hopping ? hopPose(st.anim) : null; // しゃがむ→跳ぶ（伸び）→放物線→着地でつぶれる
+  const hw = ghost || warn ? 0 : st.hopW ?? (hopping ? 1 : 0); // 12/9: 状態が変わると 0.12 秒で跳ねを収める／始める
+  const H = hw > 0.001 ? hopScaled(st.anim, hw) : null; // しゃがむ→跳ぶ（伸び）→放物線→着地でつぶれる
   const hop = H ? H.lift * -0.09 : 0;
   const fr = !amt && !ghost && !warn ? (st.fright || 0) : 0; // 頭上の岩におびえる
   ctx.translate(Math.sin(t * 55) * 0.025 * fr, hop);
@@ -305,7 +306,7 @@ export function drawFire(ctx, x, y, S, st, t) {
   const pu = st.punch || 0, w = 0.44 * (1 + amt * 0.85) * (1 + pu), h = 0.34 * (1 + amt * 1.0) * (1 + pu * 0.6);
   const fr = !amt && !ghost && !warn && !charging && !breathing ? (st.fright || 0) : 0; // 頭上の岩におびえる
   const shake = charging ? Math.sin(t * 60) * 0.02 : Math.sin(t * 55) * 0.025 * fr;
-  const waddle = !amt && st.state === 'walk' ? Math.sin(st.anim * 7) * 0.06 : 0;
+  const waddle = Math.sin(st.anim * 7) * 0.06 * (st.hopW ?? (!amt && st.state === 'walk' ? 1 : 0)); // 12/9: 揺れも 0.12 秒でつなぐ
   ctx.translate(shake, 0); ctx.rotate(waddle * 0.5);
   ctx.scale(flip, 1);
   if (ghost || warn) {

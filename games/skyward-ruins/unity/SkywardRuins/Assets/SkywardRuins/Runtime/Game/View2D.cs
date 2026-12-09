@@ -14,7 +14,7 @@ namespace SkywardRuins
         readonly Dictionary<Texture2D, Sprite> chunkSprites = new Dictionary<Texture2D, Sprite>();
         readonly Stack<SpriteRenderer> pool = new Stack<SpriteRenderer>();
         readonly List<SpriteRenderer> used = new List<SpriteRenderer>();
-        struct Fx { public SpriteSet set; public Vector2 pos; public bool ground, pop; public float t0, scale; public int order; }
+        struct Fx { public SpriteSet set; public Vector2 pos, vel; public bool ground, pop; public float t0, scale; public int order; }
         readonly List<Fx> fx = new List<Fx>();
         readonly HashSet<int> summoned = new HashSet<int>();
 
@@ -173,7 +173,7 @@ namespace SkywardRuins
             {
                 var e = fx[k]; int fr = (int)((time - e.t0) * e.set.fps);
                 if (fr >= e.set.frames.Length) { fx.RemoveAt(k); continue; }
-                var p = e.ground ? new Vector2(e.pos.x, e.pos.y - scroll) : e.pos;
+                var p = (e.ground ? new Vector2(e.pos.x, e.pos.y - scroll) : e.pos) + e.vel * (time - e.t0);   // 撃ち落とした体は弾から離れる向きへ流れる
                 var s = Get(e.set.name, fr, p, e.order); if (s) s.transform.localScale = Vector3.one * (e.pop ? e.scale * Looks.Pop(time - e.t0) : e.scale);   // 撃破・爆発は出だしで膨らんでから落ち着く
             }
             // 画面振動（初期 OFF）
@@ -182,11 +182,11 @@ namespace SkywardRuins
             cam.transform.position = new Vector3(sim.T.fieldW / 2 + Mathf.Round(Random.Range(-sh, sh) * 3), sim.T.fieldH / 2 + Mathf.Round(Random.Range(-sh, sh) * 3), -50);
         }
 
-        void AddFx(string set, Vector2 p, bool ground, int order, float scale = 1)
+        void AddFx(string set, Vector2 p, bool ground, int order, float scale = 1, float pushY = 0)
         {
             var s = db.Sprite(set); if (s == null) return;
             bool pop = set.StartsWith("die_", System.StringComparison.Ordinal) || set.StartsWith("boom", System.StringComparison.Ordinal);
-            fx.Add(new Fx { set = s, pos = ground ? new Vector2(p.x, p.y + sim.Scroll) : p, ground = ground, pop = pop, t0 = time, scale = scale, order = order });
+            fx.Add(new Fx { set = s, pos = ground ? new Vector2(p.x, p.y + sim.Scroll) : p, ground = ground, pop = pop, vel = new Vector2(0, pushY), t0 = time, scale = scale, order = order });
         }
 
         public override void OnEvent(in SimEvent e)
@@ -194,7 +194,7 @@ namespace SkywardRuins
             var p = new Vector2(e.x, e.y);
             switch (e.type)
             {
-                case EvType.AirKill: { var dn = "die_" + SpriteName(e.kind); AddFx(db.Sprite(dn) != null ? dn : "boomair", p, false, 3); AddFx("boomair", p, false, 2, 0.6f); break; }   // 敵ごとの割れ方＋小さな火球
+                case EvType.AirKill: { var dn = "die_" + SpriteName(e.kind); AddFx(db.Sprite(dn) != null ? dn : "boomair", p, false, 3, 1, Looks.KillPush); AddFx("boomair", p, false, 2, 0.6f, Looks.KillPush * 0.5f); break; }   // 敵ごとの割れ方＋小さな火球
                 case EvType.GroundKill: case EvType.FortTurretKill: { var dn = "die_" + SpriteName(e.kind); if (db.Sprite(dn) != null) AddFx(dn, p, true, -2); AddFx("boomground", p, true, -3); break; }
                 case EvType.ObeliskBreak: AddFx("boomground", p, true, -3); break;
                 case EvType.BombLand: AddFx("bombburst", p, true, -3); break;

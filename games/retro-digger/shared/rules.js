@@ -65,6 +65,21 @@ export function blinkOpen(t, seed = 0) {
   }
   return open;
 }
+// 状態のつなぎ（12/9: 歩き→膨張・待機などで跳ねや揺れが 1 コマで消え、体と足が跳んでいた）。
+// 重み w を目標（0 か 1）へ 1 秒に 1/dur の速さで近づける。s に w と最後の時刻を持つ。間が 0.2 秒以上空いたら目標へ飛ぶ
+export const BLEND_DUR = 0.12;
+export function blendTo(s, target, t, dur = BLEND_DUR) {
+  if (s.bt === undefined || t < s.bt || t - s.bt > 0.2) { s.bw = target; s.bt = t; return target; }
+  const step = (t - s.bt) / dur; s.bt = t;
+  s.bw = s.bw < target ? Math.min(target, s.bw + step) : Math.max(target, s.bw - step);
+  return s.bw;
+}
+// 跳ねの姿勢に重み w（0〜1）を掛ける（つなぎの途中は小さく）
+export function hopScaled(anim, w) {
+  const H = hopPose(anim); if (w >= 1) return H;
+  const sy = 1 + (H.sy - 1) * w;
+  return { ...H, lift: H.lift * w, sy, sx: 1 / Math.sqrt(sy), sink: H.sink * w, slide: H.slide * w };
+}
 // 揺れ物のばね（12/9: 触角は一定の正弦波で揺れるだけで、曲がる・跳ねる・止まるに遅れてついてこなかった）。
 // 体の加速と逆向きに先がしなり（慣性）、減衰しながら揺れ戻る。固有振動 3.2Hz・減衰比 0.22。
 // s: makeSway() の状態、x: 横（または前）の位置、y: 上向きの高さ、z: もう一方の水平位置（2D は 0）、t: 秒。

@@ -706,6 +706,7 @@ export class Renderer3D {
       for (const c of u.face.cheeks) c.visible = mood !== 'hurt';
       if (mood === 'happy') body.position.y += Math.abs(Math.sin(t * 12)) * 0.08; // うれしくて跳ねる
       body.rotation.y = mood === 'hurt' && this.hurtP ? this.hurtP.ang : this.joy && this.happy > 0 && live ? (joySpin(this.joy, this.joy.happy - this.happy) * (o === this.red ? -1 : 1)) % (2 * Math.PI) : 0; // 捕獲の決めのくるり（2 人で反対回り） // ミスでくるくる回る（ぶつかってつぶれてから回り、減速して正面で止まる）
+      { const bm = body.children[0] && body.children[0].material, fl = mood === 'hurt' && this.hurtP ? this.hurtP.flash || 0 : 0; if (bm && bm.emissive) bm.emissive.setScalar(fl * 0.9); } // ぶつかった瞬間は白く光って止まる（ヒットストップ）
       if (mood === 'hurt' && this.hurtP) { body.position.y += this.hurtP.y; body.scale.x *= this.hurtP.sx; body.scale.y *= this.hurtP.sy; body.scale.z *= this.hurtP.sx; }
       body.rotation.x = -0.18 * yawn + (scared ? -0.12 : 0) + (phew ? -0.1 * Math.sin(Math.min(1, this.phew) * Math.PI) : 0); // ほっとして少し胸をそらす // あくび・こわがりで少しのけぞる
       body.position.x = scared ? Math.sin(t * 38) * 0.018 : 0; // こわがりは小刻みに震える

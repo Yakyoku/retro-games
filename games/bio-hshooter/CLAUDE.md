@@ -526,6 +526,9 @@ games/bio-hshooter/
   tools/motion.mjs の player.levels（段階ごとに上へ 0.45 秒押した傾きの最大・斜めの速さ/まっすぐ）: 24.9/30.9/34.6/37.8°、斜め 1.000。tests/weight.test.js（どの段階・斜めでも最高速まで PLAYER_ACC_TICKS、斜めの速さ＝段階の速さ）
 - 2026-12-09 21:45 自走 154 回目（動き 8 のまま、16 番 8→9）: 大画面のカメラを shared/camera.js（createCam / camStep）へ。揺れの強さ c.sh は、論理の s.shake（1 tick ごとに ×0.9 の段）が強まった瞬間だけ受け取り、あとは exp(−6.32·dt)（×0.9/tick と同じ速さ）で減らす。毎 tick 0.08 に戻す地鳴りの間は s.shake×0.9 を下限に。
   以前は s.shake をそのまま振れ幅にしていたので、120Hz では 2 コマ同じ強さが続く段になっていた。prefers-reduced-motion の端末は揺れ ×0.4。tests/camera.test.js（30〜144fps で毎コマ単調に減る・0.5 秒後の強さが ±6%・地鳴りの間 0.07 以上）。ブラウザで game.shake=1 にしてカメラが揺れて戻ることを確認（例外 0）
+- 2026-12-09 22:15 自走 155 回目（動き 8 のまま、20 番 8→9）: models.js buildPod の虹彩・瞳・光の点を ShaderMaterial（lidMat）に。目の中の座標で上まぶた y > uTop + uV·|x|/0.15、下まぶた y < uBot + uArc·(1−(x/0.15)²) を discard（瞳・光の点は uOff で自分の位置を足す）。
+  喜＝うなずき（nod）で uArc 0.17・uBot −0.16（^ の目）／怒＝launch・free の最初の 3 秒（見開きが引いてから）で uTop −0.19・uV +0.11（V）／哀＝free が 3 秒を過ぎると 1.5 秒で uTop −0.12・uV −0.13（外が垂れる）／驚・怖は既存（見開き・つむり）。うなずきの縦の細め 0.55→0.2。
+  tools/faces.mjs（app の描画を止め、World の root を別のシーンに入れて SEED を正面 5.5u から撮る。DOM は隠す。各表情の前に 2.5 秒の平常で前の表情を消す）→ face-normal/joy/angry/sad/surprise/fear.png と mood。小さな画像でも 6 つが見分けられる
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

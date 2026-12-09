@@ -13,7 +13,7 @@ import { UI } from '../shared/ui.js';
 import { stickDir } from '../shared/input.js';
 import { vrFollowY } from './vrfollow.js';
 import { disposeModel } from './dispose.js';
-import { bossTell, knightStretch, BOSS_DROPS, ENEMY_DROPS } from '../shared/anim.js';
+import { bossTell, knightStretch, knightPose, smoothPose, BOSS_DROPS, ENEMY_DROPS } from '../shared/anim.js';
 import { THEMES3 } from './themes.js';
 import { LANDMARKS, groundY, landmarkBoard, LM_BOARD } from '../shared/landmarks.js';
 import { makeMaterials, MAT, buildKnight, poseKnight, buildEnemy, poseEnemy, buildBoss, poseBoss, buildWeapon, buildBone } from './models.js';
@@ -559,7 +559,8 @@ export class Renderer3D {
     const p = g.player, [px, py] = L(p);
     this.knight.position.set(px, py, 0);
     this.knight.rotation.y = p.state === 'climb' ? Math.PI / 2 + 0.0 : p.face > 0 ? -0.45 : Math.PI + 0.45;
-    poseKnight(this.knight, p, t, g.weapon);
+    this.kp = smoothPose(this.kp, knightPose(p, t), dt || 1 / 60, p); // 2D と同じ描く前の補間（切り替わりで関節が飛ばない）
+    poseKnight(this.knight, p, t, g.weapon, this.kp);
     { const sy = knightStretch(p), sx = 1 / Math.sqrt(sy); this.knight.scale.set(sx, sy, sx); } // 踏み切りで伸び、着地でつぶれる
     this.knight.visible = !(p.inv > 0 && g.mode === 'play' && Math.floor(t * 20) % 2 === 0);
     if (this.secretMeshes && g.secrets) g.secrets.forEach((sc, i) => { const m = this.secretMeshes[i]; if (m) m.visible = !sc.open; });

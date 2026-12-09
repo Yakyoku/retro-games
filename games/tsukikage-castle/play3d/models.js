@@ -215,8 +215,8 @@ function mergeKnight(root, parts) {
   const listed = new Set(); lists.forEach(([o, k]) => o[k].forEach((m) => listed.add(m)));
   for (const grp of groupBy(rest.filter((m) => !listed.has(m)))) if (grp.length >= 2) mergeGroupOf(grp);
 }
-export function poseKnight(model, p, time, weapon) {
-  const P = knightPose(p, time), q = model.userData.parts;
+export function poseKnight(model, p, time, weapon, pose) {
+  const P = pose || knightPose(p, time), q = model.userData.parts;
   const armor = p.armor;
   for (const l of [q.legF, q.legB, q.armF, q.armB]) { l.armor.forEach((m) => (m.visible = armor)); l.cloth.forEach((m) => (m.visible = !armor)); }
   q.armorTorso.forEach((m) => (m.visible = armor)); q.clothTorso.forEach((m) => (m.visible = !armor));

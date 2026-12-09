@@ -5,7 +5,7 @@ import { createGLQuant } from './glquant.js';
 import { T as TT, tileAt } from '../shared/stages.js';
 import { QUALITY } from '../shared/config.js';
 import { setView, surfaceBelow } from '../shared/core.js';
-import { knightPose, knightJoints, STRIDE, bossTell, knightStretch, BOSS_DROPS, ENEMY_DROPS, BOSS_TELL, bossIntro } from '../shared/anim.js';
+import { knightPose, knightJoints, smoothPose, STRIDE, bossTell, knightStretch, BOSS_DROPS, ENEMY_DROPS, BOSS_TELL, bossIntro } from '../shared/anim.js';
 import { UI } from '../shared/ui.js';
 import { setOutlinePx, setPixelEnemies } from './figures.js';
 import { bossBoard, pixelizeBoard, BOSS_PPU } from './pixelboss.js';
@@ -974,15 +974,7 @@ export class Renderer2D {
   // ---------------------------------------------------------------- 騎士の補間・マント・羽根
   knightFX(g, p, x, y) {
     const dt = Math.min(0.05, this.lastDt || 1 / 60), target = knightPose(p, this.time);
-    if (!this.kp || p.state === 'dead' && this.kp.dead === 0 && target.dead === 0) this.kp = JSON.parse(JSON.stringify(target));
-    const k = 1 - Math.exp(-dt * (p.throwT > 0 ? 60 : p.state === 'hurt' || p.state === 'dead' ? 24 : 15)); // 投げの間はキーポーズの緩急を鈍らせない
-    const P = this.kp;
-    for (const key of Object.keys(target)) {
-      const v = target[key];
-      if (Array.isArray(v)) { for (let i = 0; i < v.length; i++) P[key][i] += (v[i] - P[key][i]) * k; }
-      else if (typeof v === 'number' && key !== 'throwK' && key !== 'dead') P[key] += (v - P[key]) * k;
-      else P[key] = v;
-    }
+    const P = this.kp = smoothPose(this.kp, target, dt, p);
     // 走り出しは前へ、急に止まると後ろへ傾く（勢いの表現）
     const run = p.state === 'run';
     if (run && !this.wasRun) this.startT = 0.16; if (!run && this.wasRun && p.ground) this.skidT = 0.18; this.wasRun = run;

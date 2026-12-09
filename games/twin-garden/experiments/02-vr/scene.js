@@ -10,7 +10,7 @@ import { stepWobble, makeWobble, LEAN, INERTIA_KICK } from '/shared/anim/wobble.
 import { makeGait, advanceGait, tripodLeg } from '/shared/anim/gait.js';
 import { turnToward } from '/shared/anim/turn.js';
 import { advanceHop, makeHopClock, hopPose, CHEER, CHEER_SEC } from '/shared/anim/hop.js';
-import { hurtPose } from '/shared/anim/hurt.js';
+import { hurtPose, HURT, knockDirs } from '/shared/anim/hurt.js';
 import { makeBlink, stepBlink } from '/shared/anim/blink.js';
 import { makeBump, stepBump, BUMP } from '/shared/anim/bump.js';
 import { makeFright, stepFright } from '/shared/anim/crowd.js';
@@ -264,7 +264,7 @@ export class Renderer3D {
         const m = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.6, 7, 20, 1, true).translate(0, 3.5, 0), mat); m.position.set(e.x - 12, 0, e.y - 9);
         this.garden.add(m); this.pillars.push({ m, mat, t: 0, life: 1.8 });
       } else if (e.type === 'hint') this.fillFx(e.poly, e.tooBig ? 0xffaa5a : 0x5adcff, 0.45, 1.4, true);
-      else if (e.type === 'miss') { const p = e.who === 'blue' ? g.blue : g.red; this.burst(p.x, p.y, 0xff5050, 50); }
+      else if (e.type === 'miss') { const p = e.who === 'blue' ? g.blue : g.red; this.burst(p.x, p.y, 0xff5050, 50); this.knockDir = knockDirs(g, e); }
       else if (e.type === 'plant') { const p = g.plants[e.id]; this.pop(p.x, p.y, `+${e.heal}`, 'エネルギー', '#aaffaa'); }
       else if (e.type === 'gemsOut' && g.chest) this.burst(g.chest.x, g.chest.y, 0xfff6b0, 60);
       else if (e.type === 'freeze') { const b = g.blooms[e.id]; if (b) this.pop(b.x, b.y - 0.6, 'ストップ！', '3びょう', '#bfe3ff'); } // 2D と同じ文字（3D にはなかった）
@@ -447,6 +447,8 @@ export class Renderer3D {
       this.hopClk = this.hopClk || [makeHopClock(), makeHopClock()];
       [this.red, this.blue].forEach((o, k) => { const hn = Math.round(C.springSec * 60), was = this.hopClk[k].el, ps = advanceHop(this.hopClk[k], g.hops && g.hops[k], hn, this.lastDt || 1 / 60), now = this.hopClk[k].el; if (was != null && was < hn / 60 && now != null && now >= hn / 60) { const p = k ? g.blue : g.red; this.burst(p.x, p.y, 0xe8dcb4, 12, true); } const pz = ps.y === 0 && ps.sx === 1 && ps.sy === 1 && this.happy > 0 ? hopPose(0.9 - this.happy, CHEER_SEC, CHEER) : ps; o.position.y = pz.y; o.userData.hopPose = pz; }); // 捕まえた瞬間は小さく跳ねる（決めのポーズ）
       // 盤の端にぶつかると縦につぶれて横に広がり、壁と反対へ少し跳ね返る（見た目だけ）
+      // ミスでは、ぶつかった敵と反対へ飛ばされ、終わりに元の位置へ戻る（見た目だけ）
+      if (g.phase === 'miss' && this.hurtP && this.knockDir) [this.red, this.blue].forEach((o, k) => { const kd = this.knockDir[k]; if (!kd) return; o.position.x += kd.x * HURT.knock * this.hurtP.kb; o.position.z += kd.y * HURT.knock * this.hurtP.kb; });
       this.bumpSt = this.bumpSt || [makeBump(), makeBump()];
       [this.red, this.blue].forEach((o, k) => { const bp = stepBump(this.bumpSt[k], k ? g.blue : g.red, C.playerRadius, 24, 18, this.lastDt || 1 / 60); if (this.bumpSt[k].el === 0) { const p = k ? g.blue : g.red; this.burst(p.x, p.y, 0xe8dcb4, 6, true); } if (!(bp.k > 0)) return; o.position.x += bp.nx * bp.off; o.position.z += bp.ny * bp.off; const b = o.userData.body; b.scale.y *= 1 - BUMP.squash * 0.8 * bp.k; b.scale.x *= 1 + BUMP.squash * 0.5 * bp.k; b.scale.z *= 1 + BUMP.squash * 0.5 * bp.k; });
       // 月光花

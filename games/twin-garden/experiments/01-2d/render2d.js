@@ -8,7 +8,7 @@ import { motifSpots } from '/shared/core/motifs.js';
 import { stepWobble, makeWobble, LEAN, INERTIA_KICK } from '/shared/anim/wobble.js';
 import { makeGait, advanceGait, tripodLeg } from '/shared/anim/gait.js';
 import { advanceHop, makeHopClock, hopPose, CHEER, CHEER_SEC } from '/shared/anim/hop.js';
-import { hurtPose } from '/shared/anim/hurt.js';
+import { hurtPose, HURT, knockDirs } from '/shared/anim/hurt.js';
 import { makeBlink, stepBlink } from '/shared/anim/blink.js';
 import { makeBump, stepBump, BUMP } from '/shared/anim/bump.js';
 import { makeFright, stepFright } from '/shared/anim/crowd.js';
@@ -82,7 +82,7 @@ export class Renderer2D {
       } else if (e.type === 'chest') this.fx.push({ kind: 'pillar', x: e.x, y: e.y, t: 0, life: 1.6 });
       else if (e.type === 'hint') this.fx.push({ kind: 'hint', poly: e.poly, t: 0, life: 1.4, tooBig: !!e.tooBig });
       else if (e.type === 'miss') {
-        this.shake = 0.5;
+        this.shake = 0.5; this.knockDir = knockDirs(g, e);
         const p = e.who === 'blue' ? g.blue : g.red;
         this.burst(p.x, p.y, '#ff6b6b', 40);
         if (e.who === 'both') this.burst(g.blue.x, g.blue.y, '#ff6b6b', 30);
@@ -221,7 +221,7 @@ export class Renderer2D {
     // ミス: ぶつかってつぶれる → はね上がる → 首振りが弱まる（shared/anim/hurt.js）
     this._hurtP = face === 'hurt' ? hurtPose(g.phase === 'miss' ? (g.phaseLen - g.phaseT) / 60 : 99, C.missSec) : null;
     this.bumpSt = this.bumpSt || [makeBump(), makeBump()]; const bumps = [g.red, g.blue].map((o, k) => { const b = stepBump(this.bumpSt[k], o, C.playerRadius, BOARD.w, BOARD.h, dt); if (this.bumpSt[k].el === 0) this.landDust(o, 6, 0.6, this.bumpSt[k]); return b; }); // 盤の端にぶつかるとつぶれて跳ね返る
-    const lift = (k) => { this._pose = poses[k]; this._bump = bumps[k]; return poses[k].y + (this._hurtP ? this._hurtP.y : 0); };
+    const lift = (k) => { this._pose = poses[k]; this._bump = bumps[k]; this._knock = this._hurtP && this.knockDir && this.knockDir[k] ? { x: this.knockDir[k].x * HURT.knock * this._hurtP.kb, y: this.knockDir[k].y * HURT.knock * this._hurtP.kb } : null; return poses[k].y + (this._hurtP ? this._hurtP.y : 0); };
     // 待ちぼうけ: 遊んでいる最中に 2 人とも 4 秒動かないと、相手のほうをちらっと見る。7 秒を過ぎると交互にあくび（見た目だけ）
     const still = (o) => Math.hypot(o.x - o.px, o.y - o.py) < 1e-4;
     this.idleT = (g.phase === 'play' || g.phase === 'bonus') && still(g.red) && still(g.blue) ? (this.idleT || 0) + dt : 0;
@@ -232,7 +232,7 @@ export class Renderer2D {
     this._lift = lift(0); this.drawRed(ctx, red, g.red, t, power, blink && face !== 'hurt', this._threat ? 'scared' : face);
     this._threat = threat(g.blue); this._idle = this._threat ? null : idleFace(1); this._partner = { x: red.x - blue.x, y: red.y - blue.y };
     this._lift = lift(1); this.drawBlue(ctx, blue, g.blue, t, power, blink && face !== 'hurt', this._threat ? 'scared' : face);
-    this._lift = 0; this._pose = null; this._hurtP = null; this._bump = null; this._idle = null; this._threat = null;
+    this._lift = 0; this._pose = null; this._hurtP = null; this._bump = null; this._knock = null; this._idle = null; this._threat = null;
     if (g.phase === 'play' || g.phase === 'bonus') this.drawClosePreview(ctx, g, red, blue, t); // 自機の上に重ねて見えるように
     if (g.def.lesson && g.def.index === 0 && g.phase === 'play') this.drawLessonGuide(ctx, g, red, blue, t);
     // テーマの生き物（飾り。判定には関わらない）: 月夜は蛍、春は蝶
@@ -440,7 +440,7 @@ export class Renderer2D {
     // 性格のしぐさ: アカネ（丸）は元気に跳ねる、ソラ（四角）は落ち着いて左右に揺れる
     const bob = shape === 'round' ? -Math.abs(Math.sin(t * (moving ? 9 : 3.2))) * (moving ? 0.09 : 0.06) : Math.sin(t * (moving ? 14 : 2.2) + 1.3) * (moving ? 0.03 : 0.015);
     const sway = shape === 'round' ? 0 : Math.sin(t * 1.6) * (moving ? 0.04 : 0.09);
-    ctx.save(); ctx.translate(p.x, p.y);
+    ctx.save(); ctx.translate(p.x + (this._knock ? this._knock.x : 0), p.y + (this._knock ? this._knock.y : 0)); // ミスでは相手と反対へ飛ばされる（見た目だけ）
     ctx.scale(1.15, 1.15); // 自機を少し大きく（判定の半径は変えない）
     const sh = 1 / (1 + (this._lift || 0) * 0.9); // 高く跳ぶほど影は小さく薄く（地面に残す）
     ctx.fillStyle = `rgba(0,0,0,${0.3 * sh})`; ctx.beginPath(); ctx.ellipse(0.08, 0.3, 0.38 * sh, 0.17 * sh, 0, 0, TAU); ctx.fill();

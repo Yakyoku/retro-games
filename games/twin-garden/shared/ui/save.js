@@ -82,14 +82,14 @@ export class Store {
       const txt = localStorage.getItem(key);
       if (txt) raw = JSON.parse(txt);
     } catch (e) {
-      this.notice = '保存データを読めなかったため、初期設定で始めます';
+      this.notice = '[保存|ほぞん]データを[読|よ]めなかったため、[初期|しょき][設定|せってい]で[始|はじ]めます';
       raw = null;
     }
     this.data = sanitize(raw);
   }
   save() {
     try { localStorage.setItem(this.key, JSON.stringify(this.data)); this.ok = true; }
-    catch (e) { this.ok = false; this.notice = 'この端末では保存できません（設定は今回だけ有効です）'; }
+    catch (e) { this.ok = false; this.notice = 'この[端末|たんまつ]では[保存|ほぞん]できません（[設定|せってい]は[今回|こんかい]だけ[有効|ゆうこう]です）'; }
     return this.ok;
   }
 }

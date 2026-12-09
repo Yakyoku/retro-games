@@ -104,7 +104,7 @@ export function drawKnight(ctx, p, time, opt) {
   }
   // 後ろの脚・腕（少し暗く）
   leg(ctx, J.hip, J.legB, armor, true, P);
-  arm(ctx, J.sh, J.armB, armor, true);
+  arm(ctx, J.shB || J.sh, J.armB, armor, true);
   // 胴
   const F = frame(J.hip, J.neck);
   if (armor) {
@@ -142,11 +142,11 @@ export function drawKnight(ctx, p, time, opt) {
   // 前の脚
   leg(ctx, J.hip, J.legF, armor, false, P);
   // 肩当て（前）
-  if (armor) pauldron(ctx, J.sh, P);
+  if (armor) pauldron(ctx, J.shF || J.sh, P);
   // 頭
   head(ctx, J, P, armor, opt);
   // 前の腕と持っている武器
-  arm(ctx, J.sh, J.armF, armor, false);
+  arm(ctx, J.shF || J.sh, J.armF, armor, false);
   if (P.throwK > 0.2 && opt.weapon) {
     const [el, hand] = J.armF;
     ctx.save(); ctx.translate(hand[0], hand[1]); ctx.rotate(Math.atan2(hand[1] - el[1], hand[0] - el[0]) - Math.PI / 2 + 0.6); heldWeapon(ctx, opt.weapon); ctx.restore();

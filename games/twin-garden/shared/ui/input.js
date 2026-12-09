@@ -7,8 +7,8 @@ export const DEFAULT_KEYS = {
   bUp: 'ArrowUp', bDown: 'ArrowDown', bLeft: 'ArrowLeft', bRight: 'ArrowRight',
 };
 export const KEY_LABELS = {
-  rUp: '赤 上', rDown: '赤 下', rLeft: '赤 左', rRight: '赤 右',
-  bUp: '青 上', bDown: '青 下', bLeft: '青 左', bRight: '青 右',
+  rUp: '[赤|あか] [上|うえ]', rDown: '[赤|あか] [下|した]', rLeft: '[赤|あか] [左|ひだり]', rRight: '[赤|あか] [右|みぎ]',
+  bUp: '[青|あお] [上|うえ]', bDown: '[青|あお] [下|した]', bLeft: '[青|あお] [左|ひだり]', bRight: '[青|あお] [右|みぎ]',
 };
 const DEAD = 0.2;
 

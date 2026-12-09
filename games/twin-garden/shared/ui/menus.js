@@ -2,10 +2,11 @@
 // 文字の [漢字|かな] は読みがなつき（DOM は <ruby>、VR は上に小さく）。
 import { KEY_LABELS, keyName, DEFAULT_KEYS } from './input.js';
 import { STAGES, LESSONS } from '../core/stages.js';
+import { rubyAuto } from './dom-ui.js';
 
 export const OTHER_SITE = {
-  '2d': { url: 'https://twin-garden-vr.netlify.app/', label: 'VR版（Meta Quest 3）へ' },
-  vr: { url: 'https://twin-garden-2d.netlify.app/', label: '2D版（PC・タブレット）へ' },
+  '2d': { url: 'https://twin-garden-vr.netlify.app/', label: 'VR[版|ばん]（Meta Quest 3）へ' },
+  vr: { url: 'https://twin-garden-2d.netlify.app/', label: '2D[版|ばん]（PC・タブレット）へ' },
 };
 
 export function stripRuby(s) { return String(s).replace(/\[([^|\]]+)\|[^\]]+\]/g, '$1'); }
@@ -44,8 +45,8 @@ export function buildMenu(app, id) {
       return {
         id, title: '[練習|れんしゅう]', sub: '[記録|きろく]は[通常|つうじょう]のハイスコアとは[別|べつ]', back: 'title',
         items: [
-          ...LESSONS.map((l, i) => ({ label: l.name, desc: l.steps[0], act: () => app.startGame('practice', 'lesson', i) })),
-          ...STAGES.slice(0, reached).map((s) => ({ label: `${s.number}[面|めん] ${s.name}`, desc: `${'★'.repeat(st.stars[s.number] || 0)}${'☆'.repeat(3 - (st.stars[s.number] || 0))}　[練習|れんしゅう][最高|さいこう] ${st.practice[s.number] || 0}`, act: () => app.startGame('normal', 'stagePractice', s.index) })),
+          ...LESSONS.map((l, i) => ({ label: l.name, desc: rubyAuto(l.steps[0]), act: () => app.startGame('practice', 'lesson', i) })),
+          ...STAGES.slice(0, reached).map((s) => ({ label: `${s.number}[面|めん] [${s.name}|${s.ruby}]`, desc: `${'★'.repeat(st.stars[s.number] || 0)}${'☆'.repeat(3 - (st.stars[s.number] || 0))}　[練習|れんしゅう][最高|さいこう] ${st.practice[s.number] || 0}`, act: () => app.startGame('normal', 'stagePractice', s.index) })),
           { label: '[戻|もど]る', act: () => app.openMenu('title') },
         ],
       };

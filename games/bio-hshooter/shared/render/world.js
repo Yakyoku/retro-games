@@ -14,6 +14,7 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 const ENEMY_COLOR = Object.fromEntries(Object.entries(ENEMY).map(([k, v]) => [k, v.color || 'w']));
 // 生き物（体液が飛ぶ）と機械（火花と煙）
 const ORGANIC = new Set(['drifter', 'hookjaw', 'lantern', 'nodule', 'puff', 'spore', 'coilworm', 'hatcher', 'nit', 'ossuary', 'vesper', 'heart']);
+const HEAD_LEAD_MAX = Number(globalThis.__HEAD_LEAD ?? 0.25); // 向きの先読みの上限（秒）
 const easeOutBack = (t) => { const c = 1.9; const u = t - 1; return 1 + (c + 1) * u * u * u + c * u * u; };
 import { SpriteBatch, Particles } from './sprites.js';
 import { Atmosphere, heartbeat } from './atmosphere.js';
@@ -413,7 +414,7 @@ export class World {
       if (!m) {
         m = buildEnemy(e); this.enemyObjs.set(e.id, m); this.field.add(m.obj);
         if (this.clipPlanes) m.obj.traverse((o) => { if (o.material && o.material.clippingPlanes) o.material.clippingPlanes = this.clipPlanes; });
-        m.age = 0; m.hit = 0; m.lastFlash = 0; m.head = (e.vx || e.vy) ? Math.atan2(e.vy || 0, e.vx || 0) : Math.PI; /* 動き 3 番（自走 149）: 生まれたときの進む向きで始める。以前はいつも左向き（π）で、右へ飛ぶフックジョーが最初の数コマで 180° 振り向いていた（30fps で 1 コマ 47°） */ m.turn = 0; m.obj.userData.anchored = !!e.anchored;
+        m.age = 0; m.hit = 0; m.lastFlash = 0; m.head = (e.vx || e.vy || e.hy) ? Math.atan2(e.hy ?? e.vy ?? 0, e.vx || 0) : Math.PI; /* 動き 3 番（自走 149）: 生まれたときの進む向きで始める。以前はいつも左向き（π）で、右へ飛ぶフックジョーが最初の数コマで 180° 振り向いていた（30fps で 1 コマ 47°） */ m.turn = 0; m.obj.userData.anchored = !!e.anchored;
         m.kx = 0; m.kv = 0; m.ky = 0; m.kyv = 0; m.recoil = 0; m.lastFire = e.fireT ?? -1; m.lastVx = 0; m.lastVy = 0; m.acc = 0;
         m.phase = ((e.id * 0.6180339) % 1) * 20;   // 個体ごとに動きの位相をずらす（群れが一斉に同じ動きをしない）
         m.popIn = !e.boss && x > 0.5 && x < FIELD_W - 0.5;
@@ -426,6 +427,7 @@ export class World {
       // 加速度（向きの変わり方と伸び縮みに使う）
       const ax = (m.vx - m.lastVx) / dt, ay = (m.vy - m.lastVy) / dt; m.lastVx = m.vx; m.lastVy = m.vy;
       m.acc = damp(m.acc, Math.hypot(ax, ay), 10, dt);
+      m.axv = damp(m.axv ?? 0, ax, 10, dt); m.ayv = damp(m.ayv ?? 0, ay, 10, dt); // 自走 171: 加速度の向き（向きの先読みに使う）
       // 被弾: 光と弾みはすぐ立ち上がって減衰。弾が来た向き（ほぼ右向き）へ押されて、ばねで戻る
       const newHit = e.flash > m.lastFlash;
       // 大型の敵（体力 14 以上）: 削れるほど押し返しが強く（最大 2.5 倍）、撃たれると小刻みに震える
@@ -456,7 +458,11 @@ export class World {
       m.inner.rotation.x = 0;
       if (m.face) {
         const sp = Math.hypot(m.vx, m.vy), prev = m.head;
-        if (sp > 0.6) m.head = dampAngle(m.head, Math.atan2(m.vy, m.vx), 9 * Math.min(1, sp / 5), dt); /* 動き 3 番（自走 149）: 遅いときほどゆっくり向く。U ターンの底で速さが落ち、進む向きが一気に回って 30fps で 1 コマ 47° 跳んでいた */
+        /* 動き 3 番（自走 171）: 向きは「今の速度」ではなく、追従の時定数 τ（＝1/追従の速さ、最大 HEAD_LEAD_MAX 秒）ぶん先の速度（速度＋加速度×τ）へ向ける。
+           一定の割合で曲がるとき、追いかけの遅れがちょうど打ち消される（以前はドリフトリングが進む向きより中央 11°・最大 49° 遅れて横滑りに見えた） */
+        const hk = 9 * Math.min(1, sp / 5), tau = Math.min(HEAD_LEAD_MAX, 1 / Math.max(hk, 1e-3));
+        if (e.look != null) m.head = dampAngle(m.head, e.look, 10, dt); // ニット: 身震いの間に突進する向きへ振り向く（以前は突進が始まってから向き、最大 47° ずれた）
+        else if (sp > 0.6) m.head = dampAngle(m.head, Math.atan2(m.vy + (m.ayv || 0) * tau, m.vx + (m.axv || 0) * tau), hk, dt); /* 動き 3 番（自走 149）: 遅いときほどゆっくり向く。U ターンの底で速さが落ち、進む向きが一気に回って 30fps で 1 コマ 47° 跳んでいた */
         const w = Math.atan2(Math.sin(m.head - prev), Math.cos(m.head - prev)) / dt;
         m.turn = damp(m.turn, w, 8, dt);
         /* 動き 3 番（自走 149）: 傾きは物理の旋回（向心加速度 速さ×角速度 を重力 BANK_G で割った角）に。以前は角速度×0.35 を ±1rad で頭打ちにしていて、曲がる敵の多くが上限に張り付いた。tanh で上限 0.9rad へなめらかに近づく */

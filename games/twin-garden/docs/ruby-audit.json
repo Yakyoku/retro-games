@@ -1,0 +1,279 @@
+{
+ "at": "2026-12-09T21:47:11.638Z",
+ "scenes": 45,
+ "issues": 0,
+ "errors": [],
+ "report": [
+  {
+   "site": "2D",
+   "scene": "メニュー:title",
+   "dom": [],
+   "canvas": []
+  },
+  {
+   "site": "2D",
+   "scene": "メニュー:difficulty",
+   "dom": [],
+   "canvas": []
+  },
+  {
+   "site": "2D",
+   "scene": "メニュー:practice",
+   "dom": [],
+   "canvas": []
+  },
+  {
+   "site": "2D",
+   "scene": "メニュー:settings",
+   "dom": [],
+   "canvas": []
+  },
+  {
+   "site": "2D",
+   "scene": "メニュー:keys",
+   "dom": [],
+   "canvas": []
+  },
+  {
+   "site": "2D",
+   "scene": "メニュー:records",
+   "dom": [],
+   "canvas": []
+  },
+  {
+   "site": "2D",
+   "scene": "メニュー:howto",
+   "dom": [],
+   "canvas": []
+  },
+  {
+   "site": "2D",
+   "scene": "1面の始まり",
+   "dom": [],
+   "canvas": []
+  },
+  {
+   "site": "2D",
+   "scene": "2面の始まり",
+   "dom": [],
+   "canvas": []
+  },
+  {
+   "site": "2D",
+   "scene": "3面の始まり",
+   "dom": [],
+   "canvas": []
+  },
+  {
+   "site": "2D",
+   "scene": "4面の始まり",
+   "dom": [],
+   "canvas": []
+  },
+  {
+   "site": "2D",
+   "scene": "5面の始まり",
+   "dom": [],
+   "canvas": []
+  },
+  {
+   "site": "2D",
+   "scene": "6面の始まり",
+   "dom": [],
+   "canvas": []
+  },
+  {
+   "site": "2D",
+   "scene": "7面の始まり",
+   "dom": [],
+   "canvas": []
+  },
+  {
+   "site": "2D",
+   "scene": "8面の始まり",
+   "dom": [],
+   "canvas": []
+  },
+  {
+   "site": "2D",
+   "scene": "9面の始まり",
+   "dom": [],
+   "canvas": []
+  },
+  {
+   "site": "2D",
+   "scene": "10面の始まり",
+   "dom": [],
+   "canvas": []
+  },
+  {
+   "site": "2D",
+   "scene": "11面の始まり",
+   "dom": [],
+   "canvas": []
+  },
+  {
+   "site": "2D",
+   "scene": "12面の始まり",
+   "dom": [],
+   "canvas": []
+  },
+  {
+   "site": "2D",
+   "scene": "遊ぶ画面（12面）",
+   "dom": [],
+   "canvas": []
+  },
+  {
+   "site": "2D",
+   "scene": "一時停止",
+   "dom": [],
+   "canvas": []
+  },
+  {
+   "site": "2D",
+   "scene": "結果",
+   "dom": [],
+   "canvas": []
+  },
+  {
+   "site": "3D",
+   "scene": "メニュー:title",
+   "dom": [],
+   "canvas": []
+  },
+  {
+   "site": "3D",
+   "scene": "メニュー:difficulty",
+   "dom": [],
+   "canvas": []
+  },
+  {
+   "site": "3D",
+   "scene": "メニュー:practice",
+   "dom": [],
+   "canvas": []
+  },
+  {
+   "site": "3D",
+   "scene": "メニュー:settings",
+   "dom": [],
+   "canvas": []
+  },
+  {
+   "site": "3D",
+   "scene": "メニュー:keys",
+   "dom": [],
+   "canvas": []
+  },
+  {
+   "site": "3D",
+   "scene": "メニュー:records",
+   "dom": [],
+   "canvas": []
+  },
+  {
+   "site": "3D",
+   "scene": "メニュー:howto",
+   "dom": [],
+   "canvas": []
+  },
+  {
+   "site": "3D",
+   "scene": "1面の始まり",
+   "dom": [],
+   "canvas": []
+  },
+  {
+   "site": "3D",
+   "scene": "2面の始まり",
+   "dom": [],
+   "canvas": []
+  },
+  {
+   "site": "3D",
+   "scene": "3面の始まり",
+   "dom": [],
+   "canvas": []
+  },
+  {
+   "site": "3D",
+   "scene": "4面の始まり",
+   "dom": [],
+   "canvas": []
+  },
+  {
+   "site": "3D",
+   "scene": "5面の始まり",
+   "dom": [],
+   "canvas": []
+  },
+  {
+   "site": "3D",
+   "scene": "6面の始まり",
+   "dom": [],
+   "canvas": []
+  },
+  {
+   "site": "3D",
+   "scene": "7面の始まり",
+   "dom": [],
+   "canvas": []
+  },
+  {
+   "site": "3D",
+   "scene": "8面の始まり",
+   "dom": [],
+   "canvas": []
+  },
+  {
+   "site": "3D",
+   "scene": "9面の始まり",
+   "dom": [],
+   "canvas": []
+  },
+  {
+   "site": "3D",
+   "scene": "10面の始まり",
+   "dom": [],
+   "canvas": []
+  },
+  {
+   "site": "3D",
+   "scene": "11面の始まり",
+   "dom": [],
+   "canvas": []
+  },
+  {
+   "site": "3D",
+   "scene": "12面の始まり",
+   "dom": [],
+   "canvas": []
+  },
+  {
+   "site": "3D",
+   "scene": "遊ぶ画面（12面）",
+   "dom": [],
+   "canvas": []
+  },
+  {
+   "site": "3D",
+   "scene": "一時停止",
+   "dom": [],
+   "canvas": []
+  },
+  {
+   "site": "3D",
+   "scene": "結果",
+   "dom": [],
+   "canvas": []
+  },
+  {
+   "site": "2D",
+   "scene": "保存できない端末のタイトル",
+   "note": "保存ほぞんデータを読よめなかったため、初期しょき設定せっていで始はじめます",
+   "dom": [],
+   "canvas": []
+  }
+ ]
+}

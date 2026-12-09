@@ -253,7 +253,7 @@ app.enterVR = async () => {
     app.emitChange('xr');
   } catch (e) {
     session = null;
-    dom.$('toast').hidden = false; dom.$('toast').textContent = 'VR を開始できませんでした: ' + (e && e.message || e);
+    dom.$('toast').hidden = false; dom.$('toast').textContent = 'VR を はじめられませんでした: ' + (e && e.message || e);
     setTimeout(() => { dom.$('toast').hidden = true; }, 5000);
   }
 };
@@ -272,10 +272,10 @@ function onEnd() {
 
 // 機能の検出（対応していなければ、通常の 3D 表示で遊べることを伝える）
 async function detect() {
-  if (!window.isSecureContext) { app.xrNote = 'VR には HTTPS が必要です（通常の 3D 表示で遊べます）'; return; }
-  if (!navigator.xr) { app.xrNote = 'このブラウザーは WebXR に対応していません。通常の 3D 表示で遊べます（Quest のブラウザーで開くと VR で遊べます）'; return; }
+  if (!window.isSecureContext) { app.xrNote = 'VR には HTTPS が[必要|ひつよう]です（[通常|つうじょう]の 3D [表示|ひょうじ]で[遊|あそ]べます）'; return; }
+  if (!navigator.xr) { app.xrNote = 'このブラウザーは WebXR に[対応|たいおう]していません。[通常|つうじょう]の 3D [表示|ひょうじ]で[遊|あそ]べます（Quest のブラウザーで[開|ひら]くと VR で[遊|あそ]べます）'; return; }
   try { app.xrSupported = await navigator.xr.isSessionSupported('immersive-vr'); } catch (_) { app.xrSupported = false; }
-  if (!app.xrSupported) app.xrNote = 'この端末では VR を開始できません。通常の 3D 表示で遊べます';
+  if (!app.xrSupported) app.xrNote = 'この[端末|たんまつ]では VR を[開始|かいし]できません。[通常|つうじょう]の 3D [表示|ひょうじ]で[遊|あそ]べます';
 }
 
 const debugBox = document.createElement('div');

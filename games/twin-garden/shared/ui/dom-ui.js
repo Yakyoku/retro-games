@@ -60,7 +60,7 @@ export class DomUI {
       <ul class="items" role="menu" aria-labelledby="menu-title">${items}</ul>
       ${def.note ? `<p class="note">${ruby(def.note)}</p>` : ''}
       <p class="keys">${ruby(`↑↓：[選|えら]ぶ　←→：[調整|ちょうせい]　Enter / ${pad.ok}：[決定|けってい]　Esc / ${pad.back}：[戻|もど]る`)}</p>
-      ${def.id === 'title' ? `<p class="made">MADE WITH CLAUDE ・ リブルラブルの「ラインで囲む」遊びを参考にしたファンメイドの作品です（公式作品ではありません）</p>` : ''}`;
+      ${def.id === 'title' ? `<p class="made">MADE WITH CLAUDE ・ ${ruby('リブルラブルの「ラインで[囲|かこ]む」[遊|あそ]びを[参考|さんこう]にしたファンメイドの[作品|さくひん]です（[公式|こうしき][作品|さくひん]ではありません）')}</p>` : ''}`;
     for (const li of this.panel.querySelectorAll('.mi')) {
       const i = +li.dataset.i;
       li.addEventListener('pointerenter', () => { if (app.focus !== i) { app.focus = i; for (const x of this.panel.querySelectorAll('.mi')) { const on = +x.dataset.i === i; x.classList.toggle('focus', on); x.tabIndex = on ? 0 : -1; if (on) x.setAttribute('aria-current', 'true'); else x.removeAttribute('aria-current'); } } });

@@ -48,6 +48,8 @@ export const stepIndex = (walkPhase) => Math.floor(walkPhase / (STRIDE / 2) - ST
 export const RUN_BOB = 0.0385;
 export const runBob = (v) => -RUN_BOB * Math.cos(2 * Math.PI * (v - 0.37));
 export const runKey = (u) => keyed(RUN_KEYS, u);
+// 走りの肩のひねり（rad / 腕の振りの差 1rad あたり）。腕を 0.6rad 振ると 0.21rad（12°、人の駆け足の胸郭の回旋 10〜15°）。SH_X は肩の左右の半幅を横から見たときの前後のずれ
+export const TWIST = 0.35, SH_X = 0.15;
 // 梯子（1 周期 = climbPhase 2）: [位置, 前腕の肩, 後腕の肩, 前脚腿, 膝, 後脚腿, 膝, 上下]
 // 伸ばす（片腕を上の段へ・反対の脚を上げる）→ 引き上げる（体が持ち上がり、上げた脚で段を踏む）→ 左右を入れ替え
 const H0_ = BONES.thigh + BONES.shin + BONES.foot;
@@ -116,7 +118,7 @@ function ikArm(sx, sy, tx, ty) {
 }
 function pushPose(P, k, time) {
   const strain = Math.sin(time * 8), T = { lean: PUSH.lean + 0.02 * strain, bob: PUSH.bob + 0.006 * strain };
-  P.lean = lerp(P.lean, T.lean, k); P.bob = lerp(P.bob, T.bob, k); P.head = lerp(P.head, -0.1, k); P.cape = lerp(P.cape, 0.35, k); P.squash = lerp(P.squash, 1, k);
+  P.lean = lerp(P.lean, T.lean, k); P.bob = lerp(P.bob, T.bob, k); P.twist = lerp(P.twist || 0, 0, k); P.head = lerp(P.head, -0.1, k); P.cape = lerp(P.cape, 0.35, k); P.squash = lerp(P.squash, 1, k);
   const hy = P.hipY + P.bob, nx = Math.sin(P.lean) * BONES.torso, ny = hy + Math.cos(P.lean) * BONES.torso * P.squash, sx = 0.9 * nx, sy = lerp(hy, ny, 0.9);
   const aF = ikArm(sx + 0.05, sy, PUSH.wall, sy - 0.02), aB = ikArm(sx - 0.05, sy, PUSH.wall, sy + 0.09);
   P.armF = [lerp(P.armF[0], aF[0], k), lerp(P.armF[1], aF[1], k)]; P.armB = [lerp(P.armB[0], aB[0], k), lerp(P.armB[1], aB[1], k)];
@@ -207,7 +209,7 @@ export function mouthK(p, te, time) {
 }
 export function knightPose(p, time) {
   const P = { lean: 0, head: 0, bob: 0, hipY: BONES.thigh + BONES.shin + BONES.foot, armF: [0.1, -0.3], armB: [-0.1, -0.3], legF: [0, 0], legB: [0, 0],
-    ankF: 0, ankB: 0, blink: 0, cape: 0.25, crouch: 0, climb: false, back: false, dead: 0, hurt: 0, throwK: 0, plume: 0, squash: 1, mood: 'calm', win: 0 };
+    ankF: 0, ankB: 0, blink: 0, cape: 0.25, crouch: 0, climb: false, back: false, dead: 0, hurt: 0, throwK: 0, plume: 0, squash: 1, mood: 'calm', win: 0, twist: 0 };
   const st = p.state;
   const te = p.throwT > 0 ? THROW_T - p.throwT : -1;            // 投げてからの経過秒（-1 は投げていない）
   const throwK = te >= 0 ? Math.max(0, 1 - te / 0.07) : 0;         // 手に武器が見える間（振り抜くまで）
@@ -220,6 +222,7 @@ export function knightPose(p, time) {
     P.legF = half ? b : a; P.legB = half ? a : b;
     P.armF = [half ? -k[4] : k[4], -0.7 - 0.15 * Math.abs(k[4])]; P.armB = [half ? k[4] : -k[4], -0.7];
     P.bob = runBob((u * 2) % 1); P.lean = k[6]; P.cape = 0.6 - 0.8 * k[5];
+    P.twist = TWIST * (P.armF[0] - P.armB[0]) / 2; // 肩の線のひねり（前へ振る腕の肩が前に出る。腰は脚の着地を崩さないようひねらない）
     P.runK = (u * 2) % 1; // 半周期の中の位置（0 接地・0.25 沈み込み・0.5 すれ違い・0.75 蹴り出し）。ドット絵の決めコマに使う
     // 足首（+ でつま先が下がる）: 前の脚は着く直前につま先を上げてかかとから着き、接地中は床に平ら、蹴り出しでかかとが上がる。
     // 後ろの脚は離れた直後につま先が残って下を向き、振り出しの間に戻して次の着地に備える
@@ -414,10 +417,12 @@ export function knightJoints(P, face) {
   const sh = [lerp(hip[0], neck[0], 0.9), lerp(hip[1], neck[1], 0.9)];
   const legF = limb(hip[0] + 0.04 * face, hip[1], P.legF[0], -P.legF[1], BONES.thigh, BONES.shin, face);
   const legB = limb(hip[0] - 0.04 * face, hip[1], P.legB[0], -P.legB[1], BONES.thigh, BONES.shin, face);
-  const armF = limb(sh[0] + 0.05 * face, sh[1], P.armF[0], -P.armF[1], BONES.upper, BONES.fore, face);
-  const armB = limb(sh[0] - 0.05 * face, sh[1], P.armB[0], -P.armB[1], BONES.upper, BONES.fore, face);
+  const tw = (0.05 + SH_X * Math.sin(P.twist || 0)) * face; // 肩のひねりで前の肩が前へ、後ろの肩が後ろへ
+  const shF = [sh[0] + tw, sh[1]], shB = [sh[0] - tw, sh[1]];
+  const armF = limb(shF[0], shF[1], P.armF[0], -P.armF[1], BONES.upper, BONES.fore, face);
+  const armB = limb(shB[0], shB[1], P.armB[0], -P.armB[1], BONES.upper, BONES.fore, face);
   const head = [neck[0] + Math.sin(P.lean + P.head) * 0.2 * face, neck[1] + Math.cos(P.lean + P.head) * 0.2];
-  return { hip, neck, sh, legF, legB, armF, armB, head };
+  return { hip, neck, sh, shF, shB, legF, legB, armF, armB, head };
 }
 
 // 敵の共通の動きの値（予備動作の強さ・攻撃の瞬間・被弾の揺れ・歩調）

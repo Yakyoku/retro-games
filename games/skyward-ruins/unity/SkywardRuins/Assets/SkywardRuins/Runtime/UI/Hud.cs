@@ -84,7 +84,9 @@ namespace SkywardRuins
             // 縦持ちのタッチでは下にボタン用の帯を空ける。帯は対空ボタンの上端より上まで取り、指で自機を隠さない（tools/touch-layout.mjs で確認）
             float btnTop = (TouchLayout.AirButton.y + TouchLayout.ButtonRadius + 8f - safe.yMin) * sy;
             float reserve = touch && w < h ? Mathf.Max(h * 0.22f, btnTop) : 0f;
-            float gh = h - reserve, gw = gh * aspect;
+            // キーボード操作では、画面下の操作説明（18px）の帯をゲーム画面の外に空ける（CI の実機撮影で、説明が残機・武器の表示と重なっていた）
+            float helpH = touch ? 0f : 26f;
+            float gh = h - reserve - helpH, gw = gh * aspect;
             if (gw > w) { gw = w; gh = gw / aspect; }
             float cx = x0 + w / 2;
             if (touch && w >= h)
@@ -96,7 +98,7 @@ namespace SkywardRuins
             }
             gameRect.anchorMin = gameRect.anchorMax = new Vector2(0, 0); gameRect.pivot = new Vector2(0.5f, 0.5f);
             gameRect.sizeDelta = new Vector2(gw, gh);
-            gameRect.anchoredPosition = new Vector2(cx, y0 + reserve + (h - reserve) / 2);
+            gameRect.anchoredPosition = new Vector2(cx, y0 + reserve + helpH + (h - reserve - helpH) / 2);
         }
         /// <summary>3D / VR では HUD を全面に。</summary>
         public void LayoutFull() { gameRect.anchorMin = Vector2.zero; gameRect.anchorMax = Vector2.one; gameRect.offsetMin = gameRect.offsetMax = Vector2.zero; gameRect.sizeDelta = Vector2.zero; gameRect.anchoredPosition = Vector2.zero; }

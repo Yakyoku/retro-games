@@ -99,11 +99,12 @@ const res = await p.evaluate(async (FPS) => {
       for (const type of ['drifter', 'hookjaw', 'skimmer', 'nit', 'dart']) {
         const s = fresh(0); s.player.x = 6; s.player.y = 4;
         const e = gc.spawnEnemy(s, { type, y: 12, top: true, x: 0, sx: type === 'hookjaw' ? undefined : 28, fromLeft: type === 'hookjaw' }, 0, type === 'nit' || type === 'dart' ? { x: 20, y: 12 } : undefined); e.quiet = true;
-        let prevA = null, pops = 0, maxStep = 0, maxBank = 0, n = 0, sat = 0;
+        let prevA = null, pops = 0, maxStep = 0, maxBank = 0, n = 0, sat = 0; const lags = [];
         run(s, fps, 4, null, () => { const m = W.enemyObjs.get(e.id); if (!m || e.dead) return; const a = m.obj.rotation.z;
           if (prevA != null) { const d = Math.abs(Math.atan2(Math.sin(a - prevA), Math.cos(a - prevA))); maxStep = Math.max(maxStep, d); if (deg(d) >= 30) pops++; }
+          { const sp = Math.hypot(m.vx, m.vy); if (sp > 2 && m.head != null) lags.push(deg(Math.abs(Math.atan2(Math.sin(m.head - Math.atan2(m.vy, m.vx)), Math.cos(m.head - Math.atan2(m.vy, m.vx)))))); } // 自走 171: 向きと進む向きのずれ（横滑りに見える）
           prevA = a; const bk = Math.abs(m.inner.rotation.x); maxBank = Math.max(maxBank, bk); n++; if (bk >= 0.85) sat++; });
-        r[type] = { pops, maxStepDeg: +deg(maxStep).toFixed(1), maxBankDeg: +deg(maxBank).toFixed(1), satPct: +(100 * sat / Math.max(1, n)).toFixed(1) /* 上限近く（0.85rad 以上）に張り付いたコマの割合 */ };
+        r[type] = { pops, maxStepDeg: +deg(maxStep).toFixed(1), maxBankDeg: +deg(maxBank).toFixed(1), lagMedDeg: lags.length ? +lags.sort((a, b) => a - b)[lags.length >> 1].toFixed(1) : null, lag90Deg: lags.length ? +lags[Math.floor(lags.length * 0.9)].toFixed(1) : null, lagMaxDeg: lags.length ? +lags[lags.length - 1].toFixed(1) : null, satPct: +(100 * sat / Math.max(1, n)).toFixed(1) /* 上限近く（0.85rad 以上）に張り付いたコマの割合 */ };
       }
       R.heading = r;
     }

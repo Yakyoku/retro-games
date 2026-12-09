@@ -195,9 +195,9 @@ export function drawPixelKnight(ctx, P, J, opt = {}) {
   // 奥の脚・奥の腕
   limb(J.hip, knee(J.legB), 2.6, 2.2, true, STEEL); limb(knee(J.legB), foot(J.legB), 2.2, 1.8, true, STEEL);
   { const [fx, fy] = P2B(foot(J.legB)); drawStamp(bootFor(P, P.legB, BOOT_B, BOOT_TOE_B, BOOT_HEEL_B), fx, fy); }
-  limb(J.sh, J.armB[0], 1.9, 1.7, true, STEEL); limb(J.armB[0], J.armB[1], 1.7, 1.5, true, STEEL);
+  limb(J.shB || J.sh, J.armB[0], 1.9, 1.7, true, STEEL); limb(J.armB[0], J.armB[1], 1.7, 1.5, true, STEEL);
   { const [hx, hy] = P2B(J.armB[1]); drawStamp(HAND_B, hx, hy); }
-  { const [sx, sy] = P2B(J.sh); drawStamp(PAULDRON_B, sx - 3, sy); }
+  { const [sx, sy] = P2B(J.shB || J.sh); drawStamp(PAULDRON_B, sx - 3, sy); }
   // 胴（前かがみが大きいときは段階的にずらす）
   { const [hx, hy] = P2B(J.hip), [nx, ny] = P2B(J.neck); const lean = Math.atan2(nx - hx, hy - ny);
     if (Math.abs(lean) < 0.5) drawStamp(TORSO, (hx + nx) / 2, hy);
@@ -211,8 +211,8 @@ export function drawPixelKnight(ctx, P, J, opt = {}) {
   const gy = P.head < -0.22 ? -1 : P.head > 0.22 ? 1 : 0;
   { const [hx, hy] = P2B(J.neck); drawStamp(HEAD[(opt.plume ?? 0) > 0.35 ? 1 : 0], hx, hy + 1 + gy, (P.lookBack || 0) > 0.5); } // 後ろの気配へ振り向くと兜が裏返る
   // 前の腕と肩当て
-  { const [sx, sy] = P2B(J.sh); drawStamp(PAULDRON, sx, sy); }
-  limb(J.sh, J.armF[0], 2.0, 1.8, false, STEEL_F); limb(J.armF[0], J.armF[1], 1.8, 1.6, false, STEEL_F);
+  { const [sx, sy] = P2B(J.shF || J.sh); drawStamp(PAULDRON, sx, sy); }
+  limb(J.shF || J.sh, J.armF[0], 2.0, 1.8, false, STEEL_F); limb(J.armF[0], J.armF[1], 1.8, 1.6, false, STEEL_F);
   { const [ex, ey] = P2B(J.armF[0]); put(ex, ey, IDX.g); }
   { const [hx, hy] = P2B(J.armF[1]); drawStamp(HAND, hx, hy); }
   outline();
@@ -261,7 +261,7 @@ export function drawPixelKnightBare(ctx, P, J, opt = {}) {
   // 奥の脚・奥の腕
   limb(J.hip, knee(J.legB), 2.2, 1.9, true, PANTS); limb(knee(J.legB), foot(J.legB), 1.9, 1.6, true, PANTS);
   { const [fx, fy] = P2B(foot(J.legB)); drawStamp(BARE_BOOT, fx, fy); }
-  limb(J.sh, J.armB[0], 1.7, 1.5, true, TUNIC); limb(J.armB[0], J.armB[1], 1.5, 1.3, true, SKIN);
+  limb(J.shB || J.sh, J.armB[0], 1.7, 1.5, true, TUNIC); limb(J.armB[0], J.armB[1], 1.5, 1.3, true, SKIN);
   { const [hx, hy] = P2B(J.armB[1]); put(hx, hy, IDX.T); put(hx + 1, hy, IDX.T); put(hx, hy + 1, IDX.S); }
   // 胴着（下ほど少し広い）と革の帯
   limb(J.hip, J.neck, 3.6, 3.0, false, TUNIC);
@@ -284,7 +284,7 @@ export function drawPixelKnightBare(ctx, P, J, opt = {}) {
     for (const [x, y, c] of face) if (!(open && c === 'M')) put(x0 + fx(x), y0 + y, IDX[c]);
     if (open) { const w = m > 0.7 ? 3 : 2, h = 1 + (m > 0.5 ? 1 : 0) + (m > 0.8 ? 1 : 0); for (let i = 0; i < w; i++) { put(x0 + fx(9 + i), y0 + 10, IDX.W); for (let j = 1; j <= h; j++) put(x0 + fx(9 + i), y0 + 10 + j, IDX.M); } } }
   // 前の腕（赤い袖と素手）
-  limb(J.sh, J.armF[0], 1.8, 1.6, false, TUNIC); limb(J.armF[0], J.armF[1], 1.6, 1.4, false, SKIN);
+  limb(J.shF || J.sh, J.armF[0], 1.8, 1.6, false, TUNIC); limb(J.armF[0], J.armF[1], 1.6, 1.4, false, SKIN);
   { const [hx, hy] = P2B(J.armF[1]); put(hx, hy, IDX.U); put(hx + 1, hy, IDX.U); put(hx, hy + 1, IDX.T); put(hx + 1, hy - 1, IDX.V); }
   outline();
   flush(opt.flash || 0);

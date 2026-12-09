@@ -111,17 +111,17 @@ function drawStamp(s, x, y, flipX = false) {
 // 手足: 線分 a→b を太さ r0→r1 で塗る。光は左上から（前の手足は明るく、奥は 1 段暗く）
 function limb(a, b, r0, r1, back, ramp) {
   const [ax, ay] = P2B(a), [bx, by] = P2B(b);
-  const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1e-6, L = Math.sqrt(L2), nx = -dy / L, ny = dx / L;
+  const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1e-6;
   const lx = Math.min(ax, bx) - 4, hx = Math.max(ax, bx) + 4, ly = Math.min(ay, by) - 4, hy = Math.max(ay, by) + 4;
   for (let y = Math.floor(ly); y <= hy; y++) for (let x = Math.floor(lx); x <= hx; x++) {
     const px = x + 0.5 - ax, py = y + 0.5 - ay, t = Math.max(0, Math.min(1, (px * dx + py * dy) / L2));
-    const qx = px - dx * t, qy = py - dy * t, d = Math.hypot(qx, qy), r = r0 + (r1 - r0) * t;
+    const qx = px - dx * t, qy = py - dy * t, d = Math.sqrt(qx * qx + qy * qy), r = r0 + (r1 - r0) * t; // hypot より軽い（1 フレームに数千回呼ぶ）
     if (d > r) continue;
-    const side = (qx * nx + qy * ny) / r * Math.sign(nx * -1 + ny * -1 || 1); // 左上側が負
     const lit = -(qx * 0.7 + qy * 0.7) / r; // 左上ほど大きい
-    let c = lit > 0.45 ? ramp[3] : lit > -0.1 ? ramp[2] : lit > -0.6 ? ramp[1] : ramp[0];
-    if (back) c = ramp[Math.max(0, ramp.indexOf(c) - 1)];
-    void side; put(x, y, IDX[c]);
+    let i = lit > 0.45 ? 3 : lit > -0.1 ? 2 : lit > -0.6 ? 1 : 0;
+    if (back) i = Math.max(0, ramp.indexOf(ramp[i]) - 1); // 同じ色が並ぶ段は最初の位置から 1 段下げる（以前の式と同じ結果）
+    const c = ramp[i];
+    put(x, y, IDX[c]);
   }
 }
 function outline() {

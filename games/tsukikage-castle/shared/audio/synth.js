@@ -359,7 +359,10 @@ export class FMSynth {
       this.lpL += (ol - this.lpL) * this.lpK; this.lpR += (or - this.lpR) * this.lpK;
       // 直流を除く（10Hz の 1 次高域通過）。細い矩形波は波形そのものに直流を含み、頭打ちの手前で片側だけ先に詰まってしまうため（2026-12-08）
       const dl = this.lpL - this.dcXL + this.dcK * this.dcYL, dr = this.lpR - this.dcXR + this.dcK * this.dcYR; this.dcXL = this.lpL; this.dcXR = this.lpR; this.dcYL = dl; this.dcYR = dr;
-      L[off + k] = softclip(dl); R[off + k] = softclip(dr);
+      // softclip を手で展開（大きな render からは関数が展開されず、小数を返すたびに箱（HeapNumber）が作られて 1 秒に約 10 万個のごみになっていた）
+      let al = dl < 0 ? -dl : dl, ar = dr < 0 ? -dr : dr;
+      if (al <= SC_T) L[off + k] = dl - (dl * dl * dl) / 4.32 * 0.35; else { al = SC_O + SC_R * Math.tanh((al - SC_T) * SC_S / SC_R); L[off + k] = dl < 0 ? -al : al; }
+      if (ar <= SC_T) R[off + k] = dr - (dr * dr * dr) / 4.32 * 0.35; else { ar = SC_O + SC_R * Math.tanh((ar - SC_T) * SC_S / SC_R); R[off + k] = dr < 0 ? -ar : ar; }
     }
   }
 }

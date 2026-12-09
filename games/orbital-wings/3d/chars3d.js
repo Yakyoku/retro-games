@@ -49,7 +49,8 @@ export class Chars3D {
         if (F.happy > 0.5 && !(F.calm > 0.9 && bl)) this.M3('optionEyesHappy', ex, ey, z + 0.2, 0, 0, 0, 1, 0.4 + 0.6 * F.happy, 1);
         else this.M3('optionEyes', ex, ey, z + 0.2, 0, 0, 0, (1 + 0.35 * F.wow) * (1 + pe.big), sy * (1 + pe.big), 1); }   // pe.big: カプセルを見つけた瞬間の見開き
       { const sw = tipSway((this.picoTs || (this.picoTs = []))[i] || (this.picoTs[i] = {}), x, y, this.dt || 1 / 60);   // 光の尾（ばね）: 動きと逆へしなって遅れ、止まると行き過ぎて収まる（shared/sway.js）
-        S.axis(SP.trail, x - 0.1, y, z, -0.7 + sw.lx * 1.4, sw.ly * 1.4, 0, 0.32, 0xffa040, 0.7); }
+        // 尾は核の光（半径約 0.95）の外まで伸ばし、根元を核に付けて先が振れるようにする（12/10。以前は核の中心に置いた短い帯で、光に埋もれて振れが見えなかった）
+        const ax = -1.5 + sw.lx * 2.2, ay = sw.ly * 2.2; S.axis(SP.trail, x + ax * 0.5, y + ay * 0.5, z, ax, ay, 0, 0.3, 0xffc070, 0.85); }
       S.put(SP.glow, x, y, z, 1.9 * fl, 1.9 * fl, 0, 0xff7a20, 0.9);
       // 中心の白い光と星は目に重なって表情を消すので弱め、目の高さを避けて少し後ろ下へ（12/9 改善。外側の橙の光はそのまま）
       S.put(SP.glow, x - 0.06, y - 0.05, z - 0.15, 0.7, 0.7, 0, 0xfff0c0, 0.45 * fl);

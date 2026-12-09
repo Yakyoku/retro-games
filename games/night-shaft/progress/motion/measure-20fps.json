@@ -607,5 +607,10 @@
       "mouthLagSec": 0.1
     }
   },
+  "scarf": {
+    "insideBodyPct": 0.4,
+    "insideBodyPctWithoutPush": 6.3,
+    "tip60vs20MaxCm": 13.7
+  },
   "fps": 20
 }

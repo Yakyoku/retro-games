@@ -505,8 +505,10 @@ export class ResidentModel {
       const br = new THREE.Mesh(new THREE.CylinderGeometry(0.0018, 0.0018, 0.02, 6), gm); br.rotation.z = Math.PI / 2; br.position.set(0, f.eyeL[1] + 0.004, f.eyeL[2] + 0.022); B.head.add(br); }
     this.sp = { chest: new Spring1(0), head: new Spring1(0), armL: new Spring3(V(-0.15, 0, 0)), armR: new Spring3(V(-0.15, 0, 0)), elL: new Spring1(-0.2), elR: new Spring1(-0.2) };
     this.t = Math.random() * 10;
+    const P = r.bindPos; this.bind = {}; for (const S of ['L', 'R']) { this.bind['upper' + S] = P['fore' + S].clone().sub(P['upper' + S]); this.bind['fore' + S] = P['hand' + S].clone().sub(P['fore' + S]); }
+    this.lenArm = [P.foreL.distanceTo(P.upperL), P.handL.distanceTo(P.foreL)]; this.gripSp = { L: null, R: null };
   }
-  update(dt, mode, k = 0) {
+  update(dt, mode, k = 0, grip = null) {   /* grip: { L, R } 手で持つ点（ワールド座標）。窓を閉めるときはガラス戸の下の桟をつかんで引き下ろす */
     dt = Math.min(dt, 0.05); this.t += dt;
     const B = this.B, sp = this.sp, shake = Math.sin(this.t * 17);
     let chest = 0, head = 0, arm = V(-0.15, 0, 0.1), el = -0.25, ex = EXPR.idle;
@@ -520,6 +522,11 @@ export class ResidentModel {
     for (const [S, sg] of [['L', -1], ['R', 1]]) {
       const a = sp['arm' + S].step(V(arm.x, arm.y, arm.z * -sg), dt, 4, 0.55);
       B['upper' + S].rotation.set(a.x, 0, a.z); B['fore' + S].rotation.x = sp['el' + S].step(el, dt, 5, 0.6);
+      if (grip && grip[S]) { this.group.updateMatrixWorld(true);
+        if (!this.gripSp[S]) this.gripSp[S] = new Spring3(grip[S]); const tg = this.gripSp[S].step(grip[S], dt, 6, 0.9);
+        const sh = worldPos(B['upper' + S]), ik = solveTwoBone(this.lenArm[0], this.lenArm[1], sh, tg, sh.clone().add(V(sg * 0.45, -0.5, -0.25)));
+        aimBone(B['upper' + S], this.bind['upper' + S], V(0, 0, 1), ik.mid.clone().sub(sh), ik.bend); aimBone(B['fore' + S], this.bind['fore' + S], V(0, 0, 1), ik.end.clone().sub(ik.mid), ik.bend); }
+      else this.gripSp[S] = null;
     }
     this.expr.update(dt, ex, this.face);
     this.face.look(V(Math.sin(this.t * 0.9) * 0.15, mode === 'idle' ? 0 : -0.28, 1).normalize(), dt); // 下の主人公を見る

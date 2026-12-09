@@ -18,6 +18,7 @@ const copy = (rel) => cpSync(join(here, rel), join(dist, rel), { recursive: true
 for (const f of readdirSync(here)) if (/\.(html)$/.test(f) || f === 'progress.json') copy(f);
 for (const d of ['src', 'fonts', 'icons', 'experiments']) if (existsSync(join(here, d))) copy(d);
 if (existsSync(join(here, 'docs', 'motion', 'expressions.png'))) copy('docs/motion/expressions.png'); /* 進捗ページの「動き」の表情一覧 */
+if (existsSync(join(here, 'docs', 'motion', 'resident-grip.png'))) copy('docs/motion/resident-grip.png'); /* 進捗ページ: 窓を閉める住人の手 */
 // three（本体と使う addons だけ）
 const v = join(dist, 'vendor', 'three');
 mkdirSync(join(v, 'addons', 'utils'), { recursive: true });

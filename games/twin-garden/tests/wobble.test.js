@@ -60,3 +60,15 @@ test('風と着地: テーマで強さが違い、着地の一押しは前へ振
   assert.ok(Math.max(...a) > 0.15 && Math.min(...a) < 0, '前へ振れて揺り戻す');
   assert.ok(a.slice(60).every((v) => Math.abs(v) < 0.02), '1 秒で静まる');
 });
+
+test('庭を渡る風: 近いものは同じ向きにそよぎ、風は左から右へ流れる', async () => {
+  const { gustAt, GUST } = await import('../shared/anim/wobble.js');
+  let same = 0, n = 0;
+  for (let t = 0; t < 20; t += 0.05) { const a = gustAt(t, 'meadow', 10), b = gustAt(t, 'meadow', 10.6); if (Math.abs(a) > 0.02) { n++; if (Math.sign(a) === Math.sign(b)) same++; } }
+  assert.ok(same / n > 0.9, `0.6 離れた 2 本は 9 割以上同じ向き（${same}/${n}）`);
+  const dt = 0.1, dx = (1.7 / GUST.k) * dt * 0.7; /* 主な波は x 方向へ 1.7/k 単位/秒で進む */
+  let match = 0, m = 0;
+  for (let t = 0; t < 20; t += 0.05) { const a = gustAt(t, 'meadow', 5), b = gustAt(t + dt, 'meadow', 5 + dx); m++; if (Math.abs(a - b) < Math.abs(a - gustAt(t + dt, 'meadow', 5 - dx))) match++; }
+  assert.ok(match / m > 0.6, '右へ進む波（左へ進む波より合う）');
+  for (const th of ['meadow', 'dusk', 'moon']) for (let t = 0; t < 10; t += 0.1) assert.ok(Math.abs(gustAt(t, th, 3)) < 0.1, '傾きは 0.1rad 未満');
+});

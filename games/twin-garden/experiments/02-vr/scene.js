@@ -6,7 +6,7 @@ import { MARKS } from '/shared/ui/marks.js';
 import { closePreview } from '/shared/core/preview.js';
 import { motifSpots } from '/shared/core/motifs.js';
 import { C } from '/shared/core/config.js';
-import { windAt, LAND_KICK, stepWobble, makeWobble, LEAN, INERTIA_KICK } from '/shared/anim/wobble.js';
+import { windAt, gustAt, LAND_KICK, stepWobble, makeWobble, LEAN, INERTIA_KICK } from '/shared/anim/wobble.js';
 import { makeGait, advanceGait, tripodLeg, makeRoll, advanceRoll, strobeFade } from '/shared/anim/gait.js';
 import { turnToward } from '/shared/anim/turn.js';
 import { advanceHop, makeHopClock, hopPose, joyLevel, joySpin } from '/shared/anim/hop.js';
@@ -424,6 +424,7 @@ export class Renderer3D {
           s.scale.setScalar(0.34 * (1 - u * 0.6));
         });
         if (scared) { o.userData.body.position.y = 0.02; o.userData.body.scale.set(1, 1, 1); }
+        { const ga = -gustAt(t, this.theme, tmp.x), yw = o.rotation.y; o.userData.body.rotation.x = -ga * Math.sin(yw); o.userData.body.rotation.z = ga * Math.cos(yw); } // 庭を渡る風: 世界の z 軸まわりの傾きを、向き yw の体の軸に直す
         this.backoff = this.backoff || makeBackoff(); const bo = stepBackoff(this.backoff, i, scared, tmp.x - near.x, tmp.y - near.y, dt); o.position.x += bo.x; o.position.z += bo.y; /* 驚いた子は自機と反対へ少し後ずさる（見た目だけ） */
       });
       // 敵
@@ -475,7 +476,7 @@ export class Renderer3D {
         u.seed.visible = p.grow === 0; u.sprout.visible = p.grow > 0;
         u.sprout.scale.setScalar(p.grow === 1 ? 0.6 : 1);
         u.flower.visible = p.grow === 2; u.bud.visible = p.grow === 1;
-        u.sprout.rotation.z = Math.sin(t * 2 + i) * 0.06;
+        u.sprout.rotation.z = -gustAt(t, this.theme, p.x); // 庭を渡る風（キノコの子と同じ向き）。three は z 軸の正の回転で上が −x へ倒れるので符号を反転
         if (p.grow === 2) u.flower.rotation.y = t * 0.3;
       });
       // 宝箱・宝

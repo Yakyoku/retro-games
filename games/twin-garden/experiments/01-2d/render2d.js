@@ -5,7 +5,7 @@ import { MARKS } from '/shared/ui/marks.js';
 import { makeRng } from '/shared/core/rng.js';
 import { closePreview } from '/shared/core/preview.js';
 import { motifSpots } from '/shared/core/motifs.js';
-import { windAt, LAND_KICK, stepWobble, makeWobble, LEAN, INERTIA_KICK } from '/shared/anim/wobble.js';
+import { windAt, gustAt, LAND_KICK, stepWobble, makeWobble, LEAN, INERTIA_KICK } from '/shared/anim/wobble.js';
 import { makeGait, advanceGait, tripodLeg, makeRoll, advanceRoll, strobeFade } from '/shared/anim/gait.js';
 import { advanceHop, makeHopClock, hopPose, joyLevel, joySpin } from '/shared/anim/hop.js';
 import { hurtPose, HURT, knockDirs } from '/shared/anim/hurt.js';
@@ -625,6 +625,7 @@ export class Renderer2D {
     ctx.save(); ctx.translate(p.x, p.y); ctx.scale(1.25, 1.25); // 通常の画面でも表情が読めるよう少し大きく（判定は変えない）
     if (!happy) { ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.beginPath(); ctx.ellipse(0.04, 0.2, 0.26 - hop * 0.6, 0.1, 0, 0, TAU); ctx.fill(); } // お別れの跳ねる間は影を地面に別に描く
     ctx.translate(0, -hop);
+    if (!happy) { const ga = gustAt(this.t || t, this.theme, p.x); ctx.translate(0, 0.21); ctx.rotate(ga); ctx.translate(0, -0.21); } // 庭を渡る風で足もとからそよぐ（植物と同じ風）
     const sq = 1 + (0.12 - hop) * 0.5;
     ctx.scale(sq, 2 - sq);
     ctx.fillStyle = '#fff1d6'; roundRect(ctx, -0.13, -0.05, 0.26, 0.26, 0.09); ctx.fill();
@@ -713,7 +714,7 @@ export class Renderer2D {
     ctx.save(); ctx.translate(p.x, p.y);
     ctx.fillStyle = '#6b4a2e'; ctx.beginPath(); ctx.ellipse(0, 0.1, 0.36, 0.16, 0, 0, TAU); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.beginPath(); ctx.ellipse(-0.08, 0.05, 0.16, 0.05, 0, 0, TAU); ctx.fill();
-    const sway = Math.sin(t * 2 + p.id) * 0.12;
+    const sway = gustAt(this.t || t, this.theme, p.x) / 0.4; // 庭を渡る風（キノコの子と同じ向き。前は 1 本ずつ別々の sin）
     if (p.grow === 0) { ctx.fillStyle = '#c9a06a'; ctx.beginPath(); ctx.ellipse(0, 0.05, 0.06, 0.04, 0, 0, TAU); ctx.fill(); }
     else {
       const s = p.grow === 1 ? 0.6 : 1;

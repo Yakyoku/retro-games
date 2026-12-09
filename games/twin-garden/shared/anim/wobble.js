@@ -28,3 +28,9 @@ export function windAt(t, theme, ph = 0) {
 }
 // 跳ねの着地: 頭の飾りの角速度に足す（前へお辞儀してから揺り戻す）
 export const LAND_KICK = 4.5;
+
+// 庭を渡る風（見た目だけ）: 位置 x で位相をずらし、風が左から右へ GUST.speed 単位/秒で流れていく。
+// キノコの子・植物が同じ向きにそよぐ（前は植物が 1 本ずつ別々の sin で揺れ、キノコの子は揺れなかった）。
+// 返り値は傾き（rad、+ で上が +x へ倒れる）
+export const GUST = { k: 0.45, gain: 1.3 };
+export function gustAt(t, theme, x, gain = GUST.gain, o = GUST) { return windAt(t, theme, -x * o.k) * gain; }

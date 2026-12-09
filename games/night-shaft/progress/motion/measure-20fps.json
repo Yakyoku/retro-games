@@ -3,7 +3,7 @@
     "speed": 3.2,
     "slipMedianCm": 0,
     "slipP90Cm": 0,
-    "slipMaxCm": 0.19,
+    "slipMaxCm": 0,
     "footSpeedRatioMedian": 1,
     "strideM": 1.04,
     "stepSec": 0.325,
@@ -29,6 +29,35 @@
     "hemOvershoot": 0.015,
     "brakeLeanMinDeg": -2.7,
     "posStopTo10pctSec": 0.05
+  },
+  "speedChangeFeet": {
+    "startSlipMaxCm": 0.26,
+    "reverseSlipMaxCm": 0
+  },
+  "stopFeet": {
+    "trials": 8,
+    "slipMaxCm": 1.33,
+    "slipP90Cm": 0,
+    "liftOffsPerStop": [
+      1,
+      1,
+      1,
+      0,
+      0,
+      1,
+      1,
+      1
+    ],
+    "feetStillAfterSec": [
+      0.4,
+      0.4,
+      0.4,
+      0.15,
+      0.15,
+      0.4,
+      0.4,
+      0.4
+    ]
   },
   "turn": {
     "flipSec": 0.3,
@@ -86,21 +115,21 @@
     "blinkLenSec": 0.13
   },
   "transitions": {
-    "idle→move": "11.7cm",
+    "idle→move": "11.8cm",
     "move→jump": "20.6cm",
-    "jump→move": "12.5cm",
-    "move→idle": "16.9cm",
-    "idle→crouch": "18.2cm",
+    "jump→move": "20.5cm",
+    "move→idle": "19.1cm",
+    "idle→crouch": "18cm",
     "crouch→idle": "17.8cm",
     "idle→aim": "11.2cm",
     "aim→idle": "5.9cm",
-    "move→dead(敵)": "9.8cm"
+    "move→dead(敵)": "9.7cm"
   },
   "transitionsMaxSteadyCm": {
     "idle": 31,
     "move": 38.7,
     "jump": 35.3,
-    "crouch": 26.5,
+    "crouch": 26.3,
     "aim": 34.8
   },
   "balance": {

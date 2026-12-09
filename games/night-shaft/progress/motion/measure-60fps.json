@@ -30,6 +30,35 @@
     "brakeLeanMinDeg": -3.1,
     "posStopTo10pctSec": 0.067
   },
+  "speedChangeFeet": {
+    "startSlipMaxCm": 0.14,
+    "reverseSlipMaxCm": 5.34
+  },
+  "stopFeet": {
+    "trials": 8,
+    "slipMaxCm": 1.65,
+    "slipP90Cm": 0.05,
+    "liftOffsPerStop": [
+      1,
+      2,
+      1,
+      0,
+      0,
+      1,
+      1,
+      1
+    ],
+    "feetStillAfterSec": [
+      0.45,
+      0.45,
+      0.45,
+      0.2,
+      0.2,
+      0.45,
+      0.45,
+      0.45
+    ]
+  },
   "turn": {
     "flipSec": 0.3,
     "maxFaceDeltaPerFrame": 0.111,
@@ -88,9 +117,9 @@
   "transitions": {
     "idle→move": "2.9cm",
     "move→jump": "3cm",
-    "jump→move": "1.6cm",
-    "move→idle": "2.1cm",
-    "idle→crouch": "2.5cm",
+    "jump→move": "4.8cm",
+    "move→idle": "0.9cm",
+    "idle→crouch": "3.8cm",
     "crouch→idle": "2.5cm",
     "idle→aim": "1cm",
     "aim→idle": "0.8cm",
@@ -98,9 +127,9 @@
   },
   "transitionsMaxSteadyCm": {
     "idle": 9.9,
-    "move": 15,
+    "move": 15.4,
     "jump": 14.9,
-    "crouch": 9.9,
+    "crouch": 14.8,
     "aim": 12.7
   },
   "balance": {

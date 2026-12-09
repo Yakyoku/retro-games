@@ -2,7 +2,7 @@
 // 60Hz 固定。乱数は状態に持つので、同じ入力列なら同じ結果になる（テストと到達確認に使う）。
 import { TICK, PLAYER as P, DIFFICULTY, WEAPONS, SCORE, ENEMIES, BOSSES } from './config.js';
 import { getStages, T } from './stages.js';
-import { THROW_T, stepIndex, BIPED, REV_T, REV_U, STRIDE, LAND_MAIN } from './anim.js';
+import { THROW_T, stepIndex, BIPED, REV_T, REV_U, STRIDE, LAND_MAIN, BEAST, BEAST_GAIT, BEAST_STEP } from './anim.js';
 
 const VIEW_W = 24, VIEW_H = 13.5;
 // 見えている範囲（u）。描画側が画面の形に合わせて広げられる（2D は最大 32×18）。敵の出現・カメラ・弾の消去はこれに従う
@@ -776,11 +776,22 @@ function makeEnemy(g, d) {
 const setE = (e, st) => { e.st = st; e.t = 0; };
 // 二本足の雑魚の足音: 描く脚（anim.js の bipedLegs）で足が床に着く瞬間＝半歩（2×振れ幅）ごとに 'eStep'。画面の近くの者だけ・向きを変えた瞬間は数え直す
 export function enemyStep(g, e) {
+  if (e.type === 'beast') return beastStep(g, e);
   const bp = BIPED[e.type];
   if (!bp || e.st !== 'walk' || !e.ground) { e.stepI = null; return; }
   const k = Math.floor((e.x + (e.phase || 0) / 2.2) * e.face / (2 * bp.amp));
   if (e.stepI != null && e.stepF === e.face && k !== e.stepI && Math.abs(e.x - g.player.x) < VW(g) / 2 + 2) { emit(g, 'eStep', { x: e.x, y: e.y, kind: e.type }); if (e.type === 'brute' && g.player.ground && Math.abs(e.x - g.player.x) < 5 && Math.abs(e.y - g.player.y) < 1.5) g.fx.push({ kind: 'shake', t: 0.07 }); } // 鉄塊鬼の一歩は近くの床をわずかに揺らす
   e.stepI = k; e.stepF = e.face;
+}
+// 牙獣の足音: 描く脚（anim.js の beastLegs と同じ式）が宙→接地に変わった瞬間に 'eStep' {kind:'beast', gait}。前進・後ずさりのどちらでも、
+// 歩きは 4 本すべて、駆け足は対の先に着く脚（BEAST_STEP.gallop）だけ（対の 2 本は 0.03 秒差で、一つの「ドッ」に聞こえる）。足の向き・歩き方が変わったら数え直す
+function beastStep(g, e) {
+  if (!e.ground || e.dead) { e.bStance = null; return; }
+  const gait = e.st === 'charge' ? 'gallop' : 'walk', G = BEAST[gait], d = (e.x + (e.phase || 0) / 2.2) * (e.face || 1);
+  const st = BEAST_GAIT[gait].map((o) => ((d / G.stride - o) % 1 + 1) % 1 < G.duty);
+  if (e.bStance && e.bGait === gait && e.bFace === e.face && Math.abs(e.x - g.player.x) < VW(g) / 2 + 2)
+    for (const i of BEAST_STEP[gait]) if (st[i] && !e.bStance[i]) { emit(g, 'eStep', { x: e.x, y: e.y, kind: 'beast', gait, leg: i }); break; }
+  e.bStance = st; e.bGait = gait; e.bFace = e.face;
 }
 function damageEnemy(g, e, dmg, dir, weapon = 'lance') { // weapon は演出（火花・命中音）だけに使う
   if (e.dead || !e.hittable) return;

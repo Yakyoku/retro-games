@@ -410,8 +410,8 @@ export class ClimberModel {
     this.face.look(eyeDir, dt);
     /* 仕上げ: 実際の肩の位置から、まだ届かない分だけ骨格ごと寄せる（胴の傾きで肩の位置がずれる分を消す） */
     { const add = V(); if (mode === 'climb') for (const S of ['L', 'R']) { const h = st.hands[S]; if (!h.held) continue;
-        const sh = worldPos(B['upper' + S]), dv = V(h.x, h.y - 0.092, (h.z ?? 0.08) + 0.045).sub(sh), d = dv.length(); if (d > armMax) add.add(dv.multiplyScalar((d - armMax) / d)); }
-      add.z = 0; add.clampLength(0, 0.3); this.fixS = this.fixS || V(); this.fixS.lerp(add, 1 - Math.exp(-dt * 25)); B.hips.position.add(this.fixS); B.hips.position.x += this.zapJ * 0.015; } /* 両手の不足を同時に足し、時間で寄せる（1 手ずつ順に寄せると毎 tick 左右に振れた） */
+        const sh = worldPos(B['upper' + S]), dv = V(h.x, h.y - 0.092, (h.z ?? 0.08) + 0.045).sub(sh), d = dv.length(), aT = (this.lenArm[0] + this.lenArm[1]) * 0.95; /* やわらかい IK が頭打ちにし始める長さまで寄せる（伸びきりの長さまでだと、つかんだ手が保持点の 3〜8cm 下に残った＝151 回目） */ if (d > aT) add.add(dv.multiplyScalar((d - aT) / d)); }
+      add.z = 0; add.clampLength(0, 0.3); this.fixS = this.fixS || V(); this.fixS.lerp(add, 1 - Math.exp(-dt * 40)); B.hips.position.add(this.fixS); B.hips.position.x += this.zapJ * 0.015; } /* 両手の不足を同時に足し、時間で寄せる（1 手ずつ順に寄せると毎 tick 左右に振れた） */
     // 腕
     for (const S of ['L', 'R']) {
       const sg = S === 'L' ? -1 : 1, h = st.hands[S];

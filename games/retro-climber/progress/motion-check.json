@@ -1,5 +1,5 @@
 {
- "at": "2026-12-09T15:20:03.366Z",
+ "at": "2026-12-09T15:49:55.607Z",
  "heroHeightM": 0.95,
  "walk60": {
   "slideCm": [
@@ -63,21 +63,20 @@
     "cm": 10.2
    },
    {
-    "name": "跳び上がり",
+    "name": "着地",
     "i": 0,
-    "cm": 10
+    "cm": 10.1
    }
   ],
-  "pops": 34,
+  "pops": 32,
   "pops8": 8,
   "popStates": [
    "ハンマー振り",
    "引き上げ",
    "歩き",
+   "着地",
    "跳び上がり",
    "はしご",
-   "着地",
-   "ハンマー持ち2",
    "ハンマー持ち",
    "落下"
   ]
@@ -131,10 +130,10 @@
   ]
  },
  "idle": {
-  "blinks": 16,
+  "blinks": 15,
   "blinkIntervalS": [
-   2.68,
-   5
+   2.57,
+   4.82
   ],
   "blinkDurS": 0.1,
   "breathCm": 1.89,
@@ -157,6 +156,11 @@
   "threatAboveDeg": 4,
   "threatBelowDeg": 1,
   "withoutLookAheadDeg": 73
+ },
+ "followThrough": {
+  "hammerOvershootDeg": 13,
+  "hammerSettleS": 0.08,
+  "landingArmsSpreadDeg": 26
  },
  "landing": {
   "v2": {

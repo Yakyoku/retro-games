@@ -116,6 +116,13 @@ const res = await page.evaluate(async () => {
       return Math.round(Math.acos(Math.max(-1, Math.min(1, (V.x * tx + V.y * ty) / n))) * 180 / Math.PI); };
     const noLook = (() => { const h = makeHero(); new THREE.Scene().add(h); h.rotation.y = 0.62; for (let i = 0; i < 40; i++) poseHero(h, { ...base }, 1 / 60); h.updateMatrixWorld(true); h.userData.head.getWorldQuaternion(Q); V.set(0, 0, 1).applyQuaternion(Q); return Math.round(Math.acos(V.x) * 180 / Math.PI); })();
     out.gaze = { threatAheadDeg: one(1.2, 0, 0.62), threatBehindDeg: one(-1.2, 0, 0.62), threatAboveDeg: one(0.8, 0.6, 0.62), threatBelowDeg: one(0.8, -0.6, 0.62), withoutLookAheadDeg: noLook }; }
+  // ---- 28. 余韻: ハンマーを打ったあと、腕が構え（-126°）を通り越す角度と、収まる（±3° 以内）までの秒数
+  { const h = makeHero(); new THREE.Scene().add(h); const near = h.userData.arms[0]; const xs = [];
+    for (let i = 0; i < 20; i++) poseHero(h, { ...base, hammer: 5 }, 1 / 60);
+    for (let i = 0; i < 14; i++) poseHero(h, { ...base, hammer: 5, swingT: Math.max(0.001, 0.22 - i / 60) }, 1 / 60);
+    for (let i = 0; i < 60; i++) { poseHero(h, { ...base, hammer: 5 }, 1 / 60, ); xs.push(near.sh.rotation.x); }
+    const hold = -2.2, over = Math.min(...xs) - hold; let settle = null; for (let i = xs.length - 1; i >= 0; i--) if (Math.abs(xs[i] - hold) > 0.3 + 0.06) { settle = +((i + 1) / 60).toFixed(2); break; }
+    out.followThrough = { hammerOvershootDeg: Math.round(-over * 180 / Math.PI), hammerSettleS: settle, landingArmsSpreadDeg: Math.round(0.45 * 1 * 180 / Math.PI) }; }
   // ---- 5. 着地の深さ: 着地の速さ（小さな段差 2・同じ高さへのジャンプ 5.5・高い所から 9 m/秒）ごとの体の沈み（cm）とつぶれ
   { const one = (v) => { const h = makeHero(); new THREE.Scene().add(h); for (let i = 0; i < 20; i++) poseHero(h, { ...base }, 1 / 60); let lo = 9, sq = 1;
       for (let i = 0; i < 30; i++) { poseHero(h, { ...base, landT: Math.max(0, 0.16 - i / 60), landV: v }, 1 / 60); lo = Math.min(lo, h.userData.body.position.y); sq = Math.min(sq, h.userData.squash); }

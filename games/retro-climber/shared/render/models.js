@@ -147,6 +147,7 @@ export function makeHero() {
 export function poseHero(h, s, dt) {
   const u = h.userData; u.t += dt;
   const t = u.t, A = u.arms, L = u.legs; u.gaze = null;
+  if ((u.prevSwing || 0) > 0 && !(s.swingT > 0)) u.recoil = 0.22; u.prevSwing = s.swingT || 0; if (u.recoil > 0) u.recoil = Math.max(0, u.recoil - dt);
   // 関節の目標は最後に書いたものだけを、フレームの終わりに 1 回だけ追いかける（同じ関節を 2 回追うと速さが倍になって飛んでいた）
   const tgt = new Map();
   const set = (j, x, y, z, k = 18) => tgt.set(j, [x, y, z, k, false]);
@@ -269,7 +270,8 @@ export function poseHero(h, s, dt) {
     }
     // 着地の沈み込みは落ちてきた速さで深さを変える（同じ高さへのジャンプ ≈5.5 m/s を 1 として 0.35〜1.7 倍。高い所から落ちるほど深く、ひざも曲がる）
     if (s.landT > 0) { const kL = Math.max(0.35, Math.min(1.7, (s.landV || 5.5) / 5.5)), a = kL * s.landT / 0.16; squashT = 1 - s.landT * 1.1 * kL;
-      if (!s.moving) { for (const l of L) { set(l.hp, -0.5 * a, 0, l.s * 0.08, 30); set(l.kn, 0.9 * a, 0, 0, 30); set(l.ft, -0.4 * a, 0, 0, 30); }
+      if (!s.moving) { for (const ar of A) set(ar.sh, -0.55 * a, 0, ar.s * (0.12 + 0.45 * a), 30);   // 腕を横へ広げて釣り合いを取り、戻る
+        for (const l of L) { set(l.hp, -0.5 * a, 0, l.s * 0.08, 30); set(l.kn, 0.9 * a, 0, 0, 30); set(l.ft, -0.4 * a, 0, 0, 30); }
         bodyY -= 0.18 * (1 - Math.cos(0.5 * a)) + 0.16 * (1 - Math.cos(0.4 * a)) + 0.02 * a;   // ひざを曲げた分だけ腰を下げる（足が床から浮かない）
       } else bodyY -= s.landT * 0.12 * kL; }
     // はしごの上端から体を引き上げる: しゃがんで前かがみ、両手で足場を押す → 伸び上がる
@@ -283,6 +285,11 @@ export function poseHero(h, s, dt) {
       set(R.sh, x, 0, R.s * 0.1, 40); set(R.el, k < 0.25 ? -0.9 : -0.25, 0, 0, 40);
       set(u.torso, k < 0.25 ? -0.2 : 0.35, 0, 0, 30);
       bodyY -= k < 0.25 ? 0 : Math.min(1, (k - 0.25) / 0.45) * 0.06;   // 打つ瞬間に少し沈む
+    } else if (s.hammer > 0 && u.recoil > 0) {
+      // 余韻: 打ったあと 0.22 秒、ハンマーが反動で跳ね上がって構えを少し通り越し、揺れて収まる。上体も起き上がる
+      const k = u.recoil / 0.22;
+      set(near.sh, -2.2 + 1.15 * k * k - Math.sin((1 - k) * Math.PI) * 0.35, 0, near.s * 0.1, 34); set(near.el, -0.25 - 0.35 * (1 - k), 0, 0, 34);
+      set(u.torso, 0.35 * k * k, 0, 0, 24); bodyY -= 0.06 * k * k;
     } else if (s.hammer > 0) { set(near.sh, -2.2 + Math.sin(t * 9) * 0.25, 0, near.s * 0.1); set(near.el, -0.6, 0, 0); }
     if (s.victory) {
       for (const a of A) { set(a.sh, -2.85, 0, a.s * (0.95 + Math.sin(t * 8) * 0.06)); set(a.el, -0.1, 0, 0); }   // 両腕を V の字に大きく開く（顔を隠さない・手が安全帽に入らない）

@@ -180,9 +180,11 @@ export function poseHero(h, s, dt) {
     // ハンマーを振る: 振りかぶり（予備動作）→ 振り下ろし
     if (s.swingT > 0) {
       const k = 1 - s.swingT / 0.22; const R = near;
-      const x = k < 0.25 ? -3.0 : -3.0 + (k - 0.25) / 0.75 * 3.6;
-      R.sh.rotation.x = x; R.el.rotation.x = k < 0.25 ? -0.8 : -0.1;
-      u.torso.rotation.x = k < 0.25 ? -0.15 : 0.25;
+      // 振りかぶり（頭の後ろまで、体をそらす）→ 振り下ろし（腕は前の斜め下で止め、ハンマーの頭が足元の前を打つ。真下へ垂らさない）
+      const x = k < 0.25 ? -3.0 - k / 0.25 * 0.35 : -3.35 + Math.min(1, (k - 0.25) / 0.45) * 2.25;
+      R.sh.rotation.x = x; R.el.rotation.x = k < 0.25 ? -0.9 : -0.25;
+      u.torso.rotation.x = k < 0.25 ? -0.2 : 0.35;
+      bodyY -= k < 0.25 ? 0 : Math.min(1, (k - 0.25) / 0.45) * 0.06;   // 打つ瞬間に少し沈む
     } else if (s.hammer > 0) { set(near.sh, -2.2 + Math.sin(t * 9) * 0.25, 0, near.s * 0.1); set(near.el, -0.6, 0, 0); }
     if (s.victory) {
       for (const a of A) { set(a.sh, -2.85, 0, a.s * (0.95 + Math.sin(t * 8) * 0.06)); set(a.el, -0.1, 0, 0); }   // 両腕を V の字に大きく開く（顔を隠さない・手が安全帽に入らない）

@@ -50,7 +50,7 @@ const SCENES = {
   hero: { q: '?start=1&debug', w: 1920, h: 1080, dpr: 2, run: async (p) => { await waitPlay(p, 90000); await p.evaluate(() => { window.__game.run.g.player.invT = 0; }); await p.waitForTimeout(6000); }, crop: { hero: true, w: 0.2, h: 0.17 } },
   smash: { q: '?start=1&debug', w: 1920, h: 1080, dpr: 2, crop: { hero: true, w: 0.24, h: 0.19 }, run: async (p) => {
     await waitPlay(p, 90000);
-    await p.evaluate(() => { const g = window.__game.run.g, pl = g.player; pl.hammerT = 8; pl.invT = 99; pl.facing = 1;
+    await p.evaluate(() => { const g = window.__game.run.g, pl = g.player; pl.hammerT = 8; pl.invT = 0; pl.facing = 1; g.barrels.length = 0; if (g.boss) g.boss.timer = 1e9;   /* 無敵だと点滅して写らないことがある */
       const L0 = g.stage.byId.L0, x = pl.x + 0.75, y = L0.y0 + (L0.y1 - L0.y0) * (x - L0.x0) / (L0.x1 - L0.x0);
       g.barrels.push({ id: 'shot', x, y, plat: 'L0', state: 'roll', dir: 0, speed: 0, spin: 0, ladderSeen: {}, prevRel: 0, jumped: false }); });
     await p.keyboard.down('KeyF'); for (let i = 0; i < 40; i++) { if (await p.evaluate(() => !window.__game.run.g.barrels.some((b) => b.id === 'shot'))) break; await p.waitForTimeout(30); } await p.keyboard.up('KeyF');

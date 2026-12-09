@@ -143,7 +143,7 @@ function contacts(p, o) {
   const g = setup(); const A = new Animator(3); let t = 0;
   for (let i = 0; i < 30; i++) frame(g, A, {}, (t += DT));
   const y0 = g.player.y; const L = []; let jumped = false;
-  for (let i = 0; i < FPS * 1.4; i++) { const r = frame(g, A, i === 0 ? { jump: true } : {}, (t += DT)); const lg = r.o.pose.legs; L.push({ y: g.player.y - y0, air: !g.player.grounded, hip: r.o.pose.hip[1], kind: r.o.pose.kind, toeW: g.player.y - y0 + Math.min(lg[0].toe[1], lg[1].toe[1]), ext: Math.max(...lg.map((q) => Math.hypot(q.ankle[0] - q.hip[0], q.ankle[1] - q.hip[1]))) / (SKEL.thigh + SKEL.shin) }); if (!g.player.grounded) jumped = true; }
+  for (let i = 0; i < FPS * 1.4; i++) { const r = frame(g, A, i === 0 ? { jump: true } : {}, (t += DT)); const lg = r.o.pose.legs; L.push({ y: g.player.y - y0, air: !g.player.grounded, hip: r.o.pose.hip[1], kind: r.o.pose.kind, toeW: g.player.y - y0 + Math.min(lg[0].toe[1], lg[1].toe[1]), drawnHip: g.player.y - y0 + r.o.pose.hip[1], ext: Math.max(...lg.map((q) => Math.hypot(q.ankle[0] - q.hip[0], q.ankle[1] - q.hip[1]))) / (SKEL.thigh + SKEL.shin) }); if (!g.player.grounded) jumped = true; }
   const air = L.filter((l) => l.air);
   // 2 次式の当てはめ（最小二乗）
   const ts = air.map((_, i) => i * DT), ys = air.map((l) => l.y);
@@ -159,7 +159,7 @@ function contacts(p, o) {
   R.jump = { gravityFit: round(-2 * sol[2], 2), fitResidCm: round(resid * 100, 2), apexM: round(Math.max(...ys), 3), airSec: round(air.length * DT, 3),
     anticipationFrames: L.findIndex((l) => l.air),
     // 踏み切り: 浮いてからつま先が床に残るフレーム数（2cm 以内）、最初の 0.1 秒の脚の伸び（1=伸び切り）、その後の引き上げ
-    takeoff: { toeOnFloorFrames: L.filter((l, i) => l.air && i < FPS * 0.2 && l.toeW < 0.02).length, legExtMax: round(Math.max(...L.slice(0, Math.ceil(FPS * 0.1)).map((l) => l.ext)), 3), legExtAt025s: round(L[Math.round(FPS * 0.25)].ext, 3), toeHeightAt01sCm: round(L[Math.round(FPS * 0.1)].toeW * 100, 1) }, landSquashCm: round((SKEL.hip - Math.min(...hips)) * 100, 1), landSquashSec: 0.22 };
+    takeoff: { toeOnFloorFrames: L.filter((l, i) => l.air && i < FPS * 0.2 && l.toeW < 0.02).length, legExtMax: round(Math.max(...L.slice(0, Math.ceil(FPS * 0.1)).map((l) => l.ext)), 3), legExtAt025s: round(L[Math.round(FPS * 0.25)].ext, 3), toeHeightAt01sCm: round(L[Math.round(FPS * 0.1)].toeW * 100, 1), drawnHipMaxStepCm: round(Math.max(...L.slice(1, Math.ceil(FPS * 0.3)).map((l, i) => Math.abs(l.drawnHip - L[i].drawnHip))) * 100, 1), physStepCm: round(Math.max(...L.slice(1, Math.ceil(FPS * 0.3)).map((l, i) => Math.abs(l.y - L[i].y))) * 100, 1) }, landSquashCm: round((SKEL.hip - Math.min(...hips)) * 100, 1), landSquashSec: 0.22 };
 }
 
 // ---- 待機 30 秒: 呼吸・重心の揺れ・待機の仕草の間隔・まばたき ----

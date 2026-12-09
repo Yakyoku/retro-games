@@ -243,5 +243,11 @@
       "handJumpMaxCmPerFrame": 5.3
     }
   },
+  "wall": {
+    "palmToWallCm": 0,
+    "handHeightM": 1.32,
+    "touchAfterPushSec": 0.1,
+    "footSlipWhilePushingCm": 1.22
+  },
   "fps": 60
 }

@@ -395,6 +395,14 @@ function contacts(p, o) {
     const up = Math.min(3, c.hi - c.lo);
     for (let i = 0; i < FPS * (2 + up * 1.4); i++) { if (i === 2) c.target = c.y + up * 3; g.step(DT, {}); g.drainEvents(); rec(g, cam, 'car'); }
   }
+  // 短く逆を押す（後ろを 0.1〜0.2 秒だけ撃ち返すような操作）: 先読みが振れてカメラが左右に動く量
+  // 右へ歩いている途中で、逆（左）を sec 秒だけ押してまた右へ歩く（後ろへ 1 発撃ち返すような操作）。カメラが後ろへ戻った量
+  const tap = (sec) => { const vw = 8; const g = setup(); const cam = new Camera2D(); cam.update(g.player, DT, vw, true, true); // 壁で止まらないよう縦長の画面（横 8m）で
+    for (let i = 0; i < FPS * 0.6; i++) { g.step(DT, { right: true }); g.drainEvents(); cam.update(g.player, DT, vw, true); }
+    let hi = -1e9, back = 0;
+    for (let i = 0; i < FPS * 1.2; i++) { g.step(DT, i < sec * FPS ? { left: true } : { right: true }); g.drainEvents(); const x = cam.update(g.player, DT, vw, true).x0; hi = Math.max(hi, x); back = Math.max(back, hi - x); }
+    return { camBackM: round(back, 2) }; };
+  const shortReverse = { tap0_1s: tap(0.1), tap0_2s: tap(0.2), hold0_5s: tap(0.5) };
   const sp = [], ac = []; let rev = 0; const revAt = [];
   for (let i = 1; i < log.length; i++) {
     if (log[i].tag !== log[i - 1].tag && (log[i].tag === 'car' || log[i - 1].tag === 'car' || log[i].tag === 'fall')) continue;
@@ -411,7 +419,7 @@ function contacts(p, o) {
   const turnI = log.findIndex((l) => l.tag === 'turnL'); const s2 = log.findIndex((l) => l.tag === 'stop2'); const x0a = log[turnI - 1].x0; const x0b = log[s2 - 1].x0;
   const carL = log.filter((l) => l.tag === 'car');
   const carLeadMax = round(Math.max(...carL.map((l) => l.sy)) * 100 - Math.min(...carL.map((l) => l.sy)) * 100, 1);
-  R.camera = { frames: log.length, maxSpeedMps: round(Math.max(...sp), 2), maxAccelMps2: round(Math.max(...ac), 1), velocityReversals: rev, reversalsAt: revAt,
+  R.camera = { shortReverse, frames: log.length, maxSpeedMps: round(Math.max(...sp), 2), maxAccelMps2: round(Math.max(...ac), 1), velocityReversals: rev, reversalsAt: revAt,
     playerScreenX: [round(Math.min(...sxs), 2), round(Math.max(...sxs), 2)], playerScreenY: [round(Math.min(...sys), 2), round(Math.max(...sys), 2)],
     stopSettleSec: settle, turnPanM: round(Math.abs(x0b - x0a), 2), carScreenYSwingPct: carLeadMax,
     carEndScreenY: round(carL.at(-1).sy, 2), jumpCamMoveCm: round((Math.max(...log.filter((l) => l.tag === 'jump' || l.tag === 'land').map((l) => l.cy)) - Math.min(...log.filter((l) => l.tag === 'jump' || l.tag === 'land').map((l) => l.cy))) * 100, 1),

@@ -233,15 +233,22 @@ export function knightPose(p, time) {
 // 描く前のポーズの補間（2D・3D 共通）。状態の切り替わりで関節が 1 フレームで飛ばないよう、目標のポーズへ指数で寄せる（fps によらない）
 // prev が無い・死に始めは目標をそのまま使う。投げの間は速く（キーポーズの緩急を残す）、やられ・死は少し速く
 export function smoothPose(prev, target, dt, p) {
-  if (!prev || p.state === 'dead' && prev.dead === 0 && target.dead === 0) return JSON.parse(JSON.stringify(target));
-  const k = 1 - Math.exp(-Math.min(0.05, dt) * (p.throwT > 0 ? 60 : p.state === 'hurt' || p.state === 'dead' ? 24 : 15));
+  if (!prev || p.state === 'dead' && prev.dead === 0 && target.dead === 0) { const c = JSON.parse(JSON.stringify(target)); c._v = {}; return c; }
+  // 臨界減衰のばね（速さを引き継ぐ）で目標へ寄せる。指数の補間は切り替わりの最初のコマがいちばん速い（緩急がない）が、
+  // ばねは今の動きの速さから滑らかに加速し、行き過ぎずに止まる（ゆっくり入って・ゆっくり収まる）。解析解なので dt が大きくても暴れない
+  const h = Math.min(0.05, dt), w = 1.8 * (p.throwT > 0 ? 60 : p.state === 'hurt' || p.state === 'dead' ? 24 : 15), e = Math.exp(-w * h);
   // 走りが続いている間は補間を外していく（腰の高さと脚を同じ時刻の値にしないと、床に止めた足がずれる）（切り替わりから 0.1〜0.3 秒でなめらかに。遅い補間は床に止めた足を引きずって滑らせるため）
-  const fastLegs = p.state === 'run', kLeg = lerp(k, 1, ease(((p.st ?? 1) - 0.1) / 0.2));
+  const fade = p.state === 'run' ? ease(((p.st ?? 1) - 0.1) / 0.2) : 0;
+  const V = prev._v || (prev._v = {});
+  const spring = (x, t, v) => { const d = x - t, j = v + w * d; return [t + (d + j * h) * e, (v - w * j * h) * e]; };
   for (const key of Object.keys(target)) {
     const v = target[key];
-    if (Array.isArray(v)) { const kk = fastLegs ? kLeg : k; for (let i = 0; i < v.length; i++) prev[key][i] += (v[i] - prev[key][i]) * kk; }
-    else if (typeof v === 'number' && key !== 'throwK' && key !== 'dead' && key !== 'blink') prev[key] += (v - prev[key]) * (fastLegs ? kLeg : k);
-    else prev[key] = v;
+    if (Array.isArray(v)) {
+      const vv = V[key] || (V[key] = v.map(() => 0));
+      for (let i = 0; i < v.length; i++) { const [x, nv] = spring(prev[key][i], v[i], vv[i]); prev[key][i] = lerp(x, v[i], fade); vv[i] = nv * (1 - fade); }
+    } else if (typeof v === 'number' && key !== 'throwK' && key !== 'dead' && key !== 'blink') {
+      const [x, nv] = spring(prev[key], v, V[key] || 0); prev[key] = lerp(x, v, fade); V[key] = nv * (1 - fade);
+    } else prev[key] = v;
   }
   return prev;
 }

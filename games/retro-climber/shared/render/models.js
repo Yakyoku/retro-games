@@ -263,6 +263,10 @@ export function poseHero(h, s, dt) {
       for (const l of L) { const free = l.s * sh < 0 ? a : 0; set(l.hp, -0.08 * free, 0, l.s * 0.03 * sh, 6); set(l.kn, 0.05 + 0.24 * free, 0, 0, 6); set(l.ft, -0.1 * free, 0, 0, 6); }
       bodyY -= 0.008 * a;
     }
+    // その場の向き変え: 体が回る速さ（u.yawV、rad/秒）に合わせて足を踏み替える（左右交互に上げて下ろす。約 60° で 1 歩）
+    { const yv = Math.abs(u.yawV || 0); u.turnPh = yv > 1.2 && !run ? (u.turnPh || 0) + yv * dt * 3 : 0;
+      if (u.turnPh > 0 && !(s.swingT > 0) && !(s.landT > 0)) { const st = Math.min(1, (yv - 1.2) / 3);
+        for (const l of L) { const k = Math.max(0, Math.sin(u.turnPh + (l.s > 0 ? 0 : Math.PI))) * st; set(l.hp, -0.6 * k, 0, l.s * 0.04, 34); set(l.kn, 0.05 + 1.1 * k, 0, 0, 34); set(l.ft, -0.5 * k, 0, 0, 34); /* 足の裏は床と平行のまま上げる（足首 = -(股+ひざ)） */ } } }
     // 止まり際の余韻: 走りの勢いで上体と腕が前へ流れ（0〜0.12 秒）、前の脚で踏ん張って後ろへ揺り戻し（〜0.25 秒）、収まる。速く走っていたほど大きい
     if (!run && s.settle && !(s.swingT > 0)) {
       const k = s.settle.k, q = s.settle.t, f = Math.sin(Math.PI * Math.min(1, q / 0.4)) * (q < 0.4 ? 1 : 0), b = q >= 0.3 ? Math.sin(Math.PI * (q - 0.3) / 0.7) : 0;

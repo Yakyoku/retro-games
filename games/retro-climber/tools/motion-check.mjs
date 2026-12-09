@@ -62,9 +62,16 @@ const res = await page.evaluate(async () => {
   out.walk60 = walk(1 / 60); out.walk30 = walk(1 / 30);
   // ---- 3. 向き変え: 世界の表示と同じ式（毎フレーム差の 1-exp(-18dt) だけ回す）で、右向き→左向き
   { const dt = 1 / 60, turn = Math.PI / 2 - 0.5; let y = turn, v = 0, maxStep = 0, t90 = null; const target = -turn;
-    // 表示（world.js）と同じ式: ばね ω=17、1 フレーム 0.35rad まで
-    for (let i = 0; i < 90; i++) { const dy = target - y; v += (17 * 17 * dy - 2 * 17 * v) * dt; const step = Math.max(-0.35, Math.min(0.35, v * dt)); y += step; v = step / dt; maxStep = Math.max(maxStep, Math.abs(step)); if (t90 == null && Math.abs(y - turn) >= Math.abs(target - turn) * 0.9) t90 = (i + 1) * dt; }
-    out.turn = { totalDeg: Math.round(Math.abs(target - turn) * 180 / Math.PI), maxDegPerFrame: Math.round(maxStep * 180 / Math.PI), t90s: +t90.toFixed(3) }; }
+    // 表示（world.js）と同じ式: ばね ω=13、1 フレーム 0.35rad まで
+    for (let i = 0; i < 90; i++) { const dy = target - y; v += (13 * 13 * dy - 2 * 13 * v) * dt; const step = Math.max(-0.35, Math.min(0.35, v * dt)); y += step; v = step / dt; maxStep = Math.max(maxStep, Math.abs(step)); if (t90 == null && Math.abs(y - turn) >= Math.abs(target - turn) * 0.9) t90 = (i + 1) * dt; }
+    // 足の踏み替え: その場で右→左へ向きを変える間、左右の足が交互に床から上がるか（足首の上がり liftCm と、足の裏の最も低い点の上がり soleLiftCm。cm）
+    const stepCm = (() => { const h = makeHero(); new THREE.Scene().add(h); let yy = turn, vv = 0; const lift = [0, 0], up = [0, 0], y0 = [0, 0]; const Vf = new THREE.Vector3(), Bf = new THREE.Box3(), s0 = [0, 0], sole = [0, 0];
+      for (let i = 0; i < 20; i++) { h.rotation.y = yy; h.userData.yawV = 0; poseHero(h, { ...base }, dt); }
+      h.updateMatrixWorld(true); h.userData.legs.forEach((l, k) => { y0[k] = l.ft.getWorldPosition(Vf).y; Bf.setFromObject(l.ft, true); s0[k] = Bf.min.y; });
+      for (let i = 0; i < 45; i++) { const dy = target - yy; vv += (169 * dy - 26 * vv) * dt; const st = Math.max(-0.35, Math.min(0.35, vv * dt)); yy += st; vv = st / dt; h.rotation.y = yy; h.userData.yawV = vv; poseHero(h, { ...base, facing: -1 }, dt);
+        h.updateMatrixWorld(true); h.userData.legs.forEach((l, k) => { const c = (l.ft.getWorldPosition(Vf).y - y0[k]) * 100; Bf.setFromObject(l.ft, true); sole[k] = Math.max(sole[k], (Bf.min.y - s0[k]) * 100); lift[k] = Math.max(lift[k], c); if (c > 1.5 && !up[k]) up[k] = i + 1; }); }
+      return { liftCm: lift.map((v) => +v.toFixed(1)), firstUpFrame: up, soleLiftCm: sole.map((v) => +v.toFixed(1)) }; })();
+    out.turn = { steps: stepCm, totalDeg: Math.round(Math.abs(target - turn) * 180 / Math.PI), maxDegPerFrame: Math.round(maxStep * 180 / Math.PI), t90s: +t90.toFixed(3) }; }
   // ---- 9. 姿勢の切り替え: 状態を順に切り替え、手・足・頭が 1 フレームで動いた最大量（cm、体は止めたまま）
   { const h = makeHero(); new THREE.Scene().add(h); h.rotation.y = Math.PI / 2; const dt = 1 / 60;
     const seq = [['待機', { ...base }, 40], ['歩き', { ...base, moving: true }, 30], ['跳び上がり', { ...base, state: 'air', vy: 3 }, 20], ['落下', { ...base, state: 'air', vy: -3 }, 20], ['着地', { ...base, landT: 0.16 }, 20], ['待機2', { ...base }, 20], ['はしご', { ...base, state: 'climb' }, 30], ['引き上げ', { ...base, pullT: 0.2 }, 15], ['待機3', { ...base }, 20], ['ハンマー持ち', { ...base, hammer: 5 }, 20], ['ハンマー振り', { ...base, hammer: 5, swingT: 0.22 }, 14], ['ハンマー持ち2', { ...base, hammer: 5 }, 20], ['ミス', { ...base, state: 'dead', deadT: 0 }, 40]];

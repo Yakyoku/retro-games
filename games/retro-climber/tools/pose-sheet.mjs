@@ -85,7 +85,7 @@ for (const name of names) {
         core.step(g, { x, jump: inp === 'j' && tick < 3, jumpPressed: jp }); tick++;
         { const p = g.player, sp = Math.min(1, Math.abs(p.vx) / 3); if (p.state !== 'ground' || (p.moving && !p.braking)) { runK = p.state === 'ground' ? Math.max(sp, runK - 0.05) : 0; if (p.state !== 'ground') settleT = 0; } else if (sp < 0.05 && runK > 0.5) { settleK = runK; settleT = 0.35; runK = 0; } settleT = Math.max(0, settleT - 1 / 60); }
         const p = g.player, turn = p.moving || p.state === 'air' ? Math.PI / 2 - 0.5 : 0.62, target = p.facing > 0 ? turn : -turn;
-        { const dy = target - yaw; yv += (289 * dy - 34 * yv) / 60; const st = Math.max(-0.35, Math.min(0.35, yv / 60)); yaw += st; yv = st * 60; } h.rotation.y = yaw; poseHero(h, state(), 1 / 60);
+        { const dy = target - yaw; yv += (169 * dy - 26 * yv) / 60; const st = Math.max(-0.35, Math.min(0.35, yv / 60)); yaw += st; yv = st * 60; } h.rotation.y = yaw; h.userData.yawV = yv; poseHero(h, state(), 1 / 60);
       }
       const c = h.clone(true); c.position.set((heroes.length - (plan.length - 1) / 2) * 1.1, g.player.y, 0); c.rotation.y = h.rotation.y;
       // clone は userData を共有するが、姿勢（関節の回転）はコピーされる

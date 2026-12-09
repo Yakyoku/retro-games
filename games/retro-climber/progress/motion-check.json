@@ -1,5 +1,5 @@
 {
- "at": "2026-12-09T17:20:42.203Z",
+ "at": "2026-12-09T17:51:38.978Z",
  "heroHeightM": 0.95,
  "walk60": {
   "slideCm": [
@@ -36,9 +36,23 @@
   ]
  },
  "turn": {
+  "steps": {
+   "liftCm": [
+    4.5,
+    3.6
+   ],
+   "firstUpFrame": [
+    10,
+    4
+   ],
+   "soleLiftCm": [
+    4.5,
+    3
+   ]
+  },
   "totalDeg": 123,
-  "maxDegPerFrame": 14,
-  "t90s": 0.233
+  "maxDegPerFrame": 10,
+  "t90s": 0.317
  },
  "transitions": {
   "worst": [
@@ -133,8 +147,8 @@
  "idle": {
   "blinks": 16,
   "blinkIntervalS": [
-   2.75,
-   4.9
+   2.55,
+   4.65
   ],
   "blinkDurS": 0.1,
   "breathCm": 1.89,

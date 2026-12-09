@@ -223,7 +223,7 @@ export function poseKnight(model, p, time, weapon, pose) {
   q.armorTorso.forEach((m) => (m.visible = armor)); q.clothTorso.forEach((m) => (m.visible = !armor));
   q.armorHead.forEach((m) => (m.visible = armor)); q.clothHead.forEach((m) => (m.visible = !armor));
   q.cape.visible = armor;
-  q.body.position.y = P.hipY + P.bob;
+  q.body.position.y = P.hipY + P.bob; q.body.position.x = P.hipX || 0; // しゃがみは腰を後ろへ引く（前が +x）
   q.torso.rotation.z = -P.lean;
   q.torso.rotation.y = P.twist || 0; // armF は z=+0.2 なので + で前の腕の肩が前へ。 // 走りの肩のひねり（2D は knightJoints の肩の前後）
   q.torso.scale.y = P.squash;

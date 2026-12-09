@@ -488,3 +488,20 @@ test('揺れ物: マントの鎖は 30・60・144fps で同じ揺れ（1/120 秒
       for (const q of P.slice(1)) if (solid(q.x, q.y) || q.y < CAPE.pad - 1e-9) bad++; }
     assert.equal(bad, 0, `壁・床・天井にめり込んだ点 ${bad}`); }
 });
+
+test('重心（しゃがみ）: しゃがむ・立ち上がる間、両足は床の同じ所に残り、体の重心（人の部位の重さ）は両足の間、落ち着いたしゃがみでは両足のまん中', async () => {
+  const { knightPose, knightJoints, smoothPose, bodyCom, BONES } = await import('../shared/anim.js');
+  const g = createGame({ noEnemies: true, stage: 0 }); for (let i = 0; i < 400 && g.mode !== 'play'; i++) step(g, {});
+  const p = g.player; let t = 0, kp = null;
+  for (let i = 0; i < 60; i++) { step(g, {}); t += TICK; kp = smoothPose(kp, knightPose(p, t), TICK, p); }
+  const J0 = knightJoints(kp, 1), fx = [J0.legF[1][0], J0.legB[1][0]];
+  const chk = (lab) => { const J = knightJoints(kp, 1), c = bodyCom(J);
+    for (const [k, L] of [[0, J.legF], [1, J.legB]]) { assert.ok(Math.abs(L[1][1] - BONES.foot) < 0.003, `${lab} 足が床に ${L[1][1]}`); assert.ok(Math.abs(L[1][0] - fx[k]) < 0.003, `${lab} 足が滑らない ${L[1][0]} / ${fx[k]}`); }
+    assert.ok(c[0] > fx[1] + 0.03 && c[0] < fx[0] - 0.03, `${lab} 重心が両足の間 ${c[0]}`); return c; };
+  let c;
+  for (let i = 0; i < 40; i++) { step(g, { down: true }); t += TICK; kp = smoothPose(kp, knightPose(p, t), TICK, p); c = chk('しゃがみ ' + i); }
+  assert.equal(p.state, 'crouch'); assert.ok(Math.abs(c[0] - (fx[0] + fx[1]) / 2) < 0.01, `落ち着いたしゃがみの重心は両足のまん中 ${c[0]}`); assert.ok(c[1] < 0.62, `重心が下がる ${c[1]}`);
+  assert.ok(kp.hipX < -0.1, `腰を後ろへ引く ${kp.hipX}`);
+  for (let i = 0; i < 30; i++) { step(g, {}); t += TICK; kp = smoothPose(kp, knightPose(p, t), TICK, p); chk('立ち上がり ' + i); }
+  assert.ok(Math.abs(kp.hipX) < 0.005, '立てば腰は戻る');
+});

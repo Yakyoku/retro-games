@@ -185,12 +185,21 @@ export function drawHero(ctx, x, y, S, st, t) {
 }
 function heroDeath(ctx, st, t) {
   const k = st.deadT;
+  // 12/9: やられた瞬間にタンク・靴・ノズルが 1 コマで消えていた → 靴とタンクは体と一緒に崩れ、ノズルは手を離れて落ちて跳ねる
+  { const m = ctx.getTransform(), inv = m.inverse ? m.inverse() : null; let gx = 0, gy = 1;
+    if (inv) { const o = inv.transformPoint({ x: 0, y: 0 }), d = inv.transformPoint({ x: 0, y: 1 }), L = Math.hypot(d.x - o.x, d.y - o.y) || 1; gx = (d.x - o.x) / L; gy = (d.y - o.y) / L; }
+    const fall = Math.min(0.32, 3.2 * k * k), bounce = k > 0.32 ? Math.abs(Math.sin((k - 0.32) * 14)) * 0.06 * Math.exp(-(k - 0.32) * 5) : 0, d2 = fall - bounce;
+    ctx.save(); ctx.translate(0.34 + 0.25 * Math.min(1, k * 2) + gx * d2, 0.07 + gy * d2); ctx.rotate(Math.min(1.6, k * 5));
+    ctx.lineWidth = 0.03; ctx.strokeStyle = PAL.ink; ctx.fillStyle = PAL.metal; rrect(ctx, -0.1, -0.04, 0.2, 0.08, 0.03); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#7d8592'; rrect(ctx, 0.06, -0.06, 0.06, 0.12, 0.02); ctx.fill(); ctx.stroke(); ctx.restore(); }
   if (st.cause === 'rock') { // ぺしゃんこ（足元を支点に 0.06 秒でつぶれ、はね返って落ち着く）
     const c = crushPose(k); ctx.translate(0, 0.33); ctx.scale(c.sx, c.sy); ctx.translate(0, -0.33);
   } else { // 衝撃 → よろめき → 崩れ（rules.js の deathPose）
     const d = deathPose(k); ctx.translate(d.dx, 0); ctx.translate(0, 0.33); ctx.scale(d.sx * d.scale, d.sy * d.scale); ctx.translate(0, -0.33); ctx.rotate(d.rot);
   }
   ctx.lineWidth = 0.035; ctx.strokeStyle = PAL.ink;
+  ctx.fillStyle = PAL.boot; ell(ctx, -0.1, 0.33, 0.11, 0.07); ctx.fill(); ctx.stroke(); ell(ctx, 0.1, 0.33, 0.11, 0.07); ctx.fill(); ctx.stroke(); // 靴（12/9）
+  ctx.fillStyle = PAL.tank; rrect(ctx, -0.42, -0.12, 0.2, 0.4, 0.08); ctx.fill(); ctx.stroke(); // タンク（12/9）
   ctx.fillStyle = PAL.suit; rrect(ctx, -0.24, -0.06, 0.46, 0.38, 0.14); ctx.fill(); ctx.stroke();
   ctx.fillStyle = PAL.skin; circ(ctx, 0.04, -0.24, 0.2); ctx.fill(); ctx.stroke();
   ctx.fillStyle = PAL.helmet; ctx.beginPath(); ctx.arc(0.02, -0.28, 0.23, Math.PI, TAU); ctx.closePath(); ctx.fill(); ctx.stroke();

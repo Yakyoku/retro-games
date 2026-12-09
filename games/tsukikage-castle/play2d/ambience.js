@@ -41,7 +41,9 @@ export function lightning(r, ctx) {
   if (!(theme === 'citadel' || theme === 'tower' || theme === 'village')) return 0;
   const k = Math.floor(t / 9), ph = t / 9 - k;
   if (H(k, 77) > 0.45 || ph > 0.06) return 0;
-  const a = ph < 0.02 ? 0.35 : ph < 0.035 ? 0.08 : ph < 0.05 ? 0.25 : 0.05;
+  // 「画面の閃き」をオフにすると稲妻は 1 回だけ・明るさ 1/4（暗い塔では最大 150 倍まで明るさが跳ねていた）
+  const calm = r.app && r.app.save && r.app.save.hurtFlash === false;
+  const a = calm ? (ph < 0.035 ? 0.08 : 0.03) : ph < 0.02 ? 0.35 : ph < 0.035 ? 0.08 : ph < 0.05 ? 0.25 : 0.05;
   ctx.fillStyle = `rgba(200,215,255,${a})`; ctx.fillRect(0, 0, r.W, r.H);
   return a;
 }

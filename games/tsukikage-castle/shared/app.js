@@ -111,7 +111,7 @@ export class GameApp {
         { label: () => `網点（色数を絞った質感）: ${this.save.dither === false ? 'オフ' : 'オン'}`, adj: () => { this.save.dither = this.save.dither === false; this.persist(); } },
         { label: () => `走査線: ${this.save.scanlines ? 'オン' : 'オフ'}`, adj: () => { this.save.scanlines = !this.save.scanlines; this.persist(); } },
       ] : []),
-      { label: () => `被弾の閃き（画面が白く光る）: ${this.save.hurtFlash === false ? 'オフ' : 'オン'}`, adj: () => { this.save.hurtFlash = this.save.hurtFlash === false; this.persist(); } },
+      { label: () => `画面の閃き（被弾・稲妻）: ${this.save.hurtFlash === false ? 'オフ' : 'オン'}`, adj: () => { this.save.hurtFlash = this.save.hurtFlash === false; this.persist(); } },
       { label: () => `左利き（タッチの左右を入れ替え・Quest は左手で操作）: ${this.save.controls.leftHanded ? 'オン' : 'オフ'}`, adj: () => { this.save.controls.leftHanded = !this.save.controls.leftHanded; this.persist(); this.renderer && this.renderer.onControls && this.renderer.onControls(); } },
       { label: () => `タッチのボタンの大きさ: ${['小さめ', '標準', '大きめ'][[0.85, 1, 1.2].indexOf(this.save.controls.touchScale ?? 1)] || '標準'}`, adj: (d) => { const L = [0.85, 1, 1.2], i = Math.max(0, L.indexOf(this.save.controls.touchScale ?? 1)); this.save.controls.touchScale = L[(i + (d || 1) + 3) % 3]; this.persist(); this.renderer && this.renderer.onControls && this.renderer.onControls(); } },
       { label: () => `タッチの方向の円: ${this.save.controls.touchStick === 'fixed' ? '決まった位置' : '触れた所が中心'}`, adj: () => { this.save.controls.touchStick = this.save.controls.touchStick === 'fixed' ? 'float' : 'fixed'; this.persist(); this.renderer && this.renderer.onControls && this.renderer.onControls(); } },

@@ -427,3 +427,12 @@ test('スティックを浅く・斜めに倒しても方向が抜けない', as
   assert.ok(at(90, 0.45).up && !at(90, 0.45).left && !at(90, 0.45).right);
   assert.ok(at(180, 0.4).left);
 });
+
+// 「画面の閃き」をオフにすると稲妻も弱まる（play2d/ambience.js の lightning）
+test('画面の閃きをオフにすると稲妻は 1 回だけ・弱く光る', async () => {
+  const { lightning } = await import('../play2d/ambience.js');
+  const scan = (save) => { let mx = 0, strikes = 0, prev = 0; for (let t = 0; t < 300; t += 0.004) { const ctx = { fillRect() {}, set fillStyle(v) {} }; const a = lightning({ def: { theme: 'tower' }, time: t, W: 10, H: 10, app: { save } }, ctx); if (a >= 0.2 && prev < 0.2) strikes++; prev = a; mx = Math.max(mx, a); } return { mx, strikes }; };
+  const on = scan({ hurtFlash: true }), off = scan({ hurtFlash: false });
+  assert.ok(on.mx >= 0.3 && on.strikes > 0, '既定は稲妻が光る');
+  assert.ok(off.mx <= 0.1 && off.strikes === 0, `オフでは弱い（最大 ${off.mx}）`);
+});

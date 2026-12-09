@@ -299,6 +299,22 @@ function contacts(p, o) {
   }
 }
 
+// ---- 壁: 左の外壁（x=0）へ歩いて押し続けたとき、手のひらと壁の距離・手をつくまでの時間・足のすべり ----
+{
+  const g = setup(); const A = new Animator(9); let t = 0; const p = g.player; let touch = null, last = null, maxSlip = 0, prev = null;
+  for (let i = 0; i < FPS * 2.5; i++) {
+    const r = frame(g, A, { left: true }, (t += DT));
+    const f = Math.sign(r.o.faceV || 1) * Math.max(0.22, Math.abs(r.o.faceV));
+    const H = r.o.pose.arms[1].hand; const hx = p.x + f * H[0];
+    const c = contacts(p, r.o);
+    if (p.pushWall && prev) c.forEach((q, j) => { if (q.hy < 0.012 && prev[j].hy < 0.012) maxSlip = Math.max(maxSlip, Math.abs(q.hx - prev[j].hx)); if (q.ty < 0.012 && prev[j].ty < 0.012) maxSlip = Math.max(maxSlip, Math.abs(q.tx - prev[j].tx)); });
+    prev = c;
+    if (p.pushWall) { last = { gapCm: round(Math.abs(hx - 0) * 100 - 3.5, 1), handY: round(H[1], 2) }; if (touch == null && Math.abs(hx) < 0.06) touch = i; }
+  }
+  const firstPush = (() => { const g2 = setup(); let n = 0; for (let i = 0; i < FPS * 2.5; i++) { g2.step(DT, { left: true }); g2.drainEvents(); if (g2.player.pushWall) return i; } return null; })();
+  R.wall = { palmToWallCm: last && last.gapCm, handHeightM: last && last.handY, touchAfterPushSec: touch != null && firstPush != null ? round((touch - firstPush) * DT, 3) : null, footSlipWhilePushingCm: round(maxSlip * 100, 2) };
+}
+
 // ---- フレームの速さに左右されないか（20fps と 60fps の足すべりの差は FPS=20 で別に実行） ----
 R.fps = FPS;
 const out = process.argv[2];

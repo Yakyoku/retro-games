@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-09T08:47:43.292Z",
+  "at": "2026-12-09T09:12:31.747Z",
   "hop": {
     "frames": 21,
     "anticipationMs": 60,
@@ -1068,6 +1068,26 @@
     ],
     "note": "判定の速さは 1 tick で 0↔5 単位/秒のまま。見た目の傾きに、速さが変わった瞬間の角速度を足す（走り出しは後ろに残り、止まるとつんのめる）"
   },
+  "startCrouch": {
+    "sec": 0.1,
+    "minSy": 0.88,
+    "frames": 5,
+    "syTimeline60fps": [
+      1,
+      0.94,
+      0.896,
+      0.88,
+      0.896,
+      0.94,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "note": "止まって 0.12 秒以上たってから動き出すと 0.1 秒縦に縮む（判定は 1 tick で動き出すまま）"
+  },
   "coreSpeed": {
     "perTickUnitsPerSec": [
       5,
@@ -1117,13 +1137,13 @@
     "patrolBodyPerSec": 2.8
   },
   "turn3d": {
-    "frames": 42,
-    "fps": 5.4,
-    "maxDegPerFrame": 108.4,
-    "maxDegPerSec": 592,
+    "frames": 51,
+    "fps": 6.4,
+    "maxDegPerFrame": 94.3,
+    "maxDegPerSec": 707,
     "popFramesAt30fpsUp": 0,
-    "turningFrames": 26,
-    "ms90": 150,
+    "turningFrames": 31,
+    "ms90": 283,
     "bobRange": [
       0,
       0.06
@@ -1137,21 +1157,21 @@
     "beetleLeg": {
       "frames": 60,
       "stanceFramePairs": 6,
-      "liftOffs": 22,
+      "liftOffs": 19,
       "maxStanceSlideUnits": 0
     },
     "wobbleRange": [
       -0.501,
-      0.05
+      0.051
     ],
     "lean": {
-      "forwardMax": 0.202,
+      "forwardMax": 0.192,
       "bankRange": [
-        -0.15,
-        0.08
+        -0.129,
+        0.082
       ],
-      "stopOvershoot": -0.021,
-      "settleMs": 633,
+      "stopOvershoot": -0.022,
+      "settleMs": 1000,
       "note": "前傾 = 速さ×0.035（最大 0.2rad）、傾き = −向きの角速度×0.035（最大 0.22rad）、ばね k 60・c 9"
     }
   },
@@ -1159,7 +1179,7 @@
     "heights": {
       "red": 1.25,
       "blue": 1.07,
-      "mush": 0.47,
+      "mush": 0.52,
       "beetle": 0.46
     },
     "table": [
@@ -1179,10 +1199,10 @@
       },
       {
         "name": "キノコの子（ふだん）",
-        "height": 0.47,
-        "bobRatio": 0.255,
+        "height": 0.52,
+        "bobRatio": 0.231,
         "bobHz": "0.83〜1.19",
-        "speedHeightsPerSec": 0.74
+        "speedHeightsPerSec": 0.67
       },
       {
         "name": "トゲムシ（歩く）",
@@ -1205,36 +1225,36 @@
     "note": "小さく軽いキノコの子ほど体に対して大きく跳ね（約 2 割）、走る自機は 5% ほどの細かい上下、虫は脚で進むので体の上下は 4% と小さい。ばね草の跳ねは体の約半分"
   },
   "lean2d": {
-    "bankAfterTurn": 0.288,
+    "bankAfterTurn": 0.189,
     "leanGoingStraightUp": 0.003,
     "wobble": {
-      "movingRad": -0.564,
+      "movingRad": -0.565,
       "overshootRad": 0.033,
       "settleMs": null,
       "series": [
         [
           0,
-          -0.551
+          -0.549
         ],
         [
           50,
-          -0.49
+          -0.488
         ],
         [
           100,
-          -0.4
+          -0.398
         ],
         [
           150,
-          -0.304
+          -0.302
         ],
         [
           200,
-          -0.214
+          -0.213
         ],
         [
           250,
-          -0.139
+          -0.138
         ],
         [
           300,
@@ -1246,7 +1266,7 @@
         ],
         [
           400,
-          -0.004
+          -0.003
         ],
         [
           450,
@@ -1258,11 +1278,11 @@
         ],
         [
           550,
-          0.033
+          0.032
         ],
         [
           600,
-          0.033
+          0.032
         ],
         [
           650,
@@ -1270,9 +1290,9 @@
         ]
       ]
     },
-    "frames": 261,
+    "frames": 276,
     "maxLeanRad": 0.315,
-    "maxStepPerFrame": 0.1388,
+    "maxStepPerFrame": 0.2062,
     "errors": []
   },
   "faceBlend2d": {

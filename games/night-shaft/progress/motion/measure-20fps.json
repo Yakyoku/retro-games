@@ -70,11 +70,11 @@
     "idle→crouch": "18.2cm",
     "crouch→idle": "17.8cm",
     "idle→aim": "11.2cm",
-    "aim→idle": "5.3cm",
-    "move→dead(敵)": "26.1cm"
+    "aim→idle": "5.9cm",
+    "move→dead(敵)": "9.8cm"
   },
   "transitionsMaxSteadyCm": {
-    "idle": 26.1,
+    "idle": 31,
     "move": 37.3,
     "jump": 26.5,
     "crouch": 26.5,

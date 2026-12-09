@@ -6,6 +6,9 @@ import { MARKS } from '/shared/ui/marks.js';
 import { closePreview } from '/shared/core/preview.js';
 import { motifSpots } from '/shared/core/motifs.js';
 import { C } from '/shared/core/config.js';
+import { stepWobble, makeWobble } from '/shared/anim/wobble.js';
+import { makeGait, advanceGait, tripodLeg } from '/shared/anim/gait.js';
+import { turnToward } from '/shared/anim/turn.js';
 
 const TAU = Math.PI * 2;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -346,7 +349,7 @@ export class Renderer3D {
       const show = g.phase !== 'miss' || Math.floor(t * 8) % 2 === 1;
       const blink = g.invulnT > 0 && Math.floor(t * 12) % 2 === 0;
       this.red.visible = show && !blink; this.blue.visible = show && !blink;
-      this.happy = Math.max(0, this.happy - dt); this.phew = Math.max(0, this.phew - dt); this.puzzle = Math.max(0, this.puzzle - dt);
+      this.lastDt = dt; this.happy = Math.max(0, this.happy - dt); this.phew = Math.max(0, this.phew - dt); this.puzzle = Math.max(0, this.puzzle - dt);
       const mood = g.phase === 'miss' || g.phase === 'gameover' ? 'hurt' : this.happy > 0 || g.powerT > 0 || g.phase === 'clear' || g.phase === 'complete' ? 'happy' : this.phew > 0 ? 'phew' : this.puzzle > 0 ? 'puzzled' : 'normal';
       // 待ちぼうけ（2D と同じ）: 2 人とも 4 秒動かないと相手のほうを向き、7 秒を過ぎると交互にあくび
       const still = (o) => Math.hypot(o.x - o.px, o.y - o.py) < 1e-4;
@@ -380,7 +383,10 @@ export class Renderer3D {
         const role = g.huddleRole ? g.huddleRole(m) : null; // なかまよび: 呼ぶ子は大きな笑顔で高く跳ね、寄る子は集まる先を向いて速く跳ねる
         const near = da < db ? a : b, dn = Math.min(da, db), scared = !role && dn < 2.6;
         const face = role === 'walk' ? Math.atan2(g.huddleAt.x - tmp.x, g.huddleAt.y - tmp.y) : Math.atan2(near.x - tmp.x, near.y - tmp.y);
-        o.rotation.y = scared ? face + Math.sin(t * 40 + i) * 0.08 : role === 'walk' ? face : face * 0.5 + Math.sin(t * 0.7 + i) * 0.4;
+        // 向きの目標は経過時間でなめらかに追う（相手への角度の半分を向くので、相手が真後ろを横切ると目標が 1 フレームで 180° 変わり、向きが飛んでいた）
+        const tgt = scared || role === 'walk' ? face : face * 0.5;
+        o.userData.faceY = turnToward(o.userData.faceY ?? tgt, tgt, dt, scared ? 14 : 8);
+        o.rotation.y = o.userData.faceY + (scared ? Math.sin(t * 40 + i) * 0.08 : role === 'walk' ? 0 : Math.sin(t * 0.7 + i) * 0.4);
         if (role) { const h2 = Math.abs(Math.sin(t * (role === 'walk' ? 7 : 5) + i * 1.7)); o.userData.body.position.y = h2 * (role === 'call' ? 0.2 : 0.14); }
         const blink = !scared && !role && ((t + i * 0.83) % 3.4) < 0.12;
         for (const e of o.userData.eyes) e.scale.set(0.45 * (scared ? 1.25 : 1), 0.45 * (scared ? 1.35 : blink ? 0.12 : 1), 0.45);
@@ -405,7 +411,12 @@ export class Renderer3D {
         o.rotation.y = -e.h + Math.PI / 2;
         o.userData.frost.visible = g.freezeT > 0;
         if (g.freezeT > 0) return; // 止まっている間は動かない
-        if (e.kind === 'patrol') o.userData.body.position.y = Math.abs(Math.sin(t * 14 + i)) * 0.03;
+        if (e.kind === 'patrol') {
+          // 三脚歩行（2D と同じ shared/anim/gait.js）: 進んだ距離で脚を運び、体は 1 歩ごとに小さく上下する
+          const gs = (o.userData.gait = o.userData.gait || makeGait()), ph = advanceGait(gs, tmp.x, tmp.y);
+          for (const l of o.userData.legs || []) { const lg = tripodLeg(ph, l.userData.i, l.userData.sd); l.position.z = l.userData.z + lg.pos; l.position.y = 0.08 + lg.lift * 0.07; l.rotation.z = l.userData.sd * (1.1 - lg.lift * 0.35); }
+          o.userData.body.position.y = Math.abs(Math.sin(ph * Math.PI * 2)) * 0.02;
+        }
         else {
           o.userData.spikes.rotation.y = t * 2.4; o.userData.spikes.rotation.x = t * 1.3; o.userData.body.position.y = Math.sin(t * 6 + i) * 0.05;
           // 表情: 自機が 3 単位以内だと眉がつり上がり目を細めて震える（怒り顔）。ふだんはときどきまばたき
@@ -629,8 +640,10 @@ export class Renderer3D {
   placeActor(o, p, v, t, live, mood = 'normal', idle = null, mate = null) {
     o.position.set(p.x - 12, 0, p.y - 9);
     const moving = Math.hypot(v.x, v.y) > 1e-4;
-    if (moving) { const want = Math.atan2(v.x, v.y); let d = want - o.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); o.rotation.y += d * 0.25; }
-    else if (idle && mate) { const want = Math.atan2(mate.x - p.x, mate.y - p.y) * (idle === 'face' ? 0.8 : 0.6); let d = want - o.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); o.rotation.y += d * (idle === 'face' ? 0.2 : 0.06); } // 相手（こわがりは敵）のほうへ半分ほど向く（正面の顔は見えたまま）
+    const ry0 = o.rotation.y;
+    const tdt = this.lastDt || 1 / 60; // 向きの補間は経過時間で（毎フレームの割合だと fps で速さが変わる。90° に約 0.3 秒）
+    if (moving) o.rotation.y = turnToward(o.rotation.y, Math.atan2(v.x, v.y), tdt);
+    else if (idle && mate) o.rotation.y = turnToward(o.rotation.y, Math.atan2(mate.x - p.x, mate.y - p.y) * (idle === 'face' ? 0.8 : 0.6), tdt, idle === 'face' ? 13 : 3.6); // 相手（こわがりは敵）のほうへ半分ほど向く（正面の顔は見えたまま）
     else if (!live) o.rotation.y = 0;
     const body = o.userData.body;
     const bob = Math.sin(t * (moving ? 14 : 4)) * (moving ? 0.04 : 0.025);
@@ -655,6 +668,15 @@ export class Renderer3D {
       body.rotation.y = mood === 'hurt' ? t * 9 : 0; // ミスでくるくる回る
       body.rotation.x = -0.18 * yawn + (scared ? -0.12 : 0) + (phew ? -0.1 * Math.sin(Math.min(1, this.phew) * Math.PI) : 0); // ほっとして少し胸をそらす // あくび・こわがりで少しのけぞる
       body.position.x = scared ? Math.sin(t * 38) * 0.018 : 0; // こわがりは小刻みに震える
+      // 頭の飾り（葉っぱ・アンテナ）のばねの揺れ: 進むと後ろへなびき（x 軸）、曲がると外へ振られ（z 軸）、止まると揺り戻して静まる
+      const pv = u.bob, dtw = this.lastDt || 0.016;
+      if (pv && live) {
+        u.wobX = u.wobX || makeWobble(); u.wobZ = u.wobZ || makeWobble();
+        let dr = o.rotation.y - ry0; dr = Math.atan2(Math.sin(dr), Math.cos(dr));
+        const sp = Math.hypot(v.x, v.y) * 60, hop = o.position.y > 0.01 ? 0.3 : 0;
+        pv.rotation.x = stepWobble(u.wobX, -sp * 0.09 - hop, dtw);
+        pv.rotation.z = stepWobble(u.wobZ, (dr / Math.max(dtw, 1e-3)) * 0.05, dtw);
+      }
       // 首かしげ（からまりの案内の間）: 2 人で反対へ傾け、頭の上に「?」。口は小さな「お」
       const pz = mood === 'puzzled', side = o === this.red ? 1 : -1, pk = pz ? Math.min(1, (2.4 - this.puzzle) * 5, this.puzzle * 4) : 0;
       body.rotation.z = -side * 0.3 * pk;

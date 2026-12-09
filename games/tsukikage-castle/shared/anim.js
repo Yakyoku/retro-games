@@ -147,6 +147,19 @@ export function knightPose(p, time) {
 }
 
 // 2 関節の連鎖を計算: 付け根 (x,y)、角度（真下 0・前 +）、向き face → [[x,y] 関節, [x,y] 先端]
+// 描く前のポーズの補間（2D・3D 共通）。状態の切り替わりで関節が 1 フレームで飛ばないよう、目標のポーズへ指数で寄せる（fps によらない）
+// prev が無い・死に始めは目標をそのまま使う。投げの間は速く（キーポーズの緩急を残す）、やられ・死は少し速く
+export function smoothPose(prev, target, dt, p) {
+  if (!prev || p.state === 'dead' && prev.dead === 0 && target.dead === 0) return JSON.parse(JSON.stringify(target));
+  const k = 1 - Math.exp(-Math.min(0.05, dt) * (p.throwT > 0 ? 60 : p.state === 'hurt' || p.state === 'dead' ? 24 : 15));
+  for (const key of Object.keys(target)) {
+    const v = target[key];
+    if (Array.isArray(v)) { for (let i = 0; i < v.length; i++) prev[key][i] += (v[i] - prev[key][i]) * k; }
+    else if (typeof v === 'number' && key !== 'throwK' && key !== 'dead') prev[key] += (v - prev[key]) * k;
+    else prev[key] = v;
+  }
+  return prev;
+}
 export function limb(x, y, a1, a2, l1, l2, face) {
   const kx = x + Math.sin(a1) * l1 * face, ky = y - Math.cos(a1) * l1;
   const b = a1 + a2;

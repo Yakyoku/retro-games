@@ -3,7 +3,7 @@
 //      ├ scroll（地形・壁・近い星。x = -scrollX で動く → 奥にあるものほど遅く見える＝本物の視差）
 //      └ field（自機・敵・弾。盤面座標そのまま）
 import * as THREE from 'three';
-import { FIELD_W, FIELD_H, lineAt } from '../game-core.js';
+import { FIELD_W, FIELD_H, lineAt, floorAt, ceilAt } from '../game-core.js';
 import { materials, colorOf, U, makeEnvironment } from './materials.js';
 import { buildPlayer, buildPod, buildBit, buildEnemy, damp, dampAngle, setOutlineLevel } from './models.js';
 import { LOOK } from './materials.js';
@@ -386,7 +386,7 @@ export class World {
         m = buildEnemy(e); this.enemyObjs.set(e.id, m); this.field.add(m.obj);
         if (this.clipPlanes) m.obj.traverse((o) => { if (o.material && o.material.clippingPlanes) o.material.clippingPlanes = this.clipPlanes; });
         m.age = 0; m.hit = 0; m.lastFlash = 0; m.head = Math.PI; m.turn = 0; m.obj.userData.anchored = !!e.anchored;
-        m.kx = 0; m.kv = 0; m.recoil = 0; m.lastFire = e.fireT ?? -1; m.lastVx = 0; m.lastVy = 0; m.acc = 0;
+        m.kx = 0; m.kv = 0; m.ky = 0; m.kyv = 0; m.recoil = 0; m.lastFire = e.fireT ?? -1; m.lastVx = 0; m.lastVy = 0; m.acc = 0;
         m.phase = ((e.id * 0.6180339) % 1) * 20;   // 個体ごとに動きの位相をずらす（群れが一斉に同じ動きをしない）
         m.popIn = !e.boss && x > 0.5 && x < FIELD_W - 0.5;
         m.r = e.r; m.color = e.boss ? 'w' : (ENEMY_COLOR[e.type] || 'w');
@@ -402,7 +402,7 @@ export class World {
       const newHit = e.flash > m.lastFlash;
       // 大型の敵（体力 14 以上）: 削れるほど押し返しが強く（最大 2.5 倍）、撃たれると小刻みに震える
       const big = !m.boss && e.maxHp >= 14 && isFinite(e.maxHp), dmg0 = big ? Math.max(0, Math.min(1, 1 - e.hp / e.maxHp)) : 0;
-      if (newHit || (e.flashSolid > 0 && e.flashSolid >= 2)) { m.hit = newHit ? 1 : Math.max(m.hit, 0.35); m.kv += (m.boss ? 1.2 : 7) * (newHit ? 1 : 0.4) * (big ? 1 + 1.5 * dmg0 : 1); if (newHit && big) m.trem = 1; }
+      if (newHit || (e.flashSolid > 0 && e.flashSolid >= 2)) { m.hit = newHit ? 1 : Math.max(m.hit, 0.35); const kick = (m.boss ? 1.2 : 7) * (newHit ? 1 : 0.4) * (big ? 1 + 1.5 * dmg0 : 1) * (newHit ? (e.hitPow || 1) : 1), hx = newHit ? (e.hitDx ?? 1) : 1, hy = newHit ? (e.hitDy ?? 0) : 0; m.kv += kick * hx; m.kyv += kick * hy; if (newHit) { m.hdx = hx; m.hdy = hy; } if (newHit && big) m.trem = 1; } // 動き（2026-12-09）: 弾の進む向きへ押す、溜め撃ちは強く
       const blocked = e.flashSolid > 0;
       if (newHit && !m.boss) this.hitFx(m, x, y);
       if (m.org) {
@@ -415,7 +415,7 @@ export class World {
       }
       m.lastFlash = e.flash; if (e.flashSolid > 0) e.flashSolid--;
       m.hit = damp(m.hit, 0, 11, dt);
-      { const K = 260, C = 22, h = Math.min(dt, 1 / 60); for (let t2 = 0; t2 < dt - 1e-6; t2 += h) { m.kv += (-K * m.kx - C * m.kv) * h; m.kx += m.kv * h; } }
+      { const K = 260, C = 22, h = Math.min(dt, 1 / 60); for (let t2 = 0; t2 < dt - 1e-6; t2 += h) { m.kv += (-K * m.kx - C * m.kv) * h; m.kx += m.kv * h; m.kyv += (-K * m.ky - C * m.kyv) * h; m.ky += m.kyv * h; } }
       // 撃った反動（撃った向きと逆へ下がって戻る）と発射炎
       if (e.fireT != null && e.fireT !== m.lastFire) { m.lastFire = e.fireT; m.recoil = 1; m.fireAng = e.fireAng ?? Math.PI; m.fireOx = e.fireOx || 0; m.fireOy = e.fireOy || 0; }
       m.recoil = damp(m.recoil, 0, 9, dt);
@@ -443,7 +443,7 @@ export class World {
       if (!m.face) m.obj.rotation.z = rz;
       const rc = m.recoil * (m.boss ? 0.12 : 0.22);
       if (m.trem > 0.01) { m.trem *= Math.exp(-14 * dt); const A = m.trem * (0.035 + 0.05 * (e.maxHp > 0 ? Math.max(0, 1 - e.hp / e.maxHp) : 0)); jx += Math.sin(this.t * 83 + m.phase) * A; jy += Math.sin(this.t * 71 + m.phase * 1.7) * A; }
-      m.obj.position.set(x + jx + m.kx * (m.boss ? 0.05 : 0.08) - Math.cos(m.fireAng || 0) * rc, y + jy - Math.sin(m.fireAng || 0) * rc, e.boss ? -0.4 : 0);
+      m.obj.position.set(x + jx + m.kx * (m.boss ? 0.05 : 0.08) - Math.cos(m.fireAng || 0) * rc, y + jy + m.ky * (m.boss ? 0.05 : 0.08) - Math.sin(m.fireAng || 0) * rc, e.boss ? -0.4 : 0);
       if (m.flash) {
         // 削れていく感じ: 減った割合 dmg で光の色が白→橙赤へ。半分を切ったら弱い光が脈打ち続ける（あと少しで倒せると分かる）
         const dmg = e.maxHp > 0 && isFinite(e.maxHp) ? Math.max(0, Math.min(1, 1 - e.hp / e.maxHp)) : 0;
@@ -454,7 +454,8 @@ export class World {
       m.rage = damp(m.rage || 0, e.boss && e.phase2 && !e.dying ? 1 : 0, 3, dt);
       const rage = m.rage * (0.2 + 0.16 * Math.sin(this.t * 7.5));
       m.anim(e, this.t + m.phase, alpha, dt, { vx: m.vx, vy: m.vy, vxRel: m.vx + (e.anchored ? s.scrollSpeed : 0), hit: m.hit, recoil: m.recoil, rage,
-        lookX: p.alive ? p.x - x : -1, lookY: p.alive ? p.y - y : 0, tick: s.tick, alpha, dying, x, y, emit: m.emit, blocked });
+        lookX: p.alive ? p.x - x : -1, lookY: p.alive ? p.y - y : 0, tick: s.tick, alpha, dying, x, y, emit: m.emit, blocked,
+        scroll, floor: (wx) => floorAt(s.stage, wx), ceil: (wx) => ceilAt(s.stage, wx) }); // 動き（2026-12-09）: 足を地面（ワールド座標）に置くための scroll と地形の高さ
       m.cx = m.obj.position.x; m.cy = m.obj.position.y; m.anchored = !!e.anchored; m.flip = !!e.flip;
       if (m.chains) this.updateChains(m, e, dt);
       this.typeFx(m, e, x, y, dt, s);
@@ -465,7 +466,7 @@ export class World {
       const x = m.obj.position.x, y = m.obj.position.y;
       if (x > -1.5 && x < FIELD_W + 1.5) {
         this.ghosts.push({ m, t: 0, life: m.boss ? 0.6 : 0.34, s0: m.obj.scale.clone(), spin: (Math.random() < 0.5 ? -1 : 1) * (5 + Math.random() * 6),
-          vx: m.vx * 0.4 + (m.boss ? 0 : 5), vy: m.vy * 0.4 + (Math.random() - 0.5) * 3 });
+          vx: m.vx * 0.4 + (m.boss ? 0 : 5 * (m.hdx ?? 1)), vy: m.vy * 0.4 + (m.boss ? 0 : 5 * (m.hdy ?? 0)) + (Math.random() - 0.5) * 3 }); // 動き（2026-12-09）: 最後に当たった弾の向きへ弾かれる
         if (m.r >= 0.4) this.debris(x, y, Math.round(3 + m.r * 5), m.r, m.color);
         this.deathFx(m, x, y);
       } else this.field.remove(m.obj);

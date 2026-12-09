@@ -122,9 +122,9 @@ namespace SkywardRuins
                 switch (g.kind)
                 {
                     case SpawnKind.Turret: case SpawnKind.FortTurret:
-                        { var ts = db.Sprite(SpriteName(g.kind)); int tf = g.tele > 0 && (set.reduceFlash || (int)(time * 16) % 2 == 0) ? (ts != null && ts.frames.Length > 4 ? 4 : 1) : (ts != null && ts.frames.Length > 4 ? (int)((time + g.uid * 0.37f) * 4) % 4 : 0);
+                        { var ts = db.Sprite(SpriteName(g.kind)); int tf = g.tele > 0 && (set.reduceFlash || (int)(time * 16) % 2 == 0) ? (ts != null && ts.frames.Length > 4 ? 4 : 1) : Looks.EyeFrame(g.uid, time);
                           Get(SpriteName(g.kind), tf, p, -5, AimAngle(p, pp), 1, fl); break; }   // 眼のまばたきは砲台ごとにずらす
-                    case SpawnKind.Tank: Get("tank", FrameAt(db.Sprite("tank"), time), p, -5, g.vx >= 0 ? 90 : -90, 1, fl); break;
+                    case SpawnKind.Tank: Get("tank", g.spd > 0 ? FrameAt(db.Sprite("tank"), time) : 0, p, -5, g.hd, 1, fl); break;   // 車体は道に沿った向き。止まっている間は履帯の絵を止める
                     case SpawnKind.Bunker: Get("bunker", g.hp <= 1 ? 2 : (g.tele > 0 ? 1 : 0), p, -5, 0, 1, fl); break;
                     case SpawnKind.Radar: Get("radar", FrameAt(db.Sprite("radar"), time), p, -5, 0, 1, fl); break;
                     case SpawnKind.Obelisk: Get("obelisk", ObeliskFrame(g), p, -4, 0, 1, fl); break;
@@ -146,8 +146,8 @@ namespace SkywardRuins
             // 空中
             foreach (var a in sim.Air)
             {
-                var p = Pos(a.uid, a.pos); var ss = db.Sprite(SpriteName(a.kind));
-                int fr = a.kind == SpawnKind.Shard ? (int)(a.spin * 2.5f) % 8 : (a.tele > 0 ? 1 : FrameAt(ss, time));
+                var p = Pos(a.uid, a.pos);
+                int fr = a.kind == SpawnKind.Shard ? (int)(a.spin * 2.5f) % 8 : (a.tele > 0 ? 1 : Looks.EyeFrame(a.uid, time));   // まばたきは機体ごとにずらす
                 Get(SpriteName(a.kind), fr, p, 6);
                 // 画面に入った瞬間：金の召喚の紋（遺跡が守り手を呼び出す）
                 if (!summoned.Contains(a.uid) && p.y < H - 6 && p.x > 4 && p.x < sim.T.fieldW - 4) { summoned.Add(a.uid); if (a.kind != SpawnKind.Shard) AddFx("summon", p, false, 5); }
@@ -162,8 +162,8 @@ namespace SkywardRuins
             if (sim.State == SimState.Playing)
             {
                 bool blink = sim.Invuln > 0 && (set.reduceFlash ? (int)(time * 6) % 2 == 0 : (int)(time * 15) % 2 == 0);
-                // 横移動の向きで傾いた絵に切り替える（見た目だけ。判定は変わらない）
-                float vx = (curPlayer.x - prevPlayer.x) * 60f; string ps = vx < -20 ? "player_l" : vx > 20 ? "player_r" : "player";
+                // 傾き（一定の角速度で変わる）が浅いあいだは正面の絵、深くなったら傾いた絵（見た目だけ。判定は変わらない）
+                int side = Looks.BankSprite(curBank); string ps = side < 0 ? "player_l" : side > 0 ? "player_r" : "player";
                 if (db.Sprite(ps) == null) ps = "player";
                 Get(ps, FrameAt(db.Sprite(ps), time), pp, 8, 0, blink ? 0.35f : 1f);
             }

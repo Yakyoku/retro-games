@@ -38,26 +38,36 @@ static class Motion
             o["player_speed_units_per_s"] = T.playerSpeed;
         }
 
-        // ---- 自機の傾き（2D は横速度 ±20 で傾き絵へ切り替え、3D は 1 フレームの横移動 ×8 度を ±18 度で頭打ち） ----
+        // ---- 自機の傾き（Looks.BankStep：目標へ 1 フレーム最大 BankRate 度で近づく。2D は Looks.BankSprite で絵を選ぶ） ----
         {
             var s = new Sim(T, areas, Difficulty.Practice, new AssistSettings(), 0);
             for (int i = 0; i < 30; i++) s.Step(default);
             // 左右に 0.25 秒ずつ切り返す入力を 4 秒
-            int switches2D = 0; string prev = "player"; float maxJump3D = 0, prevBank = 0; int frames = 240;
+            int switches2D = 0, prevSide = 0, lastSide = 0, neutralRun = 0, minNeutral = int.MaxValue, directLR = 0;
+            float maxJump3D = 0, bank = 0, maxBank = 0; int frames = 240, toFull = -1;
             for (int i = 0; i < frames; i++)
             {
                 float mx = (i / 15) % 2 == 0 ? 1 : -1;
                 float px = s.Player.x; s.Step(new InputFrame { mx = mx });
-                float vx = (s.Player.x - px) / Dt;
-                string ps = vx < -20 ? "player_l" : vx > 20 ? "player_r" : "player";
-                if (ps != prev) switches2D++; prev = ps;
-                float bank = Math.Clamp((s.Player.x - px) * -8f, -18, 18);
-                maxJump3D = Math.Max(maxJump3D, Math.Abs(bank - prevBank)); prevBank = bank;
+                float nb = Looks.BankStep(bank, s.Player.x - px, T.playerSpeed * Dt);
+                maxJump3D = Math.Max(maxJump3D, Math.Abs(nb - bank)); bank = nb; maxBank = Math.Max(maxBank, Math.Abs(bank));
+                if (toFull < 0 && Math.Abs(bank) >= Looks.BankMax - 1e-3f) toFull = i + 1;
+                int side = Looks.BankSprite(bank);
+                if (side != prevSide) switches2D++;
+                if (side == 0) neutralRun++;
+                else
+                {
+                    if (lastSide != 0 && side != lastSide) { if (prevSide != 0) directLR++; else minNeutral = Math.Min(minNeutral, neutralRun); }
+                    lastSide = side; neutralRun = 0;
+                }
+                prevSide = side;
             }
             o["bank2d_switches_in_4s_zigzag"] = switches2D;
-            o["bank2d_frames_neutral_between_lr"] = 0;   // 中間の絵を挟まず、左右の絵が 1 フレームで入れ替わる
+            o["bank2d_frames_neutral_between_lr"] = minNeutral == int.MaxValue ? 0 : minNeutral;   // 左右の絵が入れ替わるとき間に挟まる正面の絵（最少フレーム数）
+            o["bank2d_direct_lr_swaps"] = directLR;                                                 // 正面を挟まず左右が入れ替わった回数（0 が目標）
             o["bank3d_max_change_deg_per_frame"] = Math.Round(maxJump3D, 1);
-            o["bank3d_max_deg"] = Math.Round(Math.Clamp(T.playerSpeed * Dt * 8f, 0, 18), 1);
+            o["bank3d_max_deg"] = Math.Round(maxBank, 1);
+            o["bank3d_frames_to_full_tilt"] = toFull;
         }
 
         // ---- 空の敵：種類ごとの速さ・1 フレームの向きの変化の最大・出現のばらつき・重なり ----
@@ -114,11 +124,82 @@ static class Motion
             o["air_spawned_same_frame_ratio"] = Math.Round(groupSameFrame / (double)Math.Max(1, groups), 3);
         }
 
-        // ---- 地上：戦車の横移動・撃破の割れ方は表示側。ここでは戦車が動くかだけ ----
+        // ---- 地上：戦車の横移動（全エリアから 1 本ずつ、画面に見えている間の道のり・速さ・車体の向きの変化・向きの反転・止まっている割合） ----
         {
-            var s = new Sim(T, areas, Difficulty.Standard, new AssistSettings(), 0);
-            float maxVx = 0; for (int f = 0; f < 60 * 60; f++) { s.Step(default); foreach (var g in s.Ground) if (g.kind == SpawnKind.Tank) maxVx = Math.Max(maxVx, Math.Abs(g.vx)); }
-            o["tank_max_vx"] = maxVx;
+            int tanks = 0, moved = 0, flips = 0, visFrames = 0, stillFrames = 0, jitter = 0, starts = 0, softStarts = 0; float maxVx = 0, maxRange = 0, maxHdStep = 0;
+            static int Dir(GroundObj g) => g.vx > 0 ? 0 : g.vx < 0 ? 2 : g.vy > 0 ? 1 : g.vy < 0 ? 3 : -1;
+            for (int area = 0; area < areas.Count; area++)
+            {
+                var s = new Sim(T, areas, Difficulty.Practice, new AssistSettings(), area, (uint)(77 + area)); var r = new Rng((uint)(5 + area));
+                var minX = new Dictionary<int, float>(); var maxX = new Dictionary<int, float>(); var lastX = new Dictionary<int, float>(); var lastY = new Dictionary<int, float>(); var lastHd = new Dictionary<int, float>(); var lastSign = new Dictionary<int, int>(); var lastFlipF = new Dictionary<int, int>(); var prevSpd = new Dictionary<int, float>(); var tpath = new Dictionary<int, float>();
+                for (int f = 0; f < 60 * 90 && s.State != SimState.GameOver; f++)
+                {
+                    s.Step(bot(s, r));
+                    foreach (var g in s.Ground)
+                    {
+                        if (g.kind != SpawnKind.Tank || g.state != GroundState.Visible) continue;
+                        visFrames++;
+                        if (!minX.ContainsKey(g.uid)) { minX[g.uid] = maxX[g.uid] = lastX[g.uid] = g.x; lastY[g.uid] = g.worldY; lastHd[g.uid] = g.hd; lastSign[g.uid] = Dir(g); lastFlipF[g.uid] = -999; continue; }
+                        float dx = g.x - lastX[g.uid], dyw = g.worldY - lastY[g.uid]; lastX[g.uid] = g.x; lastY[g.uid] = g.worldY;
+                        float dh = Math.Abs(g.hd - lastHd[g.uid]); if (dh > 180) dh = 360 - dh; maxHdStep = Math.Max(maxHdStep, dh); lastHd[g.uid] = g.hd;
+                        float spd = (float)Math.Sqrt(dx * dx + dyw * dyw) / Dt; maxVx = Math.Max(maxVx, spd);
+                        if (spd > 0.01f && prevSpd.TryGetValue(g.uid, out var ps) && ps < 0.01f) { starts++; if (spd < 12 * 0.5f) softStarts++; }
+                        prevSpd[g.uid] = spd; float pathLen = (float)Math.Sqrt(dx * dx + dyw * dyw); tpath[g.uid] = (tpath.TryGetValue(g.uid, out var pl) ? pl : 0) + pathLen;
+                        if (spd < 0.01f) stillFrames++;
+                        minX[g.uid] = Math.Min(minX[g.uid], g.x); maxX[g.uid] = Math.Max(maxX[g.uid], g.x);
+                        int sg = Dir(g); if (sg >= 0 && sg != lastSign[g.uid]) { flips++; if (f - lastFlipF[g.uid] < 30) jitter++; lastFlipF[g.uid] = f; lastSign[g.uid] = sg; }
+                    }
+                }
+                foreach (var kv in tpath) { tanks++; maxRange = Math.Max(maxRange, kv.Value); if (kv.Value > 4) moved++; }
+            }
+            var trace = Environment.GetEnvironmentVariable("MOTION_TRACE");   // 確認用：エリア 1 の道と戦車の軌跡を書き出す
+            if (!string.IsNullOrEmpty(trace))
+            {
+                var tb = new StringBuilder(); var ta = areas[1]; var ts = new Sim(T, areas, Difficulty.Practice, new AssistSettings(), 1, 78); var tr = new Rng(6);
+                for (int f = 0; f < 60 * 90 && ts.State != SimState.GameOver; f++) { ts.Step(bot(ts, tr)); foreach (var g in ts.Ground) if (g.kind == SpawnKind.Tank && g.state == GroundState.Visible) tb.Append($"T {g.uid} {g.x:0.0} {g.worldY:0.0} {g.hd:0}\n"); }
+                for (int y = 0; y < 3240 / 8; y++) for (int x = 0; x < (int)(T.fieldW / 8); x++) { var tl = ta.TileAtWorld(x * 8 + 4, y * 8 + 4); if (tl == Tile.Road || tl == Tile.Bridge || tl == Tile.Base) tb.Append($"R {x} {y}\n"); }
+                File.WriteAllText(trace, tb.ToString());
+            }
+            o["tank_count_seen"] = tanks;
+            o["tank_moved_over_4_ratio"] = Math.Round(moved / (double)Math.Max(1, tanks), 3);
+            o["tank_max_vx"] = Math.Round(maxVx, 1);
+            o["tank_max_path"] = Math.Round(maxRange, 1);
+            o["tank_heading_max_change_deg_per_frame"] = Math.Round(maxHdStep, 1);
+            o["tank_starts"] = starts; o["tank_soft_start_ratio"] = Math.Round(softStarts / (double)Math.Max(1, starts), 3);   // 止まった後、1 フレーム目が最高速の半分未満（加速して出る）
+            o["tank_still_frame_ratio"] = Math.Round(stillFrames / (double)Math.Max(1, visFrames), 3);
+            o["tank_direction_flips"] = flips;
+            o["tank_flips_within_half_second"] = jitter;   // 0.5 秒以内に向きを変え直した回数（行き場が無く震えている）
+        }
+
+        // ---- まばたき（Looks.EyeFrame）：40 機を 10 分ぶん 60Hz で見て、間隔・長さ・同時に閉じる割合 ----
+        {
+            var gaps = new List<float>(); var lens = new List<float>(); int closedFrames = 0, pairFrames = 0, frames = 60 * 600;
+            const int N = 40; var lastStart = new float[N]; var inBlink = new bool[N]; var startAt = new float[N];
+            for (int k = 0; k < N; k++) lastStart[k] = -1;
+            int sameKindTogether = 0, blinkStarts = 0;
+            for (int f = 0; f < frames; f++)
+            {
+                float t = f * Dt; int closed = 0;
+                for (int k = 0; k < N; k++)
+                {
+                    bool b = Looks.EyeFrame(1000 + k * 7, t) != 0;
+                    if (b && !inBlink[k]) { if (lastStart[k] >= 0) gaps.Add(t - lastStart[k]); lastStart[k] = t; startAt[k] = t; blinkStarts++; }
+                    if (!b && inBlink[k]) lens.Add(t - startAt[k]);
+                    inBlink[k] = b; if (b) closed++;
+                }
+                closedFrames += closed; if (closed >= 2) pairFrames++;
+                // 同じ種類の 6 機（uid が並ぶ編隊）が同じフレームで閉じ始めた回数
+                for (int k = 0; k < 6; k++) if (Looks.EyeFrame(2000 + k, t) != 0 && Looks.EyeFrame(2000 + k, t - Dt) == 0)
+                    for (int m = k + 1; m < 6; m++) if (Looks.EyeFrame(2000 + m, t) != 0 && Looks.EyeFrame(2000 + m, t - Dt) == 0) sameKindTogether++;
+            }
+            gaps.Sort(); lens.Sort();
+            o["blink_gap_s_min"] = Math.Round(gaps[0], 2);
+            o["blink_gap_s_median"] = Math.Round(gaps[gaps.Count / 2], 2);
+            o["blink_gap_s_max"] = Math.Round(gaps[^1], 2);
+            o["blink_len_s_min"] = Math.Round(lens[0], 3);
+            o["blink_len_s_max"] = Math.Round(lens[^1], 3);
+            o["blink_closed_ratio"] = Math.Round((double)closedFrames / (frames * N), 4);
+            o["blink_formation6_same_frame_starts_10min"] = sameKindTogether;
         }
 
         var sb = new StringBuilder("{\n");

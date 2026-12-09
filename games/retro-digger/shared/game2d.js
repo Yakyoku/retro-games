@@ -39,7 +39,7 @@ function loadStage(g) {
     if (b.h[i] && r > 0) stampLine(b, c, r, c + 1, r);
     if (b.v[i] && r > 0) stampLine(b, c, r, c, r + 1);
   }
-  g.player = { x: b.start.c, y: b.start.r, px: b.start.c, py: b.start.r, face: 'right', moving: false, walk: 0, dead: false, guard: 0, anim: 0, digT: 0 };
+  g.player = { x: b.start.c, y: b.start.r, px: b.start.c, py: b.start.r, face: 'right', moving: false, walk: 0, still: 1, dead: false, guard: 0, anim: 0, digT: 0 };
   g.enemies = b.enemies.map((e, k) => makeEnemy(g, e, k));
   g.rocks = b.rocks.map((r) => ({ c: r.c, r: r.r, y: r.r, py: r.r, ...makeRockState(), wob: 0 }));
   g.fires = [];
@@ -125,6 +125,7 @@ export function step(g, input) {
     if (g.pump.state === 'attached') pumpDetach(g.pump, hooks(g), (t, d) => emit(g, t, d));
     if (dir) movePlayer(g, dir, dt); else P.moving = false;
   } else P.moving = false;
+  P.still = P.moving && P.walk !== P.walkPrev ? 0 : Math.min(1, P.still + dt); P.walkPrev = P.walk; // 止まってからの時間（足を休みの姿勢へ戻す）
   // ② ポンプ
   pumpTick(g.pump, { pump: input.pump, moving: false }, dt,
     { range: TUNE2D.pumpRange, speed: TUNE2D.pumpSpeed, interval: RULES.pumpInterval, max: g.diff.pumpsToPop }, hooks(g),
@@ -197,7 +198,7 @@ function onPumpEvent(g, t, d) {
 
 // ---------- 主人公の移動 ----------
 function movePlayer(g, dir, dt) {
-  const P = g.player, b = g.board;
+  const P = g.player, b = g.board, x0 = P.x, y0 = P.y;
   let dist = TUNE2D.playerSpeed * dt;
   const horiz = dir === 'left' || dir === 'right';
   // 曲がるとき: 今の軸で最寄りの格子点へ寄せてから曲がる（角への引っ掛かりを防ぐ）
@@ -229,7 +230,7 @@ function movePlayer(g, dir, dt) {
     P.face = dir;
     tryMove(g, dir, dist); dist = 0;
   }
-  P.moving = true; P.walk += dt;
+  P.moving = true; P.walk += Math.abs(P.x - x0) + Math.abs(P.y - y0); // 歩いた距離（セル）。足の周期をこれに結びつけ、接地した足が滑らない
 }
 // d セルだけ動く（壁・岩で止まる）。動けたら true
 function tryMove(g, dir, d) {

@@ -24,14 +24,28 @@ function rrect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.
 function outline(ctx, S) { ctx.lineWidth = S * 0.035; ctx.strokeStyle = PAL.ink; ctx.stroke(); }
 
 // ---------------- 主人公 ----------------
+// 足の運び（描画の単位: 主人公の 1 単位）。walk は歩いた距離（描画単位に換算済み）。
+// 主人公は 1 秒に身長の 4 倍ほど進む（人なら駆け足）ので、走りの運び: 片足の接地は周期の HERO_DUTY だけ、
+// 接地中は足が体に対して一定の速さで後ろへ動き、その距離＝体の進んだ距離（滑らない）。両足が浮く間に体が少し上がる。
+// 止まると HERO_REST 秒で休みの姿勢（0）へなめらかに戻す。
+export const HERO_FOOT_A = 0.16, HERO_DUTY = 0.3, HERO_STRIDE = 2 * HERO_FOOT_A / HERO_DUTY, HERO_REST = 0.12;
+export function heroFeet(walk, still = 0) {
+  const A = HERO_FOOT_A, D = HERO_DUTY, u = ((walk / HERO_STRIDE) % 1 + 1) % 1;
+  const foot = (v) => v < D ? [A - 2 * A * v / D, 0] : [-A + 2 * A * (v - D) / (1 - D), -Math.sin((v - D) / (1 - D) * Math.PI) * 0.07];
+  const s = Math.min(1, still / HERO_REST), k = 1 - s * s * (3 - 2 * s); // 止まるとき 1 → 0
+  const a = foot(u), b = foot((u + 0.5) % 1);
+  const w = (u % 0.5) * 2, st = 2 * D; // 半周期のうち接地の割合
+  const bob = w < st ? Math.sin(w / st * Math.PI) * 0.012 : -Math.sin((w - st) / (1 - st) * Math.PI) * 0.035;
+  return { a: [a[0] * k, a[1] * k], b: [b[0] * k, b[1] * k], bob: bob * k, k, u, grounded: [u < D, (u + 0.5) % 1 < D] };
+}
 export function drawHero(ctx, x, y, S, st, t) {
   ctx.save();
   orient(ctx, x, y, st.face);
   ctx.scale(S * 1.12, S * 1.12); // 主人公は敵より少し大きく見せる（当たり判定は同じ）
   const u = 1 / S; // 線の太さを S に合わせるため、以下は単位 1 = 1 セル
   if (st.dead) { heroDeath(ctx, st, t); ctx.restore(); return; }
-  const ph = st.moving ? st.walk * 9 : 0;
-  const bob = st.moving ? Math.abs(Math.sin(ph)) * -0.035 : Math.sin(t * 2.4) * 0.008;
+  const F = heroFeet(st.walk || 0, st.moving ? 0 : (st.still ?? 1));
+  const bob = F.bob + Math.sin(t * 2.4) * 0.008 * (1 - F.k);
   let sq = 1;
   if (st.pumping >= 0) sq = 1 - 0.08 * Math.max(0, Math.sin(st.pumping * Math.PI)); // 送気のたびに体が縮む
   ctx.translate(0, bob);
@@ -39,10 +53,9 @@ export function drawHero(ctx, x, y, S, st, t) {
   const lw = 0.035;
   ctx.lineWidth = lw; ctx.strokeStyle = PAL.ink; ctx.lineJoin = 'round';
   // 足
-  const l1 = Math.sin(ph) * 0.09, l2 = -l1;
   ctx.fillStyle = PAL.boot;
-  ell(ctx, -0.1 + l1, 0.33, 0.11, 0.07); ctx.fill(); ctx.stroke();
-  ell(ctx, 0.1 + l2, 0.33, 0.11, 0.07); ctx.fill(); ctx.stroke();
+  ell(ctx, -0.1 + F.a[0], 0.33 + F.a[1], 0.11, 0.07); ctx.fill(); ctx.stroke();
+  ell(ctx, 0.1 + F.b[0], 0.33 + F.b[1], 0.11, 0.07); ctx.fill(); ctx.stroke();
   // 空気タンク（背中）
   ctx.fillStyle = PAL.tank; rrect(ctx, -0.42, -0.12, 0.2, 0.4, 0.08); ctx.fill(); ctx.stroke();
   ctx.fillStyle = 'rgba(255,255,255,0.45)'; rrect(ctx, -0.39, -0.08, 0.05, 0.28, 0.025); ctx.fill();

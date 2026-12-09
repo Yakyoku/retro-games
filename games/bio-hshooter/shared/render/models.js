@@ -258,7 +258,7 @@ export function buildPlayer() {
   const roll = { x: 0, v: 0 }, pitch = { x: 0, v: 0 }, thrust = { x: 0.5, v: 0 };
   let chargeVis = 0, scare = 0;
   return {
-    obj: g,
+    obj: g, body, // body は測定用（tools/motion.mjs: 傾きの記録）
     anim(p, t, a = 1, dt = 1 / 60, ctx = {}) {
       const vx = ctx.vx || 0, vy = ctx.vy || 0, M = materials();
       body.rotation.x = spring(roll, 0.32 + Math.max(-0.8, Math.min(0.8, -vy * 0.075)), 16, dt); /* 自走 119: 常に 0.32rad 背を手前へ傾ける。真横からだと後退翼が縁しか見えず、盤面の中央の高さで自機が細く暗く沈んでいた */
@@ -309,6 +309,7 @@ export function buildPod() {
   let nodT = 9, wideT = 9; // 装着で「うなずく」・切り離しで「目を見開く」（経過秒）
   return {
     obj: g,
+    eye, // 測定用（tools/motion.mjs: まばたきの間隔）
     anim(pod, t, a = 1, dt = 1 / 60, ctx = {}) {
       // 色はなめらかに移る（結晶の色が変わった瞬間に飛ばない）
       tcol.set(colorOf[pod.level > 0 ? pod.color : 'P']); col.lerp(tcol, 1 - Math.exp(-10 * dt));
@@ -454,7 +455,7 @@ B.stilter = () => {
     return { hx, z, thigh, shin, knee, rest: hx * 1.7, fw: null, lift: 0, from: 0, to: 0, t: 1 };
   });
   let sq = { x: 1, v: 0 }; const eyeBase = eye.position.clone(); const blink = makeBlink(Math.random() * 9);
-  return { obj: g, anim(e, t, a = 1, dt = 1 / 60, ctx = {}) {
+  return { obj: g, legs, body, anim(e, t, a = 1, dt = 1 / 60, ctx = {}) {
     g.rotation.z = e.flip ? Math.PI : 0;
     const sgn = e.flip ? -1 : 1, bx = ctx.x ?? 0;
     const crouch = e.crouch > 0 ? 1 - e.crouch / 12 : 0, land = e.land > 0 ? e.land / 12 : 0;
@@ -463,17 +464,20 @@ B.stilter = () => {
     const hy = 0.12 - (1 - k) * 0.35;
     body.position.y = hy + 0.05;
     const walkDir = Math.sign(e.wv || 0) * sgn;
+    // 動き（2026-12-09）: 足の位置はワールド座標（盤面 x＋scroll）で覚える。以前は盤面座標だったので、立っている足が地面ごとスクロールの速さ（2.2u/s）で滑っていた。
+    // 足の高さは足の真下の地形に合わせる（坂・段差で足が浮く・めり込むのを防ぐ）。天井を歩く個体は ceil を使い、体が逆さなので符号を反転
+    const sc = ctx.scroll ?? 0, by = ctx.y ?? 0, gnd = (wx) => { const f = e.flip ? ctx.ceil : ctx.floor; if (!f) return FLOOR; const v = (f(wx) - by) * (e.flip ? -1 : 1); return Math.max(FLOOR - 0.45, Math.min(FLOOR + 0.45, v)); };
     legs.forEach((L, i) => {
-      // 足の位置は盤面座標で覚えておく（体が動いても足は地面に残る）
-      if (L.fw == null) L.fw = bx + L.rest * sgn;
-      let fx = (L.fw - bx) * sgn, fy = FLOOR;
-      if (e.air) { L.fw = bx + (L.rest * 0.6) * sgn; fx = L.rest * 0.6; fy = FLOOR + 0.35; L.t = 1; }
+      if (L.fwWorld == null) L.fwWorld = bx + sc + L.rest * sgn;
+      let fx = (L.fwWorld - sc - bx) * sgn, fy = gnd(L.fwWorld);
+      if (e.air) { L.fwWorld = bx + sc + (L.rest * 0.6) * sgn; fx = L.rest * 0.6; fy = FLOOR + 0.35; L.t = 1; }
       else {
-        // 離れすぎたら踏み出す（隣の脚と同時には上げない）
+        // 離れすぎたら踏み出す（隣の脚と同時には上げない）。着く先は体の進む先（歩く速さ×一歩の時間ぶん前）
         const busy = legs.some((o) => o !== L && o.t < 1);
-        if (L.t >= 1 && !busy && Math.abs(fx - L.rest) > 0.3) { L.from = L.fw; L.to = bx + (L.rest + walkDir * 0.22) * sgn; L.t = 0; }
-        if (L.t < 1) { L.t = Math.min(1, L.t + dt / 0.13); const u = L.t * L.t * (3 - 2 * L.t); L.fw = L.from + (L.to - L.from) * u; fx = (L.fw - bx) * sgn; fy = FLOOR + Math.sin(L.t * Math.PI) * 0.22; }
+        if (L.t >= 1 && !busy && Math.abs(fx - L.rest) > 0.3) { L.from = L.fwWorld; L.to = bx + sc + (L.rest + walkDir * 0.22) * sgn; L.fromY = fy; L.t = 0; }
+        if (L.t < 1) { L.t = Math.min(1, L.t + dt / 0.13); const u = L.t * L.t * (3 - 2 * L.t); L.fwWorld = L.from + (L.to - L.from) * u; fx = (L.fwWorld - sc - bx) * sgn; fy = (L.fromY ?? fy) + (gnd(L.to) - (L.fromY ?? fy)) * u + Math.sin(L.t * Math.PI) * 0.22; }
       }
+      L.fw = L.fwWorld - sc;
       // 2 関節の逆運動学（膝は上へ曲がる）
       const dx = fx - L.hx, dy = fy - hy; let d = Math.hypot(dx, dy); d = Math.min(d, A + Bn - 0.01);
       const th = Math.atan2(dy, dx), cosA = (A * A + d * d - Bn * Bn) / (2 * A * d), phi = Math.acos(Math.max(-1, Math.min(1, cosA)));
@@ -482,6 +486,7 @@ B.stilter = () => {
       setLink(L.thigh, L.hx, hy, L.z, kx, ky, L.z, 0.05);
       setLink(L.shin, kx, ky, L.z, fx, fy, L.z, 0.04);
       L.knee.position.set(kx, ky, L.z);
+      L.fy = fy; // 測定用（足の高さ）
       for (const [im, o, j] of [[legIM, L.thigh, i * 2], [legIM, L.shin, i * 2 + 1], [kneeIM, L.knee, i]]) { o.updateMatrix(); im.setMatrixAt(j, o.matrix); }
     });
     legIM.instanceMatrix.needsUpdate = true; kneeIM.instanceMatrix.needsUpdate = true;
@@ -813,5 +818,5 @@ export function buildEnemy(e) {
   addOutline(r.obj, e.boss ? 0.045 : Math.max(0.012, e.r * 0.035), e.boss || e.r >= 0.8 ? 1 : 2);
   let flash = null;
   if (!e.boss) { flash = flashShell(e.r * 1.05); holder.add(flash); }
-  return { obj: holder, inner: r.obj, anim: r.anim, face: !!r.face, organic: !!r.organic, chains: r.chains || null, flash, boss: !!e.boss };
+  return { obj: holder, inner: r.obj, anim: r.anim, face: !!r.face, organic: !!r.organic, chains: r.chains || null, flash, boss: !!e.boss, legs: r.legs || null /* 測定用（tools/motion.mjs） */ };
 }

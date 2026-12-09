@@ -69,7 +69,7 @@
     const t = now / 1000;
     let c = ctxOf('c-hero'); bg(c); const S = 120;
     drawHero(c, 120, 225, S, { face: 'right', moving: false, walk: 0, pumping: -1 }, t);
-    drawHero(c, 340, 225, S, { face: 'right', moving: true, walk: t, pumping: -1 }, t);
+    drawHero(c, 340, 225, S, { face: 'right', moving: true, walk: t * 2.9, pumping: -1 }, t);
     drawHero(c, 560, 225, S, { face: 'right', moving: false, pumping: (t * 3.3) % 1 }, t);
     drawHero(c, 780, 225, S, { face: 'right', dead: true, deadT: (t % 2), cause: 'enemy' }, t);
     c = ctxOf('c-chaser'); bg(c);

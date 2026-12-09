@@ -53,7 +53,7 @@ const SEQ = [['KeyD'], ['KeyD', 'KeyS'], ['KeyS'], ['KeyS', 'KeyA'], ['KeyA'], [
   await page.evaluate(() => {
     const g = window.__app.game; g.enemies.forEach((e) => { e.alive = false; }); g.red.x = 12; g.red.y = 9; g.red.px = 12; g.red.py = 9; g.lives = 99;
     const r3 = window.__r3, o = r3.red; window.__log = [];
-    const loop = (ts) => { window.__log.push({ ts, ry: o.rotation.y, by: o.userData.body.position.y, sy: o.userData.body.scale.y, x: g.red.x, y: g.red.y, key: window.__key || '' }); if (window.__log.length < 4000) requestAnimationFrame(loop); };
+    const loop = (ts) => { window.__log.push({ ts, ry: o.rotation.y, by: o.userData.body.position.y, sy: o.userData.body.scale.y, wob: o.userData.bob ? o.userData.bob.rotation.x : 0, x: g.red.x, y: g.red.y, key: window.__key || '' }); if (window.__log.length < 4000) requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
   });
   for (const keys of SEQ) {
@@ -65,13 +65,14 @@ const SEQ = [['KeyD'], ['KeyD', 'KeyS'], ['KeyS'], ['KeyS', 'KeyA'], ['KeyA'], [
   await page.waitForTimeout(800);
   const log = await page.evaluate(() => window.__log);
   let maxTurn = 0, turnFrames = 0, popFrames = 0;
-  for (let i = 1; i < log.length; i++) { let d = log[i].ry - log[i - 1].ry; d = Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) * 180 / Math.PI; if (d > 0.5) turnFrames++; if (d >= 30) popFrames++; maxTurn = Math.max(maxTurn, d); }
+  let maxRate = 0; // 1 秒あたりの回転（fps に依らない比べ方）。1 フレームの飛びは 30fps 以上のフレームだけで数える（遅い fps では 1 フレームに大きく回るのが正しい）
+  for (let i = 1; i < log.length; i++) { let d = log[i].ry - log[i - 1].ry; d = Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) * 180 / Math.PI; const fdt = (log[i].ts - log[i - 1].ts) / 1000; if (d > 0.5) turnFrames++; if (d >= 30 && fdt < 1 / 30) popFrames++; maxTurn = Math.max(maxTurn, d); if (fdt > 0) maxRate = Math.max(maxRate, d / fdt); }
   // 90 度の向き変え（D → S）にかかった時間
   const iS = log.findIndex((r) => r.key === 'KeyS'); let t90 = null;
   if (iS > 0) { const ry0 = log[iS].ry, want = 0; for (let i = iS; i < log.length && log[i].key === 'KeyS'; i++) { let d = log[i].ry - want; d = Math.abs(Math.atan2(Math.sin(d), Math.cos(d))); if (d < 0.1) { t90 = Math.round(log[i].ts - log[iS].ts); break; } } }
   const fps = log.length > 2 ? +((log.length - 1) / ((log.at(-1).ts - log[0].ts) / 1000)).toFixed(1) : 0;
   const bys = log.map((r) => r.by), sys = log.map((r) => r.sy);
-  result.turn3d = { frames: log.length, fps, maxDegPerFrame: +maxTurn.toFixed(1), popFrames, turningFrames: turnFrames, ms90: t90, bobRange: [+Math.min(...bys).toFixed(3), +Math.max(...bys).toFixed(3)], squashRange: [+Math.min(...sys).toFixed(3), +Math.max(...sys).toFixed(3)], errors: errs };
+  result.turn3d = { frames: log.length, fps, maxDegPerFrame: +maxTurn.toFixed(1), maxDegPerSec: Math.round(maxRate), popFramesAt30fpsUp: popFrames, turningFrames: turnFrames, ms90: t90, bobRange: [+Math.min(...bys).toFixed(3), +Math.max(...bys).toFixed(3)], squashRange: [+Math.min(...sys).toFixed(3), +Math.max(...sys).toFixed(3)], errors: errs };
   // 遅れ: キーを押してから位置が変わるまでのフレーム数
   const lat = await page.evaluate(async () => {
     const g = window.__app.game, x0 = g.red.x; let n = 0;
@@ -81,6 +82,24 @@ const SEQ = [['KeyD'], ['KeyD', 'KeyS'], ['KeyS'], ['KeyS', 'KeyA'], ['KeyA'], [
     return n;
   });
   result.turn3d.inputLatencyFrames = lat;
+  // トゲムシの脚: 巡回中の 1 匹の左前の足先の地面上の位置（体の位置＋前向き×脚のずれ）を毎フレーム記録し、着いている間の滑りを出す
+  const legLog = await page.evaluate(async () => {
+    const g = window.__app.game, r3 = window.__r3; g.enemies.forEach((e) => { e.alive = e.kind === 'patrol'; });
+    const k = g.enemies.findIndex((e) => e.kind === 'patrol'); if (k < 0) return null;
+    const o = r3.enemies[k], out = [];
+    await new Promise((res) => { const f = () => { const leg = o.userData.legs.find((l) => l.userData.i === 0 && l.userData.sd === -1), e = g.enemies[k];
+      const pos = leg.position.z - leg.userData.z, ry = o.rotation.y, fx = Math.sin(ry), fz = Math.cos(ry);
+      out.push({ x: o.position.x + fx * pos, z: o.position.z + fz * pos, up: leg.position.y > 0.0801, frozen: g.freezeT > 0 });
+      if (out.length < 60) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); });
+    return out;
+  });
+  if (legLog) {
+    let slide = 0, n = 0, steps = 0;
+    for (let i = 1; i < legLog.length; i++) { if (!legLog[i].up && !legLog[i - 1].up) { slide = Math.max(slide, Math.hypot(legLog[i].x - legLog[i - 1].x, legLog[i].z - legLog[i - 1].z)); n++; } if (legLog[i].up && !legLog[i - 1].up) steps++; }
+    result.turn3d.beetleLeg = { frames: legLog.length, stanceFramePairs: n, liftOffs: steps, maxStanceSlideUnits: +slide.toFixed(4) };
+  }
+  const wobs = log.map((r) => r.wob);
+  result.turn3d.wobbleRange = [+Math.min(...wobs).toFixed(3), +Math.max(...wobs).toFixed(3)];
   await ctx.close();
 }
 
@@ -94,7 +113,7 @@ const SEQ = [['KeyD'], ['KeyD', 'KeyS'], ['KeyS'], ['KeyS', 'KeyA'], ['KeyA'], [
   await page.evaluate(() => {
     const g = window.__app.game; g.enemies.forEach((e) => { e.alive = false; }); g.red.x = 12; g.red.y = 9; g.lives = 99;
     const r = window.__r2d; window.__log = [];
-    const loop = (ts) => { window.__log.push({ ts, lean: (r.lean && r.lean.round) || 0, key: window.__key || '' }); if (window.__log.length < 4000) requestAnimationFrame(loop); };
+    const loop = (ts) => { window.__log.push({ ts, lean: (r.lean && r.lean.round) || 0, wob: (r.wob && r.wob.round) ? r.wob.round.a : 0, key: window.__key || '' }); if (window.__log.length < 4000) requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
   });
   for (const keys of [['KeyD'], [], ['KeyA'], []]) {
@@ -106,7 +125,16 @@ const SEQ = [['KeyD'], ['KeyD', 'KeyS'], ['KeyS'], ['KeyS', 'KeyA'], ['KeyA'], [
   const log = await page.evaluate(() => window.__log);
   let maxStep = 0; for (let i = 1; i < log.length; i++) maxStep = Math.max(maxStep, Math.abs(log[i].lean - log[i - 1].lean));
   const leans = log.map((r) => r.lean);
-  result.lean2d = { frames: log.length, maxLeanRad: +Math.max(...leans.map(Math.abs)).toFixed(3), maxStepPerFrame: +maxStep.toFixed(4), errors: errs };
+  // 揺れ物: 右へ 0.7 秒進んで止まったあとの葉っぱの角度（揺り戻しと静まるまで）
+  const iStop = log.findIndex((r, i) => i > 0 && log[i - 1].key === 'KeyD' && r.key === '');
+  let wob2d = null;
+  if (iStop > 0) {
+    const t0 = log[iStop].ts, iNext = log.findIndex((r, i) => i > iStop && r.key !== ''), aft = log.slice(iStop, iNext > 0 ? iNext : undefined);
+    const peak = Math.min(...log.slice(0, iStop).map((r) => r.wob)), back = Math.max(...aft.map((r) => r.wob));
+    const quiet = aft.find((r, i) => aft.slice(i).every((q) => Math.abs(q.wob) < 0.02));
+    wob2d = { movingRad: +peak.toFixed(3), overshootRad: +back.toFixed(3), settleMs: quiet ? Math.round(quiet.ts - t0) : null, series: aft.filter((_, i) => i % 3 === 0).map((r) => [Math.round(r.ts - t0), +r.wob.toFixed(3)]) };
+  }
+  result.lean2d = { wobble: wob2d, frames: log.length, maxLeanRad: +Math.max(...leans.map(Math.abs)).toFixed(3), maxStepPerFrame: +maxStep.toFixed(4), errors: errs };
   // 表情の一覧（drawRed / drawBlue を顔の種類ごとに 1 枚の canvas へ）
   const png = await page.evaluate(() => {
     const r = window.__r2d, g = window.__app.game, S = 120, faces = ['normal', 'happy', 'hurt', 'scared', 'phew', 'puzzled', 'yawn'];

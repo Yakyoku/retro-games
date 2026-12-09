@@ -101,7 +101,7 @@
     const S = Math.min(W, H) * 0.09, y = H * 0.82;
     const x = ((t * 0.06) % 1.4 - 0.2) * W;
     g.fillStyle = 'rgba(20,12,8,.7)'; g.fillRect(0, y - S * 0.55, W, S * 1.1);
-    drawHero(g, x, y, S, { face: 'right', moving: true, walk: t, pumping: -1 }, t);
+    drawHero(g, x, y, S, { face: 'right', moving: true, walk: t * 2.9, pumping: -1 }, t);
     drawChaser(g, x + S * 2.2, y, S, { state: 'walk', anim: t, face: 'left', amt: 0.25 + 0.2 * Math.sin(t * 2), look: [-1, 0] }, t);
     drawFire(g, x + S * 4.4, y, S, { state: 'walk', anim: t, face: 'left', amt: 0, look: [-1, 0], t: 0 }, t);
     if (!reduce) requestAnimationFrame(f);

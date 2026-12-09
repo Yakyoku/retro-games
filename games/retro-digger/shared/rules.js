@@ -137,6 +137,14 @@ export function spreadOffsets(list, pos, R = 0.75, max = 0.3) {
   }
   return out;
 }
+// 一人称の走りの頭の上下（12/9: 3D は 2.6m/秒で進むのに視点が滑るだけで、体の大きさ・速さの手がかりがなかった）。
+// 身長 1.67m のジョギング: 1 歩 0.93m（2.8 歩/秒）、頭は 1 歩に 1 回、着地で下がって約 2.4cm 上下、左右は 1 歩おきに 0.8cm。
+// dist は進んだ距離（m）、still は止まってからの秒。止まると 0.15 秒でおさまる。戻り値は目の高さからのずれ（m）
+export const JOG_STRIDE = 0.93;
+export function jogBob(dist, still = 0) {
+  const s = Math.min(1, still / 0.15), k = 1 - s * s * (3 - 2 * s), ph = dist / JOG_STRIDE * Math.PI;
+  return { y: -0.024 * Math.abs(Math.cos(ph)) * k + 0.012 * k, x: 0.008 * Math.sin(ph) * k, k };
+}
 // 状態のつなぎ（12/9: 歩き→膨張・待機などで跳ねや揺れが 1 コマで消え、体と足が跳んでいた）。
 // 重み w を目標（0 か 1）へ 1 秒に 1/dur の速さで近づける。s に w と最後の時刻を持つ。間が 0.2 秒以上空いたら目標へ飛ぶ
 export const BLEND_DUR = 0.12;

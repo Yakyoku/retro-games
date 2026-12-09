@@ -11,7 +11,7 @@ import { makeFrameClock } from '../../shared/frame-clock.js';
 import { loadAudio, EVENT_SFX } from '../../shared/audio-safe.js';
 import { DIFFICULTIES, DIFFICULTY_IDS, RULES, TUNE3D as T } from '../../shared/config.js';
 import { STAGES_3D } from '../../shared/stages.js';
-import { makeScore, stepLanded } from '../../shared/rules.js';
+import { makeScore, stepLanded, jogBob } from '../../shared/rules.js';
 import * as save from '../../shared/save.js';
 
 const DEBUG = /[?&]debug=1/.test(location.search);
@@ -19,6 +19,8 @@ const WANT_VR = /[?&]vr=1/.test(location.search);
 const IS_QUEST = /OculusBrowser|Quest/i.test(navigator.userAgent);
 const $ = (id) => document.getElementById(id);
 const S = save.settings();
+const bobS = { dist: 0, still: 1 }; // 一人称の走りの頭の上下（12/9）
+const REDUCE_MOTION = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches; // OS の「視差効果を減らす」では揺らさない
 const quality = S.quality === 'auto' ? (IS_QUEST ? 'standard' : 'high') : S.quality;
 
 // ---------- 描画の準備 ----------
@@ -599,7 +601,14 @@ renderer.setAnimationLoop((now, frame) => {
     updateThreat(simT);
   } else { audio.music.setWalking(false); if (threatKey || threatMesh.visible) { threatKey = ''; threatMesh.visible = false; threatCv.getContext('2d').clearRect(0, 0, threatCv.width, threatCv.height); } }
   // 視点
-  if (!xr && g) { rig.position.set(g.player.x, 0, g.player.z); rig.rotation.set(0, 0, 0); camera.position.set(0, T.eye, 0); camera.rotation.set(pitch, yaw, 0, 'YXZ'); }
+  if (!xr && g) {
+    // 12/9: 走りの頭の上下（進んだ距離に結びつける。止まると 0.15 秒でおさまる。VR では使わない）
+    const mv = Math.hypot(g.player.x - (bobS.x ?? g.player.x), g.player.z - (bobS.z ?? g.player.z)); bobS.x = g.player.x; bobS.z = g.player.z;
+    if (mv > 0.002 && mv < 0.5 && g.phase === 'play') { bobS.dist += mv; bobS.still = 0; } else bobS.still += dt;
+    const jb = REDUCE_MOTION ? { x: 0, y: 0 } : jogBob(bobS.dist, bobS.still);
+    rig.position.set(g.player.x, 0, g.player.z); rig.rotation.set(0, 0, 0);
+    camera.position.set(Math.cos(yaw) * jb.x, T.eye + jb.y, -Math.sin(yaw) * jb.x); camera.rotation.set(pitch, yaw, 0, 'YXZ');
+  }
   if (!xr && !g) { rig.position.set(0, 0, 0); }
   // 道具の位置
   // 縦長の画面では横の視野が狭く、ノズルが右へはみ出していた（12/8 画面の大きさの総当たりで発見）→ 横の視野に合わせて寄せる

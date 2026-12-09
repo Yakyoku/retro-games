@@ -358,7 +358,7 @@ function updateRocks(g, dt, missPhase) {
     rockTick(r, dt, g.diff.warn, (t, d) => emit(g, t, d));
     if (r.state === 'fall') {
       const y0 = r.y;
-      r.vy = Math.min(T.rockFall, r.vy + 22 * dt);
+      r.vy = Math.min(T.rockFall, r.vy + T.rockGravity * dt); // 12/9: 22m/s²（2.2G）→ 地球の重力
       r.y = Math.max(0.78, r.y - r.vy * dt);
       const bottom = r.y - 0.78; // 岩の下端
       // 通った高さ全体（y0..y）で判定する（速く落ちてもすり抜けない）

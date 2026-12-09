@@ -1,6 +1,6 @@
 // 目標時間の見直し用の自動ボット（見た目なし・共通コアだけで速く回す）。
 // 使い方: node tools/par-bot.mjs [seeds=5]  → 各面のクリア秒数・ミス数・目標時間（parSec）を表にして docs/par-bot.json に書く
-// 作戦: 回収対象の多い場所を、杭 3 本以上の輪・杭 2 本＋赤の三角形・杭 1 本＋外周の辺・杭 1 本＋角をはさむ隣の辺のどれかで囲む（いちばん効率のよいもの）。人のうまい遊び方より遅い「下限の目安」で、敵は避けない（ミスは数えるだけ）
+// 作戦: 回収対象の多い場所を、杭 3 本以上の輪・杭 2 本＋赤の三角形・杭 1 本＋外周の辺・杭 1 本＋角をはさむ隣の辺・角と杭の凸包の外側の杭の列＋角をはさむ隣の辺のどれかで囲む（いちばん効率のよいもの）。人のうまい遊び方より遅い「下限の目安」で、敵は避けない（ミスは数えるだけ）
 import { writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -76,6 +76,22 @@ function plan(g) {
       if (!best || score > best.score) best = { h: [A, P, B], score, free: true, edge: true, P, out: { x: sx, y: sy } };
     }
   }
+  // 角をはさむ隣の辺で閉じる形（杭の列）: 角から遠い杭でも、角と杭の凸包の「角から見て外側の列」を順に回れば、赤は一方の辺・青は隣の辺で閉じられる（10 面の十字の 4 区画など）
+  for (const [cx, cy] of [[0, 0], [BOARD.w, 0], [BOARD.w, BOARD.h], [0, BOARD.h]]) {
+    const near = alive.filter((q) => Math.hypot(q.x - cx, q.y - cy) < 9); if (near.length < 2) continue;
+    const sx = cx ? -1 : 1, sy = cy ? -1 : 1, C = { x: cx, y: cy };
+    const ps = g.pegs.filter((p) => Math.hypot(p.x - cx, p.y - cy) < 14); if (ps.length < 2) continue;
+    const hp = hull([C, ...ps]); const k = hp.findIndex((p) => p === C); if (k < 0) continue;
+    const ang = (p) => Math.atan2((p.y - cy) * sy, (p.x - cx) * sx); // 0 = 横の辺ぞい、π/2 = 縦の辺ぞい
+    const chain = [...hp.slice(k + 1), ...hp.slice(0, k)].sort((a, b) => ang(a) - ang(b)); if (chain.length < 2) continue;
+    const A = clampIn({ x: chain[0].x + sx * 1.6, y: cy }, 0.2), B = clampIn({ x: cx, y: chain[chain.length - 1].y + sy * 1.6 }, 0.2);
+    const poly = [A, ...chain, B, C];
+    const n = alive.filter((q) => inPoly(q, poly)).length; if (n < 2) continue;
+    let per = Math.hypot(A.x - chain[0].x, A.y - chain[0].y) + Math.hypot(B.x - chain[chain.length - 1].x, B.y - chain[chain.length - 1].y);
+    for (let i = 1; i < chain.length; i++) per += Math.hypot(chain[i].x - chain[i - 1].x, chain[i].y - chain[i - 1].y);
+    const score = n / (per + 6);
+    if (!best || score > best.score) best = { h: [A, ...chain, B], score, free: true, chainCorner: { A, B, chain, sx, sy } };
+  }
   if (!best) return null;
   // 赤が待つ頂点は、追ってくる敵からいちばん遠い杭にする（待っている間につかまらないように）
   const chasers = g.enemies.filter((e) => e.alive && e.kind === 'chaser');
@@ -85,6 +101,7 @@ function plan(g) {
   const out = (p, k) => { const dx = p.x - c.x, dy = p.y - c.y, l = Math.hypot(dx, dy) || 1; return clampIn({ x: p.x + (dx / l) * k, y: p.y + (dy / l) * k }, 0.45); };
   // 赤は最初の杭の外で待ち、青は残りの杭の外側を順に回って最初の杭の外へ戻り、赤に触れて閉じる
   const park = best.free ? h[0] : out(h[0], 1.1);
+  if (best.chainCorner) { const { A, B, chain, sx, sy } = best.chainCorner; const l = Math.SQRT2; return { park: A, way: [...chain.map((p) => clampIn({ x: p.x + (sx / l) * 0.9, y: p.y + (sy / l) * 0.9 }, 0.45)), B], k: 0, t: 0 }; }
   if (best.edge) { const P = best.P, A = best.h[0], B = best.h[2]; const ix = best.out ? best.out.x : P.x - (A.x + B.x) / 2, iy = best.out ? best.out.y : P.y - (A.y + B.y) / 2, l = Math.hypot(ix, iy) || 1; return { park: A, way: [clampIn({ x: P.x + (ix / l) * 0.9, y: P.y + (iy / l) * 0.9 }, 0.45), B], k: 0, t: 0 }; }
   const way = best.free ? [...h.slice(1).map((p) => out(p, 0.9)), park] : [...h.slice(1).map((p) => out(p, 0.9)), out(h[0], 0.9), park];
   return { park, way, k: 0, t: 0 };

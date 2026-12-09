@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-09T04:40:55.516Z",
+  "at": "2026-12-09T04:43:09.115Z",
   "seeds": 5,
   "rows": [
     {
@@ -16,7 +16,7 @@
       "name": "ならぶ杭",
       "mush": 20,
       "par": 90,
-      "botMedianSec": 24,
+      "botMedianSec": 27,
       "cleared": "5/5",
       "missesAvg": 0
     },
@@ -43,7 +43,7 @@
       "name": "コの字の池",
       "mush": 24,
       "par": 98,
-      "botMedianSec": 64,
+      "botMedianSec": 47,
       "cleared": "5/5",
       "missesAvg": 0
     },
@@ -61,16 +61,16 @@
       "name": "回り道",
       "mush": 24,
       "par": 98,
-      "botMedianSec": 85,
+      "botMedianSec": 78,
       "cleared": "5/5",
-      "missesAvg": 0.8
+      "missesAvg": 0
     },
     {
       "stage": 8,
       "name": "杭の輪",
       "mush": 24,
       "par": 98,
-      "botMedianSec": 88,
+      "botMedianSec": 34,
       "cleared": "5/5",
       "missesAvg": 0
     },
@@ -88,16 +88,16 @@
       "name": "十字の小道",
       "mush": 28,
       "par": 106,
-      "botMedianSec": 133,
+      "botMedianSec": 33,
       "cleared": "5/5",
-      "missesAvg": 1.6
+      "missesAvg": 0
     },
     {
       "stage": 11,
       "name": "散り星",
       "mush": 28,
       "par": 106,
-      "botMedianSec": 52,
+      "botMedianSec": 37,
       "cleared": "5/5",
       "missesAvg": 0
     },

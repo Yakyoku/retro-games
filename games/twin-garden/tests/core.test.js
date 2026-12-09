@@ -534,6 +534,15 @@ test('1 面（はじまりの庭）はボットで 2〜4 面のどれよりも�
   assert.ok(first != null && first <= later, `1 面 ${first} 秒・2〜4 面の最長 ${later} 秒`);
 });
 
+test('10 面（十字の小道）は杭の列で角を囲めば早く終わる（ボットの中央値 60 秒以内、角の囲みを使う）', async () => {
+  const { runStage } = await import('../tools/par-bot.mjs');
+  const t = [], corners = [];
+  for (const s of [1000, 1077, 1154]) { let c = 0; const r = runStage(9, s, (g) => { for (const e of g.events || []) if (e.type === 'corner') c++; }); t.push(r.sec ?? 999); corners.push(c); }
+  t.sort((a, b) => a - b);
+  assert.ok(t[1] <= 60, `中央値 ${t[1]} 秒`);
+  assert.ok(corners.every((c) => c >= 2), `角の囲み ${corners}`);
+});
+
 test('なかまよび: 残り 3 匹以下で 1 回だけ huddle を出し、残りの家が 1 か所に集まる（ボーナスでは集まらない）', () => {
   const g = playing({ difficulty: 'normal', mode: 'arcade', startStage: 0, seed: 7 });
   g.enemies.forEach((e) => { e.alive = false; });

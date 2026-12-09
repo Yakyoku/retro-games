@@ -2,6 +2,7 @@
 // 動かない層は Sprites に焼き、動く部位・発光は毎フレーム上に重ねる。当たり判定（e.r など）と見た目の大きさを合わせる。
 // R = Render2D（ctx, sp, fx, now, dt, cam, g, pal を持つ）
 import { VIEW_W, VIEW_H, SHIELD } from '../shared/config.js';
+import { WALKER_GAIT, drawAngle } from '../shared/gait.js';
 import { TAU, lerp, clamp, ease, rgba, mix, lite, dark, rnd, pg, rpg, ci, el, rr, blobPath, rot2, mirY, tex, solid, ball, seam, rivet, lamp, glass, shadow, crack, hazard, put, putF, glow, glowE, streak, K } from './kit2d.js';
 
 const R01 = Math.random;
@@ -397,9 +398,10 @@ function paintDart(c, col, eye, carrier) {
 function drawDart(R, e, f, v) {
   const ctx = R.ctx, key = e.carrier ? 'red' : (DART_PAL[e.pat] ? e.pat : 'line'), pal = DART_PAL[key];
   const s = R.sp.get('dart_' + key, 1.4, 1.2, (c) => paintDart(c, pal[0], pal[1], e.carrier));
-  if (v.tk !== R.tickN) { const d = v.pa === undefined ? 0 : angDiff(e.ang, v.pa); v.pa = e.ang; v.tk = R.tickN; v.bank = lerp(v.bank || 0, clamp(d * 14, -1, 1), 0.2); }
+  const da = drawAngle(e, v, R.dt);   // 向きの急な反転は 1 フレーム 24 度までで回す（shared/gait.js）
+  if (v.tk !== R.tickN) { const d = v.pa === undefined ? 0 : angDiff(da, v.pa); v.pa = da; v.tk = R.tickN; v.bank = lerp(v.bank || 0, clamp(d * 14, -1, 1), 0.2); }
   const bank = v.bank || 0, sp = Math.hypot(e.vx, e.vy) * 60;
-  face(ctx, e.ang);
+  face(ctx, da);
   // エンジンの光と尾
   const fl = 0.35 + sp * 0.05 + Math.sin(R.now * 50 + e.id) * 0.06;
   streak(ctx, -0.6 - fl, 0, fl, 0.2, e.carrier ? '#ffb040' : '#7ad8ff', 0.9, 'flame');
@@ -528,7 +530,7 @@ function leg(ctx, hx, hy, fx, fy, bend) {
   ctx.fillStyle = '#9aa4b8'; ctx.fillRect(fx - 0.15, fy + 0.01, 0.26, 0.04);
 }
 function drawWalker(R, e, f, v) {
-  const ctx = R.ctx, c0 = isC(e), dir = c0 ? -1 : 1, fc = e.vx < 0 ? 1 : -1;
+  const ctx = R.ctx, c0 = isC(e), dir = c0 ? -1 : 1;
   const body = R.sp.get('walker' + (c0 ? 'c' : 'f'), 1.7, 1.2, (c) => {
     solid(c, rr(-0.82, -0.02, 0.5, 0.13, 0.03), '#3a4254', { g: 'cyl', d: 0.015, lw: 0.022 });         // 砲
     fillP(c, rr(-0.84, 0.0, 0.05, 0.09), '#08090c');
@@ -540,21 +542,19 @@ function drawWalker(R, e, f, v) {
     for (const [x, y] of [[0.26, 0.3], [0.42, 0.2], [0.3, -0.06]]) rivet(c, x, y, 0.02);
     solid(c, rr(0.3, 0.38, 0.06, 0.2, 0.02), '#5a6478', { g: 'cylx', d: 0, lw: 0.018 }); lamp(c, 0.33, 0.6, 0.03, '#ff5a3a', 2);   // アンテナ
   }, { flip: c0 });
-  const ph = e.walk || 0, air = e.jump > 0, land = (e.land || 0) / 12;
-  const cr = (e.crouch > 0 ? 0.22 * Math.min(1, (13 - e.crouch) / 5) : 0) + land * 0.16;
+  // 脚は shared/gait.js（接地中の足は地面に固定・足ごとに地面の高さへ・空中の姿勢と混ぜる・0.35 秒で振り向く）
+  const P = WALKER_GAIT.pose(e, R.g, R.ex, R.ey, v, R.dt, true), fc = P.fc, sg = P.sgn;
+  const air = e.jump > 0, land = (e.land || 0) / 12;
   if (land > 0 && !v.landed) { v.landed = true; for (let i = 0; i < 6; i++) R.fx.smoke(R.ex + (R01() - 0.5) * 1.2, R.ey - dir * 0.75, (R01() - 0.5) * 3, dir * (0.2 + R01() * 0.5), 0.3, 0.6, 0.5, 'dust'); R.fx.shake(0.06); }
   if (land === 0) v.landed = false;
-  if (air && !v.air) { for (let i = 0; i < 4; i++) R.fx.smoke(R.ex + (R01() - 0.5) * 0.8, R.ey - dir * 0.75, (R01() - 0.5) * 2, dir * 0.3, 0.25, 0.5, 0.45, 'dust'); R.fx.flashAt(R.ex - fc * 0.8, R.ey, 0.45, 0.08, 4); }
+  if (air && !v.air) { for (let i = 0; i < 4; i++) R.fx.smoke(R.ex + (R01() - 0.5) * 0.8, R.ey - dir * 0.75, (R01() - 0.5) * 2, dir * 0.3, 0.25, 0.5, 0.45, 'dust'); R.fx.flashAt(R.ex - sg * 0.8, R.ey, 0.45, 0.08, 4); }
   v.air = air;
-  ctx.save(); ctx.scale(fc, dir);
-  const by = 0.02 - cr;
-  for (const [s, hx] of [[Math.PI, 0.16], [0, -0.14]]) {
-    const k = Math.sin(ph + s), lift = Math.max(0, Math.cos(ph + s));
-    const fxx = air ? hx - 0.1 : hx + k * 0.38, fyy = air ? by - 0.5 + Math.min(0.2, e.jump * 0.01) : -0.8 + 0.1 + lift * 0.13 * Math.min(1, Math.abs(e.vx) * 40);
-    leg(ctx, hx, by - 0.1, fxx, fyy - 0.1, -1);
-  }
+  const by = P.by, w = Math.max(0.08, Math.abs(fc));      // 振り向きの途中は真横から見た幅が細くなる
+  ctx.save(); ctx.scale(sg * w, dir);
+  // 奥の脚 → 体 → 手前の脚 の順でなく、従来どおり脚を先に描く（体が腰を隠す）
+  for (const l of P.legs) leg(ctx, l.hx, by - 0.1, l.hx - l.f, l.y, -1);
   ctx.restore();
-  ctx.save(); ctx.translate(0, by * dir); ctx.scale(fc * (1 + land * 0.1), 1 - land * 0.12 + (air ? 0.05 : 0));
+  ctx.save(); ctx.translate(0, by * dir); ctx.scale(sg * w * (1 + land * 0.1), 1 - land * 0.12 + (air ? 0.05 : 0));
   putF(ctx, R.sp, body, f);
   glow(ctx, -0.28, 0.23 * dir, 0.3, '#ff4a3a', (e.crouch > 0 ? 1 : 0.5) + 0.2 * Math.sin(R.now * 8));
   if (e.crouch > 0) glow(ctx, -0.84, 0.045 * dir, 0.3 * (1 - e.crouch / 12) + 0.05, '#ffb050', 0.9);
@@ -627,7 +627,7 @@ function drawDrone(R, e, f, v) {
       solid(c, rr(-0.5, -0.06, 0.1, 0.12, 0.02), '#2a2038', { g: 'cyl', d: 0, lw: 0.016 });
     }
   });
-  face(ctx, e.ang);
+  face(ctx, drawAngle(e, v, R.dt));
   const fl = 0.3 + Math.sin(R.now * 55 + e.id) * 0.07;
   if (!flesh) { streak(ctx, -0.48 - fl, 0, fl, 0.16, '#ff8aff', 0.9, 'flame'); glow(ctx, -0.5, 0, 0.2, '#ff8aff', 0.6 + 0.3 * Math.sin(R.now * 20 + e.id)); }
   else ctx.scale(1 + Math.sin(R.now * 14 + e.id) * 0.06, 1 - Math.sin(R.now * 14 + e.id) * 0.06);

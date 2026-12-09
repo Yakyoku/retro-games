@@ -1,32 +1,104 @@
-// 歩く敵（ウォーカー）の脚の位置。2D の描画（2d/sprites2d.js）と計測（tests/motion.mjs）が同じ式を使う。
-// 体の中心からの相対位置（体のローカル座標: x は向き fc を掛ける前、y は上が正）と、接地しているかを返す。
+// 歩く敵（ウォーカー）の脚の動き。2D の描画（2d/sprites2d.js）・3D の描画（3d/chars3d.js）・計測（tests/motion.mjs）が同じ式を使う。
+// 座標: 体の中心からの相対位置。f は進む向きを正とした前後、y は上を正（天井を歩く時は描画側で反転）。
+// 2026-12-09 作り直し: 接地中の足は地面に固定（体に対して進む速さと同じ速さで後ろへ）、足ごとに真下の地面の高さへ置く、
+// 空中の姿勢とは地面からの高さで混ぜる、向きの反転は 0.35 秒かけて振り向く。
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const smooth = (t) => t * t * (3 - 2 * t);
+
 export const WALKER_GAIT = {
-  legs: [[Math.PI, 0.16], [0, -0.14]],      // [位相のずれ, 腰の横位置]
-  local(e, ph, s, hx, by) {
-    const air = e.jump > 0;
-    if (air) return { x: hx - 0.1, y: by - 0.6 + Math.min(0.2, e.jump * 0.01), ground: false };
-    const k = Math.sin(ph + s), lift = Math.max(0, Math.cos(ph + s)) * 0.13 * Math.min(1, Math.abs(e.vx) * 40);
-    return { x: hx + k * 0.38, y: -0.8 + lift, ground: lift <= 1e-6 };
+  A: 0.4,                 // 歩幅の半分（足が腰の前後に出る量）
+  DUTY: 0.55,               // 1 周期のうち接地している割合（両足が着いている時間がある）
+  H: 0.16,                 // 足を上げる高さ
+  HIP: 0.8,                // 体の中心から地面までの高さ（ルールの e.y = 地面 + 0.8）
+  REACH: 0.86,             // 腰から足までの最大の長さ
+  TURN: 0.35,              // 振り向きにかける秒数
+  legs: [[0, 0.16], [0.5, -0.14]],      // [位相のずれ（周期の割合）, 腰の横位置（絵の座標）]
+  // ルールの e.walk は「進んだ距離 × 3」。描画は補間した位置 x に合わせて距離を戻す（tick の途中でも足が滑らない）
+  dist(e, x) { return (e.walk || 0) / 3 - Math.abs(e.x - x); },
+  ground(e, g, wx) { return e.anchor === 'c' ? g.ceilAt(wx) : g.floorAt(wx); },
+  // 向き: 進む向きへ TURN 秒かけて体を回す（角度 0＝左向き、π＝右向き。真横から見た幅は cos で細くなる＝振り向き）。st は敵ごとの描画の状態
+  facing(e, st, dt) {
+    const want = e.vx < 0 ? 0 : e.vx > 0 ? Math.PI : (st.ang ?? 0);
+    if (st.ang === undefined) st.ang = want;
+    const step = (Math.PI / this.TURN) * dt;
+    st.ang = clamp(st.ang + clamp(want - st.ang, -step, step), 0, Math.PI);
+    return Math.cos(st.ang);
   },
-  phase(e) { return e.walk || 0; },
-  facing(e) { return e.vx < 0 ? 1 : -1; },
-  // 世界座標の足（計測用）
-  feet(e, g) {
-    const dir = e.anchor === 'c' ? -1 : 1, fc = this.facing(e), ph = this.phase(e);
+  // flat=true は 2D（2 本の脚が絵の上で左右にずれて並ぶので、足元の地面も腰の横位置 hx の分ずらして取る）
+  pose(e, g, x, y, st, dt, flat = false) {
+    const dir = e.anchor === 'c' ? -1 : 1, fc = this.facing(e, st, dt);
+    const sgn = fc >= 0 ? 1 : -1;
+    const K = this.DUTY / (2 * this.A), d = this.dist(e, x);
+    const lift = this.H * clamp(Math.abs(e.vx) * 40, 0, 1);
     const cr = (e.crouch > 0 ? 0.22 * Math.min(1, (13 - e.crouch) / 5) : 0) + ((e.land || 0) / 12) * 0.16;
-    const by = 0.02 - cr;
-    const r = this.legs.map(([s, hx]) => { const f = this.local(e, ph, s, hx, by); return { x: e.x + fc * f.x, y: e.y + dir * f.y, ground: f.ground }; });
-    r.fc = fc; return r;
+    // 地面からの高さ（跳んでいる時だけ正）→ 空中の姿勢の混ぜ具合
+    const gb = this.ground(e, g, x), above = Math.max(0, dir * (y - gb) - this.HIP);
+    // 空中の姿勢へは 0.1 秒（6 フレーム）より速く変えない。着地の前は地面に近づくにつれて脚を伸ばし始める
+    const airWant = clamp(above / 0.9, 0, 1);
+    if (st.air === undefined) st.air = airWant;
+    const am = 10 * Math.min(dt, 0.1); st.air += clamp(airWant - st.air, -am, am);
+    const air = st.air;
+    const legs = this.legs.map(([off, hx]) => {
+      const u = (((d * K + off) % 1) + 1) % 1;
+      let f, up = 0, stance = u < this.DUTY;
+      if (stance) f = this.A - 2 * this.A * (u / this.DUTY);
+      else { const s = (u - this.DUTY) / (1 - this.DUTY); f = -this.A + 2 * this.A * smooth(s); up = lift * Math.sin(Math.PI * s); }
+      const wx = x - fc * f + (flat ? fc * hx : 0);      // 足の真下（世界の x）
+      return { f, hx, u, stance, up, wx };
+    });
+    // 体の高さ: 2 本の足の地面の平均が体の真下より低ければ、半分だけ体を下げる（下り坂・段差）
+    const gs = legs.map((l) => dir * (this.ground(e, g, l.wx) - y));
+    const mean = (gs[0] + gs[1]) / 2;
+    // さらに低い方の足が届かない時は、届くところまで体を下げる（最大 0.4）
+    const reachDy = Math.min(gs[0], gs[1]) + 0.1 + this.REACH - (0.02 - cr);
+    const want = clamp(Math.min((mean + this.HIP) * 0.5, reachDy), -0.4, 0.08) * (1 - air);
+    // 段差で目標が急に変わっても体が 1 フレームで飛ばないよう、1 秒 3 単位までの速さで寄せる
+    if (st.bdy === undefined) st.bdy = want;
+    const mv = 3 * Math.min(dt, 0.1); st.bdy += clamp(want - st.bdy, -mv, mv);
+    const bodyDy = st.bdy;
+    const by = 0.02 - cr + bodyDy;
+    const hipY = by - 0.1;
+    return {
+      fc, sgn, by, air,
+      legs: legs.map((l, i) => {
+        let fy = gs[i] + l.up;
+        fy = Math.max(fy, hipY - this.REACH);                         // 届かない時は脚を伸ばしきる
+        const ay = by - 0.6 + Math.min(0.2, (e.jump || 0) * 0.01);   // 空中: 足をたたむ（少し前へ）
+        const f = l.f + (0.1 - l.f) * air, yy = fy + (ay - fy) * air;
+        const stance = l.stance && air === 0 && l.up === 0;
+        return { f, hx: l.hx, y: yy, stance, ground: stance && fy === gs[i] };   // ground=false で stance=true は「地面に届かず浮いている」
+      }),
+    };
   },
-  // 一定の速さで歩いた時、接地中に足が体に対して後ろへ動く量 ÷ 体が進む量（1 で足すべりなし。負は足が前へ滑る）
+  // 世界座標の足（計測用）。st は敵ごとの状態（Map などで持つ）、a は補間の割合
+  feet(e, g, st, a = 1, dt = 1 / 60) {
+    const x = e.px + (e.x - e.px) * a, y = e.py + (e.y - e.py) * a;
+    const dir = e.anchor === 'c' ? -1 : 1, p = this.pose(e, g, x, y, st, dt, true);
+    const r = p.legs.map((l) => ({ x: x + p.fc * (l.hx - l.f), y: y + dir * l.y, ground: l.ground, stance: l.stance }));
+    r.fc = p.fc; r.sgn = p.sgn; return r;
+  },
+  // 一定の速さで平らな地面を歩いた時、接地中に足が体に対して後ろへ動く量 ÷ 体が進む量（1 で足すべりなし。負は足が前へ滑る）
   strideRatio(v = 3.2 / 60) {
-    const e = { vx: -v, walk: 0, jump: 0 }; let rel = 0, body = 0, prev = null;
+    const g = { floorAt: () => 0, ceilAt: () => 18 };
+    const e = { vx: -v, walk: 0, jump: 0, x: 0, px: 0, y: this.HIP, py: this.HIP, anchor: 'f' }, st = {};
+    let rel = 0, body = 0, prev = null;
     for (let i = 0; i < 2000; i++) {
-      const f = this.local(e, this.phase(e), 0, 0, 0);
-      if (prev && prev.ground && f.ground) { rel += f.x - prev.x; body += v; }   // 左へ歩く（向き fc=1）: 接地中の足は体に対して右（+x）へ同じ量だけ動くのが正しい
-      prev = f; e.walk += Math.abs(e.vx) * this.rate;
+      const p = this.pose(e, g, e.x, e.y, st, 1 / 60, true), l = p.legs[0];
+      if (prev && prev.ground && l.ground) { rel += prev.f - l.f; body += v; }
+      prev = l; e.px = e.x; e.x -= v; e.walk += v * 3;
     }
     return rel / body;
   },
-  rate: 3,                                   // 1 単位進むごとの位相の進み（ラジアン）
 };
+
+// 小型機の描画の向き: 速度の向き（ルールの e.ang）へ、1 秒 1440 度（60fps で 1 フレーム 24 度）までの速さで寄せる。
+// ルールの向き・当たり判定は変えない（見た目だけ）。st は敵ごとの描画の状態
+export const TURN_RATE = (24 * Math.PI / 180) * 60;
+export function drawAngle(e, st, dt) {
+  const want = e.ang || 0;
+  if (st.da === undefined) st.da = want;
+  let d = want - st.da; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+  const m = TURN_RATE * Math.min(dt, 0.1);
+  st.da += d > m ? m : d < -m ? -m : d;
+  return st.da;
+}

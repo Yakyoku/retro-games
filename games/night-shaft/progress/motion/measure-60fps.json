@@ -3,17 +3,18 @@
     "speed": 3.2,
     "slipMedianCm": 0,
     "slipP90Cm": 0,
-    "slipMaxCm": 1.13,
+    "slipMaxCm": 0.92,
     "footSpeedRatioMedian": 1,
-    "strideM": 1.04,
-    "stepSec": 0.325,
-    "stepsPerSec": 3.08,
-    "accelTo90pctSec_position": 0,
-    "accelTo90pctSec_pose": 0.167,
+    "strideM": 1.067,
+    "stepSec": 0.333,
+    "stepsPerSec": 3,
+    "accelTo90pctSec_position": 0.083,
+    "accelTo90pctSec_pose": 0.217,
+    "leanStartMaxDeg": 20.4,
     "leanDeg": 11.6,
     "flightFrac": 0.2,
-    "armLegCorr": 0.517,
-    "headBobCm": 3.4,
+    "armLegCorr": 0.543,
+    "headBobCm": 3.5,
     "footBelowFloorMinCm": 0,
     "heelToe": {
       "n": 2,
@@ -22,10 +23,12 @@
     }
   },
   "stop": {
-    "posStopSec": 0,
-    "poseSpeedBelow10pctSec": 0.167,
-    "hemSettleSec": 0.85,
-    "hemOvershoot": 0.02
+    "posStopSec": 0.083,
+    "poseSpeedBelow10pctSec": 0.2,
+    "hemSettleSec": 0.9,
+    "hemOvershoot": 0.02,
+    "brakeLeanMinDeg": -3.1,
+    "posStopTo10pctSec": 0.067
   },
   "turn": {
     "flipSec": 0.15,
@@ -60,10 +63,10 @@
     "blinkLenSec": 0.13
   },
   "transitions": {
-    "idle→move": "2.6cm",
-    "move→jump": "3cm",
-    "jump→move": "1.9cm",
-    "move→idle": "2.6cm",
+    "idle→move": "1.9cm",
+    "move→jump": "3.1cm",
+    "jump→move": "1.6cm",
+    "move→idle": "2.1cm",
     "idle→crouch": "2.5cm",
     "crouch→idle": "2.5cm",
     "idle→aim": "1cm",
@@ -71,9 +74,9 @@
     "move→dead(敵)": "30.1cm"
   },
   "transitionsMaxSteadyCm": {
-    "idle": 10.3,
-    "move": 28,
-    "jump": 10.3,
+    "idle": 9.9,
+    "move": 36.4,
+    "jump": 10.4,
     "crouch": 9.9,
     "aim": 12.7
   },

@@ -438,19 +438,24 @@
     }
   },
   "buddy": {
+    "stopOvershootCm": 2.9,
+    "stopSettleSec": 0.6,
+    "cruiseTiltDeg": 9.2,
+    "brakeTiltMinDeg": -4.5,
+    "tiltMaxRateDegPerSec": 152.1,
     "bodyTurn": {
       "to90Sec": 0.3,
       "overshootPct": 3.9
     },
     "bodyMoveAcross": {
-      "to90Sec": 0.433,
-      "overshootPct": 0
+      "to90Sec": 0.3,
+      "overshootPct": 3.9
     },
     "lens": {
       "to90Sec": 0.133,
       "overshootPct": 11.2
     },
-    "tiltMaxDeg": 13.8,
+    "tiltMaxDeg": 22.9,
     "lensMaxStepPerFrame": 0.281
   },
   "escalatorBoard": {

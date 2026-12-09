@@ -215,8 +215,8 @@ export function spawnEnemy(s, sp, i = 0, at) {
     e.y = sp.on === 'floor' ? floorAt(s.stage, wx) + def.r * 0.55 : ceilAt(s.stage, wx) - def.r * 0.55;
     e.flip = sp.on === 'ceil';
   }
-  e.px = e.x; e.py = e.y;
   def.init && def.init(e, s, sp);
+  e.px = e.x; e.py = e.y; // init が位置を変えても最初のコマで跳ばない（自走 152）
   if (sp.quiet) e.quiet = true; // 撃たない個体（面の構成で狙い撃ちが重なる場所用。自走 35）
   if (sp.minD) e.minD = sp.minD; // 自機からこの距離以内では撃たない（既定 4u。自走 71）
   s.enemies.push(e);
@@ -577,6 +577,7 @@ function avoidTerrain(s, e) {
     for (const b of near) for (const y of [b.y + b.h + r + 0.01, b.y - r - 0.01]) if (!inside(y) && (best == null || Math.abs(y - e.y) < Math.abs(best - e.y))) best = y;
     if (best != null) {
       const p = best - e.y; e.y = best; if (e.baseY != null) e.baseY += p * 0.12;
+      if (e.t <= 1) e.py = e.y;
       if (e.vy != null && Math.sign(e.vy) === -Math.sign(p)) e.vy = 0;
     }
   }
@@ -587,6 +588,7 @@ function avoidTerrain(s, e) {
   if (!push) return;
   e.y += push;
   if (e.baseY != null) e.baseY += push * 0.12;
+  if (e.t <= 1) e.py = e.y; // 生まれた直後の押し出しは補間しない（自走 152）
   if (e.vy != null && Math.sign(e.vy) === -Math.sign(push)) e.vy = 0;
 }
 // 敵どうしが半分以上重ならない: 中心の距離が (半径の和)×SEP_K 未満の組を、小さい方ほど大きく動かして離す（1 tick 最大 0.09u）

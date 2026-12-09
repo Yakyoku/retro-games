@@ -93,6 +93,30 @@ const res = await p.evaluate(async (FPS) => {
       }
       R.heading = r;
     }
+    // 7) 切り替えの総点検（動き 9 番）: 各面を 25 秒、実際の出現のまま自機を動かして撃ちながら回し、画面のすべての敵・自機の描画の
+    //    1 コマの位置の跳び（> 1.2u。生まれた最初のコマは除く）・向きの跳び（> 30°）・大きさの変わる速さ（> 16/秒＝0.06 秒で 0→1 より速い）を数える
+    { const pops = { pos: [], rot: [], scale: [] }; let frames = 0, objs = 0, maxRate = 0, maxPop = 0;
+      for (let st = 0; st < 4; st++) {
+        const s = gc.createGame({ invincible: true, seed: 11 }); if (st) gc.startStage(s, st, 0, true); const prev = new Map();
+        run(s, fps, 25, (s, t) => { const p = s.player, ty = 9 + 6 * Math.sin(t * 0.43); return { x: p.x < 6 ? 1 : p.x > 8 ? -1 : 0, y: p.y < ty - 0.5 ? 1 : p.y > ty + 0.5 ? -1 : 0, fire: (t * 7.5 | 0) % 2 === 0, rapid: true }; }, () => {
+          frames++; const seen = new Set();
+          const list = [['player', W.player && W.player.obj]]; for (const [id, m] of W.enemyObjs) list.push([id, m.obj, m]);
+          for (const [id, o, m] of list) { if (!o || !o.visible) continue; seen.add(id);
+            const q = { x: o.position.x, y: o.position.y, r: o.rotation.z, sc: o.scale.x, n: (prev.get(id)?.n || 0) + 1 };
+            const pq = prev.get(id);
+            if (pq && q.n > 1) {
+              const dp = Math.hypot(q.x - pq.x, q.y - pq.y); if (dp > 1.2) { const en = s.enemies.find((x) => x.id === id); pops.pos.push([st + 1, en ? en.type : String(id), q.n, +pq.x.toFixed(1), +pq.y.toFixed(1), +q.x.toFixed(1), +q.y.toFixed(1), en ? +en.x.toFixed(1) : null]); }
+              const dr = Math.abs(Math.atan2(Math.sin(q.r - pq.r), Math.cos(q.r - pq.r))); if (dr * 180 / Math.PI > 30) pops.rot.push([st + 1, String(id)]);
+              const popIn = q.n / fps < 0.3 && !(s.enemies.find((x) => x.id === id) || {}).dead; /* 出現の 0.24 秒のふくらみ（設計どおり）は別に数える */ if (popIn) maxPop = Math.max(maxPop, Math.abs(q.sc - pq.sc) * fps); else maxRate = Math.max(maxRate, Math.abs(q.sc - pq.sc) * fps); if (!popIn && Math.abs(q.sc - pq.sc) * fps > 16) { const en = s.enemies.find((x) => x.id === id); pops.scale.push([st + 1, en ? en.type : String(id), +pq.sc.toFixed(2), +q.sc.toFixed(2), en ? !!en.dead : 'gone', q.n]); }
+            }
+            prev.set(id, q); }
+          for (const id of [...prev.keys()]) if (!seen.has(id)) prev.delete(id);
+          objs += seen.size;
+        });
+      }
+      const typeOf = (id) => { const m = W.enemyObjs.get(Number(id)); return id; };
+      R.transitions = { frames, objFrames: objs, maxScaleRate: +maxRate.toFixed(1), maxPopInRate: +maxPop.toFixed(1), posPops: pops.pos.length, rotPops: pops.rot.length, scalePops: pops.scale.length, sample: [...pops.pos.slice(0, 6), ...pops.rot.slice(0, 3), ...pops.scale.slice(0, 3)] };
+    }
     // 6) 被弾のひるみの向き: 止めた敵に 8 方向から弾を当て、描画の押しの向きと弾の進む向きの角度差（°）
     { const diffs = [];
       for (let k = 0; k < 8; k++) {

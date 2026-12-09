@@ -518,6 +518,10 @@ games/bio-hshooter/
 - 2026-12-09 20:25 自走 151 回目（動き 8 のまま、7 番 8→9・25 番 8→9）: models.js buildPlayer に idle（速さ < 0.3 で 1 へ減衰 3、動くと 0 へ減衰 18）、body.position.y = idle×(0.035 sin 2.1t + 0.012 sin(3.7t+1.3))、ロールに idle×0.05 sin(1.3t+0.4)。
   tools/motion.mjs に idleBobU（止まって 0.8〜2 秒の上下幅）・idleFadeFrames（動き出してから 0.01u 未満まで）: 0.067/0.054/0.047u、1/4/9 コマ（30/60/120fps）。
   game-core に hitstopSec(e) = clamp(0.03+0.0012·maxHp, 0.04, 0.075) ＋ hitPow>1.2（溜め撃ち）で 0.015（以前は一律 0.05）。tests/hitstop.test.js に「エンジン＞バルワーク」「溜め撃ちで長く・0.09 以下」
+- 2026-12-09 20:55 自走 152 回目（動き 8 のまま、9 番 8→9）: tools/motion.mjs に transitions（4 面×25 秒・種 11・自機は上下に動きながら撃つ。画面のすべての敵と自機の描画の 1 コマの位置の跳び >1.2u（生まれた最初のコマは除く）・向き >30°・大きさの変化 >16/秒（出現の 0.3 秒は maxPopInRate として別に））。
+  前: 位置の跳び 60fps で 8（2 コマ目）。原因 ①spawnEnemy が e.px/py を def.init の前に置いていた（フックジョーは init で y を決めるので y 9 から跳ぶ）→ init のあとに ②avoidTerrain の最初の押し出し → e.t ≤ 1 なら e.py も合わせる ③ドリフトリングは init の y と最初の update の式（baseY + amp·sin(ph)）が違い ph のある群れが約 2u 跳ぶ → init で式にそろえる。
+  大きさ: 被弾のつぶれ（×1.16）が一瞬で付き 120fps で 1 コマの段 → world.js の m.sq で 25ms かけて立ち上げ（光は一瞬のまま）。出現のふくらみを smoothstep を通した easeOutBack・0.24 秒に（以前 0.2 秒、最大 23.5→18/秒）。
+  後: 30/60/120fps とも跳び 0、出現以外の大きさの変化 最大 4.3/7.9/8.1/秒。human seeds=30: 0.5 / 1.2 / 0.3 / 1.3
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

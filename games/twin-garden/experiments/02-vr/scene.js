@@ -145,6 +145,11 @@ export class Renderer3D {
     this.sun.target.position.copy(c);
     sh.left = -R; sh.right = R; sh.top = R; sh.bottom = -R; sh.near = 0.1 * s; sh.far = 60 * s; sh.updateProjectionMatrix();
     this.points.material.size = 0.14 * s;
+    // VR では庭の上に浮かぶ文字（ポップ）を、補足の字（46px）が目から POP_MIN_DEG 度以上に見える大きさにする（tools/vr-text-audit.mjs）。
+    // 卓上の庭は 1 単位 4cm なので、そのままでは補足が 0.5〜0.7 度で読めなかった。画面の 3D（VR の外）は今までどおり
+    const E = m.eye || (m.posture === 'standing' ? 1.6 : 1.15), dPop = Math.hypot(c.x, c.y + 1.2 * s - E, c.z);
+    this.popK = m.inXR ? Math.max(1, (POP_MIN_DEG * Math.PI / 180) * dPop / ((46 / 256) * 1.6 * s)) : 1;
+    this.popY0 = 0.4 + 0.8 * this.popK; // 大きくした分だけ持ち上げて、文字の下が地面に沈まないように
     if (this.scenery) this.scenery.position.y = 0;
   }
 
@@ -326,6 +331,7 @@ export class Renderer3D {
   pop(x, y, text, sub, color, life = 1.3) {
     const sp = this.popPool.find((p) => !p.visible) || this.popPool[0];
     drawTextSprite(sp, text, sub, color);
+    const k = this.popK || 1; sp.scale.set(3.2 * k, 1.6 * k, 1);
     sp.visible = true; sp.userData.t = 0; sp.userData.life = life; sp.userData.x = x - 12; sp.userData.z = y - 9;
   }
 
@@ -582,7 +588,7 @@ export class Renderer3D {
       if (!sp.visible) continue;
       sp.userData.t += dt;
       const u = sp.userData.t / (sp.userData.life || 1.3);
-      sp.position.set(sp.userData.x, 1.2 + Math.min(1, sp.userData.t / 1.3) * 1.2, sp.userData.z); // 上がる速さはいつも同じ、長い案内はそこで止まって読める
+      sp.position.set(sp.userData.x, (this.popY0 || 1.2) + Math.min(1, sp.userData.t / 1.3) * 1.2, sp.userData.z); // 上がる速さはいつも同じ、長い案内はそこで止まって読める
       sp.material.opacity = u < 0.75 ? 1 : 1 - (u - 0.75) / 0.25;
       if (u >= 1) sp.visible = false;
     }
@@ -827,6 +833,9 @@ function dotTexture() {
   g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
   dotTex = new THREE.CanvasTexture(c); return dotTex;
 }
+
+/** VR の庭の上の文字（ポップ）の補足の字の、目から見た最小の角度（度） */
+export const POP_MIN_DEG = 1.05;
 
 function makeTextSprite() {
   const c = document.createElement('canvas'); c.width = 512; c.height = 256;

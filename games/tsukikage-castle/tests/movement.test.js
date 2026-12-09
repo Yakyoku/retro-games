@@ -186,3 +186,22 @@ test('反応と重さ: 走り出しは体を前へ倒して踏み込み、急に
   assert.ok(Math.min(...skid.map((r) => r.lean)) < -0.2, `止まりの後傾 ${Math.min(...skid.map((r) => r.lean)).toFixed(2)}`);
   for (const r of skid) for (const f of r.f) assert.ok(Math.abs(f[1] - 0.06) < 0.003, `止まる間の足の高さ ${(f[1] * 104).toFixed(1)}cm`);
 });
+
+test('大きさ速さ: 二本足の雑魚の歩幅は体の大きさと速さの相似則（λ=2.3L(v²/gL)^0.3）に合い、大きい鉄塊鬼ほどゆっくり大股', async () => {
+  const { BIPED, natStride, bipedLegs, REAL_G } = await import('../shared/anim.js');
+  const { ENEMIES } = await import('../shared/config.js');
+  const cad = {};
+  for (const [type, b] of Object.entries(BIPED)) {
+    const v = ENEMIES[type].speed, want = natStride(v, b.L);
+    // 実際に描く足の動きから 1 周期の歩幅を測る（接地中の足が 1 周期で進む距離）
+    let lastU = null, x0 = null, stride = null;
+    for (let i = 0; i < 4000; i++) { const x = i * 0.001, u = bipedLegs({ face: 1 }, { walk: x * 2.2 }, b.amp, b.lift)[0].u;
+      if (lastU !== null && lastU > 0 && u <= 0) { if (x0 === null) x0 = x; else { stride = x - x0; break; } } lastU = u; }
+    assert.ok(Math.abs(stride / want - 1) < 0.03, `${type} 歩幅 ${stride} / 相似則 ${want}`);
+    const fr = v * v / (REAL_G * b.L); assert.ok(fr > 0.05 && fr < 0.5, `${type} は歩き（フルード数 ${fr}）`);
+    assert.ok(stride / b.L > 1.0 && stride / b.L < 2.2, `${type} 歩幅/脚 ${stride / b.L}`);
+    cad[type] = v / stride;
+  }
+  assert.ok(cad.brute < cad.ghoul && cad.brute < cad.skeleton, `鉄塊鬼の 1 秒の歩数が一番少ない ${JSON.stringify(cad)}`);
+  assert.ok(cad.brute < 1.0, `鉄塊鬼は 1 秒 1 周期未満 ${cad.brute}`);
+});

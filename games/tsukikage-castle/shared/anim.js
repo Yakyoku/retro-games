@@ -1,3 +1,4 @@
+import { ENEMIES } from './config.js';
 // 月影の魔城 — 動きの計算（2D と 3D で同じ骨格・同じポーズを使う）
 // 角度はラジアン。脚・腕は「真下 = 0、向いている方向（前）へ振ると +」。胴の傾きは前傾が +。
 // 骨の長さ（u）: 腿 0.36・すね 0.36・足 0.06（腰の高さ 0.78）・胴 0.5・頭 0.36 → 立ち姿 1.64u（当たり判定 1.62）
@@ -305,6 +306,12 @@ export const ANTIC = 1.3;
 export const STRIKE = { skeleton: 'recover', imp: 'dive', beast: 'charge', caster: 'after', hopper: 'leap', brute: 'smash' }; // 攻撃が出る瞬間の状態
 // 二本足の雑魚の歩き（亡者・骸骨兵・鉄塊鬼）。脚は進んだ距離で回し、接地の半周期は足が体の進む速さちょうどで後ろへ下がり（床で止まって見える）、
 // 振り出しの半周期は足を上げて前へ戻す。u は足の前後の位置（−1〜1。描く側の振れ幅を掛ける）、h は足の上がり（u 単位）。返すのは [奥の脚, 手前の脚]
+// 雑魚の歩幅を体の大きさと速さに合わせる（動物の歩き方の相似則: 1 周期の歩幅 λ = 2.3·L·(v²/gL)^0.3、L は腰の高さ、g は実際の重力 9.8m/s² = 9.42u/s²）。
+// 大きい鉄塊鬼はゆっくり大股、小さく速い者は小刻みになる。amp は足の前後の振れ幅（λ/4。描く側は足の前後 amp×u・膝 knee×u、3D の脚の回転 rot×u）
+export const REAL_G = 9.42;
+export const natStride = (v, L) => 2.3 * L * Math.pow(v * v / (REAL_G * L), 0.3);
+const bip = (type, L, lift, kneeK, rot0) => { const amp = natStride(ENEMIES[type].speed, L) / 4; return { L, amp, lift, knee: amp * kneeK, rot: rot0 * amp / L }; };
+export const BIPED = { ghoul: bip('ghoul', 0.74, 0.08, 0.9, 1.48), skeleton: bip('skeleton', 0.8, 0.08, 0.91, 1.8), brute: bip('brute', 0.88, 0.07, 0.8, 1.76) };
 export function bipedLegs(e, A, footAmp, lift, walking = true) {
   if (!walking) return [{ u: 0, h: 0 }, { u: 0, h: 0 }];
   const stride = 4 * footAmp, d = A.walk * (e.face || 1) / 2.2;

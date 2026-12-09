@@ -1,6 +1,6 @@
 // 月影の魔城 — 魔物のドット絵（騎士と同じ作り方: 1 単位 = 24 ドット、手で置いた部品＋関節に沿ったドット塗り＋1 ドットの輪郭）
 // 関節の位置はベクター版（figures.js）と同じ式で求めるので、歩き・溜め・投げの動きはそのまま、にじまないドット絵で出る。
-import { beastLegs, bipedLegs } from '../shared/anim.js';
+import { beastLegs, bipedLegs, BIPED } from '../shared/anim.js';
 const PPU = 24;
 let BW = 56, BH = 64, OX = 24, OY = 58; // 作業用の板（足元が OX, OY）。種類ごとに board() で大きさを変える
 
@@ -195,8 +195,8 @@ export const PIXEL_ENEMY = {
   // 亡者: 前かがみ・両腕を前へ突き出す・ぼろ布・顎が動く
   ghoul(ctx, e, A, time) {
     board();
-    const [LB, LF] = bipedLegs(e, A, 0.2, 0.08), reach = 0.15 * Math.sin(time * 4 + e.phase), hip = [0, 0.74];
-    const kneeB = [-0.16 + 0.18 * LB.u + LB.h * 0.6, 0.38 + LB.h * 0.5], footB = [-0.19 + 0.2 * LB.u, 0.03 + LB.h], kneeF = [0.14 + 0.18 * LF.u + LF.h * 0.6, 0.38 + LF.h * 0.5], footF = [0.16 + 0.2 * LF.u, 0.03 + LF.h]; // 両脚の間をあけて 2 本に見せる
+    const [LB, LF] = bipedLegs(e, A, BIPED.ghoul.amp, BIPED.ghoul.lift), reach = 0.15 * Math.sin(time * 4 + e.phase), hip = [0, 0.74];
+    const kneeB = [-0.16 + BIPED.ghoul.knee * LB.u + LB.h * 0.6, 0.38 + LB.h * 0.5], footB = [-0.19 + BIPED.ghoul.amp * LB.u, 0.03 + LB.h], kneeF = [0.14 + BIPED.ghoul.knee * LF.u + LF.h * 0.6, 0.38 + LF.h * 0.5], footF = [0.16 + BIPED.ghoul.amp * LF.u, 0.03 + LF.h]; // 両脚の間をあけて 2 本に見せる
     limb([-0.07, 0.74], kneeB, 2.3, 1.9, true, SKIN); limb(kneeB, footB, 1.9, 1.6, true, SKIN);
     { const [x, y] = P2B(footB); for (let i = -1; i <= 2; i++) put(x + i, y, IDX.a); }
     limb([0.02, 1.22], [0.35, 1.05], 1.8, 1.5, true, SKIN); limb([0.35, 1.05], [0.62 - reach, 0.98], 1.5, 1.2, true, SKIN); // 奥の腕
@@ -213,15 +213,15 @@ export const PIXEL_ENEMY = {
   // 骸骨兵: 骨盤・背骨・あばら・頭蓋と顎。骨を掲げて投げる
   skeleton(ctx, e, A, time, ANTIC) {
     board();
-    const [LB, LF] = bipedLegs(e, A, 0.22, 0.08, e.st === 'walk');
-    bone([-0.05, 0.8], [-0.14 + 0.2 * LB.u + LB.h * 0.6, 0.42 + LB.h * 0.5], 1.3, true); bone([-0.14 + 0.2 * LB.u + LB.h * 0.6, 0.42 + LB.h * 0.5], [-0.16 + 0.22 * LB.u, 0.04 + LB.h], 1.2, true);
-    { const [x, y] = P2B([-0.16 + 0.22 * LB.u, 0.04 + LB.h]); for (let i = -1; i <= 2; i++) put(x + i, y, IDX['2']); }
+    const [LB, LF] = bipedLegs(e, A, BIPED.skeleton.amp, BIPED.skeleton.lift, e.st === 'walk');
+    bone([-0.05, 0.8], [-0.14 + BIPED.skeleton.knee * LB.u + LB.h * 0.6, 0.42 + LB.h * 0.5], 1.3, true); bone([-0.14 + BIPED.skeleton.knee * LB.u + LB.h * 0.6, 0.42 + LB.h * 0.5], [-0.16 + BIPED.skeleton.amp * LB.u, 0.04 + LB.h], 1.2, true);
+    { const [x, y] = P2B([-0.16 + BIPED.skeleton.amp * LB.u, 0.04 + LB.h]); for (let i = -1; i <= 2; i++) put(x + i, y, IDX['2']); }
     bone([-0.04, 1.33], [-0.18, 1.0], 1.1, true); bone([-0.18, 1.0], [-0.12, 0.72], 1.0, true); // 奥の腕
     for (let i = 0; i < 6; i++) { const [x, y] = P2B([i * 0.008, 0.88 + i * 0.085]); put(x, y, IDX[i % 2 ? '2' : '3']); put(x + 1, y, IDX['2']); put(x, y - 1, IDX['3']); } // 背骨
     drawStamp(RIBS, ...P2B([0.0, 1.0]));
     drawStamp(PELVIS, ...P2B([0.0, 0.86]));
-    bone([0.08, 0.8], [0.16 + 0.2 * LF.u + LF.h * 0.6, 0.42 + LF.h * 0.5], 1.4, false); bone([0.16 + 0.2 * LF.u + LF.h * 0.6, 0.42 + LF.h * 0.5], [0.17 + 0.22 * LF.u, 0.04 + LF.h], 1.3, false);
-    { const [x, y] = P2B([0.17 + 0.22 * LF.u, 0.04 + LF.h]); for (let i = -1; i <= 2; i++) put(x + i, y, IDX['3']); }
+    bone([0.08, 0.8], [0.16 + BIPED.skeleton.knee * LF.u + LF.h * 0.6, 0.42 + LF.h * 0.5], 1.4, false); bone([0.16 + BIPED.skeleton.knee * LF.u + LF.h * 0.6, 0.42 + LF.h * 0.5], [0.17 + BIPED.skeleton.amp * LF.u, 0.04 + LF.h], 1.3, false);
+    { const [x, y] = P2B([0.17 + BIPED.skeleton.amp * LF.u, 0.04 + LF.h]); for (let i = -1; i <= 2; i++) put(x + i, y, IDX['3']); }
     const raise = e.st === 'windup' ? Math.min(ANTIC, ANTIC * e.t / 0.4) : e.st === 'recover' ? Math.max(0, 1 - e.t * 4) : 0;
     const ha = -0.4 + raise * 2.7, ex = 0.06 + Math.sin(ha) * 0.28, ey = 1.33 - Math.cos(ha) * 0.28, hx = ex + Math.sin(ha + 0.3) * 0.26, hy = ey - Math.cos(ha + 0.3) * 0.26;
     const jaw = Math.max(0, Math.sin(time * 9 + e.phase)) > 0.5 ? 2 : 1;
@@ -320,9 +320,9 @@ export const PIXEL_ENEMY = {
   brute(ctx, e, A, time, ANTIC) {
     board(104, 100, 44, 92);
     const wind = e.st === 'windup' ? Math.min(1, e.t / 0.6) : 0, smash = e.st === 'smash', rec = e.st === 'recover';
-    const [LB, LF] = bipedLegs(e, A, 0.15, 0.07, e.st === 'walk'), SK = ['A', 'C', 'D', 'N'], IR = ['P', 'Q', 'R', 'T'];
-    limb([-0.22, 0.88], [-0.26 + LB.u * 0.12 + LB.h * 0.6, 0.44 + LB.h * 0.5], 4.0, 3.4, true, SK); limb([-0.26 + LB.u * 0.12 + LB.h * 0.6, 0.44 + LB.h * 0.5], [-0.28 + LB.u * 0.15, 0.06 + LB.h], 3.4, 2.9, true, IR);
-    { const [x, y] = P2B([-0.25 + LB.u * 0.15, 0.04 + LB.h]); for (let i = -4; i <= 4; i++) put(x + i, y, IDX.P); }
+    const [LB, LF] = bipedLegs(e, A, BIPED.brute.amp, BIPED.brute.lift, e.st === 'walk'), SK = ['A', 'C', 'D', 'N'], IR = ['P', 'Q', 'R', 'T'];
+    limb([-0.22, 0.88], [-0.26 + LB.u * BIPED.brute.knee + LB.h * 0.6, 0.44 + LB.h * 0.5], 4.0, 3.4, true, SK); limb([-0.26 + LB.u * BIPED.brute.knee + LB.h * 0.6, 0.44 + LB.h * 0.5], [-0.28 + LB.u * BIPED.brute.amp, 0.06 + LB.h], 3.4, 2.9, true, IR);
+    { const [x, y] = P2B([-0.25 + LB.u * BIPED.brute.amp, 0.04 + LB.h]); for (let i = -4; i <= 4; i++) put(x + i, y, IDX.P); }
     const c0 = [0, 0.85], br = smash ? -0.25 : wind ? 0.12 * wind : 0, B = (p) => rot(c0, [p[0], p[1] + 0.85], br);
     limb(B([-0.05, 0.3]), B([0.0, 0.72]), 13.5, 12.5, false, SK); // 胴
     // 胸と腹の筋肉の陰（肌を見せる。胸の割れ目・胸の下の線・腹の 2 段）
@@ -342,8 +342,8 @@ export const PIXEL_ENEMY = {
     limb(H([-0.02, 0.02]), H([0.04, 0.08]), 7.2, 6.8, false, IR); // 兜
     { for (let i = 0; i < 7; i++) { const [x, y] = P2B(H([0.04 + i * 0.04, -0.02])); put(x, y, IDX.o); put(x, y + 1, IDX.o); } const [ex, ey] = P2B(H([0.2, -0.02])); put(ex, ey, IDX[rec ? '2' : 'r']); put(ex + 1, ey, IDX[rec ? '2' : 'r']); }
     for (const fx of [0.1, 0.22]) limb(H([fx + 0.03, -0.08]), H([fx + 0.03, -0.2]), 1.1, 0.4, false, ['t', 't', '4', '4']); // 牙
-    limb([0.22, 0.88], [0.24 + LF.u * 0.12 + LF.h * 0.6, 0.44 + LF.h * 0.5], 4.3, 3.6, false, SK); limb([0.24 + LF.u * 0.12 + LF.h * 0.6, 0.44 + LF.h * 0.5], [0.26 + LF.u * 0.15, 0.06 + LF.h], 3.6, 3.1, false, IR);
-    { const [x, y] = P2B([0.3 + LF.u * 0.15, 0.04 + LF.h]); for (let i = -4; i <= 5; i++) put(x + i, y, IDX.Q); }
+    limb([0.22, 0.88], [0.24 + LF.u * BIPED.brute.knee + LF.h * 0.6, 0.44 + LF.h * 0.5], 4.3, 3.6, false, SK); limb([0.24 + LF.u * BIPED.brute.knee + LF.h * 0.6, 0.44 + LF.h * 0.5], [0.26 + LF.u * BIPED.brute.amp, 0.06 + LF.h], 3.6, 3.1, false, IR);
+    { const [x, y] = P2B([0.3 + LF.u * BIPED.brute.amp, 0.04 + LF.h]); for (let i = -4; i <= 5; i++) put(x + i, y, IDX.Q); }
     const ang = smash ? 1.9 : wind ? -1.2 - wind * 1.0 * ANTIC + Math.sin(time * 40) * 0.05 * wind : rec ? 1.9 - Math.min(1, e.t) * 1.4 : 0.4;
     const pv = [0.48, 1.58], CL = (L, off = 0) => [pv[0] + L * Math.sin(ang) + off * Math.cos(ang), pv[1] + L * Math.cos(ang) - off * Math.sin(ang)];
     limb(B([0.32, 0.62]), pv, 3.6, 3.0, false, SK); // 金棒を握る腕

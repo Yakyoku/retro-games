@@ -3,7 +3,7 @@
 // 座標: 1u = 1 タイル。足元が原点、+x が向いている方向、+y 上、+z 手前（カメラ側）。
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { knightPose, BONES, enemyAnim, beastLegs, bipedLegs, ANTIC, bossDeath, bossIntro } from '../shared/anim.js';
+import { knightPose, BONES, enemyAnim, beastLegs, bipedLegs, BIPED, ANTIC, bossDeath, bossIntro } from '../shared/anim.js';
 
 const V = (x, y) => new THREE.Vector2(x, y);
 const TAU = Math.PI * 2;
@@ -551,13 +551,13 @@ export function poseEnemy(g, e, time) {
   switch (e.type) {
     case 'ghoul': {
       let rise = 1; if (e.st === 'emerge') rise = Math.min(1, e.t / 0.7); if (e.st === 'sink') rise = 1 - Math.min(1, e.t / 0.6);
-      q.body.position.y = 0.72 - 1.6 * (1 - rise); const G = bipedLegs(e, A, 0.2, 0.08); q.legs.forEach((l, i) => { l.position.y = 0.75 - 1.6 * (1 - rise) + G[i].h; l.rotation.z = G[i].u * 0.4; }); // 足は床で止まり、振り出しで上がる
+      q.body.position.y = 0.72 - 1.6 * (1 - rise); const G = bipedLegs(e, A, BIPED.ghoul.amp, BIPED.ghoul.lift); q.legs.forEach((l, i) => { l.position.y = 0.75 - 1.6 * (1 - rise) + G[i].h; l.rotation.z = G[i].u * BIPED.ghoul.rot; }); // 足は床で止まり、振り出しで上がる
       q.arms.forEach((a, i) => (a.rotation.z = 1.9 + Math.sin(time * 4 + e.phase + i) * 0.2));
       q.mound.visible = e.st === 'emerge' || e.st === 'sink'; q.mound.scale.set(rise < 1 ? 1 : 0.01, 0.4 * (rise < 1 ? 1 : 0.01), 1);
       break;
     }
     case 'skeleton': {
-      const G = bipedLegs(e, A, 0.22, 0.08, e.st === 'walk'), y0 = q.legs.y0 ??= q.legs.map((l) => l.position.y); q.legs.forEach((l, i) => { l.rotation.z = G[i].u * 0.5; l.position.y = y0[i] + G[i].h; });
+      const G = bipedLegs(e, A, BIPED.skeleton.amp, BIPED.skeleton.lift, e.st === 'walk'), y0 = q.legs.y0 ??= q.legs.map((l) => l.position.y); q.legs.forEach((l, i) => { l.rotation.z = G[i].u * BIPED.skeleton.rot; l.position.y = y0[i] + G[i].h; });
       const raise = e.st === 'windup' ? Math.min(ANTIC, ANTIC * e.t / 0.4) : e.st === 'recover' ? Math.max(0, 1 - e.t * 4) : 0;
       q.arm.rotation.z = -0.3 + raise * 2.8; q.held.visible = raise > 0.2;
       q.head.rotation.z = Math.sin(time * 3 + e.phase) * 0.08; if (q.jaw) q.jaw.rotation.z = -Math.max(0, Math.sin(time * 9 + e.phase)) * 0.25 - raise * 0.3;
@@ -596,7 +596,7 @@ export function poseEnemy(g, e, time) {
     }
     case 'brute': {
       const wind = e.st === 'windup' ? Math.min(1, e.t / 0.6) : 0, smash = e.st === 'smash', rec = e.st === 'recover';
-      const G = bipedLegs(e, A, 0.15, 0.07, e.st === 'walk'), y0 = q.legs.y0 ??= q.legs.map((l) => l.position.y); q.legs.forEach((l, i) => { l.rotation.z = G[i].u * 0.3; l.position.y = y0[i] + G[i].h; });
+      const G = bipedLegs(e, A, BIPED.brute.amp, BIPED.brute.lift, e.st === 'walk'), y0 = q.legs.y0 ??= q.legs.map((l) => l.position.y); q.legs.forEach((l, i) => { l.rotation.z = G[i].u * BIPED.brute.rot; l.position.y = y0[i] + G[i].h; });
       q.arm.rotation.z = smash ? 2.2 : wind ? -2.0 * ANTIC * wind - 0.4 : rec ? 2.2 - Math.min(1, e.t) * 1.6 : 0.5;
       q.body.rotation.z = smash ? -0.25 : wind ? 0.15 * wind : 0;
       if (q.guard) { const f = (e.guardT || 0) / 0.25; q.guard.visible = !!e.guard || f > 0; q.guard.material.opacity = (e.guard ? 0.22 + 0.08 * Math.sin(time * 4) : 0) + 0.7 * f; q.guard.scale.set(0.75 * (1 + 0.25 * f), 1 + 0.25 * f, 1); }

@@ -108,5 +108,16 @@ const OUT = process.argv[2] || '.';
     for (let k = 0; k < 8; k++) { __snap(sh, `撃破（右へ） +${k * 3}t`, x0 + 1, y0, 5); __run(3); }
     return sh.c.toDataURL();
   });
+  // H. 面ごとの空気: 同じ爆発（中・機械）を各面で起こし、0.25 秒ごとに撮る（破片と煙の流れ方の違い）
+  await save('motion-medium.png', async () => {
+    const sh = __sheet(5, 7, 170);
+    for (let st = 1; st <= 7; st++) {
+      __ow.startGame('practice', st, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true; __run(30);
+      const R = __ow.renderer; R.render(g, 1, R.lastNow + 1 / 60); R.fx.n = 0; g.enemies.length = 0; g.eshots && (g.eshots.length = 0);
+      const x = g.camX + 20, y = 10; R.fx.explode(x, y, 'm', 'machine', false, 0, 0);
+      for (let k = 0; k < 5; k++) { __snap(sh, `${st}面 ${R.fx.med.name} +${k * 15}t`, x, y - 0.5, 7); for (let i = 0; i < 15; i++) { g.enemies.length = 0; g.tick({}); g.drainEvents(); R.render(g, 1, R.lastNow + 1 / 60); } }
+    }
+    return sh.c.toDataURL();
+  });
   console.log(errs.join(';') || 'no errors'); await b.close();
 })();

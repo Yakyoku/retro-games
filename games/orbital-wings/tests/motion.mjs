@@ -9,6 +9,7 @@ import { blink, shipIdle } from '../shared/idle.js';
 import { separate, CROWD } from '../shared/crowd.js';
 import { flinch } from '../shared/react.js';
 import { flameSway } from '../shared/sway.js';
+import { MEDIUM, trace } from '../shared/medium.js';
 import { makeSkillBot } from './skillbot.mjs';
 
 const out = {};
@@ -203,6 +204,16 @@ const stat = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y
   const minAfter = Math.min(...after), overshoot = Math.max(0, -minAfter) / peak0;
   let settle = after.length; for (let i = after.length - 1; i >= 0; i--) if (Math.abs(after[i]) > peak0 * 0.05) { settle = i + 1; break; }
   out.sway = { bendAtSpeedRad: +peak0.toFixed(3), lagTo63pctTicks: lag63, overshootAfterStopPct: +(overshoot * 100).toFixed(1), settleAfterStopSec: +(settle / 60).toFixed(2), curve: after.filter((_, i) => i % 6 === 0).slice(0, 10).map((v) => +v.toFixed(3)) };
+}
+
+// 面ごとの空気: 2D の爆発と同じ値の破片（速さ 5・上へ +1.5、重力 9、抵抗 0.35）と煙（上へ 0.55、重力 -0.3、抵抗 0.4）の 1 秒後
+{
+  const st = {};
+  for (const [id, M] of Object.entries(MEDIUM)) {
+    const d = trace(M, 5, 1.5, 9, 0.35, 1), d0 = trace(M, 5, 1.5, 9, 0.35, 0.25), sm = trace(M, -0.6, 0.55, -0.3, 0.4, 1, true);
+    st[id] = { name: M.name, debrisDrop1s: +(-d.y).toFixed(2), debrisSpeedKeep1s: +(Math.hypot(d.vx, d.vy) / Math.hypot(d0.vx, d0.vy)).toFixed(2), debrisRun1s: +d.x.toFixed(2), smokeRise1s: +sm.y.toFixed(2), smokeDrift1s: +sm.x.toFixed(2) };
+  }
+  out.medium = st;
 }
 
 const file = process.argv[2];

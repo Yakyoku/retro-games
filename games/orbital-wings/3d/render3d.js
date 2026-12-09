@@ -1,6 +1,7 @@
 // ORBITAL WINGS 3D — three.js の描画（通常画面と WebXR の両方）
 // 座標: 戦場の箱（vol）の中心を原点に、ローカル x = ワールド x − カメラ − 16、y = y − 9、z = −（ゲームの z）（奥が −z）。
 // 描画位置はゲームの当たり判定の位置そのもの（見た目と判定を一致させる）。
+import { mediumOf } from '../shared/medium.js';
 import * as THREE from 'three';
 import { VIEW_W, VIEW_H, DEPTH, SHIELD } from '../shared/config.js';
 import { BOSS } from '../shared/bosses.js';
@@ -220,7 +221,7 @@ export class Render3D {
   // ---- ステージ ----------------------------------------------------------------
   setStage(stage, game) {
     if (this.stageKey === stage.id && this.terrainRef === stage.terrain) return;
-    this.stageKey = stage.id; this.terrainRef = stage.terrain; this.stage = stage;
+    this.stageKey = stage.id; this.terrainRef = stage.terrain; this.stage = stage; this.med = mediumOf(stage.id);
     const pal = stage.pal;
     // 空の色
     const pos = this.sky.geometry.attributes.position, col = this.sky.geometry.attributes.color;

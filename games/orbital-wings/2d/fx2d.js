@@ -1,6 +1,7 @@
 // ORBITAL WINGS 2D — 粒子と爆発。型付き配列の固定長プール（上限 MAXP）。
 // 粒子の絵は事前に小さなキャンバスへ描いておき、毎フレームは drawImage と線分のまとめ描きだけにする。
 // 爆発は 6 段（閃光 → 火球 → 衝撃波 → 破片 → 煙 → 残り火）。大きさ（s/m/l/p）と材質（machine/rock/flesh/cell/plasma）で作り分ける。
+import { mediumOf, inMedium } from '../shared/medium.js';
 import { TAU, clamp, rgba, lite, dark, mix, rnd, rgb } from './kit2d.js';
 
 const MAXP = 2600;
@@ -114,7 +115,7 @@ export class Fx {
     this.ty = new Uint8Array(MAXP); this.sp = new Uint16Array(MAXP); this.nf = new Uint8Array(MAXP); this.fm = new Uint8Array(MAXP); this.col = new Uint8Array(MAXP);
     this.x = F(); this.y = F(); this.vx = F(); this.vy = F(); this.g = F(); this.dr = F(); this.life = F(); this.max = F();
     this.s0 = F(); this.s1 = F(); this.rot = F(); this.vr = F(); this.a = F();
-    this.shakeA = 0; this.flashA = 0; this.flashC = '#ffffff'; this.sx = 0; this.sy = 0;
+    this.shakeA = 0; this.flashA = 0; this.flashC = '#ffffff'; this.sx = 0; this.sy = 0; this.med = mediumOf(3);
   }
   clear() { this.n = 0; this.shakeA = 0; this.flashA = 0; }
   // ty, 絵の先頭番号, 段数, 位置, 速度, 寿命, 大きさ（始・終）, 重力, 抵抗（1 秒で残る速度の割合）, 回転, 回転速度, 濃さ, 消え方（0 直線・1 終盤だけ・2 出て消える）, 遅れ, 色番号
@@ -126,6 +127,12 @@ export class Fx {
     this.x[i] = x; this.y[i] = y; this.vx[i] = vx; this.vy[i] = vy; this.g[i] = g; this.dr[i] = dr; this.life[i] = -delay; this.max[i] = max;
     this.s0[i] = s0; this.s1[i] = s1; this.rot[i] = rot; this.vr[i] = vr; this.a[i] = a;
   }
+  // 面の空気（shared/medium.js）に合わせて足す。smoke=true は煙（浮く・風に流れる）
+  addM(smoke, ty, sp, nf, x, y, vx, vy, max, s0, s1, g = 0, dr = 1, rot = 0, vr = 0, a = 1, fm = 0, delay = 0, col = 0) {
+    const [vx2, vy2, g2, dr2] = inMedium(this.med, vx, vy, g, dr, smoke);
+    this.add(ty, sp, nf, x, y, vx2, vy2, max, s0, s1, g2, dr2, rot, vr, a, fm, delay, col);
+  }
+  setMedium(id) { this.med = mediumOf(id); }
   shake(a) { this.shakeA = Math.max(this.shakeA, a * this.k); }
   flash(a, col = '#ffffff') { a *= this.k; if (a > this.flashA) { this.flashA = a; this.flashC = col; } }
 
@@ -159,18 +166,18 @@ export class Fx {
     const nD = { s: 5, m: 9, l: 20, p: 14 }[size] || 5;
     for (let i = 0; i < nD; i++) {
       const an = R() * TAU, sp = (2.5 + R() * 6.5) * (big ? 1.5 : mid ? 1.15 : 1);
-      this.add(T_SPR, sh + (i & 3), 1, x, y, Math.cos(an) * sp + bx * 3.5, Math.sin(an) * sp + 1.5 + by * 3.5, 0.6 + R() * 0.7, (0.1 + R() * 0.13) * (big ? 1.5 : 1) * (mat === 'rock' ? 1.3 : 1), 0.06, cOrg ? 5 : 9, 0.35, R() * TAU, (R() - 0.5) * 22, 1, 1, R() * 0.04);
+      this.addM(false, T_SPR, sh + (i & 3), 1, x, y, Math.cos(an) * sp + bx * 3.5, Math.sin(an) * sp + 1.5 + by * 3.5, 0.6 + R() * 0.7, (0.1 + R() * 0.13) * (big ? 1.5 : 1) * (mat === 'rock' ? 1.3 : 1), 0.06, cOrg ? 5 : 9, 0.35, R() * TAU, (R() - 0.5) * 22, 1, 1, R() * 0.04);
     }
-    if (mat === 'cell') for (let i = 0; i < nF; i++) { const an = R() * TAU, sp = 0.6 + R() * 2.4; this.add(T_SPR, IDX.bubble + (i & 1), 1, x, y, Math.cos(an) * sp * Rr, Math.sin(an) * sp * Rr, 0.6 + R() * 0.7, 0.08 + R() * 0.2, 0.2 + R() * 0.3, -1.2, 0.2, 0, 0, 0.9, 1, R() * 0.1); }
+    if (mat === 'cell') for (let i = 0; i < nF; i++) { const an = R() * TAU, sp = 0.6 + R() * 2.4; this.addM(true, T_SPR, IDX.bubble + (i & 1), 1, x, y, Math.cos(an) * sp * Rr, Math.sin(an) * sp * Rr, 0.6 + R() * 0.7, 0.08 + R() * 0.2, 0.2 + R() * 0.3, -1.2, 0.2, 0, 0, 0.9, 1, R() * 0.1); }
     // 5) 煙（遅れて立ちのぼる）
     const sm = mat === 'rock' ? IDX.dust : mat === 'flesh' ? IDX.mistF : mat === 'cell' ? IDX.mistC : IDX.smoke;
     const nS = { s: 2, m: 4, l: 5, p: 4 }[size] || 2, sS = big ? 0.7 : 1;
-    for (let i = 0; i < nS; i++) this.add(T_SPR, sm + (i % 2), 1, x + (R() - 0.5) * Rr, y + (R() - 0.5) * Rr, (R() - 0.5) * 1.2 - 0.6, 0.4 + R() * 0.7, 0.8 + R() * 0.7, Rr * (0.4 + R() * 0.25) * sS, Rr * (0.75 + R() * 0.4) * sS, -0.3, 0.4, 0, 0, mat === 'cell' ? 0.5 : 0.8, 2, 0.12 + R() * 0.25);
+    for (let i = 0; i < nS; i++) this.addM(true, T_SPR, sm + (i % 2), 1, x + (R() - 0.5) * Rr, y + (R() - 0.5) * Rr, (R() - 0.5) * 1.2 - 0.6, 0.4 + R() * 0.7, 0.8 + R() * 0.7, Rr * (0.4 + R() * 0.25) * sS, Rr * (0.75 + R() * 0.4) * sS, -0.3, 0.4, 0, 0, mat === 'cell' ? 0.5 : 0.8, 2, 0.12 + R() * 0.25);
     // 6) 残り火・飛沫（長く残る小さな光）と火花の筋
     const nE = { s: 5, m: 9, l: 20, p: 16 }[size] || 5;
     for (let i = 0; i < nE; i++) {
       const an = R() * TAU, sp = (1.5 + R() * 5) * (big ? 1.4 : 1);
-      this.add(T_SPR, IDX.ember + (lava ? 5 : EMB[mat]), 1, x, y, Math.cos(an) * sp + bx * 2.5, Math.sin(an) * sp + 1 + by * 2.5, 0.7 + R() * 1.0, 0.07 + R() * 0.07, 0.02, 3.5, 0.3, 0, 0, 1, 1, R() * 0.1);
+      this.addM(false, T_SPR, IDX.ember + (lava ? 5 : EMB[mat]), 1, x, y, Math.cos(an) * sp + bx * 2.5, Math.sin(an) * sp + 1 + by * 2.5, 0.7 + R() * 1.0, 0.07 + R() * 0.07, 0.02, 3.5, 0.3, 0, 0, 1, 1, R() * 0.1);
     }
     if (mat !== 'rock' || lava) for (let i = 0; i < nE; i++) {
       const an = R() * TAU, sp = (6 + R() * 10) * (big ? 1.4 : 1);
@@ -190,16 +197,16 @@ export class Fx {
     if (big) { this.add(T_RING, 0, 0, x, y, 0, 0, 0.22, 0.2, 1.1, 0, 1, 0, 0, 0.7, 0, 0, 0); for (let i = 0; i < 3; i++) this.add(T_SPR, IDX.fire_machine0 + (i & 1 ? 5 : 0), 5, x, y, (R() - 0.5) * 2, (R() - 0.5) * 2, 0.3 + R() * 0.15, 0.25, 0.5, 0, 0.1, R() * TAU, 0, 1); }
   }
   // 汎用の小物
-  smoke(x, y, vx, vy, s, life = 1.2, a = 0.6, kind = 'smoke') { this.add(T_SPR, IDX[kind] + ((R() * 2) | 0), 1, x, y, vx, vy, life, s * 0.5, s * 1.4, -0.2, 0.5, R() * TAU, (R() - 0.5) * 1.5, a, 2); }
-  ember(x, y, vx, vy, s, life, ci = 0, g = 3) { this.add(T_SPR, IDX.ember + ci, 1, x, y, vx, vy, life, s, s * 0.2, g, 0.4, 0, 0, 1, 1); }
+  smoke(x, y, vx, vy, s, life = 1.2, a = 0.6, kind = 'smoke') { this.addM(true, T_SPR, IDX[kind] + ((R() * 2) | 0), 1, x, y, vx, vy, life, s * 0.5, s * 1.4, -0.2, 0.5, R() * TAU, (R() - 0.5) * 1.5, a, 2); }
+  ember(x, y, vx, vy, s, life, ci = 0, g = 3) { this.addM(false, T_SPR, IDX.ember + ci, 1, x, y, vx, vy, life, s, s * 0.2, g, 0.4, 0, 0, 1, 1); }
   spk(x, y, vx, vy, life, ci = 0, g = 6) { this.add(T_SPARK, 0, 0, x, y, vx, vy, life, 0.045, 0, g, 0.15, 0, 0, 1, 0, 0, ci); }
   ring(x, y, r0, r1, life, ci = 4, a = 0.8) { this.add(T_RING, 0, 0, x, y, 0, 0, life, r0, r1, 0, 1, 0, 0, a, 0, 0, ci); }
   glint(x, y, s, life = 0.25, rot = 0) { this.add(T_SPR, IDX.star, 1, x, y, 0, 0, life, s * 0.3, s, 0, 1, rot, 1.5, 1, 2); }
   flashAt(x, y, s, life = 0.1, ci = 0) { this.add(T_SPR, IDX.flash + ci, 1, x, y, 0, 0, life, s, s * 1.3, 0, 1, 0, 0, 1); }
   hot(x, y, vx, vy, s, life, blue) { this.add(T_SPR, (blue ? IDX.heatB : IDX.hot) + ((R() * 2) | 0), 1, x, y, vx, vy, life, s, s * 0.3, 0, 0.5, R() * TAU, 0, 0.6, 0); }
   fire(x, y, vx, vy, s, life, mat = 'machine') { this.add(T_SPR, IDX['fire_' + mat + ((R() * 2) | 0)], 5, x, y, vx, vy, life, s * 0.5, s, -0.5, 0.2, R() * TAU, 0, 1); }
-  debris(x, y, vx, vy, s, life, mat = 'machine') { this.add(T_SPR, IDX['sh_' + mat] + ((R() * 4) | 0), 1, x, y, vx, vy, life, s, s * 0.6, 9, 0.5, R() * TAU, (R() - 0.5) * 18, 1, 1); }
-  bubbleP(x, y, vx, vy, s, life) { this.add(T_SPR, IDX.bubble + ((R() * 2) | 0), 1, x, y, vx, vy, life, s * 0.5, s, -0.8, 0.4, 0, 0, 0.8, 2); }
+  debris(x, y, vx, vy, s, life, mat = 'machine') { this.addM(false, T_SPR, IDX['sh_' + mat] + ((R() * 4) | 0), 1, x, y, vx, vy, life, s, s * 0.6, 9, 0.5, R() * TAU, (R() - 0.5) * 18, 1, 1); }
+  bubbleP(x, y, vx, vy, s, life) { this.addM(true, T_SPR, IDX.bubble + ((R() * 2) | 0), 1, x, y, vx, vy, life, s * 0.5, s, -0.8, 0.4, 0, 0, 0.8, 2); }
 
   // ---- 更新と描画（ワールド変換のまま呼ぶ） ------------------------------------------
   update(dt) {

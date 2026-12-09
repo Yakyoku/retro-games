@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { VIEW_W, VIEW_H, DEPTH } from '../shared/config.js';
 import { linR, linG, linB, AXIS_Z } from './kit.js';
 import { SP } from './materials3d.js';
+import { mediumOf, inMedium } from '../shared/medium.js';
 
 const TAU = Math.PI * 2, HW = VIEW_W / 2, HH = VIEW_H / 2;
 const _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _e = new THREE.Euler();
@@ -84,6 +85,11 @@ export class Fx3D {
     p.g = 0; p.drag = 0.12; p.rot = rnd() * TAU; p.vr = 0; p.f = 0; p.I = 1;
     return p;
   }
+  // 面の空気（shared/medium.js）: 破片は重力・抵抗、煙は浮力・上向きの初速・風を面ごとに変える（見た目専用）
+  inMed(p, smoke) {
+    const M = this.med || mediumOf(3), [vx, vy, g, dr] = inMedium(M, p.vx, p.vy, p.g, p.drag, smoke);
+    p.vx = vx; p.vy = vy; p.drag = dr; p.g = smoke ? g - 0.3 * Math.max(0, M.up - 1) : g;
+  }
   shake(a, t = 0.3) { this.shakeA = Math.max(this.shakeA * (this.shakeT > 0 ? 1 : 0), a); this.shakeT = Math.max(this.shakeT, t); }
 
   // 爆発（大きさ s/m/l/p、材質は kind から）
@@ -113,18 +119,19 @@ export class Fx3D {
       const a = rnd() * TAU, sp = rr(3, 11) * (0.7 + R * 0.25);
       p = this.P(soft ? DROP : DEBRIS, x, y, z, Math.cos(a) * sp + bx * 3.5, Math.sin(a) * sp + 1.5 + by * 3.5, rr(-3, 3), rr(0.6, 1.3), rr(0.07, 0.17) * (0.8 + R * 0.35), C[5]);
       p.g = soft ? 7 : 9; p.vr = rr(-14, 14); p.drag = 0.35; p.c2 = C[6]; p.I = rnd() < 0.5 ? 1 : 0;   // I=1: 赤熱して尾を引く
+      this.inMed(p, false);
     }
     // 5. 煙
     const ns = Math.round((big ? 11 : mid ? 5 : 3) * many);
     for (let i = 0; i < ns; i++) {
       p = this.P(SMOKE, x + rr(-0.5, 0.5) * R, y + rr(-0.5, 0.5) * R, z + rr(-0.4, 0.4) * R, rr(-0.8, 0.8), rr(0.3, 1.1), rr(-0.3, 0.3), rr(1.5, 2.6) * (big ? 1.3 : 1), R * rr(1.3, 2.2), C[4]);
-      p.life = -rr(0.1, big ? 0.6 : 0.3); p.f = rnd() < 0.5 ? SP.smokeA : SP.smokeB; p.vr = rr(-0.8, 0.8); p.I = soft ? 0.5 : stone ? 0.75 : 0.8; p.drag = 0.4;
+      p.life = -rr(0.1, big ? 0.6 : 0.3); p.f = rnd() < 0.5 ? SP.smokeA : SP.smokeB; p.vr = rr(-0.8, 0.8); p.I = soft ? 0.5 : stone ? 0.75 : 0.8; p.drag = 0.4; this.inMed(p, true);
     }
     // 6. 残り火と火花
     const ne = Math.round((big ? 26 : mid ? 12 : 6) * (stone ? 0.4 : 1) * many);
     for (let i = 0; i < ne; i++) {
       const a = rnd() * TAU, sp = rr(1.5, 9) * (0.6 + R * 0.3);
-      p = this.P(EMBER, x, y, z, Math.cos(a) * sp, Math.sin(a) * sp + 1, rr(-2.5, 2.5), rr(0.8, 2.0), rr(0.1, 0.2), C[6]); p.g = soft ? 2 : 4; p.drag = 0.2;
+      p = this.P(EMBER, x, y, z, Math.cos(a) * sp, Math.sin(a) * sp + 1, rr(-2.5, 2.5), rr(0.8, 2.0), rr(0.1, 0.2), C[6]); p.g = soft ? 2 : 4; p.drag = 0.2; this.inMed(p, false);
     }
     if (!soft) for (let i = 0; i < ne / 2; i++) {
       const a = rnd() * TAU, sp = rr(8, 20);

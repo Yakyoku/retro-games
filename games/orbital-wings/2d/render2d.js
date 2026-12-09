@@ -82,7 +82,7 @@ export class Render2D {
     else { this.qT = 0; this.good = 0; }
   }
 
-  setStage(stage) { this.stage = stage; this.stageCache = null; this.parts = []; this.fx.clear(); this.bossBoom = null; this.capSeen.clear(); if (this.pv) { this.pv.trails.length = 0; this.pv.absorb.length = 0; } }
+  setStage(stage) { this.stage = stage; this.stageCache = null; this.parts = []; this.fx.clear(); this.fx.setMedium(stage.id); this.bossBoom = null; this.capSeen.clear(); if (this.pv) { this.pv.trails.length = 0; this.pv.absorb.length = 0; } }
   chance(rate) { return R01() < rate * this.dt; }
 
   // ルールからの出来事 → 粒子・揺れ・閃光

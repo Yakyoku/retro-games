@@ -398,6 +398,24 @@ function contacts(p, o) {
     screenXLowAt: log.reduce((m, l) => l.sx < m.sx ? l : m, log[0]).tag };
 }
 
+
+// ---- 型ごとの歩き方: 実際の速さ（Game の enemyWalk と同じ式）・歩幅・1 歩の時間・上下動・前傾・腕振り・足すべり ----
+{
+  const { GAIT } = await import('../../shared/art/pose.js');
+  const D = new Game({ stageIndex: 0, noEnemies: true }).D; const out = {};
+  const types = { '0': GAIT[0], '1': GAIT[1], '2': GAIT[2], boss: GAIT.boss }; const pace = { '0': 1, '1': 1.08, '2': 0.84, boss: 1 };
+  for (const [k, G] of Object.entries(types)) {
+    const v = D.walk * pace[k]; const A = new Animator(7); let x = 0, t = 0; const log = [];
+    for (let i = 0; i < FPS * 2.5; i++) { x += v * DT; t += DT; const o = A.update(DT, { x, face: 1, kind: 'move', air: false, vy: 0, aimTarget: 0, gunY: 1.35, t, gait: G, etype: k }); if (i > FPS) log.push({ x, o, c: contacts({ x }, o) }); }
+    let slip = 0; for (let i = 1; i < log.length; i++) for (const j of [0, 1]) { const a = log[i - 1].c[j], b = log[i].c[j]; const on = []; if (a.hy < 0.012 && b.hy < 0.012) on.push(b.hx - a.hx); if (a.ty < 0.012 && b.ty < 0.012) on.push(b.tx - a.tx); if (on.length) { const d = on.reduce((m, q) => (Math.abs(q) < Math.abs(m) ? q : m)); if (d < 0.02) slip = Math.max(slip, Math.abs(d)); } }
+    const st = log.map((l, i) => (l.o.step ? i : -1)).filter((i) => i >= 0);
+    const heads = log.map((l) => l.o.pose.head[1]); const hands = log.map((l) => l.o.pose.arms[1].hand[0]); const lifts = log.map((l) => Math.max(l.o.pose.legs[0].ankle[1], l.o.pose.legs[1].ankle[1]));
+    out[k] = { speed: round(v, 2), strideM: st.length > 1 ? round((log[st.at(-1)].x - log[st[0]].x) / (st.length - 1), 3) : null, stepSec: st.length > 1 ? round((st.at(-1) - st[0]) * DT / (st.length - 1), 3) : null,
+      headBobCm: round((Math.max(...heads) - Math.min(...heads)) * 100, 1), leanDeg: round(log.reduce((a, l) => a + l.o.pose.lean, 0) / log.length * 180 / Math.PI, 1), armSwingCm: round((Math.max(...hands) - Math.min(...hands)) * 100, 1), footLiftCm: round(Math.max(...lifts) * 100 - SKEL.ankleH * 100, 1), slipMaxCm: round(slip * 100, 2) };
+  }
+  R.gaitByType = out;
+}
+
 R.fps = FPS;
 const out = process.argv[2];
 if (out) writeFileSync(out, JSON.stringify(R, null, 2));

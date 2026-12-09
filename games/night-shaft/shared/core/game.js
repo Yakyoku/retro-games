@@ -13,6 +13,9 @@ const isLevel = (y) => Math.abs(y - Math.round(y / FLOOR_H) * FLOOR_H) < EPS;
 
 export const COMBO_WINDOW = 3; // 秒
 
+// 型ごとの歩く速さ（隊員 1・班長はきびきび・重装はのしのし）。歩幅は pose.js の GAIT
+const TYPE_PACE = { 0: 1, 1: 1.08, 2: 0.84 };
+
 export class Game {
   constructor(opts = {}) {
     this.opts = { stageIndex: 1, difficulty: 'normal', mode: '2d', noEnemies: false, invincible: false, ...opts };
@@ -707,7 +710,7 @@ export class Game {
     if (!s || ahead < 0.4 || ahead > W - 0.4 || inMovingCar) { if (turnAtEdge) e.dir = -e.dir; return; }
     // 歩き出しは個体ごとの長さで加速する（止まった次のフレームから 0 に戻る）
     e.go = Math.min(1, (e.wasMoving ? e.go : 0) + dt / (e.startLen || 0.15));
-    const v = speed * (e.pace || 1) * (0.5 + 0.5 * e.go);
+    const v = speed * (e.pace || 1) * (e.boss ? 1 : TYPE_PACE[e.type] || 1) * (0.5 + 0.5 * e.go);
     e.x = e.x + dir * v * dt; e.walkPhase += dt * v * 3.93; e.moving = true;
   }
 

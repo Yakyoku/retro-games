@@ -67,7 +67,7 @@ ruby rt { font-size: max(0.5em, 9px); letter-spacing: 0; opacity: 0.86; font-wei
 .mi.has-adj .mv::before { content: '◀ '; opacity: .5; } .mi.has-adj .mv::after { content: ' ▶'; opacity: .5; }
 .keys { color: var(--muted); font-size: max(.7em, 12px); text-align: center; margin: 1em 0 0; }
 .note { color: #ffcf8a; font-size: .78em; text-align: center; }
-.made { color: rgba(255, 255, 255, .45); font-size: max(.6em, 12px); text-align: center; margin: .8em 0 0; letter-spacing: .04em; }
+.made { color: rgba(255, 255, 255, .62); font-size: max(.6em, 12px); text-align: center; margin: .8em 0 0; letter-spacing: .04em; }
 .toast { position: absolute; left: 50%; bottom: 6%; transform: translateX(-50%); z-index: 12; padding: .6em 1.2em; border-radius: 1em; background: rgba(0, 0, 0, .7); font-size: clamp(13px, 2vmin, 32px); }
 
 @keyframes pulse { to { opacity: .55; } }
@@ -78,7 +78,7 @@ ruby rt { font-size: max(0.5em, 9px); letter-spacing: 0; opacity: 0.86; font-wei
 .banner.at-bottom { top: auto; bottom: 4vmin; }
 .banner.mini { padding: .6vmin 2vmin; }
 .banner.mini p { font-size: clamp(13px, 2vmin, 34px); }
-.ebar .ecap { position: absolute; right: .5em; top: 0; left: auto; width: auto; font-size: max(.62em, 12px); line-height: max(1.55em, 14px); color: #7a5a00; text-shadow: none; font-weight: 800; }
+.ebar .ecap { position: absolute; right: .5em; top: 0; left: auto; width: auto; font-size: max(.62em, 12px); line-height: max(1.55em, 14px); color: #ffd36b; text-shadow: none; font-weight: 800; background: rgba(8, 16, 12, .78); border-radius: 1em; padding: 0 .4em; } /* 前の #7a5a00 は暗い棒の上で比 2.3（contrast-audit）。緑が下に来ても読めるよう、暗い小さな札に明るい金色 */
 .ebar.power .ecap { display: none; }
 .hud .few { color: #ffd36b; font-weight: 900; text-shadow: 0 0 8px rgba(255,211,107,.8); animation: pulse .5s infinite alternate; }
 /* スマホ縦: エネルギーの棒が細いので、数値を左に寄せて「150で むてき」と重ならないようにする（ui-audit で検出） */

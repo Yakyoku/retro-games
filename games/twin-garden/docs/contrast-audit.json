@@ -1,0 +1,178 @@
+[
+ {
+  "size": "スマホ縦",
+  "w": 375,
+  "h": 667,
+  "scene": "メニュー:title",
+  "texts": 32,
+  "issues": []
+ },
+ {
+  "size": "スマホ縦",
+  "w": 375,
+  "h": 667,
+  "scene": "メニュー:difficulty",
+  "texts": 39,
+  "issues": []
+ },
+ {
+  "size": "スマホ縦",
+  "w": 375,
+  "h": 667,
+  "scene": "メニュー:practice",
+  "texts": 73,
+  "issues": []
+ },
+ {
+  "size": "スマホ縦",
+  "w": 375,
+  "h": 667,
+  "scene": "メニュー:settings",
+  "texts": 61,
+  "issues": []
+ },
+ {
+  "size": "スマホ縦",
+  "w": 375,
+  "h": 667,
+  "scene": "メニュー:keys",
+  "texts": 38,
+  "issues": []
+ },
+ {
+  "size": "スマホ縦",
+  "w": 375,
+  "h": 667,
+  "scene": "メニュー:records",
+  "texts": 43,
+  "issues": []
+ },
+ {
+  "size": "スマホ縦",
+  "w": 375,
+  "h": 667,
+  "scene": "メニュー:howto",
+  "texts": 126,
+  "issues": []
+ },
+ {
+  "size": "スマホ縦",
+  "w": 375,
+  "h": 667,
+  "scene": "遊んでいる画面",
+  "texts": 11,
+  "issues": []
+ },
+ {
+  "size": "スマホ縦",
+  "w": 375,
+  "h": 667,
+  "scene": "遊んでいる画面（5 面）",
+  "texts": 11,
+  "issues": []
+ },
+ {
+  "size": "スマホ縦",
+  "w": 375,
+  "h": 667,
+  "scene": "遊んでいる画面（9 面）",
+  "texts": 11,
+  "issues": []
+ },
+ {
+  "size": "スマホ縦",
+  "w": 375,
+  "h": 667,
+  "scene": "一時停止",
+  "texts": 45,
+  "issues": []
+ },
+ {
+  "size": "PC",
+  "w": 1280,
+  "h": 800,
+  "scene": "メニュー:title",
+  "texts": 32,
+  "issues": []
+ },
+ {
+  "size": "PC",
+  "w": 1280,
+  "h": 800,
+  "scene": "メニュー:difficulty",
+  "texts": 39,
+  "issues": []
+ },
+ {
+  "size": "PC",
+  "w": 1280,
+  "h": 800,
+  "scene": "メニュー:practice",
+  "texts": 73,
+  "issues": []
+ },
+ {
+  "size": "PC",
+  "w": 1280,
+  "h": 800,
+  "scene": "メニュー:settings",
+  "texts": 74,
+  "issues": []
+ },
+ {
+  "size": "PC",
+  "w": 1280,
+  "h": 800,
+  "scene": "メニュー:keys",
+  "texts": 44,
+  "issues": []
+ },
+ {
+  "size": "PC",
+  "w": 1280,
+  "h": 800,
+  "scene": "メニュー:records",
+  "texts": 43,
+  "issues": []
+ },
+ {
+  "size": "PC",
+  "w": 1280,
+  "h": 800,
+  "scene": "メニュー:howto",
+  "texts": 169,
+  "issues": []
+ },
+ {
+  "size": "PC",
+  "w": 1280,
+  "h": 800,
+  "scene": "遊んでいる画面",
+  "texts": 16,
+  "issues": []
+ },
+ {
+  "size": "PC",
+  "w": 1280,
+  "h": 800,
+  "scene": "遊んでいる画面（5 面）",
+  "texts": 16,
+  "issues": []
+ },
+ {
+  "size": "PC",
+  "w": 1280,
+  "h": 800,
+  "scene": "遊んでいる画面（9 面）",
+  "texts": 16,
+  "issues": []
+ },
+ {
+  "size": "PC",
+  "w": 1280,
+  "h": 800,
+  "scene": "一時停止",
+  "texts": 45,
+  "issues": []
+ }
+]

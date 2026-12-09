@@ -68,6 +68,8 @@ function paintShip(c, k) {
 }
 const SHIP_N = 3;                 // ロール絵は -3..+3 の 7 枚
 function shipSprite(R, b) { return R.sp.get('ship' + b, 2.5, 2.3, (c) => paintShip(c, b / SHIP_N)); }
+// 腹の絵（回転で裏返った時）: いちばん腹が見える傾きの絵に、上（＝裏返った腹側）からの影を重ねる
+function shipBelly(R) { return R.sp.get('shipBelly', 2.5, 2.3, (c) => { paintShip(c, -1); c.save(); c.globalCompositeOperation = 'source-atop'; const gr = c.createLinearGradient(0, 0.4, 0, -0.4); gr.addColorStop(0, 'rgba(8,14,34,0.55)'); gr.addColorStop(1, 'rgba(8,14,34,0.1)'); c.fillStyle = gr; c.fillRect(-1.3, -1.2, 2.6, 2.4); c.restore(); }); }
 
 // 噴射（芯・外炎・衝撃ダイヤ・残像）。ローカル座標（機首 +x）で呼ぶ
 function thruster(R, vx, boost, sw) {
@@ -136,10 +138,12 @@ export function drawPlayer(R, g) {
   // 待機: 操作をやめると小さく浮き、ときどき翼を揺らす（shared/idle.js。見た目だけ）
   const idl = shipIdle(st.idle || (st.idle = {}), now, dt, !!(p.vx || p.vy || p.vz) || entering || g.state === 'stageclear');
   ctx.save(); ctx.translate(x, y + idl.dy); ctx.rotate(st.tilt * -0.1 + hf.pitch + idl.pitch + idl.roll * 0.5 + (st.wave > 0 ? Math.sin((0.6 - st.wave) * 21) * 0.16 * (st.wave / 0.6) : 0));
-  if (rk >= 0) { const e = rk * rk * (3 - 2 * rk); ctx.scale(1, Math.cos(e * TAU)); }
-  const vxx = p.vx || 0, sw = flameSway(st.sway || (st.sway = {}), p.vy || 0, 0.72 + Math.max(0, vxx) * 0.6 - Math.max(0, -vxx) * 0.36 + boost * 1.5 + (hf.k - HEFT.base) * 1.2, dt);
-  const L = thruster(R, vxx, boost, sw);
-  put(ctx, spr);
+  // 回転: 背 → 横 → 腹（裏返った半周は腹の絵＝翼の裏・影が上） → 横 → 背。回る速さに合わせて推進炎が伸びる
+  let rollSpr = spr, rollRate = 0;
+  if (rk >= 0) { const e = rk * rk * (3 - 2 * rk), cr = Math.cos(e * TAU); rollRate = 6 * rk * (1 - rk); ctx.scale(1, cr); if (cr < 0) rollSpr = shipBelly(R); }
+  const vxx = p.vx || 0, sw = flameSway(st.sway || (st.sway = {}), p.vy || 0, 0.72 + Math.max(0, vxx) * 0.6 - Math.max(0, -vxx) * 0.36 + boost * 1.5 + (hf.k - HEFT.base) * 1.2 + rollRate * 0.45, dt);
+  const L = thruster(R, vxx, boost + rollRate * 0.15, sw);
+  put(ctx, rollSpr);
   // 翼端灯の点滅・機首の閃光（発射）
   const sn = Math.sin(0.42 + (b / SHIP_N) * 0.4), ty = -0.06 - Math.max(0.07, 0.92 * sn);
   if ((now * 1.6) % 1 < 0.18) glow(ctx, -0.68, ty, 0.2, '#ff4a4a', 1);

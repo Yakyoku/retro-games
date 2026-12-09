@@ -510,20 +510,23 @@ export class ResidentModel {
   }
   update(dt, mode, k = 0, grip = null) {   /* grip: { L, R } 手で持つ点（ワールド座標）。窓を閉めるときはガラス戸の下の桟をつかんで引き下ろす */
     dt = Math.min(dt, 0.05); this.t += dt;
-    const B = this.B, sp = this.sp, shake = Math.sin(this.t * 17);
+    /* 住人ごとの癖: おやじは大振りでゆっくり（ばねが遅く振れ幅 1.2 倍）、おばちゃんは小刻みでせかせか（ばねが速く振れ幅 0.8 倍・ゆれも速い）*/
+    const P = this.kind === 'oyaji' ? { f: 0.75, a: 1.2, sh: 11, sw: 0.9, say: 1.2 } : { f: 1.45, a: 0.8, sh: 26, sw: 2.3, say: 3.5 };
+    const B = this.B, sp = this.sp, shake = Math.sin(this.t * P.sh);
     let chest = 0, head = 0, arm = V(-0.15, 0, 0.1), el = -0.25, ex = EXPR.idle;
     if (mode === 'close') { chest = 0.05; head = 0.15; arm = V(-2.7 + k * 1.3, 0, 0.15); el = -0.5; ex = EXPR.huff; }
-    else if (mode === 'lean') { chest = 0.45; head = 0.3 + shake * 0.03; arm = V(-2.5, 0, 0.25); el = -0.7; ex = EXPR.mischief; if (Math.random() < dt * 2) this.expr.say(0.4); }
+    else if (mode === 'lean') { chest = 0.45; head = 0.3 + shake * 0.03; arm = V(-2.5, 0, 0.25); el = -0.7; ex = EXPR.mischief; if (Math.random() < dt * P.say) this.expr.say(0.4); }
     else if (mode === 'throw') { chest = 0.55; head = 0.25; arm = V(-1.0, 0, 0.2); el = -0.1; ex = EXPR.shout; }
     else if (mode === 'angry') { chest = 0.15; head = 0.1; arm = V(-2.4 + shake * 0.2, 0, 0.3); el = -1.3; ex = EXPR.angry; }
-    else { head = Math.sin(this.t * 1.3) * 0.12; }
-    const c = sp.chest.step(chest, dt, 3, 0.6), hd = sp.head.step(head, dt, 4, 0.5);
-    B.chest.rotation.set(c + Math.sin(this.t * 1.7) * 0.012, 0, 0); B.head.rotation.set(hd, Math.sin(this.t * 1.7) * 0.2 * (mode === 'idle' ? 1 : 0.3), 0);
+    else { head = Math.sin(this.t * 1.3 * P.sw) * 0.12; }
+    chest *= P.a; head *= P.a; arm.z *= P.a; el *= P.a;
+    const c = sp.chest.step(chest, dt, 3 * P.f, 0.6), hd = sp.head.step(head, dt, 4 * P.f, 0.5);
+    B.chest.rotation.set(c + Math.sin(this.t * 1.7 * P.sw) * 0.012 * P.a, 0, 0); B.head.rotation.set(hd, Math.sin(this.t * 1.7 * P.sw) * 0.2 * P.a * (mode === 'idle' ? 1 : 0.3), 0);
     for (const [S, sg] of [['L', -1], ['R', 1]]) {
-      const a = sp['arm' + S].step(V(arm.x, arm.y, arm.z * -sg), dt, 4, 0.55);
-      B['upper' + S].rotation.set(a.x, 0, a.z); B['fore' + S].rotation.x = sp['el' + S].step(el, dt, 5, 0.6);
+      const a = sp['arm' + S].step(V(arm.x, arm.y, arm.z * -sg), dt, 4 * P.f, 0.55);
+      B['upper' + S].rotation.set(a.x, 0, a.z); B['fore' + S].rotation.x = sp['el' + S].step(el, dt, 5 * P.f, 0.6);
       if (grip && grip[S]) { this.group.updateMatrixWorld(true);
-        if (!this.gripSp[S]) this.gripSp[S] = new Spring3(grip[S]); const tg = this.gripSp[S].step(grip[S], dt, 6, 0.9);
+        if (!this.gripSp[S]) this.gripSp[S] = new Spring3(grip[S]); const tg = this.gripSp[S].step(grip[S], dt, 6 * P.f, 0.9);
         const sh = worldPos(B['upper' + S]), ik = solveTwoBone(this.lenArm[0], this.lenArm[1], sh, tg, sh.clone().add(V(sg * 0.45, -0.5, -0.25)));
         aimBone(B['upper' + S], this.bind['upper' + S], V(0, 0, 1), ik.mid.clone().sub(sh), ik.bend); aimBone(B['fore' + S], this.bind['fore' + S], V(0, 0, 1), ik.end.clone().sub(ik.mid), ik.bend); }
       else this.gripSp[S] = null;

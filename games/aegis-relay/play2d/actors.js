@@ -313,7 +313,8 @@ export function createActors(R, A, fx, terrain) {
               flashOver(c, 'slicerDisc', x, y, r, sx, sy, fl); break;
             }
             case 'gunner': {
-              const by = 4.4 - s.recoil * 2.4;
+              if (sp > 20) s.mv = true; else if (sp < 6 && s.mv) { s.mv = false; s.jv = (s.jv || 0) + 4.2; s.brace = (s.brace || 0) + 1; } // 144 回目: 止まるたびに足を踏ん張るように ずしんと沈む（ジェミニの半身と見分ける構え）
+              const by = 4.4 - s.recoil * 2.4 + (s.jq || 0) * 6;
               for (const d of [-1, 1]) { const [bx, by2] = rp(d * 6.3, by); A.spr(c, 'gunBarrel', bx, by2, ln, sx, sy); }
               A.spr(c, 'gunner', x, y, ln, sx, sy); flashOver(c, 'gunner', x, y, ln, sx, sy, fl); break;
             }

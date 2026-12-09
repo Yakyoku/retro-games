@@ -26,6 +26,7 @@ const loadMsg = (m, k) => { $('load-msg').textContent = m; if (k != null) $('loa
 // ---------------------------------------------------------------- 基盤
 const save = new Save();
 const S = save.settings;
+let shakeT = 0, shakeDir = 1, shakeOff = 0;   // 壊したときの画面の揺れ（fitCamera が起動直後から使うので先に宣言）
 const audio = new GameAudio();
 const input = new Input();
 const touch = new Touch();
@@ -167,6 +168,8 @@ function fitCamera(dt = 0) {
   cam2d.left = -vw / 2; cam2d.right = vw / 2; cam2d.top = vh / 2; cam2d.bottom = -vh / 2;
   // わずかに見下ろす（10°）。正投影なので移動と判定は平面のまま、足場の上面と奥行きが見える
   const pitch = THREE.MathUtils.degToRad(10);
+  // ハンマーで壊した瞬間の画面の揺れ（2D だけ・設定で切れる）: 0.16 秒、打った向きの横 → 縦に減衰しながら 2 往復。最大 5cm（画面の高さの約 0.5%）
+  if (shakeT > 0) { const k = shakeT / 0.16, a = 0.05 * k * k, ph = (1 - k) * Math.PI * 4; cx += Math.sin(ph) * a * shakeDir; cy += Math.cos(ph * 1.3) * a * 0.6; shakeOff = Math.hypot(Math.sin(ph) * a, Math.cos(ph * 1.3) * a * 0.6); if (dt) shakeT = Math.max(0, shakeT - dt); } else shakeOff = 0;
   cam2d.position.set(cx, cy + Math.sin(pitch) * 40, Math.cos(pitch) * 40); cam2d.lookAt(cx, cy, 0); cam2d.updateProjectionMatrix();
 }
 installNoZoom(resize);
@@ -365,6 +368,7 @@ function settingsPanel(back, sel = 0) {
     cyc('rumble', 'ゲームパッドの振動', [true, false], ['あり', 'なし']),
     cyc('touchSize', 'タッチのボタンの大きさ', ['s', 'm', 'l'], ['小', '中', '大'], applyTouch),
     cyc('touchSwap', 'タッチの左右', [false, true], ['左で移動・右でジャンプ', '左でジャンプ・右で移動'], applyTouch),
+    cyc('shake2d', '壊したときの画面の揺れ（2D）', [true, false], ['あり', 'なし'], () => {}),
     cyc('camera2d', '2D のカメラ', ['follow', 'all'], ['主人公を追う（大きく）', '面の全体'], () => fitCamera()),
     cyc('quality', '画質（大画面）', ['auto', 'ultra', 'high', 'standard'], ['自動', 'Ultra（4K）', 'High', 'Standard'], () => { quality = qualityLevel(); dynScale = 1; resize(); }),
     cyc('vrView', 'VR の視点', ['first', 'model'], ['体験（一人称）', '俯瞰の模型'], () => vr.applySettings()),
@@ -572,7 +576,7 @@ function handleEvents(g) {
       case 'tutorialDone': banner('チュートリアル完了！', 2); break;
       case 'hammer': vr.haptic(1, 0.4, 60); if (S.rumble) input.rumble(0.2, 0.6, 80); break;
       case 'device': if (S.rumble) input.rumble(0.4, 0.4, 120); break;
-      case 'smash': hitStop = Math.max(hitStop, HAMMER.hitStop[e.kind] || 0.05); hitStopTotal++; vr.haptic(1, 0.8, 80); if (S.rumble) input.rumble(0.7, 0.4, 90); break;
+      case 'smash': hitStop = Math.max(hitStop, HAMMER.hitStop[e.kind] || 0.05); hitStopTotal++; if (S.shake2d !== false && !vr.active) { shakeT = 0.16; shakeDir = run && run.g.player.facing > 0 ? 1 : -1; } vr.haptic(1, 0.8, 80); if (S.rumble) input.rumble(0.7, 0.4, 90); break;
       case 'jump': vr.haptic(1, 0.15, 20); break;
     }
   }
@@ -675,7 +679,7 @@ if (DEBUG) addEventListener('keydown', (e) => {
   if (e.code === 'KeyB' && g.devices.length) for (const d of g.devices) if (!d.done) { g.player.x = d.x; g.player.y = d.y; g.player.plat = d.plat; g.player.state = 'ground'; break; }
 });
 let autoBot = null;
-window.__game = { get hitStops() { return hitStopTotal; }, hold: (sec) => { if (DEBUG) hitStop = sec; }, speed: (v) => { if (DEBUG) SPEED = Math.max(0.05, Math.min(20, v)); }, charsTap: (w) => charsTap(w), cam: cam2d, get run() { return run; }, get screen() { return screenName; }, get world() { return world; }, renderer, save, audio, vr,
+window.__game = { get hitStops() { return hitStopTotal; }, get shake() { return shakeOff; }, hold: (sec) => { if (DEBUG) hitStop = sec; }, speed: (v) => { if (DEBUG) SPEED = Math.max(0.05, Math.min(20, v)); }, charsTap: (w) => charsTap(w), cam: cam2d, get run() { return run; }, get screen() { return screenName; }, get world() { return world; }, renderer, save, audio, vr,
   start: (o) => beginRun({ mode: '2d', stage: 0, practice: false, ...o }), auto: (on = true) => { autoBot = on ? 'auto' : null; }, menu: () => activeMenu, title: () => showTitle() };
 
 // ---------------------------------------------------------------- ループ

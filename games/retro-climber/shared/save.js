@@ -21,6 +21,7 @@ export const DEFAULT_SETTINGS = {
   rumble: true,             // ゲームパッドの振動
   touchSize: 'm',          // タッチのボタンの大きさ s | m | l
   touchSwap: false,         // true で左右を入れ替え（左手でジャンプ）
+  shake2d: true,            // 2D でハンマーで壊したときの小さな画面の揺れ（VR では揺らさない）
   camera2d: 'follow',       // follow（主人公を追って寄る）| all（面の全体）
 };
 

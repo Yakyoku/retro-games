@@ -475,7 +475,7 @@ B.stilter = () => {
         // 離れすぎたら踏み出す（隣の脚と同時には上げない）。着く先は体の進む先（歩く速さ×一歩の時間ぶん前）
         const busy = legs.some((o) => o !== L && o.t < 1);
         if (L.t >= 1 && !busy && Math.abs(fx - L.rest) > 0.3) { L.from = L.fwWorld; L.to = bx + sc + (L.rest + walkDir * 0.22) * sgn; L.fromY = fy; L.t = 0; }
-        if (L.t < 1) { L.t = Math.min(1, L.t + dt / 0.13); const u = L.t * L.t * (3 - 2 * L.t); L.fwWorld = L.from + (L.to - L.from) * u; fx = (L.fwWorld - sc - bx) * sgn; fy = (L.fromY ?? fy) + (gnd(L.to) - (L.fromY ?? fy)) * u + Math.sin(L.t * Math.PI) * 0.22; }
+        if (L.t < 1) { L.t = Math.min(1, L.t + dt / 0.13); if (L.t >= 1 && ctx.step) ctx.step(); /* 足音: 足が地面に着いたコマで鳴らす */ const u = L.t * L.t * (3 - 2 * L.t); L.fwWorld = L.from + (L.to - L.from) * u; fx = (L.fwWorld - sc - bx) * sgn; fy = (L.fromY ?? fy) + (gnd(L.to) - (L.fromY ?? fy)) * u + Math.sin(L.t * Math.PI) * 0.22; }
       }
       L.fw = L.fwWorld - sc;
       // 2 関節の逆運動学（膝は上へ曲がる）

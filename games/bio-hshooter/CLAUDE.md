@@ -499,6 +499,7 @@ games/bio-hshooter/
   見つけた不具合: スティルターの足を盤面座標で覚えていたので、立っている足が地面ごとスクロールの速さで毎コマ 0.037u 滑っていた → world.js の ctx に scroll・floor・ceil、足は L.fwWorld（ワールド座標）、高さは足の真下の地形（±0.45 で頭打ち）。滑り 0、高さの誤差 平均 0.005u。
   初回の採点: 対象 26・対象外 6（走り・宙返り・上半身と下半身・手と指・足首・四足）、最低 7（地形との接触・操作の重さ・自機の慣性・群れ・被弾の向き・大きさと速さ・足音・空中）、平均 7.8
 - 2026-12-09 17:45 自走 144 回目（動き 7 のまま、15 番 7→9）: game-core の applyShot で e.hitDx/hitDy（弾の進む向き）・e.hitPow（burst は 1.6+0.25lv）、SEED・僚機の体当たりは hitFrom（ぶつかった側→敵）。world.js の押しを 2 次元に（m.ky/m.kyv、同じばね K260・C22）、撃破の ghost は m.hdx/hdy の向きへ 5u/s。tools/motion.mjs に hitDir（止めたパフに 8 方向から pel を当て、押しの最大の向きと弾の向きの差）→ 8 方向とも 0°
+- 2026-12-09 18:15 自走 145 回目（動き 7 のまま、26 番 7→8）: sfx.js に stilterStep（pcm metal −2・0.55、prio 0）・stilterLand（pcm tom −3・0.8、prio 2）。enemies.js stilter の着地で { t:'sfx', id:'stilterLand' }（画面内）。models.js stilter は踏み出した足の L.t が 1 になったコマで ctx.step()、world.js の step は画面内・60ms に 1 回まで world.sfxOut へ、両アプリは sync のあとで play 中だけ audio.sfx。tools/motion.mjs の stepSound（着地のコマと音のコマの一致）: 30/60/120fps でずれ・抜け 0。bands の抜けは最初 metal −5・0.42 で 1.2 dB（テスト失敗）→ −2・0.55 で 4.0 dB
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

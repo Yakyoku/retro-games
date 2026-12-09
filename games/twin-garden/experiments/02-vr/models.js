@@ -186,9 +186,10 @@ export function makeRed() {
   const redFace = face(body, 0.41, 0.405, 0xffb4c0);
   const tri = new THREE.Mesh(G.tri, MAT.mark); tri.position.set(0, 0.25, 0.36); tri.rotation.x = -0.25; body.add(tri);
   const triTop = new THREE.Mesh(G.tri, MAT.mark); triTop.position.set(0, 0.905, 0.05); triTop.rotation.x = -Math.PI / 2; triTop.scale.setScalar(0.8); body.add(triTop);
-  const lf = new THREE.Mesh(G.leaf, MAT.leaf); lf.position.set(0.03, 0.88, -0.08); lf.rotation.set(-0.3, 0, -0.5); body.add(lf);
+  const lfPivot = new THREE.Group(); lfPivot.position.set(0, 0.84, -0.06); body.add(lfPivot); // 葉っぱは根もとを軸に揺れる
+  const lf = new THREE.Mesh(G.leaf, MAT.leaf); lf.position.set(0.03, 0.04, -0.02); lf.rotation.set(-0.3, 0, -0.5); lfPivot.add(lf);
   g.add(blob(0.45));
-  g.userData.body = body; g.userData.eyes = redEyes; g.userData.face = redFace; addAsk(g);
+  g.userData.body = body; g.userData.eyes = redEyes; g.userData.face = redFace; g.userData.bob = lfPivot; addAsk(g);
   return g;
 }
 
@@ -201,10 +202,11 @@ export function makeBlue() {
   const blueFace = face(body, 0.45, 0.425, 0xffc8e6);
   const ring = new THREE.Mesh(G.ring, MAT.mark); ring.position.set(0, 0.26, 0.39); body.add(ring);
   const ringTop = new THREE.Mesh(G.ring, MAT.mark); ringTop.position.set(0, 0.84, 0); ringTop.rotation.x = Math.PI / 2; body.add(ringTop);
-  const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.16, 6), MAT.eye); ant.position.set(0, 0.9, -0.1); body.add(ant);
-  const ball = new THREE.Mesh(sphere(0.06, 16, 10), std({ color: 0xffe48a, emissive: 0x806000, roughness: 0.3 })); ball.position.set(0, 0.99, -0.1); body.add(ball);
+  const antPivot = new THREE.Group(); antPivot.position.set(0, 0.82, -0.1); body.add(antPivot); // アンテナは根もとを軸に揺れる
+  const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.16, 6), MAT.eye); ant.position.set(0, 0.08, 0); antPivot.add(ant);
+  const ball = new THREE.Mesh(sphere(0.06, 16, 10), std({ color: 0xffe48a, emissive: 0x806000, roughness: 0.3 })); ball.position.set(0, 0.17, 0); antPivot.add(ball);
   g.add(blob(0.45));
-  g.userData.body = body; g.userData.eyes = blueEyes; g.userData.face = blueFace; addAsk(g);
+  g.userData.body = body; g.userData.eyes = blueEyes; g.userData.face = blueFace; g.userData.bob = antPivot; addAsk(g);
   return g;
 }
 

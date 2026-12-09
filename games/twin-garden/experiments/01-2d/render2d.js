@@ -5,6 +5,7 @@ import { MARKS } from '/shared/ui/marks.js';
 import { makeRng } from '/shared/core/rng.js';
 import { closePreview } from '/shared/core/preview.js';
 import { motifSpots } from '/shared/core/motifs.js';
+import { stepWobble, makeWobble } from '/shared/anim/wobble.js';
 
 const TAU = Math.PI * 2;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -524,9 +525,15 @@ export class Renderer2D {
       ctx.lineWidth = 0.09; ctx.strokeStyle = 'rgba(40,25,10,0.85)'; ctx.fillStyle = '#ffe9a8';
       ctx.strokeText('？', 0, 0); ctx.fillText('？', 0, 0); ctx.restore();
     }
-    // 頭の飾り
+    // 頭の飾り（アカネの葉っぱ・ソラのアンテナ）: 根もとを軸に、ばねで遅れて揺れる。進むと後ろへなびき、止まると揺り戻して静まる（見た目だけ）
+    this.wob = this.wob || {};
+    const wb = (this.wob[shape] = this.wob[shape] || makeWobble());
+    const hop = this._lift ? -Math.sign(vx || 1) * 0.25 : 0;
+    const wa = stepWobble(wb, -vx * 60 * 0.08 + hop - lean * 0.5, this.lastDt || 0.016);
+    ctx.save(); ctx.translate(0, -0.37); ctx.rotate(wa); ctx.translate(0, 0.37);
     if (shape === 'round') { ctx.fillStyle = '#4fbf5a'; ctx.beginPath(); ctx.ellipse(0.06, -0.47, 0.07, 0.15, 0.6, 0, TAU); ctx.fill(); }
     else { ctx.fillStyle = '#ffe48a'; ctx.beginPath(); ctx.arc(0, -0.45, 0.07, 0, TAU); ctx.fill(); ctx.fillRect(-0.015, -0.45, 0.03, 0.08); }
+    ctx.restore();
     ctx.restore();
   }
   drawRed(ctx, p, o, t, pw, bl, face) { this.drawPlayerBase(ctx, p, o, t, pw, bl, '#ff5a5f', '#8e1c24', 'round', 'tri', face); }

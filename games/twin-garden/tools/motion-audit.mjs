@@ -53,7 +53,7 @@ const SEQ = [['KeyD'], ['KeyD', 'KeyS'], ['KeyS'], ['KeyS', 'KeyA'], ['KeyA'], [
   await page.evaluate(() => {
     const g = window.__app.game; g.enemies.forEach((e) => { e.alive = false; }); g.red.x = 12; g.red.y = 9; g.red.px = 12; g.red.py = 9; g.lives = 99;
     const r3 = window.__r3, o = r3.red; window.__log = [];
-    const loop = (ts) => { window.__log.push({ ts, ry: o.rotation.y, by: o.userData.body.position.y, sy: o.userData.body.scale.y, x: g.red.x, y: g.red.y, key: window.__key || '' }); if (window.__log.length < 4000) requestAnimationFrame(loop); };
+    const loop = (ts) => { window.__log.push({ ts, ry: o.rotation.y, by: o.userData.body.position.y, sy: o.userData.body.scale.y, wob: o.userData.bob ? o.userData.bob.rotation.x : 0, x: g.red.x, y: g.red.y, key: window.__key || '' }); if (window.__log.length < 4000) requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
   });
   for (const keys of SEQ) {
@@ -81,6 +81,8 @@ const SEQ = [['KeyD'], ['KeyD', 'KeyS'], ['KeyS'], ['KeyS', 'KeyA'], ['KeyA'], [
     return n;
   });
   result.turn3d.inputLatencyFrames = lat;
+  const wobs = log.map((r) => r.wob);
+  result.turn3d.wobbleRange = [+Math.min(...wobs).toFixed(3), +Math.max(...wobs).toFixed(3)];
   await ctx.close();
 }
 
@@ -94,7 +96,7 @@ const SEQ = [['KeyD'], ['KeyD', 'KeyS'], ['KeyS'], ['KeyS', 'KeyA'], ['KeyA'], [
   await page.evaluate(() => {
     const g = window.__app.game; g.enemies.forEach((e) => { e.alive = false; }); g.red.x = 12; g.red.y = 9; g.lives = 99;
     const r = window.__r2d; window.__log = [];
-    const loop = (ts) => { window.__log.push({ ts, lean: (r.lean && r.lean.round) || 0, key: window.__key || '' }); if (window.__log.length < 4000) requestAnimationFrame(loop); };
+    const loop = (ts) => { window.__log.push({ ts, lean: (r.lean && r.lean.round) || 0, wob: (r.wob && r.wob.round) ? r.wob.round.a : 0, key: window.__key || '' }); if (window.__log.length < 4000) requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
   });
   for (const keys of [['KeyD'], [], ['KeyA'], []]) {
@@ -106,7 +108,16 @@ const SEQ = [['KeyD'], ['KeyD', 'KeyS'], ['KeyS'], ['KeyS', 'KeyA'], ['KeyA'], [
   const log = await page.evaluate(() => window.__log);
   let maxStep = 0; for (let i = 1; i < log.length; i++) maxStep = Math.max(maxStep, Math.abs(log[i].lean - log[i - 1].lean));
   const leans = log.map((r) => r.lean);
-  result.lean2d = { frames: log.length, maxLeanRad: +Math.max(...leans.map(Math.abs)).toFixed(3), maxStepPerFrame: +maxStep.toFixed(4), errors: errs };
+  // 揺れ物: 右へ 0.7 秒進んで止まったあとの葉っぱの角度（揺り戻しと静まるまで）
+  const iStop = log.findIndex((r, i) => i > 0 && log[i - 1].key === 'KeyD' && r.key === '');
+  let wob2d = null;
+  if (iStop > 0) {
+    const t0 = log[iStop].ts, iNext = log.findIndex((r, i) => i > iStop && r.key !== ''), aft = log.slice(iStop, iNext > 0 ? iNext : undefined);
+    const peak = Math.min(...log.slice(0, iStop).map((r) => r.wob)), back = Math.max(...aft.map((r) => r.wob));
+    const quiet = aft.find((r, i) => aft.slice(i).every((q) => Math.abs(q.wob) < 0.02));
+    wob2d = { movingRad: +peak.toFixed(3), overshootRad: +back.toFixed(3), settleMs: quiet ? Math.round(quiet.ts - t0) : null, series: aft.filter((_, i) => i % 3 === 0).map((r) => [Math.round(r.ts - t0), +r.wob.toFixed(3)]) };
+  }
+  result.lean2d = { wobble: wob2d, frames: log.length, maxLeanRad: +Math.max(...leans.map(Math.abs)).toFixed(3), maxStepPerFrame: +maxStep.toFixed(4), errors: errs };
   // 表情の一覧（drawRed / drawBlue を顔の種類ごとに 1 枚の canvas へ）
   const png = await page.evaluate(() => {
     const r = window.__r2d, g = window.__app.game, S = 120, faces = ['normal', 'happy', 'hurt', 'scared', 'phew', 'puzzled', 'yawn'];

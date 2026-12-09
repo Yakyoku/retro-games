@@ -6,6 +6,7 @@ import { MARKS } from '/shared/ui/marks.js';
 import { closePreview } from '/shared/core/preview.js';
 import { motifSpots } from '/shared/core/motifs.js';
 import { C } from '/shared/core/config.js';
+import { stepWobble, makeWobble } from '/shared/anim/wobble.js';
 
 const TAU = Math.PI * 2;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -346,7 +347,7 @@ export class Renderer3D {
       const show = g.phase !== 'miss' || Math.floor(t * 8) % 2 === 1;
       const blink = g.invulnT > 0 && Math.floor(t * 12) % 2 === 0;
       this.red.visible = show && !blink; this.blue.visible = show && !blink;
-      this.happy = Math.max(0, this.happy - dt); this.phew = Math.max(0, this.phew - dt); this.puzzle = Math.max(0, this.puzzle - dt);
+      this.lastDt = dt; this.happy = Math.max(0, this.happy - dt); this.phew = Math.max(0, this.phew - dt); this.puzzle = Math.max(0, this.puzzle - dt);
       const mood = g.phase === 'miss' || g.phase === 'gameover' ? 'hurt' : this.happy > 0 || g.powerT > 0 || g.phase === 'clear' || g.phase === 'complete' ? 'happy' : this.phew > 0 ? 'phew' : this.puzzle > 0 ? 'puzzled' : 'normal';
       // 待ちぼうけ（2D と同じ）: 2 人とも 4 秒動かないと相手のほうを向き、7 秒を過ぎると交互にあくび
       const still = (o) => Math.hypot(o.x - o.px, o.y - o.py) < 1e-4;
@@ -629,6 +630,7 @@ export class Renderer3D {
   placeActor(o, p, v, t, live, mood = 'normal', idle = null, mate = null) {
     o.position.set(p.x - 12, 0, p.y - 9);
     const moving = Math.hypot(v.x, v.y) > 1e-4;
+    const ry0 = o.rotation.y;
     if (moving) { const want = Math.atan2(v.x, v.y); let d = want - o.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); o.rotation.y += d * 0.25; }
     else if (idle && mate) { const want = Math.atan2(mate.x - p.x, mate.y - p.y) * (idle === 'face' ? 0.8 : 0.6); let d = want - o.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); o.rotation.y += d * (idle === 'face' ? 0.2 : 0.06); } // 相手（こわがりは敵）のほうへ半分ほど向く（正面の顔は見えたまま）
     else if (!live) o.rotation.y = 0;
@@ -655,6 +657,15 @@ export class Renderer3D {
       body.rotation.y = mood === 'hurt' ? t * 9 : 0; // ミスでくるくる回る
       body.rotation.x = -0.18 * yawn + (scared ? -0.12 : 0) + (phew ? -0.1 * Math.sin(Math.min(1, this.phew) * Math.PI) : 0); // ほっとして少し胸をそらす // あくび・こわがりで少しのけぞる
       body.position.x = scared ? Math.sin(t * 38) * 0.018 : 0; // こわがりは小刻みに震える
+      // 頭の飾り（葉っぱ・アンテナ）のばねの揺れ: 進むと後ろへなびき（x 軸）、曲がると外へ振られ（z 軸）、止まると揺り戻して静まる
+      const pv = u.bob, dtw = this.lastDt || 0.016;
+      if (pv && live) {
+        u.wobX = u.wobX || makeWobble(); u.wobZ = u.wobZ || makeWobble();
+        let dr = o.rotation.y - ry0; dr = Math.atan2(Math.sin(dr), Math.cos(dr));
+        const sp = Math.hypot(v.x, v.y) * 60, hop = o.position.y > 0.01 ? 0.3 : 0;
+        pv.rotation.x = stepWobble(u.wobX, -sp * 0.09 - hop, dtw);
+        pv.rotation.z = stepWobble(u.wobZ, (dr / Math.max(dtw, 1e-3)) * 0.05, dtw);
+      }
       // 首かしげ（からまりの案内の間）: 2 人で反対へ傾け、頭の上に「?」。口は小さな「お」
       const pz = mood === 'puzzled', side = o === this.red ? 1 : -1, pk = pz ? Math.min(1, (2.4 - this.puzzle) * 5, this.puzzle * 4) : 0;
       body.rotation.z = -side * 0.3 * pk;

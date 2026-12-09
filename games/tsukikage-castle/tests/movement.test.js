@@ -424,3 +424,14 @@ test('低スペック: 画面が 30・20・15・144fps でも騎士の描く形�
   const m60 = maxStep(base), m144 = maxStep(play(144, false));
   assert.ok(m144 < m60 * (60 / 144) * 1.25, `144fps の 1 コマの最大の動き ${m144.toFixed(1)}cm（60fps ${m60.toFixed(1)}cm）: 間のコマでも細かく動く`);
 });
+
+test('上下半身連動: 走りで肩の線が腕の振りと一緒にひねられ（前へ振る腕の肩が前・最大 10〜15°）、頭の上下は 10cm 未満（人の駆け足 6〜9cm 前後）', () => {
+  const g = createGame({ noEnemies: true, stage: 0 }); for (let i = 0; i < 400 && g.mode !== 'play'; i++) step(g, {});
+  const p = g.player; let t = 0, tw = 0, agree = 0, n = 0; const H = [];
+  for (let i = 0; i < 180; i++) { step(g, { right: true }); t += TICK; if (i < 40 || p.pushK > 0.01 || p.state !== 'run') continue;
+    const P = knightPose(p, t), J = knightJoints(P, 1); tw = Math.max(tw, Math.abs(P.twist)); H.push(J.head[1] + p.y);
+    const d = P.armF[0] - P.armB[0]; if (Math.abs(d) > 0.3) { n++; if (Math.sign(J.shF[0] - J.shB[0] - 0.1) === Math.sign(d)) agree++; } }
+  assert.ok(tw * 180 / Math.PI > 10 && tw * 180 / Math.PI < 15, `肩のひねり 最大 ${(tw * 180 / Math.PI).toFixed(1)}°`);
+  assert.ok(n > 20 && agree === n, `前へ振る腕の肩が前 ${agree}/${n}`);
+  const hb = (Math.max(...H) - Math.min(...H)) * U2M * 100; assert.ok(hb < 10, `頭の上下 ${hb.toFixed(1)}cm`);
+});

@@ -225,9 +225,10 @@ export function poseKnight(model, p, time, weapon, pose) {
   q.cape.visible = armor;
   q.body.position.y = P.hipY + P.bob;
   q.torso.rotation.z = -P.lean;
+  q.torso.rotation.y = P.twist || 0; // armF は z=+0.2 なので + で前の腕の肩が前へ。 // 走りの肩のひねり（2D は knightJoints の肩の前後）
   q.torso.scale.y = P.squash;
   q.head.rotation.z = -P.head * 0.6;
-  q.head.rotation.y = -Math.PI * 0.85 * (P.lookBack || 0) * (P.lookBack || 0) * (3 - 2 * (P.lookBack || 0)); // 肩越しに振り向く（手前を通って後ろを見る）
+  q.head.rotation.y = -(P.twist || 0) - Math.PI * 0.85 * (P.lookBack || 0) * (P.lookBack || 0) * (3 - 2 * (P.lookBack || 0)); // 肩越しに振り向く（手前を通って後ろを見る）
   if (q.eyeGlow) { const b = 1 - 0.9 * (P.blink || 0); q.eyeGlow.scale.y = b; q.eyeL.scale.y = b; } // まばたき
   if (q.mouthB) { const m = P.mouth || 0; q.mouthB.scale.set(0.5 + 0.4 * m, 0.25 + 1.1 * m, 1.2); }
   // 脚・腕（角度は「真下 0・前 +」。three の z 回転は反時計回りが + なので、そのまま前へ振れる）

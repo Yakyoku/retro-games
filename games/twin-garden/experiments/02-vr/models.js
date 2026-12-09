@@ -251,12 +251,13 @@ export function makeBeetle() {
     const a = (i / 9) * TAU, s = new THREE.Mesh(G.spike, MAT.spike);
     s.position.set(Math.cos(a) * 0.28, 0.25, Math.sin(a) * 0.34); s.lookAt(Math.cos(a) * 2, 0.5, Math.sin(a) * 2); s.rotateX(Math.PI / 2); body.add(s);
   }
-  for (let i = 0; i < 3; i++) for (const sd of [-1, 1]) { const l = new THREE.Mesh(G.leg, MAT.beetleDark); l.position.set(sd * 0.32, 0.08, -0.15 + i * 0.15); l.rotation.z = sd * 1.1; body.add(l); }
+  const legs = [];
+  for (let i = 0; i < 3; i++) for (const sd of [-1, 1]) { const l = new THREE.Mesh(G.leg, MAT.beetleDark); l.position.set(sd * 0.32, 0.08, 0.15 - i * 0.15); l.rotation.z = sd * 1.1; l.userData = { i, sd, z: 0.15 - i * 0.15 }; body.add(l); legs.push(l); } // i: 0 前（+z が顔の向き）・1 中・2 後ろ
   // 憎めない悪役の顔（2D と同じ）: 白目・黒目・ハイライト・への字の眉
   eyes(body, 0.32, 0.33, 0.1, 1.05);
   for (const sd of [-1, 1]) { const br = new THREE.Mesh(G.brow, MAT.eye); br.position.set(sd * 0.11, 0.43, 0.36); br.rotation.z = sd * 0.35; body.add(br); }
   g.add(blob(0.48));
-  g.userData.body = body;
+  g.userData.body = body; g.userData.legs = legs;
   return g;
 }
 

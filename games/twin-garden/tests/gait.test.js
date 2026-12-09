@@ -1,0 +1,34 @@
+// 虫の脚の運び: 三脚の 2 組が交互・地面に着いている足は滑らない・止まると脚も止まる
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { makeGait, advanceGait, tripodLeg, GAIT } from '../shared/anim/gait.js';
+
+test('脚の運び: 同じ組（左前・右中・左後ろ）はそろい、もう一方の組と半周ずれる', () => {
+  for (const ph of [0.1, 0.3, 0.6, 0.85]) {
+    const a = [tripodLeg(ph, 0, -1), tripodLeg(ph, 1, 1), tripodLeg(ph, 2, -1)], b = [tripodLeg(ph, 0, 1), tripodLeg(ph, 1, -1), tripodLeg(ph, 2, 1)];
+    for (const l of a) assert.deepEqual(l, a[0]);
+    for (const l of b) assert.deepEqual(l, b[0]);
+    assert.ok((a[0].lift > 0) !== (b[0].lift > 0) || (a[0].lift === 0 && b[0].lift === 0), `ph=${ph} 両組が同時に浮いている`);
+  }
+});
+
+test('脚の運び: 2 単位/秒で進む間、地面に着いている足の地面上の位置は 1 フレームで 1mm 相当（0.001 単位）も動かない', () => {
+  for (const fps of [30, 60, 90]) {
+    const st = makeGait(), v = 2, dt = 1 / fps; let x = 0, prev = null, worst = 0;
+    advanceGait(st, x, 0);
+    for (let f = 0; f < fps * 2; f++) {
+      x += v * dt; const ph = advanceGait(st, x, 0);
+      const l = tripodLeg(ph, 0, -1), foot = x + l.pos; // 足先の地面上の位置 = 体の位置 + 前へのずれ
+      if (prev && prev.lift === 0 && l.lift === 0) worst = Math.max(worst, Math.abs(foot - prev.foot));
+      prev = { foot, lift: l.lift };
+    }
+    assert.ok(worst < 0.001, `${fps}fps で ${worst.toFixed(4)} 滑る`);
+  }
+});
+
+test('脚の運び: 止まると位相が進まず、ワープ（2 単位以上）でも跳ばない。1 周で GAIT.cycle 進む', () => {
+  const st = makeGait(); advanceGait(st, 5, 5);
+  const p0 = advanceGait(st, 5, 5); assert.equal(advanceGait(st, 5, 5), p0);
+  assert.equal(advanceGait(st, 20, 5), p0);
+  const p1 = advanceGait(st, 20 + GAIT.cycle / 4, 5); assert.ok(Math.abs(p1 - ((p0 + 0.25) % 1)) < 1e-9);
+});

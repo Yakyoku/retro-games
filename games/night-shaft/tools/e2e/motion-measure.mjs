@@ -318,6 +318,23 @@ function contacts(p, o) {
   R.wall = { palmToWallCm: last && last.gapCm, handHeightM: last && last.handY, touchAfterPushSec: touch != null && firstPush != null ? round((touch - firstPush) * DT, 3) : null, footSlipWhilePushingCm: round(maxSlip * 100, 2) };
 }
 
+// ---- 視線: 注目先へ頭と瞳を向ける（Animator に直接、前の上・後ろの相手を与える）と、実プレイでの選び方 ----
+{
+  const run = (look) => { const A = new Animator(10); let r, n90 = null; const base = { x: 0, face: 1, kind: 'idle', air: false, vy: 0 };
+    for (let i = 0; i < FPS * 0.5; i++) r = A.update(DT, { ...base, t: i * DT });
+    const h0 = r.pose.headTilt, out = [];
+    for (let i = 0; i < FPS * 0.6; i++) { r = A.update(DT, { ...base, t: 1 + i * DT, look }); out.push({ h: r.pose.headTilt - h0, px: r.pupil.x, py: r.pupil.y }); }
+    const fin = out.at(-1); n90 = out.findIndex((o) => Math.abs(o.py - fin.py) <= Math.abs(fin.py) * 0.1 + 1e-3 && Math.abs(o.px - fin.px) <= Math.abs(fin.px - 1) * 0.1 + 1e-3);
+    return { headTiltDeg: round(fin.h * 180 / Math.PI, 1), pupilX: round(fin.px, 2), pupilY: round(fin.py, 2), to90pctSec: round((n90 + 1) * DT, 3) }; };
+  const { Autopilot } = await import('../../shared/core/autopilot.js');
+  const g = new Game({ stageIndex: 1, invincible: true }); const bot = new Autopilot(g, { shoot: false }); let wind = 0, looked = 0, eWind = 0, eLooked = 0;
+  for (let i = 0; i < 20 * 120; i++) { g.step(1 / 20, bot.input()); g.drainEvents(); const p = g.player;
+    const w = g.enemies.filter((e) => e.alive && e.state === 'windup' && Math.abs(e.y - p.y) < 3.5 && Math.abs(e.x - p.x) < 9);
+    if (w.length) { wind++; const s = playerAnimState(p, 0, g); if (s.look) looked++; }
+    for (const e of g.enemies) if (e.alive && e.state === 'windup') { eWind++; if (enemyAnimState(e, g, 0).look) eLooked++; } }
+  R.look = { aheadUp: run({ dx: 4, dy: 2.5 }), aheadDown: run({ dx: 3, dy: -1.2 }), behind: run({ dx: -3, dy: 0 }), playerLooksAtWindupPct: wind ? round(looked / wind * 100, 1) : null, enemyLooksAtPlayerWhileAimingPct: eWind ? round(eLooked / eWind * 100, 1) : null };
+}
+
 // ---- フレームの速さに左右されないか（20fps と 60fps の足すべりの差は FPS=20 で別に実行） ----
 R.fps = FPS;
 const out = process.argv[2];

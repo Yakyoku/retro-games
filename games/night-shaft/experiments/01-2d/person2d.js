@@ -296,7 +296,8 @@ function face(c, A, look, ex, expr = 'normal') {
   if (open > 0.05) {
     const h = q.eyeH * open;
     c.fillStyle = '#f6f2ea'; c.beginPath(); c.ellipse(ex + 0.004, 0.012 + (q.eyeH - 0.012) * 0.2, q.eyeW, h, 0, 0, 7); c.fill();
-    if (h > 0.005) { c.fillStyle = '#1a1210'; c.beginPath(); c.arc(ex + 0.004 + q.eyeW * 0.42, 0.011, Math.min(q.pupil, h * 0.9), 0, 7); c.fill(); }
+    const pu = A.pupil || { x: 1, y: 0 }; // 瞳は注目先の方へ（前後・上下）
+    if (h > 0.005) { c.fillStyle = '#1a1210'; c.beginPath(); c.arc(ex + 0.004 + q.eyeW * 0.42 * clamp(pu.x, -1, 1), 0.011 + h * 0.45 * clamp(pu.y, -1, 1), Math.min(q.pupil, h * 0.9), 0, 7); c.fill(); }
   }
   if (open < 0.95) {
     c.save(); c.globalAlpha *= 1 - open; c.strokeStyle = '#2a1a14'; c.lineWidth = 0.009; c.lineJoin = 'round'; c.beginPath();
@@ -321,3 +322,4 @@ function face(c, A, look, ex, expr = 'normal') {
 }
 
 function lerp(a, b, k) { return a + (b - a) * k; }
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }

@@ -493,6 +493,16 @@ function contacts(p, o) {
   R.escalatorBoard = out;
 }
 
+
+// ---- 速さごとの頭の上下（本物: 歩き 4〜5cm・走り 6〜8cm。速いほど大きい） ----
+{
+  const out = {};
+  for (const v of [1.2, 1.6, 2.4, 3.2]) { const A = new Animator(1); let x = 0; const hs = [];
+    for (let i = 0; i < FPS * 3; i++) { x += v * DT; const o = A.update(DT, { x, face: 1, kind: 'move', air: false, vy: 0, t: i * DT }); if (i > FPS) hs.push(o.pose.head[1]); }
+    out[v + 'mps'] = round((Math.max(...hs) - Math.min(...hs)) * 100, 1); }
+  R.headBobBySpeedCm = out;
+}
+
 R.fps = FPS;
 const out = process.argv[2];
 if (out) writeFileSync(out, JSON.stringify(R, null, 2));

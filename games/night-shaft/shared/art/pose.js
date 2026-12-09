@@ -125,9 +125,9 @@ export function computePose(kind, o = {}) {
     feet = [gaitFoot(u0, run, G.stride, G.lift), gaitFoot(u1, run, G.stride, G.lift)];
     const stance = lerp(0.6, 0.38, run);
     const lowAt = lerp(0.08, stance / 2, run);
-    const amp = lerp(0.045, 0.1, run) * G.bob; // 上下動: 歩き 4cm 前後・走り 5〜6cm（走りは滞空の中ほどが最高点）
+    const amp = lerp(0.045, 0.13, run) * G.bob; // 上下動: 歩き 4cm 前後・走り 6〜7cm（走りは滞空の中ほどが最高点。歩きは両足が着く瞬間に沈む）
     const bob = (u) => Math.cos(2 * Math.PI * (u - lowAt));
-    hip = [0, S.hip - lerp(0.03, 0.065, run) - amp * 0.5 * Math.max(bob(u0), bob(u1)) - amp * 0.25]; // 1 歩ごとに沈む（左右の足の低い瞬間）
+    hip = [0, S.hip - lerp(0.06, 0.065, run) - amp * 0.5 * Math.max(bob(u0), bob(u1)) - amp * 0.25]; // 1 歩ごとに沈む（左右の足の低い瞬間）
     // 支えの足に脚が届かないときは腰を下げる（足を引きずらない＝足すべりなし）。両足で支える瞬間に自然に沈む
     const reach = (S.thigh + S.shin) * 0.997;
     for (const f of feet) { const dx = Math.abs(f.ankle[0]) + 0.025 + 0.03; if (dx < reach) hip[1] = Math.min(hip[1], f.ankle[1] + Math.sqrt(reach * reach - dx * dx)); }

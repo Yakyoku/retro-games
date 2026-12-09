@@ -256,13 +256,15 @@ export function buildPlayer() {
   addOutline(body, 0.02, 1, 0x0f4a66); // 黒い背景でも形が読めるよう、自機だけ輪郭線を暗い水色に
   // ばね: 上下の速度で機体を傾け（ロール）、機首を少し上げ下げ（ピッチ）、前後の速度で炎の長さ
   const roll = { x: 0, v: 0 }, pitch = { x: 0, v: 0 }, thrust = { x: 0.5, v: 0 };
-  let chargeVis = 0, scare = 0;
+  let chargeVis = 0, scare = 0, accX = 0, lastVx = 0;
   return {
     obj: g, body, // body は測定用（tools/motion.mjs: 傾きの記録）
     anim(p, t, a = 1, dt = 1 / 60, ctx = {}) {
       const vx = ctx.vx || 0, vy = ctx.vy || 0, M = materials();
       body.rotation.x = spring(roll, 0.32 + Math.max(-0.8, Math.min(0.8, -vy * 0.075)), 16, dt); /* 自走 119: 常に 0.32rad 背を手前へ傾ける。真横からだと後退翼が縁しか見えず、盤面の中央の高さで自機が細く暗く沈んでいた */
-      body.rotation.z = spring(pitch, Math.max(-0.16, Math.min(0.16, vy * 0.014)), 12, dt);
+      // 動き（2026-12-09）: 前後の加速で機首が上下に沈む（前へ加速すると機首が少し上がり、ブレーキで下がる。ばねで余韻）
+      accX = damp(accX, (vx - lastVx) / Math.max(1e-4, dt), 14, dt); lastVx = vx;
+      body.rotation.z = spring(pitch, Math.max(-0.16, Math.min(0.16, vy * 0.014)) + Math.max(-0.1, Math.min(0.1, accX * 0.003)), 12, dt);
       const th = spring(thrust, 0.55 + Math.max(-0.35, Math.min(0.6, vx * 0.05)), 18, dt, 0.9);
       for (let k = 0; k < 2; k++) { const f = flames[k]; f.scale.set(Math.max(0.15, th) * (0.92 + 0.08 * Math.sin(t * 70 + k * 2.1)), 1, 1); f.material.opacity = 0.45 + 0.35 * th; }
       chargeVis = damp(chargeVis, p.charge, 20, dt);

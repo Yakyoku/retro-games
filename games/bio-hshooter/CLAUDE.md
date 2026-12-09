@@ -500,6 +500,7 @@ games/bio-hshooter/
   初回の採点: 対象 26・対象外 6（走り・宙返り・上半身と下半身・手と指・足首・四足）、最低 7（地形との接触・操作の重さ・自機の慣性・群れ・被弾の向き・大きさと速さ・足音・空中）、平均 7.8
 - 2026-12-09 17:45 自走 144 回目（動き 7 のまま、15 番 7→9）: game-core の applyShot で e.hitDx/hitDy（弾の進む向き）・e.hitPow（burst は 1.6+0.25lv）、SEED・僚機の体当たりは hitFrom（ぶつかった側→敵）。world.js の押しを 2 次元に（m.ky/m.kyv、同じばね K260・C22）、撃破の ghost は m.hdx/hdy の向きへ 5u/s。tools/motion.mjs に hitDir（止めたパフに 8 方向から pel を当て、押しの最大の向きと弾の向きの差）→ 8 方向とも 0°
 - 2026-12-09 18:15 自走 145 回目（動き 7 のまま、26 番 7→8）: sfx.js に stilterStep（pcm metal −2・0.55、prio 0）・stilterLand（pcm tom −3・0.8、prio 2）。enemies.js stilter の着地で { t:'sfx', id:'stilterLand' }（画面内）。models.js stilter は踏み出した足の L.t が 1 になったコマで ctx.step()、world.js の step は画面内・60ms に 1 回まで world.sfxOut へ、両アプリは sync のあとで play 中だけ audio.sfx。tools/motion.mjs の stepSound（着地のコマと音のコマの一致）: 30/60/120fps でずれ・抜け 0。bands の抜けは最初 metal −5・0.42 で 1.2 dB（テスト失敗）→ −2・0.55 で 4.0 dB
+- 2026-12-09 18:45 自走 146 回目（動き 7 のまま、11 番 7→8・12 番 7→9・32 番 7→8）: game-core に PLAYER_ACC_TICKS=3・PLAYER_DEC_TICKS=2、playerTick で p.vx/p.vy を軸ごとに上限つきで目標へ（加速は v/3、減速・切り返しは v/2 per tick、端に当たれば 0）。models.js buildPlayer: accX＝描画の vx の変化（減衰 14）、pitch の目標に clamp(accX×0.003, ±0.1rad)。tools/autoplay.mjs の先読みにも同じ加速を入れた（入れないと第 1 面 0.9→1.6 に増えた＝先読みのずれ）。human seeds=30: 0.9/1.1/1.1/1.8（前 0.9/1.0/1.4/1.6）、human boss seeds=30: 0.37/0.20/0.47/0.73。tools/motion.mjs に pitchAccelDeg/pitchBrakeDeg（±3.9°）
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |
@@ -523,7 +524,7 @@ games/bio-hshooter/
 | 項目 | 値 | 場所 |
 |---|---|---|
 | 盤面 | 32 × 18 u、1 tick = 1/60 秒 | game-core.js |
-| 自機の速さ | 6.5 / 8.5 / 10.5 / 12.5 u/s（加速アイテムで段階） | SPEEDS |
+| 自機の速さ | 6.5 / 8.5 / 10.5 / 12.5 u/s（加速アイテムで段階）。最高速まで 3 tick・停止まで 2 tick | SPEEDS / PLAYER_ACC_TICKS / PLAYER_DEC_TICKS |
 | 当たり判定 | 敵弾に対して半径 0.22u、地形・敵の体に対して 0.34u | PLAYER_R / PLAYER_BODY_R |
 | 溜め | 押して 8 tick 後から溜まり、66 tick で満タン。0.18 以上で発射、Lv1〜5 の威力 5/12/22/34/50 | CHARGE_* / BURST_POWER |
 | SEED | 半径 0.75u、自機から 1.05u、切り離し 28u/s、呼び戻し 24u/s、体当たり 0.35/tick | POD_* |

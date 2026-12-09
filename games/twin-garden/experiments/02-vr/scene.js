@@ -10,7 +10,7 @@ import { windAt, gustAt, LAND_KICK, stepWobble, makeWobble, LEAN, INERTIA_KICK }
 import { makeGait, advanceGait, tripodLeg, makeRoll, advanceRoll, strobeFade, struggle, burrBob } from '/shared/anim/gait.js';
 import { turnToward } from '/shared/anim/turn.js';
 import { gazeLead, makeGaze, stepGaze, GAZE } from '/shared/anim/gaze.js';
-import { advanceHop, makeHopClock, hopPose, joyLevel, joySpin } from '/shared/anim/hop.js';
+import { advanceHop, makeHopClock, hopPose, joyLevel, joySpin, joyDance } from '/shared/anim/hop.js';
 import { hurtPose, HURT, knockDirs } from '/shared/anim/hurt.js';
 import { makeBlink, stepBlink } from '/shared/anim/blink.js';
 import { ringOut, PEG_POP, SPRING_BOING, makePegs, stepPegs, PEG_TWANG, SPLASH, inStream, stepSplash } from '/shared/anim/react.js';
@@ -720,7 +720,9 @@ export class Renderer3D {
       u.face.smile.rotation.z = mood === 'hurt' || grumpy ? 0 : Math.PI; // ミス・むっとした顔はへの字
       for (const c of u.face.cheeks) { c.visible = mood !== 'hurt'; c.scale.setScalar(grumpy ? 1.4 : 1); }
       if (mood === 'happy') body.position.y += Math.abs(Math.sin(t * 12)) * 0.08; // うれしくて跳ねる
-      body.rotation.y = mood === 'hurt' && this.hurtP ? this.hurtP.ang : this.joy && this.happy > 0 && live ? (joySpin(this.joy, this.joy.happy - this.happy) * (o === this.red ? -1 : 1)) % (2 * Math.PI) : 0; // 捕獲の決めのくるり（2 人で反対回り） // ミスでくるくる回る（ぶつかってつぶれてから回り、減速して正面で止まる）
+      const dance = this.joy && this.joy.big && this.happy > 0 && live && mate ? joyDance(this.joy, this.joy.happy - this.happy, Math.atan2(mate.y - p.y, mate.x - p.x), o === this.red ? 1 : -1) : null; /* 大捕獲: 2 人で向かい合って鏡のように輪を描く（2D と同じ） */
+      if (dance) { o.position.x += dance.x; o.position.z += dance.y; }
+      body.rotation.y = mood === 'hurt' && this.hurtP ? this.hurtP.ang : dance ? Math.atan2(Math.sin(Math.atan2(mate.x - p.x, mate.y - p.y) - o.rotation.y), Math.cos(Math.atan2(mate.x - p.x, mate.y - p.y) - o.rotation.y)) * Math.min(1, (this.joy.happy - this.happy) / 0.12, this.happy / 0.2) : this.joy && this.happy > 0 && live ? (joySpin(this.joy, this.joy.happy - this.happy) * (o === this.red ? -1 : 1)) % (2 * Math.PI) : 0; // 捕獲の決めのくるり（2 人で反対回り） // ミスでくるくる回る（ぶつかってつぶれてから回り、減速して正面で止まる）
       { const bm = body.children[0] && body.children[0].material, fl = mood === 'hurt' && this.hurtP ? this.hurtP.flash || 0 : 0; if (bm && bm.emissive) bm.emissive.setScalar(fl * 0.9); } // ぶつかった瞬間は白く光って止まる（ヒットストップ）
       if (mood === 'hurt' && this.hurtP) { body.position.y += this.hurtP.y; body.scale.x *= this.hurtP.sx; body.scale.y *= this.hurtP.sy; body.scale.z *= this.hurtP.sx; }
       body.rotation.x = -0.18 * yawn + (scared ? -0.12 : 0) + (phew ? -0.1 * Math.sin(Math.min(1, this.phew) * Math.PI) : 0); // ほっとして少し胸をそらす // あくび・こわがりで少しのけぞる

@@ -9,7 +9,7 @@ import { windAt, gustAt, LAND_KICK, stepWobble, makeWobble, LEAN, INERTIA_KICK }
 import { makeGait, advanceGait, tripodLeg, makeRoll, advanceRoll, strobeFade, struggle, burrBob } from '/shared/anim/gait.js';
 import { makeGaze, stepGaze } from '/shared/anim/gaze.js';
 import { capLift } from '/shared/anim/frame.js';
-import { advanceHop, makeHopClock, hopPose, joyLevel, joySpin } from '/shared/anim/hop.js';
+import { advanceHop, makeHopClock, hopPose, joyLevel, joySpin, joyDance } from '/shared/anim/hop.js';
 import { hurtPose, HURT, knockDirs } from '/shared/anim/hurt.js';
 import { makeBlink, stepBlink } from '/shared/anim/blink.js';
 import { personaPose, PERSONA, makeStop, stepStop } from '/shared/anim/persona.js';
@@ -459,7 +459,8 @@ export class Renderer2D {
     this.stopSt = this.stopSt || {}; const so = face === 'hurt' ? { y: 0, ox: 0, oy: 0 } : stepStop((this.stopSt[shape] = this.stopSt[shape] || makeStop()), shape, vx, vy, this.lastDt || 0.016); /* 止まり方の性格: アカネはもう 1 回小さく跳ね、ソラはすっとすべり出して戻る */
     const bob = -so.y + (pp ? -pp.y : shape === 'round' ? -Math.abs(Math.sin(t * 3.2)) * 0.06 : Math.sin(t * 2.2 + 1.3) * 0.015);
     const sway = pp ? pp.roll : shape === 'round' ? 0 : Math.sin(t * 1.6) * 0.09;
-    ctx.save(); ctx.translate(p.x + so.ox + (this._knock ? this._knock.x : 0), p.y + so.oy + (this._knock ? this._knock.y : 0)); // ミスでは相手と反対へ飛ばされる（見た目だけ）
+    const dn = this.joy && this.mood.happy > 0 && this._partner ? joyDance(this.joy, this.joy.happy - this.mood.happy, Math.atan2(this._partner.y, this._partner.x), shape === 'round' ? 1 : -1) : { x: 0, y: 0 };
+    ctx.save(); ctx.translate(p.x + so.ox + dn.x + (this._knock ? this._knock.x : 0), p.y + so.oy + dn.y + (this._knock ? this._knock.y : 0)); // ミスでは相手と反対へ飛ばされる（見た目だけ）
     ctx.scale(1.15, 1.15); // 自機を少し大きく（判定の半径は変えない）
     const sh = 1 / (1 + (this._lift || 0) * 0.9); // 高く跳ぶほど影は小さく薄く（地面に残す）
     ctx.fillStyle = `rgba(0,0,0,${0.3 * sh})`; ctx.beginPath(); ctx.ellipse(0.08, 0.3, 0.38 * sh, 0.17 * sh, 0, 0, TAU); ctx.fill();
@@ -486,7 +487,7 @@ export class Renderer2D {
     const lean = (this.lean[shape] = stepWobble(ls, target, this.lastDt || 0.016, LEAN));
     // ミス: くるくる回って目を回す（見た目だけ）
     const spin = face === 'hurt' ? Math.sin(this.t * 14) * 0.55 * (this._hurtP ? this._hurtP.wig : 1) : face === 'scared' ? Math.sin(this.t * 38) * 0.05 : face === 'puzzled' ? (shape === 'round' ? 0.26 : -0.26) * Math.min(1, (2.4 - this.mood.puzzle) * 5, this.mood.puzzle * 4) : 0; // こわがりは小刻みに震える。首かしげは 2 人で反対へ傾ける
-    const jspin = this.joy && this.mood.happy > 0 ? joySpin(this.joy, this.joy.happy - this.mood.happy) * (shape === 'round' ? 1 : -1) : 0; // 捕獲の決めのくるり（アカネは右回り・ソラは左回り）
+    const jspin = this.joy && this.mood.happy > 0 && !this.joy.big ? joySpin(this.joy, this.joy.happy - this.mood.happy) * (shape === 'round' ? 1 : -1) : 0; /* 大捕獲はその場で回らず、2 人で向かい合って輪を描く（joyDance） */ // 捕獲の決めのくるり（アカネは右回り・ソラは左回り）
     ctx.rotate(sway + lean + spin + (jspin % (2 * Math.PI)));
     // 表情が変わった瞬間に体を小さく伸ばす（0.15 秒。表情の重ね合わせと同じ時計）
     this.faceSt = this.faceSt || {}; const fIdle = moving ? null : this._idle, fKey = face + '/' + (fIdle === 'yawn' ? 'yawn' : '');

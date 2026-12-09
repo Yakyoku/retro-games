@@ -27,6 +27,17 @@ export function joySpin(joy, el) {
   const a = joy.cheer.A, u = Math.max(0, Math.min(1, (el - a) / Math.max(1e-3, joy.sec - a)));
   return 2 * Math.PI * joy.turns * u * u * (3 - 2 * u);
 }
+// 大捕獲（8 匹以上、joy.big）の決めのダンス: その場で回る代わりに、2 人が向かい合って鏡のように小さな輪を描く。
+// 自分と相手の間（相手の向き phi へ r）を中心に、自分の位置から始めて DANCE.sec までに 1 周（side で回る向きを反対に）。
+// 始まりと終わりはずれ 0 なので、判定の位置とラインの端からは離れない（見た目だけ）。
+export const DANCE = { r: 0.35, sec: 0.9 }; // 跳ねの 0.42 秒で 1 周すると 1 フレームに 0.15 動いて速すぎたので、輪は 0.9 秒で描く（笑顔は 1.4 秒続く）
+export function joyDance(joy, el, phi, side = 1, o = DANCE) {
+  if (!joy || !joy.big || !Number.isFinite(phi)) return { x: 0, y: 0 };
+  const a = joy.cheer.A, u = Math.max(0, Math.min(1, (el - a) / (o.sec - a))), th = 2 * Math.PI * u * u * (3 - 2 * u); // れんさでも 1 周（2 周は速すぎる）
+  if (!(el >= 0) || !th || u >= 1) return { x: 0, y: 0 };
+  const cx = o.r * Math.cos(phi), cy = o.r * Math.sin(phi), ps = phi + Math.PI + side * th;
+  return { x: cx + o.r * Math.cos(ps), y: cy + o.r * Math.sin(ps) };
+}
 export function hopPose(el, dur, o = HOP) {
   const n = { y: 0, sx: 1, sy: 1 };
   if (!(el >= 0) || !(dur > o.A)) return n;

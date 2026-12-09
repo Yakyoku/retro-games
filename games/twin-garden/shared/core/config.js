@@ -42,6 +42,9 @@ export const C = {
   gemMarks: ['star', 'moon', 'heart', 'leaf', 'drop', 'bell'],
 
   mushWanderSpeed: 0.35, mushWanderRadius: 0.6,
+  huddleLeft: 3,         // なかまよび: 回収対象がこの数以下（2 匹以上）になると、残りが真ん中へ集まる
+  huddleSpeed: 0.9,      // 集まる速さ（単位/秒。家が動き、キノコの子はふらつきながらついていく）
+  huddleNear: 0.9,       // 真ん中からこの距離まで寄ったら止まる
 
   bonusSec: 20,
   freezeSec: 3,          // 月光花を囲むと敵が止まる時間（秒）

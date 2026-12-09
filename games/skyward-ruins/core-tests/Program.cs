@@ -385,6 +385,16 @@ static class Program
         var a = NewSim(); var b = NewSim();
         foreach (var f in inp) { a.Step(f); b.Step(f); }
         Check(a.StateHash() == b.StateHash() && a.Score == b.Score, "same input+seed → same state");
+        // 弾の使い回しなど内部の作りを変えても、遊びの結果は変わらない（固定の入力で 3 難易度×4 本の結果を記録）
+        var sig = new System.Text.StringBuilder();
+        foreach (var d in new[] { Difficulty.Practice, Difficulty.Standard, Difficulty.Easy })
+            for (int r = 0; r < 4; r++)
+            {
+                var s = NewSim(d, r * 3); int ev = 0;
+                foreach (var f in Script(60 * 90, (uint)(100 + r))) { s.Step(f); ev += s.Events.Count; }
+                sig.Append($"{d}/{r}:{s.StateHash()}/{s.Score}/{ev};");
+            }
+        Check(sig.ToString() == "Practice/0:1850650030096997832/1300/383;Practice/1:15207499652292643092/0/94;Practice/2:14975778257969642926/200/311;Practice/3:14706067636592888890/1000/225;Standard/0:1850650030096997832/1300/383;Standard/1:15207499652292643092/0/94;Standard/2:14975778257969642926/200/311;Standard/3:14706067636592888890/1000/225;Easy/0:2742958789962053455/1900/668;Easy/1:6921692493384114400/500/281;Easy/2:6793060353860899966/0/466;Easy/3:7481280493155983356/1400/475;", "pooling keeps play results (golden)");
     }
 
     static void TestRespawnNoDup()

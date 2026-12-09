@@ -90,6 +90,24 @@ namespace SkywardRuins.Core
         public readonly List<Bomb> Bombs = new List<Bomb>();
         public readonly List<Bullet> Bullets = new List<Bullet>();
         public readonly List<SimEvent> Events = new List<SimEvent>();
+        // 自弾・爆弾・敵弾は 1 秒に何十個も生まれては消えるので、消えた物を取っておいて使い回す（WebGL の GC を減らす）。
+        // 外から参照を持ち続ける所は無い（表示は毎フレーム一覧を読み直し、前の位置は uid で覚える）
+        readonly Stack<Shot> shotPool = new Stack<Shot>();
+        readonly Stack<Bomb> bombPool = new Stack<Bomb>();
+        readonly Stack<Bullet> bulletPool = new Stack<Bullet>();
+        static void Recycle<TItem>(List<TItem> list, Stack<TItem> pool, Func<TItem, bool> dead)
+        {
+            int w = 0;
+            for (int r = 0; r < list.Count; r++) { var x = list[r]; if (dead(x)) pool.Push(x); else list[w++] = x; }
+            list.RemoveRange(w, list.Count - w);
+        }
+        static void RecycleAll<TItem>(List<TItem> list, Stack<TItem> pool) { foreach (var x in list) pool.Push(x); list.Clear(); }
+        static readonly Func<Shot, bool> ShotDead = x => !x.alive;
+        static readonly Func<Bomb, bool> BombDead = x => !x.alive;
+        static readonly Func<Bullet, bool> BulletDead = x => !x.alive;
+        Shot NewShot(Vec2 p) { var x = shotPool.Count > 0 ? shotPool.Pop() : new Shot(); x.pos = p; x.prev = p; x.alive = true; return x; }
+        Bomb NewBomb(Vec2 start, float tx, float tworldY, int uid) { var x = bombPool.Count > 0 ? bombPool.Pop() : new Bomb(); x.start = start; x.tx = tx; x.tworldY = tworldY; x.t = 0; x.uid = uid; x.alive = true; return x; }
+        Bullet NewBullet(Vec2 pos, Vec2 vel, int uid, float spawnDist) { var x = bulletPool.Count > 0 ? bulletPool.Pop() : new Bullet(); x.pos = pos; x.vel = vel; x.uid = uid; x.spawnDist = spawnDist; x.age = 0; x.alive = true; return x; }
 
         readonly HashSet<long> claimed = new HashSet<long>();
         readonly List<(SpawnEvent ev, int i, float due)> pendingAir = new List<(SpawnEvent, int, float)>();
@@ -133,7 +151,7 @@ namespace SkywardRuins.Core
         void StartArea(bool respawn)
         {
             Scroll = 0; eventCursor = 0; ScrollMul = 1f;
-            Air.Clear(); Ground.Clear(); Forts.Clear(); Shots.Clear(); Bombs.Clear(); Bullets.Clear(); pendingAir.Clear();
+            Air.Clear(); Ground.Clear(); Forts.Clear(); RecycleAll(Shots, shotPool); RecycleAll(Bombs, bombPool); RecycleAll(Bullets, bulletPool); pendingAir.Clear();
             rng = new Rng(seed ^ (uint)(AreaIndex * 2654435761u) ^ (uint)(Loop * 40503));  // エリア開始ごとに同じ列（復帰でも同じ攻撃）
             Player = new Vec2(T.fieldW / 2, 40);
             AirCooldown = GroundCooldown = 0; bombBuffer = 0;
@@ -178,7 +196,7 @@ namespace SkywardRuins.Core
             if (wantAir && AirCooldown <= 0 && Shots.Count < T.airShotMaxAlive)
             {
                 var p = new Vec2(Player.x, Player.y + 8);
-                Shots.Add(new Shot { pos = p, prev = p });
+                Shots.Add(NewShot(p));
                 AirCooldown = T.airInterval;
                 Emit(EvType.AirFire, p.x, p.y);
             }
@@ -192,7 +210,7 @@ namespace SkywardRuins.Core
             {
                 var s = Sight;
                 // 着弾地点はこの時点の地表座標で確定する（以後の自機移動に追従しない）
-                Bombs.Add(new Bomb { start = new Vec2(Player.x, Player.y + 4), tx = s.x, tworldY = s.y + Scroll, uid = uidSeq++ });
+                Bombs.Add(NewBomb(new Vec2(Player.x, Player.y + 4), s.x, s.y + Scroll, uidSeq++));
                 GroundCooldown = T.groundCooldown; bombBuffer = 0;
                 Emit(EvType.GroundFire, Player.x, Player.y);
             }
@@ -346,7 +364,7 @@ namespace SkywardRuins.Core
                 Emit(EvType.AirKill, best.pos.x, best.pos.y, 0, best.kind, best.uid);
                 AddScore(best.kind == SpawnKind.Heavy ? T.ptHeavyAir : T.ptSmallAir, best.pos.x, best.pos.y);
             }
-            Shots.RemoveAll(s => !s.alive);
+            Recycle(Shots, shotPool, ShotDead);
         }
 
         public Vec2 BombScreenPos(Bomb b)
@@ -367,7 +385,7 @@ namespace SkywardRuins.Core
                 Emit(EvType.BombLand, b.tx, sy, 0, SpawnKind.Dart, b.uid);
                 ResolveBomb(b.tx, b.tworldY);
             }
-            Bombs.RemoveAll(b => !b.alive);
+            Recycle(Bombs, bombPool, BombDead);
         }
 
         void ResolveBomb(float x, float wy)
@@ -438,7 +456,7 @@ namespace SkywardRuins.Core
             foreach (var p in f.parts) if (p.state != GroundState.Destroyed) p.state = GroundState.Destroyed;
             f.core.state = GroundState.Destroyed;
             claimed.Add(Key(f.rewardId));
-            Bullets.Clear();   // 撃破時は敵弾を消して安全にする
+            RecycleAll(Bullets, bulletPool);   // 撃破時は敵弾を消して安全にする
             Emit(EvType.FortressDestroyed, f.x, sy, T.ptCore, SpawnKind.Fortress, f.uid);
             AddScore(T.ptCore, f.x, sy);
         }
@@ -457,7 +475,7 @@ namespace SkywardRuins.Core
             for (int i = 0; i < ways; i++)
             {
                 float a = baseA + (float)((i - (ways - 1) / 2f) * spreadDeg * Math.PI / 180);
-                Bullets.Add(new Bullet { pos = from, vel = new Vec2((float)Math.Cos(a) * sp, (float)Math.Sin(a) * sp), uid = uidSeq++, spawnDist = Vec2.Dist(from, Player) });
+                Bullets.Add(NewBullet(from, new Vec2((float)Math.Cos(a) * sp, (float)Math.Sin(a) * sp), uidSeq++, Vec2.Dist(from, Player)));
             }
             Emit(EvType.EnemyFire, from.x, from.y, ways);
         }
@@ -468,7 +486,7 @@ namespace SkywardRuins.Core
             for (int i = 0; i < ways; i++)
             {
                 float a = phase + (float)(i * Math.PI * 2 / ways);
-                Bullets.Add(new Bullet { pos = from, vel = new Vec2((float)Math.Cos(a) * sp, (float)Math.Sin(a) * sp), uid = uidSeq++, spawnDist = Vec2.Dist(from, Player) });
+                Bullets.Add(NewBullet(from, new Vec2((float)Math.Cos(a) * sp, (float)Math.Sin(a) * sp), uidSeq++, Vec2.Dist(from, Player)));
             }
             Emit(EvType.EnemyFire, from.x, from.y, ways);
         }
@@ -647,7 +665,7 @@ namespace SkywardRuins.Core
                 b.pos = b.pos + b.vel * dt; b.age += dt;
                 if (b.pos.y < -10 || b.pos.y > T.fieldH + 10 || b.pos.x < -10 || b.pos.x > T.fieldW + 10) b.alive = false;
             }
-            Bullets.RemoveAll(b => !b.alive);
+            Recycle(Bullets, bulletPool, BulletDead);
         }
 
         void UpdateSight()

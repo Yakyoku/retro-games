@@ -86,6 +86,7 @@ export class Renderer2D {
       }
       else if (e.type === 'plant') { const p = g.plants[e.id]; this.pops.push({ x: p.x, y: p.y - 0.4, text: `+${e.heal}`, sub: 'エネルギー', t: 0, color: '#aaffaa' }); }
       else if (e.type === 'gemsOut') this.burst(g.chest.x, g.chest.y, '#fff6b0', 50);
+      else if (e.type === 'huddle') { const x = Math.min(BOARD.w - 2.6, Math.max(2.6, e.x)), y = Math.min(BOARD.h - 1.6, Math.max(1.6, e.y - 1)); this.pops.push({ x, y, text: 'あつまれ〜', sub: 'のこり ' + e.n, t: 0, color: '#ffd27a' }); this.burst(e.x, e.y, '#ffd27a', 12); } // なかまよび: 残りわずかが集まり始めた
       else if (e.type === 'corner') { const x = Math.min(BOARD.w - 2.4, Math.max(2.4, e.x)), y = Math.min(BOARD.h - 1.6, Math.max(1.6, e.y)); this.pops.push({ x, y, text: 'かど！', sub: '', t: 0, color: '#9fe8ff' }); this.burst(x, y, '#9fe8ff', 18); } // 角で閉じた: 角に「かど！」
       else if (e.type === 'chain') { this.pops.push({ x: e.x, y: e.y - 1, text: `${e.n}れんさ！`, sub: `+${e.extra}`, t: 0, color: ['#ffffff', '#ffe27a', '#ffb86b', '#ff8ad0', '#9fe8ff'][e.n - 1] }); this.burst(e.x, e.y, '#ffe27a', 10 + e.n * 6); }
       else if (e.type === 'freeze') { const b = g.blooms[e.id]; this.burst(b.x, b.y, '#bfe3ff', 40); this.pops.push({ x: b.x, y: b.y - 0.4, text: 'ストップ！', sub: '3びょう', t: 0, color: '#bfe3ff' }); this.fx.push({ kind: 'flash', t: 0, life: 0.5, color: 'rgba(150,210,255,' }); }

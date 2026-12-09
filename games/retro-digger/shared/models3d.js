@@ -128,7 +128,7 @@ export function poseEnemy(o, e, amt, recovering, t, look) {
     u.body.rotation.z = idle * 0.24 * (Math.sin(st0 * 3.7) >= 0 ? 1 : -1);
     u.body.position.y = 0.6 * (1 + amt * 0.9) + hop;
     u.ball.scale.set(s * (1 + wob), s * (amt ? 1 - wob : 0.94), s * (1 + wob * 0.5));
-    u.skin.color.set(recovering && Math.floor(t * 10) % 2 ? '#a8ffe4' : PAL.chaser);
+    u.skin.color.set(recovering ? (Math.floor(t * 10) % 2 ? PAL.chaserFlashHi : PAL.chaserFlashLo) : PAL.chaser);
     for (const ey of u.eyes) {
       const k = 1 + amt * 0.6; ey.g.scale.set(k, k, k);
       ey.g.position.set(Math.sign(ey.g.position.x) * 0.2 * s, 0.12 * s, 0.42 * s);
@@ -163,7 +163,7 @@ export function poseEnemy(o, e, amt, recovering, t, look) {
     u.pot.scale.set(s * (1 + wob), (1 + amt * 1.1) * (1 - wob), s * (1 + wob));
     const hs = 1 + amt * 1.1;
     u.chim.position.set(-0.18 * s, 0.9 * hs, -0.05);
-    u.skin.color.set(recovering && Math.floor(t * 10) % 2 ? '#ffb080' : PAL.fire);
+    u.skin.color.set(recovering && Math.floor(t * 10) % 2 ? PAL.fireFlash : PAL.fire);
     for (const ey of u.eyes) {
       ey.g.position.set(Math.sign(ey.g.position.x) * 0.21 * s, 0.68 * hs, 0.55 * s + 0.04 * amt);
       ey.g.scale.setScalar(1.25 + amt * 0.5);

@@ -534,6 +534,26 @@ test('1 面（はじまりの庭）はボットで 2〜4 面のどれよりも�
   assert.ok(first != null && first <= later, `1 面 ${first} 秒・2〜4 面の最長 ${later} 秒`);
 });
 
+test('なかまよび: 残り 3 匹以下で 1 回だけ huddle を出し、残りの家が 1 か所に集まる（ボーナスでは集まらない）', () => {
+  const g = playing({ difficulty: 'normal', mode: 'arcade', startStage: 0, seed: 7 });
+  g.enemies.forEach((e) => { e.alive = false; });
+  const keep = [g.mush[0], g.mush[12], g.mush[17]];
+  g.mush.forEach((m) => { if (!keep.includes(m)) m.alive = false; });
+  const spread = () => Math.max(...keep.flatMap((a) => keep.map((b) => Math.hypot(a.hx - b.hx, a.hy - b.hy))));
+  const before = spread(); let huddles = 0;
+  for (let i = 0; i < 60 * 15; i++) { g.step({ r: { x: 0, y: 0 }, b: { x: 0, y: 0 } }); huddles += g.events.filter((e) => e.type === 'huddle').length; }
+  assert.equal(huddles, 1, 'huddle は 1 回だけ');
+  assert.ok(before > 5 && spread() <= 2 * C.huddleNear + 1e-6, `家の広がり ${before.toFixed(2)} → ${spread().toFixed(2)}`);
+  for (const m of keep) { assert.ok(m.hx > 0 && m.hx < BOARD.w && m.hy > 0 && m.hy < BOARD.h); assert.ok(Math.hypot(m.x - m.hx, m.y - m.hy) < 1.5, 'キノコの子が家についていく'); }
+  const one = keep[0]; keep.slice(1).forEach((m) => { m.alive = false; }); const hx = one.hx;
+  for (let i = 0; i < 120; i++) g.step({ r: { x: 0, y: 0 }, b: { x: 0, y: 0 } });
+  assert.equal(one.hx, hx, '残り 1 匹では動かない');
+  const b = playing({ difficulty: 'normal', mode: 'arcade', startStage: 0, seed: 7 });
+  b.loadBonus('harvest'); for (let i = 0; i < 600 && b.phase !== 'bonus'; i++) idle(b, 1);
+  assert.equal(b.phase, 'bonus');
+  { b.mush.forEach((m, i) => { if (i > 1) m.alive = false; }); const h0 = b.mush.map((m) => m.hx).join(); idle(b, 120); assert.equal(b.mush.map((m) => m.hx).join(), h0, 'ボーナスでは集まらない'); }
+});
+
 test('反対向きのキーを同時に押すと、あとから押したほうへ進む（止まらない）', async () => {
   const { keyAxis } = await import('../shared/ui/input.js');
   assert.equal(keyAxis(new Set(['KeyD']), 'KeyA', 'KeyD'), 1);

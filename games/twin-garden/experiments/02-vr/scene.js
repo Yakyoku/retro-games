@@ -261,6 +261,7 @@ export class Renderer3D {
       else if (e.type === 'bloom') { const b = g.blooms[e.id]; if (b) this.pop(b.x, b.y - 0.6, 'さいた！', '', '#cfe8ff'); }
       else if (e.type === 'powerEnd') this.pop((g.red.x + g.blue.x) / 2, (g.red.y + g.blue.y) / 2 - 0.8, 'むてき おわり', '', '#ffe9b0');
       else if (e.type === 'hurry') this.pop(12, 8, 'あと 5びょう！', '', '#ff9a7a');
+      else if (e.type === 'huddle') this.pop(Math.min(21.4, Math.max(2.6, e.x)), Math.min(16.4, Math.max(1.6, e.y - 1)), 'あつまれ〜', 'のこり ' + e.n, '#ffd27a'); // なかまよび
       else if (e.type === 'corner') this.pop(Math.min(21.6, Math.max(2.4, e.x)), Math.min(16.4, Math.max(1.6, e.y)), 'かど！', '', '#9fe8ff'); // 角で閉じた
       else if (e.type === 'chain') this.pop(e.x, e.y - 1.8, `${e.n}れんさ！`, `+${e.extra}`, ['#ffffff', '#ffe38a', '#ffb86b', '#ff8ad0', '#9fe8ff'][e.n - 1]);
       else if (e.type === 'power') { for (const p of [g.red, g.blue]) for (let k = 0; k < 2; k++) this.ringFx(p.x, p.y, 0xffd36b, k * 0.18); this.pop((g.red.x + g.blue.x) / 2, (g.red.y + g.blue.y) / 2, 'むてき！', '', '#ffe38a'); }

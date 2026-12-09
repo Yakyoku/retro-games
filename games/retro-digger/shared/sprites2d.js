@@ -7,6 +7,8 @@ export const PAL = {
   boot: '#6b3a1f', glove: '#8a4a26', tank: '#e0503a', tankDark: '#9e2a1e', metal: '#c9ced8', ink: '#1a1020',
   chaser: '#5fe0b5', chaserDark: '#2fae86', leaf: '#3fcf6a', blush: '#ff8fb0',
   fire: '#ff7a3a', fireDark: '#c2441e', chimney: '#5a4a48', ember: '#ffd35a',
+  // 膨らみが戻りかけの点滅（12/9: 色覚の模擬で 1 型・2 型の色の差が 14 しかなかった。明暗を交互にして全員に 41 以上）
+  chaserFlashHi: '#eafff7', chaserFlashLo: '#2a9c78', fireFlash: '#ffe6cc',
 };
 const TAU = Math.PI * 2;
 
@@ -157,7 +159,7 @@ export function drawChaser(ctx, x, y, S, st, t) {
     if (amt > 0) { ell(ctx, -r * 1.02, 0, 0.07 * fs, 0.05 * fs); ctx.fill(); ctx.stroke(); ell(ctx, r * 1.02, 0, 0.07 * fs, 0.05 * fs); ctx.fill(); ctx.stroke(); }
     // 胴（膨らむほど横にも縦にも張り、収縮前はぷるぷる）
     const g = ctx.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.1, 0, 0, r * 1.05);
-    const tint = st.recovering && Math.floor(t * 10) % 2 ? '#a8ffe4' : PAL.chaser;
+    const tint = st.recovering ? (Math.floor(t * 10) % 2 ? PAL.chaserFlashHi : PAL.chaserFlashLo) : PAL.chaser;
     g.addColorStop(0, '#d8fff0'); g.addColorStop(0.35, tint); g.addColorStop(1, PAL.chaserDark);
     ctx.fillStyle = g;
     ell(ctx, 0, 0, r * (1 + wob), r * (1 - wob) * (amt ? 1 : 0.94)); ctx.fill(); ctx.stroke();
@@ -250,7 +252,7 @@ export function drawFire(ctx, x, y, S, st, t) {
   }
   // 胴（釜）
   const g = ctx.createRadialGradient(-w * 0.3, -h * 0.4, 0.02, 0, 0, w * 1.2);
-  g.addColorStop(0, '#ffd0a0'); g.addColorStop(0.4, st.recovering && Math.floor(t * 10) % 2 ? '#ffb080' : PAL.fire); g.addColorStop(1, PAL.fireDark);
+  g.addColorStop(0, '#ffd0a0'); g.addColorStop(0.4, st.recovering && Math.floor(t * 10) % 2 ? PAL.fireFlash : PAL.fire); g.addColorStop(1, PAL.fireDark);
   ctx.fillStyle = g;
   ctx.beginPath();
   ctx.moveTo(-w, -h * 0.35); ctx.quadraticCurveTo(-w, -h, -w * 0.4, -h); ctx.lineTo(w * 0.4, -h); ctx.quadraticCurveTo(w, -h, w, -h * 0.35);

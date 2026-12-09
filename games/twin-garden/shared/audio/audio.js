@@ -273,6 +273,7 @@ export class Audio {
       case 'freeze': for (let i = 0; i < 6; i++) T('tri', midiHz(96 - i * 3), t + i * 0.05, 0.12, 0.16); NH(t, 0.4, 0.12, 'highpass', 8000); break;
       case 'tick': T('p50', 1760, t, 0.02, 0.06, { gate: 1 }); break;
       case 'warn': T('p25', 880, t, 0.08, 0.1); break;
+      case 'huddle': for (let i = 0; i < 3; i++) T('p12', midiHz([88, 91, 96][i]), t + i * 0.09, 0.06, 0.1); break; // なかまよび: 「おいで」の呼び声
       case 'corner': { const d = delay ?? 0.12; for (let i = 0; i < 4; i++) T('p25', midiHz(79 + [0, 4, 7, 12][i]), t + d + i * 0.045, 0.07, 0.12); break; } // 角で閉じた: 捕獲（とれんさ）の音のあとに上がるきらめき
       case 'danger': T('p50', 1175, t, 0.05, 0.07); T('p50', 1175, t + 0.09, 0.05, 0.07); break; // あぶない: 短い 2 打（曲の旋律より高いレ）
       default: break;
@@ -337,6 +338,7 @@ export function playEvents(audio, game, events) {
       case 'spring': audio.sfx('spring'); break;
       case 'danger': audio.sfx('danger'); break;
       case 'corner': audio.sfx('corner', 0, seq.corner); break;
+      case 'huddle': audio.sfx('huddle'); break;
       case 'chain': audio.sfx('chain', e.n, seq.chain); break;
       case 'bloom': audio.sfx('bloom'); break;
       case 'unfreeze': audio.sfx('unfreeze'); break;

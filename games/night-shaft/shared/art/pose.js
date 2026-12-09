@@ -354,19 +354,21 @@ const LYING = (() => {
       { hip: [-0.57, y], knee: [-0.15, 0.1], ankle: [0.27, 0.07], toe: [0.4, 0.2], heel: [0.22, 0.03], footA: 1.0 }],
     arms: [{ shoulder: [-1.03, 0.1], elbow: [-0.8, 0.06], hand: [-0.53, 0.06], gunA: 0.3 }, { shoulder: [-1.07, 0.1], elbow: [-1.32, 0.09], hand: [-1.58, 0.07], gunA: Math.PI }] };
 })();
+const DEAD_HIT = 0.24, DEAD_FALL = 0.5;
 function deadPose(t, standing) {
-  if (t < 0.12) { // のけぞり（腕が上がる）
-    const k = t / 0.12;
+  const TH = DEAD_HIT; // のけぞりの長さ（手が 1 コマに 15cm より速く飛ばないように）
+  if (t < TH) { // のけぞり（腕が上がる）
+    const k = ease(t / TH);
     const P = { ...standing, lean: standing.lean - 0.35 * k };
     return rebuildUpper(P, -0.35 * k, k);
   }
-  const e = Math.min(1, ((t - 0.12) / 0.43) ** 2);
+  const e = Math.min(1, ((t - TH) / DEAD_FALL) ** 1.6); // 倒れるほど速く（2 乗だと床に着く直前の手が速すぎる）
   const from = rebuildUpper({ ...standing, lean: standing.lean - 0.35 }, -0.35, 1);
   const P = lerpPose(from, LYING, e);
   // 倒れる途中は膝が前へ崩れる
   const buckle = Math.sin(Math.PI * e) * 0.18;
   P.legs = P.legs.map((L) => ({ ...L, knee: [L.knee[0] + buckle, L.knee[1] + buckle * 0.4] }));
-  if (t > 0.55) { const b = Math.exp(-(t - 0.55) * 10) * Math.abs(Math.sin((t - 0.55) * 22)) * 0.05; for (const k of ['hip', 'chest', 'shoulder', 'neck', 'head']) P[k] = [P[k][0], P[k][1] + b]; }
+  if (t > TH + DEAD_FALL) { const t0 = TH + DEAD_FALL; const b = Math.exp(-(t - t0) * 10) * Math.abs(Math.sin((t - t0) * 22)) * 0.05; for (const k of ['hip', 'chest', 'shoulder', 'neck', 'head']) P[k] = [P[k][0], P[k][1] + b]; }
   return P;
 }
 // 後ろから撃たれたとき: 前へつんのめって（腕は後ろへ跳ねる）、うつ伏せに倒れる
@@ -378,13 +380,14 @@ const LYING_FWD = (() => {
     arms: L.arms.map((a) => ({ shoulder: m(a.shoulder), elbow: m(a.elbow), hand: m(a.hand), gunA: Math.PI - a.gunA })) };
 })();
 function deadPoseFwd(t, standing) {
-  if (t < 0.12) { const k = t / 0.12; return rebuildUpper({ ...standing, lean: standing.lean + 0.4 * k }, 0.4 * k, -0.6 * k); }
-  const e = Math.min(1, ((t - 0.12) / 0.43) ** 2);
+  const TH = DEAD_HIT * 0.75; // つんのめりは、のけぞりより少し短い
+  if (t < TH) { const k = ease(t / TH); return rebuildUpper({ ...standing, lean: standing.lean + 0.4 * k }, 0.4 * k, -0.6 * k); }
+  const e = Math.min(1, ((t - TH) / DEAD_FALL) ** 1.6);
   const from = rebuildUpper({ ...standing, lean: standing.lean + 0.4 }, 0.4, -0.6);
   const P = lerpPose(from, LYING_FWD, e);
   const buckle = Math.sin(Math.PI * e) * 0.16;
   P.legs = P.legs.map((L) => ({ ...L, knee: [L.knee[0] + buckle, L.knee[1] + buckle * 0.3] }));
-  if (t > 0.55) { const b = Math.exp(-(t - 0.55) * 10) * Math.abs(Math.sin((t - 0.55) * 22)) * 0.04; for (const k of ['hip', 'chest', 'shoulder', 'neck', 'head']) P[k] = [P[k][0], P[k][1] + b]; }
+  if (t > TH + DEAD_FALL) { const t0 = TH + DEAD_FALL; const b = Math.exp(-(t - t0) * 10) * Math.abs(Math.sin((t - t0) * 22)) * 0.04; for (const k of ['hip', 'chest', 'shoulder', 'neck', 'head']) P[k] = [P[k][0], P[k][1] + b]; }
   return P;
 }
 // 上から当たったとき（照明・かごの屋根）: その場で真下へ崩れる。
@@ -393,7 +396,7 @@ function deadPoseFwd(t, standing) {
 function deadPoseDrop(t, standing, how) {
   const car = how !== 'light';
   const kneel = computePose('crouch', { t: 0 });
-  const tHit = car ? 0.16 : 0.08, tKneel = car ? 0.32 : 0.35, tLie = car ? 0.85 : 0.75;
+  const tHit = car ? 0.22 : 0.08, tKneel = car ? 0.38 : 0.35, tLie = car ? 0.88 : 0.75;
   const hit = rebuildUpper({ ...standing, lean: standing.lean + 0.25 }, 0.25, car ? 1 : -0.4);
   hit.headTilt = (standing.headTilt || 0) + 0.6; // 頭が下へ
   const knelt = rebuildUpper({ ...kneel, lean: 0.5 }, 0.5, car ? 1 : -0.3); knelt.headTilt = 0.5;

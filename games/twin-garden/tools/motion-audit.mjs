@@ -9,6 +9,8 @@ import { Game } from '../shared/core/game.js';
 import { C } from '../shared/core/config.js';
 import { advanceHop, makeHopClock, HOP } from '../shared/anim/hop.js';
 import { hurtPose, HURT } from '../shared/anim/hurt.js';
+import { makeBlink, stepBlink } from '../shared/anim/blink.js';
+import { stepWobble, makeWobble, LEAN, INERTIA_KICK } from '../shared/anim/wobble.js';
 const here = join(dirname(fileURLToPath(import.meta.url)), '..');
 const { chromium } = await import(process.env.PLAYWRIGHT || '/opt/node-tools/node_modules/playwright/index.mjs');
 const dist = join(here, 'dist');
@@ -37,6 +39,18 @@ const result = { at: new Date().toISOString() };
   for (let f = 0; f <= N; f++) { const p = hurtPose(f / 60, C.missSec); tl.push({ f, ang: +p.ang.toFixed(3), y: +p.y.toFixed(3), sy: +p.sy.toFixed(3), wig: +p.wig.toFixed(3) }); }
   const rate = (a, b) => +(((tl[b].ang - tl[a].ang) / ((b - a) / 60)) * 180 / Math.PI).toFixed(0);
   result.hurt = { frames: N, hitSquashSy: tl[0].sy, peakY: Math.max(...tl.map((q) => q.y)), endAngleTurns: +(tl[N].ang / (2 * Math.PI)).toFixed(3), degPerSecEarly: rate(8, 14), degPerSecLate: rate(N - 8, N), timeline: tl, note: 'ぶつかって横につぶれる（0.1 秒）→ はね上がって回る → 減速して 2 回転ちょうど（正面）で止まる。前は同じ速さで回り続け、終わりに向きが飛んだ' };
+}
+
+// ── まばたきの間隔（アカネの種 11・ソラの種 29 で 10 分）と、見た目の慣性（走り出しと止まり際の傾き、60fps） ──
+{
+  const gapsOf = (seed) => { const st = makeBlink(seed), s0 = []; let prev = false; for (let i = 0; i < 60 * 600; i++) { const c = stepBlink(st, i / 60); if (c && !prev) s0.push(i / 60); prev = c; } return s0.slice(1).map((x, i) => +(x - s0[i]).toFixed(2)); };
+  const g = gapsOf(11), long = g.filter((x) => x > 1), mean = long.reduce((a, b) => a + b, 0) / long.length;
+  result.blink = { blinksPer10min: g.length + 1, doubleBlinks: g.filter((x) => x < 1).length, gapMin: Math.min(...long), gapMax: Math.max(...long), gapMean: +mean.toFixed(2), gapSd: +Math.sqrt(long.reduce((a, b) => a + (b - mean) ** 2, 0) / long.length).toFixed(2), first20Gaps: g.slice(0, 20), note: '前は 3.3 秒ごとに固定（ばらつき 0）' };
+  const s = makeWobble(), tl = []; s.w += -5 * INERTIA_KICK;
+  for (let i = 0; i < 60; i++) { stepWobble(s, 0.175, 1 / 60, LEAN); tl.push(+s.a.toFixed(3)); }
+  const steady = s.a; s.w += 5 * INERTIA_KICK;
+  for (let i = 0; i < 60; i++) { stepWobble(s, 0, 1 / 60, LEAN); tl.push(+s.a.toFixed(3)); }
+  result.inertia = { kick: INERTIA_KICK, startBackRad: Math.min(...tl.slice(0, 60)), steadyRad: +steady.toFixed(3), stopForwardPeakRad: Math.max(...tl.slice(60)), stopPeakFrame: tl.slice(60).indexOf(Math.max(...tl.slice(60))) + 1, timeline60fps: tl, note: '判定の速さは 1 tick で 0↔5 単位/秒のまま。見た目の傾きに、速さが変わった瞬間の角速度を足す（走り出しは後ろに残り、止まるとつんのめる）' };
 }
 
 // ── 共通コア: 速さ・加減速・群れ ──

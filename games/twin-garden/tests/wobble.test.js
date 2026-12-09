@@ -36,3 +36,18 @@ test('体の傾きのばね（LEAN）: 止まると 1 回だけ少し揺り戻�
   for (const r of [a, b, c]) { assert.ok(r.mn < -0.005 && r.mn > -0.05, `揺り戻し ${r.mn}`); assert.ok(r.settle !== null && r.settle < 1, `静まる ${r.settle}`); }
   assert.ok(Math.abs(a.mn - c.mn) < 0.005);
 });
+
+test('見た目の慣性（INERTIA_KICK）: 走り出しは体が後ろに残り、止まるとつんのめってから 1 秒以内に起きる。fps に依らない', async () => {
+  const { LEAN, INERTIA_KICK } = await import('../shared/anim/wobble.js');
+  const run = (fps) => {
+    const s = makeWobble(); const dt = 1 / fps; let startMin = 0, stopMax = 0, settle = null;
+    s.w += -5 * INERTIA_KICK; // 0 → 5 単位/秒
+    for (let i = 0; i < fps; i++) { stepWobble(s, 0.175, dt, LEAN); startMin = Math.min(startMin, s.a); }
+    const steady = s.a; s.w += 5 * INERTIA_KICK; // 5 → 0
+    for (let i = 0; i < fps * 1.5; i++) { stepWobble(s, 0, dt, LEAN); stopMax = Math.max(stopMax, s.a); if (settle === null && i > fps * 0.3 && Math.abs(s.a) < 0.01) settle = i / fps; }
+    return { startMin, stopMax, steady, settle };
+  };
+  const r = [30, 60, 90].map(run);
+  for (const q of r) { assert.ok(q.startMin < -0.02, `走り出しで後ろへ ${q.startMin}`); assert.ok(q.stopMax > q.steady + 0.03, `止まるとつんのめる ${q.stopMax}`); assert.ok(q.settle !== null && q.settle < 1, `起きる ${q.settle}`); }
+  assert.ok(Math.abs(r[0].stopMax - r[2].stopMax) < 0.01);
+});

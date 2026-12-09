@@ -6,11 +6,13 @@ import { MARKS } from '/shared/ui/marks.js';
 import { closePreview } from '/shared/core/preview.js';
 import { motifSpots } from '/shared/core/motifs.js';
 import { C } from '/shared/core/config.js';
-import { stepWobble, makeWobble, LEAN } from '/shared/anim/wobble.js';
+import { stepWobble, makeWobble, LEAN, INERTIA_KICK } from '/shared/anim/wobble.js';
 import { makeGait, advanceGait, tripodLeg } from '/shared/anim/gait.js';
 import { turnToward } from '/shared/anim/turn.js';
 import { advanceHop, makeHopClock } from '/shared/anim/hop.js';
 import { hurtPose } from '/shared/anim/hurt.js';
+import { makeBlink, stepBlink } from '/shared/anim/blink.js';
+import { makeBump, stepBump, BUMP } from '/shared/anim/bump.js';
 const FACE_TAU = 0.05; // 表情の部品の出入りの時定数（秒）。3τ ≈ 0.15 秒で 95%
 
 const TAU = Math.PI * 2;
@@ -439,6 +441,9 @@ export class Renderer3D {
       // ため → 伸びて飛ぶ → 着地でつぶれる（shared/anim/hop.js）。縦横の倍率は placeActor の体のつぶれに掛ける
       this.hopClk = this.hopClk || [makeHopClock(), makeHopClock()];
       [this.red, this.blue].forEach((o, k) => { const ps = advanceHop(this.hopClk[k], g.hops && g.hops[k], Math.round(C.springSec * 60), this.lastDt || 1 / 60); o.position.y = ps.y; o.userData.hopPose = ps; });
+      // 盤の端にぶつかると縦につぶれて横に広がり、壁と反対へ少し跳ね返る（見た目だけ）
+      this.bumpSt = this.bumpSt || [makeBump(), makeBump()];
+      [this.red, this.blue].forEach((o, k) => { const bp = stepBump(this.bumpSt[k], k ? g.blue : g.red, C.playerRadius, 24, 18, this.lastDt || 1 / 60); if (!(bp.k > 0)) return; o.position.x += bp.nx * bp.off; o.position.z += bp.ny * bp.off; const b = o.userData.body; b.scale.y *= 1 - BUMP.squash * 0.8 * bp.k; b.scale.x *= 1 + BUMP.squash * 0.5 * bp.k; b.scale.z *= 1 + BUMP.squash * 0.5 * bp.k; });
       // 月光花
       (this.blooms || []).forEach((o, i) => { const b = g.blooms[i]; if (!b) return; o.userData.sprout.visible = b.alive; o.userData.halo.visible = b.alive; o.userData.halo.material.opacity = 0.18 + 0.08 * Math.sin(t * 3); if (b.alive) o.userData.flower.rotation.y = t * 0.4; });
       // 植物
@@ -652,15 +657,15 @@ export class Renderer3D {
     else if (idle && mate) o.rotation.y = turnToward(o.rotation.y, Math.atan2(mate.x - p.x, mate.y - p.y) * (idle === 'face' ? 0.8 : 0.6), tdt, idle === 'face' ? 13 : 3.6); // 相手（こわがりは敵）のほうへ半分ほど向く（正面の顔は見えたまま）
     else if (!live) o.rotation.y = 0;
     const body = o.userData.body, u0 = o.userData;
-    const bob = Math.sin(t * (moving ? 14 : 4)) * (moving ? 0.04 : 0.025);
-    body.position.y = bob + 0.02;
+    const bob = (1 + Math.sin(t * (moving ? 14 : 4))) * (moving ? 0.03 : 0.0125); // 0 より下に沈まない（前は −0.02 まで地面にめり込んだ）
+    body.position.y = bob;
     const sq = (u0.sq = (u0.sq || 0) + ((moving ? 0.05 : 0) - (u0.sq || 0)) * (1 - Math.exp(-tdt * 14))); // 動き出し・止まり際は指数でつなぐ
     const hp = o.userData.hopPose; // 跳ねのため・着地のつぶれ（無ければ 1）
     body.scale.set((1 + sq) * (hp ? hp.sx : 1), (1 - sq) * (hp ? hp.sy : 1), (1 + sq) * (hp ? hp.sx : 1));
-    // 表情: まばたき（3.3 秒ごと）・笑顔（目を細め、口を大きく開ける）・ミス（目を閉じて口をへの字）
+    // 表情: まばたき（2〜6 秒）・笑顔（目を細め、口を大きく開ける）・ミス（目を閉じて口をへの字）
     const u = o.userData;
     if (u.eyes) {
-      const wink = (t % 3.3) < 0.13;
+      const wink = stepBlink((u.blinkSt = u.blinkSt || makeBlink(o === this.red ? 11 : 29)), t); // 2〜6 秒でばらつき、ときどき 2 回続く
       const yawn = idle === 'yawn' ? Math.sin(Math.min(1, ((this.idleT - 7) % 3) / 1.3) * Math.PI) : 0;
       const scared = mood === 'scared';
       const phew = mood === 'phew';
@@ -693,6 +698,7 @@ export class Renderer3D {
         u.leanX = u.leanX || makeWobble(); u.leanZ = u.leanZ || makeWobble();
         let dr2 = o.rotation.y - ry0; dr2 = Math.atan2(Math.sin(dr2), Math.cos(dr2));
         const sp2 = Math.hypot(v.x, v.y) * 60;
+        u.leanX.w += -(sp2 - (u.prevSp ?? sp2)) * INERTIA_KICK; u.prevSp = sp2; // 走り出しは後ろに残り、止まるとつんのめる
         u.lean = { x: stepWobble(u.leanX, Math.min(0.2, sp2 * 0.035), dtw, LEAN), z: stepWobble(u.leanZ, Math.max(-0.22, Math.min(0.22, -(dr2 / Math.max(dtw, 1e-3)) * 0.035)), dtw, LEAN) };
         body.rotation.x += u.lean.x; body.rotation.z += u.lean.z;
       }

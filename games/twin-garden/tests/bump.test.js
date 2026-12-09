@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { makeBump, stepBump, BUMP } from '../shared/anim/bump.js';
+
+test('端の反応: 端に着いた瞬間だけ始まり、壁の向きを返し、0.2 秒で終わる。端に居続けても繰り返さない', () => {
+  const st = makeBump(), R = 0.25, W = 24, H = 18; const p = { x: 23, y: 9, px: 23, py: 9 };
+  const ks = [];
+  for (let i = 0; i < 60; i++) { p.px = p.x; p.x = Math.min(W - R, p.x + 5 / 60); ks.push(stepBump(st, p, R, W, H, 1 / 60)); }
+  const first = ks.findIndex((q) => q.k > 0);
+  assert.ok(first > 0 && ks[first].nx === 1 && ks[first].ny === 0);
+  const active = ks.filter((q) => q.k > 0).length;
+  assert.ok(Math.abs(active / 60 - BUMP.sec) < 2 / 60, `${active} フレーム`);
+  assert.ok(Math.max(...ks.map((q) => q.k)) > 0.6);
+});
+test('端の反応: 止まったまま端に置かれた（面の始まり）ときは起きない。角では斜めの向き', () => {
+  const st = makeBump(); const p = { x: 0.25, y: 9, px: 0.25, py: 9 };
+  assert.equal(stepBump(st, p, 0.25, 24, 18, 1 / 60).k, 0);
+  const s4 = makeBump(); stepBump(s4, { x: 0.25, y: 0.25, px: 0.3, py: 0.3 }, 0.25, 24, 18, 0); const r4 = stepBump(s4, { x: 0.25, y: 0.25, px: 0.25, py: 0.25 }, 0.25, 24, 18, 1 / 60);
+  assert.ok(r4.nx < 0 && r4.ny < 0 && r4.k > 0);
+});

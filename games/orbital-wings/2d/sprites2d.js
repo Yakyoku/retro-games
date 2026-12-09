@@ -590,13 +590,26 @@ function drawWalker(R, e, f, v) {
   // 腰は体と一緒に回る（横幅 sg*w）が、足は世界の位置 l.ox（振り向きの間は地面に残して 1 本ずつ踏み替える。shared/gait.js）
   // 奥行き（12/9 23:20）: 振り向きは手前（画面側）を通って回るので、前の脚（hx>0）は手前へ・後ろの脚は奥へ回る。
   // 横向きからのずれ dz = sin（0〜1）に比べて、奥の脚を最大 45% 暗く・15% 細く、手前の脚を 10% 太く描く（奥の脚が先＝体の後ろ）
-  const dz = Math.sqrt(Math.max(0, 1 - fc * fc));
-  for (const l of [...P.legs].sort((a, b) => a.hx - b.hx)) { const far = l.hx < 0; leg(ctx, sg * w * l.hx, by - 0.1, l.ox, l.y, -sg, far ? 0.45 * dz : 0, far ? 1 - 0.15 * dz : 1 + 0.1 * dz); }
+  const dz = Math.sqrt(Math.max(0, 1 - fc * fc)), fk0 = clamp((dz - 0.6) / 0.3, 0, 1);
+  for (const l of [...P.legs].sort((a, b) => a.hx - b.hx)) { const far = l.hx < 0; leg(ctx, sg * w * l.hx + (far ? -1 : 1) * sg * 0.24 * fk0, by - 0.1, l.ox, l.y, -sg, far ? 0.45 * dz : 0, far ? 1 - 0.15 * dz : 1 + 0.1 * dz); }   // 正面向きに近い間は腰を左右に開く
   ctx.restore();
   // 胴は前のめり・止まると遅れて揺れる、上下は腰より少し遅れる。アンテナはしなる（shared/sway.js）
   const ws = walkerSway(v.ws || (v.ws = {}), (e.vx || 0) * 60, by - land * 0.1, R.dt);
   ctx.save(); ctx.translate(0, (ws.by - 0.1) * dir); ctx.rotate(ws.lean); ctx.translate(0, 0.1 * dir); ctx.scale(sg * w * (1 + land * 0.1), 1 - land * 0.12 + (air ? 0.05 : 0));
   putF(ctx, R.sp, body, f);
+  // 振り向きの途中（真横から 50° 以上ずれた所）は、細めた横向きの絵に正面向きの胴の絵を重ねる（12/10）。横の細めは打ち消して描く
+  const fk = clamp((dz - 0.6) / 0.3, 0, 1);
+  if (fk > 0) {
+    const front = R.sp.get('walker2front' + (c0 ? 'c' : 'f'), 1.3, 1.2, (c) => {
+      const pod = rpg([[-0.4, 0.3], [0, 0.44], [0.4, 0.3], [0.46, 0.0], [0.3, -0.2], [-0.3, -0.2], [-0.46, 0.0]], 0.12);
+      solid(c, pod, '#c8962a', { d: 0.045, hi: '#ffe9a8', lo: '#6a4410', tex: 'grit', texA: 0.25 });
+      glass(c, rpg([[-0.26, 0.28], [0.26, 0.28], [0.22, 0.12], [-0.22, 0.12]], 0.03), '#ff4a3a');      // バイザー（正面）
+      hazard(c, rr(-0.2, -0.2, 0.4, 0.08), 0.07);
+      solid(c, el(0, -0.02, 0.1, 0.1), '#3a4254', { d: 0.01, lw: 0.02 }); fillP(c, el(0, -0.02, 0.05, 0.05), '#08090c');   // 砲口（正面から見た筒）
+      for (const x of [-0.32, 0.32]) rivet(c, x, 0.1, 0.02);
+    }, { flip: c0 });
+    ctx.save(); ctx.scale(1 / (sg * w), 1); ctx.globalAlpha *= fk; putF(ctx, R.sp, front, f); ctx.restore();
+  }
   { // アンテナ: 根元 (0.33, 0.44) から 0.2 の棒。先はしなりの分だけ横へ（向きの反転は sg で吸収されるので、世界の向きに直す）
     const ay = 0.44 * dir, L = 0.2, tipX = 0.33 + Math.sin(ws.ant * sg) * L, tipY = (0.44 + Math.cos(ws.ant) * L) * dir;
     ctx.strokeStyle = '#5a6478'; ctx.lineWidth = 0.035; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(0.33, ay); ctx.quadraticCurveTo(0.33, ay + L * 0.5 * dir, tipX, tipY); ctx.stroke();

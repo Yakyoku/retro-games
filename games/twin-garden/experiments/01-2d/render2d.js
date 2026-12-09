@@ -10,7 +10,7 @@ import { makeGait, advanceGait, tripodLeg } from '/shared/anim/gait.js';
 import { advanceHop, makeHopClock, hopPose, joyLevel } from '/shared/anim/hop.js';
 import { hurtPose, HURT, knockDirs } from '/shared/anim/hurt.js';
 import { makeBlink, stepBlink } from '/shared/anim/blink.js';
-import { makeBump, stepBump, BUMP, makeReverse, stepReverse, REVERSE } from '/shared/anim/bump.js';
+import { makeBump, stepBump, BUMP, makeReverse, stepReverse, REVERSE, makeStart, stepStart, START } from '/shared/anim/bump.js';
 import { makeFright, stepFright } from '/shared/anim/crowd.js';
 const FACE_BLEND_SEC = 0.15;
 
@@ -473,7 +473,8 @@ export class Renderer2D {
     this.sqs = this.sqs || {}; // 動き出し・止まり際のつぶれは 0↔0.06 を指数でつなぐ（前は 1 フレームで切り替わっていた）
     const sq = (this.sqs[shape] = (this.sqs[shape] || 0) + ((moving ? 0.06 : 0) - (this.sqs[shape] || 0)) * (1 - Math.exp(-(this.lastDt || 0.016) * 14)));
     this.revSt = this.revSt || {}; const kr = stepReverse((this.revSt[shape] = this.revSt[shape] || makeReverse()), vx, vy, this.lastDt || 0.016); // 急な切り返しで一瞬つぶれる
-    ctx.scale((1 + sq) * (1 - fpop * 0.6) * (1 + REVERSE.squash * 0.7 * kr), (1 - sq) * (1 + fpop) * (1 - REVERSE.squash * kr));
+    this.startSt = this.startSt || {}; const ks = stepStart((this.startSt[shape] = this.startSt[shape] || makeStart()), vx, vy, this.lastDt || 0.016); // 走り出しのため
+    ctx.scale((1 + sq) * (1 - fpop * 0.6) * (1 + REVERSE.squash * 0.7 * kr) * (1 + START.squash * 0.6 * ks), (1 - sq) * (1 + fpop) * (1 - REVERSE.squash * kr) * (1 - START.squash * ks));
     const gr = ctx.createRadialGradient(-0.14, -0.16, 0.04, 0, 0, 0.5);
     gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.3, color); gr.addColorStop(1, dark);
     ctx.fillStyle = gr; ctx.lineWidth = 0.04;

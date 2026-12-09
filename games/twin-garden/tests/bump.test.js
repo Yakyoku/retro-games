@@ -27,3 +27,13 @@ test('切り返し: 向きが 120° 以上変わったときだけ 0.15 秒つ�
   assert.ok(run([[0.08, 0, 20], [0, 0, 5], [-0.08, 0, 20]]).some((k) => k > 0), '一度止まってからの切り返しも（止まって 0.15 秒以内）');
   void REVERSE;
 });
+test('走り出しのため: 止まっていたあと動き出すと 0.1 秒縮み、走り続けや短い止まりでは起きない', async () => {
+  const { makeStart, stepStart } = await import('../shared/anim/bump.js');
+  const run = (seq) => { const st = makeStart(), ks = []; for (const [x, n] of seq) for (let i = 0; i < n; i++) ks.push(stepStart(st, x, 0, 1 / 60)); return ks; };
+  const a = run([[0, 30], [0.08, 30]]).slice(30);
+  assert.ok(a.filter((k) => k > 0).length >= 5 && a.filter((k) => k > 0).length <= 6 && Math.max(...a) > 0.85, '止まってからの走り出し');
+  assert.ok(a.slice(8).every((k) => k === 0), '走り続けでは起きない');
+  assert.ok(run([[0.08, 30], [0, 3], [0.08, 20]]).slice(30).every((k) => k === 0), '0.05 秒の止まりでは起きない');
+  const b = run([[0, 30], [0.08, 30]]).slice(30), c = (() => { const st = makeStart(), ks = []; for (let i = 0; i < 15; i++) stepStart(st, 0, 0, 1 / 30); for (let i = 0; i < 15; i++) ks.push(stepStart(st, 0.08, 0, 1 / 30)); return ks; })();
+  assert.ok(Math.abs(b.filter((k) => k > 0).length / 60 - c.filter((k) => k > 0).length / 30) < 0.04, '30fps でも同じ長さ');
+});

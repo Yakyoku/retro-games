@@ -179,6 +179,24 @@ function contacts(p, o) {
   R.scale = { heightM: round(H, 2), playerSpeed: v, playerSpeedPerHeight: round(v / H, 2), enemyWalkNormal: 1.6, enemyPerHeight: round(1.6 / H, 2), jumpApexM: round(jumpV ** 2 / (2 * G), 2), jumpPerHeight: round(jumpV ** 2 / (2 * G) / H, 2), gravity: G };
 }
 
+
+// ---- かご: 1 階ぶん動かしたときの速さの変化（乗って ↑ を 1 回押す） ----
+{
+  const g = new Game({ stageIndex: 0, noEnemies: true }); const p = g.player;
+  for (let i = 0; i < 30; i++) { g.step(DT, {}); g.drainEvents(); }
+  const c = g.cars.find((k) => !k.auto && k.hi > k.lo);
+  if (c) {
+    // かごの床へ置く
+    p.x = c.x; p.y = c.y; p.grounded = true; p.support = { kind: 'car', car: c }; p.vx = 0;
+    const vs = []; let prev = c.y; let n = 0;
+    for (let i = 0; i < FPS * 3; i++) { if (i === 2) c.target = c.y + (c.y < (c.hi - 1) * 3 ? 3 : -3); g.step(DT, {}); g.drainEvents(); vs.push((c.y - prev) / DT); prev = c.y; }
+    const vmax = Math.max(...vs.map(Math.abs)); const i0 = vs.findIndex((v) => Math.abs(v) > 0.01); const i90 = vs.findIndex((v) => Math.abs(v) >= vmax * 0.9);
+    const iEnd = vs.length - 1 - [...vs].reverse().findIndex((v) => Math.abs(v) > 0.01);
+    const iDec = iEnd - [...vs.slice(0, iEnd + 1)].reverse().findIndex((v) => Math.abs(v) >= vmax * 0.9);
+    R.car = { vmax: round(vmax, 2), accelTo90pctSec: round((i90 - i0) * DT, 3), decelFrom90pctSec: round((iEnd - iDec) * DT, 3), floorSec: round((iEnd - i0 + 1) * DT, 3), maxJumpPerFrameMps: round(Math.max(...vs.slice(1).map((v, i) => Math.abs(v - vs[i]))), 2) };
+  }
+}
+
 // ---- フレームの速さに左右されないか（20fps と 60fps の足すべりの差は FPS=20 で別に実行） ----
 R.fps = FPS;
 const out = process.argv[2];

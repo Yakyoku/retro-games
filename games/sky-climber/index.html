@@ -56,6 +56,7 @@
     background:linear-gradient(180deg,#ffffff 0%,#ffe9a6 55%,#ffb347 100%); -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 6px 30px rgba(0,0,0,.45)); }
   .logo .vr { display:inline-block; font-size:.42em; vertical-align:top; margin-left:.25em; padding:.05em .3em; border-radius:.25em; background:linear-gradient(135deg,#7fd0ff,#5a7dff); -webkit-background-clip:padding-box; color:#071430; filter:none; }
   .kana { font-weight:800; letter-spacing:.4em; color:#ffe29a; margin:8px 0 0; font-size:clamp(14px,1.4vw,20px); }
+  .tag-s { display:none; } /* 低い画面だけ（長い説明の代わりの 1 行） */
   .tag { max-width:34em; color:#dbe6f3; margin:10px 0 0; font-size:clamp(14px,1.2vw,18px); }
   .top-main { display:grid; gap:14px; max-width:min(680px,100%); }
   .play-row { display:flex; flex-wrap:wrap; gap:12px; }
@@ -84,6 +85,7 @@
     h2 { font-size:20px; margin-bottom:4px; }
     .panel { padding:12px 14px; --pp:14px; }
     .tag, #best-list, .top-main > div:last-child { display:none; }
+    .tag-s { display:block; margin:2px 0 0; color:#eef4fb; font-size:13px; text-shadow:0 1px 3px #000, 0 0 8px rgba(0,0,0,.8); } .top-main > div:first-child { display:flex; flex-wrap:wrap; align-items:baseline; column-gap:14px; }
     .logo { font-size:clamp(28px,8vh,60px); }
     .play-row .btn { padding:10px 16px; }
     .top-opts { gap:6px 14px; }
@@ -262,6 +264,7 @@
     <div>
       <h1 class="logo">SKY CLIMBER<span class="vr">VR</span></h1>
       <p class="kana">スカイ・クライマー</p>
+      <p class="tag-s">両手で窓枠をつかんで登り、落ちてくる物と鳥をよけて屋上へ</p>
       <p class="tag">左右の手で窓枠をつかみ、片手で体を支えながらもう片手を伸ばす。閉まる窓、上から落ちてくる物、横切る鳥をよけて、4 つの高層ビルの屋上を目指そう。</p>
     </div>
     <div class="play-row">
@@ -369,7 +372,7 @@
       <label class="row"><input type="checkbox" data-set="vignette"> 移動中のビネット（酔いにくく）</label>
       <label class="row"><input type="checkbox" data-set="fallFx"> 落下の演出（切ると即暗転）</label></div></div>
     <div class="opt"><h3>音</h3>
-      <div class="chips"><button class="chip" data-set="audioMode" data-val="vr">モダン音源（空間・環境音）</button><button class="chip" data-set="audioMode" data-val="retrovr">レトロ音源（空間）</button><button class="chip" data-set="audioMode" data-val="classic">クラシック音響（原作基準・モノラル）</button></div>
+      <div class="chips"><button class="chip" data-set="audioMode" data-val="vr">モダン音源（空間・環境音）</button><button class="chip" data-set="audioMode" data-val="retrovr">レトロ音源（空間）</button><button class="chip" data-set="audioMode" data-val="classic">レトロ音源（モノラル・残響なし）</button></div>
       <label class="row">全体 <input type="range" min="0" max="1" step="0.05" data-set="vol.master"><output></output> <input type="checkbox" data-set="mute.master" aria-label="全体ミュート">消音</label>
       <button class="chip more" data-more aria-expanded="false">くわしい設定 ▼</button><div class="more-body" hidden><label class="row">曲 <input type="range" min="0" max="1" step="0.05" data-set="vol.bgm"><output></output> <input type="checkbox" data-set="mute.bgm" aria-label="曲ミュート">消音</label>
       <label class="row">効果音 <input type="range" min="0" max="1" step="0.05" data-set="vol.sfx"><output></output> <input type="checkbox" data-set="mute.sfx" aria-label="効果音ミュート">消音</label>

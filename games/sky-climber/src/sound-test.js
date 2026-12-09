@@ -15,7 +15,7 @@ const DESC = {
   buzz: 'ネオンの予告', zap: '放電', creak: 'きしみ', motor: 'ゴンドラ', hit: '命中', fall: '落下', grace: '両手が離れた', combo1: 'コンボ 1', combo2: 'コンボ 2', combo3: 'コンボ 3', respawn: '復帰', uiMove: 'カーソル', uiOk: '決定', uiBack: '戻る', floor: '10m ごと',
   yoisho: '「よいしょ」', itte: '「いてっ」', are: '「あれ〜」', ganbare: '「がんばれ」', yatta: '「やったー」', wa: '「わっ」', kora: '住人「こらー」', hoi: '住人「ほいっ」', okaeri: 'パイロット',
 };
-async function unlock() { await A.unlock(); $('#mode').textContent = `現在: ${A.mode === 'vr' ? 'モダン音源（空間）' : A.mode === 'retrovr' ? 'レトロ音源（空間）' : 'クラシック音響'}・${A.ctx.sampleRate}Hz${A.mode === 'vr' && !A.modernReady ? '・モダン音源を準備中…' : ''}`; }
+async function unlock() { await A.unlock(); $('#mode').textContent = `現在: ${A.mode === 'vr' ? 'モダン音源（空間）' : A.mode === 'retrovr' ? 'レトロ音源（空間）' : 'レトロ音源（モノラル）'}・${A.ctx.sampleRate}Hz${A.mode === 'vr' && !A.modernReady ? '・モダン音源を準備中…' : ''}`; }
 function draw(canvas, buf) {
   const c = canvas.getContext('2d'), W = canvas.width, H = canvas.height, d = buf.getChannelData(0);
   c.fillStyle = '#050b18'; c.fillRect(0, 0, W, H); c.strokeStyle = '#ffd34a'; c.beginPath();

@@ -445,6 +445,7 @@ export function lerpPose(a, b, k) {
 }
 
 export const GLANCE = { in: 0.08, hold: 0.2, out: 0.08 };
+export const HEAD_LAG = 0.05; // 目が動いてから頭が動き出すまで
 const smooth01 = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
 const FIDGETS = ['check', 'look', 'shrug'];
 const FIDGETS_BY_TYPE = { 1: ['radio', 'look', 'radio', 'check'], 2: ['yawn', 'check', 'shrug'] }; // 班長は無線で連絡、重装はあくび
@@ -502,13 +503,17 @@ export class Animator {
       const k = Math.min(1, dt / 0.15); L.x += (tg.x - L.x) * k; L.y += (tg.y - L.y) * k;
       // 頭は前にある相手の高さへだけ傾ける（後ろの相手は目だけで追う）
       const tilt = s.look && s.look.dx > 0 ? -Math.atan2(s.look.dy, Math.max(0.6, s.look.dx)) * 0.7 : 0;
-      this.lookTilt = (this.lookTilt || 0) + (tilt - (this.lookTilt || 0)) * k;
+      // 目が先、頭は 0.05 秒遅れて付いて行く（頭が向かう先は 0.05 秒前の注目先）
+      if (dt > 0) { const H = this.tiltHist || (this.tiltHist = []); this.lookClock = (this.lookClock || 0) + dt; H.push([this.lookClock, tilt]);
+        while (H.length > 1 && H[1][0] <= this.lookClock - HEAD_LAG + 1e-6) H.shift();
+        const tLag = H[0][0] <= this.lookClock - HEAD_LAG + 1e-6 ? H[0][1] : (this.lookTilt || 0);
+        this.lookTilt = (this.lookTilt || 0) + (tLag - (this.lookTilt || 0)) * k; }
       // 後ろに新しい相手が現れたら、0.2 秒だけ肩越しに振り返る（頭だけ後ろへ。入り 0.08 秒・とどまり 0.2 秒・戻り 0.08 秒）
       const id = s.look ? s.look.id : null;
-      if (id != null && id !== this.lookId && s.look.dx < 0 && !s.look.door && s.kind !== 'dead') this.glanceT = 0;
+      if (id != null && id !== this.lookId && s.look.dx < 0 && !s.look.door && s.kind !== 'dead') this.glanceT = -HEAD_LAG; // 目が先に後ろへ、頭は 0.05 秒後
       this.lookId = id;
       if (this.glanceT != null) { this.glanceT += dt; if (this.glanceT > GLANCE.in + GLANCE.hold + GLANCE.out) this.glanceT = null; }
-      const gt = this.glanceT; this.glance = gt == null ? 0 : gt < GLANCE.in ? smooth01(gt / GLANCE.in) : gt < GLANCE.in + GLANCE.hold ? 1 : smooth01(1 - (gt - GLANCE.in - GLANCE.hold) / GLANCE.out); }
+      const gt = this.glanceT; this.glance = gt == null || gt < 0 ? 0 : gt < GLANCE.in ? smooth01(gt / GLANCE.in) : gt < GLANCE.in + GLANCE.hold ? 1 : smooth01(1 - (gt - GLANCE.in - GLANCE.hold) / GLANCE.out); }
     // 壁を押す姿勢へ 0.15 秒でうつる
     // 歩き・走りのまま壁に当たったら、速さに応じて 0.18 秒だけ跳ね返る（当たり判定は動かさない）
     if (s.wall && !this.wasWall && this.speed > 1) this.bump = { t: 0, k: clamp(this.speed / 3.2, 0, 1) };

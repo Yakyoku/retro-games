@@ -328,8 +328,11 @@ function contacts(p, o) {
     for (let i = 0; i < FPS * 0.5; i++) r = A.update(DT, { ...base, t: i * DT });
     const h0 = r.pose.headTilt, out = [];
     for (let i = 0; i < FPS * 0.6; i++) { r = A.update(DT, { ...base, t: 1 + i * DT, look }); out.push({ h: r.pose.headTilt - h0, px: r.pupil.x, py: r.pupil.y }); }
-    const fin = out.at(-1); n90 = out.findIndex((o) => Math.abs(o.py - fin.py) <= Math.abs(fin.py) * 0.1 + 1e-3 && Math.abs(o.px - fin.px) <= Math.abs(fin.px - 1) * 0.1 + 1e-3);
-    return { headTiltDeg: round(fin.h * 180 / Math.PI, 1), pupilX: round(fin.px, 2), pupilY: round(fin.py, 2), to90pctSec: round((n90 + 1) * DT, 3) }; };
+    const fin = out.at(-1);
+    // 目（瞳の上下）と頭の傾きが、それぞれ最終の 50% に届いた時刻（目が先、頭が後）
+    const half = (f) => { const i = out.findIndex((o) => Math.abs(f(o)) >= Math.abs(f(fin)) * 0.5 - 1e-9); return i < 0 ? null : round((i + 1) * DT, 3); };
+    const eye50 = Math.abs(fin.py) > 0.05 ? half((o) => o.py) : half((o) => o.px - 1), head50 = Math.abs(fin.h) > 0.01 ? half((o) => o.h) : null; n90 = out.findIndex((o) => Math.abs(o.py - fin.py) <= Math.abs(fin.py) * 0.1 + 1e-3 && Math.abs(o.px - fin.px) <= Math.abs(fin.px - 1) * 0.1 + 1e-3);
+    return { eye50Sec: eye50, head50Sec: head50, headAfterEyeSec: head50 != null && eye50 != null ? round(head50 - eye50, 3) : null, headTiltDeg: round(fin.h * 180 / Math.PI, 1), pupilX: round(fin.px, 2), pupilY: round(fin.py, 2), to90pctSec: round((n90 + 1) * DT, 3) }; };
   const { Autopilot } = await import('../../shared/core/autopilot.js');
   const g = new Game({ stageIndex: 1, invincible: true }); const bot = new Autopilot(g, { shoot: false }); let wind = 0, looked = 0, eWind = 0, eLooked = 0;
   const PA = new Animator(13); let glances = 0, gPrev = 0, doorLooks = 0;
@@ -345,7 +348,7 @@ function contacts(p, o) {
     const on = L.map((v, i) => [v, i]).filter(([v]) => v > 0.5); const full = L.filter((v) => v > 0.999).length;
     // 同じ相手のまま（id が変わらない）なら振り返らない
     let again = 0; for (let i = 0; i < FPS * 0.5; i++) again = Math.max(again, A.update(DT, { ...base, t: 2 + i * DT, look: { id: 2, dx: -3, dy: 0 } }).glance);
-    return { reach1Sec: round((L.findIndex((v) => v > 0.999) + 1) * DT, 3), holdSec: round(full * DT, 3), totalSec: round(L.filter((v) => v > 0.001).length * DT, 3), over50pctSec: round(on.length * DT, 3), sameTargetAgain: round(again, 2) }; })();
+    return { startSec: round((L.findIndex((v) => v > 0.001) + 1) * DT, 3), reach1Sec: round((L.findIndex((v) => v > 0.999) + 1) * DT, 3), holdSec: round(full * DT, 3), totalSec: round(L.filter((v) => v > 0.001).length * DT, 3), over50pctSec: round(on.length * DT, 3), sameTargetAgain: round(again, 2) }; })();
   // 書類の扉: 扉の 1m 手前に立つ（敵なし）と、小窓を見上げるか
   const door = (() => { const g = new Game({ stageIndex: 1, noEnemies: true }); for (let i = 0; i < 10; i++) g.step(DT, {}); const p = g.player;
     const d = g.doors.find((d) => d.kind === 'doc' && !d.collected); p.y = level(d.floor); p.x = d.x - 1.0; p.face = 1; p.grounded = true; p.vy = 0; p.support = { kind: 'floor' };

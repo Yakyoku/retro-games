@@ -177,7 +177,22 @@ export function poseHero(h, s, dt) {
         set(a.sh, phi + al, 0, a.s * 0.08, 28); set(a.el, -be, 0, 0, 28);
       }
     } else for (const a of A) { const ph = c + (a.s > 0 ? 0 : Math.PI); set(a.sh, -2.6 + Math.sin(ph) * 0.35, 0, a.s * 0.2); set(a.el, -0.5 - Math.cos(ph) * 0.3, 0, 0); }
-    for (const l of L) { const ph = c + (l.s > 0 ? Math.PI : 0); set(l.hp, -0.6 - Math.sin(ph) * 0.45, 0, 0); set(l.kn, 1.0 + Math.sin(ph) * 0.4, 0, 0); }
+    if (s.rungBase != null && s.heroY != null) {
+      // 足も横木に乗せる（手と対角: 左足は奇数番・右足は偶数番の横木）。足首を横木の 7cm 上・体の前 0.19m に置き、
+      // 届く範囲（股から下へ 0.28m〜股の高さ）にある間はその横木に留まり、外れたら 2 段上へ足を上げる（その間は横木から少し離して振り上げる）。
+      // 脚の角度は 2 本の骨の逆運動学（もも 0.18・すね 0.16）、足の裏は床と平行（前は脚を周期で曲げ伸ばすだけで、足が横木に乗っていなかった）
+      const Yhp = s.heroY + 0.43, L1 = 0.18, L2 = 0.16, LO = -0.28, HI = 0.02; u.feetOn = 0;
+      for (const l of L) {
+        const base = s.rungBase + (l.s > 0 ? 0.3 : 0) + 0.07, n = Math.floor((Yhp - base) / 0.6);   // n 番: 股より下でいちばん高い同じ組の横木
+        const yLo = base + n * 0.6 - Yhp; let Y, Z = 0.19;
+        if (yLo >= LO) { Y = yLo; u.feetOn++; }
+        else { const q = Math.min(1, (LO - yLo) / (0.6 - (HI - LO))); const e = q * q * (3 - 2 * q); Y = yLo + 0.6 * e; Z = 0.19 - 0.08 * Math.sin(Math.PI * e); }   // 振り上げ: 次の横木まで
+        const d = Math.min(L1 + L2 - 0.002, Math.hypot(Y, Z)), phi = Math.atan2(-Z, -Y);
+        const al = Math.acos(Math.max(-1, Math.min(1, (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d))));
+        const be = Math.PI - Math.acos(Math.max(-1, Math.min(1, (L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2))));
+        set(l.hp, phi - al, 0, l.s * 0.06, 28); set(l.kn, be, 0, 0, 28); set(l.ft, -(phi - al + be), 0, 0, 28);
+      }
+    } else for (const l of L) { const ph = c + (l.s > 0 ? Math.PI : 0); set(l.hp, -0.6 - Math.sin(ph) * 0.45, 0, 0); set(l.kn, 1.0 + Math.sin(ph) * 0.4, 0, 0); }
     set(u.torso, 0.05, 0, 0); set(u.head, -0.15, 0, 0);
   } else if (s.state === 'dead') {
     // やられは原因で変える。ぶつかった物があれば、その反対へひるんで飛ばされ、そちらへ倒れる（hitDir: +1 = 右へ）

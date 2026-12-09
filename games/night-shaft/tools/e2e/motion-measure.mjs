@@ -335,6 +335,18 @@ function contacts(p, o) {
   R.look = { aheadUp: run({ dx: 4, dy: 2.5 }), aheadDown: run({ dx: 3, dy: -1.2 }), behind: run({ dx: -3, dy: 0 }), playerLooksAtWindupPct: wind ? round(looked / wind * 100, 1) : null, enemyLooksAtPlayerWhileAimingPct: eWind ? round(eLooked / eWind * 100, 1) : null };
 }
 
+// ---- やられ方: 撃たれた（前から・後ろから）・照明・かご、の 4 通り。関節の 1 フレームの最大移動・床へのめり込み・横たわるまでの時間 ----
+{
+  const pts = (P) => [P.hip, P.chest, P.shoulder, P.neck, P.head, ...P.legs.flatMap((L) => [L.knee, L.ankle, L.toe, L.heel]), ...P.arms.flatMap((a) => [a.elbow, a.hand])];
+  const one = (extra) => { const A = new Animator(11); const base = { x: 0, face: 1, air: false, vy: 0 }; let r, prev = null, mx = 0, minY = 9, lieAt = null;
+    for (let i = 0; i < FPS * 0.4; i++) r = A.update(DT, { ...base, kind: 'idle', t: i * DT });
+    for (let i = 0; i < FPS * 1.5; i++) { r = A.update(DT, { ...base, kind: 'dead', deadT: i * DT, t: 1 + i * DT, ...extra }); const q = pts(r.pose);
+      if (prev) q.forEach((v, j) => { mx = Math.max(mx, Math.hypot(v[0] - prev[j][0], v[1] - prev[j][1])); }); prev = q; minY = Math.min(minY, ...q.map((v) => v[1]));
+      if (lieAt == null && r.pose.head[1] < 0.3) lieAt = i * DT; }
+    return { maxJointMoveCmPerFrame: round(mx * 100, 1), minJointYcm: round(minY * 100, 1), headDownSec: lieAt != null ? round(lieAt, 2) : null, endHeadX: round(r.pose.head[0], 2) }; };
+  R.deaths = { shotFront: one({}), shotBack: one({ fallFwd: true }), light: one({ deadHow: 'light' }), car: one({ deadHow: 'car' }) };
+}
+
 // ---- フレームの速さに左右されないか（20fps と 60fps の足すべりの差は FPS=20 で別に実行） ----
 R.fps = FPS;
 const out = process.argv[2];

@@ -276,9 +276,9 @@ namespace SkywardRuins
             // 空中物＋地面の影
             foreach (var a in sim.Air)
             {
-                var p = Pos(a.uid, a.pos); string mn = SpriteName(a.kind);
+                var p = Pos(a.uid, a.pos); p.y += Looks.Recoil(a.hurt) * Looks.HurtPush; string mn = SpriteName(a.kind);   // 弾を受けたら奥（弾から離れる向き）へのけぞる
                 float yaw = a.kind == SpawnKind.Shard ? a.spin * 57.3f : (a.kind == SpawnKind.Arc ? time * 120 : 180 + (a.vel.x != 0 || a.vel.y != 0 ? Mathf.Atan2(a.vel.x, -a.vel.y) * Mathf.Rad2Deg * 0.4f : 0));
-                Put(mn, L(p.x, p.y, AirH + (a.kind == SpawnKind.Shard ? 2 : 0)), yaw, 1, a.tele > 0 ? 0.45f : 0);
+                Put(mn, L(p.x, p.y, AirH + (a.kind == SpawnKind.Shard ? 2 : 0)), yaw, 1, a.hurt > Looks.HurtTime - Looks.HurtFlash ? (set.reduceFlash ? 0.35f : 0.7f) : (a.tele > 0 ? 0.45f : 0));
                 Shadow(p, a.kind == SpawnKind.Heavy ? 1.6f : 1f);
             }
             foreach (var s in sim.Shots) Put("shot", L(s.pos.x, s.pos.y, AirH), 0);

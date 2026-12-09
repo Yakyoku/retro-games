@@ -38,6 +38,14 @@ static class Motion
             o["player_speed_units_per_s"] = T.playerSpeed;
         }
 
+        // ---- ひるみ（Looks.Recoil）：重い敵が弾を受けたときののけぞり ----
+        {
+            int frames = 0, peakF = 0; float peak = 0;
+            for (float h = Looks.HurtTime; h > 0; h -= Dt) { float v = Looks.Recoil(h); if (v > peak) { peak = v; peakF = frames; } frames++; }
+            o["hurt_push_px"] = Looks.HurtPush; o["hurt_frames"] = frames; o["hurt_peak_frame"] = peakF + 1;
+            o["hurt_flash_frames"] = (int)Math.Round(Looks.HurtFlash / Dt); o["hurt_eye"] = "squint";
+        }
+
         // ---- 避けやすさ：ボット 24 本（Standard・各エリア始まり・3 分）の被弾回数（加減速で避けにくくなっていないか） ----
         {
             int deaths = 0; double minutes = 0;

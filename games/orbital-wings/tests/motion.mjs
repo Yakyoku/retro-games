@@ -114,7 +114,7 @@ const stat = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y
 // ---- 13・17・24: 敵ごとの大きさと速さ、同じ群れの動きのばらつき、重なり ----
 {
   const types = {};
-  let overlaps = 0, pairs = 0, overRaw = 0, overNew = 0;
+  let overlaps = 0, pairs = 0, overRaw = 0, overNew = 0; const byPair = {};
   const waves = new Map();
   for (let st = 1; st <= 7; st++) {
     const g = new Game({ stage: st, difficulty: 'normal', lives: 99, mode: 'practice', seed: 11 + st, invincible: true });
@@ -144,13 +144,13 @@ const stat = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y
         const a = vis[i], b = vis[j]; if (a.parent || b.parent || a.keep || b.keep) continue;
         pairs++;
         const [ax, ay] = P(a), [bx, by] = P(b);
-        if (Math.hypot(ax - bx, ay - by) < (a.r + b.r) * 0.6) { overlaps++; if (Math.hypot(a.x - b.x, a.y - b.y) >= (a.r + b.r) * 0.6) overNew++; }
+        if (Math.hypot(ax - bx, ay - by) < (a.r + b.r) * 0.6) { const kk = [a.type, b.type].sort().join('+'); byPair[kk] = (byPair[kk] || 0) + 1; overlaps++; if (Math.hypot(a.x - b.x, a.y - b.y) >= (a.r + b.r) * 0.6) overNew++; }
         if (Math.hypot(a.x - b.x, a.y - b.y) < (a.r + b.r) * 0.6) overRaw++;
       }
     }
   }
   out.enemies = Object.fromEntries(Object.entries(types).map(([k, T]) => [k, { r: T.r, speed: stat(T.v), turnDegPerTick: stat(T.turn), drawnTurnDegPerTick: stat(T.drawn) }]));
-  out.enemyOverlap = { pairs, overlaps, ratio: +(overlaps / (pairs || 1)).toFixed(4), withoutSeparation: overRaw, ratioWithout: +(overRaw / (pairs || 1)).toFixed(4) };
+  out.enemyOverlap = { pairs, overlaps, ratio: +(overlaps / (pairs || 1)).toFixed(4), withoutSeparation: overRaw, ratioWithout: +(overRaw / (pairs || 1)).toFixed(4), byPair };
 }
 
 // ---- 7・21: 待機（自機の浮遊・翼の揺れ）と、ピコのまばたきの間隔 ----

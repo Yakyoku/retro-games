@@ -252,7 +252,7 @@ function tryGenerate(def, seed) {
     const ne = rng.int(def.enemies[0], def.enemies[1]);
     const arrivals = [...pits, ...escAt(g)];
     for (let k = 0; k < ne; k++) {
-      const s = slots(g, fl.covers.map((c) => c.x)).filter((xx) => arrivals.every((a) => Math.abs(a - xx) >= 4));
+      const s = slots(g, fl.covers.map((c) => c.x)).filter((xx) => arrivals.every((a) => Math.abs(a - xx) >= 4) && fl.enemies.every((q) => Math.abs(q.x - xx) >= 1.2)); // 同じ場所に 2 人を重ねない
       if (!s.length) break;
       fl.enemies.push({ x: rng.pick(s), type: rng.pick(def.types) });
     }

@@ -206,6 +206,7 @@ export function drawChaser(ctx, x, y, S, st, t) {
   const fr = !amt && !ghost && !warn ? (st.fright || 0) : 0; // 頭上の岩におびえる
   ctx.translate(Math.sin(t * 55) * 0.025 * fr, hop);
   if (H) { const fy = r * 0.99; ctx.translate(0, fy); ctx.scale(H.sx, H.sy); ctx.translate(0, -fy); } // 足元を支点に伸び縮み
+  if (st.squeeze) ctx.scale(st.squeeze.sx, st.squeeze.sy); // 12/9: 膨らむと通路の壁に押されて平たくなる
   if (st.state === 'land') { const E = emergePose(st.t || 0), fy = r * 0.99; ctx.translate(0, fy); ctx.scale(E.sx, E.sy); ctx.translate(0, -fy); } // 12/9: 土から出た直後は縦に伸び→つぶれ→戻る
   if (ghost || warn) {
     const a = ghost ? 0.85 : 0.5 + 0.5 * Math.sin(t * 30);
@@ -312,6 +313,7 @@ export function drawFire(ctx, x, y, S, st, t) {
   ctx.translate(shake, 0); ctx.rotate(waddle * 0.5);
   ctx.scale(flip, 1);
   if (st.state === 'land') { const E = emergePose(st.t || 0); ctx.translate(0, 0.38); ctx.scale(E.sx, E.sy); ctx.translate(0, -0.38); } // 12/9: 土から出た直後の伸び縮み
+  if (st.squeeze) ctx.scale(st.squeeze.sx, st.squeeze.sy); // 12/9: 膨らむと通路の壁に押されて平たくなる
   if (ghost || warn) {
     const ga = ghost ? 0.85 : 0.5 + 0.5 * Math.sin(t * 30);
     ctx.setLineDash([0.06, 0.05]); ell(ctx, 0, 0.04, 0.44, 0.34);

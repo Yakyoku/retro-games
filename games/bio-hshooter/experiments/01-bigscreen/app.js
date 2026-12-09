@@ -376,4 +376,4 @@ function autoScale() {
 
 setScreen('boot');
 requestAnimationFrame(frame);
-window.__vb = { get game() { return game; }, world, renderer, camera, audio, hints, autoExp };
+window.__vb = { get game() { return game; }, world, renderer, camera, audio, hints, autoExp, scene, get composer() { return composer; }, opts }; // scene・composer・opts は測定用（tools/flash.mjs）

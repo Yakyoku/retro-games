@@ -199,6 +199,15 @@ export function popPose(t) {
   const a = Math.max(0, t) / POP_SWELL;
   return { punch: 0.18 * a * a, flash: a, jit: Math.sin(t * 190) * 0.025 * a };
 }
+// 膨らんだ敵を通路の壁で押さえる（12/9: 2D で膨らんだ敵が土の中まではみ出して描かれた）。
+// r は体の半径（セル）。上下（または左右）の両側が土なら、その向きの半径を half（通路の半幅＋縁）までに押さえ、
+// つぶれた分だけ反対の向きへ広がる（面積を保つ、1.45 倍まで）。片側だけ土のときは押さえない（体がずれて見えるのを避ける）
+export function wallSqueeze(r, upDown, leftRight, half = 0.56) {
+  let sy = upDown ? Math.min(1, half / r) : 1, sx = leftRight ? Math.min(1, half / r) : 1;
+  if (sy < 1 && sx === 1) sx = Math.min(1.45, 1 / sy);
+  else if (sx < 1 && sy === 1) sy = Math.min(1.45, 1 / sx);
+  return { sx, sy };
+}
 // 状態のつなぎ（12/9: 歩き→膨張・待機などで跳ねや揺れが 1 コマで消え、体と足が跳んでいた）。
 // 重み w を目標（0 か 1）へ 1 秒に 1/dur の速さで近づける。s に w と最後の時刻を持つ。間が 0.2 秒以上空いたら目標へ飛ぶ
 export const BLEND_DUR = 0.12;

@@ -555,6 +555,9 @@ games/bio-hshooter/
 - 2026-12-10 03:10 自走 164 回目（動き 8→9、32 番 8→9）: world.js に MEDIUM（面ごとの drag・lift・sway・spinDecay・pulse）と mediumStep(md, o, dt, t)。updateDebris（以前は一律 exp(−2.2dt)）と ghosts（一律 exp(−3dt)・回転は (1−k)）に使う。真空（第 3 面）は spinDecay 0 で ghost が回り続ける。破片と ghost に ph（流れの位相）。
   0.8 秒・初速 6u/s: 進む 2.22 / 1.31 / 4.52 / 1.79u、上下 −0.44 / +0.50 / 0 / +0.22u、残る速さ 1.33 / 1.07 / 5.32 / 0.75。tests/medium.test.js（30/144fps の差も）。
   ブラウザ（scratchpad med.mjs: 各面で bulwark 2・puff 2 を置いて killEnemy、debrisPool を 0.45 秒あけて 2 回読む＋撮影）: 例外 0。破片の使い回しで組の対応がずれるので速さの数値は使えなかった（Node のテストで確認）。全 32 項目が 9 以上になり観点を 9 に
+- 2026-12-10 03:40 自走 165 回目（光と演出 9→10、視点を「光の点滅の安全」に）: tools/flash.mjs（motion.mjs と同じ起動、app の描画ループを止め、自前の step＋world.sync に本番の露出（1.05+0.85·flashV）と composer（ブルームあり）で描画し、160×90 に縮めて相対輝度（sRGB を線形に）の画面全体と 4 分割の平均。WCAG 2.3.1: 差 0.1 以上・暗い側 0.8 未満の向きの反対な変化の組を 1 回、どの 1 秒の窓でも 3 回以下）。
+  場面: 4 面の稲妻（atmos.nextBolt=0）・ボス撃破（s.flash=20）・大きな爆発 3 つ・0.1 秒おきの連鎖 8 つ（第 2・3 面）。測り方の注意: 場面の外の乱数の稲妻と、無敵の自機に当たった敵の爆発が混ざって結果が毎回ばらついた → nextBolt=99 と毎コマ s.enemies・s.ebullets を空に。
+  結果（FLASH_GAP=0 が前）: 稲妻・ボス撃破は 0 回・明るさ 0.01〜0.02、連鎖 8 つは 4 分の 1 で 2 回・最大 0.60〜0.63 → 1〜2 回・0.46〜0.50。world.js の flashGate(s)（s ≥ 0.7 の爆発で、前の大きな閃光から FLASH_GAP=0.35 秒たっていなければ強さ gap/0.35（最低 0.2））を parts.boom の白い板（明るさ・大きさ）と flashAt に掛ける。window.__vb に scene・composer・opts（測定用）。tests/flash.test.js。VR（ブルームなし）は測っていない
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

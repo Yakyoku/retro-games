@@ -341,3 +341,20 @@ test('アニメ原則（揺り戻し）: 着地は沈んで戻った後、少し
   for (const r of rec) assert.ok(Math.abs(r.f - 0.06) < 0.005, `足の高さ ${(r.f * 104).toFixed(1)}cm`);
   assert.ok(Math.abs(rec[rec.length - 1].e) < 0.1, '最後は落ち着く');
 });
+
+test('待機（仕草）: 3.5 秒より長く立っていると、マントを払う・首を回す・籠手を確かめるの 3 種をときどき交えて（足は床のまま）、敵を見ている間と鎧なしではしない', async () => {
+  const { idleFidget } = await import('../shared/anim.js');
+  const g = createGame({ noEnemies: true, stage: 0 }); for (let i = 0; i < 400 && g.mode !== 'play'; i++) step(g, {});
+  const p = g.player, kinds = new Set(); let on = 0, n = 0, t = 0;
+  for (let i = 0; i < 60 * 40; i++) {
+    step(g, {}); t += TICK; const F = idleFidget(p); n++;
+    if (F) { on++; kinds.add(F.kind); const J = knightJoints(knightPose(p, t), 1); for (const f of [J.legF[1], J.legB[1]]) assert.ok(Math.abs(f[1] - 0.06) < 0.003, `${F.kind} の足 ${(f[1] * 104).toFixed(1)}cm`); }
+    if (i === 60 * 3) assert.equal(on, 0, '立ってすぐはしない');
+  }
+  assert.equal(kinds.size, 3, [...kinds].join(','));
+  assert.ok(on / n > 0.12 && on / n < 0.35, `仕草の割合 ${(on / n * 100).toFixed(0)}%`);
+  const P0 = knightPose({ ...p, st: 3.6 + 0.7 }, 0), F0 = idleFidget({ ...p, st: 3.6 + 0.7 });
+  assert.ok(F0 && P0.fidget === F0.kind, '仕草がポーズに出る');
+  assert.equal(idleFidget({ ...p, st: 4.3, lookK: 1 }), null, '敵を見ている間はしない');
+  assert.equal(idleFidget({ ...p, st: 4.3, armor: false }), null, '鎧なしではしない');
+});

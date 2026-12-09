@@ -1,6 +1,6 @@
 {
   "game": "月影の魔城",
-  "updated": "2026-12-09T18:22:55Z",
+  "updated": "2026-12-09T18:54:24Z",
   "method": "headless Chromium（Playwright・GPU なしの描画）で公開物と同じビルドを開き、キーボードで実際に遊び（右へ進みながら跳ぶ・投げる 20 秒）、6 ステージ・ボス戦・iPad 相当の画面・3D 版を撮影して確かめた。自動テスト 21 件も毎回実行する。",
   "criteria": [
     {
@@ -122,7 +122,7 @@
       "name": "動き",
       "desc": "騎士と敵の動きを 32 の観点で実測して採点（足の位置の記録・グラフ・連続撮影）。点数は対象外を除いた平均の切り捨て",
       "score": 8,
-      "reason": "対象外 7 観点を除く 25 観点の平均 8.16。低いのは 歩き・方向転換・反応と重さ・アニメ原則以外の 21 観点 8。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot",
+      "reason": "対象外 7 観点を除く 25 観点の平均 8.20。低いのは 歩き・方向転換・反応と重さ・アニメ原則・待機以外の 20 観点 8。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget",
       "plan": [
         "騎士は拾う動作を入れる（拾い物に触れた瞬間に手を伸ばす）。",
         "足音を床の材質（土・石・木・水たまり）で変え、牙獣の足音も足の接地に合わせて鳴らす",
@@ -162,8 +162,8 @@
         },
         {
           "name": "待機",
-          "score": 8,
-          "reason": "anim.js の idleMotion: 呼吸の周期が 2.44〜3.42 秒で揺らぎ（10 分で標準偏差 0.30 秒）、ときどき深い息（1.7 倍）。見回しは 4.5 秒の区切りごとに 45% で、間隔 3.0〜25.9 秒（標準偏差 6.1 秒）・上か下か・長さ 1.1〜1.9 秒もばらばら。重心を前後へゆっくり移して体を傾ける。足は立ち姿の位置に固定し、腰の上下は膝で受ける（足のずれ 0.0cm。以前は呼吸で足ごと 1.2cm 上下していた）。鎧なしの腕を抱える形が上書きで消えていたのも直した（tests/movement.test.js、idle-vary）。残り: 手持ち無沙汰の仕草（武器を持ち替える・マントを払う）がない"
+          "score": 9,
+          "reason": "anim.js の idleMotion: 呼吸の周期が 2.44〜3.42 秒で揺らぎ（10 分で標準偏差 0.30 秒）、ときどき深い息（1.7 倍）。見回しは 4.5 秒の区切りごとに 45% で、間隔 3.0〜25.9 秒（標準偏差 6.1 秒）・上か下か・長さ 1.1〜1.9 秒もばらばら。重心を前後へゆっくり移して体を傾ける。足は立ち姿の位置に固定し、腰の上下は膝で受ける（足のずれ 0.0cm。以前は呼吸で足ごと 1.2cm 上下していた）。鎧なしの腕を抱える形が上書きで消えていたのも直した（tests/movement.test.js、idle-vary）。3.5 秒より長く立つと、6 秒の区切りごとに 1.5 秒の仕草を 1 つ交える（anim.js の idleFidget・applyFidget: マントを後ろの手で払う／首を回して肩をほぐす／前の籠手を胸の前で確かめる。待機の秒で決まり決定的、全体の約 25%）。敵や弾を見ている間・鎧なしではしない。仕草の間も足は床（ずれ 0.3cm 未満）。tests/movement.test.js「待機（仕草）」、idle-fidget に 2D・3D の 10 コマ。残り: 鎧なしの待機は震えだけで仕草がない、長く放っておいたときの座り込みなどの段階がない"
         },
         {
           "name": "上下半身連動",
@@ -296,7 +296,7 @@
           "reason": "泳ぎがない（水は落ちると死ぬ）。空を飛ぶのは夜魔だけで、羽ばたきは別の観点で見る"
         }
       ],
-      "updated": "2026-12-09T18:22:55Z"
+      "updated": "2026-12-09T18:54:24Z"
     }
   ],
   "weekend": [
@@ -2886,6 +2886,24 @@
     {
       "at": "2026-12-09T18:22:55Z",
       "note": "動き: 着地の揺り戻し（アニメ原則 8→9、平均 8.16）",
+      "scores": {
+        "character": 10,
+        "art": 10,
+        "feel": 10,
+        "motion": 10,
+        "level": 10,
+        "enemies": 10,
+        "sound": 8,
+        "ui": 9,
+        "input": 9,
+        "vr": 9,
+        "perf": 9,
+        "movement": 8
+      }
+    },
+    {
+      "at": "2026-12-09T18:54:24Z",
+      "note": "動き: 待機の手持ち無沙汰の仕草 3 種（待機 8→9、平均 8.20）",
       "scores": {
         "character": 10,
         "art": 10,

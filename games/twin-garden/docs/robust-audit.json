@@ -1,0 +1,102 @@
+{
+ "at": "2026-12-09T18:54:18.237Z",
+ "issues": 0,
+ "cases": [
+  {
+   "site": "2D",
+   "case": "none",
+   "ok": true,
+   "moved": 7.5,
+   "phase": "play",
+   "errs": []
+  },
+  {
+   "site": "2D",
+   "case": "storage",
+   "ok": true,
+   "moved": 7.5,
+   "phase": "play",
+   "errs": []
+  },
+  {
+   "site": "2D",
+   "case": "noaudio",
+   "ok": true,
+   "moved": 7.5,
+   "phase": "play",
+   "errs": []
+  },
+  {
+   "site": "2D",
+   "case": "nopad",
+   "ok": true,
+   "moved": 7.5,
+   "phase": "play",
+   "errs": []
+  },
+  {
+   "site": "2D",
+   "case": "nomotion",
+   "ok": true,
+   "moved": 7.5,
+   "phase": "play",
+   "errs": []
+  },
+  {
+   "site": "2D",
+   "case": "all",
+   "ok": true,
+   "moved": 7.5,
+   "phase": "play",
+   "errs": []
+  },
+  {
+   "site": "3D",
+   "case": "none",
+   "ok": true,
+   "moved": 0.33,
+   "phase": "play",
+   "errs": []
+  },
+  {
+   "site": "3D",
+   "case": "storage",
+   "ok": true,
+   "moved": 1.25,
+   "phase": "play",
+   "errs": []
+  },
+  {
+   "site": "3D",
+   "case": "noaudio",
+   "ok": true,
+   "moved": 0.25,
+   "phase": "play",
+   "errs": []
+  },
+  {
+   "site": "3D",
+   "case": "nopad",
+   "ok": true,
+   "moved": 0.33,
+   "phase": "play",
+   "errs": []
+  },
+  {
+   "site": "3D",
+   "case": "nomotion",
+   "ok": true,
+   "moved": 1.5,
+   "phase": "play",
+   "errs": []
+  },
+  {
+   "site": "3D",
+   "case": "all",
+   "ok": true,
+   "moved": 0.58,
+   "phase": "play",
+   "errs": []
+  }
+ ]
+}

@@ -99,6 +99,16 @@ export function createActors(R, A, fx, terrain) {
     if (!v && /[ーっゃゅょん]/.test(ch)) v = 0.2; else if (!v && /[\u4e00-\u9fffA-Za-z0-9]/.test(ch)) v = 0.6;
     const ph = (sp.t / 6) % 1; return v * Math.sin(ph * Math.PI); // 1 文字の中で開いて閉じる
   }
+  // 154 回目: 口の形を母音ごとに変える（あ=縦にも横にも大きい・い=横長で細い・う=小さくすぼめる・え=横長で中くらい・お=まるい）。字と字のあいだは形をなめらかに移す
+  const SHAPE = { a: [1.4, 0.95], i: [1.45, 0.25], u: [0.5, 0.5], e: [1.35, 0.55], o: [0.62, 1.05], n: [0.9, 0.15], x: [1.0, 0.6] };
+  function vowelOf(ch) { if (ch === undefined) return null; for (const k in VOW) if (VOW[k].includes(ch)) return k; if (/[ーっゃゅょん]/.test(ch)) return 'n'; if (/[\u4e00-\u9fffA-Za-z0-9]/.test(ch)) return 'x'; return null; }
+  function mouthShape(sp) {
+    const mo = mouthOpen(sp); if (!sp || !sp.text || mo <= 0) return { mo: 0, w: 1, h: 1, v: null };
+    const f = sp.t / 6, i = Math.floor(f), ph = f - i, a = vowelOf(sp.text[i]) || 'x', b = vowelOf(sp.text[i + 1]) || a;
+    const k = ph < 0.7 ? 0 : (ph - 0.7) / 0.3, kk = k * k * (3 - 2 * k), A0 = SHAPE[a], B0 = SHAPE[b];
+    return { mo, w: A0[0] + (B0[0] - A0[0]) * kk, h: A0[1] + (B0[1] - A0[1]) * kk, v: a };
+  }
+  const mouthLog = []; // 計測用: 母音ごとの口の幅と高さ
   function blinkAt(t, seed) {
     const P = 4.0, cyc = Math.floor(t / P + seed), within = (t / P + seed - cyc) * P; // 4 秒の枠の中で、まばたく時刻を枠ごとに 0〜3.3 秒にずらす（間隔は 0.7〜7.3 秒、平均 4 秒）
     const at = bh(cyc + seed * 7) * 3.3; return within >= at && within < at + 0.12;
@@ -493,8 +503,8 @@ export function createActors(R, A, fx, terrain) {
         if (ha > 0) { c.globalAlpha = ha; c.strokeStyle = '#bff6ff'; c.lineWidth = 0.75; c.beginPath(); c.arc(ex, ey + 0.5, 1.05, Math.PI * 1.12, Math.PI * 1.88); c.stroke(); c.globalAlpha = 1; } // にっこり
         if (sa > 0) { c.globalAlpha = sa; c.strokeStyle = '#8fc4e0'; c.lineWidth = 0.7; c.beginPath(); c.moveTo(ex - 0.9, ey - sd * 0.35); c.lineTo(ex + 0.9, ey + sd * 0.35); c.stroke(); c.globalAlpha = 1; } // しょんぼり
       }
-      const mo = Math.max(mouthOpen(F.talk), su * 0.75); // びっくりの「お」の口
-      if (mo > 0.05) { c.fillStyle = '#7fe9ff'; c.beginPath(); c.ellipse(lx, 1.5 + ly, 0.7 + mo * 0.25, 0.2 + mo * 0.7, 0, 0, TAU); c.fill(); c.fillStyle = '#0a2a3a'; c.beginPath(); c.ellipse(lx, 1.5 + ly + 0.1, (0.7 + mo * 0.25) * 0.6, (0.2 + mo * 0.7) * 0.55, 0, 0, TAU); c.fill(); } // 話しているあいだは口が動く
+      const ms = mouthShape(F.talk), tk = ms.mo > su * 0.75, mo = tk ? ms.mo : su * 0.75, mw = tk ? ms.w : SHAPE.o[0], mh = tk ? ms.h : SHAPE.o[1]; // びっくりの「お」の口
+      if (mo > 0.05) { const rw = (0.7 + mo * 0.25) * mw * 1.2, rh = ((0.2 + mo * 0.7) * mh + 0.08) * 1.2; c.fillStyle = '#7fe9ff'; c.beginPath(); c.ellipse(lx, 1.5 + ly, rw, rh, 0, 0, TAU); c.fill(); c.fillStyle = '#0a2a3a'; c.beginPath(); c.ellipse(lx, 1.5 + ly + 0.1, rw * 0.6, rh * 0.55, 0, 0, TAU); c.fill(); if (!F.portrait && tk && ms.v) { mouthLog.push([ms.v, +rw.toFixed(2), +rh.toFixed(2)]); if (mouthLog.length > 600) mouthLog.shift(); } } // 話しているあいだは口が動く（母音で形が変わる）
       else if (hk > 0.05) { c.globalAlpha = hk; c.strokeStyle = '#bff6ff'; c.lineWidth = 0.45; c.beginPath(); c.arc(lx, 1.2 + ly, 0.8 * (0.5 + 0.5 * hk), Math.PI * 0.15, Math.PI * 0.85); c.stroke(); c.globalAlpha = 1; } // 口（笑うほど広がる）
       c.restore();
     }
@@ -579,7 +589,7 @@ export function createActors(R, A, fx, terrain) {
       c.fillStyle = '#1a1208'; c.beginPath(); c.ellipse(x, fy, 3.5, 2.5, 0, 0, TAU); c.fill(); c.fillStyle = '#e2a93a'; c.beginPath(); c.ellipse(x, fy, 3.1, 2.1, 0, 0, TAU); c.fill();
       c.fillStyle = '#081426'; c.beginPath(); c.ellipse(x, fy, 2.5, 1.5, 0, 0, TAU); c.fill();
       c.fillStyle = '#7fe9ff'; for (const sd of [-1, 1]) { c.beginPath(); c.ellipse(x + sd * 1.05 - b * 0.15, fy, 0.5, 0.7 * bl2, 0, 0, TAU); c.fill(); }
-      { const mo = mouthOpen(F.talk); if (mo > 0.05) { c.fillStyle = '#7fe9ff'; c.beginPath(); c.ellipse(x - b * 0.15, fy + 1.0, 0.45, 0.1 + mo * 0.35, 0, 0, TAU); c.fill(); } } // 合体中に話すときも口が動く
+      { const ms = mouthShape(F.talk), mo = ms.mo; if (mo > 0.05) { c.fillStyle = '#7fe9ff'; c.beginPath(); c.ellipse(x - b * 0.15, fy + 1.0, 0.45 * ms.w, (0.1 + mo * 0.35) * ms.h + 0.04, 0, 0, TAU); c.fill(); } } // 合体中に話すときも口が動く
     }
     c.globalCompositeOperation = 'lighter';
     A.glow(c, 'cyan', x - b * 0.3, y + 0.4, 3.4 + 0.5 * Math.sin(time * 6), 0.6 * blink);
@@ -709,5 +719,5 @@ export function createActors(R, A, fx, terrain) {
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   }
 
-  return { reset, onTick, onEvents, drawGround, drawAir, drawPartner, drawShots, drawPlayer, drawAttractShip, drawBullets, drawHitboxes, drawWrecks, portrait, _mood: () => ({ core: coreMood, arc: arcMood, est, gst, pl, wrecks, ant: ants.game, flinchN, knockLog }) };
+  return { reset, onTick, onEvents, drawGround, drawAir, drawPartner, drawShots, drawPlayer, drawAttractShip, drawBullets, drawHitboxes, drawWrecks, portrait, _mood: () => ({ core: coreMood, arc: arcMood, est, gst, pl, wrecks, ant: ants.game, flinchN, knockLog, mouthLog }) };
 }

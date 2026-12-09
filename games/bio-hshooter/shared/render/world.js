@@ -40,7 +40,8 @@ export function stepSound(stageIndex, speed, leg) {
   const tr = Math.round(Math.max(-2, Math.min(2, (speed - 1.5) * 1.6))) + (leg % 2 ? 1 : -1);
   return { id: STEP_SFX[stageIndex] || 'stilterStep', tr };
 }
-const ITEM_ABSORB = 0.12; // 取ったアイテムが自機へ吸い込まれる時間（秒）。動き 23 番
+const ITEM_ABSORB = 0.12;
+const FLASH_GAP = Number(globalThis.__FLASH_GAP ?? 0.35); // 大きな閃光どうしの最短の間隔（秒）。これより詰まると弱める（自走 165） // 取ったアイテムが自機へ吸い込まれる時間（秒）。動き 23 番
 const PUSH_KEEP = Number(globalThis.__PUSH_KEEP ?? 1); // 触手を体の外へ押し出すとき、前の位置も同じだけ動かす割合（1 で押し出しが速度を生まない）
 const TENDRIL_STIFF = Number(globalThis.__STIFF ?? 0.01); // 触手の形のばね（1/120 秒の刻みごとに、まっすぐ伸びた形へ寄せる割合）
 import { Ribbons } from './ribbons.js';
@@ -813,6 +814,9 @@ export class World {
   }
 
   // 閃光の光を 1 つ使う（いちばん古いものから）
+  // 光の点滅の安全（光と演出、自走 165）: 大きな爆発（s ≥ 0.7）の白い閃光は、前の大きな閃光から FLASH_GAP 秒たっていなければ弱める（最低 0.2）。
+  // 連鎖で 0.1 秒おきに 8 つ爆ぜると、画面の 4 分の 1 の明るさが 1 コマで 0.42 跳ね、1 秒に 3 回の閃光（WCAG 2.3.1 の上限）に達していた
+  flashGate(s) { if (s < 0.7 || !FLASH_GAP) return 1; const gap = this.t - (this.lastFlashT ?? -9); const fl = Math.max(0.2, Math.min(1, gap / FLASH_GAP)); this.lastFlashT = this.t; return fl; }
   flashAt(x, y, intensity, color) { const f = this.flashLights[this.flashIdx++ % this.flashLights.length]; f.l.position.set(x, y, 1.5); f.l.color.set(color); f.i0 = intensity; f.t = 0; }
 
   // ゲームのイベント（爆発・火花など）
@@ -820,7 +824,7 @@ export class World {
     for (const ev of events) {
       if (ev.t !== 'fx') continue;
       const c = COL[ev.c] || COL.w;
-      if (ev.k === 'boom') { if (this.vr) { const g = this.vrBooms[this.vrBoomIdx++ % this.vrBooms.length]; Object.assign(g, { x: ev.x, y: ev.y, t: 0, life: 0.4 + ev.s * 0.4, w: 2.4 + ev.s * 6.5, c: ev.c === 'big' ? [1, 0.75, 0.55] : [Math.max(c[0], 0.9), Math.max(c[1] * 0.8, 0.5), c[2] * 0.5] }); } this.parts.boom(ev.x, ev.y, ev.s, ev.c === 'big' ? [1.4, 1.2, 1.6] : c, this.q.liteBoom); if (ev.s >= 0.5) this.boomSmoke(ev.x, ev.y, ev.s); if (ev.s >= 0.7) this.flashAt(ev.x, ev.y, 3 + ev.s * 5, new THREE.Color(c[0], c[1], c[2]).lerp(new THREE.Color(1, 0.85, 0.6), 0.5)); }
+      if (ev.k === 'boom') { if (this.vr) { const g = this.vrBooms[this.vrBoomIdx++ % this.vrBooms.length]; Object.assign(g, { x: ev.x, y: ev.y, t: 0, life: 0.4 + ev.s * 0.4, w: 2.4 + ev.s * 6.5, c: ev.c === 'big' ? [1, 0.75, 0.55] : [Math.max(c[0], 0.9), Math.max(c[1] * 0.8, 0.5), c[2] * 0.5] }); } const fl = this.flashGate(ev.s); this.parts.boom(ev.x, ev.y, ev.s, ev.c === 'big' ? [1.4, 1.2, 1.6] : c, this.q.liteBoom, fl); if (ev.s >= 0.5) this.boomSmoke(ev.x, ev.y, ev.s); if (ev.s >= 0.7) this.flashAt(ev.x, ev.y, (3 + ev.s * 5) * fl, new THREE.Color(c[0], c[1], c[2]).lerp(new THREE.Color(1, 0.85, 0.6), 0.5)); }
       else if (ev.k === 'spark') this.parts.spark(ev.x, ev.y, ev.s, c);
       else if (ev.k === 'weakopen') { for (let k = 0; k < 2; k++) this.parts.spawn({ x: ev.x, y: ev.y, z: 0.3, vx: 0, vy: 0, vz: 0, life: 0.45 + k * 0.15, t: 0, w: 1.2 + k * 0.8, h: 0, r: 2.2, g: 1.9, b: 0.9, sh: 2, drag: 1, grow: 3.2 }); this.flashAt(ev.x, ev.y, 6, 0xffe2a0); } // 弱点が開いた: 金色の輪が広がり、周りを照らす
       else if (ev.k === 'roar') { this.atmos.flash = 1; this.atmos.flashT = 0.03; /* flashT も必ず初期化（未定義だと NaN で全照明が消える） */ this.flashAt(ev.x, ev.y, 9, 0xffd0c0); for (let k = 0; k < 3; k++) this.parts.spawn({ x: ev.x, y: ev.y, z: 0.2, vx: 0, vy: 0, vz: 0, life: 0.5 + k * 0.18, t: 0, w: ev.s * (1.2 + k * 0.7), h: 0, r: 1.4, g: 0.5, b: 0.6, sh: 2, drag: 1, grow: 2.4 }); } // 咆哮: 影から現れたボスが一瞬照らされ、衝撃の輪

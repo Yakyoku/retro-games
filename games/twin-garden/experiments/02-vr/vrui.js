@@ -65,7 +65,7 @@ export class VRUI {
     if (immersive) {
       this.hudP.mesh.position.set(c.x, c.y + 1.7, far - 0.3); this.hudP.mesh.rotation.set(0, 0, 0);
       this.ban.mesh.position.set(c.x, c.y + 1.4, c.z); this.ban.mesh.rotation.set(-0.15, 0, 0);
-      this.menu.mesh.position.set(c.x, 1.3, c.z + 9 * s - 0.9); this.menu.mesh.rotation.set(-0.12, 0, 0);
+      this.menu.mesh.position.set(c.x, E - 0.1, c.z + 9 * s - 0.9); // 目の高さの少し下（前は 1.3m 固定で、立つと下の行が斜めに小さく見えた） this.menu.mesh.rotation.set(-0.12, 0, 0);
     } else {
       // 庭の奥の縁に HUD（低く）、その上にお知らせ、その上にメニュー（目の高さあたり）。庭の上には重ねない
       const f = Math.max(0.6, Math.hypot(far, c.y - E) / 1.26);
@@ -92,7 +92,7 @@ export class VRUI {
     const lines = d.lines ? d.lines.flatMap((l) => fitLine(g, l, 904, 32, VR_TEXT.lineMin)) : [];
     const rowH = 92, top = 210 + lines.length * 64;
     // 行が VR_TEXT.rows より多いときは窓を作って送る（縦に長い板は首を大きく動かさないと読めず、下の行ほど斜めで小さく見える）
-    const many = d.items.length > VR_TEXT.rows, n = many ? VR_TEXT.rows : d.items.length, strip = many ? 56 : 0;
+    const many = d.items.length > VR_TEXT.rows, n = many ? VR_TEXT.rows : d.items.length, strip = many ? 80 : 0; // 帯は 72px（レーザーで狙う的として 2 度以上。56px では 1.5〜1.8 度だった）
     this.scroll = Math.min(Math.max(0, d.items.length - n), Math.max(0, this.scroll || 0));
     if (this.keepFocus) { if (this.focus < this.scroll) this.scroll = this.focus; else if (this.focus >= this.scroll + n) this.scroll = this.focus - n + 1; }
     const H = Math.min(2048, top + strip * 2 + n * (rowH + 12) + 160);
@@ -111,7 +111,7 @@ export class VRUI {
       this.strips.push({ y0: y0 / H, y1: (y0 + strip - 8) / H, code: up ? -2 : -3 });
       if (!on) return;
       g.fillStyle = 'rgba(255,255,255,0.1)'; rr(g, 300, y0, W - 600, strip - 8, 20); g.fill();
-      g.font = `700 30px ${FONT}`; g.fillStyle = '#ffd36b'; g.textAlign = 'center'; g.fillText(up ? '▲ うえにも あります' : '▼ したにも あります', W / 2, y0 + 37); g.textAlign = 'left';
+      g.font = `700 30px ${FONT}`; g.fillStyle = '#ffd36b'; g.textAlign = 'center'; g.fillText(up ? '▲ うえにも あります' : '▼ したにも あります', W / 2, y0 + (strip - 8) / 2 + 11); g.textAlign = 'left';
     };
     if (many) strip1(top, true, this.scroll > 0);
     for (let k = 0; k < n; k++) {

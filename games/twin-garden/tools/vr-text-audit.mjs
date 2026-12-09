@@ -3,7 +3,7 @@
 // 文字の上下の端を世界の座標に直して、目 (0, 目の高さ, 0) から見た角度を出す。
 // 卓上（座る 1.15m・立つ 1.6m）と没入（同じ 2 つ）×庭の大きさ 0.6・1・1.6 の 12 通り × メニュー 7 種・HUD・お知らせ 3 種・庭の上に浮かぶ文字 3 種・練習 1 の盤上の案内 2 種。
 // 基準（Claude の判断。Quest 3 は視野の中心で約 25 画素/度）: 本文 1.0 度（約 25 画素）以上、読みがな 0.6 度（約 15 画素）以上、
-// 文字が板の外にはみ出さない、板の縦の広がり 70 度以下、目から 0.5m より近い板は無い。デバッグ用の表示（?debug=1 の等幅の字）は数えない。
+// 文字が板の外にはみ出さない、板の縦の広がり 70 度以下、レーザーで選ぶ行と送りの帯の縦 2.0 度以上（手のふるえは 1 度ほど）、目から 0.5m より近い板は無い。デバッグ用の表示（?debug=1 の等幅の字）は数えない。
 // 使い方: 作品フォルダで node tools/vr-text-audit.mjs（ビルド済みの dist）。結果は docs/vr-text-audit.json
 import { readFileSync, existsSync, statSync, writeFileSync } from 'node:fs';
 import { join, extname, dirname } from 'node:path';
@@ -12,7 +12,7 @@ const here = join(dirname(fileURLToPath(import.meta.url)), '..');
 const { chromium } = await import(process.env.PLAYWRIGHT || '/opt/node-tools/node_modules/playwright/index.mjs');
 const dist = join(here, 'dist');
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json' };
-export const LIMITS = { body: 1.0, ruby: 0.6, near: 0.5, tall: 70 };
+export const LIMITS = { body: 1.0, ruby: 0.6, near: 0.5, tall: 70, target: 2.0 };
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const ctx = await browser.newContext({ viewport: { width: 800, height: 500 } });
 await ctx.route('https://tg.test/**', (r) => {
@@ -70,6 +70,10 @@ const res = await page.evaluate(async ({ LIMITS }) => {
       const W = panel.c.width, H = panel.c.height; menuH[name] = H;
       const toW = (px, py) => { const p = { x: px / W - 0.5, y: (0.5 - py / H) * (H / W), z: 0 }; const e = m.matrixWorld.elements; return new THREE_V(e[0] * p.x + e[4] * p.y + e[12], e[1] * p.x + e[5] * p.y + e[13], e[2] * p.x + e[6] * p.y + e[14]); };
       const center = toW(W / 2, H / 2), dist = center.dist(E);
+      // レーザーで選ぶ行・送りの帯の縦の角度（手のふるえで隣の行に移らない大きさか）
+      const angY = (y0, y1) => { const a = toW(W / 2, y0 * H).sub(E), b = toW(W / 2, y1 * H).sub(E); return Math.acos(Math.min(1, a.dot(b) / (a.len() * b.len()))) * 180 / Math.PI; };
+      const targets = pn === 'menu' ? [...v.rows, ...(v.strips || [])].map((q) => angY(q.y0, q.y1)) : [];
+      const minTarget = targets.length ? Math.min(...targets) : null;
       const pt = toW(W / 2, 0).sub(E), pb = toW(W / 2, H).sub(E), hDeg = Math.acos(Math.min(1, pt.dot(pb) / (pt.len() * pb.len()))) * 180 / Math.PI;
       let minBody = 99, minRuby = 99, worst = null, over = [];
       for (const q of L) {
@@ -80,7 +84,7 @@ const res = await page.evaluate(async ({ LIMITS }) => {
         if (q.ruby) { if (deg < minRuby) minRuby = deg; } else if (deg < minBody) { minBody = deg; worst = q.t; }
         if (q.x0 < 0 || q.x1 > W) over.push(q.t);
       }
-      cases.push({ scale, posture, size, panel: name, distM: +dist.toFixed(2), panelM: +m.scale.x.toFixed(2), panelHDeg: +hDeg.toFixed(1), minBodyDeg: +minBody.toFixed(2), minRubyDeg: minRuby === 99 ? null : +minRuby.toFixed(2), smallest: worst, overflow: over });
+      cases.push({ scale, posture, size, panel: name, distM: +dist.toFixed(2), panelM: +m.scale.x.toFixed(2), panelHDeg: +hDeg.toFixed(1), minTargetDeg: minTarget == null ? null : +minTarget.toFixed(2), minBodyDeg: +minBody.toFixed(2), minRubyDeg: minRuby === 99 ? null : +minRuby.toFixed(2), smallest: worst, overflow: over });
     }
   }
   // 庭の上に浮かぶ文字（ポップ。Sprite でいつも目のほうを向くので、角度は 2·atan(字の高さ/2/距離)）。長い補足の 2 種と短い 1 種を、出た直後の高さ（scene の popY0）で
@@ -137,6 +141,7 @@ for (const c of res.cases) {
   if (c.minBodyDeg < LIMITS.body) issues.push(`${tag}: 本文 ${c.minBodyDeg}度（「${c.smallest}」）`);
   if (c.minRubyDeg != null && c.minRubyDeg < LIMITS.ruby) issues.push(`${tag}: 読みがな ${c.minRubyDeg}度`);
   if (c.panelHDeg > LIMITS.tall) issues.push(`${tag}: 板の縦が ${c.panelHDeg}度（首を大きく動かさないと全部見えない）`);
+  if (c.minTargetDeg != null && c.minTargetDeg < LIMITS.target) issues.push(`${tag}: レーザーで選ぶ行が ${c.minTargetDeg}度`);
   if (c.distM < LIMITS.near) issues.push(`${tag}: 板が近すぎる ${c.distM}m`);
   if (c.overflow.length) issues.push(`${tag}: はみ出し ${c.overflow.join('・')}`);
 }

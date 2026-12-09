@@ -73,7 +73,17 @@ export function createApp({ input, audio, variant, hooks = {} }) {
     const idx = () => Math.max(0, opts.findIndex((o) => o[0] === settings[key]));
     return { kind: 'choice', label, get: () => opts[idx()][1], left: () => set(key, opts[(idx() + opts.length - 1) % opts.length][0]), right: () => set(key, opts[(idx() + 1) % opts.length][0]), act: () => set(key, opts[(idx() + 1) % opts.length][0]) };
   }
-  function set(k, v) { store.set(k, v); applyAudio(); hooks.settingsChanged?.(k, v); }
+  let previewT = 0;
+  function set(k, v) { store.set(k, v); applyAudio(); hooks.settingsChanged?.(k, v); preview(k); }
+  /* 126 回目: 音量を変えたらその場で試しに鳴らす。ポーズ中は音が止まっている（suspend）ので、少しのあいだだけ動かして聞かせ、また止める */
+  function preview(k) {
+    if (!['master', 'bgm', 'se', 'mute', 'soundStyle'].includes(k) || settings.mute) return;
+    const paused = !!app.game && settingsFrom === 'pause';
+    const play = () => { if (k !== 'bgm') audio.se(k === 'soundStyle' ? 'dock' : 'killMid'); };
+    if (paused) Promise.resolve(audio.resume()).then(play, play); else play(); // resume は非同期。動き出してから鳴らす
+    clearTimeout(previewT);
+    if (paused) previewT = setTimeout(() => { if (app.screen === 'pause' || app.screen === 'settings') audio.suspend(); }, k === 'bgm' ? 1100 : 600);
+  }
 
   function settingsItems() {
     const items = [

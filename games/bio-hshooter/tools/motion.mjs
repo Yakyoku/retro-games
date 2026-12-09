@@ -11,6 +11,8 @@ const p = await b.newPage({ viewport: { width: 640, height: 360 } });
 await p.route('http://g/**', (r) => { const u = new URL(r.request().url()); let f = path.join(DIST, decodeURIComponent(u.pathname)); if (f.endsWith('/')) f += 'index.html';
   if (!fs.existsSync(f)) return r.fulfill({ status: 404 }); r.fulfill({ body: fs.readFileSync(f), contentType: types[path.extname(f)] || 'application/octet-stream' }); });
 // アプリの requestAnimationFrame を止められるようにする（止めている間は自前で world.sync を回す）
+if (process.env.PUSH_KEEP) await p.addInitScript((v) => { globalThis.__PUSH_KEEP = v; }, process.env.PUSH_KEEP);
+if (process.env.STIFF) await p.addInitScript((v) => { globalThis.__STIFF = v; }, process.env.STIFF);
 await p.addInitScript(() => { const raf = window.requestAnimationFrame.bind(window); window.__freeze = false;
   window.requestAnimationFrame = (cb) => raf((t) => { if (window.__freeze) window.requestAnimationFrame(cb); else cb(t); }); });
 const errs = []; p.on('pageerror', (e) => errs.push(e.message));

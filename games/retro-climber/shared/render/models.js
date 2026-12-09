@@ -277,7 +277,20 @@ export function poseHero(h, s, dt) {
       set(u.torso, leanT, 0, -sh * 0.05, 6);
       for (const l of L) { const free = l.s * sh < 0 ? a : 0; set(l.hp, -0.08 * free, 0, l.s * 0.03 * sh, 6); set(l.kn, 0.05 + 0.24 * free, 0, 0, 6); set(l.ft, -0.1 * free, 0, 0, 6); }
       bodyY -= 0.008 * a;
-    }
+      // 長い放置の仕草: 6 秒たったら 10 秒ごとに 1 つ（伸び → 安全帽を直す → 手をかざして上を見る の順）、1.8 秒かけて入って戻る
+      u.idleT = (u.idleT || 0) + dt; const gt = u.idleT - 6, lc = gt % 10; u.fidget = null;
+      if (gt > 0 && lc < 1.8 && !(s.fear > 0.05) && !s.teeter) {
+        const kind = ['stretch', 'helmet', 'shade'][Math.floor(gt / 10) % 3], sm = (x) => x * x * (3 - 2 * x), e = sm(Math.max(0, Math.min(1, lc / 0.45, (1.8 - lc) / 0.45))); u.fidget = kind;
+        if (kind === 'stretch') {   // 両腕を頭の上へ伸ばし、上体を反らしてつま先立ち
+          for (const ar of A) { set(ar.sh, -2.9 * e, 0, ar.s * (0.12 + 0.25 * e), 10); set(ar.el, -0.1 * e - 0.35 * (1 - e), 0, 0, 10); }
+          set(u.torso, leanT - 0.22 * e, 0, 0, 10); set(u.head, -0.08 - 0.35 * e, 0, 0, 10); for (const l of L) { set(l.hp, 0, 0, 0, 10); set(l.kn, 0.05, 0, 0, 10); set(l.ft, 0.35 * e, 0, 0, 10); } bodyY += 0.03 * e;
+        } else if (kind === 'helmet') {   // 手前の手で安全帽のつばをつまんで直す（少し左右に動かす）
+          const R = near; set(R.sh, -2.5 * e, 0, R.s * (0.25 + 0.15 * e), 12); set(R.el, -1.7 * e - 0.35 * (1 - e), Math.sin(lc * 9) * 0.15 * e, 0, 12); set(u.head, -0.02, -(s.facing || 1) * 0.35 * (1 - e), Math.sin(lc * 9) * 0.06 * e, 10);
+        } else {   // 片手をおでこにかざして、上（ゴンザのいる方）を見上げる
+          const R = (s.facing || 1) > 0 ? A[1] : A[0]; set(R.sh, -2.2 * e, 0, R.s * 0.2, 12); set(R.el, -1.9 * e - 0.35 * (1 - e), 0, 0, 12); set(u.head, -0.08 - 0.45 * e, -(s.facing || 1) * 0.35 * (1 - e), 0, 10);
+        }
+      }
+    } else u.idleT = 0;
     // その場の向き変え: 体が回る速さ（u.yawV、rad/秒）に合わせて足を踏み替える（左右交互に上げて下ろす。約 60° で 1 歩）
     { const yv = Math.abs(u.yawV || 0); u.turnPh = yv > 1.2 && !run ? (u.turnPh || 0) + yv * dt * 3 : 0;
       if (u.turnPh > 0 && !(s.swingT > 0) && !(s.landT > 0)) { const st = Math.min(1, (yv - 1.2) / 3);

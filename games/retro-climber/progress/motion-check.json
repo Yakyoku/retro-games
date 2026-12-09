@@ -1,5 +1,5 @@
 {
- "at": "2026-12-09T18:21:00.457Z",
+ "at": "2026-12-09T18:50:01.189Z",
  "heroHeightM": 0.95,
  "walk60": {
   "slideCm": [
@@ -145,15 +145,41 @@
   ]
  },
  "idle": {
+  "gestures": [
+   [
+    "stretch",
+    6
+   ],
+   [
+    "helmet",
+    16
+   ],
+   [
+    "shade",
+    26
+   ],
+   [
+    "stretch",
+    36
+   ],
+   [
+    "helmet",
+    46
+   ],
+   [
+    "shade",
+    56
+   ]
+  ],
   "blinks": 16,
   "blinkIntervalS": [
-   2.68,
-   4.77
+   2.53,
+   4.97
   ],
   "blinkDurS": 0.1,
-  "breathCm": 1.89,
+  "breathCm": 4.19,
   "breathPeriodS": 2.86,
-  "headLookDeg": 24,
+  "headLookDeg": 26,
   "weightShift": {
    "swapsPerMin": 9,
    "torsoRollDeg": 6,

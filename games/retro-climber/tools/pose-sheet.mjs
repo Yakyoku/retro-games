@@ -1,5 +1,5 @@
 // 鉄骨レスキュー — 動きのコマ並べ（「動き」観点の連続スクショ）。本物のモデル（models.js）を論理と同じ状態で動かし、横に並べて 1 枚に撮る。
-// 使い方（ビルド後）: node games/retro-climber/tools/pose-sheet.mjs [run|turn|jump|hit|climb|hands|gaze|all] → progress/shots/pose-<名前>.jpg
+// 使い方（ビルド後）: node games/retro-climber/tools/pose-sheet.mjs [run|turn|jump|hit|climb|hands|gaze|idle|all] → progress/shots/pose-<名前>.jpg
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { join, extname, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,7 +15,7 @@ await page.route(O + '/**', (r) => { let p = new URL(r.request().url()).pathname
 await page.goto(O + '/build-info.json');
 await page.setContent('<!doctype html><html><body style="margin:0;background:#20262e"><canvas id="c" width="1600" height="420"></canvas></body></html>');
 await page.addScriptTag({ type: 'importmap', content: JSON.stringify({ imports: { three: O + '/vendor/three/three.module.js', 'three/addons/': O + '/vendor/three/addons/' } }) });
-const names = want === 'all' ? ['run', 'turn', 'jump', 'hit', 'climb', 'hands', 'gaze'] : [want];
+const names = want === 'all' ? ['run', 'turn', 'jump', 'hit', 'climb', 'hands', 'gaze', 'idle'] : [want];
 for (const name of names) {
   const labels = await page.evaluate(async ([name, O]) => {
     const THREE = await import('three');
@@ -37,6 +37,13 @@ for (const name of names) {
       cam.top = 1.5; cam.updateProjectionMatrix(); r.render(sc, cam); return labels;
     }
     // 視線: 樽（茶色の球）が近づいた向きへ顔を向ける。左から: 危険なし・前・後ろ（上体もひねる）・前の上・前の下
+    if (name === 'idle') {
+      // 長い放置の仕草: 待機を続けたときの各仕草のいちばん大きいところ（6.9・16.9・26.9 秒）と、ふつうの待機
+      const B = { state: 'ground', vy: 0, moving: false, walkPhase: 0, climbPhase: 0, hammer: 0, swingT: 0, landT: 0, pullT: 0, deadT: 0, facing: 1 };
+      const F = [['待機 3 秒', 3], ['伸び 6.9 秒', 6.9], ['安全帽を直す 16.9 秒', 16.9], ['手をかざして見上げる 26.9 秒', 26.9]], labels = [];
+      F.forEach(([lb, sec], i) => { const h = makeHero(); h.rotation.y = 0.62; h.position.set(i * 1.6 - 2.4, 0, 0); for (let k = 0; k < Math.round(sec * 60); k++) poseHero(h, B, 1 / 60); sc.add(h); labels.push(lb); });
+      cam.left = -3.4; cam.right = 3.4; cam.top = 1.5; cam.bottom = -0.1; cam.updateProjectionMatrix(); r.render(sc, cam); return labels.flatMap((l) => [l, '']);
+    }
     if (name === 'gaze') {
       const B = { state: 'ground', vy: 0, moving: false, walkPhase: 0, climbPhase: 0, hammer: 0, swingT: 0, landT: 0, pullT: 0, deadT: 0, facing: 1 };
       const F = [['危険なし', null], ['前', [0.9, 0]], ['後ろ', [-0.9, 0]], ['前の上', [0.7, 0.55]], ['前の下', [0.7, -0.7]]], labels = [];

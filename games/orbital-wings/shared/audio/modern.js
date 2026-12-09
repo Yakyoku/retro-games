@@ -721,6 +721,8 @@ export class ModernSynth {
       tL[i] = x;
     }
     ol[0] = l0; ol[1] = l1; ol[2] = l2; ol[3] = l3; ph[0] = p0; ph[1] = p1; ph[2] = p2; ph[3] = p3; v.f1 = f1; v.f2 = f2;
+    // サブ（1 オクターブ下のサイン、量は音色の sub）。FM の低音は倍音は豊かでも最低域が薄いので、必要な音色だけ足す
+    if (p.sub > 0) { let t = v.subPh; const d = inc * 0.5; for (let i = 0; i < n; i++) { t += d; if (t >= 1) t -= 1; tL[i] += p.sub * l0 * fsin(t); } v.subPh = t; }
   }
 
   _drum(v, n) {

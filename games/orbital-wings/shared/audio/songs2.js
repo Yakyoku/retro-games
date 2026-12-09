@@ -391,7 +391,7 @@ song({
   const sec = (a, b, o) => ({ bars: ch.slice(a, b), crash: true, lead: m.slice(a, b), ctr: ch.slice(a, b).map((c) => W[c]), arp: 'mech16', bass: 'mech', ...o });
   song({
     id: 'stage7', trim: -1.6, title: 'Iron Citadel', tempo: 168, key: 'Gm', loop: true, loopAt: 1, lead: { song: 'start', transpose: -5, tempo: 168 }, leadHead: 'o5', arpCenter: 67,
-    patches: { lead: 'lead_saw', ctr: 'strings', pad: 'pad_warm', arp: 'arp_sq', bass: 'bass_fm' }, vol: { arp: 11, lead: 15 },
+    patches: { lead: 'lead_saw', ctr: 'strings', pad: 'pad_warm', arp: 'arp_sq', bass: 'bass_fm_deep' }, vol: { arp: 11, lead: 15 },
     sections: [
       { bars: ['Gm', 'Gm', 'Gm', 'Gm'], sweep: true, arp: 'mech16', bass: ['hold', 'hold', 'mech', 'mech'], dr: ['hat', 'kick4', 'mech', 'roll2'], layers: false },
       // 6 小節目: 旋律の E♭（3 拍目、4 分）と弦の D が短 9 度で重ならないよう、弦は B♭→G に下りる
@@ -439,7 +439,7 @@ song({
   const w = (a, b) => ch.slice(a, b).map((c) => W[c]);
   song({
     id: 'final', trim: -1.2, title: 'Last Signal', tempo: 156, key: 'Fm', loop: true, loopAt: 1, rush: 1.05, duck: 0.36,
-    patches: { lead: 'brass', ctr: 'pad_choir', pad: 'strings', arp: 'pluck', bass: 'bass_fm' }, vol: { arp: 12, lead: 15 }, fx: { t60: 1.9, damp: 0.3 },
+    patches: { lead: 'brass', ctr: 'pad_choir', pad: 'strings', arp: 'pluck', bass: 'bass_fm_deep' }, vol: { arp: 12, lead: 15 }, fx: { t60: 1.9, damp: 0.3 },
     sections: [
       { bars: ['Fm', 'C'], crash: true, bass: 'r16', dr: ['roll', 'roll2'], riser: true, layers: false },
       { bars: ch.slice(0, 8), crash: true, lead: m.slice(0, 8), ctr: w(0, 8), arp: 'wide16', bass: 'mech', dr: 'blast', fill: 'fillA' },

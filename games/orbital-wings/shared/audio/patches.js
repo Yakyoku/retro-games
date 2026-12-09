@@ -90,6 +90,10 @@ export const PATCHES = {
   bass_fm: { type: 'fm', alg: 0, fb: 0.1, ops: [{ r: 1, l: 0.85, a: 0.002, d: 0.5, s: 0.75, rel: 0.07 }, { r: 1, l: 2.6, a: 0.001, d: 0.14, s: 0.22, rel: 0.07, ks: 0.2 },
     { r: 2, l: 1.0, a: 0.001, d: 0.07, s: 0.05, rel: 0.05, ks: 0.2 }, { r: 3, l: 0.4, a: 0.001, d: 0.04, s: 0, rel: 0.04 }],
     amp: { a: 0.002, d: 0.4, s: 1, r: 0.07 }, sub: 0, gain: 0.2, duck: true },
+  // bass_fm に 1 オクターブ下のサインを足したもの（第 7 面・最終ボス曲。他の曲より最低域が 5〜7dB 浅かったのを揃える）
+  bass_fm_deep: { type: 'fm', alg: 0, fb: 0.1, ops: [{ r: 1, l: 0.85, a: 0.002, d: 0.5, s: 0.75, rel: 0.07 }, { r: 1, l: 2.6, a: 0.001, d: 0.14, s: 0.22, rel: 0.07, ks: 0.2 },
+    { r: 2, l: 1.0, a: 0.001, d: 0.07, s: 0.05, rel: 0.05, ks: 0.2 }, { r: 3, l: 0.4, a: 0.001, d: 0.04, s: 0, rel: 0.04 }],
+    amp: { a: 0.002, d: 0.4, s: 1, r: 0.07 }, sub: 0.5, gain: 0.2, duck: true },
   bass_saw: { type: 'va', osc: [{ w: 'saw', lvl: 0.6 }, { w: 'pulse', pw: 0.45, det: -7, lvl: 0.4 }], sub: 0.38,
     flt: { cut: 260, res: 0.28, env: 3.0, a: 0.001, d: 0.14, s: 0.2, r: 0.08, kt: 0.3, vel: 0.4 }, amp: { a: 0.002, d: 0.3, s: 0.8, r: 0.07 },
     drive: 1.6, gain: 0.24, duck: true },

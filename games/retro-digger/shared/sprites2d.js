@@ -1,3 +1,4 @@
+import { hopPose } from './rules.js';
 // 2D のキャラクター（ベクターで描く。単位は 1 セル = S）。造形はすべてこの作品のオリジナル。
 //   主人公「ポンプ隊員」: 黄色いヘルメット＋ヘッドランプ、大きな目、緑のつなぎ、背中の赤い空気タンク、手元のノズルとホース
 //   追跡型「プクモ」: ミント色の丸い体、頭に双葉の触角、大きな目と頬。通り抜け中は砂の輪郭と目と触角だけ
@@ -143,9 +144,12 @@ export function drawChaser(ctx, x, y, S, st, t) {
   const r0 = 0.38;
   const r = r0 * (1 + amt * 0.95) * (1 + (st.punch || 0));
   const wob = amt > 0 ? Math.sin(t * (st.recovering ? 26 : 9)) * 0.03 * (st.recovering ? 2 : 1) : 0;
-  const hop = !amt && !ghost && st.state !== 'wait' ? Math.abs(Math.sin(st.anim * 8)) * -0.05 : 0;
+  const hopping = !amt && !ghost && !warn && st.state !== 'wait';
+  const H = hopping ? hopPose(st.anim) : null; // しゃがむ→跳ぶ（伸び）→放物線→着地でつぶれる
+  const hop = H ? H.lift * -0.09 : 0;
   const fr = !amt && !ghost && !warn ? (st.fright || 0) : 0; // 頭上の岩におびえる
   ctx.translate(Math.sin(t * 55) * 0.025 * fr, hop);
+  if (H) { const fy = r * 0.99; ctx.translate(0, fy); ctx.scale(H.sx, H.sy); ctx.translate(0, -fy); } // 足元を支点に伸び縮み
   if (ghost || warn) {
     const a = ghost ? 0.85 : 0.5 + 0.5 * Math.sin(t * 30);
     // 砂の輪郭（波打つ）
@@ -168,7 +172,7 @@ export function drawChaser(ctx, x, y, S, st, t) {
     // 手足（膨らむと外へ開き、小さくなる）
     ctx.fillStyle = PAL.chaserDark; ctx.strokeStyle = PAL.ink; ctx.lineWidth = 0.035;
     const fs = 1 - amt * 0.5, spread = r * 0.75;
-    const step = st.state === 'wait' || amt ? 0 : Math.sin(st.anim * 8) * 0.06;
+    const step = st.state === 'wait' || amt ? 0 : Math.sin(st.anim * 8) * 0.06 * (H && !H.air ? 0.3 : 1); // 接地中は足をそろえる
     ell(ctx, -spread * 0.55 + step, r * 0.92, 0.1 * fs, 0.07 * fs); ctx.fill(); ctx.stroke();
     ell(ctx, spread * 0.55 - step, r * 0.92, 0.1 * fs, 0.07 * fs); ctx.fill(); ctx.stroke();
     if (amt > 0) { ell(ctx, -r * 1.02, 0, 0.07 * fs, 0.05 * fs); ctx.fill(); ctx.stroke(); ell(ctx, r * 1.02, 0, 0.07 * fs, 0.05 * fs); ctx.fill(); ctx.stroke(); }

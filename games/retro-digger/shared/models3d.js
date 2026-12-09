@@ -2,6 +2,7 @@
 // 単位はメートル。原点は足元の中心。+Z が正面（敵の yaw = atan2(dx, dz) で向きを合わせる）。
 import * as THREE from 'three';
 import { PAL } from './sprites2d.js';
+import { hopPose } from './rules.js';
 
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0, ...o });
 const geoCache = new Map();
@@ -133,11 +134,13 @@ export function poseEnemy(o, e, amt, recovering, t, look, fright = 0) {
   // まばたき: 2.6 秒ごとに 0.13 秒だけ（敵ごとに時機をずらす。以前は待機中に 1 秒 2 回の点滅で半分の時間閉じていた）
   const blinkNow = (((t + Math.abs(st0) * 1.7) % 2.6) + 2.6) % 2.6 < 0.13;
   if (u.kind === 'chaser') {
-    const hop = !amt && (e.state === 'walk' || e.state === 'land') ? Math.abs(Math.sin(e.anim * 8)) * 0.08 : 0;
+    const H = !amt && (e.state === 'walk' || e.state === 'land') ? hopPose(e.anim) : null; // しゃがむ→跳ぶ→放物線→着地でつぶれる
+    const hop = H ? H.lift * 0.14 - (1 - H.sy) * 0.47 : 0; // つぶれても足元（球の底）が浮かないよう下げる
     // 待機中のしぐさ: ときどき首をかしげる
     u.body.rotation.z = idle * 0.24 * (Math.sin(st0 * 3.7) >= 0 ? 1 : -1);
     u.body.rotation.x = -0.35 * fr; u.body.position.x = Math.sin(t * 55) * 0.03 * fr;
     u.body.position.y = 0.6 * (1 + amt * 0.9) + hop;
+    u.body.scale.set(H ? H.sx : 1, H ? H.sy : 1, H ? H.sx : 1); // 目・触角も体と一緒に伸び縮み
     u.ball.scale.set(s * (1 + wob), s * (amt ? 1 - wob : 0.94), s * (1 + wob * 0.5));
     u.skin.color.set(recovering ? (Math.floor(t * 10) % 2 ? PAL.chaserFlashHi : PAL.chaserFlashLo) : PAL.chaser);
     for (const ey of u.eyes) {

@@ -545,6 +545,8 @@ function afterTick() {
   world.onEvents(g);
   const [song, key] = musicFor(g);
   if (key !== run.musicKey && !paused) { run.musicKey = key; if (song) audio.music(song, { restart: true }); else audio.stopMusic(); }
+  // 残り 30 秒を切ったら曲を 1.15 倍の速さに（急ぎの合図。チュートリアルは時間がないので対象外）
+  audio.hurry(g.phase === 'play' && !g.stage.tutorial && g.time <= 30 ? 1.15 : 1);
   if ((g.phase === 'stageDone' || g.phase === 'ending') && !run.stageLogged?.[g.stageIdx] && !g.stage.tutorial) {
     (run.stageLogged ||= {})[g.stageIdx] = true;
     (run.stageScores ||= []).push({ name: g.stage.name, score: g.score - run.stageStartScore, bonus: g.clearBonus || 0, misses: g.stats.misses - (run.missesAtStart || 0) });

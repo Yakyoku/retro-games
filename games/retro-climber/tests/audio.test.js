@@ -82,3 +82,18 @@ test('最初の操作で音が出る（tools/audio-unlock.mjs の記録）: キ�
   assert.equal(r.cases.pad.afterPad.hint, true); assert.notEqual(r.cases.pad.afterPad.ctx, 'running');
   assert.equal(r.cases.pad.afterClick.ctx, 'running'); assert.equal(r.cases.pad.afterClick.hint, false);
 });
+test('残り時間が少ないときの急ぎのテンポ: ループ曲を 1.15 倍にしても今の拍の位置が変わらず（音が飛ばない）、戻すと元の速さ', async () => {
+  const { GameAudio } = await import('../shared/audio/audio.js');
+  const a = Object.create(GameAudio.prototype);
+  const tracks = [{ tempo: 150 }];
+  a.ctx = { currentTime: 10 }; a.song = { loop: true, tracks, spb: 60 / 150, t0: 2 };
+  const beatAt = (t) => (t - a.song.t0) / a.song.spb;
+  const before = beatAt(10.12);
+  a.hurry(1.15);
+  assert.ok(Math.abs(beatAt(10.12) - before) < 1e-9, '切り替えの時点の拍が同じ');
+  assert.ok(Math.abs(a.song.spb - 60 / 150 / 1.15) < 1e-12, '1.15 倍');
+  a.ctx.currentTime = 20; const b2 = beatAt(20.12); a.hurry(1);
+  assert.ok(Math.abs(beatAt(20.12) - b2) < 1e-9 && Math.abs(a.song.spb - 0.4) < 1e-12, '元の速さに戻る');
+  // ジングル（ループでない曲）は速さを変えない
+  a.song = { loop: false, tracks, spb: 0.4, t0: 0 }; a.hurry(1.15); assert.equal(a.song.spb, 0.4);
+});

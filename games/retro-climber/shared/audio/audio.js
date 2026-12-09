@@ -252,7 +252,7 @@ export class GameAudio {
     this.stopMusic(t0);
     if (!song) return;
     const tracks = this.parsed[name];
-    const spb = 60 / tracks[0].tempo;
+    const spb = 60 / tracks[0].tempo / (song.loop ? (this.tempoK || 1) : 1);
     const gain = c.createGain(); gain.gain.value = song.gain ?? 1; gain.connect(this.bus.music);
     // ジングル（ミス・クリア・救出など）の間は効果音を少し下げ、曲の頭が埋もれないようにする
     if (!song.loop) this.duckFor(t0, this.musicDuration(name));
@@ -260,6 +260,14 @@ export class GameAudio {
     this.songName = name;
     this.schedule();
     this.timer = setInterval(() => this.schedule(), 40);
+  }
+  // 急ぎのテンポ: 残り時間が少ないとき、ループ曲を k 倍の速さに。今の拍の位置を保ったまま速さだけ変える（音が飛ばない）
+  hurry(k = 1) {
+    if ((this.tempoK || 1) === k) return;
+    this.tempoK = k;
+    const s = this.song; if (!s || !s.loop || !this.ctx) return;
+    const base = 60 / s.tracks[0].tempo, now = this.ctx.currentTime + 0.12;   // 先に予約した分（0.12 秒先まで）の後から変える
+    const pos = (now - s.t0) / s.spb; s.spb = base / k; s.t0 = now - pos * s.spb;
   }
   schedule() {
     const s = this.song; if (!s || !this.ctx) return;

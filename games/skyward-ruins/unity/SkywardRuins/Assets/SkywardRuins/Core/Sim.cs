@@ -282,7 +282,9 @@ namespace SkywardRuins.Core
                 {
                     float delay = (e.kind == SpawnKind.Arc || e.kind == SpawnKind.Seeker || e.kind == SpawnKind.Crosser) ? i * e.spacing : 0;
                     // 横並びの編隊（Dart・Sniper）は 2 機目から 0.05〜0.15 秒ずつ出発をずらす（全機が同じフレームにそろって現れない）
-                    if ((e.kind == SpawnKind.Dart || e.kind == SpawnKind.Sniper) && i > 0) delay = FormationLag(e, i);
+                    if ((e.kind == SpawnKind.Dart || e.kind == SpawnKind.Sniper || e.kind == SpawnKind.Shard) && i > 0) delay = FormationLag(e, i);
+                    // 単独で出る Heavy・Shard も出現の時刻を 0〜0.12 秒ゆらす（ほかの出現と同じフレームに重なりにくくする）
+                    if ((e.kind == SpawnKind.Heavy || e.kind == SpawnKind.Shard) && i == 0) delay = SoloLag(e);
                     pendingAir.Add((e, i, Frame * Dt + delay));
                 }
             }
@@ -293,6 +295,10 @@ namespace SkywardRuins.Core
 
         /// <summary>編隊の i 機目の出発の遅れ（i 機目までの累計。1 機ごとに 0.05〜0.15 秒）。乱数列は使わない。</summary>
         static float FormationLag(SpawnEvent e, int i) { float d = 0; for (int k = 1; k <= i; k++) d += 0.05f + 0.1f * Looks.Hash01(e.id * 16 + k, 0x7F4A7C15u); return d; }
+        /// <summary>単独で出る Heavy・Shard の出現の遅れ（0〜0.12 秒）。乱数列は使わない。</summary>
+        static float SoloLag(SpawnEvent e) => 0.12f * Looks.Hash01(e.id * 16, 0x2C1B3C6Du);
+        /// <summary>Heavy・Shard の出現位置の横のゆらぎ（-4〜+4）。</summary>
+        static float SpawnJitterX(SpawnEvent e, int i) => -4f + 8f * Looks.Hash01(e.id * 16 + i, 0x297A2D39u);
         /// <summary>編隊の i 機目の速さの倍率（0.95〜1.05、編隊が平行に同じ速さで動かない）。</summary>
         static float FormationSpeed(SpawnEvent e, int i) => 0.95f + 0.1f * Looks.Hash01(e.id * 16 + i, 0x94D049BBu);
 
@@ -325,9 +331,9 @@ namespace SkywardRuins.Core
                 case SpawnKind.Sniper:
                     a.pos = new Vec2(Geo.Clamp(e.x + i * e.spacing - (e.count - 1) * e.spacing / 2, 20, T.fieldW - 20), top); a.vel = new Vec2(0, -90 * FormationSpeed(e, i)); break;
                 case SpawnKind.Heavy:
-                    a.pos = new Vec2(e.x, top + 6); a.vel = new Vec2(0, -34); a.hp = 5; a.radius = 9; break;
+                    a.pos = new Vec2(Geo.Clamp(e.x + SpawnJitterX(e, i), 12, T.fieldW - 12), top + 6); a.vel = new Vec2(0, -34 * FormationSpeed(e, i)); a.hp = 5; a.radius = 9; break;
                 case SpawnKind.Shard:
-                    a.pos = new Vec2(Geo.Clamp(e.x + i * e.spacing, 10, T.fieldW - 10), top); a.vel = new Vec2(0, -48); a.radius = 7; a.hp = int.MaxValue; break;
+                    a.pos = new Vec2(Geo.Clamp(e.x + i * e.spacing + SpawnJitterX(e, i), 10, T.fieldW - 10), top); a.vel = new Vec2(0, -48 * FormationSpeed(e, i)); a.radius = 7; a.hp = int.MaxValue; break;
             }
             Air.Add(a);
         }

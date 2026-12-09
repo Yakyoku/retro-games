@@ -12,6 +12,35 @@ static class Program
     const double ALLOC_LIMIT = 8;   // バイト/フレーム。弾の使い回し前は 58、後は約 1
     static List<AreaData> Areas = Stage.BuildAll(T);
 
+    static void TestBank()
+    {
+        float spf = T.playerSpeed / 60f, b = 0, maxStep = 0; int lastSide = 0, prev = 0; bool direct = false;
+        for (int i = 0; i < 240; i++)
+        {
+            float dx = (i / 15) % 2 == 0 ? spf : -spf;
+            float nb = Looks.BankStep(b, dx, spf); maxStep = Math.Max(maxStep, Math.Abs(nb - b)); b = nb;
+            int side = Looks.BankSprite(b);
+            if (side != 0 && prev != 0 && side != prev) direct = true;
+            if (side != 0) lastSide = side; prev = side;
+        }
+        Check(maxStep <= Looks.BankRate + 1e-4f, "bank changes at most BankRate deg per frame");
+        Check(!direct, "2D sprite never swaps left/right without a neutral frame");
+        float r = 0; for (int i = 0; i < 60; i++) r = Looks.BankStep(r, spf, spf);
+        Check(Math.Abs(r + Looks.BankMax) < 1e-3f && Looks.BankSprite(r) == 1, "moving right settles at full right tilt");
+        for (int i = 0; i < 60; i++) r = Looks.BankStep(r, 0, spf);
+        Check(r == 0 && Looks.BankSprite(r) == 0, "stopping returns to level");
+        // まばたき：同じ種類が並んでも同じ瞬間にそろわない・閉じている時間は短い
+        int together = 0, closed = 0, n = 0;
+        for (int f = 0; f < 60 * 120; f++)
+        {
+            float t = f / 60f; int c = 0;
+            for (int k = 0; k < 8; k++) { if (Looks.EyeFrame(500 + k, t) != 0) { c++; closed++; } n++; }
+            if (c >= 4) together++;
+        }
+        Check(together == 0, "eight same-kind enemies never blink four at once");
+        Check(closed < n * 0.08, "eyes closed under 8% of the time");
+    }
+
     static int Main(string[] args)
     {
         if (args.Length > 0 && args[0] == "curve") { Curve(); return 0; }
@@ -33,6 +62,7 @@ static class Program
         Run("extend", TestExtend);
         Run("determinism", TestDeterminism);
         Run("alloc", TestAlloc);
+        Run("bank smoothing", TestBank);
         Run("respawn no dup reward", TestRespawnNoDup);
         Run("long bot play", TestLongPlay);
         Run("fairness audit", TestFairness);

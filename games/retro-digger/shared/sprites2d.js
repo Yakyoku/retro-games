@@ -13,11 +13,33 @@ export const PAL = {
 };
 const TAU = Math.PI * 2;
 
-function orient(ctx, x, y, face) {
+function orient(ctx, x, y, face, turn) {
   ctx.translate(x, y);
+  if (turn && turn.k < 1 && turn.from !== face) { const o = turnOrient(turn.from, face, turn.k); ctx.rotate(o.angle); ctx.scale(o.mx, 1); return; }
   if (face === 'left') ctx.scale(-1, 1);
   else if (face === 'up') ctx.rotate(-Math.PI / 2);
   else if (face === 'down') ctx.rotate(Math.PI / 2);
+}
+// 向き変えのつなぎ（12/9: 1 コマで 180° 反転していた）。向き＝回転 angle と左右の鏡 mx。from → to を k（0〜1）で補間し、
+// 左右が入れ替わるときは mx が 1 → 0 → -1 と細くなって振り向いて見える（幅は 0.08 未満にしない）
+const FACE_AM = { right: [0, 1], left: [0, -1], up: [-Math.PI / 2, 1], down: [Math.PI / 2, 1] };
+export function turnOrient(from, to, k) {
+  const a = FACE_AM[from] || FACE_AM.right, b = FACE_AM[to] || FACE_AM.right;
+  let mx = a[1] + (b[1] - a[1]) * k; if (Math.abs(mx) < 0.08) mx = 0.08 * (k < 0.5 ? a[1] : b[1]);
+  return { angle: a[0] + (b[0] - a[0]) * k, mx };
+}
+// 描画側で向きの変化を覚える（ロジックは一瞬で向きを変えたまま。見た目だけ dur 秒でつなぐ）。
+// h: 左右の向き（上下へ進む間も前の左右を保つ。敵が上下に動くたびに右を向き直さない）
+export const TURN_DUR = 0.1;
+export function turnTrack(s, face, t, dur = TURN_DUR) {
+  if (!s.face) { s.face = face; s.from = face; s.t0 = -9; s.h = face === 'left' ? -1 : 1; s.hFrom = s.h; s.ht0 = -9; }
+  if (face !== s.face) { s.from = s.face; s.face = face; s.t0 = t; }
+  const nh = face === 'left' ? -1 : face === 'right' ? 1 : s.h;
+  if (nh !== s.h) { s.hFrom = s.flip ?? s.h; s.h = nh; s.ht0 = t; }
+  const ease = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+  const k = ease((t - s.t0) / dur), hk = ease((t - s.ht0) / (dur * 1.4));
+  s.flip = s.hFrom + (s.h - s.hFrom) * hk;
+  return { from: s.from, k, flip: s.flip };
 }
 function ell(ctx, x, y, rx, ry, rot = 0) { ctx.beginPath(); ctx.ellipse(x, y, Math.max(0.01, rx), Math.max(0.01, ry), rot, 0, TAU); }
 function circ(ctx, x, y, r) { ctx.beginPath(); ctx.arc(x, y, Math.max(0.01, r), 0, TAU); }
@@ -47,7 +69,7 @@ export function heroFeet(walk, still = 0) {
 }
 export function drawHero(ctx, x, y, S, st, t) {
   ctx.save();
-  orient(ctx, x, y, st.face);
+  orient(ctx, x, y, st.face, st.turn);
   ctx.scale(S * 1.12, S * 1.12); // 主人公は敵より少し大きく見せる（当たり判定は同じ）
   const u = 1 / S; // 線の太さを S に合わせるため、以下は単位 1 = 1 セル
   if (st.dead) { heroDeath(ctx, st, t); ctx.restore(); return; }
@@ -162,7 +184,7 @@ export function drawChaser(ctx, x, y, S, st, t) {
   if (st.state === 'pop') return;
   ctx.save(); ctx.translate(x, y); ctx.scale(S, S);
   ctx.lineJoin = 'round';
-  const flip = st.face === 'left' ? -1 : 1;
+  const flip = st.flip ?? (st.face === 'left' ? -1 : 1); // st.flip: 振り向きの途中は -1〜1 の間（目と口が顔の上を横切る）
   if (st.state === 'crushed') { flat(ctx, PAL.chaser); ctx.restore(); return; }
   const ghost = st.state === 'ghost';
   const warn = st.state === 'ghostWarn';
@@ -266,7 +288,7 @@ export function drawFire(ctx, x, y, S, st, t) {
   if (st.state === 'pop') return;
   ctx.save(); ctx.translate(x, y); ctx.scale(S, S); ctx.lineJoin = 'round';
   if (st.state === 'crushed') { flat(ctx, PAL.fire); ctx.restore(); return; }
-  const flip = st.face === 'left' ? -1 : st.face === 'right' ? 1 : 1;
+  const flip0 = st.flip ?? (st.face === 'left' ? -1 : 1), flip = Math.abs(flip0) < 0.08 ? 0.08 * Math.sign(flip0 || 1) : flip0; // 振り向きの途中は細くなる
   const amt = st.amt;
   const charging = st.state === 'charge', breathing = st.state === 'breath';
   const ghost = st.state === 'ghost', warn = st.state === 'ghostWarn';

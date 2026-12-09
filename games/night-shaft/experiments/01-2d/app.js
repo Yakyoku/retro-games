@@ -506,7 +506,7 @@ function frame(now) {
   R.noPrompts = g === demo;
   R.steps.length = 0;
   if (g) R.draw(g, now / 1000, state === 'play' ? dt : (state === 'title' ? dt : 0));
-  if (state === 'play' && game) for (const st of R.steps) { const dy = Math.abs(st.y - game.player.y); if (dy < 0.6 && (st.player || Math.abs(st.x - game.player.x) < 7)) audio.step(st.gain, st.player ? 0 : (st.x - game.player.x) / 10, st.surf); }
+  if (state === 'play' && game) for (const st of R.steps) { const dy = Math.abs(st.y - game.player.y); if (dy < 0.6 && (st.player || Math.abs(st.x - game.player.x) < 7)) audio.step(st.gain, st.player ? 0 : (st.x - game.player.x) / 10, st.surf, st.who); }
   if (state !== 'play' && Math.floor(now / 33) !== animatePortraits.last) { animatePortraits.last = Math.floor(now / 33); animatePortraits(now / 1000); }
   if (state === 'play' || state === 'pause') updateHud(dt);
   frameMs = performance.now() - t0;

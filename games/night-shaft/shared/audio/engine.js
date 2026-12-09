@@ -10,6 +10,7 @@ import { applyLevel } from './levels.js';
 
 export const DEFAULT_VOLUME = { master: 0.8, bgm: 0.7, sfx: 0.85, ui: 0.6, muteMaster: false, muteBgm: false, muteSfx: false, muteUi: false };
 const URGENT_RATE = Math.pow(2, 1 / 12); // 脱出モードの曲（半音上・約 6% 速い）
+export const STEP_WHO = { none: { base: 1, rate: 1 }, heavy: { base: 1.1, rate: 0.8, pre: 'stepH', n: 2, gain: 0.9, carpet: 0.6 }, leader: { base: 0.9, rate: 1.06, pre: 'stepL', n: 2, gain: 0.75, carpet: 0.35 }, run: { base: 1.15, rate: 1, pre: 'stepR', n: 1, gain: 0.7, carpet: 0.5 } };
 export const STEP_SURF = { tile: { pre: 'step', n: 4, gain: 1, verb: 0.15 }, carpet: { pre: 'stepC', n: 2, gain: 0.7, verb: 0.08 }, metal: { pre: 'stepM', n: 2, gain: 0.95, verb: 0.25 }, concrete: { pre: 'stepK', n: 2, gain: 1, verb: 0.2 } };
 const FIRST_SFX = ['shot', 'eshot', 'hit', 'windup', 'step0', 'step1', 'step2', 'step3', 'uiMove', 'uiOk', 'jump', 'land'];
 
@@ -212,9 +213,11 @@ export class AudioEngine {
   }
   ui(name) { this.sfx(name, { ui: true, max: 2, verb: 0 }); }
   // surf: 床の種類（areas.js の surfaceAt）。じゅうたんは小さく、金属は少し響かせる
-  step(gain = 1, pan = 0, surf = 'tile') {
-    const S = STEP_SURF[surf] || STEP_SURF.tile; const name = S.pre + Math.floor(Math.random() * S.n);
-    this.sfx(this.buffers['sfx:' + name] ? name : 'step0', { gain: 0.55 * gain * S.gain, pan, max: 2, verb: S.verb, rate: 0.94 + Math.random() * 0.12 });
+  // who: 足音の主（STEP_WHO）。重装は床の音を低く遅くし重い靴底を重ねる、班長は革靴のかかとを重ねる、走りは踏み込みの低い衝撃を重ねる
+  step(gain = 1, pan = 0, surf = 'tile', who = null) {
+    const S = STEP_SURF[surf] || STEP_SURF.tile; const name = S.pre + Math.floor(Math.random() * S.n); const W = STEP_WHO[who] || STEP_WHO.none;
+    this.sfx(this.buffers['sfx:' + name] ? name : 'step0', { gain: 0.55 * gain * S.gain * W.base, pan, max: 3, verb: S.verb, rate: W.rate * (0.94 + Math.random() * 0.12) });
+    if (W.pre && this.buffers['sfx:' + W.pre + '0']) { const o = W.pre + (W.n > 1 ? Math.floor(Math.random() * W.n) : 0); this.sfx(o, { gain: 0.55 * gain * W.gain * (surf === 'carpet' ? W.carpet : 1), pan, max: 3, verb: S.verb, rate: 0.96 + Math.random() * 0.08 }); }
   }
 
   setHum(on) {

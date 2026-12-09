@@ -172,15 +172,21 @@ function contacts(p, o) {
 
 // ---- 敵: 歩く速さのばらつき・仕草の種類・重なり（第1ビルを無敵で 120 秒） ----
 {
-  const g = new Game({ stageIndex: 1, invincible: true }); let t = 0; const speeds = {}; const overlaps = { n: 0, frames: 0 }; const starts = []; const seen = new Set();
+  const speeds = {}; const overlaps = { n: 0, frames: 0 }; const starts = []; const seen = new Set(); const byId = {};
+  for (const si of [1, 2, 3]) { const g = new Game({ stageIndex: si, invincible: true }); let t = 0; for (const e of g.enemies) e.id += si * 1000; g.nextEnemyId += si * 1000;
   for (let i = 0; i < 20 * 120; i++) {
     g.step(1 / 20, {}); g.drainEvents(); t += 1 / 20;
-    for (const e of g.enemies) { if (!e.alive) continue; if (!seen.has(e.id)) { seen.add(e.id); starts.push(round(t, 2)); } if (e.moving && e._lx != null) { const v = Math.abs(e.x - e._lx) * 20; (speeds[e.type] ||= []).push(v); } e._lx = e.x; }
+    for (const e of g.enemies) { if (!e.alive) continue; if (!seen.has(e.id)) { seen.add(e.id); starts.push(round(t, 2)); } if (e.moving && e._lx != null) { const v = Math.abs(e.x - e._lx) * 20; (speeds[e.type] ||= []).push(v); ((byId[e.id] ||= { type: e.type, runs: [] }).runs.at(-1) && e._mv ? byId[e.id].runs.at(-1) : (byId[e.id].runs.push([]), byId[e.id].runs.at(-1))).push(v); } e._mv = e.moving; e._lx = e.x; }
     const al = g.enemies.filter((e) => e.alive);
     for (let a = 0; a < al.length; a++) for (let b = a + 1; b < al.length; b++) if (Math.abs(al[a].y - al[b].y) < 0.5 && Math.abs(al[a].x - al[b].x) < 0.35) overlaps.n++;
     overlaps.frames++;
-  }
+  } }
   const stat = (a) => { a = a.filter((v) => v > 0.05).sort((x, y) => x - y); return a.length ? { median: round(a[a.length >> 1], 2), p10: round(a[Math.floor(a.length * 0.1)], 2), p90: round(a[Math.floor(a.length * 0.9)], 2) } : null; };
+  // 個体ごとの巡回の速さ（中央値）と、止まってから歩き出して 90% に届くまでの時間
+  const med = (a) => { a = a.slice().sort((x, y) => x - y); return a[a.length >> 1]; };
+  const per = Object.entries(byId).map(([id, o]) => { const all = o.runs.flat().filter((v) => v > 0.05); const m = med(all.filter((v) => v < 1.2)); const st = o.runs.filter((r) => r.length >= 8).map((r) => r.findIndex((v) => v >= 0.9 * m) / 20); return { id: +id, type: o.type, patrol: m, start: st.length ? med(st) : null }; }).filter((q) => q.patrol);
+  const pv = per.map((q) => q.patrol), sv = per.map((q) => q.start).filter((v) => v != null);
+  R.enemies_individual = { n: per.length, patrolMin: round(Math.min(...pv), 2), patrolMax: round(Math.max(...pv), 2), spreadPct: round((Math.max(...pv) / Math.min(...pv) - 1) * 100, 1), startSecMin: round(Math.min(...sv), 2), startSecMax: round(Math.max(...sv), 2), heavyStartSec: per.filter((q) => q.type === 2 && q.start != null).map((q) => q.start) };
   R.enemies = { speedsByType: Object.fromEntries(Object.entries(speeds).map(([k, v]) => [k, stat(v)])), overlapFramesPer1000: round(overlaps.n / overlaps.frames * 1000, 1), spawnTimes: starts.slice(0, 12) };
 }
 

@@ -86,9 +86,25 @@ export function createActors(R, A, fx, terrain) {
     if (s.smoke <= 0) { s.smoke = 0.09 + Math.random() * 0.08; fx.smokePuff(x + (Math.random() - 0.5) * r, y + (Math.random() - 0.5) * r, r * 0.55, 0.7, (Math.random() - 0.5) * 10, sk ? -14 : -26, sk, 0.45); if (Math.random() < 0.3) fx.sparks(x + (Math.random() - 0.5) * r, y, 2, 'yellow', 70, 0.3, 4, sk); }
   }
 
+  // 131 回目: まばたきの間隔をばらつかせる（2〜6 秒ごと、閉じるのは 0.12 秒）。seed ごとに別の並び
+  const bh = (k) => { const v = Math.sin(k * 91.7 + 13.1) * 24634.6345; return v - Math.floor(v); };
+  // 131 回目: ARC の口。ふきだしの文字を 1 文字 6 コマ（1 秒に 10 文字）で読み進め、かなは開く・小さい字や記号と空白は閉じる。開きの大きさは母音の段で変える
+  const VOW = { a: 'あかさたなはまやらわがざだばぱアカサタナハマヤラワガザダバパ', i: 'いきしちにひみりぎじぢびぴイキシチニヒミリギジヂビピ', u: 'うくすつぬふむゆるぐずづぶぷウクスツヌフムユルグズヅブプ', e: 'えけせてねへめれげぜでべぺエケセテネヘメレゲゼデベペ', o: 'おこそとのほもよろをごぞどぼぽオコソトノホモヨロヲゴゾドボポ' };
+  const OPEN = { a: 1, o: 0.8, e: 0.6, u: 0.4, i: 0.3 };
+  function mouthOpen(sp) {
+    if (!sp || !sp.text) return 0;
+    const i = Math.floor(sp.t / 6), ch = sp.text[i]; if (ch === undefined) return 0;
+    let v = 0; for (const k in VOW) if (VOW[k].includes(ch)) v = OPEN[k];
+    if (!v && /[ーっゃゅょん]/.test(ch)) v = 0.2; else if (!v && /[\u4e00-\u9fffA-Za-z0-9]/.test(ch)) v = 0.6;
+    const ph = (sp.t / 6) % 1; return v * Math.sin(ph * Math.PI); // 1 文字の中で開いて閉じる
+  }
+  function blinkAt(t, seed) {
+    const P = 4.0, cyc = Math.floor(t / P + seed), within = (t / P + seed - cyc) * P; // 4 秒の枠の中で、まばたく時刻を枠ごとに 0〜3.3 秒にずらす（間隔は 0.7〜7.3 秒、平均 4 秒）
+    const at = bh(cyc + seed * 7) * 3.3; return within >= at && within < at + 0.12;
+  }
   // 地上の砲台の目: 砲塔といっしょに回り、黒目は自機を追う。ときどき まばたき、撃たれると ぎゅっと つぶる
   function gEyes(c, x, y, ang, sep, back, r, tx, ty, hurt, t) {
-    const ca = Math.cos(ang), sa = Math.sin(ang), blink = hurt || (t * 0.31) % 1 < 0.03;
+    const ca = Math.cos(ang), sa = Math.sin(ang), blink = hurt || blinkAt(t, 0.37);
     for (const d of [-1, 1]) {
       const lx = d * sep, ly = back, ex = x + lx * ca - ly * sa, ey = y + lx * sa + ly * ca;
       if (blink) { c.strokeStyle = '#10131c'; c.lineWidth = r * 0.5; c.lineCap = 'round'; c.beginPath(); c.moveTo(ex - r * ca, ey - r * sa); c.lineTo(ex + r * ca, ey + r * sa); c.stroke(); continue; }
@@ -388,7 +404,7 @@ export function createActors(R, A, fx, terrain) {
     A.spr(c, 'arcRing', x, ay, time * 2.4, ak); c.save(); c.translate(x, ay); c.scale(1 / idl.sq ** 0.5, idl.sq); A.spr(c, 'arc', 0, 0, arot, ak); c.restore();
     { // ARC の顔: 自機を目で追う・まばたき・近づくと笑う・去るときはしょんぼり
       const dx = F.ppx - x, dy = F.ppy - y, d = Math.hypot(dx, dy) || 1, look = Math.min(1, d / 40); let lx = (dx / d) * 0.9 * look, ly = (dy / d) * 0.55 * look;
-      const near = g.player.alive && !leaving && d < TUNING.partner.dockR * 2.2, bl = (time * 0.37 + 0.2) % 1 < 0.035 ? 0.15 : 1;
+      const near = g.player.alive && !leaving && d < TUNING.partner.dockR * 2.2, bl = blinkAt(time, 0.11) ? 0.15 : 1;
       if (idl.look !== null && !near) { lx = idl.look * 1.0; ly = -0.15; } // 見回すあいだは自機から目をそらす
       c.save(); c.translate(x, ay); c.scale(1 / idl.sq ** 0.5, idl.sq); c.rotate(arot); c.scale(ak, ak); c.lineCap = 'round';
       for (const sd of [-1, 1]) {
@@ -397,7 +413,9 @@ export function createActors(R, A, fx, terrain) {
         else if (leaving) { c.strokeStyle = '#8fc4e0'; c.lineWidth = 0.7; c.beginPath(); c.moveTo(ex - 0.9, ey - sd * 0.35); c.lineTo(ex + 0.9, ey + sd * 0.35); c.stroke(); } // しょんぼり
         else { c.fillStyle = '#7fe9ff'; c.beginPath(); c.ellipse(ex, ey, 0.95, 1.25 * bl, 0, 0, TAU); c.fill(); c.fillStyle = '#ffffff'; c.beginPath(); c.arc(ex - 0.28, ey - 0.4 * bl, 0.32 * bl, 0, TAU); c.fill(); }
       }
-      if (near) { c.strokeStyle = '#bff6ff'; c.lineWidth = 0.45; c.beginPath(); c.arc(lx, 1.2 + ly, 0.8, Math.PI * 0.15, Math.PI * 0.85); c.stroke(); } // 口
+      const mo = mouthOpen(F.talk);
+      if (mo > 0.05) { c.fillStyle = '#7fe9ff'; c.beginPath(); c.ellipse(lx, 1.5 + ly, 0.7 + mo * 0.25, 0.2 + mo * 0.7, 0, 0, TAU); c.fill(); c.fillStyle = '#0a2a3a'; c.beginPath(); c.ellipse(lx, 1.5 + ly + 0.1, (0.7 + mo * 0.25) * 0.6, (0.2 + mo * 0.7) * 0.55, 0, 0, TAU); c.fill(); } // 話しているあいだは口が動く
+      else if (near) { c.strokeStyle = '#bff6ff'; c.lineWidth = 0.45; c.beginPath(); c.arc(lx, 1.2 + ly, 0.8, Math.PI * 0.15, Math.PI * 0.85); c.stroke(); } // 口
       c.restore();
     }
     c.globalCompositeOperation = 'lighter';
@@ -463,10 +481,11 @@ export function createActors(R, A, fx, terrain) {
     A.spr(c, 'ship' + bi, x, y);
     if (p.docked) { c.globalAlpha = blink * clamp(dk * 5); A.spr(c, 'gear' + bi, x, y, 0, 1 + (1 - din) * 1.3, 1); }
     if (p.docked && dk > 0.42) { // 合体中は自機の後ろに ARC の顔がのぞく（まばたき・撃つと目を細める）
-      const fy = y + 8.6, bl2 = (time * 0.37 + 0.2) % 1 < 0.035 || pl.muzzle > 0.03 ? 0.35 : 1; c.globalAlpha = blink;
+      const fy = y + 8.6, bl2 = blinkAt(time, 0.11) || pl.muzzle > 0.03 ? 0.35 : 1; c.globalAlpha = blink;
       c.fillStyle = '#1a1208'; c.beginPath(); c.ellipse(x, fy, 3.5, 2.5, 0, 0, TAU); c.fill(); c.fillStyle = '#e2a93a'; c.beginPath(); c.ellipse(x, fy, 3.1, 2.1, 0, 0, TAU); c.fill();
       c.fillStyle = '#081426'; c.beginPath(); c.ellipse(x, fy, 2.5, 1.5, 0, 0, TAU); c.fill();
       c.fillStyle = '#7fe9ff'; for (const sd of [-1, 1]) { c.beginPath(); c.ellipse(x + sd * 1.05 - b * 0.15, fy, 0.5, 0.7 * bl2, 0, 0, TAU); c.fill(); }
+      { const mo = mouthOpen(F.talk); if (mo > 0.05) { c.fillStyle = '#7fe9ff'; c.beginPath(); c.ellipse(x - b * 0.15, fy + 1.0, 0.45, 0.1 + mo * 0.35, 0, 0, TAU); c.fill(); } } // 合体中に話すときも口が動く
     }
     c.globalCompositeOperation = 'lighter';
     A.glow(c, 'cyan', x - b * 0.3, y + 0.4, 3.4 + 0.5 * Math.sin(time * 6), 0.6 * blink);

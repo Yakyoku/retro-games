@@ -131,6 +131,25 @@ const SEQ = [['KeyD'], ['KeyD', 'KeyS'], ['KeyS'], ['KeyS', 'KeyA'], ['KeyA'], [
     for (let i = 1; i < legLog.length; i++) { if (!legLog[i].up && !legLog[i - 1].up) { slide = Math.max(slide, Math.hypot(legLog[i].x - legLog[i - 1].x, legLog[i].z - legLog[i - 1].z)); n++; } if (legLog[i].up && !legLog[i - 1].up) steps++; }
     result.turn3d.beetleLeg = { frames: legLog.length, stanceFramePairs: n, liftOffs: steps, maxStanceSlideUnits: +slide.toFixed(4) };
   }
+  // 大きさと動きの比: 3D の見た目の高さ（盤の単位、見えている部品の外接箱）に対する 上下・跳ね・速さ
+  const sizes = await page.evaluate(() => {
+    const r3 = window.__r3, s = r3.s, g = window.__app.game;
+    const size = (o) => { o.updateMatrixWorld(true); let lo = 1e9, hi = -1e9; o.traverse((m) => { if (!m.isMesh || !m.visible) return; m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox, e = m.matrixWorld.elements; for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) { const wy = e[1] * x + e[5] * y + e[9] * z + e[13]; lo = Math.min(lo, wy); hi = Math.max(hi, wy); } }); return +((hi - lo) / s).toFixed(2); };
+    g.enemies.forEach((e) => { e.alive = true; });
+    const out = { red: size(r3.red), blue: size(r3.blue), mush: r3.mush[0] ? size(r3.mush[0]) : null };
+    const pi = g.enemies.findIndex((e) => e.kind === 'patrol'); if (pi >= 0) out.beetle = size(r3.enemies[pi]);
+    return out;
+  });
+  const H = sizes;
+  const row = (name, h, bob, hz, speed) => ({ name, height: h, bobRatio: h ? +(bob / h).toFixed(3) : null, bobHz: hz, speedHeightsPerSec: h ? +(speed / h).toFixed(2) : null });
+  result.sizes = { heights: H, table: [
+    row('アカネ（走る）', H.red, 0.06, 2.23, C.playerSpeed),
+    row('ソラ（走る）', H.blue, 0.06, 2.23, C.playerSpeed),
+    row('キノコの子（ふだん）', H.mush, 0.12, '0.83〜1.19', C.mushWanderSpeed),
+    row('トゲムシ（歩く）', H.beetle, 0.02, '1 歩ごと', C.patrolSpeed),
+    { name: 'ばね草の跳ね（自機）', height: H.red, hopRatio: H.red ? +(0.7 / H.red).toFixed(2) : null },
+    { name: 'ミスのはね上がり（自機）', height: H.red, hopRatio: H.red ? +(0.32 / H.red).toFixed(2) : null },
+  ], note: '小さく軽いキノコの子ほど体に対して大きく跳ね（約 2 割）、走る自機は 5% ほどの細かい上下、虫は脚で進むので体の上下は 4% と小さい。ばね草の跳ねは体の約半分' };
   const wobs = log.map((r) => r.wob);
   result.turn3d.wobbleRange = [+Math.min(...wobs).toFixed(3), +Math.max(...wobs).toFixed(3)];
   // 体の前傾（x）と曲がるときの傾き（z）。最後のキーを離した後の前傾の最小値＝止まり際の揺り戻し

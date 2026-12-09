@@ -1,0 +1,50 @@
+{
+  "at": "2026-12-09T08:40:56.934Z",
+  "runs": [
+    {
+      "cpuSlowdown": 1,
+      "frames": 169,
+      "fps": 60,
+      "frameMsP50": 16.7,
+      "frameMsP95": 16.7,
+      "speedUnitsPerSec": 5,
+      "wobbleSettleMs": 750,
+      "leanSettleMs": 767,
+      "leanStopPeak": 0.302,
+      "errors": []
+    },
+    {
+      "cpuSlowdown": 4,
+      "frames": 169,
+      "fps": 58.9,
+      "frameMsP50": 16.7,
+      "frameMsP95": 16.7,
+      "speedUnitsPerSec": 5,
+      "wobbleSettleMs": 750,
+      "leanSettleMs": 767,
+      "leanStopPeak": 0.302,
+      "errors": []
+    },
+    {
+      "cpuSlowdown": 8,
+      "frames": 67,
+      "fps": 23.7,
+      "frameMsP50": 33.4,
+      "frameMsP95": 66.7,
+      "speedUnitsPerSec": 5,
+      "wobbleSettleMs": 733,
+      "leanSettleMs": 783,
+      "leanStopPeak": 0.302,
+      "errors": []
+    }
+  ],
+  "summary": {
+    "speedSpread": 0,
+    "wobbleSettleDiffMs": [
+      0,
+      0,
+      -17
+    ],
+    "note": "CPU を遅くすると fps は落ちるが、速さと揺れの静まる時間が同じなら動きは時間で決まっている"
+  }
+}

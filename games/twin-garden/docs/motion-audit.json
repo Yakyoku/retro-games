@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-09T08:35:02.911Z",
+  "at": "2026-12-09T08:42:48.573Z",
   "hop": {
     "frames": 21,
     "anticipationMs": 60,
@@ -1094,10 +1094,17 @@
     "note": "入力 1 → 0 の切り替えで速さが 1 tick で 0↔5 単位/秒（慣性なし）"
   },
   "crowd": {
-    "mushOverlapRatio": 0.0079,
+    "mushOverlapRatio": 0,
     "pairsSampled": 11400,
     "wanderSpeed": 0.35,
-    "note": "回収対象は全員同じ速さ・乱数の向き（避け合いなし）"
+    "push": 0.2,
+    "hopHzRange": [
+      2.62,
+      3.71
+    ],
+    "hopHzDistinct": 20,
+    "mushCount": 20,
+    "note": "重なりかけた 2 匹は押し合って離れる（mushPush）。跳ねの速さ・高さは 1 匹ずつ違う（前は全員 3.2Hz・0.12・避け合いなし、重なり 0.0079）"
   },
   "scale": {
     "playerRadius": 0.25,
@@ -1110,15 +1117,15 @@
     "patrolBodyPerSec": 2.8
   },
   "turn3d": {
-    "frames": 32,
-    "fps": 4,
-    "maxDegPerFrame": 118.3,
-    "maxDegPerSec": 507,
+    "frames": 46,
+    "fps": 5.8,
+    "maxDegPerFrame": 112.6,
+    "maxDegPerSec": 563,
     "popFramesAt30fpsUp": 0,
-    "turningFrames": 22,
+    "turningFrames": 30,
     "ms90": 0,
     "bobRange": [
-      -0.02,
+      0,
       0.06
     ],
     "squashRange": [
@@ -1129,24 +1136,73 @@
     "inputLatencyFrames": 1,
     "beetleLeg": {
       "frames": 60,
-      "stanceFramePairs": 13,
+      "stanceFramePairs": 10,
       "liftOffs": 21,
       "maxStanceSlideUnits": 0
     },
     "wobbleRange": [
-      -0.498,
-      0.036
+      -0.489,
+      0.039
     ],
     "lean": {
-      "forwardMax": 0.189,
+      "forwardMax": 0.194,
       "bankRange": [
-        -0.178,
-        0.085
+        -0.156,
+        0.086
       ],
       "stopOvershoot": -0.02,
-      "settleMs": 850,
+      "settleMs": 600,
       "note": "前傾 = 速さ×0.035（最大 0.2rad）、傾き = −向きの角速度×0.035（最大 0.22rad）、ばね k 60・c 9"
     }
+  },
+  "sizes": {
+    "heights": {
+      "red": 1.25,
+      "blue": 1.07,
+      "mush": 0.59,
+      "beetle": 0.46
+    },
+    "table": [
+      {
+        "name": "アカネ（走る）",
+        "height": 1.25,
+        "bobRatio": 0.048,
+        "bobHz": 2.23,
+        "speedHeightsPerSec": 4
+      },
+      {
+        "name": "ソラ（走る）",
+        "height": 1.07,
+        "bobRatio": 0.056,
+        "bobHz": 2.23,
+        "speedHeightsPerSec": 4.67
+      },
+      {
+        "name": "キノコの子（ふだん）",
+        "height": 0.59,
+        "bobRatio": 0.203,
+        "bobHz": "0.83〜1.19",
+        "speedHeightsPerSec": 0.59
+      },
+      {
+        "name": "トゲムシ（歩く）",
+        "height": 0.46,
+        "bobRatio": 0.043,
+        "bobHz": "1 歩ごと",
+        "speedHeightsPerSec": 4.35
+      },
+      {
+        "name": "ばね草の跳ね（自機）",
+        "height": 1.25,
+        "hopRatio": 0.56
+      },
+      {
+        "name": "ミスのはね上がり（自機）",
+        "height": 1.25,
+        "hopRatio": 0.26
+      }
+    ],
+    "note": "小さく軽いキノコの子ほど体に対して大きく跳ね（約 2 割）、走る自機は 5% ほどの細かい上下、虫は脚で進むので体の上下は 4% と小さい。ばね草の跳ねは体の約半分"
   },
   "lean2d": {
     "wobble": {
@@ -1156,47 +1212,47 @@
       "series": [
         [
           0,
-          -0.551
+          -0.536
         ],
         [
           50,
-          -0.49
+          -0.462
         ],
         [
           100,
-          -0.4
+          -0.367
         ],
         [
           150,
-          -0.303
+          -0.272
         ],
         [
           200,
-          -0.214
+          -0.187
         ],
         [
           250,
-          -0.139
+          -0.117
         ],
         [
           300,
-          -0.079
+          -0.063
         ],
         [
           350,
-          -0.035
+          -0.023
         ],
         [
           400,
-          -0.004
+          0.004
         ],
         [
           450,
-          0.017
+          0.021
         ],
         [
           500,
-          0.028
+          0.03
         ],
         [
           550,
@@ -1204,17 +1260,17 @@
         ],
         [
           600,
-          0.033
+          0.032
         ],
         [
           650,
-          0.029
+          0.028
         ]
       ]
     },
-    "frames": 169,
+    "frames": 171,
     "maxLeanRad": 0.315,
-    "maxStepPerFrame": 0.021,
+    "maxStepPerFrame": 0.0209,
     "errors": []
   },
   "faceBlend2d": {

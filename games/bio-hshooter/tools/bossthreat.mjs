@@ -8,7 +8,7 @@ import { createGame, step } from '../shared/game-core.js';
 import { STAGES } from '../shared/stages.js';
 const N = +(process.argv.find((a) => a.startsWith('seeds=')) || 'seeds=3').slice(6);
 const T = 30 * 60, PR = 0.22;
-const rows = [];
+const rows = [], BRK = {}; // BREAK=1 で当たりの内訳（面-体力-弾の種類）
 for (let i = 0; i < STAGES.length; i++) {
   const sum = { 1: [0, 0], 2: [0, 0] };
   for (let seed = 1; seed <= N; seed++) {
@@ -24,7 +24,7 @@ for (let i = 0; i < STAGES.length; i++) {
         e.hp = Math.max(1, Math.round(e.maxHp * hpk));
         const c = e.parts && e.parts.find((q) => q.core && !q.gone), p = s.player; const ty = Math.max(2, Math.min(16, c ? e.y + c.oy : e.y)); // 実際の遊び方のように、弱点の高さの正面に留まって撃つ
         step(s, { x: p.x < 6 ? 1 : p.x > 8 ? -1 : 0, y: p.y < ty - 0.5 ? 1 : p.y > ty + 0.5 ? -1 : 0, fire: t % 8 < 4, rapid: true }); s.events.length = 0; // 撃つ（ハートは花弁を割らないと攻撃が進まない）。ボスの体力は毎 tick 固定
-        for (const b of s.ebullets) { if (b.dead) continue; const d = Math.hypot(b.x - p.x, b.y - p.y) - (b.r || 0.2) - PR; if (d < 0) hit.add(b); if (d < 0.6) near.add(b); }
+        for (const b of s.ebullets) { if (b.dead) continue; const d = Math.hypot(b.x - p.x, b.y - p.y) - (b.r || 0.2) - PR; if (d < 0) { if (!hit.has(b) && process.env.BREAK) { const key = `${i + 1}-${hpk}-${b.kind}${b.beam ? '(光線)' : ''}${b.turnAt ? '(曲がる)' : ''}`; BRK[key] = (BRK[key] || 0) + (b.beam ? 1 / 20 : 1); } hit.add(b); } if (d < 0.6) near.add(b); }
       }
       const wt = (set) => [...set].reduce((a, b) => a + (b.beam ? 1 / 20 : 1), 0); // 光線は 1 回で約 20 発の列なので 1/20 に数える
       const k = hpk === 1 ? 1 : 2; sum[k][0] += wt(hit) / (T / 60); sum[k][1] += wt(near) / (T / 60);
@@ -34,3 +34,4 @@ for (let i = 0; i < STAGES.length; i++) {
   rows.push([i + 1, +f(1, 0), +f(2, 0)]);
   console.log(`ボス ${i + 1}: 第 1 形態 当たり ${f(1, 0)}/秒・すれすれ ${f(1, 1)}/秒 ／ 第 2 形態 当たり ${f(2, 0)}/秒・すれすれ ${f(2, 1)}/秒 ／ 平均の当たり ${((sum[1][0] + sum[2][0]) / 2 / N).toFixed(2)}/秒`);
 }
+if (process.env.BREAK) console.log('内訳（当たりの弾の数、種の合計）:', Object.entries(BRK).sort().map(([k, v]) => `${k} ${+v.toFixed(1)}`).join(' / '));

@@ -432,7 +432,8 @@ export class ClimberModel {
       aimBone(B['fore' + S], this.bind['fore' + S], ref0, ik.end.clone().sub(ik.mid), ik.bend);
       this.handBind = this.handBind || {}; if (!this.handBind[S]) this.handBind[S] = B['hand' + S].position.clone();
       B['hand' + S].position.copy(this.handBind[S]);
-      if (wS !== w) { B['fore' + S].updateMatrixWorld(true); const fo = B['fore' + S], a0 = fo.localToWorld(this.handBind[S].clone()); B['hand' + S].position.copy(fo.worldToLocal(a0.add(w.clone().sub(wS).clampLength(0, 0.05)))); }
+      /* つかんでいる手は 8cm まで（つかんだ瞬間の 1 tick に体の持ち上げが遅れても手を保持点に残す＝153 回目、最大 5.7 → 3.0cm・跳びは増えず） */
+      if (wS !== w) { B['fore' + S].updateMatrixWorld(true); const fo = B['fore' + S], a0 = fo.localToWorld(this.handBind[S].clone()); B['hand' + S].position.copy(fo.worldToLocal(a0.add(w.clone().sub(wS).clampLength(0, h.held ? 0.08 : 0.05)))); }
       const fdir = ik.end.clone().sub(ik.mid).normalize();
       const fingersUp = h.held ? V(sg * 0.1, 1, -0.18).normalize() : fdir.clone().add(V(0, 0.2, -0.3)).normalize();
       const x = new THREE.Vector3().crossVectors(fingersUp, V(0, 0, 1)).normalize(), z = new THREE.Vector3().crossVectors(x, fingersUp).normalize();

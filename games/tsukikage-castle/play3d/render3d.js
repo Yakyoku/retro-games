@@ -558,7 +558,11 @@ export class Renderer3D {
     // 騎士
     const p = g.player, [px, py] = L(p);
     this.knight.position.set(px, py, 0);
-    this.knight.rotation.y = p.state === 'climb' ? Math.PI / 2 + 0.0 : p.face > 0 ? -0.45 : Math.PI + 0.45;
+    // 向きの切り替えは 1 フレームで裏返さず、手前（カメラ側）を通って約 0.1 秒で回る（右 −0.45 ⇄ 左 −π+0.45 の間に正面 −π/2 がある）
+    { let want = p.state === 'climb' ? Math.PI / 2 : p.face > 0 ? -0.45 : -Math.PI + 0.45;
+      if (this.kyaw != null) want += Math.round((this.kyaw - want) / (2 * Math.PI)) * 2 * Math.PI; // いちばん近い回り方（梯子へは背中側から）
+      if (this.kyaw == null || p.state === 'dead') this.kyaw = want; else this.kyaw += (want - this.kyaw) * (1 - Math.exp(-Math.min(0.05, dt || 1 / 60) * 30));
+      this.knight.rotation.y = this.kyaw; }
     this.kp = smoothPose(this.kp, knightPose(p, t), dt || 1 / 60, p); // 2D と同じ描く前の補間（切り替わりで関節が飛ばない）
     poseKnight(this.knight, p, t, g.weapon, this.kp);
     { const sy = knightStretch(p), sx = 1 / Math.sqrt(sy); this.knight.scale.set(sx, sy, sx); } // 踏み切りで伸び、着地でつぶれる

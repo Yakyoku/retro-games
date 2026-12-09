@@ -145,6 +145,24 @@ export function jogBob(dist, still = 0) {
   const s = Math.min(1, still / 0.15), k = 1 - s * s * (3 - 2 * s), ph = dist / JOG_STRIDE * Math.PI;
   return { y: -0.024 * Math.abs(Math.cos(ph)) * k + 0.012 * k, x: 0.008 * Math.sin(ph) * k, k };
 }
+// ボイランの重い歩き（12/9: 足は体の下に止まったまま、体を左右に揺らして滑るだけだった）。
+// anim*7 rad で 2 歩（1 周 0.9 秒）。片足は周期の FIRE_DUTY（62%）接地し、その間は体の速さ spd（描画単位/秒）でちょうど後ろへ動く（地面に止まる）。
+// 接地の始め 12% はどすんと踏みしめて足が平らにつぶれ（sq）、終わり 20% はかかとが上がる（蹴り出し）。振り出しは低く持ち上げ、
+// つま先を下げてから上げて着地を準備する。a はつま先が上がる向きを正（rad）。w は歩きの重み（0〜1、状態の切り替えでつなぐ）
+export const FIRE_DUTY = 0.62;
+export function fireGait(anim, spd, w = 1) {
+  const cyc = (((anim * 7) / (2 * Math.PI)) % 1 + 1) % 1, A = spd * FIRE_DUTY * (2 * Math.PI / 7) / 2;
+  const feet = [0, 0.5].map((off) => {
+    const p = (cyc + off) % 1;
+    if (p < FIRE_DUTY) {
+      const s = p / FIRE_DUTY, heel = s > 0.8 ? (s - 0.8) / 0.2 : 0, stomp = s < 0.12 ? 1 - s / 0.12 : 0;
+      return { x: A * (1 - 2 * s) * w, y: 0, a: -0.35 * heel * heel * w, sq: stomp * w, stance: true };
+    }
+    const q = (p - FIRE_DUTY) / (1 - FIRE_DUTY), e = q * q * (3 - 2 * q);
+    return { x: (2 * A * e - A) * w, y: Math.sin(Math.PI * q) * 0.07 * w, a: (q < 0.5 ? -0.35 * (1 - q * 2) : 0.25 * Math.sin((q - 0.5) * 2 * Math.PI)) * w, sq: 0, stance: false };
+  });
+  return { feet, sink: 0.025 * Math.max(feet[0].sq, feet[1].sq), A };
+}
 // 状態のつなぎ（12/9: 歩き→膨張・待機などで跳ねや揺れが 1 コマで消え、体と足が跳んでいた）。
 // 重み w を目標（0 か 1）へ 1 秒に 1/dur の速さで近づける。s に w と最後の時刻を持つ。間が 0.2 秒以上空いたら目標へ飛ぶ
 export const BLEND_DUR = 0.12;

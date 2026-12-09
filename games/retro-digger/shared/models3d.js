@@ -2,7 +2,7 @@
 // 単位はメートル。原点は足元の中心。+Z が正面（敵の yaw = atan2(dx, dz) で向きを合わせる）。
 import * as THREE from 'three';
 import { PAL } from './sprites2d.js';
-import { hopPose, hopScaled, HOP_CONTACT_SEC, flail, blinkOpen, makeSway, swayStep, blendTo } from './rules.js';
+import { hopPose, hopScaled, HOP_CONTACT_SEC, flail, blinkOpen, makeSway, swayStep, blendTo, fireGait } from './rules.js';
 import { RULES } from './config.js';
 
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0, ...o });
@@ -209,7 +209,13 @@ export function poseEnemy(o, e, amt, recovering, t, look, fright = 0) {
       const sd = i ? 1 : -1, sw = !amt && e.state === 'walk' ? Math.sin(e.anim * 7 + (i ? Math.PI : 0)) : 0, fl = flail(t, amt, recovering, sd);
       const up = charging ? 0.1 + Math.min(1, (e.t || 0) * 3) * 0.08 : breath ? 0.06 : 0;
       a.position.set(sd * 0.66 * s, 0.4 * hs + up + fl * 0.12 * s, 0.05 + sw * 0.09); a.rotation.x = -sw * 0.5; a.scale.setScalar(1 - amt * 0.4); });
-    u.feet.forEach((f, i) => { f.position.x = (i ? 1 : -1) * 0.26 * (1 + amt * 0.8); f.scale.setScalar(1 - amt * 0.4); f.scale.y *= 0.55; });
+    // 12/9: 重い歩き（2D と同じ周期）。接地中は地面に止まり、踏みしめて平ら → かかとを上げて蹴る → 低く振り出す
+    const fspd = e.px !== undefined && e.state === 'walk' ? Math.hypot(e.x - e.px, e.z - e.pz) / RULES.tick : 0;
+    const FG = fireGait(e.anim, fspd, !amt && !charging && !breath ? u.bw ?? 0 : 0);
+    u.body.position.y = -FG.sink * 2;
+    u.feet.forEach((f, i) => { const g = FG.feet[i], k = 1 - amt * 0.4;
+      f.position.set((i ? 1 : -1) * 0.26 * (1 + amt * 0.8), 0.05 + g.y * 2.2, 0.08 + g.x); f.rotation.x = -g.a;
+      f.scale.set(k * (1 + 0.15 * g.sq), k * 0.55 * (1 - 0.3 * g.sq), k * 1.3 * (1 + 0.1 * g.sq)); });
     const rate = charging ? 6 : breath ? 4 : 1.2;
     u.smoke.forEach((m, i) => { const k = (t * rate * 0.5 + i / 3) % 1; m.position.set(u.chim.position.x - k * 0.15, u.chim.position.y + 0.25 + k * 0.6, -0.05); m.scale.setScalar(1 + k * 1.6); m.material.opacity = (charging ? 0.8 : 0.45) * (1 - k); m.material.color.set(charging ? 0xffc878 : 0xdcd2c8); });
     u.sand.visible = ghost || warn; u.sand.material.opacity = ghost ? 0.6 : 0.3 + 0.3 * Math.sin(t * 30);

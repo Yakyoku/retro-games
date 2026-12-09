@@ -1,4 +1,4 @@
-import { hopPose, hopScaled, flail, blinkOpen, deathPose, crushPose, emergePose, responsePose } from './rules.js';
+import { hopPose, hopScaled, flail, blinkOpen, deathPose, crushPose, emergePose, responsePose, fireGait } from './rules.js';
 // 2D のキャラクター（ベクターで描く。単位は 1 セル = S）。造形はすべてこの作品のオリジナル。
 //   主人公「ポンプ隊員」: 黄色いヘルメット＋ヘッドランプ、大きな目、緑のつなぎ、背中の赤い空気タンク、手元のノズルとホース
 //   追跡型「プクモ」: ミント色の丸い体、頭に双葉の触角、大きな目と頬。通り抜け中は砂の輪郭と目と触角だけ
@@ -321,8 +321,11 @@ export function drawFire(ctx, x, y, S, st, t) {
   // 足
   const fs = 1 - amt * 0.5;
   ctx.fillStyle = PAL.fireDark;
-  ell(ctx, -0.2 * (1 + amt), h * 0.95 + 0.04, 0.1 * fs, 0.06 * fs); ctx.fill(); ctx.stroke();
-  ell(ctx, 0.18 * (1 + amt), h * 0.95 + 0.04, 0.1 * fs, 0.06 * fs); ctx.fill(); ctx.stroke();
+  // 12/9: 重い歩き。接地中の足は地面に止まり（体の速さで後ろへ）、踏みしめて平ら → かかとを上げて蹴る → 低く振り出す
+  const FG = fireGait(st.anim || 0, st.spd || 0, !amt && !charging && !breathing ? (st.hopW ?? (st.state === 'walk' ? 1 : 0)) : 0);
+  [-0.2, 0.18].forEach((bx, i) => { const f = FG.feet[i];
+    ell(ctx, bx * (1 + amt) + f.x, h * 0.95 + 0.04 - f.y + f.sq * 0.015, 0.1 * fs * (1 + 0.15 * f.sq), 0.06 * fs * (1 - 0.3 * f.sq), -f.a); ctx.fill(); ctx.stroke(); });
+  ctx.translate(0, FG.sink); // 踏みしめた瞬間に釜が沈む
   // 煙突（頭の上）。溜め中は煙が速く出る
   const cy = -h - 0.06;
   ctx.fillStyle = PAL.chimney; rrect(ctx, -0.17, cy - 0.12, 0.13, 0.2, 0.03); ctx.fill(); ctx.stroke();

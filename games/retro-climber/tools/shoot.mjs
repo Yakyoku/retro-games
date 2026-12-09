@@ -143,7 +143,21 @@ for (const n of names) {
   const sig = await page.evaluate(async (b64) => { const img = new Image(); img.src = 'data:image/jpeg;base64,' + b64; await img.decode();
     const c = document.createElement('canvas'); c.width = 32; c.height = 18; const g = c.getContext('2d'); g.drawImage(img, 0, 0, 32, 18);
     const d = g.getImageData(0, 0, 32, 18).data, out = []; for (let i = 0; i < d.length; i += 4) out.push(Math.round(d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114)); return out; }, buf.toString('base64'));
-  const state = await page.evaluate(() => { const G = window.__game, r = G.run; return { screen: G.screen, ...(r ? { stage: r.g.stage.id, phase: r.g.phase, score: r.g.score } : {}), overlay: (window.__errors || []).length }; });
+  let state = await page.evaluate(() => { const G = window.__game, r = G.run; return { screen: G.screen, ...(r ? { stage: r.g.stage.id, phase: r.g.phase, score: r.g.score } : {}), overlay: (window.__errors || []).length }; });
+  // HUD と人物の重なり（画面上の位置）: 主人公・ゴンザ・ミナの体の箱を画面に写し、上の HUD の枠と重なる割合を測る。
+  // ゴンザ・ミナが HUD の後ろに隠れるときは、端の印（▲ ゴンザ など）が出ているかも記録する
+  const hud = await page.evaluate(() => {
+    const G = window.__game, r = G.run; if (!r || G.screen !== 'play' || r.g.phase !== 'play' || !G.cam || G.vr.session) return null;
+    const cam = G.cam, V = cam.position.constructor, W = innerWidth, H = innerHeight;
+    const box = (x, y, w, h) => { const ps = [[x - w / 2, y], [x + w / 2, y + h]].map(([a, b]) => new V(a, b, 0).project(cam)); return { x0: (ps[0].x + 1) / 2 * W, x1: (ps[1].x + 1) / 2 * W, y0: (1 - ps[1].y) / 2 * H, y1: (1 - ps[0].y) / 2 * H }; };
+    const cells = [...document.querySelectorAll('#hud .hud-cell, #hud .tag:not([hidden])')].map((e) => e.getBoundingClientRect()).filter((b) => b.width > 0);
+    const frac = (b) => { const area = Math.max(1, (b.x1 - b.x0) * (b.y1 - b.y0)); let o = 0; for (const c of cells) o += Math.max(0, Math.min(b.x1, c.right) - Math.max(b.x0, c.left)) * Math.max(0, Math.min(b.y1, c.bottom) - Math.max(b.y0, c.top)); return Math.round(Math.min(1, o / area) * 100); };
+    const g = r.g, out = { hero: frac(box(g.player.x, g.player.y, 0.46, 0.95)) };
+    if (g.boss) out.boss = frac(box(g.boss.x, g.boss.y, 2.0, 2.6)), out.bossMark = !document.getElementById('hud-edge-boss').hidden;
+    if (g.captive) out.cap = frac(box(g.captive.x, g.captive.y, 0.5, 1.0)), out.capMark = !document.getElementById('hud-edge-cap').hidden;
+    return out;
+  });
+  if (hud) state.hud = hud;
   let prevSig = null; try { prevSig = JSON.parse(readFileSync(join(outDir, 'shots.json'), 'utf8'))[n]?.sig || null; } catch {}
   // 前回との差: 明るさが 40 以上ちがう点の割合（%）。25% を超えたら「大きく変わった」
   const diff = prevSig && prevSig.length === sig.length ? Math.round(sig.filter((v, i) => Math.abs(v - prevSig[i]) >= 40).length / sig.length * 100) : null;

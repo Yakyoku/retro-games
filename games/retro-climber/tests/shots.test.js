@@ -37,3 +37,14 @@ test('VR の自動確認（tools/vr-check.mjs の記録）: エミュレータ�
   assert.ok(Object.keys(r.steps).length >= 6);
   for (const [k, v] of Object.entries(r.steps)) assert.ok(v.ok, k);
 });
+
+test('HUD と人物の重なり: 主人公は HUD に 0%、ゴンザ・ミナは 30% 以上隠れるなら端の印が出ている（progress/shots/shots.json の hud）', () => {
+  const shots = JSON.parse(readFileSync(new URL('../progress/shots/shots.json', import.meta.url), 'utf8'));
+  const measured = Object.entries(shots).filter(([, v]) => v.hud);
+  assert.ok(measured.length >= 4, `測った場面が少ない: ${measured.length}`);
+  for (const [k, v] of measured) {
+    assert.equal(v.hud.hero, 0, `${k}: 主人公が HUD に ${v.hud.hero}% 隠れる`);
+    if (v.hud.boss != null && v.hud.boss >= 30) assert.ok(v.hud.bossMark, `${k}: ゴンザが HUD に ${v.hud.boss}% 隠れるのに印がない`);
+    if (v.hud.cap != null && v.hud.cap >= 30) assert.ok(v.hud.capMark, `${k}: ミナが HUD に ${v.hud.cap}% 隠れるのに印がない`);
+  }
+});

@@ -1,7 +1,7 @@
 // ORBITAL WINGS 2D — 粒子と爆発。型付き配列の固定長プール（上限 MAXP）。
 // 粒子の絵は事前に小さなキャンバスへ描いておき、毎フレームは drawImage と線分のまとめ描きだけにする。
 // 爆発は 6 段（閃光 → 火球 → 衝撃波 → 破片 → 煙 → 残り火）。大きさ（s/m/l/p）と材質（machine/rock/flesh/cell/plasma）で作り分ける。
-import { mediumOf, inMedium } from '../shared/medium.js';
+import { mediumOf, inMedium, mediumLook } from '../shared/medium.js';
 import { TAU, clamp, rgba, lite, dark, mix, rnd, rgb } from './kit2d.js';
 
 const MAXP = 2600;
@@ -129,8 +129,8 @@ export class Fx {
   }
   // 面の空気（shared/medium.js）に合わせて足す。smoke=true は煙（浮く・風に流れる）
   addM(smoke, ty, sp, nf, x, y, vx, vy, max, s0, s1, g = 0, dr = 1, rot = 0, vr = 0, a = 1, fm = 0, delay = 0, col = 0) {
-    const [vx2, vy2, g2, dr2] = inMedium(this.med, vx, vy, g, dr, smoke);
-    this.add(ty, sp, nf, x, y, vx2, vy2, max, s0, s1, g2, dr2, rot, vr, a, fm, delay, col);
+    const [vx2, vy2, g2, dr2] = inMedium(this.med, vx, vy, g, dr, smoke), L = mediumLook(this.med, smoke);   // 面ごとの寿命・大きさ・回転（shared/medium.js）
+    this.add(ty, sp, nf, x, y, vx2, vy2, max * L.life, s0 * L.s0, s1 * L.s1, g2, dr2, rot, vr * L.spin, a, fm, delay, col);
   }
   setMedium(id) { this.med = mediumOf(id); }
   shake(a) { this.shakeA = Math.max(this.shakeA, a * this.k); }

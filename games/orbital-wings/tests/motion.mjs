@@ -11,7 +11,7 @@ import { flinch, FLINCH, crumble, crumbles, CRUMBLE } from '../shared/react.js';
 import { flameSway, shipHeft, walkerSway, landSquash, ROLL, LANDING, tipSway, TIP_SWAY, kickEvent, shipKick, KICK } from '../shared/sway.js';
 import { FACE } from '../shared/face.js';
 import { PLAYER } from '../shared/config.js';
-import { MEDIUM, trace } from '../shared/medium.js';
+import { MEDIUM, trace, mediumLook } from '../shared/medium.js';
 import { face, moodFrom, angerLevel, ANGER } from '../shared/face.js';
 import { gazeAngle, picoEyes, picoTarget, visorLook, VISOR } from '../shared/gaze.js';
 import { ModernSynth } from '../shared/audio/modern.js';
@@ -290,7 +290,7 @@ const stat = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y
   const st = {};
   for (const [id, M] of Object.entries(MEDIUM)) {
     const d = trace(M, 5, 1.5, 9, 0.35, 1), d0 = trace(M, 5, 1.5, 9, 0.35, 0.25), sm = trace(M, -0.6, 0.55, -0.3, 0.4, 1, true);
-    st[id] = { name: M.name, debrisDrop1s: +(-d.y).toFixed(2), debrisSpeedKeep1s: +(Math.hypot(d.vx, d.vy) / Math.hypot(d0.vx, d0.vy)).toFixed(2), debrisRun1s: +d.x.toFixed(2), smokeRise1s: +sm.y.toFixed(2), smokeDrift1s: +sm.x.toFixed(2) };
+    st[id] = { name: M.name, debrisDrop1s: +(-d.y).toFixed(2), debrisSpeedKeep1s: +(Math.hypot(d.vx, d.vy) / Math.hypot(d0.vx, d0.vy)).toFixed(2), debrisRun1s: +d.x.toFixed(2), smokeRise1s: +sm.y.toFixed(2), smokeDrift1s: +sm.x.toFixed(2), look: { smoke: mediumLook(M, true), debris: mediumLook(M, false) } };
   }
   out.medium = st;
 }

@@ -18,6 +18,8 @@
   "blink_len_s_max": 0.15,
   "blink_len_s_min": 0.1,
   "bot_hits_per_10min": 0.42,
+  "dart_formation_frames": 284,
+  "dart_formation_vx_spread_avg": 11.05,
   "hitstop_per_min": 1.83,
   "hitstop_time_ratio": 0.0014,
   "hover_amp_units": 0.8,

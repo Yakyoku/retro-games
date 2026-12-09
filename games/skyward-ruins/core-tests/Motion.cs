@@ -91,6 +91,22 @@ static class Motion
             o["hover_amp_units"] = Looks.HoverAmp; o["hover_hz_range"] = new[] { 0.5, 0.8 };
         }
 
+        // ---- 編隊の追従：Dart が 2 機以上いるフレームで、横の速さの差（最大−最小）の平均。0 なら全機が平行に動いている ----
+        {
+            double sum = 0; int cnt = 0;
+            for (int area = 0; area < areas.Count; area++)
+            {
+                var s = new Sim(T, areas, Difficulty.Practice, new AssistSettings(), area, 5); var br = new Rng(3);
+                for (int f = 0; f < 60 * 90 && s.State != SimState.GameOver; f++)
+                {
+                    s.Step(bot(s, br)); float mn = 999, mx = -999; int c = 0;
+                    foreach (var a in s.Air) if (a.kind == SpawnKind.Dart && a.pos.y < 200) { mn = Math.Min(mn, a.vel.x); mx = Math.Max(mx, a.vel.x); c++; }
+                    if (c >= 2) { sum += mx - mn; cnt++; }
+                }
+            }
+            o["dart_formation_vx_spread_avg"] = Math.Round(sum / Math.Max(1, cnt), 2); o["dart_formation_frames"] = cnt;
+        }
+
         // ---- 避けやすさ：ボット 24 本（Standard・各エリア始まり・3 分）の被弾回数（加減速で避けにくくなっていないか） ----
         {
             int deaths = 0; double minutes = 0;

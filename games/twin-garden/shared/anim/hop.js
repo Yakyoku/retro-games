@@ -11,7 +11,16 @@ export const CHEER_SEC = 0.3;
 // 喜びの 2 段階: 1 匹だけは小さく短く、8 匹以上の大捕獲は高く長く跳ねる（joyLevel で選ぶ）
 export const CHEER_SMALL = { ...CHEER, H: 0.14, squash: 0.08, stretch: 0.06, land: 0.08 };
 export const CHEER_BIG = { ...CHEER, H: 0.5, squash: 0.2, stretch: 0.16, land: 0.22, L: 0.14 };
-export function joyLevel(n) { return n >= 8 ? { cheer: CHEER_BIG, sec: 0.42, happy: 1.4, big: true, turns: 1 } : n <= 1 ? { cheer: CHEER_SMALL, sec: 0.24, happy: 0.55, big: false, turns: 0 } : { cheer: CHEER, sec: CHEER_SEC, happy: 0.9, big: false, turns: 1 }; }
+export function joyBase(n) { return n >= 8 ? { cheer: CHEER_BIG, sec: 0.42, happy: 1.4, big: true, turns: 1 } : n <= 1 ? { cheer: CHEER_SMALL, sec: 0.24, happy: 0.55, big: false, turns: 0 } : { cheer: CHEER, sec: CHEER_SEC, happy: 0.9, big: false, turns: 1 }; }
+// れんさ（chain 2〜5）で決めのポーズを段々大きく: 1 段ごとに高さ ×(1+CHAIN_JOY.h)（上限 maxH）・跳ぶ時間 +sec・笑顔 +happy、4 れんさ以上はもう 1 回転。
+// 前は何れんさでも同じ跳ね方で、続けて捕まえた手応えが体に出ていなかった
+export const CHAIN_JOY = { h: 0.18, maxH: 0.62, sec: 0.035, happy: 0.12, spinAt: 4 };
+export function joyLevel(n, chain = 1, o = CHAIN_JOY) {
+  const b = joyBase(n), c = Math.max(0, Math.min(4, Math.floor(chain || 1) - 1));
+  if (!c) return b;
+  const H = Math.min(o.maxH, Math.max(b.cheer.H, CHEER.H) * (1 + o.h * c));
+  return { ...b, cheer: { ...b.cheer, H, squash: Math.max(b.cheer.squash, CHEER.squash), stretch: Math.max(b.cheer.stretch, CHEER.stretch), land: Math.max(b.cheer.land, CHEER.land) }, sec: Math.max(b.sec, CHEER_SEC) + o.sec * c, happy: Math.max(b.happy, 0.9) + o.happy * c, turns: Math.max(1, b.turns) + (c + 1 >= o.spinAt ? 1 : 0), chain: c + 1 };
+}
 // 決めのくるり: 踏み切り（A 秒）のあと着地までに turns 回まわる（smoothstep なので始まりと終わりはゆっくり、着地で正面に戻る）。1 匹だけのときは回らない
 export function joySpin(joy, el) {
   if (!joy || !joy.turns || !(el >= 0)) return 0;

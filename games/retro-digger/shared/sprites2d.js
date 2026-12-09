@@ -1,4 +1,4 @@
-import { hopPose, hopScaled, flail, blinkOpen } from './rules.js';
+import { hopPose, hopScaled, flail, blinkOpen, deathPose, crushPose } from './rules.js';
 // 2D のキャラクター（ベクターで描く。単位は 1 セル = S）。造形はすべてこの作品のオリジナル。
 //   主人公「ポンプ隊員」: 黄色いヘルメット＋ヘッドランプ、大きな目、緑のつなぎ、背中の赤い空気タンク、手元のノズルとホース
 //   追跡型「プクモ」: ミント色の丸い体、頭に双葉の触角、大きな目と頬。通り抜け中は砂の輪郭と目と触角だけ
@@ -164,12 +164,10 @@ export function drawHero(ctx, x, y, S, st, t) {
 }
 function heroDeath(ctx, st, t) {
   const k = st.deadT;
-  if (st.cause === 'rock') { // ぺしゃんこ
-    ctx.scale(1.35, 0.32); ctx.translate(0, 0.9);
-  } else if (k < 0.7) {
-    ctx.rotate(Math.sin(k * 40) * 0.25);
-  } else {
-    const s = Math.max(0.2, 1 - (k - 0.7) * 0.6); ctx.scale(s, s); ctx.rotate((k - 0.7) * 9);
+  if (st.cause === 'rock') { // ぺしゃんこ（足元を支点に 0.06 秒でつぶれ、はね返って落ち着く）
+    const c = crushPose(k); ctx.translate(0, 0.33); ctx.scale(c.sx, c.sy); ctx.translate(0, -0.33);
+  } else { // 衝撃 → よろめき → 崩れ（rules.js の deathPose）
+    const d = deathPose(k); ctx.translate(d.dx, 0); ctx.translate(0, 0.33); ctx.scale(d.sx * d.scale, d.sy * d.scale); ctx.translate(0, -0.33); ctx.rotate(d.rot);
   }
   ctx.lineWidth = 0.035; ctx.strokeStyle = PAL.ink;
   ctx.fillStyle = PAL.suit; rrect(ctx, -0.24, -0.06, 0.46, 0.38, 0.14); ctx.fill(); ctx.stroke();
@@ -191,7 +189,7 @@ export function drawChaser(ctx, x, y, S, st, t) {
   ctx.save(); ctx.translate(x, y); ctx.scale(S, S);
   ctx.lineJoin = 'round';
   const flip = st.flip ?? (st.face === 'left' ? -1 : 1); // st.flip: 振り向きの途中は -1〜1 の間（目と口が顔の上を横切る）
-  if (st.state === 'crushed') { flat(ctx, PAL.chaser); ctx.restore(); return; }
+  if (st.state === 'crushed') { flat(ctx, PAL.chaser, st.t ?? 9); ctx.restore(); return; }
   const ghost = st.state === 'ghost';
   const warn = st.state === 'ghostWarn';
   const amt = st.amt;
@@ -298,7 +296,7 @@ export function drawChaser(ctx, x, y, S, st, t) {
 export function drawFire(ctx, x, y, S, st, t) {
   if (st.state === 'pop') return;
   ctx.save(); ctx.translate(x, y); ctx.scale(S, S); ctx.lineJoin = 'round';
-  if (st.state === 'crushed') { flat(ctx, PAL.fire); ctx.restore(); return; }
+  if (st.state === 'crushed') { flat(ctx, PAL.fire, st.t ?? 9); ctx.restore(); return; }
   const flip0 = st.flip ?? (st.face === 'left' ? -1 : 1), flip = Math.abs(flip0) < 0.08 ? 0.08 * Math.sign(flip0 || 1) : flip0; // 振り向きの途中は細くなる
   const amt = st.amt;
   const charging = st.state === 'charge', breathing = st.state === 'breath';
@@ -388,11 +386,12 @@ function sweat(ctx, x, y, t) {
   ctx.restore();
 }
 
-function flat(ctx, col) {
+function flat(ctx, col, k = 9) { // k: つぶれてからの秒（12/9: 1 コマで平らになっていた）。足元 0.42 を支点に丸い体がつぶれ、はね返って落ち着く
+  const c = crushPose(k), rx = 0.38 * c.sx, ry = 0.38 * c.sy, cy = 0.42 - ry;
   ctx.fillStyle = col; ctx.strokeStyle = PAL.ink; ctx.lineWidth = 0.035;
-  ell(ctx, 0, 0.32, 0.5, 0.1); ctx.fill(); ctx.stroke();
-  ctx.strokeStyle = PAL.ink; ctx.lineWidth = 0.025;
-  for (const ex of [-0.12, 0.12]) { ctx.beginPath(); ctx.moveTo(ex - 0.03, 0.29); ctx.lineTo(ex + 0.03, 0.35); ctx.moveTo(ex + 0.03, 0.29); ctx.lineTo(ex - 0.03, 0.35); ctx.stroke(); }
+  ell(ctx, 0, cy, rx, ry); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = PAL.ink; ctx.lineWidth = 0.025; const e = Math.min(0.03, ry * 0.3);
+  for (const ex of [-0.12, 0.12]) { ctx.beginPath(); ctx.moveTo(ex - 0.03, cy - e); ctx.lineTo(ex + 0.03, cy + e); ctx.moveTo(ex + 0.03, cy - e); ctx.lineTo(ex - 0.03, cy + e); ctx.stroke(); }
 }
 
 // ---------------- 岩 ----------------

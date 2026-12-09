@@ -1,5 +1,5 @@
 {
- "at": "2026-12-09T11:38:09.492Z",
+ "at": "2026-12-09T11:50:38.292Z",
  "heroHeightM": 0.95,
  "walk60": {
   "slideCm": [
@@ -68,8 +68,8 @@
     "cm": 10
    }
   ],
-  "pops": 38,
-  "pops8": 9,
+  "pops": 34,
+  "pops8": 8,
   "popStates": [
    "ハンマー振り",
    "引き上げ",
@@ -77,7 +77,6 @@
    "跳び上がり",
    "はしご",
    "着地",
-   "ミス",
    "ハンマー持ち2",
    "ハンマー持ち",
    "落下"
@@ -132,10 +131,10 @@
   ]
  },
  "idle": {
-  "blinks": 16,
+  "blinks": 15,
   "blinkIntervalS": [
-   2.73,
-   4.7
+   2.65,
+   4.98
   ],
   "blinkDurS": 0.1,
   "breathCm": 1.89,
@@ -151,6 +150,44 @@
   "worstFootGapCm": 0.3,
   "at": "girders/L3b",
   "footIK": false
+ },
+ "hit": {
+  "barrelFromLeft": {
+   "fallDeg": -90,
+   "pushCm": 40,
+   "hopCm": 34,
+   "squash": 1
+  },
+  "barrelFromRight": {
+   "fallDeg": 90,
+   "pushCm": -40,
+   "hopCm": 34,
+   "squash": 1
+  },
+  "steam": {
+   "fallDeg": 0,
+   "pushCm": 0,
+   "hopCm": 45,
+   "squash": 1
+  },
+  "fall": {
+   "fallDeg": 0,
+   "pushCm": 0,
+   "hopCm": 0,
+   "squash": 1
+  },
+  "crush": {
+   "fallDeg": 0,
+   "pushCm": 0,
+   "hopCm": 0,
+   "squash": 0.4
+  },
+  "time": {
+   "fallDeg": -79,
+   "pushCm": 0,
+   "hopCm": 0,
+   "squash": 1
+  }
  },
  "bots": {
   "turnS": 0.43,

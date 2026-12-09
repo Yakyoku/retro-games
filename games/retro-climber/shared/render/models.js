@@ -157,13 +157,50 @@ export function poseHero(h, s, dt) {
     for (const l of L) { const ph = c + (l.s > 0 ? Math.PI : 0); set(l.hp, -0.6 - Math.sin(ph) * 0.45, 0, 0); set(l.kn, 1.0 + Math.sin(ph) * 0.4, 0, 0); }
     set(u.torso, 0.05, 0, 0); set(u.head, -0.15, 0, 0);
   } else if (s.state === 'dead') {
-    const k = Math.min(1, s.deadT / 0.5);
-    // 目を回してくるっと回り、ぺたんと倒れる
-    set(u.torso, 0, 0, 0); set(u.head, 0.3, Math.sin(t * 14) * 0.5, 0);
-    for (const a of A) { set(a.sh, -1.6 * k, 0, a.s * (1.2 + Math.sin(t * 20) * 0.2)); set(a.el, -0.4, 0, 0); }
-    for (const l of L) { set(l.hp, -0.3 * k, 0, l.s * 0.35); set(l.kn, 0.5, 0, 0); }
-    bodyY = s.deathCause === 'fall' ? 0 : Math.max(0, Math.sin(Math.min(1, s.deadT * 1.6) * Math.PI) * 0.35);
-    h.rotation.z = damp(h.rotation.z, s.deadT > 0.7 ? Math.PI / 2 * (s.facing > 0 ? 1 : -1) : 0, 8, dt);
+    // やられは原因で変える。ぶつかった物があれば、その反対へひるんで飛ばされ、そちらへ倒れる（hitDir: +1 = 右へ）
+    const T = s.deadT, k = Math.min(1, T / 0.5), c = s.deathCause, hd = s.hitDir || -(s.facing || 1);
+    const impact = c === 'barrel' || c === 'crate' || c === 'bolt' || c === 'bot';
+    let fallZ = 0, fallAt = 0.7;
+    if (impact) {
+      // 0〜0.15 秒: 当たった側から体が折れてひるむ（頭が遅れて振られる）→ 飛ばされて目を回しながら倒れる
+      const fl = Math.min(1, T / 0.08) * Math.max(0, 1 - Math.max(0, T - 0.15) / 0.3);
+      set(u.torso, 0.35 * fl, 0, hd * -0.5 * fl, 30); set(u.head, 0.3 - 0.4 * fl, Math.sin(t * 14) * 0.5 * (1 - fl), hd * -0.4 * fl, 18);
+      for (const a of A) { set(a.sh, -1.6 * k - 0.6 * fl, 0, a.s * (1.2 + Math.sin(t * 20) * 0.2) + hd * 0.6 * fl, 26); set(a.el, -0.4 - 0.8 * fl, 0, 0, 26); }
+      for (const l of L) { set(l.hp, -0.3 * k, 0, l.s * 0.35, 20); set(l.kn, 0.5, 0, 0, 20); }
+      bodyY = Math.max(0, Math.sin(Math.min(1, T * 1.6) * Math.PI) * 0.35);
+      h.position.x += hd * 0.4 * (1 - (1 - Math.min(1, T / 0.6)) ** 2);   // 飛ばされる（描画だけ。論理の位置は動かない）
+      fallZ = -hd;
+    } else if (c === 'steam') {
+      // 蒸気: 跳び上がって両手でお尻を押さえ、足をばたつかせてから、しりもち
+      set(u.torso, -0.25, 0, 0, 20); set(u.head, -0.3, 0, 0, 16);
+      for (const a of A) { set(a.sh, 0.7, 0, a.s * 0.5, 24); set(a.el, -1.4, 0, 0, 24); }
+      for (const l of L) { set(l.hp, -0.6 + Math.sin(t * 30 + l.s) * 0.5, 0, l.s * 0.2, 30); set(l.kn, 1.0 + Math.sin(t * 30 + l.s) * 0.4, 0, 0, 30); }
+      bodyY = T < 0.9 ? Math.sin(Math.min(1, T / 0.9) * Math.PI) * 0.45 : 0;
+      fallZ = 0; if (T > 0.9) { for (const l of L) { set(l.hp, -1.4, 0, l.s * 0.3, 14); set(l.kn, 0.3, 0, 0, 14); } bodyY = -0.2; }
+    } else if (c === 'fall') {
+      // 落下: 両腕を上へばたつかせ、脚をかく（回らない）
+      set(u.torso, -0.1, 0, 0); set(u.head, -0.35, 0, 0);
+      for (const a of A) { set(a.sh, -2.7 + Math.sin(t * 18 + a.s) * 0.45, 0, a.s * (0.6 + Math.sin(t * 18) * 0.3), 30); set(a.el, -0.3, 0, 0, 30); }
+      for (const l of L) { set(l.hp, -0.5 + Math.sin(t * 14 + l.s * 1.5) * 0.5, 0, l.s * 0.2, 26); set(l.kn, 0.8, 0, 0, 26); }
+      bodyY = 0;
+    } else if (c === 'crush') {
+      // 昇降機に挟まれる: 上からつぶれて平たくなり、腕が横へ広がる
+      set(u.torso, 0.2, 0, 0, 30); set(u.head, 0.4, 0, 0, 30);
+      for (const a of A) { set(a.sh, -0.3, 0, a.s * 1.4, 30); set(a.el, -0.2, 0, 0, 30); }
+      for (const l of L) { set(l.hp, -0.8, 0, l.s * 0.5, 30); set(l.kn, 1.4, 0, 0, 30); }
+      squashT = T < 0.12 ? 1 : 0.4; bodyY = 0;
+    } else {
+      // 時間切れ: がっくりとひざをつき、肩を落として頭を垂れ、ゆっくり前へ倒れる
+      const kk = Math.min(1, T / 0.8);
+      set(u.torso, 0.5 * kk, 0, 0, 8); set(u.head, 0.6 * kk, 0, 0, 8);
+      for (const a of A) { set(a.sh, 0.15, 0, a.s * 0.05, 8); set(a.el, -0.1, 0, 0, 8); }
+      for (const l of L) { set(l.hp, -1.3 * kk, 0, 0, 8); set(l.kn, 1.9 * kk, 0, 0, 8); }
+      bodyY = -0.28 * kk; fallZ = s.facing > 0 ? -1 : 1; fallAt = 1.3;
+    }
+    // 横に倒れたら手足を体に沿わせる（横に広げたままだと、倒れた向きで床の下へ突き出す）
+    if (fallZ && T > fallAt) { for (const a of A) { set(a.sh, -2.9, 0, a.s * 0.15, 8); set(a.el, -0.2, 0, 0, 8); } for (const l of L) { set(l.hp, -0.15, 0, 0, 8); set(l.kn, 0.25, 0, 0, 8); } set(u.torso, 0, 0, 0, 8); set(u.head, 0.2, Math.sin(t * 14) * 0.4, 0, 8); bodyY = 0; }
+    h.rotation.z = damp(h.rotation.z, fallZ && T > fallAt ? Math.PI / 2 * fallZ : 0, c === 'time' ? 3 : 8, dt);
+    h.position.y += 0.15 * Math.min(1, Math.abs(h.rotation.z) / (Math.PI / 2));   // 横に倒れたら体の厚みの半分だけ上げる（床にめり込まない）
   } else if (s.state === 'air') {
     const up = s.vy > 0;
     for (const a of A) { set(a.sh, up ? -2.4 : -1.4, 0, a.s * (up ? 0.25 : 0.7)); set(a.el, -0.3, 0, 0); }

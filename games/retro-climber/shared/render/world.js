@@ -614,7 +614,7 @@ export class World {
     const blink = p.invT > 0 && g.phase === 'play' && Math.floor(t * 12) % 2 === 0;
     this.hero.visible = !this.firstPerson && !blink;
     poseHero(this.hero, { state: p.state, vy: p.vy, moving: p.moving, speedK: Math.min(1, Math.abs(p.vx) / 3), braking: !!p.braking, walkPhase: p.walkPhase, climbPhase: p.y * 4.5, hammer: p.hammerT, swingT: p.swingT, landT: p.landT, pullT: p.pullT || 0,
-      deadT: p.deadT, deathCause: p.deathCause, facing: p.facing, victory: g.phase === 'clear' || g.phase === 'rescue' || g.phase === 'ending', scared: false }, dt);
+      deadT: p.deadT, deathCause: p.deathCause, hitDir: p.hitDir || 0, facing: p.facing, victory: g.phase === 'clear' || g.phase === 'rescue' || g.phase === 'ending', scared: false }, dt);
     // ---- 巨大な敵
     if (this.giant && g.boss) {
       const b = g.boss;

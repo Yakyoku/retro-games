@@ -63,7 +63,7 @@ export function startStage(g, index) {
 function makePlayer(x, y, plat) {
   return { x, y, vx: 0, vy: 0, facing: 1, state: 'ground', plat, coyote: 0, jumpBuf: 0, ladder: null,
     hammerT: 0, swingCd: 0, swingT: 0, invT: LIFE.invuln, airStartY: y, airHit: false, landT: 0, walkPhase: 0,
-    prevX: x, prevY: y, moving: false, climbDir: 0, deadT: 0, deathCause: null };
+    prevX: x, prevY: y, moving: false, climbDir: 0, deadT: 0, deathCause: null, hitDir: 0 };
 }
 function makeCrate(g, x, p, still = false) {
   return { id: 'c' + g.nextId++, x, y: surfaceY(p, x), vx: 0, vy: 0, plat: p.id, state: 'ride', still, prevRel: 0, jumped: false, spin: 0 };
@@ -547,7 +547,7 @@ function collide(g) {
         p.x = p.prevX; continue;
       }
       if (p.invT > 0) { p.airHit = true; continue; }
-      miss(g, ob.kind); return;
+      miss(g, ob.kind, ob.cx); return;
     }
     // 跳び越し: 空中で、その障害物の上を横切り、この跳躍で何にも触れていないとき 1 回だけ
     const rel = Math.sign(ob.cx - p.x) || o.prevRel;
@@ -578,7 +578,7 @@ function collide(g) {
     const s = ventState(g, v);
     if (s.state !== 'on') continue;
     const vy = surfaceY(g.stage.byId[v.plat], v.x);
-    if (overlapBox(p.x, py, w, h, v.x, vy, v.w * 0.8, v.h)) { if (p.invT <= 0) { miss(g, 'steam'); return; } }
+    if (overlapBox(p.x, py, w, h, v.x, vy, v.w * 0.8, v.h)) { if (p.invT <= 0) { miss(g, 'steam', v.x); return; } }
   }
   // 昇降機の天井
   if (p.state === 'ground') {
@@ -611,11 +611,13 @@ export function ventState(g, v) {
 }
 
 // ------------------------------------------------------------ ミス（同じ事故で 1 回だけ）
-export function miss(g, cause) {
+// hitX: ぶつかった物の x（ひるむ・飛ばされる向きを決める。描画だけが使う）
+export function miss(g, cause, hitX = null) {
   if (g.phase !== 'play') return false;
   const p = g.player;
   g.phase = 'dying'; g.phaseT = 0;
   p.state = 'dead'; p.deathCause = cause; p.deadT = 0; p.vx = 0;
+  p.hitDir = hitX == null ? -(p.facing || 1) : p.x >= hitX ? 1 : -1;
   p.vy = cause === 'fall' ? Math.min(p.vy, 0) : cause === 'crush' ? 0 : 0;
   p.hammerT = 0; p.swingT = 0;
   if (!g.stage.tutorial) { g.lives = Math.max(0, g.lives - 1); g.stats.misses++; }

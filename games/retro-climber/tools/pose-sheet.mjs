@@ -1,5 +1,5 @@
 // 鉄骨レスキュー — 動きのコマ並べ（「動き」観点の連続スクショ）。本物のモデル（models.js）を論理と同じ状態で動かし、横に並べて 1 枚に撮る。
-// 使い方（ビルド後）: node games/retro-climber/tools/pose-sheet.mjs [run|turn|jump|all] → progress/shots/pose-<名前>.jpg
+// 使い方（ビルド後）: node games/retro-climber/tools/pose-sheet.mjs [run|turn|jump|hit|all] → progress/shots/pose-<名前>.jpg
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { join, extname, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,7 +15,7 @@ await page.route(O + '/**', (r) => { let p = new URL(r.request().url()).pathname
 await page.goto(O + '/build-info.json');
 await page.setContent('<!doctype html><html><body style="margin:0;background:#20262e"><canvas id="c" width="1600" height="420"></canvas></body></html>');
 await page.addScriptTag({ type: 'importmap', content: JSON.stringify({ imports: { three: O + '/vendor/three/three.module.js', 'three/addons/': O + '/vendor/three/addons/' } }) });
-const names = want === 'all' ? ['run', 'turn', 'jump'] : [want];
+const names = want === 'all' ? ['run', 'turn', 'jump', 'hit'] : [want];
 for (const name of names) {
   const labels = await page.evaluate(async ([name, O]) => {
     const THREE = await import('three');
@@ -26,6 +26,16 @@ for (const name of names) {
     const sc = new THREE.Scene(); sc.background = new THREE.Color(0x20262e);
     sc.add(new THREE.HemisphereLight(0xdfe8ff, 0x403830, 1.6)); const dl = new THREE.DirectionalLight(0xffffff, 2.2); dl.position.set(2, 5, 6); sc.add(dl);
     const N = 8, cam = new THREE.OrthographicCamera(-N * 0.55, N * 0.55, 1.12, -0.06, 0.1, 50); cam.position.set(0, 0, 10); cam.lookAt(0, 0, 0);
+    // やられ: 原因ごと・時間ごとのコマ（樽は左から当たる＝右へ飛ばされる）
+    if (name === 'hit') {
+      const F = [['barrel', 1, 0.07, '樽(左から) 0.07秒 ひるむ'], ['barrel', 1, 0.35, '樽 0.35秒 飛ばされる'], ['barrel', 1, 1.2, '樽 1.2秒 右へ倒れる'], ['steam', -1, 0.4, '蒸気 0.4秒 跳び上がる'], ['steam', -1, 1.3, '蒸気 1.3秒 しりもち'], ['fall', 0, 0.5, '落下 ばたつく'], ['crush', 0, 0.4, '昇降機 つぶれる'], ['time', 0, 1.6, '時間切れ がっくり']];
+      const labels = [];
+      F.forEach(([c, hd, T, lb], i) => { const h = makeHero(); h.rotation.y = 0.62; const n = Math.round(T * 60);
+        for (let k = 0; k <= n; k++) { h.position.set(0, 0, 0); poseHero(h, { state: 'dead', vy: 0, moving: false, walkPhase: 0, climbPhase: 0, hammer: 0, swingT: 0, landT: 0, pullT: 0, deadT: k / 60, deathCause: c, hitDir: hd, facing: 1 }, 1 / 60); }
+        h.position.x += (i - (F.length - 1) / 2) * 1.1; h.position.y += 0.25; sc.add(h); labels.push(lb); });
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(N * 1.2, 0.05, 0.6), new THREE.MeshStandardMaterial({ color: 0x8a3a2a })); floor.position.y = 0.225; sc.add(floor);
+      cam.top = 1.5; cam.updateProjectionMatrix(); r.render(sc, cam); return labels;
+    }
     // 論理で状態を作る（右へ走る→離す、右→左の切り返し、ジャンプ）
     const g = core.createGame({ stage: 0, difficulty: 'easy', seed: 1 }); g.phase = 'play'; g.barrels.length = 0; if (g.boss) g.boss.timer = 1e9;
     for (let i = 0; i < 30; i++) core.step(g, {});

@@ -109,6 +109,11 @@ const res = await page.evaluate(async () => {
   { let worst = 0, where = '';
     for (const st of STAGES) for (const p of st.platforms) { const sl = (p.y1 - p.y0) / (p.x1 - p.x0); const d = Math.abs(sl) * 0.09 * 100; if (d > worst) { worst = d; where = `${st.id}/${p.id}`; } }
     out.contact = { worstFootGapCm: +worst.toFixed(1), at: where, footIK: false }; }
+  // ---- 15. やられ: 原因と当たった向きで反応が変わるか（倒れる向き・飛ばされる距離・最高点・つぶれ）
+  { const one = (c, hd) => { const h = makeHero(); new THREE.Scene().add(h); h.rotation.y = 0.62; let top = 0, dx = 0, sq = 1;
+      for (let i = 0; i <= 120; i++) { h.position.set(0, 0, 0); poseHero(h, { ...base, state: 'dead', deadT: i / 60, deathCause: c, hitDir: hd }, 1 / 60); top = Math.max(top, h.userData.body.position.y); dx = h.position.x; sq = Math.min(sq, h.userData.squash); }
+      return { fallDeg: Math.round(h.rotation.z * 180 / Math.PI), pushCm: Math.round(dx * 100), hopCm: Math.round(top * 100), squash: +sq.toFixed(2) }; };
+    out.hit = { barrelFromLeft: one('barrel', 1), barrelFromRight: one('barrel', -1), steam: one('steam', -1), fall: one('fall', 0), crush: one('crush', 0), time: one('time', 0) }; }
   // ---- 13. ほかのキャラ・31. ロボ: core と同じ動き（1.1 m/秒で 2m 進み、端で 0.5 秒止まって反転）を 2 体で。向き変え・傾き・揺り戻し・車輪の滑り・個体差
   { const dt = 1 / 60, mk = (idx) => { const o = makeBot(); new THREE.Scene().add(o); return { o, idx, x: 0, dir: 1, pause: 0 }; }, bs = [mk(0), mk(1)];
     let maxStep = 0, tiltMax = 0, rockBack = 0, skid = 0, turnS = null; const bob = [[], []]; let stopAt = null, prevYaw = null;

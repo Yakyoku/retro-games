@@ -144,6 +144,17 @@ const ONLY = process.env.ONLY || '', want = (k) => !ONLY || ONLY.split(',').incl
   await save('motion3dz-sway.png'); log('sway');
   }
 
+  if (want('idle')) {
+  // J. 3D の自機の待機（浮遊・翼の揺れ・周りを見る）: 止めた自機の右上に敵を 1 機止めて、0.2 秒ごと 16 コマ
+  await pg.evaluate(() => __newSheet(8, 2, 192, 108));
+  await pg.evaluate(() => { __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true; const p = g.player; __run(200, () => { g.ebullets.length = 0; return {}; }); p.y = 6;
+    const e = g.enemies.find((q) => !q.dead && !q.boss && !q.anchor); window.__pin = () => { g.ebullets.length = 0; for (const q of g.enemies) if (q !== e) q.dead = true; if (e) { e.x = e.px = p.x + 6; e.y = e.py = p.y + 4; e.vx = 0; e.vy = 0; e.hp = 99; } return {}; };
+    __step(60, __pin); const R = __ow.renderer; for (let i = 0; i < 600; i++) { __step(1, __pin); const id = R.idleSt; if (id && id.glT >= 0) break; } });
+  const PL = '() => { const p = __ow.game.player; return [p.x, p.y, p.z || 0]; }';
+  for (let k = 0; k < 16; k++) { const lab = await pg.evaluate(() => { const id = __ow.renderer.idleSt; return id && id.glT >= 0 ? '見る' : ''; }); await snap(`待機 +${(k * 0.2).toFixed(1)}秒 ${lab}`, PL, 6); await pg.evaluate(() => __step(12, __pin)); }
+  await save('motion3dz-idle.png'); log('idle');
+  }
+
   if (want('medium')) {
   // C. 面ごとの空気: 同じ爆発（中）を 1・4・6・7 面で、20 tick ごと
   await pg.evaluate(() => __newSheet(4, 4, 192, 108));

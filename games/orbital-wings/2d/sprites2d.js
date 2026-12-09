@@ -5,7 +5,7 @@ import { face as picoFace } from '../shared/face.js';
 import { picoEyes, visorLook } from '../shared/gaze.js';
 import { VIEW_W, VIEW_H, SHIELD, PLAYER } from '../shared/config.js';
 import { WALKER_GAIT, drawAngle } from '../shared/gait.js';
-import { blink, shipIdle } from '../shared/idle.js';
+import { blink, shipIdle, glanceTarget } from '../shared/idle.js';
 import { CROWD } from '../shared/crowd.js';
 import { flinch } from '../shared/react.js';
 import { flameSway, shipHeft, HEFT, walkerSway, landSquash, rollPhases, tipSway, TIP_GAIN, shipKick } from '../shared/sway.js';
@@ -136,7 +136,7 @@ export function drawPlayer(R, g) {
   if (st.enter > 0 && !entering) st.wave = 0.6;
   st.wave = Math.max(0, (st.wave || 0) - dt);
   // 待機: 操作をやめると小さく浮き、ときどき翼を揺らす（shared/idle.js。見た目だけ）
-  const idl = shipIdle(st.idle || (st.idle = {}), now, dt, !!(p.vx || p.vy || p.vz) || entering || g.state === 'stageclear');
+  const idl = shipIdle(st.idle || (st.idle = {}), now, dt, !!(p.vx || p.vy || p.vz) || entering || g.state === 'stageclear', glanceTarget(g, p));
   const rp = g.state === 'stageclear' ? rollPhases(g.clearTimer + a) : { dy: 0, pitch: 0 };   // 回転のため・余韻（shared/sway.js）
   const kk = shipKick(R.kick || (R.kick = {}), dt);   // 強い出来事で押される（スピードアップで沈んで伸びる・シールドで後ろへ。shared/sway.js）
   ctx.save(); ctx.translate(x + kk.dx, y + idl.dy + rp.dy + kk.dy); ctx.rotate(st.tilt * -0.1 + hf.pitch + kk.pitch + rp.pitch + idl.pitch + idl.roll * 0.5 + (st.wave > 0 ? Math.sin((0.6 - st.wave) * 21) * 0.16 * (st.wave / 0.6) : 0));

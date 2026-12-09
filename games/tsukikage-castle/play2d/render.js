@@ -1094,7 +1094,7 @@ export class Renderer2D {
       else if (e.type === 'death' && (e.cause === 'enemy' || e.cause === 'shot' || e.cause === 'boss' || e.cause === 'fire')) this.burst(e.x, e.y + 0.8, 16, ['#d23a3a', '#ffe9a0', '#cfe0ff'], 6, 'spark');
       else if (e.type === 'burn') this.burst(e.x, e.y + 0.2, 8, ['#ffcf6a', '#ff6a20'], 3, 'spark');
       else if (e.type === 'land') this.dust(g.player.x, g.player.y, 7);
-      else if (e.type === 'eStep' && e.kind === 'brute') this.dust(e.x, e.y, 3);
+      else if (e.type === 'eStep' && (e.kind === 'brute' || e.gait === 'gallop')) this.dust(e.x, e.y, e.kind === 'brute' ? 3 : 2);
       else if (e.type === 'skid') { // 急停止・切り返し: 流れていた向きへ低く土ぼこりを蹴り出す
         for (let i = 0; i < 7 && this.parts.length < 400; i++) { const r = Math.random(); this.parts.push({ x: e.x + e.dir * (0.15 + r * 0.2), y: e.y + 0.04, vx: e.dir * (1.2 + r * 2.2), vy: 0.3 + Math.random() * 0.7, t: 0, life: 0.35 + Math.random() * 0.25, c: 'rgba(190,180,170,0.6)', s: 0.08 + Math.random() * 0.1, kind: 'puff', rot: 0, vr: 0 }); }
       }

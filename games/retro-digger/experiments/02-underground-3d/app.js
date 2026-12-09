@@ -617,7 +617,7 @@ renderer.setAnimationLoop((now, frame) => {
   const nozX = Math.min(0.17, 0.36 * Math.tan(camera.fov * Math.PI / 360) * camera.aspect * 0.62);
   const kick = kickStep(KICK, dt); // 送気の反動（-0.3〜1 ほど）
   // 12/9: 手を少し外へ傾け（z -0.22）、指の並びが一人称の角度から読めるように。送気で手首が上へはね、少し手前へ戻る
-  if (!xr) { if (world.nozzle.parent !== camera) camera.add(world.nozzle); world.nozzle.userData.hand.visible = true; world.nozzle.position.set(nozX, -0.16 + kick * 0.006, -0.36 + kick * 0.012); world.nozzle.rotation.set(0.08 + kick * 0.16, 0.12, -0.22); world.nozzle.scale.setScalar(0.65);
+  if (!xr) { if (world.nozzle.parent !== camera) camera.add(world.nozzle); world.nozzle.userData.hand.visible = true; world.nozzle.userData.mirror = true; world.nozzle.position.set(nozX, -0.16 + kick * 0.006, -0.36 + kick * 0.012); world.nozzle.rotation.set(0.08 + kick * 0.16, 0.12, -0.22); world.nozzle.scale.setScalar(0.65);
     // クリア時: ノズルを掲げて回す（勝ちのポーズ）
     if (g && (g.phase === 'clear' || g.phase === 'done')) { const k = Math.min(1, g.phaseT / 0.35), e = 1 - (1 - k) * (1 - k);
       world.nozzle.position.set(nozX - 0.07 * e, -0.16 + 0.17 * e + Math.sin(g.phaseT * 9) * 0.012 * e, -0.36 - 0.04 * e);

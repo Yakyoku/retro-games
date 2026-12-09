@@ -460,6 +460,8 @@ export const BEAST_GAIT = { walk: [0, 0.5, 0.25, 0.75], gallop: [0, 0.1, 0.5, 0.
 // 駆け足は後ろ足で蹴る間は頭が上がり（背が伸び）、前足で受ける間は頭が下がる（背が縮む）。全部の脚が宙にある瞬間に胴がいちばん高い
 export const BEAST = { L: 0.55, walk: { duty: 0.65, v: 0.8, lift: 0.07, bob: 0.015, pitch: 0.03 }, gallop: { duty: 0.3, lift: 0.16, bob: 0.07, pitch: 0.16 } };
 BEAST.walk.stride = natStride(BEAST.walk.v, BEAST.L); BEAST.gallop.stride = natStride(ENEMIES.beast.speed, BEAST.L);
+// 足音を鳴らす脚（core.js の beastStep）: 歩きは全部、駆け足は後ろ・前の対の先に着く脚
+export const BEAST_STEP = { walk: [0, 1, 2, 3], gallop: [0, 2] };
 export function beastLegs(e, A) {
   const ch = e.st === 'charge', G = ch ? BEAST.gallop : BEAST.walk, d = A.walk * (e.face || 1) / 2.2, E = G.duty * G.stride;
   const legs = (ch ? BEAST_GAIT.gallop : BEAST_GAIT.walk).map((o) => {

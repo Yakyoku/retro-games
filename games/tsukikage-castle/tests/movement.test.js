@@ -249,6 +249,28 @@ test('足音タイミング: 二本足の雑魚の足音（eStep）は描く足�
   for (const kind of Object.keys(BIPED)) { const s = AUDIO_EVENTS.eStep.by({ kind }); assert.ok(s.every((k) => SFX[k]), `${kind} の足音がある`); }
 });
 
+test('足音タイミング（牙獣）: 牙獣の足音は描く脚が床に着く瞬間に鳴る（うろつきは 4 本・前進も後ずさりも、駆け足は対の先の脚）', async () => {
+  const { BEAST, BEAST_GAIT, BEAST_STEP, beastLegs, enemyAnim } = await import('../shared/anim.js');
+  const { enemyStep } = await import('../shared/core.js');
+  const { ENEMIES } = await import('../shared/config.js');
+  for (const [st, v] of [['idle', 0.8], ['idle', -0.8], ['charge', ENEMIES.beast.speed]]) for (const face of [1, -1]) {
+    const gait = st === 'charge' ? 'gallop' : 'walk', G = BEAST[gait];
+    const g = { events: [], player: { x: 0 }, view: null }, e = { type: 'beast', x: -2 * face * Math.sign(v), y: 0, face, phase: 0.7, st, ground: true };
+    let n = 0, prev = beastLegs(e, enemyAnim(e, 0));
+    enemyStep(g, e);
+    for (let i = 0; i < 240; i++) { e.x += face * v * TICK; g.player.x = e.x + 1; g.events = []; enemyStep(g, e); const L = beastLegs(e, enemyAnim(e, 0));
+      for (const ev of g.events) { n++; assert.equal(ev.kind, 'beast'); assert.equal(ev.gait, gait);
+        assert.ok(BEAST_STEP[gait].includes(ev.leg), '鳴らす脚'); assert.ok(L[ev.leg].h === 0 && prev[ev.leg].h > 0, `${st} ${v} ${face}: 脚 ${ev.leg} が宙→床に着いた瞬間`); }
+      const landed = BEAST_STEP[gait].filter((j) => L[j].h === 0 && prev[j].h > 0); assert.equal(g.events.length, Math.min(1, landed.length), '着いたのに鳴らない脚がない');
+      prev = L; }
+    const want = 4 * Math.abs(v) / G.stride * BEAST_STEP[gait].length; assert.ok(Math.abs(n - want) <= 1.5, `${st} ${v} 4 秒の足音 ${n} / ${want.toFixed(1)}`);
+  }
+  const g = { events: [], player: { x: 0 }, view: null }, e = { type: 'beast', x: 40, y: 0, face: 1, phase: 0, st: 'charge', ground: true };
+  for (let i = 0; i < 60; i++) { e.x += 9 * TICK; enemyStep(g, e); } assert.equal(g.events.length, 0, '遠いと鳴らない');
+  const { AUDIO_EVENTS, SFX } = await import('../shared/audio/sfx.js');
+  for (const gait of ['walk', 'gallop']) { const s = AUDIO_EVENTS.eStep.by({ kind: 'beast', gait }); assert.ok(s.length && s.every((k) => SFX[k]), `${gait} の足音がある`); }
+});
+
 test('アニメ原則: 踏み切りの直後は後ろの脚を伸ばしきり・前の膝を引き上げ・腕を振り上げ（伸び）、その後に空中の形（縮み）へ移る', async () => {
   const { knightPose, knightJoints, smoothPose, jumpKick, BONES } = await import('../shared/anim.js');
   const g = createGame({ noEnemies: true, stage: 0 }); for (let i = 0; i < 400 && g.mode !== 'play'; i++) step(g, {});

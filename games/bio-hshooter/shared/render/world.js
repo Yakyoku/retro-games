@@ -461,7 +461,7 @@ export class World {
         /* 動き 3 番（自走 171）: 向きは「今の速度」ではなく、追従の時定数 τ（＝1/追従の速さ、最大 HEAD_LEAD_MAX 秒）ぶん先の速度（速度＋加速度×τ）へ向ける。
            一定の割合で曲がるとき、追いかけの遅れがちょうど打ち消される（以前はドリフトリングが進む向きより中央 11°・最大 49° 遅れて横滑りに見えた） */
         const hk = 9 * Math.min(1, sp / 5), tau = Math.min(HEAD_LEAD_MAX, 1 / Math.max(hk, 1e-3));
-        if (e.look != null) m.head = dampAngle(m.head, e.look, 10, dt); // ニット: 身震いの間に突進する向きへ振り向く（以前は突進が始まってから向き、最大 47° ずれた）
+        if (e.look != null) { const nh = dampAngle(m.head, e.look, 10, dt), dh = Math.atan2(Math.sin(nh - m.head), Math.cos(nh - m.head)), mx = 14 * dt; m.head += Math.max(-mx, Math.min(mx, dh)); } /* 自走 174: 振り向きは最大 14 rad/s（ボスが右向きに産むニットが 180° 振り向くとき、30fps で 1 コマ 48° 回っていた） */ // ニット: 身震いの間に突進する向きへ振り向く（以前は突進が始まってから向き、最大 47° ずれた）
         else if (sp > 0.6) m.head = dampAngle(m.head, Math.atan2(m.vy + (m.ayv || 0) * tau, m.vx + (m.axv || 0) * tau), hk, dt); /* 動き 3 番（自走 149）: 遅いときほどゆっくり向く。U ターンの底で速さが落ち、進む向きが一気に回って 30fps で 1 コマ 47° 跳んでいた */
         const w = Math.atan2(Math.sin(m.head - prev), Math.cos(m.head - prev)) / dt;
         m.turn = damp(m.turn, w, 8, dt);

@@ -72,12 +72,13 @@ function spinnerBlades(c) {
     path(c, [0, -9.2, 2.7, -2.6, 0, -0.6]); c.fillStyle = 'rgba(8,60,120,.42)'; c.fill();                 // 右の面は暗い
     path(c, [0, -9.2, -0.9, -3.4, 0, -0.6]); c.fillStyle = 'rgba(255,255,255,.55)'; c.fill();            // 稜線の反射
     path(c, [0, -9.2, 2.7, -2.6, 0, -0.6, -2.7, -2.6]); c.lineWidth = 0.4; c.strokeStyle = OUT; c.stroke();
+    path(c, [0, -9.2, 1.1, -6.4, -1.1, -6.4]); c.fillStyle = lin(c, 0, -9.2, 0, -6.4, ['#ffe0f2', '#ff4fb0', '#a0105c']); c.fill(); // 163 回目: 刃の先をマゼンタに（敵の差し色）
     c.restore();
   }
 }
 function spinnerCore(c) {
-  plate(c, circlePts(0, 0, 3, 3, 8, TAU / 16), ['#c8f4ff', '#3a8ac8', '#0a2c50'], { bev: 0.4, spec: 0.3 });
-  eye(c, 0, 0, 1.6, ['#ffffff', '#b8f4ff', '#2a9ae0']);
+  plate(c, circlePts(0, 0, 3, 3, 8, TAU / 16), ['#ffd0ec', '#d0307e', '#4a0828'], { bev: 0.4, spec: 0.3 }); // 163 回目: 中心をシアン→マゼンタ（シアンは自機・弾の色）
+  eye(c, 0, 0, 1.6, ['#ffffff', '#ffc0e4', '#e02a8a']);
 }
 // ダイバー: 可変翼の突撃機（翼は別。突進の前にたたむ）
 function diverBody(c) {

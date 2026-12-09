@@ -288,7 +288,7 @@ export function poseNozzleHand(noz, k) {
   const u = noz.userData; if (!u.fingers) return;
   u.fingers.forEach((f, i) => { f.rotation.y = -1.35 + 0.25 * k + i * 0.04; if (f.userData.tip) f.userData.tip.rotation.y = 0.75 + 0.75 * k + i * 0.04; }); // 付け根でグリップの前へ回し、先の節でグリップを巻き込む（12/9）
   u.thumb.rotation.x = 0.25 + 0.45 * k;
-  u.hand.scale.set(1 - 0.1 * k, 1, 1 - 0.06 * k);
+  u.hand.scale.set((1 - 0.1 * k) * (u.mirror ? -1 : 1), 1, 1 - 0.06 * k); // mirror: 指の並びをカメラ側（左）へ
 }
 
 // ---------- 主人公「ポンプ隊員」（紹介画面用。プレイ中は一人称なので体は出さない） ----------

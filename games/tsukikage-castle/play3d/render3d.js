@@ -931,9 +931,16 @@ export class Renderer3D {
       want = this.sectionFor(g.def, px, py, this.vrSection);
       if (!g.def.vertical) want = { ...want, y: Math.min(g.def.H - VH / 2, Math.max(VH / 2, g.cam.y)) };
     }
-    if (!this.vrSection) { this.vrSection = want; }
+    if (!this.vrSection) { this.vrSection = want; this._vrTy = null; }
     else if (want.i !== this.vrSection.i && !vr.fading) { vr.fading = { t: 0, to: want }; this.app.hold = true; }
-    if (!g.def.vertical && this.vrSection && want.i === this.vrSection.i) this.vrSection.y += (want.y - this.vrSection.y) * Math.min(1, dt * 1.5); // 縦の小さな追従はゆっくり
+    if (!g.def.vertical && this.vrSection && want.i === this.vrSection.i) {
+      // 縦の追従: 跳んでいる間は箱庭を動かさない（体を動かしていないのに景色が動くと酔う）。地面に立っているか、盤面の端に近づいたときだけ、
+      // 1.5 マス以上ずれたら目標を決め直し、そこまでゆっくり動かす（以前は跳ぶたびに追従して 22 秒で 19 回動き出していた）
+      const p = g.player, sy = this.vrSection.y, edge = p && Math.abs(py - sy) > VH / 2 - 2.5;
+      if (this._vrTy == null || this._vrSecI !== want.i) { this._vrTy = sy; this._vrSecI = want.i; }
+      if ((!p || p.ground || edge) && Math.abs(want.y - this._vrTy) > 1.5) this._vrTy = want.y;
+      const d = this._vrTy - sy; if (Math.abs(d) > 0.02) this.vrSection.y += d * Math.min(1, dt * 1.5); else this.vrSection.y = this._vrTy;
+    }
     if (vr.fading) {
       const f = vr.fading; f.t += dt;
       const half = VR.fade / 2;

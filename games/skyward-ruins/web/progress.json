@@ -77,7 +77,7 @@
       "name": "公開（遊べる状態で届いているか）",
       "score": 2,
       "reason": "公開 URL は制作状況ページのみで、ゲームはまだ遊べない。ただし Unity の自動ビルド（GitHub Actions・GameCI）を配置して実際に走らせ、Secrets の登録・Unity の起動までは確認済み。止まっているのはライセンス認証だけ（ULF はマシン不一致、メール＋パスワードは Invalid Credential）。制作状況ページにもこの状況を正確に表示した。",
-      "plan": "①藤田さんが Unity ID のパスワードを確かめて UNITY_PASSWORD を登録し直す（2 段階認証は外す）②CI を再実行し、EditMode テストと WebGL ビルドの成功を確認 ③17 時台の公開枠（キャットウォー3D がまとめて公開）で同じサイトへ ④公開版で注記・両モード・再読込を確認",
+      "plan": "①藤田さんが UNITY_EMAIL と UNITY_PASSWORD を手で打ち直して登録し直す（前後の空白・改行なし、2 段階認証は外す。Google 等でのサインインなら Unity ID のパスワードを別に作る）②Actions の「Run workflow」で手動実行し、EditMode テストと WebGL ビルドの成功を確認 ③17 時台の公開枠（キャットウォー3D がまとめて公開）で同じサイトへ ④公開版で注記・両モード・再読込を確認",
       "claudeCap": 2,
       "updated": "2026-12-08T13:50:00Z"
     }
@@ -113,7 +113,7 @@
     "公開後：ブラウザの開発者ツールで Build/*.br の応答に Content-Encoding: br が付いているか（付いていなければ _headers を見直す）",
     "Quest 3：VR のタイトル・一時停止メニューと HUD が盤面に隠れず手前に見えるか（盤面に重なる所は UI が上に描かれる）"
   ],
-  "blocked": "Unity のビルドには利用者の Unity ID（無料の Personal で可）が必要。GitHub Secrets への登録と .github/workflows への CI 配置の許可が済むまで、play2d・play3d・ui・stability・release は大きく上げられない。自走ではこれらを飛ばし、Claude だけで上げられる観点（キャラクター・ステージ・音・仕組み）から改善する。",
+  "blocked": "Unity のビルドは GitHub Actions で行う（2026-12-09 から手動実行だけ）。Secrets は登録済みだが、メールとパスワードの組を Unity が受け付けない（Invalid Credential 143.002。12/9 07:00 JST 前後の手動実行で確認）。ULF は家の PC 専用のため CI では使えない。藤田さんが UNITY_EMAIL と UNITY_PASSWORD を手で打ち直して登録し直したら、手動で 1 回だけ実行して確かめる。それまで play2d・play3d・ui・stability・release は上げられない",
   "history": [
     {
       "at": "2026-12-04T15:20:00Z",
@@ -748,6 +748,21 @@
     {
       "at": "2026-12-09T02:25:00Z",
       "what": "安定性（4 のまま）：alloc-check.py の対象をゲーム本体（Core の Sim.Step）にも広げ、地上物の掃除で Scroll を読むラムダが毎フレーム作られていた所を自前の詰め直しに変更。さらに Core テストに「遊んでいるフレームだけで Sim.Step が作るヒープの量」を実測する項目を追加（後半エリア 6 本・8715 フレーム）：弾の使い回し前の Sim は 58 バイト/フレーム、今は 1.3 バイト/フレーム。上限 8 バイトを合格条件に（258 件合格。固定入力の結果も一致）。Unity の CI は引き続きライセンス認証で停止（UNITY_PASSWORD 待ち）",
+      "scores": {
+        "character": 9,
+        "mechanics": 9,
+        "stages": 9,
+        "play2d": 4,
+        "play3d": 4,
+        "sound": 8,
+        "ui": 5,
+        "stability": 4,
+        "release": 2
+      }
+    },
+    {
+      "at": "2026-12-09T07:10:00Z",
+      "what": "公開（2 のまま）：CI の失敗を全件調べ、12/8 17:40 UTC 以降は失敗の繰り返しによるアカウントの一時ブロック（132.182）だったと判明。自動起動の push のたびにログインを試みていたため、藤田さんの判断で CI を手動実行だけに変更。ブロック解除後の手動実行 1 回では Invalid Credential（143.002）＝メールとパスワードの組が受け付けられない。進捗ページの「止まっている理由」と公開の具体策を最新に更新",
       "scores": {
         "character": 9,
         "mechanics": 9,

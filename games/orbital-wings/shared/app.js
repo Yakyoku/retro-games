@@ -294,7 +294,10 @@ export class App {
     const eGot = ZUKAN_ENEMY.filter((z) => Save.zukan('e:' + z.id) > 0).length;
     const ecards = ZUKAN_ENEMY.map((z) => { const n = Save.zukan('e:' + z.id), open = n > 0;
       return `<div class="zk zs${open ? '' : ' lock'}"><img src="../shared/zukan/e/${z.id}.jpg" alt=""><div><b>${open ? esc(z.name) : '？？？'}</b><small>第 ${z.stage} 面${open ? `・倒した数 ${n}` : ''}</small><p>${open ? esc(z.line) : 'まだ倒していない。'}</p></div></div>`; }).join('');
-    this.setMenu({ id: 'zukan', cls: 'wide', title: `キャラクター図鑑　ボス ${got} / ${all}・小型の敵 ${eGot} / ${ZUKAN_ENEMY.length}`, body: `<div class="zukan">${cards}<h4 class="zkh">小型の敵</h4>${ecards}</div>`, items: [{ label: 'もどる', hint: '上下キー・スティックで図鑑を送る', act: () => this.popMenu() }] }, true);
+    // VR では HTML を描けないので、札の中身を構造のまま渡す（3d/xr.js が 1 ページ 3 件の絵つきの札で描く）
+    const zk = [...ZUKAN.map((z) => { const n = z.open ? -1 : Save.zukan(z.id), open = z.open || n > 0; return { img: `../shared/zukan/${z.img}`, open, name: open ? z.name : '？？？', sub: open ? z.en : `第 ${z.stage} 面のボス`, line: open ? z.line : 'まだ倒していない。倒すと紹介が読める。', n: n > 0 ? n : 0 }; }),
+      ...ZUKAN_ENEMY.map((z) => { const n = Save.zukan('e:' + z.id), open = n > 0; return { img: `../shared/zukan/e/${z.id}.jpg`, open, small: true, name: open ? z.name : '？？？', sub: `小型の敵・第 ${z.stage} 面`, line: open ? z.line : 'まだ倒していない。', n }; })];
+    this.setMenu({ id: 'zukan', cls: 'wide', zk, title: `キャラクター図鑑　ボス ${got} / ${all}・小型の敵 ${eGot} / ${ZUKAN_ENEMY.length}`, body: `<div class="zukan">${cards}<h4 class="zkh">小型の敵</h4>${ecards}</div>`, items: [{ label: 'もどる', hint: '上下キー・スティックで図鑑を送る', act: () => this.popMenu() }] }, true);
   }
   showCredits() {
     this.setMenu({ cls: 'wide', title: 'クレジット', body: `

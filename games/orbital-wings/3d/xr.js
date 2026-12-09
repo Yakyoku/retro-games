@@ -186,6 +186,11 @@ export class XRSupport {
     if (this.needRecenter && frame) { if (--this.needRecenter === 0) this.recenter(); }
     // メニューをレーザーで指してトリガーで決定
     const menuOn = this.menuP.visible;
+    if (menuOn && this.app.menu?.zk) {     // 図鑑: 左スティックの左右でページを送る（倒した瞬間に 1 ページ）
+      const { L } = this.readPads(), sx = L ? L.sx : 0, dir = sx > 0.6 ? 1 : sx < -0.6 ? -1 : 0;
+      if (dir && dir !== this.zkStick) { this.zkPage = (this.zkPage || 0) + dir; this.menuKey = null; this.app.sfx('cursor'); }
+      this.zkStick = dir;
+    }
     this.r.scene.updateMatrixWorld();
     for (const k of this.ctrl) {
       const src = k.c.userData.src;
@@ -209,7 +214,8 @@ export class XRSupport {
         this.app.menu.sel = it.i; this.app.drawMenu(); this.app.sfx('cursor'); this.pulse(src.handedness, 0.08, 15);
       }
       if (trig && !was && it) {
-        if (it.btn === 'recenter') this.recenter();
+        if (it.btn === 'zkPrev' || it.btn === 'zkNext') { this.zkPage = (this.zkPage || 0) + (it.btn === 'zkNext' ? 1 : -1); this.menuKey = null; this.app.sfx('cursor'); }
+        else if (it.btn === 'recenter') this.recenter();
         else if (it.btn === 'exit') this.end();
         else if (it.i !== undefined) {
           const item = this.app.menu?.items[it.i];
@@ -242,6 +248,36 @@ export class XRSupport {
     this.overP.visible = !!(ban || toast);
     if (this.overP.visible && ok !== this.overKey) { this.overKey = ok; this.drawOverlay(ban, toast, kind); }
   }
+  // 図鑑（VR）: 1 ページ 3 件の絵つきの札。名前 40px・説明 30px（1.5m 先で約 1°以上）。レーザーの「まえ／つぎ」か左スティックの左右で送る
+  zkImg(src) { const c = this.zkImgs || (this.zkImgs = new Map()); let im = c.get(src); if (!im) { im = new Image(); im.onload = () => { this.menuKey = null; }; im.src = src; c.set(src, im); } return im.complete && im.naturalWidth ? im : null; }
+  drawZukan(m, x, W, H) {
+    const per = 3, pages = Math.ceil(m.zk.length / per); this.zkPage = Math.max(0, Math.min(pages - 1, this.zkPage || 0));
+    let y = 40;
+    x.textAlign = 'left'; x.font = `700 34px ${FONT}`; x.fillStyle = '#ffcf3a';
+    for (const ln of wrap(x, m.title, W - 112).slice(0, 1)) { x.fillText(ln, 56, y + 36); y += 44; }
+    y += 8;
+    const ch = 206;
+    m.zk.slice(this.zkPage * per, this.zkPage * per + per).forEach((z, i) => {
+      const cy = y + i * (ch + 8);
+      x.fillStyle = z.open ? 'rgba(40,60,120,0.55)' : 'rgba(30,34,52,0.6)'; roundRect(x, 40, cy, W - 80, ch, 14); x.fill();
+      const im = this.zkImg(z.img), s = ch - 24;
+      x.save(); roundRect(x, 52, cy + 12, s, s, 10); x.clip();
+      if (im) { x.filter = z.open ? 'none' : 'brightness(0.15) grayscale(1)'; const k = Math.max(s / im.naturalWidth, s / im.naturalHeight); x.drawImage(im, 52 + (s - im.naturalWidth * k) / 2, cy + 12 + (s - im.naturalHeight * k) / 2, im.naturalWidth * k, im.naturalHeight * k); x.filter = 'none'; }
+      else { x.fillStyle = '#0c1020'; x.fillRect(52, cy + 12, s, s); }
+      x.restore();
+      const tx = 52 + s + 24, tw = W - 40 - tx - 20;
+      x.fillStyle = z.open ? '#ffffff' : '#8890a8'; x.font = `700 40px ${FONT}`; x.fillText(z.name, tx, cy + 52);
+      x.fillStyle = '#5ad8ff'; x.font = `600 26px ${FONT}`; x.fillText(z.sub + (z.n > 0 ? `　倒した数 ${z.n}` : ''), tx, cy + 88);
+      x.fillStyle = '#dfe6ff'; x.font = `400 30px ${FONT}`;
+      wrap(x, z.line, tw).slice(0, 3).forEach((ln, k) => x.fillText(ln, tx, cy + 124 + k * 36));
+    });
+    y += per * (ch + 8) - 4;
+    // ページ送り
+    const pb = (label, bx, btn, on) => { x.fillStyle = on ? 'rgba(30,50,110,0.9)' : 'rgba(30,34,52,0.6)'; roundRect(x, bx, y, 260, 60, 12); x.fill(); x.strokeStyle = on ? '#5ad8ff' : '#3a4460'; x.lineWidth = 2; x.stroke(); x.fillStyle = on ? '#fff' : '#59627a'; x.font = `700 32px ${FONT}`; x.textAlign = 'center'; x.fillText(label, bx + 130, y + 42); if (on) this.rects.push({ btn, x: bx, y, w: 260, h: 60 }); };
+    pb('◀ まえ', 48, 'zkPrev', this.zkPage > 0); pb('つぎ ▶', W - 308, 'zkNext', this.zkPage < pages - 1);
+    x.fillStyle = '#cfd8f0'; x.font = `600 32px ${FONT}`; x.textAlign = 'center'; x.fillText(`${this.zkPage + 1} / ${pages}`, W / 2, y + 42); x.textAlign = 'left';
+    return y + 66;
+  }
   drawMenu(m) {
     const { ctx: x, tex } = this.menuP.userData, W = 1024, H = 1024;
     x.clearRect(0, 0, W, H);
@@ -249,6 +285,7 @@ export class XRSupport {
     x.strokeStyle = 'rgba(120,160,255,0.6)'; x.lineWidth = 3; x.stroke();
     let y = 48;
     this.rects = [];
+    if (m.zk) { if (this.zkMenu !== m) { this.zkMenu = m; this.zkPage = 0; } y = this.drawZukan(m, x, W, H); m = { ...m, title: null, body: null, logo: null }; }
     if (m.logo) {
       x.textAlign = 'center'; x.font = `italic 900 96px ${FONT}`;
       let gr = x.createLinearGradient(0, y, 0, y + 90); gr.addColorStop(0, '#ffffff'); gr.addColorStop(1, '#2a5aff'); x.fillStyle = gr; x.fillText('ORBITAL', W / 2, y + 86);
@@ -283,7 +320,7 @@ export class XRSupport {
     });
     y += m.items.length * rowH + 8;
     x.textAlign = 'left';
-    const hint = m.items[m.sel]?.hint;
+    const hint = m.zk ? null : m.items[m.sel]?.hint;
     // 説明文は 32px（1.5m 先で約 1.1°）。行数が多い画面では下のボタンに重ならない範囲で縮める（最小 26px）
     if (hint) { const room = H - 112 - y, fs = room >= 84 ? 32 : room >= 70 ? 28 : 26, lh = fs + 8; x.font = `500 ${fs}px ${FONT}`; x.fillStyle = '#c4d0ee'; for (const ln of wrap(x, hint, W - 112).slice(0, Math.max(1, Math.floor(room / lh)))) { x.fillText(ln, 56, y + fs); y += lh; } }
     // 常にある VR 用のボタン

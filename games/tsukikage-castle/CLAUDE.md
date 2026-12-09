@@ -204,3 +204,4 @@
 - 2026-12-09 動き・足首: anim.js の knightPose が走りで P.ankF/ankB（+ でつま先が下）を決め、plantRun はかかとが上がるぶん足首を持ち上げてつま先（TOE=0.2）を床に残す。届かないところ・どの瞬間も、足首の高さからつま先が床より下に入らない角度に抑える。models.js は足の回転から引き、figures.js は足首を中心に靴を回し、pixelknight.js の bootKind は角度で靴を選ぶ
 - 2026-12-09 動き・まばたき: anim.js の blinkK(time) が P.blink（0〜1）を決める（smoothPose は補間しない）。pixelknight.js は素顔の FACE から W・v を消して閉じた線、鎧は覗き穴の光を消す。figures.js も同じ。models.js は parts.eyeGlow・eyeL を縦につぶす
 - 2026-12-09 動き・重心: 走りの体の上下を anim.js の runBob(v)（−RUN_BOB×cos(2π(v−0.37))、RUN_BOB=0.0385）に。接地のまん中（0.39）で一番低く、宙のまん中（0.91）で一番高い。人の部位の重さで測る重心の上下 11.4→9.1cm。腰の高さが変わったので足音・接地の STEP_U は 0.16（上の 0.12・0.18 の記述より新しい）。plantRun の床の位置も runBob(STEP_U) で決める
+- 2026-12-09 動き・着地の足: anim.js の knightPose の着地で、着地前のポーズで床に着いている足（足首が床＋1cm 以内）は腰が沈んでも同じ x・床の高さに ikLeg（2 本の骨の逆運動学、plantRun と共用）で残す。宙の足は膝をたたみ、床より下へ入るときだけ床で止める。テスト「着地の沈み込みの間、床に着いた足は床の高さに残る」

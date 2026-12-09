@@ -12,6 +12,7 @@ import { flameSway, shipHeft, walkerSway, landSquash } from '../shared/sway.js';
 import { MEDIUM, trace } from '../shared/medium.js';
 import { face, moodFrom } from '../shared/face.js';
 import { gazeAngle, picoEyes, picoTarget } from '../shared/gaze.js';
+import { ModernSynth } from '../shared/audio/modern.js';
 import { makeSkillBot } from './skillbot.mjs';
 
 const out = {};
@@ -297,6 +298,22 @@ const stat = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y
   }
   const by = (lo, hi) => { const a = rows.filter((r) => r.k >= lo && r.k < hi); return a.length ? { n: a.length, depth: +(a.reduce((x, r) => x + r.depth, 0) / a.length).toFixed(2), ticks: +(a.reduce((x, r) => x + r.ticks, 0) / a.length).toFixed(1) } : null; };
   out.landing = { landings: rows.length, small: by(0, 0.9), flat: by(0.9, 1.15), drop: by(1.15, 9), kRange: [Math.min(...rows.map((r) => r.k)), Math.max(...rows.map((r) => r.k))] };
+}
+
+// 26 足音のタイミング: 着地した tick と足音の合図の tick の差（全面）、足音の波形の立ち上がり（音源で書き出して測る）
+{
+  const diffs = []; let lands = 0, sfxN = 0, offscreen = 0;
+  for (let st = 1; st <= 7; st++) {
+    const g = new Game({ stage: st, difficulty: 'normal', lives: 99, mode: 'practice', seed: 31 + st, invincible: true }); const prev = new Map();
+    for (let n = 0; n < 60 * 150 && !g.boss; n++) {
+      g.tick({ my: Math.sin(n / 50) * 0.5 }); const ev = g.drainEvents().filter((x) => x.t === 'sfx' && x.n === 'walker_land');
+      for (const e of g.enemies) { if (e.type !== 'walker') continue; const was = prev.get(e.id); prev.set(e.id, e.jump);
+        if (was > 0 && e.jump === 0) { lands++; const m = ev.find((x) => Math.abs(x.x - e.x) < 1e-6); if (m) { sfxN++; diffs.push(0); } else if (!g.onScreen(e.x, e.y, 1)) offscreen++; else diffs.push(99); } }
+    }
+  }
+  const sy = new ModernSynth(48000); sy.sfx('walker_land'); const L = new Float32Array(48000), R = new Float32Array(48000); sy.renderStereo(L, R);
+  let peak = 0; for (const v of L) peak = Math.max(peak, Math.abs(v)); const on = L.findIndex((v) => Math.abs(v) > peak * 0.1), pk = L.findIndex((v) => Math.abs(v) === peak);
+  out.footstep = { landings: lands, withSound: sfxN, offscreenSilent: offscreen, frameDiff: stat(diffs), onsetMs: +(on / 48).toFixed(1), peakMs: +(pk / 48).toFixed(1), frameMs: 16.7 };
 }
 
 const file = process.argv[2];

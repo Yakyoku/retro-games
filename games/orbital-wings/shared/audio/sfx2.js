@@ -150,6 +150,11 @@ export const MSFX = {
     { type: 'sine', f: [300, 110, 0.06], a: 0.001, d: 0.08, g: 0.2 },
     { type: 'noise', a: 0.001, d: 0.035, g: 0.1, flt: ['bp', 2200, 1200, 0.03, 0.3] },
   ] },
+  walker_land: { pri: 1, gain: 0.55, vary: 90, gvar: 0.12, gap: 0.05, layers: [   // 二脚の敵の着地: 小さく重い金属の足音
+    { type: 'sine', f: [150, 52, 0.06], a: 0.001, h: 0.01, d: 0.16, g: 0.45 },
+    { type: 'metal', f: [420, 380, 0.05], a: 0.001, d: 0.12, g: 0.12, flt: ['bp', 2200, 1600, 0.06, 0.6], rev: 0.2 },
+    { t: 0.005, type: 'dust', dens: 0.01, a: 0.003, h: 0.02, d: 0.12, g: 0.06, flt: ['hp', 2000, 1400, 0.1, 0.2], rev: 0.2 },
+  ] },
   piston_slam: { pri: 3, gain: 0.75, vary: 80, gap: 0.08, duck: [0.1, 0.2], layers: [
     { type: 'sine', f: [110, 36, 0.08], a: 0.001, h: 0.02, d: 0.3, g: 0.6 },
     { type: 'noise', a: 0.001, d: 0.2, g: 0.3, flt: ['lp', 1400, 200, 0.15, 0.2], rev: 0.3 },
@@ -267,7 +272,7 @@ export const MSFX_NAMES = Object.keys(MSFX);
 export const OPTION_SHOT_RULE = 'オプションの弾は音を足さない: 1 回の斉射につき shot / double / laser を 1 回だけ鳴らす';
 // レトロ音源で鳴らすときの読み替え（null = 鳴らさない。従来の音のまま）
 export const RETRO_ALIAS = {
-  turret_fire: null, piston_slam: null, zap_warn: null, zap_beam: 'laser', tentacle: null, cell_pop: 'explode_s',
+  turret_fire: null, piston_slam: null, walker_land: null, zap_warn: null, zap_beam: 'laser', tentacle: null, cell_pop: 'explode_s',
   boss_enter: null, boss_telegraph: null, boss_beam: 'laser', boss_attack: 'explode_s', part_destroyed: 'explode_m', phase_change: 'warning',
   shield_break: 'shield_hit', powerup_speed: 'powerup', powerup_missile: 'powerup', powerup_double: 'powerup', powerup_laser: 'powerup', powerup_option: 'powerup',
   resume: null, start: 'select', stinger: null,

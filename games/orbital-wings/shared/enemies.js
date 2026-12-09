@@ -107,7 +107,7 @@ export const ENEMY = {
       e.walk += Math.abs(e.vx) * 3;
       const ground = (e.anchor === 'f') ? g.floorAt(e.x) + 0.8 : g.ceilAt(e.x) - 0.8;
       if (e.jump > 0) { e.y += e.vyj; e.vyj -= (e.anchor === 'f' ? 1 : -1) * 22 * T * T; e.jump++;
-        if ((e.anchor === 'f' && e.y <= ground) || (e.anchor === 'c' && e.y >= ground)) { e.y = ground; e.jump = 0; e.land = 12; } }
+        if ((e.anchor === 'f' && e.y <= ground) || (e.anchor === 'c' && e.y >= ground)) { e.y = ground; e.jump = 0; e.land = 12; if (g.onScreen(e.x, e.y, 1)) g.emit({ t: 'sfx', n: 'walker_land', x: e.x }); } }   // 音だけ（着地の足音）
       else { e.y = ground; if (e.land > 0) e.land--; }
       if (e.jump === 0 && (e.t + e.id * 7) % g.fireInterval(150) === 0 && e.t > 40) {
         e.crouch = 12;

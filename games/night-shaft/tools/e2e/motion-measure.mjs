@@ -84,10 +84,19 @@ function contacts(p, o) {
     hemOvershoot: round(Math.max(...stopLog.map((l) => l.hem)) - stopLog.at(-1).hem, 3), brakeLeanMinDeg: round(Math.min(...stopLog.slice(0, 20).map((l) => l.lean)) * 180 / Math.PI, 1), posStopTo10pctSec: round(stopLog.findIndex((l) => Math.abs(l.v) < 0.32) * DT, 3) };
   // 振り向き（右→左）
   const turnLog = [];
-  for (let i = 0; i < FPS * 0.6; i++) { const r = frame(g, A, { left: true }, (t += DT)); turnLog.push(r.o.faceV); }
+  const turnFeet = [];
+  for (let i = 0; i < FPS * 0.6; i++) { const r = frame(g, A, { left: true }, (t += DT)); turnLog.push(r.o.faceV); if (Math.abs(r.o.faceV) < 0.99) turnFeet.push(r.o.pose.legs.map((L) => Math.min(L.heel[1], L.toe[1]))); }
+  const liftOffs = (rows) => [0, 1].map((k) => { let n = 0; for (let i = 1; i < rows.length; i++) if (rows[i - 1][k] < 0.012 && rows[i][k] >= 0.012) n++; return n; });
   const tStart = turnLog.findIndex((v) => v < 0.99), tEnd = turnLog.findIndex((v) => v <= -0.99);
   const maxDeltaPerFrame = Math.max(...turnLog.slice(1).map((v, i) => Math.abs(v - turnLog[i])));
-  R.turn = { flipSec: round((tEnd - tStart + 1) * DT, 3), maxFaceDeltaPerFrame: round(maxDeltaPerFrame, 3) };
+  // その場の振り向き（立ち止まった敵が向きを変えるとき）: Animator に直接、向きだけ変えた状態を渡す
+  const B = new Animator(5); const base = { x: 0, face: 1, kind: 'idle', air: false, vy: 0, t: 0 };
+  for (let i = 0; i < FPS; i++) B.update(DT, { ...base, t: i * DT });
+  const inPlace = [];
+  for (let i = 0; i < FPS * 0.6; i++) { const o = B.update(DT, { ...base, face: -1, t: 1 + i * DT }); if (Math.abs(o.faceV) < 0.999) inPlace.push(o.pose.legs.map((L) => Math.min(L.heel[1], L.toe[1]))); }
+  R.turn = { flipSec: round((tEnd - tStart + 1) * DT, 3), maxFaceDeltaPerFrame: round(maxDeltaPerFrame, 3),
+    walkTurn: { frames: turnFeet.length, maxLiftCm: round(Math.max(...turnFeet.flat()) * 100, 1), liftOffsPerFoot: liftOffs(turnFeet) },
+    inPlaceTurn: { frames: inPlace.length, maxLiftCm: round(Math.max(...inPlace.flat()) * 100, 1), liftOffsPerFoot: liftOffs(inPlace), minFootCm: round(Math.min(...inPlace.flat()) * 100, 1) } };
 }
 
 // ---- 入力から動き出しまで ----

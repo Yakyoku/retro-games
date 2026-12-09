@@ -12,7 +12,7 @@ export const WALKER_GAIT = {
   HIP: 0.8,                // 体の中心から地面までの高さ（ルールの e.y = 地面 + 0.8）
   REACH: 0.86,             // 腰から足までの最大の長さ
   TURN: 0.35,              // 振り向きにかける秒数
-  STEP: 0.13,              // 振り向きの踏み替え 1 歩の秒数
+  STEP: 0.18,              // 振り向きの踏み替え 1 歩の秒数（ふつうの振り出し約 0.2 秒に近く）
   REACH_TURN: 0.55,        // 振り向きの間、地面に残した足が腰からこれ以上離れたら踏み出す
   legs: [[0, 0.16], [0.5, -0.14]],      // [位相のずれ（周期の割合）, 腰の横位置（絵の座標）]
   // ルールの e.walk は「進んだ距離 × 3」。描画は補間した位置 x に合わせて距離を戻す（tick の途中でも足が滑らない）
@@ -35,18 +35,28 @@ export const WALKER_GAIT = {
     const cr = (e.crouch > 0 ? 0.22 * Math.min(1, (13 - e.crouch) / 5) : 0) + ((e.land || 0) / 12) * 0.16;
     // 地面からの高さ（跳んでいる時だけ正）→ 空中の姿勢の混ぜ具合
     const gb = this.ground(e, g, x), above = Math.max(0, dir * (y - gb) - this.HIP);
-    // 空中の姿勢へは 0.1 秒（6 フレーム）より速く変えない。着地の前は地面に近づくにつれて脚を伸ばし始める
+    // 空中の姿勢へは 0.14 秒（9 フレーム）より速く変えない。着地の前は地面に近づくにつれて脚を伸ばし始める
     const airWant = clamp(above / 0.9, 0, 1);
     if (st.air === undefined) st.air = airWant;
-    const am = 10 * Math.min(dt, 0.1); st.air += clamp(airWant - st.air, -am, am);
+    const am = 7 * Math.min(dt, 0.1); st.air += clamp(airWant - st.air, -am, am);
     const air = st.air;
     const legs = this.legs.map(([off, hx]) => {
       const u = (((d * K + off) % 1) + 1) % 1;
       let f, up = 0, stance = u < this.DUTY;
       if (stance) f = this.A - 2 * this.A * (u / this.DUTY);
-      else { const s = (u - this.DUTY) / (1 - this.DUTY); f = -this.A + 2 * this.A * smooth(s); up = lift * Math.sin(Math.PI * s); }
+      let gy;
+      if (!stance) {
+        const s = (u - this.DUTY) / (1 - this.DUTY); f = -this.A + 2 * this.A * smooth(s);
+        // 振り出しは着く場所の地面の高さを先に見る（2026-12-09）: 蹴り出した所と着く所の地面の高さを結び、
+        // 途中の地面（段差）を越えるだけ足を高く上げる。足の下の地面を毎フレーム追わないので、段差の上で足が飛ばない
+        const hxw = flat ? fc * hx : 0, x0 = x + fc * (u - this.DUTY) / K, x1 = x - fc * (1 - u) / K;
+        const w0 = x0 + fc * this.A + hxw, w1 = x1 - fc * this.A + hxw, G0 = this.ground(e, g, w0), G1 = this.ground(e, g, w1);
+        let clear = 0; for (let k = 1; k < 5; k++) { const q = k / 5; clear = Math.max(clear, dir * (this.ground(e, g, w0 + (w1 - w0) * q) - (G0 + (G1 - G0) * smooth(q))) + 0.08); }
+        gy = G0 + (G1 - G0) * smooth(s);
+        up = Math.max(lift, clear * clamp(Math.abs(e.vx) * 40, 0, 1)) * Math.sin(Math.PI * s);
+      }
       const wx = x - fc * f + (flat ? fc * hx : 0);      // 足の真下（世界の x）
-      return { f, hx, u, stance, up, wx, ts: -1 };
+      return { f, hx, u, stance, up, wx, gy, ts: -1 };
     });
     // 振り向きの踏み替え: 振り向く間は足を地面に残したまま体だけを回し、1 本ずつ（STEP 秒で）振り向いた後の位置へ踏み替える。
     // 1 本目は振り向き始めに、2 本目は振り向きの半分か、足が腰から離れすぎた時（REACH_TURN）に踏み出す。踏み替えた足は振り向いた後の向きで歩く。
@@ -60,18 +70,22 @@ export const WALKER_GAIT = {
         const tgt = x - fcF * l.f + (flat ? fcF * l.hx : 0);   // 向き終わる向き（途中で引き返した時は元の向き）での足の位置
         const other = T.s[1 - i];
         if (T.s[i] < 0 && (other < 0 || other >= 1) && (i === 0 ? true : p >= 0.5 || Math.abs(T.w[i] - hipX(i)) > this.REACH_TURN || !turning)) T.s[i] = 0;
-        if (T.s[i] >= 0 && T.s[i] < 1) T.s[i] = Math.min(1, T.s[i] + Math.min(dt, 0.1) / this.STEP);
-        const s = T.s[i]; l.ts = Math.max(0, s);
-        if (s >= 1) { l.wx = tgt; return; }
-        l.stance = s < 0;
+        if (T.s[i] >= 0 && T.s[i] < 1.5) T.s[i] = Math.min(1.5, T.s[i] + Math.min(dt, 0.1) / this.STEP);
+        const s = T.s[i]; l.ts = Math.min(1, Math.max(0, s));
+        if (s >= 1) {   // 踏み替えた後は歩きの周期へ戻す。戻る最初の 0.09 秒は高さ（振り出しの持ち上げ）を混ぜて足が飛ばないように
+          const b = smooth(Math.min(1, (s - 1) / 0.5)), gyW = l.gy !== undefined ? l.gy : this.ground(e, g, tgt);
+          l.wx = tgt; l.gy = this.ground(e, g, tgt) + (gyW - this.ground(e, g, tgt)) * b; l.up *= b; if (b < 1) l.stance = l.stance && b >= 1;
+          return;
+        }
+        l.stance = s < 0; l.gy = undefined;
         l.wx = s < 0 ? T.w[i] : T.w[i] + (tgt - T.w[i]) * smooth(s);
         l.up = s > 0 ? Math.max(this.H * 0.9 * Math.sin(Math.PI * s), l.up * smooth(s)) : 0;
       });
-      if (!turning && T.s[0] >= 1 && T.s[1] >= 1) st.tw = null;
+      if (!turning && T.s[0] >= 1.5 && T.s[1] >= 1.5) st.tw = null;
     }
     st.lastW = legs.map((l) => l.wx); st.lastSgn = sgn;
     // 体の高さ: 2 本の足の地面の平均が体の真下より低ければ、半分だけ体を下げる（下り坂・段差）
-    const gs = legs.map((l) => dir * (this.ground(e, g, l.wx) - y));
+    const gs = legs.map((l) => dir * ((l.gy !== undefined ? l.gy : this.ground(e, g, l.wx)) - y));
     const mean = (gs[0] + gs[1]) / 2;
     // さらに低い方の足が届かない時は、届くところまで体を下げる（最大 0.4）
     const reachDy = Math.min(gs[0], gs[1]) + 0.1 + this.REACH - (0.02 - cr);

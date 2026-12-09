@@ -83,6 +83,7 @@ const stat = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y
     footGroundGap: stat(all.gap),                  // 接地中の足と地面（坂・段差）の距離
     footGroundGapOver2cm: +(all.gap.filter((v) => v > 0.02).length / (all.gap.length || 1)).toFixed(4),   // 2cm を超えて浮いた割合
     footPopPerTick: stat(all.pop),                 // 体に対する足の 1 tick の移動量
+    footPopOver02: all.pop.filter((v) => v >= 0.2).length,   // 1 tick で 0.2 単位以上動いた回数（飛び）
     footPopAtJumpSwitch: stat(all.airPop),         // 跳ぶ・着地の瞬間の足の飛び
     slideDuringTurn: stat(all.slideTurn),          // 振り向いている間の接地中の足の動き（参考）
     subTickSlide: stat(all.subSlide),              // 補間 0.5 と 1 の間で接地中の足が動いた量

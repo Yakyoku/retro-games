@@ -1,98 +1,105 @@
 {
- "at": "2026-12-05T09:33:31.800Z",
- "runs": 20,
+ "at": "2026-12-09T00:51:31.139Z",
+ "runs": 100,
  "rule": "ミス 2 回以内でクリアした割合（やり直しでは出だしの間合いを変える）",
  "result": {
   "easy": {
    "girders": {
-    "rate": 0.7,
+    "rate": 0.77,
     "causes": {
-     "barrel": 73
+     "barrel": 288
     }
    },
    "conveyors": {
-    "rate": 0.55,
+    "rate": 0.56,
     "causes": {
-     "crate": 7,
-     "time": 3,
-     "steam": 17,
-     "barrel": 24
+     "crate": 46,
+     "time": 26,
+     "steam": 35,
+     "barrel": 75
     }
    },
    "elevators": {
-    "rate": 0.65,
+    "rate": 0.62,
     "causes": {
-     "bolt": 40,
-     "fall": 49
+     "bolt": 106,
+     "fall": 250,
+     "crush": 121,
+     "time": 3
     }
    },
    "summit": {
-    "rate": 0.65,
+    "rate": 0.88,
     "causes": {
-     "barrel": 7,
-     "bot": 77
+     "barrel": 19,
+     "bot": 64,
+     "time": 5
     }
    }
   },
   "normal": {
    "girders": {
-    "rate": 0.8,
+    "rate": 0.75,
     "causes": {
-     "barrel": 45
+     "barrel": 287
     }
    },
    "conveyors": {
-    "rate": 0.65,
+    "rate": 0.45,
     "causes": {
-     "crate": 22,
-     "time": 1,
-     "steam": 20,
-     "barrel": 24
+     "crate": 252,
+     "time": 3,
+     "steam": 141,
+     "barrel": 177
     }
    },
    "elevators": {
-    "rate": 0.7,
+    "rate": 0.74,
     "causes": {
-     "bolt": 51,
-     "fall": 7
+     "bolt": 222,
+     "fall": 29,
+     "time": 3
     }
    },
    "summit": {
-    "rate": 0.75,
+    "rate": 0.78,
     "causes": {
-     "bot": 36,
-     "time": 2
+     "bot": 144,
+     "time": 8,
+     "barrel": 16
     }
    }
   },
   "hard": {
    "girders": {
-    "rate": 0.6,
+    "rate": 0.58,
     "causes": {
-     "barrel": 95
+     "barrel": 496
     }
    },
    "conveyors": {
-    "rate": 0.35,
+    "rate": 0.22,
     "causes": {
-     "crate": 92,
-     "barrel": 45
+     "crate": 454,
+     "barrel": 257,
+     "time": 3,
+     "steam": 12
     }
    },
    "elevators": {
-    "rate": 0.7,
+    "rate": 0.77,
     "causes": {
-     "bolt": 27,
-     "fall": 14,
-     "time": 1
+     "bolt": 100,
+     "fall": 70,
+     "time": 2
     }
    },
    "summit": {
-    "rate": 0.65,
+    "rate": 0.57,
     "causes": {
-     "barrel": 48,
-     "time": 2,
-     "bot": 12
+     "barrel": 240,
+     "bot": 192,
+     "time": 6
     }
    }
   }

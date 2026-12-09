@@ -167,13 +167,14 @@ const elevators = finish({
 
 // ------------------------------------------------------------ 第4面 最上階
 const summit = finish({
-  id: 'summit', index: 3, name: '第4面 最上階', sub: 'THE SUMMIT', tip: '装置を ① → ④ の順に解除しよう（順番が違うと解除できない）', width: 16, height: 16,
+  id: 'summit', index: 3, name: '第4面 最上階', sub: 'THE SUMMIT', tip: '装置を ① → ④ の順に解除しよう（順番が違うと解除できない）。2 段目のベルトは左へ運ぶ', width: 16, height: 16,
   spawn: { x: 1.4, plat: 'S0' }, mid: { x: 2.0, plat: 'S2' },
   platforms: [
     { id: 'S0', x0: 0, x1: 16, y0: 0, y1: 0, kind: 'floor', flow: -1, sink: 0.4 },
     // 段ごとに端をずらし、樽が 1 段ずつ折り返して落ちるようにする
     { id: 'S1', x0: 1.4, x1: 15.4, y0: 2.6, y1: 2.6, kind: 'girder', flow: -1 },
-    { id: 'S2', x0: 0.8, x1: 14.6, y0: 5.2, y1: 5.2, kind: 'girder', flow: 1 },
+    // 総まとめ: 2 段目はベルト（左へ運ぶ。第2面の仕掛け）。樽は右へ転がるので、ベルトに逆らって迫ってくる
+    { id: 'S2', x0: 0.8, x1: 14.6, y0: 5.2, y1: 5.2, kind: 'conveyor', belt: -0.7, flow: 1 },
     { id: 'S3', x0: 1.6, x1: 15.2, y0: 7.8, y1: 7.8, kind: 'girder', flow: -1 },
     { id: 'S4', x0: 1.2, x1: 14.4, y0: 10.4, y1: 10.4, kind: 'girder', flow: 1 },
     { id: 'TOP', x0: 6.0, x1: 10.0, y0: 13.0, y1: 13.0, kind: 'ledge' },
@@ -198,7 +199,7 @@ const summit = finish({
     { plat: 'S2', a: 1.3, b: 14.1, x: 6.0, dir: 1 },
     { plat: 'S3', a: 2.1, b: 14.7, x: 4.0, dir: 1 },
   ],
-  boss: { x: 3.0, plat: 'S4', throwDir: 1, kind: 'barrel', slow: 1.6 },
+  boss: { x: 3.0, plat: 'S4', throwDir: 1, kind: 'barrel', slow: 1.3 },
   captive: { x: 8.0, plat: 'TOP' },
 });
 

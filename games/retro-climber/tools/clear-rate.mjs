@@ -7,7 +7,7 @@ import { createGame, step } from '../shared/core.js';
 import { STAGES } from '../shared/stages.js';
 import { Bot, ROUTES } from '../shared/bot.js';
 
-const N = +process.argv[2] || 20;
+const N = +process.argv[2] || 100;   // 20 回では誤差が大きかった（第2面 標準が 20 回で 65%、100 回で 45%）ので 100 回に
 const out = { at: new Date().toISOString(), runs: N, rule: 'ミス 2 回以内でクリアした割合（やり直しでは出だしの間合いを変える）', result: {} };
 for (const diff of ['easy', 'normal', 'hard']) {
   out.result[diff] = {};

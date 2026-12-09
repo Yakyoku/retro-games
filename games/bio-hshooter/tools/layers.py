@@ -9,6 +9,10 @@ def lum(f):
 for mode, sts in res.items():
     for st, bands in sts.items():
         row = []
-        for name in ('far', 'mid', 'near', 'all'):
-            L = lum(bands[name]); row.append(f'{name} {L.mean():4.1f}/{np.percentile(L, 95):4.0f}')
+        for name in ('sky', 'far', 'mid', 'near', 'all'):
+            if name not in bands: continue
+            L = lum(bands[name]); s = f'{name} {L.mean():4.1f}/{np.percentile(L, 95):3.0f}'
+            if name in ('far', 'mid', 'near'):  # 自走 131: 描かれた画素（輝度 4 以上）だけの明るさと面積。空の無い層は背景が黒なので物だけが残る
+                m = L >= 4; s += f' [物 {L[m].mean() if m.any() else 0:4.1f}・{m.mean() * 100:3.0f}%]'
+            row.append(s)
         print(mode, '面', int(st) + 1, ' '.join(row))

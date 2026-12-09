@@ -237,6 +237,7 @@ export function createActors(R, A, fx, terrain) {
       for (const e of g.enemies) {
         const s = eState(e), vx = (e.x - e.px) * 60, vy = (e.y - e.py) * 60, sp = Math.hypot(vx, vy), age = e.t + a, ph = e.id * 2.399;
         let x = lerp(e.px, e.x, a), y = lerp(e.py, e.y, a) - (e.flash / 6) * 1.3;
+        if (!pass && s.kx) { const dk = Math.exp(-11 * dt); s.kx *= dk; s.ky *= dk; if (Math.abs(s.kx) + Math.abs(s.ky) < 0.02) s.kx = s.ky = 0; } x += s.kx || 0; y += s.ky || 0; // のけぞりは 0.2 秒ほどで戻る
         if (!/^twin/.test(e.type)) { const w = e.type === 'scout' ? 1.0 : 0.6; x += Math.sin(time * (1.5 + (e.id % 5) * 0.13) + ph) * w; y += Math.sin(time * (1.1 + (e.id % 3) * 0.17) + ph * 1.7) * w * 0.7; } // 130 回目: 編隊の各機に見た目だけの小さな揺れ（位相と速さを機ごとにずらす。判定は sim の位置のまま）
         // 登場: 縦に引き伸ばされた光から収束する
         const kin = clamp(age / 14), ein = easeOut(kin), sx = lerp(0.3, 1, ein), sy = lerp(2.4, 1, ein), fl = (e.flash / 6) * 0.9;
@@ -547,7 +548,10 @@ export function createActors(R, A, fx, terrain) {
     for (const e of evs) {
       switch (e.t) {
         case 'shot': pl.muzzle = 0.07; break;
-        case 'hit': fx.hitSpark(e.x, e.y + (e.air ? 3 : 2), e.air); break;
+        case 'hit': { fx.hitSpark(e.x, e.y + (e.air ? 3 : 2), e.air);
+          const st = e.id !== undefined && est.get(e.id); // 133 回目: 撃たれた向き（自機 → 敵）に少しのけぞる。連続で当たるほど強く、最大 3u
+          if (st) { const dx = e.x - g.player.x, dy = e.y - g.player.y, d = Math.hypot(dx, dy) || 1, k = Math.min(3, Math.hypot(st.kx || 0, st.ky || 0) + 1.4); st.kx = (dx / d) * k; st.ky = (dy / d) * k; st.rot += Math.sign(dx || 1) * 0.16; }
+          break; }
         case 'kill': {
           if (e.type === 'core') { fx.coreBlast(e.x, e.y); terrain.scorch(e.x, e.wy, 46); break; }
           fx.explode(e.x, e.y, e.r, { ground: e.ground, big: e.big, vx: e.vx, vy: e.vy, col: KILL_COL[e.type], gold: e.type === 'dock' });

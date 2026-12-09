@@ -561,6 +561,8 @@ games/bio-hshooter/
 - 2026-12-10 04:10 自走 166 回目（UI・わかりやすさ 9→10、視点を「実際の背景に対する文字」に）: tools/hudcontrast.mjs（大画面版 ?inv・960×540、各面で startStage → 9 秒、HUD あり・HUD を隠した画面を撮り、#hud の文字の要素の位置・色・不透明度・大きさを hud.json に）＋ .py（背景は文字の枠の中の明るい方から 5%、文字色は不透明度で背景の平均に混ぜる、WCAG 1.4.3 の 4.5／大きい文字 3.0、text-shadow は考えない）: 32 個すべて合格・最小 6.26（第 1 面の面の名前）。
   HI は .top の space-between の真ん中の子で、面の名前の長さに押されて中央からずれていた（960 幅で中心 437）→ style.css で #hud .top の 2 番目の div を left 50%・translateX(−50%)、#stname は max-width calc(50% − 5.4em)・nowrap・ellipsis・右寄せ、.tight で字間 .3em→.1em。app.js の fitStname()（名前が変わったときと resize で、はみ出せば .tight、まだなら data-short の「L2 · S4 名前」）。
   tools/stname.mjs（iPhone SE・Pixel 7・Galaxy S9+・iPad Mini の横向きと PC で 1 周目／2 周目の第 4 面）: HI の組の中心のずれ ≤0.5px、切れ 0、隙間 15px 以上（iPhone SE・Galaxy の 2 周目は短い形）。採点: 文字のコントラスト・文字の大きさ（自走 88〜90）・重なり・はみ出しを測って直し終えたので 10（実機は weekend）
+- 2026-12-10 04:40 自走 167 回目（端末対応 9→10、視点を「モデルごとの描画の回数」に）: tools/drawcount.mjs（Node で spawnEnemy → 3 tick → buildEnemy、見える Mesh・Points・Line を数える。BY=1 で材質ごと、IDS= で絞る）。ボス 48 / 25 / 18 / 16（オッスアリー・キール・ハート・ヴェスパー・ハート）、雑魚は 3〜12。
+  models.js: ossuary の尾 10 節（tailIM）と花弁 4 枚（petalIM、光の筋 midIM は instanceMatrix を共有）、keelheart の輪 3 つ（ringIM）と縁の光（edgeIM＝輪の行列 × z 0.04・1.075 倍）を InstancedMesh に。位置・回転は Object3D の分身に持たせ、anim の最後に setMatrixAt（syncIM / syncRings）。輪郭線は addOutline が同じ instanceMatrix で作る。→ 48→21・25→19。6 つの目は tools/eyecheck.mjs が材質で探すので別のまま。ギャラリー（hash を変えたら reload が要る）で見た目と回転を確認、例外 0
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

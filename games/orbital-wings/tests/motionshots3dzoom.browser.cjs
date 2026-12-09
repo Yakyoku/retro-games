@@ -12,6 +12,8 @@ const ONLY = process.env.ONLY || '', want = (k) => !ONLY || ONLY.split(',').incl
   await pg.goto('https://ow.test/3d/'); await pg.waitForFunction(() => typeof __ow === 'object'); await pg.waitForTimeout(1000); await pg.mouse.click(W / 2, H / 2);
   await pg.waitForFunction(() => __ow.screen === 'title'); await pg.waitForTimeout(1500);
   await pg.evaluate(() => {
+    // ページ自身の描画ループ（本当の時刻）を止める。撮影は __step で 1 tick ずつ描くので、割り込まれると時間が前後して表情・怒りの時間がずれる（12/10）
+    window.requestAnimationFrame = () => 0;
     window.__t = 0;
     window.__step = (n, inp = {}, each) => { const g = __ow.game, R = __ow.renderer; if (__t < (R.lastNow || 0)) __t = R.lastNow || 0; for (let i = 0; i < n; i++) { if (each) each(i); g.tick(typeof inp === 'function' ? inp(i) : inp); __ow.handleEvents(g.drainEvents()); __t += 1 / 60; R.render(g, 1, __t); } };
     window.__run = (n, inp = {}) => { const g = __ow.game; for (let i = 0; i < n; i++) { g.tick(typeof inp === 'function' ? inp(i) : inp); __ow.handleEvents(g.drainEvents()); } };
@@ -41,7 +43,7 @@ const ONLY = process.env.ONLY || '', want = (k) => !ONLY || ONLY.split(',').incl
   await pg.evaluate(() => { __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; g.debugFullPower(); __ow.paused = true; __run(160); __step(40, (i) => ({ my: i < 20 ? 0.5 : -0.5 })); __step(20); const R = __ow.renderer; R.picoMood = { m: 'happy', k: 1, until: __t + 0.9, at: __t }; });
   await pg.evaluate(() => __newSheet(8, 1, 192, 108));
   const OPT = '() => { const o = __ow.game.optionPos(0); return [o.x, o.y, o.z || 0]; }';
-  for (let k = 0; k < 8; k++) { await snap(`ピコ うれしい ${[0, 3, 6, 9, 12, 54, 60, 66][k]}f`, OPT, 14); await pg.evaluate((k) => __step([3, 3, 3, 3, 42, 6, 6, 6][k], () => { __ow.game.enemies.length = 0; return {}; }), k); }
+  for (let k = 0; k < 8; k++) { const hv = await pg.evaluate(() => { const f = __ow.renderer.picoFace; return f && f[0] ? (f[0].h || 0).toFixed(2) : '-'; }); await snap(`ピコ うれしい ${[0, 3, 6, 9, 12, 54, 60, 66][k]}f h=${hv}`, OPT, 14); await pg.evaluate((k) => __step([3, 3, 3, 3, 42, 6, 6, 6][k], () => { __ow.game.enemies.length = 0; return {}; }), k); }
   await save('motion3dz-pico.png'); log('pico');
   }
 

@@ -14,7 +14,7 @@ const toward = (v, t, up, down, dt) => (t > v ? Math.min(t, v + dt / up) : Math.
 export function face(st, mood, now, firing, dt) {
   const md = mood && mood.until > now ? mood : null;
   const th = md && md.m === 'happy' ? md.k : 0, tw = md && md.m === 'wow' ? 1 : 0, tf = firing && !md ? 1 : 0;
-  dt = Math.min(dt, 0.1);
+  dt = Math.min(Math.max(dt, 0), 0.1);   // 時間が戻った時（タブの切り替え・描画の割り込み）に表情が範囲の外へ飛ばないように
   st.h = toward(st.h || 0, th, FACE.attack, FACE.release, dt);
   st.w = toward(st.w || 0, tw, FACE.attack * 0.5, FACE.release, dt);   // びっくりは速めに出る
   st.f = toward(st.f || 0, tf, FACE.fireIn, FACE.fireOut, dt);

@@ -97,6 +97,12 @@ function optionEyes() {
   }
   return m.build();
 }
+// うれしい時の目（2D と同じ上に凸の弧「にっこり目」。12/10 追加）
+function optionEyesHappy() {
+  const m = new ModelBuilder(2);
+  for (const ex of [0.0, 0.13]) m.m(torus(0.045, 0.014, 12, 5, Math.PI), '#1a0700', [ex, -0.022, 0], [0, 0, 0], [1, 1.15, 0.6], { r: 0.25, m: 0 });
+  return m.build();
+}
 function optionRing() {
   const m = new ModelBuilder(2);
   m.m(torus(0.34, 0.03, 20, 6), '#f0b860', [0, 0, 0], [0, 0, 0], 1, { r: 0.2, m: 1, e: '#ff7a20', ei: 0.5 });
@@ -529,7 +535,7 @@ function shard() {
 }
 
 const FACTORIES = {
-  ship, shipMissile, shipDouble, shipLaser, optionCore, optionRing, optionEyes, capsule, limb, shard, missile,
+  ship, shipMissile, shipDouble, shipLaser, optionCore, optionRing, optionEyes, optionEyesHappy, capsule, limb, shard, missile,
   wheel: () => wheel(false), wheelRed: () => wheel(true),
   turretBase, turretGun, cannonBase, cannonBarrel, walker,
   hatch, hatchDoor, hatchFlesh, fleshLip, drone, droneFlesh,

@@ -877,6 +877,9 @@ export class Renderer3D {
   }
   onSessionStart() {
     const s = this.r.xr.getSession(), prof = this.vrProfile || { fov: 0.5, hz: 90 };
+    // Quest のメニューボタンでシステムの画面を開いた（visible-blurred）・ヘッドセットを外した（hidden）ときは、遊び中ならポーズする。
+    // 以前は後ろでゲームが進み続け、メニューを閉じたら死んでいることがあった。音も下げる（ポーズの音量）
+    s.addEventListener('visibilitychange', () => this.onXRVisibility(s.visibilityState));
     try { this.r.xr.setFoveation(prof.fov); } catch (e) { /* 対応なし */ }
     this.vrHz = null;
     if (s.supportedFrameRates && s.updateTargetFrameRate) {
@@ -890,6 +893,10 @@ export class Renderer3D {
     this.app.input.releaseAll(); this.app.audio.resume();
     this.app.say('VR: 左スティック 移動・右 A ジャンプ・右トリガー 攻撃・右 B ポーズ', 4);
     if (this.app.screen === 'title') this.app.openTitle();
+  }
+  onXRVisibility(state) {
+    this.xrVisibility = state;
+    if (state !== 'visible') { this.app.input.releaseAll(); if (this.app.screen === 'play') this.app.pause(); }
   }
   onSessionEnd() {
     this.vr.uiPlane.visible = false; this.vr.frame.visible = false; this.vr.fade.visible = false; if (this.vr.floor) this.vr.floor.visible = false;

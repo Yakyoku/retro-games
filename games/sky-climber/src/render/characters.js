@@ -457,7 +457,9 @@ export class ClimberModel {
       aimBone(B['thigh' + S], this.bind['thigh' + S], ref0, ik.mid.clone().sub(thigh), ik.bend);
       aimBone(B['shin' + S], this.bind['shin' + S], ref0, ik.end.clone().sub(ik.mid), ik.bend);
       const onWall = !!(st.feet && st.feet[S] && !st.feet[S].ground);
-      const toeTilt = mode === 'fall' ? 0.6 : (f.t < 1 ? -0.5 * Math.sin(e * Math.PI) : onWall ? 0.25 : -0.02);
+      /* 足を運ぶ間はかかとを上げ（前半）、壁の足場に置く直前につま先をさらに下げてつま先から当てる（後半、角度は負＝つま先が下）。置いたら壁に立つ角度へ */
+      const ss = (a, b, x) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
+      const toeTilt = mode === 'fall' ? 0.6 : (f.t < 1 ? -0.5 * Math.sin(Math.PI * Math.min(1, e / 0.7)) + (onWall ? -0.6 * ss(0.55, 0.92, e) : 0) : onWall ? 0.25 : -0.02);
       /* 足首とつま先の角度は 1 tick で切り替えず時間で寄せる（つま先が 0.45rad 跳ぶのを計測で確認したため） */
       const ka = 1 - Math.exp(-dt * 18); f.tilt = f.tilt == null ? toeTilt : f.tilt + (toeTilt - f.tilt) * ka; f.toe = (f.toe ?? 0) + ((onWall && f.t >= 1 ? -0.45 : 0) - (f.toe ?? 0)) * ka;
       setWorldQuat(B['foot' + S], new THREE.Quaternion().setFromEuler(new THREE.Euler(f.tilt, -twist * 0.3 - sg * 0.12, 0)));

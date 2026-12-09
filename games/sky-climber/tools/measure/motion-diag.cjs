@@ -22,6 +22,8 @@ const fs = require('fs');
         const pose = __sky.capture(g);
         W.update(dt, g, { mode: 'flat', noPip: true, interp: pose, sinceHit: __sky.sinceHit, idle: 0, markers: [] }); W.updateFlatCamera(dt, pose.body, {});
         const t = g.time;
+        { const C2 = W.climber; globalThis.__toe = globalThis.__toe || { land: [], rest: [], pt: {} }; for (const S of ['L', 'R']) { const f = C2.feet[S]; const rel = wp(B['toe' + S]).y - wp(B['foot' + S]).y; const pt = globalThis.__toe.pt[S];
+          if (pt != null && pt < 1 && f.t >= 1 && !f.dangle) globalThis.__toe.land.push(rel); else if (f.t >= 1 && pt >= 1 && !f.dangle && Math.random() < 0.05) globalThis.__toe.rest.push(rel); globalThis.__toe.pt[S] = f.t; } }
         { const hL = g.climber.hands.L, hR = g.climber.hands.R; const one = (hL.reach ? 1 : 0) + (hR.reach ? 1 : 0) === 1; if (one && g.state === 'play') { const sg = hR.reach ? 1 : -1, sm = wp(B.upperL).add(wp(B.upperR)).multiplyScalar(0.5); (globalThis.__diag = globalThis.__diag || []).push((wp(B.hips).x - sm.x) * sg); } }
         for (const e of ev) { if (e.type === 'hit') hits.push({ t, side: e.side, kind: e.kind, x: e.x, bx: g.climber.body.x, startHip: wp(B.hips).toArray() }); if (e.type === 'reach') { pendIn[e.side] = { t, p: wp(B['hand' + e.side]) }; } }
         for (const s of ['L', 'R']) { const pi = pendIn[s]; if (pi && !pi.done) { const d = wp(B['hand' + s]).distanceTo(pi.p); if (d > 0.01) { lat.push(+(t - pi.t).toFixed(3)); pi.done = true; } } }
@@ -48,7 +50,8 @@ const fs = require('fs');
       const dur = g.time; const climbV = (g.climber.body.y - ys[0][1]) / dur;
       // 片手保持中の 1 m 上がる区間ごとの速さ
       const dg = (globalThis.__diag || []).slice().sort((a, b) => a - b); globalThis.__diag = [];
-      return { diag: { n: dg.length, p50cm: +(dg[dg.length >> 1] * 100).toFixed(1), oppShare: +(dg.filter((x) => x < -0.01).length / Math.max(1, dg.length)).toFixed(2) }, stage: g.def.ja, state: g.state, ticks: n, time: +dur.toFixed(1), height: +g.climber.body.y.toFixed(1), climbV: +climbV.toFixed(3),
+      const TT = globalThis.__toe || { land: [], rest: [] }; globalThis.__toe = null; const md = (a) => { a = a.slice().sort((x, y) => x - y); return +((a[a.length >> 1] || 0) * 100).toFixed(1); };
+      return { toe: { lands: TT.land.length, landRelCm: md(TT.land), restRelCm: md(TT.rest), toeLowerShare: +(TT.land.filter((x) => x < md(TT.rest) / 100 - 0.01).length / Math.max(1, TT.land.length)).toFixed(2) }, diag: { n: dg.length, p50cm: +(dg[dg.length >> 1] * 100).toFixed(1), oppShare: +(dg.filter((x) => x < -0.01).length / Math.max(1, dg.length)).toFixed(2) }, stage: g.def.ja, state: g.state, ticks: n, time: +dur.toFixed(1), height: +g.climber.body.y.toFixed(1), climbV: +climbV.toFixed(3),
         jump: { p50: q(jm, .5), p99: q(jm, .99), max: q(jm, 1), over5cm: big.length, bigBy },
         grip: { n: grip.length, p50: q(grip, .5), p95: q(grip, .95), max: q(grip, 1) },
         foot: { n: footErr.length, p50: q(footErr, .5), p95: q(footErr, .95), max: q(footErr, 1) },

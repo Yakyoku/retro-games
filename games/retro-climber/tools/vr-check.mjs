@@ -39,6 +39,14 @@ await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter'); awai
 const entered = await until(() => window.__game.vr.active, 20000);
 const playing = await until(() => window.__game.run && window.__game.run.g.phase === 'play', 90000);
 step('VR に入って一人称で開始', entered && playing, { view: await ev(() => window.__game.vr.view), session: await ev(() => !!window.__game.vr.session) });
+// 行き先の目印（ミナの光の柱と札）が面の始めに見える。札が視界の中（正面 ±40°）か、柱がミナの位置か
+await page.waitForTimeout(800);
+const goal = await ev(() => { const v = window.__game.vr, g = window.__game.run.g; if (!v.goalG) return null; const head = new v.camera.position.constructor(); v.camera.getWorldPosition(head);
+  const cap = g.stage.captive, wp = v.worldPos(cap.x, 0), b = v.goalBeam.position, lp = v.goalP.mesh.position;
+  const fwd = new head.constructor(0, 0, -1).applyQuaternion(v.camera.getWorldQuaternion(new v.camera.quaternion.constructor())); const to = lp.clone().sub(head).normalize();
+  return { visible: v.goalG.visible, label: v.goalP.mesh.visible, beamOff: +Math.hypot(b.x - wp[0], b.z - wp[2]).toFixed(2), text: v.goalP.key, labelDeg: Math.round(Math.acos(Math.max(-1, Math.min(1, fwd.dot(to)))) * 180 / Math.PI) }; });
+await page.screenshot({ path: join(shots, 'vr-first.jpg'), type: 'jpeg', quality: 80 });
+step('入場直後に行き先の目印（ミナの光の柱と、正面に向きを示す札）が見える', goal && goal.visible && goal.label && goal.beamOff < 0.05 && goal.labelDeg < 40, goal || {});
 await ev(() => { const g = window.__game.run.g; g.player.invT = 1e9; if (g.boss) g.boss.timer = 1e9; g.barrels.length = 0; });
 
 // 左スティックで右へ移動
@@ -56,10 +64,14 @@ step('右 A でジャンプ', await ev(() => window.__air));
 // 右 B でポーズ → 右トリガーで再開
 await until(() => window.__game.run.g.player.state === 'ground', 5000);
 await press('right', 'b-button'); await page.waitForTimeout(1500);
-const pm = await ev(() => { const v = window.__game.vr; return { title: v.menuModel && v.menuModel.title, hover: v.hoverIdx >= 0 && v.menu ? v.menu.items[v.hoverIdx].label : null }; });
+const pm = await ev(() => { const v = window.__game.vr, head = new v.camera.position.constructor(); v.camera.getWorldPosition(head);
+  return { title: v.menuModel && v.menuModel.title, hover: v.hoverIdx >= 0 && v.menu ? v.menu.items[v.hoverIdx].label : null, hud: v.hudP.mesh.visible, dist: +head.distanceTo(v.menuP.mesh.position).toFixed(2) }; });
+await page.screenshot({ path: join(shots, 'vr-pause.jpg'), type: 'jpeg', quality: 80 });
 await press('right', 'b-button'); await page.waitForTimeout(1500);   // もう一度 B＝もどる（再開）
 const resumed = await ev(() => window.__game.screen === 'play' && window.__game.vr.active);
-step('右 B でポーズ（コントローラーの光線がメニューに当たる）、もう一度 B で再開', pm.title === 'ポーズ' && !!pm.hover && resumed, pm);
+step('右 B でポーズ（コントローラーの光線がメニューに当たる・HUD を隠す・板は 1.2m 以内）、もう一度 B で再開', pm.title === 'ポーズ' && !!pm.hover && !pm.hud && pm.dist < 1.2 && resumed, pm);
+const hudBack = await ev(() => window.__game.vr.hudP.mesh.visible);
+step('再開すると HUD が戻る', hudBack);
 
 // 最終面の救出 → エンディング（3 人を立体で）
 await ev(() => window.__game.start({ mode: 'vr', stage: 3, practice: true }));

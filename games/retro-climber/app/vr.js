@@ -372,7 +372,8 @@ export class VRMode {
       if (!this.menuPlaced) {
         // 3 人を見せる画面（エンディング・キャラクター紹介）では、板を小さく低めに置き、その奥の台に 3 人を立たせる
         const chars = !!this.charsMode;
-        const mp = head.clone().add(fwd.clone().multiplyScalar(1.45)); mp.y = head.y - (chars ? 0.62 : 0.05);
+        // 遊びの途中のメニュー（ポーズなど）は 1.05m の近さに置いて大きく見せる（1.45m だと文字が小さく、すぐ前のはしごの柱に挟まれて見えた）
+        const mp = head.clone().add(fwd.clone().multiplyScalar(chars ? 1.45 : 1.05)); mp.y = head.y - (chars ? 0.62 : 0.04);
         this.menuP.mesh.position.copy(mp); this.menuP.mesh.lookAt(head.x, head.y - (chars ? 0.3 : 0.05), head.z);
         this.menuP.mesh.scale.setScalar(chars ? 0.78 : 1);
         if (chars) this.placeChars(head, fwd);
@@ -450,7 +451,8 @@ export class VRMode {
     if (this.charsG) this.charsG.visible = on;
     // 3 人を見せる間は面の模型（足場・装置）と HUD を隠す（一人称だとすぐ横の装置などが 3 人を隠すため）。夜景は残す
     this.stageHolder.visible = !on;
-    if (on) this.hudP.mesh.visible = false; else if (this.active) this.hudP.mesh.visible = true;
+    // メニューを開いている間（ポーズなど）も HUD を隠す（メニューの下端に重なって読みにくかったため）
+    if (on || this.menu) this.hudP.mesh.visible = false; else if (this.active) this.hudP.mesh.visible = true;
     if (!on || !this.charsG) return;
     this.charsT += dt; const ct = this.charsT, end = this.charsMode === 'ending';
     this.cG.forEach((h, i) => { h.rotation.y = Math.sin(ct * 0.6 + i * 2) * 0.45; });
@@ -463,6 +465,7 @@ export class VRMode {
   }
 
   hazardCues(dt, t, run, w) {
+    this.goalCue(dt, t, run, w);
     // 模型: 足元の輪
     if (this.locator.parent !== w.root) w.root.add(this.locator);
     const p = run && run.g.player;
@@ -490,6 +493,43 @@ export class VRMode {
       a.m.material.opacity = Math.min(1, a.k * 1.6) * (0.6 + 0.4 * Math.sin(t * 14));
       a.m.position.x = a.side * (0.105 - Math.sin(t * 10) * 0.004);
     }
+  }
+  // 一人称の行き先の目印: ミナのいる場所に光の柱と「ミナ ↑ 上をめざせ」の札。
+  // 面の始め（READY と GO の後 6 秒）ははっきり、そのあとは薄く残す（入場してすぐ、どこへ行けばよいか分からなかったため）
+  goalCue(dt, t, run, w) {
+    const g = run && run.g, cap = g && g.stage.captive;
+    const on = !!cap && this.view === 'first' && !this.charsMode && !this.menu && (g.phase === 'intro' || g.phase === 'play');
+    if (!this.goalG) {
+      const G = new THREE.Group();
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 1, 20, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd34d, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, blending: THREE.AdditiveBlending }));
+      G.add(beam); this.goalBeam = beam;
+      this.goalP = new Panel(760, 220, 1.1); this.goalP.mesh.renderOrder = 40; G.add(this.goalP.mesh);
+      this.goalG = G; this.scene.add(G); this.goalK = 0;
+    }
+    this.goalG.visible = on;
+    if (!on) return;
+    const plat = g.stage.byId[cap.plat], y = plat ? surfaceY(plat, cap.x) : g.stage.height;
+    const top = new THREE.Vector3(...this.worldPos(cap.x, y)), floor = new THREE.Vector3(); this.rig.getWorldPosition(floor);
+    const strong = g.phase === 'intro' || (g.phase === 'play' && g.phaseT < 6);
+    this.goalK += ((strong ? 1 : 0.25) - this.goalK) * (1 - Math.exp(-3 * dt));
+    const h = Math.max(1, top.y + 8 - floor.y);
+    this.goalBeam.scale.set(1, h, 1); this.goalBeam.position.set(top.x, floor.y + h / 2, top.z);
+    this.goalBeam.material.opacity = 0.12 + 0.28 * this.goalK * (0.8 + 0.2 * Math.sin(t * 4));
+    const head = new THREE.Vector3(); this.camera.getWorldPosition(head); this.camera.updateMatrixWorld();
+    // 札は正面 2.4m・目の高さより少し上。柱が視界の外なら、矢印でその向き（← →）を示す
+    const v = top.clone().applyMatrix4(new THREE.Matrix4().copy(this.camera.matrixWorld).invert());
+    const ang = Math.atan2(v.x, -v.z), arrow = Math.abs(ang) < 0.5 ? '↑' : ang > 0 ? '→' : '←';
+    this.goalP.draw('goal' + arrow, (c, W, H) => {
+      rrect(c, 6, 6, W - 12, H - 12, 40, 'rgba(6,10,20,0.8)', '#ffd34d');
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillStyle = '#ffd34d'; c.font = `900 84px ${MONO}`; c.fillText(arrow === '←' ? '← ミナ' : 'ミナ ' + arrow, W / 2, 82);
+      c.fillStyle = '#f6f1e4'; c.font = `700 44px ${MONO}`; c.fillText(arrow === '↑' ? '光の柱のいちばん上をめざせ' : '光の柱の方へ・上をめざせ', W / 2, 160);
+    });
+    const q = new THREE.Quaternion(); this.camera.getWorldQuaternion(q);
+    const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(q); fwd.y = 0; fwd.normalize();
+    const lp = head.clone().add(fwd.multiplyScalar(2.4)); lp.y = head.y + 0.45;
+    this.goalP.mesh.position.copy(lp); this.goalP.mesh.lookAt(head.x, lp.y, head.z);
+    this.goalP.mesh.visible = this.goalK > 0.4; this.goalP.mesh.material.opacity = Math.min(1, (this.goalK - 0.4) * 2.5);
   }
   headInside(head, w) {
     const K = K_FIRST, st = w.stage;

@@ -179,6 +179,33 @@ const res = await p.evaluate(async (FPS) => {
         R.podBlink = { n: iv.length + 1, intervalMin: +Math.min(...iv).toFixed(2), intervalMax: +Math.max(...iv).toFixed(2), closedMs: Math.round(1000 * du.reduce((a, b) => a + b, 0) / du.length) };
       } catch (err) { R.podBlink = { err: String(err) }; }
     }
+    // 6) 物とのやりとり（動き 23 番）: ①離れた SEED に自機が触れて付くとき、自機に対する SEED の描画位置の 1 コマの跳び
+    //    ②アイテムを取るとき、描画のアイテムが消える瞬間の自機からの距離と 1 コマの跳び
+    { const rows = [];
+      for (const [dx, dy] of [[2.2, 0.5], [-2.2, -0.6], [1.6, 1.0]]) {
+        const s = fresh(0); s.player.enter = 0; s.player.x = 10; s.player.y = 9;
+        s.pod = { x: 10 + dx, y: 9 + dy, state: 'free', level: 0, color: 'P', vx: 0, vy: 0, cool: 0 };
+        let prev = null, jump = 0, docked = -1;
+        run(s, fps, 1.2, (s, t) => ({ x: Math.sign(dx) * (t < 0.6 ? 1 : 0), y: Math.sign(dy) * (t < 0.6 ? 0.4 : 0) }), (s, f) => {
+          const rx = W.pod.obj.position.x - W.player.obj.position.x, ry = W.pod.obj.position.y - W.player.obj.position.y;
+          if (prev) jump = Math.max(jump, Math.hypot(rx - prev[0], ry - prev[1])); prev = [rx, ry];
+          if (docked < 0 && (s.pod.state === 'front' || s.pod.state === 'back')) docked = f; });
+        rows.push({ dx, dy, docked: docked >= 0, podJumpU: +jump.toFixed(3) });
+      }
+      R.podDock = rows;
+      const it = [];
+      for (const [dx, dy] of [[2.4, 0], [-2.0, 1.2], [0.5, -2.3]]) {
+        const s = fresh(0); s.player.enter = 0; s.player.x = 10; s.player.y = 9;
+        s.items.push({ id: 900000 + it.length, kind: 'S', x: 10 + dx, y: 9 + dy, px: 10 + dx, py: 9 + dy, t: 0 });
+        let prev = null, jump = 0, lastD = null, gone = false;
+        run(s, fps, 1.0, null, () => { const m = W.itemObjs.get(900000 + it.length);
+          if (!m) { gone = true; return; }
+          const x = m.position.x, y = m.position.y; if (prev) jump = Math.max(jump, Math.hypot(x - prev[0], y - prev[1])); prev = [x, y];
+          lastD = Math.hypot(x - W.player.obj.position.x, y - W.player.obj.position.y) * (m.scale.x > 0.05 ? 1 : 0) || lastD; });
+        it.push({ dx, dy, picked: gone, lastDistU: lastD == null ? null : +lastD.toFixed(2), itemJumpU: +jump.toFixed(3) });
+      }
+      R.itemPickup = it;
+    }
   }
   return out;
 }, FPS);

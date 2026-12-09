@@ -18,8 +18,9 @@ const easeOutBack = (t) => { const c = 1.9; const u = t - 1; return 1 + (c + 1) 
 import { SpriteBatch, Particles } from './sprites.js';
 import { Atmosphere } from './atmosphere.js';
 const BANK_G = 30; // 曲がるときの傾きの基準の重力（u/s²）。動き 3 番
-const PUSH_KEEP = Number(globalThis.__PUSH_KEEP ?? 1);
-const TENDRIL_STIFF = Number(globalThis.__STIFF ?? 0.01); // 触手の形のばね（1/120 秒の刻みごとに、まっすぐ伸びた形へ寄せる割合） // 触手を体の外へ押し出すとき、前の位置も同じだけ動かす割合（1 で押し出しが速度を生まない）
+const ITEM_ABSORB = 0.12; // 取ったアイテムが自機へ吸い込まれる時間（秒）。動き 23 番
+const PUSH_KEEP = Number(globalThis.__PUSH_KEEP ?? 1); // 触手を体の外へ押し出すとき、前の位置も同じだけ動かす割合（1 で押し出しが速度を生まない）
+const TENDRIL_STIFF = Number(globalThis.__STIFF ?? 0.01); // 触手の形のばね（1/120 秒の刻みごとに、まっすぐ伸びた形へ寄せる割合）
 import { Ribbons } from './ribbons.js';
 
 const rgb = (hex) => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
@@ -511,7 +512,23 @@ export class World {
       const pop = easeOutBack(Math.min(1, m.userData.age / 0.25)), st = 1 + Math.min(0.3, sp * 0.02);
       m.scale.set(pop * st, pop / st, pop);
     }
-    for (const [id, m] of this.itemObjs) if (!seenI.has(id)) { this.field.remove(m); this.itemObjs.delete(id); }
+    // 取ったアイテムはすぐ消さず、0.12 秒で自機へ吸い込まれながら縮む（1.45u 先で消えない）
+    for (const [id, m] of this.itemObjs) if (!seenI.has(id)) {
+      const u = m.userData;
+      if (u.gone == null) {
+        const near = p.alive && Math.hypot(m.position.x - px, m.position.y - py) < 2.2;
+        if (!near) { this.field.remove(m); this.itemObjs.delete(id); continue; }
+        u.gone = 0; u.gs = m.scale.x;
+      }
+      // 残り時間で割った一定の速さで自機へ（吸い寄せの最高速 18u/s を超えない程度）。大きさは後半で縮む
+      const r = Math.max(dt, ITEM_ABSORB - u.gone), w = Math.min(1, dt / r);
+      u.gone += dt;
+      const k = Math.min(1, u.gone / ITEM_ABSORB);
+      m.position.x += (px - m.position.x) * w; m.position.y += (py - m.position.y) * w;
+      m.scale.setScalar(u.gs * (1 - k * k));
+      u.spin += dt * 14; m.rotation.y = u.spin;
+      if (k >= 1) { this.field.remove(m); this.itemObjs.delete(id); }
+    }
     // 光の板
     const sb = this.sprites; sb.begin();
     this.drawShots(s, sb, L);

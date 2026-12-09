@@ -605,22 +605,27 @@ export class World {
   // 触手（ベルレ積分の鎖）: 根元は模型に付き、先は慣性と抵抗で遅れて付いてくる
   updateChains(m, e, dt) {
     if (!m.cs) m.cs = m.chains.map((c) => { const [x, y] = this.toField(m, c.ax, c.ay); return { c, n: Array.from({ length: c.n }, (_, i) => ({ x: x + i * c.seg * 0.5, y, px: x + i * c.seg * 0.5, py: y })) }; });
-    const h = 1 / 120, steps = Math.max(1, Math.min(4, Math.round(dt / h)));
+    // 動き 22 番（自走 156）: 1/120 秒の固定刻みを実時間で積み立てて回す（以前は round(dt/h) 回で、90Hz は 1 刻み＝0.75 倍速・144Hz は 1.2 倍速、端数も捨てていた）
+    const h = 1 / 120; m.chAcc = Math.min(0.1, (m.chAcc || 0) + dt); let steps = 0; while (m.chAcc >= h - 1e-9) { m.chAcc -= h; steps++; }
+    const [cx0, cy0] = this.toField(m, 0, 0), R0 = (m.r || 0.4) * 0.8; // 体（円）の中へ入らない
     const scrollV = m.anchored ? -(this.scrollSpeed || 0) : 0;
     for (const ch of m.cs) {
       const c = ch.c, nodes = ch.n, [ax, ay] = this.toField(m, c.ax, c.ay);
       let bx = c.bx || 0, by = c.by || 0; if (m.flip) { bx = -bx; by = -by; }
       for (let st = 0; st < steps; st++) {
-        nodes[0].x = ax; nodes[0].y = ay;
+        if (ch === m.cs[0]) m.chT = (m.chT ?? this.t) + h; /* ゆらぎの時刻も刻みで進める（描画の速さによらず同じ力の列） */
+        const u = (st + 1) / steps; nodes[0].x = ch.lx == null ? ax : ch.lx + (ax - ch.lx) * u; nodes[0].y = ch.ly == null ? ay : ch.ly + (ay - ch.ly) * u; /* 根元はコマの間を刻みごとに補間（30Hz で根元が 1 刻みに跳ぶと先の遅れが変わっていた） */
         for (let i = 1; i < nodes.length; i++) {
           const nd = nodes[i], vx = (nd.x - nd.px) * 0.9, vy = (nd.y - nd.py) * 0.9;
-          nd.px = nd.x; nd.py = nd.y; nd.x += vx + (bx + Math.sin(this.t * 3 + i + m.phase) * 0.8) * h * h * 60 + scrollV * h; nd.y += vy + by * h * h * 60 + Math.cos(this.t * 2.3 + i * 1.7 + m.phase) * 0.0015;
+          nd.px = nd.x; nd.py = nd.y; nd.x += vx + (bx + Math.sin(m.chT * 3 + i + m.phase) * 0.8) * h * h * 60 + scrollV * h; nd.y += vy + by * h * h * 60 + Math.cos(m.chT * 2.3 + i * 1.7 + m.phase) * 0.0015;
         }
         for (let it = 0; it < 2; it++) for (let i = 1; i < nodes.length; i++) {
           const a2 = nodes[i - 1], b2 = nodes[i], dx = b2.x - a2.x, dy = b2.y - a2.y, d = Math.hypot(dx, dy) || 1e-4, k = (d - c.seg) / d;
           b2.x -= dx * k; b2.y -= dy * k;
         }
+        for (let i = 2; i < nodes.length; i++) { const nd = nodes[i], dx = nd.x - cx0, dy = nd.y - cy0, d = Math.hypot(dx, dy); if (d < R0) { const k = (R0 - d) / (d || 1e-4); nd.x += dx * k; nd.y += dy * k; } }
       }
+      if (steps) { ch.lx = ax; ch.ly = ay; }
       const im = this.tendrils[c.mat] || this.tendrils.flesh;
       for (let i = 1; i < nodes.length && im.count < 600; i++) {
         const a2 = nodes[i - 1], b2 = nodes[i], dx = b2.x - a2.x, dy = b2.y - a2.y, len = Math.hypot(dx, dy) || 1e-4;

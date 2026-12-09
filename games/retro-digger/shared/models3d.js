@@ -239,8 +239,28 @@ export function makeNozzle() {
   const tip = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.04, 16), metal); tip.rotation.x = -Math.PI / 2; tip.position.z = -0.25; root.add(tip);
   const gauge = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.012, 20), std('#fffbe0', { emissive: new THREE.Color('#ffd35a'), emissiveIntensity: 0.3 })); gauge.position.set(0, 0.035, -0.02); root.add(gauge);
   const ring = new THREE.Mesh(new THREE.TorusGeometry(0.034, 0.006, 8, 24), std(PAL.helmet, { emissive: new THREE.Color(PAL.helmet), emissiveIntensity: 0.3 })); ring.position.z = -0.115; root.add(ring);
-  root.userData = { gauge, ring, muzzle: new THREE.Vector3(0, 0, -0.27) };
+  // 握る手（12/9: 一人称のノズルに手が無く、送気しても手が動かなかった）。指 4 本がグリップを巻き、親指を上にかける
+  const glove = std(PAL.glove, { roughness: 0.7 });
+  const hand = new THREE.Group(); hand.position.set(0, -0.035, 0.03); hand.rotation.x = 0.35; root.add(hand);
+  const palm = new THREE.Mesh(sphere(0.034, 14, 10), glove); palm.scale.set(1.15, 1.5, 0.8); palm.position.set(0.026, 0, 0.012); hand.add(palm);
+  const fingers = [];
+  for (let i = 0; i < 4; i++) {
+    const f = new THREE.Group(); f.position.set(0.03, 0.036 - i * 0.024, 0); hand.add(f);
+    const m = new THREE.Mesh(G('nfinger', () => new THREE.CapsuleGeometry(0.0105, 0.03, 4, 8)), glove); m.rotation.z = Math.PI / 2; m.position.x = -0.022; f.add(m);
+    f.rotation.y = -0.9; fingers.push(f);
+  }
+  const thumb = new THREE.Group(); thumb.position.set(0.02, 0.05, 0.02); hand.add(thumb);
+  const tm = new THREE.Mesh(G('nthumb', () => new THREE.CapsuleGeometry(0.011, 0.028, 4, 8)), glove); tm.rotation.x = Math.PI / 2; tm.position.z = -0.018; thumb.add(tm);
+  root.userData = { gauge, ring, muzzle: new THREE.Vector3(0, 0, -0.27), hand, fingers, thumb };
+  poseNozzleHand(root, 0);
   return root;
+}
+// 握りの強さ k: 0（軽く握る）〜 1（ぎゅっ）。指が曲がり込み、手のひらが縮み、親指が押し下がる
+export function poseNozzleHand(noz, k) {
+  const u = noz.userData; if (!u.fingers) return;
+  u.fingers.forEach((f, i) => { f.rotation.y = -0.9 - 0.75 * k - i * 0.05; });
+  u.thumb.rotation.x = 0.25 + 0.45 * k;
+  u.hand.scale.set(1 - 0.1 * k, 1, 1 - 0.06 * k);
 }
 
 // ---------- 主人公「ポンプ隊員」（紹介画面用。プレイ中は一人称なので体は出さない） ----------

@@ -112,7 +112,7 @@ const offHand = () => hands[S.leftHanded ? 'right' : 'left'];
 function layoutHands() {
   const d = domHand(), o = offHand();
   for (const h of ctrlObjs) { h.glove.visible = true; }
-  if (d) { d.grip.add(world.nozzle); world.nozzle.position.set(0, -0.01, 0.02); world.nozzle.rotation.set(-0.35, 0, 0); d.glove.visible = false; }
+  if (d) { world.nozzle.userData.hand.visible = false; d.grip.add(world.nozzle); world.nozzle.position.set(0, -0.01, 0.02); world.nozzle.rotation.set(-0.35, 0, 0); d.glove.visible = false; }
   if (o) { o.grip.add(wrist.mesh); wrist.mesh.position.set(0, 0.06, 0.06); wrist.mesh.rotation.set(-1.1, 0, 0); }
 }
 function padOf(h) { return h && h.src && h.src.gamepad; }
@@ -604,7 +604,7 @@ renderer.setAnimationLoop((now, frame) => {
   // 道具の位置
   // 縦長の画面では横の視野が狭く、ノズルが右へはみ出していた（12/8 画面の大きさの総当たりで発見）→ 横の視野に合わせて寄せる
   const nozX = Math.min(0.17, 0.36 * Math.tan(camera.fov * Math.PI / 360) * camera.aspect * 0.62);
-  if (!xr) { if (world.nozzle.parent !== camera) camera.add(world.nozzle); world.nozzle.position.set(nozX, -0.16, -0.36); world.nozzle.rotation.set(0.08, 0.12, 0); world.nozzle.scale.setScalar(0.65);
+  if (!xr) { if (world.nozzle.parent !== camera) camera.add(world.nozzle); world.nozzle.userData.hand.visible = true; world.nozzle.position.set(nozX, -0.16, -0.36); world.nozzle.rotation.set(0.08, 0.12, 0); world.nozzle.scale.setScalar(0.65);
     // クリア時: ノズルを掲げて回す（勝ちのポーズ）
     if (g && (g.phase === 'clear' || g.phase === 'done')) { const k = Math.min(1, g.phaseT / 0.35), e = 1 - (1 - k) * (1 - k);
       world.nozzle.position.set(nozX - 0.07 * e, -0.16 + 0.17 * e + Math.sin(g.phaseT * 9) * 0.012 * e, -0.36 - 0.04 * e);

@@ -137,10 +137,11 @@ export const BOSS = {
       if (!alive(s) || e.inv > 0) return;
       const c = e.t % 360;
       // 予告つきの横一文字の光線（自機の高さを狙う）
+      if (c === 0) e.beamY = null; /* 自走 142: 周期の頭で消す（登場の動きが予告の 60 tick 目より後に終わると、予告も高さも無いまま撃ち、弾の高さが NaN になっていた） */
       if (c === 60) { e.beamY = s.player.y; s.warn = 60; s.events.push({ t: 'sfx', id: 'warnBeam' }); e.beamWarn = 60; }
       if (e.beamWarn > 0) e.beamWarn--;
-      e.beamOn = c >= 116 && c < 168; // 光線を撃っている間（自動操作と描画の手がかり）
-      if (c >= 120 && c < 160 && c % 2 === 0) { const b = fireBullet(s, e.x - 1.4, e.beamY, Math.PI, 26, 'big'); if (b) { b.r = 0.42; b.beam = true; } }
+      e.beamOn = c >= 116 && c < 168 && e.beamY != null; // 光線を撃っている間（自動操作と描画の手がかり）
+      if (e.beamY != null && c >= 120 && c < 160 && c % 2 === 0) { const b = fireBullet(s, e.x - 1.4, e.beamY, Math.PI, 26, 'big'); if (b) { b.r = 0.42; b.beam = true; } }
       if (c === 200 || c === 230 || (hpk < 0.5 && c === 260)) ring(s, e.x, e.y, e.phase2 ? 22 : 16, e.phase2 ? 5.0 : 4.4, e.rot); // 自走 45: 第 2 形態は輪を密に・速く
       // 自走 62: 第 2 形態だけ「狭まる弾の壁」。縦一列の弾を 10 tick おきに 6 枚、隙間（中心は最初の自機の高さ、ゆっくり蛇行）が 3.4u → 1.7u（半幅）へ狭まる。
       // 光線・輪（狙って避ける）と違い、通り道を読んで潜り続ける避け方。壁の間は狙い弾を休む
@@ -150,7 +151,7 @@ export const BOSS = {
         for (let y = 0.7; y < FIELD_H - 0.4; y += 1.15) if (Math.abs(y - gy) > half) fireBullet(s, e.x - 2.6, y, Math.PI, 4.6, 'orb', 0.3);
       }
       const walling = e.phase2 && c >= 280 && c <= 350;
-      if (c % 50 === 0 && !walling) { const w = e.phase2 ? 2 : 1; for (let k = -w; k <= w; k++) aim(s, e, k || !e.phase2 ? 6.5 : 6.0, k * 0.25, k || !e.phase2 ? 'orb' : 'big'); } /* 自走 137: 第 2 形態は真ん中の 1 発を大きい弾（ボス 1・4 のミスはすべて big の狙い弾）。自走 141 で 2 回に 1 回にすると自動操作のミスが 0.53→0.10 に落ちたので毎回のまま */ // 自走 45: 第 2 形態は 3 方向 → 5 方向（後のボスほど手強く）
+      if (c % 50 === 0 && !walling) { const w = e.phase2 ? 2 : 1; for (let k = -w; k <= w; k++) if (k || !e.phase2) aim(s, e, 6.5, k * 0.25, 'orb'); else { aim(s, e, 6.0, -0.09, 'big'); aim(s, e, 6.0, 0.09, 'big'); if (c % 100 === 0) aim(s, e, 6.5, 0, 'orb'); } } /* 自走 142: 真ん中を空けて大きい弾 2 発で挟む（止まっていれば当たらず、動くと当たる）。2 回に 1 回は真ん中に小さい狙い弾。自走 137: 第 2 形態は真ん中の 1 発を大きい弾（ボス 1・4 のミスはすべて big の狙い弾）。自走 141 で 2 回に 1 回にすると自動操作のミスが 0.53→0.10 に落ちたので毎回のまま */ // 自走 45: 第 2 形態は 3 方向 → 5 方向（後のボスほど手強く）
       if (hpk < 0.5 && e.t % 120 === 0) { const d = spawnEnemy(s, { type: 'dart' }, 0, { x: e.x - 1, y: e.y + (rand(s) < 0.5 ? 2.5 : -2.5) }); d.vy = 0; }
     },
   },

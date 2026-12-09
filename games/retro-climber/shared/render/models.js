@@ -263,6 +263,15 @@ export function poseHero(h, s, dt) {
       for (const l of L) { const free = l.s * sh < 0 ? a : 0; set(l.hp, -0.08 * free, 0, l.s * 0.03 * sh, 6); set(l.kn, 0.05 + 0.24 * free, 0, 0, 6); set(l.ft, -0.1 * free, 0, 0, 6); }
       bodyY -= 0.008 * a;
     }
+    // 止まり際の余韻: 走りの勢いで上体と腕が前へ流れ（0〜0.12 秒）、前の脚で踏ん張って後ろへ揺り戻し（〜0.25 秒）、収まる。速く走っていたほど大きい
+    if (!run && s.settle && !(s.swingT > 0)) {
+      const k = s.settle.k, q = s.settle.t, f = Math.sin(Math.PI * Math.min(1, q / 0.4)) * (q < 0.4 ? 1 : 0), b = q >= 0.3 ? Math.sin(Math.PI * (q - 0.3) / 0.7) : 0;
+      set(u.torso, (0.3 * f - 0.1 * b) * k, 0, 0, 30);
+      for (const ar of A) { set(ar.sh, (-0.9 * f + 0.3 * b) * k, 0, ar.s * 0.15, 26); set(ar.el, -0.5 * f * k, 0, 0, 26); }
+      set(L[0].hp, -0.45 * f * k, 0, 0, 26); set(L[0].kn, 0.2 * f * k, 0, 0, 26); set(L[0].ft, 0.25 * f * k, 0, 0, 26);   // 片脚を前へ出して突っ張る（かかとで止まる）
+      set(L[1].hp, 0.25 * f * k, 0, 0, 26); set(L[1].kn, 0.45 * f * k, 0, 0, 26); set(L[1].ft, -0.2 * f * k, 0, 0, 26);
+      bodyY -= 0.04 * f * k;
+    }
     // 端でよろける: つま先の先が空のとき、上体を端と逆へ反らし、両腕を前後に回して釣り合いを取り、端側の足のかかとを浮かせる
     // （腕を回す速さは 2 つの周期を重ねて単調にしない。数秒ごとに一度だけ大きく傾き、すぐ戻る）
     u.teeter = s.teeter && !(s.hammer > 0) && !s.victory ? 1 : 0;

@@ -125,6 +125,13 @@ const res = await page.evaluate(async () => {
       return { name, worstOutCm: Math.round(Math.max(...r) * 1000) / 10, insideRate: +(r.filter((x) => x <= 0).length / r.length).toFixed(2) }; };
     out.balance = [test('待機', { ...base }), test('ハンマー持ち', { ...base, hammer: 5 }), test('ハンマー振り', (i) => ({ ...base, hammer: 5, swingT: Math.max(0.001, 0.22 - i / 60) }), 14, true),
       test('歩き（全位相）', (i) => ({ ...base, moving: true, speedK: 1, walkPhase: i * 0.27 }), 90, true), test('止まり際の踏ん張り', { ...base, moving: true, braking: true, speedK: 0.6 }, 20), test('着地', (i) => ({ ...base, landT: Math.max(0, 0.16 - i / 60), landV: 9 }), 12, true), test('端でよろける', { ...base, teeter: 1, facing: 1 }, 180, true)];
+    // 止まり際の余韻: 最高速から止まった直後 0.35 秒の上体の前への流れと揺り戻し（度）、収まるまで、重心が足の範囲に入っているか
+    { const h = makeHero(); new THREE.Scene().add(h); h.rotation.y = Math.PI / 2; const lean = []; const r = [];
+      for (let i = 0; i < 30; i++) poseHero(h, { ...base, moving: true, speedK: 1, walkPhase: i * 0.27 }, 1 / 60);
+      for (let i = 0; i < 45; i++) { const tt = i / 60; poseHero(h, { ...base, settle: tt < 0.35 ? { k: 1, t: tt / 0.35 } : null }, 1 / 60); lean.push(h.userData.torso.rotation.x);
+        const c = com(h), [lo, hi] = support(h); if (hi > lo) r.push(Math.max(lo - c, c - hi)); }
+      const D = (v) => Math.round(v * 180 / Math.PI); let settleS = 0; for (let i = lean.length - 1; i >= 0; i--) if (Math.abs(lean[i]) > 0.02) { settleS = (i + 1) / 60; break; }
+      out.runStop = { forwardDeg: D(Math.max(...lean)), backDeg: D(-Math.min(...lean)), settleS: +settleS.toFixed(2), comInsideRate: +(r.filter((x) => x <= 0).length / r.length).toFixed(2), coreStopS: out.run.stopS }; }
     // 立て直し: 足場の端で止まったときの腕回し（肩の角度の幅）と上体の反り（端と逆向き）、片脚のかかとの浮き
     { const h = makeHero(); new THREE.Scene().add(h); h.rotation.y = Math.PI / 2; const sh = [], lean = [], ft = [];
       for (let i = 0; i < 300; i++) { poseHero(h, { ...base, teeter: 1, facing: 1 }, 1 / 60); if (i > 30) { sh.push(h.userData.arms[0].sh.rotation.x); lean.push(h.userData.torso.rotation.x); ft.push(h.userData.legs[0].ft.rotation.x); } }

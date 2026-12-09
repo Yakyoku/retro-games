@@ -1,5 +1,5 @@
 {
- "at": "2026-12-09T16:51:48.881Z",
+ "at": "2026-12-09T17:20:42.203Z",
  "heroHeightM": 0.95,
  "walk60": {
   "slideCm": [
@@ -131,10 +131,10 @@
   ]
  },
  "idle": {
-  "blinks": 15,
+  "blinks": 16,
   "blinkIntervalS": [
-   2.58,
-   4.85
+   2.75,
+   4.9
   ],
   "blinkDurS": 0.1,
   "breathCm": 1.89,
@@ -195,6 +195,13 @@
    "insideRate": 1
   }
  ],
+ "runStop": {
+  "forwardDeg": 14,
+  "backDeg": 5,
+  "settleS": 0.4,
+  "comInsideRate": 0.98,
+  "coreStopS": 0.083
+ },
  "recovery": {
   "teeterArmSwingDeg": 133,
   "teeterLeanBackDeg": 19,

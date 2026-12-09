@@ -70,25 +70,27 @@ for (const name of names) {
     // 論理で状態を作る（右へ走る→離す、右→左の切り返し、ジャンプ）
     const g = core.createGame({ stage: 0, difficulty: 'easy', seed: 1 }); g.phase = 'play'; g.barrels.length = 0; if (g.boss) g.boss.timer = 1e9;
     for (let i = 0; i < 30; i++) core.step(g, {});
-    const plan = name === 'run' ? [[1, 0], [1, 2], [1, 4], [1, 8], [1, 20], [0, 1], [0, 3], [0, 10]]
+    const plan = name === 'run' ? [[1, 0], [1, 2], [1, 4], [1, 8], [1, 20], [0, 4], [0, 8], [0, 12]]
       : name === 'turn' ? [[1, 30], [-1, 1], [-1, 2], [-1, 3], [-1, 4], [-1, 6], [-1, 9], [-1, 20]]
       : [[0, 10], ['j', 1], ['j', 8], ['j', 12], ['j', 12], ['j', 12], ['j', 4], ['j', 6]];
     const heroes = [], labels = []; let tick = 0;
     // 各コマ: 指定の入力で指定 tick 進め、その状態のポーズを（表示と同じ向きの式で）1/60 秒ずつ追いかけて作る
     const h = makeHero(); let yaw = Math.PI / 2 - 0.5, yv = 0;
-    const state = () => { const p = g.player; return { state: p.state, vy: p.vy, moving: p.moving, speedK: Math.min(1, Math.abs(p.vx) / 3), braking: !!p.braking, walkPhase: p.walkPhase, climbPhase: 0, hammer: 0, swingT: 0, landT: p.landT, pullT: 0, deadT: 0, facing: p.facing }; };
+    const state = () => { const p = g.player; return { state: p.state, vy: p.vy, moving: p.moving, speedK: Math.min(1, Math.abs(p.vx) / 3), braking: !!p.braking, walkPhase: p.walkPhase, climbPhase: 0, hammer: 0, swingT: 0, landT: p.landT, pullT: 0, deadT: 0, facing: p.facing, settle: settleT > 0 ? { k: settleK, t: 1 - settleT / 0.35 } : null }; };
+    let runK = 0, settleK = 0, settleT = 0;   // 止まり際の余韻（world.js と同じ式）
     let jumped = false;
     for (const [inp, n] of plan) {
       for (let i = 0; i < n; i++) {
         const x = inp === 'j' ? 0 : inp; const jp = inp === 'j' && !jumped; if (jp) jumped = true;
         core.step(g, { x, jump: inp === 'j' && tick < 3, jumpPressed: jp }); tick++;
+        { const p = g.player, sp = Math.min(1, Math.abs(p.vx) / 3); if (p.state !== 'ground' || (p.moving && !p.braking)) { runK = p.state === 'ground' ? Math.max(sp, runK - 0.05) : 0; if (p.state !== 'ground') settleT = 0; } else if (sp < 0.05 && runK > 0.5) { settleK = runK; settleT = 0.35; runK = 0; } settleT = Math.max(0, settleT - 1 / 60); }
         const p = g.player, turn = p.moving || p.state === 'air' ? Math.PI / 2 - 0.5 : 0.62, target = p.facing > 0 ? turn : -turn;
         { const dy = target - yaw; yv += (289 * dy - 34 * yv) / 60; const st = Math.max(-0.35, Math.min(0.35, yv / 60)); yaw += st; yv = st * 60; } h.rotation.y = yaw; poseHero(h, state(), 1 / 60);
       }
       const c = h.clone(true); c.position.set((heroes.length - (plan.length - 1) / 2) * 1.1, g.player.y, 0); c.rotation.y = h.rotation.y;
       // clone は userData を共有するが、姿勢（関節の回転）はコピーされる
       heroes.push(c); sc.add(c);
-      const p = g.player; labels.push(`${tick}f v=${p.vx.toFixed(1)}${p.braking ? ' 踏ん張り' : ''}${p.state === 'air' ? ' 空中' : ''}`);
+      const p = g.player; labels.push(`${tick}f v=${p.vx.toFixed(1)}${p.braking ? ' 踏ん張り' : ''}${settleT > 0 ? ' 余韻' : ''}${p.state === 'air' ? ' 空中' : ''}`);
     }
     { const y0 = heroes[0].position.y; heroes.forEach((c) => { c.position.y -= y0; }); } if (name === 'jump') { cam.top = 2.3; cam.updateProjectionMatrix(); }
     const floor = new THREE.Mesh(new THREE.BoxGeometry(N * 1.2, 0.05, 0.6), new THREE.MeshStandardMaterial({ color: 0x8a3a2a })); floor.position.y = -0.025; sc.add(floor);

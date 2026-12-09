@@ -1,5 +1,5 @@
 {
- "at": "2026-12-09T20:20:10.520Z",
+ "at": "2026-12-09T21:20:52.780Z",
  "heroHeightM": 0.95,
  "walk60": {
   "slideCm": [
@@ -171,10 +171,10 @@
     56
    ]
   ],
-  "blinks": 16,
+  "blinks": 15,
   "blinkIntervalS": [
-   2.53,
-   4.78
+   2.52,
+   4.83
   ],
   "blinkDurS": 0.1,
   "breathCm": 4.19,
@@ -511,12 +511,58 @@
    "range": "同じ階の 2.5m 以内（ロボ同士は 1.5m 以内で目で追う）"
   }
  },
+ "heroFaces": {
+  "normal": {
+   "face": "normal",
+   "eyeOpen": 1,
+   "browMm": 55,
+   "browInnerMinusOuterMm": -9.6
+  },
+  "fear": {
+   "face": "fear",
+   "eyeOpen": 1.35,
+   "browMm": 47,
+   "browInnerMinusOuterMm": 35.2
+  },
+  "effortClimb": {
+   "face": "effort",
+   "eyeOpen": 0.72,
+   "browMm": 47,
+   "browInnerMinusOuterMm": -26.2
+  },
+  "effortSwing": {
+   "face": "effort",
+   "eyeOpen": 0.6,
+   "browMm": 43,
+   "browInnerMinusOuterMm": -28.1
+  },
+  "resolve": {
+   "face": "resolve",
+   "eyeOpen": 1,
+   "browMm": 43,
+   "browInnerMinusOuterMm": -40
+  },
+  "victory": {
+   "face": "victory",
+   "eyeOpen": 1,
+   "browMm": 55,
+   "browInnerMinusOuterMm": -9.6
+  },
+  "miss": {
+   "face": "miss",
+   "eyeOpen": 0.25,
+   "browMm": 62,
+   "browInnerMinusOuterMm": -2.4
+  }
+ },
  "faces": {
   "hero": [
    "ふつう",
    "おびえ（目を見開き眉を上げる）",
    "ミス（目を細める）",
-   "勝利（V の字・跳ねる）"
+   "勝利（V の字・跳ねる）",
+   "力み（目を細め眉を寄せて下げる：はしご・引き上げ・ハンマーを振る）",
+   "やる気（ハンマーを持つと眉を寄せる）"
   ],
   "giant": [
    "ふつう",

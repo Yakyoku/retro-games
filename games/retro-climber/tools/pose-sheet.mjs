@@ -1,5 +1,5 @@
 // 鉄骨レスキュー — 動きのコマ並べ（「動き」観点の連続スクショ）。本物のモデル（models.js）を論理と同じ状態で動かし、横に並べて 1 枚に撮る。
-// 使い方（ビルド後）: node games/retro-climber/tools/pose-sheet.mjs [run|turn|jump|hit|climb|hands|gaze|idle|all] → progress/shots/pose-<名前>.jpg
+// 使い方（ビルド後）: node games/retro-climber/tools/pose-sheet.mjs [run|turn|jump|hit|climb|hands|gaze|idle|faces|all] → progress/shots/pose-<名前>.jpg
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { join, extname, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,7 +15,7 @@ await page.route(O + '/**', (r) => { let p = new URL(r.request().url()).pathname
 await page.goto(O + '/build-info.json');
 await page.setContent('<!doctype html><html><body style="margin:0;background:#20262e"><canvas id="c" width="1600" height="420"></canvas></body></html>');
 await page.addScriptTag({ type: 'importmap', content: JSON.stringify({ imports: { three: O + '/vendor/three/three.module.js', 'three/addons/': O + '/vendor/three/addons/' } }) });
-const names = want === 'all' ? ['run', 'turn', 'jump', 'hit', 'climb', 'hands', 'gaze', 'idle'] : [want];
+const names = want === 'all' ? ['run', 'turn', 'jump', 'hit', 'climb', 'hands', 'gaze', 'idle', 'faces'] : [want];
 for (const name of names) {
   const labels = await page.evaluate(async ([name, O]) => {
     const THREE = await import('three');
@@ -37,6 +37,14 @@ for (const name of names) {
       cam.top = 1.5; cam.updateProjectionMatrix(); r.render(sc, cam); return labels;
     }
     // 視線: 樽（茶色の球）が近づいた向きへ顔を向ける。左から: 危険なし・前・後ろ（上体もひねる）・前の上・前の下
+    if (name === 'faces') {
+      // 主人公の表情（顔を正面から拡大）: ふつう・おびえ・力み（はしご）・力み（振る）・やる気（ハンマー）・ミス
+      const B = { state: 'ground', vy: 0, moving: false, walkPhase: 0, climbPhase: 0, hammer: 0, swingT: 0, landT: 0, pullT: 0, deadT: 0, facing: 1 };
+      const F = [['ふつう', {}], ['おびえ', { fear: 1 }], ['力み（はしご）', { state: 'climb' }], ['力み（振る）', { hammer: 5, swingT: 0.15 }], ['やる気（ハンマー）', { hammer: 5 }], ['ミス', { state: 'dead', deadT: 0.05, deathCause: 'time' }]], labels = [];
+      F.forEach(([lb, st], i) => { const h = makeHero(); for (let k = 0; k < 30; k++) poseHero(h, { ...B, ...st }, 1 / 60);
+        h.userData.torso.rotation.set(0, 0, 0); h.userData.head.rotation.set(0, 0, 0); h.userData.body.position.y = 0; h.rotation.set(0, 0, 0); h.position.set(i * 0.5 - 1.25, 0, 0); sc.add(h); labels.push(lb); });
+      cam.left = -1.6; cam.right = 1.6; cam.top = 1.12; cam.bottom = 0.72; cam.updateProjectionMatrix(); r.render(sc, cam); return labels.concat(['', '']);
+    }
     if (name === 'idle') {
       // 長い放置の仕草: 待機を続けたときの各仕草のいちばん大きいところ（6.9・16.9・26.9 秒）と、ふつうの待機
       const B = { state: 'ground', vy: 0, moving: false, walkPhase: 0, climbPhase: 0, hammer: 0, swingT: 0, landT: 0, pullT: 0, deadT: 0, facing: 1 };

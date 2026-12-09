@@ -396,9 +396,14 @@ export function poseHero(h, s, dt) {
   if (u.blink < 0) u.blink = 2.5 + Math.random() * 2.5;
   // 表情は約 0.2 秒で混ぜる（前は 0 秒で切り替わった）。おびえの強さ fear（0〜1）で目の見開きと眉の上がり方が段階的に変わる。まばたきだけは一瞬
   const fear = s.state === 'dead' ? 0 : Math.max(0, Math.min(1, s.fear ?? (s.scared ? 1 : 0)));
-  u.eyeOpen = damp(u.eyeOpen ?? 1, s.state === 'dead' ? 0.25 : 1 + 0.35 * fear, 15, dt);
-  u.browY = damp(u.browY ?? 0.055, s.state === 'dead' ? 0.07 : 0.055 + 0.018 * fear, 15, dt);
-  for (const e of u.eyes) { e.e.scale.y = closed ? 0.12 : u.eyeOpen; e.brow.position.y = u.browY; }
+  // 力み（はしごを登る・引き上げ・ハンマーを振る）は目を細めて眉を寄せて下げる。おびえの眉は内側を上げる（眉ごと上げると安全帽のつばを突き抜けるので、位置は 8mm 下げて傾きで見せる）。ハンマーを持っている間は「やる気」で眉だけ寄せる
+  const effort = s.state === 'dead' || s.victory ? 0 : s.swingT > 0 || s.pullT > 0 ? 1 : s.state === 'climb' ? 0.7 : 0, resolve = s.hammer > 0 && !effort ? 1 : 0;
+  u.effort = damp(u.effort ?? 0, Math.max(0, effort - fear), 15, dt); u.resolve = damp(u.resolve ?? 0, Math.max(0, resolve - fear), 15, dt);
+  u.eyeOpen = damp(u.eyeOpen ?? 1, s.state === 'dead' ? 0.25 : 1 + 0.35 * fear - 0.4 * effort, 15, dt);
+  u.browY = damp(u.browY ?? 0.055, s.state === 'dead' ? 0.062 : 0.055 - 0.008 * fear - 0.012 * Math.max(effort, resolve), 15, dt);
+  const knit = Math.max(u.effort, u.resolve * 0.8);   // 眉の内側を下げる（寄せる）
+  for (const e of u.eyes) { e.e.scale.y = closed ? 0.12 : u.eyeOpen; e.brow.position.y = u.browY; e.brow.rotation.z = e.s * (0.12 + 0.5 * knit - 0.45 * fear); }   // + で眉の内側が下がる（寄せる）、- で内側が上がる（困り・おびえ）
+  u.face = s.state === 'dead' ? 'miss' : s.victory ? 'victory' : fear > 0.5 ? 'fear' : u.effort > 0.5 ? 'effort' : u.resolve > 0.5 ? 'resolve' : 'normal';
   // 黒目: 見たい向きがあれば、首より先に目が向く（首が追いつくまでの差の分だけ黒目を寄せる）。
   // ないときは 0.8〜2.5 秒ごとに小さく視線を跳ばす（サッカード。目はなめらかに動かず一瞬で跳ぶ）
   { let px, py;

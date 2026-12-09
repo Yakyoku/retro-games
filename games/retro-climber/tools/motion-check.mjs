@@ -238,7 +238,14 @@ const res = await page.evaluate(async () => {
         b.updateMatrixWorld(true); b.userData.body.getWorldPosition(W); b.userData.e.getWorldPosition(V); return { eyeTowardCm: +(((V.x - W.x) - e0) * Math.sign(dx) * 100).toFixed(1), hopCm: +(hop * 100).toFixed(1) }; };
       out.bots.notice = { heroRight: one(1.5), heroLeft: one(-1.5), range: '同じ階の 2.5m 以内（ロボ同士は 1.5m 以内で目で追う）' }; } }
   // ---- 14. 視線（ミナは主人公の方へ体を向ける）・20. 表情の種類（コードの表情の切り替え）
-  out.faces = { hero: ['ふつう', 'おびえ（目を見開き眉を上げる）', 'ミス（目を細める）', '勝利（V の字・跳ねる）'], giant: ['ふつう', '怒り（眉を下げ口を開ける：持ち上げ・投げ）', '負け（口を開け眉を上げる）', '目を回す（星・瞳が回る）'], mina: ['ふつう（口を結ぶ）', '笑顔', 'おびえ（口を丸く開け目を見開く）'], blendS: (() => {
+  // 主人公の表情を状態ごとに 0.5 秒保って測る（目の開き・眉の高さ mm・眉の傾き°。u.face は表情の名前）
+  { const one = (st) => { const h = makeHero(); new THREE.Scene().add(h); for (let k = 0; k < 30; k++) poseHero(h, { ...base, ...st }, 1 / 60); const u = h.userData, e = u.eyes[0];
+      h.rotation.set(0, 0, 0); u.head.rotation.set(0, 0, 0); u.torso.rotation.set(0, 0, 0); h.updateMatrixWorld(true);
+      const P = new THREE.Vector3(), Q = new THREE.Vector3(); e.brow.localToWorld(P.set(0.035, 0, 0)); e.brow.localToWorld(Q.set(-0.035, 0, 0)); const C = new THREE.Vector3(); u.head.getWorldPosition(C);
+      const [inn, out] = Math.abs(P.x - C.x) < Math.abs(Q.x - C.x) ? [P, Q] : [Q, P];   // 顔の中心に近い端が内側
+      return { face: u.face, eyeOpen: +u.eyeOpen.toFixed(2), browMm: Math.round(u.browY * 1000), browInnerMinusOuterMm: +((inn.y - out.y) * 1000).toFixed(1) }; };
+    out.heroFaces = { normal: one({}), fear: one({ fear: 1 }), effortClimb: one({ state: 'climb' }), effortSwing: one({ hammer: 5, swingT: 0.15 }), resolve: one({ hammer: 5 }), victory: one({ victory: true }), miss: one({ state: 'dead', deadT: 0.5, deathCause: 'fall' }) }; }
+  out.faces = { hero: ['ふつう', 'おびえ（目を見開き眉を上げる）', 'ミス（目を細める）', '勝利（V の字・跳ねる）', '力み（目を細め眉を寄せて下げる：はしご・引き上げ・ハンマーを振る）', 'やる気（ハンマーを持つと眉を寄せる）'], giant: ['ふつう', '怒り（眉を下げ口を開ける：持ち上げ・投げ）', '負け（口を開け眉を上げる）', '目を回す（星・瞳が回る）'], mina: ['ふつう（口を結ぶ）', '笑顔', 'おびえ（口を丸く開け目を見開く）'], blendS: (() => {
     // 表情の混ざる時間: 主人公はおびえ 0→1 で目の見開きが 90% に届くまで、ミナは「ふつう」→「おびえ」で丸い口が 90% に広がるまで
     const h = makeHero(); new THREE.Scene().add(h); let hero = null;
     for (let i = 0; i < 90; i++) { h.userData.blink = 99; poseHero(h, { ...base, fear: i < 30 ? 0 : 1 }, 1 / 60); if (i >= 30 && hero == null && h.userData.eyes[0].e.scale.y >= 1 + 0.35 * 0.9) hero = +((i - 29) / 60).toFixed(2); }

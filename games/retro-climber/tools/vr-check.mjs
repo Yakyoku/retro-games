@@ -44,9 +44,9 @@ await page.waitForTimeout(800);
 const goal = await ev(() => { const v = window.__game.vr, g = window.__game.run.g; if (!v.goalG) return null; const head = new v.camera.position.constructor(); v.camera.getWorldPosition(head);
   const cap = g.stage.captive, wp = v.worldPos(cap.x, 0), b = v.goalBeam.position, lp = v.goalP.mesh.position;
   const fwd = new head.constructor(0, 0, -1).applyQuaternion(v.camera.getWorldQuaternion(new v.camera.quaternion.constructor())); const to = lp.clone().sub(head).normalize();
-  return { visible: v.goalG.visible, label: v.goalP.mesh.visible, beamOff: +Math.hypot(b.x - wp[0], b.z - wp[2]).toFixed(2), text: v.goalP.key, labelDeg: Math.round(Math.acos(Math.max(-1, Math.min(1, fwd.dot(to)))) * 180 / Math.PI) }; });
+  return { visible: v.goalG.visible, label: v.goalP.mesh.visible, beamOff: +Math.hypot(b.x - wp[0], b.z - wp[2]).toFixed(2), text: v.goalP.key, map: v.mapP.mesh.visible && v.mapP.key.startsWith('map|'), labelDeg: Math.round(Math.acos(Math.max(-1, Math.min(1, fwd.dot(to)))) * 180 / Math.PI) }; });
 await page.screenshot({ path: join(shots, 'vr-first.jpg'), type: 'jpeg', quality: 80 });
-step('入場直後に行き先の目印（ミナの光の柱と、正面に向きを示す札）が見える', goal && goal.visible && goal.label && goal.beamOff < 0.05 && goal.labelDeg < 40, goal || {});
+step('入場直後に行き先の目印（ミナの光の柱と、正面に向きを示す札、面の全体図）が見える', goal && goal.visible && goal.label && goal.map && goal.beamOff < 0.05 && goal.labelDeg < 40, goal || {});
 await ev(() => { const g = window.__game.run.g; g.player.invT = 1e9; if (g.boss) g.boss.timer = 1e9; g.barrels.length = 0; });
 
 // 左スティックで右へ移動

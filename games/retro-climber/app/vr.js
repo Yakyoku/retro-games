@@ -504,6 +504,8 @@ export class VRMode {
       const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 1, 20, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd34d, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, blending: THREE.AdditiveBlending }));
       G.add(beam); this.goalBeam = beam;
       this.goalP = new Panel(760, 220, 1.1); this.goalP.mesh.renderOrder = 40; G.add(this.goalP.mesh);
+      // 面の全体図（足場・はしご・自分・ゴンザ・ミナ）。一人称だと面の全体が見えないため、面の始めに札の下へ出す
+      this.mapP = new Panel(512, 512, 0.85); this.mapP.mesh.renderOrder = 40; G.add(this.mapP.mesh);
       this.goalG = G; this.scene.add(G); this.goalK = 0;
     }
     this.goalG.visible = on;
@@ -530,6 +532,25 @@ export class VRMode {
     const lp = head.clone().add(fwd.multiplyScalar(2.4)); lp.y = head.y + 0.45;
     this.goalP.mesh.position.copy(lp); this.goalP.mesh.lookAt(head.x, lp.y, head.z);
     this.goalP.mesh.visible = this.goalK > 0.4; this.goalP.mesh.material.opacity = Math.min(1, (this.goalK - 0.4) * 2.5);
+    // 全体図: 札の右下に。自分の位置は 0.25m 刻みで描き直す
+    const st = g.stage, pl = g.player, b = g.boss;
+    const key = ['map', st.id, Math.round(pl.x * 4), Math.round(pl.y * 4), b ? Math.round(b.x) : 0].join('|');
+    this.mapP.draw(key, (c, W, H) => {
+      rrect(c, 4, 4, W - 8, H - 8, 28, 'rgba(6,10,20,0.82)', 'rgba(255,255,255,0.35)');
+      const pad = 34, k = (W - pad * 2) / Math.max(st.width, st.height), X = (x) => pad + x * k, Y = (y) => H - pad - y * k;
+      c.lineCap = 'round';
+      for (const l of st.ladders) { const lo = st.byId[l.lo], hi = st.byId[l.hi]; c.strokeStyle = l.broken ? 'rgba(120,130,140,0.6)' : '#3fb6c8'; c.lineWidth = 5; c.beginPath(); c.moveTo(X(l.x), Y(surfaceY(lo, l.x))); c.lineTo(X(l.x), Y(surfaceY(hi, l.x))); c.stroke(); }
+      for (const q of st.platforms) { c.strokeStyle = q.kind === 'conveyor' ? '#d9a93a' : q.goal || q.id === 'TOP' ? '#ffd34d' : '#d8443a'; c.lineWidth = 9; c.beginPath(); c.moveTo(X(q.x0), Y(q.y0)); c.lineTo(X(q.x1), Y(q.y1)); c.stroke(); }
+      for (const lf of st.lifts || []) { c.strokeStyle = 'rgba(120,200,255,0.7)'; c.lineWidth = 3; c.setLineDash([8, 8]); c.beginPath(); c.moveTo(X(lf.x), Y(lf.yMin)); c.lineTo(X(lf.x), Y(lf.yMax)); c.stroke(); c.setLineDash([]); }
+      const dot = (x, y, r, fill, label) => { c.fillStyle = fill; c.beginPath(); c.arc(X(x), Y(y) - r, r, 0, Math.PI * 2); c.fill(); if (label) { c.font = `800 34px ${MONO}`; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText(label, X(x), Y(y) - r * 2 - 8); } };
+      if (b) dot(b.x, b.y, 16, '#7a5ca8', 'ゴンザ');
+      const cp = st.byId[cap.plat]; dot(cap.x, cp ? surfaceY(cp, cap.x) : st.height, 13, '#3fd0b0', 'ミナ');
+      dot(pl.x, pl.y, 13, '#ffc51a', 'あなた');
+    });
+    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(q); right.y = 0; right.normalize();
+    const mp = head.clone().add(new THREE.Vector3(0, 0, -1).applyQuaternion(q).setY(0).normalize().multiplyScalar(2.2)).add(right.multiplyScalar(0.95)); mp.y = head.y + 0.05;
+    this.mapP.mesh.position.copy(mp); this.mapP.mesh.lookAt(head.x, mp.y, head.z);
+    this.mapP.mesh.visible = this.goalP.mesh.visible; this.mapP.mesh.material.opacity = this.goalP.mesh.material.opacity;
   }
   headInside(head, w) {
     const K = K_FIRST, st = w.stage;

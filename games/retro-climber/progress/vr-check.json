@@ -1,5 +1,5 @@
 {
- "at": "2026-12-09T01:24:31.278Z",
+ "at": "2026-12-09T02:23:41.678Z",
  "emulator": "IWER 2.8.0 metaQuest3",
  "steps": {
   "VR に入って一人称で開始": {
@@ -7,17 +7,18 @@
    "view": "first",
    "session": true
   },
-  "入場直後に行き先の目印（ミナの光の柱と、正面に向きを示す札）が見える": {
+  "入場直後に行き先の目印（ミナの光の柱と、正面に向きを示す札、面の全体図）が見える": {
    "ok": true,
    "visible": true,
    "label": true,
    "beamOff": 0,
    "text": "goal→",
+   "map": true,
    "labelDeg": 11
   },
   "左スティックで移動": {
    "ok": true,
-   "dx": 2.2
+   "dx": 1.25
   },
   "右 A でジャンプ": {
    "ok": true

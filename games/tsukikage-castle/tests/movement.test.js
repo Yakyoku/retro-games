@@ -358,3 +358,15 @@ test('待機（仕草）: 3.5 秒より長く立っていると、マントを�
   assert.equal(idleFidget({ ...p, st: 4.3, lookK: 1 }), null, '敵を見ている間はしない');
   assert.equal(idleFidget({ ...p, st: 4.3, armor: false }), null, '鎧なしではしない');
 });
+
+test('足首つま先（宙）: 上がる間はつま先が下がり、落ちるほどつま先を上げてかかとから受ける用意をし、着地の間は床に平ら（つま先が床に入らない）', async () => {
+  const g = createGame({ noEnemies: true, stage: 0 }); for (let i = 0; i < 400 && g.mode !== 'play'; i++) step(g, {});
+  const p = g.player; for (let i = 0; i < 20; i++) step(g, {});
+  step(g, { jump: true }); const rec = [];
+  for (let i = 0; i < 120; i++) { step(g, { jump: i < 20 }); const P = knightPose(p, 0); rec.push({ st: p.state, vy: p.vy, f: P.ankF, b: P.ankB, land: p.landT > 0, P }); if (p.ground && p.landT <= 0) break; }
+  const upR = rec.filter((r) => r.st === 'jump' && !r.P.kick), fast = rec.filter((r) => r.st === 'fall' && r.vy < -7);
+  assert.ok(upR.length && upR.every((r) => r.f > 0.3 && r.b > 0.45), `上がる間 ${upR.map((r) => r.f.toFixed(2))}`);
+  assert.ok(fast.length && fast.every((r) => r.f < 0.05), `速く落ちる間 ${fast.map((r) => r.f.toFixed(2))}`);
+  const fl = rec.filter((r) => r.st === 'fall'); for (let i = 1; i < fl.length; i++) assert.ok(fl[i].f <= fl[i - 1].f + 1e-9, '落ちるほどつま先が上がる');
+  for (const r of rec.filter((r) => r.land)) { const J = knightJoints(r.P, 1); for (const [k, a] of [['legF', r.P.ankF], ['legB', r.P.ankB]]) { const toe = J[k][1][1] - 0.2 * Math.sin(Math.max(0, a)); assert.ok(toe > 0.055, `着地のつま先 ${(toe * 104).toFixed(1)}cm`); } }
+});

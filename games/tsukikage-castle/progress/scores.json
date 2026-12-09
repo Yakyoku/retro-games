@@ -1,6 +1,6 @@
 {
   "game": "月影の魔城",
-  "updated": "2026-12-09T18:54:24Z",
+  "updated": "2026-12-09T19:22:19Z",
   "method": "headless Chromium（Playwright・GPU なしの描画）で公開物と同じビルドを開き、キーボードで実際に遊び（右へ進みながら跳ぶ・投げる 20 秒）、6 ステージ・ボス戦・iPad 相当の画面・3D 版を撮影して確かめた。自動テスト 21 件も毎回実行する。",
   "criteria": [
     {
@@ -122,7 +122,7 @@
       "name": "動き",
       "desc": "騎士と敵の動きを 32 の観点で実測して採点（足の位置の記録・グラフ・連続撮影）。点数は対象外を除いた平均の切り捨て",
       "score": 8,
-      "reason": "対象外 7 観点を除く 25 観点の平均 8.20。低いのは 歩き・方向転換・反応と重さ・アニメ原則・待機以外の 20 観点 8。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget",
+      "reason": "対象外 7 観点を除く 25 観点の平均 8.24。9 点は 歩き・方向転換・反応と重さ・アニメ原則・待機・足首つま先、残り 19 観点 8。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle",
       "plan": [
         "騎士は拾う動作を入れる（拾い物に触れた瞬間に手を伸ばす）。",
         "足音を床の材質（土・石・木・水たまり）で変え、牙獣の足音も足の接地に合わせて鳴らす",
@@ -223,8 +223,8 @@
         },
         {
           "name": "足首つま先",
-          "score": 8,
-          "reason": "走りの足首の角度を anim.js に入れ（ankF/ankB）、前の脚はつま先を上げてかかとから着き、接地中は平ら、蹴り出しでかかとが上がる（つま先を支点に足首を持ち上げる）。後ろの脚は離れた直後につま先が下を向き、振り出しで戻す。半周期の端で角度が飛ばず、どの瞬間もつま先が床より下に入らない（tests/movement.test.js）。3D は足の回転、2D ベクターは足首を中心に靴を回し、ドット絵は同じ角度で つま先・かかと・平らの靴を選ぶ（ankle）。残り: 待機・着地・跳躍の足首は平らのまま、足の指の曲がりはない"
+          "score": 9,
+          "reason": "走りの足首の角度を anim.js に入れ（ankF/ankB）、前の脚はつま先を上げてかかとから着き、接地中は平ら、蹴り出しでかかとが上がる（つま先を支点に足首を持ち上げる）。後ろの脚は離れた直後につま先が下を向き、振り出しで戻す。半周期の端で角度が飛ばず、どの瞬間もつま先が床より下に入らない（tests/movement.test.js）。3D は足の回転、2D ベクターは足首を中心に靴を回し、ドット絵は同じ角度で つま先・かかと・平らの靴を選ぶ（ankle）。宙でも足首が動く（anim.js の AIR_ANK）: 上がる間は力を抜いてつま先が下がり（前 0.35・後ろ 0.5）、落ちる間は速さ 8u/s までにつま先を上げて（前 −0.15）かかとから受ける用意をする。着地の間は足が床に平らでつま先は床に入らない。tests/movement.test.js「足首つま先（宙）」、air-ankle に 2D ドット・ベクター・3D の 4 コマ。残り: 待機・しゃがみの足首は平らのまま（重心移動でかかとが浮かない）、足の指の曲がりはない"
         },
         {
           "name": "喜怒哀楽",
@@ -296,7 +296,7 @@
           "reason": "泳ぎがない（水は落ちると死ぬ）。空を飛ぶのは夜魔だけで、羽ばたきは別の観点で見る"
         }
       ],
-      "updated": "2026-12-09T18:54:24Z"
+      "updated": "2026-12-09T19:22:19Z"
     }
   ],
   "weekend": [
@@ -2904,6 +2904,24 @@
     {
       "at": "2026-12-09T18:54:24Z",
       "note": "動き: 待機の手持ち無沙汰の仕草 3 種（待機 8→9、平均 8.20）",
+      "scores": {
+        "character": 10,
+        "art": 10,
+        "feel": 10,
+        "motion": 10,
+        "level": 10,
+        "enemies": 10,
+        "sound": 8,
+        "ui": 9,
+        "input": 9,
+        "vr": 9,
+        "perf": 9,
+        "movement": 8
+      }
+    },
+    {
+      "at": "2026-12-09T19:22:19Z",
+      "note": "動き: 宙の足首（足首つま先 8→9、平均 8.24）",
       "scores": {
         "character": 10,
         "art": 10,

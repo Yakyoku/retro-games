@@ -114,10 +114,12 @@ export function makeHero() {
     sh.rotation.z = s * 0.12;
     const el = limb(sh, 0, -0.17, 0, 0.05, 0.1, jacket);
     const hand = joint(el, 0, -0.15, 0);
-    hand.add(mesh(sph(0.068, 16, 12), glove, 0, -0.03, 0.005, 1, 1.12, 0.85));
+    hand.add(mesh(sph(0.062, 16, 12), glove, 0, -0.02, 0.005, 1, 0.95, 0.85));   // 手のひら
     hand.add(mesh(cyl(0.058, 0.06, 0.04, 14), glove, 0, 0.02, 0));
-    const th = mesh(cap(0.024, 0.04), glove, s * -0.05, -0.02, 0.035); th.rotation.z = s * 0.7; hand.add(th);
-    arms.push({ sh, el, hand, s });
+    // ミトンの 4 本指（ひとまとまり）と親指は関節。握る・こぶし・自然・開くを状態で変える（poseHero の手）
+    const fg = joint(hand, 0, -0.045, 0.004); fg.add(mesh(cap(0.05, 0.03), glove, 0, -0.035, 0, 1, 1, 0.72));
+    const thj = joint(hand, s * -0.035, -0.01, 0.03); const th = mesh(cap(0.024, 0.04), glove, 0, -0.03, 0); thj.add(th); thj.rotation.z = s * 0.7;
+    arms.push({ sh, el, hand, fg, thj, s });
   }
   // 脚
   const legs = [];
@@ -285,6 +287,15 @@ export function poseHero(h, s, dt) {
   if (s.state === 'ground' && s.moving && !(s.landT > 0) && !(s.pullT > 0)) { u._vbodyYs = dt > 0 ? (bodyY - u.bodyYs) / dt : 0; u.bodyYs = bodyY; } else spring(u, 'bodyYs', bodyY, 26, dt);
   u.body.position.y = u.bodyYs;   // 体の上下もばねで（引き上げ・着地の始まりで体が飛ばない）
   u.body.scale.set(1 / Math.sqrt(u.squash), u.squash, 1 / Math.sqrt(u.squash));
+  // 手と指: 握る（はしご・ハンマーの柄）1.5、こぶし（走る）1.0、自然（立つ）0.35、開く（おびえ・落下・勝利）-0.25 と親指を外へ広げる。0.1 秒ほどで変わる
+  { const fearN = s.state === 'dead' ? 0 : Math.max(0, Math.min(1, s.fear ?? (s.scared ? 1 : 0)));
+    for (const a of A) { if (!a.fg) continue;
+      const holding = s.state === 'climb' || (s.hammer > 0 && a === near) || s.pullT > 0;
+      const open = s.victory || s.state === 'dead' || fearN > 0.5 || (s.state === 'air' && s.vy < -1);
+      const c = holding ? 1.5 : open ? -0.25 : s.moving && s.state === 'ground' ? 1.0 : 0.35;
+      const tz = holding ? 1.0 : open ? -0.35 : 0.6;   // 親指: 大きいほど手のひら側へ巻く。開くときは外へ広げる
+      a.curl = damp(a.curl ?? c, c, 22, dt); a.thz = damp(a.thz ?? tz, tz, 22, dt);
+      a.fg.rotation.z = -a.s * a.curl; a.thj.rotation.z = a.s * a.thz; } }
   // 手ぬぐいの振り子: 速さに比例して後ろへなびき（空気の抵抗）、加速・減速の慣性で振れ、ばね（ω=9・減衰比 0.25）で戻る。跳ぶと上下の動きでも跳ねる
   if (u.towel && dt > 0) {
     const tw = u.tw, spd = s.state === 'dead' ? 0 : s.state === 'air' ? 2.2 : s.moving ? 3 * (s.speedK ?? 1) : 0;

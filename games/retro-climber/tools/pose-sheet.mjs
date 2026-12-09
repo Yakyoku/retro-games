@@ -1,5 +1,5 @@
 // 鉄骨レスキュー — 動きのコマ並べ（「動き」観点の連続スクショ）。本物のモデル（models.js）を論理と同じ状態で動かし、横に並べて 1 枚に撮る。
-// 使い方（ビルド後）: node games/retro-climber/tools/pose-sheet.mjs [run|turn|jump|hit|climb|all] → progress/shots/pose-<名前>.jpg
+// 使い方（ビルド後）: node games/retro-climber/tools/pose-sheet.mjs [run|turn|jump|hit|climb|hands|all] → progress/shots/pose-<名前>.jpg
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { join, extname, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,7 +15,7 @@ await page.route(O + '/**', (r) => { let p = new URL(r.request().url()).pathname
 await page.goto(O + '/build-info.json');
 await page.setContent('<!doctype html><html><body style="margin:0;background:#20262e"><canvas id="c" width="1600" height="420"></canvas></body></html>');
 await page.addScriptTag({ type: 'importmap', content: JSON.stringify({ imports: { three: O + '/vendor/three/three.module.js', 'three/addons/': O + '/vendor/three/addons/' } }) });
-const names = want === 'all' ? ['run', 'turn', 'jump', 'hit', 'climb'] : [want];
+const names = want === 'all' ? ['run', 'turn', 'jump', 'hit', 'climb', 'hands'] : [want];
 for (const name of names) {
   const labels = await page.evaluate(async ([name, O]) => {
     const THREE = await import('three');
@@ -35,6 +35,16 @@ for (const name of names) {
         h.position.x += (i - (F.length - 1) / 2) * 1.1; h.position.y += 0.25; sc.add(h); labels.push(lb); });
       const floor = new THREE.Mesh(new THREE.BoxGeometry(N * 1.2, 0.05, 0.6), new THREE.MeshStandardMaterial({ color: 0x8a3a2a })); floor.position.y = 0.225; sc.add(floor);
       cam.top = 1.5; cam.updateProjectionMatrix(); r.render(sc, cam); return labels;
+    }
+    // 手と指: 状態ごとの手袋（手だけを 5 倍に拡大。上段は手の甲側、下段は親指側から）
+    if (name === 'hands') {
+      const B = { state: 'ground', vy: 0, moving: false, walkPhase: 0, climbPhase: 0, hammer: 0, swingT: 0, landT: 0, pullT: 0, deadT: 0, facing: 1 };
+      const F = [['自然（立つ）', {}], ['こぶし（走る）', { moving: true, speedK: 1 }], ['握る（はしご）', { state: 'climb' }], ['開く（おびえ）', { fear: 1 }]];
+      const labels = [];
+      F.forEach(([lb, st], i) => { const h = makeHero(); for (let k = 0; k < 30; k++) poseHero(h, { ...B, ...st }, 1 / 60);
+        for (const [row, ry] of [[0, Math.PI / 2], [1, 0]]) { const c = h.userData.arms[0].hand.clone(true); c.position.set((i * 2 + row - 3.5) * 1.0, 0.75, 0); c.rotation.set(0, ry, 0); c.scale.setScalar(5); sc.add(c); }
+        labels.push(lb, lb); });
+      cam.top = 1.1; cam.updateProjectionMatrix(); r.render(sc, cam); return labels;
     }
     // はしご: 横から見たコマ（横木 0.3m 間隔は青。体が 1.4m/秒で上がる間、手が横木に留まり、届かなくなると持ち替える）
     if (name === 'climb') {

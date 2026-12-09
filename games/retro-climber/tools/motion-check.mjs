@@ -109,6 +109,9 @@ const res = await page.evaluate(async () => {
   { let worst = 0, where = '';
     for (const st of STAGES) for (const p of st.platforms) { const sl = (p.y1 - p.y0) / (p.x1 - p.x0); const d = Math.abs(sl) * 0.09 * 100; if (d > worst) { worst = d; where = `${st.id}/${p.id}`; } }
     out.contact = { worstFootGapCm: +worst.toFixed(1), at: where, footIK: false }; }
+  // ---- 18. 手と指: 状態ごとの指（4 本ひとまとまり）の曲げと親指の角度（度）
+  { const one = (st) => { const h = makeHero(); new THREE.Scene().add(h); for (let k = 0; k < 30; k++) poseHero(h, { ...base, ...st }, 1 / 60); const a = h.userData.arms[0]; return [Math.round(Math.abs(a.fg.rotation.z) * 180 / Math.PI) * Math.sign(a.curl), Math.round(a.thj.rotation.z * a.s * 180 / Math.PI)]; };
+    out.hands = { 'fingers,thumb': { idle: one({}), run: one({ moving: true, speedK: 1 }), climb: one({ state: 'climb' }), hammer: one({ hammer: 5 }), fear: one({ fear: 1 }), victory: one({ victory: true }) }, changeS: 0.1 }; }
   // ---- 23. 物とのやりとり: はしごを 1.4 m/秒で 2m 登る間、手（握る点）と横木（0.3m 間隔）の距離。握っている間（手がほぼ止まっている）の距離と、持ち替えの回数
   { const h = makeHero(); new THREE.Scene().add(h); h.rotation.y = Math.PI; const dt = 1 / 60, V = new THREE.Vector3(); const prev = [null, null], hold = [], all = []; let swaps = 0; const lastR = [null, null];
     for (let i = 0; i < 90; i++) { const y = i * 1.4 * dt; h.position.set(0, y, 0.24); h.updateMatrixWorld(true);

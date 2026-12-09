@@ -46,6 +46,9 @@ const emit = (g, type, data = {}) => g.events.push({ type, ...data });
 export const inside = (m, gx, gz) => gx >= 0 && gz >= 0 && gx < m.w && gz < m.h;
 export const isOpen = (m, gx, gz) => inside(m, gx, gz) && !m.solid[gz * m.w + gx];
 export const isSolidAt = (m, x, z) => { const [gx, gz] = toCell(x, z); return !inside(m, gx, gz) || m.solid[gz * m.w + gx] === 1; };
+// 通り抜けた敵が実体に戻ってよい主人公からの距離。2D の「2 マス以上」に合わせて約 1.3 セル（斜め隣は可、真横の隣は不可）
+// （12/9: 1.6m のままで 1 セル 2.4m に対して短く、隣のセルに実体化して 0.4 秒後にぶつかるミスが 3 面で続いていた）
+const LAND_AWAY = C * 1.3;
 const rockBlocks = (g, gx, gz) => g.rocks.some((r) => r.gx === gx && r.gz === gz && r.state === 'landed');
 
 // ---------- 当たり（円と格子） ----------
@@ -406,8 +409,8 @@ function updateEnemy(g, e, dt, df) {
       // （12/9: 小部屋で立ち止まると、通り抜け中の敵が主人公に重なったまま実体化せず、面が終わらなかった）
       const stuck = e.t > T.ghostMax * 2, [pgx, pgz] = toCell(P.bx, P.bz);
       if (e.t > 1.2 && Math.hypot(e.x - cx, e.z - cz) < 0.3 && isOpen(m, gx, gz) && df[gz * m.w + gx] >= 0 && !rockBlocks(g, gx, gz)
-        && (Math.hypot(cx - P.bx, cz - P.bz) > 1.6 || (stuck && (gx !== pgx || gz !== pgz) && Math.hypot(cx - P.bx, cz - P.bz) > 0.9))) {
-        const close = Math.hypot(cx - P.bx, cz - P.bz) <= 1.6; // すぐ横に降りたときは、立ち止まる時間を長くして気づく間を作る
+        && (Math.hypot(cx - P.bx, cz - P.bz) > LAND_AWAY || (stuck && (gx !== pgx || gz !== pgz) && Math.hypot(cx - P.bx, cz - P.bz) > 0.9))) {
+        const close = Math.hypot(cx - P.bx, cz - P.bz) <= LAND_AWAY; // すぐ横に降りたときは、立ち止まる時間を長くして気づく間を作る
         e.x = cx; e.z = cz; snap(e); e.state = 'land'; e.t = close ? -0.8 : 0; e.noPath = 0; e.ghostIn = g.rng.range(...T.ghostEvery); emit(g, 'ghost-off', { enemy: e });
       }
       return;
@@ -451,7 +454,7 @@ function nearestReachable(g, e, df) {
   for (let z = 0; z < m.h; z++) for (let x = 0; x < m.w; x++) {
     if (df[z * m.w + x] < 0) continue; const [cx, cz] = cellCenter(x, z); const d = Math.hypot(cx - e.x, cz - e.z);
     const away = Math.hypot(cx - P.bx, cz - P.bz);
-    if (d < bd && (away > 1.6 || (stuck && (x !== pgx || z !== pgz) && away > 0.9))) { bd = d; best = [cx, cz]; }
+    if (d < bd && (away > LAND_AWAY || (stuck && (x !== pgx || z !== pgz) && away > 0.9))) { bd = d; best = [cx, cz]; }
   }
   return best;
 }

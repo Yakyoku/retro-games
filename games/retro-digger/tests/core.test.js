@@ -414,6 +414,24 @@ test('3D: 主人公が 2 セルの小部屋で立ち止まっても、通り抜�
   assert.ok(off > 0, '一度も実体に戻らなかった');
 });
 
+test('3D: 土を通り抜けた敵は、主人公の真横の隣のセルでは実体に戻らない（約 1.3 セル以上。行き場のない小部屋だけ例外で長く立ち止まる）', () => {
+  // 12/9: 1 セル 2.4m に対して 1.6m しか離していなかったので、隣のセルに実体化して 0.4 秒後にぶつかるミスが 3 面で続いた
+  const C = TUNE3D.cell; let lands = 0;
+  for (let st = 0; st < 6; st++) for (let seed = 1; seed <= 2; seed++) {
+    const g = createGame3D({ difficulty: 'easy', stageIndex: st, score: makeScore(), seed });
+    for (let i = 0; i < Math.round(90 / tick); i++) {
+      g.player.guard = 99;
+      step3d(g, { move: [0, 0], aim: null, trigger: false, step: null, locomoting: false, body: null });
+      for (const ev of g.events) if (ev.type === 'ghost-off') {
+        lands++; const d = Math.hypot(ev.enemy.x - g.player.bx, ev.enemy.z - g.player.bz);
+        assert.ok(d > C * 1.3 || ev.enemy.t < 0, `面${st + 1} seed${seed}: ${d.toFixed(2)}m の所で猶予なしに実体化`);
+      }
+      if (g.phase !== 'play' && g.phase !== 'ready') break;
+    }
+  }
+  assert.ok(lands > 0, '一度も実体化しなかった（試験になっていない）');
+});
+
 test('3D: 壁際で斜めにステップしても、壁に沿って滑って 0.85m 以上進む（真っすぐなら 1 歩ちょうど）', () => {
   const g = createGame3D({ difficulty: 'easy', stageIndex: 0, score: makeScore(), seed: 1 });
   g.enemies.forEach((e) => { e.alive = false; });

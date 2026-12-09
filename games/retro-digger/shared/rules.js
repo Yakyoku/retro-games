@@ -45,6 +45,26 @@ export function airPunch(inf) {
   if (!inf || inf.stage <= 0 || !inf.attached || inf.sinceAir >= 0.2) return 0;
   return Math.sin(inf.sinceAir / 0.2 * Math.PI) * 0.09;
 }
+// まばたき（12/9: 主人公 7.1 秒・敵 2.6 秒ごとの一定の間隔で、一瞬で閉じて開いていた）。
+// 3.6 秒ごとの区切りの中で、seed と区切りから決まるばらばらの時刻に 1 回（間隔 0.8〜6.4 秒、平均約 3 秒・人は 1 分に 15〜20 回）、2 割は 2 回続ける。
+// 閉じるのに 0.05 秒、閉じたまま 0.03 秒、開くのに 0.08 秒。返り値は目の開き 0（閉）〜1（開）
+const BLINK_SLOT = 3.6, B_CLOSE = 0.05, B_HOLD = 0.03, B_OPEN = 0.08;
+const hash01 = (a, b) => { let h = Math.imul((a | 0) ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul((b | 0) + 0x632be5ab, 0xc2b2ae35); h ^= h >>> 15; h = Math.imul(h, 0x27d4eb2f); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
+function blinkShape(d) { // d: まばたき開始からの秒
+  if (d < 0) return 1; if (d < B_CLOSE) return 1 - d / B_CLOSE; d -= B_CLOSE;
+  if (d < B_HOLD) return 0; d -= B_HOLD; if (d < B_OPEN) { const k = d / B_OPEN; return k * k * (3 - 2 * k); } return 1;
+}
+export const BLINK_LEN = B_CLOSE + B_HOLD + B_OPEN;
+export function blinkOpen(t, seed = 0) {
+  const sd = Math.floor(seed * 1000);
+  let open = 1;
+  for (const k of [Math.floor(t / BLINK_SLOT), Math.floor(t / BLINK_SLOT) - 1]) {
+    const at = k * BLINK_SLOT + 0.4 + hash01(k, sd) * (BLINK_SLOT - 0.8);
+    open = Math.min(open, blinkShape(t - at));
+    if (hash01(k, sd + 7) < 0.2) open = Math.min(open, blinkShape(t - at - BLINK_LEN - 0.06)); // 2 回続ける
+  }
+  return open;
+}
 // 膨らんだときの手のばたつき（12/9: 膨らむと出る手が止まったままだった）。左右で位相をずらし、膨らむほど大きく重く、
 // しぼみ始め（recovering）は速く小刻みに。-1〜1 の振れ（呼ぶ側で大きさを掛ける）
 export function flail(t, amt, recovering, side) {

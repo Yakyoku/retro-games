@@ -2,7 +2,7 @@
 // 単位はメートル。原点は足元の中心。+Z が正面（敵の yaw = atan2(dx, dz) で向きを合わせる）。
 import * as THREE from 'three';
 import { PAL } from './sprites2d.js';
-import { hopPose, HOP_CONTACT_SEC, flail } from './rules.js';
+import { hopPose, HOP_CONTACT_SEC, flail, blinkOpen } from './rules.js';
 import { RULES } from './config.js';
 
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0, ...o });
@@ -133,7 +133,7 @@ export function poseEnemy(o, e, amt, recovering, t, look, fright = 0) {
   const wk = e.state === 'wait' ? Math.min(1, Math.max(0, ((e.t || 0) - 0.15) / 1.25)) : 0;
   const idle = e.state === 'wait' ? Math.sin(Math.PI * wk) : 0; // 0 → 1 → 0
   // まばたき: 2.6 秒ごとに 0.13 秒だけ（敵ごとに時機をずらす。以前は待機中に 1 秒 2 回の点滅で半分の時間閉じていた）
-  const blinkNow = (((t + Math.abs(st0) * 1.7) % 2.6) + 2.6) % 2.6 < 0.13;
+  const bOpen = blinkOpen(t, 1 + (e.id || 0) * 0.91); // 12/9: ばらばらの間隔で、なめらかに
   if (u.kind === 'chaser') {
     const H = !amt && (e.state === 'walk' || e.state === 'land') ? hopPose(e.anim) : null; // しゃがむ→跳ぶ→放物線→着地でつぶれる
     const hop = H ? H.lift * 0.14 - (1 - H.sy) * 0.47 : 0; // つぶれても足元（球の底）が浮かないよう下げる
@@ -147,8 +147,7 @@ export function poseEnemy(o, e, amt, recovering, t, look, fright = 0) {
     for (const ey of u.eyes) {
       const k = 1 + amt * 0.6; ey.g.scale.set(k, k, k);
       ey.g.position.set(Math.sign(ey.g.position.x) * 0.2 * s, 0.12 * s, 0.42 * s);
-      const blink = !amt && !fr && blinkNow;
-      ey.w.scale.y = blink ? 0.12 : 1;
+      ey.w.scale.y = !amt && !fr ? 0.12 + 0.88 * bOpen : 1;
       // 膨らむほど瞳は目の中心へ（驚いて見開いた顔）。破裂直前（85% 以上）は目をぎゅっとつぶる
       const squeeze = amt >= 0.85;
       ey.p.scale.setScalar(amt > 0.5 ? 0.55 : 1);
@@ -187,7 +186,7 @@ export function poseEnemy(o, e, amt, recovering, t, look, fright = 0) {
     for (const ey of u.eyes) {
       ey.g.position.set(Math.sign(ey.g.position.x) * 0.21 * s, 0.68 * hs, 0.55 * s + 0.04 * amt);
       ey.g.scale.setScalar(1.25 + amt * 0.5);
-      ey.lid.visible = !amt; ey.lid.rotation.x = charging || fr ? -1.0 : -0.4 + yawnK * 0.55; // あくびでまぶたが下がる（12/9 撮影: 負の向きでは逆に見開いていた）
+      ey.lid.visible = !amt; ey.lid.rotation.x = charging || fr ? -1.0 : -0.4 + yawnK * 0.55 + (breath ? 0 : (1 - bOpen) * 0.9); // あくびでまぶたが下がる（12/9 撮影: 負の向きでは逆に見開いていた）
       ey.p.scale.setScalar(amt > 0.5 ? 0.5 : 1);
       // 眉: 溜め・噴射は怒り眉（内側が下がる）、膨らむと困り眉、ふだんは眠たげに水平
       ey.brow.rotation.z = charging || breath ? -ey.side * 0.5 : amt ? ey.side * 0.45 : 0;
@@ -338,5 +337,5 @@ export function poseHero(o, mode, t) {
   if (mode === 'pump') { const k = Math.max(0, Math.sin(t * 7)); u.arms[1].rotation.set(-1.25 - 0.08 * k, 0, 0); u.body.rotation.x = 0.04 * k; u.tank.scale.setScalar(1 - 0.04 * k); }
   else { u.arms[1].rotation.set(mode === 'walk' ? walk * 0.4 - 0.5 : -0.9, 0, 0); u.body.rotation.x = 0; u.tank.scale.setScalar(1); }
   u.head.rotation.y = mode === 'wait' ? Math.sin(t * 0.8) * 0.25 : 0;
-  const blink = (t % 3.4) < 0.12 ? 0.15 : 1; for (const e of u.eyes) e.scale.y = blink;
+  const blink = 0.15 + 0.85 * blinkOpen(t, 0.37); for (const e of u.eyes) e.scale.y = blink;
 }

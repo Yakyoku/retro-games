@@ -43,6 +43,23 @@ const OUT = process.argv[2] || '.';
     if (tq) { g.player.x = tq.x + 5; for (let i = 0; i < 60 && tq.vx < -0.008; i++) __run(1, () => { g.player.x = Math.max(g.player.x, tq.x + 3); return {}; }); const cy2 = tq.y - 0.1; for (let k = 0; k < 10; k++) { __snap(sh, `振り向き +${k * 3}t`, tq.x, cy2, 3.4); __runR(3, () => { g.player.x = Math.max(g.player.x, tq.x + 3); return {}; }); } }
     return sh.c.toDataURL();
   });
+  // A2. 着地の比べ撮り: 平らな所の着地と段差を落ちた着地（沈み込みは落ちる速さに比例、shared/sway.js landSquash）を、着地の 2 tick 前から 2 tick ごとに並べる
+  await save('motion-land-compare.png', async () => {
+    const hits = [];
+    for (let st = 1; st <= 7 && hits.length < 400; st++) { __ow.startGame('practice', st, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true; const V = new Map();
+      for (let n = 0; n < 60 * 120 && !g.boss; n++) { __run(1, { my: Math.sin(n / 50) * 0.5 });
+        for (const e of g.enemies) { if (e.type !== 'walker' || e.dead || e.anchor !== 'f') continue; if (e.jump > 0) V.set(e.id, Math.abs(e.vyj || 0) * 60); else if (e.land === 12 && V.has(e.id)) { const ok = e.x > g.camX + 5 && e.x < g.camX + 27; if (ok) hits.push({ st, n, id: e.id, v: V.get(e.id), y: e.y }); V.delete(e.id); } } } }
+    hits.sort((a, b) => a.v - b.v); const flat = hits.find((h) => h.v > 8.5 && h.v < 9.5) || hits[Math.floor(hits.length / 2)], drop = hits[hits.length - 1];
+    const rows = [[flat, `平ら ${flat.v.toFixed(0)}/秒`], [drop, `段差 ${drop.v.toFixed(0)}/秒`]]; const sh = __sheet(10, 2, 170);
+    for (const [h, name] of rows) { __ow.startGame('practice', h.st, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true;
+      for (let n = 0; n < h.n - 30; n++) __run(1, { my: Math.sin(n / 50) * 0.5 }); const e = g.enemies.find((q) => q.id === h.id);
+      for (let n = h.n - 30; n < h.n - 3; n++) __runR(1, { my: Math.sin(n / 50) * 0.5 });
+      const gy = h.y; let nn = h.n - 3;
+      for (let k = 0; k < 10; k++) { __snap(sh, `${name} ${e.jump > 0 ? '空中' : e.land > 0 ? '着地' + (13 - e.land) : ''}`, e.x, gy + 0.1, 2.4); for (let q = 0; q < 2; q++, nn++) __runR(1, { my: Math.sin(nn / 50) * 0.5 }); } }
+    window.__landInfo = { n: hits.length, flat: +flat.v.toFixed(1), drop: +drop.v.toFixed(1) };
+    return sh.c.toDataURL();
+  });
+  console.log('land', JSON.stringify(await pg.evaluate(() => window.__landInfo || null)));
   // B. 自機の傾き: 上へ 14 tick 押して離す（2 tick ごと）
   await save('motion-ship-tilt.png', async () => {
     __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true; __run(120);

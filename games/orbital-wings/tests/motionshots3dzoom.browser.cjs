@@ -166,6 +166,17 @@ const ONLY = process.env.ONLY || '', want = (k) => !ONLY || ONLY.split(',').incl
     await save('motion3dz-takeoff.png'); }
   }
 
+  if (want('stop')) {
+  // M. 3D のウォーカーが止まる→切り返す（4 tick ごと）: 胴の前のめりが戻り、止まると反対へ揺れ返す（shared/sway.js walkerSway）
+  await pg.evaluate(() => __newSheet(4, 3, 384, 216));
+  const ok = await pg.evaluate(() => { __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true;
+    const ft = () => g.enemies.find((q) => q.type === 'walker' && !q.dead && q.anchor === 'f' && q.jump === 0 && q.crouch === 0 && q.y > 2.6 && Math.abs(q.z || 0) < 1 && q.vx < -0.05 && q.x > g.camX + 12 && q.x < g.camX + 22);
+    let w = null; for (let n = 0; n < 30000 && !(w = ft()); n++) __run(1, { my: 0.1 }); if (!w) return false; window.__sw = w; __step(10, { my: 0.1 }); g.player.x = w.x + 5; return true; });
+  if (ok) { const SW = '() => [__sw.x, __sw.y + 0.1, __sw.z || 0]';
+    for (let k = 0; k < 12; k++) { const lab = await pg.evaluate(() => `${(__sw.vx * 60).toFixed(1)}/秒`); await snap(`${k * 4}t 速さ ${lab}`, SW, 9); await pg.evaluate(() => __step(4, () => { const g = __ow.game; g.ebullets.length = 0; g.player.x = Math.max(g.player.x, __sw.x + 3); return {}; })); }
+    await save('motion3dz-stop.png'); }
+  }
+
   if (want('jump')) {
   // K. 3D のウォーカーの着地（沈み込みは落ちる速さに比例、shared/sway.js landSquash）: 同じ場面を 2 回流し、1 回目で着地の tick を測って 2 回目は着地の 10 tick 前から 2 tick ごと 16 コマ
   await pg.evaluate(() => __newSheet(8, 2, 192, 108));

@@ -69,6 +69,15 @@ const OUT = process.argv[2] || '.';
     for (let k = 0; k < 10; k++) { g.ebullets.length = 0; __snap(sh, `${j.crouch > 0 ? 'ため' : j.jump > 0 ? '跳ぶ' + j.jump : ''}`, cx, cy, 2.6); __runR(1, { my: 0.2 }); }
     return sh.c.toDataURL();
   });
+  // A4. 止まる→切り返す（4 tick ごと）: 歩くウォーカーの後ろへ自機を回し、減速して止まる間の胴の前のめりの戻り・揺れ返し（shared/sway.js walkerSway）
+  await save('motion-walker-stop.png', async () => {
+    __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true;
+    const ft = () => g.enemies.find((q) => q.type === 'walker' && !q.dead && q.anchor === 'f' && q.jump === 0 && q.crouch === 0 && q.y > 2.6 && q.vx < -0.05 && q.x > g.camX + 8 && q.x < g.camX + 20);
+    let w = null; for (let i = 0; i < 12000 && !(w = ft()); i++) __runR(1, { my: 0.1 }); if (!w) return null;
+    const sh = __sheet(8, 2, 170); g.player.x = w.x + 5; const keep = () => { g.ebullets.length = 0; g.player.x = Math.max(g.player.x, w.x + 3); return {}; };
+    for (let k = 0; k < 16; k++) { __snap(sh, `${k * 4}t 速さ ${(w.vx * 60).toFixed(1)}`, w.x, w.y - 0.1, 2.8); __runR(4, keep); }
+    return sh.c.toDataURL();
+  });
   // B. 自機の傾き: 上へ 14 tick 押して離す（2 tick ごと）
   await save('motion-ship-tilt.png', async () => {
     __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true; __run(120);

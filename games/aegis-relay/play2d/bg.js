@@ -100,6 +100,8 @@ export function createBackdrop(R) {
     const cv = makeCanvas(w, h), c = cv.getContext('2d', { alpha: false }), CH = 12, s = (NT * 2) / h;
     const [s0, s1, s2] = e.pal.sky, [A, B, C] = e.pal.neb; let seed = 12345 + e.area * 977;
     const off = e.area * 61.7;
+    /* 115 回目: 8 エリアが色違いの同じ雲に見えた（辛口レビュー）→ エリアごとに雲のうねりの強さ（WP）と、雲の濃い所の広さ（CV）を変える。どちらも縦につながる周期はくずさない */
+    const WP = [90, 150, 55, 120, 175, 65, 135, 100][e.area % 8], CV = [0, -0.07, 0.06, -0.04, 0.05, -0.06, 0.07, 0][e.area % 8];
     for (let y0 = 0; y0 < h; y0 += CH) {
       const rows = Math.min(CH, h - y0), img = c.createImageData(w, rows), d = img.data;
       for (let j = 0; j < rows; j++) {
@@ -107,9 +109,9 @@ export function createBackdrop(R) {
         for (let x = 0; x < w; x++) {
           const u = x * s + off;
           const wx = fbm(u + 37.2, v + 11.7) - 0.5, wy = fbm(u + 201.3, v + 93.1) - 0.5;
-          const n1 = fbm(u * 0.5 + wx * 90 + 400, v * 0.5 + wy * 90), n2 = fbm(u * 1.5 + wy * 70 + 150, v * 1.5 - wx * 70 + 310);
+          const n1 = fbm(u * 0.5 + wx * WP + 400, v * 0.5 + wy * WP), n2 = fbm(u * 1.5 + wy * WP * 0.78 + 150, v * 1.5 - wx * WP * 0.78 + 310);
           const dn = fbm(u + wx * 150 + 77, v + wy * 150 + 260), fine = fbm(u * 4 + 9, v * 4 + 5);
-          const g1 = smooth(0.4, 0.82, n1 + (fine - 0.5) * 0.14), g2 = smooth(0.5, 0.86, n2 + (fine - 0.5) * 0.1), core = smooth(0.52, 0.8, n1 * n2 * 2.1);
+          const g1 = smooth(0.4 + CV, 0.82 + CV, n1 + (fine - 0.5) * 0.14), g2 = smooth(0.5 + CV, 0.86 + CV, n2 + (fine - 0.5) * 0.1), core = smooth(0.52, 0.8, n1 * n2 * 2.1);
           const t = clamp(gy * 0.55 + n1 * 0.45);
           let r = (s0[0] + (s1[0] - s0[0]) * t) * 0.8, g = (s0[1] + (s1[1] - s0[1]) * t) * 0.8, b = (s0[2] + (s1[2] - s0[2]) * t) * 0.8;
           const k1 = g1 * g1 * 0.3, k2 = g2 * (0.2 + g1 * 0.5) * 0.24, k3 = core * core * 0.2, k4 = smooth(0.35, 0.75, n2) * 0.32;

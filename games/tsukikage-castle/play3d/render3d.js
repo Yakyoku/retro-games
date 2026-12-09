@@ -104,7 +104,7 @@ export class Renderer3D {
   setStage(g) {
     if (this.def === g.def && this.built) return;
     this.def = g.def; this.built = true; if (this.chunks) this.chunks.list = [];
-    for (const m of this.models.values()) this.entGroup.remove(m);
+    for (const m of this.models.values()) { this.entGroup.remove(m); this.disposeModel(m); }
     this.models.clear();
     this.disposeGroup(this.stageGroup);
     const th = THEMES3[g.def.theme];
@@ -158,6 +158,16 @@ export class Renderer3D {
     this.lights.forEach((l, i) => { const a = list[i]; if (!a || Math.hypot(a.x - cx, a.y - cy) > 20) { l.intensity = 0; return; } l.position.set(a.x, a.y, a.z); l.color.set(a.color); l.intensity = a.i * (0.9 + 0.1 * Math.sin(this.time * 9 + i)); l.distance = a.d; });
   }
   applyClip(obj) { obj.traverse((o) => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) m.clippingPlanes = this.clip; }); }
+  // 消えた敵・弾・アイテムのモデルの形（と、そのモデルだけの材質）を GPU から片付ける。以前は捨てずに残り、
+  // 敵が湧いては消えるたびに形が増え続けていた（30 秒で 72→285）。共有の材質（MAT）と共有の印の付いた形は残す
+  disposeModel(m) {
+    const shared = new Set(Object.values(MAT)); // MAT は作り直されることがあるので毎回取る（50 個ほど）
+    m.traverse((o) => {
+      if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose();
+      const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+      for (const x of ms) if (!shared.has(x) && !x.userData.shared) { if (x.map && !x.map.userData.shared && x.map !== this.vr?.uiTex) x.map.dispose(); x.dispose(); }
+    });
+  }
   disposeGroup(grp) { for (const c of [...grp.children]) { grp.remove(c); c.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); } }
   // 地形の質感: 1 マス 32 ドットのドット絵（石積み／岩肌・上面の草）。拡大しても滲ませない
   stoneTexture(th, kind, v = 0) { // v: 模様の種類（同じ素材で 4 通り。地形はマスごとに選んで繰り返しを目立たなくする）
@@ -585,7 +595,7 @@ export class Renderer3D {
     });
     for (const it of g.items) sync(it, () => this.itemModel(it), (m) => { m.position.set(it.x, it.y + 0.15 + Math.sin(t * 3) * 0.06, 0); m.rotation.y = t * 2; });
     for (const f of g.burns) sync(f, () => this.burnModel(), (m) => { m.position.set(f.x, f.y, 0); const k = Math.min(1, f.t / 0.3); m.scale.set(1, (0.7 + 0.3 * Math.sin(t * 20)) * k, 1); });
-    for (const [obj, m] of this.models) if (!seen.has(obj)) { this.entGroup.remove(m); this.models.delete(obj); }
+    for (const [obj, m] of this.models) if (!seen.has(obj)) { this.entGroup.remove(m); this.models.delete(obj); this.disposeModel(m); }
     // 得点の表示は HUD 側。粒子
     this.updateParticles(dt); this.updateChunks(dt);
     // カメラ

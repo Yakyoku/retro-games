@@ -699,6 +699,29 @@ function contacts(p, o) {
     const all = Math.max(Math.abs(d.gun), Math.abs(d.sh), Math.abs(d.hip)); if (i > 1 && settle == null && all < 0.002) settle = i; });
   R.shot = { inputToShotFrames: a.shotFrame, gunBackCm: round(pk.gun[0] * 100, 1), gunPeakSec: round(pk.gun[1] * DT, 3), shoulderBackCm: round(pk.sh[0] * 100, 1), shoulderPeakSec: round(pk.sh[1] * DT, 3), hipBackCm: round(pk.hip[0] * 100, 1), hipPeakSec: round(pk.hip[1] * DT, 3), settleSec: settle == null ? null : round(settle * DT, 3) };
 }
+// ---- 押されて踏みとどまる: 隊長が撃たれて耐えたとき（0.25m 押し戻される）の重心と足 ----
+{
+  const g = new Game({ stageIndex: 0 }); for (let i = 0; i < 30; i++) { g.step(DT, {}); g.drainEvents(); }
+  g.enemies.length = 0; g.stageDef = { ...g.stageDef, boss: true }; g.spawnBoss(); const e = g.boss; const p = g.player; p.inv = 1e9;
+  const A = new Animator(9); let t = 0; const rows = []; let shotAt = null;
+  for (let i = 0; i < FPS * 4.5; i++) {
+    p.y = e.y; p.x = Math.max(0.5, Math.min(15.5, e.x - e.dir * 4)); p.vx = 0; p.grounded = true; p.support = { kind: 'floor' };
+    if (shotAt == null && e.state !== 'spawn') { e.fireCd = 9; e.stance = 'stand'; if (e.state === 'windup') { e.state = 'alert'; e.t = 0; } } // 立って構えた状態で撃たれる場合
+    if (i === Math.round(FPS * 3)) { g.hit(e, 'shot'); shotAt = i; var pushX0 = e.x; }
+    g.step(DT, {}); g.drainEvents(); g.bullets && (g.bullets.length = 0);
+    const o = A.update(DT, enemyAnimState(e, g, (t += DT)));
+    if (shotAt != null && i - shotAt < FPS * 0.5) { const f = Math.sign(o.faceV || 1) * Math.max(0.22, Math.abs(o.faceV)); const P = o.pose; const W = (x) => e.x + f * x;
+      const com = W(P.hip[0] * 0.5 + P.chest[0] * 0.35 + P.head[0] * 0.15); const gr = P.legs.filter((L) => Math.min(L.heel[1], L.toe[1]) < 0.015);
+      rows.push({ x: e.x, com, sup: gr.flatMap((L) => [W(L.heel[0]), W(L.toe[0])]), feet: P.legs.map((L) => [W(Math.min(L.heel[0], L.toe[0]) * 0.5 + Math.max(L.heel[0], L.toe[0]) * 0.5), Math.min(L.heel[1], L.toe[1])]) }); }
+  }
+  let inside = 0, slip = 0, steps = 0, liftMax = 0, inAfter = 0, nAfter = 0;
+  rows.forEach((r, i) => { if (i * DT < 0.15) return; nAfter++; if (r.sup.length && r.com >= Math.min(...r.sup) - 0.01 && r.com <= Math.max(...r.sup) + 0.01) inAfter++; });
+  rows.forEach((r, i) => { if (r.sup.length && r.com >= Math.min(...r.sup) - 0.01 && r.com <= Math.max(...r.sup) + 0.01) inside++;
+    if (i) r.feet.forEach((F, j) => { const q = rows[i - 1].feet[j]; if (F[1] < 0.005 && q[1] < 0.005) slip = Math.max(slip, Math.abs(F[0] - q[0])); if (F[1] >= 0.01 && q[1] < 0.01) steps++; liftMax = Math.max(liftMax, F[1]); }); });
+  const moved = rows.length ? Math.abs(rows.at(-1).x - pushX0) : 0; let maxStep = 0; rows.forEach((r, i) => { if (i) maxStep = Math.max(maxStep, Math.abs(r.x - rows[i - 1].x)); });
+  R.pushRecover = { pushedM: round(moved, 3), bodyMaxCmPerFrame: round(maxStep * 100, 1), comInsideSupportPct: round(inside / Math.max(1, rows.length) * 100, 1), comInsideAfterCatchPct: round(inAfter / Math.max(1, nAfter) * 100, 1), footSlipMaxCm: round(slip * 100, 1), stepsTaken: steps, footLiftMaxCm: round(liftMax * 100, 1) };
+}
+
 R.fps = FPS;
 const out = process.argv[2];
 if (out) writeFileSync(out, JSON.stringify(R, null, 2));

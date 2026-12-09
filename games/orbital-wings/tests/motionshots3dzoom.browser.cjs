@@ -67,6 +67,36 @@ const ONLY = process.env.ONLY || '', want = (k) => !ONLY || ONLY.split(',').incl
   await save('motion3dz-anger.png'); log('anger');
   }
 
+  if (want('visor')) {
+  // F. ウォーカーのバイザーの光・3 面の石像の目の芯の光が自機を追う（shared/gaze.js visorLook）: 自機を上 → 下へ一気に移す（4 tick ごと）
+  await pg.evaluate(() => __newSheet(10, 2, 192, 108));
+  await pg.evaluate(() => {
+    __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true;
+    const ft = () => g.enemies.find((q) => q.type === 'walker' && !q.dead && q.anchor === 'f' && q.jump === 0 && q.crouch === 0 && q.y > 2.6 && q.x > g.camX + 14 && q.x < g.camX + 24);
+    let w = null; for (let i = 0; i < 12000 && !(w = ft()); i++) __run(1, { my: 0.1 }); window.__w = w; const p = g.player;
+    p.x = w.x - 3; p.y = w.y + 6; __step(40, () => { g.ebullets.length = 0; return {}; });
+  });
+  const WV = '() => [__w.x - 0.3, __w.y + 0.3, __w.z || 0]';
+  for (let k = 0; k < 10; k++) {
+    if (k === 2) await pg.evaluate(() => { __ow.game.player.y = Math.max(0.6, __w.y - 2.5); });
+    await snap(`ウォーカー ${k < 2 ? '自機 上' : '下へ移した後'} ${k * 4}t`, WV, 9);
+    await pg.evaluate(() => __step(4, () => { const g = __ow.game; g.player.x = __w.x - 3; g.ebullets.length = 0; return {}; }));
+  }
+  await pg.evaluate(() => {
+    __ow.startGame('practice', 3, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true;
+    const fh = () => g.enemies.find((q) => q.type === 'stonehead' && !q.dead && q.anchor !== 'c' && q.x > g.camX + 16 && q.x < g.camX + 26);
+    let hd = null; for (let i = 0; i < 12000 && !(hd = fh()); i++) __run(1, { my: 0.1 }); window.__h = hd; const p = g.player;
+    p.x = hd.x - 4.6; p.y = hd.y + 6; __step(40, () => { p.x = hd.x - 4.6; g.ebullets.length = 0; return {}; });
+  });
+  const HV = '() => [__h.x - 0.6, __h.y + 1.0, __h.z || 0]';
+  for (let k = 0; k < 10; k++) {
+    if (k === 2) await pg.evaluate(() => { __ow.game.player.y = Math.max(0.8, __h.y - 3); });
+    await snap(`石像 ${k < 2 ? '自機 上' : '下へ移した後'} ${k * 4}t`, HV, 8);
+    await pg.evaluate(() => __step(4, () => { const g = __ow.game; g.player.x = __h.x - 4.6; g.ebullets.length = 0; return {}; }));
+  }
+  await save('motion3dz-visor.png'); log('visor');
+  }
+
   if (want('medium')) {
   // C. 面ごとの空気: 同じ爆発（中）を 1・4・6・7 面で、20 tick ごと
   await pg.evaluate(() => __newSheet(4, 4, 192, 108));

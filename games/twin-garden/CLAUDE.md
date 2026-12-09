@@ -149,6 +149,7 @@ games/twin-garden/
 - 2026-12-09 改善 104 回目（動き 8 のまま、接触 8→9）: shared/anim/react.js（ringOut(el, o) = amp·e^(−decay·el)·sin(freq·el)、PEG_POP 0.3・24・8・0.6 秒、SPRING_BOING 0.55・16・4.5・1 秒、makePegs・stepPegs で新しく掛かった杭の経過時間を 0 に。面が変わったら作り直す）。2D は drawPeg の第 5 引数 pop、drawSpring の k を 1 − ringOut（経過は (1 − cool 比)×springCoolSec）。3D は杭の Group の scale と coil.scale.y。1 面で実際に杭へ掛けて記録（docs/motion/peg-spring.json）。試験 2 件（106 件）
 - 2026-12-09 改善 105 回目（動き 8 のまま、個性 8→9）: shared/anim/persona.js（PERSONA round: 1 周 0.55・つぶれ 0.13・着地の幅 0.35、square: 1 周 1.3・上下 0.1 倍・傾き 0.07。personaPose(kind, ph, h) → {y, sx, sy, roll}）。位相は gait.js の advanceGait に PERSONA を渡して距離から。2D は drawPlayerBase の移動中の bob・sway とつぶれ、3D は placeActor の bob（ふだんの上下は止まっているときだけ）・body.scale・ソラの rotation.z。連続画像 docs/motion/persona-2d.png。試験 2 件（108 件）
 - 2026-12-09 改善 106 回目（動き 8 のまま、特殊動作 8→9）: hop.js の joyLevel に turns（1 匹 0・ほか 1）と joySpin(joy, el)（踏み切り A 秒のあと sec までに smoothstep で turns 回）。2D は drawPlayerBase の ctx.rotate に足す（アカネ右回り・ソラ左回り、2π で割った余り）、3D は placeActor の body.rotation.y（ミスの回転が優先）。docs/motion/joy-spin-2d.png（mood.happy を defineProperty で固定）。試験 1 件（109 件）
+- 2026-12-09 改善 107 回目（動き 8 のまま、つなぎ 8→9）: hurt.js の HURT に ramp 0.05。角度を gf(τ) = (1 − e^(−dτ))/d − (1 − e^(−(d+1/ramp)τ))/(d+1/ramp) の比に（速さが 0 から上がって指数で減速する形の積分、T で 2 回転のまま）。最初は smoothstep を掛けたが、0.15 秒の後に速さが 32→17rad/秒へ急に落ちる角ができたのでやめた。1 フレーム目 30.4→5.1rad/秒（docs/motion/hurt-ramp.json）。試験 1 件（110 件）
 
 ## 未解決・未確認
 - Quest 3 実機・iPad 実機・50 インチ実物・人の耳での試聴（docs/TEST_REPORT.md）

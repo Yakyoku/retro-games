@@ -4,14 +4,15 @@
 //   0〜HIT     ぶつかって横につぶれる（sx 1.28・sy 0.72 から戻る）
 //   HIT〜      はね上がって（高さ UP、0.35 秒）回る。回転は指数で減速し、T でちょうど 2 回転（正面に戻る）
 //   wig        2D の首振りの強さ（1 → 0.15 に減る）
-export const HURT = { HIT: 0.1, UP: 0.32, upSec: 0.35, turns: 2, decay: 2.4, knock: 0.45, back: 0.4 };
+export const HURT = { HIT: 0.1, UP: 0.32, upSec: 0.35, turns: 2, decay: 2.4, knock: 0.45, back: 0.4, ramp: 0.05 }; // ramp: 回転の速さを時定数 0.05 秒で 0 から上げる（前は最高の速さ 30rad/秒で急に回り出した）
 // kb: ぶつかった相手と反対へ飛ばされる量（0〜1。knock 単位まで、終わりの back 秒で元の位置へ戻る＝判定の位置とそろう）
 export function hurtPose(el, T, o = HURT) {
   if (!(el >= 0)) el = 0;
   if (!(T > o.HIT + 0.05)) T = o.HIT + 0.05;
   if (el < o.HIT) { const k = Math.sin((Math.PI / 2) * (1 - el / o.HIT)) * 0.28; return { ang: 0, sx: 1 + k, sy: 1 - k, y: 0, wig: 0.4 + 0.6 * (el / o.HIT), kb: 0 }; }
   const tau = Math.min(el, T) - o.HIT, span = T - o.HIT;
-  const ang = o.turns * 2 * Math.PI * (1 - Math.exp(-o.decay * tau)) / (1 - Math.exp(-o.decay * span));
+  const k2 = o.decay + 1 / o.ramp, gf = (x) => (1 - Math.exp(-o.decay * x)) / o.decay - (1 - Math.exp(-k2 * x)) / k2; // 回転の速さ ∝ (1 − e^(−τ/ramp))·e^(−decay·τ) の積分: 0 から上がって指数で減速、角はない
+  const ang = o.turns * 2 * Math.PI * gf(tau) / gf(span);
   const u = tau / o.upSec, y = u < 1 ? Math.sin(Math.PI * u) * o.UP : 0;
   let sx = 1, sy = 1;
   if (u < 1) { const str = Math.cos(Math.PI * u) * 0.1 * Math.min(1, u / 0.25); sx = 1 - str * 0.5; sy = 1 + str; } // 上がる間は縦に伸び、落ちる間は少し縮む

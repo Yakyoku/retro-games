@@ -614,6 +614,23 @@ function contacts(p, o) {
   R.expression = { toSurprise: sw('normal', 'surprise'), surpriseToSmile: sw('surprise', 'smile'), toHurt: sw('normal', 'hurt') };
 }
 
+// ---- マフラーの尾: 体（胴の帯）の中に入り込む割合（横向きのとき）・急に止まって落ち着くまで・フレームレートによる違い ----
+{
+  const { ScarfSim, SCARF_K, torsoBand } = await import('../../shared/art/scarf.js');
+  const runSeq = (push, fps) => { const dt = 1 / fps; const K0 = SCARF_K.push; SCARF_K.push = push;
+    const g = setup(); const A = new Animator(1); const S = new ScarfSim(); let t = 0, inside = 0, tot = 0; const tips = [];
+    const seq = [[{}, 0.5], [{ right: true }, 1.5], [{}, 1.0], [{ left: true }, 1.2], [{}, 0.6], [{ right: true, jump: true }, 0.1], [{ right: true }, 1.0], [{}, 1.0]];
+    for (const [inp, sec] of seq) for (let i = 0; i < Math.round(sec * fps); i++) { g.step(dt, inp); g.drainEvents(); const o = A.update(dt, playerAnimState(g.player, (t += dt))); const pts = S.update(g.player, o, dt);
+      if (Math.abs(o.faceV) >= 0.6) { const b = torsoBand(g.player, o.pose, o.faceV); for (const q of pts.slice(2)) { tot++; if (q.y > b.y0 && q.y < b.y1 && (q.x - b.backAt(q.y)) * b.f > 0.005 && (q.x - b.frontAt(q.y)) * b.f < 0) inside++; } }
+      tips.push({ t, x: pts.at(-1).x - g.player.x, y: pts.at(-1).y - g.player.y }); }
+    SCARF_K.push = K0; return { insidePct: round(inside / Math.max(1, tot) * 100, 1), tips }; };
+  const on = runSeq(SCARF_K.push, FPS), off = runSeq(0, FPS);
+  // 60fps と 20fps の尾の先の位置の差（同じ時刻で比べる）
+  const a = runSeq(SCARF_K.push, 60).tips, b = runSeq(SCARF_K.push, 20).tips; let dmax = 0;
+  for (const q of b) { const r = a.reduce((m, x) => (Math.abs(x.t - q.t) < Math.abs(m.t - q.t) ? x : m)); dmax = Math.max(dmax, Math.hypot(r.x - q.x, r.y - q.y)); }
+  R.scarf = { insideBodyPct: on.insidePct, insideBodyPctWithoutPush: off.insidePct, tip60vs20MaxCm: round(dmax * 100, 1) };
+}
+
 R.fps = FPS;
 const out = process.argv[2];
 if (out) writeFileSync(out, JSON.stringify(R, null, 2));

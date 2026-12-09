@@ -3,6 +3,7 @@
 import { W, CAR_W, FLOOR_H, ESC_STEPS, level, floorOf } from '../../shared/core/const.js';
 import { EnemyLanes } from '../../shared/art/lanes.js';
 import { ExprBlend } from '../../shared/art/expr.js';
+import { ScarfSim } from '../../shared/art/scarf.js';
 import { Animator, playerAnimState, enemyAnimState, escTread, doorOpenAmount, doorDepth, DOOR_KNOB, carDip, riderDip } from '../../shared/art/pose.js';
 import { drawPerson } from './person2d.js';
 import { LOOK, THEME } from '../../shared/art/palette.js';
@@ -737,7 +738,7 @@ export class Renderer2D {
   anim(key, seed) { let a = this.anims.get(key); if (!a) { a = new Animator(seed); this.anims.set(key, a); } a.seen = this.frameNo; return a; }
   drawPlayer(game, t, dt) {
     const p = game.player;
-    if (game !== this.animGame) { this.anims = new Map(); this.animGame = game; this.scarf = null; this.pool = []; this.exprW = null; }
+    if (game !== this.animGame) { this.anims = new Map(); this.animGame = game; this.scarf = null; this.scarfSim = null; this.pool = []; this.exprW = null; }
     this.frameNo = (this.frameNo || 0) + 1;
     const A = this.anim('p', 3).update(dt, { ...playerAnimState(p, t, game), deadT: undefined });
     if (A.step) { this.steps.push({ x: p.x, y: p.y, gain: 0.6 + A.run * 0.5, player: true, surf: stepSurface(game, p) }); if (A.run > 0.5) this.dustPuff(p.x - (p.face || 1) * 0.15, p.y, 2, 0.6); }
@@ -925,21 +926,9 @@ export class Renderer2D {
     } else m.drawImage(oc, bx0, by0, bw, bh, sx + bx0, sy + by0, bw, bh);
     m.restore();
   }
-  updateScarf(p, A, dt) {
-    const P = A.pose; const f = A.faceV >= 0 ? 1 : -1;
-    const nx = p.x + P.neck[0] * f - 0.04 * f, ny = p.y + P.neck[1] - 0.06;
-    if (!this.scarf) this.scarf = Array.from({ length: 6 }, () => ({ x: nx, y: ny, vx: 0, vy: 0 }));
-    const pts = this.scarf;
-    pts[0].x = nx; pts[0].y = ny;
-    const wind = -f * (0.6 + A.speed * 0.5);
-    for (let i = 1; i < pts.length; i++) {
-      const q = pts[i];
-      q.vy += (-2.2 + Math.sin(performance.now() / 160 + i) * 0.8 * (0.3 + A.speed * 0.3)) * dt; q.vx += wind * dt * 3;
-      q.vx *= 0.88; q.vy *= 0.88;
-      q.x += q.vx * dt * 8; q.y += q.vy * dt * 8;
-      const a = pts[i - 1]; const dx = q.x - a.x, dy = q.y - a.y; const d = Math.hypot(dx, dy) || 1;
-      const L = 0.085; q.x = a.x + dx / d * L; q.y = a.y + dy / d * L;
-    }
+  updateScarf(p, A, dt) { // マフラーの尾（shared/art/scarf.js）
+    if (!this.scarfSim) this.scarfSim = new ScarfSim();
+    this.scarf = this.scarfSim.update(p, A, dt);
   }
   drawScarfTail(look) {
     const c = this.ctx; const pts = this.scarf; if (!pts) return;

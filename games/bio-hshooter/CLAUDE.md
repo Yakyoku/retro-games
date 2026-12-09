@@ -484,6 +484,7 @@ games/bio-hshooter/
 - 2026-12-09 11:05 自走 132 回目（ステージ構成・難易度 9 のまま、視点を「緊張の曲線」に）: tools/pace.mjs（Node で各面を種 3 個・無敵で通す。自機は x 6〜8・y 9±6 を sin で動きながら連射。5 秒ごとに画面の敵弾（kind 'flame' を除く。艦尾の炎は 3 tick ごとの粒で数が膨らむ）・画面の敵・6u 以内の敵弾の平均。緊張＝敵弾＋0.5×敵。後ろ 1/3 ÷ 前 1/3、一息（平均の 1/4 未満の 5 秒）、帯グラフを出す）。前: 1 面 1.04・2 面 1.36・3 面 0.81・4 面 1.02。stages.js 第 3 面: drifter 34 n 6→4、drifter 116 n 6→4（同じ行が第 4 面にもあるので第 3 面の行だけ）、sp(298 cannon y4.5)・sp(302 vent y13.1 flip) → 1.02。human seeds=30 only=3: 0.8±0.3（以前 1.3）
 - 2026-12-09 11:35 自走 133 回目（ステージ構成・難易度 9 のまま）: stages.js 第 4 面 sp(63 thistle) を外し sp(240 bulwark y9 stopX 25) → pace の後ろ/前 1.02→1.25、human seeds=30 only=4 1.4±0.3。第 1 面に sp(220 nodule 床)・sp(226 nodule 天井)・sp(232 stilter 床) → 1.04→1.12、only=1 0.9±0.2。第 1 面の 95・100 秒の一息はボス前の予兆（approach、曲が止まる）なので残す。ブラウザ（layers.mjs MODE=big ST=0,2,3）で例外なし
 - 2026-12-09 12:05 自走 134 回目（ステージ構成・難易度 9 のまま）: stages.js 第 3 面に sp(280 cannon y13 flip)・sp(286 vent y4.4)・sp(310 cannon y13 flip) → pace 1.02→1.31。第 3 面 press 1.25→1.4（human seeds=30 only=3: 0.8→1.4、1.55 は 1.7）。第 2 面 press 0.9 は 1.4→1.9 に悪化して戻した。ブラウザ（layers.mjs MODE=big ST=2）で例外なし
+- 2026-12-09 12:35 自走 135 回目（ステージ構成・難易度 9→10）: WHO=88-122 で第 2 面のミスの直前を見ると、scroll 93.8 に hookjaw（fromLeft、y 9）の体当たりが 30 回中 7 回、107〜120 は自機が x 0.6 に追い込まれて nodule の弾。stages.js: sp(126 hookjaw) y 9→12、sp(128 nodule 床) を quiet → only=2 1.4→1.0。第 4 面 press 1.8→2.1 → only=4 1.4→1.6。難しさ 0.9 / 1.0 / 1.4 / 1.6、pace 1.12 / 1.36 / 1.32 / 1.22。ブラウザ（layers.mjs MODE=big ST=1,3）で例外なし
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

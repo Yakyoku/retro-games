@@ -6,6 +6,7 @@ import { WALKER_GAIT, drawAngle } from '../shared/gait.js';
 import { blink, shipIdle } from '../shared/idle.js';
 import { CROWD } from '../shared/crowd.js';
 import { flinch } from '../shared/react.js';
+import { flameSway } from '../shared/sway.js';
 import { TAU, lerp, clamp, ease, rgba, mix, lite, dark, rnd, pg, rpg, ci, el, rr, blobPath, rot2, mirY, tex, solid, ball, seam, rivet, lamp, glass, shadow, crack, hazard, put, putF, glow, glowE, streak, K } from './kit2d.js';
 
 const R01 = Math.random;
@@ -67,11 +68,13 @@ const SHIP_N = 3;                 // ロール絵は -3..+3 の 7 枚
 function shipSprite(R, b) { return R.sp.get('ship' + b, 2.5, 2.3, (c) => paintShip(c, b / SHIP_N)); }
 
 // 噴射（芯・外炎・衝撃ダイヤ・残像）。ローカル座標（機首 +x）で呼ぶ
-function thruster(R, vx, boost) {
+function thruster(R, vx, boost, sw) {
   const ctx = R.ctx, t = R.now;
   const acc = Math.max(0, vx), dec = Math.max(0, -vx);
   const fl = 1 + Math.sin(t * 61) * 0.07 + Math.sin(t * 37.3) * 0.05;
-  const L = (0.72 + acc * 0.6 - dec * 0.36 + boost * 1.5) * fl;
+  // 長さ・曲がりはばねで遅れて変わる（shared/sway.js）。sw が無い時（従来の呼び方）は即座に
+  const L = (sw ? sw.len : 0.72 + acc * 0.6 - dec * 0.36 + boost * 1.5) * fl;
+  ctx.save(); if (sw) { ctx.translate(-0.92, 0); ctx.rotate(sw.bend); ctx.translate(0.92, 0); }
   const outer = dec > 0.3 ? '#ff8a3a' : acc > 0.3 || boost > 0.1 ? '#7a6dff' : '#3a8aff';
   const core = dec > 0.3 ? '#ffe2a8' : '#c8f2ff';
   for (const oy of [0.125, -0.125]) {
@@ -83,6 +86,7 @@ function thruster(R, vx, boost) {
       glowE(ctx, -0.92 - dx, oy, 0.075 * s, 0.05 * s, '#ffffff', 0.95 - k * 0.2);
     }
   }
+  ctx.restore();
   glow(ctx, -0.95, 0, 0.42 + boost * 0.3, outer, 0.55);
   return L;
 }
@@ -130,7 +134,8 @@ export function drawPlayer(R, g) {
   const idl = shipIdle(st.idle || (st.idle = {}), now, dt, !!(p.vx || p.vy || p.vz) || entering || g.state === 'stageclear');
   ctx.save(); ctx.translate(x, y + idl.dy); ctx.rotate(st.tilt * -0.1 + idl.pitch + idl.roll * 0.5 + (st.wave > 0 ? Math.sin((0.6 - st.wave) * 21) * 0.16 * (st.wave / 0.6) : 0));
   if (rk >= 0) { const e = rk * rk * (3 - 2 * rk); ctx.scale(1, Math.cos(e * TAU)); }
-  const L = thruster(R, p.vx || 0, boost);
+  const vxx = p.vx || 0, sw = flameSway(st.sway || (st.sway = {}), p.vy || 0, 0.72 + Math.max(0, vxx) * 0.6 - Math.max(0, -vxx) * 0.36 + boost * 1.5, dt);
+  const L = thruster(R, vxx, boost, sw);
   put(ctx, spr);
   // 翼端灯の点滅・機首の閃光（発射）
   const sn = Math.sin(0.42 + (b / SHIP_N) * 0.4), ty = -0.06 - Math.max(0.07, 0.92 * sn);

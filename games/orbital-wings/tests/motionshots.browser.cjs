@@ -18,6 +18,8 @@ const OUT = process.argv[2] || '.';
       sh.x.drawImage(R.canvas, px - half, py - half, half * 2, half * 2, cx, cy, sh.cell, sh.cell);
       sh.x.fillStyle = '#fff'; sh.x.font = '15px sans-serif'; sh.x.fillText(label, cx + 6, cy + sh.cell + 18);
     };
+    // 1 tick ごとに描画も進める（ばね・待機など、描画の時間で動くものを撮る時）
+    window.__runR = (n, inp = {}) => { const g = __ow.game, R = __ow.renderer; for (let i = 0; i < n; i++) { g.tick(typeof inp === 'function' ? inp(i) : inp); __ow.handleEvents(g.drainEvents()); R.render(g, 1, R.lastNow + 1 / 60); } };
     window.__run = (n, inp = {}) => { const g = __ow.game; for (let i = 0; i < n; i++) { g.tick(typeof inp === 'function' ? inp(i) : inp); __ow.handleEvents(g.drainEvents()); } };
   });
   const save = async (name, js) => { const url = await pg.evaluate(js); fs.writeFileSync(path.join(OUT, name), Buffer.from(url.split(',')[1], 'base64')); console.log('wrote', name); };
@@ -45,7 +47,7 @@ const OUT = process.argv[2] || '.';
   await save('motion-ship-tilt.png', async () => {
     __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true; __run(120);
     const sh = __sheet(10, 1, 160); const p = g.player;
-    for (let k = 0; k < 10; k++) { __snap(sh, `${k < 6 ? '上' : '離す'} ${k * 2}t`, p.x, p.y, 3); __run(2, k < 6 ? { my: 1 } : {}); }
+    for (let k = 0; k < 10; k++) { __snap(sh, `${k < 6 ? '上' : '離す'} ${k * 3}t`, p.x, p.y, 3); __runR(3, k < 6 ? { my: 1 } : {}); }
     return sh.c.toDataURL();
   });
   // C. 面クリアの回転（6 tick ごと）

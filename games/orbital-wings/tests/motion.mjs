@@ -8,6 +8,7 @@ import { WALKER_GAIT, drawAngle } from '../shared/gait.js';
 import { blink, shipIdle } from '../shared/idle.js';
 import { separate, CROWD } from '../shared/crowd.js';
 import { flinch } from '../shared/react.js';
+import { flameSway } from '../shared/sway.js';
 import { makeSkillBot } from './skillbot.mjs';
 
 const out = {};
@@ -190,6 +191,18 @@ const stat = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y
   }
   const amps = Object.fromEntries(Object.entries(amp).slice(0, 12).map(([k, v]) => [k, v[0]]));
   out.flinch = { hits: ang.length, angleDiffDeg: stat(ang), pushByTypeAndDamage: amps, hitDirectionsDeg: [...kinds].sort((a, b) => a - b), deaths: deaths.n, deathsWithDirection: deaths.dir, outTicks: 2, backTicks: 8 };
+}
+
+// ---- 22: 揺れ物（推進炎のなびき）。上へ 1 秒動いてから止めた時の曲がりの変化 ----
+{
+  const st = {}; const rows = [];
+  flameSway(st, 0, 0.72, 1 / 60);   // 止まった状態から始める
+  for (let n = 0; n < 60 * 3; n++) { const vy = n < 60 ? 1 : 0; const r = flameSway(st, vy, 0.72, 1 / 60); rows.push(r.bend); }
+  const peak0 = rows[59], after = rows.slice(60);
+  const lag63 = rows.findIndex((v) => v >= peak0 * 0.63);
+  const minAfter = Math.min(...after), overshoot = Math.max(0, -minAfter) / peak0;
+  let settle = after.length; for (let i = after.length - 1; i >= 0; i--) if (Math.abs(after[i]) > peak0 * 0.05) { settle = i + 1; break; }
+  out.sway = { bendAtSpeedRad: +peak0.toFixed(3), lagTo63pctTicks: lag63, overshootAfterStopPct: +(overshoot * 100).toFixed(1), settleAfterStopSec: +(settle / 60).toFixed(2), curve: after.filter((_, i) => i % 6 === 0).slice(0, 10).map((v) => +v.toFixed(3)) };
 }
 
 const file = process.argv[2];

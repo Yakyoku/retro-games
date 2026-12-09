@@ -8,6 +8,7 @@ import { WALKER_GAIT, drawAngle } from '../shared/gait.js';
 import { blink as eyeBlink, shipIdle } from '../shared/idle.js';
 import { CROWD, separate } from '../shared/crowd.js';
 import { flinch } from '../shared/react.js';
+import { flameSway } from '../shared/sway.js';
 import { SP } from './materials3d.js';
 
 const TAU = Math.PI * 2, PI = Math.PI, HW = VIEW_W / 2, HH = VIEW_H / 2;
@@ -81,12 +82,13 @@ export class Chars3D {
     }
     // 噴射: 芯・外炎・衝撃ダイヤ（シェーダー）＋残像の帯＋熱の粒
     const cr = Math.cos(roll), sr = Math.sin(roll), ct = Math.cos(tilt), st = Math.sin(tilt);
+    const fsw = flameSway(this.swaySt || (this.swaySt = {}), vy, 0, dt);   // 炎が上下の動きと逆へなびき、止まると揺れて収まる（shared/sway.js）
     const hot = thr > 1.3, col = hot ? 0x8ab8ff : thr < 0.7 ? 0xffa060 : 0x5aa8ff, len = (0.42 + 0.4 * thr) * (0.94 + 0.06 * Math.sin(now * 53));
     for (let s = -1; s <= 1; s += 2) {
       const oy = -sr * 0.105 * s, oz = cr * 0.105 * s;
       const nx = lx + (-0.98 * ct - oy * st), ny = ly + (-0.98 * st + oy * ct), nz = lz + oz;
-      this.exh(nx, ny, nz, len * 1.25, 0.12 + 0.02 * thr, col, tilt, 1.0);
-      this.exh(nx, ny, nz, len * 0.6, 0.06, 0xffffff, tilt, 0.7);
+      this.exh(nx, ny, nz, len * 1.25, 0.12 + 0.02 * thr, col, tilt - fsw.bend, 1.0);
+      this.exh(nx, ny, nz, len * 0.6, 0.06, 0xffffff, tilt - fsw.bend, 0.7);
       S.put(SP.glow, nx - 0.05, ny, nz, 0.42 + 0.1 * thr, 0.42 + 0.1 * thr, 0, col, 0.45);
     }
     S.axis(SP.trail, lx - 1.0 - len * 1.1, ly - st * len, lz, len * 2.6 * ct, len * 2.6 * st, 0, 0.34, hot ? 0x6a90ff : 0x3a78ff, 0.1 + 0.1 * thr);

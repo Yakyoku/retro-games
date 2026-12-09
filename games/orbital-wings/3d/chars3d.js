@@ -51,7 +51,9 @@ export class Chars3D {
       if (mz > 0) S.put(SP.burst, x + 0.5, y, z, 1.1 * mz, 1.1 * mz, now * 9, mw === 'laser' ? 0x7ad0ff : 0xffe090, mz);
     }
     if (!p.alive) { this.wasEnter = 0; return; }
-    const x = lerp(p.px, p.x, a), y = lerp(p.py, p.y, a), z = lerp(p.pz, p.z, a);
+    // 自機は最新の tick の位置で描く（2D と同じ。横はスクロールの補間ぶんずらす）。window.__owPlayerLatest=false で従来の補間
+    const latest = window.__owPlayerLatest !== false;
+    const x = latest ? p.x - (g.scrollD || 0) * (1 - a) : lerp(p.px, p.x, a), y = latest ? p.y : lerp(p.py, p.y, a), z = latest ? p.z : lerp(p.pz, p.z, a);
     const vx = p.vx || 0, vy = p.vy || 0, vz = p.vz || 0;
     const fly = g.state === 'stageclear' && g.clearTimer > 120;
     // 上下でロール（背と腹が見える）、前後で機首がわずかに上下。加減速で噴射の長さ・色が変わる

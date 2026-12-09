@@ -94,7 +94,9 @@ export function drawPlayer(R, g) {
   st.trails.length = Math.min(st.trails.length, g.power.options);
   st.muzzle += dt; st.hitT += dt;
   if (!p.alive) { st.ghosts.length = 0; return; }
-  const x = lerp(p.px, p.x, a), y = lerp(p.py, p.y, a);
+  // 自機は補間せず最新の tick の位置で描く（入力が最大 1 tick 早く画面に出る）。横は画面のスクロールの補間ぶんだけずらし、背景に対して震えないようにする
+  // window.__owPlayerLatest=false で従来の補間（比較用）
+  const latest = window.__owPlayerLatest !== false, x = latest ? p.x - (g.scrollD || 0) * (1 - a) : lerp(p.px, p.x, a), y = latest ? p.y : lerp(p.py, p.y, a);
   R.px = x; R.py = y;
   st.tilt = clamp(lerp(st.tilt, -(p.vy || 0), 1 - Math.exp(-dt * 11)) || 0, -1, 1);
   const b = Math.round(st.tilt * SHIP_N), spr = shipSprite(R, b);

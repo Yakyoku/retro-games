@@ -61,6 +61,12 @@
     "apexM": 0.889,
     "airSec": 0.65,
     "anticipationFrames": 0,
+    "takeoff": {
+      "toeOnFloorFrames": 0,
+      "legExtMax": 1,
+      "legExtAt025s": 0.704,
+      "toeHeightAt01sCm": 65.3
+    },
     "landSquashCm": 15,
     "landSquashSec": 0.22
   },
@@ -81,7 +87,7 @@
   },
   "transitions": {
     "idle→move": "2.9cm",
-    "move→jump": "3.1cm",
+    "move→jump": "21.8cm",
     "jump→move": "1.6cm",
     "move→idle": "2.1cm",
     "idle→crouch": "2.5cm",
@@ -93,7 +99,7 @@
   "transitionsMaxSteadyCm": {
     "idle": 9.9,
     "move": 15,
-    "jump": 10.4,
+    "jump": 30.6,
     "crouch": 9.9,
     "aim": 12.7
   },

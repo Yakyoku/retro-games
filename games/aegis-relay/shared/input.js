@@ -12,7 +12,7 @@ export function createInput() {
   const pressed = [];            // メニュー用の「押した瞬間」
   const pad = { mx: 0, my: 0, fire: false, prev: {} };
   const ext = { mx: 0, my: 0, fire: false }; // タッチ・XR が書き込む
-  let lastDevice = 'keyboard';
+  let lastDevice = 'keyboard', lastH = 0, lastV = 0;
   const listeners = [];
 
   const onKey = (e, down) => {
@@ -27,6 +27,7 @@ export function createInput() {
         if (a === 'fire' || a === 'ok') pressed.push('any');
       }
       keys.add(e.code);
+      if (!e.repeat && (a === 'left' || a === 'right')) lastH = a === 'right' ? 1 : -1; else if (!e.repeat && (a === 'up' || a === 'down')) lastV = a === 'down' ? 1 : -1;
     } else keys.delete(e.code);
   };
   const kd = (e) => onKey(e, true), ku = (e) => onKey(e, false);
@@ -64,8 +65,10 @@ export function createInput() {
     ext,
     poll() { pollPad(); },
     state() {
-      let mx = (keys.has('ArrowRight') || keys.has('KeyD') ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('KeyA') ? 1 : 0);
-      let my = (keys.has('ArrowDown') || keys.has('KeyS') ? 1 : 0) - (keys.has('ArrowUp') || keys.has('KeyW') ? 1 : 0);
+      /* 127 回目: 左右（上下）を同時に押したときは「あとから押したほう」を優先する（止まらずに切り返せる） */
+      const R = keys.has('ArrowRight') || keys.has('KeyD'), Lf = keys.has('ArrowLeft') || keys.has('KeyA'), D = keys.has('ArrowDown') || keys.has('KeyS'), U = keys.has('ArrowUp') || keys.has('KeyW');
+      let mx = R && Lf ? lastH : (R ? 1 : 0) - (Lf ? 1 : 0);
+      let my = D && U ? lastV : (D ? 1 : 0) - (U ? 1 : 0);
       if (!mx && !my) { mx = pad.mx; my = pad.my; }
       if (!mx && !my) { mx = ext.mx; my = ext.my; }
       const fire = keys.has('Space') || keys.has('KeyZ') || pad.fire || ext.fire;

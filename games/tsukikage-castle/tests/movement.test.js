@@ -84,3 +84,13 @@ test('歩き: 二本足の雑魚（bipedLegs）は接地中の足が床で止ま
     assert.equal(slides, 0, `向き ${face}・振れ幅 ${amp}: 接地中の足が動いた`); assert.ok(lifted > 300, '振り出しで足が上がる');
   }
 });
+
+test('ジャンプ着地: 着地の沈み込みは落ちてきた速さに比例する（小さな段差は浅く短く、高い所からは深く長く）', async () => {
+  const { knightPose } = await import('../shared/anim.js');
+  const g = createGame({ noEnemies: true, stage: 0 }); for (let i = 0; i < 400 && g.mode !== 'play'; i++) step(g, {});
+  const p = g.player, sink = (vy) => { p.y += 3; p.vy = vy; p.ground = false; p.state = 'fall'; let n = 0; while (!p.ground && n++ < 600) step(g, {}); const k = p.landK, d = p.landD, P = knightPose(p, 0); return { k, d, drop: knightPose({ ...p, landT: 0 }, 0).hipY - P.hipY }; };
+  // 低い所から（ほぼ 0 の速さで 0.2u 落ちる）と、高い所から
+  p.y += 0; const lo = (() => { p.y += 0.2 - 3; return sink(0); })(), hi = sink(-14);
+  assert.ok(lo.k < hi.k && lo.d < hi.d, `強さ ${lo.k.toFixed(2)}→${hi.k.toFixed(2)}・長さ ${lo.d.toFixed(3)}→${hi.d.toFixed(3)}`);
+  assert.ok(hi.drop > lo.drop * 2, `腰の沈み ${lo.drop.toFixed(3)} → ${hi.drop.toFixed(3)}`);
+});

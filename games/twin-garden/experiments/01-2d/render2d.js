@@ -5,11 +5,14 @@ import { MARKS } from '/shared/ui/marks.js';
 import { makeRng } from '/shared/core/rng.js';
 import { closePreview } from '/shared/core/preview.js';
 import { motifSpots } from '/shared/core/motifs.js';
-import { stepWobble, makeWobble, LEAN, INERTIA_KICK } from '/shared/anim/wobble.js';
-import { makeGait, advanceGait, tripodLeg } from '/shared/anim/gait.js';
+import { windAt, LAND_KICK, stepWobble, makeWobble, LEAN, INERTIA_KICK } from '/shared/anim/wobble.js';
+import { makeGait, advanceGait, tripodLeg, makeRoll, advanceRoll } from '/shared/anim/gait.js';
 import { advanceHop, makeHopClock, hopPose, joyLevel } from '/shared/anim/hop.js';
 import { hurtPose, HURT, knockDirs } from '/shared/anim/hurt.js';
 import { makeBlink, stepBlink } from '/shared/anim/blink.js';
+import { personaPose, PERSONA } from '/shared/anim/persona.js';
+import { makeIdle, stepIdle, IDLE } from '/shared/anim/idle.js';
+import { ringOut, PEG_POP, SPRING_BOING, makePegs, stepPegs } from '/shared/anim/react.js';
 import { makeBump, stepBump, BUMP, makeReverse, stepReverse, REVERSE, makeStart, stepStart, START } from '/shared/anim/bump.js';
 import { makeFright, stepFright } from '/shared/anim/crowd.js';
 const FACE_BLEND_SEC = 0.15;
@@ -166,7 +169,9 @@ export class Renderer2D {
     for (const f of this.fx) if (f.kind !== 'flash') this.drawFx(ctx, f);
     // 杭
     const anchored = new Set(g.rope.anchors.map((a) => a.peg));
-    for (let i = 0; i < g.pegs.length; i++) this.drawPeg(ctx, g.pegs[i], anchored.has(i), t);
+    if (this.pegSt && this.pegSt.g !== g.def) this.pegSt = null; // 面が変わったら作り直す
+    this.pegSt = this.pegSt || Object.assign(makePegs(), { g: g.def }); const pel = stepPegs(this.pegSt, anchored, this.lastDt || 0.016); // ラインが掛かった杭はぷるんとふくらむ
+    for (let i = 0; i < g.pegs.length; i++) this.drawPeg(ctx, g.pegs[i], anchored.has(i), t, 1 + ringOut(pel.get(i), PEG_POP));
     // 宝箱・宝
     if (g.chest) this.drawChest(ctx, g.chest, t);
     const since = g.chest && g.chest.spawned ? (g.chest.t - 48) / 60 : 9; // 宝が出てからの秒数
@@ -188,7 +193,7 @@ export class Renderer2D {
     // 敵
     for (const e of g.enemies) if (e.alive) {
       const p = ip(e);
-      if (e.kind === 'patrol') { this.gaits = this.gaits || new Map(); const gs = this.gaits.get(e.id) || makeGait(); this.gaits.set(e.id, gs); this.drawBeetle(ctx, p, e.h, g.freezeT > 0 ? 0 : t + e.id, advanceGait(gs, p.x, p.y)); } else this.drawBurr(ctx, p, e.h, g.freezeT > 0 ? 0 : t + e.id);
+      if (e.kind === 'patrol') { this.gaits = this.gaits || new Map(); const gs = this.gaits.get(e.id) || makeGait(); this.gaits.set(e.id, gs); this.drawBeetle(ctx, p, e.h, g.freezeT > 0 ? 0 : t + e.id, advanceGait(gs, p.x, p.y)); } else { this.rolls = this.rolls || new Map(); const rs = this.rolls.get(e.id) || makeRoll(); this.rolls.set(e.id, rs); advanceRoll(rs, p.x, p.y); this.drawBurr(ctx, p, e.h, g.freezeT > 0 ? 0 : t + e.id, rs.a * rs.sd); } // 転がりは進んだ距離で回す
       if (g.freezeT > 0) this.drawFrost(ctx, p, g.freezeT, t);
     }
     // 捕まえたもの（跳ねて消える）
@@ -217,7 +222,7 @@ export class Renderer2D {
     // ため（踏み切りで縮む）→ 伸びて飛ぶ → 着地でつぶれる（shared/anim/hop.js）
     this.hopClk = this.hopClk || [makeHopClock(), makeHopClock()];
     const hopN = Math.round(C.springSec * 60), hopDur = hopN / 60;
-    const poses = [0, 1].map((k) => { const was = this.hopClk[k].el, ps = advanceHop(this.hopClk[k], g.hops && g.hops[k], hopN, dt), now = this.hopClk[k].el; if (was != null && was < hopDur && now != null && now >= hopDur) this.landDust(k ? g.blue : g.red, 12, 1); return ps.y === 0 && ps.sx === 1 && ps.sy === 1 && this.mood.happy > 0 && this.joy ? hopPose(this.joy.happy - this.mood.happy, this.joy.sec, this.joy.cheer) : ps; }); // 捕まえた瞬間は 2 人で小さく跳ねる（決めのポーズ） // 着地で土ぼこりが輪に広がる
+    const poses = [0, 1].map((k) => { const was = this.hopClk[k].el, ps = advanceHop(this.hopClk[k], g.hops && g.hops[k], hopN, dt), now = this.hopClk[k].el; if (was != null && was < hopDur && now != null && now >= hopDur) { this.landDust(k ? g.blue : g.red, 12, 1); (this.landKick = this.landKick || [0, 0])[k] = 1; } return ps.y === 0 && ps.sx === 1 && ps.sy === 1 && this.mood.happy > 0 && this.joy ? hopPose(this.joy.happy - this.mood.happy, this.joy.sec, this.joy.cheer) : ps; }); // 捕まえた瞬間は 2 人で小さく跳ねる（決めのポーズ） // 着地で土ぼこりが輪に広がる
     // ミス: ぶつかってつぶれる → はね上がる → 首振りが弱まる（shared/anim/hurt.js）
     this._hurtP = face === 'hurt' ? hurtPose(g.phase === 'miss' ? (g.phaseLen - g.phaseT) / 60 : 99, C.missSec) : null;
     this.bumpSt = this.bumpSt || [makeBump(), makeBump()]; const bumps = [g.red, g.blue].map((o, k) => { const b = stepBump(this.bumpSt[k], o, C.playerRadius, BOARD.w, BOARD.h, dt); if (this.bumpSt[k].el === 0) this.landDust(o, 6, 0.6, this.bumpSt[k]); return b; }); // 盤の端にぶつかるとつぶれて跳ね返る
@@ -411,8 +416,8 @@ export class Renderer2D {
     ctx.restore();
   }
 
-  drawPeg(ctx, p, on, t) {
-    ctx.save(); ctx.translate(p.x, p.y); ctx.scale(1.15, 1.15); // 盤に対して少し大きく（判定は点のまま）
+  drawPeg(ctx, p, on, t, pop = 1) {
+    ctx.save(); ctx.translate(p.x, p.y); ctx.scale(1.15 * pop, 1.15 * pop); // 盤に対して少し大きく（判定は点のまま）
     ctx.fillStyle = 'rgba(0,0,0,0.32)'; ctx.beginPath(); ctx.ellipse(0.12, 0.16, 0.34, 0.24, 0, 0, TAU); ctx.fill();
     if (on) { ctx.fillStyle = `rgba(255,240,200,${0.25 + 0.15 * Math.sin(t * 8)})`; ctx.beginPath(); ctx.arc(0, 0, 0.52, 0, TAU); ctx.fill(); }
     const gr = ctx.createRadialGradient(-0.09, -0.1, 0.02, 0, 0, 0.3);
@@ -438,13 +443,19 @@ export class Renderer2D {
   drawPlayerBase(ctx, p, o, t, power, blink, color, dark, shape, mark, face = 'normal') {
     const vx = o.x - o.px, vy = o.y - o.py, moving = Math.hypot(vx, vy) > 1e-4;
     // 性格のしぐさ: アカネ（丸）は元気に跳ねる、ソラ（四角）は落ち着いて左右に揺れる
-    const bob = shape === 'round' ? -Math.abs(Math.sin(t * (moving ? 9 : 3.2))) * (moving ? 0.09 : 0.06) : Math.sin(t * (moving ? 14 : 2.2) + 1.3) * (moving ? 0.03 : 0.015);
-    const sway = shape === 'round' ? 0 : Math.sin(t * 1.6) * (moving ? 0.04 : 0.09);
+    // 歩き方（shared/anim/persona.js）: 位相は進んだ距離から。アカネは 0.55 単位で 1 跳ね（高さ 0.14・着地でつぶれる）、ソラは 1.3 単位で 1 周すべって左右に傾く
+    this.persSt = this.persSt || {}; const pph = advanceGait((this.persSt[shape] = this.persSt[shape] || makeGait()), o.x, o.y, PERSONA[shape]);
+    const pp = moving ? personaPose(shape, pph, 0.14) : null;
+    const bob = pp ? -pp.y : shape === 'round' ? -Math.abs(Math.sin(t * 3.2)) * 0.06 : Math.sin(t * 2.2 + 1.3) * 0.015;
+    const sway = pp ? pp.roll : shape === 'round' ? 0 : Math.sin(t * 1.6) * 0.09;
     ctx.save(); ctx.translate(p.x + (this._knock ? this._knock.x : 0), p.y + (this._knock ? this._knock.y : 0)); // ミスでは相手と反対へ飛ばされる（見た目だけ）
     ctx.scale(1.15, 1.15); // 自機を少し大きく（判定の半径は変えない）
     const sh = 1 / (1 + (this._lift || 0) * 0.9); // 高く跳ぶほど影は小さく薄く（地面に残す）
     ctx.fillStyle = `rgba(0,0,0,${0.3 * sh})`; ctx.beginPath(); ctx.ellipse(0.08, 0.3, 0.38 * sh, 0.17 * sh, 0, 0, TAU); ctx.fill();
     if (this._lift) ctx.translate(0, -this._lift);
+    // 待機の重心移動: 止まって 1.2 秒たつと左右へ体重をかけ、1.4〜3.6 秒（乱数）ためて反対へ移す（足もとを軸に少し傾ける）
+    this.idleSt = this.idleSt || {}; const iv = stepIdle((this.idleSt[shape] = this.idleSt[shape] || makeIdle(shape === 'round' ? 11 : 29)), moving || face !== 'normal', this.lastDt || 0.016);
+    if (iv) { ctx.translate(iv * IDLE.shift, 0.3); ctx.rotate(iv * IDLE.tilt); ctx.translate(0, -0.3); }
     const bp = this._bump; if (bp && bp.k > 0) { const a = Math.atan2(bp.ny, bp.nx); ctx.translate(bp.nx * bp.off, bp.ny * bp.off); ctx.rotate(a); ctx.scale(1 - BUMP.squash * bp.k, 1 + BUMP.squash * 0.65 * bp.k); ctx.rotate(-a); } // 壁の向きにつぶれる
     const hp2 = this._hurtP; if (hp2 && (hp2.sx !== 1 || hp2.sy !== 1)) { ctx.translate(0, 0.3); ctx.scale(hp2.sx, hp2.sy); ctx.translate(0, -0.3); }
     const ps = this._pose; if (ps && (ps.sx !== 1 || ps.sy !== 1)) { ctx.translate(0, 0.3); ctx.scale(ps.sx, ps.sy); ctx.translate(0, -0.3); } // 足もとを軸に縮む・伸びる
@@ -474,7 +485,7 @@ export class Renderer2D {
     const sq = (this.sqs[shape] = (this.sqs[shape] || 0) + ((moving ? 0.06 : 0) - (this.sqs[shape] || 0)) * (1 - Math.exp(-(this.lastDt || 0.016) * 14)));
     this.revSt = this.revSt || {}; const kr = stepReverse((this.revSt[shape] = this.revSt[shape] || makeReverse()), vx, vy, this.lastDt || 0.016); // 急な切り返しで一瞬つぶれる
     this.startSt = this.startSt || {}; const ks = stepStart((this.startSt[shape] = this.startSt[shape] || makeStart()), vx, vy, this.lastDt || 0.016); // 走り出しのため
-    ctx.scale((1 + sq) * (1 - fpop * 0.6) * (1 + REVERSE.squash * 0.7 * kr) * (1 + START.squash * 0.6 * ks), (1 - sq) * (1 + fpop) * (1 - REVERSE.squash * kr) * (1 - START.squash * ks));
+    ctx.scale((1 + sq) * (1 - fpop * 0.6) * (1 + REVERSE.squash * 0.7 * kr) * (1 + START.squash * 0.6 * ks) * (pp ? pp.sx : 1), (1 - sq) * (1 + fpop) * (1 - REVERSE.squash * kr) * (1 - START.squash * ks) * (pp ? pp.sy : 1)); // 歩き方のつぶれ（アカネの着地）
     const gr = ctx.createRadialGradient(-0.14, -0.16, 0.04, 0, 0, 0.5);
     gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.3, color); gr.addColorStop(1, dark);
     ctx.fillStyle = gr; ctx.lineWidth = 0.04;
@@ -500,7 +511,7 @@ export class Renderer2D {
         ctx.beginPath(); ctx.moveTo(-0.08, 0.06); for (let i = 1; i <= 4; i++) ctx.lineTo(-0.08 + i * 0.04, 0.06 + (i % 2 ? -0.025 : 0)); ctx.stroke();
       } else if (idle === 'yawn') {
         // あくび: 目を閉じて口を縦に大きく開け、少し上を向く
-        const k = Math.sin(Math.min(1, ((this.idleT - 7) % 3) / 1.3) * Math.PI);
+        const k = Math.max(0, Math.sin(Math.min(1, ((this.idleT - 7) % 3) / 1.3) * Math.PI)); // 動き出した後の表情のつなぎでは idleT が 0 に戻るので負にしない（楕円の半径が負になって描画が止まっていた）
         for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 0.13, -0.1, 0.05, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke(); }
         ctx.fillStyle = '#5a1020'; ctx.beginPath(); ctx.ellipse(0, 0.07, 0.05 + 0.02 * k, 0.03 + 0.07 * k, 0, 0, TAU); ctx.fill();
         ctx.fillStyle = '#ff8a9a'; ctx.beginPath(); ctx.ellipse(0, 0.07 + 0.045 * k, 0.03 * k, 0.02 * k, 0, 0, TAU); ctx.fill();
@@ -587,7 +598,8 @@ export class Renderer2D {
     this.wob = this.wob || {};
     const wb = (this.wob[shape] = this.wob[shape] || makeWobble());
     const hop = this._lift ? -Math.sign(vx || 1) * 0.25 : 0;
-    const wa = stepWobble(wb, -vx * 60 * 0.08 + hop - lean * 0.5, this.lastDt || 0.016);
+    const lk = this.landKick, ki = shape === 'round' ? 0 : 1; if (lk && lk[ki]) { wb.w += LAND_KICK * (vx < 0 ? -1 : 1); lk[ki] = 0; } // 着地で飾りが前へお辞儀して揺り戻す
+    const wa = stepWobble(wb, -vx * 60 * 0.08 + hop - lean * 0.5 + windAt(this.t || t, this.theme, ki * 2.1), this.lastDt || 0.016); // 風でかすかにそよぐ
     ctx.save(); ctx.translate(0, -0.37); ctx.rotate(wa); ctx.translate(0, 0.37);
     if (shape === 'round') { ctx.fillStyle = '#4fbf5a'; ctx.beginPath(); ctx.ellipse(0.06, -0.47, 0.07, 0.15, 0.6, 0, TAU); ctx.fill(); }
     else { ctx.fillStyle = '#ffe48a'; ctx.beginPath(); ctx.arc(0, -0.45, 0.07, 0, TAU); ctx.fill(); ctx.fillRect(-0.015, -0.45, 0.03, 0.08); }
@@ -670,12 +682,12 @@ export class Renderer2D {
     ctx.restore();
   }
 
-  drawBurr(ctx, p, h, t) {
+  drawBurr(ctx, p, h, t, roll = t * 2.4) {
     ctx.save(); ctx.translate(p.x, p.y);
     ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(0.06, 0.24, 0.36, 0.16, 0, 0, TAU); ctx.fill();
     const fl = Math.sin(t * 6) * 0.04;
     ctx.translate(0, -0.08 + fl);
-    ctx.save(); ctx.rotate(t * 2.4);
+    ctx.save(); ctx.rotate(roll);
     ctx.fillStyle = '#ff9a3c';
     for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; ctx.beginPath(); ctx.moveTo(Math.cos(a - 0.2) * 0.22, Math.sin(a - 0.2) * 0.22); ctx.lineTo(Math.cos(a) * 0.46, Math.sin(a) * 0.46); ctx.lineTo(Math.cos(a + 0.2) * 0.22, Math.sin(a + 0.2) * 0.22); ctx.fill(); }
     ctx.restore();
@@ -804,7 +816,7 @@ export class Renderer2D {
   // ばね草（この作品のオリジナル）: くるくる巻いた若草色のばねに双葉。踏まれると縮んで伸びる
   drawSpring(ctx, s, t) {
     const used = s.cool > 0 ? s.cool / Math.round(C.springCoolSec * 60) : 0; // 1 → 0
-    const k = used > 0.75 ? 0.45 : used > 0 ? 1 + Math.sin(used * 30) * 0.18 * used : 1 + Math.sin(t * 2.4 + s.id) * 0.04;
+    const k = used > 0 ? 1 - ringOut((1 - used) * C.springCoolSec, SPRING_BOING) : 1 + Math.sin(t * 2.4 + s.id) * 0.04; // 乗ると縮んでから伸びて、ぼよんと戻る
     ctx.save(); ctx.translate(s.x, s.y);
     ctx.fillStyle = 'rgba(40,70,20,0.35)'; ctx.beginPath(); ctx.ellipse(0, 0.12, 0.42, 0.17, 0, 0, TAU); ctx.fill();
     ctx.fillStyle = '#5c8f2e'; ctx.beginPath(); ctx.ellipse(0, 0.1, 0.32, 0.12, 0, 0, TAU); ctx.fill();

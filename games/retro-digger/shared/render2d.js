@@ -3,7 +3,8 @@
 import { THEMES } from './stages.js';
 import { inflateAmount, inflateRecovering, airPunch } from './rules.js';
 import { RULES } from './config.js';
-import { PAL, drawHero, drawChaser, drawFire, drawRock, drawFlame } from './sprites2d.js';
+import { PAL, drawHero, drawChaser, drawFire, drawRock, drawFlame, turnTrack } from './sprites2d.js';
+const TURNS = new WeakMap(); // 主人公・敵ごとの向き変えのつなぎ（見た目だけ）
 
 const SPR = 1.28; // キャラクターの描画倍率（当たり判定は変えない）
 
@@ -262,7 +263,8 @@ export function createRenderer2D(canvas) {
       const recovering = inflateRecovering(e.inf);
       const lookX = Math.sign(P.x - e.x), lookY = Math.sign(P.y - e.y);
       const fright = rockFright2d(g, e);
-      const st = { state: e.state, t: e.t, anim: e.anim, face: e.face, amt, recovering, punch: airPunch(e.inf), look: fright ? [0, -1.3] : [lookX, lookY], wake: e.state === 'wait' ? e.wake - e.t : 0, fright, blinkOff: (e.id ?? g.enemies.indexOf(e)) * 0.91 };
+      const tn = turnTrack(TURNS.get(e) || (TURNS.set(e, {}), TURNS.get(e)), e.face, t);
+      const st = { state: e.state, t: e.t, anim: e.anim, face: e.face, flip: tn.flip, amt, recovering, punch: airPunch(e.inf), look: fright ? [0, -1.3] : [lookX, lookY], wake: e.state === 'wait' ? e.wake - e.t : 0, fright, blinkOff: (e.id ?? g.enemies.indexOf(e)) * 0.91 };
       if (e.state === 'pop' && e.t > 0.5) continue;
       if (e.type === 'chaser') drawChaser(ctx, x, y, S * SPR, st, t); else drawFire(ctx, x, y, S * SPR, st, t);
     }
@@ -275,7 +277,8 @@ export function createRenderer2D(canvas) {
       hose(px, py, tx, ty, g.pump.state === 'attached', t, g.pump.cool);
     }
     // 主人公
-    const hst = { face: P.face, moving: P.moving, walk: P.walk / (SPR * 1.12), still: P.still, dead: P.dead, deadT: g.phase === 'miss' ? g.phaseT : 0, cause: P.cause,
+    const htn = turnTrack(TURNS.get(P) || (TURNS.set(P, {}), TURNS.get(P)), P.face, t);
+    const hst = { face: P.face, turn: htn, moving: P.moving, walk: P.walk / (SPR * 1.12), still: P.still, dead: P.dead, deadT: g.phase === 'miss' ? g.phaseT : 0, cause: P.cause,
       pumping: g.pump.state === 'attached' ? 1 - g.pump.cool / RULES.pumpInterval : -1, shooting: g.pump.state === 'shoot',
       guard: P.guard, digging: P.digT > 0 && P.moving, cheer: !P.dead && (g.phase === 'clear' || g.phase === 'done') };
     if (!(P.guard > 0 && Math.floor(t * 12) % 2)) drawHero(ctx, px, py, S * SPR, hst, t);

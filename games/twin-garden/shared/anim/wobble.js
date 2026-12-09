@@ -20,3 +20,11 @@ export function stepWobble(s, target, dt, o = WOBBLE) {
   return s.a;
 }
 export function makeWobble() { return { a: 0, w: 0 }; }
+// 風: テーマごとの弱い揺れ（春の野原がいちばん強く、月夜は静か）。2 つの正弦を重ねて規則的に見えないように、位相はキャラごとにずらす
+export const WIND = { meadow: 0.07, dusk: 0.045, moon: 0.022 };
+export function windAt(t, theme, ph = 0) {
+  const a = WIND[theme] ?? WIND.meadow;
+  return a * (0.7 * Math.sin(t * 1.7 + ph) + 0.3 * Math.sin(t * 3.1 + ph * 2.3));
+}
+// 跳ねの着地: 頭の飾りの角速度に足す（前へお辞儀してから揺り戻す）
+export const LAND_KICK = 4.5;

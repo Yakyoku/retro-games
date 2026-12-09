@@ -80,7 +80,7 @@ function resetAttempt(g, fresh) {
 
 function makePlayer(x, y) {
   return { x, y, px: x, py: y, vx: 0, vy: 0, face: 1, ground: true, onMover: -1, armor: true, inv: 0, crouch: false, climb: false, ladderX: 0,
-    fireCD: 0, throwT: 0, stopT: 0, leap: false, hurtT: 0, deadT: 0, coyote: 0, buffer: 0, atkBuf: 0, state: 'idle', st: 0, landT: 0, turnT: 0, drop: 0, cause: '', w: P.w, h: P.hStand,
+    fireCD: 0, throwT: 0, stopT: 0, leap: false, hurtT: 0, deadT: 0, coyote: 0, buffer: 0, atkBuf: 0, state: 'idle', st: 0, landT: 0, landD: 0.12, landK: 1, turnT: 0, drop: 0, cause: '', w: P.w, h: P.hStand,
     walkPhase: 0, stepI: -1, climbPhase: 0, armorT: 0, dir: 0, safe: { x, y } };
 }
 
@@ -274,7 +274,7 @@ function updatePlayer(g, inp, pr) {
     p.hurtT -= dt;
     p.vy = Math.max(-P.maxFall, p.vy - P.gravity * dt);
     moveBody(g, p, dt, { gate: gateX(g) });
-    if (p.ground && p.hurtT <= 0) { p.vx = 0; setState(p, 'idle'); p.landT = 0.1; }
+    if (p.ground && p.hurtT <= 0) { p.vx = 0; setState(p, 'idle'); p.landD = p.landT = 0.1; p.landK = 1; }
     return;
   }
 
@@ -344,10 +344,10 @@ function updatePlayer(g, inp, pr) {
 
   // 重力と移動（跳んでいる間だけ、頂点の近くで重力を弱めて一瞬ふわっと浮かせる）
   p.vy = Math.max(-P.maxFall, p.vy - P.gravity * (p.leap && !p.ground && Math.abs(p.vy) < P.apexVy ? P.apexK : 1) * dt);
-  const wasAir = !p.ground, x0 = p.x;
+  const wasAir = !p.ground, x0 = p.x, vy0 = p.vy;
   moveBody(g, p, dt, { gate: gateX(g) });
   if (p.ground || p.vy < -P.apexVy) p.leap = false; // 頂点を過ぎたら、または着地したら通常の重力
-  if (p.ground && wasAir) { p.landT = 0.12; emit(g, 'land'); if (!inp.left && !inp.right) p.vx = 0; }
+  if (p.ground && wasAir) { p.landK = Math.max(0.3, Math.min(1.5, -vy0 / 9)); p.landD = p.landT = 0.07 + 0.05 * p.landK; emit(g, 'land', { k: p.landK }); if (!inp.left && !inp.right) p.vx = 0; }
   if (p.ground) p.walkPhase += Math.min(Math.abs(p.vx) * dt, Math.abs(p.x - x0)); // 実際に進んだぶんだけ脚を回す（壁に当たって進めないときに足が床を滑らない）
   { const si = stepIndex(p.walkPhase); if (p.ground && !wasAir && p.vx !== 0 && si !== p.stepI) emit(g, 'step', { x: p.x, armor: p.armor }); p.stepI = si; } // 走りの足音: 足が床に着く瞬間（半歩ごと）
   // 状態

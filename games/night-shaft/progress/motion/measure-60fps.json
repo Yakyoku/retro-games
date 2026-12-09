@@ -677,5 +677,14 @@
     "hipPeakSec": 0.033,
     "settleSec": 0.183
   },
+  "pushRecover": {
+    "pushedM": 0.25,
+    "bodyMaxCmPerFrame": 4.7,
+    "comInsideSupportPct": 73.3,
+    "comInsideAfterCatchPct": 95.2,
+    "footSlipMaxCm": 0.2,
+    "stepsTaken": 2,
+    "footLiftMaxCm": 7.6
+  },
   "fps": 60
 }

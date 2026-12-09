@@ -344,6 +344,7 @@ const FIDGETS_BY_TYPE = { 1: ['radio', 'look', 'radio', 'check'], 2: ['yawn', 'c
 const PRESS_LEN = 0.55; // かごの操作盤のボタンを押す動き（秒）
 const POINT_LEN = 1.1; // 班長の合図の長さ（秒）
 const FIDGET_LEN = 1.8;
+const TURN_LEN = 0.3; // 振り向きの長さ（秒）
 
 // ---- 動きの状態（1 人に 1 つ）: 位相・歩き↔走り・振り向き・ブレンド・着地・加減速の傾き・コートの揺れ・まばたき ----
 export class Animator {
@@ -370,8 +371,14 @@ export class Animator {
     const acc = dt > 0 ? (this.speed - prevSpeed) / dt : 0;
     this.leanAcc += (clamp(acc * 0.025, -0.22, 0.22) - this.leanAcc) * Math.min(1, dt * 8);
     // 振り向き
+    // 振り向き: 0.3 秒かけて回り、その間に 1 歩踏み替える（本物の振り向き 0.3〜0.5 秒）
     if (this.faceV == null) this.faceV = s.face;
-    this.faceV += clamp(s.face - this.faceV, -dt / 0.07, dt / 0.07);
+    const turnGap = Math.abs(s.face - this.faceV);
+    if (turnGap > 1e-3 && !this.turning) { this.turning = true; this.turnBase = Math.round(this.phase / Math.PI) * Math.PI; }
+    this.faceV += clamp(s.face - this.faceV, -dt * 2 / TURN_LEN, dt * 2 / TURN_LEN);
+    const turnU = this.turning ? clamp(1 - Math.abs(s.face - this.faceV) / 2, 0, 1) : 1;
+    if (this.turning && turnU >= 1) this.turning = false;
+    if (this.turning && (s.kind === 'move' || s.kind === 'idle')) this.phase = Math.max(this.phase, this.turnBase + Math.PI * turnU);
     // 着地
     if (this.wasAir && !s.air) { this.landT = 0; this.landImpact = clamp(-this.vyMin / 7, 0.35, 1); }
     if (s.air) this.vyMin = Math.min(this.vyMin, s.vy || 0); else this.vyMin = 0;
@@ -403,7 +410,13 @@ export class Animator {
     this.blend = Math.min(1, this.blend + dt / 0.12);
     const P = computePose(s.kind, { phase: this.phase, run, t: s.t, aimK: this.aimK, gunY: s.gunY, shootT: s.shootT, hitT: s.hitT, airT: s.airT, vy: s.vy,
       kickT: s.kickT, deadT: s.deadT ?? this.deadT, landT: this.landT, landImpact: this.landImpact, leanAcc: s.kind === 'move' ? this.leanAcc : this.leanAcc * 0.5, escDir: s.escDir, seed: this.seed, fidget, fallFwd: s.fallFwd, point: s.point, brace: s.brace, press: s.press, doorOut: s.doorOut, doorIn: s.doorIn });
-    const out = this.prev && this.blend < 1 ? lerpPose(this.prev, P, ease(this.blend)) : P;
+    let out = this.prev && this.blend < 1 ? lerpPose(this.prev, P, ease(this.blend)) : P;
+    // その場で振り向くときは、歩きの 1 歩を重ねて足を踏み替える
+    if (this.turning && s.kind === 'idle') {
+      const W = computePose('move', { phase: this.phase, run: 0, t: s.t, aimK: this.aimK, gunY: s.gunY, landT: 9, landImpact: 0, leanAcc: 0, seed: this.seed });
+      const w = Math.sin(Math.PI * turnU);
+      out = { ...lerpPose(out, W, w), kind: out.kind };
+    }
     out.kind = s.kind;
     this.lastPose = out;
     return { pose: out, faceV: this.faceV, hem: this.hem, blink: this.blink > 0, run, speed: this.speed, step: this.step };

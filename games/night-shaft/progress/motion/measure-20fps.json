@@ -31,8 +31,25 @@
     "posStopTo10pctSec": 0.05
   },
   "turn": {
-    "flipSec": 0.15,
-    "maxFaceDeltaPerFrame": 0.714
+    "flipSec": 0.3,
+    "maxFaceDeltaPerFrame": 0.333,
+    "walkTurn": {
+      "frames": 5,
+      "maxLiftCm": 16.4,
+      "liftOffsPerFoot": [
+        1,
+        1
+      ]
+    },
+    "inPlaceTurn": {
+      "frames": 5,
+      "maxLiftCm": 7.4,
+      "liftOffsPerFoot": [
+        0,
+        1
+      ],
+      "minFootCm": 0
+    }
   },
   "latency": {
     "framesToMove": 1,
@@ -63,7 +80,7 @@
     "blinkLenSec": 0.13
   },
   "transitions": {
-    "idle→move": "11.2cm",
+    "idle→move": "11.7cm",
     "move→jump": "20.5cm",
     "jump→move": "12.5cm",
     "move→idle": "16.9cm",
@@ -75,7 +92,7 @@
   },
   "transitionsMaxSteadyCm": {
     "idle": 31,
-    "move": 37.3,
+    "move": 38.7,
     "jump": 26.5,
     "crouch": 26.5,
     "aim": 34.8

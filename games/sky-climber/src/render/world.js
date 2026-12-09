@@ -221,7 +221,7 @@ export class World {
       const bd = hz.birds[i]; bm.group.visible = !!bd; if (!bd) return;
       bm.group.position.set(bd.phase === 'warn' ? -bd.dir * (b.halfW + 2.5) : bd.x, bd.by ?? bd.y, bd.z + 0.25);
       bm.group.rotation.set(0, bd.dir > 0 ? Math.PI / 2 : -Math.PI / 2, Math.sin(performance.now() / 200) * 0.1);
-      bm.update(dt, bd.phase === 'warn' ? 0.5 : 1.2);
+      bm.update(dt, bd.phase === 'warn' ? 0.6 : 1.0); /* 飛んでいる間は毎秒 2.9 回 */
     });
     /* カモメが来る前の「顔見せ」: ゲーム中のカモメは頭が 12px ほどで顔が読めない（撮影で確認）。予告のあいだだけ、画面の外で待っているカモメの顔を小窓に映す */
     if (pipOk && !this.pip && !(view.sinceHit < 1.8)) { const i = hz.birds.findIndex((x) => x.phase === 'warn'); if (i >= 0 && i < this.birds.length) { const g = this.birds[i].group.position; this.pip = { bird: true, x: g.x, y: g.y, z: g.z, dir: hz.birds[i].dir }; } }

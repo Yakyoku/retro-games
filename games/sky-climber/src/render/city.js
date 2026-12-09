@@ -446,7 +446,7 @@ export class City {
       const a = t * 0.012 + 1.2; this.blimp.position.set(Math.cos(a) * 210, 95 + Math.sin(t * 0.2) * 3, 120 + Math.sin(a) * 160 - 200); this.blimp.rotation.y = -a - Math.PI / 2 + Math.PI;
       const px = ((t * 28) % 1600) - 800; this.plane.position.set(px, 330, -420); this.planeLight.visible = Math.sin(t * 6) > 0.6;
       const fx = ((t * 7 + 300) % 700) - 350;
-      for (let i = 0; i < 13; i++) { const k = Math.ceil(i / 2), sgn = i % 2 ? 1 : -1; const flap = Math.sin(t * 7 + i * 1.3);
+      for (let i = 0; i < 13; i++) { const k = Math.ceil(i / 2), sgn = i % 2 ? 1 : -1; const flap = Math.sin(t * 16 + i * 1.3); /* 遠くの群れも毎秒 2.5 回ほど（以前は 1.1 回） */
         this.flock.setMatrixAt(i, m4.compose(P.set(fx - k * 3.2, 62 + Math.sin(t * 0.5 + i) * 1.5 + k * 0.4, -120 + sgn * k * 3.0), q.identity(), S.set(2.4, 2.4 * (0.3 + flap), 2.4))); }
       this.flock.instanceMatrix.needsUpdate = true;
     }

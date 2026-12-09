@@ -544,7 +544,7 @@ export class BirdModel {
   update(dt, speed = 1) {
     dt = Math.min(dt, 0.05); this.t += dt * speed;
     const gl = this.glide.step(((this.t % 5) > 3.6) ? 1 : 0, dt, 2, 1);
-    const ph = this.t * 9.5, w = Math.sin(ph), down = Math.cos(ph) < 0 ? 1 : 0;   // 打ち下ろし中か
+    const ph = this.t * 18.2, w = Math.sin(ph), down = Math.cos(ph) < 0 ? 1 : 0;   // 打ち下ろし中か。羽ばたきは毎秒 2.9 回（セグロカモメ類の実測 2.5〜3 回に合わせた。以前は 1.5 回でゆっくりすぎた）
     const a1 = (w * 0.75 + 0.1) * (1 - gl) + gl * 0.1, a2 = (Math.sin(ph - 0.9) * 0.6 - (1 - down) * 0.35) * (1 - gl) - gl * 0.06, a3 = (Math.sin(ph - 1.6) * 0.5 - (1 - down) * 0.3) * (1 - gl) - gl * 0.05;
     for (const [S, s] of [['L', -1], ['R', 1]]) {
       this.B['wing1' + S].rotation.set(0, (1 - down) * 0.15 * s * (1 - gl), s * a1); this.B['wing2' + S].rotation.set(0, (1 - down) * 0.12 * s * (1 - gl), s * a2); this.B['wing3' + S].rotation.set(0, (1 - down) * 0.15 * s * (1 - gl), s * a3);

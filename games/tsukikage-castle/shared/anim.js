@@ -240,6 +240,7 @@ export function smoothPose(prev, target, dt, p) {
   // 走りが続いている間は補間を外していく（腰の高さと脚を同じ時刻の値にしないと、床に止めた足がずれる）（切り替わりから 0.1〜0.3 秒でなめらかに。遅い補間は床に止めた足を引きずって滑らせるため）
   const fade = p.state === 'run' ? ease(((p.st ?? 1) - 0.1) / 0.2) : 0;
   const V = prev._v || (prev._v = {});
+  if (prev._raw) for (const k of Object.keys(prev._raw)) prev[k] = prev._raw[k]; // 前のコマで合わせ直した脚は、合わせる前の角度から続ける
   const spring = (x, t, v) => { const d = x - t, j = v + w * d; return [t + (d + j * h) * e, (v - w * j * h) * e]; };
   for (const key of Object.keys(target)) {
     const v = target[key];
@@ -249,6 +250,24 @@ export function smoothPose(prev, target, dt, p) {
     } else if (typeof v === 'number' && key !== 'throwK' && key !== 'dead' && key !== 'blink') {
       const [x, nv] = spring(prev[key], v, V[key] || 0); prev[key] = lerp(x, v, fade); V[key] = nv * (1 - fade);
     } else prev[key] = v;
+  }
+  // 接地の合わせ直し:
+  // ①走りで、目標のポーズで床に着いている足は、補間で腰と脚の時刻がずれても目標と同じ場所に置く（床から 0.5cm 以内は完全に、3cm までは少しずつ）。
+  // ②目標で床を離れたばかりの足は、着いていた場所（世界の x）から 0.1 秒かけて離す（補間の脚との差で足が瞬間移動しない）。
+  // 走り以外では合わせない（止まるときは足を一歩ずつ置きに行かないので、待機の立ち位置へ合わせると足が瞬間移動する）。
+  // 補間の続き（ばねの状態）は合わせ直す前の脚の角度で持つ（prev._raw）
+  const raw = prev._raw || (prev._raw = {}), lock = prev._lock || (prev._lock = {}), f = p.face || 1, px = p.x || 0;
+  const hy = prev.hipY + prev.bob, ty = target.hipY + target.bob;
+  for (const [key, hx] of [['legF', 0.04], ['legB', -0.04]]) {
+    const L = prev[key];
+    if (p.state !== 'run') { delete raw[key]; lock[key] = null; continue; }
+    raw[key] = [L[0], L[1]];
+    const a = legEnd(hx, ty, target[key]), c = 1 - Math.max(0, Math.min(1, (a[1] - BONES.foot - 0.005) / 0.025)), r = legEnd(hx, hy, L);
+    let gx = null, gy = 0, w = 0, lk = lock[key];
+    if (c > 0) { gx = a[0]; gy = Math.max(BONES.foot, a[1]); w = c; }
+    if (lk && c < 1) { lk.w -= h / 0.1; if (lk.w > 0) { const lw = ease(lk.w) * (1 - c); gx = gx == null ? (lk.x - px) * f : lerp(gx, (lk.x - px) * f, lw / (lw + c)); gy = Math.max(BONES.foot, gy || Math.max(r[1], a[1])); w = Math.max(w, lw); } else lock[key] = null; } // 離す間の高さは目標の足に合わせて上げていく
+    if (gx != null) { const q = ikLeg(hx, hy, gx, gy); L[0] = lerp(L[0], q[0], w); L[1] = lerp(L[1], q[1], w); }
+    if (c >= 1) lock[key] = { x: px + a[0] * f, w: 1 }; // 目標で床に着いている間は、その場所を覚え直す
   }
   return prev;
 }

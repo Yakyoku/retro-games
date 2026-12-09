@@ -1,0 +1,61 @@
+// Unity の WebGL ビルド（CI の成果物 skyward-ruins-webgl を展開したもの）を、ヘッドレス Chromium で
+// 画面ごとに操作して撮影する。サーバは立てず、Playwright の route でディスクのファイルを返す（.br は展開）。
+// 使い方: node tools/webgl-shots.mjs <展開した dist> <出力フォルダ> [幅x高さ]
+// 撮る場面：タイトル、設定、3D のプレイ（開始直後・数秒後）、一時停止。各場面で fps とコンソールのエラーも記録。
+import { createRequire } from 'module'; import fs from 'fs'; import path from 'path'; import zlib from 'zlib';
+const { chromium } = createRequire(import.meta.url)('playwright');
+
+const dist = path.resolve(process.argv[2] || 'dist');
+const out = path.resolve(process.argv[3] || 'shots'); fs.mkdirSync(out, { recursive: true });
+const [vw, vh] = (process.argv[4] || '960x600').split('x').map(Number);
+const ORIGIN = 'https://skyward.shots';
+const TYPES = { '.html': 'text/html', '.js': 'application/javascript', '.wasm': 'application/wasm', '.data': 'application/octet-stream', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png' };
+function serve(p) {
+  p = decodeURIComponent(p.split('?')[0]); if (p.endsWith('/')) p += 'index.html';
+  const file = path.join(dist, p); if (!file.startsWith(dist) || !fs.existsSync(file)) return null;
+  let body = fs.readFileSync(file), name = file;
+  if (name.endsWith('.br')) { body = zlib.brotliDecompressSync(body); name = name.slice(0, -3); }
+  return { status: 200, body, headers: { 'content-type': TYPES[path.extname(name)] || 'application/octet-stream' } };
+}
+
+// 場面ごとの手順。key は Playwright のキー名、wait はミリ秒、shot は撮影名
+const scenes = {
+  title: [{ shot: 'title' }],
+  settings: [{ key: 'ArrowDown', n: 6 }, { key: 'Enter' }, { wait: 800 }, { shot: 'settings' }],
+  play3d: [{ key: 'ArrowDown' }, { key: 'Enter' }, { wait: 4000 }, { shot: 'play3d-start' }, { fire: 6000 }, { shot: 'play3d-6s' }, { fps: 8000, label: '3D 通常' }, { key: 'Escape' }, { wait: 800 }, { shot: 'pause3d' }],
+  play2d: [{ key: 'Enter' }, { wait: 4000 }, { fire: 6000 }, { shot: 'play2d-6s' }, { fps: 8000, label: '2D 通常' }],
+};
+const which = (process.env.SCENES || Object.keys(scenes).join(',')).split(',');
+const report = { at: new Date().toISOString(), viewport: `${vw}x${vh}`, scenes: {} };
+const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+for (const name of which) {
+  const r = { errors: [], fps: [] }; report.scenes[name] = r;
+  const page = await browser.newPage({ viewport: { width: vw, height: vh } });
+  await page.route(`${ORIGIN}/**`, route => { const s = serve(new URL(route.request().url()).pathname); return s ? route.fulfill(s) : route.fulfill({ status: 404, body: '' }); });
+  page.on('console', m => { if (m.type() === 'error') r.errors.push(m.text().slice(0, 300)); });
+  page.on('pageerror', e => r.errors.push('pageerror: ' + String(e.message).slice(0, 300)));
+  try {
+    await page.goto(`${ORIGIN}/`, { waitUntil: 'load' });
+    await page.waitForFunction(() => !!window.skywardUnity, null, { timeout: 180000 });
+    await page.click('#start'); await page.waitForTimeout(3500);
+    for (const st of scenes[name]) {
+      if (st.key) for (let i = 0; i < (st.n || 1); i++) { await page.keyboard.press(st.key); await page.waitForTimeout(250); }
+      if (st.wait) await page.waitForTimeout(st.wait);
+      if (st.shot) await page.screenshot({ path: path.join(out, st.shot + '.png') });
+      if (st.fire) { // 撃ちながら左右に動く
+        await page.keyboard.down('KeyZ');
+        for (let t = 0; t < st.fire; t += 500) { const k = (t / 500) % 4 < 2 ? 'ArrowLeft' : 'ArrowRight'; await page.keyboard.down(k); await page.waitForTimeout(300); await page.keyboard.up(k); await page.waitForTimeout(200); }
+        await page.keyboard.up('KeyZ');
+      }
+      if (st.fps) {
+        const t = await page.evaluate(ms => new Promise(res => { const a = []; const t0 = performance.now(); (function f(n) { a.push(n); if (n - t0 < ms) requestAnimationFrame(f); else res(a); })(t0); }), st.fps);
+        const g = t.slice(1).map((v, i) => v - t[i]).sort((x, y) => x - y);
+        r.fps.push({ label: st.label, fpsAvg: +(1000 * g.length / (t[t.length - 1] - t[0])).toFixed(1), p95: +g[Math.floor(g.length * 0.95)].toFixed(1), max: +g[g.length - 1].toFixed(1) });
+      }
+    }
+  } catch (e) { r.errors.push('shots: ' + String(e.message || e).slice(0, 300)); }
+  await page.close();
+}
+await browser.close();
+fs.writeFileSync(path.join(out, 'shots.json'), JSON.stringify(report, null, 2));
+console.log(JSON.stringify(report, null, 2));

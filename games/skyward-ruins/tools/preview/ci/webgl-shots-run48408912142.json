@@ -1,0 +1,36 @@
+{
+  "at": "2026-12-09T22:08:16.168Z",
+  "viewport": "960x600",
+  "scenes": {
+    "title": {
+      "errors": [],
+      "fps": []
+    },
+    "settings": {
+      "errors": [],
+      "fps": []
+    },
+    "play3d": {
+      "errors": [],
+      "fps": [
+        {
+          "label": "3D 通常",
+          "fpsAvg": 15.6,
+          "p95": 83.3,
+          "max": 83.4
+        }
+      ]
+    },
+    "play2d": {
+      "errors": [],
+      "fps": [
+        {
+          "label": "2D 通常",
+          "fpsAvg": 50.9,
+          "p95": 33.4,
+          "max": 33.4
+        }
+      ]
+    }
+  }
+}

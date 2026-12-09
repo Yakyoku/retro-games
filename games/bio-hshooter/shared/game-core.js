@@ -14,6 +14,8 @@ export const SPEEDS = [6.5, 8.5, 10.5, 12.5];
 export const PLAYER_ACC_TICKS = 3, PLAYER_DEC_TICKS = 2; // 自機の加速・減速にかける tick 数（動き 2026-12-09）
 export const ENTER_TICKS = 40, ENTER_X0 = -1.6, ENTER_X1 = 4; // 復帰・面の開始で左端から 0.67 秒かけて飛び込む
 export const POD_R = 0.75, BIT_R = 0.45, POD_OFFSET = 1.05;
+export const POD_DOCK_K = 0.72;
+function dockDecay(pod) { pod.bx = (pod.bx || 0) * POD_DOCK_K; pod.by = (pod.by || 0) * POD_DOCK_K; if (Math.abs(pod.bx) + Math.abs(pod.by) < 1e-3) pod.bx = pod.by = 0; }
 export const CHARGE_TICKS = 66;        // 溜め 0 → 満タン（約 1.1 秒）
 export const CHARGE_DELAY = 8;         // 押してから溜め始めるまで
 export const BURST_POWER = [0, 5, 12, 22, 34, 50];
@@ -121,7 +123,7 @@ export function resetToCheckpoint(s, cp, keepEquip) {
   s.blocks = st.blocks.map((b, i) => ({ ...b, id: i, alive: true, hp: b.hp ?? Infinity, maxHp: b.hp ?? Infinity, flash: 0 }));
   const old = s.player;
   s.player = newPlayer(keepEquip && old ? old : null);
-  if (s.pod && keepEquip) { s.pod.state = 'front'; s.pod.x = s.player.x + POD_OFFSET; s.pod.y = s.player.y; }
+  if (s.pod && keepEquip) { s.pod.state = 'front'; s.pod.x = s.player.x + POD_OFFSET; s.pod.y = s.player.y; s.pod.bx = s.pod.by = 0; }
   else if (!keepEquip) s.pod = null;
   for (const b of s.bits) { b.x = s.player.x; b.y = s.player.y + b.side * 1.7; }
   // やり直し直後の救済: 運び屋を 2 体（SEED の結晶とスピード）
@@ -345,8 +347,9 @@ function podTick(s, inp) {
       else if (pod.state === 'free' || pod.state === 'launch') { pod.state = 'return'; pod.rs = 4; sfx(s, 'podRecall'); }
     }
     switch (pod.state) {
-      case 'front': pod.x = p.x + POD_OFFSET; pod.y = p.y; break;
-      case 'back': pod.x = p.x - POD_OFFSET; pod.y = p.y; break;
+      // 触れて付いた瞬間の位置の差（bx/by）を 1 tick ごとに ×POD_DOCK_K で消す（一瞬で吸い付かない）
+      case 'front': pod.x = p.x + POD_OFFSET + (pod.bx || 0); pod.y = p.y + (pod.by || 0); dockDecay(pod); break;
+      case 'back': pod.x = p.x - POD_OFFSET + (pod.bx || 0); pod.y = p.y + (pod.by || 0); dockDecay(pod); break;
       case 'launch': {
         const stop = pod.dir > 0 ? FIELD_W - 1.4 : 1.2, d = Math.abs(stop - pod.x);
         const sp = Math.max(3, Math.min(28, d * 7));          // 最後の 4u で減速して止まる
@@ -371,7 +374,7 @@ function podTick(s, inp) {
     }
     // 自由状態で自機が触れたら、触れた側にくっつく
     if ((pod.state === 'free' || pod.state === 'launch') && pod.cool <= 0 && alive) {
-      if (Math.hypot(pod.x - p.x, pod.y - p.y) < 1.15) { pod.state = pod.x >= p.x ? 'front' : 'back'; sfx(s, 'podAttach'); }
+      if (Math.hypot(pod.x - p.x, pod.y - p.y) < 1.15) { pod.state = pod.x >= p.x ? 'front' : 'back'; pod.bx = pod.x - (p.x + (pod.state === 'front' ? POD_OFFSET : -POD_OFFSET)); pod.by = pod.y - p.y; sfx(s, 'podAttach'); }
     }
   }
   for (const b of s.bits) {

@@ -186,6 +186,11 @@ export class World {
     if (!look) look = V(P.body.x, P.body.y + 1.0, -0.5);
     this.bv.fadeLedges(dt, P.body, flat);
     if (flat) this.climber.update(dt, { body: P.body, hands, expr, look, mode, feet: this.footholds(game, this.climber.lift ? { x: P.body.x + this.climber.lift.x, y: P.body.y + this.climber.lift.y } : P.body, P.body), floorY: game.top, wind: theme === 'tower' ? 2 : 1 });
+    /* つかむ音の先鳴らし: 画面の手が保持点（つかむ位置）から 1cm 以内に入った tick で知らせる。ゲーム側の「つかんだ」は伸ばしの終わり（減速しきった所）なので、
+       そのまま鳴らすと手が 1〜4 tick 先に着いて見えた（160 回目の計測）。つかめない保持点（閉まった窓など）では鳴らさない */
+    if (flat && this.onPreGrab && st === 'play') for (const s of ['L', 'R']) { const h = game.climber.hands[s], r = h.reach;
+      if (!r || r.t < 0.6 || r.pre === r.to || !game.climber.available(r.to)) continue; const hp = b.holds[r.to], hw = this.climber.B['hand' + s].getWorldPosition(V());
+      if (Math.hypot(hw.x - hp.x, hw.y - (hp.y - 0.092)) < 0.01) { r.pre = r.to; this.onPreGrab(s, r.to, game); } }
     if (this.faceLight) { const on = st === 'clear' && flat; this.faceLight.intensity += ((on ? (theme === 'night' ? 9 : 5) : 0) - this.faceLight.intensity) * Math.min(1, dt * 3); if (on) this.faceLight.position.copy(this.camera.position).add(V(0, 0.3, 0)); }
     if (this.confetti) { const cf = this.confetti, pa = cf.geometry.attributes.position, n = pa.count;
       if (st !== 'clear') { cf.visible = false; this.confT = -1; }

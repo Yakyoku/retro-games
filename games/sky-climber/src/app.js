@@ -35,6 +35,9 @@ class App {
       this.audio.play = (n, o) => { const r = play(n, o); if (r && VO[n]) this.world?.climber?.say?.(VO[n], r.env, r.rate); return r; }; }
     this.applyAudioSettings();
     this.world = new World($('#view'));
+    /* 画面の手が保持点に着いた tick でつかむ音を鳴らす（つかんだ時にはもう鳴らさない） */
+    this.preGrab = { L: null, R: null };
+    this.world.onPreGrab = (side, hold, g) => { if (!g || g === this.attract || this.vr) return; this.preGrab[side] = hold; this.audio.play('grab', { pos: handPos(g, side), kind: g.b.holds[hold]?.kind, side }); this.haptic(side, 0.35, 30); };
     this.pad = new GamepadInput(); this.kb = new KeyboardInput(); this.touch = new TouchInput($('#touch'));
     this.xr = new XRInput(this.world.renderer);
     this.rep = makeRepeat();
@@ -494,9 +497,9 @@ class App {
     for (const e of evs) {
       this.coachEvent(e);
       switch (e.type) {
-        case 'reach': this.world.climber?.impulse('reach', e.side); A.play('reach', { pos: handPos(g, e.side), gain: 0.7 }); break;
+        case 'reach': if (this.preGrab) this.preGrab[e.side] = null; this.world.climber?.impulse('reach', e.side); A.play('reach', { pos: handPos(g, e.side), gain: 0.7 }); break;
         case 'noreach': this.noReachFx(g, e); break;
-        case 'grab': this.grabFx(g, e); this.world.climber?.impulse('grab', e.side); A.play('grab', { pos: handPos(g, e.side), kind: g.b.holds[e.hold]?.kind }); this.haptic(e.side, 0.35, 30); if (Math.random() < 0.12 && g.climber.hands[e.side].y > 3) A.play('yoisho', { minGap: 10 });   /* 掛け声は 10 秒に 1 回まで（3 秒に 1 回だと 1 分に約 20 回で、耳につく） */ break;
+        case 'grab': this.grabFx(g, e); this.world.climber?.impulse('grab', e.side); if (this.preGrab?.[e.side] !== e.hold) { A.play('grab', { pos: handPos(g, e.side), kind: g.b.holds[e.hold]?.kind, side: e.side }); this.haptic(e.side, 0.35, 30); } if (this.preGrab) this.preGrab[e.side] = null; if (Math.random() < 0.12 && g.climber.hands[e.side].y > 3) A.play('yoisho', { minGap: 10 });   /* 掛け声は 10 秒に 1 回まで（3 秒に 1 回だと 1 分に約 20 回で、耳につく） */ break;
         case 'release': if (e.reason === 'window') { A.play('itte'); this.haptic(e.side, 0.8, 80); } break;
         case 'windowWarn': { const d = wnear(e.win); if (d < 3) A.play('windowWarn', { pos: wpos(e.win), warn: true, duck: 0.7, duckLen: 0.35, minGap: 0.2 }); else if (d < 5.5) A.play('windowWarn', { pos: wpos(e.win), gain: 0.35, minGap: 0.4 }); break; }
         case 'windowClose': { const d = wnear(e.win); if (d < 5.5) A.play('windowClose', { pos: wpos(e.win), gain: d < 3 ? 0.9 : 0.4 }); break; }

@@ -169,6 +169,29 @@ export function idleMotion(time) {
   const shift = Math.sin(time * 0.17 + 0.6 * Math.sin(time * 0.05));
   return { br, deep, look, shift };
 }
+// 手持ち無沙汰の仕草（待機が FIDGET.wait 秒続いた後、FIDGET.every 秒の区切りごとに 1 つ）: 'cape' 後ろの手でマントを払う／'neck' 首を回して肩をほぐす／
+// 'gaunt' 前の籠手を胸の前で確かめる。待機に入ってからの秒（p.st）で決まる（決定的）。敵や弾を見ている間（lookK）・鎧なしではしない
+export const FIDGET = { wait: 3.5, every: 6, dur: 1.5, kinds: ['cape', 'neck', 'gaunt'] };
+export function idleFidget(p) {
+  if (p.state !== 'idle' || !p.armor || (p.lookK || 0) > 0.2) return null;
+  const t = (p.st ?? 0) - FIDGET.wait; if (t < 0) return null;
+  const n = Math.floor(t / FIDGET.every), u = t - n * FIDGET.every; if (u > FIDGET.dur) return null;
+  const kind = FIDGET.kinds[Math.floor(hash01(n, 13) * FIDGET.kinds.length)], s = u / FIDGET.dur;
+  return { kind, s, k: ease(Math.min(1, s / 0.2, (1 - s) / 0.25)) };
+}
+function applyFidget(P, F) {
+  const { kind, s, k } = F;
+  if (kind === 'cape') { // 後ろの腕を前から後ろへ大きく払う。マントがはね上がり、頭が少し後ろを見る
+    const sw = Math.sin(Math.PI * Math.min(1, s / 0.75)); P.armB = [lerp(P.armB[0], lerp(0.6, -1.4, ease(Math.min(1, s / 0.75))), k), lerp(P.armB[1], -0.5, k)];
+    P.cape += 0.9 * sw * k; P.head += 0.12 * sw * k; P.lean -= 0.05 * sw * k;
+  } else if (kind === 'neck') { // 首を前・後ろへ回し、肩をすくめて落とす
+    P.head += 0.3 * Math.sin(2 * Math.PI * s) * k; P.armF[0] += 0.12 * Math.sin(2 * Math.PI * s) * k; P.armB[0] -= 0.1 * Math.sin(2 * Math.PI * s) * k;
+    P.bob += 0.004 * Math.sin(Math.PI * s) * k; P.squash *= 1 + 0.02 * Math.sin(Math.PI * s) * k;
+  } else { // 前の籠手を胸の前に上げ、手首を返して見下ろす
+    P.armF = [lerp(P.armF[0], 1.25, k), lerp(P.armF[1], -1.9 + 0.25 * Math.sin(s * 14) * k, k)]; P.head += 0.22 * k; P.lean += 0.04 * k;
+  }
+  P.fidget = kind;
+}
 export function knightPose(p, time) {
   const P = { lean: 0, head: 0, bob: 0, hipY: BONES.thigh + BONES.shin + BONES.foot, armF: [0.1, -0.3], armB: [-0.1, -0.3], legF: [0, 0], legB: [0, 0],
     ankF: 0, ankB: 0, blink: 0, cape: 0.25, crouch: 0, climb: false, back: false, dead: 0, hurt: 0, throwK: 0, plume: 0, squash: 1, mood: 'calm', win: 0 };
@@ -241,6 +264,7 @@ export function knightPose(p, time) {
     P.armF = [0.15 + 0.03 * br * I.deep + 0.04 * I.shift, -0.35]; P.armB = [-0.08 - 0.02 * I.shift, -0.25];
     P.lean = 0.025 * I.shift; P.cape = 0.25 + 0.05 * br * I.deep;
     if (!p.armor) { P.armF = [0.5, -1.6]; P.armB = [0.4, -1.5]; }
+    { const F = idleFidget(p); if (F) applyFidget(P, F); }
     // 急停止の踏ん張り（見た目だけ）: 走りから止まった最初の 0.25 秒は、勢いを受けて体を後ろへ反らし、腰を落として膝で受け、腕を前へ出して釣り合いを取る
     if (p.prev === 'run' && (p.st ?? 1) < 0.25) {
       const kk = 1 - ease(p.st / 0.25); P.lean -= 0.3 * kk; P.bob -= 0.04 * kk; P.head += 0.2 * kk; P.cape += 0.5 * kk;

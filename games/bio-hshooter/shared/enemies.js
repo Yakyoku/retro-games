@@ -20,7 +20,7 @@ export const ENEMY = {
   // ドリフトリング: 群れで波打って飛ぶ小さな胞子殻
   drifter: {
     name: 'DRIFTLING', ja: 'ドリフトリング', hp: 1, r: 0.45, score: 100, color: 'bio',
-    init(e, s, sp) { e.baseY = e.y; e.amp = sp.amp ?? 2.2; e.freq = sp.freq ?? 0.055; e.vx = -(sp.spd ?? 5.6); e.ph = sp.ph ?? 0; e.y = e.baseY + e.amp * Math.sin(e.ph); /* 自走 152: 生まれた位置を最初の update の式にそろえる（ph のある群れが 1 コマで約 2u 跳んでいた） */ },
+    init(e, s, sp) { e.baseY = e.y; e.amp = sp.amp ?? 2.2; e.freq = sp.freq ?? 0.055; e.vx = -(sp.spd ?? 5.6); e.ph = sp.ph ?? 0; e.y = e.baseY + e.amp * Math.sin(e.ph); e.hy = e.amp * e.freq * Math.cos(e.ph) / DT; /* 自走 171: 描画の向きだけに使う最初の縦の速さ（vy は 0 のまま。以前は真横向きで生まれ、最大 49° ずれていた） */ /* 自走 152: 生まれた位置を最初の update の式にそろえる（ph のある群れが 1 コマで約 2u 跳んでいた） */ },
     update(e, s) {
       e.x += e.vx * DT;
       e.y = e.baseY + e.amp * Math.sin(e.t * e.freq + e.ph);
@@ -175,10 +175,11 @@ export const ENEMY = {
       else if (e.t < 38) {
         // 予備動作: 止まって身震いし、狙いを定める
         e.vx *= 0.8; e.vy *= 0.8; e.x += e.vx * DT; e.y += e.vy * DT; e.windup = (e.t - 24) / 14;
+        e.look = aimAngle(s, e.x, e.y); // 自走 171: 身震いの間に突進する向きへ振り向く（描画だけが使う。当たり判定・狙いは変えない）
         if (e.t === 37) e.ang = aimAngle(s, e.x, e.y);
       } else {
         // 突進: 0.25 秒かけて最高速へ
-        e.windup = 0; e.spd = Math.min(8, e.spd + 0.55);
+        e.windup = 0; e.look = null; e.spd = Math.min(8, e.spd + 0.55);
         e.vx = Math.cos(e.ang) * e.spd; e.vy = Math.sin(e.ang) * e.spd;
         e.x += e.vx * DT; e.y += e.vy * DT;
       }

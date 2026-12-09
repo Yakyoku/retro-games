@@ -13,3 +13,13 @@ export function stepBump(st, p, R, W, H, dt, o = BUMP) {
   const l = Math.hypot(st.nx, st.ny) || 1;
   return { k, nx: st.nx / l, ny: st.ny / l, off: -o.back * Math.sin(Math.PI * u) }; // off: 壁と反対へ（負＝法線の逆）
 }
+
+// 急な切り返し（進む向きが 1 フレームで 120° 以上変わる）で一瞬つぶれる（0.15 秒）。見た目だけ
+export const REVERSE = { sec: 0.15, squash: 0.18, cos: -0.5 };
+export function makeReverse() { return { vx: 0, vy: 0, el: Infinity, still: 0 }; }
+export function stepReverse(st, vx, vy, dt, o = REVERSE) {
+  const l0 = Math.hypot(st.vx, st.vy), l1 = Math.hypot(vx, vy);
+  if (l0 > 1e-4 && l1 > 1e-4 && (st.vx * vx + st.vy * vy) / (l0 * l1) < o.cos) st.el = 0; else st.el += Math.max(0, Math.min(dt, 0.25));
+  if (l1 > 1e-4) { st.vx = vx; st.vy = vy; st.still = 0; } else if ((st.still += Math.max(0, dt)) > o.sec) { st.vx = 0; st.vy = 0; } // 止まって 0.15 秒以内の逆向きも切り返し
+  return st.el < o.sec ? Math.sin(Math.PI * st.el / o.sec) : 0;
+}

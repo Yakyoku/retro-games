@@ -7,10 +7,10 @@ import { closePreview } from '/shared/core/preview.js';
 import { motifSpots } from '/shared/core/motifs.js';
 import { stepWobble, makeWobble, LEAN, INERTIA_KICK } from '/shared/anim/wobble.js';
 import { makeGait, advanceGait, tripodLeg } from '/shared/anim/gait.js';
-import { advanceHop, makeHopClock, hopPose, CHEER, CHEER_SEC } from '/shared/anim/hop.js';
+import { advanceHop, makeHopClock, hopPose, joyLevel } from '/shared/anim/hop.js';
 import { hurtPose, HURT, knockDirs } from '/shared/anim/hurt.js';
 import { makeBlink, stepBlink } from '/shared/anim/blink.js';
-import { makeBump, stepBump, BUMP } from '/shared/anim/bump.js';
+import { makeBump, stepBump, BUMP, makeReverse, stepReverse, REVERSE } from '/shared/anim/bump.js';
 import { makeFright, stepFright } from '/shared/anim/crowd.js';
 const FACE_BLEND_SEC = 0.15;
 
@@ -68,7 +68,7 @@ export class Renderer2D {
   onEvents(ev, g) {
     for (const e of ev) {
       if (e.type === 'capture') {
-        if (e.items.length) this.mood.happy = 0.9;
+        if (e.items.length) { this.joy = joyLevel(e.items.length); this.mood.happy = this.joy.happy; } // 1 匹は少し、8 匹以上は大喜び
         this.fx.push({ kind: 'capture', poly: e.poly, t: 0, life: e.items.length ? 0.75 : 0.35, rich: e.items.length > 0 });
         for (const it of e.items) {
           const col = it.kind === 'mush' ? '#ffcf6b' : it.kind === 'plant' ? '#9cff8a' : it.kind === 'gem' ? MARKS[it.mark].color : it.kind === 'chest' ? '#ffe28a' : '#ff8a8a';
@@ -217,7 +217,7 @@ export class Renderer2D {
     // ため（踏み切りで縮む）→ 伸びて飛ぶ → 着地でつぶれる（shared/anim/hop.js）
     this.hopClk = this.hopClk || [makeHopClock(), makeHopClock()];
     const hopN = Math.round(C.springSec * 60), hopDur = hopN / 60;
-    const poses = [0, 1].map((k) => { const was = this.hopClk[k].el, ps = advanceHop(this.hopClk[k], g.hops && g.hops[k], hopN, dt), now = this.hopClk[k].el; if (was != null && was < hopDur && now != null && now >= hopDur) this.landDust(k ? g.blue : g.red, 12, 1); return ps.y === 0 && ps.sx === 1 && ps.sy === 1 && this.mood.happy > 0 ? hopPose(0.9 - this.mood.happy, CHEER_SEC, CHEER) : ps; }); // 捕まえた瞬間は 2 人で小さく跳ねる（決めのポーズ） // 着地で土ぼこりが輪に広がる
+    const poses = [0, 1].map((k) => { const was = this.hopClk[k].el, ps = advanceHop(this.hopClk[k], g.hops && g.hops[k], hopN, dt), now = this.hopClk[k].el; if (was != null && was < hopDur && now != null && now >= hopDur) this.landDust(k ? g.blue : g.red, 12, 1); return ps.y === 0 && ps.sx === 1 && ps.sy === 1 && this.mood.happy > 0 && this.joy ? hopPose(this.joy.happy - this.mood.happy, this.joy.sec, this.joy.cheer) : ps; }); // 捕まえた瞬間は 2 人で小さく跳ねる（決めのポーズ） // 着地で土ぼこりが輪に広がる
     // ミス: ぶつかってつぶれる → はね上がる → 首振りが弱まる（shared/anim/hurt.js）
     this._hurtP = face === 'hurt' ? hurtPose(g.phase === 'miss' ? (g.phaseLen - g.phaseT) / 60 : 99, C.missSec) : null;
     this.bumpSt = this.bumpSt || [makeBump(), makeBump()]; const bumps = [g.red, g.blue].map((o, k) => { const b = stepBump(this.bumpSt[k], o, C.playerRadius, BOARD.w, BOARD.h, dt); if (this.bumpSt[k].el === 0) this.landDust(o, 6, 0.6, this.bumpSt[k]); return b; }); // 盤の端にぶつかるとつぶれて跳ね返る
@@ -472,7 +472,8 @@ export class Renderer2D {
     const fpop = fst.prev && fst.k < 1 ? Math.sin(Math.PI * fst.k) * 0.06 : 0;
     this.sqs = this.sqs || {}; // 動き出し・止まり際のつぶれは 0↔0.06 を指数でつなぐ（前は 1 フレームで切り替わっていた）
     const sq = (this.sqs[shape] = (this.sqs[shape] || 0) + ((moving ? 0.06 : 0) - (this.sqs[shape] || 0)) * (1 - Math.exp(-(this.lastDt || 0.016) * 14)));
-    ctx.scale((1 + sq) * (1 - fpop * 0.6), (1 - sq) * (1 + fpop));
+    this.revSt = this.revSt || {}; const kr = stepReverse((this.revSt[shape] = this.revSt[shape] || makeReverse()), vx, vy, this.lastDt || 0.016); // 急な切り返しで一瞬つぶれる
+    ctx.scale((1 + sq) * (1 - fpop * 0.6) * (1 + REVERSE.squash * 0.7 * kr), (1 - sq) * (1 + fpop) * (1 - REVERSE.squash * kr));
     const gr = ctx.createRadialGradient(-0.14, -0.16, 0.04, 0, 0, 0.5);
     gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.3, color); gr.addColorStop(1, dark);
     ctx.fillStyle = gr; ctx.lineWidth = 0.04;
@@ -563,6 +564,13 @@ export class Renderer2D {
         ctx.save(); ctx.translate(x, y); ctx.rotate(this.t * 6); ctx.fillStyle = '#ffe14d'; ctx.strokeStyle = 'rgba(80,60,0,0.6)'; ctx.lineWidth = 0.015;
         ctx.beginPath(); for (let k = 0; k < 10; k++) { const r = k % 2 ? 0.045 : 0.1, b = -Math.PI / 2 + (k / 10) * TAU; ctx.lineTo(Math.cos(b) * r, Math.sin(b) * r); } ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
       }
+      ctx.restore();
+    }
+    // 大喜び（8 匹以上）: 頭のまわりを金と白のきらめき 5 つが回る
+    if (face === 'happy' && this.joy && this.joy.big && this.mood.happy > 0) {
+      ctx.save(); ctx.rotate(-(sway + lean + spin)); const kk = Math.min(1, this.mood.happy * 3);
+      for (let i = 0; i < 5; i++) { const a = this.t * 4 + (i / 5) * TAU, x = Math.cos(a) * 0.62, y = -0.25 + Math.sin(a) * 0.32, r = (i % 2 ? 0.07 : 0.1) * kk;
+        ctx.fillStyle = i % 2 ? '#ffffff' : '#ffe14d'; ctx.beginPath(); for (let q = 0; q < 8; q++) { const rr = q % 2 ? r * 0.35 : r, b = (q / 8) * TAU; ctx.lineTo(x + Math.cos(b) * rr, y + Math.sin(b) * rr); } ctx.closePath(); ctx.fill(); }
       ctx.restore();
     }
     // 首かしげの「？」（頭の上でゆれる。字は回さない）

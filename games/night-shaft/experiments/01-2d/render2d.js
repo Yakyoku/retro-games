@@ -740,7 +740,7 @@ export class Renderer2D {
     const p = game.player;
     if (game !== this.animGame) { this.anims = new Map(); this.animGame = game; this.scarf = null; this.pool = []; this.exprW = null; }
     this.frameNo = (this.frameNo || 0) + 1;
-    const A = this.anim('p', 3).update(dt, { ...playerAnimState(p, t), deadT: undefined });
+    const A = this.anim('p', 3).update(dt, { ...playerAnimState(p, t, game), deadT: undefined });
     if (A.step) { this.steps.push({ x: p.x, y: p.y, gain: 0.6 + A.run * 0.5, player: true }); if (A.run > 0.5) this.dustPuff(p.x - (p.face || 1) * 0.15, p.y, 2, 0.6); }
     let alpha = 1;
     // 扉の出入り: 開いた扉の奥へ小さく暗くなって消え、出るときは奥の影から大きくなって現れる

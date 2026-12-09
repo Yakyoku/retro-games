@@ -255,5 +255,27 @@
     "touchAfterPushSec": 0.1,
     "footSlipWhilePushingCm": 1.22
   },
+  "look": {
+    "aheadUp": {
+      "headTiltDeg": -22.9,
+      "pupilX": 1,
+      "pupilY": 0.84,
+      "to90pctSec": 0.317
+    },
+    "aheadDown": {
+      "headTiltDeg": 14.2,
+      "pupilX": 1,
+      "pupilY": -0.59,
+      "to90pctSec": 0.317
+    },
+    "behind": {
+      "headTiltDeg": -0.8,
+      "pupilX": -0.97,
+      "pupilY": 0,
+      "to90pctSec": 0.317
+    },
+    "playerLooksAtWindupPct": 96,
+    "enemyLooksAtPlayerWhileAimingPct": 96.5
+  },
   "fps": 60
 }

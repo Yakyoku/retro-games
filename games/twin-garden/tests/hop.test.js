@@ -37,3 +37,9 @@ test('決めのポーズ（CHEER）: 跳ねと同じ形を小さく短く（0.3 
   assert.ok(hopPose(0.02, CHEER_SEC, CHEER).sy < 0.95, 'ため');
   assert.deepEqual(hopPose(CHEER_SEC + CHEER.L + 0.01, CHEER_SEC, CHEER), { y: 0, sx: 1, sy: 1 });
 });
+test('喜びの 2 段階: 1 匹は小さく短く、8 匹以上は高く長く跳ねる', async () => {
+  const { joyLevel } = await import('../shared/anim/hop.js');
+  const peak = (n) => { const j = joyLevel(n); let p = 0; for (let s = 0; s < 1; s += 1 / 240) p = Math.max(p, hopPose(s, j.sec, j.cheer).y); return p; };
+  assert.ok(peak(1) < 0.16 && peak(4) > 0.25 && peak(4) < 0.3 && peak(9) > 0.45);
+  assert.ok(joyLevel(9).big && !joyLevel(4).big && joyLevel(1).happy < joyLevel(4).happy && joyLevel(4).happy < joyLevel(9).happy);
+});

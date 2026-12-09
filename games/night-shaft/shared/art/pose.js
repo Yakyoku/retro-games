@@ -257,6 +257,7 @@ export function computePose(kind, o = {}) {
   const dir = [Math.sin(lean), Math.cos(lean)];
   const sh = [hip[0] + dir[0] * S.torso, hip[1] + dir[1] * S.torso];
   const chest = [hip[0] + dir[0] * S.torso * 0.62, hip[1] + dir[1] * S.torso * 0.62];
+  if (kind !== 'dead') headTilt += clamp(o.lookTilt || 0, -0.4, 0.35); // 注目先へ頭を傾ける（+ で下を見る）
   const hd = lean + headTilt;
   const neck = [sh[0] + Math.sin(hd) * S.neck, sh[1] + Math.cos(hd) * S.neck];
   const head = [neck[0] + Math.sin(hd) * S.headR * 0.95, neck[1] + Math.cos(hd) * S.headR * 0.95];
@@ -436,6 +437,12 @@ export class Animator {
     if (this.wasAir && !s.air) { this.landT = 0; this.landImpact = clamp(-this.vyMin / 7, 0.35, 1); }
     if (s.air) this.vyMin = Math.min(this.vyMin, s.vy || 0); else this.vyMin = 0;
     this.wasAir = !!s.air; this.landT += dt;
+    // 視線: 注目先（体から見た前後 dx・上下 dy）へ 0.15 秒で目と頭を向ける。注目先がなければ正面
+    { const L = this.look || (this.look = { x: 1, y: 0 }); const tg = s.look ? { x: Math.sign(s.look.dx) || 1, y: clamp(s.look.dy / Math.max(1, Math.hypot(s.look.dx, s.look.dy)) * 1.6, -1, 1) } : { x: 1, y: 0 };
+      const k = Math.min(1, dt / 0.15); L.x += (tg.x - L.x) * k; L.y += (tg.y - L.y) * k;
+      // 頭は前にある相手の高さへだけ傾ける（後ろの相手は目だけで追う）
+      const tilt = s.look && s.look.dx > 0 ? -Math.atan2(s.look.dy, Math.max(0.6, s.look.dx)) * 0.7 : 0;
+      this.lookTilt = (this.lookTilt || 0) + (tilt - (this.lookTilt || 0)) * k; }
     // 壁を押す姿勢へ 0.15 秒でうつる
     this.wallK = clamp((this.wallK || 0) + clamp((s.wall ? 1 : 0) - (this.wallK || 0), -dt / 0.15, dt / 0.15), 0, 1);
     // 構えの上げ下げ
@@ -486,7 +493,7 @@ export class Animator {
     if (s.kind !== this.lastKind) { this.prev = this.lastPose; this.blend = 0; this.lastKind = s.kind; } // やられも直前の姿勢から 0.12 秒でつなぐ
     this.blend = Math.min(1, this.blend + dt / 0.12);
     const P = computePose(s.kind, { phase: this.phase, run, t: s.t, aimK: this.aimK, gunY: s.gunY, shootT: s.shootT, hitT: s.hitT, airT: s.airT, vy: s.vy,
-      kickT: s.kickT, deadT: s.deadT ?? this.deadT, landT: this.landT, landImpact: this.landImpact, leanAcc: s.kind === 'move' ? this.leanAcc : this.leanAcc * 0.5, escDir: s.escDir, escH: s.escH, jumpH: s.jumpH, knob: s.knob, knobW: s.knobW, stance: stanceNow, wallK: this.wallK, wallX: s.wallX, seed: this.seed, fidget, fallFwd: s.fallFwd, point: s.point, brace: s.brace, press: s.press, doorOut: s.doorOut, doorIn: s.doorIn });
+      kickT: s.kickT, deadT: s.deadT ?? this.deadT, landT: this.landT, landImpact: this.landImpact, leanAcc: s.kind === 'move' ? this.leanAcc : this.leanAcc * 0.5, escDir: s.escDir, escH: s.escH, jumpH: s.jumpH, knob: s.knob, knobW: s.knobW, stance: stanceNow, lookTilt: this.lookTilt, wallK: this.wallK, wallX: s.wallX, seed: this.seed, fidget, fallFwd: s.fallFwd, point: s.point, brace: s.brace, press: s.press, doorOut: s.doorOut, doorIn: s.doorIn });
     let out = this.prev && this.blend < 1 ? lerpPose(this.prev, P, ease(this.blend)) : P;
     // その場で振り向くときは、歩きの 1 歩を重ねて足を踏み替える
     if (this.turning && s.kind === 'idle') {
@@ -529,12 +536,23 @@ export class Animator {
     }
     out.kind = s.kind;
     this.lastPose = out;
-    return { pose: out, faceV: this.faceV, hem: this.hem, blink: this.blink > 0, run, speed: this.speed, step: this.step };
+    return { pose: out, faceV: this.faceV, hem: this.hem, blink: this.blink > 0, pupil: { x: this.look.x, y: this.look.y }, run, speed: this.speed, step: this.step };
   }
 }
 
 // ゲームの状態 → 動きの入力
-export function playerAnimState(p, t) {
+// 注目先: 主人公は同じ階あたりの構えた敵・気づいた敵（近い順）、敵は気づいていれば主人公
+function playerLook(p, game) {
+  if (!game || p.state !== 'play') return null;
+  let best = null, bs = 1e9;
+  for (const e of game.enemies) {
+    if (!e.alive || Math.abs(e.y - p.y) > 3.5 || Math.abs(e.x - p.x) > 9) continue;
+    const pri = e.state === 'windup' ? 0 : e.state === 'alert' || e.state === 'cool' ? 3 : 6;
+    const sc = pri + Math.abs(e.x - p.x) * 0.5; if (sc < bs && (pri < 6 || Math.abs(e.x - p.x) < 4)) { bs = sc; best = e; }
+  }
+  return best ? { dx: (best.x - p.x) * (p.face || 1), dy: (best.y + (best.stance === 'crouch' ? 1.0 : 1.55)) - (p.y + (p.crouch ? 1.0 : 1.6)) } : null;
+}
+export function playerAnimState(p, t, game) {
   const air = !p.grounded && p.state === 'play';
   let kind = 'idle', aimTarget = 0, gunY = 1.3;
   const shooting = p.shootT != null && p.shootT < 0.45;
@@ -559,7 +577,8 @@ export function playerAnimState(p, t) {
   // 引き戸が半分ほど開いたところ（t=0.92）で手を離し、0.1 秒かけて下ろす
   let face = p.face, knob = null, knobW = 1;
   if (p.state === 'door' && p.door && p.t >= 0.55) { face = 1; const tk = Math.max(p.t, 0.92); knob = [p.door.x + DOOR_KNOB.x - doorOpenAmount(tk) * DOOR_KNOB.slide - p.x, DOOR_KNOB.y]; knobW = 1 - ease(clamp((0.92 - p.t) / 0.1, 0, 1)); }
-  return { x: p.x, face, knob, knobW, wall: p.state === 'play' && p.grounded && !p.crouch && p.pushWall === p.face, wallX: 0.3, kind, air, vy: p.vy, aimTarget, gunY, shootT: p.shootT, hitT: p.hitT, airT: p.airT, kickT: p.kickT, deadT: p.t, escDir: p.escDir, escH, jumpH: air ? p.y - (p.fallFrom ?? p.y) : 0, t, doorOut: p.state === 'door' && p.t < 0.55, doorIn: p.state === 'door' && p.t >= 0.55 ? clamp((1.1 - p.t) / 0.3, 0, 1) : 0, press: p.pressT != null && p.pressT < PRESS_LEN && p.state === 'play' ? p.pressT / PRESS_LEN : null, calm: p.state === 'play' && p.grounded && !p.crouch };
+  const look = playerLook(p, game);
+  return { x: p.x, face, knob, knobW, look, wall: p.state === 'play' && p.grounded && !p.crouch && p.pushWall === p.face, wallX: 0.3, kind, air, vy: p.vy, aimTarget, gunY, shootT: p.shootT, hitT: p.hitT, airT: p.airT, kickT: p.kickT, deadT: p.t, escDir: p.escDir, escH, jumpH: air ? p.y - (p.fallFrom ?? p.y) : 0, t, doorOut: p.state === 'door' && p.t < 0.55, doorIn: p.state === 'door' && p.t >= 0.55 ? clamp((1.1 - p.t) / 0.3, 0, 1) : 0, press: p.pressT != null && p.pressT < PRESS_LEN && p.state === 'play' ? p.pressT / PRESS_LEN : null, calm: p.state === 'play' && p.grounded && !p.crouch };
 }
 export function enemyAnimState(e, game, t) {
   let kind = 'idle', aimTarget = 0, gunY = 1.35, aimForce;
@@ -577,6 +596,7 @@ export function enemyAnimState(e, game, t) {
   else if (e.state === 'alert') { kind = 'idle'; aimTarget = 0; }
   return { x: e.x, face: e.dir, kind, air: !e.grounded, vy: e.vy, aimTarget, aimForce, gunY, shootT: e.shootT, hitT: e.hitT, deadT: e.deadT, fallFwd: !e.alive && !!e.hitDir && e.hitDir === e.dir, slide: !e.alive && e.hitDir ? e.hitDir * 0.55 * (1 - Math.exp(-(e.deadT || 0) * 7)) : 0, t: t + e.id * 1.7, calm: e.alive && e.state === 'patrol' && !e.moving,
     etype: e.type,
+    look: e.alive && (e.state === 'alert' || e.state === 'windup' || e.state === 'cool') && game.player && game.player.state === 'play' ? { dx: (game.player.x - e.x) * e.dir, dy: (game.player.y + (game.player.crouch ? 1.0 : 1.6)) - (e.y + (e.stance === 'crouch' ? 1.0 : 1.55)) } : null,
     point: e.alive && e.type === 1 && e.spotAt != null && game.time - e.spotAt < POINT_LEN && e.state !== 'windup' && e.stance !== 'crouch' ? (game.time - e.spotAt) / POINT_LEN : null,
     brace: e.alive && e.type === 2 && e.state !== 'patrol' };
 }

@@ -18,3 +18,12 @@ test('端の反応: 止まったまま端に置かれた（面の始まり）と
   const s4 = makeBump(); stepBump(s4, { x: 0.25, y: 0.25, px: 0.3, py: 0.3 }, 0.25, 24, 18, 0); const r4 = stepBump(s4, { x: 0.25, y: 0.25, px: 0.25, py: 0.25 }, 0.25, 24, 18, 1 / 60);
   assert.ok(r4.nx < 0 && r4.ny < 0 && r4.k > 0);
 });
+test('切り返し: 向きが 120° 以上変わったときだけ 0.15 秒つぶれる（直角や同じ向きでは起きない）', async () => {
+  const { makeReverse, stepReverse, REVERSE } = await import('../shared/anim/bump.js');
+  const run = (dirs) => { const st = makeReverse(), ks = []; for (const [x, y, n] of dirs) for (let i = 0; i < n; i++) ks.push(stepReverse(st, x, y, 1 / 60)); return ks; };
+  const rev = run([[0.08, 0, 20], [-0.08, 0, 30]]);
+  assert.ok(rev.filter((k) => k > 0).length >= 8 && rev.filter((k) => k > 0).length <= 9 && Math.max(...rev) > 0.9);
+  assert.ok(run([[0.08, 0, 20], [0, 0.08, 30]]).every((k) => k === 0), '直角では起きない');
+  assert.ok(run([[0.08, 0, 20], [0, 0, 5], [-0.08, 0, 20]]).some((k) => k > 0), '一度止まってからの切り返しも（止まって 0.15 秒以内）');
+  void REVERSE;
+});

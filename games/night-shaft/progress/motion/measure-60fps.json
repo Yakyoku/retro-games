@@ -651,7 +651,7 @@
   },
   "scarf": {
     "insideBodyPct": 1.3,
-    "insideBodyPctWithoutPush": 6.9,
+    "insideBodyPctWithoutPush": 7,
     "tip60vs20MaxCm": 13.7
   },
   "carPanel": {
@@ -685,6 +685,12 @@
     "footSlipMaxCm": 0.2,
     "stepsTaken": 2,
     "footLiftMaxCm": 7.6
+  },
+  "jumpApex": {
+    "airSec": 0.65,
+    "tuckKneeRiseCm": 11.1,
+    "tuckHalfWidthSec": 0.05,
+    "peakAtSecFromApex": 0
   },
   "fps": 60
 }

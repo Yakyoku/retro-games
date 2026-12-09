@@ -13,7 +13,7 @@ import { gazeLead, makeGaze, stepGaze, GAZE } from '/shared/anim/gaze.js';
 import { advanceHop, makeHopClock, hopPose, joyLevel, joySpin } from '/shared/anim/hop.js';
 import { hurtPose, HURT, knockDirs } from '/shared/anim/hurt.js';
 import { makeBlink, stepBlink } from '/shared/anim/blink.js';
-import { ringOut, PEG_POP, SPRING_BOING, makePegs, stepPegs } from '/shared/anim/react.js';
+import { ringOut, PEG_POP, SPRING_BOING, makePegs, stepPegs, PEG_TWANG, SPLASH, inStream, stepSplash } from '/shared/anim/react.js';
 import { personaPose, PERSONA, makeStop, stepStop, TURN_STYLE } from '/shared/anim/persona.js';
 import { talkOpen, chantOpen, exhaleOpen } from '/shared/anim/mouth.js';
 import { makeIdle, stepIdle, IDLE, yawnK } from '/shared/anim/idle.js';
@@ -390,7 +390,7 @@ export class Renderer3D {
       const on = new Set(g.rope.anchors.map((x) => x.peg));
       if (this.pegSt && this.pegSt.g !== g.def) this.pegSt = null;
       this.pegSt = this.pegSt || Object.assign(makePegs(), { g: g.def }); const pel = stepPegs(this.pegSt, on, this.lastDt || 1 / 60); // ラインが掛かった杭はぷるんとふくらむ
-      this.pegs.forEach((p, i) => { p.userData.glow.material.opacity = on.has(i) ? 0.5 + 0.3 * Math.sin(t * 8) : 0; const r = ringOut(pel.get(i), PEG_POP); p.scale.set(1 + r, 1 - r * 0.4, 1 + r); });
+      this.pegs.forEach((p, i) => { p.userData.glow.material.opacity = on.has(i) ? 0.5 + 0.3 * Math.sin(t * 8) : 0; const r = ringOut(pel.get(i), PEG_POP); p.scale.set(1 + r, 1 - r * 0.4, 1 + r); p.rotation.z = ringOut(this.pegSt.off.get(i), PEG_TWANG); /* 外れた杭ははじかれて根もとを軸に揺れる */ });
       // 回収対象
       const tmp = { x: 0, y: 0 };
       this.fright = this.fright || makeFright(); // 驚きは近い子から 0.15 秒遅れて仲間へ伝わる
@@ -471,6 +471,9 @@ export class Renderer3D {
       // ミスでは、ぶつかった敵と反対へ飛ばされ、終わりに元の位置へ戻る（見た目だけ）
       if (g.phase === 'miss' && this.hurtP && this.knockDir) [this.red, this.blue].forEach((o, k) => { const kd = this.knockDir[k]; if (!kd) return; o.position.x += kd.x * HURT.knock * this.hurtP.kb; o.position.z += kd.y * HURT.knock * this.hurtP.kb; });
       this.bumpSt = this.bumpSt || [makeBump(), makeBump()];
+      // 流れに入った瞬間: しぶきと、縦につぶれてぷるんと戻る（2D と同じ SPLASH）
+      this.splSt = this.splSt || [{}, {}];
+      [this.red, this.blue].forEach((o, k) => { const p = k ? g.blue : g.red; if (stepSplash(this.splSt[k], g.phase === 'play' || g.phase === 'bonus' ? inStream(g.streams, p) : null, this.lastDt || 1 / 60)) this.burst(p.x, p.y, 0xa8dcff, 14); const r = ringOut(this.splSt[k].el, SPLASH); if (r) o.userData.body.scale.set(o.userData.body.scale.x * (1 + 0.6 * r), o.userData.body.scale.y * (1 - r), o.userData.body.scale.z * (1 + 0.6 * r)); });
       [this.red, this.blue].forEach((o, k) => { const bp = stepBump(this.bumpSt[k], k ? g.blue : g.red, C.playerRadius, 24, 18, this.lastDt || 1 / 60); if (this.bumpSt[k].el === 0) { const p = k ? g.blue : g.red; this.burst(p.x, p.y, 0xe8dcb4, 6, true); } if (!(bp.k > 0)) return; o.position.x += bp.nx * bp.off; o.position.z += bp.ny * bp.off; const b = o.userData.body; b.scale.y *= 1 - BUMP.squash * 0.8 * bp.k; b.scale.x *= 1 + BUMP.squash * 0.5 * bp.k; b.scale.z *= 1 + BUMP.squash * 0.5 * bp.k; });
       // 月光花
       (this.blooms || []).forEach((o, i) => { const b = g.blooms[i]; if (!b) return; o.userData.sprout.visible = b.alive; o.userData.halo.visible = b.alive; o.userData.halo.material.opacity = 0.18 + 0.08 * Math.sin(t * 3); if (b.alive) o.userData.flower.rotation.y = t * 0.4; });

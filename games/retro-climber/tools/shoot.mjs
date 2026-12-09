@@ -126,6 +126,8 @@ for (const n of names) {
   await page.goto(ORIGIN + '/' + s.q);
   await page.waitForTimeout(3000);
   await s.run(page);
+  // 採点用の画面にはデバッグの計測表示（fps など）を写さない
+  await page.evaluate(() => { for (const el of document.querySelectorAll('#hud-fps')) el.style.display = 'none'; });
   const vp = page.viewportSize();
   if (s.crop && (s.crop.hero || s.crop.target)) {
     // 主人公（または救出対象）の画面上の位置を中心に切り出す（カメラが追従しても真ん中に来る）

@@ -89,6 +89,13 @@ function resize() {
 // 2D のカメラ。「追従」（既定）は主人公の高さを中心に約 11m の高さを映して寄る（主人公・樽が約 1.4 倍に見える）。
 // 「全体」は面全体を常に映す。どちらも正投影・10° 見下ろし。左右は常に面の幅全体が入る
 let camY = null;
+let hudFracV = 0, hudFracAt = -1;
+function hudFrac() {
+  const now = performance.now(); if (now - hudFracAt < 500) return hudFracV; hudFracAt = now;
+  const hud = document.getElementById('hud'); let f = 0;
+  if (hud && getComputedStyle(hud).display !== 'none') for (const el of hud.querySelectorAll('.hud-row.top, .hud-tags')) { const r = el.getBoundingClientRect(); if (r.height > 0 && r.width > 0) f = Math.max(f, (r.bottom + 6) / innerHeight); }
+  hudFracV = Math.min(0.25, f); return hudFracV;
+}
 function fitCamera(dt = 0) {
   const st = world.stage || STAGES[0];
   const W = st.width, H = st.height;
@@ -104,6 +111,10 @@ function fitCamera(dt = 0) {
     camY = camY == null || !dt ? want : camY + (want - camY) * (1 - Math.exp(-3.5 * dt));
     cy = camY;
   } else camY = null;
+  // 画面上端の HUD（得点の列と装置などの札）の下だけを使えるように、見える高さを広げて中心を上げる
+  // （HUD がゴンザや上の足場を隠していたため）。HUD の位置は 0.5 秒ごとに測る
+  const hf = hudFrac();
+  if (hf > 0) { const full = vh / (1 - hf); cy += (full - vh) / 2; vh = full; vw = vh * aspect; }
   const cx = W / 2;
   cam2d.left = -vw / 2; cam2d.right = vw / 2; cam2d.top = vh / 2; cam2d.bottom = -vh / 2;
   // わずかに見下ろす（10°）。正投影なので移動と判定は平面のまま、足場の上面と奥行きが見える

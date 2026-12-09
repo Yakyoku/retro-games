@@ -15,7 +15,7 @@ import { talkOpen } from '/shared/anim/mouth.js';
 import { makeIdle, stepIdle, IDLE, yawnK } from '/shared/anim/idle.js';
 import { ringOut, PEG_POP, SPRING_BOING, makePegs, stepPegs } from '/shared/anim/react.js';
 import { makeBump, stepBump, BUMP, makeReverse, stepReverse, REVERSE, makeStart, stepStart, START } from '/shared/anim/bump.js';
-import { makeFright, stepFright } from '/shared/anim/crowd.js';
+import { makeFright, stepFright, makeBackoff, stepBackoff } from '/shared/anim/crowd.js';
 const FACE_BLEND_SEC = 0.15;
 
 const TAU = Math.PI * 2;
@@ -189,7 +189,10 @@ export class Renderer2D {
       const near = dr < db ? g.red : g.blue;
       const role = g.huddleRole ? g.huddleRole(m) : null; // なかまよび: 呼ぶ子は笑顔で ♪、寄る子は集まる先を見て速く跳ねる
       const lx = role === 'walk' ? Math.sign(g.huddleAt.x - p.x) : Math.sign(near.x - p.x);
-      this.drawMush(ctx, p, m, t, { d: role ? 99 : fr.relayed.has(m.id) ? 0 : Math.min(dr, db), lx, role });
+      const dd = role ? 99 : fr.relayed.has(m.id) ? 0 : Math.min(dr, db);
+      this.backoff = this.backoff || makeBackoff(); /* 驚いた子は自機と反対へ少し後ずさる（見た目だけ） */
+      const bo = stepBackoff(this.backoff, m.id, dd < 2.2, p.x - near.x, p.y - near.y, dt);
+      this.drawMush(ctx, { x: p.x + bo.x, y: p.y + bo.y }, m, t, { d: dd, lx, role });
     }
     // 敵
     for (const e of g.enemies) if (e.alive) {

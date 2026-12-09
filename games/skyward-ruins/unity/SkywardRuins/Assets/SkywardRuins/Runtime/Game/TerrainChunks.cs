@@ -12,6 +12,8 @@ namespace SkywardRuins
         public class Chunk { public int k; public Texture2D tex; public bool ready; public int areaIdx; }
         readonly List<AreaData> areas; readonly int width;
         readonly Dictionary<int, Chunk> live = new Dictionary<int, Chunk>();
+        readonly List<int> drop = new List<int>();   // 毎フレームの範囲外回収で使い回す
+        byte[] paintBuf;
         readonly Stack<Chunk> pool = new Stack<Chunk>();
         int areaIdx = -1, bodyChunks;
         readonly bool mips;
@@ -40,7 +42,7 @@ namespace SkywardRuins
             }
             int from = Mathf.FloorToInt(scroll / ChunkH), to = Mathf.FloorToInt((scroll + viewH) / ChunkH);
             // 範囲外を回収
-            var drop = new List<int>(); foreach (var k in live.Keys) if (k < from - 1 || k > to + 1) drop.Add(k);
+            drop.Clear(); foreach (var k in live.Keys) if (k < from - 1 || k > to + 1) drop.Add(k);
             foreach (var k in drop) { pool.Push(live[k]); live.Remove(k); }
             for (int k = from; k <= to + 1; k++)
             {
@@ -60,13 +62,14 @@ namespace SkywardRuins
             var a = areas[c.areaIdx]; var next = areas[(c.areaIdx + 1) % areas.Count];
             int wy0 = c.k * ChunkH;
             byte[] px;
-            if (wy0 < 0) px = TerrainPainter.Paint(areas[(c.areaIdx + areas.Count - 1) % areas.Count], wy0 + bodyChunks * ChunkH, ChunkH, a);
-            else px = TerrainPainter.Paint(a, wy0, ChunkH, next);
+            if (wy0 < 0) px = TerrainPainter.Paint(areas[(c.areaIdx + areas.Count - 1) % areas.Count], wy0 + bodyChunks * ChunkH, ChunkH, a, paintBuf);
+            else px = TerrainPainter.Paint(a, wy0, ChunkH, next, paintBuf);
+            paintBuf = px;
             if (c.tex == null)
             {
                 c.tex = new Texture2D(width, ChunkH, TextureFormat.RGBA32, mips, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = "TerrainChunk" };
             }
-            c.tex.SetPixelData(px, 0);
+            c.tex.SetPixelData(px, 0);   // px は使い回しのバッファ（Apply までに GPU 側へ写される）
             c.tex.Apply(mips, false);
             c.ready = true;
         }

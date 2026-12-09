@@ -97,6 +97,20 @@ const ONLY = process.env.ONLY || '', want = (k) => !ONLY || ONLY.split(',').incl
   await save('motion3dz-visor.png'); log('visor');
   }
 
+  if (want('found')) {
+  // G. 3D のピコがカプセルを見る・見つけた瞬間の見開き: ピコの右上 → 右下にカプセルを置く（2 tick ごと）
+  await pg.evaluate(() => { __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; g.debugFullPower(); __ow.paused = true; const clr = () => { g.enemies.length = 0; g.ebullets.length = 0; g.capsules.length = 0; return {}; }; __run(160, clr); __step(60, () => (clr(), { mx: 1 })); __step(40, clr); });
+  await pg.evaluate(() => __newSheet(10, 2, 192, 108));
+  const OP = '() => { const o = __ow.game.optionPos(0); return [o.x, o.y, o.z || 0]; }';
+  for (const [dy, lab] of [[2, '右上'], [-2, '右下']]) {
+    await pg.evaluate(() => { __ow.game.capsules.length = 0; __step(30, () => { const g = __ow.game; g.enemies.length = 0; g.ebullets.length = 0; return {}; }); });
+    await snap(`${lab} 前`, OP, 12);
+    await pg.evaluate((dy) => { const g = __ow.game, o = g.optionPos(0); g.dropCapsule(o.x + 3, o.y + dy, 0); }, dy);
+    for (let k = 0; k < 9; k++) { await pg.evaluate(() => __step(2, () => { const g = __ow.game; g.enemies.length = 0; g.ebullets.length = 0; return {}; })); const b = await pg.evaluate(() => { const s = __ow.renderer.picoGz?.[0]?.fs; return s === undefined ? 1 : 1 + (s < 0.06 ? 0.25 * s / 0.06 : Math.max(0, 0.25 * (1 - (s - 0.06) / 0.4))); }); await snap(`${lab} +${(k + 1) * 2}t ×${b.toFixed(2)}`, OP, 12); }
+  }
+  await save('motion3dz-found.png'); log('found');
+  }
+
   if (want('medium')) {
   // C. 面ごとの空気: 同じ爆発（中）を 1・4・6・7 面で、20 tick ごと
   await pg.evaluate(() => __newSheet(4, 4, 192, 108));

@@ -21,6 +21,8 @@ export function picoTarget(g, x, y) {
   return best ? { x: best.x, y: best.y, kind: 'enemy' } : { x: x + 6, y, kind: 'front' };
 }
 // ピコの目のずれ（見た目の単位）: 注目先の向きへ、遅れと速さの上限つきで目を寄せる
+// 目の向きの動きの大きさ（12/10 0.022・0.03 → 1.5 倍。小さすぎて近づかないと分からなかった。体の縁からははみ出さない）
+export const PICO_LOOK = { rx: 0.033, ry: 0.045 };
 export const FOUND = { amp: 0.25, rise: 0.06, fall: 0.4 };
 export function picoEyes(st, g, x, y, dt) {
   const t = picoTarget(g, x, y), a = gazeAngle(st, x, y, t.x, t.y, dt);
@@ -30,7 +32,7 @@ export function picoEyes(st, g, x, y, dt) {
   const s = st.fs, big = s === undefined ? 0 : s < FOUND.rise ? FOUND.amp * s / FOUND.rise : Math.max(0, FOUND.amp * (1 - (s - FOUND.rise) / FOUND.fall));
   if (s !== undefined && s > FOUND.rise + FOUND.fall) st.fs = undefined;
   st.kind = t.kind;
-  return { dx: Math.cos(a) * 0.022, dy: Math.sin(a) * 0.03, a, kind: t.kind, big };
+  return { dx: Math.cos(a) * PICO_LOOK.rx, dy: Math.sin(a) * PICO_LOOK.ry, a, kind: t.kind, big };
 }
 // ウォーカーのバイザーの光（見た目専用）: 自機の向きへ、ボスの目と同じ遅れ・速さの上限で光の点を寄せる。
 // 光が動けるのはバイザーの中だけ（横 ±0.15・縦 ±0.06）。自機が後ろにいる時は後ろ寄りの端で止まる

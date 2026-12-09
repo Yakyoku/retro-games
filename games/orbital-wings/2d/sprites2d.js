@@ -213,7 +213,7 @@ function drawOption(R, st, i, x, y, t, firing = false, vy = 0) {
     // 目の大きさ: ふつう 0.042×0.075、撃つ時は縦を 0.045 へ、びっくりで 0.055×0.1 へ、うれしいで縦がつぶれて弧に
     const fb = 1 + pe.big, ex0 = (0.042 + 0.013 * F.wow) * fb, ey = (0.075 - 0.03 * F.fire + 0.025 * F.wow) * (1 - F.happy) * fb;   // fb: カプセルを見つけた瞬間の見開き
     for (const ex of [0.035, 0.175]) {
-      const cx = x + ex + pe.dx, cy = y + 0.01 + Math.max(-0.045, Math.min(0.045, look * 0.5 + pe.dy));
+      const cx = x + ex + pe.dx, cy = y + 0.01 + Math.max(-0.06, Math.min(0.06, look * 0.5 + pe.dy));
       if (F.happy > 0.05) { ctx.globalAlpha = Math.min(1, F.happy * 1.6); ctx.strokeStyle = '#3a1000'; ctx.lineWidth = 0.03; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(cx - 0.045, cy - 0.03); ctx.quadraticCurveTo(cx, cy + 0.03 + 0.04 * F.happy, cx + 0.045, cy - 0.03); ctx.stroke(); ctx.globalAlpha = 1; }   // うれしい: にっこりの弧（強いほど深く）
       if (bl) { ctx.strokeStyle = '#3a1000'; ctx.lineWidth = 0.028; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(cx - 0.04, cy); ctx.lineTo(cx + 0.04, cy); ctx.stroke(); continue; }
       if (ey > 0.008) {

@@ -2,6 +2,8 @@
 // ワールド座標（m、y 上向き）のまま setTransform で描き、文字だけ画面座標に戻して描く。
 import { W, CAR_W, FLOOR_H, ESC_STEPS, level, floorOf } from '../../shared/core/const.js';
 import { EnemyLanes } from '../../shared/art/lanes.js';
+import { ExprBlend } from '../../shared/art/expr.js';
+import { ScarfSim } from '../../shared/art/scarf.js';
 import { Animator, playerAnimState, enemyAnimState, escTread, doorOpenAmount, doorDepth, DOOR_KNOB, carDip, riderDip } from '../../shared/art/pose.js';
 import { drawPerson } from './person2d.js';
 import { LOOK, THEME } from '../../shared/art/palette.js';
@@ -376,8 +378,11 @@ export class Renderer2D {
     c.fillStyle = 'rgba(255,240,200,0.35)'; c.fillRect(x0 + 0.3, y + 2.5, CAR_W - 0.6, 0.06);
     // 手すりと操作盤
     c.fillStyle = '#c7ced8'; c.fillRect(x0 + 0.1, y + 0.95, CAR_W - 0.2, 0.04);
-    c.fillStyle = '#20242c'; c.fillRect(car.x + 0.45, y + 1.15, 0.16, 0.36);
-    c.fillStyle = '#ffd36b'; c.fillRect(car.x + 0.49, y + 1.38, 0.08, 0.05); c.fillRect(car.x + 0.49, y + 1.22, 0.08, 0.05);
+    for (const sd of [1, -1]) { // 操作盤は左右の壁に 1 つずつ（どちらを向いていても前の盤を押せる）。▲ 1.405m・▼ 1.245m
+      const px = car.x + sd * 0.53;
+      c.fillStyle = '#20242c'; c.fillRect(px - 0.08, y + 1.15, 0.16, 0.36);
+      c.fillStyle = '#ffd36b'; c.fillRect(px - 0.04, y + 1.38, 0.08, 0.05); c.fillRect(px - 0.04, y + 1.22, 0.08, 0.05);
+    }
     // 扉（左右）。開き具合 car.doors
     const open = car.doors;
     for (const side of [-1, 1]) {
@@ -736,7 +741,7 @@ export class Renderer2D {
   anim(key, seed) { let a = this.anims.get(key); if (!a) { a = new Animator(seed); this.anims.set(key, a); } a.seen = this.frameNo; return a; }
   drawPlayer(game, t, dt) {
     const p = game.player;
-    if (game !== this.animGame) { this.anims = new Map(); this.animGame = game; this.scarf = null; this.pool = []; this.exprW = null; }
+    if (game !== this.animGame) { this.anims = new Map(); this.animGame = game; this.scarf = null; this.scarfSim = null; this.pool = []; this.exprW = null; }
     this.frameNo = (this.frameNo || 0) + 1;
     const A = this.anim('p', 3).update(dt, { ...playerAnimState(p, t, game), deadT: undefined });
     if (A.step) { this.steps.push({ x: p.x, y: p.y, gain: 0.6 + A.run * 0.5, player: true, surf: stepSurface(game, p) }); if (A.run > 0.5) this.dustPuff(p.x - (p.face || 1) * 0.15, p.y, 2, 0.6); }
@@ -756,10 +761,9 @@ export class Renderer2D {
     else if (this.smileT > 0 || game.phase === 'clear') expr = 'smile';
     this.expr = expr;
     // 表情は 0.2 秒かけて混ぜる（やられだけは即座に）
-    const EW = this.exprW || (this.exprW = { normal: 1, surprise: 0, hurt: 0, smile: 0 });
-    const kx = expr === 'hurt' ? 1 : Math.min(1, dt / 0.2);
-    for (const k in EW) { const d = (k === expr ? 1 : 0) - EW[k]; EW[k] += Math.max(-kx, Math.min(kx, d)); }
-    if (alpha > 0.01) this.drawCharacter(game, 'p', p.x, p.y + riderDip(p), A, LOOK.agent, { scarf: true, expr: { ...EW } }, { alpha, inv, depth, silhouette: depth * 0.65, muzzle: Math.max(0, 1 - this.muzzleT / 0.07), scarfPts: this.scarf, hitFlash: p.hitT != null && p.hitT < 0.1 ? 1 - p.hitT / 0.1 : 0 });
+    // 目と眉が先に、口は 0.05 秒遅れて（shared/art/expr.js）
+    const EB = this.exprW || (this.exprW = new ExprBlend()); EB.update(expr, dt); const EW = EB.value;
+    if (alpha > 0.01) this.drawCharacter(game, 'p', p.x, p.y + riderDip(p), A, LOOK.agent, { scarf: true, expr: EW }, { alpha, inv, depth, silhouette: depth * 0.65, muzzle: Math.max(0, 1 - this.muzzleT / 0.07), scarfPts: this.scarf, hitFlash: p.hitT != null && p.hitT < 0.1 ? 1 - p.hitT / 0.1 : 0 });
     if (this.frameNo % 120 === 0) for (const [k, a] of this.anims) if (a.seen < this.frameNo - 60) this.anims.delete(k);
   }
   // 相棒の小型ドローン「BIT」: 主人公の肩の後ろをふわふわ付いてくる。目のレンズで残りの書類の方向を指し、敵が構えると赤く「!」、書類を取ると一回転して喜ぶ
@@ -925,21 +929,9 @@ export class Renderer2D {
     } else m.drawImage(oc, bx0, by0, bw, bh, sx + bx0, sy + by0, bw, bh);
     m.restore();
   }
-  updateScarf(p, A, dt) {
-    const P = A.pose; const f = A.faceV >= 0 ? 1 : -1;
-    const nx = p.x + P.neck[0] * f - 0.04 * f, ny = p.y + P.neck[1] - 0.06;
-    if (!this.scarf) this.scarf = Array.from({ length: 6 }, () => ({ x: nx, y: ny, vx: 0, vy: 0 }));
-    const pts = this.scarf;
-    pts[0].x = nx; pts[0].y = ny;
-    const wind = -f * (0.6 + A.speed * 0.5);
-    for (let i = 1; i < pts.length; i++) {
-      const q = pts[i];
-      q.vy += (-2.2 + Math.sin(performance.now() / 160 + i) * 0.8 * (0.3 + A.speed * 0.3)) * dt; q.vx += wind * dt * 3;
-      q.vx *= 0.88; q.vy *= 0.88;
-      q.x += q.vx * dt * 8; q.y += q.vy * dt * 8;
-      const a = pts[i - 1]; const dx = q.x - a.x, dy = q.y - a.y; const d = Math.hypot(dx, dy) || 1;
-      const L = 0.085; q.x = a.x + dx / d * L; q.y = a.y + dy / d * L;
-    }
+  updateScarf(p, A, dt) { // マフラーの尾（shared/art/scarf.js）
+    if (!this.scarfSim) this.scarfSim = new ScarfSim();
+    this.scarf = this.scarfSim.update(p, A, dt);
   }
   drawScarfTail(look) {
     const c = this.ctx; const pts = this.scarf; if (!pts) return;

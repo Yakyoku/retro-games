@@ -5,6 +5,7 @@
 // 敵: 正しい向きのヘルメット（つば・耳当て・回り込むバイザー・あご紐）・肩章・ブーツ・腕章・防弾ベスト・ポーチ・無線機・体格差。
 import * as THREE from 'three';
 import { SKEL, Animator, enemyAnimState } from '../../shared/art/pose.js';
+import { ExprBlend } from '../../shared/art/expr.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const vA = new THREE.Vector3(), vB = new THREE.Vector3(), vD = new THREE.Vector3(), q = new THREE.Quaternion();
@@ -214,14 +215,13 @@ export class Person3D {
     // 表情: 驚き＝口を丸く開け目を見開く／やられ＝口をゆがめ目をつぶる（2D と同じ 3 種）
     // 表情は 0.2 秒かけて混ぜる（やられは即座に）
     const ex = s.expr || 'normal';
-    const W = this.exW || (this.exW = { normal: 1, surprise: 0, hurt: 0 });
-    const kx = ex === 'hurt' ? 1 : Math.min(1, (dt || 0) / 0.2);
-    for (const k in W) { const d = (k === ex ? 1 : 0) - W[k]; W[k] += Math.max(-kx, Math.min(kx, d)); }
+    // 目が先に、口は 0.05 秒遅れて（2D と同じ shared/art/expr.js）
+    const EB = this.exB || (this.exB = new ExprBlend()); EB.update(ex, dt || 0); const W = EB.upper, M = EB.mouth;
     if (this.mouth) {
-      this.mouth.scale.set(1, W.normal + 3.6 * W.surprise + 1.8 * W.hurt, W.normal + 0.55 * W.surprise + 1.25 * W.hurt);
-      this.mouth.rotation.x = 0.35 * W.hurt;
+      this.mouth.scale.set(1, M.normal + 3.6 * M.surprise + 1.8 * M.hurt + M.smile, M.normal + 0.55 * M.surprise + 1.25 * M.hurt + M.smile);
+      this.mouth.rotation.x = 0.35 * M.hurt;
     }
-    for (const e of this.eyes) { const base = e === this.eyes[0] || e === this.eyes[2] ? 0.75 : 1; e.scale.y = A.blink ? 0.12 : base * W.normal + base * 1.3 * W.surprise + 0.12 * W.hurt; }
+    for (const e of this.eyes) { const base = e === this.eyes[0] || e === this.eyes[2] ? 0.75 : 1; e.scale.y = A.blink ? 0.12 : base * (W.normal + W.smile) + base * 1.3 * W.surprise + 0.12 * W.hurt; }
     if (this.scarfRing) {
       this.scarfRing.position.set(P.neck[0], P.neck[1] - 0.04, 0);
       let px = P.neck[0] - 0.07, py = P.neck[1] - 0.05;

@@ -44,3 +44,13 @@ test('全 12 面をボットで遊んだイベントを音の経路に通して�
   assert.ok(sum > 0 && sum <= log.sfx.capture, JSON.stringify({ waza, capture: log.sfx.capture }));
   assert.ok(Object.keys(waza).every((k) => ['cross', 'edge', 'corner', 'meet'].includes(k)), JSON.stringify(waza));
 });
+test('ばね草の着地の音は、2D・3D の着地（土ぼこり）と同じ時刻（1 フレーム以内）に鳴る', async () => {
+  const { C } = await import('../shared/core/config.js');
+  const { a, log } = fakeAudio();
+  playEvents(a, { def: { theme: 'meadow' } }, [{ type: 'spring', id: 0, red: true }]);
+  const land = log.tones.find((t) => t.wave === 'tri' && Math.abs(t.hz - 130.81) < 0.5);
+  assert.ok(land, '着地の音（ド 130.8Hz の三角波）');
+  const visual = Math.round(C.springSec * 60) / 60; // render2d・scene が跳ねの時計の dur をまたいだフレームで土ぼこりを出す時刻
+  assert.ok(Math.abs((land.at - 0.005) - visual) < 1 / 60, `音 ${land.at - 0.005} と見た目 ${visual}`);
+  const jump = log.tones.find((t) => t.wave === 'tri' && t.at < 0.05); assert.ok(jump, '踏み切りの音は 0 秒');
+});

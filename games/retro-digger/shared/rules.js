@@ -45,6 +45,13 @@ export function airPunch(inf) {
   if (!inf || inf.stage <= 0 || !inf.attached || inf.sinceAir >= 0.2) return 0;
   return Math.sin(inf.sinceAir / 0.2 * Math.PI) * 0.09;
 }
+// 膨らんだときの手のばたつき（12/9: 膨らむと出る手が止まったままだった）。左右で位相をずらし、膨らむほど大きく重く、
+// しぼみ始め（recovering）は速く小刻みに。-1〜1 の振れ（呼ぶ側で大きさを掛ける）
+export function flail(t, amt, recovering, side) {
+  if (!amt) return 0;
+  const f = recovering ? 24 : 13 - amt * 5;
+  return Math.sin(t * f + side * 1.9) * (recovering ? 0.6 : 0.5 + 0.5 * amt);
+}
 // プクモの跳ねの姿勢（12/9: |sin| の一定の上下だけで、しゃがむ予備動作・着地のつぶれが無かった）。
 // 周期は以前と同じ π/8 秒（anim*8 で 1 回）。周期の HOP_CONTACT は接地: 着地でつぶれて沈み、しゃがんで（予備動作）跳ぶ。
 // 残りは空中: 高さは放物線（重力と同じ一定の加速）、上がり始めと降り際は縦に伸びる。

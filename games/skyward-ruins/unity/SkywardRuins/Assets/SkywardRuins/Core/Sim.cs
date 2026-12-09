@@ -34,6 +34,7 @@ namespace SkywardRuins.Core
         public bool alive = true;
         public float spin;          // 見た目用（回転角）
         public float hurt;          // 見た目用：弾を受けてひるんでいる残り時間（Looks.HurtTime から減る）
+        public float roll;          // 見た目用：旋回の向きへの傾き（度、Looks.RollStep）
     }
 
     public enum GroundState { Hidden, Visible, Destroyed }
@@ -292,6 +293,18 @@ namespace SkywardRuins.Core
         static float FormationLag(SpawnEvent e, int i) { float d = 0; for (int k = 1; k <= i; k++) d += 0.05f + 0.1f * Looks.Hash01(e.id * 16 + k, 0x7F4A7C15u); return d; }
         /// <summary>編隊の i 機目の速さの倍率（0.95〜1.05、編隊が平行に同じ速さで動かない）。</summary>
         static float FormationSpeed(SpawnEvent e, int i) => 0.95f + 0.1f * Looks.Hash01(e.id * 16 + i, 0x94D049BBu);
+
+        /// <summary>見た目の傾き用：今の旋回の速さ（ラジアン/秒、左回りが正）。</summary>
+        float TurnRateOf(AirEnemy a)
+        {
+            if (a.kind == SpawnKind.Arc) return a.phase == 1 ? a.dir * 2.5f : 0;
+            if (a.kind == SpawnKind.Seeker && a.t < 1.7f)
+            {
+                Vec2 to = Player - a.pos; float diff = WrapPi((float)Math.Atan2(to.y, to.x) - a.heading);
+                return Geo.Clamp(diff * 60f, -2.2f, 2.2f);
+            }
+            return 0;
+        }
 
         void SpawnAir(SpawnEvent e, int i)
         {
@@ -579,6 +592,7 @@ namespace SkywardRuins.Core
                         }
                         break;
                 }
+                a.roll = Looks.RollStep(a.roll, TurnRateOf(a));
                 a.pos = a.pos + a.vel * dt;
                 if (a.pos.y < -24 || a.pos.y > T.fieldH + 40 || a.pos.x < -30 || a.pos.x > T.fieldW + 30) a.alive = false;
             }

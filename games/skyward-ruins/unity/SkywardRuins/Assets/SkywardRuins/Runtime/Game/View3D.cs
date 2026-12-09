@@ -278,7 +278,8 @@ namespace SkywardRuins
             {
                 var p = Pos(a.uid, a.pos); p.y += Looks.Recoil(a.hurt) * Looks.HurtPush; string mn = SpriteName(a.kind);   // 弾を受けたら奥（弾から離れる向き）へのけぞる
                 float yaw = a.kind == SpawnKind.Shard ? a.spin * 57.3f : (a.kind == SpawnKind.Arc ? time * 120 : 180 + (a.vel.x != 0 || a.vel.y != 0 ? Mathf.Atan2(a.vel.x, -a.vel.y) * Mathf.Rad2Deg * 0.4f : 0));
-                Put(mn, L(p.x, p.y, AirH + (a.kind == SpawnKind.Shard ? 2 : 0)), yaw, 1, a.hurt > Looks.HurtTime - Looks.HurtFlash ? (set.reduceFlash ? 0.35f : 0.7f) : (a.tele > 0 ? 0.45f : 0));
+                var ao = Put(mn, L(p.x, p.y, AirH + (a.kind == SpawnKind.Shard ? 2 : 0) + Looks.Hover(a.uid, time)), yaw, 1, a.hurt > Looks.HurtTime - Looks.HurtFlash ? (set.reduceFlash ? 0.35f : 0.7f) : (a.tele > 0 ? 0.45f : 0));
+                if (ao != null && a.roll != 0) ao.go.transform.localRotation = Quaternion.Euler(0, yaw, a.roll);   // 旋回の向きへ傾く（漂いと合わせて空らしく）
                 Shadow(p, a.kind == SpawnKind.Heavy ? 1.6f : 1f);
             }
             foreach (var s in sim.Shots) Put("shot", L(s.pos.x, s.pos.y, AirH), 0);
@@ -286,7 +287,7 @@ namespace SkywardRuins
             {
                 bool blink = sim.Invuln > 0 && (set.reduceFlash ? (int)(time * 6) % 2 == 0 : (int)(time * 15) % 2 == 0);
                 float bank = Bank;   // 見た目だけの傾き。一定の角速度で変わり切り返しでも跳ばない（カメラは傾けない）
-                var o = Put("player", L(pp.x, pp.y, AirH), 0, 1, blink ? 0.5f : 0);
+                var o = Put("player", L(pp.x, pp.y, AirH + Looks.Hover(-1, time) * 0.6f), 0, 1, blink ? 0.5f : 0);   // 自機もわずかに漂う
                 if (o != null) o.go.transform.localRotation = Quaternion.Euler(0, 0, bank);
                 Shadow(pp, 1.2f);
             }

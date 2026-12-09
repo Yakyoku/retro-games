@@ -302,7 +302,18 @@ function contacts(p, o) {
       if (prevH && gripped) jumps.push(Math.hypot(hx - prevH[0], hy - prevH[1]) - (prevHold ? Math.abs(kx - prevK) : 0)); prevH = [hx, hy]; prevK = kx; prevHold = p.t + DT >= 0.92 && p.t >= 0.92 - DT * 0.5 && dd < 0.03;
     }
     const sd = dist.slice().sort((a, b) => a - b);
-    R.door[face > 0 ? 'fromLeftFacingRight' : 'fromRightFacingLeft'] = { reachableFrames: grip, handKnobMedianCm: round((sd[sd.length >> 1] || 0) * 100, 1), handKnobMaxCm: round((sd.at(-1) || 0) * 100, 1), framesUntilGrip: firstGrip, handJumpMaxCmPerFrame: round(Math.max(...jumps) * 100, 1) };
+    // 出てくるとき（t 0.3→0）: 後ろ手で取っ手をつかんで引き戸を閉める。つかんでいる間（重み 0.95 以上）の手と取っ手の距離
+    const od = []; let oj = 0, oPrev = null, held = 0, oj2 = 0;
+    for (let i = 0; i < FPS * 1.5 && (p.state === 'door' || oPrev && i < 400); i++) { const r = frame(g, A, {}, (t += DT)); if (p.state === 'door' && p.t >= 0.3) continue; if (p.state !== 'door' && (oj2 = (oj2 || 0) + 1) > FPS * 0.2) break;
+      const depth = doorDepth(p.t), k = 1 - 0.16 * depth; const f = Math.sign(r.o.faceV || 1) * Math.max(0.22, Math.abs(r.o.faceV));
+      const H = r.o.pose.arms[1].hand; const hx = p.x + f * k * H[0], hy = p.y + k * H[1] + 0.12 * depth;
+      const kx = d.x + DOOR_KNOB.x - doorOpenAmount(p.t) * DOOR_KNOB.slide, ky = p.y + DOOR_KNOB.y; const s2 = playerAnimState(p, t);
+      const dd = Math.hypot(hx - kx, hy - ky); if (s2.knob && dd < 0.03) { held++; od.push(dd); }
+      // 手の 1 フレームの動き（取っ手を握っている間は取っ手の動きを差し引く）
+      if (oPrev) oj = Math.max(oj, Math.hypot(hx - oPrev[0], hy - oPrev[1]) - (oPrev[2] && dd < 0.03 ? Math.abs(kx - oPrev[3]) : 0)); oPrev = [hx, hy, s2.knob && dd < 0.03, kx]; }
+    const so = od.slice().sort((a, b) => a - b);
+    const exit = { gripSec: round(held * DT, 3), handKnobMedianCm: round((so[so.length >> 1] || 0) * 100, 1), handKnobMaxCm: round((so.at(-1) || 0) * 100, 1), handJumpMaxCmPerFrame: round(oj * 100, 1) };
+    R.door[face > 0 ? 'fromLeftFacingRight' : 'fromRightFacingLeft'] = { exit, reachableFrames: grip, handKnobMedianCm: round((sd[sd.length >> 1] || 0) * 100, 1), handKnobMaxCm: round((sd.at(-1) || 0) * 100, 1), framesUntilGrip: firstGrip, handJumpMaxCmPerFrame: round(Math.max(...jumps) * 100, 1) };
   }
 }
 
@@ -328,8 +339,11 @@ function contacts(p, o) {
     for (let i = 0; i < FPS * 0.5; i++) r = A.update(DT, { ...base, t: i * DT });
     const h0 = r.pose.headTilt, out = [];
     for (let i = 0; i < FPS * 0.6; i++) { r = A.update(DT, { ...base, t: 1 + i * DT, look }); out.push({ h: r.pose.headTilt - h0, px: r.pupil.x, py: r.pupil.y }); }
-    const fin = out.at(-1); n90 = out.findIndex((o) => Math.abs(o.py - fin.py) <= Math.abs(fin.py) * 0.1 + 1e-3 && Math.abs(o.px - fin.px) <= Math.abs(fin.px - 1) * 0.1 + 1e-3);
-    return { headTiltDeg: round(fin.h * 180 / Math.PI, 1), pupilX: round(fin.px, 2), pupilY: round(fin.py, 2), to90pctSec: round((n90 + 1) * DT, 3) }; };
+    const fin = out.at(-1);
+    // 目（瞳の上下）と頭の傾きが、それぞれ最終の 50% に届いた時刻（目が先、頭が後）
+    const half = (f) => { const i = out.findIndex((o) => Math.abs(f(o)) >= Math.abs(f(fin)) * 0.5 - 1e-9); return i < 0 ? null : round((i + 1) * DT, 3); };
+    const eye50 = Math.abs(fin.py) > 0.05 ? half((o) => o.py) : half((o) => o.px - 1), head50 = Math.abs(fin.h) > 0.01 ? half((o) => o.h) : null; n90 = out.findIndex((o) => Math.abs(o.py - fin.py) <= Math.abs(fin.py) * 0.1 + 1e-3 && Math.abs(o.px - fin.px) <= Math.abs(fin.px - 1) * 0.1 + 1e-3);
+    return { eye50Sec: eye50, head50Sec: head50, headAfterEyeSec: head50 != null && eye50 != null ? round(head50 - eye50, 3) : null, headTiltDeg: round(fin.h * 180 / Math.PI, 1), pupilX: round(fin.px, 2), pupilY: round(fin.py, 2), to90pctSec: round((n90 + 1) * DT, 3) }; };
   const { Autopilot } = await import('../../shared/core/autopilot.js');
   const g = new Game({ stageIndex: 1, invincible: true }); const bot = new Autopilot(g, { shoot: false }); let wind = 0, looked = 0, eWind = 0, eLooked = 0;
   const PA = new Animator(13); let glances = 0, gPrev = 0, doorLooks = 0;
@@ -345,7 +359,7 @@ function contacts(p, o) {
     const on = L.map((v, i) => [v, i]).filter(([v]) => v > 0.5); const full = L.filter((v) => v > 0.999).length;
     // 同じ相手のまま（id が変わらない）なら振り返らない
     let again = 0; for (let i = 0; i < FPS * 0.5; i++) again = Math.max(again, A.update(DT, { ...base, t: 2 + i * DT, look: { id: 2, dx: -3, dy: 0 } }).glance);
-    return { reach1Sec: round((L.findIndex((v) => v > 0.999) + 1) * DT, 3), holdSec: round(full * DT, 3), totalSec: round(L.filter((v) => v > 0.001).length * DT, 3), over50pctSec: round(on.length * DT, 3), sameTargetAgain: round(again, 2) }; })();
+    return { startSec: round((L.findIndex((v) => v > 0.001) + 1) * DT, 3), reach1Sec: round((L.findIndex((v) => v > 0.999) + 1) * DT, 3), holdSec: round(full * DT, 3), totalSec: round(L.filter((v) => v > 0.001).length * DT, 3), over50pctSec: round(on.length * DT, 3), sameTargetAgain: round(again, 2) }; })();
   // 書類の扉: 扉の 1m 手前に立つ（敵なし）と、小窓を見上げるか
   const door = (() => { const g = new Game({ stageIndex: 1, noEnemies: true }); for (let i = 0; i < 10; i++) g.step(DT, {}); const p = g.player;
     const d = g.doors.find((d) => d.kind === 'doc' && !d.collected); p.y = level(d.floor); p.x = d.x - 1.0; p.face = 1; p.grounded = true; p.vy = 0; p.support = { kind: 'floor' };
@@ -581,6 +595,84 @@ function contacts(p, o) {
     res[`drop${h}m`] = { landed: land >= 0, toSpeed90Sec: round(k90 * DT, 3), squashDeepestSec: round(hipMinK * DT, 3), squashCm: round((stand - hipMin) * 100, 1) };
   }
   R.landStart = res;
+}
+
+// ---- 跳ぶ・着地の足: 踏み切りでかかと→つま先の順に離れるか、着地でつま先から着いてかかとが下りるか（浮き・めり込み） ----
+{
+  const one = (run) => { const g = setup(); const A = new Animator(1); let t = 0; const y0 = g.player.y; const L = [];
+    for (let i = 0; i < FPS * 0.5; i++) { g.step(DT, run ? { right: true } : {}); g.drainEvents(); A.update(DT, playerAnimState(g.player, (t += DT))); }
+    for (let i = 0; i < FPS * 1.2; i++) { g.step(DT, { ...(run ? { right: true } : {}), jump: i < 2 }); g.drainEvents(); const o = A.update(DT, playerAnimState(g.player, (t += DT))); const p = g.player; const r = p.y - y0;
+      L.push({ g: p.grounded, legs: o.pose.legs.map((q) => ({ h: r + q.heel[1], o: r + q.toe[1] })) }); }
+    // 踏み切り: 足ごとに、かかとが 1cm 上がったフレームとつま先が 1cm 上がったフレーム
+    const off = [0, 1].map((k) => ({ heel: L.findIndex((l) => l.legs[k].h > 0.01), toe: L.findIndex((l) => l.legs[k].o > 0.01) }));
+    // 着地: 物理で床に着いたフレーム li。最初に床（1cm 以内）に触れた点、着いてからの 0.12 秒の浮き（体重を支える足＝低い方の足の最下点）とめり込み
+    const li = L.findIndex((l, i) => i > 5 && l.g); let first = null, firstAt = null;
+    for (let i = li - 4; i <= li + 2 && first == null; i++) for (const q of L[i].legs) { if (q.o < 0.01 && q.h > q.o + 0.01) { first = 'toe'; firstAt = i - li; } else if (q.h < 0.01) { first = 'heel'; firstAt = i - li; } }
+    const after = L.slice(li, li + Math.max(1, Math.round(FPS * 0.05))); /* 着いた直後 0.05 秒（走りはその後また両足が浮く） */ const support = after.map((l) => Math.min(...l.legs.map((q) => Math.min(q.h, q.o))));
+    const heelDown = L.slice(li).findIndex((l) => Math.min(...l.legs.map((q) => q.h)) < 0.003);
+    const pen = Math.min(...L.slice(li - 6, li + Math.round(FPS * 0.3)).flatMap((l) => l.legs.flatMap((q) => [q.h, q.o])));
+    return { takeoffHeelBeforeToe: off.every((f) => f.heel <= f.toe), takeoffFrames: off, landFirst: first, landFirstFrame: firstAt, floatFirst005sCm: round(Math.max(...support) * 100, 1), penetrationCm: round(Math.max(0, -pen) * 100, 1), heelDownSec: round(heelDown * DT, 3) }; };
+  R.jumpFeet = { stand: one(false), run: one(true) };
+}
+
+// ---- 表情: 目と眉が先、口が 0.05 秒遅れて動くか（ふだん→驚き、驚き→笑い、→やられ） ----
+{
+  const { ExprBlend } = await import('../../shared/art/expr.js');
+  const sw = (from, to) => { const E = new ExprBlend(); for (let i = 0; i < FPS; i++) E.update(from, DT); const L = [];
+    for (let i = 0; i < FPS * 0.6; i++) { E.update(to, DT); L.push([(i + 1) * DT, E.upper[to], E.mouth[to]]); }
+    const at = (j, v) => { const r = L.find((l) => l[j] >= v - 1e-9); return r ? round(r[0], 3) : null; };
+    return { upper50: at(1, 0.5), mouth50: at(2, 0.5), upper100: at(1, 1), mouth100: at(2, 1), mouthLagSec: round(at(2, 0.5) - at(1, 0.5), 3) }; };
+  R.expression = { toSurprise: sw('normal', 'surprise'), surpriseToSmile: sw('surprise', 'smile'), toHurt: sw('normal', 'hurt') };
+}
+
+// ---- マフラーの尾: 体（胴の帯）の中に入り込む割合（横向きのとき）・急に止まって落ち着くまで・フレームレートによる違い ----
+{
+  const { ScarfSim, SCARF_K, torsoBand } = await import('../../shared/art/scarf.js');
+  const runSeq = (push, fps) => { const dt = 1 / fps; const K0 = SCARF_K.push; SCARF_K.push = push;
+    const g = setup(); const A = new Animator(1); const S = new ScarfSim(); let t = 0, inside = 0, tot = 0; const tips = [];
+    const seq = [[{}, 0.5], [{ right: true }, 1.5], [{}, 1.0], [{ left: true }, 1.2], [{}, 0.6], [{ right: true, jump: true }, 0.1], [{ right: true }, 1.0], [{}, 1.0]];
+    for (const [inp, sec] of seq) for (let i = 0; i < Math.round(sec * fps); i++) { g.step(dt, inp); g.drainEvents(); const o = A.update(dt, playerAnimState(g.player, (t += dt))); const pts = S.update(g.player, o, dt);
+      if (Math.abs(o.faceV) >= 0.6) { const b = torsoBand(g.player, o.pose, o.faceV); for (const q of pts.slice(2)) { tot++; if (q.y > b.y0 && q.y < b.y1 && (q.x - b.backAt(q.y)) * b.f > 0.005 && (q.x - b.frontAt(q.y)) * b.f < 0) inside++; } }
+      tips.push({ t, x: pts.at(-1).x - g.player.x, y: pts.at(-1).y - g.player.y }); }
+    SCARF_K.push = K0; return { insidePct: round(inside / Math.max(1, tot) * 100, 1), tips }; };
+  const on = runSeq(SCARF_K.push, FPS), off = runSeq(0, FPS);
+  // 60fps と 20fps の尾の先の位置の差（同じ時刻で比べる）
+  const a = runSeq(SCARF_K.push, 60).tips, b = runSeq(SCARF_K.push, 20).tips; let dmax = 0;
+  for (const q of b) { const r = a.reduce((m, x) => (Math.abs(x.t - q.t) < Math.abs(m.t - q.t) ? x : m)); dmax = Math.max(dmax, Math.hypot(r.x - q.x, r.y - q.y)); }
+  R.scarf = { insideBodyPct: on.insidePct, insideBodyPctWithoutPush: off.insidePct, tip60vs20MaxCm: round(dmax * 100, 1) };
+}
+
+// ---- かごの操作盤: 指先（手首から 7.5cm 先）とボタンの距離。かごの中の立つ位置・向き・上下を変えて押す ----
+{
+  const { CAR_PANEL, PRESS_FINGER } = await import('../../shared/art/pose.js');
+  const g = new Game({ stageIndex: 0, noEnemies: true }); const p = g.player; for (let i = 0; i < 30; i++) { g.step(DT, {}); g.drainEvents(); }
+  const c = g.cars.filter((k) => !k.auto).sort((a, b) => (b.hi - b.lo) - (a.hi - a.lo))[0];
+  const res = []; let reach = 0, n = 0;
+  for (const face of [1, -1]) for (const off of [-0.5, -0.3, -0.1, 0.1, 0.3, 0.5]) for (const up of [true, false]) {
+    c.y = level(c.lo + 1); c.target = up ? c.y + 3 : c.y - 3; c.state = 'moving';
+    p.x = c.x + off; p.y = c.y; p.face = face; p.support = { kind: 'car', car: c }; p.grounded = true; p.state = 'play';
+    const A = new Animator(7); let best = 9;
+    for (let i = 0; i < FPS * 0.5; i++) { p.pressT = i === 0 ? 0 : p.pressT + DT; if (i === 0) for (let k = 0; k < 10; k++) A.update(DT, { ...playerAnimState({ ...p, pressT: null }, k * DT) }); const s = playerAnimState(p, 1 + i * DT); const o = A.update(DT, s);
+      if (!s.pressBtn || s.press == null) continue; const H = o.pose.arms[1]; const ux = H.hand[0] - H.elbow[0], uy = H.hand[1] - H.elbow[1], ul = Math.hypot(ux, uy) || 1;
+      const tip = [H.hand[0] + ux / ul * PRESS_FINGER, H.hand[1] + uy / ul * PRESS_FINGER]; best = Math.min(best, Math.hypot(tip[0] - s.pressBtn[0], tip[1] - s.pressBtn[1])); }
+    n++; if (best < 0.03) reach++; res.push(best); }
+  res.sort((a, b) => a - b);
+  R.carPanel = { cases: n, tipWithin3cmPct: round(reach / n * 100, 1), tipToButtonMedianCm: round(res[res.length >> 1] * 100, 1), tipToButtonMaxCm: round(res.at(-1) * 100, 1) };
+}
+
+// ---- キャラごとの個性: 重装のかかとの沈み（同じ歩きで heel なしと比べる）・班長の歩き出しの手振り ----
+{
+  const { GAIT, WAVE_LEN } = await import('../../shared/art/pose.js');
+  const run = (et, gait) => { const A = new Animator(3); let x = 0; const out = [];
+    for (let i = 0; i < FPS * 3; i++) { const mv = i >= FPS * 0.5; x += mv ? 1.34 * DT : 0; const o = A.update(DT, { x, face: 1, kind: mv ? 'move' : 'idle', etype: et, gait, t: i * DT, gunY: 1.35, aimTarget: 0 });
+      out.push({ mv, hip: o.pose.hip[1], hand: o.pose.arms[1].hand[1], sh: o.pose.arms[1].shoulder[1], heelT: A.heelT, wave: A.waveT }); } return out; };
+  const a = run(2, GAIT[2]), b = run(2, { ...GAIT[2], heel: 0 });
+  const d = a.map((f, i) => b[i].hip - f.hip); const sinkMax = Math.max(...d);
+  // 沈みが 2mm を超えている連続区間の長さ（秒）
+  let seg = 0, segs = []; for (const v of d) { if (v > 0.002) seg++; else if (seg) { segs.push(seg * DT); seg = 0; } }
+  const w = run(1, GAIT[1]); const wv = w.filter((f) => f.wave != null);
+  const above = w.filter((f) => f.mv && f.hand > f.sh).length * DT;
+  R.personality = { heavyHeelSinkCm: round(sinkMax * 100, 1), heavyHeelSinkSecMedian: round(segs.sort((x, y) => x - y)[segs.length >> 1] || 0, 3), leaderWaveSec: round(wv.length * DT, 3), leaderHandAboveShoulderSec: round(above, 3), waveLen: WAVE_LEN };
 }
 
 R.fps = FPS;

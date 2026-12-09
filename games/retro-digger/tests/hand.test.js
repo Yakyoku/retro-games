@@ -13,3 +13,19 @@ test('3D: ノズルに握る手があり、送気の強さで指が曲がり込�
   u.fingers.forEach((f, i) => assert.ok(f.rotation.y < f0[i] - 0.5, '指 ' + i));
   assert.ok(u.thumb.rotation.x > t0 + 0.3 && u.hand.scale.x < s0);
 });
+
+test('膨らんだ敵の手はばたつき（左右で位相がずれ、しぼみ始めは速い）、膨らんでいなければ動かない', async () => {
+  const { flail } = await import('../shared/rules.js');
+  const { makeChaser, makeFire, poseEnemy } = await import('../shared/models3d.js');
+  assert.equal(flail(1, 0, false, 1), 0);
+  const ys = []; const o = makeChaser();
+  for (let i = 0; i < 30; i++) { poseEnemy(o, { state: 'inflated', anim: 0, t: 0 }, 0.6, false, i / 60, [0, 0]); ys.push(o.userData.hands.map((h) => h.position.y)); }
+  const range = (k) => Math.max(...ys.map((y) => y[k])) - Math.min(...ys.map((y) => y[k]));
+  assert.ok(range(0) > 0.08 && range(1) > 0.08, `${range(0)} ${range(1)}`);
+  assert.ok(ys.some((y) => Math.sign(y[0]) !== Math.sign(y[1])), '左右が同じに動いている');
+  let cross = (rec) => { let n = 0, last = flail(0, 0.6, rec, 1); for (let i = 1; i < 60; i++) { const v = flail(i / 60, 0.6, rec, 1); if (Math.sign(v) !== Math.sign(last)) n++; last = v; } return n; };
+  assert.ok(cross(true) > cross(false));
+  const f = makeFire(), z = [];
+  for (let i = 0; i < 60; i++) { poseEnemy(f, { state: 'walk', anim: i / 60, t: i / 60 }, 0, false, i / 60, [0, 0]); z.push(f.userData.arms[0].position.z); }
+  assert.ok(Math.max(...z) - Math.min(...z) > 0.15, 'ボイランが歩いても腕が振れない');
+});

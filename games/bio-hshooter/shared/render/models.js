@@ -456,7 +456,7 @@ B.stilter = () => {
     const z = k === 1 ? 0.28 : -0.2;
     return { hx, z, thigh, shin, knee, rest: hx * 1.7, fw: null, lift: 0, from: 0, to: 0, t: 1 };
   });
-  let sq = { x: 1, v: 0 }; const eyeBase = eye.position.clone(); const blink = makeBlink(Math.random() * 9);
+  let sq = { x: 1, v: 0 }; const st = { bx: null, sc: 0, acc: 0 }; const eyeBase = eye.position.clone(); const blink = makeBlink(Math.random() * 9);
   return { obj: g, legs, body, anim(e, t, a = 1, dt = 1 / 60, ctx = {}) {
     g.rotation.z = e.flip ? Math.PI : 0;
     const sgn = e.flip ? -1 : 1, bx = ctx.x ?? 0;
@@ -470,16 +470,26 @@ B.stilter = () => {
     // 動き（2026-12-09）: 足の位置はワールド座標（盤面 x＋scroll）で覚える。以前は盤面座標だったので、立っている足が地面ごとスクロールの速さ（2.2u/s）で滑っていた。
     // 足の高さは足の真下の地形に合わせる（坂・段差で足が浮く・めり込むのを防ぐ）。天井を歩く個体は ceil を使い、体が逆さなので符号を反転
     const sc = ctx.scroll ?? 0, by = ctx.y ?? 0, gnd = (wx) => { const f = e.flip ? ctx.ceil : ctx.floor; if (!f) return FLOOR; const v = (f(wx) - by) * (e.flip ? -1 : 1); return Math.max(FLOOR - 0.45, Math.min(FLOOR + 0.45, v)); };
-    legs.forEach((L, i) => {
-      if (L.fwWorld == null) L.fwWorld = bx + sc + L.rest * sgn;
-      let fx = (L.fwWorld - sc - bx) * sgn, fy = gnd(L.fwWorld);
-      if (e.air) { L.fwWorld = bx + sc + (L.rest * 0.6) * sgn; fx = L.rest * 0.6; fy = FLOOR + 0.35; L.t = 1; }
-      else {
-        // 離れすぎたら踏み出す（隣の脚と同時には上げない）。着く先は体の進む先（歩く速さ×一歩の時間ぶん前）
-        const busy = legs.some((o) => o !== L && o.t < 1);
-        if (L.t >= 1 && !busy && Math.abs(fx - L.rest) > 0.3) { L.from = L.fwWorld; L.to = bx + sc + (L.rest + walkDir * 0.22) * sgn; L.fromY = fy; L.t = 0; }
-        if (L.t < 1) { L.t = Math.min(1, L.t + dt / 0.13); if (L.t >= 1 && ctx.step) ctx.step(); /* 足音: 足が地面に着いたコマで鳴らす */ const u = L.t * L.t * (3 - 2 * L.t); L.fwWorld = L.from + (L.to - L.from) * u; fx = (L.fwWorld - sc - bx) * sgn; fy = (L.fromY ?? fy) + (gnd(L.to) - (L.fromY ?? fy)) * u + Math.sin(L.t * Math.PI) * 0.22; }
+    // 動き 1 番（自走 150）: 足の運び（踏み出す判定と一歩の進み）は 240Hz の固定刻みで回す。描画のコマごとに判定していたので、
+    // 歩数/秒が 30/60/120fps で 8.2/7.5/7.2 とずれていた（踏み出しの判定がコマの境目まで遅れ、一歩の終わりの余りも捨てていた）
+    const H = 1 / 240; if (st.bx == null || e.air) { st.bx = bx; st.sc = sc; st.acc = 0; }
+    st.acc = Math.min(st.acc + dt, 0.25); const nSub = Math.floor(st.acc / H); st.acc -= nSub * H;
+    for (const L of legs) if (L.fwWorld == null) L.fwWorld = bx + sc + L.rest * sgn;
+    if (e.air) for (const L of legs) { L.fwWorld = bx + sc + (L.rest * 0.6) * sgn; L.t = 1; }
+    else for (let k = 1; k <= nSub; k++) {
+      const u0 = k / nSub, bxk = st.bx + (bx - st.bx) * u0, sck = st.sc + (sc - st.sc) * u0;
+      for (const L of legs) {
+        const fxk = (L.fwWorld - sck - bxk) * sgn;
+        // 離れすぎたら踏み出す（隣の脚と同時には上げない）
+        if (L.t >= 1 && !legs.some((o) => o !== L && o.t < 1) && Math.abs(fxk - L.rest) > 0.3) { L.from = L.fwWorld; L.to = bxk + sck + (L.rest + walkDir * 0.22) * sgn; L.fromY = gnd(L.fwWorld); L.t = 0; }
+        if (L.t < 1) { L.t = Math.min(1, L.t + H / 0.13); if (L.t >= 1 && ctx.step) ctx.step(); /* 足音: 足が地面に着いた刻みで鳴らす（world 側で 60ms に 1 回まで） */ const sm = L.t * L.t * (3 - 2 * L.t); L.fwWorld = L.from + (L.to - L.from) * sm; }
       }
+    }
+    st.bx = bx; st.sc = sc;
+    legs.forEach((L, i) => {
+      let fx = (L.fwWorld - sc - bx) * sgn, fy = gnd(L.fwWorld);
+      if (e.air) { fx = L.rest * 0.6; fy = FLOOR + 0.35; }
+      else if (L.t < 1) { const sm = L.t * L.t * (3 - 2 * L.t); fy = (L.fromY ?? fy) + (gnd(L.to) - (L.fromY ?? fy)) * sm + Math.sin(L.t * Math.PI) * 0.22; }
       L.fw = L.fwWorld - sc;
       // 2 関節の逆運動学（膝は上へ曲がる）
       const dx = fx - L.hx, dy = fy - hy; let d = Math.hypot(dx, dy); d = Math.min(d, A + Bn - 0.01);

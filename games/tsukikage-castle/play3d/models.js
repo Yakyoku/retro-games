@@ -227,8 +227,8 @@ export function poseKnight(model, p, time, weapon, pose) {
   q.torso.scale.y = P.squash;
   q.head.rotation.z = -P.head * 0.6;
   // 脚・腕（角度は「真下 0・前 +」。three の z 回転は反時計回りが + なので、そのまま前へ振れる）
-  q.legF.hip.rotation.z = P.legF[0] + P.lean * 0; q.legF.knee.rotation.z = -P.legF[1]; q.legF.foot.rotation.z = P.legF[1] - P.legF[0];
-  q.legB.hip.rotation.z = P.legB[0]; q.legB.knee.rotation.z = -P.legB[1]; q.legB.foot.rotation.z = P.legB[1] - P.legB[0];
+  q.legF.hip.rotation.z = P.legF[0] + P.lean * 0; q.legF.knee.rotation.z = -P.legF[1]; q.legF.foot.rotation.z = P.legF[1] - P.legF[0] - (P.ankF || 0);
+  q.legB.hip.rotation.z = P.legB[0]; q.legB.knee.rotation.z = -P.legB[1]; q.legB.foot.rotation.z = P.legB[1] - P.legB[0] - (P.ankB || 0);
   // 腕は胴の中で付いているので、胴の傾きを打ち消して世界基準の角度にする
   q.armF.sh.rotation.z = P.armF[0] + P.lean; q.armF.el.rotation.z = -P.armF[1];
   q.armB.sh.rotation.z = P.armB[0] + P.lean; q.armB.el.rotation.z = -P.armB[1];

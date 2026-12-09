@@ -142,7 +142,7 @@
   "transitions": {
     "idle→move": "2.4cm",
     "move→jump": "2.5cm",
-    "jump→move": "4.9cm",
+    "jump→move": "4.6cm",
     "move→idle": "1.1cm",
     "idle→crouch": "4.5cm",
     "crouch→idle": "3.4cm",
@@ -153,7 +153,7 @@
   "transitionsMaxSteadyCm": {
     "idle": 13.4,
     "move": 71.2,
-    "jump": 12.1,
+    "jump": 16.6,
     "crouch": 17.5,
     "aim": 13
   },
@@ -259,6 +259,12 @@
   },
   "door": {
     "fromLeftFacingRight": {
+      "exit": {
+        "gripSec": 0.117,
+        "handKnobMedianCm": 0,
+        "handKnobMaxCm": 1.8,
+        "handJumpMaxCmPerFrame": 18.7
+      },
       "reachableFrames": 4,
       "handKnobMedianCm": 0.6,
       "handKnobMaxCm": 0.8,
@@ -266,6 +272,12 @@
       "handJumpMaxCmPerFrame": 5.3
     },
     "fromRightFacingLeft": {
+      "exit": {
+        "gripSec": 0.117,
+        "handKnobMedianCm": 0,
+        "handKnobMaxCm": 0.2,
+        "handJumpMaxCmPerFrame": 13.8
+      },
       "reachableFrames": 4,
       "handKnobMedianCm": 0.6,
       "handKnobMaxCm": 0.8,
@@ -281,7 +293,8 @@
   },
   "look": {
     "glanceBehind": {
-      "reach1Sec": 0.083,
+      "startSec": 0.067,
+      "reach1Sec": 0.133,
       "holdSec": 0.2,
       "totalSec": 0.35,
       "over50pctSec": 0.283,
@@ -289,22 +302,31 @@
     },
     "docDoorWindow": {
       "looksAtDoor": true,
-      "headUpDeg": 13.7,
+      "headUpDeg": 13.6,
       "pupilY": 0.59
     },
     "aheadUp": {
-      "headTiltDeg": -22.9,
+      "eye50Sec": 0.1,
+      "head50Sec": 0.15,
+      "headAfterEyeSec": 0.05,
+      "headTiltDeg": -22.7,
       "pupilX": 1,
       "pupilY": 0.84,
       "to90pctSec": 0.317
     },
     "aheadDown": {
-      "headTiltDeg": 14.2,
+      "eye50Sec": 0.1,
+      "head50Sec": 0.15,
+      "headAfterEyeSec": 0.05,
+      "headTiltDeg": 14.1,
       "pupilX": 1,
       "pupilY": -0.59,
       "to90pctSec": 0.317
     },
     "behind": {
+      "eye50Sec": 0.1,
+      "head50Sec": 0.017,
+      "headAfterEyeSec": -0.083,
       "headTiltDeg": -0.8,
       "pupilX": -0.97,
       "pupilY": 0,
@@ -402,7 +424,7 @@
       "speed": 1.34,
       "strideM": 0.571,
       "stepSec": 0.425,
-      "headBobCm": 6.7,
+      "headBobCm": 8.5,
       "leanDeg": 5.2,
       "armSwingCm": 36.2,
       "footLiftCm": 11.8,
@@ -535,6 +557,85 @@
       "squashDeepestSec": 0.117,
       "squashCm": 28.5
     }
+  },
+  "jumpFeet": {
+    "stand": {
+      "takeoffHeelBeforeToe": true,
+      "takeoffFrames": [
+        {
+          "heel": 0,
+          "toe": 1
+        },
+        {
+          "heel": 1,
+          "toe": 1
+        }
+      ],
+      "landFirst": "toe",
+      "landFirstFrame": -1,
+      "floatFirst005sCm": 0,
+      "penetrationCm": 0,
+      "heelDownSec": 0.1
+    },
+    "run": {
+      "takeoffHeelBeforeToe": true,
+      "takeoffFrames": [
+        {
+          "heel": 0,
+          "toe": 0
+        },
+        {
+          "heel": 1,
+          "toe": 1
+        }
+      ],
+      "landFirst": "toe",
+      "landFirstFrame": -1,
+      "floatFirst005sCm": 0,
+      "penetrationCm": 0,
+      "heelDownSec": 0.167
+    }
+  },
+  "expression": {
+    "toSurprise": {
+      "upper50": 0.1,
+      "mouth50": 0.15,
+      "upper100": 0.2,
+      "mouth100": 0.25,
+      "mouthLagSec": 0.05
+    },
+    "surpriseToSmile": {
+      "upper50": 0.1,
+      "mouth50": 0.15,
+      "upper100": 0.2,
+      "mouth100": 0.25,
+      "mouthLagSec": 0.05
+    },
+    "toHurt": {
+      "upper50": 0.017,
+      "mouth50": 0.15,
+      "upper100": 0.017,
+      "mouth100": 0.25,
+      "mouthLagSec": 0.133
+    }
+  },
+  "scarf": {
+    "insideBodyPct": 1.3,
+    "insideBodyPctWithoutPush": 6.9,
+    "tip60vs20MaxCm": 13.7
+  },
+  "carPanel": {
+    "cases": 24,
+    "tipWithin3cmPct": 100,
+    "tipToButtonMedianCm": 0.9,
+    "tipToButtonMaxCm": 1.1
+  },
+  "personality": {
+    "heavyHeelSinkCm": 1.9,
+    "heavyHeelSinkSecMedian": 0.083,
+    "leaderWaveSec": 0.6,
+    "leaderHandAboveShoulderSec": 0.367,
+    "waveLen": 0.6
   },
   "fps": 60
 }

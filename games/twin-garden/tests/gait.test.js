@@ -43,3 +43,15 @@ test('転がり: 回った角度 × 半径 = 進んだ距離、止まると止�
   for (let i = 0; i < 10; i++) { y += 0.03; x += 0.001; advanceRoll(st, x, y); } assert.equal(st.sd, -1, 'ほぼ真下では向きを変えない');
   const a1 = st.a; advanceRoll(st, x + 5, y); assert.equal(st.a, a1, 'ワープ');
 });
+test('遅い fps のストロボ対策: 60fps では形を変えず、1 フレームで 0.42 周以上進むと振れ幅 0（脚はそろい、跳ねは平均の高さ）', async () => {
+  const { makeGait, advanceGait, strobeFade, tripodLeg, GAIT } = await import('../shared/anim/gait.js');
+  const { personaPose, PERSONA } = await import('../shared/anim/persona.js');
+  const dphAt = (fps, speed, cyc) => { const st = makeGait(); advanceGait(st, 0, 0, { cycle: cyc }); advanceGait(st, speed / fps, 0, { cycle: cyc }); return st.dph; };
+  assert.equal(strobeFade(dphAt(60, 2, GAIT.cycle)), 1, 'トゲムシ 60fps');
+  assert.equal(strobeFade(dphAt(60, 5, PERSONA.round.cycle)), 1, 'アカネ 60fps');
+  const f30 = strobeFade(dphAt(30, 5, PERSONA.round.cycle)); assert.ok(f30 > 0.5 && f30 < 0.7, `アカネ 30fps（0.30 周）は半分ほど残す ${f30}`);
+  assert.equal(strobeFade(dphAt(5, 2, GAIT.cycle)), 0, 'トゲムシ 5fps（0.8 周）は 0');
+  const l = tripodLeg(0.3, 0, -1, GAIT, 0); assert.equal(l.pos, 0); assert.equal(l.lift, 0);
+  const p = personaPose('round', 0.1, 0.14, 0); assert.ok(Math.abs(p.y - 0.14 * 2 / Math.PI) < 1e-9 && p.sy === 1);
+  assert.ok(strobeFade(0.3) > 0 && strobeFade(0.3) < 1, '途中はなめらかに');
+});

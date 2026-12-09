@@ -2,7 +2,7 @@
 // 単位はメートル。原点は足元の中心。+Z が正面（敵の yaw = atan2(dx, dz) で向きを合わせる）。
 import * as THREE from 'three';
 import { PAL } from './sprites2d.js';
-import { hopPose, HOP_CONTACT_SEC } from './rules.js';
+import { hopPose, HOP_CONTACT_SEC, flail } from './rules.js';
 import { RULES } from './config.js';
 
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0, ...o });
@@ -169,7 +169,7 @@ export function poseEnemy(o, e, amt, recovering, t, look, fright = 0) {
     // 12/9: 両足をそろえて跳び、接地中は足が床に止まる（足の前後＝速さ×接地の秒数）
     const fL = H && e.px !== undefined ? Math.hypot(e.x - e.px, e.z - e.pz) / RULES.tick * HOP_CONTACT_SEC : 0;
     u.feet.forEach((f, i) => { const sp = 1 + amt * 0.8; f.position.set((i ? 1 : -1) * 0.22 * sp, 0.07 + fl, 0.05 + (H ? H.slide * fL : (i ? step : -step))); f.rotation.x = ank; f.scale.set(1 - amt * 0.4, (1 - amt * 0.4) * 0.6, (1 - amt * 0.4) * 1.3); });
-    u.hands.forEach((h, i) => { h.visible = amt > 0; h.position.set((i ? 1 : -1) * 0.52 * s, 0, 0); });
+    u.hands.forEach((h, i) => { h.visible = amt > 0; const sd = i ? 1 : -1, fl = flail(t, amt, recovering, sd); h.position.set(sd * 0.53 * s, fl * 0.22 * s, 0.05 * fl); h.scale.setScalar(1 + amt * 0.9); }); // 膨らむと手をばたつかせる
     u.sand.visible = ghost || warn; u.sand.material.opacity = ghost ? 0.6 : 0.3 + 0.3 * Math.sin(t * 30);
     u.ball.visible = !ghost && !(warn && Math.floor(t * 20) % 2);
     u.sand.rotation.y = t * 2;
@@ -201,7 +201,10 @@ export function poseEnemy(o, e, amt, recovering, t, look, fright = 0) {
     u.teeth.visible = charging || breath; u.teeth.position.set(0, 0.42 * hs + 0.04 * u.mouth.scale.y, 0.65 * s);
     u.cheekM.emissiveIntensity = charging || breath ? 0.8 + 0.6 * Math.sin(t * 30) : 0;
     u.cheeks.forEach((c, i) => { c.position.set((i ? 1 : -1) * 0.4 * s, 0.5 * hs, 0.47 * s); });
-    u.arms.forEach((a, i) => { a.position.set((i ? 1 : -1) * 0.66 * s, 0.4 * hs + (charging ? 0.1 : 0), 0.05); a.scale.setScalar(1 - amt * 0.4); });
+    u.arms.forEach((a, i) => { // 12/9: 歩くと左右交互に腕を振り、溜めでは上げて踏ん張り、膨らむとばたつかせる
+      const sd = i ? 1 : -1, sw = !amt && e.state === 'walk' ? Math.sin(e.anim * 7 + (i ? Math.PI : 0)) : 0, fl = flail(t, amt, recovering, sd);
+      const up = charging ? 0.1 + Math.min(1, (e.t || 0) * 3) * 0.08 : breath ? 0.06 : 0;
+      a.position.set(sd * 0.66 * s, 0.4 * hs + up + fl * 0.12 * s, 0.05 + sw * 0.09); a.rotation.x = -sw * 0.5; a.scale.setScalar(1 - amt * 0.4); });
     u.feet.forEach((f, i) => { f.position.x = (i ? 1 : -1) * 0.26 * (1 + amt * 0.8); f.scale.setScalar(1 - amt * 0.4); f.scale.y *= 0.55; });
     const rate = charging ? 6 : breath ? 4 : 1.2;
     u.smoke.forEach((m, i) => { const k = (t * rate * 0.5 + i / 3) % 1; m.position.set(u.chim.position.x - k * 0.15, u.chim.position.y + 0.25 + k * 0.6, -0.05); m.scale.setScalar(1 + k * 1.6); m.material.opacity = (charging ? 0.8 : 0.45) * (1 - k); m.material.color.set(charging ? 0xffc878 : 0xdcd2c8); });

@@ -9,18 +9,23 @@ export function makeGait() { return { ph: 0, x: NaN, y: NaN }; }
 /** 位置 (x, y) まで進んだぶん位相を進める。ワープ（2 単位以上・初回）は位相を変えない。戻り値は位相（0〜1 の周回） */
 export function advanceGait(st, x, y, o = GAIT) {
   const d = Math.hypot(x - st.x, y - st.y);
-  if (Number.isFinite(d) && d < 2) st.ph = (st.ph + d / o.cycle) % 1;
+  if (Number.isFinite(d) && d < 2) { st.ph = (st.ph + d / o.cycle) % 1; st.dph = d / o.cycle; } else st.dph = 0;
   st.x = x; st.y = y;
   return st.ph;
 }
 
 /** 脚 i（0 前・1 中・2 後ろ）、side（−1 左・1 右）の、体の前向きへの足先のずれ pos と持ち上げ lift（0〜1） */
-export function tripodLeg(ph, i, side, o = GAIT) {
+export function tripodLeg(ph, i, side, o = GAIT, fade = 1) {
   const off = (i + (side > 0 ? 1 : 0)) % 2 ? 0.5 : 0;
   const u = (ph + off) % 1, A = o.amp;
-  if (u < 0.5) { const k = u / 0.5, sm = k * k * (3 - 2 * k); return { pos: -A + 2 * A * sm, lift: Math.sin(Math.PI * k) }; } // 遊脚期: 持ち上げて前へ
-  return { pos: A - 2 * A * ((u - 0.5) / 0.5), lift: 0 }; // 立脚期: 地面に着いたまま、体の進みと同じ速さで後ろへ
+  if (u < 0.5) { const k = u / 0.5, sm = k * k * (3 - 2 * k); return { pos: (-A + 2 * A * sm) * fade, lift: Math.sin(Math.PI * k) * fade }; } // 遊脚期: 持ち上げて前へ
+  return { pos: (A - 2 * A * ((u - 0.5) / 0.5)) * fade, lift: 0 }; // 立脚期: 地面に着いたまま、体の進みと同じ速さで後ろへ
 }
+
+// 遅い fps の間引き（ストロボ）対策: 1 フレームで位相が 0.22 周を超えて進むと、脚や跳ねが逆回りやでたらめに見える（車輪が逆に回って見えるのと同じ）。
+// そのときは振れ幅を小さくし、0.42 周以上で 0（脚はそろえた形、跳ねは平均の高さ）にして、ぶれて見える形に近づける。dph は advanceGait が残す st.dph
+export const STROBE = { start: 0.22, end: 0.42 };
+export function strobeFade(dph, o = STROBE) { if (!(dph > o.start)) return 1; return Math.max(0, 1 - (dph - o.start) / (o.end - o.start)); }
 
 // 転がり（イガ火）: 進んだ距離 ÷ 半径だけ回す（前は時刻 t×2.4 で、止まっていても同じ速さで回っていた）。
 // 2D は画面の中の回転なので、左へ進むときは反対向きに回す（向きは横の動きが 0.002 を超えたときだけ切り替え、上下の移動で震えない）。

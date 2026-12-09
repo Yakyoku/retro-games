@@ -3,6 +3,7 @@
 // ・絵はすべて焼いたスプライトの drawImage。毎フレームのグラデーション生成はしない
 // ・判定には一切さわらない（見た目だけ）。当たり半径の表示は sim の値そのまま
 import { FIELD, TUNING, AIR, AREAS } from '../shared/rules.js';
+import { buildArea, islandSpanAt } from '../shared/area-gen.js';
 import { TAU, lerp, clamp, smooth, easeOut, easeBack } from './util.js';
 import { BANKS } from './sprites/player.js';
 import { PANEL_TRACE } from './sprites/ground.js';
@@ -115,6 +116,17 @@ export function createActors(R, A, fx, terrain) {
     }
   }
   // ── 地上の標的 ──
+  // 138 回目: 地上物が島に載っているか（5 点のうち島の外の割合）。エリアごとに島の形を 1 回だけ作って使い回す
+  const islCache = new Map();
+  function floatK(area, o) {
+    let isl = islCache.get(area); if (!isl) { isl = buildArea(area).islands; islCache.set(area, isl); }
+    const r = o.type === 'dock' ? 12 : 8, on = (wy, x) => isl.some((i) => { const sp = islandSpanAt(i, wy); return sp && x >= sp[0] - 2 && x <= sp[1] + 2; });
+    return [[o.wy, o.x], [o.wy - r, o.x], [o.wy + r, o.x], [o.wy, o.x - r], [o.wy, o.x + r]].filter(([wy, x]) => !on(wy, x)).length / 5;
+  }
+  function hoverPad(c, x, y, r, k, t) {
+    c.globalAlpha = 0.42 * k; c.fillStyle = '#02040a'; c.beginPath(); c.ellipse(x + r * 0.35, y + r * 0.9, r * 1.05, r * 0.5, 0, 0, TAU); c.fill(); // 下の奈落に落ちる影（高さがあるので ずれて ぼやける）
+    c.globalAlpha = 1; c.globalCompositeOperation = 'lighter'; A.glow(c, 'cyan', x, y + r * 0.55, r * 1.1, (0.3 + 0.12 * Math.sin(t * 3.1)) * k); c.globalCompositeOperation = 'source-over';
+  }
   function drawGround(c, g, F) {
     const p = g.player, ppx = F.ppx, ppy = F.ppy, D = fireMul(g), kS = 1 - Math.exp(-7 * F.dt), time = F.time;
     c.imageSmoothingQuality = 'high';
@@ -123,7 +135,10 @@ export function createActors(R, A, fx, terrain) {
     c.globalAlpha = 1;
     for (const o of g.ground.values()) {
       if (o.type === 'sigil') continue;
-      const x = o.x, y = F.sc - o.wy, fl = (o.flash / 6) * 0.9, s = gState(o);
+      const x = o.x, fl = (o.flash / 6) * 0.9, s = gState(o);
+      if (s.float === undefined) s.float = (o.type === 'panel' || o.type === 'dock') ? floatK(g.area, o) : 0;
+      const y = F.sc - o.wy + (s.float ? Math.sin(time * 1.6 + o.gid * 1.3) * 0.7 * s.float : 0);
+      if (s.float) hoverPad(c, x, y, o.type === 'dock' ? 13 : 8.5, s.float, time + o.gid); // 138 回目: 島の外にある物は浮遊台に見せる（影・下の光・ゆるい上下。判定の位置は変えない）
       s.recoil *= Math.exp(-9 * F.dt);
       const aim = Math.atan2(ppy - y, ppx - x) - Math.PI / 2;
       if (s.stage < 0) { s.ang = aim; s.stage = 0; }

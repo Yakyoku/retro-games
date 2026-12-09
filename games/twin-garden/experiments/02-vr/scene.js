@@ -7,13 +7,14 @@ import { closePreview } from '/shared/core/preview.js';
 import { motifSpots } from '/shared/core/motifs.js';
 import { C } from '/shared/core/config.js';
 import { windAt, LAND_KICK, stepWobble, makeWobble, LEAN, INERTIA_KICK } from '/shared/anim/wobble.js';
-import { makeGait, advanceGait, tripodLeg, makeRoll, advanceRoll } from '/shared/anim/gait.js';
+import { makeGait, advanceGait, tripodLeg, makeRoll, advanceRoll, strobeFade } from '/shared/anim/gait.js';
 import { turnToward } from '/shared/anim/turn.js';
 import { advanceHop, makeHopClock, hopPose, joyLevel, joySpin } from '/shared/anim/hop.js';
 import { hurtPose, HURT, knockDirs } from '/shared/anim/hurt.js';
 import { makeBlink, stepBlink } from '/shared/anim/blink.js';
 import { ringOut, PEG_POP, SPRING_BOING, makePegs, stepPegs } from '/shared/anim/react.js';
 import { personaPose, PERSONA } from '/shared/anim/persona.js';
+import { talkOpen } from '/shared/anim/mouth.js';
 import { makeIdle, stepIdle, IDLE } from '/shared/anim/idle.js';
 import { makeBump, stepBump, BUMP, makeReverse, stepReverse, REVERSE, makeStart, stepStart, START } from '/shared/anim/bump.js';
 import { makeFright, stepFright } from '/shared/anim/crowd.js';
@@ -430,7 +431,7 @@ export class Renderer3D {
         if (e.kind === 'patrol') {
           // 三脚歩行（2D と同じ shared/anim/gait.js）: 進んだ距離で脚を運び、体は 1 歩ごとに小さく上下する
           const gs = (o.userData.gait = o.userData.gait || makeGait()), ph = advanceGait(gs, tmp.x, tmp.y);
-          for (const l of o.userData.legs || []) { const lg = tripodLeg(ph, l.userData.i, l.userData.sd); l.position.z = l.userData.z + lg.pos; l.position.y = 0.08 + lg.lift * 0.07; l.rotation.z = l.userData.sd * (1.1 - lg.lift * 0.35); }
+          for (const l of o.userData.legs || []) { const lg = tripodLeg(ph, l.userData.i, l.userData.sd, undefined, strobeFade(gs.dph)); l.position.z = l.userData.z + lg.pos; l.position.y = 0.08 + lg.lift * 0.07; l.rotation.z = l.userData.sd * (1.1 - lg.lift * 0.35); }
           o.userData.body.position.y = Math.abs(Math.sin(ph * Math.PI * 2)) * 0.02;
         }
         else {
@@ -671,7 +672,7 @@ export class Renderer3D {
     const body = o.userData.body, u0 = o.userData;
     // 歩き方（shared/anim/persona.js）: アカネは距離 0.55 で 1 跳ね（高さ 0.12・着地でつぶれる）、ソラは 1.3 で 1 周すべって左右に傾く。止まっているときは前の上下
     const kind = o === this.red ? 'round' : 'square', pph = advanceGait((o.userData.persSt = o.userData.persSt || makeGait()), p.x, p.y, PERSONA[kind]);
-    const pp = moving && live ? personaPose(kind, pph, 0.12) : null;
+    const pp = moving && live ? personaPose(kind, pph, 0.12, strobeFade(o.userData.persSt.dph)) : null; // 遅い fps では跳ね・傾きを平均の形へ寄せる
     const bob = pp ? pp.y : (1 + Math.sin(t * 4)) * 0.0125; // 0 より下に沈まない（前は −0.02 まで地面にめり込んだ）
     body.position.y = bob;
     const sq = (u0.sq = (u0.sq || 0) + ((moving ? 0.05 : 0) - (u0.sq || 0)) * (1 - Math.exp(-tdt * 14))); // 動き出し・止まり際は指数でつなぐ
@@ -690,7 +691,7 @@ export class Renderer3D {
       const ey = mood === 'hurt' ? 0.15 : scared ? 1.35 : idle === 'yawn' || phew ? 0.12 : wink ? 0.12 : 1;
       for (const e of u.eyes) { e.scale.y = e.scale.x * ey; e.visible = mood !== 'happy' && !phew; e.userData.arc.visible = mood === 'happy' || phew; e.userData.arc.rotation.z = phew ? Math.PI : 0; } // 笑顔は ∩ の目、ほっとした顔は ‿ の閉じた目（細めた目はにらんで見えた）
       u.face.open.visible = mood === 'happy' || scared || phew || yawn > 0.05;
-      u.face.open.scale.set(scared || phew ? 0.45 : yawn ? 0.7 : 1, scared ? 0.9 : phew ? 0.6 : yawn ? 0.6 + 1.1 * yawn : 1, 1); // あくびは口を縦に、こわがりは小さく丸く開ける
+      u.face.open.scale.set(scared || phew ? 0.45 : yawn ? 0.7 : 1, scared ? 0.9 : phew ? 0.6 : yawn ? 0.6 + 1.1 * yawn : mood === 'happy' && this.joy && this.happy > 0 ? talkOpen(this.joy.happy - this.happy) : 1, 1); /* 捕まえた瞬間は「やった！」の 3 音節で口を開け閉め */ // あくびは口を縦に、こわがりは小さく丸く開ける
       u.face.smile.visible = mood !== 'happy' && !scared && !phew && !(yawn > 0.05);
       u.face.smile.rotation.z = mood === 'hurt' ? 0 : Math.PI; // ミスはへの字
       for (const c of u.face.cheeks) c.visible = mood !== 'hurt';

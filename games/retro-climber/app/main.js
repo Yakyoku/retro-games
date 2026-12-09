@@ -104,6 +104,28 @@ function hudFrac() {
   return hudFracV;
 }
 let touchFracV = 0;
+// 画面の外にいるゴンザ・ミナの方向を、画面の端（上は HUD のすぐ下）に「▲ ゴンザ」のように出す
+// （追従のカメラでは上の階のゴンザ・ミナが画面の外や HUD の下に隠れ、どこを目指すか分からなかったため）
+const edgeV = new THREE.Vector3();
+function edgeMarks() {
+  const marks = [['hud-edge-boss', run && run.g.boss && !run.g.boss.defeated ? run.g.boss : null, 'ゴンザ', 2.6], ['hud-edge-cap', run && run.g.captive, 'ミナ', 1.0]];
+  const on = !!run && screenName === 'play' && !run.g.stage.tutorial && !paused && run.g.phase === 'play';
+  const topPx = hudFracV * innerHeight + 4, botPx = innerHeight * (1 - touchFracV) - 4;
+  for (const [id, o, name, head] of marks) {
+    const el = document.getElementById(id); if (!el) continue;
+    if (!on || !o) { el.hidden = true; continue; }
+    edgeV.set(o.x, o.y + head, 0).project(cam2d);
+    const x = (edgeV.x + 1) / 2 * innerWidth, y = (1 - edgeV.y) / 2 * innerHeight;
+    const above = y < topPx, left = x < 0, right = x > innerWidth;
+    if (!above && !left && !right && y < botPx) { el.hidden = true; continue; }
+    const arrow = above ? (left ? '◤' : right ? '◥' : '▲') : left ? '◀' : right ? '▶' : '▼';
+    const t = `${arrow} ${name}`; if (el.textContent !== t) el.textContent = t;
+    el.hidden = false;
+    const w = el.offsetWidth || 80;
+    el.style.left = Math.max(w / 2 + 6, Math.min(innerWidth - w / 2 - 6, x)) + 'px';
+    el.style.top = Math.max(topPx, Math.min(botPx - 30, y)) + 'px';
+  }
+}
 function fitCamera(dt = 0) {
   const st = world.stage || STAGES[0];
   const W = st.width, H = st.height;
@@ -711,7 +733,7 @@ function loop(now, xrFrame) {
   updateHUD(dt);
   if (vr.active) { vr.charsMode = charsOn ? charsMode : null; vr.frame(dt, timeSec, run, xrFrame, o, activeMenu); renderer.render(scene, vr.camera); }
   else if (charsOn) { renderChars(dt); }
-  else { fitCamera(dt); renderer.render(scene, cam2d); }
+  else { fitCamera(dt); renderer.render(scene, cam2d); edgeMarks(); }
   // 計測（平均だけでなく、遅いフレームの割合も）
   const ft = now - prevFrame; prevFrame = now;
   frameTimes.push(ft); if (frameTimes.length > 240) frameTimes.shift();

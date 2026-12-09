@@ -28,7 +28,10 @@ const SCENES = {
   tutorial: { q: '?start=tutorial', run: async (p) => { await waitPlay(p); await p.keyboard.down('ArrowRight'); await p.waitForTimeout(2500); await p.keyboard.up('ArrowRight'); } },
   stage1: { q: '?start=1&debug', run: async (p) => { await waitPlay(p); await p.waitForTimeout(6000); } },
   stage2: { q: '?start=2&debug', run: async (p) => { await waitPlay(p); await p.waitForTimeout(6000); } },
-  stage3: { q: '?start=3&debug', run: async (p) => { await waitPlay(p); await p.waitForTimeout(6000); } },
+  stage3: { q: '?start=3&debug', run: async (p) => { await waitPlay(p); await p.waitForTimeout(6000);
+    // 追従のカメラで上の階が画面の外になるとき、ゴンザ・ミナの方向の印が出ていること
+    const edge = await p.evaluate(() => ['hud-edge-boss', 'hud-edge-cap'].map((id) => !document.getElementById(id).hidden));
+    if (!edge.every(Boolean)) throw new Error('画面の外のゴンザ・ミナの印が出ていない: ' + JSON.stringify(edge)); } },
   stage4: { q: '?start=4&debug', run: async (p) => { await waitPlay(p); await p.waitForTimeout(6000); } },
   // 面の始まりの案内（READY の間）。撮影が遅いので READY の途中に留めて撮る
   ...Object.fromEntries([1, 2, 3, 4].map((n) => ['cue' + n, { q: `?start=${n}&debug`, run: async (p) => {

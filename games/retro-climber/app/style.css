@@ -80,6 +80,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1424; col
 .hud-cell.lives span { color: var(--gold); letter-spacing: .1em; }
 #hud-time.low { color: #ff6a5a; }
 .hud-tags { position: absolute; top: calc(var(--safe-t) + 1vh + var(--u) * 3.8); left: 0; right: 0; display: flex; justify-content: center; gap: .6em; font-size: calc(var(--u) * 0.9); }
+.edge-mark { position: absolute; transform: translate(-50%, 0); padding: .2em .8em; border-radius: 999px; background: rgba(6,10,20,.8); border: 2px solid var(--line); font-size: max(12px, calc(var(--u) * 0.85)); font-weight: 800; white-space: nowrap; }
+.edge-mark.boss { border-color: #b48cff; color: #e2d2ff; }
+.edge-mark.cap { border-color: var(--teal); color: #c9fbff; }
 .tag { padding: .25em .9em; border-radius: 999px; background: rgba(6,10,20,.75); border: 1px solid var(--line); font-weight: 800; }
 .tag.hammer { color: #1b0e04; background: var(--gold); }
 .tag.device { color: #e9fff0; background: rgba(20, 110, 60, .85); }

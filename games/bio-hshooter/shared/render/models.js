@@ -304,10 +304,19 @@ export function buildPod() {
   // 相棒の「目」: 芯の手前に光の虹彩と黒い瞳。いつもカメラの方を向き、動く向きを見て、ときどきまばたき（殻のすき間から覗く）
   const eyeG = new THREE.Group(); g.add(eyeG);
   const eye = new THREE.Group(); eye.position.z = 0.78; eyeG.add(eye); // 殻の手前に浮かぶ（殻の内側だと花弁に隠れる）
-  const irisM = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
+  // 動き 20 番（自走 155）: まぶたの形で表情を作る。虹彩・瞳・光の点を同じ「まぶたの線」で切り抜く（目の中の座標で）
+  //   上まぶた y > uTop + uV·|x|/0.15（uV>0 は真ん中が下がる V＝怒り、uV<0 は外が下がる＝哀しみ）
+  //   下まぶた y < uBot + uArc·(1−(x/0.15)²)（真ん中が持ち上がる弧＝笑った ^ の目）
+  const lidU = { uTop: { value: 1 }, uV: { value: 0 }, uBot: { value: -1 }, uArc: { value: 0 } };
+  const lidMat = (color) => new THREE.ShaderMaterial({ toneMapped: false, uniforms: { ...lidU, uColor: { value: color }, uOff: { value: new THREE.Vector2() } },
+    vertexShader: 'varying vec2 vP; uniform vec2 uOff; void main(){ vP = position.xy + uOff; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'varying vec2 vP; uniform vec3 uColor; uniform float uTop, uV, uBot, uArc; void main(){ float ax = abs(vP.x) / 0.15; if (vP.y > uTop + uV * ax) discard; if (vP.y < uBot + uArc * (1.0 - min(1.0, ax * ax))) discard; gl_FragColor = vec4(uColor, 1.0); }' });
+  const irisM = lidMat(new THREE.Color(1, 1, 1)), pupilM = lidMat(new THREE.Color(0x020306)), glintM = lidMat(new THREE.Color(2, 2, 2));
+  irisM.color = irisM.uniforms.uColor.value; // 既存の irisM.color.copy(...) をそのまま使う
   const iris = mesh(geo('pod-iris', () => new THREE.CircleGeometry(0.15, 28)), irisM); eye.add(iris);
-  const pupil = mesh(geo('pod-pupil', () => new THREE.CircleGeometry(0.075, 20)), new THREE.MeshBasicMaterial({ color: 0x020306 })); pupil.position.z = 0.004; eye.add(pupil);
-  const glint = mesh(geo('pod-glint', () => new THREE.CircleGeometry(0.022, 10)), new THREE.MeshBasicMaterial({ color: new THREE.Color(2, 2, 2), toneMapped: false })); glint.position.set(0.035, 0.04, 0.008); eye.add(glint);
+  const pupil = mesh(geo('pod-pupil', () => new THREE.CircleGeometry(0.075, 20)), pupilM); pupil.position.z = 0.004; eye.add(pupil);
+  const glint = mesh(geo('pod-glint', () => new THREE.CircleGeometry(0.022, 10)), glintM); glint.position.set(0.035, 0.04, 0.008); eye.add(glint);
+  let angry = 0, sad = 0, freeT = 0; // 表情の強さ（0〜1）
   let blinkT = 2 + Math.random() * 2, blink = 0, lookX = 0, lookY = 0, squint = 0;
   const col = new THREE.Color(), tcol = new THREE.Color();
   let yaw = 0, spin = 2.2, cageA = 0, prevState = null, punch = 0, punchT = 1;
@@ -352,7 +361,7 @@ export function buildPod() {
       // うなずき: 目が下へ 2 回こくこく沈み、うれしそうに細める（0.6 秒）
       nodT += dt; wideT += dt;
       const nod = nodT < 0.6 ? Math.sin(nodT / 0.6 * Math.PI * 2) ** 2 * (1 - nodT / 0.6) : 0;
-      eye.position.y = -0.09 * nod; if (nod > 0) eye.scale.y *= 1 - 0.55 * nod;
+      eye.position.y = -0.09 * nod; if (nod > 0) eye.scale.y *= 1 - 0.2 * nod; /* 自走 155: 細めるのは控えめにして、笑いは下まぶたの弧で */
       // 見開き: 切り離した瞬間に目が 1.4 倍に開き、瞳が小さく縮む（0.5 秒で戻る）
       const wide = wideT < 0.5 ? Math.exp(-wideT * 6) : 0;
       if (wide > 0) { eye.scale.multiplyScalar(1 + 0.4 * wide); eye.scale.y = Math.max(eye.scale.y, 1 + 0.3 * wide); }
@@ -362,6 +371,18 @@ export function buildPod() {
       lookX = damp(lookX, fast ? 0.06 * fwd : Math.max(-0.05, Math.min(0.05, (ctx.vx || 0) * 0.006 + 0.02 * fwd)), 8, dt);
       lookY = damp(lookY, Math.max(-0.05, Math.min(0.05, (ctx.vy || 0) * 0.006)), 8, dt);
       pupil.position.x = lookX; pupil.position.y = lookY; glint.position.x = 0.035 + lookX * 0.5; glint.position.y = 0.04 + lookY * 0.5;
+      pupilM.uniforms.uOff.value.set(pupil.position.x, pupil.position.y); glintM.uniforms.uOff.value.set(glint.position.x, glint.position.y);
+      // 表情（自走 155）: 喜＝装着のうなずき（下まぶたの弧）／怒＝切り離して独りで戦う間（V の上まぶたでにらむ）／
+      // 哀＝独りで 3 秒を過ぎると外側が垂れて寂しげに（呼び戻されると消える）／驚＝切り離しの瞬間の見開き／怖＝敵弾が近いとつむる
+      freeT = pod.state === 'free' ? freeT + dt : 0;
+      const alone = pod.state === 'launch' || pod.state === 'free';
+      angry = damp(angry, alone && freeT < 3 && wide < 0.3 ? 1 : 0, 6, dt);
+      sad = damp(sad, freeT >= 3 ? Math.min(1, (freeT - 3) / 1.5) : 0, 4, dt);
+      const joy = Math.max(nod > 0 ? Math.min(1, nod * 3) : 0, 0);
+      lidU.uTop.value = 0.2 - (0.19 * angry + 0.12 * sad) * (1 - squint);
+      lidU.uV.value = 0.11 * angry - 0.13 * sad;
+      lidU.uBot.value = -0.16 - 0.04 * (1 - joy); lidU.uArc.value = 0.17 * joy;
+      this.mood = { joy, angry, sad, wide, fear: squint }; // 測定用（tools/faces.mjs）
     },
   };
 }

@@ -57,6 +57,8 @@ export class Person3D {
       a.hand = new THREE.Group(); add(a.hand);
       const palm = new THREE.Mesh(new THREE.SphereGeometry(0.048, 12, 10), M.glove); palm.scale.set(1.05, 0.9, 0.85); a.hand.add(palm);
       const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.016, 0.035, 3, 6), M.glove); thumb.position.set(0.02, 0.03, 0.035); thumb.rotation.z = -0.8; a.hand.add(thumb);
+      // 人さし指（合図で指さす・操作盤を押すときだけ伸ばす）
+      a.index = new THREE.Mesh(new THREE.CapsuleGeometry(0.013, 0.06, 3, 6), M.glove); a.index.rotation.z = -Math.PI / 2; a.index.position.set(0.075, 0.005, 0); a.index.visible = false; a.hand.add(a.index);
       if (!i && L.band) { a.bandM = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.07, 14), M.band); a.upper.add(a.bandM); a.bandM.position.y = 0.45; }
       return a;
     });
@@ -188,6 +190,7 @@ export class Person3D {
       vA.copy(vB); vB.set(Ar.hand[0], Ar.hand[1], hz);
       this.placeLimb(m.fore, vA, vB);
       m.hand.position.copy(vB); m.hand.rotation.set(0, 0, Ar.gunA);
+      m.index.visible = Ar.hand_ === 'point';
       if (!i) { this.gun.position.copy(vB); this.gun.rotation.set(0, 0, Ar.gunA); }
     });
     this.torso.position.set(P.hip[0], P.hip[1], 0);

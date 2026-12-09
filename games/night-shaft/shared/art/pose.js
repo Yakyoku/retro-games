@@ -289,6 +289,10 @@ export function computePose(kind, o = {}) {
     const tap = u > 0.3 && u < 0.5 ? 0.12 : 0;
     arms = [arms[0], armFK(shs[1], lerp(0.06, 1.38 + tap, k), lerp(0.3, 0.12 - tap * 0.5, k))];
   }
+  // 奥の手の形（描画用）: 合図で指さす・操作盤を押す・構えで添える・扉を押す・ふだんは軽く握る
+  const pointing = o.point != null && (kind === 'idle' || kind === 'move') && clamp(o.point, 0, 1) > 0.08 && clamp(o.point, 0, 1) < 0.92;
+  const pressing = o.press != null && (kind === 'idle' || kind === 'aim') && o.press > 0.1 && o.press < 0.8;
+  arms = [arms[0], { ...arms[1], hand_: pointing || pressing ? 'point' : armMode === 'door' || (kind === 'door' && o.doorIn) ? 'open' : (armMode === 'aim' || aimK > 0.5) ? 'support' : 'relax' }];
   let P = { hip, chest, shoulder: sh, neck, head, lean, headTilt: hd - lean, legs, arms, kind, twist };
   if (kind === 'dead') P = o.fallFwd ? deadPoseFwd(o.deadT ?? 0, P) : deadPose(o.deadT ?? 0, P);
   return P;

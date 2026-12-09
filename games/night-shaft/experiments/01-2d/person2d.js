@@ -79,17 +79,52 @@ function figure(c, P, A, look, pass, bulk, guard, o) {
     taper(Ar.shoulder, Ar.elbow, 0.125 * bulk, 0.1, col, far ? null : shade(look.coat, 0.14));
     taper(Ar.elbow, Ar.hand, 0.1, 0.082, col, far ? null : shade(look.coat, 0.12));
     if (withGun) gun(Ar.hand, Ar.gunA);
-    // 手袋（親指つき）
-    const g = look.glove || look.skin;
-    circle(Ar.hand, 0.05, far ? shade(g, -0.15) : g);
-    const th = [Ar.hand[0] + Math.cos(Ar.gunA + 0.9) * 0.045, Ar.hand[1] + Math.sin(Ar.gunA + 0.9) * 0.045];
-    circle(th, 0.022, far ? shade(g, -0.15) : g);
+    hand(Ar, far, withGun ? 'grip' : Ar.hand_ || 'relax');
     if (!far && look.band && !OL) { // 腕章
       const m = [lerp(Ar.shoulder[0], Ar.elbow[0], 0.45), lerp(Ar.shoulder[1], Ar.elbow[1], 0.45)];
       const m2 = [lerp(Ar.shoulder[0], Ar.elbow[0], 0.56), lerp(Ar.shoulder[1], Ar.elbow[1], 0.56)];
       const dx = m2[0] - m[0], dy = m2[1] - m[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L * 0.067, ny = dx / L * 0.067;
       poly([[m[0] + nx, m[1] + ny], [m2[0] + nx, m2[1] + ny], [m2[0] - nx, m2[1] - ny], [m[0] - nx, m[1] - ny]], look.band);
     }
+  };
+  // 手（手袋）: 銃を握る・構えで添える・指さす・開く・軽く握る
+  const hand = (Ar, far, mode) => {
+    const g0 = look.glove || look.skin, g = far ? shade(g0, -0.15) : g0, gl = shade(g, -0.28);
+    const h = Ar.hand;
+    const fa = Math.atan2(h[1] - Ar.elbow[1], h[0] - Ar.elbow[0]); // 前腕の向き
+    const at = (ang, d, base = h) => [base[0] + Math.cos(ang) * d, base[1] + Math.sin(ang) * d];
+    const seam = (p0, p1) => { if (OL) return; c.strokeStyle = gl; c.lineWidth = 0.008; c.lineCap = 'round'; c.beginPath(); c.moveTo(p0[0], p0[1]); c.lineTo(p1[0], p1[1]); c.stroke(); };
+    if (mode === 'grip') { // 銃把を 3 本の指で包み、人さし指は引き金の上でまっすぐ（用心金の外）、親指は奥側
+      const ga = Ar.gunA, G = (lx, ly) => [h[0] + lx * Math.cos(ga) - ly * Math.sin(ga), h[1] + lx * Math.sin(ga) + ly * Math.cos(ga)];
+      taper(G(-0.06, -0.015), G(-0.07, -0.075), 0.085, 0.075, g, null);       // 手の甲（銃把の横）
+      for (let i = 0; i < 3; i++) taper(G(-0.045, -0.035 - i * 0.026), G(-0.008 - i * 0.004, -0.04 - i * 0.026), 0.026, 0.022, shade(g, 0.04 * (i % 2)), null); // 中指・薬指・小指
+      taper(G(-0.03, -0.002), G(0.07, 0.006), 0.024, 0.019, g, null);         // 人さし指（フレームに沿う）
+      seam(G(-0.04, -0.024), G(-0.005, -0.027)); seam(G(-0.04, -0.05), G(-0.008, -0.053));
+      return;
+    }
+    if (mode === 'support') { // 構えた手の下に添えて包む
+      circle(h, 0.045, g);
+      for (let i = 0; i < 3; i++) taper(at(fa + 0.9, 0.02 + i * 0.012), at(fa + 0.25, 0.06 + i * 0.006), 0.022, 0.018, g, null);
+      return;
+    }
+    if (mode === 'point') { // 人さし指でまっすぐ指す。ほかの指は握る
+      circle(h, 0.042, g);
+      taper(at(fa, 0.02), at(fa, 0.105), 0.024, 0.017, g, null);
+      circle(at(fa + 1.2, 0.035), 0.017, g); // 親指
+      seam(at(fa - 1.2, 0.03), at(fa - 0.4, 0.035));
+      return;
+    }
+    if (mode === 'open') { // 手のひらを開いて押す
+      taper(at(fa, -0.005), at(fa, 0.04), 0.07, 0.065, g, null);
+      for (let i = 0; i < 4; i++) { const off = (i - 1.5) * 0.016; const b = [h[0] - Math.sin(fa) * off, h[1] + Math.cos(fa) * off]; taper(at(fa, 0.05, b), at(fa, 0.095 - Math.abs(i - 1.2) * 0.008, b), 0.017, 0.014, g, null); }
+      circle(at(fa + 1.1, 0.04), 0.017, g);
+      return;
+    }
+    // 軽く握った手（指を少し曲げ、親指を添える）
+    circle(h, 0.047, g);
+    taper(at(fa, 0.02), at(fa + 0.9, 0.06), 0.03, 0.022, g, null);
+    circle(at(fa + 1.4, 0.04), 0.02, g);
+    seam(at(fa - 0.6, 0.035), at(fa + 0.5, 0.04));
   };
   const gun = (h, ga) => {
     c.save(); c.translate(h[0], h[1]); c.rotate(ga);

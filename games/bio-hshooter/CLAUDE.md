@@ -558,6 +558,9 @@ games/bio-hshooter/
 - 2026-12-10 03:40 自走 165 回目（光と演出 9→10、視点を「光の点滅の安全」に）: tools/flash.mjs（motion.mjs と同じ起動、app の描画ループを止め、自前の step＋world.sync に本番の露出（1.05+0.85·flashV）と composer（ブルームあり）で描画し、160×90 に縮めて相対輝度（sRGB を線形に）の画面全体と 4 分割の平均。WCAG 2.3.1: 差 0.1 以上・暗い側 0.8 未満の向きの反対な変化の組を 1 回、どの 1 秒の窓でも 3 回以下）。
   場面: 4 面の稲妻（atmos.nextBolt=0）・ボス撃破（s.flash=20）・大きな爆発 3 つ・0.1 秒おきの連鎖 8 つ（第 2・3 面）。測り方の注意: 場面の外の乱数の稲妻と、無敵の自機に当たった敵の爆発が混ざって結果が毎回ばらついた → nextBolt=99 と毎コマ s.enemies・s.ebullets を空に。
   結果（FLASH_GAP=0 が前）: 稲妻・ボス撃破は 0 回・明るさ 0.01〜0.02、連鎖 8 つは 4 分の 1 で 2 回・最大 0.60〜0.63 → 1〜2 回・0.46〜0.50。world.js の flashGate(s)（s ≥ 0.7 の爆発で、前の大きな閃光から FLASH_GAP=0.35 秒たっていなければ強さ gap/0.35（最低 0.2））を parts.boom の白い板（明るさ・大きさ）と flashAt に掛ける。window.__vb に scene・composer・opts（測定用）。tests/flash.test.js。VR（ブルームなし）は測っていない
+- 2026-12-10 04:10 自走 166 回目（UI・わかりやすさ 9→10、視点を「実際の背景に対する文字」に）: tools/hudcontrast.mjs（大画面版 ?inv・960×540、各面で startStage → 9 秒、HUD あり・HUD を隠した画面を撮り、#hud の文字の要素の位置・色・不透明度・大きさを hud.json に）＋ .py（背景は文字の枠の中の明るい方から 5%、文字色は不透明度で背景の平均に混ぜる、WCAG 1.4.3 の 4.5／大きい文字 3.0、text-shadow は考えない）: 32 個すべて合格・最小 6.26（第 1 面の面の名前）。
+  HI は .top の space-between の真ん中の子で、面の名前の長さに押されて中央からずれていた（960 幅で中心 437）→ style.css で #hud .top の 2 番目の div を left 50%・translateX(−50%)、#stname は max-width calc(50% − 5.4em)・nowrap・ellipsis・右寄せ、.tight で字間 .3em→.1em。app.js の fitStname()（名前が変わったときと resize で、はみ出せば .tight、まだなら data-short の「L2 · S4 名前」）。
+  tools/stname.mjs（iPhone SE・Pixel 7・Galaxy S9+・iPad Mini の横向きと PC で 1 周目／2 周目の第 4 面）: HI の組の中心のずれ ≤0.5px、切れ 0、隙間 15px 以上（iPhone SE・Galaxy の 2 周目は短い形）。採点: 文字のコントラスト・文字の大きさ（自走 88〜90）・重なり・はみ出しを測って直し終えたので 10（実機は weekend）
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

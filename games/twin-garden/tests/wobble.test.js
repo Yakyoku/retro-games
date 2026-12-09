@@ -51,3 +51,12 @@ test('見た目の慣性（INERTIA_KICK）: 走り出しは体が後ろに残り
   for (const q of r) { assert.ok(q.startMin < -0.02, `走り出しで後ろへ ${q.startMin}`); assert.ok(q.stopMax > q.steady + 0.03, `止まるとつんのめる ${q.stopMax}`); assert.ok(q.settle !== null && q.settle < 1, `起きる ${q.settle}`); }
   assert.ok(Math.abs(r[0].stopMax - r[2].stopMax) < 0.01);
 });
+test('風と着地: テーマで強さが違い、着地の一押しは前へ振れてから 1 秒で静まる', async () => {
+  const { windAt, WIND, LAND_KICK, makeWobble, stepWobble } = await import('../shared/anim/wobble.js');
+  const peak = (th) => { let m = 0; for (let i = 0; i < 600; i++) m = Math.max(m, Math.abs(windAt(i / 60, th))); return m; };
+  assert.ok(peak('meadow') > peak('dusk') && peak('dusk') > peak('moon') && peak('meadow') <= WIND.meadow + 1e-9);
+  assert.ok(Math.abs(windAt(1, 'meadow', 0) - windAt(1, 'meadow', 2.1)) > 0.01, 'キャラで位相がずれる');
+  const s = makeWobble(); s.w += LAND_KICK; const a = []; for (let i = 0; i < 90; i++) a.push(stepWobble(s, 0, 1 / 60));
+  assert.ok(Math.max(...a) > 0.15 && Math.min(...a) < 0, '前へ振れて揺り戻す');
+  assert.ok(a.slice(60).every((v) => Math.abs(v) < 0.02), '1 秒で静まる');
+});

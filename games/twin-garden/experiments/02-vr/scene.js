@@ -6,7 +6,7 @@ import { MARKS } from '/shared/ui/marks.js';
 import { closePreview } from '/shared/core/preview.js';
 import { motifSpots } from '/shared/core/motifs.js';
 import { C } from '/shared/core/config.js';
-import { stepWobble, makeWobble, LEAN, INERTIA_KICK } from '/shared/anim/wobble.js';
+import { windAt, LAND_KICK, stepWobble, makeWobble, LEAN, INERTIA_KICK } from '/shared/anim/wobble.js';
 import { makeGait, advanceGait, tripodLeg } from '/shared/anim/gait.js';
 import { turnToward } from '/shared/anim/turn.js';
 import { advanceHop, makeHopClock, hopPose, joyLevel } from '/shared/anim/hop.js';
@@ -446,7 +446,7 @@ export class Renderer3D {
       // ばね草で跳ねている自機は弧の形に持ち上げる（見た目だけ）
       // ため → 伸びて飛ぶ → 着地でつぶれる（shared/anim/hop.js）。縦横の倍率は placeActor の体のつぶれに掛ける
       this.hopClk = this.hopClk || [makeHopClock(), makeHopClock()];
-      [this.red, this.blue].forEach((o, k) => { const hn = Math.round(C.springSec * 60), was = this.hopClk[k].el, ps = advanceHop(this.hopClk[k], g.hops && g.hops[k], hn, this.lastDt || 1 / 60), now = this.hopClk[k].el; if (was != null && was < hn / 60 && now != null && now >= hn / 60) { const p = k ? g.blue : g.red; this.burst(p.x, p.y, 0xe8dcb4, 12, true); } const pz = ps.y === 0 && ps.sx === 1 && ps.sy === 1 && this.happy > 0 && this.joy ? hopPose(this.joy.happy - this.happy, this.joy.sec, this.joy.cheer) : ps; o.position.y = pz.y; o.userData.hopPose = pz; }); // 捕まえた瞬間は小さく跳ねる（決めのポーズ）
+      [this.red, this.blue].forEach((o, k) => { const hn = Math.round(C.springSec * 60), was = this.hopClk[k].el, ps = advanceHop(this.hopClk[k], g.hops && g.hops[k], hn, this.lastDt || 1 / 60), now = this.hopClk[k].el; if (was != null && was < hn / 60 && now != null && now >= hn / 60) { const p = k ? g.blue : g.red; this.burst(p.x, p.y, 0xe8dcb4, 12, true); o.userData.landKick = 1; } const pz = ps.y === 0 && ps.sx === 1 && ps.sy === 1 && this.happy > 0 && this.joy ? hopPose(this.joy.happy - this.happy, this.joy.sec, this.joy.cheer) : ps; o.position.y = pz.y; o.userData.hopPose = pz; }); // 捕まえた瞬間は小さく跳ねる（決めのポーズ）
       // 盤の端にぶつかると縦につぶれて横に広がり、壁と反対へ少し跳ね返る（見た目だけ）
       // ミスでは、ぶつかった敵と反対へ飛ばされ、終わりに元の位置へ戻る（見た目だけ）
       if (g.phase === 'miss' && this.hurtP && this.knockDir) [this.red, this.blue].forEach((o, k) => { const kd = this.knockDir[k]; if (!kd) return; o.position.x += kd.x * HURT.knock * this.hurtP.kb; o.position.z += kd.y * HURT.knock * this.hurtP.kb; });
@@ -676,7 +676,7 @@ export class Renderer3D {
     const u = o.userData;
     if (u.eyes) {
       const wink = stepBlink((u.blinkSt = u.blinkSt || makeBlink(o === this.red ? 11 : 29)), t); // 2〜6 秒でばらつき、ときどき 2 回続く
-      const yawn = idle === 'yawn' ? Math.sin(Math.min(1, ((this.idleT - 7) % 3) / 1.3) * Math.PI) : 0;
+      const yawn = idle === 'yawn' ? Math.max(0, Math.sin(Math.min(1, ((this.idleT - 7) % 3) / 1.3) * Math.PI)) : 0;
       const scared = mood === 'scared';
       const phew = mood === 'phew';
       const ey = mood === 'hurt' ? 0.15 : scared ? 1.35 : idle === 'yawn' || phew ? 0.12 : wink ? 0.12 : 1;
@@ -697,8 +697,10 @@ export class Renderer3D {
         u.wobX = u.wobX || makeWobble(); u.wobZ = u.wobZ || makeWobble();
         let dr = o.rotation.y - ry0; dr = Math.atan2(Math.sin(dr), Math.cos(dr));
         const sp = Math.hypot(v.x, v.y) * 60, hop = o.position.y > 0.01 ? 0.3 : 0;
-        pv.rotation.x = stepWobble(u.wobX, -sp * 0.09 - hop, dtw);
-        pv.rotation.z = stepWobble(u.wobZ, (dr / Math.max(dtw, 1e-3)) * 0.05, dtw);
+        if (u.landKick) { u.wobX.w -= LAND_KICK; u.landKick = 0; } // 着地で飾りが前へお辞儀して揺り戻す
+        const wph = o === this.red ? 0 : 2.1;
+        pv.rotation.x = stepWobble(u.wobX, -sp * 0.09 - hop + windAt(t, this.theme, wph) * 0.6, dtw);
+        pv.rotation.z = stepWobble(u.wobZ, (dr / Math.max(dtw, 1e-3)) * 0.05 + windAt(t * 0.9, this.theme, wph + 1), dtw); // 風でかすかにそよぐ
       }
       // 首かしげ（からまりの案内の間）: 2 人で反対へ傾け、頭の上に「?」。口は小さな「お」
       const pz = mood === 'puzzled', side = o === this.red ? 1 : -1, pk = pz ? Math.min(1, (2.4 - this.puzzle) * 5, this.puzzle * 4) : 0;

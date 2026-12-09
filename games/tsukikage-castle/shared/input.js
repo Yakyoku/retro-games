@@ -66,6 +66,7 @@ export class Input {
   }
   // 押しっぱなしを解放する。メニューの「押した瞬間」の記憶は「全部押されていた」にして、
   // いま物理的に押されているボタン（ポーズを開いた Start など）が次のフレームで押し直し扱いにならないようにする
+  socd = { left: false, right: false, up: false, down: false, h: null, v: null };
   releaseAll() { this.down.clear(); this.tapped.clear(); this.touch = {}; this.xr = {}; this.padState = {}; this.prevMenu = { up: true, down: true, left: true, right: true, ok: true, back: true, pause: true }; }
   setTouch(t) { this.touch = t; if (Object.values(t).some(Boolean)) this.lastDevice = 'touch'; }
   setXR(x) { this.xr = x; }
@@ -93,7 +94,13 @@ export class Input {
   state() {
     const s = {};
     for (const a of ACTIONS) s[a] = this.key(a) || !!this.padState[a] || !!this.touch[a] || !!this.xr[a];
-    if (s.left && s.right) { s.left = s.right = false; }
+    // 左右の同時押しは「後から押した方」を優先（以前は両方を消して止まっていた。左を押したまま右を足すと立ち止まる）。
+    // 片方を離すまで選んだ向きを保つ。上下も同じ
+    for (const [a, b, k] of [['left', 'right', 'h'], ['up', 'down', 'v']]) {
+      const pa = this.socd[a], pb = this.socd[b]; this.socd[a] = s[a]; this.socd[b] = s[b];
+      if (s[a] && s[b]) { if (!this.socd[k]) this.socd[k] = pa && !pb ? b : pb && !pa ? a : null; if (this.socd[k]) s[this.socd[k] === a ? b : a] = false; else s[a] = s[b] = false; }
+      else this.socd[k] = null;
+    }
     return s;
   }
   // メニュー用の押した瞬間（長押しは一定間隔で繰り返す）

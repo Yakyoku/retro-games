@@ -186,3 +186,4 @@
 - 2026-12-09 片付けの本体は play3d/dispose.js の disposeModel(m, shared, keepTex)（render3d は MAT と VR の文字の板の絵を渡す）。テスト「消えた敵のモデルの形を片付け、共有の材質は残す」（models3d.test.js）。長く遊んだときのメモリ: scratchpad の heapgrow.cjs（ごみ集めの後のヒープ・GPU の形と絵の数）。
 - 2026-12-09 音源の慣らし（synth.js の warmUpSynth(sr, patches, samples, songs, sfx, blocks)）: worklet の init と ScriptProcessor の予備経路（120 ブロック）で、使い捨ての音源にボス曲と全効果音を鳴らして 240 ブロック空回しする（速い CPU で約 0.19 秒）。最初の 0.5 秒の 1 ブロックの平均 0.55→0.17ms。テスト「音源の慣らしは本番の音を変えない」。
 - 2026-12-09 画面の揺れの設定（save.js の shake・shakeK(save, reduce)）: null＝端末に従う（prefers-reduced-motion: reduce なら 0、それ以外 1）、1・0.5・0 を選べる。render.js の sh と render3d.js のカメラの揺れに掛ける。設定の並びは「画面の揺れ」→「画面の閃き」。テスト「画面の揺れは端末の動きを減らす設定に従い、選んで変えられる」。確かめ方: Playwright の emulateMedia({ reducedMotion })（scratchpad の shakechk.cjs）。
+- 2026-12-09 左右・上下の同時押し（input.js の state と this.socd）: 後から押した方を優先、片方を離すまで保つ（同時に押し始めたときだけ両方消す）。state() は 1 フレームに何度も呼ばれるが、入力が同じなら結果も同じ。テスト「左右を同時に押すと後から押した方へ進む」。

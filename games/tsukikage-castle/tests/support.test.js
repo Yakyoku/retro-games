@@ -467,3 +467,20 @@ test('画面の揺れは端末の動きを減らす設定に従い、選んで�
   const s = loadSave({ getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) });
   assert.equal(s.data.shake, null, 'おかしな値は「端末に従う」に戻す');
 });
+
+// 左右の同時押し（input.js の state）: 後から押した方を優先し、片方を離すまで保つ
+test('左右を同時に押すと後から押した方へ進む', async () => {
+  const g0 = { addEventListener: globalThis.addEventListener, document: globalThis.document };
+  globalThis.addEventListener = () => {}; globalThis.document = { addEventListener() {}, hidden: false };
+  try {
+    const { Input } = await import('../shared/input.js');
+    const inp = new Input(), K = (a) => inp.keys[a][0], st = () => { const s = inp.state(); return (s.left ? 'L' : '') + (s.right ? 'R' : '') + (s.up ? 'U' : '') + (s.down ? 'D' : ''); };
+    inp.down.add(K('left')); assert.equal(st(), 'L');
+    inp.down.add(K('right')); assert.equal(st(), 'R', '左を押したまま右を足すと右へ'); assert.equal(st(), 'R', '何度読んでも同じ');
+    inp.down.delete(K('right')); assert.equal(st(), 'L', '右を離すと左に戻る');
+    inp.down.add(K('right')); assert.equal(st(), 'R'); inp.down.delete(K('left')); assert.equal(st(), 'R');
+    inp.down.add(K('left')); assert.equal(st(), 'L', '右を押したまま左を足すと左へ');
+    inp.down.clear(); st(); inp.down.add(K('left')); inp.down.add(K('right')); assert.equal(st(), '', '同じ瞬間に両方なら止まる');
+    inp.down.clear(); st(); inp.down.add(K('down')); st(); inp.down.add(K('up')); assert.equal(st(), 'U', '上下も同じ');
+  } finally { globalThis.addEventListener = g0.addEventListener; globalThis.document = g0.document; }
+});

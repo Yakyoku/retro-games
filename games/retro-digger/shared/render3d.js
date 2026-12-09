@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { TUNE3D as T, RULES } from './config.js';
 import { THEMES } from './stages.js';
 import { cellCenter, isOpen } from './game3d.js';
-import { inflateAmount, inflateRecovering } from './rules.js';
+import { inflateAmount, inflateRecovering, airPunch } from './rules.js';
 import { makeChaser, makeFire, poseEnemy, makeRock, makeNozzle, disposeTree } from './models3d.js';
 
 const C = T.cell, H = T.height;
@@ -409,7 +409,7 @@ export function createWorld3D(renderer, { quality = 'high' } = {}) {
       const popT = e.state === 'pop' ? e.t : 0;
       o.visible = !(e.state === 'pop' && popT > 0.08);
       if (e.state === 'crushed') { o.visible = e.t < 1.2; o.scale.set(1.3, 0.2, 1.3); o.position.set(e.x, 0, e.z); continue; }
-      o.scale.set(1, 1, 1);
+      const pu = airPunch(e.inf); o.scale.set(1 + pu, 1 + pu * 0.5, 1 + pu); // 空気を入れた直後の弾み
       const gy = e.state === 'ghost' ? 0.35 + Math.sin(t * 3 + e.id) * 0.15 : 0;
       o.position.set(L(e.px, e.x), gy, L(e.pz, e.z));
       // 体は主人公の方を見る（歩くときは進行方向）
@@ -462,6 +462,7 @@ export function createWorld3D(renderer, { quality = 'high' } = {}) {
       f.spawned = true;
       if (f.kind === 'pop') { spawn(f.x, f.y, f.z, 40, f.type === 'fire' ? 0xffb347 : 0x7dffd0, 5, 4, 1.4, 0.9); spawn(f.x, f.y, f.z, 20, 0xffffff, 4, 3, 1, 0.6); ringFx(f.x, f.y, f.z); }
       if (f.kind === 'debris') spawn(f.x, f.y, f.z, 30, THEMES[g.map.theme].bands[1], 3, 2.5, 1.6, 1.1);
+      if (f.kind === 'hit') spawn(f.x, f.y, f.z, 14, 0xfffbe6, 3.5, 1.5, 0.9, 0.35); // ポンプが刺さった瞬間の白い火花
       if (f.kind === 'dust') spawn(f.x, f.y + 0.2, f.z, 40, THEMES[g.map.theme].bands[0], 4, 1.2, 1.2, 1.2);
     }
     if (g.dig && Math.random() < 0.5) { const p = g.dig.point; spawn(p[0], p[1], p[2], 1, THEMES[g.map.theme].bands[0], 1.5, 1.5, 0.8, 0.5); }

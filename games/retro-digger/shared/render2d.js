@@ -1,7 +1,7 @@
 // 2D の描画（Canvas 2D・ベクター）。画素を拡大せず、表示解像度（devicePixelRatio 込み）でそのまま描くので 4K でも輪郭が崩れない。
 // 土の層は面ごと・大きさが変わったときだけ描き直し、掘削跡は増えた分だけ足す（毎フレーム全体を作り直さない）。
 import { THEMES } from './stages.js';
-import { inflateAmount, inflateRecovering } from './rules.js';
+import { inflateAmount, inflateRecovering, airPunch } from './rules.js';
 import { RULES } from './config.js';
 import { PAL, drawHero, drawChaser, drawFire, drawRock, drawFlame } from './sprites2d.js';
 
@@ -262,7 +262,7 @@ export function createRenderer2D(canvas) {
       const recovering = inflateRecovering(e.inf);
       const lookX = Math.sign(P.x - e.x), lookY = Math.sign(P.y - e.y);
       const fright = rockFright2d(g, e);
-      const st = { state: e.state, t: e.t, anim: e.anim, face: e.face, amt, recovering, look: fright ? [0, -1.3] : [lookX, lookY], wake: e.state === 'wait' ? e.wake - e.t : 0, fright, blinkOff: (e.id ?? g.enemies.indexOf(e)) * 0.91 };
+      const st = { state: e.state, t: e.t, anim: e.anim, face: e.face, amt, recovering, punch: airPunch(e.inf), look: fright ? [0, -1.3] : [lookX, lookY], wake: e.state === 'wait' ? e.wake - e.t : 0, fright, blinkOff: (e.id ?? g.enemies.indexOf(e)) * 0.91 };
       if (e.state === 'pop' && e.t > 0.5) continue;
       if (e.type === 'chaser') drawChaser(ctx, x, y, S * SPR, st, t); else drawFire(ctx, x, y, S * SPR, st, t);
     }
@@ -283,6 +283,12 @@ export function createRenderer2D(canvas) {
     for (const f of g.fx) {
       const k = f.t / f.life;
       if (f.kind === 'pop') burst(X(f.x), Y(f.y), S, k, f.type);
+      if (f.kind === 'hit') { // ポンプが刺さった瞬間: 白い星が開いて消える
+        const R = S * (0.38 + k * 0.4); ctx.save(); ctx.translate(X(f.x), Y(f.y) - S * 0.15); ctx.rotate(k * 0.6); ctx.globalAlpha = Math.min(1, 1.6 * (1 - k));
+        ctx.fillStyle = '#fff3a0'; ctx.strokeStyle = '#3a1e0c'; ctx.lineWidth = S * 0.045; ctx.lineJoin = 'round'; ctx.beginPath();
+        for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283, rr2 = i % 2 ? R * 0.35 : R; ctx.lineTo(Math.cos(a) * rr2, Math.sin(a) * rr2); }
+        ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.restore();
+      }
       if (f.kind === 'blocked') { // ポンプが土で止まった: 土ぼこりと「土」の印
         ctx.globalAlpha = 1 - k; ctx.fillStyle = th.bands[0];
         for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; ctx.beginPath(); ctx.arc(X(f.x) + Math.cos(a) * S * (0.15 + k * 0.35), Y(f.y) + Math.sin(a) * S * (0.15 + k * 0.35), S * 0.07, 0, 7); ctx.fill(); }
@@ -519,3 +525,4 @@ export function rockFright2d(g, e) {
   }
   return f;
 }
+

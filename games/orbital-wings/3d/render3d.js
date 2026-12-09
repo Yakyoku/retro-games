@@ -291,6 +291,9 @@ export class Render3D {
   MQ(name, x, y, z, q, sx, sy, sz, flash = 0, tint = 0xffffff) {
     const mi = this.models.get(name) || this.newModel(name);
     mi.want++;
+    // 部品をまとめて傾ける（敵ののけぞり。this.grp = { cx, cy, rot }、見た目だけ）: 中心のまわりに位置を回し、向きにも同じ回転を掛ける
+    const G = this.grp;
+    if (G && G.rot) { const c = Math.cos(G.rot), s = Math.sin(G.rot), dx = x - G.cx, dy = y - G.cy; x = G.cx + dx * c - dy * s; y = G.cy + dx * s + dy * c; _q2.setFromAxisAngle(AXIS_Z, G.rot).multiply(q); q = _q2; }
     if (mi.n >= mi.cap) return;
     _m.compose(_v.set(x, y, z), q, _v2.set(sx, sy, sz));
     const k = mi.n * 3, f = 1 + flash * 1.6, r = Math.min(linR(tint), 0.999) * f, g = linG(tint) * f, b = linB(tint) * f;
@@ -347,8 +350,10 @@ export class Render3D {
       this.envUpdate?.(g, cam, now, dt);          // 環境の毎フレーム更新（env3d.js）
       separate(g.enemies, (e) => e._v3 || (e._v3 = {}), dt);   // 小型機の重なりを見た目だけ離す（shared/crowd.js）
       for (const e of g.enemies) this.drawEnemy(e, g, alpha);
+      this.grp = null;
       this.seenE = g.enemies.slice();
       if (this.wrecks && this.wrecks.length) this.wrecks = this.wrecks.filter((w) => { const c = crumble(w, dt); w.e._cr = c; if (c) this.drawEnemy(w.e, g, 1); w.e._cr = null; return !!c; });
+      this.grp = null;
       for (const c of g.capsules) this.drawCapsule(c, alpha);
       this.drawPlayer(g, alpha);
       for (const s of g.shots) this.drawShot(s, alpha);

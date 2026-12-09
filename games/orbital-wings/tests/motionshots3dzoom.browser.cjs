@@ -111,6 +111,26 @@ const ONLY = process.env.ONLY || '', want = (k) => !ONLY || ONLY.split(',').incl
   await save('motion3dz-found.png'); log('found');
   }
 
+  if (want('tilt')) {
+  // H. 中型以上ののけぞり（shared/react.js FLINCH.tilt、部品をまとめて傾ける）: 正面の弾が当たった瞬間から 1 tick ごと
+  await pg.evaluate(() => __newSheet(8, 1, 192, 108));
+  const found = await pg.evaluate(() => {
+    for (const st of [1, 2, 3, 4, 5, 6, 7]) {
+      __ow.startGame('practice', st, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true;
+      const fnd = () => g.enemies.find((e) => !e.dead && !e.boss && e.r >= 0.7 && e.hp >= 2 && !e.anchor && e.x > g.camX + 10 && e.x < g.camX + 26 && e.y > 3 && e.y < 15 && e.type !== 'tentacle' && e.type !== 'rock');
+      let e = null; for (let i = 0; i < 20000 && !(e = fnd()); i++) __run(1, { my: 0.05 });
+      if (!e) continue;
+      __step(2); window.__te = e; window.__t0 = [e.x, e.y]; e.hitVx = 0.5; e.hitVy = 0; g.damage(e, 1, 0, e.x, e.y, e.z); e.hp = Math.max(e.hp, 2); return e.type;
+    }
+    return null;
+  });
+  if (found) {
+    const TE = '() => [__t0[0], __t0[1], __te.z || 0]';
+    for (let k = 0; k < 8; k++) { await pg.evaluate(() => { const e = __te; e.x = e.px = __t0[0]; e.y = e.py = __t0[1]; e.vx = 0; e.vy = 0; __ow.game.ebullets.length = 0; }); await snap(`${found} +${k}t`, TE, 7); await pg.evaluate(() => __step(1, {}, () => { const e = __te; e.x = e.px = __t0[0]; e.y = e.py = __t0[1]; e.vx = 0; e.vy = 0; })); }
+    await save('motion3dz-tilt.png'); log('tilt ' + found);
+  }
+  }
+
   if (want('medium')) {
   // C. 面ごとの空気: 同じ爆発（中）を 1・4・6・7 面で、20 tick ごと
   await pg.evaluate(() => __newSheet(4, 4, 192, 108));

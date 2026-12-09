@@ -127,9 +127,13 @@ const res = await p.evaluate(async (FPS) => {
     // 7) 切り替えの総点検（動き 9 番）: 各面を 25 秒、実際の出現のまま自機を動かして撃ちながら回し、画面のすべての敵・自機の描画の
     //    1 コマの位置の跳び（> 1.2u。生まれた最初のコマは除く）・向きの跳び（> 30°）・大きさの変わる速さ（> 16/秒＝0.06 秒で 0→1 より速い）を数える
     { const pops = { pos: [], rot: [], scale: [] }; let frames = 0, objs = 0, maxRate = 0, maxPop = 0;
-      for (let st = 0; st < 4; st++) {
-        const s = gc.createGame({ invincible: true, seed: 11 }); if (st) gc.startStage(s, st, 0, true); const prev = new Map();
-        run(s, fps, 25, (s, t) => { const p = s.player, ty = 9 + 6 * Math.sin(t * 0.43); return { x: p.x < 6 ? 1 : p.x > 8 ? -1 : 0, y: p.y < ty - 0.5 ? 1 : p.y > ty + 0.5 ? -1 : 0, fire: (t * 7.5 | 0) % 2 === 0, rapid: true }; }, () => {
+      // 自走 174: 道中（各面 25 秒）に加え、ボス戦（最後のやり直し地点から 45 秒、形態の切り替えを含む）と、無敵なしの道中（やられて復活する自機）も回す
+      const plans = [0, 1, 2, 3].map((st) => ({ st, cp: 0, sec: 25, inv: true })).concat([0, 1, 2, 3].map((st) => ({ st, cp: 3, sec: 45, inv: true, boss: true })), [{ st: 0, cp: 1, sec: 30, inv: false, die: true }]);
+      const bossInfo = [], dieInfo = { deaths: 0 };
+      for (const pl of plans) { const st = pl.st;
+        const s = gc.createGame({ invincible: pl.inv, seed: 11 }); if (st || pl.cp) gc.startStage(s, st, pl.cp, true); const prev = new Map(); const phases = new Set();
+        if (pl.die) s.lives = 99;
+        run(s, fps, pl.sec, pl.die ? (s, t) => ({ x: 0, y: 0, fire: false }) : (s, t) =>  { if (pl.boss && s.boss) { /* ボスの体力を途中で削り、形態の切り替え（半分）と撃破も通す */ if (t > 14 && !s.boss.hpCut1) { s.boss.hpCut1 = 1; s.boss.hp = Math.min(s.boss.hp, s.boss.maxHp * 0.52); } if (t > 30 && !s.boss.hpCut2) { s.boss.hpCut2 = 1; s.boss.hp = Math.min(s.boss.hp, s.boss.maxHp * 0.04); } } const p = s.player, ty = 9 + 6 * Math.sin(t * 0.43); return { x: p.x < 6 ? 1 : p.x > 8 ? -1 : 0, y: p.y < ty - 0.5 ? 1 : p.y > ty + 0.5 ? -1 : 0, fire: (t * 7.5 | 0) % 2 === 0, rapid: true }; }, () => {
           frames++; const seen = new Set();
           const list = [['player', W.player && W.player.obj]]; for (const [id, m] of W.enemyObjs) list.push([id, m.obj, m]);
           for (const [id, o, m] of list) { if (!o || !o.visible) continue; seen.add(id);
@@ -137,16 +141,18 @@ const res = await p.evaluate(async (FPS) => {
             const pq = prev.get(id);
             if (pq && q.n > 1) {
               const dp = Math.hypot(q.x - pq.x, q.y - pq.y); if (dp > 1.2) { const en = s.enemies.find((x) => x.id === id); pops.pos.push([st + 1, en ? en.type : String(id), q.n, +pq.x.toFixed(1), +pq.y.toFixed(1), +q.x.toFixed(1), +q.y.toFixed(1), en ? +en.x.toFixed(1) : null]); }
-              const dr = Math.abs(Math.atan2(Math.sin(q.r - pq.r), Math.cos(q.r - pq.r))); if (dr * 180 / Math.PI > 30) pops.rot.push([st + 1, String(id)]);
+              const dr = Math.abs(Math.atan2(Math.sin(q.r - pq.r), Math.cos(q.r - pq.r))); if (dr * 180 / Math.PI > 30) { const en = s.enemies.find((x) => x.id === id); pops.rot.push([st + 1, en ? en.type : String(id), q.n, +(dr * 180 / Math.PI).toFixed(0), s.mode]); }
               const popIn = q.n / fps < 0.3 && !(s.enemies.find((x) => x.id === id) || {}).dead; /* 出現の 0.24 秒のふくらみ（設計どおり）は別に数える */ if (popIn) maxPop = Math.max(maxPop, Math.abs(q.sc - pq.sc) * fps); else maxRate = Math.max(maxRate, Math.abs(q.sc - pq.sc) * fps); if (!popIn && Math.abs(q.sc - pq.sc) * fps > 16) { const en = s.enemies.find((x) => x.id === id); pops.scale.push([st + 1, en ? en.type : String(id), +pq.sc.toFixed(2), +q.sc.toFixed(2), en ? !!en.dead : 'gone', q.n]); }
             }
             prev.set(id, q); }
           for (const id of [...prev.keys()]) if (!seen.has(id)) prev.delete(id);
-          objs += seen.size;
+          objs += seen.size; if (s.boss) phases.add(s.boss.phase2 ? 2 : 1);
         });
+        if (pl.boss) bossInfo.push({ st: st + 1, boss: s.boss ? s.boss.type : 'none', phases: [...phases].length, cleared: !s.boss || s.boss.dead, mode: s.mode });
+        if (pl.die) dieInfo.deaths = s.stats.deaths;
       }
       const typeOf = (id) => { const m = W.enemyObjs.get(Number(id)); return id; };
-      R.transitions = { frames, objFrames: objs, maxScaleRate: +maxRate.toFixed(1), maxPopInRate: +maxPop.toFixed(1), posPops: pops.pos.length, rotPops: pops.rot.length, scalePops: pops.scale.length, sample: [...pops.pos.slice(0, 6), ...pops.rot.slice(0, 3), ...pops.scale.slice(0, 3)] };
+      R.transitions = { frames, objFrames: objs, maxScaleRate: +maxRate.toFixed(1), maxPopInRate: +maxPop.toFixed(1), posPops: pops.pos.length, rotPops: pops.rot.length, scalePops: pops.scale.length, boss: bossInfo, die: dieInfo, sample: [...pops.pos.slice(0, 6), ...pops.rot.slice(0, 3), ...pops.scale.slice(0, 3)] };
     }
     // 6) 被弾のひるみの向き: 止めた敵に 8 方向から弾を当て、描画の押しの向きと弾の進む向きの角度差（°）
     { const diffs = [];

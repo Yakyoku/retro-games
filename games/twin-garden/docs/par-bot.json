@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-09T01:40:51.680Z",
+  "at": "2026-12-09T04:40:55.516Z",
   "seeds": 5,
   "rows": [
     {
@@ -70,7 +70,7 @@
       "name": "杭の輪",
       "mush": 24,
       "par": 98,
-      "botMedianSec": 122,
+      "botMedianSec": 88,
       "cleared": "5/5",
       "missesAvg": 0
     },

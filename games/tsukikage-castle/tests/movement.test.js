@@ -449,3 +449,20 @@ test('カメラ: 平らな地面で跳んでも画面は上下しない（縦は
   p.y = a0 - 3; updateCamera(g); assert.equal(g.camAnchor, p.y, '落ちると基準も下がる');
   for (const dy of [9, -9]) { p.y = a0 + dy; for (let i = 0; i < 3; i++) updateCamera(g); assert.ok(Math.abs(p.y - g.cam.y) < 9 - 1e-6, `騎士は画面の中 ${(p.y - g.cam.y).toFixed(2)}`); }
 });
+
+test('揺れ物: マントの鎖は 30・60・144fps で同じ揺れ（1/120 秒刻み）、背中の壁・床・天井にめり込まない', async () => {
+  const { CapeSim, CAPE } = await import('../shared/cape.js');
+  // 走って止まる・跳ぶ（付け根が動く）を各 fps で 2 秒。同じ時刻の裾の位置を比べる
+  const anchor = (t) => [t < 1.2 ? t * 4.5 : 5.4, 1.3 + (t > 1.4 && t < 1.9 ? Math.sin((t - 1.4) / 0.5 * Math.PI) * 1.6 : 0)];
+  const run = (fps) => { const c = new CapeSim(); let t = 0; const out = new Map(); for (let f = 0; f < fps * 2; f++) { t += 1 / fps; const [ax, ay] = anchor(t); const P = c.step(1 / fps, ax, ay, 1, ax + 0.07, ay - 1.3, t, null); out.set(Math.round(t * 1000), [P[6].x, P[6].y]); } return out; };
+  const base = run(60);
+  // 前の作り（コマごとに 1 回・減衰もコマごと）は 30fps で平均 29cm・144fps で平均 42cm ずれていた。今は付け根が急に止まる着地の直後だけ数 cm〜20cm 台
+  for (const fps of [30, 144]) { const r = run(fps); let m = 0, sum = 0, n = 0; for (const [ms, q] of r) { const b = base.get(ms); if (b) { const d = Math.hypot(q[0] - b[0], q[1] - b[1]) * U2M * 100; m = Math.max(m, d); sum += d; n++; } }
+    assert.ok(n > 20 && sum / n < 4 && m < 30, `${fps}fps の裾と 60fps の差 平均 ${(sum / n).toFixed(1)}cm・最大 ${m.toFixed(1)}cm`); }
+  // 背中に壁（x ≥ 3 が固い）・低い天井（y ≥ 2.2）。右を向いて後ずさり、壁に背中を押し当てたまましゃがむ
+  const solid = (x, y) => x >= 3 || y >= 2.2 || y < 0;
+  for (const face of [-1]) { const c = new CapeSim(); let t = 0, bad = 0;
+    for (let f = 0; f < 240; f++) { t += 1 / 60; const ax = Math.min(2.88, 1 + t * 3), ay = f > 150 ? 0.9 : 1.4; const P = c.step(1 / 60, ax, ay, face, ax - 0.07 * face, 0, t, solid);
+      for (const q of P.slice(1)) if (solid(q.x, q.y) || q.y < CAPE.pad - 1e-9) bad++; }
+    assert.equal(bad, 0, `壁・床・天井にめり込んだ点 ${bad}`); }
+});

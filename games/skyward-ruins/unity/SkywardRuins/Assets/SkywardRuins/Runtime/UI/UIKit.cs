@@ -225,15 +225,16 @@ namespace SkywardRuins
                 row.rt = UIF.Rect("Row" + i, panel, new Vector2(0, 1), new Vector2(1, 1), new Vector2(20, -(y + RowH)), new Vector2(-20, -y));
                 if (it.adjust != null)
                 {
-                    row.left = UIF.Btn(row.rt, "◀", 30, () => { sel = idx; it.adjust(-1); Click(); }, "Left"); Anchor(row.left, 0, 0, 0, 0.14f);
-                    row.right = UIF.Btn(row.rt, "▶", 30, () => { sel = idx; it.adjust(1); Click(); }, "Right"); Anchor(row.right, 0.86f, 0, 1, 0);
-                    row.main = UIF.Btn(row.rt, "", 28, () => { sel = idx; if (it.confirm != null) it.confirm(); else it.adjust(1); Click(); }, "Main"); Anchor(row.main, 0.155f, 0, 0.845f, 0);
+                    row.left = UIF.Btn(row.rt, "◀", 30, () => { sel = idx; it.adjust(-1); Click(); textAt = -1f; }, "Left"); Anchor(row.left, 0, 0, 0, 0.14f);
+                    row.right = UIF.Btn(row.rt, "▶", 30, () => { sel = idx; it.adjust(1); Click(); textAt = -1f; }, "Right"); Anchor(row.right, 0.86f, 0, 1, 0);
+                    row.main = UIF.Btn(row.rt, "", 28, () => { sel = idx; if (it.confirm != null) it.confirm(); else it.adjust(1); Click(); textAt = -1f; }, "Main"); Anchor(row.main, 0.155f, 0, 0.845f, 0);
                 }
-                else { row.main = UIF.Btn(row.rt, "", 28, () => { sel = idx; it.confirm?.Invoke(); Click(); }, "Main"); Anchor(row.main, 0, 0, 1, 0); }
+                else { row.main = UIF.Btn(row.rt, "", 28, () => { sel = idx; it.confirm?.Invoke(); Click(); textAt = -1f; }, "Main"); Anchor(row.main, 0, 0, 1, 0); }
                 row.label = row.main.GetComponentInChildren<Text>();
                 rows.Add(row);
                 y += RowH + 8;
             }
+            laidFirst = -1; textAt = -1f;
             Refresh();
         }
         /// <summary>幅 w・文字サイズ size で折り返したときの文の高さ（uGUI の Text と同じ計算）。</summary>
@@ -248,19 +249,29 @@ namespace SkywardRuins
         static void Anchor(Button b, float x0, float y0, float x1, float y1) { var rt = (RectTransform)b.transform; rt.anchorMin = new Vector2(x0, 0); rt.anchorMax = new Vector2(x1, 1); rt.offsetMin = Vector2.zero; rt.offsetMax = Vector2.zero; }
         static void Click() { if (AudioDirector.Instance != null) AudioDirector.Instance.Play("ui_select"); }
 
-        void Refresh()
+        // 表示中のメニューは毎フレーム呼ばれる。行の並べ直しは見える範囲・選択が変わった時だけ、
+        // 文言（スコアや設定値を文字列にする関数）は操作した時と 0.25 秒ごとだけ作り直し、WebGL の GC を減らす
+        int laidFirst = -1, laidSel = -1, laidRows = -1; float textAt;
+        void Refresh(bool texts = true)
         {
             if (page == null) return;
-            if (page.header != null) header.text = page.header();
-            if (page.footer != null) footer.text = page.footer();
+            if (texts)
+            {
+                textAt = Time.unscaledTime;
+                if (page.header != null) { string h = page.header(); if (header.text != h) header.text = h; }
+                if (page.footer != null) { string f = page.footer(); if (footer.text != f) footer.text = f; }
+                for (int i = 0; i < rows.Count; i++) { var r = rows[i]; string s = r.item.label(); if (r.label.text != s) r.label.text = s; }
+            }
             int first = rows.Count > maxRows ? Mathf.Clamp(sel - maxRows / 2, 0, rows.Count - maxRows) : 0;
+            if (first == laidFirst && sel == laidSel && rows.Count == laidRows) return;
+            laidFirst = first; laidSel = sel; laidRows = rows.Count;
             if (rows.Count > maxRows) { string t = ((page.title ?? "") + (first > 0 ? "  ▲" : "") + (first + maxRows < rows.Count ? "  ▼" : "")).Trim(); if (title.text != t) title.text = t; }
             for (int i = 0; i < rows.Count; i++)
             {
                 bool on = i >= first && i < first + maxRows;
                 if (rows[i].rt.gameObject.activeSelf != on) rows[i].rt.gameObject.SetActive(on);
                 if (on) { float y = rowsTop + (i - first) * (RowH + 8); rows[i].rt.offsetMin = new Vector2(20, -(y + RowH)); rows[i].rt.offsetMax = new Vector2(-20, -y); }
-                var r = rows[i]; string s = r.item.label(); if (r.label.text != s) r.label.text = s;
+                var r = rows[i];
                 var c = i == sel ? UIF.RowSel : UIF.Row;
                 r.main.targetGraphic.color = c; r.label.color = i == sel ? new Color(0.08f, 0.08f, 0.1f) : UIF.Ink;
                 if (r.left) r.left.targetGraphic.color = c; if (r.right) r.right.targetGraphic.color = c;
@@ -270,10 +281,10 @@ namespace SkywardRuins
         void Update()
         {
             if (!Visible || page == null) return;
-            var input = InputRouter.Instance;
+            var input = InputRouter.Instance; bool acted = false;
             if (input != null)
             {
-                var k = input.ReadMenu(root.InVR);
+                var k = input.ReadMenu(root.InVR); acted = k != MenuKey.None;
                 if (rows.Count > 0)
                 {
                     if (k == MenuKey.Up) { sel = (sel + rows.Count - 1) % rows.Count; Move(); }
@@ -285,7 +296,7 @@ namespace SkywardRuins
                 }
                 if (k == MenuKey.Cancel) { Back(); Click(); }
             }
-            if (page != null && rows.Count > 0 && page.items != null) Refresh();
+            if (page != null && rows.Count > 0 && page.items != null) Refresh(acted || input == null || input.WaitingRebind || Time.unscaledTime - textAt >= 0.25f);
         }
         static void Move() { if (AudioDirector.Instance != null) AudioDirector.Instance.Play("ui_move"); }
 
@@ -294,13 +305,19 @@ namespace SkywardRuins
         {
             foreach (var r in rows)
                 if (r.rt.gameObject.activeSelf)
-                foreach (var b in new[] { r.left, r.right, r.main })
                 {
-                    if (b == null || !b.gameObject.activeInHierarchy) continue;
-                    var rt = (RectTransform)b.transform; Vector2 lp = rt.InverseTransformPoint(world);
-                    if (rt.rect.Contains(lp)) return b;
+                    // VR では毎フレーム呼ばれるので、配列を作らずに 3 つを順に調べる
+                    if (Hit(r.left, world)) return r.left;
+                    if (Hit(r.right, world)) return r.right;
+                    if (Hit(r.main, world)) return r.main;
                 }
             return null;
+        }
+        static bool Hit(Button b, Vector3 world)
+        {
+            if (b == null || !b.gameObject.activeInHierarchy) return false;
+            var rt = (RectTransform)b.transform; Vector2 lp = rt.InverseTransformPoint(world);
+            return rt.rect.Contains(lp);
         }
         public void Hover(Button b) { for (int i = 0; i < rows.Count; i++) if (rows[i].main == b || rows[i].left == b || rows[i].right == b) { if (sel != i) { sel = i; Move(); } } }
 

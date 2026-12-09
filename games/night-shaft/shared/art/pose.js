@@ -166,6 +166,13 @@ export function computePose(kind, o = {}) {
     ];
     hip = [0, S.hip + 0.02 + up * 0.03];
     lean = 0.12 - down * 0.05;
+    // 頂点の間: 上昇の速さが 0.8m/s を切ってから下降が 0.8m/s になるまで（約 0.1 秒、強いところは 0.05 秒）膝を胸へ引き寄せ、背を丸めてあごを引く
+    const tuck = Math.pow(clamp(1 - Math.abs(o.vy || 0) / 0.8, 0, 1), 1.5);
+    if (tuck > 0 && (o.jumpH || 0) > 0.3) {
+      const mv = (f, dx, dy) => ({ ...f, ankle: [f.ankle[0] + dx, f.ankle[1] + dy], toe: [f.toe[0] + dx, f.toe[1] + dy], heel: [f.heel[0] + dx, f.heel[1] + dy] });
+      feet = [mv(feet[0], 0.03 * tuck, 0.1 * tuck), mv(feet[1], 0.07 * tuck, 0.11 * tuck)];
+      hip = [hip[0], hip[1] + 0.02 * tuck]; lean += 0.12 * tuck; headTilt += 0.12 * tuck;
+    }
     // 踏み切り（跳んだ直後 0.12 秒）: 脚を伸ばし切り、つま先で床を最後まで蹴ってから引き上げる。反応は遅らせず、絵だけで蹴りを見せる
     const push = (o.vy || 0) > 2 ? 1 - ease(clamp((o.airT ?? 1) / 0.12, 0, 1)) : 0; // 縁から落ちたときは蹴らない
     // 絵だけ 0.03 秒遅らせる: 跳んだ直後の 2 フレームほどは体全体を下げて描き、つま先が床を蹴る瞬間を見せる（当たり判定は動かさない）

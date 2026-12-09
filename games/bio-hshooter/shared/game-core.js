@@ -603,6 +603,9 @@ function separateEnemies(s) {
   }
 }
 
+// 動き 25 番（自走 151）: ヒットストップの長さを手応えに合わせる。体力が多い敵ほど長く（体力 14 で 0.047 秒・40 で 0.075 秒が上限）、溜め撃ちで倒すと +0.015 秒。以前は一律 0.05 秒
+export function hitstopSec(e) { return Math.min(0.075, Math.max(0.04, 0.03 + 0.0012 * e.maxHp)) + ((e.hitPow || 1) > 1.2 ? 0.015 : 0); }
+
 export function partPos(e, part) { return { x: e.x + part.ox, y: e.y + part.oy }; }
 
 // 敵 e に dmg を与える。part を指定したときはその部位で判定。戻り値: 'hit' | 'block' | 'none'
@@ -639,7 +642,7 @@ export function killEnemy(s, e) {
   fx(s, 'boom', e.x, e.y, e.r * 1.4, def.color || 'w');
   sfx(s, e.r > 0.9 ? 'explodeM' : 'explodeS', lv ? { tr: lv } : undefined);
   if (s.chain >= 3) emit(s, { t: 'chain', n: s.chain, pts, x: e.x, y: e.y });
-  if (e.maxHp >= 14) s.events.push({ t: 'hitstop', sec: 0.05 }); // 大型の敵を倒した瞬間だけ、画面側で 3 フレームほど止める（論理は止めない）
+  if (e.maxHp >= 14) s.events.push({ t: 'hitstop', sec: hitstopSec(e) }); // 大型の敵を倒した瞬間だけ、画面側で止める（論理は止めない）
   if (e.drop) dropItem(s, e.x, e.y, e.drop);
   def.onDeath && def.onDeath(e, s);
 }

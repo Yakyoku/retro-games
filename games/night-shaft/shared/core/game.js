@@ -509,7 +509,7 @@ export class Game {
       const cause = e.pending;
       if (e.boss && e.hp > 1 && cause === 'shot') { // 隊長は撃たれても数発は耐える（のけぞって構えが崩れる）。照明・かご・キックは一撃
         e.pending = null; e.hp--; e.hitT = 0; e.state = 'cool'; e.t = 0.55; e.stance = 'stand';
-        e.x = Math.max(0.5, Math.min(W - 0.5, e.x + (Math.sign(e.x - this.player.x) || 1) * 0.25));
+        e.pushX = (Math.sign(e.x - this.player.x) || 1) * 0.25; // 0.25m 押し戻す（0.15 秒かけて。足で踏みとどまる）
         this.emit('bossHit', { id: e.id, hp: e.hp, hpMax: e.hpMax, x: e.x, y: e.y });
         continue;
       }
@@ -639,6 +639,8 @@ export class Game {
         if (e.y < -2) this.hit(e, 'env');
         continue;
       }
+      if (e.pushX) { const m = Math.sign(e.pushX) * Math.min(Math.abs(e.pushX), Math.max(0.25 * dt / 0.15 * 2 * Math.min(1, Math.abs(e.pushX) / 0.25), 0.3 * dt)); // 初めが速く、だんだん弱まる
+        e.pushX -= m; if (Math.abs(e.pushX) < 1e-4) e.pushX = 0; e.x = Math.max(0.5, Math.min(W - 0.5, e.x + m)); }
       if (e.state === 'spawn') { e.spawnT -= dt; if (e.spawnT <= 0) { e.state = 'alert'; } continue; }
       if (e.dodgeT > 0) { e.dodgeT -= dt; if (e.dodgeT <= 0 && e.state !== 'windup') e.stance = 'stand'; }
 

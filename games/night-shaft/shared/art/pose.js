@@ -150,7 +150,7 @@ export function computePose(kind, o = {}) {
     feet[0] = foot(0.27, 0);
     const kd = [-0.1, -1]; const kl = Math.hypot(kd[0], kd[1]);
     knees[1] = [hip[0] + kd[0] / kl * S.thigh, hip[1] + kd[1] / kl * S.thigh];
-    feet[1] = { ankle: [-0.47, 0.16], toe: [-0.47 + Math.cos(-1.35) * S.toe, 0.16 + Math.sin(-1.35) * S.toe], heel: [-0.5, 0.2], footA: -1.35 };
+    feet[1] = { ankle: [-0.47, 0.167], toe: [-0.47 + Math.cos(-1.35) * S.toe, 0.167 + Math.sin(-1.35) * S.toe], heel: [-0.5, 0.207], footA: -1.35 }; // つま先がちょうど床（0.1cm 上）
     lean = 0.16 + breath * 0.008;
     armMode = kind === 'aimLow' || aimK > 0.5 ? 'aim' : 'ready';
     if (kind === 'defeat') { // 敗北: 片膝をついてうなだれる。銃は下げた手にぶら下がり、奥の手は膝に
@@ -166,6 +166,13 @@ export function computePose(kind, o = {}) {
     ];
     hip = [0, S.hip + 0.02 + up * 0.03];
     lean = 0.12 - down * 0.05;
+    // 頂点の間: 上昇の速さが 0.8m/s を切ってから下降が 0.8m/s になるまで（約 0.1 秒、強いところは 0.05 秒）膝を胸へ引き寄せ、背を丸めてあごを引く
+    const tuck = Math.pow(clamp(1 - Math.abs(o.vy || 0) / 0.8, 0, 1), 1.5);
+    if (tuck > 0 && (o.jumpH || 0) > 0.3) {
+      const mv = (f, dx, dy) => ({ ...f, ankle: [f.ankle[0] + dx, f.ankle[1] + dy], toe: [f.toe[0] + dx, f.toe[1] + dy], heel: [f.heel[0] + dx, f.heel[1] + dy] });
+      feet = [mv(feet[0], 0.03 * tuck, 0.1 * tuck), mv(feet[1], 0.07 * tuck, 0.11 * tuck)];
+      hip = [hip[0], hip[1] + 0.02 * tuck]; lean += 0.12 * tuck; headTilt += 0.12 * tuck;
+    }
     // 踏み切り（跳んだ直後 0.12 秒）: 脚を伸ばし切り、つま先で床を最後まで蹴ってから引き上げる。反応は遅らせず、絵だけで蹴りを見せる
     const push = (o.vy || 0) > 2 ? 1 - ease(clamp((o.airT ?? 1) / 0.12, 0, 1)) : 0; // 縁から落ちたときは蹴らない
     // 絵だけ 0.03 秒遅らせる: 跳んだ直後の 2 フレームほどは体全体を下げて描き、つま先が床を蹴る瞬間を見せる（当たり判定は動かさない）
@@ -214,8 +221,11 @@ export function computePose(kind, o = {}) {
     for (const f of feet) { const dx = Math.abs(f.ankle[0]) + 0.025; if (dx < reach) hip[1] = Math.min(hip[1], f.ankle[1] + Math.sqrt(reach * reach - dx * dx)); }
     lean = up ? 0.1 : -0.02;
   } else if (kind === 'aim') {
-    feet = [foot(0.2, 0), foot(-0.25, 0.0)];
-    hip = [0.0, S.hip - 0.035 + breath * 0.004];
+    // 立ち止まった足の位置（stance）があればそのまま構える（待機⇄構えで足をすべらせない）
+    const st = o.stance || [0.2, -0.25];
+    feet = [foot(st[0], 0), foot(st[1], 0)];
+    hip = [((st[0] + st[1]) / 2 + 0.025) * 0.8, S.hip - 0.035 + breath * 0.004];
+    { const reach = (S.thigh + S.shin) * 0.995; for (const f of feet) { const dx = Math.abs(f.ankle[0] - hip[0]) + 0.025; if (dx < reach) hip[1] = Math.min(hip[1], f.ankle[1] + Math.sqrt(reach * reach - dx * dx)); } }
     lean = 0.05;
     armMode = 'aim';
   } else if (kind === 'victory') { // 勝利: 書類を高く掲げ、銃は上へ。小さく弾む
@@ -278,6 +288,23 @@ export function computePose(kind, o = {}) {
   }
   if (o.hitT != null && o.hitT < 0.25 && kind !== 'dead') { const k = 1 - o.hitT / 0.25; lean -= 0.35 * k * k; headTilt -= 0.3 * k; }
   lean += clamp(o.leanAcc || 0, -0.3, 0.3);
+  // 撃った反動が体へ伝わる: 銃（0 フレーム目）→ 肩が後ろへ（0.04 秒で最大）→ 0.2 秒で戻る。弾は押した瞬間に出す（溜めで入力を遅らせない）
+  const absorb = recoilAbsorb(o.shootT);
+  if (absorb > 0 && kind !== 'dead') { lean -= 0.07 * absorb; hip = [hip[0] - 0.012 * absorb, hip[1] - 0.008 * absorb]; headTilt -= 0.04 * absorb; }
+  // 押されて踏みとどまる（隊長が撃たれて耐えたとき 0.25m 押し戻される）: 床に着いた足は体が動いた分だけ前へずらして床に留め、
+  // 後ろの足を 0.02〜0.135 秒で後ろへ 1 歩引いて受け止め、着いてから 0.145〜0.3 秒で前の足を引き寄せる
+  if (o.pushT != null && o.pushT < 0.6 && kind !== 'dead' && kind !== 'move') {
+    // 押された瞬間の足の位置（o.pushFeet）から始め、踏み直した先は今の姿勢の立ち位置
+    const t = o.pushT, d = (o.pushD || 0) - (o.pushD0 || 0), ri = feet[0].ankle[0] < feet[1].ankle[0] ? 0 : 1;
+    const st = o.pushFeet || feet.map((f) => f.ankle[0]);
+    const rem = Math.max(0, 0.25 - (o.pushD || 0)); // まだ押される残り。踏み直した足は「押し終わったときに立ち位置」になる所へ置く
+    const stepX = (x0, xs, t0, t1) => { const u = clamp((t - t0) / (t1 - t0), 0, 1); return { x: lerp(xs + d, x0 - rem, ease(u)), lift: u > 0 && u < 1 ? 0.055 * Math.sin(Math.PI * u) : 0 }; };
+    const sri = st[0] < st[1] ? 0 : 1; // 押された瞬間に後ろだった足から引く
+    const R = stepX(feet[ri].ankle[0], st[sri], 0.02, 0.135), F = stepX(feet[1 - ri].ankle[0], st[1 - sri], 0.145, 0.3);
+    feet = feet.map((f0, i) => { const q = i === ri ? R : F; return foot(q.x, 0, 'none', q.lift); });
+    const k = Math.sin(Math.PI * clamp(t / 0.4, 0, 1)); const uf = clamp((t - 0.12) / 0.2, 0, 1); // 前の足を運ぶ間は、引いた後ろの足の上に腰を乗せる
+    hip = [hip[0] + d * (1 - ease(clamp((t - 0.07) / 0.07, 0, 1))) - 0.12 * Math.sin(Math.PI * uf), hip[1] - 0.05 * k]; // 腰は前の足の上に少し残り（上体が先にのけぞる）、引いた足に乗り移る
+  }
   // 操作盤が遠いとき: 前の足を半歩踏み出し、腰を寄せて上体を傾け、手が届くようにする（押し終わると戻る）
   if (o.press != null && o.pressBtn && (kind === 'idle' || kind === 'aim')) {
     const u = clamp(o.press, 0, 1), k = Math.sin(Math.min(1, u / 0.85) * Math.PI), far = clamp(o.pressBtn[0] - 0.5, 0, 0.6);
@@ -489,6 +516,7 @@ const smooth01 = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2
 const FIDGETS = ['check', 'look', 'shrug'];
 const FIDGETS_BY_TYPE = { 1: ['radio', 'look', 'radio', 'check'], 2: ['yawn', 'check', 'shrug'] }; // 班長は無線で連絡、重装はあくび
 const PRESS_LEN = 0.55; // かごの操作盤のボタンを押す動き（秒）
+export function recoilAbsorb(t) { return t == null || t < 0 || t >= 0.2 ? 0 : t < 0.04 ? Math.sin(t / 0.04 * Math.PI / 2) : 1 - ease((t - 0.04) / 0.16); }
 export const WAVE_LEN = 0.6; // 班長の歩き出しの手振り（秒）
 export function heelSink(t) { return t < 0 ? 0 : t < 0.025 ? t / 0.025 : t < 0.1 ? 1 - ease((t - 0.025) / 0.075) : 0; }
 const POINT_LEN = 1.1; // 班長の合図の長さ（秒）
@@ -588,7 +616,7 @@ export class Animator {
     this.fidget = fidget;
     this.deadT = s.kind === 'dead' ? (this.deadT || 0) + dt : 0;
     // 止まり際: 床に着いている足はその場に残し、もう片方を 0.25 秒で 1 歩寄せてそろえる
-    const standKinds = s.kind === 'idle';
+    const standKinds = s.kind === 'idle' || s.kind === 'aim'; // 立ったまま構えるときも同じ（歩きから構えて止まる）
     if (standKinds && (this.lastKind === 'move' || this.lastKind === 'ride') && this.lastPose) { // エスカレーターを降りて立ち止まるときも同じ 2 歩
       const fr = this.lastPose.legs.map((L) => ({ x: L.ankle[0], y: Math.min(L.heel[1], L.toe[1]), a: L.footA || 0, toe: L.toe[1] < L.heel[1], cx: L.toe[1] < L.heel[1] ? L.toe[0] : L.heel[0] }));
       const pl = fr[0].y <= fr[1].y ? 0 : 1, o2 = 1 - pl;
@@ -600,11 +628,16 @@ export class Animator {
       // 走りから止まるときは勢いで 1 歩前へ踏み出し、残った足を寄せる（必ず 2 歩。本物は 2〜3 歩）
       const fromRun = (this.runPeak || 0) > 0.5;
       const side = fromRun ? 1 : Math.sign(fr[o2].x - px) || (o2 === 0 ? 1 : -1);
-      const land = fromRun ? clamp(Math.max(0.22, px + 0.1, fr[o2].x), 0.22, 0.32) : fr[o2].y < 0.02 && gap < 0.32 ? fr[o2].x : px + side * clamp(gap, 0.18, 0.6);
+      // 両足とも床に着いていて開きすぎていなければ、もう片方も床に触れている点（かかとかつま先）を軸に平らに戻すだけ（keep）
+      const flat = fr[o2].toe ? fr[o2].cx - SKEL.toe : fr[o2].cx + SKEL.heel;
+      let land = fromRun ? clamp(Math.max(0.22, px + 0.1, fr[o2].x), 0.22, 0.32) : fr[o2].y < 0.02 && gap < 0.32 ? flat : px + side * clamp(gap, 0.18, 0.6);
+      // 運ばない足（床に着いたまま）は、触れている点を軸に平らに戻す（つま先立ちのまま回すと床に沈む）
+      const keep = fr[o2].y < 0.02 && (land === flat || Math.abs(land - fr[o2].x) <= 0.02); if (keep) land = flat;
       const wide = fromRun || Math.abs(land - px) > 0.34;
       const to = []; to[o2] = land; to[pl] = wide ? land - side * 0.26 : px;
-      this.stance = to; this.stop = { t: 0, A: fromRun ? 0.2 : STOP_A, from: fr, pl, px, land, wide, moved: Math.abs(land - fr[o2].x) > 0.02 || fr[o2].y > 0.02 };
+      this.stance = to; this.stop = { t: 0, A: fromRun ? 0.2 : STOP_A, from: fr, pl, px, land, wide, moved: !keep, keep };
     } else if (!standKinds) { this.stance = null; this.stop = null; }
+    if (standKinds && !this.stance) this.stance = s.kind === 'aim' ? [0.2, -0.25] : [0.12, -0.11]; // 立ったまま待機⇄構えを行き来しても足は同じ位置
     let stanceNow = this.stance;
     if (this.stop) { // 腰はいまの両足の真ん中の上に置く（1 歩目のあいだは開いた足のあいだ）
       const st = this.stop; st.t += dt; const o2 = 1 - st.pl;
@@ -612,19 +645,25 @@ export class Animator {
       stanceNow = []; stanceNow[o2] = lerp(st.from[o2].x, st.land, u); stanceNow[st.pl] = lerp(st.px, this.stance[st.pl], v);
     }
     // 姿勢（状態が変わったら 0.12 秒で補間）
+    // 押された瞬間の足の位置を覚える（体が押されている間、床に着いた足をそこに留める）
+    if (s.pushT != null) { if (!this.pushRef || s.pushT < this.pushRef.t) this.pushRef = { x: this.lastPose ? this.lastPose.legs.map((L) => L.ankle[0]) : null, d0: 0, t: s.pushT }; this.pushRef.t = s.pushT; } else this.pushRef = null;
     if (s.kind !== this.lastKind) { this.prev = this.lastPose; this.blend = 0; this.lastKind = s.kind; } // やられも直前の姿勢から 0.12 秒でつなぐ
     // 着地した瞬間は体の基準が床まで下がるので、直前の空中の姿勢をその分だけ持ち上げてからつなぐ（足が床にめり込まない）
     if (this.airPrev && !s.air && this.prev) { const jh = this.lastJH ?? 0; const drop = jh > -0.02 ? Math.max(0, jh) : Math.max(0, -(this.lastVy || 0) * dt); this.prev = liftPose(this.prev, Math.min(0.3, drop)); }
     this.airPrev = !!s.air; this.lastJH = s.jumpH; this.lastVy = s.vy;
     this.blend = Math.min(1, this.blend + dt / 0.12);
     const P = computePose(s.kind, { phase: this.phase, run, t: s.t, aimK: this.aimK, gunY: s.gunY, shootT: s.shootT, hitT: s.hitT, airT: s.airT, vy: s.vy,
-      kickT: s.kickT, deadT: s.deadT ?? this.deadT, landT: this.landT, landImpact: this.landImpact, leanAcc: s.kind === 'move' ? this.leanAcc : this.leanAcc * 0.5, escDir: s.escDir, escH: s.escH, jumpH: s.jumpH, jumpLag: this.jumpLag, knob: s.knob, knobW: s.knobW, stance: stanceNow, lookTilt: this.lookTilt, wallK: this.wallK, bumpK, wallX: s.wallX, seed: this.seed, fidget, fallFwd: s.fallFwd, deadHow: s.deadHow, gait: s.gait, point: s.point, brace: s.brace, press: s.press, pressBtn: s.pressBtn, heelT: this.heelT, wave: this.waveT, doorOut: s.doorOut, doorIn: s.doorIn });
+      kickT: s.kickT, deadT: s.deadT ?? this.deadT, landT: this.landT, landImpact: this.landImpact, leanAcc: s.kind === 'move' ? this.leanAcc : this.leanAcc * 0.5, escDir: s.escDir, escH: s.escH, jumpH: s.jumpH, jumpLag: this.jumpLag, knob: s.knob, knobW: s.knobW, stance: stanceNow, lookTilt: this.lookTilt, wallK: this.wallK, bumpK, wallX: s.wallX, seed: this.seed, fidget, fallFwd: s.fallFwd, deadHow: s.deadHow, gait: s.gait, point: s.point, brace: s.brace, press: s.press, pressBtn: s.pressBtn, pushT: s.pushT, pushD: s.pushD, pushD0: this.pushRef && this.pushRef.d0, pushFeet: this.pushRef && this.pushRef.x, heelT: this.heelT, wave: this.waveT, doorOut: s.doorOut, doorIn: s.doorIn });
     let out = this.prev && this.blend < 1 ? lerpPose(this.prev, P, ease(this.blend)) : P;
+    // 押されて踏みとどまる間は、足を床に留める計算（computePose）をそのまま使う（姿勢のつなぎで足が体と一緒に流れないように）
+    if (s.pushT != null && out !== P) out = { ...out, legs: P.legs.map((L, i) => leg(out.legs[i].hip, { ankle: L.ankle, heel: L.heel, toe: L.toe, footA: L.footA })) };
     // その場で振り向くときは、歩きの 1 歩を重ねて足を踏み替える
-    if (this.turning && s.kind === 'idle') {
+    if (this.turning && (s.kind === 'idle' || s.kind === 'aim')) {
       const W = computePose('move', { phase: this.phase, run: 0, t: s.t, aimK: this.aimK, gunY: s.gunY, landT: 9, landImpact: 0, leanAcc: 0, seed: this.seed });
       const w = Math.sin(Math.PI * turnU);
-      out = { ...lerpPose(out, W, w), kind: out.kind };
+      const B = lerpPose(out, W, w);
+      // 構えたまま振り向くときは脚だけ踏み替える（腕と銃は構えたまま）
+      out = s.kind === 'aim' ? { ...out, legs: B.legs.map((L, i) => leg(out.legs[i].hip, { ankle: L.ankle, heel: L.heel, toe: L.toe, footA: L.footA })) } : { ...B, kind: out.kind };
     }
     // 足の固定: 歩き・走りで床に着いている足は、歩幅が変わっても（加減速・歩き↔走り）床の上で動かさない。浮いた足は 0.07 秒でもとの軌道に戻す
     // 振り向きの途中も続ける（2D の描画と同じ横の倍率 f で床の上の位置を求める）
@@ -645,7 +684,7 @@ export class Animator {
         if (pv && pv.hy < G && w.hy < G) c -= (w.hx - pv.hx) / f;
         else if (pv && pv.ty < G && w.ty < G) c -= (w.tx - pv.tx) / f;
         else c *= Math.exp(-dt / 0.07);
-        const cm = Math.min(1, 0.3 / Math.abs(f)); c = clamp(c, -cm, cm); // 床の上で 0.3m まで（振り向きの途中は横の倍率で割る）
+        const cm = Math.min(1, 0.3 / Math.abs(f)); if (Math.abs(c) > cm) { if (!(lk.step > 0)) lk.step = 0.14; c = clamp(c, -cm, cm); } // 床の上で 0.3m まで（振り向きの途中は横の倍率で割る）。超えたらすべらせずに踏み直す
         // 脚が届く範囲まで（届かないと脚の計算が足を持ち上げてしまい、足が床に着いたり離れたりする）
         const reach = (SKEL.thigh + SKEL.shin) * 0.995, dy = L.ankle[1] - L.hip[1];
         if (Math.abs(dy) < reach) { const mx = Math.sqrt(reach * reach - dy * dy), ax = L.ankle[0] - L.hip[0], c2 = clamp(c, -mx - ax, mx - ax); if (Math.abs(c2 - c) > 0.002 && !(lk.step > 0)) lk.step = 0.14; c = c2; }
@@ -686,7 +725,7 @@ export class Animator {
     }
     // 止まり際の 1 歩（補間で足をすべらせず、着いている足は動かさない）
     const st = this.stop;
-    if (st && st.t < st.A + (st.wide ? STOP_B : 0) && s.kind === 'idle') {
+    if (st && st.t < st.A + (st.wide ? STOP_B : 0) && (s.kind === 'idle' || s.kind === 'aim')) {
       const { from, pl } = st, o2 = 1 - pl, F = from[pl];
       const u = ease(clamp(st.t / st.A, 0, 1)), k = ease(clamp(st.t / 0.1, 0, 1));
       const legs = [];
@@ -697,12 +736,16 @@ export class Animator {
       // 前へ運んでいる間はつま先・かかとが床から 3cm 以上（床をこすらない）
       const need = 0.03 * Math.sin(Math.PI * ul), lo = Math.min(F2.toe[1], F2.heel[1]);
       if (st.moved && lo < need) F2 = foot(lerp(from[o2].x, st.land, uh), from[o2].a * (1 - u), 'none', (low0 ? Math.max(lift0, arc) : lift0 + arc) + need - lo);
+      if (st.keep) F2 = foot(st.land, from[o2].a * (1 - k), from[o2].toe ? 'toe' : 'heel', Math.max(0, from[o2].y));
       legs[o2] = leg(out.legs[o2].hip, F2);
       if (st.wide && st.t > st.A) { const vl = clamp((st.t - st.A) / STOP_B, 0, 1), v = ease(clamp((vl - 0.15) / 0.7, 0, 1)); legs[pl] = leg(out.legs[pl].hip, foot(lerp(st.px, this.stance[pl], v), 0, 'none', 0.06 * Math.sin(Math.PI * vl))); }
       else legs[pl] = leg(out.legs[pl].hip, foot(F.toe ? F.cx - SKEL.toe : F.cx + SKEL.heel, F.a * (1 - k), F.toe ? 'toe' : 'heel', Math.max(0, F.y)));
       // 2 歩目の前は、腰を 1 歩目の両足の真ん中に置く
       out = { ...out, legs };
     }
+    // しゃがむ⇄立つ・歩きからしゃがむ: 足の置き場所が大きく変わるので、つなぎの 0.12 秒は小さく跳んで（3.5cm）足を床から離して置き直す（床をすべらせない）
+    const lowK = (k) => k === 'crouch' || k === 'aimLow', standK = (k) => k === 'move' || k === 'idle' || k === 'aim' || k === 'ride';
+    if (this.prev && this.blend < 1 && ((lowK(s.kind) && standK(this.prev.kind)) || (standK(s.kind) && lowK(this.prev.kind)))) out = { ...liftPose(out, 0.035 * Math.sin(Math.PI * this.blend)), kind: out.kind };
     if (this.jumpLag > 0) out = { ...liftPose(out, -this.jumpLag), kind: out.kind };
     out.kind = s.kind;
     this.lastFaceScale = Math.sign(this.faceV || 1) * Math.max(0.22, Math.abs(this.faceV || 1));
@@ -791,5 +834,6 @@ export function enemyAnimState(e, game, t) {
     etype: e.type, deadHow: !e.alive ? e.how : null, gait: e.boss ? GAIT.boss : GAIT[e.type] || GAIT[0],
     look: e.alive && (e.state === 'alert' || e.state === 'windup' || e.state === 'cool') && game.player && game.player.state === 'play' ? { dx: (game.player.x - e.x) * e.dir, dy: (game.player.y + (game.player.crouch ? 1.0 : 1.6)) - (e.y + (e.stance === 'crouch' ? 1.0 : 1.55)) } : null,
     point: e.alive && e.type === 1 && e.spotAt != null && game.time - e.spotAt < POINT_LEN && e.state !== 'windup' && e.stance !== 'crouch' ? (game.time - e.spotAt) / POINT_LEN : null,
-    brace: e.alive && e.type === 2 && e.state !== 'patrol' };
+    brace: e.alive && e.type === 2 && e.state !== 'patrol',
+    pushT: e.alive && e.boss && e.hitT != null && e.hitT < 0.6 ? e.hitT : null, pushD: 0.25 - Math.abs(e.pushX || 0) };
 }

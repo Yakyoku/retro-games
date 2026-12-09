@@ -218,7 +218,7 @@ function head(ctx, J, P, armor, opt) {
     for (const y of [0.02, -0.035]) { ctx.beginPath(); ctx.moveTo(0.1, y + 0.012); ctx.lineTo(0.31, y + 0.004); ctx.lineTo(0.3, y - 0.012); ctx.lineTo(0.1, y - 0.008); ctx.closePath(); ctx.fill(); }
     const eg = 0.6 + 0.4 * Math.sin((opt.time ?? performance.now() / 1000) * 3); // のぞき穴の奥の光がゆっくり脈打つ
     const fierce = P.mood === 'effort' || P.mood === 'win' ? 1.8 : P.mood === 'hurt' ? 0.4 : 1; // 気合・勝利でのぞき穴の光が強まる
-    glowDot(ctx, 0.235, 0.018, (0.012 + eg * 0.008) * fierce, P.mood === 'win' ? `rgba(255,230,140,${0.7 + eg * 0.3})` : `rgba(140,210,255,${Math.min(1, (0.6 + eg * 0.4) * fierce)})`);
+    if (!(P.blink > 0.5)) glowDot(ctx, 0.235, 0.018, (0.012 + eg * 0.008) * fierce, P.mood === 'win' ? `rgba(255,230,140,${0.7 + eg * 0.3})` : `rgba(140,210,255,${Math.min(1, (0.6 + eg * 0.4) * fierce)})`);
     // 鋲・縁取り・鏡面
     for (const [x, y] of [[-0.12, -0.02], [-0.03, -0.05], [0.07, -0.11]]) ell(ctx, x, y, 0.018, 0.018, '#e8eef8');
     ctx.strokeStyle = RIM; ctx.lineWidth = 0.025; ctx.beginPath(); ctx.moveTo(-0.2, -0.08); ctx.bezierCurveTo(-0.24, 0.12, -0.12, 0.25, 0.0, 0.26); ctx.stroke();
@@ -237,6 +237,7 @@ function head(ctx, J, P, armor, opt) {
     const line = (pts) => { ctx.beginPath(); ctx.moveTo(...pts[0]); for (let i = 1; i < pts.length; i++) ctx.lineTo(...pts[i]); ctx.stroke(); };
     if (mood === 'hurt') { line([[0.1, 0.07], [0.15, 0.04], [0.1, 0.01]]); line([[0.18, 0.07], [0.13, 0.04], [0.18, 0.01]]); } // ぎゅっとつぶった目
     else if (mood === 'win') { ctx.beginPath(); ctx.arc(0.14, 0.03, 0.035, Math.PI * 0.1, Math.PI * 0.9); ctx.stroke(); } // 笑った目
+    else if (P.blink > 0.5) line([[0.09, 0.03], [0.17, 0.03]]); // まばたき
     else { const big = mood === 'panic' ? 1.35 : mood === 'effort' ? 0.8 : 1; ell(ctx, 0.13, 0.04, 0.045 * big, 0.055 * big, '#fff'); ell(ctx, 0.15, mood === 'panic' ? 0.04 : 0.032, 0.02 * (mood === 'panic' ? 0.8 : 1), 0.028, '#141018'); }
     // 眉
     ctx.strokeStyle = '#3a2210'; ctx.lineWidth = 0.022;

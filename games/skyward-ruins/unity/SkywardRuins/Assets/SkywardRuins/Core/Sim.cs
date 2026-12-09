@@ -44,6 +44,8 @@ namespace SkywardRuins.Core
         public int uid, rewardId; public SpawnKind kind; public float x, worldY, vx, fireT, tele, radius, hitFlash; public int hp;
         /// <summary>戦車：縦の速さ（worldY 方向）・車体の向き（度、上 0・右 90）・今の速さ・止まっている残り時間・曲がった回数。</summary>
         public float vy, hd, spd, mvT; public int turns;
+        /// <summary>見た目用：撃った反動の残り時間（Looks.HurtTime から減る）と、反動で下がる向き（撃った向きの逆、単位ベクトル）。</summary>
+        public float kick; public Vec2 kickDir;
         public GroundState state = GroundState.Visible; public Fortress fortress; public Vec2 offset;
     }
 
@@ -608,6 +610,7 @@ namespace SkywardRuins.Core
             foreach (var g in Ground)
             {
                 if (g.hitFlash > 0) g.hitFlash -= dt;
+                if (g.kick > 0) g.kick -= dt;
                 if (g.state != GroundState.Visible) continue;
                 if (g.fortress != null) continue;               // 要塞の部位は UpdateForts で扱う
                 float sy = g.worldY - Scroll;
@@ -622,8 +625,8 @@ namespace SkywardRuins.Core
                         break;
                     case SpawnKind.Tank:
                         {
-                            DriveTank(g, dt);
-                            if (TeleFire(ref g.fireT, ref g.tele, sp, 3.1f)) FireAimed(sp);
+                            if (g.tele <= 0) DriveTank(g, dt); else g.spd = 0;   // 撃つ前の予兆の間は止まって狙う（撃った後はまた加速して走り出す）
+                            if (TeleFire(ref g.fireT, ref g.tele, sp, 3.1f)) { FireAimed(sp); g.kick = Looks.HurtTime; g.kickDir = (sp - Player).Normalized; }   // 撃った向きの逆へ反動
                         }
                         break;
                     case SpawnKind.Banner:

@@ -3,7 +3,7 @@
 import { RULES, TUNE2D, TUNE3D, DIFFICULTIES } from '../shared/config.js';
 import { createGame2D, step } from '../shared/game2d.js';
 import { createGame3D, step3d } from '../shared/game3d.js';
-import { makeScore } from '../shared/rules.js';
+import { makeScore, blinkOpen, BLINK_LEN } from '../shared/rules.js';
 import { heroFeet, HERO_FOOT_A, HERO_DUTY, HERO_STRIDE, HERO_REST } from '../shared/sprites2d.js';
 
 const dt = RULES.tick, out = {};
@@ -69,10 +69,12 @@ const r2 = (v) => Math.round(v * 100) / 100;
 
 // 21. まばたき: 主人公 floor(t*0.7)%5==0 かつ (t*0.7)%1<0.12 → 約 7.1 秒ごと・0.17 秒。敵 2.6 秒ごと・0.13 秒（一定）
 {
-  const blinks = []; let prev = false;
-  for (let i = 0; i < 60 * 60; i++) { const t = i / 60; const b = Math.floor(t * 0.7) % 5 === 0 && (t * 0.7) % 1 < 0.12; if (b && !prev) blinks.push(t); prev = b; }
-  const gaps = blinks.slice(1).map((v, i) => r2(v - blinks[i]));
-  out.blink = { heroIntervalsSec: [...new Set(gaps)], heroDurationSec: r2(0.12 / 0.7), enemyIntervalSec: 2.6, enemyDurationSec: 0.13, variance: 'どちらも一定' };
+  // 12/9 から rules.js の blinkOpen（ばらばらの間隔・2 回続けることもある・なめらかに閉じて開く）
+  const measure = (seed) => { const st = []; let prev = 1; for (let i = 0; i < 60 * 600; i++) { const o = blinkOpen(i / 60, seed); if (o < 0.5 && prev >= 0.5) st.push(i / 60); prev = o; }
+    const g = st.slice(1).map((v, i) => v - st[i]); const m = g.reduce((a, b) => a + b, 0) / g.length; const sd = Math.sqrt(g.reduce((a, b) => a + (b - m) ** 2, 0) / g.length);
+    return { blinksPer10min: st.length, meanGapSec: r2(m), sdGapSec: r2(sd), minGapSec: r2(Math.min(...g)), maxGapSec: r2(Math.max(...g)) }; };
+  let maxStep = 0; for (let i = 1; i < 60 * 60; i++) maxStep = Math.max(maxStep, Math.abs(blinkOpen(i / 60, 0.37) - blinkOpen((i - 1) / 60, 0.37)));
+  out.blink = { hero: measure(0.37), enemy: measure(1), lengthSec: r2(BLINK_LEN), maxOpenStepPerFrame: r2(maxStep), variance: 'ばらばら（2 割は 2 回続ける）' };
 }
 
 // 17. 大きさと速さ（3D はメートル、2D はセル＝体の大きさほど）

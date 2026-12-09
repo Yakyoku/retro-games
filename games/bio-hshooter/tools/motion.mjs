@@ -71,6 +71,11 @@ const res = await p.evaluate(async (FPS) => {
         run(s3, fps, 1.6, (s, t) => ({ x: t >= 0.5 && t < 1.0 ? 1 : 0 }), () => pz.push(+deg(pl.body.rotation.z).toFixed(2)));
         const on = Math.round(0.5 * fps), off = Math.round(1.0 * fps);
         R.player.pitchAccelDeg = Math.max(...pz.slice(on, on + Math.round(0.3 * fps))); R.player.pitchBrakeDeg = Math.min(...pz.slice(off, off + Math.round(0.3 * fps))); R.player.pitchRestDeg = pz[pz.length - 1]; }
+      // 自機の待機: 止まって 2 秒の浮き沈みの幅と、動き出してから浮き沈みが 0.01u 未満に収まるまでのコマ
+      { const s4 = fresh(0); s4.player.enter = 0; s4.player.x = 8; s4.player.y = 9; const ys = [];
+        run(s4, fps, 2.6, (s, t) => ({ y: t >= 2.0 ? 1 : 0 }), () => ys.push(pl.body.position.y));
+        const still = ys.slice(Math.round(0.8 * fps), Math.round(2.0 * fps)), mv = ys.slice(Math.round(2.0 * fps));
+        R.player.idleBobU = +(Math.max(...still) - Math.min(...still)).toFixed(3); R.player.idleFadeFrames = mv.findIndex((y) => Math.abs(y) < 0.01); }
       // 自機の速度の立ち上がり（論理）: 押した最初の tick で最高速か
       const s2 = fresh(0); s2.player.enter = 0; s2.player.y = 9; const ys = []; for (let k = 0; k < 6; k++) { gc.step(s2, { y: 1 }); ys.push(s2.player.y); }
       R.player.speedTicks = ys.map((y, i) => +((i ? y - ys[i - 1] : y - 9) * 60).toFixed(2));

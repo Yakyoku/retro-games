@@ -154,6 +154,7 @@ games/twin-garden/
 - 2026-12-09 改善 109 回目（動き 8 のまま、低スペック 8→9）: gait.js の advanceGait が st.dph（そのフレームの位相の進み、周）を残し、STROBE（0.22〜0.42 周）と strobeFade。tripodLeg の第 5 引数 fade、persona.js の personaPose の第 4 引数 fade（跳ねは平均の高さ 2/π へ）。2D は drawBeetle の前に _legFade、3D は脚と placeActor。測定 docs/lowspec-strobe.json。2D の 1 行にまたコメントで閉じかっこを飲み込ませたが、改善 108 で入れた check.js の構文点検で見つけて直した。試験 1 件（111 件）
 - 2026-12-09 改善 110 回目（動き 8 のまま、口と目 8→9）: shared/anim/mouth.js（TALK: 3 音節・0.12 秒・最小 0.3。talkOpen(el) は最後の音節の頂点から 1）。2D は drawFace の笑顔の口（arc → ellipse で縦を tm 倍、舌も）、3D は face.open.scale.y。経過は joy.happy − 今の happy。撮影（mood.happy を固定、joy.turns 0）docs/motion/talk-2d.png。撮影の一時スクリプトを 1 度コミットに入れてしまい、次のコミットで外した。試験 1 件（112 件）
 - 2026-12-09 改善 111 回目（動き 8→9、音のタイミング 8→9）: audio.js に land（delay 秒後に lowpass 520Hz の雑音 0.07 秒＋三角波 C3 を 0.7 倍へ滑らせる）、playEvents の spring で sfx('land', 0, C.springSec)（audio.js が config.js の C を読む）。試験 1 件（偽の ctx で着地の音 0.350 秒＝見た目 21/60 秒、113 件）。動きの 21 項目がすべて 9 以上（平均 9.0）になり、観点「動き」は 9 点。聞こえ方は weekend
+- 2026-12-09 改善 112 回目（動き 9 のまま、つなぎ 9→10）: tools/continuity-audit.mjs（audit() が 14 の形の d1・d2 の表、check() が LIMITS〔scale 0.14・y 0.13・shift 0.02・mouth 0.3・turnD2 0.2〕で判定。docs/continuity-audit.json）と tests/continuity.test.js。persona.js のアカネの着地のつぶれを「高さ sin が 0.35 未満」から「着地から ±0.24 周の cos の窓」に（前は 60fps で 1 フレームだけつぶれていた）。試験 2 件（115 件）
 
 ## 未解決・未確認
 - Quest 3 実機・iPad 実機・50 インチ実物・人の耳での試聴（docs/TEST_REPORT.md）

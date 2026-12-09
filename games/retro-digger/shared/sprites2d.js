@@ -1,4 +1,4 @@
-import { hopPose, flail } from './rules.js';
+import { hopPose, flail, blinkOpen } from './rules.js';
 // 2D のキャラクター（ベクターで描く。単位は 1 セル = S）。造形はすべてこの作品のオリジナル。
 //   主人公「ポンプ隊員」: 黄色いヘルメット＋ヘッドランプ、大きな目、緑のつなぎ、背中の赤い空気タンク、手元のノズルとホース
 //   追跡型「プクモ」: ミント色の丸い体、頭に双葉の触角、大きな目と頬。通り抜け中は砂の輪郭と目と触角だけ
@@ -136,7 +136,7 @@ export function drawHero(ctx, x, y, S, st, t) {
   // 頭
   ctx.fillStyle = PAL.skin; circ(ctx, 0.04, -0.24, 0.2); ctx.fill(); ctx.stroke();
   // 目（大きく、進行方向を見る）
-  const blink = (Math.floor(t * 0.7) % 5 === 0 && (t * 0.7) % 1 < 0.12) ? 0.2 : 1;
+  const blink = 0.15 + 0.85 * blinkOpen(t, 0.37); // ばらばらの間隔で、なめらかに閉じて開く
   ctx.fillStyle = PAL.ink; ell(ctx, 0.13, -0.22, 0.045, 0.07 * blink); ctx.fill();
   ctx.fillStyle = '#fff'; circ(ctx, 0.145, -0.25, 0.017); ctx.fill();
   ctx.fillStyle = '#ff9a8a'; ell(ctx, 0.06, -0.14, 0.045, 0.025); ctx.fill(); // 頬
@@ -259,10 +259,10 @@ export function drawChaser(ctx, x, y, S, st, t) {
     ctx.globalAlpha = alpha;
     const ex = 0.16, ey = -r * 0.25, er = 0.11 + amt * 0.05;
     // まばたき: 2.6 秒ごとに 0.13 秒（敵ごとにずらす。12/9: 2D の待機中は 1 秒 2 回の点滅で半分の時間目を閉じていた）
-    const blinkWait = !amt && !fr && ((t + (st.blinkOff || 0)) % 2.6 + 2.6) % 2.6 < 0.13;
+    const bo = !amt && !fr ? blinkOpen(t, 1 + (st.blinkOff || 0)) : 1, blinkWait = bo < 0.35; // 12/9: 敵ごとにばらばらの間隔
     for (const s of [-1, 1]) {
       const cx = s * ex + 0.06 * flip;
-      ctx.fillStyle = '#fff'; ell(ctx, cx, ey, er * 0.85, blinkWait ? 0.02 : er); ctx.fill(); ctx.strokeStyle = PAL.ink; ctx.lineWidth = 0.03; ctx.stroke();
+      ctx.fillStyle = '#fff'; ell(ctx, cx, ey, er * 0.85, Math.max(0.02, er * bo)); ctx.fill(); ctx.strokeStyle = PAL.ink; ctx.lineWidth = 0.03; ctx.stroke();
       if (!blinkWait) {
         const pr = amt > 0.5 ? 0.03 : 0.05; // 膨らむと目が丸く見開かれ、瞳が小さくなる
         ctx.fillStyle = PAL.ink; circ(ctx, cx + st.look[0] * 0.035, ey + st.look[1] * 0.035, pr); ctx.fill();
@@ -363,7 +363,7 @@ export function drawFire(ctx, x, y, S, st, t) {
       // 眠たげなまぶた（溜め中は持ち上がって目がすわる。おびえると見開く）
       if (!amt && !fr) {
         ctx.fillStyle = PAL.fireDark;
-        const lid = charging ? 0.02 : 0.055;
+        const lid = (charging ? 0.02 : 0.055) + (charging || breathing ? 0 : (1 - blinkOpen(t, 2 + (st.blinkOff || 0))) * 0.13); // まぶたが下りてまばたき（12/9 まで瞬きが無かった）
         ctx.beginPath(); ctx.ellipse(ex, ey - 0.09 + lid, 0.095, 0.06, 0, Math.PI, TAU); ctx.closePath(); ctx.fill();
       }
     }

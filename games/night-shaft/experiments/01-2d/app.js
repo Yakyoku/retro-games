@@ -461,7 +461,8 @@ let last = performance.now(), fpsAcc = 0, fpsN = 0, fps = 0, frameMs = 0;
 const frameLog = new Float32Array(600); let frameLogI = 0;
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
+  const rawDt = Math.min(1, Math.max(0, (now - last) / 1000)); // 実際に経った時間（重さの判定用。1 秒まで）
+  const dt = Math.min(0.1, rawDt);
   last = now;
   const t0 = performance.now();
   const inp = input.poll();
@@ -506,12 +507,12 @@ function frame(now) {
   R.noPrompts = g === demo;
   R.steps.length = 0;
   if (g) R.draw(g, now / 1000, state === 'play' ? dt : (state === 'title' ? dt : 0));
-  if (state === 'play' && game) for (const st of R.steps) { const dy = Math.abs(st.y - game.player.y); if (dy < 0.6 && (st.player || Math.abs(st.x - game.player.x) < 7)) audio.step(st.gain, st.player ? 0 : (st.x - game.player.x) / 10, st.surf); }
+  if (state === 'play' && game) for (const st of R.steps) { const dy = Math.abs(st.y - game.player.y); if (dy < 0.6 && (st.player || Math.abs(st.x - game.player.x) < 7)) audio.step(st.gain, st.player ? 0 : (st.x - game.player.x) / 10, st.surf, st.who); }
   if (state !== 'play' && Math.floor(now / 33) !== animatePortraits.last) { animatePortraits.last = Math.floor(now / 33); animatePortraits(now / 1000); }
   if (state === 'play' || state === 'pause') updateHud(dt);
   frameMs = performance.now() - t0;
   frameLog[frameLogI++ % frameLog.length] = frameMs; // 計測用（tools/e2e/frame-time.cjs）
-  watchPerf(dt, frameMs);
+  watchPerf(rawDt, frameMs); // 重い端末（数 fps）でも実時間 2.5 秒で 1 段下げる
   fpsAcc += dt; fpsN++;
   if (fpsAcc >= 0.5) { fps = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; if (DEBUG) debugInfo(); }
 }

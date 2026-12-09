@@ -27,9 +27,10 @@ function frame(g, A, inp, t) {
 function contacts(p, o) {
   const f = Math.sign(o.faceV || 1) * Math.max(0.22, Math.abs(o.faceV));
   return o.pose.legs.map((L) => {
-    const pts = [L.heel, L.toe];
-    const low = pts[0][1] <= pts[1][1] ? pts[0] : pts[1];
-    return { x: p.x + f * low[0], y: low[1], minY: Math.min(L.heel[1], L.toe[1]) };
+    // 足裏が平らに着いているときは足首の真下、かかと・つま先の片方なら低い方を接地点にする
+    const flat = Math.abs(L.heel[1] - L.toe[1]) < 0.004;
+    const low = flat ? [L.ankle[0], Math.min(L.heel[1], L.toe[1])] : L.heel[1] < L.toe[1] ? L.heel : L.toe;
+    return { x: p.x + f * low[0], y: low[1], minY: Math.min(L.heel[1], L.toe[1]), hx: p.x + f * L.heel[0], hy: L.heel[1], tx: p.x + f * L.toe[0], ty: L.toe[1] };
   });
 }
 
@@ -48,7 +49,9 @@ function contacts(p, o) {
   for (let i = Math.round(FPS * 0.4) + 1; i < log.length; i++) {
     for (const k of [0, 1]) {
       const a = log[i - 1].c[k], b = log[i].c[k];
-      if (a.y < 0.012 && b.y < 0.012) { slips.push(Math.abs(b.x - a.x)); ratio.push(log[i].vx > 0 ? (log[i].vx - (b.x - a.x) / DT) / log[i].vx : 0); }
+      // 床に着いたままの点（かかと・つま先）の水平の動き。両方着いていれば小さい方。前へ動く足（振り出し）は除く
+      const on = []; if (a.hy < 0.012 && b.hy < 0.012) on.push(b.hx - a.hx); if (a.ty < 0.012 && b.ty < 0.012) on.push(b.tx - a.tx);
+      if (on.length) { const d = on.reduce((m, v) => (Math.abs(v) < Math.abs(m) ? v : m)); if (d < 0.02) { slips.push(Math.abs(d)); ratio.push(log[i].vx > 0 ? (log[i].vx - d / DT) / log[i].vx : 0); } }
       minYs.push(b.minY);
     }
   }

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { VIEW_W, VIEW_H, DEPTH } from '../shared/config.js';
 import { linR, linG, linB, AXIS_Z } from './kit.js';
 import { SP } from './materials3d.js';
-import { mediumOf, inMedium, mediumLook } from '../shared/medium.js';
+import { mediumOf, inMedium, mediumLook, litColor } from '../shared/medium.js';
 
 const TAU = Math.PI * 2, HW = VIEW_W / 2, HH = VIEW_H / 2;
 const _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _e = new THREE.Euler();
@@ -90,6 +90,7 @@ export class Fx3D {
     const M = this.med || mediumOf(3), [vx, vy, g, dr] = inMedium(M, p.vx, p.vy, p.g, p.drag, smoke);
     p.vx = vx; p.vy = vy; p.drag = dr; p.g = smoke ? g - 0.3 * Math.max(0, M.up - 1) : g;
     const L = mediumLook(M, smoke); p.max *= L.life; p.s *= smoke ? L.s1 : L.s0; p.vr *= L.spin;   // 面ごとの寿命・大きさ・回転
+    if (L.lit) { p.c = p.c2 = p.c3 = litColor(p.c, L.lit); p.I = Math.max(p.I, 0.85); }   // 真空: 暗い背景で見えるよう明るい灰青へ
   }
   shake(a, t = 0.3) { this.shakeA = Math.max(this.shakeA * (this.shakeT > 0 ? 1 : 0), a); this.shakeT = Math.max(this.shakeT, t); }
 

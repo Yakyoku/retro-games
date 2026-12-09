@@ -18,14 +18,21 @@ export const LOOK = {
   4: { smokeLife: 0.75, smokeSize: 1.15, debrisLife: 1, debrisSize: 1, spin: 1 },
   5: { smokeLife: 1.25, smokeSize: 1, debrisLife: 1.6, debrisSize: 1.3, spin: 0.35 },
   6: { smokeLife: 1.3, smokeSize: 1, debrisLife: 1.7, debrisSize: 1.35, spin: 0.3 },
-  7: { smokeLife: 1.8, smokeSize: 1.6, debrisLife: 1.4, debrisSize: 1, spin: 1 },
+  7: { smokeLife: 1.8, smokeSize: 1.6, debrisLife: 1.4, debrisSize: 1, spin: 1, smokeLit: 0.5 },
 };
-const LOOK0 = { smokeLife: 1, smokeSize: 1, debrisLife: 1, debrisSize: 1, spin: 1 };
+const LOOK0 = { smokeLife: 1, smokeSize: 1, debrisLife: 1, debrisSize: 1, spin: 1, smokeLit: 0 };
+// smokeLit: 煙の色を明るい灰青（LIT）へ寄せる割合。真空の面は背景が暗く、暗い煙が残っても見えないため（3D で使う。12/9 23:20）
+export const LIT = 0xa8b4d0;
+export function litColor(c, k) {
+  if (!(k > 0)) return c;
+  const m = (sh) => Math.round(((c >> sh) & 255) * (1 - k) + ((LIT >> sh) & 255) * k);
+  return (m(16) << 16) | (m(8) << 8) | m(0);
+}
 for (const [id, M] of Object.entries(MEDIUM)) M.look = LOOK[id] || LOOK0;
 // 粒の寿命・大きさ（始め・終わり）・回転の倍率
 export function mediumLook(M, smoke) {
   const L = M.look || LOOK0;
-  return smoke ? { life: L.smokeLife, s0: 1, s1: L.smokeSize, spin: 1 } : { life: L.debrisLife, s0: L.debrisSize, s1: L.debrisSize, spin: L.spin };
+  return smoke ? { life: L.smokeLife, s0: 1, s1: L.smokeSize, spin: 1, lit: L.smokeLit || 0 } : { life: L.debrisLife, s0: L.debrisSize, s1: L.debrisSize, spin: L.spin, lit: 0 };
 }
 const AIR = MEDIUM[3];
 export const mediumOf = (id) => MEDIUM[id] || AIR;

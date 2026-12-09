@@ -14,6 +14,8 @@ function clean(d) { for (let i = 0; i < d.length; i++) if (!Number.isFinite(d[i]
 const BUSES = ['bgm', 'sfx', 'voice', 'amb', 'guide'];
 // 鳴らす優先度（同時発音の上限を超えたら低いものから止める）
 const PRIORITY = { fall: 9, hit: 9, grace: 8, windowWarn: 7, buzz: 7, dropFall: 6, birdCall: 6, windowClose: 6, zap: 8, dropBreak: 5, grab: 4, reach: 2, flap: 1, creak: 2, motor: 1, floor: 1, heart: 1, horn: 0, train: 0, gust: 0 };
+/* 掛け声ごとの補正: 声の帯域（1〜4kHz）で曲の大きい所（9 割の所）と比べ、短い「いって」「ほい」だけが 9〜10dB と低かった（ほかは 13〜21dB）ので +3dB・+2.5dB */
+const VOICE_GAIN = { itte: 1.4, hoi: 1.33 };
 const RETRO_SONG_GAIN = 1.7, RETRO_CUE_GAIN = { windowWarn: 1.7, dropFall: 1.7, birdCall: 1.6, grab: 1.25, reach: 1.25, combo: 1.25, uiOk: 1.4, uiMove: 2.6 };   /* レトロ音源の実測にもとづく補正（曲 +4.6dB、予告音 +4〜4.6dB、メニューの移動音 +8dB） */
 const SONG_TRIM_DB = { practice: 1.6, climb1: 3.5, climb2: -1.4, climb3: -2.9, climb4: -1.1 };   /* 実測（リミッター後の平均の大きさ）をそろえるための補正 */
 const NO_DETUNE = /^(combo|ui|floor|respawn|grace|heart|loop_)/;
@@ -169,7 +171,7 @@ export class AudioEngine {
     this.playing = this.playing.filter((p) => p.end > now);
     if (this.playing.length >= 14) { this.playing.sort((a, b) => a.pri - b.pri); const v = this.playing.shift(); try { v.src.stop(); } catch (e) { /* 済 */ } }
     const src = this.ctx.createBufferSource(); src.buffer = buf; src.playbackRate.value = (r.rate || 1) * (opt.rate || 1);
-    const g = this.ctx.createGain(); g.gain.value = (opt.gain ?? 1) * (r.modern || r.voice ? 1 : (RETRO_CUE_GAIN[name] ?? 1));
+    const g = this.ctx.createGain(); g.gain.value = (opt.gain ?? 1) * (r.voice ? (VOICE_GAIN[name] ?? 1) : r.modern ? 1 : (RETRO_CUE_GAIN[name] ?? 1));
     /* 予告音（窓・落下物・鳥・看板など）は聞き逃すと当たるので、鳴り始めから約 0.6 秒だけ曲を 4.4dB 下げて前に出す */
     if (opt.warn && this.duckNode) { /* 予告ごとに下げ幅と長さを変える（既定 0.6・0.55 秒）。すでに深く下がっているときは浅い予告で戻さない */ const to = opt.duck ?? 0.6, len = opt.duckLen ?? 0.55, p = this.duckNode.gain, cur = p.value; if (!(cur < to - 0.02 && now < (this.duckUntil || 0))) { p.cancelScheduledValues(now); p.setValueAtTime(cur, now); p.setTargetAtTime(to, now, 0.025); p.setTargetAtTime(1, now + len, 0.16); this.duckUntil = now + len; } }
     src.connect(g);
@@ -188,7 +190,7 @@ export class AudioEngine {
       if (r.modern && r.key === 'dropFall') { src.playbackRate.setValueAtTime(1.1, now); src.playbackRate.linearRampToValueAtTime(0.9, now + buf.duration); }
     } else g.connect(bus);
     if (this.modern) { const s = this.ctx.createGain(); s.gain.value = r.voice ? 0.14 : (opt.pos ? 0.22 : 0.12); tail.connect(s); s.connect(this.rev); }
-    if (r.voice && this.modern) this.duck(0.6, buf.duration); // 掛け声の間は曲を少し下げる
+    if (r.voice) this.duck(0.6, buf.duration); // 掛け声の間は曲を少し下げる（レトロ音源でも。下げないと「いって」「ほい」が曲の大きい所より 5〜6dB しか上に出ていなかった＝148 回目の計測）
     src.start(now);
     const item = { src, end: now + buf.duration / src.playbackRate.value, pri: PRIORITY[name] ?? 3, name };
     this.playing.push(item);

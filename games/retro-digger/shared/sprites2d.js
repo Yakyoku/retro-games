@@ -39,7 +39,21 @@ export function turnTrack(s, face, t, dur = TURN_DUR) {
   const ease = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
   const k = ease((t - s.t0) / dur), hk = ease((t - s.ht0) / (dur * 1.4));
   s.flip = s.hFrom + (s.h - s.hFrom) * hk;
-  return { from: s.from, k, flip: s.flip };
+  return { from: s.from, k, flip: s.flip, p: s.h === s.hFrom ? 1 : hk };
+}
+// 振り向きの中間（12/9 自走 126 回目: 左右の振り向きで体が幅 0.08 の細い線になっていた）。
+// 体の幅は TURN_MIN_W 未満にせず（正面を向いた丸い体）、顔のパーツは横顔の位置から正面の位置へ動かす。
+// turnFeature(f, x0, xf): 鏡 f（-1〜1）のとき、横顔の位置 x0・正面の位置 xf のパーツを置く、体の座標（scale(turnScale(f)) の中）の x
+export const TURN_MIN_W = 0.62;
+export function turnWidth(f) { return TURN_MIN_W + (1 - TURN_MIN_W) * Math.min(1, Math.abs(f)); }
+export function turnScale(f) { return (f < 0 ? -1 : 1) * turnWidth(f); }
+export function turnFeature(f, x0, xf) { const a = Math.min(1, Math.abs(f)); return (a * x0 + (f < 0 ? -1 : 1) * (1 - a) * xf) / turnWidth(f); }
+// 踏み替えの足（振り向きの間に、後ろ足→前足の順に 1 回ずつ持ち上げて向きを変える）。p: 振り向きの進み 0〜1（1 で終わり）。
+// 返り値 [足0, 足1] の持ち上げ 0〜1
+export function turnStep(p) {
+  if (p === undefined || p >= 1 || p <= 0) return [0, 0];
+  const b = (x) => (x <= 0 || x >= 1 ? 0 : Math.sin(Math.PI * x));
+  return [b(p / 0.6), b((p - 0.4) / 0.6)];
 }
 function ell(ctx, x, y, rx, ry, rot = 0) { ctx.beginPath(); ctx.ellipse(x, y, Math.max(0.01, rx), Math.max(0.01, ry), rot, 0, TAU); }
 function circ(ctx, x, y, r) { ctx.beginPath(); ctx.arc(x, y, Math.max(0.01, r), 0, TAU); }
@@ -269,8 +283,9 @@ export function drawChaser(ctx, x, y, S, st, t) {
     const step = H ? H.slide * (st.footL || 0) * flip : st.state === 'wait' || amt ? 0 : Math.sin(st.anim * 8) * 0.06;
     const ank = H ? 0.45 * H.lift * flip : 0; // 足首: 空中はつま先が下がり、着地で地面と平ら（12/9）
     const s2 = H ? step : -step;
-    ell(ctx, -spread * 0.55 + step, r * 0.92, 0.1 * fs, 0.07 * fs, ank); ctx.fill(); ctx.stroke();
-    ell(ctx, spread * 0.55 + s2, r * 0.92, 0.1 * fs, 0.07 * fs, ank); ctx.fill(); ctx.stroke();
+    const TS = amt ? [0, 0] : turnStep(st.turnP); // 12/9: 振り向きの間に後ろ足→前足と踏み替える
+    ell(ctx, -spread * 0.55 + step, r * 0.92 - TS[flip < 0 ? 1 : 0] * 0.07, 0.1 * fs, 0.07 * fs, ank); ctx.fill(); ctx.stroke();
+    ell(ctx, spread * 0.55 + s2, r * 0.92 - TS[flip < 0 ? 0 : 1] * 0.07, 0.1 * fs, 0.07 * fs, ank); ctx.fill(); ctx.stroke();
     if (amt > 0) for (const sd of [-1, 1]) { const fl = flail(t, amt, st.recovering, sd); ell(ctx, sd * r * 1.04, -fl * 0.18, 0.1, 0.065, -sd * fl * 0.7); ctx.fill(); ctx.stroke(); } // 手をばたつかせる
     // 胴（膨らむほど横にも縦にも張り、収縮前はぷるぷる）
     const g = ctx.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.1, 0, 0, r * 1.05);
@@ -340,7 +355,8 @@ export function drawFire(ctx, x, y, S, st, t) {
   if (st.state === 'pop') return;
   ctx.save(); ctx.translate(x, y); ctx.scale(S, S); ctx.lineJoin = 'round';
   if (st.state === 'crushed') { flat(ctx, PAL.fire, st.t ?? 9); ctx.restore(); return; }
-  const flip0 = st.flip ?? (st.face === 'left' ? -1 : 1), flip = Math.abs(flip0) < 0.08 ? 0.08 * Math.sign(flip0 || 1) : flip0; // 振り向きの途中は細くなる
+  const flip = st.flip ?? (st.face === 'left' ? -1 : 1); // 振り向きの途中は正面を向く（体は細い線にならない）
+  const F = (x0, xf) => turnFeature(flip, x0, xf), TS = turnStep(st.turnP);
   const amt = st.amt;
   const charging = st.state === 'charge', breathing = st.state === 'breath';
   const ghost = st.state === 'ghost', warn = st.state === 'ghostWarn';
@@ -349,7 +365,7 @@ export function drawFire(ctx, x, y, S, st, t) {
   const shake = charging ? Math.sin(t * 60) * 0.02 : Math.sin(t * 55) * 0.025 * fr;
   const waddle = Math.sin(st.anim * 7) * 0.06 * (st.hopW ?? (!amt && st.state === 'walk' ? 1 : 0)); // 12/9: 揺れも 0.12 秒でつなぐ
   ctx.translate(shake, 0); ctx.rotate(waddle * 0.5);
-  ctx.scale(flip, 1);
+  ctx.scale(turnScale(flip), 1);
   if (st.state === 'land') { const E = emergePose(st.t || 0); ctx.translate(0, 0.38); ctx.scale(E.sx, E.sy); ctx.translate(0, -0.38); } // 12/9: 土から出た直後の伸び縮み
   if (st.squeeze) ctx.scale(st.squeeze.sx, st.squeeze.sy); // 12/9: 膨らむと通路の壁に押されて平たくなる
   if (ghost || warn) {
@@ -365,18 +381,19 @@ export function drawFire(ctx, x, y, S, st, t) {
   ctx.fillStyle = PAL.fireDark;
   // 12/9: 重い歩き。接地中の足は地面に止まり（体の速さで後ろへ）、踏みしめて平ら → かかとを上げて蹴る → 低く振り出す
   const FG = fireGait(st.anim || 0, st.spd || 0, !amt && !charging && !breathing ? (st.hopW ?? (st.state === 'walk' ? 1 : 0)) : 0);
-  [-0.2, 0.18].forEach((bx, i) => { const f = FG.feet[i];
-    ell(ctx, bx * (1 + amt) + f.x, h * 0.95 + 0.04 - f.y + f.sq * 0.015, 0.1 * fs * (1 + 0.15 * f.sq), 0.06 * fs * (1 - 0.3 * f.sq), -f.a); ctx.fill(); ctx.stroke(); });
+  [-0.2, 0.18].forEach((bx, i) => { const f = FG.feet[i], ts = TS[i] * 0.07; // ts: 振り向きの踏み替え
+    ell(ctx, bx * (1 + amt) + f.x, h * 0.95 + 0.04 - f.y - ts + f.sq * 0.015, 0.1 * fs * (1 + 0.15 * f.sq), 0.06 * fs * (1 - 0.3 * f.sq), -f.a); ctx.fill(); ctx.stroke(); });
   ctx.translate(0, FG.sink); // 踏みしめた瞬間に釜が沈む
   // 煙突（頭の上）。溜め中は煙が速く出る
   const cy = -h - 0.06;
-  ctx.fillStyle = PAL.chimney; rrect(ctx, -0.17, cy - 0.12, 0.13, 0.2, 0.03); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#3a2e2c'; rrect(ctx, -0.2, cy - 0.15, 0.19, 0.06, 0.02); ctx.fill(); ctx.stroke();
+  const chx = F(-0.105, 0) + 0.105; // 煙突は正面向きで頭のまん中の後ろ
+  ctx.fillStyle = PAL.chimney; rrect(ctx, -0.17 + chx - 0.105, cy - 0.12, 0.13, 0.2, 0.03); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#3a2e2c'; rrect(ctx, -0.2 + chx - 0.105, cy - 0.15, 0.19, 0.06, 0.02); ctx.fill(); ctx.stroke();
   const puffRate = charging ? 6 : breathing ? 4 : 1.2;
   for (let i = 0; i < 3; i++) {
     const k = (t * puffRate * 0.5 + i / 3) % 1;
     ctx.fillStyle = charging ? `rgba(255,200,120,${0.7 * (1 - k)})` : `rgba(220,210,200,${0.55 * (1 - k)})`;
-    circ(ctx, -0.11 - k * 0.12 + smokeOffset(k, st.smoke || 0), cy - 0.18 - k * 0.35 + Math.abs(st.smoke || 0) * k * 0.08, 0.05 + k * 0.07); ctx.fill(); // 12/9: 進むと後ろへたなびき、止まるとゆっくり真上へ戻る
+    circ(ctx, -0.11 + chx - 0.105 - k * 0.12 + smokeOffset(k, st.smoke || 0), cy - 0.18 - k * 0.35 + Math.abs(st.smoke || 0) * k * 0.08, 0.05 + k * 0.07); ctx.fill(); // 12/9: 進むと後ろへたなびき、止まるとゆっくり真上へ戻る
   }
   // 胴（釜）
   const g = ctx.createRadialGradient(-w * 0.3, -h * 0.4, 0.02, 0, 0, w * 1.2);
@@ -400,19 +417,21 @@ export function drawFire(ctx, x, y, S, st, t) {
   }
   // 頬（溜め中は黄色く光る）
   ctx.fillStyle = charging || breathing ? PAL.ember : '#ff9a7a'; ctx.globalAlpha = charging ? 0.6 + 0.4 * Math.sin(t * 30) : 0.6;
-  ell(ctx, w * 0.45, h * 0.35, 0.08 + amt * 0.06, 0.05 + amt * 0.04); ctx.fill(); ctx.globalAlpha = 1;
+  ell(ctx, F(w * 0.45, w * 0.42), h * 0.35, 0.08 + amt * 0.06, 0.05 + amt * 0.04); ctx.fill();
+  if (Math.abs(flip) < 0.95) { ctx.globalAlpha *= 1 - Math.abs(flip); ell(ctx, F(-w * 0.2, -w * 0.42), h * 0.35, 0.08 + amt * 0.06, 0.05 + amt * 0.04); ctx.fill(); } // 正面ではもう片方の頬も見える
+  ctx.globalAlpha = 1;
   eyesF(1);
   // 口（横に広い。溜め・噴射で開いて光る）
   const open = breathing ? 0.12 : charging ? 0.04 + 0.05 * Math.min(1, st.t * 2) : amt ? 0.06 : 0.015;
   ctx.fillStyle = charging || breathing ? '#ffef9a' : '#4a1408';
-  rrect(ctx, w * 0.25, h * 0.45 - open / 2, w * 0.7, open + 0.02, 0.02); ctx.fill(); ctx.stroke();
+  rrect(ctx, F(w * 0.6, 0) - w * 0.35, h * 0.45 - open / 2, w * 0.7, open + 0.02, 0.02); ctx.fill(); ctx.stroke();
   if (fr > 0.3) sweat(ctx, -w * 0.55, -h * 0.7, t);
   ctx.restore();
 
   function eyesF(alpha) {
     ctx.globalAlpha = alpha;
     const ey = -h * 0.45;
-    for (const ex of [w * 0.15, w * 0.62]) {
+    for (const ex of [F(w * 0.15, -w * 0.27), F(w * 0.62, w * 0.27)]) {
       ctx.fillStyle = '#fff'; ell(ctx, ex, ey, 0.085 + amt * 0.04, 0.09 + amt * 0.05); ctx.fill(); ctx.strokeStyle = PAL.ink; ctx.lineWidth = 0.03; ctx.stroke();
       ctx.fillStyle = PAL.ink; circ(ctx, ex + 0.025, ey + (fr ? -0.035 : 0.015), amt > 0.5 || fr ? 0.025 : 0.04); ctx.fill();
       // 眠たげなまぶた（溜め中は持ち上がって目がすわる。おびえると見開く）

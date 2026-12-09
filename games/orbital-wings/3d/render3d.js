@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { VIEW_W, VIEW_H, DEPTH, SHIELD } from '../shared/config.js';
 import { BOSS } from '../shared/bosses.js';
 import { separate } from '../shared/crowd.js';
+import { crumble, crumbles } from '../shared/react.js';
 import { fbm, hash1 } from '../shared/rng.js';
 import { Batch, quatAlong, AXIS_Z, AXIS_X, KINDS, linR, linG, linB, hex } from './kit.js';
 import { buildMaterials, spriteMaterial, shieldMaterial, exhaustMaterial, spiralMaterial, bubbleMaterial, SP } from './materials3d.js';
@@ -252,6 +253,10 @@ export class Render3D {
 
   onEvent(ev, g, demo) {
     this.fxEvent(ev, g);
+    if (ev.t === 'explode' && ev.kind) {   // 撃破の崩れ: 中型以上は弾の向きへ押されて縮みながら 5 フレームで消える（shared/react.js crumble）
+      const e = g.enemies.concat(this.seenE || []).find((q) => q.dead && q.type === ev.kind && Math.abs(q.x - ev.x) < 1e-6 && Math.abs(q.y - ev.y) < 1e-6);
+      if (e && crumbles(e)) (this.wrecks ||= []).push({ e, hvx: ev.hvx || 0, hvy: ev.hvy || 0, anchor: !!e.anchor, t: 0 });
+    }
     { const pm = moodFrom(ev, this.now); if (pm) this.picoMood = pm; }   // 相棒ピコの気分
     if (!demo) this.xr.onGameEvent(ev);
   }
@@ -338,6 +343,8 @@ export class Render3D {
       this.envUpdate?.(g, cam, now, dt);          // 環境の毎フレーム更新（env3d.js）
       separate(g.enemies, (e) => e._v3 || (e._v3 = {}), dt);   // 小型機の重なりを見た目だけ離す（shared/crowd.js）
       for (const e of g.enemies) this.drawEnemy(e, g, alpha);
+      this.seenE = g.enemies.slice();
+      if (this.wrecks && this.wrecks.length) this.wrecks = this.wrecks.filter((w) => { const c = crumble(w, dt); w.e._cr = c; if (c) this.drawEnemy(w.e, g, 1); w.e._cr = null; return !!c; });
       for (const c of g.capsules) this.drawCapsule(c, alpha);
       this.drawPlayer(g, alpha);
       for (const s of g.shots) this.drawShot(s, alpha);

@@ -198,5 +198,23 @@ const OUT = process.argv[2] || '.';
     for (let k = 0; k < 10; k++) { if (k === 2) p3.y = Math.max(0.8, hy - 4); __snap(sh, `石像 ${k < 2 ? '自機 上' : '下へ移した後'} ${ar3()} ${k * 4}t`, hd.x - 0.6, hd.y + 1.0, 1.8); __runR(4, () => { p3.x = hd.x - 4.6; return {}; }); }
     return sh.c.toDataURL();
   });
+  // M. 撃破の崩れ（shared/react.js crumble）: 倒した瞬間から 1 フレームごと。1 段目 ウォーカー（右向きの弾）、
+  //    2 段目 同じ場面を爆発の効果なしで（崩れだけ）、3 段目 岩をミサイル（右下 −60 度）で倒した時を効果なしで
+  await save('motion-crumble.png', async () => {
+    const sh = __sheet(8, 3, 170);
+    const shoot = async (type, hvx, hvy, nofx, label) => {
+      __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true; const R = __ow.renderer;
+      const ft = () => g.enemies.find((q) => q.type === type && !q.dead && !q.delay && q.x > g.camX + 12 && q.x < g.camX + 24 && (type !== 'walker' || (q.jump === 0 && q.anchor === 'f')) && (type !== 'rock' || (q.y > 5 && q.y < 13)));
+      let e = null; for (let i = 0; i < 14000 && !(e = ft()); i++) __run(1, { my: 0.1 });
+      __runR(2); R.fx.clear(); const cx = e.x + 0.3, cy = e.y;
+      __snap(sh, `${label} 前`, cx, cy, 3.4);
+      e.hitVx = hvx; e.hitVy = hvy; g.kill(e); __ow.handleEvents(g.drainEvents());
+      for (let k = 0; k < 7; k++) { if (nofx) R.fx.clear(); __snap(sh, `${label} +${k + 1}f`, cx, cy, 3.4); }
+    };
+    await shoot('walker', 30, 0, false, 'ウォーカー');
+    await shoot('walker', 30, 0, true, '崩れだけ');
+    await shoot('rock', 15, -26, true, '岩 ミサイル');
+    return sh.c.toDataURL();
+  });
   console.log(errs.join(';') || 'no errors'); await b.close();
 })();

@@ -7,7 +7,7 @@ import { writeFileSync } from 'node:fs';
 import { WALKER_GAIT, drawAngle } from '../shared/gait.js';
 import { blink, shipIdle } from '../shared/idle.js';
 import { separate, CROWD } from '../shared/crowd.js';
-import { flinch, FLINCH } from '../shared/react.js';
+import { flinch, FLINCH, crumble, crumbles, CRUMBLE } from '../shared/react.js';
 import { flameSway, shipHeft, walkerSway, landSquash, ROLL, LANDING, tipSway, TIP_SWAY } from '../shared/sway.js';
 import { FACE } from '../shared/face.js';
 import { PLAYER } from '../shared/config.js';
@@ -180,14 +180,24 @@ const stat = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y
 
 // ---- 15: 当たった向きのひるみ（自動操縦で撃って、被弾ごとにひるみの向きと弾の向きの角度差・押される量を記録） ----
 {
-  const ang = [], amp = {}, deaths = { n: 0, dir: 0 }, kinds = new Set();
+  const ang = [], amp = {}, deaths = { n: 0, dir: 0 }, kinds = new Set(), cr = { n: 0, small: 0, notFound: 0, frames: [], dirErr: [], tilt: [], types: {} };
   for (const st of [1, 3, 5]) {
     const g = new Game({ stage: st, difficulty: 'normal', lives: 99, mode: 'practice', seed: 21 + st, invincible: true });
     g.debugFullPower?.();
     const bot = makeSkillBot(), S = new Map();
     for (let n = 0; n < 60 * 90 && !g.boss; n++) {
       g.tick(bot(g));
-      for (const ev of g.drainEvents()) if (ev.t === 'explode' && ev.by) { deaths.n++; if (ev.hvx || ev.hvy) deaths.dir++; }
+      for (const ev of g.drainEvents()) if (ev.t === 'explode' && ev.by) {
+        deaths.n++; if (ev.hvx || ev.hvy) deaths.dir++;
+        // 撃破の崩れ（2D・3D の render と同じ探し方: 倒れた敵をルールの位置と種類で見つける）
+        const e = g.enemies.concat(S.prevList || []).find((q) => q.dead && q.type === ev.kind && Math.abs(q.x - ev.x) < 1e-6 && Math.abs(q.y - ev.y) < 1e-6);
+        if (!e) { cr.notFound++; continue; }
+        if (!crumbles(e)) { cr.small++; continue; }
+        const w = { hvx: ev.hvx, hvy: ev.hvy, anchor: !!e.anchor }; let c, last = null, fr = 0; while ((c = crumble(w, 1 / 60))) { last = c; fr++; }
+        cr.n++; cr.frames.push(fr); (cr.types[e.type] = (cr.types[e.type] || 0) + 1);
+        if (last && (ev.hvx || ev.hvy)) { let d = Math.abs(Math.atan2(last.dy + (w.anchor ? 0 : 0.12), last.dx) - Math.atan2(ev.hvy, ev.hvx)); if (d > Math.PI) d = 2 * Math.PI - d; cr.dirErr.push(d * 180 / Math.PI); cr.tilt.push(Math.abs(last.rot)); }
+      }
+      S.prevList = g.enemies.slice();
       for (const e of g.enemies) {
         if (e.dead || e.boss) continue;
         const s = S.get(e.id) || S.set(e.id, {}).get(e.id), hn = s.hn || 0;
@@ -202,6 +212,7 @@ const stat = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y
     }
   }
   const amps = Object.fromEntries(Object.entries(amp).slice(0, 12).map(([k, v]) => [k, v[0]]));
+  out.crumble = { params: CRUMBLE, deaths: deaths.n, crumbled: cr.n, smallNoCrumble: cr.small, notFound: cr.notFound, byType: cr.types, frames: stat(cr.frames), pushVsShotDeg: stat(cr.dirErr), tiltRad: stat(cr.tilt) };
   out.flinch = { hits: ang.length, angleDiffDeg: stat(ang), pushByTypeAndDamage: amps, hitDirectionsDeg: [...kinds].sort((a, b) => a - b), deaths: deaths.n, deathsWithDirection: deaths.dir, outTicks: 2, backTicks: 8 };
 }
 

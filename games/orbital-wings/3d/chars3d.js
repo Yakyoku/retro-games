@@ -230,18 +230,20 @@ export class Chars3D {
     return gray(0.62 + 0.38 * Math.min(1, k * 1.4));
   }
   drawEnemy(e, g, a) {
-    if (e.dead && !e.boss) return;
+    const cr = e._cr;   // 撃破の崩れ（render3d が倒れた直後の 5 フレームだけ渡す）
+    if (e.dead && !e.boss && !cr) return;
     if (e.delay > 0 || (e.ghost && e.type !== 'popper' && e.type !== 'drone' && e.type !== 'vent')) return;
     if (e.type === 'vent') return;
     let x = lerp(e.px, e.x, a), y = lerp(e.py, e.y, a); const z = lerp(e.pz, e.z, a);
     if (CROWD.types[e.type] && e._v3) { x += e._v3.cx || 0; y += e._v3.cy || 0; }   // 小型機の重なりを見た目だけ離す（shared/crowd.js）
     { const fl = flinch(e._v3 || (e._v3 = {}), e, this.dt); if (fl) { x += fl.dx; y += fl.dy; } }   // 当たった向きにひるむ（shared/react.js）
+    if (cr) { x += cr.dx; y += cr.dy; }
     if (x < this.cam - 10 || x > this.cam + VIEW_W + 12) return;
     if (BOSS[e.type]) { this.drawBoss(e, a, g); return; }
     const b = this.b, S = this.sp, f = e.flash || 0, now = this.now, cam = this.cam;
     const lx = x - cam - HW, ly = y - HH, lz = -z;
     const ceil = e.anchor === 'c', dir = ceil ? -1 : 1, rx = ceil ? PI : 0;
-    const hs = 1 + f * 0.07;        // 被弾の瞬間に少し膨らむ（ヒットストップ風）
+    const hs = (1 + f * 0.07) * (cr ? cr.s : 1);        // 被弾の瞬間に少し膨らむ（ヒットストップ風）。崩れの間は縮む
     if (e.type !== 'membrane' && e.type !== 'tentacle' && e.type !== 'piston' && e.type !== 'zapper') this.wallShadow(lx, ly, Math.min(4, e.r * 2.3), Math.min(4, e.r * 2.3), 0.42);
     if (e.anchor && GROUNDED[e.type]) { const gy = (ceil ? g.ceilAt(x) : g.floorAt(x)) - HH - dir * -0.04; this.spB.floor(SP.shadow, lx, gy, lz, e.r * 3.4, e.r * 3.0, 0x000000, 0, 0.6); }
     switch (e.type) {

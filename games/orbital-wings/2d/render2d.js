@@ -10,6 +10,7 @@ import { install as installBg } from './background2d.js';
 import { Sprites, lerp, clamp, TAU } from './kit2d.js';
 import { Fx, matOf } from './fx2d.js';
 import { drawPlayer, drawCapsule, drawShot, drawBullet, drawEnemy } from './sprites2d.js';
+import { crumble, crumbles } from '../shared/react.js';
 import { drawBoss, bossCollapse } from './bosses2d.js';
 
 const R01 = Math.random;
@@ -83,7 +84,7 @@ export class Render2D {
     else { this.qT = 0; this.good = 0; }
   }
 
-  setStage(stage) { this.stage = stage; this.stageCache = null; this.parts = []; this.fx.clear(); this.fx.setMedium(stage.id); this.bossBoom = null; this.capSeen.clear(); if (this.pv) { this.pv.trails.length = 0; this.pv.absorb.length = 0; } }
+  setStage(stage) { this.stage = stage; this.stageCache = null; this.parts = []; this.wrecks = []; this.seenE = []; this.fx.clear(); this.fx.setMedium(stage.id); this.bossBoom = null; this.capSeen.clear(); if (this.pv) { this.pv.trails.length = 0; this.pv.absorb.length = 0; } }
   chance(rate) { return R01() < rate * this.dt; }
 
   // ルールからの出来事 → 粒子・揺れ・閃光
@@ -94,6 +95,9 @@ export class Render2D {
       case 'explode': {
         const mat = ev.size === 'p' ? 'plasma' : matOf(ev.kind, ev.color);
         fx.explode(ev.x, ev.y, ev.size, mat, ev.kind === 'rock' && ev.color !== 'stone', ev.hvx || 0, ev.hvy || 0);   // 破片は当たった弾の向きへ流れる
+        { // 撃破の崩れ: 中型以上は弾の向きへ傾いて縮みながら 5 フレームで消える（shared/react.js crumble）
+          const e = (g.enemies.concat(this.seenE || [])).find((q) => q.dead && q.type === ev.kind && Math.abs(q.x - ev.x) < 1e-6 && Math.abs(q.y - ev.y) < 1e-6);
+          if (e && crumbles(e)) (this.wrecks ||= []).push({ e, hvx: ev.hvx || 0, hvy: ev.hvy || 0, anchor: !!e.anchor, t: 0 }); }
         break;
       }
       case 'spark': fx.spark(ev.x, ev.y, ev.armor, ev.big); break;
@@ -140,6 +144,13 @@ export class Render2D {
     // 敵 → 煙・破片 → カプセル → 火・光 → 自機 → 自機の弾 →（前景）→ 敵弾。自機と敵弾は効果より上
     separate(g.enemies, (e) => e._v || (e._v = {}), dt);   // 小型機の重なりを見た目だけ離す（shared/crowd.js）
     for (const e of g.enemies) this.drawEnemy(e, g, alpha);
+    this.seenE = g.enemies.slice();
+    if (this.wrecks && this.wrecks.length) this.wrecks = this.wrecks.filter((w) => {
+      const c = crumble(w, dt); if (!c) return false;
+      const e = w.e, x = e.x, y = e.y;
+      ctx.save(); ctx.globalAlpha = c.alpha; ctx.translate(x + c.dx, y + c.dy); ctx.rotate(c.rot); ctx.scale(c.s, c.s); ctx.translate(-x, -y);
+      drawEnemy(this, e, x, y); ctx.restore(); ctx.globalAlpha = 1; return true;
+    });
     fx.update(dt);
     const tx = (-cam + shx) * S, ty = (VIEW_H + shy) * S;
     fx.draw(ctx, 0, cam - 3, cam + VIEW_W + 3, S, tx, ty);

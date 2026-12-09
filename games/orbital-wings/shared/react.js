@@ -18,3 +18,15 @@ export function flinch(st, e, dt) {
   const k = p < FLINCH.out ? p / FLINCH.out : (1 - (p - FLINCH.out) / FLINCH.back) ** 2;
   return { dx: st.kx * st.ka * k, dy: st.ky * st.ka * k, k };
 }
+// 撃破の崩れ（見た目だけ）: 中型以上（半径 0.7 以上）の敵は、倒れた瞬間に弾の向きへ傾きながら押されて縮み、5 フレームで消える
+// （爆発の火の塊の下で形が崩れて見える）。地面・天井に付いた敵は押される量を半分に。小型は従来どおり爆発で消える
+export const CRUMBLE = { dur: 5 / 60, minR: 0.7, tilt: 0.5, push: 0.35, shrink: 0.3 };
+export const crumbles = (e) => !e.boss && (e.r || 0) >= CRUMBLE.minR && e.type !== 'tentacle';   // 触手は根元が地面に付いているので除く（先端だけ爆発で消える）
+export function crumble(c, dt) {
+  c.t = (c.t || 0) + dt;
+  const k = Math.min(1, c.t / CRUMBLE.dur); if (c.t > CRUMBLE.dur + 1e-6) return null;
+  const v = Math.hypot(c.hvx || 0, c.hvy || 0), ux = v ? c.hvx / v : 1, uy = v ? c.hvy / v : 0, an = c.anchor ? 0.5 : 1;
+  const ease = 1 - (1 - k) * (1 - k);   // 出だしが速く、最後にゆるむ
+  // 傾き: 弾の向きの横成分で回る向きを決める（右へ押されると時計回り = 上が弾の向きへ倒れる）
+  return { k, dx: ux * CRUMBLE.push * an * ease, dy: uy * CRUMBLE.push * an * ease - (c.anchor ? 0 : 0.12 * ease), rot: -ux * CRUMBLE.tilt * an * ease + uy * 0.2 * ease, s: 1 - CRUMBLE.shrink * ease, alpha: 1 - k * k };
+}

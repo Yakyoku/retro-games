@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { FIELD_W, FIELD_H, lineAt, floorAt, ceilAt } from '../game-core.js';
 import { materials, colorOf, U, makeEnvironment } from './materials.js';
-import { buildPlayer, buildPod, buildBit, buildEnemy, damp, dampAngle, setOutlineLevel } from './models.js';
+import { buildPlayer, buildPod, buildBit, buildEnemy, damp, dampAngle, setOutlineLevel, hitSquash, jiggle } from './models.js';
 import { LOOK } from './materials.js';
 import { ENEMY } from '../enemies.js';
 import { qualityFor } from './quality.js';
@@ -422,7 +422,7 @@ export class World {
         const accN = m.acc; if (accN - m.lastAccN > 25) m.jig.v += Math.min(4, (accN - m.lastAccN) * 0.03); m.lastAccN = accN;
         const K = 420, Cd = 7, h = 1 / 240; for (let t2 = 0; t2 < dt - 1e-6; t2 += h) { m.jig.v += (-K * m.jig.x - Cd * m.jig.v) * h; m.jig.x += m.jig.v * h; }
         const j = Math.max(-0.6, Math.min(0.6, m.jig.x)) * (m.boss ? 0.25 : 1);
-        m.inner.scale.set(1 + j * 0.13, 1 - j * 0.11, 1 + j * 0.07);
+        m.inner.scale.set(...jiggle(j)); // 自走 162: 体積を保つ
       }
       m.lastFlash = e.flash; if (e.flashSolid > 0) e.flashSolid--;
       m.hit = damp(m.hit, 0, 11, dt);
@@ -434,7 +434,7 @@ export class World {
       const pu = Math.min(1, m.age / 0.24), pop = m.popIn ? easeOutBack(pu * pu * (3 - 2 * pu)) : 1; /* 動き 9 番（自走 152）: 出だしをなめらかに（easeOutBack の出だしが急で、120fps で 1 コマに 1.37 倍ふくらむ胞子があった） */
       const k = m.boss ? 0.025 : 0.16;
       m.sq = (m.sq ?? 0) < m.hit ? Math.min(m.hit, (m.sq ?? 0) + dt / 0.025) : m.hit; /* 動き 9 番（自走 152）: 被弾のつぶれを 25ms で立ち上げる（一瞬で 1.16 倍になり 120fps で 1 コマの段になっていた。光は今までどおり一瞬） */
-      let sx = pop * (1 + k * m.sq), sy = pop * (1 - k * 0.6 * m.sq), sz = pop * (1 + k * 0.5 * m.sq);
+      const hs = hitSquash(k, m.sq); let sx = pop * hs[0], sy = pop * hs[1], sz = pop * hs[2]; // 自走 162: 体積を保つ（以前は 1 発で体積 +13%）
       // 進行方向へ向ける＋曲がるときは内側へ傾く（バンク）＋生き物は速さ・加速に応じて伸び縮み
       m.inner.rotation.x = 0;
       if (m.face) {

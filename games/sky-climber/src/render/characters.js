@@ -368,10 +368,13 @@ export class ClimberModel {
     shoulderC.add(V(fl.x * 0.9, fl.y * 0.9 + dip * 0.05, fl.z * 0.4));   /* 当たったら上体ごと押される・すくむ（手は保持点に残り、腕が届かない分は後の補正で寄せる） */
     const shrug = sp.shrug.step(tremor * 0.6 + (mode === 'fall' ? 1 : 0), dt, 3, 0.7);
     // 腰: 肩の下にぶら下がる振り子
+    /* 対角の連動: 右手を伸ばす間は腰を左足の上へ寄せて左脚で押し、右ひざは外へ開く（左手なら逆）。足は足場に残したまま。
+       腰のばね（片手のとき 1.4Hz）を通すと伸ばし終わるまでに間に合わなかった（142 回目の計測）ので、ばねの後に足す */
+    this.diag = (this.diag || 0) + (((R.reach && mode === 'climb') ? 1 : 0) - ((L.reach && mode === 'climb') ? 1 : 0) - (this.diag || 0)) * (1 - Math.exp(-dt * 7));
     const hipT = shoulderC.clone().sub(this.lift).add(V(shake, -this.shoulderOff + dip * 0.04, 0.05)).add(fl.clone().multiplyScalar(0.8));   /* ひるみ: 腰が押される（もとの 0.08 倍では 0.5cm しか動かず見えなかった＝計測） */
     if (mode === 'joy') hipT.y = Math.max(hipT.y, (st.floorY ?? -99) + 0.95 + Math.abs(Math.sin(this.t * 6)) * 0.1);
     if (this.first) { sp.hips.snap(hipT); this.prevHip.copy(hipT); this.first = false; }
-    const hip = sp.hips.step(hipT, dt, held === 1 ? 1.4 : 2.6, held === 1 ? 0.35 : 0.7).clone().add(this.lift); /* 手が届かない分の寄せはばねを通さずに足す（ばねを通すと遅れて、つかんだ直後に手が浮いた） */
+    const hip = sp.hips.step(hipT, dt, held === 1 ? 1.4 : 2.6, held === 1 ? 0.35 : 0.7).clone().add(this.lift).add(V(-this.diag * 0.12, 0, 0)); /* 手が届かない分の寄せはばねを通さずに足す（ばねを通すと遅れて、つかんだ直後に手が浮いた） */
     const up = shoulderC.clone().sub(hip).normalize();
     const torsoQ = new THREE.Quaternion().setFromUnitVectors(UP, up).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(lean + breath * 0.012 + fl.z * 2.5, twist + fl.x * 1.5, roll * 0.5, 'YXZ')));
     B.hips.position.copy(hip);
@@ -448,7 +451,7 @@ export class ClimberModel {
       const e = f.t * f.t * (3 - 2 * f.t);
       f.pos.lerpVectors(f.from, f.target, e); f.pos.z += Math.sin(e * Math.PI) * 0.12; f.pos.y += Math.sin(e * Math.PI) * 0.05;
       { const minD = (this.lenLeg[0] + this.lenLeg[1]) * 0.66, dv = f.pos.clone().sub(thigh), dl = dv.length(); if (dl < minD && dl > 1e-4) f.pos.copy(thigh).addScaledVector(dv, minD / dl); } /* 脚をたたみ過ぎるとひざの向きが反転する（1 tick ですねが 28〜35cm 跳んだ）。壁の前でひざが曲がる限度で止める */
-      const pole = thigh.clone().add(V(sg * 0.3, 0, -0.7));
+      const pole = thigh.clone().add(V(sg * (0.3 + 0.5 * Math.max(0, this.diag * sg)), 0, -0.7));   /* 伸ばす手の側のひざを外へ開く */
       const ik = solveTwoBone(this.lenLeg[0], this.lenLeg[1], thigh, f.pos, pole);
       const ref0 = V(0, 0, -1);
       aimBone(B['thigh' + S], this.bind['thigh' + S], ref0, ik.mid.clone().sub(thigh), ik.bend);

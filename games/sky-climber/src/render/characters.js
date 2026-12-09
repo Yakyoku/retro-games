@@ -324,11 +324,19 @@ export class ClimberModel {
     this.feet = { L: { pos: null, from: null, target: null, t: 1 }, R: { pos: null, from: null, target: null, t: 1 } };
     this.t = 0; this.saccade = V(); this.saccT = 1; this.first = true; this.oneHandT = 0; this.prevHip = P.hips.clone(); this.idleT = 0; this.idleLook = null;
   }
-  impulse(kind, side) {
+  impulse(kind, side, info = null) {
     const sg = side === 'L' ? -1 : 1;
     if (kind === 'reach') { this.sp.dip.v -= 0.9; }
     if (kind === 'grab') { this.sp.dip.v += 0.6; this.sp.roll.v += sg * 0.8; if (this.gloves[side]) this.gloves[side].target = 1.2; }
-    if (kind === 'hit') { this.sp.flinch.v.add(V(sg * 0.6, 0.4, 1.2)); this.sp.headTilt.v += sg * 4; this.expr.say(0.3); }
+    if (kind === 'hit') { const sp = this.sp, k = (info && info.kind) || 'drop', from = info && info.from;   /* from: 'left'|'right'|'up'（押される向きは from の反対） */
+      const px = from === 'left' ? 1 : from === 'right' ? -1 : sg;
+      /* 当たった物で反応を変える: 落下物＝首をすくめて沈む、カモメ＝横へ押され顔をそむける、ゴンドラ・鉄骨＝重く大きく押される、ネオン＝感電でしびれる */
+      if (k === 'drop') { sp.dip.v -= 2.4; sp.shrug.v += 4; sp.flinch.v.add(V(px * 0.2, -1.4, 0.9)); sp.headTilt.v += px * 1.5; }
+      else if (k === 'bird') { sp.flinch.v.add(V(px * 1.1, 0.2, -0.5)); sp.headTilt.v -= px * 6; }
+      else if (k === 'gondola' || k === 'crane') { sp.flinch.v.add(V(px * 3.2, 0.5, -0.9)); sp.headTilt.v += px * 10; sp.dip.v -= 0.8; }
+      else if (k === 'neon') { this.zapT = 0.7; sp.shrug.v += 2.5; sp.flinch.v.add(V(0, 0.3, -0.6)); }
+      else { sp.flinch.v.add(V(sg * 0.6, 0.4, 1.2)); sp.headTilt.v += sg * 4; }
+      this.expr.say(0.3); }
   }
   say(dur = 0.5) { this.expr.say(dur); } // 掛け声に合わせて口を動かす
   update(dt, st) {
@@ -348,7 +356,8 @@ export class ClimberModel {
     const held = (L.held ? 1 : 0) + (R.held ? 1 : 0);
     // 片手が続くと疲れて震える・肩がすくむ
     this.oneHandT = held === 1 && mode === 'climb' ? this.oneHandT + dt : Math.max(0, this.oneHandT - dt * 3);
-    const tremor = Math.min(1, this.oneHandT / 2.5), shake = Math.sin(this.t * 41) * 0.004 * tremor;
+    this.zapT = Math.max(0, (this.zapT || 0) - dt); const zap = Math.min(1, this.zapT / 0.3);   /* 感電: 0.7 秒しびれて小刻みにふるえる */
+    const tremor = Math.min(1, this.oneHandT / 2.5), shake = Math.sin(this.t * 41) * 0.004 * tremor ; this.zapJ = Math.sin(this.t * 70) * zap;   /* しびれのふるえはばねを通すと消えるので、骨へ直接足す */
     const rollT = Math.max(-0.38, Math.min(0.38, -(R.y - L.y) * 0.4)) + (mode === 'fall' ? Math.sin(this.t * 9) * 0.3 : 0);
     const twistT = Math.max(-0.35, Math.min(0.35, (R.reach ? 0.24 : 0) - (L.reach ? 0.24 : 0)));
     const roll = sp.roll.step(rollT, dt, 2.2, 0.55), twist = sp.twist.step(twistT, dt, 2.5, 0.7);
@@ -356,14 +365,15 @@ export class ClimberModel {
     const dip = sp.dip.step(0, dt, 3.5, 0.45);
     const breath = Math.sin(this.t * 2 * Math.PI * (0.27 + tremor * 0.25));
     const fl = sp.flinch.step(V(), dt, 3, 0.5);
+    shoulderC.add(V(fl.x * 0.9, fl.y * 0.9 + dip * 0.05, fl.z * 0.4));   /* 当たったら上体ごと押される・すくむ（手は保持点に残り、腕が届かない分は後の補正で寄せる） */
     const shrug = sp.shrug.step(tremor * 0.6 + (mode === 'fall' ? 1 : 0), dt, 3, 0.7);
     // 腰: 肩の下にぶら下がる振り子
-    const hipT = shoulderC.clone().sub(this.lift).add(V(shake, -this.shoulderOff + dip * 0.04, 0.05)).add(fl.clone().multiplyScalar(0.08));
+    const hipT = shoulderC.clone().sub(this.lift).add(V(shake, -this.shoulderOff + dip * 0.04, 0.05)).add(fl.clone().multiplyScalar(0.8));   /* ひるみ: 腰が押される（もとの 0.08 倍では 0.5cm しか動かず見えなかった＝計測） */
     if (mode === 'joy') hipT.y = Math.max(hipT.y, (st.floorY ?? -99) + 0.95 + Math.abs(Math.sin(this.t * 6)) * 0.1);
     if (this.first) { sp.hips.snap(hipT); this.prevHip.copy(hipT); this.first = false; }
     const hip = sp.hips.step(hipT, dt, held === 1 ? 1.4 : 2.6, held === 1 ? 0.35 : 0.7).clone().add(this.lift); /* 手が届かない分の寄せはばねを通さずに足す（ばねを通すと遅れて、つかんだ直後に手が浮いた） */
     const up = shoulderC.clone().sub(hip).normalize();
-    const torsoQ = new THREE.Quaternion().setFromUnitVectors(UP, up).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(lean + breath * 0.012 + fl.z * 0.3, twist + fl.x * 0.2, roll * 0.5, 'YXZ')));
+    const torsoQ = new THREE.Quaternion().setFromUnitVectors(UP, up).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(lean + breath * 0.012 + fl.z * 2.5, twist + fl.x * 1.5, roll * 0.5, 'YXZ')));
     B.hips.position.copy(hip);
     const pelvisQ = new THREE.Quaternion().setFromUnitVectors(UP, up).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(lean * 0.4, -twist * 0.5, -roll * 0.2, 'YXZ')));
     setWorldQuat(B.hips, pelvisQ); setWorldQuat(B.spine, pelvisQ.clone().slerp(torsoQ, 0.5)); setWorldQuat(B.chest, torsoQ);
@@ -389,7 +399,7 @@ export class ClimberModel {
     const fwdLocal = fwd.clone().applyQuaternion(torsoQ.clone().invert()); if (fwdLocal.z > -0.25) { fwdLocal.z = -0.25; fwdLocal.normalize(); } /* 真後ろ（カメラ）を見るときも首が回る範囲（正面から約 105°）で止める。超えると向きが反転した */
     let headQ = torsoQ.clone().multiply(new THREE.Quaternion().setFromUnitVectors(V(0, 0, -1), fwdLocal));
     const tilt = sp.headTilt.step(0, dt, 3, 0.5);
-    headQ.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, tilt * 0.1 + shake * 2)));
+    headQ.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, tilt * 0.9 + shake * 2 + this.zapJ * 0.12)));
     const ang = torsoQ.angleTo(headQ); if (ang > 1.15) headQ = torsoQ.clone().slerp(headQ, 1.15 / ang);
     setWorldQuat(B.neck, torsoQ.clone().slerp(headQ, 0.4)); setWorldQuat(B.head, headQ);
     // 眼球は頭より先に、目標（視線の跳びを含む）へ向く
@@ -398,7 +408,7 @@ export class ClimberModel {
     /* 仕上げ: 実際の肩の位置から、まだ届かない分だけ骨格ごと寄せる（胴の傾きで肩の位置がずれる分を消す） */
     { const add = V(); if (mode === 'climb') for (const S of ['L', 'R']) { const h = st.hands[S]; if (!h.held) continue;
         const sh = worldPos(B['upper' + S]), dv = V(h.x, h.y - 0.092, (h.z ?? 0.08) + 0.045).sub(sh), d = dv.length(); if (d > armMax) add.add(dv.multiplyScalar((d - armMax) / d)); }
-      add.z = 0; add.clampLength(0, 0.3); this.fixS = this.fixS || V(); this.fixS.lerp(add, 1 - Math.exp(-dt * 25)); B.hips.position.add(this.fixS); } /* 両手の不足を同時に足し、時間で寄せる（1 手ずつ順に寄せると毎 tick 左右に振れた） */
+      add.z = 0; add.clampLength(0, 0.3); this.fixS = this.fixS || V(); this.fixS.lerp(add, 1 - Math.exp(-dt * 25)); B.hips.position.add(this.fixS); B.hips.position.x += this.zapJ * 0.015; } /* 両手の不足を同時に足し、時間で寄せる（1 手ずつ順に寄せると毎 tick 左右に振れた） */
     // 腕
     for (const S of ['L', 'R']) {
       const sg = S === 'L' ? -1 : 1, h = st.hands[S];

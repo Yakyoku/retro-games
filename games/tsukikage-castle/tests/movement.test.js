@@ -115,3 +115,15 @@ test('足首: 走りで前の脚はかかとから着き（つま先が上）、
   for (let i = 0; i <= 200; i++) { const { knightJoints } = await import('../shared/anim.js'); const P = at(i / 100), J = knightJoints(P, 1); for (const [L, A] of [['legF', 'ankF'], ['legB', 'ankB']]) assert.ok(J[L][1][1] - 0.2 * Math.sin(P[A]) > 0.06 - 1e-6, 'つま先が床より下に入らない'); }
   let prev = at(0); for (let i = 1; i <= 400; i++) { const P = at(i / 200); assert.ok(Math.abs(P.ankF - prev.ankF) < 0.12 && Math.abs(P.ankB - prev.ankB) < 0.12, `飛び ${i / 200}`); prev = P; }
 });
+
+test('口目: 騎士は不規則な間隔（平均 2〜6 秒）で 0.1〜0.2 秒まばたきする。痛み・勝ちの顔ではしない', async () => {
+  const { blinkK, knightPose } = await import('../shared/anim.js');
+  const starts = []; let was = false, closedT = 0;
+  for (let t = 0; t < 600; t += 1 / 120) { const c = blinkK(t) > 0.5; if (c) closedT += 1 / 120; if (c && !was) starts.push(t); was = c; }
+  const gaps = starts.slice(1).map((t, i) => t - starts[i]), mean = gaps.reduce((a, b) => a + b, 0) / gaps.length;
+  const sd = Math.sqrt(gaps.reduce((a, b) => a + (b - mean) ** 2, 0) / gaps.length);
+  assert.ok(mean > 2 && mean < 6, `平均の間隔 ${mean.toFixed(2)} 秒`); assert.ok(sd > 0.8, `間隔のばらつき ${sd.toFixed(2)} 秒（規則的でない）`);
+  const per = closedT / starts.length; assert.ok(per > 0.04 && per < 0.2, `閉じている長さ ${per.toFixed(3)} 秒`);
+  const t0 = starts[3] + 0.06, base = { state: 'idle', armor: false, armorT: 0, throwT: 0, face: 1 };
+  assert.ok(knightPose(base, t0).blink > 0.5); assert.equal(knightPose({ ...base, state: 'hurt' }, t0).blink, 0);
+});

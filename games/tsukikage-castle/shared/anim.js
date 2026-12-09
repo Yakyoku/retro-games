@@ -95,9 +95,15 @@ function plantRun(P, half, v, ank = 0) {
   // 脚が届かず足首が持ち上がりきらないところでは、足首の高さに合わせてかかとの角度を決め、つま先を床から下へ入れない
   if (lift > 0) { const ay = legEnd(hx, hy, P[key])[1], need = Math.asin(Math.max(0, Math.min(1, (ay - BONES.foot) / TOE))), k2 = half ? 'ankB' : 'ankF'; P[k2] = lerp(P[k2], Math.min(P[k2], need), w); }
 }
+// まばたき（0 開く〜1 閉じる）。1 秒ごとに 28% の確率で 0.13 秒閉じる（間隔は平均 3.6 秒で不規則。人のまばたきは 2〜10 秒に 1 回）
+export function blinkK(time, seed = 0) {
+  const n = Math.floor(time), f = time - n, h = ((Math.sin(n * 12.9898 + seed * 78.233) * 43758.5453) % 1 + 1) % 1;
+  if (h >= 0.28) return 0;
+  const d = f - ((h * 7.13) % 1) * 0.8; return d >= 0 && d < 0.13 ? 1 - Math.abs(d - 0.065) / 0.065 : 0;
+}
 export function knightPose(p, time) {
   const P = { lean: 0, head: 0, bob: 0, hipY: BONES.thigh + BONES.shin + BONES.foot, armF: [0.1, -0.3], armB: [-0.1, -0.3], legF: [0, 0], legB: [0, 0],
-    ankF: 0, ankB: 0, cape: 0.25, crouch: 0, climb: false, back: false, dead: 0, hurt: 0, throwK: 0, plume: 0, squash: 1, mood: 'calm', win: 0 };
+    ankF: 0, ankB: 0, blink: 0, cape: 0.25, crouch: 0, climb: false, back: false, dead: 0, hurt: 0, throwK: 0, plume: 0, squash: 1, mood: 'calm', win: 0 };
   const st = p.state;
   const te = p.throwT > 0 ? THROW_T - p.throwT : -1;            // 投げてからの経過秒（-1 は投げていない）
   const throwK = te >= 0 ? Math.max(0, 1 - te / 0.07) : 0;         // 手に武器が見える間（振り抜くまで）
@@ -168,6 +174,7 @@ export function knightPose(p, time) {
   P.mood = p.winT != null && st !== 'dead' ? 'win' : st === 'hurt' || st === 'dead' ? 'hurt' : !p.armor && p.armorT > 0 ? 'panic' : st === 'jump' || te >= 0 ? 'effort' : !p.armor ? 'worried' : 'calm';
   // 視線: 近くの敵・弾へ首を上下に向ける（core の lookAt。上が + なので首は後ろへ反らす＝ −）。やられ・死・梯子では向けない
   if (st !== 'hurt' && st !== 'dead' && st !== 'climb' && p.lookK) P.head -= (p.look || 0) * 0.9 * p.lookK;
+  P.blink = P.mood === 'hurt' || P.mood === 'win' || st === 'dead' ? 0 : blinkK(time); // 痛み・勝ちの顔は目の形が決まっているのでまばたきしない
   // 着地: 落ちてきた速さ（landK 0.3〜1.5、頂点からの普通の着地で 1）に比例して深く・長く沈む
   if (p.landT > 0 && st !== 'crouch') { const k = p.landT / (p.landD || 0.12) * (p.landK ?? 1); P.hipY -= 0.08 * k; P.legF[1] += 0.5 * k; P.legB[1] += 0.5 * k; P.squash = 1 - 0.05 * k; }
   if (te >= 0 && !P.climb) {
@@ -193,7 +200,7 @@ export function smoothPose(prev, target, dt, p) {
   for (const key of Object.keys(target)) {
     const v = target[key];
     if (Array.isArray(v)) { const kk = fastLegs ? kLeg : k; for (let i = 0; i < v.length; i++) prev[key][i] += (v[i] - prev[key][i]) * kk; }
-    else if (typeof v === 'number' && key !== 'throwK' && key !== 'dead') prev[key] += (v - prev[key]) * (fastLegs ? kLeg : k);
+    else if (typeof v === 'number' && key !== 'throwK' && key !== 'dead' && key !== 'blink') prev[key] += (v - prev[key]) * (fastLegs ? kLeg : k);
     else prev[key] = v;
   }
   return prev;

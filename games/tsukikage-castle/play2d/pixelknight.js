@@ -219,7 +219,7 @@ export function drawPixelKnight(ctx, P, J, opt = {}) {
   keyFX(P, J); // 決めコマの飾り（土ぼこり・振り抜きの残像）
   // のぞき穴の光（表情で強さが変わる）
   flush(opt.flash || 0);
-  if (opt.eye) { const [hx, hy] = P2B(J.neck); cx.fillStyle = opt.eye; cx.fillRect(Math.round(hx) + 4, Math.round(hy) - 4 + gy * 2, 2, 1); } // のぞき穴の中で光も上下に動く
+  if (opt.eye) { const [hx, hy] = P2B(J.neck); cx.fillStyle = opt.eye; { if (!(P.blink > 0.5)) cx.fillRect(Math.round(hx) + 4, Math.round(hy) - 4 + gy * 2, 2, 1); } } // まばたきの間は光が消える // のぞき穴の中で光も上下に動く
   ctx.save(); ctx.imageSmoothingEnabled = false; ctx.scale(1 / PPU, -1 / PPU); ctx.drawImage(cv, -OX, -OY); ctx.restore();
 }
 // ---- 鎧なしの騎士（赤い胴着・素顔）。顔の部品は表情ごとに 1 ドットずつ置く
@@ -277,7 +277,9 @@ export function drawPixelKnightBare(ctx, P, J, opt = {}) {
     drawStamp(BARE_HEAD, hx, hy + 1);
     const mood = FACE[P.mood] ? P.mood : 'calm';
     if (mood === 'panic' || (opt.plume ?? 0) > 0.35) drawStamp(BARE_HAIR_UP, hx, hy + 1 - 14); // 頭の上の 2 段
-    for (const [x, y, c] of FACE[mood]) put(x0 + x, y0 + y, IDX[c]); }
+    // まばたき: 白目と瞳（W・v）を消して、目の下の段に閉じた線を引く
+    const face = P.blink > 0.5 ? FACE[mood].filter(([, , c]) => c !== 'W' && c !== 'v').concat([[8, 8, 'h'], [9, 8, 'h']]) : FACE[mood];
+    for (const [x, y, c] of face) put(x0 + x, y0 + y, IDX[c]); }
   // 前の腕（赤い袖と素手）
   limb(J.sh, J.armF[0], 1.8, 1.6, false, TUNIC); limb(J.armF[0], J.armF[1], 1.6, 1.4, false, SKIN);
   { const [hx, hy] = P2B(J.armF[1]); put(hx, hy, IDX.U); put(hx + 1, hy, IDX.U); put(hx, hy + 1, IDX.T); put(hx + 1, hy - 1, IDX.V); }

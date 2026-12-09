@@ -364,7 +364,7 @@ export class Renderer3D {
       this.mush.forEach((o, i) => {
         const m = g.mush[i];
         o.visible = !!m && m.alive;
-        if (!o.visible) { if (m) this.leaveAnim(o, 'm' + i, dt, true); return; }
+        if (!o.visible) { o.userData.notes.forEach((n) => { n.visible = false; }); if (m) this.leaveAnim(o, 'm' + i, dt, true); return; }
         o.scale.setScalar(1);
         ip(m, tmp);
         o.position.set(tmp.x - 12, 0, tmp.y - 9);
@@ -381,6 +381,13 @@ export class Renderer3D {
         const blink = !scared && !role && ((t + i * 0.83) % 3.4) < 0.12;
         for (const e of o.userData.eyes) e.scale.set(0.45 * (scared ? 1.25 : 1), 0.45 * (scared ? 1.35 : blink ? 0.12 : 1), 0.45);
         o.userData.smile.visible = !scared; o.userData.smile.scale.setScalar(role === 'call' ? 0.6 : 0.32); o.userData.oh.visible = scared;
+        o.userData.notes.forEach((s, k) => { // ♪ は上がりながら小さくなる（2D と同じ）
+          s.visible = role === 'call' || (role === 'walk' && k === 0);
+          if (!s.visible) return;
+          const u = (t * 0.9 + k * 0.5 + i * 0.13) % 1;
+          s.position.set(role === 'call' ? (k ? -0.26 : 0.26) : 0, 0.6 + u * 0.5, role === 'call' ? 0 : -0.3);
+          s.scale.setScalar(0.34 * (1 - u * 0.6));
+        });
         if (scared) { o.userData.body.position.y = 0.02; o.userData.body.scale.set(1, 1, 1); }
       });
       // 敵

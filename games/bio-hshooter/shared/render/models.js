@@ -461,7 +461,8 @@ B.stilter = () => {
     g.rotation.z = e.flip ? Math.PI : 0;
     const sgn = e.flip ? -1 : 1, bx = ctx.x ?? 0;
     const crouch = e.crouch > 0 ? 1 - e.crouch / 12 : 0, land = e.land > 0 ? e.land / 12 : 0;
-    const k = spring(sq, 1 - crouch * 0.35 - land * 0.3 + (e.air ? 0.12 : 0), 22, dt, 0.45);
+    const impact = Math.max(0.45, Math.min(1.5, (e.landV ?? 9) / 9)); /* 動き 5 番（自走 149）: 着地のつぶれを落ちた速さに比例（高い所から落ちるほど深く。平地の跳躍＝9u/s で従来どおり） */
+    const k = spring(sq, 1 - crouch * 0.35 - land * 0.3 * impact + (e.air ? 0.12 : 0), 22, dt, 0.45);
     body.scale.set(1 + (1 - k) * 0.5, k, 1 + (1 - k) * 0.3);
     const hy = 0.12 - (1 - k) * 0.35;
     body.position.y = hy + 0.05;
@@ -820,5 +821,5 @@ export function buildEnemy(e) {
   addOutline(r.obj, e.boss ? 0.045 : Math.max(0.012, e.r * 0.035), e.boss || e.r >= 0.8 ? 1 : 2);
   let flash = null;
   if (!e.boss) { flash = flashShell(e.r * 1.05); holder.add(flash); }
-  return { obj: holder, inner: r.obj, anim: r.anim, face: !!r.face, organic: !!r.organic, chains: r.chains || null, flash, boss: !!e.boss, legs: r.legs || null /* 測定用（tools/motion.mjs） */ };
+  return { obj: holder, inner: r.obj, anim: r.anim, face: !!r.face, organic: !!r.organic, chains: r.chains || null, flash, boss: !!e.boss, legs: r.legs || null, body: r.body || null /* 測定用（tools/motion.mjs） */ };
 }

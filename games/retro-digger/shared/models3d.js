@@ -5,15 +5,23 @@ import { PAL } from './sprites2d.js';
 
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0, ...o });
 const geoCache = new Map();
-const G = (key, make) => { if (!geoCache.has(key)) geoCache.set(key, make()); return geoCache.get(key); };
+const G = (key, make) => { if (!geoCache.has(key)) { const g = make(); g.userData.shared = true; geoCache.set(key, g); } return geoCache.get(key); };
 const sphere = (r, w = 32, h = 24) => G('s' + r + w, () => new THREE.SphereGeometry(r, w, h));
 const INK = 0x1a1020;
 // 輪郭（裏返しの殻）: 体と同じ形を少し大きくし、裏面だけ暗く描く。土の壁の前でも形が切り出される
 // （12/8 計測: 7m 先の敵と壁の明るさの比が 1.5〜2.3 しかなく、火山の赤茶の壁の前のボイランが最も埋もれやすかった。1.06 倍では 7m で 1px ほどで効かず 1.1 倍に）
-const hullM = new THREE.MeshBasicMaterial({ color: 0x120a08, side: THREE.BackSide });
+const hullM = new THREE.MeshBasicMaterial({ color: 0x120a08, side: THREE.BackSide }); hullM.userData.shared = true;
 const outline = (geo, k = 1.1) => { const m = new THREE.Mesh(geo, hullM); m.scale.setScalar(k); m.name = 'outline'; return m; };
 
 // ---------- 追跡型「プクモ」 ----------
+// 片付け: 物体の形と材質を GPU から解放する（共有の形・材質は残す。12/9: 面を作り直すたびに約 23 個の形が残り続けていた）
+export function disposeTree(o) {
+  o.traverse((n) => {
+    if (n.geometry && !n.geometry.userData.shared) n.geometry.dispose();
+    const ms = Array.isArray(n.material) ? n.material : n.material ? [n.material] : [];
+    for (const m of ms) if (!m.userData.shared) m.dispose(); // 地形のテクスチャは別に片付ける（材質の map は共有のことがある）
+  });
+}
 export function makeChaser() {
   const root = new THREE.Group(); root.name = 'chaser';
   const body = new THREE.Group(); root.add(body); body.position.y = 0.6;

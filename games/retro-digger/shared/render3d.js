@@ -6,7 +6,7 @@ import { TUNE3D as T, RULES } from './config.js';
 import { THEMES } from './stages.js';
 import { cellCenter, isOpen } from './game3d.js';
 import { inflateAmount, inflateRecovering } from './rules.js';
-import { makeChaser, makeFire, poseEnemy, makeRock, makeNozzle } from './models3d.js';
+import { makeChaser, makeFire, poseEnemy, makeRock, makeNozzle, disposeTree } from './models3d.js';
 
 const C = T.cell, H = T.height;
 
@@ -317,16 +317,15 @@ export function createWorld3D(renderer, { quality = 'high' } = {}) {
     scene.add(props);
     built = { walls, floor, ceil, border, basalt, perCell, props, wallMat, version: m.version, changedN: 0, mats: [wallMat], texs: [wallT, floorT, ceilT] };
     // 敵・岩
-    for (const o of enemyObjs.values()) scene.remove(o); enemyObjs.clear();
-    for (const o of rockObjs.values()) scene.remove(o); rockObjs.clear();
-    for (const o of warnRings.values()) scene.remove(o); warnRings.clear();
+    for (const o of enemyObjs.values()) { scene.remove(o); disposeTree(o); } enemyObjs.clear();
+    for (const o of rockObjs.values()) { scene.remove(o); disposeTree(o); } rockObjs.clear();
+    for (const o of warnRings.values()) { scene.remove(o); disposeTree(o); } warnRings.clear();
     for (const e of g.enemies) { const o = e.type === 'chaser' ? makeChaser() : makeFire(); scene.add(o); enemyObjs.set(e, o); }
     for (const r of g.rocks) { const o = makeRock(m.theme); scene.add(o); rockObjs.set(r, o); }
   }
   function disposeBuilt() {
-    scene.remove(built.walls, built.floor, built.ceil, built.border, built.props); if (built.basalt) scene.remove(built.basalt);
-    if (built.dugFrames) for (const f of built.dugFrames) scene.remove(f);
-    for (const grp of built.perCell.values()) scene.remove(grp);
+    const olds = [built.walls, built.floor, built.ceil, built.border, built.props, built.basalt, ...(built.dugFrames || []), ...built.perCell.values()].filter(Boolean);
+    for (const o of olds) { scene.remove(o); disposeTree(o); }
     for (const t of built.texs) for (const k of ['map', 'bump', 'emissiveMap']) if (t[k]) t[k].dispose();
     built.walls.geometry.dispose();
     built = null;

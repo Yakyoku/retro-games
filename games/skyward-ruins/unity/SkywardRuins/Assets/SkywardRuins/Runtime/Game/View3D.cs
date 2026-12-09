@@ -21,7 +21,7 @@ namespace SkywardRuins
         readonly Dictionary<int, List<Vector3>> propCache = new Dictionary<int, List<Vector3>>(); int propArea = -1;
         MaterialPropertyBlock mpb; static readonly int FlashId = Shader.PropertyToID("_Flash"), ColorId = Shader.PropertyToID("_Color"), MainTexId = Shader.PropertyToID("_MainTex");
         // 構造体にして、爆発ごとのヒープ確保（GC の引っかかり）をなくす。破片の初速は個数だけで決まるので共通の表を使う
-        struct Fx { public string set; public Vector3 local; public bool ground; public float t0, size; public int debris; }
+        struct Fx { public string set; public Vector3 local; public bool ground; public float t0, size, push; public int debris; }
         const int MaxDebris = 16;
         static readonly Vector3[] DebrisVel = MakeDebrisVel();
         static Vector3[] MakeDebrisVel() { var v = new Vector3[MaxDebris]; for (int i = 0; i < MaxDebris; i++) { float a = i * 2.39f; v[i] = new Vector3(Mathf.Cos(a) * 30, 25 + (i % 3) * 10, Mathf.Sin(a) * 30); } return v; }
@@ -300,7 +300,8 @@ namespace SkywardRuins
                 if (ss == null || fr >= ss.frames.Length) { fx.RemoveAt(i); continue; }
                 var lp = e.local; if (e.ground) lp.z -= scroll;
                 Flat(quadMesh, db.unlitTransparent, lp, e.debris > 0 ? e.size * Looks.Pop(age) : e.size, Color.white, ss.frames[fr].texture, true);   // 撃破の爆発は出だしで膨らんでから落ち着く
-                for (int d = 0; d < e.debris; d++) { var q = lp + DebrisVel[d] * age + Vector3.down * 30 * age * age; if (q.y > 0) Put("debris", q, age * 400, 1); }
+                // 撃ち落とした破片は弾から離れる向き（奥）へ多めに飛ぶ
+                for (int d = 0; d < e.debris; d++) { var q = lp + (DebrisVel[d] + new Vector3(0, 0, e.push)) * age + Vector3.down * 30 * age * age; if (q.y > 0) Put("debris", q, age * 400, 1); }
             }
             // 周辺減光（VR で、自機の移動に連動して視界が動くコックピットのときに強める）
             moveAmt = Mathf.Lerp(moveAmt, Vector2.Distance(pp, lastPlayer) / Mathf.Max(dt, 1e-3f) / t.playerSpeed, dt * 8);
@@ -322,9 +323,9 @@ namespace SkywardRuins
             for (int i = 0; i < list.Count; i += 1023) Graphics.RenderMeshInstanced(rp, m, 0, list, Mathf.Min(1023, list.Count - i), i);
         }
 
-        void AddFx(string set, float x, float y, float h, bool groundAnchored, float size, int debris = 0)
+        void AddFx(string set, float x, float y, float h, bool groundAnchored, float size, int debris = 0, float push = 0)
         {
-            var e = new Fx { set = set, local = L(x, groundAnchored ? y + sim.Scroll : y, h), ground = groundAnchored, t0 = time, size = size };
+            var e = new Fx { set = set, local = L(x, groundAnchored ? y + sim.Scroll : y, h), ground = groundAnchored, t0 = time, size = size, push = push };
             e.debris = Mathf.Clamp(debris, 0, MaxDebris);
             fx.Add(e);
         }
@@ -333,7 +334,7 @@ namespace SkywardRuins
         {
             switch (e.type)
             {
-                case EvType.AirKill: AddFx("boomair", e.x, e.y, AirH, false, 20, 5); break;
+                case EvType.AirKill: AddFx("boomair", e.x, e.y, AirH, false, 20, 5, Looks.KillPush * 1.5f); break;
                 case EvType.GroundKill: case EvType.FortTurretKill: case EvType.ObeliskBreak: AddFx("boomground", e.x, e.y, 3, true, 26, 6); break;
                 case EvType.BombLand: AddFx("bombburst", e.x, e.y, 0.5f, true, 22); break;
                 case EvType.HeavyHit: case EvType.ShardBlock: case EvType.ObeliskHit: case EvType.CoreClang: AddFx("spark", e.x, e.y, AirH, false, 8); break;

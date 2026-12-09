@@ -151,5 +151,8 @@ namespace SkywardRuins.Core
 
         /// <summary>自機がやられている間（State=Dying）の守り手の眼：細めて笑う（1=半目）。撃つ前の予兆が優先。</summary>
         public static int GloatEye(bool playerDown, int normal) => playerDown ? 1 : normal;
+    
+        /// <summary>空の敵を撃ち落としたとき、割れた体と破片が弾から離れる向き（画面の上・盤面の奥）へ流れる速さ（論理単位/秒）。</summary>
+        public const float KillPush = 18f;
     }
 }

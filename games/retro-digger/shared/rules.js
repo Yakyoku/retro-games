@@ -304,6 +304,16 @@ export function hopRateStep(cur, r, dt) {
   const tg = hopRateTarget(r); if (cur === undefined) return tg;
   return cur + (tg - cur) * (1 - Math.exp(-dt / HOP_RATE_TAU));
 }
+// 送気の手応え（12/9 自走 128 回目: 一人称のノズルは送気しても指が握るだけで、手首が動かなかった）。
+// 1 回の送気で手首が上へはね（反動）、減衰するばねで戻る。固有 7Hz・減衰比 0.45、はねの最大はおよそ 1（呼ぶ側で角度を掛ける）
+export const KICK_HZ = 7, KICK_ZETA = 0.45;
+export function makeKick() { return { a: 0, v: 0 }; }
+export function kickHit(s, power = 1) { s.v += 75 * power; return s; } // 1 回で最大およそ 0.95
+export function kickStep(s, dt) {
+  const W = 2 * Math.PI * KICK_HZ, n = Math.max(1, Math.ceil(dt * 240)), h = Math.min(dt, 0.1) / n;
+  for (let i = 0; i < n; i++) { s.v += (-W * W * s.a - 2 * KICK_ZETA * W * s.v) * h; s.a += s.v * h; }
+  return s.a;
+}
 export function inflateAmount(inf, max) {
   if (inf.stage <= 0) return 0;
   let s = inf.stage;

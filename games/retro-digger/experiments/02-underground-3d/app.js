@@ -11,7 +11,8 @@ import { makeFrameClock } from '../../shared/frame-clock.js';
 import { loadAudio, EVENT_SFX } from '../../shared/audio-safe.js';
 import { DIFFICULTIES, DIFFICULTY_IDS, RULES, TUNE3D as T } from '../../shared/config.js';
 import { STAGES_3D } from '../../shared/stages.js';
-import { makeScore, stepLanded, jogBob } from '../../shared/rules.js';
+import { makeScore, stepLanded, jogBob, makeKick, kickHit, kickStep } from '../../shared/rules.js';
+const KICK = makeKick(); // 送気の手首のはね
 import * as save from '../../shared/save.js';
 
 const DEBUG = /[?&]debug=1/.test(location.search);
@@ -332,6 +333,7 @@ function onEvents() {
     if (src) { const a = Math.atan2(src.x - head.x, src.z - head.z) - hy; pan = Math.max(-1, Math.min(1, -Math.sin(a))) * 0.8; back = Math.max(0, -Math.cos(a)); gain = Math.max(0.35, 1 - Math.hypot(src.x - head.x, src.z - head.z) / 25); }
     if (name) audio.play(name, { pan, back, gain, stage: e.stage || (e.count | 0) });
     if (e.type === 'digging') audio.play('dig', { gain: 0.6 });
+    if (e.type === 'pump-air' || e.type === 'pump-hit') kickHit(KICK, e.type === 'pump-hit' ? 0.6 : 1); // 12/9: 送気のたびに手首が反動ではねる
     const hp = inXR() && HAPTIC[e.type];
     if (hp) { const k = src && e.type !== 'recover-warn' && e.type !== 'pop' ? Math.min(1, gain * 1.15) : 1; const hs = hp[0] === 'dom' ? [domHand()] : hp[0] === 'off' ? [offHand()] : [domHand(), offHand()]; for (const h of hs) pulse(h, hp[1] * k, hp[2]); if (DEBUG) (window.__pulseLog ||= []).push(e.type); }
     if (e.type === 'pop' || e.type === 'rock-crush') audio.play('score-pop');
@@ -613,7 +615,9 @@ renderer.setAnimationLoop((now, frame) => {
   // 道具の位置
   // 縦長の画面では横の視野が狭く、ノズルが右へはみ出していた（12/8 画面の大きさの総当たりで発見）→ 横の視野に合わせて寄せる
   const nozX = Math.min(0.17, 0.36 * Math.tan(camera.fov * Math.PI / 360) * camera.aspect * 0.62);
-  if (!xr) { if (world.nozzle.parent !== camera) camera.add(world.nozzle); world.nozzle.userData.hand.visible = true; world.nozzle.position.set(nozX, -0.16, -0.36); world.nozzle.rotation.set(0.08, 0.12, 0); world.nozzle.scale.setScalar(0.65);
+  const kick = kickStep(KICK, dt); // 送気の反動（-0.3〜1 ほど）
+  // 12/9: 手を少し外へ傾け（z -0.22）、指の並びが一人称の角度から読めるように。送気で手首が上へはね、少し手前へ戻る
+  if (!xr) { if (world.nozzle.parent !== camera) camera.add(world.nozzle); world.nozzle.userData.hand.visible = true; world.nozzle.position.set(nozX, -0.16 + kick * 0.006, -0.36 + kick * 0.012); world.nozzle.rotation.set(0.08 + kick * 0.16, 0.12, -0.22); world.nozzle.scale.setScalar(0.65);
     // クリア時: ノズルを掲げて回す（勝ちのポーズ）
     if (g && (g.phase === 'clear' || g.phase === 'done')) { const k = Math.min(1, g.phaseT / 0.35), e = 1 - (1 - k) * (1 - k);
       world.nozzle.position.set(nozX - 0.07 * e, -0.16 + 0.17 * e + Math.sin(g.phaseT * 9) * 0.012 * e, -0.36 - 0.04 * e);
@@ -843,7 +847,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { if 
 addEventListener('blur', () => { if (mode === 'play' && !inXR()) pause(); });
 
 if (DEBUG) {
-  window.__game = () => g; window.__world = world; window.__renderer = renderer; window.__vr = { vrMenu, hands, ctrlObjs }; window.__look = (y, p = 0) => { yaw = y; pitch = p; }; window.__audio = audio;
+  window.__game = () => g; window.__world = world; window.__renderer = renderer; window.__vr = { vrMenu, hands, ctrlObjs }; window.__look = (y, p = 0) => { yaw = y; pitch = p; }; window.__audio = audio; window.__kick = KICK;
   addEventListener('keydown', (e) => { if (!g || mode !== 'play') return; if (e.code === 'KeyN') for (const en of g.enemies) en.alive = false; if (e.code === 'KeyI') { g.player.guard = 9999; toast('無敵'); } });
 }
 window.__credit = CREDIT;

@@ -195,6 +195,14 @@ export function poseHero(h, s, dt) {
     // 前傾は速さに比例（最高速で約 8°）。止まり際・切り返しは体を後ろへ反らして踏ん張る
     leanT = s.braking ? -0.2 : run ? 0.14 * (s.speedK == null ? 1 : s.speedK) : 0;
     set(u.torso, leanT, 0, 0); set(u.head, run ? -0.1 : -0.08 + Math.sin(t * 0.7) * 0.04, run ? 0 : -(s.facing || 1) * 0.35 + Math.sin(t * 0.45) * 0.1, 0);   // 待機中は顔をこちらへ向け、少し見上げる
+    // 待機の重心移動: 数秒ごとに片脚へ体重を移し（もう片方のひざを緩めてかかとを少し上げる）、胴を逆へ少し傾ける。
+    // 周期は 2 つの正弦を重ねて毎回少しずつ変え、同じ動きの繰り返しに見せない（約 5〜9 秒で左右を行き来し、端で止まる）
+    if (!run && !(s.hammer > 0) && !(s.swingT > 0) && !(s.pullT > 0) && !s.victory) {
+      const sh = Math.tanh(Math.sin(t * 0.5 + Math.sin(t * 0.13) * 1.2) * 2.5), a = Math.abs(sh);
+      set(u.torso, leanT, 0, -sh * 0.05, 6);
+      for (const l of L) { const free = l.s * sh < 0 ? a : 0; set(l.hp, -0.08 * free, 0, l.s * 0.03 * sh, 6); set(l.kn, 0.05 + 0.24 * free, 0, 0, 6); set(l.ft, -0.1 * free, 0, 0, 6); }
+      bodyY -= 0.008 * a;
+    }
     if (s.landT > 0) { squashT = 1 - s.landT * 1.1; bodyY -= s.landT * 0.12; }
     // はしごの上端から体を引き上げる: しゃがんで前かがみ、両手で足場を押す → 伸び上がる
     // （関節は減衰で追いかける。前は角度を直接入れていて、はしごから引き上げに移る 1 フレームで手足が大きく飛んでいた）

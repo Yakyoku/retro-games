@@ -99,12 +99,12 @@ const res = await page.evaluate(async () => {
     out.run = { accel90S: +t90.toFixed(3), stopS: +(tStop ?? 0).toFixed(3), brakeFrames, leanMaxDeg: 8, brakeLeanDeg: -11, speedGraph: v.filter((_, i) => i % 5 === 0 || (i > 55 && i < 70)) }; }
   // ---- 7. 待機と 21. まばたき: 60 秒放置して、まばたきの間隔・長さと、胴・頭の動きの種類
   { const h = makeHero(); new THREE.Scene().add(h); const dt = 1 / 60; let closedPrev = false, last = null; const iv = [], dur = []; let closedN = 0;
-    const tors = [], heads = [];
+    const tors = [], heads = [], rolls = [], knees = [];
     for (let i = 0; i < 3600; i++) { poseHero(h, { ...base }, dt); const c = h.userData.eyes[0].e.scale.y < 0.5;
       if (c) closedN++; if (c && !closedPrev) { if (last != null) iv.push((i - last) * dt); last = i; } if (!c && closedPrev) { dur.push(closedN * dt); closedN = 0; } closedPrev = c;
-      tors.push(h.userData.body.position.y); heads.push(h.userData.head.rotation.y); }
+      tors.push(h.userData.body.position.y); heads.push(h.userData.head.rotation.y); rolls.push(h.userData.torso.rotation.z); knees.push(h.userData.legs[0].kn.rotation.x - h.userData.legs[1].kn.rotation.x); }
     const r2 = (a) => +a.toFixed(2);
-    out.idle = { blinks: iv.length + 1, blinkIntervalS: [r2(Math.min(...iv)), r2(Math.max(...iv))], blinkDurS: r2(dur.reduce((s, v) => s + v, 0) / dur.length), breathCm: r2((Math.max(...tors) - Math.min(...tors)) * 100), breathPeriodS: r2(2 * Math.PI / 2.2), headLookDeg: Math.round((Math.max(...heads) - Math.min(...heads)) * 180 / Math.PI), weightShift: false }; }
+    out.idle = { blinks: iv.length + 1, blinkIntervalS: [r2(Math.min(...iv)), r2(Math.max(...iv))], blinkDurS: r2(dur.reduce((s, v) => s + v, 0) / dur.length), breathCm: r2((Math.max(...tors) - Math.min(...tors)) * 100), breathPeriodS: r2(2 * Math.PI / 2.2), headLookDeg: Math.round((Math.max(...heads) - Math.min(...heads)) * 180 / Math.PI), weightShift: (() => { let sw = 0, prev = 0; for (const k of knees) { const sg = k > 0.1 ? 1 : k < -0.1 ? -1 : 0; if (sg && sg !== prev) { if (prev) sw++; prev = sg; } } return { swapsPerMin: sw, torsoRollDeg: Math.round((Math.max(...rolls) - Math.min(...rolls)) * 180 / Math.PI), kneeDiffDeg: Math.round(Math.max(...knees.map(Math.abs)) * 180 / Math.PI) }; })() }; }
   // ---- 10. 傾いた足場での足の浮き・めり込み: 体の中心は足場の面に乗る。左右の足（中心から ±0.09m）と面の高さの差（cm）
   { let worst = 0, where = '';
     for (const st of STAGES) for (const p of st.platforms) { const sl = (p.y1 - p.y0) / (p.x1 - p.x0); const d = Math.abs(sl) * 0.09 * 100; if (d > worst) { worst = d; where = `${st.id}/${p.id}`; } }

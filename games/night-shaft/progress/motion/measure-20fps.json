@@ -195,5 +195,21 @@
       "slipFramesOver3cm": 0
     }
   },
+  "door": {
+    "fromLeftFacingRight": {
+      "reachableFrames": 1,
+      "handKnobMedianCm": 0.6,
+      "handKnobMaxCm": 0.6,
+      "framesUntilGrip": 1,
+      "handJumpMaxCmPerFrame": 14.7
+    },
+    "fromRightFacingLeft": {
+      "reachableFrames": 1,
+      "handKnobMedianCm": 0.6,
+      "handKnobMaxCm": 0.6,
+      "framesUntilGrip": 1,
+      "handJumpMaxCmPerFrame": 14.7
+    }
+  },
   "fps": 20
 }

@@ -12,6 +12,12 @@ export function escTread(e, u) {
   const flat = clamp(Math.min(u, 1 - u) * len / 0.6, 0, 1);
   return flat * FLOOR_H * (nose - u);
 }
+// 主人公が出入りする扉の開き具合（t: 扉の状態の残り時間 1.1→0）と取っ手の位置（扉の中心から。扉は左へ引き戸で開く）
+// 入る（1.1→0.55）: 取っ手をつかむ（〜0.98）→ 引き戸を開ける（〜0.80）→ 奥へ入る（〜0.62）→ 閉まる。出る（0.55→0）: 開く → 出てくる → 閉まる
+export function doorOpenAmount(tt) { const o = tt > 0.98 ? 0 : tt > 0.8 ? ease((0.98 - tt) / 0.18) : tt > 0.62 ? 1 : tt > 0.55 ? (tt - 0.55) / 0.07 : tt > 0.3 ? Math.min(1, (0.55 - tt) / 0.12) : Math.min(1, tt / 0.12); return o * 0.92; }
+// 奥へ入る深さ（0..1、2D では足元を中心に縮めて消す）
+export function doorDepth(tt) { return tt > 0.98 ? 0 : tt > 0.62 ? (0.98 - tt) / 0.36 : tt > 0.3 ? 1 : tt / 0.3; }
+export const DOOR_KNOB = { x: 0.38, y: 1.075, slide: 1.1 };
 export const SKEL = { hip: 0.975, thigh: 0.46, shin: 0.45, ankleH: 0.075, toe: 0.17, heel: 0.06, torso: 0.5, neck: 0.09, headR: 0.12, upper: 0.3, fore: 0.28 };
 export const STEP_WALK = 0.72, STEP_RUN = 1.05; // 1 歩の長さ（m）。位相 π で 1 歩
 
@@ -275,7 +281,12 @@ export function computePose(kind, o = {}) {
     const carry = armFK(shs[0], 0.4 + swing * 0.12, lerp(0.75, 1.25, run));
     arms = [carry, armFK(shs[1], swing, elbowBend + Math.max(0, swing) * 0.4)];
   } else if (armMode === 'door') {
-    arms = [armIK(shs[0], [0.33, 1.02], -0.4), armFK(shs[1], 0.05, 0.25)];
+    // 奥の手で取っ手をつかみ、引き戸が開くあいだ取っ手について行く。届かなくなったら離す（手前の手は銃を下げたまま）
+    const kn = o.knob || [0.38, 1.075];
+    const relax = armFK(shs[1], 0.05, 0.25).hand;
+    const w = o.knobW ?? 1;
+    const tgt = [lerp(relax[0], kn[0], w), lerp(relax[1], kn[1], w)];
+    arms = [armFK(shs[0], 0.22 + breath * 0.02, 0.72), armIK(shs[1], tgt, -0.4)];
   } else if (armMode === 'custom' || armMode === 'readyAir') {
     const d = armDefs || [];
     arms = [d[0] ? armFK(shs[0], d[0].a, d[0].e) : armFK(shs[0], 0.7, 1.0), d[1] ? armFK(shs[1], d[1].a, d[1].e) : armFK(shs[1], 0.1, 0.3)];
@@ -300,7 +311,7 @@ export function computePose(kind, o = {}) {
   // 奥の手の形（描画用）: 合図で指さす・操作盤を押す・構えで添える・扉を押す・ふだんは軽く握る
   const pointing = o.point != null && (kind === 'idle' || kind === 'move') && clamp(o.point, 0, 1) > 0.08 && clamp(o.point, 0, 1) < 0.92;
   const pressing = o.press != null && (kind === 'idle' || kind === 'aim') && o.press > 0.1 && o.press < 0.8;
-  arms = [arms[0], { ...arms[1], hand_: pointing || pressing ? 'point' : armMode === 'door' || (kind === 'door' && o.doorIn) ? 'open' : (armMode === 'aim' || aimK > 0.5) ? 'support' : 'relax' }];
+  arms = [arms[0], { ...arms[1], hand_: pointing || pressing ? 'point' : (armMode === 'aim' || aimK > 0.5) ? 'support' : 'relax' }];
   let P = { hip, chest, shoulder: sh, neck, head, lean, headTilt: hd - lean, legs, arms, kind, twist };
   if (kind === 'dead') P = o.fallFwd ? deadPoseFwd(o.deadT ?? 0, P) : deadPose(o.deadT ?? 0, P);
   return P;
@@ -401,7 +412,8 @@ export class Animator {
     if (this.faceV == null) this.faceV = s.face;
     const turnGap = Math.abs(s.face - this.faceV);
     if (turnGap > 1e-3 && !this.turning) { this.turning = true; this.turnBase = Math.round(this.phase / Math.PI) * Math.PI; }
-    this.faceV += clamp(s.face - this.faceV, -dt * 2 / TURN_LEN, dt * 2 / TURN_LEN);
+    const tl = s.kind === 'door' ? 0.1 : TURN_LEN; // 扉の前では取っ手の方へすばやく向く
+    this.faceV += clamp(s.face - this.faceV, -dt * 2 / tl, dt * 2 / tl);
     const turnU = this.turning ? clamp(1 - Math.abs(s.face - this.faceV) / 2, 0, 1) : 1;
     if (this.turning && turnU >= 1) this.turning = false;
     if (this.turning && (s.kind === 'move' || s.kind === 'idle')) this.phase = Math.max(this.phase, this.turnBase + Math.PI * turnU);
@@ -435,7 +447,7 @@ export class Animator {
     if (s.kind !== this.lastKind) { this.prev = this.lastPose; this.blend = 0; this.lastKind = s.kind; } // やられも直前の姿勢から 0.12 秒でつなぐ
     this.blend = Math.min(1, this.blend + dt / 0.12);
     const P = computePose(s.kind, { phase: this.phase, run, t: s.t, aimK: this.aimK, gunY: s.gunY, shootT: s.shootT, hitT: s.hitT, airT: s.airT, vy: s.vy,
-      kickT: s.kickT, deadT: s.deadT ?? this.deadT, landT: this.landT, landImpact: this.landImpact, leanAcc: s.kind === 'move' ? this.leanAcc : this.leanAcc * 0.5, escDir: s.escDir, escH: s.escH, jumpH: s.jumpH, seed: this.seed, fidget, fallFwd: s.fallFwd, point: s.point, brace: s.brace, press: s.press, doorOut: s.doorOut, doorIn: s.doorIn });
+      kickT: s.kickT, deadT: s.deadT ?? this.deadT, landT: this.landT, landImpact: this.landImpact, leanAcc: s.kind === 'move' ? this.leanAcc : this.leanAcc * 0.5, escDir: s.escDir, escH: s.escH, jumpH: s.jumpH, knob: s.knob, knobW: s.knobW, seed: this.seed, fidget, fallFwd: s.fallFwd, point: s.point, brace: s.brace, press: s.press, doorOut: s.doorOut, doorIn: s.doorIn });
     let out = this.prev && this.blend < 1 ? lerpPose(this.prev, P, ease(this.blend)) : P;
     // その場で振り向くときは、歩きの 1 歩を重ねて足を踏み替える
     if (this.turning && s.kind === 'idle') {
@@ -471,7 +483,11 @@ export function playerAnimState(p, t) {
     escH = (f) => { const u = u0 + p.face * f / dxU; const hi = (Math.ceil(u * N - ph - 1e-9) + ph) / N, lo = hi - 1 / N;
       const a = Math.min(fOf(lo), fOf(hi)), b = Math.max(fOf(lo), fOf(hi)); f = clamp(f, a + SKEL.heel + 0.02, b - SKEL.toe - 0.02);
       return { f, h: Math.max(hAt(f - SKEL.heel), hAt(f), hAt(f + SKEL.toe)) }; }; }
-  return { x: p.x, face: p.face, kind, air, vy: p.vy, aimTarget, gunY, shootT: p.shootT, hitT: p.hitT, airT: p.airT, kickT: p.kickT, deadT: p.t, escDir: p.escDir, escH, jumpH: air ? p.y - (p.fallFrom ?? p.y) : 0, t, doorOut: p.state === 'door' && p.t < 0.55, doorIn: p.state === 'door' && p.t >= 0.55 ? clamp((1.1 - p.t) / 0.3, 0, 1) : 0, press: p.pressT != null && p.pressT < PRESS_LEN && p.state === 'play' ? p.pressT / PRESS_LEN : null, calm: p.state === 'play' && p.grounded && !p.crouch };
+  // 扉に入るとき: 取っ手（扉の右側）の方を向き、取っ手の位置を体の座標で渡す
+  // 引き戸が半分ほど開いたところ（t=0.92）で手を離し、0.1 秒かけて下ろす
+  let face = p.face, knob = null, knobW = 1;
+  if (p.state === 'door' && p.door && p.t >= 0.55) { face = 1; const tk = Math.max(p.t, 0.92); knob = [p.door.x + DOOR_KNOB.x - doorOpenAmount(tk) * DOOR_KNOB.slide - p.x, DOOR_KNOB.y]; knobW = 1 - ease(clamp((0.92 - p.t) / 0.1, 0, 1)); }
+  return { x: p.x, face, knob, knobW, kind, air, vy: p.vy, aimTarget, gunY, shootT: p.shootT, hitT: p.hitT, airT: p.airT, kickT: p.kickT, deadT: p.t, escDir: p.escDir, escH, jumpH: air ? p.y - (p.fallFrom ?? p.y) : 0, t, doorOut: p.state === 'door' && p.t < 0.55, doorIn: p.state === 'door' && p.t >= 0.55 ? clamp((1.1 - p.t) / 0.3, 0, 1) : 0, press: p.pressT != null && p.pressT < PRESS_LEN && p.state === 'play' ? p.pressT / PRESS_LEN : null, calm: p.state === 'play' && p.grounded && !p.crouch };
 }
 export function enemyAnimState(e, game, t) {
   let kind = 'idle', aimTarget = 0, gunY = 1.35, aimForce;

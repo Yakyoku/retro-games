@@ -16,8 +16,24 @@ const ENEMY_COLOR = Object.fromEntries(Object.entries(ENEMY).map(([k, v]) => [k,
 const ORGANIC = new Set(['drifter', 'hookjaw', 'lantern', 'nodule', 'puff', 'spore', 'coilworm', 'hatcher', 'nit', 'ossuary', 'vesper', 'heart']);
 const easeOutBack = (t) => { const c = 1.9; const u = t - 1; return 1 + (c + 1) * u * u * u + c * u * u; };
 import { SpriteBatch, Particles } from './sprites.js';
-import { Atmosphere } from './atmosphere.js';
+import { Atmosphere, heartbeat } from './atmosphere.js';
 const BANK_G = 30; // 曲がるときの傾きの基準の重力（u/s²）。動き 3 番
+// 場所ごとの動き（動き 32 番、自走 164）: 撃破の破片と、撃たれて回りながら縮む敵（ghost）の動きを面の「媒質」で変える。
+//   drag: 速さの減り方（1/秒）、lift: 上向きの加速（u/s²、負は沈む）、sway: 流れで横に揺れる強さ、spinKeep: 回転が残る割合（1/秒の減衰）、pulse: 心拍で押し広げる強さ
+export const MEDIUM = [
+  { name: '薄い空気（硝子の礁）', drag: 2.2, lift: -2.2, sway: 0, spinDecay: 1.5, pulse: 0 },
+  { name: '体液の中（脈の聖堂）', drag: 5.5, lift: 1.4, sway: 1.6, spinDecay: 4, pulse: 0 },
+  { name: '真空（墓標の方舟）', drag: 0.15, lift: 0, sway: 0, spinDecay: 0, pulse: 0 },
+  { name: '脈打つ花芯', drag: 4, lift: 0.4, sway: 0.6, spinDecay: 3, pulse: 2.6 },
+];
+export const mediumOf = (i) => MEDIUM[i] || MEDIUM[0];
+// 1 コマぶん動かす（o: { x, y, vx, vy, ph }、t は描画の時刻）。中心 (cx, cy) から外へ心拍で押す
+export function mediumStep(md, o, dt, t, cx = 16, cy = 9) {
+  const dr = Math.exp(-md.drag * dt); o.vx *= dr; o.vy *= dr;
+  o.vy += md.lift * dt;
+  if (md.sway) o.vx += md.sway * Math.sin(t * 1.7 + (o.ph || 0)) * dt * 3, o.vy += md.sway * Math.cos(t * 1.3 + (o.ph || 0) * 1.7) * dt * 2;
+  if (md.pulse) { const hb = heartbeat(t), dx = o.x - cx, dy = o.y - cy, d = Math.hypot(dx, dy) || 1; o.vx += md.pulse * hb * dx / d * dt * 4; o.vy += md.pulse * hb * dy / d * dt * 4; }
+}
 // 足音（動き 26 番、自走 160）: 面の床ごとに音を変え（硝子の礁・肉の聖堂・艦の甲板・濡れた花芯）、歩く速さで半音 −2〜+2、左右の足で ±1 半音ずらす
 export const STEP_SFX = ['stilterStepGlass', 'stilterStepFlesh', 'stilterStep', 'stilterStepWet'];
 export function stepSound(stageIndex, speed, leg) {
@@ -479,7 +495,7 @@ export class World {
       this.enemyObjs.delete(id);
       const x = m.obj.position.x, y = m.obj.position.y;
       if (x > -1.5 && x < FIELD_W + 1.5) {
-        this.ghosts.push({ m, t: 0, life: m.boss ? 0.6 : 0.34, s0: m.obj.scale.clone(), spin: (Math.random() < 0.5 ? -1 : 1) * (5 + Math.random() * 6),
+        this.ghosts.push({ m, t: 0, ph: Math.random() * 6.28, life: m.boss ? 0.6 : 0.34, s0: m.obj.scale.clone(), spin: (Math.random() < 0.5 ? -1 : 1) * (5 + Math.random() * 6),
           vx: m.vx * 0.4 + (m.boss ? 0 : 5 * (m.hdx ?? 1)), vy: m.vy * 0.4 + (m.boss ? 0 : 5 * (m.hdy ?? 0)) + (Math.random() - 0.5) * 3 }); // 動き（2026-12-09）: 最後に当たった弾の向きへ弾かれる
         if (m.r >= 0.4) this.debris(x, y, Math.round(3 + m.r * 5), m.r, m.color);
         this.deathFx(m, x, y);
@@ -491,8 +507,9 @@ export class World {
       if (k >= 1) { this.field.remove(g.m.obj); this.ghosts.splice(i, 1); continue; }
       const sc = (1 - k) * (1 - k) * (1 + 0.25 * Math.sin(k * Math.PI));
       g.m.obj.scale.set(g.s0.x * sc, g.s0.y * sc, g.s0.z * sc);
-      g.m.inner.rotation.z += g.spin * dt * (1 - k);
-      g.vx *= Math.exp(-3 * dt); g.vy *= Math.exp(-3 * dt);
+      const md = mediumOf(s.stageIndex);
+      g.m.inner.rotation.z += g.spin * dt * (md.spinDecay ? 1 - k : 1); g.spin *= Math.exp(-md.spinDecay * dt); // 真空では回り続ける
+      g.x = g.m.obj.position.x; g.y = g.m.obj.position.y; mediumStep(md, g, dt, this.t);
       g.m.obj.position.x += g.vx * dt - s.scrollSpeed * dt * (g.m.obj.userData.anchored ? 1 : 0);
       g.m.obj.position.y += g.vy * dt;
       if (g.m.flash) g.m.flash.userData.set(1 - k);
@@ -677,7 +694,7 @@ export class World {
       if (this.clipPlanes && d.mesh.material.clippingPlanes == null) d.mesh.material.clippingPlanes = this.clipPlanes;
       const a = Math.random() * Math.PI * 2, v = (2.5 + Math.random() * 6) * (0.6 + r * 0.5);
       Object.assign(d, { alive: true, t: 0, life: 0.5 + Math.random() * 0.5, x: x + Math.cos(a) * r * 0.5, y: y + Math.sin(a) * r * 0.5, z: (Math.random() - 0.5) * r,
-        vx: Math.cos(a) * v + (player ? 0 : 1.5), vy: Math.sin(a) * v, vz: (Math.random() - 0.5) * 4, rx: (Math.random() - 0.5) * 20, ry: (Math.random() - 0.5) * 20, s: (0.6 + Math.random() * 0.8) * Math.max(0.7, r) });
+        vx: Math.cos(a) * v + (player ? 0 : 1.5), vy: Math.sin(a) * v, ph: Math.random() * 6.28, vz: (Math.random() - 0.5) * 4, rx: (Math.random() - 0.5) * 20, ry: (Math.random() - 0.5) * 20, s: (0.6 + Math.random() * 0.8) * Math.max(0.7, r) });
       d.mesh.visible = true;
     }
   }
@@ -687,7 +704,7 @@ export class World {
       if (!d.alive) continue;
       d.t += dt; const k = d.t / d.life;
       if (k >= 1) { d.alive = false; d.mesh.visible = false; continue; }
-      const dr = Math.exp(-2.2 * dt); d.vx *= dr; d.vy *= dr; d.vz *= dr;
+      const md = mediumOf(s.stageIndex); mediumStep(md, d, dt, this.t); d.vz *= Math.exp(-md.drag * dt); d.rx *= Math.exp(-md.spinDecay * dt); d.ry *= Math.exp(-md.spinDecay * dt);
       d.x += d.vx * dt - s.scrollSpeed * dt * 0.5; d.y += d.vy * dt; d.z += d.vz * dt;
       d.mesh.position.set(d.x, d.y, d.z); d.mesh.rotation.x += d.rx * dt; d.mesh.rotation.y += d.ry * dt;
       d.mesh.scale.setScalar(d.s * (1 - k * k));

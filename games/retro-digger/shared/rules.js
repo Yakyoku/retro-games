@@ -40,6 +40,11 @@ export function inflateUpdate(inf, dt) {
 // 復帰直前（残り 1 段階で、次の収縮が近い）か
 export const inflateRecovering = (inf) => inf.stage > 0 && inf.stage <= RULES.recoverWarnStages && !inf.attached && inf.sinceAir >= RULES.deflateDelay;
 // 0..1 の膨らみ具合（描画用）。縮む途中もなめらかに
+// 空気を 1 回入れた直後の弾み（0.2 秒で 0 → 1 → 0 の膨らみ。段が瞬間的に切り替わるだけで押した手応えが無かった）
+export function airPunch(inf) {
+  if (!inf || inf.stage <= 0 || !inf.attached || inf.sinceAir >= 0.2) return 0;
+  return Math.sin(inf.sinceAir / 0.2 * Math.PI) * 0.09;
+}
 export function inflateAmount(inf, max) {
   if (inf.stage <= 0) return 0;
   let s = inf.stage;

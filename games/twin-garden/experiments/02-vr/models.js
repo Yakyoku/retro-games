@@ -167,6 +167,18 @@ function shell(geo, k) {
 }
 let _capRim = null; // かさの縁どりのジオメトリはすべてのキノコの子で使い回す（面を移っても解放しない）
 function capRimGeo() { if (!_capRim) { _capRim = shell(G.mushCap, 1.12).geometry; SHARED_GEO.add(_capRim); } return _capRim; }
+// からまりの案内で首をかしげる「？」（材質は 2 人で 1 つ）
+let _askMat = null;
+function askMat() {
+  if (_askMat) return _askMat;
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+  x.font = '900 56px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 8; x.strokeStyle = 'rgba(40,25,10,0.85)'; x.fillStyle = '#ffe9a8';
+  x.strokeText('?', 32, 34); x.fillText('?', 32, 34);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  _askMat = new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }); SHARED_MAT.add(_askMat);
+  return _askMat;
+}
+function addAsk(g) { const s = new THREE.Sprite(askMat()); SHARED_GEO.add(s.geometry); s.visible = false; s.scale.setScalar(0.42); g.add(s); g.userData.ask = s; }
 export function makeRed() {
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
   const m = new THREE.Mesh(G.redBody, MAT.red); m.castShadow = true; body.add(m); body.add(shell(G.redBody, 1.16));
@@ -176,7 +188,7 @@ export function makeRed() {
   const triTop = new THREE.Mesh(G.tri, MAT.mark); triTop.position.set(0, 0.905, 0.05); triTop.rotation.x = -Math.PI / 2; triTop.scale.setScalar(0.8); body.add(triTop);
   const lf = new THREE.Mesh(G.leaf, MAT.leaf); lf.position.set(0.03, 0.88, -0.08); lf.rotation.set(-0.3, 0, -0.5); body.add(lf);
   g.add(blob(0.45));
-  g.userData.body = body; g.userData.eyes = redEyes; g.userData.face = redFace;
+  g.userData.body = body; g.userData.eyes = redEyes; g.userData.face = redFace; addAsk(g);
   return g;
 }
 
@@ -192,7 +204,7 @@ export function makeBlue() {
   const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.16, 6), MAT.eye); ant.position.set(0, 0.9, -0.1); body.add(ant);
   const ball = new THREE.Mesh(sphere(0.06, 16, 10), std({ color: 0xffe48a, emissive: 0x806000, roughness: 0.3 })); ball.position.set(0, 0.99, -0.1); body.add(ball);
   g.add(blob(0.45));
-  g.userData.body = body; g.userData.eyes = blueEyes; g.userData.face = blueFace;
+  g.userData.body = body; g.userData.eyes = blueEyes; g.userData.face = blueFace; addAsk(g);
   return g;
 }
 

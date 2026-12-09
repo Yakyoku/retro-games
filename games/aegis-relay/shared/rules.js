@@ -76,7 +76,7 @@ export const AREAS = Object.freeze([
 
 // 見た目の色（2D・3D 共通）。敵弾は背景のどの色とも違う明るい桃色＋白い芯にそろえる
 export const THEMES = Object.freeze({
-  ash:    { sky: ['#05070f', '#141b33', '#2b2050'], land: '#5b6170', landHi: '#8c93a3', side: '#2a2d36', ruin: '#757b8a', glow: '#7fd8ff' },
+  ash:    { sky: ['#05070f', '#151a2a', '#2a2c3c'] /* 128 回目: 灰の空（紫を抜く） */, land: '#5b6170', landHi: '#8c93a3', side: '#2a2d36', ruin: '#757b8a', glow: '#7fd8ff' },
   ice:    { sky: ['#020a14', '#0b2a44', '#1d4b6e'], land: '#7aa7bf', landHi: '#cfeaf5', side: '#33566a', ruin: '#9ec4d6', glow: '#a8f0ff' },
   ember:  { sky: ['#0d0406', '#2c0d14', '#4c1d1d'], land: '#7a4a3a', landHi: '#c58a62', side: '#3a2018', ruin: '#9a6248', glow: '#ffb070' },
   mech:   { sky: ['#04060a', '#121a20', '#24323a'], land: '#4f5a5c', landHi: '#8fa2a0', side: '#252b2c', ruin: '#6c7a78', glow: '#9cffd0' },

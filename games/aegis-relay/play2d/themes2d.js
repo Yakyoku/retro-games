@@ -1,7 +1,7 @@
 // AEGIS RELAY 2D — エリア（テーマ）ごとの絵づくりの設定。色の基準は shared/rules.js の THEMES で、ここは 2D の追加分だけ
 // neb = 星雲の 3 色（ガス・第二のガス・明るい芯）、planet = 天体、cloud = 雲の色、amb = 環境の粒、fall = 縁から落ちるもの
 export const ART = {
-  ash:    { neb: ['#3d55a8', '#6a3fa8', '#a9c0ff'], cloud: '#93a3cc', amb: 'ash',    fall: 'sand',  crystal: '#7fd8ff',
+  ash:    { neb: ['#5a6478', '#76706e', '#d4dae6'] /* 128 回目: 灰の浅瀬らしい灰青と灰の紫に（7 面の紫の空と見分ける） */, cloud: '#93a3cc', amb: 'ash',    fall: 'sand',  crystal: '#7fd8ff',
             planet: { type: 'rock', R: 46, x: 196, y: 92, c: ['#a4a9ba', '#5c6174', '#2c3040'], atmo: '#8fb0ff', crater: 1 } },
   ice:    { neb: ['#1f7fb8', '#2a4fc0', '#bff4ff'], cloud: '#bfe6ff', amb: 'snow',   fall: 'snow',  crystal: '#a8f0ff',
             planet: { type: 'gas', R: 38, x: 52, y: 84, c: ['#d8f2ff', '#7fb6e0', '#3a6ea8'], atmo: '#a8e8ff', ring: { r0: 1.35, r1: 2.1, tilt: 0.34, rot: -0.35, col: '#cfeaff' } } },

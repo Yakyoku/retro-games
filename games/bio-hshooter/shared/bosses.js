@@ -6,6 +6,12 @@ const ease = (e, tx, ty, k = 0.03) => { e.x += (tx - e.x) * k; e.y += (ty - e.y)
 function ring(s, x, y, n, spd, off = 0, kind = 'orb') { if (!alive(s)) return; for (let k = 0; k < n; k++) fireBullet(s, x, y, off + k * Math.PI * 2 / n, spd, kind); }
 
 // 自走 141: 先読み撃ち。自機の今の速度（e.pvx/e.pvy、1 tick あたり）のまま進んだ所へ、届くまでの時間ぶん先を狙う（先読みは 1 秒まで）
+function leadOff(s, e, spd, ox = 0, oy = 0) { // 先読みした向きと、今の自機への向きの差（aim の off に足す）
+  const x = e.x + ox, y = e.y + oy, p = s.player;
+  const tk = Math.min(60, Math.hypot(p.x - x, p.y - y) / spd * 60);
+  const ty = Math.max(0.5, Math.min(17.5, p.y + (e.pvy || 0) * tk));
+  return Math.atan2(ty - y, p.x + (e.pvx || 0) * tk - x) - Math.atan2(p.y - y, p.x - x);
+}
 function leadShot(s, e, spd, kind, ox = 0, oy = 0) {
   const x = e.x + ox, y = e.y + oy, p = s.player;
   const dist = Math.hypot(p.x - x, p.y - y), tk = Math.min(60, dist / spd * 60);
@@ -106,9 +112,9 @@ export const BOSS = {
       e.pvx = s.player.x - (e.ppx ?? s.player.x); e.pvy = s.player.y - (e.ppy ?? s.player.y); e.ppx = s.player.x; e.ppy = s.player.y; // 自機の 1 tick の移動（先読み撃ち用）
       if (e.inv > 0 || !alive(s)) return;
       const oc = e.wasOpen ? e.t - e.openT : -1; // 顎が開いてからの tick（斉射は開いて 35・70 tick、体力半分以下は 105 も）
-      if (oc === 35 || oc === 70 || (hpk < 0.5 && oc === 105)) for (let k = -3; k <= 3; k++) aim(s, e, 7, k * 0.16, 'orb', e.parts[0].ox, e.parts[0].oy);
+      if (oc === 35 || oc === 70 || (hpk < 0.5 && oc === 105)) { const lo = leadOff(s, e, 7, e.parts[0].ox, e.parts[0].oy); for (let k = -3; k <= 3; k++) aim(s, e, 7, k * 0.16 + lo, 'orb', e.parts[0].ox, e.parts[0].oy); } /* 自走 143: 斉射も先読みした向きを中心に */
       if (e.t % 75 === 40 || (hpk < 0.5 && e.t % 75 === 2)) leadShot(s, e, 5.8, 'big', e.parts[0].ox, e.parts[0].oy); /* 自走 141: 自機の動きを先読みして撃つ（弱点の頭を追って動く自機に狙い弾が外れていた） */ /* 自走 139: 体力半分以下は 50 tick おき */ /* 自走 137: 頭から大きい狙い弾（ボス 1・4 のミスはこの型の弾） */
-      if (e.t % 70 === 35) { const p = e.parts[2 + 6 + Math.floor(rand(s) * 12)]; aim(s, e, 5.5, 0, 'needle', p.ox, p.oy); }
+      if (e.t % 35 === 17) { const p = e.parts[2 + 6 + Math.floor(rand(s) * 12)]; leadShot(s, e, 5.5, 'needle', p.ox, p.oy); } /* 自走 143: 胴の節の針 70→35 tick・先読み（第 2 面のボスは 3 つの測り方すべてで弾が少なく軽い） */
       if (hpk < 0.6 && e.t % 300 === 100) { const p = e.parts[e.parts.length - 1]; ring(s, e.x + p.ox, e.y + p.oy, 10, 4.2); }
     },
   },

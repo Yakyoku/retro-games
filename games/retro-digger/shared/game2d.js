@@ -183,7 +183,7 @@ function hooks(g) {
 
 function onPumpEvent(g, t, d) {
   const e = d && d.enemy;
-  if (t === 'pump-hit' && e) { e.state = 'inflated'; e.fireDir = null; g.fires = g.fires.filter((f) => f.owner !== e); }
+  if (t === 'pump-hit' && e) { e.state = 'inflated'; e.fireDir = null; g.fires = g.fires.filter((f) => f.owner !== e); if (g.fx.length < 40) g.fx.push({ kind: 'hit', x: e.x, y: e.y, t: 0, life: 0.28 }); } // 刺さった瞬間の光の星（12/9: 命中が目に見えなかった）
   if (t === 'pump-air' && e) e.state = 'inflated';
   if (t === 'pop' && e) {
     e.state = 'pop'; e.t = 0; e.alive = false;

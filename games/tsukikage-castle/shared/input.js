@@ -32,6 +32,9 @@ export function keyLabel(code) {
 // スティックを 8 方向に（角度で分ける）。倒す量は「入る・入らない」だけに使う（遊び dz、入るのは dz + 0.2 以上）。
 // 横 ±30°・斜め 30〜60°・縦 60〜90°（横に走りながら少し下へずれてもしゃがまない）。以前は軸ごとに 0.5 で切っていたため、
 // 浅く倒すと斜め 40° 付近でどの方向にも入らない隙間があった
+// タッチの方向の円: 指の中心からのずれ (dx, dy) と輪の半径 r から 8 方向。遊び（中立）は max(8px, 0.28r)、向きは stickDir と同じ角度の分け方
+// （以前は左右と上下を別の比で切り、上下だけ遊びが 1.6 倍だったので、浅く上下に引くと 12% の向きでどこにも入らなかった）
+export function touchDir(dx, dy, r) { const dead = Math.max(8, r * 0.28) / r; return stickDir(dx / r, dy / r, dead - 0.2); }
 export function stickDir(ax, ay, dz = INPUT.deadzone) {
   const mag = Math.hypot(ax, ay), o = { left: false, right: false, up: false, down: false };
   if (mag < dz + 0.2) return o;

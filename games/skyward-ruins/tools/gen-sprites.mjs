@@ -291,6 +291,14 @@ function bombBurst(f) { // 爆撃の着弾表示（判定半径 11 と同じ半�
 add('bombburst', [0, 1, 2, 3].map(bombBurst), 20);
 function spark(f) { const c = new Canvas(7, 7); c.line(0, 3, 6, 3, f ? GOLD : '#ffffff'); c.line(3, 0, 3, 6, f ? GOLD : '#ffffff'); return c; }
 add('spark', [spark(0), spark(1)], 20);
+// 撃った瞬間の銃口の光（自機の機首。2 コマ・30fps で約 0.07 秒だけ光る。手応えの出だし）
+function muzzle(f) {
+  const c = new Canvas(9, 9);
+  if (f === 0) { c.line(4, 1, 4, 7, '#ffffff'); c.line(2, 4, 6, 4, '#e8fcff'); c.set(3, 3, CYAN); c.set(5, 3, CYAN); c.set(3, 5, CYAN); c.set(5, 5, CYAN); c.set(4, 0, CYAN); }
+  else { c.line(4, 2, 4, 6, CYAN); c.line(3, 4, 5, 4, '#9ae8f8'); }
+  return c;
+}
+add('muzzle', [muzzle(0), muzzle(1)], 30);
 
 // ---- 守り手の瞳（描画側で自機の方向へずらして重ねる）と、画面に入った時の召喚の紋 ----
 function pupil() { const c = new Canvas(3, 3); c.rect(0, 0, 3, 3, '#062022'); c.set(1, 1, '#0b3a3c'); c.set(0, 0, EYE[3]); return c; }

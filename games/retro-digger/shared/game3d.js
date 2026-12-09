@@ -3,7 +3,7 @@
 // 処理順（2D と同じ考え方）: ① 移動 → ② 掘削／ポンプ → ③ 岩 → ④ 敵・炎 → ⑤ 主人公への当たり → ⑥ クリア判定
 import { RULES, TUNE3D as T, DIFFICULTIES } from './config.js';
 import { parse3D, STAGES_3D } from './stages.js';
-import { makeRng, makeInflate, inflateUpdate, inflateRecovering, makePump, pumpTick, pumpDetach, pumpReset,
+import { ghostEase, ghostBrake, makeRng, makeInflate, inflateUpdate, inflateRecovering, makePump, pumpTick, pumpDetach, pumpReset,
   makeRockState, rockLoosen, rockTick, rockLand, rockAddKill, makeScore, tensionTick, scoreDig, scoreAdd, scoreExtra } from './rules.js';
 
 const C = T.cell;
@@ -422,7 +422,13 @@ function updateEnemy(g, e, dt, df) {
     case 'ghost': {
       let tx = P.bx, tz = P.bz;
       if (e.t > T.ghostMax) { const n = nearestReachable(g, e, df); tx = n[0]; tz = n[1]; }
-      const dx = tx - e.x, dz = tz - e.z, L = Math.hypot(dx, dz) || 1, s = Math.min(L, T.ghostSpeed * g.diff.enemySpeed * dt);
+      // 12/9: 出だしはゆっくり沈み込み、実体に戻れるセルへ近づくと減速して止まる
+      const dx = tx - e.x, dz = tz - e.z, L = Math.hypot(dx, dz) || 1;
+      const [bgx, bgz] = toCell(e.x, e.z), [bcx, bcz] = cellCenter(bgx, bgz), bd = Math.hypot(bcx - e.x, bcz - e.z);
+      const landable = e.t > 1.2 && (bcx - e.x) * dx + (bcz - e.z) * dz > 0 && isOpen(m, bgx, bgz) && df[bgz * m.w + bgx] >= 0 && !rockBlocks(g, bgx, bgz) && Math.hypot(bcx - P.bx, bcz - P.bz) > LAND_AWAY;
+      const want = ghostEase(e.t) * (landable ? ghostBrake(bd, 0.5 * C) : 1) * Math.max(0.2, Math.min(1, Math.hypot(dx, dz) / (0.6 * C))); // 追いついた先でも急に止まらない
+      e.gk = e.t <= dt * 1.5 || e.gk === undefined ? want : e.gk + Math.max(-5 * dt, Math.min(5 * dt, want - e.gk)); // 倍率の変化は 1 秒に 5 まで
+      const base = T.ghostSpeed * g.diff.enemySpeed * dt, s = Math.min(Math.hypot(dx, dz), base * e.gk); e.gk = s / base; // 追いついて止まっていたら、そこから加速し直す
       e.x += dx / L * s; e.z += dz / L * s; e.yaw = Math.atan2(dx, dz);
       e.x = Math.max(C * 0.5, Math.min((m.w - 0.5) * C, e.x)); e.z = Math.max(C * 0.5, Math.min((m.h - 0.5) * C, e.z));
       const [gx, gz] = toCell(e.x, e.z); const [cx, cz] = cellCenter(gx, gz);

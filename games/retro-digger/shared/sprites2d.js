@@ -1,4 +1,4 @@
-import { hopPose, hopScaled, flail, blinkOpen, deathPose, crushPose } from './rules.js';
+import { hopPose, hopScaled, flail, blinkOpen, deathPose, crushPose, emergePose, responsePose } from './rules.js';
 // 2D のキャラクター（ベクターで描く。単位は 1 セル = S）。造形はすべてこの作品のオリジナル。
 //   主人公「ポンプ隊員」: 黄色いヘルメット＋ヘッドランプ、大きな目、緑のつなぎ、背中の赤い空気タンク、手元のノズルとホース
 //   追跡型「プクモ」: ミント色の丸い体、頭に双葉の触角、大きな目と頬。通り抜け中は砂の輪郭と目と触角だけ
@@ -87,8 +87,9 @@ export function drawHero(ctx, x, y, S, st, t) {
   ell(ctx, 0.1 + F.b[0], 0.33 + F.b[1], 0.11, 0.07, F.b[2]); ctx.fill(); ctx.stroke();
   // 上半身（12/9）: 走ると腰を支点に前へ傾き（踏み出しの瞬間ほど深く）、送気では踏ん張って少し後ろへ反る。足は傾けない
   const pump0 = st.pumping >= 0 ? Math.sin(st.pumping * Math.PI) : 0;
-  const lean = (0.11 + 0.03 * Math.cos(F.u * 4 * Math.PI)) * F.k - 0.05 * pump0;
-  ctx.translate(0, 0.28); ctx.rotate(lean); ctx.translate(0, -0.28);
+  const R = responsePose(st.go || 0, st.moving ? 0 : (st.still ?? 1)); // 12/9: 踏み出しの倒れ込みと、止まりののめり・揺り戻し
+  const lean = (0.11 + 0.03 * Math.cos(F.u * 4 * Math.PI)) * F.k - 0.05 * pump0 + R.lean;
+  ctx.translate(0, 0.28); ctx.rotate(lean); ctx.scale(1 + (1 - R.sy) * 0.5, R.sy); ctx.translate(0, -0.28);
   // 空気タンク（背中）
   ctx.fillStyle = PAL.tank; rrect(ctx, -0.42, -0.12, 0.2, 0.4, 0.08); ctx.fill(); ctx.stroke();
   ctx.fillStyle = 'rgba(255,255,255,0.45)'; rrect(ctx, -0.39, -0.08, 0.05, 0.28, 0.025); ctx.fill();
@@ -203,6 +204,7 @@ export function drawChaser(ctx, x, y, S, st, t) {
   const fr = !amt && !ghost && !warn ? (st.fright || 0) : 0; // 頭上の岩におびえる
   ctx.translate(Math.sin(t * 55) * 0.025 * fr, hop);
   if (H) { const fy = r * 0.99; ctx.translate(0, fy); ctx.scale(H.sx, H.sy); ctx.translate(0, -fy); } // 足元を支点に伸び縮み
+  if (st.state === 'land') { const E = emergePose(st.t || 0), fy = r * 0.99; ctx.translate(0, fy); ctx.scale(E.sx, E.sy); ctx.translate(0, -fy); } // 12/9: 土から出た直後は縦に伸び→つぶれ→戻る
   if (ghost || warn) {
     const a = ghost ? 0.85 : 0.5 + 0.5 * Math.sin(t * 30);
     // 砂の輪郭（波打つ）
@@ -307,6 +309,7 @@ export function drawFire(ctx, x, y, S, st, t) {
   const waddle = Math.sin(st.anim * 7) * 0.06 * (st.hopW ?? (!amt && st.state === 'walk' ? 1 : 0)); // 12/9: 揺れも 0.12 秒でつなぐ
   ctx.translate(shake, 0); ctx.rotate(waddle * 0.5);
   ctx.scale(flip, 1);
+  if (st.state === 'land') { const E = emergePose(st.t || 0); ctx.translate(0, 0.38); ctx.scale(E.sx, E.sy); ctx.translate(0, -0.38); } // 12/9: 土から出た直後の伸び縮み
   if (ghost || warn) {
     const ga = ghost ? 0.85 : 0.5 + 0.5 * Math.sin(t * 30);
     ctx.setLineDash([0.06, 0.05]); ell(ctx, 0, 0.04, 0.44, 0.34);

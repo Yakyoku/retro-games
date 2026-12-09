@@ -337,6 +337,7 @@ namespace SkywardRuins
                 case EvType.AirKill: AddFx("boomair", e.x, e.y, AirH, false, 20, 5, Looks.KillPush * 1.5f); break;
                 case EvType.GroundKill: case EvType.FortTurretKill: case EvType.ObeliskBreak: AddFx("boomground", e.x, e.y, 3, true, 26, 6); break;
                 case EvType.BombLand: AddFx("bombburst", e.x, e.y, 0.5f, true, 22); break;
+                case EvType.AirFire: AddFx("muzzle", e.x, e.y + 5, AirH, false, 7); break;   // 撃った瞬間の銃口の光（約 0.07 秒）
                 case EvType.HeavyHit: case EvType.ShardBlock: case EvType.ObeliskHit: case EvType.CoreClang: AddFx("spark", e.x, e.y, AirH, false, 8); break;
                 case EvType.PlayerHit: AddFx("boomair", e.x, e.y, AirH, false, 40, 10); break;
                 case EvType.FortressDestroyed: for (int k = 0; k < 6; k++) AddFx("boomground", e.x + Mathf.Cos(k) * 30, e.y + Mathf.Sin(k * 1.7f) * 22, 6, true, 40, 6); break;

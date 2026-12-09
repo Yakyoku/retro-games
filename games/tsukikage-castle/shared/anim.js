@@ -146,6 +146,11 @@ export function knightPose(p, time) {
     const v = P.runK, lead = v < 0.45 ? -0.3 * (1 - ease((v - STEP_U) / 0.06)) : 0.75 * ease((v - 0.45) / 0.25); // 半周期の端で前後の脚の値がつながる
     const trail = v < 0.35 ? 0.75 * (1 - ease(v / 0.35)) : -0.3 * ease((v - 0.35) / 0.65);
     P[half ? 'ankB' : 'ankF'] = lead; P[half ? 'ankF' : 'ankB'] = trail;
+    // 走り出しの踏み込み（見た目だけ。操作はその場で効く）: 最初の 0.2 秒は体を前へ倒し、腰を落とし、腕を大きく振る
+    if ((p.prev === 'idle' || p.prev === 'crouch') && (p.st ?? 1) < 0.2) {
+      const kk = 1 - ease(p.st / 0.2); P.lean += 0.28 * kk; P.bob -= 0.03 * kk; P.head += 0.12 * kk;
+      P.armF[0] *= 1 + 0.6 * kk; P.armB[0] *= 1 + 0.6 * kk; P.cape += 0.3 * kk;
+    }
     plantRun(P, half, P.runK, lead);
     // どの瞬間もつま先が床より下に入らないように、足首の高さで下向きの角度を抑える
     for (const [key, ak, hx] of [['legF', 'ankF', 0.04], ['legB', 'ankB', -0.04]]) { const ay = legEnd(hx, P.hipY + P.bob, P[key])[1]; if (P[ak] > 0) P[ak] = Math.min(P[ak], Math.asin(Math.max(0, Math.min(1, (ay - BONES.foot) / TOE)))); }
@@ -181,6 +186,11 @@ export function knightPose(p, time) {
     P.armF = [0.15 + 0.03 * br * I.deep + 0.04 * I.shift, -0.35]; P.armB = [-0.08 - 0.02 * I.shift, -0.25];
     P.lean = 0.025 * I.shift; P.cape = 0.25 + 0.05 * br * I.deep;
     if (!p.armor) { P.armF = [0.5, -1.6]; P.armB = [0.4, -1.5]; }
+    // 急停止の踏ん張り（見た目だけ）: 走りから止まった最初の 0.25 秒は、勢いを受けて体を後ろへ反らし、腰を落として膝で受け、腕を前へ出して釣り合いを取る
+    if (p.prev === 'run' && (p.st ?? 1) < 0.25) {
+      const kk = 1 - ease(p.st / 0.25); P.lean -= 0.3 * kk; P.bob -= 0.04 * kk; P.head += 0.2 * kk; P.cape += 0.5 * kk;
+      P.armF = [lerp(P.armF[0], 1.0, kk), lerp(P.armF[1], -0.5, kk)]; P.armB = [lerp(P.armB[0], 0.6, kk), lerp(P.armB[1], -0.6, kk)];
+    }
     // 足は床の決まった場所（立ち姿の位置）に置いたまま、腰の上下は膝で受ける。重心を移す向きに体を傾ける
     const hy = P.hipY + P.bob;
     P.legF = ikLeg(0.04, hy, IDLE_FX[0], BONES.foot); P.legB = ikLeg(-0.04, hy, IDLE_FX[1], BONES.foot);

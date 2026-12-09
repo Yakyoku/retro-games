@@ -138,6 +138,24 @@ static class Program
             Check(darts >= 6 && sameFrame == 0, $"dart formations never appear all in one frame ({darts} darts)");
             Check(vys.Count >= darts * 0.8, "dart speeds vary within a formation");
         }
+        // 単独の Heavy・Shard：出現の時刻は 0〜0.12 秒、横は ±4 の範囲でゆらぎ、速さは 0.95〜1.05 倍（イベントごとに違う）
+        {
+            var hvs = new HashSet<float>(); int heavies = 0; bool inRange = true;
+            for (int area = 0; area < Areas.Count && heavies < 12; area++)
+            {
+                var fs = new Sim(T, Areas, Difficulty.Practice, new AssistSettings(), area, 5); var seenH = new HashSet<int>(); var br = new Rng(3);
+                for (int f = 0; f < 60 * 90 && fs.State != SimState.GameOver; f++)
+                {
+                    fs.Step(Bot(fs, br));
+                    foreach (var a in fs.Air) if ((a.kind == SpawnKind.Heavy || a.kind == SpawnKind.Shard) && seenH.Add(a.uid))
+                    {
+                        heavies++; float baseSp = a.kind == SpawnKind.Heavy ? 34 : 48; float sp = -a.vel.y;
+                        if (sp < baseSp * 0.95f - 0.01f || sp > baseSp * 1.05f + 0.01f) inRange = false; hvs.Add(sp);
+                    }
+                }
+            }
+            Check(heavies >= 4 && inRange && hvs.Count >= Math.Min(heavies, 4), $"solo heavy/shard spawns vary a little ({heavies})");
+        }
         // ひるみ：押されてから戻るまで、のけぞりは 0〜1、最大は 2〜3 フレーム目、最後は 0 に戻る
         float peak = 0; int peakF = -1, frames = 0; for (float h = Looks.HurtTime; h > 0; h -= 1f / 60f) { float v = Looks.Recoil(h); if (v > peak) { peak = v; peakF = frames; } frames++; }
         Check(peak > 0.95f && peak <= 1f && peakF >= 1 && peakF <= 3 && Looks.Recoil(0) == 0, "recoil peaks within 3 frames and returns to 0");
@@ -566,7 +584,7 @@ static class Program
                 sig.Append($"{d}/{r}:{s.StateHash()}/{s.Score}/{ev};");
             }
         if (Environment.GetEnvironmentVariable("PRINT_GOLDEN") == "1") Console.WriteLine("GOLDEN " + sig);
-        Check(sig.ToString() == "Practice/0:6926464536872482232/1400/371;Practice/1:10502261856103582239/200/190;Practice/2:8960690564667410853/200/312;Practice/3:3799501904923954426/1000/224;Standard/0:6926464536872482232/1400/371;Standard/1:10502261856103582239/200/190;Standard/2:8960690564667410853/200/312;Standard/3:3799501904923954426/1000/224;Easy/0:11687006353416773282/1900/668;Easy/1:8724570044232298497/1300/425;Easy/2:4161559570266050703/0/360;Easy/3:17115637541408586678/1900/425;", "pooling keeps play results (golden)");
+        Check(sig.ToString() == "Practice/0:6926464536872482232/1400/371;Practice/1:10502261856103582239/200/190;Practice/2:12945965864964926651/0/257;Practice/3:3799501904923954426/1000/224;Standard/0:6926464536872482232/1400/371;Standard/1:10502261856103582239/200/190;Standard/2:12945965864964926651/0/257;Standard/3:3799501904923954426/1000/224;Easy/0:11687006353416773282/1900/668;Easy/1:8724570044232298497/1300/425;Easy/2:14589719516851989823/0/222;Easy/3:17115637541408586678/1900/425;", "pooling keeps play results (golden)");
     }
 
     static void TestRespawnNoDup()

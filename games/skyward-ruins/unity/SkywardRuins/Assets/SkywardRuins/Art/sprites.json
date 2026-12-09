@@ -167,6 +167,12 @@
   "w": 7,
   "h": 7
  },
+ "muzzle": {
+  "frames": 2,
+  "fps": 30,
+  "w": 9,
+  "h": 9
+ },
  "pupil": {
   "frames": 1,
   "fps": 0,

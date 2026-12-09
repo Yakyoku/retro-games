@@ -4,7 +4,7 @@
 //   → ④ 敵（移動・通り抜け・炎） → ⑤ 主人公への当たり（倒れた敵・膨張中の敵・通り抜け中の敵は当たらない）→ ⑥ クリア判定
 import { RULES, TUNE2D, DIFFICULTIES } from './config.js';
 import { parse2D, STAGES_2D } from './stages.js';
-import { makeRng, makeInflate, inflateUpdate, inflateRecovering, makePump, pumpTick, pumpDetach, pumpReset,
+import { ghostEase, ghostBrake, makeRng, makeInflate, inflateUpdate, inflateRecovering, makePump, pumpTick, pumpDetach, pumpReset,
   makeScore, tensionTick, makeRockState, rockLoosen, rockTick, rockLand, rockAddKill, scoreDig, scoreAdd, scoreExtra } from './rules.js';
 
 const DV = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
@@ -125,6 +125,7 @@ export function step(g, input) {
     if (g.pump.state === 'attached') pumpDetach(g.pump, hooks(g), (t, d) => emit(g, t, d));
     if (dir) movePlayer(g, dir, dt); else P.moving = false;
   } else P.moving = false;
+  P.go = P.moving && P.walk !== P.walkPrev ? (P.go || 0) + dt : 0; // 動き始めてからの時間（踏み出しの姿勢）
   P.still = P.moving && P.walk !== P.walkPrev ? 0 : Math.min(1, P.still + dt); P.walkPrev = P.walk; // 止まってからの時間（足を休みの姿勢へ戻す）
   // ② ポンプ
   pumpTick(g.pump, { pump: input.pump, moving: false }, dt,
@@ -373,7 +374,13 @@ function updateEnemy(g, e, dt) {
       const df = distanceField(g);
       const tx = e.t > TUNE2D.ghostMax ? nearestReachable(g, e, df) : [P.x, P.y];
       const dx = tx[0] - e.x, dy = tx[1] - e.y, L = Math.hypot(dx, dy) || 1;
-      const s = Math.min(L, TUNE2D.ghostSpeed * g.diff.enemySpeed * dt);
+      // 12/9: 出だしはゆっくり沈み込み、実体に戻れるセルへ近づくと減速して止まる
+      const c0 = Math.round(e.x), r0 = Math.round(e.y), dc = Math.hypot(c0 - e.x, r0 - e.y);
+      const toward = (c0 - e.x) * dx + (r0 - e.y) * dy > 0;
+      const landable = e.t > 1.0 && toward && isOpen(b, c0, r0) && df[idx(b, c0, r0)] >= 0 && !rockAt(g, c0, r0) && Math.abs(c0 - P.x) + Math.abs(r0 - P.y) >= 2;
+      const want = ghostEase(e.t) * (landable ? ghostBrake(dc, 0.5) : 1) * Math.max(0.2, Math.min(1, Math.hypot(dx, dy) / 0.6)); // 追いついた先でも急に止まらない
+      e.gk = e.t <= dt * 1.5 || e.gk === undefined ? want : e.gk + Math.max(-5 * dt, Math.min(5 * dt, want - e.gk)); // 倍率の変化は 1 秒に 5 まで（急に変わらない）
+      const base = TUNE2D.ghostSpeed * g.diff.enemySpeed * dt, s = Math.min(Math.hypot(dx, dy), base * e.gk); e.gk = s / base; // 追いついて止まっていたら、そこから加速し直す
       e.x += dx / L * s; e.y += dy / L * s;
       e.x = Math.max(0, Math.min(b.cols - 1, e.x)); e.y = Math.max(1, Math.min(b.rows - 1, e.y));
       if (Math.abs(dx) > Math.abs(dy)) e.face = dx < 0 ? 'left' : 'right';

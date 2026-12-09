@@ -9,6 +9,7 @@ import { T as TT, tileAt } from '../shared/stages.js';
 import { hitFx } from '../shared/hitfx.js';
 import { QUALITY, VR } from '../shared/config.js';
 import { UI } from '../shared/ui.js';
+import { stickDir } from '../shared/input.js';
 import { bossTell, knightStretch, BOSS_DROPS, ENEMY_DROPS } from '../shared/anim.js';
 import { THEMES3 } from './themes.js';
 import { LANDMARKS, groundY, landmarkBoard, LM_BOARD } from '../shared/landmarks.js';
@@ -992,7 +993,7 @@ export class Renderer3D {
       const b = (i) => !!(gp.buttons[i] && gp.buttons[i].pressed);
       if (src.handedness === moveHand) {
         const dz = 0.15, mag = Math.hypot(ax, ay);
-        if (mag > dz) { out.left = ax < -0.5; out.right = ax > 0.5; out.up = ay < -0.55; out.down = ay > 0.55; }
+        if (mag > dz) Object.assign(out, stickDir(ax, ay, dz)); // 8 方向は角度で（shared/input.js）
       }
       if (src.handedness === actHand) { out.jump = b(4); out.attack = b(0) && !this.rayOnMenu; out.pause = b(5); out.back = b(5); out.ok = b(4); }
     }

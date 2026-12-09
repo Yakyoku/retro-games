@@ -413,3 +413,17 @@ test('画面の外の遠い敵の効果音は小さく鳴る', async () => {
   const lvl = (g) => { const sy = new FMSynth(48000); sy.setPatches(PATCHES); sy.setSamples(makeSamples()); sy.playSfx(SFX.orb, undefined, 0, 0, g); const n = 24000, L = new Float32Array(n), R = new Float32Array(n); sy.render(L, R, n); let e = 0; for (let i = 0; i < n; i++) e += L[i] * L[i]; return 10 * Math.log10(e + 1e-12); };
   const d = lvl(1) - lvl(0.45); assert.ok(d > 5 && d < 9, `遠い音は ${d.toFixed(1)}dB 小さい`);
 });
+
+// スティックの 8 方向（shared/input.js の stickDir）: 浅く倒しても隙間がなく、横に走りながら少しずれてもしゃがまない
+test('スティックを浅く・斜めに倒しても方向が抜けない', async () => {
+  const { stickDir } = await import('../shared/input.js');
+  let gap = 0, n = 0;
+  for (let m = 0.4; m <= 1.001; m += 0.05) for (let a = 0; a < 360; a += 3) { const r = a * Math.PI / 180, d = stickDir(Math.cos(r) * m, -Math.sin(r) * m); n++; if (!d.left && !d.right && !d.up && !d.down) gap++; }
+  assert.equal(gap, 0, `方向が入らない向き ${gap}/${n}`);
+  assert.deepEqual(stickDir(0.1, 0.05), { left: false, right: false, up: false, down: false }, '遊び');
+  const at = (deg, m = 1) => { const r = deg * Math.PI / 180; return stickDir(Math.cos(r) * m, -Math.sin(r) * m); };
+  assert.ok(at(-25).right && !at(-25).down, '右へ走りながら 25° 下にずれてもしゃがまない');
+  assert.ok(at(-45, 0.5).right && at(-45, 0.5).down, '浅い斜めは両方');
+  assert.ok(at(90, 0.45).up && !at(90, 0.45).left && !at(90, 0.45).right);
+  assert.ok(at(180, 0.4).left);
+});

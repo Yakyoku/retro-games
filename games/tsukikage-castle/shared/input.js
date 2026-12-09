@@ -29,6 +29,18 @@ export function keyLabel(code) {
   return { Space: 'Space', Escape: 'Esc', ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Enter: 'Enter' }[code] || code.replace(/^Key|^Digit/, '');
 }
 
+// スティックを 8 方向に（角度で分ける）。倒す量は「入る・入らない」だけに使う（遊び dz、入るのは dz + 0.2 以上）。
+// 横 ±30°・斜め 30〜60°・縦 60〜90°（横に走りながら少し下へずれてもしゃがまない）。以前は軸ごとに 0.5 で切っていたため、
+// 浅く倒すと斜め 40° 付近でどの方向にも入らない隙間があった
+export function stickDir(ax, ay, dz = INPUT.deadzone) {
+  const mag = Math.hypot(ax, ay), o = { left: false, right: false, up: false, down: false };
+  if (mag < dz + 0.2) return o;
+  const a = Math.atan2(-ay, ax) * 180 / Math.PI, h = Math.abs(a) <= 60 ? 'right' : Math.abs(a) >= 120 ? 'left' : null, ab = Math.abs(Math.abs(a) - 90);
+  if (h) o[h] = true;
+  if (ab <= 60) o[a > 0 ? 'up' : 'down'] = true;
+  return o;
+}
+
 export class Input {
   constructor(settings = {}) {
     this.keys = structuredClone(settings.keys || DEFAULT_KEYS);
@@ -66,11 +78,9 @@ export class Input {
     if (!gp) { this.padState = {}; return; }
     this.padIndex = gp.index; this.padId = gp.id; this.gp = gp;
     const b = (i) => !!(gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > 0.5));
-    let ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
-    const mag = Math.hypot(ax, ay);
-    if (mag < INPUT.deadzone) { ax = 0; ay = 0; } else { const k = (mag - INPUT.deadzone) / (1 - INPUT.deadzone) / mag; ax *= k; ay *= k; }
+    const d = stickDir(gp.axes[0] || 0, gp.axes[1] || 0);
     const s = {
-      left: b(14) || ax < -0.5, right: b(15) || ax > 0.5, up: b(12) || ay < -0.5, down: b(13) || ay > 0.5,
+      left: b(14) || d.left, right: b(15) || d.right, up: b(12) || d.up, down: b(13) || d.down,
       jump: b(this.pad.jump), attack: b(this.pad.attack), pause: b(this.pad.pause), back: b(this.pad.back),
     };
     if (Object.values(s).some(Boolean)) this.lastDevice = 'pad';

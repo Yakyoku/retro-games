@@ -563,6 +563,9 @@ games/bio-hshooter/
   tools/stname.mjs（iPhone SE・Pixel 7・Galaxy S9+・iPad Mini の横向きと PC で 1 周目／2 周目の第 4 面）: HI の組の中心のずれ ≤0.5px、切れ 0、隙間 15px 以上（iPhone SE・Galaxy の 2 周目は短い形）。採点: 文字のコントラスト・文字の大きさ（自走 88〜90）・重なり・はみ出しを測って直し終えたので 10（実機は weekend）
 - 2026-12-10 04:40 自走 167 回目（端末対応 9→10、視点を「モデルごとの描画の回数」に）: tools/drawcount.mjs（Node で spawnEnemy → 3 tick → buildEnemy、見える Mesh・Points・Line を数える。BY=1 で材質ごと、IDS= で絞る）。ボス 48 / 25 / 18 / 16（オッスアリー・キール・ハート・ヴェスパー・ハート）、雑魚は 3〜12。
   models.js: ossuary の尾 10 節（tailIM）と花弁 4 枚（petalIM、光の筋 midIM は instanceMatrix を共有）、keelheart の輪 3 つ（ringIM）と縁の光（edgeIM＝輪の行列 × z 0.04・1.075 倍）を InstancedMesh に。位置・回転は Object3D の分身に持たせ、anim の最後に setMatrixAt（syncIM / syncRings）。輪郭線は addOutline が同じ instanceMatrix で作る。→ 48→21・25→19。6 つの目は tools/eyecheck.mjs が材質で探すので別のまま。ギャラリー（hash を変えたら reload が要る）で見た目と回転を確認、例外 0
+- 2026-12-10 05:10 自走 168 回目（音楽・効果音 9→10、視点を「遊びの最中の混ざり方」に）: tools/mixdense.mjs（sfxvoices と同じ自動操作で各面 120 秒、FMSynth を 2 台（曲＋効果音／曲だけ）同じ時間軸で回し、0.4 秒の窓の RMS の差・6 dB 以上の窓の割合と連続・|x|>0.9 の割合・1 秒の効果音の数・差の大きい窓の中身）。
+  注意: playSfx(prog, slot, tr) の 2 番目は枠なので、移調だけ渡すときは playSfx(prog, null, tr)（最初 0 を渡して全部の効果音が曲の FM 0 を奪い、曲が 7 dB 下がったように見えた。ゲーム本体は null で正しい）。
+  前: 中央 +2.4〜2.7 dB・潰れ 0・第 2 面の 6 dB 以上 15%・連射 4 発の窓 +10.7 dB。fm-core に repGain（REP_GAP 0.25 秒以内の繰り返しで ×REP_STEP 0.9、下限 REP_MIN 0.62、REP_REC 0.35 秒で戻る。this.now は render のサンプル数）、v.g を FM・PCM の音量に掛ける。sfx.js の shot・hit・tink・explodeS・crawlHit に rep: true。後: 中央 +2.1〜2.5・第 2 面 12%・連射の窓は上位から消え、explodeS の連続 10.0→8.1。tests/repgain.test.js
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

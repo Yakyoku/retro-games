@@ -20,3 +20,17 @@ export function stepIdle(st, moving, dt, o = IDLE) {
   st.v = st.from + (st.to - st.from) * s;
   return st.v;
 }
+
+// あくびの予定（見た目だけ）: 前は 7 秒から 6 秒周期でアカネ 0〜1.3 秒・ソラ 3〜4.3 秒と決まっていた。
+// 種つきの乱数で、最初は 7〜9.5 秒、その後は 5〜10 秒おきに 1.3 秒。yawnK(待った秒, 種) は 0〜1 のあくびの深さ（していなければ 0）
+export const YAWN = { first: 7, firstRand: 2.5, gapMin: 5, gapRand: 5, dur: 1.3 };
+export function yawnK(idleT, seed, o = YAWN) {
+  if (!(idleT >= o.first)) return 0;
+  const r = makeRng(seed * 7919 + 13);
+  let s = o.first + r.next() * o.firstRand;
+  for (let i = 0; i < 400 && s <= idleT; i++) {
+    if (idleT < s + o.dur) return Math.sin(Math.PI * (idleT - s) / o.dur);
+    s += o.dur + o.gapMin + r.next() * o.gapRand;
+  }
+  return 0;
+}

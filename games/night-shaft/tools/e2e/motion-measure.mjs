@@ -660,6 +660,21 @@ function contacts(p, o) {
   R.carPanel = { cases: n, tipWithin3cmPct: round(reach / n * 100, 1), tipToButtonMedianCm: round(res[res.length >> 1] * 100, 1), tipToButtonMaxCm: round(res.at(-1) * 100, 1) };
 }
 
+// ---- キャラごとの個性: 重装のかかとの沈み（同じ歩きで heel なしと比べる）・班長の歩き出しの手振り ----
+{
+  const { GAIT, WAVE_LEN } = await import('../../shared/art/pose.js');
+  const run = (et, gait) => { const A = new Animator(3); let x = 0; const out = [];
+    for (let i = 0; i < FPS * 3; i++) { const mv = i >= FPS * 0.5; x += mv ? 1.34 * DT : 0; const o = A.update(DT, { x, face: 1, kind: mv ? 'move' : 'idle', etype: et, gait, t: i * DT, gunY: 1.35, aimTarget: 0 });
+      out.push({ mv, hip: o.pose.hip[1], hand: o.pose.arms[1].hand[1], sh: o.pose.arms[1].shoulder[1], heelT: A.heelT, wave: A.waveT }); } return out; };
+  const a = run(2, GAIT[2]), b = run(2, { ...GAIT[2], heel: 0 });
+  const d = a.map((f, i) => b[i].hip - f.hip); const sinkMax = Math.max(...d);
+  // 沈みが 2mm を超えている連続区間の長さ（秒）
+  let seg = 0, segs = []; for (const v of d) { if (v > 0.002) seg++; else if (seg) { segs.push(seg * DT); seg = 0; } }
+  const w = run(1, GAIT[1]); const wv = w.filter((f) => f.wave != null);
+  const above = w.filter((f) => f.mv && f.hand > f.sh).length * DT;
+  R.personality = { heavyHeelSinkCm: round(sinkMax * 100, 1), heavyHeelSinkSecMedian: round(segs.sort((x, y) => x - y)[segs.length >> 1] || 0, 3), leaderWaveSec: round(wv.length * DT, 3), leaderHandAboveShoulderSec: round(above, 3), waveLen: WAVE_LEN };
+}
+
 R.fps = FPS;
 const out = process.argv[2];
 if (out) writeFileSync(out, JSON.stringify(R, null, 2));

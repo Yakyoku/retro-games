@@ -424,7 +424,7 @@
       "speed": 1.34,
       "strideM": 0.571,
       "stepSec": 0.425,
-      "headBobCm": 6.7,
+      "headBobCm": 8.5,
       "leanDeg": 5.2,
       "armSwingCm": 36.2,
       "footLiftCm": 11.8,
@@ -629,6 +629,13 @@
     "tipWithin3cmPct": 100,
     "tipToButtonMedianCm": 0.9,
     "tipToButtonMaxCm": 1.1
+  },
+  "personality": {
+    "heavyHeelSinkCm": 1.9,
+    "heavyHeelSinkSecMedian": 0.083,
+    "leaderWaveSec": 0.6,
+    "leaderHandAboveShoulderSec": 0.367,
+    "waveLen": 0.6
   },
   "fps": 60
 }

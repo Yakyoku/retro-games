@@ -1,20 +1,20 @@
 {
   "walk": {
     "speed": 3.2,
-    "slipMedianCm": 2.67,
-    "slipP90Cm": 5.83,
-    "slipMaxCm": 25.67,
-    "footSpeedRatioMedian": 0.5,
+    "slipMedianCm": 0,
+    "slipP90Cm": 0,
+    "slipMaxCm": 1.13,
+    "footSpeedRatioMedian": 1,
     "strideM": 1.04,
     "stepSec": 0.325,
     "stepsPerSec": 3.08,
     "accelTo90pctSec_position": 0,
     "accelTo90pctSec_pose": 0.167,
     "leanDeg": 11.6,
-    "flightFrac": 0.083,
-    "armLegCorr": -0.742,
-    "headBobCm": 0.2,
-    "footBelowFloorMinCm": -10.55,
+    "flightFrac": 0.2,
+    "armLegCorr": 0.517,
+    "headBobCm": 3.4,
+    "footBelowFloorMinCm": 0,
     "heelToe": {
       "n": 2,
       "heelFirst": 2,
@@ -60,20 +60,20 @@
     "blinkLenSec": 0.13
   },
   "transitions": {
-    "idle→move": "2cm",
-    "move→jump": "5.6cm",
-    "jump→move": "3cm",
-    "move→idle": "2.4cm",
+    "idle→move": "2.6cm",
+    "move→jump": "3cm",
+    "jump→move": "1.9cm",
+    "move→idle": "2.6cm",
     "idle→crouch": "2.5cm",
     "crouch→idle": "2.5cm",
     "idle→aim": "1cm",
     "aim→idle": "0.8cm",
-    "move→dead(敵)": "25cm"
+    "move→dead(敵)": "30.1cm"
   },
   "transitionsMaxSteadyCm": {
-    "idle": 10,
-    "move": 36.8,
-    "jump": 21.1,
+    "idle": 10.3,
+    "move": 28,
+    "jump": 10.3,
     "crouch": 9.9,
     "aim": 12.7
   },

@@ -55,7 +55,7 @@ function armIK(sh, target, gunA) {
 function gaitFoot(u, run) {
   const stance = lerp(0.6, 0.38, run);
   const C = 2 * lerp(STEP_WALK, STEP_RUN, run);
-  const P = stance * C * lerp(0.62, 0.5, run); // 体の真下を中心に、前後へ（見た目の歩幅は IK で届く範囲に収める）
+  const P = stance * C; // 体の真下を中心に、前後へ（見た目の歩幅は IK で届く範囲に収める）
   if (u < stance) {
     const s = u / stance;
     const x = P / 2 - P * s;
@@ -66,7 +66,13 @@ function gaitFoot(u, run) {
   const s = (u - stance) / (1 - stance);
   const x = -P / 2 + P * ease(s);
   const lift = Math.sin(Math.PI * s) * lerp(0.11, 0.2, run) + run * 0.22 * Math.sin(Math.PI * clamp(s * 1.7, 0, 1)) * (1 - s);
-  return foot(x, lerp(-0.75, 0.22, ease(s)), 'none', lift);
+  // 振り出しの最初はつま先、終わりはかかとを支点に回す（支えの足の支点と続けて、離れる瞬間・着く瞬間に足が跳ばない）
+  const a = lerp(-0.75, 0.22, ease(s)), w = ease(s);
+  const mix = (l) => { const fT = foot(x, a, 'toe', l), fH = foot(x, a, 'heel', l); return { ankle: lerpPose(fT.ankle, fH.ankle, w), toe: lerpPose(fT.toe, fH.toe, w), heel: lerpPose(fT.heel, fH.heel, w), footA: a }; };
+  const f = mix(lift);
+  const clear = 0.02 * clamp(s / 0.05, 0, 1) * clamp((1 - s) / 0.03, 0, 1); // 離れた足は床から少し浮かせる（引きずらない）
+  const under = Math.min(f.toe[1], f.heel[1]) - clear;
+  return under < 0 ? mix(lift - under) : f;
 }
 
 // o: { phase, run, t, aimK, gunY, shootT, hitT, airT, vy, kickT, deadT, landT, landImpact, leanAcc, breath, escDir, carry }
@@ -92,10 +98,13 @@ export function computePose(kind, o = {}) {
     const lowAt = lerp(0.08, stance / 2, run);
     const amp = lerp(0.045, 0.07, run);
     const bob = (u) => Math.cos(2 * Math.PI * (u - lowAt));
-    hip = [0, S.hip - lerp(0.03, 0.065, run) - amp * 0.5 * (bob(u0) + bob(u1)) * 0.5 - amp * 0.25];
+    hip = [0, S.hip - lerp(0.03, 0.065, run) - amp * 0.5 * Math.max(bob(u0), bob(u1)) - amp * 0.25]; // 1 歩ごとに沈む（左右の足の低い瞬間）
+    // 支えの足に脚が届かないときは腰を下げる（足を引きずらない＝足すべりなし）。両足で支える瞬間に自然に沈む
+    const reach = (S.thigh + S.shin) * 0.997;
+    for (const f of feet) { const dx = Math.abs(f.ankle[0]) + 0.025 + 0.03; if (dx < reach) hip[1] = Math.min(hip[1], f.ankle[1] + Math.sqrt(reach * reach - dx * dx)); }
     lean = lerp(0.07, 0.2, run);
     twist = Math.cos(2 * Math.PI * u0) * lerp(0.03, 0.05, run);
-    swing = -Math.cos(2 * Math.PI * (u0 - 0.06)) * lerp(0.42, 0.75, run);
+    swing = Math.cos(2 * Math.PI * (u0 - 0.06)) * lerp(0.42, 0.75, run); // 奥の腕は手前の脚と一緒に前へ（左右の手足が逆に振れる）
     elbowBend = lerp(0.3, 1.45, run);
     armMode = aimK > 0.5 ? 'aim' : 'swing';
     if (o.brace && aimK <= 0.5) { // 重装の前進: 腰を落として前かがみ、銃を胸の前に高く抱えて盾のように進む

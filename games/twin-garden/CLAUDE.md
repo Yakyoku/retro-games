@@ -142,6 +142,7 @@ games/twin-garden/
 - 2026-12-09 改善 97 回目（動き 8 のまま、気持ちよさ 8→9）: 捕獲の決めのポーズ。hop.js に CHEER（A 0.06・L 0.1・H 0.28・ため 0.15・伸び 0.12・着地 0.16）と CHEER_SEC 0.3。2D は跳ねの形が無い間に mood.happy（捕獲で 0.9）から el = 0.9 − happy で hopPose、3D は scene の happy から同じく。撮影は mood.happy を defineProperty で固定して 0.03／0.18／0.33 秒（docs/motion/cheer-2d.png）。試験 1 件（95 件）
 - 2026-12-09 改善 98 回目（動き 8 のまま、やられ 8→9）: hurt.js の hurtPose に kb（飛び上がりの 0.35 秒で 0→1、終わりの 0.4 秒で 1→0）と knockDirs(g, e)（miss の cause が enemy のときだけ、miss.enemy の敵と反対の単位ベクトル、3 単位以内）。2D は drawPlayerBase の translate に足し、3D は scene で o.position に足す（HURT.knock 0.45）。ラインの端は判定の位置のまま。実際に敵へぶつけて向き (−1,0) を記録、docs/motion/knock-2d.png。試験 2 件（97 件）
 - 2026-12-09 改善 99 回目（動き 8 のまま、方向転換・喜怒哀楽 8→9）: bump.js に stepReverse（前と今の向きの cos が −0.5 未満で 0.15 秒 sin のつぶれ、止まって 0.15 秒以内の逆向きも数える）を 2D の drawPlayerBase と 3D の placeActor の体の拡大縮小に。hop.js に CHEER_SMALL・CHEER_BIG と joyLevel(n)（1 匹: 0.14・0.24 秒・happy 0.55、2〜7: 0.28・0.3 秒・0.9、8 以上: 0.5・0.42 秒・1.4 と大喜び）。2D は大喜びの間 頭のまわりにきらめき 5 つ、3D は 2 人にきらめきの粒 24。docs/motion/joy-2d.png。試験 2 件（99 件）
+- 2026-12-09 改善 100 回目（動き 8 のまま、操作の重さ 8→9）: bump.js に START（0.1 秒・縮み 0.12・止まり 0.12 秒）と stepStart（0.12 秒以上止まってから動き出したフレームから sin のつぶれ）を 2D の drawPlayerBase と 3D の placeActor の体の拡大縮小に（縦 1−0.12k・横 1+0.072k）。motion-audit に startCrouch（最小 0.88・5 フレーム）。試験 1 件（100 件）
 
 ## 未解決・未確認
 - Quest 3 実機・iPad 実機・50 インチ実物・人の耳での試聴（docs/TEST_REPORT.md）

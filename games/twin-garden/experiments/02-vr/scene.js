@@ -12,7 +12,7 @@ import { turnToward } from '/shared/anim/turn.js';
 import { advanceHop, makeHopClock, hopPose, joyLevel } from '/shared/anim/hop.js';
 import { hurtPose, HURT, knockDirs } from '/shared/anim/hurt.js';
 import { makeBlink, stepBlink } from '/shared/anim/blink.js';
-import { makeBump, stepBump, BUMP, makeReverse, stepReverse, REVERSE } from '/shared/anim/bump.js';
+import { makeBump, stepBump, BUMP, makeReverse, stepReverse, REVERSE, makeStart, stepStart, START } from '/shared/anim/bump.js';
 import { makeFright, stepFright } from '/shared/anim/crowd.js';
 const FACE_TAU = 0.05; // 表情の部品の出入りの時定数（秒）。3τ ≈ 0.15 秒で 95%
 
@@ -669,7 +669,8 @@ export class Renderer3D {
     const sq = (u0.sq = (u0.sq || 0) + ((moving ? 0.05 : 0) - (u0.sq || 0)) * (1 - Math.exp(-tdt * 14))); // 動き出し・止まり際は指数でつなぐ
     const hp = o.userData.hopPose; // 跳ねのため・着地のつぶれ（無ければ 1）
     const kr = live ? stepReverse((u0.revSt = u0.revSt || makeReverse()), v.x, v.y, tdt) : 0, rx = 1 + REVERSE.squash * 0.7 * kr, ry = 1 - REVERSE.squash * kr; // 急な切り返しで一瞬つぶれる
-    body.scale.set((1 + sq) * (hp ? hp.sx : 1) * rx, (1 - sq) * (hp ? hp.sy : 1) * ry, (1 + sq) * (hp ? hp.sx : 1) * rx);
+    const ks = live ? stepStart((u0.startSt = u0.startSt || makeStart()), v.x, v.y, tdt) : 0; // 走り出しのため（縦に縮む）
+    body.scale.set((1 + sq) * (hp ? hp.sx : 1) * rx * (1 + START.squash * 0.6 * ks), (1 - sq) * (hp ? hp.sy : 1) * ry * (1 - START.squash * ks), (1 + sq) * (hp ? hp.sx : 1) * rx * (1 + START.squash * 0.6 * ks));
     // 表情: まばたき（2〜6 秒）・笑顔（目を細め、口を大きく開ける）・ミス（目を閉じて口をへの字）
     const u = o.userData;
     if (u.eyes) {

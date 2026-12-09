@@ -23,3 +23,12 @@ export function stepReverse(st, vx, vy, dt, o = REVERSE) {
   if (l1 > 1e-4) { st.vx = vx; st.vy = vy; st.still = 0; } else if ((st.still += Math.max(0, dt)) > o.sec) { st.vx = 0; st.vy = 0; } // 止まって 0.15 秒以内の逆向きも切り返し
   return st.el < o.sec ? Math.sin(Math.PI * st.el / o.sec) : 0;
 }
+// 走り出しのため: 0.12 秒以上止まっていたあと動き出したフレームから 0.1 秒、縦に縮む（判定は 1 tick で動き出すまま、見た目だけ）
+export const START = { sec: 0.1, squash: 0.12, rest: 0.12 };
+export function makeStart() { return { still: Infinity, el: Infinity }; }
+export function stepStart(st, vx, vy, dt, o = START) {
+  const d = Math.max(0, Math.min(dt, 0.25));
+  if (Math.hypot(vx, vy) > 1e-4) { if (st.still >= o.rest) st.el = 0; else st.el += d; st.still = 0; }
+  else { st.still += d; st.el += d; }
+  return st.el < o.sec ? Math.sin(Math.PI * st.el / o.sec) : 0;
+}

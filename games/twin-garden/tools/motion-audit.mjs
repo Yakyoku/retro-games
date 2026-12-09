@@ -11,6 +11,7 @@ import { advanceHop, makeHopClock, HOP } from '../shared/anim/hop.js';
 import { hurtPose, HURT } from '../shared/anim/hurt.js';
 import { makeBlink, stepBlink } from '../shared/anim/blink.js';
 import { stepWobble, makeWobble, LEAN, INERTIA_KICK } from '../shared/anim/wobble.js';
+import { makeStart, stepStart, START } from '../shared/anim/bump.js';
 const here = join(dirname(fileURLToPath(import.meta.url)), '..');
 const { chromium } = await import(process.env.PLAYWRIGHT || '/opt/node-tools/node_modules/playwright/index.mjs');
 const dist = join(here, 'dist');
@@ -51,6 +52,8 @@ const result = { at: new Date().toISOString() };
   const steady = s.a; s.w += 5 * INERTIA_KICK;
   for (let i = 0; i < 60; i++) { stepWobble(s, 0, 1 / 60, LEAN); tl.push(+s.a.toFixed(3)); }
   result.inertia = { kick: INERTIA_KICK, startBackRad: Math.min(...tl.slice(0, 60)), steadyRad: +steady.toFixed(3), stopForwardPeakRad: Math.max(...tl.slice(60)), stopPeakFrame: tl.slice(60).indexOf(Math.max(...tl.slice(60))) + 1, timeline60fps: tl, note: '判定の速さは 1 tick で 0↔5 単位/秒のまま。見た目の傾きに、速さが変わった瞬間の角速度を足す（走り出しは後ろに残り、止まるとつんのめる）' };
+  { const st = makeStart(), sy = []; for (let i = 0; i < 20; i++) stepStart(st, 0, 0, 1 / 60); for (let i = 0; i < 12; i++) sy.push(+(1 - START.squash * stepStart(st, 0.08, 0, 1 / 60)).toFixed(3));
+    result.startCrouch = { sec: START.sec, minSy: Math.min(...sy), frames: sy.filter((v) => v < 1).length, syTimeline60fps: sy, note: '止まって 0.12 秒以上たってから動き出すと 0.1 秒縦に縮む（判定は 1 tick で動き出すまま）' }; }
 }
 
 // ── 共通コア: 速さ・加減速・群れ ──

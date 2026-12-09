@@ -155,6 +155,17 @@ const ONLY = process.env.ONLY || '', want = (k) => !ONLY || ONLY.split(',').incl
   await save('motion3dz-idle.png'); log('idle');
   }
 
+  if (want('takeoff')) {
+  // L. 3D の跳ぶ瞬間（1 tick ごと）: 蹴り出しの最初の 2 tick は足を地面に残す（shared/gait.js TAKEOFF_HOLD）
+  await pg.evaluate(() => __newSheet(10, 1, 160, 160));
+  const ok = await pg.evaluate(() => { __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true;
+    const ft = () => g.enemies.find((q) => q.type === 'walker' && !q.dead && q.anchor === 'f' && q.crouch === 5 && q.y > 2.6 && Math.abs(q.z || 0) < 1 && q.x > g.camX + 10 && q.x < g.camX + 22);
+    let w = null; for (let n = 0; n < 30000 && !(w = ft()); n++) __run(1, { my: 0.1 }); if (!w) return false; window.__jw = w; window.__jy = w.y; __step(1, { my: 0.1 }); return true; });
+  if (ok) { const JW = '() => [__jw.x, __jy + 0.1, __jw.z || 0]';
+    for (let k = 0; k < 10; k++) { const lab = await pg.evaluate(() => { const w = __jw; return w.crouch > 0 ? 'ため' : w.jump > 0 ? '跳ぶ' + w.jump : ''; }); await snap(lab, JW, 8); await pg.evaluate(() => __step(1, () => { __ow.game.ebullets.length = 0; return { my: 0.1 }; })); }
+    await save('motion3dz-takeoff.png'); }
+  }
+
   if (want('jump')) {
   // K. 3D のウォーカーの着地（沈み込みは落ちる速さに比例、shared/sway.js landSquash）: 同じ場面を 2 回流し、1 回目で着地の tick を測って 2 回目は着地の 10 tick 前から 2 tick ごと 16 コマ
   await pg.evaluate(() => __newSheet(8, 2, 192, 108));

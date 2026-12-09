@@ -14,6 +14,8 @@ export const WALKER_GAIT = {
   HIP: 0.8,                // 体の中心から地面までの高さ（ルールの e.y = 地面 + 0.8）
   REACH: 0.86,             // 腰から足までの最大の長さ
   TURN: 0.35,              // 振り向きにかける秒数
+  TAKEOFF_HOLD: 2,         // 跳ぶ瞬間に足を地面に残す tick 数（体だけが先に上がる）
+  TAKEOFF_MAX: 0.17,       // 跳ぶ・着地のつなぎの間の、体に対する足の動きの上限（単位/tick）
   STEP: 0.18,              // 振り向きの踏み替え 1 歩の秒数（ふつうの振り出し約 0.2 秒に近く）
   REACH_TURN: 0.55,        // 振り向きの間、地面に残した足が腰からこれ以上離れたら踏み出す
   legs: [[0, 0.16], [0.5, -0.14]],      // [位相のずれ（周期の割合）, 腰の横位置（絵の座標）]
@@ -101,9 +103,7 @@ export const WALKER_GAIT = {
     const bob = -this.BOB * (1 + Math.cos(2 * Math.PI * 2 * (u0 - this.DUTY / 2))) * run;
     const by = 0.02 - cr + bodyDy + bob;
     const hipY = by - 0.1;
-    return {
-      fc, sgn, by, air,
-      legs: legs.map((l, i) => {
+    const out = legs.map((l, i) => {
         let fy = gs[i] + l.up;
         fy = Math.max(fy, hipY - this.REACH);                         // 届かない時は脚を伸ばしきる
         const ay = by - 0.6 + Math.min(0.2, (e.jump || 0) * 0.01);   // 空中: 足をたたむ（少し前へ）
@@ -112,8 +112,19 @@ export const WALKER_GAIT = {
         // ox: 足の世界の x（体の中心から）。振り向きの間は踏み替えで決めた位置、ふだんは fc * (hx - f)（2D）
         const ox = (l.wx - x) * (1 - air) + (flat ? fc * (l.hx - f) : -fc * f) * air;
         return { f, hx: l.hx, y: yy, stance, ground: stance && fy === gs[i], ox, ts: l.ts };   // ground=false で stance=true は「地面に届かず浮いている」
-      }),
-    };
+      });
+    // 跳ぶ瞬間の足（2026-12-10）: 蹴り出しの最初の TAKEOFF_HOLD tick は接地していた足を世界の位置に残し（体だけが先に上がる）、
+    // 跳ぶ・着地のつなぎの間は、体に対する足の動きを 1 tick あたり TAKEOFF_MAX 単位までにして、残した足を追いつかせる
+    const jt = e.jump || 0, held = [false, false], tr = (jt > 0 && jt <= 12) || (e.land || 0) > 0, P = st.fp;
+    if (P && tr && dt > 0) {
+      const k = Math.min(dt, 0.1) * 60, hold = jt > 0 && jt <= this.TAKEOFF_HOLD;
+      out.forEach((l, i) => { const q = P.l[i]; if (!q) return;
+        if (hold && q.ground) { l.ox = q.ox - (x - P.x); l.y = q.y - dir * (y - P.y); l.stance = false; l.ground = false; held[i] = true; return; }
+        const dx = l.ox - q.ox, dy = l.y - q.y, d = Math.hypot(dx, dy), m = this.TAKEOFF_MAX * k;
+        if (d > m) { l.ox = q.ox + dx * m / d; l.y = q.y + dy * m / d; l.ground = false; l.stance = false; } });
+    }
+    if (dt > 0) st.fp = { x, y, l: out.map((l, i) => ({ ox: l.ox, y: l.y, ground: (l.ground && jt === 0) || held[i] })) };
+    return { fc, sgn, by, air, legs: out };
   },
   // 世界座標の足（計測用）。st は敵ごとの状態（Map などで持つ）、a は補間の割合
   feet(e, g, st, a = 1, dt = 1 / 60) {

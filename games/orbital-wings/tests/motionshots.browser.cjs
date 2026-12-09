@@ -60,6 +60,15 @@ const OUT = process.argv[2] || '.';
     return sh.c.toDataURL();
   });
   console.log('land', JSON.stringify(await pg.evaluate(() => window.__landInfo || null)));
+  // A3. 跳ぶ瞬間（1 tick ごと）: 蹴り出しの最初の 2 tick は足を地面に残し、体だけが先に上がる（shared/gait.js TAKEOFF_HOLD）
+  await save('motion-takeoff.png', async () => {
+    __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true;
+    const fc = () => g.enemies.find((q) => q.type === 'walker' && !q.dead && q.anchor === 'f' && q.crouch === 4 && q.y > 2.6 && q.x > g.camX + 5 && q.x < g.camX + 27);
+    let j = null; for (let i = 0; i < 9000 && !(j = fc()); i++) __runR(1, { my: 0.2 });
+    const sh = __sheet(10, 1, 170), cy = j.y + 0.2, cx = j.x;
+    for (let k = 0; k < 10; k++) { g.ebullets.length = 0; __snap(sh, `${j.crouch > 0 ? 'ため' : j.jump > 0 ? '跳ぶ' + j.jump : ''}`, cx, cy, 2.6); __runR(1, { my: 0.2 }); }
+    return sh.c.toDataURL();
+  });
   // B. 自機の傾き: 上へ 14 tick 押して離す（2 tick ごと）
   await save('motion-ship-tilt.png', async () => {
     __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true; __run(120);

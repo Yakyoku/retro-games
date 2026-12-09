@@ -527,6 +527,13 @@ test('全 12 面を自動ボットでクリアできる（面の作り替えで�
   }
 });
 
+test('1 面（はじまりの庭）はボットで 2〜4 面のどれよりも長くかからない（最初の面が難しすぎない）', async () => {
+  const { runStage } = await import('../tools/par-bot.mjs');
+  const med = (i) => { const t = [1000, 1077, 1154].map((s) => runStage(i, s).sec).sort((a, b) => a - b); return t[1]; };
+  const first = med(0), later = Math.max(med(1), med(2), med(3));
+  assert.ok(first != null && first <= later, `1 面 ${first} 秒・2〜4 面の最長 ${later} 秒`);
+});
+
 test('反対向きのキーを同時に押すと、あとから押したほうへ進む（止まらない）', async () => {
   const { keyAxis } = await import('../shared/ui/input.js');
   assert.equal(keyAxis(new Set(['KeyD']), 'KeyA', 'KeyD'), 1);

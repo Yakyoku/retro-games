@@ -11,7 +11,7 @@ import { makeFrameClock } from '../../shared/frame-clock.js';
 import { loadAudio, EVENT_SFX } from '../../shared/audio-safe.js';
 import { DIFFICULTIES, DIFFICULTY_IDS, RULES, TUNE3D as T } from '../../shared/config.js';
 import { STAGES_3D } from '../../shared/stages.js';
-import { makeScore } from '../../shared/rules.js';
+import { makeScore, stepLanded } from '../../shared/rules.js';
 import * as save from '../../shared/save.js';
 
 const DEBUG = /[?&]debug=1/.test(location.search);
@@ -48,7 +48,6 @@ $('loading').remove();
 resize();
 
 let hitStop = 0; // 破裂・複数撃破の瞬間の一瞬の静止（秒）
-let stepT = 0; // 敵の足音の間隔
 let stickHold = 0; // 右スティックを倒しきっている時間
 let seatHintShown = false, lastScoreVR = 0; const handPops = []; // VR の座位の案内・手元の得点表示
 let mode = 'menu';      // 'menu' | 'play' | 'paused'
@@ -586,12 +585,13 @@ renderer.setAnimationLoop((now, frame) => {
         if (g.phase === 'clear' || g.phase === 'over') break;
       }
       audio.music.setWalking(g.phase === 'play' && g.player.moved > 0.001 && !g.tut);
-      stepT -= dt;
-      if (g.phase === 'play' && !(g.player.moved > 0.001) && !g.tut && stepT <= 0) {
-        const P = g.player; const w = g.enemies.filter((e) => e.alive && e.state === 'walk' && Math.hypot(e.x - P.x, e.z - P.z) < 14);
-        if (w.length) { const n = w.reduce((a, b) => (Math.hypot(a.x - P.x, a.z - P.z) < Math.hypot(b.x - P.x, b.z - P.z) ? a : b)); const d = new THREE.Vector3(); camera.getWorldDirection(d); const a = Math.atan2(n.x - P.x, n.z - P.z) - Math.atan2(d.x, d.z); audio.play('enemy-step', { pan: Math.max(-1, Math.min(1, -Math.sin(a))) * 0.7, back: Math.max(0, -Math.cos(a)), gain: Math.max(0.3, 1 - Math.hypot(n.x - P.x, n.z - P.z) / 14) }); }
-        stepT = 0.32;
-      }
+      // 12/9: 一定の 0.32 秒ごとではなく、いちばん近い敵の足が床に着いた瞬間に鳴らす（跳ねの着地・ボイランの一歩）
+      { const P = g.player; const all = g.enemies.filter((e) => e.alive && e.state === 'walk'), landed = new Set(all.filter((e) => stepLanded(e)));
+        const w = all.filter((e) => Math.hypot(e.x - P.x, e.z - P.z) < 14);
+        if (g.phase === 'play' && !(g.player.moved > 0.001) && !g.tut && w.length) {
+          const n = w.reduce((a, b) => (Math.hypot(a.x - P.x, a.z - P.z) < Math.hypot(b.x - P.x, b.z - P.z) ? a : b));
+          if (landed.has(n)) { const d = new THREE.Vector3(); camera.getWorldDirection(d); const a = Math.atan2(n.x - P.x, n.z - P.z) - Math.atan2(d.x, d.z); audio.play('enemy-step', { pan: Math.max(-1, Math.min(1, -Math.sin(a))) * 0.7, back: Math.max(0, -Math.cos(a)), gain: Math.max(0.3, 1 - Math.hypot(n.x - P.x, n.z - P.z) / 14) }); }
+        } }
       if (g.phase === 'clear' && g.phaseT >= RULES.clearDuration) afterClear(); // 着地・得点・CLEAR の表示を見せてから
       else if (g.phase === 'over') { g.phase = 'overShown'; setTimeout(gameOver, 1800); }
     }

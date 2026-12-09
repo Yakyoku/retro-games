@@ -65,6 +65,14 @@ export function blinkOpen(t, seed = 0) {
   }
   return open;
 }
+// 足音の時機（12/9: 0.32 秒ごとの一定の間隔で鳴らしていて、跳ねの着地 0.39 秒とずれていった）。
+// プクモは跳ねの着地（hopPose の周期の頭）、ボイランは左右の揺れで足が床に着く瞬間（sin(anim*7) が 0 をまたぐ）。
+// 1 歩目の数を返す。前回の数と違えば、その間に足が床に着いた
+export function stepIndex(e) { return Math.floor((e.anim || 0) * (e.type === 'fire' ? 7 : 8) / Math.PI); }
+export function stepLanded(e) { // 続けて呼ばれたとき（前回から anim が 0.1 秒以内しか進んでいない）だけ判定。待機明けなど間が空いたら数え直す
+  const c = stepIndex(e), a = e.anim || 0, hit = e._stepA !== undefined && a >= e._stepA && a - e._stepA < 0.1 && c !== e._stepC;
+  e._stepC = c; e._stepA = a; return hit;
+}
 // 膨らんだときの手のばたつき（12/9: 膨らむと出る手が止まったままだった）。左右で位相をずらし、膨らむほど大きく重く、
 // しぼみ始め（recovering）は速く小刻みに。-1〜1 の振れ（呼ぶ側で大きさを掛ける）
 export function flail(t, amt, recovering, side) {

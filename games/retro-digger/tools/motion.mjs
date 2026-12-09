@@ -3,7 +3,7 @@
 import { RULES, TUNE2D, TUNE3D, DIFFICULTIES } from '../shared/config.js';
 import { createGame2D, step } from '../shared/game2d.js';
 import { createGame3D, step3d } from '../shared/game3d.js';
-import { makeScore, blinkOpen, BLINK_LEN } from '../shared/rules.js';
+import { makeScore, blinkOpen, BLINK_LEN, stepLanded } from '../shared/rules.js';
 import { heroFeet, HERO_FOOT_A, HERO_DUTY, HERO_STRIDE, HERO_REST } from '../shared/sprites2d.js';
 
 const dt = RULES.tick, out = {};
@@ -89,12 +89,17 @@ const r2 = (v) => Math.round(v * 100) / 100;
   };
 }
 
-// 26. 足音: 敵の足音は 0.32 秒ごと（app.js）、跳ねる周期は 0.39 秒 → 1 回ごとにずれる量
+// 26. 足音: 12/9 から、いちばん近い敵の足が床に着いた瞬間（stepLanded）に鳴らす。ゲームを 60 秒動かし、鳴った時刻と着地のずれを測る
 {
-  const step = 0.32, hop = Math.PI / 8; const offs = [];
-  for (let k = 0; k < 10; k++) { const ts = k * step; offs.push(r2(((ts % hop) + hop) % hop)); }
-  out.footstep = { soundEverySec: step, hopEverySec: r2(hop), offsetFromLandingSec: offs };
+  const g = createGame2D({ difficulty: 'normal', stageIndex: 0, score: makeScore(), seed: 3 }); g.player.guard = 1e9;
+  const offs = [], gaps = []; let last = null;
+  for (let i = 0; i < 60 * 60; i++) { step(g, { dir: null }); if (g.phase !== 'play') continue;
+    const w = g.enemies.filter((e) => e.alive && e.state === 'walk'); const landed = new Set(w.filter((e) => stepLanded(e))); if (!w.length) continue;
+    const P = g.player, n = w.reduce((a, b) => (Math.hypot(a.x - P.x, a.y - P.y) < Math.hypot(b.x - P.x, b.y - P.y) ? a : b));
+    if (landed.has(n)) { const per = n.type === 'fire' ? Math.PI / 7 : Math.PI / 8, ph = ((n.anim % per) + per) % per; offs.push(ph); const t = i * dt; if (last !== null) gaps.push(t - last); last = t; } }
+  out.footstep = { sounds: offs.length, maxOffsetFromLandingSec: r2(Math.max(...offs)), meanGapSec: r2(gaps.reduce((a, b) => a + b, 0) / gaps.length) };
 }
+
 
 // 32. 通り抜け（土の中の移動）: 一定の速さで漂う（加速・減速なし）
 out.ghost = { speed2dCellsPerSec: TUNE2D.ghostSpeed, speed3dMps: TUNE3D.ghostSpeed, accel: 'なし（一定）', bob3d: '0.35±0.15m の上下' };

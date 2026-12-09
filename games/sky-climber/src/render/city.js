@@ -430,11 +430,22 @@ export class City {
     // 歩行者: 歩く上下動と左右のゆれ。進行方向を向く
     for (let i = 0; i < this.nPeople; i++) {
       /* 1 歩 0.65m（大人の歩幅）で、2 歩で 1 周。歩く速さ 1.3m/s なら 1 秒に 2 歩 */
-      const p = this.peopleState[i]; p.x += p.v * dt; if (Math.abs(p.x) > 70) p.v *= -1; p.ph += dt * Math.PI * Math.abs(p.v) / 0.65;
+      const p = this.peopleState[i];
+      /* 立ち止まる人: 6 人に 1 人がときどき足を止め、ビルの方を振り向いてからまた歩く（速さはなめらかに落とす・上げる） */
+      if (p.stop == null) { p.stop = 0; p.next = 4 + (i * 7.3) % 14; p.s = 1; p.dz = 0; p.dzv = 0; }
+      if (i % 6 === 1) { p.next -= dt; if (p.next <= 0 && p.stop <= 0) { p.stop = 2.2 + (i % 3) * 0.6; p.next = 9 + (i * 3.7) % 12; } }
+      p.stop = Math.max(0, p.stop - dt); p.s += ((p.stop > 0 ? 0 : 1) - p.s) * (1 - Math.exp(-dt * 3));
+      /* すれ違い: 同じ歩道で向かい合う人が 4m 以内に来たら、相手から離れる向きへ、横の間隔 0.6m に足りない分の半分ずつよける（同じ位置なら自分の右へ）。ばねで寄って戻る */
+      let dzT = 0;
+      for (let j = 0; j < this.nPeople; j++) { if (j === i) continue; const o = this.peopleState[j]; if (Math.abs(o.z - p.z) > 0.9 || o.v * p.v > 0) continue; const ahead = (o.x - p.x) * Math.sign(p.v);
+        if (ahead > -0.5 && ahead < 4) { const gap = p.z - o.z, dir = Math.abs(gap) > 0.02 ? Math.sign(gap) : (p.v > 0 ? 1 : -1); dzT = dir * Math.max(0, 0.6 - Math.abs(gap)) / 2 * 1.15; break; } }
+      p.dzv += ((dzT - p.dz) * 9 - p.dzv * 5) * dt; p.dz += p.dzv * dt;
+      const vx = p.v * p.s; p.x += vx * dt; if (Math.abs(p.x) > 70) p.v *= -1; p.ph += dt * Math.PI * Math.abs(vx) / 0.65;
       if (p.z < 5 && Math.abs(p.x) < this.heroW / 2 + 5) p.v = Math.abs(p.v) * (p.x < 0 ? -1 : 1); // ビルの正面の手前で引き返す
-      const bob = Math.abs(Math.sin(p.ph)) * 0.045;
-      q.setFromEuler(new THREE.Euler(0, p.v > 0 ? Math.PI / 2 : -Math.PI / 2, Math.sin(p.ph) * 0.05));
-      m4.compose(P.set(p.x, -0.14 + bob, p.z), q, one); this.people.setMatrixAt(i, m4);
+      const bob = Math.abs(Math.sin(p.ph)) * 0.045 * p.s;
+      const look = (1 - p.s) * 1.2 * (p.v > 0 ? 1 : -1);   /* 止まったらビル（-z）の方へ振り向く（上の主人公を見上げる） */
+      q.setFromEuler(new THREE.Euler(0, (p.v > 0 ? Math.PI / 2 : -Math.PI / 2) - Math.atan2(p.dzv, Math.max(0.3, Math.abs(vx))) * Math.sign(p.v) + look, Math.sin(p.ph) * 0.05 * p.s));
+      m4.compose(P.set(p.x, -0.14 + bob, p.z + p.dz), q, one); this.people.setMatrixAt(i, m4);
       /* 脚: 三角波で一定の角速度に振る（着いている足が地面の上で滑らない。振り幅 ±0.42rad＝歩幅 0.65m） */
       for (const [k, sx] of [[0, -0.1], [1, 0.1]]) { const u = ((p.ph / Math.PI + k) % 2 + 2) % 2, tri = u < 1 ? 1 - 2 * u : -1 + 2 * (u - 1);
         this.legs.setMatrixAt(i * 2 + k, m4.clone().multiply(new THREE.Matrix4().makeTranslation(sx, 0.78 - bob, 0)).multiply(new THREE.Matrix4().makeRotationX(tri * 0.42))); }

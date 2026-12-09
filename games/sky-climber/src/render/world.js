@@ -179,6 +179,10 @@ export class World {
     else if (anyReach) { expr = 'reach'; const r = game.climber.hands.L.reach || game.climber.hands.R.reach; const t = b.holds[r.to]; look = V(t.x, t.y + 0.2, 0); }
     else if (game.climber.heldCount() === 1) expr = 'strain';
     else if (view.idle > 4) { expr = 'calm'; look = this.camera.getWorldPosition(V()); } // しばらく止まると振り返る
+    /* 表情の保持: 強い表情（落下・驚き・喜び）はすぐ出す。弱い側へ戻るのは、いまの表情が 0.45 秒続けて求められなくなってから（伸ばし↔落ち着きのちらつき止め） */
+    { const PRI = { fall: 5, surprise: 4, joy: 3, reach: 2, strain: 2, calm: 0 }; const cur = this.exprCur || 'calm';
+      if (expr === cur) this.exprMiss = 0; else { this.exprMiss = (this.exprMiss || 0) + dt;
+        if (PRI[expr] > PRI[cur] || this.exprMiss >= 0.45) { this.exprCur = expr; this.exprMiss = 0; } else expr = cur; } }
     if (!look) look = V(P.body.x, P.body.y + 1.0, -0.5);
     this.bv.fadeLedges(dt, P.body, flat);
     if (flat) this.climber.update(dt, { body: P.body, hands, expr, look, mode, feet: this.footholds(game, this.climber.lift ? { x: P.body.x + this.climber.lift.x, y: P.body.y + this.climber.lift.y } : P.body, P.body), floorY: game.top, wind: theme === 'tower' ? 2 : 1 });

@@ -14,7 +14,7 @@ namespace SkywardRuins
         readonly Dictionary<Texture2D, Sprite> chunkSprites = new Dictionary<Texture2D, Sprite>();
         readonly Stack<SpriteRenderer> pool = new Stack<SpriteRenderer>();
         readonly List<SpriteRenderer> used = new List<SpriteRenderer>();
-        struct Fx { public SpriteSet set; public Vector2 pos; public bool ground; public float t0, scale; public int order; }
+        struct Fx { public SpriteSet set; public Vector2 pos; public bool ground, pop; public float t0, scale; public int order; }
         readonly List<Fx> fx = new List<Fx>();
         readonly HashSet<int> summoned = new HashSet<int>();
 
@@ -174,7 +174,7 @@ namespace SkywardRuins
                 var e = fx[k]; int fr = (int)((time - e.t0) * e.set.fps);
                 if (fr >= e.set.frames.Length) { fx.RemoveAt(k); continue; }
                 var p = e.ground ? new Vector2(e.pos.x, e.pos.y - scroll) : e.pos;
-                var s = Get(e.set.name, fr, p, e.order); if (s) s.transform.localScale = Vector3.one * e.scale;
+                var s = Get(e.set.name, fr, p, e.order); if (s) s.transform.localScale = Vector3.one * (e.pop ? e.scale * Looks.Pop(time - e.t0) : e.scale);   // 撃破・爆発は出だしで膨らんでから落ち着く
             }
             // 画面振動（初期 OFF）
             shake = Mathf.Max(0, shake - dt * 3);
@@ -185,7 +185,8 @@ namespace SkywardRuins
         void AddFx(string set, Vector2 p, bool ground, int order, float scale = 1)
         {
             var s = db.Sprite(set); if (s == null) return;
-            fx.Add(new Fx { set = s, pos = ground ? new Vector2(p.x, p.y + sim.Scroll) : p, ground = ground, t0 = time, scale = scale, order = order });
+            bool pop = set.StartsWith("die_", System.StringComparison.Ordinal) || set.StartsWith("boom", System.StringComparison.Ordinal);
+            fx.Add(new Fx { set = s, pos = ground ? new Vector2(p.x, p.y + sim.Scroll) : p, ground = ground, pop = pop, t0 = time, scale = scale, order = order });
         }
 
         public override void OnEvent(in SimEvent e)

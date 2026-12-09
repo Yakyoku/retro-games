@@ -61,6 +61,9 @@ static class Program
         }
         Check(tanks >= 5 && movers >= tanks * 0.9, $"tanks drive along roads ({movers}/{tanks})");
         Check(jitter == 0, "tanks never flip direction within a quarter second");
+        // 撃破の膨らみ：出だし 1.3 倍 → 0.95 倍まで縮む → 1 倍で落ち着く（途中で跳ばない）
+        { float prevP = Looks.Pop(0), maxJump = 0, minP = 9; for (int i = 1; i <= 12; i++) { float v = Looks.Pop(i / 60f); maxJump = Math.Max(maxJump, Math.Abs(v - prevP)); minP = Math.Min(minP, v); prevP = v; }
+          Check(Looks.Pop(0) == Looks.PopPeak && Math.Abs(minP - Looks.PopDip) < 0.02f && Looks.Pop(0.2f) == 1f && maxJump < 0.15f, "kill pop swells, dips, settles smoothly"); }
         // ヒットストップ：大きい撃破だけ 2〜4 フレーム、小さい敵や被弾では止めない
         Check(Looks.HitStopFrames(EvType.AirKill, SpawnKind.Heavy) == 3 && Looks.HitStopFrames(EvType.FortressDestroyed, SpawnKind.Dart) == 4, "big kills stop 3-4 frames");
         Check(Looks.HitStopFrames(EvType.AirKill, SpawnKind.Dart) == 0 && Looks.HitStopFrames(EvType.PlayerHit, SpawnKind.Dart) == 0 && Looks.HitStopFrames(EvType.GroundKill, SpawnKind.Tank) == 0, "small kills and player hit never stop");

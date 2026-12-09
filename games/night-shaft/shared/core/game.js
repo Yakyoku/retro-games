@@ -199,7 +199,7 @@ export class Game {
         c.y += d * c.v * dt;
         if ((d > 0 && c.y >= c.target) || (d < 0 && c.y <= c.target)) {
           if (!held) c.v = 0;
-          c.y = c.target; c.state = 'stopped'; c.stillT = 0; c.stopEmitted = false;
+          c.y = c.target; c.state = 'stopped'; c.stillT = 0; c.stopEmitted = false; c.dip = held ? 0 : 1; // 止まった瞬間の沈み（絵だけ）
           if (c.auto) { c.wait = AUTO_WAIT; c.warned = false; }
           this.emit('carPass', { car: c.id, floor: floorOf(c.y) });
         }

@@ -206,6 +206,22 @@ test('ベルトは主人公を運ぶ・昇降機は乗った主人公を運ぶ',
   assert.ok(Math.abs(q.y - y0 - 0.9) < 0.05, `昇降機で ${q.y - y0}`);
 });
 
+test('上がっている昇降機から跳ぶと高く跳べる（この作品ならではの技）', () => {
+  const g = toPlay(createGame({ stage: 2 })); calm(g);
+  const car = g.lifts[0].cars[1];
+  const q = g.player; q.x = 5; q.y = car.y; q.plat = car.id; q.state = 'ground'; q.invT = 99;
+  run(g, 10);
+  step(g, { ...idle, jumpPressed: true });
+  const ev = g.events.find((e) => e.type === 'boostJump');
+  assert.ok(ev && Math.abs(ev.lift - 0.9) < 0.05, `昇降機の速さ ${ev && ev.lift}`);
+  const y0 = q.airStartY; let top = q.y;
+  for (let i = 0; i < 90 && q.state === 'air'; i++) { step(g, idle); top = Math.max(top, q.y); }
+  assert.ok(top - y0 > 1.35, `頂点 ${top - y0}`);
+  // 地上（止まった足場）からは通常の 1.1m
+  const g2 = toPlay(createGame({ stage: 2 })); calm(g2);
+  step(g2, { ...idle, jumpPressed: true }); assert.ok(!g2.events.some((e) => e.type === 'boostJump'));
+});
+
 test('昇降機で天井まで運ばれるとミス（1 回だけ）', () => {
   const g = toPlay(createGame({ stage: 2 })); calm(g);
   const car = g.lifts[0].cars.reduce((a, c) => (c.y > a.y ? c : a));

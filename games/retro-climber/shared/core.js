@@ -238,7 +238,12 @@ function tickPlayer(g, inp) {
   // --- ジャンプ（地上から 1 回。コヨーテタイムと入力バッファ）
   const canJump = p.state === 'ground' || (p.state === 'air' && p.coyote > 0 && p.vy <= 0);
   if (p.jumpBuf > 0 && canJump) {
-    p.state = 'air'; p.vy = MOVE.jumpV; p.jumpBuf = 0; p.coyote = 0; p.airStartY = p.y; p.airHit = false; p.jumping = true;
+    // この作品ならではの技: 上がっている昇降機から跳ぶと、昇降機の速さが上向きに足されて高く跳べる
+    // （ベルトの流れを持ち越す案は、自動プレイの樽よけの間合いが崩れたので見送り）
+    const from = p.state === 'ground' ? platById(g, p.plat) : null;
+    const liftVy = from && from.kind === 'lift' ? Math.max(0, from.dy / DT) : 0;
+    p.state = 'air'; p.vy = MOVE.jumpV + liftVy; p.jumpBuf = 0; p.coyote = 0; p.airStartY = p.y; p.airHit = false; p.jumping = true;
+    if (liftVy > 0.1) g.events.push({ type: 'boostJump', lift: liftVy });
     g.stats.jumps++;
     g.events.push({ type: 'jump' });
   }

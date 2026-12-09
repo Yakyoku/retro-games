@@ -346,6 +346,7 @@ function helpPanel(back) {
   <tr><th>タッチ</th><td>左のスティックで移動・昇降、右の大きいボタンでジャンプ、小さいボタンで道具・装置。右上 Ⅱ でポーズ</td></tr>
   <tr><th>Quest</th><td>左スティック 移動　右スティック左右 30° 回転　右 A ジャンプ　はしごの前でグリップ つかむ／もう一度で離す　つかんで左スティック上下 昇降　右トリガー 道具・装置・決定　右 B ポーズ<br>俯瞰の模型: 左スティック左右で移動・上下で昇降、右スティックで模型を回して見る</td></tr>
   <tr><th>得点</th><td>跳び越し ${SCORE.jumpOver}　ハンマーで破壊 ${SCORE.smash}　ぎりぎりの跳び越し +${SCORE.close}　ミナの落とし物 ${SCORE.bonus}　装置 ${SCORE.device}　面クリア ${SCORE.clear}＋残り秒×${SCORE.perSecond}</td></tr>
+  <tr><th>技</th><td>上がっている昇降機の上で跳ぶと、昇降機の勢いが足されて高く跳べる（約 1.5m。ふつうは 1.1m）</td></tr>
   <tr><th>ハンマー</th><td>拾うと 8 秒。地上でだけ振れる（0.45 秒ごと）。持ったままジャンプ・昇降できるが、その間は振れない</td></tr>
   <tr><th>ミス</th><td>当たる・落ちる・時間切れで残機が 1 減り、復帰後 2 秒は無敵。ミスするとその復帰点のあとに取った得点は消える</td></tr>
   </table>`;
@@ -578,6 +579,7 @@ function handleEvents(g) {
       case 'device': if (S.rumble) input.rumble(0.4, 0.4, 120); break;
       case 'smash': hitStop = Math.max(hitStop, HAMMER.hitStop[e.kind] || 0.05); hitStopTotal++; if (S.shake2d !== false && !vr.active) { shakeT = 0.16; shakeDir = run && run.g.player.facing > 0 ? 1 : -1; } vr.haptic(1, 0.8, 80); if (S.rumble) input.rumble(0.7, 0.4, 90); break;
       case 'jump': vr.haptic(1, 0.15, 20); break;
+      case 'boostJump': vr.haptic(1, 0.35, 40); break;
     }
   }
 }

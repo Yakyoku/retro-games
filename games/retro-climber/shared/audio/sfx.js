@@ -6,6 +6,7 @@
 // 音量（v）は tools/sound-levels.mjs の測定で役割ごとの目標 RMS にそろえた: 主な出来事 -24dB・敵の頻出音 -27・危険の予告 -22・残り時間 -23・足音など -30・UI -28（2026-12-05。同時発音の測定で埋もれたため予告 2 つは +3dB）
 export const SFX = {
   jump:        { ch: 'main', pri: 5, seg: [{ w: 1, f: 330, to: 990, d: 0.16, v: 0.485, curve: 'step', steps: 8 }] },
+  boostJump:   { ch: 'move', pri: 6, seg: [{ w: 0, f: 660, to: 1980, d: 0.22, v: 0.58, curve: 'step', steps: 12 }] },   // 昇降機から高く跳んだ: 上へ伸びる追い音
   land:        { ch: 'move', pri: 2, seg: [{ w: 4, f: 900, to: 300, d: 0.06, v: 0.245 }] },
   step:        { ch: 'move', pri: 1, seg: [{ w: 4, f: 2400, to: 1600, d: 0.025, v: 0.151 }] },
   climb:       { ch: 'move', pri: 1, seg: [{ w: 0, f: 1320, to: 1320, d: 0.03, v: 0.237 }] },
@@ -43,7 +44,7 @@ export const SFX = {
 
 // ゲームのイベント名 → 効果音名（1 イベント 1 回）
 export const EVENT_SFX = {
-  jump: 'jump', land: 'land', step: 'step', climbStep: 'climb', ladderOn: 'ladderOn', ladderOff: 'ladderOn', bonk: 'bonk',
+  jump: 'jump', boostJump: 'boostJump', land: 'land', step: 'step', climbStep: 'climb', ladderOn: 'ladderOn', ladderOff: 'ladderOn', bonk: 'bonk',
   jumpOver: 'jumpOver', smash: 'smash', hammer: 'hammer', swing: 'swing', swingDenied: 'swingDenied', hammerEnd: 'hammerEnd',
   lift: 'lift', throw: 'throw', barrelBounce: 'barrelBounce', barrelLadder: 'barrelLadder',
   device: 'device', deviceWrong: 'deviceWrong', deviceAlready: 'deviceAlready', boltHop: 'boltHop', crateOut: 'crateOut', crateDrop: 'crateDrop',

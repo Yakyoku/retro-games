@@ -567,9 +567,18 @@ export class ResidentModel {
     chest *= P.a; head *= P.a; arm.z *= P.a; el *= P.a;
     const c = sp.chest.step(chest, dt, 3 * P.f, 0.6), hd = sp.head.step(head, dt, 4 * P.f, 0.5);
     B.chest.rotation.set(c + Math.sin(this.t * 1.7 * P.sw) * 0.012 * P.a, 0, 0); B.head.rotation.set(hd, Math.sin(this.t * 1.7 * P.sw) * 0.2 * P.a * (mode === 'idle' ? 1 : 0.3), 0);
+    /* 住人ごとの決まったしぐさ（短い出番でも見分けがつくように）:
+       おやじ = 予告のあいだ腕を組んで見下ろす（ゆっくりうなずく）。おばちゃん = 予告のあいだ右手を顔の横で振る（あらあら）、窓は右手だけで閉めて左手の人差し指を振る（あぶないわよ） */
+    const own = { L: null, R: null }, oy = this.kind === 'oyaji';
+    if (oy && mode === 'lean') { own.L = own.R = { arm: V(-0.4, 0, -0.4), el: -2.1, tw: 1.6 }; B.head.rotation.x += Math.sin(this.t * 2.2) * 0.08; }
+    if (!oy && mode === 'lean') own.R = { arm: V(-2.75, 0, 0.35), el: -1.0 + Math.sin(this.t * 11) * 0.45 };
+    if (!oy && mode === 'close') { own.L = { arm: V(-1.55, 0, 0.3), el: -1.65 + Math.sin(this.t * 13) * 0.3 }; if (grip) grip = { R: grip.R }; }
+    this.gesture = { L: !!own.L, R: !!own.R };
     for (const [S, sg] of [['L', -1], ['R', 1]]) {
-      const a = sp['arm' + S].step(V(arm.x, arm.y, arm.z * -sg), dt, 4 * P.f, 0.55);
-      B['upper' + S].rotation.set(a.x, 0, a.z); B['fore' + S].rotation.x = sp['el' + S].step(el, dt, 5 * P.f, 0.6);
+      const ar = own[S] ? own[S].arm : arm, eS = own[S] ? own[S].el : el;
+      const a = sp['arm' + S].step(V(ar.x, ar.y, ar.z * -sg), dt, 4 * P.f, 0.55);
+      if (!this.twSp) this.twSp = { L: new Spring1(0), R: new Spring1(0) }; const tw = this.twSp[S].step(own[S]?.tw ? own[S].tw * -sg : 0, dt, 4 * P.f, 0.7);   /* 腕組み: 上腕を内側へひねって前腕を胸の前で重ねる */
+      B['upper' + S].rotation.set(a.x, tw, a.z); B['fore' + S].rotation.x = sp['el' + S].step(eS, dt, 5 * P.f, 0.6);
       if (grip && grip[S]) { this.group.updateMatrixWorld(true);
         if (!this.gripSp[S]) this.gripSp[S] = new Spring3(grip[S]); const tg = this.gripSp[S].step(grip[S], dt, 6 * P.f, 0.9);
         const sh = worldPos(B['upper' + S]), ik = solveTwoBone(this.lenArm[0], this.lenArm[1], sh, tg, sh.clone().add(V(sg * 0.45, -0.5, -0.25)));

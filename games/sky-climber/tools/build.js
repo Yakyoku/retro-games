@@ -22,6 +22,7 @@ if (existsSync(join(here, 'docs', 'motion', 'resident-grip.png'))) copy('docs/mo
 if (existsSync(join(here, 'docs', 'motion', 'flock-turn.png'))) copy('docs/motion/flock-turn.png'); /* 進捗ページ: 遠くの群れの旋回 */
 if (existsSync(join(here, 'docs', 'motion', 'heli-tilt.png'))) copy('docs/motion/heli-tilt.png'); /* 進捗ページ: 屋上のヘリの傾き */
 if (existsSync(join(here, 'docs', 'motion', 'gait-mix.png'))) copy('docs/motion/gait-mix.png'); /* 進捗ページ: 歩き方の違う通行人 */
+if (existsSync(join(here, 'docs', 'motion', 'resident-gesture.png'))) copy('docs/motion/resident-gesture.png'); /* 進捗ページ: 住人ごとのしぐさ */
 // three（本体と使う addons だけ）
 const v = join(dist, 'vendor', 'three');
 mkdirSync(join(v, 'addons', 'utils'), { recursive: true });

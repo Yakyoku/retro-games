@@ -15,6 +15,7 @@ const fireOK = (s, e) => !e.quiet && s.player.alive && s.mode === 'play' && e.x 
 const turretOK = (s, e) => fireOK(s, e) && e.x > s.player.x + 1;
 
 export const DRIFT_WIND = 16;
+const COIL_SURGE = 0.85, COIL_SURGE_W = 0.07;
 export const ENEMY = {
   // ドリフトリング: 群れで波打って飛ぶ小さな胞子殻
   drifter: {
@@ -132,13 +133,20 @@ export const ENEMY = {
       for (let k = 0; k < 9; k++) e.parts.push({ ox: 0, oy: 0, r: 0.6 - k * 0.025, kind: 'solid' });
     },
     update(e, s) {
-      e.x += e.vx * DT; e.y = e.baseY + 3.2 * Math.sin(e.t * 0.04);
-      e.hist.unshift(e.x, e.y); if (e.hist.length > 200) e.hist.length = 200;
-      for (let k = 1; k < e.parts.length; k++) {
-        const j = Math.min(e.hist.length - 2, k * 16);
-        const hx = e.hist[j] ?? e.x + k, hy = e.hist[j + 1] ?? e.y;
-        e.parts[k].ox = hx - e.x + k * 16 * -e.vx * DT * 0; e.parts[k].oy = hy - e.y;
+      // 尺取り虫のように伸び縮みして進む（約 1.5 秒ごとに速さが 0.15〜1.85 倍。平均の速さは同じ。自走 159: 動きがドリフトリングと見分けにくかった）
+      // 上下のうねりも同じ伸び縮みで進める（縮む間は頭がほぼ止まり、伸びる間に前へ出る）
+      e.surge = 1 + COIL_SURGE * Math.sin(e.t * COIL_SURGE_W); e.wph = (e.wph ?? e.t * 0.04) + 0.04 * e.surge;
+      e.x += e.vx * e.surge * DT; e.y = e.baseY + 3.2 * Math.sin(e.wph);
+      e.hist.unshift(e.x, e.y); if (e.hist.length > 640) e.hist.length = 640; // 320 tick ぶん（縮む間も尾まで届く長さ）
+      // 節は通り道に沿った長さで並べる（時間で並べると縮む間に節が重なる）。伸びる間は少し間隔が開き、縮む間は詰まる（±10%）
+      const seg = 16 * Math.abs(e.vx) * DT * (1 + 0.12 * (e.surge - 1));
+      let k = 1, acc = 0, px = e.x, py = e.y;
+      for (let j = 2; j + 1 < e.hist.length && k < e.parts.length; j += 2) {
+        const qx = e.hist[j], qy = e.hist[j + 1], d = Math.hypot(qx - px, qy - py);
+        while (k < e.parts.length && acc + d >= k * seg) { const u = d > 1e-9 ? (k * seg - acc) / d : 0; e.parts[k].ox = px + (qx - px) * u - e.x; e.parts[k].oy = py + (qy - py) * u - e.y; k++; }
+        acc += d; px = qx; py = qy;
       }
+      for (; k < e.parts.length; k++) { e.parts[k].ox = px - e.x + (k * seg - acc); e.parts[k].oy = py - e.y; } // 出てきたばかりで通り道が足りない節は右へまっすぐ
       // 履歴はスクロールと独立（盤面座標）。頭の位置からの相対で持つ
       if (fireOK(s, e) && e.t % 80 === 40) aim(s, e, 7.5);
       const tail = e.parts[e.parts.length - 1];

@@ -18,6 +18,14 @@ function sm(key, o) { return mat[key] || (mat[key] = new THREE.MeshStandardMater
 function placed(g, m4) { const c = g.clone(); c.applyMatrix4(m4); return c; }
 const M4 = (x, y, z, rz = 0, sx = 1, sy = 1, sz = 1) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, rz)), new THREE.Vector3(sx, sy, sz));
 
+// 主人公のおびえの強さ（0〜1）: 近くの樽・ボルト・木箱・ロボとの距離で段階的に（1.6m で 0、0.6m で 1）。プレイ中だけ
+function heroFear(g) {
+  const p = g.player; if (g.phase !== 'play' || p.state === 'dead') return 0;
+  let d = 9; const cy = p.y + 0.45;
+  for (const list of [g.barrels, g.bolts, g.crates, g.bots]) for (const o of list) { if (o.alive === false || o.gone) continue; d = Math.min(d, Math.hypot(o.x - p.x, (o.y + 0.25 - cy) * 1.5)); }
+  return Math.max(0, Math.min(1, (1.6 - d) / 1.0));
+}
+
 export class World {
   constructor({ quality = 'high', vr = false } = {}) {
     this.quality = quality; this.vr = vr;
@@ -614,7 +622,7 @@ export class World {
     const blink = p.invT > 0 && g.phase === 'play' && Math.floor(t * 12) % 2 === 0;
     this.hero.visible = !this.firstPerson && !blink;
     poseHero(this.hero, { state: p.state, vy: p.vy, moving: p.moving, speedK: Math.min(1, Math.abs(p.vx) / 3), braking: !!p.braking, walkPhase: p.walkPhase, climbPhase: p.y * 4.5, hammer: p.hammerT, swingT: p.swingT, landT: p.landT, pullT: p.pullT || 0,
-      deadT: p.deadT, deathCause: p.deathCause, hitDir: p.hitDir || 0, facing: p.facing, victory: g.phase === 'clear' || g.phase === 'rescue' || g.phase === 'ending', scared: false }, dt);
+      deadT: p.deadT, deathCause: p.deathCause, hitDir: p.hitDir || 0, facing: p.facing, victory: g.phase === 'clear' || g.phase === 'rescue' || g.phase === 'ending', scared: false, fear: heroFear(g) }, dt);
     // ---- 巨大な敵
     if (this.giant && g.boss) {
       const b = g.boss;

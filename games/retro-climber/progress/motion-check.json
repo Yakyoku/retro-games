@@ -1,5 +1,5 @@
 {
- "at": "2026-12-09T11:50:38.292Z",
+ "at": "2026-12-09T12:03:30.128Z",
  "heroHeightM": 0.95,
  "walk60": {
   "slideCm": [
@@ -131,10 +131,10 @@
   ]
  },
  "idle": {
-  "blinks": 15,
+  "blinks": 16,
   "blinkIntervalS": [
-   2.65,
-   4.98
+   2.52,
+   4.87
   ],
   "blinkDurS": 0.1,
   "breathCm": 1.89,
@@ -216,9 +216,10 @@
    "おびえ（口を丸く開け目を見開く）"
   ],
   "blendS": {
-   "hero": 0,
-   "mina": 0
-  }
+   "hero": 0.17,
+   "mina": 0.17
+  },
+  "heroFearLevels": "近くの危険との距離 1.6m→0.6m で 0→1（world.js heroFear）"
  },
  "attack": {
   "hitStopFrames": {

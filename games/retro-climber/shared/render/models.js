@@ -272,10 +272,11 @@ export function poseHero(h, s, dt) {
   // まばたき・目の向き
   u.blink -= dt; const closed = u.blink < 0.1 && u.blink > 0;
   if (u.blink < 0) u.blink = 2.5 + Math.random() * 2.5;
-  for (const e of u.eyes) {
-    e.e.scale.y = s.state === 'dead' ? 0.25 : closed ? 0.12 : s.scared ? 1.3 : 1;
-    e.brow.position.y = s.scared || s.state === 'dead' ? 0.07 : 0.055;
-  }
+  // 表情は約 0.2 秒で混ぜる（前は 0 秒で切り替わった）。おびえの強さ fear（0〜1）で目の見開きと眉の上がり方が段階的に変わる。まばたきだけは一瞬
+  const fear = s.state === 'dead' ? 0 : Math.max(0, Math.min(1, s.fear ?? (s.scared ? 1 : 0)));
+  u.eyeOpen = damp(u.eyeOpen ?? 1, s.state === 'dead' ? 0.25 : 1 + 0.35 * fear, 15, dt);
+  u.browY = damp(u.browY ?? 0.055, s.state === 'dead' ? 0.07 : 0.055 + 0.018 * fear, 15, dt);
+  for (const e of u.eyes) { e.e.scale.y = closed ? 0.12 : u.eyeOpen; e.brow.position.y = u.browY; }
 }
 
 // ================================================================ ハンマー
@@ -547,10 +548,16 @@ export function poseCaptive(m, s, dt) {
   }
   u.pony.rotation.x = damp(u.pony.rotation.x, 0.3 + Math.sin(t * 6) * 0.15 + y * 2, 8, dt);
   u.body.position.y = y;
-  u.mouth.visible = u.face === 'flat'; u.smile.visible = u.face === 'smile'; u.oh.visible = u.face === 'oh';
-  // まばたき（驚いているときは目を見開く）
+  // 口の形は約 0.2 秒で入れ替える（古い口が縮み、新しい口が広がる。前は 0 秒で切り替わった）
+  for (const [m, f] of [[u.mouth, 'flat'], [u.smile, 'smile'], [u.oh, 'oh']]) {
+    const base = m.userData.base || (m.userData.base = m.scale.clone());
+    m.userData.w = damp(m.userData.w ?? (u.face === f ? 1 : 0), u.face === f ? 1 : 0, 15, dt);
+    m.visible = m.userData.w > 0.03; m.scale.copy(base).multiplyScalar(m.userData.w);
+  }
+  // まばたき（驚いているときは目を見開く。見開きも混ぜる）
   u.blink -= dt; if (u.blink < 0) u.blink = 2 + (Math.sin(t * 7.3) * 0.5 + 0.5) * 2.5;
-  for (const e of u.eyes) e.scale.y = u.face === 'oh' ? 1.2 : u.blink < 0.1 ? 0.12 : 1;
+  u.eyeOpen = damp(u.eyeOpen ?? 1, u.face === 'oh' ? 1.2 : 1, 15, dt);
+  for (const e of u.eyes) e.scale.y = u.blink < 0.1 ? 0.12 : u.eyeOpen;
 }
 
 // ================================================================ 吹き出し（日本語。キャンバスに描いて板に貼る）

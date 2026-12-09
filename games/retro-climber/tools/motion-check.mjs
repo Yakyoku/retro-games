@@ -129,7 +129,14 @@ const res = await page.evaluate(async () => {
     const D = (r) => Math.round(r * 180 / Math.PI);
     out.bots = { turnS: turnS == null ? null : +turnS.toFixed(2), maxYawDegPerFrame: D(maxStep), leanDeg: D(tiltMax), rockBackDeg: D(rockBack), wheelSkidCm: +(skid * 100).toFixed(1), bobCorr2bots: +(c / Math.sqrt(a0 * a1)).toFixed(2) }; }
   // ---- 14. 視線（ミナは主人公の方へ体を向ける）・20. 表情の種類（コードの表情の切り替え）
-  out.faces = { hero: ['ふつう', 'おびえ（目を見開き眉を上げる）', 'ミス（目を細める）', '勝利（V の字・跳ねる）'], giant: ['ふつう', '怒り（眉を下げ口を開ける：持ち上げ・投げ）', '負け（口を開け眉を上げる）', '目を回す（星・瞳が回る）'], mina: ['ふつう（口を結ぶ）', '笑顔', 'おびえ（口を丸く開け目を見開く）'], blendS: { hero: 0, mina: 0 } };
+  out.faces = { hero: ['ふつう', 'おびえ（目を見開き眉を上げる）', 'ミス（目を細める）', '勝利（V の字・跳ねる）'], giant: ['ふつう', '怒り（眉を下げ口を開ける：持ち上げ・投げ）', '負け（口を開け眉を上げる）', '目を回す（星・瞳が回る）'], mina: ['ふつう（口を結ぶ）', '笑顔', 'おびえ（口を丸く開け目を見開く）'], blendS: (() => {
+    // 表情の混ざる時間: 主人公はおびえ 0→1 で目の見開きが 90% に届くまで、ミナは「ふつう」→「おびえ」で丸い口が 90% に広がるまで
+    const h = makeHero(); new THREE.Scene().add(h); let hero = null;
+    for (let i = 0; i < 90; i++) { h.userData.blink = 99; poseHero(h, { ...base, fear: i < 30 ? 0 : 1 }, 1 / 60); if (i >= 30 && hero == null && h.userData.eyes[0].e.scale.y >= 1 + 0.35 * 0.9) hero = +((i - 29) / 60).toFixed(2); }
+    const m = makeCaptive(); new THREE.Scene().add(m); let mina = null;
+    for (let i = 0; i < 90; i++) { poseCaptive(m, { state: i < 30 ? 'idle' : 'scared' }, 1 / 60); const w = m.userData.oh.userData.w ?? 0; if (i >= 30 && mina == null && w >= 0.9) mina = +((i - 29) / 60).toFixed(2); }
+    return { hero, mina };
+  })(), heroFearLevels: '近くの危険との距離 1.6m→0.6m で 0→1（world.js heroFear）' };
   // ---- 25. 攻撃の手応え（壊した瞬間のヒットストップ。app/main.js が smash で論理と動きを止める）
   out.attack = { hitStopFrames: Object.fromEntries(Object.entries(HAMMER.hitStop).map(([k, v]) => [k, Math.round(v * 60)])), swingS: HAMMER.swing ?? 0.22 };
   return out;

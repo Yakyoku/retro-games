@@ -385,6 +385,16 @@ export function rockLand(r, emit) {
   if (n) emit('rock-crush', { rock: r, count: n });
   return rockScore(n);
 }
+// 岩の着地の姿勢（12/9 自走 127 回目: 2D は一定の速さで落ちて、着いた瞬間から崩れ始めていた）。
+// t: 着地からの秒。着地の瞬間に縦 0.8 までつぶれ、0.16 秒の周期で減衰しながら戻る。土ぼこり dust は 0〜1 で広がって消える。
+// 崩れ crumble は ROCK_SETTLE 秒の後から始まる（0〜1）
+export const ROCK_SETTLE = 0.25;
+export function rockLandPose(t) {
+  const sy = 1 - 0.2 * Math.exp(-t / 0.07) * Math.cos(2 * Math.PI * t / 0.16);
+  return { sy, sx: 1 / Math.sqrt(sy), dust: Math.min(1, t / 0.45), crumble: Math.max(0, Math.min(1, (t - ROCK_SETTLE) / (0.9 - ROCK_SETTLE))) };
+}
+// 落ちる速さで縦に少し伸びる（速さの比 0〜1）
+export function rockFallStretch(k) { const sy = 1 + 0.07 * Math.max(0, Math.min(1, k)); return { sy, sx: 1 / Math.sqrt(sy) }; }
 export function rockAddKill(r, enemy) { if (!r.kills.includes(enemy)) { r.kills.push(enemy); return true; } return false; }
 
 // ---------- 緊張の高まり（2D・3D 共通） ----------

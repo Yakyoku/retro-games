@@ -1,9 +1,9 @@
 // 2D の描画（Canvas 2D・ベクター）。画素を拡大せず、表示解像度（devicePixelRatio 込み）でそのまま描くので 4K でも輪郭が崩れない。
 // 土の層は面ごと・大きさが変わったときだけ描き直し、掘削跡は増えた分だけ足す（毎フレーム全体を作り直さない）。
 import { THEMES } from './stages.js';
-import { inflateAmount, inflateRecovering, airPunch, HOP_CONTACT_SEC, hopPose, makeSway, swayStep, blendTo, spreadOffsets, smokeLag, popPose, POP_SWELL, wallSqueeze, lookEase } from './rules.js';
+import { inflateAmount, inflateRecovering, airPunch, HOP_CONTACT_SEC, hopPose, makeSway, swayStep, blendTo, spreadOffsets, smokeLag, popPose, POP_SWELL, rockLandPose, rockFallStretch, wallSqueeze, lookEase } from './rules.js';
 import { edgeOpen } from './game2d.js';
-import { RULES } from './config.js';
+import { RULES, TUNE2D } from './config.js';
 import { PAL, drawHero, drawChaser, drawFire, drawRock, drawFlame, turnTrack } from './sprites2d.js';
 const TURNS = new WeakMap(), SWAYS = new WeakMap(), SPREAD = new WeakMap(); // 主人公・敵ごとの向き変えのつなぎ（見た目だけ）
 
@@ -206,8 +206,10 @@ export function createRenderer2D(canvas) {
       const y = L(rk.py, rk.y);
       let wob = 0;
       if (rk.state === 'loose') wob = Math.sin(t * 40) * S * 0.05 * Math.min(1, rk.t * 3);
-      const crumble = rk.state === 'landed' ? rk.t / 0.9 : 0;
-      drawRock(ctx, X(rk.c) + wob, Y(y), S, th.id, crumble, t);
+      // 12/9: 落ちる間は速さで縦に少し伸び、着地でつぶれて揺り戻し、土ぼこりが立ってから崩れる
+      const LP = rk.state === 'landed' ? rockLandPose(rk.t) : null;
+      const pose = LP || (rk.state === 'fall' ? rockFallStretch((rk.vy || 0) / TUNE2D.rockFall) : null);
+      drawRock(ctx, X(rk.c) + wob, Y(y), S, th.id, LP ? LP.crumble : 0, t, pose);
       if (rk.state === 'loose') { // 砂がこぼれる・警告
         { // 落ちる道筋と着地点（3D の床の赤い輪と同じ役目）。下の通路を通って止まる所まで
           const b = g.board; let r = rk.r; while (r + 1 < b.rows && b.open[(r + 1) * b.cols + rk.c] && !g.rocks.some((o) => o !== rk && o.state !== 'gone' && o.c === rk.c && Math.round(o.y) === r + 1)) r++;

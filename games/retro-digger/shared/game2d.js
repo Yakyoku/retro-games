@@ -287,7 +287,8 @@ function updateRocks(g, dt, missPhase) {
     if (rk.state === 'loose') rk.wob = rk.t;
     if (rk.state === 'fall') {
       const y0 = rk.y;
-      const ny = rk.y + TUNE2D.rockFall * dt;
+      rk.vy = Math.min(TUNE2D.rockFall, (rk.vy ?? TUNE2D.rockStart) + TUNE2D.rockGravity * dt); // 12/9: 落ち始めはゆっくり、だんだん速く
+      const ny = rk.y + rk.vy * dt;
       // 次のセルが通路なら進む。土・底で止まる
       let y = ny; let landed = false;
       const nextRow = Math.floor(y0 + EPS) + 1;

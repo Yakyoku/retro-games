@@ -190,6 +190,15 @@ export function heroIdle(idle) {
   const g = p < 0.55 ? -Math.sin(Math.PI * p / 0.55) : Math.sin(Math.PI * (p - 0.55) / 0.45) * 0.8;
   return { ...z, grip: g, dip: env, kind: 2 };
 }
+// 敵の破裂の前ぶれ（12/9: 最後のひと押しで敵が 1 コマで消え、破片だけが飛んだ）。
+// popPose(t): 破裂してから t 秒。POP_SWELL 秒の間だけ、限界を越えてもうひと回り膨らみ（加速して 1.18 倍）、
+// 細かく震え、白く光る → そこで体が消えて破片と光の輪が飛ぶ。当たり・得点の時機は変えない（見た目だけ）
+export const POP_SWELL = 0.08;
+export function popPose(t) {
+  if (!(t < POP_SWELL)) return null;
+  const a = Math.max(0, t) / POP_SWELL;
+  return { punch: 0.18 * a * a, flash: a, jit: Math.sin(t * 190) * 0.025 * a };
+}
 // 状態のつなぎ（12/9: 歩き→膨張・待機などで跳ねや揺れが 1 コマで消え、体と足が跳んでいた）。
 // 重み w を目標（0 か 1）へ 1 秒に 1/dur の速さで近づける。s に w と最後の時刻を持つ。間が 0.2 秒以上空いたら目標へ飛ぶ
 export const BLEND_DUR = 0.12;

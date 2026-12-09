@@ -1,7 +1,7 @@
 // 2D の描画（Canvas 2D・ベクター）。画素を拡大せず、表示解像度（devicePixelRatio 込み）でそのまま描くので 4K でも輪郭が崩れない。
 // 土の層は面ごと・大きさが変わったときだけ描き直し、掘削跡は増えた分だけ足す（毎フレーム全体を作り直さない）。
 import { THEMES } from './stages.js';
-import { inflateAmount, inflateRecovering, airPunch, HOP_CONTACT_SEC, hopPose, makeSway, swayStep, blendTo, spreadOffsets, smokeLag } from './rules.js';
+import { inflateAmount, inflateRecovering, airPunch, HOP_CONTACT_SEC, hopPose, makeSway, swayStep, blendTo, spreadOffsets, smokeLag, popPose, POP_SWELL } from './rules.js';
 import { RULES } from './config.js';
 import { PAL, drawHero, drawChaser, drawFire, drawRock, drawFlame, turnTrack } from './sprites2d.js';
 const TURNS = new WeakMap(), SWAYS = new WeakMap(), SPREAD = new WeakMap(); // 主人公・敵ごとの向き変えのつなぎ（見た目だけ）
@@ -277,7 +277,14 @@ export function createRenderer2D(canvas) {
       const moving = e.type === 'fire' ? e.state === 'walk' : e.state !== 'wait' && e.state !== 'ghost' && e.state !== 'ghostWarn';
       const hopW = blendTo(sw, !amt && moving ? 1 : 0, t); // 跳ね・揺れの重み（状態が変わると 0.12 秒でつなぐ）
       const st = { state: e.state, t: e.t, anim: e.anim, face: e.face, flip: tn.flip, footL, spd: Math.abs(e.x - (e.px ?? e.x)) / RULES.tick / SPR, smoke: smokeLag(sw, Math.abs(e.x - (e.px ?? e.x)) / RULES.tick / SPR, t), sway: sw, hopW, amt, recovering, punch: airPunch(e.inf), look: fright ? [0, -1.3] : [lookX, lookY], wake: e.state === 'wait' ? e.wake - e.t : 0, fright, blinkOff: (e.id ?? g.enemies.indexOf(e)) * 0.91 };
-      if (e.state === 'pop' && e.t > 0.5) continue;
+      if (e.state === 'pop') { // 12/9: 破裂の前ぶれ。もうひと回り膨らんで震え、白く光ってから消える
+        const pp = popPose(e.t); if (!pp) continue;
+        Object.assign(st, { state: 'swell', amt: 1, recovering: false, punch: pp.punch, hopW: 0 });
+        const xx = x + pp.jit * S * SPR;
+        if (e.type === 'chaser') drawChaser(ctx, xx, y, S * SPR, st, t); else drawFire(ctx, xx, y, S * SPR, st, t);
+        ctx.save(); ctx.globalAlpha = 0.75 * pp.flash; ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(xx, y, S * SPR * 0.38 * 1.95 * (1 + pp.punch), 0, 7); ctx.fill(); ctx.restore();
+        continue;
+      }
       if (e.type === 'chaser') drawChaser(ctx, x, y, S * SPR, st, t); else drawFire(ctx, x, y, S * SPR, st, t);
     }
     // ホース（主人公 → 先端／敵）
@@ -297,7 +304,7 @@ export function createRenderer2D(canvas) {
     // 破裂などの効果
     for (const f of g.fx) {
       const k = f.t / f.life;
-      if (f.kind === 'pop') burst(X(f.x), Y(f.y), S, k, f.type);
+      if (f.kind === 'pop' && f.t >= POP_SWELL) burst(X(f.x), Y(f.y), S, (f.t - POP_SWELL) / (f.life - POP_SWELL), f.type); // 前ぶれの後に飛ぶ
       if (f.kind === 'hit') { // ポンプが刺さった瞬間: 白い星が開いて消える
         const R = S * (0.38 + k * 0.4); ctx.save(); ctx.translate(X(f.x), Y(f.y) - S * 0.15); ctx.rotate(k * 0.6); ctx.globalAlpha = Math.min(1, 1.6 * (1 - k));
         ctx.fillStyle = '#fff3a0'; ctx.strokeStyle = '#3a1e0c'; ctx.lineWidth = S * 0.045; ctx.lineJoin = 'round'; ctx.beginPath();

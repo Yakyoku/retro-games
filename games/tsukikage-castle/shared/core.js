@@ -349,6 +349,7 @@ function updatePlayer(g, inp, pr) {
   if (p.ground || p.vy < -P.apexVy) p.leap = false; // 頂点を過ぎたら、または着地したら通常の重力
   if (p.ground && wasAir) { p.landK = Math.max(0.3, Math.min(1.5, -vy0 / 9)); p.landD = p.landT = 0.07 + 0.05 * p.landK; emit(g, 'land', { k: p.landK }); if (!inp.left && !inp.right) p.vx = 0; }
   lookAt(g, p, dt);
+  { const push = p.ground && dir && p.hitWall === dir && !p.crouch ? 1 : 0; p.pushK = Math.max(0, Math.min(1, (p.pushK || 0) + (push ? 6 : -8) * dt)); } // 壁を押す形（見た目だけ。0.17 秒で押し、0.13 秒で戻す）
   if (p.ground) p.walkPhase += Math.min(Math.abs(p.vx) * dt, Math.abs(p.x - x0)); // 実際に進んだぶんだけ脚を回す（壁に当たって進めないときに足が床を滑らない）
   { const si = stepIndex(p.walkPhase); if (p.ground && !wasAir && p.vx !== 0 && si !== p.stepI) emit(g, 'step', { x: p.x, armor: p.armor }); p.stepI = si; } // 走りの足音: 足が床に着く瞬間（半歩ごと）
   // 状態

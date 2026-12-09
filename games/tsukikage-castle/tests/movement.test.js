@@ -205,3 +205,19 @@ test('大きさ速さ: 二本足の雑魚の歩幅は体の大きさと速さの
   assert.ok(cad.brute < cad.ghoul && cad.brute < cad.skeleton, `鉄塊鬼の 1 秒の歩数が一番少ない ${JSON.stringify(cad)}`);
   assert.ok(cad.brute < 1.0, `鉄塊鬼は 1 秒 1 周期未満 ${cad.brute}`);
 });
+
+test('物とのやりとり: 壁へ走ると壁を押す形になり（手の平は壁、足は床、後ろ足で踏ん張る）、離すと戻る', async () => {
+  const { knightPose, knightJoints, smoothPose, BONES } = await import('../shared/anim.js');
+  const g = createGame({ noEnemies: true, stage: 0 }); for (let i = 0; i < 400 && g.mode !== 'play'; i++) step(g, {});
+  const p = g.player; let t = 0, kp = null, first = -1;
+  let hit = -1;
+  for (let i = 0; i < 120; i++) { step(g, { left: true }); t += TICK; kp = smoothPose(kp, knightPose(p, t), TICK, p); if (hit < 0 && p.hitWall) hit = i; if (first < 0 && p.pushK >= 1) first = i; }
+  assert.equal(p.hitWall, -1); assert.ok(hit >= 0 && first >= 0 && (first - hit) * TICK < 0.3, `壁に当たってから押す形まで ${(first - hit) * TICK} 秒`);
+  const wallX = p.w / 2;
+  for (let i = 0; i < 60; i++) { step(g, { left: true }); t += TICK; kp = smoothPose(kp, knightPose(p, t), TICK, p); const J = knightJoints(kp, 1);
+    for (const h of [J.armF[1], J.armB[1]]) assert.ok(h[0] > wallX - 0.01 && h[0] < wallX + 0.06, `手の平が壁に ${h[0]}`);
+    for (const f of [J.legF[1], J.legB[1]]) assert.ok(Math.abs(f[1] - BONES.foot) < 0.005, `足が床に ${f[1]}`);
+    assert.ok(J.legB[1][0] < -0.25, '後ろ足を後ろへ伸ばして踏ん張る'); assert.ok(kp.lean > 0.2, '体を前へ倒す');
+  }
+  for (let i = 0; i < 20; i++) step(g, {}); assert.equal(p.pushK, 0, '離すと戻る');
+});

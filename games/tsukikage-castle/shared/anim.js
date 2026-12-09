@@ -105,6 +105,28 @@ function plantRun(P, half, v, ank = 0) {
   // 脚が届かず足首が持ち上がりきらないところでは、足首の高さに合わせてかかとの角度を決め、つま先を床から下へ入れない
   if (lift > 0) { const ay = legEnd(hx, hy, P[key])[1], need = Math.asin(Math.max(0, Math.min(1, (ay - BONES.foot) / TOE))), k2 = half ? 'ankB' : 'ankF'; P[k2] = lerp(P[k2], Math.min(P[k2], need), w); }
 }
+// 壁を押す（走っている向きの壁に当たって進めない間。core の p.pushK が 0→1 に寄る）: 体を前へ倒し、両手の平を壁（体の中心から 0.31u）に当て、
+// 前の足は腰の下で曲げ、後ろの足はかかとを上げて伸ばして踏ん張る。両手・両足は逆運動学で壁と床に置き、力むように小さく揺らす
+export const PUSH = { wall: 0.34, lean: 0.3, bob: -0.08, footF: 0.02, footB: -0.34 };
+function ikArm(sx, sy, tx, ty) {
+  const L1 = BONES.upper, L2 = BONES.fore, dx = tx - sx, dy = sy - ty, d = Math.max(Math.abs(L1 - L2) + 1e-3, Math.min(L1 + L2 - 1e-4, Math.hypot(dx, dy)));
+  const bend = Math.PI - Math.acos(Math.max(-1, Math.min(1, (L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2))));
+  const up = Math.atan2(dx, dy) - Math.acos(Math.max(-1, Math.min(1, (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d)))); // 肘は下へ
+  return [up, -bend];
+}
+function pushPose(P, k, time) {
+  const strain = Math.sin(time * 8), T = { lean: PUSH.lean + 0.02 * strain, bob: PUSH.bob + 0.006 * strain };
+  P.lean = lerp(P.lean, T.lean, k); P.bob = lerp(P.bob, T.bob, k); P.head = lerp(P.head, -0.1, k); P.cape = lerp(P.cape, 0.35, k); P.squash = lerp(P.squash, 1, k);
+  const hy = P.hipY + P.bob, nx = Math.sin(P.lean) * BONES.torso, ny = hy + Math.cos(P.lean) * BONES.torso * P.squash, sx = 0.9 * nx, sy = lerp(hy, ny, 0.9);
+  const aF = ikArm(sx + 0.05, sy, PUSH.wall, sy - 0.02), aB = ikArm(sx - 0.05, sy, PUSH.wall, sy + 0.09);
+  P.armF = [lerp(P.armF[0], aF[0], k), lerp(P.armF[1], aF[1], k)]; P.armB = [lerp(P.armB[0], aB[0], k), lerp(P.armB[1], aB[1], k)];
+  // 足は床を滑らせず、1 歩ずつ（前の足 → 後ろの足）持ち上げて踏ん張る位置へ置き直す
+  for (const [key, hx, fx, kk] of [['legF', 0.04, PUSH.footF, ease(Math.min(1, k * 2))], ['legB', -0.04, PUSH.footB, ease(Math.max(0, k * 2 - 1))]]) {
+    const a = legEnd(hx, hy, P[key]), far = Math.abs(a[0] - fx) > 0.02 ? 1 : 0;
+    P[key] = ikLeg(hx, hy, lerp(a[0], fx, kk), lerp(a[1], BONES.foot, kk) + far * 0.07 * Math.sin(Math.PI * kk));
+  }
+  P.ankF = lerp(P.ankF, 0, k); P.ankB = lerp(P.ankB, 0.6, k); P.push = k; P.runK = lerp(P.runK, 0.4, k);
+}
 // まばたき（0 開く〜1 閉じる）。1 秒ごとに 28% の確率で 0.13 秒閉じる（間隔は平均 3.6 秒で不規則。人のまばたきは 2〜10 秒に 1 回）
 export function blinkK(time, seed = 0) {
   const n = Math.floor(time), f = time - n, h = ((Math.sin(n * 12.9898 + seed * 78.233) * 43758.5453) % 1 + 1) % 1;
@@ -153,6 +175,7 @@ export function knightPose(p, time) {
       P.armF[0] *= 1 + 0.6 * kk; P.armB[0] *= 1 + 0.6 * kk; P.cape += 0.3 * kk;
     }
     plantRun(P, half, P.runK, lead);
+    if (p.pushK > 0) pushPose(P, ease(Math.min(1, p.pushK)), time);
     // どの瞬間もつま先が床より下に入らないように、足首の高さで下向きの角度を抑える
     for (const [key, ak, hx] of [['legF', 'ankF', 0.04], ['legB', 'ankB', -0.04]]) { const ay = legEnd(hx, P.hipY + P.bob, P[key])[1]; if (P[ak] > 0) P[ak] = Math.min(P[ak], Math.asin(Math.max(0, Math.min(1, (ay - BONES.foot) / TOE)))); }
   } else if (st === 'jump' || st === 'fall') {

@@ -175,3 +175,14 @@ test('接触: 描く前の補間をかけても（2D・3D の実際の描き方�
   assert.ok(slides.length > 30, `接地のコマ ${slides.length}`);
   assert.ok(slides[Math.floor(slides.length * 0.9)] < 3, `滑り p90 ${slides[Math.floor(slides.length * 0.9)].toFixed(1)}cm`);
 });
+test('反応と重さ: 走り出しは体を前へ倒して踏み込み、急に止まると後ろへ反って踏ん張る（2D・3D 共通の knightPose）。止まる間も足は床から動かない', () => {
+  const g = createGame({ noEnemies: true, stage: 0 }); for (let i = 0; i < 400 && g.mode !== 'play'; i++) step(g, {});
+  const p = g.player; let t = 0; const rec = [];
+  for (const [inp, n] of [[{}, 30], [{ right: true }, 60], [{}, 30]]) for (let i = 0; i < n; i++) { step(g, inp); t += TICK; const P = knightPose(p, t), J = knightJoints(P, 1); rec.push({ st: p.state, s: p.st, lean: P.lean, f: [J.legF[1], J.legB[1]] }); }
+  const startLean = Math.max(...rec.filter((r) => r.st === 'run' && r.s < 0.08).map((r) => r.lean));
+  const runLean = Math.max(...rec.filter((r) => r.st === 'run' && r.s > 0.5).map((r) => r.lean));
+  const skid = rec.filter((r) => r.st === 'idle' && r.s < 0.25 && rec.indexOf(r) > 40);
+  assert.ok(startLean > runLean + 0.15, `走り出しの前傾 ${startLean.toFixed(2)}（走り ${runLean.toFixed(2)}）`);
+  assert.ok(Math.min(...skid.map((r) => r.lean)) < -0.2, `止まりの後傾 ${Math.min(...skid.map((r) => r.lean)).toFixed(2)}`);
+  for (const r of skid) for (const f of r.f) assert.ok(Math.abs(f[1] - 0.06) < 0.003, `止まる間の足の高さ ${(f[1] * 104).toFixed(1)}cm`);
+});

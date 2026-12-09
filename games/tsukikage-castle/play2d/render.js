@@ -975,11 +975,7 @@ export class Renderer2D {
   knightFX(g, p, x, y) {
     const dt = Math.min(0.05, this.lastDt || 1 / 60), target = knightPose(p, this.time);
     const P = this.kp = smoothPose(this.kp, target, dt, p);
-    // 走り出しは前へ、急に止まると後ろへ傾く（勢いの表現）
-    const run = p.state === 'run';
-    if (run && !this.wasRun) this.startT = 0.16; if (!run && this.wasRun && p.ground) this.skidT = 0.18; this.wasRun = run;
-    this.startT = Math.max(0, (this.startT || 0) - dt); this.skidT = Math.max(0, (this.skidT || 0) - dt);
-    P.lean += 0.22 * (this.startT / 0.16) - 0.28 * (this.skidT / 0.18);
+    // 走り出しの前傾・急停止の後傾は knightPose（2D・3D 共通）
     // 羽根: 速度に引かれて後ろへなびき、ばねで戻る（少し揺れが残る）
     const want = -(p.vx * p.face) * 0.05 - p.vy * 0.025;
     this.plV = (this.plV || 0) + ((want - (this.plA || 0)) * 160 - (this.plV || 0) * 9) * dt; this.plA = (this.plA || 0) + this.plV * dt;

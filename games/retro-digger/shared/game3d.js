@@ -76,14 +76,22 @@ export function slideMove(g, dx, dz) {
 export function tryStep(g, dirX, dirZ, dist = T.stepDist) {
   const P = g.player, r = T.playerRadius;
   const L = Math.hypot(dirX, dirZ) || 1; const ux = dirX / L, uz = dirZ / L;
-  let d = 0; const inc = 0.05;
-  while (d + inc <= dist + 1e-6) {
-    const nx = P.x + ux * (d + inc), nz = P.z + uz * (d + inc);
-    if (!circleFree(g, nx, nz, r) || enemyBlocks(g, nx, nz) || fallingRockAt(g, nx, nz)) break;
-    d += inc;
+  const inc = 0.05, ok = (x, z) => circleFree(g, x, z, r) && !enemyBlocks(g, x, z) && !fallingRockAt(g, x, z);
+  const ray = (x0, z0, vx, vz, max) => { let d = 0; while (d + inc <= max + 1e-6 && ok(x0 + vx * (d + inc), z0 + vz * (d + inc))) d += inc; return d; };
+  const d = ray(P.x, P.z, ux, uz, dist);
+  let best = { x: P.x + ux * d, z: P.z + uz * d, d };
+  // 壁に沿って滑る: 斜めに倒して途中で壁に当たったら、残りを通路の向き（近い方の東西南北）へ進める（12/9: 壁際で 10° ずれると 0.45m しか進まず、20° で進めなかった）
+  if (d < dist - 1e-6) {
+    const ax = Math.abs(ux) >= Math.abs(uz) ? [Math.sign(ux), 0] : [0, Math.sign(uz)];
+    const along = ux * ax[0] + uz * ax[1]; // 通路の向きとのなす角の cos
+    if (along > Math.cos(50 * Math.PI / 180)) {
+      const d2 = ray(best.x, best.z, ax[0], ax[1], (dist - d) * along);
+      const x = best.x + ax[0] * d2, z = best.z + ax[1] * d2, dd = Math.hypot(x - P.x, z - P.z);
+      if (dd > best.d) best = { x, z, d: dd };
+    }
   }
-  if (d < 0.3) return null;
-  return { x: P.x + ux * d, z: P.z + uz * d, d };
+  if (best.d < 0.3) return null;
+  return best;
 }
 function enemyBlocks(g, x, z) {
   // 動いている敵の中へは入れない（膨らんで止まっている敵も通り抜けない）

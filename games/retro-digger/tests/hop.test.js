@@ -38,3 +38,14 @@ test('3D: 跳ねの間、体の底は足より下にめり込まず、接地中�
   }
   assert.ok(minBottom > 0.12, String(minBottom)); assert.ok(contactMax < 1e-9, String(contactMax));
 });
+
+test('3D: 足は跳ねについて浮き、空中はつま先が下がり、接地中は床の高さで平ら', () => {
+  const o = makeChaser(), u = o.userData; let air = 0;
+  for (let i = 0; i < 48; i++) {
+    const a = i / 120; poseEnemy(o, { state: 'walk', anim: a, t: a }, 0, false, a, [0, 0]);
+    const H = hopPose(a), f = u.feet[0];
+    if (!H.air) { assert.ok(Math.abs(f.position.y - 0.07) < 1e-9 && Math.abs(f.rotation.x) < 1e-9, `接地 ${i}`); }
+    else if (H.lift > 0.5) { assert.ok(f.position.y > 0.12 && f.rotation.x > 0.25, `空中 ${i}`); air++; }
+  }
+  assert.ok(air > 3);
+});

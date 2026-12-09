@@ -122,5 +122,12 @@
     "jumpPerHeight": 0.51,
     "gravity": 16
   },
+  "car": {
+    "vmax": 3.32,
+    "accelTo90pctSec": 0.217,
+    "decelFrom90pctSec": 0.2,
+    "floorSec": 1.133,
+    "maxJumpPerFrameMps": 0.29
+  },
   "fps": 60
 }

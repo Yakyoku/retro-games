@@ -1,5 +1,6 @@
 // 月影の魔城 — 2D 描画（Canvas 2D）。盤面は常に 16:9（縦 13.5u）で、余白は黒帯＋装飾。HUD とメニューは同じキャンバスに実画素で描く。
 // 地形は「タイルの絵」をステージごとに 1 回だけ作り、毎フレームは見えるタイルだけを並べる（4K でも軽い）。
+import { shakeK } from '../shared/save.js';
 import { createGLQuant } from './glquant.js';
 import { T as TT, tileAt } from '../shared/stages.js';
 import { QUALITY } from '../shared/config.js';
@@ -214,7 +215,7 @@ export class Renderer2D {
       if (!this.cam || Math.hypot(this.cam.x - cx, this.cam.y - cy) > 6) this.cam = { x: cx, y: cy, vx: 0, vy: 0 };
       { const w = 11, c = this.cam, d = Math.min(0.05, dt); c.vx += (-(c.x - cx) * w * w - 2 * w * c.vx) * d; c.vy += (-(c.y - cy) * w * w - 2 * w * c.vy) * d; c.x += c.vx * d; c.y += c.vy * d; cx = Math.min(cx + 1.2, Math.max(cx - 1.2, c.x)); cy = Math.min(cy + 0.8, Math.max(cy - 0.8, c.y)); }
       this.shake = Math.max(0, this.shake - dt);
-      const sh = this.shake > 0 ? Math.pow(this.shake, 1.5) * 0.7 : 0;
+      const sh = this.shake > 0 ? Math.pow(this.shake, 1.5) * 0.7 * shakeK(this.app.save) : 0; // 設定「画面の揺れ」（端末の動きを減らす設定にも従う）
       const T = this.T;
       ctx.save(); ctx.beginPath(); ctx.rect(F.x, F.y, F.w, F.h); ctx.clip();
       this.skyMask = this.wctx !== this.ctx && this.app.save.dither !== false;

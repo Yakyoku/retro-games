@@ -6,7 +6,7 @@ import { TICK, DIFFICULTY, QUALITY, WEAPONS, ENEMIES, BOSSES } from './config.js
 import { ZUKAN } from './zukan.js';
 import { getStages } from './stages.js';
 import { hitStop } from './hitfx.js';
-import { loadSave, writeSave } from './save.js';
+import { loadSave, writeSave, shakeK } from './save.js';
 import { Input, ACTIONS, keyLabel, padLabel, padStyle, DEFAULT_KEYS, DEFAULT_PAD } from './input.js';
 import { GameAudio } from './audio/audio.js';
 import { musicTempo, musicDrive } from './audio/sfx.js';
@@ -111,6 +111,7 @@ export class GameApp {
         { label: () => `網点（色数を絞った質感）: ${this.save.dither === false ? 'オフ' : 'オン'}`, adj: () => { this.save.dither = this.save.dither === false; this.persist(); } },
         { label: () => `走査線: ${this.save.scanlines ? 'オン' : 'オフ'}`, adj: () => { this.save.scanlines = !this.save.scanlines; this.persist(); } },
       ] : []),
+      { label: () => `画面の揺れ: ${{ 1: '強い', 0.5: '弱い', 0: 'なし' }[this.save.shake] || `端末に従う（${shakeK(this.save) ? '強い' : 'なし'}）`}`, adj: (d) => { const L = [null, 1, 0.5, 0], i = L.indexOf(this.save.shake ?? null); this.save.shake = L[(i + (d < 0 ? L.length - 1 : 1)) % L.length]; this.persist(); } },
       { label: () => `画面の閃き（被弾・稲妻）: ${this.save.hurtFlash === false ? 'オフ' : 'オン'}`, adj: () => { this.save.hurtFlash = this.save.hurtFlash === false; this.persist(); } },
       { label: () => `左利き（タッチの左右を入れ替え・Quest は左手で操作）: ${this.save.controls.leftHanded ? 'オン' : 'オフ'}`, adj: () => { this.save.controls.leftHanded = !this.save.controls.leftHanded; this.persist(); this.renderer && this.renderer.onControls && this.renderer.onControls(); } },
       { label: () => `タッチのボタンの大きさ: ${['小さめ', '標準', '大きめ'][[0.85, 1, 1.2].indexOf(this.save.controls.touchScale ?? 1)] || '標準'}`, adj: (d) => { const L = [0.85, 1, 1.2], i = Math.max(0, L.indexOf(this.save.controls.touchScale ?? 1)); this.save.controls.touchScale = L[(i + (d || 1) + 3) % 3]; this.persist(); this.renderer && this.renderer.onControls && this.renderer.onControls(); } },

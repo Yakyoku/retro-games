@@ -457,3 +457,13 @@ test('音源の慣らしは本番の音を変えない', async () => {
   const a = run(); warmUpSynth(48000, PATCHES, makeSamples(), songs, SFX, 60); const b = run();
   assert.deepEqual(Array.from(b.slice(0, 24000)), Array.from(a.slice(0, 24000)));
 });
+
+// 画面の揺れの設定（save.js の shakeK）: 既定は端末の「動きを減らす」に従い、選べば強い・弱い・なし
+test('画面の揺れは端末の動きを減らす設定に従い、選んで変えられる', async () => {
+  const { shakeK } = await import('../shared/save.js');
+  assert.equal(shakeK({ shake: null }, false), 1); assert.equal(shakeK({ shake: null }, true), 0);
+  assert.equal(shakeK({ shake: 0.5 }, true), 0.5); assert.equal(shakeK({ shake: 1 }, true), 1); assert.equal(shakeK({ shake: 0 }, false), 0);
+  const store = new Map([[SAVE_KEY, JSON.stringify({ v: SAVE_VERSION, shake: 7 })]]);
+  const s = loadSave({ getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) });
+  assert.equal(s.data.shake, null, 'おかしな値は「端末に従う」に戻す');
+});

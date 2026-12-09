@@ -3,6 +3,7 @@
 // VR（Quest 3）: 目の前に「区画ごとの箱庭」を固定して置く。頭の動きはそのまま（追跡を上書きしない）、
 //   キャラクターのジャンプや被弾をカメラに伝えない。区画の切り替えは 0.2 秒の暗転、その間ゲームは止まる。
 // 論理座標（1u）と表示の大きさ（VR は 1u = 8.5cm × 表示スケール）は分けている。
+import { shakeK } from '../shared/save.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { T as TT, tileAt } from '../shared/stages.js';
@@ -596,7 +597,7 @@ export class Renderer3D {
     const cx = g.pcam.x + (g.cam.x - g.pcam.x) * alpha, cy = g.pcam.y + (g.cam.y - g.pcam.y) * alpha;
     if (this.r.xr.isPresenting) this.updateVR(g, dt, px, py);
     else {
-      const shake = g.fx.some((f) => f.kind === 'shake') ? 0.08 : 0;
+      const shake = g.fx.some((f) => f.kind === 'shake') ? 0.08 * shakeK(this.app.save) : 0; // 設定「画面の揺れ」
       this.camera.position.set(cx + Math.sin(t * 70) * shake, cy + 1.6, this.camDist);
       this.camera.lookAt(cx, cy - 0.2, 0);
       this.vrRoot.position.set(0, 0, 0); this.vrRoot.scale.setScalar(1); this.vrRoot.quaternion.identity(); this.world.position.set(0, 0, 0);

@@ -162,6 +162,7 @@ games/twin-garden/
 - 2026-12-09 改善 117 回目（動き 9 のまま、気持ちよさ 9→10）: hop.js の joyLevel を joyBase(n) と joyLevel(n, chain) に分け、CHAIN_JOY（h 0.18・maxH 0.62・sec 0.035・happy 0.12・spinAt 4）。れんさ 1 は今までどおり、2 以上は 1 段ごとに高さ・時間・笑顔を足し、4 以上は 2 回転。2D の render2d・3D の scene は capture のときに g.chain を渡す（共通コアは捕獲の点の計算で chain を先に更新している）。2D で g.chain を 1・5 にして onEvents に捕獲を入れ、いちばん高いところを撮影（0.28／0.48、docs/motion/chain-joy-2d.png、エラー 0）。試験 1 件（119 件）
 - 2026-12-09 改善 118 回目（動き 9 のまま、揺れ物 9→10）: wobble.js に GUST（k 0.45・gain 1.3）と gustAt(t, theme, x)（windAt の位相を −x×k にして風が右へ流れる）。2D は drawMush の跳ねの後に足もと (0,0.21) を軸に回し（お別れの絵は除く）、drawPlant の sway を gustAt から。3D は植物の sprout.rotation.z = −gust（three は z の正の回転で上が −x へ倒れる）、キノコの子は body.rotation.x = −a·sin(yaw)・z = a·cos(yaw)（体は向き yaw の Group の子なので、世界の z 軸まわりの傾きを体の軸に直す）。3D で向きの違う 6 匹のかさの先の z の動き 0 を確認（docs/motion/gust.json、エラー 0）。試験 1 件（120 件）
 - 2026-12-09 改善 119 回目（動き 9 のまま、方向転換 9→10）: 斜め移動の根拠をそろえた（コードの変更なし）。3D は 1 面で D → D+W → W と押して約 80ms ごとに向き・進み・傾きを記録: 向き π/2 → 3π/4 → π、斜めの進み 0.083/tick で右・上と同じ、曲がる間だけ内側へ −0.07 傾く。2D は右 → 右上の切り替え直後から canvas を 6 枚取り出した連続画像。docs/motion/diagonal.json・diagonal-2d.png、エラー 0
+- 2026-12-09 改善 120 回目（動き 9 のまま、操作の重さ 9→10）: 2D の画面で止まった状態から D を押して右へ走り、離すまでを requestAnimationFrame で毎フレーム記録（leanS.round.a・startSt.round.el・位置）し、8 枚の canvas を toDataURL で取り出して連続画像に。走り出しの縮み（stepStart 0〜0.1 秒）、進む間の傾き 0.26〜0.29rad、離すと −0.029rad の揺り戻しから約 0.2 秒で 0.005 以内（docs/motion/start-stop-2d.png・start-stop.json、エラー 0。コードの変更なし）
 
 ## 未解決・未確認
 - Quest 3 実機・iPad 実機・50 インチ実物・人の耳での試聴（docs/TEST_REPORT.md）

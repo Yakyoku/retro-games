@@ -6,14 +6,16 @@ import { makeRng } from '/shared/core/rng.js';
 import { closePreview } from '/shared/core/preview.js';
 import { motifSpots } from '/shared/core/motifs.js';
 import { windAt, gustAt, LAND_KICK, stepWobble, makeWobble, LEAN, INERTIA_KICK } from '/shared/anim/wobble.js';
-import { makeGait, advanceGait, tripodLeg, makeRoll, advanceRoll, strobeFade } from '/shared/anim/gait.js';
-import { advanceHop, makeHopClock, hopPose, joyLevel, joySpin } from '/shared/anim/hop.js';
+import { makeGait, advanceGait, tripodLeg, makeRoll, advanceRoll, strobeFade, struggle, burrBob } from '/shared/anim/gait.js';
+import { makeGaze, stepGaze } from '/shared/anim/gaze.js';
+import { capLift } from '/shared/anim/frame.js';
+import { advanceHop, makeHopClock, hopPose, joyLevel, joySpin, joyDance } from '/shared/anim/hop.js';
 import { hurtPose, HURT, knockDirs } from '/shared/anim/hurt.js';
 import { makeBlink, stepBlink } from '/shared/anim/blink.js';
-import { personaPose, PERSONA } from '/shared/anim/persona.js';
-import { talkOpen } from '/shared/anim/mouth.js';
+import { personaPose, PERSONA, makeStop, stepStop } from '/shared/anim/persona.js';
+import { talkOpen, chantOpen, exhaleOpen } from '/shared/anim/mouth.js';
 import { makeIdle, stepIdle, IDLE, yawnK } from '/shared/anim/idle.js';
-import { ringOut, PEG_POP, SPRING_BOING, makePegs, stepPegs } from '/shared/anim/react.js';
+import { ringOut, PEG_POP, SPRING_BOING, makePegs, stepPegs, PEG_TWANG, SPLASH, inStream, stepSplash } from '/shared/anim/react.js';
 import { makeBump, stepBump, BUMP, makeReverse, stepReverse, REVERSE, makeStart, stepStart, START } from '/shared/anim/bump.js';
 import { makeFright, stepFright, makeBackoff, stepBackoff } from '/shared/anim/crowd.js';
 const FACE_BLEND_SEC = 0.15;
@@ -105,7 +107,7 @@ export class Renderer2D {
       else if (e.type === 'chain') { this.pops.push({ x: e.x, y: e.y - 1, text: `${e.n}れんさ！`, sub: `+${e.extra}`, t: 0, color: ['#ffffff', '#ffe27a', '#ffb86b', '#ff8ad0', '#9fe8ff'][e.n - 1] }); this.burst(e.x, e.y, '#ffe27a', 10 + e.n * 6); }
       else if (e.type === 'freeze') { const b = g.blooms[e.id]; this.burst(b.x, b.y, '#bfe3ff', 40); this.pops.push({ x: b.x, y: b.y - 0.4, text: 'ストップ！', sub: '3びょう', t: 0, color: '#bfe3ff' }); this.fx.push({ kind: 'flash', t: 0, life: 0.5, color: 'rgba(150,210,255,' }); }
       else if (e.type === 'bloom') { const b = g.blooms[e.id]; this.burst(b.x, b.y, '#dff0ff', 14); this.pops.push({ x: b.x, y: b.y - 0.5, text: 'さいた！', sub: '', t: 0, color: '#cfe8ff' }); } // 月光花がまた咲いた（また使える合図）
-      else if (e.type === 'unfreeze') { for (const en of g.enemies) if (en.alive) this.burst(en.x, en.y, '#bfe3ff', 6); } // 止まっていた敵が動き出す（氷のかけら）
+      else if (e.type === 'unfreeze') { this.unfreezeEl = 0; for (const en of g.enemies) if (en.alive) this.burst(en.x, en.y, '#bfe3ff', 6); } // 止まっていた敵が動き出す（氷のかけら）
       else if (e.type === 'powerEnd') this.pops.push({ x: (g.red.x + g.blue.x) / 2, y: Math.min(g.red.y, g.blue.y) - 0.6, text: 'むてき おわり', sub: '', t: 0, color: '#ffe9b0' });
       else if (e.type === 'hurry') this.pops.push({ x: 12, y: 8, text: 'あと 5びょう！', sub: '', t: 0, color: '#ff9a7a' });
       else if (e.type === 'spring') { const s = g.springs[e.id]; this.burst(s.x, s.y, '#c8f57a', 16); this.pops.push({ x: s.x, y: s.y - 0.5, text: 'ぴょん！', sub: '', t: 0, color: '#d9ff9a' }); }
@@ -172,7 +174,7 @@ export class Renderer2D {
     const anchored = new Set(g.rope.anchors.map((a) => a.peg));
     if (this.pegSt && this.pegSt.g !== g.def) this.pegSt = null; // 面が変わったら作り直す
     this.pegSt = this.pegSt || Object.assign(makePegs(), { g: g.def }); const pel = stepPegs(this.pegSt, anchored, this.lastDt || 0.016); // ラインが掛かった杭はぷるんとふくらむ
-    for (let i = 0; i < g.pegs.length; i++) this.drawPeg(ctx, g.pegs[i], anchored.has(i), t, 1 + ringOut(pel.get(i), PEG_POP));
+    for (let i = 0; i < g.pegs.length; i++) this.drawPeg(ctx, g.pegs[i], anchored.has(i), t, 1 + ringOut(pel.get(i), PEG_POP), ringOut(this.pegSt.off.get(i), PEG_TWANG)); /* 外れた杭ははじかれて横に揺れる */
     // 宝箱・宝
     if (g.chest) this.drawChest(ctx, g.chest, t);
     const since = g.chest && g.chest.spawned ? (g.chest.t - 48) / 60 : 9; // 宝が出てからの秒数
@@ -197,7 +199,7 @@ export class Renderer2D {
     // 敵
     for (const e of g.enemies) if (e.alive) {
       const p = ip(e);
-      if (e.kind === 'patrol') { this.gaits = this.gaits || new Map(); const gs = this.gaits.get(e.id) || makeGait(); this.gaits.set(e.id, gs); const lph = advanceGait(gs, p.x, p.y); this._legFade = strobeFade(gs.dph); this.drawBeetle(ctx, p, e.h, g.freezeT > 0 ? 0 : t + e.id, lph); this._legFade = 1; /* 遅い fps では脚の振れ幅を小さく（逆回りに見えないように） */ } else { this.rolls = this.rolls || new Map(); const rs = this.rolls.get(e.id) || makeRoll(); this.rolls.set(e.id, rs); advanceRoll(rs, p.x, p.y); this.drawBurr(ctx, p, e.h, g.freezeT > 0 ? 0 : t + e.id, rs.a * rs.sd); } // 転がりは進んだ距離で回す
+      if (e.kind === 'patrol') { this.gaits = this.gaits || new Map(); const gs = this.gaits.get(e.id) || makeGait(); this.gaits.set(e.id, gs); const lph = advanceGait(gs, p.x, p.y); this._legFade = strobeFade(gs.dph); const sg = struggle(this.unfreezeEl ?? 9); this.drawBeetle(ctx, p, e.h + sg.body, g.freezeT > 0 ? 0 : t + e.id, lph + sg.leg); /* 凍りが解けた直後は脚をばたつかせる */ this._legFade = 1; /* 遅い fps では脚の振れ幅を小さく（逆回りに見えないように） */ } else { this.rolls = this.rolls || new Map(); const rs = this.rolls.get(e.id) || makeRoll(); this.rolls.set(e.id, rs); advanceRoll(rs, p.x, p.y); const sg = struggle(this.unfreezeEl ?? 9); this.drawBurr(ctx, p, e.h, g.freezeT > 0 ? 0 : t + e.id, rs.a * rs.sd + sg.body * 2, rs.a); } // 転がりは進んだ距離で回す
       if (g.freezeT > 0) this.drawFrost(ctx, p, g.freezeT, t);
     }
     // 捕まえたもの（跳ねて消える）
@@ -220,7 +222,7 @@ export class Renderer2D {
     // 自機
     const blink = g.invulnT > 0 && Math.floor(t * 12) % 2 === 0;
     const power = g.powerT > 0;
-    this.mood.happy = Math.max(0, this.mood.happy - dt); this.mood.phew = Math.max(0, this.mood.phew - dt); this.mood.puzzle = Math.max(0, this.mood.puzzle - dt);
+    if (this.unfreezeEl != null) this.unfreezeEl += dt; this.mood.happy = Math.max(0, this.mood.happy - dt); this.mood.phew = Math.max(0, this.mood.phew - dt); this.mood.puzzle = Math.max(0, this.mood.puzzle - dt);
     const face = g.phase === 'miss' || g.phase === 'gameover' ? 'hurt' : this.mood.happy > 0 || g.phase === 'clear' || g.phase === 'complete' ? 'happy' : power ? 'happy' : this.mood.phew > 0 ? 'phew' : this.mood.puzzle > 0 ? 'puzzled' : 'normal';
     // ばね草で跳ねている間は体を弧の形に持ち上げる（影は地面に残す。見た目だけ）
     // ため（踏み切りで縮む）→ 伸びて飛ぶ → 着地でつぶれる（shared/anim/hop.js）
@@ -230,18 +232,22 @@ export class Renderer2D {
     // ミス: ぶつかってつぶれる → はね上がる → 首振りが弱まる（shared/anim/hurt.js）
     this._hurtP = face === 'hurt' ? hurtPose(g.phase === 'miss' ? (g.phaseLen - g.phaseT) / 60 : 99, C.missSec) : null;
     this.bumpSt = this.bumpSt || [makeBump(), makeBump()]; const bumps = [g.red, g.blue].map((o, k) => { const b = stepBump(this.bumpSt[k], o, C.playerRadius, BOARD.w, BOARD.h, dt); if (this.bumpSt[k].el === 0) this.landDust(o, 6, 0.6, this.bumpSt[k]); return b; }); // 盤の端にぶつかるとつぶれて跳ね返る
-    const lift = (k) => { this._pose = poses[k]; this._bump = bumps[k]; this._knock = this._hurtP && this.knockDir && this.knockDir[k] ? { x: this.knockDir[k].x * HURT.knock * this._hurtP.kb, y: this.knockDir[k].y * HURT.knock * this._hurtP.kb } : null; return poses[k].y + (this._hurtP ? this._hurtP.y : 0); };
+    // 流れに入った瞬間: しぶきと、縦につぶれてぷるんと戻る（shared/anim/react.js の SPLASH、見た目だけ）
+    this.splSt = this.splSt || [{}, {}]; const spl = [g.red, g.blue].map((o, k) => { if (stepSplash(this.splSt[k], g.phase === 'play' || g.phase === 'bonus' ? inStream(g.streams, o) : null, dt)) this.burst(o.x, o.y, '#a8dcff', 12); return ringOut(this.splSt[k].el, SPLASH); });
+    const lift = (k) => { this._splash = spl[k]; this._pose = poses[k]; this._bump = bumps[k]; this._knock = this._hurtP && this.knockDir && this.knockDir[k] ? { x: this.knockDir[k].x * HURT.knock * this._hurtP.kb, y: this.knockDir[k].y * HURT.knock * this._hurtP.kb } : null; return capLift(poses[k].y + (this._hurtP ? this._hurtP.y : 0), (k ? g.blue : g.red).y); }; /* 盤の上の端では跳ねを低く見せて HUD の下に頭が入らない（tools/frame-audit.mjs） */
     // 待ちぼうけ: 遊んでいる最中に 2 人とも 4 秒動かないと、相手のほうをちらっと見る。7 秒を過ぎると交互にあくび（見た目だけ）
     const still = (o) => Math.hypot(o.x - o.px, o.y - o.py) < 1e-4;
     this.idleT = (g.phase === 'play' || g.phase === 'bonus') && still(g.red) && still(g.blue) ? (this.idleT || 0) + dt : 0;
     const idleFace = (k) => { if (face !== 'normal' || this.idleT < 4) return null; return yawnK(this.idleT, k ? 29 : 11) > 0.02 ? 'yawn' : 'look'; }; // あくびは種つきの乱数の予定（2 人別々）
     // こわがり: 動いている敵が 2.4 単位以内に来ると、その自機だけ目を見開いて敵のほうを見る・「お」の口・汗（危ないことを顔でも知らせる。見た目だけ）
     const threat = (o) => { if (face !== 'normal' || g.invulnT > 0 || g.freezeT > 0 || !(g.phase === 'play' || g.phase === 'bonus')) return null; let best = null; for (const e of g.enemies || []) { if (!e.alive) continue; const d = Math.hypot(e.x - o.x, e.y - o.y); if (d < 2.4 && (!best || d < best.d)) best = { d, x: (e.x - o.x) / (d || 1), y: (e.y - o.y) / (d || 1) }; } return best; };
+    // 敵から離れる向きに動いているときは「むっ」とした顔（にらみ目・ふくれたほっぺ・への字の口・怒りの印）。止まっている・近づくときはこわがり
+    const fearFace = (o, th) => { const vx = o.x - o.px, vy = o.y - o.py; return Math.hypot(vx, vy) > 1e-4 && vx * th.x + vy * th.y < 0 ? 'grumpy' : 'scared'; };
     this._threat = threat(g.red); this._idle = this._threat ? null : idleFace(0); this._partner = { x: blue.x - red.x, y: blue.y - red.y };
-    this._lift = lift(0); this.drawRed(ctx, red, g.red, t, power, blink && face !== 'hurt', this._threat ? 'scared' : face);
+    this._lift = lift(0); this.drawRed(ctx, red, g.red, t, power, blink && face !== 'hurt', this._threat ? fearFace(g.red, this._threat) : face);
     this._threat = threat(g.blue); this._idle = this._threat ? null : idleFace(1); this._partner = { x: red.x - blue.x, y: red.y - blue.y };
-    this._lift = lift(1); this.drawBlue(ctx, blue, g.blue, t, power, blink && face !== 'hurt', this._threat ? 'scared' : face);
-    this._lift = 0; this._pose = null; this._hurtP = null; this._bump = null; this._knock = null; this._idle = null; this._threat = null;
+    this._lift = lift(1); this.drawBlue(ctx, blue, g.blue, t, power, blink && face !== 'hurt', this._threat ? fearFace(g.blue, this._threat) : face);
+    this._lift = 0; this._splash = 0; this._pose = null; this._hurtP = null; this._bump = null; this._knock = null; this._idle = null; this._threat = null;
     if (g.phase === 'play' || g.phase === 'bonus') this.drawClosePreview(ctx, g, red, blue, t); // 自機の上に重ねて見えるように
     if (g.def.lesson && g.def.index === 0 && g.phase === 'play') this.drawLessonGuide(ctx, g, red, blue, t);
     // テーマの生き物（飾り。判定には関わらない）: 月夜は蛍、春は蝶
@@ -420,8 +426,8 @@ export class Renderer2D {
     ctx.restore();
   }
 
-  drawPeg(ctx, p, on, t, pop = 1) {
-    ctx.save(); ctx.translate(p.x, p.y); ctx.scale(1.15 * pop, 1.15 * pop); // 盤に対して少し大きく（判定は点のまま）
+  drawPeg(ctx, p, on, t, pop = 1, jig = 0) {
+    ctx.save(); ctx.translate(p.x + jig * 0.6, p.y); ctx.scale(1.15 * pop, 1.15 * pop); // 盤に対して少し大きく（判定は点のまま）
     ctx.fillStyle = 'rgba(0,0,0,0.32)'; ctx.beginPath(); ctx.ellipse(0.12, 0.16, 0.34, 0.24, 0, 0, TAU); ctx.fill();
     if (on) { ctx.fillStyle = `rgba(255,240,200,${0.25 + 0.15 * Math.sin(t * 8)})`; ctx.beginPath(); ctx.arc(0, 0, 0.52, 0, TAU); ctx.fill(); }
     const gr = ctx.createRadialGradient(-0.09, -0.1, 0.02, 0, 0, 0.3);
@@ -450,9 +456,11 @@ export class Renderer2D {
     // 歩き方（shared/anim/persona.js）: 位相は進んだ距離から。アカネは 0.55 単位で 1 跳ね（高さ 0.14・着地でつぶれる）、ソラは 1.3 単位で 1 周すべって左右に傾く
     this.persSt = this.persSt || {}; const pph = advanceGait((this.persSt[shape] = this.persSt[shape] || makeGait()), o.x, o.y, PERSONA[shape]);
     const pp = moving ? personaPose(shape, pph, 0.14, strobeFade(this.persSt[shape].dph)) : null;
-    const bob = pp ? -pp.y : shape === 'round' ? -Math.abs(Math.sin(t * 3.2)) * 0.06 : Math.sin(t * 2.2 + 1.3) * 0.015;
+    this.stopSt = this.stopSt || {}; const so = face === 'hurt' ? { y: 0, ox: 0, oy: 0 } : stepStop((this.stopSt[shape] = this.stopSt[shape] || makeStop()), shape, vx, vy, this.lastDt || 0.016); /* 止まり方の性格: アカネはもう 1 回小さく跳ね、ソラはすっとすべり出して戻る */
+    const bob = -so.y + (pp ? -pp.y : shape === 'round' ? -Math.abs(Math.sin(t * 3.2)) * 0.06 : Math.sin(t * 2.2 + 1.3) * 0.015);
     const sway = pp ? pp.roll : shape === 'round' ? 0 : Math.sin(t * 1.6) * 0.09;
-    ctx.save(); ctx.translate(p.x + (this._knock ? this._knock.x : 0), p.y + (this._knock ? this._knock.y : 0)); // ミスでは相手と反対へ飛ばされる（見た目だけ）
+    const dn = this.joy && this.mood.happy > 0 && this._partner ? joyDance(this.joy, this.joy.happy - this.mood.happy, Math.atan2(this._partner.y, this._partner.x), shape === 'round' ? 1 : -1) : { x: 0, y: 0 };
+    ctx.save(); ctx.translate(p.x + so.ox + dn.x + (this._knock ? this._knock.x : 0), p.y + so.oy + dn.y + (this._knock ? this._knock.y : 0)); // ミスでは相手と反対へ飛ばされる（見た目だけ）
     ctx.scale(1.15, 1.15); // 自機を少し大きく（判定の半径は変えない）
     const sh = 1 / (1 + (this._lift || 0) * 0.9); // 高く跳ぶほど影は小さく薄く（地面に残す）
     ctx.fillStyle = `rgba(0,0,0,${0.3 * sh})`; ctx.beginPath(); ctx.ellipse(0.08, 0.3, 0.38 * sh, 0.17 * sh, 0, 0, TAU); ctx.fill();
@@ -461,6 +469,7 @@ export class Renderer2D {
     this.idleSt = this.idleSt || {}; const iv = stepIdle((this.idleSt[shape] = this.idleSt[shape] || makeIdle(shape === 'round' ? 11 : 29)), moving || face !== 'normal', this.lastDt || 0.016);
     if (iv) { ctx.translate(iv * IDLE.shift, 0.3); ctx.rotate(iv * IDLE.tilt); ctx.translate(0, -0.3); }
     const bp = this._bump; if (bp && bp.k > 0) { const a = Math.atan2(bp.ny, bp.nx); ctx.translate(bp.nx * bp.off, bp.ny * bp.off); ctx.rotate(a); ctx.scale(1 - BUMP.squash * bp.k, 1 + BUMP.squash * 0.65 * bp.k); ctx.rotate(-a); } // 壁の向きにつぶれる
+    if (this._splash) { ctx.translate(0, 0.3); ctx.scale(1 + 0.6 * this._splash, 1 - this._splash); ctx.translate(0, -0.3); } // 流れに入るとつぶれてぷるんと戻る
     const hp2 = this._hurtP; if (hp2 && (hp2.sx !== 1 || hp2.sy !== 1)) { ctx.translate(0, 0.3); ctx.scale(hp2.sx, hp2.sy); ctx.translate(0, -0.3); }
     const ps = this._pose; if (ps && (ps.sx !== 1 || ps.sy !== 1)) { ctx.translate(0, 0.3); ctx.scale(ps.sx, ps.sy); ctx.translate(0, -0.3); } // 足もとを軸に縮む・伸びる
     if (power) { const a = 0.4 + 0.25 * Math.sin(t * 12); ctx.fillStyle = `rgba(255,220,110,${a})`; ctx.beginPath(); ctx.arc(0, bob, 0.68, 0, TAU); ctx.fill(); }
@@ -478,7 +487,7 @@ export class Renderer2D {
     const lean = (this.lean[shape] = stepWobble(ls, target, this.lastDt || 0.016, LEAN));
     // ミス: くるくる回って目を回す（見た目だけ）
     const spin = face === 'hurt' ? Math.sin(this.t * 14) * 0.55 * (this._hurtP ? this._hurtP.wig : 1) : face === 'scared' ? Math.sin(this.t * 38) * 0.05 : face === 'puzzled' ? (shape === 'round' ? 0.26 : -0.26) * Math.min(1, (2.4 - this.mood.puzzle) * 5, this.mood.puzzle * 4) : 0; // こわがりは小刻みに震える。首かしげは 2 人で反対へ傾ける
-    const jspin = this.joy && this.mood.happy > 0 ? joySpin(this.joy, this.joy.happy - this.mood.happy) * (shape === 'round' ? 1 : -1) : 0; // 捕獲の決めのくるり（アカネは右回り・ソラは左回り）
+    const jspin = this.joy && this.mood.happy > 0 && !this.joy.big ? joySpin(this.joy, this.joy.happy - this.mood.happy) * (shape === 'round' ? 1 : -1) : 0; /* 大捕獲はその場で回らず、2 人で向かい合って輪を描く（joyDance） */ // 捕獲の決めのくるり（アカネは右回り・ソラは左回り）
     ctx.rotate(sway + lean + spin + (jspin % (2 * Math.PI)));
     // 表情が変わった瞬間に体を小さく伸ばす（0.15 秒。表情の重ね合わせと同じ時計）
     this.faceSt = this.faceSt || {}; const fIdle = moving ? null : this._idle, fKey = face + '/' + (fIdle === 'yawn' ? 'yawn' : '');
@@ -503,7 +512,8 @@ export class Renderer2D {
     if (this._hurtP && this._hurtP.flash > 0) { ctx.save(); ctx.globalAlpha = this._hurtP.flash * 0.85; ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.restore(); } // ぶつかった瞬間は白く光って止まる（ヒットストップ）
     // 顔（オリジナルのキャラクター: 赤＝アカネ、青＝ソラ）。進む向きを見る・まばたき・笑顔・ミスで目を回す
     const idle = moving ? null : this._idle, pt = this._partner, pl = pt ? Math.hypot(pt.x, pt.y) || 1 : 1;
-    const l = Math.hypot(vx, vy) || 1, ex = moving ? (vx / l) * 0.07 : idle === 'look' && pt ? (pt.x / pl) * 0.08 : 0, ey = moving ? (vy / l) * 0.05 : idle === 'look' && pt ? (pt.y / pl) * 0.05 : 0;
+    const l = Math.hypot(vx, vy) || 1, ex0 = moving ? (vx / l) * 0.07 : idle === 'look' && pt ? (pt.x / pl) * 0.08 : 0, ey0 = moving ? (vy / l) * 0.05 : idle === 'look' && pt ? (pt.y / pl) * 0.05 : 0;
+    this.gazeSt = this.gazeSt || {}; const gz = stepGaze((this.gazeSt[shape] = this.gazeSt[shape] || makeGaze()), ex0, ey0, this.lastDt || 0.016), ex = gz.x, ey = gz.y; /* 黒目は約 0.1 秒で見る先へ（体の傾きは約 0.4 秒なので顔が先に向く。前は 1 フレームで飛んだ） */
     this.blinkSt = this.blinkSt || {}; const wink = stepBlink((this.blinkSt[shape] = this.blinkSt[shape] || makeBlink(shape === 'round' ? 11 : 29)), t); // まばたきは 2〜6 秒でばらつき、ときどき 2 回続く
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     // ほっぺ
@@ -533,11 +543,20 @@ export class Renderer2D {
         ctx.fillStyle = 'rgba(160,215,255,0.95)'; ctx.strokeStyle = 'rgba(40,90,150,0.7)'; ctx.lineWidth = 0.015;
         const sx = shape === 'round' ? 0.3 : 0.29, sy = -0.2 + ((t * 1.6) % 1) * 0.06;
         ctx.beginPath(); ctx.moveTo(sx, sy - 0.07); ctx.quadraticCurveTo(sx + 0.05, sy, sx, sy + 0.035); ctx.quadraticCurveTo(sx - 0.05, sy, sx, sy - 0.07); ctx.fill(); ctx.stroke();
+      } else if (face === 'grumpy') {
+        // むっとした顔（敵から逃げながら）: 上半分を伏せた目で敵のほうを横目でにらみ、眉は内側を下げ、ほっぺをふくらませてへの字の口、こめかみに怒りの印
+        const th = this._threat || { x: 0, y: 0 }, qx = th.x * 0.035, qy = th.y * 0.02;
+        for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sd * 0.13, -0.075, 0.06, 0.045, 0, 0, Math.PI); ctx.closePath(); ctx.fillStyle = '#fff'; ctx.fill(); ctx.stroke(); ctx.fillStyle = '#1a1420'; ctx.beginPath(); ctx.arc(sd * 0.13 + qx, -0.06 + qy, 0.026, 0, TAU); ctx.fill(); }
+        ctx.lineWidth = 0.032; for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sd * 0.2, -0.17); ctx.lineTo(sd * 0.07, -0.12); ctx.stroke(); }
+        ctx.fillStyle = shape === 'round' ? 'rgba(255,120,140,0.7)' : 'rgba(255,140,200,0.65)'; for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sd * 0.25, 0.04, 0.085, 0.06, 0, 0, TAU); ctx.fill(); }
+        ctx.strokeStyle = '#1a1420'; ctx.lineWidth = 0.03; ctx.beginPath(); ctx.moveTo(-0.06, 0.1); ctx.quadraticCurveTo(0, 0.05, 0.06, 0.1); ctx.stroke();
+        const vx = shape === 'round' ? -0.24 : -0.23, vy = -0.27, pu = 1 + 0.12 * Math.sin(t * 9); for (const [col, lw] of [['#fff', 0.05], ['#e8283c', 0.024]]) { ctx.strokeStyle = col; ctx.lineWidth = lw; /* 白で縁どり（赤いアカネの上でも見える） */
+          for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; ctx.beginPath(); ctx.arc(vx + Math.cos(a) * 0.05 * pu, vy + Math.sin(a) * 0.05 * pu, 0.032 * pu, a + Math.PI * 0.75, a + Math.PI * 1.25); ctx.stroke(); } }
       } else if (face === 'phew') {
         // ほっとした顔（ほどけた直後）: 目を閉じて相手を向き、すぼめた口から「ふう」の息が 3 つ出て流れる（見た目だけ）
         const k = this.mood.phew, px = pt ? pt.x / pl : 0, qx = px * 0.05;
         for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 0.13 + qx, -0.09, 0.05, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke(); }
-        ctx.fillStyle = '#5a1020'; ctx.beginPath(); ctx.ellipse(qx + 0.02, 0.07, 0.03, 0.035, 0, 0, TAU); ctx.fill();
+        const xo = exhaleOpen(1 - k) / 0.6; /* 息の丸が出るたびに口をふくらませる（ふっ、ふっ、ふう） */ ctx.fillStyle = '#5a1020'; ctx.beginPath(); ctx.ellipse(qx + 0.02, 0.07, 0.03 * (0.8 + 0.2 * xo), 0.035 * xo, 0, 0, TAU); ctx.fill();
         const dir = px >= 0 ? -1 : 1; // 相手と反対へ息を吐く
         ctx.fillStyle = `rgba(255,255,255,${0.85 * Math.min(1, k * 2)})`;
         for (let i = 0; i < 3; i++) { const u = (1 - k) * 1.4 - i * 0.18; if (u <= 0) continue; ctx.beginPath(); ctx.arc(dir * (0.3 + u * 0.35), 0.06 - u * 0.12, 0.05 + u * 0.05, 0, TAU); ctx.fill(); }
@@ -634,7 +653,7 @@ export class Renderer2D {
       // 捕まえてもらえてうれしい顔（なかまよびで呼ぶ子も同じ笑顔）: ∩ の目と大きく開いた口
       ctx.strokeStyle = '#2a1a14'; ctx.lineWidth = 0.02; ctx.lineCap = 'round';
       for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 0.055, 0.08, 0.024, Math.PI, 0); ctx.stroke(); }
-      ctx.fillStyle = '#7a2a1e'; ctx.beginPath(); ctx.arc(0, 0.115, 0.035, 0, Math.PI); ctx.closePath(); ctx.fill();
+      const co = call ? chantOpen(t, m.id * 0.37) : 1; /* 呼ぶ子は「あつまれ〜」の 4 音節で口を開け閉め */ ctx.fillStyle = '#7a2a1e'; ctx.beginPath(); ctx.ellipse(0, 0.115, 0.035, 0.035 * co, 0, 0, Math.PI); ctx.closePath(); ctx.fill();
       ctx.fillStyle = 'rgba(255,120,120,0.55)'; for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sd * 0.095, 0.12, 0.025, 0.016, 0, 0, TAU); ctx.fill(); }
     } else if (scared) {
       ctx.fillStyle = '#fff'; for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 0.055 + lx, 0.065, 0.04, 0, TAU); ctx.fill(); }
@@ -690,10 +709,10 @@ export class Renderer2D {
     ctx.restore();
   }
 
-  drawBurr(ctx, p, h, t, roll = t * 2.4) {
+  drawBurr(ctx, p, h, t, roll = t * 2.4, bobA = 0) {
     ctx.save(); ctx.translate(p.x, p.y);
     ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(0.06, 0.24, 0.36, 0.16, 0, 0, TAU); ctx.fill();
-    const fl = Math.sin(t * 6) * 0.04;
+    const fl = burrBob(t, bobA); /* 速く転がるほど速く揺れる */
     ctx.translate(0, -0.08 + fl);
     ctx.save(); ctx.rotate(roll);
     ctx.fillStyle = '#ff9a3c';

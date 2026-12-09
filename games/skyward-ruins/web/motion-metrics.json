@@ -29,6 +29,8 @@
   "hurt_frames": 14,
   "hurt_peak_frame": 3,
   "hurt_push_px": 2,
+  "lowfps_frameclock": {"60": {"speed": 1, "jerk_avg": 0, "jerk_max": 0}, "45": {"speed": 1, "jerk_avg": 0, "jerk_max": 0}, "30": {"speed": 1, "jerk_avg": 0, "jerk_max": 0}, "20": {"speed": 1, "jerk_avg": 0, "jerk_max": 0}, "15": {"speed": 1, "jerk_avg": 0, "jerk_max": 0}, "12": {"speed": 1, "jerk_avg": 0, "jerk_max": 0}, "10": {"speed": 1, "jerk_avg": 0, "jerk_max": 0}, "jit20-30": {"speed": 1, "jerk_avg": 0, "jerk_max": 0}, "hitch0.5s": {"speed": 1, "jerk_avg": 0, "jerk_max": 0}},
+  "lowfps_note": "speed＝論理の時間÷実時間（1 フレーム 0.1 秒で切った後）。jerk＝補間後の表示時刻の進みと実時間のずれの割合。旧方式（上限 5 回・溢れたら端数を捨てる）は 10fps で speed 0.833・jerk 0.167",
   "player_frames_to_full_speed": 3,
   "player_frames_to_stop": 1,
   "player_input_to_move_frames": 1,

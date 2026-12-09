@@ -4,6 +4,7 @@ import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { findSwallowed } from './comment-lint.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const bad = [];
@@ -56,5 +57,7 @@ for (const f of files.filter((f) => /\.(m?js)$/.test(f))) {
   const r = spawnSync(process.execPath, ['--check', f], { encoding: 'utf8' });
   if (r.status !== 0) bad.push(`${rel(f)}: 構文エラー ${(r.stderr.match(/SyntaxError[^\n]*/) || [''])[0]}`);
 }
+// コメントに飲み込まれたコード（構文は正しいので上では見つからない。改善 126 で 3D のイガ火の上下が動いていなかった）
+for (const f of files.filter((f) => /\.(m?js)$/.test(f))) for (const h of findSwallowed(readFileSync(f, 'utf8'))) bad.push(`${rel(f)}:${h.line}: 行末のコメントの中にコードがある疑い // ${h.comment}`);
 if (bad.length) { console.error('[check] NG\n  ' + bad.join('\n  ')); process.exit(1); }
 console.log(`[check] OK（${files.length} ファイル）`);

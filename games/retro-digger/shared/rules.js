@@ -100,6 +100,51 @@ export function responsePose(go, still) {
   const halt = still > 0 && still < 0.8 ? Math.sin(still * 24) * Math.exp(-still * 9) : 0;
   return { lean: 0.32 * kick + 0.16 * halt, sy: 1 - 0.1 * kick + 0.03 * halt, kick, halt };
 }
+// 敵の列（12/9: 敵どうしが重なって描かれていた。2D で 1 フレーム平均 5 組）。
+// queueHold: 進む向き (ux, uy) のすぐ前（gap 以内・横 side 以内）に実体の敵がいれば、その tick は進まず足踏みして待つ。
+// 向かい合って進む相手とはすれ違う（譲り合いで止まらない）。QUEUE_WAIT 秒待っても空かなければ 0.6 秒だけ重なって追い越す（詰まり防止）
+export const QUEUE_WAIT = 0.8;
+export function queueHold(e, list, ux, uy, pos, gap, side, dt) {
+  if (e.qPass > 0) { e.qPass -= dt; return false; }
+  const [x, y] = pos(e);
+  for (const o of list) {
+    if (o === e || !o.alive || o.state === 'ghost' || o.state === 'ghostWarn' || o.state === 'pop' || o.state === 'crushed') continue;
+    const [ox, oy] = pos(o), ax = (ox - x) * ux + (oy - y) * uy, lat = Math.abs((ox - x) * uy - (oy - y) * ux);
+    if (ax <= 0.05 * gap || ax >= gap || lat >= side) continue;
+    if (o.state === 'walk' && o.mvx !== undefined && o.mvx * ux + o.mvy * uy < -0.5) continue;
+    e.qT = (e.qT || 0) + dt;
+    if (e.qT > QUEUE_WAIT) { e.qT = 0; e.qPass = 0.6; return false; }
+    return true;
+  }
+  e.qT = 0; return false;
+}
+// spreadOffsets: 重なった敵を見た目だけ押し離す目標のずれ（セル単位）。R より近い相手から (R-d)/R*max ずつ離れる。
+// ほぼ同じ位置の 2 体は進む向き（なければ x 軸）に沿って、番号の小さい方を前へ。ずれは max で頭打ち。当たり判定・経路には使わない
+export function spreadOffsets(list, pos, R = 0.75, max = 0.3) {
+  const out = new Map();
+  for (const e of list) {
+    const [x, y] = pos(e); let ox = 0, oy = 0;
+    for (const o of list) {
+      if (o === e) continue;
+      const [qx, qy] = pos(o); let dx = x - qx, dy = y - qy; const d = Math.hypot(dx, dy);
+      if (d >= R) continue;
+      if (d < 0.02) { const ax = e.mvx ?? o.mvx ?? 1, ay = e.mvy ?? o.mvy ?? 0, n = Math.hypot(ax, ay) || 1, sg = (e.id ?? 0) < (o.id ?? 0) ? 1 : -1; dx = ax / n * sg; dy = ay / n * sg; }
+      else { dx /= d; dy /= d; }
+      const k = (R - d) / R * max; ox += dx * k; oy += dy * k;
+    }
+    const L = Math.hypot(ox, oy); if (L > max) { ox *= max / L; oy *= max / L; }
+    out.set(e, [ox, oy]);
+  }
+  return out;
+}
+// 一人称の走りの頭の上下（12/9: 3D は 2.6m/秒で進むのに視点が滑るだけで、体の大きさ・速さの手がかりがなかった）。
+// 身長 1.67m のジョギング: 1 歩 0.93m（2.8 歩/秒）、頭は 1 歩に 1 回、着地で下がって約 2.4cm 上下、左右は 1 歩おきに 0.8cm。
+// dist は進んだ距離（m）、still は止まってからの秒。止まると 0.15 秒でおさまる。戻り値は目の高さからのずれ（m）
+export const JOG_STRIDE = 0.93;
+export function jogBob(dist, still = 0) {
+  const s = Math.min(1, still / 0.15), k = 1 - s * s * (3 - 2 * s), ph = dist / JOG_STRIDE * Math.PI;
+  return { y: -0.024 * Math.abs(Math.cos(ph)) * k + 0.012 * k, x: 0.008 * Math.sin(ph) * k, k };
+}
 // 状態のつなぎ（12/9: 歩き→膨張・待機などで跳ねや揺れが 1 コマで消え、体と足が跳んでいた）。
 // 重み w を目標（0 か 1）へ 1 秒に 1/dur の速さで近づける。s に w と最後の時刻を持つ。間が 0.2 秒以上空いたら目標へ飛ぶ
 export const BLEND_DUR = 0.12;

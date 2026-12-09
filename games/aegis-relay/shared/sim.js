@@ -244,7 +244,7 @@ function hitGround(g, o) {
   }
   o.hp--; o.flash = 6;
   if (o.type === 'core') g.coreHp = o.hp; // 撃ち逃して巻き戻しても与えた損傷は残す
-  if (o.hp > 0) { ev(g, 'hit', { x: o.x, y: o.y, air: false }); return; }
+  if (o.hp > 0) { ev(g, 'hit', { x: o.x, y: o.y, air: false, gid: o.gid }); /* gid は表示用（147 回目: 撃たれた地上物がぷるんと揺れる） */ return; }
   o.dead = true; g.groundDone.add(o.gid); g.stats.kills++;
   ev(g, 'kill', { x: o.x, y: o.y, type: o.type, ground: true, big: o.type === 'core' || o.type === 'bunker', r: o.r, wy: o.wy });
   if (o.type === 'core') {

@@ -7,14 +7,15 @@ import { closePreview } from '/shared/core/preview.js';
 import { motifSpots } from '/shared/core/motifs.js';
 import { C } from '/shared/core/config.js';
 import { windAt, gustAt, LAND_KICK, stepWobble, makeWobble, LEAN, INERTIA_KICK } from '/shared/anim/wobble.js';
-import { makeGait, advanceGait, tripodLeg, makeRoll, advanceRoll, strobeFade } from '/shared/anim/gait.js';
+import { makeGait, advanceGait, tripodLeg, makeRoll, advanceRoll, strobeFade, struggle, burrBob } from '/shared/anim/gait.js';
 import { turnToward } from '/shared/anim/turn.js';
-import { advanceHop, makeHopClock, hopPose, joyLevel, joySpin } from '/shared/anim/hop.js';
+import { gazeLead, makeGaze, stepGaze, GAZE } from '/shared/anim/gaze.js';
+import { advanceHop, makeHopClock, hopPose, joyLevel, joySpin, joyDance } from '/shared/anim/hop.js';
 import { hurtPose, HURT, knockDirs } from '/shared/anim/hurt.js';
 import { makeBlink, stepBlink } from '/shared/anim/blink.js';
-import { ringOut, PEG_POP, SPRING_BOING, makePegs, stepPegs } from '/shared/anim/react.js';
-import { personaPose, PERSONA } from '/shared/anim/persona.js';
-import { talkOpen } from '/shared/anim/mouth.js';
+import { ringOut, PEG_POP, SPRING_BOING, makePegs, stepPegs, PEG_TWANG, SPLASH, inStream, stepSplash } from '/shared/anim/react.js';
+import { personaPose, PERSONA, makeStop, stepStop, TURN_STYLE } from '/shared/anim/persona.js';
+import { talkOpen, chantOpen, exhaleOpen } from '/shared/anim/mouth.js';
 import { makeIdle, stepIdle, IDLE, yawnK } from '/shared/anim/idle.js';
 import { makeBump, stepBump, BUMP, makeReverse, stepReverse, REVERSE, makeStart, stepStart, START } from '/shared/anim/bump.js';
 import { makeFright, stepFright, makeBackoff, stepBackoff } from '/shared/anim/crowd.js';
@@ -285,6 +286,7 @@ export class Renderer3D {
       else if (e.type === 'powerEnd') this.pop((g.red.x + g.blue.x) / 2, (g.red.y + g.blue.y) / 2 - 0.8, 'むてき おわり', '', '#ffe9b0');
       else if (e.type === 'hurry') this.pop(12, 8, 'あと 5びょう！', '', '#ff9a7a');
       else if (e.type === 'tangleHint') { this.puzzle = 2.4; this.pop(Math.min(21, Math.max(3, e.x)), Math.max(1.6, e.y - 1.2), 'からまった？', 'あかとあおを くっつけると ほどける', '#ffe9a8', 3.4); } // 2 人は首をかしげる。長く掛けたまま囲めないときの案内
+      else if (e.type === 'unfreeze') { this.unfreezeEl = 0; } // 止まっていた敵が動き出す（脚をばたつかせ、イガ火は体を振る）
       else if (e.type === 'untangle') { this.phew = 1.0; this.pop(Math.min(22, Math.max(2, e.x)), Math.max(1.4, e.y - 1), 'ほどけた', e.n === 1 ? 'くい1ぽんでは かこめない' : '', '#d8f0ff'); } // からまったラインをほどいた（2 人は「ふう」とほっとした顔）
       else if (e.type === 'huddle') this.pop(Math.min(21.4, Math.max(2.6, e.x)), Math.min(16.4, Math.max(1.6, e.y - 1)), 'あつまれ〜', 'のこり ' + e.n, '#ffd27a'); // なかまよび
       else if (e.type === 'corner') this.pop(Math.min(21.6, Math.max(2.4, e.x)), Math.min(16.4, Math.max(1.6, e.y)), 'かど！', '', '#9fe8ff'); // 角で閉じた
@@ -368,7 +370,7 @@ export class Renderer3D {
       const show = g.phase !== 'miss' || Math.floor(t * 8) % 2 === 1;
       const blink = g.invulnT > 0 && Math.floor(t * 12) % 2 === 0;
       this.red.visible = show && !blink; this.blue.visible = show && !blink;
-      this.lastDt = dt; this.happy = Math.max(0, this.happy - dt); this.phew = Math.max(0, this.phew - dt); this.puzzle = Math.max(0, this.puzzle - dt);
+      this.lastDt = dt; if (this.unfreezeEl != null) this.unfreezeEl += dt; this.happy = Math.max(0, this.happy - dt); this.phew = Math.max(0, this.phew - dt); this.puzzle = Math.max(0, this.puzzle - dt);
       this.hurtP = hurtPose(g.phase === 'miss' ? (g.phaseLen - g.phaseT) / 60 : 99, C.missSec); // ミスのつぶれ・はね上がり・減速する回転
       const mood = g.phase === 'miss' || g.phase === 'gameover' ? 'hurt' : this.happy > 0 || g.powerT > 0 || g.phase === 'clear' || g.phase === 'complete' ? 'happy' : this.phew > 0 ? 'phew' : this.puzzle > 0 ? 'puzzled' : 'normal';
       // 待ちぼうけ（2D と同じ）: 2 人とも 4 秒動かないと相手のほうを向き、7 秒を過ぎると交互にあくび
@@ -378,8 +380,9 @@ export class Renderer3D {
       // こわがり（2D と同じ）: 動いている敵が 2.4 単位以内なら、その自機だけ目を見開き「お」の口で震え、止まっていれば敵のほうへ向く
       const threat = (o) => { if (mood !== 'normal' || g.invulnT > 0 || g.freezeT > 0 || !(g.phase === 'play' || g.phase === 'bonus')) return null; let best = null; for (const e of g.enemies || []) { if (!e.alive) continue; const d = Math.hypot(e.x - o.x, e.y - o.y); if (d < 2.4 && (!best || d < best.d)) best = { d, x: e.x, y: e.y }; } return best; };
       const tr = threat(g.red), tb = threat(g.blue);
-      this.placeActor(this.red, a, { x: g.red.x - g.red.px, y: g.red.y - g.red.py }, t, true, tr ? 'scared' : mood, tr ? 'face' : idle(0), tr || b);
-      this.placeActor(this.blue, b, { x: g.blue.x - g.blue.px, y: g.blue.y - g.blue.py }, t + 1.3, true, tb ? 'scared' : mood, tb ? 'face' : idle(1), tb || a);
+      const fearMood = (o, th) => { const vx = o.x - o.px, vy = o.y - o.py; return Math.hypot(vx, vy) > 1e-4 && vx * (th.x - o.x) + vy * (th.y - o.y) < 0 ? 'grumpy' : 'scared'; }; // 敵から離れる向きに動いているときは「むっ」とした顔（2D と同じ）
+      this.placeActor(this.red, a, { x: g.red.x - g.red.px, y: g.red.y - g.red.py }, t, true, tr ? fearMood(g.red, tr) : mood, tr ? 'face' : idle(0), tr || b);
+      this.placeActor(this.blue, b, { x: g.blue.x - g.blue.px, y: g.blue.y - g.blue.py }, t + 1.3, true, tb ? fearMood(g.blue, tb) : mood, tb ? 'face' : idle(1), tb || a);
       const pw = g.powerT > 0;
       this.auras[0].visible = this.auras[1].visible = pw;
       if (pw) { this.auras[0].position.set(a.x - 12, 0.3, a.y - 9); this.auras[1].position.set(b.x - 12, 0.3, b.y - 9); const s = 1 + 0.1 * Math.sin(t * 12); this.auras[0].scale.setScalar(s); this.auras[1].scale.setScalar(s); }
@@ -387,7 +390,7 @@ export class Renderer3D {
       const on = new Set(g.rope.anchors.map((x) => x.peg));
       if (this.pegSt && this.pegSt.g !== g.def) this.pegSt = null;
       this.pegSt = this.pegSt || Object.assign(makePegs(), { g: g.def }); const pel = stepPegs(this.pegSt, on, this.lastDt || 1 / 60); // ラインが掛かった杭はぷるんとふくらむ
-      this.pegs.forEach((p, i) => { p.userData.glow.material.opacity = on.has(i) ? 0.5 + 0.3 * Math.sin(t * 8) : 0; const r = ringOut(pel.get(i), PEG_POP); p.scale.set(1 + r, 1 - r * 0.4, 1 + r); });
+      this.pegs.forEach((p, i) => { p.userData.glow.material.opacity = on.has(i) ? 0.5 + 0.3 * Math.sin(t * 8) : 0; const r = ringOut(pel.get(i), PEG_POP); p.scale.set(1 + r, 1 - r * 0.4, 1 + r); p.rotation.z = ringOut(this.pegSt.off.get(i), PEG_TWANG); /* 外れた杭ははじかれて根もとを軸に揺れる */ });
       // 回収対象
       const tmp = { x: 0, y: 0 };
       this.fright = this.fright || makeFright(); // 驚きは近い子から 0.15 秒遅れて仲間へ伝わる
@@ -415,7 +418,7 @@ export class Renderer3D {
         if (role) { const h2 = Math.abs(Math.sin(t * (role === 'walk' ? 7 : 5) + i * 1.7)); o.userData.body.position.y = h2 * (role === 'call' ? 0.2 : 0.14); }
         const blink = !scared && !role && ((t + i * 0.83) % 3.4) < 0.12;
         for (const e of o.userData.eyes) e.scale.set(0.45 * (scared ? 1.25 : 1), 0.45 * (scared ? 1.35 : blink ? 0.12 : 1), 0.45);
-        o.userData.smile.visible = !scared; o.userData.smile.scale.setScalar(role === 'call' ? 0.6 : 0.32); o.userData.oh.visible = scared;
+        o.userData.smile.visible = !scared && role !== 'call'; o.userData.smile.scale.setScalar(0.32); o.userData.oh.visible = scared || role === 'call'; /* 呼ぶ子は「あつまれ〜」の 4 音節で丸い口を開け閉め */ if (role === 'call') o.userData.oh.scale.set(0.5, 0.75 * chantOpen(t, i * 0.37), 0.4); else o.userData.oh.scale.set(0.4, 0.5, 0.4);
         o.userData.notes.forEach((s, k) => { // ♪ は上がりながら小さくなる（2D と同じ）
           s.visible = role === 'call' || (role === 'walk' && k === 0);
           if (!s.visible) return;
@@ -441,11 +444,13 @@ export class Renderer3D {
         if (e.kind === 'patrol') {
           // 三脚歩行（2D と同じ shared/anim/gait.js）: 進んだ距離で脚を運び、体は 1 歩ごとに小さく上下する
           const gs = (o.userData.gait = o.userData.gait || makeGait()), ph = advanceGait(gs, tmp.x, tmp.y);
-          for (const l of o.userData.legs || []) { const lg = tripodLeg(ph, l.userData.i, l.userData.sd, undefined, strobeFade(gs.dph)); l.position.z = l.userData.z + lg.pos; l.position.y = 0.08 + lg.lift * 0.07; l.rotation.z = l.userData.sd * (1.1 - lg.lift * 0.35); }
+          const sg = struggle(this.unfreezeEl ?? 9); o.rotation.y += sg.body; /* 凍りが解けた直後は脚をばたつかせ体を振る */
+          for (const l of o.userData.legs || []) { const lg = tripodLeg(ph + sg.leg, l.userData.i, l.userData.sd, undefined, strobeFade(gs.dph)); l.position.z = l.userData.z + lg.pos; l.position.y = 0.08 + lg.lift * 0.07; l.rotation.z = l.userData.sd * (1.1 - lg.lift * 0.35); }
           o.userData.body.position.y = Math.abs(Math.sin(ph * Math.PI * 2)) * 0.02;
         }
         else {
-          const rl = (o.userData.roll = o.userData.roll || makeRoll()); o.userData.spikes.rotation.set(advanceRoll(rl, tmp.x, tmp.y), 0, 0); // 進む向き（ローカル +z）へ、進んだ距離 ÷ 半径だけ転がる o.userData.body.position.y = Math.sin(t * 6 + i) * 0.05;
+          const rl = (o.userData.roll = o.userData.roll || makeRoll()); o.userData.spikes.rotation.set(advanceRoll(rl, tmp.x, tmp.y), 0, 0); /* 進む向き（ローカル +z）へ、進んだ距離 ÷ 半径だけ転がる */
+          const sg = struggle(this.unfreezeEl ?? 9); o.rotation.y += sg.body * 2; o.userData.body.position.y = burrBob(t + i, rl.a, 0.05); /* 上下の揺らぎは転がった角度でも進む（速いほど速い）。前はこの行がコメントの中に入っていて上下していなかった */
           // 表情: 自機が 3 単位以内だと眉がつり上がり目を細めて震える（怒り顔）。ふだんはときどきまばたき
           const dn = Math.min(Math.hypot(a.x - tmp.x, a.y - tmp.y), Math.hypot(b.x - tmp.x, b.y - tmp.y)), mad = dn < 3;
           const blink = !mad && ((t + i * 1.3) % 2.9) < 0.12;
@@ -466,6 +471,9 @@ export class Renderer3D {
       // ミスでは、ぶつかった敵と反対へ飛ばされ、終わりに元の位置へ戻る（見た目だけ）
       if (g.phase === 'miss' && this.hurtP && this.knockDir) [this.red, this.blue].forEach((o, k) => { const kd = this.knockDir[k]; if (!kd) return; o.position.x += kd.x * HURT.knock * this.hurtP.kb; o.position.z += kd.y * HURT.knock * this.hurtP.kb; });
       this.bumpSt = this.bumpSt || [makeBump(), makeBump()];
+      // 流れに入った瞬間: しぶきと、縦につぶれてぷるんと戻る（2D と同じ SPLASH）
+      this.splSt = this.splSt || [{}, {}];
+      [this.red, this.blue].forEach((o, k) => { const p = k ? g.blue : g.red; if (stepSplash(this.splSt[k], g.phase === 'play' || g.phase === 'bonus' ? inStream(g.streams, p) : null, this.lastDt || 1 / 60)) this.burst(p.x, p.y, 0xa8dcff, 14); const r = ringOut(this.splSt[k].el, SPLASH); if (r) o.userData.body.scale.set(o.userData.body.scale.x * (1 + 0.6 * r), o.userData.body.scale.y * (1 - r), o.userData.body.scale.z * (1 + 0.6 * r)); });
       [this.red, this.blue].forEach((o, k) => { const bp = stepBump(this.bumpSt[k], k ? g.blue : g.red, C.playerRadius, 24, 18, this.lastDt || 1 / 60); if (this.bumpSt[k].el === 0) { const p = k ? g.blue : g.red; this.burst(p.x, p.y, 0xe8dcb4, 6, true); } if (!(bp.k > 0)) return; o.position.x += bp.nx * bp.off; o.position.z += bp.ny * bp.off; const b = o.userData.body; b.scale.y *= 1 - BUMP.squash * 0.8 * bp.k; b.scale.x *= 1 + BUMP.squash * 0.5 * bp.k; b.scale.z *= 1 + BUMP.squash * 0.5 * bp.k; });
       // 月光花
       (this.blooms || []).forEach((o, i) => { const b = g.blooms[i]; if (!b) return; o.userData.sprout.visible = b.alive; o.userData.halo.visible = b.alive; o.userData.halo.material.opacity = 0.18 + 0.08 * Math.sin(t * 3); if (b.alive) o.userData.flower.rotation.y = t * 0.4; });
@@ -676,14 +684,17 @@ export class Renderer3D {
     const moving = Math.hypot(v.x, v.y) > 1e-4;
     const ry0 = o.rotation.y;
     const tdt = this.lastDt || 1 / 60; // 向きの補間は経過時間で（毎フレームの割合だと fps で速さが変わる。90° に約 0.3 秒）
-    if (moving) o.rotation.y = turnToward(o.rotation.y, Math.atan2(v.x, v.y), tdt);
-    else if (idle && mate) o.rotation.y = turnToward(o.rotation.y, Math.atan2(mate.x - p.x, mate.y - p.y) * (idle === 'face' ? 0.8 : 0.6), tdt, idle === 'face' ? 13 : 3.6); // 相手（こわがりは敵）のほうへ半分ほど向く（正面の顔は見えたまま）
+    const wantY = moving ? Math.atan2(v.x, v.y) : idle && mate ? Math.atan2(mate.x - p.x, mate.y - p.y) * (idle === 'face' ? 0.8 : 0.6) : null;
+    if (moving) o.rotation.y = turnToward(o.rotation.y, wantY, tdt, TURN_STYLE[o === this.red ? 'round' : 'square']); // 振り向きの性格: アカネは速く（k 12）、ソラはゆっくり（k 6.5）
+    else if (idle && mate) o.rotation.y = turnToward(o.rotation.y, wantY, tdt, idle === 'face' ? 13 : 3.6); // 相手（こわがりは敵）のほうへ半分ほど向く（正面の顔は見えたまま）
     else if (!live) o.rotation.y = 0;
     const body = o.userData.body, u0 = o.userData;
     // 歩き方（shared/anim/persona.js）: アカネは距離 0.55 で 1 跳ね（高さ 0.12・着地でつぶれる）、ソラは 1.3 で 1 周すべって左右に傾く。止まっているときは前の上下
     const kind = o === this.red ? 'round' : 'square', pph = advanceGait((o.userData.persSt = o.userData.persSt || makeGait()), p.x, p.y, PERSONA[kind]);
     const pp = moving && live ? personaPose(kind, pph, 0.12, strobeFade(o.userData.persSt.dph)) : null; // 遅い fps では跳ね・傾きを平均の形へ寄せる
-    const bob = pp ? pp.y : (1 + Math.sin(t * 4)) * 0.0125; // 0 より下に沈まない（前は −0.02 まで地面にめり込んだ）
+    const so = live && mood !== 'hurt' ? stepStop((o.userData.stopSt = o.userData.stopSt || makeStop()), kind, v.x, v.y, tdt) : { y: 0, ox: 0, oy: 0 }; /* 止まり方の性格（2D と同じ）: アカネはもう 1 回小さく跳ね、ソラはすっとすべり出して戻る */
+    o.position.x += so.ox; o.position.z += so.oy;
+    const bob = so.y + (pp ? pp.y : (1 + Math.sin(t * 4)) * 0.0125); // 0 より下に沈まない（前は −0.02 まで地面にめり込んだ）
     body.position.y = bob;
     const sq = (u0.sq = (u0.sq || 0) + ((moving ? 0.05 : 0) - (u0.sq || 0)) * (1 - Math.exp(-tdt * 14))); // 動き出し・止まり際は指数でつなぐ
     const hp = o.userData.hopPose; // 跳ねのため・着地のつぶれ（無ければ 1）
@@ -698,15 +709,20 @@ export class Renderer3D {
       const yawn = idle === 'yawn' ? yawnK(this.idleT, o === this.red ? 11 : 29) : 0;
       const scared = mood === 'scared';
       const phew = mood === 'phew';
-      const ey = mood === 'hurt' ? 0.15 : scared ? 1.35 : idle === 'yawn' || phew ? 0.12 : wink ? 0.12 : 1;
+      const grumpy = mood === 'grumpy'; /* むっとした顔: 目を細め、への字の口、ほっぺをふくらませる */
+      const ey = mood === 'hurt' ? 0.15 : scared ? 1.35 : grumpy ? 0.5 : idle === 'yawn' || phew ? 0.12 : wink ? 0.12 : 1;
+      const gz = stepGaze((u.gazeSt = u.gazeSt || makeGaze()), live && wantY != null ? gazeLead(o.rotation.y, wantY) : 0, 0, tdt); /* 黒目が体より先に見たい向きへ（体が追いつくと真ん中へ戻る）。rotation.y が増える＝ローカル +x 側 */
+      for (const e of u.eyes) { const pu = e.children[1], hl = e.children[2]; if (pu) pu.position.x = gz.x * GAZE.max; if (hl) hl.position.x = -0.015 + gz.x * GAZE.max; }
       for (const e of u.eyes) { e.scale.y = e.scale.x * ey; e.visible = mood !== 'happy' && !phew; e.userData.arc.visible = mood === 'happy' || phew; e.userData.arc.rotation.z = phew ? Math.PI : 0; } // 笑顔は ∩ の目、ほっとした顔は ‿ の閉じた目（細めた目はにらんで見えた）
       u.face.open.visible = mood === 'happy' || scared || phew || yawn > 0.05;
-      u.face.open.scale.set(scared || phew ? 0.45 : yawn ? 0.7 : 1, scared ? 0.9 : phew ? 0.6 : yawn ? 0.6 + 1.1 * yawn : mood === 'happy' && this.joy && this.happy > 0 ? talkOpen(this.joy.happy - this.happy) : 1, 1); /* 捕まえた瞬間は「やった！」の 3 音節で口を開け閉め */ // あくびは口を縦に、こわがりは小さく丸く開ける
+      u.face.open.scale.set(scared || phew ? 0.45 : yawn ? 0.7 : 1, scared ? 0.9 : phew ? exhaleOpen(1 - this.phew) : yawn ? 0.6 + 1.1 * yawn : mood === 'happy' && this.joy && this.happy > 0 ? talkOpen(this.joy.happy - this.happy) : 1, 1); /* 捕まえた瞬間は「やった！」の 3 音節、ほどけた直後は「ふっ、ふっ、ふう」で口を開け閉め */ // あくびは口を縦に、こわがりは小さく丸く開ける
       u.face.smile.visible = mood !== 'happy' && !scared && !phew && !(yawn > 0.05);
-      u.face.smile.rotation.z = mood === 'hurt' ? 0 : Math.PI; // ミスはへの字
-      for (const c of u.face.cheeks) c.visible = mood !== 'hurt';
+      u.face.smile.rotation.z = mood === 'hurt' || grumpy ? 0 : Math.PI; // ミス・むっとした顔はへの字
+      for (const c of u.face.cheeks) { c.visible = mood !== 'hurt'; c.scale.setScalar(grumpy ? 1.4 : 1); }
       if (mood === 'happy') body.position.y += Math.abs(Math.sin(t * 12)) * 0.08; // うれしくて跳ねる
-      body.rotation.y = mood === 'hurt' && this.hurtP ? this.hurtP.ang : this.joy && this.happy > 0 && live ? (joySpin(this.joy, this.joy.happy - this.happy) * (o === this.red ? -1 : 1)) % (2 * Math.PI) : 0; // 捕獲の決めのくるり（2 人で反対回り） // ミスでくるくる回る（ぶつかってつぶれてから回り、減速して正面で止まる）
+      const dance = this.joy && this.joy.big && this.happy > 0 && live && mate ? joyDance(this.joy, this.joy.happy - this.happy, Math.atan2(mate.y - p.y, mate.x - p.x), o === this.red ? 1 : -1) : null; /* 大捕獲: 2 人で向かい合って鏡のように輪を描く（2D と同じ） */
+      if (dance) { o.position.x += dance.x; o.position.z += dance.y; }
+      body.rotation.y = mood === 'hurt' && this.hurtP ? this.hurtP.ang : dance ? Math.atan2(Math.sin(Math.atan2(mate.x - p.x, mate.y - p.y) - o.rotation.y), Math.cos(Math.atan2(mate.x - p.x, mate.y - p.y) - o.rotation.y)) * Math.min(1, (this.joy.happy - this.happy) / 0.12, this.happy / 0.2) : this.joy && this.happy > 0 && live ? (joySpin(this.joy, this.joy.happy - this.happy) * (o === this.red ? -1 : 1)) % (2 * Math.PI) : 0; // 捕獲の決めのくるり（2 人で反対回り） // ミスでくるくる回る（ぶつかってつぶれてから回り、減速して正面で止まる）
       { const bm = body.children[0] && body.children[0].material, fl = mood === 'hurt' && this.hurtP ? this.hurtP.flash || 0 : 0; if (bm && bm.emissive) bm.emissive.setScalar(fl * 0.9); } // ぶつかった瞬間は白く光って止まる（ヒットストップ）
       if (mood === 'hurt' && this.hurtP) { body.position.y += this.hurtP.y; body.scale.x *= this.hurtP.sx; body.scale.y *= this.hurtP.sy; body.scale.z *= this.hurtP.sx; }
       body.rotation.x = -0.18 * yawn + (scared ? -0.12 : 0) + (phew ? -0.1 * Math.sin(Math.min(1, this.phew) * Math.PI) : 0); // ほっとして少し胸をそらす // あくび・こわがりで少しのけぞる
@@ -734,7 +750,7 @@ export class Renderer3D {
         u.lean = { x: stepWobble(u.leanX, Math.min(0.2, sp2 * 0.035), dtw, LEAN), z: stepWobble(u.leanZ, Math.max(-0.22, Math.min(0.22, -(dr2 / Math.max(dtw, 1e-3)) * 0.035)), dtw, LEAN) };
         body.rotation.x += u.lean.x; body.rotation.z += u.lean.z;
         // 待機の重心移動: 止まって 1.2 秒たつと左右へ体重をかけ、1.4〜3.6 秒（乱数）ためて反対へ移す
-        const iv = stepIdle((u.idleSt = u.idleSt || makeIdle(o === this.red ? 11 : 29)), sp2 > 1e-3 || pz || scared, dtw);
+        const iv = stepIdle((u.idleSt = u.idleSt || makeIdle(o === this.red ? 11 : 29)), sp2 > 1e-3 || pz || scared || grumpy, dtw);
         body.position.x += iv * IDLE.shift * 1.2; body.rotation.z += -iv * IDLE.tilt + (pp ? pp.roll : 0); // ソラはすべりながら左右に傾く
       }
       if (pz) { for (const e of u.eyes) e.scale.y = e.scale.x * 1.1; u.face.smile.visible = false; u.face.open.visible = true; u.face.open.scale.set(0.35, 0.4, 1); }

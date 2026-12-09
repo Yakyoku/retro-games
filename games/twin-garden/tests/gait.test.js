@@ -55,3 +55,18 @@ test('遅い fps のストロボ対策: 60fps では形を変えず、1 フレ�
   const p = personaPose('round', 0.1, 0.14, 0); assert.ok(Math.abs(p.y - 0.14 * 2 / Math.PI) < 1e-9 && p.sy === 1);
   assert.ok(strobeFade(0.3) > 0 && strobeFade(0.3) < 1, '途中はなめらかに');
 });
+
+import { struggle, STRUGGLE, burrBob } from '../shared/anim/gait.js';
+test('凍りが解けた直後のもがき: 0.6 秒だけ脚と体を振り、弱まって 0 へ（つながる）。イガ火の揺らぎは速く転がるほど速い', () => {
+  let flips = 0, prev = 0, maxLeg = 0;
+  for (let el = 0; el < STRUGGLE.sec; el += 1 / 240) { const s = struggle(el); if (Math.sign(s.leg) !== Math.sign(prev) && s.leg !== 0 && prev !== 0) flips++; maxLeg = Math.max(maxLeg, Math.abs(s.leg)); prev = s.leg; }
+  assert.ok(flips >= 10, `振れ ${flips}`);
+  assert.ok(maxLeg > 0.15 && maxLeg <= STRUGGLE.leg);
+  const end = struggle(STRUGGLE.sec - 1e-6); assert.ok(Math.abs(end.leg) < 0.03 && Math.abs(end.body) < 0.02);
+  assert.deepEqual(struggle(STRUGGLE.sec), { leg: 0, body: 0 });
+  assert.deepEqual(struggle(NaN), { leg: 0, body: 0 });
+  // 1 秒間の上下の山の数: 止まっている（転がった角度が増えない）より、速く転がる（1 秒に 10 rad）ほうが多い
+  const peaks = (w) => { let n = 0, a = burrBob(0, 0), b = burrBob(1 / 240, w / 240); for (let k = 2; k < 240; k++) { const c = burrBob(k / 240, (w * k) / 240); if (b > a && b > c) n++; a = b; b = c; } return n; };
+  assert.ok(peaks(10) > peaks(0));
+  assert.ok(Number.isFinite(burrBob(1, NaN)));
+});

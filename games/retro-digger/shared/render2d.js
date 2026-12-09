@@ -1,10 +1,10 @@
 // 2D の描画（Canvas 2D・ベクター）。画素を拡大せず、表示解像度（devicePixelRatio 込み）でそのまま描くので 4K でも輪郭が崩れない。
 // 土の層は面ごと・大きさが変わったときだけ描き直し、掘削跡は増えた分だけ足す（毎フレーム全体を作り直さない）。
 import { THEMES } from './stages.js';
-import { inflateAmount, inflateRecovering, airPunch, HOP_CONTACT_SEC, hopPose, makeSway, swayStep, blendTo } from './rules.js';
+import { inflateAmount, inflateRecovering, airPunch, HOP_CONTACT_SEC, hopPose, makeSway, swayStep, blendTo, spreadOffsets } from './rules.js';
 import { RULES } from './config.js';
 import { PAL, drawHero, drawChaser, drawFire, drawRock, drawFlame, turnTrack } from './sprites2d.js';
-const TURNS = new WeakMap(), SWAYS = new WeakMap(); // 主人公・敵ごとの向き変えのつなぎ（見た目だけ）
+const TURNS = new WeakMap(), SWAYS = new WeakMap(), SPREAD = new WeakMap(); // 主人公・敵ごとの向き変えのつなぎ（見た目だけ）
 
 const SPR = 1.28; // キャラクターの描画倍率（当たり判定は変えない）
 
@@ -257,8 +257,13 @@ export function createRenderer2D(canvas) {
         ctx.globalAlpha = 1;
       }
     }
+    // 12/9: 重なった敵は見た目だけ押し離して描く（0.1 秒でならす。当たり判定はそのまま）
+    const solid = g.enemies.filter((e) => e.alive && e.state !== 'ghost' && e.state !== 'ghostWarn' && e.state !== 'pop' && e.state !== 'crushed');
+    const sp = spreadOffsets(solid, (e) => [L(e.px, e.x), L(e.py, e.y)], 0.9, 0.42);
     for (const e of g.enemies) {
-      const x = X(L(e.px, e.x)), y = Y(L(e.py, e.y));
+      const so = SPREAD.get(e) || (SPREAD.set(e, { x: 0, y: 0, t }), SPREAD.get(e)), tg = sp.get(e) || [0, 0], kk = Math.min(1, Math.max(0, t - so.t) * 10); so.t = t;
+      so.x += (tg[0] - so.x) * kk; so.y += (tg[1] - so.y) * kk;
+      const x = X(L(e.px, e.x) + so.x), y = Y(L(e.py, e.y) + so.y);
       const amt = inflateAmount(e.inf, g.diff.pumpsToPop);
       const recovering = inflateRecovering(e.inf);
       const lookX = Math.sign(P.x - e.x), lookY = Math.sign(P.y - e.y);
@@ -279,7 +284,7 @@ export function createRenderer2D(canvas) {
     const px = X(L(P.px, P.x)), py = Y(L(P.py, P.y));
     if (g.pump.state !== 'idle' && !P.dead) {
       let tx, ty;
-      if (g.pump.state === 'attached' && g.pump.target) { tx = X(g.pump.target.x); ty = Y(g.pump.target.y); }
+      if (g.pump.state === 'attached' && g.pump.target) { const so = SPREAD.get(g.pump.target); tx = X(g.pump.target.x + (so?.x || 0)); ty = Y(g.pump.target.y + (so?.y || 0)); }
       else { const d = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[P.face]; tx = px + d[0] * g.pump.len * S; ty = py + d[1] * g.pump.len * S; }
       hose(px, py, tx, ty, g.pump.state === 'attached', t, g.pump.cool);
     }

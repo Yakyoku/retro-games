@@ -63,6 +63,7 @@ export const TUNE3D = {
   fireRange: 3,               // セル
   fireTime: 1.0,
   rockFall: 9.0,              // m/s（最大）
+  rockGravity: 9.8,           // m/s²（12/9: 以前は 22。落ちる 1.17m を 0.33 秒 → 0.49 秒。当たりは落ち始めから同じ）
   enemyRadius: 0.55,
   ghostAfterNoPath: 4.5,
   ghostEvery: [13, 19],

@@ -11,7 +11,7 @@ namespace SkywardRuins
         public ViewMode mode;
         GameDatabase db; GameViewBase view; Hud hud; Sim sim;
         enum Flow { Playing, Paused, Result }
-        Flow flow; float acc, resultAt = -1; string scoreKey; bool newRecord;
+        Flow flow; FrameClock clock; float resultAt = -1; string scoreKey; bool newRecord;
         int tutorialStep; float tutorialT; readonly HashSet<EvType> tutorialSeen = new HashSet<EvType>();
         bool firstStepDone;
 
@@ -47,7 +47,7 @@ namespace SkywardRuins
             view.Begin(sim);
             scoreKey = SaveService.ScoreKey(mode, diff, s.Assist);
             hud.SetHigh(diff == Difficulty.Practice ? 0 : SaveService.HighScore(scoreKey));
-            acc = 0; resultAt = -1; flow = Flow.Playing; newRecord = false; firstStepDone = false;
+            clock.Reset(); resultAt = -1; flow = Flow.Playing; newRecord = false; firstStepDone = false;
             tutorialStep = 0; tutorialT = 0; tutorialSeen.Clear();
             UIRoot.Instance.menu.Hide();
             if (InputRouter.Instance != null) InputRouter.Instance.ReleaseAll();
@@ -67,26 +67,24 @@ namespace SkywardRuins
                 if (input != null && input.PausePressed()) { Pause("一時停止"); }   // alloc-ok: 出来事（一時停止・結果・撃破など）の時だけ
                 else
                 {
-                    acc += dt;
-                    float step = sim.Dt; int steps = 0;
-                    while (acc >= step && steps < db.tuning.maxStepsPerFrame)
+                    // 10fps まで遊びの速さが落ちない（FrameClock、core-tests の motion で計測）
+                    float step = sim.Dt; int steps = clock.Advance(dt, step, db.tuning.maxStepsPerFrame);
+                    for (int k = 0; k < steps; k++)
                     {
                         // ヒットストップ：大きい撃破の直後は数ステップだけ論理を止める（全部が止まるので避けやすさは変わらない）
-                        if (hitStop > 0) { view.Capture(); hitStop--; if (hitStop == 0) hitStopCool = Looks.HitStopCooldown; acc -= step; steps++; continue; }   // Capture で前回＝今回にして補間で揺れないようにする
+                        if (hitStop > 0) { view.Capture(); hitStop--; if (hitStop == 0) hitStopCool = Looks.HitStopCooldown; continue; }   // Capture で前回＝今回にして補間で揺れないようにする
                         if (hitStopCool > 0) hitStopCool--;
                         var f = input != null ? input.ReadGame(VR) : default;
                         view.Capture();
                         sim.Step(f);
                         firstStepDone = true;
                         foreach (var e in sim.Events) HandleEvent(e, f);   // alloc-ok: 出来事（一時停止・結果・撃破など）の時だけ
-                        acc -= step; steps++;
                         if (Session.tutorial) TutorialTick(f, step);
                     }
-                    if (steps >= db.tuning.maxStepsPerFrame) acc = 0;   // 停止復帰などで溜まった分は捨てる（一気に進めない）
                     if (resultAt > 0 && Time.unscaledTime >= resultAt) ShowResult();   // alloc-ok: 出来事（一時停止・結果・撃破など）の時だけ
                 }
             }
-            view.Render(flow == Flow.Playing ? acc / sim.Dt : 1f, flow == Flow.Playing ? dt : 0f);
+            view.Render(flow == Flow.Playing ? clock.Alpha(sim.Dt) : 1f, flow == Flow.Playing ? dt : 0f);
             hud.Tick(sim, set, VR, input != null && input.TouchActive && flow == Flow.Playing, Session.tutorial);
             hud.ShowHelp(flow == Flow.Playing && !VR && !(input != null && input.TouchActive) ? "Z: 対空  X: 対地  Esc: 一時停止（設定で変更可）" : "");
         }
@@ -159,7 +157,7 @@ namespace SkywardRuins
             UIRoot.Instance.menu.Hide();
             if (AudioDirector.Instance != null) AudioDirector.Instance.PauseBgm(false);
             if (InputRouter.Instance != null) InputRouter.Instance.ReleaseAll();   // 押しっぱなしで突然動かない
-            acc = 0; flow = Flow.Playing;
+            clock.Reset(); flow = Flow.Playing;
         }
 
         void ToTitle() { if (AudioDirector.Instance != null) AudioDirector.Instance.PlayBgm(null); Services.LoadScene("Title"); }

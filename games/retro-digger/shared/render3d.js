@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { TUNE3D as T, RULES } from './config.js';
 import { THEMES } from './stages.js';
 import { cellCenter, isOpen } from './game3d.js';
-import { inflateAmount, inflateRecovering, airPunch, crushPose, emergePose } from './rules.js';
+import { inflateAmount, inflateRecovering, airPunch, crushPose, emergePose, spreadOffsets } from './rules.js';
 import { makeChaser, makeFire, poseEnemy, makeRock, makeNozzle, poseNozzleHand, disposeTree } from './models3d.js';
 
 const C = T.cell, H = T.height;
@@ -403,15 +403,20 @@ export function createWorld3D(renderer, { quality = 'high' } = {}) {
     const L = (a, b) => a + (b - a) * alpha;
     // 敵
     const P = g.player;
+    // 12/9: 重なった敵は見た目だけ押し離す（0.1 秒でならす。当たり判定はそのまま）
+    const solid = g.enemies.filter((e) => e.alive && e.state !== 'ghost' && e.state !== 'ghostWarn' && e.state !== 'pop' && e.state !== 'crushed');
+    const sp = spreadOffsets(solid, (e) => [L(e.px, e.x), L(e.pz, e.z)], 0.75 * C, 0.3 * C);
     for (const e of g.enemies) {
       const o = enemyObjs.get(e); if (!o) continue;
+      const so = o.userData.spread || (o.userData.spread = { x: 0, z: 0 }), tg = sp.get(e) || [0, 0], kk = Math.min(1, dt * 10);
+      so.x += (tg[0] - so.x) * kk; so.z += (tg[1] - so.z) * kk;
       const amt = inflateAmount(e.inf, g.diff.pumpsToPop), rec = inflateRecovering(e.inf);
       const popT = e.state === 'pop' ? e.t : 0;
       o.visible = !(e.state === 'pop' && popT > 0.08);
       if (e.state === 'crushed') { o.visible = e.t < 1.2; const c = crushPose(e.t); o.scale.set(1.3 * c.sx / 1.35, 0.2 * c.sy / 0.32, 1.3 * c.sx / 1.35); /* 12/9: 0.06 秒でつぶれてはね返る */ o.position.set(e.x, 0, e.z); continue; }
       const pu = airPunch(e.inf), em = e.state === 'land' ? emergePose(e.t) : { sx: 1, sy: 1 }; o.scale.set((1 + pu) * em.sx, (1 + pu * 0.5) * em.sy, (1 + pu) * em.sx); // 空気を入れた直後の弾み・土から出た直後の伸び縮み（12/9）
       const gy = e.state === 'ghost' ? 0.35 + Math.sin(t * 3 + e.id) * 0.15 : 0;
-      o.position.set(L(e.px, e.x), gy, L(e.pz, e.z));
+      o.position.set(L(e.px, e.x) + so.x, gy, L(e.pz, e.z) + so.z);
       // 体は主人公の方を見る（歩くときは進行方向）
       const toP = Math.atan2(P.x - e.x, P.z - e.z);
       const want = e.state === 'walk' ? e.yaw : e.state === 'charge' || e.state === 'breath' ? e.yaw : toP;
@@ -524,7 +529,7 @@ export function createWorld3D(renderer, { quality = 'high' } = {}) {
     const hand = view.handPos;
     if (hand && g.pump.state !== 'idle') {
       let end = null;
-      if (g.pump.state === 'attached' && g.pump.target) end = new THREE.Vector3(g.pump.target.x, 0.75 + g.pump.target.y, g.pump.target.z);
+      if (g.pump.state === 'attached' && g.pump.target) { const so = enemyObjs.get(g.pump.target)?.userData.spread; end = new THREE.Vector3(g.pump.target.x + (so?.x || 0), 0.75 + g.pump.target.y, g.pump.target.z + (so?.z || 0)); }
       else if (g.pumpRay) { const r = g.pumpRay; end = new THREE.Vector3(r.o[0] + r.d[0] * g.pump.len, r.o[1] + r.d[1] * g.pump.len, r.o[2] + r.d[2] * g.pump.len); }
       if (end && end.distanceTo(hand) > 0.05) {
         const mid = hand.clone().lerp(end, 0.5); mid.y -= Math.min(0.6, hand.distanceTo(end) * 0.08);

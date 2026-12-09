@@ -20,3 +20,28 @@ test('距離で決まるので 30fps でも同じ高さ、止まると止まる'
   assert.ok(a30.every((p, i) => Math.abs(p.y - a60[i * 2 + 1].y) < 1e-9));
   const st = makeGait(); advanceGait(st, 1, 1, PERSONA.round); const ph = advanceGait(st, 1, 1, PERSONA.round); assert.equal(ph, 0);
 });
+
+import { makeStop, stepStop, STOP_STYLE, TURN_STYLE } from '../shared/anim/persona.js';
+test('止まり方の性格: アカネはもう 1 回小さく跳ね、ソラは進んでいた向きへすべり出して戻る（30/60/90fps で同じ・飛ばない）', () => {
+  const run = (kind, fps) => {
+    const st = makeStop(), dt = 1 / fps, out = []; let prev = { y: 0, ox: 0, oy: 0 };
+    for (let i = 0; i < fps; i++) { const r = stepStop(st, kind, 5 / 60, 0, dt); assert.equal(r.y, 0); }
+    let maxJump = 0;
+    for (let i = 0; i < fps; i++) { const r = stepStop(st, kind, 0, 0, dt); maxJump = Math.max(maxJump, Math.abs(r.y - prev.y), Math.abs(r.ox - prev.ox)); prev = r; out.push(r); }
+    return { maxY: Math.max(...out.map((r) => r.y)), maxX: Math.max(...out.map((r) => r.ox)), minX: Math.min(...out.map((r) => r.ox)), end: out.at(-1), maxJump: maxJump * fps / 60 };
+  };
+  for (const fps of [30, 60, 90]) {
+    const a = run('round', fps), b = run('square', fps);
+    assert.ok(a.maxY > STOP_STYLE.round.hop * 0.9 && a.maxY <= STOP_STYLE.round.hop + 1e-9, `アカネ ${a.maxY}`);
+    assert.equal(a.maxX, 0);
+    assert.equal(b.maxY, 0);
+    assert.ok(b.maxX > 0.08 && b.maxX < 0.1 && b.minX >= 0, `ソラ ${b.maxX}`); // 進んでいた +x の向きへ
+    assert.deepEqual(a.end, { y: 0, ox: 0, oy: 0 }); assert.deepEqual(b.end, { y: 0, ox: 0, oy: 0 });
+    assert.ok(a.maxJump < 0.03 && b.maxJump < 0.03);
+  }
+  // 途中で動き出しても消えずに最後まで続く（飛ばない）
+  const st = makeStop(); stepStop(st, 'round', 0.1, 0, 1 / 60); const r1 = stepStop(st, 'round', 0, 0, 0.1); const r2 = stepStop(st, 'round', 0.1, 0, 1 / 60);
+  assert.ok(r2.y > 0 && Math.abs(r2.y - r1.y) < 0.02);
+  assert.ok(TURN_STYLE.round > TURN_STYLE.square);
+  assert.deepEqual(stepStop(makeStop(), 'square', NaN, 0, NaN), { y: 0, ox: 0, oy: 0 });
+});

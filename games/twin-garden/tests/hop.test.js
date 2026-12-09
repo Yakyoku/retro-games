@@ -70,3 +70,25 @@ test('れんさで決めのポーズが段々大きくなり、上限を超え�
   }
   assert.deepEqual(joyLevel(3, 1), joyLevel(3), 'れんさなしは今までどおり');
 });
+
+import { joyDance, DANCE, joyLevel as joyLv } from '../shared/anim/hop.js';
+test('大捕獲のダンス: 向かい合って鏡のように輪を描き、始まりと終わりはずれ 0（8 匹未満は踊らない）', () => {
+  const big = joyLv(9), mid = joyLv(4);
+  assert.deepEqual(joyDance(mid, 0.2, 0, 1), { x: 0, y: 0 });
+  const phi = 0.4; let maxD = 0, prev = { x: 0, y: 0 }, jump = 0;
+  for (let el = 0; el <= DANCE.sec + 0.05; el += 1 / 240) {
+    const a = joyDance(big, el, phi, 1), b = joyDance(big, el, phi + Math.PI, -1);
+    maxD = Math.max(maxD, Math.hypot(a.x, a.y)); jump = Math.max(jump, Math.hypot(a.x - prev.x, a.y - prev.y)); prev = a;
+    // 鏡: 相手（反対の向き・反対回り）のずれは、2 人の間の垂直二等分線に対して自分のずれを映したもの（相手の向きの成分は反対、横の成分は同じ）
+    const ux = Math.cos(phi), uy = Math.sin(phi);
+    assert.ok(Math.abs((a.x * ux + a.y * uy) + (b.x * ux + b.y * uy)) < 1e-9);
+    assert.ok(Math.abs((-a.x * uy + a.y * ux) - (-b.x * uy + b.y * ux)) < 1e-9);
+  }
+  assert.ok(maxD > DANCE.r * 1.9 && maxD <= DANCE.r * 2 + 1e-9, `${maxD}`);
+  const end = joyDance(big, DANCE.sec, phi, 1); assert.ok(Math.hypot(end.x, end.y) < 1e-9);
+  assert.ok(jump < 0.02, `${jump}`); // 1/240 秒に 0.02 未満（60fps の 1 フレームで 0.08 未満）
+  // 輪の中心は相手の向きにある（いちばん遠いずれは相手のほう）
+  let far = { x: 0, y: 0 }; for (let el = 0; el <= DANCE.sec; el += 1 / 240) { const a = joyDance(big, el, phi, 1); if (Math.hypot(a.x, a.y) > Math.hypot(far.x, far.y)) far = a; }
+  assert.ok(far.x * Math.cos(phi) + far.y * Math.sin(phi) > 0.6);
+  assert.deepEqual(joyDance(big, 0.2, NaN, 1), { x: 0, y: 0 });
+});

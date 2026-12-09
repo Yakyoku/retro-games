@@ -156,6 +156,13 @@ static class Program
             }
             Check(heavies >= 4 && inRange && hvs.Count >= Math.Min(heavies, 4), $"solo heavy/shard spawns vary a little ({heavies})");
         }
+        // 低い fps：10fps まで遊びの速さが落ちず、補間後の表示時刻が跳ばない。止まっていた後は 0.1 秒分しか進めない
+        foreach (var prof in new[] { "30", "20", "12", "10", "jit20-30" })
+        {
+            var (sp, ja, jm) = Motion.LowFps(prof, T.maxStepsPerFrame);
+            Check(Math.Abs(sp - 1) < 0.005 && jm < 0.02, $"frame clock keeps speed and smooth at {prof}fps (speed {sp:F3}, jerk {jm:F3})");
+        }
+        { var c = new FrameClock(); int nRun = c.Advance(3f, 1f / 60, T.maxStepsPerFrame); Check(nRun == 6 && c.acc < 1f / 60, "frame clock runs at most 0.1 s after a long stall"); }
         // ひるみ：押されてから戻るまで、のけぞりは 0〜1、最大は 2〜3 フレーム目、最後は 0 に戻る
         float peak = 0; int peakF = -1, frames = 0; for (float h = Looks.HurtTime; h > 0; h -= 1f / 60f) { float v = Looks.Recoil(h); if (v > peak) { peak = v; peakF = frames; } frames++; }
         Check(peak > 0.95f && peak <= 1f && peakF >= 1 && peakF <= 3 && Looks.Recoil(0) == 0, "recoil peaks within 3 frames and returns to 0");

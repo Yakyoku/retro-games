@@ -15,6 +15,7 @@ static class Program
     static int Main(string[] args)
     {
         if (args.Length > 0 && args[0] == "curve") { Curve(); return 0; }
+        if (args.Length > 0 && args[0] == "motion") { Motion.Run(T, Areas, Bot); return 0; }
         if (args.Length > 0 && args[0] == "preview") { Preview.BotProxy = Bot; Preview.Run(args.Length > 1 ? args[1] : "preview"); return 0; }
         Run("stage data", TestStage);
         Run("movement", TestMovement);

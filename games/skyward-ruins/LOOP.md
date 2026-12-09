@@ -3,6 +3,7 @@
 ## 毎回やること（1 回で 1 観点）
 1. `git pull --rebase`（他作品のセッションも push する）
 2. `web/progress.json` を読み、**いちばん低い観点**を 1 つ選ぶ。同点なら表の上にある方。
+   2026-12-09 から「動き」（`motion.items`、対象外は除く）も候補に入れる。動きの根拠は `cd core-tests && dotnet run -c Release -- motion`（→ `web/motion-metrics.json`）で取り直し、根拠が数値で取れない観点は 8 点まで。
    Unity 成果物（`webgl/`）が無い間も**空回りしない**：Unity のビルドが要る観点でも、Unity なしで進められる改善
    （例: ui＝WebGL テンプレートのトップページ・設定画面のレイアウトを compile-check と Playwright で確認／stability＝Core テストの追加・長時間ボット・境界値・例外の洗い出し／
    release＝ドキュメント・CI スクリプト・公開ページの整備／play2d・play3d＝ボットの遊び方の解析で難度と手ごたえを数値で調整）を選ぶ。

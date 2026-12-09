@@ -16,31 +16,42 @@ function shade(hex, k) {
 
 export function drawPerson(c, x, y, faceV, A, look, o = {}) {
   const P = A.pose;
-  const sx = Math.sign(faceV || 1) * Math.max(0.22, Math.abs(faceV));
+  const kx = Math.max(0.22, Math.abs(faceV)), sx = Math.sign(faceV || 1) * kx;
   c.save();
   c.translate(x, y);
   c.scale(sx * (o.scale || 1), o.scale || 1);
   const guard = look.kind === 'guard';
   const bulk = look.vest ? 1.2 : look.captain ? 1.14 : guard ? 1.05 : 1; // 体格
-  for (const pass of ['out', 'base']) figure(c, P, A, look, pass, bulk, guard, o);
+  // 振り向きの途中（kx < 1）は斜め向き: 手足の太さは画面上で変えず、胴は正面の幅へ広げ、手前と奥の手足を左右へ離す
+  const Pd = kx < 0.999 ? spreadPose(P, 0.09 * (1 - kx) / kx) : P;
+  const oo = kx < 0.999 ? { ...o, kx } : o;
+  for (const pass of ['out', 'base']) figure(c, Pd, A, look, pass, bulk, guard, oo);
   c.restore();
+}
+
+// 手前（0）の手足を前へ d、奥（1）を後ろへ d ずらす（体の座標。斜め向きのとき左右に離れて見える）
+function spreadPose(P, d) {
+  const mv = (q, k) => [q[0] + k, q[1]];
+  return { ...P, legs: P.legs.map((L, i) => { const k = i ? -d : d; return { ...L, hip: mv(L.hip, k), knee: mv(L.knee, k), ankle: mv(L.ankle, k), toe: mv(L.toe, k), heel: mv(L.heel, k) }; }),
+    arms: P.arms.map((a, i) => { const k = i ? -d : d; return { ...a, shoulder: mv(a.shoulder, k), elbow: mv(a.elbow, k), hand: mv(a.hand, k) }; }) };
 }
 
 function figure(c, P, A, look, pass, bulk, guard, o) {
   const OL = pass === 'out';
+  const kx = o.kx || 1; // 横の縮み（振り向きの途中）。太さ・丸は画面上で同じに保つ
   const fillOf = (col) => (OL ? OUT : col);
   // 太さの変わる部位（端は丸）
   const taper = (a, b, wa, wb, col, hi) => {
     if (OL) { wa += OW; wb += OW; }
-    const dx = b[0] - a[0], dy = b[1] - a[1]; const L = Math.hypot(dx, dy) || 1e-4;
-    let nx = -dy / L, ny = dx / L;
+    const dx = b[0] - a[0], dy = b[1] - a[1]; const L = Math.hypot(dx * kx, dy) || 1e-4;
+    let nx = -dy / L / kx, ny = dx * kx / L; // 画面上で直角・同じ太さになる向き（kx=1 なら従来どおり）
     if (nx < 0) { nx = -nx; ny = -ny; } // n は前（+x）側
     c.fillStyle = fillOf(col);
     c.beginPath();
     c.moveTo(a[0] + nx * wa / 2, a[1] + ny * wa / 2); c.lineTo(b[0] + nx * wb / 2, b[1] + ny * wb / 2);
     c.lineTo(b[0] - nx * wb / 2, b[1] - ny * wb / 2); c.lineTo(a[0] - nx * wa / 2, a[1] - ny * wa / 2); c.closePath(); c.fill();
-    c.beginPath(); c.arc(a[0], a[1], wa / 2, 0, 7); c.fill();
-    c.beginPath(); c.arc(b[0], b[1], wb / 2, 0, 7); c.fill();
+    c.beginPath(); c.ellipse(a[0], a[1], wa / 2 / kx, wa / 2, 0, 0, 7); c.fill();
+    c.beginPath(); c.ellipse(b[0], b[1], wb / 2 / kx, wb / 2, 0, 0, 7); c.fill();
     if (!OL && hi) { // 前側の明るい帯（光は前上から）
       c.fillStyle = hi;
       c.beginPath();
@@ -52,7 +63,7 @@ function figure(c, P, A, look, pass, bulk, guard, o) {
     c.fillStyle = fillOf(col); c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]); c.closePath(); c.fill();
     if (OL) { c.strokeStyle = OUT; c.lineWidth = OW; c.lineJoin = 'round'; c.stroke(); }
   };
-  const circle = (p, r, col) => { c.fillStyle = fillOf(col); c.beginPath(); c.arc(p[0], p[1], r + (OL ? OW / 2 : 0), 0, 7); c.fill(); };
+  const circle = (p, r, col) => { const rr = r + (OL ? OW / 2 : 0); c.fillStyle = fillOf(col); c.beginPath(); c.ellipse(p[0], p[1], rr / kx, rr, 0, 0, 7); c.fill(); };
 
   const legDraw = (L, far) => {
     const col = far ? look.pantsDark : look.pants;
@@ -143,7 +154,8 @@ function figure(c, P, A, look, pass, bulk, guard, o) {
   const lean = P.lean;
   const ux = Math.sin(lean), uy = Math.cos(lean); const fx = Math.cos(lean), fy = -Math.sin(lean);
   const H = P.hip;
-  const T = (f, u) => [H[0] + fx * f * bulk + ux * u, H[1] + fy * f * bulk + uy * u];
+  const kT = kx < 1 ? (1.26 - 0.26 * kx) / kx : 1; // 胴は正面の幅（横向きの 1.26 倍）へ
+  const T = (f, u) => [H[0] + fx * f * bulk * kT + ux * u, H[1] + fy * f * bulk + uy * u];
   const hem = A.hem || 0;
 
   // 奥の腕・奥の脚・手前の脚
@@ -213,6 +225,7 @@ function head(c, P, A, look, OL, poly, circle, guard, o) {
   const r = SKEL.headR;
   c.save();
   c.translate(P.head[0], P.head[1]);
+  if (o.kx) c.scale(Math.max(o.kx, 0.7) / o.kx, 1); // 頭は振り向きの途中でも 7 割の幅を保つ
   c.rotate(-(P.lean + P.headTilt) * 0.55);
   // 頭とあご
   poly([[-0.1, 0.07], [-0.02, 0.125], [0.08, 0.1], [0.12, 0.03], [0.125, -0.03], [0.1, -0.08], [0.05, -0.115], [-0.02, -0.11], [-0.09, -0.06], [-0.115, 0.0]], look.skin);

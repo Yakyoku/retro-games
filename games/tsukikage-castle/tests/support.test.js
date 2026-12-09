@@ -502,3 +502,13 @@ test('端末に止められた音は知らせてから再開を試し、自分�
   assert.equal(told2, 0, '自分で止めたら知らせない'); assert.equal(b.ctx.resumes, 0, '自分で止めたら再開しない');
   b.resume(); assert.equal(b.held, false);
 });
+
+// スマホのスピーカー（400Hz より下がほぼ出ない）でもベースが聞こえる: 旋律との差が −14dB 以内（以前は −13〜−18.5dB で、低い曲ほど消えていた）
+test('スマホのスピーカーでもベースが聞こえる（倍音で旋律の −14dB 以内）', async () => {
+  const { phone, GROUPS } = await import('../tools/mix.js');
+  const S = getSongs();
+  for (const id of ['title', 'stage1', 'stage2', 'stage3', 'stage4', 'stage5', 'stage6', 'boss', 'lastboss', 'ending']) {
+    const d = phone(S[id], GROUPS.bass) - phone(S[id], GROUPS.lead);
+    assert.ok(d >= -14, `${id} ${d.toFixed(1)}dB`);
+  }
+});

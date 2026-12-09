@@ -95,3 +95,13 @@ export function sections(id) {
   }
   return out;
 }
+
+// スマホの小さいスピーカーの近似（400Hz の 1 次高域通過を 2 段）で、パートの大きさを測る。ベースの基音は 40〜110Hz なので、倍音が無いと消える
+export function phone(song, filter, { sr = 16000, hp = 400, sec = 20 } = {}) {
+  const spb = 60 / (song.tempo * TPQ), t0 = song.tracks[0], skip = t0.loopTick * spb, len = Math.min(t0.endTick * spb, skip + sec);
+  const sy = new FMSynth(sr); sy.setPatches(PATCHES); sy.setSamples(makeSamples()); sy.playSong({ ...song, tracks: song.tracks.filter(filter) });
+  const n = Math.ceil(sr * len), L = new Float32Array(n), R = new Float32Array(n); sy.render(L, R, n);
+  const a = Math.exp(-2 * Math.PI * hp / sr); let s = 0, x1 = 0, y1 = 0, x2 = 0, y2 = 0;
+  for (let i = 0; i < n; i++) { const x = (L[i] + R[i]) / 2; y1 = a * (y1 + x - x1); x1 = x; y2 = a * (y2 + y1 - x2); x2 = y1; if (i >= sr * skip) s += y2 * y2; }
+  return 10 * Math.log10(s / (n - Math.floor(sr * skip)) + 1e-12);
+}

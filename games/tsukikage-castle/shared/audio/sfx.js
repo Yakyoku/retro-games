@@ -51,7 +51,7 @@ export const SFX = {
   weaponGet: fm(6, [[0, 'on', 72, P.SFX_CHIME, 0.5, 0], [8, 'on', 79, P.SFX_CHIME, 0.5, 0], [16, 'on', 84, P.SFX_CHIME, 0.5, 0], [30, 'off']], 50),
   treasure: fm(5, [[0, 'on', 84, P.SFX_CHIME, 0.48, 0], [8, 'on', 91, P.SFX_CHIME, 0.45, 0], [22, 'off']], 40),
   armorGet: fm(6, [[0, 'on', 67, P.SFX_CHIME, 0.8, 0], [6, 'on', 72, P.SFX_CHIME, 0.8, 0], [12, 'on', 76, P.SFX_CHIME, 0.8, 0], [18, 'on', 79, P.SFX_CHIME, 0.8, 0], [36, 'off']], 60),
-  checkpoint: sq(2, [[0, 'on', 79, 3, 0.7, 0], [6, 'on', 84, 3, 0.7, 0], [16, 'off']], 24),
+  checkpoint: sq(2, [[0, 'on', 79, 3, 0.85, 0], [6, 'on', 84, 3, 0.85, 0], [16, 'off']], 24),
   // 敵
   emerge: pcm(1, [[0, 'pcm', 'rumble', 6, 0.9]], 40),
   emergeSq: sq(2, [[0, 'on', 57, 3, 0.85, 30], [6, 'on', 60, 3, 0.85, 30], [12, 'on', 63, 3, 0.9, 40], [22, 'off']], 26), // 土を割って這い出る（地鳴りが曲の低音に埋もれないよう中音域の層を重ねる）

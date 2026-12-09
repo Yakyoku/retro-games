@@ -1,7 +1,7 @@
 // ORBITAL WINGS 3D — 自機・装備・弾・敵 21 種の描画。Render3D に混ぜ込んで使う（this は Render3D）
 // 位置・向き・開閉・予告はゲームの状態（shared/enemies.js）をそのまま使う。毎フレームの割り当てはしない。
 import { face as picoFace } from '../shared/face.js';
-import { picoEyes } from '../shared/gaze.js';
+import { picoEyes, visorLook } from '../shared/gaze.js';
 import * as THREE from 'three';
 import { VIEW_W, VIEW_H, DEPTH, SHIELD, OPTION, PLAYER } from '../shared/config.js';
 import { BOSS } from '../shared/bosses.js';
@@ -312,7 +312,9 @@ export class Chars3D {
           const [px, pz] = W(fa - 0.06, side);
           b.box.put3(px, fy - dir * 0.03, pz, 0.36, 0.09, 0.2, _qy, 0x39414f);
         });
-        { const [gx, gz] = W(0.55, 0); S.put(SP.glow, gx, ly + dir * (0.25 + bob), gz, 0.5, 0.5, 0, 0xff3a2a, 0.8); }
+        { const [gx, gz] = W(0.55, 0); S.put(SP.glow, gx, ly + dir * (0.25 + bob), gz, 0.5, 0.5, 0, 0xff3a2a, 0.8);
+          const vl = visorLook(st.vz || (st.vz = {}), x, y + dir * 0.25, g.player.x, g.player.y, this.dt || 1 / 60);   // バイザーの光の点: 自機の方へ遅れて寄る（shared/gaze.js）
+          S.put(SP.glow, gx + vl.ox, ly + dir * (0.25 + bob) + vl.oy, gz + 0.08, 0.22, 0.22, 0, 0xffe0b0, 1); }
         if ((e.land > 9 || e.jump === 1 || e.jump === 2) && this.every(90)) this.smokePuff(x + rr(-0.5, 0.5), y - dir * 0.75, z + rr(-0.3, 0.3), 0.5, 0x9a8a6a, rr(-1.2, 1.2), dir * 0.5, 0.6, 0.45);   // 砂煙
         break;
       }
@@ -382,6 +384,8 @@ export class Chars3D {
         this.M3('stonejaw', hx, ly - dir * (0.5 + m * 0.45), lz, rx, 0, 0, 1, 1, 1, f);
         const ey = 0.35 + (e.shake ? 0.5 : 0) + m * 0.6;
         for (let s = -1; s <= 1; s += 2) S.put(SP.glow, hx - 0.5, ly + dir * 0.99, lz + s * 1.22, 0.7 + ey * 0.5, 0.45 + ey * 0.3, 0, 0xff78d2, ey);
+        { const vl = visorLook(((e._v3 || (e._v3 = {})).vz ||= {}), x - 0.5, y + dir * 0.99, g.player.x, g.player.y, this.dt || 1 / 60);   // 目の芯の光: 自機の方へ遅れて寄る（shared/gaze.js）
+          for (let s = -1; s <= 1; s += 2) S.put(SP.glow, hx - 0.5 + vl.ox * 1.8, ly + dir * 0.99 + vl.oy * 1.3, lz + s * 1.22 + 0.15, 0.25, 0.25, 0, 0xffffff, Math.min(1, ey + 0.25)); }
         if (m > 0.05) { const my = ly - dir * (0.35 + m * 0.22); S.put(SP.glow, hx - 1.15, my, lz, 1.6 + m, 0.8 + m * 1.2, 0, 0xff4ab0, m * 1.1); S.put(SP.halo, hx - 1.3, my, lz, 1.2 * m, 1.6 * m, 0, 0xffa0e0, m * 0.6); }
         if (e.shake && this.every(18)) this.smokePuff(x + rr(-1.2, 0.8), y + dir * rr(0.5, 2.3), z + rr(-1.2, 1.2), 0.5, 0x8a8494, rr(-0.5, 0.5), -dir * 1.2, 0.6, 0.4);
         break;

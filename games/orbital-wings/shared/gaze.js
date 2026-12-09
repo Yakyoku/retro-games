@@ -26,3 +26,10 @@ export function picoEyes(st, g, x, y, dt) {
   st.kind = t.kind;
   return { dx: Math.cos(a) * 0.022, dy: Math.sin(a) * 0.03, a, kind: t.kind };
 }
+// ウォーカーのバイザーの光（見た目専用）: 自機の向きへ、ボスの目と同じ遅れ・速さの上限で光の点を寄せる。
+// 光が動けるのはバイザーの中だけ（横 ±0.15・縦 ±0.06）。自機が後ろにいる時は後ろ寄りの端で止まる
+export const VISOR = { rx: 0.15, ry: 0.06 };
+export function visorLook(st, ex, ey, tx, ty, dt) {
+  const a = gazeAngle(st, ex, ey, tx, ty, dt);
+  return { a, ox: Math.cos(a) * VISOR.rx, oy: Math.sin(a) * VISOR.ry };
+}

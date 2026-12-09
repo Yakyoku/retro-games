@@ -2,7 +2,7 @@
 // 動かない層は Sprites に焼き、動く部位・発光は毎フレーム上に重ねる。当たり判定（e.r など）と見た目の大きさを合わせる。
 // R = Render2D（ctx, sp, fx, now, dt, cam, g, pal を持つ）
 import { face as picoFace } from '../shared/face.js';
-import { picoEyes } from '../shared/gaze.js';
+import { picoEyes, visorLook } from '../shared/gaze.js';
 import { VIEW_W, VIEW_H, SHIELD, PLAYER } from '../shared/config.js';
 import { WALKER_GAIT, drawAngle } from '../shared/gait.js';
 import { blink, shipIdle } from '../shared/idle.js';
@@ -597,6 +597,11 @@ function drawWalker(R, e, f, v) {
     glow(ctx, tipX, tipY, 0.12, '#ff5a3a', 0.9); ctx.fillStyle = '#ffb090'; ctx.beginPath(); ctx.arc(tipX, tipY, 0.028, 0, TAU); ctx.fill();
   }
   glow(ctx, -0.28, 0.23 * dir, 0.3, '#ff4a3a', (e.crouch > 0 ? 1 : 0.5) + 0.2 * Math.sin(R.now * 8));
+  { // バイザーの光の点: 自機の方へ遅れて寄る（shared/gaze.js visorLook。体の座標は横が sg 倍なので向きを直す）
+    const vl = visorLook(v.vz || (v.vz = {}), R.ex, R.ey + 0.23 * dir, R.g.player.x, R.g.player.y, R.dt), px = -0.28 + vl.ox * sg, py = 0.23 * dir + vl.oy;
+    ctx.fillStyle = 'rgba(60,0,0,0.75)'; ctx.beginPath(); ctx.ellipse(px, py, 0.075, 0.06, 0, 0, TAU); ctx.fill();   // 瞳の暗い縁（光る面の中で位置が分かるように）
+    glow(ctx, px, py, 0.14, '#ffe0b0', 1); ctx.fillStyle = '#fffaf0'; ctx.beginPath(); ctx.arc(px, py, 0.042, 0, TAU); ctx.fill();
+  }
   if (e.crouch > 0) glow(ctx, -0.84, 0.045 * dir, 0.3 * (1 - e.crouch / 12) + 0.05, '#ffb050', 0.9);
   ctx.restore();
 }
@@ -912,7 +917,11 @@ function drawStoneHead(R, e, f, v) {
   ctx.save(); ctx.translate(-m * 0.04, -m * 0.5 * dir); putF(ctx, R.sp, jaw, f * 0.5); ctx.restore();
   // 目の光（予告で強く）
   const ea = 0.35 + m * 0.5 + (e.shake ? 0.4 + 0.3 * Math.sin(R.now * 40) : 0);
-  glowE(ctx, -0.55, 1.0 * dir, 0.5, 0.2, '#ff5ac8', ea); glow(ctx, -0.62, 0.98 * dir, 0.12, '#ffffff', ea);
+  glowE(ctx, -0.55, 1.0 * dir, 0.5, 0.2, '#ff5ac8', ea);
+  { // 目の芯の光: 自機の方へ遅れて寄る（目のくぼみの中だけ。shared/gaze.js visorLook と同じ式で幅を広げる）
+    const vl = visorLook(v.vz || (v.vz = {}), R.ex - 0.55, R.ey + 1.0 * dir, R.g.player.x, R.g.player.y, R.dt);
+    glow(ctx, -0.6 + vl.ox * 1.8, 0.98 * dir + vl.oy * 1.3, 0.13, '#ffffff', Math.min(1, ea + 0.25));
+  }
 }
 
 // ---- 押しつぶし柱 piston・動く壁 slider・光線発生器 zapper（C18） -------------------------------------

@@ -13,7 +13,7 @@ import { FACE } from '../shared/face.js';
 import { PLAYER } from '../shared/config.js';
 import { MEDIUM, trace } from '../shared/medium.js';
 import { face, moodFrom } from '../shared/face.js';
-import { gazeAngle, picoEyes, picoTarget } from '../shared/gaze.js';
+import { gazeAngle, picoEyes, picoTarget, visorLook, VISOR } from '../shared/gaze.js';
 import { ModernSynth } from '../shared/audio/modern.js';
 import { makeSkillBot } from './skillbot.mjs';
 
@@ -243,6 +243,28 @@ const stat = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y
   const minAfter = Math.min(...after), overshoot = Math.max(0, -minAfter) / peak0;
   let settle = after.length; for (let i = after.length - 1; i >= 0; i--) if (Math.abs(after[i]) > peak0 * 0.05) { settle = i + 1; break; }
   out.sway = { bendAtSpeedRad: +peak0.toFixed(3), lagTo63pctTicks: lag63, overshootAfterStopPct: +(overshoot * 100).toFixed(1), settleAfterStopSec: +(settle / 60).toFixed(2), curve: after.filter((_, i) => i % 6 === 0).slice(0, 10).map((v) => +v.toFixed(3)) };
+}
+
+// ---- 14: ウォーカーのバイザーの光・石像の目の芯の光が自機を追う（shared/gaze.js visorLook。実際の面でルールのまま動かす）----
+{
+  const err = [], step = [], wid = new Set(), heads = new Set(); let ticks = 0;
+  for (const stage of [1, 2, 3, 4]) {
+    const g = new Game({ stage, difficulty: 'normal', lives: 99, mode: 'practice', seed: 21 + stage, invincible: true });
+    const S = new Map();
+    for (let n = 0; n < 60 * 150 && !g.boss; n++) {
+      g.tick({ my: Math.sin(n / 45) * 0.8 }); g.drainEvents();
+      for (const e of g.enemies) if ((e.type === 'walker' || e.type === 'stonehead') && !e.dead && g.onScreen(e.x, e.y, 0)) {
+        const dir = e.anchor === 'c' ? -1 : 1, sh = e.type === 'stonehead', ex = e.x - (sh ? 0.55 : 0), ey = e.y + (sh ? 1.0 : 0.23) * dir;
+        (sh ? heads : wid).add(stage * 1000 + e.id);
+        let s = S.get(e.id); if (!s) S.set(e.id, s = { st: {}, l: null });
+        const r = visorLook(s.st, ex, ey, g.player.x, g.player.y, 1 / 60); ticks++;
+        const want = Math.atan2(g.player.y - ey, g.player.x - ex);
+        if (s.l) { err.push(Math.abs(Math.atan2(Math.sin(want - r.a), Math.cos(want - r.a))) * 180 / Math.PI); step.push(Math.hypot(r.ox - s.l.ox, r.oy - s.l.oy)); }
+        s.l = r;
+      }
+    }
+  }
+  out.visor = { walkers: wid.size, stoneheads: heads.size, ticks, range: VISOR, angleErrDeg: stat(err), pointStepPerTick: stat(step) };
 }
 
 // 面ごとの空気: 2D の爆発と同じ値の破片（速さ 5・上へ +1.5、重力 9、抵抗 0.35）と煙（上へ 0.55、重力 -0.3、抵抗 0.4）の 1 秒後

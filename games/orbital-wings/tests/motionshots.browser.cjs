@@ -178,5 +178,25 @@ const OUT = process.argv[2] || '.';
     for (let k = 0; k < 10; k++) { __snap(sh, `触手の先 +${k * 4}t`, cx0, cy0, 3.4); mark(t.x, t.y, cx0, cy0, 3.4); __runR(4, (i) => ({ my: Math.sin((k * 4 + i) / 20) })); }
     return sh.c.toDataURL();
   });
+  // L. ウォーカーのバイザーの光が自機を追う（shared/gaze.js visorLook）: 自機を上 → 下へ一気に移す（4 tick ごと。題の矢印は自機の向き）
+  await save('motion-visor.png', async () => {
+    __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true;
+    const ft = () => g.enemies.find((q) => q.type === 'walker' && !q.dead && q.anchor === 'f' && q.jump === 0 && q.crouch === 0 && q.y > 2.6 && q.x > g.camX + 14 && q.x < g.camX + 24);
+    let w = null; for (let i = 0; i < 12000 && !(w = ft()); i++) __run(1, { my: 0.1 });
+    const sh = __sheet(10, 3, 170), p = g.player, R = __ow.renderer;
+    const arrow = () => { const a = Math.atan2(p.y - w.y, p.x - w.x); return ['→', '↗', '↑', '↖', '←', '↙', '↓', '↘'][((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8]; };
+    p.x = w.x - 3; p.y = w.y + 6; __runR(40, () => ({}));
+    for (let k = 0; k < 10; k++) { if (k === 2) { p.y = Math.max(0.6, w.y - 2.5); } __snap(sh, `${k < 2 ? '自機 上' : '下へ移した後'} ${arrow()} ${k * 4}t`, w.x - 0.3, w.y + 0.3, 1.6); __runR(4, () => { p.x = w.x - 3; return {}; }); }
+    p.y = w.y + 1; for (let k = 0; k < 10; k++) { if (k === 2) { p.x = w.x + 6; } __snap(sh, `${k < 2 ? '自機 前' : '後ろへ移した後'} ${arrow()} ${k * 4}t`, w.x - 0.3, w.y + 0.3, 1.6); __runR(4, () => { if (k >= 2) p.x = w.x + 6; else p.x = w.x - 3; return {}; }); }
+    // 3 段目: 3 面の石像の目の芯の光（自機を上 → 下へ）
+    __ow.startGame('practice', 3, 'easy'); const g3 = __ow.game; g3.debug.invincible = true; __ow.paused = true;
+    const fh = () => g3.enemies.find((q) => q.type === 'stonehead' && !q.dead && q.anchor !== 'c' && q.x > g3.camX + 16 && q.x < g3.camX + 26);
+    let hd = null; for (let i = 0; i < 12000 && !(hd = fh()); i++) __run(1, { my: 0.1 });
+    const p3 = g3.player, hx = hd.x - 0.6, hy = hd.y + 1.0;
+    const ar3 = () => { const a = Math.atan2(p3.y - hy, p3.x - hx); return ['→', '↗', '↑', '↖', '←', '↙', '↓', '↘'][((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8]; };
+    p3.x = hx - 4; p3.y = hy + 5; __runR(40, () => { p3.x = hd.x - 4.6; return {}; });
+    for (let k = 0; k < 10; k++) { if (k === 2) p3.y = Math.max(0.8, hy - 4); __snap(sh, `石像 ${k < 2 ? '自機 上' : '下へ移した後'} ${ar3()} ${k * 4}t`, hd.x - 0.6, hd.y + 1.0, 1.8); __runR(4, () => { p3.x = hd.x - 4.6; return {}; }); }
+    return sh.c.toDataURL();
+  });
   console.log(errs.join(';') || 'no errors'); await b.close();
 })();

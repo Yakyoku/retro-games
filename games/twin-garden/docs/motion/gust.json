@@ -1,0 +1,5 @@
+{
+ "note": "庭を渡る風（wobble.js の gustAt: windAt の位相を x×0.45 ずらし、左から右へ約 3.8 単位/秒で流れる。gain 1.3）。キノコの子は足もとから、植物は茎から同じ向きにそよぐ。3D は世界の z 軸まわりの傾きを向き yaw の体の軸に直す",
+ "browser_3d_stage1": {"mush": [{"yaw":0.07,"topDx":0.025,"topDz":0},{"yaw":0.57,"topDx":0.08,"topDz":0},{"yaw":0.32,"topDx":0.077,"topDz":0},{"yaw":0.08,"topDx":0.081,"topDz":0},{"yaw":-0.29,"topDx":0.082,"topDz":0},{"yaw":-0.39,"topDx":-0.003,"topDz":0}], "plants_rotZ": [0.024,0.075,0.024], "errors": 0},
+ "reading": "向き yaw がばらばらでも、かさの先の動きは全部 x 方向だけ（z は 0）で、同じ時刻の近い子は同じ向きに倒れている"
+}

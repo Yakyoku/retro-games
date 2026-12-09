@@ -138,6 +138,8 @@
   .bld .no { position:absolute; right:14px; top:6px; font-size:64px; font-weight:900; opacity:.25; }
   /* まだ登れないカードは番号の代わりに札を出す（もともと黒いネオンのカードは暗くしても鍵がかかって見えなかった） */
   .bld:disabled .no { display:none; } .bld:disabled::after { content:'まだ登れません'; position:absolute; top:10px; right:10px; font-size:12px; font-weight:800; color:#e6edf6; background:rgba(0,0,0,.6); border:1px solid rgba(255,255,255,.35); padding:3px 9px; border-radius:99px; }
+  /* 背の低い画面ではカードが小さく、右上の札がビル名に重なる → 札をカードの下に流し、同じ意味の鍵の文は隠す */
+  @media (max-height:430px) { .bld:disabled::after { position:static; align-self:flex-start; margin-top:auto; content:'🔒 まだ登れません（前のビルをクリア）'; font-size:11px; } .bld:disabled .lock { display:none; } }
   .bld strong { font-size:22px; } .bld em { font-style:normal; font-size:12px; letter-spacing:.2em; opacity:.8; } .bld .d { font-size:14px; color:#e2ebf5; margin-top:6px; } .bld .h { margin-top:auto; font-size:13px; color:var(--acc); font-weight:700; }
   .bld .lock { font-size:12px; color:#ffb3b3; }
   .bld .stars { font-size:15px; color:#ffd34a; font-weight:800; letter-spacing:.05em; }

@@ -8,6 +8,7 @@ import { VIEW_W, VIEW_H, DEPTH, SHIELD } from '../shared/config.js';
 import { BOSS } from '../shared/bosses.js';
 import { separate } from '../shared/crowd.js';
 import { crumble, crumbles } from '../shared/react.js';
+import { kickEvent } from '../shared/sway.js';
 import { fbm, hash1 } from '../shared/rng.js';
 import { Batch, quatAlong, AXIS_Z, AXIS_X, KINDS, linR, linG, linB, hex } from './kit.js';
 import { buildMaterials, spriteMaterial, shieldMaterial, exhaustMaterial, spiralMaterial, bubbleMaterial, SP } from './materials3d.js';
@@ -258,6 +259,7 @@ export class Render3D {
       if (e && crumbles(e)) (this.wrecks ||= []).push({ e, hvx: ev.hvx || 0, hvy: ev.hvy || 0, anchor: !!e.anchor, t: 0 });
     }
     { const pm = moodFrom(ev, this.now); if (pm) this.picoMood = pm; }   // 相棒ピコの気分
+    kickEvent(this.kick || (this.kick = {}), ev);   // 自機が押される見た目の重さ
     if (!demo) this.xr.onGameEvent(ev);
   }
 

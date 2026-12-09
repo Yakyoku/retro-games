@@ -10,7 +10,7 @@ import { WALKER_GAIT, drawAngle } from '../shared/gait.js';
 import { blink as eyeBlink, shipIdle } from '../shared/idle.js';
 import { CROWD, separate } from '../shared/crowd.js';
 import { flinch } from '../shared/react.js';
-import { flameSway, shipHeft, rollPhases, tipSway } from '../shared/sway.js';
+import { flameSway, shipHeft, rollPhases, tipSway, shipKick } from '../shared/sway.js';
 import { SP } from './materials3d.js';
 
 const TAU = Math.PI * 2, PI = Math.PI, HW = VIEW_W / 2, HH = VIEW_H / 2;
@@ -80,13 +80,14 @@ export class Chars3D {
     const roll = idl.roll + this.roll + hf.tilt * 0.75 + (rk >= 0 ? rk * rk * (3 - 2 * rk) * Math.PI * 2 : 0) + (this.wave > 0 ? Math.sin((0.6 - this.wave) * 21) * 0.45 * (this.wave / 0.6) : 0), tilt = this.tilt + idl.pitch + (g.state === 'stageclear' ? rollPhases(g.clearTimer + a).pitch : 0), thr = this.thr;
     const blink = p.invuln > 0 && p.enter <= 0;
     const rp = g.state === 'stageclear' ? rollPhases(g.clearTimer + a) : { dy: 0, pitch: 0 };   // 回転のため・余韻（shared/sway.js）
-    const lx = x - cam - HW, ly = y - HH + idl.dy + rp.dy, lz = -z;
+    const kk = shipKick(this.kick || (this.kick = {}), dt);   // 強い出来事で押される（shared/sway.js）
+    const lx = x - cam - HW + kk.dx, ly = y - HH + idl.dy + rp.dy + kk.dy, lz = -z;
     const show = !blink || Math.sin(now * 30) > -0.5;
     if (show) {
-      this.M3('ship', lx, ly, lz, roll, 0, tilt, 1, 1, 1);
-      if (g.power.missile) this.M3('shipMissile', lx, ly, lz, roll, 0, tilt, 1, 1, 1);
-      if (g.power.weapon === 'double') this.M3('shipDouble', lx, ly, lz, roll, 0, tilt, 1, 1, 1);
-      else if (g.power.weapon === 'laser') this.M3('shipLaser', lx, ly, lz, roll, 0, tilt, 1, 1, 1);
+      this.M3('ship', lx, ly, lz, roll, 0, tilt + kk.pitch, 1, 1, 1);
+      if (g.power.missile) this.M3('shipMissile', lx, ly, lz, roll, 0, tilt + kk.pitch, 1, 1, 1);
+      if (g.power.weapon === 'double') this.M3('shipDouble', lx, ly, lz, roll, 0, tilt + kk.pitch, 1, 1, 1);
+      else if (g.power.weapon === 'laser') this.M3('shipLaser', lx, ly, lz, roll, 0, tilt + kk.pitch, 1, 1, 1);
     }
     // 噴射: 芯・外炎・衝撃ダイヤ（シェーダー）＋残像の帯＋熱の粒
     const cr = Math.cos(roll), sr = Math.sin(roll), ct = Math.cos(tilt), st = Math.sin(tilt);

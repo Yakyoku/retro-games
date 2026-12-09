@@ -8,7 +8,7 @@ import { WALKER_GAIT, drawAngle } from '../shared/gait.js';
 import { blink, shipIdle } from '../shared/idle.js';
 import { separate, CROWD } from '../shared/crowd.js';
 import { flinch, FLINCH, crumble, crumbles, CRUMBLE } from '../shared/react.js';
-import { flameSway, shipHeft, walkerSway, landSquash, ROLL, LANDING, tipSway, TIP_SWAY } from '../shared/sway.js';
+import { flameSway, shipHeft, walkerSway, landSquash, ROLL, LANDING, tipSway, TIP_SWAY, kickEvent, shipKick, KICK } from '../shared/sway.js';
 import { FACE } from '../shared/face.js';
 import { PLAYER } from '../shared/config.js';
 import { MEDIUM, trace } from '../shared/medium.js';
@@ -111,6 +111,13 @@ const stat = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y
   const y0 = g.player.y; g.tick({ my: 1 }); const dy1 = g.player.y - y0;
   let n = 1; while (n < 10) { const y = g.player.y; g.tick({ my: 1 }); if (Math.abs((g.player.y - y) - dy1) > 1e-9) break; n++; }
   const y1 = g.player.y; g.tick({}); const stopDy = g.player.y - y1;
+  { // 11・12: 強い出来事で機体が押される（shared/sway.js kickEvent / shipKick）
+    const run = (ev) => { const st = {}; kickEvent(st, ev); const r = []; for (let i = 0; i < 90; i++) r.push(shipKick(st, 1 / 60)); 
+      const ext = (k) => r.reduce((m, q, i) => (Math.abs(q[k]) > Math.abs(m.v) ? { v: q[k], i } : m), { v: 0, i: 0 });
+      const last = r.findLastIndex((q) => Math.hypot(q.dx, q.dy) > 0.01);
+      return { peakDx: +ext('dx').v.toFixed(3), peakDy: +ext('dy').v.toFixed(3), peakAtTicks: Math.max(ext('dx').i, ext('dy').i) + 1, pitchMaxRad: +Math.max(...r.map((q) => Math.abs(q.pitch))).toFixed(3), settleSec: +((last + 1) / 60).toFixed(2), maxStepPerTick: +Math.max(...r.map((q, i) => (i ? Math.hypot(q.dx - r[i - 1].dx, q.dy - r[i - 1].dy) : Math.hypot(q.dx, q.dy)))).toFixed(3) }; };
+    out.kick = { params: KICK, speedUp: run({ t: 'powerup', item: 'SPEED' }), shieldHit: run({ t: 'shieldhit' }) };
+  }
   out.player = { tiltCurve: rows.slice(0, 12), tilt90Ticks: t90, moveStartTicks: dy1 > 0 ? 1 : -1, accelTicks: n >= 10 ? 0 : n, speedPerTick: +dy1.toFixed(4), stopDriftAfterRelease: +stopDy.toFixed(5) };
 }
 

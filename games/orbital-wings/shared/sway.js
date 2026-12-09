@@ -73,3 +73,17 @@ export function tipSway(st, x, y, dt) {
   const lx = spring(st, 'tl', gx, dt, W.f, W.z), ly = spring(st, 'tm', gy, dt, W.f, W.z);
   return { lx, ly, m: Math.hypot(lx, ly), a: Math.atan2(ly, lx) };
 }
+// 強い出来事で機体が押される見た目の重さ（位置・当たり判定は変えない）: ばねに速さを与えて、押されて行き過ぎてから戻る。
+// スピードアップを取ると一瞬沈んでから前へ伸びる（機首も下がって上がる）。シールドで弾を受けると後ろへ押される
+export const KICK = { f: 3.0, z: 0.42, speedDip: 0.16, speedSurge: 0.2, shield: 0.2, pitchPerVy: 0.03, pitchMax: 0.16 };
+const KICK_V = 2 * Math.PI * KICK.f / 0.59;   // 速さ → 行き過ぎの山の高さが A になる係数（減衰 0.42）
+export function kickEvent(st, ev) {
+  const add = (ax, ay) => { st.kxv = (st.kxv || 0) + ax * KICK_V; st.kyv = (st.kyv || 0) + ay * KICK_V; if (st.kx === undefined) { st.kx = 0; st.ky = 0; } };
+  if (ev.t === 'powerup' && ev.item === 'SPEED') add(KICK.speedSurge * 0.6, -KICK.speedDip);
+  else if (ev.t === 'shieldhit') add(-KICK.shield, 0);
+}
+export function shipKick(st, dt) {
+  if (st.kx === undefined) return { dx: 0, dy: 0, pitch: 0 };
+  const dx = spring(st, 'kx', 0, dt, KICK.f, KICK.z), dy = spring(st, 'ky', 0, dt, KICK.f, KICK.z);
+  return { dx, dy, pitch: Math.max(-KICK.pitchMax, Math.min(KICK.pitchMax, st.kyv * KICK.pitchPerVy)) };
+}

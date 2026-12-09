@@ -232,5 +232,20 @@ const OUT = process.argv[2] || '.';
     }
     return sh.c.toDataURL();
   });
+  // O. 強い出来事で押される（shared/sway.js shipKick）: 1 段目 スピードアップを取った瞬間から、2 段目 シールドで弾を受けた瞬間から（2 tick ごと。白い十字がルールの位置）
+  await save('motion-kick.png', async () => {
+    __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true; const p = g.player, R = __ow.renderer;
+    __runR(150, () => { g.enemies.length = 0; g.ebullets.length = 0; return {}; }); p.y = 9;
+    __runR(30, () => { g.enemies.length = 0; g.ebullets.length = 0; return {}; });
+    const sh = __sheet(10, 2, 160);
+    const mark = () => { const i = sh.n - 1, cx = (i % sh.cols) * sh.cell + sh.cell / 2, cy = Math.floor(i / sh.cols) * (sh.cell + 26) + sh.cell / 2; sh.x.strokeStyle = '#fff'; sh.x.lineWidth = 1.5; sh.x.beginPath(); sh.x.moveTo(cx - 8, cy); sh.x.lineTo(cx + 8, cy); sh.x.moveTo(cx, cy - 8); sh.x.lineTo(cx, cy + 8); sh.x.stroke(); };
+    for (const [ev, lab] of [[{ t: 'powerup', item: 'SPEED' }, 'スピードアップ'], [{ t: 'shieldhit', left: 3 }, 'シールド']]) {
+      __snap(sh, `${lab} 前`, p.x, p.y, 2.6); mark();
+      __ow.handleEvents([ev]);
+      for (let k = 1; k < 10; k++) { __runR(2, () => { g.enemies.length = 0; g.ebullets.length = 0; return {}; }); __snap(sh, `${lab} +${k * 2}t`, p.x, p.y, 2.6); mark(); }
+      __runR(60, () => { g.enemies.length = 0; g.ebullets.length = 0; return {}; });
+    }
+    return sh.c.toDataURL();
+  });
   console.log(errs.join(';') || 'no errors'); await b.close();
 })();

@@ -39,6 +39,28 @@ static class Program
         }
         Check(together == 0, "eight same-kind enemies never blink four at once");
         Check(closed < n * 0.08, "eyes closed under 8% of the time");
+        // 戦車：全エリアで、見えている戦車がその場で震えず道に沿って走る
+        int tanks = 0, movers = 0, jitter = 0;
+        for (int area = 0; area < Areas.Count; area++)
+        {
+            var s = new Sim(T, Areas, Difficulty.Practice, new AssistSettings(), area, 9); var lastDir = new Dictionary<int, (int d, int f)>(); var x0 = new Dictionary<int, (float x, float y)>(); var moved = new HashSet<int>();
+            for (int f = 0; f < 60 * 40; f++)
+            {
+                s.Step(default);
+                foreach (var g in s.Ground)
+                {
+                    if (g.kind != SpawnKind.Tank || g.state != GroundState.Visible) continue;
+                    int d = g.vx > 0 ? 0 : g.vx < 0 ? 2 : g.vy > 0 ? 1 : g.vy < 0 ? 3 : -1;
+                    if (!x0.ContainsKey(g.uid)) x0[g.uid] = (g.x, g.worldY);
+                    else if (Math.Abs(g.x - x0[g.uid].x) + Math.Abs(g.worldY - x0[g.uid].y) > 8) moved.Add(g.uid);
+                    if (lastDir.TryGetValue(g.uid, out var ld) && d >= 0 && ld.d >= 0 && d != ld.d) { if (f - ld.f < 15) jitter++; lastDir[g.uid] = (d, f); }
+                    else if (!lastDir.ContainsKey(g.uid)) lastDir[g.uid] = (d, f);
+                }
+            }
+            tanks += x0.Count; movers += moved.Count;
+        }
+        Check(tanks >= 5 && movers >= tanks * 0.9, $"tanks drive along roads ({movers}/{tanks})");
+        Check(jitter == 0, "tanks never flip direction within a quarter second");
     }
 
     static int Main(string[] args)
@@ -442,6 +464,7 @@ static class Program
         foreach (var f in inp) { a.Step(f); b.Step(f); }
         Check(a.StateHash() == b.StateHash() && a.Score == b.Score, "same input+seed → same state");
         // 弾の使い回しなど内部の作りを変えても、遊びの結果は変わらない（固定の入力で 3 難易度×4 本の結果を記録）
+        // 2026-12-09 戦車が道に沿って走るようにしたので Easy/1 の状態ハッシュだけ更新（点数・出来事の数は同じ）。PRINT_GOLDEN=1 で今の値を表示
         var sig = new System.Text.StringBuilder();
         foreach (var d in new[] { Difficulty.Practice, Difficulty.Standard, Difficulty.Easy })
             for (int r = 0; r < 4; r++)
@@ -450,7 +473,8 @@ static class Program
                 foreach (var f in Script(60 * 90, (uint)(100 + r))) { s.Step(f); ev += s.Events.Count; }
                 sig.Append($"{d}/{r}:{s.StateHash()}/{s.Score}/{ev};");
             }
-        Check(sig.ToString() == "Practice/0:1850650030096997832/1300/383;Practice/1:15207499652292643092/0/94;Practice/2:14975778257969642926/200/311;Practice/3:14706067636592888890/1000/225;Standard/0:1850650030096997832/1300/383;Standard/1:15207499652292643092/0/94;Standard/2:14975778257969642926/200/311;Standard/3:14706067636592888890/1000/225;Easy/0:2742958789962053455/1900/668;Easy/1:6921692493384114400/500/281;Easy/2:6793060353860899966/0/466;Easy/3:7481280493155983356/1400/475;", "pooling keeps play results (golden)");
+        if (Environment.GetEnvironmentVariable("PRINT_GOLDEN") == "1") Console.WriteLine("GOLDEN " + sig);
+        Check(sig.ToString() == "Practice/0:1850650030096997832/1300/383;Practice/1:15207499652292643092/0/94;Practice/2:14975778257969642926/200/311;Practice/3:14706067636592888890/1000/225;Standard/0:1850650030096997832/1300/383;Standard/1:15207499652292643092/0/94;Standard/2:14975778257969642926/200/311;Standard/3:14706067636592888890/1000/225;Easy/0:2742958789962053455/1900/668;Easy/1:17410133521725246472/500/281;Easy/2:6793060353860899966/0/466;Easy/3:7481280493155983356/1400/475;", "pooling keeps play results (golden)");
     }
 
     static void TestRespawnNoDup()

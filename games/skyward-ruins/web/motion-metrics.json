@@ -1,7 +1,7 @@
 {
-  "air_kinds": {"Arc": {"speed_min": 96, "speed_max": 96, "max_turn_deg_per_frame": 2.4}, "Crosser": {"speed_min": 104.7, "speed_max": 104.7, "max_turn_deg_per_frame": 0}, "Dart": {"speed_min": 78, "speed_max": 81, "max_turn_deg_per_frame": 0.5}, "Sniper": {"speed_min": 3, "speed_max": 90, "max_turn_deg_per_frame": 0}, "Seeker": {"speed_min": 88.4, "speed_max": 111, "max_turn_deg_per_frame": 2.1}, "Shard": {"speed_min": 48, "speed_max": 48, "max_turn_deg_per_frame": 0}, "Heavy": {"speed_min": 34, "speed_max": 34, "max_turn_deg_per_frame": 0}},
-  "air_overlap_frame_ratio": 0.0113,
-  "air_spawned_same_frame_ratio": 0.471,
+  "air_kinds": {"Arc": {"speed_min": 96, "speed_max": 96, "max_turn_deg_per_frame": 2.4}, "Crosser": {"speed_min": 104.7, "speed_max": 104.7, "max_turn_deg_per_frame": 0}, "Dart": {"speed_min": 78, "speed_max": 81, "max_turn_deg_per_frame": 0.5}, "Sniper": {"speed_min": 3, "speed_max": 90, "max_turn_deg_per_frame": 0}, "Seeker": {"speed_min": 88.4, "speed_max": 115.7, "max_turn_deg_per_frame": 2.1}, "Shard": {"speed_min": 48, "speed_max": 48, "max_turn_deg_per_frame": 0}, "Heavy": {"speed_min": 34, "speed_max": 34, "max_turn_deg_per_frame": 0}},
+  "air_overlap_frame_ratio": 0.0111,
+  "air_spawned_same_frame_ratio": 0.494,
   "bank2d_direct_lr_swaps": 0,
   "bank2d_frames_neutral_between_lr": 5,
   "bank2d_switches_in_4s_zigzag": 31,
@@ -20,5 +20,14 @@
   "player_input_to_move_frames": 1,
   "player_speed_curve_first6": [120, 120, 120, 120, 120, 120],
   "player_speed_units_per_s": 120,
-  "tank_max_vx": 0
+  "tank_count_seen": 40,
+  "tank_direction_flips": 18,
+  "tank_flips_within_half_second": 0,
+  "tank_heading_max_change_deg_per_frame": 8.6,
+  "tank_max_path": 169.1,
+  "tank_max_vx": 12.9,
+  "tank_moved_over_4_ratio": 1,
+  "tank_soft_start_ratio": 1,
+  "tank_starts": 48,
+  "tank_still_frame_ratio": 0.02
 }

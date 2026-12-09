@@ -40,6 +40,8 @@ namespace SkywardRuins.Core
     public class GroundObj
     {
         public int uid, rewardId; public SpawnKind kind; public float x, worldY, vx, fireT, tele, radius, hitFlash; public int hp;
+        /// <summary>戦車：縦の速さ（worldY 方向）・車体の向き（度、上 0・右 90）・今の速さ・止まっている残り時間・曲がった回数。</summary>
+        public float vy, hd, spd, mvT; public int turns;
         public GroundState state = GroundState.Visible; public Fortress fortress; public Vec2 offset;
     }
 
@@ -307,7 +309,7 @@ namespace SkywardRuins.Core
             var g = new GroundObj { uid = uidSeq++, rewardId = e.id, kind = e.kind, x = e.x, worldY = e.at, hp = 1, radius = 7, fireT = 1.2f + (e.id % 7) * 0.23f };
             switch (e.kind)
             {
-                case SpawnKind.Tank: g.vx = (e.id % 2 == 0 ? 1 : -1) * 0; g.radius = 6; break;
+                case SpawnKind.Tank: g.radius = 6; g.mvT = -1; break;   // 向きは最初の更新で道を見て決める
                 case SpawnKind.Bunker: g.hp = 2; g.radius = 9; break;
                 case SpawnKind.Radar: g.radius = 7; break;
                 case SpawnKind.Obelisk: g.state = IsClaimed(e.id, 1) ? GroundState.Visible : GroundState.Hidden; g.hp = 2; g.radius = 7; break;
@@ -591,10 +593,7 @@ namespace SkywardRuins.Core
                         break;
                     case SpawnKind.Tank:
                         {
-                            if (g.vx == 0) g.vx = (g.uid % 2 == 0) ? 12 : -12;
-                            float nx = g.x + g.vx * dt;
-                            var tl = Area.TileAtWorld(nx + Math.Sign(g.vx) * 5, g.worldY);
-                            if (tl != Tile.Road && tl != Tile.Bridge && tl != Tile.Base) g.vx = -g.vx; else g.x = nx;
+                            DriveTank(g, dt);
                             if (TeleFire(ref g.fireT, ref g.tele, sp, 3.1f)) FireAimed(sp);
                         }
                         break;
@@ -699,6 +698,67 @@ namespace SkywardRuins.Core
         }
 
         /// <summary>進行比較用のハッシュ（同じ入力列とシードなら一致する）。</summary>
+        // ---- 戦車：道に沿って走る。行き止まりでは止まり、0.35 秒で車体を回してから曲がれる方へ（後戻りは最後）。動き出しは 0.3 秒で最高速 ----
+        const float TankSpeed = 12f, TankAccel = 40f, TankPause = 0.35f;
+        static readonly int[] TankDx = { 1, 0, -1, 0 }, TankDy = { 0, 1, 0, -1 };   // 右・上（worldY+）・左・下
+        bool RoadAt(float x, float worldY) { var t = Area.TileAtWorld(x, worldY); return t == Tile.Road || t == Tile.Bridge || t == Tile.Base; }
+        static float HeadingOf(int d) => d == 0 ? 90 : d == 1 ? 0 : d == 2 ? -90 : 180;
+        int TankDir(GroundObj g) { if (g.vx > 0) return 0; if (g.vx < 0) return 2; if (g.vy > 0) return 1; if (g.vy < 0) return 3; return -1; }
+
+        /// <summary>今いる道から出られる向きを選ぶ。いまの向きの左右を先に（どちらを先に試すかは機体と曲がった回数で変える）、無ければ後ろ。</summary>
+        int PickTankDir(GroundObj g, int cur)
+        {
+            float cx = (float)Math.Floor(g.x / Stage.TileSize) * Stage.TileSize + Stage.TileSize * 0.5f;
+            float cy = (float)Math.Floor(g.worldY / Stage.TileSize) * Stage.TileSize + Stage.TileSize * 0.5f;
+            int first = ((g.uid * 7 + g.turns * 3) & 1) == 0 ? 1 : 3;
+            for (int k = 0; k < 4; k++)
+            {
+                int d = cur < 0 ? (g.uid + k) & 3 : k == 0 ? (cur + first) & 3 : k == 1 ? (cur + 4 - first) & 3 : k == 2 ? (cur + 2) & 3 : cur;
+                if (k == 3 && cur >= 0) break;
+                if (RoadAt(cx + TankDx[d] * Stage.TileSize, cy + TankDy[d] * Stage.TileSize)) return d;
+            }
+            return -1;
+        }
+
+        void DriveTank(GroundObj g, float dt)
+        {
+            int dir = TankDir(g);
+            if (g.mvT != 0)
+            {
+                if (g.mvT < 0)
+                {   // 出現直後：道の向きを見て決める（その場で車体を向けてから走り出す）
+                    dir = PickTankDir(g, -1); g.mvT = TankPause;
+                    if (dir >= 0) { g.hd = HeadingOf(dir); SetTankDir(g, dir, 0); } else g.mvT = 1f;
+                    return;
+                }
+                // 止まって車体を回す：向きを一定の角速度で目標へ
+                float target = dir >= 0 ? HeadingOf(dir) : g.hd, diff = target - g.hd;
+                while (diff > 180) diff -= 360; while (diff < -180) diff += 360;
+                float rate = 180f / TankPause * dt; g.hd += diff > rate ? rate : diff < -rate ? -rate : diff;
+                if (dir >= 0) CenterTank(g, dir, TankSpeed * 0.4f * dt);   // 次に走る道の中心へ、止まっている間にすこしずつ寄せる（瞬間移動しない）
+                g.mvT -= dt; if (g.mvT <= 0) { g.mvT = 0; if (dir >= 0) g.hd = target; else g.mvT = -1; }
+                return;
+            }
+            if (dir < 0) { g.mvT = -1; return; }
+            g.spd = Math.Min(TankSpeed, g.spd + TankAccel * dt);
+            float nx = g.x + TankDx[dir] * g.spd * dt, ny = g.worldY + TankDy[dir] * g.spd * dt;
+            if (RoadAt(nx + TankDx[dir] * 5, ny + TankDy[dir] * 5)) { g.x = nx; g.worldY = ny; CenterTank(g, dir, TankSpeed * 0.4f * dt); SetTankDir(g, dir, g.spd); return; }
+            // 行き止まり：止まって、曲がれる方へ向きを変える（道の中心へは止まっている間に寄せる）
+            int nd = PickTankDir(g, dir); g.turns++; g.spd = 0; g.mvT = TankPause;
+            if (nd < 0) { g.vx = g.vy = 0; g.mvT = 1f; return; }
+            SetTankDir(g, nd, 0);
+        }
+        static void CenterTank(GroundObj g, int dir, float step)
+        {
+            if (TankDx[dir] != 0) g.worldY = Toward(g.worldY, (float)Math.Floor(g.worldY / Stage.TileSize) * Stage.TileSize + Stage.TileSize * 0.5f, step);
+            else g.x = Toward(g.x, (float)Math.Floor(g.x / Stage.TileSize) * Stage.TileSize + Stage.TileSize * 0.5f, step);
+        }
+        static float Toward(float v, float t, float step) => v < t ? Math.Min(t, v + step) : Math.Max(t, v - step);
+        static void SetTankDir(GroundObj g, int d, float spd)
+        {   // 止まっていても向きを残すため、速さ 0 のときはごく小さい値で向きだけ持つ
+            float v = spd > 0 ? spd : 1e-4f; g.vx = TankDx[d] * v; g.vy = TankDy[d] * v;
+        }
+
         public ulong StateHash()
         {
             ulong h = 1469598103934665603UL;

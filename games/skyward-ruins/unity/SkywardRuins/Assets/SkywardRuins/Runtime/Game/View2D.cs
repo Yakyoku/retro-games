@@ -124,7 +124,7 @@ namespace SkywardRuins
                     case SpawnKind.Turret: case SpawnKind.FortTurret:
                         { var ts = db.Sprite(SpriteName(g.kind)); int tf = g.tele > 0 && (set.reduceFlash || (int)(time * 16) % 2 == 0) ? (ts != null && ts.frames.Length > 4 ? 4 : 1) : Looks.EyeFrame(g.uid, time);
                           Get(SpriteName(g.kind), tf, p, -5, AimAngle(p, pp), 1, fl); break; }   // 眼のまばたきは砲台ごとにずらす
-                    case SpawnKind.Tank: Get("tank", FrameAt(db.Sprite("tank"), time), p, -5, g.vx >= 0 ? 90 : -90, 1, fl); break;
+                    case SpawnKind.Tank: Get("tank", g.spd > 0 ? FrameAt(db.Sprite("tank"), time) : 0, p, -5, g.hd, 1, fl); break;   // 車体は道に沿った向き。止まっている間は履帯の絵を止める
                     case SpawnKind.Bunker: Get("bunker", g.hp <= 1 ? 2 : (g.tele > 0 ? 1 : 0), p, -5, 0, 1, fl); break;
                     case SpawnKind.Radar: Get("radar", FrameAt(db.Sprite("radar"), time), p, -5, 0, 1, fl); break;
                     case SpawnKind.Obelisk: Get("obelisk", ObeliskFrame(g), p, -4, 0, 1, fl); break;

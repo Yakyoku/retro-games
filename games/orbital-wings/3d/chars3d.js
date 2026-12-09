@@ -11,7 +11,7 @@ import { WALKER_GAIT, drawAngle } from '../shared/gait.js';
 import { blink as eyeBlink, shipIdle, glanceTarget } from '../shared/idle.js';
 import { CROWD, separate } from '../shared/crowd.js';
 import { flinch } from '../shared/react.js';
-import { flameSway, shipHeft, rollPhases, tipSway, TIP_GAIN, shipKick } from '../shared/sway.js';
+import { flameSway, shipHeft, rollPhases, tipSway, TIP_GAIN, shipKick, landSquash } from '../shared/sway.js';
 import { SP } from './materials3d.js';
 
 const TAU = Math.PI * 2, PI = Math.PI, HW = VIEW_W / 2, HH = VIEW_H / 2;
@@ -303,11 +303,15 @@ export class Chars3D {
         const P = WALKER_GAIT.pose(e, g, x, y, st, this.dt, false), yaw = st.ang, face = -P.sgn;
         const air = e.jump > 0, crk = e.crouch > 0 ? 1 - e.crouch / 12 : 0;
         const tint = this.damageFx(e, x, y, z, 0.6);
-        const bob = P.by - 0.02;
-        this.M3('walker', lx, ly + dir * bob, lz, rx, yaw, (air ? -0.12 : crk * 0.14) * face * -dir, hs, hs, hs, f, tint);
+        // 着地の沈み込みは落ちる速さに比例（shared/sway.js landSquash、2D と同じ式）。腰を下げ、胴を縦に潰して横に広げる。砂煙の量も比例
+        const lq = landSquash(st.lq || (st.lq = {}), air, Math.abs(e.vyj || 0) * 60, this.dt || 1 / 60), land = Math.min(1.6, lq.sq);
+        if ((e.land || 0) > 0 && !st.landed) { st.landed = true; for (let i = 0; i < Math.round(6 * (lq.k || 1)); i++) this.smokePuff(x + rr(-0.6, 0.6), y - dir * 0.75, z + rr(-0.4, 0.4), 0.45, 0x9a8a6a, rr(-1.5, 1.5), dir * rr(0.2, 0.7), 0.6, 0.5); }
+        if (!(e.land > 0)) st.landed = false;
+        const bob = P.by - 0.02 - land * 0.1;
+        this.M3('walker', lx, ly + dir * bob, lz, rx, yaw, (air ? -0.12 : crk * 0.14) * face * -dir, hs * (1 + land * 0.1), hs * (1 - land * 0.12 + (air ? 0.05 : 0)), hs * (1 + land * 0.1), f, tint);
         const fwX = -Math.cos(yaw), fwZ = Math.sin(yaw), sdX = Math.sin(yaw) * dir, sdZ = Math.cos(yaw) * dir;   // 進む向き・横の向き（世界の x, z）
         const W = (fa, side) => [lx + fwX * fa + sdX * side, lz + fwZ * fa + sdZ * side];
-        const hb = P.by - 0.17, L1 = 0.44, L2 = 0.5;
+        const hb = P.by - 0.17 - land * 0.1, L1 = 0.44, L2 = 0.5;
         _qy.setFromAxisAngle(AXIS_Y, yaw);
         // 振り向きの踏み替え（shared/gait.js の ts）: 足は地面に残し、1 本ずつ振り向いた後の位置へ踏み替える。踏み替えた足は振り向いた後の向きで歩く
         const turning = P.legs.some((l) => l.ts >= 0) && !!st.tw;

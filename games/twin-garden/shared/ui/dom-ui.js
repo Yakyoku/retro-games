@@ -10,7 +10,7 @@ export function ruby(s) {
   let out = '', last = 0;
   const re = /\[([^|\]]+)\|([^\]]+)\]/g;
   let m;
-  while ((m = re.exec(s))) { out += esc(s.slice(last, m.index)) + `<ruby>${esc(m[1])}<rt>${esc(m[2])}</rt></ruby>`; last = re.lastIndex; }
+  while ((m = re.exec(s))) { out += esc(s.slice(last, m.index)) + `<ruby>${esc(m[1])}<rt aria-hidden="true">${esc(m[2])}</rt></ruby>`; last = re.lastIndex; }
   return out + esc(s.slice(last));
 }
 
@@ -18,7 +18,7 @@ export class DomUI {
   constructor(root) {
     this.root = root;
     root.insertAdjacentHTML('beforeend', `
-      <div id="hud" class="hud" hidden>
+      <div id="hud" class="hud" role="region" aria-label="じょうほう" hidden>
         <div class="hud-l"><div class="hud-k">${ruby('[得点|とくてん]')}</div><div class="hud-v" id="h-score">0</div></div>
         <div class="hud-c">
           <div class="hud-stage" id="h-stage"></div>
@@ -30,9 +30,9 @@ export class DomUI {
           <div class="hud-gems" id="h-gems"></div>
         </div>
       </div>
-      <div id="banner" class="banner" hidden></div>
-      <div id="menu" class="menu" hidden><div class="panel" role="dialog" aria-modal="true"></div></div>
-      <div id="toast" class="toast" hidden></div>`);
+      <div id="banner" class="banner" role="status" aria-live="polite" hidden></div>
+      <div id="menu" class="menu" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="menu-title"></div></div>
+      <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>`);
     this.$ = (id) => root.querySelector('#' + id);
     this.hudEl = this.$('hud');
     this.menuEl = this.$('menu');
@@ -49,20 +49,21 @@ export class DomUI {
     const items = def.items.map((it, i) => {
       const v = it.value ? `<span class="mv">${ruby(it.value())}</span>` : '';
       const arrows = it.kind === 'slider' || it.kind === 'toggle' ? ' has-adj' : '';
-      return `<li class="mi${i === focus ? ' focus' : ''}${arrows}" data-i="${i}" tabindex="-1"><span class="ml">${ruby(it.label)}${it.desc ? `<small>${ruby(it.desc)}</small>` : ''}</span>${v}</li>`;
+      const onOff = it.kind === 'toggle' && it.value ? String(it.value()) : '', isChk = onOff === 'オン' || onOff === 'オフ', role = isChk ? 'menuitemcheckbox' : 'menuitem', chk = isChk ? ` aria-checked="${onOff === 'オン'}"` : ''; // 読み上げ: オン／オフの切り替えだけチェックの項目にする
+      return `<li class="mi${i === focus ? ' focus' : ''}${arrows}" data-i="${i}" role="${role}"${chk}${i === focus ? ' aria-current="true"' : ''} tabindex="${i === focus ? 0 : -1}"><span class="ml">${ruby(it.label)}${it.desc ? `<small>${ruby(it.desc)}</small>` : ''}</span>${v}</li>`;
     }).join('');
     const pad = app.input.padNames();
     this.panel.innerHTML = `
       ${def.id === 'title' ? `<div class="logo"><span class="who"><span class="dot r"></span><b>アカネ</b><small>${ruby("「いっしょに[囲|かこ]もう！」")}</small></span><span class="who"><span class="dot b"></span><b>ソラ</b><small>${ruby("「あわてず、ゆっくり[回|まわ]ろう」")}</small></span></div>` : ''}
-      <h1>${ruby(def.title)}</h1>${def.sub ? `<p class="sub">${ruby(def.sub)}</p>` : ''}
+      <h1 id="menu-title">${ruby(def.title)}</h1>${def.sub ? `<p class="sub">${ruby(def.sub)}</p>` : ''}
       ${def.lines ? `<div class="lines">${def.lines.map((l) => `<p>${ruby(l)}</p>`).join('')}</div>` : ''}
-      <ul class="items">${items}</ul>
+      <ul class="items" role="menu" aria-labelledby="menu-title">${items}</ul>
       ${def.note ? `<p class="note">${ruby(def.note)}</p>` : ''}
       <p class="keys">${ruby(`↑↓：[選|えら]ぶ　←→：[調整|ちょうせい]　Enter / ${pad.ok}：[決定|けってい]　Esc / ${pad.back}：[戻|もど]る`)}</p>
       ${def.id === 'title' ? `<p class="made">MADE WITH CLAUDE ・ リブルラブルの「ラインで囲む」遊びを参考にしたファンメイドの作品です（公式作品ではありません）</p>` : ''}`;
     for (const li of this.panel.querySelectorAll('.mi')) {
       const i = +li.dataset.i;
-      li.addEventListener('pointerenter', () => { if (app.focus !== i) { app.focus = i; for (const x of this.panel.querySelectorAll('.mi')) x.classList.toggle('focus', +x.dataset.i === i); } });
+      li.addEventListener('pointerenter', () => { if (app.focus !== i) { app.focus = i; for (const x of this.panel.querySelectorAll('.mi')) { const on = +x.dataset.i === i; x.classList.toggle('focus', on); x.tabIndex = on ? 0 : -1; if (on) x.setAttribute('aria-current', 'true'); else x.removeAttribute('aria-current'); } } });
       li.addEventListener('click', (e) => {
         const it = def.items[i];
         if (it.adj && it.kind === 'slider') {
@@ -73,6 +74,7 @@ export class DomUI {
     }
     const f = this.panel.querySelector('.mi.focus');
     if (f && f.scrollIntoView) f.scrollIntoView({ block: 'nearest' });
+    if (f && f.focus) f.focus({ preventScroll: true }); // 読み上げソフトが選んでいる項目を追えるよう、本当のフォーカスも移す（キーの処理は window で受けるので変わらない）
   }
   hideMenu() { this.menuEl.hidden = true; }
 

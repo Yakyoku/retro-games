@@ -1,7 +1,7 @@
 // 2D 版の描画。すべてベクターで描く（解像度を上げても粗くならない・素材の拡大劣化が無い）。
 // ワールド座標（m、y 上向き）のまま setTransform で描き、文字だけ画面座標に戻して描く。
 import { W, CAR_W, FLOOR_H, ESC_STEPS, level, floorOf } from '../../shared/core/const.js';
-import { Animator, playerAnimState, enemyAnimState, escTread, doorOpenAmount, doorDepth, DOOR_KNOB } from '../../shared/art/pose.js';
+import { Animator, playerAnimState, enemyAnimState, escTread, doorOpenAmount, doorDepth, DOOR_KNOB, carDip, riderDip } from '../../shared/art/pose.js';
 import { drawPerson } from './person2d.js';
 import { LOOK, THEME } from '../../shared/art/palette.js';
 import { makeRng } from '../../shared/core/rng.js';
@@ -364,7 +364,7 @@ export class Renderer2D {
 
   drawCar(game, car, t) {
     const c = this.ctx;
-    const x0 = car.x - CAR_W / 2, y = car.y;
+    const x0 = car.x - CAR_W / 2, y = car.y + carDip(car);
     if (y > this.view.y0 + 40 || y + FLOOR_H < this.view.y0 - 1) return;
     if (car.x + CAR_W < this.view.x0 - 0.5 || car.x - CAR_W > this.view.x0 + this.view.w + 0.5) return;
     // 箱
@@ -761,7 +761,7 @@ export class Renderer2D {
     const EW = this.exprW || (this.exprW = { normal: 1, surprise: 0, hurt: 0, smile: 0 });
     const kx = expr === 'hurt' ? 1 : Math.min(1, dt / 0.2);
     for (const k in EW) { const d = (k === expr ? 1 : 0) - EW[k]; EW[k] += Math.max(-kx, Math.min(kx, d)); }
-    if (alpha > 0.01) this.drawCharacter(game, 'p', p.x, p.y, A, LOOK.agent, { scarf: true, expr: { ...EW } }, { alpha, inv, depth, silhouette: depth * 0.65, muzzle: Math.max(0, 1 - this.muzzleT / 0.07), scarfPts: this.scarf, hitFlash: p.hitT != null && p.hitT < 0.1 ? 1 - p.hitT / 0.1 : 0 });
+    if (alpha > 0.01) this.drawCharacter(game, 'p', p.x, p.y + riderDip(p), A, LOOK.agent, { scarf: true, expr: { ...EW } }, { alpha, inv, depth, silhouette: depth * 0.65, muzzle: Math.max(0, 1 - this.muzzleT / 0.07), scarfPts: this.scarf, hitFlash: p.hitT != null && p.hitT < 0.1 ? 1 - p.hitT / 0.1 : 0 });
     if (this.frameNo % 120 === 0) for (const [k, a] of this.anims) if (a.seen < this.frameNo - 60) this.anims.delete(k);
   }
   // 相棒の小型ドローン「BIT」: 主人公の肩の後ろをふわふわ付いてくる。目のレンズで残りの書類の方向を指し、敵が構えると赤く「!」、書類を取ると一回転して喜ぶ
@@ -852,7 +852,7 @@ export class Renderer2D {
     if (alpha < 0.01) return;
     if (ex < this.view.x0 - 1.8 || ex > this.view.x0 + this.view.w + 1.8) return; // 画面の外は描かない（動きの計算と足音は続ける）
     if (e.alive || e.deadT < 1.2) this.drawShadow(game, ex, e.y, A);
-    this.drawCharacter(game, e.id, ex, e.y, A, look, { windup: e.state === 'windup' ? 1 - Math.max(0, e.t) / game.D.windup : 0, scale: spawning ? 0.9 + 0.1 * (1 - e.spawnT / 0.35) : 1 }, { alpha, hitFlash: hf, silhouette: spawning ? 1 - Math.min(1, (0.35 - e.spawnT) / 0.25) : 0 });
+    this.drawCharacter(game, e.id, ex, e.y + riderDip(e), A, look, { windup: e.state === 'windup' ? 1 - Math.max(0, e.t) / game.D.windup : 0, scale: spawning ? 0.9 + 0.1 * (1 - e.spawnT / 0.35) : 1 }, { alpha, hitFlash: hf, silhouette: spawning ? 1 - Math.min(1, (0.35 - e.spawnT) / 0.25) : 0 });
   }
   // 接地影（足元の楕円。倒れている時は横長）
   drawShadow(game, x, y, A) {

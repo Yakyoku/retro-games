@@ -503,6 +503,29 @@ function contacts(p, o) {
   R.headBobBySpeedCm = out;
 }
 
+
+// ---- 動いているかごの壁（扉の内側）を押す・壁に当たった瞬間の跳ね返り ----
+{
+  const { CAR_W } = await import('../../shared/core/const.js');
+  const g = new Game({ stageIndex: 0, noEnemies: true }); const p = g.player;
+  for (let i = 0; i < 30; i++) { g.step(DT, {}); g.drainEvents(); }
+  const c = g.cars.filter((k) => !k.auto && k.hi - k.lo >= 2).sort((a, b) => (b.hi - b.lo) - (a.hi - a.lo))[0];
+  c.y = (c.lo - 1) * 3; p.x = c.x - 0.3; p.y = c.y; p.grounded = true; p.support = { kind: 'car', car: c }; p.vx = 0; p.face = 1;
+  const A = new Animator(9); let t = 0; for (let i = 0; i < 20; i++) frame(g, A, {}, (t += DT));
+  c.target = c.y + 6; let last = null, first = null, slip = 0, prev = null;
+  for (let i = 0; i < FPS * 1.6; i++) { const r = frame(g, A, { right: true }, (t += DT)); const f = Math.sign(r.o.faceV || 1) * Math.max(0.22, Math.abs(r.o.faceV));
+    const H = r.o.pose.arms[1].hand; const hx = p.x + f * H[0]; const wallX = c.x + CAR_W / 2 - 0.05; const cc = contacts(p, r.o);
+    if (p.pushWall && c.state === 'moving') { if (first == null) first = i; last = { gapCm: round((wallX - hx) * 100 - 3.5, 1), handY: round(H[1], 2) };
+      if (prev) cc.forEach((q, j) => { if (q.hy < 0.012 && prev[j].hy < 0.012) slip = Math.max(slip, Math.abs(q.hx - prev[j].hx)); }); }
+    prev = cc; }
+  // 跳ね返り: 外壁へ走って当たったときの前傾の変化（当たる直前との差の最小、度）と戻るまでの時間
+  const g2 = setup(); const B = new Animator(9); let t2 = 0; const L = [];
+  for (let i = 0; i < FPS * 2.5; i++) { const r = frame(g2, B, { left: true }, (t2 += DT)); L.push({ push: !!g2.player.pushWall, lean: r.o.pose.lean, head: r.o.pose.headTilt }); }
+  const k0 = L.findIndex((l) => l.push); const before = L[k0 - 1].lean;
+  const win = L.slice(k0, k0 + Math.round(FPS * 0.3)); const minLean = Math.min(...win.map((l) => l.lean));
+  R.wallBump = { carWall: { palmToWallCm: last && last.gapCm, handHeightM: last && last.handY, footSlipCm: round(slip * 100, 2) }, recoilLeanDeg: round((minLean - before) * 180 / Math.PI, 1), recoilAtSec: round(win.findIndex((l) => l.lean === minLean) * DT, 3) };
+}
+
 R.fps = FPS;
 const out = process.argv[2];
 if (out) writeFileSync(out, JSON.stringify(R, null, 2));

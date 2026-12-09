@@ -179,6 +179,29 @@ function askMat() {
   return _askMat;
 }
 function addAsk(g) { const s = new THREE.Sprite(askMat()); SHARED_GEO.add(s.geometry); s.visible = false; s.scale.setScalar(0.42); g.add(s); g.userData.ask = s; }
+// むっとした顔のこめかみの怒りの印と、ミスの頭の上を回る星（2D と同じ印。上から見下ろす卓上でも Sprite はこちらを向くので読める。材質は 2 人で 1 つずつ）
+let _angerMat = null, _starMat = null;
+function signMat(draw) {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); draw(x);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }); SHARED_MAT.add(m); return m;
+}
+function angerMat() {
+  return (_angerMat = _angerMat || signMat((x) => {
+    for (const [col, lw] of [['#3a0610', 17], ['#ffffff', 11], ['#e8283c', 5]]) /* 外側を濃く縁どる（小さく写ると白と赤が芝と同じ明るさに混ざって見えなかった） */ { x.strokeStyle = col; x.lineWidth = lw; x.lineCap = 'round';
+      for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; x.beginPath(); x.arc(32 + Math.cos(a) * 15, 32 + Math.sin(a) * 15, 10, a + Math.PI * 0.75, a + Math.PI * 1.25); x.stroke(); } }
+  }));
+}
+function starMat() {
+  return (_starMat = _starMat || signMat((x) => {
+    x.beginPath(); for (let k = 0; k < 10; k++) { const r = k % 2 ? 12 : 28, b = -Math.PI / 2 + (k / 10) * Math.PI * 2; x.lineTo(32 + Math.cos(b) * r, 33 + Math.sin(b) * r); } x.closePath();
+    x.lineJoin = 'round'; x.lineWidth = 5; x.strokeStyle = 'rgba(80,60,0,0.8)'; x.stroke(); x.fillStyle = '#ffe14d'; x.fill();
+  }));
+}
+function addSigns(g) {
+  const an = new THREE.Sprite(angerMat()); SHARED_GEO.add(an.geometry); an.visible = false; an.scale.setScalar(0.34); g.add(an); g.userData.anger = an;
+  g.userData.stars = [0, 1, 2].map(() => { const s = new THREE.Sprite(starMat()); SHARED_GEO.add(s.geometry); s.visible = false; s.scale.setScalar(0.26); g.add(s); return s; });
+}
 export function makeRed() {
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
   const m = new THREE.Mesh(G.redBody, MAT.red); m.castShadow = true; body.add(m); body.add(shell(G.redBody, 1.16));
@@ -189,7 +212,7 @@ export function makeRed() {
   const lfPivot = new THREE.Group(); lfPivot.position.set(0, 0.84, -0.06); body.add(lfPivot); // 葉っぱは根もとを軸に揺れる
   const lf = new THREE.Mesh(G.leaf, MAT.leaf); lf.position.set(0.03, 0.04, -0.02); lf.rotation.set(-0.3, 0, -0.5); lfPivot.add(lf);
   const sh = blob(0.45); g.add(sh); g.userData.blob = sh; // 影は跳ねても地面に残す（scene の groundShadow）
-  g.userData.body = body; g.userData.eyes = redEyes; g.userData.face = redFace; g.userData.bob = lfPivot; addAsk(g);
+  g.userData.body = body; g.userData.eyes = redEyes; g.userData.face = redFace; g.userData.bob = lfPivot; addAsk(g); addSigns(g);
   return g;
 }
 
@@ -206,7 +229,7 @@ export function makeBlue() {
   const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.16, 6), MAT.eye); ant.position.set(0, 0.08, 0); antPivot.add(ant);
   const ball = new THREE.Mesh(sphere(0.06, 16, 10), std({ color: 0xffe48a, emissive: 0x806000, roughness: 0.3 })); ball.position.set(0, 0.17, 0); antPivot.add(ball);
   const sh = blob(0.45); g.add(sh); g.userData.blob = sh;
-  g.userData.body = body; g.userData.eyes = blueEyes; g.userData.face = blueFace; g.userData.bob = antPivot; addAsk(g);
+  g.userData.body = body; g.userData.eyes = blueEyes; g.userData.face = blueFace; g.userData.bob = antPivot; addAsk(g); addSigns(g);
   return g;
 }
 

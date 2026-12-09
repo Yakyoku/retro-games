@@ -1,0 +1,797 @@
+{
+ "at": "2026-12-09T18:19:32.593Z",
+ "limit": {
+  "800": 8,
+  "1280": 30
+ },
+ "issues": [],
+ "errs": [],
+ "sizes": [
+  {
+   "w": 1280,
+   "h": 800,
+   "ppu": 36.7,
+   "closest": [
+    {
+     "who": "アカネ",
+     "a": "normal",
+     "b": "hurt",
+     "changed": 39
+    },
+    {
+     "who": "アカネ",
+     "a": "normal",
+     "b": "grumpy",
+     "changed": 52
+    },
+    {
+     "who": "ソラ",
+     "a": "normal",
+     "b": "hurt",
+     "changed": 53
+    },
+    {
+     "who": "アカネ",
+     "a": "hurt",
+     "b": "grumpy",
+     "changed": 65
+    },
+    {
+     "who": "アカネ",
+     "a": "scared",
+     "b": "phew",
+     "changed": 72
+    },
+    {
+     "who": "ソラ",
+     "a": "normal",
+     "b": "grumpy",
+     "changed": 80
+    },
+    {
+     "who": "ソラ",
+     "a": "scared",
+     "b": "phew",
+     "changed": 80
+    },
+    {
+     "who": "アカネ",
+     "a": "normal",
+     "b": "happy",
+     "changed": 84
+    }
+   ],
+   "pairs": [
+    {
+     "who": "アカネ",
+     "a": "normal",
+     "b": "happy",
+     "changed": 84
+    },
+    {
+     "who": "アカネ",
+     "a": "normal",
+     "b": "hurt",
+     "changed": 39
+    },
+    {
+     "who": "アカネ",
+     "a": "normal",
+     "b": "scared",
+     "changed": 264
+    },
+    {
+     "who": "アカネ",
+     "a": "normal",
+     "b": "grumpy",
+     "changed": 52
+    },
+    {
+     "who": "アカネ",
+     "a": "normal",
+     "b": "phew",
+     "changed": 203
+    },
+    {
+     "who": "アカネ",
+     "a": "normal",
+     "b": "puzzled",
+     "changed": 523
+    },
+    {
+     "who": "アカネ",
+     "a": "normal",
+     "b": "yawn",
+     "changed": 327
+    },
+    {
+     "who": "アカネ",
+     "a": "happy",
+     "b": "hurt",
+     "changed": 87
+    },
+    {
+     "who": "アカネ",
+     "a": "happy",
+     "b": "scared",
+     "changed": 210
+    },
+    {
+     "who": "アカネ",
+     "a": "happy",
+     "b": "grumpy",
+     "changed": 112
+    },
+    {
+     "who": "アカネ",
+     "a": "happy",
+     "b": "phew",
+     "changed": 124
+    },
+    {
+     "who": "アカネ",
+     "a": "happy",
+     "b": "puzzled",
+     "changed": 538
+    },
+    {
+     "who": "アカネ",
+     "a": "happy",
+     "b": "yawn",
+     "changed": 259
+    },
+    {
+     "who": "アカネ",
+     "a": "hurt",
+     "b": "scared",
+     "changed": 270
+    },
+    {
+     "who": "アカネ",
+     "a": "hurt",
+     "b": "grumpy",
+     "changed": 65
+    },
+    {
+     "who": "アカネ",
+     "a": "hurt",
+     "b": "phew",
+     "changed": 200
+    },
+    {
+     "who": "アカネ",
+     "a": "hurt",
+     "b": "puzzled",
+     "changed": 523
+    },
+    {
+     "who": "アカネ",
+     "a": "hurt",
+     "b": "yawn",
+     "changed": 318
+    },
+    {
+     "who": "アカネ",
+     "a": "scared",
+     "b": "grumpy",
+     "changed": 299
+    },
+    {
+     "who": "アカネ",
+     "a": "scared",
+     "b": "phew",
+     "changed": 72
+    },
+    {
+     "who": "アカネ",
+     "a": "scared",
+     "b": "puzzled",
+     "changed": 533
+    },
+    {
+     "who": "アカネ",
+     "a": "scared",
+     "b": "yawn",
+     "changed": 137
+    },
+    {
+     "who": "アカネ",
+     "a": "grumpy",
+     "b": "phew",
+     "changed": 230
+    },
+    {
+     "who": "アカネ",
+     "a": "grumpy",
+     "b": "puzzled",
+     "changed": 539
+    },
+    {
+     "who": "アカネ",
+     "a": "grumpy",
+     "b": "yawn",
+     "changed": 345
+    },
+    {
+     "who": "アカネ",
+     "a": "phew",
+     "b": "puzzled",
+     "changed": 510
+    },
+    {
+     "who": "アカネ",
+     "a": "phew",
+     "b": "yawn",
+     "changed": 167
+    },
+    {
+     "who": "アカネ",
+     "a": "puzzled",
+     "b": "yawn",
+     "changed": 523
+    },
+    {
+     "who": "ソラ",
+     "a": "normal",
+     "b": "happy",
+     "changed": 93
+    },
+    {
+     "who": "ソラ",
+     "a": "normal",
+     "b": "hurt",
+     "changed": 53
+    },
+    {
+     "who": "ソラ",
+     "a": "normal",
+     "b": "scared",
+     "changed": 318
+    },
+    {
+     "who": "ソラ",
+     "a": "normal",
+     "b": "grumpy",
+     "changed": 80
+    },
+    {
+     "who": "ソラ",
+     "a": "normal",
+     "b": "phew",
+     "changed": 248
+    },
+    {
+     "who": "ソラ",
+     "a": "normal",
+     "b": "puzzled",
+     "changed": 700
+    },
+    {
+     "who": "ソラ",
+     "a": "normal",
+     "b": "yawn",
+     "changed": 351
+    },
+    {
+     "who": "ソラ",
+     "a": "happy",
+     "b": "hurt",
+     "changed": 103
+    },
+    {
+     "who": "ソラ",
+     "a": "happy",
+     "b": "scared",
+     "changed": 276
+    },
+    {
+     "who": "ソラ",
+     "a": "happy",
+     "b": "grumpy",
+     "changed": 148
+    },
+    {
+     "who": "ソラ",
+     "a": "happy",
+     "b": "phew",
+     "changed": 173
+    },
+    {
+     "who": "ソラ",
+     "a": "happy",
+     "b": "puzzled",
+     "changed": 685
+    },
+    {
+     "who": "ソラ",
+     "a": "happy",
+     "b": "yawn",
+     "changed": 297
+    },
+    {
+     "who": "ソラ",
+     "a": "hurt",
+     "b": "scared",
+     "changed": 335
+    },
+    {
+     "who": "ソラ",
+     "a": "hurt",
+     "b": "grumpy",
+     "changed": 94
+    },
+    {
+     "who": "ソラ",
+     "a": "hurt",
+     "b": "phew",
+     "changed": 262
+    },
+    {
+     "who": "ソラ",
+     "a": "hurt",
+     "b": "puzzled",
+     "changed": 669
+    },
+    {
+     "who": "ソラ",
+     "a": "hurt",
+     "b": "yawn",
+     "changed": 367
+    },
+    {
+     "who": "ソラ",
+     "a": "scared",
+     "b": "grumpy",
+     "changed": 370
+    },
+    {
+     "who": "ソラ",
+     "a": "scared",
+     "b": "phew",
+     "changed": 80
+    },
+    {
+     "who": "ソラ",
+     "a": "scared",
+     "b": "puzzled",
+     "changed": 790
+    },
+    {
+     "who": "ソラ",
+     "a": "scared",
+     "b": "yawn",
+     "changed": 121
+    },
+    {
+     "who": "ソラ",
+     "a": "grumpy",
+     "b": "phew",
+     "changed": 300
+    },
+    {
+     "who": "ソラ",
+     "a": "grumpy",
+     "b": "puzzled",
+     "changed": 693
+    },
+    {
+     "who": "ソラ",
+     "a": "grumpy",
+     "b": "yawn",
+     "changed": 398
+    },
+    {
+     "who": "ソラ",
+     "a": "phew",
+     "b": "puzzled",
+     "changed": 733
+    },
+    {
+     "who": "ソラ",
+     "a": "phew",
+     "b": "yawn",
+     "changed": 182
+    },
+    {
+     "who": "ソラ",
+     "a": "puzzled",
+     "b": "yawn",
+     "changed": 767
+    }
+   ]
+  },
+  {
+   "w": 800,
+   "h": 500,
+   "ppu": 22.6,
+   "closest": [
+    {
+     "who": "アカネ",
+     "a": "normal",
+     "b": "grumpy",
+     "changed": 9
+    },
+    {
+     "who": "アカネ",
+     "a": "hurt",
+     "b": "grumpy",
+     "changed": 13
+    },
+    {
+     "who": "アカネ",
+     "a": "normal",
+     "b": "hurt",
+     "changed": 14
+    },
+    {
+     "who": "ソラ",
+     "a": "normal",
+     "b": "hurt",
+     "changed": 17
+    },
+    {
+     "who": "ソラ",
+     "a": "scared",
+     "b": "phew",
+     "changed": 20
+    },
+    {
+     "who": "アカネ",
+     "a": "scared",
+     "b": "phew",
+     "changed": 22
+    },
+    {
+     "who": "ソラ",
+     "a": "normal",
+     "b": "grumpy",
+     "changed": 28
+    },
+    {
+     "who": "アカネ",
+     "a": "normal",
+     "b": "happy",
+     "changed": 29
+    }
+   ],
+   "pairs": [
+    {
+     "who": "アカネ",
+     "a": "normal",
+     "b": "happy",
+     "changed": 29
+    },
+    {
+     "who": "アカネ",
+     "a": "normal",
+     "b": "hurt",
+     "changed": 14
+    },
+    {
+     "who": "アカネ",
+     "a": "normal",
+     "b": "scared",
+     "changed": 86
+    },
+    {
+     "who": "アカネ",
+     "a": "normal",
+     "b": "grumpy",
+     "changed": 9
+    },
+    {
+     "who": "アカネ",
+     "a": "normal",
+     "b": "phew",
+     "changed": 65
+    },
+    {
+     "who": "アカネ",
+     "a": "normal",
+     "b": "puzzled",
+     "changed": 176
+    },
+    {
+     "who": "アカネ",
+     "a": "normal",
+     "b": "yawn",
+     "changed": 102
+    },
+    {
+     "who": "アカネ",
+     "a": "happy",
+     "b": "hurt",
+     "changed": 33
+    },
+    {
+     "who": "アカネ",
+     "a": "happy",
+     "b": "scared",
+     "changed": 68
+    },
+    {
+     "who": "アカネ",
+     "a": "happy",
+     "b": "grumpy",
+     "changed": 32
+    },
+    {
+     "who": "アカネ",
+     "a": "happy",
+     "b": "phew",
+     "changed": 38
+    },
+    {
+     "who": "アカネ",
+     "a": "happy",
+     "b": "puzzled",
+     "changed": 179
+    },
+    {
+     "who": "アカネ",
+     "a": "happy",
+     "b": "yawn",
+     "changed": 86
+    },
+    {
+     "who": "アカネ",
+     "a": "hurt",
+     "b": "scared",
+     "changed": 92
+    },
+    {
+     "who": "アカネ",
+     "a": "hurt",
+     "b": "grumpy",
+     "changed": 13
+    },
+    {
+     "who": "アカネ",
+     "a": "hurt",
+     "b": "phew",
+     "changed": 64
+    },
+    {
+     "who": "アカネ",
+     "a": "hurt",
+     "b": "puzzled",
+     "changed": 172
+    },
+    {
+     "who": "アカネ",
+     "a": "hurt",
+     "b": "yawn",
+     "changed": 99
+    },
+    {
+     "who": "アカネ",
+     "a": "scared",
+     "b": "grumpy",
+     "changed": 94
+    },
+    {
+     "who": "アカネ",
+     "a": "scared",
+     "b": "phew",
+     "changed": 22
+    },
+    {
+     "who": "アカネ",
+     "a": "scared",
+     "b": "puzzled",
+     "changed": 190
+    },
+    {
+     "who": "アカネ",
+     "a": "scared",
+     "b": "yawn",
+     "changed": 42
+    },
+    {
+     "who": "アカネ",
+     "a": "grumpy",
+     "b": "phew",
+     "changed": 67
+    },
+    {
+     "who": "アカネ",
+     "a": "grumpy",
+     "b": "puzzled",
+     "changed": 171
+    },
+    {
+     "who": "アカネ",
+     "a": "grumpy",
+     "b": "yawn",
+     "changed": 105
+    },
+    {
+     "who": "アカネ",
+     "a": "phew",
+     "b": "puzzled",
+     "changed": 175
+    },
+    {
+     "who": "アカネ",
+     "a": "phew",
+     "b": "yawn",
+     "changed": 59
+    },
+    {
+     "who": "アカネ",
+     "a": "puzzled",
+     "b": "yawn",
+     "changed": 176
+    },
+    {
+     "who": "ソラ",
+     "a": "normal",
+     "b": "happy",
+     "changed": 32
+    },
+    {
+     "who": "ソラ",
+     "a": "normal",
+     "b": "hurt",
+     "changed": 17
+    },
+    {
+     "who": "ソラ",
+     "a": "normal",
+     "b": "scared",
+     "changed": 91
+    },
+    {
+     "who": "ソラ",
+     "a": "normal",
+     "b": "grumpy",
+     "changed": 28
+    },
+    {
+     "who": "ソラ",
+     "a": "normal",
+     "b": "phew",
+     "changed": 73
+    },
+    {
+     "who": "ソラ",
+     "a": "normal",
+     "b": "puzzled",
+     "changed": 228
+    },
+    {
+     "who": "ソラ",
+     "a": "normal",
+     "b": "yawn",
+     "changed": 110
+    },
+    {
+     "who": "ソラ",
+     "a": "happy",
+     "b": "hurt",
+     "changed": 33
+    },
+    {
+     "who": "ソラ",
+     "a": "happy",
+     "b": "scared",
+     "changed": 87
+    },
+    {
+     "who": "ソラ",
+     "a": "happy",
+     "b": "grumpy",
+     "changed": 52
+    },
+    {
+     "who": "ソラ",
+     "a": "happy",
+     "b": "phew",
+     "changed": 33
+    },
+    {
+     "who": "ソラ",
+     "a": "happy",
+     "b": "puzzled",
+     "changed": 229
+    },
+    {
+     "who": "ソラ",
+     "a": "happy",
+     "b": "yawn",
+     "changed": 102
+    },
+    {
+     "who": "ソラ",
+     "a": "hurt",
+     "b": "scared",
+     "changed": 93
+    },
+    {
+     "who": "ソラ",
+     "a": "hurt",
+     "b": "grumpy",
+     "changed": 30
+    },
+    {
+     "who": "ソラ",
+     "a": "hurt",
+     "b": "phew",
+     "changed": 70
+    },
+    {
+     "who": "ソラ",
+     "a": "hurt",
+     "b": "puzzled",
+     "changed": 218
+    },
+    {
+     "who": "ソラ",
+     "a": "hurt",
+     "b": "yawn",
+     "changed": 112
+    },
+    {
+     "who": "ソラ",
+     "a": "scared",
+     "b": "grumpy",
+     "changed": 116
+    },
+    {
+     "who": "ソラ",
+     "a": "scared",
+     "b": "phew",
+     "changed": 20
+    },
+    {
+     "who": "ソラ",
+     "a": "scared",
+     "b": "puzzled",
+     "changed": 260
+    },
+    {
+     "who": "ソラ",
+     "a": "scared",
+     "b": "yawn",
+     "changed": 39
+    },
+    {
+     "who": "ソラ",
+     "a": "grumpy",
+     "b": "phew",
+     "changed": 89
+    },
+    {
+     "who": "ソラ",
+     "a": "grumpy",
+     "b": "puzzled",
+     "changed": 226
+    },
+    {
+     "who": "ソラ",
+     "a": "grumpy",
+     "b": "yawn",
+     "changed": 134
+    },
+    {
+     "who": "ソラ",
+     "a": "phew",
+     "b": "puzzled",
+     "changed": 242
+    },
+    {
+     "who": "ソラ",
+     "a": "phew",
+     "b": "yawn",
+     "changed": 56
+    },
+    {
+     "who": "ソラ",
+     "a": "puzzled",
+     "b": "yawn",
+     "changed": 247
+    }
+   ]
+  }
+ ]
+}

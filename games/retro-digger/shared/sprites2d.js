@@ -1,4 +1,4 @@
-import { hopPose } from './rules.js';
+import { hopPose, flail } from './rules.js';
 // 2D のキャラクター（ベクターで描く。単位は 1 セル = S）。造形はすべてこの作品のオリジナル。
 //   主人公「ポンプ隊員」: 黄色いヘルメット＋ヘッドランプ、大きな目、緑のつなぎ、背中の赤い空気タンク、手元のノズルとホース
 //   追跡型「プクモ」: ミント色の丸い体、頭に双葉の触角、大きな目と頬。通り抜け中は砂の輪郭と目と触角だけ
@@ -226,7 +226,7 @@ export function drawChaser(ctx, x, y, S, st, t) {
     const s2 = H ? step : -step;
     ell(ctx, -spread * 0.55 + step, r * 0.92, 0.1 * fs, 0.07 * fs, ank); ctx.fill(); ctx.stroke();
     ell(ctx, spread * 0.55 + s2, r * 0.92, 0.1 * fs, 0.07 * fs, ank); ctx.fill(); ctx.stroke();
-    if (amt > 0) { ell(ctx, -r * 1.02, 0, 0.07 * fs, 0.05 * fs); ctx.fill(); ctx.stroke(); ell(ctx, r * 1.02, 0, 0.07 * fs, 0.05 * fs); ctx.fill(); ctx.stroke(); }
+    if (amt > 0) for (const sd of [-1, 1]) { const fl = flail(t, amt, st.recovering, sd); ell(ctx, sd * r * 1.04, -fl * 0.18, 0.1, 0.065, -sd * fl * 0.7); ctx.fill(); ctx.stroke(); } // 手をばたつかせる
     // 胴（膨らむほど横にも縦にも張り、収縮前はぷるぷる）
     const g = ctx.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.1, 0, 0, r * 1.05);
     const tint = st.recovering ? (Math.floor(t * 10) % 2 ? PAL.chaserFlashHi : PAL.chaserFlashLo) : PAL.chaser;
@@ -337,7 +337,12 @@ export function drawFire(ctx, x, y, S, st, t) {
   ctx.strokeStyle = PAL.ink; ctx.lineWidth = 0.035;
   // 腕
   ctx.fillStyle = PAL.fireDark;
-  ell(ctx, -w - 0.03, h * 0.15, 0.07 * fs, 0.09 * fs, 0.4); ctx.fill(); ctx.stroke();
+  { // 12/9: 歩くと腕を振り（揺れと逆）、溜めでは腕を上げて踏ん張り、膨らむとばたつかせる
+    const sw = !amt && st.state === 'walk' ? Math.sin(st.anim * 7 + 1.2) * 0.45 : 0;
+    const up = charging ? -0.9 - Math.min(1, st.t * 3) * 0.3 : breathing ? -0.5 : 0;
+    const fl = flail(t, amt, st.recovering, -1);
+    ell(ctx, -w - 0.03, h * 0.15 + up * 0.08 - fl * 0.08, 0.07 * fs, 0.09 * fs, 0.4 + sw + up + fl * 0.6); ctx.fill(); ctx.stroke();
+  }
   // 頬（溜め中は黄色く光る）
   ctx.fillStyle = charging || breathing ? PAL.ember : '#ff9a7a'; ctx.globalAlpha = charging ? 0.6 + 0.4 * Math.sin(t * 30) : 0.6;
   ell(ctx, w * 0.45, h * 0.35, 0.08 + amt * 0.06, 0.05 + amt * 0.04); ctx.fill(); ctx.globalAlpha = 1;

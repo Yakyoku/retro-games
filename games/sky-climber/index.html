@@ -204,7 +204,7 @@
   #touch.play { display:block; pointer-events:auto; } /* プレイ中はつねに指を受け取る（以前は最初のタッチを受け取れなかった） */
   .tguide { display:none; position:absolute; top:50%; transform:translate(-50%,-50%); text-align:center; color:#fff; font-weight:800; font-size:15px; line-height:1.4; pointer-events:none; background:rgba(6,12,24,.58); border:2px dashed currentColor; border-radius:16px; padding:8px 16px; white-space:nowrap; }  /* 明るい壁の上でも見えるように、濃い下地と手の色の点線枠 */
   body.touch #touch.play .tguide { display:block; } #touch.busy .tguide { display:none !important; }
-  .tguide.l { left:23%; color:#8fd0ff; } .tguide.r { left:77%; color:#ffbd7a; } #touch.learned .tguide { display:none !important; }
+  .tguide.l { left:23%; color:#8fd0ff; } .tguide.r { left:77%; color:#ffbd7a; } #touch.learned .tguide { display:none !important; } .tguide small { display:block; font-size:11px; font-weight:700; opacity:.9; margin-top:2px; } /* 輪の意味（初めての人の目で「どちらの輪が行き先か分からない」と言われた） */
   .tpad { position:absolute; width:124px; height:124px; margin:-62px 0 0 -62px; border-radius:50%; border:2px solid rgba(255,255,255,.35); background:rgba(10,20,40,.35); display:none; }
   .tpad.on { display:block; } .tpad .knob { position:absolute; left:37px; top:37px; width:50px; height:50px; border-radius:50%; background:rgba(255,211,74,.85); }
   .tpad span { position:absolute; left:0; right:0; top:-26px; text-align:center; font-size:13px; font-weight:800; }
@@ -214,7 +214,7 @@
   .tpad span { color:var(--hc); text-shadow:0 1px 4px #000, 0 0 2px #000; top:auto; bottom:-24px; }
   .tpad .arrow { position:absolute; left:50%; top:50%; width:0; height:0; margin:-13px 0 0 -15px; border-left:15px solid transparent; border-right:15px solid transparent; border-bottom:26px solid var(--hc); filter:drop-shadow(0 0 3px #000); opacity:0; transform-origin:50% 50%; }
   .tpad.dir .arrow { opacity:1; } .tpad.dir { background:rgba(10,20,40,.5); }
-  body.touch #scr-play::after { content:"左半分＝左手　右半分＝右手（指でなぞる）"; position:absolute; left:50%; bottom:calc(10px + var(--sab)); transform:translateX(-50%); font-size:12px; color:#dbe6f3; background:rgba(6,12,24,.6); padding:4px 12px; border-radius:99px; white-space:nowrap; }
+  body.touch #scr-play::after { content:"左半分＝左手　右半分＝右手　｜　伸ばしたい向きへ指でなぞる"; position:absolute; left:50%; bottom:calc(10px + var(--sab)); transform:translateX(-50%); font-size:12px; color:#dbe6f3; background:rgba(6,12,24,.6); padding:4px 12px; border-radius:99px; white-space:nowrap; }
   /* 重ねる画面 */
   .overlay { position:fixed; inset:0; z-index:30; display:none; align-items:center; justify-content:center; background:rgba(3,8,18,.72); padding:20px; }
   .overlay.show { display:flex; }
@@ -241,7 +241,7 @@
 <body data-screen="boot">
 <canvas id="view" aria-label="ゲーム画面"></canvas>
 <div id="fade"></div>
-<div id="touch"><div class="tguide l">左手<br>ここをなぞる ↑</div><div class="tguide r">右手<br>ここをなぞる ↑</div></div>
+<div id="touch"><div class="tguide l">左手<br>ここをなぞる ↑<small>青い輪＝左手の行き先</small></div><div class="tguide r">右手<br>ここをなぞる ↑<small>オレンジの輪＝右手の行き先</small></div></div>
 
 <section class="screen show" id="scr-boot" aria-live="polite">
   <h1 class="logo">SKY CLIMBER<span class="vr">VR</span></h1>

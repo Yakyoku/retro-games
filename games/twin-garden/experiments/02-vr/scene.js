@@ -282,7 +282,7 @@ export class Renderer3D {
         const m = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.6, 7, 20, 1, true).translate(0, 3.5, 0), mat); m.position.set(e.x - 12, 0, e.y - 9);
         this.garden.add(m); this.pillars.push({ m, mat, t: 0, life: 1.8 });
       } else if (e.type === 'hint') this.fillFx(e.poly, e.tooBig ? 0xffaa5a : 0x5adcff, 0.45, 1.4, true);
-      else if (e.type === 'miss') { const p = e.who === 'blue' ? g.blue : g.red; this.burst(p.x, p.y, 0xff5050, 50); this.knockDir = knockDirs(g, e); }
+      else if (e.type === 'miss') { const p = e.who === 'blue' ? g.blue : g.red; this.burst(p.x, p.y, 0xff5050, 50); for (let k = 0; k < 2; k++) this.ringFx(p.x, p.y, 0xff5a5a, k * 0.15); this.knockDir = knockDirs(g, e); } // 画面全体の光は VR で強すぎるので、自機のまわりに赤い輪を 2 重に
       else if (e.type === 'plant') { const p = g.plants[e.id]; this.pop(p.x, p.y, `+${e.heal}`, 'エネルギー', '#aaffaa'); }
       else if (e.type === 'gemsOut' && g.chest) this.burst(g.chest.x, g.chest.y, 0xfff6b0, 60);
       else if (e.type === 'freeze') { const b = g.blooms[e.id]; if (b) this.pop(b.x, b.y - 0.6, 'ストップ！', '3びょう', '#bfe3ff'); } // 2D と同じ文字（3D にはなかった）
@@ -291,7 +291,7 @@ export class Renderer3D {
       else if (e.type === 'powerEnd') this.pop((g.red.x + g.blue.x) / 2, (g.red.y + g.blue.y) / 2 - 0.8, 'むてき おわり', '', '#ffe9b0');
       else if (e.type === 'hurry') this.pop(12, 8, 'あと 5びょう！', '', '#ff9a7a');
       else if (e.type === 'tangleHint') { this.puzzle = 2.4; this.pop(Math.min(21, Math.max(3, e.x)), Math.max(1.6, e.y - 1.2), 'からまった？', 'あかとあおを くっつけると ほどける', '#ffe9a8', 3.4); } // 2 人は首をかしげる。長く掛けたまま囲めないときの案内
-      else if (e.type === 'unfreeze') { this.unfreezeEl = 0; } // 止まっていた敵が動き出す（脚をばたつかせ、イガ火は体を振る）
+      else if (e.type === 'unfreeze') { this.unfreezeEl = 0; for (const en of g.enemies) if (en.alive) this.burst(en.x, en.y, 0xbfe3ff, 14); } // 止まっていた敵が動き出す（脚をばたつかせ、イガ火は体を振る）
       else if (e.type === 'untangle') { this.phew = 1.0; this.pop(Math.min(22, Math.max(2, e.x)), Math.max(1.4, e.y - 1), 'ほどけた', e.n === 1 ? 'くい1ぽんでは かこめない' : '', '#d8f0ff'); } // からまったラインをほどいた（2 人は「ふう」とほっとした顔）
       else if (e.type === 'huddle') this.pop(Math.min(21.4, Math.max(2.6, e.x)), Math.min(16.4, Math.max(1.6, e.y - 1)), 'あつまれ〜', 'のこり ' + e.n, '#ffd27a'); // なかまよび
       else if (e.type === 'corner') this.pop(Math.min(21.6, Math.max(2.4, e.x)), Math.min(16.4, Math.max(1.6, e.y)), 'かど！', '', '#9fe8ff'); // 角で閉じた

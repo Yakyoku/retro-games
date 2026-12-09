@@ -294,6 +294,16 @@ export function hopPose(anim) {
   const slide = u < HOP_CONTACT ? 0.5 - u / HOP_CONTACT : -0.5 + (0.5 - 0.5 * Math.cos(Math.PI * (u - HOP_CONTACT) / (1 - HOP_CONTACT)));
   return { lift, sy, sx: 1 / Math.sqrt(sy), sink, u, air: u >= HOP_CONTACT, slide };
 }
+// 跳ねの周期を進む速さに結びつける（12/9 自走 125 回目: 周期 0.39 秒の一定で、ゆっくりでも速くても同じ回数跳ね、
+// 1 コマで高さが最大 0.25 動いていた）。返り値は anim を進める倍率（1 で π/8 秒に 1 回）。
+// 基準の速さで 0.72（1 回 0.55 秒・2D で 1.4 セル進む）、列で足踏みして止まると 0.45（0.87 秒）、速いときは 0.83 まで。
+// 急に変わらないよう 0.2 秒の時定数で近づける。r: 今の速さ÷基準の速さ
+export const HOP_RATE_IDLE = 0.45, HOP_RATE_RUN = 0.72, HOP_RATE_TAU = 0.2;
+export function hopRateTarget(r) { return HOP_RATE_IDLE + (HOP_RATE_RUN - HOP_RATE_IDLE) * Math.max(0, Math.min(1.4, r || 0)); }
+export function hopRateStep(cur, r, dt) {
+  const tg = hopRateTarget(r); if (cur === undefined) return tg;
+  return cur + (tg - cur) * (1 - Math.exp(-dt / HOP_RATE_TAU));
+}
 export function inflateAmount(inf, max) {
   if (inf.stage <= 0) return 0;
   let s = inf.stage;

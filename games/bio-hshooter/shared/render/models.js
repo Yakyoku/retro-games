@@ -487,7 +487,7 @@ B.nodule = () => {
   return { chains: [{ ax: -0.3, ay: 0.15, n: 4, seg: 0.2, r: 0.035, mat: 'flesh', bx: 0, by: 3 }, { ax: 0.3, ay: 0.15, n: 4, seg: 0.2, r: 0.035, mat: 'flesh', bx: 0, by: 3 }], obj: g, anim(e, t, a = 1, dt = 1 / 60, ctx = {}) { g.rotation.z = e.flip ? Math.PI : 0; const target = lang(e, a); ang = ang == null ? target : dampAngle(ang, target, 14, dt); barrel.rotation.z = e.flip ? ang + Math.PI : ang;
     const tell = e.cd < 24 ? 1 - e.cd / 24 : 0; blinkEye(eye, blink(dt, tell), 1 + Math.sin(t * 6) * 0.05 + tell * 0.45 + Math.sin(t * 40) * 0.08 * tell); lookAt(eye, eyeBase, ctx, 0.08, e.flip, dt); } };
 };
-const BAL_K = Number(globalThis.__BAL_K ?? 0.75), BAL_MAX = 0.24, STEP_DEV = Number(globalThis.__STEP_DEV ?? 0.3); // スティルターの重心の寄せ方（自走 161）
+const BAL_K = Number(globalThis.__BAL_K ?? 0.75), BAL_MAX = 0.24, STEP_DEV = Number(globalThis.__STEP_DEV ?? 0.3), GAIT_V = Number(globalThis.__GAIT_V ?? 1.5), PRE_MAX = 0.08; // スティルターの重心の寄せ方（自走 161）
 B.stilter = () => {
   const M = materials(), g = new THREE.Group();
   const body = mesh(geo('st-b', () => blob(0.5, 2, 0.1, 6.1, 1.3, 0.7, 0.9)), M.stilterShell); body.position.y = 0.15; g.add(body);
@@ -528,7 +528,12 @@ B.stilter = () => {
     st.acc = Math.min(st.acc + dt, 0.25); const nSub = Math.floor(st.acc / H); st.acc -= nSub * H;
     for (const L of legs) if (L.fwWorld == null) L.fwWorld = bx + sc + L.rest * sgn;
     if (e.air) for (const L of legs) { L.fwWorld = bx + sc + (L.rest * 0.6) * sgn; L.t = 1; }
-    else for (let k = 1; k <= nSub; k++) {
+    // 動き 1 番（自走 170）: 歩幅と歩調を速さで変える（動物の歩きのように、速いほど歩幅も歩調も √速さ で増える）。以前は踏み出しのしきい値と振り出しの時間（0.13 秒）が一定で、
+    // 1.6u/s を超えると歩調が 7.3 歩/秒で頭打ちになり、足が追いつかず重心が支えの外へ出た（2.0u/s で 99 コマ）。gk = √(速さ/GAIT_V)（0.7〜1.45）
+    if (dt > 0 && st.wx != null && !e.air) st.v = damp(st.v ?? Math.abs(e.wv || 0), Math.abs(bx + sc - st.wx) / dt, 6, dt);
+    st.wx = bx + sc; const gk = Math.max(0.7, Math.min(1.45, Math.sqrt((st.v ?? 1.5) / GAIT_V)));
+    const devT = STEP_DEV * gk, lead = 0.22 * gk, swingT = 0.13 / Math.max(gk, 0.93); /* 遅いときに振り出しを長くすると重心が支えの外へ出る（0.8u/s で 8 コマ）ので上限 0.14 秒 */
+    if (e.air) {} else for (let k = 1; k <= nSub; k++) {
       const u0 = k / nSub, bxk = st.bx + (bx - st.bx) * u0, sck = st.sc + (sc - st.sc) * u0;
       // 離れすぎた脚を踏み出す（同時に上げるのは 1 本だけ）。自走 161: 以前は脚の順番どおり（いつも左の脚から）だったので、
       // 歩く向きの前の脚を上げて、残る 2 本が体の後ろに並ぶ（重心が支えの外へ出る）ことが多かった。
@@ -536,13 +541,18 @@ B.stilter = () => {
       if (!legs.some((o) => o.t < 1)) {
         const fx = legs.map((L) => (L.fwWorld - sck - bxk) * sgn);
         let best = -1, bestS = -Infinity;
-        legs.forEach((L, i) => { const dev = Math.abs(fx[i] - L.rest); if (dev <= STEP_DEV) return;
+        legs.forEach((L, i) => { const dev = Math.abs(fx[i] - L.rest); if (dev <= devT) return;
           const rest = fx.filter((_, j) => j !== i), lo = Math.min(...rest), hi = Math.max(...rest), m = Math.min(-lo, hi); // 残る支えに対する体の中心（0）の余裕
           const sc2 = Math.min(m, 0.15) * 4 + dev; if (sc2 > bestS) { bestS = sc2; best = i; } });
-        if (best >= 0) { const L = legs[best]; L.from = L.fwWorld; L.to = footTarget(bxk + sck + (L.rest + walkDir * 0.22) * sgn); L.fromY = gnd(L.fwWorld); L.t = 0; }
+        // 自走 170: 予備の重心移動。上げる脚が決まっても、体の中心（st.com）が残る 2 本の足の間に入っていなければ、先に重心を寄せ（st.pre）、入ってから上げる（最大 PRE_MAX 秒待つ）。
+        // 以前は脚を上げた瞬間に支えが変わり、重心が追いつくまでの 1〜2 コマ（144fps）だけ支えの外へ出ていた（最大 0.07u）
+        if (best >= 0) { const rest = fx.filter((_, j) => j !== best), lo = Math.min(...rest), hi = Math.max(...rest), c = st.com ?? 0;
+          if (lo < hi - 0.04 && (c < lo + 0.015 || c > hi - 0.015) && (st.preT = (st.preT || 0) + H) < PRE_MAX) { st.pre = Math.max(-BAL_MAX, Math.min(BAL_MAX, (lo + hi) / 2)); st.com = damp(c, st.pre, 16, H); best = -1; }
+          else { st.pre = null; st.preT = 0; } }
+        if (best >= 0) { const L = legs[best]; L.from = L.fwWorld; L.to = footTarget(bxk + sck + (L.rest + walkDir * lead) * sgn); L.fromY = gnd(L.fwWorld); L.t = 0; }
       }
       for (const L of legs) {
-        if (L.t < 1) { L.t = Math.min(1, L.t + H / 0.13); if (L.t >= 1 && ctx.step) ctx.step(legs.indexOf(L)); /* 足音: 足が地面に着いた刻みで鳴らす（world 側で 60ms に 1 回まで） */ const sm = L.t * L.t * (3 - 2 * L.t); L.fwWorld = L.from + (L.to - L.from) * sm; }
+        if (L.t < 1) { L.t = Math.min(1, L.t + H / swingT); if (L.t >= 1 && ctx.step) ctx.step(legs.indexOf(L)); /* 足音: 足が地面に着いた刻みで鳴らす（world 側で 60ms に 1 回まで） */ const sm = L.t * L.t * (3 - 2 * L.t); L.fwWorld = L.from + (L.to - L.from) * sm; }
       }
     }
     st.bx = bx; st.sc = sc;
@@ -550,7 +560,7 @@ B.stilter = () => {
     // 寄せる量は支えの中心 ×BAL_K（最大 ±BAL_MAX）。腰は 7 割ついていき、体は支えの側へ少し傾き、支えが 2 本の間は少し沈む
     { const stance = legs.filter((L) => L.t >= 1 && !e.air).map((L) => (L.fwWorld - sc - bx) * sgn), swing = legs.some((L) => L.t < 1) && !e.air;
       const cx = stance.length ? stance.reduce((a2, b2) => a2 + b2, 0) / stance.length : 0;
-      st.com = damp(st.com ?? 0, e.air ? 0 : Math.max(-BAL_MAX, Math.min(BAL_MAX, cx * (swing ? BAL_K : 0.5))), 16, dt);
+      st.com = damp(st.com ?? 0, e.air ? 0 : st.pre != null && !swing ? st.pre : Math.max(-BAL_MAX, Math.min(BAL_MAX, cx * (swing ? BAL_K : 0.5))), 16, dt); if (swing) st.pre = null;
       st.sink = damp(st.sink ?? 0, swing ? 1 : 0, 14, dt);
       body.position.x = st.com; body.rotation.z = -st.com * 0.45; body.position.y -= 0.03 * st.sink;
       body.userData.bal = stance.length >= 2 ? { com: st.com, lo: Math.min(...stance), hi: Math.max(...stance), swing } : null; }

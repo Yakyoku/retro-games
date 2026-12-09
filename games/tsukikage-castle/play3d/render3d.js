@@ -563,7 +563,7 @@ export class Renderer3D {
       if (this.kyaw != null) want += Math.round((this.kyaw - want) / (2 * Math.PI)) * 2 * Math.PI; // いちばん近い回り方（梯子へは背中側から）
       if (this.kyaw == null || p.state === 'dead') this.kyaw = want; else this.kyaw += (want - this.kyaw) * (1 - Math.exp(-Math.min(0.05, dt || 1 / 60) * 30));
       this.knight.rotation.y = this.kyaw; }
-    this.kp = smoothPose(this.kp, knightPose(p, t), dt || 1 / 60, p); // 2D と同じ描く前の補間（切り替わりで関節が飛ばない）
+    { const tr = this.app.pose; this.kp = (tr && tr.kp ? tr.pose(alpha) : null) || smoothPose(this.kp, knightPose(p, t), dt || 1 / 60, p); } // 2D と同じ描く前の補間（app が 1 歩ごとに進める PoseTrack。切り替わりで関節が飛ばない）
     poseKnight(this.knight, p, t, g.weapon, this.kp);
     { const sy = knightStretch(p), sx = 1 / Math.sqrt(sy); this.knight.scale.set(sx, sy, sx); } // 踏み切りで伸び、着地でつぶれる
     this.knight.visible = !(p.inv > 0 && g.mode === 'play' && Math.floor(t * 20) % 2 === 0);

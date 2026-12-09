@@ -270,7 +270,7 @@ export function createRenderer2D(canvas) {
       const lookX = Math.sign(P.x - e.x), lookY = Math.sign(P.y - e.y);
       const fright = rockFright2d(g, e);
       const tn = turnTrack(TURNS.get(e) || (TURNS.set(e, {}), TURNS.get(e)), e.face, t);
-      const footL = Math.abs(e.x - (e.px ?? e.x)) / RULES.tick * HOP_CONTACT_SEC / SPR; // 横に進むときだけ（描画単位）
+      const footL = Math.abs(e.x - (e.px ?? e.x)) / RULES.tick * HOP_CONTACT_SEC / (e.type !== 'fire' && e.state === 'walk' ? e.hr ?? 1 : 1) / SPR; // 横に進むときだけ（描画単位）
       // 触角のしなり（体の加速に遅れてついてくるばね）。位置はセル、上向きを正。跳ねの高さも入れる
       const sw = SWAYS.get(e) || (SWAYS.set(e, makeSway()), SWAYS.get(e));
       const hp = e.state === 'walk' && !amt ? hopPose(e.anim).lift * 0.09 * SPR : 0;

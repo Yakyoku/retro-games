@@ -4,7 +4,7 @@
 import { RULES, TUNE3D as T, DIFFICULTIES } from './config.js';
 import { parse3D, STAGES_3D } from './stages.js';
 import { queueHold, ghostEase, ghostBrake, makeRng, makeInflate, inflateUpdate, inflateRecovering, makePump, pumpTick, pumpDetach, pumpReset,
-  makeRockState, rockLoosen, rockTick, rockLand, rockAddKill, makeScore, tensionTick, scoreDig, scoreAdd, scoreExtra } from './rules.js';
+  makeRockState, rockLoosen, rockTick, rockLand, rockAddKill, makeScore, tensionTick, scoreDig, scoreAdd, scoreExtra, hopRateStep, HOP_RATE_RUN } from './rules.js';
 
 const C = T.cell;
 const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -245,6 +245,7 @@ export function step3d(g, input) {
   // ④ 敵・炎
   const df = distanceField(g);
   for (const e of g.enemies) updateEnemy(g, e, dt, df);
+  for (const e of g.enemies) if (e.type !== 'fire' && e.px !== undefined) e.hr = hopRateStep(e.hr, Math.hypot(e.x - e.px, e.z - e.pz) / dt / (T.enemySpeed * (g.diff ? g.diff.enemySpeed : 1)), dt); // 跳ねの周期の倍率（次の更新で使う）
   updateFires(g, dt);
   // ⑤ 当たり
   if (!P.dead && P.guard <= 0) checkPlayerHit(g);
@@ -404,7 +405,7 @@ function distanceField(g) {
 function snap(e) { e.gx = Math.round((e.x / C) - 0.5); e.gz = Math.round((e.z / C) - 0.5); const [x, z] = cellCenter(e.gx, e.gz); e.x = x; e.z = z; e.tgx = e.gx; e.tgz = e.gz; }
 
 function updateEnemy(g, e, dt, df) {
-  e.anim += dt;
+  e.anim += dt * (e.type !== 'fire' && e.state === 'walk' ? (e.hr ?? HOP_RATE_RUN) : 1); // 12/9: プクモの跳ねは進む速さに合わせた周期
   if (!e.alive) { e.t += dt; if (e.state === 'crushed' && e.rock) e.y = Math.max(0, e.rock.y - 1.4); return; }
   if (e.inf.stage > 0) { e.state = 'inflated'; return; }
   if (e.state === 'inflated') { e.state = 'walk'; snap(e); }

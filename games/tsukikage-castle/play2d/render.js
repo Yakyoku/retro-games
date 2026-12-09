@@ -203,7 +203,7 @@ export class Renderer2D {
     const t0 = performance.now();
     setPixelEnemies(this.app.save.knightArt !== 'vector'); // 魔物も騎士と同じ設定でドット絵に
     this._lm0 = LM_STATS.redraws;
-    this.time += dt; this.lastDt = dt;
+    this.time += dt; this.lastDt = dt; this.alpha = alpha;
     const ctx = this.wctx, F = this.field;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = '#05050a'; ctx.fillRect(0, 0, this.W, this.H);
@@ -973,8 +973,8 @@ export class Renderer2D {
   }
   // ---------------------------------------------------------------- 騎士の補間・マント・羽根
   knightFX(g, p, x, y) {
-    const dt = Math.min(0.05, this.lastDt || 1 / 60), target = knightPose(p, this.time);
-    const P = this.kp = smoothPose(this.kp, target, dt, p);
+    const dt = Math.min(0.05, this.lastDt || 1 / 60), tr = this.app.pose;
+    const P = this.kp = (tr && tr.kp ? tr.pose(this.alpha ?? 1) : null) || smoothPose(this.kp, knightPose(p, this.time), dt, p); // 補間は app の 1 歩ごと（PoseTrack）。歩いていない画面だけここで
     // 走り出しの前傾・急停止の後傾は knightPose（2D・3D 共通）
     // 羽根: 速度に引かれて後ろへなびき、ばねで戻る（少し揺れが残る）
     const want = -(p.vx * p.face) * 0.05 - p.vy * 0.025;

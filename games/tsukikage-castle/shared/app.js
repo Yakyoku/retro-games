@@ -6,6 +6,7 @@ import { TICK, DIFFICULTY, QUALITY, WEAPONS, ENEMIES, BOSSES } from './config.js
 import { ZUKAN } from './zukan.js';
 import { getStages } from './stages.js';
 import { hitStop } from './hitfx.js';
+import { PoseTrack } from './anim.js';
 import { loadSave, writeSave, shakeK } from './save.js';
 import { Input, ACTIONS, keyLabel, padLabel, padStyle, DEFAULT_KEYS, DEFAULT_PAD } from './input.js';
 import { GameAudio } from './audio/audio.js';
@@ -34,7 +35,7 @@ export class GameApp {
     this.input = new Input(this.save.controls);
     this.audio = new GameAudio();
     this.audio.vol = { ...this.audio.vol, ...this.save.audio };
-    this.screen = 'title'; this.menu = null; this.g = null; this.acc = 0; this.hold = false; this.toast = null; this.flash = 0;
+    this.screen = 'title'; this.menu = null; this.g = null; this.pose = new PoseTrack(TICK); this.acc = 0; this.hold = false; this.toast = null; this.flash = 0;
     this.debug = /[?&]debug=1/.test(location.search);
     this.renderer = null; this.started = false; this.t = 0; this.stats = { frames: 0, ms: [] };
     this.input.onDisconnect = () => { if (this.screen === 'play') this.pause(); this.say('コントローラーが切断されました'); };
@@ -178,6 +179,7 @@ export class GameApp {
 
   // ---------------------------------------------------------------- ゲーム
   newGame(stage) {
+    this.pose.reset();
     this.g = createGame({ difficulty: this.diff, stage, hi: this.save.hi[this.diff], seed: (Math.random() * 1e9) | 0, god: this.debug && /[?&]inv/.test(location.search) });
     this.screen = 'play'; this.menu = null; this.acc = 0;
     this.renderer.setStage(this.g);
@@ -246,6 +248,7 @@ export class GameApp {
         let n = 0;
         while (this.acc >= TICK && n < 8) {
           step(this.g, this.input.state()); n++;
+          if (this.pose) this.pose.tick(this.g.player); // 騎士の描く前の補間も 1 歩ごと（画面の fps によらない）
           this.acc -= TICK;
           if (this.g.events.length) this.handleEvents(this.g.events.slice());
           if (this.screen !== 'play') break;

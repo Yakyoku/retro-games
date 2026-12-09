@@ -382,6 +382,26 @@ export function smoothPose(prev, target, dt, p) {
   }
   return prev;
 }
+// 描く前の補間をゲームの 1 歩（60Hz）ごとに進める（低い fps でも 60fps と同じ動き）。
+// 画面のフレームごとに smoothPose を回すと、30fps 以下では切り替わりの目標を 1 コマぶん早く・まとめて追い（20fps で関節が最大 45cm ずれた）、
+// 0.05 秒より長いフレームは補間が遅れた。app.js が step の直後に tick(p) を呼び、描く側は pose(alpha) で前の歩と今の歩の間を取る（位置の補間と同じ alpha）
+export class PoseTrack {
+  constructor(dt) { this.dt = dt; this.t = 0; this.kp = null; this.prev = null; this.out = null; }
+  reset() { this.kp = this.prev = this.out = null; }
+  tick(p) {
+    this.t += this.dt;
+    if (this.kp) { const q = this.prev || (this.prev = {}); for (const k in this.kp) { const v = this.kp[k]; if (k[0] === '_') continue; if (Array.isArray(v)) { const a = q[k] || (q[k] = []); a.length = v.length; for (let i = 0; i < v.length; i++) a[i] = v[i]; } else q[k] = v; } }
+    this.kp = smoothPose(this.kp, knightPose(p, this.t), this.dt, p);
+  }
+  pose(alpha) {
+    const K = this.kp, Q = this.prev; if (!K) return null; if (!Q) return K;
+    const o = this.out || (this.out = {}), a = Math.max(0, Math.min(1, alpha));
+    for (const k in K) { if (k[0] === '_') continue; const v = K[k], w = Q[k];
+      if (Array.isArray(v)) { const r = o[k] || (o[k] = []); r.length = v.length; for (let i = 0; i < v.length; i++) r[i] = Array.isArray(w) ? w[i] + (v[i] - w[i]) * a : v[i]; }
+      else o[k] = typeof v === 'number' && typeof w === 'number' && k !== 'blink' && k !== 'dead' ? w + (v - w) * a : v; }
+    return o;
+  }
+}
 export function limb(x, y, a1, a2, l1, l2, face) {
   const kx = x + Math.sin(a1) * l1 * face, ky = y - Math.cos(a1) * l1;
   const b = a1 + a2;

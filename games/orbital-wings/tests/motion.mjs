@@ -11,7 +11,7 @@ import { flinch } from '../shared/react.js';
 import { flameSway, shipHeft } from '../shared/sway.js';
 import { MEDIUM, trace } from '../shared/medium.js';
 import { face, moodFrom } from '../shared/face.js';
-import { gazeAngle } from '../shared/gaze.js';
+import { gazeAngle, picoEyes, picoTarget } from '../shared/gaze.js';
 import { makeSkillBot } from './skillbot.mjs';
 
 const out = {};
@@ -250,6 +250,23 @@ const stat = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y
   const target = Math.atan2(-8, -10); let reach = -1, mx = 0, last = j.a;
   for (let i = 0; i < 120; i++) { const a = gazeAngle(j, 0, 0, -10, -8, TICK); mx = Math.max(mx, Math.abs(Math.atan2(Math.sin(a - last), Math.cos(a - last))) * 60); last = a; if (reach < 0 && Math.abs(Math.atan2(Math.sin(target - a), Math.cos(target - a))) < 0.05) reach = i + 1; }
   out.gaze = { pursuitErrDeg: stat(err), pursuitRateRadPerSec: stat(rates), jumpReachSec: +(reach / 60).toFixed(2), jumpMaxRateRadPerSec: +mx.toFixed(1), jumpDeg: +(Math.abs(Math.atan2(16, 0)) * 0 + 2 * Math.atan2(8, 10) * 180 / Math.PI).toFixed(1) };
+}
+
+// 21 ピコの目: 全装備で 1 面を 60 秒。注目先（カプセル・敵・前）ごとの割合、目の向きと注目先の角度差、目の回る速さ
+{
+  const g = new Game({ stage: 1, difficulty: 'normal', lives: 99, mode: 'practice', seed: 5, invincible: true });
+  g.debugFullPower && g.debugFullPower();
+  const st = {}, kinds = {}, err = [], rate = []; let prev = null;
+  for (let n = 0; n < 3600; n++) {
+    g.tick({ my: Math.sin(n / 70) * 0.6, fire: n % 20 < 10 }); g.drainEvents();
+    if (!g.power.options) continue;
+    const o = g.optionPos(0), e = picoEyes(st, g, o.x, o.y, TICK), t = picoTarget(g, o.x, o.y);
+    kinds[e.kind] = (kinds[e.kind] || 0) + 1;
+    const want = Math.atan2(t.y - o.y, t.x - o.x); err.push(Math.abs(Math.atan2(Math.sin(want - e.a), Math.cos(want - e.a))) * 180 / Math.PI);
+    if (prev !== null) rate.push(Math.abs(Math.atan2(Math.sin(e.a - prev), Math.cos(e.a - prev))) * 60);
+    prev = e.a;
+  }
+  out.picoEyes = { ticks: err.length, targetShare: kinds, angleErrDeg: stat(err), rateRadPerSec: stat(rate) };
 }
 
 const file = process.argv[2];

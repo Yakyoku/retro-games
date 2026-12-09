@@ -2,6 +2,7 @@
 // 動かない層は Sprites に焼き、動く部位・発光は毎フレーム上に重ねる。当たり判定（e.r など）と見た目の大きさを合わせる。
 // R = Render2D（ctx, sp, fx, now, dt, cam, g, pal を持つ）
 import { face as picoFace } from '../shared/face.js';
+import { picoEyes } from '../shared/gaze.js';
 import { VIEW_W, VIEW_H, SHIELD, PLAYER } from '../shared/config.js';
 import { WALKER_GAIT, drawAngle } from '../shared/gait.js';
 import { blink, shipIdle } from '../shared/idle.js';
@@ -195,10 +196,11 @@ function drawOption(R, st, i, x, y, t, firing = false, vy = 0) {
     y += F.hop;
     const bl = F.calm > 0.9 && blink((R.picoBl || (R.picoBl = []))[i] || (R.picoBl[i] = {}), R.now, i + 1),   // まばたき: 間隔 2〜6 秒でばらつく・ときどき二度（shared/idle.js）
       look = Math.max(-0.035, Math.min(0.035, vy * 0.012));
+    const pe = picoEyes((R.picoGz || (R.picoGz = []))[i] || (R.picoGz[i] = {}), R.g, x, y, R.dt);   // 目は近くのカプセル・敵の方へ（shared/gaze.js）
     // 目の大きさ: ふつう 0.042×0.075、撃つ時は縦を 0.045 へ、びっくりで 0.055×0.1 へ、うれしいで縦がつぶれて弧に
     const ex0 = 0.042 + 0.013 * F.wow, ey = (0.075 - 0.03 * F.fire + 0.025 * F.wow) * (1 - F.happy);
     for (const ex of [0.035, 0.175]) {
-      const cx = x + ex, cy = y + 0.01 + look;
+      const cx = x + ex + pe.dx, cy = y + 0.01 + Math.max(-0.045, Math.min(0.045, look * 0.5 + pe.dy));
       if (F.happy > 0.05) { ctx.globalAlpha = Math.min(1, F.happy * 1.6); ctx.strokeStyle = '#3a1000'; ctx.lineWidth = 0.03; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(cx - 0.045, cy - 0.03); ctx.quadraticCurveTo(cx, cy + 0.03 + 0.04 * F.happy, cx + 0.045, cy - 0.03); ctx.stroke(); ctx.globalAlpha = 1; }   // うれしい: にっこりの弧（強いほど深く）
       if (bl) { ctx.strokeStyle = '#3a1000'; ctx.lineWidth = 0.028; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(cx - 0.04, cy); ctx.lineTo(cx + 0.04, cy); ctx.stroke(); continue; }
       if (ey > 0.008) {

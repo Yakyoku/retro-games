@@ -11,3 +11,18 @@ export function gazeAngle(st, ex, ey, tx, ty, dt) {
   st.a = wrap(st.a + Math.max(-r, Math.min(r, err)));
   return st.a;
 }
+// 相棒ピコの注目先: 近くのカプセル（7 単位以内）を最優先、なければ前方の近い敵（8 単位以内）、なければ進む向き
+export function picoTarget(g, x, y) {
+  let best = null, bd = 49;
+  for (const c of g.capsules) { const d = (c.x - x) ** 2 + (c.y - y) ** 2; if (d < bd) { bd = d; best = c; } }
+  if (best) return { x: best.x, y: best.y, kind: 'capsule' };
+  bd = 64;
+  for (const e of g.enemies) { if (e.dead || e.boss || e.delay > 0 || e.x < x - 1) continue; const d = (e.x - x) ** 2 + (e.y - y) ** 2; if (d < bd) { bd = d; best = e; } }
+  return best ? { x: best.x, y: best.y, kind: 'enemy' } : { x: x + 6, y, kind: 'front' };
+}
+// ピコの目のずれ（見た目の単位）: 注目先の向きへ、遅れと速さの上限つきで目を寄せる
+export function picoEyes(st, g, x, y, dt) {
+  const t = picoTarget(g, x, y), a = gazeAngle(st, x, y, t.x, t.y, dt);
+  st.kind = t.kind;
+  return { dx: Math.cos(a) * 0.022, dy: Math.sin(a) * 0.03, a, kind: t.kind };
+}

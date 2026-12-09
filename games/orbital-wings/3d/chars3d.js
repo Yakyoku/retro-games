@@ -1,6 +1,7 @@
 // ORBITAL WINGS 3D — 自機・装備・弾・敵 21 種の描画。Render3D に混ぜ込んで使う（this は Render3D）
 // 位置・向き・開閉・予告はゲームの状態（shared/enemies.js）をそのまま使う。毎フレームの割り当てはしない。
 import { face as picoFace } from '../shared/face.js';
+import { picoEyes } from '../shared/gaze.js';
 import * as THREE from 'three';
 import { VIEW_W, VIEW_H, DEPTH, SHIELD, OPTION, PLAYER } from '../shared/config.js';
 import { BOSS } from '../shared/bosses.js';
@@ -41,7 +42,8 @@ export class Chars3D {
       { const bl = eyeBlink((this.picoBl || (this.picoBl = []))[i] || (this.picoBl[i] = {}), now, i + 1), firing = p.fireCd > 0, look = po ? Math.max(-0.035, Math.min(0.035, (h[1] - po.y) * 0.7)) : 0;   // ピコの目: まばたき・撃つ時は細める・上下を目で追う
         const F = picoFace((this.picoFace || (this.picoFace = []))[i] || (this.picoFace[i] = {}), this.picoMood, now, firing, this.dt || 1 / 60);   // 表情は 0.2 秒かけて寄せ、少し残して戻す（shared/face.js）
         const sy = F.calm > 0.9 && bl ? 0.12 : (1 - 0.38 * F.fire + 0.4 * F.wow) * (1 - 0.7 * F.happy);   // うれしい: 目を細めて弾む / びっくり: 目を大きく
-        this.M3('optionEyes', x + 0.03, y + look - F.hop, z + 0.2, 0, 0, 0, 1 + 0.35 * F.wow, sy, 1); }
+        const pe = picoEyes((this.picoGz || (this.picoGz = []))[i] || (this.picoGz[i] = {}), g, x + cam + HW, y + HH, dt);   // 目は近くのカプセル・敵の方へ（shared/gaze.js）
+        this.M3('optionEyes', x + 0.03 + pe.dx, y + Math.max(-0.045, Math.min(0.045, look * 0.5 + pe.dy)) - F.hop, z + 0.2, 0, 0, 0, 1 + 0.35 * F.wow, sy, 1); }
       S.put(SP.glow, x, y, z, 1.9 * fl, 1.9 * fl, 0, 0xff7a20, 0.9);
       S.put(SP.glow, x, y, z, 0.9, 0.9, 0, 0xfff0c0, 0.9 * fl);
       S.put(SP.fire, x, y, z, 1.0, 1.0, now * 2 + i, 0xff5a10, 0.5 * fl);

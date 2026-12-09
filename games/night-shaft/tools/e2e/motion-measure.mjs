@@ -108,7 +108,7 @@ function contacts(p, o) {
     // 歩き出し（0→走り）の 0.5 秒と、走りながらの反転 0.6 秒の、接地した足のすべり
     const slip2 = (inputs) => { const g3 = setup(); const C = new Animator(8); let t3 = 0, prev = null, mx = 0;
       for (const [inp, n] of inputs) for (let i = 0; i < Math.round(FPS * n); i++) { const r = frame(g3, C, inp, (t3 += DT)); const c = contacts(g3.player, r.o);
-        if (prev && Math.abs(r.o.faceV) > 0.99) c.forEach((q, j) => { const P = prev[j]; if (q.hy < 0.012 && P.hy < 0.012) mx = Math.max(mx, Math.abs(q.hx - P.hx)); if (q.ty < 0.012 && P.ty < 0.012) mx = Math.max(mx, Math.abs(q.tx - P.tx)); }); prev = c; }
+        if (prev) c.forEach((q, j) => { const P = prev[j]; const on = []; if (q.hy < 0.012 && P.hy < 0.012) on.push(Math.abs(q.hx - P.hx)); if (q.ty < 0.012 && P.ty < 0.012) on.push(Math.abs(q.tx - P.tx)); if (on.length) mx = Math.max(mx, Math.min(...on)); }); prev = c; } // 振り向きの途中も含める。かかととつま先が両方着いていれば小さい方（歩きの測り方と同じ）
       return round(mx * 100, 2); };
     R.speedChangeFeet = { startSlipMaxCm: slip2([[{}, 0.3], [{ right: true }, 0.5]]), reverseSlipMaxCm: slip2([[{ right: true }, 0.8], [{ left: true }, 0.8]]) };
     const ss = slips.sort((a, b) => a - b);
@@ -174,7 +174,7 @@ function contacts(p, o) {
 
 // ---- 動きのつなぎ: 状態が変わる前後で、腰から見た関節が 1 フレームに飛ぶ量（最大） ----
 {
-  const pts = (P) => [P.head, P.neck, P.shoulder, ...P.legs.flatMap((L) => [L.knee, L.ankle, L.toe]), ...P.arms.flatMap((a) => [a.elbow, a.hand])].map((q) => [q[0] - P.hip[0], q[1]]);
+  const pts = (P) => [P.head, P.neck, P.shoulder, ...P.legs.flatMap((L) => [L.knee, L.ankle, L.toe]), ...P.arms.flatMap((a) => [a.elbow, a.hand])].map((q) => [q[0] - P.hip[0], q[1] - P.hip[1]]); // 腰から見た位置（縦も腰から。体全体を上下に描きずらしても飛びとは数えない）
   const cases = {};
   const seq = [['idle', 20, {}], ['move', 40, { right: true }], ['jump', 1, { right: true, jump: true }], ['air', 50, { right: true }], ['stop', 30, {}], ['crouch', 30, { down: true }], ['stand', 30, {}], ['fire', 1, { fire: true }], ['aim', 30, {}], ['turnL', 30, { left: true }], ['stopL', 30, {}]];
   const g = setup(); const A = new Animator(5); let t = 0; let prev = null, prevKind = null;

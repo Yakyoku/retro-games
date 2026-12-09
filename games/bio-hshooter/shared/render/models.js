@@ -264,11 +264,11 @@ export function buildPlayer() {
       // 動き 7 番（自走 151）: 止まっていると、0.3 秒ほどで機体がゆっくり浮き沈みし（周期の違う正弦 2 つ）、わずかに揺れる＝生きて浮かんでいる待機。動き出すとすぐ消える（当たり判定は動かさない、最大 0.05u）
       idle = damp(idle, Math.hypot(vx, vy) < 0.3 ? 1 : 0, Math.hypot(vx, vy) < 0.3 ? 3 : 18, dt);
       body.position.y = idle * (0.035 * Math.sin(t * 2.1) + 0.012 * Math.sin(t * 3.7 + 1.3));
-      body.rotation.x = spring(roll, 0.32 + Math.max(-0.8, Math.min(0.8, -vy * 0.075)) + idle * 0.05 * Math.sin(t * 1.3 + 0.4), 16, dt); /* 自走 119: 常に 0.32rad 背を手前へ傾ける。真横からだと後退翼が縁しか見えず、盤面の中央の高さで自機が細く暗く沈んでいた */
+      body.rotation.x = spring(roll, 0.32 + 0.8 * Math.tanh(-vy * 0.075 / 0.8) /* 動き 11 番（自走 153）: 頭打ちをやめ tanh でなめらかに。速さの段階 3・4 の傾きが同じ 0.8 に張り付いていた */ + idle * 0.05 * Math.sin(t * 1.3 + 0.4), 16, dt); /* 自走 119: 常に 0.32rad 背を手前へ傾ける。真横からだと後退翼が縁しか見えず、盤面の中央の高さで自機が細く暗く沈んでいた */
       // 動き（2026-12-09）: 前後の加速で機首が上下に沈む（前へ加速すると機首が少し上がり、ブレーキで下がる。ばねで余韻）
       accX = damp(accX, (vx - lastVx) / Math.max(1e-4, dt), 14, dt); lastVx = vx;
-      body.rotation.z = spring(pitch, Math.max(-0.16, Math.min(0.16, vy * 0.014)) + Math.max(-0.1, Math.min(0.1, accX * 0.003)), 12, dt);
-      const th = spring(thrust, 0.55 + Math.max(-0.35, Math.min(0.6, vx * 0.05)), 18, dt, 0.9);
+      body.rotation.z = spring(pitch, 0.16 * Math.tanh(vy * 0.014 / 0.16) + Math.max(-0.1, Math.min(0.1, accX * 0.003)), 12, dt);
+      const th = spring(thrust, 0.55 + (vx > 0 ? 0.6 * Math.tanh(vx * 0.05 / 0.6) : 0.35 * Math.tanh(vx * 0.05 / 0.35)), 18, dt, 0.9);
       for (let k = 0; k < 2; k++) { const f = flames[k]; f.scale.set(Math.max(0.15, th) * (0.92 + 0.08 * Math.sin(t * 70 + k * 2.1)), 1, 1); f.material.opacity = 0.45 + 0.35 * th; }
       chargeVis = damp(chargeVis, p.charge, 20, dt);
       // 操縦席の表情: 溜めるほど風防が明るく、敵弾がかすめると一瞬ちらつく（危険 ctx.danger 0〜1）

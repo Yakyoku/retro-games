@@ -522,6 +522,8 @@ games/bio-hshooter/
   前: 位置の跳び 60fps で 8（2 コマ目）。原因 ①spawnEnemy が e.px/py を def.init の前に置いていた（フックジョーは init で y を決めるので y 9 から跳ぶ）→ init のあとに ②avoidTerrain の最初の押し出し → e.t ≤ 1 なら e.py も合わせる ③ドリフトリングは init の y と最初の update の式（baseY + amp·sin(ph)）が違い ph のある群れが約 2u 跳ぶ → init で式にそろえる。
   大きさ: 被弾のつぶれ（×1.16）が一瞬で付き 120fps で 1 コマの段 → world.js の m.sq で 25ms かけて立ち上げ（光は一瞬のまま）。出現のふくらみを smoothstep を通した easeOutBack・0.24 秒に（以前 0.2 秒、最大 23.5→18/秒）。
   後: 30/60/120fps とも跳び 0、出現以外の大きさの変化 最大 4.3/7.9/8.1/秒。human seeds=30: 0.5 / 1.2 / 0.3 / 1.3
+- 2026-12-09 21:15 自走 153 回目（動き 8 のまま、11 番 8→9）: models.js buildPlayer の傾き（ロール）0.8·tanh(−vy·0.075/0.8)、機首 0.16·tanh(vy·0.014/0.16)、炎も tanh（以前は Math.max/min の頭打ちで、速さの段階 3・4（10.5/12.5u/s）の傾きが同じ上限に張り付いていた）。
+  tools/motion.mjs の player.levels（段階ごとに上へ 0.45 秒押した傾きの最大・斜めの速さ/まっすぐ）: 24.9/30.9/34.6/37.8°、斜め 1.000。tests/weight.test.js（どの段階・斜めでも最高速まで PLAYER_ACC_TICKS、斜めの速さ＝段階の速さ）
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

@@ -109,6 +109,15 @@ const res = await page.evaluate(async () => {
   { let worst = 0, where = '';
     for (const st of STAGES) for (const p of st.platforms) { const sl = (p.y1 - p.y0) / (p.x1 - p.x0); const d = Math.abs(sl) * 0.09 * 100; if (d > worst) { worst = d; where = `${st.id}/${p.id}`; } }
     out.contact = { worstFootGapCm: +worst.toFixed(1), at: where, footIK: false }; }
+  // ---- 23. 物とのやりとり: はしごを 1.4 m/秒で 2m 登る間、手（握る点）と横木（0.3m 間隔）の距離。握っている間（手がほぼ止まっている）の距離と、持ち替えの回数
+  { const h = makeHero(); new THREE.Scene().add(h); h.rotation.y = Math.PI; const dt = 1 / 60, V = new THREE.Vector3(); const prev = [null, null], hold = [], all = []; let swaps = 0; const lastR = [null, null];
+    for (let i = 0; i < 90; i++) { const y = i * 1.4 * dt; h.position.set(0, y, 0.24); h.updateMatrixWorld(true);
+      poseHero(h, { ...base, state: 'climb', climbPhase: y * 4.5, heroY: y, rungBase: 0.25 }, dt); h.updateMatrixWorld(true);
+      h.userData.arms.forEach((a, j) => { a.hand.localToWorld(V.set(0, -0.03, 0.005)); const k = Math.round((V.y - 0.25) / 0.3), ry = 0.25 + k * 0.3, dist = Math.hypot(V.y - ry, V.z);
+        const sp = prev[j] ? Math.hypot(V.y - prev[j][0], V.z - prev[j][1]) / dt : 9; prev[j] = [V.y, V.z];
+        if (i > 20) { all.push(dist); if (sp < 0.25) hold.push(dist); if (lastR[j] != null && k !== lastR[j] && sp >= 0.25) swaps++; } lastR[j] = k; }); }
+    hold.sort((a, b) => a - b); const q = (a, f) => a.length ? +(a[Math.min(a.length - 1, Math.floor(a.length * f))] * 100).toFixed(1) : null;
+    out.ladderGrip = { holdFrames: hold.length, ofFrames: all.length, holdMedianCm: q(hold, 0.5), holdP90Cm: q(hold, 0.9), regrips: swaps }; }
   // ---- 22. 揺れ物: 手ぬぐいの角度（静止→0.12 秒で最高速→1 秒走る→0.08 秒で止まる→静止）。なびく角度・止まったときの振れ戻り・収まるまで
   { const h = makeHero(); new THREE.Scene().add(h); const dt = 1 / 60, a = [];
     for (let i = 0; i < 210; i++) { const T = i * dt; const k = T < 0.5 ? 0 : T < 0.62 ? (T - 0.5) / 0.12 : T < 1.62 ? 1 : T < 1.7 ? 1 - (T - 1.62) / 0.08 : 0;

@@ -1,5 +1,5 @@
 {
- "at": "2026-12-09T12:29:47.168Z",
+ "at": "2026-12-09T13:01:48.579Z",
  "heroHeightM": 0.95,
  "walk60": {
   "slideCm": [
@@ -131,10 +131,10 @@
   ]
  },
  "idle": {
-  "blinks": 15,
+  "blinks": 16,
   "blinkIntervalS": [
-   2.58,
-   4.92
+   2.72,
+   4.6
   ],
   "blinkDurS": 0.1,
   "breathCm": 1.89,
@@ -150,6 +150,13 @@
   "worstFootGapCm": 0.3,
   "at": "girders/L3b",
   "footIK": false
+ },
+ "ladderGrip": {
+  "holdFrames": 85,
+  "ofFrames": 138,
+  "holdMedianCm": 4.6,
+  "holdP90Cm": 5.1,
+  "regrips": 10
  },
  "secondary": {
   "towelRunDeg": 47,

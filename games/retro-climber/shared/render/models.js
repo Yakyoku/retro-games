@@ -157,7 +157,19 @@ export function poseHero(h, s, dt) {
   if (u.hammer.parent !== near.hand) near.hand.add(u.hammer);
   if (s.state === 'climb') {
     const c = s.climbPhase;
-    for (const a of A) { const ph = c + (a.s > 0 ? 0 : Math.PI); set(a.sh, -2.6 + Math.sin(ph) * 0.35, 0, a.s * 0.2); set(a.el, -0.5 - Math.cos(ph) * 0.3, 0, 0); }
+    if (s.rungBase != null && s.heroY != null) {
+      // 手は横木をつかむ: 左手は偶数番・右手は奇数番の横木（0.3m 間隔）のうち、肩の 0.2m 下より上でいちばん低いものを握り、
+      // 体が上がる間はその横木に留まり、届かなくなったら 2 段上へ持ち替える。腕の角度は 2 本の骨の逆運動学（上腕 0.17・前腕＋手 0.18）
+      // （前は腕を 1.4m 周期で振るだけで、手が横木と合っていなかった）
+      const Ysh = s.heroY + 0.71, L1 = 0.17, L2 = 0.18, Z = 0.2;
+      for (const a of A) {
+        const base = s.rungBase + (a.s > 0 ? 0 : 0.3), n = Math.ceil((Ysh - 0.2 - base) / 0.6), Y = base + n * 0.6 - Ysh;
+        const d = Math.min(L1 + L2 - 0.002, Math.hypot(Y, Z)), phi = Math.atan2(-Z, -Y);
+        const al = Math.acos(Math.max(-1, Math.min(1, (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d))));
+        const be = Math.PI - Math.acos(Math.max(-1, Math.min(1, (L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2))));
+        set(a.sh, phi + al, 0, a.s * 0.08, 28); set(a.el, -be, 0, 0, 28);
+      }
+    } else for (const a of A) { const ph = c + (a.s > 0 ? 0 : Math.PI); set(a.sh, -2.6 + Math.sin(ph) * 0.35, 0, a.s * 0.2); set(a.el, -0.5 - Math.cos(ph) * 0.3, 0, 0); }
     for (const l of L) { const ph = c + (l.s > 0 ? Math.PI : 0); set(l.hp, -0.6 - Math.sin(ph) * 0.45, 0, 0); set(l.kn, 1.0 + Math.sin(ph) * 0.4, 0, 0); }
     set(u.torso, 0.05, 0, 0); set(u.head, -0.15, 0, 0);
   } else if (s.state === 'dead') {

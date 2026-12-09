@@ -310,6 +310,18 @@ export class Game {
       const v = far ? C.huddleSpeed * DT : sp;
       m.x += Math.cos(m.a) * v; m.y += Math.sin(m.a) * v;
     }
+    // 押し合い: 体が重なりかけた 2 匹は、重なりの半分ずつを 1 tick に C.mushPush の割合で離す（乱数を使わないので再現性はそのまま）
+    const near = C.mushRadius * 2 * 1.1, ms = this.mush;
+    for (let i = 0; i < ms.length; i++) {
+      const a = ms[i]; if (!a.alive) continue;
+      for (let j = i + 1; j < ms.length; j++) {
+        const b = ms[j]; if (!b.alive) continue;
+        const dx = b.x - a.x, dy = b.y - a.y, d2 = dx * dx + dy * dy;
+        if (d2 >= near * near) continue;
+        const d = Math.sqrt(d2) || 1e-6, push = ((near - d) / 2) * C.mushPush, ux = d2 > 0 ? dx / d : 1, uy = d2 > 0 ? dy / d : 0;
+        a.x -= ux * push; a.y -= uy * push; b.x += ux * push; b.y += uy * push;
+      }
+    }
   }
 
   /** なかまよび: 通常の面で回収対象が huddleLeft 匹以下（2 匹以上）になったら、残りの「家」を仲間の真ん中へ huddleSpeed で寄せる（huddleNear まで）。

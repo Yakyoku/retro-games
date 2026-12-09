@@ -42,6 +42,7 @@ export const C = {
   gemMarks: ['star', 'moon', 'heart', 'leaf', 'drop', 'bell'],
 
   mushWanderSpeed: 0.35, mushWanderRadius: 0.6,
+  mushPush: 0.2,        // 回収対象どうしの押し合い（重なりかけたら 1 tick に重なりの半分×この割合ずつ離す。見た目の群れの自然さ）
   huddleLeft: 3,         // なかまよび: 回収対象がこの数以下（2 匹以上）になると、残りが真ん中へ集まる
   huddleSpeed: 0.9,      // 集まる速さ（単位/秒。家が動き、キノコの子はふらつきながらついていく）
   huddleNear: 0.9,       // 真ん中からこの距離まで寄ったら止まる

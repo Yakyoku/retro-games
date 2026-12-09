@@ -381,8 +381,9 @@ export class Renderer3D {
         o.scale.setScalar(1);
         ip(m, tmp);
         o.position.set(tmp.x - 12, 0, tmp.y - 9);
-        const hop = Math.abs(Math.sin(t * 3.2 + i * 1.7));
-        o.userData.body.position.y = hop * 0.12;
+        const fv = 0.82 + 0.36 * ((i * 0.618) % 1), av = 0.8 + 0.4 * ((i * 0.377 + 0.5) % 1); // 1 匹ずつ跳ねの速さ・高さを変える
+        const hop = Math.abs(Math.sin(t * 3.2 * fv + i * 1.7));
+        o.userData.body.position.y = hop * 0.12 * av;
         o.userData.body.scale.set(1 + (0.12 - hop * 0.12), 1 - (0.12 - hop * 0.12), 1 + (0.12 - hop * 0.12));
         // 近い自機のほうを向き、近づくと目を見開いて「お」の口で震える（2D と同じ驚き）。ふだんはときどきまばたき
         const da = Math.hypot(a.x - tmp.x, a.y - tmp.y), db = Math.hypot(b.x - tmp.x, b.y - tmp.y);

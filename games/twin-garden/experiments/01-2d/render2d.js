@@ -571,7 +571,8 @@ export class Renderer2D {
 
   drawMush(ctx, p, m, t, look = { d: 99, lx: 0 }) {
     const happy = !!look.happy, scared = !happy && look.d < 2.2, call = look.role === 'call', walk = look.role === 'walk';
-    const hop = happy ? 0 : Math.abs(Math.sin(t * (scared || walk ? 7 : call ? 5 : 3.2) + m.id * 1.7)) * (scared || walk ? 0.16 : call ? 0.18 : 0.12);
+    const fv = 0.82 + 0.36 * ((m.id * 0.618) % 1), av = 0.8 + 0.4 * ((m.id * 0.377 + 0.5) % 1); // 1 匹ずつ跳ねの速さ・高さを変える（全員そろって跳ねない）
+    const hop = happy ? 0 : Math.abs(Math.sin(t * (scared || walk ? 7 : call ? 5 : 3.2 * fv) + m.id * 1.7)) * (scared || walk ? 0.16 : call ? 0.18 : 0.12 * av);
     const caps = [['#ff6b4a', '#9c2a1a'], ['#ffa94a', '#a5521a'], ['#e85d8c', '#86203f']];
     const [c1, c2] = caps[m.id % 3];
     ctx.save(); ctx.translate(p.x, p.y); ctx.scale(1.25, 1.25); // 通常の画面でも表情が読めるよう少し大きく（判定は変えない）

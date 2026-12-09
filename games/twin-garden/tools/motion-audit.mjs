@@ -68,7 +68,8 @@ const result = { at: new Date().toISOString() };
     const ms = g.mush.filter((m) => m.alive);
     for (let a = 0; a < ms.length; a++) for (let b = a + 1; b < ms.length; b++) { pairs++; if (Math.hypot(ms[a].x - ms[b].x, ms[a].y - ms[b].y) < C.mushRadius * 2) over++; }
   }
-  result.crowd = { mushOverlapRatio: +(over / Math.max(1, pairs)).toFixed(4), pairsSampled: pairs, wanderSpeed: C.mushWanderSpeed, note: '回収対象は全員同じ速さ・乱数の向き（避け合いなし）' };
+  const fvs = g.mush.map((m) => +(3.2 * (0.82 + 0.36 * ((m.id * 0.618) % 1))).toFixed(2));
+  result.crowd = { mushOverlapRatio: +(over / Math.max(1, pairs)).toFixed(4), pairsSampled: pairs, wanderSpeed: C.mushWanderSpeed, push: C.mushPush, hopHzRange: [Math.min(...fvs), Math.max(...fvs)], hopHzDistinct: new Set(fvs).size, mushCount: fvs.length, note: '重なりかけた 2 匹は押し合って離れる（mushPush）。跳ねの速さ・高さは 1 匹ずつ違う（前は全員 3.2Hz・0.12・避け合いなし、重なり 0.0079）' };
   result.scale = { playerRadius: C.playerRadius, playerSpeed: C.playerSpeed, bodyLengthsPerSec: +(C.playerSpeed / (C.playerRadius * 2)).toFixed(1), mushRadius: C.mushRadius, mushSpeedBodyPerSec: +(C.mushWanderSpeed / (C.mushRadius * 2)).toFixed(2), patrolSpeed: C.patrolSpeed, enemyRadius: C.enemyRadius, patrolBodyPerSec: +(C.patrolSpeed / (C.enemyRadius * 2)).toFixed(1) };
 }
 

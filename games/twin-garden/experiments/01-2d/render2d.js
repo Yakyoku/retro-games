@@ -6,7 +6,7 @@ import { makeRng } from '/shared/core/rng.js';
 import { closePreview } from '/shared/core/preview.js';
 import { motifSpots } from '/shared/core/motifs.js';
 import { windAt, LAND_KICK, stepWobble, makeWobble, LEAN, INERTIA_KICK } from '/shared/anim/wobble.js';
-import { makeGait, advanceGait, tripodLeg } from '/shared/anim/gait.js';
+import { makeGait, advanceGait, tripodLeg, makeRoll, advanceRoll } from '/shared/anim/gait.js';
 import { advanceHop, makeHopClock, hopPose, joyLevel } from '/shared/anim/hop.js';
 import { hurtPose, HURT, knockDirs } from '/shared/anim/hurt.js';
 import { makeBlink, stepBlink } from '/shared/anim/blink.js';
@@ -189,7 +189,7 @@ export class Renderer2D {
     // 敵
     for (const e of g.enemies) if (e.alive) {
       const p = ip(e);
-      if (e.kind === 'patrol') { this.gaits = this.gaits || new Map(); const gs = this.gaits.get(e.id) || makeGait(); this.gaits.set(e.id, gs); this.drawBeetle(ctx, p, e.h, g.freezeT > 0 ? 0 : t + e.id, advanceGait(gs, p.x, p.y)); } else this.drawBurr(ctx, p, e.h, g.freezeT > 0 ? 0 : t + e.id);
+      if (e.kind === 'patrol') { this.gaits = this.gaits || new Map(); const gs = this.gaits.get(e.id) || makeGait(); this.gaits.set(e.id, gs); this.drawBeetle(ctx, p, e.h, g.freezeT > 0 ? 0 : t + e.id, advanceGait(gs, p.x, p.y)); } else { this.rolls = this.rolls || new Map(); const rs = this.rolls.get(e.id) || makeRoll(); this.rolls.set(e.id, rs); advanceRoll(rs, p.x, p.y); this.drawBurr(ctx, p, e.h, g.freezeT > 0 ? 0 : t + e.id, rs.a * rs.sd); } // 転がりは進んだ距離で回す
       if (g.freezeT > 0) this.drawFrost(ctx, p, g.freezeT, t);
     }
     // 捕まえたもの（跳ねて消える）
@@ -675,12 +675,12 @@ export class Renderer2D {
     ctx.restore();
   }
 
-  drawBurr(ctx, p, h, t) {
+  drawBurr(ctx, p, h, t, roll = t * 2.4) {
     ctx.save(); ctx.translate(p.x, p.y);
     ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(0.06, 0.24, 0.36, 0.16, 0, 0, TAU); ctx.fill();
     const fl = Math.sin(t * 6) * 0.04;
     ctx.translate(0, -0.08 + fl);
-    ctx.save(); ctx.rotate(t * 2.4);
+    ctx.save(); ctx.rotate(roll);
     ctx.fillStyle = '#ff9a3c';
     for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; ctx.beginPath(); ctx.moveTo(Math.cos(a - 0.2) * 0.22, Math.sin(a - 0.2) * 0.22); ctx.lineTo(Math.cos(a) * 0.46, Math.sin(a) * 0.46); ctx.lineTo(Math.cos(a + 0.2) * 0.22, Math.sin(a + 0.2) * 0.22); ctx.fill(); }
     ctx.restore();

@@ -32,3 +32,14 @@ test('脚の運び: 止まると位相が進まず、ワープ（2 単位以上�
   assert.equal(advanceGait(st, 20, 5), p0);
   const p1 = advanceGait(st, 20 + GAIT.cycle / 4, 5); assert.ok(Math.abs(p1 - ((p0 + 0.25) % 1)) < 1e-9);
 });
+test('転がり: 回った角度 × 半径 = 進んだ距離、止まると止まり、左へは反対向き、ワープは数えない', async () => {
+  const { makeRoll, advanceRoll, ROLL } = await import('../shared/anim/gait.js');
+  const st = makeRoll(); let x = 3, y = 4; advanceRoll(st, x, y);
+  for (let i = 0; i < 120; i++) { x += 2 / 60; y += 1 / 60; advanceRoll(st, x, y); }
+  const dist = Math.hypot(4, 2);
+  assert.ok(Math.abs(st.a * ROLL.r - dist) < 1e-9 && st.sd === 1);
+  const a0 = st.a; for (let i = 0; i < 60; i++) advanceRoll(st, x, y); assert.equal(st.a, a0, '止まると回らない');
+  for (let i = 0; i < 10; i++) { x -= 0.03; advanceRoll(st, x, y); } assert.equal(st.sd, -1, '左へ');
+  for (let i = 0; i < 10; i++) { y += 0.03; x += 0.001; advanceRoll(st, x, y); } assert.equal(st.sd, -1, 'ほぼ真下では向きを変えない');
+  const a1 = st.a; advanceRoll(st, x + 5, y); assert.equal(st.a, a1, 'ワープ');
+});

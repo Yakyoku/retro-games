@@ -7,7 +7,7 @@ import { closePreview } from '/shared/core/preview.js';
 import { motifSpots } from '/shared/core/motifs.js';
 import { C } from '/shared/core/config.js';
 import { windAt, LAND_KICK, stepWobble, makeWobble, LEAN, INERTIA_KICK } from '/shared/anim/wobble.js';
-import { makeGait, advanceGait, tripodLeg } from '/shared/anim/gait.js';
+import { makeGait, advanceGait, tripodLeg, makeRoll, advanceRoll } from '/shared/anim/gait.js';
 import { turnToward } from '/shared/anim/turn.js';
 import { advanceHop, makeHopClock, hopPose, joyLevel } from '/shared/anim/hop.js';
 import { hurtPose, HURT, knockDirs } from '/shared/anim/hurt.js';
@@ -430,7 +430,7 @@ export class Renderer3D {
           o.userData.body.position.y = Math.abs(Math.sin(ph * Math.PI * 2)) * 0.02;
         }
         else {
-          o.userData.spikes.rotation.y = t * 2.4; o.userData.spikes.rotation.x = t * 1.3; o.userData.body.position.y = Math.sin(t * 6 + i) * 0.05;
+          const rl = (o.userData.roll = o.userData.roll || makeRoll()); o.userData.spikes.rotation.set(advanceRoll(rl, tmp.x, tmp.y), 0, 0); // 進む向き（ローカル +z）へ、進んだ距離 ÷ 半径だけ転がる o.userData.body.position.y = Math.sin(t * 6 + i) * 0.05;
           // 表情: 自機が 3 単位以内だと眉がつり上がり目を細めて震える（怒り顔）。ふだんはときどきまばたき
           const dn = Math.min(Math.hypot(a.x - tmp.x, a.y - tmp.y), Math.hypot(b.x - tmp.x, b.y - tmp.y)), mad = dn < 3;
           const blink = !mad && ((t + i * 1.3) % 2.9) < 0.12;

@@ -21,3 +21,14 @@ export function tripodLeg(ph, i, side, o = GAIT) {
   if (u < 0.5) { const k = u / 0.5, sm = k * k * (3 - 2 * k); return { pos: -A + 2 * A * sm, lift: Math.sin(Math.PI * k) }; } // 遊脚期: 持ち上げて前へ
   return { pos: A - 2 * A * ((u - 0.5) / 0.5), lift: 0 }; // 立脚期: 地面に着いたまま、体の進みと同じ速さで後ろへ
 }
+
+// 転がり（イガ火）: 進んだ距離 ÷ 半径だけ回す（前は時刻 t×2.4 で、止まっていても同じ速さで回っていた）。
+// 2D は画面の中の回転なので、左へ進むときは反対向きに回す（向きは横の動きが 0.002 を超えたときだけ切り替え、上下の移動で震えない）。
+export const ROLL = { r: 0.46 };
+export function makeRoll() { return { a: 0, x: NaN, y: NaN, sd: 1 }; }
+export function advanceRoll(st, x, y, o = ROLL) {
+  const dx = x - st.x, d = Math.hypot(dx, y - st.y);
+  if (Number.isFinite(d) && d < 2) { if (Math.abs(dx) > 0.002) st.sd = dx < 0 ? -1 : 1; st.a += d / o.r; }
+  st.x = x; st.y = y;
+  return st.a;
+}

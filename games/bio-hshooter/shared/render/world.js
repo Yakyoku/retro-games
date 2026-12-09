@@ -18,6 +18,8 @@ const easeOutBack = (t) => { const c = 1.9; const u = t - 1; return 1 + (c + 1) 
 import { SpriteBatch, Particles } from './sprites.js';
 import { Atmosphere } from './atmosphere.js';
 const BANK_G = 30; // 曲がるときの傾きの基準の重力（u/s²）。動き 3 番
+const PUSH_KEEP = Number(globalThis.__PUSH_KEEP ?? 1);
+const TENDRIL_STIFF = Number(globalThis.__STIFF ?? 0.01); // 触手の形のばね（1/120 秒の刻みごとに、まっすぐ伸びた形へ寄せる割合） // 触手を体の外へ押し出すとき、前の位置も同じだけ動かす割合（1 で押し出しが速度を生まない）
 import { Ribbons } from './ribbons.js';
 
 const rgb = (hex) => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
@@ -623,7 +625,11 @@ export class World {
           const a2 = nodes[i - 1], b2 = nodes[i], dx = b2.x - a2.x, dy = b2.y - a2.y, d = Math.hypot(dx, dy) || 1e-4, k = (d - c.seg) / d;
           b2.x -= dx * k; b2.y -= dy * k;
         }
-        for (let i = 2; i < nodes.length; i++) { const nd = nodes[i], dx = nd.x - cx0, dy = nd.y - cy0, d = Math.hypot(dx, dy); if (d < R0) { const k = (R0 - d) / (d || 1e-4); nd.x += dx * k; nd.y += dy * k; } }
+        { const rdx = nodes[0].x - (m.ccx == null ? cx0 : m.ccx + (cx0 - m.ccx) * u), rdy = nodes[0].y - (m.ccy == null ? cy0 : m.ccy + (cy0 - m.ccy) * u), rl = Math.hypot(rdx, rdy) || 1;
+          /* 自走 157: 弱い「形のばね」で根元から体の外向き（中心→根元）へまっすぐ伸びた形へ戻す。体の反対側へ回り込んだまま 2 秒近く残る（落ち着く形が 2 つある）のを防ぐ */
+          for (let i = 1; i < nodes.length; i++) { const nd = nodes[i], tx = nodes[0].x + rdx / rl * c.seg * i, ty = nodes[0].y + rdy / rl * c.seg * i; nd.x += (tx - nd.x) * TENDRIL_STIFF; nd.y += (ty - nd.y) * TENDRIL_STIFF; } }
+        const ccx = m.ccx == null ? cx0 : m.ccx + (cx0 - m.ccx) * u, ccy = m.ccy == null ? cy0 : m.ccy + (cy0 - m.ccy) * u; /* 自走 157: 体の中心も根元と同じく刻みごとに補間 */
+        for (let i = 2; i < nodes.length; i++) { const nd = nodes[i], dx = nd.x - ccx, dy = nd.y - ccy, d = Math.hypot(dx, dy); if (d < R0) { const k = (R0 - d) / (d || 1e-4); nd.x += dx * k; nd.y += dy * k; nd.px += dx * k * PUSH_KEEP; nd.py += dy * k * PUSH_KEEP; } }
       }
       if (steps) { ch.lx = ax; ch.ly = ay; }
       const im = this.tendrils[c.mat] || this.tendrils.flesh;
@@ -634,6 +640,7 @@ export class World {
         this._m4.compose(this._v, this._q, this._s); im.setMatrixAt(im.count++, this._m4);
       }
     }
+    m.ccx = cx0; m.ccy = cy0;
   }
 
   // 破片: 小さな金属・殻のかけら。回りながら散り、縮んで消える（数は上限つきで使い回す）

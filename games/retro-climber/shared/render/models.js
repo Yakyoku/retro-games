@@ -185,7 +185,7 @@ export function poseHero(h, s, dt) {
       u.torso.rotation.x = k < 0.25 ? -0.15 : 0.25;
     } else if (s.hammer > 0) { set(near.sh, -2.2 + Math.sin(t * 9) * 0.25, 0, near.s * 0.1); set(near.el, -0.6, 0, 0); }
     if (s.victory) {
-      for (const a of A) { set(a.sh, -2.5, 0, a.s * (1.0 + Math.sin(t * 8) * 0.12)); set(a.el, -0.15, 0, 0); }   // 両腕を V の字に開く（顔を隠さない）
+      for (const a of A) { set(a.sh, -2.85, 0, a.s * (0.95 + Math.sin(t * 8) * 0.06)); set(a.el, -0.1, 0, 0); }   // 両腕を V の字に大きく開く（顔を隠さない・手が安全帽に入らない）
       bodyY = Math.abs(Math.sin(t * 6)) * 0.12;
     }
   }
@@ -322,6 +322,21 @@ export function poseGiant(m, s, dt) {
     for (const a of A) { set(a.sh, -2.6, 0, a.s * (1.0 + Math.sin(t * 9 + a.s) * 0.4), 8); set(a.el, -0.3, 0, 0); }
     set(u.head, 0, Math.sin(t * 7) * 0.4, Math.sin(t * 5) * 0.2);
     jaw = 0.5; brow = -1;
+  } else if (s.state === 'dizzy') {
+    // エンディング: 砂山に落ちて目を回している。尻もちをついて脚を投げ出し、腕はだらり、頭はぐるぐる、頭の上を星が回る
+    crouch = 0.55;
+    for (const l of u.legs) { set(l.hp, -1.35, 0, l.s * 0.35, 8); }
+    for (const a of A) { set(a.sh, 0.25 + Math.sin(t * 3 + a.s) * 0.08, 0, a.s * 0.75, 8); set(a.el, -0.35, 0, 0); }
+    set(u.torso, -0.18, 0, Math.sin(t * 2.2) * 0.1, 8);
+    set(u.head, Math.cos(t * 4) * 0.12, Math.sin(t * 4) * 0.25, Math.sin(t * 4) * 0.15, 8);
+    jaw = 0.3; brow = -1;
+    if (!u.stars) {
+      u.stars = new THREE.Group();
+      const shape = new THREE.Shape(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.045 : 0.11, a = i / 10 * Math.PI * 2 + Math.PI / 2; i ? shape.lineTo(Math.cos(a) * r, Math.sin(a) * r) : shape.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+      const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.03, bevelEnabled: false }), mat = new THREE.MeshBasicMaterial({ color: 0xffd34d, toneMapped: false });
+      for (let i = 0; i < 3; i++) u.stars.add(new THREE.Mesh(geo, mat));
+      u.head.add(u.stars); u.stars.position.set(0, 0.62, 0.05);
+    }
   } else if (s.state === 'flee') {
     for (const a of A) { set(a.sh, -2.9, 0, a.s * 0.2, 8); set(a.el, -0.4, 0, 0); }
     bodyY = Math.abs(Math.sin(t * 6)) * 0.15; jaw = 0.3; brow = 1;
@@ -342,7 +357,10 @@ export function poseGiant(m, s, dt) {
   u.jaw.rotation.x = damp(u.jaw.rotation.x, jaw, 14, dt);
   for (const b of u.brows) { b.b.rotation.z = damp(b.b.rotation.z, b.s * -0.35 * brow, 10, dt); b.b.position.y = damp(b.b.position.y, 0.27 - brow * 0.03, 10, dt); }
   u.blink = (u.blink ?? 2) - dt; if (u.blink < 0) u.blink = 2.2 + (Math.sin(t * 5.1) * 0.5 + 0.5) * 3;
-  for (const e of u.eyes) e.e.scale.y = s.state === 'defeat' ? 0.35 + Math.abs(Math.sin(t * 8)) * 0.6 : u.blink < 0.12 ? 0.1 : 1;
+  for (const e of u.eyes) e.e.scale.y = s.state === 'defeat' ? 0.35 + Math.abs(Math.sin(t * 8)) * 0.6 : u.blink < 0.12 && s.state !== 'dizzy' ? 0.1 : 1;
+  // 目を回す: 黒目が白目の中をぐるぐる回る（左右で逆回り）
+  for (const e of u.eyes) { if (s.state === 'dizzy') e.p.position.set(Math.cos(t * 9 * e.s) * 0.03, Math.sin(t * 9 * e.s) * 0.035, 0.035); else e.p.position.set(0, 0, 0.035); }
+  if (u.stars) { u.stars.visible = s.state === 'dizzy'; u.stars.children.forEach((st, i) => { const a = t * 2.6 + i * Math.PI * 2 / 3; st.position.set(Math.cos(a) * 0.42, Math.sin(a * 2) * 0.04, Math.sin(a) * 0.3); st.rotation.z = t * 4; }); }
   // 怒ると鼻息で胸と肩がふくらむ
   const huff = s.mood > 0.5 && s.state === 'idle' ? Math.max(0, Math.sin(t * 6)) * 0.04 : 0;
   u.torso.scale.set(1 + huff, 1 + huff * 0.6, 1 + huff);

@@ -260,10 +260,10 @@ function renderChars(dt) {
   // タップ（クリック）した人がしばらく反応する: テツは勝利、ゴンザは怒る、ミナは喜ぶ
   const r = (who) => c.react && c.react.who === who && c.t - c.react.t < 2.2;
   poseHero(c.hero, { state: 'ground', vy: 0, moving: false, walkPhase: 0, climbPhase: 0, hammer: 0, swingT: 0, landT: 0, facing: 1, victory: end || r('hero') || (!c.react && Math.sin(c.t * 0.5) > 0.6) }, dt);
-  poseGiant(c.giant, { state: end ? 'defeat' : 'idle', t: c.t, mood: r('giant') ? 1 : c.react ? 0 : Math.sin(c.t * 0.4) > 0.3 ? 1 : 0, kind: 'barrel' }, dt);
+  poseGiant(c.giant, { state: end ? 'dizzy' : 'idle', t: c.t, mood: r('giant') ? 1 : c.react ? 0 : Math.sin(c.t * 0.4) > 0.3 ? 1 : 0, kind: 'barrel' }, dt);
   poseCaptive(c.mina, { state: end || r('mina') || (!c.react && Math.sin(c.t * 0.45) > 0.5) ? 'happy' : 'idle', yaw: 0 }, dt);
   for (const [who, g] of [['hero', c.gh], ['giant', c.gg], ['mina', c.gm]]) { const k = r(who) ? 1 + Math.max(0, 0.08 - (c.t - c.react.t) * 0.08) : 1; g.scale.setScalar(g.userData.base * k); }
-  c.giant.rotation.z = end ? Math.sin(c.t * 1.5) * 0.15 : 0;
+  c.giant.rotation.z = end ? Math.sin(c.t * 1.5) * 0.05 : 0;
   c.mina.userData.bub.visible = false;
   renderer.render(c.sc, c.cam);
 }

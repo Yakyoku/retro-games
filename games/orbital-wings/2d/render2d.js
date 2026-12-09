@@ -2,6 +2,7 @@
 // 1u = S px。ワールド座標（y 上向き）をそのまま使えるよう変換行列を設定して描く。
 // 絵は分割してある: kit2d.js（塗りの道具・スプライトの置き場）、fx2d.js（粒子・爆発）、
 // sprites2d.js（自機・弾・雑魚敵）、bosses2d.js（ボス 7 体）、background2d.js（背景・地形）。
+import { moodFrom } from '../shared/face.js';
 import { separate } from '../shared/crowd.js';
 import { VIEW_W, VIEW_H } from '../shared/config.js';
 import { BOSS } from '../shared/bosses.js';
@@ -88,7 +89,7 @@ export class Render2D {
   // ルールからの出来事 → 粒子・揺れ・閃光
   onEvent(ev, g, demo) {
     const fx = this.fx;
-    if (ev.t === 'powerup') this.picoMood = { m: 'happy', until: this.now + 0.9 }; else if (ev.t === 'shieldhit' || ev.t === 'die') this.picoMood = { m: 'wow', until: this.now + 0.7 };   // 相棒ピコの気分
+    { const pm = moodFrom(ev, this.now); if (pm) this.picoMood = pm; }   // 相棒ピコの気分
     switch (ev.t) {
       case 'explode': {
         const mat = ev.size === 'p' ? 'plasma' : matOf(ev.kind, ev.color);

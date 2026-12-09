@@ -64,13 +64,22 @@ const OUT = process.argv[2] || '.';
   await save('motion-pico.png', async () => {
     __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; g.debugFullPower(); __ow.paused = true;
     __run(160, (i) => ({ my: i < 80 ? 0.6 : -0.6 })); __run(40);
-    const R = __ow.renderer, sh = __sheet(5, 1, 200), h = () => { const o = g.history[12] || [4, g.player.y]; return [g.camX + o[0], o[1]]; };
+    const R = __ow.renderer, sh = __sheet(10, 3, 170), h = () => { const o = g.history[12] || [4, g.player.y]; return [g.camX + o[0], o[1]]; };
     let t0 = Math.ceil(R.lastNow * 0.31) / 0.31 + 0.2;
-    R.picoMood = null; __snap(sh, 'ふつう', ...h(), 2.2, t0);
-    __snap(sh, 'まばたき', ...h(), 2.2, Math.ceil((t0 + 1) * 0.31) / 0.31 + 0.05);
-    R.picoMood = { m: 'happy', until: t0 + 7.3 }; __snap(sh, 'うれしい', ...h(), 2.2, t0 + 7);
-    R.picoMood = { m: 'wow', until: t0 + 9.5 }; __snap(sh, 'びっくり', ...h(), 2.2, t0 + 9);
-    R.picoMood = null; g.player.fireCd = 0; __run(1, { fire: true }); __snap(sh, '撃つ（細め）', ...h(), 2.2, t0 + 11);
+    // 描画を 1/60 秒ずつ進める（表情は描画の時間で移るので、飛ばさずに進める）
+    let t = t0; const adv = (n) => { for (let k = 0; k < n; k++) { t += 1 / 60; R.render(g, 1, t); } };
+    R.picoMood = null; adv(30); __snap(sh, 'ふつう', ...h(), 2.2, t);
+    { const { blink } = await import('/shared/idle.js'); for (let k = 0; k < 900 && !blink(structuredClone(R.picoBl[0]), t + 1 / 60, 1); k++) adv(1); __snap(sh, 'まばたき', ...h(), 2.2, t + 1 / 60); t += 1 / 60; adv(30); }
+    R.picoMood = { m: 'happy', k: 0.6, until: t + 0.9 }; adv(20); __snap(sh, 'うれしい（小）', ...h(), 2.2, t + 1 / 60); t += 1 / 60; adv(50);
+    R.picoMood = { m: 'happy', k: 1, until: t + 0.9 }; adv(20); __snap(sh, 'うれしい（大）', ...h(), 2.2, t + 1 / 60); t += 1 / 60; adv(50);
+    R.picoMood = { m: 'wow', k: 1, until: t + 0.7 }; adv(20); __snap(sh, 'びっくり', ...h(), 2.2, t + 1 / 60); t += 1 / 60; adv(60);
+    // 移り変わり: うれしい（大）・びっくりを 3 フレームごと（出る → 残る → 戻る）
+    for (const [m, nm, hold] of [['happy', 'うれしい', 0.9], ['wow', 'びっくり', 0.7]]) {
+      R.picoMood = { m, k: 1, until: t + hold }; const t1 = t;
+      for (let k = 0; k < 10; k++) { const fr = Math.round((t - t1) * 60); __snap(sh, `${nm} ${fr}f`, ...h(), 2.2, t + 1 / 60); t += 1 / 60; adv(k < 5 ? 2 : k === 5 ? Math.round((hold - 0.3) * 60) : 5); }
+      R.picoMood = null; adv(40);
+    }
+    R.picoMood = null; for (let k = 0; k < 12; k++) { g.player.fireCd = 0; g.tick({ fire: true }); __ow.handleEvents(g.drainEvents()); t += 1 / 60; R.render(g, 1, t); } __snap(sh, '撃つ（細め）', ...h(), 2.2, t + 1 / 60);
     return sh.c.toDataURL();
   });
   // E. 自機の待機（止めて 0.5 秒ごと 12 コマ）: 浮遊と翼の揺れ

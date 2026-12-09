@@ -10,6 +10,7 @@ import { separate, CROWD } from '../shared/crowd.js';
 import { flinch } from '../shared/react.js';
 import { flameSway } from '../shared/sway.js';
 import { MEDIUM, trace } from '../shared/medium.js';
+import { face, moodFrom } from '../shared/face.js';
 import { makeSkillBot } from './skillbot.mjs';
 
 const out = {};
@@ -214,6 +215,19 @@ const stat = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y
     st[id] = { name: M.name, debrisDrop1s: +(-d.y).toFixed(2), debrisSpeedKeep1s: +(Math.hypot(d.vx, d.vy) / Math.hypot(d0.vx, d0.vy)).toFixed(2), debrisRun1s: +d.x.toFixed(2), smokeRise1s: +sm.y.toFixed(2), smokeDrift1s: +sm.x.toFixed(2) };
   }
   out.medium = st;
+}
+
+// ピコの表情の移り変わり: 合図から表情が 90% に寄るまで・戻り始め・戻り終わり・1 フレームの最大の変化
+{
+  const run = (ev) => {
+    const st = {}; let mood = null, t = 0; const rows = [];
+    for (let k = 0; k < 120; k++) { if (k === 6) mood = moodFrom(ev, t); const F = face(st, mood, t, false, TICK); rows.push(F); t += TICK; }
+    const key = ev.t === 'powerup' ? 'happy' : 'wow', v = rows.map((r) => r[key]), peak = Math.max(...v);
+    const up90 = v.findIndex((x) => x >= peak * 0.9) - 6, last = v.length - 1 - v.slice().reverse().findIndex((x) => x >= peak * 0.999), off = v.findIndex((x, i) => i > last && x <= 0.01);
+    let maxStep = 0; for (let i = 1; i < v.length; i++) maxStep = Math.max(maxStep, Math.abs(v[i] - v[i - 1]));
+    return { peak: +peak.toFixed(2), to90pctSec: +(up90 / 60).toFixed(2), holdSec: +((last - 6 - up90) / 60).toFixed(2), backSec: +((off - last) / 60).toFixed(2), maxStepPerFrame: +maxStep.toFixed(3) };
+  };
+  out.face = { happySmall: run({ t: 'powerup', item: 'SPEED' }), happyBig: run({ t: 'powerup', item: 'OPTION' }), wow: run({ t: 'shieldhit' }) };
 }
 
 const file = process.argv[2];

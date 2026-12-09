@@ -1,6 +1,7 @@
 // ORBITAL WINGS 2D — 自機・装備・弾・雑魚敵の絵。
 // 動かない層は Sprites に焼き、動く部位・発光は毎フレーム上に重ねる。当たり判定（e.r など）と見た目の大きさを合わせる。
 // R = Render2D（ctx, sp, fx, now, dt, cam, g, pal を持つ）
+import { face as picoFace } from '../shared/face.js';
 import { VIEW_W, VIEW_H, SHIELD } from '../shared/config.js';
 import { WALKER_GAIT, drawAngle } from '../shared/gait.js';
 import { blink, shipIdle } from '../shared/idle.js';
@@ -188,17 +189,22 @@ function drawOption(R, st, i, x, y, t, firing = false, vy = 0) {
   });
   ctx.save(); ctx.translate(x, y); ctx.scale(pul, pul); put(ctx, core); ctx.restore();
   // 相棒「ピコ」の目: 進む向きを見る・ときどきまばたき・撃つ時はきりっと細める・上下の動きを目で追う
-  { const md = R.picoMood && R.picoMood.until > R.now ? R.picoMood.m : '', hop = md === 'happy' ? -Math.abs(Math.sin((R.picoMood.until - R.now) * 10)) * 0.07 : 0;
-    y += hop; if (md) firing = false;
-    const bl = !md && blink((R.picoBl || (R.picoBl = []))[i] || (R.picoBl[i] = {}), R.now, i + 1),   // まばたき: 間隔 2〜6 秒でばらつく・ときどき二度（shared/idle.js）
-      ey = md === 'wow' ? 0.1 : firing ? 0.045 : 0.075, look = Math.max(-0.035, Math.min(0.035, vy * 0.012));
+  { const fs = (R.picoFace || (R.picoFace = []))[i] || (R.picoFace[i] = {});
+    const F = picoFace(fs, R.picoMood, R.now, firing, R.dt);   // 表情は 0.2 秒かけて寄せ、少し残して戻す（shared/face.js）
+    y += F.hop;
+    const bl = F.calm > 0.9 && blink((R.picoBl || (R.picoBl = []))[i] || (R.picoBl[i] = {}), R.now, i + 1),   // まばたき: 間隔 2〜6 秒でばらつく・ときどき二度（shared/idle.js）
+      look = Math.max(-0.035, Math.min(0.035, vy * 0.012));
+    // 目の大きさ: ふつう 0.042×0.075、撃つ時は縦を 0.045 へ、びっくりで 0.055×0.1 へ、うれしいで縦がつぶれて弧に
+    const ex0 = 0.042 + 0.013 * F.wow, ey = (0.075 - 0.03 * F.fire + 0.025 * F.wow) * (1 - F.happy);
     for (const ex of [0.035, 0.175]) {
       const cx = x + ex, cy = y + 0.01 + look;
-      if (md === 'happy') { ctx.strokeStyle = '#3a1000'; ctx.lineWidth = 0.03; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(cx - 0.045, cy - 0.03); ctx.quadraticCurveTo(cx, cy + 0.07, cx + 0.045, cy - 0.03); ctx.stroke(); continue; }   // うれしい: にっこりの弧
+      if (F.happy > 0.05) { ctx.globalAlpha = Math.min(1, F.happy * 1.6); ctx.strokeStyle = '#3a1000'; ctx.lineWidth = 0.03; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(cx - 0.045, cy - 0.03); ctx.quadraticCurveTo(cx, cy + 0.03 + 0.04 * F.happy, cx + 0.045, cy - 0.03); ctx.stroke(); ctx.globalAlpha = 1; }   // うれしい: にっこりの弧（強いほど深く）
       if (bl) { ctx.strokeStyle = '#3a1000'; ctx.lineWidth = 0.028; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(cx - 0.04, cy); ctx.lineTo(cx + 0.04, cy); ctx.stroke(); continue; }
-      ctx.fillStyle = '#2a0c00'; ctx.beginPath(); ctx.ellipse(cx, cy, md === 'wow' ? 0.055 : 0.042, ey, 0, 0, TAU); ctx.fill();
-      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx + 0.014, cy - ey * 0.42, 0.016, 0, TAU); ctx.fill();
-      if (firing) { ctx.strokeStyle = '#3a1000'; ctx.lineWidth = 0.024; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(cx - 0.055, cy - 0.1 + (ex > 0.1 ? 0.025 : -0.005)); ctx.lineTo(cx + 0.055, cy - 0.1 + (ex > 0.1 ? -0.005 : 0.025)); ctx.stroke(); }
+      if (ey > 0.008) {
+        ctx.fillStyle = '#2a0c00'; ctx.beginPath(); ctx.ellipse(cx, cy, ex0, ey, 0, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx + 0.014, cy - ey * 0.42, 0.016 * Math.min(1, ey / 0.03), 0, TAU); ctx.fill();
+      }
+      if (F.fire > 0.05) { ctx.globalAlpha = F.fire; ctx.strokeStyle = '#3a1000'; ctx.lineWidth = 0.024; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(cx - 0.055, cy - 0.1 + (ex > 0.1 ? 0.025 : -0.005)); ctx.lineTo(cx + 0.055, cy - 0.1 + (ex > 0.1 ? -0.005 : 0.025)); ctx.stroke(); ctx.globalAlpha = 1; }
     } }
   // プラズマの揺らぎ（波打つ縁）
   ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(255,190,110,0.75)'; ctx.lineWidth = 0.035; ctx.beginPath();

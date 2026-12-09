@@ -9,7 +9,7 @@ import { C } from '/shared/core/config.js';
 import { stepWobble, makeWobble, LEAN, INERTIA_KICK } from '/shared/anim/wobble.js';
 import { makeGait, advanceGait, tripodLeg } from '/shared/anim/gait.js';
 import { turnToward } from '/shared/anim/turn.js';
-import { advanceHop, makeHopClock } from '/shared/anim/hop.js';
+import { advanceHop, makeHopClock, hopPose, CHEER, CHEER_SEC } from '/shared/anim/hop.js';
 import { hurtPose } from '/shared/anim/hurt.js';
 import { makeBlink, stepBlink } from '/shared/anim/blink.js';
 import { makeBump, stepBump, BUMP } from '/shared/anim/bump.js';
@@ -445,7 +445,7 @@ export class Renderer3D {
       // ばね草で跳ねている自機は弧の形に持ち上げる（見た目だけ）
       // ため → 伸びて飛ぶ → 着地でつぶれる（shared/anim/hop.js）。縦横の倍率は placeActor の体のつぶれに掛ける
       this.hopClk = this.hopClk || [makeHopClock(), makeHopClock()];
-      [this.red, this.blue].forEach((o, k) => { const hn = Math.round(C.springSec * 60), was = this.hopClk[k].el, ps = advanceHop(this.hopClk[k], g.hops && g.hops[k], hn, this.lastDt || 1 / 60), now = this.hopClk[k].el; if (was != null && was < hn / 60 && now != null && now >= hn / 60) { const p = k ? g.blue : g.red; this.burst(p.x, p.y, 0xe8dcb4, 12, true); } o.position.y = ps.y; o.userData.hopPose = ps; });
+      [this.red, this.blue].forEach((o, k) => { const hn = Math.round(C.springSec * 60), was = this.hopClk[k].el, ps = advanceHop(this.hopClk[k], g.hops && g.hops[k], hn, this.lastDt || 1 / 60), now = this.hopClk[k].el; if (was != null && was < hn / 60 && now != null && now >= hn / 60) { const p = k ? g.blue : g.red; this.burst(p.x, p.y, 0xe8dcb4, 12, true); } const pz = ps.y === 0 && ps.sx === 1 && ps.sy === 1 && this.happy > 0 ? hopPose(0.9 - this.happy, CHEER_SEC, CHEER) : ps; o.position.y = pz.y; o.userData.hopPose = pz; }); // 捕まえた瞬間は小さく跳ねる（決めのポーズ）
       // 盤の端にぶつかると縦につぶれて横に広がり、壁と反対へ少し跳ね返る（見た目だけ）
       this.bumpSt = this.bumpSt || [makeBump(), makeBump()];
       [this.red, this.blue].forEach((o, k) => { const bp = stepBump(this.bumpSt[k], k ? g.blue : g.red, C.playerRadius, 24, 18, this.lastDt || 1 / 60); if (this.bumpSt[k].el === 0) { const p = k ? g.blue : g.red; this.burst(p.x, p.y, 0xe8dcb4, 6, true); } if (!(bp.k > 0)) return; o.position.x += bp.nx * bp.off; o.position.z += bp.ny * bp.off; const b = o.userData.body; b.scale.y *= 1 - BUMP.squash * 0.8 * bp.k; b.scale.x *= 1 + BUMP.squash * 0.5 * bp.k; b.scale.z *= 1 + BUMP.squash * 0.5 * bp.k; });

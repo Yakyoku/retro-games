@@ -197,7 +197,7 @@ test('魔物のドット絵は速く塗っても以前と同じ画素を出す',
     const ctx = new Proxy({}, { get: () => () => {}, set: () => true });
     const M = await import('../play2d/pixelenemy.js');
     for (const k of Object.keys(M.PIXEL_ENEMY)) for (const st of ['walk', 'cast', 'windup', 'smash', 'hop', 'dive']) for (let i = 0; i < 12; i++) M.PIXEL_ENEMY[k](ctx, { st, t: (i % 9) * 0.1, phase: i * 0.37, face: 1, w: 1, h: 1.6, vx: 1, vy: i - 6, dir: 1 }, { walk: i * 0.23, antic: (i % 5) / 4 }, i / 17, (i % 4) / 3);
-    assert.equal(all.digest('hex').slice(0, 16), '6dfd594ea10e4423'); // 2026-12-09 二本足の雑魚の歩き（bipedLegs: 接地足が床で止まる）にして更新
+    assert.equal(all.digest('hex').slice(0, 16), '4dc3c5c1b837b1ff'); // 2026-12-09 雑魚の歩幅を相似則（BIPED）にして更新
   } finally { globalThis.document = saved; }
 });
 

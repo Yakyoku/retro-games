@@ -280,7 +280,7 @@ export function createActors(R, A, fx, terrain) {
       if (/^twin/.test(e.type)) continue;
       const s = eState(e); let ox = 0, oy = 0;
       for (const o of EN) { if (o === e || /^twin/.test(o.type)) continue; const dx = e.x - o.x, dy = e.y - o.y, d = Math.hypot(dx, dy); if (d > 0.01 && d < 28) { const k = (28 - d) / 28; ox += (dx / d) * k * k * 6; oy += (dy / d) * k * k * 4; } }
-      for (const b of g.shots) { const dx = e.x - b.x, dy = e.y - b.y; if (dy < -4 && dy > -26 && Math.abs(dx) < 16 && Math.abs(dx) > 3) ox += Math.sign(dx) * (16 - Math.abs(dx)) / 16 * 2.2; }
+      for (const b of g.shots || []) { /* 158 回目: 紹介の絵（portrait）には弾がない */ const dx = e.x - b.x, dy = e.y - b.y; if (dy < -4 && dy > -26 && Math.abs(dx) < 16 && Math.abs(dx) > 3) ox += Math.sign(dx) * (16 - Math.abs(dx)) / 16 * 2.2; }
       const m = Math.hypot(ox, oy); if (m > 3.5) { ox *= 3.5 / m; oy *= 3.5 / m; }
       s.sx = (s.sx || 0) + (ox - (s.sx || 0)) * kA; s.sy = (s.sy || 0) + (oy - (s.sy || 0)) * kA;
     }
@@ -418,9 +418,9 @@ export function createActors(R, A, fx, terrain) {
       c.fillStyle = '#0a0612'; c.beginPath(); c.arc(ex, ey, r * 1.22, 0, TAU); c.fill();
       if (fl > 0.25) { c.strokeStyle = '#fff'; c.lineWidth = r * 0.4; c.lineCap = 'round'; c.beginPath(); c.moveTo(ex - r * 0.7, ey - r * 0.5); c.lineTo(ex + r * 0.5, ey); c.lineTo(ex - r * 0.7, ey + r * 0.5); c.stroke(); continue; } // 撃たれた: ぎゅっと目をつぶる
       c.fillStyle = moodC(m, WHITE, MADW); c.beginPath(); c.arc(ex, ey, r * (1 + 0.08 * m), 0, TAU); c.fill();
-      c.fillStyle = moodC(m, [22, 16, 34], [208, 24, 24]); c.beginPath(); c.arc(ex + (dx / d) * r * 0.42, ey + (dy / d) * r * 0.42, r * 0.5, 0, TAU); c.fill();
+      c.fillStyle = moodC(m, [120, 14, 30], [208, 24, 24]); /* 158 回目: ふだんの瞳も暗い赤（味方の ARC の丸い青い目と分ける） */ c.beginPath(); c.arc(ex + (dx / d) * r * 0.42, ey + (dy / d) * r * 0.42, r * 0.5, 0, TAU); c.fill();
       c.fillStyle = '#fff'; c.beginPath(); c.arc(ex + (dx / d) * r * 0.42 - r * 0.18, ey + (dy / d) * r * 0.42 - r * 0.2, r * 0.16, 0, TAU); c.fill();
-      if (two) { c.fillStyle = '#0a0612'; c.beginPath(); c.moveTo(ex - sd * r * 1.3, ey - r * lerp(0.55, 0.1, m)); c.lineTo(ex + sd * r * 1.3, ey - r * 1.5); c.lineTo(ex - sd * r * 1.3, ey - r * 1.5); c.closePath(); c.fill(); } // まゆ（内側が下がる: いたずらな顔。突進の前はもっと怒る）
+      if (two) { c.fillStyle = '#0a0612'; c.beginPath(); c.moveTo(ex - sd * r * 1.3, ey - r * lerp(0.3, -0.05, m)); c.lineTo(ex + sd * r * 1.3, ey - r * 1.5); c.lineTo(ex - sd * r * 1.3, ey - r * 1.5); c.closePath(); c.fill(); } // まゆ（内側が下がる: 158 回目 ふだんからつり目ぎみの敵の顔に。突進の前はもっと怒る）
     }
   }
 

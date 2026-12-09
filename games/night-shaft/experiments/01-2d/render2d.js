@@ -791,7 +791,7 @@ export class Renderer2D {
     c.save(); c.translate(X, Y); c.rotate(tilt);
     // 影の代わりに床へ落ちる淡い光
     // プロペラ
-    const pr = Math.abs(Math.cos(t * 40)) * R * 1.1;
+    const pr = Math.abs(Math.cos(b.propA)) * R * 1.1; // 回転の速さは shared/art/buddy.js（ブレーキ・加速で上がる）
     c.strokeStyle = 'rgba(200,210,225,0.75)'; c.lineWidth = Math.max(1, R * 0.12); c.beginPath(); c.moveTo(-pr, -R * 1.25); c.lineTo(pr, -R * 1.25); c.stroke();
     c.fillStyle = '#59606c'; c.fillRect(-R * 0.08, -R * 1.25, R * 0.16, R * 0.35);
     // 本体（丸い殻＋橙の帯）

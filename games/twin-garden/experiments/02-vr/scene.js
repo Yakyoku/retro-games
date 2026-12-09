@@ -263,7 +263,7 @@ export class Renderer3D {
       else if (e.type === 'powerEnd') this.pop((g.red.x + g.blue.x) / 2, (g.red.y + g.blue.y) / 2 - 0.8, 'むてき おわり', '', '#ffe9b0');
       else if (e.type === 'hurry') this.pop(12, 8, 'あと 5びょう！', '', '#ff9a7a');
       else if (e.type === 'tangleHint') this.pop(Math.min(21, Math.max(3, e.x)), Math.max(1.6, e.y - 1.2), 'からまった？', 'あかとあおを くっつけると ほどける', '#ffe9a8', 3.4); // 長く掛けたまま囲めないときの案内
-      else if (e.type === 'untangle') { this.phew = 1.0; this.pop(Math.min(22, Math.max(2, e.x)), Math.max(1.4, e.y - 1), 'ほどけた', e.n === 1 ? 'くい1本では かこめない' : '', '#d8f0ff'); } // からまったラインをほどいた（2 人は「ふう」とほっとした顔）
+      else if (e.type === 'untangle') { this.phew = 1.0; this.pop(Math.min(22, Math.max(2, e.x)), Math.max(1.4, e.y - 1), 'ほどけた', e.n === 1 ? 'くい1ぽんでは かこめない' : '', '#d8f0ff'); } // からまったラインをほどいた（2 人は「ふう」とほっとした顔）
       else if (e.type === 'huddle') this.pop(Math.min(21.4, Math.max(2.6, e.x)), Math.min(16.4, Math.max(1.6, e.y - 1)), 'あつまれ〜', 'のこり ' + e.n, '#ffd27a'); // なかまよび
       else if (e.type === 'corner') this.pop(Math.min(21.6, Math.max(2.4, e.x)), Math.min(16.4, Math.max(1.6, e.y)), 'かど！', '', '#9fe8ff'); // 角で閉じた
       else if (e.type === 'chain') this.pop(e.x, e.y - 1.8, `${e.n}れんさ！`, `+${e.extra}`, ['#ffffff', '#ffe38a', '#ffb86b', '#ff8ad0', '#9fe8ff'][e.n - 1]);
@@ -728,12 +728,26 @@ function makeTextSprite() {
   sp.userData = { c, tex, t: 0 };
   return sp;
 }
+/** 2 行に分ける。長いほうの行の幅（measure）がいちばん短くなる空白で（空白が無ければ字数の半分で） */
+export function splitSub(sub, measure = (t) => t.length) {
+  let best = null, bw = Infinity;
+  for (let i = 0; i < sub.length; i++) if (sub[i] === ' ') { const w = Math.max(measure(sub.slice(0, i)), measure(sub.slice(i + 1))); if (w < bw) { bw = w; best = i; } }
+  if (best === null) { const k = Math.ceil(sub.length / 2); return [sub.slice(0, k), sub.slice(k)]; }
+  return [sub.slice(0, best), sub.slice(best + 1)];
+}
+
 function drawTextSprite(sp, text, sub, color = '#ffe27a') {
   const { c, tex } = sp.userData, g = c.getContext('2d');
   g.clearRect(0, 0, 512, 256);
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  const W = 488; // 長い文はキャンバス（512px）の幅に縮めて収める（「くい1本では かこめない」などが両端で切れていた）
-  g.font = '900 120px system-ui, sans-serif'; g.lineWidth = 16; g.strokeStyle = 'rgba(20,10,0,0.8)'; g.strokeText(text, 256, 100, W); g.fillStyle = color; g.fillText(text, 256, 100, W);
-  if (sub) { g.font = '800 56px system-ui, sans-serif'; g.lineWidth = 10; g.strokeText(sub, 256, 200, W); g.fillStyle = '#fff'; g.fillText(sub, 256, 200, W); }
+  const W = 488; // 長い文はキャンバス（512px）の幅に縮めて収める（「くい1ぽんでは かこめない」などが両端で切れていた）
+  // 補足の文が 1 行で幅を超えるときは空白で 2 行に分ける（488px に押し縮めると字が細くつぶれて読めなかった）
+  let lines = sub ? [sub] : [];
+  g.font = '800 56px system-ui, sans-serif';
+  if (sub && g.measureText(sub).width > W) { g.font = '800 46px system-ui, sans-serif'; lines = splitSub(sub, (t) => g.measureText(t).width); }
+  const two = lines.length > 1, ty = two ? 74 : 100;
+  g.font = `900 ${two ? 104 : 120}px system-ui, sans-serif`; g.lineWidth = 16; g.strokeStyle = 'rgba(20,10,0,0.8)'; g.strokeText(text, 256, ty, W); g.fillStyle = color; g.fillText(text, 256, ty, W);
+  g.font = `800 ${two ? 46 : 56}px system-ui, sans-serif`; g.lineWidth = 10;
+  lines.forEach((ln, i) => { const y = two ? 166 + i * 56 : 200; g.strokeText(ln, 256, y, W); g.fillStyle = '#fff'; g.fillText(ln, 256, y, W); });
   tex.needsUpdate = true;
 }

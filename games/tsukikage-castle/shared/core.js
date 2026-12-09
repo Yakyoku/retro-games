@@ -344,11 +344,11 @@ function updatePlayer(g, inp, pr) {
 
   // 重力と移動（跳んでいる間だけ、頂点の近くで重力を弱めて一瞬ふわっと浮かせる）
   p.vy = Math.max(-P.maxFall, p.vy - P.gravity * (p.leap && !p.ground && Math.abs(p.vy) < P.apexVy ? P.apexK : 1) * dt);
-  const wasAir = !p.ground;
+  const wasAir = !p.ground, x0 = p.x;
   moveBody(g, p, dt, { gate: gateX(g) });
   if (p.ground || p.vy < -P.apexVy) p.leap = false; // 頂点を過ぎたら、または着地したら通常の重力
   if (p.ground && wasAir) { p.landT = 0.12; emit(g, 'land'); if (!inp.left && !inp.right) p.vx = 0; }
-  if (p.ground) p.walkPhase += Math.abs(p.vx) * dt;
+  if (p.ground) p.walkPhase += Math.min(Math.abs(p.vx) * dt, Math.abs(p.x - x0)); // 実際に進んだぶんだけ脚を回す（壁に当たって進めないときに足が床を滑らない）
   { const si = stepIndex(p.walkPhase); if (p.ground && !wasAir && p.vx !== 0 && si !== p.stepI) emit(g, 'step', { x: p.x, armor: p.armor }); p.stepI = si; } // 走りの足音: 足が床に着く瞬間（半歩ごと）
   // 状態
   if (!p.ground) setState(p, p.vy > 0 ? 'jump' : 'fall');

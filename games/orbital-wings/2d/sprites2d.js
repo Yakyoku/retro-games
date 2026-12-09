@@ -8,7 +8,7 @@ import { WALKER_GAIT, drawAngle } from '../shared/gait.js';
 import { blink, shipIdle } from '../shared/idle.js';
 import { CROWD } from '../shared/crowd.js';
 import { flinch } from '../shared/react.js';
-import { flameSway, shipHeft, HEFT, walkerSway, landSquash, rollPhases, tipSway, shipKick } from '../shared/sway.js';
+import { flameSway, shipHeft, HEFT, walkerSway, landSquash, rollPhases, tipSway, TIP_GAIN, shipKick } from '../shared/sway.js';
 import { TAU, lerp, clamp, ease, rgba, mix, lite, dark, rnd, pg, rpg, ci, el, rr, blobPath, rot2, mirY, tex, solid, ball, seam, rivet, lamp, glass, shadow, crack, hazard, put, putF, glow, glowE, streak, K } from './kit2d.js';
 
 const R01 = Math.random;
@@ -1057,7 +1057,7 @@ function drawTentacle(R, e, f, v) {          // ワールド座標で描く
   const tip = ps[n - 1], x = lerp(tip.px, tip.x, a), y = lerp(tip.py, tip.y, a), p = R.g.player;
   const an = Math.atan2(p.y - y, p.x - x), pop = 1 + f * 0.1;
   // 先端のしなり（ばね）: 目玉が花弁ごと動きの後ろへ伸び、止まると行き過ぎて揺れ戻る（shared/sway.js tipSway。当たり判定の中心は動かさない）
-  const sw = tipSway(v.ts || (v.ts = {}), x, y, R.dt);
+  const sw = tipSway(v.ts || (v.ts = {}), x, y, R.dt, TIP_GAIN.tentacle);
   ctx.save(); ctx.translate(x + sw.lx * 0.25, y + sw.ly * 0.25); ctx.rotate(sw.a); ctx.scale(pop * (1 + sw.m * 0.55), pop * (1 - sw.m * 0.25)); ctx.rotate(-sw.a);
   ctx.save(); ctx.rotate(now * 0.6 + e.id); putF(ctx, R.sp, eyeBulb(R, 'tbulb', 0.7, '#ff9a2a'), f); ctx.restore();
   const pr = 0.13 + Math.sin(now * 6 + e.id) * 0.03;

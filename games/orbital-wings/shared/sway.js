@@ -63,12 +63,14 @@ export function rollPhases(ct) {
 // 動く先端の揺れ（見た目だけ）: 先端の速さと逆へ遅れてしなり、止まると 1 回少し行き過ぎて約 0.5 秒で収まる。
 // 触手の先の目玉（花弁ごと動きの後ろへ伸びる）・ピコ（オプション）の光の尾が使う。位置と当たり判定は変えない
 export const TIP_SWAY = { k: 0.09, max: 0.55, f: 2.4, z: 0.3, jump: 0.5 };   // jump: 1 フレームでこれ以上動いたら瞬間移動（出現・画面の端）として速さに数えない
-export function tipSway(st, x, y, dt) {
+// gain: 伸びの倍率（触手の先はゆっくり動くので 2.2 倍にして画で分かるようにする。12/10）
+export const TIP_GAIN = { tentacle: 2.2 };
+export function tipSway(st, x, y, dt, gain = 1) {
   const W = TIP_SWAY, d = Math.max(dt, 1e-3);
   const far = st.tx === undefined || Math.hypot(x - st.tx, y - st.ty) > W.jump;
   const vx = far ? 0 : (x - st.tx) / d, vy = far ? 0 : (y - st.ty) / d;
   st.tx = x; st.ty = y;
-  let gx = -vx * W.k, gy = -vy * W.k; const m = Math.hypot(gx, gy);
+  let gx = -vx * W.k * gain, gy = -vy * W.k * gain; const m = Math.hypot(gx, gy);
   if (m > W.max) { gx *= W.max / m; gy *= W.max / m; }
   const lx = spring(st, 'tl', gx, dt, W.f, W.z), ly = spring(st, 'tm', gy, dt, W.f, W.z);
   return { lx, ly, m: Math.hypot(lx, ly), a: Math.atan2(ly, lx) };

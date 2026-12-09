@@ -131,6 +131,17 @@ const ONLY = process.env.ONLY || '', want = (k) => !ONLY || ONLY.split(',').incl
   }
   }
 
+  if (want('sway')) {
+  // I. 揺れ物（shared/sway.js tipSway）: 1 段目 ピコの光の尾（上へ 20 tick 動いて止める、3 tick ごと）、2 段目 5 面の触手の先（4 tick ごと）
+  await pg.evaluate(() => __newSheet(8, 2, 192, 108));
+  await pg.evaluate(() => { __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; g.debugFullPower(); __ow.paused = true; const clr = () => { g.enemies.length = 0; g.ebullets.length = 0; return {}; }; __run(160, clr); __step(60, () => (clr(), { mx: 1 })); g.player.y = 6; __step(40, clr); });
+  const OPS = '() => { const o = __ow.game.optionPos(0); return [o.x - 0.3, o.y, o.z || 0]; }';
+  for (let k = 0; k < 8; k++) { await snap(`ピコの尾 ${k < 4 ? '上へ' : '止めた後'} +${k * 3}t`, OPS, 7); await pg.evaluate((k) => __step(3, () => { const g = __ow.game; g.enemies.length = 0; g.ebullets.length = 0; return k < 3 ? { my: 1 } : {}; }), k); }
+  const ok = await pg.evaluate(() => { __ow.startGame('practice', 5, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true; const ft = () => g.enemies.find((e) => e.type === 'tentacle' && !e.dead && e.x > g.camX + 12 && e.x < g.camX + 24); let t = null; for (let i = 0; i < 20000 && !(t = ft()); i++) __run(1, { my: 0.05 }); if (!t) return false; window.__tt = t; __step(20, () => { g.ebullets.length = 0; return {}; }); return true; });
+  if (ok) { const TT = '() => [__tt.x, __tt.y, __tt.z || 0]'; for (let k = 0; k < 8; k++) { await snap(`触手の先 +${k * 4}t`, TT, 5); await pg.evaluate(() => __step(4, () => { __ow.game.ebullets.length = 0; return {}; })); } }
+  await save('motion3dz-sway.png'); log('sway');
+  }
+
   if (want('medium')) {
   // C. 面ごとの空気: 同じ爆発（中）を 1・4・6・7 面で、20 tick ごと
   await pg.evaluate(() => __newSheet(4, 4, 192, 108));

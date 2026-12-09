@@ -8,7 +8,7 @@ import { WALKER_GAIT, drawAngle } from '../shared/gait.js';
 import { blink, shipIdle } from '../shared/idle.js';
 import { separate, CROWD } from '../shared/crowd.js';
 import { flinch, FLINCH, crumble, crumbles, CRUMBLE } from '../shared/react.js';
-import { flameSway, shipHeft, walkerSway, landSquash, ROLL, LANDING, tipSway, TIP_SWAY, kickEvent, shipKick, KICK } from '../shared/sway.js';
+import { flameSway, shipHeft, walkerSway, landSquash, ROLL, LANDING, tipSway, TIP_SWAY, TIP_GAIN, kickEvent, shipKick, KICK } from '../shared/sway.js';
 import { FACE } from '../shared/face.js';
 import { PLAYER } from '../shared/config.js';
 import { MEDIUM, trace, mediumLook } from '../shared/medium.js';
@@ -253,7 +253,7 @@ const stat = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y
       g.tick({ my: Math.sin(n / 40) * 0.8 }); g.drainEvents();
       for (const e of g.enemies) if (e.type === 'tentacle' && !e.dead) {
         let s = S.get(e.id); if (!s) { S.set(e.id, s = { st: {}, l: null }); tip.tips++; }
-        const r = tipSway(s.st, e.x, e.y, 1 / 60); tip.ticks++;
+        const r = tipSway(s.st, e.x, e.y, 1 / 60, TIP_GAIN.tentacle); tip.ticks++;
         if (s.l && Math.hypot(e.x - s.l.x, e.y - s.l.y) <= TIP_SWAY.jump) { tip.speed.push(Math.hypot(e.x - s.l.x, e.y - s.l.y) * 60); tip.lag.push(r.m); tip.maxStep = Math.max(tip.maxStep, Math.hypot(r.lx - s.l.lx, r.ly - s.l.ly)); }
         s.l = { x: e.x, y: e.y, lx: r.lx, ly: r.ly };
       }

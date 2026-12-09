@@ -11,7 +11,7 @@ import { WALKER_GAIT, drawAngle } from '../shared/gait.js';
 import { blink as eyeBlink, shipIdle } from '../shared/idle.js';
 import { CROWD, separate } from '../shared/crowd.js';
 import { flinch } from '../shared/react.js';
-import { flameSway, shipHeft, rollPhases, tipSway, shipKick } from '../shared/sway.js';
+import { flameSway, shipHeft, rollPhases, tipSway, TIP_GAIN, shipKick } from '../shared/sway.js';
 import { SP } from './materials3d.js';
 
 const TAU = Math.PI * 2, PI = Math.PI, HW = VIEW_W / 2, HH = VIEW_H / 2;
@@ -460,7 +460,7 @@ export class Chars3D {
           if (i % 3 === 0) this.wallShadow(qx, qy, 1.6, 1.6, 0.35);
         }
         const ta = (e.parts[n - 1].a || 0);
-        const sw = tipSway(((e._v3 || (e._v3 = {})).ts ||= {}), x, y, this.dt || 1 / 60);   // 先端のしなり（ばね）: 動きの後ろへ伸び、止まると揺れ戻る（当たり判定の中心は動かさない）
+        const sw = tipSway(((e._v3 || (e._v3 = {})).ts ||= {}), x, y, this.dt || 1 / 60, TIP_GAIN.tentacle);   // 先端のしなり（ばね）: 動きの後ろへ伸び、止まると揺れ戻る（当たり判定の中心は動かさない）
         this.M3('tentTip', lx + sw.lx * 0.25, ly + sw.ly * 0.25, lz, 0, 0, ta - PI / 2 + Math.sin(now * 2 + e.id) * 0.2 - sw.lx * 0.5, hs * (1 + sw.m * 0.3), hs * (1 + sw.m * 0.3), hs, f, this.damageFx(e, x, y, z, 0.7));
         S.put(SP.glow, lx, ly, lz + 0.7, 0.8, 0.8, 0, 0xffd060, 0.5 + 0.2 * Math.sin(now * 6 + e.id));
         break;

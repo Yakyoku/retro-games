@@ -146,5 +146,25 @@
     "floorSec": 1.133,
     "maxJumpPerFrameMps": 0.29
   },
+  "escalator": {
+    "up": {
+      "frames": 115,
+      "gapMedianCm": 0,
+      "gapMaxCm": 0,
+      "penetrationMaxCm": 0,
+      "slipPerFrameMedianCm": 0,
+      "slipPerFrameMaxCm": 0,
+      "slipFramesOver3cm": 0
+    },
+    "down": {
+      "frames": 115,
+      "gapMedianCm": 0,
+      "gapMaxCm": 0,
+      "penetrationMaxCm": 0,
+      "slipPerFrameMedianCm": 0,
+      "slipPerFrameMaxCm": 0,
+      "slipFramesOver3cm": 0
+    }
+  },
   "fps": 60
 }

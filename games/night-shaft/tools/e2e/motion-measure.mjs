@@ -206,6 +206,34 @@ function contacts(p, o) {
   }
 }
 
+// ---- エスカレーター: 足の裏と段の上面のすき間・めり込み、段に対する足のすべり（上り・下り） ----
+{
+  const { escTread } = await import('../../shared/art/pose.js');
+  const { FLOOR_H, ESC_STEPS, level } = await import('../../shared/core/const.js');
+  R.escalator = {};
+  for (const dir of [1, -1]) {
+    const g = setup(); const A = new Animator(4); let t = 0; const e = g.stage.escalators[0];
+    const tread = (x) => { const u = (x - e.xBot) / (e.xTop - e.xBot); const uc = Math.max(0, Math.min(1, u)); return level(e.upper - 1) + FLOOR_H * uc + escTread(e, uc); };
+    g.player.x = dir > 0 ? e.xBot : e.xTop; g.player.y = level(dir > 0 ? e.upper - 1 : e.upper); g.startEsc(e, dir);
+    const gaps = [], slips = []; let prev = null; let pops = 0;
+    for (let i = 0; i < FPS * 3 && g.player.state === 'esc'; i++) {
+      const r = frame(g, A, {}, (t += DT)); const p = g.player; if (r.o.pose.kind !== 'ride') continue;
+      const f = Math.sign(r.o.faceV || 1);
+      const now = r.o.pose.legs.map((L) => { const pts = [L.heel, L.toe].map((q) => ({ x: p.x + f * q[0], y: p.y + q[1] })); const mid = { x: (pts[0].x + pts[1].x) / 2, y: Math.min(pts[0].y, pts[1].y) };
+        // 足裏のいちばん低い点と、その下の段の上面（かかと・つま先の位置で高い方）
+        const top = Math.max(tread(pts[0].x), tread(pts[1].x), tread(mid.x));
+        return { gap: mid.y - top, u: (mid.x - e.xBot) / (e.xTop - e.xBot) * ESC_STEPS - (e.ph || 0) }; });
+      if (i > FPS * 0.15) for (const n of now) gaps.push(n.gap);
+      if (prev && i > FPS * 0.15) now.forEach((n, k) => { const d = Math.abs(n.u - prev[k].u) % 1; const sl = Math.min(d, 1 - d) * Math.hypot(e.xTop - e.xBot, FLOOR_H) / ESC_STEPS; slips.push(sl); if (sl > 0.03) pops++; });
+      prev = now;
+    }
+    const srt = (a) => a.slice().sort((x, y) => x - y);
+    const gs = srt(gaps), ss = srt(slips);
+    R.escalator[dir > 0 ? 'up' : 'down'] = { frames: gaps.length / 2, gapMedianCm: round(gs[gs.length >> 1] * 100, 1), gapMaxCm: round(gs.at(-1) * 100, 1), penetrationMaxCm: round(Math.max(0, -gs[0]) * 100, 1),
+      slipPerFrameMedianCm: round(ss[ss.length >> 1] * 100, 2), slipPerFrameMaxCm: round(ss.at(-1) * 100, 1), slipFramesOver3cm: pops };
+  }
+}
+
 // ---- フレームの速さに左右されないか（20fps と 60fps の足すべりの差は FPS=20 で別に実行） ----
 R.fps = FPS;
 const out = process.argv[2];

@@ -28,7 +28,8 @@ namespace SkywardRuins.Core
         /// <summary>まばたきの間隔（秒）の範囲と、目を閉じている長さ（秒）の範囲。</summary>
         public const float BlinkGapMin = 2.5f, BlinkGapMax = 6f, BlinkLenMin = 0.1f, BlinkLenMax = 0.15f;
 
-        static float Hash01(int uid, uint salt)
+        /// <summary>整数から 0〜1 の決まった値（乱数列を消費しない。同じ入力で同じ値）。</summary>
+        public static float Hash01(int uid, uint salt)
         {
             uint h = (uint)uid * 0x9E3779B1u ^ salt; h ^= h >> 15; h *= 0x85EBCA77u; h ^= h >> 13; h *= 0xC2B2AE3Du; h ^= h >> 16;
             return (h >> 8) * (1f / 16777216f);

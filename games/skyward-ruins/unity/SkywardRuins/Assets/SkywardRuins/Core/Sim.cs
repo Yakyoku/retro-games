@@ -278,6 +278,8 @@ namespace SkywardRuins.Core
                 for (int i = 0; i < Math.Max(1, e.count); i++)
                 {
                     float delay = (e.kind == SpawnKind.Arc || e.kind == SpawnKind.Seeker || e.kind == SpawnKind.Crosser) ? i * e.spacing : 0;
+                    // 横並びの編隊（Dart・Sniper）は 2 機目から 0.05〜0.15 秒ずつ出発をずらす（全機が同じフレームにそろって現れない）
+                    if ((e.kind == SpawnKind.Dart || e.kind == SpawnKind.Sniper) && i > 0) delay = FormationLag(e, i);
                     pendingAir.Add((e, i, Frame * Dt + delay));
                 }
             }
@@ -286,6 +288,11 @@ namespace SkywardRuins.Core
                 if (pendingAir[k].due <= now) { SpawnAir(pendingAir[k].ev, pendingAir[k].i); pendingAir.RemoveAt(k); }
         }
 
+        /// <summary>編隊の i 機目の出発の遅れ（i 機目までの累計。1 機ごとに 0.05〜0.15 秒）。乱数列は使わない。</summary>
+        static float FormationLag(SpawnEvent e, int i) { float d = 0; for (int k = 1; k <= i; k++) d += 0.05f + 0.1f * Looks.Hash01(e.id * 16 + k, 0x7F4A7C15u); return d; }
+        /// <summary>編隊の i 機目の速さの倍率（0.95〜1.05、編隊が平行に同じ速さで動かない）。</summary>
+        static float FormationSpeed(SpawnEvent e, int i) => 0.95f + 0.1f * Looks.Hash01(e.id * 16 + i, 0x94D049BBu);
+
         void SpawnAir(SpawnEvent e, int i)
         {
             var a = new AirEnemy { uid = uidSeq++, kind = e.kind, hp = 1, radius = 6, idx = i, dir = e.param == 0 ? 1 : e.param, fireT = 0.8f + rng.Range(0, 0.6f) };
@@ -293,7 +300,7 @@ namespace SkywardRuins.Core
             switch (e.kind)
             {
                 case SpawnKind.Dart:
-                    a.pos = new Vec2(Geo.Clamp(e.x + (i - (e.count - 1) / 2f) * e.spacing, 12, T.fieldW - 12), top); a.vel = new Vec2(0, -78); break;
+                    a.pos = new Vec2(Geo.Clamp(e.x + (i - (e.count - 1) / 2f) * e.spacing, 12, T.fieldW - 12), top); a.vel = new Vec2(0, -78 * FormationSpeed(e, i)); break;
                 case SpawnKind.Arc:
                     a.pos = new Vec2(e.x, top); a.heading = -(float)Math.PI / 2; break;
                 case SpawnKind.Seeker:
@@ -301,7 +308,7 @@ namespace SkywardRuins.Core
                 case SpawnKind.Crosser:
                     a.pos = new Vec2(a.dir > 0 ? -12 : T.fieldW + 12, e.x); a.vel = new Vec2(a.dir * 104, -12); break;
                 case SpawnKind.Sniper:
-                    a.pos = new Vec2(Geo.Clamp(e.x + i * e.spacing - (e.count - 1) * e.spacing / 2, 20, T.fieldW - 20), top); a.vel = new Vec2(0, -90); break;
+                    a.pos = new Vec2(Geo.Clamp(e.x + i * e.spacing - (e.count - 1) * e.spacing / 2, 20, T.fieldW - 20), top); a.vel = new Vec2(0, -90 * FormationSpeed(e, i)); break;
                 case SpawnKind.Heavy:
                     a.pos = new Vec2(e.x, top + 6); a.vel = new Vec2(0, -34); a.hp = 5; a.radius = 9; break;
                 case SpawnKind.Shard:

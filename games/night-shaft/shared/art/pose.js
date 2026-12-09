@@ -3,7 +3,7 @@
 // かかと接地とつま先の蹴り出し／走りの滞空と後ろ脚の蹴り上げ／肩と腰の逆ひねり／腕振りの遅れ／ローレディ／両手の構え（腕の IK）／
 // 反動／片膝立ちの射撃（銃の高さ＝当たり判定の高さ）／構えを上げていく予兆／ジャンプの上昇・頂点・下降／溜めてから伸ばす飛び蹴り／
 // 着地の沈み込み／のけぞり／膝が崩れて倒れ、床に横たわる死亡／呼吸と重心移動／まばたき／ドアの取っ手・エスカレーターの段。
-import { FLOOR_H, ESC_STEPS } from '../core/const.js';
+import { FLOOR_H, ESC_STEPS, CAR_W, W } from '../core/const.js';
 
 // エスカレーターの段の上面の高さ（u: 下の乗り口 0 → 上 1、ph: 段の位置）。斜面の線からの高さ。乗り口の前後 0.6m は段が平らになる
 export function escTread(e, u) {
@@ -271,6 +271,7 @@ export function computePose(kind, o = {}) {
   const sh = [hip[0] + dir[0] * S.torso, hip[1] + dir[1] * S.torso];
   const chest = [hip[0] + dir[0] * S.torso * 0.62, hip[1] + dir[1] * S.torso * 0.62];
   if (kind !== 'dead') headTilt += clamp(o.lookTilt || 0, -0.4, 0.35); // 注目先へ頭を傾ける（+ で下を見る）
+  if ((o.bumpK || 0) > 0 && kind !== 'dead') { lean -= 0.16 * o.bumpK; headTilt -= 0.12 * o.bumpK; hip = [hip[0] - 0.035 * o.bumpK, hip[1]]; } // 壁にぶつかった瞬間: 上体と頭が小さく跳ね返る
   const hd = lean + headTilt;
   const neck = [sh[0] + Math.sin(hd) * S.neck, sh[1] + Math.cos(hd) * S.neck];
   const head = [neck[0] + Math.sin(hd) * S.headR * 0.95, neck[1] + Math.cos(hd) * S.headR * 0.95];
@@ -490,6 +491,10 @@ export class Animator {
       const tilt = s.look && s.look.dx > 0 ? -Math.atan2(s.look.dy, Math.max(0.6, s.look.dx)) * 0.7 : 0;
       this.lookTilt = (this.lookTilt || 0) + (tilt - (this.lookTilt || 0)) * k; }
     // 壁を押す姿勢へ 0.15 秒でうつる
+    // 歩き・走りのまま壁に当たったら、速さに応じて 0.18 秒だけ跳ね返る（当たり判定は動かさない）
+    if (s.wall && !this.wasWall && this.speed > 1) this.bump = { t: 0, k: clamp(this.speed / 3.2, 0, 1) };
+    this.wasWall = !!s.wall;
+    let bumpK = 0; if (this.bump) { this.bump.t += dt; const u = this.bump.t / 0.18; if (u >= 1) this.bump = null; else bumpK = this.bump.k * Math.sin(Math.PI * Math.min(1, u * 1.6)) * (1 - u); }
     this.wallK = clamp((this.wallK || 0) + clamp((s.wall ? 1 : 0) - (this.wallK || 0), -dt / 0.15, dt / 0.15), 0, 1);
     // 構えの上げ下げ
     this.aimK += clamp((s.aimTarget ?? 0) - this.aimK, -dt / 0.18, dt / 0.12);
@@ -541,7 +546,7 @@ export class Animator {
     if (s.kind !== this.lastKind) { this.prev = this.lastPose; this.blend = 0; this.lastKind = s.kind; } // やられも直前の姿勢から 0.12 秒でつなぐ
     this.blend = Math.min(1, this.blend + dt / 0.12);
     const P = computePose(s.kind, { phase: this.phase, run, t: s.t, aimK: this.aimK, gunY: s.gunY, shootT: s.shootT, hitT: s.hitT, airT: s.airT, vy: s.vy,
-      kickT: s.kickT, deadT: s.deadT ?? this.deadT, landT: this.landT, landImpact: this.landImpact, leanAcc: s.kind === 'move' ? this.leanAcc : this.leanAcc * 0.5, escDir: s.escDir, escH: s.escH, jumpH: s.jumpH, jumpLag: this.jumpLag, knob: s.knob, knobW: s.knobW, stance: stanceNow, lookTilt: this.lookTilt, wallK: this.wallK, wallX: s.wallX, seed: this.seed, fidget, fallFwd: s.fallFwd, deadHow: s.deadHow, gait: s.gait, point: s.point, brace: s.brace, press: s.press, doorOut: s.doorOut, doorIn: s.doorIn });
+      kickT: s.kickT, deadT: s.deadT ?? this.deadT, landT: this.landT, landImpact: this.landImpact, leanAcc: s.kind === 'move' ? this.leanAcc : this.leanAcc * 0.5, escDir: s.escDir, escH: s.escH, jumpH: s.jumpH, jumpLag: this.jumpLag, knob: s.knob, knobW: s.knobW, stance: stanceNow, lookTilt: this.lookTilt, wallK: this.wallK, bumpK, wallX: s.wallX, seed: this.seed, fidget, fallFwd: s.fallFwd, deadHow: s.deadHow, gait: s.gait, point: s.point, brace: s.brace, press: s.press, doorOut: s.doorOut, doorIn: s.doorIn });
     let out = this.prev && this.blend < 1 ? lerpPose(this.prev, P, ease(this.blend)) : P;
     // その場で振り向くときは、歩きの 1 歩を重ねて足を踏み替える
     if (this.turning && s.kind === 'idle') {
@@ -672,7 +677,13 @@ export function playerAnimState(p, t, game) {
   let face = p.face, knob = null, knobW = 1;
   if (p.state === 'door' && p.door && p.t >= 0.55) { face = 1; const tk = Math.max(p.t, 0.92); knob = [p.door.x + DOOR_KNOB.x - doorOpenAmount(tk) * DOOR_KNOB.slide - p.x, DOOR_KNOB.y]; knobW = 1 - ease(clamp((0.92 - p.t) / 0.1, 0, 1)); }
   const look = playerLook(p, game);
-  return { x: p.x, face, knob, knobW, look, deadHow: p.state === 'dead' ? p.deadCause : null, wall: p.state === 'play' && p.grounded && !p.crouch && p.pushWall === p.face, wallX: 0.3, kind, air, vy: p.vy, aimTarget, gunY, shootT: p.shootT, hitT: p.hitT, airT: p.airT, kickT: p.kickT, deadT: p.t, escDir: p.escDir, escH, jumpH: air ? p.y - (p.fallFrom ?? p.y) : 0, t, doorOut: p.state === 'door' && p.t < 0.55, doorIn: p.state === 'door' && p.t >= 0.55 ? clamp((1.1 - p.t) / 0.3, 0, 1) : 0, press: p.pressT != null && p.pressT < PRESS_LEN && p.state === 'play' ? p.pressT / PRESS_LEN : null, calm: p.state === 'play' && p.grounded && !p.crouch };
+  return { x: p.x, face, knob, knobW, look, deadHow: p.state === 'dead' ? p.deadCause : null, wall: p.state === 'play' && p.grounded && !p.crouch && p.pushWall === p.face, wallX: wallDist(p), kind, air, vy: p.vy, aimTarget, gunY, shootT: p.shootT, hitT: p.hitT, airT: p.airT, kickT: p.kickT, deadT: p.t, escDir: p.escDir, escH, jumpH: air ? p.y - (p.fallFrom ?? p.y) : 0, t, doorOut: p.state === 'door' && p.t < 0.55, doorIn: p.state === 'door' && p.t >= 0.55 ? clamp((1.1 - p.t) / 0.3, 0, 1) : 0, press: p.pressT != null && p.pressT < PRESS_LEN && p.state === 'play' ? p.pressT / PRESS_LEN : null, calm: p.state === 'play' && p.grounded && !p.crouch };
+}
+// 押している壁の面までの距離（m）。建物の外壁は x=0・W、動いているかごの中は扉の内側の面（扉の厚み 0.1m の半分だけ内側）
+function wallDist(p) {
+  const c = p.support && p.support.kind === 'car' ? p.support.car : null;
+  if (c && c.state === 'moving') return Math.max(0.15, (c.x + p.face * (CAR_W / 2 - 0.05) - p.x) * p.face);
+  return Math.max(0.15, p.face > 0 ? W - p.x : p.x);
 }
 export function enemyAnimState(e, game, t) {
   let kind = 'idle', aimTarget = 0, gunY = 1.35, aimForce;

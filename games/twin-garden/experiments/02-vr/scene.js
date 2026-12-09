@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import * as M from './models.js';
 import { MARKS } from '/shared/ui/marks.js';
-import { closePreview } from '/shared/core/preview.js';
+import { closePreview, previewCatch } from '/shared/core/preview.js';
 import { motifSpots } from '/shared/core/motifs.js';
 import { C } from '/shared/core/config.js';
 import { windAt, gustAt, LAND_KICK, stepWobble, makeWobble, LEAN, INERTIA_KICK } from '/shared/anim/wobble.js';
@@ -98,6 +98,10 @@ export class Renderer3D {
     this.previewMesh = new THREE.Mesh(new THREE.BufferGeometry(), this.previewMat); this.previewMesh.position.y = 0.06; this.previewMesh.visible = false; this.garden.add(this.previewMesh);
     this.previewRing = new THREE.Mesh(new THREE.TorusGeometry(1, 0.06, 8, 40).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffec78, transparent: true, toneMapped: false }));
     this.previewRing.visible = false; this.garden.add(this.previewRing); this.previewKey = '';
+    // 今閉じたら捕まるものの金色の輪（最大 40）と「×N」の札
+    this.catchRings = new THREE.InstancedMesh(new THREE.TorusGeometry(0.5, 0.05, 6, 28).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd65a, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), 40);
+    this.catchRings.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.catchRings.frustumCulled = false; this.catchRings.count = 0; this.garden.add(this.catchRings);
+    this.catchBadge = makeTextSprite(); this.catchBadge.visible = false; this.garden.add(this.catchBadge); this.catchN = 0;
     // 演出
     this.fx = [];
     this.parts = { n: 700, i: 0, pos: new Float32Array(700 * 3), col: new Float32Array(700 * 3), vel: new Float32Array(700 * 3), life: new Float32Array(700), max: new Float32Array(700) };
@@ -531,6 +535,16 @@ export class Renderer3D {
         if (key !== this.previewKey) { this.previewKey = key; this.previewMesh.geometry.dispose(); this.previewMesh.geometry = new THREE.ShapeGeometry(new THREE.Shape(pv.poly.map((p) => new THREE.Vector2(p.x - 12, -(p.y - 9))))).rotateX(-Math.PI / 2); }
         this.previewMat.opacity = 0.26 + 0.26 * (1 - pv.d / 1.6) * (0.75 + 0.25 * Math.sin(t * 8));
         const u = (t * 1.6) % 1; this.previewRing.position.set(pv.c.x - 12, 0.12, pv.c.y - 9); this.previewRing.scale.setScalar(0.3 + u * 0.45); this.previewRing.material.opacity = 1 - u;
+      }
+      const got = pv ? previewCatch(g, pv.poly) : [];
+      const nr = Math.min(40, got.length), k = 1 + 0.12 * Math.sin(t * 8);
+      for (let i = 0; i < nr; i++) { this.ffM.makeScale(k, 1, k).setPosition(got[i].x - 12, 0.1, got[i].y - 9); this.catchRings.setMatrixAt(i, this.ffM); }
+      this.catchRings.count = nr; this.catchRings.instanceMatrix.needsUpdate = true;
+      this.catchBadge.visible = got.length > 0;
+      if (got.length) {
+        if (got.length !== this.catchN) { this.catchN = got.length; drawTextSprite(this.catchBadge, `×${got.length}`, '', '#ffd65a'); }
+        const kb = this.popK || 1; this.catchBadge.scale.set(3.2 * kb, 1.6 * kb, 1); // ポップと同じ大きさ（VR では見える角度に合わせて大きく）
+        this.catchBadge.position.set(pv.c.x - 12, 1.4 + 0.8 * kb + 0.08 * Math.sin(t * 5), pv.c.y - 9);
       }
     }
     // 練習 1 の盤上の案内（2D と同じ: 杭がまだなら杭を指す矢印、掛けたら横切る説明。ひらがなのみ）

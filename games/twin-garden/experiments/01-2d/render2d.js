@@ -3,7 +3,7 @@
 import { BOARD, C } from '/shared/core/config.js';
 import { MARKS } from '/shared/ui/marks.js';
 import { makeRng } from '/shared/core/rng.js';
-import { closePreview } from '/shared/core/preview.js';
+import { closePreview, previewCatch } from '/shared/core/preview.js';
 import { motifSpots } from '/shared/core/motifs.js';
 import { windAt, gustAt, LAND_KICK, stepWobble, makeWobble, LEAN, INERTIA_KICK } from '/shared/anim/wobble.js';
 import { makeGait, advanceGait, tripodLeg, makeRoll, advanceRoll, strobeFade, struggle, burrBob } from '/shared/anim/gait.js';
@@ -378,6 +378,18 @@ export class Renderer2D {
     // 触れる場所: 広がる輪（自機の上でも見える）
     const pulse = (t * 1.6) % 1;
     ctx.strokeStyle = `rgba(255,236,120,${1 - pulse})`; ctx.lineWidth = 0.07; ctx.beginPath(); ctx.arc(best.c.x, best.c.y, 0.3 + pulse * 0.45, 0, TAU); ctx.stroke();
+    // 今閉じたら捕まるもの: 金色の輪と、触れる場所の上に「×N」
+    const got = previewCatch(g, best.poly);
+    if (got.length) {
+      const k = 0.5 + 0.5 * Math.sin(t * 8);
+      ctx.lineWidth = 0.07; ctx.strokeStyle = `rgba(255,214,90,${0.6 + 0.4 * k})`;
+      for (const p of got) { ctx.beginPath(); ctx.arc(p.x, p.y, 0.5 + 0.06 * k, 0, TAU); ctx.stroke(); }
+      const bx = Math.min(BOARD.w - 0.8, Math.max(0.8, best.c.x)), by = Math.max(0.6, best.c.y - 1.5), txt = `×${got.length}`;
+      ctx.font = '900 0.62px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const w = ctx.measureText(txt).width + 0.4;
+      ctx.fillStyle = 'rgba(30,18,4,0.82)'; roundRect(ctx, bx - w / 2, by - 0.38, w, 0.76, 0.3); ctx.fill();
+      ctx.fillStyle = '#ffd65a'; ctx.fillText(txt, bx, by + 0.03);
+    }
     ctx.restore();
   }
 

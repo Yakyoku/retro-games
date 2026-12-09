@@ -1,6 +1,6 @@
 // 閉じそうな形の予告（見た目のための計算。判定は game.js の findClosure）
 // 端が自分のラインの離れた線分に range 単位まで近づいたら、そこへ触れたときに閉じる形と触れる場所を返す。2D・3D で共通。
-import { closestOnSeg, area } from './geom.js';
+import { closestOnSeg, area, pointInPoly } from './geom.js';
 import { C, BOARD } from './config.js';
 
 /** pts: 赤 → 杭 … → 青 の点列。戻り値: { d（距離）, c（触れる場所）, poly } または null */
@@ -34,4 +34,12 @@ export function closePreview(pts, minArea, range = 1.6) {
   for (let k = 2; k < m; k++) { const c = closestOnSeg(pts[0], pts[k], pts[k + 1]); take(c, [{ x: c.x, y: c.y }, ...pts.slice(1, k + 1)]); }
   for (let k = 0; k <= m - 3; k++) { const c = closestOnSeg(pts[m], pts[k], pts[k + 1]); take(c, [{ x: c.x, y: c.y }, ...pts.slice(k + 1, m)]); }
   return best;
+}
+
+/** 予告の形 poly で今閉じたら捕まるもの（game.js の captureIn と同じ判定）。戻り値: [{ x, y, kind }] */
+export function previewCatch(g, poly) {
+  const out = [];
+  for (const m of g.mush) if (m.alive && pointInPoly(m, poly, C.boundaryTol)) out.push({ x: m.x, y: m.y, kind: 'mush' });
+  for (const e of g.enemies) if (e.alive && pointInPoly(e, poly, C.boundaryTol)) out.push({ x: e.x, y: e.y, kind: e.kind });
+  return out;
 }

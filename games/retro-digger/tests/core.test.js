@@ -5,7 +5,7 @@ import { RULES, DIFFICULTIES, rockScore, TUNE3D } from '../shared/config.js';
 import { makeInflate, inflateAir, inflateUpdate, makePump, pumpTick, makeScore, scoreDig, makeRockState, rockLoosen, rockTick, rockLand, rockAddKill } from '../shared/rules.js';
 import { STAGES_2D, STAGES_3D, parse2D, parse3D } from '../shared/stages.js';
 import { createGame2D, step, edgeOpen } from '../shared/game2d.js';
-import { createGame3D, step3d, tryStep, raycastCells, cellCenter, digCell, aimInfo } from '../shared/game3d.js';
+import { createGame3D, step3d, tryStep, slideMove, raycastCells, cellCenter, digCell, aimInfo } from '../shared/game3d.js';
 
 const tick = RULES.tick;
 const run = (fn, sec) => { for (let i = 0; i < Math.round(sec / tick); i++) fn(); };
@@ -430,6 +430,17 @@ test('3D: 土を通り抜けた敵は、主人公の真横の隣のセルでは�
     }
   }
   assert.ok(lands > 0, '一度も実体化しなかった（試験になっていない）');
+});
+
+test('3D: なめらか移動で横道へ真っすぐ押すと、角に少しずれていても寄せて入れる・横道の無い壁では横にずれない', () => {
+  // 12/9: 横道の中心から 0.9〜1.5m ずれると、角に当たったまま進めなかった
+  const C = TUNE3D.cell, g = createGame3D({ difficulty: 'easy', stageIndex: 0, score: makeScore(), seed: 1 });
+  g.enemies.forEach((e) => { e.alive = false; });
+  const m = g.map; m.solid.fill(1); for (let x = 1; x < m.w - 1; x++) m.solid[3 * m.w + x] = 0;
+  m.solid[2 * m.w + 5] = 0; m.solid[1 * m.w + 5] = 0; m.version = (m.version || 0) + 1;
+  const go = (off) => { g.player.x = 5.5 * C - off; g.player.z = 3.5 * C; const x0 = g.player.x, z0 = g.player.z; for (let i = 0; i < 60; i++) slideMove(g, 0, -2 / 60); return [g.player.x - x0, z0 - g.player.z]; };
+  for (const off of [0, 0.95, 1.3]) assert.ok(go(off)[1] > 1.4, `中心から ${off}m: 横道へ入れない`);
+  for (const off of [2.4, 3.6]) { const [dx, dz] = go(off); assert.ok(Math.abs(dx) < 1e-9 && dz < 0.9, `中心から ${off}m: 壁なのに動いた ${dx},${dz}`); }
 });
 
 test('3D: 壁際で斜めにステップしても、壁に沿って滑って 0.85m 以上進む（真っすぐなら 1 歩ちょうど）', () => {

@@ -70,10 +70,30 @@ export function slideMove(g, dx, dz) {
   let mx = 0, mz = 0;
   for (let i = 0; i < n; i++) {
     const sx = dx / n, sz = dz / n;
-    if (circleFree(g, P.x + sx, P.z, r) && !enemyBlocks(g, P.x + sx, P.z)) { P.x += sx; mx += sx; }
-    if (circleFree(g, P.x, P.z + sz, r) && !enemyBlocks(g, P.x, P.z + sz)) { P.z += sz; mz += sz; }
+    const okX = circleFree(g, P.x + sx, P.z, r) && !enemyBlocks(g, P.x + sx, P.z);
+    if (okX) { P.x += sx; mx += sx; }
+    const okZ = circleFree(g, P.x, P.z + sz, r) && !enemyBlocks(g, P.x, P.z + sz);
+    if (okZ) { P.z += sz; mz += sz; }
+    // 角の寄せ: ほぼ真っすぐ横道へ押しているのに角に当たって進めないときは、近い方の開いた側へ押した分だけ寄せる
+    // （12/9: 横道の中心から 0.9〜1.5m ずれると、角に当たったまま止まっていた。2D の角の寄せと同じ考え）
+    if (!okZ && sz && Math.abs(sx) < Math.abs(sz) * 0.5) { const k = cornerNudge(g, 0, Math.sign(sz), Math.abs(sz)); if (k) { P.x += k; mx += k; } }
+    if (!okX && sx && Math.abs(sz) < Math.abs(sx) * 0.5) { const k = cornerNudge(g, Math.sign(sx), 0, Math.abs(sx)); if (k) { P.z += k; mz += k; } }
   }
   return Math.hypot(mx, mz);
+}
+// 進みたい向き (ux, uz) が角でふさがれているとき、横へ最大 CORNER_REACH 寄せれば進めるなら、その側へ amt だけ寄せる量を返す
+const CORNER_REACH = 0.6;
+function cornerNudge(g, ux, uz, amt) {
+  const P = g.player, r = T.playerRadius, look = Math.max(amt, 0.05);
+  const free = (x, z) => circleFree(g, x, z, r) && !enemyBlocks(g, x, z);
+  let best = 0;
+  for (let k = 0.05; k <= CORNER_REACH + 1e-6 && !best; k += 0.05) for (const sd of [1, -1]) {
+    const ox = uz ? sd * k : 0, oz = ux ? sd * k : 0; // 進む向きと直角に k ずらす
+    if (free(P.x + ox, P.z + oz) && free(P.x + ox + ux * look, P.z + oz + uz * look)) { best = sd; break; }
+  }
+  if (!best) return 0;
+  const d = Math.min(amt, CORNER_REACH);
+  return free(P.x + (uz ? best * d : 0), P.z + (ux ? best * d : 0)) ? best * d : 0;
 }
 // 快適移動の 1 歩: 途中経路を細かく調べ、壁・敵・落下中の岩の手前で止まる。短すぎる歩みは行わない
 export function tryStep(g, dirX, dirZ, dist = T.stepDist) {

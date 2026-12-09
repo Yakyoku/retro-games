@@ -5,6 +5,7 @@
 import { Game } from '../shared/game.js';
 import { writeFileSync } from 'node:fs';
 import { WALKER_GAIT, drawAngle } from '../shared/gait.js';
+import { blink, shipIdle } from '../shared/idle.js';
 
 const out = {};
 const TICK = 1 / 60;
@@ -131,6 +132,28 @@ const stat = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y
   }
   out.enemies = Object.fromEntries(Object.entries(types).map(([k, T]) => [k, { r: T.r, speed: stat(T.v), turnDegPerTick: stat(T.turn), drawnTurnDegPerTick: stat(T.drawn) }]));
   out.enemyOverlap = { pairs, overlaps, ratio: +(overlaps / (pairs || 1)).toFixed(4) };
+}
+
+// ---- 7・21: 待機（自機の浮遊・翼の揺れ）と、ピコのまばたきの間隔 ----
+{
+  const bl = [];
+  for (let i = 0; i < 2; i++) {
+    const st = {}; let was = false, t0 = -1, start = 0; const iv = [], dur = [];
+    for (let n = 0; n < 60 * 300; n++) { const t = 10 + n / 60, b = blink(st, t, i + 1); if (b && !was) { if (t0 >= 0) iv.push(t - t0); t0 = t; start = t; } if (!b && was) dur.push(t - start); was = b; }
+    bl.push({ iv, dur });
+  }
+  const iv = bl.flatMap((b) => b.iv), dur = bl.flatMap((b) => b.dur);
+  const m = iv.reduce((a, b) => a + b, 0) / iv.length, sd = Math.sqrt(iv.reduce((a, b) => a + (b - m) ** 2, 0) / iv.length);
+  const st = {}; const dys = [], rocks = []; let inRock = false, last = -1;
+  for (let n = 0; n < 60 * 120; n++) { const t = n / 60, r = shipIdle(st, t, 1 / 60, n < 60); dys.push(r.dy); const on = Math.abs(r.roll) > 0.005; if (on && !inRock && t - last > 1.5) { if (last >= 0) rocks.push(+(t - last).toFixed(2)); last = t; } inRock = on; }
+  const after = dys.slice(120);
+  out.idle = {
+    blinkInterval: { n: iv.length, mean: +m.toFixed(2), sd: +sd.toFixed(2), min: +Math.min(...iv).toFixed(2), max: +Math.max(...iv).toFixed(2), doubleBlinks: iv.filter((v) => v < 0.5).length },
+    blinkDuration: stat(dur),
+    shipBobRange: +(Math.max(...after) - Math.min(...after)).toFixed(3),
+    shipWingRockIntervals: rocks,
+    idleStartsAfterSec: +((dys.findIndex((v, i) => i > 60 && Math.abs(v) > 0.002) - 60) / 60).toFixed(2),
+  };
 }
 
 const file = process.argv[2];

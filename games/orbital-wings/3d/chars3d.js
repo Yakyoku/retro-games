@@ -5,6 +5,7 @@ import { VIEW_W, VIEW_H, DEPTH, SHIELD, OPTION, PLAYER } from '../shared/config.
 import { BOSS } from '../shared/bosses.js';
 import { quatAlong, AXIS_Z, AXIS_X, AXIS_Y, Q_ID } from './kit.js';
 import { WALKER_GAIT, drawAngle } from '../shared/gait.js';
+import { blink as eyeBlink, shipIdle } from '../shared/idle.js';
 import { SP } from './materials3d.js';
 
 const TAU = Math.PI * 2, PI = Math.PI, HW = VIEW_W / 2, HH = VIEW_H / 2;
@@ -33,7 +34,7 @@ export class Chars3D {
       this.M3('optionCore', x, y, z, now * 2.2 + i, now * 1.7, now * 3 + i, 1, 1, 1);
       this.M3('optionRing', x, y, z, now * 2.6 + i, 0.9, 0, 1, 1, 1);
       this.M3('optionRing', x, y, z, 0.6, now * 3.1 + i * 2, PI / 2, 0.82, 0.82, 0.82);
-      { const tt = now + i * 0.37, bl = ((tt * 0.31) % 1) < 0.035, firing = p.fireCd > 0, look = po ? Math.max(-0.035, Math.min(0.035, (h[1] - po.y) * 0.7)) : 0;   // ピコの目: まばたき・撃つ時は細める・上下を目で追う
+      { const bl = eyeBlink((this.picoBl || (this.picoBl = []))[i] || (this.picoBl[i] = {}), now, i + 1), firing = p.fireCd > 0, look = po ? Math.max(-0.035, Math.min(0.035, (h[1] - po.y) * 0.7)) : 0;   // ピコの目: まばたき・撃つ時は細める・上下を目で追う
         const md = this.picoMood && this.picoMood.until > now ? this.picoMood.m : '', hop = md === 'happy' ? Math.abs(Math.sin((this.picoMood.until - now) * 10)) * 0.07 : 0;   // うれしい: 目を細めて弾む / びっくり: 目を大きく
         this.M3('optionEyes', x + 0.03, y + look + hop, z + 0.2, 0, 0, 0, md === 'wow' ? 1.35 : 1, md === 'happy' ? 0.3 : md === 'wow' ? 1.4 : bl ? 0.12 : firing ? 0.62 : 1, 1); }
       S.put(SP.glow, x, y, z, 1.9 * fl, 1.9 * fl, 0, 0xff7a20, 0.9);
@@ -65,9 +66,10 @@ export class Chars3D {
     const rk = g.state === 'stageclear' && g.clearTimer >= 40 && g.clearTimer < 100 ? (g.clearTimer - 40 + a) / 60 : -1;
     if (this.wasEnter > 0 && p.enter <= 0) this.wave = 0.6;
     this.wave = Math.max(0, (this.wave || 0) - dt);
-    const roll = this.roll + (rk >= 0 ? rk * rk * (3 - 2 * rk) * Math.PI * 2 : 0) + (this.wave > 0 ? Math.sin((0.6 - this.wave) * 21) * 0.45 * (this.wave / 0.6) : 0), tilt = this.tilt, thr = this.thr;
+    const idl = shipIdle(this.idleSt || (this.idleSt = {}), now, dt, !!(vx || vy || vz) || p.enter > 0 || g.state === 'stageclear');   // 待機の浮遊・翼の揺れ（shared/idle.js）
+    const roll = idl.roll + this.roll + (rk >= 0 ? rk * rk * (3 - 2 * rk) * Math.PI * 2 : 0) + (this.wave > 0 ? Math.sin((0.6 - this.wave) * 21) * 0.45 * (this.wave / 0.6) : 0), tilt = this.tilt + idl.pitch, thr = this.thr;
     const blink = p.invuln > 0 && p.enter <= 0;
-    const lx = x - cam - HW, ly = y - HH, lz = -z;
+    const lx = x - cam - HW, ly = y - HH + idl.dy, lz = -z;
     const show = !blink || Math.sin(now * 30) > -0.5;
     if (show) {
       this.M3('ship', lx, ly, lz, roll, 0, tilt, 1, 1, 1);

@@ -3,6 +3,7 @@
 // R = Render2D（ctx, sp, fx, now, dt, cam, g, pal を持つ）
 import { VIEW_W, VIEW_H, SHIELD } from '../shared/config.js';
 import { WALKER_GAIT, drawAngle } from '../shared/gait.js';
+import { blink, shipIdle } from '../shared/idle.js';
 import { TAU, lerp, clamp, ease, rgba, mix, lite, dark, rnd, pg, rpg, ci, el, rr, blobPath, rot2, mirY, tex, solid, ball, seam, rivet, lamp, glass, shadow, crack, hazard, put, putF, glow, glowE, streak, K } from './kit2d.js';
 
 const R01 = Math.random;
@@ -123,7 +124,9 @@ export function drawPlayer(R, g) {
   const rk = g.state === 'stageclear' && g.clearTimer >= 40 && g.clearTimer < 100 ? (g.clearTimer - 40 + a) / 60 : -1;
   if (st.enter > 0 && !entering) st.wave = 0.6;
   st.wave = Math.max(0, (st.wave || 0) - dt);
-  ctx.save(); ctx.translate(x, y); ctx.rotate(st.tilt * -0.1 + (st.wave > 0 ? Math.sin((0.6 - st.wave) * 21) * 0.16 * (st.wave / 0.6) : 0));
+  // 待機: 操作をやめると小さく浮き、ときどき翼を揺らす（shared/idle.js。見た目だけ）
+  const idl = shipIdle(st.idle || (st.idle = {}), now, dt, !!(p.vx || p.vy || p.vz) || entering || g.state === 'stageclear');
+  ctx.save(); ctx.translate(x, y + idl.dy); ctx.rotate(st.tilt * -0.1 + idl.pitch + idl.roll * 0.5 + (st.wave > 0 ? Math.sin((0.6 - st.wave) * 21) * 0.16 * (st.wave / 0.6) : 0));
   if (rk >= 0) { const e = rk * rk * (3 - 2 * rk); ctx.scale(1, Math.cos(e * TAU)); }
   const L = thruster(R, p.vx || 0, boost);
   put(ctx, spr);
@@ -180,7 +183,8 @@ function drawOption(R, st, i, x, y, t, firing = false, vy = 0) {
   // 相棒「ピコ」の目: 進む向きを見る・ときどきまばたき・撃つ時はきりっと細める・上下の動きを目で追う
   { const md = R.picoMood && R.picoMood.until > R.now ? R.picoMood.m : '', hop = md === 'happy' ? -Math.abs(Math.sin((R.picoMood.until - R.now) * 10)) * 0.07 : 0;
     y += hop; if (md) firing = false;
-    const bl = !md && ((t * 0.31) % 1) < 0.035, ey = md === 'wow' ? 0.1 : firing ? 0.045 : 0.075, look = Math.max(-0.035, Math.min(0.035, vy * 0.012));
+    const bl = !md && blink((R.picoBl || (R.picoBl = []))[i] || (R.picoBl[i] = {}), R.now, i + 1),   // まばたき: 間隔 2〜6 秒でばらつく・ときどき二度（shared/idle.js）
+      ey = md === 'wow' ? 0.1 : firing ? 0.045 : 0.075, look = Math.max(-0.035, Math.min(0.035, vy * 0.012));
     for (const ex of [0.035, 0.175]) {
       const cx = x + ex, cy = y + 0.01 + look;
       if (md === 'happy') { ctx.strokeStyle = '#3a1000'; ctx.lineWidth = 0.03; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(cx - 0.045, cy - 0.03); ctx.quadraticCurveTo(cx, cy + 0.07, cx + 0.045, cy - 0.03); ctx.stroke(); continue; }   // うれしい: にっこりの弧

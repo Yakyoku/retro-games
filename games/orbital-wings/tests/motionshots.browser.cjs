@@ -71,5 +71,13 @@ const OUT = process.argv[2] || '.';
     R.picoMood = null; g.player.fireCd = 0; __run(1, { fire: true }); __snap(sh, '撃つ（細め）', ...h(), 2.2, t0 + 11);
     return sh.c.toDataURL();
   });
+  // E. 自機の待機（止めて 0.5 秒ごと 12 コマ）: 浮遊と翼の揺れ
+  await save('motion-ship-idle.png', async () => {
+    __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true; __run(200);
+    const R = __ow.renderer, sh = __sheet(12, 1, 150), p = g.player; let t = R.lastNow;
+    for (let i = 0; i < 60; i++) { __run(1); t += 1 / 60; R.render(g, 1, t); }
+    for (let k = 0; k < 12; k++) { t += 1 / 60; __snap(sh, `${(k * 0.5 + 1).toFixed(1)}秒`, p.x, p.y, 2.6, t); for (let i = 0; i < 29; i++) { __run(1); t += 1 / 60; R.render(g, 1, t); } }
+    return sh.c.toDataURL();
+  });
   console.log(errs.join(';') || 'no errors'); await b.close();
 })();

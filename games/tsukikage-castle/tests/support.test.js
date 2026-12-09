@@ -484,3 +484,21 @@ test('左右を同時に押すと後から押した方へ進む', async () => {
     inp.down.clear(); st(); inp.down.add(K('down')); st(); inp.down.add(K('up')); assert.equal(st(), 'U', '上下も同じ');
   } finally { globalThis.addEventListener = g0.addEventListener; globalThis.document = g0.document; }
 });
+
+// 端末に音を止められたとき（iOS の電話・Siri で 'interrupted' など）: こちらが止めたのでなければ知らせ、少し待って再開を試す。こちらが止めた時（タブを隠した）は試さない
+test('端末に止められた音は知らせてから再開を試し、自分で止めた時は触らない', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { GameAudio } = await import('../shared/audio/audio.js');
+  const mkCtx = () => ({ state: 'running', resumes: 0, onstatechange: null, resume() { this.resumes++; return Promise.resolve(); }, suspend() { this.state = 'suspended'; this.onstatechange(); return Promise.resolve(); } });
+  const a = new GameAudio(); a.ctx = mkCtx(); let told = 0; a.onInterrupt = () => told++; a.watchState();
+  a.ctx.state = 'interrupted'; a.ctx.onstatechange();
+  assert.equal(told, 1, '知らせる');
+  t.mock.timers.tick(500); assert.equal(a.ctx.resumes, 1, '0.5 秒後に再開を試す');
+  t.mock.timers.tick(500); assert.equal(a.ctx.resumes, 2);
+  for (let k = 0; k < 20; k++) t.mock.timers.tick(500); assert.equal(a.ctx.resumes, 4, '試すのは 4 回まで');
+  a.ctx.state = 'running'; a.ctx.onstatechange();
+  const b = new GameAudio(); b.ctx = mkCtx(); let told2 = 0; b.onInterrupt = () => told2++; b.watchState();
+  b.suspend(); for (let k = 0; k < 20; k++) t.mock.timers.tick(500);
+  assert.equal(told2, 0, '自分で止めたら知らせない'); assert.equal(b.ctx.resumes, 0, '自分で止めたら再開しない');
+  b.resume(); assert.equal(b.held, false);
+});

@@ -49,6 +49,7 @@ export class GameAudio {
       console.warn('[audio] ScriptProcessor で再生します:', err && err.message);
     }
     this.makeAmbient();
+    this.watchState();
     if (this.ctx.state !== 'running') await this.ctx.resume().catch(() => {});
     this.ready = true;
     this.applyVolume();
@@ -148,6 +149,20 @@ export class GameAudio {
     if (this.amb && this.ctx) this.amb.gain.gain.setTargetAtTime(this.ambientKind && !v.muteAmbient ? (this.amb.level || 0) * v.ambient * 4 : 0, this.ctx.currentTime, 0.4);
   }
   // フォーカス喪失・VR 開始/終了・復帰
-  suspend() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {}); }
-  resume() { if (this.ctx && this.ctx.state !== 'running') return this.ctx.resume().catch(() => {}); }
+  suspend() { this.held = true; if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {}); }
+  resume() { this.held = false; if (this.ctx && this.ctx.state !== 'running') return this.ctx.resume().catch(() => {}); }
+  // 端末に止められたとき（iOS の電話・Siri・他のアプリの音で 'interrupted'、Android の音声フォーカスで 'suspended'）。
+  // こちらが止めたのでなければ onInterrupt を呼び（遊び中ならポーズ）、0.5・1・2・4 秒後に再開を試す（だめなら次の押下で再開）
+  watchState() {
+    if (!this.ctx) return;
+    this.ctx.onstatechange = () => {
+      const st = this.ctx.state; this.state = st;
+      if (st === 'running') { clearTimeout(this.retryT); this.retryN = 0; return; }
+      if (st === 'closed' || this.held) return;
+      if (this.onInterrupt) this.onInterrupt(st);
+      this.retryN = this.retryN || 0; clearTimeout(this.retryT);
+      const tryAgain = () => { if (this.held || !this.ctx || this.ctx.state === 'running' || this.retryN >= 4) return; this.ctx.resume().catch(() => {}); this.retryT = setTimeout(tryAgain, 500 * 2 ** this.retryN++); };
+      this.retryT = setTimeout(tryAgain, 500);
+    };
+  }
 }

@@ -40,6 +40,7 @@ export class GameApp {
     this.input.onDisconnect = () => { if (this.screen === 'play') this.pause(); this.say('コントローラーが切断されました'); };
     this.input.onConnect = (gp) => this.say(`コントローラー接続: ${padStyle(gp.id) === 'generic' ? '標準配置' : padStyle(gp.id).toUpperCase()}`);
     addEventListener('blur', () => { if (this.screen === 'play') this.pause(); });
+    this.audio.onInterrupt = () => { if (this.screen === 'play' && !document.hidden) this.pause(); };
     document.addEventListener('visibilitychange', () => { if (document.hidden) { if (this.screen === 'play') this.pause(); this.audio.suspend(); } else if (this.started) this.audio.resume(); });
     this.openTitle();
   }
@@ -235,7 +236,7 @@ export class GameApp {
     if (this.notice && this.screen === 'play') { this.notice.t -= dt; if (this.notice.t <= 0) this.notice = null; }
     if (this.ignoreOk > 0) this.ignoreOk -= dt;
     const m = this.input.menu(dt);
-    if ((m.ok || m.pause || m.back) && !this.started) this.unlock();
+    if (m.ok || m.pause || m.back) { if (!this.started) this.unlock(); else if (this.audio.ctx && this.audio.ctx.state !== 'running' && !this.audio.held) this.audio.resume(); } // 端末に止められた音は次の押下（キー・パッド）で戻す
     if (this.screen === 'play' && this.g) {
       if (m.pause) { this.pause(); this.input.endFrame(); return; }
       if (this.flash > 0 && !this.hold) this.flash = Math.max(0, this.flash - dt / 0.28); // 被弾の閃きが引いていく（ポーズ中は止まる）

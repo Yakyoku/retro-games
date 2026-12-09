@@ -424,6 +424,26 @@
     "moon": 0.029,
     "power": 0.031
    }
+  },
+  "huddle": {
+   "songs": [
+    "meadow",
+    "dusk",
+    "moon",
+    "power"
+   ],
+   "range": [
+    88,
+    96
+   ],
+   "max": 0.12,
+   "mean": 0.035,
+   "per": {
+    "meadow": 0,
+    "dusk": 0,
+    "moon": 0.02,
+    "power": 0.12
+   }
   }
  },
  "comboClashes": 0,

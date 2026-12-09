@@ -94,6 +94,7 @@ export class Game {
     this.invulnT = fresh ? 0 : sec(C.invulnSec);
     this.chain = 0; this.lastCapTick = null; // れんさは面ごと（ミスでやり直しても切れる）
     this.danger = [false, false]; this.dangerCool = 0;
+    this.huddled = false; this.huddleAt = null; // なかまよび（残りわずかで集まる）は面ごとに 1 回知らせる
     this.stageTicks = 0;                 // この面でプレイした tick（やり直すと 0 から）
     if (fresh) this.stageMisses = 0;     // この面でのミスの数（やり直しても数え続ける）
     this.stars = 0;
@@ -187,7 +188,7 @@ export class Game {
     const after = this.rope.anchors.length;
     if (after > before) this.emit('wrap', { n: after });
     else if (after < before) this.emit('unwrap', { n: after });
-    this.moveMush();
+    this.moveMush(isBonus);
     this.moveEnemies();
     this.checkDanger();
     this.moveGems();
@@ -293,14 +294,35 @@ export class Game {
     if (isRed) this.rope.moveRed(p0, p, this.blue); else this.rope.moveBlue(p0, p, this.red);
   }
 
-  moveMush() {
+  moveMush(isBonus = false) {
     const sp = C.mushWanderSpeed * DT;
+    if (!isBonus) this.huddle();
     for (const m of this.mush) {
       if (!m.alive) continue;
       m.a += (this.rng.next() - 0.5) * 0.5;
       const dx = m.hx - m.x, dy = m.hy - m.y;
       if (dx * dx + dy * dy > C.mushWanderRadius ** 2) m.a = Math.atan2(dy, dx);
       m.x += Math.cos(m.a) * sp; m.y += Math.sin(m.a) * sp;
+    }
+  }
+
+  /** なかまよび: 通常の面で回収対象が huddleLeft 匹以下（2 匹以上）になったら、残りの「家」を仲間の真ん中へ huddleSpeed で寄せる（huddleNear まで）。
+   *  最後の数匹を 1 匹ずつ追いかけ回すだらだらした終わりをなくし、最後にもう一度まとめて囲む見せ場にする。始まった瞬間に huddle {x,y,n} */
+  huddle() {
+    const left = this.mush.filter((m) => m.alive);
+    if (left.length < 2 || left.length > C.huddleLeft) return;
+    // 集まる先は、仲間との距離の合計がいちばん小さい 1 匹の家（面の作りで置いた場所のどこか。池や敵の道のまん中にはならない）
+    let host = left[0], best = Infinity;
+    for (const a of left) { let t = 0; for (const b of left) t += Math.hypot(a.hx - b.hx, a.hy - b.hy); if (t < best - 1e-9) { best = t; host = a; } }
+    if (!this.huddleAt || !this.huddled) this.huddleAt = { x: host.hx, y: host.hy };
+    const cx = this.huddleAt.x, cy = this.huddleAt.y;
+    if (!this.huddled) { this.huddled = true; this.emit('huddle', { x: cx, y: cy, n: left.length }); }
+    const step = C.huddleSpeed * DT;
+    for (const m of left) {
+      const dx = cx - m.hx, dy = cy - m.hy, d = Math.hypot(dx, dy);
+      if (d <= C.huddleNear) continue;
+      const k = Math.min(step, d - C.huddleNear) / d;
+      m.hx += dx * k; m.hy += dy * k;
     }
   }
 

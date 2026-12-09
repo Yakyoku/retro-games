@@ -70,6 +70,7 @@ export function buildMenu(app, id) {
           { label: '[画質|がしつ]', kind: 'toggle', value: () => (S.quality === 'max' ? '[大画面|だいがめん]・[最高画質|さいこうがしつ]' : '[自動|じどう]'), adj: () => app.setSetting('quality', S.quality === 'max' ? 'auto' : 'max'), act: () => app.setSetting('quality', S.quality === 'max' ? 'auto' : 'max') },
           { label: 'キー[設定|せってい]', act: () => app.openMenu('keys') },
         ] : []),
+        { label: 'ボタンで[青|あお]を[動|うご]かす', desc: 'スティックの[無|な]いパッド[用|よう]。[右|みぎ]の4つのボタンが[青|あお]の[十字|じゅうじ]キー（[一時停止|いちじていし]はスタート）', kind: 'toggle', value: () => (S.padFace ? 'オン' : 'オフ'), adj: () => app.setSetting('padFace', !S.padFace), act: () => app.setSetting('padFace', !S.padFace) },
         { label: '[片手|かたて]モード', desc: '[青|あお]を[動|うご]かさないと、[青|あお]は[赤|あか]と[左右|さゆう][反対|はんたい]に[動|うご]く', kind: 'toggle', value: () => (S.mirror ? 'オン' : 'オフ'), adj: () => app.setSetting('mirror', !S.mirror), act: () => app.setSetting('mirror', !S.mirror) },
         { label: 'スティックの[遊|あそ]び', desc: '[小|ちい]さいほど[少|すこ]し[倒|たお]しただけで[動|うご]く', kind: 'slider', value: () => `${Math.round(S.stickDead * 100)}%`, adj: (d) => app.setSetting('stickDead', round2(clamp(S.stickDead + d * 0.04, 0.08, 0.4))) },
         ...(!vr ? [{ label: 'タッチの[大|おお]きさ', kind: 'slider', value: () => `${Math.round(S.touchSize * 100)}%`, adj: (d) => app.setSetting('touchSize', round2(clamp(S.touchSize + d * 0.1, 0.7, 1.5))) }] : []),

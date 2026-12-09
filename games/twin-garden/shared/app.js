@@ -36,6 +36,7 @@ export class App {
     this.input = new Input(S.keys);
     this.input.dead = S.stickDead;
     this.input.mirror = !!S.mirror;
+    this.input.faceBlue = !!S.padFace;
     this.audio = new Audio();
     this.audio.setVolume({ master: S.master, bgm: S.bgm, sfx: S.sfx, mute: S.mute });
     this.view = view; this.ui = ui;
@@ -108,7 +109,7 @@ export class App {
   // ───────── メニュー ─────────
   command(cmd) {
     if (this.screen === 'play') {
-      if (cmd === 'pause' || cmd === 'back') this.pause();
+      if (cmd === 'pause' || (cmd === 'back' && !this.input.faceBlue)) this.pause(); // ボタンで青を動かすときは B は青の右（一時停止はスタート）
       return;
     }
     if (this.capturing) return;
@@ -261,6 +262,7 @@ export class App {
     if (k === 'mute') this.audio.setVolume({ mute: v });
     if (k === 'stickDead') this.input.dead = v;
     if (k === 'mirror') this.input.mirror = !!v;
+    if (k === 'padFace') this.input.faceBlue = !!v;
     this.store.save();
     this.refreshMenu();
     this.emitChange('setting:' + k);

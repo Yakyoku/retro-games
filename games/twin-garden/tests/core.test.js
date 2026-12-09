@@ -598,3 +598,19 @@ test('あぶない: 動く敵が近づいた瞬間に 1 回だけ鳴らし、休
   count(5, far); g.dangerCool = 0; g.powerT = 300;
   assert.equal(count(1, near), 0, 'むてき中は鳴らない');
 });
+
+test('ボタンで青を動かす: 右の 4 ボタン（標準配置 0 下・1 右・2 左・3 上）が青の十字キーになり、オンのときだけ足される', async () => {
+  const { Input, faceDir } = await import('../shared/ui/input.js');
+  const P = (...on) => (i) => on.includes(i);
+  assert.deepEqual(faceDir(P(3)), { x: 0, y: -1 }); assert.deepEqual(faceDir(P(0, 1)), { x: 1, y: 1 }); assert.deepEqual(faceDir(P(1, 2)), { x: 0, y: 0 });
+  const pad = { connected: true, index: 0, id: 'generic pad', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: i === 2 || i === 15 })) };
+  const prev = globalThis.navigator;
+  Object.defineProperty(globalThis, 'navigator', { value: { getGamepads: () => [pad] }, configurable: true });
+  try {
+    const inp = Object.create(Input.prototype); Object.assign(inp, { dead: 0.2, padPrev: new Map(), padRepeat: new Map(), queue: [], faceBlue: false });
+    inp.poll(0); assert.deepEqual(inp.pad.b, { x: 0, y: 0 }, 'オフでは青は動かない'); assert.equal(inp.pad.r.x, 1, '十字キーは赤');
+    inp.faceBlue = true; inp.poll(1000); assert.deepEqual(inp.pad.b, { x: -1, y: 0 }, 'X（左のボタン）で青が左へ');
+  } finally { Object.defineProperty(globalThis, 'navigator', { value: prev, configurable: true }); }
+  const { sanitize } = await import('../shared/ui/save.js').then((m) => ({ sanitize: m.sanitize || null }));
+  if (sanitize) { assert.equal(sanitize({ settings: { padFace: 'yes' } }).settings.padFace, false); assert.equal(sanitize({ settings: { padFace: true } }).settings.padFace, true); }
+});

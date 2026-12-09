@@ -97,6 +97,7 @@ export const BOSS = {
       if (e.inv > 0 || !alive(s)) return;
       const oc = e.wasOpen ? e.t - e.openT : -1; // 顎が開いてからの tick（斉射は開いて 35・70 tick、体力半分以下は 105 も）
       if (oc === 35 || oc === 70 || (hpk < 0.5 && oc === 105)) for (let k = -3; k <= 3; k++) aim(s, e, 7, k * 0.16, 'orb', e.parts[0].ox, e.parts[0].oy);
+      if (e.t % 150 === 75) aim(s, e, 5.2, 0, 'big', e.parts[0].ox, e.parts[0].oy); /* 自走 137: 頭から大きい狙い弾（ボス 1・4 のミスはこの型の弾） */
       if (e.t % 70 === 35) { const p = e.parts[2 + 6 + Math.floor(rand(s) * 12)]; aim(s, e, 5.5, 0, 'needle', p.ox, p.oy); }
       if (hpk < 0.6 && e.t % 300 === 100) { const p = e.parts[e.parts.length - 1]; ring(s, e.x + p.ox, e.y + p.oy, 10, 4.2); }
     },
@@ -104,7 +105,7 @@ export const BOSS = {
 
   // 第 3 面: キール・ハート — 巨大艦グレイヴン・アークの炉心。回る遮蔽板の隙間から撃ち抜く
   keelheart: {
-    name: 'KEEL HEART', ja: 'キール・ハート', hp: 170, r: 2.8, score: 50000, music: 'boss', color: 'am',
+    name: 'KEEL HEART', ja: 'キール・ハート', hp: 200, r: 2.8, score: 50000, music: 'boss', color: 'am',
     init(e, s) {
       e.x = s.stage.bossStop + 25.5 - s.scrollX; e.y = FIELD_H / 2; e.inv = 120; e.keep = true; e.anchored = true; e.rot = 0; e.beam = 0;
       e.parts = [{ ox: 0, oy: 0, r: 1.25, kind: 'weak', active: true, core: true }];
@@ -139,7 +140,7 @@ export const BOSS = {
         for (let y = 0.7; y < FIELD_H - 0.4; y += 1.15) if (Math.abs(y - gy) > half) fireBullet(s, e.x - 2.6, y, Math.PI, 4.6, 'orb', 0.3);
       }
       const walling = e.phase2 && c >= 280 && c <= 350;
-      if (c % 50 === 0 && !walling) { const w = e.phase2 ? 2 : 1; for (let k = -w; k <= w; k++) aim(s, e, 6.5, k * 0.25, 'orb'); } // 自走 45: 第 2 形態は 3 方向 → 5 方向（後のボスほど手強く）
+      if (c % 50 === 0 && !walling) { const w = e.phase2 ? 2 : 1; for (let k = -w; k <= w; k++) aim(s, e, k || !e.phase2 ? 6.5 : 6.0, k * 0.25, k || !e.phase2 ? 'orb' : 'big'); } /* 自走 137: 第 2 形態は真ん中の 1 発を大きい弾（ボス 1・4 のミスはすべて big の狙い弾） */ // 自走 45: 第 2 形態は 3 方向 → 5 方向（後のボスほど手強く）
       if (hpk < 0.5 && e.t % 120 === 0) { const d = spawnEnemy(s, { type: 'dart' }, 0, { x: e.x - 1, y: e.y + (rand(s) < 0.5 ? 2.5 : -2.5) }); d.vy = 0; }
     },
   },
@@ -182,7 +183,7 @@ export const BOSS = {
       // 自走 64: 第 2 段階から「遅れて曲がる弾」。花弁の位置から外へ 8 発ゆっくり広がり、減速して 0.7 秒で止まりかけ、その瞬間の自機へ一斉に向き直る。
       // 向き直った後は直進なので、向き直る瞬間に動いていれば外れる（光線・輪・針の渦と違う「待ってから動く」避け方）
       if (e.phase >= 2 && e.t % 260 === 130) for (let k = 0; k < 8; k++) { const a = e.rot + k * Math.PI / 4; const b = fireBullet(s, e.x + Math.cos(a) * 2.2, e.y + Math.sin(a) * 2.2, a, 5.5, 'orb', 0.3); if (b) { b.accel = 0.955; b.turnAt = 42 + k * 3; b.turnSpd = 7.5; b.cue = k === 0; } }
-      if (e.phase >= 2 && e.t % (e.phase2 ? 120 : 200) === 0) aim(s, e, 5, 0, 'big'); // 自走 45: 体力半分を切ったら大きい狙い弾を 200→120 tick おきに
+      if (e.phase >= 2 && e.t % (e.phase2 ? 100 : 160) === 0) aim(s, e, 5.4, 0, 'big'); /* 自走 137: 200/120 tick・5 → 160/100 tick・5.4 */ // 自走 45: 体力半分を切ったら大きい狙い弾を 200→120 tick おきに
     },
   },
 };

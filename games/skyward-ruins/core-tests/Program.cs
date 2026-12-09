@@ -61,6 +61,12 @@ static class Program
         }
         Check(tanks >= 5 && movers >= tanks * 0.9, $"tanks drive along roads ({movers}/{tanks})");
         Check(jitter == 0, "tanks never flip direction within a quarter second");
+        // 旋回の傾き：最大 30°、1 フレームの変化は BankRate 以下、まっすぐ飛ぶと 0 に戻る
+        { float rl = 0, mx = 0, st = 0; for (int i = 0; i < 60; i++) { float n2 = Looks.RollStep(rl, 2.5f); st = Math.Max(st, Math.Abs(n2 - rl)); rl = n2; mx = Math.Max(mx, Math.Abs(rl)); }
+          for (int i = 0; i < 60; i++) rl = Looks.RollStep(rl, 0);
+          Check(Math.Abs(mx - 30) < 1e-3 && st <= Looks.BankRate + 1e-4 && rl == 0, "turn roll is capped, smooth and returns level"); }
+        { bool diff = false; for (int k = 0; k < 8; k++) if (Math.Abs(Looks.Hover(k, 1.3f) - Looks.Hover(k + 1, 1.3f)) > 0.1f) diff = true;
+          Check(diff && Math.Abs(Looks.Hover(3, 2f)) <= Looks.HoverAmp + 1e-4, "hover is small and differs per enemy"); }
         // 撃破の膨らみ：出だし 1.3 倍 → 0.95 倍まで縮む → 1 倍で落ち着く（途中で跳ばない）
         { float prevP = Looks.Pop(0), maxJump = 0, minP = 9; for (int i = 1; i <= 12; i++) { float v = Looks.Pop(i / 60f); maxJump = Math.Max(maxJump, Math.Abs(v - prevP)); minP = Math.Min(minP, v); prevP = v; }
           Check(Looks.Pop(0) == Looks.PopPeak && Math.Abs(minP - Looks.PopDip) < 0.02f && Looks.Pop(0.2f) == 1f && maxJump < 0.15f, "kill pop swells, dips, settles smoothly"); }

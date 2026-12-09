@@ -95,5 +95,22 @@ namespace SkywardRuins.Core
             if (age < PopDipAt) { float k = age / PopDipAt; k = 1 - (1 - k) * (1 - k); return PopPeak + (PopDip - PopPeak) * k; }
             float m = (age - PopDipAt) / (PopEnd - PopDipAt); return PopDip + (1 - PopDip) * m;
         }
+    
+        /// <summary>旋回する敵の横の傾き（度）：旋回の速さ（ラジアン/秒）1 につき 12°、最大 30°。目標へ 1 フレーム最大 BankRate 度で近づける。</summary>
+        public const float RollPerTurn = 12f, RollMax = 30f;
+        public static float RollStep(float roll, float turnRate)
+        {
+            float target = -turnRate * RollPerTurn; if (target > RollMax) target = RollMax; else if (target < -RollMax) target = -RollMax;
+            float d = target - roll; if (d > BankRate) d = BankRate; else if (d < -BankRate) d = -BankRate;
+            return roll + d;
+        }
+
+        /// <summary>空に浮かぶものの漂い（見た目だけ、論理単位）：機体ごとに 0.5〜0.8 Hz・振幅 HoverAmp で上下にゆれる。</summary>
+        public const float HoverAmp = 0.8f;
+        public static float Hover(int uid, float t)
+        {
+            float hz = 0.5f + 0.3f * Hash01(uid, 0x51ED270Bu), ph = 6.2831853f * Hash01(uid, 0x2C1B3C6Du);
+            return HoverAmp * (float)Math.Sin(t * hz * 6.2831853f + ph);
+        }
     }
 }

@@ -65,6 +65,32 @@ static class Motion
             o["hitstop_time_ratio"] = Math.Round(stopped / (double)frames, 4);
         }
 
+        // ---- 旋回の傾き（AirEnemy.roll）と漂い（Looks.Hover） ----
+        {
+            float maxRoll = 0, maxRollStep = 0; var lastRoll = new Dictionary<int, float>(); int rolled = 0, turners = 0; var seenT = new HashSet<int>(); var rolledSet = new HashSet<int>();
+            for (int run = 0; run < areas.Count; run++)   // 撃たずに見る（撃ち落とすと旋回の前に消えるため）
+            {
+                var s = new Sim(T, areas, Difficulty.Practice, new AssistSettings(), run, (uint)(500 + run)); lastRoll.Clear();
+                for (int f = 0; f < 60 * 60 && s.State != SimState.GameOver; f++)
+                {
+                    s.Step(default);
+                    foreach (var a in s.Air)
+                    {
+                        if (a.kind != SpawnKind.Arc && a.kind != SpawnKind.Seeker) continue;
+                        int key = a.uid + run * 100000; if (seenT.Add(key)) turners++;
+                        maxRoll = Math.Max(maxRoll, Math.Abs(a.roll)); if (Math.Abs(a.roll) > 5 && rolledSet.Add(key)) rolled++;
+                        if (lastRoll.TryGetValue(a.uid, out var lr)) maxRollStep = Math.Max(maxRollStep, Math.Abs(a.roll - lr));
+                        lastRoll[a.uid] = a.roll;
+                    }
+                }
+            }
+            o["turn_roll_max_deg"] = Math.Round(maxRoll, 1);
+            o["turn_roll_max_change_deg_per_frame"] = Math.Round(maxRollStep, 1);
+            o["turn_roll_enemies_rolled_ratio"] = Math.Round(rolled / (double)Math.Max(1, turners), 3);
+            float hmin = 9, hmax = -9; for (int f = 0; f < 600; f++) { float h = Looks.Hover(7, f * Dt); hmin = Math.Min(hmin, h); hmax = Math.Max(hmax, h); }
+            o["hover_amp_units"] = Looks.HoverAmp; o["hover_hz_range"] = new[] { 0.5, 0.8 };
+        }
+
         // ---- 避けやすさ：ボット 24 本（Standard・各エリア始まり・3 分）の被弾回数（加減速で避けにくくなっていないか） ----
         {
             int deaths = 0; double minutes = 0;

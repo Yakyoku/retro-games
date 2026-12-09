@@ -146,7 +146,7 @@ namespace SkywardRuins
             // 空中
             foreach (var a in sim.Air)
             {
-                var p = Pos(a.uid, a.pos); p.y += Looks.Recoil(a.hurt) * Looks.HurtPush;   // 弾を受けたら上（弾から離れる向き）へのけぞる
+                var p = Pos(a.uid, a.pos); p.y += Looks.Recoil(a.hurt) * Looks.HurtPush + Looks.Hover(a.uid, time);   // ひるみ＋空の漂い   // 弾を受けたら上（弾から離れる向き）へのけぞる
                 int fr = a.kind == SpawnKind.Shard ? (int)(a.spin * 2.5f) % 8 : (a.tele > 0 ? 1 : Looks.HurtEye(a.hurt, Looks.EyeFrame(a.uid, time)));   // まばたきは機体ごとにずらす。ひるむと眼を細める
                 Get(SpriteName(a.kind), fr, p, 6, 0, 1, a.hurt > Looks.HurtTime - Looks.HurtFlash ? (set.reduceFlash ? 0.35f : 0.7f) : 0);
                 // 画面に入った瞬間：金の召喚の紋（遺跡が守り手を呼び出す）

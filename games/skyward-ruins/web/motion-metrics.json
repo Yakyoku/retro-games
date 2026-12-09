@@ -18,6 +18,8 @@
   "bot_hits_per_10min": 0.42,
   "hitstop_per_min": 1.83,
   "hitstop_time_ratio": 0.0014,
+  "hover_amp_units": 0.8,
+  "hover_hz_range": [0.5, 0.8],
   "hurt_eye": "squint",
   "hurt_flash_frames": 4,
   "hurt_frames": 14,
@@ -37,5 +39,8 @@
   "tank_moved_over_4_ratio": 1,
   "tank_soft_start_ratio": 1,
   "tank_starts": 40,
-  "tank_still_frame_ratio": 0.027
+  "tank_still_frame_ratio": 0.027,
+  "turn_roll_enemies_rolled_ratio": 0.136,
+  "turn_roll_max_change_deg_per_frame": 3,
+  "turn_roll_max_deg": 30
 }

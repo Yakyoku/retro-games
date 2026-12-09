@@ -116,7 +116,7 @@
     "takeoff": {
       "toeOnFloorFrames": 1,
       "legExtMax": 0.956,
-      "legExtAt025s": 0.675,
+      "legExtAt025s": 0.661,
       "toeHeightAt01sCm": 79.1,
       "drawnHipMaxStepCm": 33.6,
       "physStepCm": 20.7
@@ -651,7 +651,7 @@
   },
   "scarf": {
     "insideBodyPct": 0.4,
-    "insideBodyPctWithoutPush": 6.3,
+    "insideBodyPctWithoutPush": 6.4,
     "tip60vs20MaxCm": 13.7
   },
   "carPanel": {
@@ -685,6 +685,12 @@
     "footSlipMaxCm": 0,
     "stepsTaken": 1,
     "footLiftMaxCm": 7.1
+  },
+  "jumpApex": {
+    "airSec": 0.65,
+    "tuckKneeRiseCm": 8.6,
+    "tuckHalfWidthSec": 0.05,
+    "peakAtSecFromApex": 0
   },
   "fps": 20
 }

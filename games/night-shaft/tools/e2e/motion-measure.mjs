@@ -722,6 +722,19 @@ function contacts(p, o) {
   R.pushRecover = { pushedM: round(moved, 3), bodyMaxCmPerFrame: round(maxStep * 100, 1), comInsideSupportPct: round(inside / Math.max(1, rows.length) * 100, 1), comInsideAfterCatchPct: round(inAfter / Math.max(1, nAfter) * 100, 1), footSlipMaxCm: round(slip * 100, 1), stepsTaken: steps, footLiftMaxCm: round(liftMax * 100, 1) };
 }
 
+// ---- ジャンプの頂点の間: その場で跳び、膝の高さ（腰から）と体を丸める時間 ----
+{
+  const g = setup(); const A = new Animator(3); let t = 0; for (let i = 0; i < FPS; i++) frame(g, A, {}, (t += DT));
+  const lerp = (a, b, k) => a + (b - a) * k; const rows = []; for (let i = 0; i < FPS * 1.2; i++) { const r = frame(g, A, { jump: i < 3 }, (t += DT)); const P = r.o.pose; if (!r.s.air) { if (rows.length) break; continue; }
+    const kneeRel = Math.max(...P.legs.map((L) => L.knee[1])) - P.hip[1]; rows.push({ vy: g.player.vy, kneeRel, lean: P.lean ?? 0 }); }
+  const apexI = rows.reduce((b, r, i) => (Math.abs(r.vy) < Math.abs(rows[b].vy) ? i : b), 0);
+  // 頂点の前後 0.1 秒を結んだ直線を「丸めない場合」とみなし、それより膝が上がった分を測る
+  const w = Math.round(FPS * 0.1), a0 = Math.max(0, apexI - w), a1 = Math.min(rows.length - 1, apexI + w);
+  const extra = rows.map((r, i) => (i < a0 || i > a1 ? 0 : r.kneeRel - lerp(rows[a0].kneeRel, rows[a1].kneeRel, (i - a0) / Math.max(1, a1 - a0))));
+  const peak = Math.max(...extra); const over = extra.filter((v) => v >= peak / 2).length * DT;
+  R.jumpApex = { airSec: round(rows.length * DT, 3), tuckKneeRiseCm: round(peak * 100, 1), tuckHalfWidthSec: round(over, 3), peakAtSecFromApex: round((extra.indexOf(peak) - apexI) * DT, 3) };
+}
+
 R.fps = FPS;
 const out = process.argv[2];
 if (out) writeFileSync(out, JSON.stringify(R, null, 2));

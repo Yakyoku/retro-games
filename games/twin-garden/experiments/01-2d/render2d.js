@@ -7,7 +7,7 @@ import { closePreview } from '/shared/core/preview.js';
 import { motifSpots } from '/shared/core/motifs.js';
 import { windAt, LAND_KICK, stepWobble, makeWobble, LEAN, INERTIA_KICK } from '/shared/anim/wobble.js';
 import { makeGait, advanceGait, tripodLeg, makeRoll, advanceRoll } from '/shared/anim/gait.js';
-import { advanceHop, makeHopClock, hopPose, joyLevel } from '/shared/anim/hop.js';
+import { advanceHop, makeHopClock, hopPose, joyLevel, joySpin } from '/shared/anim/hop.js';
 import { hurtPose, HURT, knockDirs } from '/shared/anim/hurt.js';
 import { makeBlink, stepBlink } from '/shared/anim/blink.js';
 import { personaPose, PERSONA } from '/shared/anim/persona.js';
@@ -474,7 +474,8 @@ export class Renderer2D {
     const lean = (this.lean[shape] = stepWobble(ls, target, this.lastDt || 0.016, LEAN));
     // ミス: くるくる回って目を回す（見た目だけ）
     const spin = face === 'hurt' ? Math.sin(this.t * 14) * 0.55 * (this._hurtP ? this._hurtP.wig : 1) : face === 'scared' ? Math.sin(this.t * 38) * 0.05 : face === 'puzzled' ? (shape === 'round' ? 0.26 : -0.26) * Math.min(1, (2.4 - this.mood.puzzle) * 5, this.mood.puzzle * 4) : 0; // こわがりは小刻みに震える。首かしげは 2 人で反対へ傾ける
-    ctx.rotate(sway + lean + spin);
+    const jspin = this.joy && this.mood.happy > 0 ? joySpin(this.joy, this.joy.happy - this.mood.happy) * (shape === 'round' ? 1 : -1) : 0; // 捕獲の決めのくるり（アカネは右回り・ソラは左回り）
+    ctx.rotate(sway + lean + spin + (jspin % (2 * Math.PI)));
     // 表情が変わった瞬間に体を小さく伸ばす（0.15 秒。表情の重ね合わせと同じ時計）
     this.faceSt = this.faceSt || {}; const fIdle = moving ? null : this._idle, fKey = face + '/' + (fIdle === 'yawn' ? 'yawn' : '');
     const fst = (this.faceSt[shape] = this.faceSt[shape] || { key: fKey, face, idle: fIdle, prev: null, k: 1 });

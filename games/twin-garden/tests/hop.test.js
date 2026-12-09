@@ -43,3 +43,12 @@ test('喜びの 2 段階: 1 匹は小さく短く、8 匹以上は高く長く�
   assert.ok(peak(1) < 0.16 && peak(4) > 0.25 && peak(4) < 0.3 && peak(9) > 0.45);
   assert.ok(joyLevel(9).big && !joyLevel(4).big && joyLevel(1).happy < joyLevel(4).happy && joyLevel(4).happy < joyLevel(9).happy);
 });
+test('決めのくるり: 2 匹以上で 1 回転して正面で終わり、1 匹では回らない、始まりと終わりはゆっくり', async () => {
+  const { joyLevel, joySpin } = await import('../shared/anim/hop.js');
+  const j = joyLevel(3), s = []; for (let i = 0; i <= 30; i++) s.push(joySpin(j, (i / 30) * j.sec));
+  assert.equal(s[0], 0); assert.ok(Math.abs(s[30] - 2 * Math.PI) < 1e-9);
+  assert.ok(s.slice(1).every((v, i) => v >= s[i]), '戻らない');
+  const steps = s.slice(1).map((v, i) => v - s[i]); assert.ok(steps[steps.length - 1] < Math.max(...steps) * 0.3, '終わりはゆっくり');
+  assert.equal(joySpin(joyLevel(1), 0.1), 0); assert.equal(joySpin(null, 0.1), 0); assert.equal(joySpin(j, NaN), 0);
+  assert.ok(Math.abs(joySpin(joyLevel(9), 99) - 2 * Math.PI) < 1e-9);
+});

@@ -9,7 +9,7 @@ import { C } from '/shared/core/config.js';
 import { windAt, LAND_KICK, stepWobble, makeWobble, LEAN, INERTIA_KICK } from '/shared/anim/wobble.js';
 import { makeGait, advanceGait, tripodLeg, makeRoll, advanceRoll } from '/shared/anim/gait.js';
 import { turnToward } from '/shared/anim/turn.js';
-import { advanceHop, makeHopClock, hopPose, joyLevel } from '/shared/anim/hop.js';
+import { advanceHop, makeHopClock, hopPose, joyLevel, joySpin } from '/shared/anim/hop.js';
 import { hurtPose, HURT, knockDirs } from '/shared/anim/hurt.js';
 import { makeBlink, stepBlink } from '/shared/anim/blink.js';
 import { ringOut, PEG_POP, SPRING_BOING, makePegs, stepPegs } from '/shared/anim/react.js';
@@ -695,7 +695,7 @@ export class Renderer3D {
       u.face.smile.rotation.z = mood === 'hurt' ? 0 : Math.PI; // ミスはへの字
       for (const c of u.face.cheeks) c.visible = mood !== 'hurt';
       if (mood === 'happy') body.position.y += Math.abs(Math.sin(t * 12)) * 0.08; // うれしくて跳ねる
-      body.rotation.y = mood === 'hurt' && this.hurtP ? this.hurtP.ang : 0; // ミスでくるくる回る（ぶつかってつぶれてから回り、減速して正面で止まる）
+      body.rotation.y = mood === 'hurt' && this.hurtP ? this.hurtP.ang : this.joy && this.happy > 0 && live ? (joySpin(this.joy, this.joy.happy - this.happy) * (o === this.red ? -1 : 1)) % (2 * Math.PI) : 0; // 捕獲の決めのくるり（2 人で反対回り） // ミスでくるくる回る（ぶつかってつぶれてから回り、減速して正面で止まる）
       if (mood === 'hurt' && this.hurtP) { body.position.y += this.hurtP.y; body.scale.x *= this.hurtP.sx; body.scale.y *= this.hurtP.sy; body.scale.z *= this.hurtP.sx; }
       body.rotation.x = -0.18 * yawn + (scared ? -0.12 : 0) + (phew ? -0.1 * Math.sin(Math.min(1, this.phew) * Math.PI) : 0); // ほっとして少し胸をそらす // あくび・こわがりで少しのけぞる
       body.position.x = scared ? Math.sin(t * 38) * 0.018 : 0; // こわがりは小刻みに震える

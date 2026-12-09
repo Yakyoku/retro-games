@@ -142,7 +142,7 @@
   "transitions": {
     "idle→move": "16.8cm",
     "move→jump": "16.3cm",
-    "jump→move": "21cm",
+    "jump→move": "18.5cm",
     "move→idle": "20.7cm",
     "idle→crouch": "24.9cm",
     "crouch→idle": "23.9cm",
@@ -534,6 +534,44 @@
       "toSpeed90Sec": 0.1,
       "squashDeepestSec": 0.1,
       "squashCm": 29.6
+    }
+  },
+  "jumpFeet": {
+    "stand": {
+      "takeoffHeelBeforeToe": true,
+      "takeoffFrames": [
+        {
+          "heel": 0,
+          "toe": 0
+        },
+        {
+          "heel": 0,
+          "toe": 0
+        }
+      ],
+      "landFirst": "toe",
+      "landFirstFrame": -1,
+      "floatFirst005sCm": 0,
+      "penetrationCm": 0,
+      "heelDownSec": 0.1
+    },
+    "run": {
+      "takeoffHeelBeforeToe": true,
+      "takeoffFrames": [
+        {
+          "heel": 0,
+          "toe": 0
+        },
+        {
+          "heel": 0,
+          "toe": 0
+        }
+      ],
+      "landFirst": "toe",
+      "landFirstFrame": -1,
+      "floatFirst005sCm": 0,
+      "penetrationCm": 0,
+      "heelDownSec": 0.2
     }
   },
   "fps": 20

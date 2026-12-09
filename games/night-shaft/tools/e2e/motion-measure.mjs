@@ -583,6 +583,24 @@ function contacts(p, o) {
   R.landStart = res;
 }
 
+// ---- 跳ぶ・着地の足: 踏み切りでかかと→つま先の順に離れるか、着地でつま先から着いてかかとが下りるか（浮き・めり込み） ----
+{
+  const one = (run) => { const g = setup(); const A = new Animator(1); let t = 0; const y0 = g.player.y; const L = [];
+    for (let i = 0; i < FPS * 0.5; i++) { g.step(DT, run ? { right: true } : {}); g.drainEvents(); A.update(DT, playerAnimState(g.player, (t += DT))); }
+    for (let i = 0; i < FPS * 1.2; i++) { g.step(DT, { ...(run ? { right: true } : {}), jump: i < 2 }); g.drainEvents(); const o = A.update(DT, playerAnimState(g.player, (t += DT))); const p = g.player; const r = p.y - y0;
+      L.push({ g: p.grounded, legs: o.pose.legs.map((q) => ({ h: r + q.heel[1], o: r + q.toe[1] })) }); }
+    // 踏み切り: 足ごとに、かかとが 1cm 上がったフレームとつま先が 1cm 上がったフレーム
+    const off = [0, 1].map((k) => ({ heel: L.findIndex((l) => l.legs[k].h > 0.01), toe: L.findIndex((l) => l.legs[k].o > 0.01) }));
+    // 着地: 物理で床に着いたフレーム li。最初に床（1cm 以内）に触れた点、着いてからの 0.12 秒の浮き（体重を支える足＝低い方の足の最下点）とめり込み
+    const li = L.findIndex((l, i) => i > 5 && l.g); let first = null, firstAt = null;
+    for (let i = li - 4; i <= li + 2 && first == null; i++) for (const q of L[i].legs) { if (q.o < 0.01 && q.h > q.o + 0.01) { first = 'toe'; firstAt = i - li; } else if (q.h < 0.01) { first = 'heel'; firstAt = i - li; } }
+    const after = L.slice(li, li + Math.max(1, Math.round(FPS * 0.05))); /* 着いた直後 0.05 秒（走りはその後また両足が浮く） */ const support = after.map((l) => Math.min(...l.legs.map((q) => Math.min(q.h, q.o))));
+    const heelDown = L.slice(li).findIndex((l) => Math.min(...l.legs.map((q) => q.h)) < 0.003);
+    const pen = Math.min(...L.slice(li - 6, li + Math.round(FPS * 0.3)).flatMap((l) => l.legs.flatMap((q) => [q.h, q.o])));
+    return { takeoffHeelBeforeToe: off.every((f) => f.heel <= f.toe), takeoffFrames: off, landFirst: first, landFirstFrame: firstAt, floatFirst005sCm: round(Math.max(...support) * 100, 1), penetrationCm: round(Math.max(0, -pen) * 100, 1), heelDownSec: round(heelDown * DT, 3) }; };
+  R.jumpFeet = { stand: one(false), run: one(true) };
+}
+
 R.fps = FPS;
 const out = process.argv[2];
 if (out) writeFileSync(out, JSON.stringify(R, null, 2));

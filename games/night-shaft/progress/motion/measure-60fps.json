@@ -63,7 +63,7 @@
     "anticipationFrames": 0,
     "takeoff": {
       "toeOnFloorFrames": 0,
-      "legExtMax": 1,
+      "legExtMax": 0.995,
       "legExtAt025s": 0.704,
       "toeHeightAt01sCm": 65.3
     },
@@ -87,7 +87,7 @@
   },
   "transitions": {
     "idle→move": "2.9cm",
-    "move→jump": "21.8cm",
+    "move→jump": "3cm",
     "jump→move": "1.6cm",
     "move→idle": "2.1cm",
     "idle→crouch": "2.5cm",
@@ -99,7 +99,7 @@
   "transitionsMaxSteadyCm": {
     "idle": 9.9,
     "move": 15,
-    "jump": 30.6,
+    "jump": 14.9,
     "crouch": 9.9,
     "aim": 12.7
   },
@@ -111,15 +111,38 @@
     "victory": 1,
     "defeat": 1
   },
+  "enemies_individual": {
+    "n": 13,
+    "patrolMin": 0.81,
+    "patrolMax": 0.95,
+    "spreadPct": 17.8,
+    "startSecMin": 0.05,
+    "startSecMax": 0.2,
+    "heavyStartSec": [
+      0.2,
+      0.2,
+      0.15
+    ]
+  },
   "enemies": {
     "speedsByType": {
       "0": {
         "median": 0.88,
-        "p10": 0.88,
-        "p90": 0.88
+        "p10": 0.84,
+        "p90": 0.95
+      },
+      "1": {
+        "median": 0.94,
+        "p10": 0.83,
+        "p90": 0.95
+      },
+      "2": {
+        "median": 0.92,
+        "p10": 0.81,
+        "p90": 0.94
       }
     },
-    "overlapFramesPer1000": 0,
+    "overlapFramesPer1000": 46.8,
     "spawnTimes": [
       0.05,
       0.05,

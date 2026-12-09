@@ -109,6 +109,9 @@ export class Game {
     const e = { id: this.nextEnemyId++, x, y, z: 0, vy: 0, dir: this.rng.chance(0.5) ? 1 : -1, type, state, t: 0, stance: 'stand',
       alive: true, grounded: true, fireCd: 1.0 + this.rng() * 1.5, walkPhase: this.rng() * 6, patrol, lowShot: false, pending: null,
       lostT: 0, pref: 3.5 + type * 1.2 + this.rng() * 2.5, turnT: 2 + this.rng() * 4, dodgeT: 0, deadT: 0, cause: null, spawnT: 0, hitT: 9, shootT: 9 };
+    // 個体差（乱数列は変えず、番号から決める）: 歩く速さ ±10%、止まってから歩き出すまでの加速 0.1〜0.2 秒（重装は +0.08 秒で重い）
+    const hsh = ((e.id * 2654435761) >>> 0) / 4294967296, hsh2 = ((e.id * 40503 + 7919) % 1000) / 1000;
+    e.pace = 0.9 + 0.2 * hsh; e.startLen = 0.1 + 0.1 * hsh2 + (type === 2 ? 0.08 : 0); e.go = 0;
     this.enemies.push(e);
     return e;
   }
@@ -605,7 +608,7 @@ export class Game {
     const D = this.D;
     const pf = this.playerFloor;
     for (const e of this.enemies) {
-      e.shootT += dt; e.hitT += dt; e.moving = false;
+      e.shootT += dt; e.hitT += dt; e.wasMoving = e.moving; e.moving = false;
       if (!e.alive) { e.deadT += dt; continue; }
       const ef = Math.floor((e.y + 0.6) / FLOOR_H) + 1;
       if (Math.abs(ef - pf) > 3) continue; // 遠い階は状態を保ったまま止めておく
@@ -700,7 +703,10 @@ export class Game {
     const s = this.supportAt(ahead, e.y);
     const inMovingCar = e.support && e.support.kind === 'car' && !this.carAligned(e.support.car);
     if (!s || ahead < 0.4 || ahead > W - 0.4 || inMovingCar) { if (turnAtEdge) e.dir = -e.dir; return; }
-    e.x = nx; e.walkPhase += dt * speed * 3.93; e.moving = true;
+    // 歩き出しは個体ごとの長さで加速する（止まった次のフレームから 0 に戻る）
+    e.go = Math.min(1, (e.wasMoving ? e.go : 0) + dt / (e.startLen || 0.15));
+    const v = speed * (e.pace || 1) * (0.5 + 0.5 * e.go);
+    e.x = e.x + dir * v * dt; e.walkPhase += dt * v * 3.93; e.moving = true;
   }
 
   // ---- 通常ドアからの出現（予兆つき） ----

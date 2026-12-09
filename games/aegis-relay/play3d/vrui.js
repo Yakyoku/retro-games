@@ -177,6 +177,9 @@ export function createVrUI(scene, stage, app) {
       else c.fillText(it.label, W / 2, yy + ih / 2);
       rects.push({ i, x, y: yy, w, h: ih, adjustable: !!it.left });
     });
+    if (s === 'pause' && app.game) { /* 121 回目: 2D の 118 回目と同じく、ポーズに「いまの もくひょう」と VR の操作を出す */
+      const y2 = y + n * (ih + 12) + 70; c.fillStyle = '#8fa0c2'; c.font = FONT(36, 400); c.fillText('いまの もくひょう', W / 2, y2 - 10); c.fillStyle = '#ffd166'; c.font = FONT(46); { let line = '', yy = y2 + 52; for (const w of goalText(app.game).split(' ')) { const t = line ? line + ' ' + w : w; if (c.measureText(t).width > W - 220 && line) { c.fillText(line, W / 2, yy); line = w; yy += 62; } else line = t; } c.fillText(line, W / 2, yy); } /* 空白の所で折り返す（英字の途中で折れないように） */
+      c.fillStyle = '#c4d0ea'; c.font = FONT(38, 400); c.fillText('うごく: 左スティック　うつ: 右トリガー　ポーズ: B / Y', W / 2, y2 + 200); }
     menu.tex.needsUpdate = true;
   }
   function wrap(c, text, x, y, maxW, lh) {

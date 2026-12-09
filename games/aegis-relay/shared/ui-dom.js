@@ -121,7 +121,7 @@ export function createDomUI(root, app, opts = {}) {
     const want = showHud ? (layout.hud === 'side' ? 'side' : 'top') : 'none';
     if (want !== hudMode) { buildHud(want); if (g) dispScore = g.score; }
     if (!showHud) return;
-    const mode = app.mode || (app.settings.level === 'easy' ? 'easy' : app.settings.autofire ? 'assist' : 'standard');
+    const mode = app.mode || (app.settings.level === 'easy' ? 'easy' : app.settings.autofire ? 'assist' : app.settings.heavy ? 'heavy' : 'standard');
     const p = g.player;
     // スコアは実際の値へ向かって数え上がる（0.25 秒ほどで追いつく）
     if (dispScore > g.score) dispScore = g.score;
@@ -145,7 +145,7 @@ export function createDomUI(root, app, opts = {}) {
     H.relay.classList.toggle('off', !p.docked);
     put('lives', nLives ? '<i></i>'.repeat(nLives) : '<span class="lab">—</span>', true, true);
     const sideHud = hudMode === 'side'; // 縦長の帯では短い札にして 1 行に収める
-    put('tags', (mode === 'easy' ? `<span class="tag">${sideHud ? 'やさしい（別枠の記録）' : 'やさしい'}</span>` : mode === 'assist' ? `<span class="tag">${sideHud ? '補助: 自動連射（別枠の記録）' : '自動連射'}</span>` : '') + (g.flags.tainted ? `<span class="tag hot">${sideHud ? '記録しない（デバッグ）' : 'デバッグ'}</span>` : ''), false, true);
+    put('tags', (mode === 'easy' ? `<span class="tag">${sideHud ? 'やさしい（別枠の記録）' : 'やさしい'}</span>` : mode === 'assist' ? `<span class="tag">${sideHud ? '補助: 自動連射（別枠の記録）' : '自動連射'}</span>` : mode === 'heavy' ? `<span class="tag">${sideHud ? '操作が重い（別枠の記録）' : '重い'}</span>` : '') + (g.flags.tainted ? `<span class="tag hot">${sideHud ? '記録しない（デバッグ）' : 'デバッグ'}</span>` : ''), false, true);
   }
 
   function menu() {
@@ -171,13 +171,13 @@ export function createDomUI(root, app, opts = {}) {
         : `<div class="page">${HOWTO[app.howtoPage].steps ? `<div class="steps">${HOWTO[app.howtoPage].steps.map(([k, t]) => `<div class="step">${opts.portrait ? `<canvas data-c="${k}"></canvas>` : `<img src="../shared/cast/${k}.png" alt="">`}<span>${rubyHtml(t, esc)}</span></div>`).join('<i>▶</i>')}</div>` : ''}${HOWTO[app.howtoPage].lines.map((l) => `<p>${rubyHtml(l, esc)}</p>`).join('')}</div>`}`;
     } else if (s === 'records') {
       const rows = (mode) => { const l = store.hiList(mode); return l.length ? l.map((r, i) => `<tr><td>${i + 1}</td><td>${r.score}</td><td>AREA ${r.area}・LOOP ${r.loop}</td><td>${esc(r.date || '')}</td></tr>`).join('') : '<tr><td colspan="4" style="text-align:center">まだ記録がありません</td></tr>'; };
-      head = `<h2>記録</h2><table><tr><th colspan="4" style="text-align:left">補助なし</th></tr>${rows('standard')}<tr><th colspan="4" style="text-align:left">補助: 自動連射</th></tr>${rows('assist')}<tr><th colspan="4" style="text-align:left">やさしい</th></tr>${rows('easy')}</table>
+      head = `<h2>記録</h2><table><tr><th colspan="4" style="text-align:left">補助なし</th></tr>${rows('standard')}<tr><th colspan="4" style="text-align:left">補助: 自動連射</th></tr>${rows('assist')}<tr><th colspan="4" style="text-align:left">やさしい</th></tr>${rows('easy')}<tr><th colspan="4" style="text-align:left">操作が重い（慣性）</th></tr>${rows('heavy')}</table>
         ${store.writable ? '' : '<div class="warn">この環境では保存できません（記録は今回だけ）</div>'}`;
     } else if (s === 'result') {
       const r = app.result;
       head = `<h2>GAME OVER</h2><div class="big">${r.score}</div>
         <div class="hint stats"><span>AREA ${r.area + 1}・LOOP ${r.loop + 1}</span> <span>撃破 ${r.stats.kills}</span> <span>合体 ${r.stats.docks}</span> <span>ラティス ${r.stats.chainsFull}</span> <span>ジェミニ ${r.stats.twinBreaks}</span> <span>シジル ${r.stats.sigils}</span></div>
-        <div class="hint">${r.tainted ? 'デバッグ機能を使ったので記録しません' : r.rank === 0 ? '★ ハイスコア更新！' : r.rank > 0 ? `${r.rank + 1} 位に記録しました` : '記録の 10 位までに入りませんでした'}　（${({ easy: 'やさしい（別枠の記録）', assist: '補助: 自動連射', standard: '補助なし' })[r.mode]}）</div>
+        <div class="hint">${r.tainted ? 'デバッグ機能を使ったので記録しません' : r.rank === 0 ? '★ ハイスコア更新！' : r.rank > 0 ? `${r.rank + 1} 位に記録しました` : '記録の 10 位までに入りませんでした'}　（${({ easy: 'やさしい（別枠の記録）', assist: '補助: 自動連射', heavy: '操作が重い（別枠の記録）', standard: '補助なし' })[r.mode]}）</div>
         <div class="tip">${opts.portrait ? '<canvas data-c="arc"></canvas>' : '<img src="../shared/cast/arc.png" alt="">'}<div><b>ARC の ひとこと</b><p>${tipFor(r).split(/(?<=[。！、]) ?/).filter(Boolean).map((t) => `<span class="ph">${rubyHtml(t, esc)}</span>`).join(' ')}</p></div></div>`; // 句読点ごとのかたまりで折り返す（「3／列になるよ」のように文の途中で割れない）
     } else if (m.title) head = `<h2>${esc(m.title)}</h2>`;
     const items = m.items.map((it, i) => {

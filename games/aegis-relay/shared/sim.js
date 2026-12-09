@@ -18,7 +18,7 @@ export function createGame(opts = {}) {
     player: null, shots: [], enemies: [], bullets: [], ground: new Map(), groundDone: new Set(),
     pending: [], partner: null, chains: {}, twins: {}, waveIdx: 0, calm: 0,
     deathsThisArea: 0, events: [],
-    flags: { easy: !!opts.easy, autofire: !!opts.autofire || !!opts.easy, invincible: !!opts.invincible, tainted: !!opts.invincible },
+    flags: { heavy: !!opts.heavy && !opts.easy, easy: !!opts.easy, autofire: !!opts.autofire || !!opts.easy, invincible: !!opts.invincible, tainted: !!opts.invincible },
     stats: { shots: 0, kills: 0, deaths: 0, sigils: 0, chainsFull: 0, twinBreaks: 0, docks: 0 },
   };
   g.player = newPlayer();
@@ -180,9 +180,17 @@ function updatePlayer(g, inp) {
   const m = Math.hypot(mx, my); if (m > 1) { mx /= m; my /= m; }
   if (p.entering > 0) { p.entering--; p.y += (T.player.startY - p.y) * 0.12; mx *= 0.3; my = 0; }
   const sp = T.player.speed * DT;
+  if (g.flags.heavy && !(p.entering > 0)) { // 155 回目: 設定「操作の重さ: 重い」（慣性。記録は別枠、標準は変えない）。速さが入力へ時定数 T.heavy.tau 秒で近づく
+    const k = 1 - Math.exp(-DT / T.heavy.tau); p.vx += (mx * T.player.speed - p.vx) * k; p.vy += (my * T.player.speed - p.vy) * k;
+    if (Math.abs(p.vx) < 0.05) p.vx = 0; if (Math.abs(p.vy) < 0.05) p.vy = 0;
+    const nx = p.x + p.vx * DT, ny = p.y + p.vy * DT;
+    p.x = Math.min(T.player.maxX, Math.max(T.player.minX, nx)); if (p.x !== nx) p.vx = 0;
+    p.y = Math.min(T.player.maxY, Math.max(T.player.minY, ny)); if (p.y !== ny) p.vy = 0;
+  } else {
   p.vx = mx * T.player.speed; p.vy = my * T.player.speed;
   p.x = Math.min(T.player.maxX, Math.max(T.player.minX, p.x + mx * sp));
   p.y = Math.min(T.player.maxY + (p.entering > 0 ? 40 : 0), Math.max(T.player.minY, p.y + my * sp));
+  }
   const S = p.docked ? T.shotDocked : T.shot;
   if (p.fireCd > 0) p.fireCd--;
   const want = inp.fire || g.flags.autofire;

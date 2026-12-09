@@ -275,7 +275,7 @@ export function createRenderer2D(canvas) {
       hose(px, py, tx, ty, g.pump.state === 'attached', t, g.pump.cool);
     }
     // 主人公
-    const hst = { face: P.face, moving: P.moving, walk: P.walk, dead: P.dead, deadT: g.phase === 'miss' ? g.phaseT : 0, cause: P.cause,
+    const hst = { face: P.face, moving: P.moving, walk: P.walk / (SPR * 1.12), still: P.still, dead: P.dead, deadT: g.phase === 'miss' ? g.phaseT : 0, cause: P.cause,
       pumping: g.pump.state === 'attached' ? 1 - g.pump.cool / RULES.pumpInterval : -1, shooting: g.pump.state === 'shoot',
       guard: P.guard, digging: P.digT > 0 && P.moving, cheer: !P.dead && (g.phase === 'clear' || g.phase === 'done') };
     if (!(P.guard > 0 && Math.floor(t * 12) % 2)) drawHero(ctx, px, py, S * SPR, hst, t);

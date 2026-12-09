@@ -4,17 +4,23 @@ import { RULES, TUNE2D, TUNE3D, DIFFICULTIES } from '../shared/config.js';
 import { createGame2D, step } from '../shared/game2d.js';
 import { createGame3D, step3d } from '../shared/game3d.js';
 import { makeScore } from '../shared/rules.js';
+import { heroFeet, HERO_FOOT_A, HERO_DUTY, HERO_STRIDE, HERO_REST } from '../shared/sprites2d.js';
 
 const dt = RULES.tick, out = {};
 const r2 = (v) => Math.round(v * 100) / 100;
 
-// 1. 歩き（2D 主人公）: 足の前後 l1 = sin(walk*9)*0.09（drawHero、全体 1.12 倍）。接地中の足の地面に対する滑り
+// 1. 歩き（2D 主人公）: 12/9 から足の周期は歩いた距離に結びつく（heroFeet）。接地中の足の地面に対する滑りを 1/60 秒ごとに測る
 {
-  const amp = 0.09 * 1.12, w = 9, v = TUNE2D.playerSpeed; // セル
-  let slip = 0, n = 0;
-  for (let i = 0; i < 600; i++) { const t = i * dt; const footVel = amp * w * Math.cos(w * t); if (footVel < 0) { slip += Math.abs(v + footVel); n++; } } // 後ろへ動く間＝接地とみなす
-  const stepsPerSec = w / Math.PI, stride = v / stepsPerSec, sweep = 2 * amp;
-  out.walk2d = { speedCellsPerSec: v, stepsPerSec: r2(stepsPerSec), bodyTravelPerStep: r2(stride), footSweepPerStep: r2(sweep), strideRatio: r2(sweep / stride), meanSlipCellsPerSec: r2(slip / n), slipPerFrameCm2dEquiv: r2(slip / n * dt * 240) }; // 1 セル＝主人公の身長ほど（約 2.4m 相当で換算）
+  const v = TUNE2D.playerSpeed, U = 1.28 * 1.12; // 描画の 1 単位＝U セル
+  let prev = null, slip = 0, n = 0, lands = 0;
+  for (let i = 0; i < 600; i++) {
+    const walk = i * v * dt / U, F = heroFeet(walk, 0), cur = [walk - 0.1 + F.a[0], walk + 0.1 + F.b[0]];
+    if (prev) for (const k of [0, 1]) if (F.grounded[k] && prev.g[k]) { slip += Math.abs(cur[k] - prev.x[k]) * U; n++; }
+    if (prev && F.grounded[0] && !prev.g[0]) lands++;
+    prev = { x: cur, g: F.grounded };
+  }
+  const stepsPerSec = lands / 10 * 2, stride = v / stepsPerSec;
+  out.walk2d = { speedCellsPerSec: v, stepsPerSec: r2(stepsPerSec), bodyTravelPerStep: r2(stride), footSweepPerStep: r2(2 * HERO_FOOT_A * U), dutyFactor: HERO_DUTY, meanSlipCellsPerSec: r2(n ? slip / n / dt : 0) };
   // 敵（2D プクモ）: 跳ねる周期 |sin(anim*8)| = π/8 秒、足の前後 ±0.06
   const ev = TUNE2D.enemySpeed;
   out.walkEnemy2d = { speedCellsPerSec: ev, hopPeriodSec: r2(Math.PI / 8), travelPerHop: r2(ev * Math.PI / 8), footSweep: 0.12 };
@@ -29,11 +35,12 @@ const r2 = (v) => Math.round(v * 100) / 100;
   out.turn = { flip2dDegPerFrame: 180, enemy3dMaxDegPerFrame: r2(maxStep * 180 / Math.PI), enemy3dSecTo90: r2(frames / 60) };
 }
 
-// 9. 動きのつなぎ: 2D 主人公が止まると足の位相が 0 に戻る（1 コマで足が最大 0.1 セル飛ぶ）。2D/3D の敵の歩き→膨張も足が 0 へ
+// 9. 動きのつなぎ: 2D 主人公が止まると HERO_REST 秒で足が休みの姿勢へ戻る。1 コマの最大の跳び（セル）
 {
-  let maxJump = 0;
-  for (let i = 0; i < 200; i++) { const walk = i * 0.0137; const l1 = Math.sin(walk * 9) * 0.09 * 1.12; maxJump = Math.max(maxJump, Math.abs(l1)); }
-  out.transition = { heroStopFootJumpCells: r2(maxJump), heroStopBobJumpCells: r2(0.035 * 1.12) };
+  const U = 1.28 * 1.12; let maxJump = 0, maxBob = 0;
+  for (let w = 0; w < HERO_STRIDE; w += 0.01) { let last = heroFeet(w, 0);
+    for (let s = dt; s < HERO_REST + 0.05; s += dt) { const F = heroFeet(w, s); maxJump = Math.max(maxJump, Math.abs(F.a[0] - last.a[0]) * U, Math.abs(F.b[0] - last.b[0]) * U); maxBob = Math.max(maxBob, Math.abs(F.bob - last.bob) * U); last = F; } }
+  out.transition = { heroStopFootJumpCells: r2(maxJump), heroStopBobJumpCells: r2(maxBob), heroRestSec: HERO_REST };
 }
 
 // 11. 操作への反応: 入力した次の tick で動く（固定 60Hz）。加速・減速の時間

@@ -201,8 +201,11 @@ export class World {
     if (st === 'clear') { // 屋上: ヘリへ駆け寄ってつかまり、飛び立つ
       this.heliLift += dt;
       const t = this.heliLift;
-      this.heli.group.position.y = game.top + 1.0 + Math.max(0, t - 1.2) * 1.6;
-      this.heli.group.position.z = -5.5 + Math.min(t, 1.2) * 3.2;
+      /* 前へ寄る・上がる動きを急に始めて急に止めていた（加速度が一瞬で無限大）→ なめらかに加速・減速する（距離と時刻は以前と同じ） */
+      const ss = (a, b, x) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * u * (u * (u * 6 - 15) + 10); };   /* 始めと終わりで加速度も 0 */
+      const up = t - 1.2, rise = up <= 0 ? 0 : up < 0.6 ? up * up / 1.2 : up - 0.3;   /* 上昇は 0.6 秒かけて毎秒 1.6m まで加速 */
+      this.heli.group.position.y = game.top + 1.0 + rise * 1.6;
+      this.heli.group.position.z = -5.5 + ss(0, 1.7, t) * 3.84;
     } else this.heliLift = 0;
     this.heli.update(dt, 1);
     // 住人: 窓を閉める人・物を落とす人

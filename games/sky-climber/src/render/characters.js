@@ -647,7 +647,14 @@ export class HelicopterModel {
   update(dt, spin = 1) {
     this.t += dt; this.rotor.rotation.y += dt * 28 * spin; this.tailRotor.rotation.x += dt * 40 * spin;
     this.wave.rotation.z = this.waveSp.step(-0.6 + Math.sin(this.t * 7) * 0.55, dt, 5, 0.5);
-    this.body.rotation.set(Math.sin(this.t * 1.3) * 0.02, 0, Math.sin(this.t * 1.7) * 0.025); this.body.position.y = Math.sin(this.t * 2.1) * 0.04;
+    /* 機体の傾きを動きに合わせる: 前へ加速するときは機首を下げ、減速で上げる（実機は回転面を傾けて進む）。横の加速で横に傾き、上昇の加速で少し沈んでから上がる */
+    const gp = this.group.position; if (!this.prevP) { this.prevP = gp.clone(); this.vel = new THREE.Vector3(); this.acc = new THREE.Vector3(); this.pitchSp = new Spring1(0); this.rollSp = new Spring1(0); }
+    if (gp.distanceTo(this.prevP) > 1) { this.prevP.copy(gp); this.vel.set(0, 0, 0); this.acc.set(0, 0, 0); }   /* 置き直し（面の読み込み・やり直し）は動きとして数えない */
+    if (dt > 0) { const v = gp.clone().sub(this.prevP).divideScalar(dt); this.acc.lerp(v.clone().sub(this.vel).divideScalar(dt), Math.min(1, dt * 12)); this.vel.copy(v); this.prevP.copy(gp); }
+    const yaw = this.group.rotation.y, fwdA = this.acc.x * Math.sin(yaw) + this.acc.z * Math.cos(yaw), sideA = this.acc.x * Math.cos(yaw) - this.acc.z * Math.sin(yaw), fwdV = this.vel.x * Math.sin(yaw) + this.vel.z * Math.cos(yaw);
+    this.pitch = this.pitchSp.step(Math.max(-0.22, Math.min(0.22, 0.35 * Math.atan(fwdA / 9.8) + fwdV * 0.015)), dt, 1.6, 0.8);
+    this.roll = this.rollSp.step(Math.max(-0.22, Math.min(0.22, -0.35 * Math.atan(sideA / 9.8))), dt, 1.6, 0.8);
+    this.body.rotation.set(Math.sin(this.t * 1.3) * 0.02 + this.pitch, 0, Math.sin(this.t * 1.7) * 0.025 + this.roll); this.body.position.y = Math.sin(this.t * 2.1) * 0.04 - Math.max(0, this.acc.y) * 0.01;
     this.glove.update(dt);
     const bl = (this.t % 1.2) < 0.12; this.lamps[2].visible = bl; this.lamps[0].material.opacity = 1; this.disc.material.opacity = 0.1 + 0.08 * Math.min(1, spin);
   }

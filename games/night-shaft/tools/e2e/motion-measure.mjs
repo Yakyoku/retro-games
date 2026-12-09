@@ -457,7 +457,16 @@ function contacts(p, o) {
   const bodyX = after(0.5, 'x', 5 - 0.45, 5 + 0.45);
   const tiltMaxDeg = round(Math.max(...log.map((l) => Math.abs(l.tilt))) * 180 / Math.PI, 1);
   const lensSteps = log.slice(1).map((l, i) => Math.abs(l.lx - log[i].lx)); 
-  R.buddy = { bodyTurn: after(0.5, 'turn', 1, -1), bodyMoveAcross: bodyX, lens: after(1.8, 'lx', 1, -1), tiltMaxDeg, lensMaxStepPerFrame: round(Math.max(...lensSteps), 3) };
+  // 止まり際: 主人公が 3.2m/秒で 1.5 秒歩いて止まったとき、BIT が止まった位置からどれだけ行き過ぎて戻るか・落ち着くまで
+  const q = { x: 2, y: 0, face: 1 }; const bb = new BuddyMotion(q); const xs = []; let tStop = 1.5;
+  for (let i = 0; i < FPS * 4; i++) { const t = i * DT; q.x += 3.2 * Math.max(0, Math.min(1, (tStop - t) / 0.08 + 1)) * DT; /* ゲームと同じ 0.08 秒の減速 */ bb.update(q, DT, t, { gx: 1 }); xs.push({ t, x: bb.x, tilt: bb.tilt }); }
+  const fin = xs.at(-1).x; const aft = xs.filter((l) => l.t >= tStop);
+  const peak = Math.max(...aft.map((l) => l.x)); const settle = aft.findLastIndex((l) => Math.abs(l.x - fin) > 0.01);
+  const stopOvershootCm = round((peak - fin) * 100, 1), stopSettleSec = round((settle + 1) * DT, 3);
+  const deg = (v) => round(v * 180 / Math.PI, 1);
+  const cruiseTiltDeg = deg(xs.find((l) => l.t >= 1.2).tilt), brakeTiltMinDeg = deg(Math.min(...aft.filter((l) => l.t < tStop + 0.6).map((l) => l.tilt)));
+  const tiltSteps = xs.slice(1).map((l, i) => Math.abs(l.tilt - xs[i].tilt) / DT); const tiltMaxRateDegPerSec = deg(Math.max(...tiltSteps));
+  R.buddy = { stopOvershootCm, stopSettleSec, cruiseTiltDeg, brakeTiltMinDeg, tiltMaxRateDegPerSec, bodyTurn: after(0.5, 'turn', 1, -1), bodyMoveAcross: bodyX, lens: after(1.8, 'lx', 1, -1), tiltMaxDeg, lensMaxStepPerFrame: round(Math.max(...lensSteps), 3) };
 }
 
 

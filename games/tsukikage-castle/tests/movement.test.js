@@ -71,3 +71,16 @@ test('走り: 走り続けている間、床に着いた足は 1 フレームに
   assert.ok(slides.length > 20, `接地のコマ ${slides.length}`);
   slides.sort((a, b) => a - b); assert.ok(slides[Math.floor(slides.length * 0.9)] < 1, `p90 ${slides[Math.floor(slides.length * 0.9)].toFixed(2)}cm`);
 });
+
+test('歩き: 二本足の雑魚（bipedLegs）は接地中の足が床で止まり（体が進んだぶん後ろへ下がる）、振り出しで足を上げる', async () => {
+  const { bipedLegs } = await import('../shared/anim.js');
+  for (const face of [1, -1]) for (const amp of [0.15, 0.2, 0.22]) {
+    let prev = null, slides = 0, lifted = 0;
+    for (let i = 0; i < 400; i++) { const x = 3 + face * i * 0.01, L = bipedLegs({ face }, { walk: x * 2.2 }, amp, 0.08);
+      // 世界での足の位置 = 体の x ＋ 向き×前後の位置
+      const w = L.map((l) => [x + face * l.u * amp, l.h]);
+      if (prev) for (let k = 0; k < 2; k++) { if (w[k][1] === 0 && prev[k][1] === 0) { if (Math.abs(w[k][0] - prev[k][0]) > 1e-9) slides++; } else lifted++; }
+      prev = w; }
+    assert.equal(slides, 0, `向き ${face}・振れ幅 ${amp}: 接地中の足が動いた`); assert.ok(lifted > 300, '振り出しで足が上がる');
+  }
+});

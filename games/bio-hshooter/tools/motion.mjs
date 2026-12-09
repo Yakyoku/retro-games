@@ -12,6 +12,8 @@ await p.route('http://g/**', (r) => { const u = new URL(r.request().url()); let 
   if (!fs.existsSync(f)) return r.fulfill({ status: 404 }); r.fulfill({ body: fs.readFileSync(f), contentType: types[path.extname(f)] || 'application/octet-stream' }); });
 // アプリの requestAnimationFrame を止められるようにする（止めている間は自前で world.sync を回す）
 if (process.env.PUSH_KEEP) await p.addInitScript((v) => { globalThis.__PUSH_KEEP = v; }, process.env.PUSH_KEEP);
+if (process.env.BAL_K) await p.addInitScript((v) => { globalThis.__BAL_K = v; }, process.env.BAL_K);
+if (process.env.STEP_DEV) await p.addInitScript((v) => { globalThis.__STEP_DEV = v; }, process.env.STEP_DEV);
 if (process.env.STIFF) await p.addInitScript((v) => { globalThis.__STIFF = v; }, process.env.STIFF);
 await p.addInitScript(() => { const raf = window.requestAnimationFrame.bind(window); window.__freeze = false;
   window.requestAnimationFrame = (cb) => raf((t) => { if (window.__freeze) window.requestAnimationFrame(cb); else cb(t); }); });
@@ -51,9 +53,11 @@ const res = await p.evaluate(async (FPS) => {
         if (!e.air) m.legs.forEach((L, i) => { if (stance[i] && L.fwWorld != null && L.fy != null) { const err = Math.abs(m.obj.position.y + L.fy * m.obj.scale.y - gc.floorAt(s.stage, L.fwWorld)); hErr.push(err); } });
         m.legs.forEach((L, i) => { if (prev && L.t < 1 && prev.stance[i]) steps.push({ f, i, from: prev.ground[i] }); });
         if (prev) m.legs.forEach((L, i) => { if (stance[i] && !prev.stance[i]) downs.push(f); }); for (const o of W.sfxOut) if (String(o.id || o).startsWith('stilterStep')) { snd.push(f); (globalThis.__stepIds = globalThis.__stepIds || []).push(o.id + ':' + o.tr); }
+        { const B = m.body && m.body.userData.bal; if (B && B.swing) { const mg = Math.min(B.com - B.lo, B.hi - B.com); (globalThis.__bal = globalThis.__bal || []).push(mg); } } // 重心の余裕（自走 161）: 脚を上げている間、体の中心と支えの端の距離
         const bx = m.obj.position.x + scroll; if (bodyPrev != null && f > fps) { dist += Math.abs(bx - bodyPrev); time += 1 / fps; } bodyPrev = bx;
         prev = { ground, stance };
       });
+      { const a = (globalThis.__bal || []).sort((x, y) => x - y); R.balance = a.length ? { frames: a.length, minMarginU: +a[0].toFixed(3), p05MarginU: +a[Math.floor(a.length * 0.05)].toFixed(3), medMarginU: +a[Math.floor(a.length / 2)].toFixed(3), outside: a.filter((x) => x < 0).length } : null; globalThis.__bal = []; }
       { const c = {}; for (const k of globalThis.__stepIds || []) c[k] = (c[k] || 0) + 1; R.stepIds = c; globalThis.__stepIds = []; } // 足音の種類:移調 → 回数（自走 160）
       const n = slides.length, avg = slides.reduce((a, b) => a + b, 0) / Math.max(1, n);
       const per = steps.length / 3; // 1 本あたりの歩数

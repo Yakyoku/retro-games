@@ -464,6 +464,7 @@ B.nodule = () => {
   return { chains: [{ ax: -0.3, ay: 0.15, n: 4, seg: 0.2, r: 0.035, mat: 'flesh', bx: 0, by: 3 }, { ax: 0.3, ay: 0.15, n: 4, seg: 0.2, r: 0.035, mat: 'flesh', bx: 0, by: 3 }], obj: g, anim(e, t, a = 1, dt = 1 / 60, ctx = {}) { g.rotation.z = e.flip ? Math.PI : 0; const target = lang(e, a); ang = ang == null ? target : dampAngle(ang, target, 14, dt); barrel.rotation.z = e.flip ? ang + Math.PI : ang;
     const tell = e.cd < 24 ? 1 - e.cd / 24 : 0; blinkEye(eye, blink(dt, tell), 1 + Math.sin(t * 6) * 0.05 + tell * 0.45 + Math.sin(t * 40) * 0.08 * tell); lookAt(eye, eyeBase, ctx, 0.08, e.flip, dt); } };
 };
+const BAL_K = Number(globalThis.__BAL_K ?? 0.75), BAL_MAX = 0.24, STEP_DEV = Number(globalThis.__STEP_DEV ?? 0.3); // スティルターの重心の寄せ方（自走 161）
 B.stilter = () => {
   const M = materials(), g = new THREE.Group();
   const body = mesh(geo('st-b', () => blob(0.5, 2, 0.1, 6.1, 1.3, 0.7, 0.9)), M.stilterShell); body.position.y = 0.15; g.add(body);
@@ -502,25 +503,43 @@ B.stilter = () => {
     if (e.air) for (const L of legs) { L.fwWorld = bx + sc + (L.rest * 0.6) * sgn; L.t = 1; }
     else for (let k = 1; k <= nSub; k++) {
       const u0 = k / nSub, bxk = st.bx + (bx - st.bx) * u0, sck = st.sc + (sc - st.sc) * u0;
+      // 離れすぎた脚を踏み出す（同時に上げるのは 1 本だけ）。自走 161: 以前は脚の順番どおり（いつも左の脚から）だったので、
+      // 歩く向きの前の脚を上げて、残る 2 本が体の後ろに並ぶ（重心が支えの外へ出る）ことが多かった。
+      // 候補のうち、残る 2 本が体をはさむもの（はさめなければ体に一番近い支えになるもの）の中で、一番ずれの大きい脚から
+      if (!legs.some((o) => o.t < 1)) {
+        const fx = legs.map((L) => (L.fwWorld - sck - bxk) * sgn);
+        let best = -1, bestS = -Infinity;
+        legs.forEach((L, i) => { const dev = Math.abs(fx[i] - L.rest); if (dev <= STEP_DEV) return;
+          const rest = fx.filter((_, j) => j !== i), lo = Math.min(...rest), hi = Math.max(...rest), m = Math.min(-lo, hi); // 残る支えに対する体の中心（0）の余裕
+          const sc2 = Math.min(m, 0.15) * 4 + dev; if (sc2 > bestS) { bestS = sc2; best = i; } });
+        if (best >= 0) { const L = legs[best]; L.from = L.fwWorld; L.to = bxk + sck + (L.rest + walkDir * 0.22) * sgn; L.fromY = gnd(L.fwWorld); L.t = 0; }
+      }
       for (const L of legs) {
-        const fxk = (L.fwWorld - sck - bxk) * sgn;
-        // 離れすぎたら踏み出す（隣の脚と同時には上げない）
-        if (L.t >= 1 && !legs.some((o) => o !== L && o.t < 1) && Math.abs(fxk - L.rest) > 0.3) { L.from = L.fwWorld; L.to = bxk + sck + (L.rest + walkDir * 0.22) * sgn; L.fromY = gnd(L.fwWorld); L.t = 0; }
         if (L.t < 1) { L.t = Math.min(1, L.t + H / 0.13); if (L.t >= 1 && ctx.step) ctx.step(legs.indexOf(L)); /* 足音: 足が地面に着いた刻みで鳴らす（world 側で 60ms に 1 回まで） */ const sm = L.t * L.t * (3 - 2 * L.t); L.fwWorld = L.from + (L.to - L.from) * sm; }
       }
     }
     st.bx = bx; st.sc = sc;
+    // 重心の移動（動き 27 番、自走 161）: 脚を上げている間は、地面に着いている足の真ん中の上へ体を寄せる（外側の脚を上げると、体の真下が支えの端になっていた）。
+    // 寄せる量は支えの中心 ×BAL_K（最大 ±BAL_MAX）。腰は 7 割ついていき、体は支えの側へ少し傾き、支えが 2 本の間は少し沈む
+    { const stance = legs.filter((L) => L.t >= 1 && !e.air).map((L) => (L.fwWorld - sc - bx) * sgn), swing = legs.some((L) => L.t < 1) && !e.air;
+      const cx = stance.length ? stance.reduce((a2, b2) => a2 + b2, 0) / stance.length : 0;
+      st.com = damp(st.com ?? 0, e.air ? 0 : Math.max(-BAL_MAX, Math.min(BAL_MAX, cx * (swing ? BAL_K : 0.5))), 16, dt);
+      st.sink = damp(st.sink ?? 0, swing ? 1 : 0, 14, dt);
+      body.position.x = st.com; body.rotation.z = -st.com * 0.45; body.position.y -= 0.03 * st.sink;
+      body.userData.bal = stance.length >= 2 ? { com: st.com, lo: Math.min(...stance), hi: Math.max(...stance), swing } : null; }
+    const hipY = hy - 0.03 * st.sink;
     legs.forEach((L, i) => {
       let fx = (L.fwWorld - sc - bx) * sgn, fy = gnd(L.fwWorld);
       if (e.air) { fx = L.rest * 0.6; fy = FLOOR + 0.35; }
       else if (L.t < 1) { const sm = L.t * L.t * (3 - 2 * L.t); fy = (L.fromY ?? fy) + (gnd(L.to) - (L.fromY ?? fy)) * sm + Math.sin(L.t * Math.PI) * 0.22; }
       L.fw = L.fwWorld - sc;
       // 2 関節の逆運動学（膝は上へ曲がる）
-      const dx = fx - L.hx, dy = fy - hy; let d = Math.hypot(dx, dy); d = Math.min(d, A + Bn - 0.01);
+      const hx = L.hx + st.com * 0.7;
+      const dx = fx - hx, dy = fy - hipY; let d = Math.hypot(dx, dy); d = Math.min(d, A + Bn - 0.01);
       const th = Math.atan2(dy, dx), cosA = (A * A + d * d - Bn * Bn) / (2 * A * d), phi = Math.acos(Math.max(-1, Math.min(1, cosA)));
       const bend = L.hx < 0 ? -1 : 1, ta = th + phi * bend;   // 膝は上・外側へ
-      const kx = L.hx + Math.cos(ta) * A, ky = hy + Math.sin(ta) * A;
-      setLink(L.thigh, L.hx, hy, L.z, kx, ky, L.z, 0.05);
+      const kx = hx + Math.cos(ta) * A, ky = hipY + Math.sin(ta) * A;
+      setLink(L.thigh, hx, hipY, L.z, kx, ky, L.z, 0.05);
       setLink(L.shin, kx, ky, L.z, fx, fy, L.z, 0.04);
       L.knee.position.set(kx, ky, L.z);
       L.fy = fy; // 測定用（足の高さ）

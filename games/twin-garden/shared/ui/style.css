@@ -83,3 +83,12 @@ ruby rt { font-size: max(0.5em, 9px); letter-spacing: 0; opacity: 0.86; font-wei
 .hud .few { color: #ffd36b; font-weight: 900; text-shadow: 0 0 8px rgba(255,211,107,.8); animation: pulse .5s infinite alternate; }
 /* スマホ縦: エネルギーの棒が細いので、数値を左に寄せて「150で むてき」と重ならないようにする（ui-audit で検出） */
 @media (max-width: 520px) { .ebar #h-etext { text-align: left; padding-left: .5em; } }
+/* テレビ（大きく横長の画面を離れて見る）: 1080p の 50 インチを 2〜2.5m から見ると、ふつうの HUD（21px・小さな字 15px）では読みにくい。
+   横長なら盤（4:3）の左右が空くので、HUD を高くして字を大きくしても盤は 3% ほど低くなるだけ（tools/ui-audit.mjs のテレビの点検: 22px 以上） */
+@media (min-width: 1600px) and (min-aspect-ratio: 3/2) {
+  :root { --hud-h: clamp(44px, 11vmin, 170px); }
+  .hud-k, .ebar span, .ebar .ecap { font-size: max(.8em, 12px); }
+  .ebar { height: 1.2em; }
+  .ebar span, .ebar .ecap { line-height: 1.5em; } /* 1.2em（棒の高さ）÷ 0.8 */
+  .hud-stage { overflow: visible; } /* 横幅に余裕があるので省略記号は不要。読みがなの上が切れないように */
+}

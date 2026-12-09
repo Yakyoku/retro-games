@@ -11,10 +11,10 @@ const dist = join(here, 'dist');
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json' };
 const SIZES = [[375, 667, 'スマホ縦'], [667, 375, 'スマホ横'], [1024, 768, 'iPad 横'], [1280, 800, 'PC'], [1920, 1080, 'テレビ']];
 const MENUS = ['title', 'difficulty', 'practice', 'settings', 'keys', 'records', 'howto'];
-// 基準: ふつうの文字 12px・読みがな 8px 以上（audit の中に書く。ブラウザーで実行するため）
+// 基準: ふつうの文字 12px・読みがな 8px 以上（audit の中に書く。ブラウザーで実行するため）。テレビの遊んでいる画面だけ HUD の文字 22px 以上
 
-function audit() {
-  const MIN_PX = 12, MIN_RT = 8;
+function audit(tv = false) {
+  const MIN_PX = tv ? 22 : 12, MIN_RT = 8; // テレビ（1920×1080）の遊んでいる画面は離れて見るので 22px 以上
   const vw = innerWidth, vh = innerHeight, out = [];
   const visible = (el) => { const s = getComputedStyle(el); if (s.display === 'none' || s.visibility === 'hidden' || +s.opacity === 0) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
   const chainVisible = (el) => { for (let e = el; e && e !== document.body; e = e.parentElement) if (!visible(e)) return false; return true; };
@@ -25,7 +25,7 @@ function audit() {
   const boxes = [];
   for (const el of texts) {
     const fs = parseFloat(getComputedStyle(el).fontSize), isRt = el.tagName === 'RT';
-    if (fs < (isRt ? MIN_RT : MIN_PX)) out.push({ kind: isRt ? '読みがなが小さい' : '文字が小さい', el: name(isRt ? el.parentElement : el), px: +fs.toFixed(1) });
+    if (fs < (isRt ? MIN_RT : MIN_PX)) out.push({ kind: isRt ? '読みがなが小さい' : tv ? 'テレビで文字が小さい' : '文字が小さい', el: name(isRt ? el.parentElement : el), px: +fs.toFixed(1) });
     const rg = document.createRange(); rg.selectNodeContents(el); const r = rg.getBoundingClientRect();
     if (!r.width) continue;
     const sc = scroller(el);
@@ -70,7 +70,7 @@ for (const [w, h, label] of SIZES) {
   const scenes = [];
   for (const m of MENUS) { await page.evaluate((m) => window.__app.openMenu(m), m); await page.waitForTimeout(150); scenes.push([`メニュー:${m}`, await page.evaluate(`(${audit})()`)]); }
   await page.evaluate(() => window.__app.startGame('normal', 'arcade', 0)); await page.waitForTimeout(2600);
-  scenes.push(['遊んでいる画面', await page.evaluate(`(${audit})()`)]);
+  scenes.push(['遊んでいる画面', await page.evaluate(`(${audit})(${w >= 1600})`)]);
   await page.evaluate(() => window.__app.pause()); await page.waitForTimeout(200);
   scenes.push(['一時停止', await page.evaluate(`(${audit})()`)]);
   // 結果の画面（いちばん長い行の組み合わせ: わざ・いちどに・つぎは。新記録つき）

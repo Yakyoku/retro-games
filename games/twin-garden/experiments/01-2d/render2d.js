@@ -42,6 +42,8 @@ export class Renderer2D {
     this.pops = [];     // 得点の文字
     this.ghosts = [];   // 捕まえた対象が跳ねて消える
     this.shake = 0;
+    // OS の「視差効果を減らす／動きを減らす」設定（prefers-reduced-motion）では画面の揺れを止め、画面全体の光を薄くする（キャラクターの動きはそのまま）
+    this.reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.mood = { happy: 0, phew: 0, puzzle: 0 }; // 捕獲の直後に笑顔になる残り時間・ほどいた直後の「ふう」の残り時間（秒）
     this.t = 0;
     this.scaleMul = 1;  // 自動画質のときだけ下げる
@@ -153,7 +155,7 @@ export class Renderer2D {
     if (key !== this.bgKey) { this.bg = this.paintBackground(theme, g); this.bgKey = key; }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     let sx = 0, sy = 0;
-    if (this.shake > 0) { this.shake = Math.max(0, this.shake - dt); const a = this.shake * 0.25 * px; sx = Math.sin(this.t * 61) * a; sy = Math.cos(this.t * 47) * a; }
+    if (this.shake > 0) { this.shake = Math.max(0, this.shake - dt); const a = this.reduced ? 0 : this.shake * 0.25 * px; sx = Math.sin(this.t * 61) * a; sy = Math.cos(this.t * 47) * a; }
     ctx.drawImage(this.bg, sx, sy);
     ctx.setTransform(px, 0, 0, px, (FRAME * px) + sx, (FRAME * px) + sy);
     if (!g) { this.drawIdle(ctx); return; }
@@ -271,7 +273,7 @@ export class Renderer2D {
       ctx.save(); ctx.lineWidth = 0.22; ctx.strokeStyle = `rgba(255,215,110,${a})`; ctx.strokeRect(0.1, 0.1, BOARD.w - 0.2, BOARD.h - 0.2); ctx.restore();
     }
     // 画面全体の光（ミス・強化・クリア）
-    for (const f of this.fx) if (f.kind === 'flash') { ctx.fillStyle = f.color + (0.28 * (1 - f.t / f.life)).toFixed(3) + ')'; ctx.fillRect(-FRAME, -FRAME, BOARD.w + 2 * FRAME, BOARD.h + 2 * FRAME); }
+    for (const f of this.fx) if (f.kind === 'flash') { ctx.fillStyle = f.color + ((this.reduced ? 0.1 : 0.28) * (1 - f.t / f.life)).toFixed(3) + ')'; ctx.fillRect(-FRAME, -FRAME, BOARD.w + 2 * FRAME, BOARD.h + 2 * FRAME); }
     for (const f of this.fx) f.t += dt;
     this.fx = this.fx.filter((f) => f.t < f.life);
   }

@@ -516,6 +516,14 @@
       1.4
     ]
   },
+  "buddyBrake": {
+    "dipCm": 1.9,
+    "dipAtSec": 0.35,
+    "dipBackTo10pctSec": 0.9,
+    "propHover": 30,
+    "propCruise": 47.4,
+    "propBrakeMax": 84.1
+  },
   "buddy": {
     "stopOvershootCm": 2.9,
     "stopSettleSec": 0.6,
@@ -650,9 +658,9 @@
     }
   },
   "scarf": {
-    "insideBodyPct": 0.4,
-    "insideBodyPctWithoutPush": 6.4,
-    "tip60vs20MaxCm": 13.7
+    "insideBodyPct": 0,
+    "insideBodyPctWithoutPush": 27.1,
+    "tip60vs20MaxCm": 14.3
   },
   "carPanel": {
     "cases": 24,

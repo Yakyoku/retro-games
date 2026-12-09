@@ -26,3 +26,16 @@ test('待機の重心移動: 動き出すと真ん中へ戻り、fps に依ら�
   assert.equal(stepIdle(makeIdle(3), false, NaN), 0);
   void IDLE;
 });
+
+test('あくびは種ごとに別の乱数の間隔で、毎回同じ周期ではない', async () => {
+  const { yawnK, YAWN } = await import('../shared/anim/idle.js');
+  const starts = (seed) => { const s = []; let prev = 0; for (let t = 0; t < 120; t += 1 / 60) { const k = yawnK(t, seed); if (k > 0 && prev === 0) s.push(t); prev = k; } return s; };
+  const a = starts(11), b = starts(29);
+  assert.ok(a.length >= 6 && b.length >= 6);
+  assert.ok(a[0] >= YAWN.first && a[0] <= YAWN.first + YAWN.firstRand + 0.02);
+  const gaps = a.slice(1).map((t, i) => t - a[i]);
+  assert.ok(Math.max(...gaps) - Math.min(...gaps) > 0.5, '間隔がばらつく');
+  gaps.forEach((g) => assert.ok(g >= YAWN.dur + YAWN.gapMin - 0.02 && g <= YAWN.dur + YAWN.gapMin + YAWN.gapRand + 0.02));
+  assert.notDeepEqual(a.slice(0, 3).map(Math.round), b.slice(0, 3).map(Math.round));
+  assert.equal(yawnK(50.123, 11), yawnK(50.123, 11)); /* 時刻だけで決まる（fps に依らない） */
+});

@@ -10,7 +10,7 @@ import { makeFrameClock } from '../../shared/frame-clock.js';
 import { loadAudio, EVENT_SFX } from '../../shared/audio-safe.js';
 import { DIFFICULTIES, DIFFICULTY_IDS, RULES } from '../../shared/config.js';
 import { STAGES_2D } from '../../shared/stages.js';
-import { makeScore } from '../../shared/rules.js';
+import { makeScore, stepLanded } from '../../shared/rules.js';
 import * as save from '../../shared/save.js';
 
 const DEBUG = /[?&]debug=1/.test(location.search);
@@ -26,7 +26,6 @@ const touch = installTouch(input, { onPause: () => { if (mode === 'play') pause(
 $('loading').remove();
 
 let hitStop = 0; // 破裂・複数撃破の瞬間の一瞬の静止（秒）
-let stepT = 0; // 敵の足音の間隔
 let mode = 'menu';     // 'menu' | 'play' | 'paused'
 let g = null;          // 現在のゲーム
 let run = null;        // { kind: 'run'|'practice'|'tutorial', difficulty }
@@ -293,12 +292,12 @@ function frame(now) {
       }
       audio.music.setWalking(g.phase === 'play' && g.player.moving && !g.tut);
       // 止まっている間は、歩いている敵の足音が聞こえる（原作の「停止時はモンスター歩行音」にならう）
-      stepT -= dt;
-      if (g.phase === 'play' && !g.player.moving && !g.tut && stepT <= 0) {
-        const w = g.enemies.filter((e) => e.alive && e.state === 'walk');
-        if (w.length) { const n = w.reduce((a, b) => (Math.hypot(a.x - g.player.x, a.y - g.player.y) < Math.hypot(b.x - g.player.x, b.y - g.player.y) ? a : b)); audio.play('enemy-step', { pan: Math.max(-1, Math.min(1, (n.x - g.player.x) / 7)) * 0.7, gain: 0.8 }); }
-        stepT = 0.32;
-      }
+      // 12/9: 一定の 0.32 秒ごとではなく、いちばん近い敵の足が床に着いた瞬間に鳴らす（跳ねの着地・ボイランの一歩）
+      { const w = g.enemies.filter((e) => e.alive && e.state === 'walk'), landed = new Set(w.filter((e) => stepLanded(e)));
+        if (g.phase === 'play' && !g.player.moving && !g.tut && w.length) {
+          const n = w.reduce((a, b) => (Math.hypot(a.x - g.player.x, a.y - g.player.y) < Math.hypot(b.x - g.player.x, b.y - g.player.y) ? a : b));
+          if (landed.has(n)) audio.play('enemy-step', { pan: Math.max(-1, Math.min(1, (n.x - g.player.x) / 7)) * 0.7, gain: 0.8 });
+        } }
       if (g.phase === 'clear' && g.phaseT >= RULES.clearDuration) afterClear(); // 着地・得点・CLEAR の表示を見せてから
       else if (g.phase === 'over' && g.phaseT >= 0.1) { setTimeout(gameOver, 1800); g.phase = 'overShown'; }
     }

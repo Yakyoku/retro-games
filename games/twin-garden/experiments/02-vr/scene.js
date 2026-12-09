@@ -15,7 +15,7 @@ import { makeBlink, stepBlink } from '/shared/anim/blink.js';
 import { ringOut, PEG_POP, SPRING_BOING, makePegs, stepPegs } from '/shared/anim/react.js';
 import { personaPose, PERSONA } from '/shared/anim/persona.js';
 import { talkOpen } from '/shared/anim/mouth.js';
-import { makeIdle, stepIdle, IDLE } from '/shared/anim/idle.js';
+import { makeIdle, stepIdle, IDLE, yawnK } from '/shared/anim/idle.js';
 import { makeBump, stepBump, BUMP, makeReverse, stepReverse, REVERSE, makeStart, stepStart, START } from '/shared/anim/bump.js';
 import { makeFright, stepFright } from '/shared/anim/crowd.js';
 const FACE_TAU = 0.05; // 表情の部品の出入りの時定数（秒）。3τ ≈ 0.15 秒で 95%
@@ -366,7 +366,7 @@ export class Renderer3D {
       // 待ちぼうけ（2D と同じ）: 2 人とも 4 秒動かないと相手のほうを向き、7 秒を過ぎると交互にあくび
       const still = (o) => Math.hypot(o.x - o.px, o.y - o.py) < 1e-4;
       this.idleT = (g.phase === 'play' || g.phase === 'bonus') && still(g.red) && still(g.blue) ? (this.idleT || 0) + dt : 0;
-      const idle = (k) => { if (mood !== 'normal' || this.idleT < 4) return null; const c = (this.idleT - 7) % 6; return this.idleT >= 7 && ((k === 0 && c < 1.3) || (k === 1 && c >= 3 && c < 4.3)) ? 'yawn' : 'look'; };
+      const idle = (k) => { if (mood !== 'normal' || this.idleT < 4) return null; return yawnK(this.idleT, k ? 29 : 11) > 0.02 ? 'yawn' : 'look'; }; // あくびは種つきの乱数の予定（2 人別々）
       // こわがり（2D と同じ）: 動いている敵が 2.4 単位以内なら、その自機だけ目を見開き「お」の口で震え、止まっていれば敵のほうへ向く
       const threat = (o) => { if (mood !== 'normal' || g.invulnT > 0 || g.freezeT > 0 || !(g.phase === 'play' || g.phase === 'bonus')) return null; let best = null; for (const e of g.enemies || []) { if (!e.alive) continue; const d = Math.hypot(e.x - o.x, e.y - o.y); if (d < 2.4 && (!best || d < best.d)) best = { d, x: e.x, y: e.y }; } return best; };
       const tr = threat(g.red), tb = threat(g.blue);
@@ -685,7 +685,7 @@ export class Renderer3D {
     const u = o.userData;
     if (u.eyes) {
       const wink = stepBlink((u.blinkSt = u.blinkSt || makeBlink(o === this.red ? 11 : 29)), t); // 2〜6 秒でばらつき、ときどき 2 回続く
-      const yawn = idle === 'yawn' ? Math.max(0, Math.sin(Math.min(1, ((this.idleT - 7) % 3) / 1.3) * Math.PI)) : 0;
+      const yawn = idle === 'yawn' ? yawnK(this.idleT, o === this.red ? 11 : 29) : 0;
       const scared = mood === 'scared';
       const phew = mood === 'phew';
       const ey = mood === 'hurt' ? 0.15 : scared ? 1.35 : idle === 'yawn' || phew ? 0.12 : wink ? 0.12 : 1;

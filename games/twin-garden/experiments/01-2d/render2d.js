@@ -12,7 +12,7 @@ import { hurtPose, HURT, knockDirs } from '/shared/anim/hurt.js';
 import { makeBlink, stepBlink } from '/shared/anim/blink.js';
 import { personaPose, PERSONA } from '/shared/anim/persona.js';
 import { talkOpen } from '/shared/anim/mouth.js';
-import { makeIdle, stepIdle, IDLE } from '/shared/anim/idle.js';
+import { makeIdle, stepIdle, IDLE, yawnK } from '/shared/anim/idle.js';
 import { ringOut, PEG_POP, SPRING_BOING, makePegs, stepPegs } from '/shared/anim/react.js';
 import { makeBump, stepBump, BUMP, makeReverse, stepReverse, REVERSE, makeStart, stepStart, START } from '/shared/anim/bump.js';
 import { makeFright, stepFright } from '/shared/anim/crowd.js';
@@ -231,7 +231,7 @@ export class Renderer2D {
     // 待ちぼうけ: 遊んでいる最中に 2 人とも 4 秒動かないと、相手のほうをちらっと見る。7 秒を過ぎると交互にあくび（見た目だけ）
     const still = (o) => Math.hypot(o.x - o.px, o.y - o.py) < 1e-4;
     this.idleT = (g.phase === 'play' || g.phase === 'bonus') && still(g.red) && still(g.blue) ? (this.idleT || 0) + dt : 0;
-    const idleFace = (k) => { if (face !== 'normal' || this.idleT < 4) return null; const c = (this.idleT - 7) % 6; return this.idleT >= 7 && ((k === 0 && c < 1.3) || (k === 1 && c >= 3 && c < 4.3)) ? 'yawn' : 'look'; };
+    const idleFace = (k) => { if (face !== 'normal' || this.idleT < 4) return null; return yawnK(this.idleT, k ? 29 : 11) > 0.02 ? 'yawn' : 'look'; }; // あくびは種つきの乱数の予定（2 人別々）
     // こわがり: 動いている敵が 2.4 単位以内に来ると、その自機だけ目を見開いて敵のほうを見る・「お」の口・汗（危ないことを顔でも知らせる。見た目だけ）
     const threat = (o) => { if (face !== 'normal' || g.invulnT > 0 || g.freezeT > 0 || !(g.phase === 'play' || g.phase === 'bonus')) return null; let best = null; for (const e of g.enemies || []) { if (!e.alive) continue; const d = Math.hypot(e.x - o.x, e.y - o.y); if (d < 2.4 && (!best || d < best.d)) best = { d, x: (e.x - o.x) / (d || 1), y: (e.y - o.y) / (d || 1) }; } return best; };
     this._threat = threat(g.red); this._idle = this._threat ? null : idleFace(0); this._partner = { x: blue.x - red.x, y: blue.y - red.y };
@@ -513,7 +513,7 @@ export class Renderer2D {
         ctx.beginPath(); ctx.moveTo(-0.08, 0.06); for (let i = 1; i <= 4; i++) ctx.lineTo(-0.08 + i * 0.04, 0.06 + (i % 2 ? -0.025 : 0)); ctx.stroke();
       } else if (idle === 'yawn') {
         // あくび: 目を閉じて口を縦に大きく開け、少し上を向く
-        const k = Math.max(0, Math.sin(Math.min(1, ((this.idleT - 7) % 3) / 1.3) * Math.PI)); // 動き出した後の表情のつなぎでは idleT が 0 に戻るので負にしない（楕円の半径が負になって描画が止まっていた）
+        const k = yawnK(this.idleT, shape === 'round' ? 11 : 29); // 動き出した後の表情のつなぎでは idleT が 0 に戻るので負にしない（楕円の半径が負になって描画が止まっていた）
         for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 0.13, -0.1, 0.05, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke(); }
         ctx.fillStyle = '#5a1020'; ctx.beginPath(); ctx.ellipse(0, 0.07, 0.05 + 0.02 * k, 0.03 + 0.07 * k, 0, 0, TAU); ctx.fill();
         ctx.fillStyle = '#ff8a9a'; ctx.beginPath(); ctx.ellipse(0, 0.07 + 0.045 * k, 0.03 * k, 0.02 * k, 0, 0, TAU); ctx.fill();

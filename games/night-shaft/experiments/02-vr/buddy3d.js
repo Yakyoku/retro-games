@@ -53,10 +53,16 @@ export class Buddy3D {
     // 顔に近すぎると視界をふさぐので、斜め前 1m あまり・目より少し上に浮かべる
     const tx = head.x + side * 0.95, ty = dead ? head.y - 1.0 : head.y + 0.3 + Math.sin(t * 2.6) * 0.03, tz = head.z - 0.6;
     const k = dead ? 3 : 7;
+    const vx0 = this.vel.x, vz0 = this.vel.z;
+    // ブレーキ（速さと逆向きの加速）で少し沈んで浮き上がる（2D と同じ shared/art/buddy.js の値）
+    const brake = dead ? 0 : Math.max(0, -(this.vel.x * (this.ax || 0) + this.vel.z * (this.az || 0)) / (Math.hypot(this.vel.x, this.vel.z) || 1));
     this.vel.x += ((tx - this.pos.x) * k * k - this.vel.x * 2 * k) * dt;
-    this.vel.y += ((ty - this.pos.y) * k * k - this.vel.y * 2 * k) * dt;
+    this.vel.y += ((ty - this.pos.y) * k * k - this.vel.y * 2 * k - brake * BUDDY_K.dipA * k * k) * dt;
     this.vel.z += ((tz - this.pos.z) * k * k - this.vel.z * 2 * k) * dt;
     this.pos.addScaledVector(this.vel, dt);
+    if (dt > 0) { this.ax = (this.vel.x - vx0) / dt; this.az = (this.vel.z - vz0) / dt;
+      const want = dead ? 0 : Math.min(1, Math.hypot(this.ax, this.az) / 6 + Math.hypot(this.vel.x, this.vel.z) / 10);
+      this.thrust = (this.thrust || 0) + (want - (this.thrust || 0)) * (1 - Math.exp(-dt / BUDDY_K.thrustT)); }
     if (this.pos.distanceTo(head) > 4) { this.pos.set(tx, ty, tz); this.vel.set(0, 0, 0); } // 扉・エスカレーター・かごで離れたら追いつく
     g.position.copy(this.pos);
     if (warn) g.position.x += Math.sin(t * 45) * 0.006;
@@ -71,7 +77,7 @@ export class Buddy3D {
     let spinA = 0; if (this.spin >= 0) { this.spin += dt * 9; spinA = this.spin; if (this.spin >= Math.PI * 2) this.spin = -1; }
     this.body.rotation.set(0, this.yaw + spinA, Math.max(-0.4, Math.min(0.4, -this.vel.x * 0.15)) + (dead ? 0.6 : 0));
     this.body.rotation.z += this.tiltG * 0.35; // 上下の案内はレンズを上下に傾ける（ばねで遅れて）
-    this.prop.rotation.y += dt * (dead ? 4 : 40);
+    this.prop.rotation.y += dt * (dead ? 4 : BUDDY_K.propBase + BUDDY_K.propGain * (this.thrust || 0)); // 加速・ブレーキで回転を上げる
     this.eyeMat.color.set(dead ? 0x555a63 : warn ? 0xff3b3b : 0x7fe0ff);
     this.warn.visible = warn && Math.floor(t * 6) % 2 === 0;
     this.arrow.visible = !dead && !!gy;

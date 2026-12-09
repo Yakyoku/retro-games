@@ -219,8 +219,16 @@ export class World {
     // 鳥
     this.birds.forEach((bm, i) => {
       const bd = hz.birds[i]; bm.group.visible = !!bd; if (!bd) return;
-      bm.group.position.set(bd.phase === 'warn' ? -bd.dir * (b.halfW + 2.5) : bd.x, bd.by ?? bd.y, bd.z + 0.25);
-      bm.group.rotation.set(0, bd.dir > 0 ? Math.PI / 2 : -Math.PI / 2, Math.sin(performance.now() / 200) * 0.1);
+      /* 見た目だけの弧: 主人公から離れた所では沖を飛び、主人公の手前で壁ぎわへ寄ってまた離れる。進む向きへ機首を向け、
+         曲がる内側へ体を傾ける（傾き＝atan(速さ×曲がる速さ／重力)、見やすいよう 1.6 倍・最大 0.75rad） */
+      const bx = bd.phase === 'warn' ? -bd.dir * (b.halfW + 2.5) : bd.x, rx = bx - P.body.x, off = Math.max(0, Math.abs(rx) - 0.6), ex = Math.exp(-(off * off) / 2.56);
+      const zo = 0.7 * (1 - ex), dzdx = 0.7 * ex * 2 * off / 2.56 * Math.sign(rx);   /* なめらかな弧（傾きが途中で跳ばない）: 主人公の ±0.6m は壁ぎわ、離れると沖 0.7m（2.2m だと通常画面のカメラの横に出て見えなくなった＝撮影で確認） */
+      bm.group.position.set(bx, bd.by ?? bd.y, bd.z + 0.25 + zo);
+      const yaw = Math.atan2(bd.dir, bd.dir * dzdx); /* 機首（体の +z）を進む向きへ */
+      bm.yawRate = dt > 0 && bm.yaw0 != null ? Math.atan2(Math.sin(yaw - bm.yaw0), Math.cos(yaw - bm.yaw0)) / dt : 0; bm.yaw0 = yaw;
+      const v = bd.phase === 'warn' ? 0 : 3.2, bank = Math.max(-0.75, Math.min(0.75, -Math.atan(v * bm.yawRate / 9.8) * 1.6));
+      bm.bank = (bm.bank ?? 0) + (bank - (bm.bank ?? 0)) * (1 - Math.exp(-dt * 6));
+      bm.group.rotation.set(0, yaw, 0); bm.group.rotateZ(bm.bank);
       bm.update(dt, bd.phase === 'warn' ? 0.6 : 1.0); /* 飛んでいる間は毎秒 2.9 回 */
     });
     /* カモメが来る前の「顔見せ」: ゲーム中のカモメは頭が 12px ほどで顔が読めない（撮影で確認）。予告のあいだだけ、画面の外で待っているカモメの顔を小窓に映す */

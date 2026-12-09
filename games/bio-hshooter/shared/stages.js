@@ -99,8 +99,8 @@ const s2 = {
     sp(82, 'hatcher', { on: 'ceil' }), sp(90, 'hatcher', { on: 'floor' }),
     sp(98, 'drifter', { y: c2(104), n: 6, amp: 1.6 }),
     sp(106, 'lantern', { y: c2(112), drop: 'A' }),
-    sp(126, 'hookjaw', { fromLeft: true, n: 3, gap: 30, y: 9 }), // 自走 41: 110 だとハッチャー 2 体のニットと背後のフックジョーが重なりミスの山（scroll 70 台）→ ハッチャーを抜けた後へ
-    sp(120, 'nodule', { on: 'floor' }), sp(124, 'nodule', { on: 'ceil' }), sp(128, 'nodule', { on: 'floor' }), sp(132, 'nodule', { on: 'ceil' }),
+    sp(126, 'hookjaw', { fromLeft: true, n: 3, gap: 30, y: 12 }), /* 自走 135: y 9（自機のいつもの高さ）だと背後から体当たりされるミスが scroll 93.8 に集中（30 回中 7）→ 12 */ // 自走 41: 110 だとハッチャー 2 体のニットと背後のフックジョーが重なりミスの山（scroll 70 台）→ ハッチャーを抜けた後へ
+    sp(120, 'nodule', { on: 'floor' }), sp(124, 'nodule', { on: 'ceil' }), sp(128, 'nodule', { on: 'floor', quiet: true }), sp(132, 'nodule', { on: 'ceil' }), /* 自走 135: 4 台の砲台に左端へ追い込まれるミス（scroll 107〜120）→ 3 台目は撃たない */
     sp(140, 'puff', { y: c2(146) }), sp(148, 'coilworm', { y: c2(154), spd: 6 }), // 自走 76: 砲台の並ぶ狭い通路で体当たりされるミス（127 付近）→ 74 のものと同じく速く抜けさせる
     sp(158, 'lantern', { y: c2(164), drop: 'S' }),
     sp(162, 'stilter', { on: 'floor' }), sp(166, 'stilter', { on: 'ceil' }),
@@ -175,7 +175,7 @@ const s3 = {
 // ---------------------------------------------------------------- 第 4 面
 const shard = (x, y, w, h) => ({ x, y, w, h, kind: 'crystal' });
 const s4 = {
-  press: 1.8, bspd: 1.12, /* 自走 100: 1.07→1.12 */ id: 4, name: 'HEART OF THE BLOOM', ja: '花芯', music: 'stage4', speed: 2.2, bossStop: 244, checkpoints: [0, 82, 164, 232],
+  press: 2.1, /* 自走 135: 1.8→2.1（人並みの自動操作 1.4→1.6、第 3 面 1.4 より上に） */ bspd: 1.12, /* 自走 100: 1.07→1.12 */ id: 4, name: 'HEART OF THE BLOOM', ja: '花芯', music: 'stage4', speed: 2.2, bossStop: 244, checkpoints: [0, 82, 164, 232],
   recover: ['M', 'S'],
   // 花芯: 毒の紫と死の緑、全体が心臓のように脈打つ
   palette: { sky: 0x020004, fog: 0x0b0314, metal: 0x4a3c62, flesh: 0x1a0826, glow: 0xc23cff, accent: 0x5cff8e, toxic: 0xd04cff, nebula: [0x22053a, 0x053626], quake: 1 },

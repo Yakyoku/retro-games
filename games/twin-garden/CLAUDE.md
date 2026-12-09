@@ -150,6 +150,7 @@ games/twin-garden/
 - 2026-12-09 改善 105 回目（動き 8 のまま、個性 8→9）: shared/anim/persona.js（PERSONA round: 1 周 0.55・つぶれ 0.13・着地の幅 0.35、square: 1 周 1.3・上下 0.1 倍・傾き 0.07。personaPose(kind, ph, h) → {y, sx, sy, roll}）。位相は gait.js の advanceGait に PERSONA を渡して距離から。2D は drawPlayerBase の移動中の bob・sway とつぶれ、3D は placeActor の bob（ふだんの上下は止まっているときだけ）・body.scale・ソラの rotation.z。連続画像 docs/motion/persona-2d.png。試験 2 件（108 件）
 - 2026-12-09 改善 106 回目（動き 8 のまま、特殊動作 8→9）: hop.js の joyLevel に turns（1 匹 0・ほか 1）と joySpin(joy, el)（踏み切り A 秒のあと sec までに smoothstep で turns 回）。2D は drawPlayerBase の ctx.rotate に足す（アカネ右回り・ソラ左回り、2π で割った余り）、3D は placeActor の body.rotation.y（ミスの回転が優先）。docs/motion/joy-spin-2d.png（mood.happy を defineProperty で固定）。試験 1 件（109 件）
 - 2026-12-09 改善 107 回目（動き 8 のまま、つなぎ 8→9）: hurt.js の HURT に ramp 0.05。角度を gf(τ) = (1 − e^(−dτ))/d − (1 − e^(−(d+1/ramp)τ))/(d+1/ramp) の比に（速さが 0 から上がって指数で減速する形の積分、T で 2 回転のまま）。最初は smoothstep を掛けたが、0.15 秒の後に速さが 32→17rad/秒へ急に落ちる角ができたのでやめた。1 フレーム目 30.4→5.1rad/秒（docs/motion/hurt-ramp.json）。試験 1 件（110 件）
+- 2026-12-09 改善 108 回目（動き 8 のまま、大きさ 8→9）: 3D の 6 面で外接箱を測り直し（アカネ 1.27・ソラ 1.1・キノコの子 0.46・イガ火 0.9）、motion-audit の sizes にイガ火の行と歩き方の新しい値、docs/motion/sizes-3d.json。測る途中で 3D のページが読み込めない（window.__app が無い）ことに気づいた: 改善 104 で scene.js のばね草の forEach の 1 行の末尾にコメントを足し、閉じかっこ }); がコメントの中に入って構文エラー。node --test と check.js は通っていた（ブラウザーでしか読まないファイル）。直して、tools/check.js に全 .js/.mjs の node --check を追加（壊した版で NG になることを確認）。改善 104〜107 の 3D は直した後にページで通し（動かす・捕獲・面の切り替え、エラー 0）
 
 ## 未解決・未確認
 - Quest 3 実機・iPad 実機・50 インチ実物・人の耳での試聴（docs/TEST_REPORT.md）

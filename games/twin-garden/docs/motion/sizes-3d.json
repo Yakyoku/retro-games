@@ -1,0 +1,47 @@
+{
+ "note": "2026-12-09 改善 108: 3D の 6 面で見えている部品の外接箱の高さ（盤の単位）を測り直し、イガ火を加えた。歩き方（改善 105）で自機の上下が変わったので行も更新",
+ "heights": {
+  "red": 1.27,
+  "blue": 1.1,
+  "mush": 0.46,
+  "burr": 0.9,
+  "beetle": 0.46
+ },
+ "table": [
+  {
+   "name": "アカネ（走る・跳ねる）",
+   "height": 1.27,
+   "bobRatio": 0.094,
+   "bobHz": 9.09,
+   "speedHeightsPerSec": 3.94
+  },
+  {
+   "name": "ソラ（走る・すべる）",
+   "height": 1.1,
+   "bobRatio": 0.011,
+   "bobHz": 3.85,
+   "speedHeightsPerSec": 4.55
+  },
+  {
+   "name": "キノコの子（ふだん）",
+   "height": 0.46,
+   "bobRatio": 0.261,
+   "bobHz": "0.83〜1.19",
+   "speedHeightsPerSec": 0.76
+  },
+  {
+   "name": "トゲムシ（歩く、改善 94 の値）",
+   "height": 0.46,
+   "bobRatio": 0.043,
+   "bobHz": "1 歩ごと",
+   "speedHeightsPerSec": 4.35
+  },
+  {
+   "name": "イガ火（転がって追う）",
+   "height": 0.9,
+   "bobRatio": 0.111,
+   "bobHz": 0.95,
+   "speedHeightsPerSec": 2.89
+  }
+ ]
+}

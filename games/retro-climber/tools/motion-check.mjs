@@ -212,6 +212,13 @@ const res = await page.evaluate(async () => {
     const D = (r) => Math.round(r * 180 / Math.PI), run = a.slice(70, 97), after = a.slice(102);
     let settle = null; for (let i = after.length - 1; i >= 0; i--) if (Math.abs(after[i]) > 0.035) { settle = +((i + 1) / 60).toFixed(2); break; }
     out.secondary = { towelRunDeg: D(run.reduce((s, v) => s + v, 0) / run.length), towelPeakDeg: D(Math.max(...a)), towelSwingBackDeg: D(Math.min(...after)), settleS: settle, minaPonyRun: '走ると +26° なびき、揺れが 6→11 rad/秒' }; }
+    // 口ひげ: 落下（vy -5.5 m/秒）から着地したときの先のしなり（度）と収まる（±1° 以内）までの秒数、走っている間の揺れの幅
+    { const h = makeHero(); new THREE.Scene().add(h); const ang = []; for (let i = 0; i < 20; i++) poseHero(h, { ...base }, 1 / 60);
+      for (let i = 0; i < 12; i++) poseHero(h, { ...base, state: 'air', vy: -5.5 }, 1 / 60);
+      for (let i = 0; i < 90; i++) { poseHero(h, { ...base, landT: Math.max(0, 0.16 - i / 60), landV: 5.5 }, 1 / 60); ang.push(h.userData.mus[1].j.rotation.z); }
+      let st = 0; for (let i = ang.length - 1; i >= 0; i--) if (Math.abs(ang[i]) > 1 * Math.PI / 180) { st = (i + 1) / 60; break; }
+      const rr = []; for (let i = 0; i < 90; i++) { poseHero(h, { ...base, moving: true, speedK: 1, walkPhase: i * 0.27 }, 1 / 60); if (i > 30) rr.push(h.userData.mus[1].j.rotation.z); }
+      const D = (v) => Math.round(v * 180 / Math.PI); out.secondary.moustache = { landPeakDeg: D(Math.max(...ang.map(Math.abs))), settleS: +st.toFixed(2), runSwingDeg: D(Math.max(...rr) - Math.min(...rr)) }; }
   // ---- 15. やられ: 原因と当たった向きで反応が変わるか（倒れる向き・飛ばされる距離・最高点・つぶれ）
   { const one = (c, hd) => { const h = makeHero(); new THREE.Scene().add(h); h.rotation.y = 0.62; let top = 0, dx = 0, sq = 1;
       for (let i = 0; i <= 120; i++) { h.position.set(0, 0, 0); poseHero(h, { ...base, state: 'dead', deadT: i / 60, deathCause: c, hitDir: hd }, 1 / 60); top = Math.max(top, h.userData.body.position.y); dx = h.position.x; sq = Math.min(sq, h.userData.squash); }

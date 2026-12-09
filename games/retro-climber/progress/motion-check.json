@@ -1,5 +1,5 @@
 {
- "at": "2026-12-09T21:20:52.780Z",
+ "at": "2026-12-09T21:23:41.345Z",
  "heroHeightM": 0.95,
  "walk60": {
   "slideCm": [
@@ -173,8 +173,8 @@
   ],
   "blinks": 15,
   "blinkIntervalS": [
-   2.52,
-   4.83
+   2.95,
+   4.73
   ],
   "blinkDurS": 0.1,
   "breathCm": 4.19,
@@ -452,7 +452,12 @@
   "towelPeakDeg": 80,
   "towelSwingBackDeg": -34,
   "settleS": 1.07,
-  "minaPonyRun": "走ると +26° なびき、揺れが 6→11 rad/秒"
+  "minaPonyRun": "走ると +26° なびき、揺れが 6→11 rad/秒",
+  "moustache": {
+   "landPeakDeg": 16,
+   "settleS": 0.93,
+   "runSwingDeg": 2
+  }
  },
  "hit": {
   "barrelFromLeft": {

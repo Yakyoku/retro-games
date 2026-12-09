@@ -89,8 +89,10 @@ export function makeHero() {
   head.add(mesh(sph(0.17), skin, 0, 0, 0, 1, 0.98, 0.96));
   head.add(mesh(sph(0.058), skin, 0, -0.045, 0.162, 1, 0.92, 1));         // 鼻
   const mous = M('moustache', { color: 0x3a2416, roughness: 0.85 });
+  const mus = [];   // 口ひげは鼻の下の付け根を軸に上下に揺れる（揺れ物。poseHero の mus）
   for (const s of [-1, 1]) {
-    const m = mesh(sph(0.058), mous, s * 0.058, -0.098, 0.138, 1.6, 0.72, 0.75); m.rotation.z = s * -0.38; head.add(m);   // 太い口ひげ（小さく映っても読める）
+    const mj = joint(head, s * 0.012, -0.092, 0.145); mus.push({ j: mj, s });
+    const m = mesh(sph(0.058), mous, s * 0.046, -0.006, -0.007, 1.6, 0.72, 0.75); m.rotation.z = s * -0.38; mj.add(m);   // 太い口ひげ（小さく映っても読める）
     head.add(mesh(sph(0.026), skin, s * 0.168, 0, 0, 0.6, 1, 1));          // 耳
   }
   const eyes = [];
@@ -143,7 +145,7 @@ export function makeHero() {
   helm.traverse((o) => { if (o.isMesh) o.castShadow = false; });   // つばの影で顔が暗くならないように
   head.rotation.order = 'YXZ';   // 首は「左右に向けてから、その向きで上下にうなずく」（視線を危険へ向けたとき、上下が横倒しにならない）
   head.scale.setScalar(1.15);   // 頭を大きく（当時の作品のように、顔で役割が伝わる比率へ）
-  root.userData = { body, hips, torso, neck, head, helm, eyes, arms, legs, hammer, towel, tw: { a: 0, v: 0, z: 0, zv: 0, spd: 0 }, t: 0, squash: 0, lean: 0, blink: 0 };
+  root.userData = { body, hips, torso, neck, head, helm, eyes, arms, legs, hammer, towel, tw: { a: 0, v: 0, z: 0, zv: 0, spd: 0 }, mus, mw: { a: 0, v: 0, pv: 0 }, t: 0, squash: 0, lean: 0, blink: 0 };
   return root;
 }
 
@@ -390,6 +392,15 @@ export function poseHero(h, s, dt) {
     tw.a = Math.max(-0.6, Math.min(1.4, tw.a));
     tw.zv += (w * w * (Math.sin(t * 1.7) * 0.04 - tw.z) - 2 * z * w * tw.zv) * dt; tw.z += tw.zv * dt;
     u.towel.rotation.set(tw.a, 0, tw.z);
+  }
+  // 口ひげの揺れ: 頭の上下の加速度で、先が慣性で遅れて上下にしなり、ばね（ω=16・減衰比 0.18）で戻る。着地・跳び上がり・走りの上下で揺れる
+  if (u.mus && dt > 0) {
+    const mw = u.mw, v = (s.state === 'air' ? s.vy : 0) + (u._vbodyYs || 0), dv = Math.max(-8, Math.min(8, v - mw.pv)); mw.pv = v;
+    mw.v -= dv * 0.7;   // 速さの変化を衝撃として（上へ速くなると先は下へ遅れる）
+    const w = 16, z = 0.18, n = Math.max(1, Math.ceil(dt * 240)), hh = dt / n;
+    for (let i = 0; i < n; i++) { mw.v += (-w * w * mw.a - 2 * z * w * mw.v) * hh; mw.a += mw.v * hh; }
+    mw.a = Math.max(-0.5, Math.min(0.5, mw.a));
+    for (const m of u.mus) m.j.rotation.z = m.s * mw.a;   // + で先が上がる
   }
   // まばたき・目の向き
   u.blink -= dt; const closed = u.blink < 0.1 && u.blink > 0;

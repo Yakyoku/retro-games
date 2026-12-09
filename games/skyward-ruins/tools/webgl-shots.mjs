@@ -24,6 +24,8 @@ const scenes = {
   settings: [{ key: 'ArrowDown', n: 6 }, { key: 'Enter' }, { wait: 800 }, { shot: 'settings' }],
   play3d: [{ key: 'ArrowDown' }, { wait: 500 }, { shot: 'before3d' }, { key: 'Enter' }, { wait: 4000 }, { shot: 'play3d-start' }, { fire: 6000 }, { shot: 'play3d-6s' }, { fps: 8000, label: '3D 通常' }, { key: 'Escape' }, { wait: 800 }, { shot: 'pause3d' }],
   menu: [{ key: 'ArrowDown' }, { wait: 500 }, { shot: 'menu-down1' }, { key: 'ArrowDown' }, { wait: 500 }, { shot: 'menu-down2' }],
+  // タッチ（スマホ縦 390×844 の座標。対空ボタンは右下の上、対地はその左下、左 55% が移動の領域）
+  touch2d: [{ tap: [195, 332] }, { wait: 4000 }, { shot: 'touch2d-start' }, { touchPlay: 5000 }, { shot: 'touch2d-5s' }],
   play2d: [{ key: 'Enter' }, { wait: 4000 }, { fire: 6000 }, { shot: 'play2d-6s' }, { fps: 8000, label: '2D 通常' }],
 };
 const which = (process.env.SCENES || Object.keys(scenes).join(',')).split(',');
@@ -31,17 +33,28 @@ const report = { at: new Date().toISOString(), viewport: `${vw}x${vh}`, scenes: 
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
 for (const name of which) {
   const r = { errors: [], fps: [] }; report.scenes[name] = r;
-  const page = await browser.newPage({ viewport: { width: vw, height: vh } });
+  const touchScene = name.startsWith('touch');
+  const page = await browser.newPage({ viewport: { width: vw, height: vh }, hasTouch: touchScene, isMobile: touchScene });
   await page.route(`${ORIGIN}/**`, route => { const s = serve(new URL(route.request().url()).pathname); return s ? route.fulfill(s) : route.fulfill({ status: 404, body: '' }); });
   page.on('console', m => { if (m.type() === 'error') r.errors.push(m.text().slice(0, 300)); });
   page.on('pageerror', e => r.errors.push('pageerror: ' + String(e.message).slice(0, 300)));
   try {
     await page.goto(`${ORIGIN}/`, { waitUntil: 'load' });
     await page.waitForFunction(() => !!window.skywardUnity, null, { timeout: 180000 });
-    await page.click('#start'); await page.waitForTimeout(3500);
+    if (touchScene) await page.tap('#start'); else await page.click('#start');
+    await page.waitForTimeout(3500);
+    const cdp = touchScene ? await page.context().newCDPSession(page) : null;
+    const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map((p, i) => ({ x: p[0], y: p[1], id: i })) });
     for (const st of scenes[name]) {
       if (st.key) for (let i = 0; i < (st.n || 1); i++) { await page.keyboard.press(st.key); await page.waitForTimeout(250); }
       if (st.wait) await page.waitForTimeout(st.wait);
+      if (st.tap) { await touch('touchStart', [st.tap]); await page.waitForTimeout(120); await touch('touchEnd', []); await page.waitForTimeout(300); }
+      if (st.touchPlay) { // 左手で移動の指を左右に動かしながら、右手で対空ボタンを押し続ける（2 本指）
+        const air = [vw - 75, vh - 165];
+        for (let t = 0; t <= st.touchPlay; t += 100) { const dx = Math.sin(t / 600) * 50; await touch(t === 0 ? 'touchStart' : 'touchMove', [[110 + dx, vh - 250], air]); await page.waitForTimeout(100); }
+        await page.screenshot({ path: path.join(out, 'touch-holding.png') });
+        await touch('touchEnd', []);
+      }
       if (st.shot) await page.screenshot({ path: path.join(out, st.shot + '.png') });
       if (st.fire) { // 撃ちながら左右に動く
         await page.keyboard.down('KeyZ');

@@ -1,7 +1,8 @@
 // 当たった時のひるみ（見た目だけ。ルールの位置・当たり判定は変えない）。2D・3D・計測（tests/motion.mjs）が同じ式を使う。
 // ルールは被弾のたびに e.hitN を増やし、e.hitVx/hitVy（弾の速度）と e.hitD（ダメージ）を残す。
 // 弾の進む向きへ 2 フレームで押され、8 フレームかけて戻る。押される量はダメージに比例し、大きい敵ほど小さい。
-export const FLINCH = { out: 2 / 60, back: 8 / 60 };
+// tilt: 中型以上（半径 0.7 以上）は押されると同時にのけぞる（上が弾の向きへ傾く。地面に付いた敵は半分）。12/10
+export const FLINCH = { out: 2 / 60, back: 8 / 60, tilt: 0.14, tiltMinR: 0.7 };
 export function flinch(st, e, dt) {
   if (e.boss) return null;
   if ((e.hitN || 0) !== (st.hn || 0)) {
@@ -9,6 +10,7 @@ export function flinch(st, e, dt) {
     const v = Math.hypot(e.hitVx || 0, e.hitVy || 0) || 1;
     st.kx = (e.hitVx || 1) / v; st.ky = (e.hitVy || 0) / v;
     st.ka = Math.min(0.3, (0.07 + 0.05 * (e.hitD || 1)) / Math.max(0.6, e.r || 0.6)) * (e.anchor ? 0.5 : 1);
+    st.kr = (e.r || 0) >= FLINCH.tiltMinR ? -st.kx * FLINCH.tilt * Math.min(1, (e.hitD || 1) / 2 + 0.5) * (e.anchor ? 0.5 : 1) : 0;
     st.kt = 0;
   }
   if (st.kt === undefined || st.kt < 0) return null;
@@ -16,7 +18,7 @@ export function flinch(st, e, dt) {
   const T = FLINCH.out + FLINCH.back, p = st.kt;
   if (p >= T) { st.kt = -1; return null; }
   const k = p < FLINCH.out ? p / FLINCH.out : (1 - (p - FLINCH.out) / FLINCH.back) ** 2;
-  return { dx: st.kx * st.ka * k, dy: st.ky * st.ka * k, k };
+  return { dx: st.kx * st.ka * k, dy: st.ky * st.ka * k, k, rot: (st.kr || 0) * k };
 }
 // 撃破の崩れ（見た目だけ）: 中型以上（半径 0.7 以上）の敵は、倒れた瞬間に弾の向きへ傾きながら押されて縮み、5 フレームで消える
 // （爆発の火の塊の下で形が崩れて見える）。地面・天井に付いた敵は押される量を半分に。小型は従来どおり爆発で消える

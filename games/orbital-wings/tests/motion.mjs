@@ -199,7 +199,7 @@ const stat = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y
 
 // ---- 15: 当たった向きのひるみ（自動操縦で撃って、被弾ごとにひるみの向きと弾の向きの角度差・押される量を記録） ----
 {
-  const ang = [], amp = {}, deaths = { n: 0, dir: 0 }, kinds = new Set(), cr = { n: 0, small: 0, notFound: 0, frames: [], dirErr: [], tilt: [], types: {} };
+  const ang = [], amp = {}, tiltT = {}, tiltSign = [], deaths = { n: 0, dir: 0 }, kinds = new Set(), cr = { n: 0, small: 0, notFound: 0, frames: [], dirErr: [], tilt: [], types: {} };
   for (const st of [1, 3, 5]) {
     const g = new Game({ stage: st, difficulty: 'normal', lives: 99, mode: 'practice', seed: 21 + st, invincible: true });
     g.debugFullPower?.();
@@ -226,13 +226,14 @@ const stat = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y
           const a1 = Math.atan2(s.ky, s.kx), a2 = Math.atan2(e.hitVy || 0, e.hitVx || 1); let d = Math.abs(a1 - a2); if (d > Math.PI) d = 2 * Math.PI - d;
           ang.push(d * 180 / Math.PI);
           const key = `${e.type}/${e.hitD}`; (amp[key] ||= []).push(+s.ka.toFixed(3)); kinds.add(Math.round(a2 * 180 / Math.PI / 15) * 15);
+          (tiltT[e.type] ||= []).push(+Math.abs(s.kr || 0).toFixed(3)); if (s.kr) tiltSign.push(Math.sign(s.kr) === -Math.sign(s.kx) ? 1 : 0);
         }
       }
     }
   }
   const amps = Object.fromEntries(Object.entries(amp).slice(0, 12).map(([k, v]) => [k, v[0]]));
   out.crumble = { params: CRUMBLE, deaths: deaths.n, crumbled: cr.n, smallNoCrumble: cr.small, notFound: cr.notFound, byType: cr.types, frames: stat(cr.frames), pushVsShotDeg: stat(cr.dirErr), tiltRad: stat(cr.tilt) };
-  out.flinch = { hits: ang.length, angleDiffDeg: stat(ang), pushByTypeAndDamage: amps, hitDirectionsDeg: [...kinds].sort((a, b) => a - b), deaths: deaths.n, deathsWithDirection: deaths.dir, outTicks: 2, backTicks: 8 };
+  out.flinch = { tiltByType: Object.fromEntries(Object.entries(tiltT).map(([k, v]) => [k, Math.max(...v)])), tiltTopFollowsShot: tiltSign.length ? +(tiltSign.reduce((a, b) => a + b, 0) / tiltSign.length).toFixed(3) : null, hits: ang.length, angleDiffDeg: stat(ang), pushByTypeAndDamage: amps, hitDirectionsDeg: [...kinds].sort((a, b) => a - b), deaths: deaths.n, deathsWithDirection: deaths.dir, outTicks: 2, backTicks: 8 };
 }
 
 // ---- 22: 揺れ物（触手の先端・ピコの光の尾）。shared/sway.js tipSway ----

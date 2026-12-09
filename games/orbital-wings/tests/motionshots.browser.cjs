@@ -121,6 +121,21 @@ const OUT = process.argv[2] || '.';
     for (let k = 0; k < 8; k++) { __snap(sh, `撃破（右へ） +${k * 3}t`, x0 + 1, y0, 5); __run(3); }
     return sh.c.toDataURL();
   });
+  // G2. 中型以上ののけぞり（shared/react.js FLINCH.tilt）: 半径 0.7 以上の敵に正面の弾が当たった瞬間から 1 tick ごと（緑の線 = 水平）
+  await save('motion-hit-tilt.png', async () => {
+    const sh = __sheet(8, 2, 180);
+    for (const st of [1, 2, 3, 4, 5, 6, 7]) {
+      if (sh.n >= 16) break;
+      __ow.startGame('practice', st, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true;
+      const fnd = () => g.enemies.find((e) => !e.dead && !e.boss && e.r >= 0.7 && e.hp >= 2 && !e.anchor && e.x > g.camX + 10 && e.x < g.camX + 26 && e.y > 3 && e.y < 15 && e.type !== 'tentacle');
+      let e = null; for (let i = 0; i < 20000 && !(e = fnd()); i++) __run(1, { my: 0.05 });
+      if (!e) continue;
+      __runR(2, {}); const x0 = e.x, y0 = e.y, freeze = () => { e.x = e.px = x0; e.y = e.py = y0; e.vx = 0; e.vy = 0; };
+      e.hitVx = 0.5; e.hitVy = 0; g.damage(e, 1, 0, e.x, e.y, e.z); e.hp = Math.max(e.hp, 2);
+      for (let k = 0; k < 8; k++) { freeze(); g.ebullets.length = 0; __snap(sh, `${e.type}${e.anchor ? '（地面）' : ''} +${k}t`, x0, y0, e.r * 3.4); const i = sh.n - 1, cx = (i % sh.cols) * sh.cell, cy = Math.floor(i / sh.cols) * (sh.cell + 26) + sh.cell / 2; sh.x.strokeStyle = '#00ff88'; sh.x.lineWidth = 1; sh.x.beginPath(); sh.x.moveTo(cx, cy); sh.x.lineTo(cx + sh.cell, cy); sh.x.stroke(); g.tick({}); __ow.handleEvents(g.drainEvents()); }
+    }
+    return sh.c.toDataURL();
+  });
   // H. 面ごとの空気: 同じ爆発（中・機械）を各面で起こし、0.25 秒ごとに撮る（破片と煙の流れ方の違い）
   await save('motion-medium.png', async () => {
     const sh = __sheet(5, 7, 170);

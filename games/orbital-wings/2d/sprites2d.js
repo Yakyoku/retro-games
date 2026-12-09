@@ -1157,7 +1157,7 @@ export function drawEnemy(R, e, x, y) {
   if (!d) return false;
   const ctx = R.ctx, v = V(e), f = e.flash || 0;
   if (CROWD.types[e.type]) { x += v.cx || 0; y += v.cy || 0; }
-  { const fl = flinch(v, e, R.dt); if (fl) { x += fl.dx; y += fl.dy; } }   // 当たった向きにひるむ（shared/react.js）
+  let flr = 0; { const fl = flinch(v, e, R.dt); if (fl) { x += fl.dx; y += fl.dy; flr = fl.rot; } }   // 当たった向きにひるむ・中型以上はのけぞる（shared/react.js）
   R.ex = x; R.ey = y;
   // 被弾反応（C28）: 体力が減った瞬間に火花。白フラッシュと一瞬の拡大は各描画で f を使う
   if (v.hp !== undefined && e.hp < v.hp && !d.world) {
@@ -1167,7 +1167,7 @@ export function drawEnemy(R, e, x, y) {
   }
   v.hp = e.hp;
   if (d.world) { d(R, e, f, v); return true; }
-  ctx.save(); ctx.translate(x, y);
+  ctx.save(); ctx.translate(x, y); if (flr) ctx.rotate(flr);
   if (f > 0.05) { const s = 1 + f * 0.07; ctx.scale(s, s); }
   d(R, e, f, v);
   ctx.restore();

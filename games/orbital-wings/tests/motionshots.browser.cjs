@@ -40,7 +40,7 @@ const OUT = process.argv[2] || '.';
     // 振り向き: 左へ歩いているウォーカーの右側へ自機を移して、向きを変えさせる（3 tick ごと）
     const ft = () => g.enemies.find((q) => q.type === 'walker' && !q.dead && q.anchor === 'f' && q.jump === 0 && q.crouch === 0 && q.y > 2.6 && q.vx < -0.04 && q.x > g.camX + 8 && q.x < g.camX + 20);
     let tq = null; for (let i = 0; i < 12000 && !(tq = ft()); i++) __run(1, { my: 0.1 });
-    if (tq) { g.player.x = tq.x + 5; for (let i = 0; i < 60 && tq.vx < -0.008; i++) __run(1, () => { g.player.x = Math.max(g.player.x, tq.x + 3); return {}; }); const cy2 = tq.y - 0.1; for (let k = 0; k < 10; k++) { __snap(sh, `振り向き +${k * 3}t`, tq.x, cy2, 3.4); __run(3, () => { g.player.x = Math.max(g.player.x, tq.x + 3); return {}; }); } }
+    if (tq) { g.player.x = tq.x + 5; for (let i = 0; i < 60 && tq.vx < -0.008; i++) __run(1, () => { g.player.x = Math.max(g.player.x, tq.x + 3); return {}; }); const cy2 = tq.y - 0.1; for (let k = 0; k < 10; k++) { __snap(sh, `振り向き +${k * 3}t`, tq.x, cy2, 3.4); __runR(3, () => { g.player.x = Math.max(g.player.x, tq.x + 3); return {}; }); } }
     return sh.c.toDataURL();
   });
   // B. 自機の傾き: 上へ 14 tick 押して離す（2 tick ごと）

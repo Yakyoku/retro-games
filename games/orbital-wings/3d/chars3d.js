@@ -300,18 +300,33 @@ export class Chars3D {
         const W = (fa, side) => [lx + fwX * fa + sdX * side, lz + fwZ * fa + sdZ * side];
         const hb = P.by - 0.17, L1 = 0.44, L2 = 0.5;
         _qy.setFromAxisAngle(AXIS_Y, yaw);
+        // 振り向きの踏み替え（shared/gait.js の ts）: 足は地面に残し、1 本ずつ振り向いた後の位置へ踏み替える。踏み替えた足は振り向いた後の向きで歩く
+        const turning = P.legs.some((l) => l.ts >= 0) && !!st.tw;
+        const yawF = e.vx < 0 ? 0 : e.vx > 0 ? PI : yaw, WF = (fa, side) => [lx - Math.cos(yawF) * fa + Math.sin(yawF) * dir * side, lz + Math.sin(yawF) * fa + Math.cos(yawF) * dir * side];
+        if (turning && !st.tw3) st.tw3 = P.legs.map((l, i) => W(l.f, (i === 0 ? 1 : -1) * 0.36).map((v, k) => v + (k === 0 ? cam : 0)));
+        if (!turning) st.tw3 = null;
         P.legs.forEach((l, i) => {
           const side = (i === 0 ? 1 : -1) * 0.36;
-          // 脚の面の中で 2 本の骨を解く（膝は進む向きの後ろへ曲がる）
-          const da = l.f, db = l.y - hb, d = clamp(Math.hypot(da, db), 0.12, L1 + L2 - 0.01), an = Math.atan2(db, da);
+          let footW = null;
+          if (st.tw3 && l.ts >= 0) {
+            const s0 = st.tw3[i], s0x = s0[0] - cam, t = WF(l.f, side);
+            if (l.ts <= 0) footW = [s0x, s0[1]];
+            else if (l.ts >= 1) footW = t;
+            else { const k = l.ts * l.ts * (3 - 2 * l.ts); footW = [s0x + (t[0] - s0x) * k, s0[1] + (t[1] - s0[1]) * k]; }
+          }
+          // 脚の面の中で 2 本の骨を解く（膝は進む向きの後ろへ曲がる）。足が決まっている時は腰から足への水平の向きを面にする
+          const [hx, hz] = W(0, side);
+          let ux = fwX, uz = fwZ, dA = l.f;
+          if (footW) { const vx = footW[0] - hx, vz = footW[1] - hz, h = Math.hypot(vx, vz); dA = h; if (h > 1e-4) { ux = vx / h; uz = vz / h; if (ux * fwX + uz * fwZ < 0) dA = -h, ux = -ux, uz = -uz; } }
+          const da = dA, db = l.y - hb, d = clamp(Math.hypot(da, db), 0.12, L1 + L2 - 0.01), an = Math.atan2(db, da);
           const A = Math.acos(clamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1));
           const ka = Math.cos(an - A) * L1, kb = hb + Math.sin(an - A) * L1, fa = Math.cos(an) * d, fb = hb + Math.sin(an) * d;
-          const [hx, hz] = W(0, side), [kx, kz] = W(ka, side), [fx, fz] = W(fa, side);
+          const [kx, kz] = [hx + ux * ka, hz + uz * ka], [fx, fz] = [hx + ux * fa, hz + uz * fa];
           const hy = ly + dir * hb, ky = ly + dir * kb, fy = ly + dir * fb;
           quatAlong(kx - hx, ky - hy, kz - hz, _q); b.limb.put3(hx, hy, hz, 0.085, L1, 0.085, _q, 0x8a6a1e);
           quatAlong(fx - kx, fy - ky, fz - kz, _q); b.limb.put3(kx, ky, kz, 0.065, Math.hypot(fx - kx, fy - ky, fz - kz), 0.065, _q, 0x4a5468);
           b.sph.put3(kx, ky, kz, 0.1, 0.1, 0.1, Q_ID, 0xc8ccd8);
-          const [px, pz] = W(fa - 0.06, side);
+          const [px, pz] = footW ? [fx - fwX * 0.06, fz - fwZ * 0.06] : W(fa - 0.06, side);
           b.box.put3(px, fy - dir * 0.03, pz, 0.36, 0.09, 0.2, _qy, 0x39414f);
         });
         { const [gx, gz] = W(0.55, 0); S.put(SP.glow, gx, ly + dir * (0.25 + bob), gz, 0.5, 0.5, 0, 0xff3a2a, 0.8);

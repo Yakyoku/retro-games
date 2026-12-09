@@ -583,9 +583,10 @@ function drawWalker(R, e, f, v) {
   if (air && !v.air) { for (let i = 0; i < 4; i++) R.fx.smoke(R.ex + (R01() - 0.5) * 0.8, R.ey - dir * 0.75, (R01() - 0.5) * 2, dir * 0.3, 0.25, 0.5, 0.45, 'dust'); R.fx.flashAt(R.ex - sg * 0.8, R.ey, 0.45, 0.08, 4); }
   v.air = air;
   const by = P.by, w = Math.max(0.08, Math.abs(fc));      // 振り向きの途中は真横から見た幅が細くなる
-  ctx.save(); ctx.scale(sg * w, dir);
-  // 奥の脚 → 体 → 手前の脚 の順でなく、従来どおり脚を先に描く（体が腰を隠す）
-  for (const l of P.legs) leg(ctx, l.hx, by - 0.1, l.hx - l.f, l.y, -1);
+  ctx.save(); ctx.scale(1, dir);
+  // 奥の脚 → 体 → 手前の脚 の順でなく、従来どおり脚を先に描く（体が腰を隠す）。
+  // 腰は体と一緒に回る（横幅 sg*w）が、足は世界の位置 l.ox（振り向きの間は地面に残して 1 本ずつ踏み替える。shared/gait.js）
+  for (const l of P.legs) leg(ctx, sg * w * l.hx, by - 0.1, l.ox, l.y, -sg);
   ctx.restore();
   // 胴は前のめり・止まると遅れて揺れる、上下は腰より少し遅れる。アンテナはしなる（shared/sway.js）
   const ws = walkerSway(v.ws || (v.ws = {}), (e.vx || 0) * 60, by - land * 0.1, R.dt);

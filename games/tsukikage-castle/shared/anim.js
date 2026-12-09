@@ -82,6 +82,13 @@ export const deadKey = (t) => keyed(DEAD_KEYS, t);
 // 接地の始まりの 0.02・終わりの 0.06 はキーポーズと混ぜて、角度が飛ばないようにする
 export const PLANT_END = 0.62;
 function legEnd(hx, hy, a) { const kx = hx + Math.sin(a[0]) * BONES.thigh, ky = hy - Math.cos(a[0]) * BONES.thigh, b = a[0] - a[1]; return [kx + Math.sin(b) * BONES.shin, ky - Math.cos(b) * BONES.shin]; }
+// 腰 (hx, hy) から足首 (tx, ty) へ届く腿と膝の角度（2 本の骨の逆運動学。膝は前へ曲がる。届かなければ伸ばしきる）
+function ikLeg(hx, hy, tx, ty) {
+  const L1 = BONES.thigh, L2 = BONES.shin, dx = tx - hx, dy = hy - ty, d = Math.min(L1 + L2 - 1e-4, Math.hypot(dx, dy));
+  const knee = Math.PI - Math.acos(Math.max(-1, Math.min(1, (L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2))));
+  const thigh = Math.atan2(dx, dy) + Math.acos(Math.max(-1, Math.min(1, (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d))));
+  return [thigh, knee];
+}
 const TOE = 0.2; // 足首からつま先まで（かかとを上げるときはつま先を支点にする）
 function plantRun(P, half, v, ank = 0) {
   if (v < STEP_U || v > PLANT_END) return;
@@ -90,9 +97,7 @@ function plantRun(P, half, v, ank = 0) {
   const k0 = runKey(STEP_U), a0 = [k0[0], k0[1]], x0 = legEnd(hx, BONES.thigh + BONES.shin + BONES.foot + runBob(STEP_U), a0)[0];
   const lift = Math.max(0, ank); // かかとが上がるぶん足首を持ち上げ、つま先の位置は床に残す
   const tx = x0 - (v - STEP_U) * STRIDE / 2 + TOE * (1 - Math.cos(lift)), ty = BONES.foot + TOE * Math.sin(lift); // 体が進んだぶん後ろへ（半歩 = STRIDE/2）
-  const L1 = BONES.thigh, L2 = BONES.shin, dx = tx - hx, dy = hy - ty, d = Math.min(L1 + L2 - 1e-4, Math.hypot(dx, dy));
-  const knee = Math.PI - Math.acos(Math.max(-1, Math.min(1, (L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2))));
-  const thigh = Math.atan2(dx, dy) + Math.acos(Math.max(-1, Math.min(1, (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d))));
+  const [thigh, knee] = ikLeg(hx, hy, tx, ty);
   const w = ease(Math.min((v - STEP_U) / 0.02, (PLANT_END - v) / 0.06, 1)), a = P[key];
   P[key] = [lerp(a[0], thigh, w), lerp(a[1], knee, w)];
   // 脚が届かず足首が持ち上がりきらないところでは、足首の高さに合わせてかかとの角度を決め、つま先を床から下へ入れない
@@ -179,7 +184,19 @@ export function knightPose(p, time) {
   if (st !== 'hurt' && st !== 'dead' && st !== 'climb' && p.lookK) P.head -= (p.look || 0) * 0.9 * p.lookK;
   P.blink = P.mood === 'hurt' || P.mood === 'win' || st === 'dead' ? 0 : blinkK(time); // 痛み・勝ちの顔は目の形が決まっているのでまばたきしない
   // 着地: 落ちてきた速さ（landK 0.3〜1.5、頂点からの普通の着地で 1）に比例して深く・長く沈む
-  if (p.landT > 0 && st !== 'crouch') { const k = p.landT / (p.landD || 0.12) * (p.landK ?? 1); P.hipY -= 0.08 * k; P.legF[1] += 0.5 * k; P.legB[1] += 0.5 * k; P.squash = 1 - 0.05 * k; }
+  // 床に着いている足（着地の前のポーズで足首が床の高さ＋1cm 以内）は、腰が沈んでも同じ場所に残し、膝を曲げて受け止める（めり込み・浮きを作らない）
+  if (p.landT > 0 && st !== 'crouch') {
+    const k = p.landT / (p.landD || 0.12) * (p.landK ?? 1), hy0 = P.hipY + P.bob;
+    const feet = [['legF', 0.04], ['legB', -0.04]].map(([key, hx]) => [key, hx, legEnd(hx, hy0, P[key])]);
+    P.hipY -= 0.08 * k; P.squash = 1 - 0.05 * k;
+    for (const [key, hx, f] of feet) {
+      if (f[1] < BONES.foot + 0.01) P[key] = ikLeg(hx, P.hipY + P.bob, f[0], BONES.foot);
+      else { // 宙にある足（走りの振り出し）は従来どおり膝をたたみ、それでも腰の沈みで床より下へ入るなら床の高さで止める
+        P[key][1] += 0.5 * k; const e = legEnd(hx, P.hipY + P.bob, P[key]);
+        if (e[1] < BONES.foot) P[key] = ikLeg(hx, P.hipY + P.bob, e[0], BONES.foot);
+      }
+    }
+  }
   if (te >= 0 && !P.climb) {
     // 投げのキーポーズ: 溜め（0.03 秒で深く振りかぶる）→ 振り抜き（0.04 秒で一気に・少し行き過ぎる）→ 余韻（ゆっくり戻る）
     const k = throwPose(te), w = te < 0.12 ? 1 : ease(1 - (te - 0.12) / (THROW_T - 0.12)); // 余韻の後半は元のポーズへ溶かす

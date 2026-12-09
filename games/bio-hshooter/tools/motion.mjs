@@ -76,6 +76,13 @@ const res = await p.evaluate(async (FPS) => {
         run(s4, fps, 2.6, (s, t) => ({ y: t >= 2.0 ? 1 : 0 }), () => ys.push(pl.body.position.y));
         const still = ys.slice(Math.round(0.8 * fps), Math.round(2.0 * fps)), mv = ys.slice(Math.round(2.0 * fps));
         R.player.idleBobU = +(Math.max(...still) - Math.min(...still)).toFixed(3); R.player.idleFadeFrames = mv.findIndex((y) => Math.abs(y) < 0.01); }
+      // 動き 11 番（自走 153）: 速さの段階ごとの手触り。上へ 0.45 秒押したときの傾きの最大（段階が上がるほど大きく、上限に張り付かない）と、斜めの速さ／まっすぐの速さ
+      { const lv = [];
+        for (let k = 0; k < 4; k++) { const s5 = fresh(0); s5.player.enter = 0; s5.player.x = 8; s5.player.y = 3; s5.player.speedLv = k; let pk = 0;
+          run(s5, fps, 0.45, () => ({ y: 1 }), () => { pk = Math.max(pk, -deg(pl.body.rotation.x - 0.32)); });
+          const s6 = fresh(0); s6.player.enter = 0; s6.player.x = 4; s6.player.y = 4; s6.player.speedLv = k; for (let i = 0; i < 10; i++) gc.step(s6, { x: 1, y: 1 });
+          lv.push({ speed: [6.5, 8.5, 10.5, 12.5][k], rollPeakDeg: +pk.toFixed(1), diagRatio: +(Math.hypot(s6.player.vx, s6.player.vy) / [6.5, 8.5, 10.5, 12.5][k]).toFixed(3) }); }
+        R.player.levels = lv; }
       // 自機の速度の立ち上がり（論理）: 押した最初の tick で最高速か
       const s2 = fresh(0); s2.player.enter = 0; s2.player.y = 9; const ys = []; for (let k = 0; k < 6; k++) { gc.step(s2, { y: 1 }); ys.push(s2.player.y); }
       R.player.speedTicks = ys.map((y, i) => +((i ? y - ys[i - 1] : y - 9) * 60).toFixed(2));

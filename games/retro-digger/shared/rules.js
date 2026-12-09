@@ -65,6 +65,26 @@ export function blinkOpen(t, seed = 0) {
   }
   return open;
 }
+// 揺れ物のばね（12/9: 触角は一定の正弦波で揺れるだけで、曲がる・跳ねる・止まるに遅れてついてこなかった）。
+// 体の加速と逆向きに先がしなり（慣性）、減衰しながら揺れ戻る。固有振動 3.2Hz・減衰比 0.22。
+// s: makeSway() の状態、x: 横（または前）の位置、y: 上向きの高さ、z: もう一方の水平位置（2D は 0）、t: 秒。
+// 戻り値の s.a（x 向きのしなり）・s.c（z 向き）・s.b（縦。負で先が垂れる）は rad 相当。間が 0.2 秒以上空いたら静止からやり直す
+export const SWAY_HZ = 3.2, SWAY_ZETA = 0.22;
+export function makeSway() { return { a: 0, va: 0, b: 0, vb: 0, c: 0, vc: 0, t: null, px: 0, py: 0, pz: 0, vx: 0, vy: 0, vz: 0 }; }
+export function swayStep(s, x, y, z, t, k = 1) {
+  if (s.t === null || t <= s.t || t - s.t > 0.2) { Object.assign(s, makeSway(), { t, px: x, py: y, pz: z }); return s; }
+  const dt = t - s.t; s.t = t;
+  const vx = (x - s.px) / dt, vy = (y - s.py) / dt, vz = (z - s.pz) / dt;
+  const ax = (vx - s.vx) / dt, ay = (vy - s.vy) / dt, az = (vz - s.vz) / dt;
+  Object.assign(s, { px: x, py: y, pz: z, vx, vy, vz });
+  const W = 2 * Math.PI * SWAY_HZ, n = Math.ceil(dt * 240), h = dt / n, cl = (v) => Math.max(-0.7, Math.min(0.7, v));
+  for (let i = 0; i < n; i++) {
+    s.va += (-W * W * s.a - 2 * SWAY_ZETA * W * s.va - ax * 2.3 * k * W * W / 400) * h; s.a = cl(s.a + s.va * h);
+    s.vb += (-W * W * s.b - 2 * SWAY_ZETA * W * s.vb - ay * 0.6 * k * W * W / 400) * h; s.b = cl(s.b + s.vb * h);
+    s.vc += (-W * W * s.c - 2 * SWAY_ZETA * W * s.vc - az * 2.3 * k * W * W / 400) * h; s.c = cl(s.c + s.vc * h);
+  }
+  return s;
+}
 // 足音の時機（12/9: 0.32 秒ごとの一定の間隔で鳴らしていて、跳ねの着地 0.39 秒とずれていった）。
 // プクモは跳ねの着地（hopPose の周期の頭）、ボイランは左右の揺れで足が床に着く瞬間（sin(anim*7) が 0 をまたぐ）。
 // 1 歩目の数を返す。前回の数と違えば、その間に足が床に着いた

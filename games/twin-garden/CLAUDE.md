@@ -156,6 +156,7 @@ games/twin-garden/
 - 2026-12-09 改善 111 回目（動き 8→9、音のタイミング 8→9）: audio.js に land（delay 秒後に lowpass 520Hz の雑音 0.07 秒＋三角波 C3 を 0.7 倍へ滑らせる）、playEvents の spring で sfx('land', 0, C.springSec)（audio.js が config.js の C を読む）。試験 1 件（偽の ctx で着地の音 0.350 秒＝見た目 21/60 秒、113 件）。動きの 21 項目がすべて 9 以上（平均 9.0）になり、観点「動き」は 9 点。聞こえ方は weekend
 - 2026-12-09 改善 112 回目（動き 9 のまま、つなぎ 9→10）: tools/continuity-audit.mjs（audit() が 14 の形の d1・d2 の表、check() が LIMITS〔scale 0.14・y 0.13・shift 0.02・mouth 0.3・turnD2 0.2〕で判定。docs/continuity-audit.json）と tests/continuity.test.js。persona.js のアカネの着地のつぶれを「高さ sin が 0.35 未満」から「着地から ±0.24 周の cos の窓」に（前は 60fps で 1 フレームだけつぶれていた）。試験 2 件（115 件）
 - 2026-12-09 改善 113 回目（動き 9 のまま、待機 9→10）: idle.js に YAWN と yawnK(待った秒, 種)（最初 7〜9.5 秒、その後 5〜10 秒おきに 1.3 秒の sin、400 回で打ち切り）。前は 7 秒から 6 秒周期でアカネ 0〜1.3 秒・ソラ 3〜4.3 秒と決まっていた。2D の idleFace・drawFace の k、3D の idle・yawn を yawnK に（アカネ 種 11・ソラ 種 29）。120 秒で間隔 6.4〜11.1 秒（docs/motion/yawn-random.json）、2D の画面で idleT を書き換えて ソラだけ／アカネだけ のあくびを撮影（docs/motion/yawn-random-2d.png、エラー 0）。試験 1 件（116 件）
+- 2026-12-09 改善 114 回目（動き 9 のまま、群衆 9→10）: crowd.js に BACKOFF（dist 0.22・in 9・out 3.5）と makeBackoff・stepBackoff（驚いている間は自機と反対へ割合 1−e^(−k·dt) で下がり、向きは驚いている間だけ更新）。2D は回収対象の描画位置に足す（id ごと）、3D は o.position に足す（番号ごと、syncStage で面が変わったときに作り直す。syncStage は毎フレーム呼ばれるので早期 return の後に置いた）。判定の位置は変えない。2D の画面で 0.1 秒 70%・0.3 秒 95%、3D も読み出して確認（docs/motion/backoff.json・backoff-2d.png、エラー 0）。試験 1 件（117 件）
 
 ## 未解決・未確認
 - Quest 3 実機・iPad 実機・50 インチ実物・人の耳での試聴（docs/TEST_REPORT.md）

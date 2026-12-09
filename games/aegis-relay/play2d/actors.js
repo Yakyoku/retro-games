@@ -446,6 +446,20 @@ export function createActors(R, A, fx, terrain) {
       at += len + 1.8 + hsh(k) * 3.7; k++; }
     return out;
   }
+  // 141 回目: ARC の頭のやわらかいアンテナ。4 つの点をつないだ鎖（ベルレ積分）で、動くと遅れてしなり、止まると揺れ戻して まっすぐ上へ戻る
+  const ants = { game: { p: null }, port: { p: null } };
+  function arcAntenna(c, ax, ay, dt, k, time, port) {
+    const ant = ants[port ? 'port' : 'game'];
+    const N = 4, L = 2.1 * k;
+    if (!ant.p || dt <= 0 || dt > 0.25 || Math.hypot(ant.p[0][0] - ax, ant.p[0][1] - ay) > 40) ant.p = Array.from({ length: N }, (_, i) => [ax, ay - i * L, ax, ay - i * L]);
+    const P = ant.p, h = Math.min(dt, 1 / 30);
+    P[0][0] = ax; P[0][1] = ay;
+    for (let i = 1; i < N; i++) { const q = P[i], dm = Math.exp(-6.5 * h), vx = (q[0] - q[2]) * dm, vy = (q[1] - q[3]) * dm; q[2] = q[0]; q[3] = q[1]; const K = 420 / i; q[0] += vx + (ax - q[0]) * K * h * h; q[1] += vy + ((ay - i * L) - q[1]) * K * h * h; } // まっすぐ上へ戻ろうとする弾性
+    for (let it = 0; it < 2; it++) for (let i = 1; i < N; i++) { const a = P[i - 1], b = P[i], dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1, f = (d - L) / d; if (i === 1) { b[0] -= dx * f; b[1] -= dy * f; } else { a[0] += dx * f * 0.5; a[1] += dy * f * 0.5; b[0] -= dx * f * 0.5; b[1] -= dy * f * 0.5; } }
+    c.strokeStyle = '#c99a2e'; c.lineWidth = 0.55; c.lineCap = 'round'; c.beginPath(); c.moveTo(P[0][0], P[0][1]); for (let i = 1; i < N; i++) c.lineTo(P[i][0], P[i][1]); c.stroke();
+    const t = P[N - 1]; c.fillStyle = '#ffe9a8'; c.beginPath(); c.arc(t[0], t[1], 0.75 * k, 0, TAU); c.fill();
+    c.globalCompositeOperation = 'lighter'; A.glow(c, 'gold', t[0], t[1], 2.4 * k, 0.45 + 0.2 * Math.sin(time * 6)); c.globalCompositeOperation = 'source-over';
+  }
   function drawPartner(c, g, F) {
     const q = g.partner; if (!q) return;
     const x = lerp(q.px, q.x, F.a), y = lerp(q.py, q.y, F.a), time = F.time, kin = Math.min(1, easeBack(clamp((q.t + F.a) / 16))), leaving = q.t >= TUNING.partner.life;
@@ -458,7 +472,8 @@ export function createActors(R, A, fx, terrain) {
       c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
     }
     const idl = leaving ? { rot: 0, dy: 0, sq: 1, look: null, br: 1 } : arcIdle((q.t + F.a) / 60), ay = y + idl.dy, arot = Math.sin(time * 2.2) * 0.12 + idl.rot, ak = kin * idl.br;
-    A.spr(c, 'arcRing', x, ay, time * 2.4, ak); c.save(); c.translate(x, ay); c.scale(1 / idl.sq ** 0.5, idl.sq); A.spr(c, 'arc', 0, 0, arot, ak); c.restore();
+    arcAntenna(c, x, ay - 6 * idl.sq * ak, F.dt, ak, time, F.portrait); // 141 回目: 頭のアンテナ（揺れ物）
+    A.spr(c, 'arcRing', x, ay, time * 2.4, ak); A.spr(c, 'arc', x, ay, arot, ak / idl.sq ** 0.5, ak * idl.sq); // 141 回目の修正: A.spr は setTransform で置くので、canvas の translate の中では盤面の左上に描かれていた（129 回目から胴体が消えていた）
     { // ARC の顔: 自機を目で追う・まばたき・近づくと笑う・去るときはしょんぼり
       const dx = F.ppx - x, dy = F.ppy - y, d = Math.hypot(dx, dy) || 1, look = Math.min(1, d / 40); let lx = (dx / d) * 0.9 * look, ly = (dy / d) * 0.55 * look;
       const near = g.player.alive && !leaving && d < TUNING.partner.dockR * 2.2, bl = blinkAt(time, 0.11) ? 0.15 : 1;
@@ -683,5 +698,5 @@ export function createActors(R, A, fx, terrain) {
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   }
 
-  return { reset, onTick, onEvents, drawGround, drawAir, drawPartner, drawShots, drawPlayer, drawAttractShip, drawBullets, drawHitboxes, drawWrecks, portrait, _mood: () => ({ core: coreMood, arc: arcMood, est, pl, wrecks }) };
+  return { reset, onTick, onEvents, drawGround, drawAir, drawPartner, drawShots, drawPlayer, drawAttractShip, drawBullets, drawHitboxes, drawWrecks, portrait, _mood: () => ({ core: coreMood, arc: arcMood, est, pl, wrecks, ant: ants.game }) };
 }

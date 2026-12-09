@@ -17,7 +17,7 @@ import { personaPose, PERSONA } from '/shared/anim/persona.js';
 import { talkOpen } from '/shared/anim/mouth.js';
 import { makeIdle, stepIdle, IDLE, yawnK } from '/shared/anim/idle.js';
 import { makeBump, stepBump, BUMP, makeReverse, stepReverse, REVERSE, makeStart, stepStart, START } from '/shared/anim/bump.js';
-import { makeFright, stepFright } from '/shared/anim/crowd.js';
+import { makeFright, stepFright, makeBackoff, stepBackoff } from '/shared/anim/crowd.js';
 const FACE_TAU = 0.05; // 表情の部品の出入りの時定数（秒）。3τ ≈ 0.15 秒で 95%
 
 const TAU = Math.PI * 2;
@@ -199,6 +199,7 @@ export class Renderer3D {
   syncStage(g) {
     const key = g ? `${g.kind}:${g.def.number}:${g.mode}:${g.bonus ? g.bonus.type : ''}` : 'none';
     if (key === this.stageKey) return;
+    this.backoff = null; // 後ずさりの状態は面ごと（syncStage は毎フレーム呼ばれるので、面が変わったときだけ）
     this.stageKey = key;
     this.leaving = new Map();
     if (g) this.setTheme(g.def.theme);
@@ -416,6 +417,7 @@ export class Renderer3D {
           s.scale.setScalar(0.34 * (1 - u * 0.6));
         });
         if (scared) { o.userData.body.position.y = 0.02; o.userData.body.scale.set(1, 1, 1); }
+        this.backoff = this.backoff || makeBackoff(); const bo = stepBackoff(this.backoff, i, scared, tmp.x - near.x, tmp.y - near.y, dt); o.position.x += bo.x; o.position.z += bo.y; /* 驚いた子は自機と反対へ少し後ずさる（見た目だけ） */
       });
       // 敵
       this.enemies.forEach((o, i) => {

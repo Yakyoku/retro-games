@@ -7,11 +7,6 @@ using UnityEngine;
 
 namespace SkywardRuins
 {
-    [CreateAssetMenu(menuName = "Skyward Ruins/Area")]
-    public class AreaAsset : ScriptableObject
-    {
-        public AreaData data;
-    }
 
     [Serializable] public class SpriteSet { public string name; public Sprite[] frames; public float fps; }
     [Serializable] public class MeshEntry { public string name; public Mesh mesh; }

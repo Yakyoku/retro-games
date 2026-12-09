@@ -127,3 +127,17 @@ test('口目: 騎士は不規則な間隔（平均 2〜6 秒）で 0.1〜0.2 秒
   const t0 = starts[3] + 0.06, base = { state: 'idle', armor: false, armorT: 0, throwT: 0, face: 1 };
   assert.ok(knightPose(base, t0).blink > 0.5); assert.equal(knightPose({ ...base, state: 'hurt' }, t0).blink, 0);
 });
+test('ジャンプ着地: 着地の沈み込みの間、床に着いた足は床の高さに残る（めり込まない・浮かない。宙の足は膝をたたむ）', () => {
+  const g = createGame({ noEnemies: true, stage: 0 }); for (let i = 0; i < 400 && g.mode !== 'play'; i++) step(g, {});
+  const p = g.player; let worst = 0, n = 0;
+  for (const [inp, vy] of [[{}, -14], [{}, 0], [{ right: true }, -14]]) {
+    p.y += 3; p.vy = vy; p.ground = false; p.state = 'fall'; let k = 0;
+    while (!p.ground && k++ < 600) step(g, inp);
+    while (p.landT > 0 && k++ < 700) {
+      const J = knightJoints(knightPose(p, 0), 1), low = Math.min(J.legF[1][1], J.legB[1][1]) * U2M * 100;
+      const d = low - 0.06 * U2M * 100; worst = Math.max(worst, inp.right ? -d : Math.abs(d)); n++; step(g, inp); // 走りながらの着地は宙の半歩がありうるので、めり込みだけを見る
+    }
+  }
+  assert.ok(n > 10, `着地のコマ ${n}`);
+  assert.ok(worst < 0.5, `床からのずれ ${worst.toFixed(2)}cm`);
+});

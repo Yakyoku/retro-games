@@ -7,6 +7,11 @@ name: skyward-ruins-unity
 # 「失敗の繰り返しでブロック（132.182）」になったため）。Actions の画面から「Run workflow」で実行する
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: 'ビルドが通ったら Netlify へ公開する（公開は日本時間17時台だけ）'
+        type: boolean
+        default: false
 concurrency: { group: skyward-ruins-unity, cancel-in-progress: true }
 jobs:
   webgl:
@@ -54,9 +59,9 @@ jobs:
         if: always()
         with: { name: skyward-ruins-unity-logs, path: games/skyward-ruins/unity/SkywardRuins/Logs/ci, retention-days: 14 }
       # 公開は日本時間17時台に1日1回の決まりがあるため、push では公開せず、手動実行（workflow_dispatch）のときだけ
-      - name: Netlify へ公開（手動実行で NETLIFY_AUTH_TOKEN がある場合だけ）
+      - name: Netlify へ公開（手動実行で publish を選び、NETLIFY_AUTH_TOKEN がある場合だけ）
         env: { NETLIFY_AUTH_TOKEN: '${{ secrets.NETLIFY_AUTH_TOKEN }}' }
-        if: github.event_name == 'workflow_dispatch' && env.NETLIFY_AUTH_TOKEN != ''
+        if: github.event_name == 'workflow_dispatch' && inputs.publish && env.NETLIFY_AUTH_TOKEN != ''
         run: |
           SITE=$(node -e "console.log(require('./games/skyward-ruins/netlify-sites.json').sites[0].siteId)")
           npx -y netlify-cli@17 deploy --prod --dir dist --site "$SITE" --message "Unity WebGL ${GITHUB_SHA::7}"

@@ -247,9 +247,11 @@ export function drawChaser(ctx, x, y, S, st, t) {
   function antennae(alpha) {
     ctx.globalAlpha = alpha;
     ctx.strokeStyle = PAL.ink; ctx.lineWidth = 0.03;
-    const sway = Math.sin(t * 3 + st.anim) * 0.08;
+    // 12/9: 体の加速に遅れてしなるばね（st.sway: a＝横、b＝縦）。止まると揺れ戻って収まる。ふだんの小さな揺れも残す
+    const sa = st.sway ? st.sway.a : 0, sb = st.sway ? st.sway.b : 0;
+    const sway = Math.sin(t * 3 + st.anim) * 0.03 + sa * 0.75;
     for (const s of [-1, 1]) {
-      const bx = s * 0.1, by = -r * 0.92, tx = bx + s * 0.1 + sway, ty = by - 0.18;
+      const bx = s * 0.1, by = -r * 0.92, tx = bx + s * 0.1 * (1 - sb * 0.6) + sway, ty = by - 0.18 * (1 + sb * 0.9);
       ctx.beginPath(); ctx.moveTo(bx, by); ctx.quadraticCurveTo(bx, ty, tx, ty); ctx.stroke();
       ctx.fillStyle = PAL.leaf; ell(ctx, tx + s * 0.05, ty - 0.02, 0.08, 0.04, s * 0.5); ctx.fill(); ctx.stroke();
     }

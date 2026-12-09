@@ -100,6 +100,21 @@ const res = await p.evaluate(async (FPS) => {
       }
       R.heading = r;
     }
+    // 8) 揺れ物（動き 22 番、自走 156）: ドリフトリングの鞭毛。体を左へ 6u/s で 1 秒動かして急に止め、同じ位相で止まったままの双子との先端の差（体に対する位置）が
+    //    0.1u 以下に落ち着くまでの秒数と、動いている間の最大の遅れ。体の円（半径 0.75r）の中へ入った節のコマ数。描画だけを回す（論理の update は使わず位置を直接置く）
+    { const s = fresh(0); const A = gc.spawnEnemy(s, { type: 'drifter', sx: 22, y: 6 }), B = gc.spawnEnemy(s, { type: 'drifter', sx: 22, y: 12 });
+      for (const e of [A, B]) { e.quiet = true; e.vx = -0.0001; e.vy = 0; } const T = [];
+      let inside = 0, n = 0; const dt = 1 / fps;
+      for (let f = 0; f < 4 * fps; f++) { const tt = f * dt; for (const e of [A, B]) { e.px = e.x; e.py = e.y; e.t++; } if (tt < 1) A.x = 22 - 6 * tt;
+        W.sync(s, 1, dt); const ma = W.enemyObjs.get(A.id), mb = W.enemyObjs.get(B.id); if (!ma || !mb || !ma.cs || !mb.cs) continue;
+        if (f === 0 || mb.phase !== ma.phase) { mb.phase = ma.phase; mb.cs = null; ma.cs = null; continue; }
+        const rel = (m) => { const nodes = m.cs[0].n, tip = nodes[nodes.length - 1], [cx, cy] = W.toField(m, 0, 0); return [tip.x - cx, tip.y - cy, cx, cy]; };
+        const a = rel(ma), b = rel(mb); T.push([tt, Math.hypot(a[0] - b[0], a[1] - b[1])]);
+        for (const m of [ma, mb]) { const [cx, cy] = W.toField(m, 0, 0); for (const ch of m.cs) for (let i = 2; i < ch.n.length; i++) { n++; if (Math.hypot(ch.n[i].x - cx, ch.n[i].y - cy) < m.r * 0.75) inside++; } } }
+      let settle = 0; for (const q of T) if (q[0] >= 1 && q[1] > 0.1) settle = q[0] - 1;
+      R.tendril = { settleSec: +settle.toFixed(2), lagMaxU: +Math.max(...T.filter((q) => q[0] < 1).map((q) => q[1])).toFixed(3), insideNodeFrames: inside, nodeFrames: n,
+        trace: T.filter((q, i) => i % Math.round(fps / 10) === 0).map((q) => [+q[0].toFixed(1), +q[1].toFixed(2)]) };
+    }
     // 7) 切り替えの総点検（動き 9 番）: 各面を 25 秒、実際の出現のまま自機を動かして撃ちながら回し、画面のすべての敵・自機の描画の
     //    1 コマの位置の跳び（> 1.2u。生まれた最初のコマは除く）・向きの跳び（> 30°）・大きさの変わる速さ（> 16/秒＝0.06 秒で 0→1 より速い）を数える
     { const pops = { pos: [], rot: [], scale: [] }; let frames = 0, objs = 0, maxRate = 0, maxPop = 0;

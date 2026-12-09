@@ -11,6 +11,22 @@ export const MEDIUM = {
   6: { name: '細胞液', g: 0.18, up: 2.2, dk: 2.8, rise: 0.3, wind: 0 },
   7: { name: '真空（軌道上）', g: 0, up: 0, dk: 0.08, rise: -1, wind: 0 },
 };
+// 見え方の差（2026-12-09 追加）: 粒の寿命・大きさ・回転の速さの倍率。真空は煙が広がって長く残る（押し返す空気がない）、
+// 体液・細胞液は破片が大きくゆっくり回りながら長く漂う、強風は煙がちぎれて早く消える
+export const LOOK = {
+  1: { smokeLife: 1.1, smokeSize: 1, debrisLife: 1, debrisSize: 1, spin: 1 },
+  4: { smokeLife: 0.75, smokeSize: 1.15, debrisLife: 1, debrisSize: 1, spin: 1 },
+  5: { smokeLife: 1.25, smokeSize: 1, debrisLife: 1.6, debrisSize: 1.3, spin: 0.35 },
+  6: { smokeLife: 1.3, smokeSize: 1, debrisLife: 1.7, debrisSize: 1.35, spin: 0.3 },
+  7: { smokeLife: 1.8, smokeSize: 1.6, debrisLife: 1.4, debrisSize: 1, spin: 1 },
+};
+const LOOK0 = { smokeLife: 1, smokeSize: 1, debrisLife: 1, debrisSize: 1, spin: 1 };
+for (const [id, M] of Object.entries(MEDIUM)) M.look = LOOK[id] || LOOK0;
+// 粒の寿命・大きさ（始め・終わり）・回転の倍率
+export function mediumLook(M, smoke) {
+  const L = M.look || LOOK0;
+  return smoke ? { life: L.smokeLife, s0: 1, s1: L.smokeSize, spin: 1 } : { life: L.debrisLife, s0: L.debrisSize, s1: L.debrisSize, spin: L.spin };
+}
 const AIR = MEDIUM[3];
 export const mediumOf = (id) => MEDIUM[id] || AIR;
 // 粒子の重力 g・抵抗 dr・初速を面の空気に合わせる。rise=-1 は「煙の初めの上向きの速さも消す」

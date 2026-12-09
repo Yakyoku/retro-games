@@ -40,7 +40,7 @@ const OUT = process.argv[2] || '.';
     // 振り向き: 左へ歩いているウォーカーの右側へ自機を移して、向きを変えさせる（3 tick ごと）
     const ft = () => g.enemies.find((q) => q.type === 'walker' && !q.dead && q.anchor === 'f' && q.jump === 0 && q.crouch === 0 && q.y > 2.6 && q.vx < -0.04 && q.x > g.camX + 8 && q.x < g.camX + 20);
     let tq = null; for (let i = 0; i < 12000 && !(tq = ft()); i++) __run(1, { my: 0.1 });
-    if (tq) { g.player.x = tq.x + 5; for (let i = 0; i < 60 && tq.vx < -0.008; i++) __run(1, () => { g.player.x = Math.max(g.player.x, tq.x + 3); return {}; }); const cy2 = tq.y - 0.1; for (let k = 0; k < 10; k++) { __snap(sh, `振り向き +${k * 3}t`, tq.x, cy2, 3.4); __run(3, () => { g.player.x = Math.max(g.player.x, tq.x + 3); return {}; }); } }
+    if (tq) { g.player.x = tq.x + 5; for (let i = 0; i < 60 && tq.vx < -0.008; i++) __run(1, () => { g.player.x = Math.max(g.player.x, tq.x + 3); return {}; }); const cy2 = tq.y - 0.1; for (let k = 0; k < 10; k++) { __snap(sh, `振り向き +${k * 3}t`, tq.x, cy2, 3.4); __runR(3, () => { g.player.x = Math.max(g.player.x, tq.x + 3); return {}; }); } }
     return sh.c.toDataURL();
   });
   // B. 自機の傾き: 上へ 14 tick 押して離す（2 tick ごと）
@@ -229,6 +229,21 @@ const OUT = process.argv[2] || '.';
       __snap(sh, `${lab} 前`, b.x + ox, b.y + oy, 3.2);
       const parts = b.parts || []; const ratio = 0.3; if (b.maxHp) b.hp = Math.floor(b.maxHp * ratio); for (const q of parts) if (q.maxHp) q.hp = Math.max(1, Math.floor(q.maxHp * ratio));
       for (let k = 0; k < 8; k++) { __runR(3, keep); __snap(sh, `${lab} 怒り +${(k + 1) * 3}t`, b.x + ox, b.y + oy, 3.2); }
+    }
+    return sh.c.toDataURL();
+  });
+  // O. 強い出来事で押される（shared/sway.js shipKick）: 1 段目 スピードアップを取った瞬間から、2 段目 シールドで弾を受けた瞬間から（2 tick ごと。白い十字がルールの位置）
+  await save('motion-kick.png', async () => {
+    __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true; const p = g.player, R = __ow.renderer;
+    __runR(150, () => { g.enemies.length = 0; g.ebullets.length = 0; return {}; }); p.y = 9;
+    __runR(30, () => { g.enemies.length = 0; g.ebullets.length = 0; return {}; });
+    const sh = __sheet(10, 2, 160);
+    const mark = () => { const i = sh.n - 1, cx = (i % sh.cols) * sh.cell + sh.cell / 2, cy = Math.floor(i / sh.cols) * (sh.cell + 26) + sh.cell / 2; sh.x.strokeStyle = '#fff'; sh.x.lineWidth = 1.5; sh.x.beginPath(); sh.x.moveTo(cx - 8, cy); sh.x.lineTo(cx + 8, cy); sh.x.moveTo(cx, cy - 8); sh.x.lineTo(cx, cy + 8); sh.x.stroke(); };
+    for (const [ev, lab] of [[{ t: 'powerup', item: 'SPEED' }, 'スピードアップ'], [{ t: 'shieldhit', left: 3 }, 'シールド']]) {
+      __snap(sh, `${lab} 前`, p.x, p.y, 2.6); mark();
+      __ow.handleEvents([ev]);
+      for (let k = 1; k < 10; k++) { __runR(2, () => { g.enemies.length = 0; g.ebullets.length = 0; return {}; }); __snap(sh, `${lab} +${k * 2}t`, p.x, p.y, 2.6); mark(); }
+      __runR(60, () => { g.enemies.length = 0; g.ebullets.length = 0; return {}; });
     }
     return sh.c.toDataURL();
   });

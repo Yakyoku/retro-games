@@ -11,6 +11,7 @@ import { Sprites, lerp, clamp, TAU } from './kit2d.js';
 import { Fx, matOf } from './fx2d.js';
 import { drawPlayer, drawCapsule, drawShot, drawBullet, drawEnemy } from './sprites2d.js';
 import { crumble, crumbles } from '../shared/react.js';
+import { kickEvent } from '../shared/sway.js';
 import { drawBoss, bossCollapse } from './bosses2d.js';
 
 const R01 = Math.random;
@@ -91,6 +92,7 @@ export class Render2D {
   onEvent(ev, g, demo) {
     const fx = this.fx;
     { const pm = moodFrom(ev, this.now); if (pm) this.picoMood = pm; }   // 相棒ピコの気分
+    kickEvent(this.kick || (this.kick = {}), ev);   // 自機が押される見た目の重さ
     switch (ev.t) {
       case 'explode': {
         const mat = ev.size === 'p' ? 'plasma' : matOf(ev.kind, ev.color);

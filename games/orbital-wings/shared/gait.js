@@ -12,6 +12,8 @@ export const WALKER_GAIT = {
   HIP: 0.8,                // 体の中心から地面までの高さ（ルールの e.y = 地面 + 0.8）
   REACH: 0.86,             // 腰から足までの最大の長さ
   TURN: 0.35,              // 振り向きにかける秒数
+  STEP: 0.13,              // 振り向きの踏み替え 1 歩の秒数
+  REACH_TURN: 0.55,        // 振り向きの間、地面に残した足が腰からこれ以上離れたら踏み出す
   legs: [[0, 0.16], [0.5, -0.14]],      // [位相のずれ（周期の割合）, 腰の横位置（絵の座標）]
   // ルールの e.walk は「進んだ距離 × 3」。描画は補間した位置 x に合わせて距離を戻す（tick の途中でも足が滑らない）
   dist(e, x) { return (e.walk || 0) / 3 - Math.abs(e.x - x); },
@@ -44,8 +46,30 @@ export const WALKER_GAIT = {
       if (stance) f = this.A - 2 * this.A * (u / this.DUTY);
       else { const s = (u - this.DUTY) / (1 - this.DUTY); f = -this.A + 2 * this.A * smooth(s); up = lift * Math.sin(Math.PI * s); }
       const wx = x - fc * f + (flat ? fc * hx : 0);      // 足の真下（世界の x）
-      return { f, hx, u, stance, up, wx };
+      return { f, hx, u, stance, up, wx, ts: -1 };
     });
+    // 振り向きの踏み替え: 振り向く間は足を地面に残したまま体だけを回し、1 本ずつ（STEP 秒で）振り向いた後の位置へ踏み替える。
+    // 1 本目は振り向き始めに、2 本目は振り向きの半分か、足が腰から離れすぎた時（REACH_TURN）に踏み出す。踏み替えた足は振り向いた後の向きで歩く。
+    // 振り向きが終わっても踏み替えの途中の足は最後まで踏む（位置が飛ばない）。空中・跳ぶ時は従来どおり
+    const turning = Math.abs(fc) < 0.999 && st.air < 0.01 && !(e.jump > 0);
+    if (turning && !st.tw) st.tw = { s0: st.lastSgn ?? sgn, w: legs.map((l, i) => (st.lastW ? st.lastW[i] : l.wx)), s: [-1, -1] };
+    if (st.tw) {
+      const T = st.tw, p = clamp((1 - fc * T.s0) / 2, 0, 1), hipX = (i) => x + (flat ? fc * legs[i].hx : 0);
+      const fcF = Math.abs(fc) < 0.999 ? (e.vx < 0 ? 1 : e.vx > 0 ? -1 : -T.s0) : fc;
+      legs.forEach((l, i) => {
+        const tgt = x - fcF * l.f + (flat ? fcF * l.hx : 0);   // 向き終わる向き（途中で引き返した時は元の向き）での足の位置
+        const other = T.s[1 - i];
+        if (T.s[i] < 0 && (other < 0 || other >= 1) && (i === 0 ? true : p >= 0.5 || Math.abs(T.w[i] - hipX(i)) > this.REACH_TURN || !turning)) T.s[i] = 0;
+        if (T.s[i] >= 0 && T.s[i] < 1) T.s[i] = Math.min(1, T.s[i] + Math.min(dt, 0.1) / this.STEP);
+        const s = T.s[i]; l.ts = Math.max(0, s);
+        if (s >= 1) { l.wx = tgt; return; }
+        l.stance = s < 0;
+        l.wx = s < 0 ? T.w[i] : T.w[i] + (tgt - T.w[i]) * smooth(s);
+        l.up = s > 0 ? Math.max(this.H * 0.9 * Math.sin(Math.PI * s), l.up * smooth(s)) : 0;
+      });
+      if (!turning && T.s[0] >= 1 && T.s[1] >= 1) st.tw = null;
+    }
+    st.lastW = legs.map((l) => l.wx); st.lastSgn = sgn;
     // 体の高さ: 2 本の足の地面の平均が体の真下より低ければ、半分だけ体を下げる（下り坂・段差）
     const gs = legs.map((l) => dir * (this.ground(e, g, l.wx) - y));
     const mean = (gs[0] + gs[1]) / 2;
@@ -66,7 +90,9 @@ export const WALKER_GAIT = {
         const ay = by - 0.6 + Math.min(0.2, (e.jump || 0) * 0.01);   // 空中: 足をたたむ（少し前へ）
         const f = l.f + (0.1 - l.f) * air, yy = fy + (ay - fy) * air;
         const stance = l.stance && air === 0 && l.up === 0;
-        return { f, hx: l.hx, y: yy, stance, ground: stance && fy === gs[i] };   // ground=false で stance=true は「地面に届かず浮いている」
+        // ox: 足の世界の x（体の中心から）。振り向きの間は踏み替えで決めた位置、ふだんは fc * (hx - f)（2D）
+        const ox = (l.wx - x) * (1 - air) + (flat ? fc * (l.hx - f) : -fc * f) * air;
+        return { f, hx: l.hx, y: yy, stance, ground: stance && fy === gs[i], ox, ts: l.ts };   // ground=false で stance=true は「地面に届かず浮いている」
       }),
     };
   },
@@ -74,7 +100,7 @@ export const WALKER_GAIT = {
   feet(e, g, st, a = 1, dt = 1 / 60) {
     const x = e.px + (e.x - e.px) * a, y = e.py + (e.y - e.py) * a;
     const dir = e.anchor === 'c' ? -1 : 1, p = this.pose(e, g, x, y, st, dt, true);
-    const r = p.legs.map((l) => ({ x: x + p.fc * (l.hx - l.f), y: y + dir * l.y, ground: l.ground, stance: l.stance }));
+    const r = p.legs.map((l) => ({ x: x + l.ox, y: y + dir * l.y, ground: l.ground, stance: l.stance }));
     r.fc = p.fc; r.sgn = p.sgn; return r;
   },
   // 一定の速さで平らな地面を歩いた時、接地中に足が体に対して後ろへ動く量 ÷ 体が進む量（1 で足すべりなし。負は足が前へ滑る）

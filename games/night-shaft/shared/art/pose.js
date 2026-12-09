@@ -172,6 +172,14 @@ export function computePose(kind, o = {}) {
       hip = [0, lerp(hip[1], S.hip + 0.05, push)];
       lean = lerp(lean, 0.2, push);
     }
+    // 着地の手前（踏み切りと同じ高さまで 0.35m を切ったら）: 脚を下へ伸ばして床を迎えにいき、つま先から着く
+    // （着いた瞬間につま先がちょうど床の高さ、かかとはまだ上。かかとは着地の後で下りる）
+    const jh = o.jumpH || 0;
+    if ((o.vy || 0) < 0 && jh > -0.02 && jh < 0.35) {
+      const r = ease(clamp((0.35 - jh) / 0.23, 0, 1)); // 床から 0.12m（落ちる速さで 1 コマぶん）で伸ばし切る
+      feet = lerpPose(feet, [foot(0.12, -0.55, 'toe', -Math.max(0, jh)), foot(-0.1, -0.45, 'toe', -Math.max(0, jh))], r);
+      hip = [hip[0], hip[1] - 0.09 * r]; // 脚だけでは届かないぶん、腰も少し下げて床を迎える
+    }
     armDefs = [null, { a: lerp(1.4, 2.2, up) - down * 0.6, e: 0.5 }];
     armMode = aimK > 0.5 ? 'aim' : 'readyAir';
   } else if (kind === 'kick') {
@@ -555,6 +563,9 @@ export class Animator {
     }
     // 姿勢（状態が変わったら 0.12 秒で補間）
     if (s.kind !== this.lastKind) { this.prev = this.lastPose; this.blend = 0; this.lastKind = s.kind; } // やられも直前の姿勢から 0.12 秒でつなぐ
+    // 着地した瞬間は体の基準が床まで下がるので、直前の空中の姿勢をその分だけ持ち上げてからつなぐ（足が床にめり込まない）
+    if (this.airPrev && !s.air && this.prev) { const jh = this.lastJH ?? 0; const drop = jh > -0.02 ? Math.max(0, jh) : Math.max(0, -(this.lastVy || 0) * dt); this.prev = liftPose(this.prev, Math.min(0.3, drop)); }
+    this.airPrev = !!s.air; this.lastJH = s.jumpH; this.lastVy = s.vy;
     this.blend = Math.min(1, this.blend + dt / 0.12);
     const P = computePose(s.kind, { phase: this.phase, run, t: s.t, aimK: this.aimK, gunY: s.gunY, shootT: s.shootT, hitT: s.hitT, airT: s.airT, vy: s.vy,
       kickT: s.kickT, deadT: s.deadT ?? this.deadT, landT: this.landT, landImpact: this.landImpact, leanAcc: s.kind === 'move' ? this.leanAcc : this.leanAcc * 0.5, escDir: s.escDir, escH: s.escH, jumpH: s.jumpH, jumpLag: this.jumpLag, knob: s.knob, knobW: s.knobW, stance: stanceNow, lookTilt: this.lookTilt, wallK: this.wallK, bumpK, wallX: s.wallX, seed: this.seed, fidget, fallFwd: s.fallFwd, deadHow: s.deadHow, gait: s.gait, point: s.point, brace: s.brace, press: s.press, doorOut: s.doorOut, doorIn: s.doorIn });

@@ -162,7 +162,7 @@ export function createRenderer2D(canvas, app) {
     fx.shakeOffset(sh, app.settings.shake);
     c.save(); c.beginPath(); c.rect(ox, oy, fw, fh); c.clip();
     R.bx = ox + sh.x * K; R.by = oy + sh.y * K; c.setTransform(K, 0, 0, K, R.bx, R.by);
-    F.g = g; F.a = alpha; F.time = time; F.dt = fdt; F.sc = sc;
+    F.g = g; F.a = alpha; F.time = time; F.dt = fdt; F.sc = sc; F.talk = app && app.speech; /* 131 回目: ARC の口の開け閉め */
     if (!R.skip.sky) sky.draw(c, area, loop, sc, time * 60, fdt, warpK);
     terrain.update(sc); if (!R.skip.terrain) { terrain.draw(c, sc); if (!R.skip.emis) terrain.drawEmissive(c, sc, time * 60); }
     drawGroundLights(c, sc);

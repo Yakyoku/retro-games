@@ -1,0 +1,44 @@
+{
+ "raw": {
+  "stanceFrames": 73,
+  "slide_median_cm": 3.4,
+  "slide_p90_cm": 8.4,
+  "lowFoot_p10_cm": -3.2,
+  "lowFoot_median_cm": 4.6,
+  "lowFoot_p90_cm": 13.5,
+  "pops": [
+   "idle→run 51cm",
+   "run→idle 54cm",
+   "idle→run 50cm",
+   "run→jump 53cm",
+   "jump→fall 28cm",
+   "fall→run 78cm",
+   "run→fall 92cm",
+   "fall→run 89cm",
+   "run→idle 61cm",
+   "idle→crouch 42cm",
+   "crouch→idle 40cm"
+  ]
+ },
+ "drawn": {
+  "stanceFrames": 88,
+  "slide_median_cm": 3.4,
+  "slide_p90_cm": 5.2,
+  "lowFoot_p10_cm": -0.6,
+  "lowFoot_median_cm": 2.4,
+  "lowFoot_p90_cm": 7.5,
+  "pops": [
+   "idle→run 12cm",
+   "run→idle 9cm",
+   "idle→run 11cm",
+   "run→jump 11cm",
+   "jump→fall 6cm",
+   "fall→run 19cm",
+   "run→fall 16cm",
+   "fall→run 23cm",
+   "run→idle 10cm",
+   "idle→crouch 11cm",
+   "crouch→idle 9cm"
+  ]
+ }
+}

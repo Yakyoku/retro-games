@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-09T08:35:02.911Z",
+  "at": "2026-12-09T08:39:58.677Z",
   "hop": {
     "frames": 21,
     "anticipationMs": 60,
@@ -1094,10 +1094,17 @@
     "note": "入力 1 → 0 の切り替えで速さが 1 tick で 0↔5 単位/秒（慣性なし）"
   },
   "crowd": {
-    "mushOverlapRatio": 0.0079,
+    "mushOverlapRatio": 0,
     "pairsSampled": 11400,
     "wanderSpeed": 0.35,
-    "note": "回収対象は全員同じ速さ・乱数の向き（避け合いなし）"
+    "push": 0.2,
+    "hopHzRange": [
+      2.62,
+      3.71
+    ],
+    "hopHzDistinct": 20,
+    "mushCount": 20,
+    "note": "重なりかけた 2 匹は押し合って離れる（mushPush）。跳ねの速さ・高さは 1 匹ずつ違う（前は全員 3.2Hz・0.12・避け合いなし、重なり 0.0079）"
   },
   "scale": {
     "playerRadius": 0.25,
@@ -1110,15 +1117,15 @@
     "patrolBodyPerSec": 2.8
   },
   "turn3d": {
-    "frames": 32,
-    "fps": 4,
-    "maxDegPerFrame": 118.3,
-    "maxDegPerSec": 507,
+    "frames": 45,
+    "fps": 5.9,
+    "maxDegPerFrame": 99.9,
+    "maxDegPerSec": 666,
     "popFramesAt30fpsUp": 0,
-    "turningFrames": 22,
+    "turningFrames": 24,
     "ms90": 0,
     "bobRange": [
-      -0.02,
+      0,
       0.06
     ],
     "squashRange": [
@@ -1129,22 +1136,22 @@
     "inputLatencyFrames": 1,
     "beetleLeg": {
       "frames": 60,
-      "stanceFramePairs": 13,
-      "liftOffs": 21,
+      "stanceFramePairs": 12,
+      "liftOffs": 22,
       "maxStanceSlideUnits": 0
     },
     "wobbleRange": [
-      -0.498,
-      0.036
+      -0.489,
+      0.048
     ],
     "lean": {
-      "forwardMax": 0.189,
+      "forwardMax": 0.193,
       "bankRange": [
-        -0.178,
-        0.085
+        -0.118,
+        0.08
       ],
-      "stopOvershoot": -0.02,
-      "settleMs": 850,
+      "stopOvershoot": -0.021,
+      "settleMs": 700,
       "note": "前傾 = 速さ×0.035（最大 0.2rad）、傾き = −向きの角速度×0.035（最大 0.22rad）、ばね k 60・c 9"
     }
   },
@@ -1156,47 +1163,47 @@
       "series": [
         [
           0,
-          -0.551
+          -0.536
         ],
         [
           50,
-          -0.49
+          -0.462
         ],
         [
           100,
-          -0.4
+          -0.367
         ],
         [
           150,
-          -0.303
+          -0.272
         ],
         [
           200,
-          -0.214
+          -0.187
         ],
         [
           250,
-          -0.139
+          -0.117
         ],
         [
           300,
-          -0.079
+          -0.063
         ],
         [
           350,
-          -0.035
+          -0.023
         ],
         [
           400,
-          -0.004
+          0.004
         ],
         [
           450,
-          0.017
+          0.021
         ],
         [
           500,
-          0.028
+          0.03
         ],
         [
           550,
@@ -1204,11 +1211,11 @@
         ],
         [
           600,
-          0.033
+          0.032
         ],
         [
           650,
-          0.029
+          0.028
         ]
       ]
     },

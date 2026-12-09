@@ -77,8 +77,8 @@
       "id": "motion",
       "name": "動き",
       "score": 8,
-      "why": "2026-12-09 追加（藤田さんの依頼の観点表 32 項目）。当てはまる 21 項目の平均 8.00（切り捨て）。対象外 11 項目（手足がない・盤が平ら・攻撃がない）。いちばん低いのは 7 点の 大きさと速さの現実味・低スペック機での動き。根拠は tools/motion-audit.mjs（docs/motion-audit.json）と docs/motion/ の画像",
-      "plan": "7 点の項目から: 大きさ（跳ね・上下の比をキャラごとにそろえる）、低スペック（CPU を絞った撮影で fps と動きの記録）。そのあと 8 点の項目を 9 へ"
+      "why": "2026-12-09 追加（藤田さんの依頼の観点表 32 項目）。当てはまる 21 項目の平均 8.05（切り捨て）。対象外 11 項目（手足がない・盤が平ら・攻撃がない）。いちばん低いのは 7 点の 大きさと速さの現実味。根拠は tools/motion-audit.mjs・tools/lowspec-audit.mjs（docs/motion-audit.json・lowspec-audit.json）と docs/motion/ の画像",
+      "plan": "大きさ（跳ね・上下の比をキャラごとにそろえる）→ 8 点の項目を 9 へ（根拠の連続画像・数値をそろえる）"
     }
   ],
   "weekend": [
@@ -1703,6 +1703,23 @@
         "stability": 9,
         "motion": 8
       }
+    },
+    {
+      "at": "2026-12-09T11:00:00Z",
+      "note": "改善 93 回目（動き 8 のまま、低スペック 7→8）: tools/lowspec-audit.mjs（CPU を 1・4・8 倍遅くして fps と動きの速さ・揺れの静まる時間を比べる）",
+      "scores": {
+        "core": 9,
+        "character": 9,
+        "stages": 9,
+        "visual2d": 9,
+        "visual3d": 9,
+        "controls": 9,
+        "feedback": 9,
+        "ui": 9,
+        "sound": 9,
+        "stability": 9,
+        "motion": 8
+      }
     }
   ],
   "lastDeploy": {
@@ -1912,9 +1929,9 @@
       {
         "no": 29,
         "name": "低スペック機での動き",
-        "score": 7,
-        "why": "改善 84: 3D の向き（自機・キノコの子）を経過時間の補間に、揺れ物は 1/120 秒刻みのばね、トゲムシの脚は進んだ距離で動くので、fps が違っても同じ速さで動く（turn/wobble/gait の試験で 30/60/90fps を比べる）。swiftshader の 4〜5fps でもエラー 0。遅い fps では脚の運びが間引かれて見える。低スペック機の実測はない（根拠は試験とコードなので 8 まで）",
-        "plan": "SB-N100 相当に CPU を絞った撮影（Playwright の CPU スロットリング）で fps と動きの記録を取る"
+        "score": 8,
+        "why": "向き・揺れ物・脚・跳ね・やられ・慣性・表情のつなぎを経過時間で動かす（turn/wobble/gait/hop/hurt の試験で 30/60/90fps を比べる）。新しい tools/lowspec-audit.mjs で Chrome の CPU を 1・4・8 倍遅くして 2D を動かすと、fps 60→58.9→23.7（8 倍で 1 フレーム p95 66.7ms）でも、自機の速さは 5.00 単位/秒のまま、頭の飾りの静まる時間 750→733ms・傾きの静まる時間 767→783ms・止まり際のつんのめり 0.302 で同じ（docs/lowspec-audit.json）。swiftshader の 3D 4〜7fps でもエラー 0。実機（N100 など）の測定はない",
+        "plan": "3D でも CPU を絞った記録、遅い fps で脚の運びが間引かれる見え方の改善"
       },
       {
         "no": 30,

@@ -481,17 +481,17 @@ export function createActors(R, A, fx, terrain) {
       const dx = F.ppx - x, dy = F.ppy - y, d = Math.hypot(dx, dy) || 1, look = Math.min(1, d / 40); let lx = (dx / d) * 0.9 * look, ly = (dy / d) * 0.55 * look;
       const near = g.player.alive && !leaving && d < TUNING.partner.dockR * 2.2, bl = blinkAt(time, 0.11) ? 0.15 : 1;
       if (idl.look !== null && !near) { lx = idl.look * 1.0; ly = -0.15; } // 見回すあいだは自機から目をそらす
-      const am = arcMood[F.portrait ? 'port' : 'game'], hk = (am.h = easeMood(am.h, near ? 1 : 0, F.dt)), sk = (am.s = easeMood(am.s, leaving ? 1 : 0, F.dt)), ek = Math.max(hk, sk); // 134 回目: にっこり・しょんぼりへ 約 0.25 秒かけて移る
+      const am = arcMood[F.portrait ? 'port' : 'game'], hk = (am.h = easeMood(am.h, near ? 1 : 0, F.dt)), sk = (am.s = easeMood(am.s, leaving || !g.player.alive ? 1 : 0, F.dt)), ek = Math.max(hk, sk), su = (am.u = easeMood(am.u, !F.portrait && q.t < 50 && !near ? 1 : 0, F.dt)); // 146 回目: 助け出された直後は びっくり（目を見開いて口が「お」）、自機がやられると しょんぼり // 134 回目: にっこり・しょんぼりへ 約 0.25 秒かけて移る
       c.save(); c.translate(x, ay); c.scale(1 / idl.sq ** 0.5, idl.sq); c.rotate(arot); c.scale(ak, ak); c.lineCap = 'round';
       for (const sd of [-1, 1]) {
         const ex = sd * 1.9 + lx, ey = -0.3 + ly;
-        const op = (1 - ek) * bl; // 丸い目は細くなりながら消え、そのあとに にっこり・しょんぼりの線が濃くなる
-        if (op > 0.04) { c.fillStyle = '#7fe9ff'; c.beginPath(); c.ellipse(ex, ey, 0.95, 1.25 * op, 0, 0, TAU); c.fill(); c.fillStyle = '#ffffff'; c.beginPath(); c.arc(ex - 0.28, ey - 0.4 * op, 0.32 * op, 0, TAU); c.fill(); }
+        const op = (1 - ek) * bl, es = 1 + 0.5 * su; // びっくりの間は目が大きく、ひとみ（光）は小さく // 丸い目は細くなりながら消え、そのあとに にっこり・しょんぼりの線が濃くなる
+        if (op > 0.04) { c.fillStyle = '#7fe9ff'; c.beginPath(); c.ellipse(ex, ey - 0.2 * su, 0.95 * es, 1.25 * op * es, 0, 0, TAU); c.fill(); c.fillStyle = '#ffffff'; c.beginPath(); c.arc(ex - 0.28, ey - 0.4 * op - 0.2 * su, (1 - 0.35 * su) * 0.32 * op, 0, TAU); c.fill(); }
         const ha = clamp((hk - 0.3) / 0.6), sa = clamp((sk - 0.3) / 0.6);
         if (ha > 0) { c.globalAlpha = ha; c.strokeStyle = '#bff6ff'; c.lineWidth = 0.75; c.beginPath(); c.arc(ex, ey + 0.5, 1.05, Math.PI * 1.12, Math.PI * 1.88); c.stroke(); c.globalAlpha = 1; } // にっこり
         if (sa > 0) { c.globalAlpha = sa; c.strokeStyle = '#8fc4e0'; c.lineWidth = 0.7; c.beginPath(); c.moveTo(ex - 0.9, ey - sd * 0.35); c.lineTo(ex + 0.9, ey + sd * 0.35); c.stroke(); c.globalAlpha = 1; } // しょんぼり
       }
-      const mo = mouthOpen(F.talk);
+      const mo = Math.max(mouthOpen(F.talk), su * 0.75); // びっくりの「お」の口
       if (mo > 0.05) { c.fillStyle = '#7fe9ff'; c.beginPath(); c.ellipse(lx, 1.5 + ly, 0.7 + mo * 0.25, 0.2 + mo * 0.7, 0, 0, TAU); c.fill(); c.fillStyle = '#0a2a3a'; c.beginPath(); c.ellipse(lx, 1.5 + ly + 0.1, (0.7 + mo * 0.25) * 0.6, (0.2 + mo * 0.7) * 0.55, 0, 0, TAU); c.fill(); } // 話しているあいだは口が動く
       else if (hk > 0.05) { c.globalAlpha = hk; c.strokeStyle = '#bff6ff'; c.lineWidth = 0.45; c.beginPath(); c.arc(lx, 1.2 + ly, 0.8 * (0.5 + 0.5 * hk), Math.PI * 0.15, Math.PI * 0.85); c.stroke(); c.globalAlpha = 1; } // 口（笑うほど広がる）
       c.restore();

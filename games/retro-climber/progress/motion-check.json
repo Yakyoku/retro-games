@@ -1,5 +1,5 @@
 {
- "at": "2026-12-09T07:36:17.260Z",
+ "at": "2026-12-09T08:01:20.012Z",
  "heroHeightM": 0.95,
  "walk60": {
   "slideCm": [
@@ -78,11 +78,50 @@
   "landSquashS": 0.16,
   "anticipationS": 0
  },
+ "run": {
+  "accel90S": 0.117,
+  "stopS": 0.083,
+  "brakeFrames": 4,
+  "leanMaxDeg": 8,
+  "brakeLeanDeg": -11,
+  "speedGraph": [
+   0.4,
+   2.4,
+   3,
+   3,
+   3,
+   3,
+   3,
+   3,
+   3,
+   3,
+   3,
+   3,
+   3,
+   3,
+   3,
+   3,
+   2.33,
+   1.67,
+   1,
+   0.33,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ]
+ },
  "idle": {
   "blinks": 16,
   "blinkIntervalS": [
-   2.62,
-   4.83
+   2.65,
+   4.88
   ],
   "blinkDurS": 0.1,
   "breathCm": 1.2,

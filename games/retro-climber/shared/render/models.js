@@ -160,7 +160,8 @@ export function poseHero(h, s, dt) {
     set(u.torso, up ? -0.08 : 0.1, 0, 0); set(u.head, up ? -0.15 : 0.05, 0, 0);
     squashT = up ? 1.08 : 1.0;
   } else {
-    const run = s.moving ? 1 : 0;
+    // 歩きの振りの大きさは速さに合わせる（走り出し・止まり際は小さく）。speedK がなければ従来どおり 1
+    const run = s.moving ? (s.speedK == null ? 1 : 0.35 + 0.65 * s.speedK) : 0;
     const ph = s.walkPhase;
     for (const a of A) {
       const sw = Math.sin(ph + (a.s > 0 ? 0 : Math.PI)) * 0.9 * run;
@@ -168,11 +169,12 @@ export function poseHero(h, s, dt) {
     }
     for (const l of L) {
       const sw = Math.sin(ph + (l.s > 0 ? Math.PI : 0)) * 0.75 * run;
-      set(l.hp, sw, 0, 0); set(l.kn, run ? Math.max(0, -Math.cos(ph + (l.s > 0 ? Math.PI : 0))) * 1.1 : 0.05, 0, 0);
+      set(l.hp, sw, 0, 0); set(l.kn, run ? Math.max(0, -Math.cos(ph + (l.s > 0 ? Math.PI : 0))) * 1.1 * run : 0.05, 0, 0);
       set(l.ft, run ? -sw * 0.3 : 0, 0, 0);
     }
     bodyY = run ? Math.abs(Math.sin(ph)) * 0.035 : Math.sin(t * 2.2) * 0.006;
-    leanT = run ? 0.14 : 0;
+    // 前傾は速さに比例（最高速で約 8°）。止まり際・切り返しは体を後ろへ反らして踏ん張る
+    leanT = s.braking ? -0.2 : run ? 0.14 * (s.speedK == null ? 1 : s.speedK) : 0;
     set(u.torso, leanT, 0, 0); set(u.head, run ? -0.1 : -0.08 + Math.sin(t * 0.7) * 0.04, run ? 0 : -(s.facing || 1) * 0.35 + Math.sin(t * 0.45) * 0.1, 0);   // 待機中は顔をこちらへ向け、少し見上げる
     if (s.landT > 0) { squashT = 1 - s.landT * 1.1; bodyY -= s.landT * 0.12; }
     // はしごの上端から体を引き上げる: しゃがんで前かがみ、両手で足場を押す → 伸び上がる

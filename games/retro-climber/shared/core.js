@@ -226,10 +226,14 @@ function tickPlayer(g, inp) {
 
   // --- 横移動
   const target = ix * MOVE.walk;
-  if (p.state === 'ground') p.vx = target;
-  else { const dv = target - p.vx, m = MOVE.airAccel * DT; p.vx += Math.max(-m, Math.min(m, dv)); }
+  if (p.state === 'ground') {
+    // 地上の加減速: 走り出しは MOVE.groundAccel、止まる・切り返すときは MOVE.groundDecel（約 0.12 秒で最高速、0.08 秒で止まる）
+    const dv = target - p.vx, speeding = target !== 0 && Math.sign(target) === Math.sign(p.vx || target) && Math.abs(target) > Math.abs(p.vx);
+    const m = (speeding ? MOVE.groundAccel : MOVE.groundDecel) * DT; p.vx += Math.max(-m, Math.min(m, dv));
+  } else { const dv = target - p.vx, m = MOVE.airAccel * DT; p.vx += Math.max(-m, Math.min(m, dv)); }
   if (ix) p.facing = ix > 0 ? 1 : -1;
-  p.moving = p.state === 'ground' && ix !== 0;
+  p.moving = p.state === 'ground' && (ix !== 0 || Math.abs(p.vx) > 0.3);
+  p.braking = p.state === 'ground' && Math.abs(p.vx) > 0.3 && (ix === 0 || Math.sign(ix) !== Math.sign(p.vx));   // 止まり際・切り返しの踏ん張り（表示用）
 
   // --- ジャンプ（地上から 1 回。コヨーテタイムと入力バッファ）
   const canJump = p.state === 'ground' || (p.state === 'air' && p.coyote > 0 && p.vy <= 0);

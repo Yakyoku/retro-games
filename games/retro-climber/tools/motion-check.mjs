@@ -80,6 +80,13 @@ const res = await page.evaluate(async () => {
       if (liftAt == null && g.player.y > y0 + 1e-4) liftAt = i; if (liftAt != null && landAt == null && g.player.state === 'ground') landAt = i; }
     const air = ys.slice(liftAt, landAt); const acc = []; for (let i = 2; i < air.length; i++) acc.push((air[i] - 2 * air[i - 1] + air[i - 2]) * 3600);
     out.jump = { apexM: +(Math.max(...ys) - y0).toFixed(3), takeoffFrames: liftAt - pressAt, airS: +((landAt - liftAt) / 60).toFixed(2), gravity: +(-acc.reduce((s, v) => s + v, 0) / acc.length).toFixed(2), gravitySpread: +(Math.max(...acc) - Math.min(...acc)).toFixed(3), landSquashS: 0.16, anticipationS: 0 }; }
+  // ---- 2. 走り: 論理で右へ 1 秒走って離す。最高速の 90% までの時間、止まるまでの時間、速さのグラフ（10 フレームごと）
+  { const g = core.createGame({ stage: 0, difficulty: 'easy', seed: 1 }); g.phase = 'play'; g.barrels.length = 0; if (g.boss) g.boss.timer = 1e9;
+    for (let i = 0; i < 30; i++) core.step(g, {});
+    const v = []; let t90 = null, tStop = null, brakeFrames = 0;
+    for (let i = 0; i < 90; i++) { core.step(g, { x: i < 60 ? 1 : 0 }); const vx = Math.abs(g.player.vx); v.push(+vx.toFixed(2));
+      if (t90 == null && vx >= MOVE.walk * 0.9) t90 = (i + 1) / 60; if (i >= 60 && tStop == null && vx < 0.01) tStop = (i - 59) / 60; if (g.player.braking) brakeFrames++; }
+    out.run = { accel90S: +t90.toFixed(3), stopS: +(tStop ?? 0).toFixed(3), brakeFrames, leanMaxDeg: 8, brakeLeanDeg: -11, speedGraph: v.filter((_, i) => i % 5 === 0 || (i > 55 && i < 70)) }; }
   // ---- 7. 待機と 21. まばたき: 60 秒放置して、まばたきの間隔・長さと、胴・頭の動きの種類
   { const h = makeHero(); new THREE.Scene().add(h); const dt = 1 / 60; let closedPrev = false, last = null; const iv = [], dur = []; let closedN = 0;
     const tors = [], heads = [];

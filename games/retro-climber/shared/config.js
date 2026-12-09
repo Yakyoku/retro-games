@@ -15,7 +15,9 @@ const GRAVITY = 14.0;    // m/s²（頂点 1.1m・滞空 約 0.79 秒・全速�
 
 export const MOVE = {
   walk: 3.0,              // m/s
-  airAccel: 14.0,         // 空中で目標速度へ近づく加速度（m/s²）。地上は即応
+  airAccel: 14.0,         // 空中で目標速度へ近づく加速度（m/s²）
+  groundAccel: 24.0,      // 地上の走り出しの加速度（m/s²）。0→3m/s を約 0.12 秒（押した次の tick から動く）
+  groundDecel: 40.0,      // 地上で止まる・切り返すときの減速度（m/s²）。3m/s→0 を約 0.08 秒
   climb: 1.4,             // m/s
   gravity: GRAVITY,
   jumpApex: JUMP_APEX,

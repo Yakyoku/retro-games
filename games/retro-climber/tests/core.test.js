@@ -349,3 +349,14 @@ test('ぎりぎりの跳び越し: 足が障害物の上端から 0.3m 未満で
   assert.ok(overs > 10, `跳び越しが少ない: ${overs}`);
   assert.ok(close > 0 && close < overs, `ぎりぎり ${close} / 跳び越し ${overs}`);
 });
+
+test('地上の加減速: 押した次の tick から動き、0.15 秒以内に最高速の 90%、離して 0.1 秒以内に止まる（止まり際は braking）', async () => {
+  const { MOVE } = await import('../shared/config.js');
+  const g = createGame({ stage: 0, difficulty: 'easy', seed: 1 }); g.phase = 'play'; g.barrels.length = 0; if (g.boss) g.boss.timer = 1e9;
+  for (let i = 0; i < 30; i++) step(g, {});
+  step(g, { x: 1 }); assert.ok(g.player.vx > 0, '押した次の tick で動き出す');
+  let t90 = null; for (let i = 2; i <= 60; i++) { step(g, { x: 1 }); if (t90 == null && g.player.vx >= MOVE.walk * 0.9) t90 = i / 60; }
+  assert.ok(t90 != null && t90 <= 0.15, `最高速の 90% まで ${t90} 秒`);
+  let stop = null, braked = false; for (let i = 1; i <= 30; i++) { step(g, {}); if (g.player.braking) braked = true; if (stop == null && Math.abs(g.player.vx) < 0.01) stop = i / 60; }
+  assert.ok(stop != null && stop <= 0.1 && braked, `止まるまで ${stop} 秒・踏ん張り ${braked}`);
+});

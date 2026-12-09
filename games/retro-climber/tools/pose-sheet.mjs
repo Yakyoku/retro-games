@@ -1,0 +1,61 @@
+// 鉄骨レスキュー — 動きのコマ並べ（「動き」観点の連続スクショ）。本物のモデル（models.js）を論理と同じ状態で動かし、横に並べて 1 枚に撮る。
+// 使い方（ビルド後）: node games/retro-climber/tools/pose-sheet.mjs [run|turn|jump|all] → progress/shots/pose-<名前>.jpg
+import { readFileSync, existsSync, statSync } from 'node:fs';
+import { join, extname, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+const here = join(dirname(fileURLToPath(import.meta.url)), '..'), dist = join(here, 'dist');
+const require = createRequire(import.meta.url);
+const pw = require(existsSync('/opt/node-tools/node_modules/playwright') ? '/opt/node-tools/node_modules/playwright' : 'playwright');
+const O = 'https://retro-climber.test';
+const want = process.argv[2] || 'all';
+const b = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const page = await b.newPage({ viewport: { width: 1600, height: 420 } });
+await page.route(O + '/**', (r) => { let p = new URL(r.request().url()).pathname; if (p.endsWith('/')) p += 'index.html'; const f = join(dist, p); if (!existsSync(f) || statSync(f).isDirectory()) return r.fulfill({ status: 404, body: '' }); r.fulfill({ status: 200, contentType: { '.js': 'text/javascript', '.html': 'text/html', '.json': 'application/json' }[extname(f)] || 'application/octet-stream', body: readFileSync(f) }); });
+await page.goto(O + '/build-info.json');
+await page.setContent('<!doctype html><html><body style="margin:0;background:#20262e"><canvas id="c" width="1600" height="420"></canvas></body></html>');
+await page.addScriptTag({ type: 'importmap', content: JSON.stringify({ imports: { three: O + '/vendor/three/three.module.js', 'three/addons/': O + '/vendor/three/addons/' } }) });
+const names = want === 'all' ? ['run', 'turn', 'jump'] : [want];
+for (const name of names) {
+  const labels = await page.evaluate(async ([name, O]) => {
+    const THREE = await import('three');
+    const { makeHero, poseHero } = await import(O + '/shared/render/models.js');
+    const core = await import(O + '/shared/core.js');
+    const r = window.__r || (window.__r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true }));
+    r.setSize(1600, 420, false);
+    const sc = new THREE.Scene(); sc.background = new THREE.Color(0x20262e);
+    sc.add(new THREE.HemisphereLight(0xdfe8ff, 0x403830, 1.6)); const dl = new THREE.DirectionalLight(0xffffff, 2.2); dl.position.set(2, 5, 6); sc.add(dl);
+    const N = 8, cam = new THREE.OrthographicCamera(-N * 0.55, N * 0.55, 1.12, -0.06, 0.1, 50); cam.position.set(0, 0, 10); cam.lookAt(0, 0, 0);
+    // 論理で状態を作る（右へ走る→離す、右→左の切り返し、ジャンプ）
+    const g = core.createGame({ stage: 0, difficulty: 'easy', seed: 1 }); g.phase = 'play'; g.barrels.length = 0; if (g.boss) g.boss.timer = 1e9;
+    for (let i = 0; i < 30; i++) core.step(g, {});
+    const plan = name === 'run' ? [[1, 0], [1, 2], [1, 4], [1, 8], [1, 20], [0, 1], [0, 3], [0, 10]]
+      : name === 'turn' ? [[1, 30], [-1, 1], [-1, 2], [-1, 3], [-1, 4], [-1, 6], [-1, 9], [-1, 20]]
+      : [[0, 10], ['j', 1], ['j', 8], ['j', 12], ['j', 12], ['j', 12], ['j', 4], ['j', 6]];
+    const heroes = [], labels = []; let tick = 0;
+    // 各コマ: 指定の入力で指定 tick 進め、その状態のポーズを（表示と同じ向きの式で）1/60 秒ずつ追いかけて作る
+    const h = makeHero(); let yaw = Math.PI / 2 - 0.5;
+    const state = () => { const p = g.player; return { state: p.state, vy: p.vy, moving: p.moving, speedK: Math.min(1, Math.abs(p.vx) / 3), braking: !!p.braking, walkPhase: p.walkPhase, climbPhase: 0, hammer: 0, swingT: 0, landT: p.landT, pullT: 0, deadT: 0, facing: p.facing }; };
+    let jumped = false;
+    for (const [inp, n] of plan) {
+      for (let i = 0; i < n; i++) {
+        const x = inp === 'j' ? 0 : inp; const jp = inp === 'j' && !jumped; if (jp) jumped = true;
+        core.step(g, { x, jump: inp === 'j' && tick < 3, jumpPressed: jp }); tick++;
+        const p = g.player, turn = p.moving || p.state === 'air' ? Math.PI / 2 - 0.5 : 0.62, target = p.facing > 0 ? turn : -turn;
+        yaw += (target - yaw) * (1 - Math.exp(-18 / 60)); h.rotation.y = yaw; poseHero(h, state(), 1 / 60);
+      }
+      const c = h.clone(true); c.position.set((heroes.length - (plan.length - 1) / 2) * 1.1, g.player.y, 0); c.rotation.y = h.rotation.y;
+      // clone は userData を共有するが、姿勢（関節の回転）はコピーされる
+      heroes.push(c); sc.add(c);
+      const p = g.player; labels.push(`${tick}f v=${p.vx.toFixed(1)}${p.braking ? ' 踏ん張り' : ''}${p.state === 'air' ? ' 空中' : ''}`);
+    }
+    { const y0 = heroes[0].position.y; heroes.forEach((c) => { c.position.y -= y0; }); } if (name === 'jump') { cam.top = 2.3; cam.updateProjectionMatrix(); }
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(N * 1.2, 0.05, 0.6), new THREE.MeshStandardMaterial({ color: 0x8a3a2a })); floor.position.y = -0.025; sc.add(floor);
+    r.render(sc, cam);
+    return labels;
+  }, [name, O]);
+  await page.evaluate((labels) => { document.querySelectorAll('.lb').forEach((e) => e.remove()); labels.forEach((t, i) => { const d = document.createElement('div'); d.className = 'lb'; d.textContent = t; Object.assign(d.style, { position: 'absolute', top: '6px', left: (i * 200 + 6) + 'px', width: '188px', textAlign: 'center', color: '#ffe9a8', font: '600 15px sans-serif' }); document.body.appendChild(d); }); }, labels);
+  await page.screenshot({ path: join(here, 'progress', 'shots', `pose-${name}.jpg`), type: 'jpeg', quality: 82 });
+  console.log(name, labels.join(' | '));
+}
+await b.close();

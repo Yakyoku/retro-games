@@ -460,6 +460,12 @@ export class ClimberModel {
       const ref0 = V(0, 0, -1);
       aimBone(B['thigh' + S], this.bind['thigh' + S], ref0, ik.mid.clone().sub(thigh), ik.bend);
       aimBone(B['shin' + S], this.bind['shin' + S], ref0, ik.end.clone().sub(ik.mid), ik.bend);
+      /* やわらかい IK で届かなかった分（最大 3cm ほど）は、足首の付け根をすねの向きに少し伸ばして埋める（足は足場に着いたまま。すねが 4% 伸びる程度で目には見えない） */
+      this.footBind = this.footBind || {}; if (!this.footBind[S]) this.footBind[S] = B['foot' + S].position.clone();
+      B['foot' + S].position.copy(this.footBind[S]);
+      f.st = (f.st ?? 0) + ((mode === 'climb' && !dangle ? 1 : 0) - (f.st ?? 0)) * (1 - Math.exp(-dt * 8));   /* 伸ばす量は切り替えずなめらかに（入り切りで足先が跳んだ） */
+      if (fpos !== f.pos && f.st > 0.01) { B['shin' + S].updateMatrixWorld(true); const sh = B['shin' + S], a0 = sh.localToWorld(this.footBind[S].clone()), gap = f.pos.clone().sub(fpos).clampLength(0, 0.05).multiplyScalar(f.st);
+        B['foot' + S].position.copy(sh.worldToLocal(a0.add(gap))); }
       const onWall = !!(st.feet && st.feet[S] && !st.feet[S].ground);
       /* 足を運ぶ間はかかとを上げ（前半）、壁の足場に置く直前につま先をさらに下げてつま先から当てる（後半、角度は負＝つま先が下）。置いたら壁に立つ角度へ */
       const ss = (a, b, x) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };

@@ -180,6 +180,7 @@ export class World {
     else if (game.climber.heldCount() === 1) expr = 'strain';
     else if (view.idle > 4) { expr = 'calm'; look = this.camera.getWorldPosition(V()); } // しばらく止まると振り返る
     if (!look) look = V(P.body.x, P.body.y + 1.0, -0.5);
+    this.bv.fadeLedges(dt, P.body, flat);
     if (flat) this.climber.update(dt, { body: P.body, hands, expr, look, mode, feet: this.footholds(game, P.body), floorY: game.top, wind: theme === 'tower' ? 2 : 1 });
     if (this.faceLight) { const on = st === 'clear' && flat; this.faceLight.intensity += ((on ? (theme === 'night' ? 9 : 5) : 0) - this.faceLight.intensity) * Math.min(1, dt * 3); if (on) this.faceLight.position.copy(this.camera.position).add(V(0, 0.3, 0)); }
     if (this.confetti) { const cf = this.confetti, pa = cf.geometry.attributes.position, n = pa.count;

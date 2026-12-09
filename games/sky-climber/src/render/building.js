@@ -275,6 +275,7 @@ export class BuildingView {
     const g = new THREE.Group();
     const slab = new THREE.Mesh(bevelBox(1.9, 0.16, 0.9, 0.02), new THREE.MeshStandardMaterial({ color: th.sill, roughness: 0.7, envMap, envMapIntensity: 0.3 }));
     slab.position.set(l.x, l.y - 0.08, 0.45); slab.castShadow = slab.receiveShadow = true; g.add(slab);
+    (this.ledgeSlabs ||= []).push({ mesh: slab, l, k: 1 });
     const rm = new THREE.MeshStandardMaterial({ color: 0x6d757d, metalness: 0.8, roughness: 0.35, envMap });
     const parts = [place(new THREE.CylinderGeometry(0.025, 0.025, 1.9, 10), l.x, l.y + 0.95, 0.88, 0, 0, Math.PI / 2)];
     for (let i = 0; i <= 6; i++) parts.push(place(new THREE.CylinderGeometry(0.012, 0.012, 0.95, 6), l.x - 0.93 + i * 0.31, l.y + 0.47, 0.88));
@@ -395,6 +396,12 @@ export class BuildingView {
     this.interiorMat.uniforms.uTime.value = this.t;
     if (this.heliLights) { const c = this.heliLights.geometry.attributes.color, n = c.count, head = Math.floor(this.t * 8) % n; for (let i = 0; i < n; i++) { const d = (head - i + n) % n, v = d < 4 ? 1 - d / 4 : 0.12; c.setXYZ(i, 0.3 + v, 0.9 * v + 0.1, 0.25 * v + 0.05); } c.needsUpdate = true; }
     if (this.blades) this.blades.forEach((f, i) => { const k = Math.floor(i / 2); const fl = Math.sin(this.t * 3 + k * 2.1) > -0.92 ? 1 : 0.25; f.material.emissiveIntensity = (f.userData.base ??= f.material.emissiveIntensity) * fl; });
+  }
+  /* 通常画面: 主人公が床の高さを下から越える間だけ「ひとやすみ」の床を半透明にする（床が腰を横切り、上半身だけ床の上・脚が床の下に切れて見えていた） */
+  fadeLedges(dt, body, on) {
+    for (const s of this.ledgeSlabs || []) { const l = s.l, cross = on && Math.abs(body.x - l.x) < 1.3 && l.y > body.y - 1.25 && l.y < body.y + 0.55;
+      s.k += ((cross ? 0.35 : 1) - s.k) * (1 - Math.exp(-dt * 10)); const m = s.mesh.material, tr = s.k < 0.99;
+      if (m.transparent !== tr) { m.transparent = tr; m.depthWrite = !tr; m.needsUpdate = true; } m.opacity = tr ? s.k : 1; }
   }
   setFog(color, density) { this.interiorMat.uniforms.uFogColor.value.copy(color); this.interiorMat.uniforms.uFogDensity.value = density; }
   dispose() { this.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; for (const m of ms) { for (const k of ['map', 'normalMap', 'roughnessMap', 'emissiveMap']) m[k]?.dispose(); m.dispose(); } } }); }

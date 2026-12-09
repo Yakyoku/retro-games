@@ -348,6 +348,7 @@ function updatePlayer(g, inp, pr) {
   moveBody(g, p, dt, { gate: gateX(g) });
   if (p.ground || p.vy < -P.apexVy) p.leap = false; // 頂点を過ぎたら、または着地したら通常の重力
   if (p.ground && wasAir) { p.landK = Math.max(0.3, Math.min(1.5, -vy0 / 9)); p.landD = p.landT = 0.07 + 0.05 * p.landK; emit(g, 'land', { k: p.landK }); if (!inp.left && !inp.right) p.vx = 0; }
+  lookAt(g, p, dt);
   if (p.ground) p.walkPhase += Math.min(Math.abs(p.vx) * dt, Math.abs(p.x - x0)); // 実際に進んだぶんだけ脚を回す（壁に当たって進めないときに足が床を滑らない）
   { const si = stepIndex(p.walkPhase); if (p.ground && !wasAir && p.vx !== 0 && si !== p.stepI) emit(g, 'step', { x: p.x, armor: p.armor }); p.stepI = si; } // 走りの足音: 足が床に着く瞬間（半歩ごと）
   // 状態
@@ -355,6 +356,16 @@ function updatePlayer(g, inp, pr) {
   else if (p.crouch) setState(p, 'crouch');
   else if (Math.abs(p.vx) > 0.1) setState(p, 'run');
   else setState(p, 'idle');
+}
+// 視線（見た目だけ。判定には使わない）: 前方 7u 以内でいちばん近い敵・敵の弾へ首を向ける。上下の角度を look（上が +）、向ける強さを lookK に入れ、なめらかに寄せる
+function lookAt(g, p, dt) {
+  const hy = p.y + 1.4; let best = null, bd = 49;
+  const consider = (o) => { const dx = o.x - p.x, dy = (o.y + (o.h || 0) * 0.5) - hy; if (dx * p.face < -0.3) return; const d = dx * dx + dy * dy; if (d < bd) { bd = d; best = [dx, dy]; } };
+  for (const e of g.enemies) if (!e.dead && e.st !== 'hidden' && e.st !== 'buried') consider(e);
+  for (const s of g.eshots) consider(s);
+  if (g.boss && !g.boss.dead) consider(g.boss);
+  const want = best ? Math.max(-0.6, Math.min(0.6, Math.atan2(best[1], Math.max(0.4, Math.abs(best[0]))))) : 0, k = 1 - Math.exp(-dt * 10);
+  p.look = (p.look || 0) + (want - (p.look || 0)) * k; p.lookK = (p.lookK || 0) + ((best ? 1 : 0) - (p.lookK || 0)) * k;
 }
 function setState(p, s) { if (p.state !== s) { p.prev = p.state; p.state = s; p.st = 0; } } // prev は絵の移りのキーポーズ用（判定には使わない）
 function startClimb(p, col) { p.climb = true; p.ladderX = col; p.x = col + 0.5; p.vx = 0; p.vy = 0; p.crouch = false; p.h = P.hStand; p.ground = false; setState(p, 'climb'); }

@@ -3,7 +3,7 @@
 // 処理順（2D と同じ考え方）: ① 移動 → ② 掘削／ポンプ → ③ 岩 → ④ 敵・炎 → ⑤ 主人公への当たり → ⑥ クリア判定
 import { RULES, TUNE3D as T, DIFFICULTIES } from './config.js';
 import { parse3D, STAGES_3D } from './stages.js';
-import { ghostEase, ghostBrake, makeRng, makeInflate, inflateUpdate, inflateRecovering, makePump, pumpTick, pumpDetach, pumpReset,
+import { queueHold, ghostEase, ghostBrake, makeRng, makeInflate, inflateUpdate, inflateRecovering, makePump, pumpTick, pumpDetach, pumpReset,
   makeRockState, rockLoosen, rockTick, rockLand, rockAddKill, makeScore, tensionTick, scoreDig, scoreAdd, scoreExtra } from './rules.js';
 
 const C = T.cell;
@@ -472,10 +472,12 @@ function updateEnemy(g, e, dt, df) {
     e.tgx = pick.nx; e.tgz = pick.nz; e.face = [pick.ddx, pick.ddz];
     return;
   }
+  e.mvx = dx / L; e.mvy = dz / L; if (queueHold(e, g.enemies, e.mvx, e.mvy, POS3, 0.8 * C, 0.4 * C, dt)) return; // 12/9: すぐ前の敵に重ならず列で待つ
   const s = Math.min(L, spd * dt);
   e.x += dx / L * s; e.z += dz / L * s;
   const want = Math.atan2(dx, dz); let dy = want - e.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); e.yaw += dy * Math.min(1, dt * 10);
 }
+const POS3 = (o) => [o.x, o.z];
 function nearestReachable(g, e, df) {
   const m = g.map, P = g.player, [pgx, pgz] = toCell(P.bx, P.bz), stuck = e.t > T.ghostMax * 2; let best = [P.bx, P.bz], bd = 1e9;
   for (let z = 0; z < m.h; z++) for (let x = 0; x < m.w; x++) {

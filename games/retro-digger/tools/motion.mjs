@@ -3,7 +3,7 @@
 import { RULES, TUNE2D, TUNE3D, DIFFICULTIES } from '../shared/config.js';
 import { createGame2D, step } from '../shared/game2d.js';
 import { createGame3D, step3d } from '../shared/game3d.js';
-import { makeScore, blinkOpen, BLINK_LEN, stepLanded } from '../shared/rules.js';
+import { makeScore, blinkOpen, BLINK_LEN, stepLanded, spreadOffsets } from '../shared/rules.js';
 import { heroFeet, HERO_FOOT_A, HERO_DUTY, HERO_STRIDE, HERO_REST } from '../shared/sprites2d.js';
 
 const dt = RULES.tick, out = {};
@@ -64,6 +64,15 @@ const r2 = (v) => Math.round(v * 100) / 100;
     const h = createGame3D({ difficulty: 'normal', stageIndex: st, score: makeScore(), seed: 3 });
     for (let i = 0; i < 60 / dt; i++) { h.player.guard = 99; step3d(h, { move: [0, 0], aim: null, trigger: false, step: null, locomoting: false, body: null }); const es = h.enemies.filter((e) => e.alive && e.state !== 'ghost' && e.state !== 'ghostWarn'); frames3++; for (let a = 0; a < es.length; a++) for (let b = a + 1; b < es.length; b++) if (Math.hypot(es[a].x - es[b].x, es[a].z - es[b].z) < TUNE3D.enemyRadius * 2 * 0.8) over3++; }
   }
+  // 12/9: 描く位置（見た目だけ押し離した位置）での重なりも数える
+  let vis2 = 0, vis3 = 0;
+  for (let st = 0; st < 6; st++) {
+    const g = createGame2D({ difficulty: 'normal', stageIndex: st, score: makeScore(), seed: 3 });
+    for (let i = 0; i < 60 / dt; i++) { g.player.guard = 99; step(g, { dir: null, pump: false }); const es = g.enemies.filter((e) => e.alive && e.state !== 'ghost' && e.state !== 'ghostWarn' && e.state !== 'pop' && e.state !== 'crushed'); const sp = spreadOffsets(es, (e) => [e.x, e.y], 0.9, 0.42); const P2 = (e) => [e.x + sp.get(e)[0], e.y + sp.get(e)[1]]; for (let a = 0; a < es.length; a++) for (let b = a + 1; b < es.length; b++) { const A = P2(es[a]), B = P2(es[b]); if (Math.hypot(A[0] - B[0], A[1] - B[1]) < 0.6) vis2++; } }
+    const h = createGame3D({ difficulty: 'normal', stageIndex: st, score: makeScore(), seed: 3 });
+    for (let i = 0; i < 60 / dt; i++) { h.player.guard = 99; step3d(h, { move: [0, 0], aim: null, trigger: false, step: null, locomoting: false, body: null }); const es = h.enemies.filter((e) => e.alive && e.state !== 'ghost' && e.state !== 'ghostWarn' && e.state !== 'pop' && e.state !== 'crushed'); const sp = spreadOffsets(es, (e) => [e.x, e.z], 0.75 * TUNE3D.cell, 0.3 * TUNE3D.cell); const P3 = (e) => [e.x + sp.get(e)[0], e.z + sp.get(e)[1]]; for (let a = 0; a < es.length; a++) for (let b = a + 1; b < es.length; b++) { const A = P3(es[a]), B = P3(es[b]); if (Math.hypot(A[0] - B[0], A[1] - B[1]) < TUNE3D.enemyRadius * 2 * 0.8) vis3++; } }
+  }
+  out.crowdDrawn = { overlapPct2d: r2(vis2 / frames2 * 100), overlapPct3d: r2(vis3 / frames3 * 100) };
   out.crowd = { overlapPairFrames2d: over2, frames2d: frames2, overlapPct2d: r2(over2 / frames2 * 100), overlapPairFrames3d: over3, frames3d: frames3, overlapPct3d: r2(over3 / frames3 * 100) };
 }
 

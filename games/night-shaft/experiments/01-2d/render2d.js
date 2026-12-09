@@ -6,6 +6,7 @@ import { drawPerson } from './person2d.js';
 import { LOOK, THEME } from '../../shared/art/palette.js';
 import { makeRng } from '../../shared/core/rng.js';
 import { Autopilot } from '../../shared/core/autopilot.js';
+import { Camera2D } from './camera2d.js';
 import { FloorCache, CX0, CX1, themeOf, makeSkyLayers } from './backdrop2d.js';
 
 const VIEW_FAR = 26.4; // 全体表示（ビル全体の幅）
@@ -14,7 +15,7 @@ const VIEW_NEAR = 16.5; // 寄り（既定）: 人物が大きく見え、プレ
 export class Renderer2D {
   constructor(canvas) {
     this.cv = canvas; this.ctx = canvas.getContext('2d', { alpha: false });
-    this.fx = []; this.popups = []; this.anims = new Map(); this.steps = []; this.scarf = null; this.shake = 0; this.camY = null; this.camX = null; this.bg = null;
+    this.fx = []; this.popups = []; this.anims = new Map(); this.steps = []; this.scarf = null; this.shake = 0; this.cam = new Camera2D(); this.bg = null;
     this.vp = { x: 0, y: 0, w: 1, h: 1 };
     this.cache = new FloorCache(); this.zoom = 'near'; this.flash = 0; this.lightning = 0; this.nextBolt = 6;
     this.rain = Array.from({ length: 140 }, (_, i) => ({ x: Math.random(), y: Math.random(), v: 0.8 + Math.random() * 0.6 }));
@@ -93,24 +94,12 @@ export class Renderer2D {
     const c = this.ctx; const s = this.s; const vp = this.vp;
     const st = game.stage; const th = THEME[st.theme] || THEME.office; const bt = themeOf(st.theme);
     const p = game.player;
-    // カメラ: 縦はプレイヤーの階を、横は（寄りのとき）向いている方を少し先まで見せて追う。回転・強い揺れはしない
-    // かごで移動している間は進む向きへ視野を寄せ、行き先の階（上下 1 階ぶん）を早めに見せる
-    const rc = p.support && p.support.kind === 'car' ? p.support.car : null;
-    const leadT = rc && rc.state === 'moving' ? Math.sign(rc.target - rc.y) * 1.7 : 0;
-    this.camLead = (this.camLead || 0) + (leadT - (this.camLead || 0)) * Math.min(1, dt * (leadT ? 2.2 : 1.6));
-    if (opts.snap) this.camLead = 0;
-    const targetY = p.y + 1.35 + this.camLead;
-    if (this.camY == null || opts.snap) this.camY = targetY;
-    this.camY += (targetY - this.camY) * Math.min(1, dt * 6);
+    // カメラ（camera2d.js）
     const viewW = this.viewW;
-    const x0min = -1.2, x0max = W + 1.2 - viewW;
-    const look = this.zoom === 'near' ? (p.face || 1) * 2.4 : 0;
-    const targetX = Math.max(x0min, Math.min(x0max, p.x + look - viewW / 2));
-    if (this.camX == null || opts.snap) this.camX = targetX;
-    this.camX += (targetX - this.camX) * Math.min(1, dt * 3.2);
-    const x0 = viewW >= W + 2 ? -(viewW - W) / 2 : this.camX;
+    const cam = this.cam.update(p, dt, viewW, this.zoom === 'near', !!opts.snap);
+    const x0 = cam.x0;
     const viewH = vp.h / s;
-    const topY = Math.min(level(st.floors) + FLOOR_H + 2.6, this.camY + viewH / 2);
+    const topY = Math.min(level(st.floors) + FLOOR_H + 2.6, cam.cy + viewH / 2);
     const camB = Math.max(-1.0, topY - viewH);
     const sh = this.shake > 0 ? (Math.random() - 0.5) * this.shake * 0.3 : 0;
     this.shake = Math.max(0, this.shake - dt);

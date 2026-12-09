@@ -12,6 +12,7 @@ import { turnToward } from '/shared/anim/turn.js';
 import { advanceHop, makeHopClock, hopPose, joyLevel } from '/shared/anim/hop.js';
 import { hurtPose, HURT, knockDirs } from '/shared/anim/hurt.js';
 import { makeBlink, stepBlink } from '/shared/anim/blink.js';
+import { makeIdle, stepIdle, IDLE } from '/shared/anim/idle.js';
 import { makeBump, stepBump, BUMP, makeReverse, stepReverse, REVERSE, makeStart, stepStart, START } from '/shared/anim/bump.js';
 import { makeFright, stepFright } from '/shared/anim/crowd.js';
 const FACE_TAU = 0.05; // 表情の部品の出入りの時定数（秒）。3τ ≈ 0.15 秒で 95%
@@ -710,6 +711,9 @@ export class Renderer3D {
         u.leanX.w += -(sp2 - (u.prevSp ?? sp2)) * INERTIA_KICK; u.prevSp = sp2; // 走り出しは後ろに残り、止まるとつんのめる
         u.lean = { x: stepWobble(u.leanX, Math.min(0.2, sp2 * 0.035), dtw, LEAN), z: stepWobble(u.leanZ, Math.max(-0.22, Math.min(0.22, -(dr2 / Math.max(dtw, 1e-3)) * 0.035)), dtw, LEAN) };
         body.rotation.x += u.lean.x; body.rotation.z += u.lean.z;
+        // 待機の重心移動: 止まって 1.2 秒たつと左右へ体重をかけ、1.4〜3.6 秒（乱数）ためて反対へ移す
+        const iv = stepIdle((u.idleSt = u.idleSt || makeIdle(o === this.red ? 11 : 29)), sp2 > 1e-3 || pz || scared, dtw);
+        body.position.x += iv * IDLE.shift * 1.2; body.rotation.z += -iv * IDLE.tilt;
       }
       if (pz) { for (const e of u.eyes) e.scale.y = e.scale.x * 1.1; u.face.smile.visible = false; u.face.open.visible = true; u.face.open.scale.set(0.35, 0.4, 1); }
       if (u.ask) { u.ask.visible = pz; if (pz) { u.ask.position.set(side * 0.32, 1.32 + Math.sin(t * 5) * 0.04, 0); u.ask.scale.setScalar(0.42 * Math.min(1, (2.4 - this.puzzle) * 4)); } }

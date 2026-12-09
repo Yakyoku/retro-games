@@ -17,3 +17,13 @@ export function flameSway(st, vy, lenTarget, dt) {
     len: spring(st, 'fl', lenTarget, dt, SWAY.lenF, SWAY.lenZ),
   };
 }
+// 自機の見た目の重さ（位置は慣性なしのまま。操作の正確さを優先）:
+// 傾きはばねで遅れて寄り、止まると小さく戻る。前後の加減速の瞬間に機首がわずかに上下する。速さの段階で傾きが深くなる
+export const HEFT = { tiltF: 2.6, tiltZ: 0.6, base: 0.8, perSpeed: 0.12, pitchK: 0.09, slowRate: 6 };
+export function shipHeft(st, vx, vy, speedMul, dt) {
+  if (st.ht === undefined) { st.ht = 0; st.htv = 0; }   // 最初は水平から
+  const k = Math.min(1, HEFT.base + HEFT.perSpeed * Math.max(0, speedMul - 1));
+  const tilt = Math.max(-1, Math.min(1, spring(st, 'ht', -vy * k, dt, HEFT.tiltF, HEFT.tiltZ)));
+  st.vs = st.vs === undefined ? vx : st.vs + (vx - st.vs) * (1 - Math.exp(-HEFT.slowRate * Math.min(dt, 0.1)));
+  return { tilt, pitch: HEFT.pitchK * (vx - st.vs), k };
+}

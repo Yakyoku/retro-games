@@ -2,12 +2,12 @@
 // 動かない層は Sprites に焼き、動く部位・発光は毎フレーム上に重ねる。当たり判定（e.r など）と見た目の大きさを合わせる。
 // R = Render2D（ctx, sp, fx, now, dt, cam, g, pal を持つ）
 import { face as picoFace } from '../shared/face.js';
-import { VIEW_W, VIEW_H, SHIELD } from '../shared/config.js';
+import { VIEW_W, VIEW_H, SHIELD, PLAYER } from '../shared/config.js';
 import { WALKER_GAIT, drawAngle } from '../shared/gait.js';
 import { blink, shipIdle } from '../shared/idle.js';
 import { CROWD } from '../shared/crowd.js';
 import { flinch } from '../shared/react.js';
-import { flameSway } from '../shared/sway.js';
+import { flameSway, shipHeft, HEFT } from '../shared/sway.js';
 import { TAU, lerp, clamp, ease, rgba, mix, lite, dark, rnd, pg, rpg, ci, el, rr, blobPath, rot2, mirY, tex, solid, ball, seam, rivet, lamp, glass, shadow, crack, hazard, put, putF, glow, glowE, streak, K } from './kit2d.js';
 
 const R01 = Math.random;
@@ -107,7 +107,8 @@ export function drawPlayer(R, g) {
   // window.__owPlayerLatest=false で従来の補間（比較用）
   const latest = window.__owPlayerLatest !== false, x = latest ? p.x - (g.scrollD || 0) * (1 - a) : lerp(p.px, p.x, a), y = latest ? p.y : lerp(p.py, p.y, a);
   R.px = x; R.py = y;
-  st.tilt = clamp(lerp(st.tilt, -(p.vy || 0), 1 - Math.exp(-dt * 11)) || 0, -1, 1);
+  const hf = shipHeft(st.heft || (st.heft = {}), p.vx || 0, p.vy || 0, g.speed / PLAYER.baseSpeed, dt);   // 見た目の重さ: ばねの傾き・加減速で機首が上下（shared/sway.js）
+  st.tilt = hf.tilt;
   const b = Math.round(st.tilt * SHIP_N), spr = shipSprite(R, b);
   const entering = p.enter > 0, leaving = g.state === 'stageclear' && g.clearTimer > 120;
   const boost = entering ? 0.8 : leaving ? 1.3 : 0;
@@ -133,9 +134,9 @@ export function drawPlayer(R, g) {
   st.wave = Math.max(0, (st.wave || 0) - dt);
   // 待機: 操作をやめると小さく浮き、ときどき翼を揺らす（shared/idle.js。見た目だけ）
   const idl = shipIdle(st.idle || (st.idle = {}), now, dt, !!(p.vx || p.vy || p.vz) || entering || g.state === 'stageclear');
-  ctx.save(); ctx.translate(x, y + idl.dy); ctx.rotate(st.tilt * -0.1 + idl.pitch + idl.roll * 0.5 + (st.wave > 0 ? Math.sin((0.6 - st.wave) * 21) * 0.16 * (st.wave / 0.6) : 0));
+  ctx.save(); ctx.translate(x, y + idl.dy); ctx.rotate(st.tilt * -0.1 + hf.pitch + idl.pitch + idl.roll * 0.5 + (st.wave > 0 ? Math.sin((0.6 - st.wave) * 21) * 0.16 * (st.wave / 0.6) : 0));
   if (rk >= 0) { const e = rk * rk * (3 - 2 * rk); ctx.scale(1, Math.cos(e * TAU)); }
-  const vxx = p.vx || 0, sw = flameSway(st.sway || (st.sway = {}), p.vy || 0, 0.72 + Math.max(0, vxx) * 0.6 - Math.max(0, -vxx) * 0.36 + boost * 1.5, dt);
+  const vxx = p.vx || 0, sw = flameSway(st.sway || (st.sway = {}), p.vy || 0, 0.72 + Math.max(0, vxx) * 0.6 - Math.max(0, -vxx) * 0.36 + boost * 1.5 + (hf.k - HEFT.base) * 1.2, dt);
   const L = thruster(R, vxx, boost, sw);
   put(ctx, spr);
   // 翼端灯の点滅・機首の閃光（発射）

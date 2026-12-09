@@ -46,8 +46,11 @@ const OUT = process.argv[2] || '.';
   // B. 自機の傾き: 上へ 14 tick 押して離す（2 tick ごと）
   await save('motion-ship-tilt.png', async () => {
     __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true; __run(120);
-    const sh = __sheet(10, 1, 160); const p = g.player;
+    const sh = __sheet(10, 2, 160); const p = g.player;
     for (let k = 0; k < 10; k++) { __snap(sh, `${k < 6 ? '上' : '離す'} ${k * 3}t`, p.x, p.y, 3); __runR(3, k < 6 ? { my: 1 } : {}); }
+    __runR(60); p.x = g.camX + 6;
+    // 2 段目: 前へ 12 tick 押して離す（加減速で機首が上下する）。横の位置は自機に合わせて切り抜く
+    for (let k = 0; k < 10; k++) { __snap(sh, `${k < 4 ? '前' : '離す'} ${k * 3}t`, p.x, p.y, 3); __runR(3, k < 4 ? { mx: 1 } : {}); }
     return sh.c.toDataURL();
   });
   // C. 面クリアの回転（6 tick ごと）

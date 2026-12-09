@@ -9,7 +9,7 @@ import { WALKER_GAIT, drawAngle } from '../shared/gait.js';
 import { blink as eyeBlink, shipIdle } from '../shared/idle.js';
 import { CROWD, separate } from '../shared/crowd.js';
 import { flinch } from '../shared/react.js';
-import { flameSway } from '../shared/sway.js';
+import { flameSway, shipHeft } from '../shared/sway.js';
 import { SP } from './materials3d.js';
 
 const TAU = Math.PI * 2, PI = Math.PI, HW = VIEW_W / 2, HH = VIEW_H / 2;
@@ -64,15 +64,16 @@ export class Chars3D {
     const vx = p.vx || 0, vy = p.vy || 0, vz = p.vz || 0;
     const fly = g.state === 'stageclear' && g.clearTimer > 120;
     // 上下でロール（背と腹が見える）、前後で機首がわずかに上下。加減速で噴射の長さ・色が変わる
-    this.roll = lerp(this.roll || 0, -vy * 0.75 + vz * 0.5, 1 - Math.pow(0.0005, dt));
-    this.tilt = lerp(this.tilt || 0, vy * 0.16, 1 - Math.pow(0.001, dt));
+    const hf = shipHeft(this.heftSt || (this.heftSt = {}), vx, vy, g.speed / PLAYER.baseSpeed, dt);   // 見た目の重さ: ばねで遅れて傾き止まると小さく戻る・加減速で機首が上下（shared/sway.js）
+    this.roll = lerp(this.roll || 0, vz * 0.5, 1 - Math.pow(0.0005, dt));
+    this.tilt = -hf.tilt * 0.16 + hf.pitch;
     this.thr = lerp(this.thr ?? 1, fly ? 3.2 : p.enter > 0 ? 2.2 : vx > 0 ? 1.7 : vx < 0 ? 0.45 : 1, 1 - Math.pow(0.002, dt));
     // しぐさ: 面クリアで 1 回転（バレルロール）してから飛び去る。登場して定位置に着いたら翼を 2 回振る
     const rk = g.state === 'stageclear' && g.clearTimer >= 40 && g.clearTimer < 100 ? (g.clearTimer - 40 + a) / 60 : -1;
     if (this.wasEnter > 0 && p.enter <= 0) this.wave = 0.6;
     this.wave = Math.max(0, (this.wave || 0) - dt);
     const idl = shipIdle(this.idleSt || (this.idleSt = {}), now, dt, !!(vx || vy || vz) || p.enter > 0 || g.state === 'stageclear');   // 待機の浮遊・翼の揺れ（shared/idle.js）
-    const roll = idl.roll + this.roll + (rk >= 0 ? rk * rk * (3 - 2 * rk) * Math.PI * 2 : 0) + (this.wave > 0 ? Math.sin((0.6 - this.wave) * 21) * 0.45 * (this.wave / 0.6) : 0), tilt = this.tilt + idl.pitch, thr = this.thr;
+    const roll = idl.roll + this.roll + hf.tilt * 0.75 + (rk >= 0 ? rk * rk * (3 - 2 * rk) * Math.PI * 2 : 0) + (this.wave > 0 ? Math.sin((0.6 - this.wave) * 21) * 0.45 * (this.wave / 0.6) : 0), tilt = this.tilt + idl.pitch, thr = this.thr;
     const blink = p.invuln > 0 && p.enter <= 0;
     const lx = x - cam - HW, ly = y - HH + idl.dy, lz = -z;
     const show = !blink || Math.sin(now * 30) > -0.5;

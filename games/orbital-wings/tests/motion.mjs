@@ -8,7 +8,7 @@ import { WALKER_GAIT, drawAngle } from '../shared/gait.js';
 import { blink, shipIdle } from '../shared/idle.js';
 import { separate, CROWD } from '../shared/crowd.js';
 import { flinch } from '../shared/react.js';
-import { flameSway } from '../shared/sway.js';
+import { flameSway, shipHeft } from '../shared/sway.js';
 import { MEDIUM, trace } from '../shared/medium.js';
 import { face, moodFrom } from '../shared/face.js';
 import { makeSkillBot } from './skillbot.mjs';
@@ -93,9 +93,15 @@ const stat = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y
 
 // ---- 11・12: 自機の反応と傾き（2D の描画の式: tilt を毎秒 11 の速さで目標へ寄せる） ----
 {
-  const k = 11; const rows = []; let tilt = 0;
-  for (let i = 0; i <= 30; i++) { rows.push(+tilt.toFixed(3)); tilt += (1 - tilt) * (1 - Math.exp(-TICK * k)); }
-  const t90 = rows.findIndex((v) => v >= 0.9);
+  // 傾きは shared/sway.js の shipHeft（2D・3D と同じ式）。上へ 30 tick 押して離す
+  const hs = {}, rows = [], all = [];
+  for (let i = 0; i < 90; i++) { const r = shipHeft(hs, 0, i < 30 ? -1 : 0, 1, TICK); all.push(r.tilt); if (i <= 30) rows.push(+r.tilt.toFixed(3)); }
+  const peakT = Math.max(...all.slice(0, 30)), t90 = rows.findIndex((v) => v >= peakT * 0.9);
+  const after = all.slice(30), back = Math.min(...after), settle = after.findIndex((v, i) => after.slice(i).every((w) => Math.abs(w) < 0.02));
+  // 加減速の機首の上下: 前へ 20 tick 押して離す
+  const ps = {}, pitch = []; for (let i = 0; i < 60; i++) pitch.push(shipHeft(ps, i >= 5 && i < 25 ? 1 : 0, 0, 1, TICK).pitch);
+  const tiltBySpeed = [1, 1.5, 2, 2.5].map((m) => { const q = {}; let v = 0; for (let i = 0; i < 120; i++) v = shipHeft(q, 0, -1, m, TICK).tilt; return +v.toFixed(2); });
+  out.heft = { tiltPeak: +peakT.toFixed(3), overshootAfterStop: +(-back).toFixed(3), overshootPct: +(-back / peakT * 100).toFixed(1), settleAfterStopSec: +(settle / 60).toFixed(2), pitchOnAccel: +Math.max(...pitch).toFixed(3), pitchOnStop: +Math.min(...pitch).toFixed(3), pitchSettleSec: +(pitch.slice(25).findIndex((v, i, a) => a.slice(i).every((w) => Math.abs(w) < 0.005)) / 60).toFixed(2), tiltAtSpeedLevel: tiltBySpeed };
   const g = new Game({ stage: 1, difficulty: 'normal', lives: 99, mode: 'practice', seed: 1, invincible: true });
   for (let i = 0; i < 200; i++) g.tick({});
   const y0 = g.player.y; g.tick({ my: 1 }); const dy1 = g.player.y - y0;

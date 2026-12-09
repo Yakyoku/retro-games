@@ -6,9 +6,11 @@ import { MARKS } from '/shared/ui/marks.js';
 import { closePreview } from '/shared/core/preview.js';
 import { motifSpots } from '/shared/core/motifs.js';
 import { C } from '/shared/core/config.js';
-import { stepWobble, makeWobble } from '/shared/anim/wobble.js';
+import { stepWobble, makeWobble, LEAN } from '/shared/anim/wobble.js';
 import { makeGait, advanceGait, tripodLeg } from '/shared/anim/gait.js';
 import { turnToward } from '/shared/anim/turn.js';
+import { advanceHop, makeHopClock } from '/shared/anim/hop.js';
+const FACE_TAU = 0.05; // 表情の部品の出入りの時定数（秒）。3τ ≈ 0.15 秒で 95%
 
 const TAU = Math.PI * 2;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -432,7 +434,9 @@ export class Renderer3D {
       // ばね草: 踏まれた直後は縮み、休みの間に揺れながら伸びる
       (this.springs || []).forEach((o, i) => { const s = g.springs[i]; if (!s) return; const u = s.cool > 0 ? s.cool / Math.round(C.springCoolSec * 60) : 0; o.userData.coil.scale.y = u > 0.75 ? 0.45 : u > 0 ? 1 + Math.sin(u * 30) * 0.18 * u : 1 + Math.sin(t * 2.4 + i) * 0.04; });
       // ばね草で跳ねている自機は弧の形に持ち上げる（見た目だけ）
-      [this.red, this.blue].forEach((o, k) => { const h = g.hops && g.hops[k]; if (h && h.t > 0) o.position.y = Math.sin(Math.PI * (1 - h.t / Math.round(C.springSec * 60))) * 0.7; else o.position.y = 0; });
+      // ため → 伸びて飛ぶ → 着地でつぶれる（shared/anim/hop.js）。縦横の倍率は placeActor の体のつぶれに掛ける
+      this.hopClk = this.hopClk || [makeHopClock(), makeHopClock()];
+      [this.red, this.blue].forEach((o, k) => { const ps = advanceHop(this.hopClk[k], g.hops && g.hops[k], Math.round(C.springSec * 60), this.lastDt || 1 / 60); o.position.y = ps.y; o.userData.hopPose = ps; });
       // 月光花
       (this.blooms || []).forEach((o, i) => { const b = g.blooms[i]; if (!b) return; o.userData.sprout.visible = b.alive; o.userData.halo.visible = b.alive; o.userData.halo.material.opacity = 0.18 + 0.08 * Math.sin(t * 3); if (b.alive) o.userData.flower.rotation.y = t * 0.4; });
       // 植物
@@ -645,11 +649,12 @@ export class Renderer3D {
     if (moving) o.rotation.y = turnToward(o.rotation.y, Math.atan2(v.x, v.y), tdt);
     else if (idle && mate) o.rotation.y = turnToward(o.rotation.y, Math.atan2(mate.x - p.x, mate.y - p.y) * (idle === 'face' ? 0.8 : 0.6), tdt, idle === 'face' ? 13 : 3.6); // 相手（こわがりは敵）のほうへ半分ほど向く（正面の顔は見えたまま）
     else if (!live) o.rotation.y = 0;
-    const body = o.userData.body;
+    const body = o.userData.body, u0 = o.userData;
     const bob = Math.sin(t * (moving ? 14 : 4)) * (moving ? 0.04 : 0.025);
     body.position.y = bob + 0.02;
-    const sq = moving ? 0.05 : 0;
-    body.scale.set(1 + sq, 1 - sq, 1 + sq);
+    const sq = (u0.sq = (u0.sq || 0) + ((moving ? 0.05 : 0) - (u0.sq || 0)) * (1 - Math.exp(-tdt * 14))); // 動き出し・止まり際は指数でつなぐ
+    const hp = o.userData.hopPose; // 跳ねのため・着地のつぶれ（無ければ 1）
+    body.scale.set((1 + sq) * (hp ? hp.sx : 1), (1 - sq) * (hp ? hp.sy : 1), (1 + sq) * (hp ? hp.sx : 1));
     // 表情: まばたき（3.3 秒ごと）・笑顔（目を細め、口を大きく開ける）・ミス（目を閉じて口をへの字）
     const u = o.userData;
     if (u.eyes) {
@@ -680,8 +685,23 @@ export class Renderer3D {
       // 首かしげ（からまりの案内の間）: 2 人で反対へ傾け、頭の上に「?」。口は小さな「お」
       const pz = mood === 'puzzled', side = o === this.red ? 1 : -1, pk = pz ? Math.min(1, (2.4 - this.puzzle) * 5, this.puzzle * 4) : 0;
       body.rotation.z = -side * 0.3 * pk;
+      // 体の前傾と曲がるときの内側への傾き（ばねで追うので、止まると少し後ろへ揺り戻して起きる。見た目だけ）
+      if (live && mood !== 'hurt') {
+        u.leanX = u.leanX || makeWobble(); u.leanZ = u.leanZ || makeWobble();
+        let dr2 = o.rotation.y - ry0; dr2 = Math.atan2(Math.sin(dr2), Math.cos(dr2));
+        const sp2 = Math.hypot(v.x, v.y) * 60;
+        u.lean = { x: stepWobble(u.leanX, Math.min(0.2, sp2 * 0.035), dtw, LEAN), z: stepWobble(u.leanZ, Math.max(-0.22, Math.min(0.22, -(dr2 / Math.max(dtw, 1e-3)) * 0.035)), dtw, LEAN) };
+        body.rotation.x += u.lean.x; body.rotation.z += u.lean.z;
+      }
       if (pz) { for (const e of u.eyes) e.scale.y = e.scale.x * 1.1; u.face.smile.visible = false; u.face.open.visible = true; u.face.open.scale.set(0.35, 0.4, 1); }
       if (u.ask) { u.ask.visible = pz; if (pz) { u.ask.position.set(side * 0.32, 1.32 + Math.sin(t * 5) * 0.04, 0); u.ask.scale.setScalar(0.42 * Math.min(1, (2.4 - this.puzzle) * 4)); } }
+      // 表情のつなぎ（約 0.15 秒）: 出る部品は縦に開き、消える部品は縦に閉じる。目の開き具合も時間でつなぐ（前は 1 フレームで入れ替わっていた）
+      const fk = 1 - Math.exp(-dtw / FACE_TAU), ek = 1 - Math.exp(-dtw / (FACE_TAU * 0.6));
+      const fade = (q) => { const want = q.visible ? 1 : 0, a = (q.userData.fa = (q.userData.fa ?? want) + (want - (q.userData.fa ?? want)) * fk); q.visible = a > 0.02; return a; };
+      const base = (q) => (q.userData.bsy = q.userData.bsy ?? q.scale.y);
+      for (const e of u.eyes) { const sy = (e.userData.sy = (e.userData.sy ?? e.scale.y) + (e.scale.y - (e.userData.sy ?? e.scale.y)) * ek); e.scale.y = sy * fade(e); const ar = e.userData.arc; ar.scale.y = base(ar) * fade(ar); }
+      u.face.open.scale.y *= fade(u.face.open);
+      u.face.smile.scale.y = base(u.face.smile) * fade(u.face.smile);
     }
   }
 

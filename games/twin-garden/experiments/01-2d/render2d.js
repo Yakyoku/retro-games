@@ -7,6 +7,8 @@ import { closePreview } from '/shared/core/preview.js';
 import { motifSpots } from '/shared/core/motifs.js';
 import { stepWobble, makeWobble } from '/shared/anim/wobble.js';
 import { makeGait, advanceGait, tripodLeg } from '/shared/anim/gait.js';
+import { advanceHop, makeHopClock } from '/shared/anim/hop.js';
+const FACE_BLEND_SEC = 0.15;
 
 const TAU = Math.PI * 2;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -205,7 +207,10 @@ export class Renderer2D {
     this.mood.happy = Math.max(0, this.mood.happy - dt); this.mood.phew = Math.max(0, this.mood.phew - dt); this.mood.puzzle = Math.max(0, this.mood.puzzle - dt);
     const face = g.phase === 'miss' || g.phase === 'gameover' ? 'hurt' : this.mood.happy > 0 || g.phase === 'clear' || g.phase === 'complete' ? 'happy' : power ? 'happy' : this.mood.phew > 0 ? 'phew' : this.mood.puzzle > 0 ? 'puzzled' : 'normal';
     // ばね草で跳ねている間は体を弧の形に持ち上げる（影は地面に残す。見た目だけ）
-    const lift = (k) => { const h = g.hops && g.hops[k]; return h && h.t > 0 ? Math.sin(Math.PI * (1 - h.t / Math.round(C.springSec * 60))) * 0.7 : 0; };
+    // ため（踏み切りで縮む）→ 伸びて飛ぶ → 着地でつぶれる（shared/anim/hop.js）
+    this.hopClk = this.hopClk || [makeHopClock(), makeHopClock()];
+    const poses = [0, 1].map((k) => advanceHop(this.hopClk[k], g.hops && g.hops[k], Math.round(C.springSec * 60), dt));
+    const lift = (k) => { this._pose = poses[k]; return poses[k].y; };
     // 待ちぼうけ: 遊んでいる最中に 2 人とも 4 秒動かないと、相手のほうをちらっと見る。7 秒を過ぎると交互にあくび（見た目だけ）
     const still = (o) => Math.hypot(o.x - o.px, o.y - o.py) < 1e-4;
     this.idleT = (g.phase === 'play' || g.phase === 'bonus') && still(g.red) && still(g.blue) ? (this.idleT || 0) + dt : 0;
@@ -216,7 +221,7 @@ export class Renderer2D {
     this._lift = lift(0); this.drawRed(ctx, red, g.red, t, power, blink && face !== 'hurt', this._threat ? 'scared' : face);
     this._threat = threat(g.blue); this._idle = this._threat ? null : idleFace(1); this._partner = { x: red.x - blue.x, y: red.y - blue.y };
     this._lift = lift(1); this.drawBlue(ctx, blue, g.blue, t, power, blink && face !== 'hurt', this._threat ? 'scared' : face);
-    this._lift = 0; this._idle = null; this._threat = null;
+    this._lift = 0; this._pose = null; this._idle = null; this._threat = null;
     if (g.phase === 'play' || g.phase === 'bonus') this.drawClosePreview(ctx, g, red, blue, t); // 自機の上に重ねて見えるように
     if (g.def.lesson && g.def.index === 0 && g.phase === 'play') this.drawLessonGuide(ctx, g, red, blue, t);
     // テーマの生き物（飾り。判定には関わらない）: 月夜は蛍、春は蝶
@@ -418,6 +423,7 @@ export class Renderer2D {
     ctx.scale(1.15, 1.15); // 自機を少し大きく（判定の半径は変えない）
     ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(0.08, 0.3, 0.38, 0.17, 0, 0, TAU); ctx.fill();
     if (this._lift) ctx.translate(0, -this._lift);
+    const ps = this._pose; if (ps && (ps.sx !== 1 || ps.sy !== 1)) { ctx.translate(0, 0.3); ctx.scale(ps.sx, ps.sy); ctx.translate(0, -0.3); } // 足もとを軸に縮む・伸びる
     if (power) { const a = 0.4 + 0.25 * Math.sin(t * 12); ctx.fillStyle = `rgba(255,220,110,${a})`; ctx.beginPath(); ctx.arc(0, bob, 0.68, 0, TAU); ctx.fill(); }
     if (blink) ctx.globalAlpha = 0.35;
     ctx.translate(0, bob - 0.05);
@@ -429,8 +435,15 @@ export class Renderer2D {
     // ミス: くるくる回って目を回す（見た目だけ）
     const spin = face === 'hurt' ? Math.sin(this.t * 14) * 0.55 : face === 'scared' ? Math.sin(this.t * 38) * 0.05 : face === 'puzzled' ? (shape === 'round' ? 0.26 : -0.26) * Math.min(1, (2.4 - this.mood.puzzle) * 5, this.mood.puzzle * 4) : 0; // こわがりは小刻みに震える。首かしげは 2 人で反対へ傾ける
     ctx.rotate(sway + lean + spin);
-    const sq = moving ? 0.06 : 0;
-    ctx.scale(1 + sq, 1 - sq);
+    // 表情が変わった瞬間に体を小さく伸ばす（0.15 秒。表情の重ね合わせと同じ時計）
+    this.faceSt = this.faceSt || {}; const fIdle = moving ? null : this._idle, fKey = face + '/' + (fIdle === 'yawn' ? 'yawn' : '');
+    const fst = (this.faceSt[shape] = this.faceSt[shape] || { key: fKey, face, idle: fIdle, prev: null, k: 1 });
+    if (fst.key !== fKey) { fst.prev = { face: fst.face, idle: fst.idle }; fst.key = fKey; fst.k = 0; }
+    fst.face = face; fst.idle = fIdle; fst.k = Math.min(1, fst.k + (this.lastDt || 0.016) / FACE_BLEND_SEC);
+    const fpop = fst.prev && fst.k < 1 ? Math.sin(Math.PI * fst.k) * 0.06 : 0;
+    this.sqs = this.sqs || {}; // 動き出し・止まり際のつぶれは 0↔0.06 を指数でつなぐ（前は 1 フレームで切り替わっていた）
+    const sq = (this.sqs[shape] = (this.sqs[shape] || 0) + ((moving ? 0.06 : 0) - (this.sqs[shape] || 0)) * (1 - Math.exp(-(this.lastDt || 0.016) * 14)));
+    ctx.scale((1 + sq) * (1 - fpop * 0.6), (1 - sq) * (1 + fpop));
     const gr = ctx.createRadialGradient(-0.14, -0.16, 0.04, 0, 0, 0.5);
     gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.3, color); gr.addColorStop(1, dark);
     ctx.fillStyle = gr; ctx.lineWidth = 0.04;
@@ -448,61 +461,67 @@ export class Renderer2D {
     // ほっぺ
     ctx.fillStyle = shape === 'round' ? 'rgba(255,190,200,0.55)' : 'rgba(255,200,230,0.5)';
     for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sd * 0.25 + ex * 0.5, 0.04 + ey * 0.5, 0.07, 0.045, 0, 0, TAU); ctx.fill(); }
-    ctx.strokeStyle = '#1a1420'; ctx.fillStyle = '#1a1420'; ctx.lineWidth = 0.035;
-    if (face === 'hurt') {
-      for (const sd of [-1, 1]) { const cx = sd * 0.13, cy = -0.08; ctx.beginPath(); ctx.moveTo(cx - 0.05, cy - 0.05); ctx.lineTo(cx + 0.05, cy + 0.05); ctx.moveTo(cx + 0.05, cy - 0.05); ctx.lineTo(cx - 0.05, cy + 0.05); ctx.stroke(); }
-      ctx.beginPath(); ctx.moveTo(-0.08, 0.06); for (let i = 1; i <= 4; i++) ctx.lineTo(-0.08 + i * 0.04, 0.06 + (i % 2 ? -0.025 : 0)); ctx.stroke();
-    } else if (idle === 'yawn') {
-      // あくび: 目を閉じて口を縦に大きく開け、少し上を向く
-      const k = Math.sin(Math.min(1, ((this.idleT - 7) % 3) / 1.3) * Math.PI);
-      for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 0.13, -0.1, 0.05, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke(); }
-      ctx.fillStyle = '#5a1020'; ctx.beginPath(); ctx.ellipse(0, 0.07, 0.05 + 0.02 * k, 0.03 + 0.07 * k, 0, 0, TAU); ctx.fill();
-      ctx.fillStyle = '#ff8a9a'; ctx.beginPath(); ctx.ellipse(0, 0.07 + 0.045 * k, 0.03 * k, 0.02 * k, 0, 0, TAU); ctx.fill();
-      if (k > 0.6) { ctx.fillStyle = 'rgba(160,210,255,0.85)'; ctx.beginPath(); ctx.arc(0.27, -0.12, 0.035 * k, 0, TAU); ctx.fill(); } // 涙のしずく
-    } else if (face === 'scared') {
-      // こわがり: 大きな白目に小さな黒目（敵のほう）、丸く開いた口、こめかみの汗
-      const th = this._threat, qx = th.x * 0.03, qy = th.y * 0.03;
-      ctx.fillStyle = '#fff';
-      for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sd * 0.135, -0.09, 0.09, 0.115, 0, 0, TAU); ctx.fill(); ctx.stroke(); }
-      ctx.fillStyle = '#1a1420';
-      for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 0.135 + qx, -0.085 + qy, 0.03, 0, TAU); ctx.fill(); }
-      ctx.fillStyle = '#5a1020'; ctx.beginPath(); ctx.ellipse(0, 0.075, 0.04, 0.05, 0, 0, TAU); ctx.fill();
-      ctx.fillStyle = 'rgba(160,215,255,0.95)'; ctx.strokeStyle = 'rgba(40,90,150,0.7)'; ctx.lineWidth = 0.015;
-      const sx = shape === 'round' ? 0.3 : 0.29, sy = -0.2 + ((t * 1.6) % 1) * 0.06;
-      ctx.beginPath(); ctx.moveTo(sx, sy - 0.07); ctx.quadraticCurveTo(sx + 0.05, sy, sx, sy + 0.035); ctx.quadraticCurveTo(sx - 0.05, sy, sx, sy - 0.07); ctx.fill(); ctx.stroke();
-    } else if (face === 'phew') {
-      // ほっとした顔（ほどけた直後）: 目を閉じて相手を向き、すぼめた口から「ふう」の息が 3 つ出て流れる（見た目だけ）
-      const k = this.mood.phew, px = pt ? pt.x / pl : 0, qx = px * 0.05;
-      for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 0.13 + qx, -0.09, 0.05, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke(); }
-      ctx.fillStyle = '#5a1020'; ctx.beginPath(); ctx.ellipse(qx + 0.02, 0.07, 0.03, 0.035, 0, 0, TAU); ctx.fill();
-      const dir = px >= 0 ? -1 : 1; // 相手と反対へ息を吐く
-      ctx.fillStyle = `rgba(255,255,255,${0.85 * Math.min(1, k * 2)})`;
-      for (let i = 0; i < 3; i++) { const u = (1 - k) * 1.4 - i * 0.18; if (u <= 0) continue; ctx.beginPath(); ctx.arc(dir * (0.3 + u * 0.35), 0.06 - u * 0.12, 0.05 + u * 0.05, 0, TAU); ctx.fill(); }
-    } else if (face === 'puzzled') {
-      // 首かしげ（からまりの案内の間）: 目を上へ寄せ、片方の眉を上げ、口は小さく斜めの波
-      const up = shape === 'round' ? 1 : -1;
-      ctx.fillStyle = '#fff';
-      for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sd * 0.13, -0.08, 0.075, 0.095, 0, 0, TAU); ctx.fill(); }
-      ctx.fillStyle = '#1a1420';
-      for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 0.13 + up * 0.025, -0.115, 0.04, 0, TAU); ctx.fill(); }
-      ctx.beginPath(); ctx.moveTo(up * 0.13 - 0.06, -0.22); ctx.quadraticCurveTo(up * 0.13, -0.27, up * 0.13 + 0.06, -0.23); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(-0.06, 0.06); ctx.quadraticCurveTo(-0.03, 0.03, 0, 0.055); ctx.quadraticCurveTo(0.03, 0.08, 0.06, 0.045); ctx.stroke();
-    } else if (face === 'happy') {
-      for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 0.13 + ex, -0.06 + ey, 0.055, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); }
-      ctx.fillStyle = '#5a1020'; ctx.beginPath(); ctx.arc(ex, 0.03 + ey, 0.075, 0, Math.PI); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#ff8a9a'; ctx.beginPath(); ctx.arc(ex, 0.075 + ey, 0.035, Math.PI, 0); ctx.fill();
-    } else {
-      if (wink || blink) { for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sd * 0.13 - 0.05 + ex, -0.07 + ey); ctx.lineTo(sd * 0.13 + 0.05 + ex, -0.07 + ey); ctx.stroke(); } }
-      else {
+    // 表情は 0.15 秒かけて前の顔から重ねて入れ替える（前は 1 フレームで切り替わっていた。つなぎ）
+    const drawFace = (face, idle) => {
+      ctx.strokeStyle = '#1a1420'; ctx.fillStyle = '#1a1420'; ctx.lineWidth = 0.035;
+      if (face === 'hurt') {
+        for (const sd of [-1, 1]) { const cx = sd * 0.13, cy = -0.08; ctx.beginPath(); ctx.moveTo(cx - 0.05, cy - 0.05); ctx.lineTo(cx + 0.05, cy + 0.05); ctx.moveTo(cx + 0.05, cy - 0.05); ctx.lineTo(cx - 0.05, cy + 0.05); ctx.stroke(); }
+        ctx.beginPath(); ctx.moveTo(-0.08, 0.06); for (let i = 1; i <= 4; i++) ctx.lineTo(-0.08 + i * 0.04, 0.06 + (i % 2 ? -0.025 : 0)); ctx.stroke();
+      } else if (idle === 'yawn') {
+        // あくび: 目を閉じて口を縦に大きく開け、少し上を向く
+        const k = Math.sin(Math.min(1, ((this.idleT - 7) % 3) / 1.3) * Math.PI);
+        for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 0.13, -0.1, 0.05, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke(); }
+        ctx.fillStyle = '#5a1020'; ctx.beginPath(); ctx.ellipse(0, 0.07, 0.05 + 0.02 * k, 0.03 + 0.07 * k, 0, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#ff8a9a'; ctx.beginPath(); ctx.ellipse(0, 0.07 + 0.045 * k, 0.03 * k, 0.02 * k, 0, 0, TAU); ctx.fill();
+        if (k > 0.6) { ctx.fillStyle = 'rgba(160,210,255,0.85)'; ctx.beginPath(); ctx.arc(0.27, -0.12, 0.035 * k, 0, TAU); ctx.fill(); } // 涙のしずく
+      } else if (face === 'scared') {
+        // こわがり: 大きな白目に小さな黒目（敵のほう）、丸く開いた口、こめかみの汗
+        const th = this._threat || { x: 0, y: 0 }, qx = th.x * 0.03, qy = th.y * 0.03;
         ctx.fillStyle = '#fff';
-        for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sd * 0.13 + ex, -0.08 + ey, 0.075, 0.095, 0, 0, TAU); ctx.fill(); }
+        for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sd * 0.135, -0.09, 0.09, 0.115, 0, 0, TAU); ctx.fill(); ctx.stroke(); }
         ctx.fillStyle = '#1a1420';
-        for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 0.13 + ex * 1.5, -0.07 + ey * 1.5, 0.042, 0, TAU); ctx.fill(); }
+        for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 0.135 + qx, -0.085 + qy, 0.03, 0, TAU); ctx.fill(); }
+        ctx.fillStyle = '#5a1020'; ctx.beginPath(); ctx.ellipse(0, 0.075, 0.04, 0.05, 0, 0, TAU); ctx.fill();
+        ctx.fillStyle = 'rgba(160,215,255,0.95)'; ctx.strokeStyle = 'rgba(40,90,150,0.7)'; ctx.lineWidth = 0.015;
+        const sx = shape === 'round' ? 0.3 : 0.29, sy = -0.2 + ((t * 1.6) % 1) * 0.06;
+        ctx.beginPath(); ctx.moveTo(sx, sy - 0.07); ctx.quadraticCurveTo(sx + 0.05, sy, sx, sy + 0.035); ctx.quadraticCurveTo(sx - 0.05, sy, sx, sy - 0.07); ctx.fill(); ctx.stroke();
+      } else if (face === 'phew') {
+        // ほっとした顔（ほどけた直後）: 目を閉じて相手を向き、すぼめた口から「ふう」の息が 3 つ出て流れる（見た目だけ）
+        const k = this.mood.phew, px = pt ? pt.x / pl : 0, qx = px * 0.05;
+        for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 0.13 + qx, -0.09, 0.05, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke(); }
+        ctx.fillStyle = '#5a1020'; ctx.beginPath(); ctx.ellipse(qx + 0.02, 0.07, 0.03, 0.035, 0, 0, TAU); ctx.fill();
+        const dir = px >= 0 ? -1 : 1; // 相手と反対へ息を吐く
+        ctx.fillStyle = `rgba(255,255,255,${0.85 * Math.min(1, k * 2)})`;
+        for (let i = 0; i < 3; i++) { const u = (1 - k) * 1.4 - i * 0.18; if (u <= 0) continue; ctx.beginPath(); ctx.arc(dir * (0.3 + u * 0.35), 0.06 - u * 0.12, 0.05 + u * 0.05, 0, TAU); ctx.fill(); }
+      } else if (face === 'puzzled') {
+        // 首かしげ（からまりの案内の間）: 目を上へ寄せ、片方の眉を上げ、口は小さく斜めの波
+        const up = shape === 'round' ? 1 : -1;
         ctx.fillStyle = '#fff';
-        for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 0.13 + ex * 1.5 - 0.015, -0.085 + ey * 1.5, 0.014, 0, TAU); ctx.fill(); }
+        for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sd * 0.13, -0.08, 0.075, 0.095, 0, 0, TAU); ctx.fill(); }
+        ctx.fillStyle = '#1a1420';
+        for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 0.13 + up * 0.025, -0.115, 0.04, 0, TAU); ctx.fill(); }
+        ctx.beginPath(); ctx.moveTo(up * 0.13 - 0.06, -0.22); ctx.quadraticCurveTo(up * 0.13, -0.27, up * 0.13 + 0.06, -0.23); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-0.06, 0.06); ctx.quadraticCurveTo(-0.03, 0.03, 0, 0.055); ctx.quadraticCurveTo(0.03, 0.08, 0.06, 0.045); ctx.stroke();
+      } else if (face === 'happy') {
+        for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 0.13 + ex, -0.06 + ey, 0.055, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); }
+        ctx.fillStyle = '#5a1020'; ctx.beginPath(); ctx.arc(ex, 0.03 + ey, 0.075, 0, Math.PI); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#ff8a9a'; ctx.beginPath(); ctx.arc(ex, 0.075 + ey, 0.035, Math.PI, 0); ctx.fill();
+      } else {
+        if (wink || blink) { for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sd * 0.13 - 0.05 + ex, -0.07 + ey); ctx.lineTo(sd * 0.13 + 0.05 + ex, -0.07 + ey); ctx.stroke(); } }
+        else {
+          ctx.fillStyle = '#fff';
+          for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sd * 0.13 + ex, -0.08 + ey, 0.075, 0.095, 0, 0, TAU); ctx.fill(); }
+          ctx.fillStyle = '#1a1420';
+          for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 0.13 + ex * 1.5, -0.07 + ey * 1.5, 0.042, 0, TAU); ctx.fill(); }
+          ctx.fillStyle = '#fff';
+          for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 0.13 + ex * 1.5 - 0.015, -0.085 + ey * 1.5, 0.014, 0, TAU); ctx.fill(); }
+        }
+        ctx.beginPath(); ctx.arc(ex, 0.02 + ey, 0.05, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke();
       }
-      ctx.beginPath(); ctx.arc(ex, 0.02 + ey, 0.05, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke();
-    }
+    };
+    const fs = this.faceSt[shape];
+    if (fs.prev && fs.k < 1) { const ga = ctx.globalAlpha; ctx.globalAlpha = ga * (1 - fs.k); drawFace(fs.prev.face, fs.prev.idle); ctx.globalAlpha = ga * fs.k; drawFace(face, idle); ctx.globalAlpha = ga; }
+    else drawFace(face, idle);
     // 印（色だけでなく形で見分ける）
     ctx.fillStyle = 'rgba(255,255,255,0.95)'; ctx.strokeStyle = 'rgba(255,255,255,0.95)';
     if (mark === 'tri') { ctx.beginPath(); ctx.moveTo(0, 0.14); ctx.lineTo(0.1, 0.32); ctx.lineTo(-0.1, 0.32); ctx.closePath(); ctx.fill(); }

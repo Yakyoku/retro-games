@@ -1,0 +1,136 @@
+// 動きの測定（「動き」観点の根拠）: ビルド済みの dist を headless Chromium で開き、キー入力を自動で入れて、
+// 自機の向き・傾き・上下・位置を毎フレーム記録する。共通コアからは速さ・群れの重なり・まばたきの間隔を数える。
+// 2D の表情の一覧画像（docs/motion/faces-2d.png）も描く。サーバーは立てない。
+// 使い方（作品フォルダで）: VARIANT=all node tools/build.js && node tools/motion-audit.mjs
+import { readFileSync, existsSync, statSync, mkdirSync, writeFileSync } from 'node:fs';
+import { join, extname, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Game } from '../shared/core/game.js';
+import { C } from '../shared/core/config.js';
+const here = join(dirname(fileURLToPath(import.meta.url)), '..');
+const { chromium } = await import(process.env.PLAYWRIGHT || '/opt/node-tools/node_modules/playwright/index.mjs');
+const dist = join(here, 'dist');
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json' };
+async function route(ctx) {
+  await ctx.route('https://tg.test/**', (r) => {
+    let f = join(dist, decodeURIComponent(new URL(r.request().url()).pathname));
+    if (existsSync(f) && statSync(f).isDirectory()) f = join(f, 'index.html');
+    if (!existsSync(f)) return r.fulfill({ status: 404, body: '' });
+    r.fulfill({ status: 200, body: readFileSync(f), headers: { 'content-type': MIME[extname(f)] || 'application/octet-stream' } });
+  });
+}
+const result = { at: new Date().toISOString() };
+
+// ── 共通コア: 速さ・加減速・群れ ──
+{
+  const g = new Game({ difficulty: 'normal', mode: 'arcade', startStage: 0, seed: 7 }); g.lives = 99;
+  for (let i = 0; i < 80; i++) g.step({ r: { x: 0, y: 0 }, b: { x: 0, y: 0 } });
+  const sp = [];
+  for (let i = 0; i < 20; i++) { const x0 = g.red.x; g.step({ r: { x: i < 10 ? 1 : 0, y: 0 }, b: { x: 0, y: 0 } }); sp.push(+((g.red.x - x0) * 60).toFixed(2)); }
+  result.coreSpeed = { perTickUnitsPerSec: sp, note: '入力 1 → 0 の切り替えで速さが 1 tick で 0↔5 単位/秒（慣性なし）' };
+  // 群れ: 回収対象どうしの重なり（中心距離 < 2×半径）の割合、向きの変わる量
+  let pairs = 0, over = 0;
+  for (let t = 0; t < 60 * 30; t++) {
+    g.step({ r: { x: 0, y: 0 }, b: { x: 0, y: 0 } });
+    if (t % 30) continue;
+    const ms = g.mush.filter((m) => m.alive);
+    for (let a = 0; a < ms.length; a++) for (let b = a + 1; b < ms.length; b++) { pairs++; if (Math.hypot(ms[a].x - ms[b].x, ms[a].y - ms[b].y) < C.mushRadius * 2) over++; }
+  }
+  result.crowd = { mushOverlapRatio: +(over / Math.max(1, pairs)).toFixed(4), pairsSampled: pairs, wanderSpeed: C.mushWanderSpeed, note: '回収対象は全員同じ速さ・乱数の向き（避け合いなし）' };
+  result.scale = { playerRadius: C.playerRadius, playerSpeed: C.playerSpeed, bodyLengthsPerSec: +(C.playerSpeed / (C.playerRadius * 2)).toFixed(1), mushRadius: C.mushRadius, mushSpeedBodyPerSec: +(C.mushWanderSpeed / (C.mushRadius * 2)).toFixed(2), patrolSpeed: C.patrolSpeed, enemyRadius: C.enemyRadius, patrolBodyPerSec: +(C.patrolSpeed / (C.enemyRadius * 2)).toFixed(1) };
+}
+
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const SEQ = [['KeyD'], ['KeyD', 'KeyS'], ['KeyS'], ['KeyS', 'KeyA'], ['KeyA'], ['KeyA', 'KeyW'], ['KeyW'], ['KeyW', 'KeyD'], ['KeyA'], []];
+
+// ── 3D: 向きの回り方（1 フレームの角度）・上下・つぶれ・遅れ ──
+{
+  const ctx = await browser.newContext({ viewport: { width: 640, height: 420 } }); await route(ctx);
+  const page = await ctx.newPage(); const errs = []; page.on('pageerror', (e) => errs.push(e.message));
+  await page.goto('https://tg.test/experiments/02-vr/'); await page.waitForTimeout(1500);
+  await page.evaluate(() => { window.__app.startGame('normal', 'arcade', 0); });
+  await page.waitForTimeout(4500);
+  await page.evaluate(() => {
+    const g = window.__app.game; g.enemies.forEach((e) => { e.alive = false; }); g.red.x = 12; g.red.y = 9; g.red.px = 12; g.red.py = 9; g.lives = 99;
+    const r3 = window.__r3, o = r3.red; window.__log = [];
+    const loop = (ts) => { window.__log.push({ ts, ry: o.rotation.y, by: o.userData.body.position.y, sy: o.userData.body.scale.y, x: g.red.x, y: g.red.y, key: window.__key || '' }); if (window.__log.length < 4000) requestAnimationFrame(loop); };
+    requestAnimationFrame(loop);
+  });
+  for (const keys of SEQ) {
+    await page.evaluate((k) => { window.__key = k; }, keys.join('+'));
+    for (const k of keys) await page.keyboard.down(k);
+    await page.waitForTimeout(700);
+    for (const k of keys) await page.keyboard.up(k);
+  }
+  await page.waitForTimeout(800);
+  const log = await page.evaluate(() => window.__log);
+  let maxTurn = 0, turnFrames = 0, popFrames = 0;
+  for (let i = 1; i < log.length; i++) { let d = log[i].ry - log[i - 1].ry; d = Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) * 180 / Math.PI; if (d > 0.5) turnFrames++; if (d >= 30) popFrames++; maxTurn = Math.max(maxTurn, d); }
+  // 90 度の向き変え（D → S）にかかった時間
+  const iS = log.findIndex((r) => r.key === 'KeyS'); let t90 = null;
+  if (iS > 0) { const ry0 = log[iS].ry, want = 0; for (let i = iS; i < log.length && log[i].key === 'KeyS'; i++) { let d = log[i].ry - want; d = Math.abs(Math.atan2(Math.sin(d), Math.cos(d))); if (d < 0.1) { t90 = Math.round(log[i].ts - log[iS].ts); break; } } }
+  const fps = log.length > 2 ? +((log.length - 1) / ((log.at(-1).ts - log[0].ts) / 1000)).toFixed(1) : 0;
+  const bys = log.map((r) => r.by), sys = log.map((r) => r.sy);
+  result.turn3d = { frames: log.length, fps, maxDegPerFrame: +maxTurn.toFixed(1), popFrames, turningFrames: turnFrames, ms90: t90, bobRange: [+Math.min(...bys).toFixed(3), +Math.max(...bys).toFixed(3)], squashRange: [+Math.min(...sys).toFixed(3), +Math.max(...sys).toFixed(3)], errors: errs };
+  // 遅れ: キーを押してから位置が変わるまでのフレーム数
+  const lat = await page.evaluate(async () => {
+    const g = window.__app.game, x0 = g.red.x; let n = 0;
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyA', key: 'a' }));
+    await new Promise((res) => { const f = () => { n++; if (g.red.x !== x0 || n > 30) res(); else requestAnimationFrame(f); }; requestAnimationFrame(f); });
+    window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyA', key: 'a' }));
+    return n;
+  });
+  result.turn3d.inputLatencyFrames = lat;
+  await ctx.close();
+}
+
+// ── 2D: 傾き（lean）の変わり方と、表情の一覧画像 ──
+{
+  const ctx = await browser.newContext({ viewport: { width: 640, height: 420 } }); await route(ctx);
+  const page = await ctx.newPage(); const errs = []; page.on('pageerror', (e) => errs.push(e.message));
+  await page.goto('https://tg.test/experiments/01-2d/'); await page.waitForTimeout(1500);
+  await page.evaluate(() => { window.__app.startGame('normal', 'arcade', 0); });
+  await page.waitForTimeout(3500);
+  await page.evaluate(() => {
+    const g = window.__app.game; g.enemies.forEach((e) => { e.alive = false; }); g.red.x = 12; g.red.y = 9; g.lives = 99;
+    const r = window.__r2d; window.__log = [];
+    const loop = (ts) => { window.__log.push({ ts, lean: (r.lean && r.lean.round) || 0, key: window.__key || '' }); if (window.__log.length < 4000) requestAnimationFrame(loop); };
+    requestAnimationFrame(loop);
+  });
+  for (const keys of [['KeyD'], [], ['KeyA'], []]) {
+    await page.evaluate((k) => { window.__key = k; }, keys.join('+'));
+    for (const k of keys) await page.keyboard.down(k);
+    await page.waitForTimeout(700);
+    for (const k of keys) await page.keyboard.up(k);
+  }
+  const log = await page.evaluate(() => window.__log);
+  let maxStep = 0; for (let i = 1; i < log.length; i++) maxStep = Math.max(maxStep, Math.abs(log[i].lean - log[i - 1].lean));
+  const leans = log.map((r) => r.lean);
+  result.lean2d = { frames: log.length, maxLeanRad: +Math.max(...leans.map(Math.abs)).toFixed(3), maxStepPerFrame: +maxStep.toFixed(4), errors: errs };
+  // 表情の一覧（drawRed / drawBlue を顔の種類ごとに 1 枚の canvas へ）
+  const png = await page.evaluate(() => {
+    const r = window.__r2d, g = window.__app.game, S = 120, faces = ['normal', 'happy', 'hurt', 'scared', 'phew', 'puzzled', 'yawn'];
+    const c = document.createElement('canvas'); c.width = S * faces.length; c.height = S * 2 + 58; const x = c.getContext('2d');
+    x.fillStyle = '#5c9a4a'; x.fillRect(0, 0, c.width, c.height);
+    const label = { normal: 'ふだん', happy: 'よろこぶ', hurt: 'ミス', scared: 'こわい', phew: 'ほっと', puzzled: 'こまる', yawn: 'あくび' };
+    faces.forEach((f, i) => {
+      for (const [row, fn] of [[0, 'drawRed'], [1, 'drawBlue']]) {
+        x.save(); x.translate(i * S + S / 2, row * S + S / 2 + 34); x.scale(S / 1.6, S / 1.6);
+        r.mood.phew = f === 'phew' ? 0.55 : 0; r.mood.puzzle = f === 'puzzled' ? 1.2 : 0;
+        r._threat = f === 'scared' ? { x: 1, y: 0 } : null; r._idle = f === 'yawn' ? 'yawn' : null; r.idleT = f === 'yawn' ? 7.6 : 0; r._partner = { x: row ? -2 : 2, y: 0 };
+        const o = { x: 0, y: 0, px: 0, py: 0 };
+        r[fn](x, { x: 0, y: 0 }, o, 1.1, false, false, f === 'yawn' ? 'normal' : f);
+        x.restore();
+      }
+      x.fillStyle = '#fff'; x.font = 'bold 18px system-ui, sans-serif'; x.textAlign = 'center'; x.fillText(label[f], i * S + S / 2, S * 2 + 50);
+    });
+    r._threat = null; r._idle = null; r.mood.phew = 0; r.mood.puzzle = 0;
+    return c.toDataURL('image/png');
+  });
+  mkdirSync(join(here, 'docs/motion'), { recursive: true });
+  writeFileSync(join(here, 'docs/motion/faces-2d.png'), Buffer.from(png.split(',')[1], 'base64'));
+  await ctx.close();
+}
+await browser.close();
+writeFileSync(join(here, 'docs/motion-audit.json'), JSON.stringify(result, null, 2) + '\n');
+console.log(JSON.stringify(result, null, 2));

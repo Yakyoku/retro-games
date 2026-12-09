@@ -82,6 +82,20 @@ const res = await p.evaluate(async (FPS) => {
       }
       R.heading = r;
     }
+    // 6) 被弾のひるみの向き: 止めた敵に 8 方向から弾を当て、描画の押しの向きと弾の進む向きの角度差（°）
+    { const diffs = [];
+      for (let k = 0; k < 8; k++) {
+        const s = fresh(0); s.player.x = 2; s.player.y = 2; const upd = ENEMY.puff.update; ENEMY.puff.update = () => {};
+        const e = gc.spawnEnemy(s, { type: 'puff', y: 9, sx: 16, x: 0 }, 0, { x: 16, y: 9 }); e.hp = 1e6; e.maxHp = 1e6;
+        const a = k * Math.PI / 4, vx = Math.cos(a) * 20, vy = Math.sin(a) * 20;
+        let fired = false, best = 0, bestA = 0;
+        run(s, fps, 0.6, null, (s2, f) => { if (!fired && f > 2) { fired = true; s.shots.push({ kind: 'pel', owner: 'p', x: 16 - Math.cos(a) * 1.4, y: 9 - Math.sin(a) * 1.4, vx, vy, dmg: 1, r: 0.22, id: 9e6 + k, px: 16, py: 9, t: 0, hits: null }); }
+          const m = W.enemyObjs.get(e.id); if (m) { const d = Math.hypot(m.kx, m.ky); if (d > best) { best = d; bestA = Math.atan2(m.ky, m.kx); } } });
+        ENEMY.puff.update = upd;
+        diffs.push(+deg(Math.abs(Math.atan2(Math.sin(bestA - a), Math.cos(bestA - a)))).toFixed(1));
+      }
+      R.hitDir = { diffsDeg: diffs, maxDeg: Math.max(...diffs) };
+    }
     // 4) スティルターの跳躍（論理）: しゃがみ・空中・着地の tick 数と、高さが放物線（一定の重力）に乗るか
     if (fps === 60) { const s = fresh(0, 70); s.player.x = 3;
       const e = gc.spawnEnemy(s, { type: 'stilter', sx: 20, on: 'floor', x: 0 }); e.quiet = true; e.cd = 1e9; e.crouch = 12;

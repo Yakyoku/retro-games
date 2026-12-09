@@ -691,10 +691,10 @@ function collide(s) {
         for (const part of e.parts) {
           if (part.gone || part.off) continue;
           const q = partPos(e, part);
-          if (circleHit(g.x, g.y, g.r, q.x, q.y, part.r)) { if (part.kind !== 'solid') damageEnemy(s, e, g.dmg, part); }
+          if (circleHit(g.x, g.y, g.r, q.x, q.y, part.r)) { if (part.kind !== 'solid') { hitFrom(e, g.x, g.y, q.x, q.y); damageEnemy(s, e, g.dmg, part); } }
         }
       } else if (circleHit(g.x, g.y, g.r, e.x, e.y, e.r)) {
-        if (!e.armored) { damageEnemy(s, e, g.dmg); if ((s.tick & 7) === 0) fx(s, 'spark', (g.x + e.x) / 2, (g.y + e.y) / 2, 0.5, 'C'); }
+        if (!e.armored) { hitFrom(e, g.x, g.y, e.x, e.y); damageEnemy(s, e, g.dmg); if ((s.tick & 7) === 0) fx(s, 'spark', (g.x + e.x) / 2, (g.y + e.y) / 2, 0.5, 'C'); }
       }
     }
   }
@@ -717,12 +717,16 @@ function collide(s) {
   }
 }
 
+// SEED・僚機の体当たり: ひるむ向き＝ぶつかった側から敵へ
+function hitFrom(e, ax, ay, bx, by) { const dx = bx - ax, dy = by - ay, d = Math.hypot(dx, dy); if (d > 1e-6) { e.hitDx = dx / d; e.hitDy = dy / d; } e.hitPow = 0.8; }
 function canHit(s, o, e, part) {
   if (o.hits) { const last = o.hits[e.id + (part ? ':' + e.parts.indexOf(part) : '')]; if (last != null && s.tick - last < (o.kind === 'burst' ? 1e9 : 6)) return false; }
   return true;
 }
 function applyShot(s, o, e, part) {
   const key = e.id + (part ? ':' + e.parts.indexOf(part) : '');
+  // 動き（2026-12-09）: ひるむ向き＝当たった弾の進む向き（描画で使う）。以前は描画側がいつも +x へ押していた（跳ね返る光や後ろ向きの弾でも）
+  { const hv = Math.hypot(o.vx || 0, o.vy || 0); if (hv > 0) { e.hitDx = o.vx / hv; e.hitDy = o.vy / hv; } e.hitPow = o.kind === 'burst' ? 1.6 + 0.25 * (o.lv || 1) : 1; }
   if (o.kind === 'burst') {
     const need = part ? (part.kind === 'petal' ? part.hp : e.hp) : (e.armored ? Infinity : e.hp);
     const res = damageEnemy(s, e, Math.min(o.power, Math.max(0.01, need)), part);

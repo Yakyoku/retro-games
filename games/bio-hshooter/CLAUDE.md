@@ -498,6 +498,7 @@ games/bio-hshooter/
   測定用に models.js の返り値へ legs（stilter、buildEnemy も素通し）・eye（pod）・body（player）を足した。
   見つけた不具合: スティルターの足を盤面座標で覚えていたので、立っている足が地面ごとスクロールの速さで毎コマ 0.037u 滑っていた → world.js の ctx に scroll・floor・ceil、足は L.fwWorld（ワールド座標）、高さは足の真下の地形（±0.45 で頭打ち）。滑り 0、高さの誤差 平均 0.005u。
   初回の採点: 対象 26・対象外 6（走り・宙返り・上半身と下半身・手と指・足首・四足）、最低 7（地形との接触・操作の重さ・自機の慣性・群れ・被弾の向き・大きさと速さ・足音・空中）、平均 7.8
+- 2026-12-09 17:45 自走 144 回目（動き 7 のまま、15 番 7→9）: game-core の applyShot で e.hitDx/hitDy（弾の進む向き）・e.hitPow（burst は 1.6+0.25lv）、SEED・僚機の体当たりは hitFrom（ぶつかった側→敵）。world.js の押しを 2 次元に（m.ky/m.kyv、同じばね K260・C22）、撃破の ghost は m.hdx/hdy の向きへ 5u/s。tools/motion.mjs に hitDir（止めたパフに 8 方向から pel を当て、押しの最大の向きと弾の向きの差）→ 8 方向とも 0°
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

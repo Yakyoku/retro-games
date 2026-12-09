@@ -259,6 +259,12 @@
   },
   "door": {
     "fromLeftFacingRight": {
+      "exit": {
+        "gripSec": 0.15,
+        "handKnobMedianCm": 0,
+        "handKnobMaxCm": 1.8,
+        "handJumpMaxCmPerFrame": 48.5
+      },
       "reachableFrames": 1,
       "handKnobMedianCm": 0.6,
       "handKnobMaxCm": 0.6,
@@ -266,6 +272,12 @@
       "handJumpMaxCmPerFrame": 14.7
     },
     "fromRightFacingLeft": {
+      "exit": {
+        "gripSec": 0.15,
+        "handKnobMedianCm": 0,
+        "handKnobMaxCm": 0.2,
+        "handJumpMaxCmPerFrame": 36.1
+      },
       "reachableFrames": 1,
       "handKnobMedianCm": 0.6,
       "handKnobMaxCm": 0.6,
@@ -611,6 +623,12 @@
     "insideBodyPct": 0.4,
     "insideBodyPctWithoutPush": 6.3,
     "tip60vs20MaxCm": 13.7
+  },
+  "carPanel": {
+    "cases": 24,
+    "tipWithin3cmPct": 100,
+    "tipToButtonMedianCm": 1,
+    "tipToButtonMaxCm": 1.1
   },
   "fps": 20
 }

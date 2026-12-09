@@ -20,3 +20,18 @@ test('ボットの捕獲で、直前の予告の数と実際の捕獲数が合�
   assert.ok(r.catchChecked >= 20, `確かめた捕獲 ${r.catchChecked}`);
   assert.ok(r.catchMatch / r.catchChecked >= 0.9, `一致 ${r.catchMatch}/${r.catchChecked}`);
 });
+
+test('ねらえる（aim）は予告に捕まるものが入った瞬間だけ、捕獲より多すぎない回数で出る', async () => {
+  const { runStage } = await import('../tools/par-bot.mjs');
+  const { C } = await import('../shared/core/config.js');
+  let aims = 0, caps = 0, last = -1e9, tick = 0, minGap = Infinity;
+  for (let s = 0; s < 12; s++) runStage(s, 1000, (g) => {
+    tick++;
+    for (const e of g.events) {
+      if (e.type === 'aim') { aims++; assert.ok(e.n > 0); minGap = Math.min(minGap, tick - last); last = tick; }
+      if (e.type === 'capture' && e.n) caps++;
+    }
+  });
+  assert.ok(aims >= caps * 0.5 && aims <= caps * 2, `ねらえる ${aims}・捕獲 ${caps}`);
+  assert.ok(minGap >= Math.round(C.aimCoolSec * 60), `間隔 ${minGap}`);
+});

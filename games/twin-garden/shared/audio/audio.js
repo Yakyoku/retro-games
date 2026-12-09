@@ -6,7 +6,7 @@ import { C } from '../core/config.js';
 
 // 効果音の音量倍率。計測（docs/audio-levels.json）で、ライン・ヒントの音が曲（RMS 約 −16dB）より 15〜19dB 小さく埋もれていたので上げた。
 // 目標: 合図の音は曲より 5〜8dB 小さい程度、ピークは −3dB 以下
-export const SFX_GAIN = { wrap: 3.4, unwrap: 3.4, hint: 2.2, move: 1.4, back: 1.3, empty: 1.4, grow: 1.6, warn: 2.2, powerEnd: 1.3, hit: 0.8, danger: 2.6 };
+export const SFX_GAIN = { wrap: 3.4, unwrap: 3.4, hint: 2.2, move: 1.4, back: 1.3, empty: 1.4, grow: 1.6, warn: 2.2, powerEnd: 1.3, hit: 0.8, danger: 2.6, aim: 2.2 };
 // 大事な効果音の間だけ曲を下げる倍率（0.5 で −6dB）。tools/audio-analyze.mjs で、効果音が曲に埋もれる量を測って決めた
 export const DUCK = { warn: 0.5, danger: 0.6, hit: 0.5, unwrap: 0.6, hint: 0.6, power: 0.6, chest: 0.6, capture: 0.7, ok: 0.7, empty: 0.7 };
 
@@ -278,6 +278,7 @@ export class Audio {
       case 'untangle': T('p25', midiHz(88), t, 0.05, 0.09); T('p25', midiHz(84), t + 0.06, 0.08, 0.09); break; // ほどけた: ふっと力が抜ける 2 音（ミ→ド）
       case 'huddle': for (let i = 0; i < 3; i++) T('p12', midiHz([88, 91, 96][i]), t + i * 0.09, 0.06, 0.1); break; // なかまよび: 「おいで」の呼び声
       case 'corner': { const d = delay ?? 0.12; for (let i = 0; i < 4; i++) T('p25', midiHz(79 + [0, 5, 9, 12][i]), t + d + i * 0.045, 0.07, 0.12); break; } // 角で閉じた: 捕獲（とれんさ）の音のあとに上がるきらめき
+      case 'aim': T('p12', midiHz(84), t, 0.035, 0.06); T('p12', midiHz(91), t + 0.05, 0.05, 0.06); break; // ねらえる: 予告に捕まるものが入った小さな合図（ド→ソ）
       case 'danger': T('p50', 1175, t, 0.05, 0.07); T('p50', 1175, t + 0.09, 0.05, 0.07); break; // あぶない: 短い 2 打（曲の旋律より高いレ）
       default: break;
     }
@@ -340,6 +341,7 @@ export function playEvents(audio, game, events) {
       case 'freeze': audio.sfx('freeze'); break;
       case 'spring': audio.sfx('spring'); audio.sfx('land', 0, C.springSec); break; // 跳ねの終わり（共通コアの springSec 後）に着地の音。2D・3D の土ぼこりも同じ時刻
       case 'danger': audio.sfx('danger'); break;
+      case 'aim': audio.sfx('aim'); break;
       case 'corner': audio.sfx('corner', 0, seq.corner); break;
       case 'huddle': audio.sfx('huddle'); break;
       case 'untangle': audio.sfx('untangle'); break;

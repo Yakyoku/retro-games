@@ -15,7 +15,7 @@ const ui = read('shared/ui/dom-ui.js') + read('experiments/02-vr/vrui.js');
 // 画面はイベントでなく状態から描くもの（理由）
 const VIEW_BY_STATE = {
   wrap: '掛かった杭が光る（rope.anchors）', unwrap: '杭の光が消える', go: '始まりの帯が消える（phase）', stage: '面の帯（phase intro）',
-  bonusStart: 'ボーナスの帯（phase bonusIntro）', grow: '植物の芽が伸びる（plant.grow）', unfreeze: '3D は氷の飾りが消える（freezeT）', danger: '自機のこわがりの顔（敵との距離から描く）',
+  bonusStart: 'ボーナスの帯（phase bonusIntro）', grow: '植物の芽が伸びる（plant.grow）', unfreeze: '3D は氷の飾りが消える（freezeT）', danger: '自機のこわがりの顔（敵との距離から描く）', aim: '予告の形・金色の輪・×N（closePreview と previewCatch から毎フレーム描く）',
 };
 const AUDIO_NOT_NEEDED = { gemsOut: '宝箱の音（chest）と同時に出る' };
 const has = (src, e) => src.includes(`'${e}'`);

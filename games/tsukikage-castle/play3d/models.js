@@ -279,7 +279,7 @@ E.ghoul = () => {
     p.add(cap(0.075, 0.4, m)); const kn = sph(0.075, m); kn.position.set(0.02, -0.38, 0); p.add(kn);
     const shin = cap(0.06, 0.38, m); shin.position.y = -0.38; p.add(shin);
     const ft = extrude(shapeOf([[-0.05, 0.03], [0.12, 0.02], [0.16, -0.03], [-0.06, -0.03]]), 0.09, m, 0.01); ft.position.y = -0.73; p.add(ft);
-    return p; });
+    p.userData.ft = ft; return p; }); // 足先は足の転がり（bipedLegs の roll）で回す
   q.body = pivot(g, 0, 0.72); q.body.rotation.z = -0.5;
   const t = lathe([[0, 0], [0.18, 0.02], [0.22, 0.25], [0.21, 0.5], [0.15, 0.64], [0, 0.66]], MAT.ghoul, 14); t.scale.z = 0.78; q.body.add(t);
   for (let i = 0; i < 4; i++) { const r = mesh(new THREE.TorusGeometry(0.19 - i * 0.012, 0.014, 5, 14, Math.PI * 0.9), MAT.ghoulDark, 0, 0.3 + i * 0.07, 0); r.rotation.set(Math.PI / 2, 0, -Math.PI * 0.45); r.scale.y = 0.8; q.body.add(r); }
@@ -318,7 +318,7 @@ E.skeleton = () => {
     p.add(cap(0.032, 0.4, MAT.bone)); const kn = sph(0.045, MAT.bone); kn.position.y = -0.4; p.add(kn);
     const sh = cap(0.028, 0.38, MAT.boneDark); sh.position.y = -0.4; p.add(sh);
     const ft = extrude(shapeOf([[-0.04, 0.02], [0.12, 0.015], [0.14, -0.02], [-0.05, -0.02]]), 0.07, MAT.bone, 0.008); ft.position.y = -0.78; p.add(ft);
-    return p; });
+    p.userData.ft = ft; return p; }); // 足先は足の転がり（bipedLegs の roll）で回す
   const pelvis = lathe([[0.04, -0.06], [0.13, -0.03], [0.15, 0.06], [0.1, 0.08]], MAT.bone, 12); pelvis.position.y = 0.8; pelvis.scale.z = 0.7; g.add(pelvis);
   const loin = mesh(new THREE.CylinderGeometry(0.15, 0.19, 0.2, 10, 1, true), MAT.rag, 0, 0.76, 0); g.add(loin);
   for (let i = 0; i < 6; i++) { const v = sph(0.03, MAT.boneDark, 1.2, 0.8, 1.2); v.position.set(-0.02, 0.9 + i * 0.07, 0); g.add(v); }
@@ -464,7 +464,7 @@ E.brute = () => {
     const sh = cap(0.13, 0.42, MAT.brute); sh.position.y = -0.43; p.add(sh);
     const boot = sph(0.15, MAT.leather, 1.4, 0.6, 1); boot.position.set(0.08, -0.82, 0); p.add(boot);
     const cuff = band(0.13, 0.15, 0.08, MAT.leather, 1, 12); cuff.position.y = -0.7; p.add(cuff);
-    return p; });
+    p.userData.ft = boot; return p; });
   q.body = pivot(g, 0, 0.85);
   const torso = lathe([[0, 0], [0.5, 0.05], [0.62, 0.5], [0.55, 0.95], [0.3, 1.05], [0, 1.05]], MAT.brute, 16); torso.scale.z = 0.75; q.body.add(torso);
   for (const z of [-0.18, 0.18]) { const pec = sph(0.22, MAT.brute, 0.6, 0.7, 1); pec.position.set(0.42, 0.7, z); q.body.add(pec); }
@@ -551,13 +551,13 @@ export function poseEnemy(g, e, time) {
   switch (e.type) {
     case 'ghoul': {
       let rise = 1; if (e.st === 'emerge') rise = Math.min(1, e.t / 0.7); if (e.st === 'sink') rise = 1 - Math.min(1, e.t / 0.6);
-      q.body.position.y = 0.72 - 1.6 * (1 - rise); const G = bipedLegs(e, A, BIPED.ghoul.amp, BIPED.ghoul.lift); q.legs.forEach((l, i) => { l.position.y = 0.75 - 1.6 * (1 - rise) + G[i].h; l.rotation.z = G[i].u * BIPED.ghoul.rot; }); // 足は床で止まり、振り出しで上がる
+      q.body.position.y = 0.72 - 1.6 * (1 - rise); const G = bipedLegs(e, A, BIPED.ghoul.amp, BIPED.ghoul.lift); q.legs.forEach((l, i) => { l.position.y = 0.75 - 1.6 * (1 - rise) + G[i].h + 0.12 * G[i].heel; l.rotation.z = G[i].u * BIPED.ghoul.rot; l.userData.ft.rotation.z = -G[i].roll - l.rotation.z; }); // 足は床で止まり、振り出しで上がる
       q.arms.forEach((a, i) => (a.rotation.z = 1.9 + Math.sin(time * 4 + e.phase + i) * 0.2));
       q.mound.visible = e.st === 'emerge' || e.st === 'sink'; q.mound.scale.set(rise < 1 ? 1 : 0.01, 0.4 * (rise < 1 ? 1 : 0.01), 1);
       break;
     }
     case 'skeleton': {
-      const G = bipedLegs(e, A, BIPED.skeleton.amp, BIPED.skeleton.lift, e.st === 'walk'), y0 = q.legs.y0 ??= q.legs.map((l) => l.position.y); q.legs.forEach((l, i) => { l.rotation.z = G[i].u * BIPED.skeleton.rot; l.position.y = y0[i] + G[i].h; });
+      const G = bipedLegs(e, A, BIPED.skeleton.amp, BIPED.skeleton.lift, e.st === 'walk'), y0 = q.legs.y0 ??= q.legs.map((l) => l.position.y); q.legs.forEach((l, i) => { l.rotation.z = G[i].u * BIPED.skeleton.rot; l.position.y = y0[i] + G[i].h + 0.11 * G[i].heel; l.userData.ft.rotation.z = -G[i].roll - l.rotation.z; });
       const raise = e.st === 'windup' ? Math.min(ANTIC, ANTIC * e.t / 0.4) : e.st === 'recover' ? Math.max(0, 1 - e.t * 4) : 0;
       q.arm.rotation.z = -0.3 + raise * 2.8; q.held.visible = raise > 0.2;
       q.head.rotation.z = Math.sin(time * 3 + e.phase) * 0.08; if (q.jaw) q.jaw.rotation.z = -Math.max(0, Math.sin(time * 9 + e.phase)) * 0.25 - raise * 0.3;
@@ -598,7 +598,7 @@ export function poseEnemy(g, e, time) {
     }
     case 'brute': {
       const wind = e.st === 'windup' ? Math.min(1, e.t / 0.6) : 0, smash = e.st === 'smash', rec = e.st === 'recover';
-      const G = bipedLegs(e, A, BIPED.brute.amp, BIPED.brute.lift, e.st === 'walk'), y0 = q.legs.y0 ??= q.legs.map((l) => l.position.y); q.legs.forEach((l, i) => { l.rotation.z = G[i].u * BIPED.brute.rot; l.position.y = y0[i] + G[i].h; });
+      const G = bipedLegs(e, A, BIPED.brute.amp, BIPED.brute.lift, e.st === 'walk'), y0 = q.legs.y0 ??= q.legs.map((l) => l.position.y); q.legs.forEach((l, i) => { l.rotation.z = G[i].u * BIPED.brute.rot; l.position.y = y0[i] + G[i].h + 0.2 * G[i].heel; l.userData.ft.rotation.z = -G[i].roll - l.rotation.z; });
       q.arm.rotation.z = smash ? 2.2 : wind ? -2.0 * ANTIC * wind - 0.4 : rec ? 2.2 - Math.min(1, e.t) * 1.6 : 0.5;
       q.body.rotation.z = smash ? -0.25 : wind ? 0.15 * wind : 0;
       if (q.guard) { const f = (e.guardT || 0) / 0.25; q.guard.visible = !!e.guard || f > 0; q.guard.material.opacity = (e.guard ? 0.22 + 0.08 * Math.sin(time * 4) : 0) + 0.7 * f; q.guard.scale.set(0.75 * (1 + 0.25 * f), 1 + 0.25 * f, 1); }

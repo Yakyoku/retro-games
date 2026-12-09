@@ -173,7 +173,7 @@ export function poseEnemy(o, e, amt, recovering, t, look, fright = 0) {
     // 12/9: 両足をそろえて跳び、接地中は足が床に止まる（足の前後＝速さ×接地の秒数）
     const fL = H && e.px !== undefined ? Math.hypot(e.x - e.px, e.z - e.pz) / RULES.tick * HOP_CONTACT_SEC : 0;
     u.feet.forEach((f, i) => { const sp = 1 + amt * 0.8; f.position.set((i ? 1 : -1) * 0.22 * sp, 0.07 + fl, 0.05 + (H ? H.slide * fL : (i ? step : -step))); f.rotation.x = ank; f.scale.set(1 - amt * 0.4, (1 - amt * 0.4) * 0.6, (1 - amt * 0.4) * 1.3); });
-    u.hands.forEach((h, i) => { h.visible = amt > 0; const sd = i ? 1 : -1, fl = flail(t, amt, recovering, sd); h.position.set(sd * 0.53 * s, fl * 0.22 * s, 0.05 * fl); h.scale.setScalar(1 + amt * 0.9); }); // 膨らむと手をばたつかせる
+    u.hands.forEach((h, i) => { h.visible = amt > 0; const sd = i ? 1 : -1, fl = flail(t, amt, recovering, sd); h.position.set(sd * (0.53 * s + 0.12 * (1 + amt * 0.9)), fl * 0.22 * s, 0.12 + 0.05 * fl); /* 12/9: 体の輪郭の外・少し手前に出す（膨らむと半分隠れていた） */ h.scale.setScalar(1 + amt * 0.9); }); // 膨らむと手をばたつかせる
     u.sand.visible = ghost || warn; u.sand.material.opacity = ghost ? 0.6 : 0.3 + 0.3 * Math.sin(t * 30);
     u.ball.visible = !ghost && !(warn && Math.floor(t * 20) % 2);
     u.sand.rotation.y = t * 2;
@@ -260,15 +260,22 @@ export function makeNozzle() {
   // 握る手（12/9: 一人称のノズルに手が無く、送気しても手が動かなかった）。指 4 本がグリップを巻き、親指を上にかける
   const glove = std(PAL.glove, { roughness: 0.7 });
   const hand = new THREE.Group(); hand.position.set(0, -0.035, 0.03); hand.rotation.x = 0.35; root.add(hand);
-  const palm = new THREE.Mesh(sphere(0.034, 14, 10), glove); palm.scale.set(1.15, 1.5, 0.8); palm.position.set(0.026, 0, 0.012); hand.add(palm);
+  const palm = new THREE.Mesh(sphere(0.034, 14, 10), glove); palm.scale.set(0.95, 1.35, 0.7); palm.position.set(0.022, 0, 0.014); hand.add(palm);
+  // 12/9: 指は 2 節（付け根・先）に分け、1 本おきに濃淡を変え、指の間をあけて一本ずつ読めるように。手首にカフ
+  const gloveDk = std(new THREE.Color(PAL.glove).multiplyScalar(0.78), { roughness: 0.75 });
+  const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.026, 0.014, 16), gloveDk); cuff.rotation.x = Math.PI / 2; cuff.position.set(0.024, -0.018, 0.045); hand.add(cuff);
   const fingers = [];
   for (let i = 0; i < 4; i++) {
-    const f = new THREE.Group(); f.position.set(0.03, 0.036 - i * 0.024, 0); hand.add(f);
-    const m = new THREE.Mesh(G('nfinger', () => new THREE.CapsuleGeometry(0.0105, 0.03, 4, 8)), glove); m.rotation.z = Math.PI / 2; m.position.x = -0.022; f.add(m);
-    f.rotation.y = -0.9; fingers.push(f);
+    const mat = i % 2 ? gloveDk : glove, len = [0.026, 0.029, 0.027, 0.022][i];
+    const f = new THREE.Group(); f.position.set(0.042, 0.038 - i * 0.025, -0.004); hand.add(f);
+    const m = new THREE.Mesh(G('nfinger1', () => new THREE.CapsuleGeometry(0.0092, 0.022, 4, 8)), mat); m.rotation.z = Math.PI / 2; m.position.x = -0.017; m.scale.y = len / 0.026; f.add(m);
+    const knuckle = new THREE.Mesh(sphere(0.0098, 10, 8), mat); knuckle.position.x = -0.001; f.add(knuckle);
+    const tip = new THREE.Group(); tip.position.x = -0.034 * len / 0.026; f.add(tip);
+    const d = new THREE.Mesh(G('nfinger2', () => new THREE.CapsuleGeometry(0.0088, 0.014, 4, 8)), mat); d.rotation.z = Math.PI / 2; d.position.x = -0.011; tip.add(d);
+    f.rotation.y = -0.9; f.userData.tip = tip; fingers.push(f);
   }
   const thumb = new THREE.Group(); thumb.position.set(0.02, 0.05, 0.02); hand.add(thumb);
-  const tm = new THREE.Mesh(G('nthumb', () => new THREE.CapsuleGeometry(0.011, 0.028, 4, 8)), glove); tm.rotation.x = Math.PI / 2; tm.position.z = -0.018; thumb.add(tm);
+  const tm = new THREE.Mesh(G('nthumb', () => new THREE.CapsuleGeometry(0.011, 0.028, 4, 8)), gloveDk); tm.rotation.x = Math.PI / 2; tm.position.z = -0.018; thumb.add(tm);
   root.userData = { gauge, ring, muzzle: new THREE.Vector3(0, 0, -0.27), hand, fingers, thumb };
   poseNozzleHand(root, 0);
   return root;
@@ -276,7 +283,7 @@ export function makeNozzle() {
 // 握りの強さ k: 0（軽く握る）〜 1（ぎゅっ）。指が曲がり込み、手のひらが縮み、親指が押し下がる
 export function poseNozzleHand(noz, k) {
   const u = noz.userData; if (!u.fingers) return;
-  u.fingers.forEach((f, i) => { f.rotation.y = -0.9 - 0.75 * k - i * 0.05; });
+  u.fingers.forEach((f, i) => { f.rotation.y = -1.35 + 0.25 * k + i * 0.04; if (f.userData.tip) f.userData.tip.rotation.y = 0.75 + 0.75 * k + i * 0.04; }); // 付け根でグリップの前へ回し、先の節でグリップを巻き込む（12/9）
   u.thumb.rotation.x = 0.25 + 0.45 * k;
   u.hand.scale.set(1 - 0.1 * k, 1, 1 - 0.06 * k);
 }

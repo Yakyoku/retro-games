@@ -264,3 +264,16 @@ test('アニメ原則: 踏み切りの直後は後ろの脚を伸ばしきり・
   assert.equal(air.k, 0); assert.ok(air.kneeB > 0.6, `空中では後ろの膝を曲げる ${air.kneeB.toFixed(2)}`); assert.ok(air.hand < top.hand - 0.2, '腕は下りる');
   for (const r of rec) assert.ok(r.toe > floor - 0.01, `つま先が床より下に入らない ${(r.toe - floor).toFixed(3)}`);
 });
+
+test('歩き: 二本足の雑魚の足はかかとから着き（つま先が上）、平らになり、かかとを上げてつま先で蹴り出す（つま先は床に残る・角度はなめらか）', async () => {
+  const { bipedLegs, footPts, BIPED } = await import('../shared/anim.js');
+  for (const kind of Object.keys(BIPED)) { const bp = BIPED[kind]; let prev = null, jump = 0; const seen = { strike: 0, flat: 0, push: 0 };
+    for (let i = 0; i < 2000; i++) { const x = i * 0.002, L = bipedLegs({ face: 1 }, { walk: x * 2.2 }, bp.amp, bp.lift)[0];
+      if (prev) jump = Math.max(jump, Math.abs(L.roll - prev.roll)); prev = L;
+      if (L.h === 0 && L.u > 0.85) { assert.ok(L.roll < -0.2, `${kind} 着いた瞬間はかかと（つま先が上） ${L.roll}`); seen.strike++; }
+      if (L.h === 0 && Math.abs(L.u) < 0.3) { assert.equal(L.roll, 0, '接地のまん中は平ら'); seen.flat++; }
+      if (L.h === 0 && L.u < -0.85) { assert.ok(L.roll > 0.3, `${kind} 蹴り出しはかかとが上がる ${L.roll}`); seen.push++;
+        const [, toe] = footPts(0, 0, L, 0.12); assert.ok(Math.abs(toe[1]) < 1e-9, `つま先は床に残る ${toe[1]}`); } }
+    assert.ok(seen.strike && seen.flat && seen.push); assert.ok(jump < 0.06, `${kind} 角度の飛び ${jump}`);
+  }
+});

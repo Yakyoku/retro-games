@@ -157,6 +157,7 @@ games/twin-garden/
 - 2026-12-09 改善 112 回目（動き 9 のまま、つなぎ 9→10）: tools/continuity-audit.mjs（audit() が 14 の形の d1・d2 の表、check() が LIMITS〔scale 0.14・y 0.13・shift 0.02・mouth 0.3・turnD2 0.2〕で判定。docs/continuity-audit.json）と tests/continuity.test.js。persona.js のアカネの着地のつぶれを「高さ sin が 0.35 未満」から「着地から ±0.24 周の cos の窓」に（前は 60fps で 1 フレームだけつぶれていた）。試験 2 件（115 件）
 - 2026-12-09 改善 113 回目（動き 9 のまま、待機 9→10）: idle.js に YAWN と yawnK(待った秒, 種)（最初 7〜9.5 秒、その後 5〜10 秒おきに 1.3 秒の sin、400 回で打ち切り）。前は 7 秒から 6 秒周期でアカネ 0〜1.3 秒・ソラ 3〜4.3 秒と決まっていた。2D の idleFace・drawFace の k、3D の idle・yawn を yawnK に（アカネ 種 11・ソラ 種 29）。120 秒で間隔 6.4〜11.1 秒（docs/motion/yawn-random.json）、2D の画面で idleT を書き換えて ソラだけ／アカネだけ のあくびを撮影（docs/motion/yawn-random-2d.png、エラー 0）。試験 1 件（116 件）
 - 2026-12-09 改善 114 回目（動き 9 のまま、群衆 9→10）: crowd.js に BACKOFF（dist 0.22・in 9・out 3.5）と makeBackoff・stepBackoff（驚いている間は自機と反対へ割合 1−e^(−k·dt) で下がり、向きは驚いている間だけ更新）。2D は回収対象の描画位置に足す（id ごと）、3D は o.position に足す（番号ごと、syncStage で面が変わったときに作り直す。syncStage は毎フレーム呼ばれるので早期 return の後に置いた）。判定の位置は変えない。2D の画面で 0.1 秒 70%・0.3 秒 95%、3D も読み出して確認（docs/motion/backoff.json・backoff-2d.png、エラー 0）。試験 1 件（117 件）
+- 2026-12-09 改善 115 回目（動き 9 のまま、ジャンプ 9→10）: 3D の自機の影（models.js の blob）は自機の Group の子で、跳ねる（o.position.y）と影も一緒に浮いていた。makeRed/makeBlue で userData.blob に持たせ、scene.js の groundShadow(o)（跳ねの位置を入れた直後）で影を地面 y 0.012 に戻し、大きさ・濃さを 1/(1+高さ×0.9)（2D と同じ）。4 面のばね草で実際に跳ねさせて全フレーム影 0.012・最小 0.55 倍を記録（docs/motion/shadow-3d.json、エラー 0）
 
 ## 未解決・未確認
 - Quest 3 実機・iPad 実機・50 インチ実物・人の耳での試聴（docs/TEST_REPORT.md）

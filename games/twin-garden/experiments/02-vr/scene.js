@@ -27,6 +27,13 @@ const ROPE_Y = 0.34;
 
 const LEAVE_SEC = 0.8; // 捕まえたもののお別れの長さ（秒。2D の GHOST_SEC と同じ）
 
+// 自機の影（丸い blob）は自機の Group の子なので、跳ねると一緒に浮いていた。地面（y 0.012）に戻し、高いほど小さく薄く（2D と同じ 1/(1+高さ×0.9)）
+export function groundShadow(o) {
+  const sh = o.userData.blob; if (!sh) return;
+  const h = Math.max(0, o.position.y + (o.userData.body ? o.userData.body.position.y : 0)), k = 1 / (1 + h * 0.9);
+  sh.position.y = 0.012 - o.position.y; sh.scale.set(0.9 * k, 1, 0.9 * k); sh.material.opacity = k;
+}
+
 export class Renderer3D {
   constructor(renderer) {
     this.r = renderer;
@@ -453,7 +460,7 @@ export class Renderer3D {
       // ばね草で跳ねている自機は弧の形に持ち上げる（見た目だけ）
       // ため → 伸びて飛ぶ → 着地でつぶれる（shared/anim/hop.js）。縦横の倍率は placeActor の体のつぶれに掛ける
       this.hopClk = this.hopClk || [makeHopClock(), makeHopClock()];
-      [this.red, this.blue].forEach((o, k) => { const hn = Math.round(C.springSec * 60), was = this.hopClk[k].el, ps = advanceHop(this.hopClk[k], g.hops && g.hops[k], hn, this.lastDt || 1 / 60), now = this.hopClk[k].el; if (was != null && was < hn / 60 && now != null && now >= hn / 60) { const p = k ? g.blue : g.red; this.burst(p.x, p.y, 0xe8dcb4, 12, true); o.userData.landKick = 1; } const pz = ps.y === 0 && ps.sx === 1 && ps.sy === 1 && this.happy > 0 && this.joy ? hopPose(this.joy.happy - this.happy, this.joy.sec, this.joy.cheer) : ps; o.position.y = pz.y; o.userData.hopPose = pz; }); // 捕まえた瞬間は小さく跳ねる（決めのポーズ）
+      [this.red, this.blue].forEach((o, k) => { const hn = Math.round(C.springSec * 60), was = this.hopClk[k].el, ps = advanceHop(this.hopClk[k], g.hops && g.hops[k], hn, this.lastDt || 1 / 60), now = this.hopClk[k].el; if (was != null && was < hn / 60 && now != null && now >= hn / 60) { const p = k ? g.blue : g.red; this.burst(p.x, p.y, 0xe8dcb4, 12, true); o.userData.landKick = 1; } const pz = ps.y === 0 && ps.sx === 1 && ps.sy === 1 && this.happy > 0 && this.joy ? hopPose(this.joy.happy - this.happy, this.joy.sec, this.joy.cheer) : ps; o.position.y = pz.y; o.userData.hopPose = pz; groundShadow(o); }); // 捕まえた瞬間は小さく跳ねる（決めのポーズ）
       // 盤の端にぶつかると縦につぶれて横に広がり、壁と反対へ少し跳ね返る（見た目だけ）
       // ミスでは、ぶつかった敵と反対へ飛ばされ、終わりに元の位置へ戻る（見た目だけ）
       if (g.phase === 'miss' && this.hurtP && this.knockDir) [this.red, this.blue].forEach((o, k) => { const kd = this.knockDir[k]; if (!kd) return; o.position.x += kd.x * HURT.knock * this.hurtP.kb; o.position.z += kd.y * HURT.knock * this.hurtP.kb; });

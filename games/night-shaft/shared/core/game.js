@@ -289,14 +289,20 @@ export class Game {
       if (this.vrFace) p.face = this.vrFace;
     } else if (p.grounded) {
       const dir = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
-      p.vx = p.crouch ? 0 : dir * P.walk;
+      // 走り出し 0.1 秒・止まり 0.08 秒の短い加減速（押した次のフレームから動き出す。しゃがみは即座に止まる）
+      const want = p.crouch ? 0 : dir * P.walk;
+      const braking = want === 0 || (p.vx && Math.sign(want) !== Math.sign(p.vx));
+      const dv = (braking ? P.walk / 0.08 : P.walk / 0.1) * dt;
+      p.vx = p.crouch ? 0 : p.vx + Math.max(-dv, Math.min(dv, want - p.vx));
       if (dir) p.face = dir;
       p.walkPhase += dt * Math.abs(p.vx) * 3.93; // 位相 π で 0.8m（pose.js の STRIDE）
       if (edge.jump && !p.crouch && !(car && car.state === 'moving')) {
         p.vy = P.jumpV; p.grounded = false; p.support = null; p.fallFrom = p.y; p.airT = 0; p.kicked = false;
         this.emit('jump');
       }
-      p.x = this.constrainX(p, p.x + p.vx * dt, false);
+      const tx = p.x + p.vx * dt;
+      p.x = this.constrainX(p, tx, false);
+      if (Math.abs(p.x - tx) > 1e-6) p.vx = 0; // 壁などで止められたら速さも 0
     } else {
       p.x = this.constrainX(p, p.x + p.vx * dt, false);
     }
@@ -309,7 +315,7 @@ export class Game {
       if (p.vy <= 0) {
         const L = this.landing(p.x, p.y, ny);
         if (L) {
-          p.y = L.y; p.grounded = true; p.vy = 0; p.vx = 0; p.support = L.s; p.kicked = false; p.kickT = null;
+          p.y = L.y; p.grounded = true; p.vy = 0; p.vx *= 0.5; p.support = L.s; p.kicked = false; p.kickT = null;
           const drop = p.fallFrom - L.y;
           this.emit('land', { drop });
           if (drop > P.fallSafe) this.die('fall');

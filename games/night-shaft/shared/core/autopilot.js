@@ -59,12 +59,18 @@ export class Autopilot {
       const present = Math.abs(c.y - level(f)) < 0.02 && c.state === 'stopped';
       if (present) continue;
       const edgeX = c.x - dir * (CAR_W / 2 + 0.45);
-      if (Math.abs(p.x - edgeX) > 0.15 && (edgeX - p.x) * dir > 0) { this.hold(inp, Math.sign(edgeX - p.x)); return false; }
+      if (Math.abs(p.x - edgeX) > 0.15 && (edgeX - p.x) * dir > 0) { this.go(inp, edgeX, 0.15); return false; }
       if (!c.auto && Math.abs(c.target - level(f)) > 0.02) this.press('up');
       return false; // かご待ち
     }
-    this.hold(inp, dir);
+    this.go(inp, x, 0.12);
     return false;
+  }
+  // 目標へ歩く。止まるまでの距離（減速 0.08 秒）に入ったら離して惰性で止まる
+  go(inp, x, tol) {
+    const p = this.g.player, d = x - p.x, vx = p.vx || 0;
+    if (Math.sign(d) === Math.sign(vx) && Math.abs(d) < tol + vx * vx / (2 * 40)) return;
+    this.hold(inp, Math.sign(d));
   }
   hold(inp, dir) { if (dir > 0) inp.right = true; else if (dir < 0) inp.left = true; }
 
@@ -125,7 +131,7 @@ export class Autopilot {
     if (inCar && p.support.car === c) {
       const tf = this.lastLegTo(r, c);
       if (Math.abs(c.target - level(tf)) > 0.02) { if (c.auto) return inp; if (c.y < level(tf)) inp.up = true; else inp.down = true; }
-      if (Math.abs(p.x - c.x) > 0.3) this.hold(inp, Math.sign(c.x - p.x));
+      if (Math.abs(p.x - c.x) > 0.3) this.go(inp, c.x, 0.3);
       return inp;
     }
     if (inCar && !this.carAligned(p.support.car)) return inp;

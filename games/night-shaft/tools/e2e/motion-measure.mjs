@@ -42,7 +42,7 @@ function contacts(p, o) {
   for (let i = 0; i < FPS * 1.5; i++) { const r = frame(g, A, { right: true }, (t += DT)); log.push({ x: g.player.x, vx: (g.player.x - (log.at(-1)?.x ?? x0)) / DT, c: contacts(g.player, r.o), o: r.o, step: r.o.step }); }
   // 加速（実際の位置の速さ・見た目の速さ）
   const vmax = Math.max(...log.map((l) => l.vx));
-  const tPos90 = log.findIndex((l) => l.vx >= vmax * 0.9) * DT;
+  const tPos90 = log.findIndex((l) => l.vx >= vmax * 0.9) * DT; const leanStartDeg = Math.max(...log.slice(0, 12).map((l) => l.o.pose.lean)) * 180 / Math.PI;
   const tAnim90 = log.findIndex((l) => l.o.speed >= 3.2 * 0.9) * DT;
   // 足すべり（接地中の足が 1 フレームに水平に動いた量）。歩きだしの 0.4 秒は除く
   let slips = [], ratio = [], minYs = [];
@@ -73,15 +73,15 @@ function contacts(p, o) {
   R.walk = { speed: round(vmax, 2), slipMedianCm: round(slips[slips.length >> 1] * 100, 2), slipP90Cm: round(slips[Math.floor(slips.length * 0.9)] * 100, 2), slipMaxCm: round(slips.at(-1) * 100, 2),
     footSpeedRatioMedian: round(ratio.sort((a, b) => a - b)[ratio.length >> 1], 3),
     strideM: round(strideLen, 3), stepSec: round(stepT, 3), stepsPerSec: round(1 / stepT, 2),
-    accelTo90pctSec_position: round(tPos90, 3), accelTo90pctSec_pose: round(tAnim90, 3),
+    accelTo90pctSec_position: round(tPos90, 3), accelTo90pctSec_pose: round(tAnim90, 3), leanStartMaxDeg: round(leanStartDeg, 1),
     leanDeg: round(leanDeg, 1), flightFrac: round(flight, 3), armLegCorr: round(armLeg, 3), headBobCm: round((Math.max(...heads) - Math.min(...heads)) * 100, 1),
     footBelowFloorMinCm: round(Math.min(...minYs) * 100, 2), heelToe };
   // 止まる: 位置が止まるまで・見た目の速さが 10% 未満になるまで・コートの裾が落ち着くまで
   const stopLog = [];
-  for (let i = 0; i < FPS * 2; i++) { const xb = g.player.x; const r = frame(g, A, {}, (t += DT)); stopLog.push({ v: (g.player.x - xb) / DT, s: r.o.speed, hem: r.o.hem, kind: r.o.pose.kind, hemV: A.hemV }); }
+  for (let i = 0; i < FPS * 2; i++) { const xb = g.player.x; const r = frame(g, A, {}, (t += DT)); stopLog.push({ v: (g.player.x - xb) / DT, s: r.o.speed, hem: r.o.hem, kind: r.o.pose.kind, hemV: A.hemV, lean: r.o.pose.lean }); }
   const settle = stopLog.findIndex((l, i) => stopLog.slice(i).every((m) => Math.abs(m.hemV) < 0.05));
   R.stop = { posStopSec: round(stopLog.findIndex((l) => Math.abs(l.v) < 0.01) * DT, 3), poseSpeedBelow10pctSec: round(stopLog.findIndex((l) => l.s < 0.32) * DT, 3), hemSettleSec: round(settle * DT, 3),
-    hemOvershoot: round(Math.max(...stopLog.map((l) => l.hem)) - stopLog.at(-1).hem, 3) };
+    hemOvershoot: round(Math.max(...stopLog.map((l) => l.hem)) - stopLog.at(-1).hem, 3), brakeLeanMinDeg: round(Math.min(...stopLog.slice(0, 20).map((l) => l.lean)) * 180 / Math.PI, 1), posStopTo10pctSec: round(stopLog.findIndex((l) => Math.abs(l.v) < 0.32) * DT, 3) };
   // 振り向き（右→左）
   const turnLog = [];
   for (let i = 0; i < FPS * 0.6; i++) { const r = frame(g, A, { left: true }, (t += DT)); turnLog.push(r.o.faceV); }

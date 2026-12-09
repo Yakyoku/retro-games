@@ -38,6 +38,14 @@ function limb(parent, x, y, z, r, len, m) {
   return j;
 }
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
+// ばねで追いかける（臨界減衰の 2 次。角度だけでなく速さも続くので、状態が切り替わった 1 フレームで手足が飛ばない）。
+// k は 1 次の damp と同じくらいの速さになるよう ω = 1.6k。刻みは 1/240 秒以下に分けて安定させる
+function spring(o, key, target, k, dt) {
+  const vk = '_v' + key, w = 1.6 * k; let x = o[key], v = o[vk] || 0;
+  const n = Math.max(1, Math.ceil(dt * 240)), h = dt / n;
+  for (let i = 0; i < n; i++) { v += (w * w * (target - x) - 2 * w * v) * h; x += v * h; }
+  o[key] = x; o[vk] = v;
+}
 
 // ================================================================ 主人公 テツ
 export function makeHero() {
@@ -131,7 +139,11 @@ export function makeHero() {
 export function poseHero(h, s, dt) {
   const u = h.userData; u.t += dt;
   const t = u.t, A = u.arms, L = u.legs;
-  const set = (j, x, y, z, k = 18) => { j.rotation.x = damp(j.rotation.x, x, k, dt); j.rotation.y = damp(j.rotation.y, y, k, dt); j.rotation.z = damp(j.rotation.z, z, k, dt); };
+  // 関節の目標は最後に書いたものだけを、フレームの終わりに 1 回だけ追いかける（同じ関節を 2 回追うと速さが倍になって飛んでいた）
+  const tgt = new Map();
+  const set = (j, x, y, z, k = 18) => tgt.set(j, [x, y, z, k, false]);
+  // 歩きの周期の動きは 1 次の減衰のまま（足滑りが最小になるよう walk-check で合わせた遅れ）。速さは記録して、次の動きのばねへ引き継ぐ
+  const setD = (j, x, y, z, k = 18) => tgt.set(j, [x, y, z, k, true]);
   let bodyY = 0, squashT = 1, leanT = 0;
   u.hammer.visible = s.hammer > 0;
   const hammerFlash = s.hammer > 0 && s.hammer < 2 ? (Math.sin(t * 30) > 0) : true;
@@ -155,22 +167,23 @@ export function poseHero(h, s, dt) {
   } else if (s.state === 'air') {
     const up = s.vy > 0;
     for (const a of A) { set(a.sh, up ? -2.4 : -1.4, 0, a.s * (up ? 0.25 : 0.7)); set(a.el, -0.3, 0, 0); }
-    L[0].hp.rotation.x = damp(L[0].hp.rotation.x, -0.9, 16, dt); L[0].kn.rotation.x = damp(L[0].kn.rotation.x, 1.2, 16, dt);
-    L[1].hp.rotation.x = damp(L[1].hp.rotation.x, 0.25, 16, dt); L[1].kn.rotation.x = damp(L[1].kn.rotation.x, 0.5, 16, dt);
+    set(L[0].hp, -0.9, 0, 0, 16); set(L[0].kn, 1.2, 0, 0, 16);
+    set(L[1].hp, 0.25, 0, 0, 16); set(L[1].kn, 0.5, 0, 0, 16);
     set(u.torso, up ? -0.08 : 0.1, 0, 0); set(u.head, up ? -0.15 : 0.05, 0, 0);
     squashT = up ? 1.08 : 1.0;
   } else {
     // 歩きの振りの大きさは速さに合わせる（走り出し・止まり際は小さく）。speedK がなければ従来どおり 1
     const run = s.moving ? (s.speedK == null ? 1 : 0.35 + 0.65 * s.speedK) : 0;
     const ph = s.walkPhase;
+    const SD = s.moving && !(s.pullT > 0) ? setD : set;   // 止まっているときはばね（前の動きから飛ばない）
     for (const a of A) {
       const sw = Math.sin(ph + (a.s > 0 ? 0 : Math.PI)) * 0.9 * run;
-      set(a.sh, sw, 0, a.s * 0.12); set(a.el, -0.35 - Math.abs(sw) * 0.4 * run, 0, 0);
+      SD(a.sh, sw, 0, a.s * 0.12); SD(a.el, -0.35 - Math.abs(sw) * 0.4 * run, 0, 0);
     }
     for (const l of L) {
       const sw = Math.sin(ph + (l.s > 0 ? Math.PI : 0)) * 0.75 * run;
-      set(l.hp, sw, 0, 0); set(l.kn, run ? Math.max(0, -Math.cos(ph + (l.s > 0 ? Math.PI : 0))) * 1.1 * run : 0.05, 0, 0);
-      set(l.ft, run ? -sw * 0.3 : 0, 0, 0);
+      SD(l.hp, sw, 0, 0); SD(l.kn, run ? Math.max(0, -Math.cos(ph + (l.s > 0 ? Math.PI : 0))) * 1.1 * run : 0.05, 0, 0);
+      SD(l.ft, run ? -sw * 0.3 : 0, 0, 0);
     }
     bodyY = run ? Math.abs(Math.sin(ph)) * 0.035 : Math.sin(t * 2.2) * 0.006;
     // 前傾は速さに比例（最高速で約 8°）。止まり際・切り返しは体を後ろへ反らして踏ん張る
@@ -178,14 +191,15 @@ export function poseHero(h, s, dt) {
     set(u.torso, leanT, 0, 0); set(u.head, run ? -0.1 : -0.08 + Math.sin(t * 0.7) * 0.04, run ? 0 : -(s.facing || 1) * 0.35 + Math.sin(t * 0.45) * 0.1, 0);   // 待機中は顔をこちらへ向け、少し見上げる
     if (s.landT > 0) { squashT = 1 - s.landT * 1.1; bodyY -= s.landT * 0.12; }
     // はしごの上端から体を引き上げる: しゃがんで前かがみ、両手で足場を押す → 伸び上がる
-    if (s.pullT > 0) { const k = s.pullT / 0.2; bodyY -= 0.14 * k; u.torso.rotation.x = 0.55 * k; for (const a of A) { a.sh.rotation.x = -0.9 * k; a.el.rotation.x = -0.2; } for (const l of L) { l.hp.rotation.x = -0.9 * k; l.kn.rotation.x = 1.3 * k; } }
+    // （関節は減衰で追いかける。前は角度を直接入れていて、はしごから引き上げに移る 1 フレームで手足が大きく飛んでいた）
+    if (s.pullT > 0) { const k = s.pullT / 0.2; bodyY -= 0.14 * k; set(u.torso, 0.55 * k, 0, 0, 24); for (const a of A) { set(a.sh, -0.9 * k, 0, a.s * 0.12, 20); set(a.el, -0.2, 0, 0, 20); } for (const l of L) { set(l.hp, -0.9 * k, 0, 0, 24); set(l.kn, 1.3 * k, 0, 0, 24); } }
     // ハンマーを振る: 振りかぶり（予備動作）→ 振り下ろし
     if (s.swingT > 0) {
       const k = 1 - s.swingT / 0.22; const R = near;
       // 振りかぶり（頭の後ろまで、体をそらす）→ 振り下ろし（腕は前の斜め下で止め、ハンマーの頭が足元の前を打つ。真下へ垂らさない）
       const x = k < 0.25 ? -3.0 - k / 0.25 * 0.35 : -3.35 + Math.min(1, (k - 0.25) / 0.45) * 2.25;
-      R.sh.rotation.x = x; R.el.rotation.x = k < 0.25 ? -0.9 : -0.25;
-      u.torso.rotation.x = k < 0.25 ? -0.2 : 0.35;
+      set(R.sh, x, 0, R.s * 0.1, 40); set(R.el, k < 0.25 ? -0.9 : -0.25, 0, 0, 40);
+      set(u.torso, k < 0.25 ? -0.2 : 0.35, 0, 0, 30);
       bodyY -= k < 0.25 ? 0 : Math.min(1, (k - 0.25) / 0.45) * 0.06;   // 打つ瞬間に少し沈む
     } else if (s.hammer > 0) { set(near.sh, -2.2 + Math.sin(t * 9) * 0.25, 0, near.s * 0.1); set(near.el, -0.6, 0, 0); }
     if (s.victory) {
@@ -193,9 +207,16 @@ export function poseHero(h, s, dt) {
       bodyY = Math.abs(Math.sin(t * 6)) * 0.12;
     }
   }
+  for (const [j, [x, y, z, k, d]] of tgt) for (const [a, v] of [['x', x], ['y', y], ['z', z]]) {
+    if (d) { const o = j.rotation[a]; j.rotation[a] = damp(o, v, k, dt); j.rotation['_v' + a] = dt > 0 ? (j.rotation[a] - o) / dt : 0; }
+    else spring(j.rotation, a, v, k, dt);
+  }
   if (s.state !== 'dead') h.rotation.z = damp(h.rotation.z, 0, 10, dt);
   u.squash = damp(u.squash || 1, squashT, 22, dt);
-  u.body.position.y = bodyY;
+  if (u.bodyYs == null) u.bodyYs = bodyY;
+  // 歩きの上下（周期の動き）はそのまま。速さは記録してばねへ引き継ぐ
+  if (s.state === 'ground' && s.moving && !(s.landT > 0) && !(s.pullT > 0)) { u._vbodyYs = dt > 0 ? (bodyY - u.bodyYs) / dt : 0; u.bodyYs = bodyY; } else spring(u, 'bodyYs', bodyY, 26, dt);
+  u.body.position.y = u.bodyYs;   // 体の上下もばねで（引き上げ・着地の始まりで体が飛ばない）
   u.body.scale.set(1 / Math.sqrt(u.squash), u.squash, 1 / Math.sqrt(u.squash));
   // まばたき・目の向き
   u.blink -= dt; const closed = u.blink < 0.1 && u.blink > 0;

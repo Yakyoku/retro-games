@@ -188,7 +188,7 @@ export function makeRed() {
   const triTop = new THREE.Mesh(G.tri, MAT.mark); triTop.position.set(0, 0.905, 0.05); triTop.rotation.x = -Math.PI / 2; triTop.scale.setScalar(0.8); body.add(triTop);
   const lfPivot = new THREE.Group(); lfPivot.position.set(0, 0.84, -0.06); body.add(lfPivot); // 葉っぱは根もとを軸に揺れる
   const lf = new THREE.Mesh(G.leaf, MAT.leaf); lf.position.set(0.03, 0.04, -0.02); lf.rotation.set(-0.3, 0, -0.5); lfPivot.add(lf);
-  g.add(blob(0.45));
+  const sh = blob(0.45); g.add(sh); g.userData.blob = sh; // 影は跳ねても地面に残す（scene の groundShadow）
   g.userData.body = body; g.userData.eyes = redEyes; g.userData.face = redFace; g.userData.bob = lfPivot; addAsk(g);
   return g;
 }
@@ -205,7 +205,7 @@ export function makeBlue() {
   const antPivot = new THREE.Group(); antPivot.position.set(0, 0.82, -0.1); body.add(antPivot); // アンテナは根もとを軸に揺れる
   const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.16, 6), MAT.eye); ant.position.set(0, 0.08, 0); antPivot.add(ant);
   const ball = new THREE.Mesh(sphere(0.06, 16, 10), std({ color: 0xffe48a, emissive: 0x806000, roughness: 0.3 })); ball.position.set(0, 0.17, 0); antPivot.add(ball);
-  g.add(blob(0.45));
+  const sh = blob(0.45); g.add(sh); g.userData.blob = sh;
   g.userData.body = body; g.userData.eyes = blueEyes; g.userData.face = blueFace; g.userData.bob = antPivot; addAsk(g);
   return g;
 }

@@ -85,6 +85,10 @@ export function drawHero(ctx, x, y, S, st, t) {
   ctx.fillStyle = PAL.boot;
   ell(ctx, -0.1 + F.a[0], 0.33 + F.a[1], 0.11, 0.07, F.a[2]); ctx.fill(); ctx.stroke();
   ell(ctx, 0.1 + F.b[0], 0.33 + F.b[1], 0.11, 0.07, F.b[2]); ctx.fill(); ctx.stroke();
+  // 上半身（12/9）: 走ると腰を支点に前へ傾き（踏み出しの瞬間ほど深く）、送気では踏ん張って少し後ろへ反る。足は傾けない
+  const pump0 = st.pumping >= 0 ? Math.sin(st.pumping * Math.PI) : 0;
+  const lean = (0.11 + 0.03 * Math.cos(F.u * 4 * Math.PI)) * F.k - 0.05 * pump0;
+  ctx.translate(0, 0.28); ctx.rotate(lean); ctx.translate(0, -0.28);
   // 空気タンク（背中）
   ctx.fillStyle = PAL.tank; rrect(ctx, -0.42, -0.12, 0.2, 0.4, 0.08); ctx.fill(); ctx.stroke();
   ctx.fillStyle = 'rgba(255,255,255,0.45)'; rrect(ctx, -0.39, -0.08, 0.05, 0.28, 0.025); ctx.fill();
@@ -133,7 +137,9 @@ export function drawHero(ctx, x, y, S, st, t) {
     ctx.globalAlpha = 1; ctx.lineWidth = lw; ctx.strokeStyle = PAL.ink;
     ctx.restore();
   }
-  // 頭
+  // 頭（12/9）: 体の上下より少し遅れてついてきて（首のしなり）、前傾の 6 割を打ち消して目線を水平に保つ
+  const lagBob = (heroFeet((st.walk || 0) - 0.05, st.moving ? 0 : (st.still ?? 1)).bob - F.bob) * 0.8;
+  ctx.translate(0.04, -0.06 + lagBob); ctx.rotate(-lean * 0.6); ctx.translate(-0.04, 0.06);
   ctx.fillStyle = PAL.skin; circ(ctx, 0.04, -0.24, 0.2); ctx.fill(); ctx.stroke();
   // 目（大きく、進行方向を見る）
   const blink = 0.15 + 0.85 * blinkOpen(t, 0.37); // ばらばらの間隔で、なめらかに閉じて開く

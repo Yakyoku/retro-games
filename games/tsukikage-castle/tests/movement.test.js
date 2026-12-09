@@ -141,3 +141,20 @@ test('ジャンプ着地: 着地の沈み込みの間、床に着いた足は床
   assert.ok(n > 10, `着地のコマ ${n}`);
   assert.ok(worst < 0.5, `床からのずれ ${worst.toFixed(2)}cm`);
 });
+test('待機: 呼吸の周期と見回しの間隔がばらつき（規則的に繰り返さない）、足は床の同じ場所から動かない', async () => {
+  const { idleMotion } = await import('../shared/anim.js');
+  let prev = null, last = null, inLook = false; const per = [], looks = [];
+  for (let t = 0; t < 600; t += 1 / 120) {
+    const I = idleMotion(t); if (prev != null && prev < 0 && I.br >= 0) { if (last != null) per.push(t - last); last = t; } prev = I.br;
+    if (!inLook && Math.abs(I.look) > 0.05) { looks.push(t); inLook = true; } if (inLook && I.look === 0) inLook = false;
+  }
+  const sd = (a) => { const m = a.reduce((x, y) => x + y) / a.length; return Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / a.length); };
+  const gaps = looks.slice(1).map((t, i) => t - looks[i]);
+  assert.ok(sd(per) > 0.15 && Math.min(...per) > 2 && Math.max(...per) < 4, `呼吸の周期のばらつき ${sd(per).toFixed(2)} 秒`);
+  assert.ok(gaps.length > 30 && sd(gaps) > 2, `見回しの間隔のばらつき ${sd(gaps).toFixed(2)} 秒（${gaps.length} 回）`);
+  for (const armor of [true, false]) {
+    let lo = 1e9, hi = -1e9, x0 = 1e9, x1 = -1e9;
+    for (let t = 0; t < 60; t += 1 / 30) { const J = knightJoints(knightPose({ state: 'idle', armor, face: 1, throwT: 0, landT: 0, turnT: 0 }, t), 1); for (const L of ['legF', 'legB']) { const f = J[L][1]; lo = Math.min(lo, f[1]); hi = Math.max(hi, f[1]); if (L === 'legF') { x0 = Math.min(x0, f[0]); x1 = Math.max(x1, f[0]); } } }
+    assert.ok((hi - lo) * U2M * 100 < 0.3 && (x1 - x0) * U2M * 100 < 0.3, `足の上下 ${((hi - lo) * U2M * 100).toFixed(2)}cm・前後 ${((x1 - x0) * U2M * 100).toFixed(2)}cm`);
+  }
+});

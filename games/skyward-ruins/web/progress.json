@@ -973,6 +973,21 @@
         "stability": 4,
         "release": 2
       }
+    },
+    {
+      "at": "2026-12-09T12:39:00Z",
+      "what": "Unity での初めての実行でエディタ処理の不具合が見つかったので、次の手動実行の前に Unity でしか起きない落とし穴を Unity なしで洗い出した：①Unity の保存（アセット化）を真似て調整値と 16 エリアを複製するテスト（UnityRoundTrip）を作り、保存で消えるフィールドが 0 件・複製したデータで 3 難易度×3 本のゲーム結果が一致することを確認（消えるフィールドを検出できることも自己テストで確認）②WebGL で動かない書き方（System.IO・スレッド・async・リフレクション・Shader.Find）が実行部に 0 件③Unity のテスト（EditMode 5 件）とビルド処理の前提を読み合わせ。テスト 286 件。点数は Unity のビルドが通るまで据え置き",
+      "scores": {
+        "character": 9,
+        "mechanics": 9,
+        "stages": 9,
+        "play2d": 4,
+        "play3d": 4,
+        "sound": 8,
+        "ui": 5,
+        "stability": 4,
+        "release": 2
+      }
     }
   ],
   "lastDeployJST": "",

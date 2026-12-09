@@ -12,6 +12,28 @@ static class Program
     const double ALLOC_LIMIT = 8;   // バイト/フレーム。弾の使い回し前は 58、後は約 1
     static List<AreaData> Areas = Stage.BuildAll(T);
 
+    static void TestUnityRoundTrip()
+    {
+        // ProjectBuilder はエリアと調整値を Unity のアセットに保存する。保存で消えるフィールドがあると、Unity の中だけ動きが変わる
+        UnityRoundTrip.Dropped.Clear();
+        var t2 = UnityRoundTrip.Clone(T); var a2 = Areas.Select(a => UnityRoundTrip.Clone(a)).ToList();
+        var lost = UnityRoundTrip.Dropped.Distinct().ToList();
+        UnityRoundTrip.Dropped.Clear(); UnityRoundTrip.Clone(new RoundTripProbe());
+        Check(UnityRoundTrip.Dropped.Count == 2 && UnityRoundTrip.Dropped.Any(x => x.EndsWith(".ro")) && UnityRoundTrip.Dropped.Any(x => x.EndsWith(".map")), "round-trip copier detects fields Unity drops");
+        if (lost.Count > 0) Console.WriteLine("  保存で消えるフィールド: " + string.Join(", ", lost.Take(12)));
+        Check(lost.Count == 0, "no Tuning/AreaData field is lost when Unity saves it");
+        bool same = true;
+        foreach (var d in new[] { Difficulty.Practice, Difficulty.Standard, Difficulty.Easy })
+            for (int r = 0; r < 3; r++)
+            {
+                var s1 = new Sim(T, Areas, d, new AssistSettings(), r * 5, 9); var s2 = new Sim(t2, a2, d, new AssistSettings(), r * 5, 9);
+                var rr1 = new Rng((uint)(40 + r)); var rr2 = new Rng((uint)(40 + r));
+                for (int f = 0; f < 60 * 60; f++) { s1.Step(Bot(s1, rr1)); s2.Step(Bot(s2, rr2)); }
+                if (s1.StateHash() != s2.StateHash() || s1.Score != s2.Score) same = false;
+            }
+        Check(same, "game plays identically on Unity-saved areas and tuning");
+    }
+
     static void TestBank()
     {
         float spf = T.playerSpeed / 60f, b = 0, maxStep = 0, bv = 0; int lastSide = 0, prev = 0; bool direct = false;
@@ -148,6 +170,7 @@ static class Program
         Run("determinism", TestDeterminism);
         Run("alloc", TestAlloc);
         Run("bank smoothing", TestBank);
+        Run("unity serialization round trip", TestUnityRoundTrip);
         Run("respawn no dup reward", TestRespawnNoDup);
         Run("long bot play", TestLongPlay);
         Run("fairness audit", TestFairness);
@@ -710,3 +733,6 @@ static class Program
         return new InputFrame { mx = Geo.Clamp(mx, -1, 1), my = Geo.Clamp(my, -1, 1), air = s.Frame % 2 == 0 || true, ground = ground };
     }
 }
+
+[Serializable]
+class RoundTripProbe { public int kept = 1; public readonly int ro = 2; public Dictionary<int, int> map = new Dictionary<int, int>(); }

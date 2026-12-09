@@ -1,0 +1,5 @@
+{
+ "note": "3D の自機の影（groundShadow）。影は自機の Group の子なので、前は跳ねると一緒に浮いていた。地面 y 0.012 に戻し、大きさ・濃さを 1/(1+高さ×0.9) に（2D と同じ）",
+ "set_height": [{"y":0,"shadowY":0.012,"scale":0.881,"opacity":0.979},{"y":0.3,"shadowY":0.012,"scale":0.697,"opacity":0.775},{"y":0.6,"shadowY":0.012,"scale":0.576,"opacity":0.641},{"y":1,"shadowY":0.012,"scale":0.468,"opacity":0.521}],
+ "live_spring_stage4": {"maxY": 0.618, "shadowY_all_frames": [0.012], "minScale": 0.554, "errors": 0}
+}

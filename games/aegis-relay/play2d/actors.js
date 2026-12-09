@@ -280,7 +280,8 @@ export function createActors(R, A, fx, terrain) {
         if (!pass && s.kx) { const dk = Math.exp(-11 * dt); s.kx *= dk; s.ky *= dk; if (Math.abs(s.kx) + Math.abs(s.ky) < 0.02) s.kx = s.ky = 0; } x += (s.kx || 0) + (s.sx || 0); y += (s.ky || 0) + (s.sy || 0); // のけぞりは 0.2 秒ほどで戻る
         if (!/^twin/.test(e.type)) { const w = e.type === 'scout' ? 1.0 : 0.6; x += Math.sin(time * (1.5 + (e.id % 5) * 0.13) + ph) * w; y += Math.sin(time * (1.1 + (e.id % 3) * 0.17) + ph * 1.7) * w * 0.7; } // 130 回目: 編隊の各機に見た目だけの小さな揺れ（位相と速さを機ごとにずらす。判定は sim の位置のまま）
         // 登場: 縦に引き伸ばされた光から収束する
-        const kin = clamp(age / 14), ein = easeOut(kin), sx = lerp(0.3, 1, ein), sy = lerp(2.4, 1, ein), fl = (e.flash / 6) * 0.9;
+        if (!pass && (s.jv || s.jq)) { const h = Math.min(dt, 1 / 30); s.jv += (-(s.jq || 0) * 520 - s.jv * 15) * h; s.jq = clamp((s.jq || 0) + s.jv * h, -0.22, 0.22); if (Math.abs(s.jq) + Math.abs(s.jv) < 0.004) s.jq = s.jv = 0; } // 142 回目: 撃たれるとぷるんと つぶれて伸び、ばねで揺れて戻る
+        const jq = s.jq || 0, kin = clamp(age / 14), ein = easeOut(kin), sx = lerp(0.3, 1, ein) * (1 + jq), sy = lerp(2.4, 1, ein) * (1 - jq), fl = (e.flash / 6) * 0.9;
         if (!pass) {
           if (s.fresh) { s.fresh = false; if (age < 6 && e.mv !== 'merged') fx.warpIn(clamp(x, 4, W - 4), clamp(y, 2, H)); }
           s.recoil *= Math.exp(-9 * dt);
@@ -630,7 +631,7 @@ export function createActors(R, A, fx, terrain) {
         case 'shot': pl.muzzle = 0.07; break;
         case 'hit': { fx.hitSpark(e.x, e.y + (e.air ? 3 : 2), e.air);
           const st = e.id !== undefined && est.get(e.id); // 133 回目: 撃たれた向き（自機 → 敵）に少しのけぞる。連続で当たるほど強く、最大 3u
-          if (st) { const dx = e.x - g.player.x, dy = e.y - g.player.y, d = Math.hypot(dx, dy) || 1, k = Math.min(3, Math.hypot(st.kx || 0, st.ky || 0) + 1.4); st.kx = (dx / d) * k; st.ky = (dy / d) * k; st.rot += Math.sign(dx || 1) * 0.16; }
+          if (st) { const dx = e.x - g.player.x, dy = e.y - g.player.y, d = Math.hypot(dx, dy) || 1, k = Math.min(3, Math.hypot(st.kx || 0, st.ky || 0) + 1.4); st.kx = (dx / d) * k; st.ky = (dy / d) * k; st.rot += Math.sign(dx || 1) * 0.16; st.jv = (st.jv || 0) + 5.5; }
           break; }
         case 'kill': {
           if (e.type === 'core') { fx.coreBlast(e.x, e.y); terrain.scorch(e.x, e.wy, 46); break; }

@@ -89,7 +89,8 @@ function ikLeg(hx, hy, tx, ty) {
   const thigh = Math.atan2(dx, dy) + Math.acos(Math.max(-1, Math.min(1, (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d))));
   return [thigh, knee];
 }
-const TOE = 0.2; // 足首からつま先まで（かかとを上げるときはつま先を支点にする）
+const TOE = 0.2;
+const IDLE_FX = [legEnd(0.04, BONES.thigh + BONES.shin + BONES.foot, [0.08, 0.05])[0], legEnd(-0.04, BONES.thigh + BONES.shin + BONES.foot, [-0.08, 0.05])[0]]; // 待機の足首の前後位置 // 足首からつま先まで（かかとを上げるときはつま先を支点にする）
 function plantRun(P, half, v, ank = 0) {
   if (v < STEP_U || v > PLANT_END) return;
   const key = half ? 'legB' : 'legF', hx = half ? -0.04 : 0.04, hy = P.hipY + P.bob;
@@ -108,6 +109,21 @@ export function blinkK(time, seed = 0) {
   const n = Math.floor(time), f = time - n, h = ((Math.sin(n * 12.9898 + seed * 78.233) * 43758.5453) % 1 + 1) % 1;
   if (h >= 0.28) return 0;
   const d = f - ((h * 7.13) % 1) * 0.8; return d >= 0 && d < 0.13 ? 1 - Math.abs(d - 0.065) / 0.065 : 0;
+}
+// 待機の揺らぎ（どれも time だけで決まる＝決定的）。
+// br: 呼吸（周期 2.4〜3.4 秒で揺らぐ）、deep: ときどきの深い息（1〜1.7 倍）、
+// look: 見回し（4.5 秒の区切りごとに 45% で、区切りの中のばらばらの時刻に 1.1〜1.9 秒、上か下へ 0.25〜0.45）、shift: 重心を前後の脚へ移す（−1〜1、ゆっくり）
+const hash01 = (n, s) => ((Math.sin(n * 12.9898 + s * 78.233) * 43758.5453) % 1 + 1) % 1;
+export function idleMotion(time) {
+  const br = Math.sin(time * 2.2 + 0.9 * Math.sin(time * 0.37) + 0.5 * Math.sin(time * 0.11 + 2));
+  const deep = 1 + 0.7 * Math.pow(Math.max(0, Math.sin(time * 0.23 + 1)), 6);
+  const n = Math.floor(time / 4.5), f = time - n * 4.5; let look = 0;
+  if (hash01(n, 3) < 0.45) {
+    const t0 = hash01(n, 5) * 2.2, d = 1.1 + 0.8 * hash01(n, 7), a = (hash01(n, 9) < 0.55 ? -1 : 1) * (0.25 + 0.2 * hash01(n, 11)), u = f - t0;
+    if (u > 0 && u < d) look = a * ease(Math.min(1, u / 0.25, (d - u) / 0.3));
+  }
+  const shift = Math.sin(time * 0.17 + 0.6 * Math.sin(time * 0.05));
+  return { br, deep, look, shift };
 }
 export function knightPose(p, time) {
   const P = { lean: 0, head: 0, bob: 0, hipY: BONES.thigh + BONES.shin + BONES.foot, armF: [0.1, -0.3], armB: [-0.1, -0.3], legF: [0, 0], legB: [0, 0],
@@ -158,12 +174,16 @@ export function knightPose(p, time) {
     const k = deadKey(p.deadT);
     P.dead = k[0]; P.lean = k[1]; P.hipY = k[2]; P.legF = [k[3], k[4]]; P.legB = [k[5], k[6]]; P.armF = [k[7], -0.2]; P.armB = [k[8], -0.2]; P.head = k[9]; P.cape = 1.6;
   } else {
-    const br = Math.sin(time * 2.2);
-    P.bob = 0.012 * br;
-    // 待機: 数秒ごとに辺りを見回し、鎧がないときは寒さに震える
-    const look = Math.sin(time * 0.45); P.head = look > 0.85 ? -(look - 0.85) * 2.2 : look < -0.9 ? (look + 0.9) * 2.5 : 0;
-    P.head *= 1 - (p.lookK || 0); // 見る相手がいる間は見回さない
-    if (!p.armor) { P.bob += Math.sin(time * 38) * 0.006; P.legF[1] += 0.12 + Math.sin(time * 38) * 0.04; P.legB[1] += 0.12 - Math.sin(time * 38) * 0.04; P.armF = [0.5, -1.6]; P.armB = [0.4, -1.5]; } P.armF = [0.15 + 0.03 * br, -0.35]; P.armB = [-0.08, -0.25]; P.legF = [0.08, 0.05]; P.legB = [-0.08, 0.05]; P.cape = 0.25 + 0.05 * br;
+    // 待機: 呼吸・見回し・重心の移し替えは idleMotion（周期が揺らぎ、間隔もばらつく）。鎧がないときは寒さに震えて腕を抱える
+    const I = idleMotion(time), br = I.br;
+    P.bob = -0.003 - 0.006 * (1 - br) * I.deep - 0.008 * I.shift * I.shift - (p.armor ? 0 : 0.012 + 0.004 * Math.sin(time * 38)); // 息を吐くと沈む（腰は立った高さより上へは上げない）
+    P.head = I.look * (1 - (p.lookK || 0)); // 見る相手がいる間は見回さない
+    P.armF = [0.15 + 0.03 * br * I.deep + 0.04 * I.shift, -0.35]; P.armB = [-0.08 - 0.02 * I.shift, -0.25];
+    P.lean = 0.025 * I.shift; P.cape = 0.25 + 0.05 * br * I.deep;
+    if (!p.armor) { P.armF = [0.5, -1.6]; P.armB = [0.4, -1.5]; }
+    // 足は床の決まった場所（立ち姿の位置）に置いたまま、腰の上下は膝で受ける。重心を移す向きに体を傾ける
+    const hy = P.hipY + P.bob;
+    P.legF = ikLeg(0.04, hy, IDLE_FX[0], BONES.foot); P.legB = ikLeg(-0.04, hy, IDLE_FX[1], BONES.foot);
   }
   if (st === 'idle' && p.prev === 'crouch' && (p.st ?? 1) < 0.1) {
     // 立ち上がり: しゃがみから 0.1 秒で伸び上がり、少しだけ伸び過ぎて戻る

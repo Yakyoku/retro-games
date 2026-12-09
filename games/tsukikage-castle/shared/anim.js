@@ -40,9 +40,12 @@ export const RUN_KEYS = [
   [0.75, -0.50, 0.25, 0.62, 0.90, 0.45, 0.05, 0.10],    // 蹴り出し: 体が一番高い
   [1.00, -RUN_A, 0.35, RUN_A, 0.10, 0.6, 0.00, 0.12],   // 次の接地（左右が入れ替わる）
 ];
-// 足が床に着くのは半歩の 0.12 のところ（「接地」のキーは足を前へ伸ばしたところで、まだ浮いている）。ここから PLANT_END まで足を床に止める。足音・土煙はここで出す
-export const STEP_U = 0.12;
+// 足が床に着くのは半歩の 0.16 のところ（「接地」のキーは足を前へ伸ばしたところで、まだ浮いている）。ここから PLANT_END まで足を床に止める。足音・土煙はここで出す
+export const STEP_U = 0.16;
 export const stepIndex = (walkPhase) => Math.floor(walkPhase / (STRIDE / 2) - STEP_U);
+// 走りの腰の上下（u）。接地のまん中（半歩の 0.37）で一番低く、宙に浮いたまん中（0.87）で一番高い。幅 0.077u（約 8cm。人の駆け足の重心の上下 6〜9cm）
+export const RUN_BOB = 0.0385;
+export const runBob = (v) => -RUN_BOB * Math.cos(2 * Math.PI * (v - 0.37));
 export const runKey = (u) => keyed(RUN_KEYS, u);
 // 梯子（1 周期 = climbPhase 2）: [位置, 前腕の肩, 後腕の肩, 前脚腿, 膝, 後脚腿, 膝, 上下]
 // 伸ばす（片腕を上の段へ・反対の脚を上げる）→ 引き上げる（体が持ち上がり、上げた脚で段を踏む）→ 左右を入れ替え
@@ -84,7 +87,7 @@ function plantRun(P, half, v, ank = 0) {
   if (v < STEP_U || v > PLANT_END) return;
   const key = half ? 'legB' : 'legF', hx = half ? -0.04 : 0.04, hy = P.hipY + P.bob;
   // 床に着いた瞬間の足の前後位置（キーポーズの値）
-  const k0 = runKey(STEP_U), a0 = [k0[0], k0[1]], x0 = legEnd(hx, BONES.thigh + BONES.shin + BONES.foot + k0[5], a0)[0];
+  const k0 = runKey(STEP_U), a0 = [k0[0], k0[1]], x0 = legEnd(hx, BONES.thigh + BONES.shin + BONES.foot + runBob(STEP_U), a0)[0];
   const lift = Math.max(0, ank); // かかとが上がるぶん足首を持ち上げ、つま先の位置は床に残す
   const tx = x0 - (v - STEP_U) * STRIDE / 2 + TOE * (1 - Math.cos(lift)), ty = BONES.foot + TOE * Math.sin(lift); // 体が進んだぶん後ろへ（半歩 = STRIDE/2）
   const L1 = BONES.thigh, L2 = BONES.shin, dx = tx - hx, dy = hy - ty, d = Math.min(L1 + L2 - 1e-4, Math.hypot(dx, dy));
@@ -115,7 +118,7 @@ export function knightPose(p, time) {
     const a = [k[0], k[1]], b = [k[2], k[3]];
     P.legF = half ? b : a; P.legB = half ? a : b;
     P.armF = [half ? -k[4] : k[4], -0.7 - 0.15 * Math.abs(k[4])]; P.armB = [half ? k[4] : -k[4], -0.7];
-    P.bob = k[5]; P.lean = k[6]; P.cape = 0.6 - 0.8 * k[5];
+    P.bob = runBob((u * 2) % 1); P.lean = k[6]; P.cape = 0.6 - 0.8 * k[5];
     P.runK = (u * 2) % 1; // 半周期の中の位置（0 接地・0.25 沈み込み・0.5 すれ違い・0.75 蹴り出し）。ドット絵の決めコマに使う
     // 足首（+ でつま先が下がる）: 前の脚は着く直前につま先を上げてかかとから着き、接地中は床に平ら、蹴り出しでかかとが上がる。
     // 後ろの脚は離れた直後につま先が残って下を向き、振り出しの間に戻して次の着地に備える

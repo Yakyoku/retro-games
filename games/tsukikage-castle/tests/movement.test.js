@@ -68,7 +68,7 @@ test('走り: 走り続けている間、床に着いた足は 1 フレームに
     for (const [, y] of f) assert.ok(y > BONES.foot - 0.01, `めり込み ${((BONES.foot - y) * 104).toFixed(1)}cm`);
     if (prev && p.state === 'run' && p.st > 0.3) for (let k = 0; k < 2; k++) if (f[k][1] < BONES.foot + 0.005 && prev[k][1] < BONES.foot + 0.005) slides.push(Math.abs(f[k][0] - prev[k][0]) * U2M * 100);
     prev = f; }
-  assert.ok(slides.length > 20, `接地のコマ ${slides.length}`);
+  assert.ok(slides.length > 12, `接地のコマ ${slides.length}`);
   slides.sort((a, b) => a - b); assert.ok(slides[Math.floor(slides.length * 0.9)] < 1, `p90 ${slides[Math.floor(slides.length * 0.9)].toFixed(2)}cm`);
 });
 

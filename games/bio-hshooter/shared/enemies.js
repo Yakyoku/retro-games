@@ -19,7 +19,7 @@ export const ENEMY = {
   // ドリフトリング: 群れで波打って飛ぶ小さな胞子殻
   drifter: {
     name: 'DRIFTLING', ja: 'ドリフトリング', hp: 1, r: 0.45, score: 100, color: 'bio',
-    init(e, s, sp) { e.baseY = e.y; e.amp = sp.amp ?? 2.2; e.freq = sp.freq ?? 0.055; e.vx = -(sp.spd ?? 5.6); e.ph = sp.ph ?? 0; },
+    init(e, s, sp) { e.baseY = e.y; e.amp = sp.amp ?? 2.2; e.freq = sp.freq ?? 0.055; e.vx = -(sp.spd ?? 5.6); e.ph = sp.ph ?? 0; e.y = e.baseY + e.amp * Math.sin(e.ph); /* 自走 152: 生まれた位置を最初の update の式にそろえる（ph のある群れが 1 コマで約 2u 跳んでいた） */ },
     update(e, s) {
       e.x += e.vx * DT;
       e.y = e.baseY + e.amp * Math.sin(e.t * e.freq + e.ph);

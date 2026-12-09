@@ -422,9 +422,10 @@ export class World {
       if (e.fireT != null && e.fireT !== m.lastFire) { m.lastFire = e.fireT; m.recoil = 1; m.fireAng = e.fireAng ?? Math.PI; m.fireOx = e.fireOx || 0; m.fireOy = e.fireOy || 0; }
       m.recoil = damp(m.recoil, 0, 9, dt);
       if (m.recoil > 0.35) this.muzzles.push([x + (m.fireOx || Math.cos(m.fireAng) * m.r * 0.9), y + (m.fireOy || Math.sin(m.fireAng) * m.r * 0.9), m.recoil, m.boss]);
-      const pop = m.popIn ? easeOutBack(Math.min(1, m.age / 0.2)) : 1;
+      const pu = Math.min(1, m.age / 0.24), pop = m.popIn ? easeOutBack(pu * pu * (3 - 2 * pu)) : 1; /* 動き 9 番（自走 152）: 出だしをなめらかに（easeOutBack の出だしが急で、120fps で 1 コマに 1.37 倍ふくらむ胞子があった） */
       const k = m.boss ? 0.025 : 0.16;
-      let sx = pop * (1 + k * m.hit), sy = pop * (1 - k * 0.6 * m.hit), sz = pop * (1 + k * 0.5 * m.hit);
+      m.sq = (m.sq ?? 0) < m.hit ? Math.min(m.hit, (m.sq ?? 0) + dt / 0.025) : m.hit; /* 動き 9 番（自走 152）: 被弾のつぶれを 25ms で立ち上げる（一瞬で 1.16 倍になり 120fps で 1 コマの段になっていた。光は今までどおり一瞬） */
+      let sx = pop * (1 + k * m.sq), sy = pop * (1 - k * 0.6 * m.sq), sz = pop * (1 + k * 0.5 * m.sq);
       // 進行方向へ向ける＋曲がるときは内側へ傾く（バンク）＋生き物は速さ・加速に応じて伸び縮み
       m.inner.rotation.x = 0;
       if (m.face) {

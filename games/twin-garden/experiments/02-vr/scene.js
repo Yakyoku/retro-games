@@ -9,6 +9,7 @@ import { C } from '/shared/core/config.js';
 import { windAt, gustAt, LAND_KICK, stepWobble, makeWobble, LEAN, INERTIA_KICK } from '/shared/anim/wobble.js';
 import { makeGait, advanceGait, tripodLeg, makeRoll, advanceRoll, strobeFade } from '/shared/anim/gait.js';
 import { turnToward } from '/shared/anim/turn.js';
+import { gazeLead, makeGaze, stepGaze, GAZE } from '/shared/anim/gaze.js';
 import { advanceHop, makeHopClock, hopPose, joyLevel, joySpin } from '/shared/anim/hop.js';
 import { hurtPose, HURT, knockDirs } from '/shared/anim/hurt.js';
 import { makeBlink, stepBlink } from '/shared/anim/blink.js';
@@ -676,8 +677,9 @@ export class Renderer3D {
     const moving = Math.hypot(v.x, v.y) > 1e-4;
     const ry0 = o.rotation.y;
     const tdt = this.lastDt || 1 / 60; // 向きの補間は経過時間で（毎フレームの割合だと fps で速さが変わる。90° に約 0.3 秒）
-    if (moving) o.rotation.y = turnToward(o.rotation.y, Math.atan2(v.x, v.y), tdt);
-    else if (idle && mate) o.rotation.y = turnToward(o.rotation.y, Math.atan2(mate.x - p.x, mate.y - p.y) * (idle === 'face' ? 0.8 : 0.6), tdt, idle === 'face' ? 13 : 3.6); // 相手（こわがりは敵）のほうへ半分ほど向く（正面の顔は見えたまま）
+    const wantY = moving ? Math.atan2(v.x, v.y) : idle && mate ? Math.atan2(mate.x - p.x, mate.y - p.y) * (idle === 'face' ? 0.8 : 0.6) : null;
+    if (moving) o.rotation.y = turnToward(o.rotation.y, wantY, tdt);
+    else if (idle && mate) o.rotation.y = turnToward(o.rotation.y, wantY, tdt, idle === 'face' ? 13 : 3.6); // 相手（こわがりは敵）のほうへ半分ほど向く（正面の顔は見えたまま）
     else if (!live) o.rotation.y = 0;
     const body = o.userData.body, u0 = o.userData;
     // 歩き方（shared/anim/persona.js）: アカネは距離 0.55 で 1 跳ね（高さ 0.12・着地でつぶれる）、ソラは 1.3 で 1 周すべって左右に傾く。止まっているときは前の上下
@@ -699,6 +701,8 @@ export class Renderer3D {
       const scared = mood === 'scared';
       const phew = mood === 'phew';
       const ey = mood === 'hurt' ? 0.15 : scared ? 1.35 : idle === 'yawn' || phew ? 0.12 : wink ? 0.12 : 1;
+      const gz = stepGaze((u.gazeSt = u.gazeSt || makeGaze()), live && wantY != null ? gazeLead(o.rotation.y, wantY) : 0, 0, tdt); /* 黒目が体より先に見たい向きへ（体が追いつくと真ん中へ戻る）。rotation.y が増える＝ローカル +x 側 */
+      for (const e of u.eyes) { const pu = e.children[1], hl = e.children[2]; if (pu) pu.position.x = gz.x * GAZE.max; if (hl) hl.position.x = -0.015 + gz.x * GAZE.max; }
       for (const e of u.eyes) { e.scale.y = e.scale.x * ey; e.visible = mood !== 'happy' && !phew; e.userData.arc.visible = mood === 'happy' || phew; e.userData.arc.rotation.z = phew ? Math.PI : 0; } // 笑顔は ∩ の目、ほっとした顔は ‿ の閉じた目（細めた目はにらんで見えた）
       u.face.open.visible = mood === 'happy' || scared || phew || yawn > 0.05;
       u.face.open.scale.set(scared || phew ? 0.45 : yawn ? 0.7 : 1, scared ? 0.9 : phew ? 0.6 : yawn ? 0.6 + 1.1 * yawn : mood === 'happy' && this.joy && this.happy > 0 ? talkOpen(this.joy.happy - this.happy) : 1, 1); /* 捕まえた瞬間は「やった！」の 3 音節で口を開け閉め */ // あくびは口を縦に、こわがりは小さく丸く開ける

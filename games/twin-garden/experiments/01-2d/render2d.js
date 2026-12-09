@@ -7,6 +7,7 @@ import { closePreview } from '/shared/core/preview.js';
 import { motifSpots } from '/shared/core/motifs.js';
 import { windAt, gustAt, LAND_KICK, stepWobble, makeWobble, LEAN, INERTIA_KICK } from '/shared/anim/wobble.js';
 import { makeGait, advanceGait, tripodLeg, makeRoll, advanceRoll, strobeFade } from '/shared/anim/gait.js';
+import { makeGaze, stepGaze } from '/shared/anim/gaze.js';
 import { advanceHop, makeHopClock, hopPose, joyLevel, joySpin } from '/shared/anim/hop.js';
 import { hurtPose, HURT, knockDirs } from '/shared/anim/hurt.js';
 import { makeBlink, stepBlink } from '/shared/anim/blink.js';
@@ -503,7 +504,8 @@ export class Renderer2D {
     if (this._hurtP && this._hurtP.flash > 0) { ctx.save(); ctx.globalAlpha = this._hurtP.flash * 0.85; ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.restore(); } // ぶつかった瞬間は白く光って止まる（ヒットストップ）
     // 顔（オリジナルのキャラクター: 赤＝アカネ、青＝ソラ）。進む向きを見る・まばたき・笑顔・ミスで目を回す
     const idle = moving ? null : this._idle, pt = this._partner, pl = pt ? Math.hypot(pt.x, pt.y) || 1 : 1;
-    const l = Math.hypot(vx, vy) || 1, ex = moving ? (vx / l) * 0.07 : idle === 'look' && pt ? (pt.x / pl) * 0.08 : 0, ey = moving ? (vy / l) * 0.05 : idle === 'look' && pt ? (pt.y / pl) * 0.05 : 0;
+    const l = Math.hypot(vx, vy) || 1, ex0 = moving ? (vx / l) * 0.07 : idle === 'look' && pt ? (pt.x / pl) * 0.08 : 0, ey0 = moving ? (vy / l) * 0.05 : idle === 'look' && pt ? (pt.y / pl) * 0.05 : 0;
+    this.gazeSt = this.gazeSt || {}; const gz = stepGaze((this.gazeSt[shape] = this.gazeSt[shape] || makeGaze()), ex0, ey0, this.lastDt || 0.016), ex = gz.x, ey = gz.y; /* 黒目は約 0.1 秒で見る先へ（体の傾きは約 0.4 秒なので顔が先に向く。前は 1 フレームで飛んだ） */
     this.blinkSt = this.blinkSt || {}; const wink = stepBlink((this.blinkSt[shape] = this.blinkSt[shape] || makeBlink(shape === 'round' ? 11 : 29)), t); // まばたきは 2〜6 秒でばらつき、ときどき 2 回続く
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     // ほっぺ

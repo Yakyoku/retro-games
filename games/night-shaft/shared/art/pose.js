@@ -30,7 +30,7 @@ export const STEP_WALK = 0.72, STEP_RUN = 1.05; // 1 歩の長さ（m）。位�
 export const GAIT = {
   0: { stride: 1, bob: 1, lean: 0, swing: 1, lift: 1 },
   1: { stride: 1.1, bob: 0.5, lean: -0.04, swing: 1.25, lift: 1.1 },
-  2: { stride: 0.8, bob: 3, lean: 0.02, swing: 0.6, lift: 0.7 },
+  2: { stride: 0.8, bob: 3, lean: 0.02, swing: 0.6, lift: 0.7, heel: 0.02 }, // heel: かかとが着く瞬間に沈む深さ（m）
   boss: { stride: 1.06, bob: 0.4, lean: -0.05, swing: 0.8, lift: 1 },
 };
 
@@ -133,6 +133,8 @@ export function computePose(kind, o = {}) {
     // 支えの足に脚が届かないときは腰を下げる（足を引きずらない＝足すべりなし）。両足で支える瞬間に自然に沈む
     const reach = (S.thigh + S.shin) * 0.997;
     for (const f of feet) { const dx = Math.abs(f.ankle[0]) + 0.025 + 0.03; if (dx < reach) hip[1] = Math.min(hip[1], f.ankle[1] + Math.sqrt(reach * reach - dx * dx)); }
+    // 重い足取り: かかとが着く瞬間に 0.025 秒で沈み、0.1 秒で戻る
+    if (G.heel && o.heelT != null) hip = [hip[0], hip[1] - G.heel * heelSink(o.heelT)];
     lean = lerp(0.07, 0.2, run) + G.lean;
     twist = -Math.cos(2 * Math.PI * u0) * lerp(0.03, 0.05, run); // 手前の脚が前のとき手前の腰も前、肩は逆へ
     swing = Math.cos(2 * Math.PI * (u0 - 0.06)) * lerp(0.42, 0.75, run) * G.swing; // 奥の腕は手前の脚と一緒に前へ（左右の手足が逆に振れる）
@@ -353,6 +355,12 @@ export function computePose(kind, o = {}) {
     const jab = Math.max(0, Math.sin(clamp((u - 0.2) / 0.6, 0, 1) * Math.PI * 2)) * 0.18;
     arms = [arms[0], armFK(shs[1], lerp(0.06, 1.62 - jab * 0.5, k), lerp(0.3, 0.06 + jab, k))];
   }
+  // 班長の歩き出し: 奥の手を上げて前へ 2 度振り「進め」と合図する（0.6 秒）
+  if (o.wave != null && o.point == null && kind === 'move' && aimK <= 0.5) {
+    const u = clamp(o.wave / WAVE_LEN, 0, 1), k = ease(clamp(u / 0.2, 0, 1)) * ease(clamp((1 - u) / 0.25, 0, 1));
+    const sw = Math.sin(clamp((u - 0.15) / 0.7, 0, 1) * Math.PI * 2);
+    arms = [arms[0], lerpPose(arms[1], armFK(shs[1], 1.75 - 0.4 * Math.max(0, sw), 0.9 - 0.6 * Math.max(0, sw)), k)];
+  }
   // かごの操作盤を押す: 奥の手を肩の高さの前へ素早く伸ばし、指先で突いて戻す（銃の腕はそのまま）
   if (o.press != null && (kind === 'idle' || kind === 'aim')) {
     const u = clamp(o.press, 0, 1), k = Math.sin(Math.min(1, u / 0.85) * Math.PI);
@@ -481,6 +489,8 @@ const smooth01 = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2
 const FIDGETS = ['check', 'look', 'shrug'];
 const FIDGETS_BY_TYPE = { 1: ['radio', 'look', 'radio', 'check'], 2: ['yawn', 'check', 'shrug'] }; // 班長は無線で連絡、重装はあくび
 const PRESS_LEN = 0.55; // かごの操作盤のボタンを押す動き（秒）
+export const WAVE_LEN = 0.6; // 班長の歩き出しの手振り（秒）
+export function heelSink(t) { return t < 0 ? 0 : t < 0.025 ? t / 0.025 : t < 0.1 ? 1 - ease((t - 0.025) / 0.075) : 0; }
 const POINT_LEN = 1.1; // 班長の合図の長さ（秒）
 const FIDGET_LEN = 1.8;
 const TURN_LEN = 0.3; // 振り向きの長さ（秒）
@@ -512,6 +522,10 @@ export class Animator {
     if (s.kind === 'move' || s.kind === 'ride') this.phase += Math.abs(dx) * Math.PI / (lerp(STEP_WALK, STEP_RUN, run) * (s.kind === 'move' && s.gait ? s.gait.stride : 1));
     // 足が着いた瞬間（位相 π ごと）＝足音
     const si = Math.floor(this.phase / Math.PI); this.step = s.kind === 'move' && si !== this.lastStep; this.lastStep = si;
+    this.heelT = this.step ? 0 : (this.heelT ?? 9) + dt;
+    // 歩き出し（止まっていて歩き始めた瞬間）。班長だけ合図の手振りに使う
+    if (s.kind === 'move' && this.prevKind !== 'move' && s.etype === 1) this.waveT = 0; else if (this.waveT != null) { this.waveT += dt; if (this.waveT > WAVE_LEN || s.kind !== 'move') this.waveT = null; }
+    this.prevKind = s.kind;
     // 加減速で前後に傾く（ばね）
     const acc = dt > 0 ? (this.speed - prevSpeed) / dt : 0;
     this.leanAcc += (clamp(acc * 0.025, -0.22, 0.22) - this.leanAcc) * Math.min(1, dt * 8);
@@ -604,7 +618,7 @@ export class Animator {
     this.airPrev = !!s.air; this.lastJH = s.jumpH; this.lastVy = s.vy;
     this.blend = Math.min(1, this.blend + dt / 0.12);
     const P = computePose(s.kind, { phase: this.phase, run, t: s.t, aimK: this.aimK, gunY: s.gunY, shootT: s.shootT, hitT: s.hitT, airT: s.airT, vy: s.vy,
-      kickT: s.kickT, deadT: s.deadT ?? this.deadT, landT: this.landT, landImpact: this.landImpact, leanAcc: s.kind === 'move' ? this.leanAcc : this.leanAcc * 0.5, escDir: s.escDir, escH: s.escH, jumpH: s.jumpH, jumpLag: this.jumpLag, knob: s.knob, knobW: s.knobW, stance: stanceNow, lookTilt: this.lookTilt, wallK: this.wallK, bumpK, wallX: s.wallX, seed: this.seed, fidget, fallFwd: s.fallFwd, deadHow: s.deadHow, gait: s.gait, point: s.point, brace: s.brace, press: s.press, pressBtn: s.pressBtn, doorOut: s.doorOut, doorIn: s.doorIn });
+      kickT: s.kickT, deadT: s.deadT ?? this.deadT, landT: this.landT, landImpact: this.landImpact, leanAcc: s.kind === 'move' ? this.leanAcc : this.leanAcc * 0.5, escDir: s.escDir, escH: s.escH, jumpH: s.jumpH, jumpLag: this.jumpLag, knob: s.knob, knobW: s.knobW, stance: stanceNow, lookTilt: this.lookTilt, wallK: this.wallK, bumpK, wallX: s.wallX, seed: this.seed, fidget, fallFwd: s.fallFwd, deadHow: s.deadHow, gait: s.gait, point: s.point, brace: s.brace, press: s.press, pressBtn: s.pressBtn, heelT: this.heelT, wave: this.waveT, doorOut: s.doorOut, doorIn: s.doorIn });
     let out = this.prev && this.blend < 1 ? lerpPose(this.prev, P, ease(this.blend)) : P;
     // その場で振り向くときは、歩きの 1 歩を重ねて足を踏み替える
     if (this.turning && s.kind === 'idle') {

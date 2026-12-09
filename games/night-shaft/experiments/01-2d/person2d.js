@@ -278,38 +278,46 @@ function head(c, P, A, look, OL, poly, circle, guard, o) {
   c.restore();
 }
 
+// 表情の形（数値）。表情は重みで混ぜる（0.2 秒かけて切り替える）
+const EXPR = {
+  normal:   { eyeO: 1,   eyeW: 0.017, eyeH: 0.012, pupil: 0.0085, browL: 0.04,  browR: 0.045, arch: 0,     mW: 0.03,  mOpen: 0,     mCurve: 0,      mZig: 0 },
+  surprise: { eyeO: 1.5, eyeW: 0.021, eyeH: 0.018, pupil: 0.006,  browL: 0.055, browR: 0.06,  arch: 0.012, mW: 0.022, mOpen: 0.028, mCurve: 0,      mZig: 0 },
+  hurt:     { eyeO: 0,   eyeW: 0.017, eyeH: 0.012, pupil: 0.0085, browL: 0.03,  browR: 0.048, arch: 0,     mW: 0.032, mOpen: 0,     mCurve: -0.004, mZig: 1 },
+  smile:    { eyeO: 0,   eyeW: 0.017, eyeH: 0.012, pupil: 0.0085, browL: 0.045, browR: 0.048, arch: 0,     mW: 0.04,  mOpen: 0,     mCurve: 0.018,  mZig: 0 },
+};
 function face(c, A, look, ex, expr = 'normal') {
   // 目（まばたき）・眉・鼻・口。表情: surprise（目を見開き眉が上がり口が「o」）・hurt（ぎゅっと閉じた目と下がり眉）・smile（にっこり目と口角）
-  if (expr === 'surprise') {
-    c.fillStyle = '#f6f2ea'; c.beginPath(); c.ellipse(ex + 0.004, 0.014, 0.021, 0.018, 0, 0, 7); c.fill();
-    c.fillStyle = '#1a1210'; c.beginPath(); c.arc(ex + 0.013, 0.013, 0.006, 0, 7); c.fill();
-    c.strokeStyle = look.hair; c.lineWidth = 0.011; c.beginPath(); c.moveTo(ex - 0.02, 0.055); c.quadraticCurveTo(ex + 0.002, 0.068, ex + 0.025, 0.06); c.stroke();
-    c.fillStyle = look.skin; c.beginPath(); c.moveTo(0.118, 0.0); c.lineTo(0.138, -0.03); c.lineTo(0.116, -0.035); c.fill();
-    c.fillStyle = '#3a1a14'; c.beginPath(); c.ellipse(0.093, -0.07, 0.011, 0.014, 0, 0, 7); c.fill();
-    return;
+  const W = typeof expr === 'string' ? { [expr]: 1 } : expr;
+  let tot = 0; for (const k in W) if (EXPR[k]) tot += W[k];
+  const q = {}; for (const key in EXPR.normal) { let v = 0; for (const k in W) if (EXPR[k]) v += EXPR[k][key] * W[k] / (tot || 1); q[key] = v; }
+  const wHurt = (W.hurt || 0) / (tot || 1), wSmile = (W.smile || 0) / (tot || 1);
+  // 目: 開き具合（まばたきで閉じる）。閉じた目は、笑いなら上に弧、痛みなら「く」の字
+  const open = A.blink ? 0 : Math.min(1, q.eyeO);
+  if (open > 0.05) {
+    const h = q.eyeH * open;
+    c.fillStyle = '#f6f2ea'; c.beginPath(); c.ellipse(ex + 0.004, 0.012 + (q.eyeH - 0.012) * 0.2, q.eyeW, h, 0, 0, 7); c.fill();
+    if (h > 0.005) { c.fillStyle = '#1a1210'; c.beginPath(); c.arc(ex + 0.004 + q.eyeW * 0.42, 0.011, Math.min(q.pupil, h * 0.9), 0, 7); c.fill(); }
   }
-  if (expr === 'hurt') {
-    c.strokeStyle = '#2a1a14'; c.lineWidth = 0.009; c.beginPath(); c.moveTo(ex - 0.014, 0.022); c.lineTo(ex + 0.016, 0.011); c.lineTo(ex - 0.012, 0.0); c.stroke();
-    c.strokeStyle = look.hair; c.lineWidth = 0.011; c.beginPath(); c.moveTo(ex - 0.02, 0.03); c.lineTo(ex + 0.025, 0.048); c.stroke();
-    c.fillStyle = look.skin; c.beginPath(); c.moveTo(0.118, 0.0); c.lineTo(0.138, -0.03); c.lineTo(0.116, -0.035); c.fill();
-    c.strokeStyle = look.skinDark; c.lineWidth = 0.008; c.beginPath(); c.moveTo(0.072, -0.07); c.lineTo(0.082, -0.062); c.lineTo(0.092, -0.072); c.lineTo(0.104, -0.064); c.stroke();
-    return;
+  if (open < 0.95) {
+    c.save(); c.globalAlpha *= 1 - open; c.strokeStyle = '#2a1a14'; c.lineWidth = 0.009; c.lineJoin = 'round'; c.beginPath();
+    const up = wSmile * 0.018, chev = wHurt;
+    c.moveTo(ex - 0.014, 0.012 - up * 0.2 + chev * 0.01); c.quadraticCurveTo(ex + 0.002 + chev * 0.03, 0.012 + up - chev * 0.002, ex + 0.018 - chev * 0.03, 0.012 - up * 0.2 - chev * 0.012);
+    c.stroke(); c.restore();
   }
-  if (expr === 'smile') {
-    c.strokeStyle = '#2a1a14'; c.lineWidth = 0.009; c.beginPath(); c.moveTo(ex - 0.014, 0.008); c.quadraticCurveTo(ex + 0.002, 0.026, ex + 0.018, 0.008); c.stroke();
-    c.strokeStyle = look.hair; c.lineWidth = 0.011; c.beginPath(); c.moveTo(ex - 0.02, 0.045); c.lineTo(ex + 0.025, 0.048); c.stroke();
-    c.fillStyle = look.skin; c.beginPath(); c.moveTo(0.118, 0.0); c.lineTo(0.138, -0.03); c.lineTo(0.116, -0.035); c.fill();
-    c.strokeStyle = look.skinDark; c.lineWidth = 0.008; c.beginPath(); c.moveTo(0.07, -0.06); c.quadraticCurveTo(0.09, -0.078, 0.11, -0.058); c.stroke();
-    return;
-  }
-  if (A.blink) { c.strokeStyle = '#2a1a14'; c.lineWidth = 0.008; c.beginPath(); c.moveTo(ex - 0.014, 0.012); c.lineTo(ex + 0.018, 0.012); c.stroke(); }
-  else {
-    c.fillStyle = '#f6f2ea'; c.beginPath(); c.ellipse(ex + 0.004, 0.012, 0.017, 0.012, 0, 0, 7); c.fill();
-    c.fillStyle = '#1a1210'; c.beginPath(); c.arc(ex + 0.011, 0.011, 0.0085, 0, 7); c.fill();
-  }
-  c.strokeStyle = look.hair; c.lineWidth = 0.011; c.beginPath(); c.moveTo(ex - 0.02, 0.04); c.lineTo(ex + 0.025, 0.045); c.stroke();
+  // 眉
+  c.strokeStyle = look.hair; c.lineWidth = 0.011; c.beginPath(); c.moveTo(ex - 0.02, q.browL); c.quadraticCurveTo(ex + 0.002, (q.browL + q.browR) / 2 + q.arch, ex + 0.025, q.browR); c.stroke();
+  // 鼻
   c.fillStyle = look.skin; c.beginPath(); c.moveTo(0.118, 0.0); c.lineTo(0.138, -0.03); c.lineTo(0.116, -0.035); c.fill();
-  c.strokeStyle = look.skinDark; c.lineWidth = 0.007; c.beginPath(); c.moveTo(0.075, -0.068); c.lineTo(0.105, -0.066); c.stroke();
+  // 口: 開き（驚きの「o」）、口角（笑いで上がる）、痛みでゆがむ
+  const my = -0.067, mx = 0.09;
+  if (q.mOpen > 0.002) { c.fillStyle = '#3a1a14'; c.beginPath(); c.ellipse(mx + 0.003, my - 0.003, Math.max(0.004, q.mW * 0.5), q.mOpen * 0.5, 0, 0, 7); c.fill(); }
+  const lineA = 1 - Math.min(1, q.mOpen / 0.02);
+  if (lineA > 0.02) {
+    c.save(); c.globalAlpha *= lineA; c.strokeStyle = look.skinDark; c.lineWidth = 0.0075; c.beginPath();
+    const x0 = mx - q.mW / 2, x1 = mx + q.mW / 2, z = q.mZig * 0.006;
+    c.moveTo(x0, my + q.mCurve * 0.4); c.quadraticCurveTo(mx - q.mW * 0.25, my - q.mCurve * 0.6 + z, mx, my - q.mCurve * 0.6 - z); c.quadraticCurveTo(mx + q.mW * 0.25, my - q.mCurve * 0.6 + z, x1, my + q.mCurve * 0.4);
+    c.stroke(); c.restore();
+  }
 }
 
 function lerp(a, b, k) { return a + (b - a) * k; }

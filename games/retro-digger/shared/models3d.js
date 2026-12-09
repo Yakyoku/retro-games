@@ -119,8 +119,10 @@ function blobShadow() {
 }
 
 // 敵の姿勢を状態に合わせる（膨張は胴・頬・目・手足を連動させ、均等拡大だけにしない）
-export function poseEnemy(o, e, amt, recovering, t, look) {
+export function poseEnemy(o, e, amt, recovering, t, look, fright = 0) {
   const u = o.userData;
+  const fr = amt ? 0 : fright; // 頭上の岩におびえる（見上げる・震える・目を見開く）
+  if (fr) look = [look[0] * 0.3, 1.2];
   const ghost = e.state === 'ghost', warn = e.state === 'ghostWarn';
   const wob = amt > 0 ? Math.sin(t * (recovering ? 26 : 9)) * 0.04 * (recovering ? 2 : 1) : 0;
   const s = 1 + amt * 1.0;
@@ -134,13 +136,14 @@ export function poseEnemy(o, e, amt, recovering, t, look) {
     const hop = !amt && (e.state === 'walk' || e.state === 'land') ? Math.abs(Math.sin(e.anim * 8)) * 0.08 : 0;
     // 待機中のしぐさ: ときどき首をかしげる
     u.body.rotation.z = idle * 0.24 * (Math.sin(st0 * 3.7) >= 0 ? 1 : -1);
+    u.body.rotation.x = -0.35 * fr; u.body.position.x = Math.sin(t * 55) * 0.03 * fr;
     u.body.position.y = 0.6 * (1 + amt * 0.9) + hop;
     u.ball.scale.set(s * (1 + wob), s * (amt ? 1 - wob : 0.94), s * (1 + wob * 0.5));
     u.skin.color.set(recovering ? (Math.floor(t * 10) % 2 ? PAL.chaserFlashHi : PAL.chaserFlashLo) : PAL.chaser);
     for (const ey of u.eyes) {
       const k = 1 + amt * 0.6; ey.g.scale.set(k, k, k);
       ey.g.position.set(Math.sign(ey.g.position.x) * 0.2 * s, 0.12 * s, 0.42 * s);
-      const blink = !amt && blinkNow;
+      const blink = !amt && !fr && blinkNow;
       ey.w.scale.y = blink ? 0.12 : 1;
       // 膨らむほど瞳は目の中心へ（驚いて見開いた顔）。破裂直前（85% 以上）は目をぎゅっとつぶる
       const squeeze = amt >= 0.85;
@@ -153,7 +156,7 @@ export function poseEnemy(o, e, amt, recovering, t, look) {
     }
     u.cheeks.forEach((c, i) => { c.position.set((i ? 1 : -1) * 0.33 * s, -0.08 * s, 0.38 * s); c.scale.set(1 + amt * 1.2, (1 + amt * 1.2) * 0.6, 0.3); });
     u.cheekM.opacity = 0.55 + amt * 0.4;
-    u.mouth.visible = !amt; u.mouthO.visible = !!amt; u.mouthO.position.set(0, -0.14 * s, 0.47 * s); u.mouthO.scale.set(1 + amt, (1 + amt) * 1.2, 0.4);
+    u.mouth.visible = !amt && fr < 0.3; u.mouthO.visible = !!amt || fr >= 0.3; u.mouthO.position.set(0, -0.14 * s, 0.47 * s); u.mouthO.scale.set(1 + amt, (1 + amt) * 1.2, 0.4);
     u.mouth.position.z = 0.47;
     u.ants.forEach((a, i) => { a.position.set((i ? 1 : -1) * 0.12 * s, 0.42 * s, 0); a.rotation.z = Math.sin(t * 3 + e.anim + i) * 0.15 + (i ? -1 : 1) * amt * 0.5; });
     const step = !amt && e.state === 'walk' ? Math.sin(e.anim * 8) * 0.12 : 0;
@@ -167,7 +170,8 @@ export function poseEnemy(o, e, amt, recovering, t, look) {
     const waddle = !amt && e.state === 'walk' ? Math.sin(e.anim * 7) * 0.08 : 0;
     const charging = e.state === 'charge', breath = e.state === 'breath';
     u.body.rotation.z = waddle;
-    u.body.position.x = charging ? Math.sin(t * 60) * 0.025 : 0;
+    u.body.position.x = charging ? Math.sin(t * 60) * 0.025 : Math.sin(t * 55) * 0.03 * fr;
+    u.body.rotation.x = -0.3 * fr;
     u.pot.scale.set(s * (1 + wob), (1 + amt * 1.1) * (1 - wob), s * (1 + wob));
     const hs = 1 + amt * 1.1;
     u.chim.position.set(-0.18 * s, 0.9 * hs, -0.05);
@@ -175,7 +179,7 @@ export function poseEnemy(o, e, amt, recovering, t, look) {
     for (const ey of u.eyes) {
       ey.g.position.set(Math.sign(ey.g.position.x) * 0.21 * s, 0.68 * hs, 0.55 * s + 0.04 * amt);
       ey.g.scale.setScalar(1.25 + amt * 0.5);
-      ey.lid.visible = !amt; ey.lid.rotation.x = charging ? -1.0 : -0.4 + yawnK * 0.55; // あくびでまぶたが下がる（12/9 撮影: 負の向きでは逆に見開いていた）
+      ey.lid.visible = !amt; ey.lid.rotation.x = charging || fr ? -1.0 : -0.4 + yawnK * 0.55; // あくびでまぶたが下がる（12/9 撮影: 負の向きでは逆に見開いていた）
       ey.p.scale.setScalar(amt > 0.5 ? 0.5 : 1);
       // 眉: 溜め・噴射は怒り眉（内側が下がる）、膨らむと困り眉、ふだんは眠たげに水平
       ey.brow.rotation.z = charging || breath ? -ey.side * 0.5 : amt ? ey.side * 0.45 : 0;

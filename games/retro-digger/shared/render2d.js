@@ -261,7 +261,8 @@ export function createRenderer2D(canvas) {
       const amt = inflateAmount(e.inf, g.diff.pumpsToPop);
       const recovering = inflateRecovering(e.inf);
       const lookX = Math.sign(P.x - e.x), lookY = Math.sign(P.y - e.y);
-      const st = { state: e.state, t: e.t, anim: e.anim, face: e.face, amt, recovering, look: [lookX, lookY], wake: e.state === 'wait' ? e.wake - e.t : 0 };
+      const fright = rockFright2d(g, e);
+      const st = { state: e.state, t: e.t, anim: e.anim, face: e.face, amt, recovering, look: fright ? [0, -1.3] : [lookX, lookY], wake: e.state === 'wait' ? e.wake - e.t : 0, fright, blinkOff: (e.id ?? g.enemies.indexOf(e)) * 0.91 };
       if (e.state === 'pop' && e.t > 0.5) continue;
       if (e.type === 'chaser') drawChaser(ctx, x, y, S * SPR, st, t); else drawFire(ctx, x, y, S * SPR, st, t);
     }
@@ -506,3 +507,15 @@ export function shade(hex, k) {
   return `rgb(${f(r)},${f(g)},${f(b)})`;
 }
 export { PAL };
+
+// 真上の岩が揺れ始めた／落ちてくる敵の「怖がり度」0〜1（見上げて汗をかき、震える。12/9: 頭上の岩に誰も反応していなかった）
+export function rockFright2d(g, e) {
+  if (!e.alive || e.state === 'ghost' || e.state === 'ghostWarn' || e.state === 'pop' || e.state === 'crushed') return 0;
+  let f = 0;
+  for (const rk of g.rocks) {
+    if (rk.state !== 'loose' && rk.state !== 'fall') continue;
+    const dy = e.y - rk.y;
+    if (Math.abs(e.x - rk.c) < 0.8 && dy > 0.2 && dy < 5) f = Math.max(f, rk.state === 'fall' ? 1 : Math.min(1, rk.t * 4));
+  }
+  return f;
+}

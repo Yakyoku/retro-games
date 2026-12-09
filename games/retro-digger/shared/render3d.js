@@ -409,7 +409,7 @@ export function createWorld3D(renderer, { quality = 'high' } = {}) {
       const want = e.state === 'walk' ? e.yaw : e.state === 'charge' || e.state === 'breath' ? e.yaw : toP;
       let d = want - o.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); o.rotation.y += d * Math.min(1, dt * 8);
       const local = Math.atan2(Math.sin(toP - o.rotation.y), Math.cos(toP - o.rotation.y));
-      poseEnemy(o, e, amt, rec, t, [Math.max(-1, Math.min(1, local)), 0]);
+      poseEnemy(o, e, amt, rec, t, [Math.max(-1, Math.min(1, local)), 0], rockFright3d(g, e));
       // 目立たせる: 膨張中は白く光る縁
     }
     // 岩
@@ -571,4 +571,15 @@ export function textSprite(text, color = '#fff') {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false })); s.renderOrder = 20;
   s.userData.aspect = w / c.height; return s;
+}
+
+// 真上（同じセル）の天井の岩が揺れ始めた／落ちてくる敵の「怖がり度」0〜1（見上げて目を見開き、震える。12/9: 頭上の岩に誰も反応していなかった）
+export function rockFright3d(g, e) {
+  if (!e.alive || e.state === 'ghost' || e.state === 'ghostWarn' || e.state === 'pop' || e.state === 'crushed' || e.state === 'charge' || e.state === 'breath') return 0;
+  let f = 0; const C = 2.4;
+  for (const rk of g.rocks) {
+    if (rk.state !== 'loose' && rk.state !== 'fall') continue;
+    if (Math.hypot(e.x - rk.x, e.z - rk.z) < C * 0.75) f = Math.max(f, rk.state === 'fall' ? 1 : Math.min(1, rk.t * 4));
+  }
+  return f;
 }

@@ -131,7 +131,8 @@ export function drawChaser(ctx, x, y, S, st, t) {
   const r = r0 * (1 + amt * 0.95);
   const wob = amt > 0 ? Math.sin(t * (st.recovering ? 26 : 9)) * 0.03 * (st.recovering ? 2 : 1) : 0;
   const hop = !amt && !ghost && st.state !== 'wait' ? Math.abs(Math.sin(st.anim * 8)) * -0.05 : 0;
-  ctx.translate(0, hop);
+  const fr = !amt && !ghost && !warn ? (st.fright || 0) : 0; // 頭上の岩におびえる
+  ctx.translate(Math.sin(t * 55) * 0.025 * fr, hop);
   if (ghost || warn) {
     const a = ghost ? 0.85 : 0.5 + 0.5 * Math.sin(t * 30);
     // 砂の輪郭（波打つ）
@@ -147,6 +148,7 @@ export function drawChaser(ctx, x, y, S, st, t) {
     ctx.restore(); return;
   }
   body(); antennae(1); eyes(1);
+  if (fr > 0.3) sweat(ctx, -0.27 * flip, -r * 0.62, t);
   ctx.restore();
 
   function body() {
@@ -171,6 +173,7 @@ export function drawChaser(ctx, x, y, S, st, t) {
     // 口（通常は笑顔、膨らむと「お」の口）
     ctx.strokeStyle = PAL.ink; ctx.lineWidth = 0.03;
     if (amt > 0) { ctx.fillStyle = '#5a1a2a'; ell(ctx, r * 0.18 * flip, r * 0.42, 0.04 + amt * 0.03, 0.05 + amt * 0.04); ctx.fill(); }
+    else if (fr > 0.3) { ctx.fillStyle = '#5a1a2a'; ell(ctx, 0.1 * flip, 0.16, 0.035, 0.05); ctx.fill(); ctx.stroke(); }
     else { ctx.beginPath(); ctx.arc(0.1 * flip, 0.12, 0.08, 0.2 * Math.PI, 0.8 * Math.PI); ctx.stroke(); }
   }
   function antennae(alpha) {
@@ -187,7 +190,8 @@ export function drawChaser(ctx, x, y, S, st, t) {
   function eyes(alpha) {
     ctx.globalAlpha = alpha;
     const ex = 0.16, ey = -r * 0.25, er = 0.11 + amt * 0.05;
-    const blinkWait = st.state === 'wait' && Math.floor(t * 4) % 2 === 0;
+    // まばたき: 2.6 秒ごとに 0.13 秒（敵ごとにずらす。12/9: 2D の待機中は 1 秒 2 回の点滅で半分の時間目を閉じていた）
+    const blinkWait = !amt && !fr && ((t + (st.blinkOff || 0)) % 2.6 + 2.6) % 2.6 < 0.13;
     for (const s of [-1, 1]) {
       const cx = s * ex + 0.06 * flip;
       ctx.fillStyle = '#fff'; ell(ctx, cx, ey, er * 0.85, blinkWait ? 0.02 : er); ctx.fill(); ctx.strokeStyle = PAL.ink; ctx.lineWidth = 0.03; ctx.stroke();
@@ -223,7 +227,8 @@ export function drawFire(ctx, x, y, S, st, t) {
   const charging = st.state === 'charge', breathing = st.state === 'breath';
   const ghost = st.state === 'ghost', warn = st.state === 'ghostWarn';
   const w = 0.44 * (1 + amt * 0.85), h = 0.34 * (1 + amt * 1.0);
-  const shake = charging ? Math.sin(t * 60) * 0.02 : 0;
+  const fr = !amt && !ghost && !warn && !charging && !breathing ? (st.fright || 0) : 0; // 頭上の岩におびえる
+  const shake = charging ? Math.sin(t * 60) * 0.02 : Math.sin(t * 55) * 0.025 * fr;
   const waddle = !amt && st.state === 'walk' ? Math.sin(st.anim * 7) * 0.06 : 0;
   ctx.translate(shake, 0); ctx.rotate(waddle * 0.5);
   ctx.scale(flip, 1);
@@ -273,6 +278,7 @@ export function drawFire(ctx, x, y, S, st, t) {
   const open = breathing ? 0.12 : charging ? 0.04 + 0.05 * Math.min(1, st.t * 2) : amt ? 0.06 : 0.015;
   ctx.fillStyle = charging || breathing ? '#ffef9a' : '#4a1408';
   rrect(ctx, w * 0.25, h * 0.45 - open / 2, w * 0.7, open + 0.02, 0.02); ctx.fill(); ctx.stroke();
+  if (fr > 0.3) sweat(ctx, -w * 0.55, -h * 0.7, t);
   ctx.restore();
 
   function eyesF(alpha) {
@@ -280,9 +286,9 @@ export function drawFire(ctx, x, y, S, st, t) {
     const ey = -h * 0.45;
     for (const ex of [w * 0.15, w * 0.62]) {
       ctx.fillStyle = '#fff'; ell(ctx, ex, ey, 0.085 + amt * 0.04, 0.09 + amt * 0.05); ctx.fill(); ctx.strokeStyle = PAL.ink; ctx.lineWidth = 0.03; ctx.stroke();
-      ctx.fillStyle = PAL.ink; circ(ctx, ex + 0.025, ey + 0.015, amt > 0.5 ? 0.025 : 0.04); ctx.fill();
-      // 眠たげなまぶた（溜め中は持ち上がって目がすわる）
-      if (!amt) {
+      ctx.fillStyle = PAL.ink; circ(ctx, ex + 0.025, ey + (fr ? -0.035 : 0.015), amt > 0.5 || fr ? 0.025 : 0.04); ctx.fill();
+      // 眠たげなまぶた（溜め中は持ち上がって目がすわる。おびえると見開く）
+      if (!amt && !fr) {
         ctx.fillStyle = PAL.fireDark;
         const lid = charging ? 0.02 : 0.055;
         ctx.beginPath(); ctx.ellipse(ex, ey - 0.09 + lid, 0.095, 0.06, 0, Math.PI, TAU); ctx.closePath(); ctx.fill();
@@ -290,6 +296,14 @@ export function drawFire(ctx, x, y, S, st, t) {
     }
     ctx.globalAlpha = 1;
   }
+}
+
+// 冷や汗のしずく（上から下へ少しずつ流れる）
+function sweat(ctx, x, y, t) {
+  const k = (t * 1.6) % 1, yy = y + k * 0.1;
+  ctx.save(); ctx.globalAlpha = 1 - k * 0.6; ctx.fillStyle = '#9fe0ff'; ctx.strokeStyle = PAL.ink; ctx.lineWidth = 0.025;
+  ctx.beginPath(); ctx.moveTo(x, yy - 0.16); ctx.quadraticCurveTo(x + 0.085, yy - 0.03, x, yy + 0.03); ctx.quadraticCurveTo(x - 0.085, yy - 0.03, x, yy - 0.16); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.restore();
 }
 
 function flat(ctx, col) {

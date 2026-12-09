@@ -103,6 +103,7 @@ function resize() {
   const u = Math.min(innerHeight / 100, innerWidth / 177.7778);
   $('stage').style.setProperty('--u', u + 'px');
   document.documentElement.style.setProperty('--u', u + 'px');
+  fitStname(); // 文字の大きさが変わるので面の名前の収まりを測り直す
   document.body.classList.toggle('need-rotate', matchMedia('(pointer: coarse)').matches && Math.min(window.screen.width, window.screen.height) < 600 && innerHeight > innerWidth); // 回して意味があるのは画面の短い辺が 600px 未満の端末（スマートフォン）だけ。iPad の画面分割で縦長になっても回す必要はない
   { const bandV = (innerHeight - u * 100) / 2; document.body.classList.toggle('tall', bandV >= Math.max(130, u * 36) + 60); } // 縦長の窓（iPad の縦向き・画面分割）で盤面の上下が大きく空くときは、操作ボタンを盤面の外（下の帯）へ
   { const band = (innerWidth - u * 177.7778) / 2, wide = band >= u * 22; document.body.classList.toggle('wide', wide); document.documentElement.style.setProperty('--band', (wide ? band : 0) + 'px'); } // 16:9 より横長（21:9 など）で左右の黒帯が広いときは、得点・残機・装備を黒帯へ寄せて盤面を空ける
@@ -263,12 +264,19 @@ function onEvents(s) {
 // ---------------------------------------------------------------- HUD
 const fmt = (n) => String(Math.floor(n)).padStart(8, '0');
 let hudCache = {};
+// UI（自走 166）: 面の名前が HI（盤面の上の中央に固定）まで届くときは字間を詰め（.tight）、それでも入らなければ短い形、最後は CSS の text-overflow で …
+function fitStname() {
+  const el = $('stname'); if (!el || !el.dataset.full) return; const over = () => el.scrollWidth > el.clientWidth + 1;
+  el.textContent = el.dataset.full; el.classList.remove('tight'); if (!over()) return;
+  el.classList.add('tight'); if (over()) el.textContent = el.dataset.short; // 最後は「L2 · S4 …」の短い形
+}
 function hud(s) {
   const set = (id, v) => { if (hudCache[id] !== v) { hudCache[id] = v; $(id).textContent = v; } };
   set('score', fmt(s.score)); set('hi', fmt(Math.max(hi, s.score)));
   const cn = s.chain >= 3 && s.tick - s.chainT <= 60 ? s.chain : 0; // 連鎖（3 以上・つながっている間だけ）。段が上がるたびに弾ませる
   if (hudCache.chain !== cn) { const el = $('chain'); if (cn) { el.textContent = '×' + cn; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } el.classList.toggle('on', !!cn); el.classList.toggle('hot', cn >= 8); hudCache.chain = cn; }
-  set('stname', `${s.loop > 1 ? 'LOOP ' + s.loop + ' · ' : ''}STAGE ${s.stageIndex + 1} ${s.stage.name}`);
+  const sn = `${s.loop > 1 ? 'LOOP ' + s.loop + ' · ' : ''}STAGE ${s.stageIndex + 1} ${s.stage.name}`;
+  if (hudCache.stname !== sn) { hudCache.stname = sn; const el = $('stname'); el.dataset.full = sn; el.dataset.short = `${s.loop > 1 ? 'L' + s.loop + ' · ' : ''}S${s.stageIndex + 1} ${s.stage.name}`; fitStname(); }
   const lv = `${s.lives}|${s.player.speedLv}`;
   if (hudCache.lives !== lv) { hudCache.lives = lv; $('lives').innerHTML = '<i></i>'.repeat(Math.min(8, s.lives)) + `<span class="spd">SPEED ${'▸'.repeat(s.player.speedLv + 1)}</span>`; }
   const ch = Math.round(s.player.charge * 100);

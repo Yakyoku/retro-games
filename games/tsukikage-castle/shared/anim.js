@@ -142,6 +142,7 @@ function revPose(P, p) {
   P.armF = [lerp(P.armF[0], REV.armF, k), lerp(P.armF[1], -0.5, k)]; P.armB = [lerp(P.armB[0], REV.armB, k), lerp(P.armB[1], -0.9, k)];
   P.rev = k;
 }
+export const AIR_ANK = { upF: 0.35, upB: 0.5, fallF: [0.3, -0.15], fallB: [0.4, -0.05] };
 // 踏み切りの蹴りの強さ（1→0）。地面から跳んだ（前の状態が走り・待機・しゃがみ）ときだけ、跳んでから 0.12 秒は 1、続く 0.15 秒で 0 へ
 export const JUMP_KICK = { legB: [-0.32, 0.04], legF: [1.25, 1.6], armF: [2.4, -0.25], armB: [1.7, -0.35], ankB: 0.95, lean: 0.12, cape: 0.7 };
 export function jumpKick(p) {
@@ -228,6 +229,9 @@ export function knightPose(p, time) {
     P.legF = [up ? 0.9 : 0.4, up ? 1.5 : 0.6]; P.legB = [up ? -0.2 : -0.35, up ? 0.9 : 0.4];
     P.armF = [up ? 1.0 : 0.6, -0.6]; P.armB = [up ? -0.6 : -0.9, -0.4];
     P.lean = up ? 0.15 : -0.05; P.cape = up ? -0.3 : 1.1;
+    // 宙の足首（+ でつま先が下）: 上がる間は力を抜いてつま先が下がり（前 0.35・後ろ 0.5）、落ちる間は速くなるほどつま先を上げて
+    // かかとから床を受ける用意をする（落ちる速さ 8u/s（頂点からの普通の着地の手前）で前 −0.15・後ろ −0.05）
+    { const fallK = up ? 0 : Math.max(0, Math.min(1, -(p.vy || 0) / 8)); P.ankF = up ? AIR_ANK.upF : lerp(AIR_ANK.fallF[0], AIR_ANK.fallF[1], fallK); P.ankB = up ? AIR_ANK.upB : lerp(AIR_ANK.fallB[0], AIR_ANK.fallB[1], fallK); }
     // 踏み切りの蹴り（跳んだ直後 0.12 秒）: 後ろの脚を伸ばしきってつま先で床を押し、前の膝を高く引き上げ、両腕を前上へ振り上げる。
     // その後の 0.15 秒で空中の形（膝を抱える）へ移る＝伸び→縮みの対比（knightStretch の縦の伸びと同じ時間）
     const kick = jumpKick(p);

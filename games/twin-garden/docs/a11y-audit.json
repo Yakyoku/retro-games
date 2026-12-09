@@ -1,0 +1,88 @@
+{
+ "at": "2026-12-09T19:10:07.771Z",
+ "issues": 0,
+ "errs": [],
+ "report": [
+  {
+   "where": "title",
+   "items": 6,
+   "problems": []
+  },
+  {
+   "where": "title ↓",
+   "items": 6,
+   "problems": []
+  },
+  {
+   "where": "difficulty",
+   "items": 4,
+   "problems": []
+  },
+  {
+   "where": "difficulty ↓",
+   "items": 4,
+   "problems": []
+  },
+  {
+   "where": "practice",
+   "items": 6,
+   "problems": []
+  },
+  {
+   "where": "practice ↓",
+   "items": 6,
+   "problems": []
+  },
+  {
+   "where": "settings",
+   "items": 12,
+   "problems": []
+  },
+  {
+   "where": "settings ↓",
+   "items": 12,
+   "problems": []
+  },
+  {
+   "where": "howto",
+   "items": 1,
+   "problems": []
+  },
+  {
+   "where": "howto ↓",
+   "items": 1,
+   "problems": []
+  },
+  {
+   "where": "records",
+   "items": 1,
+   "problems": []
+  },
+  {
+   "where": "records ↓",
+   "items": 1,
+   "problems": []
+  },
+  {
+   "where": "play",
+   "problems": []
+  },
+  {
+   "where": "pause",
+   "items": 3,
+   "problems": []
+  }
+ ],
+ "pauseSnapshot": [
+  "- dialog \"一時停止\":",
+  "  - heading \"一時停止\" [level=1]",
+  "  - paragraph: 赤 （アカネ）：WASD・ 左 スティック・ 画面 の 左半分",
+  "  - paragraph: 青 （ソラ）： 矢印 キー・ 右 スティック・ 画面 の 右半分",
+  "  - paragraph: ラインを 杭 に 掛 けて、 自分 のラインを 横切 ると 囲 める",
+  "  - menu \"一時停止\":",
+  "    - menuitem \"再開\"",
+  "    - menuitem \"設定\"",
+  "    - menuitem \"タイトルへ\"",
+  "  - paragraph: ↑↓： 選 ぶ ←→： 調整 Enter / A： 決定 Esc / B： 戻 る"
+ ]
+}

@@ -90,6 +90,7 @@ export function createApp({ input, audio, variant, hooks = {} }) {
       range('全体の音量', 'master', 0, 1, 0.1), range('曲の音量', 'bgm', 0, 1, 0.1), range('効果音の音量', 'se', 0, 1, 0.1), toggle('消音', 'mute'),
       choice('サウンド', 'soundStyle', [['modern', 'モダン'], ['chip', 'クラシック（チップ音源）']]),
       toggle('自動連射（補助・記録は別枠）', 'autofire', null, 'オン', 'オフ'),
+      toggle('操作の重さ（重いと慣性がつく・記録は別枠）', 'heavy', null, '重い', '軽い'),
       range('画面の揺れ', 'shake', 0, 1, 0.5), range('強い光', 'flash', 0, 1, 0.5),
       toggle('ヒットストップ（撃破の手応え）', 'hitstop'),
       choice('画質', 'quality', [['auto', '自動'], ['big', '大画面高精細'], ['quest', 'Quest 高画質'], ['light', '軽量'], ['manual', '手動']]),
@@ -155,7 +156,7 @@ export function createApp({ input, audio, variant, hooks = {} }) {
 
   function startGame() {
     audio.unlock();
-    const g = createGame({ easy: settings.level === 'easy', autofire: settings.autofire, invincible: DEBUG && params.has('inv'), startArea: DEBUG ? (+params.get('area') || 0) : 0 });
+    const g = createGame({ easy: settings.level === 'easy', autofire: settings.autofire, heavy: !!settings.heavy, invincible: DEBUG && params.has('inv'), startArea: DEBUG ? (+params.get('area') || 0) : 0 });
     if (DEBUG) g.flags.tainted = true; // デバッグ用の URL で遊んだ回は記録しない → ハイスコアのジングルも鳴らさない（sound-map の isRecord が見る）
     app.game = g; app.result = null; app.mode = modeOf(settings); coreSaid = '';
     stepper = makeStepper(() => step(g, input.state()));

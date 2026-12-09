@@ -146,11 +146,29 @@ export function drawHero(ctx, x, y, S, st, t) {
   // 目（大きく、進行方向を見る）
   const blink = 0.15 + 0.85 * blinkOpen(t, 0.37); // ばらばらの間隔で、なめらかに閉じて開く
   const ex = 0.13 + ID.lookX * 0.11, ey = -0.22 + ID.lookY * 0.05; // 見回すと目が後ろ・上へ動く
-  ctx.fillStyle = PAL.ink; ell(ctx, ex, ey, 0.045, 0.07 * blink); ctx.fill();
-  ctx.fillStyle = '#fff'; circ(ctx, ex + 0.015, ey - 0.03, 0.017); ctx.fill();
+  // 12/9: まぶた。黒目はそのままの大きさで、上から肌色のまぶたが下りて、縁に線が出る（以前は黒目が縦につぶれるだけで、つばの陰で閉じが見えにくかった）
+  const op = (blink - 0.15) / 0.85;
+  ctx.fillStyle = PAL.ink; ell(ctx, ex, ey, 0.045, 0.07); ctx.fill();
+  if (op > 0.45) { ctx.fillStyle = '#fff'; circ(ctx, ex + 0.015, ey - 0.03, 0.017); ctx.fill(); }
+  if (op < 0.98) {
+    const ly = ey - 0.075 + 0.15 * (1 - op);
+    ctx.save(); ell(ctx, ex, ey, 0.052, 0.078); ctx.clip();
+    ctx.fillStyle = PAL.skin; ctx.fillRect(ex - 0.06, ey - 0.09, 0.12, ly - (ey - 0.09)); ctx.restore();
+    ctx.strokeStyle = PAL.ink; ctx.lineWidth = 0.022; ctx.beginPath(); const hw = 0.05 * Math.sqrt(Math.max(0.15, 1 - ((ly - ey) / 0.078) ** 2));
+    ctx.moveTo(ex - hw, ly - 0.004); ctx.quadraticCurveTo(ex, ly + 0.012, ex + hw, ly - 0.004); ctx.stroke(); ctx.lineWidth = lw;
+  }
   ctx.fillStyle = '#ff9a8a'; ell(ctx, 0.06 + ID.lookX * 0.07, -0.14, 0.045, 0.025); ctx.fill(); // 頬（振り返ると顔の向きと一緒に後ろへ）
   // 鼻と口
   ctx.fillStyle = '#f2b68a'; circ(ctx, 0.22 + ID.lookX * 0.12, -0.18 + ID.lookY * 0.03, 0.035); ctx.fill();
+  { // 12/9: 口。ふだんは小さな笑み → 送気では歯を食いしばる横一文字 → 見上げると小さく「お」の口 → 喜ぶと大きく開いて笑う（どれも連続した量でつなぐ）
+    const mx = 0.125 + ID.lookX * 0.08, my = -0.105 + ID.lookY * 0.02, strain = Math.max(0, pk);
+    const open = st.cheer ? 0.035 + 0.01 * Math.sin(t * 9) : Math.max(0, -ID.lookY) * 0.022, curve = st.cheer ? 0.03 : 0.018 * (1 - strain) - 0.006 * strain;
+    const wdt = 0.03 + 0.012 * strain + (st.cheer ? 0.015 : 0);
+    ctx.strokeStyle = PAL.ink; ctx.lineWidth = 0.02;
+    if (open > 0.004) { ctx.fillStyle = '#7a2a2a'; ctx.beginPath(); ctx.moveTo(mx - wdt, my); ctx.quadraticCurveTo(mx, my + curve * 2 + open * 1.6, mx + wdt, my); ctx.quadraticCurveTo(mx, my - open * 0.4, mx - wdt, my); ctx.fill(); ctx.stroke(); }
+    else { ctx.beginPath(); ctx.moveTo(mx - wdt, my); ctx.quadraticCurveTo(mx, my + curve * 2, mx + wdt, my); ctx.stroke(); }
+    ctx.lineWidth = lw;
+  }
   // ヘルメット
   ctx.fillStyle = PAL.helmet;
   ctx.beginPath(); ctx.arc(0.02, -0.28, 0.23, Math.PI * 1.02, Math.PI * 2.02); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -179,6 +197,9 @@ function heroDeath(ctx, st, t) {
   // ×の目
   ctx.strokeStyle = PAL.ink; ctx.lineWidth = 0.03;
   for (const ex of [0.0, 0.13]) { ctx.beginPath(); ctx.moveTo(ex - 0.03, -0.27); ctx.lineTo(ex + 0.03, -0.2); ctx.moveTo(ex + 0.03, -0.27); ctx.lineTo(ex - 0.03, -0.2); ctx.stroke(); }
+  // 12/9: 口は衝撃で 0.15 秒かけて「お」の形に開く（いきなり表情を切り替えない）。岩では横につぶれた口
+  { const o = Math.min(1, k / 0.15); ctx.fillStyle = '#7a2a2a'; ctx.lineWidth = 0.02;
+    ell(ctx, 0.08, -0.11, 0.025 + (st.cause === 'rock' ? 0.02 * o : 0), 0.008 + (st.cause === 'rock' ? 0.004 : 0.028) * o); ctx.fill(); ctx.stroke(); }
   // 頭の上の星
   if (st.cause !== 'rock' && k > 0.3) for (let i = 0; i < 3; i++) {
     const a = t * 5 + i * 2.1; ctx.fillStyle = PAL.ember;

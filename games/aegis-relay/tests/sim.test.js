@@ -229,3 +229,19 @@ test('やさしい: ARC は自機のところまで来て、動かなくても�
     assert.equal(g.player.docked, easy);
   }
 });
+
+// 155 回目: 設定「操作の重さ: 重い」だけ慣性がつく。標準（既定）は入力そのままの速さで変わらない
+test('操作の重さ: 標準は慣性なし、重いは慣性あり（止まるまで少し滑る）', () => {
+  const go = (opts) => {
+    const g = createGame({ invincible: true, ...opts }); run(g, 60); const p = g.player, x0 = p.x;
+    run(g, 1, { mx: 1, my: 0, fire: false }); const first = p.x - x0;
+    run(g, 30, { mx: 1, my: 0, fire: false }); const x1 = p.x; run(g, 60); return { first, slide: p.x - x1, vx: p.vx };
+  };
+  const s = go({}), h = go({ heavy: true });
+  assert.ok(Math.abs(s.first - 108 / 60) < 1e-9, '標準は 1 コマ目から全速');
+  assert.equal(s.slide, 0, '標準は離すと止まる');
+  assert.ok(h.first > 0 && h.first < s.first * 0.3, '重いは動き出しがゆっくり');
+  assert.ok(h.slide > 5 && h.slide < 20, '重いは離してから少し滑る: ' + h.slide);
+  assert.equal(h.vx, 0, '重いも 1 秒後には止まる');
+  assert.equal(createGame({ heavy: true, easy: true }).flags.heavy, false, 'やさしいとは重ねない');
+});

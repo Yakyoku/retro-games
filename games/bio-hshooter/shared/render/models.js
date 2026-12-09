@@ -738,9 +738,16 @@ B.ossuary = (e) => {
   const core = mesh(geo('os-core', () => new THREE.IcosahedronGeometry(0.95, 3)), coreM); g.add(core);
   const petalG = geo('os-petal2', () => bladeGeo(2.5, 1.35, 0.16));
   const midG = geo('os-mid', () => taperTube(new THREE.CatmullRomCurve3([V3(0, -1.15, 0.2), V3(0.04, 0, 0.22), V3(0, 1.18, 0.16)]), 32, 5, 0.035, (t) => Math.pow(Math.sin(Math.PI * t), 0.5)));
-  const petals = e.petals.map(() => { const m = mesh(petalG, M.bone); const l = mesh(midG, glowMat(0xff4fb4, 1.5)); l.userData.noOutline = true; m.add(l); g.add(m); return m; });
+  // 自走 167: 花弁 4 枚（＋中央の光の筋）と尾の 10 節を InstancedMesh に（描画 花弁 12→3・尾 20→2、輪郭線を含む）。位置は Object3D の分身に持たせ、毎フレーム行列を写す
+  const petalIM = new THREE.InstancedMesh(petalG, M.bone, e.petals.length), midIM = new THREE.InstancedMesh(midG, glowMat(0xff4fb4, 1.5), e.petals.length); midIM.userData.noOutline = true;
+  midIM.instanceMatrix = petalIM.instanceMatrix; // 筋は花弁と同じ行列（以前は花弁の子）
+  const petals = e.petals.map(() => new THREE.Object3D());
   const tailG = geo('os-tail', () => blob(0.55, 2, 0.15, 6.6));
-  const tail = e.tail.map((p) => { const m = mesh(tailG, M.bone); m.scale.setScalar(p.r / 0.55); g.add(m); return m; });
+  const tailIM = new THREE.InstancedMesh(tailG, M.bone, e.tail.length);
+  const tail = e.tail.map((p) => { const m = new THREE.Object3D(); m.scale.setScalar(p.r / 0.55); return m; });
+  for (const im of [petalIM, midIM, tailIM]) { im.frustumCulled = false; g.add(im); }
+  const syncIM = (im, list) => { list.forEach((o, k) => { o.updateMatrix(); im.setMatrixAt(k, o.matrix); }); im.instanceMatrix.needsUpdate = true; };
+  syncIM(petalIM, petals); syncIM(tailIM, tail);
   const eyes = [];
   for (let k = 0; k < 6; k++) { const m = mesh(geo('os-eye', () => new THREE.SphereGeometry(0.16, 12, 8)), M.gEye); m.position.set(1.3 + (k % 3) * 0.7, (k < 3 ? 1 : -1) * (1.6 + (k % 3) * 0.2), 1.85); /* 自走 116: z 1.6 では左上の目が花弁の裏に隠れていた */ m.userData.bx = m.position.x; m.userData.by = m.position.y; g.add(m); eyes.push(m); }
   const flash = flashShell(1.1); g.add(flash);
@@ -760,6 +767,7 @@ B.ossuary = (e) => {
       b.petals.forEach((p, k) => { const m = petals[k], x = lx(p, a) * out, y = ly(p, a) * out, tr = tell * Math.sin(t * 55 + k) * 0.08; m.position.set(x + tr, y, 0.6);
         const want = Math.atan2(y, x - 0.3) - Math.PI / 2; if (plag[k].init == null) { plag[k].x = want; plag[k].init = 1; } const r2 = spring(plag[k], want, 9, dt, 0.5); m.rotation.z = r2 + tr; m.scale.set(1, 1 + (want - r2) * 0.4, 1); });
       b.tail.forEach((p, k) => { tail[k].position.set(lx(p, a), ly(p, a), 0); tail[k].rotation.z = t + k; });
+      syncIM(petalIM, petals); syncIM(tailIM, tail);
       flinch = Math.max(flinch * Math.exp(-4.5 * dt), ctx.hit || 0); // ひるみ: 弱点を撃たれた瞬間に 6 つの目をぎゅっと細め、体がのけぞって（右へ傾いて）ゆっくり戻る
       body.rotation.z = -0.12 * flinch; body.position.x += 0.18 * flinch; core.position.x += 0.25 * flinch;
       eyes.forEach((m, k) => { const bl = blinks[k](dt, tell); const base = 0.8 + 0.3 * Math.sin(t * 4 + m.userData.bx); m.scale.set(base * bl.pupil * (1 + 0.15 * flinch), base * bl.pupil * bl.lid * (1 - 0.82 * flinch), base * bl.pupil); });
@@ -823,7 +831,13 @@ B.keelheart = (e) => {
   const core = mesh(geo('kh-c', () => new THREE.IcosahedronGeometry(1.2, 4)), coreM); g.add(core);
   const ringG = geo('kh-r', () => new THREE.TorusGeometry(1.6, 0.1, 10, 56));
   const ringEdge = geo('kh-re', () => new THREE.TorusGeometry(1.6, 0.022, 6, 64));
-  const rings = [0, 1, 2].map((k) => { const r = mesh(ringG, M.steel); const e2 = mesh(ringEdge, glowMat(0xffb347, 1.5)); e2.userData.noOutline = true; e2.scale.setScalar(1.075); e2.position.z = 0.04; r.add(e2); r.scale.setScalar(1 + k * 0.12); g.add(r); return r; });
+  // 自走 167: 回る輪 3 つと縁の光 3 本を InstancedMesh 2 つに（描画 9→3、輪郭線を含む）。縁の光は輪の行列 × (z 0.04・1.075 倍)
+  const ringIM = new THREE.InstancedMesh(ringG, M.steel, 3), edgeIM = new THREE.InstancedMesh(ringEdge, glowMat(0xffb347, 1.5), 3); edgeIM.userData.noOutline = true;
+  for (const im of [ringIM, edgeIM]) { im.frustumCulled = false; g.add(im); }
+  const rings = [0, 1, 2].map((k) => { const r = new THREE.Object3D(); r.scale.setScalar(1 + k * 0.12); return r; });
+  const _edgeL = new THREE.Matrix4().compose(new THREE.Vector3(0, 0, 0.04), new THREE.Quaternion(), new THREE.Vector3(1.075, 1.075, 1.075)), _em = new THREE.Matrix4();
+  const syncRings = () => { rings.forEach((r, k) => { r.updateMatrix(); ringIM.setMatrixAt(k, r.matrix); edgeIM.setMatrixAt(k, _em.multiplyMatrices(r.matrix, _edgeL)); }); ringIM.instanceMatrix.needsUpdate = true; edgeIM.instanceMatrix.needsUpdate = true; };
+  syncRings();
   const frame = mesh(geo('kh-f', () => new THREE.TorusGeometry(3.6, 0.35, 10, 56)), M.hull); frame.position.z = -1.2; g.add(frame);
   const plateG = geo('kh-p', () => { const x = new THREE.CylinderGeometry(2.25, 2.25, 1.3, 16, 1, true, -0.42, 0.84); x.rotateX(Math.PI / 2); return x; });
   const plate2G = geo('kh-p2', () => new THREE.BoxGeometry(0.45, 1.1, 1.0));
@@ -843,6 +857,7 @@ B.keelheart = (e) => {
       const hp = b.hp / b.maxHp, guns = (b.guns || []).filter((q) => !q.dead).length;
       { const h = ctx.hit || 0; if (h > 0.6 && !khHit) { khHit = 1; for (const r of rings) r.userData.w = (r.userData.w || 0) * -0.6 - 1.5; } if (h < 0.3) khHit = 0; kFlinch = Math.max(kFlinch * Math.exp(-5 * dt), h); } // ひるみ: 弱点を撃たれると輪ががくんと逆に振れて止まりかけ、締まってから回り直す
       rings.forEach((r, k) => { const want = (0.6 + k * 0.3) * (1 + (1 - hp) * 1.5) * (guns ? 1.3 : 0.8); r.userData.w = damp(r.userData.w ?? want, want, 0.8, dt); r.rotation.x += r.userData.w * dt; r.rotation.y += r.userData.w * (0.65 - k * 0.4) * dt; r.scale.setScalar((1 + k * 0.12) * (1 - 0.07 * kFlinch)); });
+      syncRings();
       if (ctx.emit) { if ((b.t % 180) < 2) { for (const sx of [-2.8, 2.8]) ctx.emit('steam', sx * 0.7, sx); } if (ctx.blocked && Math.random() < 0.6) ctx.emit('spark', -1.6 + Math.random() * 0.4, (Math.random() - 0.5) * 3); }
       for (const { m, p } of plates) {
         const x = lx(p, a), y = ly(p, a), ang = Math.atan2(y, x);

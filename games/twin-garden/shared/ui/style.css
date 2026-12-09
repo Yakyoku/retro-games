@@ -62,6 +62,7 @@ ruby rt { font-size: max(0.5em, 9px); letter-spacing: 0; opacity: 0.86; font-wei
 .items { list-style: none; margin: .6em 0 0; padding: 0; display: grid; gap: .35em; }
 .mi { display: flex; justify-content: space-between; align-items: center; gap: 1em; padding: .55em .9em; border-radius: .7em; cursor: pointer; border: 1px solid transparent; background: rgba(255, 255, 255, .04); line-height: 1.5; }
 .mi small { display: block; color: var(--muted); font-size: max(.72em, 12px); }
+.mi:focus { outline: none; } /* 選んでいる項目は .focus の金色の枠で見せる（本当のフォーカスは読み上げ用） */
 .mi.focus { border-color: rgba(255, 211, 107, .8); background: linear-gradient(90deg, rgba(255, 211, 107, .18), rgba(255, 255, 255, .04)); box-shadow: 0 0 0 3px rgba(255, 211, 107, .15); }
 .mi .mv { color: var(--accent); white-space: nowrap; font-weight: 700; }
 .mi.has-adj .mv::before { content: '◀ '; opacity: .5; } .mi.has-adj .mv::after { content: ' ▶'; opacity: .5; }

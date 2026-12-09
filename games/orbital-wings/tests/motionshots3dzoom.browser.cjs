@@ -155,6 +155,18 @@ const ONLY = process.env.ONLY || '', want = (k) => !ONLY || ONLY.split(',').incl
   await save('motion3dz-idle.png'); log('idle');
   }
 
+  if (want('roll')) {
+  // N. 3D の面クリアの回転（ため 28〜40t → 回転 40〜100t → 余韻 100〜114t、shared/sway.js rollPhases）: 7 tick ごと 12 コマ、縦は最初のコマに固定（沈み・浮きが見える）
+  await pg.evaluate(() => __newSheet(4, 3, 384, 216));
+  const ok = await pg.evaluate(() => { __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true;
+    g.debugSkipToBoss(); for (let i = 0; i < 4000 && !g.boss; i++) __run(1); __run(200); g.debugKillBoss();
+    for (let i = 0; i < 4000 && g.state !== 'stageclear'; i++) __run(1); if (g.state !== 'stageclear') return false;
+    while (g.clearTimer < 27) __run(1); __step(1); window.__ry = g.player.y; return true; });
+  if (ok) { const RW = '() => [__ow.game.player.x, __ry, __ow.game.player.z || 0]';
+    for (let k = 0; k < 12; k++) { const lab = await pg.evaluate(() => { const c = __ow.game.clearTimer; return `${c}t ${c < 40 ? 'ため' : c < 100 ? '回転' : c < 114 ? '余韻' : ''}`; }); await snap(lab, RW, 7); await pg.evaluate(() => __step(7)); }
+    await save('motion3dz-roll.png'); }
+  }
+
   if (want('takeoff')) {
   // L. 3D の跳ぶ瞬間（1 tick ごと）: 蹴り出しの最初の 2 tick は足を地面に残す（shared/gait.js TAKEOFF_HOLD）
   await pg.evaluate(() => __newSheet(5, 2, 384, 216));

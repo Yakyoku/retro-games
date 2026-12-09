@@ -428,6 +428,36 @@ const stat = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y
   out.principles = rows;
 }
 
+// 27 ボスの攻撃の予備動作: 全 7 ボスと 2 分戦い（自機は動かない・無敵）、弾のまとまり（20 tick 以上あいたら別）ごとに
+//   ①見た目の合図（ボスの状態の切り替え・溜めの光・照準）から最初の弾までの tick ②自機に当たる向きの弾が自機に届くまでの秒
+// を記録する。②が 0.3 秒（人の反応の目安）未満のまとまりを「短すぎ」として数える
+{
+  const rows = [], FOLLOW = ['slam', 'beam'];
+  for (let st = 1; st <= 7; st++) {
+    const g = new Game({ stage: st, difficulty: 'normal', lives: 99, mode: 'practice', seed: 40 + st, invincible: true });
+    g.debugSkipToBoss(); for (let i = 0; i < 6000 && !g.boss; i++) { g.tick({}); g.drainEvents(); }
+    if (!g.boss) continue;
+    const B = g.boss; let maxId = g.nextId, lastCue = 0, lastSt = B.st, lastFire = -999, cur = null; const bursts = [];
+    for (let n = 0; n < 60 * 120 && !B.dead; n++) {
+      g.tick({}); g.drainEvents();
+      if (B.st !== lastSt) { if (!FOLLOW.includes(B.st)) lastCue = n; lastSt = B.st; }   // 予告（照準・溜め）に続く本動作（slam・beam）は、予告の始まりから数える
+      const p = g.player, fresh = g.ebullets.filter((b) => b.id >= maxId); maxId = g.nextId;
+      if (!fresh.length || B.st === 'enter') continue;
+      if (n - lastFire > 20) { cur = { st: B.st, cue: n - lastCue, n: 0, reach: Infinity }; bursts.push(cur); }
+      lastFire = n;
+      for (const b of fresh) { cur.n++; const vx = b.vx, vy = b.vy, v2 = vx * vx + vy * vy; if (v2 < 1e-9) continue;
+        const t = ((p.x - b.x) * vx + (p.y - b.y) * vy) / v2; if (t <= 0) continue;
+        const cx = b.x + vx * t - p.x, cy = b.y + vy * t - p.y; if (Math.hypot(cx, cy) < (b.r || 0.24) + 0.5) cur.reach = Math.min(cur.reach, t / 60); }
+    }
+    const aimed = bursts.filter((b) => b.reach < Infinity), reach = aimed.map((b) => b.reach).sort((a, b) => a - b);
+    const cues = bursts.map((b) => b.cue).sort((a, b) => a - b);
+    rows.push({ stage: st, boss: B.type, bursts: bursts.length, aimed: aimed.length, cueTicksMed: cues.length ? cues[Math.floor(cues.length / 2)] : null, cueTicksMin: cues[0] ?? null,
+      reachSecMin: reach.length ? +reach[0].toFixed(2) : null, reachSecMed: reach.length ? +reach[Math.floor(reach.length / 2)].toFixed(2) : null, tooShort: aimed.filter((b) => b.reach < 0.3).length, tooShortNoCue: aimed.filter((b) => b.reach < 0.3 && b.cue < 30).length,
+      states: [...new Set(bursts.map((b) => b.st))].join('/') });
+  }
+  out.bossWindup = rows;
+}
+
 const file = process.argv[2];
 const s = JSON.stringify(out, null, 1);
 if (file) writeFileSync(file, s + '\n'); else console.log(s);

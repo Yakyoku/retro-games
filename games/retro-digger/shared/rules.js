@@ -71,7 +71,7 @@ export function pumpTick(p, input, dt, cfg, hooks, emit) {
         emit('pump-hit', { enemy: r.hit });
         // 命中した瞬間に 1 段階目の送気（押した 1 回ぶん）
         doAir(p, cfg, hooks, emit);
-      } else if (r.blocked || p.len >= cfg.range) { p.state = 'retract'; emit('pump-miss'); }
+      } else if (r.blocked || p.len >= cfg.range) { p.state = 'retract'; if (!r.sounded) emit('pump-miss'); } // 土に止まった音を出したときは空振りの音を重ねない
       break;
     }
     case 'retract':

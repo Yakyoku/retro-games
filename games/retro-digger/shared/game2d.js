@@ -166,7 +166,7 @@ function hooks(g) {
         const nx = P.x + dx * len * i / steps, ny = P.y + dy * len * i / steps;
         const c1 = Math.round(x), r1 = Math.round(y), c2 = Math.round(nx), r2 = Math.round(ny);
         if (c1 !== c2 || r1 !== r2) {
-          if (!edgeOpen(g.board, c1, r1, c2, r2) || rockAt(g, c2, r2)) { g.fx.push({ kind: 'blocked', x: (x + nx) / 2, y: (y + ny) / 2, t: 0, life: 0.7 }); emit(g, 'pump-blocked'); return { hit: null, blocked: true, tip: [x, y] }; }
+          if (!edgeOpen(g.board, c1, r1, c2, r2) || rockAt(g, c2, r2)) { g.fx.push({ kind: 'blocked', x: (x + nx) / 2, y: (y + ny) / 2, t: 0, life: 0.7 }); emit(g, 'pump-blocked'); return { hit: null, blocked: true, sounded: true, tip: [x, y] }; }
         }
         for (const e of g.enemies) {
           if (!e.alive || e.state === 'ghost' || e.state === 'ghostWarn' || e.state === 'pop' || e.state === 'crushed') continue;

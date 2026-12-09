@@ -21,5 +21,5 @@ export const EVENT_SFX = {
   'pump-shot': 'pump-shot', 'pump-hit': 'pump-hit', 'pump-miss': 'pump-miss', 'pump-air': 'pump-air', detach: 'detach', deflate: 'deflate',
   'recover-warn': 'recover-warn', pop: 'pop', 'ghost-warn': 'ghost-warn', 'ghost-on': 'ghost-on', 'ghost-off': 'ghost-off',
   'fire-charge': 'fire-charge', 'fire-breath': 'fire-breath', 'rock-shake': 'rock-shake', 'rock-fall': 'rock-fall', 'rock-land': 'rock-land',
-  'rock-crush': 'rock-crush', dig: 'dig', extra: 'extra', 'tutorial-ok': 'tutorial-ok', step: 'step',
+  'rock-crush': 'rock-crush', dig: 'dig', extra: 'extra', 'tutorial-ok': 'tutorial-ok', step: 'step', 'pump-blocked': 'pump-blocked', 'step-blocked': 'step-blocked',
 };

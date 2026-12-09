@@ -427,3 +427,20 @@ test('3D: 壁際で斜めにステップしても、壁に沿って滑って 0.8
   // 土に正面から向かうと進めない（滑りで横へ抜けない）
   g.player.x = cc(6); g.player.z = cc(8) + 0.85; assert.equal(tryStep(g, 0.3, 1, TUNE3D.stepDist), null);
 });
+
+test('2D: もりが土に止まったときは「土に止まった」の音だけを出し、空振りの音を重ねない', () => {
+  const g = createGame2D({ difficulty: 'normal', stageIndex: 0, score: makeScore(), seed: 1 });
+  g.enemies.forEach((e) => { e.alive = false; }); g.enemies[0].alive = true; g.enemies[0].state = 'wait'; g.enemies[0].wake = 1e9;
+  g.player.face = 'left'; // 1 面の開始位置の左は土
+  const seen = [];
+  for (let i = 0; i < Math.round(2 / tick); i++) { step(g, { dir: null, pump: g.phase === 'play' && !seen.includes('pump-shot') }); seen.push(...g.events.map((e) => e.type)); if (seen.includes('pump-blocked')) break; }
+  for (let i = 0; i < 30; i++) { step(g, { dir: null, pump: false }); seen.push(...g.events.map((e) => e.type)); }
+  assert.ok(seen.includes('pump-blocked'), seen.join(','));
+  assert.ok(!seen.includes('pump-miss'), seen.join(','));
+});
+
+test('失敗した操作の出来事（土に止まる・VR のステップができない）にも効果音がある', async () => {
+  const { EVENT_SFX } = await import('../shared/audio-safe.js');
+  const { SFX } = await import('../shared/audio/sfx-defs.js');
+  for (const ev of ['pump-blocked', 'step-blocked', 'pump-miss']) { assert.ok(EVENT_SFX[ev], ev); assert.equal(typeof SFX[EVENT_SFX[ev]], 'function', ev); }
+});

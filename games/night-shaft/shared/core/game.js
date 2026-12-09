@@ -309,7 +309,10 @@ export class Game {
       // 走り出し 0.1 秒・止まり 0.08 秒の短い加減速（押した次のフレームから動き出す。しゃがみは即座に止まる）
       const want = p.crouch ? 0 : dir * P.walk;
       const braking = want === 0 || (p.vx && Math.sign(want) !== Math.sign(p.vx));
-      const dv = (braking ? P.walk / 0.08 : P.walk / 0.1) * dt;
+      // 高いところからの着地直後 0.1 秒は、絵の沈み込みに合わせて動き出しを重くする（加速 0.1 → 最大 0.22 秒）
+      const heavy = p.landHeavy > 0 ? p.landHeavyK * Math.min(1, p.landHeavy / 0.1) : 0;
+      if (p.landHeavy > 0) p.landHeavy -= dt;
+      const dv = (braking ? P.walk / 0.08 : P.walk / (0.1 + 0.12 * heavy)) * dt;
       p.vx = p.crouch ? 0 : p.vx + Math.max(-dv, Math.min(dv, want - p.vx));
       if (dir) p.face = dir;
       p.walkPhase += dt * Math.abs(p.vx) * 3.93; // 位相 π で 0.8m（pose.js の STRIDE）
@@ -336,6 +339,7 @@ export class Game {
         if (L) {
           p.y = L.y; p.grounded = true; p.vy = 0; p.vx *= 0.5; p.support = L.s; p.kicked = false; p.kickT = null;
           const drop = p.fallFrom - L.y;
+          p.landHeavyK = Math.max(0, Math.min(1, (drop - 1.2) / 1.8)); p.landHeavy = p.landHeavyK > 0 ? 0.1 : 0;
           this.emit('land', { drop });
           if (drop > P.fallSafe) this.die('fall');
         } else p.y = ny;

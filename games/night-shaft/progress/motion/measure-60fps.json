@@ -197,6 +197,8 @@
       }
     },
     "overlapFramesPer1000": 89.3,
+    "overlapSameDepthPer1000": 2.2,
+    "laneMaxStepPerFrame20fps": 0.255,
     "spawnTimes": [
       0.05,
       0.05,

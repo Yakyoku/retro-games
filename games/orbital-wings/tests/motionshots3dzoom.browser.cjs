@@ -74,8 +74,8 @@ const ONLY = process.env.ONLY || '', want = (k) => !ONLY || ONLY.split(',').incl
   });
   if (found) {
     await pg.evaluate(() => __newSheet(5, 2, 192, 108));
-    const WK = '() => [__w.x, __w.y, __w.z || 0]';
-    for (let k = 0; k < 10; k++) { await snap(`振り向き +${k * 3}t`, WK, 5); await pg.evaluate(() => __step(3, () => { const g = __ow.game; g.player.x = Math.max(g.player.x, __w.x + 3); return {}; })); }
+    const WK = "() => [__w.x, __w.y - 0.4, __w.z || 0]";
+    for (let k = 0; k < 10; k++) { await snap(`振り向き +${k * 3}t`, WK, 9); await pg.evaluate(() => __step(3, () => { const g = __ow.game; g.player.x = Math.max(g.player.x, __w.x + 3); return {}; })); }
     await save('motion3dz-walker.png'); log('walker');
   }
   }

@@ -550,17 +550,18 @@ function drawCannon(R, e, f, v) {
 }
 
 // ---- 歩行機 walker（C13）: 関節のある脚（2 関節の逆運動学）、しゃがみ・跳躍・着地 ------------------
-function leg(ctx, hx, hy, fx, fy, bend) {
+function leg(ctx, hx, hy, fx, fy, bend, dk = 0, ws = 1) {   // dk: 奥へ回った脚の暗さ（0〜1）、ws: 太さの倍率
   const L1 = 0.44, L2 = 0.46;
   let dx = fx - hx, dy = fy - hy, d = Math.hypot(dx, dy); const m = L1 + L2 - 0.01; if (d > m) { fx = hx + dx / d * m; fy = hy + dy / d * m; d = m; dx = fx - hx; dy = fy - hy; }
   const a = Math.atan2(dy, dx), b = Math.acos(clamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1)) * bend;
   const kx = hx + Math.cos(a + b) * L1, ky = hy + Math.sin(a + b) * L1;
   ctx.lineCap = 'round';
   const seg = (x0, y0, x1, y1, w, c1, c2) => { ctx.strokeStyle = '#141820'; ctx.lineWidth = w + 0.05; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.strokeStyle = c1; ctx.lineWidth = w; ctx.stroke(); ctx.strokeStyle = c2; ctx.lineWidth = w * 0.35; ctx.beginPath(); ctx.moveTo(x0 - 0.02, y0 + 0.025); ctx.lineTo(x1 - 0.02, y1 + 0.025); ctx.stroke(); };
-  seg(hx, hy, kx, ky, 0.15, '#6a7488', '#aab4c8'); seg(kx, ky, fx, fy + 0.05, 0.1, '#8a94a8', '#d8dce8');
-  ctx.fillStyle = '#141820'; ctx.beginPath(); ctx.arc(kx, ky, 0.1, 0, TAU); ctx.fill(); ctx.fillStyle = '#c8962a'; ctx.beginPath(); ctx.arc(kx, ky, 0.06, 0, TAU); ctx.fill();
+  const D = (c) => (dk > 0 ? dark(c, dk) : c);
+  seg(hx, hy, kx, ky, 0.15 * ws, D('#6a7488'), D('#aab4c8')); seg(kx, ky, fx, fy + 0.05, 0.1 * ws, D('#8a94a8'), D('#d8dce8'));
+  ctx.fillStyle = '#141820'; ctx.beginPath(); ctx.arc(kx, ky, 0.1, 0, TAU); ctx.fill(); ctx.fillStyle = D('#c8962a'); ctx.beginPath(); ctx.arc(kx, ky, 0.06, 0, TAU); ctx.fill();
   ctx.fillStyle = '#141820'; ctx.beginPath(); ctx.moveTo(fx - 0.2, fy - 0.02); ctx.lineTo(fx + 0.16, fy - 0.02); ctx.lineTo(fx + 0.1, fy + 0.1); ctx.lineTo(fx - 0.12, fy + 0.1); ctx.fill();
-  ctx.fillStyle = '#9aa4b8'; ctx.fillRect(fx - 0.15, fy + 0.01, 0.26, 0.04);
+  ctx.fillStyle = D('#9aa4b8'); ctx.fillRect(fx - 0.15, fy + 0.01, 0.26, 0.04);
 }
 function drawWalker(R, e, f, v) {
   const ctx = R.ctx, c0 = isC(e), dir = c0 ? -1 : 1;
@@ -587,7 +588,10 @@ function drawWalker(R, e, f, v) {
   ctx.save(); ctx.scale(1, dir);
   // 奥の脚 → 体 → 手前の脚 の順でなく、従来どおり脚を先に描く（体が腰を隠す）。
   // 腰は体と一緒に回る（横幅 sg*w）が、足は世界の位置 l.ox（振り向きの間は地面に残して 1 本ずつ踏み替える。shared/gait.js）
-  for (const l of P.legs) leg(ctx, sg * w * l.hx, by - 0.1, l.ox, l.y, -sg);
+  // 奥行き（12/9 23:20）: 振り向きは手前（画面側）を通って回るので、前の脚（hx>0）は手前へ・後ろの脚は奥へ回る。
+  // 横向きからのずれ dz = sin（0〜1）に比べて、奥の脚を最大 45% 暗く・15% 細く、手前の脚を 10% 太く描く（奥の脚が先＝体の後ろ）
+  const dz = Math.sqrt(Math.max(0, 1 - fc * fc));
+  for (const l of [...P.legs].sort((a, b) => a.hx - b.hx)) { const far = l.hx < 0; leg(ctx, sg * w * l.hx, by - 0.1, l.ox, l.y, -sg, far ? 0.45 * dz : 0, far ? 1 - 0.15 * dz : 1 + 0.1 * dz); }
   ctx.restore();
   // 胴は前のめり・止まると遅れて揺れる、上下は腰より少し遅れる。アンテナはしなる（shared/sway.js）
   const ws = walkerSway(v.ws || (v.ws = {}), (e.vx || 0) * 60, by - land * 0.1, R.dt);

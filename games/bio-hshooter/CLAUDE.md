@@ -566,6 +566,9 @@ games/bio-hshooter/
 - 2026-12-10 05:10 自走 168 回目（音楽・効果音 9→10、視点を「遊びの最中の混ざり方」に）: tools/mixdense.mjs（sfxvoices と同じ自動操作で各面 120 秒、FMSynth を 2 台（曲＋効果音／曲だけ）同じ時間軸で回し、0.4 秒の窓の RMS の差・6 dB 以上の窓の割合と連続・|x|>0.9 の割合・1 秒の効果音の数・差の大きい窓の中身）。
   注意: playSfx(prog, slot, tr) の 2 番目は枠なので、移調だけ渡すときは playSfx(prog, null, tr)（最初 0 を渡して全部の効果音が曲の FM 0 を奪い、曲が 7 dB 下がったように見えた。ゲーム本体は null で正しい）。
   前: 中央 +2.4〜2.7 dB・潰れ 0・第 2 面の 6 dB 以上 15%・連射 4 発の窓 +10.7 dB。fm-core に repGain（REP_GAP 0.25 秒以内の繰り返しで ×REP_STEP 0.9、下限 REP_MIN 0.62、REP_REC 0.35 秒で戻る。this.now は render のサンプル数）、v.g を FM・PCM の音量に掛ける。sfx.js の shot・hit・tink・explodeS・crawlHit に rep: true。後: 中央 +2.1〜2.5・第 2 面 12%・連射の窓は上位から消え、explodeS の連続 10.0→8.1。tests/repgain.test.js
+- 2026-12-10 05:40 自走 169 回目（動き 9 のまま、4 番 9→10）: tools/motion.mjs の footHeightErr（立脚の足と floorAt の差）の大きいコマを console で出すと、すべて出現のふくらみ中（obj.scale.y 0.07→1）。体の中心を支点に縮むので足が地面から浮いていた。
+  models.js stilter の返り値に ground: FLOOR（−0.88）、buildEnemy が素通し。world.js で m.ground があり空中でなければ jy += ground×(flip ? −1 : 1)×(1−|sy|)（出現のふくらみと被弾のつぶれを足の裏を支点に）。あわせて踏み出す先 L.to を footTarget（gndRaw が FLOOR±0.45 の外なら 0, ∓0.12, ∓0.24, ∓0.36u ずらした届く所）に（今の測定の場面では効いていない）。
+  結果（60/120/30fps）: 誤差の最大 0.77→0.41/0.44/0.10・身長比 2% 超 3.56→0.76/0.94/0.54%（残りは生まれた最初のコマ、大きさ 7%）、滑り 0・歩数 7.0・足音のずれ 0・transitions の跳び 0 は変わらず
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

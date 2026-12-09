@@ -215,6 +215,14 @@ export function sinkPose(k, t = 0) {
   const a = Math.min(1, Math.max(0, k)), e = a * a;
   return { dy: 0.5 * e, sx: 1 + 0.25 * e, sy: Math.max(0.05, 1 - 0.95 * e), jit: Math.sin(t * 60) * 0.02 * a * (1 - a) * 4, alpha: 1 - 0.6 * e };
 }
+// 表情のつなぎ（12/9: 膨らみの段階・おびえ・視線で、眉・瞳・「> <」の目・目線が 1 コマで切り替わっていた）。
+// smoothRange(a, b, x): x が a→b を通る間に 0→1 へなめらかに。lookEase(s, x, y, t): 目線を時定数 LOOK_TAU 秒で追う
+export const LOOK_TAU = 0.06;
+export function smoothRange(a, b, x) { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); }
+export function lookEase(s, x, y, t) {
+  if (s.lt === undefined || t < s.lt || t - s.lt > 0.3) { s.lx = x; s.ly = y; s.lt = t; return [x, y]; }
+  const k = 1 - Math.exp(-(t - s.lt) / LOOK_TAU); s.lx += (x - s.lx) * k; s.ly += (y - s.ly) * k; s.lt = t; return [s.lx, s.ly];
+}
 // 状態のつなぎ（12/9: 歩き→膨張・待機などで跳ねや揺れが 1 コマで消え、体と足が跳んでいた）。
 // 重み w を目標（0 か 1）へ 1 秒に 1/dur の速さで近づける。s に w と最後の時刻を持つ。間が 0.2 秒以上空いたら目標へ飛ぶ
 export const BLEND_DUR = 0.12;

@@ -1,0 +1,183 @@
+{
+ "at": "2026-12-09T20:14:19.606Z",
+ "issues": 0,
+ "errors": [],
+ "elsewhere": {
+  "wrap": "杭の光（rope.anchors から描く）",
+  "unwrap": "杭の光が消える・はじかれる（rope.anchors から描く）",
+  "go": "始まりの帯（DOM）",
+  "stage": "面の帯（DOM）",
+  "bonusStart": "ボーナスの帯（DOM）",
+  "grow": "植物の芽（plant.grow から描く）",
+  "danger": "こわがりの顔（敵との距離から描く）",
+  "gem": "HUD の宝のマーク（DOM）",
+  "gameover": "ゲームオーバーの画面（DOM）",
+  "complete": "全面クリアの画面（DOM）"
+ },
+ "cases": [
+  {
+   "type": "capture",
+   "stage": 1,
+   "changed": 6851,
+   "noise": 0,
+   "rate": 0.97,
+   "ok": true
+  },
+  {
+   "type": "chest",
+   "stage": 1,
+   "changed": 7100,
+   "noise": 0,
+   "rate": 1.006,
+   "ok": true
+  },
+  {
+   "type": "hint",
+   "stage": 1,
+   "changed": 62183,
+   "noise": 0,
+   "rate": 8.806,
+   "ok": true
+  },
+  {
+   "type": "miss",
+   "stage": 1,
+   "changed": 2195,
+   "noise": 0,
+   "rate": 0.311,
+   "ok": true
+  },
+  {
+   "type": "power",
+   "stage": 1,
+   "changed": 21323,
+   "noise": 0,
+   "rate": 3.02,
+   "ok": true
+  },
+  {
+   "type": "plant",
+   "stage": 1,
+   "changed": 2283,
+   "noise": 0,
+   "rate": 0.323,
+   "ok": true
+  },
+  {
+   "type": "gemsOut",
+   "skip": "この面に必要なものが無い"
+  },
+  {
+   "type": "tangleHint",
+   "stage": 1,
+   "changed": 8948,
+   "noise": 0,
+   "rate": 1.267,
+   "ok": true
+  },
+  {
+   "type": "untangle",
+   "stage": 1,
+   "changed": 3514,
+   "noise": 0,
+   "rate": 0.498,
+   "ok": true
+  },
+  {
+   "type": "huddle",
+   "stage": 1,
+   "changed": 4086,
+   "noise": 0,
+   "rate": 0.579,
+   "ok": true
+  },
+  {
+   "type": "corner",
+   "stage": 1,
+   "changed": 2120,
+   "noise": 0,
+   "rate": 0.3,
+   "ok": true
+  },
+  {
+   "type": "chain",
+   "stage": 1,
+   "changed": 3786,
+   "noise": 0,
+   "rate": 0.536,
+   "ok": true
+  },
+  {
+   "type": "freeze",
+   "stage": 9,
+   "changed": 4527,
+   "noise": 0,
+   "rate": 0.641,
+   "ok": true
+  },
+  {
+   "type": "bloom",
+   "stage": 9,
+   "changed": 2459,
+   "noise": 0,
+   "rate": 0.348,
+   "ok": true
+  },
+  {
+   "type": "unfreeze",
+   "stage": 9,
+   "changed": 8677,
+   "noise": 0,
+   "rate": 1.229,
+   "ok": true
+  },
+  {
+   "type": "powerEnd",
+   "stage": 1,
+   "changed": 3841,
+   "noise": 0,
+   "rate": 0.544,
+   "ok": true
+  },
+  {
+   "type": "hurry",
+   "stage": 1,
+   "changed": 3680,
+   "noise": 0,
+   "rate": 0.521,
+   "ok": true
+  },
+  {
+   "type": "spring",
+   "stage": 4,
+   "changed": 2461,
+   "noise": 0,
+   "rate": 0.349,
+   "ok": true
+  },
+  {
+   "type": "bonusHit",
+   "stage": 1,
+   "changed": 3140,
+   "noise": 0,
+   "rate": 0.445,
+   "ok": true
+  },
+  {
+   "type": "bonusEnd",
+   "stage": 1,
+   "changed": 5908,
+   "noise": 0,
+   "rate": 0.837,
+   "ok": true
+  },
+  {
+   "type": "clear",
+   "stage": 1,
+   "changed": 679716,
+   "noise": 0,
+   "rate": 96.262,
+   "ok": true
+  }
+ ]
+}

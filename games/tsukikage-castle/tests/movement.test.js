@@ -384,3 +384,15 @@ test('口目（口の開き）: 投げの気合・踏み切りの掛け声・痛
   const P = knightPose({ ...base, state: 'hurt', st: 0, armor: false, face: 1, x: 0, y: 0, vx: 0, vy: 0, walkPhase: 0, throwT: 0, landT: 0, turnT: 0 }, 0);
   assert.equal(P.mouth, 1, 'knightPose が P.mouth を返す');
 });
+
+test('視線（振り向き）: 前に見る相手がいないとき、後ろ 4u 以内の敵へ肩越しに振り向き（0.13 秒ほどで裏返る）、離れると戻る。宙では振り向かない', async () => {
+  const g = createGame({ stage: 0 }); for (let i = 0; i < 400 && g.mode !== 'play'; i++) step(g, {});
+  const p = g.player; g.enemies = []; for (let i = 0; i < 10; i++) step(g, {});
+  const foe = { type: 'ghoul', x: p.x - 2.5 * p.face, y: p.y, w: 0.7, h: 1.5, st: 'idle', hp: 99, dead: false, face: 1, t: 0, phase: 0, vx: 0, vy: 0 };
+  g.enemies = [foe]; let n = 0; while ((p.lookBack || 0) < 0.99 && n < 60) { foe.x = p.x - 2.5 * p.face; foe.st = 'idle'; p.inv = 9; step(g, {}); n++; }
+  assert.ok(n <= 10, `振り向くまで ${n} コマ`);
+  const P = knightPose(p, 0); assert.ok(P.lookBack > 0.99, 'ポーズに出る');
+  g.enemies = []; n = 0; while (p.lookBack > 0 && n < 60) { step(g, {}); n++; } assert.ok(n <= 10, `戻るまで ${n} コマ`);
+  const front = { ...foe, x: p.x + 2 * p.face }; g.enemies = [front, { ...foe, x: p.x - 2 * p.face }]; for (let i = 0; i < 20; i++) { p.inv = 9; front.x = p.x + 2 * p.face; step(g, {}); }
+  assert.ok((p.lookBack || 0) < 0.01, '前に相手がいれば前を見る');
+});

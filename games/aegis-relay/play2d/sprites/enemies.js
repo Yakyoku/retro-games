@@ -165,4 +165,6 @@ export function defineEnemies(A) {
   A.define('twinCore', 11, twinCore);
   A.define('twinRingA', 14, (c) => ringArmor(c, 10.2, 12.6, 4, 0.34, ['#eef0ff', '#8a94e0', '#2a2e6a']));
   A.define('twinRingB', 17, (c) => ringArmor(c, 13.2, 15.6, 6, 0.3, ['#d8dcff', '#5a64c0', '#181c4c']));
+  // 157 回目: 空の敵は外側の部品に暗い縁取り（明るい星雲・月の上でも輪郭が消えない。味方の自機・ARC には付けない）
+  A.rim('scout', 'weaverRotor', 'slicerDisc', 'gunner', 'gunBarrel', 'spinnerBlades', 'diverBody', 'diverWingL', 'diverWingR', 'lancer', 'lancerPodL', 'lancerPodR', 'twinL', 'twinR', 'twinRingB');
 }

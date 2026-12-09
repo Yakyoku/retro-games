@@ -1,4 +1,4 @@
-import { hopPose, hopScaled, flail, blinkOpen, deathPose, crushPose, emergePose, responsePose, fireGait, smokeOffset, heroIdle, sinkPose } from './rules.js';
+import { hopPose, hopScaled, flail, blinkOpen, deathPose, crushPose, emergePose, responsePose, fireGait, smokeOffset, heroIdle, sinkPose, smoothRange } from './rules.js';
 // 2D のキャラクター（ベクターで描く。単位は 1 セル = S）。造形はすべてこの作品のオリジナル。
 //   主人公「ポンプ隊員」: 黄色いヘルメット＋ヘッドランプ、大きな目、緑のつなぎ、背中の赤い空気タンク、手元のノズルとホース
 //   追跡型「プクモ」: ミント色の丸い体、頭に双葉の触角、大きな目と頬。通り抜け中は砂の輪郭と目と触角だけ
@@ -301,22 +301,25 @@ export function drawChaser(ctx, x, y, S, st, t) {
     for (const s of [-1, 1]) {
       const cx = s * ex + 0.06 * flip;
       ctx.fillStyle = '#fff'; ell(ctx, cx, ey, er * 0.85, Math.max(0.02, er * bo)); ctx.fill(); ctx.strokeStyle = PAL.ink; ctx.lineWidth = 0.03; ctx.stroke();
-      if (!blinkWait) {
-        const pr = amt > 0.5 ? 0.03 : 0.05; // 膨らむと目が丸く見開かれ、瞳が小さくなる
+      // 12/9: 表情は膨らみの量で連続につなぐ（瞳が縮む・困り眉が生える・「> <」へ移る、どれも 1 コマで切り替えない）
+      const sqz = smoothRange(0.75, 0.9, amt), browK = smoothRange(0.2, 0.35, amt), pr = 0.05 - 0.02 * smoothRange(0.35, 0.65, amt);
+      if (!blinkWait && sqz < 0.98) {
+        ctx.globalAlpha = alpha * (1 - sqz);
         ctx.fillStyle = PAL.ink; circ(ctx, cx + st.look[0] * 0.035, ey + st.look[1] * 0.035, pr); ctx.fill();
         ctx.fillStyle = '#fff'; circ(ctx, cx + st.look[0] * 0.035 + 0.015, ey + st.look[1] * 0.035 - 0.02, 0.014); ctx.fill();
+        ctx.globalAlpha = alpha;
       }
-      // 膨らむと困り眉（内側の端が上がる）、破裂直前は「> <」の目でぎゅっ（眉の内側が下がる）
-      if (amt > 0.25) {
-        const sq = amt >= 0.85, by = ey - er - 0.05;
-        const ix = cx - s * 0.06, ox = cx + s * 0.06; // 内側（顔の中心より）と外側
+      // 膨らむと困り眉（内側の端が上がる）、破裂直前は「> <」の目でぎゅっ（眉の内側が下がる）。眉は伸びながら現れ、傾きは連続に変わる
+      if (browK > 0.01) {
+        const by = ey - er - 0.05, ix = cx - s * 0.06 * browK, ox = cx + s * 0.06 * browK;
+        const inY = -0.03 + 0.06 * sqz, outY = 0.02 - 0.04 * sqz;
         ctx.strokeStyle = PAL.ink; ctx.lineWidth = 0.03; ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(ix, by + (sq ? 0.03 : -0.03)); ctx.lineTo(ox, by + (sq ? -0.02 : 0.02)); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(ix, by + inY * browK); ctx.lineTo(ox, by + outY * browK); ctx.stroke();
       }
-      if (amt >= 0.85) {
-        ctx.fillStyle = PAL.chaser; ell(ctx, cx, ey, er * 0.95, er * 1.05); ctx.fill();
-        ctx.strokeStyle = PAL.ink; ctx.lineWidth = 0.035; ctx.lineJoin = 'round';
-        ctx.beginPath(); ctx.moveTo(cx + s * 0.05, ey - 0.05); ctx.lineTo(cx - s * 0.04, ey); ctx.lineTo(cx + s * 0.05, ey + 0.05); ctx.stroke();
+      if (sqz > 0.02) { // 白目にまぶたがかぶさっていき、「> <」の線が濃くなる
+        ctx.fillStyle = PAL.chaser; ell(ctx, cx, ey, er * 0.95, er * 1.05 * sqz); ctx.fill();
+        ctx.globalAlpha = alpha * sqz; ctx.strokeStyle = PAL.ink; ctx.lineWidth = 0.035; ctx.lineJoin = 'round';
+        ctx.beginPath(); ctx.moveTo(cx + s * 0.05, ey - 0.05 * sqz); ctx.lineTo(cx - s * 0.04, ey); ctx.lineTo(cx + s * 0.05, ey + 0.05 * sqz); ctx.stroke(); ctx.globalAlpha = alpha;
       }
     }
     ctx.globalAlpha = 1;

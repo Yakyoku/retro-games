@@ -375,6 +375,13 @@ function lookAt(g, p, dt) {
   if (g.boss && !g.boss.dead) consider(g.boss);
   const want = best ? Math.max(-0.6, Math.min(0.6, Math.atan2(best[1], Math.max(0.4, Math.abs(best[0]))))) : 0, k = 1 - Math.exp(-dt * 10);
   p.look = (p.look || 0) + (want - (p.look || 0)) * k; p.lookK = (p.lookK || 0) + ((best ? 1 : 0) - (p.lookK || 0)) * k;
+  // 後ろの気配（見た目だけ）: 前に見る相手がいないとき、後ろ 4u 以内の敵・弾へ肩越しに振り向く（地上の待機・走り・しゃがみだけ。8/秒で寄せる）
+  let back = false;
+  if (!best && p.ground && (p.state === 'idle' || p.state === 'run' || p.state === 'crouch')) {
+    const near = (o) => { const dx = o.x - p.x, dy = (o.y + (o.h || 0) * 0.5) - hy; return dx * p.face < -0.3 && dx * dx + dy * dy < 16; };
+    back = g.enemies.some((e) => !e.dead && e.st !== 'hidden' && e.st !== 'buried' && near(e)) || g.eshots.some(near);
+  }
+  p.lookBack = Math.max(0, Math.min(1, (p.lookBack || 0) + (back ? 8 : -8) * dt));
 }
 function setState(p, s) { if (p.state !== s) { p.prev = p.state; p.state = s; p.st = 0; } } // prev は絵の移りのキーポーズ用（判定には使わない）
 function startClimb(p, col) { p.climb = true; p.ladderX = col; p.x = col + 0.5; p.vx = 0; p.vy = 0; p.crouch = false; p.h = P.hStand; p.ground = false; setState(p, 'climb'); }

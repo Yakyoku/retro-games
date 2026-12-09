@@ -109,7 +109,7 @@ export class Renderer2D {
       else if (e.type === 'chain') { this.pops.push({ x: e.x, y: e.y - 1, text: `${e.n}れんさ！`, sub: `+${e.extra}`, t: 0, color: ['#ffffff', '#ffe27a', '#ffb86b', '#ff8ad0', '#9fe8ff'][e.n - 1] }); this.burst(e.x, e.y, '#ffe27a', 10 + e.n * 6); }
       else if (e.type === 'freeze') { const b = g.blooms[e.id]; this.burst(b.x, b.y, '#bfe3ff', 40); this.pops.push({ x: b.x, y: b.y - 0.4, text: 'ストップ！', sub: '3びょう', t: 0, color: '#bfe3ff' }); this.fx.push({ kind: 'flash', t: 0, life: 0.5, color: 'rgba(150,210,255,' }); }
       else if (e.type === 'bloom') { const b = g.blooms[e.id]; this.burst(b.x, b.y, '#dff0ff', 14); this.pops.push({ x: b.x, y: b.y - 0.5, text: 'さいた！', sub: '', t: 0, color: '#cfe8ff' }); } // 月光花がまた咲いた（また使える合図）
-      else if (e.type === 'unfreeze') { this.unfreezeEl = 0; for (const en of g.enemies) if (en.alive) this.burst(en.x, en.y, '#bfe3ff', 6); } // 止まっていた敵が動き出す（氷のかけら）
+      else if (e.type === 'unfreeze') { this.unfreezeEl = 0; for (const en of g.enemies) if (en.alive) { this.burst(en.x, en.y, '#bfe3ff', 14); this.fx.push({ kind: 'ring', x: en.x, y: en.y, t: 0, life: 0.5, color: '200,232,255' }); } } // 止まっていた敵が動き出す（氷のかけらと割れる輪）
       else if (e.type === 'powerEnd') this.pops.push({ x: (g.red.x + g.blue.x) / 2, y: Math.min(g.red.y, g.blue.y) - 0.6, text: 'むてき おわり', sub: '', t: 0, color: '#ffe9b0' });
       else if (e.type === 'hurry') this.pops.push({ x: 12, y: 8, text: 'あと 5びょう！', sub: '', t: 0, color: '#ff9a7a' });
       else if (e.type === 'spring') { const s = g.springs[e.id]; this.burst(s.x, s.y, '#c8f57a', 16); this.pops.push({ x: s.x, y: s.y - 0.5, text: 'ぴょん！', sub: '', t: 0, color: '#d9ff9a' }); }
@@ -960,11 +960,14 @@ export class Renderer2D {
       ctx.fillStyle = f.rich ? `rgba(255,248,200,${0.55 * (1 - u)})` : `rgba(255,255,255,${0.25 * (1 - u)})`; ctx.fill('evenodd');
       ctx.strokeStyle = `rgba(255,255,255,${1 - u})`; ctx.lineWidth = 0.08 + u * 0.3; ctx.lineJoin = 'round'; ctx.stroke();
     } else {
-      const a = 0.35 * (1 - u) * (0.6 + 0.4 * Math.sin(f.t * 18));
+      // 宝が中にあるのに大きすぎる・ボーナスで大きすぎる: 形を点滅させ、白い点線で縁どり、縁どった「？／大」を出す
+      const a = 0.5 * (1 - u) * (0.6 + 0.4 * Math.sin(f.t * 18));
       ctx.fillStyle = f.tooBig ? `rgba(255,170,90,${a})` : `rgba(90,220,255,${a})`; ctx.fill('evenodd');
+      ctx.strokeStyle = `rgba(255,255,255,${0.9 * (1 - u)})`; ctx.lineWidth = 0.09; ctx.setLineDash([0.3, 0.22]); ctx.lineDashOffset = -f.t * 2; ctx.lineJoin = 'round'; ctx.stroke(); ctx.setLineDash([]);
       const c = centroid(f.poly);
-      ctx.fillStyle = `rgba(255,255,255,${1 - u})`; ctx.font = `800 1.1px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(f.tooBig ? '大' : '？', c.x, c.y - u * 0.6);
+      ctx.font = `800 1.5px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = 0.16; ctx.strokeStyle = `rgba(20,40,60,${0.8 * (1 - u)})`; ctx.strokeText(f.tooBig ? '大' : '？', c.x, c.y - u * 0.6);
+      ctx.fillStyle = `rgba(255,255,255,${1 - u})`; ctx.fillText(f.tooBig ? '大' : '？', c.x, c.y - u * 0.6);
     }
     ctx.restore();
   }

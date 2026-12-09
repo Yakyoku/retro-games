@@ -1,0 +1,138 @@
+{
+ "at": "2026-12-09T19:41:24.944Z",
+ "issues": 0,
+ "cases": [
+  {
+   "w": 375,
+   "h": 667,
+   "problems": [],
+   "errs": [],
+   "leftOnly": {
+    "r": 1.86,
+    "b": 0,
+    "rdy": -1.86,
+    "bdy": 0,
+    "rdx": 0,
+    "bdx": 0
+   },
+   "rightOnly": {
+    "r": 0,
+    "b": 1.85,
+    "rdy": 0,
+    "bdy": -1.85,
+    "rdx": 0,
+    "bdx": 0
+   },
+   "both": {
+    "r": 2.61,
+    "b": 2.61,
+    "rdy": 0,
+    "bdy": 0,
+    "rdx": -2.61,
+    "bdx": 2.61
+   },
+   "afterLift": {
+    "r": 0,
+    "b": 1.33,
+    "rdy": 0,
+    "bdy": 0,
+    "rdx": 0,
+    "bdx": 1.33
+   },
+   "phases": "play",
+   "pauseBtn": {
+    "w": 52,
+    "h": 52
+   },
+   "afterPause": "pause"
+  },
+  {
+   "w": 667,
+   "h": 375,
+   "problems": [],
+   "errs": [],
+   "leftOnly": {
+    "r": 1.64,
+    "b": 0,
+    "rdy": -1.64,
+    "bdy": 0,
+    "rdx": 0,
+    "bdx": 0
+   },
+   "rightOnly": {
+    "r": 0,
+    "b": 1.66,
+    "rdy": 0,
+    "bdy": -1.66,
+    "rdx": 0,
+    "bdx": 0
+   },
+   "both": {
+    "r": 2.43,
+    "b": 2.43,
+    "rdy": 0,
+    "bdy": 0,
+    "rdx": -2.43,
+    "bdx": 2.43
+   },
+   "afterLift": {
+    "r": 0,
+    "b": 1.33,
+    "rdy": 0,
+    "bdy": 0,
+    "rdx": 0,
+    "bdx": 1.33
+   },
+   "phases": "play",
+   "pauseBtn": {
+    "w": 52,
+    "h": 52
+   },
+   "afterPause": "pause"
+  },
+  {
+   "w": 1024,
+   "h": 768,
+   "problems": [],
+   "errs": [],
+   "leftOnly": {
+    "r": 1.76,
+    "b": 0,
+    "rdy": -1.76,
+    "bdy": 0,
+    "rdx": 0,
+    "bdx": 0
+   },
+   "rightOnly": {
+    "r": 0,
+    "b": 1.75,
+    "rdy": 0,
+    "bdy": -1.75,
+    "rdx": 0,
+    "bdx": 0
+   },
+   "both": {
+    "r": 2.49,
+    "b": 2.49,
+    "rdy": 0,
+    "bdy": 0,
+    "rdx": -2.49,
+    "bdx": 2.49
+   },
+   "afterLift": {
+    "r": 0,
+    "b": 1.33,
+    "rdy": 0,
+    "bdy": 0,
+    "rdx": 0,
+    "bdx": 1.33
+   },
+   "phases": "play",
+   "pauseBtn": {
+    "w": 52,
+    "h": 52
+   },
+   "afterPause": "pause"
+  }
+ ]
+}

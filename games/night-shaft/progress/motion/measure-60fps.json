@@ -13,8 +13,11 @@
     "leanStartMaxDeg": 20.4,
     "leanDeg": 11.6,
     "flightFrac": 0.2,
-    "armLegCorr": 0.543,
-    "headBobCm": 3.5,
+    "armLegCorr": 0.711,
+    "headBobCm": 4.9,
+    "shoulderHipTwistCorr": -1,
+    "hipLegCorr": 0.911,
+    "twistShoulderCm": 10,
     "footBelowFloorMinCm": 0,
     "heelToe": {
       "n": 2,
@@ -37,7 +40,7 @@
   "stopFeet": {
     "trials": 8,
     "slipMaxCm": 1.65,
-    "slipP90Cm": 0.05,
+    "slipP90Cm": 0,
     "liftOffsPerStop": [
       1,
       2,
@@ -116,9 +119,9 @@
   },
   "transitions": {
     "idle→move": "2.9cm",
-    "move→jump": "3cm",
-    "jump→move": "4.8cm",
-    "move→idle": "0.9cm",
+    "move→jump": "3.1cm",
+    "jump→move": "4.9cm",
+    "move→idle": "1cm",
     "idle→crouch": "3.8cm",
     "crouch→idle": "2.5cm",
     "idle→aim": "1cm",
@@ -127,7 +130,7 @@
   },
   "transitionsMaxSteadyCm": {
     "idle": 9.9,
-    "move": 15.4,
+    "move": 15,
     "jump": 14.9,
     "crouch": 14.8,
     "aim": 12.7

@@ -594,7 +594,7 @@ renderer.setAnimationLoop((now, frame) => {
         const w = all.filter((e) => Math.hypot(e.x - P.x, e.z - P.z) < 14);
         if (g.phase === 'play' && !(g.player.moved > 0.001) && !g.tut && w.length) {
           const n = w.reduce((a, b) => (Math.hypot(a.x - P.x, a.z - P.z) < Math.hypot(b.x - P.x, b.z - P.z) ? a : b));
-          if (landed.has(n)) { const d = new THREE.Vector3(); camera.getWorldDirection(d); const a = Math.atan2(n.x - P.x, n.z - P.z) - Math.atan2(d.x, d.z); audio.play('enemy-step', { pan: Math.max(-1, Math.min(1, -Math.sin(a))) * 0.7, back: Math.max(0, -Math.cos(a)), gain: Math.max(0.3, 1 - Math.hypot(n.x - P.x, n.z - P.z) / 14) }); }
+          if (landed.has(n)) { const d = new THREE.Vector3(); camera.getWorldDirection(d); const a = Math.atan2(n.x - P.x, n.z - P.z) - Math.atan2(d.x, d.z); audio.play(n.type === 'fire' ? 'enemy-step-fire' : 'enemy-step', { pan: Math.max(-1, Math.min(1, -Math.sin(a))) * 0.7, back: Math.max(0, -Math.cos(a)), gain: Math.max(0.3, 1 - Math.hypot(n.x - P.x, n.z - P.z) / 14) }); }
         } }
       if (g.phase === 'clear' && g.phaseT >= RULES.clearDuration) afterClear(); // 着地・得点・CLEAR の表示を見せてから
       else if (g.phase === 'over') { g.phase = 'overShown'; setTimeout(gameOver, 1800); }

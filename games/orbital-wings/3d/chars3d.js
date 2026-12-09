@@ -2,6 +2,7 @@
 // 位置・向き・開閉・予告はゲームの状態（shared/enemies.js）をそのまま使う。毎フレームの割り当てはしない。
 import { face as picoFace } from '../shared/face.js';
 import { picoEyes, visorLook } from '../shared/gaze.js';
+const LOOK3D = 2;
 import * as THREE from 'three';
 import { VIEW_W, VIEW_H, DEPTH, SHIELD, OPTION, PLAYER } from '../shared/config.js';
 import { BOSS } from '../shared/bosses.js';
@@ -43,7 +44,7 @@ export class Chars3D {
         const F = picoFace((this.picoFace || (this.picoFace = []))[i] || (this.picoFace[i] = {}), this.picoMood, now, firing, this.dt || 1 / 60);   // 表情は 0.2 秒かけて寄せ、少し残して戻す（shared/face.js）
         const sy = F.calm > 0.9 && bl ? 0.12 : (1 - 0.38 * F.fire + 0.4 * F.wow) * (1 - 0.7 * F.happy);   // うれしい: 目を細めて弾む / びっくり: 目を大きく
         const pe = picoEyes((this.picoGz || (this.picoGz = []))[i] || (this.picoGz[i] = {}), g, x + cam + HW, y + HH, dt);   // 目は近くのカプセル・敵の方へ（shared/gaze.js）
-        const ex = x + 0.03 + pe.dx, ey = y + Math.max(-0.06, Math.min(0.06, look * 0.5 + pe.dy)) - F.hop;
+        const ex = x + 0.03 + pe.dx * LOOK3D, ey = y + Math.max(-0.1, Math.min(0.1, look * 0.5 + pe.dy * LOOK3D)) - F.hop;   // 3D は核の光が大きく、2D と同じ動きでは向きが読めないので 2 倍（12/10）
         // うれしさが半分を超えたら丸い目を弧の目（にっこり）へ持ち替える。弧は うれしさ に合わせて縦に伸ばす（2D と同じ形）
         if (F.happy > 0.5 && !(F.calm > 0.9 && bl)) this.M3('optionEyesHappy', ex, ey, z + 0.2, 0, 0, 0, 1, 0.4 + 0.6 * F.happy, 1);
         else this.M3('optionEyes', ex, ey, z + 0.2, 0, 0, 0, (1 + 0.35 * F.wow) * (1 + pe.big), sy * (1 + pe.big), 1); }   // pe.big: カプセルを見つけた瞬間の見開き

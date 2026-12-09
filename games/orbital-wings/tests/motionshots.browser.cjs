@@ -144,5 +144,19 @@ const OUT = process.argv[2] || '.';
     for (let k = 0; k < 10; k++) { __snap(sh, `下へ飛んだ後 ${k * 2}t`, b.x - 0.2, b.y, 4.2); __runR(2, () => { b.open = 1; return {}; }); }
     return sh.c.toDataURL();
   });
+  // J. ピコの目の注目先: 近くにカプセルを置く → 取る → 敵が近づく（4 tick ごと）
+  await save('motion-pico-look.png', async () => {
+    __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; g.debugFullPower(); __ow.paused = true;
+    __run(160, (i) => ({ my: i < 80 ? 0.6 : -0.6 })); __run(40); g.enemies.length = 0; g.capsules.length = 0;
+    const R = __ow.renderer, sh = __sheet(10, 1, 170), h = () => { const o = g.optionPos(0); return [o.x, o.y]; };
+    R.picoBl = []; R.picoFace = []; R.picoGz = [];   // 前の撮影で時間を飛ばした状態を消す
+    // 緑の線 = カプセルのある向き（コマの中心 = ピコ）
+    const mark = () => { const c = g.capsules[0]; if (!c) return; const [x, y] = h(), i = sh.n - 1, cx = (i % sh.cols) * sh.cell + sh.cell / 2, cy = Math.floor(i / sh.cols) * (sh.cell + 26) + sh.cell / 2, a = Math.atan2(c.y - y, c.x - x); sh.x.strokeStyle = '#00ff88'; sh.x.lineWidth = 2; sh.x.beginPath(); sh.x.moveTo(cx + Math.cos(a) * 45, cy - Math.sin(a) * 45); sh.x.lineTo(cx + Math.cos(a) * 80, cy - Math.sin(a) * 80); sh.x.stroke(); };
+    const [ox, oy] = h(); g.capsules.push({ id: 99999, x: ox + 1.2, y: oy + 2.2, z: 0, px: ox + 1.2, py: oy + 2.2, pz: 0, t: 0 });
+    for (let k = 0; k < 5; k++) { { __snap(sh, `カプセル（右上） ${k * 4}t`, ...h(), 1.6); mark(); } __runR(4, () => { g.enemies.length = 0; return {}; }); }
+    g.capsules.length = 0; const [qx, qy] = h();
+    for (let k = 0; k < 5; k++) { if (!g.capsules.length) { g.capsules.push({ id: 99998, x: qx + 0.5, y: qy - 2.4, z: 0, px: qx + 0.5, py: qy - 2.4, pz: 0, t: 0 }); } { __snap(sh, `カプセル（下） ${k * 4}t`, ...h(), 1.6); mark(); } __runR(4, () => { g.enemies.length = 0; return {}; }); }
+    return sh.c.toDataURL();
+  });
   console.log(errs.join(';') || 'no errors'); await b.close();
 })();

@@ -10,7 +10,7 @@ const OUT = process.argv[2] || '.';
   await pg.waitForFunction(() => __ow.screen === 'title' && __ow.demo); await pg.waitForTimeout(3000);
   await pg.evaluate(() => {
     window.__t = 0;
-    window.__step = (n, inp = {}, each) => { const g = __ow.game, R = __ow.renderer; for (let i = 0; i < n; i++) { if (each) each(i); g.tick(typeof inp === 'function' ? inp(i) : inp); __ow.handleEvents(g.drainEvents()); __t += 1 / 60; R.render(g, 1, __t); } };
+    window.__step = (n, inp = {}, each) => { const g = __ow.game, R = __ow.renderer; if (__t < (R.lastNow || 0)) __t = R.lastNow || 0; for (let i = 0; i < n; i++) { if (each) each(i); g.tick(typeof inp === 'function' ? inp(i) : inp); __ow.handleEvents(g.drainEvents()); __t += 1 / 60; R.render(g, 1, __t); } };
     window.__run = (n, inp = {}) => { const g = __ow.game; for (let i = 0; i < n; i++) { g.tick(inp); __ow.handleEvents(g.drainEvents()); } };
     // ルールの座標 → 画面の座標（3D の対応: lx = x - cam - 16, ly = y - 9, lz = -z）
     window.__proj = (x, y, z = 0) => { const R = __ow.renderer, cam = R.camera; cam.updateMatrixWorld(); const v = [x - R.cam - 16, y - 9, -z, 1];
@@ -48,10 +48,10 @@ const OUT = process.argv[2] || '.';
   await save('motion3d-gaze.png');
 
   // D. 面ごとの空気: 同じ爆発（中）を 1・4・6・7 面で、0.25 秒ごと
-  await pg.evaluate(() => __newSheet(4, 4, 220, 170));
-  for (const st of [1, 4, 6, 7]) {
+  await pg.evaluate(() => __newSheet(3, 3, 220, 170));
+  for (const st of [1, 6, 7]) {
     await pg.evaluate((st) => { __ow.startGame('practice', st, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true; __run(30); g.enemies.length = 0; __step(2); __ow.renderer.pn = 0; window.__ex = [g.camX + 20, 10]; __ow.renderer.explode(__ex[0], __ex[1], 0, 'm', 'dart'); }, st);
-    for (let k = 0; k < 4; k++) { const [x, y] = await pg.evaluate(() => __ex); const nm = await pg.evaluate(() => __ow.renderer.med?.name || ''); await snap(`${st}面 ${nm} +${k * 15}t`, x, y - 0.5, 220, 170); await pg.evaluate(() => __step(15, {}, () => { __ow.game.enemies.length = 0; })); }
+    for (let k = 0; k < 3; k++) { const [x, y] = await pg.evaluate(() => __ex); const nm = await pg.evaluate(() => __ow.renderer.med?.name || ''); await snap(`${st}面 ${nm} +${k * 20}t`, x, y - 0.5, 220, 170); await pg.evaluate(() => __step(20, {}, () => { __ow.game.enemies.length = 0; })); }
   }
   await save('motion3d-medium.png');
   console.log(errs.join(';') || 'no errors'); await b.close();

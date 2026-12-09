@@ -13,7 +13,7 @@ import { advanceHop, makeHopClock, hopPose, joyLevel, joySpin } from '/shared/an
 import { hurtPose, HURT, knockDirs } from '/shared/anim/hurt.js';
 import { makeBlink, stepBlink } from '/shared/anim/blink.js';
 import { personaPose, PERSONA } from '/shared/anim/persona.js';
-import { talkOpen } from '/shared/anim/mouth.js';
+import { talkOpen, chantOpen, exhaleOpen } from '/shared/anim/mouth.js';
 import { makeIdle, stepIdle, IDLE, yawnK } from '/shared/anim/idle.js';
 import { ringOut, PEG_POP, SPRING_BOING, makePegs, stepPegs } from '/shared/anim/react.js';
 import { makeBump, stepBump, BUMP, makeReverse, stepReverse, REVERSE, makeStart, stepStart, START } from '/shared/anim/bump.js';
@@ -540,7 +540,7 @@ export class Renderer2D {
         // ほっとした顔（ほどけた直後）: 目を閉じて相手を向き、すぼめた口から「ふう」の息が 3 つ出て流れる（見た目だけ）
         const k = this.mood.phew, px = pt ? pt.x / pl : 0, qx = px * 0.05;
         for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 0.13 + qx, -0.09, 0.05, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke(); }
-        ctx.fillStyle = '#5a1020'; ctx.beginPath(); ctx.ellipse(qx + 0.02, 0.07, 0.03, 0.035, 0, 0, TAU); ctx.fill();
+        const xo = exhaleOpen(1 - k) / 0.6; /* 息の丸が出るたびに口をふくらませる（ふっ、ふっ、ふう） */ ctx.fillStyle = '#5a1020'; ctx.beginPath(); ctx.ellipse(qx + 0.02, 0.07, 0.03 * (0.8 + 0.2 * xo), 0.035 * xo, 0, 0, TAU); ctx.fill();
         const dir = px >= 0 ? -1 : 1; // 相手と反対へ息を吐く
         ctx.fillStyle = `rgba(255,255,255,${0.85 * Math.min(1, k * 2)})`;
         for (let i = 0; i < 3; i++) { const u = (1 - k) * 1.4 - i * 0.18; if (u <= 0) continue; ctx.beginPath(); ctx.arc(dir * (0.3 + u * 0.35), 0.06 - u * 0.12, 0.05 + u * 0.05, 0, TAU); ctx.fill(); }
@@ -637,7 +637,7 @@ export class Renderer2D {
       // 捕まえてもらえてうれしい顔（なかまよびで呼ぶ子も同じ笑顔）: ∩ の目と大きく開いた口
       ctx.strokeStyle = '#2a1a14'; ctx.lineWidth = 0.02; ctx.lineCap = 'round';
       for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 0.055, 0.08, 0.024, Math.PI, 0); ctx.stroke(); }
-      ctx.fillStyle = '#7a2a1e'; ctx.beginPath(); ctx.arc(0, 0.115, 0.035, 0, Math.PI); ctx.closePath(); ctx.fill();
+      const co = call ? chantOpen(t, m.id * 0.37) : 1; /* 呼ぶ子は「あつまれ〜」の 4 音節で口を開け閉め */ ctx.fillStyle = '#7a2a1e'; ctx.beginPath(); ctx.ellipse(0, 0.115, 0.035, 0.035 * co, 0, 0, Math.PI); ctx.closePath(); ctx.fill();
       ctx.fillStyle = 'rgba(255,120,120,0.55)'; for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sd * 0.095, 0.12, 0.025, 0.016, 0, 0, TAU); ctx.fill(); }
     } else if (scared) {
       ctx.fillStyle = '#fff'; for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 0.055 + lx, 0.065, 0.04, 0, TAU); ctx.fill(); }

@@ -11,6 +11,7 @@ import { advanceHop, makeHopClock, hopPose, joyLevel, joySpin } from '/shared/an
 import { hurtPose, HURT, knockDirs } from '/shared/anim/hurt.js';
 import { makeBlink, stepBlink } from '/shared/anim/blink.js';
 import { personaPose, PERSONA } from '/shared/anim/persona.js';
+import { talkOpen } from '/shared/anim/mouth.js';
 import { makeIdle, stepIdle, IDLE } from '/shared/anim/idle.js';
 import { ringOut, PEG_POP, SPRING_BOING, makePegs, stepPegs } from '/shared/anim/react.js';
 import { makeBump, stepBump, BUMP, makeReverse, stepReverse, REVERSE, makeStart, stepStart, START } from '/shared/anim/bump.js';
@@ -547,8 +548,9 @@ export class Renderer2D {
         ctx.beginPath(); ctx.moveTo(-0.06, 0.06); ctx.quadraticCurveTo(-0.03, 0.03, 0, 0.055); ctx.quadraticCurveTo(0.03, 0.08, 0.06, 0.045); ctx.stroke();
       } else if (face === 'happy') {
         for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 0.13 + ex, -0.06 + ey, 0.055, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); }
-        ctx.fillStyle = '#5a1020'; ctx.beginPath(); ctx.arc(ex, 0.03 + ey, 0.075, 0, Math.PI); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = '#ff8a9a'; ctx.beginPath(); ctx.arc(ex, 0.075 + ey, 0.035, Math.PI, 0); ctx.fill();
+        const tm = this.joy && this.mood.happy > 0 ? talkOpen(this.joy.happy - this.mood.happy) : 1; // 「やった！」の 3 音節で口を開け閉め
+        ctx.fillStyle = '#5a1020'; ctx.beginPath(); ctx.ellipse(ex, 0.03 + ey, 0.075, 0.075 * tm, 0, 0, Math.PI); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#ff8a9a'; ctx.beginPath(); ctx.ellipse(ex, 0.03 + 0.045 * tm + ey, 0.035, 0.035 * tm, 0, Math.PI, 0); ctx.fill();
       } else {
         if (wink || blink) { for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sd * 0.13 - 0.05 + ex, -0.07 + ey); ctx.lineTo(sd * 0.13 + 0.05 + ex, -0.07 + ey); ctx.stroke(); } }
         else {

@@ -14,6 +14,7 @@ import { hurtPose, HURT, knockDirs } from '/shared/anim/hurt.js';
 import { makeBlink, stepBlink } from '/shared/anim/blink.js';
 import { ringOut, PEG_POP, SPRING_BOING, makePegs, stepPegs } from '/shared/anim/react.js';
 import { personaPose, PERSONA } from '/shared/anim/persona.js';
+import { talkOpen } from '/shared/anim/mouth.js';
 import { makeIdle, stepIdle, IDLE } from '/shared/anim/idle.js';
 import { makeBump, stepBump, BUMP, makeReverse, stepReverse, REVERSE, makeStart, stepStart, START } from '/shared/anim/bump.js';
 import { makeFright, stepFright } from '/shared/anim/crowd.js';
@@ -690,7 +691,7 @@ export class Renderer3D {
       const ey = mood === 'hurt' ? 0.15 : scared ? 1.35 : idle === 'yawn' || phew ? 0.12 : wink ? 0.12 : 1;
       for (const e of u.eyes) { e.scale.y = e.scale.x * ey; e.visible = mood !== 'happy' && !phew; e.userData.arc.visible = mood === 'happy' || phew; e.userData.arc.rotation.z = phew ? Math.PI : 0; } // 笑顔は ∩ の目、ほっとした顔は ‿ の閉じた目（細めた目はにらんで見えた）
       u.face.open.visible = mood === 'happy' || scared || phew || yawn > 0.05;
-      u.face.open.scale.set(scared || phew ? 0.45 : yawn ? 0.7 : 1, scared ? 0.9 : phew ? 0.6 : yawn ? 0.6 + 1.1 * yawn : 1, 1); // あくびは口を縦に、こわがりは小さく丸く開ける
+      u.face.open.scale.set(scared || phew ? 0.45 : yawn ? 0.7 : 1, scared ? 0.9 : phew ? 0.6 : yawn ? 0.6 + 1.1 * yawn : mood === 'happy' && this.joy && this.happy > 0 ? talkOpen(this.joy.happy - this.happy) : 1, 1); /* 捕まえた瞬間は「やった！」の 3 音節で口を開け閉め */ // あくびは口を縦に、こわがりは小さく丸く開ける
       u.face.smile.visible = mood !== 'happy' && !scared && !phew && !(yawn > 0.05);
       u.face.smile.rotation.z = mood === 'hurt' ? 0 : Math.PI; // ミスはへの字
       for (const c of u.face.cheeks) c.visible = mood !== 'hurt';

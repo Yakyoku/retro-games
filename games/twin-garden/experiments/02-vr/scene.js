@@ -10,6 +10,7 @@ import { stepWobble, makeWobble, LEAN } from '/shared/anim/wobble.js';
 import { makeGait, advanceGait, tripodLeg } from '/shared/anim/gait.js';
 import { turnToward } from '/shared/anim/turn.js';
 import { advanceHop, makeHopClock } from '/shared/anim/hop.js';
+const FACE_TAU = 0.05; // 表情の部品の出入りの時定数（秒）。3τ ≈ 0.15 秒で 95%
 
 const TAU = Math.PI * 2;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -694,6 +695,13 @@ export class Renderer3D {
       }
       if (pz) { for (const e of u.eyes) e.scale.y = e.scale.x * 1.1; u.face.smile.visible = false; u.face.open.visible = true; u.face.open.scale.set(0.35, 0.4, 1); }
       if (u.ask) { u.ask.visible = pz; if (pz) { u.ask.position.set(side * 0.32, 1.32 + Math.sin(t * 5) * 0.04, 0); u.ask.scale.setScalar(0.42 * Math.min(1, (2.4 - this.puzzle) * 4)); } }
+      // 表情のつなぎ（約 0.15 秒）: 出る部品は縦に開き、消える部品は縦に閉じる。目の開き具合も時間でつなぐ（前は 1 フレームで入れ替わっていた）
+      const fk = 1 - Math.exp(-dtw / FACE_TAU), ek = 1 - Math.exp(-dtw / (FACE_TAU * 0.6));
+      const fade = (q) => { const want = q.visible ? 1 : 0, a = (q.userData.fa = (q.userData.fa ?? want) + (want - (q.userData.fa ?? want)) * fk); q.visible = a > 0.02; return a; };
+      const base = (q) => (q.userData.bsy = q.userData.bsy ?? q.scale.y);
+      for (const e of u.eyes) { const sy = (e.userData.sy = (e.userData.sy ?? e.scale.y) + (e.scale.y - (e.userData.sy ?? e.scale.y)) * ek); e.scale.y = sy * fade(e); const ar = e.userData.arc; ar.scale.y = base(ar) * fade(ar); }
+      u.face.open.scale.y *= fade(u.face.open);
+      u.face.smile.scale.y = base(u.face.smile) * fade(u.face.smile);
     }
   }
 

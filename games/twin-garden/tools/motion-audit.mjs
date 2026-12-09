@@ -159,7 +159,7 @@ const SEQ = [['KeyD'], ['KeyD', 'KeyS'], ['KeyS'], ['KeyS', 'KeyA'], ['KeyA'], [
         x.save(); x.translate(i * S + S / 2, row * S + S / 2 + 34); x.scale(S / 1.6, S / 1.6);
         r.mood.phew = f === 'phew' ? 0.55 : 0; r.mood.puzzle = f === 'puzzled' ? 1.2 : 0;
         r._threat = f === 'scared' ? { x: 1, y: 0 } : null; r._idle = f === 'yawn' ? 'yawn' : null; r.idleT = f === 'yawn' ? 7.6 : 0; r._partner = { x: row ? -2 : 2, y: 0 };
-        const o = { x: 0, y: 0, px: 0, py: 0 };
+        const o = { x: 0, y: 0, px: 0, py: 0 }; r.faceSt = {}; // 表情の重ね合わせ（0.15 秒）を使わず、その顔だけを描く
         r[fn](x, { x: 0, y: 0 }, o, 1.1, false, false, f === 'yawn' ? 'normal' : f);
         x.restore();
       }
@@ -170,6 +170,24 @@ const SEQ = [['KeyD'], ['KeyD', 'KeyS'], ['KeyS'], ['KeyS', 'KeyA'], ['KeyA'], [
   });
   mkdirSync(join(here, 'docs/motion'), { recursive: true });
   writeFileSync(join(here, 'docs/motion/faces-2d.png'), Buffer.from(png.split(',')[1], 'base64'));
+  // 表情のつなぎ: ふだん → よろこぶ・ふだん → こわい を 0.15 秒の重ね合わせの割合 k ごとに並べる
+  const blend = await page.evaluate(() => {
+    const r = window.__r2d, S = 120, ks = [0, 0.25, 0.5, 0.75, 1], rows = [['happy', null], ['scared', { x: 1, y: 0 }]];
+    const c = document.createElement('canvas'); c.width = S * ks.length; c.height = S * rows.length + 30; const x = c.getContext('2d');
+    x.fillStyle = '#5c9a4a'; x.fillRect(0, 0, c.width, c.height);
+    const dt0 = r.lastDt; r.lastDt = 1e-9; r.mood.phew = 0; r.mood.puzzle = 0; r._idle = null;
+    rows.forEach(([f, th], row) => ks.forEach((k, i) => {
+      x.save(); x.translate(i * S + S / 2, row * S + S / 2 + 24); x.scale(S / 1.6, S / 1.6);
+      r._threat = th; r.faceSt = { round: { key: f + '/', face: f, idle: null, prev: { face: 'normal', idle: null }, k } };
+      r.drawRed(x, { x: 0, y: 0 }, { x: 0, y: 0, px: 0, py: 0 }, 1.1, false, false, f === 'scared' ? 'normal' : f);
+      x.restore();
+      if (row === 0) { x.fillStyle = '#fff'; x.font = 'bold 16px system-ui, sans-serif'; x.textAlign = 'center'; x.fillText(`${Math.round(k * 150)}ms`, i * S + S / 2, 18); }
+    }));
+    r._threat = null; r.faceSt = {}; r.lastDt = dt0;
+    return c.toDataURL('image/png');
+  });
+  writeFileSync(join(here, 'docs/motion/face-blend-2d.png'), Buffer.from(blend.split(',')[1], 'base64'));
+  result.faceBlend2d = { sec: 0.15, pop: 0.06, note: '表情が変わると前の顔を 1−k・新しい顔を k の不透明度で重ね、体を sin(πk)×0.06 だけ縦に伸ばす（docs/motion/face-blend-2d.png）' };
   await ctx.close();
 }
 await browser.close();

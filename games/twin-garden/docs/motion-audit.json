@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-09T08:20:05.344Z",
+  "at": "2026-12-09T08:22:52.098Z",
   "hop": {
     "frames": 21,
     "anticipationMs": 60,
@@ -259,16 +259,16 @@
     "patrolBodyPerSec": 2.8
   },
   "turn3d": {
-    "frames": 15,
-    "fps": 1.8,
-    "maxDegPerFrame": 116,
-    "maxDegPerSec": 162,
+    "frames": 59,
+    "fps": 7.5,
+    "maxDegPerFrame": 120.7,
+    "maxDegPerSec": 381,
     "popFramesAt30fpsUp": 0,
-    "turningFrames": 10,
+    "turningFrames": 18,
     "ms90": 0,
     "bobRange": [
-      -0.02,
-      0.058
+      -0.019,
+      0.053
     ],
     "squashRange": [
       0.95,
@@ -278,22 +278,22 @@
     "inputLatencyFrames": 1,
     "beetleLeg": {
       "frames": 60,
-      "stanceFramePairs": 11,
+      "stanceFramePairs": 6,
       "liftOffs": 21,
       "maxStanceSlideUnits": 0
     },
     "wobbleRange": [
       -0.489,
-      0.039
+      0.051
     ],
     "lean": {
       "forwardMax": 0.192,
       "bankRange": [
-        -0.151,
-        0.121
+        -0.178,
+        0.079
       ],
-      "stopOvershoot": -0.017,
-      "settleMs": 1250,
+      "stopOvershoot": -0.014,
+      "settleMs": 517,
       "note": "前傾 = 速さ×0.035（最大 0.2rad）、傾き = −向きの角速度×0.035（最大 0.22rad）、ばね k 60・c 9"
     }
   },
@@ -301,73 +301,74 @@
     "wobble": {
       "movingRad": -0.577,
       "overshootRad": 0.043,
-      "settleMs": 600,
+      "settleMs": 583,
       "series": [
         [
           0,
-          -0.527
+          -0.512
         ],
         [
           50,
-          -0.461
+          -0.429
         ],
         [
           100,
-          -0.358
+          -0.321
         ],
         [
           150,
-          -0.246
+          -0.211
         ],
         [
           200,
-          -0.145
+          -0.115
         ],
         [
           250,
-          -0.065
+          -0.043
         ],
         [
           300,
-          -0.008
+          0.006
         ],
         [
           350,
-          0.026
+          0.033
         ],
         [
           400,
-          0.041
-        ],
-        [
-          450,
           0.043
         ],
         [
+          450,
+          0.042
+        ],
+        [
           500,
-          0.037
+          0.034
         ],
         [
           550,
-          0.027
+          0.024
         ],
         [
           600,
-          0.017
+          0.014
         ],
         [
           650,
-          0.008
-        ],
-        [
-          700,
-          0.002
+          0.006
         ]
       ]
     },
-    "frames": 136,
+    "frames": 169,
     "maxLeanRad": 0.266,
-    "maxStepPerFrame": 0.0372,
+    "maxStepPerFrame": 0.0375,
     "errors": []
+  },
+  "faceBlend2d": {
+    "sec": 0.15,
+    "pop": 0.06,
+    "note": "表情が変わると前の顔を 1−k・新しい顔を k の不透明度で重ね、体を sin(πk)×0.06 だけ縦に伸ばす（docs/motion/face-blend-2d.png）"
   }
 }

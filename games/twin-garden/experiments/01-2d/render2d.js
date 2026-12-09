@@ -168,7 +168,9 @@ export class Renderer2D {
       const p = ip(m);
       const dr = Math.hypot(g.red.x - p.x, g.red.y - p.y), db = Math.hypot(g.blue.x - p.x, g.blue.y - p.y);
       const near = dr < db ? g.red : g.blue;
-      this.drawMush(ctx, p, m, t, { d: Math.min(dr, db), lx: Math.sign(near.x - p.x) });
+      const role = g.huddleRole ? g.huddleRole(m) : null; // なかまよび: 呼ぶ子は笑顔で ♪、寄る子は集まる先を見て速く跳ねる
+      const lx = role === 'walk' ? Math.sign(g.huddleAt.x - p.x) : Math.sign(near.x - p.x);
+      this.drawMush(ctx, p, m, t, { d: role ? 99 : Math.min(dr, db), lx, role });
     }
     // 敵
     for (const e of g.enemies) if (e.alive) {
@@ -503,8 +505,8 @@ export class Renderer2D {
   drawBlue(ctx, p, o, t, pw, bl, face) { this.drawPlayerBase(ctx, p, o, t, pw, bl, '#4aa8ff', '#13417e', 'square', 'ring', face); }
 
   drawMush(ctx, p, m, t, look = { d: 99, lx: 0 }) {
-    const happy = !!look.happy, scared = !happy && look.d < 2.2;
-    const hop = happy ? 0 : Math.abs(Math.sin(t * (scared ? 7 : 3.2) + m.id * 1.7)) * (scared ? 0.16 : 0.12);
+    const happy = !!look.happy, scared = !happy && look.d < 2.2, call = look.role === 'call', walk = look.role === 'walk';
+    const hop = happy ? 0 : Math.abs(Math.sin(t * (scared || walk ? 7 : call ? 5 : 3.2) + m.id * 1.7)) * (scared || walk ? 0.16 : call ? 0.18 : 0.12);
     const caps = [['#ff6b4a', '#9c2a1a'], ['#ffa94a', '#a5521a'], ['#e85d8c', '#86203f']];
     const [c1, c2] = caps[m.id % 3];
     ctx.save(); ctx.translate(p.x, p.y); ctx.scale(1.25, 1.25); // 通常の画面でも表情が読めるよう少し大きく（判定は変えない）
@@ -514,8 +516,8 @@ export class Renderer2D {
     ctx.scale(sq, 2 - sq);
     ctx.fillStyle = '#fff1d6'; roundRect(ctx, -0.13, -0.05, 0.26, 0.26, 0.09); ctx.fill();
     const lx = look.lx * 0.02, wink = ((t * 0.8 + m.id * 0.37) % 2.9) < 0.1;
-    if (happy) {
-      // 捕まえてもらえてうれしい顔: ∩ の目と大きく開いた口
+    if (happy || call) {
+      // 捕まえてもらえてうれしい顔（なかまよびで呼ぶ子も同じ笑顔）: ∩ の目と大きく開いた口
       ctx.strokeStyle = '#2a1a14'; ctx.lineWidth = 0.02; ctx.lineCap = 'round';
       for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 0.055, 0.08, 0.024, Math.PI, 0); ctx.stroke(); }
       ctx.fillStyle = '#7a2a1e'; ctx.beginPath(); ctx.arc(0, 0.115, 0.035, 0, Math.PI); ctx.closePath(); ctx.fill();
@@ -538,6 +540,12 @@ export class Renderer2D {
     ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,0.9)';
     for (const [x, y, r] of [[-0.14, -0.13, 0.045], [0.04, -0.2, 0.055], [0.17, -0.1, 0.04]]) { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); }
+    if (call || walk) { // 呼ぶ子は ♪ が 2 つ上がり、寄る子は進む向きのうしろに小さな ♪
+      ctx.fillStyle = '#ffd27a'; ctx.strokeStyle = 'rgba(60,30,10,0.7)'; ctx.lineWidth = 0.04; ctx.font = 'bold 0.38px sans-serif'; ctx.textAlign = 'center';
+      const notes = call ? [0, 0.5] : [0];
+      for (const k of notes) { const u = (t * 0.9 + k + m.id * 0.13) % 1, x = (call ? 0.26 - k * 0.52 : -look.lx * 0.34) + Math.sin(u * 6) * 0.05, y = -0.34 - u * 0.4; ctx.globalAlpha = 1 - u * 0.75; ctx.strokeText('♪', x, y); ctx.fillText('♪', x, y); }
+      ctx.globalAlpha = 1;
+    }
     if (scared) { ctx.fillStyle = 'rgba(140,210,255,0.95)'; ctx.beginPath(); ctx.moveTo(0.25, -0.12); ctx.quadraticCurveTo(0.31, -0.02, 0.25, 0.0); ctx.quadraticCurveTo(0.19, -0.02, 0.25, -0.12); ctx.fill(); }
     ctx.restore();
   }

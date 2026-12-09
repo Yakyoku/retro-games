@@ -301,8 +301,10 @@ export class Game {
       if (!m.alive) continue;
       m.a += (this.rng.next() - 0.5) * 0.5;
       const dx = m.hx - m.x, dy = m.hy - m.y;
+      const far = dx * dx + dy * dy > (C.mushWanderRadius + 0.4) ** 2; // なかまよびで家が動いたときは家の速さで追いつく
       if (dx * dx + dy * dy > C.mushWanderRadius ** 2) m.a = Math.atan2(dy, dx);
-      m.x += Math.cos(m.a) * sp; m.y += Math.sin(m.a) * sp;
+      const v = far ? C.huddleSpeed * DT : sp;
+      m.x += Math.cos(m.a) * v; m.y += Math.sin(m.a) * v;
     }
   }
 
@@ -324,6 +326,15 @@ export class Game {
       const k = Math.min(step, d - C.huddleNear) / d;
       m.hx += dx * k; m.hy += dy * k;
     }
+  }
+
+  /** なかまよびの間の役（見た目用）: 集まる先の 1 匹は 'call'（呼ぶ）、まだ寄っている途中は 'walk'、ほかは null */
+  huddleRole(m) {
+    const h = this.huddleAt;
+    if (!h || !m.alive || this.kind === 'bonus') return null;
+    const d = Math.hypot(m.hx - h.x, m.hy - h.y);
+    if (d < 1e-6) return this.mush.some((o) => o !== m && o.alive && Math.hypot(o.hx - h.x, o.hy - h.y) > C.huddleNear + 1e-6) ? 'call' : null;
+    return d > C.huddleNear + 1e-6 ? 'walk' : null;
   }
 
   /** あぶない: 動いている敵が自機に dangerDist まで近づいた瞬間に danger（音で知らせる。前を見ていない VR やソラ側を見ていないときのため）。続けて鳴らないよう dangerCoolSec 休む */

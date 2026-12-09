@@ -541,9 +541,15 @@ test('なかまよび: 残り 3 匹以下で 1 回だけ huddle を出し、残�
   g.mush.forEach((m) => { if (!keep.includes(m)) m.alive = false; });
   const spread = () => Math.max(...keep.flatMap((a) => keep.map((b) => Math.hypot(a.hx - b.hx, a.hy - b.hy))));
   const before = spread(); let huddles = 0;
+  g.step({ r: { x: 0, y: 0 }, b: { x: 0, y: 0 } }); huddles += g.events.filter((e) => e.type === 'huddle').length;
+  const roles = keep.map((m) => g.huddleRole(m)).sort();
+  assert.deepEqual(roles, ['call', 'walk', 'walk'], '呼ぶ子 1・寄る子 2');
+  for (let i = 0; i < 150; i++) g.step({ r: { x: 0, y: 0 }, b: { x: 0, y: 0 } });
+  for (const m of keep) assert.ok(Math.hypot(m.x - m.hx, m.y - m.hy) < 1.2, `寄る途中も家から離れすぎない ${Math.hypot(m.x - m.hx, m.y - m.hy).toFixed(2)}`);
   for (let i = 0; i < 60 * 15; i++) { g.step({ r: { x: 0, y: 0 }, b: { x: 0, y: 0 } }); huddles += g.events.filter((e) => e.type === 'huddle').length; }
   assert.equal(huddles, 1, 'huddle は 1 回だけ');
   assert.ok(before > 5 && spread() <= 2 * C.huddleNear + 1e-6, `家の広がり ${before.toFixed(2)} → ${spread().toFixed(2)}`);
+  assert.deepEqual(keep.map((m) => g.huddleRole(m)), [null, null, null], '集まり終わったら役はなし');
   for (const m of keep) { assert.ok(m.hx > 0 && m.hx < BOARD.w && m.hy > 0 && m.hy < BOARD.h); assert.ok(Math.hypot(m.x - m.hx, m.y - m.hy) < 1.5, 'キノコの子が家についていく'); }
   const one = keep[0]; keep.slice(1).forEach((m) => { m.alive = false; }); const hx = one.hx;
   for (let i = 0; i < 120; i++) g.step({ r: { x: 0, y: 0 }, b: { x: 0, y: 0 } });

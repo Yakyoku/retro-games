@@ -373,12 +373,14 @@ export class Renderer3D {
         o.userData.body.scale.set(1 + (0.12 - hop * 0.12), 1 - (0.12 - hop * 0.12), 1 + (0.12 - hop * 0.12));
         // 近い自機のほうを向き、近づくと目を見開いて「お」の口で震える（2D と同じ驚き）。ふだんはときどきまばたき
         const da = Math.hypot(a.x - tmp.x, a.y - tmp.y), db = Math.hypot(b.x - tmp.x, b.y - tmp.y);
-        const near = da < db ? a : b, dn = Math.min(da, db), scared = dn < 2.6;
-        const face = Math.atan2(near.x - tmp.x, near.y - tmp.y);
-        o.rotation.y = scared ? face + Math.sin(t * 40 + i) * 0.08 : face * 0.5 + Math.sin(t * 0.7 + i) * 0.4;
-        const blink = !scared && ((t + i * 0.83) % 3.4) < 0.12;
+        const role = g.huddleRole ? g.huddleRole(m) : null; // なかまよび: 呼ぶ子は大きな笑顔で高く跳ね、寄る子は集まる先を向いて速く跳ねる
+        const near = da < db ? a : b, dn = Math.min(da, db), scared = !role && dn < 2.6;
+        const face = role === 'walk' ? Math.atan2(g.huddleAt.x - tmp.x, g.huddleAt.y - tmp.y) : Math.atan2(near.x - tmp.x, near.y - tmp.y);
+        o.rotation.y = scared ? face + Math.sin(t * 40 + i) * 0.08 : role === 'walk' ? face : face * 0.5 + Math.sin(t * 0.7 + i) * 0.4;
+        if (role) { const h2 = Math.abs(Math.sin(t * (role === 'walk' ? 7 : 5) + i * 1.7)); o.userData.body.position.y = h2 * (role === 'call' ? 0.2 : 0.14); }
+        const blink = !scared && !role && ((t + i * 0.83) % 3.4) < 0.12;
         for (const e of o.userData.eyes) e.scale.set(0.45 * (scared ? 1.25 : 1), 0.45 * (scared ? 1.35 : blink ? 0.12 : 1), 0.45);
-        o.userData.smile.visible = !scared; o.userData.smile.scale.setScalar(0.32); o.userData.oh.visible = scared;
+        o.userData.smile.visible = !scared; o.userData.smile.scale.setScalar(role === 'call' ? 0.6 : 0.32); o.userData.oh.visible = scared;
         if (scared) { o.userData.body.position.y = 0.02; o.userData.body.scale.set(1, 1, 1); }
       });
       // 敵

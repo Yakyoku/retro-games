@@ -54,6 +54,17 @@ const ONLY = process.env.ONLY || '', want = (k) => !ONLY || ONLY.split(',').incl
   await save('motion3dz-gaze.png'); log('gaze');
   }
 
+  if (want('anger')) {
+  // E. 2 面の番人の目の怒り（shared/face.js angerLevel、3D も 0.35 秒で色を混ぜる）: 体力を 1/3 未満にした瞬間から 3 tick ごと
+  await pg.evaluate(() => { __ow.startGame('practice', 2, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true; g.debugSkipToBoss(); for (let i = 0; i < 4000 && !g.boss; i++) __run(1); const b = g.boss; for (let i = 0; i < 6000 && (b.st === 'enter' || (b.open || 0) < 0.9); i++) __run(1); g.player.y = b.y; __step(30, {}, () => { b.open = 1; g.ebullets.length = 0; }); });
+  await pg.evaluate(() => __newSheet(9, 1, 192, 108));
+  const BOSS2 = '() => { const b = __ow.game.boss; return [b.x - 0.2, b.y, b.z || 0]; }';
+  await snap('番人 前', BOSS2, 3.5);
+  await pg.evaluate(() => { const b = __ow.game.boss; const r = 0.3; if (b.maxHp) b.hp = Math.floor(b.maxHp * r); for (const q of b.parts || []) if (q.maxHp) q.hp = Math.max(1, Math.floor(q.maxHp * r)); });
+  for (let k = 0; k < 8; k++) { await pg.evaluate(() => __step(3, {}, () => { __ow.game.boss.open = 1; __ow.game.ebullets.length = 0; })); await snap(`怒り +${(k + 1) * 3}t`, BOSS2, 3.5); }
+  await save('motion3dz-anger.png'); log('anger');
+  }
+
   if (want('medium')) {
   // C. 面ごとの空気: 同じ爆発（中）を 1・4・6・7 面で、20 tick ごと
   await pg.evaluate(() => __newSheet(4, 4, 192, 108));

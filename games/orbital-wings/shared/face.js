@@ -25,6 +25,6 @@ export function face(st, mood, now, firing, dt) {
 // 出だしと終わりをゆるめる（smoothstep）。怒りが解けることはない（倒れた時は消える）
 export const ANGER = { dur: 0.35 };
 export function angerLevel(st, angry, dt) {
-  st.ar = Math.max(0, Math.min(1, (st.ar || 0) + (angry ? 1 : -1) * Math.min(dt, 0.1) / ANGER.dur));
+  st.ar = Math.max(0, Math.min(1, (st.ar || 0) + (angry ? 1 : -1) * Math.min(Math.max(dt, 0), 0.1) / ANGER.dur));
   const u = st.ar; return u * u * (3 - 2 * u);
 }

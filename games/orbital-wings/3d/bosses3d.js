@@ -2,6 +2,7 @@
 // 部位の位置・開閉・予告・フェーズは shared/bosses.js の状態をそのまま使う（描いた物 = 当たる物）。
 // 画面は +z 側（手前）から見るので、細部は ±z の面に載せる（VR で裏へ回っても同じに見えるよう鏡写し）。
 import { gazeAngle } from '../shared/gaze.js';
+import { angerLevel } from '../shared/face.js';
 import { bossPose, POSE_SEC } from '../shared/bossPose.js';
 import * as THREE from 'three';
 import { VIEW_H, DEPTH } from '../shared/config.js';
@@ -482,7 +483,7 @@ export class Bosses3D {
     if (e.shake) dx += Math.sin(now * 70) * 0.08;
     // 表情: 体力が 2/3・1/3 を切った瞬間にひるむ（のけぞり＋衝撃の輪）。残り 1/3 からは怒り（小刻みな震えと赤い脈動）
     if (e.type !== 'omega') {
-      const v = e._v3 || (e._v3 = { lv: 0, fl: 0 }), h0 = BOSS[e.type].bossHp(e), r0 = h0[1] ? h0[0] / h0[1] : 1, lvN = r0 < 0.34 ? 2 : r0 < 0.67 ? 1 : 0;
+      const v = e._bv3 || (e._bv3 = { lv: 0, fl: 0 }), h0 = BOSS[e.type].bossHp(e), r0 = h0[1] ? h0[0] / h0[1] : 1, lvN = r0 < 0.34 ? 2 : r0 < 0.67 ? 1 : 0;
       if (!e.dead && e.st !== 'enter' && lvN > v.lv) { v.lv = lvN; v.fl = 1; this.ringAt(e.x, e.y, e.z, 9, lvN > 1 ? 0xff5040 : 0xffd080, 0.5, 1.2); this.flashAt(e.x, e.y, e.z, 8, lvN > 1 ? 0xff5040 : 0xffffff, 1, 0.16); this.shake(0.3, 0.3); }
       v.fl = Math.max(0, v.fl - this.dt * 2.2);
       if (v.fl > 0) { const k = v.fl * v.fl; dx += k * 0.9; dy += Math.sin(v.fl * 14) * 0.12 * k; }
@@ -491,7 +492,11 @@ export class Bosses3D {
     // 登場ポーズ（定位置に着いた瞬間から。shared/bossPose.js、2D と同じ動き。回転・拡大は 3D では省き位置だけ）
     { const w = e._pose3 || (e._pose3 = { was: e.st === 'enter', k: 0 }); if (w.was && e.st !== 'enter' && !e.dead) w.k = 1; w.was = e.st === 'enter';
       if (w.k > 0 && !e.dead) { const p = bossPose(e.type, 1 - w.k); dx += p.dx; dy += p.dy; w.k = Math.max(0, w.k - this.dt / POSE_SEC); } }
-    const angry = !e.dead && e.type !== 'omega' && e._v3 && e._v3.lv > 1;   // 残り 1/3 からの怒り（目の色を変える）
+    const angry = !e.dead && e.type !== 'omega' && e._bv3 && e._bv3.lv > 1;   // 残り 1/3 からの怒り（目の色を変える）。e._v3 は敵のひるみ（chars3d）と重なるのでボスは _bv3（12/9 修正: 重なりで 3D の怒り・ひるみが働いていなかった）
+    // 怒りは 0.35 秒かけて移す（shared/face.js、2D と同じ）。色は混ぜ、強さ・大きさは割合で寄せる（12/9 23:40）
+    const ak = angerLevel(e._af3 || (e._af3 = {}), angry, this.dt || 1 / 60);
+    const C = (c0, c1) => { if (ak <= 0) return c0; if (ak >= 1) return c1; const m = (sh) => Math.round(((c0 >> sh) & 255) * (1 - ak) + ((c1 >> sh) & 255) * ak); return (m(16) << 16) | (m(8) << 8) | m(0); };
+    const A = (v0, v1) => v0 + (v1 - v0) * ak;
     x += dx; y += dy;
     const lx = x - cam - HW, ly = y - HH, lz = -z;
     // 部位の位置（補間つき）→ T3
@@ -510,7 +515,7 @@ export class Bosses3D {
         const el = entering ? 3.4 : 1.7 + 0.15 * Math.sin(now * 31);
         for (let s = -1; s <= 1; s += 2) for (let zz = -1; zz <= 1; zz += 2) this.exh(lx + 3.75, ly + s * 2.2, lz + zz * 0.7, el, 0.4, 0x5aa0ff, PI, 1);
         this.exh(lx + 3.0, ly, lz, el * 0.8, 0.55, 0x5aa0ff, PI, 1);
-        { const ac = angry ? 0xff2a14 : 0x4a90ff, aa = angry ? 0.85 + 0.15 * Math.sin(now * 9) : 0.6;   /* 怒ると機関の灯が赤くにらむ */
+        { const ac = C(0x4a90ff, 0xff2a14), aa = A(0.6, 0.85 + 0.15 * Math.sin(now * 9));   /* 怒ると機関の灯が赤くにらむ */
           S.put(SP.glow, lx + 4.0, ly + 2.2, lz, 3, 3, 0, ac, aa); S.put(SP.glow, lx + 4.0, ly - 2.2, lz, 3, 3, 0, ac, aa); }
         // 光線砲の溜めと発射
         const ch = e.charge || 0, firing = e.st === 'beam';
@@ -546,9 +551,9 @@ export class Bosses3D {
         // 目（虹彩が自機を追う）
         if (o > 0.04) {
           const s = Math.min(1, 0.25 + o), ex = x + 0.2;
-          this.M3(angry ? 'wardenEyeR' : 'wardenEye', lx + 0.2, ly, lz, now * 0.0, clamp((pl.z - z) * 0.12, -0.5, 0.5), clamp(wrap(gazeAngle(e._gz3 || (e._gz3 = {}), ex, y, pl.x, pl.y, this.dt || 1 / 60) - PI), -0.6, 0.6), s, s, s, fl(eye));
-          S.put(SP.glow, lx - 0.4, ly, lz, 3.6 * o, 3.6 * o, 0, angry ? 0xff2a14 : 0x58d2ff, (angry ? 0.8 : 0.6) * o + beat * 0.2);   // 怒ると目の光が赤く強まる
-          if (o >= 1) S.put(SP.star, lx - 0.7, ly, lz, 2.4, 2.4, now * 0.6, angry ? 0xffb0a0 : 0xbfeeff, 0.5);
+          this.M3(ak > 0.5 ? 'wardenEyeR' : 'wardenEye', lx + 0.2, ly, lz, now * 0.0, clamp((pl.z - z) * 0.12, -0.5, 0.5), clamp(wrap(gazeAngle(e._gz3 || (e._gz3 = {}), ex, y, pl.x, pl.y, this.dt || 1 / 60) - PI), -0.6, 0.6), s, s, s, fl(eye));
+          S.put(SP.glow, lx - 0.4, ly, lz, 3.6 * o, 3.6 * o, 0, C(0x58d2ff, 0xff2a14), A(0.6, 0.8) * o + beat * 0.2);   // 怒ると目の光が赤く強まる
+          if (o >= 1) S.put(SP.star, lx - 0.7, ly, lz, 2.4, 2.4, now * 0.6, C(0xbfeeff, 0xffb0a0), 0.5);
         }
         for (let s = -1; s <= 1; s += 2) for (let k = 0; k < 3; k++) S.put(SP.glow, lx + 2.75, ly + s * (2.6 + k * 1.4), lz + 2.2, 0.8, 0.5, 0, 0x58d2ff, 0.25 + o * 0.4);
         // 崩れる石片と砂（震え・開閉のとき）
@@ -562,7 +567,7 @@ export class Bosses3D {
         if (hk < 0.66) this.M3('colossusCracks0', lx, ly, lz, 0, 0, 0, 1, 1, 1);          // 損傷で光るひびが広がる
         if (hk < 0.33) this.M3('colossusCracks1', lx, ly, lz, 0, 0, 0, 1, 1, 1);
         // 目: 光線の溜め（光が強まり、輪が縮む）
-        for (let s = -1; s <= 1; s += 2) { S.put(SP.glow, lx - 0.62, ly + 1.28, lz + s * 3.0, 2.0 + ey * 2.4, 1.0 + ey * 1.6, 0, ey > 0.3 || angry ? 0xff3a4a : 0xff78c8, 0.5 + ey * 0.9 + (angry ? 0.35 : 0)); if (ey > 0.1) S.put(SP.star, lx - 0.7, ly + 1.28, lz + s * 3.05, ey * 3.4, ey * 3.4, now * 2, 0xffc0d0, ey); }
+        for (let s = -1; s <= 1; s += 2) { S.put(SP.glow, lx - 0.62, ly + 1.28, lz + s * 3.0, 2.0 + ey * 2.4, 1.0 + ey * 1.6, 0, ey > 0.3 ? 0xff3a4a : C(0xff78c8, 0xff3a4a), 0.5 + ey * 0.9 + 0.35 * ak); if (ey > 0.1) S.put(SP.star, lx - 0.7, ly + 1.28, lz + s * 3.05, ey * 3.4, ey * 3.4, now * 2, 0xffc0d0, ey); }
         if (ey > 0.05) { S.put(SP.glow, lx - 1.7, ly + 1.25, lz, 1 + ey * 2, 1 + ey * 2, 0, 0xff3a5a, ey); S.put(SP.ring2, lx - 1.7, ly + 1.25, lz, 3 - ey * 2, 3 - ey * 2, now * 5, 0xff90a8, ey); }
         // 口の奥の光
         if (m > 0.05) { const t = P(mo), mf = fl(mo); S.put(SP.glow, t[0], t[1], t[2], 3.4 + m * 1.6, 1.6 + m * 2.4, 0, mf > 0.3 ? 0xffffff : 0xff4ab0, 0.5 + m * 0.7); S.put(SP.halo, t[0] - 0.3, t[1], t[2], 2.2 * m, 3.0 * m, 0, 0xffa0e0, m * 0.6); S.put(SP.star, t[0] + 0.5, t[1], t[2] + 1.5, 2 * m, 2 * m, now, 0xffd0f0, m * 0.5); }
@@ -571,20 +576,20 @@ export class Bosses3D {
       }
       case 'crusher': {
         const c = e.parts[3], s = e.shutter, cf = fl(c);
-        const jx = angry ? Math.sin(now * 53) * 0.035 : 0, jy = angry ? Math.cos(now * 47) * 0.035 : 0;   // 怒ると過負荷で小刻みに震える
+        const jx = Math.sin(now * 53) * 0.035 * ak, jy = Math.cos(now * 47) * 0.035 * ak;   // 怒ると過負荷で小刻みに震える
         this.M3('crusherBody', lx + jx, ly + jy, lz, 0, 0, 0, 1, 1, 1, e.flash * 0.25, tint);
         // コア（上下の殻が開くと現れる）
         const cs = 1 + beat * 0.06 * s;
         this.M3('crusherCore', lx - 0.4, ly, lz, 0, now * 1.5, 0, cs, cs, cs, cf);
         this.M3('crusherShell', lx - 0.4, ly + s * 0.85, lz, 0, 0, 0, 1, 1, 1, 0, tint);
         this.M3('crusherShell', lx - 0.4, ly - s * 0.85, lz, PI, 0, 0, 1, 1, 1, 0, tint);
-        S.put(SP.glow, lx - 0.4, ly, lz, 1.2 + s * 2.4 + (angry ? 0.8 : 0), 1.2 + s * 2.4 + (angry ? 0.8 : 0), 0, angry ? 0xff2a14 : 0xff8a3a, 0.25 + s * 0.8 + beat * 0.2 * s + (angry ? 0.3 : 0));
+        S.put(SP.glow, lx - 0.4, ly, lz, 1.2 + s * 2.4 + A(0, 0.8), 1.2 + s * 2.4 + A(0, 0.8), 0, C(0xff8a3a, 0xff2a14), 0.25 + s * 0.8 + beat * 0.2 * s + A(0, 0.3));
         // 蒸気（排気筒）と警告灯
         if (this.every(e.st === 'slam' || e.st === 'retract' ? 16 : 3)) { const sd = rnd() < 0.5 ? 1 : -1; this.smokePuff(x + 2.8, y + sd * 4.1, z, 0.8, 0xc8c8d0, 0.4, sd * 1.6, 0.9, 0.35); }
         if (angry && this.every(4)) { const sd = rnd() < 0.5 ? 1 : -1; this.smokePuff(x + 2.6, y + sd * 3.0, z + 1.0, 1.0, 0x6a5a50, 0.6, sd * 2.4, 1.0, 0.65); }   // 怒ると後ろの排気口から黒い煙
-        if (angry) for (let sd = -1; sd <= 1; sd += 2) S.put(SP.glow, lx + 2.6, ly + sd * 2.9, lz + 1.4, 1.2, 1.2, 0, 0xff3a10, 0.45 + 0.25 * Math.sin(now * 9 + sd));
+        if (ak > 0) for (let sd = -1; sd <= 1; sd += 2) S.put(SP.glow, lx + 2.6, ly + sd * 2.9, lz + 1.4, 1.2, 1.2, 0, 0xff3a10, (0.45 + 0.25 * Math.sin(now * 9 + sd)) * ak);
         const bk = e.warn ? 0.5 + 0.5 * Math.sin(now * 25) : 0.3;
-        for (let sd = -1; sd <= 1; sd += 2) S.put(SP.glow, lx + 0.4, ly + sd * 2.75, lz + 1.35, angry ? 1.3 : 0.9, angry ? 1.3 : 0.9, 0, angry ? 0xff2010 : 0xff5028, angry ? Math.max(bk, 0.7 + 0.3 * Math.sin(now * 11)) : bk);   // 怒ると左右の灯が赤い目のように脈打つ
+        for (let sd = -1; sd <= 1; sd += 2) S.put(SP.glow, lx + 0.4, ly + sd * 2.75, lz + 1.35, A(0.9, 1.3), A(0.9, 1.3), 0, C(0xff5028, 0xff2010), bk + (Math.max(bk, 0.7 + 0.3 * Math.sin(now * 11)) - bk) * ak);   // 怒ると左右の灯が赤い目のように脈打つ
         // 予告: 挟む位置に赤い柱と照準の輪
         const ax = g.camX + e.armX - cam - HW;
         if (e.warn) {
@@ -627,7 +632,7 @@ export class Bosses3D {
         if (e.pulse > 0.05) S.put(SP.ring2, lx + 0.5, ly, lz, 13 - e.pulse * 4, 13 - e.pulse * 4, now * 2, 0xff7a9a, e.pulse * 0.35);
         // 目: まぶたが開き、瞳孔が自機を追う
         const op = e.eye, eye = e.parts[3], ex = lx - 1.4 * sc, th = op * 1.2;
-        if (op > 0.04) { this.M3(angry ? 'hydraEyeR' : 'hydraEye', ex, ly, lz, 0, clamp((pl.z - z) * 0.12, -0.5, 0.5), clamp(wrap(gazeAngle(e._gz3 || (e._gz3 = {}), x - 1.4, y, pl.x, pl.y, this.dt || 1 / 60) - PI), -0.6, 0.6), 1, 1, 1, fl(eye)); S.put(SP.glow, ex - 0.6, ly, lz, 2.6 * op, 2.6 * op, 0, angry ? 0xff3020 : 0xffb040, (angry ? 0.75 : 0.5) * op); }
+        if (op > 0.04) { this.M3(ak > 0.5 ? 'hydraEyeR' : 'hydraEye', ex, ly, lz, 0, clamp((pl.z - z) * 0.12, -0.5, 0.5), clamp(wrap(gazeAngle(e._gz3 || (e._gz3 = {}), x - 1.4, y, pl.x, pl.y, this.dt || 1 / 60) - PI), -0.6, 0.6), 1, 1, 1, fl(eye)); S.put(SP.glow, ex - 0.6, ly, lz, 2.6 * op, 2.6 * op, 0, C(0xffb040, 0xff3020), A(0.5, 0.75) * op); }
         this.M3('hydraLid', ex, ly, lz, 0, 0, -th, sc, sc, sc, 0, tint);
         this.M3('hydraLidB', ex, ly, lz, 0, 0, th, sc, sc, sc, 0, tint);
         break;
@@ -656,8 +661,8 @@ export class Bosses3D {
         const c = e.parts[0], cf = fl(c), cs = 1 + beat * 0.05 + gl * 0.06;
         this.M3('nucCore', lx, ly, lz, now * 0.25, now * 0.4, 0, cs, cs, cs, cf, tint);
         b.bubble.put3(lx, ly, lz, 1.34 * cs, 1.34 * cs, 1.34 * cs, Q, 0xffb060, 0.8);
-        S.put(SP.glow, lx, ly, lz, 3.6 + gl * 1.6 + (angry ? 1 : 0), 3.6 + gl * 1.6 + (angry ? 1 : 0), 0, angry ? 0xff2a2a : 0xff8a2a, 0.3 + gl * 0.3 + beat * 0.12 + (angry ? 0.3 : 0));
-        S.put(SP.glow, lx, ly, lz, 9, 9, 0, angry ? 0xff2a5a : 0x20c080, 0.08 + gl * 0.14 + (angry ? 0.12 + 0.06 * Math.sin(now * 8) : 0));   // 怒ると細胞の膜が赤く脈打つ
+        S.put(SP.glow, lx, ly, lz, 3.6 + gl * 1.6 + A(0, 1), 3.6 + gl * 1.6 + A(0, 1), 0, C(0xff8a2a, 0xff2a2a), 0.3 + gl * 0.3 + beat * 0.12 + A(0, 0.3));
+        S.put(SP.glow, lx, ly, lz, 9, 9, 0, C(0x20c080, 0xff2a5a), 0.08 + gl * 0.14 + A(0, 0.12 + 0.06 * Math.sin(now * 8)));   // 怒ると細胞の膜が赤く脈打つ
         if (gl > 0.05) S.put(SP.ring2, lx, ly, lz, 12 - gl * 4, 12 - gl * 4, now * 2, 0x60e0b0, gl * 0.35);
         if (e.st === 'lunge' && e.stT >= 30 && e.stT < 60) for (let k = 1; k <= 3; k++) S.axis(SP.trail, lx + 2 + k * 1.6, ly, lz, -4, 0, 0, 4.4 - k * 0.6, 0x3affb0, 0.35 - k * 0.08);
         break;

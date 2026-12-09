@@ -2,6 +2,7 @@
 // 録音素材・外部 URL は使わない（すべてその場で合成）。AudioWorklet・AudioMixer 相当は使わず、標準ノードだけで組む（Safari・Quest Browser 対応）。
 // 曲は「先読みスケジューラ」で AudioContext の時計に予約する。描画フレームとは独立なので、テンポ・音程はフレームレートで変わらない。
 import { SONGS, parseMML, SONG_TRIM } from './songs.js';
+import { C } from '../core/config.js';
 
 // 効果音の音量倍率。計測（docs/audio-levels.json）で、ライン・ヒントの音が曲（RMS 約 −16dB）より 15〜19dB 小さく埋もれていたので上げた。
 // 目標: 合図の音は曲より 5〜8dB 小さい程度、ピークは −3dB 以下
@@ -269,6 +270,7 @@ export class Audio {
       case 'bloom': for (let i = 0; i < 3; i++) T('tri', midiHz(84 + [0, 7, 12][i]), t + i * 0.07, 0.18, 0.1); break; // 月光花がまた咲いた（やわらかく上がる）
       case 'unfreeze': for (let i = 0; i < 3; i++) T('p25', midiHz(79 - i * 5), t + i * 0.04, 0.05, 0.09); break; // 敵が動き出す（短く下がる）
       case 'chain': { const k = Math.min(5, arg || 2), d = delay ?? 0.12; for (let i = 0; i < k; i++) T('p25', midiHz(79 + [0, 5, 9, 12, 17][i]), t + d + i * 0.045, 0.07, 0.14); break; } // れんさ: 数だけ上がる短いアルペジオ（捕獲の音のあと。delay は playEvents が捕獲の音階の終わりに合わせる）
+      case 'land': { const d = delay ?? 0; NH(t + d, 0.07, 0.22, 'lowpass', 520); T('tri', midiHz(48), t + d, 0.07, 0.2, { slide: 0.7 }); break; } // ばね草の着地の「とん」（見た目の着地・土ぼこりと同じ時刻に）
       case 'spring': for (let i = 0; i < 3; i++) T('tri', midiHz(67 + [0, 5, 12][i]), t + i * 0.035, 0.06, 0.22); T('p25', midiHz(91), t + 0.1, 0.06, 0.08); break;
       case 'freeze': for (let i = 0; i < 6; i++) T('tri', midiHz(96 - [0, 3, 5, 8, 12, 15][i]), t + i * 0.05, 0.12, 0.16); // ド・ラ・ソ・ミ・ド・ラと下がる（減七の F#・D# は曲と半音でぶつかった） NH(t, 0.4, 0.12, 'highpass', 8000); break;
       case 'tick': T('p50', 1760, t, 0.02, 0.06, { gate: 1 }); break;
@@ -336,7 +338,7 @@ export function playEvents(audio, game, events) {
       case 'hint': audio.sfx('hint'); break;
       case 'chest': audio.sfx('chest'); break;
       case 'freeze': audio.sfx('freeze'); break;
-      case 'spring': audio.sfx('spring'); break;
+      case 'spring': audio.sfx('spring'); audio.sfx('land', 0, C.springSec); break; // 跳ねの終わり（共通コアの springSec 後）に着地の音。2D・3D の土ぼこりも同じ時刻
       case 'danger': audio.sfx('danger'); break;
       case 'corner': audio.sfx('corner', 0, seq.corner); break;
       case 'huddle': audio.sfx('huddle'); break;

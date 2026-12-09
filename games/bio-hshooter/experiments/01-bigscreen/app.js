@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { hapticFor } from '../../shared/haptics.js';
 import { TapLatch } from '../../shared/tap-latch.js';
+import { createCam, camStep } from '../../shared/camera.js';
 const tapLatch = new TapLatch();
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -24,7 +25,7 @@ import { GameAudio } from '../../shared/audio/audio.js';
 import { ENDING_TEXT } from '../../shared/story.js';
 import { makeFrameClock } from '../../shared/frame-clock.js';
 const frameClock = makeFrameClock();
-let camY = FIELD_H / 2, camT = 0, flashV = 0;
+let flashV = 0; const cam = createCam(); try { if (matchMedia('(prefers-reduced-motion: reduce)').matches) cam.scale = 0.4; } catch (e) {} // 動きを減らす設定の端末では揺れを 4 割に
 
 const Q = new URLSearchParams(location.search);
 const DEBUG = Q.has('debug');
@@ -340,13 +341,9 @@ function frame(now) {
   if (game && screen === 'play') for (const id of world.sfxOut) audio.sfx(id); // 描画側の出来事の音（スティルターの足音）
   // カメラ: わずかに自機の高さを追い、揺れを足す
   const py = s.player && s.player.alive ? s.player.y : FIELD_H / 2;
-  const sh = s.shake || 0;
-  // カメラ: 自機の高さを遅れて追う（減衰）。揺れは乱数ではなく周期の違う正弦の和（高リフレッシュでも震えに見えない）
-  camT += dt;
-  camY = FIELD_H / 2 + ((camY - FIELD_H / 2) - (py - FIELD_H / 2) * 0.05) * Math.exp(-3 * dt) + (py - FIELD_H / 2) * 0.05;
-  const shx = sh * 0.5 * (Math.sin(camT * 47) + 0.6 * Math.sin(camT * 29 + 1.3)), shy = sh * 0.5 * (Math.sin(camT * 41 + 2.1) + 0.6 * Math.sin(camT * 33));
-  camera.position.set(FIELD_W / 2 + shx, camY + shy, CAM_Z);
-  camera.lookAt(FIELD_W / 2 + shx * 0.3, FIELD_H / 2 + (camY - FIELD_H / 2) * 0.6, 0);
+  const cv = camStep(cam, py, s.shake, dt); // 動き 16 番（自走 154）: shared/camera.js
+  camera.position.set(cv.x, cv.y, CAM_Z);
+  camera.lookAt(cv.lookX, cv.lookY, 0);
   // 大爆発の閃光: すぐ立ち上がり、白から黒へは指数で滑らかに戻る（以前は tick 数に比例して直線で落ち、最後にかくっと止まっていた）
   flashV = Math.max((s.flash || 0) / 20, flashV * Math.exp(-3.2 * dt));
   renderer.toneMappingExposure = (1.05 + flashV * 0.85) * autoExp.k;

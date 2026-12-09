@@ -82,6 +82,33 @@ function contacts(p, o) {
   const settle = stopLog.findIndex((l, i) => stopLog.slice(i).every((m) => Math.abs(m.hemV) < 0.05));
   R.stop = { posStopSec: round(stopLog.findIndex((l) => Math.abs(l.v) < 0.01) * DT, 3), poseSpeedBelow10pctSec: round(stopLog.findIndex((l) => l.s < 0.32) * DT, 3), hemSettleSec: round(settle * DT, 3),
     hemOvershoot: round(Math.max(...stopLog.map((l) => l.hem)) - stopLog.at(-1).hem, 3), brakeLeanMinDeg: round(Math.min(...stopLog.slice(0, 20).map((l) => l.lean)) * 180 / Math.PI, 1), posStopTo10pctSec: round(stopLog.findIndex((l) => Math.abs(l.v) < 0.32) * DT, 3) };
+  // 止まり際の足: 歩く長さを変えて 8 回止め、止まってから 0.6 秒の接地した足のすべり（かかと・つま先）と、踏み直しの回数
+  {
+    const slips = [], steps = [], settle = [];
+    for (let k = 0; k < 8; k++) {
+      const g2 = setup(); const B = new Animator(7); let t2 = 0;
+      for (let i = 0; i < Math.round(FPS * (0.6 + k * 0.047)); i++) frame(g2, B, { right: true }, (t2 += DT));
+      let prev = null, lifts = 0, last = 0;
+      for (let i = 0; i < FPS * 0.6; i++) {
+        const r = frame(g2, B, {}, (t2 += DT)); const c = contacts(g2.player, r.o);
+        if (prev) c.forEach((q, j) => { const P = prev[j];
+          if (q.hy < 0.012 && P.hy < 0.012) slips.push(Math.abs(q.hx - P.hx));
+          if (q.ty < 0.012 && P.ty < 0.012) slips.push(Math.abs(q.tx - P.tx));
+          if (Math.min(P.hy, P.ty) < 0.012 && Math.min(q.hy, q.ty) >= 0.012) lifts++;
+          if (Math.abs(q.hx - P.hx) > 0.002 || Math.abs(q.hy - P.hy) > 0.002) last = i; });
+        prev = c;
+      }
+      steps.push(lifts); settle.push(round(last * DT, 2));
+    }
+    // 歩き出し（0→走り）の 0.5 秒と、走りながらの反転 0.6 秒の、接地した足のすべり
+    const slip2 = (inputs) => { const g3 = setup(); const C = new Animator(8); let t3 = 0, prev = null, mx = 0;
+      for (const [inp, n] of inputs) for (let i = 0; i < Math.round(FPS * n); i++) { const r = frame(g3, C, inp, (t3 += DT)); const c = contacts(g3.player, r.o);
+        if (prev && Math.abs(r.o.faceV) > 0.99) c.forEach((q, j) => { const P = prev[j]; if (q.hy < 0.012 && P.hy < 0.012) mx = Math.max(mx, Math.abs(q.hx - P.hx)); if (q.ty < 0.012 && P.ty < 0.012) mx = Math.max(mx, Math.abs(q.tx - P.tx)); }); prev = c; }
+      return round(mx * 100, 2); };
+    R.speedChangeFeet = { startSlipMaxCm: slip2([[{}, 0.3], [{ right: true }, 0.5]]), reverseSlipMaxCm: slip2([[{ right: true }, 0.8], [{ left: true }, 0.8]]) };
+    const ss = slips.sort((a, b) => a - b);
+    R.stopFeet = { trials: 8, slipMaxCm: round(ss.at(-1) * 100, 2), slipP90Cm: round(ss[Math.floor(ss.length * 0.9)] * 100, 2), liftOffsPerStop: steps, feetStillAfterSec: settle };
+  }
   // 振り向き（右→左）
   const turnLog = [];
   const turnFeet = [];

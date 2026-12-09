@@ -193,10 +193,16 @@ export class AudioEngine {
     if (r.voice) this.duck(0.6, buf.duration); // 掛け声の間は曲を少し下げる（レトロ音源でも。下げないと「いって」「ほい」が曲の大きい所より 5〜6dB しか上に出ていなかった＝148 回目の計測）
     src.start(now);
     const item = { src, end: now + buf.duration / src.playbackRate.value, pri: PRIORITY[name] ?? 3, name };
+    if (r.voice) { item.env = this.envelope(buf); item.rate = src.playbackRate.value; }   /* 掛け声の音量の変化（口の開きに使う） */
     this.playing.push(item);
     src.onended = () => { item.end = 0; };
     return item;
   }
+  /* 声の音量の包絡: 1/60 秒ごとの RMS を最大 1 に正規化（一度計算したら覚えておく） */
+  envelope(buf) { this.envCache = this.envCache || new WeakMap(); let e = this.envCache.get(buf); if (e) return e;
+    const d = buf.getChannelData(0), n = Math.max(1, Math.round(buf.sampleRate / 60)), m = Math.ceil(d.length / n); e = new Float32Array(m); let mx = 1e-6;
+    for (let i = 0; i < m; i++) { let a = 0, c = 0; for (let j = i * n; j < Math.min(d.length, (i + 1) * n); j++) { a += d[j] * d[j]; c++; } e[i] = Math.sqrt(a / Math.max(1, c)); mx = Math.max(mx, e[i]); }
+    for (let i = 0; i < m; i++) e[i] /= mx; this.envCache.set(buf, e); return e; }
   duck(to, dur) { if (!this.song) return; const g = this.song.g.gain, t = this.ctx.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(to * (this.paused ? 0.5 : 1), t, 0.03); g.setTargetAtTime(this.paused ? 0.5 : 1, t + dur, 0.12); }
 
   // 曲。同じ曲なら何もしない。モダン: ステムを重ねて鳴らし、ループ曲どうしは拍の頭で切り替える

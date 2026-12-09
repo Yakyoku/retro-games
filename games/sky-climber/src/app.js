@@ -32,7 +32,7 @@ class App {
     this.audio = new AudioEngine();
     // 主人公の掛け声に合わせて口を動かす（声の長さぶん）
     { const VO = { yoisho: 0.55, itte: 0.35, are: 0.75, ganbare: 0.55, yatta: 0.6, wa: 0.25 }, play = this.audio.play.bind(this.audio);
-      this.audio.play = (n, o) => { const r = play(n, o); if (r && VO[n]) this.world?.climber?.say?.(VO[n]); return r; }; }
+      this.audio.play = (n, o) => { const r = play(n, o); if (r && VO[n]) this.world?.climber?.say?.(VO[n], r.env, r.rate); return r; }; }
     this.applyAudioSettings();
     this.world = new World($('#view'));
     this.pad = new GamepadInput(); this.kb = new KeyboardInput(); this.touch = new TouchInput($('#touch'));

@@ -269,14 +269,17 @@ function makeFace(M, headBone, face, opts = {}) {
 // 表情（変形ターゲットの重みをばねで動かす）
 class Expression {
   constructor(rig) { this.rig = rig; this.sp = {}; for (const n of ['blinkL', 'blinkR', 'jaw', 'smile', 'browUp', 'browDown']) this.sp[n] = new Spring1(0); this.blinkT = 1 + Math.random() * 2; this.talk = 0; this.t = 0; }
-  say(dur) { this.talk = Math.max(this.talk, dur); }
+  say(dur, env = null, rate = 1) { this.talk = Math.max(this.talk, env ? env.length / 60 / rate : dur); if (env) { this.env = env; this.envT = 0; this.envRate = rate; } }
   update(dt, target, face) {
     this.t += dt; this.blinkT -= dt; const closing = this.blinkT < 0.11; if (this.blinkT < 0) this.blinkT = 1.8 + Math.random() * 3.5;
-    let jaw = target.jaw || 0; if (this.talk > 0) { this.talk -= dt; jaw = Math.max(jaw, 0.25 + 0.55 * Math.abs(Math.sin(this.t * 17))); }
+    let jaw = target.jaw || 0, talking = false;
+    /* 掛け声: 実際に鳴らす声の音量の包絡に合わせて口を開く（大きい所で大きく開き、子音や息つぎで閉じる）。包絡がない声だけ従来の開閉 */
+    if (this.env) { const i = Math.floor(this.envT * 60 * this.envRate); this.envT += dt; if (i < this.env.length) { jaw = Math.max(jaw, 0.08 + 0.85 * this.env[i]); talking = true; } else { this.env = null; this.talk = 0; } }
+    else if (this.talk > 0) { this.talk -= dt; talking = true; jaw = Math.max(jaw, 0.25 + 0.55 * Math.abs(Math.sin(this.t * 17))); }
     const set = (n, v, f, z) => this.rig.setMorph(n, Math.max(-0.2, this.sp[n].step(v, dt, f, z)));
     const bl = Math.max(closing ? 1 : 0, target.blink || 0);
     set('blinkL', bl, closing ? 16 : 8, 1); set('blinkR', bl, closing ? 16 : 8, 1);
-    set('jaw', jaw, 9, 0.6); set('smile', target.smile || 0, 5, 0.7); set('browUp', target.browUp || 0, 6, 0.55); set('browDown', target.browDown || 0, 6, 0.6);
+    set('jaw', jaw, talking ? 22 : 9, talking ? 0.8 : 0.6); set('smile', target.smile || 0, 5, 0.7); set('browUp', target.browUp || 0, 6, 0.55); set('browDown', target.browDown || 0, 6, 0.6);
     face.jaw(Math.max(0, this.sp.jaw.x));
   }
 }

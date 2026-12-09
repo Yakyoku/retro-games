@@ -436,3 +436,16 @@ test('画面の閃きをオフにすると稲妻は 1 回だけ・弱く光る',
   assert.ok(on.mx >= 0.3 && on.strikes > 0, '既定は稲妻が光る');
   assert.ok(off.mx <= 0.1 && off.strikes === 0, `オフでは弱い（最大 ${off.mx}）`);
 });
+
+// VR の箱庭の縦の追従（play3d/vrfollow.js）: 跳んでも動かず、地面の高さが 9 マス変わったら付いていき、主人公は盤面から出ない
+test('VR の箱庭は跳んでも動かず、段差には付いていく', async () => {
+  const { vrFollowY } = await import('../play3d/vrfollow.js');
+  const VH = 13.5, dt = 1 / 60; let f = {}, sy = 8, moved = 0;
+  for (let i = 0; i < 600; i++) { const t = (i % 60) / 60, py = 2 + Math.max(0, 4 * t * (1 - t) * 4); const n = vrFollowY(f, sy, Math.max(VH / 2, py + 2), { ground: py <= 2 }, py, dt, VH); if (Math.abs(n - sy) > 1e-6) moved++; sy = n; }
+  assert.ok(moved <= 60, `跳び続けて動いたフレーム ${moved}`);
+  // 地面が 2 → 11 に上がって歩き続ける。落ちるときは逆
+  let worst = 0; f = {}; sy = 6.75;
+  for (const [g0, g1] of [[2, 11], [11, 2]]) for (let i = 0; i < 300; i++) { const py = i < 30 ? g0 : i < 60 ? g0 + (g1 - g0) * (i - 30) / 30 : g1; sy = vrFollowY(f, sy, Math.max(VH / 2, py + 2), { ground: i < 30 || i >= 60 }, py, dt, VH); worst = Math.max(worst, Math.abs(py - sy)); }
+  assert.ok(worst <= VH / 2 - 1 + 1e-9, `主人公と盤面の中心の差の最大 ${worst.toFixed(2)}（盤面の半分 ${VH / 2}）`);
+  assert.ok(Math.abs(sy - Math.max(VH / 2, 4)) <= 1.5 + 1e-9, '落ち着いた後は望む高さから 1.5 マス以内');
+});

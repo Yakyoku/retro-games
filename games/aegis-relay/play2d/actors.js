@@ -59,7 +59,7 @@ export function createActors(R, A, fx, terrain) {
   const sigils = [];
   const fireMul = (g) => Math.max(TUNING.loop.fireCapMul, 1 - g.loop * TUNING.loop.fireStep);
 
-  function reset() { est.clear(); gst.clear(); prevBul.clear(); sigils.length = 0; lastTick = -1; for (const t of pl.tr) t.n = 0; }
+  function reset() { est.clear(); gst.clear(); prevBul.clear(); sigils.length = 0; wrecks.length = 0; lastTick = -1; for (const t of pl.tr) t.n = 0; }
   const eState = (e) => { let s = est.get(e.id); if (!s) { s = { rot: 0, recoil: 0, fold: 0, smoke: 0, fresh: true, stamp: 0, x: e.x, y: e.y }; est.set(e.id, s); } s.stamp = stamp; return s; };
   const gState = (o) => { let s = gst.get(o.gid); if (!s) { s = { ang: 0, recoil: 0, open: 0, smoke: 0, stage: -1, stamp: 0 }; gst.set(o.gid, s); } s.stamp = stamp; return s; };
 
@@ -126,6 +126,21 @@ export function createActors(R, A, fx, terrain) {
   function hoverPad(c, x, y, r, k, t) {
     c.globalAlpha = 0.42 * k; c.fillStyle = '#02040a'; c.beginPath(); c.ellipse(x + r * 0.35, y + r * 0.9, r * 1.05, r * 0.5, 0, 0, TAU); c.fill(); // 下の奈落に落ちる影（高さがあるので ずれて ぼやける）
     c.globalAlpha = 1; c.globalCompositeOperation = 'lighter'; A.glow(c, 'cyan', x, y + r * 0.55, r * 1.1, (0.3 + 0.12 * Math.sin(t * 3.1)) * k); c.globalCompositeOperation = 'source-over';
+  }
+  // 140 回目: 撃墜された空の敵の残骸。火の玉の中から現れ、回りながら小さくなって（地面へ落ちて）いき、煙を引く。最後に地面で小さく煙が上がる
+  const WRECK = { scout: 'scout', gunner: 'gunner', lancer: 'lancer', diver: 'diverBody', weaver: 'weaverHub', slicer: 'slicerHub', spinner: 'spinnerCore' };
+  const wrecks = [];
+  function drawWrecks(c, F) {
+    const dt = F.dt;
+    for (let i = wrecks.length - 1; i >= 0; i--) {
+      const w = wrecks[i]; w.t += dt; const k = w.t / w.T;
+      if (k >= 1) { fx.smokePuff(w.x, w.y, 4, 0.7, 0, 30 * 0.6, 0, 0.5); wrecks.splice(i, 1); continue; }
+      const dk = Math.exp(-3 * dt); w.vx *= dk; w.vy = w.vy * dk + 30 * (1 - dk); w.x += w.vx * dt; w.y += w.vy * dt; w.vr *= Math.exp(-0.6 * dt); w.rot += w.vr * dt; // 地面と同じ速さで流れていく
+      w.sm -= dt; if (w.sm <= 0) { w.sm = 0.06; fx.smokePuff(w.x, w.y, 2.4 * (1 - k * 0.5), 0.5, 0, 12, 0, 0.35); }
+      const sc = 1 - 0.6 * k * k; // 重力で落ちるほど速く小さくなる
+      c.globalAlpha = clamp((1 - k) * 2.2) * clamp(w.t / 0.12) * 0.9; A.spr(c, w.key, w.x, w.y, w.rot, sc * 0.85, sc * 0.85);
+    }
+    c.globalAlpha = 1;
   }
   function drawGround(c, g, F) {
     const p = g.player, ppx = F.ppx, ppy = F.ppy, D = fireMul(g), kS = 1 - Math.exp(-7 * F.dt), time = F.time;
@@ -605,6 +620,7 @@ export function createActors(R, A, fx, terrain) {
         case 'kill': {
           if (e.type === 'core') { fx.coreBlast(e.x, e.y); terrain.scorch(e.x, e.wy, 46); break; }
           fx.explode(e.x, e.y, e.r, { ground: e.ground, big: e.big, vx: e.vx, vy: e.vy, col: KILL_COL[e.type], gold: e.type === 'dock' });
+          if (!e.ground && WRECK[e.type] && !R.low) wrecks.push({ key: WRECK[e.type], x: e.x, y: e.y, vx: (e.vx || 0) * 0.35, vy: (e.vy || 0) * 0.35, rot: 0, vr: (Math.random() < 0.5 ? -1 : 1) * (3 + Math.random() * 3), t: 0, T: e.big ? 1.1 : 0.8, sm: 0 }); // 140 回目: 残骸が回りながら地面へ落ちる
           if (e.ground) { terrain.scorch(e.x, e.wy ?? g.scroll - e.y, e.r * (e.big ? 2.3 : 1.8)); if (e.type === 'dock') fx.goldBurst(e.x, e.y, 20, 1); }
           break;
         }
@@ -667,5 +683,5 @@ export function createActors(R, A, fx, terrain) {
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   }
 
-  return { reset, onTick, onEvents, drawGround, drawAir, drawPartner, drawShots, drawPlayer, drawAttractShip, drawBullets, drawHitboxes, portrait, _mood: () => ({ core: coreMood, arc: arcMood, est, pl }) };
+  return { reset, onTick, onEvents, drawGround, drawAir, drawPartner, drawShots, drawPlayer, drawAttractShip, drawBullets, drawHitboxes, drawWrecks, portrait, _mood: () => ({ core: coreMood, arc: arcMood, est, pl, wrecks }) };
 }

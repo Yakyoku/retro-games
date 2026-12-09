@@ -169,7 +169,7 @@ export function createRenderer2D(canvas, app) {
     fx.emitFalls(terrain.metas, art.fall, sc, fdt);
     if (g) {
       const p = g.player; F.ppx = lerp(p.px, p.x, alpha); F.ppy = lerp(p.py, p.y, alpha);
-      actors.drawGround(c, g, F); fx.drawLights(c);
+      actors.drawGround(c, g, F); actors.drawWrecks(c, F); fx.drawLights(c);
       if (!R.skip.upper) sky.drawUpper(c, sc, time * 60, warpK);
       actors.drawAir(c, g, F); actors.drawPartner(c, g, F); actors.drawShots(c, g, F); actors.drawPlayer(c, g, F, app.settings.hitbox);
     } else { sky.drawUpper(c, sc, time * 60, 0); if (app.screen === 'title' && lay.fh >= 480) actors.drawAttractShip(c, F); } // 飾りの自機はタイトルだけ（設定・あそびかた・記録・結果では文字に重なるので出さない）

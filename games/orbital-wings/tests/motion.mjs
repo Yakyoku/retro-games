@@ -4,7 +4,7 @@
 // 描画の式（2d/sprites2d.js の drawWalker）と同じ式で足の位置を出す。式を変えたらここも合わせる（WALKER_GAIT）。
 import { Game } from '../shared/game.js';
 import { writeFileSync } from 'node:fs';
-import { WALKER_GAIT } from '../shared/gait.js';
+import { WALKER_GAIT, drawAngle } from '../shared/gait.js';
 
 const out = {};
 const TICK = 1 / 60;
@@ -13,31 +13,35 @@ const TICK = 1 / 60;
 function walkerRun(stage, seed, ticks) {
   const g = new Game({ stage, difficulty: 'normal', lives: 99, mode: 'practice', seed, invincible: true });
   const feet = new Map();            // id → 前の tick の足の位置
-  const S = { slide: [], ratio: [], gap: [], pop: [], flip: 0, flipTicks: 0, airPop: [], samples: 0, jumps: [] };
+  const S = { slide: [], slideTurn: [], subSlide: [], gap: [], pop: [], flip: 0, turnDeg: [], airPop: [], samples: 0, jumps: [] };
+  const sts = new Map();             // id → 描画の状態（向き）
   const jump = new Map();
   for (let n = 0; n < ticks; n++) {
     g.tick({ mx: 0, my: n % 240 < 120 ? 0.3 : -0.3, fire: false });
     g.drainEvents();
     for (const e of g.enemies) {
       if (e.type !== 'walker' || e.dead) continue;
-      const pos = WALKER_GAIT.feet(e, g);
+      const st = sts.get(e.id) || sts.set(e.id, {}).get(e.id);
+      const half = WALKER_GAIT.feet(e, g, { ...st }, 0.5, 0);   // tick の途中（補間 0.5）の足
+      const pos = WALKER_GAIT.feet(e, g, st, 1);
       const prev = feet.get(e.id);
       S.samples++;
       for (let k = 0; k < 2; k++) {
         const f = pos[k];
-        if (f.ground && e.jump === 0) {
+        if (f.stance && e.jump === 0) {   // 接地しているはずの足（届かず浮いている足も含む）と地面の距離
           const fl = e.anchor === 'f' ? g.floorAt(f.x) : g.ceilAt(f.x);
           S.gap.push(Math.abs(f.y - fl));
         }
         if (prev) {
           const q = prev.pos[k];
-          if (f.ground && q.ground && e.jump === 0 && prev.jump === 0) S.slide.push(Math.abs(f.x - q.x));
+          if (f.ground && q.ground && e.jump === 0 && prev.jump === 0) (Math.abs(pos.fc) < 0.999 || Math.abs(prev.fc) < 0.999 ? S.slideTurn : S.slide).push(Math.abs(f.x - q.x));
+          if (f.ground && q.ground && half[k].ground && e.jump === 0 && Math.abs(pos.fc) >= 0.999) S.subSlide.push(Math.abs(half[k].x - f.x));
           const d = Math.hypot(f.x - q.x - (e.x - prev.x), f.y - q.y - (e.y - prev.y));
           S.pop.push(d);
           if ((e.jump > 0) !== (prev.jump > 0)) S.airPop.push(d);
         }
       }
-      if (prev && prev.fc !== pos.fc) S.flip++;
+      if (prev) { const dA = Math.abs(Math.acos(Math.max(-1, Math.min(1, pos.fc))) - Math.acos(Math.max(-1, Math.min(1, prev.fc)))) * 180 / Math.PI; if (dA > 0) S.turnDeg.push(dA); if (dA >= 30) S.flip++; }
       feet.set(e.id, { pos, x: e.x, y: e.y, jump: e.jump, fc: pos.fc });
       // ジャンプの高さの記録（放物線との差）
       if (e.jump > 0) { if (!jump.has(e.id)) jump.set(e.id, { y0: e.anchor === 'f' ? g.floorAt(e.x) + 0.8 : g.ceilAt(e.x) - 0.8, d: e.anchor === 'f' ? 1 : -1, ys: [] }); jump.get(e.id).ys.push(e.y); }
@@ -48,10 +52,10 @@ function walkerRun(stage, seed, ticks) {
 }
 const stat = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y); const q = (p) => s[Math.min(s.length - 1, Math.floor(p * s.length))]; return { n: a.length, med: +q(0.5).toFixed(4), p95: +q(0.95).toFixed(4), max: +s[s.length - 1].toFixed(4) }; };
 {
-  const all = { slide: [], gap: [], pop: [], airPop: [], flip: 0, samples: 0, jumps: [] };
+  const all = { slide: [], slideTurn: [], subSlide: [], turnDeg: [], gap: [], pop: [], airPop: [], flip: 0, samples: 0, jumps: [] };
   for (const [st, sd] of [[1, 3], [2, 5], [4, 7]]) {
     const r = walkerRun(st, sd, 60 * 120);
-    for (const k of ['slide', 'gap', 'pop', 'airPop', 'jumps']) all[k].push(...r[k]);
+    for (const k of ['slide', 'slideTurn', 'subSlide', 'turnDeg', 'gap', 'pop', 'airPop', 'jumps']) all[k].push(...r[k]);
     all.flip += r.flip; all.samples += r.samples;
   }
   // 歩幅と速度の比: 接地している間に足が体に対して動いた量 ÷ 体が進んだ量（1.0 で足すべりなし）
@@ -66,9 +70,13 @@ const stat = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y
     samples: all.samples,
     slidePerTick: stat(all.slide),                 // 接地中の足が 1 tick で地面に対して動いた量
     footGroundGap: stat(all.gap),                  // 接地中の足と地面（坂・段差）の距離
+    footGroundGapOver2cm: +(all.gap.filter((v) => v > 0.02).length / (all.gap.length || 1)).toFixed(4),   // 2cm を超えて浮いた割合
     footPopPerTick: stat(all.pop),                 // 体に対する足の 1 tick の移動量
     footPopAtJumpSwitch: stat(all.airPop),         // 跳ぶ・着地の瞬間の足の飛び
-    facingFlips: all.flip,                         // 向きが 1 tick で反転した回数
+    slideDuringTurn: stat(all.slideTurn),          // 振り向いている間の接地中の足の動き（参考）
+    subTickSlide: stat(all.subSlide),              // 補間 0.5 と 1 の間で接地中の足が動いた量
+    turnDegPerTick: stat(all.turnDeg),             // 振り向きの 1 tick の角度
+    facingFlips: all.flip,                         // 1 tick で 30 度以上向きが変わった回数
     strideRatio: +ratio.toFixed(3),
     jumps: all.jumps.length, jumpTicks: stat(all.jumps.map((j) => j.ys.length)), jumpHeight: stat(heights),
     gravityPerTick2: { mean: +am.toFixed(6), sd: +asd.toFixed(7) },
@@ -96,20 +104,22 @@ const stat = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y
   const waves = new Map();
   for (let st = 1; st <= 7; st++) {
     const g = new Game({ stage: st, difficulty: 'normal', lives: 99, mode: 'practice', seed: 11 + st, invincible: true });
-    const last = new Map();
+    const last = new Map(), dst = new Map();   // dst: 描画の向き（shared/gait.js drawAngle）
     for (let n = 0; n < 60 * 150 && !g.boss; n++) {
       g.tick({ my: Math.sin(n / 50) * 0.5 });
       g.drainEvents();
       const list = g.enemies.filter((e) => !e.dead && !e.boss);
       for (const e of list) {
+        if (e.ang !== undefined) { const st = dst.get(e.id) || dst.set(e.id, {}).get(e.id); drawAngle(e, st, 1 / 60); }
         const l = last.get(e.id);
         if (l) {
           const v = Math.hypot(e.x - l.x - (g.scrollD || 0) * 0, e.y - l.y) * 60;
-          const T = (types[e.type] ||= { r: e.r, v: [], turn: [] });
+          const T = (types[e.type] ||= { r: e.r, v: [], turn: [], drawn: [] });
           T.v.push(v);
           if (l.ang !== undefined && e.ang !== undefined) { let d = Math.abs(e.ang - l.ang); if (d > Math.PI) d = 2 * Math.PI - d; T.turn.push(d * 180 / Math.PI); }
+          if (l.da !== undefined) { let d = Math.abs(dst.get(e.id).da - l.da); if (d > Math.PI) d = 2 * Math.PI - d; T.drawn.push(d * 180 / Math.PI); }
         }
-        last.set(e.id, { x: e.x, y: e.y, ang: e.ang });
+        last.set(e.id, { x: e.x, y: e.y, ang: e.ang, da: dst.get(e.id)?.da });
         if (e.type === 'dart') { const w = `${st}:${Math.round(e.t === 1 ? e.x : -1)}`; }
       }
       for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
@@ -119,7 +129,7 @@ const stat = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y
       }
     }
   }
-  out.enemies = Object.fromEntries(Object.entries(types).map(([k, T]) => [k, { r: T.r, speed: stat(T.v), turnDegPerTick: stat(T.turn) }]));
+  out.enemies = Object.fromEntries(Object.entries(types).map(([k, T]) => [k, { r: T.r, speed: stat(T.v), turnDegPerTick: stat(T.turn), drawnTurnDegPerTick: stat(T.drawn) }]));
   out.enemyOverlap = { pairs, overlaps, ratio: +(overlaps / (pairs || 1)).toFixed(4) };
 }
 

@@ -3,14 +3,15 @@
 import * as THREE from 'three';
 import { VIEW_W, VIEW_H, DEPTH, SHIELD, OPTION, PLAYER } from '../shared/config.js';
 import { BOSS } from '../shared/bosses.js';
-import { quatAlong, AXIS_Z, AXIS_X, Q_ID } from './kit.js';
+import { quatAlong, AXIS_Z, AXIS_X, AXIS_Y, Q_ID } from './kit.js';
+import { WALKER_GAIT, drawAngle } from '../shared/gait.js';
 import { SP } from './materials3d.js';
 
 const TAU = Math.PI * 2, PI = Math.PI, HW = VIEW_W / 2, HH = VIEW_H / 2;
 const lerp = (a, b, t) => a + (b - a) * t;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const rnd = Math.random, rr = (a, b) => a + (b - a) * Math.random();
-const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler();
+const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _qy = new THREE.Quaternion(), _e = new THREE.Euler();
 // 灰色の掛け色（損傷で暗くする）
 const gray = (v) => { const g = clamp((v * 255) | 0, 0, 255); return (g << 16) | (g << 8) | g; };
 // 2 色の間（数値の色）
@@ -230,7 +231,7 @@ export class Chars3D {
     switch (e.type) {
       case 'dart': {
         // 旋回でバンク（進む向きが水平から外れるほど傾く）。後ろにエンジンの光
-        const ang = e.ang, c = Math.cos(ang), s = Math.sin(ang);
+        const ang = drawAngle(e, (this.walkSt ||= new WeakMap()).get(e) || (this.walkSt.set(e, {}), this.walkSt.get(e)), this.dt), c = Math.cos(ang), s = Math.sin(ang);   // 急な反転は 1 フレーム 24 度まで
         this.M3(e.carrier ? 'dart_red' : DART[e.pat] || 'dart_line', lx, ly, lz, clamp(s * 1.25, -1.2, 1.2) + Math.sin(now * 3 + e.id) * 0.1, 0, ang + PI, hs, hs, hs, f);
         this.exh(lx - c * 0.46, ly - s * 0.46, lz, 0.5 + 0.08 * Math.sin(now * 40 + e.id), 0.09, 0xffa040, ang, 1.1);
         S.put(SP.glow, lx - c * 0.5, ly - s * 0.5, lz, 0.55, 0.55, 0, 0xff9030, 0.8);
@@ -270,25 +271,32 @@ export class Chars3D {
         break;
       }
       case 'walker': {
-        // 関節のある 2 本脚（腰 → 膝 → 足）。歩き・しゃがみ・跳躍・着地で形が変わる
-        const face = e.vx < 0 ? -1 : 1, ph = e.walk || 0, air = e.jump > 0, cr = e.crouch > 0 ? 1 - e.crouch / 12 : 0, land = e.land > 0 ? e.land / 12 : 0;
+        // 関節のある 2 本脚（腰 → 膝 → 足）。脚の位置は shared/gait.js（2D と同じ式: 接地中の足は地面に固定・足ごとに地面の高さへ・0.35 秒で振り向く）
+        const st = (this.walkSt ||= new WeakMap()).get(e) || (this.walkSt.set(e, {}), this.walkSt.get(e));
+        const P = WALKER_GAIT.pose(e, g, x, y, st, this.dt, false), yaw = st.ang, face = -P.sgn;
+        const air = e.jump > 0, crk = e.crouch > 0 ? 1 - e.crouch / 12 : 0;
         const tint = this.damageFx(e, x, y, z, 0.6);
-        const bob = air ? 0 : Math.abs(Math.sin(ph)) * 0.03 - cr * 0.1 - land * 0.12;
-        this.M3('walker', lx, ly + dir * bob, lz, rx, face < 0 ? 0 : PI, (air ? -0.12 : cr * 0.14 + Math.sin(ph) * 0.03) * face * -dir, hs, hs, hs, f, tint);
-        const hy = ly + dir * (bob - 0.15), L1 = 0.44, L2 = 0.5;
-        for (let s = -1; s <= 1; s += 2) {
-          const pz = lz + s * 0.36 * dir, k = Math.sin(ph + (s > 0 ? 0 : PI)), lift = air ? 0 : Math.max(0, Math.cos(ph + (s > 0 ? 0 : PI))) * 0.14;
-          let fx = lx + (air ? face * 0.22 : k * 0.36 + face * (cr * 0.1 - 0.04)), fy = air ? ly - dir * 0.62 : ly - dir * (0.74 - lift);
-          const dx = fx - lx, dy = fy - hy, d = clamp(Math.hypot(dx, dy), 0.12, L1 + L2 - 0.01), an = Math.atan2(dy, dx);
-          const A = Math.acos(clamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1)), sg = face * dir;      // 膝は後ろへ曲がる
-          const kx = lx + Math.cos(an + A * sg) * L1, ky = hy + Math.sin(an + A * sg) * L1;
-          fx = lx + Math.cos(an) * d; fy = hy + Math.sin(an) * d;
-          quatAlong(kx - lx, ky - hy, 0, _q); b.limb.put3(lx, hy, pz, 0.085, L1, 0.085, _q, 0x8a6a1e);
-          quatAlong(fx - kx, fy - ky, 0, _q); b.limb.put3(kx, ky, pz, 0.065, Math.hypot(fx - kx, fy - ky), 0.065, _q, 0x4a5468);
-          b.sph.put3(kx, ky, pz, 0.1, 0.1, 0.1, Q_ID, 0xc8ccd8);
-          b.box.put3(fx - face * 0.06, fy - dir * 0.03, pz, 0.36, 0.09, 0.2, Q_ID, 0x39414f);
-        }
-        S.put(SP.glow, lx - face * 0.55, ly + dir * 0.25, lz, 0.5, 0.5, 0, 0xff3a2a, 0.8);
+        const bob = P.by - 0.02;
+        this.M3('walker', lx, ly + dir * bob, lz, rx, yaw, (air ? -0.12 : crk * 0.14) * face * -dir, hs, hs, hs, f, tint);
+        const fwX = -Math.cos(yaw), fwZ = Math.sin(yaw), sdX = Math.sin(yaw) * dir, sdZ = Math.cos(yaw) * dir;   // 進む向き・横の向き（世界の x, z）
+        const W = (fa, side) => [lx + fwX * fa + sdX * side, lz + fwZ * fa + sdZ * side];
+        const hb = P.by - 0.17, L1 = 0.44, L2 = 0.5;
+        _qy.setFromAxisAngle(AXIS_Y, yaw);
+        P.legs.forEach((l, i) => {
+          const side = (i === 0 ? 1 : -1) * 0.36;
+          // 脚の面の中で 2 本の骨を解く（膝は進む向きの後ろへ曲がる）
+          const da = l.f, db = l.y - hb, d = clamp(Math.hypot(da, db), 0.12, L1 + L2 - 0.01), an = Math.atan2(db, da);
+          const A = Math.acos(clamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1));
+          const ka = Math.cos(an - A) * L1, kb = hb + Math.sin(an - A) * L1, fa = Math.cos(an) * d, fb = hb + Math.sin(an) * d;
+          const [hx, hz] = W(0, side), [kx, kz] = W(ka, side), [fx, fz] = W(fa, side);
+          const hy = ly + dir * hb, ky = ly + dir * kb, fy = ly + dir * fb;
+          quatAlong(kx - hx, ky - hy, kz - hz, _q); b.limb.put3(hx, hy, hz, 0.085, L1, 0.085, _q, 0x8a6a1e);
+          quatAlong(fx - kx, fy - ky, fz - kz, _q); b.limb.put3(kx, ky, kz, 0.065, Math.hypot(fx - kx, fy - ky, fz - kz), 0.065, _q, 0x4a5468);
+          b.sph.put3(kx, ky, kz, 0.1, 0.1, 0.1, Q_ID, 0xc8ccd8);
+          const [px, pz] = W(fa - 0.06, side);
+          b.box.put3(px, fy - dir * 0.03, pz, 0.36, 0.09, 0.2, _qy, 0x39414f);
+        });
+        { const [gx, gz] = W(0.55, 0); S.put(SP.glow, gx, ly + dir * (0.25 + bob), gz, 0.5, 0.5, 0, 0xff3a2a, 0.8); }
         if ((e.land > 9 || e.jump === 1 || e.jump === 2) && this.every(90)) this.smokePuff(x + rr(-0.5, 0.5), y - dir * 0.75, z + rr(-0.3, 0.3), 0.5, 0x9a8a6a, rr(-1.2, 1.2), dir * 0.5, 0.6, 0.45);   // 砂煙
         break;
       }
@@ -308,9 +316,10 @@ export class Chars3D {
         break;
       }
       case 'drone': if (!e.ghost) {
-        const c = Math.cos(e.ang), s = Math.sin(e.ang), flesh = e.color === 'flesh';
-        this.M3(flesh ? 'droneFlesh' : 'drone', lx, ly, lz, flesh ? Math.sin(now * 9 + e.id) * 0.4 : now * 7 + e.id, 0, e.ang, hs, hs, hs, f);
-        if (!flesh) this.exh(lx - c * 0.42, ly - s * 0.42, lz, 0.36, 0.07, 0xff96ff, e.ang, 1);
+        const da = drawAngle(e, (this.walkSt ||= new WeakMap()).get(e) || (this.walkSt.set(e, {}), this.walkSt.get(e)), this.dt);
+        const c = Math.cos(da), s = Math.sin(da), flesh = e.color === 'flesh';
+        this.M3(flesh ? 'droneFlesh' : 'drone', lx, ly, lz, flesh ? Math.sin(now * 9 + e.id) * 0.4 : now * 7 + e.id, 0, da, hs, hs, hs, f);
+        if (!flesh) this.exh(lx - c * 0.42, ly - s * 0.42, lz, 0.36, 0.07, 0xff96ff, da, 1);
         S.put(SP.glow, lx - c * 0.42, ly - s * 0.42, lz, 0.45, 0.45, 0, flesh ? 0xff6a8a : 0xff96ff, 0.6 + 0.3 * Math.sin(now * 20 + e.id));
         break;
       }

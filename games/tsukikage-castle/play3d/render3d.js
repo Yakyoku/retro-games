@@ -602,7 +602,7 @@ export class Renderer3D {
     const cx = g.pcam.x + (g.cam.x - g.pcam.x) * alpha, cy = g.pcam.y + (g.cam.y - g.pcam.y) * alpha;
     if (this.r.xr.isPresenting) this.updateVR(g, dt, px, py);
     else {
-      const shake = g.fx.some((f) => f.kind === 'shake') ? 0.08 * shakeK(this.app.save) : 0; // 設定「画面の揺れ」
+      const shake = 0.08 * Math.min(1, g.fx.reduce((m, f) => (f.kind === 'shake' ? Math.max(m, f.t) : m), 0) / 0.2) * shakeK(this.app.save); // 揺れの大きさは残り時間に比例（鉄塊鬼の足音の 0.07 は 3cm ほど、ボスの 0.2 以上は 8cm）; // 設定「画面の揺れ」
       this.camera.position.set(cx + Math.sin(t * 70) * shake, cy + 1.6, this.camDist);
       this.camera.lookAt(cx, cy - 0.2, 0);
       this.vrRoot.position.set(0, 0, 0); this.vrRoot.scale.setScalar(1); this.vrRoot.quaternion.identity(); this.world.position.set(0, 0, 0);
@@ -755,6 +755,7 @@ export class Renderer3D {
       else if (e.type === 'bossDie') { add(e.x, e.y, 70, ['#fff6d0', '#ff9a40', '#ff4020'], 10, 3); const D = BOSS_DROPS[e.boss]; if (D) { let floor = Math.floor(e.y); while (floor > 0 && !tileAt(g.def, e.x, floor - 0.5)) floor--; this.spawnChunks(D, e.x, e.y, floor, 1, true); } } // ボスの持ち物が跳ねて転がる
       else if (e.type === 'ghoulEmerge') add(e.x, e.y + 0.1, 14, ['#8a6a48', '#6a5238'], 4, 18);
       else if (e.type === 'wallHit') add(e.x, e.y, 6, ['#a59fb0', '#6c6678'], 3, 18);
+      else if (e.type === 'skid') add(e.x + e.dir * 0.25, e.y + 0.08, 14, ['#a89c8c', '#7a6e62', '#c8bcac'], 2.5, 18); // 急停止・切り返しの土ぼこり
       else if (e.type === 'secretOpen') { for (let x = e.x0; x < e.x1; x++) add(x + 0.5, e.y0 + 1, 10, ['#a59fb0', '#6c6678', '#d8d0c0'], 4, 18); }
       else if (e.type === 'graze') add(e.x, e.y + 0.1, 4, ['#ffffff', '#ffe9a0', '#9fd0ff'], 4, 0);
       else if (e.type === 'splash') add(e.x, e.y, 20, ['#cfefff', '#7ac8ff'], 6, 18);

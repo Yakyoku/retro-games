@@ -1,4 +1,4 @@
-import { hopPose, hopScaled, flail, blinkOpen, deathPose, crushPose, emergePose, responsePose, fireGait, smokeOffset } from './rules.js';
+import { hopPose, hopScaled, flail, blinkOpen, deathPose, crushPose, emergePose, responsePose, fireGait, smokeOffset, heroIdle } from './rules.js';
 // 2D のキャラクター（ベクターで描く。単位は 1 セル = S）。造形はすべてこの作品のオリジナル。
 //   主人公「ポンプ隊員」: 黄色いヘルメット＋ヘッドランプ、大きな目、緑のつなぎ、背中の赤い空気タンク、手元のノズルとホース
 //   追跡型「プクモ」: ミント色の丸い体、頭に双葉の触角、大きな目と頬。通り抜け中は砂の輪郭と目と触角だけ
@@ -106,10 +106,11 @@ export function drawHero(ctx, x, y, S, st, t) {
   // 手とノズル（発射中は前へ突き出す）。12/9: 手に動きを付けた
   //   送気のたび: 手前の手がホースを前へ押し出し（ポンプのひと押し）、ノズルを持つ手はぎゅっと握る（横に縮み、指の線が寄る）
   //   走り: 足と逆の位相で手前の手が前後に振れ、ノズルの手も小さく上下する
-  const pk = st.pumping >= 0 ? Math.sin(st.pumping * Math.PI) : 0; // 0 → 1 → 0（送気 1 回）
+  const ID = heroIdle(st.idle || 0); // 12/9: 待機のしぐさ（見回す・持ち直す）
+  const pk = st.pumping >= 0 ? Math.sin(st.pumping * Math.PI) : ID.grip; // 0 → 1 → 0（送気 1 回）。待機の持ち直しではゆるめて（負）→ 握り直す
   const swing = Math.sin(F.u * 2 * Math.PI) * F.k; // 走りの腕振り（-1〜1）
   const push = st.shooting ? 0.06 : 0.03 * pk;
-  const armY = (st.digging ? Math.sin(t * 30) * 0.04 : 0) + swing * 0.02;
+  const armY = (st.digging ? Math.sin(t * 30) * 0.04 : 0) + swing * 0.02 + ID.dip * 0.05;
   if (!st.cheer) { // 手前の手（ホースを握る）
     const s = 0.5 + 0.16 * pk - 0.1 * swing, bz = (a, b, c, d) => (1 - s) ** 3 * a + 3 * (1 - s) ** 2 * s * b + 3 * (1 - s) * s * s * c + s ** 3 * d;
     const hx = bz(-0.32, -0.2, 0.1, 0.3), hy = bz(-0.16, -0.36, 0.32, 0.08);
@@ -140,15 +141,16 @@ export function drawHero(ctx, x, y, S, st, t) {
   }
   // 頭（12/9）: 体の上下より少し遅れてついてきて（首のしなり）、前傾の 6 割を打ち消して目線を水平に保つ
   const lagBob = (heroFeet((st.walk || 0) - 0.05, st.moving ? 0 : (st.still ?? 1)).bob - F.bob) * 0.8;
-  ctx.translate(0.04, -0.06 + lagBob); ctx.rotate(-lean * 0.6); ctx.translate(-0.04, 0.06);
+  ctx.translate(0.04, -0.06 + lagBob); ctx.rotate(-lean * 0.6 + ID.tilt); ctx.translate(-0.04, 0.06);
   ctx.fillStyle = PAL.skin; circ(ctx, 0.04, -0.24, 0.2); ctx.fill(); ctx.stroke();
   // 目（大きく、進行方向を見る）
   const blink = 0.15 + 0.85 * blinkOpen(t, 0.37); // ばらばらの間隔で、なめらかに閉じて開く
-  ctx.fillStyle = PAL.ink; ell(ctx, 0.13, -0.22, 0.045, 0.07 * blink); ctx.fill();
-  ctx.fillStyle = '#fff'; circ(ctx, 0.145, -0.25, 0.017); ctx.fill();
-  ctx.fillStyle = '#ff9a8a'; ell(ctx, 0.06, -0.14, 0.045, 0.025); ctx.fill(); // 頬
+  const ex = 0.13 + ID.lookX * 0.11, ey = -0.22 + ID.lookY * 0.05; // 見回すと目が後ろ・上へ動く
+  ctx.fillStyle = PAL.ink; ell(ctx, ex, ey, 0.045, 0.07 * blink); ctx.fill();
+  ctx.fillStyle = '#fff'; circ(ctx, ex + 0.015, ey - 0.03, 0.017); ctx.fill();
+  ctx.fillStyle = '#ff9a8a'; ell(ctx, 0.06 + ID.lookX * 0.07, -0.14, 0.045, 0.025); ctx.fill(); // 頬（振り返ると顔の向きと一緒に後ろへ）
   // 鼻と口
-  ctx.fillStyle = '#f2b68a'; circ(ctx, 0.22, -0.18, 0.035); ctx.fill();
+  ctx.fillStyle = '#f2b68a'; circ(ctx, 0.22 + ID.lookX * 0.12, -0.18 + ID.lookY * 0.03, 0.035); ctx.fill();
   // ヘルメット
   ctx.fillStyle = PAL.helmet;
   ctx.beginPath(); ctx.arc(0.02, -0.28, 0.23, Math.PI * 1.02, Math.PI * 2.02); ctx.closePath(); ctx.fill(); ctx.stroke();

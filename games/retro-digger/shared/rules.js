@@ -172,6 +172,24 @@ export function smokeLag(s, v, t) {
 }
 // smokeOffset(k, v): 昇って k（0〜1）だけ経った煙の、後ろへの流れ（速さ v に比例し、高く昇った煙ほど大きく、少し曲がる）
 export function smokeOffset(k, v) { return -v * (0.55 * k + 0.25 * k * k); }
+// 主人公の待機（12/9: 立ち止まると呼吸の上下とまばたきだけで、周りを見る・ノズルを持ち直すしぐさがなかった）。
+// idle は立ち止まってからの秒。IDLE_START 秒たつと IDLE_SLOT 秒ごとに 1 つ、① 振り返って後ろと上を見回す ② ノズルを下ろして持ち直す、を交互に。
+// どれも 0 から始まって 0 に戻る（sin² の山）。動き出せば idle は 0 になり即座に消える（操作の反応は変えない）
+export const IDLE_START = 2.0, IDLE_SLOT = 3.2;
+export function heroIdle(idle) {
+  const z = { lookX: 0, lookY: 0, tilt: 0, grip: 0, dip: 0, kind: 0 };
+  if (!(idle > IDLE_START)) return z;
+  const u = idle - IDLE_START, n = Math.floor(u / IDLE_SLOT), p = (u - n * IDLE_SLOT) / 1.4; // しぐさは各枠の最初の 1.4 秒
+  if (p >= 1) return z;
+  const env = Math.sin(Math.PI * p) ** 2;
+  if (n % 2 === 0) { // 見回す: 後ろ → 上
+    const back = Math.sin(Math.PI * Math.min(1, p / 0.6)) ** 2, up = p > 0.4 ? Math.sin(Math.PI * (p - 0.4) / 0.6) ** 2 : 0;
+    return { ...z, lookX: -back, lookY: -up, tilt: -0.2 * up + 0.06 * back, kind: 1 };
+  }
+  // 持ち直す: ノズルを下げて手をゆるめ（grip < 0）→ ぎゅっと握り直す（grip > 0）
+  const g = p < 0.55 ? -Math.sin(Math.PI * p / 0.55) : Math.sin(Math.PI * (p - 0.55) / 0.45) * 0.8;
+  return { ...z, grip: g, dip: env, kind: 2 };
+}
 // 状態のつなぎ（12/9: 歩き→膨張・待機などで跳ねや揺れが 1 コマで消え、体と足が跳んでいた）。
 // 重み w を目標（0 か 1）へ 1 秒に 1/dur の速さで近づける。s に w と最後の時刻を持つ。間が 0.2 秒以上空いたら目標へ飛ぶ
 export const BLEND_DUR = 0.12;

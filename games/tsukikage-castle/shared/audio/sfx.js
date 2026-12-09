@@ -47,6 +47,7 @@ export const SFX = {
   hurtSq: sq(7, [[0, 'on', 88, 1, 0.6, -90], [14, 'off']], 20),
   land: pcm(0, [[0, 'pcm', 'tom', 10, 0.18]], 6),
   step: pcm(0, [[0, 'pcm', 'step', 0, 0.2]], 4),       // 足音（素足・胴着）
+  skid: pcm(0, [[0, 'pcm', 'noise', -2, 0.16], [2, 'pcm', 'noise', 3, 0.1], [5, 'pcm', 'step', -3, 0.12]], 10), // 急停止・切り返し: 靴底が床をこする「ザッ」（低めの擦れ 2 枚＋踏ん張りの一歩）
   stepArmor: pcm(0, [[0, 'pcm', 'step', 3, 0.22]], 4), // 足音（鎧: 少し高く硬い）
   stepGhoul: pcm(0, [[0, 'pcm', 'step', -5, 0.1], [3, 'pcm', 'noise', 7, 0.05]], 8), // 亡者: 引きずる湿った足（低く短い＋すれる音）
   stepBone: pcm(0, [[0, 'pcm', 'step', 12, 0.1]], 4),  // 骸骨兵: 骨の乾いた「カッ」（高く）
@@ -144,6 +145,7 @@ export const AUDIO_EVENTS = {
   tally: { sfx: ['tally'], throttle: 50, origin: 'arcade' },
   land: { sfx: ['land'], throttle: 100, origin: 'added' }, // 着地音（小さく）
   step: { by: (e) => [e.armor ? 'stepArmor' : 'step'], throttle: 60, origin: 'added' },
+  skid: { sfx: ['skid'], throttle: 150, origin: 'added' }, // 急停止・切り返しの滑り
   eStep: { by: (e) => [({ ghoul: 'stepGhoul', skeleton: 'stepBone', brute: 'stepBrute' })[e.kind]], throttle: 90, origin: 'added' }, // 雑魚の足音: 描く足が床に着く瞬間 // 走りの足音: かかとが着く瞬間（2D の土煙と同じ時）
 };
 // ボスの予備動作（core の状態名）→ 合図の音

@@ -125,6 +125,7 @@ export function step(g, input) {
     if (g.pump.state === 'attached') pumpDetach(g.pump, hooks(g), (t, d) => emit(g, t, d));
     if (dir) movePlayer(g, dir, dt); else P.moving = false;
   } else P.moving = false;
+  P.idle = P.moving && P.walk !== P.walkPrev ? 0 : (P.idle || 0) + dt; // 立ち止まってからの時間（待機のしぐさ。上限なし）
   P.go = P.moving && P.walk !== P.walkPrev ? (P.go || 0) + dt : 0; // 動き始めてからの時間（踏み出しの姿勢）
   P.still = P.moving && P.walk !== P.walkPrev ? 0 : Math.min(1, P.still + dt); P.walkPrev = P.walk; // 止まってからの時間（足を休みの姿勢へ戻す）
   // ② ポンプ

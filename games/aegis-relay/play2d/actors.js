@@ -535,7 +535,9 @@ export function createActors(R, A, fx, terrain) {
     if (!p.alive) { pl.had = false; for (const t of pl.tr) t.n = 0; return; }
     const vx = (p.x - p.px) * 60, vy = (p.y - p.py) * 60;
     // 傾きと推力は実時間のばね（60Hz の段つきを出さない）
-    pl.bank += (clamp(vx / TUNING.player.speed, -1, 1) - pl.bank) * (1 - Math.exp(-11 * dt));
+    { // 152 回目: 傾きを ばねに（動き出しは少し遅れて深く傾き、止まると反対へ少し行きすぎてから水平に戻る。以前は指数で行きすぎがなかった）
+      const h = Math.min(dt, 1 / 30); pl.bv = (pl.bv || 0) + ((clamp(vx / TUNING.player.speed, -1, 1) - pl.bank) * 150 - (pl.bv || 0) * 11) * h; pl.bank = clamp(pl.bank + pl.bv * h, -1.15, 1.15);
+    }
     const wantT = p.entering > 0 ? 2.1 : clamp(1 - vy / TUNING.player.speed * 0.55, 0.45, 1.6);
     pl.thrust += (wantT - pl.thrust) * (1 - Math.exp(-9 * dt)); pl.muzzle = Math.max(0, pl.muzzle - dt);
     { // 132 回目: 前後の沈み込み。縦の速さが変わると機首が下がる（加速）・上がる（減速）。ばねで少し行き過ぎてから戻る（位置のルールは変えない）

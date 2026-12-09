@@ -552,6 +552,9 @@ games/bio-hshooter/
 - 2026-12-10 02:40 自走 163 回目（動き 8 のまま、31 番 8→9）: models.js に servoAngle(st, 目標, wMax, aMax, dt)（1/240 秒の刻み、wDes = sign(d)·min(wMax, √(2·aMax·|d|) − aMax·h)、1 刻みで届けば目標で止める、刻みの余り st.acc ぶん w を先へ足した値を返す、止まった瞬間 st.stopT=0）。
   cannon: 砲塔を dampAngle(16) → servoAngle（CANNON_WMAX 4.5・CANNON_AMAX 40）、止まって 0.2 秒は砲身に 0.03·exp(−20t)·sin(220t) のガタつき、2 本目の砲身は 0.07 秒遅れて下がる。buildEnemy の返り値に servo（測定用）。
   途中で見つけたこと: ①刻みだけだと 144Hz で 1 コマの刻み数が 1 と 2 に揺れて段になる → 余りの先読み ②√(2ad) のままだと減速が 1 刻み遅れ、止まる直前に 1.1 rad/s 残って急停止（144fps で 105 rad/s²）→ −aMax·h。結果: 角加速度の最大 40/40/52.8（30/60/144fps、144 は動き出しのコマ）、行き過ぎ 0、向くまで 0.40 秒でそろう。第 3 面の自動操作で撃った瞬間の砲身と弾の向きの差 中央 0°・90% 0.2°・最大 28.5°（1163 発）。tests/servo.test.js
+- 2026-12-10 03:10 自走 164 回目（動き 8→9、32 番 8→9）: world.js に MEDIUM（面ごとの drag・lift・sway・spinDecay・pulse）と mediumStep(md, o, dt, t)。updateDebris（以前は一律 exp(−2.2dt)）と ghosts（一律 exp(−3dt)・回転は (1−k)）に使う。真空（第 3 面）は spinDecay 0 で ghost が回り続ける。破片と ghost に ph（流れの位相）。
+  0.8 秒・初速 6u/s: 進む 2.22 / 1.31 / 4.52 / 1.79u、上下 −0.44 / +0.50 / 0 / +0.22u、残る速さ 1.33 / 1.07 / 5.32 / 0.75。tests/medium.test.js（30/144fps の差も）。
+  ブラウザ（scratchpad med.mjs: 各面で bulwark 2・puff 2 を置いて killEnemy、debrisPool を 0.45 秒あけて 2 回読む＋撮影）: 例外 0。破片の使い回しで組の対応がずれるので速さの数値は使えなかった（Node のテストで確認）。全 32 項目が 9 以上になり観点を 9 に
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

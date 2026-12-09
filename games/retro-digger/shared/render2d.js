@@ -290,7 +290,7 @@ export function createRenderer2D(canvas) {
     }
     // 主人公
     const htn = turnTrack(TURNS.get(P) || (TURNS.set(P, {}), TURNS.get(P)), P.face, t);
-    const hst = { face: P.face, turn: htn, moving: P.moving, walk: P.walk / (SPR * 1.12), still: P.still, go: P.go || 0, dead: P.dead, deadT: g.phase === 'miss' ? g.phaseT : 0, cause: P.cause,
+    const hst = { face: P.face, turn: htn, moving: P.moving, walk: P.walk / (SPR * 1.12), still: P.still, go: P.go || 0, idle: g.phase === 'play' && g.pump.state === 'idle' ? P.idle || 0 : 0, dead: P.dead, deadT: g.phase === 'miss' ? g.phaseT : 0, cause: P.cause,
       pumping: g.pump.state === 'attached' ? 1 - g.pump.cool / RULES.pumpInterval : -1, shooting: g.pump.state === 'shoot',
       guard: P.guard, digging: P.digT > 0 && P.moving, cheer: !P.dead && (g.phase === 'clear' || g.phase === 'done') };
     if (!(P.guard > 0 && Math.floor(t * 12) % 2)) drawHero(ctx, px, py, S * SPR, hst, t);

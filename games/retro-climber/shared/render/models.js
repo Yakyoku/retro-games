@@ -120,9 +120,11 @@ export function makeHero() {
     hand.add(mesh(sph(0.062, 16, 12), glove, 0, -0.02, 0.005, 1, 0.95, 0.85));   // 手のひら
     hand.add(mesh(cyl(0.058, 0.06, 0.04, 14), glove, 0, 0.02, 0));
     // ミトンの 4 本指（ひとまとまり）と親指は関節。握る・こぶし・自然・開くを状態で変える（poseHero の手）
-    const fg = joint(hand, 0, -0.045, 0.004); fg.add(mesh(cap(0.05, 0.03), glove, 0, -0.035, 0, 1, 1, 0.72));
+    // 人さし指だけは別の関節（指さし・つまむ）。残りの 3 本はひとまとまり
+    const fg = joint(hand, s * 0.012, -0.045, 0.004); fg.add(mesh(cap(0.05, 0.03), glove, 0, -0.035, 0, 0.72, 1, 0.72));
+    const ix = joint(hand, s * -0.03, -0.045, 0.006); ix.add(mesh(cap(0.019, 0.04), glove, 0, -0.035, 0));
     const thj = joint(hand, s * -0.035, -0.01, 0.03); const th = mesh(cap(0.024, 0.04), glove, 0, -0.03, 0); thj.add(th); thj.rotation.z = s * 0.7;
-    arms.push({ sh, el, hand, fg, thj, s });
+    arms.push({ sh, el, hand, fg, ix, thj, s });
   }
   // 脚
   const legs = [];
@@ -148,7 +150,7 @@ export function makeHero() {
 // 主人公の姿勢（状態ごとに手続きで動かす。予備動作と誇張を入れる）
 export function poseHero(h, s, dt) {
   const u = h.userData; u.t += dt;
-  const t = u.t, A = u.arms, L = u.legs; u.gaze = null;
+  const t = u.t, A = u.arms, L = u.legs; u.gaze = null; u.fidget = null;
   if ((u.prevSwing || 0) > 0 && !(s.swingT > 0)) u.recoil = 0.22; u.prevSwing = s.swingT || 0; if (u.recoil > 0) u.recoil = Math.max(0, u.recoil - dt);
   // 関節の目標は最後に書いたものだけを、フレームの終わりに 1 回だけ追いかける（同じ関節を 2 回追うと速さが倍になって飛んでいた）
   const tgt = new Map();
@@ -277,20 +279,22 @@ export function poseHero(h, s, dt) {
       set(u.torso, leanT, 0, -sh * 0.05, 6);
       for (const l of L) { const free = l.s * sh < 0 ? a : 0; set(l.hp, -0.08 * free, 0, l.s * 0.03 * sh, 6); set(l.kn, 0.05 + 0.24 * free, 0, 0, 6); set(l.ft, -0.1 * free, 0, 0, 6); }
       bodyY -= 0.008 * a;
-      // 長い放置の仕草: 6 秒たったら 10 秒ごとに 1 つ（伸び → 安全帽を直す → 手をかざして上を見る の順）、1.8 秒かけて入って戻る
+      // 長い放置の仕草: 6 秒たったら 10 秒ごとに 1 つ（伸び → 安全帽を直す → 手をかざして上を見る → 上を指さす の順）、1.8 秒かけて入って戻る
       u.idleT = (u.idleT || 0) + dt; const gt = u.idleT - 6, lc = gt % 10; u.fidget = null;
       if (gt > 0 && lc < 1.8 && !(s.fear > 0.05) && !s.teeter) {
-        const kind = ['stretch', 'helmet', 'shade'][Math.floor(gt / 10) % 3], sm = (x) => x * x * (3 - 2 * x), e = sm(Math.max(0, Math.min(1, lc / 0.45, (1.8 - lc) / 0.45))); u.fidget = kind;
+        const kind = ['stretch', 'helmet', 'shade', 'point'][Math.floor(gt / 10) % 4], sm = (x) => x * x * (3 - 2 * x), e = sm(Math.max(0, Math.min(1, lc / 0.45, (1.8 - lc) / 0.45))); u.fidget = kind;
         if (kind === 'stretch') {   // 両腕を頭の上へ伸ばし、上体を反らしてつま先立ち
           for (const ar of A) { set(ar.sh, -2.9 * e, 0, ar.s * (0.12 + 0.25 * e), 10); set(ar.el, -0.1 * e - 0.35 * (1 - e), 0, 0, 10); }
           set(u.torso, leanT - 0.22 * e, 0, 0, 10); set(u.head, -0.08 - 0.35 * e, 0, 0, 10); for (const l of L) { set(l.hp, 0, 0, 0, 10); set(l.kn, 0.05, 0, 0, 10); set(l.ft, 0.35 * e, 0, 0, 10); } bodyY += 0.03 * e;
         } else if (kind === 'helmet') {   // 手前の手で安全帽のつばをつまんで直す（少し左右に動かす）
           const R = near; set(R.sh, -2.5 * e, 0, R.s * (0.25 + 0.15 * e), 12); set(R.el, -1.7 * e - 0.35 * (1 - e), Math.sin(lc * 9) * 0.15 * e, 0, 12); set(u.head, -0.02, -(s.facing || 1) * 0.35 * (1 - e), Math.sin(lc * 9) * 0.06 * e, 10);
+        } else if (kind === 'point') {   // 奥の手の人さし指で上（ゴンザのいる最上階）を指さし、そちらを見る
+          const R = (s.facing || 1) > 0 ? A[1] : A[0]; set(R.sh, -2.6 * e, 0, R.s * (0.15 + 0.25 * e), 12); set(R.el, -0.15 * e - 0.35 * (1 - e), 0, 0, 12); set(u.head, -0.08 - 0.4 * e, -(s.facing || 1) * 0.35 * (1 - e), 0, 10);
         } else {   // 片手をおでこにかざして、上（ゴンザのいる方）を見上げる
           const R = (s.facing || 1) > 0 ? A[1] : A[0]; set(R.sh, -2.2 * e, 0, R.s * 0.2, 12); set(R.el, -1.9 * e - 0.35 * (1 - e), 0, 0, 12); set(u.head, -0.08 - 0.45 * e, -(s.facing || 1) * 0.35 * (1 - e), 0, 10);
         }
       }
-    } else u.idleT = 0;
+    } else { u.idleT = 0; u.fidget = null; }
     // その場の向き変え: 体が回る速さ（u.yawV、rad/秒）に合わせて足を踏み替える（左右交互に上げて下ろす。約 60° で 1 歩）
     { const yv = Math.abs(u.yawV || 0); u.turnPh = yv > 1.2 && !run ? (u.turnPh || 0) + yv * dt * 3 : 0;
       if (u.turnPh > 0 && !(s.swingT > 0) && !(s.landT > 0)) { const st = Math.min(1, (yv - 1.2) / 3);
@@ -371,8 +375,11 @@ export function poseHero(h, s, dt) {
       const open = s.victory || s.state === 'dead' || fearN > 0.5 || (s.state === 'air' && s.vy < -1);
       const c = holding ? 1.5 : open ? -0.25 : s.moving && s.state === 'ground' ? 1.0 : 0.35;
       const tz = holding ? 1.0 : open ? -0.35 : 0.6;   // 親指: 大きいほど手のひら側へ巻く。開くときは外へ広げる
-      a.curl = damp(a.curl ?? c, c, 22, dt); a.thz = damp(a.thz ?? tz, tz, 22, dt);
-      a.fg.rotation.z = -a.s * a.curl; a.thj.rotation.z = a.s * a.thz; } }
+      // 人さし指: ふだんは 3 本と同じ形を少し遅れて追う（指ごとに速さが違う）。指さしでは伸ばし、安全帽をつまむときは親指と合わせて曲げる
+      const point = u.fidget === 'point' && a === ((s.facing || 1) > 0 ? A[1] : A[0]), pinch = u.fidget === 'helmet' && a === near;
+      const ci = point ? -0.1 : pinch ? 1.1 : c, c3 = point ? 1.5 : pinch ? 0.5 : c, tz2 = point ? 1.0 : pinch ? 0.9 : tz;
+      a.curl = damp(a.curl ?? c3, c3, 22, dt); a.thz = damp(a.thz ?? tz2, tz2, 22, dt); a.icurl = damp(a.icurl ?? ci, ci, 15, dt);
+      a.fg.rotation.z = -a.s * a.curl; a.ix.rotation.z = -a.s * a.icurl; a.thj.rotation.z = a.s * a.thz; } }
   // 手ぬぐいの振り子: 速さに比例して後ろへなびき（空気の抵抗）、加速・減速の慣性で振れ、ばね（ω=9・減衰比 0.25）で戻る。跳ぶと上下の動きでも跳ねる
   if (u.towel && dt > 0) {
     const tw = u.tw, spd = s.state === 'dead' ? 0 : s.state === 'air' ? 2.2 : s.moving ? 3 * (s.speedK ?? 1) : 0;

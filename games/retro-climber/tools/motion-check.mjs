@@ -181,6 +181,12 @@ const res = await page.evaluate(async () => {
     out.size = { idlePeriodS: idlePeriods, idlePeriodPredictedS: Object.fromEntries(Object.keys(idlePeriods).map((k) => [k, +((2 * Math.PI / 2.2) / TEMPO[k]).toFixed(2)])), heightsM: heights, sizeTable: SIZE, tempo: TEMPO, giantHeadSwayPeriodS: period, heroWalkBodyPerS: +(MOVE.walk / 0.95).toFixed(2), heroJumpBody: +(MOVE.jumpApex / 0.95).toFixed(2) }; }
   // ---- 18. 手と指: 状態ごとの指（4 本ひとまとまり）の曲げと親指の角度（度）
   { const one = (st) => { const h = makeHero(); new THREE.Scene().add(h); for (let k = 0; k < 30; k++) poseHero(h, { ...base, ...st }, 1 / 60); const a = h.userData.arms[0]; return [Math.round(Math.abs(a.fg.rotation.z) * 180 / Math.PI) * Math.sign(a.curl), Math.round(a.thj.rotation.z * a.s * 180 / Math.PI)]; };
+    const ixOf = (st, sec) => { const h = makeHero(); new THREE.Scene().add(h); for (let k = 0; k < Math.round(sec * 60); k++) poseHero(h, { ...base, ...st }, 1 / 60); const D = (v) => Math.round(v * 180 / Math.PI);
+      return h.userData.arms.map((a) => ({ index: D(Math.abs(a.ix.rotation.z)) * Math.sign(a.icurl), rest: D(Math.abs(a.fg.rotation.z)) * Math.sign(a.curl), thumb: D(a.thj.rotation.z * a.s) })); };
+    // 人さし指の遅れ: 自然 → 握る に変えたとき、3 本と人さし指がそれぞれ目標の 90% に達するまでの秒数
+    const lag = (() => { const h = makeHero(); new THREE.Scene().add(h); for (let k = 0; k < 30; k++) poseHero(h, { ...base }, 1 / 60); let t3 = null, ti = null; const a = h.userData.arms[0];
+      for (let k = 1; k <= 60; k++) { poseHero(h, { ...base, state: 'climb' }, 1 / 60); if (t3 == null && a.curl > 0.35 + 1.15 * 0.9) t3 = k / 60; if (ti == null && a.icurl > 0.35 + 1.15 * 0.9) ti = k / 60; } return { restS: +(t3 ?? 0).toFixed(3), indexS: +(ti ?? 0).toFixed(3) }; })();
+    out.handsIndex = { pointAt36_9s: ixOf({}, 36.9), pinchAt16_9s: ixOf({}, 16.9), idle: ixOf({}, 3), curlTo90pct: lag };
     out.hands = { 'fingers,thumb': { idle: one({}), run: one({ moving: true, speedK: 1 }), climb: one({ state: 'climb' }), hammer: one({ hammer: 5 }), fear: one({ fear: 1 }), victory: one({ victory: true }) }, changeS: 0.1 }; }
   // ---- 23. 物とのやりとり: はしごを 1.4 m/秒で 2m 登る間、手（握る点）と横木（0.3m 間隔）の距離。握っている間（手がほぼ止まっている）の距離と、持ち替えの回数
   { const h = makeHero(); new THREE.Scene().add(h); h.rotation.y = Math.PI; const dt = 1 / 60, V = new THREE.Vector3(); const prev = [null, null], hold = [], all = []; let swaps = 0; const lastR = [null, null];

@@ -58,8 +58,11 @@ step('左スティックで移動', x1 - x0 > 0.3, { dx: +(x1 - x0).toFixed(2) }
 // 右 A でジャンプ（空中に上がったか）
 await until(() => window.__game.run.g.player.state === 'ground', 5000);
 await ev(() => { window.__air = false; const f = () => { const p = window.__game.run.g.player; if (p.state === 'air' && p.vy > 0) window.__air = true; if (!window.__air) requestAnimationFrame(f); }; requestAnimationFrame(f); });
-await press('right', 'a-button', 300); await page.waitForTimeout(800);
-step('右 A でジャンプ', await ev(() => window.__air));
+const jumps0 = await ev(() => window.__game.run.g.stats.jumps);
+await press('right', 'a-button', 300);
+// 画面が重いと 1 フレームが長く、上昇中のフレームを見逃すことがあるので、跳んだ回数（論理の記録）でも確かめる
+await until((j0) => window.__air || window.__game.run.g.stats.jumps > j0, 4000, jumps0);
+step('右 A でジャンプ', await ev((j0) => window.__air || window.__game.run.g.stats.jumps > j0, jumps0));
 
 // 面の始めの大きな札が消えたあと、視界の外のゴンザ・ミナの向きを視界の縁の小さな札で示す（正面 -z からは横と頭上にいる）
 await ev(() => { window.__game.run.g.phaseT = 10; });

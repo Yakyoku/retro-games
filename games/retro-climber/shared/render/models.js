@@ -76,6 +76,10 @@ export function makeHero() {
   torso.add(mesh(cyl(0.192, 0.195, 0.05, 24), belt, 0, 0.04, 0, 1, 1, 0.9));
   torso.add(mesh(box(0.06, 0.045, 0.02), metal, 0, 0.04, 0.17));
   torso.add(mesh(box(0.08, 0.09, 0.06), belt, 0.15, 0.02, 0.07)); // 工具袋
+  // 腰の後ろに挟んだ手ぬぐい（揺れ物）。走るとなびき、止まると振り子のように揺れて戻る（poseHero の towel）
+  const towelM = M('towel', { color: 0xf2efe6, roughness: 0.85, side: THREE.DoubleSide });
+  const towel = joint(torso, -0.06, 0.05, -0.175);
+  towel.add(mesh(box(0.085, 0.17, 0.012), towelM, 0, -0.085, 0)); towel.add(mesh(box(0.087, 0.012, 0.014), stripe, 0, -0.15, 0));
   // 頭
   const neck = joint(torso, 0, 0.36, 0.01);
   const head = joint(neck, 0, 0, 0);
@@ -131,7 +135,7 @@ export function makeHero() {
 
   helm.traverse((o) => { if (o.isMesh) o.castShadow = false; });   // つばの影で顔が暗くならないように
   head.scale.setScalar(1.15);   // 頭を大きく（当時の作品のように、顔で役割が伝わる比率へ）
-  root.userData = { body, hips, torso, neck, head, helm, eyes, arms, legs, hammer, t: 0, squash: 0, lean: 0, blink: 0 };
+  root.userData = { body, hips, torso, neck, head, helm, eyes, arms, legs, hammer, towel, tw: { a: 0, v: 0, z: 0, zv: 0, spd: 0 }, t: 0, squash: 0, lean: 0, blink: 0 };
   return root;
 }
 
@@ -269,6 +273,17 @@ export function poseHero(h, s, dt) {
   if (s.state === 'ground' && s.moving && !(s.landT > 0) && !(s.pullT > 0)) { u._vbodyYs = dt > 0 ? (bodyY - u.bodyYs) / dt : 0; u.bodyYs = bodyY; } else spring(u, 'bodyYs', bodyY, 26, dt);
   u.body.position.y = u.bodyYs;   // 体の上下もばねで（引き上げ・着地の始まりで体が飛ばない）
   u.body.scale.set(1 / Math.sqrt(u.squash), u.squash, 1 / Math.sqrt(u.squash));
+  // 手ぬぐいの振り子: 速さに比例して後ろへなびき（空気の抵抗）、加速・減速の慣性で振れ、ばね（ω=9・減衰比 0.25）で戻る。跳ぶと上下の動きでも跳ねる
+  if (u.towel && dt > 0) {
+    const tw = u.tw, spd = s.state === 'dead' ? 0 : s.state === 'air' ? 2.2 : s.moving ? 3 * (s.speedK ?? 1) : 0;
+    const acc = (spd - tw.spd) / dt; tw.spd = spd;
+    const eq = Math.min(1.1, spd * 0.28) + (s.state === 'air' ? (s.vy > 0 ? 0.35 : -0.25) : 0), w = 9, z = 0.3, n = Math.max(1, Math.ceil(dt * 240)), hh = dt / n;
+    tw.v += Math.max(-40, Math.min(40, acc * 0.1));   // 加速の衝撃（速度に直接）
+    for (let i = 0; i < n; i++) { tw.v += (w * w * (eq - tw.a) - 2 * z * w * tw.v) * hh; tw.a += tw.v * hh; }
+    tw.a = Math.max(-0.6, Math.min(1.4, tw.a));
+    tw.zv += (w * w * (Math.sin(t * 1.7) * 0.04 - tw.z) - 2 * z * w * tw.zv) * dt; tw.z += tw.zv * dt;
+    u.towel.rotation.set(tw.a, 0, tw.z);
+  }
   // まばたき・目の向き
   u.blink -= dt; const closed = u.blink < 0.1 && u.blink > 0;
   if (u.blink < 0) u.blink = 2.5 + Math.random() * 2.5;
@@ -546,7 +561,7 @@ export function poseCaptive(m, s, dt) {
     set(u.head, -0.06, -(s.yaw || 0) * 0.85 + Math.sin(t * 1.1) * 0.18, 0); u.face = wave ? 'smile' : 'flat';   // 体は主人公の方へ、顔はこちらへ（表情が見える）
     y = Math.sin(t * 2) * 0.006;
   }
-  u.pony.rotation.x = damp(u.pony.rotation.x, 0.3 + Math.sin(t * 6) * 0.15 + y * 2, 8, dt);
+  u.pony.rotation.x = damp(u.pony.rotation.x, 0.3 + (s.state === 'run' ? 0.45 : 0) + Math.sin(t * (s.state === 'run' ? 11 : 6)) * 0.15 + y * 2, 8, dt);   // 走ると後ろへなびき、速く揺れる
   u.body.position.y = y;
   // 口の形は約 0.2 秒で入れ替える（古い口が縮み、新しい口が広がる。前は 0 秒で切り替わった）
   for (const [m, f] of [[u.mouth, 'flat'], [u.smile, 'smile'], [u.oh, 'oh']]) {

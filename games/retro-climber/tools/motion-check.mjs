@@ -109,6 +109,13 @@ const res = await page.evaluate(async () => {
   { let worst = 0, where = '';
     for (const st of STAGES) for (const p of st.platforms) { const sl = (p.y1 - p.y0) / (p.x1 - p.x0); const d = Math.abs(sl) * 0.09 * 100; if (d > worst) { worst = d; where = `${st.id}/${p.id}`; } }
     out.contact = { worstFootGapCm: +worst.toFixed(1), at: where, footIK: false }; }
+  // ---- 22. 揺れ物: 手ぬぐいの角度（静止→0.12 秒で最高速→1 秒走る→0.08 秒で止まる→静止）。なびく角度・止まったときの振れ戻り・収まるまで
+  { const h = makeHero(); new THREE.Scene().add(h); const dt = 1 / 60, a = [];
+    for (let i = 0; i < 210; i++) { const T = i * dt; const k = T < 0.5 ? 0 : T < 0.62 ? (T - 0.5) / 0.12 : T < 1.62 ? 1 : T < 1.7 ? 1 - (T - 1.62) / 0.08 : 0;
+      poseHero(h, { ...base, moving: k > 0.1, speedK: k, walkPhase: T * 12 }, dt); a.push(h.userData.towel.rotation.x); }
+    const D = (r) => Math.round(r * 180 / Math.PI), run = a.slice(70, 97), after = a.slice(102);
+    let settle = null; for (let i = after.length - 1; i >= 0; i--) if (Math.abs(after[i]) > 0.035) { settle = +((i + 1) / 60).toFixed(2); break; }
+    out.secondary = { towelRunDeg: D(run.reduce((s, v) => s + v, 0) / run.length), towelPeakDeg: D(Math.max(...a)), towelSwingBackDeg: D(Math.min(...after)), settleS: settle, minaPonyRun: '走ると +26° なびき、揺れが 6→11 rad/秒' }; }
   // ---- 15. やられ: 原因と当たった向きで反応が変わるか（倒れる向き・飛ばされる距離・最高点・つぶれ）
   { const one = (c, hd) => { const h = makeHero(); new THREE.Scene().add(h); h.rotation.y = 0.62; let top = 0, dx = 0, sq = 1;
       for (let i = 0; i <= 120; i++) { h.position.set(0, 0, 0); poseHero(h, { ...base, state: 'dead', deadT: i / 60, deathCause: c, hitDir: hd }, 1 / 60); top = Math.max(top, h.userData.body.position.y); dx = h.position.x; sq = Math.min(sq, h.userData.squash); }

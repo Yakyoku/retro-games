@@ -46,6 +46,8 @@ export const SFX = {
   armorCrunch: pcm(8, [[0, 'pcm', 'crunch', 3, 0.8], [6, 'pcm', 'ring', 0, 0.55]], 90),
   hurtSq: sq(7, [[0, 'on', 88, 1, 0.6, -90], [14, 'off']], 20),
   land: pcm(0, [[0, 'pcm', 'tom', 10, 0.18]], 6),
+  step: pcm(0, [[0, 'pcm', 'step', 0, 0.2]], 4),       // 足音（素足・胴着）
+  stepArmor: pcm(0, [[0, 'pcm', 'step', 3, 0.22]], 4), // 足音（鎧: 少し高く硬い）
   pitFall: sq(6, [[0, 'on', 84, 0, 0.85, -40], [60, 'off']], 70),
   // アイテム
   weaponGet: fm(6, [[0, 'on', 72, P.SFX_CHIME, 0.5, 0], [8, 'on', 79, P.SFX_CHIME, 0.5, 0], [16, 'on', 84, P.SFX_CHIME, 0.5, 0], [30, 'off']], 50),
@@ -137,7 +139,8 @@ export const AUDIO_EVENTS = {
   summon: { sfx: ['zapBig'], origin: 'arcade' },
   bossIntro: { sfx: ['gate'], origin: 'arcade' },
   tally: { sfx: ['tally'], throttle: 50, origin: 'arcade' },
-  land: { sfx: [], origin: 'none' }, // 着地音は鳴らさない（当時の雰囲気を変えないため。音は用意してある）
+  land: { sfx: ['land'], throttle: 100, origin: 'added' }, // 着地音（小さく）
+  step: { by: (e) => [e.armor ? 'stepArmor' : 'step'], throttle: 60, origin: 'added' }, // 走りの足音: かかとが着く瞬間（2D の土煙と同じ時）
 };
 // ボスの予備動作（core の状態名）→ 合図の音
 // 武器ごとの命中音（FM・PCM・矩形波の別々の枠に重ねる）

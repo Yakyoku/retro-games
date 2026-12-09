@@ -40,6 +40,9 @@ export const RUN_KEYS = [
   [0.75, -0.50, 0.25, 0.62, 0.90, 0.45, 0.05, 0.10],    // 蹴り出し: 体が一番高い
   [1.00, -RUN_A, 0.35, RUN_A, 0.10, 0.6, 0.00, 0.12],   // 次の接地（左右が入れ替わる）
 ];
+// 足が実際に床へ着くのは半歩の 0.18 のところ（「接地」のキーは足を前へ伸ばしたところで、まだ 17cm 浮いている）。足音・土煙はここで出す
+export const STEP_U = 0.18;
+export const stepIndex = (walkPhase) => Math.floor(walkPhase / (STRIDE / 2) - STEP_U);
 export const runKey = (u) => keyed(RUN_KEYS, u);
 // 梯子（1 周期 = climbPhase 2）: [位置, 前腕の肩, 後腕の肩, 前脚腿, 膝, 後脚腿, 膝, 上下]
 // 伸ばす（片腕を上の段へ・反対の脚を上げる）→ 引き上げる（体が持ち上がり、上げた脚で段を踏む）→ 左右を入れ替え

@@ -43,3 +43,18 @@ test('四足: 牙獣の歩きは 後左→前左→後右→前右、突進は�
   const a = beastLegs({ st: 'walk', face: 1 }, { walk: 1 }), b = beastLegs({ st: 'walk', face: 1 }, { walk: 1.01 }), cc = beastLegs({ st: 'walk', face: -1 }, { walk: 1.01 });
   assert.ok(Math.sign(b[0] - a[0]) === -Math.sign(cc[0] - beastLegs({ st: 'walk', face: -1 }, { walk: 1 })[0]));
 });
+
+test('足音: 走ると半歩ごとに 1 回、足が床に着くコマ（半歩の 0.18）で鳴る', async () => {
+  const { STRIDE, knightPose, knightJoints } = await import('../shared/anim.js');
+  const { AUDIO_EVENTS, SFX } = await import('../shared/audio/sfx.js');
+  assert.ok(SFX.step && SFX.stepArmor && AUDIO_EVENTS.step.by({ armor: true })[0] === 'stepArmor');
+  const g = createGame({ noEnemies: true, stage: 0 }); for (let i = 0; i < 400 && g.mode !== 'play'; i++) step(g, {});
+  const p = g.player; let n = 0, t = 0; const at = [];
+  for (let i = 0; i < 240; i++) { g.events.length = 0; step(g, { right: true }); t += TICK; if (g.events.some((e) => e.type === 'step')) { n++; at.push(i); }
+    if (g.events.some((e) => e.type === 'step') && i > 30) { const J = knightJoints(knightPose(p, t), p.face); const lo = Math.min(J.legF[1][1], J.legB[1][1]); assert.ok(lo < 0.045, `足音のコマで足が着いている（${lo.toFixed(3)}）`); } }
+  const sps = (at.length - 1) / ((at[at.length - 1] - at[0]) * TICK), want = 2 * Math.abs(p.vx) / STRIDE;
+  assert.ok(Math.abs(sps - want) / want < 0.05, `1 秒 ${sps.toFixed(2)} 歩（歩幅からの値 ${want.toFixed(2)}）`);
+  // 止まっていると鳴らない
+  let quiet = 0; for (let i = 0; i < 60; i++) { g.events.length = 0; step(g, {}); if (i > 2 && g.events.some((e) => e.type === 'step')) quiet++; }
+  assert.equal(quiet, 0);
+});

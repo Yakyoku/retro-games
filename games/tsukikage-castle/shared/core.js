@@ -2,7 +2,7 @@
 // 60Hz 固定。乱数は状態に持つので、同じ入力列なら同じ結果になる（テストと到達確認に使う）。
 import { TICK, PLAYER as P, DIFFICULTY, WEAPONS, SCORE, ENEMIES, BOSSES } from './config.js';
 import { getStages, T } from './stages.js';
-import { THROW_T } from './anim.js';
+import { THROW_T, stepIndex } from './anim.js';
 
 const VIEW_W = 24, VIEW_H = 13.5;
 // 見えている範囲（u）。描画側が画面の形に合わせて広げられる（2D は最大 32×18）。敵の出現・カメラ・弾の消去はこれに従う
@@ -81,7 +81,7 @@ function resetAttempt(g, fresh) {
 function makePlayer(x, y) {
   return { x, y, px: x, py: y, vx: 0, vy: 0, face: 1, ground: true, onMover: -1, armor: true, inv: 0, crouch: false, climb: false, ladderX: 0,
     fireCD: 0, throwT: 0, stopT: 0, leap: false, hurtT: 0, deadT: 0, coyote: 0, buffer: 0, atkBuf: 0, state: 'idle', st: 0, landT: 0, turnT: 0, drop: 0, cause: '', w: P.w, h: P.hStand,
-    walkPhase: 0, climbPhase: 0, armorT: 0, dir: 0, safe: { x, y } };
+    walkPhase: 0, stepI: -1, climbPhase: 0, armorT: 0, dir: 0, safe: { x, y } };
 }
 
 export function emit(g, type, data = {}) { g.events.push({ type, ...data }); }
@@ -349,6 +349,7 @@ function updatePlayer(g, inp, pr) {
   if (p.ground || p.vy < -P.apexVy) p.leap = false; // 頂点を過ぎたら、または着地したら通常の重力
   if (p.ground && wasAir) { p.landT = 0.12; emit(g, 'land'); if (!inp.left && !inp.right) p.vx = 0; }
   if (p.ground) p.walkPhase += Math.abs(p.vx) * dt;
+  { const si = stepIndex(p.walkPhase); if (p.ground && !wasAir && p.vx !== 0 && si !== p.stepI) emit(g, 'step', { x: p.x, armor: p.armor }); p.stepI = si; } // 走りの足音: 足が床に着く瞬間（半歩ごと）
   // 状態
   if (!p.ground) setState(p, p.vy > 0 ? 'jump' : 'fall');
   else if (p.crouch) setState(p, 'crouch');

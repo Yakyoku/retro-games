@@ -24,6 +24,8 @@ export function makeSamples() {
     hat: gen(R, 0.07, (t, u, st) => hp(st, metal(t) * 0.6 + rnd() * 0.4, 0.2) * Math.exp(-t * 60) * 0.6),
     ohat: gen(R, 0.34, (t, u, st) => hp(st, metal(t) * 0.6 + rnd() * 0.4, 0.2) * Math.exp(-t * 8) * 0.45),
     tom: gen(R, 0.36, (t, u, st) => sine(st, 80 + 110 * Math.exp(-t * 16), R) * Math.exp(-t * 8) * 1.0 + rnd() * 0.1 * Math.exp(-t * 40)),
+    // 足音: かかとが着く低い「トッ」＋砂利の短いざらつき（0.08 秒）
+    step: gen(R, 0.08, (t, u, st) => { st.lp += (rnd() - st.lp) * 0.35; return sine(st, 70 + 90 * Math.exp(-t * 60), R) * Math.exp(-t * 45) * 0.9 + st.lp * 1.2 * Math.exp(-t * 70); }),
     crash: gen(R, 1.6, (t, u, st) => hp(st, metal(t * 0.8) * 0.5 + rnd() * 0.5, 0.3) * 0.55 * Math.exp(-t * 2.2)),
     noise: gen(R, 0.7, (t, u, st) => { st.lp += (rnd() - st.lp) * (0.5 - u * 0.4); return st.lp * Math.exp(-t * 4.5) * 1.3; }),
     metal: gen(R, 0.4, (t, u, st) => { const a = Math.sin(t * 2 * Math.PI * 517), b = Math.sin(t * 2 * Math.PI * 1373), c = Math.sin(t * 2 * Math.PI * 731); return a * b * c * 0.9 * Math.exp(-t * 8) + rnd() * 0.15 * Math.exp(-t * 30); }),

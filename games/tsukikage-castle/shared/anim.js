@@ -127,6 +127,21 @@ function pushPose(P, k, time) {
   }
   P.ankF = lerp(P.ankF, 0, k); P.ankB = lerp(P.ankB, 0.6, k); P.push = k; P.runK = lerp(P.runK, 0.4, k);
 }
+// 走りながらの切り返し（core の p.revT が REV_T→0）: 慣性で前の向きへ流れる体を、後ろ（＝前の向き）の床に突っ張った脚で受け止めて蹴り返す。
+// core が切り返しの瞬間に脚の周期を REV_U（後ろの脚が体の 0.12u 後ろで床に着いている所）へ合わせるので、蹴る足は走りの逆運動学のまま床に止まり、
+// 体が進むと伸びきって離れる。ここでは前の膝を高く引き上げ、腰を落として体を新しい向きへ倒し、腕を脚と逆に振る（蹴る足は腰が下がっても床に残す）
+export const REV_T = 0.13, REV_U = 0.69;
+export const REV = { lean: 0.38, bob: -0.08, knee: [0.17, 0.16], armF: -1.0, armB: 1.1, head: 0.12, cape: 0.15 };
+function revPose(P, p) {
+  const k = ease(Math.min(1, p.revT / REV_T)), fB = legEnd(-0.04, P.hipY + P.bob, P.legB), onFloor = fB[1] < BONES.foot + 0.01;
+  P.lean = lerp(P.lean, REV.lean, k); P.bob = lerp(P.bob, REV.bob, k); P.head = lerp(P.head, REV.head, k); P.cape = lerp(P.cape, REV.cape, k);
+  const hy = P.hipY + P.bob;
+  if (onFloor) P.legB = ikLeg(-0.04, hy, fB[0], fB[1]);                                  // 腰を落としても蹴る足は床の同じ所
+  const lF = ikLeg(0.04, hy, REV.knee[0], BONES.foot + REV.knee[1]);
+  P.legF = [lerp(P.legF[0], lF[0], k), lerp(P.legF[1], lF[1], k)]; P.ankF = lerp(P.ankF, -0.2, k);
+  P.armF = [lerp(P.armF[0], REV.armF, k), lerp(P.armF[1], -0.5, k)]; P.armB = [lerp(P.armB[0], REV.armB, k), lerp(P.armB[1], -0.9, k)];
+  P.rev = k;
+}
 // 踏み切りの蹴りの強さ（1→0）。地面から跳んだ（前の状態が走り・待機・しゃがみ）ときだけ、跳んでから 0.12 秒は 1、続く 0.15 秒で 0 へ
 export const JUMP_KICK = { legB: [-0.32, 0.04], legF: [1.25, 1.6], armF: [2.4, -0.25], armB: [1.7, -0.35], ankB: 0.95, lean: 0.12, cape: 0.7 };
 export function jumpKick(p) {
@@ -182,6 +197,7 @@ export function knightPose(p, time) {
     }
     plantRun(P, half, P.runK, lead);
     if (p.pushK > 0) pushPose(P, ease(Math.min(1, p.pushK)), time);
+    if (p.revT > 0) revPose(P, p);
     // どの瞬間もつま先が床より下に入らないように、足首の高さで下向きの角度を抑える
     for (const [key, ak, hx] of [['legF', 'ankF', 0.04], ['legB', 'ankB', -0.04]]) { const ay = legEnd(hx, P.hipY + P.bob, P[key])[1]; if (P[ak] > 0) P[ak] = Math.min(P[ak], Math.asin(Math.max(0, Math.min(1, (ay - BONES.foot) / TOE)))); }
   } else if (st === 'jump' || st === 'fall') {
@@ -273,7 +289,7 @@ export function knightPose(p, time) {
     P.armB = [lerp(P.armB[0], k[2], w), P.armB[1]];
     P.lean += k[3] * w; P.squash *= 1 + k[4] * w;
   }
-  if (p.turnT > 0) P.lean -= 0.15 * (p.turnT / 0.08);
+  if (p.turnT > 0 && !(p.revT > 0)) P.lean -= 0.15 * (p.turnT / 0.08); // 走りながらの切り返しは前へ倒す（revPose）
   P.plume = Math.sin(time * 5) * 0.08 + (st === 'run' ? 0.3 : 0) + (st === 'jump' ? -0.3 : 0);
   return P;
 }

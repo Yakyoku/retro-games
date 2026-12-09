@@ -1,4 +1,4 @@
-import { hopPose, hopScaled, flail, blinkOpen, deathPose, crushPose, emergePose, responsePose, fireGait } from './rules.js';
+import { hopPose, hopScaled, flail, blinkOpen, deathPose, crushPose, emergePose, responsePose, fireGait, smokeOffset } from './rules.js';
 // 2D のキャラクター（ベクターで描く。単位は 1 セル = S）。造形はすべてこの作品のオリジナル。
 //   主人公「ポンプ隊員」: 黄色いヘルメット＋ヘッドランプ、大きな目、緑のつなぎ、背中の赤い空気タンク、手元のノズルとホース
 //   追跡型「プクモ」: ミント色の丸い体、頭に双葉の触角、大きな目と頬。通り抜け中は砂の輪郭と目と触角だけ
@@ -334,7 +334,7 @@ export function drawFire(ctx, x, y, S, st, t) {
   for (let i = 0; i < 3; i++) {
     const k = (t * puffRate * 0.5 + i / 3) % 1;
     ctx.fillStyle = charging ? `rgba(255,200,120,${0.7 * (1 - k)})` : `rgba(220,210,200,${0.55 * (1 - k)})`;
-    circ(ctx, -0.11 - k * 0.12, cy - 0.18 - k * 0.35, 0.05 + k * 0.07); ctx.fill();
+    circ(ctx, -0.11 - k * 0.12 + smokeOffset(k, st.smoke || 0), cy - 0.18 - k * 0.35 + Math.abs(st.smoke || 0) * k * 0.08, 0.05 + k * 0.07); ctx.fill(); // 12/9: 進むと後ろへたなびき、止まるとゆっくり真上へ戻る
   }
   // 胴（釜）
   const g = ctx.createRadialGradient(-w * 0.3, -h * 0.4, 0.02, 0, 0, w * 1.2);

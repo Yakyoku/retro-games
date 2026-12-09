@@ -163,6 +163,15 @@ export function fireGait(anim, spd, w = 1) {
   });
   return { feet, sink: 0.025 * Math.max(feet[0].sq, feet[1].sq), A };
 }
+// 煙のたなびき（12/9: ボイランの煙突の煙は進んでも止まっても真上へ同じように昇った）。
+// smokeLag: 煙が受ける「風」（体の速さ）を時定数 SMOKE_TAU 秒で追う（止まっても急には真上へ戻らない）。s に v と t を持つ
+export const SMOKE_TAU = 0.45;
+export function smokeLag(s, v, t) {
+  if (s.st === undefined || t < s.st || t - s.st > 0.3) { s.sv = v; s.st = t; return v; }
+  s.sv += (v - s.sv) * (1 - Math.exp(-(t - s.st) / SMOKE_TAU)); s.st = t; return s.sv;
+}
+// smokeOffset(k, v): 昇って k（0〜1）だけ経った煙の、後ろへの流れ（速さ v に比例し、高く昇った煙ほど大きく、少し曲がる）
+export function smokeOffset(k, v) { return -v * (0.55 * k + 0.25 * k * k); }
 // 状態のつなぎ（12/9: 歩き→膨張・待機などで跳ねや揺れが 1 コマで消え、体と足が跳んでいた）。
 // 重み w を目標（0 か 1）へ 1 秒に 1/dur の速さで近づける。s に w と最後の時刻を持つ。間が 0.2 秒以上空いたら目標へ飛ぶ
 export const BLEND_DUR = 0.12;

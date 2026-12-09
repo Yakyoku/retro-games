@@ -530,6 +530,8 @@ export function createActors(R, A, fx, terrain) {
   }
   function drawPlayer(c, g, F, hitbox) {
     const p = g.player, dt = F.dt, time = F.time, x = F.ppx, y = F.ppy;
+    if (pl.wasDocked && !p.docked && !R.low) wrecks.push({ key: 'gear4', x: F.ppx, y: F.ppy, vx: (p.x - p.px) * 20, vy: 60, rot: 0, vr: (Math.random() < 0.5 ? -1 : 1) * 2.4, t: 0, T: 1.2, sm: 0 }); // 151 回目: 合体が解けた（やられた・身代わり）ときは、増設の翼が回りながら落ちていく（1 コマで消さない）
+    pl.wasDocked = p.docked;
     if (!p.alive) { pl.had = false; for (const t of pl.tr) t.n = 0; return; }
     const vx = (p.x - p.px) * 60, vy = (p.y - p.py) * 60;
     // 傾きと推力は実時間のばね（60Hz の段つきを出さない）

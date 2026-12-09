@@ -18,6 +18,24 @@ export function squashY(y, ax = 0.5) { const inv = 1 / Math.max(0.05, y); return
 // 被弾のつぶれ（横に広がり縦につぶれ、奥は体積が保たれる分だけ）と柔らかい体の揺れ。どちらも x·y·z = 1
 export function hitSquash(k, sq) { const x = 1 + k * sq, y = 1 - k * 0.6 * sq; return [x, y, 1 / (x * y)]; }
 export function jiggle(j) { const x = 1 + j * 0.13, y = 1 - j * 0.11; return [x, y, 1 / (x * y)]; }
+// サーボ（動き 31 番、自走 163）: 角速度と角加速度に上限のある機械の回転。止まる距離から逆算して減速し、行き過ぎない（台形の速度）。
+// 1/240 秒の刻みで回すので描画の速さによらない。st = { a, w }。止まった瞬間に st.stopT = 0（ガタつきの演出に使う）
+export function servoAngle(st, target, wMax, aMax, dt) {
+  if (st.a == null) { st.a = target; st.w = 0; st.stopT = 9; return st.a; }
+  const h = 1 / 240; st.acc = Math.min(0.25, (st.acc || 0) + dt);
+  while (st.acc >= h) { st.acc -= h;
+    const d = Math.atan2(Math.sin(target - st.a), Math.cos(target - st.a));
+    const wDes = Math.sign(d) * Math.min(wMax, Math.max(0, Math.sqrt(2 * aMax * Math.abs(d)) - aMax * h)); // 1 刻み先を見て減速（遅れると止まる直前に 1 rad/s 残って急停止した）
+    const was = Math.abs(st.w); st.w += Math.max(-aMax * h, Math.min(aMax * h, wDes - st.w));
+    const step = st.w * h;
+    if ((d > 0 && step >= d) || (d < 0 && step <= d) || (Math.abs(d) < 0.002 && Math.abs(st.w) < aMax * h * 2)) { st.a += d; if (was > 0.8) st.stopT = 0; st.w = 0; } // 届いたら止める（行き過ぎない）
+    else st.a += step;
+  }
+  st.stopT = (st.stopT ?? 9) + dt;
+  // 刻みの余り（st.acc）だけ先へ進めた位置を返す（144Hz などで 1 コマの刻み数が 1 と 2 に揺れて、動きが段になるのを防ぐ）
+  const d2 = Math.atan2(Math.sin(target - st.a), Math.cos(target - st.a)), ex = st.w * st.acc;
+  return st.a + (Math.abs(ex) > Math.abs(d2) && Math.sign(ex) === Math.sign(d2) ? d2 : ex);
+}
 export function dampAngle(cur, target, k, dt) { const d = Math.atan2(Math.sin(target - cur), Math.cos(target - cur)); return cur + d * (1 - Math.exp(-k * dt)); }
 // ばね（少しだけ行き過ぎて戻る。ζ=0.75）
 export function spring(st, target, w, dt, zeta = 0.75) {
@@ -656,6 +674,7 @@ B.skimmer = () => {
   const f = mesh(geo('sk-f', () => new THREE.SphereGeometry(0.1, 8, 6)), M.gMagenta); f.position.x = 0.55; g.add(f);
   return { face: true, obj: g, anim() {} };
 };
+const CANNON_WMAX = 4.5, CANNON_AMAX = 40; // 艦砲の砲塔のサーボ（自走 163）
 B.cannon = () => {
   const M = materials(), g = new THREE.Group();
   const base = mesh(geo('cn-b', () => new THREE.CylinderGeometry(0.85, 1.0, 0.4, 16)), M.amberShell); base.position.y = -0.4; /* 自走 111: 船体の材質の台座が闇に沈み、砲が背景との差 ΔE 8〜15 だった */ g.add(base);
@@ -666,16 +685,20 @@ B.cannon = () => {
   const lamp = mesh(geo('cn-l', () => new THREE.SphereGeometry(0.1, 8, 6)), M.gAmber); lamp.position.set(0, 0.25, 0.4); g.add(lamp);
   const heatM = new THREE.MeshBasicMaterial({ color: 0xff6a20, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
   const heats = barrels.map((b) => { const h = mesh(geo('cn-h', () => new THREE.SphereGeometry(0.13, 10, 8)), heatM); h.position.x = 1.08; b.add(h); return h; });
-  let ang = null, recoil = 0, lastBurst = 0, heat = 0, smokeT = 0;
-  return { obj: g, anim(e, t, a = 1, dt = 1 / 60, ctx = {}) {
+  const sv = {}; let recoil = 0, recoil2 = 0, delay2 = -1, lastBurst = 0, heat = 0, smokeT = 0;
+  return { obj: g, bar, servo: sv, anim(e, t, a = 1, dt = 1 / 60, ctx = {}) {
     g.rotation.z = e.flip ? Math.PI : 0;
-    const target = lang(e, a); ang = ang == null ? target : dampAngle(ang, target, 16, dt);
-    bar.rotation.z = e.flip ? ang + Math.PI : ang;
-    // 撃つたびに砲身が後ろへ下がって戻る
-    if (e.burst !== lastBurst && e.burst < lastBurst) { recoil = 1; heat = Math.min(1.2, heat + 0.45); } lastBurst = e.burst;
+    // 自走 163: 砲塔はサーボで回る（角速度 4.5 rad/s・角加速度 40 rad/s² まで）。以前は指数の追従で、狙いが変わった瞬間に最高速で回り出した（機械らしくない）。
+    // 止まった瞬間に砲身が小さくガタつく（0.03rad、35Hz、0.15 秒で消える）
+    const ang = sv.out = servoAngle(sv, lang(e, a), CANNON_WMAX, CANNON_AMAX, dt);
+    const clunk = sv.stopT < 0.2 ? 0.03 * Math.exp(-sv.stopT * 20) * Math.sin(sv.stopT * 220) : 0;
+    bar.rotation.z = (e.flip ? ang + Math.PI : ang) + clunk;
+    // 撃つたびに砲身が後ろへ下がって戻る。2 本目は 0.07 秒遅れて下がる（部品ごとの遅れ）
+    if (e.burst !== lastBurst && e.burst < lastBurst) { recoil = 1; delay2 = 0.07; heat = Math.min(1.2, heat + 0.45); } lastBurst = e.burst;
+    if (delay2 >= 0) { delay2 -= dt; if (delay2 < 0) recoil2 = 1; }
     heat = Math.max(0, heat - dt * 0.6); heatM.opacity = Math.min(1, heat) * (0.7 + 0.3 * Math.sin(t * 30));
     smokeT -= dt; if (heat > 0.25 && smokeT <= 0 && ctx.emit) { smokeT = 0.12; const fx = Math.cos(bar.rotation.z) * 1.1, fy = 0.05 + Math.sin(bar.rotation.z) * 1.1; ctx.emit('smoke', e.flip ? -fx : fx, e.flip ? -fy : fy); }
-    recoil = damp(recoil, 0, 9, dt); for (const b of barrels) b.position.x = -0.18 * recoil;
+    recoil = damp(recoil, 0, 9, dt); recoil2 = damp(recoil2, 0, 9, dt); barrels[0].position.x = -0.18 * recoil; barrels[1].position.x = -0.18 * recoil2;
     lamp.visible = e.cd < 30 || Math.floor(t * 3) % 2 === 0; lamp.scale.setScalar(e.cd < 30 ? 1.6 + Math.sin(t * 40) * 0.3 : 1);
   } };
 };
@@ -879,5 +902,5 @@ export function buildEnemy(e) {
   addOutline(r.obj, e.boss ? 0.045 : Math.max(0.012, e.r * 0.035), e.boss || e.r >= 0.8 ? 1 : 2);
   let flash = null;
   if (!e.boss) { flash = flashShell(e.r * 1.05); holder.add(flash); }
-  return { obj: holder, inner: r.obj, anim: r.anim, face: !!r.face, organic: !!r.organic, chains: r.chains || null, flash, boss: !!e.boss, legs: r.legs || null, body: r.body || null /* 測定用（tools/motion.mjs） */ };
+  return { obj: holder, inner: r.obj, anim: r.anim, face: !!r.face, organic: !!r.organic, chains: r.chains || null, flash, boss: !!e.boss, legs: r.legs || null, body: r.body || null, servo: r.servo || null /* 測定用（tools/motion.mjs・tests） */ };
 }

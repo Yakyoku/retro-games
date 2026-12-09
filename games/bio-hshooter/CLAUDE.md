@@ -549,6 +549,9 @@ games/bio-hshooter/
   後: 30/60fps 外 0・最小 0.03/0.024・中央 0.29/0.28u、120fps は 672 中 3 が −0.021u。STEP_DEV 0.22 も試したが外 1・最小 −0.073 で 0.3 のまま。motion.mjs は環境変数 BAL_K・STEP_DEV で差し替えられる。滑り 0・歩数 7.0/秒・足音のずれ 0・transitions の跳び 0。tests/balance.test.js（Node で buildEnemy の anim を 30/60/144fps・左右に 6 秒）
 - 2026-12-10 02:10 自走 162 回目（動き 8 のまま、28 番 8→9）: models.js に squashY(y, ax)（横 = (1/y)^ax・奥 = (1/y)^(1−ax)）・hitSquash(k, sq)・jiggle(j)（どちらも z = 1/(x·y)）。体積が変わっていた所: スティルターの体 (1+(1−k)·0.5, k, 1+(1−k)·0.3)＝しゃがみで約 −10% → squashY(k, 0.6)、SEED の弾み (sq, 2−sq, 2−sq)＝sq 1.2 で 0.77 → (sq, 1/√sq, 1/√sq)、ハッチャーの袋とパフ (k, 2−k, k) → (k, 1/k², k)、world.js の被弾のつぶれ (1+k·sq, 1−0.6k·sq, 1+0.5k·sq)＝+13% → hitSquash、柔らかい体の揺れ +5% → jiggle。
   tools/principles.mjs（Node で anim を 60fps に回す。FRAMES=1 でコマの表）: 全場面で体積のずれ 0%、スティルターは縦 0.735〜1.197・しゃがみ 0.265・着地のあとの行き過ぎ 0.042、SEED 0.929〜1.05、ハッチャー 0.786〜1.15。測定用に hatcher の返り値へ body（袋）。tests/principles.test.js。transitions の段 0・着地のつぶれ 16/27/37% は変わらず。ギャラリー（tellshot を scratchpad に複製して stilter crouch 0/2・hatcher cd 80/3）で見た目を確認
+- 2026-12-10 02:40 自走 163 回目（動き 8 のまま、31 番 8→9）: models.js に servoAngle(st, 目標, wMax, aMax, dt)（1/240 秒の刻み、wDes = sign(d)·min(wMax, √(2·aMax·|d|) − aMax·h)、1 刻みで届けば目標で止める、刻みの余り st.acc ぶん w を先へ足した値を返す、止まった瞬間 st.stopT=0）。
+  cannon: 砲塔を dampAngle(16) → servoAngle（CANNON_WMAX 4.5・CANNON_AMAX 40）、止まって 0.2 秒は砲身に 0.03·exp(−20t)·sin(220t) のガタつき、2 本目の砲身は 0.07 秒遅れて下がる。buildEnemy の返り値に servo（測定用）。
+  途中で見つけたこと: ①刻みだけだと 144Hz で 1 コマの刻み数が 1 と 2 に揺れて段になる → 余りの先読み ②√(2ad) のままだと減速が 1 刻み遅れ、止まる直前に 1.1 rad/s 残って急停止（144fps で 105 rad/s²）→ −aMax·h。結果: 角加速度の最大 40/40/52.8（30/60/144fps、144 は動き出しのコマ）、行き過ぎ 0、向くまで 0.40 秒でそろう。第 3 面の自動操作で撃った瞬間の砲身と弾の向きの差 中央 0°・90% 0.2°・最大 28.5°（1163 発）。tests/servo.test.js
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

@@ -277,3 +277,24 @@ test('歩き: 二本足の雑魚の足はかかとから着き（つま先が上
     assert.ok(seen.strike && seen.flat && seen.push); assert.ok(jump < 0.06, `${kind} 角度の飛び ${jump}`);
   }
 });
+
+test('方向転換: 走りながら切り返すと、後ろ（前の向き）の床に突っ張った脚で蹴り返し（足は床に止まる）、体を新しい向きへ倒して前の膝を引き上げる。立ち止まってからの向き変えは出ない', async () => {
+  const { REV_T } = await import('../shared/anim.js');
+  const run = (pre) => {
+    const g = createGame({ noEnemies: true, stage: 0 }); for (let i = 0; i < 400 && g.mode !== 'play'; i++) step(g, {});
+    const p = g.player; let t = 0, kp = null; const rec = [];
+    for (const [inp, n] of [[{}, 20], [{ right: true }, 60], ...pre, [{ left: true }, 20]]) for (let i = 0; i < n; i++) {
+      step(g, inp); t += TICK; kp = smoothPose(kp, knightPose(p, t), TICK, p); const J = knightJoints(kp, p.face);
+      if (inp.left) rec.push({ revT: p.revT, lean: kp.lean, x: p.x, fB: [p.x + J.legB[1][0], J.legB[1][1]], fF: J.legF[1][1] });
+    }
+    return rec;
+  };
+  const r = run([]), b = r.filter((x) => x.revT > REV_T * 0.5);
+  assert.ok(r[0].revT > 0, '走りからの切り返しで出る');
+  assert.ok(Math.max(...b.map((x) => x.lean)) > 0.33 && Math.min(...b.map((x) => x.lean)) > 0.25, `新しい向きへの前傾 ${b.map((x) => x.lean.toFixed(2))}`);
+  assert.ok(Math.min(...b.map((x) => x.fF)) > 0.15, `前の膝の引き上げ（足の高さ）${(Math.min(...b.map((x) => x.fF)) * 104).toFixed(0)}cm`);
+  const pl = r.filter((x) => x.fB[1] < 0.07);
+  assert.ok(pl.length >= 3 && (pl[0].fB[0] - pl[0].x) * -1 < -0.05, `蹴る足は体の後ろの床（${pl.length} コマ）`);
+  for (let i = 1; i < pl.length; i++) assert.ok(Math.abs(pl[i].fB[0] - pl[0].fB[0]) < 0.03, `蹴る足が床で滑る ${((pl[i].fB[0] - pl[0].fB[0]) * 104).toFixed(1)}cm`);
+  assert.equal(run([[{}, 30]])[0].revT, 0, '止まってからの向き変えでは出ない');
+});

@@ -2,7 +2,7 @@
 // 単位はメートル。原点は足元の中心。+Z が正面（敵の yaw = atan2(dx, dz) で向きを合わせる）。
 import * as THREE from 'three';
 import { PAL } from './sprites2d.js';
-import { hopPose, hopScaled, HOP_CONTACT_SEC, flail, blinkOpen, makeSway, swayStep, blendTo, fireGait } from './rules.js';
+import { hopPose, hopScaled, HOP_CONTACT_SEC, flail, blinkOpen, makeSway, swayStep, blendTo, fireGait, smokeLag, smokeOffset } from './rules.js';
 import { RULES } from './config.js';
 
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0, ...o });
@@ -217,7 +217,8 @@ export function poseEnemy(o, e, amt, recovering, t, look, fright = 0) {
       f.position.set((i ? 1 : -1) * 0.26 * (1 + amt * 0.8), 0.05 + g.y * 2.2, 0.08 + g.x); f.rotation.x = -g.a;
       f.scale.set(k * (1 + 0.15 * g.sq), k * 0.55 * (1 - 0.3 * g.sq), k * 1.3 * (1 + 0.1 * g.sq)); });
     const rate = charging ? 6 : breath ? 4 : 1.2;
-    u.smoke.forEach((m, i) => { const k = (t * rate * 0.5 + i / 3) % 1; m.position.set(u.chim.position.x - k * 0.15, u.chim.position.y + 0.25 + k * 0.6, -0.05); m.scale.setScalar(1 + k * 1.6); m.material.opacity = (charging ? 0.8 : 0.45) * (1 - k); m.material.color.set(charging ? 0xffc878 : 0xdcd2c8); });
+    const smv = smokeLag(u, fspd, t); // 12/9: 進むと後ろ（-z）へたなびき、止まるとゆっくり真上へ
+    u.smoke.forEach((m, i) => { const k = (t * rate * 0.5 + i / 3) % 1; m.position.set(u.chim.position.x - k * 0.15, u.chim.position.y + 0.25 + k * 0.6 - smv * k * 0.08, -0.05 + smokeOffset(k, smv) * 0.6); m.scale.setScalar(1 + k * 1.6); m.material.opacity = (charging ? 0.8 : 0.45) * (1 - k); m.material.color.set(charging ? 0xffc878 : 0xdcd2c8); });
     u.sand.visible = ghost || warn; u.sand.material.opacity = ghost ? 0.6 : 0.3 + 0.3 * Math.sin(t * 30);
     u.pot.visible = !ghost && !(warn && Math.floor(t * 20) % 2);
   }

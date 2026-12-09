@@ -8,6 +8,10 @@ export const HOP = { A: 0.06, L: 0.14, H: 0.7, squash: 0.22, stretch: 0.14, land
 // 捕獲の決めのポーズ: 同じ形（ため → 伸びて小さく跳ぶ → 着地のつぶれ）を小さく短く。dur 0.3 秒で使う
 export const CHEER = { A: 0.06, L: 0.1, H: 0.28, squash: 0.15, stretch: 0.12, land: 0.16 };
 export const CHEER_SEC = 0.3;
+// 喜びの 2 段階: 1 匹だけは小さく短く、8 匹以上の大捕獲は高く長く跳ねる（joyLevel で選ぶ）
+export const CHEER_SMALL = { ...CHEER, H: 0.14, squash: 0.08, stretch: 0.06, land: 0.08 };
+export const CHEER_BIG = { ...CHEER, H: 0.5, squash: 0.2, stretch: 0.16, land: 0.22, L: 0.14 };
+export function joyLevel(n) { return n >= 8 ? { cheer: CHEER_BIG, sec: 0.42, happy: 1.4, big: true } : n <= 1 ? { cheer: CHEER_SMALL, sec: 0.24, happy: 0.55, big: false } : { cheer: CHEER, sec: CHEER_SEC, happy: 0.9, big: false }; }
 export function hopPose(el, dur, o = HOP) {
   const n = { y: 0, sx: 1, sy: 1 };
   if (!(el >= 0) || !(dur > o.A)) return n;

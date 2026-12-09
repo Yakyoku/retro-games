@@ -9,10 +9,10 @@ import { C } from '/shared/core/config.js';
 import { stepWobble, makeWobble, LEAN, INERTIA_KICK } from '/shared/anim/wobble.js';
 import { makeGait, advanceGait, tripodLeg } from '/shared/anim/gait.js';
 import { turnToward } from '/shared/anim/turn.js';
-import { advanceHop, makeHopClock, hopPose, CHEER, CHEER_SEC } from '/shared/anim/hop.js';
+import { advanceHop, makeHopClock, hopPose, joyLevel } from '/shared/anim/hop.js';
 import { hurtPose, HURT, knockDirs } from '/shared/anim/hurt.js';
 import { makeBlink, stepBlink } from '/shared/anim/blink.js';
-import { makeBump, stepBump, BUMP } from '/shared/anim/bump.js';
+import { makeBump, stepBump, BUMP, makeReverse, stepReverse, REVERSE } from '/shared/anim/bump.js';
 import { makeFright, stepFright } from '/shared/anim/crowd.js';
 const FACE_TAU = 0.05; // 表情の部品の出入りの時定数（秒）。3τ ≈ 0.15 秒で 95%
 
@@ -249,7 +249,7 @@ export class Renderer3D {
   onEvents(ev, g) {
     for (const e of ev) {
       if (e.type === 'capture') {
-        if (e.items.length) this.happy = 0.9;
+        if (e.items.length) { this.joy = joyLevel(e.items.length); this.happy = this.joy.happy; if (this.joy.big) for (const p of [g.red, g.blue]) this.burst(p.x, p.y, 0xfff2a0, 24); } // 1 匹は少し、8 匹以上は大喜び（きらめき）
         this.fillFx(e.poly, e.items.length ? 0xfff2b0 : 0xffffff, e.items.length ? 0.6 : 0.3, 0.8);
         for (const it of e.items) {
           // 捕まえたもののお別れ（2D の drawGhost と同じ動き）: 消さずに LEAVE_SEC 秒だけ動かす
@@ -445,7 +445,7 @@ export class Renderer3D {
       // ばね草で跳ねている自機は弧の形に持ち上げる（見た目だけ）
       // ため → 伸びて飛ぶ → 着地でつぶれる（shared/anim/hop.js）。縦横の倍率は placeActor の体のつぶれに掛ける
       this.hopClk = this.hopClk || [makeHopClock(), makeHopClock()];
-      [this.red, this.blue].forEach((o, k) => { const hn = Math.round(C.springSec * 60), was = this.hopClk[k].el, ps = advanceHop(this.hopClk[k], g.hops && g.hops[k], hn, this.lastDt || 1 / 60), now = this.hopClk[k].el; if (was != null && was < hn / 60 && now != null && now >= hn / 60) { const p = k ? g.blue : g.red; this.burst(p.x, p.y, 0xe8dcb4, 12, true); } const pz = ps.y === 0 && ps.sx === 1 && ps.sy === 1 && this.happy > 0 ? hopPose(0.9 - this.happy, CHEER_SEC, CHEER) : ps; o.position.y = pz.y; o.userData.hopPose = pz; }); // 捕まえた瞬間は小さく跳ねる（決めのポーズ）
+      [this.red, this.blue].forEach((o, k) => { const hn = Math.round(C.springSec * 60), was = this.hopClk[k].el, ps = advanceHop(this.hopClk[k], g.hops && g.hops[k], hn, this.lastDt || 1 / 60), now = this.hopClk[k].el; if (was != null && was < hn / 60 && now != null && now >= hn / 60) { const p = k ? g.blue : g.red; this.burst(p.x, p.y, 0xe8dcb4, 12, true); } const pz = ps.y === 0 && ps.sx === 1 && ps.sy === 1 && this.happy > 0 && this.joy ? hopPose(this.joy.happy - this.happy, this.joy.sec, this.joy.cheer) : ps; o.position.y = pz.y; o.userData.hopPose = pz; }); // 捕まえた瞬間は小さく跳ねる（決めのポーズ）
       // 盤の端にぶつかると縦につぶれて横に広がり、壁と反対へ少し跳ね返る（見た目だけ）
       // ミスでは、ぶつかった敵と反対へ飛ばされ、終わりに元の位置へ戻る（見た目だけ）
       if (g.phase === 'miss' && this.hurtP && this.knockDir) [this.red, this.blue].forEach((o, k) => { const kd = this.knockDir[k]; if (!kd) return; o.position.x += kd.x * HURT.knock * this.hurtP.kb; o.position.z += kd.y * HURT.knock * this.hurtP.kb; });
@@ -668,7 +668,8 @@ export class Renderer3D {
     body.position.y = bob;
     const sq = (u0.sq = (u0.sq || 0) + ((moving ? 0.05 : 0) - (u0.sq || 0)) * (1 - Math.exp(-tdt * 14))); // 動き出し・止まり際は指数でつなぐ
     const hp = o.userData.hopPose; // 跳ねのため・着地のつぶれ（無ければ 1）
-    body.scale.set((1 + sq) * (hp ? hp.sx : 1), (1 - sq) * (hp ? hp.sy : 1), (1 + sq) * (hp ? hp.sx : 1));
+    const kr = live ? stepReverse((u0.revSt = u0.revSt || makeReverse()), v.x, v.y, tdt) : 0, rx = 1 + REVERSE.squash * 0.7 * kr, ry = 1 - REVERSE.squash * kr; // 急な切り返しで一瞬つぶれる
+    body.scale.set((1 + sq) * (hp ? hp.sx : 1) * rx, (1 - sq) * (hp ? hp.sy : 1) * ry, (1 + sq) * (hp ? hp.sx : 1) * rx);
     // 表情: まばたき（2〜6 秒）・笑顔（目を細め、口を大きく開ける）・ミス（目を閉じて口をへの字）
     const u = o.userData;
     if (u.eyes) {

@@ -1,0 +1,104 @@
+// 鉄骨レスキュー — 「動き」観点の根拠づくり。headless Chromium で本物のモデル（models.js）と論理（core.js）を動かし、数値を記録する。
+// 使い方（リポジトリのルートで先にビルド）: node games/retro-climber/tools/motion-check.mjs → progress/motion-check.json
+// 測るもの: 歩きの足滑り（60/30fps）・歩幅と速さ・腕と脚の逆位相・頭の上下・向き変えの角速度・姿勢の切り替えの飛び・ジャンプの放物線・
+//          着地の沈み込み・待機の動き・まばたきの間隔・足音と接地のずれ・傾いた足場での足の浮き・入力の遅れ（input-check.json）
+import { readFileSync, existsSync, statSync, writeFileSync } from 'node:fs';
+import { join, extname, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+const here = join(dirname(fileURLToPath(import.meta.url)), '..'), dist = join(here, 'dist');
+const require = createRequire(import.meta.url);
+const pw = require(existsSync('/opt/node-tools/node_modules/playwright') ? '/opt/node-tools/node_modules/playwright' : 'playwright');
+const O = 'https://retro-climber.test';
+const b = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); const page = await b.newPage();
+await page.route(O + '/**', (r) => { let p = new URL(r.request().url()).pathname; if (p.endsWith('/')) p += 'index.html'; const f = join(dist, p); if (!existsSync(f) || statSync(f).isDirectory()) return r.fulfill({ status: 404, body: '' }); r.fulfill({ status: 200, contentType: { '.js': 'text/javascript', '.html': 'text/html', '.json': 'application/json' }[extname(f)] || 'application/octet-stream', body: readFileSync(f) }); });
+await page.goto(O + '/build-info.json');
+await page.addScriptTag({ type: 'importmap', content: JSON.stringify({ imports: { three: '/vendor/three/three.module.js', 'three/addons/': '/vendor/three/addons/' } }) });
+const res = await page.evaluate(async () => {
+  const THREE = await import('three');
+  const { makeHero, poseHero, makeCaptive, poseCaptive } = await import('/shared/render/models.js');
+  const core = await import('/shared/core.js'); const { STAGES } = await import('/shared/stages.js'); const { MOVE } = await import('/shared/config.js');
+  const V = (o, x = 0, y = 0, z = 0) => { const v = new THREE.Vector3(x, y, z); o.localToWorld(v); return v; };
+  const base = { state: 'ground', vy: 0, moving: false, walkPhase: 0, climbPhase: 0, hammer: 0, swingT: 0, landT: 0, pullT: 0, deadT: 0, facing: 1 };
+  const out = {};
+  // ---- 1. 歩き（足滑り・歩幅）と 8. 腕と脚・頭の上下、26. 足音と接地
+  const walk = (dt) => {
+    const h = makeHero(); new THREE.Scene().add(h); h.rotation.y = Math.PI / 2;
+    const speed = MOVE.walk; let x = 0, ph = 0; const feet = [[], []], hands = [], heads = [], steps = [];
+    const n = Math.round(3 / dt);
+    for (let i = 0; i < n; i++) {
+      x += speed * dt; const before = ph; ph += dt * speed * 5.4; h.position.x = x;
+      poseHero(h, { ...base, moving: true, walkPhase: ph }, dt); h.updateMatrixWorld(true);
+      if (i * dt < 1) continue;
+      if (Math.floor(before / Math.PI) !== Math.floor(ph / Math.PI)) steps.push(i);
+      h.userData.legs.forEach((l, k) => { const v = V(l.ft, 0, -0.07, 0.035); feet[k].push([v.x, v.y, i]); });
+      hands.push(h.userData.arms.map((a) => V(a.hand).x - x)); heads.push(V(h.userData.head).y);
+    }
+    const r = { slideCm: [], contacts: [] };
+    feet.forEach((f, k) => {
+      const minY = Math.min(...f.map((q) => q[1])); let run = [], worst = 0, dist = 0;
+      const flush = () => { if (run.length > 2) { worst = Math.max(worst, Math.max(...run.map((q) => q[0])) - Math.min(...run.map((q) => q[0]))); dist += (run.length - 1) * speed * dt; r.contacts.push(run[0][2]); } run = []; };
+      for (const q of f) { if (q[1] - minY < 0.03) run.push(q); else flush(); } flush();
+      r.slideCm.push(+(worst * 100).toFixed(1));
+    });
+    // 腕と同じ側の脚の前後（x）の相関: 負なら逆位相（右脚が前のとき右腕は後ろ＝左腕が前）
+    const fx = feet[0].map((q, i) => q[0] - (x - (feet[0].length - 1 - i) * speed * dt)), hx = hands.map((q) => q[0]);
+    const mean = (a) => a.reduce((s, v) => s + v, 0) / a.length, ma = mean(fx), mb = mean(hx);
+    r.armLegCorr = +(fx.reduce((s, v, i) => s + (v - ma) * (hx[i] - mb), 0) / Math.sqrt(fx.reduce((s, v) => s + (v - ma) ** 2, 0) * hx.reduce((s, v) => s + (v - mb) ** 2, 0))).toFixed(2);
+    r.headBobCm = +((Math.max(...heads) - Math.min(...heads)) * 100).toFixed(1);
+    r.stepsPerSec = +(speed * 5.4 / Math.PI).toFixed(2); r.strideM = +(speed / r.stepsPerSec).toFixed(2);
+    // 足音（論理の step イベント）と、いちばん近い接地の始まりとのずれ（フレーム）
+    const c = [...r.contacts].sort((a, b) => a - b);
+    r.stepOffsetFrames = steps.map((s) => Math.min(...c.map((q) => Math.abs(q - s)))).sort((a, b) => b - a)[0] ?? null;
+    delete r.contacts; return r;
+  };
+  out.walk60 = walk(1 / 60); out.walk30 = walk(1 / 30);
+  // ---- 3. 向き変え: 世界の表示と同じ式（毎フレーム差の 1-exp(-18dt) だけ回す）で、右向き→左向き
+  { const dt = 1 / 60, turn = Math.PI / 2 - 0.5; let y = turn, maxStep = 0, t90 = null; const target = -turn;
+    for (let i = 0; i < 60; i++) { const step = (target - y) * (1 - Math.exp(-18 * dt)); y += step; maxStep = Math.max(maxStep, Math.abs(step)); if (t90 == null && Math.abs(y - turn) >= Math.abs(target - turn) * 0.9) t90 = (i + 1) * dt; }
+    out.turn = { totalDeg: Math.round(Math.abs(target - turn) * 180 / Math.PI), maxDegPerFrame: Math.round(maxStep * 180 / Math.PI), t90s: +t90.toFixed(3) }; }
+  // ---- 9. 姿勢の切り替え: 状態を順に切り替え、手・足・頭が 1 フレームで動いた最大量（cm、体は止めたまま）
+  { const h = makeHero(); new THREE.Scene().add(h); h.rotation.y = Math.PI / 2; const dt = 1 / 60;
+    const seq = [['待機', { ...base }, 40], ['歩き', { ...base, moving: true }, 30], ['跳び上がり', { ...base, state: 'air', vy: 3 }, 20], ['落下', { ...base, state: 'air', vy: -3 }, 20], ['着地', { ...base, landT: 0.16 }, 20], ['待機2', { ...base }, 20], ['はしご', { ...base, state: 'climb' }, 30], ['引き上げ', { ...base, pullT: 0.2 }, 15], ['待機3', { ...base }, 20], ['ハンマー振り', { ...base, hammer: 5, swingT: 0.22 }, 14], ['ハンマー持ち', { ...base, hammer: 5 }, 20], ['ミス', { ...base, state: 'dead', deadT: 0 }, 40]];
+    const pts = () => [...h.userData.arms.map((a) => V(a.hand)), ...h.userData.legs.map((l) => V(l.ft)), V(h.userData.head)];
+    let prev = null, ph = 0; const jumps = [];
+    for (const [name, s, n] of seq) for (let i = 0; i < n; i++) {
+      ph += 0.27; const st = { ...s, walkPhase: ph, climbPhase: ph };
+      if (s.landT) st.landT = Math.max(0, 0.16 - i * dt); if (s.pullT) st.pullT = Math.max(0, 0.2 - i * dt); if (s.swingT) st.swingT = Math.max(0, 0.22 - i * dt); if (s.state === 'dead') st.deadT = i * dt;
+      poseHero(h, st, dt); h.updateMatrixWorld(true); const p = pts();
+      if (prev) { const d = Math.max(...p.map((v, k) => v.distanceTo(prev[k]))) * 100; jumps.push({ name, i, cm: +d.toFixed(1) }); }
+      prev = p;
+    }
+    jumps.sort((a, b) => b.cm - a.cm);
+    // 0.95m の主人公で 1 フレーム 8cm（人の大きさなら約 15cm）を超えたら「飛び」
+    out.transitions = { worst: jumps.slice(0, 5), pops: jumps.filter((j) => j.cm > 8).length, popStates: [...new Set(jumps.filter((j) => j.cm > 8).map((j) => j.name))] }; }
+  // ---- 5. ジャンプ: 論理で跳ばせ、高さの 2 階差（加速度）が一定か、予備動作のフレーム、着地の沈み込み
+  { const g = core.createGame({ stage: 0, difficulty: 'easy', seed: 1 }); g.phase = 'play'; g.barrels.length = 0; if (g.boss) g.boss.timer = 1e9;
+    for (let i = 0; i < 30; i++) core.step(g, {});
+    const ys = [], y0 = g.player.y; let pressAt = 0, liftAt = null, landAt = null;
+    for (let i = 0; i < 90; i++) { core.step(g, { jump: i < 3, jumpPressed: i === 0 }); ys.push(g.player.y);
+      if (liftAt == null && g.player.y > y0 + 1e-4) liftAt = i; if (liftAt != null && landAt == null && g.player.state === 'ground') landAt = i; }
+    const air = ys.slice(liftAt, landAt); const acc = []; for (let i = 2; i < air.length; i++) acc.push((air[i] - 2 * air[i - 1] + air[i - 2]) * 3600);
+    out.jump = { apexM: +(Math.max(...ys) - y0).toFixed(3), takeoffFrames: liftAt - pressAt, airS: +((landAt - liftAt) / 60).toFixed(2), gravity: +(-acc.reduce((s, v) => s + v, 0) / acc.length).toFixed(2), gravitySpread: +(Math.max(...acc) - Math.min(...acc)).toFixed(3), landSquashS: 0.16, anticipationS: 0 }; }
+  // ---- 7. 待機と 21. まばたき: 60 秒放置して、まばたきの間隔・長さと、胴・頭の動きの種類
+  { const h = makeHero(); new THREE.Scene().add(h); const dt = 1 / 60; let closedPrev = false, last = null; const iv = [], dur = []; let closedN = 0;
+    const tors = [], heads = [];
+    for (let i = 0; i < 3600; i++) { poseHero(h, { ...base }, dt); const c = h.userData.eyes[0].e.scale.y < 0.5;
+      if (c) closedN++; if (c && !closedPrev) { if (last != null) iv.push((i - last) * dt); last = i; } if (!c && closedPrev) { dur.push(closedN * dt); closedN = 0; } closedPrev = c;
+      tors.push(h.userData.body.position.y); heads.push(h.userData.head.rotation.y); }
+    const r2 = (a) => +a.toFixed(2);
+    out.idle = { blinks: iv.length + 1, blinkIntervalS: [r2(Math.min(...iv)), r2(Math.max(...iv))], blinkDurS: r2(dur.reduce((s, v) => s + v, 0) / dur.length), breathCm: r2((Math.max(...tors) - Math.min(...tors)) * 100), breathPeriodS: r2(2 * Math.PI / 2.2), headLookDeg: Math.round((Math.max(...heads) - Math.min(...heads)) * 180 / Math.PI), weightShift: false }; }
+  // ---- 10. 傾いた足場での足の浮き・めり込み: 体の中心は足場の面に乗る。左右の足（中心から ±0.09m）と面の高さの差（cm）
+  { let worst = 0, where = '';
+    for (const st of STAGES) for (const p of st.platforms) { const sl = (p.y1 - p.y0) / (p.x1 - p.x0); const d = Math.abs(sl) * 0.09 * 100; if (d > worst) { worst = d; where = `${st.id}/${p.id}`; } }
+    out.contact = { worstFootGapCm: +worst.toFixed(1), at: where, footIK: false }; }
+  // ---- 14. 視線（ミナは主人公の方へ体を向ける）・20. 表情の種類（コードの表情の切り替え）
+  out.faces = { hero: ['ふつう', 'おびえ（目を見開き眉を上げる）', 'ミス（目を細める）', '勝利（V の字・跳ねる）'], giant: ['ふつう', '怒り（眉を下げ口を開ける：持ち上げ・投げ）', '負け（口を開け眉を上げる）', '目を回す（星・瞳が回る）'], mina: ['ふつう（口を結ぶ）', '笑顔', 'おびえ（口を丸く開け目を見開く）'], blendS: { hero: 0, mina: 0 } };
+  return out;
+});
+await b.close();
+// ---- 11. 入力の遅れ（tools/input-check.mjs の記録）
+let input = null; try { const ic = JSON.parse(readFileSync(join(here, 'progress', 'input-check.json'), 'utf8')); input = { worstTicks: ic.latency.worstTicks, worstMs: ic.latency.worstMs, groundAccel: '即応（慣性なし）', airAccel: '14 m/s²' }; } catch { /* まだ測っていない */ }
+const out = { at: new Date().toISOString(), heroHeightM: 0.95, ...res, input };
+writeFileSync(join(here, 'progress', 'motion-check.json'), JSON.stringify(out, null, 1) + '\n');
+console.log(JSON.stringify(out, null, 1));

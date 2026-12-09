@@ -53,6 +53,13 @@ a { color: var(--accent); }
   <tbody id="rows"></tbody>
 </table></div>
 
+<h2>動き（32 項目・各 10 点。人・敵・機械の動き方と表情）</h2>
+<p id="motion-note" style="margin:0 0 8px"></p>
+<div class="tablewrap"><table>
+  <thead><tr><th>#</th><th>項目</th><th>点数</th><th>根拠（測定・撮影）</th></tr></thead>
+  <tbody id="motion-rows"></tbody>
+</table></div>
+
 <h2>週末の実機確認（Claude だけでは確かめられないこと）</h2>
 <div class="tablewrap" style="padding:12px 16px"><ul id="weekend"></ul></div>
 
@@ -80,6 +87,10 @@ fetch('progress/progress.json', { cache: 'no-store' }).then((r) => r.json()).the
     `<div class="kpi"><b>平均</b><span>${avg.toFixed(1)}</span> / 10</div><div class="kpi"><b>最低</b><span>${min}</span></div><div class="kpi"><b>10 点の観点</b><span>${full}</span> / ${d.items.length}</div><div class="kpi"><b>最終更新</b><span style="font-size:16px">${esc(d.updated.replace('T', ' ').slice(0, 16))}</span></div>`;
   const lowest = d.items.find((i) => i.score === min);
   document.getElementById('rows').innerHTML = d.items.map((i) => `<tr class="${i === lowest ? 'lowest' : ''}"><td class="name">${esc(i.name)}</td><td class="score" style="color:${col(i.score)}">${i.score}<div class="bar"><i style="width:${i.score * 10}%;background:${col(i.score)}"></i></div></td><td>${esc(i.reason)}</td><td>${esc(i.plan)}</td></tr>`).join('');
+  if (d.motion) {
+    document.getElementById('motion-note').textContent = d.motion.note;
+    document.getElementById('motion-rows').innerHTML = d.motion.items.map((m) => `<tr><td>${m.no}</td><td class="name">${esc(m.name)}</td><td class="score" style="color:${m.score == null ? 'var(--dim, #888)' : col(m.score)}">${m.score == null ? '対象外' : m.score}${m.score == null ? '' : `<div class="bar"><i style="width:${m.score * 10}%;background:${col(m.score)}"></i></div>`}</td><td>${esc(m.evidence)}</td></tr>`).join('');
+  }
   document.getElementById('weekend').innerHTML = d.weekend.map((w) => `<li>${esc(w)}</li>`).join('');
   document.getElementById('shots').innerHTML = Object.entries(SHOTS).map(([k, v]) => `<figure><a href="progress/shots/${k}.jpg"><img loading="lazy" src="progress/shots/${k}.jpg" alt="${v}"></a><figcaption>${v}</figcaption></figure>`).join('');
   document.getElementById('hist').innerHTML = d.history.slice().reverse().map((h) => `<tr><td>${esc(h.at)}</td><td>${esc(h.what)}</td><td>${d.items.map((i) => `${esc(i.name.split('（')[0])} ${h.scores[i.id] ?? '—'}`).join('　')}</td></tr>`).join('');

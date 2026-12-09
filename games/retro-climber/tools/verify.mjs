@@ -23,6 +23,7 @@ ok = run('最初の操作で音が出るか（自動再生の制限を再現）'
 ok = run('操作の数値（キーの遅れ・タッチのボタンの大きさ）', node, [join(game, 'tools/input-check.mjs')], { cwd: root }) && ok;
 ok = run('VR（エミュレーター IWER・Quest 3）: 入場・移動・ジャンプ・ポーズ・エンディング', node, [join(game, 'tools/vr-check.mjs')], { cwd: root }) && ok;
 ok = run('足滑りの測定', node, [join(game, 'tools/walk-check.mjs')], { cwd: root }) && ok;
+ok = run('動きの測定（足滑り・腕と脚・向き変え・姿勢の飛び・放物線・まばたき・足音）', node, [join(game, 'tools/motion-check.mjs')], { cwd: root }) && ok;
 ok = run('テスト', node, ['--test', ...['core', 'save-input', 'audio', 'shots'].map((n) => join(game, 'tests', `${n}.test.js`))], { cwd: game }) && ok;
 const shots = JSON.parse(readFileSync(join(game, 'progress/shots/shots.json'), 'utf8'));
 const bad = Object.entries(shots).filter(([, v]) => (v.errors && v.errors.length) || v.overlay);

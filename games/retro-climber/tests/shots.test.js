@@ -48,3 +48,13 @@ test('HUD と人物の重なり: 主人公は HUD に 0%、ゴンザ・ミナは
     if (v.hud.cap != null && v.hud.cap >= 30) assert.ok(v.hud.capMark, `${k}: ミナが HUD に ${v.hud.cap}% 隠れるのに印がない`);
   }
 });
+
+test('「動き」の 32 項目: 進捗ページに全項目（点数か対象外）と根拠があり、根拠の測定（progress/motion-check.json）がある', () => {
+  const p = JSON.parse(readFileSync(new URL('../progress/progress.json', import.meta.url), 'utf8'));
+  const m = JSON.parse(readFileSync(new URL('../progress/motion-check.json', import.meta.url), 'utf8'));
+  assert.equal(p.motion.items.length, 32);
+  for (const it of p.motion.items) { assert.ok(it.score === null || (it.score >= 0 && it.score <= 10), `${it.no}`); assert.ok(it.evidence.length > 10, `${it.no} の根拠`); }
+  const sc = p.motion.items.filter((i) => i.score != null).map((i) => i.score);
+  assert.equal(p.items.find((i) => i.id === 'motion').score, Math.floor(sc.reduce((a, b) => a + b, 0) / sc.length), '観点の点数は項目の平均（切り捨て）');
+  assert.ok(m.walk60 && m.turn && m.transitions && m.jump && m.idle, '測定の記録');
+});

@@ -58,6 +58,7 @@ games/retro-climber/
   ゲームパッドのボタンはブラウザーの「操作」にならず音が開かないため、パッドで操作していて音が止まっているときだけ案内を出す
 - 2026-12-05 tools/input-check.mjs: キー→跳ぶまでの tick と、タッチのボタン 24 通り（iPad 11・iPhone × 縦横 × 小中大 × 左右入替）の大きさ 44px 以上・画面内・ボタンと HUD の重なりなし
 - 2026-12-05 VR のエンディング・キャラクター紹介: 面の模型（と HUD）を隠し、夜景の中の舞台に 3 人を立体で立たせる（一人称だと横の装置などが 3 人を隠したため）。舞台には専用の照明
+- 2026-12-09 持ち主の依頼で観点「動き」（32 項目、https://claude.ai/artifact/8PqWE1CzxLi3chGfXkALGD の基準）を追加。根拠は tools/motion-check.mjs（progress/motion-check.json）。観点の点数は採点した項目の平均の切り捨て、項目ごとの点数と根拠は progress.json の motion
 
 ## 調整値（推奨初期設定からの変更と理由）
 | 項目 | 値 | 備考 |

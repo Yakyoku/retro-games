@@ -1,0 +1,127 @@
+{
+ "at": "2026-12-09T07:36:17.260Z",
+ "heroHeightM": 0.95,
+ "walk60": {
+  "slideCm": [
+   2.2,
+   2
+  ],
+  "armLegCorr": -0.91,
+  "headBobCm": 3.5,
+  "stepsPerSec": 5.16,
+  "strideM": 0.58,
+  "stepOffsetFrames": 2
+ },
+ "walk30": {
+  "slideCm": [
+   1.2,
+   1.1
+  ],
+  "armLegCorr": -0.91,
+  "headBobCm": 3.5,
+  "stepsPerSec": 5.16,
+  "strideM": 0.58,
+  "stepOffsetFrames": 11
+ },
+ "turn": {
+  "totalDeg": 123,
+  "maxDegPerFrame": 32,
+  "t90s": 0.133
+ },
+ "transitions": {
+  "worst": [
+   {
+    "name": "引き上げ",
+    "i": 0,
+    "cm": 79.1
+   },
+   {
+    "name": "ハンマー振り",
+    "i": 0,
+    "cm": 60.7
+   },
+   {
+    "name": "ハンマー振り",
+    "i": 4,
+    "cm": 46
+   },
+   {
+    "name": "はしご",
+    "i": 0,
+    "cm": 22.5
+   },
+   {
+    "name": "跳び上がり",
+    "i": 0,
+    "cm": 20.8
+   }
+  ],
+  "pops": 24,
+  "popStates": [
+   "引き上げ",
+   "ハンマー振り",
+   "はしご",
+   "跳び上がり",
+   "着地",
+   "ミス",
+   "落下",
+   "ハンマー持ち",
+   "歩き"
+  ]
+ },
+ "jump": {
+  "apexM": 1.1,
+  "takeoffFrames": 0,
+  "airS": 0.78,
+  "gravity": 14,
+  "gravitySpread": 0,
+  "landSquashS": 0.16,
+  "anticipationS": 0
+ },
+ "idle": {
+  "blinks": 16,
+  "blinkIntervalS": [
+   2.62,
+   4.83
+  ],
+  "blinkDurS": 0.1,
+  "breathCm": 1.2,
+  "breathPeriodS": 2.86,
+  "headLookDeg": 21,
+  "weightShift": false
+ },
+ "contact": {
+  "worstFootGapCm": 0.3,
+  "at": "girders/L3b",
+  "footIK": false
+ },
+ "faces": {
+  "hero": [
+   "ふつう",
+   "おびえ（目を見開き眉を上げる）",
+   "ミス（目を細める）",
+   "勝利（V の字・跳ねる）"
+  ],
+  "giant": [
+   "ふつう",
+   "怒り（眉を下げ口を開ける：持ち上げ・投げ）",
+   "負け（口を開け眉を上げる）",
+   "目を回す（星・瞳が回る）"
+  ],
+  "mina": [
+   "ふつう（口を結ぶ）",
+   "笑顔",
+   "おびえ（口を丸く開け目を見開く）"
+  ],
+  "blendS": {
+   "hero": 0,
+   "mina": 0
+  }
+ },
+ "input": {
+  "worstTicks": 0,
+  "worstMs": 0,
+  "groundAccel": "即応（慣性なし）",
+  "airAccel": "14 m/s²"
+ }
+}

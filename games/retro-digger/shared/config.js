@@ -38,7 +38,9 @@ export const TUNE2D = {
   pumpSpeed: 16,              // 発射の伸びる速さ（セル/秒）
   fireRange: 3.0,
   fireTime: 0.9,              // 炎の継続
-  rockFall: 9,                // 落下速度（セル/秒）
+  rockFall: 9,                // 落下速度の上限（セル/秒）
+  rockStart: 3,               // 12/9: 落ち始めの速さ（セル/秒）。以前は最初から 9 の一定
+  rockGravity: 18,            // 12/9: 加速（セル/秒²）。1 セル落ちるのに 0.11 → 0.19 秒、3 セルで上限に届く
   ghostAfterNoPath: 4.0,      // 経路が無い状態が続いたら通り抜けを試す
   ghostEvery: [11, 16],       // 経路があっても時々通り抜け（秒、乱数の範囲）
   ghostMax: 5.0,

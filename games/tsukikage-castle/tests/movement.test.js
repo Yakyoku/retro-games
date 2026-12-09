@@ -435,3 +435,17 @@ test('上下半身連動: 走りで肩の線が腕の振りと一緒にひねら
   assert.ok(n > 20 && agree === n, `前へ振る腕の肩が前 ${agree}/${n}`);
   const hb = (Math.max(...H) - Math.min(...H)) * U2M * 100; assert.ok(hb < 10, `頭の上下 ${hb.toFixed(1)}cm`);
 });
+
+test('カメラ: 平らな地面で跳んでも画面は上下しない（縦は足場の高さを追う）。段差を登る・落ちる・跳躍より高く昇るときは付いていき、騎士は画面の外に出ない', async () => {
+  const { CAM_UP, updateCamera } = await import('../shared/core.js');
+  const g = createGame({ noEnemies: true, stage: 0 }); for (let i = 0; i < 400 && g.mode !== 'play'; i++) step(g, {});
+  for (let i = 0; i < 60; i++) step(g, {});
+  const ys = []; for (let j = 0; j < 3; j++) for (let i = 0; i < 70; i++) { step(g, { jump: i < 20 }); ys.push(g.cam.y); }
+  assert.ok(Math.max(...ys) - Math.min(...ys) < 0.01, `跳躍中のカメラの上下 ${(Math.max(...ys) - Math.min(...ys)).toFixed(3)}u（以前は 0.29u・加速度 15.6u/s²）`);
+  // 足場の高さが変わったら付いていく（宙で CAM_UP より上へ昇る・足場より下へ落ちる）。騎士は画面の外に出ない（縦の端から 2.5u の内）
+  const p = g.player, a0 = g.camAnchor; p.ground = false;
+  p.y = a0 + CAM_UP - 0.2; updateCamera(g); assert.equal(g.camAnchor, a0, '跳躍の高さの内なら基準は動かない');
+  p.y = a0 + CAM_UP + 1; updateCamera(g); assert.ok(Math.abs(g.camAnchor - (p.y - CAM_UP)) < 1e-9, '高く昇ると基準も上がる');
+  p.y = a0 - 3; updateCamera(g); assert.equal(g.camAnchor, p.y, '落ちると基準も下がる');
+  for (const dy of [9, -9]) { p.y = a0 + dy; for (let i = 0; i < 3; i++) updateCamera(g); assert.ok(Math.abs(p.y - g.cam.y) < 9 - 1e-6, `騎士は画面の中 ${(p.y - g.cam.y).toFixed(2)}`); }
+});

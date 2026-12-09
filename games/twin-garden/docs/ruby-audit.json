@@ -1,6 +1,6 @@
 {
- "at": "2026-12-09T21:47:11.638Z",
- "scenes": 45,
+ "at": "2026-12-09T22:15:59.993Z",
+ "scenes": 56,
  "issues": 0,
  "errors": [],
  "report": [
@@ -8,272 +8,452 @@
    "site": "2D",
    "scene": "メニュー:title",
    "dom": [],
-   "canvas": []
+   "canvas": [],
+   "vr": [],
+   "vrN": 0
   },
   {
    "site": "2D",
    "scene": "メニュー:difficulty",
    "dom": [],
-   "canvas": []
+   "canvas": [],
+   "vr": [],
+   "vrN": 0
   },
   {
    "site": "2D",
    "scene": "メニュー:practice",
    "dom": [],
-   "canvas": []
+   "canvas": [],
+   "vr": [],
+   "vrN": 0
   },
   {
    "site": "2D",
    "scene": "メニュー:settings",
    "dom": [],
-   "canvas": []
+   "canvas": [],
+   "vr": [],
+   "vrN": 0
   },
   {
    "site": "2D",
    "scene": "メニュー:keys",
    "dom": [],
-   "canvas": []
+   "canvas": [],
+   "vr": [],
+   "vrN": 0
   },
   {
    "site": "2D",
    "scene": "メニュー:records",
    "dom": [],
-   "canvas": []
+   "canvas": [],
+   "vr": [],
+   "vrN": 0
   },
   {
    "site": "2D",
    "scene": "メニュー:howto",
    "dom": [],
-   "canvas": []
+   "canvas": [],
+   "vr": [],
+   "vrN": 0
   },
   {
    "site": "2D",
    "scene": "1面の始まり",
    "dom": [],
-   "canvas": []
+   "canvas": [],
+   "vr": [],
+   "vrN": 0
   },
   {
    "site": "2D",
    "scene": "2面の始まり",
    "dom": [],
-   "canvas": []
+   "canvas": [],
+   "vr": [],
+   "vrN": 0
   },
   {
    "site": "2D",
    "scene": "3面の始まり",
    "dom": [],
-   "canvas": []
+   "canvas": [],
+   "vr": [],
+   "vrN": 0
   },
   {
    "site": "2D",
    "scene": "4面の始まり",
    "dom": [],
-   "canvas": []
+   "canvas": [],
+   "vr": [],
+   "vrN": 0
   },
   {
    "site": "2D",
    "scene": "5面の始まり",
    "dom": [],
-   "canvas": []
+   "canvas": [],
+   "vr": [],
+   "vrN": 0
   },
   {
    "site": "2D",
    "scene": "6面の始まり",
    "dom": [],
-   "canvas": []
+   "canvas": [],
+   "vr": [],
+   "vrN": 0
   },
   {
    "site": "2D",
    "scene": "7面の始まり",
    "dom": [],
-   "canvas": []
+   "canvas": [],
+   "vr": [],
+   "vrN": 0
   },
   {
    "site": "2D",
    "scene": "8面の始まり",
    "dom": [],
-   "canvas": []
+   "canvas": [],
+   "vr": [],
+   "vrN": 0
   },
   {
    "site": "2D",
    "scene": "9面の始まり",
    "dom": [],
-   "canvas": []
+   "canvas": [],
+   "vr": [],
+   "vrN": 0
   },
   {
    "site": "2D",
    "scene": "10面の始まり",
    "dom": [],
-   "canvas": []
+   "canvas": [],
+   "vr": [],
+   "vrN": 0
   },
   {
    "site": "2D",
    "scene": "11面の始まり",
    "dom": [],
-   "canvas": []
+   "canvas": [],
+   "vr": [],
+   "vrN": 0
   },
   {
    "site": "2D",
    "scene": "12面の始まり",
    "dom": [],
-   "canvas": []
+   "canvas": [],
+   "vr": [],
+   "vrN": 0
   },
   {
    "site": "2D",
    "scene": "遊ぶ画面（12面）",
    "dom": [],
-   "canvas": []
+   "canvas": [],
+   "vr": [],
+   "vrN": 0
+  },
+  {
+   "site": "2D",
+   "scene": "お知らせ:miss・enemy",
+   "dom": [],
+   "canvas": [],
+   "vr": [],
+   "vrN": 0
+  },
+  {
+   "site": "2D",
+   "scene": "お知らせ:miss・energy",
+   "dom": [],
+   "canvas": [],
+   "vr": [],
+   "vrN": 0
+  },
+  {
+   "site": "2D",
+   "scene": "お知らせ:clear",
+   "dom": [],
+   "canvas": [],
+   "vr": [],
+   "vrN": 0
+  },
+  {
+   "site": "2D",
+   "scene": "お知らせ:gameover",
+   "dom": [],
+   "canvas": [],
+   "vr": [],
+   "vrN": 0
+  },
+  {
+   "site": "2D",
+   "scene": "お知らせ:complete",
+   "dom": [],
+   "canvas": [],
+   "vr": [],
+   "vrN": 0
   },
   {
    "site": "2D",
    "scene": "一時停止",
    "dom": [],
-   "canvas": []
+   "canvas": [],
+   "vr": [],
+   "vrN": 0
   },
   {
    "site": "2D",
    "scene": "結果",
    "dom": [],
-   "canvas": []
+   "canvas": [],
+   "vr": [],
+   "vrN": 0
+  },
+  {
+   "site": "3D",
+   "scene": "点検の確かめ",
+   "dom": [],
+   "canvas": [],
+   "vr": [],
+   "selfTest": [
+    "てすと漢字"
+   ]
   },
   {
    "site": "3D",
    "scene": "メニュー:title",
    "dom": [],
-   "canvas": []
+   "canvas": [],
+   "vr": [],
+   "vrN": 31
   },
   {
    "site": "3D",
    "scene": "メニュー:difficulty",
    "dom": [],
-   "canvas": []
+   "canvas": [],
+   "vr": [],
+   "vrN": 28
   },
   {
    "site": "3D",
    "scene": "メニュー:practice",
    "dom": [],
-   "canvas": []
+   "canvas": [],
+   "vr": [],
+   "vrN": 63
   },
   {
    "site": "3D",
    "scene": "メニュー:settings",
    "dom": [],
-   "canvas": []
+   "canvas": [],
+   "vr": [],
+   "vrN": 52
   },
   {
    "site": "3D",
    "scene": "メニュー:keys",
    "dom": [],
-   "canvas": []
+   "canvas": [],
+   "vr": [],
+   "vrN": 80
   },
   {
    "site": "3D",
    "scene": "メニュー:records",
    "dom": [],
-   "canvas": []
+   "canvas": [],
+   "vr": [],
+   "vrN": 55
   },
   {
    "site": "3D",
    "scene": "メニュー:howto",
    "dom": [],
-   "canvas": []
+   "canvas": [],
+   "vr": [],
+   "vrN": 201
   },
   {
    "site": "3D",
    "scene": "1面の始まり",
    "dom": [],
-   "canvas": []
+   "canvas": [],
+   "vr": [],
+   "vrN": 53
   },
   {
    "site": "3D",
    "scene": "2面の始まり",
    "dom": [],
-   "canvas": []
+   "canvas": [],
+   "vr": [],
+   "vrN": 41
   },
   {
    "site": "3D",
    "scene": "3面の始まり",
    "dom": [],
-   "canvas": []
+   "canvas": [],
+   "vr": [],
+   "vrN": 51
   },
   {
    "site": "3D",
    "scene": "4面の始まり",
    "dom": [],
-   "canvas": []
+   "canvas": [],
+   "vr": [],
+   "vrN": 38
   },
   {
    "site": "3D",
    "scene": "5面の始まり",
    "dom": [],
-   "canvas": []
+   "canvas": [],
+   "vr": [],
+   "vrN": 40
   },
   {
    "site": "3D",
    "scene": "6面の始まり",
    "dom": [],
-   "canvas": []
+   "canvas": [],
+   "vr": [],
+   "vrN": 42
   },
   {
    "site": "3D",
    "scene": "7面の始まり",
    "dom": [],
-   "canvas": []
+   "canvas": [],
+   "vr": [],
+   "vrN": 35
   },
   {
    "site": "3D",
    "scene": "8面の始まり",
    "dom": [],
-   "canvas": []
+   "canvas": [],
+   "vr": [],
+   "vrN": 43
   },
   {
    "site": "3D",
    "scene": "9面の始まり",
    "dom": [],
-   "canvas": []
+   "canvas": [],
+   "vr": [],
+   "vrN": 42
   },
   {
    "site": "3D",
    "scene": "10面の始まり",
    "dom": [],
-   "canvas": []
+   "canvas": [],
+   "vr": [],
+   "vrN": 37
   },
   {
    "site": "3D",
    "scene": "11面の始まり",
    "dom": [],
-   "canvas": []
+   "canvas": [],
+   "vr": [],
+   "vrN": 38
   },
   {
    "site": "3D",
    "scene": "12面の始まり",
    "dom": [],
-   "canvas": []
+   "canvas": [],
+   "vr": [],
+   "vrN": 43
   },
   {
    "site": "3D",
    "scene": "遊ぶ画面（12面）",
    "dom": [],
-   "canvas": []
+   "canvas": [],
+   "vr": [],
+   "vrN": 0
+  },
+  {
+   "site": "3D",
+   "scene": "お知らせ:miss・enemy",
+   "dom": [],
+   "canvas": [],
+   "vr": [],
+   "vrN": 29
+  },
+  {
+   "site": "3D",
+   "scene": "お知らせ:miss・energy",
+   "dom": [],
+   "canvas": [],
+   "vr": [],
+   "vrN": 11
+  },
+  {
+   "site": "3D",
+   "scene": "お知らせ:clear",
+   "dom": [],
+   "canvas": [],
+   "vr": [],
+   "vrN": 11
+  },
+  {
+   "site": "3D",
+   "scene": "お知らせ:gameover",
+   "dom": [],
+   "canvas": [],
+   "vr": [],
+   "vrN": 1
+  },
+  {
+   "site": "3D",
+   "scene": "お知らせ:complete",
+   "dom": [],
+   "canvas": [],
+   "vr": [],
+   "vrN": 6
   },
   {
    "site": "3D",
    "scene": "一時停止",
    "dom": [],
-   "canvas": []
+   "canvas": [],
+   "vr": [],
+   "vrN": 38
   },
   {
    "site": "3D",
    "scene": "結果",
    "dom": [],
-   "canvas": []
+   "canvas": [],
+   "vr": [],
+   "vrN": 65
   },
   {
    "site": "2D",
    "scene": "保存できない端末のタイトル",
    "note": "保存ほぞんデータを読よめなかったため、初期しょき設定せっていで始はじめます",
    "dom": [],
-   "canvas": []
+   "canvas": [],
+   "vr": [],
+   "vrN": 0
   }
  ]
 }

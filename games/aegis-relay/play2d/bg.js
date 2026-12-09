@@ -273,7 +273,7 @@ export function createBackdrop(R) {
       for (const m of landmarks) {
         const y = mod(m.y + L.oy + sc * 0.065, 760) - 20; if (y < -10 || y > H + 100) continue;
         c.save(); c.translate(lx(L, m.x), y); c.scale(m.s * L.rs * (L.flip ? -1 : 1), m.s * L.rs);
-        landmarkPath(c, kind, 1); c.globalAlpha = 0.6 * e.fade; c.fillStyle = `rgb(${sk[0] * 0.35 | 0},${sk[1] * 0.35 | 0},${sk[2] * 0.4 | 0})`; c.fill();
+        landmarkPath(c, kind, 1); c.globalAlpha = 0.42 * e.fade; { const cr = sk[0] * 0.45 | 0, cg = sk[1] * 0.45 | 0, cb = sk[2] * 0.5 | 0, gr = c.createLinearGradient(0, -72, 0, 0); gr.addColorStop(0, `rgba(${cr},${cg},${cb},1)`); gr.addColorStop(0.55, `rgba(${cr},${cg},${cb},0.75)`); gr.addColorStop(1, `rgba(${cr},${cg},${cb},0)`); c.fillStyle = gr; } c.fill(); /* 161 回目: 辛口レビューで地上の標的と見間違えられた → 薄く・空の色に寄せ、根元を霧に溶かして「遠くの巨大な影」に見せる */
         c.restore(); // 105 回目: 縁の線は「中が空の図形」に見えたので外し、塗りだけの遠い影にした
       }
       c.globalAlpha = 1; }

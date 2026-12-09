@@ -169,7 +169,9 @@ export function createDomUI(root, app, opts = {}) {
       const v = it.get ? `<span class="v"><span class="arr" data-i="${i}" data-d="-1">◀</span>${esc(it.get())}<span class="arr" data-i="${i}" data-d="1">▶</span></span>` : '';
       return `<li class="${i === m.idx ? 'sel' : ''} ${v ? '' : 'center'}" data-i="${i}"><span>${esc(it.label)}</span>${v}</li>`;
     }).join('');
-    const hint = s === 'title' ? `<div class="hint">${(opts.titleHint || '↑↓ で選び Enter / Z / A ボタンで決定').split('　｜　').map((t) => `<span>${t}</span>`).join('')}</div>` : '';
+    /* 118 回目: ポーズ中に「いま何をすればよいか」と操作をもう一度見られるように（似たジャンルの作品はポーズに操作の案内がある） */
+    const pauseHint = s === 'pause' && app.game ? `<div class="hint"><span>いまの もくひょう: ${goalText(app.game)}</span><br>${matchMedia('(pointer: coarse)').matches ? '<span>うごく: ひだりはんぶんを なぞる</span>　<span>うつ: みぎしたの FIRE</span>' : '<span>うごく: 矢印・スティック・マウス</span>　<span>うつ: Z・A ボタン・クリック</span>'}</div>` : '';
+    const hint = s === 'pause' ? pauseHint : s === 'title' ? `<div class="hint">${(opts.titleHint || '↑↓ で選び Enter / Z / A ボタンで決定').split('　｜　').map((t) => `<span>${t}</span>`).join('')}</div>` : '';
     menuEl.innerHTML = head + `<ul>${items}</ul>` + hint;
     const sel = menuEl.querySelector('li.sel'); if (sel && s === 'settings') sel.scrollIntoView({ block: 'nearest' });
     if (s === 'settings') { // 項目が入りきらない画面（スマホ縦）では「下に つづく」の目印を出す。いちばん下まで送ると消える

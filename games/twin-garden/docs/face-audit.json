@@ -1,0 +1,1005 @@
+{
+ "at": "2026-12-09T18:12:54.180Z",
+ "limit": {
+  "15": 6,
+  "37": 40
+ },
+ "issues": [],
+ "errs": [],
+ "closest": [
+  {
+   "px": 15,
+   "who": "ソラ",
+   "a": "happy",
+   "b": "yawn",
+   "diff": 0.0147,
+   "changed": 7
+  },
+  {
+   "px": 15,
+   "who": "アカネ",
+   "a": "happy",
+   "b": "grumpy",
+   "diff": 0.0141,
+   "changed": 8
+  },
+  {
+   "px": 15,
+   "who": "ソラ",
+   "a": "happy",
+   "b": "grumpy",
+   "diff": 0.0117,
+   "changed": 9
+  },
+  {
+   "px": 15,
+   "who": "アカネ",
+   "a": "scared",
+   "b": "grumpy",
+   "diff": 0.0132,
+   "changed": 11
+  },
+  {
+   "px": 15,
+   "who": "ソラ",
+   "a": "grumpy",
+   "b": "yawn",
+   "diff": 0.0111,
+   "changed": 11
+  },
+  {
+   "px": 15,
+   "who": "アカネ",
+   "a": "grumpy",
+   "b": "yawn",
+   "diff": 0.0123,
+   "changed": 12
+  },
+  {
+   "px": 15,
+   "who": "ソラ",
+   "a": "normal",
+   "b": "happy",
+   "diff": 0.0107,
+   "changed": 12
+  },
+  {
+   "px": 15,
+   "who": "ソラ",
+   "a": "happy",
+   "b": "scared",
+   "diff": 0.0153,
+   "changed": 13
+  },
+  {
+   "px": 15,
+   "who": "ソラ",
+   "a": "scared",
+   "b": "grumpy",
+   "diff": 0.0134,
+   "changed": 13
+  },
+  {
+   "px": 15,
+   "who": "アカネ",
+   "a": "scared",
+   "b": "yawn",
+   "diff": 0.0162,
+   "changed": 14
+  },
+  {
+   "px": 15,
+   "who": "ソラ",
+   "a": "normal",
+   "b": "grumpy",
+   "diff": 0.0184,
+   "changed": 14
+  },
+  {
+   "px": 15,
+   "who": "ソラ",
+   "a": "phew",
+   "b": "yawn",
+   "diff": 0.0109,
+   "changed": 14
+  }
+ ],
+ "pairs": [
+  {
+   "px": 15,
+   "who": "アカネ",
+   "a": "normal",
+   "b": "happy",
+   "diff": 0.012,
+   "changed": 15
+  },
+  {
+   "px": 15,
+   "who": "アカネ",
+   "a": "normal",
+   "b": "hurt",
+   "diff": 0.0316,
+   "changed": 39
+  },
+  {
+   "px": 15,
+   "who": "アカネ",
+   "a": "normal",
+   "b": "scared",
+   "diff": 0.0195,
+   "changed": 18
+  },
+  {
+   "px": 15,
+   "who": "アカネ",
+   "a": "normal",
+   "b": "grumpy",
+   "diff": 0.0213,
+   "changed": 24
+  },
+  {
+   "px": 15,
+   "who": "アカネ",
+   "a": "normal",
+   "b": "phew",
+   "diff": 0.0227,
+   "changed": 23
+  },
+  {
+   "px": 15,
+   "who": "アカネ",
+   "a": "normal",
+   "b": "puzzled",
+   "diff": 0.0386,
+   "changed": 54
+  },
+  {
+   "px": 15,
+   "who": "アカネ",
+   "a": "normal",
+   "b": "yawn",
+   "diff": 0.0223,
+   "changed": 27
+  },
+  {
+   "px": 15,
+   "who": "アカネ",
+   "a": "happy",
+   "b": "hurt",
+   "diff": 0.0272,
+   "changed": 34
+  },
+  {
+   "px": 15,
+   "who": "アカネ",
+   "a": "happy",
+   "b": "scared",
+   "diff": 0.0152,
+   "changed": 15
+  },
+  {
+   "px": 15,
+   "who": "アカネ",
+   "a": "happy",
+   "b": "grumpy",
+   "diff": 0.0141,
+   "changed": 8
+  },
+  {
+   "px": 15,
+   "who": "アカネ",
+   "a": "happy",
+   "b": "phew",
+   "diff": 0.0182,
+   "changed": 17
+  },
+  {
+   "px": 15,
+   "who": "アカネ",
+   "a": "happy",
+   "b": "puzzled",
+   "diff": 0.0378,
+   "changed": 51
+  },
+  {
+   "px": 15,
+   "who": "アカネ",
+   "a": "happy",
+   "b": "yawn",
+   "diff": 0.0179,
+   "changed": 18
+  },
+  {
+   "px": 15,
+   "who": "アカネ",
+   "a": "hurt",
+   "b": "scared",
+   "diff": 0.0287,
+   "changed": 37
+  },
+  {
+   "px": 15,
+   "who": "アカネ",
+   "a": "hurt",
+   "b": "grumpy",
+   "diff": 0.0285,
+   "changed": 29
+  },
+  {
+   "px": 15,
+   "who": "アカネ",
+   "a": "hurt",
+   "b": "phew",
+   "diff": 0.0327,
+   "changed": 41
+  },
+  {
+   "px": 15,
+   "who": "アカネ",
+   "a": "hurt",
+   "b": "puzzled",
+   "diff": 0.0328,
+   "changed": 43
+  },
+  {
+   "px": 15,
+   "who": "アカネ",
+   "a": "hurt",
+   "b": "yawn",
+   "diff": 0.0321,
+   "changed": 36
+  },
+  {
+   "px": 15,
+   "who": "アカネ",
+   "a": "scared",
+   "b": "grumpy",
+   "diff": 0.0132,
+   "changed": 11
+  },
+  {
+   "px": 15,
+   "who": "アカネ",
+   "a": "scared",
+   "b": "phew",
+   "diff": 0.0167,
+   "changed": 21
+  },
+  {
+   "px": 15,
+   "who": "アカネ",
+   "a": "scared",
+   "b": "puzzled",
+   "diff": 0.0348,
+   "changed": 50
+  },
+  {
+   "px": 15,
+   "who": "アカネ",
+   "a": "scared",
+   "b": "yawn",
+   "diff": 0.0162,
+   "changed": 14
+  },
+  {
+   "px": 15,
+   "who": "アカネ",
+   "a": "grumpy",
+   "b": "phew",
+   "diff": 0.013,
+   "changed": 17
+  },
+  {
+   "px": 15,
+   "who": "アカネ",
+   "a": "grumpy",
+   "b": "puzzled",
+   "diff": 0.0366,
+   "changed": 52
+  },
+  {
+   "px": 15,
+   "who": "アカネ",
+   "a": "grumpy",
+   "b": "yawn",
+   "diff": 0.0123,
+   "changed": 12
+  },
+  {
+   "px": 15,
+   "who": "アカネ",
+   "a": "phew",
+   "b": "puzzled",
+   "diff": 0.0387,
+   "changed": 59
+  },
+  {
+   "px": 15,
+   "who": "アカネ",
+   "a": "phew",
+   "b": "yawn",
+   "diff": 0.0122,
+   "changed": 19
+  },
+  {
+   "px": 15,
+   "who": "アカネ",
+   "a": "puzzled",
+   "b": "yawn",
+   "diff": 0.0354,
+   "changed": 54
+  },
+  {
+   "px": 15,
+   "who": "ソラ",
+   "a": "normal",
+   "b": "happy",
+   "diff": 0.0107,
+   "changed": 12
+  },
+  {
+   "px": 15,
+   "who": "ソラ",
+   "a": "normal",
+   "b": "hurt",
+   "diff": 0.0491,
+   "changed": 81
+  },
+  {
+   "px": 15,
+   "who": "ソラ",
+   "a": "normal",
+   "b": "scared",
+   "diff": 0.0183,
+   "changed": 18
+  },
+  {
+   "px": 15,
+   "who": "ソラ",
+   "a": "normal",
+   "b": "grumpy",
+   "diff": 0.0184,
+   "changed": 14
+  },
+  {
+   "px": 15,
+   "who": "ソラ",
+   "a": "normal",
+   "b": "phew",
+   "diff": 0.0186,
+   "changed": 19
+  },
+  {
+   "px": 15,
+   "who": "ソラ",
+   "a": "normal",
+   "b": "puzzled",
+   "diff": 0.0481,
+   "changed": 76
+  },
+  {
+   "px": 15,
+   "who": "ソラ",
+   "a": "normal",
+   "b": "yawn",
+   "diff": 0.0181,
+   "changed": 15
+  },
+  {
+   "px": 15,
+   "who": "ソラ",
+   "a": "happy",
+   "b": "hurt",
+   "diff": 0.0474,
+   "changed": 79
+  },
+  {
+   "px": 15,
+   "who": "ソラ",
+   "a": "happy",
+   "b": "scared",
+   "diff": 0.0153,
+   "changed": 13
+  },
+  {
+   "px": 15,
+   "who": "ソラ",
+   "a": "happy",
+   "b": "grumpy",
+   "diff": 0.0117,
+   "changed": 9
+  },
+  {
+   "px": 15,
+   "who": "ソラ",
+   "a": "happy",
+   "b": "phew",
+   "diff": 0.0164,
+   "changed": 16
+  },
+  {
+   "px": 15,
+   "who": "ソラ",
+   "a": "happy",
+   "b": "puzzled",
+   "diff": 0.0504,
+   "changed": 81
+  },
+  {
+   "px": 15,
+   "who": "ソラ",
+   "a": "happy",
+   "b": "yawn",
+   "diff": 0.0147,
+   "changed": 7
+  },
+  {
+   "px": 15,
+   "who": "ソラ",
+   "a": "hurt",
+   "b": "scared",
+   "diff": 0.0485,
+   "changed": 77
+  },
+  {
+   "px": 15,
+   "who": "ソラ",
+   "a": "hurt",
+   "b": "grumpy",
+   "diff": 0.0481,
+   "changed": 76
+  },
+  {
+   "px": 15,
+   "who": "ソラ",
+   "a": "hurt",
+   "b": "phew",
+   "diff": 0.0523,
+   "changed": 87
+  },
+  {
+   "px": 15,
+   "who": "ソラ",
+   "a": "hurt",
+   "b": "puzzled",
+   "diff": 0.0691,
+   "changed": 121
+  },
+  {
+   "px": 15,
+   "who": "ソラ",
+   "a": "hurt",
+   "b": "yawn",
+   "diff": 0.049,
+   "changed": 79
+  },
+  {
+   "px": 15,
+   "who": "ソラ",
+   "a": "scared",
+   "b": "grumpy",
+   "diff": 0.0134,
+   "changed": 13
+  },
+  {
+   "px": 15,
+   "who": "ソラ",
+   "a": "scared",
+   "b": "phew",
+   "diff": 0.0173,
+   "changed": 23
+  },
+  {
+   "px": 15,
+   "who": "ソラ",
+   "a": "scared",
+   "b": "puzzled",
+   "diff": 0.0502,
+   "changed": 83
+  },
+  {
+   "px": 15,
+   "who": "ソラ",
+   "a": "scared",
+   "b": "yawn",
+   "diff": 0.016,
+   "changed": 19
+  },
+  {
+   "px": 15,
+   "who": "ソラ",
+   "a": "grumpy",
+   "b": "phew",
+   "diff": 0.0126,
+   "changed": 16
+  },
+  {
+   "px": 15,
+   "who": "ソラ",
+   "a": "grumpy",
+   "b": "puzzled",
+   "diff": 0.0507,
+   "changed": 78
+  },
+  {
+   "px": 15,
+   "who": "ソラ",
+   "a": "grumpy",
+   "b": "yawn",
+   "diff": 0.0111,
+   "changed": 11
+  },
+  {
+   "px": 15,
+   "who": "ソラ",
+   "a": "phew",
+   "b": "puzzled",
+   "diff": 0.052,
+   "changed": 80
+  },
+  {
+   "px": 15,
+   "who": "ソラ",
+   "a": "phew",
+   "b": "yawn",
+   "diff": 0.0109,
+   "changed": 14
+  },
+  {
+   "px": 15,
+   "who": "ソラ",
+   "a": "puzzled",
+   "b": "yawn",
+   "diff": 0.0498,
+   "changed": 82
+  },
+  {
+   "px": 37,
+   "who": "アカネ",
+   "a": "normal",
+   "b": "happy",
+   "diff": 0.0114,
+   "changed": 91
+  },
+  {
+   "px": 37,
+   "who": "アカネ",
+   "a": "normal",
+   "b": "hurt",
+   "diff": 0.0321,
+   "changed": 301
+  },
+  {
+   "px": 37,
+   "who": "アカネ",
+   "a": "normal",
+   "b": "scared",
+   "diff": 0.015,
+   "changed": 122
+  },
+  {
+   "px": 37,
+   "who": "アカネ",
+   "a": "normal",
+   "b": "grumpy",
+   "diff": 0.0146,
+   "changed": 95
+  },
+  {
+   "px": 37,
+   "who": "アカネ",
+   "a": "normal",
+   "b": "phew",
+   "diff": 0.0153,
+   "changed": 129
+  },
+  {
+   "px": 37,
+   "who": "アカネ",
+   "a": "normal",
+   "b": "puzzled",
+   "diff": 0.0394,
+   "changed": 402
+  },
+  {
+   "px": 37,
+   "who": "アカネ",
+   "a": "normal",
+   "b": "yawn",
+   "diff": 0.0118,
+   "changed": 79
+  },
+  {
+   "px": 37,
+   "who": "アカネ",
+   "a": "happy",
+   "b": "hurt",
+   "diff": 0.0291,
+   "changed": 279
+  },
+  {
+   "px": 37,
+   "who": "アカネ",
+   "a": "happy",
+   "b": "scared",
+   "diff": 0.0177,
+   "changed": 154
+  },
+  {
+   "px": 37,
+   "who": "アカネ",
+   "a": "happy",
+   "b": "grumpy",
+   "diff": 0.0103,
+   "changed": 79
+  },
+  {
+   "px": 37,
+   "who": "アカネ",
+   "a": "happy",
+   "b": "phew",
+   "diff": 0.0143,
+   "changed": 123
+  },
+  {
+   "px": 37,
+   "who": "アカネ",
+   "a": "happy",
+   "b": "puzzled",
+   "diff": 0.0405,
+   "changed": 408
+  },
+  {
+   "px": 37,
+   "who": "アカネ",
+   "a": "happy",
+   "b": "yawn",
+   "diff": 0.0105,
+   "changed": 78
+  },
+  {
+   "px": 37,
+   "who": "アカネ",
+   "a": "hurt",
+   "b": "scared",
+   "diff": 0.0343,
+   "changed": 334
+  },
+  {
+   "px": 37,
+   "who": "アカネ",
+   "a": "hurt",
+   "b": "grumpy",
+   "diff": 0.0303,
+   "changed": 284
+  },
+  {
+   "px": 37,
+   "who": "アカネ",
+   "a": "hurt",
+   "b": "phew",
+   "diff": 0.0339,
+   "changed": 321
+  },
+  {
+   "px": 37,
+   "who": "アカネ",
+   "a": "hurt",
+   "b": "puzzled",
+   "diff": 0.0346,
+   "changed": 351
+  },
+  {
+   "px": 37,
+   "who": "アカネ",
+   "a": "hurt",
+   "b": "yawn",
+   "diff": 0.0303,
+   "changed": 279
+  },
+  {
+   "px": 37,
+   "who": "アカネ",
+   "a": "scared",
+   "b": "grumpy",
+   "diff": 0.0192,
+   "changed": 153
+  },
+  {
+   "px": 37,
+   "who": "アカネ",
+   "a": "scared",
+   "b": "phew",
+   "diff": 0.0204,
+   "changed": 190
+  },
+  {
+   "px": 37,
+   "who": "アカネ",
+   "a": "scared",
+   "b": "puzzled",
+   "diff": 0.0404,
+   "changed": 432
+  },
+  {
+   "px": 37,
+   "who": "アカネ",
+   "a": "scared",
+   "b": "yawn",
+   "diff": 0.0178,
+   "changed": 159
+  },
+  {
+   "px": 37,
+   "who": "アカネ",
+   "a": "grumpy",
+   "b": "phew",
+   "diff": 0.0132,
+   "changed": 132
+  },
+  {
+   "px": 37,
+   "who": "アカネ",
+   "a": "grumpy",
+   "b": "puzzled",
+   "diff": 0.0412,
+   "changed": 416
+  },
+  {
+   "px": 37,
+   "who": "アカネ",
+   "a": "grumpy",
+   "b": "yawn",
+   "diff": 0.0094,
+   "changed": 84
+  },
+  {
+   "px": 37,
+   "who": "アカネ",
+   "a": "phew",
+   "b": "puzzled",
+   "diff": 0.0427,
+   "changed": 450
+  },
+  {
+   "px": 37,
+   "who": "アカネ",
+   "a": "phew",
+   "b": "yawn",
+   "diff": 0.0108,
+   "changed": 111
+  },
+  {
+   "px": 37,
+   "who": "アカネ",
+   "a": "puzzled",
+   "b": "yawn",
+   "diff": 0.0388,
+   "changed": 401
+  },
+  {
+   "px": 37,
+   "who": "ソラ",
+   "a": "normal",
+   "b": "happy",
+   "diff": 0.0112,
+   "changed": 94
+  },
+  {
+   "px": 37,
+   "who": "ソラ",
+   "a": "normal",
+   "b": "hurt",
+   "diff": 0.0622,
+   "changed": 603
+  },
+  {
+   "px": 37,
+   "who": "ソラ",
+   "a": "normal",
+   "b": "scared",
+   "diff": 0.0168,
+   "changed": 135
+  },
+  {
+   "px": 37,
+   "who": "ソラ",
+   "a": "normal",
+   "b": "grumpy",
+   "diff": 0.014,
+   "changed": 90
+  },
+  {
+   "px": 37,
+   "who": "ソラ",
+   "a": "normal",
+   "b": "phew",
+   "diff": 0.0146,
+   "changed": 125
+  },
+  {
+   "px": 37,
+   "who": "ソラ",
+   "a": "normal",
+   "b": "puzzled",
+   "diff": 0.0621,
+   "changed": 659
+  },
+  {
+   "px": 37,
+   "who": "ソラ",
+   "a": "normal",
+   "b": "yawn",
+   "diff": 0.0113,
+   "changed": 84
+  },
+  {
+   "px": 37,
+   "who": "ソラ",
+   "a": "happy",
+   "b": "hurt",
+   "diff": 0.0608,
+   "changed": 595
+  },
+  {
+   "px": 37,
+   "who": "ソラ",
+   "a": "happy",
+   "b": "scared",
+   "diff": 0.019,
+   "changed": 155
+  },
+  {
+   "px": 37,
+   "who": "ソラ",
+   "a": "happy",
+   "b": "grumpy",
+   "diff": 0.0104,
+   "changed": 82
+  },
+  {
+   "px": 37,
+   "who": "ソラ",
+   "a": "happy",
+   "b": "phew",
+   "diff": 0.0149,
+   "changed": 132
+  },
+  {
+   "px": 37,
+   "who": "ソラ",
+   "a": "happy",
+   "b": "puzzled",
+   "diff": 0.0646,
+   "changed": 692
+  },
+  {
+   "px": 37,
+   "who": "ソラ",
+   "a": "happy",
+   "b": "yawn",
+   "diff": 0.011,
+   "changed": 85
+  },
+  {
+   "px": 37,
+   "who": "ソラ",
+   "a": "hurt",
+   "b": "scared",
+   "diff": 0.0654,
+   "changed": 649
+  },
+  {
+   "px": 37,
+   "who": "ソラ",
+   "a": "hurt",
+   "b": "grumpy",
+   "diff": 0.0614,
+   "changed": 592
+  },
+  {
+   "px": 37,
+   "who": "ソラ",
+   "a": "hurt",
+   "b": "phew",
+   "diff": 0.0637,
+   "changed": 612
+  },
+  {
+   "px": 37,
+   "who": "ソラ",
+   "a": "hurt",
+   "b": "puzzled",
+   "diff": 0.0874,
+   "changed": 922
+  },
+  {
+   "px": 37,
+   "who": "ソラ",
+   "a": "hurt",
+   "b": "yawn",
+   "diff": 0.0607,
+   "changed": 584
+  },
+  {
+   "px": 37,
+   "who": "ソラ",
+   "a": "scared",
+   "b": "grumpy",
+   "diff": 0.0201,
+   "changed": 155
+  },
+  {
+   "px": 37,
+   "who": "ソラ",
+   "a": "scared",
+   "b": "phew",
+   "diff": 0.0209,
+   "changed": 195
+  },
+  {
+   "px": 37,
+   "who": "ソラ",
+   "a": "scared",
+   "b": "puzzled",
+   "diff": 0.0681,
+   "changed": 718
+  },
+  {
+   "px": 37,
+   "who": "ソラ",
+   "a": "scared",
+   "b": "yawn",
+   "diff": 0.0185,
+   "changed": 164
+  },
+  {
+   "px": 37,
+   "who": "ソラ",
+   "a": "grumpy",
+   "b": "phew",
+   "diff": 0.0135,
+   "changed": 139
+  },
+  {
+   "px": 37,
+   "who": "ソラ",
+   "a": "grumpy",
+   "b": "puzzled",
+   "diff": 0.0664,
+   "changed": 709
+  },
+  {
+   "px": 37,
+   "who": "ソラ",
+   "a": "grumpy",
+   "b": "yawn",
+   "diff": 0.01,
+   "changed": 92
+  },
+  {
+   "px": 37,
+   "who": "ソラ",
+   "a": "phew",
+   "b": "puzzled",
+   "diff": 0.0664,
+   "changed": 718
+  },
+  {
+   "px": 37,
+   "who": "ソラ",
+   "a": "phew",
+   "b": "yawn",
+   "diff": 0.0112,
+   "changed": 120
+  },
+  {
+   "px": 37,
+   "who": "ソラ",
+   "a": "puzzled",
+   "b": "yawn",
+   "diff": 0.0643,
+   "changed": 695
+  }
+ ]
+}

@@ -570,10 +570,11 @@ export class Renderer2D {
         ctx.beginPath(); ctx.moveTo(up * 0.13 - 0.06, -0.22); ctx.quadraticCurveTo(up * 0.13, -0.27, up * 0.13 + 0.06, -0.23); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(-0.06, 0.06); ctx.quadraticCurveTo(-0.03, 0.03, 0, 0.055); ctx.quadraticCurveTo(0.03, 0.08, 0.06, 0.045); ctx.stroke();
       } else if (face === 'happy') {
-        for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 0.13 + ex, -0.06 + ey, 0.055, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); }
+        // スマホの大きさ（1 単位 15px）でも ふだん・あくび と見分けられるよう、∩ の目は太く、口は横に広く（face-audit で測る）
+        ctx.lineWidth = 0.055; ctx.lineCap = 'round'; for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 0.13 + ex, -0.06 + ey, 0.06, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); } ctx.lineCap = 'butt'; ctx.lineWidth = 0.035;
         const tm = this.joy && this.mood.happy > 0 ? talkOpen(this.joy.happy - this.mood.happy) : 1; // 「やった！」の 3 音節で口を開け閉め
-        ctx.fillStyle = '#5a1020'; ctx.beginPath(); ctx.ellipse(ex, 0.03 + ey, 0.075, 0.075 * tm, 0, 0, Math.PI); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = '#ff8a9a'; ctx.beginPath(); ctx.ellipse(ex, 0.03 + 0.045 * tm + ey, 0.035, 0.035 * tm, 0, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = '#5a1020'; ctx.beginPath(); ctx.ellipse(ex, 0.03 + ey, 0.1, 0.085 * tm, 0, 0, Math.PI); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#ff8a9a'; ctx.beginPath(); ctx.ellipse(ex, 0.03 + 0.05 * tm + ey, 0.045, 0.035 * tm, 0, Math.PI, 0); ctx.fill();
       } else {
         if (wink || blink) { for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sd * 0.13 - 0.05 + ex, -0.07 + ey); ctx.lineTo(sd * 0.13 + 0.05 + ex, -0.07 + ey); ctx.stroke(); } }
         else {

@@ -2,7 +2,7 @@
 // 60Hz 固定。乱数は状態に持つので、同じ入力列なら同じ結果になる（テストと到達確認に使う）。
 import { TICK, PLAYER as P, DIFFICULTY, WEAPONS, SCORE, ENEMIES, BOSSES } from './config.js';
 import { getStages, T } from './stages.js';
-import { THROW_T, stepIndex, BIPED, REV_T, REV_U, STRIDE } from './anim.js';
+import { THROW_T, stepIndex, BIPED, REV_T, REV_U, STRIDE, LAND_MAIN } from './anim.js';
 
 const VIEW_W = 24, VIEW_H = 13.5;
 // 見えている範囲（u）。描画側が画面の形に合わせて広げられる（2D は最大 32×18）。敵の出現・カメラ・弾の消去はこれに従う
@@ -355,7 +355,7 @@ function updatePlayer(g, inp, pr) {
   const wasAir = !p.ground, x0 = p.x, vy0 = p.vy;
   moveBody(g, p, dt, { gate: gateX(g) });
   if (p.ground || p.vy < -P.apexVy) p.leap = false; // 頂点を過ぎたら、または着地したら通常の重力
-  if (p.ground && wasAir) { p.landK = Math.max(0.3, Math.min(1.5, -vy0 / 9)); p.landD = p.landT = 0.07 + 0.05 * p.landK; emit(g, 'land', { k: p.landK }); if (!inp.left && !inp.right) p.vx = 0; }
+  if (p.ground && wasAir) { p.landK = Math.max(0.3, Math.min(1.5, -vy0 / 9)); p.landD = p.landT = (0.07 + 0.05 * p.landK) / LAND_MAIN; /* 沈みから戻るまでは以前と同じ長さ、その後に揺り戻し */ emit(g, 'land', { k: p.landK }); if (!inp.left && !inp.right) p.vx = 0; }
   lookAt(g, p, dt);
   { const push = p.ground && dir && p.hitWall === dir && !p.crouch ? 1 : 0; p.pushK = Math.max(0, Math.min(1, (p.pushK || 0) + (push ? 6 : -8) * dt)); } // 壁を押す形（見た目だけ。0.17 秒で押し、0.13 秒で戻す）
   if (p.ground) p.walkPhase += Math.min(Math.abs(p.vx) * dt, Math.abs(p.x - x0)); // 実際に進んだぶんだけ脚を回す（壁に当たって進めないときに足が床を滑らない）

@@ -326,3 +326,18 @@ test('反応と重さ（重い敵）: 鉄塊鬼が近くを歩くと一歩ごと
   const near = count(3), far = count(30);
   assert.ok(near >= 3, `近くの揺れ ${near}`); assert.equal(far, 0, `遠くの揺れ ${far}`);
 });
+
+test('アニメ原則（揺り戻し）: 着地は沈んで戻った後、少し伸びて（頭が上を向き腕が跳ね上がる）から落ち着く。揺り戻しの間も足は床に残る', async () => {
+  const { knightStretch, landEnv } = await import('../shared/anim.js');
+  const g = createGame({ noEnemies: true, stage: 0 }); for (let i = 0; i < 400 && g.mode !== 'play'; i++) step(g, {});
+  const p = g.player; p.y += 3; p.vy = -10; p.ground = false; p.state = 'fall'; let n = 0;
+  while (!p.ground && n++ < 600) step(g, {});
+  const rec = []; while (p.landT > 0 && n++ < 800) { const P = knightPose(p, 0), J = knightJoints(P, 1); rec.push({ e: landEnv(p), s: knightStretch(p), head: P.head, arm: P.armF[1], f: Math.min(J.legF[1][1], J.legB[1][1]) }); step(g, {}); }
+  const base = knightPose({ ...p, landT: 0 }, 0), first = rec[0], over = rec.reduce((a, b) => (b.s > a.s ? b : a));
+  assert.ok(first.s < 0.9 && first.e === 1, `着地の瞬間はつぶれる ${first.s.toFixed(3)}`);
+  assert.ok(over.s > 1.02 && over.s < 1.06, `揺り戻しで少し伸びる ${over.s.toFixed(3)}`);
+  assert.ok(rec.indexOf(over) > rec.length * 0.6, '伸びは沈みの後');
+  assert.ok(over.head < base.head - 0.05 && over.arm < base.armF[1] - 0.08, `頭 ${over.head.toFixed(2)}・腕 ${over.arm.toFixed(2)}`);
+  for (const r of rec) assert.ok(Math.abs(r.f - 0.06) < 0.005, `足の高さ ${(r.f * 104).toFixed(1)}cm`);
+  assert.ok(Math.abs(rec[rec.length - 1].e) < 0.1, '最後は落ち着く');
+});

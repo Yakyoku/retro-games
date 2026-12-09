@@ -764,6 +764,9 @@ export class Renderer3D {
       }
       if (pz) { for (const e of u.eyes) e.scale.y = e.scale.x * 1.1; u.face.smile.visible = false; u.face.open.visible = true; u.face.open.scale.set(0.35, 0.4, 1); }
       if (u.ask) { u.ask.visible = pz; if (pz) { u.ask.position.set(side * 0.32, 1.32 + Math.sin(t * 5) * 0.04, 0); u.ask.scale.setScalar(0.42 * Math.min(1, (2.4 - this.puzzle) * 4)); } }
+      // むっとした顔はこめかみに怒りの印が脈打ち、ミスは頭の上を星 3 つが回る（2D と同じ。表情だけだと見下ろす卓上では顔が小さく、ふだんの顔と見分けにくかった: face-audit-3d）
+      if (u.anger) { u.anger.visible = grumpy; if (grumpy) { const pu = 1 + 0.12 * Math.sin(t * 9); u.anger.position.set(-side * 0.42, 1.28, 0.35); u.anger.scale.setScalar(0.62 * pu); } }
+      if (u.stars) u.stars.forEach((s, i) => { s.visible = mood === 'hurt'; if (s.visible) { const a = t * 5 + (i / 3) * Math.PI * 2; s.position.set(Math.cos(a) * 0.42, 1.3 + Math.sin(a) * 0.06, Math.sin(a) * 0.3); } });
       // 表情のつなぎ（約 0.15 秒）: 出る部品は縦に開き、消える部品は縦に閉じる。目の開き具合も時間でつなぐ（前は 1 フレームで入れ替わっていた）
       const fk = 1 - Math.exp(-dtw / FACE_TAU), ek = 1 - Math.exp(-dtw / (FACE_TAU * 0.6));
       const fade = (q) => { const want = q.visible ? 1 : 0, a = (q.userData.fa = (q.userData.fa ?? want) + (want - (q.userData.fa ?? want)) * fk); q.visible = a > 0.02; return a; };

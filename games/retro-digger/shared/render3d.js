@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { TUNE3D as T, RULES } from './config.js';
 import { THEMES } from './stages.js';
 import { cellCenter, isOpen } from './game3d.js';
-import { inflateAmount, inflateRecovering, airPunch, crushPose, emergePose, spreadOffsets } from './rules.js';
+import { inflateAmount, inflateRecovering, airPunch, crushPose, emergePose, spreadOffsets, popPose, POP_SWELL } from './rules.js';
 import { makeChaser, makeFire, poseEnemy, makeRock, makeNozzle, poseNozzleHand, disposeTree } from './models3d.js';
 
 const C = T.cell, H = T.height;
@@ -412,11 +412,12 @@ export function createWorld3D(renderer, { quality = 'high' } = {}) {
       so.x += (tg[0] - so.x) * kk; so.z += (tg[1] - so.z) * kk;
       const amt = inflateAmount(e.inf, g.diff.pumpsToPop), rec = inflateRecovering(e.inf);
       const popT = e.state === 'pop' ? e.t : 0;
-      o.visible = !(e.state === 'pop' && popT > 0.08);
+      const pp = e.state === 'pop' ? popPose(popT) : null; // 12/9: 破裂の前にもうひと回り膨らんで震えてから消える
+      o.visible = !(e.state === 'pop' && !pp);
       if (e.state === 'crushed') { o.visible = e.t < 1.2; const c = crushPose(e.t); o.scale.set(1.3 * c.sx / 1.35, 0.2 * c.sy / 0.32, 1.3 * c.sx / 1.35); /* 12/9: 0.06 秒でつぶれてはね返る */ o.position.set(e.x, 0, e.z); continue; }
-      const pu = airPunch(e.inf), em = e.state === 'land' ? emergePose(e.t) : { sx: 1, sy: 1 }; o.scale.set((1 + pu) * em.sx, (1 + pu * 0.5) * em.sy, (1 + pu) * em.sx); // 空気を入れた直後の弾み・土から出た直後の伸び縮み（12/9）
+      const pu = airPunch(e.inf), em = e.state === 'land' ? emergePose(e.t) : { sx: 1, sy: 1 }; o.scale.set((1 + pu) * em.sx, (1 + pu * 0.5) * em.sy, (1 + pu) * em.sx); if (pp) { o.scale.multiplyScalar(1 + pp.punch); } // 空気を入れた直後の弾み・土から出た直後の伸び縮み（12/9）
       const gy = e.state === 'ghost' ? 0.35 + Math.sin(t * 3 + e.id) * 0.15 : 0;
-      o.position.set(L(e.px, e.x) + so.x, gy, L(e.pz, e.z) + so.z);
+      o.position.set(L(e.px, e.x) + so.x, gy, L(e.pz, e.z) + so.z); if (pp) o.position.x += pp.jit * 1.2;
       // 体は主人公の方を見る（歩くときは進行方向）
       const toP = Math.atan2(P.x - e.x, P.z - e.z);
       const want = e.state === 'walk' ? e.yaw : e.state === 'charge' || e.state === 'breath' ? e.yaw : toP;
@@ -463,7 +464,7 @@ export function createWorld3D(renderer, { quality = 'high' } = {}) {
     }
     for (const [f, o] of flameObjs) if (!live.has(f)) { const fl = o.userData.light; if (fl) { fl.intensity = 0; fl.userData.busy = false; } scene.remove(o); flameObjs.delete(f); }
     // 効果（破裂・掘削の破片・着地の粉じん）
-    for (const f of g.fx) if (!f.spawned) {
+    for (const f of g.fx) if (!f.spawned && !(f.kind === 'pop' && f.t < POP_SWELL)) { // 12/9: 破裂の破片は前ぶれ（もうひと膨らみ）の後に飛ぶ
       f.spawned = true;
       if (f.kind === 'pop') { spawn(f.x, f.y, f.z, 40, f.type === 'fire' ? 0xffb347 : 0x7dffd0, 5, 4, 1.4, 0.9); spawn(f.x, f.y, f.z, 20, 0xffffff, 4, 3, 1, 0.6); ringFx(f.x, f.y, f.z); }
       if (f.kind === 'debris') spawn(f.x, f.y, f.z, 30, THEMES[g.map.theme].bands[1], 3, 2.5, 1.6, 1.1);

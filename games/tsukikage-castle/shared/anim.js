@@ -271,9 +271,12 @@ export function knightPose(p, time) {
   // 着地: 落ちてきた速さ（landK 0.3〜1.5、頂点からの普通の着地で 1）に比例して深く・長く沈む
   // 床に着いている足（着地の前のポーズで足首が床の高さ＋1cm 以内）は、腰が沈んでも同じ場所に残し、膝を曲げて受け止める（めり込み・浮きを作らない）
   if (p.landT > 0 && st !== 'crouch') {
-    const k = p.landT / (p.landD || 0.12) * (p.landK ?? 1), hy0 = P.hipY + P.bob;
+    const e = landEnv(p), k = Math.max(0, e) * (p.landK ?? 1), hy0 = P.hipY + P.bob;
     const feet = [['legF', 0.04], ['legB', -0.04]].map(([key, hx]) => [key, hx, legEnd(hx, hy0, P[key])]);
-    P.hipY -= 0.08 * k; P.squash = 1 - 0.05 * k;
+    P.hipY -= 0.08 * k; P.squash = 1 - 0.05 * e * (p.landK ?? 1);
+    // 揺り戻し（e < 0）: 腰は脚が伸びきるので上げず、胴が少し伸び、頭が遅れて上を向き、腕が遅れて跳ね上がる（行き過ぎて戻る）
+    if (e < 0) { const o = -e * Math.min(1.3, p.landK ?? 1); P.head -= 0.35 * o; P.armF[1] -= 0.5 * o; P.armB[1] -= 0.5 * o; P.armF[0] += 0.25 * o; P.armB[0] -= 0.2 * o; P.cape += 0.4 * o; }
+    else { P.head += 0.12 * k; }                                                                                          // 沈む間は頭が遅れて前へ垂れる
     for (const [key, hx, f] of feet) {
       if (f[1] < BONES.foot + 0.01) P[key] = ikLeg(hx, P.hipY + P.bob, f[0], BONES.foot);
       else { // 宙にある足（走りの振り出し）は従来どおり膝をたたみ、それでも腰の沈みで床より下へ入るなら床の高さで止める
@@ -431,11 +434,18 @@ export function bossTell(b, time) {
   return { col, k, pulse: 0.55 + 0.45 * Math.sin(time * rate), r: 1.2 + 1.3 * k };
 }
 
+// 着地の沈みの形（1→0→少し負→0）。core の landD の前 LAND_MAIN の間で沈みから戻り、残りで行き過ぎて（LAND_OVER）戻る
+export const LAND_MAIN = 0.62, LAND_OVER = 0.22;
+export function landEnv(p) {
+  if (!(p.landT > 0)) return 0;
+  const s = 1 - p.landT / (p.landD || 0.12);
+  return s < LAND_MAIN ? 1 - s / LAND_MAIN : -LAND_OVER * Math.sin(Math.PI * (s - LAND_MAIN) / (1 - LAND_MAIN));
+}
 // 踏み切り・着地の伸び縮み（足元を支点にした縦の倍率）。踏み切りの 0.12 秒は大きく伸ばし、着地はつぶす
 export function knightStretch(p) {
   const kick = p.state === 'jump' && p.st < 0.12 && p.vy > 0 ? 1 - p.st / 0.12 : 0;
   const up = p.state === 'jump' ? Math.max(0, Math.min(1, p.vy / 9)) : 0;
-  const land = p.landT > 0 ? p.landT / (p.landD || 0.12) * Math.min(1.3, p.landK ?? 1) : 0;
+  const land = landEnv(p) * Math.min(1.3, p.landK ?? 1); // 揺り戻しの間は負（少し伸びる）
   return 1 + kick * 0.16 + up * 0.05 - land * 0.15;
 }
 

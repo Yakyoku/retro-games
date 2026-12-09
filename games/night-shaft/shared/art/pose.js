@@ -17,6 +17,9 @@ export function escTread(e, u) {
 export function doorOpenAmount(tt) { const o = tt > 0.98 ? 0 : tt > 0.8 ? ease((0.98 - tt) / 0.18) : tt > 0.62 ? 1 : tt > 0.55 ? (tt - 0.55) / 0.07 : tt > 0.3 ? Math.min(1, (0.55 - tt) / 0.12) : Math.min(1, tt / 0.12); return o * 0.92; }
 // 奥へ入る深さ（0..1、2D では足元を中心に縮めて消す）
 export function doorDepth(tt) { return tt > 0.98 ? 0 : tt > 0.62 ? (0.98 - tt) / 0.36 : tt > 0.3 ? 1 : tt / 0.3; }
+// かごが止まった瞬間に小さく沈んで戻る（絵だけ。2cm・0.4 秒で減衰）。乗っている人も同じだけ動かす
+export function carDip(c) { if (!c || !c.dip || c.state !== 'stopped') return 0; const t = c.stillT || 0; return t > 0.6 ? 0 : -0.02 * c.dip * Math.sin(t * 25) * Math.exp(-t * 9); }
+export function riderDip(o) { return o && o.grounded && o.support && o.support.kind === 'car' ? carDip(o.support.car) : 0; }
 export const DOOR_KNOB = { x: 0.38, y: 1.075, slide: 1.1 };
 export const SKEL = { hip: 0.975, thigh: 0.46, shin: 0.45, ankleH: 0.075, toe: 0.17, heel: 0.06, torso: 0.5, neck: 0.09, headR: 0.12, upper: 0.3, fore: 0.28 };
 export const STEP_WALK = 0.72, STEP_RUN = 1.05; // 1 歩の長さ（m）。位相 π で 1 歩

@@ -45,3 +45,15 @@ test('ゲーム: 主人公の walk は進んだ距離、止まると still が�
   step(g, { dir: null }); step(g, { dir: null });
   assert.ok(Math.abs(P.still - s0 - 2 * RULES.tick) < 1e-9, String(P.still));
 });
+
+test('足首: 着地の瞬間は平ら、蹴り出しでかかとが上がり、振り出しの終わりはつま先が上がる。1 コマの変化はなめらか', () => {
+  const D = 0.3, ST = 0.32 / D; // HERO_STRIDE（2A/D）
+  const at = (v) => heroFeet(v * ST, 0).a;
+  assert.ok(Math.abs(at(0)[2]) < 1e-9, '着地で平ら');
+  assert.ok(at(D - 1e-6)[2] > 0.35 && at(D - 1e-6)[1] < -0.03, '蹴り出し ' + at(D - 1e-6));
+  assert.ok(at(D + (1 - D) * 0.8)[2] < -0.25, 'つま先が上がる');
+  assert.ok(Math.abs(at(0.999999)[2]) < 1e-4, '着地の直前に平らへ戻る');
+  const v = 4.2 / (1.28 * 1.12) / 60; let last = heroFeet(0, 0), maxA = 0;
+  for (let i = 1; i < 120; i++) { const F = heroFeet(i * v, 0); maxA = Math.max(maxA, Math.abs(F.a[2] - last.a[2])); last = F; }
+  assert.ok(maxA < 0.3, '1 コマの角度の変化 ' + maxA);
+});

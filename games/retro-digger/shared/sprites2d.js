@@ -32,12 +32,18 @@ function outline(ctx, S) { ctx.lineWidth = S * 0.035; ctx.strokeStyle = PAL.ink;
 export const HERO_FOOT_A = 0.16, HERO_DUTY = 0.3, HERO_STRIDE = 2 * HERO_FOOT_A / HERO_DUTY, HERO_REST = 0.12;
 export function heroFeet(walk, still = 0) {
   const A = HERO_FOOT_A, D = HERO_DUTY, u = ((walk / HERO_STRIDE) % 1 + 1) % 1;
-  const foot = (v) => v < D ? [A - 2 * A * v / D, 0] : [-A + 2 * A * (v - D) / (1 - D), -Math.sin((v - D) / (1 - D) * Math.PI) * 0.07];
+  // 足首（12/9）: 接地の終わりはつま先を支点にかかとが上がり（蹴り出し）、振り出しでつま先が下→水平→上（着地の準備）、着地の瞬間に地面と平ら
+  const ANK = 0.4, HALF = 0.11;
+  const foot = (v) => {
+    if (v < D) { const c = v / D, a = c > 0.65 ? ANK * (c - 0.65) / 0.35 : 0; return [A - 2 * A * v / D, -Math.sin(a) * HALF, a]; }
+    const w = (v - D) / (1 - D), a = w < 0.35 ? ANK * (1 - w / 0.35) : w < 0.8 ? -0.3 * (w - 0.35) / 0.45 : -0.3 * (1 - (w - 0.8) / 0.2);
+    return [-A + 2 * A * w, -Math.sin(w * Math.PI) * 0.07 - (w < 0.35 ? Math.sin(a) * HALF * (1 - w / 0.35) : 0), a];
+  };
   const s = Math.min(1, still / HERO_REST), k = 1 - s * s * (3 - 2 * s); // 止まるとき 1 → 0
   const a = foot(u), b = foot((u + 0.5) % 1);
   const w = (u % 0.5) * 2, st = 2 * D; // 半周期のうち接地の割合
   const bob = w < st ? Math.sin(w / st * Math.PI) * 0.012 : -Math.sin((w - st) / (1 - st) * Math.PI) * 0.035;
-  return { a: [a[0] * k, a[1] * k], b: [b[0] * k, b[1] * k], bob: bob * k, k, u, grounded: [u < D, (u + 0.5) % 1 < D] };
+  return { a: [a[0] * k, a[1] * k, a[2] * k], b: [b[0] * k, b[1] * k, b[2] * k], bob: bob * k, k, u, grounded: [u < D, (u + 0.5) % 1 < D] };
 }
 export function drawHero(ctx, x, y, S, st, t) {
   ctx.save();
@@ -55,8 +61,8 @@ export function drawHero(ctx, x, y, S, st, t) {
   ctx.lineWidth = lw; ctx.strokeStyle = PAL.ink; ctx.lineJoin = 'round';
   // 足
   ctx.fillStyle = PAL.boot;
-  ell(ctx, -0.1 + F.a[0], 0.33 + F.a[1], 0.11, 0.07); ctx.fill(); ctx.stroke();
-  ell(ctx, 0.1 + F.b[0], 0.33 + F.b[1], 0.11, 0.07); ctx.fill(); ctx.stroke();
+  ell(ctx, -0.1 + F.a[0], 0.33 + F.a[1], 0.11, 0.07, F.a[2]); ctx.fill(); ctx.stroke();
+  ell(ctx, 0.1 + F.b[0], 0.33 + F.b[1], 0.11, 0.07, F.b[2]); ctx.fill(); ctx.stroke();
   // 空気タンク（背中）
   ctx.fillStyle = PAL.tank; rrect(ctx, -0.42, -0.12, 0.2, 0.4, 0.08); ctx.fill(); ctx.stroke();
   ctx.fillStyle = 'rgba(255,255,255,0.45)'; rrect(ctx, -0.39, -0.08, 0.05, 0.28, 0.025); ctx.fill();
@@ -193,8 +199,9 @@ export function drawChaser(ctx, x, y, S, st, t) {
     ctx.fillStyle = PAL.chaserDark; ctx.strokeStyle = PAL.ink; ctx.lineWidth = 0.035;
     const fs = 1 - amt * 0.5, spread = r * 0.75;
     const step = st.state === 'wait' || amt ? 0 : Math.sin(st.anim * 8) * 0.06 * (H && !H.air ? 0.3 : 1); // 接地中は足をそろえる
-    ell(ctx, -spread * 0.55 + step, r * 0.92, 0.1 * fs, 0.07 * fs); ctx.fill(); ctx.stroke();
-    ell(ctx, spread * 0.55 - step, r * 0.92, 0.1 * fs, 0.07 * fs); ctx.fill(); ctx.stroke();
+    const ank = H ? 0.45 * H.lift * flip : 0; // 足首: 空中はつま先が下がり、着地で地面と平ら（12/9）
+    ell(ctx, -spread * 0.55 + step, r * 0.92, 0.1 * fs, 0.07 * fs, ank); ctx.fill(); ctx.stroke();
+    ell(ctx, spread * 0.55 - step, r * 0.92, 0.1 * fs, 0.07 * fs, ank); ctx.fill(); ctx.stroke();
     if (amt > 0) { ell(ctx, -r * 1.02, 0, 0.07 * fs, 0.05 * fs); ctx.fill(); ctx.stroke(); ell(ctx, r * 1.02, 0, 0.07 * fs, 0.05 * fs); ctx.fill(); ctx.stroke(); }
     // 胴（膨らむほど横にも縦にも張り、収縮前はぷるぷる）
     const g = ctx.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.1, 0, 0, r * 1.05);

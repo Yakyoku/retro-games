@@ -235,11 +235,14 @@ function contacts(p, o) {
   if (c) {
     // かごの床へ置く
     p.x = c.x; p.y = c.y; p.grounded = true; p.support = { kind: 'car', car: c }; p.vx = 0;
-    const vs = []; let prev = c.y; let n = 0;
-    for (let i = 0; i < FPS * 3; i++) { if (i === 2) c.target = c.y + (c.y < (c.hi - 1) * 3 ? 3 : -3); g.step(DT, {}); g.drainEvents(); vs.push((c.y - prev) / DT); prev = c.y; }
+    const { carDip, riderDip } = await import('../../shared/art/pose.js');
+    const vs = [], dips = []; let prev = c.y; let n = 0, riderOff = 0;
+    for (let i = 0; i < FPS * 3; i++) { if (i === 2) c.target = c.y + (c.y < (c.hi - 1) * 3 ? 3 : -3); g.step(DT, {}); g.drainEvents(); vs.push((c.y - prev) / DT); prev = c.y; dips.push(carDip(c)); riderOff = Math.max(riderOff, Math.abs(riderDip(p) - carDip(c))); }
+    const dipStart = dips.findIndex((d) => d !== 0), dipEnd = dips.length - 1 - [...dips].reverse().findIndex((d) => Math.abs(d) > 0.001);
     const vmax = Math.max(...vs.map(Math.abs)); const i0 = vs.findIndex((v) => Math.abs(v) > 0.01); const i90 = vs.findIndex((v) => Math.abs(v) >= vmax * 0.9);
     const iEnd = vs.length - 1 - [...vs].reverse().findIndex((v) => Math.abs(v) > 0.01);
     const iDec = iEnd - [...vs.slice(0, iEnd + 1)].reverse().findIndex((v) => Math.abs(v) >= vmax * 0.9);
+    R.carStopDip = { maxDipCm: round(-Math.min(...dips) * 100, 2), overshootCm: round(Math.max(...dips) * 100, 2), settleSec: round((dipEnd - dipStart + 1) * DT, 3), riderMinusCarCm: round(riderOff * 100, 2) };
     R.car = { vmax: round(vmax, 2), accelTo90pctSec: round((i90 - i0) * DT, 3), decelFrom90pctSec: round((iEnd - iDec) * DT, 3), floorSec: round((iEnd - i0 + 1) * DT, 3), maxJumpPerFrameMps: round(Math.max(...vs.slice(1).map((v, i) => Math.abs(v - vs[i]))), 2) };
   }
 }

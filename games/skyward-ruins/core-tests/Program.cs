@@ -61,6 +61,22 @@ static class Program
         }
         Check(tanks >= 5 && movers >= tanks * 0.9, $"tanks drive along roads ({movers}/{tanks})");
         Check(jitter == 0, "tanks never flip direction within a quarter second");
+        // 編隊：横並びの Dart は同じフレームにそろって現れず、速さも少しずつ違う
+        {
+            var seen = new HashSet<int>(); int darts = 0, sameFrame = 0; var vys = new HashSet<float>();
+            for (int area = 0; area < Areas.Count && darts < 30; area++)
+            {
+                var fs = new Sim(T, Areas, Difficulty.Practice, new AssistSettings(), area, 5); seen.Clear(); var br = new Rng(3);
+                for (int f = 0; f < 60 * 90 && fs.State != SimState.GameOver; f++)
+                {
+                    fs.Step(Bot(fs, br)); int born = 0;
+                    foreach (var a in fs.Air) if (a.kind == SpawnKind.Dart && seen.Add(a.uid)) { born++; darts++; vys.Add(a.vel.y); }
+                    if (born >= 2) sameFrame++;
+                }
+            }
+            Check(darts >= 6 && sameFrame == 0, $"dart formations never appear all in one frame ({darts} darts)");
+            Check(vys.Count >= darts * 0.8, "dart speeds vary within a formation");
+        }
         // ひるみ：押されてから戻るまで、のけぞりは 0〜1、最大は 2〜3 フレーム目、最後は 0 に戻る
         float peak = 0; int peakF = -1, frames = 0; for (float h = Looks.HurtTime; h > 0; h -= 1f / 60f) { float v = Looks.Recoil(h); if (v > peak) { peak = v; peakF = frames; } frames++; }
         Check(peak > 0.95f && peak <= 1f && peakF >= 1 && peakF <= 3 && Looks.Recoil(0) == 0, "recoil peaks within 3 frames and returns to 0");
@@ -478,7 +494,7 @@ static class Program
         foreach (var f in inp) { a.Step(f); b.Step(f); }
         Check(a.StateHash() == b.StateHash() && a.Score == b.Score, "same input+seed → same state");
         // 弾の使い回しなど内部の作りを変えても、遊びの結果は変わらない（固定の入力で 3 難易度×4 本の結果を記録）
-        // 2026-12-09 戦車が道に沿って走るようにしたので Easy/1 の状態ハッシュだけ更新（点数・出来事の数は同じ）。同日 自機の加減速（3 フレームで最高速・2 フレームで停止）を入れたので全体を取り直し。PRINT_GOLDEN=1 で今の値を表示
+        // 2026-12-09 戦車が道に沿って走るようにしたので Easy/1 の状態ハッシュだけ更新（点数・出来事の数は同じ）。同日 自機の加減速（3 フレームで最高速・2 フレームで停止）を入れたので全体を取り直し。同日 編隊の出発のずれと速さのばらつきでも取り直し。PRINT_GOLDEN=1 で今の値を表示
         var sig = new System.Text.StringBuilder();
         foreach (var d in new[] { Difficulty.Practice, Difficulty.Standard, Difficulty.Easy })
             for (int r = 0; r < 4; r++)
@@ -488,7 +504,7 @@ static class Program
                 sig.Append($"{d}/{r}:{s.StateHash()}/{s.Score}/{ev};");
             }
         if (Environment.GetEnvironmentVariable("PRINT_GOLDEN") == "1") Console.WriteLine("GOLDEN " + sig);
-        Check(sig.ToString() == "Practice/0:6926464536872482232/1400/371;Practice/1:989865151238043645/100/190;Practice/2:8960690564667410853/200/312;Practice/3:13614573639643860218/900/222;Standard/0:6926464536872482232/1400/371;Standard/1:989865151238043645/100/190;Standard/2:8960690564667410853/200/312;Standard/3:13614573639643860218/900/222;Easy/0:11687006353416773282/1900/668;Easy/1:10358388851202254577/900/420;Easy/2:4161559570266050703/0/360;Easy/3:18080832521364613205/1300/474;", "pooling keeps play results (golden)");
+        Check(sig.ToString() == "Practice/0:6926464536872482232/1400/371;Practice/1:10502261856103582239/200/190;Practice/2:8960690564667410853/200/312;Practice/3:3799501904923954426/1000/224;Standard/0:6926464536872482232/1400/371;Standard/1:10502261856103582239/200/190;Standard/2:8960690564667410853/200/312;Standard/3:3799501904923954426/1000/224;Easy/0:11687006353416773282/1900/668;Easy/1:8724570044232298497/1300/425;Easy/2:4161559570266050703/0/360;Easy/3:17115637541408586678/1900/425;", "pooling keeps play results (golden)");
     }
 
     static void TestRespawnNoDup()

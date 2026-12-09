@@ -12,7 +12,7 @@ import { SFX, SFX_META } from './sfx-defs.js';
 import { midiToHz } from './mml.js';
 
 export const MUSIC_VOICES = 3;
-export const SFX_VOICES = 4;
+export const SFX_VOICES = 8; // 12/9: 4 では実際のプレイで得点の鈴の 9.5%・破裂の層の 1.6% が声不足で消えていた（6 で 5.7%、8 で 0）
 const CTRL = 16;             // 制御の更新間隔（サンプル）
 const MUSIC_LEVEL = 0.27;    // 1 声の最大の大きさ
 const SFX_LEVEL = 0.3;

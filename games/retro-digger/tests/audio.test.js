@@ -277,6 +277,7 @@ test('危険の予兆は効果音の声が埋まっていても必ず鳴る（�
     const L = new Float32Array(128), R = new Float32Array(128);
     // 破裂（3 層）と落石の押しつぶしで効果音の声をすべて埋める
     c.handle({ type: 'sfx', name: 'pop', opts: {} }); c.handle({ type: 'sfx', name: 'rock-crush', opts: { stage: 3 } }); c.handle({ type: 'sfx', name: 'pump-air', opts: { stage: 2 } });
+    for (let k = 0; k < 8 && c.sv.some((v) => !v.segs); k++) c.handle({ type: 'sfx', name: k % 2 ? 'rock-crush' : 'pop', opts: { stage: 3 } }); // 声の数によらず全部埋める
     c.render(L, R, 128);
     assert.equal(c.sv.filter((v) => v.segs).length, SFX_VOICES, '声がすべて使われている');
     c.handle({ type: 'sfx', name: warn, opts: {} });
@@ -310,4 +311,14 @@ test('後ろから来る効果音はこもる（2.5 kHz より上の成分が減
     assert.equal(front.toFixed(6), none.toFixed(6), name);
     assert.ok(back < front * 0.7, `${name}: 前 ${front.toFixed(4)} / 後ろ ${back.toFixed(4)}`);
   }
+});
+
+test('敵を倒した瞬間に重なる音（破裂・得点の鈴・空気・命中）が、声不足で欠けない', async () => {
+  const { WSGCore } = await import('../shared/audio/wsg-core.js');
+  const { SFX } = await import('../shared/audio/sfx-defs.js');
+  const c = new WSGCore(48000); const burst = [['pump-hit', {}], ['pump-air', { stage: 5 }], ['pop', {}], ['score-pop', {}]];
+  let want = 0;
+  for (const [n, o] of burst) { want += SFX[n](o).length; c.playSfx(n, o); }
+  const got = c.sv.filter((v) => v.segs && burst.some(([n]) => n === v.name)).length;
+  assert.equal(got, want, `${got}/${want} 層`);
 });

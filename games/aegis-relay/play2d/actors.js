@@ -100,7 +100,7 @@ export function createActors(R, A, fx, terrain) {
     const ph = (sp.t / 6) % 1; return v * Math.sin(ph * Math.PI); // 1 文字の中で開いて閉じる
   }
   // 154 回目: 口の形を母音ごとに変える（あ=縦にも横にも大きい・い=横長で細い・う=小さくすぼめる・え=横長で中くらい・お=まるい）。字と字のあいだは形をなめらかに移す
-  const SHAPE = { a: [1.4, 0.95], i: [1.45, 0.25], u: [0.5, 0.5], e: [1.35, 0.55], o: [0.62, 1.05], n: [0.9, 0.15], x: [1.0, 0.6] };
+  const SHAPE = { a: [1.4, 0.95], i: [1.65, 0.22], u: [0.45, 0.45], e: [1.2, 0.62], o: [0.72, 1.3], n: [0.9, 0.15], x: [1.0, 0.6] };
   function vowelOf(ch) { if (ch === undefined) return null; for (const k in VOW) if (VOW[k].includes(ch)) return k; if (/[ーっゃゅょん]/.test(ch)) return 'n'; if (/[\u4e00-\u9fffA-Za-z0-9]/.test(ch)) return 'x'; return null; }
   function mouthShape(sp) {
     const mo = mouthOpen(sp); if (!sp || !sp.text || mo <= 0) return { mo: 0, w: 1, h: 1, v: null };

@@ -551,13 +551,13 @@ export function poseGiant(m, s, dt) {
   } else {
     // 待機: 体をゆすり、片足で床を踏み鳴らす。主人公が近づくと怒って腕を振り上げる
     const angry = s.mood > 0.5;
-    const stomp = Math.max(0, Math.sin(t * (angry ? 5 : 2.6)));
+    const stomp = Math.max(0, Math.sin(t * (angry ? 5 : 2.2)));   // 待機の足踏みは主人公の呼吸（2.2 rad/秒）と同じ基準に TEMPO を掛ける
     set(u.legs[0].hp, -stomp * 0.35, 0, 0); set(u.legs[1].hp, 0, 0, 0);
     for (const a of A) {
       if (angry) { set(a.sh, -2.2 + Math.sin(t * 10 + a.s) * 0.4, 0, a.s * 0.5); set(a.el, -1.0, 0, 0); }
-      else { set(a.sh, 0.15 + Math.sin(t * 2.6 + a.s) * 0.12, 0, a.s * 0.28); set(a.el, -0.5, 0, 0); }
+      else { set(a.sh, 0.15 + Math.sin(t * 2.2 + a.s) * 0.12, 0, a.s * 0.28); set(a.el, -0.5, 0, 0); }
     }
-    set(u.torso, Math.sin(t * 2.6) * 0.05, Math.sin(t * 1.3) * 0.12, 0);
+    set(u.torso, Math.sin(t * 2.2) * 0.05, Math.sin(t * 1.1) * 0.12, 0);
     set(u.head, angry ? -0.1 : 0, Math.sin(t * 0.9) * 0.3, 0);
     bodyY = stomp * 0.05; jaw = angry ? 0.25 + Math.sin(t * 12) * 0.1 : 0.05; brow = angry ? 1 : 0;
   }
@@ -642,7 +642,7 @@ export function makeCaptive() {
 }
 
 export function poseCaptive(m, s, dt) {
-  const u = m.userData; u.t += dt; const t = u.t;
+  const u = m.userData; u.t += dt; const t = u.t * TEMPO.mina;   // 体の大きさに合わせた速さ（ミナは主人公より少し大きいので少し遅い）
   const set = (j, x, y, z, k = 12) => { j.rotation.x = damp(j.rotation.x, x, k, dt); j.rotation.y = damp(j.rotation.y, y, k, dt); j.rotation.z = damp(j.rotation.z, z, k, dt); };
   let y = 0;
   u.bub.visible = s.state === 'scared' || (s.state === 'idle' && Math.sin(t * 0.8) > 0.6);
@@ -790,7 +790,7 @@ export function poseBot(obj, s, dt, t) {
   obj.rotation.y = u.yaw;
   const moving = Math.abs(v) > 0.05, f = 9 * TEMPO.bot * (1 + 0.07 * (k % 3));   // 小さい体ほど揺れが速い（TEMPO）
   u.body.rotation.x = u.tilt;
-  u.body.position.y = moving ? Math.abs(Math.sin(t * f + k * 1.3)) * 0.04 : Math.max(0, Math.sin(t * 3 + k)) * 0.01;
+  u.body.position.y = moving ? Math.abs(Math.sin(t * f + k * 1.3)) * 0.04 : Math.max(0, Math.sin(t * 2.2 * TEMPO.bot + k)) * 0.01;   // 止まっている間の揺れも主人公の呼吸の基準 × TEMPO
   // 止まっている間は目できょろきょろ・アンテナが震える
   // 気づき（s.watch）: 主人公（か近くのロボ）の方へ目を寄せる。主人公に気づいた瞬間は 0.35 秒、小さく跳ねてアンテナがぴんと立つ
   const aware = !!(s.watch && s.watch.hero); if (aware && !u.aware) u.alertT = 0.35; u.aware = aware; u.alertT = Math.max(0, (u.alertT || 0) - dt);

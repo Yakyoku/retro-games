@@ -165,12 +165,20 @@ const res = await page.evaluate(async () => {
     out.eyes = { pupilMm_headDeg_first12f: lead, saccadesPer30s: jumps.length, saccadeIntervalS: iv.length ? [+Math.min(...iv).toFixed(2), +Math.max(...iv).toFixed(2)] : null }; }
   // ---- 17. 大きさと速さ: 見えている部分だけの高さ（m）と、ゴンザの待機の揺れの周期（頭の左右の振り、秒）
   { const vis = (o) => { o.updateMatrixWorld(true); const bb = new THREE.Box3(), b2 = new THREE.Box3(); o.traverse((c) => { let v = true; for (let q = c; q; q = q.parent) if (!q.visible) v = false; if (v && c.isMesh) { b2.setFromObject(c, true); bb.union(b2); } }); return +(bb.max.y - bb.min.y).toFixed(2); };
-    const heights = { hero: vis(makeHero()), mina: vis(makeCaptive()), giant: vis(makeGiant()), bot: vis(makeBot()) };
+    const noBub = (m) => { m.userData.bub.visible = false; m.userData.thx.visible = false; return m; };   // ミナの吹き出し・お礼の札は体ではない
+    const heights = { hero: vis(makeHero()), mina: vis(noBub(makeCaptive())), giant: vis(makeGiant()), bot: vis(makeBot()) };
+    // 待機の体の上下（呼吸・揺れ）の周期（秒）。体が大きいほど遅いか（予測 = 主人公の周期 ÷ TEMPO）
+    const per = (mk, pose, st, body) => { const o = mk(); new THREE.Scene().add(o); const ys = []; for (let i = 0; i < 1200; i++) { pose(o, st, 1 / 60, i / 60); ys.push(body(o)); }
+      const m = ys.reduce((a, v) => a + v, 0) / ys.length; const cr = []; for (let i = 1; i < ys.length; i++) if (ys[i - 1] < m && ys[i] >= m) cr.push(i); return cr.length > 1 ? +((cr[cr.length - 1] - cr[0]) / (cr.length - 1) / 60).toFixed(2) : null; };
+    const idlePeriods = { hero: per(makeHero, (o, st, dt) => poseHero(o, st, dt), { ...base }, (o) => o.userData.body.position.y),
+      mina: per(makeCaptive, (o, st, dt) => poseCaptive(o, st, dt), { state: 'idle' }, (o) => o.userData.body.position.y + o.userData.torso.rotation.z),
+      giant: per(makeGiant, (o, st, dt) => poseGiant(o, st, dt), { state: 'idle', mood: 0 }, (o) => o.userData.body.position.y),
+      bot: per(makeBot, (o, st, dt, t) => poseBot(o, st, dt, t), { x: 0, dir: 1, idx: 0, paused: true }, (o) => o.userData.body.position.y) };
     const gm = makeGiant(); new THREE.Scene().add(gm); const hy = [];
     for (let i = 0; i < 1200; i++) { poseGiant(gm, { state: 'idle', mood: 0 }, 1 / 60); hy.push(gm.userData.head.rotation.y); }
     const mh = hy.reduce((a, v) => a + v, 0) / hy.length; let cross = []; for (let i = 1; i < hy.length; i++) if (hy[i - 1] < mh && hy[i] >= mh) cross.push(i);
     const period = cross.length > 1 ? +((cross[cross.length - 1] - cross[0]) / (cross.length - 1) / 60).toFixed(2) : null;
-    out.size = { heightsM: heights, sizeTable: SIZE, tempo: TEMPO, giantHeadSwayPeriodS: period, heroWalkBodyPerS: +(MOVE.walk / 0.95).toFixed(2), heroJumpBody: +(MOVE.jumpApex / 0.95).toFixed(2) }; }
+    out.size = { idlePeriodS: idlePeriods, idlePeriodPredictedS: Object.fromEntries(Object.keys(idlePeriods).map((k) => [k, +((2 * Math.PI / 2.2) / TEMPO[k]).toFixed(2)])), heightsM: heights, sizeTable: SIZE, tempo: TEMPO, giantHeadSwayPeriodS: period, heroWalkBodyPerS: +(MOVE.walk / 0.95).toFixed(2), heroJumpBody: +(MOVE.jumpApex / 0.95).toFixed(2) }; }
   // ---- 18. 手と指: 状態ごとの指（4 本ひとまとまり）の曲げと親指の角度（度）
   { const one = (st) => { const h = makeHero(); new THREE.Scene().add(h); for (let k = 0; k < 30; k++) poseHero(h, { ...base, ...st }, 1 / 60); const a = h.userData.arms[0]; return [Math.round(Math.abs(a.fg.rotation.z) * 180 / Math.PI) * Math.sign(a.curl), Math.round(a.thj.rotation.z * a.s * 180 / Math.PI)]; };
     out.hands = { 'fingers,thumb': { idle: one({}), run: one({ moving: true, speedK: 1 }), climb: one({ state: 'climb' }), hammer: one({ hammer: 5 }), fear: one({ fear: 1 }), victory: one({ victory: true }) }, changeS: 0.1 }; }

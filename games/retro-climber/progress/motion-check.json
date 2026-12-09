@@ -1,5 +1,5 @@
 {
- "at": "2026-12-09T19:20:11.296Z",
+ "at": "2026-12-09T19:50:33.185Z",
  "heroHeightM": 0.95,
  "walk60": {
   "slideCm": [
@@ -171,10 +171,10 @@
     56
    ]
   ],
-  "blinks": 15,
+  "blinks": 16,
   "blinkIntervalS": [
-   2.9,
-   4.97
+   2.58,
+   4.87
   ],
   "blinkDurS": 0.1,
   "breathCm": 4.19,
@@ -325,6 +325,18 @@
   ]
  },
  "size": {
+  "idlePeriodS": {
+   "hero": 2.74,
+   "mina": 3.3,
+   "giant": 4.7,
+   "bot": 2.24
+  },
+  "idlePeriodPredictedS": {
+   "hero": 2.86,
+   "mina": 3,
+   "giant": 4.71,
+   "bot": 2.24
+  },
   "heightsM": {
    "hero": 1.04,
    "mina": 1.15,
@@ -333,13 +345,13 @@
   },
   "sizeTable": {
    "hero": 1.04,
-   "mina": 1,
+   "mina": 1.15,
    "giant": 2.82,
    "bot": 0.64
   },
   "tempo": {
    "hero": 1,
-   "mina": 1.02,
+   "mina": 0.951,
    "giant": 0.607,
    "bot": 1.275
   },
@@ -444,15 +456,15 @@
   "leanDeg": 12,
   "rockBackDeg": -3,
   "wheelSkidCm": 0,
-  "bobCorr2bots": 0.28,
+  "bobCorr2bots": 0.31,
   "notice": {
    "heroRight": {
     "eyeTowardCm": 3.8,
-    "hopCm": 5.7
+    "hopCm": 5.8
    },
    "heroLeft": {
     "eyeTowardCm": 4.9,
-    "hopCm": 5.7
+    "hopCm": 5.8
    },
    "range": "同じ階の 2.5m 以内（ロボ同士は 1.5m 以内で目で追う）"
   }

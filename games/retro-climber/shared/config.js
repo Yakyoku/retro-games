@@ -60,5 +60,5 @@ export const SAVE_VERSION = 1;
 // 大きさと動きの速さ（「動き」17）: 体の高さ（m）と、周期の動き（揺れ・足踏み・震え）の速さの倍率。
 // 倍率は振り子と同じく √(主人公の高さ ÷ その体の高さ)。大きいゴンザはゆっくり重く、小さいロボはせわしなく動く。
 // 移動の速さはゲームの都合で誇張している（主人公 3 m/秒＝身長の 3.2 倍/秒、ジャンプ 1.1m＝身長の 1.16 倍。昔のアクションの約束ごと）
-export const SIZE = { hero: 1.04, mina: 1.0, giant: 2.82, bot: 0.64 };   // 安全帽・髪の先までの見えている高さ（tools/motion-check.mjs の size で測った値）
+export const SIZE = { hero: 1.04, mina: 1.15, giant: 2.82, bot: 0.64 };   // 安全帽・髪の先までの見えている高さ（tools/motion-check.mjs の size で測った値）
 export const TEMPO = Object.fromEntries(Object.entries(SIZE).map(([k, h]) => [k, +Math.sqrt(SIZE.hero / h).toFixed(3)]));

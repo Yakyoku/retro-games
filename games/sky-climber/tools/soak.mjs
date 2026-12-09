@@ -27,6 +27,7 @@ for (let bi = 0; bi < BUILDINGS.length; bi++) for (const diff of Object.keys(DIF
       if (Math.abs(b.x) > hw + 1.2 || b.y < -1.5 || b.y > g.top + 4) { out.problems.push(`${key} t=${g.time.toFixed(1)} 建物の外 (${b.x.toFixed(2)}, ${b.y.toFixed(2)}) state=${g.state}`); break; }
       if (!STATES.has(g.state)) { out.problems.push(`${key} 知らない状態 ${g.state}`); STATES.add(g.state); }
       for (const e of evs) if (!e || !e.type) { out.problems.push(`${key} 種類のない出来事`); break; }
+      if (evs.some((e) => e.type === 'respawn')) { bestY = b.y; bestT = g.time; } /* 落ちてやり直したら数え直す（挑戦はビルの最初から） */
       if (b.y > bestY + 0.1) { bestY = b.y; bestT = g.time; }
       if (botKind === 'auto' && g.state === 'play' && g.time - bestT > 60) { out.problems.push(`${key} t=${g.time.toFixed(1)} 自動登りが 60 秒進まない (${b.x.toFixed(2)}, ${b.y.toFixed(2)})`); break; }
       if (g.state === 'clear' || g.state === 'over') break; }

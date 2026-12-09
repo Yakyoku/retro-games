@@ -71,12 +71,14 @@ stageHolder.add(world.root); scene.add(world.env);
 // 得点の数字（板）
 const pops = new THREE.Group(); world.root.add(pops);
 const popTex = new Map();
-function popTexture(n) {
-  if (popTex.has(n)) return popTex.get(n);
+function popTexture(n, mult = 1) {
+  const key = n + 'x' + mult; if (popTex.has(key)) return popTex.get(key);
   const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d');
   g.font = '900 86px "Hiragino Sans","Noto Sans JP",system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.lineWidth = 14; g.strokeStyle = '#2a0f05'; g.strokeText(String(n), 128, 66); g.fillStyle = n >= 1000 ? '#7ff3ff' : n >= 300 ? '#7dff9a' : '#ffe14a'; g.fillText(String(n), 128, 66);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; popTex.set(n, t); return t;
+  // 連続跳び越しの倍率（×2 など）を右上に小さく
+  if (mult > 1) { g.font = '900 62px "Hiragino Sans","Noto Sans JP",system-ui,sans-serif'; g.lineWidth = 11; g.strokeText('×' + mult, 218, 30); g.fillStyle = '#ff9a3d'; g.fillText('×' + mult, 218, 30); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; popTex.set(key, t); return t;
 }
 const popSprites = [];
 for (let i = 0; i < 16; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false, depthWrite: false })); s.renderOrder = 30; s.scale.set(1.0, 0.5, 1); s.visible = false; pops.add(s); popSprites.push(s); }
@@ -581,7 +583,7 @@ function resultsPanel(title) {
   const counted = !run.practice && !run.switched && g.runFromStart && !(DEBUG && (Q.has('calm') || Q.has('autoplay') || autoBot));
   const reached = g.stage.tutorial ? 'チュートリアル' : g.stage.name;
   const html = `<p class="big">${g.score.toLocaleString()}</p>
-    <p class="center">${isRecord ? '★ 最高記録を更新！<br>' : ''}到達: ${reached}　ミス ${g.stats.misses} 回　ジャンプ ${g.stats.jumps} 回（跳び越し ${g.stats.jumpOvers || 0}）　破壊 ${g.stats.smashes}<br>
+    <p class="center">${isRecord ? '★ 最高記録を更新！<br>' : ''}到達: ${reached}　ミス ${g.stats.misses} 回　ジャンプ ${g.stats.jumps} 回（跳び越し ${g.stats.jumpOvers || 0}・最大連続 ${g.stats.bestCombo || 0}）　破壊 ${g.stats.smashes}<br>
     ${counted ? `記録（${mode === 'vr' ? 'VR' : '2D'}・${DIFFICULTY[g.difficulty].label}）: ${save.data.records[`${mode}:${g.difficulty}`].hi.toLocaleString()}` : '練習扱いのため記録には残りません'}</p>`
     + (run.stageScores && run.stageScores.length ? `<table><tr><th>面</th><th>得点</th><th>うちクリアボーナス</th><th>ミス</th></tr>${run.stageScores.map((q) => `<tr><td>${q.name}</td><td>${q.score.toLocaleString()}</td><td>${q.bonus.toLocaleString()}</td><td>${q.misses}</td></tr>`).join('')}</table>` : '');
   const again = { mode, stage: run.practice && !run.switched ? (g.stage.tutorial ? 'tutorial' : g.stageIdx) : 0, practice: run.practice && !run.switched };
@@ -681,7 +683,7 @@ function loop(now, xrFrame) {
     popSprites.forEach((s, i) => {
       const p = g.pops[i];
       if (!p) { s.visible = false; return; }
-      s.visible = true; s.material.map = popTexture(p.n); s.material.needsUpdate = s.material.map !== s.userData.map; s.userData.map = s.material.map;
+      s.visible = true; s.material.map = popTexture(p.n, p.mult || 1); s.material.needsUpdate = s.material.map !== s.userData.map; s.userData.map = s.material.map;
       s.position.set(p.x, p.y + p.t * 0.9, 0.9); s.material.opacity = Math.min(1, (1 - p.t) * 2.5);
     });
   }

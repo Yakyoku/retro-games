@@ -2,7 +2,7 @@
 // 60Hz 固定刻みの決定的シミュレーション。乱数は状態に持つ。座標はメートル（x 右・y 上）。
 // 入力は 1 tick ごとに { x, y, jump, act, grab, jumpPressed, actPressed, grabPressed } を受け取る（押した瞬間は呼び出し側で 1 回だけ立てる）。
 // 起きたことは g.events に { type, ... } で積む（音・演出は呼び出し側が 1 回だけ鳴らす）。
-import { DT, DIFFICULTY, MOVE, BARREL, CRATE, BOLT, BOT, HAMMER, DEVICE, SCORE, LIFE, TIMING } from './config.js';
+import { DT, DIFFICULTY, MOVE, BARREL, CRATE, BOLT, BOT, HAMMER, DEVICE, SCORE, COMBO, LIFE, TIMING } from './config.js';
 import { STAGES, TUTORIAL, surfaceY, stageById } from './stages.js';
 
 export { DT };
@@ -23,7 +23,7 @@ export function createGame({ difficulty = 'normal', stage = 0, seed = 12345, pra
     difficulty: diff.id, diff, mode, practice, seed: seed >>> 0, tick: 0,
     score, lives: lives ?? diff.lives, events: [], ladderNeedsGrab,
     stageIdx: stage, stage: null, phase: 'intro', phaseT: 0,
-    nextId: 1, snapshot: null, stats: { misses: 0, jumps: 0, smashes: 0, jumpOvers: 0 },
+    nextId: 1, snapshot: null, stats: { misses: 0, jumps: 0, smashes: 0, jumpOvers: 0, jumpOverPts: 0, bestCombo: 0 }, combo: 0,
     runFromStart: !practice && stage === 0,
   };
   startStage(g, stage);
@@ -330,9 +330,15 @@ function operateDevice(g, d) {
   }
 }
 
-function addScore(g, n, x, y) {
+// 連続跳び越しの倍率を 1 つ進めて返す（前の跳び越しから COMBO.window 秒以内なら +1、最大 COMBO.max）
+export function comboStep(g) {
+  g.combo = g.elapsed - (g.lastJumpOverT ?? -99) <= COMBO.window && g.combo > 0 ? g.combo + 1 : 1;
+  g.lastJumpOverT = g.elapsed;
+  return Math.min(COMBO.max, g.combo);
+}
+function addScore(g, n, x, y, mult = 1) {
   g.score += n;
-  g.pops.push({ x, y, n, t: 0 });
+  g.pops.push({ x, y, n, mult, t: 0 });
   if (g.pops.length > 16) g.pops.shift();
 }
 
@@ -543,9 +549,11 @@ function collide(g) {
     if (p.state === 'air' && !o.jumped && o.prevRel && rel !== o.prevRel && !p.airHit
         && p.y >= ob.top - 0.05 && p.y <= ob.top + 2.2 && ob.ground >= p.airStartY - 0.6 && ob.ground <= p.airStartY + 0.35) {
       o.jumped = true;
-      addScore(g, SCORE.jumpOver, ob.cx, ob.top + 0.8);
-      g.stats.jumpOvers++;
-      g.events.push({ type: 'jumpOver', kind: ob.kind, x: ob.cx, y: ob.top });
+      // 連続跳び越し: 続けて跳び越すほど倍率が上がる（危ない橋を渡る見返り）
+      const mult = comboStep(g), pts = SCORE.jumpOver * mult;
+      addScore(g, pts, ob.cx, ob.top + 0.8, mult);
+      g.stats.jumpOvers++; g.stats.jumpOverPts = (g.stats.jumpOverPts || 0) + pts; g.stats.bestCombo = Math.max(g.stats.bestCombo || 0, g.combo);
+      g.events.push({ type: 'jumpOver', kind: ob.kind, x: ob.cx, y: ob.top, combo: g.combo });
       if (g.tut && (ob.kind === 'barrel')) g.tut.flags.jumpBarrel = true;
       if (g.tut && ob.kind === 'crate') g.tut.flags.jumpCrate = true;
     }
@@ -593,6 +601,7 @@ export function miss(g, cause) {
   p.vy = cause === 'fall' ? Math.min(p.vy, 0) : cause === 'crush' ? 0 : 0;
   p.hammerT = 0; p.swingT = 0;
   if (!g.stage.tutorial) { g.lives = Math.max(0, g.lives - 1); g.stats.misses++; }
+  g.combo = 0;
   g.events.push({ type: 'miss', cause, lives: g.lives });
   return true;
 }

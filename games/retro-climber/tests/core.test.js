@@ -292,7 +292,7 @@ test('樽がはしごを下りるときは、上端で 0.3 秒ためらってか
   assert.ok(waitTicks * DT >= 0.29 && waitTicks * DT <= 0.34, `ためらい ${waitTicks * DT}`);
 });
 
-test('得点と結果の統計が一致する: 危険あり・ミスなしで通した回は 得点＝跳び越し×点＋破壊×点＋装置×点＋クリア得点（全 4 面）', () => {
+test('得点と結果の統計が一致する: 危険あり・ミスなしで通した回は 得点＝跳び越しの点（連続の倍率込み）＋破壊×点＋装置×点＋クリア得点（全 4 面）', () => {
   for (const st of STAGES) {
     let checked = 0;
     for (let seed = 1; seed <= 40 && !checked; seed++) {
@@ -305,11 +305,21 @@ test('得点と結果の統計が一致する: 危険あり・ミスなしで通
         if (missed || ['clear', 'rescue'].includes(g.phase)) break;
       }
       if (missed || !['clear', 'rescue'].includes(g.phase)) continue;
-      const want = g.stats.jumpOvers * SCORE.jumpOver + g.stats.smashes * SCORE.smash + devices * SCORE.device + g.clearBonus;
+      const want = g.stats.jumpOverPts + g.stats.smashes * SCORE.smash + devices * SCORE.device + g.clearBonus;
       assert.equal(g.score - s0, want, `${st.name}: 得点 ${g.score - s0} と統計からの計算 ${want}`);
       assert.ok(g.stats.jumps >= g.stats.jumpOvers, `${st.name}: ジャンプの回数 ≧ 跳び越し`);
       checked++;
     }
     assert.ok(checked > 0, `${st.name}: ミスなしで通せた回がなかった`);
   }
+});
+
+test('連続跳び越し: 4 秒以内に続けて跳び越すと 100→200→300→400（最大 4 倍）、間が空くかミスで 1 倍に戻る', async () => {
+  const { comboStep } = await import('../shared/core.js');
+  const g = createGame({ stage: 0, difficulty: 'easy', seed: 1 });
+  const pts = [];
+  const jump = (dt) => { g.elapsed += dt; pts.push(SCORE.jumpOver * comboStep(g)); };
+  jump(1); jump(2); jump(3.9); jump(1); jump(1); jump(5);
+  assert.deepEqual(pts, [100, 200, 300, 400, 400, 100]);
+  g.combo = 3; g.phase = 'play'; miss(g, 'barrel'); assert.equal(g.combo, 0, 'ミスで切れる');
 });

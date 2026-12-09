@@ -15,6 +15,7 @@ if (process.env.PUSH_KEEP) await p.addInitScript((v) => { globalThis.__PUSH_KEEP
 if (process.env.BAL_K) await p.addInitScript((v) => { globalThis.__BAL_K = v; }, process.env.BAL_K);
 if (process.env.STEP_DEV) await p.addInitScript((v) => { globalThis.__STEP_DEV = v; }, process.env.STEP_DEV);
 if (process.env.STIFF) await p.addInitScript((v) => { globalThis.__STIFF = v; }, process.env.STIFF);
+if (process.env.JDBG) await p.addInitScript(() => { globalThis.__JDBG = 1; });
 await p.addInitScript(() => { const raf = window.requestAnimationFrame.bind(window); window.__freeze = false;
   window.requestAnimationFrame = (cb) => raf((t) => { if (window.__freeze) window.requestAnimationFrame(cb); else cb(t); }); });
 const errs = []; p.on('pageerror', (e) => errs.push(e.message));
@@ -176,6 +177,18 @@ const res = await p.evaluate(async (FPS) => {
         run(s, fps, 1.4, null, () => { if (e.air) v = Math.abs(e.vy); const m = W.enemyObjs.get(e.id); if (m && m.body && e.land > 0) minY = Math.min(minY, m.body.scale.y); });
         rows.push({ h, landV: +v.toFixed(1), squash: +(1 - minY).toFixed(3) }); }
       R.landSquash = rows;
+    }
+    // 4c) 跳躍中の足の動き: しゃがみ→離陸→空中→着地で、足（体に対する位置）が 1 コマに動く最大の量と、着地の瞬間の足の高さ（地面からの浮き）
+    { const s = fresh(0, 70); s.player.x = 3;
+      const e = gc.spawnEnemy(s, { type: 'stilter', sx: 20, on: 'floor', x: 0 }); e.quiet = true; e.cd = 1e9; gc.step(s, {}); e.crouch = 12;
+      let prev = null, maxStep = 0, wasAir = false, touchGap = null, lastGap = null, airFrames = 0, fr = 0; const steps = [];
+      run(s, fps, 2.0, null, () => { const m = W.enemyObjs.get(e.id); if (!m || !m.legs) return;
+        if (m.legs[0].fx == null || ++fr < 4) return; /* 出現の最初の数コマ（まだ小さい）は除く */ const cur = m.legs.map((L) => [L.fx, L.fy]);
+        if (prev) { const d = Math.max(...cur.map((c, i) => Math.hypot(c[0] - prev[i][0], c[1] - prev[i][1]))); maxStep = Math.max(maxStep, d); steps.push([+d.toFixed(3), e.air ? 'A' : 'G', e.crouch, e.land, +((m.legs[0].fy ?? 0) - (m.legs[0].gy ?? 0)).toFixed(2)]); }
+        if (e.air) { airFrames++; lastGap = Math.max(...m.legs.map((L) => (L.fy ?? 0) - (L.gy ?? L.fy ?? 0))); }
+        if (wasAir && !e.air && touchGap == null) touchGap = lastGap;
+        wasAir = e.air; prev = cur; });
+      R.jumpFeet = { maxFootStepU: +maxStep.toFixed(3), airFrames, touchGapU: touchGap == null ? null : +touchGap.toFixed(3), top: [...steps].sort((a, b) => b[0] - a[0]).slice(0, 4), tail: globalThis.__JDBG ? steps : undefined };
     }
     // 5) SEED のまばたき: 60 秒の目の縦の大きさから、まばたきの間隔と長さ
     { const s = fresh(0); s.pod = { x: 11, y: 9, state: 'front', level: 0, color: 'P', vx: 0, vy: 0 };

@@ -37,7 +37,7 @@ function decide(q, s) { q.push(choose(s)); return q.length > DELAY ? q.shift() :
 const heat = {}; let PREV = null;
 // seeds=30 で種の数を変える（10 回通しは小さな変更で大きくぶれる。自走 38）
 const SEEDS_ARG = process.argv.find((a) => a.startsWith('seeds='));
-const SEEDS = Array.from({ length: SEEDS_ARG ? +SEEDS_ARG.slice(6) : (HUMAN ? 10 : 3) }, (_, k) => k + 1);
+const SEEDS = Array.from({ length: SEEDS_ARG ? +SEEDS_ARG.slice(6) : (HUMAN ? 10 : 3) }, (_, k) => k + 1 + (+(process.argv.find((a) => a.startsWith('seed0=')) || 'seed0=0').slice(6))); // seed0=N で種を N+1 から（自走 138）
 const summary = [];
 // WHO=a-b: その scroll 区間のミスの直前に、自機・近くの敵・2u 以内の弾（撃った瞬間に一番近かった敵）を出す（自走 106）
 const WHO = process.env.WHO ? process.env.WHO.split('-').map(Number) : null;

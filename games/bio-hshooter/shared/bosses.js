@@ -97,7 +97,7 @@ export const BOSS = {
       if (e.inv > 0 || !alive(s)) return;
       const oc = e.wasOpen ? e.t - e.openT : -1; // 顎が開いてからの tick（斉射は開いて 35・70 tick、体力半分以下は 105 も）
       if (oc === 35 || oc === 70 || (hpk < 0.5 && oc === 105)) for (let k = -3; k <= 3; k++) aim(s, e, 7, k * 0.16, 'orb', e.parts[0].ox, e.parts[0].oy);
-      if (e.t % 150 === 75) aim(s, e, 5.2, 0, 'big', e.parts[0].ox, e.parts[0].oy); /* 自走 137: 頭から大きい狙い弾（ボス 1・4 のミスはこの型の弾） */
+      if (e.t % 100 === 50) aim(s, e, 5.8, 0, 'big', e.parts[0].ox, e.parts[0].oy); /* 自走 137: 頭から大きい狙い弾（ボス 1・4 のミスはこの型の弾） */
       if (e.t % 70 === 35) { const p = e.parts[2 + 6 + Math.floor(rand(s) * 12)]; aim(s, e, 5.5, 0, 'needle', p.ox, p.oy); }
       if (hpk < 0.6 && e.t % 300 === 100) { const p = e.parts[e.parts.length - 1]; ring(s, e.x + p.ox, e.y + p.oy, 10, 4.2); }
     },

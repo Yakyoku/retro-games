@@ -96,7 +96,7 @@ export function makeHero() {
     const e = joint(head, s * 0.062, -0.004, 0.142);   // 目は安全帽のつばより下
     e.add(mesh(sph(0.046, 16, 12), white, 0, 0, 0, 0.85, 1.18, 0.5));                 // 大きな白目
     const pupil = mesh(sph(0.026, 12, 10), black, 0, -0.002, 0.016, 1, 1.25, 0.6); e.add(pupil);
-    e.add(mesh(sph(0.008, 8, 6), white, s * -0.006 + 0.004, 0.012, 0.03));            // 瞳の光（生き生きして見える）
+    const hl = mesh(sph(0.008, 8, 6), white, s * -0.006 + 0.004, 0.014, 0.014); pupil.add(hl);   // 瞳の光（生き生きして見える）。黒目と一緒に動く
     const brow = mesh(box(0.07, 0.02, 0.02), hair, 0, 0.05, 0.012); brow.rotation.z = s * 0.12; e.add(brow);
     eyes.push({ e, pupil, brow, s });
   }
@@ -146,7 +146,7 @@ export function makeHero() {
 // 主人公の姿勢（状態ごとに手続きで動かす。予備動作と誇張を入れる）
 export function poseHero(h, s, dt) {
   const u = h.userData; u.t += dt;
-  const t = u.t, A = u.arms, L = u.legs;
+  const t = u.t, A = u.arms, L = u.legs; u.gaze = null;
   // 関節の目標は最後に書いたものだけを、フレームの終わりに 1 回だけ追いかける（同じ関節を 2 回追うと速さが倍になって飛んでいた）
   const tgt = new Map();
   const set = (j, x, y, z, k = 18) => tgt.set(j, [x, y, z, k, false]);
@@ -264,7 +264,7 @@ export function poseHero(h, s, dt) {
     if (s.look && !(s.swingT > 0) && !s.victory) {
       const yw = h.rotation.y, lx = s.look.dx * Math.cos(yw), lz = s.look.dx * Math.sin(yw);
       const raw = Math.atan2(lx, lz), hy = Math.max(-1.1, Math.min(1.1, raw)), hp = Math.max(-0.6, Math.min(0.6, -Math.atan2(s.look.dy, Math.abs(s.look.dx))));
-      set(u.head, hp, hy, 0, 16);
+      set(u.head, hp, hy, 0, 16); u.gaze = { yaw: raw, pitch: hp };
       if (Math.abs(raw) > 1.1) set(u.torso, leanT, Math.max(-0.7, Math.min(0.7, raw - hy)), 0, 12);   // 首で届かない分は上体をひねって振り返る
     }
     if (s.landT > 0) { squashT = 1 - s.landT * 1.1; bodyY -= s.landT * 0.12; }
@@ -324,6 +324,21 @@ export function poseHero(h, s, dt) {
   u.eyeOpen = damp(u.eyeOpen ?? 1, s.state === 'dead' ? 0.25 : 1 + 0.35 * fear, 15, dt);
   u.browY = damp(u.browY ?? 0.055, s.state === 'dead' ? 0.07 : 0.055 + 0.018 * fear, 15, dt);
   for (const e of u.eyes) { e.e.scale.y = closed ? 0.12 : u.eyeOpen; e.brow.position.y = u.browY; }
+  // 黒目: 見たい向きがあれば、首より先に目が向く（首が追いつくまでの差の分だけ黒目を寄せる）。
+  // ないときは 0.8〜2.5 秒ごとに小さく視線を跳ばす（サッカード。目はなめらかに動かず一瞬で跳ぶ）
+  { let px, py;
+    if (u.gaze && s.state !== 'dead') {
+      const dy = u.gaze.yaw - u.head.rotation.y - u.torso.rotation.y, dp = u.gaze.pitch - u.head.rotation.x;
+      px = Math.max(-0.015, Math.min(0.015, dy * 0.035)); py = Math.max(-0.012, Math.min(0.012, -dp * 0.035));
+    } else {
+      u.sacT = (u.sacT ?? 1) - dt;
+      if (u.sacT <= 0) { const r1 = Math.sin(t * 12.9898 + 78.233) * 43758.5453, r2 = Math.sin(t * 39.3468 + 11.135) * 24634.6345; const f1 = r1 - Math.floor(r1), f2 = r2 - Math.floor(r2);
+        u.sacT = 0.8 + f1 * 1.7; u.sac = [(f2 - 0.5) * 0.014, (f1 - 0.5) * 0.008]; }
+      [px, py] = s.state === 'dead' ? [0, 0] : u.sac || [0, 0];
+    }
+    for (const e of u.eyes) e.pupil.position.set(px, -0.002 + py, 0.016);
+    u.pupilX = px;
+  }
 }
 
 // ================================================================ ハンマー

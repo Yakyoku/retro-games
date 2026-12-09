@@ -116,6 +116,13 @@ const res = await page.evaluate(async () => {
       return Math.round(Math.acos(Math.max(-1, Math.min(1, (V.x * tx + V.y * ty) / n))) * 180 / Math.PI); };
     const noLook = (() => { const h = makeHero(); new THREE.Scene().add(h); h.rotation.y = 0.62; for (let i = 0; i < 40; i++) poseHero(h, { ...base }, 1 / 60); h.updateMatrixWorld(true); h.userData.head.getWorldQuaternion(Q); V.set(0, 0, 1).applyQuaternion(Q); return Math.round(Math.acos(V.x) * 180 / Math.PI); })();
     out.gaze = { threatAheadDeg: one(1.2, 0, 0.62), threatBehindDeg: one(-1.2, 0, 0.62), threatAboveDeg: one(0.8, 0.6, 0.62), threatBelowDeg: one(0.8, -0.6, 0.62), withoutLookAheadDeg: noLook }; }
+  // ---- 21. 口と目: 危険を見たとき黒目が首より先に向くか（危険が現れてから 10 フレームの黒目の寄りと首の角度）、待機中のサッカードの間隔
+  { const h = makeHero(); new THREE.Scene().add(h); h.rotation.y = 0.62; const lead = [];
+    for (let i = 0; i < 20; i++) poseHero(h, { ...base }, 1 / 60);
+    for (let i = 0; i < 12; i++) { poseHero(h, { ...base, fear: 1, look: { dx: -1.0, dy: 0 } }, 1 / 60); lead.push([Math.round(h.userData.pupilX * 1000) / 10, Math.round(h.userData.head.rotation.y * 180 / Math.PI)]); }
+    const g = makeHero(); new THREE.Scene().add(g); let last = null, jumps = []; for (let i = 0; i < 1800; i++) { poseHero(g, { ...base }, 1 / 60); const x = g.userData.pupilX; if (last != null && Math.abs(x - last) > 0.001) jumps.push(i); last = x; }
+    const iv = jumps.slice(1).map((v, i) => (v - jumps[i]) / 60);
+    out.eyes = { pupilMm_headDeg_first12f: lead, saccadesPer30s: jumps.length, saccadeIntervalS: iv.length ? [+Math.min(...iv).toFixed(2), +Math.max(...iv).toFixed(2)] : null }; }
   // ---- 17. 大きさと速さ: 見えている部分だけの高さ（m）と、ゴンザの待機の揺れの周期（頭の左右の振り、秒）
   { const vis = (o) => { o.updateMatrixWorld(true); const bb = new THREE.Box3(), b2 = new THREE.Box3(); o.traverse((c) => { let v = true; for (let q = c; q; q = q.parent) if (!q.visible) v = false; if (v && c.isMesh) { b2.setFromObject(c, true); bb.union(b2); } }); return +(bb.max.y - bb.min.y).toFixed(2); };
     const heights = { hero: vis(makeHero()), mina: vis(makeCaptive()), giant: vis(makeGiant()), bot: vis(makeBot()) };

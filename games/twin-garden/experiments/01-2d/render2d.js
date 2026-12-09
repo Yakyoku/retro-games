@@ -28,7 +28,7 @@ export class Renderer2D {
     this.pops = [];     // 得点の文字
     this.ghosts = [];   // 捕まえた対象が跳ねて消える
     this.shake = 0;
-    this.mood = { happy: 0, phew: 0 }; // 捕獲の直後に笑顔になる残り時間・ほどいた直後の「ふう」の残り時間（秒）
+    this.mood = { happy: 0, phew: 0, puzzle: 0 }; // 捕獲の直後に笑顔になる残り時間・ほどいた直後の「ふう」の残り時間（秒）
     this.t = 0;
     this.scaleMul = 1;  // 自動画質のときだけ下げる
     this.bgKey = '';
@@ -86,7 +86,7 @@ export class Renderer2D {
       }
       else if (e.type === 'plant') { const p = g.plants[e.id]; this.pops.push({ x: p.x, y: p.y - 0.4, text: `+${e.heal}`, sub: 'エネルギー', t: 0, color: '#aaffaa' }); }
       else if (e.type === 'gemsOut') this.burst(g.chest.x, g.chest.y, '#fff6b0', 50);
-      else if (e.type === 'tangleHint') this.pops.push({ x: Math.min(BOARD.w - 3, Math.max(3, e.x)), y: Math.max(1.6, e.y - 1.2), text: 'からまった？', sub: 'あかとあおを くっつけると ほどける', t: 0, life: 3.2, color: '#ffe9a8' }); // 長く掛けたまま囲めないときの案内（読めるよう 3.2 秒）
+      else if (e.type === 'tangleHint') { this.mood.puzzle = 2.4; this.pops.push({ x: Math.min(BOARD.w - 3, Math.max(3, e.x)), y: Math.max(1.6, e.y - 1.2), text: 'からまった？', sub: 'あかとあおを くっつけると ほどける', t: 0, life: 3.2, color: '#ffe9a8' }); } // 2 人は首をかしげる。長く掛けたまま囲めないときの案内（読めるよう 3.2 秒）
       else if (e.type === 'untangle') { this.mood.phew = 1.0; this.pops.push({ x: Math.min(BOARD.w - 2, Math.max(2, e.x)), y: Math.max(1.4, e.y - 1), text: 'ほどけた', sub: e.n === 1 ? 'くい1ぽんでは かこめない' : '', t: 0, color: '#d8f0ff' }); this.burst(e.x, e.y, '#d8f0ff', 8); } // からまったラインを両端をくっつけてほどいた
       else if (e.type === 'huddle') { const x = Math.min(BOARD.w - 2.6, Math.max(2.6, e.x)), y = Math.min(BOARD.h - 1.6, Math.max(1.6, e.y - 1)); this.pops.push({ x, y, text: 'あつまれ〜', sub: 'のこり ' + e.n, t: 0, color: '#ffd27a' }); this.burst(e.x, e.y, '#ffd27a', 12); } // なかまよび: 残りわずかが集まり始めた
       else if (e.type === 'corner') { const x = Math.min(BOARD.w - 2.4, Math.max(2.4, e.x)), y = Math.min(BOARD.h - 1.6, Math.max(1.6, e.y)); this.pops.push({ x, y, text: 'かど！', sub: '', t: 0, color: '#9fe8ff' }); this.burst(x, y, '#9fe8ff', 18); } // 角で閉じた: 角に「かど！」
@@ -200,8 +200,8 @@ export class Renderer2D {
     // 自機
     const blink = g.invulnT > 0 && Math.floor(t * 12) % 2 === 0;
     const power = g.powerT > 0;
-    this.mood.happy = Math.max(0, this.mood.happy - dt); this.mood.phew = Math.max(0, this.mood.phew - dt);
-    const face = g.phase === 'miss' || g.phase === 'gameover' ? 'hurt' : this.mood.happy > 0 || g.phase === 'clear' || g.phase === 'complete' ? 'happy' : power ? 'happy' : this.mood.phew > 0 ? 'phew' : 'normal';
+    this.mood.happy = Math.max(0, this.mood.happy - dt); this.mood.phew = Math.max(0, this.mood.phew - dt); this.mood.puzzle = Math.max(0, this.mood.puzzle - dt);
+    const face = g.phase === 'miss' || g.phase === 'gameover' ? 'hurt' : this.mood.happy > 0 || g.phase === 'clear' || g.phase === 'complete' ? 'happy' : power ? 'happy' : this.mood.phew > 0 ? 'phew' : this.mood.puzzle > 0 ? 'puzzled' : 'normal';
     // ばね草で跳ねている間は体を弧の形に持ち上げる（影は地面に残す。見た目だけ）
     const lift = (k) => { const h = g.hops && g.hops[k]; return h && h.t > 0 ? Math.sin(Math.PI * (1 - h.t / Math.round(C.springSec * 60))) * 0.7 : 0; };
     // 待ちぼうけ: 遊んでいる最中に 2 人とも 4 秒動かないと、相手のほうをちらっと見る。7 秒を過ぎると交互にあくび（見た目だけ）
@@ -425,7 +425,7 @@ export class Renderer2D {
     const cur = this.lean[shape] || 0, k = 1 - Math.exp(-(this.lastDt || 0.016) * 9);
     const lean = (this.lean[shape] = cur + (target - cur) * k);
     // ミス: くるくる回って目を回す（見た目だけ）
-    const spin = face === 'hurt' ? Math.sin(this.t * 14) * 0.55 : face === 'scared' ? Math.sin(this.t * 38) * 0.05 : 0; // こわがりは小刻みに震える
+    const spin = face === 'hurt' ? Math.sin(this.t * 14) * 0.55 : face === 'scared' ? Math.sin(this.t * 38) * 0.05 : face === 'puzzled' ? (shape === 'round' ? 0.26 : -0.26) * Math.min(1, (2.4 - this.mood.puzzle) * 5, this.mood.puzzle * 4) : 0; // こわがりは小刻みに震える。首かしげは 2 人で反対へ傾ける
     ctx.rotate(sway + lean + spin);
     const sq = moving ? 0.06 : 0;
     ctx.scale(1 + sq, 1 - sq);
@@ -476,6 +476,15 @@ export class Renderer2D {
       const dir = px >= 0 ? -1 : 1; // 相手と反対へ息を吐く
       ctx.fillStyle = `rgba(255,255,255,${0.85 * Math.min(1, k * 2)})`;
       for (let i = 0; i < 3; i++) { const u = (1 - k) * 1.4 - i * 0.18; if (u <= 0) continue; ctx.beginPath(); ctx.arc(dir * (0.3 + u * 0.35), 0.06 - u * 0.12, 0.05 + u * 0.05, 0, TAU); ctx.fill(); }
+    } else if (face === 'puzzled') {
+      // 首かしげ（からまりの案内の間）: 目を上へ寄せ、片方の眉を上げ、口は小さく斜めの波
+      const up = shape === 'round' ? 1 : -1;
+      ctx.fillStyle = '#fff';
+      for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sd * 0.13, -0.08, 0.075, 0.095, 0, 0, TAU); ctx.fill(); }
+      ctx.fillStyle = '#1a1420';
+      for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 0.13 + up * 0.025, -0.115, 0.04, 0, TAU); ctx.fill(); }
+      ctx.beginPath(); ctx.moveTo(up * 0.13 - 0.06, -0.22); ctx.quadraticCurveTo(up * 0.13, -0.27, up * 0.13 + 0.06, -0.23); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-0.06, 0.06); ctx.quadraticCurveTo(-0.03, 0.03, 0, 0.055); ctx.quadraticCurveTo(0.03, 0.08, 0.06, 0.045); ctx.stroke();
     } else if (face === 'happy') {
       for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 0.13 + ex, -0.06 + ey, 0.055, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); }
       ctx.fillStyle = '#5a1020'; ctx.beginPath(); ctx.arc(ex, 0.03 + ey, 0.075, 0, Math.PI); ctx.closePath(); ctx.fill();
@@ -505,6 +514,15 @@ export class Renderer2D {
         ctx.beginPath(); for (let k = 0; k < 10; k++) { const r = k % 2 ? 0.045 : 0.1, b = -Math.PI / 2 + (k / 10) * TAU; ctx.lineTo(Math.cos(b) * r, Math.sin(b) * r); } ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
       }
       ctx.restore();
+    }
+    // 首かしげの「？」（頭の上でゆれる。字は回さない）
+    if (face === 'puzzled') {
+      ctx.save(); ctx.rotate(-(sway + lean + spin));
+      const k = Math.min(1, (2.4 - this.mood.puzzle) * 4), side = shape === 'round' ? 1 : -1;
+      ctx.translate(side * 0.34, -0.8 + Math.sin(this.t * 5) * 0.04); ctx.scale(k, k);
+      ctx.font = '900 0.6px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = 0.09; ctx.strokeStyle = 'rgba(40,25,10,0.85)'; ctx.fillStyle = '#ffe9a8';
+      ctx.strokeText('？', 0, 0); ctx.fillText('？', 0, 0); ctx.restore();
     }
     // 頭の飾り
     if (shape === 'round') { ctx.fillStyle = '#4fbf5a'; ctx.beginPath(); ctx.ellipse(0.06, -0.47, 0.07, 0.15, 0.6, 0, TAU); ctx.fill(); }

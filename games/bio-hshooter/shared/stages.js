@@ -142,7 +142,7 @@ const s3 = {
   ],
   spawns: [
     // 2026-12-05 自走 22: 人並みの反応の自動操作で冒頭のミスが集中（狭い船上で 12 体が同時に撃つ）→ 2 群目を後ろへずらして 5 体に
-    sp(34, 'drifter', { y: 12, n: 6 }), sp(48, 'drifter', { y: 15, n: 5, ph: 2, quiet: true }), /* 自走 35: 艦尾の噴射に挟まれた自機を上から狙い撃ちしてミスの山（scroll 20 台）→ この群れは撃たない */
+    sp(34, 'drifter', { y: 12, n: 4 }), /* 自走 132: 緊張の曲線（tools/pace.mjs）で第 3 面だけ前半が山・後半が低い（0.81 倍）→ 前半を軽く、終盤に砲と発進口を足す */ sp(48, 'drifter', { y: 15, n: 5, ph: 2, quiet: true }), /* 自走 35: 艦尾の噴射に挟まれた自機を上から狙い撃ちしてミスの山（scroll 20 台）→ この群れは撃たない */
     sp(45.2, 'engine', { y: 4 }), sp(45.2, 'engine', { y: 7.5, ph: 80 }),
     sp(52, 'lantern', { y: 14, drop: 'P', quiet: true }), /* 自走 35: 艦尾の噴射と上の群れに挟まれた所へ狙い撃ち → ミスの山（scroll 30 台）。最初の P を運ぶ個体は撃たない */
     sp(59, 'cannon', { y: 10.5 }), sp(64, 'lantern', { y: 13, drop: 'C' }),
@@ -150,7 +150,7 @@ const s3 = {
     sp(72, 'cannon', { y: 4.5 }), sp(82, 'vent', { y: 4.4 }), sp(92, 'cannon', { y: 12.4 }), sp(98, 'cannon', { y: 4.5 }),
     sp(100, 'hookjaw', { fromLeft: true, n: 3, gap: 30 }),
     sp(108, 'lantern', { y: 10, drop: 'S' }),
-    sp(116, 'drifter', { y: 9, n: 6, amp: 2 }),
+    sp(116, 'drifter', { y: 9, n: 4, amp: 2 }), /* 自走 132: 前半の山を低く */
     sp(122, 'cannon', { y: 13.0, flip: true }), sp(130, 'vent', { y: 13.1, flip: true }), sp(134, 'cannon', { y: 4.5 }),
     sp(143, 'lantern', { y: 8, drop: 'B' }),
     sp(149, 'skimmer', { top: true, n: 3, gap: 20 }), /* 自走 61: 中盤（scroll 140〜150 台）のミスがほぼ 0 → 上からの急降下で締める（発進口も足すと 3.6 に上がりすぎた） */
@@ -166,7 +166,7 @@ const s3 = {
     sp(282, 'lantern', { y: 10, drop: 'S' }),
     sp(290, 'drifter', { y: 12, n: 6 }), sp(292, 'drifter', { y: 7, n: 6, ph: 3 }),
     // ボス前の 8.8 秒の空白を埋める（2026-12-05 自走: 空白は 3 秒以内に）
-    sp(306, 'skimmer', { top: true, n: 3, gap: 20 }), sp(314, 'drifter', { y: 9, n: 6, amp: 2.5 }),
+    sp(298, 'cannon', { y: 4.5 }), sp(302, 'vent', { y: 13.1, flip: true }), sp(306, 'skimmer', { top: true, n: 3, gap: 20 }), sp(314, 'drifter', { y: 9, n: 6, amp: 2.5 }),
     sp(332, 'keelheart'),
   ],
 };

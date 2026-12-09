@@ -13,6 +13,8 @@ namespace SkywardRuins
         static float Step(float v, int d, float step = 0.1f, float min = 0, float max = 1) => Mathf.Clamp(Mathf.Round((v + d * step) * 100) / 100f, min, max);
         static string OnOff(bool b) => b ? "ON" : "OFF";
 
+        // VR 専用の設定は、VR 中か、WebXR の immersive-vr に対応したブラウザ（Quest など）のときだけ出す（実ビルドの撮影で、普通のブラウザでも 4 行並び設定が長くなっていた）
+        static bool VrCapable(bool vr) => vr || (XRBridge.Instance != null && XRBridge.Instance.Supported);
         public static MenuPage Build(bool vr, bool show3D)
         {
             var p = new MenuPage { title = "設定", onCancel = () => UIRoot.Instance.menu.Back() };
@@ -27,10 +29,10 @@ namespace SkywardRuins
             p.Add(new MenuItem(() => "画面振動  " + OnOff(S.screenShake), () => { S.screenShake = !S.screenShake; Save(); }, d => { S.screenShake = !S.screenShake; Save(); }));
             p.Add(new MenuItem(() => "振動の強さ（対応機器のみ）  " + Pct(S.vibration), null, d => { S.vibration = Step(S.vibration, d); Save(); if (XRBridge.Instance != null) XRBridge.Instance.Pulse(true, 0.6f, 60); }));
             p.Add(new MenuItem(() => "3D の視点  " + (S.view3D == 0 ? "斜め見下ろし" : "コックピット"), () => { S.view3D = 1 - S.view3D; Save(); }, d => { S.view3D = 1 - S.view3D; Save(); }, () => show3D));
-            p.Add(new MenuItem(() => "VR 盤面の大きさ  " + Pct(S.vrScale), null, d => { S.vrScale = Step(S.vrScale, d, 0.1f, 0.6f, 1.6f); Save(); }, () => show3D));
-            p.Add(new MenuItem(() => "VR 周辺減光  " + Pct(S.vignette), null, d => { S.vignette = Step(S.vignette, d); Save(); }, () => show3D));
-            p.Add(new MenuItem(() => "VR 補助レーダー  " + OnOff(S.radar), () => { S.radar = !S.radar; Save(); }, d => { S.radar = !S.radar; Save(); }, () => show3D));
-            p.Add(new MenuItem(() => "利き手（VR）  " + (S.leftHanded ? "左" : "右"), () => { S.leftHanded = !S.leftHanded; Save(); }, d => { S.leftHanded = !S.leftHanded; Save(); }));
+            p.Add(new MenuItem(() => "VR 盤面の大きさ  " + Pct(S.vrScale), null, d => { S.vrScale = Step(S.vrScale, d, 0.1f, 0.6f, 1.6f); Save(); }, () => show3D && VrCapable(vr)));
+            p.Add(new MenuItem(() => "VR 周辺減光  " + Pct(S.vignette), null, d => { S.vignette = Step(S.vignette, d); Save(); }, () => show3D && VrCapable(vr)));
+            p.Add(new MenuItem(() => "VR 補助レーダー  " + OnOff(S.radar), () => { S.radar = !S.radar; Save(); }, d => { S.radar = !S.radar; Save(); }, () => show3D && VrCapable(vr)));
+            p.Add(new MenuItem(() => "利き手（VR）  " + (S.leftHanded ? "左" : "右"), () => { S.leftHanded = !S.leftHanded; Save(); }, d => { S.leftHanded = !S.leftHanded; Save(); }, () => VrCapable(vr)));
             p.Add(new MenuItem(() => "操作の割当", () => UIRoot.Instance.menu.Show(Controls(vr), true)));
             p.Add(new MenuItem(() => "もどる", () => UIRoot.Instance.menu.Back()));
             return p;

@@ -46,7 +46,7 @@ function whoSnap(s) { const p = s.player; return `p(${p.x.toFixed(1)},${p.y.toFi
 const ONLY = process.argv.find((a) => a.startsWith('only=')); // only=2 で第 2 面だけ
 for (let i = 0; i < STAGES.length; i++) {
   if (ONLY && i !== +ONLY.slice(5) - 1) continue;
-  const all = [], bossRes = [];
+  const all = [], bossRes = [], bossStat = [];
   for (const seed of SEEDS) {
     const q = [];
     const s = createGame({ stage: i, seed }); s.lives = 99;
@@ -62,19 +62,23 @@ for (let i = 0; i < STAGES.length; i++) {
     }
     all.push(deaths);
     if (BOSS && s.boss) {
-      let b = 0, bd = 0; wasAlive = s.player.alive;
+      let b = 0, bd = 0, openT = 0, quiet = 0, maxQuiet = 0, nPrev = s.ebullets.length; wasAlive = s.player.alive; // 自走 136: ボス戦のリズム（弱点が開いている割合・新しい弾が出ない最長の間）
       while (s.boss && !s.boss.dying && s.stageIndex === i && b++ < 60 * 150) {
         const [x, y] = decide(q, s);
         if (process.env.DBG) PREV = s.ebullets.filter((o) => Math.hypot(o.x - s.player.x, o.y - s.player.y) < 1.6).map((o) => [o.kind, +o.vx.toFixed(1), +o.vy.toFixed(1), +o.r.toFixed(2)]);
-        step(s, { x, y, fire: b % 8 < 4, rapid: true }); s.events.length = 0;
+        const ids = new Set(s.ebullets.map((o) => o)); step(s, { x, y, fire: b % 8 < 4, rapid: true }); s.events.length = 0;
+        if (s.ebullets.some((o) => !ids.has(o))) quiet = 0; else maxQuiet = Math.max(maxQuiet, ++quiet);
+        if (s.boss && s.boss.parts && s.boss.parts.some((q) => q.core && q.active && !q.off && !q.gone)) openT++;
         if (s.lives < 50) s.lives = 99;
         const alive = s.player.alive; if (wasAlive && !alive && s.mode !== 'bossdown' && !(s.boss && s.boss.hp <= 0)) { bd++; if (process.env.DBG) console.log('miss', i + 1, seed, (b / 60).toFixed(1), s.boss && s.boss.hp, s.player.x.toFixed(1), s.player.y.toFixed(1), JSON.stringify(PREV)); } wasAlive = alive; // 撃破直後の場面転換で自機が消えるのをミスと数えない（自走 45）
       }
-      bossRes.push(`${bd}ミス/${b >= 60 * 150 ? '撃破できず' : (b / 60).toFixed(0) + '秒'}`);
+      bossRes.push(`${bd}ミス/${b >= 60 * 150 ? '撃破できず' : (b / 60).toFixed(0) + '秒'}`); bossStat.push([bd, b / 60, openT / Math.max(1, b), maxQuiet / 60]);
     }
   }
   { const n = all.map((d) => d.length), m = n.reduce((a, b) => a + b, 0) / n.length, se = Math.sqrt(n.reduce((a, b) => a + (b - m) ** 2, 0) / Math.max(1, n.length - 1) / n.length);
     summary.push(`${i + 1}面 ${m.toFixed(1)}±${se.toFixed(1)}`); }
+  if (BOSS && bossStat.length) { const med = (a) => a.slice().sort((x, y) => x - y)[a.length >> 1], col = (k) => bossStat.map((r) => r[k]);
+    console.log(`ボス ${i + 1}: ミス平均 ${(col(0).reduce((a, b) => a + b, 0) / bossStat.length).toFixed(2)}・撃破 中央 ${med(col(1)).toFixed(0)} 秒（${Math.min(...col(1)).toFixed(0)}〜${Math.max(...col(1)).toFixed(0)}）・弱点が開いている割合 ${(med(col(2)) * 100).toFixed(0)}%・新しい弾が出ない最長の間 中央 ${med(col(3)).toFixed(1)} 秒（最大 ${Math.max(...col(3)).toFixed(1)}）`); }
   if (SEEDS.length <= 10) console.log(`stage ${i + 1}: ミス`, all.map(d => d.length).join('/'), JSON.stringify(all), BOSS ? 'ボス: ' + bossRes.join(' ') : '');
 }
 if (HUMAN) console.log('ミスの山（面:scroll の 10u 区間 → 回数、多い順）:', Object.entries(heat).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, v]) => `${+k.split(':')[0] + 1}面 ${k.split(':')[1]}〜 ${v}`).join(' / '));

@@ -422,10 +422,17 @@ export class ClimberModel {
       if (mode === 'joy') target = sh.clone().add(V(sg * (0.18 + (S === 'R' ? 0.06 : 0)), S === 'R' ? 0.52 + Math.sin(this.t * 9) * 0.05 : 0.3, 0.05));
       const w = sp.wrist[S].step(target, dt, h.held ? 14 : 7, h.held ? 0.9 : 0.75);
       const pole = sh.clone().add(V(sg * 0.5, -0.6, 0.45));
-      const ik = solveTwoBone(this.lenArm[0], this.lenArm[1], sh, w, pole);
+      /* やわらかい IK（脚と同じ）: 腕の長さの 94% からは届く距離をなだらかに頭打ちにし、足りない分は手首の付け根を前腕の向きに伸ばして埋める。
+         伸びきり寸前はひじが手のわずかな動きで大きく振れ、前腕の跳びの 5〜6 割がそこで起きていた（147 回目の計測） */
+      const armL = this.lenArm[0] + this.lenArm[1], dvA = w.clone().sub(sh), dA = dvA.length(), ka0 = 0.94 * armL, softA = 0.05 * armL;
+      const wS = dA > ka0 ? sh.clone().addScaledVector(dvA, (ka0 + softA * (1 - Math.exp(-(dA - ka0) / softA))) / dA) : w;
+      const ik = solveTwoBone(this.lenArm[0], this.lenArm[1], sh, wS, pole);
       const ref0 = V(0, 0, 1);
       aimBone(B['upper' + S], this.bind['upper' + S], ref0, ik.mid.clone().sub(sh), ik.bend);
       aimBone(B['fore' + S], this.bind['fore' + S], ref0, ik.end.clone().sub(ik.mid), ik.bend);
+      this.handBind = this.handBind || {}; if (!this.handBind[S]) this.handBind[S] = B['hand' + S].position.clone();
+      B['hand' + S].position.copy(this.handBind[S]);
+      if (wS !== w) { B['fore' + S].updateMatrixWorld(true); const fo = B['fore' + S], a0 = fo.localToWorld(this.handBind[S].clone()); B['hand' + S].position.copy(fo.worldToLocal(a0.add(w.clone().sub(wS).clampLength(0, 0.05)))); }
       const fdir = ik.end.clone().sub(ik.mid).normalize();
       const fingersUp = h.held ? V(sg * 0.1, 1, -0.18).normalize() : fdir.clone().add(V(0, 0.2, -0.3)).normalize();
       const x = new THREE.Vector3().crossVectors(fingersUp, V(0, 0, 1)).normalize(), z = new THREE.Vector3().crossVectors(x, fingersUp).normalize();

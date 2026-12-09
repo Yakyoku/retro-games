@@ -267,7 +267,11 @@ export function poseHero(h, s, dt) {
       set(u.head, hp, hy, 0, 16); u.gaze = { yaw: raw, pitch: hp };
       if (Math.abs(raw) > 1.1) set(u.torso, leanT, Math.max(-0.7, Math.min(0.7, raw - hy)), 0, 12);   // 首で届かない分は上体をひねって振り返る
     }
-    if (s.landT > 0) { squashT = 1 - s.landT * 1.1; bodyY -= s.landT * 0.12; }
+    // 着地の沈み込みは落ちてきた速さで深さを変える（同じ高さへのジャンプ ≈5.5 m/s を 1 として 0.35〜1.7 倍。高い所から落ちるほど深く、ひざも曲がる）
+    if (s.landT > 0) { const kL = Math.max(0.35, Math.min(1.7, (s.landV || 5.5) / 5.5)), a = kL * s.landT / 0.16; squashT = 1 - s.landT * 1.1 * kL;
+      if (!s.moving) { for (const l of L) { set(l.hp, -0.5 * a, 0, l.s * 0.08, 30); set(l.kn, 0.9 * a, 0, 0, 30); set(l.ft, -0.4 * a, 0, 0, 30); }
+        bodyY -= 0.18 * (1 - Math.cos(0.5 * a)) + 0.16 * (1 - Math.cos(0.4 * a)) + 0.02 * a;   // ひざを曲げた分だけ腰を下げる（足が床から浮かない）
+      } else bodyY -= s.landT * 0.12 * kL; }
     // はしごの上端から体を引き上げる: しゃがんで前かがみ、両手で足場を押す → 伸び上がる
     // （関節は減衰で追いかける。前は角度を直接入れていて、はしごから引き上げに移る 1 フレームで手足が大きく飛んでいた）
     if (s.pullT > 0) { const k = s.pullT / 0.2; bodyY -= 0.14 * k; set(u.torso, 0.55 * k, 0, 0, 24); for (const a of A) { set(a.sh, -0.9 * k, 0, a.s * 0.12, 20); set(a.el, -0.2, 0, 0, 20); } for (const l of L) { set(l.hp, -0.9 * k, 0, 0, 24); set(l.kn, 1.3 * k, 0, 0, 24); } }

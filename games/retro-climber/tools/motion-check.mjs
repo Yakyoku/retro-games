@@ -116,6 +116,11 @@ const res = await page.evaluate(async () => {
       return Math.round(Math.acos(Math.max(-1, Math.min(1, (V.x * tx + V.y * ty) / n))) * 180 / Math.PI); };
     const noLook = (() => { const h = makeHero(); new THREE.Scene().add(h); h.rotation.y = 0.62; for (let i = 0; i < 40; i++) poseHero(h, { ...base }, 1 / 60); h.updateMatrixWorld(true); h.userData.head.getWorldQuaternion(Q); V.set(0, 0, 1).applyQuaternion(Q); return Math.round(Math.acos(V.x) * 180 / Math.PI); })();
     out.gaze = { threatAheadDeg: one(1.2, 0, 0.62), threatBehindDeg: one(-1.2, 0, 0.62), threatAboveDeg: one(0.8, 0.6, 0.62), threatBelowDeg: one(0.8, -0.6, 0.62), withoutLookAheadDeg: noLook }; }
+  // ---- 5. 着地の深さ: 着地の速さ（小さな段差 2・同じ高さへのジャンプ 5.5・高い所から 9 m/秒）ごとの体の沈み（cm）とつぶれ
+  { const one = (v) => { const h = makeHero(); new THREE.Scene().add(h); for (let i = 0; i < 20; i++) poseHero(h, { ...base }, 1 / 60); let lo = 9, sq = 1;
+      for (let i = 0; i < 30; i++) { poseHero(h, { ...base, landT: Math.max(0, 0.16 - i / 60), landV: v }, 1 / 60); lo = Math.min(lo, h.userData.body.position.y); sq = Math.min(sq, h.userData.squash); }
+      return { sinkCm: Math.round(-lo * 100), squash: +sq.toFixed(2) }; };
+    out.landing = { v2: one(2), v5_5: one(5.5), v9: one(9) }; }
   // ---- 21. 口と目: 危険を見たとき黒目が首より先に向くか（危険が現れてから 10 フレームの黒目の寄りと首の角度）、待機中のサッカードの間隔
   { const h = makeHero(); new THREE.Scene().add(h); h.rotation.y = 0.62; const lead = [];
     for (let i = 0; i < 20; i++) poseHero(h, { ...base }, 1 / 60);

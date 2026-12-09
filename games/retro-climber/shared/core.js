@@ -286,6 +286,7 @@ function tickPlayer(g, inp) {
     if (p.vy <= 0) {
       const hit = landing(plats, p.x, prevFeet, p.y, 0.02);
       if (hit) {
+        p.landV = -p.vy;   // 着地の速さ（描画の沈み込みの深さだけに使う）
         p.y = hit.y; p.vy = 0; p.state = 'ground'; p.plat = hit.p.id; p.landT = 0.16; p.jumping = false;
         g.events.push({ type: 'land', drop: p.airStartY - p.y });
       }

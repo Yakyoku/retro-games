@@ -1,5 +1,5 @@
 {
- "note": "効果音の音の高さと曲の旋律・伴奏の重なり（±1 半音を鳴らしている時間の割合。0 は重ならない）。耳での評価ではない",
+ "note": "効果音の音の高さと曲の旋律・伴奏の重なり（±1 半音を鳴らしている時間の割合。0 は重ならない）と、曲の調からはずれて半音でぶつかる音の割合（keyClash）。耳での評価ではない",
  "songRange": {
   "meadow": [
    60,
@@ -24,6 +24,7 @@
  },
  "sfx": {
   "wrap": {
+   "keyClash": 0,
    "songs": [
     "meadow",
     "dusk",
@@ -44,6 +45,7 @@
    }
   },
   "unwrap": {
+   "keyClash": 0,
    "songs": [
     "meadow",
     "dusk",
@@ -64,6 +66,7 @@
    }
   },
   "capture": {
+   "keyClash": 0,
    "songs": [
     "meadow",
     "dusk",
@@ -72,18 +75,19 @@
    ],
    "range": [
     57,
-    86
+    88
    ],
    "max": 0.06,
-   "mean": 0.04,
+   "mean": 0.043,
    "per": {
-    "meadow": 0.048,
-    "dusk": 0.037,
+    "meadow": 0.032,
+    "dusk": 0.032,
     "moon": 0.06,
-    "power": 0.014
+    "power": 0.047
    }
   },
   "empty": {
+   "keyClash": 0,
    "songs": [
     "meadow",
     "dusk",
@@ -104,6 +108,7 @@
    }
   },
   "plant": {
+   "keyClash": 0,
    "songs": [
     "meadow",
     "dusk",
@@ -114,16 +119,17 @@
     84,
     96
    ],
-   "max": 0.086,
-   "mean": 0.047,
+   "max": 0.063,
+   "mean": 0.04,
    "per": {
     "meadow": 0.02,
     "dusk": 0.021,
-    "moon": 0.062,
-    "power": 0.086
+    "moon": 0.055,
+    "power": 0.063
    }
   },
   "grow": {
+   "keyClash": 0,
    "songs": [
     "meadow",
     "dusk",
@@ -144,6 +150,7 @@
    }
   },
   "power": {
+   "keyClash": 0,
    "songs": [
     "meadow",
     "dusk",
@@ -164,6 +171,7 @@
    }
   },
   "powerEnd": {
+   "keyClash": 0,
    "songs": [
     "meadow",
     "dusk",
@@ -184,6 +192,7 @@
    }
   },
   "hint": {
+   "keyClash": 0,
    "songs": [
     "meadow",
     "dusk",
@@ -204,6 +213,7 @@
    }
   },
   "chest": {
+   "keyClash": 0,
    "songs": [
     "meadow",
     "dusk",
@@ -224,6 +234,7 @@
    }
   },
   "gem": {
+   "keyClash": 0,
    "songs": [
     "bonus"
    ],
@@ -238,6 +249,7 @@
    }
   },
   "hit": {
+   "keyClash": 0,
    "songs": [
     "meadow",
     "dusk",
@@ -258,6 +270,7 @@
    }
   },
   "bonusHit": {
+   "keyClash": 0,
    "songs": [
     "bonus"
    ],
@@ -272,6 +285,7 @@
    }
   },
   "bloom": {
+   "keyClash": 0,
    "songs": [
     "meadow",
     "dusk",
@@ -292,6 +306,7 @@
    }
   },
   "unfreeze": {
+   "keyClash": 0,
    "songs": [
     "meadow",
     "dusk",
@@ -312,6 +327,7 @@
    }
   },
   "chain": {
+   "keyClash": 0,
    "songs": [
     "meadow",
     "dusk",
@@ -320,18 +336,19 @@
    ],
    "range": [
     79,
-    86
+    88
    ],
    "max": 0.087,
-   "mean": 0.058,
+   "mean": 0.062,
    "per": {
-    "meadow": 0.069,
-    "dusk": 0.054,
+    "meadow": 0.046,
+    "dusk": 0.047,
     "moon": 0.087,
-    "power": 0.021
+    "power": 0.068
    }
   },
   "spring": {
+   "keyClash": 0,
    "songs": [
     "meadow",
     "dusk",
@@ -352,6 +369,7 @@
    }
   },
   "freeze": {
+   "keyClash": 0,
    "songs": [
     "meadow",
     "dusk",
@@ -362,16 +380,17 @@
     81,
     96
    ],
-   "max": 0.095,
-   "mean": 0.062,
+   "max": 0.089,
+   "mean": 0.058,
    "per": {
-    "meadow": 0.041,
-    "dusk": 0.032,
-    "moon": 0.095,
-    "power": 0.081
+    "meadow": 0.039,
+    "dusk": 0.028,
+    "moon": 0.089,
+    "power": 0.075
    }
   },
   "warn": {
+   "keyClash": 0,
    "songs": [
     "bonus"
    ],
@@ -386,6 +405,7 @@
    }
   },
   "corner": {
+   "keyClash": 0,
    "songs": [
     "meadow",
     "dusk",
@@ -396,16 +416,17 @@
     79,
     91
    ],
-   "max": 0.073,
-   "mean": 0.052,
+   "max": 0.078,
+   "mean": 0.055,
    "per": {
-    "meadow": 0.052,
-    "dusk": 0.04,
+    "meadow": 0.035,
+    "dusk": 0.035,
     "moon": 0.073,
-    "power": 0.043
+    "power": 0.078
    }
   },
   "danger": {
+   "keyClash": 0,
    "songs": [
     "meadow",
     "dusk",
@@ -426,6 +447,7 @@
    }
   },
   "huddle": {
+   "keyClash": 0,
    "songs": [
     "meadow",
     "dusk",

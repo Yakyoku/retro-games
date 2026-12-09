@@ -47,6 +47,19 @@ test('遊びの効果音の音の高さが曲の旋律・伴奏と重なりす�
     for (const a of args) for (const s in sh) { const v = m.overlap(m.sfxNotes(nm, a), sh[s]).v; assert.ok(v <= 0.17, `${nm}(${a}) と ${s}: ${v.toFixed(3)}`); }
 });
 
+test('遊びの効果音が曲の調からはずれて半音でぶつからない（keyClash 0）。記録が空のまま 0 にならない', async () => {
+  const m = await import('../tools/pitch-overlap.mjs');
+  const songs = ['meadow', 'dusk', 'moon', 'power', 'bonus'], pc = Object.fromEntries(songs.map((s) => [s, m.pitchClasses(m.songPitchShare(s))]));
+  for (const [nm, arg] of Object.entries(m.PLAY_SFX)) {
+    const args = nm === 'capture' ? [1, 2, 3, 4, 5, 6, 7, 8] : nm === 'chain' ? [2, 3, 4, 5] : [arg];
+    for (const a of args) {
+      const notes = m.sfxNotes(nm, a);
+      assert.ok(notes.length > 0, `${nm}(${a}) の音が記録されていない（40ms の間引きで消えていないか）`);
+      for (const s of m.SFX_SONGS[nm] || ['meadow', 'dusk', 'moon', 'power']) { const k = m.keyClash(notes, pc[s]); assert.equal(k.v, 0, `${nm}(${a}) と ${s}: ${k.bad.join(',')}`); }
+    }
+  }
+});
+
 test('同じ tick の捕獲・れんさ・かどの音は順番に鳴り、同じ高さの音が同時に始まらない（80 通り）', async () => {
   const m = await import('../tools/pitch-overlap.mjs');
   for (const r of m.comboTable()) assert.equal(r.clashes, 0, JSON.stringify(r));

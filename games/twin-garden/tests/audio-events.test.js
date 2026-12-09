@@ -15,7 +15,7 @@ function fakeAudio() {
   a.tone = (wave, hz, at, dur, vol) => log.tones.push({ wave, hz, at, dur, vol });
   a.noiseHit = () => {};
   const sfx = a.sfx.bind(a);
-  a.sfx = (name, ...r) => { log.sfx[name] = (log.sfx[name] || 0) + 1; a.lastSfx = {}; sfx(name, ...r); }; // 40ms の間引きは時計が進まないので外す
+  a.sfx = (name, ...r) => { log.sfx[name] = (log.sfx[name] || 0) + 1; a.lastSfx = new Proxy({}, { get: () => -1e9, set: () => true }); sfx(name, ...r); }; // 40ms の間引きは時計が進まない（起動直後は now < 40ms でも消える）ので外す
   a.playSong = (name) => log.songs.push(name); a.stopSong = () => {}; a.songPos = () => ({ name: 'bonus', beat: 0 });
   return { a, log, tick: () => { clock += 1 / 60; } };
 }

@@ -270,6 +270,19 @@ export class Env3D {
     E.dome.renderOrder = 6; E.dome.frustumCulled = false; E.skyGroup.add(E.dome);   // 不透明の最後に描く（手前の物に隠れた画素は深度で捨てられる）
     E.bodies = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, fog: false }));
     E.bodies.renderOrder = -1; E.bodies.frustumCulled = false; E.bodies.visible = false; E.skyGroup.add(E.bodies);
+    // VR の奥行きの手がかり: 戦場の箱のまわり（箱の正面とは重ならない所）に漂う小さな光の粒。前景のシルエットは VR では出さないので、その代わり。
+    // 頭を動かすと手前の粒ほど大きく動き、両目の視差で箱との前後が分かる。VR のときだけ見せる
+    { const N = 160, pos = new Float32Array(N * 3), seed = new Float32Array(N); let n = 0, k = 0;
+      while (n < N && k < 20000) { k++; const x = (hash1(k, 11) - 0.5) * (VIEW_W + 30), y = (hash1(k, 12) - 0.5) * (VIEW_H + 18), z = -5 + hash1(k, 13) * 15;
+        if (Math.abs(x) < HW + 1.2 && Math.abs(y) < HH + 1.2) continue;      // 箱の正面（遊ぶ所）には置かない
+        pos[n * 3] = x; pos[n * 3 + 1] = y; pos[n * 3 + 2] = z; seed[n] = hash1(k, 14); n++; }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setDrawRange(0, n);
+      const cv = document.createElement('canvas'); cv.width = cv.height = 32; const c = cv.getContext('2d'), gr = c.createRadialGradient(16, 16, 0, 16, 16, 16);
+      gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, 32, 32);
+      const tex = new THREE.CanvasTexture(cv);
+      E.motes = new THREE.Points(g, new THREE.PointsMaterial({ map: tex, size: 0.16, sizeAttenuation: true, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+      E.motes.frustumCulled = false; E.motes.visible = false; E.motes.renderOrder = 8; E.motesBase = pos.slice(0, n * 3); E.motesSeed = seed; E.motesN = n;
+      this.vol.add(E.motes); }
     // 遠景・前景・光の筋の材質（面をまたいで使い回す）
     E.matFar = layerMaterial(U, { bend: true });
     E.matSpin = layerMaterial(U, {});
@@ -356,6 +369,7 @@ export class Env3D {
     // 面の後半に地平の向こうからせり上がる目印（1 つだけ。位置は面に固定）
     const lm = buildLandmark3d(stage.id, cfg, bk);
     if (lm) { const mesh = new THREE.InstancedMesh(lm.geo, E.matFar, 1); mesh.frustumCulled = false; mesh.renderOrder = 5; mesh.visible = false; this.vol.add(mesh); E.lm = { mesh, z: lm.z, h: lm.h }; }
+    if (E.motes) E.motes.material.color.set(cfg.accent).lerp(_c.set('#ffffff'), 0.35);   // 粒は面の差し色を少し白へ寄せた色
     E.caustic.visible = !!cfg.caustic; if (cfg.caustic) E.caustic.material.uniforms.uCol.value.set(cfg.caustic);
     // 壊れない箱を専用の造形に差し替える
     for (const m of this.blockMeshes) { this.vol.remove(m); m.geometry.dispose(); }
@@ -499,6 +513,15 @@ export class Env3D {
       const span = Math.max(1, E.xout - E.xin), p = (camHW - E.xin) / span, rise = smooth((p - 0.5) / 0.2), lm = E.lm;
       lm.mesh.visible = rise > 0.01 && kin > 0.01;
       if (lm.mesh.visible) { const k = LM_K; _m.makeScale(k, k, k * 0.33).setPosition((E.xin + span * 0.78 - camHW) * 0.3, -HH - 1 - lm.h * k * (1 - rise), LM_Z); lm.mesh.setMatrixAt(0, _m); lm.mesh.instanceMatrix.needsUpdate = true; }
+    }
+    if (E.motes) {     // VR の光の粒: ゆっくり漂う（上下にゆらぎ、左へ流れて端で戻る）
+      const on = xr && kin > 0.01; E.motes.visible = on;
+      E.motes.material.size = 0.7 * (this.vol.getWorldScale(_s).x || 1);   // 大きさは箱の単位で 0.7（Quest 3 の箱の大きさで約 2cm）（VR では箱ごと縮めて置くので、その縮尺を掛ける）
+      if (on) { const a = E.motes.geometry.attributes.position.array, b = E.motesBase, sd = E.motesSeed, W = VIEW_W + 30;
+        for (let i = 0; i < E.motesN; i++) { const ph = sd[i] * TAU; let x = b[i * 3] - ((t * (0.3 + sd[i] * 0.5)) % W); if (x < -W / 2) x += W;
+          const hide = Math.abs(x) < HW + 1.2 && Math.abs(b[i * 3 + 1]) < HH + 1.2;   // 流れて箱の正面に入った粒は消す（遊ぶ所を遮らない）
+          a[i * 3] = x; a[i * 3 + 1] = hide ? 9999 : b[i * 3 + 1] + Math.sin(t * 0.6 + ph) * 0.35; a[i * 3 + 2] = b[i * 3 + 2] + Math.cos(t * 0.4 + ph) * 0.25; }
+        E.motes.geometry.attributes.position.needsUpdate = true; }
     }
     if (E.rays) E.rays.mesh.visible = kin > 0.01;
     if (E.fore) E.fore.mesh.visible = !xr;     // 前景は通常画面の縁取り。VR では出さない（ジオラマの手前を何も遮らない）

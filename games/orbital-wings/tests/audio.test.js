@@ -640,3 +640,21 @@ test('音源の切り替え（core.js）: モダン ⇄ レトロで曲が鳴り
   assert.ok(core.sfx('boss_enter') >= 0);
   core.stopMusic(); st(core, 1); assert.ok(!core.isMusicPlaying());
 });
+
+test('モダン音源 — 曲: 旋律と対旋律が、同じ音域の短 2 度や 4 分音符以上の短 2 度・長 7 度・短 9 度で重ならない（8 分音符の経過音は許す）', async () => {
+  const { ModernSynth } = await import('../shared/audio/modern.js');
+  const { MSONGS } = await import('../shared/audio/songs2.js');
+  const bad = [];
+  for (const id of Object.keys(MSONGS)) {
+    const sy = new ModernSynth(RATE); sy.playMusic(id); const c = sy.compiled(id);
+    const tl = {};
+    for (const t of c.tracks) { if (t.drum) continue; let tick = 0; const ev = []; for (const e of t.events) { if (e.t === 'n') for (const m of e.ms || [e.m]) ev.push([tick, tick + e.len, m]); tick += e.len; } tl[t.name] = ev; }
+    if (!tl.lead || !tl.ctr) continue;
+    for (const [a0, a1, m] of tl.lead) for (const [b0, b1, n] of tl.ctr) {
+      const o = Math.min(a1, b1) - Math.max(a0, b0); if (o < 12) continue;
+      const iv = (((m - n) % 12) + 12) % 12;
+      if ((iv === 1 || iv === 11) && (o >= 24 || Math.abs(m - n) === 1)) bad.push(`${id} 小節 ${Math.floor(Math.max(a0, b0) / 96) + 1}`);
+    }
+  }
+  assert.deepEqual(bad, []);
+});

@@ -257,7 +257,7 @@ song({
     { bars: ['Dm', 'Dm', 'Dm', 'Dm'], sweep: true, arp: 'harp16', bass: ['hold', 'hold', 'ruin', 'ruin'], dr: ['none', 'none', 'hat4', 'hat'], layers: false },
     { bars: ['Dm', 'Dm', 'C', 'C', 'Bb', 'Bb', 'A', 'A'], crash: true,
       lead: ['a2. g f', 'e4. f d2', 'e2. d c', '<b4. >c <g2>', 'd2. c <b->', 'f4. g d2', 'e2 c+4 e4', 'a2 r4 a b'],
-      ctr: ['f1', 'f1', 'e1', 'e1', 'd1', 'd1', 'c+1', 'e1'], arp: 'harp16', bass: 'ruin', dr: 'tribal', fill: 'fillB' },
+      ctr: ['f1', 'd2 f2', 'e1', 'e1', 'd1', 'd1', 'c+1', 'e1'], arp: 'harp16', bass: 'ruin', dr: 'tribal', fill: 'fillB' },   // 2 小節目: 旋律の E（4 分半）と合唱の F が短 9 度で重ならないよう、D から入る
     { bars: ['Dm', 'F', 'G', 'Dm', 'Gm', 'Bb', 'C', 'A'], crash: true,
       lead: ['>c4< a f a4 >d4<', '>c2.< a >c<', 'b4 g d g4 b4', 'a2. r4', 'b-4 g d g4 b-4', '>d2.< b- >d<', '>e4 d4 c4< b-4', '>c+2.< r4'],
       ctr: ['f a', 'a f', 'g b', 'f d', 'd g', 'f b-', 'g e', 'e c+'], arp: 'harp16', bass: 'ruin', dr: 'tribal', fill: 'fillA' },
@@ -326,7 +326,8 @@ song({
 // ================================================================ stage5 生体要塞（B♭ マイナー、132、半音階）
 {
   const ch = ['Bbm', 'F/A', 'Bbm7/Ab', 'Gdim', 'Gb', 'F', 'Bbm', 'F', 'Ebm', 'Daug', 'Db', 'Cdim', 'B', 'Bbm', 'Gb', 'F', 'Bbm', 'B', 'Bbm', 'Adim'];
-  const drip = [['f', 'f'], ['e', 'c'], ['f', 'd-'], ['e', 'd-'], ['d-', 'g-'], ['c', 'a'], ['d-', 'f'], ['c', 'e'], ['g-', 'b-'], ['f+', 'a'], ['f', 'a-'], ['g-', 'e-'],
+  // 3・4・9 小節目の 2 つ目の滴は、旋律の経過音（4 拍目）と短 9 度で重ならない和音の音に（2026-12-09）
+  const drip = [['f', 'f'], ['e', 'c'], ['f', 'a-'], ['e', 'b-'], ['d-', 'g-'], ['c', 'a'], ['d-', 'f'], ['c', 'e'], ['b-', 'g-'], ['f+', 'a'], ['f', 'a-'], ['g-', 'e-'],
     ['f+', 'd+'], ['f', 'd-'], ['g-', 'd-'], ['a', 'c'], ['f', 'd-'], ['f+', 'd+'], ['f', 'e'], ['e-', 'c']].map(([a, b]) => `o6 r4 ${a} r r4 ${b} r`);
   const m = ['f2 g-4 f4', 'e2. r4', 'f4 a-4 d-4 c4', 'd-2. c <b>', '<b-2 >d-2', 'c2. <a b>', 'c4 d-4 <b4 b-4>', '<a2. r4>',
     'g-2 b-4 a4', 'a2. f+4', 'a-2 f4 a-4', 'g-2. e-4', 'f+2 d+4 f+4', 'f2. d-4', 'd-4 e-4 g-4 b-4', 'a1',
@@ -361,7 +362,7 @@ song({
     patches: { lead: 'lead_sq', ctr: 'bell', pad: 'pad_glass', arp: 'pluck', bass: 'bass_pulse' }, vol: { ctr: 12 }, fx: { t60: 1.9, damp: 0.3, dlyBeats: 0.75, dly: 0.9 },
     sections: [
       { bars: ['Em', 'Em', 'Em', 'Em'], sweep: true, arp: 'cell16', bass: ['hold', 'hold', 'pulse', 'pulse'], dr: ['none', 'hat4', 'kick4', 'build'], layers: false },
-      { bars: ch.slice(0, 8), crash: true, lead: m.slice(0, 8), ctr: ch.slice(0, 8).map((c) => bell[c]), arp: 'cell16', bass: 'pulse', dr: 'fourc', fill: 'fillA' },
+      { bars: ch.slice(0, 8), crash: true, lead: m.slice(0, 8), ctr: ch.slice(0, 8).map((c, i) => (i === 1 ? 'b e' : bell[c])), arp: 'cell16', bass: 'pulse', dr: 'fourc', fill: 'fillA' },   // 2 小節目: 旋律の F# と鈴の G が同じ音域で短 2 度にならないよう B から
       { bars: ch.slice(8, 16), crash: true, lead: m.slice(8, 16), ctr: ch.slice(8, 16).map((c) => bell[c]), arp: 'cell16', bass: 'pulse', dr: 'four', fill: 'fillB' },
       // 3 番目の節は手書きの対旋律: 旋律が伸ばしている間に鈴が答える
       { bars: ch.slice(16, 24), crash: true, lead: m.slice(16, 24), ctr: ['r2 e8 f+8 g8 e8', '>d4 <b4 g4 e4', 'r2 g8 e8 c8 e8', 'g4 >c4< b4 g4', 'r2 e8 a8 e8 c8', '>d+4 <b4 f+4 d+4', 'e4 g4 e4 c4', 'f+2 d+2'], arp: 'cell16', bass: 'pulse', dr: 'fourc', fill: 'fillC', riser: true },
@@ -393,10 +394,11 @@ song({
     patches: { lead: 'lead_saw', ctr: 'strings', pad: 'pad_warm', arp: 'arp_sq', bass: 'bass_fm' }, vol: { arp: 11, lead: 15 },
     sections: [
       { bars: ['Gm', 'Gm', 'Gm', 'Gm'], sweep: true, arp: 'mech16', bass: ['hold', 'hold', 'mech', 'mech'], dr: ['hat', 'kick4', 'mech', 'roll2'], layers: false },
-      sec(0, 8, { dr: 'mech', fill: 'fillA' }),
+      // 6 小節目: 旋律の E♭（3 拍目、4 分）と弦の D が短 9 度で重ならないよう、弦は B♭→G に下りる
+      sec(0, 8, { dr: 'mech', fill: 'fillA', ctr: ch.slice(0, 8).map((c, i) => (i === 5 ? 'b- g' : W[c])) }),
       // 2 番目と 4 番目の節は手書きの対旋律（白玉の和音から、旋律と反対に動く線へ）
       sec(8, 16, { dr: 'blast', fill: 'fillB', ctr: ['g2 e-4 f4', 'g4 a-4 g4 f4', 'd2 g4 a4', 'g2. f4', 'e-2 c4 e-4', 'f2 d4 f4', 'g4 e-4 g4 >c4<', 'a2 f+2'] }),
-      sec(16, 24, { dr: 'mech', fill: 'fillA' }),
+      sec(16, 24, { dr: 'mech', fill: 'fillA', ctr: ch.slice(16, 24).map((c, i) => (i === 5 ? 'b- g' : W[c])) }),
       sec(24, 32, { dr: 'blast', fill: 'fillC', riser: true, ctr: ['b-2 g2', 'a2 >c2<', '>d4 c4< b-4 a4', 'g2 b-2', 'b-4 >c4 d4 e-4<', '>f2 e-4 d4<', '>d2< a4 f+4', 'd4 f+4 a4 >c4<'] }),
       // ブレイク（新規）: 機械が息をつく 8 小節。半分の速さの打楽器から 16 分の連打へ
       { bars: ['Eb', 'F', 'Gm', 'Gm', 'Eb', 'F', 'D', 'D'], crash: true, sweep: true, leadPatch: 'ssaw', leadVol: 13,

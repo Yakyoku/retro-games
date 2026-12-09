@@ -50,6 +50,7 @@ export function airPunch(inf) {
 // 残りは空中: 高さは放物線（重力と同じ一定の加速）、上がり始めと降り際は縦に伸びる。
 // 返り値 lift: 0〜1（頂点で 1）、sx/sy: 横・縦の倍率（体積がほぼ一定になるよう sx≈1/√sy）、sink: 接地中の沈み 0〜1
 export const HOP_CONTACT = 0.36;
+export const HOP_CONTACT_SEC = HOP_CONTACT * Math.PI / 8; // 1 回の接地の秒数（足が地面に止まるには、足の前後の幅＝速さ×この秒数）
 export function hopPose(anim) {
   const u = (((anim || 0) * 8 / Math.PI) % 1 + 1) % 1;
   let lift = 0, sy = 1, sink = 0;
@@ -61,7 +62,9 @@ export function hopPose(anim) {
     const v = (u - HOP_CONTACT) / (1 - HOP_CONTACT); lift = 4 * v * (1 - v);
     sy = v < 0.5 ? 1 + 0.1 * (1 - 2 * v) : 1 + 0.05 * (2 * v - 1);
   }
-  return { lift, sy, sx: 1 / Math.sqrt(sy), sink, u, air: u >= HOP_CONTACT };
+  // slide: 両足をそろえた足の前後（-0.5〜0.5）。接地中は一定の速さで後ろへ（×接地中に体が進む距離で地面に止まる）、空中で前へ戻す
+  const slide = u < HOP_CONTACT ? 0.5 - u / HOP_CONTACT : -0.5 + (0.5 - 0.5 * Math.cos(Math.PI * (u - HOP_CONTACT) / (1 - HOP_CONTACT)));
+  return { lift, sy, sx: 1 / Math.sqrt(sy), sink, u, air: u >= HOP_CONTACT, slide };
 }
 export function inflateAmount(inf, max) {
   if (inf.stage <= 0) return 0;

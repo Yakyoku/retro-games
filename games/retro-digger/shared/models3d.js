@@ -2,7 +2,8 @@
 // 単位はメートル。原点は足元の中心。+Z が正面（敵の yaw = atan2(dx, dz) で向きを合わせる）。
 import * as THREE from 'three';
 import { PAL } from './sprites2d.js';
-import { hopPose } from './rules.js';
+import { hopPose, HOP_CONTACT_SEC } from './rules.js';
+import { RULES } from './config.js';
 
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0, ...o });
 const geoCache = new Map();
@@ -165,7 +166,9 @@ export function poseEnemy(o, e, amt, recovering, t, look, fright = 0) {
     const step = !amt && e.state === 'walk' ? Math.sin(e.anim * 8) * 0.12 : 0;
     // 足も跳ねについて浮き（体より少し遅れて低く）、空中はつま先が下がり、着地で床と平ら（12/9: 足が床に残ったまま体だけ跳ねていた）
     const fl = H ? H.lift * 0.14 * 0.85 : 0; const ank = H ? 0.5 * H.lift : 0;
-    u.feet.forEach((f, i) => { const sp = 1 + amt * 0.8; f.position.set((i ? 1 : -1) * 0.22 * sp, 0.07 + fl, 0.05 + (i ? step : -step)); f.rotation.x = ank; f.scale.set(1 - amt * 0.4, (1 - amt * 0.4) * 0.6, (1 - amt * 0.4) * 1.3); });
+    // 12/9: 両足をそろえて跳び、接地中は足が床に止まる（足の前後＝速さ×接地の秒数）
+    const fL = H && e.px !== undefined ? Math.hypot(e.x - e.px, e.z - e.pz) / RULES.tick * HOP_CONTACT_SEC : 0;
+    u.feet.forEach((f, i) => { const sp = 1 + amt * 0.8; f.position.set((i ? 1 : -1) * 0.22 * sp, 0.07 + fl, 0.05 + (H ? H.slide * fL : (i ? step : -step))); f.rotation.x = ank; f.scale.set(1 - amt * 0.4, (1 - amt * 0.4) * 0.6, (1 - amt * 0.4) * 1.3); });
     u.hands.forEach((h, i) => { h.visible = amt > 0; h.position.set((i ? 1 : -1) * 0.52 * s, 0, 0); });
     u.sand.visible = ghost || warn; u.sand.material.opacity = ghost ? 0.6 : 0.3 + 0.3 * Math.sin(t * 30);
     u.ball.visible = !ghost && !(warn && Math.floor(t * 20) % 2);

@@ -49,3 +49,19 @@ test('3D: 足は跳ねについて浮き、空中はつま先が下がり、接�
   }
   assert.ok(air > 3);
 });
+
+test('接地中の足は地面に止まる（両足をそろえ、足の前後＝速さ×接地の秒数）', async () => {
+  const { HOP_CONTACT_SEC } = await import('../shared/rules.js');
+  const v = 2.6; let prev = null, maxSlip = 0, n = 0;
+  for (let i = 0; i < 600; i++) { const t = i / 600, H = hopPose(t), foot = v * t + H.slide * v * HOP_CONTACT_SEC;
+    if (prev && !H.air && !prev.air && H.u > prev.u) { maxSlip = Math.max(maxSlip, Math.abs(foot - prev.foot)); n++; } prev = { foot, air: H.air, u: H.u }; }
+  assert.ok(n > 100 && maxSlip < 1e-9, `${n} ${maxSlip}`);
+});
+
+test('3D: 歩いている間、接地中の足は床に止まる', () => {
+  const o = makeChaser(), u = o.userData, v = 1.7, dt = 1 / 60; let prev = null, maxSlip = 0, n = 0;
+  for (let i = 1; i < 60; i++) { const a = i / 60, e = { state: 'walk', anim: a, t: a, x: 0, px: 0, z: v * a, pz: v * (a - dt) };
+    poseEnemy(o, e, 0, false, a, [0, 0]); const foot = e.z + u.feet[0].position.z - 0.05, H = hopPose(a);
+    if (prev && !H.air && !prev.air && H.u > prev.u) { maxSlip = Math.max(maxSlip, Math.abs(foot - prev.foot)); n++; } prev = { foot, air: H.air, u: H.u }; }
+  assert.ok(n > 5 && maxSlip < 1e-6, `${n} ${maxSlip}`);
+});

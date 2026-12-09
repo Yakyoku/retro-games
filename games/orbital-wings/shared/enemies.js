@@ -4,6 +4,8 @@ import { TICK, VIEW_W, VIEW_H, DEPTH, SCORE } from './config.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const T = TICK;
+let SWOOP_LANE = 0.6, SWOOP_SPEED = 0.12, SWOOP_N = 5;   // 引き返す編隊（swoop）の帰る高さ・速さのずれ（1 機ごと）
+export const setSwoop = (lane, speed, n = 3) => { SWOOP_LANE = lane; SWOOP_SPEED = speed; SWOOP_N = n; };   // 計測用
 // 望む速度へ加速度の上限つきで近づける（曲がる動きが折れ線にならない）
 export function steer(e, tvx, tvy, acc) {
   const a = acc * T * T;
@@ -37,10 +39,11 @@ export const ENEMY = {
         // 入ってきて自機の高さへ曲がり、来た方へ引き返す
         if (e.phase === 0 && sx(e, g) < (e.turnX ?? 14)) e.phase = 1;
         if (e.phase === 1) {
-          const ty = g.player.y;
+          // 帰る高さを 1 機ずつずらす（番号で 5 段・0.6 間隔。同じ高さの 1 列に詰まらないように。2026-12-09 持ち主の了承でルール変更）
+          const ty = clamp(g.player.y + ((e.id % SWOOP_N) - (SWOOP_N - 1) / 2) * SWOOP_LANE, 1, 17);
           steer(e, -s * 0.2, clamp((ty - e.y) * 0.08, -1, 1) * s * 1.2, 40);
           if (Math.abs(ty - e.y) < 0.6 || e.t > 400) { e.phase = 2; e.fireOk = true; }
-        } else if (e.phase === 2) steer(e, s * 1.3, 0, 30);
+        } else if (e.phase === 2) steer(e, s * (1.3 + ((e.id % SWOOP_N) - (SWOOP_N - 1) / 2) * SWOOP_SPEED), 0, 30);   // 帰る速さも少しずらす
       } else if (pat === 'loop') {
         if (e.phase === 0 && sx(e, g) < (e.turnX ?? 18)) { e.phase = 1; e.la = 0; }
         if (e.phase === 1) {

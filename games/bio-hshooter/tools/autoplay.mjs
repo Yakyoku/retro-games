@@ -2,7 +2,7 @@
 // node tools/autoplay.mjs human … 人並みの反応（弾と敵の先読み 10 tick・地形は 40 tick・判断を 6 tick 遅らせて実行、種 10 個）でミスの集中箇所を 10u ごとの山で出す
 // node tools/autoplay.mjs boss … 道中を通したあと、そのままボス戦も続けて、ボス戦のミス回数と撃破までの秒数（150 秒で打ち切り）を出す
 // 先読みで逃げる自動操作: 9 方向それぞれ 24 tick 先までの自機・敵弾・敵の位置を等速で予測し、最も安全な向きを選ぶ
-import { createGame, step, hitsTerrain, SPEEDS, partPos } from '../shared/game-core.js';
+import { createGame, step, hitsTerrain, SPEEDS, partPos, PLAYER_ACC_TICKS, PLAYER_DEC_TICKS } from '../shared/game-core.js';
 import { STAGES } from '../shared/stages.js';
 const DT = 1 / 60, DIRS = []; for (const x of [-1, 0, 1]) for (const y of [-1, 0, 1]) DIRS.push([x, y]);
 // 狙う高さ: ボス戦は開いている弱点（core）、無ければボスの中心。道中は画面の中ほど
@@ -15,9 +15,12 @@ const HUMAN = process.argv.includes('human'), LOOK = HUMAN ? 10 : 24, LOOK_T = H
 function choose(s) {
   const p = s.player, v = SPEEDS[p.speedLv] * DT; let best = DIRS[4], bs = -1e9;
   for (const [dx, dy] of DIRS) {
-    const m = dx && dy ? Math.SQRT1_2 : 1; let x = p.x, y = p.y, score = 0;
+    const m = dx && dy ? Math.SQRT1_2 : 1; let x = p.x, y = p.y, score = 0, vx = (p.vx || 0) * DT, vy = (p.vy || 0) * DT;
+    // 動き（2026-12-09）: 自機の加速・減速（3 tick / 2 tick）を先読みにも入れる（遊ぶ人は自機の重さを知っている）
+    const acc = (cur, want) => { const up = Math.abs(want) > Math.abs(cur) && (cur === 0 || Math.sign(want) === Math.sign(cur)); const lim = up ? v / PLAYER_ACC_TICKS : v / PLAYER_DEC_TICKS; return cur + Math.max(-lim, Math.min(lim, want - cur)); };
     for (let k = 1; k <= Math.max(LOOK, LOOK_T); k++) {
-      x = Math.max(0.5, Math.min(31.5, x + dx * v * m)); y = Math.max(0.5, Math.min(17.5, y + dy * v * m));
+      vx = acc(vx, dx * v * m); vy = acc(vy, dy * v * m);
+      x = Math.max(0.5, Math.min(31.5, x + vx)); y = Math.max(0.5, Math.min(17.5, y + vy));
       const w = 1 / k;
       if (hitsTerrain(s, x + s.stage.speed * DT * k, y, 0.5)) { score -= 50 * w; }
       if (k > LOOK) continue; // 地形は遠くから見えるが、弾と敵は LOOK tick 先まで

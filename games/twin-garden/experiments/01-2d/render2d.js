@@ -7,10 +7,11 @@ import { closePreview } from '/shared/core/preview.js';
 import { motifSpots } from '/shared/core/motifs.js';
 import { stepWobble, makeWobble, LEAN, INERTIA_KICK } from '/shared/anim/wobble.js';
 import { makeGait, advanceGait, tripodLeg } from '/shared/anim/gait.js';
-import { advanceHop, makeHopClock } from '/shared/anim/hop.js';
-import { hurtPose } from '/shared/anim/hurt.js';
+import { advanceHop, makeHopClock, hopPose, CHEER, CHEER_SEC } from '/shared/anim/hop.js';
+import { hurtPose, HURT, knockDirs } from '/shared/anim/hurt.js';
 import { makeBlink, stepBlink } from '/shared/anim/blink.js';
 import { makeBump, stepBump, BUMP } from '/shared/anim/bump.js';
+import { makeFright, stepFright } from '/shared/anim/crowd.js';
 const FACE_BLEND_SEC = 0.15;
 
 const TAU = Math.PI * 2;
@@ -81,7 +82,7 @@ export class Renderer2D {
       } else if (e.type === 'chest') this.fx.push({ kind: 'pillar', x: e.x, y: e.y, t: 0, life: 1.6 });
       else if (e.type === 'hint') this.fx.push({ kind: 'hint', poly: e.poly, t: 0, life: 1.4, tooBig: !!e.tooBig });
       else if (e.type === 'miss') {
-        this.shake = 0.5;
+        this.shake = 0.5; this.knockDir = knockDirs(g, e);
         const p = e.who === 'blue' ? g.blue : g.red;
         this.burst(p.x, p.y, '#ff6b6b', 40);
         if (e.who === 'both') this.burst(g.blue.x, g.blue.y, '#ff6b6b', 30);
@@ -172,6 +173,9 @@ export class Renderer2D {
     for (const gm of g.gems) if (gm.alive) { const q = ip(gm); if (since < 0.6) q.y -= Math.sin((since / 0.6) * Math.PI) * 1.4; this.drawGem(ctx, q, gm.mark, t + gm.id); }
     // 回収対象
     this.theme = g.def.theme;
+    // 驚きは近い子から 0.15 秒遅れて仲間へ伝わる（shared/anim/crowd.js）
+    this.fright = this.fright || makeFright();
+    const fr = stepFright(this.fright, g.mush, (m) => !(g.huddleRole && g.huddleRole(m)) && Math.min(Math.hypot(g.red.x - m.x, g.red.y - m.y), Math.hypot(g.blue.x - m.x, g.blue.y - m.y)) < 2.2, dt);
     for (const m of g.mush) {
       if (!m.alive) continue;
       const p = ip(m);
@@ -179,7 +183,7 @@ export class Renderer2D {
       const near = dr < db ? g.red : g.blue;
       const role = g.huddleRole ? g.huddleRole(m) : null; // なかまよび: 呼ぶ子は笑顔で ♪、寄る子は集まる先を見て速く跳ねる
       const lx = role === 'walk' ? Math.sign(g.huddleAt.x - p.x) : Math.sign(near.x - p.x);
-      this.drawMush(ctx, p, m, t, { d: role ? 99 : Math.min(dr, db), lx, role });
+      this.drawMush(ctx, p, m, t, { d: role ? 99 : fr.relayed.has(m.id) ? 0 : Math.min(dr, db), lx, role });
     }
     // 敵
     for (const e of g.enemies) if (e.alive) {
@@ -212,11 +216,12 @@ export class Renderer2D {
     // ばね草で跳ねている間は体を弧の形に持ち上げる（影は地面に残す。見た目だけ）
     // ため（踏み切りで縮む）→ 伸びて飛ぶ → 着地でつぶれる（shared/anim/hop.js）
     this.hopClk = this.hopClk || [makeHopClock(), makeHopClock()];
-    const poses = [0, 1].map((k) => advanceHop(this.hopClk[k], g.hops && g.hops[k], Math.round(C.springSec * 60), dt));
+    const hopN = Math.round(C.springSec * 60), hopDur = hopN / 60;
+    const poses = [0, 1].map((k) => { const was = this.hopClk[k].el, ps = advanceHop(this.hopClk[k], g.hops && g.hops[k], hopN, dt), now = this.hopClk[k].el; if (was != null && was < hopDur && now != null && now >= hopDur) this.landDust(k ? g.blue : g.red, 12, 1); return ps.y === 0 && ps.sx === 1 && ps.sy === 1 && this.mood.happy > 0 ? hopPose(0.9 - this.mood.happy, CHEER_SEC, CHEER) : ps; }); // 捕まえた瞬間は 2 人で小さく跳ねる（決めのポーズ） // 着地で土ぼこりが輪に広がる
     // ミス: ぶつかってつぶれる → はね上がる → 首振りが弱まる（shared/anim/hurt.js）
     this._hurtP = face === 'hurt' ? hurtPose(g.phase === 'miss' ? (g.phaseLen - g.phaseT) / 60 : 99, C.missSec) : null;
-    this.bumpSt = this.bumpSt || [makeBump(), makeBump()]; const bumps = [g.red, g.blue].map((o, k) => stepBump(this.bumpSt[k], o, C.playerRadius, BOARD.w, BOARD.h, dt)); // 盤の端にぶつかるとつぶれて跳ね返る
-    const lift = (k) => { this._pose = poses[k]; this._bump = bumps[k]; return poses[k].y + (this._hurtP ? this._hurtP.y : 0); };
+    this.bumpSt = this.bumpSt || [makeBump(), makeBump()]; const bumps = [g.red, g.blue].map((o, k) => { const b = stepBump(this.bumpSt[k], o, C.playerRadius, BOARD.w, BOARD.h, dt); if (this.bumpSt[k].el === 0) this.landDust(o, 6, 0.6, this.bumpSt[k]); return b; }); // 盤の端にぶつかるとつぶれて跳ね返る
+    const lift = (k) => { this._pose = poses[k]; this._bump = bumps[k]; this._knock = this._hurtP && this.knockDir && this.knockDir[k] ? { x: this.knockDir[k].x * HURT.knock * this._hurtP.kb, y: this.knockDir[k].y * HURT.knock * this._hurtP.kb } : null; return poses[k].y + (this._hurtP ? this._hurtP.y : 0); };
     // 待ちぼうけ: 遊んでいる最中に 2 人とも 4 秒動かないと、相手のほうをちらっと見る。7 秒を過ぎると交互にあくび（見た目だけ）
     const still = (o) => Math.hypot(o.x - o.px, o.y - o.py) < 1e-4;
     this.idleT = (g.phase === 'play' || g.phase === 'bonus') && still(g.red) && still(g.blue) ? (this.idleT || 0) + dt : 0;
@@ -227,7 +232,7 @@ export class Renderer2D {
     this._lift = lift(0); this.drawRed(ctx, red, g.red, t, power, blink && face !== 'hurt', this._threat ? 'scared' : face);
     this._threat = threat(g.blue); this._idle = this._threat ? null : idleFace(1); this._partner = { x: red.x - blue.x, y: red.y - blue.y };
     this._lift = lift(1); this.drawBlue(ctx, blue, g.blue, t, power, blink && face !== 'hurt', this._threat ? 'scared' : face);
-    this._lift = 0; this._pose = null; this._hurtP = null; this._bump = null; this._idle = null; this._threat = null;
+    this._lift = 0; this._pose = null; this._hurtP = null; this._bump = null; this._knock = null; this._idle = null; this._threat = null;
     if (g.phase === 'play' || g.phase === 'bonus') this.drawClosePreview(ctx, g, red, blue, t); // 自機の上に重ねて見えるように
     if (g.def.lesson && g.def.index === 0 && g.phase === 'play') this.drawLessonGuide(ctx, g, red, blue, t);
     // テーマの生き物（飾り。判定には関わらない）: 月夜は蛍、春は蝶
@@ -420,14 +425,25 @@ export class Renderer2D {
     ctx.restore();
   }
 
+  // 土ぼこりの輪（着地・壁にぶつかったとき。見た目だけ）。wall があれば壁と反対側の半円だけ
+  landDust(o, n, sp, wall = null) {
+    if (this.parts.length > 650) return;
+    for (let i = 0; i < n; i++) {
+      let a = (i / n) * Math.PI * 2 + Math.random() * 0.3;
+      if (wall) a = Math.atan2(-wall.ny, -wall.nx) + (i / (n - 1) - 0.5) * Math.PI * 0.9;
+      this.parts.push({ x: o.x + Math.cos(a) * 0.25, y: o.y + 0.25 + Math.sin(a) * 0.1, vx: Math.cos(a) * 1.6 * sp, vy: Math.sin(a) * 0.6 * sp - 0.3, life: 0, max: 0.4, color: 'rgba(235,220,180,0.75)', size: 0.06 + Math.random() * 0.04 });
+    }
+  }
+
   drawPlayerBase(ctx, p, o, t, power, blink, color, dark, shape, mark, face = 'normal') {
     const vx = o.x - o.px, vy = o.y - o.py, moving = Math.hypot(vx, vy) > 1e-4;
     // 性格のしぐさ: アカネ（丸）は元気に跳ねる、ソラ（四角）は落ち着いて左右に揺れる
     const bob = shape === 'round' ? -Math.abs(Math.sin(t * (moving ? 9 : 3.2))) * (moving ? 0.09 : 0.06) : Math.sin(t * (moving ? 14 : 2.2) + 1.3) * (moving ? 0.03 : 0.015);
     const sway = shape === 'round' ? 0 : Math.sin(t * 1.6) * (moving ? 0.04 : 0.09);
-    ctx.save(); ctx.translate(p.x, p.y);
+    ctx.save(); ctx.translate(p.x + (this._knock ? this._knock.x : 0), p.y + (this._knock ? this._knock.y : 0)); // ミスでは相手と反対へ飛ばされる（見た目だけ）
     ctx.scale(1.15, 1.15); // 自機を少し大きく（判定の半径は変えない）
-    ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(0.08, 0.3, 0.38, 0.17, 0, 0, TAU); ctx.fill();
+    const sh = 1 / (1 + (this._lift || 0) * 0.9); // 高く跳ぶほど影は小さく薄く（地面に残す）
+    ctx.fillStyle = `rgba(0,0,0,${0.3 * sh})`; ctx.beginPath(); ctx.ellipse(0.08, 0.3, 0.38 * sh, 0.17 * sh, 0, 0, TAU); ctx.fill();
     if (this._lift) ctx.translate(0, -this._lift);
     const bp = this._bump; if (bp && bp.k > 0) { const a = Math.atan2(bp.ny, bp.nx); ctx.translate(bp.nx * bp.off, bp.ny * bp.off); ctx.rotate(a); ctx.scale(1 - BUMP.squash * bp.k, 1 + BUMP.squash * 0.65 * bp.k); ctx.rotate(-a); } // 壁の向きにつぶれる
     const hp2 = this._hurtP; if (hp2 && (hp2.sx !== 1 || hp2.sy !== 1)) { ctx.translate(0, 0.3); ctx.scale(hp2.sx, hp2.sy); ctx.translate(0, -0.3); }
@@ -438,7 +454,10 @@ export class Renderer2D {
     // 進む向きへ少し傾き、止まると減衰で起き上がる（見た目だけの加減速。速さ・判定は変えない）
     this.lean = this.lean || {};
     // ばね（LEAN）で追い、速さが変わった瞬間に角速度を足す: 走り出しは体が後ろに残り、止まるとつんのめってから起きる（判定の速さは 1 tick で切り替わるまま）
-    const target = Math.max(-0.28, Math.min(0.28, vx * 3.2));
+    // 曲がるときは内側へ少し傾ける（進む向きの角速度 × 0.03、±0.15。縦に進むときも曲がりが見える）
+    this.head = this.head || {}; let turnRate = 0;
+    if (moving) { const hd = Math.atan2(vy, vx), ph = this.head[shape]; if (ph != null) { let dh = hd - ph; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); turnRate = dh / Math.max(this.lastDt || 0.016, 1e-3); } this.head[shape] = hd; } else this.head[shape] = null;
+    const target = Math.max(-0.28, Math.min(0.28, vx * 3.2)) + Math.max(-0.15, Math.min(0.15, turnRate * 0.03));
     this.leanS = this.leanS || {}; const ls = (this.leanS[shape] = this.leanS[shape] || { ...makeWobble(), pv: vx * 60 });
     ls.w += -(vx * 60 - ls.pv) * INERTIA_KICK; ls.pv = vx * 60;
     const lean = (this.lean[shape] = stepWobble(ls, target, this.lastDt || 0.016, LEAN));

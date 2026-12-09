@@ -66,6 +66,11 @@ const res = await p.evaluate(async (FPS) => {
       const peak = Math.min(...rolls.slice(on, off)), after = rolls.slice(off);
       const t90 = rolls.slice(on).findIndex((r) => r <= peak * 0.9);
       R.player = { inputToMoveFrames: startF - on, rollPeakDeg: peak, rollRise90ms: Math.round(t90 * 1000 / fps), rollOvershootDeg: Math.max(...after), maxRollStepDeg: Math.max(...rolls.slice(1).map((r, i) => Math.abs(r - rolls[i]))) };
+      // 前後の加速での機首の上下（°）: 0.5 秒目から前へ 0.5 秒押して離す
+      { const s3 = fresh(0); s3.player.enter = 0; s3.player.x = 8; s3.player.y = 9; const pz = [];
+        run(s3, fps, 1.6, (s, t) => ({ x: t >= 0.5 && t < 1.0 ? 1 : 0 }), () => pz.push(+deg(pl.body.rotation.z).toFixed(2)));
+        const on = Math.round(0.5 * fps), off = Math.round(1.0 * fps);
+        R.player.pitchAccelDeg = Math.max(...pz.slice(on, on + Math.round(0.3 * fps))); R.player.pitchBrakeDeg = Math.min(...pz.slice(off, off + Math.round(0.3 * fps))); R.player.pitchRestDeg = pz[pz.length - 1]; }
       // 自機の速度の立ち上がり（論理）: 押した最初の tick で最高速か
       const s2 = fresh(0); s2.player.enter = 0; s2.player.y = 9; const ys = []; for (let k = 0; k < 6; k++) { gc.step(s2, { y: 1 }); ys.push(s2.player.y); }
       R.player.speedTicks = ys.map((y, i) => +((i ? y - ys[i - 1] : y - 9) * 60).toFixed(2));

@@ -4,16 +4,26 @@
 //   0〜HIT     ぶつかって横につぶれる（sx 1.28・sy 0.72 から戻る）
 //   HIT〜      はね上がって（高さ UP、0.35 秒）回る。回転は指数で減速し、T でちょうど 2 回転（正面に戻る）
 //   wig        2D の首振りの強さ（1 → 0.15 に減る）
-export const HURT = { HIT: 0.1, UP: 0.32, upSec: 0.35, turns: 2, decay: 2.4 };
+export const HURT = { HIT: 0.1, UP: 0.32, upSec: 0.35, turns: 2, decay: 2.4, knock: 0.45, back: 0.4 };
+// kb: ぶつかった相手と反対へ飛ばされる量（0〜1。knock 単位まで、終わりの back 秒で元の位置へ戻る＝判定の位置とそろう）
 export function hurtPose(el, T, o = HURT) {
   if (!(el >= 0)) el = 0;
   if (!(T > o.HIT + 0.05)) T = o.HIT + 0.05;
-  if (el < o.HIT) { const k = Math.sin((Math.PI / 2) * (1 - el / o.HIT)) * 0.28; return { ang: 0, sx: 1 + k, sy: 1 - k, y: 0, wig: 0.4 + 0.6 * (el / o.HIT) }; }
+  if (el < o.HIT) { const k = Math.sin((Math.PI / 2) * (1 - el / o.HIT)) * 0.28; return { ang: 0, sx: 1 + k, sy: 1 - k, y: 0, wig: 0.4 + 0.6 * (el / o.HIT), kb: 0 }; }
   const tau = Math.min(el, T) - o.HIT, span = T - o.HIT;
   const ang = o.turns * 2 * Math.PI * (1 - Math.exp(-o.decay * tau)) / (1 - Math.exp(-o.decay * span));
   const u = tau / o.upSec, y = u < 1 ? Math.sin(Math.PI * u) * o.UP : 0;
   let sx = 1, sy = 1;
   if (u < 1) { const str = Math.cos(Math.PI * u) * 0.1 * Math.min(1, u / 0.25); sx = 1 - str * 0.5; sy = 1 + str; } // 上がる間は縦に伸び、落ちる間は少し縮む
   else if (u < 1.4) { const q = (u - 1) / 0.4, c = (1 - q) ** 2, k = Math.sin(Math.PI * q) * 0.18; sx = 1 + 0.05 * c + k * 0.8; sy = 1 - 0.1 * c - k; } // 着地でつぶれて戻る
-  return { ang, sx, sy, y, wig: Math.max(0.15, Math.exp(-1.6 * tau)) };
+  const rest = T - Math.min(el, T), out = Math.sin((Math.PI / 2) * Math.min(1, tau / o.upSec)), home = rest < o.back ? (1 - Math.cos(Math.PI * rest / o.back)) / 2 : 1;
+  return { ang, sx, sy, y, wig: Math.max(0.15, Math.exp(-1.6 * tau)), kb: out * home };
+}
+
+// ミスの瞬間に、2 人それぞれ いちばん近い生きている敵と反対の向き（単位ベクトル）。エネルギー切れなど敵がいないときは null
+export function knockDirs(g, e) {
+  if (e.cause !== 'enemy') return [null, null];
+  const dir = (p) => { let best = null; for (const en of g.enemies || []) { if (!en.alive || (e.enemy != null && en.id !== e.enemy)) continue; const dx = p.x - en.x, dy = p.y - en.y, d = Math.hypot(dx, dy); if (d < 3 && (!best || d < best.d)) best = { d, x: dx / (d || 1), y: dy / (d || 1) }; } return best ? { x: best.x, y: best.y } : null; };
+  const hit = (who) => e.who === who || e.who === 'both';
+  return [hit('red') ? dir(g.red) : null, hit('blue') ? dir(g.blue) : null];
 }

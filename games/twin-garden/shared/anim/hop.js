@@ -5,6 +5,9 @@
 //   A〜dur    飛ぶ: 弧で上がる。速いほど縦に伸び（最大 1.14）、ためからは 0.2 の割合でほどく
 //   dur〜+L   着地: 伸びから続けてつぶれ（sy 最小 約 0.78）、元に戻る
 export const HOP = { A: 0.06, L: 0.14, H: 0.7, squash: 0.22, stretch: 0.14, land: 0.25 };
+// 捕獲の決めのポーズ: 同じ形（ため → 伸びて小さく跳ぶ → 着地のつぶれ）を小さく短く。dur 0.3 秒で使う
+export const CHEER = { A: 0.06, L: 0.1, H: 0.28, squash: 0.15, stretch: 0.12, land: 0.16 };
+export const CHEER_SEC = 0.3;
 export function hopPose(el, dur, o = HOP) {
   const n = { y: 0, sx: 1, sy: 1 };
   if (!(el >= 0) || !(dur > o.A)) return n;

@@ -13,8 +13,11 @@
     "leanStartMaxDeg": 20.4,
     "leanDeg": 11.6,
     "flightFrac": 0.2,
-    "armLegCorr": 0.543,
-    "headBobCm": 3.5,
+    "armLegCorr": 0.711,
+    "headBobCm": 4.9,
+    "shoulderHipTwistCorr": -1,
+    "hipLegCorr": 0.911,
+    "twistShoulderCm": 10,
     "footBelowFloorMinCm": 0,
     "heelToe": {
       "n": 2,
@@ -29,6 +32,35 @@
     "hemOvershoot": 0.02,
     "brakeLeanMinDeg": -3.1,
     "posStopTo10pctSec": 0.067
+  },
+  "speedChangeFeet": {
+    "startSlipMaxCm": 0.14,
+    "reverseSlipMaxCm": 5.34
+  },
+  "stopFeet": {
+    "trials": 8,
+    "slipMaxCm": 1.65,
+    "slipP90Cm": 0,
+    "liftOffsPerStop": [
+      1,
+      2,
+      1,
+      0,
+      0,
+      1,
+      1,
+      1
+    ],
+    "feetStillAfterSec": [
+      0.45,
+      0.45,
+      0.45,
+      0.2,
+      0.2,
+      0.45,
+      0.45,
+      0.45
+    ]
   },
   "turn": {
     "flipSec": 0.3,
@@ -87,10 +119,10 @@
   },
   "transitions": {
     "idle→move": "2.9cm",
-    "move→jump": "3cm",
-    "jump→move": "1.6cm",
-    "move→idle": "2.1cm",
-    "idle→crouch": "2.5cm",
+    "move→jump": "3.1cm",
+    "jump→move": "4.9cm",
+    "move→idle": "1cm",
+    "idle→crouch": "3.8cm",
     "crouch→idle": "2.5cm",
     "idle→aim": "1cm",
     "aim→idle": "0.8cm",
@@ -100,7 +132,7 @@
     "idle": 9.9,
     "move": 15,
     "jump": 14.9,
-    "crouch": 9.9,
+    "crouch": 14.8,
     "aim": 12.7
   },
   "balance": {
@@ -194,6 +226,28 @@
       "slipPerFrameMaxCm": 0,
       "slipFramesOver3cm": 0
     }
+  },
+  "door": {
+    "fromLeftFacingRight": {
+      "reachableFrames": 4,
+      "handKnobMedianCm": 0.6,
+      "handKnobMaxCm": 0.8,
+      "framesUntilGrip": 5,
+      "handJumpMaxCmPerFrame": 5.3
+    },
+    "fromRightFacingLeft": {
+      "reachableFrames": 4,
+      "handKnobMedianCm": 0.6,
+      "handKnobMaxCm": 0.8,
+      "framesUntilGrip": 5,
+      "handJumpMaxCmPerFrame": 5.3
+    }
+  },
+  "wall": {
+    "palmToWallCm": 0,
+    "handHeightM": 1.32,
+    "touchAfterPushSec": 0.1,
+    "footSlipWhilePushingCm": 1.22
   },
   "fps": 60
 }

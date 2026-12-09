@@ -11,6 +11,7 @@ export const FIELD_W = 32, FIELD_H = 18, TICK_HZ = 60, DT = 1 / 60;
 export const PLAYER_R = 0.22;          // 敵弾に対する当たり判定（小さめ）
 export const PLAYER_BODY_R = 0.34;     // 地形・敵の体に対する当たり判定
 export const SPEEDS = [6.5, 8.5, 10.5, 12.5];
+export const PLAYER_ACC_TICKS = 3, PLAYER_DEC_TICKS = 2; // 自機の加速・減速にかける tick 数（動き 2026-12-09）
 export const ENTER_TICKS = 40, ENTER_X0 = -1.6, ENTER_X1 = 4; // 復帰・面の開始で左端から 0.67 秒かけて飛び込む
 export const POD_R = 0.75, BIT_R = 0.45, POD_OFFSET = 1.05;
 export const CHARGE_TICKS = 66;        // 溜め 0 → 満タン（約 1.1 秒）
@@ -97,7 +98,7 @@ export function startStage(s, index, cp = 0, keepEquip = true) {
 
 function newPlayer(keep) {
   return { x: ENTER_X0, y: FIELD_H / 2, px: ENTER_X0, py: FIELD_H / 2, enter: ENTER_TICKS, alive: true, inv: 120, speedLv: keep ? keep.speedLv : 0,
-    charge: 0, hold: 0, tilt: 0, shotCool: 0 };
+    charge: 0, hold: 0, tilt: 0, shotCool: 0, vx: 0, vy: 0 };
 }
 
 export function checkpointIndex(s) {
@@ -240,8 +241,13 @@ function playerTick(s, inp) {
     p.enter--; const k = 1 - p.enter / ENTER_TICKS, e3 = 1 - Math.pow(1 - k, 3);
     p.x = ENTER_X0 + (ENTER_X1 - ENTER_X0) * e3;
   } else {
-    p.x = Math.max(0.6, Math.min(FIELD_W - 0.9, p.x + ix * v * DT));
-    p.y = Math.max(0.45, Math.min(FIELD_H - 0.45, p.y + iy * v * DT));
+    // 動き（2026-12-09）: ごく短い加速・減速。最高速まで 3 tick（50ms）、止まるまで 2 tick（33ms）。以前は押した瞬間に最高速・離した瞬間に停止で「重さ」が無かった
+    // 動き出しは最初の tick から（入力の遅れは増えない）。逆向きへの切り返しは 減速 2 tick＋加速 3 tick
+    const ax = (cur, want) => { const up = Math.abs(want) > Math.abs(cur) && (cur === 0 || Math.sign(want) === Math.sign(cur)); const lim = up ? v / PLAYER_ACC_TICKS : v / PLAYER_DEC_TICKS; return cur + Math.max(-lim, Math.min(lim, want - cur)); };
+    p.vx = ax(p.vx || 0, ix * v); p.vy = ax(p.vy || 0, iy * v);
+    const nx = Math.max(0.6, Math.min(FIELD_W - 0.9, p.x + p.vx * DT)), ny = Math.max(0.45, Math.min(FIELD_H - 0.45, p.y + p.vy * DT));
+    if (nx !== p.x + p.vx * DT) p.vx = 0; if (ny !== p.y + p.vy * DT) p.vy = 0; // 端に当たったら速さも 0
+    p.x = nx; p.y = ny;
   }
   p.tilt += (iy - p.tilt) * 0.18;
   if (p.inv > 0) p.inv--;

@@ -314,7 +314,9 @@ export class Game {
       }
       const tx = p.x + p.vx * dt;
       p.x = this.constrainX(p, tx, false);
-      if (Math.abs(p.x - tx) > 1e-6) p.vx = 0; // 壁などで止められたら速さも 0
+      const stopped = Math.abs(p.x - tx) > 1e-6;
+      if (stopped) p.vx = 0; // 壁などで止められたら速さも 0
+      p.pushWall = p.x !== tx && dir ? dir : 0; // 壁を押し続けている（絵で手をつく。短い更新でも判定できるよう、押し戻されたかで見る）
     } else {
       p.x = this.constrainX(p, p.x + p.vx * dt, false);
     }

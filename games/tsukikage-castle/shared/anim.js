@@ -40,8 +40,8 @@ export const RUN_KEYS = [
   [0.75, -0.50, 0.25, 0.62, 0.90, 0.45, 0.05, 0.10],    // 蹴り出し: 体が一番高い
   [1.00, -RUN_A, 0.35, RUN_A, 0.10, 0.6, 0.00, 0.12],   // 次の接地（左右が入れ替わる）
 ];
-// 足が実際に床へ着くのは半歩の 0.18 のところ（「接地」のキーは足を前へ伸ばしたところで、まだ 17cm 浮いている）。足音・土煙はここで出す
-export const STEP_U = 0.18;
+// 足が床に着くのは半歩の 0.12 のところ（「接地」のキーは足を前へ伸ばしたところで、まだ浮いている）。ここから PLANT_END まで足を床に止める。足音・土煙はここで出す
+export const STEP_U = 0.12;
 export const stepIndex = (walkPhase) => Math.floor(walkPhase / (STRIDE / 2) - STEP_U);
 export const runKey = (u) => keyed(RUN_KEYS, u);
 // 梯子（1 周期 = climbPhase 2）: [位置, 前腕の肩, 後腕の肩, 前脚腿, 膝, 後脚腿, 膝, 上下]
@@ -74,6 +74,23 @@ export const DEAD_KEYS = [
 ];
 export const deadKey = (t) => keyed(DEAD_KEYS, t);
 
+// 走りの接地中の足を床に止める（2 本の骨の逆運動学）。半歩の STEP_U で床に着いた足は、体が進んだぶんだけ後ろへ下がる位置に置き、
+// 腰の高さ・沈み込みはキーポーズのまま、腿と膝の角度だけを解き直す。届かないところ（蹴り出しの終わり）は脚を伸ばしたまま離す。
+// 接地の始まりの 0.02・終わりの 0.06 はキーポーズと混ぜて、角度が飛ばないようにする
+export const PLANT_END = 0.62;
+function legEnd(hx, hy, a) { const kx = hx + Math.sin(a[0]) * BONES.thigh, ky = hy - Math.cos(a[0]) * BONES.thigh, b = a[0] - a[1]; return [kx + Math.sin(b) * BONES.shin, ky - Math.cos(b) * BONES.shin]; }
+function plantRun(P, half, v) {
+  if (v < STEP_U || v > PLANT_END) return;
+  const key = half ? 'legB' : 'legF', hx = half ? -0.04 : 0.04, hy = P.hipY + P.bob;
+  // 床に着いた瞬間の足の前後位置（キーポーズの値）
+  const k0 = runKey(STEP_U), a0 = [k0[0], k0[1]], x0 = legEnd(hx, BONES.thigh + BONES.shin + BONES.foot + k0[5], a0)[0];
+  const tx = x0 - (v - STEP_U) * STRIDE / 2, ty = BONES.foot; // 体が進んだぶん後ろへ（半歩 = STRIDE/2）
+  const L1 = BONES.thigh, L2 = BONES.shin, dx = tx - hx, dy = hy - ty, d = Math.min(L1 + L2 - 1e-4, Math.hypot(dx, dy));
+  const knee = Math.PI - Math.acos(Math.max(-1, Math.min(1, (L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2))));
+  const thigh = Math.atan2(dx, dy) + Math.acos(Math.max(-1, Math.min(1, (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d))));
+  const w = ease(Math.min((v - STEP_U) / 0.02, (PLANT_END - v) / 0.06, 1)), a = P[key];
+  P[key] = [lerp(a[0], thigh, w), lerp(a[1], knee, w)];
+}
 export function knightPose(p, time) {
   const P = { lean: 0, head: 0, bob: 0, hipY: BONES.thigh + BONES.shin + BONES.foot, armF: [0.1, -0.3], armB: [-0.1, -0.3], legF: [0, 0], legB: [0, 0],
     cape: 0.25, crouch: 0, climb: false, back: false, dead: 0, hurt: 0, throwK: 0, plume: 0, squash: 1, mood: 'calm', win: 0 };
@@ -90,6 +107,7 @@ export function knightPose(p, time) {
     P.armF = [half ? -k[4] : k[4], -0.7 - 0.15 * Math.abs(k[4])]; P.armB = [half ? k[4] : -k[4], -0.7];
     P.bob = k[5]; P.lean = k[6]; P.cape = 0.6 - 0.8 * k[5];
     P.runK = (u * 2) % 1; // 半周期の中の位置（0 接地・0.25 沈み込み・0.5 すれ違い・0.75 蹴り出し）。ドット絵の決めコマに使う
+    plantRun(P, half, P.runK);
   } else if (st === 'jump' || st === 'fall') {
     const up = st === 'jump';
     P.legF = [up ? 0.9 : 0.4, up ? 1.5 : 0.6]; P.legB = [up ? -0.2 : -0.35, up ? 0.9 : 0.4];
@@ -155,10 +173,12 @@ export function knightPose(p, time) {
 export function smoothPose(prev, target, dt, p) {
   if (!prev || p.state === 'dead' && prev.dead === 0 && target.dead === 0) return JSON.parse(JSON.stringify(target));
   const k = 1 - Math.exp(-Math.min(0.05, dt) * (p.throwT > 0 ? 60 : p.state === 'hurt' || p.state === 'dead' ? 24 : 15));
+  // 走りが続いている間は補間を外していく（腰の高さと脚を同じ時刻の値にしないと、床に止めた足がずれる）（切り替わりから 0.1〜0.3 秒でなめらかに。遅い補間は床に止めた足を引きずって滑らせるため）
+  const fastLegs = p.state === 'run', kLeg = lerp(k, 1, ease(((p.st ?? 1) - 0.1) / 0.2));
   for (const key of Object.keys(target)) {
     const v = target[key];
-    if (Array.isArray(v)) { for (let i = 0; i < v.length; i++) prev[key][i] += (v[i] - prev[key][i]) * k; }
-    else if (typeof v === 'number' && key !== 'throwK' && key !== 'dead') prev[key] += (v - prev[key]) * k;
+    if (Array.isArray(v)) { const kk = fastLegs ? kLeg : k; for (let i = 0; i < v.length; i++) prev[key][i] += (v[i] - prev[key][i]) * kk; }
+    else if (typeof v === 'number' && key !== 'throwK' && key !== 'dead') prev[key] += (v - prev[key]) * (fastLegs ? kLeg : k);
     else prev[key] = v;
   }
   return prev;

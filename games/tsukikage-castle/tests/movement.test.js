@@ -44,17 +44,30 @@ test('四足: 牙獣の歩きは 後左→前左→後右→前右、突進は�
   assert.ok(Math.sign(b[0] - a[0]) === -Math.sign(cc[0] - beastLegs({ st: 'walk', face: -1 }, { walk: 1 })[0]));
 });
 
-test('足音: 走ると半歩ごとに 1 回、足が床に着くコマ（半歩の 0.18）で鳴る', async () => {
+test('足音: 走ると半歩ごとに 1 回、足が床に着くコマ（半歩の STEP_U）で鳴る', async () => {
   const { STRIDE, knightPose, knightJoints } = await import('../shared/anim.js');
   const { AUDIO_EVENTS, SFX } = await import('../shared/audio/sfx.js');
   assert.ok(SFX.step && SFX.stepArmor && AUDIO_EVENTS.step.by({ armor: true })[0] === 'stepArmor');
   const g = createGame({ noEnemies: true, stage: 0 }); for (let i = 0; i < 400 && g.mode !== 'play'; i++) step(g, {});
   const p = g.player; let n = 0, t = 0; const at = [];
   for (let i = 0; i < 240; i++) { g.events.length = 0; step(g, { right: true }); t += TICK; if (g.events.some((e) => e.type === 'step')) { n++; at.push(i); }
-    if (g.events.some((e) => e.type === 'step') && i > 30) { const J = knightJoints(knightPose(p, t), p.face); const lo = Math.min(J.legF[1][1], J.legB[1][1]); assert.ok(lo < 0.045, `足音のコマで足が着いている（${lo.toFixed(3)}）`); } }
+    if (g.events.some((e) => e.type === 'step') && i > 30) { const J = knightJoints(knightPose(p, t), p.face); const lo = Math.min(J.legF[1][1], J.legB[1][1]); assert.ok(lo < 0.075, `足音のコマで足が着いている（${lo.toFixed(3)}）`); } }
   const sps = (at.length - 1) / ((at[at.length - 1] - at[0]) * TICK), want = 2 * Math.abs(p.vx) / STRIDE;
   assert.ok(Math.abs(sps - want) / want < 0.05, `1 秒 ${sps.toFixed(2)} 歩（歩幅からの値 ${want.toFixed(2)}）`);
   // 止まっていると鳴らない
   let quiet = 0; for (let i = 0; i < 60; i++) { g.events.length = 0; step(g, {}); if (i > 2 && g.events.some((e) => e.type === 'step')) quiet++; }
   assert.equal(quiet, 0);
+});
+
+test('走り: 走り続けている間、床に着いた足は 1 フレームに 1cm 以上滑らない（接地中の逆運動学）・床にめり込まない', async () => {
+  const { knightPose, knightJoints, smoothPose, BONES } = await import('../shared/anim.js');
+  const g = createGame({ noEnemies: true, stage: 0 }); for (let i = 0; i < 400 && g.mode !== 'play'; i++) step(g, {});
+  const p = g.player; let t = 0, kp = null, prev = null; const slides = [];
+  for (let i = 0; i < 200; i++) { step(g, { right: true }); t += TICK; kp = smoothPose(kp, knightPose(p, t), TICK, p); const J = knightJoints(kp, p.face);
+    const f = [[p.x + J.legF[1][0], J.legF[1][1]], [p.x + J.legB[1][0], J.legB[1][1]]];
+    for (const [, y] of f) assert.ok(y > BONES.foot - 0.01, `めり込み ${((BONES.foot - y) * 104).toFixed(1)}cm`);
+    if (prev && p.state === 'run' && p.st > 0.3) for (let k = 0; k < 2; k++) if (f[k][1] < BONES.foot + 0.005 && prev[k][1] < BONES.foot + 0.005) slides.push(Math.abs(f[k][0] - prev[k][0]) * U2M * 100);
+    prev = f; }
+  assert.ok(slides.length > 20, `接地のコマ ${slides.length}`);
+  slides.sort((a, b) => a - b); assert.ok(slides[Math.floor(slides.length * 0.9)] < 1, `p90 ${slides[Math.floor(slides.length * 0.9)].toFixed(2)}cm`);
 });

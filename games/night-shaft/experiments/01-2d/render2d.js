@@ -1,7 +1,7 @@
 // 2D 版の描画。すべてベクターで描く（解像度を上げても粗くならない・素材の拡大劣化が無い）。
 // ワールド座標（m、y 上向き）のまま setTransform で描き、文字だけ画面座標に戻して描く。
 import { W, CAR_W, FLOOR_H, ESC_STEPS, level, floorOf } from '../../shared/core/const.js';
-import { Animator, playerAnimState, enemyAnimState, escTread } from '../../shared/art/pose.js';
+import { Animator, playerAnimState, enemyAnimState, escTread, doorOpenAmount, doorDepth, DOOR_KNOB } from '../../shared/art/pose.js';
 import { drawPerson } from './person2d.js';
 import { LOOK, THEME } from '../../shared/art/palette.js';
 import { makeRng } from '../../shared/core/rng.js';
@@ -458,7 +458,7 @@ export class Renderer2D {
     // 出現の予兆: 少しずつ開いて光が漏れる
     const tele = d.tele > 0 ? 1 - d.tele / game.D.spawnTele : 0;
     const pl = game.player; let pOpen = 0; // 主人公が出入りする扉は開く（入る→閉じる→出るときにまた開いて閉じる）
-    if (pl.state === 'door' && pl.door === d) { const tt = pl.t; pOpen = tt > 0.8 ? Math.min(1, (1.1 - tt) / 0.12) : tt > 0.55 ? Math.max(0, (tt - 0.55) / 0.25) : tt > 0.3 ? Math.min(1, (0.55 - tt) / 0.12) : Math.min(1, tt / 0.12 + 0.0); pOpen *= 0.92; }
+    if (pl.state === 'door' && pl.door === d) pOpen = doorOpenAmount(pl.t);
     const open = Math.max(tele * 0.35, d.open > 0 ? Math.min(1, d.open * 2) * 0.9 : 0, pOpen);
     if (open > 0) {
       c.fillStyle = '#fff2c0'; c.fillRect(x - 0.55, L, 1.1, 2.38);
@@ -468,7 +468,7 @@ export class Renderer2D {
     }
     c.fillStyle = g; c.fillRect(x - 0.55, L, 1.1 * (1 - open), 2.38);
     c.fillStyle = 'rgba(255,255,255,0.1)'; c.fillRect(x - 0.5, L + 0.1, 0.03, 2.2);
-    c.fillStyle = '#d7dde6'; c.fillRect(x + 0.32 - open * 1.1, L + 1.05, 0.12, 0.05);
+    c.fillStyle = '#d7dde6'; c.fillRect(x + DOOR_KNOB.x - 0.06 - open * DOOR_KNOB.slide, L + DOOR_KNOB.y - 0.025, 0.12, 0.05);
     if (doc) {
       // 書類マーク（形でも区別: 右上の角が折れた紙＋三角の旗）
       // 扉の小窓（網入りガラス）から部屋の中が少し見える
@@ -738,14 +738,14 @@ export class Renderer2D {
   anim(key, seed) { let a = this.anims.get(key); if (!a) { a = new Animator(seed); this.anims.set(key, a); } a.seen = this.frameNo; return a; }
   drawPlayer(game, t, dt) {
     const p = game.player;
-    if (game !== this.animGame) { this.anims = new Map(); this.animGame = game; this.scarf = null; this.pool = []; }
+    if (game !== this.animGame) { this.anims = new Map(); this.animGame = game; this.scarf = null; this.pool = []; this.exprW = null; }
     this.frameNo = (this.frameNo || 0) + 1;
     const A = this.anim('p', 3).update(dt, { ...playerAnimState(p, t), deadT: undefined });
     if (A.step) { this.steps.push({ x: p.x, y: p.y, gain: 0.6 + A.run * 0.5, player: true }); if (A.run > 0.5) this.dustPuff(p.x - (p.face || 1) * 0.15, p.y, 2, 0.6); }
     let alpha = 1;
     // 扉の出入り: 開いた扉の奥へ小さく暗くなって消え、出るときは奥の影から大きくなって現れる
     let depth = 0;
-    if (p.state === 'door') { depth = p.t > 0.8 ? (1.1 - p.t) / 0.3 : p.t < 0.3 ? p.t / 0.3 : 1; alpha = depth > 0.75 ? 1 - (depth - 0.75) / 0.25 : 1; }
+    if (p.state === 'door') { depth = doorDepth(p.t); alpha = depth > 0.75 ? 1 - (depth - 0.75) / 0.25 : 1; }
     this.muzzleT = (this.muzzleT ?? 9) + dt;
     this.updateScarf(p, A, dt);
     const inv = p.inv > 0 && p.state === 'play' ? 0.5 + 0.5 * Math.sin(t * 14) : 0;
@@ -757,7 +757,11 @@ export class Renderer2D {
     else if (game.enemies.some((e) => e.alive && e.state === 'windup' && Math.abs(e.y - p.y) < 0.6 && Math.abs(e.x - p.x) < 7) || game.eBullets.some((b) => Math.abs(b.y - (p.y + 1)) < 1.2 && Math.abs(b.x - p.x) < 2.2)) expr = 'surprise';
     else if (this.smileT > 0 || game.phase === 'clear') expr = 'smile';
     this.expr = expr;
-    if (alpha > 0.01) this.drawCharacter(game, 'p', p.x, p.y, A, LOOK.agent, { scarf: true, expr }, { alpha, inv, depth, silhouette: depth * 0.65, muzzle: Math.max(0, 1 - this.muzzleT / 0.07), scarfPts: this.scarf, hitFlash: p.hitT != null && p.hitT < 0.1 ? 1 - p.hitT / 0.1 : 0 });
+    // 表情は 0.2 秒かけて混ぜる（やられだけは即座に）
+    const EW = this.exprW || (this.exprW = { normal: 1, surprise: 0, hurt: 0, smile: 0 });
+    const kx = expr === 'hurt' ? 1 : Math.min(1, dt / 0.2);
+    for (const k in EW) { const d = (k === expr ? 1 : 0) - EW[k]; EW[k] += Math.max(-kx, Math.min(kx, d)); }
+    if (alpha > 0.01) this.drawCharacter(game, 'p', p.x, p.y, A, LOOK.agent, { scarf: true, expr: { ...EW } }, { alpha, inv, depth, silhouette: depth * 0.65, muzzle: Math.max(0, 1 - this.muzzleT / 0.07), scarfPts: this.scarf, hitFlash: p.hitT != null && p.hitT < 0.1 ? 1 - p.hitT / 0.1 : 0 });
     if (this.frameNo % 120 === 0) for (const [k, a] of this.anims) if (a.seen < this.frameNo - 60) this.anims.delete(k);
   }
   // 相棒の小型ドローン「BIT」: 主人公の肩の後ろをふわふわ付いてくる。目のレンズで残りの書類の方向を指し、敵が構えると赤く「!」、書類を取ると一回転して喜ぶ

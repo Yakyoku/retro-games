@@ -65,6 +65,9 @@ function contacts(p, o) {
   const corr = (xs, ys) => { const mx = xs.reduce((a, b) => a + b) / xs.length, my = ys.reduce((a, b) => a + b) / ys.length; let n = 0, dx = 0, dy = 0; xs.forEach((x, i) => { n += (x - mx) * (ys[i] - my); dx += (x - mx) ** 2; dy += (ys[i] - my) ** 2; }); return n / Math.sqrt(dx * dy); };
   const armLeg = corr(steady.map((l) => l.o.pose.arms[1].hand[0] - l.o.pose.hip[0]), steady.map((l) => l.o.pose.legs[0].ankle[0] - l.o.pose.hip[0]));
   const heads = steady.map((l) => l.o.pose.head[1]);
+  // 肩と腰のねじれ: 手前と奥の肩の前後差・腰の前後差（逆向きにねじれる → 相関が負）、手前の脚が前のとき手前の腰も前か
+  const shD = steady.map((l) => l.o.pose.arms[0].shoulder[0] - l.o.pose.arms[1].shoulder[0]), hpD = steady.map((l) => l.o.pose.legs[0].hip[0] - l.o.pose.legs[1].hip[0]);
+  const legD = steady.map((l) => l.o.pose.legs[0].ankle[0] - l.o.pose.legs[1].ankle[0]);
   const leanDeg = steady.reduce((a, l) => a + l.o.pose.lean, 0) / steady.length * 180 / Math.PI;
   // 両足が浮く瞬間（走り）
   const flight = steady.filter((l) => l.c[0].y > 0.015 && l.c[1].y > 0.015).length / steady.length;
@@ -74,7 +77,7 @@ function contacts(p, o) {
     footSpeedRatioMedian: round(ratio.sort((a, b) => a - b)[ratio.length >> 1], 3),
     strideM: round(strideLen, 3), stepSec: round(stepT, 3), stepsPerSec: round(1 / stepT, 2),
     accelTo90pctSec_position: round(tPos90, 3), accelTo90pctSec_pose: round(tAnim90, 3), leanStartMaxDeg: round(leanStartDeg, 1),
-    leanDeg: round(leanDeg, 1), flightFrac: round(flight, 3), armLegCorr: round(armLeg, 3), headBobCm: round((Math.max(...heads) - Math.min(...heads)) * 100, 1),
+    leanDeg: round(leanDeg, 1), flightFrac: round(flight, 3), armLegCorr: round(armLeg, 3), headBobCm: round((Math.max(...heads) - Math.min(...heads)) * 100, 1), shoulderHipTwistCorr: round(corr(shD, hpD), 3), hipLegCorr: round(corr(hpD, legD), 3), twistShoulderCm: round((Math.max(...shD) - Math.min(...shD)) * 50, 1),
     footBelowFloorMinCm: round(Math.min(...minYs) * 100, 2), heelToe };
   // 止まる: 位置が止まるまで・見た目の速さが 10% 未満になるまで・コートの裾が落ち着くまで
   const stopLog = [];
@@ -82,6 +85,33 @@ function contacts(p, o) {
   const settle = stopLog.findIndex((l, i) => stopLog.slice(i).every((m) => Math.abs(m.hemV) < 0.05));
   R.stop = { posStopSec: round(stopLog.findIndex((l) => Math.abs(l.v) < 0.01) * DT, 3), poseSpeedBelow10pctSec: round(stopLog.findIndex((l) => l.s < 0.32) * DT, 3), hemSettleSec: round(settle * DT, 3),
     hemOvershoot: round(Math.max(...stopLog.map((l) => l.hem)) - stopLog.at(-1).hem, 3), brakeLeanMinDeg: round(Math.min(...stopLog.slice(0, 20).map((l) => l.lean)) * 180 / Math.PI, 1), posStopTo10pctSec: round(stopLog.findIndex((l) => Math.abs(l.v) < 0.32) * DT, 3) };
+  // 止まり際の足: 歩く長さを変えて 8 回止め、止まってから 0.6 秒の接地した足のすべり（かかと・つま先）と、踏み直しの回数
+  {
+    const slips = [], steps = [], settle = [];
+    for (let k = 0; k < 8; k++) {
+      const g2 = setup(); const B = new Animator(7); let t2 = 0;
+      for (let i = 0; i < Math.round(FPS * (0.6 + k * 0.047)); i++) frame(g2, B, { right: true }, (t2 += DT));
+      let prev = null, lifts = 0, last = 0;
+      for (let i = 0; i < FPS * 0.6; i++) {
+        const r = frame(g2, B, {}, (t2 += DT)); const c = contacts(g2.player, r.o);
+        if (prev) c.forEach((q, j) => { const P = prev[j];
+          if (q.hy < 0.012 && P.hy < 0.012) slips.push(Math.abs(q.hx - P.hx));
+          if (q.ty < 0.012 && P.ty < 0.012) slips.push(Math.abs(q.tx - P.tx));
+          if (Math.min(P.hy, P.ty) < 0.012 && Math.min(q.hy, q.ty) >= 0.012) lifts++;
+          if (Math.abs(q.hx - P.hx) > 0.002 || Math.abs(q.hy - P.hy) > 0.002) last = i; });
+        prev = c;
+      }
+      steps.push(lifts); settle.push(round(last * DT, 2));
+    }
+    // 歩き出し（0→走り）の 0.5 秒と、走りながらの反転 0.6 秒の、接地した足のすべり
+    const slip2 = (inputs) => { const g3 = setup(); const C = new Animator(8); let t3 = 0, prev = null, mx = 0;
+      for (const [inp, n] of inputs) for (let i = 0; i < Math.round(FPS * n); i++) { const r = frame(g3, C, inp, (t3 += DT)); const c = contacts(g3.player, r.o);
+        if (prev && Math.abs(r.o.faceV) > 0.99) c.forEach((q, j) => { const P = prev[j]; if (q.hy < 0.012 && P.hy < 0.012) mx = Math.max(mx, Math.abs(q.hx - P.hx)); if (q.ty < 0.012 && P.ty < 0.012) mx = Math.max(mx, Math.abs(q.tx - P.tx)); }); prev = c; }
+      return round(mx * 100, 2); };
+    R.speedChangeFeet = { startSlipMaxCm: slip2([[{}, 0.3], [{ right: true }, 0.5]]), reverseSlipMaxCm: slip2([[{ right: true }, 0.8], [{ left: true }, 0.8]]) };
+    const ss = slips.sort((a, b) => a - b);
+    R.stopFeet = { trials: 8, slipMaxCm: round(ss.at(-1) * 100, 2), slipP90Cm: round(ss[Math.floor(ss.length * 0.9)] * 100, 2), liftOffsPerStop: steps, feetStillAfterSec: settle };
+  }
   // 振り向き（右→左）
   const turnLog = [];
   const turnFeet = [];
@@ -240,6 +270,49 @@ function contacts(p, o) {
     R.escalator[dir > 0 ? 'up' : 'down'] = { frames: gaps.length / 2, gapMedianCm: round(gs[gs.length >> 1] * 100, 1), gapMaxCm: round(gs.at(-1) * 100, 1), penetrationMaxCm: round(Math.max(0, -gs[0]) * 100, 1),
       slipPerFrameMedianCm: round(ss[ss.length >> 1] * 100, 2), slipPerFrameMaxCm: round(ss.at(-1) * 100, 1), slipFramesOver3cm: pops };
   }
+}
+
+// ---- 扉: 入るときの手と取っ手の距離（2D の描画と同じく奥へ縮める補正をかける）。右向き・左向きの両方から ----
+{
+  const { doorOpenAmount, doorDepth, DOOR_KNOB } = await import('../../shared/art/pose.js');
+  R.door = {};
+  for (const face of [1, -1]) {
+    const g = setup(); const A = new Animator(6); let t = 0; const p = g.player;
+    const d = g.byFloor[Math.round(p.y / 3) + 1].doors[0];
+    p.face = face; for (let i = 0; i < 20; i++) frame(g, A, {}, (t += DT));
+    g.enterDoor(d);
+    const dist = [], jumps = []; let grip = 0, firstGrip = null, prevH = null, prevK = null, prevHold = false;
+    for (let i = 0; i < FPS * 0.6 && p.state === 'door'; i++) {
+      const r = frame(g, A, {}, (t += DT)); if (p.t < 0.55) break;
+      const depth = doorDepth(p.t), k = 1 - 0.16 * depth;
+      const f = Math.sign(r.o.faceV || 1) * Math.max(0.22, Math.abs(r.o.faceV));
+      const H = r.o.pose.arms[1].hand; const hx = p.x + f * k * H[0], hy = p.y + k * H[1] + 0.12 * depth;
+      const kx = d.x + DOOR_KNOB.x - doorOpenAmount(p.t) * DOOR_KNOB.slide, ky = p.y + DOOR_KNOB.y;
+      // つかんでから離すまで（t: 0.98〜0.92）の手と取っ手の距離。手の 1 フレームの動きも記録
+      const dd = Math.hypot(hx - kx, hy - ky); const gripped = firstGrip != null; if (firstGrip == null && dd < 0.03) firstGrip = i;
+      if (p.t <= 0.985 && p.t >= 0.92) { grip++; dist.push(dd); }
+      // 取っ手を握っている間は取っ手の動きを差し引いた手の動き（離した後は手そのものの動き）
+      if (prevH && gripped) jumps.push(Math.hypot(hx - prevH[0], hy - prevH[1]) - (prevHold ? Math.abs(kx - prevK) : 0)); prevH = [hx, hy]; prevK = kx; prevHold = p.t + DT >= 0.92 && p.t >= 0.92 - DT * 0.5 && dd < 0.03;
+    }
+    const sd = dist.slice().sort((a, b) => a - b);
+    R.door[face > 0 ? 'fromLeftFacingRight' : 'fromRightFacingLeft'] = { reachableFrames: grip, handKnobMedianCm: round((sd[sd.length >> 1] || 0) * 100, 1), handKnobMaxCm: round((sd.at(-1) || 0) * 100, 1), framesUntilGrip: firstGrip, handJumpMaxCmPerFrame: round(Math.max(...jumps) * 100, 1) };
+  }
+}
+
+// ---- 壁: 左の外壁（x=0）へ歩いて押し続けたとき、手のひらと壁の距離・手をつくまでの時間・足のすべり ----
+{
+  const g = setup(); const A = new Animator(9); let t = 0; const p = g.player; let touch = null, last = null, maxSlip = 0, prev = null;
+  for (let i = 0; i < FPS * 2.5; i++) {
+    const r = frame(g, A, { left: true }, (t += DT));
+    const f = Math.sign(r.o.faceV || 1) * Math.max(0.22, Math.abs(r.o.faceV));
+    const H = r.o.pose.arms[1].hand; const hx = p.x + f * H[0];
+    const c = contacts(p, r.o);
+    if (p.pushWall && prev) c.forEach((q, j) => { if (q.hy < 0.012 && prev[j].hy < 0.012) maxSlip = Math.max(maxSlip, Math.abs(q.hx - prev[j].hx)); if (q.ty < 0.012 && prev[j].ty < 0.012) maxSlip = Math.max(maxSlip, Math.abs(q.tx - prev[j].tx)); });
+    prev = c;
+    if (p.pushWall) { last = { gapCm: round(Math.abs(hx - 0) * 100 - 3.5, 1), handY: round(H[1], 2) }; if (touch == null && Math.abs(hx) < 0.06) touch = i; }
+  }
+  const firstPush = (() => { const g2 = setup(); let n = 0; for (let i = 0; i < FPS * 2.5; i++) { g2.step(DT, { left: true }); g2.drainEvents(); if (g2.player.pushWall) return i; } return null; })();
+  R.wall = { palmToWallCm: last && last.gapCm, handHeightM: last && last.handY, touchAfterPushSec: touch != null && firstPush != null ? round((touch - firstPush) * DT, 3) : null, footSlipWhilePushingCm: round(maxSlip * 100, 2) };
 }
 
 // ---- フレームの速さに左右されないか（20fps と 60fps の足すべりの差は FPS=20 で別に実行） ----

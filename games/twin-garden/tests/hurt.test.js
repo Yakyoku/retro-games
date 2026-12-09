@@ -21,3 +21,15 @@ test('やられ: 形と角度は途中で飛ばない（1/240 秒ごと）', () 
     prev = p;
   }
 });
+test('やられ: 相手と反対へ飛ばされ（kb が 1 近くまで）、終わりには元の位置へ戻る（kb 0）', () => {
+  let mx = 0, prev = 0, jump = 0;
+  for (let s = 0; s <= T; s += 1 / 240) { const k = hurtPose(s, T).kb; mx = Math.max(mx, k); jump = Math.max(jump, Math.abs(k - prev)); prev = k; }
+  assert.ok(mx > 0.95 && hurtPose(T, T).kb < 1e-9 && hurtPose(0.05, T).kb === 0 && jump < 0.03, `${mx} ${jump}`);
+});
+test('やられ: 飛ばされる向きはぶつかった敵と反対。エネルギー切れでは飛ばない', async () => {
+  const { knockDirs } = await import('../shared/anim/hurt.js');
+  const g = { red: { x: 5, y: 5 }, blue: { x: 10, y: 5 }, enemies: [{ id: 3, x: 6, y: 5, alive: true }, { id: 4, x: 4.5, y: 5, alive: true }] };
+  const [r, b] = knockDirs(g, { who: 'red', cause: 'enemy', enemy: 3 });
+  assert.ok(r.x < -0.99 && b === null);
+  assert.deepEqual(knockDirs(g, { who: 'both', cause: 'energy' }), [null, null]);
+});

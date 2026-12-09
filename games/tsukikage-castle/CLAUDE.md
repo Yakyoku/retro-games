@@ -196,3 +196,4 @@
 - 2026-12-09 動き・つなぎ: 描く前のポーズの補間を anim.js の smoothPose(prev, target, dt, p) にまとめ、2D（render.js の knightFX）と 3D（render3d.js → poseKnight の 5 番目の引数）で共用。tests/movement.test.js が状態の切り替わりの関節の飛び 25cm 未満を確かめる
 - 2026-12-09 動き・四足: 牙獣の脚の振りを anim.js の beastLegs(e, A)（BEAST_GAIT の歩き・駆け足の遅れ、脚は進んだ距離 A.walk×向きで回す）にまとめ、figures.js・pixelenemy.js・models.js で共用。脚の並びは [後・手前, 後・奥, 前・手前, 前・奥]
 - 2026-12-09 動き・足音: core.js が走りの半歩ごとに出来事 step（x・armor）を出す。瞬間は anim.js の STEP_U=0.18（足が実際に床へ着くところ。走りの「接地」キーでは足がまだ 17cm 浮いている）と stepIndex(walkPhase)。2D の土煙も同じ stepIndex。音は pcm.js の step（低い「トッ」＋砂利）、sfx.js の step・stepArmor、着地音 land も小さく鳴らすようにした（以前は鳴らさない設定）
+- 2026-12-09 動き・走り: anim.js の plantRun が走りの接地（半歩の STEP_U=0.12〜PLANT_END=0.62）で足を床に止める（腰はキーポーズのまま、腿と膝を 2 本の骨の逆運動学で解く。始まり 0.02・終わり 0.06 はキーと混ぜる）。smoothPose は走りが 0.1〜0.3 秒続くと補間を外す（腰と脚の時刻がずれると止めた足がずれる）。core.js の walkPhase は実際に進んだ距離で増やす（壁で足が滑らない）。足音の STEP_U も 0.18→0.12

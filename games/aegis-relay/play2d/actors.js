@@ -232,12 +232,22 @@ export function createActors(R, A, fx, terrain) {
     c.globalAlpha = 1; c.imageSmoothingQuality = 'high';
     // ジェミニの半身を結ぶエネルギーの糸
     for (const e of g.enemies) if (e.type === 'twinL') { const o = g.enemies.find((q) => q.type === 'twinR' && q.key === e.key); if (o) thread(c, lerp(e.px, e.x, a), lerp(e.py, e.y, a), lerp(o.px, o.x, a), lerp(o.py, o.y, a), time, e.mergeK || 0); }
+    // 135 回目: 群れの反応（見た目だけ）。近くの機とは少し離れ合い、すぐ横を自機の弾が抜けると身をよじる。判定は sim の位置のまま
+    const EN = g.enemies, kA = 1 - Math.exp(-8 * dt);
+    for (const e of EN) {
+      if (/^twin/.test(e.type)) continue;
+      const s = eState(e); let ox = 0, oy = 0;
+      for (const o of EN) { if (o === e || /^twin/.test(o.type)) continue; const dx = e.x - o.x, dy = e.y - o.y, d = Math.hypot(dx, dy); if (d > 0.01 && d < 28) { const k = (28 - d) / 28; ox += (dx / d) * k * k * 6; oy += (dy / d) * k * k * 4; } }
+      for (const b of g.shots) { const dx = e.x - b.x, dy = e.y - b.y; if (dy < -4 && dy > -26 && Math.abs(dx) < 16 && Math.abs(dx) > 3) ox += Math.sign(dx) * (16 - Math.abs(dx)) / 16 * 2.2; }
+      const m = Math.hypot(ox, oy); if (m > 3.5) { ox *= 3.5 / m; oy *= 3.5 / m; }
+      s.sx = (s.sx || 0) + (ox - (s.sx || 0)) * kA; s.sy = (s.sy || 0) + (oy - (s.sy || 0)) * kA;
+    }
     for (let pass = 0; pass < 2; pass++) {
       if (pass) c.globalCompositeOperation = 'lighter';
       for (const e of g.enemies) {
         const s = eState(e), vx = (e.x - e.px) * 60, vy = (e.y - e.py) * 60, sp = Math.hypot(vx, vy), age = e.t + a, ph = e.id * 2.399;
         let x = lerp(e.px, e.x, a), y = lerp(e.py, e.y, a) - (e.flash / 6) * 1.3;
-        if (!pass && s.kx) { const dk = Math.exp(-11 * dt); s.kx *= dk; s.ky *= dk; if (Math.abs(s.kx) + Math.abs(s.ky) < 0.02) s.kx = s.ky = 0; } x += s.kx || 0; y += s.ky || 0; // のけぞりは 0.2 秒ほどで戻る
+        if (!pass && s.kx) { const dk = Math.exp(-11 * dt); s.kx *= dk; s.ky *= dk; if (Math.abs(s.kx) + Math.abs(s.ky) < 0.02) s.kx = s.ky = 0; } x += (s.kx || 0) + (s.sx || 0); y += (s.ky || 0) + (s.sy || 0); // のけぞりは 0.2 秒ほどで戻る
         if (!/^twin/.test(e.type)) { const w = e.type === 'scout' ? 1.0 : 0.6; x += Math.sin(time * (1.5 + (e.id % 5) * 0.13) + ph) * w; y += Math.sin(time * (1.1 + (e.id % 3) * 0.17) + ph * 1.7) * w * 0.7; } // 130 回目: 編隊の各機に見た目だけの小さな揺れ（位相と速さを機ごとにずらす。判定は sim の位置のまま）
         // 登場: 縦に引き伸ばされた光から収束する
         const kin = clamp(age / 14), ein = easeOut(kin), sx = lerp(0.3, 1, ein), sy = lerp(2.4, 1, ein), fl = (e.flash / 6) * 0.9;
@@ -626,5 +636,5 @@ export function createActors(R, A, fx, terrain) {
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   }
 
-  return { reset, onTick, onEvents, drawGround, drawAir, drawPartner, drawShots, drawPlayer, drawAttractShip, drawBullets, drawHitboxes, portrait, _mood: () => ({ core: coreMood, arc: arcMood }) };
+  return { reset, onTick, onEvents, drawGround, drawAir, drawPartner, drawShots, drawPlayer, drawAttractShip, drawBullets, drawHitboxes, portrait, _mood: () => ({ core: coreMood, arc: arcMood, est }) };
 }

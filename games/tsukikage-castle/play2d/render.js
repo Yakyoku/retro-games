@@ -4,7 +4,8 @@ import { shakeK } from '../shared/save.js';
 import { createGLQuant } from './glquant.js';
 import { T as TT, tileAt } from '../shared/stages.js';
 import { QUALITY } from '../shared/config.js';
-import { setView, surfaceBelow } from '../shared/core.js';
+import { setView, surfaceBelow, tile } from '../shared/core.js';
+import { CapeSim } from '../shared/cape.js';
 import { knightPose, knightJoints, smoothPose, stepIndex, bossTell, knightStretch, BOSS_DROPS, ENEMY_DROPS, BOSS_TELL, bossIntro } from '../shared/anim.js';
 import { UI } from '../shared/ui.js';
 import { setOutlinePx, setPixelEnemies } from './figures.js';
@@ -982,17 +983,8 @@ export class Renderer2D {
     // マント: 肩から 7 点の鎖。重力・慣性・風で揺れ、体の前には回らない
     const J = knightJoints(P, 1), face = p.face;
     const ax = x + (J.sh[0] - 0.12) * face, ay = y + J.sh[1] + 0.02;
-    let C = this.cape;
-    if (!C || Math.hypot(C[0].x - ax, C[0].y - ay) > 2) { C = this.cape = Array.from({ length: 7 }, (_, i) => ({ x: ax - face * 0.02 * i, y: ay - i * 0.14, px: ax - face * 0.02 * i, py: ay - i * 0.14 })); }
-    C[0].x = ax; C[0].y = ay; C[0].px = ax; C[0].py = ay;
-    const wind = Math.sin(this.time * 1.7) * 0.6;
-    for (let i = 1; i < C.length; i++) { const c = C[i]; const vx = (c.x - c.px) * 0.94, vy = (c.y - c.py) * 0.94; c.px = c.x; c.py = c.y; c.x += vx + wind * dt * dt * 6; c.y += vy - 16 * dt * dt; }
-    for (let it = 0; it < 6; it++) for (let i = 1; i < C.length; i++) {
-      const a = C[i - 1], b = C[i], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1e-6, diff = (d - 0.14) / d;
-      if (i === 1) { b.x -= dx * diff; b.y -= dy * diff; } else { a.x += dx * diff * 0.5; a.y += dy * diff * 0.5; b.x -= dx * diff * 0.5; b.y -= dy * diff * 0.5; }
-      const lx = (b.x - x) * face; if (lx > J.sh[0] - 0.05) b.x = x + (J.sh[0] - 0.05) * face; // 体の前に回らない
-      if (b.y < y + 0.02) b.y = y + 0.02;
-    }
+    const solid = (wx, wy) => tile(g, wx, wy) === TT.SOLID;
+    const C = (this.capeSim || (this.capeSim = new CapeSim())).step(this.lastDt || 1 / 60, ax, ay, face, x + (J.sh[0] - 0.05) * face, y, this.time, solid); // 1/120 秒刻み・床と壁に当たる（shared/cape.js）
     // 走りの足音の土煙（半歩ごと）・振り向きの土煙
     const stepI = stepIndex(p.walkPhase); // 足音（core の step）と同じ瞬間
     if (p.state === 'run' && p.ground && stepI !== this.stepI) this.dust(x - face * 0.1, y, 2);

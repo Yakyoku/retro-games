@@ -738,7 +738,7 @@ export class Renderer2D {
   anim(key, seed) { let a = this.anims.get(key); if (!a) { a = new Animator(seed); this.anims.set(key, a); } a.seen = this.frameNo; return a; }
   drawPlayer(game, t, dt) {
     const p = game.player;
-    if (game !== this.animGame) { this.anims = new Map(); this.animGame = game; this.scarf = null; this.pool = []; }
+    if (game !== this.animGame) { this.anims = new Map(); this.animGame = game; this.scarf = null; this.pool = []; this.exprW = null; }
     this.frameNo = (this.frameNo || 0) + 1;
     const A = this.anim('p', 3).update(dt, { ...playerAnimState(p, t), deadT: undefined });
     if (A.step) { this.steps.push({ x: p.x, y: p.y, gain: 0.6 + A.run * 0.5, player: true }); if (A.run > 0.5) this.dustPuff(p.x - (p.face || 1) * 0.15, p.y, 2, 0.6); }
@@ -757,7 +757,11 @@ export class Renderer2D {
     else if (game.enemies.some((e) => e.alive && e.state === 'windup' && Math.abs(e.y - p.y) < 0.6 && Math.abs(e.x - p.x) < 7) || game.eBullets.some((b) => Math.abs(b.y - (p.y + 1)) < 1.2 && Math.abs(b.x - p.x) < 2.2)) expr = 'surprise';
     else if (this.smileT > 0 || game.phase === 'clear') expr = 'smile';
     this.expr = expr;
-    if (alpha > 0.01) this.drawCharacter(game, 'p', p.x, p.y, A, LOOK.agent, { scarf: true, expr }, { alpha, inv, depth, silhouette: depth * 0.65, muzzle: Math.max(0, 1 - this.muzzleT / 0.07), scarfPts: this.scarf, hitFlash: p.hitT != null && p.hitT < 0.1 ? 1 - p.hitT / 0.1 : 0 });
+    // 表情は 0.2 秒かけて混ぜる（やられだけは即座に）
+    const EW = this.exprW || (this.exprW = { normal: 1, surprise: 0, hurt: 0, smile: 0 });
+    const kx = expr === 'hurt' ? 1 : Math.min(1, dt / 0.2);
+    for (const k in EW) { const d = (k === expr ? 1 : 0) - EW[k]; EW[k] += Math.max(-kx, Math.min(kx, d)); }
+    if (alpha > 0.01) this.drawCharacter(game, 'p', p.x, p.y, A, LOOK.agent, { scarf: true, expr: { ...EW } }, { alpha, inv, depth, silhouette: depth * 0.65, muzzle: Math.max(0, 1 - this.muzzleT / 0.07), scarfPts: this.scarf, hitFlash: p.hitT != null && p.hitT < 0.1 ? 1 - p.hitT / 0.1 : 0 });
     if (this.frameNo % 120 === 0) for (const [k, a] of this.anims) if (a.seen < this.frameNo - 60) this.anims.delete(k);
   }
   // 相棒の小型ドローン「BIT」: 主人公の肩の後ろをふわふわ付いてくる。目のレンズで残りの書類の方向を指し、敵が構えると赤く「!」、書類を取ると一回転して喜ぶ

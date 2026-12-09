@@ -200,13 +200,16 @@ export class Person3D {
     this.head.position.set(P.head[0], P.head[1], 0);
     this.head.rotation.set(0, 0, -(P.lean + P.headTilt) * 0.55);
     // 表情: 驚き＝口を丸く開け目を見開く／やられ＝口をゆがめ目をつぶる（2D と同じ 3 種）
+    // 表情は 0.2 秒かけて混ぜる（やられは即座に）
     const ex = s.expr || 'normal';
+    const W = this.exW || (this.exW = { normal: 1, surprise: 0, hurt: 0 });
+    const kx = ex === 'hurt' ? 1 : Math.min(1, (dt || 0) / 0.2);
+    for (const k in W) { const d = (k === ex ? 1 : 0) - W[k]; W[k] += Math.max(-kx, Math.min(kx, d)); }
     if (this.mouth) {
-      if (ex === 'surprise') { this.mouth.scale.set(1, 3.6, 0.55); this.mouth.rotation.x = 0; }
-      else if (ex === 'hurt') { this.mouth.scale.set(1, 1.8, 1.25); this.mouth.rotation.x = 0.35; }
-      else { this.mouth.scale.set(1, 1, 1); this.mouth.rotation.x = 0; }
+      this.mouth.scale.set(1, W.normal + 3.6 * W.surprise + 1.8 * W.hurt, W.normal + 0.55 * W.surprise + 1.25 * W.hurt);
+      this.mouth.rotation.x = 0.35 * W.hurt;
     }
-    for (const e of this.eyes) { const base = e === this.eyes[0] || e === this.eyes[2] ? 0.75 : 1; e.scale.y = ex === 'hurt' || A.blink ? 0.12 : ex === 'surprise' ? base * 1.3 : base; }
+    for (const e of this.eyes) { const base = e === this.eyes[0] || e === this.eyes[2] ? 0.75 : 1; e.scale.y = A.blink ? 0.12 : base * W.normal + base * 1.3 * W.surprise + 0.12 * W.hurt; }
     if (this.scarfRing) {
       this.scarfRing.position.set(P.neck[0], P.neck[1] - 0.04, 0);
       let px = P.neck[0] - 0.07, py = P.neck[1] - 0.05;

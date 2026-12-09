@@ -389,7 +389,7 @@ class App {
   }
   fillFinal() {
     $('#fin-score').textContent = this.run.score.toLocaleString();
-    $('#fin-list').innerHTML = this.run.results.map((r) => `<li>${stageById(r.id).ja}: 屋上 ${Math.round(stageById(r.id).floors * 2.6)}m・${fmtTime(r.time)}・落下 ${r.falls}</li>`).join('');
+    $('#fin-list').innerHTML = this.run.results.map((r) => `<li><b>${stageById(r.id).ja}</b> <span style="color:var(--acc)">${'★'.repeat(this.progress.stars?.[r.id]?.stars || 0)}${'☆'.repeat(3 - (this.progress.stars?.[r.id]?.stars || 0))}</span>　屋上 ${Math.round(stageById(r.id).floors * 2.6)}m・${fmtTime(r.time)}・命中 ${r.hits ?? 0}・落下 ${r.falls}</li>`).join('');
     $('#fin-best').textContent = this.newBest ? '自己ベスト更新！' : `自己ベスト ${this.store.best(this.run.difficulty, this.run.control).toLocaleString()} 点（${DIFFICULTY[this.run.difficulty].ja}・${controlJa(this.run.control)}）`;
   }
   banner(a, b) { const el = $('#banner'); el.querySelector('b').textContent = a; el.querySelector('span').textContent = b; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); this.vrBanner = { a, b, t: 2.2 }; this.vrBannerDrawn = false; }

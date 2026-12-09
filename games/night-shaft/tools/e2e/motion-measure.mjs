@@ -87,21 +87,22 @@ function contacts(p, o) {
     hemOvershoot: round(Math.max(...stopLog.map((l) => l.hem)) - stopLog.at(-1).hem, 3), brakeLeanMinDeg: round(Math.min(...stopLog.slice(0, 20).map((l) => l.lean)) * 180 / Math.PI, 1), posStopTo10pctSec: round(stopLog.findIndex((l) => Math.abs(l.v) < 0.32) * DT, 3) };
   // 止まり際の足: 歩く長さを変えて 8 回止め、止まってから 0.6 秒の接地した足のすべり（かかと・つま先）と、踏み直しの回数
   {
-    const slips = [], steps = [], settle = [];
+    const slips = [], steps = [], settle = [], hipOff = [], landsAll = [];
     for (let k = 0; k < 8; k++) {
       const g2 = setup(); const B = new Animator(7); let t2 = 0;
       for (let i = 0; i < Math.round(FPS * (0.6 + k * 0.047)); i++) frame(g2, B, { right: true }, (t2 += DT));
-      let prev = null, lifts = 0, last = 0;
+      let prev = null, lifts = 0, lands = 0, last = 0;
       for (let i = 0; i < FPS * 0.6; i++) {
         const r = frame(g2, B, {}, (t2 += DT)); const c = contacts(g2.player, r.o);
         if (prev) c.forEach((q, j) => { const P = prev[j];
           if (q.hy < 0.012 && P.hy < 0.012) slips.push(Math.abs(q.hx - P.hx));
           if (q.ty < 0.012 && P.ty < 0.012) slips.push(Math.abs(q.tx - P.tx));
           if (Math.min(P.hy, P.ty) < 0.012 && Math.min(q.hy, q.ty) >= 0.012) lifts++;
+          if (Math.min(P.hy, P.ty) >= 0.012 && Math.min(q.hy, q.ty) < 0.012) lands++;
           if (Math.abs(q.hx - P.hx) > 0.002 || Math.abs(q.hy - P.hy) > 0.002) last = i; });
         prev = c;
       }
-      steps.push(lifts); settle.push(round(last * DT, 2));
+      steps.push(lifts); settle.push(round(last * DT, 2)); hipOff.push(round((B.lastPose.hip[0]) * 100, 1)); landsAll.push(lands);
     }
     // 歩き出し（0→走り）の 0.5 秒と、走りながらの反転 0.6 秒の、接地した足のすべり
     const slip2 = (inputs) => { const g3 = setup(); const C = new Animator(8); let t3 = 0, prev = null, mx = 0;
@@ -110,7 +111,7 @@ function contacts(p, o) {
       return round(mx * 100, 2); };
     R.speedChangeFeet = { startSlipMaxCm: slip2([[{}, 0.3], [{ right: true }, 0.5]]), reverseSlipMaxCm: slip2([[{ right: true }, 0.8], [{ left: true }, 0.8]]) };
     const ss = slips.sort((a, b) => a - b);
-    R.stopFeet = { trials: 8, slipMaxCm: round(ss.at(-1) * 100, 2), slipP90Cm: round(ss[Math.floor(ss.length * 0.9)] * 100, 2), liftOffsPerStop: steps, feetStillAfterSec: settle };
+    R.stopFeet = { trials: 8, slipMaxCm: round(ss.at(-1) * 100, 2), slipP90Cm: round(ss[Math.floor(ss.length * 0.9)] * 100, 2), liftOffsPerStop: steps, footLandingsPerStop: landsAll, feetStillAfterSec: settle, hipAheadOfRootCm: hipOff };
   }
   // 振り向き（右→左）
   const turnLog = [];
@@ -335,7 +336,129 @@ function contacts(p, o) {
   R.look = { aheadUp: run({ dx: 4, dy: 2.5 }), aheadDown: run({ dx: 3, dy: -1.2 }), behind: run({ dx: -3, dy: 0 }), playerLooksAtWindupPct: wind ? round(looked / wind * 100, 1) : null, enemyLooksAtPlayerWhileAimingPct: eWind ? round(eLooked / eWind * 100, 1) : null };
 }
 
+// ---- やられ方: 撃たれた（前から・後ろから）・照明・かご、の 4 通り。関節の 1 フレームの最大移動・床へのめり込み・横たわるまでの時間 ----
+{
+  const pts = (P) => [P.hip, P.chest, P.shoulder, P.neck, P.head, ...P.legs.flatMap((L) => [L.knee, L.ankle, L.toe, L.heel]), ...P.arms.flatMap((a) => [a.elbow, a.hand])];
+  const one = (extra) => { const A = new Animator(11); const base = { x: 0, face: 1, air: false, vy: 0 }; let r, prev = null, mx = 0, minY = 9, lieAt = null;
+    for (let i = 0; i < FPS * 0.4; i++) r = A.update(DT, { ...base, kind: 'idle', t: i * DT });
+    for (let i = 0; i < FPS * 1.5; i++) { r = A.update(DT, { ...base, kind: 'dead', deadT: i * DT, t: 1 + i * DT, ...extra }); const q = pts(r.pose);
+      if (prev) q.forEach((v, j) => { mx = Math.max(mx, Math.hypot(v[0] - prev[j][0], v[1] - prev[j][1])); }); prev = q; minY = Math.min(minY, ...q.map((v) => v[1]));
+      if (lieAt == null && r.pose.head[1] < 0.3) lieAt = i * DT; }
+    return { maxJointMoveCmPerFrame: round(mx * 100, 1), minJointYcm: round(minY * 100, 1), headDownSec: lieAt != null ? round(lieAt, 2) : null, endHeadX: round(r.pose.head[0], 2) }; };
+  R.deaths = { shotFront: one({}), shotBack: one({ fallFwd: true }), light: one({ deadHow: 'light' }), car: one({ deadHow: 'car' }) };
+}
+
 // ---- フレームの速さに左右されないか（20fps と 60fps の足すべりの差は FPS=20 で別に実行） ----
+
+// ---- カメラ: 毎フレームのカメラ位置とプレイヤーの画面上の位置（歩く→振り向く→止まる、跳ぶ、かごで 3 階上がる） ----
+{
+  const { Camera2D } = await import('../../experiments/01-2d/camera2d.js');
+  const viewW = 16.5, viewH = 3.2 * 3; // 寄り・横長（16:9 相当）の既定
+  const log = [];
+  const rec = (g, cam, tag) => { const p = g.player; const v = cam.update(p, DT, viewW, true); log.push({ tag, x0: v.x0, cy: v.cy, sx: (p.x - v.x0) / viewW, sy: (p.y + 0.9 - (v.cy - viewH / 2)) / viewH }); };
+  // 廊下
+  {
+    const g = setup(); const cam = new Camera2D(); cam.update(g.player, DT, viewW, true, true);
+    const seq = [[{ right: true }, 1.6, 'walkR'], [{}, 1.5, 'stop'], [{ left: true }, 1.2, 'turnL'], [{}, 1.0, 'stop2'], [{ jump: true }, 0.1, 'jump'], [{}, 1.2, 'land']];
+    for (const [inp, sec, tag] of seq) for (let i = 0; i < sec * FPS; i++) { g.step(DT, inp); g.drainEvents(); rec(g, cam, tag); }
+    // 4m 上から落とす（穴へ落ちたときの代わり）: カメラが追い、主人公が画面から出ないこと
+    const p = g.player; p.y += 4; p.grounded = false; p.support = null; p.vy = 0; p.fallFrom = p.y; g.invincible = true; cam.update(p, DT, viewW, true, true);
+    for (let i = 0; i < 1.5 * FPS; i++) { g.step(DT, {}); g.drainEvents(); rec(g, cam, 'fall'); }
+  }
+  // かご
+  {
+    const g = new Game({ stageIndex: 0, noEnemies: true }); const p = g.player;
+    for (let i = 0; i < 30; i++) { g.step(DT, {}); g.drainEvents(); }
+    const c = g.cars.filter((k) => !k.auto).sort((a, b) => (b.hi - b.lo) - (a.hi - a.lo))[0];
+    c.y = (c.lo - 1) * 3; p.x = c.x; p.y = c.y; p.grounded = true; p.support = { kind: 'car', car: c }; p.vx = 0;
+    const cam = new Camera2D(); cam.update(p, DT, viewW, true, true);
+    const up = Math.min(3, c.hi - c.lo);
+    for (let i = 0; i < FPS * (2 + up * 1.4); i++) { if (i === 2) c.target = c.y + up * 3; g.step(DT, {}); g.drainEvents(); rec(g, cam, 'car'); }
+  }
+  const sp = [], ac = []; let rev = 0; const revAt = [];
+  for (let i = 1; i < log.length; i++) {
+    if (log[i].tag !== log[i - 1].tag && (log[i].tag === 'car' || log[i - 1].tag === 'car' || log[i].tag === 'fall')) continue;
+    const vx = (log[i].x0 - log[i - 1].x0) / DT, vy = (log[i].cy - log[i - 1].cy) / DT; sp.push(Math.hypot(vx, vy));
+    if (i > 1 && log[i - 1].tag === log[i].tag && log[i - 2].tag === log[i].tag) {
+      const pvx = (log[i - 1].x0 - log[i - 2].x0) / DT, pvy = (log[i - 1].cy - log[i - 2].cy) / DT; ac.push(Math.hypot(vx - pvx, vy - pvy) / DT);
+      if (Math.abs(vx) > 0.02 && Math.abs(pvx) > 0.02 && Math.sign(vx) !== Math.sign(pvx)) { rev++; revAt.push(log[i].tag + '@x'); }
+      if (Math.abs(vy) > 0.02 && Math.abs(pvy) > 0.02 && Math.sign(vy) !== Math.sign(pvy)) { rev++; revAt.push(log[i].tag + '@y'); }
+    }
+  }
+  const sxs = log.map((l) => l.sx), sys = log.map((l) => l.sy);
+  const stopI = log.findIndex((l) => l.tag === 'stop'); let settle = null;
+  for (let i = stopI + 1; i < log.length && log[i].tag === 'stop'; i++) if (Math.abs(log[i].x0 - log[i - 1].x0) / DT < 0.06) { settle = round((i - stopI) * DT, 2); break; }
+  const turnI = log.findIndex((l) => l.tag === 'turnL'); const s2 = log.findIndex((l) => l.tag === 'stop2'); const x0a = log[turnI - 1].x0; const x0b = log[s2 - 1].x0;
+  const carL = log.filter((l) => l.tag === 'car');
+  const carLeadMax = round(Math.max(...carL.map((l) => l.sy)) * 100 - Math.min(...carL.map((l) => l.sy)) * 100, 1);
+  R.camera = { frames: log.length, maxSpeedMps: round(Math.max(...sp), 2), maxAccelMps2: round(Math.max(...ac), 1), velocityReversals: rev, reversalsAt: revAt,
+    playerScreenX: [round(Math.min(...sxs), 2), round(Math.max(...sxs), 2)], playerScreenY: [round(Math.min(...sys), 2), round(Math.max(...sys), 2)],
+    stopSettleSec: settle, turnPanM: round(Math.abs(x0b - x0a), 2), carScreenYSwingPct: carLeadMax,
+    carEndScreenY: round(carL.at(-1).sy, 2), jumpCamMoveCm: round((Math.max(...log.filter((l) => l.tag === 'jump' || l.tag === 'land').map((l) => l.cy)) - Math.min(...log.filter((l) => l.tag === 'jump' || l.tag === 'land').map((l) => l.cy))) * 100, 1),
+    fallScreenY: [round(Math.min(...log.filter((l) => l.tag === 'fall').map((l) => l.sy)), 2), round(Math.max(...log.filter((l) => l.tag === 'fall').map((l) => l.sy)), 2)],
+    screenXLowAt: log.reduce((m, l) => l.sx < m.sx ? l : m, log[0]).tag };
+}
+
+
+// ---- 型ごとの歩き方: 実際の速さ（Game の enemyWalk と同じ式）・歩幅・1 歩の時間・上下動・前傾・腕振り・足すべり ----
+{
+  const { GAIT } = await import('../../shared/art/pose.js');
+  const D = new Game({ stageIndex: 0, noEnemies: true }).D; const out = {};
+  const types = { '0': GAIT[0], '1': GAIT[1], '2': GAIT[2], boss: GAIT.boss }; const pace = { '0': 1, '1': 1.08, '2': 0.84, boss: 1 };
+  for (const [k, G] of Object.entries(types)) {
+    const v = D.walk * pace[k]; const A = new Animator(7); let x = 0, t = 0; const log = [];
+    for (let i = 0; i < FPS * 2.5; i++) { x += v * DT; t += DT; const o = A.update(DT, { x, face: 1, kind: 'move', air: false, vy: 0, aimTarget: 0, gunY: 1.35, t, gait: G, etype: k }); if (i > FPS) log.push({ x, o, c: contacts({ x }, o) }); }
+    let slip = 0; for (let i = 1; i < log.length; i++) for (const j of [0, 1]) { const a = log[i - 1].c[j], b = log[i].c[j]; const on = []; if (a.hy < 0.012 && b.hy < 0.012) on.push(b.hx - a.hx); if (a.ty < 0.012 && b.ty < 0.012) on.push(b.tx - a.tx); if (on.length) { const d = on.reduce((m, q) => (Math.abs(q) < Math.abs(m) ? q : m)); if (d < 0.02) slip = Math.max(slip, Math.abs(d)); } }
+    const st = log.map((l, i) => (l.o.step ? i : -1)).filter((i) => i >= 0);
+    const heads = log.map((l) => l.o.pose.head[1]); const hands = log.map((l) => l.o.pose.arms[1].hand[0]); const lifts = log.map((l) => Math.max(l.o.pose.legs[0].ankle[1], l.o.pose.legs[1].ankle[1]));
+    out[k] = { speed: round(v, 2), strideM: st.length > 1 ? round((log[st.at(-1)].x - log[st[0]].x) / (st.length - 1), 3) : null, stepSec: st.length > 1 ? round((st.at(-1) - st[0]) * DT / (st.length - 1), 3) : null,
+      headBobCm: round((Math.max(...heads) - Math.min(...heads)) * 100, 1), leanDeg: round(log.reduce((a, l) => a + l.o.pose.lean, 0) / log.length * 180 / Math.PI, 1), armSwingCm: round((Math.max(...hands) - Math.min(...hands)) * 100, 1), footLiftCm: round(Math.max(...lifts) * 100 - SKEL.ankleH * 100, 1), slipMaxCm: round(slip * 100, 2) };
+  }
+  R.gaitByType = out;
+}
+
+
+// ---- 足音と床: 自動操縦で 3 棟を 90 秒ずつ進み、足音（Animator の step）ごとに床の種類を記録。かかとが床に着いたフレームか・かごの中は金属か ----
+{
+  const { Autopilot } = await import('../../shared/core/autopilot.js');
+  const { surfaceAt, areaOf } = await import('../../shared/art/areas.js');
+  const { floorOf } = await import('../../shared/core/const.js');
+  const out = { bySurface: {}, byBuilding: {}, carSteps: 0, carStepsMetal: 0, heelOnFloorPct: null, mismatch: 0 }; let heel = 0, n = 0;
+  for (const si of [1, 2, 3]) {
+    const g = new Game({ stageIndex: si, invincible: true }); const bot = new Autopilot(g, { shoot: true }); const A = new Animator(3); const seen = new Set();
+    for (let i = 0; i < FPS * 90; i++) { g.step(DT, bot.input()); g.drainEvents(); const p = g.player; const o = A.update(DT, playerAnimState(p, i * DT, g));
+      if (!o.step) continue;
+      const car = !!(p.support && p.support.kind === 'car'); const f = floorOf(p.y + 0.1);
+      const surf = surfaceAt(g.stage.theme, f, { car, esc: p.state === 'esc' });
+      out.bySurface[surf] = (out.bySurface[surf] || 0) + 1; seen.add(surf);
+      if (car) { out.carSteps++; if (surf === 'metal') out.carStepsMetal++; }
+      else { const a = areaOf(g.stage.theme, f); if (a && a.surface !== surf) out.mismatch++; }
+      n++; const minH = Math.min(...o.pose.legs.map((L) => Math.min(L.heel[1], L.toe[1]))); if (minH < 0.015) heel++;
+      if (g.stageClear || g.over) break; }
+    out.byBuilding[g.stage.theme] = [...seen];
+  }
+  out.steps = n; out.heelOnFloorPct = n ? round(heel / n * 100, 1) : null;
+  // 音そのものの違い（耳の確認は週末）: 明るさ＝ゼロ交差の割合、響き＝最大から -20dB に下がるまでの時間
+  const { SFX2 } = await import('../../shared/audio/sfx2.js');
+  const desc = (name) => { const [L] = SFX2[name](); let zc = 0, pk = 0, pi = 0; for (let i = 1; i < L.length; i++) { if ((L[i] >= 0) !== (L[i - 1] >= 0)) zc++; if (Math.abs(L[i]) > pk) { pk = Math.abs(L[i]); pi = i; } }
+    let end = pi; const w = 240; for (let i = pi; i < L.length - w; i += w) { let m = 0; for (let j = 0; j < w; j++) m = Math.max(m, Math.abs(L[i + j])); if (m > pk * 0.1) end = i + w; } return { zcPerMs: round(zc / (L.length / 48), 2), ringMs: round((end - pi) / 48, 1) }; };
+  out.sound = { tile: desc('step0'), carpet: desc('stepC0'), metal: desc('stepM0'), concrete: desc('stepK0') };
+  R.footstepSurface = out;
+}
+
+
+// ---- BIT: 主人公が振り向いたとき・案内の向きが変わったときの遅れと行き過ぎ（毎フレーム記録） ----
+{
+  const { BuddyMotion } = await import('../../shared/art/buddy.js');
+  const p = { x: 5, y: 0, face: 1 }; const b = new BuddyMotion(p); const log = []; let gx = 1;
+  for (let i = 0; i < FPS * 3; i++) { const t = i * DT; if (t >= 0.5) p.face = -1; if (t >= 1.8) gx = -1; b.update(p, DT, t, { gx }); log.push({ t, x: b.x, lx: b.lx, turn: b.turn, tilt: b.tilt }); }
+  const after = (t0, key, from, to) => { const L = log.filter((l) => l.t >= t0); const i90 = L.findIndex((l) => (l[key] - from) / (to - from) >= 0.9); const over = Math.max(...L.map((l) => (l[key] - from) / (to - from))) - 1; return { to90Sec: i90 < 0 ? null : round(L[i90].t - t0 + DT, 3), overshootPct: round(Math.max(0, over) * 100, 1) }; };
+  const bodyX = after(0.5, 'x', 5 - 0.45, 5 + 0.45);
+  const tiltMaxDeg = round(Math.max(...log.map((l) => Math.abs(l.tilt))) * 180 / Math.PI, 1);
+  const lensSteps = log.slice(1).map((l, i) => Math.abs(l.lx - log[i].lx)); 
+  R.buddy = { bodyTurn: after(0.5, 'turn', 1, -1), bodyMoveAcross: bodyX, lens: after(1.8, 'lx', 1, -1), tiltMaxDeg, lensMaxStepPerFrame: round(Math.max(...lensSteps), 3) };
+}
+
 R.fps = FPS;
 const out = process.argv[2];
 if (out) writeFileSync(out, JSON.stringify(R, null, 2));

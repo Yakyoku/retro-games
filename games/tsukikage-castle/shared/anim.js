@@ -205,6 +205,13 @@ export function knightJoints(P, face) {
 // 敵の予備動作の誇張（1.3 倍）と、攻撃の出だしの「スミア」（体が進む向きへ伸びた形・残像）
 export const ANTIC = 1.3;
 export const STRIKE = { skeleton: 'recover', imp: 'dive', beast: 'charge', caster: 'after', hopper: 'leap', brute: 'smash' }; // 攻撃が出る瞬間の状態
+// 二本足の雑魚の歩き（亡者・骸骨兵・鉄塊鬼）。脚は進んだ距離で回し、接地の半周期は足が体の進む速さちょうどで後ろへ下がり（床で止まって見える）、
+// 振り出しの半周期は足を上げて前へ戻す。u は足の前後の位置（−1〜1。描く側の振れ幅を掛ける）、h は足の上がり（u 単位）。返すのは [奥の脚, 手前の脚]
+export function bipedLegs(e, A, footAmp, lift, walking = true) {
+  if (!walking) return [{ u: 0, h: 0 }, { u: 0, h: 0 }];
+  const stride = 4 * footAmp, d = A.walk * (e.face || 1) / 2.2;
+  return [0, 0.5].map((o) => { const u = ((d / stride + o) % 1 + 1) % 1; if (u < 0.5) return { u: 1 - 4 * u, h: 0 }; const v = (u - 0.5) * 2; return { u: -1 + 2 * ease(v), h: lift * Math.sin(Math.PI * v) }; });
+}
 // 牙獣の脚の順（[後・手前, 後・奥, 前・手前, 前・奥] の 1 周期の中の遅れ）。歩きは実物の四足の歩き（後左→前左→後右→前右、1/4 ずつ）、
 // 突進は駆け足（後ろの 2 本がほぼ同時に蹴り、半周期後に前の 2 本）。脚は進んだ距離で回す（向きに進むと進み、後ずさりでは逆に回る）
 export const BEAST_GAIT = { walk: [0, 0.5, 0.25, 0.75], gallop: [0, 0.1, 0.5, 0.6] };

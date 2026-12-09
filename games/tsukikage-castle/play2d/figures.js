@@ -1,7 +1,7 @@
 // 月影の魔城 — 2D の人物と魔物（作り直し版）
 // 方針: 線の棒ではなく「先細りの丸い手足」と「曲面の鎧板」で形を作り、3 段の陰影＋月光の縁取り（リムライト）＋鏡面の光で立体感を出す。
 // 座標: 1u = 1 タイル、原点は足元中央、y 上、x は向いている方向が +（呼ぶ側で変換済み）。
-import { knightPose, knightJoints, BONES, enemyAnim, ANTIC, beastLegs } from '../shared/anim.js';
+import { knightPose, knightJoints, BONES, enemyAnim, ANTIC, beastLegs, bipedLegs } from '../shared/anim.js';
 import { drawPixelKnight, drawPixelKnightBare } from './pixelknight.js';
 import { PIXEL_ENEMY } from './pixelenemy.js';
 // 魔物をドット絵で描くか（設定「キャラの絵」= save.knightArt に合わせて render.js が毎フレーム決める）
@@ -339,9 +339,9 @@ const ENEMY = {
     if (e.st === 'sink') rise = 1 - Math.min(1, e.t / 0.6);
     if (rise < 1) { ctx.save(); ctx.beginPath(); ctx.rect(-2, 0, 4, 4); ctx.clip(); ctx.translate(0, -1.6 * (1 - rise)); }
     if (pixOn) PIXEL_ENEMY.ghoul(ctx, e, A, time); else {
-    const w = A.walk * 1.6, s = Math.sin(w), SK = '#7e9a72';
+    const [LB, LF] = bipedLegs(e, A, 0.2, 0.08), SK = '#7e9a72'; // 足は床で止まり、振り出しで上がる
     const hip = [0, 0.74];
-    limb(ctx, hip, [-0.12 + 0.18 * s, 0.38], 0.09, 0.075, dark(SK, 0.3)); limb(ctx, [-0.12 + 0.18 * s, 0.38], [-0.15 + 0.2 * s, 0.03], 0.075, 0.06, dark(SK, 0.3));
+    limb(ctx, hip, [-0.12 + 0.18 * LB.u + LB.h * 0.6, 0.38 + LB.h * 0.5], 0.09, 0.075, dark(SK, 0.3)); limb(ctx, [-0.12 + 0.18 * LB.u + LB.h * 0.6, 0.38 + LB.h * 0.5], [-0.15 + 0.2 * LB.u, 0.03 + LB.h], 0.075, 0.06, dark(SK, 0.3));
     const reach = 0.15 * Math.sin(time * 4 + e.phase);
     limb(ctx, [0.0, 1.22], [0.35, 1.05], 0.07, 0.06, dark(SK, 0.25)); limb(ctx, [0.35, 1.05], [0.62 - reach, 0.98], 0.06, 0.05, dark(SK, 0.25));
     // 胴（前かがみ）
@@ -351,7 +351,7 @@ const ENEMY = {
     // ぼろ布の腰巻き
     ctx.beginPath(); ctx.moveTo(-0.28, 0.82); ctx.lineTo(0.27, 0.86); for (let i = 0; i <= 5; i++) ctx.lineTo(0.27 - i * 0.11, 0.5 + ((i * 3) % 2) * 0.12 + Math.sin(time * 5 + i) * 0.02); ctx.closePath();
     finish(ctx, lit(ctx, 0, 0.86, 0, 0.5, '#4a3848', 0.25, 0.5), 0.022);
-    limb(ctx, hip, [0.12 - 0.18 * s, 0.38], 0.095, 0.08, SK); limb(ctx, [0.12 - 0.18 * s, 0.38], [0.14 - 0.2 * s, 0.03], 0.08, 0.065, SK);
+    limb(ctx, hip, [0.12 + 0.18 * LF.u + LF.h * 0.6, 0.38 + LF.h * 0.5], 0.095, 0.08, SK); limb(ctx, [0.12 + 0.18 * LF.u + LF.h * 0.6, 0.38 + LF.h * 0.5], [0.14 + 0.2 * LF.u, 0.03 + LF.h], 0.08, 0.065, SK);
     // 頭
     ctx.save(); ctx.translate(0.28, 1.5); ctx.rotate(-0.15 + Math.sin(time * 2 + e.phase) * 0.06);
     ctx.beginPath(); ctx.moveTo(-0.16, -0.05); ctx.quadraticCurveTo(-0.2, 0.2, 0.02, 0.22); ctx.quadraticCurveTo(0.22, 0.2, 0.22, 0.02); ctx.quadraticCurveTo(0.2, -0.12, 0.05, -0.14); ctx.closePath();
@@ -372,16 +372,16 @@ const ENEMY = {
   // 骸骨兵: 形を持った骨（骨盤・背骨・あばら・頭蓋）、顎が鳴る。骨を掲げて投げる
   skeleton(ctx, e, A, time) {
     if (pixOn) return PIXEL_ENEMY.skeleton(ctx, e, A, time, ANTIC);
-    const w = A.walk * 1.4, s = e.st === 'walk' ? Math.sin(w) : 0, B = '#ece4cc', BD = '#b0a68a';
+    const [LB, LF] = bipedLegs(e, A, 0.22, 0.08, e.st === 'walk'), B = '#ece4cc', BD = '#b0a68a';
     const bone = (a, b, r, c) => { limb(ctx, a, b, r, r * 0.8, c, { rimCol: 'rgba(255,240,200,0.5)' }); ell(ctx, b[0], b[1], r * 1.15, r * 1.15, c); };
-    bone([0.02, 0.8], [-0.1 + 0.2 * s, 0.42], 0.045, BD); bone([-0.1 + 0.2 * s, 0.42], [-0.12 + 0.22 * s, 0.04], 0.04, BD);
+    bone([0.02, 0.8], [-0.1 + 0.2 * LB.u + LB.h * 0.6, 0.42 + LB.h * 0.5], 0.045, BD); bone([-0.1 + 0.2 * LB.u + LB.h * 0.6, 0.42 + LB.h * 0.5], [-0.12 + 0.22 * LB.u, 0.04 + LB.h], 0.04, BD);
     // 骨盤
     ctx.beginPath(); ctx.moveTo(-0.16, 0.86); ctx.quadraticCurveTo(0.0, 0.7, 0.16, 0.86); ctx.quadraticCurveTo(0.0, 0.78, -0.16, 0.86); finish(ctx, B, 0.02);
     // 背骨（椎骨の粒）
     for (let i = 0; i < 6; i++) ell(ctx, 0.0 + i * 0.008, 0.88 + i * 0.085, 0.035, 0.03, i % 2 ? BD : B);
     // あばら
     for (let i = 0; i < 4; i++) { const y = 1.02 + i * 0.09; ctx.beginPath(); ctx.ellipse(0.06, y, 0.17 - i * 0.012, 0.055, 0.1, Math.PI * 1.05, Math.PI * 1.95); ctx.strokeStyle = OUT; ctx.lineWidth = 0.05; ctx.stroke(); ctx.strokeStyle = B; ctx.lineWidth = 0.028; ctx.stroke(); }
-    bone([0.02, 0.8], [0.12 - 0.2 * s, 0.42], 0.05, B); bone([0.12 - 0.2 * s, 0.42], [0.13 - 0.22 * s, 0.04], 0.045, B);
+    bone([0.02, 0.8], [0.12 + 0.2 * LF.u + LF.h * 0.6, 0.42 + LF.h * 0.5], 0.05, B); bone([0.12 + 0.2 * LF.u + LF.h * 0.6, 0.42 + LF.h * 0.5], [0.13 + 0.22 * LF.u, 0.04 + LF.h], 0.045, B);
     // 腕（後ろ・前）
     bone([-0.04, 1.33], [-0.18, 1.0], 0.035, BD); bone([-0.18, 1.0], [-0.12, 0.72], 0.03, BD);
     const raise = e.st === 'windup' ? Math.min(ANTIC, ANTIC * e.t / 0.4) : e.st === 'recover' ? Math.max(0, 1 - e.t * 4) : 0;
@@ -498,10 +498,10 @@ const ENEMY = {
   brute(ctx, e, A, time) {
     if (e.guard || e.guardT > 0) guardArc(ctx, e, time);
     const wind = e.st === 'windup' ? Math.min(1, e.t / 0.6) : 0, smash = e.st === 'smash', rec = e.st === 'recover';
-    const s = e.st === 'walk' ? Math.sin(A.walk) : 0, SK = '#8a6464', IR = '#8a949e';
+    const [LB, LF] = bipedLegs(e, A, 0.15, 0.07, e.st === 'walk'), SK = '#8a6464', IR = '#8a949e';
     if (pixOn) { PIXEL_ENEMY.brute(ctx, e, A, time, ANTIC); if (smash) { ctx.globalAlpha = 0.6; ell(ctx, 1.4, 0.05, 0.95, 0.13, '#d8c8a8'); ctx.globalAlpha = 1; } return; }
-    limb(ctx, [-0.22, 0.88], [-0.26 + s * 0.12, 0.44], 0.17, 0.14, dark(SK, 0.35)); limb(ctx, [-0.26 + s * 0.12, 0.44], [-0.28 + s * 0.15, 0.06], 0.14, 0.12, dark(IR, 0.3));
-    ctx.beginPath(); ctx.ellipse(-0.25 + s * 0.15, 0.04, 0.2, 0.08, 0, 0, TAU); finish(ctx, dark(IR, 0.4), 0.025);
+    limb(ctx, [-0.22, 0.88], [-0.26 + LB.u * 0.12 + LB.h * 0.6, 0.44 + LB.h * 0.5], 0.17, 0.14, dark(SK, 0.35)); limb(ctx, [-0.26 + LB.u * 0.12 + LB.h * 0.6, 0.44 + LB.h * 0.5], [-0.28 + LB.u * 0.15, 0.06 + LB.h], 0.14, 0.12, dark(IR, 0.3));
+    ctx.beginPath(); ctx.ellipse(-0.25 + LB.u * 0.15, 0.04 + LB.h, 0.2, 0.08, 0, 0, TAU); finish(ctx, dark(IR, 0.4), 0.025);
     ctx.save(); ctx.translate(0, 0.85); ctx.rotate(smash ? -0.25 : wind ? 0.12 * wind : 0);
     ctx.beginPath(); ctx.moveTo(-0.6, 0.0); ctx.bezierCurveTo(-0.75, 0.6, -0.5, 1.05, 0.0, 1.08); ctx.bezierCurveTo(0.55, 1.08, 0.72, 0.6, 0.6, 0.0); ctx.closePath();
     finish(ctx, lit(ctx, 0.3, 1.1, -0.3, 0.0, SK, 0.3, 0.6));
@@ -516,8 +516,8 @@ const ENEMY = {
     EYE(ctx, 0.2, -0.02, 0.025, rec ? 'rgba(150,150,150,1)' : 'rgba(255,80,48,1)');
     for (const x of [0.1, 0.22]) { ctx.beginPath(); ctx.moveTo(x, -0.2); ctx.lineTo(x + 0.03, -0.07); ctx.lineTo(x + 0.06, -0.2); ctx.closePath(); finish(ctx, '#fff8e8', 0.012); }
     ctx.restore(); ctx.restore();
-    limb(ctx, [0.22, 0.88], [0.24 - s * 0.12, 0.44], 0.18, 0.15, SK); limb(ctx, [0.24 - s * 0.12, 0.44], [0.26 - s * 0.15, 0.06], 0.15, 0.13, IR, { spec: true });
-    ctx.beginPath(); ctx.ellipse(0.3 - s * 0.15, 0.04, 0.22, 0.08, 0, 0, TAU); finish(ctx, IR, 0.025);
+    limb(ctx, [0.22, 0.88], [0.24 + LF.u * 0.12 + LF.h * 0.6, 0.44 + LF.h * 0.5], 0.18, 0.15, SK); limb(ctx, [0.24 + LF.u * 0.12 + LF.h * 0.6, 0.44 + LF.h * 0.5], [0.26 + LF.u * 0.15, 0.06 + LF.h], 0.15, 0.13, IR, { spec: true });
+    ctx.beginPath(); ctx.ellipse(0.3 + LF.u * 0.15, 0.04 + LF.h, 0.22, 0.08, 0, 0, TAU); finish(ctx, IR, 0.025);
     // 金棒
     const ang = smash ? 1.9 : wind ? -1.2 - wind * 1.0 * ANTIC + Math.sin(time * 40) * 0.05 * wind : rec ? 1.9 - Math.min(1, e.t) * 1.4 : 0.4;
     ctx.save(); ctx.translate(0.48, 1.58); ctx.rotate(-ang);

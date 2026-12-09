@@ -545,9 +545,61 @@ function enemiesTick(s) {
       if (!e.phase2 && e.roared && e.hp < e.maxHp * 0.5) { e.phase2 = true; e.p2t = 0; emit(s, { t: 'fx', k: 'roar', x: e.x, y: e.y, s: e.r * 1.2, c: 'w' }); emit(s, { t: 'fx', k: 'phase2', x: e.x, y: e.y, s: e.r }); sfx(s, 'bossRoar'); s.shake = Math.max(s.shake || 0, 0.9); }
       if (e.phase2 && s.player.alive && s.mode === 'play' && ++e.p2t % 150 === 0) { const a0 = e.p2t * 0.031; for (let k = 0; k < 10; k++) fireBullet(s, e.x, e.y, a0 + k * Math.PI / 5, 3.6, 'orb'); }
     }
+    if (!e.boss && !e.anchored && !e.dying) avoidTerrain(s, e);
     if (!e.boss && !e.keep) {
       if (e.x < -4 || e.x > FIELD_W + 8 || e.y < -5 || e.y > FIELD_H + 5) e.dead = e.offscreenKill = true;
     }
+  }
+  separateEnemies(s);
+}
+
+// 動き（2026-12-09 自走 147）: 飛ぶ敵が地形にめり込まない。体の半径の TERRAIN_K 倍の円を床・天井の外へ押し出す（地形の線は連続なので沿って滑る）。
+// 波で動く敵（baseY）は中心の高さも少しずつ壁から離す。通路が体より狭いときは真ん中へ。測定は tools/overlap.mjs（以前 11.8% の tick でめり込んでいた）
+export const TERRAIN_K = 0.66, SEP_K = 0.85;
+function avoidTerrain(s, e) {
+  const r = (e.r || 0.5) * TERRAIN_K, wx = e.x + s.scrollX, st = s.stage;
+  // ダート（誘導弾）は押し出さず、打ち上げのあとで地形に触れたら爆ぜて消える（押し出すと艦の外板に沿って滑り、第 3 面のミスが 1.1→3.9 に増えた）
+  if (e.type === 'dart') {
+    if (e.t > 22 && hitsTerrain(s, e.x, e.y, r)) { e.dead = true; emit(s, { t: 'fx', k: 'boom', x: e.x, y: e.y, s: 0.45, c: 'am' }); }
+    return;
+  }
+  let f = -Infinity, c = Infinity;
+  for (const dx of [-0.7, 0, 0.7]) {
+    const k = dx === 0 ? 1 : 0.7;
+    f = Math.max(f, floorAt(st, wx + dx * r) + r * k); c = Math.min(c, ceilAt(st, wx + dx * r) - r * k);
+  }
+  // 壁のブロック（第 3 面の艦の外板など）: 円が入っていれば、どのブロックにも触れない上下の辺の外のうち一番近い高さへ
+  // （横へは押さない。スクロールで追い越されるので。隣り合うブロックの間で上下に行き来しないよう、候補はすべてのブロックで確かめる）
+  const near = s.blocks.filter((b) => b.alive && b.x <= wx + r && b.x + b.w >= wx - r);
+  const inside = (y) => near.some((b) => circleRect(wx, y, r, b));
+  if (near.length && inside(e.y)) {
+    let best = null;
+    for (const b of near) for (const y of [b.y + b.h + r + 0.01, b.y - r - 0.01]) if (!inside(y) && (best == null || Math.abs(y - e.y) < Math.abs(best - e.y))) best = y;
+    if (best != null) {
+      const p = best - e.y; e.y = best; if (e.baseY != null) e.baseY += p * 0.12;
+      if (e.vy != null && Math.sign(e.vy) === -Math.sign(p)) e.vy = 0;
+    }
+  }
+  let push = 0;
+  if (c < f) push = (c + f) / 2 - e.y;
+  else if (e.y < f) push = f - e.y;
+  else if (e.y > c) push = c - e.y;
+  if (!push) return;
+  e.y += push;
+  if (e.baseY != null) e.baseY += push * 0.12;
+  if (e.vy != null && Math.sign(e.vy) === -Math.sign(push)) e.vy = 0;
+}
+// 敵どうしが半分以上重ならない: 中心の距離が (半径の和)×SEP_K 未満の組を、小さい方ほど大きく動かして離す（1 tick 最大 0.09u）
+function separateEnemies(s) {
+  const en = s.enemies.filter((e) => !e.dead && !e.boss && !e.anchored && !e.parts && !e.dying && e.x > -2 && e.x < FIELD_W + 2);
+  for (let a = 0; a < en.length; a++) for (let b = a + 1; b < en.length; b++) {
+    const A = en[a], B = en[b], ra = A.r || 0.5, rb = B.r || 0.5, want = (ra + rb) * SEP_K;
+    let dx = B.x - A.x, dy = B.y - A.y; const d = Math.hypot(dx, dy);
+    if (d >= want) continue;
+    if (d < 1e-4) { dx = 0; dy = 1; } else { dx /= d; dy /= d; }
+    const over = Math.min(0.09, (want - d) * 0.4), wa = rb * rb / (ra * ra + rb * rb), wb = 1 - wa;
+    const mv = (e, k, sx, sy) => { e.x += sx * k; e.y += sy * k; if (e.baseY != null) e.baseY += sy * k; };
+    mv(A, over * wa, -dx, -dy); mv(B, over * wb, dx, dy);
   }
 }
 

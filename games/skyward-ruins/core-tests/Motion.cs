@@ -46,6 +46,25 @@ static class Motion
             o["hurt_flash_frames"] = (int)Math.Round(Looks.HurtFlash / Dt); o["hurt_eye"] = "squint";
         }
 
+        // ---- ヒットストップ（Looks.HitStopFrames と GameRunner の止め方を再現）：ボット 6 本で回数と止まっていた割合 ----
+        {
+            int stops = 0, stopped = 0, frames = 0, hitStop = 0, cool = 0;
+            for (int run = 0; run < 6; run++)
+            {
+                var s = new Sim(T, areas, Difficulty.Standard, new AssistSettings(), run * 2, (uint)(60 + run)); var r = new Rng((uint)(70 + run));
+                for (int f = 0; f < 60 * 180 && s.State != SimState.GameOver; f++)
+                {
+                    frames++;
+                    if (hitStop > 0) { hitStop--; stopped++; if (hitStop == 0) cool = Looks.HitStopCooldown; continue; }
+                    if (cool > 0) cool--;
+                    s.Step(bot(s, r));
+                    foreach (var e in s.Events) if (cool == 0) { int h = Looks.HitStopFrames(e.type, e.kind); if (h > hitStop) { if (hitStop == 0) stops++; hitStop = h; } }
+                }
+            }
+            o["hitstop_per_min"] = Math.Round(stops / (frames / 3600.0), 2);
+            o["hitstop_time_ratio"] = Math.Round(stopped / (double)frames, 4);
+        }
+
         // ---- 避けやすさ：ボット 24 本（Standard・各エリア始まり・3 分）の被弾回数（加減速で避けにくくなっていないか） ----
         {
             int deaths = 0; double minutes = 0;

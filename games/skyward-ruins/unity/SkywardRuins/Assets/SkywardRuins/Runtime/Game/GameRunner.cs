@@ -71,6 +71,9 @@ namespace SkywardRuins
                     float step = sim.Dt; int steps = 0;
                     while (acc >= step && steps < db.tuning.maxStepsPerFrame)
                     {
+                        // ヒットストップ：大きい撃破の直後は数ステップだけ論理を止める（全部が止まるので避けやすさは変わらない）
+                        if (hitStop > 0) { view.Capture(); hitStop--; if (hitStop == 0) hitStopCool = Looks.HitStopCooldown; acc -= step; steps++; continue; }   // Capture で前回＝今回にして補間で揺れないようにする
+                        if (hitStopCool > 0) hitStopCool--;
                         var f = input != null ? input.ReadGame(VR) : default;
                         view.Capture();
                         sim.Step(f);
@@ -88,9 +91,12 @@ namespace SkywardRuins
             hud.ShowHelp(flow == Flow.Playing && !VR && !(input != null && input.TouchActive) ? "Z: 対空  X: 対地  Esc: 一時停止（設定で変更可）" : "");
         }
 
+        int hitStop, hitStopCool;
+
         void HandleEvent(in SimEvent e, InputFrame f)
         {
             view.OnEvent(e);
+            if (hitStopCool == 0) { int hs = Looks.HitStopFrames(e.type, e.kind); if (hs > hitStop) hitStop = hs; }
             var audio = AudioDirector.Instance;
             bool air = e.type == EvType.AirKill || e.type == EvType.AirFire || e.type == EvType.HeavyHit || e.type == EvType.ShardBlock || e.type == EvType.PlayerHit || e.type == EvType.EnemyFire;
             if (audio != null) audio.PlayEvent(e, view.WorldPos(e.x, e.y, air));

@@ -7,6 +7,7 @@ import { Save } from '../../shared/core/save.js';
 import { AudioEngine, playGameEvents, DEFAULT_VOLUME } from '../../shared/audio/engine.js';
 import { STAGE_SONG } from '../../shared/audio/songs2.js';
 import { Renderer2D } from './render2d.js';
+import { Camera2D } from './camera2d.js';
 import { Input2D, PAD_GLYPH } from './input2d.js';
 import { CAST, drawPortrait } from './portraits.js';
 import { BRIEF, drawBriefPic } from './brief2d.js';
@@ -220,7 +221,7 @@ function animatePortraits(t) {
 function startDemo() {
   demo = new Game({ stageIndex: 1, difficulty: 'normal', invincible: true });
   demoBot = new Autopilot(demo, { shoot: true });
-  R.camY = null;
+  R.cam = new Camera2D();
 }
 
 function selectScreen() {
@@ -310,7 +311,7 @@ function startStage() {
   state = 'play'; playTime = 0;
   $('#screen').innerHTML = ''; menu = null;
   $('#hud').hidden = false; $('#minimap').hidden = false;
-  R.camY = null; R.fx = []; R.popups = []; R.scarf = null;
+  R.cam = new Camera2D(); R.fx = []; R.popups = []; R.scarf = null;
   audio.stopAll(); audio.clearPaused(); audio.setIntensity(0);
   audio.setStage(run.stage, STAGE_SONG[run.stage]);
   const d = audio.playJingle('start') || 0;
@@ -505,7 +506,7 @@ function frame(now) {
   R.noPrompts = g === demo;
   R.steps.length = 0;
   if (g) R.draw(g, now / 1000, state === 'play' ? dt : (state === 'title' ? dt : 0));
-  if (state === 'play' && game) for (const st of R.steps) { const dy = Math.abs(st.y - game.player.y); if (dy < 0.6 && (st.player || Math.abs(st.x - game.player.x) < 7)) audio.step(st.gain, st.player ? 0 : (st.x - game.player.x) / 10); }
+  if (state === 'play' && game) for (const st of R.steps) { const dy = Math.abs(st.y - game.player.y); if (dy < 0.6 && (st.player || Math.abs(st.x - game.player.x) < 7)) audio.step(st.gain, st.player ? 0 : (st.x - game.player.x) / 10, st.surf); }
   if (state !== 'play' && Math.floor(now / 33) !== animatePortraits.last) { animatePortraits.last = Math.floor(now / 33); animatePortraits(now / 1000); }
   if (state === 'play' || state === 'pause') updateHud(dt);
   frameMs = performance.now() - t0;

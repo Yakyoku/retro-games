@@ -6,15 +6,21 @@ import { drawPerson } from './person2d.js';
 import { LOOK, THEME } from '../../shared/art/palette.js';
 import { makeRng } from '../../shared/core/rng.js';
 import { Autopilot } from '../../shared/core/autopilot.js';
+import { Camera2D } from './camera2d.js';
+import { BuddyMotion } from '../../shared/art/buddy.js';
+import { surfaceAt } from '../../shared/art/areas.js';
 import { FloorCache, CX0, CX1, themeOf, makeSkyLayers } from './backdrop2d.js';
 
 const VIEW_FAR = 26.4; // 全体表示（ビル全体の幅）
 const VIEW_NEAR = 16.5; // 寄り（既定）: 人物が大きく見え、プレイヤーを横にも追う
 
+// 足音を鳴らす床の種類（かごの中・エスカレーターは金属）
+export const stepSurface = (game, o) => surfaceAt(game.stage.theme, floorOf(o.y + 0.1), { car: !!(o.support && o.support.kind === 'car'), esc: o.state === 'esc' });
+
 export class Renderer2D {
   constructor(canvas) {
     this.cv = canvas; this.ctx = canvas.getContext('2d', { alpha: false });
-    this.fx = []; this.popups = []; this.anims = new Map(); this.steps = []; this.scarf = null; this.shake = 0; this.camY = null; this.camX = null; this.bg = null;
+    this.fx = []; this.popups = []; this.anims = new Map(); this.steps = []; this.scarf = null; this.shake = 0; this.cam = new Camera2D(); this.bg = null;
     this.vp = { x: 0, y: 0, w: 1, h: 1 };
     this.cache = new FloorCache(); this.zoom = 'near'; this.flash = 0; this.lightning = 0; this.nextBolt = 6;
     this.rain = Array.from({ length: 140 }, (_, i) => ({ x: Math.random(), y: Math.random(), v: 0.8 + Math.random() * 0.6 }));
@@ -93,24 +99,12 @@ export class Renderer2D {
     const c = this.ctx; const s = this.s; const vp = this.vp;
     const st = game.stage; const th = THEME[st.theme] || THEME.office; const bt = themeOf(st.theme);
     const p = game.player;
-    // カメラ: 縦はプレイヤーの階を、横は（寄りのとき）向いている方を少し先まで見せて追う。回転・強い揺れはしない
-    // かごで移動している間は進む向きへ視野を寄せ、行き先の階（上下 1 階ぶん）を早めに見せる
-    const rc = p.support && p.support.kind === 'car' ? p.support.car : null;
-    const leadT = rc && rc.state === 'moving' ? Math.sign(rc.target - rc.y) * 1.7 : 0;
-    this.camLead = (this.camLead || 0) + (leadT - (this.camLead || 0)) * Math.min(1, dt * (leadT ? 2.2 : 1.6));
-    if (opts.snap) this.camLead = 0;
-    const targetY = p.y + 1.35 + this.camLead;
-    if (this.camY == null || opts.snap) this.camY = targetY;
-    this.camY += (targetY - this.camY) * Math.min(1, dt * 6);
+    // カメラ（camera2d.js）
     const viewW = this.viewW;
-    const x0min = -1.2, x0max = W + 1.2 - viewW;
-    const look = this.zoom === 'near' ? (p.face || 1) * 2.4 : 0;
-    const targetX = Math.max(x0min, Math.min(x0max, p.x + look - viewW / 2));
-    if (this.camX == null || opts.snap) this.camX = targetX;
-    this.camX += (targetX - this.camX) * Math.min(1, dt * 3.2);
-    const x0 = viewW >= W + 2 ? -(viewW - W) / 2 : this.camX;
+    const cam = this.cam.update(p, dt, viewW, this.zoom === 'near', !!opts.snap);
+    const x0 = cam.x0;
     const viewH = vp.h / s;
-    const topY = Math.min(level(st.floors) + FLOOR_H + 2.6, this.camY + viewH / 2);
+    const topY = Math.min(level(st.floors) + FLOOR_H + 2.6, cam.cy + viewH / 2);
     const camB = Math.max(-1.0, topY - viewH);
     const sh = this.shake > 0 ? (Math.random() - 0.5) * this.shake * 0.3 : 0;
     this.shake = Math.max(0, this.shake - dt);
@@ -741,7 +735,7 @@ export class Renderer2D {
     if (game !== this.animGame) { this.anims = new Map(); this.animGame = game; this.scarf = null; this.pool = []; this.exprW = null; }
     this.frameNo = (this.frameNo || 0) + 1;
     const A = this.anim('p', 3).update(dt, { ...playerAnimState(p, t, game), deadT: undefined });
-    if (A.step) { this.steps.push({ x: p.x, y: p.y, gain: 0.6 + A.run * 0.5, player: true }); if (A.run > 0.5) this.dustPuff(p.x - (p.face || 1) * 0.15, p.y, 2, 0.6); }
+    if (A.step) { this.steps.push({ x: p.x, y: p.y, gain: 0.6 + A.run * 0.5, player: true, surf: stepSurface(game, p) }); if (A.run > 0.5) this.dustPuff(p.x - (p.face || 1) * 0.15, p.y, 2, 0.6); }
     let alpha = 1;
     // 扉の出入り: 開いた扉の奥へ小さく暗くなって消え、出るときは奥の影から大きくなって現れる
     let depth = 0;
@@ -767,19 +761,10 @@ export class Renderer2D {
   // 相棒の小型ドローン「BIT」: 主人公の肩の後ろをふわふわ付いてくる。目のレンズで残りの書類の方向を指し、敵が構えると赤く「!」、書類を取ると一回転して喜ぶ
   drawBuddy(game, t, dt) {
     const p = game.player, c = this.ctx, s = this.s;
-    if (game !== this.buddyGame) { this.buddyGame = game; this.buddy = { x: p.x - 0.6, y: p.y + 2.0, vx: 0, vy: 0, spin: 0, seenSmile: 0 }; }
+    if (game !== this.buddyGame) { this.buddyGame = game; this.buddy = new BuddyMotion(p); this.buddy.spin = 0; }
     const b = this.buddy;
     const dead = p.state === 'dead' || game.phase === 'dead' || game.phase === 'gameover';
     const face = p.face || 1;
-    const tx = p.x - face * 0.45, ty = dead ? p.y + 0.35 : p.y + 1.98 + Math.sin(t * 2.6) * 0.07;
-    const k = dead ? 3 : 9; // ばね（遅れて付いてくる）
-    b.vx += ((tx - b.x) * k * k - b.vx * 2 * k) * dt; b.vy += ((ty - b.y) * k * k - b.vy * 2 * k) * dt;
-    b.x += b.vx * dt; b.y += b.vy * dt;
-    if (Math.abs(b.x - p.x) > 6 || Math.abs(b.y - p.y) > 6) { b.x = tx; b.y = ty; b.vx = b.vy = 0; } // 扉・エスカレーターで離れたら追いつく
-    if (this.smileT > 1.7 && !b.spinning) { b.spinning = true; b.spin = 0; }
-    if (b.spinning) { b.spin += dt * 9; if (b.spin >= Math.PI * 2) { b.spinning = false; b.spin = 0; } }
-    if (p.state === 'door' && p.t < 0.6) return; // 扉の中では一緒に隠れる
-    const warn = this.expr === 'surprise';
     // 案内: 同じ階の残りの書類へ横向き、無ければ近い階の上下
     const pf = game.playerFloor; let gx = 0, gy = 0;
     const docs = game.doors.filter((d) => d.kind === 'doc' && !d.collected);
@@ -787,9 +772,14 @@ export class Renderer2D {
     if (same) gx = Math.sign(same.x - b.x) || face;
     else if (docs.length) { const nf = docs.map((d) => d.floor).sort((a, d2) => Math.abs(a - pf) - Math.abs(d2 - pf))[0]; gy = Math.sign(nf - pf); }
     else if (game.stage.exit) { if (game.stage.exit.floor === pf) gx = Math.sign(game.stage.exit.x - b.x) || face; else gy = Math.sign(game.stage.exit.floor - pf); }
+    b.update(p, dt, t, { dead, gx, gy });
+    if (this.smileT > 1.7 && !b.spinning) { b.spinning = true; b.spin = 0; }
+    if (b.spinning) { b.spin += dt * 9; if (b.spin >= Math.PI * 2) { b.spinning = false; b.spin = 0; } }
+    if (p.state === 'door' && p.t < 0.6) return; // 扉の中では一緒に隠れる
+    const warn = this.expr === 'surprise';
     c.save(); c.setTransform(1, 0, 0, 1, 0, 0); // 画面の画素で描く（wx/wy は画素）
     const X = this.wx(b.x), Y = this.wy(b.y), R = 0.17 * s;
-    const tilt = Math.max(-0.4, Math.min(0.4, b.vx * 0.08)) + (dead ? 0.6 : 0);
+    const tilt = b.tilt;
     c.save(); c.translate(X, Y); c.rotate(tilt);
     // 影の代わりに床へ落ちる淡い光
     // プロペラ
@@ -797,7 +787,7 @@ export class Renderer2D {
     c.strokeStyle = 'rgba(200,210,225,0.75)'; c.lineWidth = Math.max(1, R * 0.12); c.beginPath(); c.moveTo(-pr, -R * 1.25); c.lineTo(pr, -R * 1.25); c.stroke();
     c.fillStyle = '#59606c'; c.fillRect(-R * 0.08, -R * 1.25, R * 0.16, R * 0.35);
     // 本体（丸い殻＋橙の帯）
-    const sq = b.spinning ? Math.cos(b.spin) : 1;
+    const sq = b.spinning ? Math.cos(b.spin) : 0.82 + 0.18 * Math.abs(b.turn); // 向き変えの途中は横から見て少し細く
     c.scale(Math.abs(sq) < 0.15 ? 0.15 : sq, 1);
     const gr = c.createRadialGradient(-R * 0.3, -R * 0.35, R * 0.1, 0, 0, R);
     gr.addColorStop(0, '#e9eef5'); gr.addColorStop(1, '#8a93a3');
@@ -805,7 +795,7 @@ export class Renderer2D {
     c.strokeStyle = '#1b1e24'; c.lineWidth = Math.max(1, R * 0.1); c.stroke();
     c.fillStyle = '#ff9b3a'; c.fillRect(-R, R * 0.25, R * 2, R * 0.22);
     // 目（レンズ）: 案内の方向を見る。警告は赤
-    const ex = dead ? 0 : gx * R * 0.38 + (gy ? 0 : 0), ey = dead ? R * 0.1 : -gy * R * 0.32 - R * 0.05;
+    const ex = (dead ? 0 : b.lx * R * 0.38) + b.turn * R * 0.08, ey = dead ? R * 0.1 : -b.ly * R * 0.32 - R * 0.05;
     c.fillStyle = '#16191f'; c.beginPath(); c.arc(ex, ey, R * 0.42, 0, 7); c.fill();
     const lens = warn ? '#ff4040' : dead ? '#555b66' : '#7fe8ff';
     c.fillStyle = lens; c.beginPath(); c.arc(ex, ey, R * (dead ? 0.18 : 0.26), 0, 7); c.fill();
@@ -843,7 +833,7 @@ export class Renderer2D {
     const st = enemyAnimState(e, game, t);
     const A = this.anim(e.id, e.id).update(this.lastDt || 1 / 60, st);
     const ex = e.x + (st.slide || 0); // 撃たれた向きへ少し滑る（見た目だけ）
-    if (A.step) this.steps.push({ x: e.x, y: e.y, gain: 0.35 });
+    if (A.step) this.steps.push({ x: e.x, y: e.y, gain: 0.35, surf: stepSurface(game, e) });
     const spawning = e.state === 'spawn';
     let alpha = spawning ? Math.max(0.15, 1 - e.spawnT / 0.35) : 1;
     if (!e.alive && e.deadT > 1.0) alpha = Math.max(0, 1 - (e.deadT - 1.0) / 0.4);

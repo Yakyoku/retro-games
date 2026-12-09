@@ -1,5 +1,6 @@
 // 相棒ドローン BIT（VR 版）。2D と同じ役目: 頭の少し横に浮かび、残りの書類（無ければ出口）の方向を目で示す。
 // 同じ階の敵が構えたら目が赤くなって揺れ、書類を取るとくるっと一回転。扉の中では一緒に隠れる。
+import { BUDDY_K } from '../../shared/art/buddy.js';
 import * as THREE from 'three';
 
 export class Buddy3D {
@@ -61,11 +62,15 @@ export class Buddy3D {
     if (warn) g.position.x += Math.sin(t * 45) * 0.006;
     // 体の向き: 案内の向きへ（上下のときはこちらを向く）
     const wantYaw = gx > 0 ? 0 : gx < 0 ? Math.PI : Math.atan2(-(head.z - this.pos.z), head.x - this.pos.x);
-    let d = wantYaw - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); this.yaw += d * Math.min(1, dt * 6);
+    // 向き変えと上下の傾きは「少し行き過ぎて戻る」ばね（2D と同じ shared/art/buddy.js の値。1/120 秒の小刻み）
+    for (let left = dt; left > 1e-9; left -= BUDDY_K.sub) { const h = Math.min(BUDDY_K.sub, left);
+      let d = wantYaw - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+      this.yawV = (this.yawV || 0) + (d * BUDDY_K.turnW ** 2 - (this.yawV || 0) * 2 * BUDDY_K.turnZ * BUDDY_K.turnW) * h; this.yaw += this.yawV * h;
+      const gT = dead ? 0 : gy; this.tiltV = (this.tiltV || 0) + ((gT - (this.tiltG || 0)) * BUDDY_K.lensW ** 2 - (this.tiltV || 0) * 2 * BUDDY_K.lensZ * BUDDY_K.lensW) * h; this.tiltG = (this.tiltG || 0) + this.tiltV * h; }
     if (game.docsGot !== this.docs) { if (this.docs != null && game.docsGot > this.docs) this.spin = 0; this.docs = game.docsGot; }
     let spinA = 0; if (this.spin >= 0) { this.spin += dt * 9; spinA = this.spin; if (this.spin >= Math.PI * 2) this.spin = -1; }
     this.body.rotation.set(0, this.yaw + spinA, Math.max(-0.4, Math.min(0.4, -this.vel.x * 0.15)) + (dead ? 0.6 : 0));
-    this.body.rotation.z += gy * 0.35; // 上下の案内はレンズを上下に傾ける
+    this.body.rotation.z += this.tiltG * 0.35; // 上下の案内はレンズを上下に傾ける（ばねで遅れて）
     this.prop.rotation.y += dt * (dead ? 4 : 40);
     this.eyeMat.color.set(dead ? 0x555a63 : warn ? 0xff3b3b : 0x7fe0ff);
     this.warn.visible = warn && Math.floor(t * 6) % 2 === 0;

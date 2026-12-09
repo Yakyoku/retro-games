@@ -3,11 +3,10 @@
 # 必要な Secrets: UNITY_EMAIL, UNITY_PASSWORD（または UNITY_LICENSE / UNITY_SERIAL）
 # 任意の Secrets: NETLIFY_AUTH_TOKEN（あれば Netlify へ公開。サイト ID は netlify-sites.json から読む）
 name: skyward-ruins-unity
+# 2026-12-09 藤田さんの判断で手動実行だけに変更（push のたびに自動でログインを試み、Unity ID が
+# 「失敗の繰り返しでブロック（132.182）」になったため）。Actions の画面から「Run workflow」で実行する
 on:
   workflow_dispatch:
-  push:
-    branches: [ main ]
-    paths: [ 'games/skyward-ruins/unity/**', 'games/skyward-ruins/ci/**' ]
 concurrency: { group: skyward-ruins-unity, cancel-in-progress: true }
 jobs:
   webgl:

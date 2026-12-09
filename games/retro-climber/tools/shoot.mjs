@@ -63,6 +63,14 @@ const SCENES = {
     await p.keyboard.down('KeyF'); for (let i = 0; i < 40; i++) { if (await p.evaluate(() => !window.__game.run.g.barrels.some((b) => b.id === 'shot'))) break; await p.waitForTimeout(30); } await p.keyboard.up('KeyF');
     if (await p.evaluate(() => window.__game.run.g.stats.smashes) && !(await p.evaluate(() => window.__game.hitStops))) throw new Error('壊したのにヒットストップが起きていない');
     await p.waitForTimeout(60); } },
+  teeter: { q: '?start=1&debug', w: 1920, h: 1080, dpr: 2, crop: { hero: true, w: 0.2, h: 0.2 }, run: async (p) => {
+    await waitPlay(p, 90000);
+    // 第 1 面 L1 の右端（14.6m。先は空）の 8cm 手前に右向きで立たせ、端でよろける動きを撮る
+    await p.evaluate(() => { const g = window.__game.run.g, pl = g.player, L1 = g.stage.byId.L1; g.barrels.length = 0; if (g.boss) g.boss.timer = 1e9; pl.invT = 0;
+      pl.x = L1.x1 - 0.08; pl.plat = 'L1'; pl.state = 'ground'; pl.vx = 0; pl.vy = 0; pl.facing = 1; pl.y = L1.y0 + (L1.y1 - L1.y0) * (pl.x - L1.x0) / (L1.x1 - L1.x0); });
+    for (let i = 0; i < 60; i++) { await p.evaluate(() => { const g = window.__game.run.g; g.barrels.length = 0; }); await p.waitForTimeout(25); }
+    for (let i = 0; i < 80 && !(await p.evaluate(() => window.__game.world.hero.userData.teeter)); i++) await p.waitForTimeout(50);   // 描画が遅いと姿勢の更新が遅れる
+    if (!(await p.evaluate(() => window.__game.world.hero.userData.teeter))) throw new Error('端で止まったのによろけていない ' + JSON.stringify(await p.evaluate(() => { const g = window.__game.run.g, q = g.player; return { phase: g.phase, st: q.state, x: q.x, plat: q.plat, mv: q.moving, f: q.facing, sw: q.swingT, h: q.hammerT }; }))); } },
   mina: { q: '?start=1&debug', w: 1920, h: 1080, dpr: 2, crop: { target: 'captive', w: 0.16, h: 0.16 }, run: async (p) => { await waitPlay(p, 90000); await p.evaluate(() => window.__game.save.setSetting('camera2d', 'all')); await p.waitForTimeout(5000); } },
   hold: { q: '?start=1&debug', w: 1920, h: 1080, dpr: 2, crop: { hero: true, w: 0.2, h: 0.2 }, run: async (p) => {
     await waitPlay(p, 90000);

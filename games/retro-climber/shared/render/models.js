@@ -263,6 +263,17 @@ export function poseHero(h, s, dt) {
       for (const l of L) { const free = l.s * sh < 0 ? a : 0; set(l.hp, -0.08 * free, 0, l.s * 0.03 * sh, 6); set(l.kn, 0.05 + 0.24 * free, 0, 0, 6); set(l.ft, -0.1 * free, 0, 0, 6); }
       bodyY -= 0.008 * a;
     }
+    // 端でよろける: つま先の先が空のとき、上体を端と逆へ反らし、両腕を前後に回して釣り合いを取り、端側の足のかかとを浮かせる
+    // （腕を回す速さは 2 つの周期を重ねて単調にしない。数秒ごとに一度だけ大きく傾き、すぐ戻る）
+    u.teeter = s.teeter && !(s.hammer > 0) && !s.victory ? 1 : 0;
+    if (u.teeter) {
+      const wob = Math.sin(t * 7.5) * 0.5 + Math.sin(t * 11.3) * 0.25, big = Math.max(0, Math.sin(t * 1.3)) ** 6;
+      set(u.torso, -0.22 - 0.12 * big, 0, wob * 0.06, 14);
+      for (const ar of A) { set(ar.sh, -1.6 + Math.sin(t * 9 + (ar.s > 0 ? 0 : Math.PI)) * (0.9 + 0.5 * big), 0, ar.s * (0.5 + 0.2 * big), 18); set(ar.el, -0.3, 0, 0, 18); }
+      const front = L[0];   // 片脚を少し前へ出してかかとを浮かせる
+      for (const l of L) { const f = l === front ? 1 : 0; set(l.hp, -0.1 + 0.35 * f, 0, l.s * 0.05, 12); set(l.kn, 0.12 + 0.25 * f, 0, 0, 12); set(l.ft, -0.25 * f, 0, 0, 12); }
+      bodyY -= 0.015;
+    }
     // 視線: 近くに危険があれば顔（と目）をそちらへ向ける（左右 ±1.1 rad・上下 ±0.5 rad まで。体の向きは変えない）
     if (s.look && !(s.swingT > 0) && !s.victory) {
       const yw = h.rotation.y, lx = s.look.dx * Math.cos(yw), lz = s.look.dx * Math.sin(yw);

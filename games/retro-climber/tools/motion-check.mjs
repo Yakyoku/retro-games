@@ -116,6 +116,20 @@ const res = await page.evaluate(async () => {
       return Math.round(Math.acos(Math.max(-1, Math.min(1, (V.x * tx + V.y * ty) / n))) * 180 / Math.PI); };
     const noLook = (() => { const h = makeHero(); new THREE.Scene().add(h); h.rotation.y = 0.62; for (let i = 0; i < 40; i++) poseHero(h, { ...base }, 1 / 60); h.updateMatrixWorld(true); h.userData.head.getWorldQuaternion(Q); V.set(0, 0, 1).applyQuaternion(Q); return Math.round(Math.acos(V.x) * 180 / Math.PI); })();
     out.gaze = { threatAheadDeg: one(1.2, 0, 0.62), threatBehindDeg: one(-1.2, 0, 0.62), threatAboveDeg: one(0.8, 0.6, 0.62), threatBelowDeg: one(0.8, -0.6, 0.62), withoutLookAheadDeg: noLook }; }
+  // ---- 27. 重心とバランス: 体の部品の体積で重みをつけた重心を床へ落とし、接地している足の裏（つま先〜かかと）の範囲に入るか（前後方向、cm。+ は範囲の外）
+  { const W = new THREE.Vector3(), Bx = new THREE.Box3();
+    const com = (h) => { let sx = 0, sw = 0; h.updateMatrixWorld(true); h.traverse((c) => { if (!c.isMesh || !c.visible) return; let v = true; for (let q = c; q; q = q.parent) if (!q.visible) v = false; if (!v) return; Bx.setFromObject(c, true); const sz = Bx.getSize(W); const w = sz.x * sz.y * sz.z; Bx.getCenter(W); sx += W.x * w; sw += w; }); return sx / sw; };
+    const support = (h) => { let lo = 9, hi = -9; for (const l of h.userData.legs) { const f = l.ft; f.updateMatrixWorld(true); Bx.setFromObject(f, true); if (Bx.min.y > 0.03) continue; lo = Math.min(lo, Bx.min.x); hi = Math.max(hi, Bx.max.x); } return [lo, hi]; };
+    const test = (name, st, n = 40, each = false) => { const h = makeHero(); new THREE.Scene().add(h); h.rotation.y = Math.PI / 2; const r = [];
+      for (let i = 0; i < n; i++) { poseHero(h, typeof st === 'function' ? st(i) : st, 1 / 60); if (each || i === n - 1) { const c = com(h), [lo, hi] = support(h); if (hi > lo) r.push(Math.max(lo - c, c - hi, -Math.min(c - lo, hi - c))); } }
+      return { name, worstOutCm: Math.round(Math.max(...r) * 1000) / 10, insideRate: +(r.filter((x) => x <= 0).length / r.length).toFixed(2) }; };
+    out.balance = [test('待機', { ...base }), test('ハンマー持ち', { ...base, hammer: 5 }), test('ハンマー振り', (i) => ({ ...base, hammer: 5, swingT: Math.max(0.001, 0.22 - i / 60) }), 14, true),
+      test('歩き（全位相）', (i) => ({ ...base, moving: true, speedK: 1, walkPhase: i * 0.27 }), 90, true), test('止まり際の踏ん張り', { ...base, moving: true, braking: true, speedK: 0.6 }, 20), test('着地', (i) => ({ ...base, landT: Math.max(0, 0.16 - i / 60), landV: 9 }), 12, true), test('端でよろける', { ...base, teeter: 1, facing: 1 }, 180, true)];
+    // 立て直し: 足場の端で止まったときの腕回し（肩の角度の幅）と上体の反り（端と逆向き）、片脚のかかとの浮き
+    { const h = makeHero(); new THREE.Scene().add(h); h.rotation.y = Math.PI / 2; const sh = [], lean = [], ft = [];
+      for (let i = 0; i < 300; i++) { poseHero(h, { ...base, teeter: 1, facing: 1 }, 1 / 60); if (i > 30) { sh.push(h.userData.arms[0].sh.rotation.x); lean.push(h.userData.torso.rotation.x); ft.push(h.userData.legs[0].ft.rotation.x); } }
+      const d = (a) => Math.round((Math.max(...a) - Math.min(...a)) * 180 / Math.PI);
+      out.recovery = { teeterArmSwingDeg: d(sh), teeterLeanBackDeg: Math.round(-Math.min(...lean) * 180 / Math.PI), heelLiftDeg: Math.round(-Math.min(...ft) * 180 / Math.PI), trigger: '足場の端から 16cm 以内で止まり、つま先の先が隣の足場に続かないとき（world.js heroEdge）' }; } }
   // ---- 28. 余韻: ハンマーを打ったあと、腕が構え（-126°）を通り越す角度と、収まる（±3° 以内）までの秒数
   { const h = makeHero(); new THREE.Scene().add(h); const near = h.userData.arms[0]; const xs = [];
     for (let i = 0; i < 20; i++) poseHero(h, { ...base, hammer: 5 }, 1 / 60);

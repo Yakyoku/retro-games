@@ -1,5 +1,5 @@
 {
- "at": "2026-12-09T16:32:12.703Z",
+ "at": "2026-12-09T16:51:48.881Z",
  "heroHeightM": 0.95,
  "walk60": {
   "slideCm": [
@@ -133,8 +133,8 @@
  "idle": {
   "blinks": 15,
   "blinkIntervalS": [
-   2.53,
-   4.95
+   2.58,
+   4.85
   ],
   "blinkDurS": 0.1,
   "breathCm": 1.89,
@@ -157,6 +157,49 @@
   "threatAboveDeg": 4,
   "threatBelowDeg": 1,
   "withoutLookAheadDeg": 73
+ },
+ "balance": [
+  {
+   "name": "待機",
+   "worstOutCm": -10.4,
+   "insideRate": 1
+  },
+  {
+   "name": "ハンマー持ち",
+   "worstOutCm": -10.1,
+   "insideRate": 1
+  },
+  {
+   "name": "ハンマー振り",
+   "worstOutCm": -3.5,
+   "insideRate": 1
+  },
+  {
+   "name": "歩き（全位相）",
+   "worstOutCm": 5.5,
+   "insideRate": 0.72
+  },
+  {
+   "name": "止まり際の踏ん張り",
+   "worstOutCm": -3.3,
+   "insideRate": 1
+  },
+  {
+   "name": "着地",
+   "worstOutCm": -3.5,
+   "insideRate": 1
+  },
+  {
+   "name": "端でよろける",
+   "worstOutCm": -9.1,
+   "insideRate": 1
+  }
+ ],
+ "recovery": {
+  "teeterArmSwingDeg": 133,
+  "teeterLeanBackDeg": 19,
+  "heelLiftDeg": 14,
+  "trigger": "足場の端から 16cm 以内で止まり、つま先の先が隣の足場に続かないとき（world.js heroEdge）"
  },
  "followThrough": {
   "hammerOvershootDeg": 13,

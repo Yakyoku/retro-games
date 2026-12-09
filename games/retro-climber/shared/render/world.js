@@ -27,6 +27,18 @@ function heroThreat(g) {
   return { f: Math.max(0, Math.min(1, (1.6 - d) / 1.0)), dx: best ? best.x - p.x : 0, dy: best ? best.y + 0.25 - (p.y + 0.85) : 0 };
 }
 
+// 足場の端で止まったとき、つま先の先が空（隣の足場に続かない）なら、その向き（+1 右／-1 左）と端までの距離を返す。見た目だけ
+function heroEdge(g) {
+  const p = g.player; if (g.phase !== 'play' || p.state !== 'ground' || p.moving || p.swingT > 0 || p.pullT > 0) return 0;
+  const cur = g.stage.byId[p.plat]; if (!cur) return 0;
+  const dir = p.facing > 0 ? 1 : -1, edge = dir > 0 ? cur.x1 : cur.x0, d = (edge - p.x) * dir;
+  if (d > 0.16 || d < -0.05) return 0;
+  if (edge <= 0.05 || edge >= g.stage.width - 0.05) return 0;   // 面の左右の端は壁（落ちない）
+  const ax = edge + dir * 0.12, y = surfaceY(cur, edge);
+  for (const q of Object.values(g.stage.byId)) if (q !== cur && ax >= q.x0 && ax <= q.x1 && Math.abs(surfaceY(q, ax) - y) <= 0.3) return 0;
+  return dir;
+}
+
 export class World {
   constructor({ quality = 'high', vr = false } = {}) {
     this.quality = quality; this.vr = vr;
@@ -612,7 +624,8 @@ export class World {
     const climbing = p.state === 'climb';
     // 止まっているときは顔をこちらへ 3/4 ほど向ける（表情が読める）。走る・跳ぶときは進む向きへ
     // ハンマーを振る間は真横（進む向き）へ向ける: 振りかぶり→振り下ろしの弧が横から見える（正面寄りだと奥行き方向に振って見えなかった）
-    const turn = p.swingT > 0 ? Math.PI / 2 - 0.12 : p.moving || p.state === 'air' ? Math.PI / 2 - 0.5 : 0.62;
+    const teeter = heroEdge(g);   // 端でよろけるときは端（空）の方を向く
+    const turn = p.swingT > 0 ? Math.PI / 2 - 0.12 : p.moving || p.state === 'air' || teeter ? Math.PI / 2 - 0.5 : 0.62;
     const targetYaw = climbing ? Math.PI : p.facing > 0 ? turn : -turn;
     let dy = targetYaw - this.hero.rotation.y; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
     // 向き変えはばね（臨界減衰・ω=17）で、1 フレーム 20° まで。左右の切り返し（約 120°）は 0.25 秒ほどかけて正面を通って回る
@@ -623,7 +636,7 @@ export class World {
     const blink = p.invT > 0 && g.phase === 'play' && Math.floor(t * 12) % 2 === 0;
     this.hero.visible = !this.firstPerson && !blink;
     poseHero(this.hero, { state: p.state, vy: p.vy, moving: p.moving, speedK: Math.min(1, Math.abs(p.vx) / 3), braking: !!p.braking, walkPhase: p.walkPhase, climbPhase: p.y * 4.5, hammer: p.hammerT, swingT: p.swingT, landT: p.landT, landV: p.landV || 0, pullT: p.pullT || 0,
-      deadT: p.deadT, deathCause: p.deathCause, hitDir: p.hitDir || 0, heroY: hy, rungBase: climbing && p.ladder && !p.ladder.broken ? p.ladder.y0 + 0.25 : null, facing: p.facing, victory: g.phase === 'clear' || g.phase === 'rescue' || g.phase === 'ending', scared: false, ...(() => { const th = heroThreat(g); return { fear: th.f, look: th.f > 0.05 ? { dx: th.dx, dy: th.dy } : null }; })() }, dt);
+      deadT: p.deadT, deathCause: p.deathCause, hitDir: p.hitDir || 0, heroY: hy, rungBase: climbing && p.ladder && !p.ladder.broken ? p.ladder.y0 + 0.25 : null, facing: p.facing, teeter, victory: g.phase === 'clear' || g.phase === 'rescue' || g.phase === 'ending', scared: false, ...(() => { const th = heroThreat(g); return { fear: th.f, look: th.f > 0.05 ? { dx: th.dx, dy: th.dy } : null }; })() }, dt);
     // ---- 巨大な敵
     if (this.giant && g.boss) {
       const b = g.boss;

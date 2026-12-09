@@ -1,5 +1,6 @@
 // ORBITAL WINGS 2D — ボス 7 体の絵（C20〜C26）と、登場・崩壊の演出（C30）。
 // 各ボスは「焼いた船体の層」＋「動く部位（別スプライト）」＋「発光・予告・損傷の重ね描き」。部位の位置は e.parts（当たり判定そのもの）から取る。
+import { gazeAngle } from '../shared/gaze.js';
 import { bossPose, POSE_SEC } from '../shared/bossPose.js';
 import { VIEW_W, VIEW_H } from '../shared/config.js';
 import { BOSS } from '../shared/bosses.js';
@@ -194,7 +195,7 @@ function warden(R, e, x, y, v, o) {
       c.strokeStyle = 'rgba(60,0,0,0.6)'; c.lineWidth = 0.022; for (let k = 0; k < 36; k++) { const a = k / 36 * TAU; c.beginPath(); c.moveTo(Math.cos(a) * 0.2, Math.sin(a) * 0.2); c.lineTo(Math.cos(a + 0.05) * 0.53, Math.sin(a + 0.05) * 0.53); c.stroke(); }
       c.strokeStyle = 'rgba(255,220,120,0.75)'; c.lineWidth = 0.035; c.beginPath(); c.arc(0, 0, 0.3, 0, TAU); c.stroke();
     });
-    const an = Math.atan2(p.y - ey, p.x - ex), look = 0.3 * op, ix = Math.cos(an) * look, iy = Math.sin(an) * look;
+    const an = gazeAngle(e._gz || (e._gz = {}), ex, ey, p.x, p.y, R.dt), look = 0.3 * op,   /* 目は遅れと速さの上限つきで自機を追う（shared/gaze.js） */ ix = Math.cos(an) * look, iy = Math.sin(an) * look;
     ctx.save(); ctx.translate(ex, ey);
     ctx.save(); ctx.beginPath(); ctx.ellipse(0.1, 0, 1.36, (0.35 + op * 1.0) * (o.angry ? 0.62 : 1), o.angry ? -0.12 : 0, 0, TAU); ctx.clip();       // まぶた（くぼみ）の内側だけ
     const s2 = 1 + ef * 0.06; ctx.scale(s2, s2);
@@ -456,7 +457,7 @@ function hydra(R, e, x, y, v, o) {
     // 怒り（残り 1/3）: 虹彩が血の色に変わり、瞳孔は糸のように細く、まぶたを細めてにらむ
     const irR = o.angry && R.sp.get('hy_iris_r', 1.3, 1.3, (c) => { ball(c, 0, 0, 0.55, '#ff3a2a', { hi: '#ffc070', lo: '#6a0008', lw: 0.035, line: '#2a0004', spec: 0 }); c.strokeStyle = 'rgba(80,0,0,0.55)'; c.lineWidth = 0.02; for (let k = 0; k < 30; k++) { const an = k / 30 * TAU; c.beginPath(); c.moveTo(Math.cos(an) * 0.18, Math.sin(an) * 0.18); c.lineTo(Math.cos(an) * 0.52, Math.sin(an) * 0.52); c.stroke(); } });
     const sq = o.angry ? 0.6 : 1;
-    const an = Math.atan2(p.y - y, p.x - (x - 1.4)), ix = Math.cos(an) * 0.26, iy = Math.sin(an) * 0.26;
+    const an = gazeAngle(e._gz || (e._gz = {}), x - 1.4, y, p.x, p.y, R.dt), ix = Math.cos(an) * 0.26, iy = Math.sin(an) * 0.26;
     ctx.save(); ctx.translate(-1.4, 0); ctx.beginPath(); ctx.ellipse(0, 0, 0.96, (0.06 + eo * 0.86) * sq, 0, 0, TAU); ctx.clip();
     putF(ctx, R.sp, eb, ef);
     ctx.translate(ix, iy); put(ctx, irR || ir);

@@ -1,6 +1,7 @@
 // ORBITAL WINGS 3D — 7 体のボス（造形と描画）。Render3D に混ぜ込んで使う（drawBoss の this は Render3D）
 // 部位の位置・開閉・予告・フェーズは shared/bosses.js の状態をそのまま使う（描いた物 = 当たる物）。
 // 画面は +z 側（手前）から見るので、細部は ±z の面に載せる（VR で裏へ回っても同じに見えるよう鏡写し）。
+import { gazeAngle } from '../shared/gaze.js';
 import { bossPose, POSE_SEC } from '../shared/bossPose.js';
 import * as THREE from 'three';
 import { VIEW_H, DEPTH } from '../shared/config.js';
@@ -545,7 +546,7 @@ export class Bosses3D {
         // 目（虹彩が自機を追う）
         if (o > 0.04) {
           const s = Math.min(1, 0.25 + o), ex = x + 0.2;
-          this.M3(angry ? 'wardenEyeR' : 'wardenEye', lx + 0.2, ly, lz, now * 0.0, clamp((pl.z - z) * 0.12, -0.5, 0.5), clamp(wrap(Math.atan2(pl.y - y, pl.x - ex) - PI), -0.6, 0.6), s, s, s, fl(eye));
+          this.M3(angry ? 'wardenEyeR' : 'wardenEye', lx + 0.2, ly, lz, now * 0.0, clamp((pl.z - z) * 0.12, -0.5, 0.5), clamp(wrap(gazeAngle(e._gz3 || (e._gz3 = {}), ex, y, pl.x, pl.y, this.dt || 1 / 60) - PI), -0.6, 0.6), s, s, s, fl(eye));
           S.put(SP.glow, lx - 0.4, ly, lz, 3.6 * o, 3.6 * o, 0, angry ? 0xff2a14 : 0x58d2ff, (angry ? 0.8 : 0.6) * o + beat * 0.2);   // 怒ると目の光が赤く強まる
           if (o >= 1) S.put(SP.star, lx - 0.7, ly, lz, 2.4, 2.4, now * 0.6, angry ? 0xffb0a0 : 0xbfeeff, 0.5);
         }
@@ -626,7 +627,7 @@ export class Bosses3D {
         if (e.pulse > 0.05) S.put(SP.ring2, lx + 0.5, ly, lz, 13 - e.pulse * 4, 13 - e.pulse * 4, now * 2, 0xff7a9a, e.pulse * 0.35);
         // 目: まぶたが開き、瞳孔が自機を追う
         const op = e.eye, eye = e.parts[3], ex = lx - 1.4 * sc, th = op * 1.2;
-        if (op > 0.04) { this.M3(angry ? 'hydraEyeR' : 'hydraEye', ex, ly, lz, 0, clamp((pl.z - z) * 0.12, -0.5, 0.5), clamp(wrap(Math.atan2(pl.y - y, pl.x - (x - 1.4)) - PI), -0.6, 0.6), 1, 1, 1, fl(eye)); S.put(SP.glow, ex - 0.6, ly, lz, 2.6 * op, 2.6 * op, 0, angry ? 0xff3020 : 0xffb040, (angry ? 0.75 : 0.5) * op); }
+        if (op > 0.04) { this.M3(angry ? 'hydraEyeR' : 'hydraEye', ex, ly, lz, 0, clamp((pl.z - z) * 0.12, -0.5, 0.5), clamp(wrap(gazeAngle(e._gz3 || (e._gz3 = {}), x - 1.4, y, pl.x, pl.y, this.dt || 1 / 60) - PI), -0.6, 0.6), 1, 1, 1, fl(eye)); S.put(SP.glow, ex - 0.6, ly, lz, 2.6 * op, 2.6 * op, 0, angry ? 0xff3020 : 0xffb040, (angry ? 0.75 : 0.5) * op); }
         this.M3('hydraLid', ex, ly, lz, 0, 0, -th, sc, sc, sc, 0, tint);
         this.M3('hydraLidB', ex, ly, lz, 0, 0, th, sc, sc, sc, 0, tint);
         break;

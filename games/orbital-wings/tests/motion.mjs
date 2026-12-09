@@ -11,6 +11,7 @@ import { flinch } from '../shared/react.js';
 import { flameSway, shipHeft } from '../shared/sway.js';
 import { MEDIUM, trace } from '../shared/medium.js';
 import { face, moodFrom } from '../shared/face.js';
+import { gazeAngle } from '../shared/gaze.js';
 import { makeSkillBot } from './skillbot.mjs';
 
 const out = {};
@@ -234,6 +235,21 @@ const stat = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y
     return { peak: +peak.toFixed(2), to90pctSec: +(up90 / 60).toFixed(2), holdSec: +((last - 6 - up90) / 60).toFixed(2), backSec: +((off - last) / 60).toFixed(2), maxStepPerFrame: +maxStep.toFixed(3) };
   };
   out.face = { happySmall: run({ t: 'powerup', item: 'SPEED' }), happyBig: run({ t: 'powerup', item: 'OPTION' }), wow: run({ t: 'shieldhit' }) };
+}
+
+// 14 視線: ボスの目（原点）が自機を追う。①自機が上下に往復（速さ 8、距離 10）②自機が反対側へ瞬間移動（復活のような大きな飛び）
+{
+  const st = {}, err = [], rates = []; let prev = null;
+  for (let i = 0; i < 600; i++) {
+    const t = i / 60, py = 6 * Math.sin(t * 8 / 6 / 2), a = gazeAngle(st, 0, 0, -10, py, TICK), want = Math.atan2(py, -10);
+    if (prev !== null) rates.push(Math.abs(Math.atan2(Math.sin(a - prev), Math.cos(a - prev))) * 60);
+    if (i > 60) err.push(Math.abs(Math.atan2(Math.sin(want - a), Math.cos(want - a))) * 180 / Math.PI);
+    prev = a;
+  }
+  const j = {}; gazeAngle(j, 0, 0, -10, 8, TICK); for (let i = 0; i < 60; i++) gazeAngle(j, 0, 0, -10, 8, TICK);
+  const target = Math.atan2(-8, -10); let reach = -1, mx = 0, last = j.a;
+  for (let i = 0; i < 120; i++) { const a = gazeAngle(j, 0, 0, -10, -8, TICK); mx = Math.max(mx, Math.abs(Math.atan2(Math.sin(a - last), Math.cos(a - last))) * 60); last = a; if (reach < 0 && Math.abs(Math.atan2(Math.sin(target - a), Math.cos(target - a))) < 0.05) reach = i + 1; }
+  out.gaze = { pursuitErrDeg: stat(err), pursuitRateRadPerSec: stat(rates), jumpReachSec: +(reach / 60).toFixed(2), jumpMaxRateRadPerSec: +mx.toFixed(1), jumpDeg: +(Math.abs(Math.atan2(16, 0)) * 0 + 2 * Math.atan2(8, 10) * 180 / Math.PI).toFixed(1) };
 }
 
 const file = process.argv[2];

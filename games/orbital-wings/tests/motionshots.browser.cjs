@@ -131,5 +131,18 @@ const OUT = process.argv[2] || '.';
     }
     return sh.c.toDataURL();
   });
+  // I. 視線: 2 面のボスの目が自機を追う（自機を上下に動かし、4 tick ごと 10 コマ。上段は上へ、下段は下へ一気に移した時）
+  await save('motion-gaze.png', async () => {
+    __ow.startGame('practice', 2, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true;
+    g.debugSkipToBoss(); for (let i = 0; i < 4000 && !g.boss; i++) __run(1); const b = g.boss;
+    for (let i = 0; i < 6000 && !((b.open || 0) > 0.9); i++) __runR(1, { my: 0 });
+    const sh = __sheet(10, 2, 170), eye = b.parts[6], p = g.player;
+    const ex = () => eye.x ?? (b.x + (eye.ox || 0)), ey = () => eye.y ?? (b.y + (eye.oy || 0));
+    p.y = 4; __runR(30, () => { b.open = 1; return {}; });
+    for (let k = 0; k < 10; k++) { __snap(sh, `上へ ${k * 4}t（自機 y=${p.y.toFixed(1)}）`, b.x - 0.2, b.y, 4.2); __runR(4, () => { b.open = 1; return { my: 1 }; }); }
+    p.y = 15; __runR(40, () => { b.open = 1; return {}; }); p.y = 3;
+    for (let k = 0; k < 10; k++) { __snap(sh, `下へ飛んだ後 ${k * 2}t`, b.x - 0.2, b.y, 4.2); __runR(2, () => { b.open = 1; return {}; }); }
+    return sh.c.toDataURL();
+  });
   console.log(errs.join(';') || 'no errors'); await b.close();
 })();

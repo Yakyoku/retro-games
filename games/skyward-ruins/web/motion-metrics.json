@@ -16,6 +16,8 @@
   "blink_len_s_max": 0.15,
   "blink_len_s_min": 0.1,
   "bot_hits_per_10min": 0.42,
+  "hitstop_per_min": 1.83,
+  "hitstop_time_ratio": 0.0014,
   "hurt_eye": "squint",
   "hurt_flash_frames": 4,
   "hurt_frames": 14,

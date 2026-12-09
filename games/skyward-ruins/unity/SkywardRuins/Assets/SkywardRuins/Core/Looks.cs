@@ -65,5 +65,23 @@ namespace SkywardRuins.Core
 
         /// <summary>ひるみ中の守り手の眼（1=細める）。撃つ前の予兆が優先。</summary>
         public static int HurtEye(float hurt, int normal) => hurt > 0 ? 1 : normal;
+    
+        /// <summary>
+        /// 大きい撃破のときだけ、ゲーム全体（自機・敵・敵弾・スクロール）を数フレーム止める「ヒットストップ」のフレーム数。
+        /// 全部が同時に止まるので避けやすさは変わらない。小さい敵では止めない（連続撃破でテンポが落ちないように）。
+        /// </summary>
+        public static int HitStopFrames(EvType t, SpawnKind k)
+        {
+            switch (t)
+            {
+                case EvType.FortressDestroyed: return 4;
+                case EvType.AirKill: return k == SpawnKind.Heavy ? 3 : 0;
+                case EvType.GroundKill: return k == SpawnKind.Bunker ? 2 : 0;
+                case EvType.ObeliskBreak: return 2;
+            }
+            return 0;
+        }
+        /// <summary>止まり終わってから次に止まれるまでのフレーム数（大きい撃破が続いても、止まりが重なって重く感じないように）。</summary>
+        public const int HitStopCooldown = 12;
     }
 }

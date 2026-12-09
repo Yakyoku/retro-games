@@ -61,6 +61,9 @@ static class Program
         }
         Check(tanks >= 5 && movers >= tanks * 0.9, $"tanks drive along roads ({movers}/{tanks})");
         Check(jitter == 0, "tanks never flip direction within a quarter second");
+        // ヒットストップ：大きい撃破だけ 2〜4 フレーム、小さい敵や被弾では止めない
+        Check(Looks.HitStopFrames(EvType.AirKill, SpawnKind.Heavy) == 3 && Looks.HitStopFrames(EvType.FortressDestroyed, SpawnKind.Dart) == 4, "big kills stop 3-4 frames");
+        Check(Looks.HitStopFrames(EvType.AirKill, SpawnKind.Dart) == 0 && Looks.HitStopFrames(EvType.PlayerHit, SpawnKind.Dart) == 0 && Looks.HitStopFrames(EvType.GroundKill, SpawnKind.Tank) == 0, "small kills and player hit never stop");
         // 編隊：横並びの Dart は同じフレームにそろって現れず、速さも少しずつ違う
         {
             var seen = new HashSet<int>(); int darts = 0, sameFrame = 0; var vys = new HashSet<float>();

@@ -8,7 +8,7 @@ import { WALKER_GAIT, drawAngle } from '../shared/gait.js';
 import { blink, shipIdle } from '../shared/idle.js';
 import { CROWD } from '../shared/crowd.js';
 import { flinch } from '../shared/react.js';
-import { flameSway, shipHeft, HEFT, walkerSway } from '../shared/sway.js';
+import { flameSway, shipHeft, HEFT, walkerSway, landSquash } from '../shared/sway.js';
 import { TAU, lerp, clamp, ease, rgba, mix, lite, dark, rnd, pg, rpg, ci, el, rr, blobPath, rot2, mirY, tex, solid, ball, seam, rivet, lamp, glass, shadow, crack, hazard, put, putF, glow, glowE, streak, K } from './kit2d.js';
 
 const R01 = Math.random;
@@ -564,9 +564,10 @@ function drawWalker(R, e, f, v) {
   }, { flip: c0 });
   // 脚は shared/gait.js（接地中の足は地面に固定・足ごとに地面の高さへ・空中の姿勢と混ぜる・0.35 秒で振り向く）
   const P = WALKER_GAIT.pose(e, R.g, R.ex, R.ey, v, R.dt, true), fc = P.fc, sg = P.sgn;
-  const air = e.jump > 0, land = (e.land || 0) / 12;
-  if (land > 0 && !v.landed) { v.landed = true; for (let i = 0; i < 6; i++) R.fx.smoke(R.ex + (R01() - 0.5) * 1.2, R.ey - dir * 0.75, (R01() - 0.5) * 3, dir * (0.2 + R01() * 0.5), 0.3, 0.6, 0.5, 'dust'); R.fx.shake(0.06); }
-  if (land === 0) v.landed = false;
+  const air = e.jump > 0, lq = landSquash(v.lq || (v.lq = {}), air, Math.abs(e.vyj || 0) * 60, R.dt), land = Math.min(1.6, lq.sq);   // 着地の沈み込みは落ちる速さに比例（shared/sway.js）
+  const landEv = (e.land || 0) / 12;
+  if (landEv > 0 && !v.landed) { v.landed = true; for (let i = 0; i < Math.round(6 * (lq.k || 1)); i++) R.fx.smoke(R.ex + (R01() - 0.5) * 1.2, R.ey - dir * 0.75, (R01() - 0.5) * 3, dir * (0.2 + R01() * 0.5), 0.3, 0.6, 0.5, 'dust'); R.fx.shake(0.06 * (lq.k || 1)); }
+  if (landEv === 0) v.landed = false;
   if (air && !v.air) { for (let i = 0; i < 4; i++) R.fx.smoke(R.ex + (R01() - 0.5) * 0.8, R.ey - dir * 0.75, (R01() - 0.5) * 2, dir * 0.3, 0.25, 0.5, 0.45, 'dust'); R.fx.flashAt(R.ex - sg * 0.8, R.ey, 0.45, 0.08, 4); }
   v.air = air;
   const by = P.by, w = Math.max(0.08, Math.abs(fc));      // 振り向きの途中は真横から見た幅が細くなる
@@ -575,7 +576,7 @@ function drawWalker(R, e, f, v) {
   for (const l of P.legs) leg(ctx, l.hx, by - 0.1, l.hx - l.f, l.y, -1);
   ctx.restore();
   // 胴は前のめり・止まると遅れて揺れる、上下は腰より少し遅れる。アンテナはしなる（shared/sway.js）
-  const ws = walkerSway(v.ws || (v.ws = {}), (e.vx || 0) * 60, by, R.dt);
+  const ws = walkerSway(v.ws || (v.ws = {}), (e.vx || 0) * 60, by - land * 0.1, R.dt);
   ctx.save(); ctx.translate(0, (ws.by - 0.1) * dir); ctx.rotate(ws.lean); ctx.translate(0, 0.1 * dir); ctx.scale(sg * w * (1 + land * 0.1), 1 - land * 0.12 + (air ? 0.05 : 0));
   putF(ctx, R.sp, body, f);
   { // アンテナ: 根元 (0.33, 0.44) から 0.2 の棒。先はしなりの分だけ横へ（向きの反転は sg で吸収されるので、世界の向きに直す）

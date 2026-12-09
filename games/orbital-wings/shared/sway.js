@@ -40,3 +40,13 @@ export function walkerSway(st, vxs, by, dt) {
   const ant = spring(st, 'wa', at, dt, W.antF, W.antZ);
   return { lean, by: b, ant };
 }
+// 着地の沈み込み（見た目だけ）: 落ちる速さに比例して深く・長く沈む。平らな所への跳び（着地 9 単位/秒）で深さ 1・長さ 0.2 秒
+export const LANDING = { ref: 9, min: 0.5, max: 1.8, dur: 0.2 };
+export function landSquash(st, air, vyAbs, dt) {
+  if (air) { st.lv = vyAbs; st.was = true; }
+  else if (st.was) { st.was = false; st.k = Math.max(LANDING.min, Math.min(LANDING.max, (st.lv || LANDING.ref) / LANDING.ref)); st.t = 0; }
+  if (st.k === undefined) return { k: 0, sq: 0 };
+  st.t = (st.t || 0) + Math.min(dt, 0.1);
+  const T = LANDING.dur * st.k, u = st.t / T;
+  return { k: st.k, sq: u >= 1 ? 0 : st.k * Math.sin(Math.PI * Math.min(1, u * 1.6)) * (1 - u) * 1.6 };   // 早く沈んでゆっくり戻る
+}

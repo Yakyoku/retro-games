@@ -8,7 +8,7 @@ import { WALKER_GAIT, drawAngle } from '../shared/gait.js';
 import { blink, shipIdle } from '../shared/idle.js';
 import { separate, CROWD } from '../shared/crowd.js';
 import { flinch } from '../shared/react.js';
-import { flameSway, shipHeft, walkerSway } from '../shared/sway.js';
+import { flameSway, shipHeft, walkerSway, landSquash } from '../shared/sway.js';
 import { MEDIUM, trace } from '../shared/medium.js';
 import { face, moodFrom } from '../shared/face.js';
 import { gazeAngle, picoEyes, picoTarget } from '../shared/gaze.js';
@@ -280,6 +280,23 @@ const stat = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y
   const settle = (a, eps) => a.findIndex((v, i) => a.slice(i).every((w) => Math.abs(w) < eps));
   const antA = A.slice(60, 150), body = B.slice(150, 240);
   out.walkerSway = { leanWalkRad: +lean0.toFixed(3), leanOvershootAfterStopRad: +peak.toFixed(3), leanOvershootPct: +(peak / Math.abs(lean0) * 100).toFixed(0), leanSettleSec: +(settle(after, 0.005) / 60).toFixed(2), antennaPeakRad: +Math.max(...antA.map(Math.abs)).toFixed(3), antennaSettleSec: +(settle(antA, 0.01) / 60).toFixed(2), bodyLagMin: +Math.min(...body).toFixed(3), bodyLagTicks: body.findIndex((v) => v === Math.min(...body)) };
+}
+
+// 5 着地の沈み込み: 実際のゲームで跳んだウォーカーの着地の速さごとに、沈む深さと長さ（全面）
+{
+  const rows = [];
+  for (let st = 1; st <= 7; st++) {
+    const g = new Game({ stage: st, difficulty: 'normal', lives: 99, mode: 'practice', seed: 21 + st, invincible: true }); const S = new Map();
+    for (let n = 0; n < 60 * 150 && !g.boss; n++) {
+      g.tick({ my: Math.sin(n / 50) * 0.5 }); g.drainEvents();
+      for (const e of g.enemies) { if (e.type !== 'walker' || e.dead) continue; const s = S.get(e.id) || S.set(e.id, { st: {}, sqMax: 0, t: 0, on: false }).get(e.id);
+        const r = landSquash(s.st, e.jump > 0, Math.abs(e.vyj || 0) * 60, TICK);
+        if (r.sq > 0) { if (!s.on) { s.on = true; s.sqMax = 0; s.t = 0; s.k = r.k; } s.sqMax = Math.max(s.sqMax, r.sq); s.t++; }
+        else if (s.on) { s.on = false; rows.push({ k: +s.k.toFixed(2), depth: +s.sqMax.toFixed(2), ticks: s.t }); } }
+    }
+  }
+  const by = (lo, hi) => { const a = rows.filter((r) => r.k >= lo && r.k < hi); return a.length ? { n: a.length, depth: +(a.reduce((x, r) => x + r.depth, 0) / a.length).toFixed(2), ticks: +(a.reduce((x, r) => x + r.ticks, 0) / a.length).toFixed(1) } : null; };
+  out.landing = { landings: rows.length, small: by(0, 0.9), flat: by(0.9, 1.15), drop: by(1.15, 9), kRange: [Math.min(...rows.map((r) => r.k)), Math.max(...rows.map((r) => r.k))] };
 }
 
 const file = process.argv[2];

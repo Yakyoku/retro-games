@@ -1,0 +1,1063 @@
+{
+ "at": "2026-12-09T15:16:07.341Z",
+ "cases": [
+  {
+   "variant": "2d",
+   "size": "375×667",
+   "label": "スマホ縦",
+   "spot": "左上",
+   "box": [
+    11,
+    215,
+    27,
+    235
+   ],
+   "hud": [
+    0,
+    0,
+    375,
+    44
+   ],
+   "out": false,
+   "underHud": false,
+   "margin": 11
+  },
+  {
+   "variant": "2d",
+   "size": "375×667",
+   "label": "スマホ縦",
+   "spot": "右上",
+   "box": [
+    348,
+    215,
+    364,
+    235
+   ],
+   "hud": [
+    0,
+    0,
+    375,
+    44
+   ],
+   "out": false,
+   "underHud": false,
+   "margin": 11
+  },
+  {
+   "variant": "2d",
+   "size": "375×667",
+   "label": "スマホ縦",
+   "spot": "左下",
+   "box": [
+    11,
+    457,
+    27,
+    485
+   ],
+   "hud": [
+    0,
+    0,
+    375,
+    44
+   ],
+   "out": false,
+   "underHud": false,
+   "margin": 11
+  },
+  {
+   "variant": "2d",
+   "size": "375×667",
+   "label": "スマホ縦",
+   "spot": "右下",
+   "box": [
+    348,
+    457,
+    364,
+    485
+   ],
+   "hud": [
+    0,
+    0,
+    375,
+    44
+   ],
+   "out": false,
+   "underHud": false,
+   "margin": 11
+  },
+  {
+   "variant": "2d",
+   "size": "375×667",
+   "label": "スマホ縦",
+   "spot": "中央",
+   "box": [
+    180,
+    332,
+    195,
+    360
+   ],
+   "hud": [
+    0,
+    0,
+    375,
+    44
+   ],
+   "out": false,
+   "underHud": false,
+   "margin": 180
+  },
+  {
+   "variant": "2d",
+   "size": "667×375",
+   "label": "スマホ横",
+   "spot": "左上",
+   "box": [
+    130,
+    48,
+    149,
+    70
+   ],
+   "hud": [
+    0,
+    0,
+    667,
+    44
+   ],
+   "out": false,
+   "underHud": false,
+   "margin": 4
+  },
+  {
+   "variant": "2d",
+   "size": "667×375",
+   "label": "スマホ横",
+   "spot": "右上",
+   "box": [
+    518,
+    48,
+    537,
+    70
+   ],
+   "hud": [
+    0,
+    0,
+    667,
+    44
+   ],
+   "out": false,
+   "underHud": false,
+   "margin": 4
+  },
+  {
+   "variant": "2d",
+   "size": "667×375",
+   "label": "スマホ横",
+   "spot": "左下",
+   "box": [
+    130,
+    326,
+    149,
+    359
+   ],
+   "hud": [
+    0,
+    0,
+    667,
+    44
+   ],
+   "out": false,
+   "underHud": false,
+   "margin": 16
+  },
+  {
+   "variant": "2d",
+   "size": "667×375",
+   "label": "スマホ横",
+   "spot": "右下",
+   "box": [
+    518,
+    326,
+    537,
+    359
+   ],
+   "hud": [
+    0,
+    0,
+    667,
+    44
+   ],
+   "out": false,
+   "underHud": false,
+   "margin": 16
+  },
+  {
+   "variant": "2d",
+   "size": "667×375",
+   "label": "スマホ横",
+   "spot": "中央",
+   "box": [
+    324,
+    182,
+    343,
+    214
+   ],
+   "hud": [
+    0,
+    0,
+    667,
+    44
+   ],
+   "out": false,
+   "underHud": false,
+   "margin": 138
+  },
+  {
+   "variant": "2d",
+   "size": "1024×768",
+   "label": "iPad 横",
+   "spot": "左上",
+   "box": [
+    69,
+    59,
+    109,
+    108
+   ],
+   "hud": [
+    0,
+    0,
+    1024,
+    55
+   ],
+   "out": false,
+   "underHud": false,
+   "margin": 4
+  },
+  {
+   "variant": "2d",
+   "size": "1024×768",
+   "label": "iPad 横",
+   "spot": "右上",
+   "box": [
+    915,
+    59,
+    955,
+    108
+   ],
+   "hud": [
+    0,
+    0,
+    1024,
+    55
+   ],
+   "out": false,
+   "underHud": false,
+   "margin": 4
+  },
+  {
+   "variant": "2d",
+   "size": "1024×768",
+   "label": "iPad 横",
+   "spot": "左下",
+   "box": [
+    69,
+    666,
+    109,
+    737
+   ],
+   "hud": [
+    0,
+    0,
+    1024,
+    55
+   ],
+   "out": false,
+   "underHud": false,
+   "margin": 31
+  },
+  {
+   "variant": "2d",
+   "size": "1024×768",
+   "label": "iPad 横",
+   "spot": "右下",
+   "box": [
+    915,
+    666,
+    955,
+    737
+   ],
+   "hud": [
+    0,
+    0,
+    1024,
+    55
+   ],
+   "out": false,
+   "underHud": false,
+   "margin": 31
+  },
+  {
+   "variant": "2d",
+   "size": "1024×768",
+   "label": "iPad 横",
+   "spot": "中央",
+   "box": [
+    492,
+    352,
+    532,
+    423
+   ],
+   "hud": [
+    0,
+    0,
+    1024,
+    55
+   ],
+   "out": false,
+   "underHud": false,
+   "margin": 297
+  },
+  {
+   "variant": "2d",
+   "size": "1280×800",
+   "label": "PC",
+   "spot": "左上",
+   "box": [
+    178,
+    62,
+    220,
+    113
+   ],
+   "hud": [
+    0,
+    0,
+    1280,
+    58
+   ],
+   "out": false,
+   "underHud": false,
+   "margin": 4
+  },
+  {
+   "variant": "2d",
+   "size": "1280×800",
+   "label": "PC",
+   "spot": "右上",
+   "box": [
+    1060,
+    62,
+    1102,
+    113
+   ],
+   "hud": [
+    0,
+    0,
+    1280,
+    58
+   ],
+   "out": false,
+   "underHud": false,
+   "margin": 4
+  },
+  {
+   "variant": "2d",
+   "size": "1280×800",
+   "label": "PC",
+   "spot": "左下",
+   "box": [
+    178,
+    694,
+    220,
+    768
+   ],
+   "hud": [
+    0,
+    0,
+    1280,
+    58
+   ],
+   "out": false,
+   "underHud": false,
+   "margin": 32
+  },
+  {
+   "variant": "2d",
+   "size": "1280×800",
+   "label": "PC",
+   "spot": "右下",
+   "box": [
+    1060,
+    694,
+    1102,
+    768
+   ],
+   "hud": [
+    0,
+    0,
+    1280,
+    58
+   ],
+   "out": false,
+   "underHud": false,
+   "margin": 32
+  },
+  {
+   "variant": "2d",
+   "size": "1280×800",
+   "label": "PC",
+   "spot": "中央",
+   "box": [
+    619,
+    367,
+    661,
+    440
+   ],
+   "hud": [
+    0,
+    0,
+    1280,
+    58
+   ],
+   "out": false,
+   "underHud": false,
+   "margin": 309
+  },
+  {
+   "variant": "2d",
+   "size": "1920×1080",
+   "label": "テレビ",
+   "spot": "左上",
+   "box": [
+    361,
+    123,
+    415,
+    189
+   ],
+   "hud": [
+    0,
+    0,
+    1920,
+    119
+   ],
+   "out": false,
+   "underHud": false,
+   "margin": 4
+  },
+  {
+   "variant": "2d",
+   "size": "1920×1080",
+   "label": "テレビ",
+   "spot": "右上",
+   "box": [
+    1505,
+    123,
+    1559,
+    189
+   ],
+   "hud": [
+    0,
+    0,
+    1920,
+    119
+   ],
+   "out": false,
+   "underHud": false,
+   "margin": 4
+  },
+  {
+   "variant": "2d",
+   "size": "1920×1080",
+   "label": "テレビ",
+   "spot": "左下",
+   "box": [
+    361,
+    944,
+    415,
+    1039
+   ],
+   "hud": [
+    0,
+    0,
+    1920,
+    119
+   ],
+   "out": false,
+   "underHud": false,
+   "margin": 41
+  },
+  {
+   "variant": "2d",
+   "size": "1920×1080",
+   "label": "テレビ",
+   "spot": "右下",
+   "box": [
+    1505,
+    944,
+    1559,
+    1039
+   ],
+   "hud": [
+    0,
+    0,
+    1920,
+    119
+   ],
+   "out": false,
+   "underHud": false,
+   "margin": 41
+  },
+  {
+   "variant": "2d",
+   "size": "1920×1080",
+   "label": "テレビ",
+   "spot": "中央",
+   "box": [
+    933,
+    519,
+    987,
+    614
+   ],
+   "hud": [
+    0,
+    0,
+    1920,
+    119
+   ],
+   "out": false,
+   "underHud": false,
+   "margin": 400
+  },
+  {
+   "variant": "3d",
+   "size": "375×667",
+   "label": "スマホ縦",
+   "spot": "左上",
+   "box": [
+    36,
+    245,
+    52,
+    266
+   ],
+   "hud": [
+    0,
+    0,
+    375,
+    44
+   ],
+   "out": false,
+   "underHud": false,
+   "margin": 36
+  },
+  {
+   "variant": "3d",
+   "size": "375×667",
+   "label": "スマホ縦",
+   "spot": "右上",
+   "box": [
+    323,
+    245,
+    342,
+    266
+   ],
+   "hud": [
+    0,
+    0,
+    375,
+    44
+   ],
+   "out": false,
+   "underHud": false,
+   "margin": 33
+  },
+  {
+   "variant": "3d",
+   "size": "375×667",
+   "label": "スマホ縦",
+   "spot": "左下",
+   "box": [
+    12,
+    434,
+    32,
+    457
+   ],
+   "hud": [
+    0,
+    0,
+    375,
+    44
+   ],
+   "out": false,
+   "underHud": false,
+   "margin": 12
+  },
+  {
+   "variant": "3d",
+   "size": "375×667",
+   "label": "スマホ縦",
+   "spot": "右下",
+   "box": [
+    344,
+    434,
+    366,
+    457
+   ],
+   "hud": [
+    0,
+    0,
+    375,
+    44
+   ],
+   "out": false,
+   "underHud": false,
+   "margin": 9
+  },
+  {
+   "variant": "3d",
+   "size": "375×667",
+   "label": "スマホ縦",
+   "spot": "中央",
+   "box": [
+    179,
+    333,
+    197,
+    355
+   ],
+   "hud": [
+    0,
+    0,
+    375,
+    44
+   ],
+   "out": false,
+   "underHud": false,
+   "margin": 178
+  },
+  {
+   "variant": "3d",
+   "size": "667×375",
+   "label": "スマホ横",
+   "spot": "左上",
+   "box": [
+    156,
+    69,
+    175,
+    91
+   ],
+   "hud": [
+    0,
+    0,
+    667,
+    44
+   ],
+   "out": false,
+   "underHud": false,
+   "margin": 25
+  },
+  {
+   "variant": "3d",
+   "size": "667×375",
+   "label": "スマホ横",
+   "spot": "右上",
+   "box": [
+    491,
+    70,
+    511,
+    91
+   ],
+   "hud": [
+    0,
+    0,
+    667,
+    44
+   ],
+   "out": false,
+   "underHud": false,
+   "margin": 26
+  },
+  {
+   "variant": "3d",
+   "size": "667×375",
+   "label": "スマホ横",
+   "spot": "左下",
+   "box": [
+    87,
+    310,
+    118,
+    335
+   ],
+   "hud": [
+    0,
+    0,
+    667,
+    44
+   ],
+   "out": false,
+   "underHud": false,
+   "margin": 40
+  },
+  {
+   "variant": "3d",
+   "size": "667×375",
+   "label": "スマホ横",
+   "spot": "右下",
+   "box": [
+    549,
+    310,
+    580,
+    335
+   ],
+   "hud": [
+    0,
+    0,
+    667,
+    44
+   ],
+   "out": false,
+   "underHud": false,
+   "margin": 40
+  },
+  {
+   "variant": "3d",
+   "size": "667×375",
+   "label": "スマホ横",
+   "spot": "中央",
+   "box": [
+    326,
+    171,
+    341,
+    193
+   ],
+   "hud": [
+    0,
+    0,
+    667,
+    44
+   ],
+   "out": false,
+   "underHud": false,
+   "margin": 127
+  },
+  {
+   "variant": "3d",
+   "size": "1024×768",
+   "label": "iPad 横",
+   "spot": "左上",
+   "box": [
+    152,
+    135,
+    193,
+    178
+   ],
+   "hud": [
+    0,
+    0,
+    1024,
+    55
+   ],
+   "out": false,
+   "underHud": false,
+   "margin": 80
+  },
+  {
+   "variant": "3d",
+   "size": "1024×768",
+   "label": "iPad 横",
+   "spot": "右上",
+   "box": [
+    829,
+    135,
+    867,
+    177
+   ],
+   "hud": [
+    0,
+    0,
+    1024,
+    55
+   ],
+   "out": false,
+   "underHud": false,
+   "margin": 80
+  },
+  {
+   "variant": "3d",
+   "size": "1024×768",
+   "label": "iPad 横",
+   "spot": "左下",
+   "box": [
+    23,
+    613,
+    84,
+    663
+   ],
+   "hud": [
+    0,
+    0,
+    1024,
+    55
+   ],
+   "out": false,
+   "underHud": false,
+   "margin": 23
+  },
+  {
+   "variant": "3d",
+   "size": "1024×768",
+   "label": "iPad 横",
+   "spot": "右下",
+   "box": [
+    936,
+    613,
+    993,
+    663
+   ],
+   "hud": [
+    0,
+    0,
+    1024,
+    55
+   ],
+   "out": false,
+   "underHud": false,
+   "margin": 31
+  },
+  {
+   "variant": "3d",
+   "size": "1024×768",
+   "label": "iPad 横",
+   "spot": "中央",
+   "box": [
+    493,
+    339,
+    527,
+    385
+   ],
+   "hud": [
+    0,
+    0,
+    1024,
+    55
+   ],
+   "out": false,
+   "underHud": false,
+   "margin": 283
+  },
+  {
+   "variant": "3d",
+   "size": "1280×800",
+   "label": "PC",
+   "spot": "左上",
+   "box": [
+    244,
+    114,
+    287,
+    162
+   ],
+   "hud": [
+    0,
+    0,
+    1280,
+    58
+   ],
+   "out": false,
+   "underHud": false,
+   "margin": 57
+  },
+  {
+   "variant": "3d",
+   "size": "1280×800",
+   "label": "PC",
+   "spot": "右上",
+   "box": [
+    995,
+    114,
+    1042,
+    162
+   ],
+   "hud": [
+    0,
+    0,
+    1280,
+    58
+   ],
+   "out": false,
+   "underHud": false,
+   "margin": 56
+  },
+  {
+   "variant": "3d",
+   "size": "1280×800",
+   "label": "PC",
+   "spot": "左下",
+   "box": [
+    92,
+    650,
+    160,
+    709
+   ],
+   "hud": [
+    0,
+    0,
+    1280,
+    58
+   ],
+   "out": false,
+   "underHud": false,
+   "margin": 91
+  },
+  {
+   "variant": "3d",
+   "size": "1280×800",
+   "label": "PC",
+   "spot": "右下",
+   "box": [
+    1125,
+    648,
+    1197,
+    709
+   ],
+   "hud": [
+    0,
+    0,
+    1280,
+    58
+   ],
+   "out": false,
+   "underHud": false,
+   "margin": 83
+  },
+  {
+   "variant": "3d",
+   "size": "1280×800",
+   "label": "PC",
+   "spot": "中央",
+   "box": [
+    623,
+    338,
+    662,
+    392
+   ],
+   "hud": [
+    0,
+    0,
+    1280,
+    58
+   ],
+   "out": false,
+   "underHud": false,
+   "margin": 281
+  },
+  {
+   "variant": "3d",
+   "size": "1920×1080",
+   "label": "テレビ",
+   "spot": "左上",
+   "box": [
+    447,
+    193,
+    504,
+    254
+   ],
+   "hud": [
+    0,
+    0,
+    1920,
+    119
+   ],
+   "out": false,
+   "underHud": false,
+   "margin": 74
+  },
+  {
+   "variant": "3d",
+   "size": "1920×1080",
+   "label": "テレビ",
+   "spot": "右上",
+   "box": [
+    1417,
+    193,
+    1475,
+    254
+   ],
+   "hud": [
+    0,
+    0,
+    1920,
+    119
+   ],
+   "out": false,
+   "underHud": false,
+   "margin": 74
+  },
+  {
+   "variant": "3d",
+   "size": "1920×1080",
+   "label": "テレビ",
+   "spot": "左下",
+   "box": [
+    238,
+    891,
+    331,
+    963
+   ],
+   "hud": [
+    0,
+    0,
+    1920,
+    119
+   ],
+   "out": false,
+   "underHud": false,
+   "margin": 117
+  },
+  {
+   "variant": "3d",
+   "size": "1920×1080",
+   "label": "テレビ",
+   "spot": "右下",
+   "box": [
+    1584,
+    891,
+    1672,
+    963
+   ],
+   "hud": [
+    0,
+    0,
+    1920,
+    119
+   ],
+   "out": false,
+   "underHud": false,
+   "margin": 117
+  },
+  {
+   "variant": "3d",
+   "size": "1920×1080",
+   "label": "テレビ",
+   "spot": "中央",
+   "box": [
+    932,
+    486,
+    981,
+    553
+   ],
+   "hud": [
+    0,
+    0,
+    1920,
+    119
+   ],
+   "out": false,
+   "underHud": false,
+   "margin": 367
+  }
+ ],
+ "problems": [],
+ "errs": [],
+ "summary": {
+  "cases": 50,
+  "problems": 0,
+  "minMarginPx": 4
+ },
+ "note": "自機（跳ねの高さ 0.7 を足した絵）が盤の四隅と中央のどこにいても、5 つの画面の大きさで画面の外に出ず HUD に隠れないか。margin は画面の端（上は HUD の下端）までのいちばん近い余り（px）"
+}

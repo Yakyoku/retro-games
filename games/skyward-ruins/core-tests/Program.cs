@@ -9,6 +9,7 @@ static class Program
     static int pass, fail;
     static void Check(bool ok, string name) { if (ok) pass++; else { fail++; Console.WriteLine("  FAIL: " + name); } }
     static Tuning T = new Tuning();
+    const double ALLOC_LIMIT = 8;   // バイト/フレーム。弾の使い回し前は 58、後は約 1
     static List<AreaData> Areas = Stage.BuildAll(T);
 
     static int Main(string[] args)
@@ -30,6 +31,7 @@ static class Program
         Run("difficulty", TestDifficulty);
         Run("extend", TestExtend);
         Run("determinism", TestDeterminism);
+        Run("alloc", TestAlloc);
         Run("respawn no dup reward", TestRespawnNoDup);
         Run("long bot play", TestLongPlay);
         Run("fairness audit", TestFairness);
@@ -377,6 +379,29 @@ static class Program
         var r = new Rng(seed); var l = new List<InputFrame>(); InputFrame cur = default;
         for (int i = 0; i < n; i++) { if (i % 20 == 0) cur = new InputFrame { mx = r.Range(-1, 1), my = r.Range(-1, 1), air = r.Chance(0.7f), ground = r.Chance(0.5f) }; l.Add(cur); }
         return l;
+    }
+
+    static void TestAlloc()
+    {
+        // 1 フレームあたりに Sim.Step が作るヒープの量（WebGL の GC の元）。各回とも最初の 10 秒で弾や一覧の入れ物が育った後を測る
+        // ゲームオーバーになったら測定を止めて作り直し、遊んでいるフレームだけを数える
+        long bytes = 0; int frames = 0, fired = 0, kills = 0;
+        for (int run = 0; run < 6; run++)
+        {
+            var s = NewSim(Difficulty.Standard, 8 + run); var inp = Script(60 * 60, (uint)(5 + run));
+            for (int i = 0; i < 600; i++) s.Step(inp[i]);
+            for (int i = 600; i < inp.Count && s.State != SimState.GameOver; i++)
+            {
+                long b0 = GC.GetAllocatedBytesForCurrentThread();
+                s.Step(inp[i]);
+                bytes += GC.GetAllocatedBytesForCurrentThread() - b0; frames++;
+                foreach (var e in s.Events) { if (e.type == EvType.EnemyFire) fired++; if (e.type == EvType.AirKill || e.type == EvType.GroundKill) kills++; }
+            }
+        }
+        double per = bytes / (double)Math.Max(1, frames);
+        Console.WriteLine($"  Sim.Step のヒープ確保 {per:0.0} バイト/フレーム（{frames} フレーム・敵の発射 {fired} 回・撃破 {kills}）");
+        Check(frames > 3000 && fired > 50, "alloc measurement covers real play");
+        Check(per < ALLOC_LIMIT, "Sim.Step allocates little per frame");
     }
 
     static void TestDeterminism()

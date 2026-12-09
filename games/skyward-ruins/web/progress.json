@@ -744,6 +744,21 @@
         "stability": 4,
         "release": 2
       }
+    },
+    {
+      "at": "2026-12-09T02:25:00Z",
+      "what": "安定性（4 のまま）：alloc-check.py の対象をゲーム本体（Core の Sim.Step）にも広げ、地上物の掃除で Scroll を読むラムダが毎フレーム作られていた所を自前の詰め直しに変更。さらに Core テストに「遊んでいるフレームだけで Sim.Step が作るヒープの量」を実測する項目を追加（後半エリア 6 本・8715 フレーム）：弾の使い回し前の Sim は 58 バイト/フレーム、今は 1.3 バイト/フレーム。上限 8 バイトを合格条件に（258 件合格。固定入力の結果も一致）。Unity の CI は引き続きライセンス認証で停止（UNITY_PASSWORD 待ち）",
+      "scores": {
+        "character": 9,
+        "mechanics": 9,
+        "stages": 9,
+        "play2d": 4,
+        "play3d": 4,
+        "sound": 8,
+        "ui": 5,
+        "stability": 4,
+        "release": 2
+      }
     }
   ],
   "lastDeployJST": "",

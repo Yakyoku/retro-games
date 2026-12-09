@@ -4,6 +4,7 @@
 import { writeFileSync } from 'node:fs';
 import { Game } from '../../shared/core/game.js';
 import { Animator, playerAnimState, enemyAnimState, SKEL } from '../../shared/art/pose.js';
+import { ESC_SPEED as ESC_SPEED_M, level, FLOOR_H } from '../../shared/core/const.js';
 
 const FPS = +(process.env.FPS || 60), DT = 1 / FPS;
 const R = {};
@@ -457,6 +458,39 @@ function contacts(p, o) {
   const tiltMaxDeg = round(Math.max(...log.map((l) => Math.abs(l.tilt))) * 180 / Math.PI, 1);
   const lensSteps = log.slice(1).map((l, i) => Math.abs(l.lx - log[i].lx)); 
   R.buddy = { bodyTurn: after(0.5, 'turn', 1, -1), bodyMoveAcross: bodyX, lens: after(1.8, 'lx', 1, -1), tiltMaxDeg, lensMaxStepPerFrame: round(Math.max(...lensSteps), 3) };
+}
+
+
+// ---- エスカレーターの乗り降り: 乗り口の 0.5m 手前から歩いて乗る → 上で降りて立ち止まる。体の飛び・足が段をこすらないか・着地の回数 ----
+{
+  const { escTread } = await import('../../shared/art/pose.js');
+  const out = {};
+  for (const off of [0.5, 0]) {
+    const g = setup(); const A = new Animator(4); let t = 0; const e = g.stage.escalators[0]; const p = g.player;
+    const tread = (x) => { const u = (x - e.xBot) / (e.xTop - e.xBot); if (u < 0 || u > 1) return u < 0 ? level(e.upper - 1) : level(e.upper); return level(e.upper - 1) + FLOOR_H * u + escTread(e, u); };
+    const d = Math.sign(e.xTop - e.xBot); // 乗り口の手前から、上る向きへ歩いて近づく
+    p.x = e.xBot - d * (off + 0.4); p.y = level(e.upper - 1); p.face = d;
+    for (let i = 0; i < 40; i++) frame(g, A, {}, (t += DT));
+    while ((e.xBot - d * off - p.x) * d > 0) frame(g, A, d > 0 ? { right: true } : { left: true }, (t += DT));
+    g.startEsc(e, 1);
+    let prevX = p.x, prevY = p.y, jump = 0, scrape = 0, pen = 0, lands = 0, prevC = null, i = 0, boardLands = 0;
+    for (; i < FPS * 12 && (p.state === 'esc' || i < FPS * 0.1); i++) {
+      const r = frame(g, A, {}, (t += DT)); jump = Math.max(jump, Math.hypot(p.x - prevX, p.y - prevY) - ESC_SPEED_M * DT); prevX = p.x; prevY = p.y;
+      const f = Math.sign(r.o.faceV || 1);
+      const c = r.o.pose.legs.map((L) => { const pts = [L.heel, L.toe].map((q) => ({ x: p.x + f * q[0], y: p.y + q[1] })); const lo = Math.min(...pts.map((q) => q.y - tread(q.x))); return { x: (pts[0].x + pts[1].x) / 2, lo }; });
+      if (i < FPS * 0.5) for (const q of c) pen = Math.max(pen, -q.lo);
+      if (prevC && i < FPS * 0.5) c.forEach((q, k) => { const P0 = prevC[k]; const rel = (q.x - p.x) - (P0.x - prevX + (p.x - prevX)); if (q.lo < 0.01 && P0.lo < 0.01 && Math.abs((q.x - P0.x) - (p.x - prevX) * 0) > 0) {} ; if (P0.lo >= 0.012 && q.lo < 0.012) boardLands++; });
+      prevC = c;
+    }
+    // 降りて立ち止まる 0.8 秒
+    let exitLands = 0, exitSlip = 0; prevC = null; let px0 = p.x;
+    for (let k = 0; k < FPS * 0.8; k++) { const r = frame(g, A, {}, (t += DT)); const f = Math.sign(r.o.faceV || 1);
+      const c = r.o.pose.legs.map((L) => ({ hx: p.x + f * L.heel[0], hy: L.heel[1], tx: p.x + f * L.toe[0], ty: L.toe[1] }));
+      if (prevC) c.forEach((q, j) => { const P0 = prevC[j]; if (Math.min(P0.hy, P0.ty) >= 0.012 && Math.min(q.hy, q.ty) < 0.012) exitLands++; if (q.hy < 0.012 && P0.hy < 0.012) exitSlip = Math.max(exitSlip, Math.abs(q.hx - P0.hx)); if (q.ty < 0.012 && P0.ty < 0.012) exitSlip = Math.max(exitSlip, Math.abs(q.tx - P0.tx)); });
+      prevC = c; }
+    out['from' + off + 'm'] = { rootJumpMaxCmPerFrame: round(Math.max(0, jump) * 100, 1), boardFootLandings: boardLands, boardPenetrationMaxCm: round(pen * 100, 1), exitFootLandings: exitLands, exitSlipMaxCm: round(exitSlip * 100, 2) };
+  }
+  R.escalatorBoard = out;
 }
 
 R.fps = FPS;

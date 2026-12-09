@@ -254,8 +254,10 @@ export class Game {
       p.escS = Math.min(1, p.escS + ESC_SPEED * dt / len);
       const a = p.escDir < 0 ? { x: e.xTop, y: level(e.upper) } : { x: e.xBot, y: level(e.upper - 1) };
       const b = p.escDir < 0 ? { x: e.xBot, y: level(e.upper - 1) } : { x: e.xTop, y: level(e.upper) };
-      p.x = a.x + (b.x - a.x) * p.escS; p.y = a.y + (b.y - a.y) * p.escS;
-      p.escU = p.escDir < 0 ? 1 - p.escS : p.escS; // 下の乗り口 0 → 上 1
+      p.x = a.x + (b.x - a.x) * p.escS; p.y = a.y + (b.y - a.y) * Math.max(0, p.escS);
+      // 乗り口から少し離れた所で乗ったときは、最初の 0.6m で乗り口の線へ寄せる（1 フレームで飛ばない）
+      if (p.escFrom) { const k = Math.min(1, p.escS * len / 0.6), w = 1 - k * k * (3 - 2 * k); p.x += (p.escFrom.x - a.x) * w; p.y += (p.escFrom.y - a.y) * w; if (k >= 1) p.escFrom = null; }
+      p.escU = p.escDir < 0 ? 1 - Math.max(0, p.escS) : Math.max(0, p.escS); // 下の乗り口 0 → 上 1
       p.face = Math.sign(b.x - a.x) || p.face;
       if (inp.fire && p.fireCd <= 0) this.playerFire(p.y + P.gunStand);
       if (p.escS >= 1) { p.state = 'play'; p.grounded = true; p.support = { kind: 'floor' }; p.vy = 0; p.fallFrom = p.y; this.emit('escEnd'); }
@@ -466,7 +468,9 @@ export class Game {
   }
   startEsc(e, dir) {
     const p = this.player;
-    p.state = 'esc'; p.esc = e; p.escDir = dir; p.escS = 0; e.runDir = dir; p.crouch = false; p.h = P.h; p.grounded = true; p.support = null;
+    // 乗り口の手前で乗ったら、乗り口までは平らなまま同じ速さで進む（escS < 0）。乗り口を少し過ぎていたら最初の 0.6m で線へ寄せる
+    const ax = dir < 0 ? e.xTop : e.xBot, bx = dir < 0 ? e.xBot : e.xTop, before = (ax - p.x) * Math.sign(bx - ax);
+    p.state = 'esc'; p.esc = e; p.escDir = dir; p.escS = before > 0 ? -before / Math.abs(bx - ax) : 0; p.escFrom = before > 0 ? null : { x: p.x, y: p.y }; e.runDir = dir; p.crouch = false; p.h = P.h; p.grounded = true; p.support = null;
     this.emit('escStart', { esc: e.id, dir });
   }
 

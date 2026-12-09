@@ -510,13 +510,24 @@ function contacts(p, o) {
   const lensSteps = log.slice(1).map((l, i) => Math.abs(l.lx - log[i].lx)); 
   // 止まり際: 主人公が 3.2m/秒で 1.5 秒歩いて止まったとき、BIT が止まった位置からどれだけ行き過ぎて戻るか・落ち着くまで
   const q = { x: 2, y: 0, face: 1 }; const bb = new BuddyMotion(q); const xs = []; let tStop = 1.5;
-  for (let i = 0; i < FPS * 4; i++) { const t = i * DT; q.x += 3.2 * Math.max(0, Math.min(1, (tStop - t) / 0.08 + 1)) * DT; /* ゲームと同じ 0.08 秒の減速 */ bb.update(q, DT, t, { gx: 1 }); xs.push({ t, x: bb.x, tilt: bb.tilt }); }
+  for (let i = 0; i < FPS * 4; i++) { const t = i * DT; q.x += 3.2 * Math.max(0, Math.min(1, (tStop - t) / 0.08 + 1)) * DT; /* ゲームと同じ 0.08 秒の減速 */ bb.update(q, DT, t, { gx: 1 }); xs.push({ t, x: bb.x, yAbs: bb.y, tilt: bb.tilt, prop: bb.propW }); }
   const fin = xs.at(-1).x; const aft = xs.filter((l) => l.t >= tStop);
   const peak = Math.max(...aft.map((l) => l.x)); const settle = aft.findLastIndex((l) => Math.abs(l.x - fin) > 0.01);
   const stopOvershootCm = round((peak - fin) * 100, 1), stopSettleSec = round((settle + 1) * DT, 3);
   const deg = (v) => round(v * 180 / Math.PI, 1);
   const cruiseTiltDeg = deg(xs.find((l) => l.t >= 1.2).tilt), brakeTiltMinDeg = deg(Math.min(...aft.filter((l) => l.t < tStop + 0.6).map((l) => l.tilt)));
   const tiltSteps = xs.slice(1).map((l, i) => Math.abs(l.tilt - xs[i].tilt) / DT); const tiltMaxRateDegPerSec = deg(Math.max(...tiltSteps));
+  // 止まり際の浮き沈み（同じ動きで沈みを切った場合との高さの差）とプロペラの回転（rad/秒）: 浮いているだけ・歩きに付いていく・ブレーキ
+  const { BUDDY_K } = await import('../../shared/art/buddy.js'); const dA = BUDDY_K.dipA; BUDDY_K.dipA = 0;
+  const q2 = { x: 2, y: 0, face: 1 }; const b2 = new BuddyMotion(q2); const ys0 = [];
+  for (let i = 0; i < FPS * 4; i++) { const t = i * DT; q2.x += 3.2 * Math.max(0, Math.min(1, (tStop - t) / 0.08 + 1)) * DT; b2.update(q2, DT, t, { gx: 1 }); ys0.push(b2.y); }
+  BUDDY_K.dipA = dA;
+  const diff = xs.map((l, i) => l.yAbs - ys0[i]);
+  const win = xs.map((l, i) => ({ t: l.t, d: diff[i] })).filter((l) => l.t >= tStop - 0.1 && l.t < tStop + 1.2);
+  const mn = Math.min(...win.map((l) => l.d)); const iMin = win.findIndex((l) => l.d === mn);
+  const back = win.slice(iMin).findIndex((l) => l.d > mn * 0.1);
+  const brakeWin = aft.filter((l) => l.t < tStop + 0.8);
+  R.buddyBrake = { dipCm: round(-mn * 100, 1), dipAtSec: round(win[iMin].t - tStop, 3), dipBackTo10pctSec: back < 0 ? null : round(win[iMin + back].t - tStop, 3), propHover: round(xs.at(-1).prop, 1), propCruise: round(xs.find((l) => l.t >= 1.2).prop, 1), propBrakeMax: round(Math.max(...brakeWin.map((l) => l.prop)), 1) };
   R.buddy = { stopOvershootCm, stopSettleSec, cruiseTiltDeg, brakeTiltMinDeg, tiltMaxRateDegPerSec, bodyTurn: after(0.5, 'turn', 1, -1), bodyMoveAcross: bodyX, lens: after(1.8, 'lx', 1, -1), tiltMaxDeg, lensMaxStepPerFrame: round(Math.max(...lensSteps), 3) };
 }
 

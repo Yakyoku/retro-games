@@ -619,8 +619,11 @@ export class Renderer3D {
       x.fillStyle = 'rgba(10,20,14,0.8)'; x.beginPath(); x.roundRect(512 - w / 2, 20, w, 120, 60); x.fill();
       x.fillStyle = '#ffe9a8'; x.fillText(text, 512, 84); G.tex.needsUpdate = true; G.text = text;
     }
-    if (first) { const ps = g.pegs; const cx = ps.reduce((s, p) => s + p.x, 0) / ps.length; const my = Math.max(...ps.map((p) => p.y)); G.label.position.set(cx - 12, 1.6, my - 9 + 2.2); }
-    else G.label.position.set((g.red.x + g.blue.x) / 2 - 12, 2.2 + bob, Math.min(g.red.y, g.blue.y) - 9 - 1.2);
+    // VR の小さな庭（60%）では長い文（縮めて約 51px）が 0.82 度だった（tools/vr-text-audit.mjs）。案内の字はポップの補足（46px／256px・1.6 単位）より
+    // 約 1.55 倍大きいので、popK ÷ 1.55 の倍率（1 未満にはしない）で同じ角度にそろえる
+    const k = Math.max(1, (this.popK || 1) / 1.55); G.label.scale.set(9 * k, 1.4 * k, 1);
+    if (first) { const ps = g.pegs; const cx = ps.reduce((s, p) => s + p.x, 0) / ps.length; const my = Math.max(...ps.map((p) => p.y)); G.label.position.set(cx - 12, 1.6 + 0.7 * (k - 1), my - 9 + 2.2); }
+    else G.label.position.set((g.red.x + g.blue.x) / 2 - 12, 2.2 + 0.7 * (k - 1) + bob, Math.min(g.red.y, g.blue.y) - 9 - 1.2);
   }
   ringFx(x, y, color, delay = 0) {
     if (!this.ringGeo) this.ringGeo = new THREE.TorusGeometry(0.5, 0.05, 8, 40).rotateX(Math.PI / 2);

@@ -1,7 +1,7 @@
 // VR の文字の見かけの大きさの点検（自動）。ヘッドセットの中では文字の大きさは画素ではなく「目から見た角度」で決まるので、
 // 3D のページで VR の板（メニュー・HUD・お知らせ）に描かれる文字を fillText ごとに記録し、板の位置と向き（vrui.place）から
 // 文字の上下の端を世界の座標に直して、目 (0, 目の高さ, 0) から見た角度を出す。
-// 卓上（座る 1.15m・立つ 1.6m）と没入（同じ 2 つ）×庭の大きさ 0.6・1・1.6 の 12 通り × メニュー 7 種・HUD・お知らせ 3 種・庭の上に浮かぶ文字 3 種。
+// 卓上（座る 1.15m・立つ 1.6m）と没入（同じ 2 つ）×庭の大きさ 0.6・1・1.6 の 12 通り × メニュー 7 種・HUD・お知らせ 3 種・庭の上に浮かぶ文字 3 種・練習 1 の盤上の案内 2 種。
 // 基準（Claude の判断。Quest 3 は視野の中心で約 25 画素/度）: 本文 1.0 度（約 25 画素）以上、読みがな 0.6 度（約 15 画素）以上、
 // 文字が板の外にはみ出さない、板の縦の広がり 70 度以下、目から 0.5m より近い板は無い。デバッグ用の表示（?debug=1 の等幅の字）は数えない。
 // 使い方: 作品フォルダで node tools/vr-text-audit.mjs（ビルド済みの dist）。結果は docs/vr-text-audit.json
@@ -28,7 +28,7 @@ await page.evaluate(() => {
   window.__rec = [];
   const P = CanvasRenderingContext2D.prototype, orig = P.fillText;
   P.fillText = function (t, x, y, mw) {
-    const v = window.__vrui; const panel = v && (this === v.menu.g ? 'menu' : this === v.hudP.g ? 'hud' : this === v.ban.g ? 'ban' : window.__popC && this.canvas === window.__popC ? 'pop' : null);
+    const v = window.__vrui; const panel = v && (this === v.menu.g ? 'menu' : this === v.hudP.g ? 'hud' : this === v.ban.g ? 'ban' : window.__popC && this.canvas === window.__popC ? 'pop' : window.__guideC && this.canvas === window.__guideC ? 'guide' : null);
     if (panel && window.__rec) {
       const px = +(/([\d.]+)px/.exec(this.font) || [0, 0])[1], w = this.measureText(String(t)).width;
       const x0 = this.textAlign === 'center' ? x - w / 2 : this.textAlign === 'right' ? x - w : x;
@@ -100,6 +100,31 @@ const res = await page.evaluate(async ({ LIMITS }) => {
       for (const q of L) { const deg = 2 * Math.atan(q.px / 256 * hM / 2 / d) * 180 / Math.PI; if (deg < minBody) { minBody = deg; worst = q.t; } }
       cases.push({ scale, posture, size, panel: 'pop:' + text, distM: +d.toFixed(2), panelM: +(Math.hypot(e[0], e[1], e[2])).toFixed(3), panelHDeg: 0, minBodyDeg: +minBody.toFixed(2), minRubyDeg: null, smallest: worst, overflow: [] });
       for (const p of r3.popPool) p.visible = false;
+    }
+  }
+  // 練習 1 の盤上の案内（Sprite、canvas 1024×160）。2 つの文を描き直させて字の大きさを記録し、毎フレームの updateLessonGuide が決める大きさ・位置で測る
+  app.startGame('practice', 'lesson', 0);
+  for (let i = 0; i < 600 && app.game.phase !== 'play'; i++) await wait(50);
+  await wait(300);
+  const G = r3.guide, gl = app.game;
+  const guideTexts = [];
+  for (const anchored of [false, true]) {
+    window.__guideC = G.c; grab(); G.text = '';
+    if (anchored) Object.defineProperty(gl.rope, 'anchors', { value: [0], configurable: true, writable: true });
+    r3.updateLessonGuide(gl, 0);
+    guideTexts.push([anchored, grab().filter((q) => q.panel === 'guide')]);
+  }
+  window.__guideC = null;
+  for (const scale of ['table', 'immersive']) for (const posture of ['seated', 'standing']) for (const size of [0.6, 1, 1.6]) {
+    const eye = eyeOf[posture], imm = scale === 'immersive';
+    r3.setMode({ scale, posture, h: 0, d: 0, size, inXR: true, eye });
+    v.place(r3.garden, r3.s, imm, eye);
+    for (const [anchored, L] of guideTexts) {
+      gl.rope.anchors = anchored ? [0] : []; G.text = ''; r3.updateLessonGuide(gl, 0); r3.garden.updateMatrixWorld(true);
+      const e = G.label.matrixWorld.elements, C = new THREE_V(e[12], e[13], e[14]), hM = Math.hypot(e[4], e[5], e[6]), d = C.dist(new THREE_V(0, eye, 0));
+      let minBody = 99, worst = null;
+      for (const q of L) { const deg = 2 * Math.atan(q.px / 160 * hM / 2 / d) * 180 / Math.PI; if (deg < minBody) { minBody = deg; worst = q.t; } }
+      cases.push({ scale, posture, size, panel: 'guide:' + (anchored ? 'よこぎる' : 'かける'), distM: +d.toFixed(2), panelM: +(Math.hypot(e[0], e[1], e[2])).toFixed(3), panelHDeg: 0, minBodyDeg: +minBody.toFixed(2), minRubyDeg: null, smallest: worst, overflow: [] });
     }
   }
   return { cases, menuH };

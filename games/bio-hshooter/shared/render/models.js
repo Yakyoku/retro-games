@@ -505,7 +505,7 @@ B.stilter = () => {
     return { hx, z, thigh, shin, knee, rest: hx * 1.7, fw: null, lift: 0, from: 0, to: 0, t: 1 };
   });
   let sq = { x: 1, v: 0 }; const st = { bx: null, sc: 0, acc: 0 }; const eyeBase = eye.position.clone(); const blink = makeBlink(Math.random() * 9);
-  return { obj: g, legs, body, anim(e, t, a = 1, dt = 1 / 60, ctx = {}) {
+  return { obj: g, legs, body, ground: FLOOR, /* 足の裏の高さ（world.js が出現・被弾の大きさの変化をここを支点にする） */ anim(e, t, a = 1, dt = 1 / 60, ctx = {}) {
     g.rotation.z = e.flip ? Math.PI : 0;
     const sgn = e.flip ? -1 : 1, bx = ctx.x ?? 0;
     const crouch = e.crouch > 0 ? 1 - e.crouch / 12 : 0, land = e.land > 0 ? e.land / 12 : 0;
@@ -518,6 +518,10 @@ B.stilter = () => {
     // 動き（2026-12-09）: 足の位置はワールド座標（盤面 x＋scroll）で覚える。以前は盤面座標だったので、立っている足が地面ごとスクロールの速さ（2.2u/s）で滑っていた。
     // 足の高さは足の真下の地形に合わせる（坂・段差で足が浮く・めり込むのを防ぐ）。天井を歩く個体は ceil を使い、体が逆さなので符号を反転
     const sc = ctx.scroll ?? 0, by = ctx.y ?? 0, gnd = (wx) => { const f = e.flip ? ctx.ceil : ctx.floor; if (!f) return FLOOR; const v = (f(wx) - by) * (e.flip ? -1 : 1); return Math.max(FLOOR - 0.45, Math.min(FLOOR + 0.45, v)); };
+    const gndRaw = (wx) => { const f = e.flip ? ctx.ceil : ctx.floor; if (!f) return FLOOR; return (f(wx) - by) * (e.flip ? -1 : 1); };
+    // 動き 4 番（自走 169）: 踏み出す先の地面が脚の届く高さ（±0.45）の外なら、近くの届く所（前後 0.12u ずつ、±0.36u まで）へずらして置く（以前は足が段差の上で浮いたり埋まったりした）
+    const STEP_TRY = [0, -0.12, 0.12, -0.24, 0.24, -0.36, 0.36], reachable = (wx) => Math.abs(gndRaw(wx) - FLOOR) <= 0.45;
+    const footTarget = (wx) => { for (const o of STEP_TRY) if (reachable(wx + o)) return wx + o; return wx; };
     // 動き 1 番（自走 150）: 足の運び（踏み出す判定と一歩の進み）は 240Hz の固定刻みで回す。描画のコマごとに判定していたので、
     // 歩数/秒が 30/60/120fps で 8.2/7.5/7.2 とずれていた（踏み出しの判定がコマの境目まで遅れ、一歩の終わりの余りも捨てていた）
     const H = 1 / 240; if (st.bx == null || e.air) { st.bx = bx; st.sc = sc; st.acc = 0; }
@@ -535,7 +539,7 @@ B.stilter = () => {
         legs.forEach((L, i) => { const dev = Math.abs(fx[i] - L.rest); if (dev <= STEP_DEV) return;
           const rest = fx.filter((_, j) => j !== i), lo = Math.min(...rest), hi = Math.max(...rest), m = Math.min(-lo, hi); // 残る支えに対する体の中心（0）の余裕
           const sc2 = Math.min(m, 0.15) * 4 + dev; if (sc2 > bestS) { bestS = sc2; best = i; } });
-        if (best >= 0) { const L = legs[best]; L.from = L.fwWorld; L.to = bxk + sck + (L.rest + walkDir * 0.22) * sgn; L.fromY = gnd(L.fwWorld); L.t = 0; }
+        if (best >= 0) { const L = legs[best]; L.from = L.fwWorld; L.to = footTarget(bxk + sck + (L.rest + walkDir * 0.22) * sgn); L.fromY = gnd(L.fwWorld); L.t = 0; }
       }
       for (const L of legs) {
         if (L.t < 1) { L.t = Math.min(1, L.t + H / 0.13); if (L.t >= 1 && ctx.step) ctx.step(legs.indexOf(L)); /* 足音: 足が地面に着いた刻みで鳴らす（world 側で 60ms に 1 回まで） */ const sm = L.t * L.t * (3 - 2 * L.t); L.fwWorld = L.from + (L.to - L.from) * sm; }
@@ -917,5 +921,5 @@ export function buildEnemy(e) {
   addOutline(r.obj, e.boss ? 0.045 : Math.max(0.012, e.r * 0.035), e.boss || e.r >= 0.8 ? 1 : 2);
   let flash = null;
   if (!e.boss) { flash = flashShell(e.r * 1.05); holder.add(flash); }
-  return { obj: holder, inner: r.obj, anim: r.anim, face: !!r.face, organic: !!r.organic, chains: r.chains || null, flash, boss: !!e.boss, legs: r.legs || null, body: r.body || null, servo: r.servo || null /* 測定用（tools/motion.mjs・tests） */ };
+  return { obj: holder, inner: r.obj, anim: r.anim, face: !!r.face, organic: !!r.organic, chains: r.chains || null, flash, boss: !!e.boss, legs: r.legs || null, body: r.body || null, ground: r.ground ?? null, servo: r.servo || null /* 測定用（tools/motion.mjs・tests） */ };
 }

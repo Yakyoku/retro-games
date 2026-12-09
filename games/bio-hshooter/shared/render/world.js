@@ -473,6 +473,7 @@ export class World {
       if (!m.face) m.obj.rotation.z = rz;
       const rc = m.recoil * (m.boss ? 0.12 : 0.22);
       if (m.trem > 0.01) { m.trem *= Math.exp(-14 * dt); const A = m.trem * (0.035 + 0.05 * (e.maxHp > 0 ? Math.max(0, 1 - e.hp / e.maxHp) : 0)); jx += Math.sin(this.t * 83 + m.phase) * A; jy += Math.sin(this.t * 71 + m.phase * 1.7) * A; }
+      if (m.ground != null && !e.air) jy += m.ground * (e.flip ? -1 : 1) * (1 - Math.abs(sy)); // 動き 4 番（自走 169）: 地面に立つもの（スティルター）は出現のふくらみと被弾のつぶれを足の裏を支点に（以前は体の中心で縮むので、出現の 0.24 秒は足が地面から浮いた）
       m.obj.position.set(x + jx + m.kx * (m.boss ? 0.05 : 0.08) - Math.cos(m.fireAng || 0) * rc, y + jy + m.ky * (m.boss ? 0.05 : 0.08) - Math.sin(m.fireAng || 0) * rc, e.boss ? -0.4 : 0);
       if (m.flash) {
         // 削れていく感じ: 減った割合 dmg で光の色が白→橙赤へ。半分を切ったら弱い光が脈打ち続ける（あと少しで倒せると分かる）

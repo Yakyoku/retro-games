@@ -46,6 +46,7 @@ export function playerGeos() {
   for (const s of [1, -1]) {
     g.push(P(box(0.45, 0.4, 11.4), { c: C.accent, e: 2.4 }, { p: [s * 9.3, -0.3, 1.9], r: [0, -s * 0.925, 0] }));           // 前縁の光
     g.push(P(sphere(0.55, 8, 6), { c: s > 0 ? 0x7dffb0 : 0xff6a6a, e: 4, f: 3 }, { p: [s * 14.1, -0.2, 8.2] }));              // 翼端灯
+    g.push(P(box(1.5, 1.0, 3.2, 0.3), { c: C.gold, m: 0.9, r: 0.24, f: 1 }, { p: [s * 13.4, -0.25, 4.4], r: [0, -s * 0.5, 0] })); // 159〜160 回目: 翼端の金（2D と同じ。味方の色＝シアン＋金）
     g.push(P(box(2.4, 2.1, 7.5, 0.5), midO, { p: [s * 3.5, 0.3, 2.5] }));                                                      // 吸気口の覆い
     g.push(P(box(1.7, 1.3, 0.4), { c: 0x05080e, m: 0.2, r: 0.9 }, { p: [s * 3.5, 0.3, -1.3] }));                               // 吸気口の暗がり
     g.push(P(box(1.5, 0.25, 0.3), { c: C.accent, e: 1.6 }, { p: [s * 3.5, 1.0, -1.25] }));
@@ -62,7 +63,7 @@ export function playerGeos() {
   g.push(P(hullZ([[0, -9.5], [1.5, -8], [1.75, -3], [1.5, -1], [0, -0.5]], 12, 1, 0.5), midO, { p: [0, 1.25, 0] })); // 操縦席の縁
   const body = merge(g);
   // キャノピー（半透明のガラス。別の材質）
-  const glass = new THREE.SphereGeometry(1, 20, 12, 0, TAU, 0, PI * 0.55); glass.scale(1.45, 1.75, 3.9); glass.translate(0, 1.7, -5.3);
+  const glass = new THREE.SphereGeometry(1, 20, 12, 0, TAU, 0, PI * 0.55); glass.scale(1.65, 1.9, 4.3); /* 160 回目: キャノピーを大きく（2D と同じ） */ glass.translate(0, 1.7, -5.3);
   // 合体の部品（右）: 外翼・砲・接合部の光。左は反転して使う
   const r = [];
   const goldO = { c: C.gold, m: 0.9, r: 0.24, f: 1 }, goldDO = { c: C.goldD, m: 0.8, r: 0.4 };

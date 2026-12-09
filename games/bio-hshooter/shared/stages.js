@@ -120,7 +120,7 @@ const s2 = {
 const hull = (x, y, w, h, kind = 'hull') => ({ x, y, w, h, kind });
 const plate = (x, y, w, h) => ({ x, y, w, h, kind: 'plate', hp: 12, score: 500 });
 const s3 = {
-  press: 1.25, id: 3, name: 'GRAVEN ARK', ja: '墓標の方舟', music: 'stage3', speed: 2.6, bossStop: 300, checkpoints: [0, 104, 188, 286],
+  press: 1.4, id: 3, /* 自走 134: 1.25→1.4（1.55 は 1.7） */ name: 'GRAVEN ARK', ja: '墓標の方舟', music: 'stage3', speed: 2.6, bossStop: 300, checkpoints: [0, 104, 188, 286],
   recover: ['C', 'S'],
   // 錆と放射能の光
   palette: { sky: 0x010101, fog: 0x080604, metal: 0x4c4a46, flesh: 0x1c1410, glow: 0xff9a28, accent: 0x8cff3c, toxic: 0x9cff40, nebula: [0x2a1704, 0x072418], quake: 0 },
@@ -167,7 +167,7 @@ const s3 = {
     sp(282, 'lantern', { y: 10, drop: 'S' }),
     sp(290, 'drifter', { y: 12, n: 6 }), sp(292, 'drifter', { y: 7, n: 6, ph: 3 }),
     // ボス前の 8.8 秒の空白を埋める（2026-12-05 自走: 空白は 3 秒以内に）
-    sp(298, 'cannon', { y: 4.5 }), sp(302, 'vent', { y: 13.1, flip: true }), sp(306, 'skimmer', { top: true, n: 3, gap: 20 }), sp(314, 'drifter', { y: 9, n: 6, amp: 2.5 }),
+    sp(298, 'cannon', { y: 4.5 }), sp(302, 'vent', { y: 13.1, flip: true }), sp(280, 'cannon', { y: 13, flip: true }), sp(286, 'vent', { y: 4.4 }), sp(310, 'cannon', { y: 13, flip: true }), /* 自走 134: 後半をさらに締める */ sp(306, 'skimmer', { top: true, n: 3, gap: 20 }), sp(314, 'drifter', { y: 9, n: 6, amp: 2.5 }),
     sp(332, 'keelheart'),
   ],
 };

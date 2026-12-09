@@ -181,3 +181,5 @@
 - 2026-12-09 VR の縦の追従（render3d.js の updateVR、_vrTy・_vrSecI）: 目標の高さは「主人公が地面に立っている or 盤面の端から 2.5 マス以内」のときだけ、1.5 マス以上ずれたら決め直す。跳んでいる間は箱庭を動かさない。測り方: IWER で world の位置を毎フレーム記録（scratchpad の vrmotion.cjs）。
 - 2026-12-09 VR の縦の追従を play3d/vrfollow.js の vrFollowY(f, sy, wantY, p, py, dt, VH) に分けた（render3d は this._vrF を渡す）。端（VH/2−2.5）では寄せる速さ 1.5→6、主人公が中心から VH/2−1 を越えないよう止める（止めたときは目標も合わせて往復しない）。テスト「VR の箱庭は跳んでも動かず、段差には付いていく」。
 - 2026-12-09 捨てるメモリの測定（scratchpad の alloc.cjs: CDP HeapProfiler.startSampling に includeObjectsCollectedByMajorGC/MinorGC）。pixelknight.js・pixelenemy.js の limb は Math.hypot → Math.sqrt(qx*qx+qy*qy)（2000 万画素で判定が一致）、騎士の奥の手足の色は段の番号で選ぶ（結果は以前と同じ）。synth.js の render は温めた後はほぼ作らない（node で 10 秒 0.2〜0.5MB。最初の数秒の多さは最適化前のため）。
+- 2026-12-09 synth.js の render の最後の softclip は式を手で展開してある（大きな render からは関数が展開されないため）。softclip の式を変えるときは render の中の 2 行も同じに直すこと。
+- 2026-12-09 3D のモデルの片付け（render3d.js の disposeModel）: models から消えた物体のモデルと setStage で捨てるモデルは、形（geometry.userData.shared でないもの）と MAT に無い材質（とその map）を dispose する。以前は残り続け、renderer.info.memory.geometries が 30 秒で 72→285。測り方: scratchpad の geoleak.cjs。モデル間で形や材質を共有するときは userData.shared を立てること。

@@ -208,6 +208,13 @@ export function wallSqueeze(r, upDown, leftRight, half = 0.56) {
   else if (sx < 1 && sy === 1) sy = Math.min(1.45, 1 / sx);
   return { sx, sy };
 }
+// 土への沈み込み（12/9: 通り抜けの前ぶれ（ghostWarn）は体が点滅するだけで、目だけになる瞬間に体が消えた）。
+// sinkPose(k): 前ぶれの進み k（0〜1）。ゆっくり始まって速まる沈み（足元を支点に縦につぶれ、横に広がり、下へずれる）と、
+// 砂に取られて小さく震える。k=1 で体は地面の下（目だけが残る通り抜けへそのまま続く）
+export function sinkPose(k, t = 0) {
+  const a = Math.min(1, Math.max(0, k)), e = a * a;
+  return { dy: 0.5 * e, sx: 1 + 0.25 * e, sy: Math.max(0.05, 1 - 0.95 * e), jit: Math.sin(t * 60) * 0.02 * a * (1 - a) * 4, alpha: 1 - 0.6 * e };
+}
 // 状態のつなぎ（12/9: 歩き→膨張・待機などで跳ねや揺れが 1 コマで消え、体と足が跳んでいた）。
 // 重み w を目標（0 か 1）へ 1 秒に 1/dur の速さで近づける。s に w と最後の時刻を持つ。間が 0.2 秒以上空いたら目標へ飛ぶ
 export const BLEND_DUR = 0.12;

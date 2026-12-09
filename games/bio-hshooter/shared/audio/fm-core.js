@@ -6,6 +6,17 @@
 export const FM_CH = 8, PCM_CH = 4, TPQ = 48; // 4 分音符 = 48 tick
 // 効果音の全体の持ち上げ（+4 dB）。tools/loudness.mjs で効果音の多くが曲より 6〜20 dB 小さく埋もれやすかったため（2026-12-05）
 export const SFX_BOOST = 1.6;
+// 音楽・効果音（自走 168）: 同じ効果音が 0.25 秒以内に続けて鳴ると 1 回ごとに ×REP_STEP（下限 REP_MIN）、鳴りやむと REP_REC 秒の時定数で 1 へ戻す。
+// 連射・命中・小さな爆発など繰り返しの多い音だけ（sfx.js の rep: true）。単発の大事な合図は下げない（聞き疲れの元は繰り返す音）
+export const REP_GAP = 0.25, REP_STEP = 0.9, REP_MIN = 0.62, REP_REC = 0.35;
+export function repGain(sy, prog) {
+  if (!prog || !prog.rep) return 1;
+  const m = sy.rep || (sy.rep = new Map()), now = (sy.now || 0) / sy.sr, r = m.get(prog);
+  if (!r) { m.set(prog, { t: now, g: 1 }); return 1; }
+  const dt = now - r.t; let g = 1 - (1 - r.g) * Math.exp(-dt / REP_REC);
+  if (dt < REP_GAP) g = Math.max(REP_MIN, g * REP_STEP);
+  r.t = now; r.g = g; return g;
+}
 const SINE_BITS = 12, SINE_N = 1 << SINE_BITS, SINE_MASK = SINE_N - 1;
 const SINE = new Float32Array(SINE_N);
 for (let i = 0; i < SINE_N; i++) SINE[i] = Math.sin((i / SINE_N) * Math.PI * 2);
@@ -183,7 +194,7 @@ export class FMSynth {
         ch = victim.ch; this.sfx.splice(this.sfx.indexOf(victim), 1);
       }
     }
-    const v = { prog, ch, tr: tr || 0, kind: prog.ch, i: 0, t: 0, acc: this.sr / 120 - 1, /* 手触り（自走 124 の続き）: 最初の段は次の 1 サンプルで鳴らす（acc 0 から始めると 1/120 秒＝8.3ms 待っていた） */ spt: this.sr / 120, start: this.sfxClock = (this.sfxClock || 0) + 1 };
+    const v = { prog, ch, tr: tr || 0, g: repGain(this, prog), kind: prog.ch, i: 0, t: 0, acc: this.sr / 120 - 1, /* 手触り（自走 124 の続き）: 最初の段は次の 1 サンプルで鳴らす（acc 0 から始めると 1/120 秒＝8.3ms 待っていた） */ spt: this.sr / 120, start: this.sfxClock = (this.sfxClock || 0) + 1 };
     if (prog.ch === 'fm') { const c = this.fm[ch]; c.owner = 'sfx'; this.keyOff(ch); } else this.pcm[ch].owner = 'sfx';
     this.sfx.push(v);
   }
@@ -193,10 +204,10 @@ export class FMSynth {
       const s = steps[v.i++];
       if (v.kind === 'fm') {
         const c = this.fm[v.ch];
-        if (s[1] === 'on') { this.programChannel(c, this.patches[s[3]]); c.vol = (s[4] ?? 1) * this.sfxVol * SFX_BOOST; c.panL = c.panR = 1; c.echo = s[6] || 0; c.detune = 0; c.slide = (s[5] || 0) / this.sr; this.keyOn(v.ch, s[2] + v.tr, 1); }
+        if (s[1] === 'on') { this.programChannel(c, this.patches[s[3]]); c.vol = (s[4] ?? 1) * this.sfxVol * SFX_BOOST * v.g; c.panL = c.panR = 1; c.echo = s[6] || 0; c.detune = 0; c.slide = (s[5] || 0) / this.sr; this.keyOn(v.ch, s[2] + v.tr, 1); }
         else if (s[1] === 'off') this.keyOff(v.ch);
         else if (s[1] === 'slide') c.slide = s[2] / this.sr;
-      } else if (s[1] === 'pcm') { this.pcmPlay(v.ch, s[2], (s[3] || 0) + v.tr, (s[4] ?? 1) * this.sfxVol * SFX_BOOST, 3); this.pcm[v.ch].echo = s[5] || 0; }
+      } else if (s[1] === 'pcm') { this.pcmPlay(v.ch, s[2], (s[3] || 0) + v.tr, (s[4] ?? 1) * this.sfxVol * SFX_BOOST * v.g, 3); this.pcm[v.ch].echo = s[5] || 0; }
     }
     v.t++;
     return v.i >= steps.length && v.t > (v.prog.len || 0);
@@ -204,6 +215,7 @@ export class FMSynth {
 
   // ---------- 出力 ----------
   render(L, R, n, off = 0) {
+    this.now = (this.now || 0) + n; // 繰り返しの音量の下げ（repGain）の時計（サンプル数）
     const sr = this.sr, fmc = this.fm, pcm = this.pcm; let q = this.seq;
     const dL = this.dL, dR = this.dR, dlen = this.dlen;
     for (let k = 0; k < n; k++) {

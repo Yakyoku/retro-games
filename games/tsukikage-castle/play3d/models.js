@@ -165,7 +165,8 @@ export function buildKnight() {
   const hair = sph(0.2, MAT.hair, 1, 0.7, 0.98); hair.position.set(-0.03, 0.08, 0); head.add(hair);
   const eyeL = sph(0.03, MAT.visor); eyeL.position.set(0.18, 0.04, 0.07); head.add(eyeL);
   const nose = sph(0.04, MAT.skin); nose.position.set(0.21, -0.01, 0); head.add(nose);
-  parts.armorHead = [helm, visorPlate, slit, eye, plumeG, crest, helmRim, browBand, ...breaths]; parts.clothHead = [face, hair, eyeL, nose];
+  const mouthB = sph(0.03, MAT.socket); mouthB.position.set(0.19, -0.075, 0.03); mouthB.scale.set(0.5, 0.25, 1.2); head.add(mouthB); // 素顔の口（P.mouth で縦に開く）
+  parts.armorHead = [helm, visorPlate, slit, eye, plumeG, crest, helmRim, browBand, ...breaths]; parts.clothHead = [face, hair, eyeL, nose, mouthB]; parts.mouthB = mouthB;
   parts.plume = plumeG; parts.eyeGlow = eye; parts.eyeL = eyeL;
   // マント（頂点を毎フレーム曲げる 4×8 の板）
   const capeGeo = new THREE.PlaneGeometry(0.44, 0.9, 6, 14); capeGeo.translate(0, -0.425, 0);
@@ -227,6 +228,7 @@ export function poseKnight(model, p, time, weapon, pose) {
   q.torso.scale.y = P.squash;
   q.head.rotation.z = -P.head * 0.6;
   if (q.eyeGlow) { const b = 1 - 0.9 * (P.blink || 0); q.eyeGlow.scale.y = b; q.eyeL.scale.y = b; } // まばたき
+  if (q.mouthB) { const m = P.mouth || 0; q.mouthB.scale.set(0.5 + 0.4 * m, 0.25 + 1.1 * m, 1.2); }
   // 脚・腕（角度は「真下 0・前 +」。three の z 回転は反時計回りが + なので、そのまま前へ振れる）
   q.legF.hip.rotation.z = P.legF[0] + P.lean * 0; q.legF.knee.rotation.z = -P.legF[1]; q.legF.foot.rotation.z = P.legF[1] - P.legF[0] - (P.ankF || 0);
   q.legB.hip.rotation.z = P.legB[0]; q.legB.knee.rotation.z = -P.legB[1]; q.legB.foot.rotation.z = P.legB[1] - P.legB[0] - (P.ankB || 0);

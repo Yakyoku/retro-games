@@ -193,6 +193,18 @@ function applyFidget(P, F) {
   }
   P.fidget = kind;
 }
+// 口の開き（0〜1）: 投げの気合「ハッ」（0.03 秒で開き 0.15 秒で閉じる）・踏み切りの掛け声・痛みの叫び（0.6 秒で引く）・
+// あわての歯の鳴り（14Hz）・勝ちの笑い（9Hz で弾む）。決定的（p と time だけ）
+export function mouthK(p, te, time) {
+  const st = p.state, s = p.st ?? 1;
+  if (p.winT != null && st !== 'dead') return 0.5 + 0.3 * Math.abs(Math.sin(time * 9));
+  if (st === 'hurt') return Math.max(0.35, 1 - s / 0.6);
+  if (st === 'dead') return 0.45;
+  if (te >= 0 && te < 0.18) return 0.85 * (te < 0.03 ? te / 0.03 : Math.max(0, 1 - (te - 0.03) / 0.15));
+  if (!p.armor && p.armorT > 0) return 0.35 + 0.35 * Math.abs(Math.sin(time * 14));
+  const k = jumpKick(p); if (k > 0) return 0.6 * k;
+  return 0;
+}
 export function knightPose(p, time) {
   const P = { lean: 0, head: 0, bob: 0, hipY: BONES.thigh + BONES.shin + BONES.foot, armF: [0.1, -0.3], armB: [-0.1, -0.3], legF: [0, 0], legB: [0, 0],
     ankF: 0, ankB: 0, blink: 0, cape: 0.25, crouch: 0, climb: false, back: false, dead: 0, hurt: 0, throwK: 0, plume: 0, squash: 1, mood: 'calm', win: 0 };
@@ -295,7 +307,8 @@ export function knightPose(p, time) {
   P.mood = p.winT != null && st !== 'dead' ? 'win' : st === 'hurt' || st === 'dead' ? 'hurt' : !p.armor && p.armorT > 0 ? 'panic' : st === 'jump' || te >= 0 ? 'effort' : !p.armor ? 'worried' : 'calm';
   // 視線: 近くの敵・弾へ首を上下に向ける（core の lookAt。上が + なので首は後ろへ反らす＝ −）。やられ・死・梯子では向けない
   if (st !== 'hurt' && st !== 'dead' && st !== 'climb' && p.lookK) P.head -= (p.look || 0) * 0.9 * p.lookK;
-  P.blink = P.mood === 'hurt' || P.mood === 'win' || st === 'dead' ? 0 : blinkK(time); // 痛み・勝ちの顔は目の形が決まっているのでまばたきしない
+  P.blink = P.mood === 'hurt' || P.mood === 'win' || st === 'dead' ? 0 : blinkK(time);
+  P.mouth = mouthK(p, te, time); // 叫び・気合・笑いの口の開き（0 閉じ〜1 大きく）。素顔の絵が使う // 痛み・勝ちの顔は目の形が決まっているのでまばたきしない
   // 着地: 落ちてきた速さ（landK 0.3〜1.5、頂点からの普通の着地で 1）に比例して深く・長く沈む
   // 床に着いている足（着地の前のポーズで足首が床の高さ＋1cm 以内）は、腰が沈んでも同じ場所に残し、膝を曲げて受け止める（めり込み・浮きを作らない）
   if (p.landT > 0 && st !== 'crouch') {

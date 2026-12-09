@@ -279,7 +279,9 @@ export function drawPixelKnightBare(ctx, P, J, opt = {}) {
     if (mood === 'panic' || (opt.plume ?? 0) > 0.35) drawStamp(BARE_HAIR_UP, hx, hy + 1 - 14); // 頭の上の 2 段
     // まばたき: 白目と瞳（W・v）を消して、目の下の段に閉じた線を引く
     const face = P.blink > 0.5 ? FACE[mood].filter(([, , c]) => c !== 'W' && c !== 'v').concat([[8, 8, 'h'], [9, 8, 'h']]) : FACE[mood];
-    for (const [x, y, c] of face) put(x0 + x, y0 + y, IDX[c]); }
+    const m = P.mouth || 0, open = m > 0.25 && mood !== 'win'; // 口を開けている間は、顔の口の画素の代わりに開きに応じた穴を置く（上の段は歯）
+    for (const [x, y, c] of face) if (!(open && c === 'M')) put(x0 + x, y0 + y, IDX[c]);
+    if (open) { const w = m > 0.7 ? 3 : 2, h = 1 + (m > 0.5 ? 1 : 0) + (m > 0.8 ? 1 : 0); for (let i = 0; i < w; i++) { put(x0 + 9 + i, y0 + 10, IDX.W); for (let j = 1; j <= h; j++) put(x0 + 9 + i, y0 + 10 + j, IDX.M); } } }
   // 前の腕（赤い袖と素手）
   limb(J.sh, J.armF[0], 1.8, 1.6, false, TUNIC); limb(J.armF[0], J.armF[1], 1.6, 1.4, false, SKIN);
   { const [hx, hy] = P2B(J.armF[1]); put(hx, hy, IDX.U); put(hx + 1, hy, IDX.U); put(hx, hy + 1, IDX.T); put(hx + 1, hy - 1, IDX.V); }

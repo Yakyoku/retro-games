@@ -5,11 +5,11 @@ const fm = (prio, steps, len) => ({ ch: 'fm', prio, steps, len });
 const pcm = (prio, steps, len) => ({ ch: 'pcm', prio, steps, len });
 
 export const SFX = {
-  shot: { ...fm(1, [[0, 'on', 84, 16, 0.32, -60], [4, 'off']], 10), borrow: true }, // 自走 79: 枠が埋まっていても曲の使っていない声を借りる（連射の音が 1 割抜けてリズムが途切れていた）
+  shot: { ...fm(1, [[0, 'on', 84, 16, 0.32, -60], [4, 'off']], 10), borrow: true, rep: true }, // 自走 79: 枠が埋まっていても曲の使っていない声を借りる（連射の音が 1 割抜けてリズムが途切れていた）
   laserC: fm(3, [[0, 'on', 91, 14, 0.4, -40], [2, 'slide', -90], [10, 'off']], 24),
   laserM: fm(3, [[0, 'on', 88, 14, 0.36, 80], [5, 'slide', -150], [12, 'off']], 26),
   laserA: fm(3, [[0, 'on', 70, 15, 0.3, 30], [4, 'on', 74, 14, 0.3, -60], [12, 'off']], 24),
-  crawlHit: pcm(1, [[0, 'pcm', 'hat', 2, 0.9]], 6),
+  crawlHit: { ...pcm(1, [[0, 'pcm', 'hat', 2, 0.9]], 6), rep: true },
   charge: fm(2, [[0, 'on', 67, 16, 0.32, 26], [70, 'off']], 72),
   chargeStep3: fm(5, [[0, 'on', 82, 17, 0.34, 0], [4, 'off']], 10),
   chargeStep4: fm(5, [[0, 'on', 87, 17, 0.36, 0], [4, 'off']], 10),
@@ -24,10 +24,10 @@ export const SFX = {
   powerUp: fm(5, [[0, 'on', 72, 18, 0.45, 0], [6, 'on', 79, 18, 0.45, 0], [12, 'on', 84, 18, 0.45, 0], [30, 'off']], 50),
   speedUp: fm(5, [[0, 'on', 60, 16, 0.42, 110], [20, 'off']], 36),
   bitGet: fm(5, [[0, 'on', 79, 18, 0.42, 0], [7, 'on', 74, 18, 0.42, 0], [14, 'on', 86, 18, 0.42, 0], [32, 'off']], 50),
-  hit: pcm(0, [[0, 'pcm', 'hat', 9, 0.9]], 4),
-  tink: fm(0, [[0, 'on', 100, 18, 0.32, 0], [3, 'off']], 8),
+  hit: { ...pcm(0, [[0, 'pcm', 'hat', 9, 0.9]], 4), rep: true }, // 自走 168: rep＝続けて鳴ると少しずつ下げる（fm-core の repGain）
+  tink: { ...fm(0, [[0, 'on', 100, 18, 0.32, 0], [3, 'off']], 8), rep: true },
   block: pcm(0, [[0, 'pcm', 'metal', 6, 0.55]], 5),
-  explodeS: pcm(2, [[0, 'pcm', 'noise', 4, 0.7]], 30),
+  explodeS: { ...pcm(2, [[0, 'pcm', 'noise', 4, 0.7]], 30), rep: true },
   explodeM: pcm(4, [[0, 'pcm', 'boom', 3, 0.85]], 50),
   explodeL: pcm(8, [[0, 'pcm', 'rumble', 4, 1.35, 0.5]], 200),
   blockBreak: pcm(3, [[0, 'pcm', 'crunch', 0, 0.8]], 30),

@@ -243,7 +243,9 @@ function head(ctx, J, P, armor, opt) {
     ctx.strokeStyle = '#3a2210'; ctx.lineWidth = 0.022;
     if (mood === 'effort') line([[0.08, 0.13], [0.19, 0.09]]); else if (mood === 'win') line([[0.08, 0.13], [0.19, 0.135]]); else if (mood === 'panic') line([[0.08, 0.15], [0.18, 0.17]]); else line([[0.09, 0.11], [0.18, 0.13]]);
     // 口
-    if (mood === 'panic') ell(ctx, 0.16, -0.11, 0.045, 0.055, '#5a1414');
+    const mo = P.mouth || 0;
+    if (mo > 0.25 && mood !== 'win') { ell(ctx, 0.16, -0.115, 0.028 + 0.018 * mo, 0.012 + 0.05 * mo, '#4a1010'); ctx.fillStyle = '#fff'; ctx.fillRect(0.135 - 0.01 * mo, -0.08 + 0.008 * (1 - mo), 0.05 + 0.02 * mo, 0.014); } // 叫び・気合の口（上に歯）
+    else if (mood === 'panic') ell(ctx, 0.16, -0.11, 0.045, 0.055, '#5a1414');
     else if (mood === 'win') { ctx.beginPath(); ctx.moveTo(0.1, -0.08); ctx.quadraticCurveTo(0.16, -0.17, 0.21, -0.08); ctx.closePath(); ctx.fillStyle = '#6a1e1e'; ctx.fill(); ell(ctx, 0.16, -0.095, 0.035, 0.012, '#fff'); }
     else if (mood === 'effort') { ctx.beginPath(); ctx.moveTo(0.1, -0.1); ctx.lineTo(0.21, -0.1); ctx.lineTo(0.2, -0.14); ctx.lineTo(0.11, -0.14); ctx.closePath(); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#3a2210'; ctx.lineWidth = 0.012; ctx.stroke(); }
     else if (mood === 'hurt') line([[0.1, -0.11], [0.14, -0.09], [0.17, -0.12], [0.21, -0.1]]);

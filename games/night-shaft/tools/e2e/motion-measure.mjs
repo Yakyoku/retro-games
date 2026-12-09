@@ -65,6 +65,9 @@ function contacts(p, o) {
   const corr = (xs, ys) => { const mx = xs.reduce((a, b) => a + b) / xs.length, my = ys.reduce((a, b) => a + b) / ys.length; let n = 0, dx = 0, dy = 0; xs.forEach((x, i) => { n += (x - mx) * (ys[i] - my); dx += (x - mx) ** 2; dy += (ys[i] - my) ** 2; }); return n / Math.sqrt(dx * dy); };
   const armLeg = corr(steady.map((l) => l.o.pose.arms[1].hand[0] - l.o.pose.hip[0]), steady.map((l) => l.o.pose.legs[0].ankle[0] - l.o.pose.hip[0]));
   const heads = steady.map((l) => l.o.pose.head[1]);
+  // 肩と腰のねじれ: 手前と奥の肩の前後差・腰の前後差（逆向きにねじれる → 相関が負）、手前の脚が前のとき手前の腰も前か
+  const shD = steady.map((l) => l.o.pose.arms[0].shoulder[0] - l.o.pose.arms[1].shoulder[0]), hpD = steady.map((l) => l.o.pose.legs[0].hip[0] - l.o.pose.legs[1].hip[0]);
+  const legD = steady.map((l) => l.o.pose.legs[0].ankle[0] - l.o.pose.legs[1].ankle[0]);
   const leanDeg = steady.reduce((a, l) => a + l.o.pose.lean, 0) / steady.length * 180 / Math.PI;
   // 両足が浮く瞬間（走り）
   const flight = steady.filter((l) => l.c[0].y > 0.015 && l.c[1].y > 0.015).length / steady.length;
@@ -74,7 +77,7 @@ function contacts(p, o) {
     footSpeedRatioMedian: round(ratio.sort((a, b) => a - b)[ratio.length >> 1], 3),
     strideM: round(strideLen, 3), stepSec: round(stepT, 3), stepsPerSec: round(1 / stepT, 2),
     accelTo90pctSec_position: round(tPos90, 3), accelTo90pctSec_pose: round(tAnim90, 3), leanStartMaxDeg: round(leanStartDeg, 1),
-    leanDeg: round(leanDeg, 1), flightFrac: round(flight, 3), armLegCorr: round(armLeg, 3), headBobCm: round((Math.max(...heads) - Math.min(...heads)) * 100, 1),
+    leanDeg: round(leanDeg, 1), flightFrac: round(flight, 3), armLegCorr: round(armLeg, 3), headBobCm: round((Math.max(...heads) - Math.min(...heads)) * 100, 1), shoulderHipTwistCorr: round(corr(shD, hpD), 3), hipLegCorr: round(corr(hpD, legD), 3), twistShoulderCm: round((Math.max(...shD) - Math.min(...shD)) * 50, 1),
     footBelowFloorMinCm: round(Math.min(...minYs) * 100, 2), heelToe };
   // 止まる: 位置が止まるまで・見た目の速さが 10% 未満になるまで・コートの裾が落ち着くまで
   const stopLog = [];

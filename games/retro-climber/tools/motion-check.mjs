@@ -109,6 +109,13 @@ const res = await page.evaluate(async () => {
   { let worst = 0, where = '';
     for (const st of STAGES) for (const p of st.platforms) { const sl = (p.y1 - p.y0) / (p.x1 - p.x0); const d = Math.abs(sl) * 0.09 * 100; if (d > worst) { worst = d; where = `${st.id}/${p.id}`; } }
     out.contact = { worstFootGapCm: +worst.toFixed(1), at: where, footIK: false }; }
+  // ---- 14. 視線: 危険が右・左・右上にあるとき、主人公の顔の正面と危険の向きのなす角（度。顔の可動域で届かない分は残る）
+  { const V = new THREE.Vector3(), Q = new THREE.Quaternion(); const one = (dx, dy, yaw) => { const h = makeHero(); new THREE.Scene().add(h); h.rotation.y = yaw;
+      for (let i = 0; i < 40; i++) poseHero(h, { ...base, look: { dx, dy }, fear: 1 }, 1 / 60); h.updateMatrixWorld(true);
+      h.userData.head.getWorldQuaternion(Q); V.set(0, 0, 1).applyQuaternion(Q); const tx = dx, ty = dy, n = Math.hypot(tx, ty);
+      return Math.round(Math.acos(Math.max(-1, Math.min(1, (V.x * tx + V.y * ty) / n))) * 180 / Math.PI); };
+    const noLook = (() => { const h = makeHero(); new THREE.Scene().add(h); h.rotation.y = 0.62; for (let i = 0; i < 40; i++) poseHero(h, { ...base }, 1 / 60); h.updateMatrixWorld(true); h.userData.head.getWorldQuaternion(Q); V.set(0, 0, 1).applyQuaternion(Q); return Math.round(Math.acos(V.x) * 180 / Math.PI); })();
+    out.gaze = { threatAheadDeg: one(1.2, 0, 0.62), threatBehindDeg: one(-1.2, 0, 0.62), threatAboveDeg: one(0.8, 0.6, 0.62), threatBelowDeg: one(0.8, -0.6, 0.62), withoutLookAheadDeg: noLook }; }
   // ---- 17. 大きさと速さ: 見えている部分だけの高さ（m）と、ゴンザの待機の揺れの周期（頭の左右の振り、秒）
   { const vis = (o) => { o.updateMatrixWorld(true); const bb = new THREE.Box3(), b2 = new THREE.Box3(); o.traverse((c) => { let v = true; for (let q = c; q; q = q.parent) if (!q.visible) v = false; if (v && c.isMesh) { b2.setFromObject(c, true); bb.union(b2); } }); return +(bb.max.y - bb.min.y).toFixed(2); };
     const heights = { hero: vis(makeHero()), mina: vis(makeCaptive()), giant: vis(makeGiant()), bot: vis(makeBot()) };

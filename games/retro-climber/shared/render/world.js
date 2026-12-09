@@ -18,12 +18,13 @@ function sm(key, o) { return mat[key] || (mat[key] = new THREE.MeshStandardMater
 function placed(g, m4) { const c = g.clone(); c.applyMatrix4(m4); return c; }
 const M4 = (x, y, z, rz = 0, sx = 1, sy = 1, sz = 1) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, rz)), new THREE.Vector3(sx, sy, sz));
 
-// 主人公のおびえの強さ（0〜1）: 近くの樽・ボルト・木箱・ロボとの距離で段階的に（1.6m で 0、0.6m で 1）。プレイ中だけ
-function heroFear(g) {
-  const p = g.player; if (g.phase !== 'play' || p.state === 'dead') return 0;
-  let d = 9; const cy = p.y + 0.45;
-  for (const list of [g.barrels, g.bolts, g.crates, g.bots]) for (const o of list) { if (o.alive === false || o.gone) continue; d = Math.min(d, Math.hypot(o.x - p.x, (o.y + 0.25 - cy) * 1.5)); }
-  return Math.max(0, Math.min(1, (1.6 - d) / 1.0));
+// 主人公のおびえの強さ（0〜1）と、いちばん近い危険への向き（dx, dy: 主人公の胸から見た m）。
+// 近くの樽・ボルト・木箱・ロボとの距離で段階的に（1.6m で 0、0.6m で 1）。プレイ中だけ
+function heroThreat(g) {
+  const p = g.player; if (g.phase !== 'play' || p.state === 'dead') return { f: 0 };
+  let d = 9, best = null; const cy = p.y + 0.45;
+  for (const list of [g.barrels, g.bolts, g.crates, g.bots]) for (const o of list) { if (o.alive === false || o.gone) continue; const e = Math.hypot(o.x - p.x, (o.y + 0.25 - cy) * 1.5); if (e < d) { d = e; best = o; } }
+  return { f: Math.max(0, Math.min(1, (1.6 - d) / 1.0)), dx: best ? best.x - p.x : 0, dy: best ? best.y + 0.25 - (p.y + 0.85) : 0 };
 }
 
 export class World {
@@ -622,7 +623,7 @@ export class World {
     const blink = p.invT > 0 && g.phase === 'play' && Math.floor(t * 12) % 2 === 0;
     this.hero.visible = !this.firstPerson && !blink;
     poseHero(this.hero, { state: p.state, vy: p.vy, moving: p.moving, speedK: Math.min(1, Math.abs(p.vx) / 3), braking: !!p.braking, walkPhase: p.walkPhase, climbPhase: p.y * 4.5, hammer: p.hammerT, swingT: p.swingT, landT: p.landT, pullT: p.pullT || 0,
-      deadT: p.deadT, deathCause: p.deathCause, hitDir: p.hitDir || 0, heroY: hy, rungBase: climbing && p.ladder && !p.ladder.broken ? p.ladder.y0 + 0.25 : null, facing: p.facing, victory: g.phase === 'clear' || g.phase === 'rescue' || g.phase === 'ending', scared: false, fear: heroFear(g) }, dt);
+      deadT: p.deadT, deathCause: p.deathCause, hitDir: p.hitDir || 0, heroY: hy, rungBase: climbing && p.ladder && !p.ladder.broken ? p.ladder.y0 + 0.25 : null, facing: p.facing, victory: g.phase === 'clear' || g.phase === 'rescue' || g.phase === 'ending', scared: false, ...(() => { const th = heroThreat(g); return { fear: th.f, look: th.f > 0.05 ? { dx: th.dx, dy: th.dy } : null }; })() }, dt);
     // ---- 巨大な敵
     if (this.giant && g.boss) {
       const b = g.boss;

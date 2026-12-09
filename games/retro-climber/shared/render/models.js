@@ -137,6 +137,7 @@ export function makeHero() {
   hammer.rotation.set(-0.25, 0, 0);   // 腕の延長方向（手の -y）へ伸ばす。腕を上げると頭の上に構える形になる
 
   helm.traverse((o) => { if (o.isMesh) o.castShadow = false; });   // つばの影で顔が暗くならないように
+  head.rotation.order = 'YXZ';   // 首は「左右に向けてから、その向きで上下にうなずく」（視線を危険へ向けたとき、上下が横倒しにならない）
   head.scale.setScalar(1.15);   // 頭を大きく（当時の作品のように、顔で役割が伝わる比率へ）
   root.userData = { body, hips, torso, neck, head, helm, eyes, arms, legs, hammer, towel, tw: { a: 0, v: 0, z: 0, zv: 0, spd: 0 }, t: 0, squash: 0, lean: 0, blink: 0 };
   return root;
@@ -258,6 +259,13 @@ export function poseHero(h, s, dt) {
       set(u.torso, leanT, 0, -sh * 0.05, 6);
       for (const l of L) { const free = l.s * sh < 0 ? a : 0; set(l.hp, -0.08 * free, 0, l.s * 0.03 * sh, 6); set(l.kn, 0.05 + 0.24 * free, 0, 0, 6); set(l.ft, -0.1 * free, 0, 0, 6); }
       bodyY -= 0.008 * a;
+    }
+    // 視線: 近くに危険があれば顔（と目）をそちらへ向ける（左右 ±1.1 rad・上下 ±0.5 rad まで。体の向きは変えない）
+    if (s.look && !(s.swingT > 0) && !s.victory) {
+      const yw = h.rotation.y, lx = s.look.dx * Math.cos(yw), lz = s.look.dx * Math.sin(yw);
+      const raw = Math.atan2(lx, lz), hy = Math.max(-1.1, Math.min(1.1, raw)), hp = Math.max(-0.6, Math.min(0.6, -Math.atan2(s.look.dy, Math.abs(s.look.dx))));
+      set(u.head, hp, hy, 0, 16);
+      if (Math.abs(raw) > 1.1) set(u.torso, leanT, Math.max(-0.7, Math.min(0.7, raw - hy)), 0, 12);   // 首で届かない分は上体をひねって振り返る
     }
     if (s.landT > 0) { squashT = 1 - s.landT * 1.1; bodyY -= s.landT * 0.12; }
     // はしごの上端から体を引き上げる: しゃがんで前かがみ、両手で足場を押す → 伸び上がる

@@ -1,5 +1,5 @@
 // 鉄骨レスキュー — 動きのコマ並べ（「動き」観点の連続スクショ）。本物のモデル（models.js）を論理と同じ状態で動かし、横に並べて 1 枚に撮る。
-// 使い方（ビルド後）: node games/retro-climber/tools/pose-sheet.mjs [run|turn|jump|hit|climb|hands|all] → progress/shots/pose-<名前>.jpg
+// 使い方（ビルド後）: node games/retro-climber/tools/pose-sheet.mjs [run|turn|jump|hit|climb|hands|gaze|all] → progress/shots/pose-<名前>.jpg
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { join, extname, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,7 +15,7 @@ await page.route(O + '/**', (r) => { let p = new URL(r.request().url()).pathname
 await page.goto(O + '/build-info.json');
 await page.setContent('<!doctype html><html><body style="margin:0;background:#20262e"><canvas id="c" width="1600" height="420"></canvas></body></html>');
 await page.addScriptTag({ type: 'importmap', content: JSON.stringify({ imports: { three: O + '/vendor/three/three.module.js', 'three/addons/': O + '/vendor/three/addons/' } }) });
-const names = want === 'all' ? ['run', 'turn', 'jump', 'hit', 'climb', 'hands'] : [want];
+const names = want === 'all' ? ['run', 'turn', 'jump', 'hit', 'climb', 'hands', 'gaze'] : [want];
 for (const name of names) {
   const labels = await page.evaluate(async ([name, O]) => {
     const THREE = await import('three');
@@ -35,6 +35,17 @@ for (const name of names) {
         h.position.x += (i - (F.length - 1) / 2) * 1.1; h.position.y += 0.25; sc.add(h); labels.push(lb); });
       const floor = new THREE.Mesh(new THREE.BoxGeometry(N * 1.2, 0.05, 0.6), new THREE.MeshStandardMaterial({ color: 0x8a3a2a })); floor.position.y = 0.225; sc.add(floor);
       cam.top = 1.5; cam.updateProjectionMatrix(); r.render(sc, cam); return labels;
+    }
+    // 視線: 樽（茶色の球）が近づいた向きへ顔を向ける。左から: 危険なし・前・後ろ（上体もひねる）・前の上・前の下
+    if (name === 'gaze') {
+      const B = { state: 'ground', vy: 0, moving: false, walkPhase: 0, climbPhase: 0, hammer: 0, swingT: 0, landT: 0, pullT: 0, deadT: 0, facing: 1 };
+      const F = [['危険なし', null], ['前', [0.9, 0]], ['後ろ', [-0.9, 0]], ['前の上', [0.7, 0.55]], ['前の下', [0.7, -0.7]]], labels = [];
+      const bm = new THREE.MeshStandardMaterial({ color: 0x8a5a2b });
+      F.forEach(([lb, v], i) => { const h = makeHero(); h.rotation.y = 0.62; const X = i * 1.1 - 3.85; h.position.set(X, 0, 0);
+        for (let k = 0; k < 40; k++) poseHero(h, v ? { ...B, fear: 1, look: { dx: v[0], dy: v[1] } } : B, 1 / 60); sc.add(h);
+        if (v) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 12), bm); b.position.set(X + v[0] * 0.55, 0.85 + v[1] * 0.6, 0.3); sc.add(b); }
+        labels.push(lb); });
+      cam.left = -4.4; cam.right = 4.4; cam.top = 1.6; cam.bottom = -0.1; cam.updateProjectionMatrix(); r.render(sc, cam); return labels.concat(['', '', '']);
     }
     // 手と指: 状態ごとの手袋（手だけを 5 倍に拡大。上段は手の甲側、下段は親指側から）
     if (name === 'hands') {

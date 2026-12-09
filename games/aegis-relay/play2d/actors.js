@@ -129,7 +129,7 @@ export function createActors(R, A, fx, terrain) {
   }
   // 140 回目: 撃墜された空の敵の残骸。火の玉の中から現れ、回りながら小さくなって（地面へ落ちて）いき、煙を引く。最後に地面で小さく煙が上がる
   const WRECK = { scout: 'scout', gunner: 'gunner', lancer: 'lancer', diver: 'diverBody', weaver: 'weaverHub', slicer: 'slicerHub', spinner: 'spinnerCore' };
-  const wrecks = [];
+  const wrecks = []; let flinchN = 0;
   function drawWrecks(c, F) {
     const dt = F.dt;
     for (let i = wrecks.length - 1; i >= 0; i--) {
@@ -641,6 +641,7 @@ export function createActors(R, A, fx, terrain) {
         case 'kill': {
           if (e.type === 'core') { fx.coreBlast(e.x, e.y); terrain.scorch(e.x, e.wy, 46); break; }
           fx.explode(e.x, e.y, e.r, { ground: e.ground, big: e.big, vx: e.vx, vy: e.vy, col: KILL_COL[e.type], gold: e.type === 'dock' });
+          if (!e.ground) for (const o of g.enemies) { if (o.id === e.id || /^twin/.test(o.type)) continue; const dx = o.x - e.x, dy = o.y - e.y, d = Math.hypot(dx, dy); if (d < 1 || d > 42) continue; const st = est.get(o.id); if (!st) continue; const k = (1 - d / 42) * (e.big ? 4.5 : 3); st.kx = (st.kx || 0) + (dx / d) * k; st.ky = (st.ky || 0) + (dy / d) * k; st.jv = (st.jv || 0) + 2.5 * (1 - d / 42); st.scare = (st.scare || 0) + 1; flinchN++; } // 148 回目: 仲間がやられると、近くの機は爆風から のけぞって身をすくめる（群れの反応。見た目だけ）
           if (!e.ground && WRECK[e.type] && !R.low) wrecks.push({ key: WRECK[e.type], x: e.x, y: e.y, vx: (e.vx || 0) * 0.35, vy: (e.vy || 0) * 0.35, rot: 0, vr: (Math.random() < 0.5 ? -1 : 1) * (3 + Math.random() * 3), t: 0, T: e.big ? 1.1 : 0.8, sm: 0 }); // 140 回目: 残骸が回りながら地面へ落ちる
           if (e.ground) { terrain.scorch(e.x, e.wy ?? g.scroll - e.y, e.r * (e.big ? 2.3 : 1.8)); if (e.type === 'dock') fx.goldBurst(e.x, e.y, 20, 1); }
           break;
@@ -704,5 +705,5 @@ export function createActors(R, A, fx, terrain) {
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   }
 
-  return { reset, onTick, onEvents, drawGround, drawAir, drawPartner, drawShots, drawPlayer, drawAttractShip, drawBullets, drawHitboxes, drawWrecks, portrait, _mood: () => ({ core: coreMood, arc: arcMood, est, gst, pl, wrecks, ant: ants.game }) };
+  return { reset, onTick, onEvents, drawGround, drawAir, drawPartner, drawShots, drawPlayer, drawAttractShip, drawBullets, drawHitboxes, drawWrecks, portrait, _mood: () => ({ core: coreMood, arc: arcMood, est, gst, pl, wrecks, ant: ants.game, flinchN }) };
 }

@@ -2,7 +2,7 @@
 // 60Hz 固定。乱数は状態に持つので、同じ入力列なら同じ結果になる（テストと到達確認に使う）。
 import { TICK, PLAYER as P, DIFFICULTY, WEAPONS, SCORE, ENEMIES, BOSSES } from './config.js';
 import { getStages, T } from './stages.js';
-import { THROW_T, stepIndex, BIPED } from './anim.js';
+import { THROW_T, stepIndex, BIPED, REV_T, REV_U, STRIDE } from './anim.js';
 
 const VIEW_W = 24, VIEW_H = 13.5;
 // 見えている範囲（u）。描画側が画面の形に合わせて広げられる（2D は最大 32×18）。敵の出現・カメラ・弾の消去はこれに従う
@@ -80,7 +80,7 @@ function resetAttempt(g, fresh) {
 
 function makePlayer(x, y) {
   return { x, y, px: x, py: y, vx: 0, vy: 0, face: 1, ground: true, onMover: -1, armor: true, inv: 0, crouch: false, climb: false, ladderX: 0,
-    fireCD: 0, throwT: 0, stopT: 0, leap: false, hurtT: 0, deadT: 0, coyote: 0, buffer: 0, atkBuf: 0, state: 'idle', st: 0, landT: 0, landD: 0.12, landK: 1, turnT: 0, drop: 0, cause: '', w: P.w, h: P.hStand,
+    fireCD: 0, throwT: 0, stopT: 0, leap: false, hurtT: 0, deadT: 0, coyote: 0, buffer: 0, atkBuf: 0, state: 'idle', st: 0, landT: 0, landD: 0.12, landK: 1, turnT: 0, revT: 0, drop: 0, cause: '', w: P.w, h: P.hStand,
     walkPhase: 0, stepI: -1, climbPhase: 0, armorT: 0, dir: 0, safe: { x, y } };
 }
 
@@ -258,7 +258,7 @@ function updateWorld(g, dying) {
 function updatePlayer(g, inp, pr) {
   const p = g.player, dt = TICK, easy = g.diff.id === 'easy';
   p.st += dt; p.inv = Math.max(0, p.inv - dt); p.fireCD -= dt; p.throwT = Math.max(0, p.throwT - dt); p.stopT = Math.max(0, p.stopT - dt); p.landT = Math.max(0, p.landT - dt);
-  p.turnT = Math.max(0, p.turnT - dt); p.drop = Math.max(0, p.drop - dt); p.armorT = Math.max(0, p.armorT - dt);
+  p.turnT = Math.max(0, p.turnT - dt); p.revT = Math.max(0, (p.revT || 0) - dt); p.drop = Math.max(0, p.drop - dt); p.armorT = Math.max(0, p.armorT - dt);
   const dir = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
   p.dir = dir;
   if (pr.jump) p.buffer = P.bufferTime[g.diff.id] + 1e-6;
@@ -323,7 +323,12 @@ function updatePlayer(g, inp, pr) {
     if (p.crouch) p.vx = 0;
     else if (p.stopT > 0) p.vx = 0;           // 投げた瞬間は足を止める（高難度 0.10 秒・易しいは止めない。振りの絵は throwT の 0.14 秒）
     else {
-      if (dir && dir !== p.face) { p.face = dir; p.turnT = P.turnTime; }
+      if (dir && dir !== p.face) {
+        // 走りながらの切り返し（見た目だけ）: 直前まで逆向きに全速で走っていたら、踏ん張って蹴り返す形を REV_T 秒出す。
+        // 脚の周期を「後ろの脚が床に着いて体の後ろにある所」（REV_U）へ合わせ、蹴る足が床に止まったまま伸びて離れるようにする
+        if (p.vx === -dir * P.speed && !wantJump) { p.revT = REV_T; p.walkPhase = (Math.floor(p.walkPhase / STRIDE) + REV_U) * STRIDE; }
+        p.face = dir; p.turnT = P.turnTime;
+      }
       p.vx = dir * P.speed;
     }
     if (p.crouch && dir) { if (dir !== p.face) { p.face = dir; p.turnT = P.turnTime; } }

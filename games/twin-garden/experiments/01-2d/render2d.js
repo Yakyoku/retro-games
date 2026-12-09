@@ -6,7 +6,7 @@ import { makeRng } from '/shared/core/rng.js';
 import { closePreview } from '/shared/core/preview.js';
 import { motifSpots } from '/shared/core/motifs.js';
 import { windAt, LAND_KICK, stepWobble, makeWobble, LEAN, INERTIA_KICK } from '/shared/anim/wobble.js';
-import { makeGait, advanceGait, tripodLeg, makeRoll, advanceRoll } from '/shared/anim/gait.js';
+import { makeGait, advanceGait, tripodLeg, makeRoll, advanceRoll, strobeFade } from '/shared/anim/gait.js';
 import { advanceHop, makeHopClock, hopPose, joyLevel, joySpin } from '/shared/anim/hop.js';
 import { hurtPose, HURT, knockDirs } from '/shared/anim/hurt.js';
 import { makeBlink, stepBlink } from '/shared/anim/blink.js';
@@ -193,7 +193,7 @@ export class Renderer2D {
     // 敵
     for (const e of g.enemies) if (e.alive) {
       const p = ip(e);
-      if (e.kind === 'patrol') { this.gaits = this.gaits || new Map(); const gs = this.gaits.get(e.id) || makeGait(); this.gaits.set(e.id, gs); this.drawBeetle(ctx, p, e.h, g.freezeT > 0 ? 0 : t + e.id, advanceGait(gs, p.x, p.y)); } else { this.rolls = this.rolls || new Map(); const rs = this.rolls.get(e.id) || makeRoll(); this.rolls.set(e.id, rs); advanceRoll(rs, p.x, p.y); this.drawBurr(ctx, p, e.h, g.freezeT > 0 ? 0 : t + e.id, rs.a * rs.sd); } // 転がりは進んだ距離で回す
+      if (e.kind === 'patrol') { this.gaits = this.gaits || new Map(); const gs = this.gaits.get(e.id) || makeGait(); this.gaits.set(e.id, gs); const lph = advanceGait(gs, p.x, p.y); this._legFade = strobeFade(gs.dph); this.drawBeetle(ctx, p, e.h, g.freezeT > 0 ? 0 : t + e.id, lph); this._legFade = 1; /* 遅い fps では脚の振れ幅を小さく（逆回りに見えないように） */ } else { this.rolls = this.rolls || new Map(); const rs = this.rolls.get(e.id) || makeRoll(); this.rolls.set(e.id, rs); advanceRoll(rs, p.x, p.y); this.drawBurr(ctx, p, e.h, g.freezeT > 0 ? 0 : t + e.id, rs.a * rs.sd); } // 転がりは進んだ距離で回す
       if (g.freezeT > 0) this.drawFrost(ctx, p, g.freezeT, t);
     }
     // 捕まえたもの（跳ねて消える）
@@ -445,7 +445,7 @@ export class Renderer2D {
     // 性格のしぐさ: アカネ（丸）は元気に跳ねる、ソラ（四角）は落ち着いて左右に揺れる
     // 歩き方（shared/anim/persona.js）: 位相は進んだ距離から。アカネは 0.55 単位で 1 跳ね（高さ 0.14・着地でつぶれる）、ソラは 1.3 単位で 1 周すべって左右に傾く
     this.persSt = this.persSt || {}; const pph = advanceGait((this.persSt[shape] = this.persSt[shape] || makeGait()), o.x, o.y, PERSONA[shape]);
-    const pp = moving ? personaPose(shape, pph, 0.14) : null;
+    const pp = moving ? personaPose(shape, pph, 0.14, strobeFade(this.persSt[shape].dph)) : null;
     const bob = pp ? -pp.y : shape === 'round' ? -Math.abs(Math.sin(t * 3.2)) * 0.06 : Math.sin(t * 2.2 + 1.3) * 0.015;
     const sway = pp ? pp.roll : shape === 'round' ? 0 : Math.sin(t * 1.6) * 0.09;
     ctx.save(); ctx.translate(p.x + (this._knock ? this._knock.x : 0), p.y + (this._knock ? this._knock.y : 0)); // ミスでは相手と反対へ飛ばされる（見た目だけ）
@@ -664,7 +664,7 @@ export class Renderer2D {
     // 脚
     ctx.strokeStyle = '#2a1636'; ctx.lineWidth = 0.05; ctx.lineCap = 'round';
     // 三脚歩行（shared/anim/gait.js）: 進んだ距離で 2 組が交互に動く。持ち上げた脚は少し内側へ縮め、地面に着いた脚は滑らずに後ろへ
-    for (let i = 0; i < 3; i++) for (const s of [-1, 1]) { const l = tripodLeg(ph, i, s); ctx.beginPath(); ctx.moveTo(s * 0.15, -0.12 + i * 0.13); ctx.lineTo(s * (0.4 - 0.07 * l.lift), -0.18 + i * 0.16 - l.pos); ctx.stroke(); }
+    for (let i = 0; i < 3; i++) for (const s of [-1, 1]) { const l = tripodLeg(ph, i, s, undefined, this._legFade ?? 1); ctx.beginPath(); ctx.moveTo(s * 0.15, -0.12 + i * 0.13); ctx.lineTo(s * (0.4 - 0.07 * l.lift), -0.18 + i * 0.16 - l.pos); ctx.stroke(); }
     // とげ
     ctx.fillStyle = '#ffd1f0';
     for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 0.26, Math.sin(a) * 0.33); ctx.lineTo(Math.cos(a + 0.18) * 0.4, Math.sin(a + 0.18) * 0.47); ctx.lineTo(Math.cos(a + 0.36) * 0.26, Math.sin(a + 0.36) * 0.33); ctx.fill(); }

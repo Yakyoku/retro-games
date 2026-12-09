@@ -435,6 +435,7 @@ const POINT_LEN = 1.1; // 班長の合図の長さ（秒）
 const FIDGET_LEN = 1.8;
 const TURN_LEN = 0.3; // 振り向きの長さ（秒）
 const STOP_A = 0.15, STOP_B = 0.25; // 止まり際の 1 歩目・2 歩目（秒）
+const BOARD_A = 0.2, BOARD_B = 0.2; // エスカレーターに乗るときの 1 歩目・2 歩目（秒）
 
 // ---- 動きの状態（1 人に 1 つ）: 位相・歩き↔走り・振り向き・ブレンド・着地・加減速の傾き・コートの揺れ・まばたき ----
 export class Animator {
@@ -447,6 +448,7 @@ export class Animator {
   // s: { x, y, face, kind, air, vy, aimTarget(0..1), gunY, shootT, hitT, airT, kickT, deadT, escDir, t }
   update(dt, s) {
     dt = Math.min(dt, 0.1);
+    const kindBefore = this.lastKind; // このフレームの前の状態（途中で lastKind が更新される）
     if (this.lastX == null) this.lastX = s.x;
     const dx = s.x - this.lastX; this.lastX = s.x;
     const v = dt > 0 ? Math.abs(dx) / dt : 0;
@@ -507,7 +509,7 @@ export class Animator {
     this.deadT = s.kind === 'dead' ? (this.deadT || 0) + dt : 0;
     // 止まり際: 床に着いている足はその場に残し、もう片方を 0.25 秒で 1 歩寄せてそろえる
     const standKinds = s.kind === 'idle';
-    if (standKinds && this.lastKind === 'move' && this.lastPose) {
+    if (standKinds && (this.lastKind === 'move' || this.lastKind === 'ride') && this.lastPose) { // エスカレーターを降りて立ち止まるときも同じ 2 歩
       const fr = this.lastPose.legs.map((L) => ({ x: L.ankle[0], y: Math.min(L.heel[1], L.toe[1]), a: L.footA || 0, toe: L.toe[1] < L.heel[1], cx: L.toe[1] < L.heel[1] ? L.toe[0] : L.heel[0] }));
       const pl = fr[0].y <= fr[1].y ? 0 : 1, o2 = 1 - pl;
       // 着いている足は、床に触れている点（かかとかつま先）を動かさずに平らに戻す
@@ -562,6 +564,33 @@ export class Animator {
         const R = mk(c); lk.prev = W(R); return R;
       }) };
     } else if (this.lock) { this.lock = null; }
+    // エスカレーターに乗る: 直前の足の位置から 1 歩ずつ段へ移す（先に遠い方の足、次に残りの足。床をこすらない）
+    // 降りて歩き出す: 後ろの足を持ち上げてから歩きの位置へ運ぶ（1 歩。もう片方は歩きの足の固定に任せる）
+    const boardOn = s.kind === 'ride' && kindBefore !== 'ride', boardOff = s.kind === 'move' && kindBefore === 'ride';
+    if ((boardOn || boardOff) && this.lastPose) {
+      // 直前の足の形をそのまま引き継ぐ（足首の位置と角度から、foot() の基準点 x・高さ lift を逆算）
+      this.board = { t: 0, mode: boardOn ? 'on' : 'off', sgn: Math.sign(this.faceV || 1), from: this.lastPose.legs.map((L) => { const a = L.footA || 0; return { x: L.ankle[0] + Math.sin(a) * SKEL.ankleH, a, lift: L.ankle[1] - Math.cos(a) * SKEL.ankleH }; }) };
+      const tg = out.legs.map((L) => L.ankle[0]);
+      this.board.first = Math.abs(tg[0] - this.board.from[0].x) >= Math.abs(tg[1] - this.board.from[1].x) ? 0 : 1;
+    } else if (!this.board || (this.board.mode === 'on' ? s.kind !== 'ride' : s.kind !== 'move')) this.board = null;
+    if (this.board && this.board.t < BOARD_A + (this.board.mode === 'on' ? BOARD_B : 0)) {
+      const bd = this.board; bd.t += dt;
+      const hAt = (x) => (s.escH ? s.escH(x) : { f: x, h: 0 });
+      const legs = out.legs.map((L, i) => {
+        if (bd.mode === 'off' && i !== bd.first) return L;
+        const tgt = L.ankle[0], fr0 = bd.from[i], fr = Math.sign(this.faceV || 1) === bd.sgn ? fr0 : { ...fr0, x: -fr0.x }; // 乗るときに振り向いたら左右を入れ替える
+        const t0 = i === bd.first ? 0 : BOARD_A, len = i === bd.first ? BOARD_A : BOARD_B;
+        const ul = clamp((bd.t - t0) / len, 0, 1);
+        if (ul >= 1) return L;
+        const uh = ease(clamp((ul - 0.15) / 0.7, 0, 1)), k = ease(ul);
+        const q = hAt(lerp(fr.x, tgt, uh));
+        const moved = Math.abs(tgt - fr.x) > 0.02 || Math.abs(fr.lift) > 0.02 || Math.abs(fr.a) > 0.05;
+        let F = foot(q.f, fr.a * (1 - k), 'none', q.h + Math.max(0, fr.lift) * (1 - k) + (moved ? 0.07 * Math.sin(Math.PI * ul) : 0));
+        const lo = Math.min(F.toe[1], F.heel[1]) - q.h; if (lo < 0) F = foot(q.f, fr.a * (1 - k), 'none', q.h + Math.max(0, fr.lift) * (1 - k) + (moved ? 0.07 * Math.sin(Math.PI * ul) : 0) - lo); // つま先・かかとは段にめり込ませない
+        return leg(L.hip, F);
+      });
+      out = { ...out, legs };
+    }
     // 止まり際の 1 歩（補間で足をすべらせず、着いている足は動かさない）
     const st = this.stop;
     if (st && st.t < st.A + (st.wide ? STOP_B : 0) && s.kind === 'idle') {

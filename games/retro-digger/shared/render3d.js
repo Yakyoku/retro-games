@@ -6,7 +6,7 @@ import { TUNE3D as T, RULES } from './config.js';
 import { THEMES } from './stages.js';
 import { cellCenter, isOpen } from './game3d.js';
 import { inflateAmount, inflateRecovering, airPunch } from './rules.js';
-import { makeChaser, makeFire, poseEnemy, makeRock, makeNozzle, disposeTree } from './models3d.js';
+import { makeChaser, makeFire, poseEnemy, makeRock, makeNozzle, poseNozzleHand, disposeTree } from './models3d.js';
 
 const C = T.cell, H = T.height;
 
@@ -538,6 +538,7 @@ export function createWorld3D(renderer, { quality = 'high' } = {}) {
     // ランタンの光のにじみ: 近づくほど控えめに（目の前で白く飛ばない）
     if (built && built.props) { const cp = view.aimO; for (const o of built.props.children) if (o.userData.glow) { const d = o.position.distanceTo(cp); o.material.opacity = Math.max(0.25, Math.min(1, (d - 0.6) / 2.4)); } }
     // ノズルの目盛り（送気の進み）
+    poseNozzleHand(nozzle, g.pump.state === 'attached' ? Math.sin(Math.PI * Math.min(1, Math.max(0, 1 - g.pump.cool / RULES.pumpInterval))) : g.pump.state === 'shoot' ? 0.6 : 0); // 送気のたびにぎゅっと握る
     nozzle.userData.gauge.material.emissiveIntensity = g.pump.state === 'attached' ? 0.4 + 1.2 * (1 - g.pump.cool / RULES.pumpInterval) : 0.3;
   }
 

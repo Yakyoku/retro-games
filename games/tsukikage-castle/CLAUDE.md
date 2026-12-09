@@ -195,3 +195,4 @@
 - 2026-12-09 評価「動き」（scores.json の criteria id movement・subs 32 観点）を追加: 別セッションからの依頼（利用者の許可付き）。足の位置の記録（core.js を走らせて knightPose→knightJoints、3D は補間なし・2D は描画と同じ指数補間）で接地足の滑り・めり込み・状態の切り替わりの関節の飛びを測り、progress/shots/foot-trace.jpg・json を根拠にした。点数は対象外を除いた平均の切り捨て（初回 6.56→6）。progress.js は subs のある観点の表を出す
 - 2026-12-09 動き・つなぎ: 描く前のポーズの補間を anim.js の smoothPose(prev, target, dt, p) にまとめ、2D（render.js の knightFX）と 3D（render3d.js → poseKnight の 5 番目の引数）で共用。tests/movement.test.js が状態の切り替わりの関節の飛び 25cm 未満を確かめる
 - 2026-12-09 動き・四足: 牙獣の脚の振りを anim.js の beastLegs(e, A)（BEAST_GAIT の歩き・駆け足の遅れ、脚は進んだ距離 A.walk×向きで回す）にまとめ、figures.js・pixelenemy.js・models.js で共用。脚の並びは [後・手前, 後・奥, 前・手前, 前・奥]
+- 2026-12-09 動き・足音: core.js が走りの半歩ごとに出来事 step（x・armor）を出す。瞬間は anim.js の STEP_U=0.18（足が実際に床へ着くところ。走りの「接地」キーでは足がまだ 17cm 浮いている）と stepIndex(walkPhase)。2D の土煙も同じ stepIndex。音は pcm.js の step（低い「トッ」＋砂利）、sfx.js の step・stepArmor、着地音 land も小さく鳴らすようにした（以前は鳴らさない設定）

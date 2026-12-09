@@ -1,7 +1,7 @@
 // NIGHT SHAFT のゲーム本体（描画・音・入力機器から独立した論理）。2D 版と VR 版で同じものを使う。
 // 時間は 1/120 秒の固定刻みで進める（低フレームレートでも弾・足場をすり抜けない）。
 // 座標: x = ビル内の左右（0..W）、y = 足元の高さ（1 階の床 = 0、n 階の床 = (n-1)*3）、z = VR の奥行き（2D では 0）。
-import { FLOOR_H, W, CAR_W, CAR_SPEED, AUTO_WAIT, AUTO_WARN, ESC_SPEED, P, E, DIFF, DOOR_COOLDOWN, SPAWN_MIN_DIST,
+import { FLOOR_H, W, CAR_W, CAR_SPEED, AUTO_WAIT, AUTO_WARN, ESC_SPEED, ESC_STEPS, P, E, DIFF, DOOR_COOLDOWN, SPAWN_MIN_DIST,
   DARK_DETECT, DARK_WINDUP, LIGHT_RADIUS, SCORE, CAUSE_RANK, BOSS_HP, level, floorOf } from './const.js';
 import { getStage, STAGES } from './stages.js';
 import { makeRng } from './rng.js';
@@ -131,6 +131,8 @@ export class Game {
 
   tick(dt, inp, edge) {
     this.time += dt;
+    // エスカレーターの段の位置（0..1、段 1 つぶん）。乗った人と同じ速さで動くので、足は段の上ですべらない
+    for (const e of this.stage.escalators) { const len = Math.hypot(e.xTop - e.xBot, FLOOR_H); e.ph = (((e.ph || 0) + (e.runDir || 1) * ESC_SPEED * dt / len * ESC_STEPS) % 1 + 1) % 1; }
     if (this.msgT > 0) this.msgT -= dt;
     if (this.comboT > 0) { this.comboT -= dt; if (this.comboT <= 0) this.combo = 0; }
     // 区画に入ったら知らせる（同じ区画に戻っても繰り返さない）
@@ -247,6 +249,7 @@ export class Game {
       const a = p.escDir < 0 ? { x: e.xTop, y: level(e.upper) } : { x: e.xBot, y: level(e.upper - 1) };
       const b = p.escDir < 0 ? { x: e.xBot, y: level(e.upper - 1) } : { x: e.xTop, y: level(e.upper) };
       p.x = a.x + (b.x - a.x) * p.escS; p.y = a.y + (b.y - a.y) * p.escS;
+      p.escU = p.escDir < 0 ? 1 - p.escS : p.escS; // 下の乗り口 0 → 上 1
       p.face = Math.sign(b.x - a.x) || p.face;
       if (inp.fire && p.fireCd <= 0) this.playerFire(p.y + P.gunStand);
       if (p.escS >= 1) { p.state = 'play'; p.grounded = true; p.support = { kind: 'floor' }; p.vy = 0; p.fallFrom = p.y; this.emit('escEnd'); }
@@ -455,7 +458,7 @@ export class Game {
   }
   startEsc(e, dir) {
     const p = this.player;
-    p.state = 'esc'; p.esc = e; p.escDir = dir; p.escS = 0; p.crouch = false; p.h = P.h; p.grounded = true; p.support = null;
+    p.state = 'esc'; p.esc = e; p.escDir = dir; p.escS = 0; e.runDir = dir; p.crouch = false; p.h = P.h; p.grounded = true; p.support = null;
     this.emit('escStart', { esc: e.id, dir });
   }
 

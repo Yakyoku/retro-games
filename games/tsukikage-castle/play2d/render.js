@@ -5,7 +5,7 @@ import { createGLQuant } from './glquant.js';
 import { T as TT, tileAt } from '../shared/stages.js';
 import { QUALITY } from '../shared/config.js';
 import { setView, surfaceBelow } from '../shared/core.js';
-import { knightPose, knightJoints, smoothPose, STRIDE, bossTell, knightStretch, BOSS_DROPS, ENEMY_DROPS, BOSS_TELL, bossIntro } from '../shared/anim.js';
+import { knightPose, knightJoints, smoothPose, stepIndex, bossTell, knightStretch, BOSS_DROPS, ENEMY_DROPS, BOSS_TELL, bossIntro } from '../shared/anim.js';
 import { UI } from '../shared/ui.js';
 import { setOutlinePx, setPixelEnemies } from './figures.js';
 import { bossBoard, pixelizeBoard, BOSS_PPU } from './pixelboss.js';
@@ -998,7 +998,7 @@ export class Renderer2D {
       if (b.y < y + 0.02) b.y = y + 0.02;
     }
     // 走りの足音の土煙（半歩ごと）・振り向きの土煙
-    const stepI = Math.floor(p.walkPhase / (STRIDE / 2));
+    const stepI = stepIndex(p.walkPhase); // 足音（core の step）と同じ瞬間
     if (p.state === 'run' && p.ground && stepI !== this.stepI) this.dust(x - face * 0.1, y, 2);
     this.stepI = stepI;
     if (p.turnT > 0 && !this.turning && p.ground) this.dust(x, y, 4);

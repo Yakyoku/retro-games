@@ -39,7 +39,7 @@ const res = await p.evaluate(async (FPS) => {
     // 1) スティルターの足: 立っている足（t≥1・空中でない）の地面に対する位置の 1 コマの動き（u）と、歩幅÷1 歩の時間 と 歩く速さ（地面に対する）の比
     { const s = fresh(0, 70); s.player.x = 3; s.player.y = 12;
       const e = gc.spawnEnemy(s, { type: 'stilter', sx: 24, on: 'floor', x: 0 }); e.quiet = true; e.cd = 1e9; // 跳ばない・撃たない
-      let worst = 0, slides = [], steps = [], hErr = [], prev = null, bodyPrev = null, dist = 0, time = 0;
+      let worst = 0, slides = [], steps = [], hErr = [], downs = [], snd = [], prev = null, bodyPrev = null, dist = 0, time = 0;
       run(s, fps, 6, null, (s, f, alpha) => {
         const m = W.enemyObjs.get(e.id); if (!m || !m.legs) return;
         const scroll = s.pscroll + (s.scrollX - s.pscroll) * alpha; // 地形は盤面上で −scroll だけ動く
@@ -48,6 +48,7 @@ const res = await p.evaluate(async (FPS) => {
         if (prev) for (let i = 0; i < 3; i++) if (stance[i] && prev.stance[i]) { const d = Math.abs(ground[i] - prev.ground[i]); slides.push(d); worst = Math.max(worst, d); }
         if (!e.air) m.legs.forEach((L, i) => { if (stance[i] && L.fwWorld != null && L.fy != null) { const err = Math.abs(m.obj.position.y + L.fy * m.obj.scale.y - gc.floorAt(s.stage, L.fwWorld)); hErr.push(err); } });
         m.legs.forEach((L, i) => { if (prev && L.t < 1 && prev.stance[i]) steps.push({ f, i, from: prev.ground[i] }); });
+        if (prev) m.legs.forEach((L, i) => { if (stance[i] && !prev.stance[i]) downs.push(f); }); for (const id of W.sfxOut) if (id === 'stilterStep') snd.push(f);
         const bx = m.obj.position.x + scroll; if (bodyPrev != null && f > fps) { dist += Math.abs(bx - bodyPrev); time += 1 / fps; } bodyPrev = bx;
         prev = { ground, stance };
       });
@@ -55,7 +56,7 @@ const res = await p.evaluate(async (FPS) => {
       const per = steps.length / 3; // 1 本あたりの歩数
       const stepRate = steps.length / 6, speed = dist / Math.max(1e-6, time);
       R.stilterFeet = { worstSlideU: +worst.toFixed(4), avgSlideU: +avg.toFixed(4), slideOver: slides.filter((d) => d > 0.01).length /* 人の「1cm/コマ」を身長比に直すと、背の高さ約 1.7u のスティルターでは 0.01u */, frames: n,
-        stepsPerSec: +stepRate.toFixed(2), groundSpeed: +speed.toFixed(2), footHeightErrMax: hErr.length ? +Math.max(...hErr).toFixed(3) : null, footHeightErrAvg: hErr.length ? +(hErr.reduce((a, b) => a + b, 0) / hErr.length).toFixed(3) : null, footHeightOver2pct: hErr.length ? +(100 * hErr.filter((d) => d > 0.034).length / hErr.length).toFixed(2) : null /* 人の「±2cm」を身長比（1.7u）に直すと 0.034u */ };
+        stepsPerSec: +stepRate.toFixed(2), groundSpeed: +speed.toFixed(2), stepSound: { touchdowns: downs.length, sounds: snd.length, offFrame: snd.filter((f) => !downs.includes(f)).length, silent: downs.filter((f) => !snd.includes(f)).length }, footHeightErrMax: hErr.length ? +Math.max(...hErr).toFixed(3) : null, footHeightErrAvg: hErr.length ? +(hErr.reduce((a, b) => a + b, 0) / hErr.length).toFixed(3) : null, footHeightOver2pct: hErr.length ? +(100 * hErr.filter((d) => d > 0.034).length / hErr.length).toFixed(2) : null /* 人の「±2cm」を身長比（1.7u）に直すと 0.034u */ };
     }
     // 2) 自機: 入力から動き出すまでの tick、傾き（ロール）の立ち上がりと戻り、行き過ぎ
     { const s = fresh(0); s.player.enter = 0; s.player.x = 10; s.player.y = 9; const pl = W.player;

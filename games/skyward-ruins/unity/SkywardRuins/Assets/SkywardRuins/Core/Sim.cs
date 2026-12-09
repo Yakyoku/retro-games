@@ -33,6 +33,7 @@ namespace SkywardRuins.Core
         public int uid; public SpawnKind kind; public Vec2 pos, vel; public float t, heading, fireT, tele, radius; public int hp, phase, dir, idx;
         public bool alive = true;
         public float spin;          // 見た目用（回転角）
+        public float hurt;          // 見た目用：弾を受けてひるんでいる残り時間（Looks.HurtTime から減る）
     }
 
     public enum GroundState { Hidden, Visible, Destroyed }
@@ -365,9 +366,9 @@ namespace SkywardRuins.Core
                 }
                 if (best == null) continue;
                 s.alive = false;
-                if (best.kind == SpawnKind.Shard) { Emit(EvType.ShardBlock, best.pos.x, best.pos.y, 0, best.kind, best.uid); continue; }
+                if (best.kind == SpawnKind.Shard) { best.hurt = Looks.HurtTime * 0.5f; Emit(EvType.ShardBlock, best.pos.x, best.pos.y, 0, best.kind, best.uid); continue; }
                 best.hp--;
-                if (best.hp > 0) { Emit(EvType.HeavyHit, best.pos.x, best.pos.y, best.hp, best.kind, best.uid); continue; }
+                if (best.hp > 0) { best.hurt = Looks.HurtTime; Emit(EvType.HeavyHit, best.pos.x, best.pos.y, best.hp, best.kind, best.uid); continue; }
                 best.alive = false;
                 Emit(EvType.AirKill, best.pos.x, best.pos.y, 0, best.kind, best.uid);
                 AddScore(best.kind == SpawnKind.Heavy ? T.ptHeavyAir : T.ptSmallAir, best.pos.x, best.pos.y);
@@ -519,6 +520,7 @@ namespace SkywardRuins.Core
             foreach (var a in Air)
             {
                 if (!a.alive) continue;
+                if (a.hurt > 0) a.hurt -= dt;
                 a.t += dt; a.spin += dt * (a.kind == SpawnKind.Shard ? 3.2f : 1f);
                 switch (a.kind)
                 {

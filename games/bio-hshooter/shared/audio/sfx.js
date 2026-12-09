@@ -40,6 +40,8 @@ export const SFX = {
   weakOpen: fm(7, [[0, 'on', 84, 18, 0.5, 0], [5, 'on', 91, 18, 0.48, 0], [10, 'on', 96, 18, 0.45, 0], [26, 'off']], 40),
   bulletTurn: fm(4, [[0, 'on', 90, 18, 0.42, -55], [7, 'on', 97, 18, 0.34, 0], [13, 'off']], 16), // 自走 68: 遅れて曲がる弾が向き直る合図（下がって跳ね上がる 2 音）
   bossRoar: fm(8, [[0, 'on', 43, 15, 0.6, 30], [3, 'slide', -70], [40, 'on', 38, 13, 0.5, -20], [44, 'slide', -40], [80, 'off']], 100),
+  stilterStep: pcm(0, [[0, 'pcm', 'metal', -2, 0.55]], 4), // 動き（2026-12-09）: スティルターの足が地面に着いた瞬間（描画側の足の着地で鳴らす）
+  stilterLand: pcm(2, [[0, 'pcm', 'tom', -3, 0.8]], 20), // 跳んだスティルターの着地
   bossDown: pcm(9, [[0, 'pcm', 'rumble', -2, 1, 0.6]], 280),
   // 画面操作
   select: fm(1, [[0, 'on', 81, 16, 0.3, 0], [4, 'off']], 10),
@@ -47,7 +49,7 @@ export const SFX = {
   pause: fm(6, [[0, 'on', 88, 16, 0.3, 0], [6, 'on', 76, 16, 0.3, 0], [12, 'off']], 20),
 };
 export const SFX_LABEL = {
-  shot: '通常弾', laserC: '青: 貫く槍（LANCE）', laserM: '紅: 跳ねる光（RICOCHET）', laserA: '琥珀: 這う光（CRAWLER）', crawlHit: '這う光が着地',
+  shot: '通常弾', laserC: '青: 貫く槍（LANCE）', laserM: '紅: 跳ねる光（RICOCHET）', laserA: '琥珀: 這う光（CRAWLER）', crawlHit: '這う光が着地', stilterStep: 'スティルターの足音', stilterLand: 'スティルターの着地',
   charge: '溜め開始', chargeStep3: '溜め Lv3', chargeStep4: '溜め Lv4', chargeStep5: '溜め Lv5（最大威力）', chargeFull: '溜め満タン', burst: '溜め撃ち BLOOM BURST', burstHit: '溜め撃ちが壁に当たる',
   podLaunch: 'SEED 切り離し', podRecall: 'SEED 呼び戻し', podAttach: 'SEED 装着', podGet: 'SEED 入手', powerUp: '結晶で強化', speedUp: '加速', bitGet: '僚機 SPORELET 入手',
   hit: '命中', tink: '装甲で弾かれる', block: 'SEED が敵弾を防ぐ', explodeS: '爆発（小）', explodeM: '爆発（中）', explodeL: '爆発（大）', blockBreak: '壁を壊す',

@@ -1,7 +1,7 @@
 // 2D 版の描画。すべてベクターで描く（解像度を上げても粗くならない・素材の拡大劣化が無い）。
 // ワールド座標（m、y 上向き）のまま setTransform で描き、文字だけ画面座標に戻して描く。
-import { W, CAR_W, FLOOR_H, level, floorOf } from '../../shared/core/const.js';
-import { Animator, playerAnimState, enemyAnimState } from '../../shared/art/pose.js';
+import { W, CAR_W, FLOOR_H, ESC_STEPS, level, floorOf } from '../../shared/core/const.js';
+import { Animator, playerAnimState, enemyAnimState, escTread } from '../../shared/art/pose.js';
 import { drawPerson } from './person2d.js';
 import { LOOK, THEME } from '../../shared/art/palette.js';
 import { makeRng } from '../../shared/core/rng.js';
@@ -429,14 +429,15 @@ export class Renderer2D {
     // 下の骨組み
     c.fillStyle = '#2a2f37';
     c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.lineTo(bx, by - 0.55); c.lineTo(ax + dir * 0.9, ay); c.closePath(); c.fill();
-    // 段
-    c.fillStyle = '#7b8492';
-    const steps = 16; const off = (t * 1.6) % 1;
-    for (let i = 0; i < steps; i++) {
-      const u = (i + off) / steps;
-      const px = ax + (bx - ax) * u, py = ay + (by - ay) * u;
-      c.fillRect(px - 0.1, py - 0.02, 0.2, 0.05);
-    }
+    // 段（ゲームの時間で動く階段。乗った人の足は段の上面に乗る。乗り口の前後は平らになる）
+    const N = ESC_STEPS, ph = e.ph || 0, H = FLOOR_H;
+    const X = (u) => ax + (bx - ax) * u, Y = (u) => ay + H * u + escTread(e, u);
+    c.fillStyle = '#7b8492'; c.beginPath(); c.moveTo(X(0), ay);
+    for (let j = 0; j <= N + 1; j++) { const u1 = (j + ph) / N, u0 = u1 - 1 / N; for (const u of [u0 + 1e-4, (u0 + u1) / 2, u1]) if (u >= 0 && u <= 1) c.lineTo(X(u), Y(u)); }
+    c.lineTo(X(1), by); c.lineTo(X(1), by - 0.06); c.lineTo(X(0), ay - 0.06); c.closePath(); c.fill();
+    c.strokeStyle = '#c9d1dc'; c.lineWidth = 0.025; c.beginPath(); // 段鼻の黄色い縁の代わりに明るい線
+    for (let j = 0; j <= N; j++) { const u = (j + ph) / N; if (u <= 0.02 || u >= 0.98) continue; const w = Math.min(0.12, (bx - ax) * dir / N * 0.5); c.moveTo(X(u) - dir * w, Y(u)); c.lineTo(X(u), Y(u)); }
+    c.stroke();
     c.strokeStyle = '#a7b0bd'; c.lineWidth = 0.05; c.beginPath(); c.moveTo(ax, ay + 0.02); c.lineTo(bx, by + 0.02); c.stroke();
     // 手すり（ガラスの欄干）
     c.fillStyle = 'rgba(170,210,240,0.14)';

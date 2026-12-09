@@ -6,6 +6,7 @@ export const CAR_SPEED = 2.6;      // かごの速さ（m/s）。1 階ぶん約 
 export const AUTO_WAIT = 1.8;      // 自動運転のかごが各階で止まる時間
 export const AUTO_WARN = 0.7;      // 自動運転のかごが動き出す前の予告（チャイム）
 export const ESC_SPEED = 3.0;      // エスカレーターの速さ（斜面に沿って m/s）
+export const ESC_STEPS = 16;       // エスカレーターの段の数（段の高さ 0.19m・奥行き約 0.34m）
 
 export const P = {
   w: 0.5, h: 1.75, hCrouch: 1.05,

@@ -61,6 +61,14 @@ static class Program
         }
         Check(tanks >= 5 && movers >= tanks * 0.9, $"tanks drive along roads ({movers}/{tanks})");
         Check(jitter == 0, "tanks never flip direction within a quarter second");
+        // ひるみ：押されてから戻るまで、のけぞりは 0〜1、最大は 2〜3 フレーム目、最後は 0 に戻る
+        float peak = 0; int peakF = -1, frames = 0; for (float h = Looks.HurtTime; h > 0; h -= 1f / 60f) { float v = Looks.Recoil(h); if (v > peak) { peak = v; peakF = frames; } frames++; }
+        Check(peak > 0.95f && peak <= 1f && peakF >= 1 && peakF <= 3 && Looks.Recoil(0) == 0, "recoil peaks within 3 frames and returns to 0");
+        var hs = NewSim(areas: Empty()); var hv = new AirEnemy { uid = 1, kind = SpawnKind.Heavy, pos = new Vec2(hs.Player.x, hs.Player.y + 40), hp = 5, radius = 10 };
+        hs.Air.Add(hv); for (int i = 0; i < 30 && hv.hurt <= 0; i++) hs.Step(new InputFrame { air = true });
+        Check(hv.hurt > 0 && hv.alive, "heavy enemy flinches when hit");
+        for (int i = 0; i < 60; i++) hs.Step(default);
+        Check(hv.hurt <= 0, "flinch wears off");
     }
 
     static int Main(string[] args)

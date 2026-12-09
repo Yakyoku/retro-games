@@ -84,10 +84,19 @@ function contacts(p, o) {
     hemOvershoot: round(Math.max(...stopLog.map((l) => l.hem)) - stopLog.at(-1).hem, 3), brakeLeanMinDeg: round(Math.min(...stopLog.slice(0, 20).map((l) => l.lean)) * 180 / Math.PI, 1), posStopTo10pctSec: round(stopLog.findIndex((l) => Math.abs(l.v) < 0.32) * DT, 3) };
   // 振り向き（右→左）
   const turnLog = [];
-  for (let i = 0; i < FPS * 0.6; i++) { const r = frame(g, A, { left: true }, (t += DT)); turnLog.push(r.o.faceV); }
+  const turnFeet = [];
+  for (let i = 0; i < FPS * 0.6; i++) { const r = frame(g, A, { left: true }, (t += DT)); turnLog.push(r.o.faceV); if (Math.abs(r.o.faceV) < 0.99) turnFeet.push(r.o.pose.legs.map((L) => Math.min(L.heel[1], L.toe[1]))); }
+  const liftOffs = (rows) => [0, 1].map((k) => { let n = 0; for (let i = 1; i < rows.length; i++) if (rows[i - 1][k] < 0.012 && rows[i][k] >= 0.012) n++; return n; });
   const tStart = turnLog.findIndex((v) => v < 0.99), tEnd = turnLog.findIndex((v) => v <= -0.99);
   const maxDeltaPerFrame = Math.max(...turnLog.slice(1).map((v, i) => Math.abs(v - turnLog[i])));
-  R.turn = { flipSec: round((tEnd - tStart + 1) * DT, 3), maxFaceDeltaPerFrame: round(maxDeltaPerFrame, 3) };
+  // その場の振り向き（立ち止まった敵が向きを変えるとき）: Animator に直接、向きだけ変えた状態を渡す
+  const B = new Animator(5); const base = { x: 0, face: 1, kind: 'idle', air: false, vy: 0, t: 0 };
+  for (let i = 0; i < FPS; i++) B.update(DT, { ...base, t: i * DT });
+  const inPlace = [];
+  for (let i = 0; i < FPS * 0.6; i++) { const o = B.update(DT, { ...base, face: -1, t: 1 + i * DT }); if (Math.abs(o.faceV) < 0.999) inPlace.push(o.pose.legs.map((L) => Math.min(L.heel[1], L.toe[1]))); }
+  R.turn = { flipSec: round((tEnd - tStart + 1) * DT, 3), maxFaceDeltaPerFrame: round(maxDeltaPerFrame, 3),
+    walkTurn: { frames: turnFeet.length, maxLiftCm: round(Math.max(...turnFeet.flat()) * 100, 1), liftOffsPerFoot: liftOffs(turnFeet) },
+    inPlaceTurn: { frames: inPlace.length, maxLiftCm: round(Math.max(...inPlace.flat()) * 100, 1), liftOffsPerFoot: liftOffs(inPlace), minFootCm: round(Math.min(...inPlace.flat()) * 100, 1) } };
 }
 
 // ---- 入力から動き出しまで ----
@@ -102,7 +111,7 @@ function contacts(p, o) {
   const g = setup(); const A = new Animator(3); let t = 0;
   for (let i = 0; i < 30; i++) frame(g, A, {}, (t += DT));
   const y0 = g.player.y; const L = []; let jumped = false;
-  for (let i = 0; i < FPS * 1.4; i++) { const r = frame(g, A, i === 0 ? { jump: true } : {}, (t += DT)); L.push({ y: g.player.y - y0, air: !g.player.grounded, hip: r.o.pose.hip[1], kind: r.o.pose.kind }); if (!g.player.grounded) jumped = true; }
+  for (let i = 0; i < FPS * 1.4; i++) { const r = frame(g, A, i === 0 ? { jump: true } : {}, (t += DT)); const lg = r.o.pose.legs; L.push({ y: g.player.y - y0, air: !g.player.grounded, hip: r.o.pose.hip[1], kind: r.o.pose.kind, toeW: g.player.y - y0 + Math.min(lg[0].toe[1], lg[1].toe[1]), ext: Math.max(...lg.map((q) => Math.hypot(q.ankle[0] - q.hip[0], q.ankle[1] - q.hip[1]))) / (SKEL.thigh + SKEL.shin) }); if (!g.player.grounded) jumped = true; }
   const air = L.filter((l) => l.air);
   // 2 次式の当てはめ（最小二乗）
   const ts = air.map((_, i) => i * DT), ys = air.map((l) => l.y);
@@ -116,7 +125,9 @@ function contacts(p, o) {
   const hips = L.slice(landI, landI + Math.round(FPS * 0.3)).map((l) => l.hip);
   // 予備動作: 押した次のフレームにもう浮いているか
   R.jump = { gravityFit: round(-2 * sol[2], 2), fitResidCm: round(resid * 100, 2), apexM: round(Math.max(...ys), 3), airSec: round(air.length * DT, 3),
-    anticipationFrames: L.findIndex((l) => l.air), landSquashCm: round((SKEL.hip - Math.min(...hips)) * 100, 1), landSquashSec: 0.22 };
+    anticipationFrames: L.findIndex((l) => l.air),
+    // 踏み切り: 浮いてからつま先が床に残るフレーム数（2cm 以内）、最初の 0.1 秒の脚の伸び（1=伸び切り）、その後の引き上げ
+    takeoff: { toeOnFloorFrames: L.filter((l, i) => l.air && i < FPS * 0.2 && l.toeW < 0.02).length, legExtMax: round(Math.max(...L.slice(0, Math.ceil(FPS * 0.1)).map((l) => l.ext)), 3), legExtAt025s: round(L[Math.round(FPS * 0.25)].ext, 3), toeHeightAt01sCm: round(L[Math.round(FPS * 0.1)].toeW * 100, 1) }, landSquashCm: round((SKEL.hip - Math.min(...hips)) * 100, 1), landSquashSec: 0.22 };
 }
 
 // ---- 待機 30 秒: 呼吸・重心の揺れ・待機の仕草の間隔・まばたき ----
@@ -194,6 +205,34 @@ function contacts(p, o) {
     const iEnd = vs.length - 1 - [...vs].reverse().findIndex((v) => Math.abs(v) > 0.01);
     const iDec = iEnd - [...vs.slice(0, iEnd + 1)].reverse().findIndex((v) => Math.abs(v) >= vmax * 0.9);
     R.car = { vmax: round(vmax, 2), accelTo90pctSec: round((i90 - i0) * DT, 3), decelFrom90pctSec: round((iEnd - iDec) * DT, 3), floorSec: round((iEnd - i0 + 1) * DT, 3), maxJumpPerFrameMps: round(Math.max(...vs.slice(1).map((v, i) => Math.abs(v - vs[i]))), 2) };
+  }
+}
+
+// ---- エスカレーター: 足の裏と段の上面のすき間・めり込み、段に対する足のすべり（上り・下り） ----
+{
+  const { escTread } = await import('../../shared/art/pose.js');
+  const { FLOOR_H, ESC_STEPS, level } = await import('../../shared/core/const.js');
+  R.escalator = {};
+  for (const dir of [1, -1]) {
+    const g = setup(); const A = new Animator(4); let t = 0; const e = g.stage.escalators[0];
+    const tread = (x) => { const u = (x - e.xBot) / (e.xTop - e.xBot); const uc = Math.max(0, Math.min(1, u)); return level(e.upper - 1) + FLOOR_H * uc + escTread(e, uc); };
+    g.player.x = dir > 0 ? e.xBot : e.xTop; g.player.y = level(dir > 0 ? e.upper - 1 : e.upper); g.startEsc(e, dir);
+    const gaps = [], slips = []; let prev = null; let pops = 0;
+    for (let i = 0; i < FPS * 3 && g.player.state === 'esc'; i++) {
+      const r = frame(g, A, {}, (t += DT)); const p = g.player; if (r.o.pose.kind !== 'ride') continue;
+      const f = Math.sign(r.o.faceV || 1);
+      const now = r.o.pose.legs.map((L) => { const pts = [L.heel, L.toe].map((q) => ({ x: p.x + f * q[0], y: p.y + q[1] })); const mid = { x: (pts[0].x + pts[1].x) / 2, y: Math.min(pts[0].y, pts[1].y) };
+        // 足裏のいちばん低い点と、その下の段の上面（かかと・つま先の位置で高い方）
+        const top = Math.max(tread(pts[0].x), tread(pts[1].x), tread(mid.x));
+        return { gap: mid.y - top, u: (mid.x - e.xBot) / (e.xTop - e.xBot) * ESC_STEPS - (e.ph || 0) }; });
+      if (i > FPS * 0.15) for (const n of now) gaps.push(n.gap);
+      if (prev && i > FPS * 0.15) now.forEach((n, k) => { const d = Math.abs(n.u - prev[k].u) % 1; const sl = Math.min(d, 1 - d) * Math.hypot(e.xTop - e.xBot, FLOOR_H) / ESC_STEPS; slips.push(sl); if (sl > 0.03) pops++; });
+      prev = now;
+    }
+    const srt = (a) => a.slice().sort((x, y) => x - y);
+    const gs = srt(gaps), ss = srt(slips);
+    R.escalator[dir > 0 ? 'up' : 'down'] = { frames: gaps.length / 2, gapMedianCm: round(gs[gs.length >> 1] * 100, 1), gapMaxCm: round(gs.at(-1) * 100, 1), penetrationMaxCm: round(Math.max(0, -gs[0]) * 100, 1),
+      slipPerFrameMedianCm: round(ss[ss.length >> 1] * 100, 2), slipPerFrameMaxCm: round(ss.at(-1) * 100, 1), slipFramesOver3cm: pops };
   }
 }
 

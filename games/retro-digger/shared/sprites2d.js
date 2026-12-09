@@ -70,14 +70,34 @@ export function drawHero(ctx, x, y, S, st, t) {
   ctx.beginPath(); ctx.moveTo(-0.32, -0.16); ctx.bezierCurveTo(-0.2, -0.36, 0.1, 0.32, 0.3, 0.08); ctx.stroke();
   ctx.strokeStyle = PAL.metal; ctx.lineWidth = 0.025; ctx.stroke();
   ctx.lineWidth = lw; ctx.strokeStyle = PAL.ink;
-  // 手とノズル（発射中は前へ突き出す）
-  const push = st.shooting ? 0.06 : st.pumping >= 0 ? 0.03 * Math.sin(st.pumping * Math.PI) : 0;
-  const armY = st.digging ? Math.sin(t * 30) * 0.04 : 0;
+  // 手とノズル（発射中は前へ突き出す）。12/9: 手に動きを付けた
+  //   送気のたび: 手前の手がホースを前へ押し出し（ポンプのひと押し）、ノズルを持つ手はぎゅっと握る（横に縮み、指の線が寄る）
+  //   走り: 足と逆の位相で手前の手が前後に振れ、ノズルの手も小さく上下する
+  const pk = st.pumping >= 0 ? Math.sin(st.pumping * Math.PI) : 0; // 0 → 1 → 0（送気 1 回）
+  const swing = Math.sin(F.u * 2 * Math.PI) * F.k; // 走りの腕振り（-1〜1）
+  const push = st.shooting ? 0.06 : 0.03 * pk;
+  const armY = (st.digging ? Math.sin(t * 30) * 0.04 : 0) + swing * 0.02;
+  if (!st.cheer) { // 手前の手（ホースを握る）
+    const s = 0.5 + 0.16 * pk - 0.1 * swing, bz = (a, b, c, d) => (1 - s) ** 3 * a + 3 * (1 - s) ** 2 * s * b + 3 * (1 - s) * s * s * c + s ** 3 * d;
+    const hx = bz(-0.32, -0.2, 0.1, 0.3), hy = bz(-0.16, -0.36, 0.32, 0.08);
+    ctx.fillStyle = PAL.glove; ell(ctx, hx, hy, 0.065 * (1 - 0.12 * pk), 0.065); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(26,16,32,0.55)'; ctx.lineWidth = 0.014; // 握った指の線
+    for (const k of [-1, 1]) { ctx.beginPath(); ctx.moveTo(hx + k * 0.018 * (1 - 0.4 * pk), hy - 0.04); ctx.lineTo(hx + k * 0.018 * (1 - 0.4 * pk), hy + 0.01); ctx.stroke(); }
+    ctx.lineWidth = lw; ctx.strokeStyle = PAL.ink;
+  }
   // ガッツポーズ（st.cheer）: 肩を軸にノズルを空へ掲げ、小さく振る
   if (st.cheer) { ctx.save(); ctx.translate(0.24, 0.08); ctx.rotate(-1.35 + Math.sin(t * 9) * 0.15); ctx.translate(-0.24, -0.08); }
   ctx.fillStyle = PAL.metal; rrect(ctx, 0.24 + push, 0.03 + armY, 0.2, 0.08, 0.03); ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#7d8592'; rrect(ctx, 0.4 + push, 0.01 + armY, 0.06, 0.12, 0.02); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = PAL.glove; circ(ctx, 0.24 + push, 0.08 + armY, 0.08); ctx.fill(); ctx.stroke();
+  { // ノズルを持つ手: 親指をグリップにかけ、送気でぎゅっと握る
+    const gx = 0.24 + push, gy = 0.08 + armY, sq = 1 - 0.14 * pk;
+    ctx.fillStyle = PAL.glove; ell(ctx, gx, gy, 0.08 * sq, 0.08 * (1 + 0.05 * pk)); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(26,16,32,0.55)'; ctx.lineWidth = 0.014;
+    for (let i = 0; i < 3; i++) { const yy = gy - 0.03 + i * 0.03; ctx.beginPath(); ctx.moveTo(gx + 0.035 * sq, yy); ctx.lineTo(gx + 0.065 * sq, yy); ctx.stroke(); } // 指の節
+    ctx.fillStyle = PAL.glove; ctx.strokeStyle = PAL.ink; ctx.lineWidth = lw * 0.8;
+    ell(ctx, gx + 0.05 * sq, gy - 0.065 + 0.012 * pk, 0.04, 0.026); ctx.fill(); ctx.stroke(); // 親指（握ると下がる）
+    ctx.lineWidth = lw;
+  }
   if (st.cheer) { // ノズルの先から泡がぽこぽこ（掲げたことが一目で分かる）
     for (let i = 0; i < 5; i++) { const k = (t * 1.6 + i / 5) % 1, r = 0.03 + 0.05 * k;
       ctx.globalAlpha = (1 - k) * 0.9; ctx.fillStyle = 'rgba(200,240,255,0.55)'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 0.018;

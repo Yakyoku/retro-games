@@ -1,0 +1,30 @@
+// ばね草の跳ねの形（見た目だけ。判定・速さは共通コアのまま）。
+// 前は高さ sin の弧だけで、踏み切りのため（予備動作）も着地のつぶれもなかった。
+// 経過時間 el（秒）から 高さ y と 横・縦の倍率 sx・sy を返す。
+//   0〜A      ため: 地面のまま縮む（sy 0.78）
+//   A〜dur    飛ぶ: 弧で上がる。速いほど縦に伸び（最大 1.14）、ためからは 0.2 の割合でほどく
+//   dur〜+L   着地: 伸びから続けてつぶれ（sy 最小 約 0.78）、元に戻る
+export const HOP = { A: 0.06, L: 0.14, H: 0.7, squash: 0.22, stretch: 0.14, land: 0.25 };
+export function hopPose(el, dur, o = HOP) {
+  const n = { y: 0, sx: 1, sy: 1 };
+  if (!(el >= 0) || !(dur > o.A)) return n;
+  if (el < o.A) { const k = Math.sin((Math.PI / 2) * (el / o.A)); return { y: 0, sx: 1 + o.squash * 0.8 * k, sy: 1 - o.squash * k }; }
+  if (el < dur) {
+    const p = (el - o.A) / (dur - o.A), v = Math.abs(Math.cos(Math.PI * p)), r = Math.min(1, p / 0.2);
+    const sy = 1 + o.stretch * v * r - o.squash * (1 - r), sx = 1 - o.stretch * 0.5 * v * r + o.squash * 0.8 * (1 - r);
+    return { y: Math.sin(Math.PI * p) * o.H, sx, sy };
+  }
+  if (el < dur + o.L) {
+    const q = (el - dur) / o.L, tail = (1 - q) ** 3, k = Math.sin(Math.PI * q);
+    return { y: 0, sx: 1 - o.stretch * 0.5 * tail + o.land * 0.8 * k, sy: 1 + o.stretch * tail - o.land * k };
+  }
+  return n;
+}
+// 跳ねの時計: 跳ねている間は共通コアの残り tick から、終わった後は dt を足して着地の分だけ進める
+export function makeHopClock() { return { el: null }; }
+export function advanceHop(st, h, frames, dt, o = HOP) {
+  const dur = frames / 60;
+  if (h && h.t > 0) st.el = (frames - h.t) / 60;
+  else if (st.el != null) { st.el = Math.max(st.el + Math.max(0, Math.min(dt, 0.25)), dur); if (st.el >= dur + o.L) st.el = null; }
+  return st.el == null ? { y: 0, sx: 1, sy: 1 } : hopPose(st.el, dur, o);
+}

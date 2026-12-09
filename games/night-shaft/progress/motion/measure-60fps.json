@@ -31,8 +31,25 @@
     "posStopTo10pctSec": 0.067
   },
   "turn": {
-    "flipSec": 0.15,
-    "maxFaceDeltaPerFrame": 0.238
+    "flipSec": 0.3,
+    "maxFaceDeltaPerFrame": 0.111,
+    "walkTurn": {
+      "frames": 17,
+      "maxLiftCm": 22.2,
+      "liftOffsPerFoot": [
+        1,
+        1
+      ]
+    },
+    "inPlaceTurn": {
+      "frames": 17,
+      "maxLiftCm": 7.6,
+      "liftOffsPerFoot": [
+        0,
+        1
+      ],
+      "minFootCm": 0
+    }
   },
   "latency": {
     "framesToMove": 1,
@@ -44,6 +61,12 @@
     "apexM": 0.889,
     "airSec": 0.65,
     "anticipationFrames": 0,
+    "takeoff": {
+      "toeOnFloorFrames": 0,
+      "legExtMax": 1,
+      "legExtAt025s": 0.704,
+      "toeHeightAt01sCm": 65.3
+    },
     "landSquashCm": 15,
     "landSquashSec": 0.22
   },
@@ -63,8 +86,8 @@
     "blinkLenSec": 0.13
   },
   "transitions": {
-    "idle→move": "1.9cm",
-    "move→jump": "3.1cm",
+    "idle→move": "2.9cm",
+    "move→jump": "21.8cm",
     "jump→move": "1.6cm",
     "move→idle": "2.1cm",
     "idle→crouch": "2.5cm",
@@ -75,8 +98,8 @@
   },
   "transitionsMaxSteadyCm": {
     "idle": 9.9,
-    "move": 15.2,
-    "jump": 10.4,
+    "move": 15,
+    "jump": 30.6,
     "crouch": 9.9,
     "aim": 12.7
   },
@@ -128,6 +151,26 @@
     "decelFrom90pctSec": 0.2,
     "floorSec": 1.133,
     "maxJumpPerFrameMps": 0.29
+  },
+  "escalator": {
+    "up": {
+      "frames": 115,
+      "gapMedianCm": 0,
+      "gapMaxCm": 0,
+      "penetrationMaxCm": 0,
+      "slipPerFrameMedianCm": 0,
+      "slipPerFrameMaxCm": 0,
+      "slipFramesOver3cm": 0
+    },
+    "down": {
+      "frames": 115,
+      "gapMedianCm": 0,
+      "gapMaxCm": 0,
+      "penetrationMaxCm": 0,
+      "slipPerFrameMedianCm": 0,
+      "slipPerFrameMaxCm": 0,
+      "slipFramesOver3cm": 0
+    }
   },
   "fps": 60
 }

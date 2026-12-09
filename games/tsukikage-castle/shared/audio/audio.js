@@ -112,7 +112,7 @@ export class GameAudio {
         if (m.throttle && now - (this.last[id] || 0) < m.throttle) continue;
         this.last[id] = now;
         // 連続する同じ音は少しだけ音程を揺らす（機械的な繰り返しに聞こえない）
-        const jit = e.type === 'fire' || e.type === 'enemyHit' || e.type === 'clink' || e.type === 'eShot' ? Math.round((Math.random() - 0.5) * 2) : 0;
+        const jit = e.type === 'fire' || e.type === 'step' || e.type === 'enemyHit' || e.type === 'clink' || e.type === 'eShot' ? Math.round((Math.random() - 0.5) * 2) : 0;
         this.sfx(id, jit, sfxPan(e.x, refX), FULL.has(e.type) ? 1 : sfxGain(e.x, refX));
       }
       if (DANGER.has(e.type) && !(this.ducked < 0.7)) this.duck(0.7, 0.3); // 敵の攻撃・出現の 0.3 秒だけ曲を 3dB 下げる（危険の合図を聞き取れるように。tools/mix.js の masking）

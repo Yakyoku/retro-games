@@ -49,5 +49,20 @@ namespace SkywardRuins.Core
             float k = local / len;
             return k < 0.3f || k >= 0.7f ? 1 : 2;
         }
+    
+        /// <summary>重い敵が弾を受けたときのひるみの長さ（秒）・のけぞる最大の距離（論理単位＝2D の px）・白く光る長さ（秒）。</summary>
+        public const float HurtTime = 0.22f, HurtPush = 2f, HurtFlash = 0.06f;
+
+        /// <summary>ひるみの残り時間 hurt から、弾から離れる向きへののけぞり（0〜1）。2 フレームで押され、残りでゆっくり戻る。</summary>
+        public static float Recoil(float hurt)
+        {
+            if (hurt <= 0) return 0;
+            float t = 1f - hurt / HurtTime; if (t < 0) t = 0;
+            if (t < 0.15f) return t / 0.15f;
+            float k = (t - 0.15f) / 0.85f; return (1 - k) * (1 - k);
+        }
+
+        /// <summary>ひるみ中の守り手の眼（1=細める）。撃つ前の予兆が優先。</summary>
+        public static int HurtEye(float hurt, int normal) => hurt > 0 ? 1 : normal;
     }
 }

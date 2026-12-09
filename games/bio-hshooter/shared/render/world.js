@@ -376,6 +376,7 @@ export class World {
     // 敵
     const seen = new Set();
     this.muzzles.length = 0;
+    this.sfxOut = this.sfxOut || []; this.sfxOut.length = 0;
     for (const im of Object.values(this.tendrils)) im.count = 0;
     const dying = s.mode === 'bossdown' ? Math.min(1, s.timer / 130) : 0;
     for (const e of s.enemies) {
@@ -455,6 +456,7 @@ export class World {
       const rage = m.rage * (0.2 + 0.16 * Math.sin(this.t * 7.5));
       m.anim(e, this.t + m.phase, alpha, dt, { vx: m.vx, vy: m.vy, vxRel: m.vx + (e.anchored ? s.scrollSpeed : 0), hit: m.hit, recoil: m.recoil, rage,
         lookX: p.alive ? p.x - x : -1, lookY: p.alive ? p.y - y : 0, tick: s.tick, alpha, dying, x, y, emit: m.emit, blocked,
+        step: () => { if (x > 0 && x < FIELD_W && this.t - (this.lastStep || -9) > 0.06) { this.lastStep = this.t; this.sfxOut.push('stilterStep'); } }, // 足音（画面内だけ・60ms に 1 回まで）。アプリが sync のあとで鳴らす
         scroll, floor: (wx) => floorAt(s.stage, wx), ceil: (wx) => ceilAt(s.stage, wx) }); // 動き（2026-12-09）: 足を地面（ワールド座標）に置くための scroll と地形の高さ
       m.cx = m.obj.position.x; m.cy = m.obj.position.y; m.anchored = !!e.anchored; m.flip = !!e.flip;
       if (m.chains) this.updateChains(m, e, dt);

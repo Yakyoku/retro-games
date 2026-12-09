@@ -338,10 +338,10 @@ export class ClimberModel {
     /* 遊びの上では肩から 0.92m 先の保持点もつかめるが、モデルの腕（肩〜手首 約 0.53m）では届かず、つかんだ手が保持点から最大 0.6m 離れていた（計測）。
        届かない分だけ見た目の体を手の方へ寄せる（肩をすくめて体を引き上げた姿勢。カメラ・当たり判定は遊びの体のまま） */
     const armMax = this.lenArm[0] + this.lenArm[1] - 0.01, lift = V();
-    if ((st.mode || 'climb') === 'climb') for (let it = 0; it < 2; it++) for (const S of ['L', 'R']) { const h = st.hands[S]; if (!h.held && !h.reach) continue;
-      const sx = bx + lift.x + (S === 'L' ? -1 : 1) * 0.21, sy = by + lift.y + 0.05, dx = h.x - sx, dy = h.y - (h.held ? 0.092 : 0.04) - sy, d = Math.hypot(dx, dy);
-      if (d > armMax) { const k = (d - armMax) / d; lift.x += dx * k; lift.y += dy * k; } }
-    lift.clampLength(0, 0.6); this.lift = this.lift || V(); this.lift.lerp(lift, 1 - Math.exp(-dt * 30));
+    if ((st.mode || 'climb') === 'climb') for (let it = 0; it < 2; it++) for (const S of ['L', 'R']) { const h = st.hands[S]; if (!h.held && !h.reach) continue; /* 伸ばしている途中の手も追う（つかんだ瞬間に寄せが 0→0.57m と跳ぶのを防ぐ） */
+      const sx = bx + lift.x + (S === 'L' ? -1 : 1) * 0.21, sy = by + lift.y + 0.05, dx = h.x - sx, dy = h.y - (h.held ? 0.092 : 0.04) - sy, dz = (h.z ?? 0.08) + 0.045 - 0.37, d = Math.hypot(dx, dy, dz);
+      if (d > armMax) { const pl = Math.hypot(dx, dy), need = pl - Math.sqrt(Math.max(0, armMax * armMax - dz * dz)); if (need > 0 && pl > 1e-6) { lift.x += dx / pl * need; lift.y += dy / pl * need; } } } /* 肩は壁から約 0.37m 手前にあるので、奥行きも含めて届くかを見る */
+    lift.clampLength(0, 0.6); this.lift = this.lift || V(); this.lift.lerp(lift, 1 - Math.exp(-dt * 14));
     const shoulderC = V(bx + this.lift.x, by + this.lift.y, z0);
     const mode = st.mode || 'climb';
     const L = st.hands.L, R = st.hands.R;
@@ -358,10 +358,10 @@ export class ClimberModel {
     const fl = sp.flinch.step(V(), dt, 3, 0.5);
     const shrug = sp.shrug.step(tremor * 0.6 + (mode === 'fall' ? 1 : 0), dt, 3, 0.7);
     // 腰: 肩の下にぶら下がる振り子
-    const hipT = shoulderC.clone().add(V(shake, -this.shoulderOff + dip * 0.04, 0.05)).add(fl.clone().multiplyScalar(0.08));
+    const hipT = shoulderC.clone().sub(this.lift).add(V(shake, -this.shoulderOff + dip * 0.04, 0.05)).add(fl.clone().multiplyScalar(0.08));
     if (mode === 'joy') hipT.y = Math.max(hipT.y, (st.floorY ?? -99) + 0.95 + Math.abs(Math.sin(this.t * 6)) * 0.1);
     if (this.first) { sp.hips.snap(hipT); this.prevHip.copy(hipT); this.first = false; }
-    const hip = sp.hips.step(hipT, dt, held === 1 ? 1.4 : 2.6, held === 1 ? 0.35 : 0.7);
+    const hip = sp.hips.step(hipT, dt, held === 1 ? 1.4 : 2.6, held === 1 ? 0.35 : 0.7).clone().add(this.lift); /* 手が届かない分の寄せはばねを通さずに足す（ばねを通すと遅れて、つかんだ直後に手が浮いた） */
     const up = shoulderC.clone().sub(hip).normalize();
     const torsoQ = new THREE.Quaternion().setFromUnitVectors(UP, up).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(lean + breath * 0.012 + fl.z * 0.3, twist + fl.x * 0.2, roll * 0.5, 'YXZ')));
     B.hips.position.copy(hip);
@@ -386,8 +386,8 @@ export class ClimberModel {
     { const a = this.headFwd.angleTo(want), mx = 6.5 * dt; if (a > 1e-4) { const ax = new THREE.Vector3().crossVectors(this.headFwd, want); if (ax.lengthSq() < 1e-8) ax.copy(up); this.headFwd.applyAxisAngle(ax.normalize(), Math.min(a, mx)).normalize(); } }
     const fwd = this.headFwd.clone();
     /* 真上の保持点を見ると視線と体の上向きがほぼ平行になり、lookAt の向きが定まらず頭が反転していた。体の正面（-z）から視線への回転として作る */
-    const fwdLocal = fwd.clone().applyQuaternion(torsoQ.clone().invert());
-    let headQ = torsoQ.clone().multiply(new THREE.Quaternion().setFromUnitVectors(V(0, 0, -1), fwdLocal.z > 0.995 ? V(0, 0.3, -1).normalize() : fwdLocal));
+    const fwdLocal = fwd.clone().applyQuaternion(torsoQ.clone().invert()); if (fwdLocal.z > -0.25) { fwdLocal.z = -0.25; fwdLocal.normalize(); } /* 真後ろ（カメラ）を見るときも首が回る範囲（正面から約 105°）で止める。超えると向きが反転した */
+    let headQ = torsoQ.clone().multiply(new THREE.Quaternion().setFromUnitVectors(V(0, 0, -1), fwdLocal));
     const tilt = sp.headTilt.step(0, dt, 3, 0.5);
     headQ.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, tilt * 0.1 + shake * 2)));
     const ang = torsoQ.angleTo(headQ); if (ang > 1.15) headQ = torsoQ.clone().slerp(headQ, 1.15 / ang);
@@ -395,6 +395,10 @@ export class ClimberModel {
     // 眼球は頭より先に、目標（視線の跳びを含む）へ向く
     const eyeDir = lookT.clone().add(this.saccade).sub(headP).normalize().applyQuaternion(headQ.clone().invert());
     this.face.look(eyeDir, dt);
+    /* 仕上げ: 実際の肩の位置から、まだ届かない分だけ骨格ごと寄せる（胴の傾きで肩の位置がずれる分を消す） */
+    { const add = V(); if (mode === 'climb') for (const S of ['L', 'R']) { const h = st.hands[S]; if (!h.held) continue;
+        const sh = worldPos(B['upper' + S]), dv = V(h.x, h.y - 0.092, (h.z ?? 0.08) + 0.045).sub(sh), d = dv.length(); if (d > armMax) add.add(dv.multiplyScalar((d - armMax) / d)); }
+      add.z = 0; add.clampLength(0, 0.3); this.fixS = this.fixS || V(); this.fixS.lerp(add, 1 - Math.exp(-dt * 25)); B.hips.position.add(this.fixS); } /* 両手の不足を同時に足し、時間で寄せる（1 手ずつ順に寄せると毎 tick 左右に振れた） */
     // 腕
     for (const S of ['L', 'R']) {
       const sg = S === 'L' ? -1 : 1, h = st.hands[S];
@@ -424,7 +428,7 @@ export class ClimberModel {
       const thigh = worldPos(B['thigh' + S]);
       let dangle = !(st.feet && st.feet[S]);
       let tgt = st.feet && st.feet[S] ? V(st.feet[S].x, st.feet[S].y + 0.088, 0.13) : V(thigh.x + sg * 0.1, thigh.y - 0.76, 0.2 + Math.sin(this.t * 2 + sg) * 0.03);
-      if (st.feet && st.feet[S] && tgt.distanceTo(thigh) > (this.lenLeg[0] + this.lenLeg[1]) * 1.08) dangle = true, tgt = V(thigh.x + sg * 0.1, thigh.y - 0.78, 0.22 + Math.sin(this.t * 2 + sg) * 0.03); /* 体を引き上げて足場に届かない足はぶら下げる（伸びきった脚で足場に張りつかない） */
+      if (st.feet && st.feet[S] && tgt.distanceTo(thigh) > (this.lenLeg[0] + this.lenLeg[1]) * 1.02) dangle = true, tgt = V(thigh.x + sg * 0.1, thigh.y - 0.78, 0.22 + Math.sin(this.t * 2 + sg) * 0.03); /* 体を引き上げて足場に届かない足はぶら下げる（伸びきった脚で足場に張りつかない） */
       if (mode === 'fall') tgt = thigh.clone().add(V(sg * 0.25, -0.55 + Math.sin(this.t * 14 + sg * 2) * 0.15, 0.4));
       if (mode === 'joy') tgt = V(thigh.x + sg * 0.11, Math.max(thigh.y - 0.84, (st.floorY ?? -9) + 0.088), 0.2);
       if (!f.pos) { f.pos = tgt.clone(); f.from = tgt.clone(); f.target = tgt.clone(); }
@@ -433,6 +437,7 @@ export class ClimberModel {
       f.dangle = dangle; f.t = Math.min(1, f.t + dt * 4.5);
       const e = f.t * f.t * (3 - 2 * f.t);
       f.pos.lerpVectors(f.from, f.target, e); f.pos.z += Math.sin(e * Math.PI) * 0.12; f.pos.y += Math.sin(e * Math.PI) * 0.05;
+      { const minD = (this.lenLeg[0] + this.lenLeg[1]) * 0.66, dv = f.pos.clone().sub(thigh), dl = dv.length(); if (dl < minD && dl > 1e-4) f.pos.copy(thigh).addScaledVector(dv, minD / dl); } /* 脚をたたみ過ぎるとひざの向きが反転する（1 tick ですねが 28〜35cm 跳んだ）。壁の前でひざが曲がる限度で止める */
       const pole = thigh.clone().add(V(sg * 0.3, 0, -0.7));
       const ik = solveTwoBone(this.lenLeg[0], this.lenLeg[1], thigh, f.pos, pole);
       const ref0 = V(0, 0, -1);

@@ -181,7 +181,7 @@ export class World {
     else if (view.idle > 4) { expr = 'calm'; look = this.camera.getWorldPosition(V()); } // しばらく止まると振り返る
     if (!look) look = V(P.body.x, P.body.y + 1.0, -0.5);
     this.bv.fadeLedges(dt, P.body, flat);
-    if (flat) this.climber.update(dt, { body: P.body, hands, expr, look, mode, feet: this.footholds(game, P.body), floorY: game.top, wind: theme === 'tower' ? 2 : 1 });
+    if (flat) this.climber.update(dt, { body: P.body, hands, expr, look, mode, feet: this.footholds(game, this.climber.lift ? { x: P.body.x + this.climber.lift.x, y: P.body.y + this.climber.lift.y } : P.body, P.body), floorY: game.top, wind: theme === 'tower' ? 2 : 1 });
     if (this.faceLight) { const on = st === 'clear' && flat; this.faceLight.intensity += ((on ? (theme === 'night' ? 9 : 5) : 0) - this.faceLight.intensity) * Math.min(1, dt * 3); if (on) this.faceLight.position.copy(this.camera.position).add(V(0, 0.3, 0)); }
     if (this.confetti) { const cf = this.confetti, pa = cf.geometry.attributes.position, n = pa.count;
       if (st !== 'clear') { cf.visible = false; this.confT = -1; }
@@ -264,13 +264,13 @@ export class World {
     if (this.quality.shadow > 0 && this.frame % this.quality.shadowEvery === 0) this.renderer.shadowMap.needsUpdate = true;
   }
   // 足を置く場所（身体の下の帯・窓台・配管の留め金）
-  footholds(game, body) {
+  footholds(game, body, base = body) { /* body: 見た目の体（手の方へ寄せたぶんを含む）。地面に立つかは遊びの体（base）で決める */
     const out = {};
     for (const s of ['L', 'R']) {
       const sg = s === 'L' ? -1 : 1, x = body.x + sg * 0.16, y = body.y - 1.2;
-      if (body.y - 1.45 < (game.climber.support()?.y ?? -9) + 0.06) { out[s] = { x: body.x + sg * 0.14, y: (game.climber.support()?.y ?? 0) + 0.03, ground: true }; continue; }
+      if (base.y - 1.45 < (game.climber.support()?.y ?? -9) + 0.06) { out[s] = { x: body.x + sg * 0.14, y: (game.climber.support()?.y ?? 0) + 0.03, ground: true }; continue; }
       let best = null, bd = 0.55;
-      for (const h of game.climber.index.near(x, y, 0.55)) { if (h.y > body.y - 0.85) continue; const d = Math.hypot(h.x - x, (h.y - y) * 1.4); if (d < bd) { bd = d; best = h; } }
+      for (const h of game.climber.index.near(x, y, 0.55)) { if (h.y > body.y - 1.0) continue; /* 高すぎる足場はひざが折れきって向きが反転するので使わない（計測で 1 tick にすねが 35cm 跳んだ） */ const d = Math.hypot(h.x - x, (h.y - y) * 1.4); if (d < bd) { bd = d; best = h; } }
       out[s] = best ? { x: best.x, y: best.y + 0.03 } : null;
     }
     return out;

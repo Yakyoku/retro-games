@@ -216,6 +216,17 @@ const OUT = process.argv[2] || '.';
     await shoot('rock', 15, -26, true, '岩 ミサイル');
     return sh.c.toDataURL();
   });
+  // P. ピコがカプセルを見つけた瞬間の見開き（shared/gaze.js FOUND）: ピコの右上にカプセルを置いた瞬間から 2 tick ごと（題は目の大きさの倍率）
+  await save('motion-found.png', async () => {
+    __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; g.debugFullPower(); __ow.paused = true; const R = __ow.renderer;
+    const clear = () => { g.enemies.length = 0; g.ebullets.length = 0; g.capsules.length = 0; return {}; };
+    __runR(160, clear); __runR(60, () => (clear(), { mx: 1 })); __runR(40, clear);
+    const sh = __sheet(10, 1, 170), o = () => g.optionPos(0);
+    __snap(sh, '前 ×1.00', o().x, o().y, 1.2);
+    g.dropCapsule(o().x + 3, o().y + 2, 0);
+    for (let k = 0; k < 9; k++) { __runR(2, () => { g.enemies.length = 0; g.ebullets.length = 0; return {}; }); const b = (R.picoGz && R.picoGz[0] && R.picoGz[0].fs !== undefined) ? 1 + (s => s < 0.06 ? 0.25 * s / 0.06 : Math.max(0, 0.25 * (1 - (s - 0.06) / 0.4)))(R.picoGz[0].fs) : 1; __snap(sh, `+${(k + 1) * 2}t ×${b.toFixed(2)}`, o().x, o().y, 1.2); }
+    return sh.c.toDataURL();
+  });
   // N. ボスの怒りの移り変わり（shared/face.js angerLevel）: 体力を 1/3 未満にした瞬間から 3 tick ごと。1 段目 2 面の番人の目、2 段目 5 面のヒドラの目
   await save('motion-anger.png', async () => {
     const sh = __sheet(9, 2, 170);

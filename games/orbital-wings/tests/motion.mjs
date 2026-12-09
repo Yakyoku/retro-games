@@ -344,17 +344,18 @@ const stat = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y
 {
   const g = new Game({ stage: 1, difficulty: 'normal', lives: 99, mode: 'practice', seed: 5, invincible: true });
   g.debugFullPower && g.debugFullPower();
-  const st = {}, kinds = {}, err = [], rate = []; let prev = null;
+  const st = {}, kinds = {}, err = [], rate = []; let prev = null; const found = []; let fpk = 0, fon = false, fk = 0, fstep = 0;
   for (let n = 0; n < 3600; n++) {
     g.tick({ my: Math.sin(n / 70) * 0.6, fire: n % 20 < 10 }); g.drainEvents();
     if (!g.power.options) continue;
     const o = g.optionPos(0), e = picoEyes(st, g, o.x, o.y, TICK), t = picoTarget(g, o.x, o.y);
     kinds[e.kind] = (kinds[e.kind] || 0) + 1;
+    if (e.big > 0) { if (!fon) { fon = true; fk = 0; fpk = 0; } fk++; fpk = Math.max(fpk, e.big); } else if (fon) { fon = false; found.push({ peak: +fpk.toFixed(3), ticks: fk }); }
     const want = Math.atan2(t.y - o.y, t.x - o.x); err.push(Math.abs(Math.atan2(Math.sin(want - e.a), Math.cos(want - e.a))) * 180 / Math.PI);
     if (prev !== null) rate.push(Math.abs(Math.atan2(Math.sin(e.a - prev), Math.cos(e.a - prev))) * 60);
     prev = e.a;
   }
-  out.picoEyes = { ticks: err.length, targetShare: kinds, angleErrDeg: stat(err), rateRadPerSec: stat(rate) };
+  out.picoEyes = { ticks: err.length, targetShare: kinds, angleErrDeg: stat(err), rateRadPerSec: stat(rate), found: { count: found.length, first: found.slice(0, 3), maxStep: +Math.max(...found.map(() => 0.25 / Math.round(0.06 * 60))).toFixed(3) } };
 }
 
 // 31 ウォーカーの胴とアンテナ: 歩き（速さ 2.4）→ 1 秒後に止まる → 着地（腰が 0.3 下がって戻る）

@@ -46,7 +46,7 @@ export class Chars3D {
         const ex = x + 0.03 + pe.dx, ey = y + Math.max(-0.045, Math.min(0.045, look * 0.5 + pe.dy)) - F.hop;
         // うれしさが半分を超えたら丸い目を弧の目（にっこり）へ持ち替える。弧は うれしさ に合わせて縦に伸ばす（2D と同じ形）
         if (F.happy > 0.5 && !(F.calm > 0.9 && bl)) this.M3('optionEyesHappy', ex, ey, z + 0.2, 0, 0, 0, 1, 0.4 + 0.6 * F.happy, 1);
-        else this.M3('optionEyes', ex, ey, z + 0.2, 0, 0, 0, 1 + 0.35 * F.wow, sy, 1); }
+        else this.M3('optionEyes', ex, ey, z + 0.2, 0, 0, 0, (1 + 0.35 * F.wow) * (1 + pe.big), sy * (1 + pe.big), 1); }   // pe.big: カプセルを見つけた瞬間の見開き
       { const sw = tipSway((this.picoTs || (this.picoTs = []))[i] || (this.picoTs[i] = {}), x, y, this.dt || 1 / 60);   // 光の尾（ばね）: 動きと逆へしなって遅れ、止まると行き過ぎて収まる（shared/sway.js）
         S.axis(SP.trail, x - 0.1, y, z, -0.7 + sw.lx * 1.4, sw.ly * 1.4, 0, 0.32, 0xffa040, 0.7); }
       S.put(SP.glow, x, y, z, 1.9 * fl, 1.9 * fl, 0, 0xff7a20, 0.9);

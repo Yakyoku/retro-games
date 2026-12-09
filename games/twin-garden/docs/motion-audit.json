@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-09T08:16:52.653Z",
+  "at": "2026-12-09T08:20:05.344Z",
   "hop": {
     "frames": 21,
     "anticipationMs": 60,
@@ -259,16 +259,16 @@
     "patrolBodyPerSec": 2.8
   },
   "turn3d": {
-    "frames": 39,
-    "fps": 5.2,
-    "maxDegPerFrame": 99.9,
-    "maxDegPerSec": 666,
+    "frames": 15,
+    "fps": 1.8,
+    "maxDegPerFrame": 116,
+    "maxDegPerSec": 162,
     "popFramesAt30fpsUp": 0,
-    "turningFrames": 25,
+    "turningFrames": 10,
     "ms90": 0,
     "bobRange": [
-      -0.019,
-      0.06
+      -0.02,
+      0.058
     ],
     "squashRange": [
       0.95,
@@ -278,14 +278,24 @@
     "inputLatencyFrames": 1,
     "beetleLeg": {
       "frames": 60,
-      "stanceFramePairs": 12,
-      "liftOffs": 20,
+      "stanceFramePairs": 11,
+      "liftOffs": 21,
       "maxStanceSlideUnits": 0
     },
     "wobbleRange": [
-      -0.496,
-      0.05
-    ]
+      -0.489,
+      0.039
+    ],
+    "lean": {
+      "forwardMax": 0.192,
+      "bankRange": [
+        -0.151,
+        0.121
+      ],
+      "stopOvershoot": -0.017,
+      "settleMs": 1250,
+      "note": "前傾 = 速さ×0.035（最大 0.2rad）、傾き = −向きの角速度×0.035（最大 0.22rad）、ばね k 60・c 9"
+    }
   },
   "lean2d": {
     "wobble": {
@@ -295,7 +305,7 @@
       "series": [
         [
           0,
-          -0.529
+          -0.527
         ],
         [
           50,
@@ -315,7 +325,7 @@
         ],
         [
           250,
-          -0.064
+          -0.065
         ],
         [
           300,
@@ -355,9 +365,9 @@
         ]
       ]
     },
-    "frames": 169,
+    "frames": 136,
     "maxLeanRad": 0.266,
-    "maxStepPerFrame": 0.0371,
+    "maxStepPerFrame": 0.0372,
     "errors": []
   }
 }

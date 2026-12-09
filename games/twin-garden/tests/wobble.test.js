@@ -28,3 +28,11 @@ test('揺れ物: 大きすぎる入力・長い dt・NaN でも角度は有限�
   const s = makeWobble();
   for (const [t, dt] of [[50, 0.016], [-50, 2], [NaN, 0.016], [0.3, -1], [0.3, 0.5]]) { stepWobble(s, t, dt); assert.ok(Number.isFinite(s.a) && Math.abs(s.a) < 1.5); }
 });
+
+test('体の傾きのばね（LEAN）: 止まると 1 回だけ少し揺り戻し、1 秒以内に静まる。fps に依らない', async () => {
+  const { LEAN } = await import('../shared/anim/wobble.js');
+  const run = (fps) => { const s = makeWobble(); for (let i = 0; i < fps; i++) stepWobble(s, 0.175, 1 / fps, LEAN); let mn = 0, crossings = 0, prev = s.a, settle = null; for (let i = 0; i < fps * 1.5; i++) { stepWobble(s, 0, 1 / fps, LEAN); mn = Math.min(mn, s.a); if (Math.sign(s.a) !== Math.sign(prev) && prev !== 0) crossings++; prev = s.a; if (settle === null && Math.abs(s.a) < 0.01 && i > 2) { let ok = true; const c = { ...s }; for (let j = 0; j < fps; j++) { stepWobble(c, 0, 1 / fps, LEAN); if (Math.abs(c.a) >= 0.01) ok = false; } if (ok) settle = i / fps; } } return { mn, settle }; };
+  const a = run(30), b = run(60), c = run(90);
+  for (const r of [a, b, c]) { assert.ok(r.mn < -0.005 && r.mn > -0.05, `揺り戻し ${r.mn}`); assert.ok(r.settle !== null && r.settle < 1, `静まる ${r.settle}`); }
+  assert.ok(Math.abs(a.mn - c.mn) < 0.005);
+});

@@ -62,7 +62,7 @@ const SEQ = [['KeyD'], ['KeyD', 'KeyS'], ['KeyS'], ['KeyS', 'KeyA'], ['KeyA'], [
   await page.evaluate(() => {
     const g = window.__app.game; g.enemies.forEach((e) => { e.alive = false; }); g.red.x = 12; g.red.y = 9; g.red.px = 12; g.red.py = 9; g.lives = 99;
     const r3 = window.__r3, o = r3.red; window.__log = [];
-    const loop = (ts) => { window.__log.push({ ts, ry: o.rotation.y, by: o.userData.body.position.y, sy: o.userData.body.scale.y, wob: o.userData.bob ? o.userData.bob.rotation.x : 0, x: g.red.x, y: g.red.y, key: window.__key || '' }); if (window.__log.length < 4000) requestAnimationFrame(loop); };
+    const loop = (ts) => { window.__log.push({ ts, ry: o.rotation.y, by: o.userData.body.position.y, sy: o.userData.body.scale.y, wob: o.userData.bob ? o.userData.bob.rotation.x : 0, lx: o.userData.lean ? o.userData.lean.x : 0, lz: o.userData.lean ? o.userData.lean.z : 0, x: g.red.x, y: g.red.y, key: window.__key || '' }); if (window.__log.length < 4000) requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
   });
   for (const keys of SEQ) {
@@ -109,6 +109,10 @@ const SEQ = [['KeyD'], ['KeyD', 'KeyS'], ['KeyS'], ['KeyS', 'KeyA'], ['KeyA'], [
   }
   const wobs = log.map((r) => r.wob);
   result.turn3d.wobbleRange = [+Math.min(...wobs).toFixed(3), +Math.max(...wobs).toFixed(3)];
+  // 体の前傾（x）と曲がるときの傾き（z）。最後のキーを離した後の前傾の最小値＝止まり際の揺り戻し
+  const iStop = log.findIndex((r, i) => i > 0 && r.key === '' && log[i - 1].key !== '');
+  const after = iStop > 0 ? log.slice(iStop) : [];
+  result.turn3d.lean = { forwardMax: +Math.max(...log.map((r) => r.lx)).toFixed(3), bankRange: [+Math.min(...log.map((r) => r.lz)).toFixed(3), +Math.max(...log.map((r) => r.lz)).toFixed(3)], stopOvershoot: after.length ? +Math.min(...after.map((r) => r.lx)).toFixed(3) : null, settleMs: (() => { const j = after.findIndex((r, i) => after.slice(i).every((q) => Math.abs(q.lx) < 0.01)); return j < 0 ? null : Math.round(after[j].ts - after[0].ts); })(), note: '前傾 = 速さ×0.035（最大 0.2rad）、傾き = −向きの角速度×0.035（最大 0.22rad）、ばね k 60・c 9' };
   await ctx.close();
 }
 

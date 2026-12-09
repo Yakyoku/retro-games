@@ -6,7 +6,7 @@ import { MARKS } from '/shared/ui/marks.js';
 import { closePreview } from '/shared/core/preview.js';
 import { motifSpots } from '/shared/core/motifs.js';
 import { C } from '/shared/core/config.js';
-import { stepWobble, makeWobble } from '/shared/anim/wobble.js';
+import { stepWobble, makeWobble, LEAN } from '/shared/anim/wobble.js';
 import { makeGait, advanceGait, tripodLeg } from '/shared/anim/gait.js';
 import { turnToward } from '/shared/anim/turn.js';
 import { advanceHop, makeHopClock } from '/shared/anim/hop.js';
@@ -684,6 +684,14 @@ export class Renderer3D {
       // 首かしげ（からまりの案内の間）: 2 人で反対へ傾け、頭の上に「?」。口は小さな「お」
       const pz = mood === 'puzzled', side = o === this.red ? 1 : -1, pk = pz ? Math.min(1, (2.4 - this.puzzle) * 5, this.puzzle * 4) : 0;
       body.rotation.z = -side * 0.3 * pk;
+      // 体の前傾と曲がるときの内側への傾き（ばねで追うので、止まると少し後ろへ揺り戻して起きる。見た目だけ）
+      if (live && mood !== 'hurt') {
+        u.leanX = u.leanX || makeWobble(); u.leanZ = u.leanZ || makeWobble();
+        let dr2 = o.rotation.y - ry0; dr2 = Math.atan2(Math.sin(dr2), Math.cos(dr2));
+        const sp2 = Math.hypot(v.x, v.y) * 60;
+        u.lean = { x: stepWobble(u.leanX, Math.min(0.2, sp2 * 0.035), dtw, LEAN), z: stepWobble(u.leanZ, Math.max(-0.22, Math.min(0.22, -(dr2 / Math.max(dtw, 1e-3)) * 0.035)), dtw, LEAN) };
+        body.rotation.x += u.lean.x; body.rotation.z += u.lean.z;
+      }
       if (pz) { for (const e of u.eyes) e.scale.y = e.scale.x * 1.1; u.face.smile.visible = false; u.face.open.visible = true; u.face.open.scale.set(0.35, 0.4, 1); }
       if (u.ask) { u.ask.visible = pz; if (pz) { u.ask.position.set(side * 0.32, 1.32 + Math.sin(t * 5) * 0.04, 0); u.ask.scale.setScalar(0.42 * Math.min(1, (2.4 - this.puzzle) * 4)); } }
     }

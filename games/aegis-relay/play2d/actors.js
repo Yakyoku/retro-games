@@ -221,6 +221,7 @@ export function createActors(R, A, fx, terrain) {
       for (const e of g.enemies) {
         const s = eState(e), vx = (e.x - e.px) * 60, vy = (e.y - e.py) * 60, sp = Math.hypot(vx, vy), age = e.t + a, ph = e.id * 2.399;
         let x = lerp(e.px, e.x, a), y = lerp(e.py, e.y, a) - (e.flash / 6) * 1.3;
+        if (!/^twin/.test(e.type)) { const w = e.type === 'scout' ? 1.0 : 0.6; x += Math.sin(time * (1.5 + (e.id % 5) * 0.13) + ph) * w; y += Math.sin(time * (1.1 + (e.id % 3) * 0.17) + ph * 1.7) * w * 0.7; } // 130 回目: 編隊の各機に見た目だけの小さな揺れ（位相と速さを機ごとにずらす。判定は sim の位置のまま）
         // 登場: 縦に引き伸ばされた光から収束する
         const kin = clamp(age / 14), ein = easeOut(kin), sx = lerp(0.3, 1, ein), sy = lerp(2.4, 1, ein), fl = (e.flash / 6) * 0.9;
         if (!pass) {
@@ -229,7 +230,7 @@ export function createActors(R, A, fx, terrain) {
           c.globalAlpha = 0.35 + 0.65 * kin;
           switch (e.type) {
             case 'scout': {
-              s.rot += angDiff(s.rot, clamp(Math.atan2(vy || 1, vx) - Math.PI / 2, -0.8, 0.8)) * (1 - Math.exp(-10 * dt));
+              s.rot += angDiff(s.rot, clamp(Math.atan2(vy || 1, vx) - Math.PI / 2, -0.8, 0.8) + Math.sin(time * 1.5 + ph) * 0.07) * (1 - Math.exp(-10 * dt)); // 揺れに合わせて少し首を振る
               A.spr(c, 'scout', x, y, s.rot, sx, sy); flashOver(c, 'scout', x, y, s.rot, sx, sy, fl); break;
             }
             case 'weaver': {

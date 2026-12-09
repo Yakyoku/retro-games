@@ -396,3 +396,31 @@ test('視線（振り向き）: 前に見る相手がいないとき、後ろ 4u
   const front = { ...foe, x: p.x + 2 * p.face }; g.enemies = [front, { ...foe, x: p.x - 2 * p.face }]; for (let i = 0; i < 20; i++) { p.inv = 9; front.x = p.x + 2 * p.face; step(g, {}); }
   assert.ok((p.lookBack || 0) < 0.01, '前に相手がいれば前を見る');
 });
+
+test('低スペック: 画面が 30・20・15・144fps でも騎士の描く形は 60fps と同じ（補間は 1 歩ごとの PoseTrack・位置と同じ alpha で間を取る）。前の描き方（フレームごとの補間）では 20fps で 20cm 以上ずれていた', async () => {
+  const { PoseTrack } = await import('../shared/anim.js');
+  const seq = [[{}, 60], [{ right: true }, 150], [{}, 30], [{ left: true }, 20], [{ right: true, jump: true }, 1], [{ right: true }, 70], [{}, 40], [{ down: true }, 20], [{}, 20], [{ right: true }, 60]];
+  const inputs = []; for (const [inp, n] of seq) for (let i = 0; i < n; i++) inputs.push(inp);
+  // app.js の frame と同じ: 経過時間を貯め、TICK ごとに step → tick。描くときは alpha = 残り / TICK
+  function play(fps, old) {
+    const g = createGame({ noEnemies: true, stage: 0 }); for (let i = 0; i < 400 && g.mode !== 'play'; i++) step(g, {});
+    const p = g.player, tr = new PoseTrack(TICK), out = []; let acc = 0, k = 0, kp = null, time = 0; const dt = 1 / fps;
+    for (let f = 0; k < inputs.length; f++) {
+      acc += dt; time += dt; while (acc >= TICK - 1e-9 && k < inputs.length) { step(g, inputs[k++]); tr.tick(p); acc -= TICK; }
+      if (!k) continue;
+      const a = Math.max(0, acc) / TICK, P = old ? (kp = smoothPose(kp, knightPose(p, time), Math.min(0.05, dt), p)) : tr.pose(a), J = knightJoints(P, p.face);
+      const x = p.px + (p.x - p.px) * a, y = p.py + (p.y - p.py) * a;
+      out.push({ s: (k - 1 + a) * TICK, st: p.state, pts: [J.legF[1], J.legB[1], J.armF[1], J.armB[1], J.head].map((q) => [x + q[0] * p.face, y + q[1]]) });
+    }
+    return out;
+  }
+  const base = play(60, false);
+  const at = (s) => { const i = Math.round(s / TICK) - (Math.round(base[0].s / TICK)); return i >= 0 && i < base.length && Math.abs(base[i].s - s) < 1e-6 ? base[i] : null; };
+  const dev = (rec, exactOnly) => { let m = 0; for (const r of rec) { const fr = r.s / TICK; if (exactOnly && Math.abs(fr - Math.round(fr)) > 1e-6) continue; const b = at(r.s); if (!b) continue; for (let j = 0; j < 5; j++) m = Math.max(m, Math.hypot(r.pts[j][0] - b.pts[j][0], r.pts[j][1] - b.pts[j][1])); } return m * U2M * 100; };
+  for (const fps of [30, 20, 15]) assert.ok(dev(play(fps, false), true) < 0.5, `${fps}fps の 60fps との差 ${dev(play(fps, false), true).toFixed(2)}cm`);
+  assert.ok(dev(play(20, true), true) > 20, `前の描き方は 20fps で大きくずれる（測り方の確認）${dev(play(20, true), true).toFixed(1)}cm`);
+  // 144fps（1 歩の間を取るコマ）: 1 コマの動きは 60fps の 144 分の 60 ほど（1 歩ごとにまとめて動かず、間のコマも動く）
+  const maxStep = (r) => { let m = 0; for (let i = 1; i < r.length; i++) for (let j = 0; j < 5; j++) m = Math.max(m, Math.hypot(r[i].pts[j][0] - r[i - 1].pts[j][0], r[i].pts[j][1] - r[i - 1].pts[j][1]) * U2M * 100); return m; };
+  const m60 = maxStep(base), m144 = maxStep(play(144, false));
+  assert.ok(m144 < m60 * (60 / 144) * 1.25, `144fps の 1 コマの最大の動き ${m144.toFixed(1)}cm（60fps ${m60.toFixed(1)}cm）: 間のコマでも細かく動く`);
+});

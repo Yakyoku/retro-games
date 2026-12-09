@@ -331,13 +331,16 @@ export class City {
     const prof = new THREE.Shape(); prof.moveTo(-2.1, 0.32); prof.lineTo(-2.15, 0.75); prof.lineTo(-1.5, 0.95); prof.lineTo(-0.95, 1.42); prof.lineTo(0.55, 1.42); prof.lineTo(1.2, 0.98); prof.lineTo(2.05, 0.85); prof.lineTo(2.15, 0.35); prof.closePath();
     const bodyG = new THREE.ExtrudeGeometry(prof, { depth: 1.7, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.08, bevelSegments: 2 }); bodyG.translate(0, 0, -0.85);
     const darkParts = [T(new THREE.BoxGeometry(1.5, 0.36, 1.78), -0.2, 1.17, 0)];
-    for (const x of [-1.35, 1.35]) for (const z of [-0.88, 0.88]) darkParts.push(T(new THREE.CylinderGeometry(0.34, 0.34, 0.24, 14), x, 0.34, z, Math.PI / 2));
+    /* 車輪は別の InstancedMesh にして、走った距離だけ回す（項目「動き」12。銀のホイールで回転が見える） */
+    const wheelG = mergeSimple([T(new THREE.CylinderGeometry(0.34, 0.34, 0.24, 14), 0, 0, 0, Math.PI / 2), T(new THREE.BoxGeometry(0.42, 0.08, 0.26), 0, 0, 0), T(new THREE.BoxGeometry(0.08, 0.42, 0.26), 0, 0, 0)], [0x14171c, 0x9aa3ad, 0x9aa3ad]);
     this.nCars = Math.round(22 * Math.max(0.45, density));
     this.cars = new THREE.InstancedMesh(bodyG, new THREE.MeshPhysicalMaterial({ roughness: 0.32, metalness: 0.55, clearcoat: 1, clearcoatRoughness: 0.15, envMap, envMapIntensity: 1.3 }), this.nCars);
     this.carDark = new THREE.InstancedMesh(mergeSimple(darkParts), new THREE.MeshStandardMaterial({ color: 0x14171c, roughness: 0.25, metalness: 0.5, envMap, envMapIntensity: 1.5 }), this.nCars);
     this.carState = [];
     const palette = [0xd8342c, 0xf2f2f2, 0x1f2f4f, 0xf2c230, 0x2b2b2e, 0x2f8f5a, 0x9aa3ad, 0xe8e8e8, 0x8a1f2a];
     for (let i = 0; i < this.nCars; i++) { const lane = i % 4, dir = lane < 2 ? 1 : -1; this.carState.push({ x: -300 + (i / this.nCars) * 600 + r.range(-8, 8), z: [8.0, 11.6, 16.4, 20.0][lane], dir, v0: r.range(9, 13), v: 10, lane }); this.cars.setColorAt(i, C(r.pick(palette))); }
+    this.wheels = new THREE.InstancedMesh(wheelG, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.5, envMap }), this.nCars * 4); this.group.add(this.wheels);
+    for (const c of this.carState) { c.roll = 0; c.pitch = 0; c.vPrev = c.v; }
     this.cars.castShadow = true; this.group.add(this.cars, this.carDark);
     // ライト: 昼は小さく、夜はにじんで路面を照らす
     this.carLights = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: glow, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, opacity: dark ? 1 : 0.5 }), this.nCars * 2);
@@ -345,7 +348,9 @@ export class City {
     if (dark) { this.carPools = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0xfff0c0, map: glow, transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), this.nCars); this.carPools.frustumCulled = false; this.carPools.renderOrder = 2; this.group.add(this.carPools); }
     // ---- 歩行者（項目 24）: 胴・頭・脚の形。夜の雨の棟では傘をさす ----
     this.nPeople = Math.round(36 * Math.max(0.3, density));
-    const pg = mergeSimple([T(new THREE.CapsuleGeometry(0.19, 0.5, 3, 8), 0, 1.15, 0), T(new THREE.SphereGeometry(0.13, 10, 8), 0, 1.68, 0), T(new THREE.CapsuleGeometry(0.085, 0.6, 2, 6), -0.1, 0.45, 0), T(new THREE.CapsuleGeometry(0.085, 0.6, 2, 6), 0.1, 0.45, 0)], [0xffffff, 0xf0c8a8, 0x30343c, 0x30343c]);
+    const pg = mergeSimple([T(new THREE.CapsuleGeometry(0.19, 0.5, 3, 8), 0, 1.15, 0), T(new THREE.SphereGeometry(0.13, 10, 8), 0, 1.68, 0)], [0xffffff, 0xf0c8a8]);
+    /* 脚は別の InstancedMesh（股関節 0.78m を中心に前後へ振る。項目「動き」13） */
+    this.legs = new THREE.InstancedMesh(mergeSimple([T(new THREE.CapsuleGeometry(0.085, 0.6, 2, 6), 0, -0.36, 0)], [0x30343c]), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }), 0);
     this.people = new THREE.InstancedMesh(pg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }), this.nPeople);
     this.peopleState = [];
     const cloth = [0x2f4f7f, 0x9f3f3f, 0xe0d8c8, 0x4a4a4a, 0xc89a3a, 0x5a7f4a, 0xd87fa0, 0x6a5acd];
@@ -353,6 +358,7 @@ export class City {
     // 手前の歩道の人は主役のビルの正面を避ける（カメラの直前に来ない）
     for (const p of this.peopleState) if (p.z < 5 && Math.abs(p.x) < heroW / 2 + 6) p.x = (heroW / 2 + 8 + Math.abs(p.x)) * (p.x < 0 ? -1 : 1);
     this.heroW = heroW;
+    { const lg = this.legs.geometry, lm = this.legs.material; this.legs = new THREE.InstancedMesh(lg, lm, this.nPeople * 2); this.legs.castShadow = true; this.group.add(this.legs); }
     this.people.castShadow = true; this.group.add(this.people);
     if (night) { this.umbrellas = new THREE.InstancedMesh(mergeSimple([T(new THREE.ConeGeometry(0.62, 0.26, 10, 1, true), 0, 2.12, 0), T(new THREE.CylinderGeometry(0.012, 0.012, 0.9, 4), 0, 1.7, 0)]), new THREE.MeshStandardMaterial({ roughness: 0.4, side: THREE.DoubleSide }), this.nPeople);
       const uc = [0xff5a6a, 0xffffff, 0x5ad0ff, 0xffd34a, 0x222222, 0xddffee]; for (let i = 0; i < this.nPeople; i++) this.umbrellas.setColorAt(i, C(r.pick(uc))); this.group.add(this.umbrellas); }
@@ -404,8 +410,13 @@ export class City {
       for (let j = 0; j < this.nCars; j++) { const o = cs[j]; if (o === c || o.lane !== c.lane) continue; const gap = (o.x - c.x) * c.dir; if (gap > 0 && gap < 11) target = Math.min(target, Math.max(0, (gap - 6) * 1.5)); }
       c.v += Math.max(-9 * dt, Math.min(4 * dt, target - c.v)); c.x += c.v * c.dir * dt;
       if (c.x > 320) c.x = -320; if (c.x < -320) c.x = 320;
+      /* 加速で後ろ・ブレーキで前に沈む（減速 9m/s² で約 1.7°）。車輪は走った距離 ÷ 半径 0.34m だけ回る */
+      const acc = (c.v - c.vPrev) / Math.max(dt, 1e-3); c.vPrev = c.v; c.pitch += (Math.max(-0.03, Math.min(0.03, -acc * 0.0033)) - c.pitch) * Math.min(1, dt * 6); c.roll += c.v * dt / 0.34;
       q.setFromEuler(new THREE.Euler(0, c.dir > 0 ? 0 : Math.PI, 0));
-      m4.compose(P.set(c.x, -0.14, c.z), q, one); this.cars.setMatrixAt(i, m4); this.carDark.setMatrixAt(i, m4);
+      const body = m4.clone().compose(P.set(c.x, -0.14, c.z), q, one).multiply(new THREE.Matrix4().makeTranslation(0, 0.34, 0)).multiply(new THREE.Matrix4().makeRotationZ(-c.pitch)).multiply(new THREE.Matrix4().makeTranslation(0, -0.34, 0));
+      this.cars.setMatrixAt(i, body); this.carDark.setMatrixAt(i, body);
+      { let k = 0; const base = m4.clone().compose(P.set(c.x, -0.14, c.z), q, one); for (const wx of [-1.35, 1.35]) for (const wz of [-0.88, 0.88]) this.wheels.setMatrixAt(i * 4 + k++, base.clone().multiply(new THREE.Matrix4().makeTranslation(wx, 0.34, wz)).multiply(new THREE.Matrix4().makeRotationZ(-c.roll))); }
+      m4.compose(P.set(c.x, -0.14, c.z), q, one);
       const braking = target < c.v0 - 1;
       const col = new THREE.Color();
       this.carLights.setMatrixAt(i * 2, m4.compose(P.set(c.x + c.dir * 2.2, 0.62, c.z), q.setFromEuler(new THREE.Euler(0, c.dir > 0 ? Math.PI / 2 : -Math.PI / 2, 0)), S.set(this.dark ? 4.2 : 1.6, this.dark ? 1.6 : 0.6, 1)));
@@ -414,18 +425,22 @@ export class City {
       this.carLights.setColorAt(i * 2 + 1, col.setHex(braking ? 0xff2010 : 0xb01008));
       if (this.carPools) this.carPools.setMatrixAt(i, m4.compose(P.set(c.x + c.dir * 7, -0.115, c.z), q.setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0)), S.set(13, 4.5, 1)));
     }
-    this.cars.instanceMatrix.needsUpdate = true; this.carDark.instanceMatrix.needsUpdate = true; this.carLights.instanceMatrix.needsUpdate = true; if (this.carLights.instanceColor) this.carLights.instanceColor.needsUpdate = true;
+    this.cars.instanceMatrix.needsUpdate = true; this.carDark.instanceMatrix.needsUpdate = true; this.wheels.instanceMatrix.needsUpdate = true; this.carLights.instanceMatrix.needsUpdate = true; if (this.carLights.instanceColor) this.carLights.instanceColor.needsUpdate = true;
     if (this.carPools) this.carPools.instanceMatrix.needsUpdate = true;
     // 歩行者: 歩く上下動と左右のゆれ。進行方向を向く
     for (let i = 0; i < this.nPeople; i++) {
-      const p = this.peopleState[i]; p.x += p.v * dt; if (Math.abs(p.x) > 70) p.v *= -1; p.ph += dt * 7 * Math.abs(p.v);
+      /* 1 歩 0.65m（大人の歩幅）で、2 歩で 1 周。歩く速さ 1.3m/s なら 1 秒に 2 歩 */
+      const p = this.peopleState[i]; p.x += p.v * dt; if (Math.abs(p.x) > 70) p.v *= -1; p.ph += dt * Math.PI * Math.abs(p.v) / 0.65;
       if (p.z < 5 && Math.abs(p.x) < this.heroW / 2 + 5) p.v = Math.abs(p.v) * (p.x < 0 ? -1 : 1); // ビルの正面の手前で引き返す
       const bob = Math.abs(Math.sin(p.ph)) * 0.045;
       q.setFromEuler(new THREE.Euler(0, p.v > 0 ? Math.PI / 2 : -Math.PI / 2, Math.sin(p.ph) * 0.05));
       m4.compose(P.set(p.x, -0.14 + bob, p.z), q, one); this.people.setMatrixAt(i, m4);
+      /* 脚: 三角波で一定の角速度に振る（着いている足が地面の上で滑らない。振り幅 ±0.42rad＝歩幅 0.65m） */
+      for (const [k, sx] of [[0, -0.1], [1, 0.1]]) { const u = ((p.ph / Math.PI + k) % 2 + 2) % 2, tri = u < 1 ? 1 - 2 * u : -1 + 2 * (u - 1);
+        this.legs.setMatrixAt(i * 2 + k, m4.clone().multiply(new THREE.Matrix4().makeTranslation(sx, 0.78 - bob, 0)).multiply(new THREE.Matrix4().makeRotationX(tri * 0.42))); }
       if (this.umbrellas) this.umbrellas.setMatrixAt(i, m4);
     }
-    this.people.instanceMatrix.needsUpdate = true; if (this.umbrellas) this.umbrellas.instanceMatrix.needsUpdate = true;
+    this.people.instanceMatrix.needsUpdate = true; this.legs.instanceMatrix.needsUpdate = true; if (this.umbrellas) this.umbrellas.instanceMatrix.needsUpdate = true;
     // 飛行船・飛行機・鳥の群れ
     if (this.blimp) {
       const a = t * 0.012 + 1.2; this.blimp.position.set(Math.cos(a) * 210, 95 + Math.sin(t * 0.2) * 3, 120 + Math.sin(a) * 160 - 200); this.blimp.rotation.y = -a - Math.PI / 2 + Math.PI;

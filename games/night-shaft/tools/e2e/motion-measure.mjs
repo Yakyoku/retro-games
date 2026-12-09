@@ -675,6 +675,20 @@ function contacts(p, o) {
   R.personality = { heavyHeelSinkCm: round(sinkMax * 100, 1), heavyHeelSinkSecMedian: round(segs.sort((x, y) => x - y)[segs.length >> 1] || 0, 3), leaderWaveSec: round(wv.length * DT, 3), leaderHandAboveShoulderSec: round(above, 3), waveLen: WAVE_LEN };
 }
 
+// ---- 撃つ手応え: 押してから弾が出るまでのフレーム、銃・肩・腰が後ろへ動く最大の時刻（反動が体へ伝わる順）。
+// 構えたまま 2 発目を撃つ場合と撃たない場合を同じ条件で動かし、差を取る ----
+{
+  const run = (fire2) => { const g = setup(); const A = new Animator(4); let t = 0; const out = []; let shotFrame = null;
+    for (let i = 0; i < FPS; i++) frame(g, A, {}, (t += DT));
+    for (let i = 0; i < Math.round(FPS * 0.3) + Math.round(FPS * 0.4); i++) { const f2 = fire2 && i === Math.round(FPS * 0.3); if (!fire2 && i >= Math.round(FPS * 0.3)) g.player.shootT = 0.25 - DT; /* 撃たない側は構えだけ保つ（反動の範囲外） */ const r = frame(g, A, { fire: i === 0 || f2 }, (t += DT));
+      if (i >= Math.round(FPS * 0.3)) { if (fire2 && shotFrame == null && r.ev.some((e) => e.type === 'shot')) shotFrame = i - Math.round(FPS * 0.3); out.push(r.o.pose); } }
+    return { out, shotFrame }; };
+  const a = run(true), b = run(false); const pk = { gun: [0, 0], sh: [0, 0], hip: [0, 0] }; let settle = null;
+  a.out.forEach((P, i) => { const Q = b.out[i]; const d = { gun: Q.arms[0].hand[0] - P.arms[0].hand[0], sh: Q.arms[0].shoulder[0] - P.arms[0].shoulder[0], hip: Q.hip[0] - P.hip[0] };
+    for (const k in d) if (d[k] > pk[k][0]) pk[k] = [d[k], i];
+    const all = Math.max(Math.abs(d.gun), Math.abs(d.sh), Math.abs(d.hip)); if (i > 1 && settle == null && all < 0.002) settle = i; });
+  R.shot = { inputToShotFrames: a.shotFrame, gunBackCm: round(pk.gun[0] * 100, 1), gunPeakSec: round(pk.gun[1] * DT, 3), shoulderBackCm: round(pk.sh[0] * 100, 1), shoulderPeakSec: round(pk.sh[1] * DT, 3), hipBackCm: round(pk.hip[0] * 100, 1), hipPeakSec: round(pk.hip[1] * DT, 3), settleSec: settle == null ? null : round(settle * DT, 3) };
+}
 R.fps = FPS;
 const out = process.argv[2];
 if (out) writeFileSync(out, JSON.stringify(R, null, 2));

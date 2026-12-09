@@ -96,6 +96,7 @@ export class Renderer3D {
     this.tmp = { m: new THREE.Matrix4(), q: new THREE.Quaternion(), s: new THREE.Vector3(), p: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0), d: new THREE.Vector3(), c: new THREE.Color(), cr: new THREE.Color(0xff5a62), cw: new THREE.Color(0xf6eaff), cb: new THREE.Color(0x58b0ff) };
     this.game = null; this.stageKey = '';
     this.happy = 0; // 捕獲の直後に笑顔になる残り時間（秒）
+    this.phew = 0; // ほどいた直後の「ふう」の残り時間（秒）
     this.setTheme('meadow');
     this.place();
   }
@@ -261,7 +262,7 @@ export class Renderer3D {
       else if (e.type === 'bloom') { const b = g.blooms[e.id]; if (b) this.pop(b.x, b.y - 0.6, 'さいた！', '', '#cfe8ff'); }
       else if (e.type === 'powerEnd') this.pop((g.red.x + g.blue.x) / 2, (g.red.y + g.blue.y) / 2 - 0.8, 'むてき おわり', '', '#ffe9b0');
       else if (e.type === 'hurry') this.pop(12, 8, 'あと 5びょう！', '', '#ff9a7a');
-      else if (e.type === 'untangle') this.pop(Math.min(22, Math.max(2, e.x)), Math.max(1.4, e.y - 1), 'ほどけた', e.n === 1 ? 'くい1本では かこめない' : '', '#d8f0ff'); // からまったラインをほどいた
+      else if (e.type === 'untangle') { this.phew = 1.0; this.pop(Math.min(22, Math.max(2, e.x)), Math.max(1.4, e.y - 1), 'ほどけた', e.n === 1 ? 'くい1本では かこめない' : '', '#d8f0ff'); } // からまったラインをほどいた（2 人は「ふう」とほっとした顔）
       else if (e.type === 'huddle') this.pop(Math.min(21.4, Math.max(2.6, e.x)), Math.min(16.4, Math.max(1.6, e.y - 1)), 'あつまれ〜', 'のこり ' + e.n, '#ffd27a'); // なかまよび
       else if (e.type === 'corner') this.pop(Math.min(21.6, Math.max(2.4, e.x)), Math.min(16.4, Math.max(1.6, e.y)), 'かど！', '', '#9fe8ff'); // 角で閉じた
       else if (e.type === 'chain') this.pop(e.x, e.y - 1.8, `${e.n}れんさ！`, `+${e.extra}`, ['#ffffff', '#ffe38a', '#ffb86b', '#ff8ad0', '#9fe8ff'][e.n - 1]);
@@ -343,8 +344,8 @@ export class Renderer3D {
       const show = g.phase !== 'miss' || Math.floor(t * 8) % 2 === 1;
       const blink = g.invulnT > 0 && Math.floor(t * 12) % 2 === 0;
       this.red.visible = show && !blink; this.blue.visible = show && !blink;
-      this.happy = Math.max(0, this.happy - dt);
-      const mood = g.phase === 'miss' || g.phase === 'gameover' ? 'hurt' : this.happy > 0 || g.powerT > 0 || g.phase === 'clear' || g.phase === 'complete' ? 'happy' : 'normal';
+      this.happy = Math.max(0, this.happy - dt); this.phew = Math.max(0, this.phew - dt);
+      const mood = g.phase === 'miss' || g.phase === 'gameover' ? 'hurt' : this.happy > 0 || g.powerT > 0 || g.phase === 'clear' || g.phase === 'complete' ? 'happy' : this.phew > 0 ? 'phew' : 'normal';
       // 待ちぼうけ（2D と同じ）: 2 人とも 4 秒動かないと相手のほうを向き、7 秒を過ぎると交互にあくび
       const still = (o) => Math.hypot(o.x - o.px, o.y - o.py) < 1e-4;
       this.idleT = (g.phase === 'play' || g.phase === 'bonus') && still(g.red) && still(g.blue) ? (this.idleT || 0) + dt : 0;
@@ -640,16 +641,17 @@ export class Renderer3D {
       const wink = (t % 3.3) < 0.13;
       const yawn = idle === 'yawn' ? Math.sin(Math.min(1, ((this.idleT - 7) % 3) / 1.3) * Math.PI) : 0;
       const scared = mood === 'scared';
-      const ey = mood === 'hurt' ? 0.15 : scared ? 1.35 : idle === 'yawn' ? 0.12 : wink ? 0.12 : 1;
-      for (const e of u.eyes) { e.scale.y = e.scale.x * ey; e.visible = mood !== 'happy'; e.userData.arc.visible = mood === 'happy'; } // 笑顔は ∩ の目
-      u.face.open.visible = mood === 'happy' || scared || yawn > 0.05;
-      u.face.open.scale.set(scared ? 0.45 : yawn ? 0.7 : 1, scared ? 0.9 : yawn ? 0.6 + 1.1 * yawn : 1, 1); // あくびは口を縦に、こわがりは小さく丸く開ける
-      u.face.smile.visible = mood !== 'happy' && !scared && !(yawn > 0.05);
+      const phew = mood === 'phew';
+      const ey = mood === 'hurt' ? 0.15 : scared ? 1.35 : idle === 'yawn' || phew ? 0.12 : wink ? 0.12 : 1;
+      for (const e of u.eyes) { e.scale.y = e.scale.x * ey; e.visible = mood !== 'happy' && !phew; e.userData.arc.visible = mood === 'happy' || phew; e.userData.arc.rotation.z = phew ? Math.PI : 0; } // 笑顔は ∩ の目、ほっとした顔は ‿ の閉じた目（細めた目はにらんで見えた）
+      u.face.open.visible = mood === 'happy' || scared || phew || yawn > 0.05;
+      u.face.open.scale.set(scared || phew ? 0.45 : yawn ? 0.7 : 1, scared ? 0.9 : phew ? 0.6 : yawn ? 0.6 + 1.1 * yawn : 1, 1); // あくびは口を縦に、こわがりは小さく丸く開ける
+      u.face.smile.visible = mood !== 'happy' && !scared && !phew && !(yawn > 0.05);
       u.face.smile.rotation.z = mood === 'hurt' ? 0 : Math.PI; // ミスはへの字
       for (const c of u.face.cheeks) c.visible = mood !== 'hurt';
       if (mood === 'happy') body.position.y += Math.abs(Math.sin(t * 12)) * 0.08; // うれしくて跳ねる
       body.rotation.y = mood === 'hurt' ? t * 9 : 0; // ミスでくるくる回る
-      body.rotation.x = -0.18 * yawn + (scared ? -0.12 : 0); // あくび・こわがりで少しのけぞる
+      body.rotation.x = -0.18 * yawn + (scared ? -0.12 : 0) + (phew ? -0.1 * Math.sin(Math.min(1, this.phew) * Math.PI) : 0); // ほっとして少し胸をそらす // あくび・こわがりで少しのけぞる
       body.position.x = scared ? Math.sin(t * 38) * 0.018 : 0; // こわがりは小刻みに震える
     }
   }

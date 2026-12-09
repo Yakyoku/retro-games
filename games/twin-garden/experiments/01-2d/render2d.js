@@ -28,7 +28,7 @@ export class Renderer2D {
     this.pops = [];     // 得点の文字
     this.ghosts = [];   // 捕まえた対象が跳ねて消える
     this.shake = 0;
-    this.mood = { happy: 0 }; // 捕獲の直後に笑顔になる残り時間（秒）
+    this.mood = { happy: 0, phew: 0 }; // 捕獲の直後に笑顔になる残り時間・ほどいた直後の「ふう」の残り時間（秒）
     this.t = 0;
     this.scaleMul = 1;  // 自動画質のときだけ下げる
     this.bgKey = '';
@@ -86,7 +86,7 @@ export class Renderer2D {
       }
       else if (e.type === 'plant') { const p = g.plants[e.id]; this.pops.push({ x: p.x, y: p.y - 0.4, text: `+${e.heal}`, sub: 'エネルギー', t: 0, color: '#aaffaa' }); }
       else if (e.type === 'gemsOut') this.burst(g.chest.x, g.chest.y, '#fff6b0', 50);
-      else if (e.type === 'untangle') { this.pops.push({ x: Math.min(BOARD.w - 2, Math.max(2, e.x)), y: Math.max(1.4, e.y - 1), text: 'ほどけた', sub: e.n === 1 ? 'くい1本では かこめない' : '', t: 0, color: '#d8f0ff' }); this.burst(e.x, e.y, '#d8f0ff', 8); } // からまったラインを両端をくっつけてほどいた
+      else if (e.type === 'untangle') { this.mood.phew = 1.0; this.pops.push({ x: Math.min(BOARD.w - 2, Math.max(2, e.x)), y: Math.max(1.4, e.y - 1), text: 'ほどけた', sub: e.n === 1 ? 'くい1本では かこめない' : '', t: 0, color: '#d8f0ff' }); this.burst(e.x, e.y, '#d8f0ff', 8); } // からまったラインを両端をくっつけてほどいた
       else if (e.type === 'huddle') { const x = Math.min(BOARD.w - 2.6, Math.max(2.6, e.x)), y = Math.min(BOARD.h - 1.6, Math.max(1.6, e.y - 1)); this.pops.push({ x, y, text: 'あつまれ〜', sub: 'のこり ' + e.n, t: 0, color: '#ffd27a' }); this.burst(e.x, e.y, '#ffd27a', 12); } // なかまよび: 残りわずかが集まり始めた
       else if (e.type === 'corner') { const x = Math.min(BOARD.w - 2.4, Math.max(2.4, e.x)), y = Math.min(BOARD.h - 1.6, Math.max(1.6, e.y)); this.pops.push({ x, y, text: 'かど！', sub: '', t: 0, color: '#9fe8ff' }); this.burst(x, y, '#9fe8ff', 18); } // 角で閉じた: 角に「かど！」
       else if (e.type === 'chain') { this.pops.push({ x: e.x, y: e.y - 1, text: `${e.n}れんさ！`, sub: `+${e.extra}`, t: 0, color: ['#ffffff', '#ffe27a', '#ffb86b', '#ff8ad0', '#9fe8ff'][e.n - 1] }); this.burst(e.x, e.y, '#ffe27a', 10 + e.n * 6); }
@@ -199,8 +199,8 @@ export class Renderer2D {
     // 自機
     const blink = g.invulnT > 0 && Math.floor(t * 12) % 2 === 0;
     const power = g.powerT > 0;
-    this.mood.happy = Math.max(0, this.mood.happy - dt);
-    const face = g.phase === 'miss' || g.phase === 'gameover' ? 'hurt' : this.mood.happy > 0 || g.phase === 'clear' || g.phase === 'complete' ? 'happy' : power ? 'happy' : 'normal';
+    this.mood.happy = Math.max(0, this.mood.happy - dt); this.mood.phew = Math.max(0, this.mood.phew - dt);
+    const face = g.phase === 'miss' || g.phase === 'gameover' ? 'hurt' : this.mood.happy > 0 || g.phase === 'clear' || g.phase === 'complete' ? 'happy' : power ? 'happy' : this.mood.phew > 0 ? 'phew' : 'normal';
     // ばね草で跳ねている間は体を弧の形に持ち上げる（影は地面に残す。見た目だけ）
     const lift = (k) => { const h = g.hops && g.hops[k]; return h && h.t > 0 ? Math.sin(Math.PI * (1 - h.t / Math.round(C.springSec * 60))) * 0.7 : 0; };
     // 待ちぼうけ: 遊んでいる最中に 2 人とも 4 秒動かないと、相手のほうをちらっと見る。7 秒を過ぎると交互にあくび（見た目だけ）
@@ -467,6 +467,14 @@ export class Renderer2D {
       ctx.fillStyle = 'rgba(160,215,255,0.95)'; ctx.strokeStyle = 'rgba(40,90,150,0.7)'; ctx.lineWidth = 0.015;
       const sx = shape === 'round' ? 0.3 : 0.29, sy = -0.2 + ((t * 1.6) % 1) * 0.06;
       ctx.beginPath(); ctx.moveTo(sx, sy - 0.07); ctx.quadraticCurveTo(sx + 0.05, sy, sx, sy + 0.035); ctx.quadraticCurveTo(sx - 0.05, sy, sx, sy - 0.07); ctx.fill(); ctx.stroke();
+    } else if (face === 'phew') {
+      // ほっとした顔（ほどけた直後）: 目を閉じて相手を向き、すぼめた口から「ふう」の息が 3 つ出て流れる（見た目だけ）
+      const k = this.mood.phew, px = pt ? pt.x / pl : 0, qx = px * 0.05;
+      for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 0.13 + qx, -0.09, 0.05, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke(); }
+      ctx.fillStyle = '#5a1020'; ctx.beginPath(); ctx.ellipse(qx + 0.02, 0.07, 0.03, 0.035, 0, 0, TAU); ctx.fill();
+      const dir = px >= 0 ? -1 : 1; // 相手と反対へ息を吐く
+      ctx.fillStyle = `rgba(255,255,255,${0.85 * Math.min(1, k * 2)})`;
+      for (let i = 0; i < 3; i++) { const u = (1 - k) * 1.4 - i * 0.18; if (u <= 0) continue; ctx.beginPath(); ctx.arc(dir * (0.3 + u * 0.35), 0.06 - u * 0.12, 0.05 + u * 0.05, 0, TAU); ctx.fill(); }
     } else if (face === 'happy') {
       for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 0.13 + ex, -0.06 + ey, 0.055, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); }
       ctx.fillStyle = '#5a1020'; ctx.beginPath(); ctx.arc(ex, 0.03 + ey, 0.075, 0, Math.PI); ctx.closePath(); ctx.fill();

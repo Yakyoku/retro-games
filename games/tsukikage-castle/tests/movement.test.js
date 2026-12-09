@@ -158,3 +158,20 @@ test('待機: 呼吸の周期と見回しの間隔がばらつき（規則的に
     assert.ok((hi - lo) * U2M * 100 < 0.3 && (x1 - x0) * U2M * 100 < 0.3, `足の上下 ${((hi - lo) * U2M * 100).toFixed(2)}cm・前後 ${((x1 - x0) * U2M * 100).toFixed(2)}cm`);
   }
 });
+test('接触: 描く前の補間をかけても（2D・3D の実際の描き方）、走り出しを含めて床に着いた足は滑らない（p90 3cm 未満）', () => {
+  const g = createGame({ noEnemies: true, stage: 0 }); for (let i = 0; i < 400 && g.mode !== 'play'; i++) step(g, {});
+  const p = g.player; let t = 0, kp = null, prev = null; const slides = [];
+  const seq = [[{}, 60], [{ right: true }, 150], [{}, 30], [{ left: true }, 20], [{ right: true, jump: true }, 1], [{ right: true }, 70], [{}, 40], [{ right: true }, 60]];
+  for (const [inp, n] of seq) for (let i = 0; i < n; i++) {
+    step(g, inp); t += TICK; kp = smoothPose(kp, knightPose(p, t), TICK, p); const J = knightJoints(kp, p.face);
+    const cur = { st: p.state, y: p.y, fF: [p.x + J.legF[1][0], p.y + J.legF[1][1]], fB: [p.x + J.legB[1][0], p.y + J.legB[1][1]] };
+    if (prev && prev.st === 'run' && cur.st === 'run') {
+      const lo = (r) => (r.fF[1] < r.fB[1] ? 'fF' : 'fB'), k = lo(cur);
+      if (lo(prev) === k && prev[k][1] - prev.y - 0.06 < 0.03 && cur[k][1] - cur.y - 0.06 < 0.03) slides.push(Math.abs(cur[k][0] - prev[k][0]) * U2M * 100);
+    }
+    prev = cur;
+  }
+  slides.sort((a, b) => a - b);
+  assert.ok(slides.length > 30, `接地のコマ ${slides.length}`);
+  assert.ok(slides[Math.floor(slides.length * 0.9)] < 3, `滑り p90 ${slides[Math.floor(slides.length * 0.9)].toFixed(1)}cm`);
+});

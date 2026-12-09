@@ -104,7 +104,7 @@ function stage1() {
   m.form(330, 5, { y: 14, pat: 'wave', z: 'spread' });
   m.one(350, 'heavy', { y: 9 });
   // 第 3 の火山（大噴火）
-  m.gnd(385, 'vent', 'f', { props: { rate: 26, max: 32 } });
+  m.gnd(385, 'vent', 'f', { props: { rate: 30, max: 28 } });
   m.form(370, 4, { y: 15, pat: 'swoop', turnX: 20 });
   m.form(400, 5, { y: 14, pat: 'chase', from: 'left' });
   m.one(420, 'dart', { y: 9, props: { carrier: true, pat: 'wave', speed: 6 } });

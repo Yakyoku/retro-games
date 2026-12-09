@@ -5,7 +5,7 @@
 // フレームレートが変わっても同じ時間で追いつく。
 import { W } from '../../shared/core/const.js';
 
-export const CAM_K = { yTime: 0.2, xTime: 0.38, leadOn: 2.2, leadOff: 1.6, lookAhead: 2.4, carLead: 1.7, headY: 1.35 };
+export const CAM_K = { yTime: 0.2, xTime: 0.38, leadOn: 2.2, leadOff: 1.6, lookAhead: 2.4, faceHold: 0.25, carLead: 1.7, headY: 1.35 };
 const ease = (k, dt) => 1 - Math.exp(-k * dt);
 // 臨界減衰で cur を target へ近づける。st: 追いつくまでのおよその時間（秒）。戻り値 [位置, 速さ]
 export function smoothDamp(cur, target, vel, st, dt) {
@@ -15,7 +15,7 @@ export function smoothDamp(cur, target, vel, st, dt) {
 }
 
 export class Camera2D {
-  constructor() { this.x = null; this.y = null; this.vx = 0; this.vy = 0; this.lead = 0; this.ground = null; }
+  constructor() { this.x = null; this.y = null; this.vx = 0; this.vy = 0; this.lead = 0; this.ground = null; this.lookFace = null; this.faceT = 0; }
   // viewW: 横に見える幅（m）、near: 寄りのとき true。戻り値は視野の左端 x と中心 y（m）
   update(p, dt, viewW, near, snap = false) {
     const rc = p.support && p.support.kind === 'car' ? p.support.car : null;
@@ -29,7 +29,12 @@ export class Camera2D {
     if (this.y == null || snap) { this.y = ty; this.vy = 0; }
     [this.y, this.vy] = smoothDamp(this.y, ty, this.vy, CAM_K.yTime, dt);
     const x0min = -1.2, x0max = W + 1.2 - viewW;
-    const look = near ? (p.face || 1) * CAM_K.lookAhead : 0;
+    // 先読みの向きは、新しい向きが 0.25 秒続いてから切り替える（後ろへ 1 発撃ち返すだけでカメラが振れないように）
+    const face = p.face || 1;
+    if (this.lookFace == null || snap) { this.lookFace = face; this.faceT = 0; }
+    else if (face !== this.lookFace) { this.faceT += dt; if (this.faceT >= CAM_K.faceHold) { this.lookFace = face; this.faceT = 0; } }
+    else this.faceT = 0;
+    const look = near ? this.lookFace * CAM_K.lookAhead : 0;
     const tx = Math.max(x0min, Math.min(x0max, p.x + look - viewW / 2));
     if (this.x == null || snap) { this.x = tx; this.vx = 0; }
     [this.x, this.vx] = smoothDamp(this.x, tx, this.vx, CAM_K.xTime, dt);

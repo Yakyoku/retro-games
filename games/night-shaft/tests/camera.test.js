@@ -19,3 +19,10 @@ test('カメラ: 60fps と 20fps で同じ時間に同じ所へ追いつき、�
   const vs = a.slice(1).map((v, i) => (v.x0 - a[i].x0) * 60);
   assert.ok(Math.max(...vs.slice(1).map((v, i) => Math.abs(v - vs[i]))) < 0.2, '1 コマで速さが 0.2 m/s 以上変わらない');
 });
+
+test('カメラ: 0.2 秒だけ逆を向いても先読みは振れず、0.25 秒続けば切り替わる', () => {
+  const short = run(60, (p, t) => { p.face = t > 0.5 && t < 0.7 ? -1 : 1; });
+  assert.ok(Math.max(...short.map((v) => Math.abs(v.x0 - short[0].x0))) < 1e-6, '短い逆向きでは動かない');
+  const long = run(60, (p, t) => { p.face = t > 0.5 ? -1 : 1; });
+  assert.ok(long.at(-1).x0 < long[0].x0 - 0.3, '向きが続けば反対側を見せる（左の壁の手前で止まる）');
+});

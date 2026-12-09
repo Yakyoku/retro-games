@@ -342,6 +342,17 @@
     }
   },
   "camera": {
+    "shortReverse": {
+      "tap0_1s": {
+        "camBackM": 0
+      },
+      "tap0_2s": {
+        "camBackM": 0
+      },
+      "hold0_5s": {
+        "camBackM": 1.52
+      }
+    },
     "frames": 258,
     "maxSpeedMps": 9.9,
     "maxAccelMps2": 40.7,
@@ -356,7 +367,7 @@
       0.55
     ],
     "stopSettleSec": 1.1,
-    "turnPanM": 1.61,
+    "turnPanM": 1.59,
     "carScreenYSwingPct": 15.3,
     "carEndScreenY": 0.45,
     "jumpCamMoveCm": 0,

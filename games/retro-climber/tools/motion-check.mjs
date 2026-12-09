@@ -144,6 +144,17 @@ const res = await page.evaluate(async () => {
       for (let i = 0; i < 300; i++) { poseHero(h, { ...base, teeter: 1, facing: 1 }, 1 / 60); if (i > 30) { sh.push(h.userData.arms[0].sh.rotation.x); lean.push(h.userData.torso.rotation.x); ft.push(h.userData.legs[0].ft.rotation.x); } }
       const d = (a) => Math.round((Math.max(...a) - Math.min(...a)) * 180 / Math.PI);
       out.recovery = { teeterArmSwingDeg: d(sh), teeterLeanBackDeg: Math.round(-Math.min(...lean) * 180 / Math.PI), heelLiftDeg: Math.round(-Math.min(...ft) * 180 / Math.PI), trigger: '足場の端から 16cm 以内で止まり、つま先の先が隣の足場に続かないとき（world.js heroEdge）' }; } }
+  // ---- 24. キャラクターごとの個性: 同じ物差しで 4 体の動きを測る（移動・待機それぞれ 10 秒）。体の上下の幅（身長に対する %）・周期（秒）、頭の振れ（度）、腕の振れ（度）
+  { const sig = (mk, pose, st, H, n = 600) => { const o = mk(); new THREE.Scene().add(o); const u = o.userData, ys = [], hd = [], ar = [];
+      for (let i = 0; i < n; i++) { pose(o, typeof st === 'function' ? st(i) : st, 1 / 60, i / 60); ys.push(u.body.position.y); if (u.head) hd.push(u.head.rotation.y + u.head.rotation.z); if (u.arms) ar.push(u.arms[0].sh.rotation.x); }
+      const sl = (a) => a.slice(120); const amp = (a) => a.length ? Math.max(...sl(a)) - Math.min(...sl(a)) : 0; const Y = sl(ys), m = Y.reduce((a, v) => a + v, 0) / Y.length; const cr = []; for (let i = 1; i < Y.length; i++) if (Y[i - 1] < m && Y[i] >= m) cr.push(i);
+      return { bobPctOfHeight: +(amp(ys) / H * 100).toFixed(1), bobPeriodS: cr.length > 1 ? +((cr[cr.length - 1] - cr[0]) / (cr.length - 1) / 60).toFixed(2) : null, headSwingDeg: Math.round(amp(hd) * 180 / Math.PI), armSwingDeg: Math.round(amp(ar) * 180 / Math.PI) }; };
+    const H = SIZE;
+    out.personality = {
+      テツ: { 移動: sig(makeHero, (o, st, dt) => poseHero(o, st, dt), (i) => ({ ...base, moving: true, speedK: 1, walkPhase: i * 0.27 }), H.hero), 待機: sig(makeHero, (o, st, dt) => poseHero(o, st, dt), { ...base }, H.hero) },
+      ミナ: { 移動: sig(makeCaptive, (o, st, dt) => poseCaptive(o, st, dt), { state: 'run', yaw: 0 }, H.mina), 待機: sig(makeCaptive, (o, st, dt) => poseCaptive(o, st, dt), { state: 'idle' }, H.mina) },
+      ゴンザ: { 怒り: sig(makeGiant, (o, st, dt) => poseGiant(o, st, dt), { state: 'idle', mood: 1, angry: true }, H.giant), 待機: sig(makeGiant, (o, st, dt) => poseGiant(o, st, dt), { state: 'idle', mood: 0 }, H.giant) },
+      ロボ: { 移動: sig(makeBot, (o, st, dt, t) => poseBot(o, st, dt, t), (i) => ({ x: i * 1.1 / 60, dir: 1, idx: 0 }), H.bot), 待機: sig(makeBot, (o, st, dt, t) => poseBot(o, st, dt, t), { x: 0, dir: 1, idx: 0, paused: true }, H.bot) } }; }
   // ---- 28. 余韻: ハンマーを打ったあと、腕が構え（-126°）を通り越す角度と、収まる（±3° 以内）までの秒数
   { const h = makeHero(); new THREE.Scene().add(h); const near = h.userData.arms[0]; const xs = [];
     for (let i = 0; i < 20; i++) poseHero(h, { ...base, hammer: 5 }, 1 / 60);

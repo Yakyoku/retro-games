@@ -73,6 +73,8 @@ namespace SkywardRuins.Core
         public int Lives { get; private set; }
         public int Frame { get; private set; }
         public Vec2 Player;
+        /// <summary>自機の速度（論理単位/秒）。入力の向きへ 3 フレームで最高速、離すと 2 フレームで止まる。</summary>
+        public Vec2 PlayerVel;
         public float Invuln { get; private set; }
         public float DyingT { get; private set; }
         public bool SightHint { get; private set; }     // 照準下に隠し対象（オベリスク）
@@ -155,7 +157,7 @@ namespace SkywardRuins.Core
             Scroll = 0; eventCursor = 0; ScrollMul = 1f;
             Air.Clear(); Ground.Clear(); Forts.Clear(); RecycleAll(Shots, shotPool); RecycleAll(Bombs, bombPool); RecycleAll(Bullets, bulletPool); pendingAir.Clear();
             rng = new Rng(seed ^ (uint)(AreaIndex * 2654435761u) ^ (uint)(Loop * 40503));  // エリア開始ごとに同じ列（復帰でも同じ攻撃）
-            Player = new Vec2(T.fieldW / 2, 40);
+            Player = new Vec2(T.fieldW / 2, 40); PlayerVel = default;
             AirCooldown = GroundCooldown = 0; bombBuffer = 0;
             State = SimState.Playing;
             if (respawn) { Invuln = T.respawnInvuln; Emit(EvType.Respawn, Player.x, Player.y, Lives); }
@@ -188,8 +190,12 @@ namespace SkywardRuins.Core
             // ---- 自機 ----
             Vec2 mv = new Vec2(inp.mx, inp.my);
             if (mv.SqrLength > 1f) mv = mv.Normalized;       // 斜めでも速くならない
-            Player.x = Geo.Clamp(Player.x + mv.x * T.playerSpeed * dt, T.playerMarginX, T.fieldW - T.playerMarginX);
-            Player.y = Geo.Clamp(Player.y + mv.y * T.playerSpeed * dt, T.playerMinY, T.playerMaxY);
+            // 速度を目標（入力の向き×最高速）へ 1 フレーム一定の幅で近づける。速める間は加速の幅、緩める・向きを変えるときは減速の幅（斜めでも速くならない）
+            float acc = T.playerSpeed / Math.Max(1, T.playerAccelFrames), dec = T.playerSpeed / Math.Max(1, T.playerStopFrames);
+            PlayerVel = VelStep(PlayerVel, mv * T.playerSpeed, acc, dec);
+            float nx = Player.x + PlayerVel.x * dt, ny = Player.y + PlayerVel.y * dt;
+            Player.x = Geo.Clamp(nx, T.playerMarginX, T.fieldW - T.playerMarginX); if (Player.x != nx) PlayerVel.x = 0;   // 壁で止まる（押し付けても速さをためない）
+            Player.y = Geo.Clamp(ny, T.playerMinY, T.playerMaxY); if (Player.y != ny) PlayerVel.y = 0;
             if (Invuln > 0) Invuln -= dt;
 
             // ---- 対空 ----
@@ -757,6 +763,16 @@ namespace SkywardRuins.Core
         static void SetTankDir(GroundObj g, int d, float spd)
         {   // 止まっていても向きを残すため、速さ 0 のときはごく小さい値で向きだけ持つ
             float v = spd > 0 ? spd : 1e-4f; g.vx = TankDx[d] * v; g.vy = TankDy[d] * v;
+        }
+
+        /// <summary>1 フレームぶん速度 v を目標 target へ。target の向きに速めるだけなら acc、それ以外（緩める・向きを変える）は dec の長さまで動かす。</summary>
+        static Vec2 VelStep(Vec2 v, Vec2 target, float acc, float dec)
+        {
+            var d = target - v; float len = d.Length; if (len < 1e-6f) return target;
+            bool speedingUp = target.SqrLength > v.SqrLength && v.x * target.x + v.y * target.y >= 0
+                              && Math.Abs(v.x * target.y - v.y * target.x) <= 1e-3f * (target.Length * v.Length + 1e-6f);
+            float step = speedingUp ? acc : dec;
+            return len <= step ? target : v + d * (step / len);
         }
 
         public ulong StateHash()

@@ -20,6 +20,8 @@ namespace SkywardRuins.Core
 
         // ---- 自機 ----
         public float playerSpeed = 120f;           // 論理単位/秒（独自推定）
+        public int playerAccelFrames = 3;          // 止まった状態から最高速までのフレーム数（1 フレーム目から 1/3 の速さで動き出す）
+        public int playerStopFrames = 2;           // 離してから止まるまでのフレーム数（短い減速。行き過ぎは 1 単位ほど）
         public float playerHitRadius = 3.5f;       // 見た目（翼幅 15）より小さい核のみ
         public int livesStandard = 3, livesEasy = 5, livesPractice = 3;
         public float respawnInvuln = 2.0f;         // 指示書推奨

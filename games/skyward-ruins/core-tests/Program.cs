@@ -159,7 +159,13 @@ static class Program
         var s2 = NewSim(areas: Empty());
         s2.Step(new InputFrame { mx = 1, my = 1 });
         float d2 = Vec2.Dist(s2.Player, p0);
-        Check(Math.Abs(dx - T.playerSpeed / 60f) < 1e-3, "speed per step");
+        Check(Math.Abs(dx - T.playerSpeed / T.playerAccelFrames / 60f) < 1e-3, "first step moves at 1/accelFrames speed (no input delay)");
+        var s3 = NewSim(areas: Empty()); for (int i = 0; i < T.playerAccelFrames; i++) s3.Step(new InputFrame { mx = 1 });
+        float x3 = s3.Player.x; s3.Step(new InputFrame { mx = 1 });
+        Check(Math.Abs(s3.Player.x - x3 - T.playerSpeed / 60f) < 1e-3, "full speed after accelFrames");
+        for (int i = 0; i < T.playerStopFrames; i++) s3.Step(default);
+        float x4 = s3.Player.x; s3.Step(default);
+        Check(s3.Player.x == x4 && s3.PlayerVel.x == 0, "stops within stopFrames after release");
         Check(Math.Abs(d2 - dx) < 1e-3, "diagonal normalized");
         for (int i = 0; i < 600; i++) s.Step(new InputFrame { mx = 1, my = 1 });
         Check(s.Player.x <= T.fieldW - T.playerMarginX + 1e-3 && s.Player.y <= T.playerMaxY + 1e-3, "clamped to field");
@@ -464,7 +470,7 @@ static class Program
         foreach (var f in inp) { a.Step(f); b.Step(f); }
         Check(a.StateHash() == b.StateHash() && a.Score == b.Score, "same input+seed → same state");
         // 弾の使い回しなど内部の作りを変えても、遊びの結果は変わらない（固定の入力で 3 難易度×4 本の結果を記録）
-        // 2026-12-09 戦車が道に沿って走るようにしたので Easy/1 の状態ハッシュだけ更新（点数・出来事の数は同じ）。PRINT_GOLDEN=1 で今の値を表示
+        // 2026-12-09 戦車が道に沿って走るようにしたので Easy/1 の状態ハッシュだけ更新（点数・出来事の数は同じ）。同日 自機の加減速（3 フレームで最高速・2 フレームで停止）を入れたので全体を取り直し。PRINT_GOLDEN=1 で今の値を表示
         var sig = new System.Text.StringBuilder();
         foreach (var d in new[] { Difficulty.Practice, Difficulty.Standard, Difficulty.Easy })
             for (int r = 0; r < 4; r++)
@@ -474,7 +480,7 @@ static class Program
                 sig.Append($"{d}/{r}:{s.StateHash()}/{s.Score}/{ev};");
             }
         if (Environment.GetEnvironmentVariable("PRINT_GOLDEN") == "1") Console.WriteLine("GOLDEN " + sig);
-        Check(sig.ToString() == "Practice/0:1850650030096997832/1300/383;Practice/1:15207499652292643092/0/94;Practice/2:14975778257969642926/200/311;Practice/3:14706067636592888890/1000/225;Standard/0:1850650030096997832/1300/383;Standard/1:15207499652292643092/0/94;Standard/2:14975778257969642926/200/311;Standard/3:14706067636592888890/1000/225;Easy/0:2742958789962053455/1900/668;Easy/1:17410133521725246472/500/281;Easy/2:6793060353860899966/0/466;Easy/3:7481280493155983356/1400/475;", "pooling keeps play results (golden)");
+        Check(sig.ToString() == "Practice/0:6926464536872482232/1400/371;Practice/1:989865151238043645/100/190;Practice/2:8960690564667410853/200/312;Practice/3:13614573639643860218/900/222;Standard/0:6926464536872482232/1400/371;Standard/1:989865151238043645/100/190;Standard/2:8960690564667410853/200/312;Standard/3:13614573639643860218/900/222;Easy/0:11687006353416773282/1900/668;Easy/1:10358388851202254577/900/420;Easy/2:4161559570266050703/0/360;Easy/3:18080832521364613205/1300/474;", "pooling keeps play results (golden)");
     }
 
     static void TestRespawnNoDup()

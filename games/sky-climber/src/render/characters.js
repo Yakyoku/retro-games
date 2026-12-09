@@ -452,7 +452,11 @@ export class ClimberModel {
       f.pos.lerpVectors(f.from, f.target, e); f.pos.z += Math.sin(e * Math.PI) * 0.12; f.pos.y += Math.sin(e * Math.PI) * 0.05;
       { const minD = (this.lenLeg[0] + this.lenLeg[1]) * 0.66, dv = f.pos.clone().sub(thigh), dl = dv.length(); if (dl < minD && dl > 1e-4) f.pos.copy(thigh).addScaledVector(dv, minD / dl); } /* 脚をたたみ過ぎるとひざの向きが反転する（1 tick ですねが 28〜35cm 跳んだ）。壁の前でひざが曲がる限度で止める */
       const pole = thigh.clone().add(V(sg * (0.3 + 0.5 * Math.max(0, this.diag * sg)), 0, -0.7));   /* 伸ばす手の側のひざを外へ開く */
-      const ik = solveTwoBone(this.lenLeg[0], this.lenLeg[1], thigh, f.pos, pole);
+      /* やわらかい IK: 脚が伸びきる手前（長さの 94% から）は届く距離をなだらかに頭打ちにする。伸びきり寸前はひざの位置が足先のわずかな動きで
+         大きく振れ、すねが 1 tick で跳んでいた（145 回目の計測: すねの跳びの 64〜73% が伸び 97% 以上で起きていた） */
+      const legL = this.lenLeg[0] + this.lenLeg[1], dvL = f.pos.clone().sub(thigh), dL = dvL.length(), k0 = 0.94 * legL, soft = 0.05 * legL;
+      const fpos = dL > k0 ? thigh.clone().addScaledVector(dvL, (k0 + soft * (1 - Math.exp(-(dL - k0) / soft))) / dL) : f.pos;
+      const ik = solveTwoBone(this.lenLeg[0], this.lenLeg[1], thigh, fpos, pole);
       const ref0 = V(0, 0, -1);
       aimBone(B['thigh' + S], this.bind['thigh' + S], ref0, ik.mid.clone().sub(thigh), ik.bend);
       aimBone(B['shin' + S], this.bind['shin' + S], ref0, ik.end.clone().sub(ik.mid), ik.bend);

@@ -334,7 +334,7 @@ function onEvents() {
     if (hp) { const k = src && e.type !== 'recover-warn' && e.type !== 'pop' ? Math.min(1, gain * 1.15) : 1; const hs = hp[0] === 'dom' ? [domHand()] : hp[0] === 'off' ? [offHand()] : [domHand(), offHand()]; for (const h of hs) pulse(h, hp[1] * k, hp[2]); if (DEBUG) (window.__pulseLog ||= []).push(e.type); }
     if (e.type === 'pop' || e.type === 'rock-crush') audio.play('score-pop');
     if (e.type === 'miss') { audio.music.stop(); audio.jingle('miss'); }
-    if (e.type === 'respawn') audio.music.start('stage-' + g.map.theme);
+    if (e.type === 'respawn') { audio.music.start('stage-' + g.map.theme); respawnFadeT = 0; }
     if (e.type === 'miss-soft') toast('あぶない！ 開始位置に戻ります');
     if (e.type === 'clear') { audio.music.stop(); if (!g.tut) { audio.jingle('clear'); world.bigText('STAGE CLEAR!  +1000', '#ffe66b'); } }
     if (e.type === 'pop') hitStop = Math.max(hitStop, 0.06);
@@ -467,7 +467,8 @@ function placeInFront(mesh, dist, dy) {
 
 // ---------- 快適移動（ステップとフェード） ----------
 const stepFade = { t: -1, dir: null, cool: 0 };
-let snapArmed = true, headFade = 0;
+let snapArmed = true, headFade = 0, respawnFadeT = 9; // 復活の暗転（12/9: 復活で視界が 4.8m 一瞬で跳ぶのに暗転が無かった）
+const RESPAWN_FADE = 0.4;
 
 // 反対の手のスティックを、頭の向きに合わせた水平の方向に直す
 function stickWorld() {
@@ -627,6 +628,9 @@ renderer.setAnimationLoop((now, frame) => {
     headFade += ((inWall ? 0.92 : 0) - headFade) * Math.min(1, dt * 12);
     let f = headFade;
     if (stepFade.t >= 0) f = Math.max(f, 1 - Math.abs(stepFade.t / (T.stepFade / 2) - 1));
+    // ミス演出の終わりに暗くし、復活の移動は暗いうちに行い、そのあと明るく戻す（離れた場所への瞬間移動を見せない）
+    if (g && g.phase === 'miss') f = Math.max(f, Math.min(1, Math.max(0, (g.phaseT - (RULES.missDuration - RESPAWN_FADE - 0.15)) / RESPAWN_FADE)));
+    if (respawnFadeT < RESPAWN_FADE) { respawnFadeT += dt; f = Math.max(f, 1 - respawnFadeT / RESPAWN_FADE); }
     world.setFade(f);
     const moving = S.vrMove === 'smooth' && g && g.player.locoT > 0;
     world.setVignette(moving ? [0, 0.55, 0.82, 0.97][S.vrVignetteLevel | 0] : 0, S.vrVignetteLevel | 0);

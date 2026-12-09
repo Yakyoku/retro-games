@@ -1,5 +1,5 @@
 {
- "at": "2026-12-05T11:12:07.670Z",
+ "at": "2026-12-09T05:40:07.326Z",
  "latency": {
   "presses": 8,
   "jumps": 8,
@@ -24,6 +24,8 @@
    "swap": false,
    "shown": true,
    "minSide": 68,
+   "minFont": 15.498,
+   "heroPx": 57,
    "inside": true,
    "overlap": [],
    "rects": {
@@ -60,6 +62,8 @@
    "swap": true,
    "shown": true,
    "minSide": 68,
+   "minFont": 15.498,
+   "heroPx": 57,
    "inside": true,
    "overlap": [],
    "rects": {
@@ -96,6 +100,8 @@
    "swap": false,
    "shown": true,
    "minSide": 83,
+   "minFont": 18.9,
+   "heroPx": 57,
    "inside": true,
    "overlap": [],
    "rects": {
@@ -132,6 +138,8 @@
    "swap": true,
    "shown": true,
    "minSide": 83,
+   "minFont": 18.9,
+   "heroPx": 57,
    "inside": true,
    "overlap": [],
    "rects": {
@@ -168,6 +176,8 @@
    "swap": false,
    "shown": true,
    "minSide": 101,
+   "minFont": 23.058,
+   "heroPx": 57,
    "inside": true,
    "overlap": [],
    "rects": {
@@ -204,6 +214,8 @@
    "swap": true,
    "shown": true,
    "minSide": 101,
+   "minFont": 23.058,
+   "heroPx": 57,
    "inside": true,
    "overlap": [],
    "rects": {
@@ -240,6 +252,8 @@
    "swap": false,
    "shown": true,
    "minSide": 60,
+   "minFont": 13.787,
+   "heroPx": 76,
    "inside": true,
    "overlap": [],
    "rects": {
@@ -276,6 +290,8 @@
    "swap": true,
    "shown": true,
    "minSide": 60,
+   "minFont": 13.787,
+   "heroPx": 76,
    "inside": true,
    "overlap": [],
    "rects": {
@@ -312,6 +328,8 @@
    "swap": false,
    "shown": true,
    "minSide": 73,
+   "minFont": 16.8134,
+   "heroPx": 76,
    "inside": true,
    "overlap": [],
    "rects": {
@@ -348,6 +366,8 @@
    "swap": true,
    "shown": true,
    "minSide": 73,
+   "minFont": 16.8134,
+   "heroPx": 76,
    "inside": true,
    "overlap": [],
    "rects": {
@@ -384,6 +404,8 @@
    "swap": false,
    "shown": true,
    "minSide": 90,
+   "minFont": 20.5124,
+   "heroPx": 76,
    "inside": true,
    "overlap": [],
    "rects": {
@@ -420,6 +442,8 @@
    "swap": true,
    "shown": true,
    "minSide": 90,
+   "minFont": 20.5124,
+   "heroPx": 76,
    "inside": true,
    "overlap": [],
    "rects": {
@@ -456,6 +480,8 @@
    "swap": false,
    "shown": true,
    "minSide": 46,
+   "minFont": 12,
+   "heroPx": 26,
    "inside": true,
    "overlap": [],
    "rects": {
@@ -492,6 +518,8 @@
    "swap": true,
    "shown": true,
    "minSide": 46,
+   "minFont": 12,
+   "heroPx": 26,
    "inside": true,
    "overlap": [],
    "rects": {
@@ -528,6 +556,8 @@
    "swap": false,
    "shown": true,
    "minSide": 47,
+   "minFont": 12,
+   "heroPx": 26,
    "inside": true,
    "overlap": [],
    "rects": {
@@ -564,6 +594,8 @@
    "swap": true,
    "shown": true,
    "minSide": 47,
+   "minFont": 12,
+   "heroPx": 26,
    "inside": true,
    "overlap": [],
    "rects": {
@@ -600,6 +632,8 @@
    "swap": false,
    "shown": true,
    "minSide": 58,
+   "minFont": 13.1892,
+   "heroPx": 26,
    "inside": true,
    "overlap": [],
    "rects": {
@@ -636,6 +670,8 @@
    "swap": true,
    "shown": true,
    "minSide": 58,
+   "minFont": 13.1892,
+   "heroPx": 26,
    "inside": true,
    "overlap": [],
    "rects": {
@@ -672,6 +708,8 @@
    "swap": false,
    "shown": true,
    "minSide": 46,
+   "minFont": 12,
+   "heroPx": 33,
    "inside": true,
    "overlap": [],
    "rects": {
@@ -708,6 +746,8 @@
    "swap": true,
    "shown": true,
    "minSide": 46,
+   "minFont": 12,
+   "heroPx": 33,
    "inside": true,
    "overlap": [],
    "rects": {
@@ -744,6 +784,8 @@
    "swap": false,
    "shown": true,
    "minSide": 46,
+   "minFont": 12,
+   "heroPx": 33,
    "inside": true,
    "overlap": [],
    "rects": {
@@ -780,6 +822,8 @@
    "swap": true,
    "shown": true,
    "minSide": 46,
+   "minFont": 12,
+   "heroPx": 33,
    "inside": true,
    "overlap": [],
    "rects": {
@@ -816,6 +860,8 @@
    "swap": false,
    "shown": true,
    "minSide": 46,
+   "minFont": 12,
+   "heroPx": 33,
    "inside": true,
    "overlap": [],
    "rects": {
@@ -852,6 +898,8 @@
    "swap": true,
    "shown": true,
    "minSide": 46,
+   "minFont": 12,
+   "heroPx": 33,
    "inside": true,
    "overlap": [],
    "rects": {

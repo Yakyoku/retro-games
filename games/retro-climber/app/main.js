@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { createGame, step, startStage, miss, hudInfo, DT } from '../shared/core.js';
 import { STAGES, TUTORIAL } from '../shared/stages.js';
-import { DIFFICULTY, DIFF_ORDER, SCORE } from '../shared/config.js';
+import { DIFFICULTY, DIFF_ORDER, SCORE, CAM2D } from '../shared/config.js';
 import { World } from '../shared/render/world.js';
 import { makeHero, poseHero, makeGiant, poseGiant, makeCaptive, poseCaptive } from '../shared/render/models.js';
 import { Input, padLabels } from '../shared/input.js';
@@ -90,14 +90,20 @@ function resize() {
 }
 // 2D のカメラ。「追従」（既定）は主人公の高さを中心に約 11m の高さを映して寄る（主人公・樽が約 1.4 倍に見える）。
 // 「全体」は面全体を常に映す。どちらも正投影・10° 見下ろし。左右は常に面の幅全体が入る
-let camY = null;
+let camY = null, camX = null;
 let hudFracV = 0, hudFracAt = -1;
 function hudFrac() {
   const now = performance.now(); if (now - hudFracAt < 500) return hudFracV; hudFracAt = now;
   const hud = document.getElementById('hud'); let f = 0;
   if (hud && getComputedStyle(hud).display !== 'none') for (const el of hud.querySelectorAll('.hud-row.top, .hud-tags')) { const r = el.getBoundingClientRect(); if (r.height > 0 && r.width > 0) f = Math.max(f, (r.bottom + 6) / innerHeight); }
-  hudFracV = Math.min(0.25, f); return hudFracV;
+  hudFracV = Math.min(0.25, f);
+  // 画面下のタッチのボタン（スティック・ジャンプ・道具）の上端。縦長の画面ではこの上に最下段の床が来るようにする
+  touchFracV = 0; const tb = document.getElementById('touch');
+  if (tb && getComputedStyle(tb).display !== 'none') for (const id of ['t-stick', 't-jump', 't-act']) { const e = document.getElementById(id); const r = e && e.getBoundingClientRect(); if (r && r.height > 0) touchFracV = Math.max(touchFracV, 1 - (r.top - 8) / innerHeight); }
+  touchFracV = Math.min(0.35, touchFracV);
+  return hudFracV;
 }
+let touchFracV = 0;
 function fitCamera(dt = 0) {
   const st = world.stage || STAGES[0];
   const W = st.width, H = st.height;
@@ -107,6 +113,10 @@ function fitCamera(dt = 0) {
   try { follow = S.camera2d !== 'all' && !!run && !run.g.stage.tutorial && screenName !== 'title'; } catch { /* 起動直後（状態の宣言より前）は全体表示 */ }
   let vw = W + side * 2, vh = follow ? 11 + topPad : H + topPad + bot;
   if (vw / vh < aspect) vw = vh * aspect; else vh = vw / aspect;
+  // 縦長の画面（iPhone 縦など）で「追従」のときは、面の幅全体ではなく約 10.5m の幅を映し、主人公の左右の位置も追う
+  // （幅全体だと縦長の画面では主人公・樽が小さく、下が余るため。左右の端より外は映さない）
+  const narrow = follow && aspect < 0.8;
+  if (narrow) { vw = Math.min(W + side * 2, CAM2D.portraitWidth); vh = vw / aspect; }
   let cy = (H + topPad - bot) / 2 - 0.2;
   if (follow && vh < H + topPad + bot) {
     const want = Math.max(vh / 2 - bot, Math.min(H + topPad - vh / 2, run.g.player.y + 1.6));
@@ -117,7 +127,17 @@ function fitCamera(dt = 0) {
   // （HUD がゴンザや上の足場を隠していたため）。HUD の位置は 0.5 秒ごとに測る
   const hf = hudFrac();
   if (hf > 0) { const full = vh / (1 - hf); cy += (full - vh) / 2; vh = full; vw = vh * aspect; }
-  const cx = W / 2;
+  // 縦長の画面の追従: 高さに余りがあれば、最下段の床（y=0 の少し下）をタッチのボタンの上端にそろえる（床と主人公がスティックに隠れないように）
+  if (narrow && touchFracV > 0) {
+    const cyB = -0.5 + vh / 2 - touchFracV * vh;
+    if (cyB + vh / 2 - hf * vh >= H + 1.2) cy = cyB;
+  }
+  let cx = W / 2;
+  if (narrow && vw < W + side * 2) {
+    const wantX = Math.max(vw / 2 - side, Math.min(W + side - vw / 2, run.g.player.x));
+    camX = camX == null || !dt ? wantX : camX + (wantX - camX) * (1 - Math.exp(-4 * dt));
+    cx = camX;
+  } else camX = null;
   cam2d.left = -vw / 2; cam2d.right = vw / 2; cam2d.top = vh / 2; cam2d.bottom = -vh / 2;
   // わずかに見下ろす（10°）。正投影なので移動と判定は平面のまま、足場の上面と奥行きが見える
   const pitch = THREE.MathUtils.degToRad(10);

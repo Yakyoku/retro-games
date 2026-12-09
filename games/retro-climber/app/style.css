@@ -101,11 +101,11 @@ body { --tk: 1; --t: calc(clamp(64px, min(16vw, 22vh), 150px) * var(--tk)); }   
 .t-arrow.u { top: 6%; left: 50%; transform: translateX(-50%); } .t-arrow.d { bottom: 6%; left: 50%; transform: translateX(-50%); }
 .t-arrow.l { left: 6%; top: 50%; transform: translateY(-50%); } .t-arrow.r { right: 6%; top: 50%; transform: translateY(-50%); }
 .t-buttons { position: absolute; right: calc(var(--safe-r) + 3vw); bottom: calc(var(--safe-b) + max(3vh, 22px)); display: flex; gap: calc(var(--t) * 0.22); align-items: flex-end; pointer-events: none; }
-.t-btn { pointer-events: auto; touch-action: none; border-radius: 50%; border: 3px solid rgba(255,255,255,.55); color: #fff; font-family: var(--font); font-weight: 900; line-height: 1.1; }
-.t-btn.jump { width: calc(var(--t) * 1.25); height: calc(var(--t) * 1.25); background: rgba(255,122,26,.55); font-size: calc(var(--t) * 0.2); }
-.t-btn.act { width: var(--t); height: var(--t); background: rgba(39,180,196,.5); font-size: calc(var(--t) * 0.18); margin-bottom: calc(var(--t) * 0.7); }
-.t-btn.act small { font-size: .7em; font-weight: 700; }
-.t-btn.pause { position: absolute; top: calc(var(--safe-t) + 1vh); right: calc(var(--safe-r) + 2vw); width: max(46px, calc(var(--t) * 0.55)); height: max(46px, calc(var(--t) * 0.55)); background: rgba(6,10,20,.7); font-size: calc(var(--t) * 0.22); border-radius: 30%; }
+.t-btn { pointer-events: auto; touch-action: none; border-radius: 50%; border: 3px solid rgba(255,255,255,.55); color: #fff; font-family: var(--font); font-weight: 900; line-height: 1.1; white-space: nowrap; }
+.t-btn.jump { width: calc(var(--t) * 1.25); height: calc(var(--t) * 1.25); background: rgba(255,122,26,.55); font-size: max(15px, calc(var(--t) * 0.2)); }
+.t-btn.act { width: var(--t); height: var(--t); background: rgba(39,180,196,.5); font-size: max(15px, calc(var(--t) * 0.18)); margin-bottom: calc(var(--t) * 0.7); }
+.t-btn.act small { font-size: max(12px, .7em); font-weight: 700; }
+.t-btn.pause { position: absolute; top: calc(var(--safe-t) + 1vh); right: calc(var(--safe-r) + 2vw); width: max(46px, calc(var(--t) * 0.55)); height: max(46px, calc(var(--t) * 0.55)); background: rgba(6,10,20,.7); font-size: max(16px, calc(var(--t) * 0.22)); border-radius: 30%; }
 .t-btn.on { filter: brightness(1.5); transform: scale(.95); }
 /* タッチ表示中は HUD の上段を一時停止ボタンと重ねない */
 body.touch .hud-row.top { right: calc(var(--safe-r) + 2vw + max(46px, var(--t) * 0.55) + 8px); }   /* ポーズのボタン（最小 46px）の分をあける */

@@ -42,6 +42,8 @@ export const DEVICE = { reachX: 0.8, reachY: 0.6 };
 export const SCORE = { jumpOver: 100, smash: 200, device: 300, clear: 1000, perSecond: 10, bonus: 500 };
 // 連続跳び越し: 前の跳び越しから window 秒以内に次を跳び越すと倍率が上がる（最大 max 倍）。ミスで切れる
 export const COMBO = { window: 4.0, max: 4 };
+// 2D のカメラ: 縦長の画面（幅/高さ < 0.8）の「追従」で映す幅（m）。面の幅（16m＋余白）より狭くして主人公を大きく映す
+export const CAM2D = { portraitWidth: 10 };
 
 export const LIFE = { invuln: 2.0, dyingTime: 2.0, safeRadius: 3.2, minRestoreTime: 45 };
 

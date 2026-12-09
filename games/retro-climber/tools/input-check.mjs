@@ -1,7 +1,8 @@
 // 鉄骨レスキュー — 操作の数値の確認（headless Chromium。サーバーなし）。結果は progress/input-check.json
 // 1) キーを押してから主人公が跳ぶまでの遅れ（論理の tick 数。1 tick = 1/60 秒）
 // 2) タッチのボタン（ジャンプ・道具・ポーズ・スティック）が、iPad 11・iPhone 相当の縦横と大きさ 小／中／大 で
-//    指で押せる大きさ（短い辺 44px 以上）・画面の中・互いに重ならないか
+//    指で押せる大きさ（短い辺 44px 以上）・画面の中・互いに重ならないか・ボタンの文字 12px 以上・主人公が画面で 24px 以上の高さ
+//    （iPhone 縦は「追従」で幅 10m だけを映して主人公を左右にも追う。幅全体だと主人公が約 20px と小さかった）
 // 使い方（先に GAME=retro-climber VARIANT=all node tools/build-game.js）: node games/retro-climber/tools/input-check.mjs
 import { readFileSync, existsSync, statSync, writeFileSync } from 'node:fs';
 import { join, extname, dirname } from 'node:path';
@@ -74,7 +75,10 @@ for (const [name, w, h] of DEVICES) for (const size of ['s', 'm', 'l']) for (con
     const shown = getComputedStyle(document.getElementById('touch')).display !== 'none';
     // 上の HUD（得点・残りなど）の枠: ボタンがこれに重なると表示が読めない
     const hud = [...document.querySelectorAll('#hud .hud-cell')].map((e) => { const b = e.getBoundingClientRect(); return { x: Math.round(b.left), y: Math.round(b.top), w: Math.round(b.width), h: Math.round(b.height) }; }).filter((b) => b.w > 0);
-    return { rects, hud, shown, vw: innerWidth, vh: innerHeight };
+    // ボタンの中の文字の大きさ（px）と、主人公が画面に映る高さ（px。主人公の背 0.95m × 1m あたりの px）
+    const fonts = [...document.querySelectorAll('#touch .t-btn, #touch .t-btn small')].filter((e) => e.textContent.trim()).map((e) => parseFloat(getComputedStyle(e).fontSize));
+    const c = window.__game.cam; const heroPx = Math.round(0.95 * innerWidth / (c.right - c.left));
+    return { rects, hud, shown, vw: innerWidth, vh: innerHeight, minFont: Math.min(...fonts), heroPx };
   });
   const R = Object.values(r.rects);
   const minSide = Math.min(...R.map((b) => Math.min(b.w, b.h)));
@@ -84,14 +88,15 @@ for (const [name, w, h] of DEVICES) for (const size of ['s', 'm', 'l']) for (con
   for (let i = 0; i < ks.length; i++) for (let j = i + 1; j < ks.length; j++) if (ov(r.rects[ks[i]], r.rects[ks[j]])) overlap.push(`${ks[i]}×${ks[j]}`);
   for (const k of ks) r.hud.forEach((hb, i) => { if (ov(r.rects[k], hb)) overlap.push(`${k}×HUD${i}`); });
   if (name === 'iPhone 縦' && size === 's' && !swap) await page.screenshot({ path: join(here, 'progress', 'shots', 'touch-iphone-port.jpg'), type: 'jpeg', quality: 82 });   // いちばん小さい場合を目で確認
-  out.touch.push({ device: name, size, swap, shown: r.shown, minSide, inside, overlap, rects: r.rects, errors });
+  out.touch.push({ device: name, size, swap, shown: r.shown, minSide, minFont: r.minFont, heroPx: r.heroPx, inside, overlap, rects: r.rects, errors });
   await ctx.close();
 }
 await browser.close();
 out.ok = out.latency.jumps === out.latency.presses && out.latency.worstTicks <= 2 && !out.latency.errors.length
-  && out.touch.every((t) => t.shown && t.minSide >= 44 && t.inside && !t.overlap.length && !t.errors.length);
+  && out.touch.every((t) => t.shown && t.minSide >= 44 && t.minFont >= 12 && t.heroPx >= 24 && t.inside && !t.overlap.length && !t.errors.length);
 writeFileSync(join(here, 'progress', 'input-check.json'), JSON.stringify(out, null, 1) + '\n');
 console.log('遅れ', JSON.stringify(out.latency.ticks), `最悪 ${out.latency.worstTicks} tick（${out.latency.worstMs}ms）`);
-for (const t of out.touch) if (!(t.shown && t.minSide >= 44 && t.inside && !t.overlap.length)) console.log('NG', t.device, t.size, t.swap ? '左右入替' : '', `最小 ${t.minSide}px`, t.inside ? '' : '画面外', t.overlap.join(','), t.shown ? '' : '非表示');
+for (const t of out.touch) console.log(t.device, t.size, t.swap ? '入替' : '', `文字 ${t.minFont}px 主人公 ${t.heroPx}px`);
+for (const t of out.touch) if (!(t.shown && t.minSide >= 44 && t.minFont >= 12 && t.heroPx >= 24 && t.inside && !t.overlap.length)) console.log('NG', t.device, t.size, t.swap ? '左右入替' : '', `最小 ${t.minSide}px`, t.inside ? '' : '画面外', t.overlap.join(','), t.shown ? '' : '非表示');
 console.log(out.ok ? 'OK' : 'NG');
 process.exit(out.ok ? 0 : 1);

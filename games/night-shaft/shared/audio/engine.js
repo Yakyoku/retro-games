@@ -10,6 +10,7 @@ import { applyLevel } from './levels.js';
 
 export const DEFAULT_VOLUME = { master: 0.8, bgm: 0.7, sfx: 0.85, ui: 0.6, muteMaster: false, muteBgm: false, muteSfx: false, muteUi: false };
 const URGENT_RATE = Math.pow(2, 1 / 12); // 脱出モードの曲（半音上・約 6% 速い）
+export const STEP_SURF = { tile: { pre: 'step', n: 4, gain: 1, verb: 0.15 }, carpet: { pre: 'stepC', n: 2, gain: 0.7, verb: 0.08 }, metal: { pre: 'stepM', n: 2, gain: 0.95, verb: 0.25 }, concrete: { pre: 'stepK', n: 2, gain: 1, verb: 0.2 } };
 const FIRST_SFX = ['shot', 'eshot', 'hit', 'windup', 'step0', 'step1', 'step2', 'step3', 'uiMove', 'uiOk', 'jump', 'land'];
 
 export class AudioEngine {
@@ -210,7 +211,11 @@ export class AudioEngine {
     this.log('sfx:' + name);
   }
   ui(name) { this.sfx(name, { ui: true, max: 2, verb: 0 }); }
-  step(gain = 1, pan = 0) { this.sfx('step' + Math.floor(Math.random() * 4), { gain: 0.55 * gain, pan, max: 2, verb: 0.15, rate: 0.94 + Math.random() * 0.12 }); }
+  // surf: 床の種類（areas.js の surfaceAt）。じゅうたんは小さく、金属は少し響かせる
+  step(gain = 1, pan = 0, surf = 'tile') {
+    const S = STEP_SURF[surf] || STEP_SURF.tile; const name = S.pre + Math.floor(Math.random() * S.n);
+    this.sfx(this.buffers['sfx:' + name] ? name : 'step0', { gain: 0.55 * gain * S.gain, pan, max: 2, verb: S.verb, rate: 0.94 + Math.random() * 0.12 });
+  }
 
   setHum(on) {
     if (!this.ctx || !this.buffers['sfx:hum']) return;

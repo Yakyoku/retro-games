@@ -7,10 +7,14 @@ import { LOOK, THEME } from '../../shared/art/palette.js';
 import { makeRng } from '../../shared/core/rng.js';
 import { Autopilot } from '../../shared/core/autopilot.js';
 import { Camera2D } from './camera2d.js';
+import { surfaceAt } from '../../shared/art/areas.js';
 import { FloorCache, CX0, CX1, themeOf, makeSkyLayers } from './backdrop2d.js';
 
 const VIEW_FAR = 26.4; // 全体表示（ビル全体の幅）
 const VIEW_NEAR = 16.5; // 寄り（既定）: 人物が大きく見え、プレイヤーを横にも追う
+
+// 足音を鳴らす床の種類（かごの中・エスカレーターは金属）
+export const stepSurface = (game, o) => surfaceAt(game.stage.theme, floorOf(o.y + 0.1), { car: !!(o.support && o.support.kind === 'car'), esc: o.state === 'esc' });
 
 export class Renderer2D {
   constructor(canvas) {
@@ -730,7 +734,7 @@ export class Renderer2D {
     if (game !== this.animGame) { this.anims = new Map(); this.animGame = game; this.scarf = null; this.pool = []; this.exprW = null; }
     this.frameNo = (this.frameNo || 0) + 1;
     const A = this.anim('p', 3).update(dt, { ...playerAnimState(p, t, game), deadT: undefined });
-    if (A.step) { this.steps.push({ x: p.x, y: p.y, gain: 0.6 + A.run * 0.5, player: true }); if (A.run > 0.5) this.dustPuff(p.x - (p.face || 1) * 0.15, p.y, 2, 0.6); }
+    if (A.step) { this.steps.push({ x: p.x, y: p.y, gain: 0.6 + A.run * 0.5, player: true, surf: stepSurface(game, p) }); if (A.run > 0.5) this.dustPuff(p.x - (p.face || 1) * 0.15, p.y, 2, 0.6); }
     let alpha = 1;
     // 扉の出入り: 開いた扉の奥へ小さく暗くなって消え、出るときは奥の影から大きくなって現れる
     let depth = 0;
@@ -832,7 +836,7 @@ export class Renderer2D {
     const st = enemyAnimState(e, game, t);
     const A = this.anim(e.id, e.id).update(this.lastDt || 1 / 60, st);
     const ex = e.x + (st.slide || 0); // 撃たれた向きへ少し滑る（見た目だけ）
-    if (A.step) this.steps.push({ x: e.x, y: e.y, gain: 0.35 });
+    if (A.step) this.steps.push({ x: e.x, y: e.y, gain: 0.35, surf: stepSurface(game, e) });
     const spawning = e.state === 'spawn';
     let alpha = spawning ? Math.max(0.15, 1 - e.spawnT / 0.35) : 1;
     if (!e.alive && e.deadT > 1.0) alpha = Math.max(0, 1 - (e.deadT - 1.0) / 0.4);

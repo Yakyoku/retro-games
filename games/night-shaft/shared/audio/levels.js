@@ -35,7 +35,7 @@ export const SFX_ROLE = {
   jump: 'action', land: 'action', kickSwing: 'action', dodge: 'action', bodyfall: 'action', whizz: 'action', nearMiss: 'action', doorOpen: 'action', doorEnter: 'action', carStart: 'action',
   shell: 'detail', carPass: 'detail',
   uiMove: 'ui', uiOk: 'ui', uiBack: 'ui',
-  step0: 'step', step1: 'step', step2: 'step', step3: 'step',
+  step0: 'step', step1: 'step', step2: 'step', step3: 'step', stepC0: 'step', stepC1: 'step', stepM0: 'step', stepM1: 'step', stepK0: 'step', stepK1: 'step',
 };
 export const PEAK_CEIL_DB = -1;
 export function sfxTarget(name) { return ROLE[SFX_ROLE[name]] ?? -18; }

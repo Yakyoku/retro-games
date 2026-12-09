@@ -416,6 +416,35 @@ function contacts(p, o) {
   R.gaitByType = out;
 }
 
+
+// ---- 足音と床: 自動操縦で 3 棟を 90 秒ずつ進み、足音（Animator の step）ごとに床の種類を記録。かかとが床に着いたフレームか・かごの中は金属か ----
+{
+  const { Autopilot } = await import('../../shared/core/autopilot.js');
+  const { surfaceAt, areaOf } = await import('../../shared/art/areas.js');
+  const { floorOf } = await import('../../shared/core/const.js');
+  const out = { bySurface: {}, byBuilding: {}, carSteps: 0, carStepsMetal: 0, heelOnFloorPct: null, mismatch: 0 }; let heel = 0, n = 0;
+  for (const si of [1, 2, 3]) {
+    const g = new Game({ stageIndex: si, invincible: true }); const bot = new Autopilot(g, { shoot: true }); const A = new Animator(3); const seen = new Set();
+    for (let i = 0; i < FPS * 90; i++) { g.step(DT, bot.input()); g.drainEvents(); const p = g.player; const o = A.update(DT, playerAnimState(p, i * DT, g));
+      if (!o.step) continue;
+      const car = !!(p.support && p.support.kind === 'car'); const f = floorOf(p.y + 0.1);
+      const surf = surfaceAt(g.stage.theme, f, { car, esc: p.state === 'esc' });
+      out.bySurface[surf] = (out.bySurface[surf] || 0) + 1; seen.add(surf);
+      if (car) { out.carSteps++; if (surf === 'metal') out.carStepsMetal++; }
+      else { const a = areaOf(g.stage.theme, f); if (a && a.surface !== surf) out.mismatch++; }
+      n++; const minH = Math.min(...o.pose.legs.map((L) => Math.min(L.heel[1], L.toe[1]))); if (minH < 0.015) heel++;
+      if (g.stageClear || g.over) break; }
+    out.byBuilding[g.stage.theme] = [...seen];
+  }
+  out.steps = n; out.heelOnFloorPct = n ? round(heel / n * 100, 1) : null;
+  // 音そのものの違い（耳の確認は週末）: 明るさ＝ゼロ交差の割合、響き＝最大から -20dB に下がるまでの時間
+  const { SFX2 } = await import('../../shared/audio/sfx2.js');
+  const desc = (name) => { const [L] = SFX2[name](); let zc = 0, pk = 0, pi = 0; for (let i = 1; i < L.length; i++) { if ((L[i] >= 0) !== (L[i - 1] >= 0)) zc++; if (Math.abs(L[i]) > pk) { pk = Math.abs(L[i]); pi = i; } }
+    let end = pi; const w = 240; for (let i = pi; i < L.length - w; i += w) { let m = 0; for (let j = 0; j < w; j++) m = Math.max(m, Math.abs(L[i + j])); if (m > pk * 0.1) end = i + w; } return { zcPerMs: round(zc / (L.length / 48), 2), ringMs: round((end - pi) / 48, 1) }; };
+  out.sound = { tile: desc('step0'), carpet: desc('stepC0'), metal: desc('stepM0'), concrete: desc('stepK0') };
+  R.footstepSurface = out;
+}
+
 R.fps = FPS;
 const out = process.argv[2];
 if (out) writeFileSync(out, JSON.stringify(R, null, 2));

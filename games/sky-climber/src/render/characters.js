@@ -402,7 +402,11 @@ export class ClimberModel {
     const fwdLocal = fwd.clone().applyQuaternion(torsoQ.clone().invert()); if (fwdLocal.z > -0.25) { fwdLocal.z = -0.25; fwdLocal.normalize(); } /* 真後ろ（カメラ）を見るときも首が回る範囲（正面から約 105°）で止める。超えると向きが反転した */
     let headQ = torsoQ.clone().multiply(new THREE.Quaternion().setFromUnitVectors(V(0, 0, -1), fwdLocal));
     const tilt = sp.headTilt.step(0, dt, 3, 0.5);
-    headQ.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, tilt * 0.9 + shake * 2 + this.zapJ * 0.12)));
+    headQ.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, tilt * 0.9)));
+    /* 頭の向き（世界での回転）を 1 秒 420° までに抑える。胴の揺れと視線の回転が重なると 99% 値で 835°/秒あり、人の振り向きより速かった。震え・しびれは抑えたあとに足す */
+    if (this.headQPrev && dt > 0) { const a = this.headQPrev.angleTo(headQ), mx = 7.3 * dt; if (a > mx) headQ = this.headQPrev.clone().slerp(headQ, mx / a); }
+    this.headQPrev = headQ.clone();
+    if (shake || this.zapJ) headQ.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, shake * 2 + this.zapJ * 0.12)));
     const ang = torsoQ.angleTo(headQ); if (ang > 1.15) headQ = torsoQ.clone().slerp(headQ, 1.15 / ang);
     setWorldQuat(B.neck, torsoQ.clone().slerp(headQ, 0.4)); setWorldQuat(B.head, headQ);
     // 眼球は頭より先に、目標（視線の跳びを含む）へ向く

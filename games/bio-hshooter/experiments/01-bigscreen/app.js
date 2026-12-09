@@ -338,7 +338,7 @@ function frame(now) {
   renderer.info.reset();
   const alpha = Math.max(0, Math.min(1, acc / DT));
   world.sync(s, alpha, dt);
-  if (game && screen === 'play') for (const id of world.sfxOut) audio.sfx(id); // 描画側の出来事の音（スティルターの足音）
+  if (game && screen === 'play') for (const o of world.sfxOut) audio.sfx(o.id || o, o.tr || 0); // 描画側の出来事の音（スティルターの足音）
   // カメラ: わずかに自機の高さを追い、揺れを足す
   const py = s.player && s.player.alive ? s.player.y : FIELD_H / 2;
   const cv = camStep(cam, py, s.shake, dt); // 動き 16 番（自走 154）: shared/camera.js

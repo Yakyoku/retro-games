@@ -18,6 +18,12 @@ const easeOutBack = (t) => { const c = 1.9; const u = t - 1; return 1 + (c + 1) 
 import { SpriteBatch, Particles } from './sprites.js';
 import { Atmosphere } from './atmosphere.js';
 const BANK_G = 30; // 曲がるときの傾きの基準の重力（u/s²）。動き 3 番
+// 足音（動き 26 番、自走 160）: 面の床ごとに音を変え（硝子の礁・肉の聖堂・艦の甲板・濡れた花芯）、歩く速さで半音 −2〜+2、左右の足で ±1 半音ずらす
+export const STEP_SFX = ['stilterStepGlass', 'stilterStepFlesh', 'stilterStep', 'stilterStepWet'];
+export function stepSound(stageIndex, speed, leg) {
+  const tr = Math.round(Math.max(-2, Math.min(2, (speed - 1.5) * 1.6))) + (leg % 2 ? 1 : -1);
+  return { id: STEP_SFX[stageIndex] || 'stilterStep', tr };
+}
 const ITEM_ABSORB = 0.12; // 取ったアイテムが自機へ吸い込まれる時間（秒）。動き 23 番
 const PUSH_KEEP = Number(globalThis.__PUSH_KEEP ?? 1); // 触手を体の外へ押し出すとき、前の位置も同じだけ動かす割合（1 で押し出しが速度を生まない）
 const TENDRIL_STIFF = Number(globalThis.__STIFF ?? 0.01); // 触手の形のばね（1/120 秒の刻みごとに、まっすぐ伸びた形へ寄せる割合）
@@ -462,7 +468,7 @@ export class World {
       const rage = m.rage * (0.2 + 0.16 * Math.sin(this.t * 7.5));
       m.anim(e, this.t + m.phase, alpha, dt, { vx: m.vx, vy: m.vy, vxRel: m.vx + (e.anchored ? s.scrollSpeed : 0), hit: m.hit, recoil: m.recoil, rage,
         lookX: p.alive ? p.x - x : -1, lookY: p.alive ? p.y - y : 0, tick: s.tick, alpha, dying, x, y, emit: m.emit, blocked,
-        step: () => { if (x > 0 && x < FIELD_W && this.t - (this.lastStep || -9) > 0.06) { this.lastStep = this.t; this.sfxOut.push('stilterStep'); } }, // 足音（画面内だけ・60ms に 1 回まで）。アプリが sync のあとで鳴らす
+        step: (leg = 0) => { if (x > 0 && x < FIELD_W && this.t - (this.lastStep || -9) > 0.06) { this.lastStep = this.t; this.sfxOut.push(stepSound(s.stageIndex, Math.abs(m.vx + s.scrollSpeed), leg)); } }, // 足音（画面内だけ・60ms に 1 回まで）。アプリが sync のあとで鳴らす
         scroll, floor: (wx) => floorAt(s.stage, wx), ceil: (wx) => ceilAt(s.stage, wx) }); // 動き（2026-12-09）: 足を地面（ワールド座標）に置くための scroll と地形の高さ
       m.cx = m.obj.position.x; m.cy = m.obj.position.y; m.anchored = !!e.anchored; m.flip = !!e.flip;
       if (m.chains) this.updateChains(m, e, dt);

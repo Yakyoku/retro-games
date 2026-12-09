@@ -2,7 +2,7 @@
 // 60Hz 固定。乱数は状態に持つので、同じ入力列なら同じ結果になる（テストと到達確認に使う）。
 import { TICK, PLAYER as P, DIFFICULTY, WEAPONS, SCORE, ENEMIES, BOSSES } from './config.js';
 import { getStages, T } from './stages.js';
-import { THROW_T, stepIndex } from './anim.js';
+import { THROW_T, stepIndex, BIPED } from './anim.js';
 
 const VIEW_W = 24, VIEW_H = 13.5;
 // 見えている範囲（u）。描画側が画面の形に合わせて広げられる（2D は最大 32×18）。敵の出現・カメラ・弾の消去はこれに従う
@@ -740,6 +740,7 @@ function updateEnemies(g, frozen) {
     if (e.dead) { e.deadT += TICK; continue; }
     if (frozen) continue;
     ENEMY_AI[e.type](g, e, rank);
+    enemyStep(g, e);
     if (e.y < -3 || ((e.lethalFall ?? true) && e.walker && (bodyTouches(g, e, T.LAVA, 0.3) || bodyTouches(g, e, T.WATER, 0.3)))) { e.dead = true; e.deadT = 0; e.silent = true; }
   }
   g.enemies = g.enemies.filter((e) => !(e.dead && e.deadT > 0.6));
@@ -753,6 +754,14 @@ function makeEnemy(g, d) {
   return e;
 }
 const setE = (e, st) => { e.st = st; e.t = 0; };
+// 二本足の雑魚の足音: 描く脚（anim.js の bipedLegs）で足が床に着く瞬間＝半歩（2×振れ幅）ごとに 'eStep'。画面の近くの者だけ・向きを変えた瞬間は数え直す
+export function enemyStep(g, e) {
+  const bp = BIPED[e.type];
+  if (!bp || e.st !== 'walk' || !e.ground) { e.stepI = null; return; }
+  const k = Math.floor((e.x + (e.phase || 0) / 2.2) * e.face / (2 * bp.amp));
+  if (e.stepI != null && e.stepF === e.face && k !== e.stepI && Math.abs(e.x - g.player.x) < VW(g) / 2 + 2) emit(g, 'eStep', { x: e.x, y: e.y, kind: e.type });
+  e.stepI = k; e.stepF = e.face;
+}
 function damageEnemy(g, e, dmg, dir, weapon = 'lance') { // weapon は演出（火花・命中音）だけに使う
   if (e.dead || !e.hittable) return;
   e.hp -= dmg * (e.st === 'recover' ? 1.5 : 1);

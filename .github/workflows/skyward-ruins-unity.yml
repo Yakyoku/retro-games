@@ -55,6 +55,16 @@ jobs:
           GAME=skyward-ruins VARIANT=all node tools/build-game.js || (npm ci && GAME=skyward-ruins VARIANT=all node tools/build-game.js)
       - uses: actions/upload-artifact@v4
         with: { name: skyward-ruins-webgl, path: dist, retention-days: 30 }
+      # 出来たビルドをヘッドレス Chromium で実際に動かす（読み込み・開始・撃ちながら移動。通常・CPU 4 倍・6 倍遅くの fps とコンソールのエラーを記録）
+      # サーバは立てず dist/ をそのまま返す。結果は記録だけで、失敗してもビルドは止めない
+      - name: ブラウザで動作確認（fps・エラーの記録）
+        continue-on-error: true
+        run: |
+          npm i --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
+          node games/skyward-ruins/tools/webgl-smoke.mjs dist smoke/webgl-smoke.json || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: skyward-ruins-webgl-smoke, path: smoke, retention-days: 14, if-no-files-found: ignore }
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: skyward-ruins-unity-logs, path: games/skyward-ruins/unity/SkywardRuins/Logs/ci, retention-days: 14 }

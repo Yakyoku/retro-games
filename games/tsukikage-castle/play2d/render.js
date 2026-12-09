@@ -1102,6 +1102,7 @@ export class Renderer2D {
       else if (e.type === 'death' && (e.cause === 'enemy' || e.cause === 'shot' || e.cause === 'boss' || e.cause === 'fire')) this.burst(e.x, e.y + 0.8, 16, ['#d23a3a', '#ffe9a0', '#cfe0ff'], 6, 'spark');
       else if (e.type === 'burn') this.burst(e.x, e.y + 0.2, 8, ['#ffcf6a', '#ff6a20'], 3, 'spark');
       else if (e.type === 'land') this.dust(g.player.x, g.player.y, 7);
+      else if (e.type === 'eStep' && e.kind === 'brute') this.dust(e.x, e.y, 3);
       if (e.type === 'enemyHit' || e.type === 'bossHit' || e.type === 'enemyDie') this.parts.push({ kind: 'ring', x: e.x ?? g.boss.x, y: e.y ?? g.boss.y + 1, t: 0, life: 0.28, s: e.type === 'enemyDie' ? 1.1 : hitFx(e.weapon).ring, c: e.type === 'enemyDie' ? '#fff4d0' : hitFx(e.weapon).cols[0], vx: 0, vy: 0, rot: 0, vr: 0 });
     }
   }

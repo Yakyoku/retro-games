@@ -48,6 +48,9 @@ export const SFX = {
   land: pcm(0, [[0, 'pcm', 'tom', 10, 0.18]], 6),
   step: pcm(0, [[0, 'pcm', 'step', 0, 0.2]], 4),       // 足音（素足・胴着）
   stepArmor: pcm(0, [[0, 'pcm', 'step', 3, 0.22]], 4), // 足音（鎧: 少し高く硬い）
+  stepGhoul: pcm(0, [[0, 'pcm', 'step', -5, 0.1], [3, 'pcm', 'noise', 7, 0.05]], 8), // 亡者: 引きずる湿った足（低く短い＋すれる音）
+  stepBone: pcm(0, [[0, 'pcm', 'step', 12, 0.1]], 4),  // 骸骨兵: 骨の乾いた「カッ」（高く）
+  stepBrute: pcm(0, [[0, 'pcm', 'tom', -9, 0.32], [1, 'pcm', 'step', -10, 0.22]], 12), // 鉄塊鬼: 重い「ドスッ」
   pitFall: sq(6, [[0, 'on', 84, 0, 0.85, -40], [60, 'off']], 70),
   // アイテム
   weaponGet: fm(6, [[0, 'on', 72, P.SFX_CHIME, 0.5, 0], [8, 'on', 79, P.SFX_CHIME, 0.5, 0], [16, 'on', 84, P.SFX_CHIME, 0.5, 0], [30, 'off']], 50),
@@ -140,7 +143,8 @@ export const AUDIO_EVENTS = {
   bossIntro: { sfx: ['gate'], origin: 'arcade' },
   tally: { sfx: ['tally'], throttle: 50, origin: 'arcade' },
   land: { sfx: ['land'], throttle: 100, origin: 'added' }, // 着地音（小さく）
-  step: { by: (e) => [e.armor ? 'stepArmor' : 'step'], throttle: 60, origin: 'added' }, // 走りの足音: かかとが着く瞬間（2D の土煙と同じ時）
+  step: { by: (e) => [e.armor ? 'stepArmor' : 'step'], throttle: 60, origin: 'added' },
+  eStep: { by: (e) => [({ ghoul: 'stepGhoul', skeleton: 'stepBone', brute: 'stepBrute' })[e.kind]], throttle: 90, origin: 'added' }, // 雑魚の足音: 描く足が床に着く瞬間 // 走りの足音: かかとが着く瞬間（2D の土煙と同じ時）
 };
 // ボスの予備動作（core の状態名）→ 合図の音
 // 武器ごとの命中音（FM・PCM・矩形波の別々の枠に重ねる）

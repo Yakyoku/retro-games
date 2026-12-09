@@ -221,3 +221,20 @@ test('物とのやりとり: 壁へ走ると壁を押す形になり（手の平
   }
   for (let i = 0; i < 20; i++) step(g, {}); assert.equal(p.pushK, 0, '離すと戻る');
 });
+
+test('足音タイミング: 二本足の雑魚の足音（eStep）は描く足が床に着く瞬間に鳴り、1 秒の歩数は速さ÷半歩、遠い・歩いていない者は鳴らさない', async () => {
+  const { BIPED, bipedLegs, enemyAnim } = await import('../shared/anim.js');
+  const { enemyStep } = await import('../shared/core.js');
+  const { ENEMIES } = await import('../shared/config.js');
+  for (const kind of Object.keys(BIPED)) for (const face of [1, -1]) {
+    const g = { events: [], player: { x: 0 }, view: null }, e = { type: kind, x: -3 * face, y: 0, face, phase: 1.3, st: 'walk', ground: true }, bp = BIPED[kind], v = ENEMIES[kind].speed;
+    let n = 0;
+    for (let i = 0; i < 180; i++) { e.x += face * v * TICK; g.events = []; enemyStep(g, e);
+      if (g.events.length) { n++; const L = bipedLegs(e, enemyAnim(e, 0), bp.amp, bp.lift); assert.ok(L.some((l) => l.h === 0 && l.u > 1 - 4 * v * TICK / (4 * bp.amp) - 1e-9), `${kind} ${face} 足が着く瞬間`); } }
+    const want = 3 * v / (2 * bp.amp); assert.ok(Math.abs(n - want) <= 1.5, `${kind} 3 秒の歩数 ${n} / ${want.toFixed(1)}`);
+    e.st = 'windup'; g.events = []; for (let i = 0; i < 60; i++) { e.x += face * v * TICK; enemyStep(g, e); } assert.equal(g.events.length, 0, '歩いていないと鳴らない');
+    e.st = 'walk'; e.x = 40; g.events = []; for (let i = 0; i < 60; i++) { e.x += face * v * TICK; enemyStep(g, e); } assert.equal(g.events.length, 0, '遠いと鳴らない');
+  }
+  const { AUDIO_EVENTS, SFX } = await import('../shared/audio/sfx.js');
+  for (const kind of Object.keys(BIPED)) { const s = AUDIO_EVENTS.eStep.by({ kind }); assert.ok(s.every((k) => SFX[k]), `${kind} の足音がある`); }
+});

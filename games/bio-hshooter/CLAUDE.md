@@ -541,6 +541,8 @@ games/bio-hshooter/
 - 2026-12-10 00:40 自走 159 回目（動き 8 のまま、24 番 8→9）: tools/persona.mjs（Node で各面を種 3 個・無敵で通し、画面内の敵 1 体ごとの背景に対する通り道から 速さの中央値・速さの揺れ（標準偏差/平均）・曲がり（rad/s）・縦の割合・止まる割合（0.4u/s 未満）・拍（7 tick でならした速さの山/秒）、種類ごとの中央値を標準化（速さ・曲がり・拍は log）して一番似ている相手との距離。据え付けで止まる割合 0.95 以上の砲台 5 種は除く）。
   前: コイルワーム−ドリフトリング 0.52、ランタン−コイルワーム 0.97。enemies.js coilworm: e.surge = 1+COIL_SURGE(0.85)·sin(t·COIL_SURGE_W(0.07))（約 1.5 秒周期）、横の進みと上下のうねりの位相 e.wph を surge で進める（縮む間は頭がほぼ止まる）。節を時間（16 tick おき）でなく通り道に沿った長さ seg=16|vx|DT·(1+0.12(surge−1)) で並べる（時間のままだと間隔 0.13〜2.32u で縮む間に節が重なった。履歴 200→640）。節の間隔 0.87〜1.23u（速さ 4.2）/ 1.33〜1.76u（6）。
   後: 全 11 種で最小 1.41（フックジョー−スキマー）。tests/persona.test.js。human seeds=30: 0.5 / 1.4 / 0.3 / 1.9（4 面のミスはドリフトリング・ノジュールの弾で、種 31〜60 では変更後 1.2・変更前 1.5＝ぶれ）
+- 2026-12-10 01:10 自走 160 回目（動き 8 のまま、26 番 8→9）: sfx.js に stilterStepGlass（pcm hat +6・0.75）・stilterStepFlesh（kick +6・0.75）・stilterStepWet（crunch +4・0.5）。world.js に STEP_SFX（面の順に Glass / Flesh / stilterStep（艦の金属）/ Wet）と stepSound(面, 地面に対する速さ, 脚)＝半音 round(clamp((速さ−1.5)×1.6, ±2)) ＋ 脚が奇数 +1・偶数 −1。models.js の ctx.step(脚の番号)、world.sfxOut は { id, tr }、両アプリは audio.sfx(o.id, o.tr)。enemies.js の着地 stilterLand に tr = −clamp(round((landV−5)/2), 0, 5)。
+  bands（stage1・boss の曲の中の抜け）: Glass 9.7〜9.9・Flesh 2.5〜3.0・Wet 10.3〜10.5 dB。tools/motion.mjs に stepIds（種類:移調 → 回数）、着地 42〜43 回と足音が同じコマ・ずれ 0。tests/footstep.test.js（面ごとに違う・速いほど高い・左右・高く落ちるほど低い。着地のテストは scrollX 70 から。0 だと地形の外で消える）
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

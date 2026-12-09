@@ -506,7 +506,7 @@ B.stilter = () => {
         const fxk = (L.fwWorld - sck - bxk) * sgn;
         // 離れすぎたら踏み出す（隣の脚と同時には上げない）
         if (L.t >= 1 && !legs.some((o) => o !== L && o.t < 1) && Math.abs(fxk - L.rest) > 0.3) { L.from = L.fwWorld; L.to = bxk + sck + (L.rest + walkDir * 0.22) * sgn; L.fromY = gnd(L.fwWorld); L.t = 0; }
-        if (L.t < 1) { L.t = Math.min(1, L.t + H / 0.13); if (L.t >= 1 && ctx.step) ctx.step(); /* 足音: 足が地面に着いた刻みで鳴らす（world 側で 60ms に 1 回まで） */ const sm = L.t * L.t * (3 - 2 * L.t); L.fwWorld = L.from + (L.to - L.from) * sm; }
+        if (L.t < 1) { L.t = Math.min(1, L.t + H / 0.13); if (L.t >= 1 && ctx.step) ctx.step(legs.indexOf(L)); /* 足音: 足が地面に着いた刻みで鳴らす（world 側で 60ms に 1 回まで） */ const sm = L.t * L.t * (3 - 2 * L.t); L.fwWorld = L.from + (L.to - L.from) * sm; }
       }
     }
     st.bx = bx; st.sc = sc;

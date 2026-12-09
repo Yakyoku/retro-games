@@ -14,20 +14,21 @@ static class Program
 
     static void TestBank()
     {
-        float spf = T.playerSpeed / 60f, b = 0, maxStep = 0; int lastSide = 0, prev = 0; bool direct = false;
+        float spf = T.playerSpeed / 60f, b = 0, maxStep = 0, bv = 0; int lastSide = 0, prev = 0; bool direct = false;
         for (int i = 0; i < 240; i++)
         {
             float dx = (i / 15) % 2 == 0 ? spf : -spf;
-            float nb = Looks.BankStep(b, dx, spf); maxStep = Math.Max(maxStep, Math.Abs(nb - b)); b = nb;
+            float nb = Looks.BankSpring(b, ref bv, dx, spf); maxStep = Math.Max(maxStep, Math.Abs(nb - b)); b = nb;
             int side = Looks.BankSprite(b);
             if (side != 0 && prev != 0 && side != prev) direct = true;
             if (side != 0) lastSide = side; prev = side;
         }
         Check(maxStep <= Looks.BankRate + 1e-4f, "bank changes at most BankRate deg per frame");
         Check(!direct, "2D sprite never swaps left/right without a neutral frame");
-        float r = 0; for (int i = 0; i < 60; i++) r = Looks.BankStep(r, spf, spf);
+        float r = 0, rv = 0, over = 0; for (int i = 0; i < 60; i++) { r = Looks.BankSpring(r, ref rv, spf, spf); over = Math.Max(over, -r - Looks.BankMax); }
         Check(Math.Abs(r + Looks.BankMax) < 1e-3f && Looks.BankSprite(r) == 1, "moving right settles at full right tilt");
-        for (int i = 0; i < 60; i++) r = Looks.BankStep(r, 0, spf);
+        Check(over > 0.5f && over < 2.5f, "bank overshoots slightly (0.5-2.5 deg) then settles");
+        for (int i = 0; i < 60; i++) r = Looks.BankSpring(r, ref rv, 0, spf);
         Check(r == 0 && Looks.BankSprite(r) == 0, "stopping returns to level");
         // まばたき：同じ種類が並んでも同じ瞬間にそろわない・閉じている時間は短い
         int together = 0, closed = 0, n = 0;

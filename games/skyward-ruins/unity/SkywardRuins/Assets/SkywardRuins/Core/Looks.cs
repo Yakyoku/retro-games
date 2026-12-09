@@ -22,6 +22,25 @@ namespace SkywardRuins.Core
             return bank + d;
         }
 
+        /// <summary>傾きのばね（1 フレームあたり）：引き戻す強さと減衰。少しだけ（最大の約 1 割）行き過ぎてから戻る。</summary>
+        public const float BankSpringK = 0.12f, BankSpringC = 0.36f;
+
+        /// <summary>
+        /// 傾きをばねで目標へ近づける版（表示で使う）。速さ vel は 1 フレーム最大 BankRate 度に抑えるので跳ばず、
+        /// 目標に着くとわずかに行き過ぎて戻る。ほぼ止まったら目標にぴたりと合わせる。
+        /// </summary>
+        public static float BankSpring(float bank, ref float vel, float dx, float speedPerFrame)
+        {
+            float target = speedPerFrame > 1e-6f ? -dx / speedPerFrame * BankMax : 0f;
+            if (target > BankMax) target = BankMax; else if (target < -BankMax) target = -BankMax;
+            float d = target - bank;
+            vel += BankSpringK * d - BankSpringC * vel;
+            if (vel > BankRate) vel = BankRate; else if (vel < -BankRate) vel = -BankRate;
+            bank += vel;
+            if (Math.Abs(target - bank) < 0.05f && Math.Abs(vel) < 0.05f) { bank = target; vel = 0; }
+            return bank;
+        }
+
         /// <summary>2D の自機の絵：-1=左に傾いた絵、0=正面、1=右に傾いた絵。</summary>
         public static int BankSprite(float bank) => bank > BankSpriteAt ? -1 : bank < -BankSpriteAt ? 1 : 0;
 

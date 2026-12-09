@@ -103,18 +103,18 @@ static class Motion
             o["bot_hits_per_10min"] = Math.Round(deaths / minutes * 10, 2);
         }
 
-        // ---- 自機の傾き（Looks.BankStep：目標へ 1 フレーム最大 BankRate 度で近づく。2D は Looks.BankSprite で絵を選ぶ） ----
+        // ---- 自機の傾き（Looks.BankSpring：ばねで目標へ、1 フレーム最大 BankRate 度。2D は Looks.BankSprite で絵を選ぶ） ----
         {
             var s = new Sim(T, areas, Difficulty.Practice, new AssistSettings(), 0);
             for (int i = 0; i < 30; i++) s.Step(default);
             // 左右に 0.25 秒ずつ切り返す入力を 4 秒
             int switches2D = 0, prevSide = 0, lastSide = 0, neutralRun = 0, minNeutral = int.MaxValue, directLR = 0;
-            float maxJump3D = 0, bank = 0, maxBank = 0; int frames = 240, toFull = -1;
+            float maxJump3D = 0, bank = 0, maxBank = 0, bvel = 0; int frames = 240, toFull = -1;
             for (int i = 0; i < frames; i++)
             {
                 float mx = (i / 15) % 2 == 0 ? 1 : -1;
                 float px = s.Player.x; s.Step(new InputFrame { mx = mx });
-                float nb = Looks.BankStep(bank, s.Player.x - px, T.playerSpeed * Dt);
+                float nb = Looks.BankSpring(bank, ref bvel, s.Player.x - px, T.playerSpeed * Dt);
                 maxJump3D = Math.Max(maxJump3D, Math.Abs(nb - bank)); bank = nb; maxBank = Math.Max(maxBank, Math.Abs(bank));
                 if (toFull < 0 && Math.Abs(bank) >= Looks.BankMax - 1e-3f) toFull = i + 1;
                 int side = Looks.BankSprite(bank);
@@ -133,6 +133,9 @@ static class Motion
             o["bank3d_max_change_deg_per_frame"] = Math.Round(maxJump3D, 1);
             o["bank3d_max_deg"] = Math.Round(maxBank, 1);
             o["bank3d_frames_to_full_tilt"] = toFull;
+            // 止まった状態から右へ 1 秒動かしたときの行き過ぎ（最大を超えた分）と、落ち着くまでのフレーム数
+            { float b = 0, v = 0, over = 0; int settle = 0; for (int i = 0; i < 90; i++) { b = Looks.BankSpring(b, ref v, T.playerSpeed * Dt, T.playerSpeed * Dt); over = Math.Max(over, -b - Looks.BankMax); if (b != -Looks.BankMax) settle = i + 1; }
+              o["bank_overshoot_deg"] = Math.Round(over, 2); o["bank_frames_to_settle"] = settle; }
         }
 
         // ---- 空の敵：種類ごとの速さ・1 フレームの向きの変化の最大・出現のばらつき・重なり ----

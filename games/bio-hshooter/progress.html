@@ -55,6 +55,15 @@
     <tbody id="rows"></tbody>
   </table></div>
 
+  <section id="motionSec" hidden>
+  <h2>「動き」の内訳（32 項目・各 10 点満点、対象外は採点しない）</h2>
+  <p class="note" id="motionNote"></p>
+  <div class="wrap"><table>
+    <thead><tr><th>#</th><th>項目</th><th>点</th><th>根拠（測定）</th></tr></thead>
+    <tbody id="mrows"></tbody>
+  </table></div>
+  </section>
+
   <h2>週末の実機確認（Claude には確かめられないもの）</h2>
   <ul class="wk" id="wk"></ul>
 
@@ -74,6 +83,13 @@
   const lowId = P.criteria.find((c) => c.score === low).id;
   $('bars').innerHTML = P.criteria.map((c) => `<span>${esc(c.name)}</span><div class="track"><i style="width:${c.score * 10}%"></i></div><span class="n">${c.score}</span>`).join('');
   $('rows').innerHTML = P.criteria.map((c) => `<tr class="${c.id === lowId && low < 10 ? 'low' : ''}"><td class="name">${esc(c.name)}</td><td class="s">${c.score}<small> /10</small></td><td>${esc(c.reason)}</td><td>${esc(c.plan)}</td></tr>`).join('');
+  const mc = P.criteria.find((c) => c.items);
+  if (mc) {
+    $('motionSec').hidden = false;
+    const sc = mc.items.filter((i) => i.score != null).map((i) => i.score);
+    $('motionNote').textContent = `対象 ${sc.length} 項目・対象外 ${mc.items.length - sc.length} 項目。観点の点数は対象項目の最低点（全項目が 10 点で 10）。平均 ${(sc.reduce((a, b) => a + b, 0) / sc.length).toFixed(1)}。`;
+    $('mrows').innerHTML = mc.items.map((i) => `<tr class="${i.score != null && i.score === mc.score && mc.score < 10 ? 'low' : ''}"><td>${i.no}</td><td class="name">${esc(i.name)}</td><td class="s">${i.score == null ? '<small>対象外</small>' : i.score + '<small> /10</small>'}</td><td>${esc(i.note)}</td></tr>`).join('');
+  }
   $('wk').innerHTML = P.weekend.map((w) => `<li>${esc(w)}</li>`).join('');
   $('log').innerHTML = P.log.slice().reverse().map((l) => `<li><b>${esc(l.t)}</b> — ${esc(l.text)}</li>`).join('');
 </script>

@@ -1,0 +1,105 @@
+// 「動き」の観点（2026-12-09）の計測。大画面版を headless Chromium で開き、アプリの描画ループを止めて、
+// 自前のゲーム状態を step（60Hz の論理）＋ world.sync（描画側のアニメ）で 1 コマずつ進め、数値を記録する（描画はしないので速い）。
+// 使い方（作品フォルダで、先にルートで build）: node tools/motion.mjs [FPS=60,120,30]  → 結果を JSON で標準出力
+const pw = (await import(process.env.PW || '/opt/node-tools/node_modules/playwright/index.js')).default; const { chromium } = pw;
+import fs from 'fs'; import path from 'path';
+const DIST = process.env.DIST || new URL('../../../dist', import.meta.url).pathname;
+const FPS = (process.env.FPS || '60,120,30').split(',').map(Number);
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/json', '.svg': 'image/svg+xml' };
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+const p = await b.newPage({ viewport: { width: 640, height: 360 } });
+await p.route('http://g/**', (r) => { const u = new URL(r.request().url()); let f = path.join(DIST, decodeURIComponent(u.pathname)); if (f.endsWith('/')) f += 'index.html';
+  if (!fs.existsSync(f)) return r.fulfill({ status: 404 }); r.fulfill({ body: fs.readFileSync(f), contentType: types[path.extname(f)] || 'application/octet-stream' }); });
+// アプリの requestAnimationFrame を止められるようにする（止めている間は自前で world.sync を回す）
+await p.addInitScript(() => { const raf = window.requestAnimationFrame.bind(window); window.__freeze = false;
+  window.requestAnimationFrame = (cb) => raf((t) => { if (window.__freeze) window.requestAnimationFrame(cb); else cb(t); }); });
+const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+await p.goto('http://g/experiments/01-bigscreen/?debug=1&inv');
+await p.waitForFunction(() => window.__vb && window.__vb.world, null, { timeout: 90000 });
+await p.waitForTimeout(3000);
+await p.evaluate(() => { window.__freeze = true; });
+await p.waitForTimeout(500);
+
+const res = await p.evaluate(async (FPS) => {
+  const gc = await import('/shared/game-core.js'); const { ENEMY } = await import('/shared/enemies.js');
+  const W = window.__vb.world, DT = 1 / 60, out = {};
+  const deg = (r) => r * 180 / Math.PI;
+  // 自前の状態を fps で n コマ回す。each(s, frame, alpha) を毎コマ呼ぶ
+  function run(s, fps, sec, inpFn, each) {
+    const dt = 1 / fps; let acc = 0, f = 0;
+    for (; f < sec * fps; f++) {
+      acc += dt; while (acc >= DT - 1e-9) { gc.step(s, inpFn ? inpFn(s, f * dt) : {}); acc -= DT; s.events.length = 0; }
+      const alpha = Math.max(0, Math.min(1, acc / DT)); W.sync(s, alpha, dt); each && each(s, f, alpha, dt);
+    }
+  }
+  const fresh = (stage = 0, scroll = 0) => { const s = gc.createGame({ invincible: true, seed: 7 }); if (stage) gc.startStage(s, stage, 0, true); if (scroll) { s.scrollX = s.pscroll = scroll; } for (let k = 0; k < 60; k++) gc.step(s, {}); s.enemies = []; s.bullets = []; s.spawnIdx = s.stage.spawns.length; return s; };
+
+  for (const fps of FPS) {
+    const R = out[fps] = {};
+    // 1) スティルターの足: 立っている足（t≥1・空中でない）の地面に対する位置の 1 コマの動き（u）と、歩幅÷1 歩の時間 と 歩く速さ（地面に対する）の比
+    { const s = fresh(0, 70); s.player.x = 3; s.player.y = 12;
+      const e = gc.spawnEnemy(s, { type: 'stilter', sx: 24, on: 'floor', x: 0 }); e.quiet = true; e.cd = 1e9; // 跳ばない・撃たない
+      let worst = 0, slides = [], steps = [], hErr = [], prev = null, bodyPrev = null, dist = 0, time = 0;
+      run(s, fps, 6, null, (s, f, alpha) => {
+        const m = W.enemyObjs.get(e.id); if (!m || !m.legs) return;
+        const scroll = s.pscroll + (s.scrollX - s.pscroll) * alpha; // 地形は盤面上で −scroll だけ動く
+        const ground = m.legs.map((L) => (L.fwWorld != null ? L.fwWorld : L.fw + scroll));
+        const stance = m.legs.map((L) => L.t >= 1);
+        if (prev) for (let i = 0; i < 3; i++) if (stance[i] && prev.stance[i]) { const d = Math.abs(ground[i] - prev.ground[i]); slides.push(d); worst = Math.max(worst, d); }
+        if (!e.air) m.legs.forEach((L, i) => { if (stance[i] && L.fwWorld != null && L.fy != null) { const err = Math.abs(m.obj.position.y + L.fy * m.obj.scale.y - gc.floorAt(s.stage, L.fwWorld)); hErr.push(err); } });
+        m.legs.forEach((L, i) => { if (prev && L.t < 1 && prev.stance[i]) steps.push({ f, i, from: prev.ground[i] }); });
+        const bx = m.obj.position.x + scroll; if (bodyPrev != null && f > fps) { dist += Math.abs(bx - bodyPrev); time += 1 / fps; } bodyPrev = bx;
+        prev = { ground, stance };
+      });
+      const n = slides.length, avg = slides.reduce((a, b) => a + b, 0) / Math.max(1, n);
+      const per = steps.length / 3; // 1 本あたりの歩数
+      const stepRate = steps.length / 6, speed = dist / Math.max(1e-6, time);
+      R.stilterFeet = { worstSlideU: +worst.toFixed(4), avgSlideU: +avg.toFixed(4), slideOver: slides.filter((d) => d > 0.01).length /* 人の「1cm/コマ」を身長比に直すと、背の高さ約 1.7u のスティルターでは 0.01u */, frames: n,
+        stepsPerSec: +stepRate.toFixed(2), groundSpeed: +speed.toFixed(2), footHeightErrMax: hErr.length ? +Math.max(...hErr).toFixed(3) : null, footHeightErrAvg: hErr.length ? +(hErr.reduce((a, b) => a + b, 0) / hErr.length).toFixed(3) : null, footHeightOver2pct: hErr.length ? +(100 * hErr.filter((d) => d > 0.034).length / hErr.length).toFixed(2) : null /* 人の「±2cm」を身長比（1.7u）に直すと 0.034u */ };
+    }
+    // 2) 自機: 入力から動き出すまでの tick、傾き（ロール）の立ち上がりと戻り、行き過ぎ
+    { const s = fresh(0); s.player.enter = 0; s.player.x = 10; s.player.y = 9; const pl = W.player;
+      let startF = null, y0 = s.player.y, rolls = [];
+      run(s, fps, 2, (s, t) => ({ y: t >= 0.5 && t < 1.0 ? 1 : 0 }), (s, f) => { if (startF == null && s.player.y !== y0) startF = f; rolls.push(+deg(pl.body.rotation.x - 0.32).toFixed(2)); });
+      const on = Math.round(0.5 * fps), off = Math.round(1.0 * fps);
+      const peak = Math.min(...rolls.slice(on, off)), after = rolls.slice(off);
+      const t90 = rolls.slice(on).findIndex((r) => r <= peak * 0.9);
+      R.player = { inputToMoveFrames: startF - on, rollPeakDeg: peak, rollRise90ms: Math.round(t90 * 1000 / fps), rollOvershootDeg: Math.max(...after), maxRollStepDeg: Math.max(...rolls.slice(1).map((r, i) => Math.abs(r - rolls[i]))) };
+      // 自機の速度の立ち上がり（論理）: 押した最初の tick で最高速か
+      const s2 = fresh(0); s2.player.enter = 0; s2.player.y = 9; const ys = []; for (let k = 0; k < 6; k++) { gc.step(s2, { y: 1 }); ys.push(s2.player.y); }
+      R.player.speedTicks = ys.map((y, i) => +((i ? y - ys[i - 1] : y - 9) * 60).toFixed(2));
+    }
+    // 3) 飛ぶ敵の向き: 1 コマで 30° 以上回る（ポップ）回数と最大の回転、曲がるときの傾き（バンク）の最大
+    { const r = {};
+      for (const type of ['drifter', 'hookjaw', 'skimmer', 'nit', 'dart']) {
+        const s = fresh(0); s.player.x = 6; s.player.y = 4;
+        const e = gc.spawnEnemy(s, { type, y: 12, top: true, x: 0, sx: type === 'hookjaw' ? undefined : 28, fromLeft: type === 'hookjaw' }, 0, type === 'nit' || type === 'dart' ? { x: 20, y: 12 } : undefined); e.quiet = true;
+        let prevA = null, pops = 0, maxStep = 0, maxBank = 0;
+        run(s, fps, 4, null, () => { const m = W.enemyObjs.get(e.id); if (!m || e.dead) return; const a = m.obj.rotation.z;
+          if (prevA != null) { const d = Math.abs(Math.atan2(Math.sin(a - prevA), Math.cos(a - prevA))); maxStep = Math.max(maxStep, d); if (deg(d) >= 30) pops++; }
+          prevA = a; maxBank = Math.max(maxBank, Math.abs(m.inner.rotation.x)); });
+        r[type] = { pops, maxStepDeg: +deg(maxStep).toFixed(1), maxBankDeg: +deg(maxBank).toFixed(1) };
+      }
+      R.heading = r;
+    }
+    // 4) スティルターの跳躍（論理）: しゃがみ・空中・着地の tick 数と、高さが放物線（一定の重力）に乗るか
+    if (fps === 60) { const s = fresh(0, 70); s.player.x = 3;
+      const e = gc.spawnEnemy(s, { type: 'stilter', sx: 20, on: 'floor', x: 0 }); e.quiet = true; e.cd = 1e9; e.crouch = 12;
+      const log = []; for (let k = 0; k < 120; k++) { gc.step(s, {}); log.push({ c: e.crouch, a: e.air, l: e.land, y: e.y, vy: e.vy }); }
+      const air = log.filter((o) => o.a), acc = air.slice(2).map((o, i) => ((o.y - air[i + 1].y) - (air[i + 1].y - air[i].y)) * 3600);
+      R.stilterJump = { crouchTicks: 12, airTicks: air.length, landTicks: log.filter((o) => o.l > 0).length, accMin: +Math.min(...acc).toFixed(2), accMax: +Math.max(...acc).toFixed(2), peakU: +(Math.max(...air.map((o) => o.y)) - log[0].y).toFixed(2) };
+    }
+    // 5) SEED のまばたき: 60 秒の目の縦の大きさから、まばたきの間隔と長さ
+    { const s = fresh(0); s.pod = { x: 11, y: 9, state: 'front', level: 0, color: 'P', vx: 0, vy: 0 };
+      let closed = false, start = 0, last = null; const iv = [], du = [];
+      try { run(s, fps, 60, null, (s, f) => { const y = W.pod.eye.scale.y / Math.max(1e-6, W.pod.eye.scale.x); const t = f / fps;
+        if (!closed && y < 0.5) { closed = true; start = t; if (last != null) iv.push(t - last); last = t; } else if (closed && y >= 0.5) { closed = false; du.push(t - start); } });
+        R.podBlink = { n: iv.length + 1, intervalMin: +Math.min(...iv).toFixed(2), intervalMax: +Math.max(...iv).toFixed(2), closedMs: Math.round(1000 * du.reduce((a, b) => a + b, 0) / du.length) };
+      } catch (err) { R.podBlink = { err: String(err) }; }
+    }
+  }
+  return out;
+}, FPS);
+console.log(JSON.stringify(res, null, 1));
+console.error('errs', errs.length, errs.slice(0, 3).join(' | '));
+await b.close();

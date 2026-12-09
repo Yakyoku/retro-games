@@ -3,7 +3,7 @@
 //      ├ scroll（地形・壁・近い星。x = -scrollX で動く → 奥にあるものほど遅く見える＝本物の視差）
 //      └ field（自機・敵・弾。盤面座標そのまま）
 import * as THREE from 'three';
-import { FIELD_W, FIELD_H, lineAt } from '../game-core.js';
+import { FIELD_W, FIELD_H, lineAt, floorAt, ceilAt } from '../game-core.js';
 import { materials, colorOf, U, makeEnvironment } from './materials.js';
 import { buildPlayer, buildPod, buildBit, buildEnemy, damp, dampAngle, setOutlineLevel } from './models.js';
 import { LOOK } from './materials.js';
@@ -454,7 +454,8 @@ export class World {
       m.rage = damp(m.rage || 0, e.boss && e.phase2 && !e.dying ? 1 : 0, 3, dt);
       const rage = m.rage * (0.2 + 0.16 * Math.sin(this.t * 7.5));
       m.anim(e, this.t + m.phase, alpha, dt, { vx: m.vx, vy: m.vy, vxRel: m.vx + (e.anchored ? s.scrollSpeed : 0), hit: m.hit, recoil: m.recoil, rage,
-        lookX: p.alive ? p.x - x : -1, lookY: p.alive ? p.y - y : 0, tick: s.tick, alpha, dying, x, y, emit: m.emit, blocked });
+        lookX: p.alive ? p.x - x : -1, lookY: p.alive ? p.y - y : 0, tick: s.tick, alpha, dying, x, y, emit: m.emit, blocked,
+        scroll, floor: (wx) => floorAt(s.stage, wx), ceil: (wx) => ceilAt(s.stage, wx) }); // 動き（2026-12-09）: 足を地面（ワールド座標）に置くための scroll と地形の高さ
       m.cx = m.obj.position.x; m.cy = m.obj.position.y; m.anchored = !!e.anchored; m.flip = !!e.flip;
       if (m.chains) this.updateChains(m, e, dt);
       this.typeFx(m, e, x, y, dt, s);

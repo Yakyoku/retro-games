@@ -285,3 +285,9 @@ html.aim, html.aim * { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.
 /* 120 回目: メニュー（結果の画面の ARC のひとことなど）でも、ふりがなで熟語が割れていた（「金 色の格 納 庫」）→ HUD と同じ直し方 */
 .menu ruby { ruby-align: center; }
 .menu rt { margin-inline: -.3em; letter-spacing: -.03em; }
+/* 124 回目: 意味のある文字は 12px 未満にしない（横持ちのスマホ 844×390 でエリア名 11px・ロゴのよみ 9.8px、iPad でみちのりの番号 11px だった） */
+.hud .lab[data-k="areaName"] { font-size: max(12px, calc(13px * var(--hu) * var(--hf, 1))); }
+.route .track b { font-size: max(12px, calc(10.5px * var(--hu))); width: max(18px, calc(16px * var(--hu))); height: max(18px, calc(16px * var(--hu))); left: calc(max(18px, 16px * var(--hu)) / -2 - 1px); }
+.menu .logo-kana { font-size: max(12px, calc(var(--u) * 8 * var(--ui))); }
+.banner .s { font-size: max(13px, calc(var(--u) * 9)); }
+.hud .goal .arcname { font-size: max(12px, calc(11px * var(--hu))); }

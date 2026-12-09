@@ -357,6 +357,21 @@ export function createActors(R, A, fx, terrain) {
   }
 
   // ── 支援機 ARC ──
+  // 129 回目: 待機の動き。呼吸（3.4 秒ごとに少しふくらむ）に加えて、ばらついた間隔（約 2〜6 秒）で「見回す」「くるっと回る」「ぴょこっと跳ねる」
+  const hsh = (k) => { const v = Math.sin(k * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+  function arcIdle(t) {
+    const out = { rot: 0, dy: 0, sq: 1, look: null, br: 1 + 0.035 * Math.sin(t * Math.PI * 2 / 3.4) };
+    let at = 1.4, k = 0;
+    while (k < 400) { const kind = ['look', 'hop', 'spin'][(k + (hsh(k + 7) < 0.3 ? 1 : 0)) % 3], len = kind === 'look' ? 1.3 : kind === 'spin' ? 0.75 : 0.5;
+      if (t < at) break;
+      if (t < at + len) { const u = (t - at) / len;
+        if (kind === 'look') out.look = Math.sin(u * Math.PI * 2) * Math.sin(u * Math.PI); // 左 → 右へ目を動かす
+        else if (kind === 'spin') { const e = u < 0.5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u); out.rot = e * Math.PI * 2 * (hsh(k) < 0.5 ? 1 : -1); out.sq = 1 - 0.12 * Math.sin(u * Math.PI); }
+        else { out.dy = -Math.sin(u * Math.PI) * 3.2; out.sq = u < 0.15 ? 1 - u * 0.8 : u > 0.85 ? 1 - (1 - u) * 0.8 : 1.04; } // ため → 跳ぶ → 着地で少しつぶれる
+        break; }
+      at += len + 1.8 + hsh(k) * 3.7; k++; }
+    return out;
+  }
   function drawPartner(c, g, F) {
     const q = g.partner; if (!q) return;
     const x = lerp(q.px, q.x, F.a), y = lerp(q.py, q.y, F.a), time = F.time, kin = Math.min(1, easeBack(clamp((q.t + F.a) / 16))), leaving = q.t >= TUNING.partner.life;
@@ -368,11 +383,13 @@ export function createActors(R, A, fx, terrain) {
       for (let i = 1; i < nn; i++) { const t = (i + (time * 3) % 1) / nn; A.glow(c, 'gold', x + dx * t, y + dy * t, 1.5, 0.5 * Math.sin(t * Math.PI)); }
       c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
     }
-    A.spr(c, 'arcRing', x, y, time * 2.4, kin); A.spr(c, 'arc', x, y, Math.sin(time * 2.2) * 0.12, kin);
+    const idl = leaving ? { rot: 0, dy: 0, sq: 1, look: null, br: 1 } : arcIdle((q.t + F.a) / 60), ay = y + idl.dy, arot = Math.sin(time * 2.2) * 0.12 + idl.rot, ak = kin * idl.br;
+    A.spr(c, 'arcRing', x, ay, time * 2.4, ak); c.save(); c.translate(x, ay); c.scale(1 / idl.sq ** 0.5, idl.sq); A.spr(c, 'arc', 0, 0, arot, ak); c.restore();
     { // ARC の顔: 自機を目で追う・まばたき・近づくと笑う・去るときはしょんぼり
-      const dx = F.ppx - x, dy = F.ppy - y, d = Math.hypot(dx, dy) || 1, look = Math.min(1, d / 40), lx = (dx / d) * 0.9 * look, ly = (dy / d) * 0.55 * look;
+      const dx = F.ppx - x, dy = F.ppy - y, d = Math.hypot(dx, dy) || 1, look = Math.min(1, d / 40); let lx = (dx / d) * 0.9 * look, ly = (dy / d) * 0.55 * look;
       const near = g.player.alive && !leaving && d < TUNING.partner.dockR * 2.2, bl = (time * 0.37 + 0.2) % 1 < 0.035 ? 0.15 : 1;
-      c.save(); c.translate(x, y); c.rotate(Math.sin(time * 2.2) * 0.12); c.scale(kin, kin); c.lineCap = 'round';
+      if (idl.look !== null && !near) { lx = idl.look * 1.0; ly = -0.15; } // 見回すあいだは自機から目をそらす
+      c.save(); c.translate(x, ay); c.scale(1 / idl.sq ** 0.5, idl.sq); c.rotate(arot); c.scale(ak, ak); c.lineCap = 'round';
       for (const sd of [-1, 1]) {
         const ex = sd * 1.9 + lx, ey = -0.3 + ly;
         if (near) { c.strokeStyle = '#bff6ff'; c.lineWidth = 0.75; c.beginPath(); c.arc(ex, ey + 0.5, 1.05, Math.PI * 1.12, Math.PI * 1.88); c.stroke(); } // にっこり

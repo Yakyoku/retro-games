@@ -4,7 +4,7 @@
 
 ## 毎回の手順
 1. `cd /home/user/retro-games && git fetch origin`。作業ツリーに変更がなく、`git diff --quiet HEAD origin/main -- games/twin-garden` なら `git reset --hard origin/main` で main に合わせて始める（作業ブランチへの統合コミットを pull --rebase すると古いコミットが再生されて衝突するため）。そうでなければ `git pull --rebase origin main`。`node_modules` が無ければ `npm ci`
-2. `progress.json` を読み、**いちばん低い観点を 1 つ**選ぶ（同点なら表の上から）。ただし「週末待ち」の観点（下記の上限に達しているもの）は飛ばす
+2. `progress.json` を読み、**いちばん低い観点を 1 つ**選ぶ（同点なら表の上から）。「動き」（2026-12-09 追加、観点表 https://claude.ai/artifact/8PqWE1CzxLi3chGfXkALGD ）は `motion.items` の 32 項目のうちいちばん低い項目を直し、`node tools/motion-audit.mjs` で測り直して項目の点と平均（切り捨て）を更新する。根拠のない項目は 8 点まで。ただし「週末待ち」の観点（下記の上限に達しているもの）は飛ばす
 3. その観点の「10 点に上げる具体策」から、1 回（30 分）で終わる改善を 1 つだけ選んで実装する。`games/twin-garden/` の外は変更しない。ゲームのルール・判定を変えたら試験も足す
 4. 確かめる: 作品フォルダで `node --test tests/*.test.js` と `node tools/check.js`（どちらも合格が必須）。
    `VARIANT=all node tools/build.js && IWER_JS=<scratchpad>/iwer/node_modules/iwer/build/iwer.min.js node tools/eval-shots.mjs <scratchpad>/evalN` で実際に操作して撮影し、変えた場面の画像を自分の目で見る（IWER が無ければ scratchpad で `npm i iwer@2`）

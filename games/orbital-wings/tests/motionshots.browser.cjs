@@ -1,0 +1,71 @@
+// 「動き」の根拠の連続コマ（2D）: 歩く敵の 1 歩・跳ぶ〜着地、自機の傾き、面クリアの回転、ピコの表情
+// 使い方: （リポジトリのルートでビルド後）node tests/motionshots.browser.cjs <出力フォルダ>
+const { chromium } = require('playwright'); const route = require('./serve.cjs'); const fs = require('fs'); const path = require('path');
+const OUT = process.argv[2] || '.';
+(async () => {
+  const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1280, height: 720 } }); await route(ctx, path.join(__dirname, '../../../dist'));
+  const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
+  await pg.goto('https://ow.test/2d/'); await pg.waitForFunction(() => typeof __ow === 'object'); await pg.waitForTimeout(800); await pg.mouse.click(640, 360);
+  await pg.waitForFunction(() => __ow.screen === 'title' && __ow.demo); await pg.waitForTimeout(800);
+  await pg.evaluate(async () => {
+    const { VIEW_H } = await import('/shared/config.js');
+    // 盤面の (wx, wy) を中心に幅 w 単位を切り抜いて、シートの 1 コマに描く
+    window.__sheet = (cols, rows, cell = 220) => { const c = document.createElement('canvas'); c.width = cols * cell; c.height = rows * (cell + 26); const x = c.getContext('2d'); x.fillStyle = '#111'; x.fillRect(0, 0, c.width, c.height); return { c, x, cell, n: 0, cols }; };
+    window.__snap = (sh, label, wx, wy, w, now) => {
+      const R = __ow.renderer, g = __ow.game; R.render(g, 1, now ?? (R.lastNow + 1 / 60));
+      const S = R.S, px = (wx - R.cam) * S, py = (VIEW_H - wy) * S, half = w * S / 2;
+      const i = sh.n++, cx = (i % sh.cols) * sh.cell, cy = Math.floor(i / sh.cols) * (sh.cell + 26);
+      sh.x.drawImage(R.canvas, px - half, py - half, half * 2, half * 2, cx, cy, sh.cell, sh.cell);
+      sh.x.fillStyle = '#fff'; sh.x.font = '15px sans-serif'; sh.x.fillText(label, cx + 6, cy + sh.cell + 18);
+    };
+    window.__run = (n, inp = {}) => { const g = __ow.game; for (let i = 0; i < n; i++) { g.tick(typeof inp === 'function' ? inp(i) : inp); __ow.handleEvents(g.drainEvents()); } };
+  });
+  const save = async (name, js) => { const url = await pg.evaluate(js); fs.writeFileSync(path.join(OUT, name), Buffer.from(url.split(',')[1], 'base64')); console.log('wrote', name); };
+
+  // A. 歩く敵の 1 歩（3 tick ごと 10 コマ）と、跳ぶ〜着地（4 tick ごと 10 コマ）
+  await save('motion-walker.png', async () => {
+    __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true;
+    const find = () => g.enemies.find((e) => e.type === 'walker' && !e.dead && e.anchor === 'f' && e.x > g.camX + 6 && e.x < g.camX + 26);
+    let e = null; for (let i = 0; i < 9000 && !(e = find()); i++) __run(1, { my: 0.2 });
+    const sh = __sheet(10, 2, 200);
+    // 歩き: 跳ぶ直前でない時から
+    for (let i = 0; i < 400 && (e.crouch > 0 || e.jump > 0 || e.land > 0 || Math.abs(e.vx) < 0.04); i++) __run(1);
+    for (let k = 0; k < 10; k++) { __snap(sh, `歩き +${k * 3}t`, e.x, e.y - 0.1, 3.2); __run(3); }
+    const fc = () => g.enemies.find((q) => q.type === 'walker' && !q.dead && q.anchor === 'f' && q.crouch === 11 && q.y > 2.6 && q.x > g.camX + 5 && q.x < g.camX + 27);
+    let j = null; for (let i = 0; i < 9000 && !(j = fc()); i++) __run(1, { my: 0.2 });
+    const cy = j.y + 1.0;
+    for (let k = 0; k < 10; k++) { __snap(sh, `${j.crouch > 0 ? 'ため' : j.jump > 0 ? '空中' : j.land > 0 ? '着地' : '歩き'} +${k * 5}t`, j.x, cy, 4.6); __run(5); }
+    return sh.c.toDataURL();
+  });
+  // B. 自機の傾き: 上へ 14 tick 押して離す（2 tick ごと）
+  await save('motion-ship-tilt.png', async () => {
+    __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true; __run(120);
+    const sh = __sheet(10, 1, 160); const p = g.player;
+    for (let k = 0; k < 10; k++) { __snap(sh, `${k < 6 ? '上' : '離す'} ${k * 2}t`, p.x, p.y, 3); __run(2, k < 6 ? { my: 1 } : {}); }
+    return sh.c.toDataURL();
+  });
+  // C. 面クリアの回転（6 tick ごと）
+  await save('motion-ship-roll.png', async () => {
+    __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true;
+    g.debugSkipToBoss(); for (let i = 0; i < 4000 && !g.boss; i++) __run(1); __run(200); g.debugKillBoss();
+    for (let i = 0; i < 4000 && g.state !== 'stageclear'; i++) __run(1);
+    while (g.clearTimer < 40) __run(1);
+    const sh = __sheet(11, 1, 160); const p = g.player;
+    for (let k = 0; k < 11; k++) { __snap(sh, `${g.clearTimer}t`, p.x, p.y, 3); __run(6); }
+    return sh.c.toDataURL();
+  });
+  // D. ピコの表情: ふつう・まばたき・撃つ・うれしい・びっくり
+  await save('motion-pico.png', async () => {
+    __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; g.debugFullPower(); __ow.paused = true;
+    __run(160, (i) => ({ my: i < 80 ? 0.6 : -0.6 })); __run(40);
+    const R = __ow.renderer, sh = __sheet(5, 1, 200), h = () => { const o = g.history[12] || [4, g.player.y]; return [g.camX + o[0], o[1]]; };
+    let t0 = Math.ceil(R.lastNow * 0.31) / 0.31 + 0.2;
+    R.picoMood = null; __snap(sh, 'ふつう', ...h(), 2.2, t0);
+    __snap(sh, 'まばたき', ...h(), 2.2, Math.ceil((t0 + 1) * 0.31) / 0.31 + 0.05);
+    R.picoMood = { m: 'happy', until: t0 + 7.3 }; __snap(sh, 'うれしい', ...h(), 2.2, t0 + 7);
+    R.picoMood = { m: 'wow', until: t0 + 9.5 }; __snap(sh, 'びっくり', ...h(), 2.2, t0 + 9);
+    R.picoMood = null; g.player.fireCd = 0; __run(1, { fire: true }); __snap(sh, '撃つ（細め）', ...h(), 2.2, t0 + 11);
+    return sh.c.toDataURL();
+  });
+  console.log(errs.join(';') || 'no errors'); await b.close();
+})();

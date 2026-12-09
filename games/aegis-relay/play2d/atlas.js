@@ -12,13 +12,23 @@ export function createAtlas(R) {
   let ring = null, streak = null, softDisc = null, crack = null;
 
   function define(key, ext, draw) { defs.set(key, { ext, draw }); }
+  // 157 回目: 敵の絵に暗い縁取り（どの背景の上でも輪郭が読める・味方には付けない）。焼くときに 1 回だけ作る
+  const rims = new Set(); function rim(...keys) { for (const k of keys) rims.add(k); }
   const ss = () => (R.BK < 2.5 ? 2 : R.BK < 4.5 ? 1.5 : 1);
   function bake(key) {
     const d = defs.get(key); if (!d) throw new Error('sprite 未定義: ' + key);
     const sc = Math.min(R.BK * ss(), 620 / (d.ext * 2)), px = Math.ceil(d.ext * 2 * sc);
     const cv = makeCanvas(px, px), c = cv.getContext('2d');
     c.setTransform(sc, 0, 0, sc, px / 2, px / 2); c.lineJoin = 'round'; c.lineCap = 'round';
-    d.draw(c, 1 / sc); cv.ext = d.ext; baked.set(key, cv); return cv;
+    d.draw(c, 1 / sc);
+    if (rims.has(key)) {
+      const t = makeCanvas(px, px), tc = t.getContext('2d'), o = Math.max(1, 0.85 * sc);
+      tc.drawImage(cv, 0, 0); tc.globalCompositeOperation = 'source-in'; tc.fillStyle = '#14040c'; tc.fillRect(0, 0, px, px);
+      const u = makeCanvas(px, px), uc = u.getContext('2d'); uc.globalAlpha = 0.9;
+      for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; uc.drawImage(t, Math.cos(a) * o, Math.sin(a) * o); }
+      uc.globalAlpha = 1; uc.drawImage(cv, 0, 0); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, px, px); c.drawImage(u, 0, 0); freeCanvas(t); freeCanvas(u);
+    }
+    cv.ext = d.ext; baked.set(key, cv); return cv;
   }
   const get = (key) => baked.get(key) || bake(key);
   function white(key) {
@@ -96,6 +106,6 @@ export function createAtlas(R) {
     c.lineWidth = size * sc * 0.34; c.strokeStyle = 'rgba(4,6,14,.9)'; c.strokeText(str, w / 2, h / 2); c.fillStyle = col; c.fillText(str, w / 2, h / 2);
     cv.wu = w / sc; cv.hu = h / sc; texts.set(key, cv); return cv;
   }
-  return { define, get, white, invalidate, prewarm, draw, spr, glow, text, glows, fire, smoke, has: (k) => defs.has(k), keys: () => [...defs.keys()],
+  return { define, rim, get, white, invalidate, prewarm, draw, spr, glow, text, glows, fire, smoke, has: (k) => defs.has(k), keys: () => [...defs.keys()],
     get ring() { return ring; }, get streak() { return streak; }, get softDisc() { return softDisc; }, get crack() { return crack; } };
 }

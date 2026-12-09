@@ -13,6 +13,11 @@ const mesh = (g, m) => new THREE.Mesh(g, m);
 
 // ---- 動きの道具 ----
 export const damp = (cur, target, k, dt) => target + (cur - target) * Math.exp(-k * dt);
+// つぶれと伸び（動き 28 番、自走 162）: 体積を保つ。縦を y 倍にしたら、横 x と奥 z の積が 1/y になるよう配る（ax: 横に配る割合）
+export function squashY(y, ax = 0.5) { const inv = 1 / Math.max(0.05, y); return [Math.pow(inv, ax), y, Math.pow(inv, 1 - ax)]; }
+// 被弾のつぶれ（横に広がり縦につぶれ、奥は体積が保たれる分だけ）と柔らかい体の揺れ。どちらも x·y·z = 1
+export function hitSquash(k, sq) { const x = 1 + k * sq, y = 1 - k * 0.6 * sq; return [x, y, 1 / (x * y)]; }
+export function jiggle(j) { const x = 1 + j * 0.13, y = 1 - j * 0.11; return [x, y, 1 / (x * y)]; }
 export function dampAngle(cur, target, k, dt) { const d = Math.atan2(Math.sin(target - cur), Math.cos(target - cur)); return cur + d * (1 - Math.exp(-k * dt)); }
 // ばね（少しだけ行き過ぎて戻る。ζ=0.75）
 export function spring(st, target, w, dt, zeta = 0.75) {
@@ -341,7 +346,7 @@ export function buildPod() {
       prevState = pod.state;
       punchT += dt; punch = Math.exp(-7 * punchT);
       const sq = 1 + 0.2 * punch * Math.cos(punchT * 28);
-      sway.scale.set(sq, 2 - sq, 2 - sq);
+      sway.scale.set(sq, 1 / Math.sqrt(sq), 1 / Math.sqrt(sq)); // 自走 162: 体積を保つ（以前は (2−sq)² で 1.2 倍のとき体積 0.77）
       // 移動方向へわずかに傾く
       sway.rotation.z = damp(sway.rotation.z, Math.max(-0.4, Math.min(0.4, (ctx.vy || 0) * 0.03)), 10, dt);
       ring.scale.setScalar(1 + 0.08 * Math.sin(t * 5) + pod.level * 0.06);
@@ -488,7 +493,7 @@ B.stilter = () => {
     const crouch = e.crouch > 0 ? 1 - e.crouch / 12 : 0, land = e.land > 0 ? e.land / 12 : 0;
     const impact = Math.max(0.45, Math.min(1.5, (e.landV ?? 9) / 9)); /* 動き 5 番（自走 149）: 着地のつぶれを落ちた速さに比例（高い所から落ちるほど深く。平地の跳躍＝9u/s で従来どおり） */
     const k = spring(sq, 1 - crouch * 0.35 - land * 0.3 * impact + (e.air ? 0.12 : 0), 22, dt, 0.45);
-    body.scale.set(1 + (1 - k) * 0.5, k, 1 + (1 - k) * 0.3);
+    body.scale.set(...squashY(k, 0.6)); // 自走 162: 体積を保つ（以前は 1+(1−k)·0.5 / 0.3 で、しゃがむと体積が最大 16% 減った）
     const hy = 0.12 - (1 - k) * 0.35;
     body.position.y = hy + 0.05;
     const walkDir = Math.sign(e.wv || 0) * sgn;
@@ -553,7 +558,7 @@ B.puff = () => {
   const M = materials(), g = new THREE.Group();
   const b = mesh(geo('pf-b', () => blob(0.85, 3, 0.14, 8.8)), M.fleshTeal); g.add(b);
   const pores = spikeRing(8, 0.82, 0.18, 0.09, M.gBio); g.add(pores);
-  return { organic: true, obj: g, anim(e, t) { const k = 1 + breath(t * 1.6, e.id) * 0.07; b.scale.set(k, 2 - k, k); g.rotation.z = t * 0.4; pores.scale.setScalar(1 + breath(t * 2.3, e.id + 3) * 0.12); } };
+  return { organic: true, obj: g, anim(e, t) { const k = 1 + breath(t * 1.6, e.id) * 0.07; b.scale.set(k, 1 / (k * k), k); /* 自走 162: 体積を保つ */ g.rotation.z = t * 0.4; pores.scale.setScalar(1 + breath(t * 2.3, e.id + 3) * 0.12); } };
 };
 B.spore = () => { const M = materials(), g = new THREE.Group(); const b = mesh(geo('sp-b', () => blob(0.26, 2, 0.2, 2.2, 1.3, 0.85, 0.85)), M.fleshTeal); g.add(b); const c = mesh(geo('sp-c', () => new THREE.SphereGeometry(0.1, 8, 6)), M.gBio); c.position.x = -0.18; g.add(c); return { face: true, organic: true, obj: g, anim(e, t) { b.rotation.x = t * 6; } }; };
 B.nit = () => { const M = materials(), g = new THREE.Group(); const b = mesh(geo('nt-b', () => { const x = new THREE.TetrahedronGeometry(0.3, 0); x.scale(1.3, 0.8, 0.8); return x; }), M.chitin); g.add(b); const c = mesh(geo('nt-c', () => new THREE.SphereGeometry(0.09, 8, 6)), M.gEye); c.position.x = -0.22; g.add(c); const wm = new THREE.MeshBasicMaterial({ color: 0x9dffd0, transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }); const wingG = geo('nt-w', () => { const x = new THREE.PlaneGeometry(0.42, 0.16); x.translate(0.06, 0, 0.1); x.rotateX(Math.PI / 2); return x; }); const wings = [1, -1].map((sg) => { const w = mesh(wingG, wm); w.scale.z = sg; w.position.y = 0.08; g.add(w); return w; }); return { face: true, organic: true, obj: g, anim(e, t) { const fl = Math.sin(t * 70) * 0.9; wings[0].rotation.x = fl; wings[1].rotation.x = -fl; const w = e.windup || 0; b.rotation.x = t * (8 + w * 30); b.position.y = Math.sin(t * 90) * 0.04 * w; c.scale.setScalar(1 + w * 1.2); } }; };
@@ -601,13 +606,13 @@ B.hatcher = () => {
   const lips = spikeRing(7, 0.4, 0.5, 0.11, M.bone, 'x'); lips.position.y = 0.55; lips.rotation.z = Math.PI / 2; lips.rotation.y = Math.PI / 2; g.add(lips);
   const mouth = mesh(geo('ht-m', () => new THREE.SphereGeometry(0.3, 14, 10)), M.gCrimson); mouth.position.y = 0.5; g.add(mouth);
   let contract = 0, lastCd = 99;
-  return { obj: g, anim(e, t, a = 1, dt = 1 / 60) {
+  return { obj: g, body: sac, anim(e, t, a = 1, dt = 1 / 60) {
     g.rotation.z = e.flip ? Math.PI : 0;
     if (e.cd > lastCd) contract = 1; lastCd = e.cd;           // 産んだ瞬間に袋が縮む
     contract = damp(contract, 0, 5, dt);
     const swell = e.cd < 18 ? 1 - e.cd / 18 : 0;              // 産む前に口がふくらむ
     const k = 1 + breath(t * 1.4, 7) * 0.05 + swell * 0.08 - contract * 0.12 + (swell > 0.6 ? Math.sin(t * 47) * 0.025 : 0);
-    sac.scale.set(k, 2 - k, k);
+    sac.scale.set(k, 1 / (k * k), k); // 自走 162: 体積を保つ
     mouth.scale.setScalar(0.6 + swell * 0.7 + Math.sin(t * 6) * 0.08);
     lips.scale.setScalar(1 + swell * 0.35);
   } };

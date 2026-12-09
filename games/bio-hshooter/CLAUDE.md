@@ -547,6 +547,8 @@ games/bio-hshooter/
   前（BAL_K=0）: 60fps で 329 コマ中 121 が外・最小 −0.48u。原因は踏み出しを脚の順番（0→1→2＝いつも左から）で決めていたこと: 3 本とも同じだけずれて同時にしきい値を超え、歩く向きの前の脚から上がって残る 2 本が体の後ろに並んだ。
   models.js: 同時に上げるのは 1 本のまま、しきい値 STEP_DEV=0.3 を超えた脚のうち「残る 2 本に対する体の中心の余裕 min(m, 0.15)×4 ＋ ずれ」が最大の脚を踏み出す。重心の移動: 支えの足の平均 ×BAL_K=0.75（最大 ±BAL_MAX=0.24、damp 16）へ body.position.x、腰は 0.7 倍、body.rotation.z = −com×0.45、脚を上げている間は 0.03u 沈む。
   後: 30/60fps 外 0・最小 0.03/0.024・中央 0.29/0.28u、120fps は 672 中 3 が −0.021u。STEP_DEV 0.22 も試したが外 1・最小 −0.073 で 0.3 のまま。motion.mjs は環境変数 BAL_K・STEP_DEV で差し替えられる。滑り 0・歩数 7.0/秒・足音のずれ 0・transitions の跳び 0。tests/balance.test.js（Node で buildEnemy の anim を 30/60/144fps・左右に 6 秒）
+- 2026-12-10 02:10 自走 162 回目（動き 8 のまま、28 番 8→9）: models.js に squashY(y, ax)（横 = (1/y)^ax・奥 = (1/y)^(1−ax)）・hitSquash(k, sq)・jiggle(j)（どちらも z = 1/(x·y)）。体積が変わっていた所: スティルターの体 (1+(1−k)·0.5, k, 1+(1−k)·0.3)＝しゃがみで約 −10% → squashY(k, 0.6)、SEED の弾み (sq, 2−sq, 2−sq)＝sq 1.2 で 0.77 → (sq, 1/√sq, 1/√sq)、ハッチャーの袋とパフ (k, 2−k, k) → (k, 1/k², k)、world.js の被弾のつぶれ (1+k·sq, 1−0.6k·sq, 1+0.5k·sq)＝+13% → hitSquash、柔らかい体の揺れ +5% → jiggle。
+  tools/principles.mjs（Node で anim を 60fps に回す。FRAMES=1 でコマの表）: 全場面で体積のずれ 0%、スティルターは縦 0.735〜1.197・しゃがみ 0.265・着地のあとの行き過ぎ 0.042、SEED 0.929〜1.05、ハッチャー 0.786〜1.15。測定用に hatcher の返り値へ body（袋）。tests/principles.test.js。transitions の段 0・着地のつぶれ 16/27/37% は変わらず。ギャラリー（tellshot を scratchpad に複製して stilter crouch 0/2・hatcher cd 80/3）で見た目を確認
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

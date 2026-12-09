@@ -11,6 +11,7 @@ import { QUALITY, VR } from '../shared/config.js';
 import { UI } from '../shared/ui.js';
 import { stickDir } from '../shared/input.js';
 import { vrFollowY } from './vrfollow.js';
+import { disposeModel } from './dispose.js';
 import { bossTell, knightStretch, BOSS_DROPS, ENEMY_DROPS } from '../shared/anim.js';
 import { THEMES3 } from './themes.js';
 import { LANDMARKS, groundY, landmarkBoard, LM_BOARD } from '../shared/landmarks.js';
@@ -160,14 +161,7 @@ export class Renderer3D {
   applyClip(obj) { obj.traverse((o) => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) m.clippingPlanes = this.clip; }); }
   // 消えた敵・弾・アイテムのモデルの形（と、そのモデルだけの材質）を GPU から片付ける。以前は捨てずに残り、
   // 敵が湧いては消えるたびに形が増え続けていた（30 秒で 72→285）。共有の材質（MAT）と共有の印の付いた形は残す
-  disposeModel(m) {
-    const shared = new Set(Object.values(MAT)); // MAT は作り直されることがあるので毎回取る（50 個ほど）
-    m.traverse((o) => {
-      if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose();
-      const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
-      for (const x of ms) if (!shared.has(x) && !x.userData.shared) { if (x.map && !x.map.userData.shared && x.map !== this.vr?.uiTex) x.map.dispose(); x.dispose(); }
-    });
-  }
+  disposeModel(m) { disposeModel(m, new Set(Object.values(MAT)), this.vr && this.vr.uiTex); } // MAT は作り直されることがあるので毎回取る（50 個ほど）
   disposeGroup(grp) { for (const c of [...grp.children]) { grp.remove(c); c.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); } }
   // 地形の質感: 1 マス 32 ドットのドット絵（石積み／岩肌・上面の草）。拡大しても滲ませない
   stoneTexture(th, kind, v = 0) { // v: 模様の種類（同じ素材で 4 通り。地形はマスごとに選んで繰り返しを目立たなくする）

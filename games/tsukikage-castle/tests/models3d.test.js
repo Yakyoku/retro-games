@@ -250,3 +250,16 @@ test('梯子・しゃがみのキーポーズ: 左右交互に伸ばし、しゃ
   const a = knightPose({ ...base, state: 'climb', climbPhase: 0 }, 0), b = knightPose({ ...base, state: 'climb', climbPhase: 1 }, 0);
   assert.ok(a.legF[1] > a.legB[1] && b.legB[1] > b.legF[1], '上げる脚が入れ替わる');
 });
+
+// 消えたモデルの片付け（play3d/dispose.js）: 形とそのモデルだけの材質は捨て、共有の材質（MAT）は残す
+test('消えた敵のモデルの形を片付け、共有の材質は残す', async () => {
+  const { disposeModel } = await import('../play3d/dispose.js');
+  const { MAT } = await import('../play3d/models.js');
+  const m = buildEnemy('ghoul');
+  const geos = new Set(), mats = new Set(); m.traverse((o) => { if (o.geometry) geos.add(o.geometry); const ms = o.material ? [].concat(o.material) : []; ms.forEach((x) => mats.add(x)); });
+  const disposed = new Set(); for (const x of [...geos, ...mats]) x.addEventListener('dispose', () => disposed.add(x));
+  const shared = new Set(Object.values(MAT));
+  disposeModel(m, shared);
+  assert.ok(geos.size > 5 && [...geos].every((g) => disposed.has(g)), `形 ${geos.size} 個をすべて捨てる`);
+  for (const x of mats) assert.equal(disposed.has(x), !shared.has(x), '共有の材質は残し、その場で作った材質は捨てる');
+});

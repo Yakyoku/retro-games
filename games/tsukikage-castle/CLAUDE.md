@@ -183,3 +183,4 @@
 - 2026-12-09 捨てるメモリの測定（scratchpad の alloc.cjs: CDP HeapProfiler.startSampling に includeObjectsCollectedByMajorGC/MinorGC）。pixelknight.js・pixelenemy.js の limb は Math.hypot → Math.sqrt(qx*qx+qy*qy)（2000 万画素で判定が一致）、騎士の奥の手足の色は段の番号で選ぶ（結果は以前と同じ）。synth.js の render は温めた後はほぼ作らない（node で 10 秒 0.2〜0.5MB。最初の数秒の多さは最適化前のため）。
 - 2026-12-09 synth.js の render の最後の softclip は式を手で展開してある（大きな render からは関数が展開されないため）。softclip の式を変えるときは render の中の 2 行も同じに直すこと。
 - 2026-12-09 3D のモデルの片付け（render3d.js の disposeModel）: models から消えた物体のモデルと setStage で捨てるモデルは、形（geometry.userData.shared でないもの）と MAT に無い材質（とその map）を dispose する。以前は残り続け、renderer.info.memory.geometries が 30 秒で 72→285。測り方: scratchpad の geoleak.cjs。モデル間で形や材質を共有するときは userData.shared を立てること。
+- 2026-12-09 片付けの本体は play3d/dispose.js の disposeModel(m, shared, keepTex)（render3d は MAT と VR の文字の板の絵を渡す）。テスト「消えた敵のモデルの形を片付け、共有の材質は残す」（models3d.test.js）。長く遊んだときのメモリ: scratchpad の heapgrow.cjs（ごみ集めの後のヒープ・GPU の形と絵の数）。

@@ -142,7 +142,8 @@ namespace SkywardRuins
             flow = Flow.Paused;
             if (AudioDirector.Instance != null) AudioDirector.Instance.PauseBgm(true);
             if (InputRouter.Instance != null) InputRouter.Instance.ReleaseAll();
-            var p = new MenuPage { title = "一時停止", header = () => reason + "\n" + (InputRouter.Instance != null ? InputRouter.Instance.ActiveBindingSummary(VR) + "\n<size=18>ほかの操作方法は「設定 → 操作の割当」</size>" : ""), onCancel = Resume };
+            // 理由が見出しと同じ「一時停止」のときは繰り返さない（実ビルドの撮影で 2 行続いていた）
+            var p = new MenuPage { title = "一時停止", header = () => (reason == "一時停止" ? "" : reason + "\n") + (InputRouter.Instance != null ? InputRouter.Instance.ActiveBindingSummary(VR) + "\n<size=18>ほかの操作方法は「設定 → 操作の割当」</size>" : ""), onCancel = Resume };
             p.Add(new MenuItem(() => "再開する", Resume));
             p.Add(new MenuItem(() => "設定", () => UIRoot.Instance.menu.Show(SettingsMenu.Build(VR, mode == ViewMode.Mode3D), true)));
             p.Add(new MenuItem(() => "視点: " + (SaveService.Settings.view3D == 0 ? "斜め見下ろし" : "コックピット"), null, d => { SaveService.Settings.view3D = 1 - SaveService.Settings.view3D; SaveService.SaveSettings(); }, () => mode == ViewMode.Mode3D));

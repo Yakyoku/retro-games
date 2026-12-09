@@ -30,12 +30,15 @@ await page.evaluate((advance) => {
     const HOW = ['cross', 'edge', 'corner', 'meet']; let k = 0;
     setInterval(() => {
       const g = a.game; if (!g || g.phase !== 'play' || g.kind === 'bonus') return;
-      if (!g.__soakPatched) { const orig = g.detectLoops; g.detectLoops = function () { if (this.__force) { const p = this.__force; this.__force = null; return [p]; } return orig.call(this); }; const em = g.emit; g.emit = function (type, d) { if (type === 'huddle') window.__soak.huddles = (window.__soak.huddles || 0) + 1; return em.call(this, type, d); }; g.__soakPatched = true; }
+      if (!g.__soakPatched) { const orig = g.detectLoops; g.detectLoops = function () { if (this.__force) { const p = this.__force; this.__force = null; return [p]; } return orig.call(this); }; const em = g.emit; g.emit = function (type, d) { if (type === 'huddle') window.__soak.huddles = (window.__soak.huddles || 0) + 1; if (type === 'untangle') window.__soak.untangles = (window.__soak.untangles || 0) + 1; return em.call(this, type, d); }; g.__soakPatched = true; }
       const m = g.mush.find((q) => q.alive); if (!m) return;
       const s = 0.9, poly = [{ x: m.x - s, y: m.y - s }, { x: m.x + s, y: m.y - s }, { x: m.x + s, y: m.y + s }, { x: m.x - s, y: m.y + s }];
       poly.how = HOW[k++ % 4]; if (poly.how === 'corner') poly.corner = { x: m.x, y: m.y };
       g.__force = poly; window.__soak.captures++;
     }, 2500);
+    // ほどく（untangle）はでたらめな動きではまず起きないので、7 秒ごとに 1 回、ラインを直線に戻して本物と同じイベントを出す（描画・音の道を通す。n は 1 と 2 を交互に）
+    let u = 0;
+    setInterval(() => { const g = a.game; if (!g || g.phase !== 'play') return; g.rope.reset(); g.emit('untangle', { x: g.red.x, y: g.red.y, n: 1 + (u++ % 2) }); }, 7000);
     // それでも終わらない面（敵に囲まれるなど）は 15 秒ごとに回収対象を減らして面の移り変わり（盤の作り直し）を多く通す。
     // 4 匹以上いれば 3 匹だけ残す（なかまよび → 2.5 秒ごとの捕獲で面クリア、の道も通す）、3 匹以下なら全部消す
     setInterval(() => { const g = a.game; if (g && g.phase === 'play' && g.kind !== 'bonus') { const alive = g.mush.filter((m) => m.alive); (alive.length > 3 ? alive.slice(3) : alive).forEach((m) => { m.alive = false; }); window.__soak.stages++; } }, 15000);
@@ -54,7 +57,7 @@ const t0 = Date.now();
 await sample(0);
 while (Date.now() - t0 < minutes * 60000) { await page.waitForTimeout(30000); await sample(Math.round((Date.now() - t0) / 1000)); }
 const first = samples[1] || samples[0], last = samples.at(-1);
-const report = { variant, minutes, advance, at: new Date().toISOString(), errors: errs.slice(0, 20), errorCount: errs.length, heapMB: { first: first.heapMB, last: last.heapMB, max: Math.max(...samples.map((s) => s.heapMB)) }, nodes: { first: first.nodes, last: last.nodes }, gl: { first: first.gl, last: last.gl }, games: last.soak.games, stages: last.soak.stages, captures: last.soak.captures, huddles: last.soak.huddles || 0, samples };
+const report = { variant, minutes, advance, at: new Date().toISOString(), errors: errs.slice(0, 20), errorCount: errs.length, heapMB: { first: first.heapMB, last: last.heapMB, max: Math.max(...samples.map((s) => s.heapMB)) }, nodes: { first: first.nodes, last: last.nodes }, gl: { first: first.gl, last: last.gl }, games: last.soak.games, stages: last.soak.stages, captures: last.soak.captures, huddles: last.soak.huddles || 0, untangles: last.soak.untangles || 0, samples };
 writeFileSync(join(here, `docs/soak-${variant}${advance ? '-advance' : ''}.json`), JSON.stringify(report, null, 1));
-console.log('DONE', JSON.stringify({ errors: report.errorCount, heap: report.heapMB, nodes: report.nodes, gl: report.gl, games: report.games, stages: report.stages, captures: report.captures, huddles: report.huddles }));
+console.log('DONE', JSON.stringify({ errors: report.errorCount, heap: report.heapMB, nodes: report.nodes, gl: report.gl, games: report.games, stages: report.stages, captures: report.captures, huddles: report.huddles, untangles: report.untangles }));
 await browser.close();

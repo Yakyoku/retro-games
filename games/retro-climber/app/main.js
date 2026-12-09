@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { createGame, step, startStage, miss, hudInfo, DT } from '../shared/core.js';
 import { STAGES, TUTORIAL } from '../shared/stages.js';
-import { DIFFICULTY, DIFF_ORDER, SCORE, CAM2D } from '../shared/config.js';
+import { DIFFICULTY, DIFF_ORDER, SCORE, CAM2D, HAMMER } from '../shared/config.js';
 import { World } from '../shared/render/world.js';
 import { makeHero, poseHero, makeGiant, poseGiant, makeCaptive, poseCaptive } from '../shared/render/models.js';
 import { Input, padLabels } from '../shared/input.js';
@@ -176,6 +176,8 @@ let run = null;          // 遊んでいる回: { g, mode, practice, ... }
 let demo = null, demoBot = null;
 let screenName = 'loading';
 let paused = false;
+// ヒットストップ: ハンマーで壊した瞬間、論理と動きを数フレーム止めて手応えを出す（HAMMER.hitStop）
+let hitStop = 0, hitStopTotal = 0;
 let acc = 0, lastNow = 0, timeSec = 0;
 const vr = new VRMode({ renderer, scene, stageHolder, getWorld: () => world, input, audio, save, app: null });
 let wantMode = '2d';
@@ -570,7 +572,7 @@ function handleEvents(g) {
       case 'tutorialDone': banner('チュートリアル完了！', 2); break;
       case 'hammer': vr.haptic(1, 0.4, 60); if (S.rumble) input.rumble(0.2, 0.6, 80); break;
       case 'device': if (S.rumble) input.rumble(0.4, 0.4, 120); break;
-      case 'smash': vr.haptic(1, 0.8, 80); if (S.rumble) input.rumble(0.7, 0.4, 90); break;
+      case 'smash': hitStop = Math.max(hitStop, HAMMER.hitStop[e.kind] || 0.05); hitStopTotal++; vr.haptic(1, 0.8, 80); if (S.rumble) input.rumble(0.7, 0.4, 90); break;
       case 'jump': vr.haptic(1, 0.15, 20); break;
     }
   }
@@ -673,7 +675,7 @@ if (DEBUG) addEventListener('keydown', (e) => {
   if (e.code === 'KeyB' && g.devices.length) for (const d of g.devices) if (!d.done) { g.player.x = d.x; g.player.y = d.y; g.player.plat = d.plat; g.player.state = 'ground'; break; }
 });
 let autoBot = null;
-window.__game = { charsTap: (w) => charsTap(w), cam: cam2d, get run() { return run; }, get screen() { return screenName; }, get world() { return world; }, renderer, save, audio, vr,
+window.__game = { get hitStops() { return hitStopTotal; }, charsTap: (w) => charsTap(w), cam: cam2d, get run() { return run; }, get screen() { return screenName; }, get world() { return world; }, renderer, save, audio, vr,
   start: (o) => beginRun({ mode: '2d', stage: 0, practice: false, ...o }), auto: (on = true) => { autoBot = on ? 'auto' : null; }, menu: () => activeMenu, title: () => showTitle() };
 
 // ---------------------------------------------------------------- ループ
@@ -692,7 +694,7 @@ function loop(now, xrFrame) {
   if (screenName === 'play' && run && !paused) {
     if (o.pressed.pause) pauseGame();
     else {
-      acc += dt * SPEED;
+      if (hitStop > 0) hitStop = Math.max(0, hitStop - dt); else acc += dt * SPEED;
       let n = 0;
       while (acc >= DT && n < 5 * SPEED) {
         let gi = Input.toGame(o);
@@ -725,7 +727,7 @@ function loop(now, xrFrame) {
   if (screenName === 'panel' && run) { /* ポーズ中は進めない */ }
   const g = run ? run.g : demo;
   if (g && world.stage) {
-    world.update(g, Math.min(1, acc / DT), screenName === 'play' && !paused ? dt : dt * 0.25, timeSec);
+    world.update(g, Math.min(1, acc / DT), hitStop > 0 ? 0 : screenName === 'play' && !paused ? dt : dt * 0.25, timeSec);
     // 得点の数字
     popSprites.forEach((s, i) => {
       const p = g.pops[i];

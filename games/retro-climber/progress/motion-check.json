@@ -1,5 +1,5 @@
 {
- "at": "2026-12-09T09:33:09.628Z",
+ "at": "2026-12-09T10:13:07.185Z",
  "heroHeightM": 0.95,
  "walk60": {
   "slideCm": [
@@ -134,8 +134,8 @@
  "idle": {
   "blinks": 15,
   "blinkIntervalS": [
-   2.63,
-   4.65
+   3.32,
+   4.92
   ],
   "blinkDurS": 0.1,
   "breathCm": 1.2,
@@ -171,10 +171,19 @@
    "mina": 0
   }
  },
+ "attack": {
+  "hitStopFrames": {
+   "barrel": 3,
+   "crate": 3,
+   "bolt": 3,
+   "bot": 4
+  },
+  "swingS": 0.22
+ },
  "input": {
   "worstTicks": 0,
   "worstMs": 0,
-  "groundAccel": "即応（慣性なし）",
+  "groundAccel": "加速 24・減速 40 m/s²",
   "airAccel": "14 m/s²"
  },
  "contactSlipCm": [

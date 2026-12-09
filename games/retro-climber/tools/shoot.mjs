@@ -61,6 +61,7 @@ const SCENES = {
       const L0 = g.stage.byId.L0, x = pl.x + 0.75, y = L0.y0 + (L0.y1 - L0.y0) * (x - L0.x0) / (L0.x1 - L0.x0);
       g.barrels.push({ id: 'shot', x, y, plat: 'L0', state: 'roll', dir: 0, speed: 0, spin: 0, ladderSeen: {}, prevRel: 0, jumped: false }); });
     await p.keyboard.down('KeyF'); for (let i = 0; i < 40; i++) { if (await p.evaluate(() => !window.__game.run.g.barrels.some((b) => b.id === 'shot'))) break; await p.waitForTimeout(30); } await p.keyboard.up('KeyF');
+    if (await p.evaluate(() => window.__game.run.g.stats.smashes) && !(await p.evaluate(() => window.__game.hitStops))) throw new Error('壊したのにヒットストップが起きていない');
     await p.waitForTimeout(60); } },
   mina: { q: '?start=1&debug', w: 1920, h: 1080, dpr: 2, crop: { target: 'captive', w: 0.16, h: 0.16 }, run: async (p) => { await waitPlay(p, 90000); await p.evaluate(() => window.__game.save.setSetting('camera2d', 'all')); await p.waitForTimeout(5000); } },
   hold: { q: '?start=1&debug', w: 1920, h: 1080, dpr: 2, crop: { hero: true, w: 0.2, h: 0.2 }, run: async (p) => {

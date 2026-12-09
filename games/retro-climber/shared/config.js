@@ -38,7 +38,8 @@ export const CRATE = { w: 0.6, h: 0.5 };
 export const BOLT = { radius: 0.22, speed: 2.6, hopV: 3.6 };
 export const BOT = { w: 0.5, h: 0.6, speed: 1.1 };
 
-export const HAMMER = { duration: 8.0, cooldown: 0.45, swing: 0.22, activeFrom: 0.04, reach: 1.0, height: 1.25 };
+// hitStop: ハンマーで壊した瞬間に画面全体を止める秒数（ヒットストップ。重いものほど長い）
+export const HAMMER = { hitStop: { barrel: 0.05, crate: 0.05, bolt: 0.05, bot: 0.067 }, duration: 8.0, cooldown: 0.45, swing: 0.22, activeFrom: 0.04, reach: 1.0, height: 1.25 };
 export const DEVICE = { reachX: 0.8, reachY: 0.6 };
 
 export const SCORE = { jumpOver: 100, smash: 200, device: 300, clear: 1000, perSecond: 10, bonus: 500, close: 50 };

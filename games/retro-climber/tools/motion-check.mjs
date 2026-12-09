@@ -17,7 +17,7 @@ await page.addScriptTag({ type: 'importmap', content: JSON.stringify({ imports: 
 const res = await page.evaluate(async () => {
   const THREE = await import('three');
   const { makeHero, poseHero, makeCaptive, poseCaptive } = await import('/shared/render/models.js');
-  const core = await import('/shared/core.js'); const { STAGES } = await import('/shared/stages.js'); const { MOVE } = await import('/shared/config.js');
+  const core = await import('/shared/core.js'); const { STAGES } = await import('/shared/stages.js'); const { MOVE, HAMMER } = await import('/shared/config.js');
   const V = (o, x = 0, y = 0, z = 0) => { const v = new THREE.Vector3(x, y, z); o.localToWorld(v); return v; };
   const base = { state: 'ground', vy: 0, moving: false, walkPhase: 0, climbPhase: 0, hammer: 0, swingT: 0, landT: 0, pullT: 0, deadT: 0, facing: 1 };
   const out = {};
@@ -111,11 +111,13 @@ const res = await page.evaluate(async () => {
     out.contact = { worstFootGapCm: +worst.toFixed(1), at: where, footIK: false }; }
   // ---- 14. 視線（ミナは主人公の方へ体を向ける）・20. 表情の種類（コードの表情の切り替え）
   out.faces = { hero: ['ふつう', 'おびえ（目を見開き眉を上げる）', 'ミス（目を細める）', '勝利（V の字・跳ねる）'], giant: ['ふつう', '怒り（眉を下げ口を開ける：持ち上げ・投げ）', '負け（口を開け眉を上げる）', '目を回す（星・瞳が回る）'], mina: ['ふつう（口を結ぶ）', '笑顔', 'おびえ（口を丸く開け目を見開く）'], blendS: { hero: 0, mina: 0 } };
+  // ---- 25. 攻撃の手応え（壊した瞬間のヒットストップ。app/main.js が smash で論理と動きを止める）
+  out.attack = { hitStopFrames: Object.fromEntries(Object.entries(HAMMER.hitStop).map(([k, v]) => [k, Math.round(v * 60)])), swingS: HAMMER.swing ?? 0.22 };
   return out;
 });
 await b.close();
 // ---- 11. 入力の遅れ（tools/input-check.mjs の記録）
-let input = null; try { const ic = JSON.parse(readFileSync(join(here, 'progress', 'input-check.json'), 'utf8')); input = { worstTicks: ic.latency.worstTicks, worstMs: ic.latency.worstMs, groundAccel: '即応（慣性なし）', airAccel: '14 m/s²' }; } catch { /* まだ測っていない */ }
+let input = null; try { const ic = JSON.parse(readFileSync(join(here, 'progress', 'input-check.json'), 'utf8')); input = { worstTicks: ic.latency.worstTicks, worstMs: ic.latency.worstMs, groundAccel: '加速 24・減速 40 m/s²', airAccel: '14 m/s²' }; } catch { /* まだ測っていない */ }
 let contactSlip = null; try { contactSlip = JSON.parse(readFileSync(join(here, 'progress', 'walk-check.json'), 'utf8')).feet.map((f) => f.worstSlideCm); } catch { /* まだ測っていない */ }
 const out = { at: new Date().toISOString(), heroHeightM: 0.95, ...res, input, contactSlipCm: contactSlip };
 writeFileSync(join(here, 'progress', 'motion-check.json'), JSON.stringify(out, null, 1) + '\n');

@@ -280,3 +280,8 @@ html.aim, html.aim * { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.
 /* 114 回目: 3D のタイトルでは説明文の後ろに明るい岩の島が来て読みにくかった → うすい暗い板を敷く（2D でも同じ見た目で問題ない） */
 .menu .note, .menu .hint { background: rgba(4, 8, 20, .55); border-radius: calc(var(--u) * 3); padding: calc(var(--u) * 1.5) calc(var(--u) * 4); box-sizing: border-box; }
 .menu .logo-kana { text-shadow: 0 1px 3px #000, 0 0 8px #000, 0 0 14px rgba(0, 0, 0, .9); color: #d4def5; }
+/* 120 回目: 結果の画面の成績の行で「シジル 0」だけが 2 行目に取り残されていた → 行の長さをそろえて折り返す */
+.menu .hint.stats { display: grid; grid-template-columns: repeat(3, auto); justify-content: center; }
+/* 120 回目: メニュー（結果の画面の ARC のひとことなど）でも、ふりがなで熟語が割れていた（「金 色の格 納 庫」）→ HUD と同じ直し方 */
+.menu ruby { ruby-align: center; }
+.menu rt { margin-inline: -.3em; letter-spacing: -.03em; }

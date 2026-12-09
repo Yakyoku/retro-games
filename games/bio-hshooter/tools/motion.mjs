@@ -50,10 +50,11 @@ const res = await p.evaluate(async (FPS) => {
         if (prev) for (let i = 0; i < 3; i++) if (stance[i] && prev.stance[i]) { const d = Math.abs(ground[i] - prev.ground[i]); slides.push(d); worst = Math.max(worst, d); }
         if (!e.air) m.legs.forEach((L, i) => { if (stance[i] && L.fwWorld != null && L.fy != null) { const err = Math.abs(m.obj.position.y + L.fy * m.obj.scale.y - gc.floorAt(s.stage, L.fwWorld)); hErr.push(err); } });
         m.legs.forEach((L, i) => { if (prev && L.t < 1 && prev.stance[i]) steps.push({ f, i, from: prev.ground[i] }); });
-        if (prev) m.legs.forEach((L, i) => { if (stance[i] && !prev.stance[i]) downs.push(f); }); for (const id of W.sfxOut) if (id === 'stilterStep') snd.push(f);
+        if (prev) m.legs.forEach((L, i) => { if (stance[i] && !prev.stance[i]) downs.push(f); }); for (const o of W.sfxOut) if (String(o.id || o).startsWith('stilterStep')) { snd.push(f); (globalThis.__stepIds = globalThis.__stepIds || []).push(o.id + ':' + o.tr); }
         const bx = m.obj.position.x + scroll; if (bodyPrev != null && f > fps) { dist += Math.abs(bx - bodyPrev); time += 1 / fps; } bodyPrev = bx;
         prev = { ground, stance };
       });
+      { const c = {}; for (const k of globalThis.__stepIds || []) c[k] = (c[k] || 0) + 1; R.stepIds = c; globalThis.__stepIds = []; } // 足音の種類:移調 → 回数（自走 160）
       const n = slides.length, avg = slides.reduce((a, b) => a + b, 0) / Math.max(1, n);
       const per = steps.length / 3; // 1 本あたりの歩数
       const stepRate = steps.length / 6, speed = dist / Math.max(1e-6, time);

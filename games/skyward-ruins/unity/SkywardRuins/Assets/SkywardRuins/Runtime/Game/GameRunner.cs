@@ -86,7 +86,8 @@ namespace SkywardRuins
             }
             view.Render(flow == Flow.Playing ? clock.Alpha(sim.Dt) : 1f, flow == Flow.Playing ? dt : 0f);
             hud.Tick(sim, set, VR, input != null && input.TouchActive && flow == Flow.Playing, Session.tutorial);
-            hud.ShowHelp(flow == Flow.Playing && !VR && !(input != null && input.TouchActive) ? "Z: 対空  X: 対地  Esc: 一時停止（設定で変更可）" : "");
+            // 3D は HUD が全面で下段と重なるので、操作説明は始めの 10 秒だけ
+            hud.ShowHelp(flow == Flow.Playing && !VR && !(input != null && input.TouchActive) && (mode == ViewMode.Mode2D || sim.Frame < 600) ? "Z: 対空  X: 対地  Esc: 一時停止（設定で変更可）" : "");
         }
 
         int hitStop, hitStopCool;

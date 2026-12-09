@@ -1,0 +1,42 @@
+{
+  "at": "2026-12-09T21:37:41.836Z",
+  "dist": "/home/runner/work/retro-games/retro-games/dist",
+  "loaded": true,
+  "started": true,
+  "errors": [],
+  "warnings": 258,
+  "phases": [
+    {
+      "label": "通常",
+      "cpuRate": 1,
+      "frames": 1049,
+      "fpsAvg": 52.4,
+      "frameMsP50": 16.7,
+      "frameMsP95": 33.4,
+      "frameMsMax": 33.5,
+      "over100ms": 0
+    },
+    {
+      "label": "CPU 4 倍遅く",
+      "cpuRate": 4,
+      "frames": 433,
+      "fpsAvg": 21.6,
+      "frameMsP50": 33.3,
+      "frameMsP95": 100,
+      "frameMsMax": 283.3,
+      "over100ms": 9
+    },
+    {
+      "label": "CPU 6 倍遅く",
+      "cpuRate": 6,
+      "frames": 515,
+      "fpsAvg": 25.7,
+      "frameMsP50": 33.4,
+      "frameMsP95": 50.1,
+      "frameMsMax": 250,
+      "over100ms": 3
+    }
+  ],
+  "isUnity": true,
+  "errorCount": 0
+}

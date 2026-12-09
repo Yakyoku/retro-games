@@ -151,6 +151,8 @@ export function createActors(R, A, fx, terrain) {
     for (const o of g.ground.values()) {
       if (o.type === 'sigil') continue;
       const x = o.x, fl = (o.flash / 6) * 0.9, s = gState(o);
+      if (s.jv || s.jq) { const h = Math.min(F.dt, 1 / 30); s.jv += (-(s.jq || 0) * 600 - s.jv * 16) * h; s.jq = clamp((s.jq || 0) + s.jv * h, -0.18, 0.18); if (Math.abs(s.jq) + Math.abs(s.jv) < 0.004) s.jq = s.jv = 0; } // 147 回目: 撃たれると ぷるんと つぶれて揺れ戻る
+      const gx = 1 + (s.jq || 0), gy = 1 - (s.jq || 0);
       if (s.float === undefined) s.float = (o.type === 'panel' || o.type === 'dock') ? floatK(g.area, o) : 0;
       const y = F.sc - o.wy + (s.float ? Math.sin(time * 1.6 + o.gid * 1.3) * 0.7 * s.float : 0);
       if (s.float) hoverPad(c, x, y, o.type === 'dock' ? 13 : 8.5, s.float, time + o.gid); // 138 回目: 島の外にある物は浮遊台に見せる（影・下の光・ゆるい上下。判定の位置は変えない）
@@ -161,7 +163,7 @@ export function createActors(R, A, fx, terrain) {
       switch (o.type) {
         case 'turret': {
           s.ang += angDiff(s.ang, aim) * kS;
-          A.spr(c, 'turretBase', x, y); flashOver(c, 'turretBase', x, y, 0, 1, 1, fl); crest(c, x, y, g.area, 9.2);
+          A.spr(c, 'turretBase', x, y, 0, gx, gy); flashOver(c, 'turretBase', x, y, 0, gx, gy, fl); crest(c, x, y, g.area, 9.2);
           const rx = Math.sin(s.ang) * s.recoil * 1.8, ry = -Math.cos(s.ang) * s.recoil * 1.8;
           A.spr(c, 'turretHead', x + rx, y + ry, s.ang); flashOver(c, 'turretHead', x + rx, y + ry, s.ang, 1, 1, fl);
           gEyes(c, x + rx, y + ry, s.ang, 2.5, 2.1, 1.25, ppx, ppy, fl > 0.05, time + o.gid * 1.7);
@@ -171,7 +173,7 @@ export function createActors(R, A, fx, terrain) {
           s.ang += angDiff(s.ang, aim) * kS;
           const fa = 150 * D, pre = smooth(fa - 46, fa - 10, o.fireT), post = o.fireT < 26 ? 1 - o.fireT / 26 : 0, inPlay = y > 6 && y < H * 0.78 ? 1 : 0;
           s.open += (Math.max(pre, post) * inPlay - s.open) * (1 - Math.exp(-14 * F.dt));
-          A.spr(c, 'bunkerBase', x, y); flashOver(c, 'bunkerBase', x, y, 0, 1, 1, fl);
+          A.spr(c, 'bunkerBase', x, y, 0, gx, gy); flashOver(c, 'bunkerBase', x, y, 0, gx, gy, fl);
           const off = s.open * 2.7;
           for (let k = 0; k < 6; k++) { const a = k * TAU / 6; A.spr(c, 'bunkerPetal', x + Math.sin(a) * off, y - Math.cos(a) * off, a); }
           const rx = Math.sin(s.ang) * s.recoil * 1.6, ry = -Math.cos(s.ang) * s.recoil * 1.6, gs = 0.82 + 0.18 * s.open;
@@ -181,13 +183,13 @@ export function createActors(R, A, fx, terrain) {
         }
         case 'dock': {
           const want = 0.07 + 0.05 * Math.sin(time * 2.2 + o.gid) + (1 - o.hp / o.hp0) * 0.75; s.open += (want - s.open) * (1 - Math.exp(-10 * F.dt));
-          A.spr(c, 'dockBase', x, y); flashOver(c, 'dockBase', x, y, 0, 1, 1, fl);
+          A.spr(c, 'dockBase', x, y, 0, gx, gy); flashOver(c, 'dockBase', x, y, 0, gx, gy, fl);
           const sx = 1 - s.open * 0.9;
           A.spr(c, 'dockDoorL', x - 8.4 * (1 - sx), y, 0, sx, 1); A.spr(c, 'dockDoorR', x + 8.4 * (1 - sx), y, 0, sx, 1);
           break;
         }
         case 'panel': {
-          A.spr(c, 'panel', x, y); flashOver(c, 'panel', x, y, 0, 1, 1, fl);
+          A.spr(c, 'panel', x, y, 0, gx, gy); flashOver(c, 'panel', x, y, 0, gx, gy, fl);
           const ch = g.chains[o.chainId];
           if (ch && ch.state === 'run') { const t = A.text(String(o.chainIdx + 1), 5, '#bff8ff'); c.drawImage(t, x - t.wu / 2, y - 12.5 - t.hu / 2, t.wu, t.hu); }
           break;
@@ -632,6 +634,7 @@ export function createActors(R, A, fx, terrain) {
       switch (e.t) {
         case 'shot': pl.muzzle = 0.07; break;
         case 'hit': { fx.hitSpark(e.x, e.y + (e.air ? 3 : 2), e.air);
+          if (e.gid !== undefined) { const gs0 = gst.get(e.gid); if (gs0) gs0.jv = (gs0.jv || 0) + 4; }
           const st = e.id !== undefined && est.get(e.id); // 133 回目: 撃たれた向き（自機 → 敵）に少しのけぞる。連続で当たるほど強く、最大 3u
           if (st) { const dx = e.x - g.player.x, dy = e.y - g.player.y, d = Math.hypot(dx, dy) || 1, k = Math.min(3, Math.hypot(st.kx || 0, st.ky || 0) + 1.4); st.kx = (dx / d) * k; st.ky = (dy / d) * k; st.rot += Math.sign(dx || 1) * 0.16; st.jv = (st.jv || 0) + 5.5; }
           break; }
@@ -701,5 +704,5 @@ export function createActors(R, A, fx, terrain) {
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   }
 
-  return { reset, onTick, onEvents, drawGround, drawAir, drawPartner, drawShots, drawPlayer, drawAttractShip, drawBullets, drawHitboxes, drawWrecks, portrait, _mood: () => ({ core: coreMood, arc: arcMood, est, pl, wrecks, ant: ants.game }) };
+  return { reset, onTick, onEvents, drawGround, drawAir, drawPartner, drawShots, drawPlayer, drawAttractShip, drawBullets, drawHitboxes, drawWrecks, portrait, _mood: () => ({ core: coreMood, arc: arcMood, est, gst, pl, wrecks, ant: ants.game }) };
 }

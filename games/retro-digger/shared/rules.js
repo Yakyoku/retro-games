@@ -83,6 +83,14 @@ export function crushPose(k) {
   const b = k - 0.06, w = Math.exp(-b * 10) * Math.cos(b * 45);
   return { sx: 1.35 + 0.1 * w, sy: 0.32 - 0.1 * w };
 }
+// 通り抜けの出入り（12/9: 速さが一定で、土に入る・出る瞬間に加速も減速もなかった）
+// ghostEase(t): 通り抜けを始めて t 秒の速さの倍率。GHOST_EASE 秒でなめらかに 0.15 → 1（ゆっくり沈み込んでから進む）
+export const GHOST_EASE = 0.35;
+export function ghostEase(t) { const x = Math.min(1, Math.max(0, t / GHOST_EASE)); return 0.15 + 0.85 * x * x * (3 - 2 * x); }
+// ghostBrake(d, near): 実体に戻れるセルの中心へ近づいているとき、残り d（near で正規化）に応じて減速（最低 0.3）
+export function ghostBrake(d, near) { const x = Math.min(1, Math.max(0, d / near)); return 0.3 + 0.7 * x * x * (3 - 2 * x); }
+// emergePose(k): 土から出た（land）k 秒後の伸び縮み。出た瞬間は縦に伸び → 0.07 秒でつぶれ → 揺れながら 1 へ
+export function emergePose(k) { const w = Math.exp(-k * 9) * Math.cos(k * 24); return { sx: 1 - 0.22 * w, sy: 1 + 0.3 * w }; }
 // 状態のつなぎ（12/9: 歩き→膨張・待機などで跳ねや揺れが 1 コマで消え、体と足が跳んでいた）。
 // 重み w を目標（0 か 1）へ 1 秒に 1/dur の速さで近づける。s に w と最後の時刻を持つ。間が 0.2 秒以上空いたら目標へ飛ぶ
 export const BLEND_DUR = 0.12;

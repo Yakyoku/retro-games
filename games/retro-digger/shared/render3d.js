@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { TUNE3D as T, RULES } from './config.js';
 import { THEMES } from './stages.js';
 import { cellCenter, isOpen } from './game3d.js';
-import { inflateAmount, inflateRecovering, airPunch, crushPose } from './rules.js';
+import { inflateAmount, inflateRecovering, airPunch, crushPose, emergePose } from './rules.js';
 import { makeChaser, makeFire, poseEnemy, makeRock, makeNozzle, poseNozzleHand, disposeTree } from './models3d.js';
 
 const C = T.cell, H = T.height;
@@ -409,7 +409,7 @@ export function createWorld3D(renderer, { quality = 'high' } = {}) {
       const popT = e.state === 'pop' ? e.t : 0;
       o.visible = !(e.state === 'pop' && popT > 0.08);
       if (e.state === 'crushed') { o.visible = e.t < 1.2; const c = crushPose(e.t); o.scale.set(1.3 * c.sx / 1.35, 0.2 * c.sy / 0.32, 1.3 * c.sx / 1.35); /* 12/9: 0.06 秒でつぶれてはね返る */ o.position.set(e.x, 0, e.z); continue; }
-      const pu = airPunch(e.inf); o.scale.set(1 + pu, 1 + pu * 0.5, 1 + pu); // 空気を入れた直後の弾み
+      const pu = airPunch(e.inf), em = e.state === 'land' ? emergePose(e.t) : { sx: 1, sy: 1 }; o.scale.set((1 + pu) * em.sx, (1 + pu * 0.5) * em.sy, (1 + pu) * em.sx); // 空気を入れた直後の弾み・土から出た直後の伸び縮み（12/9）
       const gy = e.state === 'ghost' ? 0.35 + Math.sin(t * 3 + e.id) * 0.15 : 0;
       o.position.set(L(e.px, e.x), gy, L(e.pz, e.z));
       // 体は主人公の方を見る（歩くときは進行方向）

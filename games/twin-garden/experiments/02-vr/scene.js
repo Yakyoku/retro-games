@@ -261,6 +261,7 @@ export class Renderer3D {
       else if (e.type === 'bloom') { const b = g.blooms[e.id]; if (b) this.pop(b.x, b.y - 0.6, 'さいた！', '', '#cfe8ff'); }
       else if (e.type === 'powerEnd') this.pop((g.red.x + g.blue.x) / 2, (g.red.y + g.blue.y) / 2 - 0.8, 'むてき おわり', '', '#ffe9b0');
       else if (e.type === 'hurry') this.pop(12, 8, 'あと 5びょう！', '', '#ff9a7a');
+      else if (e.type === 'untangle') this.pop(Math.min(22, Math.max(2, e.x)), Math.max(1.4, e.y - 1), 'ほどけた', e.n === 1 ? 'くい1本では かこめない' : '', '#d8f0ff'); // からまったラインをほどいた
       else if (e.type === 'huddle') this.pop(Math.min(21.4, Math.max(2.6, e.x)), Math.min(16.4, Math.max(1.6, e.y - 1)), 'あつまれ〜', 'のこり ' + e.n, '#ffd27a'); // なかまよび
       else if (e.type === 'corner') this.pop(Math.min(21.6, Math.max(2.4, e.x)), Math.min(16.4, Math.max(1.6, e.y)), 'かど！', '', '#9fe8ff'); // 角で閉じた
       else if (e.type === 'chain') this.pop(e.x, e.y - 1.8, `${e.n}れんさ！`, `+${e.extra}`, ['#ffffff', '#ffe38a', '#ffb86b', '#ff8ad0', '#9fe8ff'][e.n - 1]);
@@ -728,7 +729,8 @@ function drawTextSprite(sp, text, sub, color = '#ffe27a') {
   const { c, tex } = sp.userData, g = c.getContext('2d');
   g.clearRect(0, 0, 512, 256);
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.font = '900 120px system-ui, sans-serif'; g.lineWidth = 16; g.strokeStyle = 'rgba(20,10,0,0.8)'; g.strokeText(text, 256, 100); g.fillStyle = color; g.fillText(text, 256, 100);
-  if (sub) { g.font = '800 56px system-ui, sans-serif'; g.lineWidth = 10; g.strokeText(sub, 256, 200); g.fillStyle = '#fff'; g.fillText(sub, 256, 200); }
+  const W = 488; // 長い文はキャンバス（512px）の幅に縮めて収める（「くい1本では かこめない」などが両端で切れていた）
+  g.font = '900 120px system-ui, sans-serif'; g.lineWidth = 16; g.strokeStyle = 'rgba(20,10,0,0.8)'; g.strokeText(text, 256, 100, W); g.fillStyle = color; g.fillText(text, 256, 100, W);
+  if (sub) { g.font = '800 56px system-ui, sans-serif'; g.lineWidth = 10; g.strokeText(sub, 256, 200, W); g.fillStyle = '#fff'; g.fillText(sub, 256, 200, W); }
   tex.needsUpdate = true;
 }

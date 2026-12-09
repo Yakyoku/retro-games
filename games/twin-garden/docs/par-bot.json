@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-09T04:43:09.115Z",
+  "at": "2026-12-09T05:14:05.857Z",
   "seeds": 5,
   "rows": [
     {
@@ -16,7 +16,7 @@
       "name": "ならぶ杭",
       "mush": 20,
       "par": 90,
-      "botMedianSec": 27,
+      "botMedianSec": 25,
       "cleared": "5/5",
       "missesAvg": 0
     },
@@ -34,7 +34,7 @@
       "name": "ひし形",
       "mush": 20,
       "par": 90,
-      "botMedianSec": 56,
+      "botMedianSec": 64,
       "cleared": "5/5",
       "missesAvg": 0
     },
@@ -43,7 +43,7 @@
       "name": "コの字の池",
       "mush": 24,
       "par": 98,
-      "botMedianSec": 47,
+      "botMedianSec": 43,
       "cleared": "5/5",
       "missesAvg": 0
     },
@@ -61,7 +61,7 @@
       "name": "回り道",
       "mush": 24,
       "par": 98,
-      "botMedianSec": 78,
+      "botMedianSec": 55,
       "cleared": "5/5",
       "missesAvg": 0
     },
@@ -97,7 +97,7 @@
       "name": "散り星",
       "mush": 28,
       "par": 106,
-      "botMedianSec": 37,
+      "botMedianSec": 40,
       "cleared": "5/5",
       "missesAvg": 0
     },
@@ -106,9 +106,9 @@
       "name": "迷い庭",
       "mush": 28,
       "par": 106,
-      "botMedianSec": 89,
+      "botMedianSec": 92,
       "cleared": "5/5",
-      "missesAvg": 0.4
+      "missesAvg": 0
     }
   ]
 }

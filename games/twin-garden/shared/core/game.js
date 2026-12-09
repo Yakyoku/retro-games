@@ -451,6 +451,11 @@ export class Game {
       }
     }
     if (loops.length) { this.rope.reset(); this.prevEdge = key; }
+    // (d) ほどく: 杭に掛かったまま両端がくっついたのに囲みにならない（からまって面積が打ち消し合う・杭 1 本など）とき、ラインを両端間の直線に戻す
+    else if (nA >= 1 && Math.hypot(this.red.x - this.blue.x, this.red.y - this.blue.y) < C.endMeetDist) {
+      this.rope.reset();
+      this.emit('untangle', { x: (this.red.x + this.blue.x) / 2, y: (this.red.y + this.blue.y) / 2, n: nA });
+    }
     return loops;
   }
 

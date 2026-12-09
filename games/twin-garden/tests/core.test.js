@@ -117,6 +117,22 @@ test('捕獲: 両端が同じ辺に届くと、ラインと外周で閉じた中
   assert.equal(g.rope.anchors.length, 0, '捕獲後にラインが張り直されていない');
   assert.ok(ev.some((e) => e.type === 'clear'));
 });
+test('ほどく: 杭に掛けたまま両端をくっつけても囲みにならないときは、ラインが直線に戻り untangle を出す', () => {
+  const g = playing({ difficulty: 'practice' }); // 杭 (8,8)(16,8)
+  for (const w of [P(6, 6), P(10, 6), P(10, 10)]) drive(g, w, null);
+  assert.equal(g.rope.anchors.length, 1);
+  const ev = drive(g, null, P(g.red.x, g.red.y + 0.1));
+  const u = ev.find((e) => e.type === 'untangle');
+  assert.ok(u, 'ほどけない'); assert.equal(u.n, 1);
+  assert.equal(g.rope.anchors.length, 0);
+  assert.ok(!ev.some((e) => e.type === 'capture'));
+  assert.equal(ev.filter((e) => e.type === 'untangle').length, 1, '1 回だけ');
+  // 囲みが成立したときは untangle を出さない
+  const g2 = playing({ difficulty: 'practice' });
+  drive(g2, P(6, 0.4), null);
+  const ev2 = drive(g2, null, P(18, 0.4));
+  assert.ok(ev2.some((e) => e.type === 'capture') && !ev2.some((e) => e.type === 'untangle'));
+});
 test('倍率: min(2.0, 1+0.25(n-1))・端数切り捨て', () => {
   assert.equal(multiplier(1), 1); assert.equal(multiplier(2), 1.25); assert.equal(multiplier(5), 2); assert.equal(multiplier(9), 2);
 });

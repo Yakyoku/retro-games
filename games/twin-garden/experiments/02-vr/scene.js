@@ -7,7 +7,7 @@ import { closePreview } from '/shared/core/preview.js';
 import { motifSpots } from '/shared/core/motifs.js';
 import { C } from '/shared/core/config.js';
 import { windAt, gustAt, LAND_KICK, stepWobble, makeWobble, LEAN, INERTIA_KICK } from '/shared/anim/wobble.js';
-import { makeGait, advanceGait, tripodLeg, makeRoll, advanceRoll, strobeFade } from '/shared/anim/gait.js';
+import { makeGait, advanceGait, tripodLeg, makeRoll, advanceRoll, strobeFade, struggle, burrBob } from '/shared/anim/gait.js';
 import { turnToward } from '/shared/anim/turn.js';
 import { gazeLead, makeGaze, stepGaze, GAZE } from '/shared/anim/gaze.js';
 import { advanceHop, makeHopClock, hopPose, joyLevel, joySpin } from '/shared/anim/hop.js';
@@ -286,6 +286,7 @@ export class Renderer3D {
       else if (e.type === 'powerEnd') this.pop((g.red.x + g.blue.x) / 2, (g.red.y + g.blue.y) / 2 - 0.8, 'むてき おわり', '', '#ffe9b0');
       else if (e.type === 'hurry') this.pop(12, 8, 'あと 5びょう！', '', '#ff9a7a');
       else if (e.type === 'tangleHint') { this.puzzle = 2.4; this.pop(Math.min(21, Math.max(3, e.x)), Math.max(1.6, e.y - 1.2), 'からまった？', 'あかとあおを くっつけると ほどける', '#ffe9a8', 3.4); } // 2 人は首をかしげる。長く掛けたまま囲めないときの案内
+      else if (e.type === 'unfreeze') { this.unfreezeEl = 0; } // 止まっていた敵が動き出す（脚をばたつかせ、イガ火は体を振る）
       else if (e.type === 'untangle') { this.phew = 1.0; this.pop(Math.min(22, Math.max(2, e.x)), Math.max(1.4, e.y - 1), 'ほどけた', e.n === 1 ? 'くい1ぽんでは かこめない' : '', '#d8f0ff'); } // からまったラインをほどいた（2 人は「ふう」とほっとした顔）
       else if (e.type === 'huddle') this.pop(Math.min(21.4, Math.max(2.6, e.x)), Math.min(16.4, Math.max(1.6, e.y - 1)), 'あつまれ〜', 'のこり ' + e.n, '#ffd27a'); // なかまよび
       else if (e.type === 'corner') this.pop(Math.min(21.6, Math.max(2.4, e.x)), Math.min(16.4, Math.max(1.6, e.y)), 'かど！', '', '#9fe8ff'); // 角で閉じた
@@ -369,7 +370,7 @@ export class Renderer3D {
       const show = g.phase !== 'miss' || Math.floor(t * 8) % 2 === 1;
       const blink = g.invulnT > 0 && Math.floor(t * 12) % 2 === 0;
       this.red.visible = show && !blink; this.blue.visible = show && !blink;
-      this.lastDt = dt; this.happy = Math.max(0, this.happy - dt); this.phew = Math.max(0, this.phew - dt); this.puzzle = Math.max(0, this.puzzle - dt);
+      this.lastDt = dt; if (this.unfreezeEl != null) this.unfreezeEl += dt; this.happy = Math.max(0, this.happy - dt); this.phew = Math.max(0, this.phew - dt); this.puzzle = Math.max(0, this.puzzle - dt);
       this.hurtP = hurtPose(g.phase === 'miss' ? (g.phaseLen - g.phaseT) / 60 : 99, C.missSec); // ミスのつぶれ・はね上がり・減速する回転
       const mood = g.phase === 'miss' || g.phase === 'gameover' ? 'hurt' : this.happy > 0 || g.powerT > 0 || g.phase === 'clear' || g.phase === 'complete' ? 'happy' : this.phew > 0 ? 'phew' : this.puzzle > 0 ? 'puzzled' : 'normal';
       // 待ちぼうけ（2D と同じ）: 2 人とも 4 秒動かないと相手のほうを向き、7 秒を過ぎると交互にあくび
@@ -442,11 +443,13 @@ export class Renderer3D {
         if (e.kind === 'patrol') {
           // 三脚歩行（2D と同じ shared/anim/gait.js）: 進んだ距離で脚を運び、体は 1 歩ごとに小さく上下する
           const gs = (o.userData.gait = o.userData.gait || makeGait()), ph = advanceGait(gs, tmp.x, tmp.y);
-          for (const l of o.userData.legs || []) { const lg = tripodLeg(ph, l.userData.i, l.userData.sd, undefined, strobeFade(gs.dph)); l.position.z = l.userData.z + lg.pos; l.position.y = 0.08 + lg.lift * 0.07; l.rotation.z = l.userData.sd * (1.1 - lg.lift * 0.35); }
+          const sg = struggle(this.unfreezeEl ?? 9); o.rotation.y += sg.body; /* 凍りが解けた直後は脚をばたつかせ体を振る */
+          for (const l of o.userData.legs || []) { const lg = tripodLeg(ph + sg.leg, l.userData.i, l.userData.sd, undefined, strobeFade(gs.dph)); l.position.z = l.userData.z + lg.pos; l.position.y = 0.08 + lg.lift * 0.07; l.rotation.z = l.userData.sd * (1.1 - lg.lift * 0.35); }
           o.userData.body.position.y = Math.abs(Math.sin(ph * Math.PI * 2)) * 0.02;
         }
         else {
-          const rl = (o.userData.roll = o.userData.roll || makeRoll()); o.userData.spikes.rotation.set(advanceRoll(rl, tmp.x, tmp.y), 0, 0); // 進む向き（ローカル +z）へ、進んだ距離 ÷ 半径だけ転がる o.userData.body.position.y = Math.sin(t * 6 + i) * 0.05;
+          const rl = (o.userData.roll = o.userData.roll || makeRoll()); o.userData.spikes.rotation.set(advanceRoll(rl, tmp.x, tmp.y), 0, 0); /* 進む向き（ローカル +z）へ、進んだ距離 ÷ 半径だけ転がる */
+          const sg = struggle(this.unfreezeEl ?? 9); o.rotation.y += sg.body * 2; o.userData.body.position.y = burrBob(t + i, rl.a, 0.05); /* 上下の揺らぎは転がった角度でも進む（速いほど速い）。前はこの行がコメントの中に入っていて上下していなかった */
           // 表情: 自機が 3 単位以内だと眉がつり上がり目を細めて震える（怒り顔）。ふだんはときどきまばたき
           const dn = Math.min(Math.hypot(a.x - tmp.x, a.y - tmp.y), Math.hypot(b.x - tmp.x, b.y - tmp.y)), mad = dn < 3;
           const blink = !mad && ((t + i * 1.3) % 2.9) < 0.12;

@@ -37,3 +37,14 @@ export function advanceRoll(st, x, y, o = ROLL) {
   st.x = x; st.y = y;
   return st.a;
 }
+
+// 凍りが解けた直後のもがき（見た目だけ）: 0.6 秒、11Hz で脚の位相（周）と体の向き（rad）を振り、e^(−4.5·経過) で弱める。
+// 止まっている虫でも脚がばたつき、イガ火は体を震わせて氷を振り落とす。終わりの値は 0 に近いので切り替えで飛ばない。
+export const STRUGGLE = { sec: 0.6, freq: 11, leg: 0.3, body: 0.14, decay: 4.5 };
+export function struggle(el, o = STRUGGLE) {
+  if (!(el >= 0) || el >= o.sec) return { leg: 0, body: 0 };
+  const w = Math.exp(-o.decay * el) * Math.sin(2 * Math.PI * o.freq * el);
+  return { leg: o.leg * w, body: o.body * w };
+}
+// イガ火の上下の揺らぎ: 時刻だけでなく転がった角度（距離 ÷ 半径）でも進めるので、速く転がるほど速く揺れる
+export function burrBob(t, rollA, amp = 0.04) { const v = Math.sin(t * 3 + (Number.isFinite(rollA) ? rollA : 0) * 0.9); return v * amp; }

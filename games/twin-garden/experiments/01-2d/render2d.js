@@ -6,7 +6,7 @@ import { makeRng } from '/shared/core/rng.js';
 import { closePreview } from '/shared/core/preview.js';
 import { motifSpots } from '/shared/core/motifs.js';
 import { windAt, gustAt, LAND_KICK, stepWobble, makeWobble, LEAN, INERTIA_KICK } from '/shared/anim/wobble.js';
-import { makeGait, advanceGait, tripodLeg, makeRoll, advanceRoll, strobeFade } from '/shared/anim/gait.js';
+import { makeGait, advanceGait, tripodLeg, makeRoll, advanceRoll, strobeFade, struggle, burrBob } from '/shared/anim/gait.js';
 import { makeGaze, stepGaze } from '/shared/anim/gaze.js';
 import { capLift } from '/shared/anim/frame.js';
 import { advanceHop, makeHopClock, hopPose, joyLevel, joySpin } from '/shared/anim/hop.js';
@@ -107,7 +107,7 @@ export class Renderer2D {
       else if (e.type === 'chain') { this.pops.push({ x: e.x, y: e.y - 1, text: `${e.n}れんさ！`, sub: `+${e.extra}`, t: 0, color: ['#ffffff', '#ffe27a', '#ffb86b', '#ff8ad0', '#9fe8ff'][e.n - 1] }); this.burst(e.x, e.y, '#ffe27a', 10 + e.n * 6); }
       else if (e.type === 'freeze') { const b = g.blooms[e.id]; this.burst(b.x, b.y, '#bfe3ff', 40); this.pops.push({ x: b.x, y: b.y - 0.4, text: 'ストップ！', sub: '3びょう', t: 0, color: '#bfe3ff' }); this.fx.push({ kind: 'flash', t: 0, life: 0.5, color: 'rgba(150,210,255,' }); }
       else if (e.type === 'bloom') { const b = g.blooms[e.id]; this.burst(b.x, b.y, '#dff0ff', 14); this.pops.push({ x: b.x, y: b.y - 0.5, text: 'さいた！', sub: '', t: 0, color: '#cfe8ff' }); } // 月光花がまた咲いた（また使える合図）
-      else if (e.type === 'unfreeze') { for (const en of g.enemies) if (en.alive) this.burst(en.x, en.y, '#bfe3ff', 6); } // 止まっていた敵が動き出す（氷のかけら）
+      else if (e.type === 'unfreeze') { this.unfreezeEl = 0; for (const en of g.enemies) if (en.alive) this.burst(en.x, en.y, '#bfe3ff', 6); } // 止まっていた敵が動き出す（氷のかけら）
       else if (e.type === 'powerEnd') this.pops.push({ x: (g.red.x + g.blue.x) / 2, y: Math.min(g.red.y, g.blue.y) - 0.6, text: 'むてき おわり', sub: '', t: 0, color: '#ffe9b0' });
       else if (e.type === 'hurry') this.pops.push({ x: 12, y: 8, text: 'あと 5びょう！', sub: '', t: 0, color: '#ff9a7a' });
       else if (e.type === 'spring') { const s = g.springs[e.id]; this.burst(s.x, s.y, '#c8f57a', 16); this.pops.push({ x: s.x, y: s.y - 0.5, text: 'ぴょん！', sub: '', t: 0, color: '#d9ff9a' }); }
@@ -199,7 +199,7 @@ export class Renderer2D {
     // 敵
     for (const e of g.enemies) if (e.alive) {
       const p = ip(e);
-      if (e.kind === 'patrol') { this.gaits = this.gaits || new Map(); const gs = this.gaits.get(e.id) || makeGait(); this.gaits.set(e.id, gs); const lph = advanceGait(gs, p.x, p.y); this._legFade = strobeFade(gs.dph); this.drawBeetle(ctx, p, e.h, g.freezeT > 0 ? 0 : t + e.id, lph); this._legFade = 1; /* 遅い fps では脚の振れ幅を小さく（逆回りに見えないように） */ } else { this.rolls = this.rolls || new Map(); const rs = this.rolls.get(e.id) || makeRoll(); this.rolls.set(e.id, rs); advanceRoll(rs, p.x, p.y); this.drawBurr(ctx, p, e.h, g.freezeT > 0 ? 0 : t + e.id, rs.a * rs.sd); } // 転がりは進んだ距離で回す
+      if (e.kind === 'patrol') { this.gaits = this.gaits || new Map(); const gs = this.gaits.get(e.id) || makeGait(); this.gaits.set(e.id, gs); const lph = advanceGait(gs, p.x, p.y); this._legFade = strobeFade(gs.dph); const sg = struggle(this.unfreezeEl ?? 9); this.drawBeetle(ctx, p, e.h + sg.body, g.freezeT > 0 ? 0 : t + e.id, lph + sg.leg); /* 凍りが解けた直後は脚をばたつかせる */ this._legFade = 1; /* 遅い fps では脚の振れ幅を小さく（逆回りに見えないように） */ } else { this.rolls = this.rolls || new Map(); const rs = this.rolls.get(e.id) || makeRoll(); this.rolls.set(e.id, rs); advanceRoll(rs, p.x, p.y); const sg = struggle(this.unfreezeEl ?? 9); this.drawBurr(ctx, p, e.h, g.freezeT > 0 ? 0 : t + e.id, rs.a * rs.sd + sg.body * 2, rs.a); } // 転がりは進んだ距離で回す
       if (g.freezeT > 0) this.drawFrost(ctx, p, g.freezeT, t);
     }
     // 捕まえたもの（跳ねて消える）
@@ -222,7 +222,7 @@ export class Renderer2D {
     // 自機
     const blink = g.invulnT > 0 && Math.floor(t * 12) % 2 === 0;
     const power = g.powerT > 0;
-    this.mood.happy = Math.max(0, this.mood.happy - dt); this.mood.phew = Math.max(0, this.mood.phew - dt); this.mood.puzzle = Math.max(0, this.mood.puzzle - dt);
+    if (this.unfreezeEl != null) this.unfreezeEl += dt; this.mood.happy = Math.max(0, this.mood.happy - dt); this.mood.phew = Math.max(0, this.mood.phew - dt); this.mood.puzzle = Math.max(0, this.mood.puzzle - dt);
     const face = g.phase === 'miss' || g.phase === 'gameover' ? 'hurt' : this.mood.happy > 0 || g.phase === 'clear' || g.phase === 'complete' ? 'happy' : power ? 'happy' : this.mood.phew > 0 ? 'phew' : this.mood.puzzle > 0 ? 'puzzled' : 'normal';
     // ばね草で跳ねている間は体を弧の形に持ち上げる（影は地面に残す。見た目だけ）
     // ため（踏み切りで縮む）→ 伸びて飛ぶ → 着地でつぶれる（shared/anim/hop.js）
@@ -693,10 +693,10 @@ export class Renderer2D {
     ctx.restore();
   }
 
-  drawBurr(ctx, p, h, t, roll = t * 2.4) {
+  drawBurr(ctx, p, h, t, roll = t * 2.4, bobA = 0) {
     ctx.save(); ctx.translate(p.x, p.y);
     ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(0.06, 0.24, 0.36, 0.16, 0, 0, TAU); ctx.fill();
-    const fl = Math.sin(t * 6) * 0.04;
+    const fl = burrBob(t, bobA); /* 速く転がるほど速く揺れる */
     ctx.translate(0, -0.08 + fl);
     ctx.save(); ctx.rotate(roll);
     ctx.fillStyle = '#ff9a3c';

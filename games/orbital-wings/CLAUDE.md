@@ -66,3 +66,4 @@ games/orbital-wings/
 - 24 時間点数が上がらない観点は、視点・道具を変えた別の手法に切り替える。実機・耳・Quest 3 など人が確かめる項目は weekend に残すだけにして止まらず次へ進む。報告は不要（持ち主側が朝夕 6 時にまとめる）
 - 全観点が 10 点になったら定期実行を止める（update_trigger で enabled=false）
 - 対象は大人向けの作品だが、依頼により「キャラクター」の観点には「子どもが好きになれるか」を含める
+- 2026-12-09 持ち主の依頼で観点「動き」を追加（採点基準 https://claude.ai/artifact/8PqWE1CzxLi3chGfXkALGD の 32 観点、出てこない動きは対象外）。progress.json の `motion.items` に観点ごとの点・根拠・具体策、aspects の「動き」の点は対象観点の最低点。根拠は tests/motion.mjs（描画と同じ式で計測。ウォーカーの脚の式は shared/gait.js）と tests/motionshots.browser.cjs（連続コマ）。根拠のない観点は 8 点まで

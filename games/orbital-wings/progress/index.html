@@ -14,13 +14,14 @@ h1{font-size:28px;letter-spacing:.06em;margin:0 0 4px}h2{font-size:19px;margin:3
 .card p{margin:2px 0 0;font-size:14.5px}.low{outline:2px solid var(--acc)}.tag{display:inline-block;font-size:12px;background:var(--acc);color:#221a00;border-radius:4px;padding:0 6px;margin-top:6px}
 ul{padding-left:20px}li{margin:4px 0;font-size:15px}table{width:100%;border-collapse:collapse;font-size:14px}td{border-top:1px solid var(--line);padding:6px 8px;vertical-align:top}
 .shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}.shots img{width:100%;border-radius:8px;border:1px solid var(--line)}
-a{color:#8ec5ff}@media(max-width:760px){.card{grid-template-columns:1fr}}
+a{color:#8ec5ff}#motion td.n{white-space:nowrap;color:var(--sub)}#motion td.s{font-weight:700;font-size:18px;white-space:nowrap}#motion tr.na td{color:#6d7793}#motion th{text-align:left;font-size:12px;color:var(--sub);padding:6px 8px;font-weight:400}@media(max-width:760px){.card{grid-template-columns:1fr}}
 </style></head><body><main>
 <h1>ORBITAL WINGS 進捗</h1>
 <div class="sub" id="meta"></div>
 <div class="total"><div><div class="lab">合計</div><div class="big" id="tot"></div></div><div class="bar"><i id="totbar"></i></div><div class="sub" id="next"></div></div>
 <p class="sub" id="note"></p>
 <h2>観点ごとの点数・理由・10 点に上げる具体策</h2><div id="cards"></div>
+<h2>動き（32 観点・各 10 点）</h2><p class="sub" id="mnote"></p><div style="overflow-x:auto"><table id="motion"></table></div>
 <h2>週末の実機確認（Claude だけでは確かめられない点）</h2><ul id="weekend"></ul>
 <h2>確かめた画面</h2><div class="shots" id="shots"></div>
 <h2>更新の記録</h2><table id="hist"></table>
@@ -34,6 +35,9 @@ fetch('progress.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{
   $('tot').textContent=sum+' / '+max;$('totbar').style.width=(sum/max*100)+'%';$('note').textContent=d.note;
   const low=d.aspects.find(x=>x.score===min);$('next').textContent=min>=10?'全観点 10 点に到達':'次に直す観点: '+low.name+'（'+min+' 点）';
   $('cards').innerHTML=d.aspects.map(x=>'<div class="card'+(x===low&&min<10?' low':'')+'"><div><h3>'+esc(x.name)+'</h3><div class="sc" style="color:'+col(x.score)+'">'+x.score+'<small> / 10</small></div><div class="dots">'+Array.from({length:10},(_,i)=>'<b style="'+(i<x.score?'background:'+col(x.score):'')+'"></b>').join('')+'</div>'+(x===low&&min<10?'<span class="tag">次に直す</span>':'')+'</div><div><div class="lab">理由</div><p>'+esc(x.why)+'</p></div><div><div class="lab">10 点に上げる具体策</div><p>'+esc(x.to10)+'</p></div></div>').join('');
+  if(d.motion){const m=d.motion,on=m.items.filter(x=>x.score!=null),av=on.reduce((a,x)=>a+x.score,0)/on.length;
+    $('mnote').innerHTML=esc(m.note)+' 対象 '+on.length+' 観点の平均 '+av.toFixed(1)+' 点。採点基準: <a href="'+esc(m.criteria)+'">キャラクターの動き 観点表</a>';
+    $('motion').innerHTML='<tr><th>番号・観点</th><th>点</th><th>根拠</th><th>10 点に上げる具体策</th></tr>'+m.items.map(x=>'<tr'+(x.score==null?' class="na"':'')+'><td class="n">'+x.no+'. '+esc(x.name)+'</td><td class="s" style="color:'+(x.score==null?'#6d7793':col(x.score))+'">'+(x.score==null?'対象外':x.score)+'</td><td>'+esc(x.why)+'</td><td>'+esc(x.to10||'')+'</td></tr>').join('');}
   $('weekend').innerHTML=d.weekend.map(w=>'<li>'+esc(w)+'</li>').join('');
   $('hist').innerHTML=d.history.slice().reverse().map(h=>'<tr><td style="white-space:nowrap">'+esc(h.at)+'</td><td>'+esc(h.what)+'<br><span class="sub">'+esc(h.scores)+'</span></td></tr>').join('');
   $('shots').innerHTML=(d.shots||[]).map(s=>'<figure style="margin:0"><img loading="lazy" src="shots/'+esc(s.file)+'" alt="'+esc(s.cap)+'"><figcaption class="sub">'+esc(s.cap)+'</figcaption></figure>').join('');

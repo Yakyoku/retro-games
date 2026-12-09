@@ -5,7 +5,7 @@
 import { Game } from '../shared/game.js';
 import { writeFileSync } from 'node:fs';
 import { WALKER_GAIT, drawAngle } from '../shared/gait.js';
-import { blink, shipIdle } from '../shared/idle.js';
+import { blink, shipIdle, GLANCE } from '../shared/idle.js';
 import { separate, CROWD } from '../shared/crowd.js';
 import { flinch, FLINCH, crumble, crumbles, CRUMBLE } from '../shared/react.js';
 import { flameSway, shipHeft, walkerSway, landSquash, ROLL, LANDING, tipSway, TIP_SWAY, TIP_GAIN, kickEvent, shipKick, KICK } from '../shared/sway.js';
@@ -188,6 +188,12 @@ const stat = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y
   const st = {}; const dys = [], rocks = []; let inRock = false, last = -1;
   for (let n = 0; n < 60 * 120; n++) { const t = n / 60, r = shipIdle(st, t, 1 / 60, n < 60); dys.push(r.dy); const on = Math.abs(r.roll) > 0.005; if (on && !inRock && t - last > 1.5) { if (last >= 0) rocks.push(+(t - last).toFixed(2)); last = t; } inRock = on; }
   const after = dys.slice(120);
+  // 周りを見るしぐさ: 2 分止まって、上に敵がいる想定（lookY=0.8）
+  { const s2 = {}; const gl = []; let on = false, t0 = 0, pk = 0, lastOn = -1; const gaps = [];
+    for (let n = 0; n < 60 * 120; n++) { const t = n / 60, r = shipIdle(s2, t, 1 / 60, n < 60, 0.8); const a = Math.abs(r.look);
+      if (a > 0.002 && !on) { on = true; t0 = t; pk = 0; if (lastOn >= 0) gaps.push(+(t - lastOn).toFixed(2)); lastOn = t; }
+      if (on) pk = Math.max(pk, r.look); if (on && a <= 0.002) { on = false; gl.push({ dur: +(t - t0).toFixed(2), peak: +pk.toFixed(3) }); } }
+    out.idleGlance = { params: GLANCE, count: gl.length, first: gl.slice(0, 3), intervalsSec: gaps.slice(0, 8), signFollowsTarget: gl.every((x) => x.peak > 0) }; }
   out.idle = {
     blinkInterval: { n: iv.length, mean: +m.toFixed(2), sd: +sd.toFixed(2), min: +Math.min(...iv).toFixed(2), max: +Math.max(...iv).toFixed(2), doubleBlinks: iv.filter((v) => v < 0.5).length },
     blinkDuration: stat(dur),

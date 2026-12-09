@@ -94,6 +94,17 @@ const OUT = process.argv[2] || '.';
     for (let k = 0; k < 12; k++) { t += 1 / 60; __snap(sh, `${(k * 0.5 + 1).toFixed(1)}秒`, p.x, p.y, 2.6, t); for (let i = 0; i < 29; i++) { __run(1); t += 1 / 60; R.render(g, 1, t); } }
     return sh.c.toDataURL();
   });
+  // E2. 周りを見るしぐさ（shared/idle.js GLANCE）: 止まった自機の右上に敵を 1 機止めておき、0.1 秒ごと 24 コマ（題は機首の向きの足し分 rad）
+  await save('motion-glance.png', async () => {
+    __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true; __run(200, () => { g.ebullets.length = 0; return {}; });
+    const R = __ow.renderer, sh = __sheet(12, 2, 150), p = g.player; p.y = 6;
+    const e = g.enemies.find((q) => !q.dead && !q.boss && !q.anchor) || null; const pin = () => { g.ebullets.length = 0; for (const q of g.enemies) if (q !== e) q.dead = true; if (e) { e.x = e.px = p.x + 6; e.y = e.py = p.y + 4; e.vx = 0; e.vy = 0; e.hp = 99; } return {}; };
+    for (let i = 0; i < 60; i++) __runR(1, pin);
+    // 最初の「見る」が始まるまで進める（最長 10 秒）
+    for (let i = 0; i < 600; i++) { __runR(1, pin); const id = (R.pv || {}).idle; if (id && id.glT >= 0) break; }
+    for (let k = 0; k < 24; k++) { const id = (R.pv || {}).idle; __snap(sh, `+${(k * 0.1).toFixed(1)}秒 ${id && id.glT >= 0 ? '見る' : ''}`, p.x + 0.3, p.y, 2.6); for (let i = 0; i < 6; i++) __runR(1, pin); }
+    return sh.c.toDataURL();
+  });
   // F. 引き返す編隊（小型機の重なり）: 上段は離す処理なし、下段はあり（同じ場面を同じ乱数でやり直す）
   await save('motion-crowd.png', async () => {
     const { CROWD } = await import('/shared/crowd.js'); const keep = CROWD.max; const sh = __sheet(6, 2, 220);

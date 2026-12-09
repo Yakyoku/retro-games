@@ -8,7 +8,7 @@ import { VIEW_W, VIEW_H, DEPTH, SHIELD, OPTION, PLAYER } from '../shared/config.
 import { BOSS } from '../shared/bosses.js';
 import { quatAlong, AXIS_Z, AXIS_X, AXIS_Y, Q_ID } from './kit.js';
 import { WALKER_GAIT, drawAngle } from '../shared/gait.js';
-import { blink as eyeBlink, shipIdle } from '../shared/idle.js';
+import { blink as eyeBlink, shipIdle, glanceTarget } from '../shared/idle.js';
 import { CROWD, separate } from '../shared/crowd.js';
 import { flinch } from '../shared/react.js';
 import { flameSway, shipHeft, rollPhases, tipSway, TIP_GAIN, shipKick } from '../shared/sway.js';
@@ -82,7 +82,7 @@ export class Chars3D {
     const rk = g.state === 'stageclear' && g.clearTimer >= 40 && g.clearTimer < 100 ? (g.clearTimer - 40 + a) / 60 : -1;
     if (this.wasEnter > 0 && p.enter <= 0) this.wave = 0.6;
     this.wave = Math.max(0, (this.wave || 0) - dt);
-    const idl = shipIdle(this.idleSt || (this.idleSt = {}), now, dt, !!(vx || vy || vz) || p.enter > 0 || g.state === 'stageclear');   // 待機の浮遊・翼の揺れ（shared/idle.js）
+    const idl = shipIdle(this.idleSt || (this.idleSt = {}), now, dt, !!(vx || vy || vz) || p.enter > 0 || g.state === 'stageclear', glanceTarget(g, p));   // 待機の浮遊・翼の揺れ・ときどき近くの敵の方を見る（shared/idle.js）
     const roll = idl.roll + this.roll + hf.tilt * 0.75 + (rk >= 0 ? rk * rk * (3 - 2 * rk) * Math.PI * 2 : 0) + (this.wave > 0 ? Math.sin((0.6 - this.wave) * 21) * 0.45 * (this.wave / 0.6) : 0), tilt = this.tilt + idl.pitch + (g.state === 'stageclear' ? rollPhases(g.clearTimer + a).pitch : 0), thr = this.thr;
     const blink = p.invuln > 0 && p.enter <= 0;
     const rp = g.state === 'stageclear' ? rollPhases(g.clearTimer + a) : { dy: 0, pitch: 0 };   // 回転のため・余韻（shared/sway.js）

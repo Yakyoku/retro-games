@@ -305,7 +305,7 @@ test('得点と結果の統計が一致する: 危険あり・ミスなしで通
         if (missed || ['clear', 'rescue'].includes(g.phase)) break;
       }
       if (missed || !['clear', 'rescue'].includes(g.phase)) continue;
-      const want = g.stats.jumpOverPts + g.stats.smashes * SCORE.smash + devices * SCORE.device + g.clearBonus;
+      const want = g.stats.jumpOverPts + (g.stats.bonuses || 0) * SCORE.bonus + g.stats.smashes * SCORE.smash + devices * SCORE.device + g.clearBonus;
       assert.equal(g.score - s0, want, `${st.name}: 得点 ${g.score - s0} と統計からの計算 ${want}`);
       assert.ok(g.stats.jumps >= g.stats.jumpOvers, `${st.name}: ジャンプの回数 ≧ 跳び越し`);
       checked++;
@@ -322,4 +322,18 @@ test('連続跳び越し: 4 秒以内に続けて跳び越すと 100→200→300
   jump(1); jump(2); jump(3.9); jump(1); jump(1); jump(5);
   assert.deepEqual(pts, [100, 200, 300, 400, 400, 100]);
   g.combo = 3; g.phase = 'play'; miss(g, 'barrel'); assert.equal(g.combo, 0, 'ミスで切れる');
+});
+
+test('第3面の寄り道: 左の昇降機から左へ跳ぶと寄り道の足場に届き、ミナの落とし物（工具箱）を拾って +500。ミスで戻すと落とし物も戻る', () => {
+  const g = toPlay(createGame({ stage: 2 })); calm(g);
+  const L1 = g.stage.byId.L1, car = g.lifts[0].cars[1];
+  car.y = L1.y0 + 0.3;
+  const q = g.player; q.x = 4.9; q.y = car.y; q.plat = car.id; q.state = 'ground'; q.invT = 99; q.facing = -1;
+  const s0 = g.score;
+  for (let i = 0; i < 90; i++) step(g, { ...idle, x: -1, jump: i === 0 ? true : false });
+  for (let i = 0; i < 60; i++) step(g, { ...idle, x: -1 });
+  assert.equal(g.bonuses[0].taken, true, `落とし物 x=${q.x.toFixed(2)} y=${q.y.toFixed(2)} plat=${q.plat}`);
+  assert.equal(g.score - s0, SCORE.bonus);
+  q.invT = 0; miss(g, 'barrel'); for (let i = 0; i < 60 * 3; i++) step(g, idle);
+  assert.equal(g.bonuses[0].taken, false, 'ミスで復帰点に戻ると落とし物も戻る（得点も戻るため）');
 });

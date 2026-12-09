@@ -36,6 +36,7 @@ export function startStage(g, index) {
   g.time = st.tutorial ? 999 : g.diff.time;
   g.phase = 'intro'; g.phaseT = 0; g.elapsed = 0;
   g.barrels = []; g.crates = []; g.bolts = []; g.pops = [];
+  g.bonuses = (st.bonuses || []).map((b, i) => ({ id: 'b' + i, kind: b.kind, x: b.x, y: surfaceY(st.byId[b.plat], b.x), taken: false }));
   g.hammers = (st.hammers || []).map((h, i) => ({ id: 'h' + i, x: h.x, y: surfaceY(st.byId[h.plat], h.x) + 0.55, taken: false }));
   g.devices = (st.devices || []).map((d) => ({ order: d.order, x: d.x, y: surfaceY(st.byId[d.plat], d.x), done: false, plat: d.plat }));
   g.nextDevice = 1;
@@ -69,7 +70,7 @@ function makeCrate(g, x, p, still = false) {
 }
 
 // ------------------------------------------------------------ 復帰点（スナップショット）
-const SNAP_KEYS = ['time', 'score', 'barrels', 'crates', 'bolts', 'hammers', 'devices', 'nextDevice', 'bots', 'boss', 'captive', 'lifts', 'dispT', 'boltT', 'seed', 'elapsed', 'checkpoint'];
+const SNAP_KEYS = ['time', 'score', 'barrels', 'crates', 'bolts', 'hammers', 'bonuses', 'devices', 'nextDevice', 'bots', 'boss', 'captive', 'lifts', 'dispT', 'boltT', 'seed', 'elapsed', 'checkpoint'];
 function takeSnapshot(g, spawn = null) {
   const s = {};
   for (const k of SNAP_KEYS) s[k] = structuredClone(g[k]);
@@ -573,6 +574,13 @@ function collide(g) {
   if (p.state === 'ground') {
     const cur = platById(g, p.plat);
     if (cur && cur.kind === 'lift' && cur.lift.dir > 0 && p.y + MOVE.height >= cur.lift.crushY) { miss(g, 'crush'); return; }
+  }
+  // ミナの落とし物を拾う
+  for (const bn of g.bonuses || []) {
+    if (!bn.taken && Math.abs(bn.x - p.x) < 0.45 && bn.y > p.y - 0.3 && bn.y < p.y + MOVE.height) {
+      bn.taken = true; addScore(g, SCORE.bonus, bn.x, bn.y + 1.0); g.stats.bonuses = (g.stats.bonuses || 0) + 1;
+      g.events.push({ type: 'bonus', kind: bn.kind, x: bn.x, y: bn.y });
+    }
   }
   // ハンマーを拾う
   for (const hm of g.hammers) {

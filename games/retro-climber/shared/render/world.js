@@ -336,6 +336,17 @@ export class World {
       const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.3, 4), new THREE.MeshStandardMaterial({ color: 0xfff15a, emissive: 0xffd000, emissiveIntensity: 1.8 })); arrow.rotation.x = Math.PI; arrow.position.set(0, 1.55, 0.2); g.add(arrow);
       this.deviceMeshes.push({ order: d.order, g, lamp, lever, arrow });
     }
+    // ミナの落とし物（工具箱: 赤い箱に持ち手と留め金。光って浮かぶ）
+    this.bonusItems = [];
+    (stage.bonuses || []).forEach((b, i) => {
+      const g = new THREE.Group(), red = new THREE.MeshStandardMaterial({ color: 0xd8262f, roughness: 0.45, metalness: 0.3 }), steel = new THREE.MeshStandardMaterial({ color: 0xc9d0d6, roughness: 0.3, metalness: 0.9 });
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.26, 0.24), red); g.add(body);
+      const lid = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.06, 0.26), red); lid.position.y = 0.16; g.add(lid);
+      const handle = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.018, 8, 16, Math.PI), steel); handle.position.y = 0.19; g.add(handle);
+      for (const x of [-0.16, 0.16]) { const c = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.06, 0.02), steel); c.position.set(x, 0.1, 0.125); g.add(c); }
+      const p = stage.byId[b.plat]; g.position.set(b.x, surfaceY(p, b.x) + 0.45, 0.1);
+      this.static.add(g); this.bonusItems.push({ g, i, y0: g.position.y, glow: this.addGlow(b.x, g.position.y - 0.2, 0.1, 1.0, 0xffe08a) });
+    });
     // ハンマー
     stage.hammers && stage.hammers.forEach((h, i) => {
       const m = makeHammer(); m.scale.setScalar(1.25); const g = new THREE.Group(); g.add(m); m.rotation.z = 0.5;
@@ -701,6 +712,12 @@ export class World {
       dm.lever.rotation.z += ((d.done ? -0.6 : 0.6) - dm.lever.rotation.z) * (1 - Math.exp(-10 * dt));
       const next = !d.done && d.order === g.nextDevice;
       dm.arrow.visible = next; dm.arrow.position.y = 1.55 + Math.sin(t * 5) * 0.08; dm.arrow.rotation.y = t * 2;
+    }
+    // ---- 落とし物
+    for (const bi of this.bonusItems || []) {
+      const b = g.bonuses && g.bonuses[bi.i], show = !!b && !b.taken;
+      bi.g.visible = show; bi.glow.visible = show;
+      bi.g.rotation.y = Math.sin(t * 1.6) * 0.6; bi.g.position.y = bi.y0 + Math.sin(t * 3) * 0.05;
     }
     // ---- ハンマー
     for (const hi of this.hammerItems) {

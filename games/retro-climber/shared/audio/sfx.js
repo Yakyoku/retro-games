@@ -47,5 +47,5 @@ export const EVENT_SFX = {
   jumpOver: 'jumpOver', smash: 'smash', hammer: 'hammer', swing: 'swing', swingDenied: 'swingDenied', hammerEnd: 'hammerEnd',
   lift: 'lift', throw: 'throw', barrelBounce: 'barrelBounce', barrelLadder: 'barrelLadder',
   device: 'device', deviceWrong: 'deviceWrong', deviceAlready: 'deviceAlready', boltHop: 'boltHop', crateOut: 'crateOut', crateDrop: 'crateDrop',
-  timeWarn: 'timeWarn', checkpoint: 'checkpoint', release: 'release', grabMiss: 'grabMiss', tutorialStep: 'tutorialStep',
+  timeWarn: 'timeWarn', checkpoint: 'checkpoint', bonus: 'checkpoint', release: 'release', grabMiss: 'grabMiss', tutorialStep: 'tutorialStep',
 };

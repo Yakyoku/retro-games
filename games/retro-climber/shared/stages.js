@@ -137,6 +137,8 @@ const elevators = finish({
     { id: 'G0', x0: 0, x1: 3.5, y0: 0, y1: 0, kind: 'floor' },
     { id: 'G1', x0: 12.6, x1: 16, y0: 0, y1: 0, kind: 'floor' },
     { id: 'I1', x0: 6.6, x1: 8.4, y0: 7.0, y1: 7.0, kind: 'ledge' },
+    // 寄り道の足場: 左の昇降機から跳び移ると、ミナの落とし物（工具箱）がある。取らなくても進める
+    { id: 'L1', x0: 1.0, x1: 3.7, y0: 6.0, y1: 6.0, kind: 'ledge' },
     { id: 'R1', x0: 11.3, x1: 15.4, y0: 3.2, y1: 3.2, kind: 'girder' },
     { id: 'R2', x0: 11.3, x1: 15.4, y0: 6.6, y1: 6.6, kind: 'girder' },
     { id: 'R3', x0: 11.3, x1: 15.4, y0: 9.6, y1: 9.6, kind: 'girder' },
@@ -153,6 +155,8 @@ const elevators = finish({
     { x: 7.0, lo: 'T2', hi: 'TOP' },
   ],
   hammers: [],
+  // ミナの落とし物（拾うと得点。危ない寄り道の見返り）
+  bonuses: [{ x: 1.7, plat: 'L1', kind: 'toolbox' }],
   // 昇降機: 縦の軸に並ぶ足場が一定速度で動き、端で生まれて端で消える
   lifts: [
     { x: 5.0, w: 1.4, dir: 1, speed: 0.9, yMin: -0.6, yMax: 11.4, gap: 3.4, crushY: 11.6 },

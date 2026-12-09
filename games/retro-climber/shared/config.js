@@ -39,7 +39,7 @@ export const BOT = { w: 0.5, h: 0.6, speed: 1.1 };
 export const HAMMER = { duration: 8.0, cooldown: 0.45, swing: 0.22, activeFrom: 0.04, reach: 1.0, height: 1.25 };
 export const DEVICE = { reachX: 0.8, reachY: 0.6 };
 
-export const SCORE = { jumpOver: 100, smash: 200, device: 300, clear: 1000, perSecond: 10 };
+export const SCORE = { jumpOver: 100, smash: 200, device: 300, clear: 1000, perSecond: 10, bonus: 500 };
 // 連続跳び越し: 前の跳び越しから window 秒以内に次を跳び越すと倍率が上がる（最大 max 倍）。ミスで切れる
 export const COMBO = { window: 4.0, max: 4 };
 

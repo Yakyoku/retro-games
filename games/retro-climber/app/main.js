@@ -294,7 +294,7 @@ function helpPanel(back) {
   <tr><th>ゲームパッド</th><td>左スティック／十字キー 移動・昇降　${pl.south} ジャンプ　${pl.west} 道具・装置　${pl.start} ポーズ　${pl.east} もどる<br><small>（接続中: ${input.padConnected ? pl.family : 'なし'}）</small></td></tr>
   <tr><th>タッチ</th><td>左のスティックで移動・昇降、右の大きいボタンでジャンプ、小さいボタンで道具・装置。右上 Ⅱ でポーズ</td></tr>
   <tr><th>Quest</th><td>左スティック 移動　右スティック左右 30° 回転　右 A ジャンプ　はしごの前でグリップ つかむ／もう一度で離す　つかんで左スティック上下 昇降　右トリガー 道具・装置・決定　右 B ポーズ<br>俯瞰の模型: 左スティック左右で移動・上下で昇降、右スティックで模型を回して見る</td></tr>
-  <tr><th>得点</th><td>跳び越し ${SCORE.jumpOver}　ハンマーで破壊 ${SCORE.smash}　装置 ${SCORE.device}　面クリア ${SCORE.clear}＋残り秒×${SCORE.perSecond}</td></tr>
+  <tr><th>得点</th><td>跳び越し ${SCORE.jumpOver}　ハンマーで破壊 ${SCORE.smash}　ミナの落とし物 ${SCORE.bonus}　装置 ${SCORE.device}　面クリア ${SCORE.clear}＋残り秒×${SCORE.perSecond}</td></tr>
   <tr><th>ハンマー</th><td>拾うと 8 秒。地上でだけ振れる（0.45 秒ごと）。持ったままジャンプ・昇降できるが、その間は振れない</td></tr>
   <tr><th>ミス</th><td>当たる・落ちる・時間切れで残機が 1 減り、復帰後 2 秒は無敵。ミスするとその復帰点のあとに取った得点は消える</td></tr>
   </table>`;
@@ -517,6 +517,7 @@ function handleEvents(g) {
       case 'clear': banner(`クリア！\n<small>ボーナス ${e.bonus.toLocaleString()}</small>`, 3); break;
       case 'rescue': banner(`救出成功！\n<small>ボーナス ${e.bonus.toLocaleString()}</small>`, 4); break;
       case 'checkpoint': banner('中間地点', 1.2); break;
+      case 'bonus': banner(`ミナの落とし物を見つけた！\n<small>工具箱 +${SCORE.bonus}</small>`, 1.6); if (S.rumble) input.rumble(0.3, 0.3, 100); vr.haptic(1, 0.4, 60); break;
       case 'deviceWrong': banner(`順番が違う！ 次は ${'①②③④'[e.need - 1]}`, 1.2); break;
       case 'device': if (g.nextDevice <= 4 && !g.stage.tutorial) banner(`装置 ${'①②③④'[e.order - 1]} 解除`, 1.0); break;
       case 'go': banner('GO!', 0.7); break;

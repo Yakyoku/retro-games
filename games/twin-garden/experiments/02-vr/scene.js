@@ -13,6 +13,7 @@ import { advanceHop, makeHopClock, hopPose, joyLevel } from '/shared/anim/hop.js
 import { hurtPose, HURT, knockDirs } from '/shared/anim/hurt.js';
 import { makeBlink, stepBlink } from '/shared/anim/blink.js';
 import { ringOut, PEG_POP, SPRING_BOING, makePegs, stepPegs } from '/shared/anim/react.js';
+import { personaPose, PERSONA } from '/shared/anim/persona.js';
 import { makeIdle, stepIdle, IDLE } from '/shared/anim/idle.js';
 import { makeBump, stepBump, BUMP, makeReverse, stepReverse, REVERSE, makeStart, stepStart, START } from '/shared/anim/bump.js';
 import { makeFright, stepFright } from '/shared/anim/crowd.js';
@@ -668,13 +669,17 @@ export class Renderer3D {
     else if (idle && mate) o.rotation.y = turnToward(o.rotation.y, Math.atan2(mate.x - p.x, mate.y - p.y) * (idle === 'face' ? 0.8 : 0.6), tdt, idle === 'face' ? 13 : 3.6); // 相手（こわがりは敵）のほうへ半分ほど向く（正面の顔は見えたまま）
     else if (!live) o.rotation.y = 0;
     const body = o.userData.body, u0 = o.userData;
-    const bob = (1 + Math.sin(t * (moving ? 14 : 4))) * (moving ? 0.03 : 0.0125); // 0 より下に沈まない（前は −0.02 まで地面にめり込んだ）
+    // 歩き方（shared/anim/persona.js）: アカネは距離 0.55 で 1 跳ね（高さ 0.12・着地でつぶれる）、ソラは 1.3 で 1 周すべって左右に傾く。止まっているときは前の上下
+    const kind = o === this.red ? 'round' : 'square', pph = advanceGait((o.userData.persSt = o.userData.persSt || makeGait()), p.x, p.y, PERSONA[kind]);
+    const pp = moving && live ? personaPose(kind, pph, 0.12) : null;
+    const bob = pp ? pp.y : (1 + Math.sin(t * 4)) * 0.0125; // 0 より下に沈まない（前は −0.02 まで地面にめり込んだ）
     body.position.y = bob;
     const sq = (u0.sq = (u0.sq || 0) + ((moving ? 0.05 : 0) - (u0.sq || 0)) * (1 - Math.exp(-tdt * 14))); // 動き出し・止まり際は指数でつなぐ
     const hp = o.userData.hopPose; // 跳ねのため・着地のつぶれ（無ければ 1）
     const kr = live ? stepReverse((u0.revSt = u0.revSt || makeReverse()), v.x, v.y, tdt) : 0, rx = 1 + REVERSE.squash * 0.7 * kr, ry = 1 - REVERSE.squash * kr; // 急な切り返しで一瞬つぶれる
     const ks = live ? stepStart((u0.startSt = u0.startSt || makeStart()), v.x, v.y, tdt) : 0; // 走り出しのため（縦に縮む）
-    body.scale.set((1 + sq) * (hp ? hp.sx : 1) * rx * (1 + START.squash * 0.6 * ks), (1 - sq) * (hp ? hp.sy : 1) * ry * (1 - START.squash * ks), (1 + sq) * (hp ? hp.sx : 1) * rx * (1 + START.squash * 0.6 * ks));
+    const psx = pp ? pp.sx : 1, psy = pp ? pp.sy : 1; // 歩き方のつぶれ（アカネの着地）
+    body.scale.set((1 + sq) * (hp ? hp.sx : 1) * rx * (1 + START.squash * 0.6 * ks) * psx, (1 - sq) * (hp ? hp.sy : 1) * ry * (1 - START.squash * ks) * psy, (1 + sq) * (hp ? hp.sx : 1) * rx * (1 + START.squash * 0.6 * ks) * psx);
     // 表情: まばたき（2〜6 秒）・笑顔（目を細め、口を大きく開ける）・ミス（目を閉じて口をへの字）
     const u = o.userData;
     if (u.eyes) {
@@ -718,7 +723,7 @@ export class Renderer3D {
         body.rotation.x += u.lean.x; body.rotation.z += u.lean.z;
         // 待機の重心移動: 止まって 1.2 秒たつと左右へ体重をかけ、1.4〜3.6 秒（乱数）ためて反対へ移す
         const iv = stepIdle((u.idleSt = u.idleSt || makeIdle(o === this.red ? 11 : 29)), sp2 > 1e-3 || pz || scared, dtw);
-        body.position.x += iv * IDLE.shift * 1.2; body.rotation.z += -iv * IDLE.tilt;
+        body.position.x += iv * IDLE.shift * 1.2; body.rotation.z += -iv * IDLE.tilt + (pp ? pp.roll : 0); // ソラはすべりながら左右に傾く
       }
       if (pz) { for (const e of u.eyes) e.scale.y = e.scale.x * 1.1; u.face.smile.visible = false; u.face.open.visible = true; u.face.open.scale.set(0.35, 0.4, 1); }
       if (u.ask) { u.ask.visible = pz; if (pz) { u.ask.position.set(side * 0.32, 1.32 + Math.sin(t * 5) * 0.04, 0); u.ask.scale.setScalar(0.42 * Math.min(1, (2.4 - this.puzzle) * 4)); } }

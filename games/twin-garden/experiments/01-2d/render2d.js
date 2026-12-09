@@ -10,6 +10,7 @@ import { makeGait, advanceGait, tripodLeg, makeRoll, advanceRoll } from '/shared
 import { advanceHop, makeHopClock, hopPose, joyLevel } from '/shared/anim/hop.js';
 import { hurtPose, HURT, knockDirs } from '/shared/anim/hurt.js';
 import { makeBlink, stepBlink } from '/shared/anim/blink.js';
+import { personaPose, PERSONA } from '/shared/anim/persona.js';
 import { makeIdle, stepIdle, IDLE } from '/shared/anim/idle.js';
 import { ringOut, PEG_POP, SPRING_BOING, makePegs, stepPegs } from '/shared/anim/react.js';
 import { makeBump, stepBump, BUMP, makeReverse, stepReverse, REVERSE, makeStart, stepStart, START } from '/shared/anim/bump.js';
@@ -442,8 +443,11 @@ export class Renderer2D {
   drawPlayerBase(ctx, p, o, t, power, blink, color, dark, shape, mark, face = 'normal') {
     const vx = o.x - o.px, vy = o.y - o.py, moving = Math.hypot(vx, vy) > 1e-4;
     // 性格のしぐさ: アカネ（丸）は元気に跳ねる、ソラ（四角）は落ち着いて左右に揺れる
-    const bob = shape === 'round' ? -Math.abs(Math.sin(t * (moving ? 9 : 3.2))) * (moving ? 0.09 : 0.06) : Math.sin(t * (moving ? 14 : 2.2) + 1.3) * (moving ? 0.03 : 0.015);
-    const sway = shape === 'round' ? 0 : Math.sin(t * 1.6) * (moving ? 0.04 : 0.09);
+    // 歩き方（shared/anim/persona.js）: 位相は進んだ距離から。アカネは 0.55 単位で 1 跳ね（高さ 0.14・着地でつぶれる）、ソラは 1.3 単位で 1 周すべって左右に傾く
+    this.persSt = this.persSt || {}; const pph = advanceGait((this.persSt[shape] = this.persSt[shape] || makeGait()), o.x, o.y, PERSONA[shape]);
+    const pp = moving ? personaPose(shape, pph, 0.14) : null;
+    const bob = pp ? -pp.y : shape === 'round' ? -Math.abs(Math.sin(t * 3.2)) * 0.06 : Math.sin(t * 2.2 + 1.3) * 0.015;
+    const sway = pp ? pp.roll : shape === 'round' ? 0 : Math.sin(t * 1.6) * 0.09;
     ctx.save(); ctx.translate(p.x + (this._knock ? this._knock.x : 0), p.y + (this._knock ? this._knock.y : 0)); // ミスでは相手と反対へ飛ばされる（見た目だけ）
     ctx.scale(1.15, 1.15); // 自機を少し大きく（判定の半径は変えない）
     const sh = 1 / (1 + (this._lift || 0) * 0.9); // 高く跳ぶほど影は小さく薄く（地面に残す）
@@ -481,7 +485,7 @@ export class Renderer2D {
     const sq = (this.sqs[shape] = (this.sqs[shape] || 0) + ((moving ? 0.06 : 0) - (this.sqs[shape] || 0)) * (1 - Math.exp(-(this.lastDt || 0.016) * 14)));
     this.revSt = this.revSt || {}; const kr = stepReverse((this.revSt[shape] = this.revSt[shape] || makeReverse()), vx, vy, this.lastDt || 0.016); // 急な切り返しで一瞬つぶれる
     this.startSt = this.startSt || {}; const ks = stepStart((this.startSt[shape] = this.startSt[shape] || makeStart()), vx, vy, this.lastDt || 0.016); // 走り出しのため
-    ctx.scale((1 + sq) * (1 - fpop * 0.6) * (1 + REVERSE.squash * 0.7 * kr) * (1 + START.squash * 0.6 * ks), (1 - sq) * (1 + fpop) * (1 - REVERSE.squash * kr) * (1 - START.squash * ks));
+    ctx.scale((1 + sq) * (1 - fpop * 0.6) * (1 + REVERSE.squash * 0.7 * kr) * (1 + START.squash * 0.6 * ks) * (pp ? pp.sx : 1), (1 - sq) * (1 + fpop) * (1 - REVERSE.squash * kr) * (1 - START.squash * ks) * (pp ? pp.sy : 1)); // 歩き方のつぶれ（アカネの着地）
     const gr = ctx.createRadialGradient(-0.14, -0.16, 0.04, 0, 0, 0.5);
     gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.3, color); gr.addColorStop(1, dark);
     ctx.fillStyle = gr; ctx.lineWidth = 0.04;

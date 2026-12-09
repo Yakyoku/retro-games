@@ -157,7 +157,7 @@ for (const n of names) {
   const vp = page.viewportSize();
   if (s.crop && (s.crop.hero || s.crop.target)) {
     // 主人公（または救出対象）の画面上の位置を中心に切り出す（カメラが追従しても真ん中に来る）
-    const c = await page.evaluate((tg) => { const G = window.__game, h = tg === 'captive' ? G.world.captive : tg === 'giant' ? G.world.giant : G.world.hero; const v = h.position.clone(); v.y += 0.5; h.parent.localToWorld(v); v.project(G.cam); return [(v.x + 1) / 2, (1 - v.y) / 2]; }, s.crop.target || 'hero');
+    const c = await page.evaluate((tg) => { const G = window.__game, h = tg === 'captive' ? G.world.captive : tg === 'giant' ? G.world.giant : tg === 'bot' ? G.world.pool.get('bot0').obj : G.world.hero;   /* 前は 'bot' を知らず主人公の所を切り抜いていた */ const v = h.position.clone(); v.y += 0.5; h.parent.localToWorld(v); v.project(G.cam); return [(v.x + 1) / 2, (1 - v.y) / 2]; }, s.crop.target || 'hero');
     s.crop.x = Math.max(0, Math.min(1 - s.crop.w, c[0] - s.crop.w / 2)); s.crop.y = Math.max(0, Math.min(1 - s.crop.h, c[1] - s.crop.h * 0.55));
   }
   const clip = s.crop ? { x: vp.width * s.crop.x, y: vp.height * s.crop.y, width: vp.width * s.crop.w, height: vp.height * s.crop.h } : undefined;

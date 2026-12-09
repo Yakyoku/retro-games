@@ -1,5 +1,5 @@
 {
- "at": "2026-12-09T21:49:53.675Z",
+ "at": "2026-12-09T22:50:12.354Z",
  "heroHeightM": 0.95,
  "walk60": {
   "slideCm": [
@@ -171,10 +171,10 @@
     56
    ]
   ],
-  "blinks": 15,
+  "blinks": 17,
   "blinkIntervalS": [
-   2.67,
-   4.87
+   2.8,
+   4.8
   ],
   "blinkDurS": 0.1,
   "breathCm": 4.19,
@@ -301,7 +301,7 @@
    "待機": {
     "bobPctOfHeight": 1.6,
     "bobPeriodS": 2.24,
-    "headSwingDeg": 0,
+    "headSwingDeg": 57,
     "armSwingDeg": 0
    }
   }
@@ -564,12 +564,16 @@
   "bobCorr2bots": 0.31,
   "notice": {
    "heroRight": {
-    "eyeTowardCm": 3.8,
-    "hopCm": 5.8
+    "eyeTowardCm": 1.8,
+    "hopCm": 5.8,
+    "turretDeg": 19,
+    "faceTowardHero": true
    },
    "heroLeft": {
-    "eyeTowardCm": 4.9,
-    "hopCm": 5.8
+    "eyeTowardCm": 38.6,
+    "hopCm": 5.8,
+    "turretDeg": -126,
+    "faceTowardHero": true
    },
    "range": "同じ階の 2.5m 以内（ロボ同士は 1.5m 以内で目で追う）"
   }

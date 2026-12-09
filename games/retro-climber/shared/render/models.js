@@ -778,17 +778,19 @@ export function makeBot() {
   const spark = M('spark', { color: 0xfff1a0, emissive: 0xffd040, emissiveIntensity: 3, transparent: true, opacity: 0.9, depthWrite: false });
   const g = new THREE.Group();
   const body = joint(g, 0, 0, 0);
-  body.add(mesh(hemi(0.26), shell, 0, 0.18, 0, 1, 1.1, 1));
   body.add(mesh(cyl(0.27, 0.24, 0.1, 24), dark, 0, 0.14, 0));
-  const e = mesh(sph(0.07, 14, 10), eye, 0, 0.32, 0.2, 1.4, 0.8, 0.6); body.add(e);
+  // 上の半球（目・アンテナつき）は台の上で左右に回る関節（砲塔）。台は進む向き、半球は見たい向きへ
+  const head = joint(body, 0, 0.18, 0);
+  head.add(mesh(hemi(0.26), shell, 0, 0, 0, 1, 1.1, 1));
+  const e = mesh(sph(0.07, 14, 10), eye, 0, 0.14, 0.2, 1.4, 0.8, 0.6); head.add(e);
   // 車輪（回っているのが見えるよう、明るい色の軸の印をつける）
   const hub = M('botHub', { color: 0xe8e2d0, roughness: 0.5, metalness: 0.2 });
   const wheels = [-1, 1].map((s) => { const w = joint(g, s * 0.2, 0.07, 0); w.add(mesh(cyl(0.07, 0.07, 0.06, 14).clone().rotateZ(Math.PI / 2), dark, 0, 0, 0)); w.add(mesh(box(0.065, 0.02, 0.1), hub, s * 0.005, 0, 0)); return w; });
-  const ant = mesh(cyl(0.01, 0.01, 0.16, 6), dark, 0, 0.5, 0); body.add(ant);
-  const tip = mesh(sph(0.04, 10, 8), spark, 0, 0.6, 0); tip.castShadow = false; body.add(tip);
+  const ant = mesh(cyl(0.01, 0.01, 0.16, 6), dark, 0, 0.32, 0); head.add(ant);
+  const tip = mesh(sph(0.04, 10, 8), spark, 0, 0.42, 0); tip.castShadow = false; head.add(tip);
   const sparks = [];
   for (let i = 0; i < 4; i++) { const s = mesh(G('sparkG', () => new THREE.OctahedronGeometry(0.035)), spark, 0, 0.6, 0); s.castShadow = false; body.add(s); sparks.push(s); }
-  g.userData = { body, e, tip, sparks, ant, wheels, yaw: null, yawV: 0, tilt: 0, tiltV: 0, lastX: null };
+  g.userData = { body, head, hy: 0, hyV: 0, e, tip, sparks, ant, wheels, yaw: null, yawV: 0, tilt: 0, tiltV: 0, lastX: null };
   return g;
 }
 
@@ -818,10 +820,18 @@ export function poseBot(obj, s, dt, t) {
   // 気づき（s.watch）: 主人公（か近くのロボ）の方へ目を寄せる。主人公に気づいた瞬間は 0.35 秒、小さく跳ねてアンテナがぴんと立つ
   const aware = !!(s.watch && s.watch.hero); if (aware && !u.aware) u.alertT = 0.35; u.aware = aware; u.alertT = Math.max(0, (u.alertT || 0) - dt);
   const al = u.alertT > 0 ? Math.sin(Math.PI * (1 - u.alertT / 0.35)) : 0;
-  const ex = s.watch ? Math.max(-0.07, Math.min(0.07, s.watch.dx * Math.cos(u.yaw) * 0.08)) : moving ? 0 : Math.sin(t * (5 + k) + k) * 0.06;
+  const ex = s.watch ? Math.max(-0.07, Math.min(0.07, s.watch.dx * Math.cos(u.yaw + (u.hy || 0)) * 0.08)) : moving ? 0 : Math.sin(t * (5 + k) + k) * 0.06;
   u.eX = u.eX == null ? ex : u.eX + (ex - u.eX) * Math.min(1, dt * 14); u.e.position.x = u.eX; u.watchX = s.watch ? s.watch.dx : null;
   u.body.position.y += 0.06 * al;
   u.ant.rotation.z = al > 0 ? Math.sin(t * 40) * 0.03 * (1 - al) : moving ? Math.sin(t * 7 + k) * 0.06 : Math.sin(t * 22 + k) * 0.12;
-  u.tip.position.x = -Math.sin(u.ant.rotation.z) * 0.1; u.tip.position.y = 0.6 - (1 - Math.cos(u.ant.rotation.z)) * 0.1;
+  u.tip.position.x = -Math.sin(u.ant.rotation.z) * 0.1; u.tip.position.y = 0.42 - (1 - Math.cos(u.ant.rotation.z)) * 0.1;
+  // 砲塔（上の半球）: 気づいた相手の方へ回る（台から ±2.4 rad まで。後ろの相手にも振り向く）。止まっている間はゆっくり見回し、走る間は前を向く。ばね ω=10・減衰比 0.7
+  if (u.head && dt > 0) {
+    let hT = moving ? 0 : Math.sin(t * 0.9 + k) * 0.5;
+    if (s.watch) hT = Math.max(-2.4, Math.min(2.4, (s.watch.dx > 0 ? Math.PI / 2 - 0.35 : -(Math.PI / 2 - 0.35)) - u.yaw));
+    const w = 10, z = 0.7, n = Math.max(1, Math.ceil(dt * 240)), hh = dt / n;
+    for (let i = 0; i < n; i++) { u.hyV += (w * w * (hT - u.hy) - 2 * z * w * u.hyV) * hh; u.hy += u.hyV * hh; }
+    u.head.rotation.y = u.hy;
+  }
   return { v, yaw: u.yaw, tilt: u.tilt };
 }

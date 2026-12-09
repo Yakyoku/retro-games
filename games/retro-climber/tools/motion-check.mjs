@@ -253,7 +253,8 @@ const res = await page.evaluate(async () => {
     { const V = new THREE.Vector3(), W = new THREE.Vector3(); const one = (dx) => { const b = makeBot(); new THREE.Scene().add(b); for (let i = 0; i < 40; i++) poseBot(b, { x: 0, dir: 1, idx: 0, paused: true }, 1 / 60, i / 60);
         b.updateMatrixWorld(true); b.userData.body.getWorldPosition(W); b.userData.e.getWorldPosition(V); const e0 = V.x - W.x; let hop = 0; const y0 = b.userData.body.position.y;
         for (let i = 0; i < 30; i++) { poseBot(b, { x: 0, dir: 1, idx: 0, paused: true, watch: { dx, hero: true } }, 1 / 60, (40 + i) / 60); hop = Math.max(hop, b.userData.body.position.y - y0); }
-        b.updateMatrixWorld(true); b.userData.body.getWorldPosition(W); b.userData.e.getWorldPosition(V); return { eyeTowardCm: +(((V.x - W.x) - e0) * Math.sign(dx) * 100).toFixed(1), hopCm: +(hop * 100).toFixed(1) }; };
+        b.updateMatrixWorld(true); b.userData.body.getWorldPosition(W); b.userData.e.getWorldPosition(V); const F = new THREE.Vector3(0, 0, 1).applyQuaternion(b.userData.head.getWorldQuaternion(new THREE.Quaternion()));
+        return { eyeTowardCm: +(((V.x - W.x) - e0) * Math.sign(dx) * 100).toFixed(1), hopCm: +(hop * 100).toFixed(1), turretDeg: Math.round(b.userData.hy * 180 / Math.PI), faceTowardHero: F.x * Math.sign(dx) > 0.5 }; };
       out.bots.notice = { heroRight: one(1.5), heroLeft: one(-1.5), range: '同じ階の 2.5m 以内（ロボ同士は 1.5m 以内で目で追う）' }; } }
   // ---- 14. 視線（ミナは主人公の方へ体を向ける）・20. 表情の種類（コードの表情の切り替え）
   // 主人公の表情を状態ごとに 0.5 秒保って測る（目の開き・眉の高さ mm・眉の傾き°。u.face は表情の名前）

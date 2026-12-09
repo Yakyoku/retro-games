@@ -226,8 +226,10 @@ export function createDomUI(root, app, opts = {}) {
     banner.style.letterSpacing = (0.14 + (1 - ein) * 0.25) + 'em';
   }
   // キャラクター紹介の絵（ゲーム中と同じスプライトを、動くまま小さな canvas に描く）
+  let pf = 0;
   function portraits() {
     if (!opts.portrait || (app.screen !== 'howto' && app.screen !== 'result' && !H)) return;
+    if (app.screen === 'play' && (pf = (pf + 1) % 2)) return; /* 125 回目: ゲーム中の HUD の ARC は 30 コマ/秒で十分（JavaScript の時間を半分に） */
     const dpr = Math.min(3, window.devicePixelRatio || 1), t = performance.now() / 1000;
     for (const cv of root.querySelectorAll('canvas[data-c]')) {
       const px = Math.round(cv.clientWidth * dpr); if (!px) continue;

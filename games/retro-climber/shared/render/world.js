@@ -606,7 +606,10 @@ export class World {
     const turn = p.swingT > 0 ? Math.PI / 2 - 0.12 : p.moving || p.state === 'air' ? Math.PI / 2 - 0.5 : 0.62;
     const targetYaw = climbing ? Math.PI : p.facing > 0 ? turn : -turn;
     let dy = targetYaw - this.hero.rotation.y; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
-    this.hero.rotation.y += dy * (1 - Math.exp(-18 * dt));
+    // 向き変えはばね（臨界減衰・ω=17）で、1 フレーム 20° まで。左右の切り返し（約 120°）は 0.25 秒ほどかけて正面を通って回る
+    // （前は 1 次の減衰で最初の 1 フレームに 32° 回り、ぱっと向きが変わって見えた）
+    { const w = 17, h = this.hero; let v = h.userData.yawV || 0; v += (w * w * dy - 2 * w * v) * dt;
+      const step = Math.max(-0.35, Math.min(0.35, v * dt)); h.rotation.y += step; h.userData.yawV = step / Math.max(dt, 1e-6); }
     if (climbing) this.hero.position.z = LADDER_Z + 0.24;
     const blink = p.invT > 0 && g.phase === 'play' && Math.floor(t * 12) % 2 === 0;
     this.hero.visible = !this.firstPerson && !blink;

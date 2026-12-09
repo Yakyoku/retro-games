@@ -54,8 +54,9 @@ const res = await page.evaluate(async () => {
   };
   out.walk60 = walk(1 / 60); out.walk30 = walk(1 / 30);
   // ---- 3. 向き変え: 世界の表示と同じ式（毎フレーム差の 1-exp(-18dt) だけ回す）で、右向き→左向き
-  { const dt = 1 / 60, turn = Math.PI / 2 - 0.5; let y = turn, maxStep = 0, t90 = null; const target = -turn;
-    for (let i = 0; i < 60; i++) { const step = (target - y) * (1 - Math.exp(-18 * dt)); y += step; maxStep = Math.max(maxStep, Math.abs(step)); if (t90 == null && Math.abs(y - turn) >= Math.abs(target - turn) * 0.9) t90 = (i + 1) * dt; }
+  { const dt = 1 / 60, turn = Math.PI / 2 - 0.5; let y = turn, v = 0, maxStep = 0, t90 = null; const target = -turn;
+    // 表示（world.js）と同じ式: ばね ω=17、1 フレーム 0.35rad まで
+    for (let i = 0; i < 90; i++) { const dy = target - y; v += (17 * 17 * dy - 2 * 17 * v) * dt; const step = Math.max(-0.35, Math.min(0.35, v * dt)); y += step; v = step / dt; maxStep = Math.max(maxStep, Math.abs(step)); if (t90 == null && Math.abs(y - turn) >= Math.abs(target - turn) * 0.9) t90 = (i + 1) * dt; }
     out.turn = { totalDeg: Math.round(Math.abs(target - turn) * 180 / Math.PI), maxDegPerFrame: Math.round(maxStep * 180 / Math.PI), t90s: +t90.toFixed(3) }; }
   // ---- 9. 姿勢の切り替え: 状態を順に切り替え、手・足・頭が 1 フレームで動いた最大量（cm、体は止めたまま）
   { const h = makeHero(); new THREE.Scene().add(h); h.rotation.y = Math.PI / 2; const dt = 1 / 60;

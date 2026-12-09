@@ -1,5 +1,5 @@
 {
- "at": "2026-12-09T08:35:25.644Z",
+ "at": "2026-12-09T08:59:51.680Z",
  "heroHeightM": 0.95,
  "walk60": {
   "slideCm": [
@@ -25,8 +25,8 @@
  },
  "turn": {
   "totalDeg": 123,
-  "maxDegPerFrame": 32,
-  "t90s": 0.133
+  "maxDegPerFrame": 14,
+  "t90s": 0.233
  },
  "transitions": {
   "worst": [
@@ -122,8 +122,8 @@
  "idle": {
   "blinks": 15,
   "blinkIntervalS": [
-   2.52,
-   5
+   2.57,
+   4.97
   ],
   "blinkDurS": 0.1,
   "breathCm": 1.2,

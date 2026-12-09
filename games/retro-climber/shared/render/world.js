@@ -704,7 +704,10 @@ export class World {
       e.obj.visible = b.alive;
       const [x, y] = this.lerp(b.id, alpha, b.x, b.y);
       e.obj.position.set(x, y, 0);
-      poseBot(e.obj, { x, dir: b.dir, idx: +b.id.slice(3) || 0, paused: b.pause > 0 }, dt, t);
+      // 気づき: 主人公が同じ階の 2.5m 以内なら主人公を、そうでなく別のロボが 1.5m 以内ならそのロボを目で追う
+      let watch = null; { const p = g.player; if (g.phase === 'play' && p.state !== 'dead' && Math.abs(p.x - b.x) < 2.5 && Math.abs(p.y - b.y) < 0.8) watch = { dx: p.x - b.x, hero: true };
+        else for (const o of g.bots) if (o !== b && o.alive && Math.abs(o.x - b.x) < 1.5 && Math.abs(o.y - b.y) < 0.8) { watch = { dx: o.x - b.x, hero: false }; break; } }
+      poseBot(e.obj, { x, dir: b.dir, idx: +b.id.slice(3) || 0, paused: b.pause > 0, watch }, dt, t);
       const u = e.obj.userData;
       u.sparks.forEach((s, i) => { const a = t * 13 + i * 1.7; s.position.set(Math.cos(a) * 0.12, 0.6 + Math.abs(Math.sin(a * 1.3)) * 0.12, Math.sin(a) * 0.12); s.visible = Math.sin(a * 3) > -0.3; });
     }

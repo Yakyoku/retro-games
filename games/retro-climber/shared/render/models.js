@@ -792,8 +792,13 @@ export function poseBot(obj, s, dt, t) {
   u.body.rotation.x = u.tilt;
   u.body.position.y = moving ? Math.abs(Math.sin(t * f + k * 1.3)) * 0.04 : Math.max(0, Math.sin(t * 3 + k)) * 0.01;
   // 止まっている間は目できょろきょろ・アンテナが震える
-  u.e.position.x = moving ? 0 : Math.sin(t * (5 + k) + k) * 0.06;
-  u.ant.rotation.z = moving ? Math.sin(t * 7 + k) * 0.06 : Math.sin(t * 22 + k) * 0.12;
+  // 気づき（s.watch）: 主人公（か近くのロボ）の方へ目を寄せる。主人公に気づいた瞬間は 0.35 秒、小さく跳ねてアンテナがぴんと立つ
+  const aware = !!(s.watch && s.watch.hero); if (aware && !u.aware) u.alertT = 0.35; u.aware = aware; u.alertT = Math.max(0, (u.alertT || 0) - dt);
+  const al = u.alertT > 0 ? Math.sin(Math.PI * (1 - u.alertT / 0.35)) : 0;
+  const ex = s.watch ? Math.max(-0.07, Math.min(0.07, s.watch.dx * Math.cos(u.yaw) * 0.08)) : moving ? 0 : Math.sin(t * (5 + k) + k) * 0.06;
+  u.eX = u.eX == null ? ex : u.eX + (ex - u.eX) * Math.min(1, dt * 14); u.e.position.x = u.eX; u.watchX = s.watch ? s.watch.dx : null;
+  u.body.position.y += 0.06 * al;
+  u.ant.rotation.z = al > 0 ? Math.sin(t * 40) * 0.03 * (1 - al) : moving ? Math.sin(t * 7 + k) * 0.06 : Math.sin(t * 22 + k) * 0.12;
   u.tip.position.x = -Math.sin(u.ant.rotation.z) * 0.1; u.tip.position.y = 0.6 - (1 - Math.cos(u.ant.rotation.z)) * 0.1;
   return { v, yaw: u.yaw, tilt: u.tilt };
 }

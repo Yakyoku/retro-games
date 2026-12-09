@@ -216,7 +216,13 @@ const res = await page.evaluate(async () => {
         if (x0 != null) skid += Math.abs((b.o.userData.wheels[0].rotation.x - w0) * 0.07 - (b.x - x0) * Math.sin(r.yaw)); } }); }
     const m0 = bob[0].reduce((s, v) => s + v, 0) / 600, m1 = bob[1].reduce((s, v) => s + v, 0) / 600; let c = 0, a0 = 0, a1 = 0; for (let i = 0; i < 600; i++) { c += (bob[0][i] - m0) * (bob[1][i] - m1); a0 += (bob[0][i] - m0) ** 2; a1 += (bob[1][i] - m1) ** 2; }
     const D = (r) => Math.round(r * 180 / Math.PI);
-    out.bots = { turnS: turnS == null ? null : +turnS.toFixed(2), maxYawDegPerFrame: D(maxStep), leanDeg: D(tiltMax), rockBackDeg: D(rockBack), wheelSkidCm: +(skid * 100).toFixed(1), bobCorr2bots: +(c / Math.sqrt(a0 * a1)).toFixed(2) }; }
+    out.bots = { turnS: turnS == null ? null : +turnS.toFixed(2), maxYawDegPerFrame: D(maxStep), leanDeg: D(tiltMax), rockBackDeg: D(rockBack), wheelSkidCm: +(skid * 100).toFixed(1), bobCorr2bots: +(c / Math.sqrt(a0 * a1)).toFixed(2) };
+    // 気づき: 止まったロボの右 1.5m／左 1.5m に主人公が来たとき、目（世界の x）が主人公の側へ寄るか（cm、+ が主人公の側）、気づいた瞬間の跳ね（cm）
+    { const V = new THREE.Vector3(), W = new THREE.Vector3(); const one = (dx) => { const b = makeBot(); new THREE.Scene().add(b); for (let i = 0; i < 40; i++) poseBot(b, { x: 0, dir: 1, idx: 0, paused: true }, 1 / 60, i / 60);
+        b.updateMatrixWorld(true); b.userData.body.getWorldPosition(W); b.userData.e.getWorldPosition(V); const e0 = V.x - W.x; let hop = 0; const y0 = b.userData.body.position.y;
+        for (let i = 0; i < 30; i++) { poseBot(b, { x: 0, dir: 1, idx: 0, paused: true, watch: { dx, hero: true } }, 1 / 60, (40 + i) / 60); hop = Math.max(hop, b.userData.body.position.y - y0); }
+        b.updateMatrixWorld(true); b.userData.body.getWorldPosition(W); b.userData.e.getWorldPosition(V); return { eyeTowardCm: +(((V.x - W.x) - e0) * Math.sign(dx) * 100).toFixed(1), hopCm: +(hop * 100).toFixed(1) }; };
+      out.bots.notice = { heroRight: one(1.5), heroLeft: one(-1.5), range: '同じ階の 2.5m 以内（ロボ同士は 1.5m 以内で目で追う）' }; } }
   // ---- 14. 視線（ミナは主人公の方へ体を向ける）・20. 表情の種類（コードの表情の切り替え）
   out.faces = { hero: ['ふつう', 'おびえ（目を見開き眉を上げる）', 'ミス（目を細める）', '勝利（V の字・跳ねる）'], giant: ['ふつう', '怒り（眉を下げ口を開ける：持ち上げ・投げ）', '負け（口を開け眉を上げる）', '目を回す（星・瞳が回る）'], mina: ['ふつう（口を結ぶ）', '笑顔', 'おびえ（口を丸く開け目を見開く）'], blendS: (() => {
     // 表情の混ざる時間: 主人公はおびえ 0→1 で目の見開きが 90% に届くまで、ミナは「ふつう」→「おびえ」で丸い口が 90% に広がるまで

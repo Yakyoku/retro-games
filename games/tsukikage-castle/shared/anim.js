@@ -79,21 +79,25 @@ export const deadKey = (t) => keyed(DEAD_KEYS, t);
 // 接地の始まりの 0.02・終わりの 0.06 はキーポーズと混ぜて、角度が飛ばないようにする
 export const PLANT_END = 0.62;
 function legEnd(hx, hy, a) { const kx = hx + Math.sin(a[0]) * BONES.thigh, ky = hy - Math.cos(a[0]) * BONES.thigh, b = a[0] - a[1]; return [kx + Math.sin(b) * BONES.shin, ky - Math.cos(b) * BONES.shin]; }
-function plantRun(P, half, v) {
+const TOE = 0.2; // 足首からつま先まで（かかとを上げるときはつま先を支点にする）
+function plantRun(P, half, v, ank = 0) {
   if (v < STEP_U || v > PLANT_END) return;
   const key = half ? 'legB' : 'legF', hx = half ? -0.04 : 0.04, hy = P.hipY + P.bob;
   // 床に着いた瞬間の足の前後位置（キーポーズの値）
   const k0 = runKey(STEP_U), a0 = [k0[0], k0[1]], x0 = legEnd(hx, BONES.thigh + BONES.shin + BONES.foot + k0[5], a0)[0];
-  const tx = x0 - (v - STEP_U) * STRIDE / 2, ty = BONES.foot; // 体が進んだぶん後ろへ（半歩 = STRIDE/2）
+  const lift = Math.max(0, ank); // かかとが上がるぶん足首を持ち上げ、つま先の位置は床に残す
+  const tx = x0 - (v - STEP_U) * STRIDE / 2 + TOE * (1 - Math.cos(lift)), ty = BONES.foot + TOE * Math.sin(lift); // 体が進んだぶん後ろへ（半歩 = STRIDE/2）
   const L1 = BONES.thigh, L2 = BONES.shin, dx = tx - hx, dy = hy - ty, d = Math.min(L1 + L2 - 1e-4, Math.hypot(dx, dy));
   const knee = Math.PI - Math.acos(Math.max(-1, Math.min(1, (L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2))));
   const thigh = Math.atan2(dx, dy) + Math.acos(Math.max(-1, Math.min(1, (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d))));
   const w = ease(Math.min((v - STEP_U) / 0.02, (PLANT_END - v) / 0.06, 1)), a = P[key];
   P[key] = [lerp(a[0], thigh, w), lerp(a[1], knee, w)];
+  // 脚が届かず足首が持ち上がりきらないところでは、足首の高さに合わせてかかとの角度を決め、つま先を床から下へ入れない
+  if (lift > 0) { const ay = legEnd(hx, hy, P[key])[1], need = Math.asin(Math.max(0, Math.min(1, (ay - BONES.foot) / TOE))), k2 = half ? 'ankB' : 'ankF'; P[k2] = lerp(P[k2], Math.min(P[k2], need), w); }
 }
 export function knightPose(p, time) {
   const P = { lean: 0, head: 0, bob: 0, hipY: BONES.thigh + BONES.shin + BONES.foot, armF: [0.1, -0.3], armB: [-0.1, -0.3], legF: [0, 0], legB: [0, 0],
-    cape: 0.25, crouch: 0, climb: false, back: false, dead: 0, hurt: 0, throwK: 0, plume: 0, squash: 1, mood: 'calm', win: 0 };
+    ankF: 0, ankB: 0, cape: 0.25, crouch: 0, climb: false, back: false, dead: 0, hurt: 0, throwK: 0, plume: 0, squash: 1, mood: 'calm', win: 0 };
   const st = p.state;
   const te = p.throwT > 0 ? THROW_T - p.throwT : -1;            // 投げてからの経過秒（-1 は投げていない）
   const throwK = te >= 0 ? Math.max(0, 1 - te / 0.07) : 0;         // 手に武器が見える間（振り抜くまで）
@@ -107,7 +111,14 @@ export function knightPose(p, time) {
     P.armF = [half ? -k[4] : k[4], -0.7 - 0.15 * Math.abs(k[4])]; P.armB = [half ? k[4] : -k[4], -0.7];
     P.bob = k[5]; P.lean = k[6]; P.cape = 0.6 - 0.8 * k[5];
     P.runK = (u * 2) % 1; // 半周期の中の位置（0 接地・0.25 沈み込み・0.5 すれ違い・0.75 蹴り出し）。ドット絵の決めコマに使う
-    plantRun(P, half, P.runK);
+    // 足首（+ でつま先が下がる）: 前の脚は着く直前につま先を上げてかかとから着き、接地中は床に平ら、蹴り出しでかかとが上がる。
+    // 後ろの脚は離れた直後につま先が残って下を向き、振り出しの間に戻して次の着地に備える
+    const v = P.runK, lead = v < 0.45 ? -0.3 * (1 - ease((v - STEP_U) / 0.06)) : 0.75 * ease((v - 0.45) / 0.25); // 半周期の端で前後の脚の値がつながる
+    const trail = v < 0.35 ? 0.75 * (1 - ease(v / 0.35)) : -0.3 * ease((v - 0.35) / 0.65);
+    P[half ? 'ankB' : 'ankF'] = lead; P[half ? 'ankF' : 'ankB'] = trail;
+    plantRun(P, half, P.runK, lead);
+    // どの瞬間もつま先が床より下に入らないように、足首の高さで下向きの角度を抑える
+    for (const [key, ak, hx] of [['legF', 'ankF', 0.04], ['legB', 'ankB', -0.04]]) { const ay = legEnd(hx, P.hipY + P.bob, P[key])[1]; if (P[ak] > 0) P[ak] = Math.min(P[ak], Math.asin(Math.max(0, Math.min(1, (ay - BONES.foot) / TOE)))); }
   } else if (st === 'jump' || st === 'fall') {
     const up = st === 'jump';
     P.legF = [up ? 0.9 : 0.4, up ? 1.5 : 0.6]; P.legB = [up ? -0.2 : -0.35, up ? 0.9 : 0.4];

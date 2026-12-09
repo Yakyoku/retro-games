@@ -160,10 +160,14 @@ function leg(ctx, hip, L, armor, back, P) {
   limb(ctx, knee, foot, armor ? 0.1 : 0.085, armor ? 0.075 : 0.07, base, { spec: armor && !back });
   if (armor) cop(ctx, knee[0] + 0.035, knee[1] + 0.01, back ? 0.07 : 0.085, back ? STEEL_D : STEEL);
   // 足（鎧は 3 枚の板の靴、鎧なしは革の長靴）
+  // 足首の角度（P.ankF/ankB、+ でつま先が下がる）で足首を中心に回して描く
+  const ank = (back ? P.ankB : P.ankF) || 0;
+  ctx.save(); ctx.translate(foot[0], foot[1]); ctx.rotate(-ank); ctx.translate(-foot[0], -foot[1]);
   const fx = foot[0], fy = foot[1];
   ctx.beginPath(); ctx.moveTo(fx - 0.1, fy + 0.07); ctx.quadraticCurveTo(fx + 0.05, fy + 0.1, fx + 0.14, fy + 0.04); ctx.quadraticCurveTo(fx + 0.23, fy + 0.0, fx + 0.22, fy - 0.045); ctx.lineTo(fx - 0.11, fy - 0.05); ctx.closePath();
   finish(ctx, lit(ctx, fx, fy + 0.1, fx, fy - 0.05, armor ? (back ? STEEL_D : STEEL) : '#4a2e1a', 0.5, 0.6));
   if (armor) { ctx.strokeStyle = 'rgba(10,13,24,0.5)'; ctx.lineWidth = 0.015; for (const d of [0.03, 0.1]) { ctx.beginPath(); ctx.moveTo(fx + d, fy + 0.07); ctx.lineTo(fx + d + 0.03, fy - 0.04); ctx.stroke(); } }
+  ctx.restore();
 }
 function arm(ctx, sh, A, armor, back) {
   const [el, hand] = A;

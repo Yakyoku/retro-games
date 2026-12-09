@@ -147,6 +147,9 @@ function flush(flash) {
 
 // 走りの決めコマ: 蹴り出し（半周期の 0.6〜0.92、脚が後ろ）はつま先、接地（0.92〜0.1、脚が前）はかかとの靴
 export function bootKind(P, leg) {
+  // 足首の角度があればそれで決める（anim.js の ankF/ankB: + でつま先が下がる）
+  const ank = leg === P.legF ? P.ankF : leg === P.legB ? P.ankB : null;
+  if (ank != null && P.runK != null) return ank > 0.3 ? 'toe' : ank < -0.15 ? 'heel' : 'flat';
   if (P.runK == null) return 'flat';
   const k = P.runK;
   if (k > 0.6 && k < 0.92 && leg[0] < -0.3) return 'toe';

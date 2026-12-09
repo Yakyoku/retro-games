@@ -104,3 +104,14 @@ test('視線: 前方の高い所にいる敵へ首を上げ、低い所の敵へ
   assert.ok(down.look < -0.3 && down.head > 0.2, `下 ${down.look.toFixed(2)} ${down.head.toFixed(2)}`);
   assert.ok(p.lookK < 0.1, `後ろは見ない ${p.lookK.toFixed(2)}`);
 });
+
+test('足首: 走りで前の脚はかかとから着き（つま先が上）、接地中は床に平ら、蹴り出しでかかとが上がる。半周期の端で角度が飛ばない', async () => {
+  const { knightPose, STRIDE, STEP_U } = await import('../shared/anim.js');
+  const p = { state: 'run', ground: true, armor: true, face: 1, vx: 4, vy: 0, walkPhase: 0, throwT: 0, landT: 0, turnT: 0, inv: 0, x: 0, y: 0, st: 5 };
+  const at = (v) => { p.walkPhase = STRIDE * 3 + v * STRIDE / 2; return knightPose(p, 0); };
+  assert.ok(at(STEP_U - 0.02).ankF < -0.2, '着く直前はつま先が上');
+  assert.ok(Math.abs(at(0.3).ankF) < 0.01, '接地中は平ら');
+  assert.ok(at(0.6).ankF > 0.25 && at(0.66).ankF > 0.5, '蹴り出しでかかとが上がる');
+  for (let i = 0; i <= 200; i++) { const { knightJoints } = await import('../shared/anim.js'); const P = at(i / 100), J = knightJoints(P, 1); for (const [L, A] of [['legF', 'ankF'], ['legB', 'ankB']]) assert.ok(J[L][1][1] - 0.2 * Math.sin(P[A]) > 0.06 - 1e-6, 'つま先が床より下に入らない'); }
+  let prev = at(0); for (let i = 1; i <= 400; i++) { const P = at(i / 200); assert.ok(Math.abs(P.ankF - prev.ankF) < 0.12 && Math.abs(P.ankB - prev.ankB) < 0.12, `飛び ${i / 200}`); prev = P; }
+});

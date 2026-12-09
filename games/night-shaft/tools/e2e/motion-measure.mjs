@@ -348,6 +348,56 @@ function contacts(p, o) {
 }
 
 // ---- フレームの速さに左右されないか（20fps と 60fps の足すべりの差は FPS=20 で別に実行） ----
+
+// ---- カメラ: 毎フレームのカメラ位置とプレイヤーの画面上の位置（歩く→振り向く→止まる、跳ぶ、かごで 3 階上がる） ----
+{
+  const { Camera2D } = await import('../../experiments/01-2d/camera2d.js');
+  const viewW = 16.5, viewH = 3.2 * 3; // 寄り・横長（16:9 相当）の既定
+  const log = [];
+  const rec = (g, cam, tag) => { const p = g.player; const v = cam.update(p, DT, viewW, true); log.push({ tag, x0: v.x0, cy: v.cy, sx: (p.x - v.x0) / viewW, sy: (p.y + 0.9 - (v.cy - viewH / 2)) / viewH }); };
+  // 廊下
+  {
+    const g = setup(); const cam = new Camera2D(); cam.update(g.player, DT, viewW, true, true);
+    const seq = [[{ right: true }, 1.6, 'walkR'], [{}, 1.5, 'stop'], [{ left: true }, 1.2, 'turnL'], [{}, 1.0, 'stop2'], [{ jump: true }, 0.1, 'jump'], [{}, 1.2, 'land']];
+    for (const [inp, sec, tag] of seq) for (let i = 0; i < sec * FPS; i++) { g.step(DT, inp); g.drainEvents(); rec(g, cam, tag); }
+    // 4m 上から落とす（穴へ落ちたときの代わり）: カメラが追い、主人公が画面から出ないこと
+    const p = g.player; p.y += 4; p.grounded = false; p.support = null; p.vy = 0; p.fallFrom = p.y; g.invincible = true; cam.update(p, DT, viewW, true, true);
+    for (let i = 0; i < 1.5 * FPS; i++) { g.step(DT, {}); g.drainEvents(); rec(g, cam, 'fall'); }
+  }
+  // かご
+  {
+    const g = new Game({ stageIndex: 0, noEnemies: true }); const p = g.player;
+    for (let i = 0; i < 30; i++) { g.step(DT, {}); g.drainEvents(); }
+    const c = g.cars.filter((k) => !k.auto).sort((a, b) => (b.hi - b.lo) - (a.hi - a.lo))[0];
+    c.y = (c.lo - 1) * 3; p.x = c.x; p.y = c.y; p.grounded = true; p.support = { kind: 'car', car: c }; p.vx = 0;
+    const cam = new Camera2D(); cam.update(p, DT, viewW, true, true);
+    const up = Math.min(3, c.hi - c.lo);
+    for (let i = 0; i < FPS * (2 + up * 1.4); i++) { if (i === 2) c.target = c.y + up * 3; g.step(DT, {}); g.drainEvents(); rec(g, cam, 'car'); }
+  }
+  const sp = [], ac = []; let rev = 0; const revAt = [];
+  for (let i = 1; i < log.length; i++) {
+    if (log[i].tag !== log[i - 1].tag && (log[i].tag === 'car' || log[i - 1].tag === 'car' || log[i].tag === 'fall')) continue;
+    const vx = (log[i].x0 - log[i - 1].x0) / DT, vy = (log[i].cy - log[i - 1].cy) / DT; sp.push(Math.hypot(vx, vy));
+    if (i > 1 && log[i - 1].tag === log[i].tag && log[i - 2].tag === log[i].tag) {
+      const pvx = (log[i - 1].x0 - log[i - 2].x0) / DT, pvy = (log[i - 1].cy - log[i - 2].cy) / DT; ac.push(Math.hypot(vx - pvx, vy - pvy) / DT);
+      if (Math.abs(vx) > 0.02 && Math.abs(pvx) > 0.02 && Math.sign(vx) !== Math.sign(pvx)) { rev++; revAt.push(log[i].tag + '@x'); }
+      if (Math.abs(vy) > 0.02 && Math.abs(pvy) > 0.02 && Math.sign(vy) !== Math.sign(pvy)) { rev++; revAt.push(log[i].tag + '@y'); }
+    }
+  }
+  const sxs = log.map((l) => l.sx), sys = log.map((l) => l.sy);
+  const stopI = log.findIndex((l) => l.tag === 'stop'); let settle = null;
+  for (let i = stopI + 1; i < log.length && log[i].tag === 'stop'; i++) if (Math.abs(log[i].x0 - log[i - 1].x0) / DT < 0.06) { settle = round((i - stopI) * DT, 2); break; }
+  const turnI = log.findIndex((l) => l.tag === 'turnL'); const s2 = log.findIndex((l) => l.tag === 'stop2'); const x0a = log[turnI - 1].x0; const x0b = log[s2 - 1].x0;
+  const carL = log.filter((l) => l.tag === 'car');
+  const carLeadMax = round(Math.max(...carL.map((l) => l.sy)) * 100 - Math.min(...carL.map((l) => l.sy)) * 100, 1);
+  R.camera = { frames: log.length, maxSpeedMps: round(Math.max(...sp), 2), maxAccelMps2: round(Math.max(...ac), 1), velocityReversals: rev, reversalsAt: revAt,
+    playerScreenX: [round(Math.min(...sxs), 2), round(Math.max(...sxs), 2)], playerScreenY: [round(Math.min(...sys), 2), round(Math.max(...sys), 2)],
+    stopSettleSec: settle, turnPanM: round(Math.abs(x0b - x0a), 2), carScreenYSwingPct: carLeadMax,
+    carEndScreenY: round(carL.at(-1).sy, 2), jumpCamMoveCm: round((Math.max(...log.filter((l) => l.tag === 'jump' || l.tag === 'land').map((l) => l.cy)) - Math.min(...log.filter((l) => l.tag === 'jump' || l.tag === 'land').map((l) => l.cy))) * 100, 1),
+    fallScreenY: [round(Math.min(...log.filter((l) => l.tag === 'fall').map((l) => l.sy)), 2), round(Math.max(...log.filter((l) => l.tag === 'fall').map((l) => l.sy)), 2)],
+    screenXLowAt: log.reduce((m, l) => l.sx < m.sx ? l : m, log[0]).tag };
+}
+
 R.fps = FPS;
 const out = process.argv[2];
 if (out) writeFileSync(out, JSON.stringify(R, null, 2));

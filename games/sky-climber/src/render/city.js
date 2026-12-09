@@ -394,7 +394,7 @@ export class City {
   // cam: カメラのワールド位置（雲を正対させる）
   update(dt, cam) {
     this.t += dt; const t = this.t;
-    const m4 = this.m4, q = this.q, one = this.one, P = new THREE.Vector3(), S = new THREE.Vector3();
+    const m4 = this.m4, q = this.q, one = this.one, P = new THREE.Vector3(), S = new THREE.Vector3(), E = this.E || (this.E = new THREE.Euler());
     this.facadeMat.uniforms.uTime.value = t;
     if (this.beacons) this.beacons.material.opacity = 0.25 + 0.75 * Math.max(0, Math.sin(t * 2.6)) ** 4;
     if (this.towerRing) this.towerRing.material.color.setHSL((t * 0.05) % 1, 0.8, 0.65);
@@ -459,8 +459,14 @@ export class City {
       const a = t * 0.03 + 1.2; this.blimp.position.set(Math.cos(a) * 210, 95 + Math.sin(t * 0.2) * 3, 120 + Math.sin(a) * 160 - 200); this.blimp.rotation.y = -a - Math.PI / 2 + Math.PI;
       const px = ((t * 28) % 1600) - 800; this.plane.position.set(px, 330, -420); this.planeLight.visible = Math.sin(t * 6) > 0.6;
       const fx = ((t * 12 + 300) % 700) - 350;
-      for (let i = 0; i < 13; i++) { const k = Math.ceil(i / 2), sgn = i % 2 ? 1 : -1; const flap = Math.sin(t * 16 + i * 1.3); /* 遠くの群れも毎秒 2.5 回ほど（以前は 1.1 回） */
-        this.flock.setMatrixAt(i, m4.compose(P.set(fx - k * 3.2, 62 + Math.sin(t * 0.5 + i) * 1.5 + k * 0.4, -120 + sgn * k * 3.0), q.identity(), S.set(2.4, 2.4 * (0.3 + flap), 2.4))); }
+      /* 遠くの群れ: まっすぐ一定の高さで渡るだけだった → ゆるい S 字で曲がりながら上下し、曲がる向きへ体を傾ける（傾き＝速さ×向きの変わる速さ÷重力）。
+         上がるときはしっかり羽ばたき、下がるときは羽を広げて滑空する。隊列の各鳥は先頭と同じ道を少し遅れてたどる */
+      const v = 12, path = (x) => ({ z: -120 + 18 * Math.sin(x / 40), y: 62 + 7 * Math.sin(x / 130), dz: (18 / 40) * Math.cos(x / 40), dy: (7 / 130) * Math.cos(x / 130), ddz: -(18 / 1600) * Math.sin(x / 40) });
+      for (let i = 0; i < 13; i++) { const k = Math.ceil(i / 2), sgn = i % 2 ? 1 : -1, x = fx - k * 3.2, pp = path(x);
+        const yaw = -Math.atan(pp.dz), yawRate = v * pp.ddz / (1 + pp.dz * pp.dz), bank = Math.max(-0.6, Math.min(0.6, Math.atan(v * yawRate / 9.8) * 2.2));
+        const vy = v * pp.dy, amp = Math.max(0.12, Math.min(1, 0.55 + vy * 0.5)), flap = Math.sin(t * 16 + i * 1.3) * amp + (1 - amp) * 0.35;   /* 滑空中は羽を少し上げて広げたまま */
+        q.setFromEuler(E.set(bank, yaw, 0, 'YXZ'));
+        this.flock.setMatrixAt(i, m4.compose(P.set(x, pp.y + Math.sin(t * 0.5 + i) * 0.6 + k * 0.4, pp.z + sgn * k * 3.0), q, S.set(2.4, 2.4 * (0.3 + flap), 2.4))); }
       this.flock.instanceMatrix.needsUpdate = true;
     }
     // 高度の雲: 風で横へ流れ、カメラの方を向く

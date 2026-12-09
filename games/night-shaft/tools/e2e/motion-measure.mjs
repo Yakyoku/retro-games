@@ -87,21 +87,22 @@ function contacts(p, o) {
     hemOvershoot: round(Math.max(...stopLog.map((l) => l.hem)) - stopLog.at(-1).hem, 3), brakeLeanMinDeg: round(Math.min(...stopLog.slice(0, 20).map((l) => l.lean)) * 180 / Math.PI, 1), posStopTo10pctSec: round(stopLog.findIndex((l) => Math.abs(l.v) < 0.32) * DT, 3) };
   // 止まり際の足: 歩く長さを変えて 8 回止め、止まってから 0.6 秒の接地した足のすべり（かかと・つま先）と、踏み直しの回数
   {
-    const slips = [], steps = [], settle = [];
+    const slips = [], steps = [], settle = [], hipOff = [], landsAll = [];
     for (let k = 0; k < 8; k++) {
       const g2 = setup(); const B = new Animator(7); let t2 = 0;
       for (let i = 0; i < Math.round(FPS * (0.6 + k * 0.047)); i++) frame(g2, B, { right: true }, (t2 += DT));
-      let prev = null, lifts = 0, last = 0;
+      let prev = null, lifts = 0, lands = 0, last = 0;
       for (let i = 0; i < FPS * 0.6; i++) {
         const r = frame(g2, B, {}, (t2 += DT)); const c = contacts(g2.player, r.o);
         if (prev) c.forEach((q, j) => { const P = prev[j];
           if (q.hy < 0.012 && P.hy < 0.012) slips.push(Math.abs(q.hx - P.hx));
           if (q.ty < 0.012 && P.ty < 0.012) slips.push(Math.abs(q.tx - P.tx));
           if (Math.min(P.hy, P.ty) < 0.012 && Math.min(q.hy, q.ty) >= 0.012) lifts++;
+          if (Math.min(P.hy, P.ty) >= 0.012 && Math.min(q.hy, q.ty) < 0.012) lands++;
           if (Math.abs(q.hx - P.hx) > 0.002 || Math.abs(q.hy - P.hy) > 0.002) last = i; });
         prev = c;
       }
-      steps.push(lifts); settle.push(round(last * DT, 2));
+      steps.push(lifts); settle.push(round(last * DT, 2)); hipOff.push(round((B.lastPose.hip[0]) * 100, 1)); landsAll.push(lands);
     }
     // 歩き出し（0→走り）の 0.5 秒と、走りながらの反転 0.6 秒の、接地した足のすべり
     const slip2 = (inputs) => { const g3 = setup(); const C = new Animator(8); let t3 = 0, prev = null, mx = 0;
@@ -110,7 +111,7 @@ function contacts(p, o) {
       return round(mx * 100, 2); };
     R.speedChangeFeet = { startSlipMaxCm: slip2([[{}, 0.3], [{ right: true }, 0.5]]), reverseSlipMaxCm: slip2([[{ right: true }, 0.8], [{ left: true }, 0.8]]) };
     const ss = slips.sort((a, b) => a - b);
-    R.stopFeet = { trials: 8, slipMaxCm: round(ss.at(-1) * 100, 2), slipP90Cm: round(ss[Math.floor(ss.length * 0.9)] * 100, 2), liftOffsPerStop: steps, feetStillAfterSec: settle };
+    R.stopFeet = { trials: 8, slipMaxCm: round(ss.at(-1) * 100, 2), slipP90Cm: round(ss[Math.floor(ss.length * 0.9)] * 100, 2), liftOffsPerStop: steps, footLandingsPerStop: landsAll, feetStillAfterSec: settle, hipAheadOfRootCm: hipOff };
   }
   // 振り向き（右→左）
   const turnLog = [];

@@ -454,6 +454,7 @@ export class Animator {
     this.speed += (Math.min(v, 6) - this.speed) * Math.min(1, dt * 12);
     const run = clamp((this.speed - 1.5) / 1.4, 0, 1);
     this.run = run;
+    this.runPeak = s.kind === 'move' ? Math.max(run, (this.runPeak || 0) - dt * 2) : Math.max(0, (this.runPeak || 0) - dt * 2); // 止まった瞬間にも「走っていたか」が分かるように
     if (s.kind === 'move' || s.kind === 'ride') this.phase += Math.abs(dx) * Math.PI / (lerp(STEP_WALK, STEP_RUN, run) * (s.kind === 'move' && s.gait ? s.gait.stride : 1));
     // 足が着いた瞬間（位相 π ごと）＝足音
     const si = Math.floor(this.phase / Math.PI); this.step = s.kind === 'move' && si !== this.lastStep; this.lastStep = si;
@@ -514,16 +515,18 @@ export class Animator {
       const gap = Math.abs(fr[o2].x - px);
       // 1 歩目: 浮いている足を、いま向かっている方向へそのまま下ろす（0.15 秒）
       // 2 歩目: 足が開きすぎていたら、残っていた足を前へ寄せてそろえる（0.25 秒）
-      const side = Math.sign(fr[o2].x - px) || (o2 === 0 ? 1 : -1);
-      const land = fr[o2].y < 0.02 && gap < 0.32 ? fr[o2].x : px + side * clamp(gap, 0.18, 0.6);
-      const wide = Math.abs(land - px) > 0.34;
+      // 走りから止まるときは勢いで 1 歩前へ踏み出し、残った足を寄せる（必ず 2 歩。本物は 2〜3 歩）
+      const fromRun = (this.runPeak || 0) > 0.5;
+      const side = fromRun ? 1 : Math.sign(fr[o2].x - px) || (o2 === 0 ? 1 : -1);
+      const land = fromRun ? clamp(Math.max(0.22, px + 0.1, fr[o2].x), 0.22, 0.32) : fr[o2].y < 0.02 && gap < 0.32 ? fr[o2].x : px + side * clamp(gap, 0.18, 0.6);
+      const wide = fromRun || Math.abs(land - px) > 0.34;
       const to = []; to[o2] = land; to[pl] = wide ? land - side * 0.26 : px;
-      this.stance = to; this.stop = { t: 0, from: fr, pl, px, land, wide, moved: Math.abs(land - fr[o2].x) > 0.02 || fr[o2].y > 0.02 };
+      this.stance = to; this.stop = { t: 0, A: fromRun ? 0.2 : STOP_A, from: fr, pl, px, land, wide, moved: Math.abs(land - fr[o2].x) > 0.02 || fr[o2].y > 0.02 };
     } else if (!standKinds) { this.stance = null; this.stop = null; }
     let stanceNow = this.stance;
     if (this.stop) { // 腰はいまの両足の真ん中の上に置く（1 歩目のあいだは開いた足のあいだ）
       const st = this.stop; st.t += dt; const o2 = 1 - st.pl;
-      const u = ease(clamp(st.t / STOP_A, 0, 1)), v = st.wide ? ease(clamp((st.t - STOP_A) / STOP_B, 0, 1)) : 1;
+      const u = ease(clamp(st.t / st.A, 0, 1)), v = st.wide ? ease(clamp((st.t - st.A) / STOP_B, 0, 1)) : 1;
       stanceNow = []; stanceNow[o2] = lerp(st.from[o2].x, st.land, u); stanceNow[st.pl] = lerp(st.px, this.stance[st.pl], v);
     }
     // 姿勢（状態が変わったら 0.12 秒で補間）
@@ -561,12 +564,19 @@ export class Animator {
     } else if (this.lock) { this.lock = null; }
     // 止まり際の 1 歩（補間で足をすべらせず、着いている足は動かさない）
     const st = this.stop;
-    if (st && st.t < STOP_A + (st.wide ? STOP_B : 0) && s.kind === 'idle') {
+    if (st && st.t < st.A + (st.wide ? STOP_B : 0) && s.kind === 'idle') {
       const { from, pl } = st, o2 = 1 - pl, F = from[pl];
-      const u = ease(clamp(st.t / STOP_A, 0, 1)), k = ease(clamp(st.t / 0.1, 0, 1));
+      const u = ease(clamp(st.t / st.A, 0, 1)), k = ease(clamp(st.t / 0.1, 0, 1));
       const legs = [];
-      legs[o2] = leg(out.legs[o2].hip, foot(lerp(from[o2].x, st.land, u), from[o2].a * (1 - u), 'none', Math.max(0, from[o2].y) * (1 - u) + (st.moved ? 0.04 * Math.sin(Math.PI * u) : 0)));
-      if (st.wide && st.t > STOP_A) { const v = ease(clamp((st.t - STOP_A) / STOP_B, 0, 1)); legs[pl] = leg(out.legs[pl].hip, foot(lerp(st.px, this.stance[pl], v), 0, 'none', 0.05 * Math.sin(Math.PI * v))); }
+      // 床に着いていた足は、まず持ち上げてから前へ運ぶ（前後の動きは浮いている間だけ。床をこすらない）
+      const ul = clamp(st.t / st.A, 0, 1), low0 = from[o2].y < 0.04, uh = low0 ? ease(clamp((ul - 0.15) / 0.7, 0, 1)) : u;
+      const lift0 = Math.max(0, from[o2].y) * (1 - u), arc = st.moved ? (low0 ? 0.06 * Math.sin(Math.PI * ul) : 0.04 * Math.sin(Math.PI * u)) : 0;
+      let F2 = foot(lerp(from[o2].x, st.land, uh), from[o2].a * (1 - u), 'none', low0 ? Math.max(lift0, arc) : lift0 + arc);
+      // 前へ運んでいる間はつま先・かかとが床から 3cm 以上（床をこすらない）
+      const need = 0.03 * Math.sin(Math.PI * ul), lo = Math.min(F2.toe[1], F2.heel[1]);
+      if (st.moved && lo < need) F2 = foot(lerp(from[o2].x, st.land, uh), from[o2].a * (1 - u), 'none', (low0 ? Math.max(lift0, arc) : lift0 + arc) + need - lo);
+      legs[o2] = leg(out.legs[o2].hip, F2);
+      if (st.wide && st.t > st.A) { const vl = clamp((st.t - st.A) / STOP_B, 0, 1), v = ease(clamp((vl - 0.15) / 0.7, 0, 1)); legs[pl] = leg(out.legs[pl].hip, foot(lerp(st.px, this.stance[pl], v), 0, 'none', 0.06 * Math.sin(Math.PI * vl))); }
       else legs[pl] = leg(out.legs[pl].hip, foot(F.toe ? F.cx - SKEL.toe : F.cx + SKEL.heel, F.a * (1 - k), F.toe ? 'toe' : 'heel', Math.max(0, F.y)));
       // 2 歩目の前は、腰を 1 歩目の両足の真ん中に置く
       out = { ...out, legs };

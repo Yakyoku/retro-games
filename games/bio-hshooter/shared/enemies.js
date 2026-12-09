@@ -74,7 +74,10 @@ export const ENEMY = {
     update(e, s) {
       const p = s.player;
       // 歩く速さは加速度つき（向きを変えるときに一度止まってから歩き出す）
-      const want = e.crouch > 0 || e.land > 0 ? 0 : (p.x < e.x ? -1.6 : 1.6);
+      let want = e.crouch > 0 || e.land > 0 ? 0 : (p.x < e.x ? -1.6 : 1.6);
+      // 動き 4 番（自走 150）: 坂では上りで遅く・下りで少し速く（足元の傾き＝進む向きへ 1u 先との高さの差。天井を歩く個体は上下が逆）
+      if (want) { const wx0 = e.x + s.scrollX, dir = Math.sign(want), surf = e.flip ? (x) => -ceilAt(s.stage, x) : (x) => floorAt(s.stage, x);
+        const rise = Math.max(-2, Math.min(2, surf(wx0 + dir) - surf(wx0))); if (Math.abs(rise) < 2) { e.slope = rise; want *= Math.max(0.55, Math.min(1.25, 1 - 0.45 * rise)); } }
       e.wv += Math.max(-0.07, Math.min(0.07, want - e.wv));
       e.x += e.wv * DT;
       const wx = e.x + s.scrollX;

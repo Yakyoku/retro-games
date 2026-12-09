@@ -31,6 +31,21 @@ export function goalText(g) {
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = (n) => String(Math.floor(n)).padStart(7, ' ');
 
+/* 123 回目: メニュー・設定・記録・ポーズ・リザルトの漢字に自動でふりがな（ruby の外にある文字だけ。長い語から当てる） */
+const FURI = Object.entries({ 設定: 'せってい', 記録: 'きろく', 再開: 'さいかい', 次: 'つぎ', 戻: 'もど', 全体: 'ぜんたい', 音量: 'おんりょう', 曲: 'きょく', 効果音: 'こうかおん', 消音: 'しょうおん',
+  自動連射: 'じどうれんしゃ', 補助: 'ほじょ', 別枠: 'べつわく', 画面: 'がめん', 揺: 'ゆ', 強: 'つよ', 光: 'ひかり', 撃破: 'げきは', 手応: 'てごた', 走査線: 'そうさせん', 風: 'ふう',
+  画質: 'がしつ', 自動: 'じどう', 描画倍率: 'びょうがばいりつ', 手動: 'しゅどう', 文字: 'もじ', 大: 'おお', 当: 'あ', 判定: 'はんてい', 表示: 'ひょうじ', 合体: 'がったい',
+  遊: 'あそ', 版: 'ばん', 選: 'えら', 決定: 'けってい', 矢印: 'やじるし', 大画面高精細: 'だいがめんこうせいさい', 高画質: 'こうがしつ', 軽量: 'けいりょう', 右: 'みぎ', 左: 'ひだり',
+  位置: 'いち', 戦域: 'せんいき', 距離: 'きょり', 高: 'たか', 傾: 'かたむ', 正面: 'しょうめん', 合: 'あ', 直: 'なお', 再: 'さい', 機能: 'きのう', 使: 'つか',
+  年代: 'ねんだい', 縦: 'たて', 影響: 'えいきょう', 受: 'う', 非公式: 'ひこうしき', 作品: 'さくひん', 名称: 'めいしょう', 機体: 'きたい', 新: 'あたら', 作: 'つく', 既存: 'きそん', 関係: 'かんけい',
+  格納庫: 'かくのうこ', 金: 'きん', 単機: 'たんき', 中: 'ちゅう', 回: 'かい', 点: 'てん', 最高: 'さいこう', 押: 'お', 指: 'ゆび', 動: 'うご', 撃: 'う', 一時停止: 'いちじていし', 停止: 'ていし', 下: 'した' }).sort((a, b) => b[0].length - a[0].length);
+const FURI_RE = new RegExp(FURI.map((e) => e[0]).join('|'), 'g'), FURI_MAP = Object.fromEntries(FURI);
+function autoRuby(el) {
+  const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), list = [];
+  for (let n; (n = w.nextNode());) if (/[\u4e00-\u9fff]/.test(n.nodeValue) && !n.parentElement.closest('ruby,canvas,script,style')) list.push(n);
+  for (const n of list) { const h = esc(n.nodeValue).replace(FURI_RE, (k) => `<ruby>${k}<rt>${FURI_MAP[k]}</rt></ruby>`); if (h === esc(n.nodeValue)) continue; const t = document.createElement('template'); t.innerHTML = h; n.replaceWith(t.content); }
+}
+
 export function createDomUI(root, app, opts = {}) {
   root.innerHTML = `
     <div class="dim"></div>
@@ -172,7 +187,7 @@ export function createDomUI(root, app, opts = {}) {
     /* 118 回目: ポーズ中に「いま何をすればよいか」と操作をもう一度見られるように（似たジャンルの作品はポーズに操作の案内がある） */
     const pauseHint = s === 'pause' && app.game ? `<div class="hint"><span>いまの もくひょう: ${goalText(app.game)}</span><br>${matchMedia('(pointer: coarse)').matches ? '<span>うごく: ひだりはんぶんを なぞる</span>　<span>うつ: みぎしたの FIRE</span>' : '<span>うごく: 矢印・スティック・マウス</span>　<span>うつ: Z・A ボタン・クリック</span>'}</div>` : '';
     const hint = s === 'pause' ? pauseHint : s === 'title' ? `<div class="hint">${(opts.titleHint || '↑↓ で選び Enter / Z / A ボタンで決定').split('　｜　').map((t) => `<span>${t}</span>`).join('')}</div>` : '';
-    menuEl.innerHTML = head + `<ul>${items}</ul>` + hint;
+    menuEl.innerHTML = head + `<ul>${items}</ul>` + hint; autoRuby(menuEl);
     const sel = menuEl.querySelector('li.sel'); if (sel && s === 'settings') sel.scrollIntoView({ block: 'nearest' });
     if (s === 'settings') { // 項目が入りきらない画面（スマホ縦）では「下に つづく」の目印を出す。いちばん下まで送ると消える
       const ul = menuEl.querySelector('ul'), more = document.createElement('div'); more.className = 'more'; more.textContent = '▼ 下に つづく（指で おくる）'; menuEl.appendChild(more);

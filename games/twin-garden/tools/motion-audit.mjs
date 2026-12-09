@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { Game } from '../shared/core/game.js';
 import { C } from '../shared/core/config.js';
 import { advanceHop, makeHopClock, HOP } from '../shared/anim/hop.js';
+import { hurtPose, HURT } from '../shared/anim/hurt.js';
 const here = join(dirname(fileURLToPath(import.meta.url)), '..');
 const { chromium } = await import(process.env.PLAYWRIGHT || '/opt/node-tools/node_modules/playwright/index.mjs');
 const dist = join(here, 'dist');
@@ -28,6 +29,14 @@ const result = { at: new Date().toISOString() };
   for (let f = 0; f < N + 20; f++) { const p = advanceHop(st, h, N, 1 / 60); tl.push({ f, y: +p.y.toFixed(3), sy: +p.sy.toFixed(3) }); if (h.t > 0) h.t--; }
   const pre = tl.filter((q) => q.f < HOP.A * 60), land = tl.filter((q) => q.f >= N && q.sy !== 1);
   result.hop = { frames: N, anticipationMs: Math.round(HOP.A * 1000), anticipationMinSy: Math.min(...pre.map((q) => q.sy)), peakY: Math.max(...tl.map((q) => q.y)), maxStretchSy: Math.max(...tl.map((q) => q.sy)), landFrames: land.length, landMinSy: Math.min(...land.map((q) => q.sy)), timeline: tl, note: 'ため（縮む）→ 伸びて飛ぶ → 着地でつぶれる。前は高さの弧だけ（sy は常に 1）' };
+}
+
+// ── ミスのやられ: 共通コアのミスの長さ（missSec）を 60fps で通した回転・高さ・つぶれ ──
+{
+  const N = Math.round(C.missSec * 60), tl = [];
+  for (let f = 0; f <= N; f++) { const p = hurtPose(f / 60, C.missSec); tl.push({ f, ang: +p.ang.toFixed(3), y: +p.y.toFixed(3), sy: +p.sy.toFixed(3), wig: +p.wig.toFixed(3) }); }
+  const rate = (a, b) => +(((tl[b].ang - tl[a].ang) / ((b - a) / 60)) * 180 / Math.PI).toFixed(0);
+  result.hurt = { frames: N, hitSquashSy: tl[0].sy, peakY: Math.max(...tl.map((q) => q.y)), endAngleTurns: +(tl[N].ang / (2 * Math.PI)).toFixed(3), degPerSecEarly: rate(8, 14), degPerSecLate: rate(N - 8, N), timeline: tl, note: 'ぶつかって横につぶれる（0.1 秒）→ はね上がって回る → 減速して 2 回転ちょうど（正面）で止まる。前は同じ速さで回り続け、終わりに向きが飛んだ' };
 }
 
 // ── 共通コア: 速さ・加減速・群れ ──

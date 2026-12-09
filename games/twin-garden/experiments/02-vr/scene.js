@@ -10,6 +10,7 @@ import { stepWobble, makeWobble, LEAN } from '/shared/anim/wobble.js';
 import { makeGait, advanceGait, tripodLeg } from '/shared/anim/gait.js';
 import { turnToward } from '/shared/anim/turn.js';
 import { advanceHop, makeHopClock } from '/shared/anim/hop.js';
+import { hurtPose } from '/shared/anim/hurt.js';
 const FACE_TAU = 0.05; // 表情の部品の出入りの時定数（秒）。3τ ≈ 0.15 秒で 95%
 
 const TAU = Math.PI * 2;
@@ -352,6 +353,7 @@ export class Renderer3D {
       const blink = g.invulnT > 0 && Math.floor(t * 12) % 2 === 0;
       this.red.visible = show && !blink; this.blue.visible = show && !blink;
       this.lastDt = dt; this.happy = Math.max(0, this.happy - dt); this.phew = Math.max(0, this.phew - dt); this.puzzle = Math.max(0, this.puzzle - dt);
+      this.hurtP = hurtPose(g.phase === 'miss' ? (g.phaseLen - g.phaseT) / 60 : 99, C.missSec); // ミスのつぶれ・はね上がり・減速する回転
       const mood = g.phase === 'miss' || g.phase === 'gameover' ? 'hurt' : this.happy > 0 || g.powerT > 0 || g.phase === 'clear' || g.phase === 'complete' ? 'happy' : this.phew > 0 ? 'phew' : this.puzzle > 0 ? 'puzzled' : 'normal';
       // 待ちぼうけ（2D と同じ）: 2 人とも 4 秒動かないと相手のほうを向き、7 秒を過ぎると交互にあくび
       const still = (o) => Math.hypot(o.x - o.px, o.y - o.py) < 1e-4;
@@ -670,7 +672,8 @@ export class Renderer3D {
       u.face.smile.rotation.z = mood === 'hurt' ? 0 : Math.PI; // ミスはへの字
       for (const c of u.face.cheeks) c.visible = mood !== 'hurt';
       if (mood === 'happy') body.position.y += Math.abs(Math.sin(t * 12)) * 0.08; // うれしくて跳ねる
-      body.rotation.y = mood === 'hurt' ? t * 9 : 0; // ミスでくるくる回る
+      body.rotation.y = mood === 'hurt' && this.hurtP ? this.hurtP.ang : 0; // ミスでくるくる回る（ぶつかってつぶれてから回り、減速して正面で止まる）
+      if (mood === 'hurt' && this.hurtP) { body.position.y += this.hurtP.y; body.scale.x *= this.hurtP.sx; body.scale.y *= this.hurtP.sy; body.scale.z *= this.hurtP.sx; }
       body.rotation.x = -0.18 * yawn + (scared ? -0.12 : 0) + (phew ? -0.1 * Math.sin(Math.min(1, this.phew) * Math.PI) : 0); // ほっとして少し胸をそらす // あくび・こわがりで少しのけぞる
       body.position.x = scared ? Math.sin(t * 38) * 0.018 : 0; // こわがりは小刻みに震える
       // 頭の飾り（葉っぱ・アンテナ）のばねの揺れ: 進むと後ろへなびき（x 軸）、曲がると外へ振られ（z 軸）、止まると揺り戻して静まる

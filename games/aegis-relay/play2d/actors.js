@@ -504,6 +504,12 @@ export function createActors(R, A, fx, terrain) {
     { // 132 回目: 前後の沈み込み。縦の速さが変わると機首が下がる（加速）・上がる（減速）。ばねで少し行き過ぎてから戻る（位置のルールは変えない）
       const want = clamp(-vy / TUNING.player.speed, -1, 1), h = Math.min(dt, 1 / 30); pl.pv = (pl.pv || 0) + ((want - (pl.pt || 0)) * 160 - (pl.pv || 0) * 13) * h; pl.pt = (pl.pt || 0) + pl.pv * h;
     }
+    { // 139 回目: 切り返しのため。横の向きが逆になった瞬間に、機体が新しい向きへ ひねりを入れ（約 6°）、ばねで行きすぎてから戻る。8 方向の踏み替えでも同じ
+      const sv = Math.abs(vx) > TUNING.player.speed * 0.4 ? Math.sign(vx) : 0, h = Math.min(dt, 1 / 30);
+      if (sv && pl.lsv && sv !== pl.lsv) { pl.yv = (pl.yv || 0) + sv * 5; pl.rev = (pl.rev || 0) + 1; } // 右へ切り返すと時計回りへ ひねる
+      if (sv) pl.lsv = sv;
+      pl.yv = (pl.yv || 0) + (-(pl.yr || 0) * 260 - (pl.yv || 0) * 15) * h; pl.yr = clamp((pl.yr || 0) + pl.yv * h, -0.14, 0.14);
+    }
     const pitchS = 1 - clamp(pl.pv * 0.012, -0.07, 0.07); // 速さが増えている間は縮み（機首が下がって見える）、減っている間は伸びる
     const bi = clamp(Math.round((pl.bank + 1) * (BANKS - 1) / 2), 0, BANKS - 1), b = (bi - 4) / 4;
     const kx = (v) => v * (v >= 0 ? (b > 0 ? 1 - 0.4 * b : 1 + 0.12 * b) : (b < 0 ? 1 + 0.4 * b : 1 - 0.12 * b));
@@ -527,8 +533,8 @@ export function createActors(R, A, fx, terrain) {
     c.globalCompositeOperation = 'source-over';
     // 本体（傾きの段階ごとの絵）と合体の装備（左右から引き寄せられて噛み合う）
     c.imageSmoothingQuality = 'high'; c.globalAlpha = blink;
-    A.spr(c, 'ship' + bi, x, y, 0, 1, pitchS);
-    if (p.docked) { c.globalAlpha = blink * clamp(dk * 5); A.spr(c, 'gear' + bi, x, y, 0, 1 + (1 - din) * 1.3, pitchS); }
+    A.spr(c, 'ship' + bi, x, y, pl.yr || 0, 1, pitchS);
+    if (p.docked) { c.globalAlpha = blink * clamp(dk * 5); A.spr(c, 'gear' + bi, x, y, pl.yr || 0, 1 + (1 - din) * 1.3, pitchS); }
     if (p.docked && dk > 0.42) { // 合体中は自機の後ろに ARC の顔がのぞく（まばたき・撃つと目を細める）
       const fy = y + 8.6, bl2 = blinkAt(time, 0.11) || pl.muzzle > 0.03 ? 0.35 : 1; c.globalAlpha = blink;
       c.fillStyle = '#1a1208'; c.beginPath(); c.ellipse(x, fy, 3.5, 2.5, 0, 0, TAU); c.fill(); c.fillStyle = '#e2a93a'; c.beginPath(); c.ellipse(x, fy, 3.1, 2.1, 0, 0, TAU); c.fill();
@@ -661,5 +667,5 @@ export function createActors(R, A, fx, terrain) {
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   }
 
-  return { reset, onTick, onEvents, drawGround, drawAir, drawPartner, drawShots, drawPlayer, drawAttractShip, drawBullets, drawHitboxes, portrait, _mood: () => ({ core: coreMood, arc: arcMood, est }) };
+  return { reset, onTick, onEvents, drawGround, drawAir, drawPartner, drawShots, drawPlayer, drawAttractShip, drawBullets, drawHitboxes, portrait, _mood: () => ({ core: coreMood, arc: arcMood, est, pl }) };
 }

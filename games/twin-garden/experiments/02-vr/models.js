@@ -196,6 +196,18 @@ export function makeBlue() {
   return g;
 }
 
+// なかまよびの ♪（呼ぶ子は 2 つ、寄る子は 1 つ。材質とテクスチャは全員で 1 つ）
+let _noteMat = null;
+function noteMat() {
+  if (_noteMat) return _noteMat;
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+  x.font = 'bold 54px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 7; x.strokeStyle = 'rgba(60,30,10,0.85)'; x.fillStyle = '#ffd27a';
+  x.strokeText('♪', 32, 34); x.fillText('♪', 32, 34);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  _noteMat = new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }); SHARED_MAT.add(_noteMat);
+  return _noteMat;
+}
+
 export function makeMush(id) {
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
   const st = new THREE.Mesh(G.mushStem, MAT.mushStem); st.castShadow = true; body.add(st);
@@ -213,7 +225,8 @@ export function makeMush(id) {
   const sm = new THREE.Mesh(G.smile, MAT.eye); sm.position.set(0, 0.115, 0.152); sm.rotation.z = Math.PI; sm.scale.setScalar(0.32); body.add(sm);
   const oh = new THREE.Mesh(G.ohMouth, MAT.mouth); oh.position.set(0, 0.11, 0.155); oh.scale.set(0.4, 0.5, 0.4); oh.visible = false; body.add(oh);
   g.add(blob(0.3, 0.8));
-  g.userData.body = body; g.userData.eyes = me; g.userData.smile = sm; g.userData.oh = oh;
+  const notes = [0, 1].map(() => { const s = new THREE.Sprite(noteMat()); SHARED_GEO.add(s.geometry); s.visible = false; s.scale.setScalar(0.3); g.add(s); return s; });
+  g.userData.body = body; g.userData.eyes = me; g.userData.smile = sm; g.userData.oh = oh; g.userData.notes = notes;
   return g;
 }
 

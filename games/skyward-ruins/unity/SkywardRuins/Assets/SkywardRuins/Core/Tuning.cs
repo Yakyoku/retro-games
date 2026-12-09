@@ -12,7 +12,7 @@ namespace SkywardRuins.Core
     {
         // ---- 時間 ----
         public float fixedHz = 60f;                // 固定ステップ（指示書推奨）
-        public int maxStepsPerFrame = 5;           // 停止復帰時の大量更新を制限
+        public int maxStepsPerFrame = 6;           // 1 フレームの上限 0.1 秒＝6 回。10fps まで遊びの速さが落ちない（停止復帰時は FrameClock が 0.1 秒で切る）
 
         // ---- 論理画面（224×288 は指示書の推奨初期値。原作解像度の断定ではない） ----
         public float fieldW = 224f, fieldH = 288f;

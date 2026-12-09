@@ -14,6 +14,22 @@ static class Motion
 {
     const float Dt = 1f / 60f;
 
+    /// <summary>描画の間隔の型ごとに FrameClock を 1200 フレーム回し、遊びの速さと表示時刻のむらを返す。</summary>
+    public static (double speed, double jerkAvg, double jerkMax) LowFps(string prof, int maxSteps)
+    {
+        const float step = 1f / 60; var r = new Rng(1); var clock = new FrameClock(); long steps = 0; double real = 0, prevR = -1, jerk = 0, maxJ = 0; int frames = 0;
+        for (int f = 0; f < 1200; f++)
+        {
+            float dt = prof == "jit20-30" ? (r.Range(0, 1) < 0.5f ? 1f / 20 : 1f / 30) : prof == "hitch0.5s" ? (f % 120 == 60 ? 0.5f : 1f / 60) : 1f / int.Parse(prof);
+            float d = Math.Min(dt, FrameClock.MaxFrameDt); real += d;
+            steps += clock.Advance(dt, step, maxSteps);
+            double rt = (steps - 1 + clock.Alpha(step)) * step;
+            if (prevR >= 0 && f > 10) { double j = Math.Abs((rt - prevR) - d) / d; jerk += j; maxJ = Math.Max(maxJ, j); frames++; }
+            prevR = rt;
+        }
+        return (steps * step / real, jerk / frames, maxJ);
+    }
+
     public static void Run(Tuning T, List<AreaData> areas, Func<Sim, Rng, InputFrame> bot)
     {
         var o = new SortedDictionary<string, object>();
@@ -284,6 +300,18 @@ static class Motion
             o["blink_len_s_max"] = Math.Round(lens[^1], 3);
             o["blink_closed_ratio"] = Math.Round((double)closedFrames / (frames * N), 4);
             o["blink_formation6_same_frame_starts_10min"] = sameKindTogether;
+        }
+
+        // ---- 低い fps：描画 1 フレームごとに論理を何回進めるか（FrameClock）。遊びの速さと、補間後の表示時刻の進み方のむら ----
+        {
+            var fps = new Dictionary<string, object>();
+            foreach (var prof in new[] { "60", "45", "30", "20", "15", "12", "10", "jit20-30", "hitch0.5s" })
+            {
+                var (speed, jerkAvg, jerkMax) = LowFps(prof, T.maxStepsPerFrame);
+                fps[prof] = new Dictionary<string, object> { ["speed"] = Math.Round(speed, 3), ["jerk_avg"] = Math.Round(jerkAvg, 3), ["jerk_max"] = Math.Round(jerkMax, 3) };
+            }
+            o["lowfps_frameclock"] = fps;
+            o["lowfps_note"] = "speed＝論理の時間÷実時間（1 フレーム 0.1 秒で切った後）。jerk＝補間後の表示時刻の進みと実時間のずれの割合。旧方式（上限 5 回・溢れたら端数を捨てる）は 10fps で speed 0.833・jerk 0.167";
         }
 
         var sb = new StringBuilder("{\n");

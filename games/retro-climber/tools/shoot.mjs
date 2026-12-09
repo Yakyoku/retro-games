@@ -51,6 +51,10 @@ const SCENES = {
   hammer: { q: '?start=1&debug', run: async (p) => { await waitPlay(p); await p.evaluate(() => { const g = window.__game.run.g; g.player.hammerT = 8; g.player.invT = 99; }); await p.keyboard.press('KeyF'); await p.waitForTimeout(120); } },
   closeup: { q: '?start=1&debug', w: 1920, h: 1080, dpr: 2, run: async (p) => { await waitPlay(p, 90000); await p.evaluate(() => window.__game.save.setSetting('camera2d', 'all')); await p.waitForTimeout(8000); }, crop: { x: 0.22, y: 0.06, w: 0.56, h: 0.3 } },
   hero: { q: '?start=1&debug', w: 1920, h: 1080, dpr: 2, run: async (p) => { await waitPlay(p, 90000); await p.evaluate(() => { window.__game.run.g.player.invT = 0; }); await p.waitForTimeout(6000); }, crop: { hero: true, w: 0.2, h: 0.17 } },
+  // ぎりぎりの跳び越しの表示（倍率つきの跳び越しの点と「ぎりぎり +50」）
+  close: { q: '?start=1&debug', w: 1920, h: 1080, dpr: 2, crop: { hero: true, w: 0.24, h: 0.24 }, run: async (p) => { await waitPlay(p, 90000);
+    await p.evaluate(() => { const g = window.__game.run.g; g.player.invT = 0; g.barrels.length = 0; if (g.boss) g.boss.timer = 1e9; const x = g.player.x + 0.3, y = g.player.y; g.pops.push({ x, y: y + 0.8, n: 200, mult: 2, t: 0 }, { x, y: y + 1.35, n: 'ぎりぎり +50', mult: 1, t: 0 }); });
+    await p.waitForTimeout(250); } },
   smash: { q: '?start=1&debug', w: 1920, h: 1080, dpr: 2, crop: { hero: true, w: 0.24, h: 0.19 }, run: async (p) => {
     await waitPlay(p, 90000);
     await p.evaluate(() => { const g = window.__game.run.g, pl = g.player; pl.hammerT = 8; pl.invT = 0; pl.facing = 1; g.barrels.length = 0; if (g.boss) g.boss.timer = 1e9;   /* 無敵だと点滅して写らないことがある */

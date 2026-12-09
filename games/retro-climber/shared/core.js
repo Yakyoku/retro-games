@@ -2,7 +2,7 @@
 // 60Hz 固定刻みの決定的シミュレーション。乱数は状態に持つ。座標はメートル（x 右・y 上）。
 // 入力は 1 tick ごとに { x, y, jump, act, grab, jumpPressed, actPressed, grabPressed } を受け取る（押した瞬間は呼び出し側で 1 回だけ立てる）。
 // 起きたことは g.events に { type, ... } で積む（音・演出は呼び出し側が 1 回だけ鳴らす）。
-import { DT, DIFFICULTY, MOVE, BARREL, CRATE, BOLT, BOT, HAMMER, DEVICE, SCORE, COMBO, LIFE, TIMING } from './config.js';
+import { DT, DIFFICULTY, MOVE, BARREL, CRATE, BOLT, BOT, HAMMER, DEVICE, SCORE, COMBO, CLOSE, LIFE, TIMING } from './config.js';
 import { STAGES, TUTORIAL, surfaceY, stageById } from './stages.js';
 
 export { DT };
@@ -23,7 +23,7 @@ export function createGame({ difficulty = 'normal', stage = 0, seed = 12345, pra
     difficulty: diff.id, diff, mode, practice, seed: seed >>> 0, tick: 0,
     score, lives: lives ?? diff.lives, events: [], ladderNeedsGrab,
     stageIdx: stage, stage: null, phase: 'intro', phaseT: 0,
-    nextId: 1, snapshot: null, stats: { misses: 0, jumps: 0, smashes: 0, jumpOvers: 0, jumpOverPts: 0, bestCombo: 0 }, combo: 0,
+    nextId: 1, snapshot: null, stats: { misses: 0, jumps: 0, smashes: 0, jumpOvers: 0, jumpOverPts: 0, bestCombo: 0, closeCalls: 0 }, combo: 0,
     runFromStart: !practice && stage === 0,
   };
   startStage(g, stage);
@@ -337,9 +337,9 @@ export function comboStep(g) {
   g.lastJumpOverT = g.elapsed;
   return Math.min(COMBO.max, g.combo);
 }
-function addScore(g, n, x, y, mult = 1) {
+function addScore(g, n, x, y, mult = 1, label = null) {
   g.score += n;
-  g.pops.push({ x, y, n, mult, t: 0 });
+  g.pops.push({ x, y, n: label || n, mult, t: 0 });
   if (g.pops.length > 16) g.pops.shift();
 }
 
@@ -555,6 +555,12 @@ function collide(g) {
       addScore(g, pts, ob.cx, ob.top + 0.8, mult);
       g.stats.jumpOvers++; g.stats.jumpOverPts = (g.stats.jumpOverPts || 0) + pts; g.stats.bestCombo = Math.max(g.stats.bestCombo || 0, g.combo);
       g.events.push({ type: 'jumpOver', kind: ob.kind, x: ob.cx, y: ob.top, combo: g.combo });
+      // ぎりぎり: 足が障害物の上端から CLOSE.margin 未満の高さで越えた
+      if (p.y - ob.top < CLOSE.margin) {
+        addScore(g, SCORE.close, ob.cx, ob.top + 1.35, 1, 'ぎりぎり +' + SCORE.close);
+        g.stats.closeCalls = (g.stats.closeCalls || 0) + 1;
+        g.events.push({ type: 'closeCall', x: ob.cx, y: ob.top });
+      }
       if (g.tut && (ob.kind === 'barrel')) g.tut.flags.jumpBarrel = true;
       if (g.tut && ob.kind === 'crate') g.tut.flags.jumpCrate = true;
     }

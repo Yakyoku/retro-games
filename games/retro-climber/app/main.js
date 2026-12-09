@@ -75,7 +75,11 @@ function popTexture(n, mult = 1) {
   const key = n + 'x' + mult; if (popTex.has(key)) return popTex.get(key);
   const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d');
   g.font = '900 86px "Hiragino Sans","Noto Sans JP",system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.lineWidth = 14; g.strokeStyle = '#2a0f05'; g.strokeText(String(n), 128, 66); g.fillStyle = n >= 1000 ? '#7ff3ff' : n >= 300 ? '#7dff9a' : '#ffe14a'; g.fillText(String(n), 128, 66);
+  if (typeof n === 'string') {   // 「ぎりぎり +50」などの文字: 板の幅（256）に収まる大きさにする
+    g.font = '900 50px "Hiragino Sans","Noto Sans JP",system-ui,sans-serif';
+    const fs = Math.min(50, Math.floor(50 * 226 / g.measureText(n).width)); g.font = `900 ${fs}px "Hiragino Sans","Noto Sans JP",system-ui,sans-serif`;
+  }
+  g.lineWidth = typeof n === 'string' ? 9 : 14; g.strokeStyle = '#2a0f05'; g.strokeText(String(n), 128, 66); g.fillStyle = typeof n === 'string' ? '#ff7ad9' : n >= 1000 ? '#7ff3ff' : n >= 300 ? '#7dff9a' : '#ffe14a'; g.fillText(String(n), 128, 66);
   // 連続跳び越しの倍率（×2 など）を右上に小さく
   if (mult > 1) { g.font = '900 62px "Hiragino Sans","Noto Sans JP",system-ui,sans-serif'; g.lineWidth = 11; g.strokeText('×' + mult, 218, 30); g.fillStyle = '#ff9a3d'; g.fillText('×' + mult, 218, 30); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; popTex.set(key, t); return t;
@@ -336,7 +340,7 @@ function helpPanel(back) {
   <tr><th>ゲームパッド</th><td>左スティック／十字キー 移動・昇降　${pl.south} ジャンプ　${pl.west} 道具・装置　${pl.start} ポーズ　${pl.east} もどる<br><small>（接続中: ${input.padConnected ? pl.family : 'なし'}）</small></td></tr>
   <tr><th>タッチ</th><td>左のスティックで移動・昇降、右の大きいボタンでジャンプ、小さいボタンで道具・装置。右上 Ⅱ でポーズ</td></tr>
   <tr><th>Quest</th><td>左スティック 移動　右スティック左右 30° 回転　右 A ジャンプ　はしごの前でグリップ つかむ／もう一度で離す　つかんで左スティック上下 昇降　右トリガー 道具・装置・決定　右 B ポーズ<br>俯瞰の模型: 左スティック左右で移動・上下で昇降、右スティックで模型を回して見る</td></tr>
-  <tr><th>得点</th><td>跳び越し ${SCORE.jumpOver}　ハンマーで破壊 ${SCORE.smash}　ミナの落とし物 ${SCORE.bonus}　装置 ${SCORE.device}　面クリア ${SCORE.clear}＋残り秒×${SCORE.perSecond}</td></tr>
+  <tr><th>得点</th><td>跳び越し ${SCORE.jumpOver}　ハンマーで破壊 ${SCORE.smash}　ぎりぎりの跳び越し +${SCORE.close}　ミナの落とし物 ${SCORE.bonus}　装置 ${SCORE.device}　面クリア ${SCORE.clear}＋残り秒×${SCORE.perSecond}</td></tr>
   <tr><th>ハンマー</th><td>拾うと 8 秒。地上でだけ振れる（0.45 秒ごと）。持ったままジャンプ・昇降できるが、その間は振れない</td></tr>
   <tr><th>ミス</th><td>当たる・落ちる・時間切れで残機が 1 減り、復帰後 2 秒は無敵。ミスするとその復帰点のあとに取った得点は消える</td></tr>
   </table>`;
@@ -626,7 +630,7 @@ function resultsPanel(title) {
   const counted = !run.practice && !run.switched && g.runFromStart && !(DEBUG && (Q.has('calm') || Q.has('autoplay') || autoBot));
   const reached = g.stage.tutorial ? 'チュートリアル' : g.stage.name;
   const html = `<p class="big">${g.score.toLocaleString()}</p>
-    <p class="center">${isRecord ? '★ 最高記録を更新！<br>' : ''}到達: ${reached}　ミス ${g.stats.misses} 回　ジャンプ ${g.stats.jumps} 回（跳び越し ${g.stats.jumpOvers || 0}・最大連続 ${g.stats.bestCombo || 0}）　破壊 ${g.stats.smashes}<br>
+    <p class="center">${isRecord ? '★ 最高記録を更新！<br>' : ''}到達: ${reached}　ミス ${g.stats.misses} 回　ジャンプ ${g.stats.jumps} 回（跳び越し ${g.stats.jumpOvers || 0}・最大連続 ${g.stats.bestCombo || 0}・ぎりぎり ${g.stats.closeCalls || 0}）　破壊 ${g.stats.smashes}<br>
     ${counted ? `記録（${mode === 'vr' ? 'VR' : '2D'}・${DIFFICULTY[g.difficulty].label}）: ${save.data.records[`${mode}:${g.difficulty}`].hi.toLocaleString()}` : '練習扱いのため記録には残りません'}</p>`
     + (run.stageScores && run.stageScores.length ? `<table><tr><th>面</th><th>得点</th><th>うちクリアボーナス</th><th>ミス</th></tr>${run.stageScores.map((q) => `<tr><td>${q.name}</td><td>${q.score.toLocaleString()}</td><td>${q.bonus.toLocaleString()}</td><td>${q.misses}</td></tr>`).join('')}</table>` : '');
   const again = { mode, stage: run.practice && !run.switched ? (g.stage.tutorial ? 'tutorial' : g.stageIdx) : 0, practice: run.practice && !run.switched };

@@ -305,7 +305,7 @@ test('得点と結果の統計が一致する: 危険あり・ミスなしで通
         if (missed || ['clear', 'rescue'].includes(g.phase)) break;
       }
       if (missed || !['clear', 'rescue'].includes(g.phase)) continue;
-      const want = g.stats.jumpOverPts + (g.stats.bonuses || 0) * SCORE.bonus + g.stats.smashes * SCORE.smash + devices * SCORE.device + g.clearBonus;
+      const want = g.stats.jumpOverPts + (g.stats.closeCalls || 0) * SCORE.close + (g.stats.bonuses || 0) * SCORE.bonus + g.stats.smashes * SCORE.smash + devices * SCORE.device + g.clearBonus;
       assert.equal(g.score - s0, want, `${st.name}: 得点 ${g.score - s0} と統計からの計算 ${want}`);
       assert.ok(g.stats.jumps >= g.stats.jumpOvers, `${st.name}: ジャンプの回数 ≧ 跳び越し`);
       checked++;
@@ -336,4 +336,16 @@ test('第3面の寄り道: 左の昇降機から左へ跳ぶと寄り道の足�
   assert.equal(g.score - s0, SCORE.bonus);
   q.invT = 0; miss(g, 'barrel'); for (let i = 0; i < 60 * 3; i++) step(g, idle);
   assert.equal(g.bonuses[0].taken, false, 'ミスで復帰点に戻ると落とし物も戻る（得点も戻るため）');
+});
+
+test('ぎりぎりの跳び越し: 足が障害物の上端から 0.3m 未満で越えると +50（危険ありの自動プレイで、跳び越しの一部だけが該当する）', () => {
+  let overs = 0, close = 0;
+  for (const st of STAGES) for (let seed = 1; seed <= 6; seed++) {
+    const g = createGame({ stage: st.index, difficulty: 'normal', seed: seed * 7919 }); g.lives = 99;
+    const bot = new Bot(ROUTES[st.id], { dodge: true });
+    for (let i = 0; i < 60 * 200 && !['clear', 'rescue'].includes(g.phase); i++) step(g, bot.input(g));
+    overs += g.stats.jumpOvers; close += g.stats.closeCalls || 0;
+  }
+  assert.ok(overs > 10, `跳び越しが少ない: ${overs}`);
+  assert.ok(close > 0 && close < overs, `ぎりぎり ${close} / 跳び越し ${overs}`);
 });

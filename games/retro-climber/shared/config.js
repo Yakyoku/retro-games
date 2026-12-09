@@ -39,7 +39,9 @@ export const BOT = { w: 0.5, h: 0.6, speed: 1.1 };
 export const HAMMER = { duration: 8.0, cooldown: 0.45, swing: 0.22, activeFrom: 0.04, reach: 1.0, height: 1.25 };
 export const DEVICE = { reachX: 0.8, reachY: 0.6 };
 
-export const SCORE = { jumpOver: 100, smash: 200, device: 300, clear: 1000, perSecond: 10, bonus: 500 };
+export const SCORE = { jumpOver: 100, smash: 200, device: 300, clear: 1000, perSecond: 10, bonus: 500, close: 50 };
+// ぎりぎりの跳び越し: 障害物の上端から足までが margin（m）未満で越えたら SCORE.close を足す（危ない跳び方の見返り）
+export const CLOSE = { margin: 0.3 };
 // 連続跳び越し: 前の跳び越しから window 秒以内に次を跳び越すと倍率が上がる（最大 max 倍）。ミスで切れる
 export const COMBO = { window: 4.0, max: 4 };
 // 2D のカメラ: 縦長の画面（幅/高さ < 0.8）の「追従」で映す幅（m）。面の幅（16m＋余白）より狭くして主人公を大きく映す

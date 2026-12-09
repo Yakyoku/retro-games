@@ -8,9 +8,11 @@ globalThis.document ??= { createElement: () => ({ width: 0, height: 0, getContex
 test('3D: ノズルに握る手があり、送気の強さで指が曲がり込み親指が押し下がる', () => {
   const n = makeNozzle(), u = n.userData;
   assert.ok(u.hand && u.fingers.length === 4 && u.thumb);
-  poseNozzleHand(n, 0); const f0 = u.fingers.map((f) => f.rotation.y), t0 = u.thumb.rotation.x, s0 = u.hand.scale.x;
+  const curl = (f) => f.rotation.y + (f.userData.tip ? f.userData.tip.rotation.y : 0); // 12/9: 付け根と先の 2 節の合計
+  assert.ok(u.fingers.every((f) => f.userData.tip), '指は 2 節');
+  poseNozzleHand(n, 0); const f0 = u.fingers.map(curl), t0 = u.thumb.rotation.x, s0 = u.hand.scale.x;
   poseNozzleHand(n, 1);
-  u.fingers.forEach((f, i) => assert.ok(f.rotation.y < f0[i] - 0.5, '指 ' + i));
+  u.fingers.forEach((f, i) => assert.ok(curl(f) > f0[i] + 0.9, '指 ' + i)); // 先の節がグリップへ巻き込む向き
   assert.ok(u.thumb.rotation.x > t0 + 0.3 && u.hand.scale.x < s0);
 });
 

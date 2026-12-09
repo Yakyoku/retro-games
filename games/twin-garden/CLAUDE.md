@@ -151,6 +151,7 @@ games/twin-garden/
 - 2026-12-09 改善 106 回目（動き 8 のまま、特殊動作 8→9）: hop.js の joyLevel に turns（1 匹 0・ほか 1）と joySpin(joy, el)（踏み切り A 秒のあと sec までに smoothstep で turns 回）。2D は drawPlayerBase の ctx.rotate に足す（アカネ右回り・ソラ左回り、2π で割った余り）、3D は placeActor の body.rotation.y（ミスの回転が優先）。docs/motion/joy-spin-2d.png（mood.happy を defineProperty で固定）。試験 1 件（109 件）
 - 2026-12-09 改善 107 回目（動き 8 のまま、つなぎ 8→9）: hurt.js の HURT に ramp 0.05。角度を gf(τ) = (1 − e^(−dτ))/d − (1 − e^(−(d+1/ramp)τ))/(d+1/ramp) の比に（速さが 0 から上がって指数で減速する形の積分、T で 2 回転のまま）。最初は smoothstep を掛けたが、0.15 秒の後に速さが 32→17rad/秒へ急に落ちる角ができたのでやめた。1 フレーム目 30.4→5.1rad/秒（docs/motion/hurt-ramp.json）。試験 1 件（110 件）
 - 2026-12-09 改善 108 回目（動き 8 のまま、大きさ 8→9）: 3D の 6 面で外接箱を測り直し（アカネ 1.27・ソラ 1.1・キノコの子 0.46・イガ火 0.9）、motion-audit の sizes にイガ火の行と歩き方の新しい値、docs/motion/sizes-3d.json。測る途中で 3D のページが読み込めない（window.__app が無い）ことに気づいた: 改善 104 で scene.js のばね草の forEach の 1 行の末尾にコメントを足し、閉じかっこ }); がコメントの中に入って構文エラー。node --test と check.js は通っていた（ブラウザーでしか読まないファイル）。直して、tools/check.js に全 .js/.mjs の node --check を追加（壊した版で NG になることを確認）。改善 104〜107 の 3D は直した後にページで通し（動かす・捕獲・面の切り替え、エラー 0）
+- 2026-12-09 改善 109 回目（動き 8 のまま、低スペック 8→9）: gait.js の advanceGait が st.dph（そのフレームの位相の進み、周）を残し、STROBE（0.22〜0.42 周）と strobeFade。tripodLeg の第 5 引数 fade、persona.js の personaPose の第 4 引数 fade（跳ねは平均の高さ 2/π へ）。2D は drawBeetle の前に _legFade、3D は脚と placeActor。測定 docs/lowspec-strobe.json。2D の 1 行にまたコメントで閉じかっこを飲み込ませたが、改善 108 で入れた check.js の構文点検で見つけて直した。試験 1 件（111 件）
 
 ## 未解決・未確認
 - Quest 3 実機・iPad 実機・50 インチ実物・人の耳での試聴（docs/TEST_REPORT.md）

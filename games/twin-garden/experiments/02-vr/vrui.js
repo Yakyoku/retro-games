@@ -65,7 +65,7 @@ export class VRUI {
     if (immersive) {
       this.hudP.mesh.position.set(c.x, c.y + 1.7, far - 0.3); this.hudP.mesh.rotation.set(0, 0, 0);
       this.ban.mesh.position.set(c.x, c.y + 1.4, c.z); this.ban.mesh.rotation.set(-0.15, 0, 0);
-      this.menu.mesh.position.set(c.x, E - 0.1, c.z + 9 * s - 0.9); // 目の高さの少し下（前は 1.3m 固定で、立つと下の行が斜めに小さく見えた） this.menu.mesh.rotation.set(-0.12, 0, 0);
+      this.menu.mesh.position.set(c.x, E - 0.1, c.z + 9 * s - 0.9); this.menu.mesh.rotation.set(-0.12, 0, 0); // 目の高さの少し下（前は 1.3m 固定で、立つと下の行が斜めに小さく見えた）
     } else {
       // 庭の奥の縁に HUD（低く）、その上にお知らせ、その上にメニュー（目の高さあたり）。庭の上には重ねない
       const f = Math.max(0.6, Math.hypot(far, c.y - E) / 1.26);

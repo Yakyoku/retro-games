@@ -61,6 +61,26 @@ static class Program
         }
         Check(tanks >= 5 && movers >= tanks * 0.9, $"tanks drive along roads ({movers}/{tanks})");
         Check(jitter == 0, "tanks never flip direction within a quarter second");
+        // 戦車が撃つとき：予兆の間は止まり、撃った瞬間に撃った向きの逆へ反動
+        {
+            int kicks = 0, kicksStopped = 0;
+            for (int area = 0; area < Areas.Count; area++)
+            {
+                var ks = new Sim(T, Areas, Difficulty.Practice, new AssistSettings(), area, 11); var lastKick = new Dictionary<int, float>();
+                for (int f = 0; f < 60 * 40; f++)
+                {
+                    ks.Step(default);
+                    foreach (var g in ks.Ground)
+                    {
+                        if (g.kind != SpawnKind.Tank) continue;
+                        float lk = lastKick.TryGetValue(g.uid, out var v) ? v : 0;
+                        if (g.kick > lk + 0.1f) { kicks++; if (g.spd == 0) kicksStopped++; }
+                        lastKick[g.uid] = g.kick;
+                    }
+                }
+            }
+            Check(kicks > 0 && kicksStopped == kicks, $"tanks stop to aim and kick back when firing ({kicksStopped}/{kicks})");
+        }
         // 旋回の傾き：最大 30°、1 フレームの変化は BankRate 以下、まっすぐ飛ぶと 0 に戻る
         { float rl = 0, mx = 0, st = 0; for (int i = 0; i < 60; i++) { float n2 = Looks.RollStep(rl, 2.5f); st = Math.Max(st, Math.Abs(n2 - rl)); rl = n2; mx = Math.Max(mx, Math.Abs(rl)); }
           for (int i = 0; i < 60; i++) rl = Looks.RollStep(rl, 0);

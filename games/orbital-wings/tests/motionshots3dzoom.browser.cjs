@@ -1,0 +1,74 @@
+// 「動き」の根拠の連続コマ（3D・拡大）: カメラの setViewOffset で対象のまわりだけを画面いっぱいに描く（切り抜きより細かく写る）。
+// ピコの表情、2 面のボスの目の向き、面ごとの爆発、ウォーカーの振り向き（足の踏み替え）を撮る。
+// 使い方: （リポジトリのルートでビルド後）node tests/motionshots3dzoom.browser.cjs <出力フォルダ>。GPU なしは swiftshader で描く（10 分ほど）
+const { chromium } = require('playwright'); const route = require('./serve.cjs'); const fs = require('fs'); const path = require('path');
+const OUT = process.argv[2] || '.';
+const W = 960, H = 540;
+(async () => {
+  const b = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist'] });
+  const ctx = await b.newContext({ viewport: { width: W, height: H } }); await route(ctx, path.join(__dirname, '../../../dist'));
+  const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
+  await pg.goto('https://ow.test/3d/'); await pg.waitForFunction(() => typeof __ow === 'object'); await pg.waitForTimeout(1000); await pg.mouse.click(W / 2, H / 2);
+  await pg.waitForFunction(() => __ow.screen === 'title'); await pg.waitForTimeout(1500);
+  await pg.evaluate(() => {
+    window.__t = 0;
+    window.__step = (n, inp = {}, each) => { const g = __ow.game, R = __ow.renderer; if (__t < (R.lastNow || 0)) __t = R.lastNow || 0; for (let i = 0; i < n; i++) { if (each) each(i); g.tick(typeof inp === 'function' ? inp(i) : inp); __ow.handleEvents(g.drainEvents()); __t += 1 / 60; R.render(g, 1, __t); } };
+    window.__run = (n, inp = {}) => { const g = __ow.game; for (let i = 0; i < n; i++) { g.tick(typeof inp === 'function' ? inp(i) : inp); __ow.handleEvents(g.drainEvents()); } };
+    // ルールの座標 → 画面（描画バッファ）の座標
+    window.__zoomTo = (x, y, z, zoom) => {
+      const R = __ow.renderer, cam = R.camera; cam.clearViewOffset(); cam.updateMatrixWorld();
+      const v = [x - R.cam - 16, y - 9, -z, 1], mul = (m, v) => [0, 1, 2, 3].map((r) => m[r] * v[0] + m[4 + r] * v[1] + m[8 + r] * v[2] + m[12 + r] * v[3]);
+      const c = mul(cam.projectionMatrix.elements, mul(cam.matrixWorldInverse.elements, v)), cv = R.renderer.domElement, BW = cv.width, BH = cv.height;
+      const px = (c[0] / c[3] * 0.5 + 0.5) * BW, py = (0.5 - c[1] / c[3] * 0.5) * BH, cw = BW / zoom, ch = BH / zoom;
+      cam.setViewOffset(BW, BH, px - cw / 2, py - ch / 2, cw, ch);
+    };
+    window.__unzoom = () => __ow.renderer.camera.clearViewOffset();
+    window.__newSheet = (cols, rows, w, h) => { const c = document.createElement('canvas'); c.width = cols * w; c.height = rows * (h + 24); const x = c.getContext('2d'); x.fillStyle = '#111'; x.fillRect(0, 0, c.width, c.height); window.__sheet = { c, x, w, h, cols, n: 0 }; };
+    window.__put = async (b64, label) => { const s = __sheet, img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode(); const i = s.n++, cx = (i % s.cols) * s.w, cy = Math.floor(i / s.cols) * (s.h + 24); s.x.drawImage(img, cx, cy, s.w, s.h); s.x.fillStyle = '#fff'; s.x.font = '14px sans-serif'; s.x.fillText(label, cx + 5, cy + s.h + 17); };
+  });
+  // 1 コマ: 対象へ寄せて（時間は進めずに）描き直し、画面全体を撮って縮小して並べる
+  const snap = async (label, getXYZ, zoom) => {
+    await pg.evaluate(([src, zoom]) => { const [x, y, z] = (0, eval)(src)(); __zoomTo(x, y, z, zoom); const R = __ow.renderer; R.render(__ow.game, 1, __t); }, [getXYZ, zoom]);
+    const cv = await pg.$('canvas'); const buf = await cv.screenshot({ timeout: 180000 });
+    await pg.evaluate(([b, l]) => __put(b, l), [buf.toString('base64'), label]); await pg.evaluate(() => __unzoom());
+  };
+  const save = async (name) => { const url = await pg.evaluate(() => __sheet.c.toDataURL()); fs.writeFileSync(path.join(OUT, name), Buffer.from(url.split(',')[1], 'base64')); console.log('wrote', name); };
+  const t0 = Date.now(), log = (m) => console.log(((Date.now() - t0) / 1000).toFixed(0) + 's', m);
+
+  // A. ピコ: うれしい（大）の移り変わり（3 フレームごと → 後半は 6 フレームごと）
+  await pg.evaluate(() => { __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; g.debugFullPower(); __ow.paused = true; __run(160); __step(40, (i) => ({ my: i < 20 ? 0.5 : -0.5 })); __step(20); const R = __ow.renderer; R.picoMood = { m: 'happy', k: 1, until: __t + 0.9, at: __t }; });
+  await pg.evaluate(() => __newSheet(8, 1, 192, 108));
+  const OPT = '() => { const o = __ow.game.optionPos(0); return [o.x, o.y, o.z || 0]; }';
+  for (let k = 0; k < 8; k++) { await snap(`ピコ うれしい ${[0, 3, 6, 9, 12, 54, 60, 66][k]}f`, OPT, 14); await pg.evaluate((k) => __step([3, 3, 3, 3, 42, 6, 6, 6][k], () => { __ow.game.enemies.length = 0; return {}; }), k); }
+  await save('motion3dz-pico.png'); log('pico');
+
+  // B. 2 面のボスの目: 自機を上へ動かして追う → 下へ一気に移す（5 tick ごと）
+  await pg.evaluate(() => { __ow.startGame('practice', 2, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true; g.debugSkipToBoss(); for (let i = 0; i < 4000 && !g.boss; i++) __run(1); __run(300); g.player.y = 4; __step(20, {}, () => { g.boss.open = 1; g.ebullets.length = 0; }); });
+  await pg.evaluate(() => __newSheet(8, 1, 192, 108));
+  const BOSS = '() => { const b = __ow.game.boss; return [b.x - 0.2, b.y, b.z || 0]; }';
+  for (let k = 0; k < 8; k++) { if (k === 4) await pg.evaluate(() => { __ow.game.player.y = 2; }); const py = await pg.evaluate(() => __ow.game.player.y.toFixed(1)); await snap(`番人の目 自機y=${py}`, BOSS, 4.5); await pg.evaluate((k) => __step(5, k < 4 ? { my: 1 } : {}, () => { __ow.game.boss.open = 1; __ow.game.ebullets.length = 0; }), k); }
+  await save('motion3dz-gaze.png'); log('gaze');
+
+  // C. 面ごとの空気: 同じ爆発（中）を 1・4・6・7 面で、20 tick ごと
+  await pg.evaluate(() => __newSheet(4, 4, 192, 108));
+  for (const st of [1, 4, 6, 7]) {
+    await pg.evaluate((st) => { __ow.startGame('practice', st, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true; __run(30); g.enemies.length = 0; __step(2, () => { g.enemies.length = 0; return {}; }); window.__ex = [g.camX + 20, 10, 0]; __ow.renderer.explode(__ex[0], __ex[1], 0, 'm', 'dart', undefined, 0, 0); }, st);
+    for (let k = 0; k < 4; k++) { const nm = await pg.evaluate(() => __ow.renderer.med?.name || ''); await snap(`${st}面 ${nm} +${k * 20}t`, '() => __ex', 3); await pg.evaluate(() => __step(20, () => { __ow.game.enemies.length = 0; __ow.game.ebullets.length = 0; return {}; })); }
+  }
+  await save('motion3dz-medium.png'); log('medium');
+
+  // D. ウォーカーの振り向き（足の踏み替え）: 左へ歩くウォーカーの右へ自機を置いて向きを変えさせる（3 tick ごと）
+  const found = await pg.evaluate(() => {
+    __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true;
+    const ft = () => g.enemies.find((q) => q.type === 'walker' && !q.dead && q.anchor === 'f' && q.jump === 0 && q.crouch === 0 && q.vx < -0.04 && q.x > g.camX + 8 && q.x < g.camX + 22);
+    let w = null; for (let i = 0; i < 12000 && !(w = ft()); i++) __run(1, { my: 0.1 });
+    if (!w) return false; window.__w = w; __step(6, () => { g.player.x = w.x - 6; return {}; }); g.player.x = w.x + 5; return true;
+  });
+  if (found) {
+    await pg.evaluate(() => __newSheet(5, 2, 192, 108));
+    const WK = '() => [__w.x, __w.y, __w.z || 0]';
+    for (let k = 0; k < 10; k++) { await snap(`振り向き +${k * 3}t`, WK, 5); await pg.evaluate(() => __step(3, () => { const g = __ow.game; g.player.x = Math.max(g.player.x, __w.x + 3); return {}; })); }
+    await save('motion3dz-walker.png'); log('walker');
+  }
+  console.log(errs.join(';') || 'no errors'); await b.close();
+})();

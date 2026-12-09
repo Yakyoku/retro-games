@@ -296,8 +296,9 @@ export class City {
     const poles = new THREE.InstancedMesh(poleGeo, new THREE.MeshStandardMaterial({ color: 0x3a4048, roughness: 0.5, metalness: 0.6 }), lampX.length * 2);
     const bulbs = new THREE.InstancedMesh(new THREE.BoxGeometry(0.26, 0.04, 0.6), new THREE.MeshBasicMaterial({ color: dark ? 0xfff0c8 : 0xdddddd, toneMapped: !dark }), lampX.length * 2);
     let li = 0; const lampPts = [];
-    for (const x of lampX) for (const side of [0, 1]) { const z = side ? 24.5 : 3.5, ry = side ? Math.PI : 0; m4.compose(P.set(x, -0.14, z), q.setFromEuler(new THREE.Euler(0, ry, 0)), one); poles.setMatrixAt(li, m4);
+    for (const x of lampX) for (const side of [0, 1]) { if (!side && Math.abs(x) < 12) continue; /* 登るビルの正面の手前側には置かない（灯具がカメラの通り道 z≈5.2・高さ 6m にあり、主人公が 6m 前後のとき 1m 先に大きな灰色の板として写っていた） */ const z = side ? 24.5 : 3.5, ry = side ? Math.PI : 0; m4.compose(P.set(x, -0.14, z), q.setFromEuler(new THREE.Euler(0, ry, 0)), one); poles.setMatrixAt(li, m4);
       const bz = z + (side ? -1.6 : 1.6); bulbs.setMatrixAt(li, m4.compose(P.set(x, 6.04, bz), q.identity(), one)); lampPts.push([x, 6.0, bz]); li++; }
+    poles.count = bulbs.count = li;
     poles.castShadow = false; this.group.add(poles, bulbs);
     if (dark) { // 夜の街灯: にじみと、路面の光の円
       const gp = new THREE.BufferGeometry(); gp.setAttribute('position', new THREE.Float32BufferAttribute(lampPts.flat(), 3));

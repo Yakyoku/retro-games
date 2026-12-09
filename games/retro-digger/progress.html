@@ -51,6 +51,15 @@
     <tbody id="rows"></tbody>
   </table>
 </section>
+<section id="motionSec" hidden>
+  <b>動き（32 観点・対象外を含む）</b>
+  <p class="meta" id="motionMeta"></p>
+  <img id="motionSheet" alt="動きのコマ表（主人公の歩き 8 枚と表情の一覧）" style="max-width:100%;height:auto;border-radius:8px;margin:8px 0">
+  <table>
+    <thead><tr><th>#</th><th>観点</th><th>点数</th><th>根拠（記録・コマ表）</th><th>10 点に上げる具体策</th></tr></thead>
+    <tbody id="motionRows"></tbody>
+  </table>
+</section>
 <section>
   <div class="card"><b>自走の間隔と期限</b><p id="schedule"></p></div>
 </section>
@@ -79,6 +88,17 @@
       return '<tr class="' + (c === firstLow && low < 10 ? 'low' : '') + '"><td class="name">' + esc(c.name) + '</td><td class="score" style="color:' + col(c.score) + '">' + c.score + '</td><td>' + esc(c.reason) + '</td><td>' + esc(c.plan) + '</td></tr>';
     }).join('');
     document.getElementById('schedule').textContent = d.schedule || '';
+    if (d.motion) {
+      var m = d.motion, ap = m.items.filter(function (i) { return i.score != null; });
+      var ms = ap.reduce(function (a, i) { return a + i.score; }, 0);
+      document.getElementById('motionSec').hidden = false;
+      document.getElementById('motionMeta').textContent = '採点 ' + ap.length + ' 観点の平均 ' + (ms / ap.length).toFixed(2) + ' 点・対象外 ' + (m.items.length - ap.length) + '。根拠: ' + m.tool + '。根拠のない点は 8 点まで。';
+      document.getElementById('motionSheet').src = m.sheet;
+      document.getElementById('motionRows').innerHTML = m.items.map(function (i) {
+        var s = i.score == null ? '<td class="score" style="color:var(--muted,#888);font-size:.8em">対象外</td>' : '<td class="score" style="color:' + col(i.score) + '">' + i.score + '</td>';
+        return '<tr><td>' + i.n + '</td><td class="name">' + esc(i.name) + '</td>' + s + '<td>' + esc(i.evidence) + '</td><td>' + esc(i.plan) + '</td></tr>';
+      }).join('');
+    }
     document.getElementById('weekend').innerHTML = d.weekend.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('');
     document.getElementById('history').innerHTML = d.history.slice().reverse().map(function (h) { return '<li><span class="meta">' + new Date(h.at).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' }) + '</span>　' + esc(h.note) + '</li>'; }).join('');
   })();

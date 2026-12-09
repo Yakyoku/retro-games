@@ -1,0 +1,183 @@
+// 「動き」の観点の測定（2D 版の骨格と同じ計算を Node で動かし、毎フレームの数値を記録する）
+// 使い方: node tools/e2e/motion-measure.mjs [出力 JSON]  （games/night-shaft で）
+// 実際のゲーム（Game）にキー入力を与え、描画と同じ Animator で姿勢を出す。画面は使わない。
+import { writeFileSync } from 'node:fs';
+import { Game } from '../../shared/core/game.js';
+import { Animator, playerAnimState, enemyAnimState, SKEL } from '../../shared/art/pose.js';
+
+const FPS = +(process.env.FPS || 60), DT = 1 / FPS;
+const R = {};
+const round = (v, n = 3) => Math.round(v * 10 ** n) / 10 ** n;
+
+// 平らな廊下に立つプレイヤー（敵なし）
+function setup() {
+  const g = new Game({ stageIndex: 1, noEnemies: true });
+  // 第1ビルの最上階（x=1.2 から右へ 8m は床が続く）
+  for (let i = 0; i < 30; i++) { g.step(DT, {}); g.drainEvents(); }
+  return g;
+}
+// 1 フレーム進め、姿勢を返す
+function frame(g, A, inp, t) {
+  g.step(DT, inp); const ev = g.drainEvents();
+  const s = playerAnimState(g.player, t);
+  const o = A.update(DT, s);
+  return { o, ev, s };
+}
+// 足の接地点（かかと・つま先の低い方）の世界座標
+function contacts(p, o) {
+  const f = Math.sign(o.faceV || 1) * Math.max(0.22, Math.abs(o.faceV));
+  return o.pose.legs.map((L) => {
+    const pts = [L.heel, L.toe];
+    const low = pts[0][1] <= pts[1][1] ? pts[0] : pts[1];
+    return { x: p.x + f * low[0], y: low[1], minY: Math.min(L.heel[1], L.toe[1]) };
+  });
+}
+
+// ---- 1 歩き/走り: 足すべり・歩幅と速度・加速・前傾・腕振り・頭の揺れ・接地 ----
+{
+  const g = setup(); const A = new Animator(1); let t = 0;
+  for (let i = 0; i < 20; i++) frame(g, A, {}, (t += DT));
+  const x0 = g.player.x; const log = [];
+  for (let i = 0; i < FPS * 1.5; i++) { const r = frame(g, A, { right: true }, (t += DT)); log.push({ x: g.player.x, vx: (g.player.x - (log.at(-1)?.x ?? x0)) / DT, c: contacts(g.player, r.o), o: r.o, step: r.o.step }); }
+  // 加速（実際の位置の速さ・見た目の速さ）
+  const vmax = Math.max(...log.map((l) => l.vx));
+  const tPos90 = log.findIndex((l) => l.vx >= vmax * 0.9) * DT;
+  const tAnim90 = log.findIndex((l) => l.o.speed >= 3.2 * 0.9) * DT;
+  // 足すべり（接地中の足が 1 フレームに水平に動いた量）。歩きだしの 0.4 秒は除く
+  let slips = [], ratio = [], minYs = [];
+  for (let i = Math.round(FPS * 0.4) + 1; i < log.length; i++) {
+    for (const k of [0, 1]) {
+      const a = log[i - 1].c[k], b = log[i].c[k];
+      if (a.y < 0.012 && b.y < 0.012) { slips.push(Math.abs(b.x - a.x)); ratio.push(log[i].vx > 0 ? (log[i].vx - (b.x - a.x) / DT) / log[i].vx : 0); }
+      minYs.push(b.minY);
+    }
+  }
+  slips.sort((a, b) => a - b);
+  // 歩幅: 足音（位相 π ごと）の間の移動距離と時間
+  const steps = log.map((l, i) => (l.step ? i : -1)).filter((i) => i > FPS * 0.4);
+  const strideLen = steps.length > 1 ? (log[steps.at(-1)].x - log[steps[0]].x) / (steps.length - 1) : 0;
+  const stepT = steps.length > 1 ? (steps.at(-1) - steps[0]) * DT / (steps.length - 1) : 0;
+  // 腕と脚の位相（奥の腕の手の前後 と 手前の脚の足首の前後 の相関: 逆側の手足が同時に前 → 正）
+  const steady = log.slice(Math.round(FPS * 0.5));
+  const corr = (xs, ys) => { const mx = xs.reduce((a, b) => a + b) / xs.length, my = ys.reduce((a, b) => a + b) / ys.length; let n = 0, dx = 0, dy = 0; xs.forEach((x, i) => { n += (x - mx) * (ys[i] - my); dx += (x - mx) ** 2; dy += (ys[i] - my) ** 2; }); return n / Math.sqrt(dx * dy); };
+  const armLeg = corr(steady.map((l) => l.o.pose.arms[1].hand[0] - l.o.pose.hip[0]), steady.map((l) => l.o.pose.legs[0].ankle[0] - l.o.pose.hip[0]));
+  const heads = steady.map((l) => l.o.pose.head[1]);
+  const leanDeg = steady.reduce((a, l) => a + l.o.pose.lean, 0) / steady.length * 180 / Math.PI;
+  // 両足が浮く瞬間（走り）
+  const flight = steady.filter((l) => l.c[0].y > 0.015 && l.c[1].y > 0.015).length / steady.length;
+  // 1 歩の中のかかと → つま先（手前の脚の接地の最初と最後のどちらが低いか）
+  const heelToe = (() => { let heelFirst = 0, toeLast = 0, n = 0; let on = false; for (let i = 1; i < steady.length; i++) { const L = steady[i].o.pose.legs[0]; const g0 = Math.min(L.heel[1], L.toe[1]) < 0.012; if (g0 && !on) { n++; if (L.heel[1] <= L.toe[1] + 1e-4) heelFirst++; } if (!g0 && on) { const P = steady[i - 1].o.pose.legs[0]; if (P.toe[1] <= P.heel[1] + 1e-4) toeLast++; } on = g0; } return { n, heelFirst, toeLast }; })();
+  R.walk = { speed: round(vmax, 2), slipMedianCm: round(slips[slips.length >> 1] * 100, 2), slipP90Cm: round(slips[Math.floor(slips.length * 0.9)] * 100, 2), slipMaxCm: round(slips.at(-1) * 100, 2),
+    footSpeedRatioMedian: round(ratio.sort((a, b) => a - b)[ratio.length >> 1], 3),
+    strideM: round(strideLen, 3), stepSec: round(stepT, 3), stepsPerSec: round(1 / stepT, 2),
+    accelTo90pctSec_position: round(tPos90, 3), accelTo90pctSec_pose: round(tAnim90, 3),
+    leanDeg: round(leanDeg, 1), flightFrac: round(flight, 3), armLegCorr: round(armLeg, 3), headBobCm: round((Math.max(...heads) - Math.min(...heads)) * 100, 1),
+    footBelowFloorMinCm: round(Math.min(...minYs) * 100, 2), heelToe };
+  // 止まる: 位置が止まるまで・見た目の速さが 10% 未満になるまで・コートの裾が落ち着くまで
+  const stopLog = [];
+  for (let i = 0; i < FPS * 2; i++) { const xb = g.player.x; const r = frame(g, A, {}, (t += DT)); stopLog.push({ v: (g.player.x - xb) / DT, s: r.o.speed, hem: r.o.hem, kind: r.o.pose.kind, hemV: A.hemV }); }
+  const settle = stopLog.findIndex((l, i) => stopLog.slice(i).every((m) => Math.abs(m.hemV) < 0.05));
+  R.stop = { posStopSec: round(stopLog.findIndex((l) => Math.abs(l.v) < 0.01) * DT, 3), poseSpeedBelow10pctSec: round(stopLog.findIndex((l) => l.s < 0.32) * DT, 3), hemSettleSec: round(settle * DT, 3),
+    hemOvershoot: round(Math.max(...stopLog.map((l) => l.hem)) - stopLog.at(-1).hem, 3) };
+  // 振り向き（右→左）
+  const turnLog = [];
+  for (let i = 0; i < FPS * 0.6; i++) { const r = frame(g, A, { left: true }, (t += DT)); turnLog.push(r.o.faceV); }
+  const tStart = turnLog.findIndex((v) => v < 0.99), tEnd = turnLog.findIndex((v) => v <= -0.99);
+  const maxDeltaPerFrame = Math.max(...turnLog.slice(1).map((v, i) => Math.abs(v - turnLog[i])));
+  R.turn = { flipSec: round((tEnd - tStart + 1) * DT, 3), maxFaceDeltaPerFrame: round(maxDeltaPerFrame, 3) };
+}
+
+// ---- 入力から動き出しまで ----
+{
+  const g = setup(); const A = new Animator(2); let t = 0; const x0 = g.player.x; let n = 0;
+  for (; n < 30; n++) { frame(g, A, { right: true }, (t += DT)); if (Math.abs(g.player.x - x0) > 1e-4) break; }
+  R.latency = { framesToMove: n + 1, ms: round((n + 1) * DT * 1000, 1) };
+}
+
+// ---- ジャンプ: 高さの軌跡（放物線の当てはめ）・予備動作・着地の沈み込み ----
+{
+  const g = setup(); const A = new Animator(3); let t = 0;
+  for (let i = 0; i < 30; i++) frame(g, A, {}, (t += DT));
+  const y0 = g.player.y; const L = []; let jumped = false;
+  for (let i = 0; i < FPS * 1.4; i++) { const r = frame(g, A, i === 0 ? { jump: true } : {}, (t += DT)); L.push({ y: g.player.y - y0, air: !g.player.grounded, hip: r.o.pose.hip[1], kind: r.o.pose.kind }); if (!g.player.grounded) jumped = true; }
+  const air = L.filter((l) => l.air);
+  // 2 次式の当てはめ（最小二乗）
+  const ts = air.map((_, i) => i * DT), ys = air.map((l) => l.y);
+  const S = (f) => ts.reduce((a, tt, i) => a + f(tt, ys[i]), 0);
+  const n = ts.length, s1 = S((x) => x), s2 = S((x) => x * x), s3 = S((x) => x ** 3), s4 = S((x) => x ** 4), sy = S((x, y) => y), sxy = S((x, y) => x * y), sx2y = S((x, y) => x * x * y);
+  const M = [[n, s1, s2], [s1, s2, s3], [s2, s3, s4]], V = [sy, sxy, sx2y];
+  const det = (m) => m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+  const D = det(M); const sol = [0, 1, 2].map((k) => det(M.map((row, i) => row.map((v, j) => (j === k ? V[i] : v)))) / D);
+  const resid = Math.sqrt(ys.reduce((a, y, i) => a + (y - (sol[0] + sol[1] * ts[i] + sol[2] * ts[i] ** 2)) ** 2, 0) / n);
+  const landI = L.findIndex((l, i) => i > 2 && !l.air);
+  const hips = L.slice(landI, landI + Math.round(FPS * 0.3)).map((l) => l.hip);
+  // 予備動作: 押した次のフレームにもう浮いているか
+  R.jump = { gravityFit: round(-2 * sol[2], 2), fitResidCm: round(resid * 100, 2), apexM: round(Math.max(...ys), 3), airSec: round(air.length * DT, 3),
+    anticipationFrames: L.findIndex((l) => l.air), landSquashCm: round((SKEL.hip - Math.min(...hips)) * 100, 1), landSquashSec: 0.22 };
+}
+
+// ---- 待機 30 秒: 呼吸・重心の揺れ・待機の仕草の間隔・まばたき ----
+{
+  const g = setup(); const A = new Animator(4); let t = 0; const F = []; const blinks = []; let prevB = false; const hips = []; const fid = [];
+  for (let i = 0; i < FPS * 30; i++) { const r = frame(g, A, {}, (t += DT)); if (r.o.blink && !prevB) blinks.push(t); prevB = r.o.blink; hips.push(r.o.pose.hip); const f = A.fidget ? A.fidget.type : null; if (f && f !== F.at(-1)?.type) F.push({ type: f, t: round(t, 2) }); else if (!f && F.length && F.at(-1).end == null) F.at(-1).end = round(t, 2); }
+  const bi = blinks.slice(1).map((b, i) => b - blinks[i]);
+  R.idle = { fidgets: F.map((f) => `${f.type}@${f.t}s`), fidgetTypes: [...new Set(F.map((f) => f.type))].length, breathPeriodSec: round(2 * Math.PI / 2.1, 2),
+    hipSwayCm: round((Math.max(...hips.map((h) => h[0])) - Math.min(...hips.map((h) => h[0]))) * 100, 1),
+    blinkCount: blinks.length, blinkIntervalMinSec: round(Math.min(...bi), 2), blinkIntervalMaxSec: round(Math.max(...bi), 2), blinkLenSec: 0.13 };
+}
+
+// ---- 動きのつなぎ: 状態が変わる前後で、腰から見た関節が 1 フレームに飛ぶ量（最大） ----
+{
+  const pts = (P) => [P.head, P.neck, P.shoulder, ...P.legs.flatMap((L) => [L.knee, L.ankle, L.toe]), ...P.arms.flatMap((a) => [a.elbow, a.hand])].map((q) => [q[0] - P.hip[0], q[1]]);
+  const cases = {};
+  const seq = [['idle', 20, {}], ['move', 40, { right: true }], ['jump', 1, { right: true, jump: true }], ['air', 50, { right: true }], ['stop', 30, {}], ['crouch', 30, { down: true }], ['stand', 30, {}], ['fire', 1, { fire: true }], ['aim', 30, {}], ['turnL', 30, { left: true }], ['stopL', 30, {}]];
+  const g = setup(); const A = new Animator(5); let t = 0; let prev = null, prevKind = null;
+  for (const [name, n, inp] of seq) for (let i = 0; i < n; i++) {
+    const r = frame(g, A, inp, (t += DT)); const P = r.o.pose; const q = pts(P);
+    if (prev) { const d = Math.max(...q.map((v, j) => Math.hypot(v[0] - prev[j][0], v[1] - prev[j][1]))); const key = prevKind !== P.kind ? `${prevKind}→${P.kind}` : P.kind; cases[key] = Math.max(cases[key] || 0, d); }
+    prev = q; prevKind = P.kind;
+  }
+  // やられ（走っている途中で撃たれた想定）: 走りの姿勢から dead に変わる瞬間
+  const A2 = new Animator(6); let last = null; let deadJump = 0;
+  for (let i = 0; i < 40; i++) { const s = { x: i * 0.053, face: 1, kind: i < 30 ? 'move' : 'dead', air: false, vy: 0, t: i * DT, deadT: i < 30 ? 0 : (i - 30) * DT, calm: false }; const o = A2.update(DT, s); const q = pts(o.pose); if (last && i === 30) deadJump = Math.max(...q.map((v, j) => Math.hypot(v[0] - last[j][0], v[1] - last[j][1]))); last = q; }
+  cases['move→dead(敵)'] = deadJump;
+  R.transitions = Object.fromEntries(Object.entries(cases).filter(([k]) => k.includes('→')).map(([k, v]) => [k, round(v * 100, 1) + 'cm']));
+  R.transitionsMaxSteadyCm = Object.fromEntries(Object.entries(cases).filter(([k]) => !k.includes('→')).map(([k, v]) => [k, round(v * 100, 1)]));
+}
+
+// ---- 重心: 腰の真下が両足の間（支持の範囲）に入っている割合（立ち・構え・しゃがみ・待機の仕草） ----
+{
+  const res = {};
+  for (const kind of ['idle', 'aim', 'crouch', 'aimLow', 'victory', 'defeat']) {
+    const A = new Animator(7); let inside = 0, n = 0;
+    for (let i = 0; i < FPS * 12; i++) { const o = A.update(DT, { x: 0, face: 1, kind, air: false, vy: 0, t: i * DT, calm: true, aimTarget: kind.startsWith('aim') ? 1 : 0 }); const P = o.pose; const com = (P.hip[0] * 0.5 + P.chest[0] * 0.35 + P.head[0] * 0.15); const xs = P.legs.flatMap((L) => (Math.min(L.heel[1], L.toe[1]) < 0.03 || L.knee[1] < 0.1 ? [L.heel[0], L.toe[0], L.knee[1] < 0.1 ? L.knee[0] : L.heel[0]] : [])); if (xs.length) { n++; if (com >= Math.min(...xs) - 0.01 && com <= Math.max(...xs) + 0.01) inside++; } }
+    res[kind] = round(inside / Math.max(1, n), 3);
+  }
+  R.balance = res;
+}
+
+// ---- 敵: 歩く速さのばらつき・仕草の種類・重なり（第1ビルを無敵で 120 秒） ----
+{
+  const g = new Game({ stageIndex: 1, invincible: true }); let t = 0; const speeds = {}; const overlaps = { n: 0, frames: 0 }; const starts = []; const seen = new Set();
+  for (let i = 0; i < 20 * 120; i++) {
+    g.step(1 / 20, {}); g.drainEvents(); t += 1 / 20;
+    for (const e of g.enemies) { if (!e.alive) continue; if (!seen.has(e.id)) { seen.add(e.id); starts.push(round(t, 2)); } if (e.moving && e._lx != null) { const v = Math.abs(e.x - e._lx) * 20; (speeds[e.type] ||= []).push(v); } e._lx = e.x; }
+    const al = g.enemies.filter((e) => e.alive);
+    for (let a = 0; a < al.length; a++) for (let b = a + 1; b < al.length; b++) if (Math.abs(al[a].y - al[b].y) < 0.5 && Math.abs(al[a].x - al[b].x) < 0.35) overlaps.n++;
+    overlaps.frames++;
+  }
+  const stat = (a) => { a = a.filter((v) => v > 0.05).sort((x, y) => x - y); return a.length ? { median: round(a[a.length >> 1], 2), p10: round(a[Math.floor(a.length * 0.1)], 2), p90: round(a[Math.floor(a.length * 0.9)], 2) } : null; };
+  R.enemies = { speedsByType: Object.fromEntries(Object.entries(speeds).map(([k, v]) => [k, stat(v)])), overlapFramesPer1000: round(overlaps.n / overlaps.frames * 1000, 1), spawnTimes: starts.slice(0, 12) };
+}
+
+// ---- 大きさと速さ ----
+{
+  const H = SKEL.hip + SKEL.torso + SKEL.neck + SKEL.headR * 1.95; const v = 3.2, jumpV = 5.4, G = 16;
+  R.scale = { heightM: round(H, 2), playerSpeed: v, playerSpeedPerHeight: round(v / H, 2), enemyWalkNormal: 1.6, enemyPerHeight: round(1.6 / H, 2), jumpApexM: round(jumpV ** 2 / (2 * G), 2), jumpPerHeight: round(jumpV ** 2 / (2 * G) / H, 2), gravity: G };
+}
+
+// ---- フレームの速さに左右されないか（20fps と 60fps の足すべりの差は FPS=20 で別に実行） ----
+R.fps = FPS;
+const out = process.argv[2];
+if (out) writeFileSync(out, JSON.stringify(R, null, 2));
+console.log(JSON.stringify(R, null, 2));

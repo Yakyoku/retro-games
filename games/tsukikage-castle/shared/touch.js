@@ -1,4 +1,5 @@
 // 月影の魔城 — タッチ操作。指で触れたときだけ表示（マウスでは出ない）。複数の指に対応（移動しながら跳ぶ・投げる）。
+import { touchDir } from './input.js';
 // 左: 触れた場所が中心になる方向の円（上下左右）。右: 「跳」「投」。右上: ポーズ。左利き設定で左右を入れ替える。
 // 下端（ホームへ戻るスワイプ）と左端（戻るスワイプ）から離して置く。指が離れた・取り消された・画面を離れたら必ず解放。
 export function installTouch(app, host) {
@@ -47,9 +48,7 @@ export function installTouch(app, host) {
   const setStick = (dx, dy) => {
     const r = ring.offsetWidth * 0.36, d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / r);
     knob.style.transform = `translate(${(dx / d) * k * r}px, ${(dy / d) * k * r}px)`;
-    const dead = Math.max(8, r * 0.28);
-    state.left = dx < -dead && Math.abs(dx) > Math.abs(dy) * 0.5; state.right = dx > dead && Math.abs(dx) > Math.abs(dy) * 0.5;
-    state.up = dy < -dead * 1.6 && Math.abs(dy) > Math.abs(dx) * 0.7; state.down = dy > dead * 1.6 && Math.abs(dy) > Math.abs(dx) * 0.7;
+    Object.assign(state, touchDir(dx, dy, r)); // 8 方向は input.js の touchDir（コントローラー・VR と同じ角度の分け方）
     push();
   };
   zone.addEventListener('pointerdown', (e) => {

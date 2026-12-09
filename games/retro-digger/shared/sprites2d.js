@@ -128,7 +128,7 @@ export function drawChaser(ctx, x, y, S, st, t) {
   const warn = st.state === 'ghostWarn';
   const amt = st.amt;
   const r0 = 0.38;
-  const r = r0 * (1 + amt * 0.95);
+  const r = r0 * (1 + amt * 0.95) * (1 + (st.punch || 0));
   const wob = amt > 0 ? Math.sin(t * (st.recovering ? 26 : 9)) * 0.03 * (st.recovering ? 2 : 1) : 0;
   const hop = !amt && !ghost && st.state !== 'wait' ? Math.abs(Math.sin(st.anim * 8)) * -0.05 : 0;
   const fr = !amt && !ghost && !warn ? (st.fright || 0) : 0; // 頭上の岩におびえる
@@ -226,7 +226,7 @@ export function drawFire(ctx, x, y, S, st, t) {
   const amt = st.amt;
   const charging = st.state === 'charge', breathing = st.state === 'breath';
   const ghost = st.state === 'ghost', warn = st.state === 'ghostWarn';
-  const w = 0.44 * (1 + amt * 0.85), h = 0.34 * (1 + amt * 1.0);
+  const pu = st.punch || 0, w = 0.44 * (1 + amt * 0.85) * (1 + pu), h = 0.34 * (1 + amt * 1.0) * (1 + pu * 0.6);
   const fr = !amt && !ghost && !warn && !charging && !breathing ? (st.fright || 0) : 0; // 頭上の岩におびえる
   const shake = charging ? Math.sin(t * 60) * 0.02 : Math.sin(t * 55) * 0.025 * fr;
   const waddle = !amt && st.state === 'walk' ? Math.sin(st.anim * 7) * 0.06 : 0;

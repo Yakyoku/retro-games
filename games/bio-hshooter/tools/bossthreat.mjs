@@ -19,6 +19,7 @@ for (let i = 0; i < STAGES.length; i++) {
       const e = s.boss; if (!e) continue;
       // 登場の動きが終わるまで進める
       let w = 0; while (e.inv > 0 && w++ < 60 * 20) { step(s, { x: 0, y: 0, fire: false, rapid: false }); s.events.length = 0; }
+      if (process.env.NOGEAR) { s.pod = null; s.bits = []; } // NOGEAR=1: SEED と僚機を外す（小さい弾を防がない＝ミスした直後の装備なしの自機）
       const hit = new Set(), near = new Set();
       for (let t = 0; t < T; t++) {
         e.hp = Math.max(1, Math.round(e.maxHp * hpk));

@@ -1,0 +1,68 @@
+{
+  "at": "2026-12-09T07:37:20.763Z",
+  "coreSpeed": {
+    "perTickUnitsPerSec": [
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "note": "入力 1 → 0 の切り替えで速さが 1 tick で 0↔5 単位/秒（慣性なし）"
+  },
+  "crowd": {
+    "mushOverlapRatio": 0.0079,
+    "pairsSampled": 11400,
+    "wanderSpeed": 0.35,
+    "note": "回収対象は全員同じ速さ・乱数の向き（避け合いなし）"
+  },
+  "scale": {
+    "playerRadius": 0.25,
+    "playerSpeed": 5,
+    "bodyLengthsPerSec": 10,
+    "mushRadius": 0.3,
+    "mushSpeedBodyPerSec": 0.58,
+    "patrolSpeed": 2,
+    "enemyRadius": 0.36,
+    "patrolBodyPerSec": 2.8
+  },
+  "turn3d": {
+    "frames": 35,
+    "fps": 4.5,
+    "maxDegPerFrame": 25.9,
+    "popFrames": 0,
+    "turningFrames": 25,
+    "ms90": null,
+    "bobRange": [
+      -0.02,
+      0.06
+    ],
+    "squashRange": [
+      0.95,
+      1
+    ],
+    "errors": [],
+    "inputLatencyFrames": 1
+  },
+  "lean2d": {
+    "frames": 158,
+    "maxLeanRad": 0.266,
+    "maxStepPerFrame": 0.0373,
+    "errors": []
+  }
+}

@@ -14,7 +14,8 @@ table{width:100%;border-collapse:collapse;background:var(--card);border:1px soli
 th,td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left}th{font-size:12px;color:var(--dim);background:#0f1522}
 td.score{font-size:24px;font-weight:900;white-space:nowrap}td ul{margin:0;padding-left:18px}.name{font-weight:800}.desc{color:var(--dim);font-size:12px}
 .hist td{font-size:13px}.chip{display:inline-block;padding:0 6px;margin:1px;border-radius:6px;background:#1d2738;font-size:12px}
-a{color:var(--cyan)}@media(max-width:760px){th:nth-child(3),td:nth-child(3){display:none}td.score{font-size:20px}}
+a{color:var(--cyan)}@media(max-width:760px){table:not(.subs) th:nth-child(3),table:not(.subs) td:nth-child(3){display:none}td.score{font-size:20px}.subs th:nth-child(4),.subs td:nth-child(4){display:none}}
+.subs td{font-size:13px}.subs td.score{font-size:18px}.na{color:var(--dim)}
 </style></head>
 <body><main>
 <h1 id="title">NIGHT SHAFT 進捗</h1>
@@ -23,6 +24,7 @@ a{color:var(--cyan)}@media(max-width:760px){th:nth-child(3),td:nth-child(3){disp
 <div class="summary"><div><div class="sub">平均</div><div class="big" id="avg">-</div></div><div class="bars" id="bars"></div></div>
 <h2>観点ごとの点数</h2>
 <table><thead><tr><th>観点</th><th>点数</th><th>理由（実際に操作して確かめた内容）</th><th>10 点にする具体策</th></tr></thead><tbody id="rows"></tbody></table>
+<div id="subsWrap"></div>
 <h2>週末の実機確認（Claude だけでは確かめられない点）</h2>
 <table><thead><tr><th>確かめること</th><th>方法</th></tr></thead><tbody id="weekend"></tbody></table>
 <h2>改善の記録</h2>
@@ -39,7 +41,8 @@ fetch('progress.json', { cache: 'no-store' }).then((r) => r.json()).then((d) => 
   const avg = d.criteria.reduce((a, c) => a + c.score, 0) / d.criteria.length;
   document.getElementById('avg').textContent = avg.toFixed(1);
   document.getElementById('bars').innerHTML = d.criteria.map((c) => `<div class="bar">${esc(c.name)}<br><b style="color:${color(c.score)}">${c.score}</b>/10<div class="meter"><i style="width:${c.score * 10}%;background:${color(c.score)}"></i></div></div>`).join('');
-  document.getElementById('rows').innerHTML = d.criteria.map((c) => `<tr><td><div class="name">${esc(c.name)}</div><div class="desc">${esc(c.desc)}</div></td><td class="score" style="color:${color(c.score)}">${c.score}</td><td>${esc(c.reason)}</td><td><ul>${c.toTen.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></td></tr>`).join('');
+  document.getElementById('rows').innerHTML = d.criteria.map((c) => `<tr><td><div class="name">${esc(c.name)}</div><div class="desc">${esc(c.desc)}</div></td><td class="score" style="color:${color(c.score)}">${c.score}</td><td>${esc(c.reason)}</td><td><ul>${[].concat(c.toTen || []).map((t) => `<li>${esc(t)}</li>`).join('')}</ul></td></tr>`).join('');
+  document.getElementById('subsWrap').innerHTML = d.criteria.filter((c) => c.subs).map((c) => `<h2>${esc(c.name)} の内訳</h2><table class="subs"><thead><tr><th>観点</th><th>点数</th><th>根拠（自動操作のログ・測定値）</th><th>次の改善</th></tr></thead><tbody>${c.subs.map((u) => `<tr><td>${u.no}. ${esc(u.name)}</td><td class="score" style="color:${u.score == null ? 'var(--dim)' : color(u.score)}">${u.score == null ? '<span class="na">対象外</span>' : u.score}</td><td>${esc(u.evidence)}</td><td>${esc(u.next || '')}</td></tr>`).join('')}</tbody></table>`).join('');
   document.getElementById('weekend').innerHTML = d.weekend.map((w) => `<tr><td>${esc(w.item)}</td><td>${esc(w.how)}</td></tr>`).join('');
   const names = Object.fromEntries(d.criteria.map((c) => [c.id, c.name]));
   document.getElementById('hist').innerHTML = d.history.slice().reverse().map((h) => `<tr><td>${new Date(h.at).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' })}</td><td>${esc(h.what)}</td><td>${Object.entries(h.scores).map(([k, v]) => `<span class="chip">${esc(names[k] || k)} ${v}</span>`).join('')}</td></tr>`).join('');

@@ -500,6 +500,7 @@ export class Renderer2D {
     ctx.strokeStyle = 'rgba(255,250,232,0.95)'; ctx.lineWidth = 0.13; ctx.stroke();
     ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.lineWidth = 0.04;
     ctx.fill(); ctx.stroke();
+    if (this._hurtP && this._hurtP.flash > 0) { ctx.save(); ctx.globalAlpha = this._hurtP.flash * 0.85; ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.restore(); } // ぶつかった瞬間は白く光って止まる（ヒットストップ）
     // 顔（オリジナルのキャラクター: 赤＝アカネ、青＝ソラ）。進む向きを見る・まばたき・笑顔・ミスで目を回す
     const idle = moving ? null : this._idle, pt = this._partner, pl = pt ? Math.hypot(pt.x, pt.y) || 1 : 1;
     const l = Math.hypot(vx, vy) || 1, ex = moving ? (vx / l) * 0.07 : idle === 'look' && pt ? (pt.x / pl) * 0.08 : 0, ey = moving ? (vy / l) * 0.05 : idle === 'look' && pt ? (pt.y / pl) * 0.05 : 0;

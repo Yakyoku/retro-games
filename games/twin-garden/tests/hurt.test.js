@@ -41,3 +41,12 @@ test('やられの回り始め: 回転の速さは 0 から上がり（急に回
   assert.ok(Math.abs(hurtPose(T, T).ang - 4 * Math.PI) < 1e-9);
   const a = Array.from({ length: 121 }, (_, i) => hurtPose(i / 60, T).ang); assert.ok(a.slice(1).every((v, i) => v >= a[i] - 1e-12), '逆に回らない');
 });
+
+test('ぶつかった瞬間は止まって白く光る（ヒットストップ）', async () => {
+  const { hurtPose, HURT } = await import('../shared/anim/hurt.js');
+  const a = hurtPose(0, 1.6), b = hurtPose(HURT.stop * 0.95, 1.6);
+  assert.equal(a.sx, b.sx); assert.equal(a.flash, 1); assert.equal(b.flash, 1); assert.equal(b.ang, 0); assert.equal(b.wig, 0);
+  assert.ok(hurtPose(HURT.stop + 0.07, 1.6).flash === 0, '光りは 0.06 秒で消える');
+  const fr = Math.round(HURT.stop * 60); assert.ok(fr >= 3 && fr <= 5, '止めは 3〜5 フレーム');
+  for (let e = HURT.stop; e < HURT.HIT; e += 1 / 60) assert.ok(Math.abs(hurtPose(e + 1 / 60, 1.6).sx - hurtPose(e, 1.6).sx) < 0.14, '止めの後は 1 フレームで飛ばずに戻る');
+});

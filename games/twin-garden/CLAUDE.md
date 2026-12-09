@@ -164,6 +164,7 @@ games/twin-garden/
 - 2026-12-09 改善 119 回目（動き 9 のまま、方向転換 9→10）: 斜め移動の根拠をそろえた（コードの変更なし）。3D は 1 面で D → D+W → W と押して約 80ms ごとに向き・進み・傾きを記録: 向き π/2 → 3π/4 → π、斜めの進み 0.083/tick で右・上と同じ、曲がる間だけ内側へ −0.07 傾く。2D は右 → 右上の切り替え直後から canvas を 6 枚取り出した連続画像。docs/motion/diagonal.json・diagonal-2d.png、エラー 0
 - 2026-12-09 改善 120 回目（動き 9 のまま、操作の重さ 9→10）: 2D の画面で止まった状態から D を押して右へ走り、離すまでを requestAnimationFrame で毎フレーム記録（leanS.round.a・startSt.round.el・位置）し、8 枚の canvas を toDataURL で取り出して連続画像に。走り出しの縮み（stepStart 0〜0.1 秒）、進む間の傾き 0.26〜0.29rad、離すと −0.029rad の揺り戻しから約 0.2 秒で 0.005 以内（docs/motion/start-stop-2d.png・start-stop.json、エラー 0。コードの変更なし）
 - 2026-12-09 改善 121 回目（動き 9 のまま、視線 9→10）: shared/anim/gaze.js（GAZE k 28・lead 0.6・max 0.03、gazeLead(体の向き, 見たい向き) は残りを −1〜1 に、stepGaze は 1−e^(−k·dt) で追う）。2D は drawPlayerBase の黒目・ほっぺのずれ ex・ey を stepGaze で（前は 1 フレームで飛んだ）、3D は placeActor で見たい向き wantY を先に出し、黒目と光の点の x を gazeLead×0.03（体が追いつくと 0 へ）。2D の画面で右→下の切り替えで黒目 0.1 秒・傾き 0.4 秒、3D は lastDt を 1/60 に固定して 90° の向き変えで黒目が 4 フレームで先に寄る（docs/motion/gaze.json、エラー 0）。試験 2 件（122 件）
+- 2026-12-09 改善 122 回目（動き 9 のまま、大きさ 9→10、新しい自動測定）: tools/size-audit-2d.mjs（2D の drawRed・drawBlue・drawMush・drawBeetle・drawBurr を 1 単位 100px の透明なキャンバスに 1 体ずつ描き、α 200 以上の外接箱を盤の単位で。3D は 1 面でトゲムシの向きを 0 にして上から見た前後の長さも測る）。最初は 3D の高さとだけ比べてトゲムシの順がずれた（2D は上から見た絵、3D の高さ 0.46 は平たい虫の高さ）ので、上から見た絵は 3D の前後の長さ 0.96 と比べるようにした。大きさの順は 2D・3D で一致、アカネに対する比の差は最大 0.13（キノコの子、2D は 1.25 倍に描いている）。docs/motion/sizes-2d.json、エラー 0
 
 ## 未解決・未確認
 - Quest 3 実機・iPad 実機・50 インチ実物・人の耳での試聴（docs/TEST_REPORT.md）

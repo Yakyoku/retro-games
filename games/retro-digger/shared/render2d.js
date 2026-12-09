@@ -282,7 +282,7 @@ export function createRenderer2D(canvas) {
       if (amt > 0) { const c = Math.round(e.x), r = Math.round(e.y), bd = g.board;
         const ud = !edgeOpen(bd, c, r, c, r - 1) && !edgeOpen(bd, c, r, c, r + 1), lr = !edgeOpen(bd, c, r, c - 1, r) && !edgeOpen(bd, c, r, c + 1, r);
         const rad = 0.38 * (1 + amt * (e.type === 'chaser' ? 0.95 : 0.9)) * SPR; squeeze = wallSqueeze(rad, ud, lr); }
-      const st = { squeeze, state: e.state, t: e.t, anim: e.anim, face: e.face, flip: tn.flip, footL, spd: Math.abs(e.x - (e.px ?? e.x)) / RULES.tick / SPR, smoke: smokeLag(sw, Math.abs(e.x - (e.px ?? e.x)) / RULES.tick / SPR, t), sway: sw, hopW, amt, recovering, punch: airPunch(e.inf), look: fright ? [0, -1.3] : [lookX, lookY], wake: e.state === 'wait' ? e.wake - e.t : 0, fright, blinkOff: (e.id ?? g.enemies.indexOf(e)) * 0.91 };
+      const st = { sink: e.state === 'ghostWarn' ? e.t / Math.max(0.6, g.diff.warn) : 0, squeeze, state: e.state, t: e.t, anim: e.anim, face: e.face, flip: tn.flip, footL, spd: Math.abs(e.x - (e.px ?? e.x)) / RULES.tick / SPR, smoke: smokeLag(sw, Math.abs(e.x - (e.px ?? e.x)) / RULES.tick / SPR, t), sway: sw, hopW, amt, recovering, punch: airPunch(e.inf), look: fright ? [0, -1.3] : [lookX, lookY], wake: e.state === 'wait' ? e.wake - e.t : 0, fright, blinkOff: (e.id ?? g.enemies.indexOf(e)) * 0.91 };
       if (e.state === 'pop') { // 12/9: 破裂の前ぶれ。もうひと回り膨らんで震え、白く光ってから消える
         const pp = popPose(e.t); if (!pp) continue;
         Object.assign(st, { state: 'swell', amt: 1, recovering: false, punch: pp.punch, hopW: 0 });

@@ -2,7 +2,7 @@
 // 単位はメートル。原点は足元の中心。+Z が正面（敵の yaw = atan2(dx, dz) で向きを合わせる）。
 import * as THREE from 'three';
 import { PAL } from './sprites2d.js';
-import { hopPose, hopScaled, HOP_CONTACT_SEC, flail, blinkOpen, makeSway, swayStep, blendTo, fireGait, smokeLag, smokeOffset } from './rules.js';
+import { hopPose, hopScaled, HOP_CONTACT_SEC, flail, blinkOpen, makeSway, swayStep, blendTo, fireGait, smokeLag, smokeOffset, sinkPose } from './rules.js';
 import { RULES } from './config.js';
 
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0, ...o });
@@ -121,7 +121,7 @@ function blobShadow() {
 }
 
 // 敵の姿勢を状態に合わせる（膨張は胴・頬・目・手足を連動させ、均等拡大だけにしない）
-export function poseEnemy(o, e, amt, recovering, t, look, fright = 0) {
+export function poseEnemy(o, e, amt, recovering, t, look, fright = 0, warnDur = 0.6) {
   const u = o.userData;
   const fr = amt ? 0 : fright; // 頭上の岩におびえる（見上げる・震える・目を見開く）
   if (fr) look = [look[0] * 0.3, 1.2];
@@ -175,7 +175,9 @@ export function poseEnemy(o, e, amt, recovering, t, look, fright = 0) {
     u.feet.forEach((f, i) => { const sp = 1 + amt * 0.8; f.position.set((i ? 1 : -1) * 0.22 * sp, 0.07 + fl, 0.05 + (H ? H.slide * fL : (i ? step : -step))); f.rotation.x = ank; f.scale.set(1 - amt * 0.4, (1 - amt * 0.4) * 0.6, (1 - amt * 0.4) * 1.3); });
     u.hands.forEach((h, i) => { h.visible = amt > 0; const sd = i ? 1 : -1, fl = flail(t, amt, recovering, sd); h.position.set(sd * (0.53 * s + 0.12 * (1 + amt * 0.9)), fl * 0.22 * s, 0.12 + 0.05 * fl); /* 12/9: 体の輪郭の外・少し手前に出す（膨らむと半分隠れていた） */ h.scale.setScalar(1 + amt * 0.9); }); // 膨らむと手をばたつかせる
     u.sand.visible = ghost || warn; u.sand.material.opacity = ghost ? 0.6 : 0.3 + 0.3 * Math.sin(t * 30);
-    u.ball.visible = !ghost && !(warn && Math.floor(t * 20) % 2);
+    u.ball.visible = !ghost;
+    if (warn) { const K = sinkPose((e.t || 0) / warnDur, t); u.ball.scale.x *= K.sx; u.ball.scale.z *= K.sx; u.ball.scale.y *= K.sy; u.ball.position.set(K.jit, -0.47 * (1 - K.sy) - K.dy * 0.6, 0); } // 12/9: 前ぶれの間に足元を支点につぶれながら土へ沈む（以前は点滅だけ）
+    else u.ball.position.set(0, 0, 0);
     u.sand.rotation.y = t * 2;
   } else {
     const yawnK = idle ** 2; // 待機中に 1 回の大あくび

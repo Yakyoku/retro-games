@@ -1,4 +1,4 @@
-import { hopPose, hopScaled, flail, blinkOpen, deathPose, crushPose, emergePose, responsePose, fireGait, smokeOffset, heroIdle } from './rules.js';
+import { hopPose, hopScaled, flail, blinkOpen, deathPose, crushPose, emergePose, responsePose, fireGait, smokeOffset, heroIdle, sinkPose } from './rules.js';
 // 2D のキャラクター（ベクターで描く。単位は 1 セル = S）。造形はすべてこの作品のオリジナル。
 //   主人公「ポンプ隊員」: 黄色いヘルメット＋ヘッドランプ、大きな目、緑のつなぎ、背中の赤い空気タンク、手元のノズルとホース
 //   追跡型「プクモ」: ミント色の丸い体、頭に双葉の触角、大きな目と頬。通り抜け中は砂の輪郭と目と触角だけ
@@ -238,7 +238,12 @@ export function drawChaser(ctx, x, y, S, st, t) {
     // 明るい土の上でも見えるよう、濃い縁取りを下に敷いてから明るい砂の線（コントラスト 2:1 → 両方の色で 5:1 以上）
     ctx.lineWidth = 0.085; ctx.strokeStyle = `rgba(26,15,10,${a * 0.8})`; ctx.stroke();
     ctx.lineWidth = 0.04; ctx.strokeStyle = `rgba(255,225,160,${a})`; ctx.stroke(); ctx.setLineDash([]);
-    if (warn) { ctx.globalAlpha = 0.45 + 0.35 * Math.sin(t * 30); body(); ctx.globalAlpha = 1; }
+    if (warn) { // 12/9: 前ぶれの間に、足元を支点に縦につぶれながら土へ沈む（点滅は弱めて残す）
+      const K = sinkPose(st.sink ?? 0.5, t), fy = r * 0.99; ctx.save(); ctx.beginPath(); ctx.rect(-1.5, -1.5, 3, 1.5 + fy + 0.02); ctx.clip();
+      ctx.translate(K.jit, K.dy * r * 2); ctx.translate(0, fy); ctx.scale(K.sx, K.sy); ctx.translate(0, -fy);
+      ctx.globalAlpha = K.alpha * (0.75 + 0.25 * Math.sin(t * 30)); body(); ctx.restore(); ctx.globalAlpha = 1;
+      ctx.fillStyle = 'rgba(255,225,160,0.7)'; for (let i = 0; i < 5; i++) { const sa = (i / 5 + t * 1.3) % 1; circ(ctx, (i - 2) * 0.13, fy - sa * 0.12, 0.03 * (1 - sa)); ctx.fill(); } // 足元に砂がこぼれる
+    }
     eyes(0.65); antennae(0.85);
     if (warn) { ctx.fillStyle = '#ffd35a'; ctx.beginPath(); ctx.moveTo(0.42 * flip, -0.62); ctx.lineTo(0.56 * flip, -0.36); ctx.lineTo(0.28 * flip, -0.36); ctx.closePath(); ctx.fill(); ctx.strokeStyle = PAL.ink; ctx.lineWidth = 0.025; ctx.stroke(); }
     ctx.restore(); return;

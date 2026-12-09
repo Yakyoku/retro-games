@@ -423,7 +423,7 @@ export function createWorld3D(renderer, { quality = 'high' } = {}) {
       const want = e.state === 'walk' ? e.yaw : e.state === 'charge' || e.state === 'breath' ? e.yaw : toP;
       let d = want - o.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); o.rotation.y += d * Math.min(1, dt * 8);
       const local = Math.atan2(Math.sin(toP - o.rotation.y), Math.cos(toP - o.rotation.y));
-      poseEnemy(o, e, amt, rec, t, [Math.max(-1, Math.min(1, local)), 0], rockFright3d(g, e));
+      poseEnemy(o, e, amt, rec, t, [Math.max(-1, Math.min(1, local)), 0], rockFright3d(g, e), Math.max(0.6, g.diff.warn));
       // 目立たせる: 膨張中は白く光る縁
     }
     // 岩

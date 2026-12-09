@@ -47,9 +47,10 @@ export class Chars3D {
       { const sw = tipSway((this.picoTs || (this.picoTs = []))[i] || (this.picoTs[i] = {}), x, y, this.dt || 1 / 60);   // 光の尾（ばね）: 動きと逆へしなって遅れ、止まると行き過ぎて収まる（shared/sway.js）
         S.axis(SP.trail, x - 0.1, y, z, -0.7 + sw.lx * 1.4, sw.ly * 1.4, 0, 0.32, 0xffa040, 0.7); }
       S.put(SP.glow, x, y, z, 1.9 * fl, 1.9 * fl, 0, 0xff7a20, 0.9);
-      S.put(SP.glow, x, y, z, 0.9, 0.9, 0, 0xfff0c0, 0.9 * fl);
+      // 中心の白い光と星は目に重なって表情を消すので弱め、目の高さを避けて少し後ろ下へ（12/9 改善。外側の橙の光はそのまま）
+      S.put(SP.glow, x - 0.06, y - 0.05, z - 0.15, 0.7, 0.7, 0, 0xfff0c0, 0.45 * fl);
       S.put(SP.fire, x, y, z, 1.0, 1.0, now * 2 + i, 0xff5a10, 0.5 * fl);
-      S.put(SP.star, x, y, z, 1.3 * fl, 1.3 * fl, now * 0.8 + i, 0xffd080, 0.55);
+      S.put(SP.star, x - 0.06, y - 0.05, z - 0.15, 1.1 * fl, 1.1 * fl, now * 0.8 + i, 0xffd080, 0.3);
       // 軌跡（移動の履歴をたどる帯）
       let lx0 = x, ly0 = y, lz0 = z;
       for (let k = 1; k <= 4; k++) {

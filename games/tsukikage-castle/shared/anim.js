@@ -351,10 +351,20 @@ export const natStride = (v, L) => 2.3 * L * Math.pow(v * v / (REAL_G * L), 0.3)
 const bip = (type, L, lift, kneeK, rot0) => { const amp = natStride(ENEMIES[type].speed, L) / 4; return { L, amp, lift, knee: amp * kneeK, rot: rot0 * amp / L }; };
 export const BIPED = { ghoul: bip('ghoul', 0.74, 0.08, 0.9, 1.48), skeleton: bip('skeleton', 0.8, 0.08, 0.91, 1.8), brute: bip('brute', 0.88, 0.07, 0.8, 1.76) };
 export function bipedLegs(e, A, footAmp, lift, walking = true) {
-  if (!walking) return [{ u: 0, h: 0 }, { u: 0, h: 0 }];
+  if (!walking) return [{ u: 0, h: 0, roll: 0, heel: 0 }, { u: 0, h: 0, roll: 0, heel: 0 }];
   const stride = 4 * footAmp, d = A.walk * (e.face || 1) / 2.2;
-  return [0, 0.5].map((o) => { const u = ((d / stride + o) % 1 + 1) % 1; if (u < 0.5) return { u: 1 - 4 * u, h: 0 }; const v = (u - 0.5) * 2; return { u: -1 + 2 * ease(v), h: lift * Math.sin(Math.PI * v) }; });
+  return [0, 0.5].map((o) => { const u = ((d / stride + o) % 1 + 1) % 1;
+    if (u < 0.5) { const s = u * 2, roll = footRoll(s, true); return { u: 1 - 4 * u, h: 0, roll, heel: Math.max(0, Math.sin(roll)) }; }
+    const v = (u - 0.5) * 2; return { u: -1 + 2 * ease(v), h: lift * Math.sin(Math.PI * v), roll: footRoll(v, false), heel: 0 }; });
 }
+// 足の転がり（+ でつま先が下・かかとが上）。接地: かかとから着いて（つま先が上 −0.4）→ 0.2 で平ら → 0.7 からかかとを上げ、つま先を軸に蹴り出す（+0.6）。
+// 振り出し: 蹴った足を戻し（0.3 までに平ら）、0.7 からつま先を上げて次のかかと着きに備える。heel は接地中にかかとを上げるぶん（足の長さ×heel だけ足首を上げると、つま先が床に残る）
+export function footRoll(s, stance) {
+  if (stance) return s < 0.2 ? -0.4 * (1 - ease(s / 0.2)) : s > 0.7 ? 0.6 * ease((s - 0.7) / 0.3) : 0;
+  return s < 0.3 ? 0.6 * (1 - ease(s / 0.3)) : s > 0.7 ? -0.4 * ease((s - 0.7) / 0.3) : 0;
+}
+// 足先を描く点: 足首 [x, y]（y は上向き、heel のぶん持ち上げる前）から、つま先を前へ F だけ伸ばす。返すのは [足首, つま先]
+export function footPts(ax, ay, L, F) { const ay2 = ay + F * L.heel; return [[ax, ay2], [ax + F * Math.cos(L.roll), ay2 - F * Math.sin(L.roll)]]; }
 // 牙獣の脚の順（[後・手前, 後・奥, 前・手前, 前・奥] の 1 周期の中の遅れ）。歩きは実物の四足の歩き（後左→前左→後右→前右、1/4 ずつ）、
 // 突進は駆け足（後ろの 2 本がほぼ同時に蹴り、半周期後に前の 2 本）。脚は進んだ距離で回す（向きに進むと進み、後ずさりでは逆に回る）
 export const BEAST_GAIT = { walk: [0, 0.5, 0.25, 0.75], gallop: [0, 0.1, 0.5, 0.6] };

@@ -84,7 +84,7 @@ class App {
     this.setLoad(0.8, '日本語の文字を読み込み中…');
     try { await Promise.race([document.fonts.load('800 32px "Noto Sans JP"'), new Promise((r) => setTimeout(r, 2500))]); await document.fonts.load('500 24px "Noto Sans JP"'); } catch (e) { /* システムの字体で続ける */ }
     const ok = await this.xr.ready;
-    $('#btn-vr').disabled = !ok;
+    $('#btn-vr').disabled = !ok; if (!ok) $('#btn-vr small').textContent = 'このブラウザーでは使えません（Quest Browser で開く）';
     $('#vr-note').textContent = ok ? 'このブラウザーで VR を始められます（Meta Quest Browser 推奨）' : (window.isSecureContext ? 'このブラウザーは WebXR の VR に対応していません。Quest 3 の Meta Quest Browser で開いてください。' : 'HTTPS で開いたときだけ VR を始められます。');
     this.setLoad(1, '');
     this.world.renderer.setAnimationLoop((t, f) => this.loop(t, f));

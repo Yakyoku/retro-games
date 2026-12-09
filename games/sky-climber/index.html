@@ -34,6 +34,10 @@
   .btn.vr { background:linear-gradient(135deg,#7fd0ff,#5a7dff); color:#071430; border-color:transparent; }
   .btn.vr small { color:#132a5a; }
   .btn:disabled { opacity:.45; cursor:not-allowed; transform:none; }
+  /* 対応していないときの VR ボタンは灰色にして、押せないことを見た目で分かるように（色つきのままだと押せそうに見えた） */
+  .btn.vr:disabled { background:#243044; color:#93a1b4; border:1px dashed #4a5a72; opacity:1; } .btn.vr:disabled small { color:#93a1b4; }
+  /* 初めての人が最初に開く「あそびかた」は、他のリンクと分けて目立たせる */
+  .top-links #btn-help { border-color:var(--acc); color:var(--acc); } .top-links #btn-help::before { content:'？ '; font-weight:900; }
   .chips { display:flex; flex-wrap:wrap; gap:8px; }
   .chip { border:1px solid var(--line); background:rgba(14,26,46,.75); padding:8px 14px; border-radius:99px; font-weight:700; font-size:15px; }
   .chip.sel { background:var(--acc); color:#1a1205; border-color:var(--acc); }

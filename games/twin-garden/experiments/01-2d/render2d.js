@@ -239,10 +239,12 @@ export class Renderer2D {
     const idleFace = (k) => { if (face !== 'normal' || this.idleT < 4) return null; return yawnK(this.idleT, k ? 29 : 11) > 0.02 ? 'yawn' : 'look'; }; // あくびは種つきの乱数の予定（2 人別々）
     // こわがり: 動いている敵が 2.4 単位以内に来ると、その自機だけ目を見開いて敵のほうを見る・「お」の口・汗（危ないことを顔でも知らせる。見た目だけ）
     const threat = (o) => { if (face !== 'normal' || g.invulnT > 0 || g.freezeT > 0 || !(g.phase === 'play' || g.phase === 'bonus')) return null; let best = null; for (const e of g.enemies || []) { if (!e.alive) continue; const d = Math.hypot(e.x - o.x, e.y - o.y); if (d < 2.4 && (!best || d < best.d)) best = { d, x: (e.x - o.x) / (d || 1), y: (e.y - o.y) / (d || 1) }; } return best; };
+    // 敵から離れる向きに動いているときは「むっ」とした顔（にらみ目・ふくれたほっぺ・への字の口・怒りの印）。止まっている・近づくときはこわがり
+    const fearFace = (o, th) => { const vx = o.x - o.px, vy = o.y - o.py; return Math.hypot(vx, vy) > 1e-4 && vx * th.x + vy * th.y < 0 ? 'grumpy' : 'scared'; };
     this._threat = threat(g.red); this._idle = this._threat ? null : idleFace(0); this._partner = { x: blue.x - red.x, y: blue.y - red.y };
-    this._lift = lift(0); this.drawRed(ctx, red, g.red, t, power, blink && face !== 'hurt', this._threat ? 'scared' : face);
+    this._lift = lift(0); this.drawRed(ctx, red, g.red, t, power, blink && face !== 'hurt', this._threat ? fearFace(g.red, this._threat) : face);
     this._threat = threat(g.blue); this._idle = this._threat ? null : idleFace(1); this._partner = { x: red.x - blue.x, y: red.y - blue.y };
-    this._lift = lift(1); this.drawBlue(ctx, blue, g.blue, t, power, blink && face !== 'hurt', this._threat ? 'scared' : face);
+    this._lift = lift(1); this.drawBlue(ctx, blue, g.blue, t, power, blink && face !== 'hurt', this._threat ? fearFace(g.blue, this._threat) : face);
     this._lift = 0; this._pose = null; this._hurtP = null; this._bump = null; this._knock = null; this._idle = null; this._threat = null;
     if (g.phase === 'play' || g.phase === 'bonus') this.drawClosePreview(ctx, g, red, blue, t); // 自機の上に重ねて見えるように
     if (g.def.lesson && g.def.index === 0 && g.phase === 'play') this.drawLessonGuide(ctx, g, red, blue, t);
@@ -536,6 +538,15 @@ export class Renderer2D {
         ctx.fillStyle = 'rgba(160,215,255,0.95)'; ctx.strokeStyle = 'rgba(40,90,150,0.7)'; ctx.lineWidth = 0.015;
         const sx = shape === 'round' ? 0.3 : 0.29, sy = -0.2 + ((t * 1.6) % 1) * 0.06;
         ctx.beginPath(); ctx.moveTo(sx, sy - 0.07); ctx.quadraticCurveTo(sx + 0.05, sy, sx, sy + 0.035); ctx.quadraticCurveTo(sx - 0.05, sy, sx, sy - 0.07); ctx.fill(); ctx.stroke();
+      } else if (face === 'grumpy') {
+        // むっとした顔（敵から逃げながら）: 上半分を伏せた目で敵のほうを横目でにらみ、眉は内側を下げ、ほっぺをふくらませてへの字の口、こめかみに怒りの印
+        const th = this._threat || { x: 0, y: 0 }, qx = th.x * 0.035, qy = th.y * 0.02;
+        for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sd * 0.13, -0.075, 0.06, 0.045, 0, 0, Math.PI); ctx.closePath(); ctx.fillStyle = '#fff'; ctx.fill(); ctx.stroke(); ctx.fillStyle = '#1a1420'; ctx.beginPath(); ctx.arc(sd * 0.13 + qx, -0.06 + qy, 0.026, 0, TAU); ctx.fill(); }
+        ctx.lineWidth = 0.032; for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sd * 0.2, -0.17); ctx.lineTo(sd * 0.07, -0.12); ctx.stroke(); }
+        ctx.fillStyle = shape === 'round' ? 'rgba(255,120,140,0.7)' : 'rgba(255,140,200,0.65)'; for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sd * 0.25, 0.04, 0.085, 0.06, 0, 0, TAU); ctx.fill(); }
+        ctx.strokeStyle = '#1a1420'; ctx.lineWidth = 0.03; ctx.beginPath(); ctx.moveTo(-0.06, 0.1); ctx.quadraticCurveTo(0, 0.05, 0.06, 0.1); ctx.stroke();
+        const vx = shape === 'round' ? -0.24 : -0.23, vy = -0.27, pu = 1 + 0.12 * Math.sin(t * 9); for (const [col, lw] of [['#fff', 0.05], ['#e8283c', 0.024]]) { ctx.strokeStyle = col; ctx.lineWidth = lw; /* 白で縁どり（赤いアカネの上でも見える） */
+          for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; ctx.beginPath(); ctx.arc(vx + Math.cos(a) * 0.05 * pu, vy + Math.sin(a) * 0.05 * pu, 0.032 * pu, a + Math.PI * 0.75, a + Math.PI * 1.25); ctx.stroke(); } }
       } else if (face === 'phew') {
         // ほっとした顔（ほどけた直後）: 目を閉じて相手を向き、すぼめた口から「ふう」の息が 3 つ出て流れる（見た目だけ）
         const k = this.mood.phew, px = pt ? pt.x / pl : 0, qx = px * 0.05;

@@ -380,8 +380,9 @@ export class Renderer3D {
       // こわがり（2D と同じ）: 動いている敵が 2.4 単位以内なら、その自機だけ目を見開き「お」の口で震え、止まっていれば敵のほうへ向く
       const threat = (o) => { if (mood !== 'normal' || g.invulnT > 0 || g.freezeT > 0 || !(g.phase === 'play' || g.phase === 'bonus')) return null; let best = null; for (const e of g.enemies || []) { if (!e.alive) continue; const d = Math.hypot(e.x - o.x, e.y - o.y); if (d < 2.4 && (!best || d < best.d)) best = { d, x: e.x, y: e.y }; } return best; };
       const tr = threat(g.red), tb = threat(g.blue);
-      this.placeActor(this.red, a, { x: g.red.x - g.red.px, y: g.red.y - g.red.py }, t, true, tr ? 'scared' : mood, tr ? 'face' : idle(0), tr || b);
-      this.placeActor(this.blue, b, { x: g.blue.x - g.blue.px, y: g.blue.y - g.blue.py }, t + 1.3, true, tb ? 'scared' : mood, tb ? 'face' : idle(1), tb || a);
+      const fearMood = (o, th) => { const vx = o.x - o.px, vy = o.y - o.py; return Math.hypot(vx, vy) > 1e-4 && vx * (th.x - o.x) + vy * (th.y - o.y) < 0 ? 'grumpy' : 'scared'; }; // 敵から離れる向きに動いているときは「むっ」とした顔（2D と同じ）
+      this.placeActor(this.red, a, { x: g.red.x - g.red.px, y: g.red.y - g.red.py }, t, true, tr ? fearMood(g.red, tr) : mood, tr ? 'face' : idle(0), tr || b);
+      this.placeActor(this.blue, b, { x: g.blue.x - g.blue.px, y: g.blue.y - g.blue.py }, t + 1.3, true, tb ? fearMood(g.blue, tb) : mood, tb ? 'face' : idle(1), tb || a);
       const pw = g.powerT > 0;
       this.auras[0].visible = this.auras[1].visible = pw;
       if (pw) { this.auras[0].position.set(a.x - 12, 0.3, a.y - 9); this.auras[1].position.set(b.x - 12, 0.3, b.y - 9); const s = 1 + 0.1 * Math.sin(t * 12); this.auras[0].scale.setScalar(s); this.auras[1].scale.setScalar(s); }
@@ -703,15 +704,16 @@ export class Renderer3D {
       const yawn = idle === 'yawn' ? yawnK(this.idleT, o === this.red ? 11 : 29) : 0;
       const scared = mood === 'scared';
       const phew = mood === 'phew';
-      const ey = mood === 'hurt' ? 0.15 : scared ? 1.35 : idle === 'yawn' || phew ? 0.12 : wink ? 0.12 : 1;
+      const grumpy = mood === 'grumpy'; /* むっとした顔: 目を細め、への字の口、ほっぺをふくらませる */
+      const ey = mood === 'hurt' ? 0.15 : scared ? 1.35 : grumpy ? 0.5 : idle === 'yawn' || phew ? 0.12 : wink ? 0.12 : 1;
       const gz = stepGaze((u.gazeSt = u.gazeSt || makeGaze()), live && wantY != null ? gazeLead(o.rotation.y, wantY) : 0, 0, tdt); /* 黒目が体より先に見たい向きへ（体が追いつくと真ん中へ戻る）。rotation.y が増える＝ローカル +x 側 */
       for (const e of u.eyes) { const pu = e.children[1], hl = e.children[2]; if (pu) pu.position.x = gz.x * GAZE.max; if (hl) hl.position.x = -0.015 + gz.x * GAZE.max; }
       for (const e of u.eyes) { e.scale.y = e.scale.x * ey; e.visible = mood !== 'happy' && !phew; e.userData.arc.visible = mood === 'happy' || phew; e.userData.arc.rotation.z = phew ? Math.PI : 0; } // 笑顔は ∩ の目、ほっとした顔は ‿ の閉じた目（細めた目はにらんで見えた）
       u.face.open.visible = mood === 'happy' || scared || phew || yawn > 0.05;
       u.face.open.scale.set(scared || phew ? 0.45 : yawn ? 0.7 : 1, scared ? 0.9 : phew ? exhaleOpen(1 - this.phew) : yawn ? 0.6 + 1.1 * yawn : mood === 'happy' && this.joy && this.happy > 0 ? talkOpen(this.joy.happy - this.happy) : 1, 1); /* 捕まえた瞬間は「やった！」の 3 音節、ほどけた直後は「ふっ、ふっ、ふう」で口を開け閉め */ // あくびは口を縦に、こわがりは小さく丸く開ける
       u.face.smile.visible = mood !== 'happy' && !scared && !phew && !(yawn > 0.05);
-      u.face.smile.rotation.z = mood === 'hurt' ? 0 : Math.PI; // ミスはへの字
-      for (const c of u.face.cheeks) c.visible = mood !== 'hurt';
+      u.face.smile.rotation.z = mood === 'hurt' || grumpy ? 0 : Math.PI; // ミス・むっとした顔はへの字
+      for (const c of u.face.cheeks) { c.visible = mood !== 'hurt'; c.scale.setScalar(grumpy ? 1.4 : 1); }
       if (mood === 'happy') body.position.y += Math.abs(Math.sin(t * 12)) * 0.08; // うれしくて跳ねる
       body.rotation.y = mood === 'hurt' && this.hurtP ? this.hurtP.ang : this.joy && this.happy > 0 && live ? (joySpin(this.joy, this.joy.happy - this.happy) * (o === this.red ? -1 : 1)) % (2 * Math.PI) : 0; // 捕獲の決めのくるり（2 人で反対回り） // ミスでくるくる回る（ぶつかってつぶれてから回り、減速して正面で止まる）
       { const bm = body.children[0] && body.children[0].material, fl = mood === 'hurt' && this.hurtP ? this.hurtP.flash || 0 : 0; if (bm && bm.emissive) bm.emissive.setScalar(fl * 0.9); } // ぶつかった瞬間は白く光って止まる（ヒットストップ）
@@ -741,7 +743,7 @@ export class Renderer3D {
         u.lean = { x: stepWobble(u.leanX, Math.min(0.2, sp2 * 0.035), dtw, LEAN), z: stepWobble(u.leanZ, Math.max(-0.22, Math.min(0.22, -(dr2 / Math.max(dtw, 1e-3)) * 0.035)), dtw, LEAN) };
         body.rotation.x += u.lean.x; body.rotation.z += u.lean.z;
         // 待機の重心移動: 止まって 1.2 秒たつと左右へ体重をかけ、1.4〜3.6 秒（乱数）ためて反対へ移す
-        const iv = stepIdle((u.idleSt = u.idleSt || makeIdle(o === this.red ? 11 : 29)), sp2 > 1e-3 || pz || scared, dtw);
+        const iv = stepIdle((u.idleSt = u.idleSt || makeIdle(o === this.red ? 11 : 29)), sp2 > 1e-3 || pz || scared || grumpy, dtw);
         body.position.x += iv * IDLE.shift * 1.2; body.rotation.z += -iv * IDLE.tilt + (pp ? pp.roll : 0); // ソラはすべりながら左右に傾く
       }
       if (pz) { for (const e of u.eyes) e.scale.y = e.scale.x * 1.1; u.face.smile.visible = false; u.face.open.visible = true; u.face.open.scale.set(0.35, 0.4, 1); }

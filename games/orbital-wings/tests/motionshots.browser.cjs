@@ -22,7 +22,7 @@ const OUT = process.argv[2] || '.';
     window.__runR = (n, inp = {}) => { const g = __ow.game, R = __ow.renderer; for (let i = 0; i < n; i++) { g.tick(typeof inp === 'function' ? inp(i) : inp); __ow.handleEvents(g.drainEvents()); R.render(g, 1, R.lastNow + 1 / 60); } };
     window.__run = (n, inp = {}) => { const g = __ow.game; for (let i = 0; i < n; i++) { g.tick(typeof inp === 'function' ? inp(i) : inp); __ow.handleEvents(g.drainEvents()); } };
   });
-  const save = async (name, js) => { const url = await pg.evaluate(js); fs.writeFileSync(path.join(OUT, name), Buffer.from(url.split(',')[1], 'base64')); console.log('wrote', name); };
+  const save = async (name, js) => { if (process.env.ONLY && !process.env.ONLY.split(',').includes(name)) return; const url = await pg.evaluate(js); fs.writeFileSync(path.join(OUT, name), Buffer.from(url.split(',')[1], 'base64')); console.log('wrote', name); };
 
   // A. 歩く敵の 1 歩（3 tick ごと 10 コマ）と、跳ぶ〜着地（4 tick ごと 10 コマ）
   await save('motion-walker.png', async () => {
@@ -157,6 +157,25 @@ const OUT = process.argv[2] || '.';
     for (let k = 0; k < 5; k++) { { __snap(sh, `カプセル（右上） ${k * 4}t`, ...h(), 1.6); mark(); } __runR(4, () => { g.enemies.length = 0; return {}; }); }
     g.capsules.length = 0; const [qx, qy] = h();
     for (let k = 0; k < 5; k++) { if (!g.capsules.length) { g.capsules.push({ id: 99998, x: qx + 0.5, y: qy - 2.4, z: 0, px: qx + 0.5, py: qy - 2.4, pz: 0, t: 0 }); } { __snap(sh, `カプセル（下） ${k * 4}t`, ...h(), 1.6); mark(); } __runR(4, () => { g.enemies.length = 0; return {}; }); }
+    return sh.c.toDataURL();
+  });
+  // K. 揺れ物のばね（shared/sway.js tipSway）: 1 段目 ピコの光の尾（自機を上へ 1 秒動かして止める、3 tick ごと）、
+  //    2 段目 触手の先端（先端がいちばん速く動く場面から 4 tick ごと。緑の十字が当たり判定の中心）
+  await save('motion-tip-sway.png', async () => {
+    __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; g.debugFullPower(); __ow.paused = true;
+    const R = __ow.renderer; __runR(160, (i) => ({ my: i < 80 ? 0.6 : -0.6 })); __runR(60, () => { g.enemies.length = 0; return {}; });
+    g.player.y = 5; __runR(40, () => { g.enemies.length = 0; return {}; });
+    const sh = __sheet(10, 2, 170), h = () => { const o = g.optionPos(0); return [o.x, o.y]; };
+    __runR(45, () => { g.enemies.length = 0; return { my: 1 }; });
+    for (let k = 0; k < 10; k++) { const [x, y] = h(); __snap(sh, `${k < 3 ? '上' : '止める'} ${k * 3}t`, x - 0.3, y, 2.2); __runR(3, () => { g.enemies.length = 0; return k < 2 ? { my: 1 } : {}; }); }
+    __ow.startGame('practice', 5, 'easy'); const g2 = __ow.game; g2.debug.invincible = true; __ow.paused = true;
+    const vis = () => g2.enemies.find((e) => e.type === 'tentacle' && !e.dead && e.root.x > g2.camX + 8 && e.root.x < g2.camX + 26);
+    let t = null; for (let i = 0; i < 12000 && !(t = vis()); i++) __run(1, { my: 0.3 });
+    // 先端の速さが大きい時を探す（描画も進めてばねを温める）
+    let best = 0; for (let i = 0; i < 400; i++) { const x0 = t.x, y0 = t.y; __runR(1, { my: Math.sin(i / 20) }); const sp = Math.hypot(t.x - x0, t.y - y0); if (sp > 0.045 && i > 60) break; if (t.dead || t.root.x < g2.camX + 4) break; }
+    const mark = (wx, wy, cxw, cyw, w) => { const i = sh.n - 1, S = sh.cell / w, cx = (i % sh.cols) * sh.cell + sh.cell / 2 + (wx - cxw) * S, cy = Math.floor(i / sh.cols) * (sh.cell + 26) + sh.cell / 2 - (wy - cyw) * S; sh.x.strokeStyle = '#3f6'; sh.x.lineWidth = 2; sh.x.beginPath(); sh.x.moveTo(cx - 7, cy); sh.x.lineTo(cx + 7, cy); sh.x.moveTo(cx, cy - 7); sh.x.lineTo(cx, cy + 7); sh.x.stroke(); };
+    const cx0 = t.x, cy0 = t.y;
+    for (let k = 0; k < 10; k++) { __snap(sh, `触手の先 +${k * 4}t`, cx0, cy0, 3.4); mark(t.x, t.y, cx0, cy0, 3.4); __runR(4, (i) => ({ my: Math.sin((k * 4 + i) / 20) })); }
     return sh.c.toDataURL();
   });
   console.log(errs.join(';') || 'no errors'); await b.close();

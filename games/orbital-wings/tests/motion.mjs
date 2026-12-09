@@ -8,7 +8,7 @@ import { WALKER_GAIT, drawAngle } from '../shared/gait.js';
 import { blink, shipIdle } from '../shared/idle.js';
 import { separate, CROWD } from '../shared/crowd.js';
 import { flinch, FLINCH } from '../shared/react.js';
-import { flameSway, shipHeft, walkerSway, landSquash, ROLL, LANDING } from '../shared/sway.js';
+import { flameSway, shipHeft, walkerSway, landSquash, ROLL, LANDING, tipSway, TIP_SWAY } from '../shared/sway.js';
 import { FACE } from '../shared/face.js';
 import { PLAYER } from '../shared/config.js';
 import { MEDIUM, trace } from '../shared/medium.js';
@@ -203,6 +203,34 @@ const stat = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y
   }
   const amps = Object.fromEntries(Object.entries(amp).slice(0, 12).map(([k, v]) => [k, v[0]]));
   out.flinch = { hits: ang.length, angleDiffDeg: stat(ang), pushByTypeAndDamage: amps, hitDirectionsDeg: [...kinds].sort((a, b) => a - b), deaths: deaths.n, deathsWithDirection: deaths.dir, outTicks: 2, backTicks: 8 };
+}
+
+// ---- 22: 揺れ物（触手の先端・ピコの光の尾）。shared/sway.js tipSway ----
+{
+  // ① 一定の速さで 1 秒動いて止めた時: 行き過ぎ・収まるまで
+  const step = (speed) => { const st = {}; let y = 0; const rows = [];
+    for (let n = 0; n < 60 * 3; n++) { if (n < 60) y += speed / 60; rows.push(tipSway(st, 0, y, 1 / 60).ly); }
+    const peak = rows[59], after = rows.slice(60), over = Math.max(0, ...after.map((v) => -v * Math.sign(peak))) / Math.abs(peak);
+    let settle = after.length; for (let i = after.length - 1; i >= 0; i--) if (Math.abs(after[i]) > Math.abs(peak) * 0.05) { settle = i + 1; break; }
+    return { lagUnits: +peak.toFixed(3), overshootPct: +(over * 100).toFixed(1), settleSec: +(settle / 60).toFixed(2), lag63Ticks: rows.findIndex((v) => Math.abs(v) >= Math.abs(peak) * 0.63) }; };
+  // ② 実際の触手（ルールのまま動かす）の先端に付けた時の伸び
+  const tip = { tips: 0, ticks: 0, speed: [], lag: [], maxStep: 0 };
+  for (const stage of [5, 6]) {
+    const g = new Game({ stage, difficulty: 'normal', lives: 99, mode: 'practice', seed: 3, invincible: true });
+    const S = new Map();
+    for (let n = 0; n < 60 * 150 && !g.boss; n++) {
+      g.tick({ my: Math.sin(n / 40) * 0.8 }); g.drainEvents();
+      for (const e of g.enemies) if (e.type === 'tentacle' && !e.dead) {
+        let s = S.get(e.id); if (!s) { S.set(e.id, s = { st: {}, l: null }); tip.tips++; }
+        const r = tipSway(s.st, e.x, e.y, 1 / 60); tip.ticks++;
+        if (s.l && Math.hypot(e.x - s.l.x, e.y - s.l.y) <= TIP_SWAY.jump) { tip.speed.push(Math.hypot(e.x - s.l.x, e.y - s.l.y) * 60); tip.lag.push(r.m); tip.maxStep = Math.max(tip.maxStep, Math.hypot(r.lx - s.l.lx, r.ly - s.l.ly)); }
+        s.l = { x: e.x, y: e.y, lx: r.lx, ly: r.ly };
+      }
+    }
+  }
+  // ③ ピコ（オプション）: 自機が上へ 1 秒動いて止まった時の尾（画面上の位置で計算。自機の速さ 8 単位/秒）
+  const pico = step(8);
+  out.tipSway = { params: TIP_SWAY, tentacleStep4: step(4), picoStep8: pico, tentacleLive: { tips: tip.tips, ticks: tip.ticks, tipSpeed: stat(tip.speed), stretch: stat(tip.lag), maxStretchStepPerTick: +tip.maxStep.toFixed(4) } };
 }
 
 // ---- 22: 揺れ物（推進炎のなびき）。上へ 1 秒動いてから止めた時の曲がりの変化 ----

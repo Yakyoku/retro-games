@@ -8,7 +8,7 @@ import { WALKER_GAIT, drawAngle } from '../shared/gait.js';
 import { blink, shipIdle } from '../shared/idle.js';
 import { CROWD } from '../shared/crowd.js';
 import { flinch } from '../shared/react.js';
-import { flameSway, shipHeft, HEFT, walkerSway, landSquash, rollPhases } from '../shared/sway.js';
+import { flameSway, shipHeft, HEFT, walkerSway, landSquash, rollPhases, tipSway } from '../shared/sway.js';
 import { TAU, lerp, clamp, ease, rgba, mix, lite, dark, rnd, pg, rpg, ci, el, rr, blobPath, rot2, mirY, tex, solid, ball, seam, rivet, lamp, glass, shadow, crack, hazard, put, putF, glow, glowE, streak, K } from './kit2d.js';
 
 const R01 = Math.random;
@@ -183,6 +183,13 @@ function drawOption(R, st, i, x, y, t, firing = false, vy = 0) {
     ctx.strokeStyle = `rgba(255,${(90 + 70 * u) | 0},30,${0.3 * u * u})`; ctx.lineWidth = 0.3 * u + 0.02;
     ctx.beginPath(); ctx.moveTo(tr[k - 2] + cam, tr[k - 1]); ctx.lineTo(tr[k] + cam, tr[k + 1]); ctx.stroke();
   }
+  // 光の尾（ばね）: 動きと逆へしなって遅れ、止まると 1 回行き過ぎて約 0.5 秒で収まる（shared/sway.js tipSway）
+  { const sw = tipSway((R.picoTs || (R.picoTs = []))[i] || (R.picoTs[i] = {}), x - cam, y, dt);
+    const ex = x - 0.8 + sw.lx * 1.4, ey2 = y + sw.ly * 1.4, cx = x - 0.45, cy = y + sw.ly * 0.35;
+    for (const [w, al, col] of [[0.26, 0.28, '255,120,40'], [0.11, 0.6, '255,220,160']]) {
+      ctx.strokeStyle = `rgba(${col},${al})`; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x - 0.1, y); ctx.quadraticCurveTo(cx, cy, ex, ey2); ctx.stroke();
+    }
+    glow(ctx, ex, ey2, 0.16, '#ffb060', 0.6); }
   ctx.globalCompositeOperation = 'source-over';
   const pul = 1 + Math.sin(t * 11) * 0.06;
   glow(ctx, x, y, 1.05 * pul, '#ff5a1a', 0.85);
@@ -1034,7 +1041,9 @@ function drawTentacle(R, e, f, v) {          // ワールド座標で描く
   // 先端: 自機を見る目
   const tip = ps[n - 1], x = lerp(tip.px, tip.x, a), y = lerp(tip.py, tip.y, a), p = R.g.player;
   const an = Math.atan2(p.y - y, p.x - x), pop = 1 + f * 0.1;
-  ctx.save(); ctx.translate(x, y); ctx.scale(pop, pop);
+  // 先端のしなり（ばね）: 目玉が花弁ごと動きの後ろへ伸び、止まると行き過ぎて揺れ戻る（shared/sway.js tipSway。当たり判定の中心は動かさない）
+  const sw = tipSway(v.ts || (v.ts = {}), x, y, R.dt);
+  ctx.save(); ctx.translate(x + sw.lx * 0.25, y + sw.ly * 0.25); ctx.rotate(sw.a); ctx.scale(pop * (1 + sw.m * 0.55), pop * (1 - sw.m * 0.25)); ctx.rotate(-sw.a);
   ctx.save(); ctx.rotate(now * 0.6 + e.id); putF(ctx, R.sp, eyeBulb(R, 'tbulb', 0.7, '#ff9a2a'), f); ctx.restore();
   const pr = 0.13 + Math.sin(now * 6 + e.id) * 0.03;
   ctx.fillStyle = '#1a0408'; ctx.beginPath(); ctx.ellipse(Math.cos(an) * 0.14, Math.sin(an) * 0.14, pr, pr * 1.25, an, 0, TAU); ctx.fill();

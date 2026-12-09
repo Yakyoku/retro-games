@@ -10,7 +10,7 @@ import { WALKER_GAIT, drawAngle } from '../shared/gait.js';
 import { blink as eyeBlink, shipIdle } from '../shared/idle.js';
 import { CROWD, separate } from '../shared/crowd.js';
 import { flinch } from '../shared/react.js';
-import { flameSway, shipHeft, rollPhases } from '../shared/sway.js';
+import { flameSway, shipHeft, rollPhases, tipSway } from '../shared/sway.js';
 import { SP } from './materials3d.js';
 
 const TAU = Math.PI * 2, PI = Math.PI, HW = VIEW_W / 2, HH = VIEW_H / 2;
@@ -44,6 +44,8 @@ export class Chars3D {
         const sy = F.calm > 0.9 && bl ? 0.12 : (1 - 0.38 * F.fire + 0.4 * F.wow) * (1 - 0.7 * F.happy);   // うれしい: 目を細めて弾む / びっくり: 目を大きく
         const pe = picoEyes((this.picoGz || (this.picoGz = []))[i] || (this.picoGz[i] = {}), g, x + cam + HW, y + HH, dt);   // 目は近くのカプセル・敵の方へ（shared/gaze.js）
         this.M3('optionEyes', x + 0.03 + pe.dx, y + Math.max(-0.045, Math.min(0.045, look * 0.5 + pe.dy)) - F.hop, z + 0.2, 0, 0, 0, 1 + 0.35 * F.wow, sy, 1); }
+      { const sw = tipSway((this.picoTs || (this.picoTs = []))[i] || (this.picoTs[i] = {}), x, y, this.dt || 1 / 60);   // 光の尾（ばね）: 動きと逆へしなって遅れ、止まると行き過ぎて収まる（shared/sway.js）
+        S.axis(SP.trail, x - 0.1, y, z, -0.7 + sw.lx * 1.4, sw.ly * 1.4, 0, 0.32, 0xffa040, 0.7); }
       S.put(SP.glow, x, y, z, 1.9 * fl, 1.9 * fl, 0, 0xff7a20, 0.9);
       S.put(SP.glow, x, y, z, 0.9, 0.9, 0, 0xfff0c0, 0.9 * fl);
       S.put(SP.fire, x, y, z, 1.0, 1.0, now * 2 + i, 0xff5a10, 0.5 * fl);
@@ -429,7 +431,8 @@ export class Chars3D {
           if (i % 3 === 0) this.wallShadow(qx, qy, 1.6, 1.6, 0.35);
         }
         const ta = (e.parts[n - 1].a || 0);
-        this.M3('tentTip', lx, ly, lz, 0, 0, ta - PI / 2 + Math.sin(now * 2 + e.id) * 0.2, hs, hs, hs, f, this.damageFx(e, x, y, z, 0.7));
+        const sw = tipSway(((e._v3 || (e._v3 = {})).ts ||= {}), x, y, this.dt || 1 / 60);   // 先端のしなり（ばね）: 動きの後ろへ伸び、止まると揺れ戻る（当たり判定の中心は動かさない）
+        this.M3('tentTip', lx + sw.lx * 0.25, ly + sw.ly * 0.25, lz, 0, 0, ta - PI / 2 + Math.sin(now * 2 + e.id) * 0.2 - sw.lx * 0.5, hs * (1 + sw.m * 0.3), hs * (1 + sw.m * 0.3), hs, f, this.damageFx(e, x, y, z, 0.7));
         S.put(SP.glow, lx, ly, lz + 0.7, 0.8, 0.8, 0, 0xffd060, 0.5 + 0.2 * Math.sin(now * 6 + e.id));
         break;
       }

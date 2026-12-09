@@ -18,7 +18,6 @@ const K = 1.2 / FIELD.W; // 1 単位 = 5mm（盤面の幅 1.2m）
 const PI = Math.PI, TAU = PI * 2;
 const angDamp = (cur, target, rate, dt) => { let d = target - cur; d -= Math.round(d / TAU) * TAU; return cur + d * (1 - Math.exp(-rate * dt)); };
 // 敵の色（破片・爆発の色あい）と噴射口（機体の座標。+z が前なので噴射は -z へ）
-const _tcol = new THREE.Color(); // 116 回目: 砲台の灯りの色
 const TINT = { scout: 0x9fb2d6, weaver: 0x2f9f68, slicer: 0xf58a3c, gunner: 0x8558d6, spinner: 0xdff4ff, diver: 0xe03a5a, lancer: 0xddd2a6, twinL: 0x6f7ad8, twinR: 0x6f7ad8, twinM: 0x6f7ad8, turret: 0x8f98a8, bunker: 0x8f98a8, dock: 0xffc94a, panel: 0x6ff0ff, core: 0xff4fa8 };
 const JETS = { scout: [[0, 0, -9.3, 1.9, 9, 0xff9a50]], gunner: [[5.6, 0, -10.6, 2.0, 8, 0xb070ff], [-5.6, 0, -10.6, 2.0, 8, 0xb070ff]], diver: [[1.25, -0.1, -10.7, 1.8, 9, 0xff6a80], [-1.25, -0.1, -10.7, 1.8, 9, 0xff6a80]], lancer: [[1.9, 0, -15.2, 2.5, 12, 0xffc070], [-1.9, 0, -15.2, 2.5, 12, 0xffc070]] };
 const _col = new THREE.Color();
@@ -247,9 +246,6 @@ export function createWorld3D(renderer, app) {
       const hpK = o.hp / o.hp0, dmg = o.hp0 > 1 && hpK <= 0.5 ? 1 : 0, flash = clamp(o.flash / 6, 0, 1);
       const K2 = gnd[o.type]; if (!K2) continue;
       if (o.type === 'turret' || o.type === 'bunker') st.aim = angDamp(st.aim, Math.atan2(ppx - x, ppz - z), 6, k || 0);
-      if (o.type === 'turret') { /* 116 回目: 2D の 107 回目と同じく、砲台の四隅にエリアの色の灯り（どのエリアでも同じ砲台に見えないように） */
-        const gc = _tcol.set(THEMES[AREAS[g.area].theme].glow);
-        for (let q = 0; q < 4; q++) { const a = q * Math.PI / 2 + Math.PI / 4; fx.fx.put(x + Math.cos(a) * 9.5, 3, z + Math.sin(a) * 9.5, 4.2, gc.r, gc.g, gc.b, 0.75, 0, 0, 0, 1); } }
       let lit = 0, hgt = 6;
       if (o.type === 'bunker') { const thr = 150 * fireMul; st.open = damp(st.open, o.fireT > thr - 50 || st.recoil > 0.3 ? 1 : 0, 7, k); hgt = 9; }
       else if (o.type === 'dock') { st.open = damp(st.open, 0.12 + 0.88 * (1 - hpK) + 0.06 * Math.sin(T * 2 + st.phase * 6), 6, k); fx.fx.put(x, 6, z, 30, 1, 0.82, 0.4, 0.22 + 0.2 * st.open, 0, 0, 0, 1);

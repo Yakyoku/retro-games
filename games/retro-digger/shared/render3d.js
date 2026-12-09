@@ -50,7 +50,10 @@ function makeTex(theme, size, kind) {
     y.fillStyle = '#e0e0e0'; y.beginPath(); y.ellipse(px, py, r, r * 0.75, 0, 0, 7); y.fill();
   }
   const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
-  const bump = new THREE.CanvasTexture(h); bump.anisotropy = 8;
+  // 凹凸は少しぼかす（12/9: 粒が 1〜2 画素と細かく、視点を 0.09° 回すだけで結晶の地層の壁の 8% の画素がちらついていた）
+  const hb = document.createElement('canvas'); hb.width = hb.height = size; const yb = hb.getContext('2d');
+  yb.filter = `blur(${(size / 512 * 1.2).toFixed(2)}px)`; for (const ox of [-size, 0, size]) for (const oy of [-size, 0, size]) yb.drawImage(h, ox, oy); // 周りにも並べてぼかし、継ぎ目を出さない
+  const bump = new THREE.CanvasTexture(hb); bump.anisotropy = 8;
   for (const t of [map, bump]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; }
   let emissiveMap = null;
   if (theme === 'volcano') { // 溶岩の筋だけ光らせる
@@ -227,7 +230,7 @@ export function createWorld3D(renderer, { quality = 'high' } = {}) {
     const wallT = makeTex(m.theme, texSize, 'wall'), floorT = makeTex(m.theme, texSize / 2, 'floor'), ceilT = makeTex(m.theme, texSize / 2, 'ceil');
     scene.background = new THREE.Color(shadeHex(th.bands[3], -0.85));
     scene.fog = new THREE.FogExp2(scene.background.getHex(), 0.045);
-    const wallMat = new THREE.MeshStandardMaterial({ map: wallT.map, bumpMap: wallT.bump, bumpScale: 2.5, roughness: 0.92, emissiveMap: wallT.emissiveMap, emissive: wallT.emissiveMap ? 0xffffff : 0x000000, emissiveIntensity: wallT.emissiveMap ? 0.9 : 0 });
+    const wallMat = new THREE.MeshStandardMaterial({ map: wallT.map, bumpMap: wallT.bump, bumpScale: 1.8, roughness: 0.92, emissiveMap: wallT.emissiveMap, emissive: wallT.emissiveMap ? 0xffffff : 0x000000, emissiveIntensity: wallT.emissiveMap ? 0.9 : 0 });
     worldMapped(wallMat);
     const geo = wallGeometry();
     const cells = m.w * m.h;

@@ -79,5 +79,18 @@ const OUT = process.argv[2] || '.';
     for (let k = 0; k < 12; k++) { t += 1 / 60; __snap(sh, `${(k * 0.5 + 1).toFixed(1)}秒`, p.x, p.y, 2.6, t); for (let i = 0; i < 29; i++) { __run(1); t += 1 / 60; R.render(g, 1, t); } }
     return sh.c.toDataURL();
   });
+  // F. 引き返す編隊（小型機の重なり）: 上段は離す処理なし、下段はあり（同じ場面を同じ乱数でやり直す）
+  await save('motion-crowd.png', async () => {
+    const { CROWD } = await import('/shared/crowd.js'); const keep = CROWD.max; const sh = __sheet(6, 2, 220);
+    for (const on of [0, 1]) {
+      CROWD.max = on ? keep : 0;
+      __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true; g.player.y = 9;
+      const ok = () => { const ds = g.enemies.filter((e) => e.type === 'dart' && e.pat === 'swoop' && e.phase === 2 && !e.dead); return ds.length >= 3 ? ds : null; };
+      let ds = null; for (let i = 0; i < 20000 && !(ds = ok()); i++) __run(1, { my: (9 - g.player.y) * 0.3 });
+      if (!ds) break;
+      for (let k = 0; k < 6; k++) { const cx = ds.reduce((a, e) => a + e.x, 0) / ds.length, cy = ds.reduce((a, e) => a + e.y, 0) / ds.length; __snap(sh, `${on ? 'あり' : 'なし'} +${k * 5}t`, cx, cy, 6); __run(5, { my: (9 - g.player.y) * 0.3 }); }
+    }
+    CROWD.max = keep; return sh.c.toDataURL();
+  });
   console.log(errs.join(';') || 'no errors'); await b.close();
 })();

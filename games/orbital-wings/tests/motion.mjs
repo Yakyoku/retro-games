@@ -6,6 +6,7 @@ import { Game } from '../shared/game.js';
 import { writeFileSync } from 'node:fs';
 import { WALKER_GAIT, drawAngle } from '../shared/gait.js';
 import { blink, shipIdle } from '../shared/idle.js';
+import { separate, CROWD } from '../shared/crowd.js';
 
 const out = {};
 const TICK = 1 / 60;
@@ -101,7 +102,7 @@ const stat = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y
 // ---- 13・17・24: 敵ごとの大きさと速さ、同じ群れの動きのばらつき、重なり ----
 {
   const types = {};
-  let overlaps = 0, pairs = 0;
+  let overlaps = 0, pairs = 0, overRaw = 0, overNew = 0;
   const waves = new Map();
   for (let st = 1; st <= 7; st++) {
     const g = new Game({ stage: st, difficulty: 'normal', lives: 99, mode: 'practice', seed: 11 + st, invincible: true });
@@ -123,15 +124,21 @@ const stat = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y
         last.set(e.id, { x: e.x, y: e.y, ang: e.ang, da: dst.get(e.id)?.da });
         if (e.type === 'dart') { const w = `${st}:${Math.round(e.t === 1 ? e.x : -1)}`; }
       }
-      for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
-        const a = list[i], b = list[j]; if (a.parent || b.parent || a.keep || b.keep) continue;
+      // 重なり: 描画と同じく見た目の位置（shared/crowd.js で離した位置）で数える。描かれない待機中（delay）は除く
+      separate(g.enemies, (e) => e._m || (e._m = {}), 1 / 60);
+      const vis = list.filter((e) => !(e.delay > 0));
+      const P = (e) => CROWD.types[e.type] && e._m ? [e.x + (e._m.cx || 0), e.y + (e._m.cy || 0)] : [e.x, e.y];
+      for (let i = 0; i < vis.length; i++) for (let j = i + 1; j < vis.length; j++) {
+        const a = vis[i], b = vis[j]; if (a.parent || b.parent || a.keep || b.keep) continue;
         pairs++;
-        if (Math.hypot(a.x - b.x, a.y - b.y) < (a.r + b.r) * 0.6) overlaps++;
+        const [ax, ay] = P(a), [bx, by] = P(b);
+        if (Math.hypot(ax - bx, ay - by) < (a.r + b.r) * 0.6) { overlaps++; if (Math.hypot(a.x - b.x, a.y - b.y) >= (a.r + b.r) * 0.6) overNew++; }
+        if (Math.hypot(a.x - b.x, a.y - b.y) < (a.r + b.r) * 0.6) overRaw++;
       }
     }
   }
   out.enemies = Object.fromEntries(Object.entries(types).map(([k, T]) => [k, { r: T.r, speed: stat(T.v), turnDegPerTick: stat(T.turn), drawnTurnDegPerTick: stat(T.drawn) }]));
-  out.enemyOverlap = { pairs, overlaps, ratio: +(overlaps / (pairs || 1)).toFixed(4) };
+  out.enemyOverlap = { pairs, overlaps, ratio: +(overlaps / (pairs || 1)).toFixed(4), withoutSeparation: overRaw, ratioWithout: +(overRaw / (pairs || 1)).toFixed(4) };
 }
 
 // ---- 7・21: 待機（自機の浮遊・翼の揺れ）と、ピコのまばたきの間隔 ----

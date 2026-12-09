@@ -6,6 +6,7 @@ import { BOSS } from '../shared/bosses.js';
 import { quatAlong, AXIS_Z, AXIS_X, AXIS_Y, Q_ID } from './kit.js';
 import { WALKER_GAIT, drawAngle } from '../shared/gait.js';
 import { blink as eyeBlink, shipIdle } from '../shared/idle.js';
+import { CROWD, separate } from '../shared/crowd.js';
 import { SP } from './materials3d.js';
 
 const TAU = Math.PI * 2, PI = Math.PI, HW = VIEW_W / 2, HH = VIEW_H / 2;
@@ -221,7 +222,8 @@ export class Chars3D {
     if (e.dead && !e.boss) return;
     if (e.delay > 0 || (e.ghost && e.type !== 'popper' && e.type !== 'drone' && e.type !== 'vent')) return;
     if (e.type === 'vent') return;
-    const x = lerp(e.px, e.x, a), y = lerp(e.py, e.y, a), z = lerp(e.pz, e.z, a);
+    let x = lerp(e.px, e.x, a), y = lerp(e.py, e.y, a); const z = lerp(e.pz, e.z, a);
+    if (CROWD.types[e.type] && e._v3) { x += e._v3.cx || 0; y += e._v3.cy || 0; }   // 小型機の重なりを見た目だけ離す（shared/crowd.js）
     if (x < this.cam - 10 || x > this.cam + VIEW_W + 12) return;
     if (BOSS[e.type]) { this.drawBoss(e, a, g); return; }
     const b = this.b, S = this.sp, f = e.flash || 0, now = this.now, cam = this.cam;

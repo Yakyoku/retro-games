@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { VIEW_W, VIEW_H, DEPTH, SHIELD } from '../shared/config.js';
 import { BOSS } from '../shared/bosses.js';
+import { separate } from '../shared/crowd.js';
 import { fbm, hash1 } from '../shared/rng.js';
 import { Batch, quatAlong, AXIS_Z, AXIS_X, KINDS, linR, linG, linB, hex } from './kit.js';
 import { buildMaterials, spriteMaterial, shieldMaterial, exhaustMaterial, spiralMaterial, bubbleMaterial, SP } from './materials3d.js';
@@ -333,6 +334,7 @@ export class Render3D {
       this.drawTerrain(g);
       this.drawFar(cam);
       this.envUpdate?.(g, cam, now, dt);          // 環境の毎フレーム更新（env3d.js）
+      separate(g.enemies, (e) => e._v3 || (e._v3 = {}), dt);   // 小型機の重なりを見た目だけ離す（shared/crowd.js）
       for (const e of g.enemies) this.drawEnemy(e, g, alpha);
       for (const c of g.capsules) this.drawCapsule(c, alpha);
       this.drawPlayer(g, alpha);

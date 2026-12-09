@@ -2,6 +2,7 @@
 // 1u = S px。ワールド座標（y 上向き）をそのまま使えるよう変換行列を設定して描く。
 // 絵は分割してある: kit2d.js（塗りの道具・スプライトの置き場）、fx2d.js（粒子・爆発）、
 // sprites2d.js（自機・弾・雑魚敵）、bosses2d.js（ボス 7 体）、background2d.js（背景・地形）。
+import { separate } from '../shared/crowd.js';
 import { VIEW_W, VIEW_H } from '../shared/config.js';
 import { BOSS } from '../shared/bosses.js';
 import { install as installBg } from './background2d.js';
@@ -136,6 +137,7 @@ export class Render2D {
     this.drawTerrain(g, cam, pal);
     W(cam); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     // 敵 → 煙・破片 → カプセル → 火・光 → 自機 → 自機の弾 →（前景）→ 敵弾。自機と敵弾は効果より上
+    separate(g.enemies, (e) => e._v || (e._v = {}), dt);   // 小型機の重なりを見た目だけ離す（shared/crowd.js）
     for (const e of g.enemies) this.drawEnemy(e, g, alpha);
     fx.update(dt);
     const tx = (-cam + shx) * S, ty = (VIEW_H + shy) * S;

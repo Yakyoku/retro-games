@@ -7,6 +7,7 @@ import { closePreview } from '/shared/core/preview.js';
 import { motifSpots } from '/shared/core/motifs.js';
 import { C } from '/shared/core/config.js';
 import { stepWobble, makeWobble } from '/shared/anim/wobble.js';
+import { makeGait, advanceGait, tripodLeg } from '/shared/anim/gait.js';
 
 const TAU = Math.PI * 2;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -406,7 +407,12 @@ export class Renderer3D {
         o.rotation.y = -e.h + Math.PI / 2;
         o.userData.frost.visible = g.freezeT > 0;
         if (g.freezeT > 0) return; // 止まっている間は動かない
-        if (e.kind === 'patrol') o.userData.body.position.y = Math.abs(Math.sin(t * 14 + i)) * 0.03;
+        if (e.kind === 'patrol') {
+          // 三脚歩行（2D と同じ shared/anim/gait.js）: 進んだ距離で脚を運び、体は 1 歩ごとに小さく上下する
+          const gs = (o.userData.gait = o.userData.gait || makeGait()), ph = advanceGait(gs, tmp.x, tmp.y);
+          for (const l of o.userData.legs || []) { const lg = tripodLeg(ph, l.userData.i, l.userData.sd); l.position.z = l.userData.z + lg.pos; l.position.y = 0.08 + lg.lift * 0.07; l.rotation.z = l.userData.sd * (1.1 - lg.lift * 0.35); }
+          o.userData.body.position.y = Math.abs(Math.sin(ph * Math.PI * 2)) * 0.02;
+        }
         else {
           o.userData.spikes.rotation.y = t * 2.4; o.userData.spikes.rotation.x = t * 1.3; o.userData.body.position.y = Math.sin(t * 6 + i) * 0.05;
           // 表情: 自機が 3 単位以内だと眉がつり上がり目を細めて震える（怒り顔）。ふだんはときどきまばたき

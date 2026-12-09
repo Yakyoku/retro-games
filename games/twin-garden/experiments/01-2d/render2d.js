@@ -6,6 +6,7 @@ import { makeRng } from '/shared/core/rng.js';
 import { closePreview } from '/shared/core/preview.js';
 import { motifSpots } from '/shared/core/motifs.js';
 import { stepWobble, makeWobble } from '/shared/anim/wobble.js';
+import { makeGait, advanceGait, tripodLeg } from '/shared/anim/gait.js';
 
 const TAU = Math.PI * 2;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -178,7 +179,7 @@ export class Renderer2D {
     // 敵
     for (const e of g.enemies) if (e.alive) {
       const p = ip(e);
-      if (e.kind === 'patrol') this.drawBeetle(ctx, p, e.h, g.freezeT > 0 ? 0 : t + e.id); else this.drawBurr(ctx, p, e.h, g.freezeT > 0 ? 0 : t + e.id);
+      if (e.kind === 'patrol') { this.gaits = this.gaits || new Map(); const gs = this.gaits.get(e.id) || makeGait(); this.gaits.set(e.id, gs); this.drawBeetle(ctx, p, e.h, g.freezeT > 0 ? 0 : t + e.id, advanceGait(gs, p.x, p.y)); } else this.drawBurr(ctx, p, e.h, g.freezeT > 0 ? 0 : t + e.id);
       if (g.freezeT > 0) this.drawFrost(ctx, p, g.freezeT, t);
     }
     // 捕まえたもの（跳ねて消える）
@@ -585,13 +586,14 @@ export class Renderer2D {
     ctx.restore();
   }
 
-  drawBeetle(ctx, p, h, t) {
+  drawBeetle(ctx, p, h, t, ph = 0) {
     ctx.save(); ctx.translate(p.x, p.y);
     ctx.fillStyle = 'rgba(0,0,0,0.32)'; ctx.beginPath(); ctx.ellipse(0.07, 0.18, 0.44, 0.24, 0, 0, TAU); ctx.fill();
     ctx.rotate(h + Math.PI / 2);
     // 脚
     ctx.strokeStyle = '#2a1636'; ctx.lineWidth = 0.05; ctx.lineCap = 'round';
-    for (let i = 0; i < 3; i++) for (const s of [-1, 1]) { const w = Math.sin(t * 14 + i * 2 + (s > 0 ? Math.PI : 0)) * 0.06; ctx.beginPath(); ctx.moveTo(s * 0.15, -0.12 + i * 0.13); ctx.lineTo(s * 0.4, -0.18 + i * 0.16 + w); ctx.stroke(); }
+    // 三脚歩行（shared/anim/gait.js）: 進んだ距離で 2 組が交互に動く。持ち上げた脚は少し内側へ縮め、地面に着いた脚は滑らずに後ろへ
+    for (let i = 0; i < 3; i++) for (const s of [-1, 1]) { const l = tripodLeg(ph, i, s); ctx.beginPath(); ctx.moveTo(s * 0.15, -0.12 + i * 0.13); ctx.lineTo(s * (0.4 - 0.07 * l.lift), -0.18 + i * 0.16 - l.pos); ctx.stroke(); }
     // とげ
     ctx.fillStyle = '#ffd1f0';
     for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 0.26, Math.sin(a) * 0.33); ctx.lineTo(Math.cos(a + 0.18) * 0.4, Math.sin(a + 0.18) * 0.47); ctx.lineTo(Math.cos(a + 0.36) * 0.26, Math.sin(a + 0.36) * 0.33); ctx.fill(); }

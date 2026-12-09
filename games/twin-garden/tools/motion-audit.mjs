@@ -81,6 +81,22 @@ const SEQ = [['KeyD'], ['KeyD', 'KeyS'], ['KeyS'], ['KeyS', 'KeyA'], ['KeyA'], [
     return n;
   });
   result.turn3d.inputLatencyFrames = lat;
+  // トゲムシの脚: 巡回中の 1 匹の左前の足先の地面上の位置（体の位置＋前向き×脚のずれ）を毎フレーム記録し、着いている間の滑りを出す
+  const legLog = await page.evaluate(async () => {
+    const g = window.__app.game, r3 = window.__r3; g.enemies.forEach((e) => { e.alive = e.kind === 'patrol'; });
+    const k = g.enemies.findIndex((e) => e.kind === 'patrol'); if (k < 0) return null;
+    const o = r3.enemies[k], out = [];
+    await new Promise((res) => { const f = () => { const leg = o.userData.legs.find((l) => l.userData.i === 0 && l.userData.sd === -1), e = g.enemies[k];
+      const pos = leg.position.z - leg.userData.z, ry = o.rotation.y, fx = Math.sin(ry), fz = Math.cos(ry);
+      out.push({ x: o.position.x + fx * pos, z: o.position.z + fz * pos, up: leg.position.y > 0.0801, frozen: g.freezeT > 0 });
+      if (out.length < 60) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); });
+    return out;
+  });
+  if (legLog) {
+    let slide = 0, n = 0, steps = 0;
+    for (let i = 1; i < legLog.length; i++) { if (!legLog[i].up && !legLog[i - 1].up) { slide = Math.max(slide, Math.hypot(legLog[i].x - legLog[i - 1].x, legLog[i].z - legLog[i - 1].z)); n++; } if (legLog[i].up && !legLog[i - 1].up) steps++; }
+    result.turn3d.beetleLeg = { frames: legLog.length, stanceFramePairs: n, liftOffs: steps, maxStanceSlideUnits: +slide.toFixed(4) };
+  }
   const wobs = log.map((r) => r.wob);
   result.turn3d.wobbleRange = [+Math.min(...wobs).toFixed(3), +Math.max(...wobs).toFixed(3)];
   await ctx.close();

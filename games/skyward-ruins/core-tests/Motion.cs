@@ -124,11 +124,51 @@ static class Motion
             o["air_spawned_same_frame_ratio"] = Math.Round(groupSameFrame / (double)Math.Max(1, groups), 3);
         }
 
-        // ---- 地上：戦車の横移動・撃破の割れ方は表示側。ここでは戦車が動くかだけ ----
+        // ---- 地上：戦車の横移動（全エリアから 1 本ずつ、画面に見えている間の道のり・速さ・車体の向きの変化・向きの反転・止まっている割合） ----
         {
-            var s = new Sim(T, areas, Difficulty.Standard, new AssistSettings(), 0);
-            float maxVx = 0; for (int f = 0; f < 60 * 60; f++) { s.Step(default); foreach (var g in s.Ground) if (g.kind == SpawnKind.Tank) maxVx = Math.Max(maxVx, Math.Abs(g.vx)); }
-            o["tank_max_vx"] = maxVx;
+            int tanks = 0, moved = 0, flips = 0, visFrames = 0, stillFrames = 0, jitter = 0, starts = 0, softStarts = 0; float maxVx = 0, maxRange = 0, maxHdStep = 0;
+            static int Dir(GroundObj g) => g.vx > 0 ? 0 : g.vx < 0 ? 2 : g.vy > 0 ? 1 : g.vy < 0 ? 3 : -1;
+            for (int area = 0; area < areas.Count; area++)
+            {
+                var s = new Sim(T, areas, Difficulty.Practice, new AssistSettings(), area, (uint)(77 + area)); var r = new Rng((uint)(5 + area));
+                var minX = new Dictionary<int, float>(); var maxX = new Dictionary<int, float>(); var lastX = new Dictionary<int, float>(); var lastY = new Dictionary<int, float>(); var lastHd = new Dictionary<int, float>(); var lastSign = new Dictionary<int, int>(); var lastFlipF = new Dictionary<int, int>(); var prevSpd = new Dictionary<int, float>(); var tpath = new Dictionary<int, float>();
+                for (int f = 0; f < 60 * 90 && s.State != SimState.GameOver; f++)
+                {
+                    s.Step(bot(s, r));
+                    foreach (var g in s.Ground)
+                    {
+                        if (g.kind != SpawnKind.Tank || g.state != GroundState.Visible) continue;
+                        visFrames++;
+                        if (!minX.ContainsKey(g.uid)) { minX[g.uid] = maxX[g.uid] = lastX[g.uid] = g.x; lastY[g.uid] = g.worldY; lastHd[g.uid] = g.hd; lastSign[g.uid] = Dir(g); lastFlipF[g.uid] = -999; continue; }
+                        float dx = g.x - lastX[g.uid], dyw = g.worldY - lastY[g.uid]; lastX[g.uid] = g.x; lastY[g.uid] = g.worldY;
+                        float dh = Math.Abs(g.hd - lastHd[g.uid]); if (dh > 180) dh = 360 - dh; maxHdStep = Math.Max(maxHdStep, dh); lastHd[g.uid] = g.hd;
+                        float spd = (float)Math.Sqrt(dx * dx + dyw * dyw) / Dt; maxVx = Math.Max(maxVx, spd);
+                        if (spd > 0.01f && prevSpd.TryGetValue(g.uid, out var ps) && ps < 0.01f) { starts++; if (spd < 12 * 0.5f) softStarts++; }
+                        prevSpd[g.uid] = spd; float pathLen = (float)Math.Sqrt(dx * dx + dyw * dyw); tpath[g.uid] = (tpath.TryGetValue(g.uid, out var pl) ? pl : 0) + pathLen;
+                        if (spd < 0.01f) stillFrames++;
+                        minX[g.uid] = Math.Min(minX[g.uid], g.x); maxX[g.uid] = Math.Max(maxX[g.uid], g.x);
+                        int sg = Dir(g); if (sg >= 0 && sg != lastSign[g.uid]) { flips++; if (f - lastFlipF[g.uid] < 30) jitter++; lastFlipF[g.uid] = f; lastSign[g.uid] = sg; }
+                    }
+                }
+                foreach (var kv in tpath) { tanks++; maxRange = Math.Max(maxRange, kv.Value); if (kv.Value > 4) moved++; }
+            }
+            var trace = Environment.GetEnvironmentVariable("MOTION_TRACE");   // 確認用：エリア 1 の道と戦車の軌跡を書き出す
+            if (!string.IsNullOrEmpty(trace))
+            {
+                var tb = new StringBuilder(); var ta = areas[1]; var ts = new Sim(T, areas, Difficulty.Practice, new AssistSettings(), 1, 78); var tr = new Rng(6);
+                for (int f = 0; f < 60 * 90 && ts.State != SimState.GameOver; f++) { ts.Step(bot(ts, tr)); foreach (var g in ts.Ground) if (g.kind == SpawnKind.Tank && g.state == GroundState.Visible) tb.Append($"T {g.uid} {g.x:0.0} {g.worldY:0.0} {g.hd:0}\n"); }
+                for (int y = 0; y < 3240 / 8; y++) for (int x = 0; x < (int)(T.fieldW / 8); x++) { var tl = ta.TileAtWorld(x * 8 + 4, y * 8 + 4); if (tl == Tile.Road || tl == Tile.Bridge || tl == Tile.Base) tb.Append($"R {x} {y}\n"); }
+                File.WriteAllText(trace, tb.ToString());
+            }
+            o["tank_count_seen"] = tanks;
+            o["tank_moved_over_4_ratio"] = Math.Round(moved / (double)Math.Max(1, tanks), 3);
+            o["tank_max_vx"] = Math.Round(maxVx, 1);
+            o["tank_max_path"] = Math.Round(maxRange, 1);
+            o["tank_heading_max_change_deg_per_frame"] = Math.Round(maxHdStep, 1);
+            o["tank_starts"] = starts; o["tank_soft_start_ratio"] = Math.Round(softStarts / (double)Math.Max(1, starts), 3);   // 止まった後、1 フレーム目が最高速の半分未満（加速して出る）
+            o["tank_still_frame_ratio"] = Math.Round(stillFrames / (double)Math.Max(1, visFrames), 3);
+            o["tank_direction_flips"] = flips;
+            o["tank_flips_within_half_second"] = jitter;   // 0.5 秒以内に向きを変え直した回数（行き場が無く震えている）
         }
 
         // ---- まばたき（Looks.EyeFrame）：40 機を 10 分ぶん 60Hz で見て、間隔・長さ・同時に閉じる割合 ----

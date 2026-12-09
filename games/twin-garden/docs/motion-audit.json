@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-09T07:43:43.957Z",
+  "at": "2026-12-09T07:46:44.774Z",
   "coreSpeed": {
     "perTickUnitsPerSec": [
       5,
@@ -43,14 +43,14 @@
   },
   "turn3d": {
     "frames": 35,
-    "fps": 4.5,
-    "maxDegPerFrame": 26.1,
+    "fps": 4.4,
+    "maxDegPerFrame": 26,
     "popFrames": 0,
-    "turningFrames": 23,
+    "turningFrames": 26,
     "ms90": null,
     "bobRange": [
       -0.02,
-      0.059
+      0.06
     ],
     "squashRange": [
       0.95,
@@ -58,9 +58,15 @@
     ],
     "errors": [],
     "inputLatencyFrames": 1,
+    "beetleLeg": {
+      "frames": 60,
+      "stanceFramePairs": 11,
+      "liftOffs": 21,
+      "maxStanceSlideUnits": 0
+    },
     "wobbleRange": [
-      -0.493,
-      0.036
+      -0.496,
+      0.048
     ]
   },
   "lean2d": {
@@ -91,7 +97,7 @@
         ],
         [
           250,
-          -0.065
+          -0.064
         ],
         [
           300,
@@ -127,7 +133,7 @@
         ]
       ]
     },
-    "frames": 170,
+    "frames": 171,
     "maxLeanRad": 0.266,
     "maxStepPerFrame": 0.0373,
     "errors": []

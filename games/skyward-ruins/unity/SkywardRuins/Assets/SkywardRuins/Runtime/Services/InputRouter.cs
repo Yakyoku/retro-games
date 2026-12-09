@@ -114,21 +114,22 @@ namespace SkywardRuins
                 {
                     if (kc == null || !kc.wasPressedThisFrame) continue;
                     keys[rebindIndex] = kc.keyCode;
-                    SaveService.Settings.keys[rebindIndex] = kc.keyCode.ToString();
+                    SaveService.Settings.keys[rebindIndex] = kc.keyCode.ToString();   // alloc-ok: キーを割り当てた瞬間だけ
                     SaveService.SaveSettings();
-                    var cb = rebindDone; rebindIndex = -1; rebindDone = null; cb?.Invoke(kc.keyCode.ToString());
+                    var cb = rebindDone; rebindIndex = -1; rebindDone = null; cb?.Invoke(kc.keyCode.ToString());   // alloc-ok: キーを割り当てた瞬間だけ
                     break;
                 }
             }
             UpdateTouch();
         }
 
+        readonly HashSet<int> touchSeen = new HashSet<int>(); readonly List<int> touchGone = new List<int>();
         void UpdateTouch()
         {
             var touches = ETouch.activeTouches;
             if (touches.Count > 0) TouchActive = true;
             bool air = false, ground = false, stick = false;
-            var seen = new HashSet<int>();
+            var seen = touchSeen; seen.Clear();   // 毎フレーム作らず使い回す
             foreach (var t in touches)
             {
                 int id = t.touchId; seen.Add(id);
@@ -151,7 +152,7 @@ namespace SkywardRuins
                 if (role == 2) ground = true;
             }
             // 消えた指（ブラウザ側のキャンセル等）を掃除
-            var gone = new List<int>(); foreach (var k in fingerRole.Keys) if (!seen.Contains(k)) gone.Add(k); foreach (var k in gone) fingerRole.Remove(k);
+            var gone = touchGone; gone.Clear(); foreach (var k in fingerRole.Keys) if (!seen.Contains(k)) gone.Add(k); foreach (var k in gone) fingerRole.Remove(k);
             StickHeld = stick; TouchAir = air; TouchGround = ground;
         }
 

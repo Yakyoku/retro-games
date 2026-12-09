@@ -64,7 +64,7 @@ namespace SkywardRuins
             float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
             if (flow == Flow.Playing)
             {
-                if (input != null && input.PausePressed()) { Pause("一時停止"); }
+                if (input != null && input.PausePressed()) { Pause("一時停止"); }   // alloc-ok: 出来事（一時停止・結果・撃破など）の時だけ
                 else
                 {
                     acc += dt;
@@ -75,12 +75,12 @@ namespace SkywardRuins
                         view.Capture();
                         sim.Step(f);
                         firstStepDone = true;
-                        foreach (var e in sim.Events) HandleEvent(e, f);
+                        foreach (var e in sim.Events) HandleEvent(e, f);   // alloc-ok: 出来事（一時停止・結果・撃破など）の時だけ
                         acc -= step; steps++;
                         if (Session.tutorial) TutorialTick(f, step);
                     }
                     if (steps >= db.tuning.maxStepsPerFrame) acc = 0;   // 停止復帰などで溜まった分は捨てる（一気に進めない）
-                    if (resultAt > 0 && Time.unscaledTime >= resultAt) ShowResult();
+                    if (resultAt > 0 && Time.unscaledTime >= resultAt) ShowResult();   // alloc-ok: 出来事（一時停止・結果・撃破など）の時だけ
                 }
             }
             view.Render(flow == Flow.Playing ? acc / sim.Dt : 1f, flow == Flow.Playing ? dt : 0f);
@@ -199,10 +199,10 @@ namespace SkywardRuins
             {
                 if (done) { tutorialStep++; tutorialT = 0; }
                 if (tutorialStep >= StepCount) { resultAt = Time.unscaledTime + 0.5f; Session.tutorial = true; return; }
-                ShowTutorialStep();
+                ShowTutorialStep();   // alloc-ok: 練習の段階や入力機器が変わった時だけ
             }
             // 途中で操作方法が変わったら（キーボード→タッチなど）、その操作の言葉で出し直す
-            else if (InputRouter.Instance != null && InputRouter.Instance.DeviceKind(VR) != tutorialDevice) ShowTutorialStep();
+            else if (InputRouter.Instance != null && InputRouter.Instance.DeviceKind(VR) != tutorialDevice) ShowTutorialStep();   // alloc-ok: 練習の段階や入力機器が変わった時だけ
             if (tutorialSeen.Contains(EvType.PlayerHit)) tutorialSeen.Remove(EvType.PlayerHit);
             if (sim.Lives < 2) { /* 練習中は残機切れで止めない */ }
         }

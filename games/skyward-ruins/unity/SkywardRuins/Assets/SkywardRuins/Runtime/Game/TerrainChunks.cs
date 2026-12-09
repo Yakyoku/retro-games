@@ -12,7 +12,10 @@ namespace SkywardRuins
         public class Chunk { public int k; public Texture2D tex; public bool ready; public int areaIdx; }
         readonly List<AreaData> areas; readonly int width;
         readonly Dictionary<int, Chunk> live = new Dictionary<int, Chunk>();
-        readonly List<int> drop = new List<int>();   // 毎フレームの範囲外回収で使い回す
+        // 毎フレーム（drop・visible）とエリア切替（movedTmp）で使う一時の入れ物。作り直さず使い回す
+        readonly List<int> drop = new List<int>();
+        readonly List<Chunk> visible = new List<Chunk>();
+        readonly Dictionary<int, Chunk> movedTmp = new Dictionary<int, Chunk>();
         byte[] paintBuf;
         readonly Stack<Chunk> pool = new Stack<Chunk>();
         int areaIdx = -1, bodyChunks;
@@ -26,12 +29,12 @@ namespace SkywardRuins
         }
 
         /// <summary>現在のエリアとスクロール位置から、見えている帯 [from, to] を用意して返す。1 フレームに描くのは最大 budget 本。</summary>
-        public IEnumerable<Chunk> Visible(int area, float scroll, float viewH, int budget = 1)
+        public List<Chunk> Visible(int area, float scroll, float viewH, int budget = 1)
         {
             if (area != areaIdx)
             {
                 // 前エリアからの続き：帯番号を付け替える（同じ画素なので描き直さない）
-                var moved = new Dictionary<int, Chunk>();
+                var moved = movedTmp; moved.Clear();
                 foreach (var kv in live)
                 {
                     int nk = (areaIdx >= 0 && (areaIdx + 1) % areas.Count == area) ? kv.Key - bodyChunks : int.MinValue;
@@ -54,7 +57,9 @@ namespace SkywardRuins
                 // 見えている帯は必ず描く。先読みの帯（to+1）は予算内で描く
                 if (!c.ready && (k <= to || budget > 0)) { Paint(c); if (k > to) budget--; }
             }
-            for (int k = from; k <= to; k++) yield return live[k];
+            visible.Clear();
+            for (int k = from; k <= to; k++) visible.Add(live[k]);
+            return visible;   // 毎フレーム呼ばれるので、列挙子を作らず使い回しの一覧を返す（次の呼び出しで中身が変わる）
         }
 
         void Paint(Chunk c)

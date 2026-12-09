@@ -14,6 +14,7 @@ namespace SkywardRuins
         Image airBtn, gndBtn, stickBase, stickKnob, airFill, gndFill;
         readonly List<(Text t, float until, Vector2 at)> popups = new List<(Text, float, Vector2)>();
         readonly Stack<Text> popupPool = new Stack<Text>();
+        Canvas rootCanvas;
         readonly List<Image> radarDots = new List<Image>();
         float msgUntil; int hiScore;
         public RectTransform GameRect => gameRect;
@@ -128,21 +129,21 @@ namespace SkywardRuins
             if (sim == null) return;
             int hs = Mathf.Max(hiScore, sim.Score);
             // WebGL では毎フレームの文字列生成が GC の引っかかりになるので、表示内容が変わったときだけ作り直す
-            if (sim.Score != cScore) { cScore = sim.Score; score.text = $"SCORE {sim.Score:N0}"; }
+            if (sim.Score != cScore) { cScore = sim.Score; score.text = $"SCORE {sim.Score:N0}"; }   // alloc-ok: 値が変わった時だけ
             int hiKey = tutorial ? -1 : (Session.difficulty == Difficulty.Practice ? -2 : hs);
-            if (hiKey != cHi) { cHi = hiKey; hi.text = tutorial ? "操作練習" : (hiKey == -2 ? "練習（記録なし）" : $"HI {hs:N0}"); }
+            if (hiKey != cHi) { cHi = hiKey; hi.text = tutorial ? "操作練習" : (hiKey == -2 ? "練習（記録なし）" : $"HI {hs:N0}"); }   // alloc-ok: 値が変わった時だけ
             int areaKey = sim.AreaIndex * 1000 + sim.Loop;
-            if (areaKey != cArea) { cArea = areaKey; area.text = $"AREA {sim.AreaIndex + 1}/16\n<size=18>{sim.Area.profile.nameJa}" + (sim.Loop > 0 ? $"  周回 {sim.Loop + 1}" : "") + "</size>"; }
-            if (sim.Lives != cLives) { cLives = sim.Lives; lives.text = "残機 " + (sim.Lives <= 3 ? new string('▲', Mathf.Max(0, sim.Lives)) : $"▲×{sim.Lives}"); }   // 4 機以上は ▲×N（右下の小行と重ならない幅）
+            if (areaKey != cArea) { cArea = areaKey; area.text = $"AREA {sim.AreaIndex + 1}/16\n<size=18>{sim.Area.profile.nameJa}" + (sim.Loop > 0 ? $"  周回 {sim.Loop + 1}" : "") + "</size>"; }   // alloc-ok: 値が変わった時だけ
+            if (sim.Lives != cLives) { cLives = sim.Lives; lives.text = "残機 " + (sim.Lives <= 3 ? new string('▲', Mathf.Max(0, sim.Lives)) : $"▲×{sim.Lives}"); }   // 4 機以上は ▲×N（右下の小行と重ならない幅）   // alloc-ok: 値が変わった時だけ
             int wKey = (sim.AirCooldown <= 0 ? 1 : 0) | (sim.GroundCooldown <= 0 ? 2 : 0) | (sim.SightHint ? 4 : 0) | (s.autoAir ? 8 : 0) | (s.holdAutoBomb ? 16 : 0);
             if (wKey != cWeapons)
             {
                 cWeapons = wKey;
-                string air = (wKey & 1) != 0 ? "対空 ●" : "対空 ○", gnd = (wKey & 2) != 0 ? "対地 ●" : "対地 ○";
-                string assist = (s.autoAir ? "自動連射" : "") + (s.autoAir && s.holdAutoBomb ? " " : "") + (s.holdAutoBomb ? "長押し爆撃" : "");
+                string air = (wKey & 1) != 0 ? "対空 ●" : "対空 ○", gnd = (wKey & 2) != 0 ? "対地 ●" : "対地 ○";   // alloc-ok: 武器の状態が変わった時だけ
+                string assist = (s.autoAir ? "自動連射" : "") + (s.autoAir && s.holdAutoBomb ? " " : "") + (s.holdAutoBomb ? "長押し爆撃" : "");   // alloc-ok: 武器の状態が変わった時だけ
                 // 照準反応と支援の表示は上の小さな行に（1 行だと残機と重なった）
-                string extra = (sim.SightHint ? "<color=#ffd040>照準反応</color>" : "") + (sim.SightHint && assist.Length > 0 ? " " : "") + (assist.Length > 0 ? "<size=16>" + assist + "</size>" : "");
-                weapons.text = (sim.SightHint || assist.Length > 0 ? extra + "\n" : "") + air + "  " + gnd;
+                string extra = (sim.SightHint ? "<color=#ffd040>照準反応</color>" : "") + (sim.SightHint && assist.Length > 0 ? " " : "") + (assist.Length > 0 ? "<size=16>" + assist + "</size>" : "");   // alloc-ok: 武器の状態が変わった時だけ
+                weapons.text = (sim.SightHint || assist.Length > 0 ? extra + "\n" : "") + air + "  " + gnd;   // alloc-ok: 武器の状態が変わった時だけ
             }
             if (Time.unscaledTime > msgUntil) { message.text = ""; sub.text = ""; }
             for (int i = popups.Count - 1; i >= 0; i--)
@@ -157,7 +158,8 @@ namespace SkywardRuins
             touchRoot.gameObject.SetActive(showTouch && !vr);
             if (showTouch && !vr && inp != null)
             {
-                var canvas = GetComponentInParent<Canvas>(); float k = canvas != null ? ((RectTransform)canvas.transform).rect.width / Mathf.Max(1, Screen.width) : 1f;
+                if (rootCanvas == null) rootCanvas = GetComponentInParent<Canvas>();   // alloc-ok: 最初の 1 回だけ探して覚える
+                var canvas = rootCanvas; float k = canvas != null ? ((RectTransform)canvas.transform).rect.width / Mathf.Max(1, Screen.width) : 1f;
                 float r = TouchLayout.ButtonRadius * k;
                 Place(airBtn, TouchLayout.AirButton * k, r * 2); Place(gndBtn, TouchLayout.GroundButton * k, r * 2);
                 airFill.rectTransform.sizeDelta = Vector2.one * r * 2 * (inp.TouchAir ? 1f : 0.6f);

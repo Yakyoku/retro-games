@@ -12,6 +12,7 @@ import { turnToward } from '/shared/anim/turn.js';
 import { advanceHop, makeHopClock, hopPose, joyLevel } from '/shared/anim/hop.js';
 import { hurtPose, HURT, knockDirs } from '/shared/anim/hurt.js';
 import { makeBlink, stepBlink } from '/shared/anim/blink.js';
+import { ringOut, PEG_POP, SPRING_BOING, makePegs, stepPegs } from '/shared/anim/react.js';
 import { makeIdle, stepIdle, IDLE } from '/shared/anim/idle.js';
 import { makeBump, stepBump, BUMP, makeReverse, stepReverse, REVERSE, makeStart, stepStart, START } from '/shared/anim/bump.js';
 import { makeFright, stepFright } from '/shared/anim/crowd.js';
@@ -374,7 +375,9 @@ export class Renderer3D {
       if (pw) { this.auras[0].position.set(a.x - 12, 0.3, a.y - 9); this.auras[1].position.set(b.x - 12, 0.3, b.y - 9); const s = 1 + 0.1 * Math.sin(t * 12); this.auras[0].scale.setScalar(s); this.auras[1].scale.setScalar(s); }
       // 杭（掛かっている杭は光る）
       const on = new Set(g.rope.anchors.map((x) => x.peg));
-      this.pegs.forEach((p, i) => { p.userData.glow.material.opacity = on.has(i) ? 0.5 + 0.3 * Math.sin(t * 8) : 0; });
+      if (this.pegSt && this.pegSt.g !== g.def) this.pegSt = null;
+      this.pegSt = this.pegSt || Object.assign(makePegs(), { g: g.def }); const pel = stepPegs(this.pegSt, on, this.lastDt || 1 / 60); // ラインが掛かった杭はぷるんとふくらむ
+      this.pegs.forEach((p, i) => { p.userData.glow.material.opacity = on.has(i) ? 0.5 + 0.3 * Math.sin(t * 8) : 0; const r = ringOut(pel.get(i), PEG_POP); p.scale.set(1 + r, 1 - r * 0.4, 1 + r); });
       // 回収対象
       const tmp = { x: 0, y: 0 };
       this.fright = this.fright || makeFright(); // 驚きは近い子から 0.15 秒遅れて仲間へ伝わる
@@ -442,7 +445,7 @@ export class Renderer3D {
       });
       for (const w of this.streams || []) w.userData.tex.offset.x = -(t * 1.6 / 1.2) % 1; // 流れる向きへ動かす
       // ばね草: 踏まれた直後は縮み、休みの間に揺れながら伸びる
-      (this.springs || []).forEach((o, i) => { const s = g.springs[i]; if (!s) return; const u = s.cool > 0 ? s.cool / Math.round(C.springCoolSec * 60) : 0; o.userData.coil.scale.y = u > 0.75 ? 0.45 : u > 0 ? 1 + Math.sin(u * 30) * 0.18 * u : 1 + Math.sin(t * 2.4 + i) * 0.04; });
+      (this.springs || []).forEach((o, i) => { const s = g.springs[i]; if (!s) return; const u = s.cool > 0 ? s.cool / Math.round(C.springCoolSec * 60) : 0; o.userData.coil.scale.y = u > 0 ? 1 - ringOut((1 - u) * C.springCoolSec, SPRING_BOING) : 1 + Math.sin(t * 2.4 + i) * 0.04; // 乗ると縮んでから伸びて、ぼよんと戻る });
       // ばね草で跳ねている自機は弧の形に持ち上げる（見た目だけ）
       // ため → 伸びて飛ぶ → 着地でつぶれる（shared/anim/hop.js）。縦横の倍率は placeActor の体のつぶれに掛ける
       this.hopClk = this.hopClk || [makeHopClock(), makeHopClock()];

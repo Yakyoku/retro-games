@@ -11,6 +11,7 @@ import { advanceHop, makeHopClock, hopPose, joyLevel } from '/shared/anim/hop.js
 import { hurtPose, HURT, knockDirs } from '/shared/anim/hurt.js';
 import { makeBlink, stepBlink } from '/shared/anim/blink.js';
 import { makeIdle, stepIdle, IDLE } from '/shared/anim/idle.js';
+import { ringOut, PEG_POP, SPRING_BOING, makePegs, stepPegs } from '/shared/anim/react.js';
 import { makeBump, stepBump, BUMP, makeReverse, stepReverse, REVERSE, makeStart, stepStart, START } from '/shared/anim/bump.js';
 import { makeFright, stepFright } from '/shared/anim/crowd.js';
 const FACE_BLEND_SEC = 0.15;
@@ -167,7 +168,9 @@ export class Renderer2D {
     for (const f of this.fx) if (f.kind !== 'flash') this.drawFx(ctx, f);
     // 杭
     const anchored = new Set(g.rope.anchors.map((a) => a.peg));
-    for (let i = 0; i < g.pegs.length; i++) this.drawPeg(ctx, g.pegs[i], anchored.has(i), t);
+    if (this.pegSt && this.pegSt.g !== g.def) this.pegSt = null; // 面が変わったら作り直す
+    this.pegSt = this.pegSt || Object.assign(makePegs(), { g: g.def }); const pel = stepPegs(this.pegSt, anchored, this.lastDt || 0.016); // ラインが掛かった杭はぷるんとふくらむ
+    for (let i = 0; i < g.pegs.length; i++) this.drawPeg(ctx, g.pegs[i], anchored.has(i), t, 1 + ringOut(pel.get(i), PEG_POP));
     // 宝箱・宝
     if (g.chest) this.drawChest(ctx, g.chest, t);
     const since = g.chest && g.chest.spawned ? (g.chest.t - 48) / 60 : 9; // 宝が出てからの秒数
@@ -412,8 +415,8 @@ export class Renderer2D {
     ctx.restore();
   }
 
-  drawPeg(ctx, p, on, t) {
-    ctx.save(); ctx.translate(p.x, p.y); ctx.scale(1.15, 1.15); // 盤に対して少し大きく（判定は点のまま）
+  drawPeg(ctx, p, on, t, pop = 1) {
+    ctx.save(); ctx.translate(p.x, p.y); ctx.scale(1.15 * pop, 1.15 * pop); // 盤に対して少し大きく（判定は点のまま）
     ctx.fillStyle = 'rgba(0,0,0,0.32)'; ctx.beginPath(); ctx.ellipse(0.12, 0.16, 0.34, 0.24, 0, 0, TAU); ctx.fill();
     if (on) { ctx.fillStyle = `rgba(255,240,200,${0.25 + 0.15 * Math.sin(t * 8)})`; ctx.beginPath(); ctx.arc(0, 0, 0.52, 0, TAU); ctx.fill(); }
     const gr = ctx.createRadialGradient(-0.09, -0.1, 0.02, 0, 0, 0.3);
@@ -809,7 +812,7 @@ export class Renderer2D {
   // ばね草（この作品のオリジナル）: くるくる巻いた若草色のばねに双葉。踏まれると縮んで伸びる
   drawSpring(ctx, s, t) {
     const used = s.cool > 0 ? s.cool / Math.round(C.springCoolSec * 60) : 0; // 1 → 0
-    const k = used > 0.75 ? 0.45 : used > 0 ? 1 + Math.sin(used * 30) * 0.18 * used : 1 + Math.sin(t * 2.4 + s.id) * 0.04;
+    const k = used > 0 ? 1 - ringOut((1 - used) * C.springCoolSec, SPRING_BOING) : 1 + Math.sin(t * 2.4 + s.id) * 0.04; // 乗ると縮んでから伸びて、ぼよんと戻る
     ctx.save(); ctx.translate(s.x, s.y);
     ctx.fillStyle = 'rgba(40,70,20,0.35)'; ctx.beginPath(); ctx.ellipse(0, 0.12, 0.42, 0.17, 0, 0, TAU); ctx.fill();
     ctx.fillStyle = '#5c8f2e'; ctx.beginPath(); ctx.ellipse(0, 0.1, 0.32, 0.12, 0, 0, TAU); ctx.fill();

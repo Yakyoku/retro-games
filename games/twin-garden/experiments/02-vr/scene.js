@@ -8,6 +8,7 @@ import { motifSpots } from '/shared/core/motifs.js';
 import { C } from '/shared/core/config.js';
 import { stepWobble, makeWobble } from '/shared/anim/wobble.js';
 import { makeGait, advanceGait, tripodLeg } from '/shared/anim/gait.js';
+import { turnToward } from '/shared/anim/turn.js';
 
 const TAU = Math.PI * 2;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -382,7 +383,10 @@ export class Renderer3D {
         const role = g.huddleRole ? g.huddleRole(m) : null; // なかまよび: 呼ぶ子は大きな笑顔で高く跳ね、寄る子は集まる先を向いて速く跳ねる
         const near = da < db ? a : b, dn = Math.min(da, db), scared = !role && dn < 2.6;
         const face = role === 'walk' ? Math.atan2(g.huddleAt.x - tmp.x, g.huddleAt.y - tmp.y) : Math.atan2(near.x - tmp.x, near.y - tmp.y);
-        o.rotation.y = scared ? face + Math.sin(t * 40 + i) * 0.08 : role === 'walk' ? face : face * 0.5 + Math.sin(t * 0.7 + i) * 0.4;
+        // 向きの目標は経過時間でなめらかに追う（相手への角度の半分を向くので、相手が真後ろを横切ると目標が 1 フレームで 180° 変わり、向きが飛んでいた）
+        const tgt = scared || role === 'walk' ? face : face * 0.5;
+        o.userData.faceY = turnToward(o.userData.faceY ?? tgt, tgt, dt, scared ? 14 : 8);
+        o.rotation.y = o.userData.faceY + (scared ? Math.sin(t * 40 + i) * 0.08 : role === 'walk' ? 0 : Math.sin(t * 0.7 + i) * 0.4);
         if (role) { const h2 = Math.abs(Math.sin(t * (role === 'walk' ? 7 : 5) + i * 1.7)); o.userData.body.position.y = h2 * (role === 'call' ? 0.2 : 0.14); }
         const blink = !scared && !role && ((t + i * 0.83) % 3.4) < 0.12;
         for (const e of o.userData.eyes) e.scale.set(0.45 * (scared ? 1.25 : 1), 0.45 * (scared ? 1.35 : blink ? 0.12 : 1), 0.45);
@@ -637,8 +641,9 @@ export class Renderer3D {
     o.position.set(p.x - 12, 0, p.y - 9);
     const moving = Math.hypot(v.x, v.y) > 1e-4;
     const ry0 = o.rotation.y;
-    if (moving) { const want = Math.atan2(v.x, v.y); let d = want - o.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); o.rotation.y += d * 0.25; }
-    else if (idle && mate) { const want = Math.atan2(mate.x - p.x, mate.y - p.y) * (idle === 'face' ? 0.8 : 0.6); let d = want - o.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); o.rotation.y += d * (idle === 'face' ? 0.2 : 0.06); } // 相手（こわがりは敵）のほうへ半分ほど向く（正面の顔は見えたまま）
+    const tdt = this.lastDt || 1 / 60; // 向きの補間は経過時間で（毎フレームの割合だと fps で速さが変わる。90° に約 0.3 秒）
+    if (moving) o.rotation.y = turnToward(o.rotation.y, Math.atan2(v.x, v.y), tdt);
+    else if (idle && mate) o.rotation.y = turnToward(o.rotation.y, Math.atan2(mate.x - p.x, mate.y - p.y) * (idle === 'face' ? 0.8 : 0.6), tdt, idle === 'face' ? 13 : 3.6); // 相手（こわがりは敵）のほうへ半分ほど向く（正面の顔は見えたまま）
     else if (!live) o.rotation.y = 0;
     const body = o.userData.body;
     const bob = Math.sin(t * (moving ? 14 : 4)) * (moving ? 0.04 : 0.025);

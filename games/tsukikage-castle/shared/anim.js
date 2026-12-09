@@ -127,6 +127,12 @@ function pushPose(P, k, time) {
   }
   P.ankF = lerp(P.ankF, 0, k); P.ankB = lerp(P.ankB, 0.6, k); P.push = k; P.runK = lerp(P.runK, 0.4, k);
 }
+// 踏み切りの蹴りの強さ（1→0）。地面から跳んだ（前の状態が走り・待機・しゃがみ）ときだけ、跳んでから 0.12 秒は 1、続く 0.15 秒で 0 へ
+export const JUMP_KICK = { legB: [-0.32, 0.04], legF: [1.25, 1.6], armF: [2.4, -0.25], armB: [1.7, -0.35], ankB: 0.95, lean: 0.12, cape: 0.7 };
+export function jumpKick(p) {
+  if (p.state !== 'jump' || !(p.prev === 'run' || p.prev === 'idle' || p.prev === 'crouch')) return 0;
+  const t = p.st ?? 1; return t < 0.12 ? 1 : t < 0.27 ? 1 - ease((t - 0.12) / 0.15) : 0;
+}
 // まばたき（0 開く〜1 閉じる）。1 秒ごとに 28% の確率で 0.13 秒閉じる（間隔は平均 3.6 秒で不規則。人のまばたきは 2〜10 秒に 1 回）
 export function blinkK(time, seed = 0) {
   const n = Math.floor(time), f = time - n, h = ((Math.sin(n * 12.9898 + seed * 78.233) * 43758.5453) % 1 + 1) % 1;
@@ -183,6 +189,15 @@ export function knightPose(p, time) {
     P.legF = [up ? 0.9 : 0.4, up ? 1.5 : 0.6]; P.legB = [up ? -0.2 : -0.35, up ? 0.9 : 0.4];
     P.armF = [up ? 1.0 : 0.6, -0.6]; P.armB = [up ? -0.6 : -0.9, -0.4];
     P.lean = up ? 0.15 : -0.05; P.cape = up ? -0.3 : 1.1;
+    // 踏み切りの蹴り（跳んだ直後 0.12 秒）: 後ろの脚を伸ばしきってつま先で床を押し、前の膝を高く引き上げ、両腕を前上へ振り上げる。
+    // その後の 0.15 秒で空中の形（膝を抱える）へ移る＝伸び→縮みの対比（knightStretch の縦の伸びと同じ時間）
+    const kick = jumpKick(p);
+    if (kick > 0) {
+      const K = JUMP_KICK;
+      P.legB = [lerp(P.legB[0], K.legB[0], kick), lerp(P.legB[1], K.legB[1], kick)]; P.legF = [lerp(P.legF[0], K.legF[0], kick), lerp(P.legF[1], K.legF[1], kick)];
+      P.armF = [lerp(P.armF[0], K.armF[0], kick), lerp(P.armF[1], K.armF[1], kick)]; P.armB = [lerp(P.armB[0], K.armB[0], kick), lerp(P.armB[1], K.armB[1], kick)];
+      P.ankB = lerp(P.ankB, K.ankB, kick); P.lean = lerp(P.lean, K.lean, kick); P.cape = lerp(P.cape, K.cape, kick); P.kick = kick;
+    }
   } else if (st === 'crouch') {
     // 入る: 0.05 秒で沈み過ぎ、0.11 秒で落ち着く（キーポーズ）
     const k = crouchKey(p.st ?? 1);
@@ -270,7 +285,7 @@ export function smoothPose(prev, target, dt, p) {
   if (!prev || p.state === 'dead' && prev.dead === 0 && target.dead === 0) { const c = JSON.parse(JSON.stringify(target)); c._v = {}; return c; }
   // 臨界減衰のばね（速さを引き継ぐ）で目標へ寄せる。指数の補間は切り替わりの最初のコマがいちばん速い（緩急がない）が、
   // ばねは今の動きの速さから滑らかに加速し、行き過ぎずに止まる（ゆっくり入って・ゆっくり収まる）。解析解なので dt が大きくても暴れない
-  const h = Math.min(0.05, dt), w = 1.8 * (p.throwT > 0 ? 60 : p.state === 'hurt' || p.state === 'dead' ? 24 : 15), e = Math.exp(-w * h);
+  const h = Math.min(0.05, dt), w = 1.8 * (p.throwT > 0 ? 60 : p.state === 'hurt' || p.state === 'dead' ? 24 : 15), e = Math.exp(-w * h); // 踏み切りの蹴りも普通の速さ（0.12 秒で 83% まで届く。速くすると腕の振り上げが最初のコマで 18cm 飛んだ）
   // 走りが続いている間は補間を外していく（腰の高さと脚を同じ時刻の値にしないと、床に止めた足がずれる）（切り替わりから 0.1〜0.3 秒でなめらかに。遅い補間は床に止めた足を引きずって滑らせるため）
   const fade = p.state === 'run' ? ease(((p.st ?? 1) - 0.1) / 0.2) : 0;
   const V = prev._v || (prev._v = {});

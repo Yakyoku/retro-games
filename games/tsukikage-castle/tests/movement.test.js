@@ -238,3 +238,19 @@ test('足音タイミング: 二本足の雑魚の足音（eStep）は描く足�
   const { AUDIO_EVENTS, SFX } = await import('../shared/audio/sfx.js');
   for (const kind of Object.keys(BIPED)) { const s = AUDIO_EVENTS.eStep.by({ kind }); assert.ok(s.every((k) => SFX[k]), `${kind} の足音がある`); }
 });
+
+test('アニメ原則: 踏み切りの直後は後ろの脚を伸ばしきり・前の膝を引き上げ・腕を振り上げ（伸び）、その後に空中の形（縮み）へ移る', async () => {
+  const { knightPose, knightJoints, smoothPose, jumpKick, BONES } = await import('../shared/anim.js');
+  const g = createGame({ noEnemies: true, stage: 0 }); for (let i = 0; i < 400 && g.mode !== 'play'; i++) step(g, {});
+  const p = g.player; let t = 0, kp = null; const rec = [];
+  for (let i = 0; i < 40; i++) { step(g, { right: true }); t += TICK; kp = smoothPose(kp, knightPose(p, t), TICK, p); }
+  const floor = p.y;
+  for (let i = 0; i < 30; i++) { step(g, { right: true, jump: i === 0 }); t += TICK; kp = smoothPose(kp, knightPose(p, t), TICK, p);
+    const J = knightJoints(kp, 1); rec.push({ st: p.st, k: jumpKick(p), kneeB: kp.legB[1], thighF: kp.legF[0], hand: J.armF[1][1] - J.sh[1], toe: p.y + J.legB[1][1] - 0.2 * Math.sin(Math.max(0, kp.ankB)), y: p.y }); }
+  assert.equal(rec[0].k, 1, '跳んだ直後は蹴り');
+  const at = (s) => rec.reduce((a, b) => (Math.abs(b.st - s) < Math.abs(a.st - s) ? b : a));
+  const top = at(0.11), air = at(0.4);
+  assert.ok(top.kneeB < 0.25, `後ろの膝が伸びる ${top.kneeB.toFixed(2)}`); assert.ok(top.thighF > 1.0, `前の腿が上がる ${top.thighF.toFixed(2)}`); assert.ok(top.hand > 0.1, `手が肩より上 ${top.hand.toFixed(2)}`);
+  assert.equal(air.k, 0); assert.ok(air.kneeB > 0.6, `空中では後ろの膝を曲げる ${air.kneeB.toFixed(2)}`); assert.ok(air.hand < top.hand - 0.2, '腕は下りる');
+  for (const r of rec) assert.ok(r.toe > floor - 0.01, `つま先が床より下に入らない ${(r.toe - floor).toFixed(3)}`);
+});

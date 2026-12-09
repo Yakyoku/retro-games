@@ -332,11 +332,28 @@ function contacts(p, o) {
     return { headTiltDeg: round(fin.h * 180 / Math.PI, 1), pupilX: round(fin.px, 2), pupilY: round(fin.py, 2), to90pctSec: round((n90 + 1) * DT, 3) }; };
   const { Autopilot } = await import('../../shared/core/autopilot.js');
   const g = new Game({ stageIndex: 1, invincible: true }); const bot = new Autopilot(g, { shoot: false }); let wind = 0, looked = 0, eWind = 0, eLooked = 0;
+  const PA = new Animator(13); let glances = 0, gPrev = 0, doorLooks = 0;
   for (let i = 0; i < 20 * 120; i++) { g.step(1 / 20, bot.input()); g.drainEvents(); const p = g.player;
+    { const ps = playerAnimState(p, i / 20, g); const r = PA.update(1 / 20, ps); if (r.glance > 0 && gPrev === 0) glances++; gPrev = r.glance; if (ps.look && ps.look.door) doorLooks++; }
     const w = g.enemies.filter((e) => e.alive && e.state === 'windup' && Math.abs(e.y - p.y) < 3.5 && Math.abs(e.x - p.x) < 9);
     if (w.length) { wind++; const s = playerAnimState(p, 0, g); if (s.look) looked++; }
     for (const e of g.enemies) if (e.alive && e.state === 'windup') { eWind++; if (enemyAnimState(e, g, 0).look) eLooked++; } }
-  R.look = { aheadUp: run({ dx: 4, dy: 2.5 }), aheadDown: run({ dx: 3, dy: -1.2 }), behind: run({ dx: -3, dy: 0 }), playerLooksAtWindupPct: wind ? round(looked / wind * 100, 1) : null, enemyLooksAtPlayerWhileAimingPct: eWind ? round(eLooked / eWind * 100, 1) : null };
+  // 肩越しの振り返り: 前の相手を見ているところへ、後ろに新しい相手（別の id）が現れる
+  const glance = (() => { const A = new Animator(11); const base = { x: 0, face: 1, kind: 'idle', air: false, vy: 0 }; let r; const L = [];
+    for (let i = 0; i < FPS * 0.5; i++) r = A.update(DT, { ...base, t: i * DT, look: { id: 1, dx: 3, dy: 0 } });
+    for (let i = 0; i < FPS * 0.8; i++) { r = A.update(DT, { ...base, t: 1 + i * DT, look: { id: 2, dx: -3, dy: 0 } }); L.push(r.glance); }
+    const on = L.map((v, i) => [v, i]).filter(([v]) => v > 0.5); const full = L.filter((v) => v > 0.999).length;
+    // 同じ相手のまま（id が変わらない）なら振り返らない
+    let again = 0; for (let i = 0; i < FPS * 0.5; i++) again = Math.max(again, A.update(DT, { ...base, t: 2 + i * DT, look: { id: 2, dx: -3, dy: 0 } }).glance);
+    return { reach1Sec: round((L.findIndex((v) => v > 0.999) + 1) * DT, 3), holdSec: round(full * DT, 3), totalSec: round(L.filter((v) => v > 0.001).length * DT, 3), over50pctSec: round(on.length * DT, 3), sameTargetAgain: round(again, 2) }; })();
+  // 書類の扉: 扉の 1m 手前に立つ（敵なし）と、小窓を見上げるか
+  const door = (() => { const g = new Game({ stageIndex: 1, noEnemies: true }); for (let i = 0; i < 10; i++) g.step(DT, {}); const p = g.player;
+    const d = g.doors.find((d) => d.kind === 'doc' && !d.collected); p.y = level(d.floor); p.x = d.x - 1.0; p.face = 1; p.grounded = true; p.vy = 0; p.support = { kind: 'floor' };
+    const s = playerAnimState(p, 0, g); const A = new Animator(12); let r; const base = { x: 0, face: 1, kind: 'idle', air: false, vy: 0 };
+    for (let i = 0; i < FPS * 0.5; i++) r = A.update(DT, { ...base, t: i * DT }); const h0 = r.pose.headTilt;
+    for (let i = 0; i < FPS * 0.6; i++) r = A.update(DT, { ...base, t: 1 + i * DT, look: s.look });
+    return { looksAtDoor: !!(s.look && s.look.door), headUpDeg: round(-(r.pose.headTilt - h0) * 180 / Math.PI, 1), pupilY: round(r.pupil.y, 2) }; })();
+  R.look = { glanceBehind: glance, docDoorWindow: door, aheadUp: run({ dx: 4, dy: 2.5 }), aheadDown: run({ dx: 3, dy: -1.2 }), behind: run({ dx: -3, dy: 0 }), playerLooksAtWindupPct: wind ? round(looked / wind * 100, 1) : null, autoplayGlancesPerMin: round(glances / 2, 1), autoplayDoorLookSec: round(doorLooks / 20, 1), enemyLooksAtPlayerWhileAimingPct: eWind ? round(eLooked / eWind * 100, 1) : null };
 }
 
 // ---- やられ方: 撃たれた（前から・後ろから）・照明・かご、の 4 通り。関節の 1 フレームの最大移動・床へのめり込み・横たわるまでの時間 ----

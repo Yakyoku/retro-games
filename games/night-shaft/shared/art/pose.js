@@ -3,7 +3,7 @@
 // かかと接地とつま先の蹴り出し／走りの滞空と後ろ脚の蹴り上げ／肩と腰の逆ひねり／腕振りの遅れ／ローレディ／両手の構え（腕の IK）／
 // 反動／片膝立ちの射撃（銃の高さ＝当たり判定の高さ）／構えを上げていく予兆／ジャンプの上昇・頂点・下降／溜めてから伸ばす飛び蹴り／
 // 着地の沈み込み／のけぞり／膝が崩れて倒れ、床に横たわる死亡／呼吸と重心移動／まばたき／ドアの取っ手・エスカレーターの段。
-import { FLOOR_H, ESC_STEPS, CAR_W, W } from '../core/const.js';
+import { FLOOR_H, ESC_STEPS, CAR_W, W, level } from '../core/const.js';
 
 // エスカレーターの段の上面の高さ（u: 下の乗り口 0 → 上 1、ph: 段の位置）。斜面の線からの高さ。乗り口の前後 0.6m は段が平らになる
 export function escTread(e, u) {
@@ -433,6 +433,8 @@ export function lerpPose(a, b, k) {
   return k < 0.5 ? a : b;
 }
 
+export const GLANCE = { in: 0.08, hold: 0.2, out: 0.08 };
+const smooth01 = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
 const FIDGETS = ['check', 'look', 'shrug'];
 const FIDGETS_BY_TYPE = { 1: ['radio', 'look', 'radio', 'check'], 2: ['yawn', 'check', 'shrug'] }; // 班長は無線で連絡、重装はあくび
 const PRESS_LEN = 0.55; // かごの操作盤のボタンを押す動き（秒）
@@ -489,7 +491,13 @@ export class Animator {
       const k = Math.min(1, dt / 0.15); L.x += (tg.x - L.x) * k; L.y += (tg.y - L.y) * k;
       // 頭は前にある相手の高さへだけ傾ける（後ろの相手は目だけで追う）
       const tilt = s.look && s.look.dx > 0 ? -Math.atan2(s.look.dy, Math.max(0.6, s.look.dx)) * 0.7 : 0;
-      this.lookTilt = (this.lookTilt || 0) + (tilt - (this.lookTilt || 0)) * k; }
+      this.lookTilt = (this.lookTilt || 0) + (tilt - (this.lookTilt || 0)) * k;
+      // 後ろに新しい相手が現れたら、0.2 秒だけ肩越しに振り返る（頭だけ後ろへ。入り 0.08 秒・とどまり 0.2 秒・戻り 0.08 秒）
+      const id = s.look ? s.look.id : null;
+      if (id != null && id !== this.lookId && s.look.dx < 0 && !s.look.door && s.kind !== 'dead') this.glanceT = 0;
+      this.lookId = id;
+      if (this.glanceT != null) { this.glanceT += dt; if (this.glanceT > GLANCE.in + GLANCE.hold + GLANCE.out) this.glanceT = null; }
+      const gt = this.glanceT; this.glance = gt == null ? 0 : gt < GLANCE.in ? smooth01(gt / GLANCE.in) : gt < GLANCE.in + GLANCE.hold ? 1 : smooth01(1 - (gt - GLANCE.in - GLANCE.hold) / GLANCE.out); }
     // 壁を押す姿勢へ 0.15 秒でうつる
     // 歩き・走りのまま壁に当たったら、速さに応じて 0.18 秒だけ跳ね返る（当たり判定は動かさない）
     if (s.wall && !this.wasWall && this.speed > 1) this.bump = { t: 0, k: clamp(this.speed / 3.2, 0, 1) };
@@ -635,7 +643,7 @@ export class Animator {
     out.kind = s.kind;
     this.lastFaceScale = Math.sign(this.faceV || 1) * Math.max(0.22, Math.abs(this.faceV || 1));
     this.lastPose = out;
-    return { pose: out, faceV: this.faceV, hem: this.hem, blink: this.blink > 0, pupil: { x: this.look.x, y: this.look.y }, run, speed: this.speed, step: this.step };
+    return { pose: out, faceV: this.faceV, hem: this.hem, blink: this.blink > 0, pupil: { x: this.look.x, y: this.look.y }, glance: this.glance || 0, run, speed: this.speed, step: this.step };
   }
 }
 
@@ -649,7 +657,14 @@ function playerLook(p, game) {
     const pri = e.state === 'windup' ? 0 : e.state === 'alert' || e.state === 'cool' ? 3 : 6;
     const sc = pri + Math.abs(e.x - p.x) * 0.5; if (sc < bs && (pri < 6 || Math.abs(e.x - p.x) < 4)) { bs = sc; best = e; }
   }
-  return best ? { dx: (best.x - p.x) * (p.face || 1), dy: (best.y + (best.stance === 'crouch' ? 1.0 : 1.55)) - (p.y + (p.crouch ? 1.0 : 1.6)) } : null;
+  if (best) return { id: best.id, dx: (best.x - p.x) * (p.face || 1), dy: (best.y + (best.stance === 'crouch' ? 1.0 : 1.55)) - (p.y + (p.crouch ? 1.0 : 1.6)) };
+  // 敵がいなければ、前 1.6m 以内のまだ取っていない書類の扉の小窓（床から 2.0m）を見上げる
+  const f = p.face || 1; let door = null, dd = 1e9;
+  for (const d of game.doors || []) {
+    if (d.kind !== 'doc' || d.collected || Math.abs(level(d.floor) - p.y) > 0.5) continue;
+    const ax = (d.x - p.x) * f; if (ax > 0.2 && ax < 1.6 && ax < dd) { dd = ax; door = d; }
+  }
+  return door ? { id: 'door' + door.id, door: true, dx: dd, dy: 2.0 - (p.crouch ? 1.0 : 1.6) } : null;
 }
 export function playerAnimState(p, t, game) {
   const air = !p.grounded && p.state === 'play';

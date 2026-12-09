@@ -1,5 +1,6 @@
 // ORBITAL WINGS 2D — ボス 7 体の絵（C20〜C26）と、登場・崩壊の演出（C30）。
 // 各ボスは「焼いた船体の層」＋「動く部位（別スプライト）」＋「発光・予告・損傷の重ね描き」。部位の位置は e.parts（当たり判定そのもの）から取る。
+import { bossPose, POSE_SEC } from '../shared/bossPose.js';
 import { VIEW_W, VIEW_H } from '../shared/config.js';
 import { BOSS } from '../shared/bosses.js';
 import { TAU, lerp, clamp, ease, rgba, mix, lite, dark, rnd, pg, rpg, ci, el, rr, blobPath, rot2, tex, solid, ball, seam, rivet, lamp, glass, shadow, crack, hazard, put, putF, glow, glowE, streak, K } from './kit2d.js';
@@ -671,7 +672,7 @@ export function drawBoss(R, e, x, y) {
     // 登場の気配: 材質ごとの塵・蒸気・泡
     if (R.chance(30)) { const px = x + (R01() - 0.3) * 5, py = y + (R01() - 0.5) * 9; if (mat === 'rock') R.fx.smoke(px, py, 1, -0.5, 0.4, 0.9, 0.4, 'dust'); else if (mat === 'cell') R.fx.bubbleP(px, py, 1.5, 0.3, 0.16, 0.7); else if (mat === 'flesh') R.fx.smoke(px, py, 1, 0, 0.4, 0.8, 0.35, 'mistF'); else R.fx.smoke(px + 3, py, 2.5, 0, 0.4, 0.7, 0.35, 'steam'); }
   } else {
-    if (!v.on) { v.on = true; if (v.pw === 0) { R.fx.ring(x, y, 1, 8, 0.6, mat === 'flesh' ? 2 : mat === 'cell' ? 3 : 4, 0.6); R.fx.flash(0.14); R.fx.shake(0.3); } }
+    if (!v.on) { v.on = true; if (v.pw === 0) { v.pose = 1; R.fx.ring(x, y, 1, 8, 0.6, mat === 'flesh' ? 2 : mat === 'cell' ? 3 : 4, 0.6); R.fx.flash(0.14); R.fx.shake(0.3); } }
     v.pw = Math.min(1, (v.pw ?? 1) + R.dt * 1.4);
   }
   const [hp, mx] = BOSS[e.type].bossHp(e), ratio = mx ? hp / mx : 1;
@@ -692,6 +693,8 @@ export function drawBoss(R, e, x, y) {
     if (k > 0.88) ctx.globalAlpha = clamp(1 - (k - 0.88) / 0.1, 0, 1);
   }
   if (e.shake) ctx.translate(Math.sin(now * 70) * 0.07, Math.cos(now * 53) * 0.03);
+  // 登場ポーズ（ボスごとの動き。shared/bossPose.js）
+  if (v.pose > 0 && !e.dead) { const p = bossPose(e.type, 1 - v.pose); ctx.translate(x + p.dx, y + p.dy); ctx.rotate(p.rot); ctx.scale(p.sx, p.sy); ctx.translate(-x, -y); v.pose = Math.max(0, v.pose - R.dt / POSE_SEC); }
   if (ctx.globalAlpha > 0.02) d(R, e, x, y, v, o);
   ctx.restore(); ctx.globalAlpha = 1;
   // 損傷に応じた煙・火花（装甲の部位から）

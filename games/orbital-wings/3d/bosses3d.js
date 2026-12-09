@@ -1,6 +1,7 @@
 // ORBITAL WINGS 3D — 7 体のボス（造形と描画）。Render3D に混ぜ込んで使う（drawBoss の this は Render3D）
 // 部位の位置・開閉・予告・フェーズは shared/bosses.js の状態をそのまま使う（描いた物 = 当たる物）。
 // 画面は +z 側（手前）から見るので、細部は ±z の面に載せる（VR で裏へ回っても同じに見えるよう鏡写し）。
+import { bossPose, POSE_SEC } from '../shared/bossPose.js';
 import * as THREE from 'three';
 import { VIEW_H, DEPTH } from '../shared/config.js';
 import { BOSS } from '../shared/bosses.js';
@@ -486,6 +487,9 @@ export class Bosses3D {
       if (v.fl > 0) { const k = v.fl * v.fl; dx += k * 0.9; dy += Math.sin(v.fl * 14) * 0.12 * k; }
       if (!e.dead && v.lv > 1) { dx += Math.sin(now * 47) * 0.035; dy += Math.cos(now * 41) * 0.025; if (this.every(4)) this.flashAt(e.x + rr(-1.5, 1.5), e.y + rr(-1.5, 1.5), e.z, 11, 0xff3020, 0.8, 0.35); }
     }
+    // 登場ポーズ（定位置に着いた瞬間から。shared/bossPose.js、2D と同じ動き。回転・拡大は 3D では省き位置だけ）
+    { const w = e._pose3 || (e._pose3 = { was: e.st === 'enter', k: 0 }); if (w.was && e.st !== 'enter' && !e.dead) w.k = 1; w.was = e.st === 'enter';
+      if (w.k > 0 && !e.dead) { const p = bossPose(e.type, 1 - w.k); dx += p.dx; dy += p.dy; w.k = Math.max(0, w.k - this.dt / POSE_SEC); } }
     const angry = !e.dead && e.type !== 'omega' && e._v3 && e._v3.lv > 1;   // 残り 1/3 からの怒り（目の色を変える）
     x += dx; y += dy;
     const lx = x - cam - HW, ly = y - HH, lz = -z;

@@ -5,6 +5,15 @@ const alive = (s) => s.player.alive && s.mode === 'play';
 const ease = (e, tx, ty, k = 0.03) => { e.x += (tx - e.x) * k; e.y += (ty - e.y) * k; };
 function ring(s, x, y, n, spd, off = 0, kind = 'orb') { if (!alive(s)) return; for (let k = 0; k < n; k++) fireBullet(s, x, y, off + k * Math.PI * 2 / n, spd, kind); }
 
+// 自走 141: 先読み撃ち。自機の今の速度（e.pvx/e.pvy、1 tick あたり）のまま進んだ所へ、届くまでの時間ぶん先を狙う（先読みは 1 秒まで）
+function leadShot(s, e, spd, kind, ox = 0, oy = 0) {
+  const x = e.x + ox, y = e.y + oy, p = s.player;
+  const dist = Math.hypot(p.x - x, p.y - y), tk = Math.min(60, dist / spd * 60);
+  const tx = p.x + (e.pvx || 0) * tk, ty = Math.max(0.5, Math.min(17.5, p.y + (e.pvy || 0) * tk));
+  if (!p.alive || s.mode !== 'play' || x < 1.5 || x > 31.5) return null;
+  return fireBullet(s, x, y, Math.atan2(ty - y, tx - x), spd, kind);
+}
+
 export const BOSS = {
   // 第 1 面: オッスアリー・ブロッサム — 骨の花弁に守られた花芯。花弁が開く間だけ芯に弾が届く
   ossuary: {
@@ -94,10 +103,11 @@ export const BOSS = {
         const p = e.parts[k + 2];
         p.ox = (e.hist[j] ?? e.x) - e.x; p.oy = (e.hist[j + 1] ?? e.y) - e.y;
       }
+      e.pvx = s.player.x - (e.ppx ?? s.player.x); e.pvy = s.player.y - (e.ppy ?? s.player.y); e.ppx = s.player.x; e.ppy = s.player.y; // 自機の 1 tick の移動（先読み撃ち用）
       if (e.inv > 0 || !alive(s)) return;
       const oc = e.wasOpen ? e.t - e.openT : -1; // 顎が開いてからの tick（斉射は開いて 35・70 tick、体力半分以下は 105 も）
       if (oc === 35 || oc === 70 || (hpk < 0.5 && oc === 105)) for (let k = -3; k <= 3; k++) aim(s, e, 7, k * 0.16, 'orb', e.parts[0].ox, e.parts[0].oy);
-      if (e.t % 100 === 50 || (hpk < 0.5 && e.t % 100 === 0)) aim(s, e, 5.8, 0, 'big', e.parts[0].ox, e.parts[0].oy); /* 自走 139: 体力半分以下は 50 tick おき */ /* 自走 137: 頭から大きい狙い弾（ボス 1・4 のミスはこの型の弾） */
+      if (e.t % 75 === 40 || (hpk < 0.5 && e.t % 75 === 2)) leadShot(s, e, 5.8, 'big', e.parts[0].ox, e.parts[0].oy); /* 自走 141: 自機の動きを先読みして撃つ（弱点の頭を追って動く自機に狙い弾が外れていた） */ /* 自走 139: 体力半分以下は 50 tick おき */ /* 自走 137: 頭から大きい狙い弾（ボス 1・4 のミスはこの型の弾） */
       if (e.t % 70 === 35) { const p = e.parts[2 + 6 + Math.floor(rand(s) * 12)]; aim(s, e, 5.5, 0, 'needle', p.ox, p.oy); }
       if (hpk < 0.6 && e.t % 300 === 100) { const p = e.parts[e.parts.length - 1]; ring(s, e.x + p.ox, e.y + p.oy, 10, 4.2); }
     },
@@ -140,7 +150,7 @@ export const BOSS = {
         for (let y = 0.7; y < FIELD_H - 0.4; y += 1.15) if (Math.abs(y - gy) > half) fireBullet(s, e.x - 2.6, y, Math.PI, 4.6, 'orb', 0.3);
       }
       const walling = e.phase2 && c >= 280 && c <= 350;
-      if (c % 50 === 0 && !walling) { const w = e.phase2 ? 2 : 1; for (let k = -w; k <= w; k++) aim(s, e, k || !e.phase2 ? 6.5 : 6.0, k * 0.25, k || !e.phase2 ? 'orb' : 'big'); } /* 自走 137: 第 2 形態は真ん中の 1 発を大きい弾（ボス 1・4 のミスはすべて big の狙い弾） */ // 自走 45: 第 2 形態は 3 方向 → 5 方向（後のボスほど手強く）
+      if (c % 50 === 0 && !walling) { const w = e.phase2 ? 2 : 1; for (let k = -w; k <= w; k++) aim(s, e, k || !e.phase2 ? 6.5 : 6.0, k * 0.25, k || !e.phase2 ? 'orb' : 'big'); } /* 自走 137: 第 2 形態は真ん中の 1 発を大きい弾（ボス 1・4 のミスはすべて big の狙い弾）。自走 141 で 2 回に 1 回にすると自動操作のミスが 0.53→0.10 に落ちたので毎回のまま */ // 自走 45: 第 2 形態は 3 方向 → 5 方向（後のボスほど手強く）
       if (hpk < 0.5 && e.t % 120 === 0) { const d = spawnEnemy(s, { type: 'dart' }, 0, { x: e.x - 1, y: e.y + (rand(s) < 0.5 ? 2.5 : -2.5) }); d.vy = 0; }
     },
   },

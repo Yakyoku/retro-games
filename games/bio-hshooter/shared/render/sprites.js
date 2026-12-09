@@ -69,7 +69,7 @@ export class Particles {
   constructor(max = 3000) { this.max = max; this.p = []; }
   spawn(o) { if (this.p.length < this.max) this.p.push(o); }
   // 爆発: 大きさ s、色 rgb
-  boom(x, y, s, col, lite) {
+  boom(x, y, s, col, lite, fl = 1) { // fl: 白い閃光の強さ（連続する大きな爆発で下げる。自走 165）
     const n = Math.round((lite ? 8 : 14) + s * (lite ? 10 : 22));
     for (let k = 0; k < n; k++) {
       const a = Math.random() * Math.PI * 2, v = (2 + Math.random() * 9) * (0.5 + s * 0.5), z = (Math.random() - 0.5) * s * 2;
@@ -79,8 +79,8 @@ export class Particles {
       const a = Math.random() * Math.PI * 2, v = Math.random() * 2.5 * s;
       this.spawn({ x: x + Math.cos(a) * s * 0.3, y: y + Math.sin(a) * s * 0.3, z: (Math.random() - 0.5) * s, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 0, life: 0.6 + Math.random() * 0.7, t: 0, w: s * (0.9 + Math.random()), h: 0, r: col[0] * 0.9, g: col[1] * 0.7, b: col[2] * 0.6, sh: 3, drag: 0.94, grow: 1.8 });
     }
-    this.spawn({ x, y, z: 0.1, vx: 0, vy: 0, vz: 0, life: 0.18 + s * 0.05, t: 0, w: s * 3.2, h: 0, r: 2.5, g: 2.3, b: 2.1, sh: 0, drag: 1 });
-    this.spawn({ x, y, z: 0.05, vx: 0, vy: 0, vz: 0, life: 0.35 + s * 0.08, t: 0, w: s * 1.2, h: 0, r: col[0] * 1.5, g: col[1] * 1.5, b: col[2] * 1.5, sh: 2, drag: 1, grow: 5 });
+    this.spawn({ x, y, z: 0.1, vx: 0, vy: 0, vz: 0, life: 0.18 + s * 0.05, t: 0, w: s * 3.2 * (0.6 + 0.4 * fl), h: 0, r: 2.5 * fl, g: 2.3 * fl, b: 2.1 * fl, sh: 0, drag: 1 });
+    const f2 = 0.5 + 0.5 * fl; this.spawn({ x, y, z: 0.05, vx: 0, vy: 0, vz: 0, life: 0.35 + s * 0.08, t: 0, w: s * 1.2, h: 0, r: col[0] * 1.5 * f2, g: col[1] * 1.5 * f2, b: col[2] * 1.5 * f2, sh: 2, drag: 1, grow: 5 });
   }
   spark(x, y, s, col) {
     for (let k = 0; k < 5; k++) { const a = Math.random() * Math.PI * 2, v = 3 + Math.random() * 6; this.spawn({ x, y, z: 0.2, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 0, life: 0.12 + Math.random() * 0.15, t: 0, w: 0.06, h: 0.32 * s, r: col[0] * 2, g: col[1] * 2, b: col[2] * 2, sh: 1, drag: 0.85, streak: true, curl: (Math.random() - 0.5) * 14 }); }

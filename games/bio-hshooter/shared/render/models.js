@@ -527,7 +527,7 @@ B.stilter = () => {
     const H = 1 / 240; if (st.bx == null || e.air) { st.bx = bx; st.sc = sc; st.acc = 0; }
     st.acc = Math.min(st.acc + dt, 0.25); const nSub = Math.floor(st.acc / H); st.acc -= nSub * H;
     for (const L of legs) if (L.fwWorld == null) L.fwWorld = bx + sc + L.rest * sgn;
-    if (e.air) for (const L of legs) { L.fwWorld = bx + sc + (L.rest * 0.6) * sgn; L.t = 1; }
+    if (e.air) for (const L of legs) { if (L.rel == null) L.rel = L.fwWorld - (st.wx ?? bx + sc); L.fwWorld = bx + sc + L.rel; L.t = 1; } else for (const L of legs) L.rel = null; // 自走 172: 空中は踏み切ったときの足の位置（体に対する）を保つ。以前は rest×0.6 に置き直し、離陸のコマで足が 0.23u 跳んでいた
     // 動き 1 番（自走 170）: 歩幅と歩調を速さで変える（動物の歩きのように、速いほど歩幅も歩調も √速さ で増える）。以前は踏み出しのしきい値と振り出しの時間（0.13 秒）が一定で、
     // 1.6u/s を超えると歩調が 7.3 歩/秒で頭打ちになり、足が追いつかず重心が支えの外へ出た（2.0u/s で 99 コマ）。gk = √(速さ/GAIT_V)（0.7〜1.45）
     if (dt > 0 && st.wx != null && !e.air) st.v = damp(st.v ?? Math.abs(e.wv || 0), Math.abs(bx + sc - st.wx) / dt, 6, dt);
@@ -565,10 +565,17 @@ B.stilter = () => {
       body.position.x = st.com; body.rotation.z = -st.com * 0.45; body.position.y -= 0.03 * st.sink;
       body.userData.bal = stance.length >= 2 ? { com: st.com, lo: Math.min(...stance), hi: Math.max(...stance), swing } : null; }
     const hipY = hy - 0.03 * st.sink;
+    st.air = damp(st.air ?? 0, e.air ? 1 : 0, e.air ? 18 : 40, dt); // 空中の脚の形への混ぜ具合（離陸は約 0.15 秒で縮め、着地は約 0.07 秒で地面の形へ）
     legs.forEach((L, i) => {
       let fx = (L.fwWorld - sc - bx) * sgn, fy = gnd(L.fwWorld);
-      if (e.air) { fx = L.rest * 0.6; fy = FLOOR + 0.35; }
-      else if (L.t < 1) { const sm = L.t * L.t * (3 - 2 * L.t); fy = (L.fromY ?? fy) + (gnd(L.to) - (L.fromY ?? fy)) * sm + Math.sin(L.t * Math.PI) * 0.22; }
+      if (L.t < 1 && !e.air) { const sm = L.t * L.t * (3 - 2 * L.t); fy = (L.fromY ?? fy) + (gnd(L.to) - (L.fromY ?? fy)) * sm + Math.sin(L.t * Math.PI) * 0.22; }
+      // 動き 5 番（自走 172）: 空中の脚は「上がる間は縮め、落ちる間は地面へ伸ばす」形へなめらかに移す（st.air で地上の形と混ぜる）。
+      // 以前は離陸と着地のコマで足が 0.53u 瞬間移動し、着地の直前も足が地面から 0.56〜0.77u 浮いたままだった
+      { const rising = (e.vy || 0) * (e.flip ? -1 : 1) > 0;
+        const ax = L.rest * (rising ? 0.6 : 0.75), ay = rising ? FLOOR + 0.35 : Math.max(fy, FLOOR + 0.02);
+        if (L.ax == null || st.air < 0.02) { L.ax = fx; L.ay = fy; }
+        else if (e.air) { L.ax = damp(L.ax, ax, 16, dt); L.ay = rising ? damp(L.ay, ay, 16, dt) : Math.max(fy, damp(L.ay, ay, 16, dt)); }
+        if (st.air > 0.001) { fx += (L.ax - fx) * st.air; fy += (L.ay - fy) * st.air; } }
       L.fw = L.fwWorld - sc;
       // 2 関節の逆運動学（膝は上へ曲がる）
       const hx = L.hx + st.com * 0.7;
@@ -579,7 +586,7 @@ B.stilter = () => {
       setLink(L.thigh, hx, hipY, L.z, kx, ky, L.z, 0.05);
       setLink(L.shin, kx, ky, L.z, fx, fy, L.z, 0.04);
       L.knee.position.set(kx, ky, L.z);
-      L.fy = fy; // 測定用（足の高さ）
+      L.fy = fy; L.fx = fx; L.gy = gnd(L.fwWorld); // 測定用（足の位置と真下の地面）
       for (const [im, o, j] of [[legIM, L.thigh, i * 2], [legIM, L.shin, i * 2 + 1], [kneeIM, L.knee, i]]) { o.updateMatrix(); im.setMatrixAt(j, o.matrix); }
     });
     legIM.instanceMatrix.needsUpdate = true; kneeIM.instanceMatrix.needsUpdate = true;

@@ -221,6 +221,7 @@
   .overlay .panel { width:min(920px,100%); max-height:92vh; overflow:auto; }
   /* 「閉じる」などの最後の行は、長い設定をスクロールしても常に下に見えるように固定する */
   .overlay .panel { padding-bottom:0; }
+  .overlay .panel.more-below > .row:last-child::before { content:'▼ 下に続きがあります'; position:absolute; top:-30px; left:50%; transform:translateX(-50%); font-size:12px; font-weight:800; color:#0a1322; background:var(--acc); padding:3px 12px; border-radius:99px; white-space:nowrap; pointer-events:none; box-shadow:0 2px 8px rgba(0,0,0,.4); }
   .overlay .panel > .row:last-child { position:sticky; bottom:0; margin:14px calc(-1 * var(--pp, 22px)) 0 !important; padding:10px var(--pp, 22px) 14px; background:#0a1322; border-top:1px solid var(--line); border-radius:0 0 22px 22px; z-index:2; }
   /* 指でも押しやすい大きさに */
   .overlay input[type=checkbox] { width:24px; height:24px; flex:none; vertical-align:middle; }
@@ -348,7 +349,7 @@
 <div class="overlay" id="ov-settings"><div class="panel">
   <h2>設定</h2>
   <div class="grid2">
-    <div class="opt"><h3>難易度</h3><small style="color:var(--dim)">※ 難易度は次の挑戦から、速さ・つかみ方は次のビルから変わります</small><div class="chips"><button class="chip" data-set="difficulty" data-val="beginner">初心者</button><button class="chip" data-set="difficulty" data-val="standard">標準</button><button class="chip" data-set="difficulty" data-val="challenge">挑戦</button></div>
+    <div class="opt"><h3>難易度</h3><small style="color:var(--dim)">※ 難易度はビル選択から新しく始めたときに、速さ・つかみ方は次に登るビルから変わります</small><div class="chips"><button class="chip" data-set="difficulty" data-val="beginner">初心者</button><button class="chip" data-set="difficulty" data-val="standard">標準</button><button class="chip" data-set="difficulty" data-val="challenge">挑戦</button></div>
       <h3>画質</h3><select data-set="quality"><option value="auto">自動（遅いときだけ下げる）</option><option value="pcHigh">通常ブラウザー高画質（4K 想定）</option><option value="questHigh">Quest 高画質</option><option value="standard">標準</option><option value="light">軽量</option></select>
       <h3>移動の速さ</h3><label class="row"><input type="range" min="0.6" max="1.6" step="0.05" data-set="speed"><output></output></label>
       <label class="row"><input type="checkbox" data-set="markers"> つかめる場所の目印を出す</label>

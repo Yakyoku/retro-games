@@ -128,3 +128,18 @@ export function createMenu(root, { onSound } = {}) {
   }
   return { show, hide, handle, refresh: mark, get open() { return !!cur; }, get screen() { return cur; } };
 }
+
+// 画面の拡大率（devicePixelRatio）が変わったら cb を呼ぶ。ウィンドウを等倍のモニターから 4K のモニターへ移したときなどは
+// 大きさが同じなので resize が起きず、キャンバスが古い解像度のまま引き伸ばされてぼやけていた（12/9 に計測で発見）
+export function onDprChange(cb) {
+  let mq = null, last = window.devicePixelRatio || 1;
+  const on = () => { const now = window.devicePixelRatio || 1; if (now === last) return; last = now; arm(); cb(); };
+  function arm() {
+    if (typeof matchMedia !== 'function') return;
+    if (mq) mq.removeEventListener?.('change', on);
+    mq = matchMedia(`(resolution: ${last}dppx)`);
+    mq.addEventListener?.('change', on);
+  }
+  arm();
+  setInterval(on, 1000); // change の通知が来ない環境（一部のブラウザ・エミュレーター）向けの見張り。値を比べるだけで軽い
+}

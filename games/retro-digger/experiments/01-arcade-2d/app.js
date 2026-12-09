@@ -4,7 +4,7 @@ import { createGame2D, createTutorial2D, step, nextStage, TUTORIAL_STEPS_2D } fr
 import { createRenderer2D } from '../../shared/render2d.js';
 import { createInput } from '../../shared/input.js';
 import { installTouch } from '../../shared/touch.js';
-import { createMenu, CREDIT } from '../../shared/ui.js';
+import { createMenu, CREDIT, onDprChange } from '../../shared/ui.js';
 import { installNoZoom } from '../../shared/no-zoom.js';
 import { makeFrameClock } from '../../shared/frame-clock.js';
 import { loadAudio, EVENT_SFX } from '../../shared/audio-safe.js';
@@ -319,7 +319,9 @@ function drawIdle(now) {
 // 一時停止の自動化: タブ非表示・フォーカス喪失
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (mode === 'play') pause(); audio.suspend(); } else if (mode !== 'play') { /* 再開はメニューから */ } });
 addEventListener('blur', () => { if (mode === 'play') pause(); });
-addEventListener('resize', () => { hudCache = ''; if (g) renderer.layout(g); else if (idleG) renderer.layout(idleG); });
+const relayout = () => { hudCache = ''; if (g) renderer.layout(g); else if (idleG) renderer.layout(idleG); };
+addEventListener('resize', relayout);
+onDprChange(relayout); // 別の拡大率のモニターへ移したとき（大きさが同じで resize が来ない）も描き直す
 
 if (DEBUG) {
   addEventListener('keydown', (e) => {

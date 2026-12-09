@@ -6,7 +6,7 @@ import { makeChaser, makeFire, poseEnemy, makeNozzle, makeHero, poseHero } from 
 import { drawMinimap } from '../../shared/minimap.js';
 import { createVRMenu, createWristPanel } from '../../shared/vrui.js';
 import { createInput } from '../../shared/input.js';
-import { createMenu, CREDIT } from '../../shared/ui.js';
+import { createMenu, CREDIT, onDprChange } from '../../shared/ui.js';
 import { makeFrameClock } from '../../shared/frame-clock.js';
 import { loadAudio, EVENT_SFX } from '../../shared/audio-safe.js';
 import { DIFFICULTIES, DIFFICULTY_IDS, RULES, TUNE3D as T } from '../../shared/config.js';
@@ -38,6 +38,7 @@ function resize() {
 const world = createWorld3D(renderer, { quality });
 const { scene, rig, camera } = world;
 addEventListener('resize', resize);
+onDprChange(() => { if (!renderer.xr.isPresenting) resize(); }); // 別の拡大率のモニターへ移したとき（resize が来ない）も解像度を合わせる
 
 const input = createInput();
 const audio = await loadAudio(S);

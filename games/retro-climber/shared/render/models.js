@@ -41,10 +41,12 @@ function limb(parent, x, y, z, r, len, m) {
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 // ばねで追いかける（臨界減衰の 2 次。角度だけでなく速さも続くので、状態が切り替わった 1 フレームで手足が飛ばない）。
 // k は 1 次の damp と同じくらいの速さになるよう ω = 1.6k。刻みは 1/240 秒以下に分けて安定させる
-function spring(o, key, target, k, dt) {
+// maxA: 加速度の上限（関節は rad/s²）。硬いばねは目標が大きく変わった最初のフレームで急に速さが付き、手足が「飛んで」見えるため
+const JOINT_MAX_ACC = 450;   // 関節の角加速度の上限（rad/s²）。手先 0.35m で 1 フレームの速さの変化が約 4cm/フレームに収まる
+function spring(o, key, target, k, dt, maxA = Infinity) {
   const vk = '_v' + key, w = 1.6 * k; let x = o[key], v = o[vk] || 0;
   const n = Math.max(1, Math.ceil(dt * 240)), h = dt / n;
-  for (let i = 0; i < n; i++) { v += (w * w * (target - x) - 2 * w * v) * h; x += v * h; }
+  for (let i = 0; i < n; i++) { const acc = Math.max(-maxA, Math.min(maxA, w * w * (target - x) - 2 * w * v)); v += acc * h; x += v * h; }
   o[key] = x; o[vk] = v;
 }
 
@@ -269,22 +271,25 @@ export function poseHero(h, s, dt) {
       if (Math.abs(raw) > 1.1) set(u.torso, leanT, Math.max(-0.7, Math.min(0.7, raw - hy)), 0, 12);   // 首で届かない分は上体をひねって振り返る
     }
     // 着地の沈み込みは落ちてきた速さで深さを変える（同じ高さへのジャンプ ≈5.5 m/s を 1 として 0.35〜1.7 倍。高い所から落ちるほど深く、ひざも曲がる）
-    if (s.landT > 0) { const kL = Math.max(0.35, Math.min(1.7, (s.landV || 5.5) / 5.5)), a = kL * s.landT / 0.16; squashT = 1 - s.landT * 1.1 * kL;
+    if (s.landT > 0) { const kL = Math.max(0.35, Math.min(1.7, (s.landV || 5.5) / 5.5)), el = 0.16 - s.landT, a = kL * (el < 0.04 ? Math.sin(Math.PI / 2 * el / 0.04) : s.landT / 0.12); squashT = 1 - s.landT * 1.1 * kL;   // 沈みは 0.04 秒で深くなってから戻る（1 フレーム目から最深にしない）
       if (!s.moving) { for (const ar of A) set(ar.sh, -0.55 * a, 0, ar.s * (0.12 + 0.45 * a), 30);   // 腕を横へ広げて釣り合いを取り、戻る
         for (const l of L) { set(l.hp, -0.5 * a, 0, l.s * 0.08, 30); set(l.kn, 0.9 * a, 0, 0, 30); set(l.ft, -0.4 * a, 0, 0, 30); }
         bodyY -= 0.18 * (1 - Math.cos(0.5 * a)) + 0.16 * (1 - Math.cos(0.4 * a)) + 0.02 * a;   // ひざを曲げた分だけ腰を下げる（足が床から浮かない）
       } else bodyY -= s.landT * 0.12 * kL; }
     // はしごの上端から体を引き上げる: しゃがんで前かがみ、両手で足場を押す → 伸び上がる
     // （関節は減衰で追いかける。前は角度を直接入れていて、はしごから引き上げに移る 1 フレームで手足が大きく飛んでいた）
-    if (s.pullT > 0) { const k = s.pullT / 0.2; bodyY -= 0.14 * k; set(u.torso, 0.55 * k, 0, 0, 24); for (const a of A) { set(a.sh, -0.9 * k, 0, a.s * 0.12, 20); set(a.el, -0.2, 0, 0, 20); } for (const l of L) { set(l.hp, -0.9 * k, 0, 0, 24); set(l.kn, 1.3 * k, 0, 0, 24); } }
+    // 引き上げ: しゃがみの深さは 0 から始めて山なりに（前ははしごから移った 1 フレーム目に最深の目標へ飛び、腰が 15cm 跳ねた）
+    if (s.pullT > 0) { const k = Math.sin(Math.PI * Math.min(1, (1 - s.pullT / 0.2) * 1.6 + 0.15)) * 0.95 + 0.05; bodyY -= 0.14 * k; set(u.torso, 0.55 * k, 0, 0, 24); for (const a of A) { set(a.sh, -0.9 * k, 0, a.s * 0.12, 20); set(a.el, -0.2, 0, 0, 20); } for (const l of L) { set(l.hp, -0.9 * k, 0, 0, 24); set(l.kn, 1.3 * k, 0, 0, 24); } }
     // ハンマーを振る: 振りかぶり（予備動作）→ 振り下ろし
     if (s.swingT > 0) {
       const k = 1 - s.swingT / 0.22; const R = near;
       // 振りかぶり（頭の後ろまで、体をそらす）→ 振り下ろし（腕は前の斜め下で止め、ハンマーの頭が足元の前を打つ。真下へ垂らさない）
-      const x = k < 0.25 ? -3.0 - k / 0.25 * 0.35 : -3.35 + Math.min(1, (k - 0.25) / 0.45) * 2.25;
-      set(R.sh, x, 0, R.s * 0.1, 40); set(R.el, k < 0.25 ? -0.9 : -0.25, 0, 0, 40);
-      set(u.torso, k < 0.25 ? -0.2 : 0.35, 0, 0, 30);
-      bodyY -= k < 0.25 ? 0 : Math.min(1, (k - 0.25) / 0.45) * 0.06;   // 打つ瞬間に少し沈む
+      // 目標の角度は時間のなめらかな曲線にする（前は 25% の所で目標が段になって切り替わり、手が 1 フレームで 16cm 飛んだ）
+      const sm = (a) => a * a * (3 - 2 * a), w = Math.min(1, k / 0.25), dn = Math.max(0, Math.min(1, (k - 0.25) / 0.5));
+      const x = k < 0.25 ? -2.2 - sm(w) * 1.15 : -3.35 + (dn * dn * (2 - dn)) * 2.25;   // 振りかぶりは構えから、振り下ろしは加速して打ち、打ったあと少し流れて止まる
+      set(R.sh, x, 0, R.s * 0.1, 30); set(R.el, -0.6 - 0.3 * sm(w) + 0.65 * sm(dn), 0, 0, 30);
+      set(u.torso, -0.2 * sm(w) + 0.55 * sm(dn), 0, 0, 24);
+      bodyY -= sm(dn) * 0.06;   // 打つ瞬間に少し沈む
     } else if (s.hammer > 0 && u.recoil > 0) {
       // 余韻: 打ったあと 0.22 秒、ハンマーが反動で跳ね上がって構えを少し通り越し、揺れて収まる。上体も起き上がる
       const k = u.recoil / 0.22;
@@ -297,11 +302,11 @@ export function poseHero(h, s, dt) {
     }
   }
   for (const [j, [x, y, z, k, d]] of tgt) for (const [a, v] of [['x', x], ['y', y], ['z', z]]) {
-    if (d) { const o = j.rotation[a]; j.rotation[a] = damp(o, v, k, dt); j.rotation['_v' + a] = dt > 0 ? (j.rotation[a] - o) / dt : 0; }
-    else spring(j.rotation, a, v, k, dt);
+    if (d) { const o = j.rotation[a], pv = j.rotation['_v' + a] || 0; let nv = dt > 0 ? (damp(o, v, k, dt) - o) / dt : 0; nv = Math.max(pv - JOINT_MAX_ACC * dt, Math.min(pv + JOINT_MAX_ACC * dt, nv)); j.rotation[a] = o + nv * dt; j.rotation['_v' + a] = nv; }   // 1 次の追従でも加速度の上限を守る（歩き出しの 1 フレーム目に脚が飛ばない）
+    else spring(j.rotation, a, v, k, dt, JOINT_MAX_ACC);
   }
   if (s.state !== 'dead') h.rotation.z = damp(h.rotation.z, 0, 10, dt);
-  u.squash = damp(u.squash || 1, squashT, 22, dt);
+  if (u.squash == null || u.squash === 0) u.squash = 1; spring(u, 'squash', squashT, 22, dt);   // つぶれもばねで（1 次の減衰だと、着地の 1 フレーム目に速さが不連続になって頭が飛んだ）
   if (u.bodyYs == null) u.bodyYs = bodyY;
   // 歩きの上下（周期の動き）はそのまま。速さは記録してばねへ引き継ぐ
   if (s.state === 'ground' && s.moving && !(s.landT > 0) && !(s.pullT > 0)) { u._vbodyYs = dt > 0 ? (bodyY - u.bodyYs) / dt : 0; u.bodyYs = bodyY; } else spring(u, 'bodyYs', bodyY, 26, dt);

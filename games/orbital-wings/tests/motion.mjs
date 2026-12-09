@@ -161,6 +161,17 @@ const stat = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y
     }
   }
   out.enemies = Object.fromEntries(Object.entries(types).map(([k, T]) => [k, { r: T.r, speed: stat(T.v), turnDegPerTick: stat(T.turn), drawnTurnDegPerTick: stat(T.drawn) }]));
+  { // 17: 大きさと速さ。自分で動く種類の速さ（中央値）と大きさの順位相関、体の長さ/秒、二脚のフルード数と歩数
+    const self = Object.entries(types).filter(([k, T]) => T.v.length > 50 && !['rock', 'pebble', 'vent', 'popper', 'piston', 'hatch'].includes(k))
+      .map(([k, T]) => { const v = T.v.slice().sort((a, b) => a - b), med = v[Math.floor(v.length / 2)]; return { k, r: T.r, v: med }; }).filter((q) => q.v > 0.5);
+    const rank = (a) => { const s = a.map((v, i) => [v, i]).sort((x, y) => x[0] - y[0]), r = []; s.forEach(([, i], j) => (r[i] = j)); return r; };
+    const rr = rank(self.map((q) => q.r)), rv = rank(self.map((q) => q.v)), n = self.length;
+    const rho = 1 - 6 * rr.reduce((a, x, i) => a + (x - rv[i]) ** 2, 0) / (n * (n * n - 1));
+    const v = 3.2, L = WALKER_GAIT.REACH, cyc = 2 * WALKER_GAIT.A / WALKER_GAIT.DUTY;
+    out.sizeSpeed = { selfMoving: self.map((q) => ({ type: q.k, r: q.r, speed: +q.v.toFixed(2), bodyLengthsPerSec: +(q.v / (2 * q.r)).toFixed(1) })).sort((a, b) => a.r - b.r), spearmanSizeVsSpeed: +rho.toFixed(2),
+      walker: { speed: v, legLength: L, froude: +(v * v / (9.8 * L)).toFixed(2), duty: WALKER_GAIT.DUTY, gait: WALKER_GAIT.DUTY < 0.5 ? '走り（両足が浮く瞬間あり）' : '歩き', stepsPerSec: +(2 * v / cyc).toFixed(2), strideLegLengths: +(cyc / L).toFixed(2), stepsPerSecWithOldDuty055: +(2 * v / (2 * WALKER_GAIT.A / 0.55)).toFixed(2) },
+      falling: 'rock・pebble は落ちる物（重力で速くなる）なので自分で動く種類から外した。落下の重力の値はルールなので変えない' };
+  }
   out.enemyOverlap = { pairs, overlaps, ratio: +(overlaps / (pairs || 1)).toFixed(4), withoutSeparation: overRaw, ratioWithout: +(overRaw / (pairs || 1)).toFixed(4), byPair };
 }
 

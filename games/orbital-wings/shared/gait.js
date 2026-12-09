@@ -7,7 +7,9 @@ const smooth = (t) => t * t * (3 - 2 * t);
 
 export const WALKER_GAIT = {
   A: 0.4,                 // 歩幅の半分（足が腰の前後に出る量）
-  DUTY: 0.55,               // 1 周期のうち接地している割合（両足が着いている時間がある）
+  DUTY: 0.42,               // 1 周期のうち接地している割合。0.42 は両足が浮く瞬間のある小走り（2026-12-09: 速さ 3.2・脚 0.86 はフルード数 1.2 で、
+                           // 歩き〈0.5 未満〉ではなく走りの速さ。前の 0.55〈歩き〉は 1 秒 4.4 歩のせかせかした足運びだった）
+  BOB: 0.025,              // 走りの上下動の半分（接地の真ん中で 0.05 沈み、両足が浮く時に元の高さ。上へは上げない＝足が届かなくならない）
   H: 0.16,                 // 足を上げる高さ
   HIP: 0.8,                // 体の中心から地面までの高さ（ルールの e.y = 地面 + 0.8）
   REACH: 0.86,             // 腰から足までの最大の長さ
@@ -94,7 +96,10 @@ export const WALKER_GAIT = {
     if (st.bdy === undefined) st.bdy = want;
     const mv = 3 * Math.min(dt, 0.1); st.bdy += clamp(want - st.bdy, -mv, mv);
     const bodyDy = st.bdy;
-    const by = 0.02 - cr + bodyDy;
+    // 走りの上下動: 1 周期に 2 回（足ごと）。接地の真ん中で低く、両足が浮く時に高い。止まる・空中では消す
+    const u0 = (((d * K) % 1) + 1) % 1, run = clamp(Math.abs(e.vx) * 30, 0, 1) * (1 - air);
+    const bob = -this.BOB * (1 + Math.cos(2 * Math.PI * 2 * (u0 - this.DUTY / 2))) * run;
+    const by = 0.02 - cr + bodyDy + bob;
     const hipY = by - 0.1;
     return {
       fc, sgn, by, air,

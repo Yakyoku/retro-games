@@ -329,7 +329,7 @@ export class Atmosphere {
           float depth = clamp(exp(-(vD - 55.0) / 55.0), 0.3, 1.0);
           // 自走 74: 沈んだ部分は下の濁り（毒の泥）に溶ける。盤面の下端（y≈0）より下ほど暗く、窓の灯も沈む
           float silt = smoothstep(-9.0, 1.5, vWy);
-          gl_FragColor = vec4(c * depth * 0.8 * (0.12 + 0.88 * silt) + uRust * (0.012 + 0.02 * (1.0 - silt)), 1.0); }`, /* 自走 63: 遠くの霞（毒の色の薄い膜）をかけて奥にあると読ませる */
+          gl_FragColor = vec4(c * depth * 0.62 * (0.12 + 0.88 * silt) + uRust * (0.012 + 0.02 * (1.0 - silt)), 1.0); }`, /* 自走 63: 遠くの霞（毒の色の薄い膜）をかけて奥にあると読ませる */
     });
     const box = new THREE.BoxGeometry(1, 1, 1), N = this.q.arkParts, im = new THREE.InstancedMesh(box, mat, N);
     const mm = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sc = new THREE.Vector3(), ps = new THREE.Vector3(), v = new THREE.Vector3();
@@ -365,7 +365,7 @@ export class Atmosphere {
     const geo = new THREE.InstancedBufferGeometry().copy(new THREE.BoxGeometry(1, 1, 1));
     const spin = new Float32Array(N * 3); const mm = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), ps = new THREE.Vector3(), sc = new THREE.Vector3();
     const mat = new THREE.ShaderMaterial({ fog: false, toneMapped: false, side: THREE.DoubleSide,
-      uniforms: { uUnit: W.uUnit, uTime: U.time, uHull: { value: new THREE.Color(0x40352b) }, uRust: { value: tox.clone().lerp(new THREE.Color(0xff6a20), 0.55) } },
+      uniforms: { uUnit: W.uUnit, uTime: U.time, uHull: { value: new THREE.Color(0x463a30) }, uRust: { value: tox.clone().lerp(new THREE.Color(0xff6a20), 0.55) } },
       vertexShader: `attribute vec3 aSpin; uniform float uUnit, uTime; varying vec3 vN, vL; varying float vD, vK; varying vec3 vS;
         void main(){ float a = aSpin.z > 0.5 ? 0.0 : uTime * aSpin.x + aSpin.y; float c = cos(a), s = sin(a);
           vec3 p = vec3(position.x, c * position.y - s * position.z, s * position.y + c * position.z); vec3 nn = vec3(normal.x, c * normal.y - s * normal.z, s * normal.y + c * normal.z);
@@ -381,6 +381,10 @@ export class Atmosphere {
           float lit = 0.3 + 0.7 * smoothstep(-0.6, 1.0, n.y * 0.75 + n.z * 0.35);
           vec3 c = uHull * lit;
           if (vK > 0.5) c *= 0.85 + 0.15 * step(0.05, fract(vL.x / 2.0)) * step(0.05, fract(vL.y / 1.4));
+          // 外板の破片には艦の窓が残る（2 割弱がまだ琥珀に灯る。奥の艦と同じ灯の色で「剥がれた船体」と読ませる）
+          if (vK > 0.5 && abs(n.z) > 0.5) { vec2 g = vec2(vL.x / 1.1, vL.y / 0.8); vec2 id = floor(g), f = fract(g);
+            float win = step(0.28, f.x) * step(f.x, 0.72) * step(0.3, f.y) * step(f.y, 0.7) * step(abs(vL.x), vS.x * 0.5 - 0.3) * step(abs(vL.y), vS.y * 0.5 - 0.3);
+            c += vec3(1.0, 0.62, 0.28) * win * step(0.82, fract(sin(dot(id + vec2(vS.x * 7.3, vS.y * 3.1), vec2(127.1, 311.7))) * 43758.5453)) * 0.9; }
           c += uRust * 0.05 * smoothstep(0.2, -0.9, n.y);                     // 下から照り返す毒の光
           c += uRust * 0.3 * pow(max(n.y, 0.0), 3.0);                                // 上を向いた面に錆の照り
           c += uRust * 0.28 * pow(1.0 - abs(n.z), 4.0) * step(0.0, n.y);          // 輪郭の上側に細い毒の光（黒い空から形を浮かせる）

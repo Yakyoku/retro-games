@@ -445,6 +445,19 @@ function contacts(p, o) {
   R.footstepSurface = out;
 }
 
+
+// ---- BIT: 主人公が振り向いたとき・案内の向きが変わったときの遅れと行き過ぎ（毎フレーム記録） ----
+{
+  const { BuddyMotion } = await import('../../shared/art/buddy.js');
+  const p = { x: 5, y: 0, face: 1 }; const b = new BuddyMotion(p); const log = []; let gx = 1;
+  for (let i = 0; i < FPS * 3; i++) { const t = i * DT; if (t >= 0.5) p.face = -1; if (t >= 1.8) gx = -1; b.update(p, DT, t, { gx }); log.push({ t, x: b.x, lx: b.lx, turn: b.turn, tilt: b.tilt }); }
+  const after = (t0, key, from, to) => { const L = log.filter((l) => l.t >= t0); const i90 = L.findIndex((l) => (l[key] - from) / (to - from) >= 0.9); const over = Math.max(...L.map((l) => (l[key] - from) / (to - from))) - 1; return { to90Sec: i90 < 0 ? null : round(L[i90].t - t0 + DT, 3), overshootPct: round(Math.max(0, over) * 100, 1) }; };
+  const bodyX = after(0.5, 'x', 5 - 0.45, 5 + 0.45);
+  const tiltMaxDeg = round(Math.max(...log.map((l) => Math.abs(l.tilt))) * 180 / Math.PI, 1);
+  const lensSteps = log.slice(1).map((l, i) => Math.abs(l.lx - log[i].lx)); 
+  R.buddy = { bodyTurn: after(0.5, 'turn', 1, -1), bodyMoveAcross: bodyX, lens: after(1.8, 'lx', 1, -1), tiltMaxDeg, lensMaxStepPerFrame: round(Math.max(...lensSteps), 3) };
+}
+
 R.fps = FPS;
 const out = process.argv[2];
 if (out) writeFileSync(out, JSON.stringify(R, null, 2));

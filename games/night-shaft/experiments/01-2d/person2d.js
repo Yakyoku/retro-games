@@ -306,10 +306,13 @@ const EXPR = {
 };
 function face(c, A, look, ex, expr = 'normal') {
   // 目（まばたき）・眉・鼻・口。表情: surprise（目を見開き眉が上がり口が「o」）・hurt（ぎゅっと閉じた目と下がり眉）・smile（にっこり目と口角）
-  const W = typeof expr === 'string' ? { [expr]: 1 } : expr;
-  let tot = 0; for (const k in W) if (EXPR[k]) tot += W[k];
-  const q = {}; for (const key in EXPR.normal) { let v = 0; for (const k in W) if (EXPR[k]) v += EXPR[k][key] * W[k] / (tot || 1); q[key] = v; }
-  const wHurt = (W.hurt || 0) / (tot || 1), wSmile = (W.smile || 0) / (tot || 1);
+  // expr: 表情名、重み { normal, surprise, ... }、または { upper: 重み（目・眉）, mouth: 重み（口） }
+  const E = typeof expr === 'string' ? { [expr]: 1 } : expr;
+  const WU = E.upper || E, WM = E.mouth || E;
+  const mix = (W, key) => { let tot = 0, v = 0; for (const k in W) if (EXPR[k]) { tot += W[k]; v += EXPR[k][key] * W[k]; } return v / (tot || 1); };
+  const q = {}; for (const key in EXPR.normal) q[key] = mix(key[0] === 'm' ? WM : WU, key);
+  const totU = Object.keys(WU).reduce((m, k) => m + (EXPR[k] ? WU[k] : 0), 0) || 1;
+  const wHurt = (WU.hurt || 0) / totU, wSmile = (WU.smile || 0) / totU;
   // 目: 開き具合（まばたきで閉じる）。閉じた目は、笑いなら上に弧、痛みなら「く」の字
   const open = A.blink ? 0 : Math.min(1, q.eyeO);
   if (open > 0.05) {

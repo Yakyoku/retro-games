@@ -24,6 +24,7 @@
 - 2026-12-09 藤田さんが Unity ID をメール＋パスワードでログインできる状態にして Secrets を登録し直し（原因は Google ログインで Unity 用パスワードが無かったこと）。手動実行 1 回（run 48300453814）でログイン成功。生成後の検証で止まった原因は、UIRoot・MenuView・AreaAsset がクラス名と違うファイルにあり Unity がプレハブ・アセットに保存できなかったこと → 同名ファイルへ分け、tools/unity-names-check.py を追加。手動実行に publish 入力（既定 false）を足し、ログイン確認の実行で本番へ公開しないようにした
 - 2026-12-09 描画フレームと論理（60 回/秒）をつなぐ時計を Core/FrameClock.cs に分け、GameRunner と core-tests で同じ式を使う。旧方式（maxStepsPerFrame 5・溢れたら acc=0）は 10fps で遊びが 0.833 倍・表示が毎フレーム 17% ずれた → maxStepsPerFrame 6（1 フレームは 0.1 秒で切るので 6 回で足りる）・溢れても整数ステップだけ捨てる。決定性の記録値は変わらない（Sim は同じ）
 - 2026-12-09 藤田さんの依頼で手動実行 1 回（run 48408912142、publish=false）→ Unity のログイン・生成・EditMode テスト 5/5・WebGL ビルド・ヘッドレス Chromium での動作確認（tools/webgl-smoke.mjs）がすべて成功、コンソールのエラー 0。撮影で 2D の画面下の操作説明が残機・武器の表示と重なっていたので、キーボード操作では説明の帯（26）をゲーム画面の外に空け、3D は始めの 10 秒だけ表示に変更
+- 2026-12-09 実ビルドの撮影（tools/webgl-shots.mjs）で、横長のタイトルの制作注記が副題・メニューに重なっていた。原因は ProjectBuilder の CanvasScaler で `screenMatchMode = Expand` が前の行のコメントの後ろに入り込み実行されていなかったこと（既定の幅合わせで横長は UI が 1.6 倍）→ 行を分けて直し、tools/comment-code-check.py で同じ誤りを検出するようにした
 - 地形チャンク高 120 とエリア長 3240（=27 本）を合わせ、エリア切替で帯を描き直さない
 
 ## 調整値

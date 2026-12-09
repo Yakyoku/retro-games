@@ -345,7 +345,8 @@ namespace SkywardRuins.EditorTools
             // 画面用キャンバス：720×720 を必ず収める拡大（縦長・横長どちらでも欠けない）
             var sc = new GameObject("ScreenCanvas", typeof(RectTransform)); sc.transform.SetParent(uiGo.transform, false); sc.layer = 5;
             var scv = sc.AddComponent<Canvas>(); scv.renderMode = RenderMode.ScreenSpaceOverlay; scv.sortingOrder = 10;
-            var scaler = sc.AddComponent<CanvasScaler>(); scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; scaler.referenceResolution = new Vector2(600, 600);   // 600：スマホ縦でも最小の文字が 11px 以上（tools/ui-fit.mjs） scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+            var scaler = sc.AddComponent<CanvasScaler>(); scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; scaler.referenceResolution = new Vector2(600, 600);
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;   // 600：スマホ縦でも最小の文字が 11px 以上（tools/ui-fit.mjs）。以前はこの代入が前の行のコメントの中にあって効かず、横長で UI が 1.6 倍に膨らんでいた
             sc.AddComponent<GraphicRaycaster>();
             var sLayer = UIF.Rect("Layer", sc.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             // VR 用キャンバス：観察位置の正面 1.5m・目の高さ付近に立てる（照準と敵弾を隠さないよう盤面の奥・上）

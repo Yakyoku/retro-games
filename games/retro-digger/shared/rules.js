@@ -65,6 +65,24 @@ export function blinkOpen(t, seed = 0) {
   }
   return open;
 }
+// やられの動き（12/9: 主人公は揺れ→一定の速さで縮んで回るだけ、岩では 1 コマでぺしゃんこ、敵も 1 コマで平らになっていた）。
+// deathPose(k): 敵・炎にやられた主人公。k は秒。① 衝撃 0〜0.12 秒: 後ろへはじかれ、横に縮み縦に伸びる（ばね）
+// ② よろめき 0.12〜0.7 秒: 振れ幅が減っていく揺れ ③ 崩れ 0.7 秒〜: ゆっくり始まって速まる縮みと回転
+export function deathPose(k) {
+  const ss = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+  const hit = Math.min(1, k / 0.12), spring = Math.exp(-k * 9) * Math.sin(k * 38); // 衝撃のばね（0 から始まる）
+  const dx = -0.14 * Math.sin(hit * Math.PI / 2) * (1 - ss((k - 0.5) / 0.4) * 0.5);
+  const sq = 0.16 * spring;
+  const sway = k > 0.12 ? Math.sin((k - 0.12) * 20) * 0.28 * Math.exp(-(k - 0.12) * 2.2) : 0;
+  const c = ss((k - 0.7) / 0.9);
+  return { dx, sx: 1 - sq, sy: 1 + sq, rot: sway + c * 4.2, scale: 1 - c * 0.78 };
+}
+// crushPose(k): 岩につぶされる（主人公・敵）。0.06 秒で平らへ（行き過ぎて 0.22 まで）→ はね返って揺れながら 0.32 に落ち着く
+export function crushPose(k) {
+  if (k < 0.06) { const a = k / 0.06; return { sx: 1 + 0.45 * a, sy: 1 - 0.78 * a }; }
+  const b = k - 0.06, w = Math.exp(-b * 10) * Math.cos(b * 45);
+  return { sx: 1.35 + 0.1 * w, sy: 0.32 - 0.1 * w };
+}
 // 状態のつなぎ（12/9: 歩き→膨張・待機などで跳ねや揺れが 1 コマで消え、体と足が跳んでいた）。
 // 重み w を目標（0 か 1）へ 1 秒に 1/dur の速さで近づける。s に w と最後の時刻を持つ。間が 0.2 秒以上空いたら目標へ飛ぶ
 export const BLEND_DUR = 0.12;

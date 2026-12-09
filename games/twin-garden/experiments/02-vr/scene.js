@@ -9,6 +9,7 @@ import { C } from '/shared/core/config.js';
 import { stepWobble, makeWobble } from '/shared/anim/wobble.js';
 import { makeGait, advanceGait, tripodLeg } from '/shared/anim/gait.js';
 import { turnToward } from '/shared/anim/turn.js';
+import { advanceHop, makeHopClock } from '/shared/anim/hop.js';
 
 const TAU = Math.PI * 2;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -432,7 +433,9 @@ export class Renderer3D {
       // ばね草: 踏まれた直後は縮み、休みの間に揺れながら伸びる
       (this.springs || []).forEach((o, i) => { const s = g.springs[i]; if (!s) return; const u = s.cool > 0 ? s.cool / Math.round(C.springCoolSec * 60) : 0; o.userData.coil.scale.y = u > 0.75 ? 0.45 : u > 0 ? 1 + Math.sin(u * 30) * 0.18 * u : 1 + Math.sin(t * 2.4 + i) * 0.04; });
       // ばね草で跳ねている自機は弧の形に持ち上げる（見た目だけ）
-      [this.red, this.blue].forEach((o, k) => { const h = g.hops && g.hops[k]; if (h && h.t > 0) o.position.y = Math.sin(Math.PI * (1 - h.t / Math.round(C.springSec * 60))) * 0.7; else o.position.y = 0; });
+      // ため → 伸びて飛ぶ → 着地でつぶれる（shared/anim/hop.js）。縦横の倍率は placeActor の体のつぶれに掛ける
+      this.hopClk = this.hopClk || [makeHopClock(), makeHopClock()];
+      [this.red, this.blue].forEach((o, k) => { const ps = advanceHop(this.hopClk[k], g.hops && g.hops[k], Math.round(C.springSec * 60), this.lastDt || 1 / 60); o.position.y = ps.y; o.userData.hopPose = ps; });
       // 月光花
       (this.blooms || []).forEach((o, i) => { const b = g.blooms[i]; if (!b) return; o.userData.sprout.visible = b.alive; o.userData.halo.visible = b.alive; o.userData.halo.material.opacity = 0.18 + 0.08 * Math.sin(t * 3); if (b.alive) o.userData.flower.rotation.y = t * 0.4; });
       // 植物
@@ -645,11 +648,12 @@ export class Renderer3D {
     if (moving) o.rotation.y = turnToward(o.rotation.y, Math.atan2(v.x, v.y), tdt);
     else if (idle && mate) o.rotation.y = turnToward(o.rotation.y, Math.atan2(mate.x - p.x, mate.y - p.y) * (idle === 'face' ? 0.8 : 0.6), tdt, idle === 'face' ? 13 : 3.6); // 相手（こわがりは敵）のほうへ半分ほど向く（正面の顔は見えたまま）
     else if (!live) o.rotation.y = 0;
-    const body = o.userData.body;
+    const body = o.userData.body, u0 = o.userData;
     const bob = Math.sin(t * (moving ? 14 : 4)) * (moving ? 0.04 : 0.025);
     body.position.y = bob + 0.02;
-    const sq = moving ? 0.05 : 0;
-    body.scale.set(1 + sq, 1 - sq, 1 + sq);
+    const sq = (u0.sq = (u0.sq || 0) + ((moving ? 0.05 : 0) - (u0.sq || 0)) * (1 - Math.exp(-tdt * 14))); // 動き出し・止まり際は指数でつなぐ
+    const hp = o.userData.hopPose; // 跳ねのため・着地のつぶれ（無ければ 1）
+    body.scale.set((1 + sq) * (hp ? hp.sx : 1), (1 - sq) * (hp ? hp.sy : 1), (1 + sq) * (hp ? hp.sx : 1));
     // 表情: まばたき（3.3 秒ごと）・笑顔（目を細め、口を大きく開ける）・ミス（目を閉じて口をへの字）
     const u = o.userData;
     if (u.eyes) {

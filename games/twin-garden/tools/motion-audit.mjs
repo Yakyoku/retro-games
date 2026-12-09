@@ -7,6 +7,7 @@ import { join, extname, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Game } from '../shared/core/game.js';
 import { C } from '../shared/core/config.js';
+import { advanceHop, makeHopClock, HOP } from '../shared/anim/hop.js';
 const here = join(dirname(fileURLToPath(import.meta.url)), '..');
 const { chromium } = await import(process.env.PLAYWRIGHT || '/opt/node-tools/node_modules/playwright/index.mjs');
 const dist = join(here, 'dist');
@@ -20,6 +21,14 @@ async function route(ctx) {
   });
 }
 const result = { at: new Date().toISOString() };
+
+// ── ばね草の跳ね: 共通コアの跳ね（hops）を 60fps で通し、見た目の高さ・縦の倍率の時系列 ──
+{
+  const N = Math.round(C.springSec * 60), st = makeHopClock(), h = { t: N }, tl = [];
+  for (let f = 0; f < N + 20; f++) { const p = advanceHop(st, h, N, 1 / 60); tl.push({ f, y: +p.y.toFixed(3), sy: +p.sy.toFixed(3) }); if (h.t > 0) h.t--; }
+  const pre = tl.filter((q) => q.f < HOP.A * 60), land = tl.filter((q) => q.f >= N && q.sy !== 1);
+  result.hop = { frames: N, anticipationMs: Math.round(HOP.A * 1000), anticipationMinSy: Math.min(...pre.map((q) => q.sy)), peakY: Math.max(...tl.map((q) => q.y)), maxStretchSy: Math.max(...tl.map((q) => q.sy)), landFrames: land.length, landMinSy: Math.min(...land.map((q) => q.sy)), timeline: tl, note: 'ため（縮む）→ 伸びて飛ぶ → 着地でつぶれる。前は高さの弧だけ（sy は常に 1）' };
+}
 
 // ── 共通コア: 速さ・加減速・群れ ──
 {

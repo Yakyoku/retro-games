@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { hopPose, advanceHop, makeHopClock, HOP } from '../shared/anim/hop.js';
+
+const dur = 21 / 60;
+test('跳ね: ため（縮む）→ 伸びて飛ぶ → 着地でつぶれる → 元に戻る', () => {
+  const at = (s) => hopPose(s, dur);
+  assert.ok(at(HOP.A * 0.99).sy < 0.8 && at(HOP.A * 0.99).y === 0, 'ためで縮む');
+  assert.ok(at(dur * 0.55).y > 0.6, '弧の頂点付近は高い');
+  assert.ok(at(dur + HOP.L / 2).sy < 0.8 && at(dur + HOP.L / 2).y === 0, '着地でつぶれる');
+  assert.deepEqual(hopPose(dur + HOP.L + 0.01, dur), { y: 0, sx: 1, sy: 1 });
+});
+test('跳ね: 形は途中で飛ばない（1/240 秒ごとの変化が小さい）', () => {
+  let prev = hopPose(0, dur);
+  for (let s = 1 / 240; s < dur + HOP.L + 0.02; s += 1 / 240) {
+    const p = hopPose(s, dur);
+    assert.ok(Math.abs(p.sy - prev.sy) < 0.05 && Math.abs(p.sx - prev.sx) < 0.05 && Math.abs(p.y - prev.y) < 0.05, `t=${s.toFixed(3)}`);
+    prev = p;
+  }
+});
+test('跳ねの時計: 共通コアの跳ねが終わっても着地の分だけ続き、fps に依らず同じ長さで止まる', () => {
+  for (const fps of [30, 60, 90]) {
+    const st = makeHopClock(); const h = { t: 21 }; let land = 0, t = 0;
+    while (t < 1) {
+      const p = advanceHop(st, h, 21, 1 / fps); t += 1 / fps;
+      if (h.t > 0) h.t = Math.max(0, h.t - 60 / fps); else if (st.el != null) land += 1 / fps;
+      assert.ok(Number.isFinite(p.y + p.sx + p.sy));
+    }
+    assert.equal(st.el, null);
+    assert.ok(Math.abs(land - HOP.L) < 1.5 / fps + 1e-9, `${fps}fps 着地 ${land}`);
+  }
+});

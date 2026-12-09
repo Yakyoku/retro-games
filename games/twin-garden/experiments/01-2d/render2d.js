@@ -7,6 +7,7 @@ import { closePreview } from '/shared/core/preview.js';
 import { motifSpots } from '/shared/core/motifs.js';
 import { stepWobble, makeWobble } from '/shared/anim/wobble.js';
 import { makeGait, advanceGait, tripodLeg } from '/shared/anim/gait.js';
+import { advanceHop, makeHopClock } from '/shared/anim/hop.js';
 
 const TAU = Math.PI * 2;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -205,7 +206,10 @@ export class Renderer2D {
     this.mood.happy = Math.max(0, this.mood.happy - dt); this.mood.phew = Math.max(0, this.mood.phew - dt); this.mood.puzzle = Math.max(0, this.mood.puzzle - dt);
     const face = g.phase === 'miss' || g.phase === 'gameover' ? 'hurt' : this.mood.happy > 0 || g.phase === 'clear' || g.phase === 'complete' ? 'happy' : power ? 'happy' : this.mood.phew > 0 ? 'phew' : this.mood.puzzle > 0 ? 'puzzled' : 'normal';
     // ばね草で跳ねている間は体を弧の形に持ち上げる（影は地面に残す。見た目だけ）
-    const lift = (k) => { const h = g.hops && g.hops[k]; return h && h.t > 0 ? Math.sin(Math.PI * (1 - h.t / Math.round(C.springSec * 60))) * 0.7 : 0; };
+    // ため（踏み切りで縮む）→ 伸びて飛ぶ → 着地でつぶれる（shared/anim/hop.js）
+    this.hopClk = this.hopClk || [makeHopClock(), makeHopClock()];
+    const poses = [0, 1].map((k) => advanceHop(this.hopClk[k], g.hops && g.hops[k], Math.round(C.springSec * 60), dt));
+    const lift = (k) => { this._pose = poses[k]; return poses[k].y; };
     // 待ちぼうけ: 遊んでいる最中に 2 人とも 4 秒動かないと、相手のほうをちらっと見る。7 秒を過ぎると交互にあくび（見た目だけ）
     const still = (o) => Math.hypot(o.x - o.px, o.y - o.py) < 1e-4;
     this.idleT = (g.phase === 'play' || g.phase === 'bonus') && still(g.red) && still(g.blue) ? (this.idleT || 0) + dt : 0;
@@ -216,7 +220,7 @@ export class Renderer2D {
     this._lift = lift(0); this.drawRed(ctx, red, g.red, t, power, blink && face !== 'hurt', this._threat ? 'scared' : face);
     this._threat = threat(g.blue); this._idle = this._threat ? null : idleFace(1); this._partner = { x: red.x - blue.x, y: red.y - blue.y };
     this._lift = lift(1); this.drawBlue(ctx, blue, g.blue, t, power, blink && face !== 'hurt', this._threat ? 'scared' : face);
-    this._lift = 0; this._idle = null; this._threat = null;
+    this._lift = 0; this._pose = null; this._idle = null; this._threat = null;
     if (g.phase === 'play' || g.phase === 'bonus') this.drawClosePreview(ctx, g, red, blue, t); // 自機の上に重ねて見えるように
     if (g.def.lesson && g.def.index === 0 && g.phase === 'play') this.drawLessonGuide(ctx, g, red, blue, t);
     // テーマの生き物（飾り。判定には関わらない）: 月夜は蛍、春は蝶
@@ -418,6 +422,7 @@ export class Renderer2D {
     ctx.scale(1.15, 1.15); // 自機を少し大きく（判定の半径は変えない）
     ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(0.08, 0.3, 0.38, 0.17, 0, 0, TAU); ctx.fill();
     if (this._lift) ctx.translate(0, -this._lift);
+    const ps = this._pose; if (ps && (ps.sx !== 1 || ps.sy !== 1)) { ctx.translate(0, 0.3); ctx.scale(ps.sx, ps.sy); ctx.translate(0, -0.3); } // 足もとを軸に縮む・伸びる
     if (power) { const a = 0.4 + 0.25 * Math.sin(t * 12); ctx.fillStyle = `rgba(255,220,110,${a})`; ctx.beginPath(); ctx.arc(0, bob, 0.68, 0, TAU); ctx.fill(); }
     if (blink) ctx.globalAlpha = 0.35;
     ctx.translate(0, bob - 0.05);
@@ -429,7 +434,8 @@ export class Renderer2D {
     // ミス: くるくる回って目を回す（見た目だけ）
     const spin = face === 'hurt' ? Math.sin(this.t * 14) * 0.55 : face === 'scared' ? Math.sin(this.t * 38) * 0.05 : face === 'puzzled' ? (shape === 'round' ? 0.26 : -0.26) * Math.min(1, (2.4 - this.mood.puzzle) * 5, this.mood.puzzle * 4) : 0; // こわがりは小刻みに震える。首かしげは 2 人で反対へ傾ける
     ctx.rotate(sway + lean + spin);
-    const sq = moving ? 0.06 : 0;
+    this.sqs = this.sqs || {}; // 動き出し・止まり際のつぶれは 0↔0.06 を指数でつなぐ（前は 1 フレームで切り替わっていた）
+    const sq = (this.sqs[shape] = (this.sqs[shape] || 0) + ((moving ? 0.06 : 0) - (this.sqs[shape] || 0)) * (1 - Math.exp(-(this.lastDt || 0.016) * 14)));
     ctx.scale(1 + sq, 1 - sq);
     const gr = ctx.createRadialGradient(-0.14, -0.16, 0.04, 0, 0, 0.5);
     gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.3, color); gr.addColorStop(1, dark);

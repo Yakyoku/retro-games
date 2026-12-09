@@ -370,3 +370,17 @@ test('足首つま先（宙）: 上がる間はつま先が下がり、落ちる
   const fl = rec.filter((r) => r.st === 'fall'); for (let i = 1; i < fl.length; i++) assert.ok(fl[i].f <= fl[i - 1].f + 1e-9, '落ちるほどつま先が上がる');
   for (const r of rec.filter((r) => r.land)) { const J = knightJoints(r.P, 1); for (const [k, a] of [['legF', r.P.ankF], ['legB', r.P.ankB]]) { const toe = J[k][1][1] - 0.2 * Math.sin(Math.max(0, a)); assert.ok(toe > 0.055, `着地のつま先 ${(toe * 104).toFixed(1)}cm`); } }
 });
+
+test('口目（口の開き）: 投げの気合・踏み切りの掛け声・痛みの叫び・あわて・勝ちの笑いで口が開き、ふだんは閉じる。素顔のドット絵・ベクター・3D が開きに合わせて描く', async () => {
+  const { mouthK } = await import('../shared/anim.js');
+  const base = { state: 'idle', st: 1, armor: true, armorT: 0 };
+  assert.equal(mouthK(base, -1, 0), 0, 'ふだんは閉じる');
+  const th = [0, 0.03, 0.1, 0.2].map((te) => mouthK(base, te, 0));
+  assert.ok(th[1] > 0.8 && th[0] < th[1] && th[2] < th[1] && th[3] === 0, `投げ ${th.map((v) => v.toFixed(2))}`);
+  assert.ok(mouthK({ ...base, state: 'hurt', st: 0 }, -1, 0) === 1 && mouthK({ ...base, state: 'hurt', st: 0.5 }, -1, 0) < 0.4, '痛みの叫びは引く');
+  const pan = [0, 0.03, 0.06, 0.09].map((t) => mouthK({ ...base, armor: false, armorT: 1 }, -1, t)); assert.ok(Math.max(...pan) - Math.min(...pan) > 0.2, 'あわては歯が鳴る');
+  assert.ok(mouthK({ ...base, state: 'jump', st: 0.02, prev: 'idle', vy: 8 }, -1, 0) > 0.5, '踏み切りの掛け声');
+  assert.ok(mouthK({ ...base, winT: 0.5 }, -1, 0.3) >= 0.5, '勝ちの笑い');
+  const P = knightPose({ ...base, state: 'hurt', st: 0, armor: false, face: 1, x: 0, y: 0, vx: 0, vy: 0, walkPhase: 0, throwT: 0, landT: 0, turnT: 0 }, 0);
+  assert.equal(P.mouth, 1, 'knightPose が P.mouth を返す');
+});

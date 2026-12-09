@@ -16,8 +16,8 @@ await page.goto(O + '/build-info.json');
 await page.addScriptTag({ type: 'importmap', content: JSON.stringify({ imports: { three: '/vendor/three/three.module.js', 'three/addons/': '/vendor/three/addons/' } }) });
 const res = await page.evaluate(async () => {
   const THREE = await import('three');
-  const { makeHero, poseHero, makeCaptive, poseCaptive, makeBot, poseBot } = await import('/shared/render/models.js');
-  const core = await import('/shared/core.js'); const { STAGES } = await import('/shared/stages.js'); const { MOVE, HAMMER } = await import('/shared/config.js');
+  const { makeHero, poseHero, makeCaptive, poseCaptive, makeBot, poseBot, makeGiant, poseGiant } = await import('/shared/render/models.js');
+  const core = await import('/shared/core.js'); const { STAGES } = await import('/shared/stages.js'); const { MOVE, HAMMER, SIZE, TEMPO } = await import('/shared/config.js');
   const V = (o, x = 0, y = 0, z = 0) => { const v = new THREE.Vector3(x, y, z); o.localToWorld(v); return v; };
   const base = { state: 'ground', vy: 0, moving: false, walkPhase: 0, climbPhase: 0, hammer: 0, swingT: 0, landT: 0, pullT: 0, deadT: 0, facing: 1 };
   const out = {};
@@ -109,6 +109,14 @@ const res = await page.evaluate(async () => {
   { let worst = 0, where = '';
     for (const st of STAGES) for (const p of st.platforms) { const sl = (p.y1 - p.y0) / (p.x1 - p.x0); const d = Math.abs(sl) * 0.09 * 100; if (d > worst) { worst = d; where = `${st.id}/${p.id}`; } }
     out.contact = { worstFootGapCm: +worst.toFixed(1), at: where, footIK: false }; }
+  // ---- 17. 大きさと速さ: 見えている部分だけの高さ（m）と、ゴンザの待機の揺れの周期（頭の左右の振り、秒）
+  { const vis = (o) => { o.updateMatrixWorld(true); const bb = new THREE.Box3(), b2 = new THREE.Box3(); o.traverse((c) => { let v = true; for (let q = c; q; q = q.parent) if (!q.visible) v = false; if (v && c.isMesh) { b2.setFromObject(c, true); bb.union(b2); } }); return +(bb.max.y - bb.min.y).toFixed(2); };
+    const heights = { hero: vis(makeHero()), mina: vis(makeCaptive()), giant: vis(makeGiant()), bot: vis(makeBot()) };
+    const gm = makeGiant(); new THREE.Scene().add(gm); const hy = [];
+    for (let i = 0; i < 1200; i++) { poseGiant(gm, { state: 'idle', mood: 0 }, 1 / 60); hy.push(gm.userData.head.rotation.y); }
+    const mh = hy.reduce((a, v) => a + v, 0) / hy.length; let cross = []; for (let i = 1; i < hy.length; i++) if (hy[i - 1] < mh && hy[i] >= mh) cross.push(i);
+    const period = cross.length > 1 ? +((cross[cross.length - 1] - cross[0]) / (cross.length - 1) / 60).toFixed(2) : null;
+    out.size = { heightsM: heights, sizeTable: SIZE, tempo: TEMPO, giantHeadSwayPeriodS: period, heroWalkBodyPerS: +(MOVE.walk / 0.95).toFixed(2), heroJumpBody: +(MOVE.jumpApex / 0.95).toFixed(2) }; }
   // ---- 18. 手と指: 状態ごとの指（4 本ひとまとまり）の曲げと親指の角度（度）
   { const one = (st) => { const h = makeHero(); new THREE.Scene().add(h); for (let k = 0; k < 30; k++) poseHero(h, { ...base, ...st }, 1 / 60); const a = h.userData.arms[0]; return [Math.round(Math.abs(a.fg.rotation.z) * 180 / Math.PI) * Math.sign(a.curl), Math.round(a.thj.rotation.z * a.s * 180 / Math.PI)]; };
     out.hands = { 'fingers,thumb': { idle: one({}), run: one({ moving: true, speedK: 1 }), climb: one({ state: 'climb' }), hammer: one({ hammer: 5 }), fear: one({ fear: 1 }), victory: one({ victory: true }) }, changeS: 0.1 }; }

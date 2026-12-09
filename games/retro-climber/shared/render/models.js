@@ -6,6 +6,7 @@
 // モデルの正面は +z。描画側で向きを回す。足元が y=0。
 import * as THREE from 'three';
 import { getTextures } from './textures.js';
+import { TEMPO } from '../config.js';
 
 const mats = {};
 function M(key, opts) {
@@ -411,7 +412,8 @@ export function makeGiant() {
 }
 
 export function poseGiant(m, s, dt) {
-  const u = m.userData; u.t += dt; const t = u.t, A = u.arms;
+  // 周期の動きは体の大きさに合わせて遅く（TEMPO.giant ≈ 0.61。前は主人公と同じ速さで揺れ、軽く見えた）
+  const u = m.userData; u.t += dt; const t = u.t * TEMPO.giant, A = u.arms;
   const set = (j, x, y, z, k = 10) => { j.rotation.x = damp(j.rotation.x, x, k, dt); j.rotation.y = damp(j.rotation.y, y, k, dt); j.rotation.z = damp(j.rotation.z, z, k, dt); };
   let bodyY = 0, crouch = 0, jaw = 0.05, brow = 0;
   u.held.visible = false; u.heldBolt.visible = false;
@@ -695,7 +697,7 @@ export function poseBot(obj, s, dt, t) {
     for (const wh of u.wheels) wh.rotation.x += v * Math.sin(u.yaw) * dt / R;   // 体の前（+z）方向の速さで転がす
   }
   obj.rotation.y = u.yaw;
-  const moving = Math.abs(v) > 0.05, f = 9 * (1 + 0.07 * (k % 3));
+  const moving = Math.abs(v) > 0.05, f = 9 * TEMPO.bot * (1 + 0.07 * (k % 3));   // 小さい体ほど揺れが速い（TEMPO）
   u.body.rotation.x = u.tilt;
   u.body.position.y = moving ? Math.abs(Math.sin(t * f + k * 1.3)) * 0.04 : Math.max(0, Math.sin(t * 3 + k)) * 0.01;
   // 止まっている間は目できょろきょろ・アンテナが震える

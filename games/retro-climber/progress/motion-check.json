@@ -1,5 +1,5 @@
 {
- "at": "2026-12-09T13:30:45.032Z",
+ "at": "2026-12-09T13:50:28.171Z",
  "heroHeightM": 0.95,
  "walk60": {
   "slideCm": [
@@ -131,10 +131,10 @@
   ]
  },
  "idle": {
-  "blinks": 15,
+  "blinks": 16,
   "blinkIntervalS": [
-   2.72,
-   4.62
+   2.57,
+   4.72
   ],
   "blinkDurS": 0.1,
   "breathCm": 1.89,
@@ -150,6 +150,29 @@
   "worstFootGapCm": 0.3,
   "at": "girders/L3b",
   "footIK": false
+ },
+ "size": {
+  "heightsM": {
+   "hero": 1.04,
+   "mina": 1.15,
+   "giant": 2.82,
+   "bot": 0.64
+  },
+  "sizeTable": {
+   "hero": 1.04,
+   "mina": 1,
+   "giant": 2.82,
+   "bot": 0.64
+  },
+  "tempo": {
+   "hero": 1,
+   "mina": 1.02,
+   "giant": 0.607,
+   "bot": 1.275
+  },
+  "giantHeadSwayPeriodS": 11.5,
+  "heroWalkBodyPerS": 3.16,
+  "heroJumpBody": 1.16
  },
  "hands": {
   "fingers,thumb": {
@@ -238,7 +261,7 @@
   "leanDeg": 12,
   "rockBackDeg": -3,
   "wheelSkidCm": 0,
-  "bobCorr2bots": 0.32
+  "bobCorr2bots": 0.28
  },
  "faces": {
   "hero": [

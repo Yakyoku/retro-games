@@ -133,6 +133,21 @@ test('ほどく: 杭に掛けたまま両端をくっつけても囲みになら
   const ev2 = drive(g2, null, P(18, 0.4));
   assert.ok(ev2.some((e) => e.type === 'capture') && !ev2.some((e) => e.type === 'untangle'));
 });
+test('からまりの案内: 杭 3 本以上に掛けたまま 12 秒囲めないと tangleHint を面ごとに 1 回だけ出す', () => {
+  const g = playing({ difficulty: 'normal', mode: 'arcade', startStage: 0, seed: 3 }); // 杭 (8,6)(16,6)(8,12)(16,12)
+  g.enemies.forEach((e) => { e.alive = false; }); g.lives = 99;
+  for (const w of [P(7, 13), P(7, 5), P(17, 5), P(17, 10)]) drive(g, w, null);
+  assert.equal(g.rope.anchors.length, 3);
+  let ev = idle(g, 60 * 11);
+  assert.ok(!ev.some((e) => e.type === 'tangleHint'), '早すぎる');
+  ev = idle(g, 60 * 2);
+  assert.equal(ev.filter((e) => e.type === 'tangleHint').length, 1);
+  // ほどいて掛け直しても、同じ面ではもう出さない
+  drive(g, null, P(g.red.x, g.red.y + 0.1));
+  assert.equal(g.rope.anchors.length, 0);
+  ev = idle(g, 60 * 14);
+  assert.ok(!ev.some((e) => e.type === 'tangleHint'));
+});
 test('倍率: min(2.0, 1+0.25(n-1))・端数切り捨て', () => {
   assert.equal(multiplier(1), 1); assert.equal(multiplier(2), 1.25); assert.equal(multiplier(5), 2); assert.equal(multiplier(9), 2);
 });

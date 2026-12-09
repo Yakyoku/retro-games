@@ -341,6 +341,7 @@ export function playEvents(audio, game, events) {
       case 'corner': audio.sfx('corner', 0, seq.corner); break;
       case 'huddle': audio.sfx('huddle'); break;
       case 'untangle': audio.sfx('untangle'); break;
+      case 'tangleHint': audio.sfx('hint'); break; // ほどき方の案内は、ヒントと同じ音
       case 'chain': audio.sfx('chain', e.n, seq.chain); break;
       case 'bloom': audio.sfx('bloom'); break;
       case 'unfreeze': audio.sfx('unfreeze'); break;

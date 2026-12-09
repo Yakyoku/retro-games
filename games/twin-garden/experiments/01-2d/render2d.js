@@ -86,6 +86,7 @@ export class Renderer2D {
       }
       else if (e.type === 'plant') { const p = g.plants[e.id]; this.pops.push({ x: p.x, y: p.y - 0.4, text: `+${e.heal}`, sub: 'エネルギー', t: 0, color: '#aaffaa' }); }
       else if (e.type === 'gemsOut') this.burst(g.chest.x, g.chest.y, '#fff6b0', 50);
+      else if (e.type === 'tangleHint') this.pops.push({ x: Math.min(BOARD.w - 3, Math.max(3, e.x)), y: Math.max(1.6, e.y - 1.2), text: 'からまった？', sub: 'あかとあおを くっつけると ほどける', t: 0, life: 3.2, color: '#ffe9a8' }); // 長く掛けたまま囲めないときの案内（読めるよう 3.2 秒）
       else if (e.type === 'untangle') { this.mood.phew = 1.0; this.pops.push({ x: Math.min(BOARD.w - 2, Math.max(2, e.x)), y: Math.max(1.4, e.y - 1), text: 'ほどけた', sub: e.n === 1 ? 'くい1本では かこめない' : '', t: 0, color: '#d8f0ff' }); this.burst(e.x, e.y, '#d8f0ff', 8); } // からまったラインを両端をくっつけてほどいた
       else if (e.type === 'huddle') { const x = Math.min(BOARD.w - 2.6, Math.max(2.6, e.x)), y = Math.min(BOARD.h - 1.6, Math.max(1.6, e.y - 1)); this.pops.push({ x, y, text: 'あつまれ〜', sub: 'のこり ' + e.n, t: 0, color: '#ffd27a' }); this.burst(e.x, e.y, '#ffd27a', 12); } // なかまよび: 残りわずかが集まり始めた
       else if (e.type === 'corner') { const x = Math.min(BOARD.w - 2.4, Math.max(2.4, e.x)), y = Math.min(BOARD.h - 1.6, Math.max(1.6, e.y)); this.pops.push({ x, y, text: 'かど！', sub: '', t: 0, color: '#9fe8ff' }); this.burst(x, y, '#9fe8ff', 18); } // 角で閉じた: 角に「かど！」
@@ -891,8 +892,8 @@ export class Renderer2D {
     ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     for (const p of this.pops) {
       p.t += dt;
-      const u = p.t / 1.2, a = u < 0.8 ? 1 : 1 - (u - 0.8) / 0.2;
-      const y = p.y - 0.6 - u * 0.8, s = 1 + Math.max(0, 0.3 - p.t) * 1.5;
+      const L = p.life || 1.2, u = p.t / L, a = u < 0.8 ? 1 : 1 - (u - 0.8) / 0.2;
+      const y = p.y - 0.6 - Math.min(1, p.t / 1.2) * 0.8, s = 1 + Math.max(0, 0.3 - p.t) * 1.5;
       ctx.globalAlpha = Math.max(0, a);
       ctx.font = `900 ${0.75 * s}px system-ui, sans-serif`;
       ctx.lineWidth = 0.14; ctx.strokeStyle = 'rgba(20,10,0,0.75)'; ctx.strokeText(p.text, p.x, y);
@@ -900,7 +901,7 @@ export class Renderer2D {
       if (p.sub) { ctx.font = `800 0.42px system-ui, sans-serif`; ctx.lineWidth = 0.1; ctx.strokeText(p.sub, p.x, y + 0.6); ctx.fillStyle = '#fff'; ctx.fillText(p.sub, p.x, y + 0.6); }
     }
     ctx.restore();
-    this.pops = this.pops.filter((p) => p.t < 1.2);
+    this.pops = this.pops.filter((p) => p.t < (p.life || 1.2));
   }
 }
 

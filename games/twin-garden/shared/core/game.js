@@ -95,6 +95,7 @@ export class Game {
     this.chain = 0; this.lastCapTick = null; // れんさは面ごと（ミスでやり直しても切れる）
     this.danger = [false, false]; this.dangerCool = 0;
     this.huddled = false; this.huddleAt = null; // なかまよび（残りわずかで集まる）は面ごとに 1 回知らせる
+    this.tangleT = 0; this.tangleHinted = false; // からまりの案内（面ごとに 1 回）
     this.stageTicks = 0;                 // この面でプレイした tick（やり直すと 0 から）
     if (fresh) this.stageMisses = 0;     // この面でのミスの数（やり直しても数え続ける）
     this.stars = 0;
@@ -197,6 +198,9 @@ export class Game {
 
     // ② 捕獲と回復
     for (const poly of loops) this.captureIn(poly, isBonus);
+    // からまりの案内: 杭 C.tangleHintPegs 本以上に掛けたまま C.tangleHintSec 秒囲めないでいると、ほどき方（両端をくっつける）を面ごとに 1 回だけ知らせる
+    if (!isBonus && this.rope.anchors.length >= C.tangleHintPegs) { if (++this.tangleT === sec(C.tangleHintSec) && !this.tangleHinted) { this.tangleHinted = true; this.emit('tangleHint', { x: (this.red.x + this.blue.x) / 2, y: (this.red.y + this.blue.y) / 2, n: this.rope.anchors.length }); } }
+    else this.tangleT = 0;
     this.growPlants();
     if (!isBonus && this.energy >= C.energyMax && this.powerT === 0) {
       this.powerT = sec(C.powerSec); this.energy = C.energyMax; this.powerUsed = true; this.emit('power');

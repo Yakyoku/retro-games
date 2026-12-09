@@ -1,5 +1,5 @@
 // 月影の魔城 — AudioWorklet（音声スレッドで音源と曲の再生器を回す。メインスレッドが重くてもテンポがずれない）
-import { FMSynth } from './synth.js';
+import { FMSynth, warmUpSynth } from './synth.js';
 
 class CastleSynth extends AudioWorkletProcessor {
   constructor() {
@@ -11,7 +11,7 @@ class CastleSynth extends AudioWorkletProcessor {
   onMsg(m) {
     const sy = this.sy;
     switch (m.type) {
-      case 'init': sy.setPatches(m.patches); sy.setSamples(m.samples); this.songs = m.songs; this.sfx = m.sfx; break;
+      case 'init': sy.setPatches(m.patches); sy.setSamples(m.samples); this.songs = m.songs; this.sfx = m.sfx; warmUpSynth(sampleRate, m.patches, m.samples, m.songs, m.sfx); break;
       case 'song': sy.playSong(m.id ? this.songs[m.id] : null, { fadeIn: m.fadeIn }); break;
       case 'fade': sy.fadeOut(m.sec || 1.0); break;
       case 'sfx': sy.playSfx(this.sfx[m.id], undefined, m.tr || 0, m.pan || 0, m.gain ?? 1); break;

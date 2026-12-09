@@ -373,3 +373,15 @@ function blep(t, dt) { if (t < dt) { t /= dt; return t + t - t * t - 1; } if (t 
 const SC_T = 0.6, SC_O = SC_T - 0.35 * SC_T ** 3 / 4.32, SC_S = 1 - 3 * 0.35 * SC_T * SC_T / 4.32, SC_R = 1 - SC_O;
 export function softclip(x) { const a = Math.abs(x); if (a <= SC_T) return x - (x * x * x) / 4.32 * 0.35; const y = SC_O + SC_R * Math.tanh((a - SC_T) * SC_S / SC_R); return x < 0 ? -y : y; }
 export const volCurve = (v) => (v <= 0 ? 0 : Math.pow(10, -(15 - Math.min(15, v)) * 2.4 / 20));
+
+// 音を出す前の慣らし（2026-12-09）: 使い捨ての音源で曲と効果音（FM・PSG・PCM）を約 0.6 秒ぶん空回しして、render を最適化させておく。
+// 最適化される前の最初の 0.5 秒は 1 回の処理が平常の約 5 倍（128 標本で最大 2.2ms、締め切り 2.67ms）かかり、
+// 遅い端末では最初の曲が途切れるおそれがあった。最適化は関数ごとなので、本番の音源にもそのまま効く
+export function warmUpSynth(sr, patches, samples, songs, sfx, blocks = 240) {
+  const sy = new FMSynth(sr); sy.setPatches(patches); sy.setSamples(samples);
+  const L = new Float32Array(128), R = new Float32Array(128), ids = Object.keys(sfx || {});
+  const kinds = ids.filter((id) => sfx[id] && sfx[id].steps); // 全部の効果音を順に（音色・滑り・エコーなどの道筋を一通り通す）
+  const song = songs && (songs.boss || songs[Object.keys(songs)[0]]);
+  if (song) sy.playSong(song);
+  for (let i = 0; i < blocks; i++) { if (i % 3 === 0 && kinds.length) sy.playSfx(sfx[kinds[(i / 3 | 0) % kinds.length]], undefined, (i % 5) - 2, (i % 3) - 1, 0.8); sy.render(L, R, 128); }
+}

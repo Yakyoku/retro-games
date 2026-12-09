@@ -1,6 +1,6 @@
 // 月影の魔城 — 音の窓口（メインスレッド）。AudioWorklet が使えなければ ScriptProcessor で同じ音源を回す。
 // 曲・効果音・環境音の音量とミュートは別々（設定に保存）。最初のユーザー操作の中で init() を呼ぶこと。
-import { FMSynth, TPQ } from './synth.js';
+import { FMSynth, TPQ, warmUpSynth } from './synth.js';
 import { PATCHES } from './patches.js';
 import { makeSamples } from './pcm.js';
 import { getSongs } from './songs.js';
@@ -41,7 +41,7 @@ export class GameAudio {
       this.node.port.onmessage = (e) => { if (e.data.type === 'meter') { this.peak = e.data.peak; this.songTick = e.data.tick; this.playing = e.data.song; } };
       this.node.connect(this.out); this.mode = 'worklet';
     } catch (err) {
-      const sy = new FMSynth(this.ctx.sampleRate); sy.setPatches(PATCHES); sy.setSamples(samples);
+      const sy = new FMSynth(this.ctx.sampleRate); sy.setPatches(PATCHES); sy.setSamples(samples); warmUpSynth(this.ctx.sampleRate, PATCHES, samples, this.songs, SFX, 120);
       this.local = sy;
       const sp = this.ctx.createScriptProcessor(1024, 0, 2);
       sp.onaudioprocess = (e) => { sy.render(e.outputBuffer.getChannelData(0), e.outputBuffer.getChannelData(1), e.outputBuffer.length); this.peak = Math.max(...sy.meter); this.playing = sy.seq && sy.seq.song.id; };

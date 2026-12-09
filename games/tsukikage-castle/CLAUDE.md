@@ -184,3 +184,4 @@
 - 2026-12-09 synth.js の render の最後の softclip は式を手で展開してある（大きな render からは関数が展開されないため）。softclip の式を変えるときは render の中の 2 行も同じに直すこと。
 - 2026-12-09 3D のモデルの片付け（render3d.js の disposeModel）: models から消えた物体のモデルと setStage で捨てるモデルは、形（geometry.userData.shared でないもの）と MAT に無い材質（とその map）を dispose する。以前は残り続け、renderer.info.memory.geometries が 30 秒で 72→285。測り方: scratchpad の geoleak.cjs。モデル間で形や材質を共有するときは userData.shared を立てること。
 - 2026-12-09 片付けの本体は play3d/dispose.js の disposeModel(m, shared, keepTex)（render3d は MAT と VR の文字の板の絵を渡す）。テスト「消えた敵のモデルの形を片付け、共有の材質は残す」（models3d.test.js）。長く遊んだときのメモリ: scratchpad の heapgrow.cjs（ごみ集めの後のヒープ・GPU の形と絵の数）。
+- 2026-12-09 音源の慣らし（synth.js の warmUpSynth(sr, patches, samples, songs, sfx, blocks)）: worklet の init と ScriptProcessor の予備経路（120 ブロック）で、使い捨ての音源にボス曲と全効果音を鳴らして 240 ブロック空回しする（速い CPU で約 0.19 秒）。最初の 0.5 秒の 1 ブロックの平均 0.55→0.17ms。テスト「音源の慣らしは本番の音を変えない」。

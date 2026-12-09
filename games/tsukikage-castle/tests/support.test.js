@@ -449,3 +449,11 @@ test('VR の箱庭は跳んでも動かず、段差には付いていく', async
   assert.ok(worst <= VH / 2 - 1 + 1e-9, `主人公と盤面の中心の差の最大 ${worst.toFixed(2)}（盤面の半分 ${VH / 2}）`);
   assert.ok(Math.abs(sy - Math.max(VH / 2, 4)) <= 1.5 + 1e-9, '落ち着いた後は望む高さから 1.5 マス以内');
 });
+
+// 音を出す前の慣らし（synth.js の warmUpSynth）: 使い捨ての音源で回すだけで、本番の音源の音は変わらない
+test('音源の慣らしは本番の音を変えない', async () => {
+  const { warmUpSynth } = await import('../shared/audio/synth.js');
+  const songs = getSongs(), run = () => { const sy = new FMSynth(48000); sy.setPatches(PATCHES); sy.setSamples(makeSamples()); sy.playSong(songs.stage1); sy.playSfx(SFX.orb); const L = new Float32Array(24000), R = new Float32Array(24000); sy.render(L, R, 24000); return L; };
+  const a = run(); warmUpSynth(48000, PATCHES, makeSamples(), songs, SFX, 60); const b = run();
+  assert.deepEqual(Array.from(b.slice(0, 24000)), Array.from(a.slice(0, 24000)));
+});

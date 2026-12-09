@@ -233,7 +233,9 @@ export function computePose(kind, o = {}) {
   // 腕
   let arms;
   const recoil = o.shootT != null && o.shootT < 0.11 ? 1 - o.shootT / 0.11 : 0;
-  if (armMode === 'aim' || ((armMode === 'swing' || armMode === 'ready' || armMode === 'readyAir') && aimK > 0.02)) {
+  const lowered = armMode === 'swing' || armMode === 'ready' || armMode === 'readyAir';
+  let aimArms = null;
+  if (armMode === 'aim' || (lowered && aimK > 0.02)) {
     // 両手で構える。aimK が 0→1 で、下げた銃を水平まで上げる（予兆）
     const k = ease(armMode === 'aim' ? clamp(o.aimK ?? 1, 0, 1) : aimK);
     const reach = 0.5 - recoil * 0.06;
@@ -241,8 +243,11 @@ export function computePose(kind, o = {}) {
     const gA = lerp(-0.9, 0, k) + recoil * 0.28;
     const a0 = armIK(shs[0], aimT, gA);
     const sup = [a0.hand[0] - 0.05, a0.hand[1] - 0.045];
-    arms = [a0, armIK(shs[1], sup, gA)];
+    aimArms = [a0, armIK(shs[1], sup, gA)];
     headTilt += -0.05 * recoil;
+  }
+  if (armMode === 'aim') {
+    arms = aimArms;
   } else if (armMode === 'swing') {
     // ローレディで走る（手前の手は銃を前下へ向けて保持、奥の腕を振る）
     const carry = armFK(shs[0], 0.4 + swing * 0.12, lerp(0.75, 1.25, run));
@@ -256,6 +261,8 @@ export function computePose(kind, o = {}) {
     arms = [armFK(shs[0], 0.22 + breath * 0.02, 0.72), armFK(shs[1], 0.06 + breath * 0.015, 0.28)]; // ローレディ（銃口は前下）
   }
 
+  // 下げた腕（走り・ローレディ）と構えの腕を、構えの度合いで連続に混ぜる（切り替えで手が跳ばない）
+  if (aimArms && armMode !== 'aim') arms = lerpPose(arms, aimArms, ease(aimK));
   // 班長の合図: 見つけた相手を奥の腕でまっすぐ指し、二度振って仲間に知らせる（銃の腕はそのまま）
   if (o.point != null && (kind === 'idle' || kind === 'move')) {
     const u = clamp(o.point, 0, 1), k = ease(clamp(u / 0.18, 0, 1)) * ease(clamp((1 - u) / 0.2, 0, 1));
@@ -392,7 +399,7 @@ export class Animator {
     this.fidget = fidget;
     this.deadT = s.kind === 'dead' ? (this.deadT || 0) + dt : 0;
     // 姿勢（状態が変わったら 0.12 秒で補間）
-    if (s.kind !== this.lastKind) { this.prev = this.lastPose; this.blend = s.kind === 'dead' ? 1 : 0; this.lastKind = s.kind; }
+    if (s.kind !== this.lastKind) { this.prev = this.lastPose; this.blend = 0; this.lastKind = s.kind; } // やられも直前の姿勢から 0.12 秒でつなぐ
     this.blend = Math.min(1, this.blend + dt / 0.12);
     const P = computePose(s.kind, { phase: this.phase, run, t: s.t, aimK: this.aimK, gunY: s.gunY, shootT: s.shootT, hitT: s.hitT, airT: s.airT, vy: s.vy,
       kickT: s.kickT, deadT: s.deadT ?? this.deadT, landT: this.landT, landImpact: this.landImpact, leanAcc: s.kind === 'move' ? this.leanAcc : this.leanAcc * 0.5, escDir: s.escDir, seed: this.seed, fidget, fallFwd: s.fallFwd, point: s.point, brace: s.brace, press: s.press, doorOut: s.doorOut, doorIn: s.doorIn });

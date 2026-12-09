@@ -316,6 +316,7 @@ export class Bg2D {
     F.flash = Math.max(0, F.flash - F.dt * 2.5);
     F.tick = g ? g.stageTick : 0;
     F.lite = (this.qScale || 1) <= 0.55;
+    F.lite2 = F.lite && !!this.lite2; this.fx.lite2 = F.lite2;   // 自動画質の最後の段（render2d.js の autoQuality）
     for (const l of C.lights) if (l.on) { l.life += F.dt; if (l.life >= l.max) l.on = false; }
     // 面クリア: 遠景が沈み（屋外）、内壁の縁が流れ去って（屋内）宇宙へ抜ける
     F.out = g && g.state === 'stageclear' ? smooth((g.clearTimer || 0) / 220) : 0;
@@ -494,6 +495,7 @@ export class Bg2D {
     for (const L of list) {
       if (C.portal ? (L.inside ? F.allOut : F.allIn) : false) continue;
       if (F.lite && (L.t === 'rays' || (L.t === 'parts' && list === C.front))) continue;   // 画質を下げたときは重ね描きを減らす
+      if (F.lite2 && (L.t === 'fog' || L.t === 'parts')) continue;   // 最後の段: 霧の層と遠景の部品も省く
       if (L.inside && F.clip && !clipped) { this.bgClip(cam); clipped = true; }
       else if (!L.inside && clipped) { ctx.restore(); clipped = false; }
       ctx.setTransform(1, 0, 0, 1, 0, 0);

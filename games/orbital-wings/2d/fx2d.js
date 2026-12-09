@@ -233,6 +233,7 @@ export class Fx {
       if (nf[i] > 1) idx += Math.min(nf[i] - 1, (Math.pow(k, 0.75) * nf[i]) | 0);
       const e = TAB[idx];
       if ((e.add ? 1 : 0) !== pass) continue;
+      if (this.lite2 && pass === 0 && (i & 1)) continue;      // 自動画質の最後の段: 煙・破片を半分に間引く（火と火花は残す）
       const m = fm[i];
       let al = a[i] * (nf[i] > 1 ? (idx - sp[i] === nf[i] - 1 ? (1 - k) * 4 : 1) : m === 0 ? 1 - k : m === 1 ? (k > 0.7 ? (1 - k) / 0.3 : 1) : (k < 0.15 ? k / 0.15 : 1 - (k - 0.15) / 0.85));
       if (al <= 0.03) continue;

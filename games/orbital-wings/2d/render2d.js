@@ -34,6 +34,7 @@ export class Render2D {
     this.quality = s.quality;
     this.qScale = { auto: this.qScale || 1, high: 1, medium: 0.75, low: 0.5 }[s.quality] ?? 1;
     if (s.quality !== 'auto') this.qScale = { high: 1, medium: 0.75, low: 0.5 }[s.quality];
+    if (s.quality !== 'auto') this.lite2 = false;
     this.app.root.classList.toggle('retro', !!s.retro);
     // 画面の揺れと閃光の強さ（設定 fx: 'full' | 'weak' | 'off'。未設定は full）
     this.fx.k = s.fx === 'off' ? 0 : s.fx === 'weak' ? 0.4 : 1;
@@ -64,15 +65,19 @@ export class Render2D {
   }
   debugText() { return `canvas ${this.bw}×${this.bh} (css ${Math.round(this.cssW)}×${Math.round(this.cssH)} dpr ${this.dpr} q ${this.qScale.toFixed(2)})`; }
 
-  // 自動画質: 描画間隔を見て、継続的に遅いときだけ下げる（下限 0.5、2 秒の窓、余裕が 6 秒続けば戻す）
+  // 自動画質: 描画間隔を見て、継続的に遅いときだけ下げる（下限 0.5、余裕が 6 秒続けば戻す）
+  // 2026-12-09: 判断は「1.5 秒かつ 12 フレーム」ごと（従来は 2 秒かつ 60 フレームで、1 フレーム 100ms の遅い端末では最初に下がるまで 6 秒以上かかった）。
+  // 平均 33ms を超えるほど遅ければ 1 回で大きく下げる。下限 0.5 でもまだ遅ければ、もう一段軽い描き方（lite2: 霧の層・遠景の部品を省き、効果の煙を間引く）に入る。
   autoQuality(dt) {
     if (this.quality !== 'auto' || !dt || dt > 0.25) return;
     this.ft.push(dt); if (this.ft.length > 120) this.ft.shift();
     this.qT = (this.qT || 0) + dt;
-    if (this.qT < 2 || this.ft.length < 60) return;
+    if (this.qT < 1.5 || this.ft.length < 12) return;
     const avg = this.ft.reduce((a, b) => a + b, 0) / this.ft.length;
-    if (avg > 1 / 50 && this.qScale > 0.5) { this.qScale = Math.max(0.5, this.qScale * 0.85); this.qT = 0; this.ft = []; this.good = 0; this.resize(true); }
-    else if (avg < 1 / 58) { this.good = (this.good || 0) + this.qT; this.qT = 0; if (this.good > 6 && this.qScale < 1) { this.qScale = Math.min(1, this.qScale + 0.1); this.good = 0; this.resize(true); } }
+    const down = () => { this.qT = 0; this.ft = []; this.good = 0; };
+    if (avg > 1 / 50 && this.qScale > 0.5) { this.qScale = Math.max(0.5, this.qScale * (avg > 1 / 30 ? 0.72 : 0.85)); down(); this.resize(true); }
+    else if (avg > 1 / 50 && !this.lite2) { this.lite2 = true; down(); }
+    else if (avg < 1 / 58) { this.good = (this.good || 0) + this.qT; this.qT = 0; if (this.good > 6) { if (this.lite2) { this.lite2 = false; this.good = 0; } else if (this.qScale < 1) { this.qScale = Math.min(1, this.qScale + 0.1); this.good = 0; this.resize(true); } } }
     else { this.qT = 0; this.good = 0; }
   }
 

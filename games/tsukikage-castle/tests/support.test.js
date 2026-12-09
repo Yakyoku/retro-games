@@ -512,3 +512,18 @@ test('スマホのスピーカーでもベースが聞こえる（倍音で旋�
     assert.ok(d >= -14, `${id} ${d.toFixed(1)}dB`);
   }
 });
+
+// タッチの方向の円: 遊びより外へ引いたら、どの向きでも何かの方向に入る（以前は浅い上下で 12% 抜けていた）。向きの分け方はスティックと同じ
+test('タッチの方向の円は遊びの外ならどの向きにも入り、スティックと同じ角度で分ける', async () => {
+  const { touchDir, stickDir } = await import('../shared/input.js');
+  for (const r of [40, 60, 90]) {
+    const dead = Math.max(8, r * 0.28);
+    for (let d = dead * 1.05; d <= r * 1.2; d += 2) for (let a = 0; a < 360; a += 3) {
+      const dx = Math.cos(a * Math.PI / 180) * d, dy = -Math.sin(a * Math.PI / 180) * d, o = touchDir(dx, dy, r);
+      assert.ok(o.left || o.right || o.up || o.down, `r${r} d${d.toFixed(0)} ${a}°`);
+    }
+    const z = touchDir(dead * 0.9, 0, r); assert.ok(!z.left && !z.right && !z.up && !z.down, '遊びの中は中立');
+  }
+  assert.deepEqual(touchDir(50, -50 * Math.tan(25 * Math.PI / 180), 60), { left: false, right: true, up: false, down: false }, '右 25° 上は右だけ');
+  assert.deepEqual(touchDir(40, 40, 60), stickDir(40 / 60, 40 / 60, 0.08), '斜めはスティックと同じ');
+});

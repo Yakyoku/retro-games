@@ -8,7 +8,7 @@ import { WALKER_GAIT, drawAngle } from '../shared/gait.js';
 import { blink, shipIdle } from '../shared/idle.js';
 import { CROWD } from '../shared/crowd.js';
 import { flinch } from '../shared/react.js';
-import { flameSway, shipHeft, HEFT, walkerSway, landSquash } from '../shared/sway.js';
+import { flameSway, shipHeft, HEFT, walkerSway, landSquash, rollPhases } from '../shared/sway.js';
 import { TAU, lerp, clamp, ease, rgba, mix, lite, dark, rnd, pg, rpg, ci, el, rr, blobPath, rot2, mirY, tex, solid, ball, seam, rivet, lamp, glass, shadow, crack, hazard, put, putF, glow, glowE, streak, K } from './kit2d.js';
 
 const R01 = Math.random;
@@ -137,7 +137,8 @@ export function drawPlayer(R, g) {
   st.wave = Math.max(0, (st.wave || 0) - dt);
   // 待機: 操作をやめると小さく浮き、ときどき翼を揺らす（shared/idle.js。見た目だけ）
   const idl = shipIdle(st.idle || (st.idle = {}), now, dt, !!(p.vx || p.vy || p.vz) || entering || g.state === 'stageclear');
-  ctx.save(); ctx.translate(x, y + idl.dy); ctx.rotate(st.tilt * -0.1 + hf.pitch + idl.pitch + idl.roll * 0.5 + (st.wave > 0 ? Math.sin((0.6 - st.wave) * 21) * 0.16 * (st.wave / 0.6) : 0));
+  const rp = g.state === 'stageclear' ? rollPhases(g.clearTimer + a) : { dy: 0, pitch: 0 };   // 回転のため・余韻（shared/sway.js）
+  ctx.save(); ctx.translate(x, y + idl.dy + rp.dy); ctx.rotate(st.tilt * -0.1 + hf.pitch + rp.pitch + idl.pitch + idl.roll * 0.5 + (st.wave > 0 ? Math.sin((0.6 - st.wave) * 21) * 0.16 * (st.wave / 0.6) : 0));
   // 回転: 背 → 横 → 腹（裏返った半周は腹の絵＝翼の裏・影が上） → 横 → 背。回る速さに合わせて推進炎が伸びる
   let rollSpr = spr, rollRate = 0;
   if (rk >= 0) { const e = rk * rk * (3 - 2 * rk), cr = Math.cos(e * TAU); rollRate = 6 * rk * (1 - rk); ctx.scale(1, cr); if (cr < 0) rollSpr = shipBelly(R); }

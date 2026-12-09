@@ -58,9 +58,10 @@ const OUT = process.argv[2] || '.';
     __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true;
     g.debugSkipToBoss(); for (let i = 0; i < 4000 && !g.boss; i++) __run(1); __run(200); g.debugKillBoss();
     for (let i = 0; i < 4000 && g.state !== 'stageclear'; i++) __run(1);
-    while (g.clearTimer < 40) __run(1);
-    const sh = __sheet(11, 1, 160); const p = g.player;
-    for (let k = 0; k < 11; k++) { __snap(sh, `${g.clearTimer}t`, p.x, p.y, 3); __run(6); }
+    while (g.clearTimer < 28) __run(1);
+    // ため（28〜40）→ 回転（40〜100）→ 余韻（100〜114）を 7 tick ごと 13 コマ。縦の位置は最初のコマに固定して切り抜く（沈み・浮きが見える）
+    const sh = __sheet(13, 1, 150); const p = g.player, y0 = p.y;
+    for (let k = 0; k < 13; k++) { __snap(sh, `${g.clearTimer}t`, p.x, y0, 3); __run(7); }
     return sh.c.toDataURL();
   });
   // D. ピコの表情: ふつう・まばたき・撃つ・うれしい・びっくり

@@ -7,8 +7,10 @@ import { writeFileSync } from 'node:fs';
 import { WALKER_GAIT, drawAngle } from '../shared/gait.js';
 import { blink, shipIdle } from '../shared/idle.js';
 import { separate, CROWD } from '../shared/crowd.js';
-import { flinch } from '../shared/react.js';
-import { flameSway, shipHeft, walkerSway, landSquash } from '../shared/sway.js';
+import { flinch, FLINCH } from '../shared/react.js';
+import { flameSway, shipHeft, walkerSway, landSquash, ROLL, LANDING } from '../shared/sway.js';
+import { FACE } from '../shared/face.js';
+import { PLAYER } from '../shared/config.js';
 import { MEDIUM, trace } from '../shared/medium.js';
 import { face, moodFrom } from '../shared/face.js';
 import { gazeAngle, picoEyes, picoTarget } from '../shared/gaze.js';
@@ -314,6 +316,23 @@ const stat = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y
   const sy = new ModernSynth(48000); sy.sfx('walker_land'); const L = new Float32Array(48000), R = new Float32Array(48000); sy.renderStereo(L, R);
   let peak = 0; for (const v of L) peak = Math.max(peak, Math.abs(v)); const on = L.findIndex((v) => Math.abs(v) > peak * 0.1), pk = L.findIndex((v) => Math.abs(v) === peak);
   out.footstep = { landings: lands, withSound: sfxN, offscreenSilent: offscreen, frameDiff: stat(diffs), onsetMs: +(on / 48).toFixed(1), peakMs: +(pk / 48).toFixed(1), frameMs: 16.7 };
+}
+
+// 28 アニメの原則: 主な動作ごとの「ため・本動作・余韻」のフレーム数（60fps）。値は各部品の定数と、上の計測から
+{
+  const F = (sec) => Math.round(sec * 60);
+  const jt = out.walker?.jumpTicks?.med ?? null, fl = out.landing?.flat?.ticks ?? null;
+  const rows = [
+    { act: 'ウォーカーの跳び', pre: 12, main: jt, post: fl, note: 'しゃがみ（ルール）→ 空中 → 着地の沈み込み（落差に比例）' },
+    { act: '自機の面クリアの回転', pre: ROLL.start - ROLL.pre, main: ROLL.end - ROLL.start, post: ROLL.post - ROLL.end, note: '沈んで機首を上げる → 1 回転 → 浮いて揺れて戻る' },
+    { act: '自機の登場', pre: null, main: PLAYER.enterTicks, post: F(0.6), note: '画面外から入る（ため不要）→ 翼を 2 回振る' },
+    { act: '敵のひるみ', pre: 0, main: F(FLINCH.out), post: F(FLINCH.back), note: '当たった瞬間に押される（ためなし＝反応）→ 戻る' },
+    { act: 'ピコのうれしい顔', pre: 0, main: F(FACE.attack), post: F(FACE.release), note: '0.2 秒で寄せ、0.7 秒残して 0.35 秒で戻す' },
+    { act: '自機の傾き（上下）', pre: 0, main: out.player?.tilt90Ticks ?? null, post: Math.round((out.heft?.settleAfterStopSec ?? 0) * 60), note: '押すと遅れて傾き、離すと小さく戻る' },
+    { act: 'ボスの撃破', pre: null, main: 144, post: 51, note: '連鎖する爆発（約 2.4 秒）→ 煙だけの間（約 0.85 秒、評価は 195 tick）→ 評価' },
+  ];
+  for (const r of rows) { r.preRatio = r.pre != null && r.main ? +(r.pre / r.main).toFixed(2) : null; r.postRatio = r.post != null && r.main ? +(r.post / r.main).toFixed(2) : null; }
+  out.principles = rows;
 }
 
 const file = process.argv[2];

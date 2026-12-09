@@ -10,7 +10,7 @@ import { WALKER_GAIT, drawAngle } from '../shared/gait.js';
 import { blink as eyeBlink, shipIdle } from '../shared/idle.js';
 import { CROWD, separate } from '../shared/crowd.js';
 import { flinch } from '../shared/react.js';
-import { flameSway, shipHeft } from '../shared/sway.js';
+import { flameSway, shipHeft, rollPhases } from '../shared/sway.js';
 import { SP } from './materials3d.js';
 
 const TAU = Math.PI * 2, PI = Math.PI, HW = VIEW_W / 2, HH = VIEW_H / 2;
@@ -75,9 +75,10 @@ export class Chars3D {
     if (this.wasEnter > 0 && p.enter <= 0) this.wave = 0.6;
     this.wave = Math.max(0, (this.wave || 0) - dt);
     const idl = shipIdle(this.idleSt || (this.idleSt = {}), now, dt, !!(vx || vy || vz) || p.enter > 0 || g.state === 'stageclear');   // 待機の浮遊・翼の揺れ（shared/idle.js）
-    const roll = idl.roll + this.roll + hf.tilt * 0.75 + (rk >= 0 ? rk * rk * (3 - 2 * rk) * Math.PI * 2 : 0) + (this.wave > 0 ? Math.sin((0.6 - this.wave) * 21) * 0.45 * (this.wave / 0.6) : 0), tilt = this.tilt + idl.pitch, thr = this.thr;
+    const roll = idl.roll + this.roll + hf.tilt * 0.75 + (rk >= 0 ? rk * rk * (3 - 2 * rk) * Math.PI * 2 : 0) + (this.wave > 0 ? Math.sin((0.6 - this.wave) * 21) * 0.45 * (this.wave / 0.6) : 0), tilt = this.tilt + idl.pitch + (g.state === 'stageclear' ? rollPhases(g.clearTimer + a).pitch : 0), thr = this.thr;
     const blink = p.invuln > 0 && p.enter <= 0;
-    const lx = x - cam - HW, ly = y - HH + idl.dy, lz = -z;
+    const rp = g.state === 'stageclear' ? rollPhases(g.clearTimer + a) : { dy: 0, pitch: 0 };   // 回転のため・余韻（shared/sway.js）
+    const lx = x - cam - HW, ly = y - HH + idl.dy + rp.dy, lz = -z;
     const show = !blink || Math.sin(now * 30) > -0.5;
     if (show) {
       this.M3('ship', lx, ly, lz, roll, 0, tilt, 1, 1, 1);

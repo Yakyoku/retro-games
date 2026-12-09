@@ -50,3 +50,13 @@ export function landSquash(st, air, vyAbs, dt) {
   const T = LANDING.dur * st.k, u = st.t / T;
   return { k: st.k, sq: u >= 1 ? 0 : st.k * Math.sin(Math.PI * Math.min(1, u * 1.6)) * (1 - u) * 1.6 };   // 早く沈んでゆっくり戻る
 }
+// 面クリアの回転の「ため・本動作・余韻」（見た目だけ。clearTimer は tick）:
+// 28〜40 ため（少し沈んで機首を上げる）→ 40〜100 回転（本動作）→ 100〜114 余韻（少し浮いて揺れて戻る）
+export const ROLL = { pre: 28, start: 40, end: 100, post: 114, dip: 0.18, nose: 0.1, lift: 0.1 };
+export function rollPhases(ct) {
+  const R = ROLL;
+  if (ct >= R.pre && ct < R.start) { const u = (ct - R.pre) / (R.start - R.pre), s = Math.sin(u * Math.PI * 0.5); return { phase: 'ため', dy: -R.dip * s, pitch: R.nose * s }; }
+  if (ct >= R.start && ct < R.end) { const u = (ct - R.start) / (R.end - R.start), back = 1 - Math.min(1, u * 4); return { phase: '回転', dy: -R.dip * back, pitch: R.nose * back }; }
+  if (ct >= R.end && ct < R.post) { const u = (ct - R.end) / (R.post - R.end); return { phase: '余韻', dy: R.lift * Math.sin(u * Math.PI * 1.5) * (1 - u), pitch: -0.05 * Math.sin(u * Math.PI * 2) * (1 - u) }; }
+  return { phase: '', dy: 0, pitch: 0 };
+}

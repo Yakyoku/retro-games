@@ -1,7 +1,7 @@
 // 2D の描画（Canvas 2D・ベクター）。画素を拡大せず、表示解像度（devicePixelRatio 込み）でそのまま描くので 4K でも輪郭が崩れない。
 // 土の層は面ごと・大きさが変わったときだけ描き直し、掘削跡は増えた分だけ足す（毎フレーム全体を作り直さない）。
 import { THEMES } from './stages.js';
-import { inflateAmount, inflateRecovering, airPunch, HOP_CONTACT_SEC, hopPose, makeSway, swayStep } from './rules.js';
+import { inflateAmount, inflateRecovering, airPunch, HOP_CONTACT_SEC, hopPose, makeSway, swayStep, blendTo } from './rules.js';
 import { RULES } from './config.js';
 import { PAL, drawHero, drawChaser, drawFire, drawRock, drawFlame, turnTrack } from './sprites2d.js';
 const TURNS = new WeakMap(), SWAYS = new WeakMap(); // 主人公・敵ごとの向き変えのつなぎ（見た目だけ）
@@ -269,7 +269,9 @@ export function createRenderer2D(canvas) {
       const sw = SWAYS.get(e) || (SWAYS.set(e, makeSway()), SWAYS.get(e));
       const hp = e.state === 'walk' && !amt ? hopPose(e.anim).lift * 0.09 * SPR : 0;
       swayStep(sw, L(e.px, e.x), -L(e.py, e.y) + hp, 0, t);
-      const st = { state: e.state, t: e.t, anim: e.anim, face: e.face, flip: tn.flip, footL, sway: sw, amt, recovering, punch: airPunch(e.inf), look: fright ? [0, -1.3] : [lookX, lookY], wake: e.state === 'wait' ? e.wake - e.t : 0, fright, blinkOff: (e.id ?? g.enemies.indexOf(e)) * 0.91 };
+      const moving = e.type === 'fire' ? e.state === 'walk' : e.state !== 'wait' && e.state !== 'ghost' && e.state !== 'ghostWarn';
+      const hopW = blendTo(sw, !amt && moving ? 1 : 0, t); // 跳ね・揺れの重み（状態が変わると 0.12 秒でつなぐ）
+      const st = { state: e.state, t: e.t, anim: e.anim, face: e.face, flip: tn.flip, footL, sway: sw, hopW, amt, recovering, punch: airPunch(e.inf), look: fright ? [0, -1.3] : [lookX, lookY], wake: e.state === 'wait' ? e.wake - e.t : 0, fright, blinkOff: (e.id ?? g.enemies.indexOf(e)) * 0.91 };
       if (e.state === 'pop' && e.t > 0.5) continue;
       if (e.type === 'chaser') drawChaser(ctx, x, y, S * SPR, st, t); else drawFire(ctx, x, y, S * SPR, st, t);
     }

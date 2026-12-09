@@ -2,7 +2,7 @@
 // 単位はメートル。原点は足元の中心。+Z が正面（敵の yaw = atan2(dx, dz) で向きを合わせる）。
 import * as THREE from 'three';
 import { PAL } from './sprites2d.js';
-import { hopPose, HOP_CONTACT_SEC, flail, blinkOpen, makeSway, swayStep } from './rules.js';
+import { hopPose, hopScaled, HOP_CONTACT_SEC, flail, blinkOpen, makeSway, swayStep, blendTo } from './rules.js';
 import { RULES } from './config.js';
 
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0, ...o });
@@ -135,7 +135,8 @@ export function poseEnemy(o, e, amt, recovering, t, look, fright = 0) {
   // まばたき: 2.6 秒ごとに 0.13 秒だけ（敵ごとに時機をずらす。以前は待機中に 1 秒 2 回の点滅で半分の時間閉じていた）
   const bOpen = blinkOpen(t, 1 + (e.id || 0) * 0.91); // 12/9: ばらばらの間隔で、なめらかに
   if (u.kind === 'chaser') {
-    const H = !amt && (e.state === 'walk' || e.state === 'land') ? hopPose(e.anim) : null; // しゃがむ→跳ぶ→放物線→着地でつぶれる
+    const hw = blendTo(u, !amt && (e.state === 'walk' || e.state === 'land') ? 1 : 0, t); // 12/9: 状態が変わると 0.12 秒でつなぐ
+    const H = hw > 0.001 ? hopScaled(e.anim, hw) : null; // しゃがむ→跳ぶ→放物線→着地でつぶれる
     const hop = H ? H.lift * 0.14 - (1 - H.sy) * 0.47 : 0; // つぶれても足元（球の底）が浮かないよう下げる
     // 待機中のしぐさ: ときどき首をかしげる
     u.body.rotation.z = idle * 0.24 * (Math.sin(st0 * 3.7) >= 0 ? 1 : -1);
@@ -178,7 +179,7 @@ export function poseEnemy(o, e, amt, recovering, t, look, fright = 0) {
     u.sand.rotation.y = t * 2;
   } else {
     const yawnK = idle ** 2; // 待機中に 1 回の大あくび
-    const waddle = !amt && e.state === 'walk' ? Math.sin(e.anim * 7) * 0.08 : 0;
+    const waddle = Math.sin(e.anim * 7) * 0.08 * blendTo(u, !amt && e.state === 'walk' ? 1 : 0, t); // 12/9: 0.12 秒でつなぐ
     const charging = e.state === 'charge', breath = e.state === 'breath';
     u.body.rotation.z = waddle;
     u.body.position.x = charging ? Math.sin(t * 60) * 0.025 : Math.sin(t * 55) * 0.03 * fr;

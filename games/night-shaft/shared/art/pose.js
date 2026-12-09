@@ -102,7 +102,9 @@ function gaitFoot(u, run, k = 1, lf = 1) {
 }
 
 // o: { phase, run, t, aimK, gunY, shootT, hitT, airT, vy, kickT, deadT, landT, landImpact, leanAcc, breath, escDir, carry }
+// 跳んだ直後に体を下げて描く量（m）は Animator が決め（浮いた最初のフレームは全量、0.08 秒で 0 へ）、補間のあとで全体を下げる。computePose は足をその分だけ上に置く
 export function computePose(kind, o = {}) {
+  let jumpLag = 0;
   const S = SKEL;
   const t = o.t || 0;
   let hip = [0, S.hip], lean = 0.04, headTilt = 0, twist = 0;
@@ -162,8 +164,10 @@ export function computePose(kind, o = {}) {
     lean = 0.12 - down * 0.05;
     // 踏み切り（跳んだ直後 0.12 秒）: 脚を伸ばし切り、つま先で床を最後まで蹴ってから引き上げる。反応は遅らせず、絵だけで蹴りを見せる
     const push = (o.vy || 0) > 2 ? 1 - ease(clamp((o.airT ?? 1) / 0.12, 0, 1)) : 0; // 縁から落ちたときは蹴らない
+    // 絵だけ 0.03 秒遅らせる: 跳んだ直後の 2 フレームほどは体全体を下げて描き、つま先が床を蹴る瞬間を見せる（当たり判定は動かさない）
+    jumpLag = o.jumpLag || 0;
     if (push > 0) {
-      const h = -(o.jumpH || 0);
+      const h = -(o.jumpH || 0) + jumpLag;
       feet = lerpPose(feet, [foot(0.06, -1.05, 'toe', h), foot(-0.14, -0.95, 'toe', h)], push);
       hip = [0, lerp(hip[1], S.hip + 0.05, push)];
       lean = lerp(lean, 0.2, push);
@@ -449,6 +453,8 @@ export class Animator {
   update(dt, s) {
     dt = Math.min(dt, 0.1);
     const kindBefore = this.lastKind; // このフレームの前の状態（途中で lastKind が更新される）
+    if (s.kind === 'jump' && (s.vy || 0) > 2 && (s.jumpH || 0) > 0) { if (this.air0 == null) this.air0 = s.airT ?? 0; this.jumpLag = s.jumpH * (1 - ease(clamp(((s.airT ?? 0) - this.air0) / 0.08, 0, 1))); }
+    else { this.jumpLag = 0; if (!s.air) this.air0 = null; }
     if (this.lastX == null) this.lastX = s.x;
     const dx = s.x - this.lastX; this.lastX = s.x;
     const v = dt > 0 ? Math.abs(dx) / dt : 0;
@@ -535,7 +541,7 @@ export class Animator {
     if (s.kind !== this.lastKind) { this.prev = this.lastPose; this.blend = 0; this.lastKind = s.kind; } // やられも直前の姿勢から 0.12 秒でつなぐ
     this.blend = Math.min(1, this.blend + dt / 0.12);
     const P = computePose(s.kind, { phase: this.phase, run, t: s.t, aimK: this.aimK, gunY: s.gunY, shootT: s.shootT, hitT: s.hitT, airT: s.airT, vy: s.vy,
-      kickT: s.kickT, deadT: s.deadT ?? this.deadT, landT: this.landT, landImpact: this.landImpact, leanAcc: s.kind === 'move' ? this.leanAcc : this.leanAcc * 0.5, escDir: s.escDir, escH: s.escH, jumpH: s.jumpH, knob: s.knob, knobW: s.knobW, stance: stanceNow, lookTilt: this.lookTilt, wallK: this.wallK, wallX: s.wallX, seed: this.seed, fidget, fallFwd: s.fallFwd, deadHow: s.deadHow, gait: s.gait, point: s.point, brace: s.brace, press: s.press, doorOut: s.doorOut, doorIn: s.doorIn });
+      kickT: s.kickT, deadT: s.deadT ?? this.deadT, landT: this.landT, landImpact: this.landImpact, leanAcc: s.kind === 'move' ? this.leanAcc : this.leanAcc * 0.5, escDir: s.escDir, escH: s.escH, jumpH: s.jumpH, jumpLag: this.jumpLag, knob: s.knob, knobW: s.knobW, stance: stanceNow, lookTilt: this.lookTilt, wallK: this.wallK, wallX: s.wallX, seed: this.seed, fidget, fallFwd: s.fallFwd, deadHow: s.deadHow, gait: s.gait, point: s.point, brace: s.brace, press: s.press, doorOut: s.doorOut, doorIn: s.doorIn });
     let out = this.prev && this.blend < 1 ? lerpPose(this.prev, P, ease(this.blend)) : P;
     // その場で振り向くときは、歩きの 1 歩を重ねて足を踏み替える
     if (this.turning && s.kind === 'idle') {
@@ -610,6 +616,7 @@ export class Animator {
       // 2 歩目の前は、腰を 1 歩目の両足の真ん中に置く
       out = { ...out, legs };
     }
+    if (this.jumpLag > 0) out = { ...liftPose(out, -this.jumpLag), kind: out.kind };
     out.kind = s.kind;
     this.lastPose = out;
     return { pose: out, faceV: this.faceV, hem: this.hem, blink: this.blink > 0, pupil: { x: this.look.x, y: this.look.y }, run, speed: this.speed, step: this.step };

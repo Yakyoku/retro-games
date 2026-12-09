@@ -212,10 +212,11 @@ export class Renderer2D {
     // ばね草で跳ねている間は体を弧の形に持ち上げる（影は地面に残す。見た目だけ）
     // ため（踏み切りで縮む）→ 伸びて飛ぶ → 着地でつぶれる（shared/anim/hop.js）
     this.hopClk = this.hopClk || [makeHopClock(), makeHopClock()];
-    const poses = [0, 1].map((k) => advanceHop(this.hopClk[k], g.hops && g.hops[k], Math.round(C.springSec * 60), dt));
+    const hopN = Math.round(C.springSec * 60), hopDur = hopN / 60;
+    const poses = [0, 1].map((k) => { const was = this.hopClk[k].el, ps = advanceHop(this.hopClk[k], g.hops && g.hops[k], hopN, dt), now = this.hopClk[k].el; if (was != null && was < hopDur && now != null && now >= hopDur) this.landDust(k ? g.blue : g.red, 12, 1); return ps; }); // 着地で土ぼこりが輪に広がる
     // ミス: ぶつかってつぶれる → はね上がる → 首振りが弱まる（shared/anim/hurt.js）
     this._hurtP = face === 'hurt' ? hurtPose(g.phase === 'miss' ? (g.phaseLen - g.phaseT) / 60 : 99, C.missSec) : null;
-    this.bumpSt = this.bumpSt || [makeBump(), makeBump()]; const bumps = [g.red, g.blue].map((o, k) => stepBump(this.bumpSt[k], o, C.playerRadius, BOARD.w, BOARD.h, dt)); // 盤の端にぶつかるとつぶれて跳ね返る
+    this.bumpSt = this.bumpSt || [makeBump(), makeBump()]; const bumps = [g.red, g.blue].map((o, k) => { const b = stepBump(this.bumpSt[k], o, C.playerRadius, BOARD.w, BOARD.h, dt); if (this.bumpSt[k].el === 0) this.landDust(o, 6, 0.6, this.bumpSt[k]); return b; }); // 盤の端にぶつかるとつぶれて跳ね返る
     const lift = (k) => { this._pose = poses[k]; this._bump = bumps[k]; return poses[k].y + (this._hurtP ? this._hurtP.y : 0); };
     // 待ちぼうけ: 遊んでいる最中に 2 人とも 4 秒動かないと、相手のほうをちらっと見る。7 秒を過ぎると交互にあくび（見た目だけ）
     const still = (o) => Math.hypot(o.x - o.px, o.y - o.py) < 1e-4;
@@ -420,6 +421,16 @@ export class Renderer2D {
     ctx.restore();
   }
 
+  // 土ぼこりの輪（着地・壁にぶつかったとき。見た目だけ）。wall があれば壁と反対側の半円だけ
+  landDust(o, n, sp, wall = null) {
+    if (this.parts.length > 650) return;
+    for (let i = 0; i < n; i++) {
+      let a = (i / n) * Math.PI * 2 + Math.random() * 0.3;
+      if (wall) a = Math.atan2(-wall.ny, -wall.nx) + (i / (n - 1) - 0.5) * Math.PI * 0.9;
+      this.parts.push({ x: o.x + Math.cos(a) * 0.25, y: o.y + 0.25 + Math.sin(a) * 0.1, vx: Math.cos(a) * 1.6 * sp, vy: Math.sin(a) * 0.6 * sp - 0.3, life: 0, max: 0.4, color: 'rgba(235,220,180,0.75)', size: 0.06 + Math.random() * 0.04 });
+    }
+  }
+
   drawPlayerBase(ctx, p, o, t, power, blink, color, dark, shape, mark, face = 'normal') {
     const vx = o.x - o.px, vy = o.y - o.py, moving = Math.hypot(vx, vy) > 1e-4;
     // 性格のしぐさ: アカネ（丸）は元気に跳ねる、ソラ（四角）は落ち着いて左右に揺れる
@@ -427,7 +438,8 @@ export class Renderer2D {
     const sway = shape === 'round' ? 0 : Math.sin(t * 1.6) * (moving ? 0.04 : 0.09);
     ctx.save(); ctx.translate(p.x, p.y);
     ctx.scale(1.15, 1.15); // 自機を少し大きく（判定の半径は変えない）
-    ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(0.08, 0.3, 0.38, 0.17, 0, 0, TAU); ctx.fill();
+    const sh = 1 / (1 + (this._lift || 0) * 0.9); // 高く跳ぶほど影は小さく薄く（地面に残す）
+    ctx.fillStyle = `rgba(0,0,0,${0.3 * sh})`; ctx.beginPath(); ctx.ellipse(0.08, 0.3, 0.38 * sh, 0.17 * sh, 0, 0, TAU); ctx.fill();
     if (this._lift) ctx.translate(0, -this._lift);
     const bp = this._bump; if (bp && bp.k > 0) { const a = Math.atan2(bp.ny, bp.nx); ctx.translate(bp.nx * bp.off, bp.ny * bp.off); ctx.rotate(a); ctx.scale(1 - BUMP.squash * bp.k, 1 + BUMP.squash * 0.65 * bp.k); ctx.rotate(-a); } // 壁の向きにつぶれる
     const hp2 = this._hurtP; if (hp2 && (hp2.sx !== 1 || hp2.sy !== 1)) { ctx.translate(0, 0.3); ctx.scale(hp2.sx, hp2.sy); ctx.translate(0, -0.3); }

@@ -77,7 +77,7 @@
       "id": "motion",
       "name": "動き",
       "score": 8,
-      "why": "2026-12-09 追加（藤田さんの依頼の観点表 32 項目）。当てはまる 21 項目の平均 8.10（切り捨て）。対象外 11 項目（手足がない・盤が平ら・攻撃がない）。全項目 8 点以上（9 は 視線・カメラ）。根拠は tools/motion-audit.mjs・tools/lowspec-audit.mjs（docs/motion-audit.json・lowspec-audit.json）と docs/motion/ の画像",
+      "why": "2026-12-09 追加（藤田さんの依頼の観点表 32 項目）。当てはまる 21 項目の平均 8.14（切り捨て）。対象外 11 項目（手足がない・盤が平ら・攻撃がない）。全項目 8 点以上（9 は 視線・カメラ・ジャンプ）。根拠は tools/motion-audit.mjs・tools/lowspec-audit.mjs（docs/motion-audit.json・lowspec-audit.json）と docs/motion/ の画像",
       "plan": "8 点の項目を 9 へ: 連続画像と数値の根拠をそろえ、残りの小さな不足（着地の土ぼこり・捕獲の決めのポーズ・驚きが仲間へ伝わる・2D の曲がる傾き）を足す"
     }
   ],
@@ -1737,6 +1737,23 @@
         "stability": 9,
         "motion": 8
       }
+    },
+    {
+      "at": "2026-12-09T11:40:00Z",
+      "note": "改善 95 回目（動き 8 のまま、ジャンプ 8→9）: 着地と壁にぶつかったときの土ぼこりの輪（2D・3D）、2D の影を高さで小さく薄く",
+      "scores": {
+        "core": 9,
+        "character": 9,
+        "stages": 9,
+        "visual2d": 9,
+        "visual3d": 9,
+        "controls": 9,
+        "feedback": 9,
+        "ui": 9,
+        "sound": 9,
+        "stability": 9,
+        "motion": 8
+      }
     }
   ],
   "lastDeploy": {
@@ -1778,9 +1795,9 @@
       {
         "no": 5,
         "name": "ジャンプと着地",
-        "score": 8,
-        "why": "ばね草の跳ねを shared/anim/hop.js に: 踏み切り 0.06 秒で縦 0.79 まで縮むため → 速いほど縦に伸びて（最大 1.14）高さ 0.7 の弧 → 着地 0.14 秒で 0.77 までつぶれて戻る。2D・3D 共通、足もとを軸に変形。根拠: motion-audit の hop.timeline（60fps の高さと縦の倍率）、連続画像 docs/motion/hop-2d.png・hop-3d.png、tests/hop.test.js（1/240 秒ごとの変化 0.05 未満・30/60/90fps で着地の長さが同じ）",
-        "plan": "着地の土ぼこり・影の大きさを高さに合わせる（10 点へ）"
+        "score": 9,
+        "why": "ばね草の跳ねを shared/anim/hop.js に: 踏み切り 0.06 秒で縦 0.79 まで縮むため → 速いほど縦に伸びて（最大 1.14）高さ 0.7 の弧 → 着地 0.14 秒で 0.77 までつぶれて戻る。2D・3D 共通、足もとを軸に変形。着地の瞬間に土ぼこりが輪に広がり（2D 12 粒・3D 12 粒、地面すれすれ）、2D の影は高く跳ぶほど小さく薄くなる（1/(1+高さ×0.9)）。根拠: motion-audit の hop.timeline（60fps の高さと縦の倍率）、連続画像 docs/motion/hop-2d.png・hop-3d.png、tests/hop.test.js（1/240 秒ごとの変化 0.05 未満・30/60/90fps で着地の長さが同じ）。着地の土ぼこりは 2D で粒の数が着地のフレームで 4→16 に増えることを記録、docs/motion/land-dust-2d.png",
+        "plan": "3D の影も高さに合わせる（10 点へ）"
       },
       {
         "no": 6,

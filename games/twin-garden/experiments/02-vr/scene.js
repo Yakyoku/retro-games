@@ -295,15 +295,16 @@ export class Renderer3D {
     this.fx.push({ obj, mat, emat: edge.material, op, life, t: 0, pulse });
   }
 
-  burst(x, y, color, n) {
+  burst(x, y, color, n, dust = false) {
     const P = this.parts, c = this.tmp.c.set(color);
     for (let k = 0; k < n; k++) {
       const i = P.i; P.i = (P.i + 1) % P.n;
-      const a = Math.random() * TAU, sp = 1.5 + Math.random() * 4, up = 2 + Math.random() * 4;
-      P.pos[i * 3] = x - 12; P.pos[i * 3 + 1] = 0.4; P.pos[i * 3 + 2] = y - 9;
+      // dust: 土ぼこりの輪（着地・壁）。地面すれすれを輪に広がり、すぐ消える
+      const a = dust ? (k / n) * TAU + Math.random() * 0.3 : Math.random() * TAU, sp = dust ? 1 + Math.random() * 0.8 : 1.5 + Math.random() * 4, up = dust ? 0.6 + Math.random() * 0.6 : 2 + Math.random() * 4;
+      P.pos[i * 3] = x - 12 + (dust ? Math.cos(a) * 0.3 : 0); P.pos[i * 3 + 1] = dust ? 0.06 : 0.4; P.pos[i * 3 + 2] = y - 9 + (dust ? Math.sin(a) * 0.3 : 0);
       P.vel[i * 3] = Math.cos(a) * sp; P.vel[i * 3 + 1] = up; P.vel[i * 3 + 2] = Math.sin(a) * sp;
       P.col[i * 3] = c.r; P.col[i * 3 + 1] = c.g; P.col[i * 3 + 2] = c.b;
-      P.life[i] = 0; P.max[i] = 0.6 + Math.random() * 0.6;
+      P.life[i] = 0; P.max[i] = dust ? 0.35 + Math.random() * 0.15 : 0.6 + Math.random() * 0.6;
     }
   }
 
@@ -441,10 +442,10 @@ export class Renderer3D {
       // ばね草で跳ねている自機は弧の形に持ち上げる（見た目だけ）
       // ため → 伸びて飛ぶ → 着地でつぶれる（shared/anim/hop.js）。縦横の倍率は placeActor の体のつぶれに掛ける
       this.hopClk = this.hopClk || [makeHopClock(), makeHopClock()];
-      [this.red, this.blue].forEach((o, k) => { const ps = advanceHop(this.hopClk[k], g.hops && g.hops[k], Math.round(C.springSec * 60), this.lastDt || 1 / 60); o.position.y = ps.y; o.userData.hopPose = ps; });
+      [this.red, this.blue].forEach((o, k) => { const hn = Math.round(C.springSec * 60), was = this.hopClk[k].el, ps = advanceHop(this.hopClk[k], g.hops && g.hops[k], hn, this.lastDt || 1 / 60), now = this.hopClk[k].el; if (was != null && was < hn / 60 && now != null && now >= hn / 60) { const p = k ? g.blue : g.red; this.burst(p.x, p.y, 0xe8dcb4, 12, true); } o.position.y = ps.y; o.userData.hopPose = ps; });
       // 盤の端にぶつかると縦につぶれて横に広がり、壁と反対へ少し跳ね返る（見た目だけ）
       this.bumpSt = this.bumpSt || [makeBump(), makeBump()];
-      [this.red, this.blue].forEach((o, k) => { const bp = stepBump(this.bumpSt[k], k ? g.blue : g.red, C.playerRadius, 24, 18, this.lastDt || 1 / 60); if (!(bp.k > 0)) return; o.position.x += bp.nx * bp.off; o.position.z += bp.ny * bp.off; const b = o.userData.body; b.scale.y *= 1 - BUMP.squash * 0.8 * bp.k; b.scale.x *= 1 + BUMP.squash * 0.5 * bp.k; b.scale.z *= 1 + BUMP.squash * 0.5 * bp.k; });
+      [this.red, this.blue].forEach((o, k) => { const bp = stepBump(this.bumpSt[k], k ? g.blue : g.red, C.playerRadius, 24, 18, this.lastDt || 1 / 60); if (this.bumpSt[k].el === 0) { const p = k ? g.blue : g.red; this.burst(p.x, p.y, 0xe8dcb4, 6, true); } if (!(bp.k > 0)) return; o.position.x += bp.nx * bp.off; o.position.z += bp.ny * bp.off; const b = o.userData.body; b.scale.y *= 1 - BUMP.squash * 0.8 * bp.k; b.scale.x *= 1 + BUMP.squash * 0.5 * bp.k; b.scale.z *= 1 + BUMP.squash * 0.5 * bp.k; });
       // 月光花
       (this.blooms || []).forEach((o, i) => { const b = g.blooms[i]; if (!b) return; o.userData.sprout.visible = b.alive; o.userData.halo.visible = b.alive; o.userData.halo.material.opacity = 0.18 + 0.08 * Math.sin(t * 3); if (b.alive) o.userData.flower.rotation.y = t * 0.4; });
       // 植物

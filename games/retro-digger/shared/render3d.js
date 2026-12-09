@@ -171,6 +171,11 @@ export function createWorld3D(renderer, { quality = 'high' } = {}) {
   const lamp = new THREE.SpotLight(0xfff4d6, 13, 20, 0.8, 0.65, 2.0); camera.add(lamp); lamp.position.set(0.1, 0.05, 0); lamp.target.position.set(0, -0.15, -1); camera.add(lamp.target);
   const crystalLight = new THREE.PointLight(0x7fe8ff, 0, 7, 1.4); scene.add(crystalLight);
   const fill = new THREE.PointLight(0xffd9a0, 3.5, 8, 2.0); camera.add(fill); fill.position.set(0, -0.6, 0.2);
+  // 炎の明かりは最初から決まった数だけ置いて使い回す（12/9: 炎のたびに光源を足し引きしていたので光源の数が変わり、
+  // 明かりを受ける材質がすべて作り直されて最初の炎で 1 コマ 269ms 止まっていた。材質も炎ごとに作って捨てていた）
+  const FLAME_LIGHTS = 3;
+  const flameLights = Array.from({ length: FLAME_LIGHTS }, () => { const l = new THREE.PointLight(0xff8a3a, 0, 8, 1.5); l.userData.busy = false; scene.add(l); return l; });
+  const flameMats = [[0xff5a1e, 1], [0xffaa28, 0.7], [0xfff0b4, 0.4]].map(([col, s]) => ({ s, m: new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }) }));
   const texSize = quality === 'high' ? 2048 : 1024;
 
   let built = null; // 面ごとの物
@@ -322,6 +327,9 @@ export function createWorld3D(renderer, { quality = 'high' } = {}) {
     for (const o of warnRings.values()) { scene.remove(o); disposeTree(o); } warnRings.clear();
     for (const e of g.enemies) { const o = e.type === 'chaser' ? makeChaser() : makeFire(); scene.add(o); enemyObjs.set(e, o); }
     for (const r of g.rocks) { const o = makeRock(m.theme); scene.add(o); rockObjs.set(r, o); }
+    // 炎の材質を面の始まりに前もって準備しておく（最初の炎で 1 コマ止まらないように。炎の出ない面でも軽い）
+    const warm = new THREE.Group(); for (const { m: mat } of flameMats) warm.add(new THREE.Mesh(flameGeo, mat));
+    scene.add(warm); try { renderer.compile(scene, camera); } catch {} scene.remove(warm);
   }
   function disposeBuilt() {
     const olds = [built.walls, built.floor, built.ceil, built.border, built.props, built.basalt, ...(built.dugFrames || []), ...built.perCell.values()].filter(Boolean);
@@ -435,8 +443,9 @@ export function createWorld3D(renderer, { quality = 'high' } = {}) {
       let o = flameObjs.get(f);
       if (!o) {
         o = new THREE.Group();
-        for (const [col, s] of [[0xff5a1e, 1], [0xffaa28, 0.7], [0xfff0b4, 0.4]]) { const m = new THREE.Mesh(flameGeo, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); m.scale.set(s, s, 1); o.add(m); }
-        const light = new THREE.PointLight(0xff8a3a, 12, 8, 1.5); o.add(light);
+        for (const { s, m: mat } of flameMats) { const m = new THREE.Mesh(flameGeo, mat); m.scale.set(s, s, 1); o.add(m); }
+        o.add(new THREE.Object3D()); // children[3]: 炎の中ほどの目印（以前の光源の位置）
+        const light = flameLights.find((l) => !l.userData.busy); if (light) { light.userData.busy = true; o.userData.light = light; }
         scene.add(o); flameObjs.set(f, o);
       }
       const [ox, oz] = cellCenter(f.gx, f.gz);
@@ -445,8 +454,9 @@ export function createWorld3D(renderer, { quality = 'high' } = {}) {
       const len = Math.max(0.05, f.reach * C - 0.4);
       o.children.forEach((m, i) => { if (m.isMesh) { m.scale.z = len * (1 + 0.06 * Math.sin(t * 40 + i)); m.scale.x = m.scale.y = (i ? 0.7 / i : 1) * (1 + 0.1 * Math.sin(t * 33 + i * 2)); } });
       o.children[3].position.set(0, 0, -len / 2);
+      const fl = o.userData.light; if (fl) { o.updateMatrixWorld(); o.children[3].getWorldPosition(fl.position); fl.intensity = 12; }
     }
-    for (const [f, o] of flameObjs) if (!live.has(f)) { scene.remove(o); flameObjs.delete(f); }
+    for (const [f, o] of flameObjs) if (!live.has(f)) { const fl = o.userData.light; if (fl) { fl.intensity = 0; fl.userData.busy = false; } scene.remove(o); flameObjs.delete(f); }
     // 効果（破裂・掘削の破片・着地の粉じん）
     for (const f of g.fx) if (!f.spawned) {
       f.spawned = true;

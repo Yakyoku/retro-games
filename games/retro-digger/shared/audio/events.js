@@ -30,6 +30,8 @@ export const events = [
   E('pump-hit', 'sfx', 'extra', 'もりが敵に刺さる', 'もりが敵に当たった瞬間'),
   E('pump-miss', 'sfx', 'extra', 'もりが空振りで戻る', 'もりが何にも当たらず戻るとき'),
   E('pump-air', 'sfx', 'original', '空気を入れる（段階ごとに高くなる）', 'ポンプを押して敵が 1 段ふくらむごと。opts.stage = 1〜5', '[B] Pumping'),
+  E('pump-blocked', 'sfx', 'extra', 'もりが土に刺さって止まる', 'もりの先が土に当たって止まったとき（ポンプは土を通らない）'),
+  E('step-blocked', 'sfx', 'extra', 'VR のステップが進めない', 'VR の快適移動で、行き先がふさがっていたとき'),
   E('detach', 'sfx', 'extra', 'もりが外れる', '敵から離れた・方向を変えてもりが外れたとき'),
   E('deflate', 'sfx', 'extra', '1 段しぼむ', 'ふくらんだ敵が 1 段しぼむごと'),
   E('recover-warn', 'sfx', 'extra', '敵が元に戻りそう（ゆらゆら）', '最後の段がしぼむ少し前'),

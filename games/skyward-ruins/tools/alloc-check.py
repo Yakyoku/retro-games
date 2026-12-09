@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """毎フレーム動く処理の中で、ヒープに物を作る書き方（WebGL で GC の引っかかりの元）を探す。
 
-対象: Update / LateUpdate / FixedUpdate / Hud.Tick / View の Draw と、そこから同じファイルの中で呼ぶメソッド（2 段まで）。
+対象: Update / LateUpdate / FixedUpdate / Hud.Tick / View の Draw / Core の Sim.Step と、そこから同じファイルの中で呼ぶメソッド（2 段まで）。
 探す書き方: new List/Dictionary/配列・new GameObject・Instantiate・GetComponent・LINQ・文字列の組み立て
 （$"..." や + "..."・ToString）・ラムダ（=>）・yield の列挙子を回す foreach。
 
@@ -10,8 +10,9 @@
 """
 import re, sys, pathlib
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent / "unity/SkywardRuins/Assets/SkywardRuins/Runtime"
-ENTRY = re.compile(r"\b(?:void\s+(Update|LateUpdate|FixedUpdate)\s*\(\s*\)|void\s+(Tick)\s*\(|override\s+void\s+(Draw)\s*\()")
+ROOT = pathlib.Path(__file__).resolve().parent.parent / "unity/SkywardRuins/Assets/SkywardRuins"
+DIRS = ["Runtime", "Core"]   # Core の Sim.Step も 1 フレームに 1 回以上呼ばれる
+ENTRY = re.compile(r"\b(?:void\s+(Update|LateUpdate|FixedUpdate)\s*\(\s*\)|void\s+(Tick)\s*\(|override\s+void\s+(Draw)\s*\(|public\s+void\s+(Step)\s*\(InputFrame)")
 PATTERNS = [
     (r"\bnew\s+(List|Dictionary|HashSet|Queue|Stack)<", "コレクションを new"),
     (r"\bnew\s+[A-Za-z_][\w.]*\s*\[|\bnew\s*\[\s*\]", "配列を new"),
@@ -66,7 +67,7 @@ def yield_methods(lines, ms):
 def scan(path):
     lines = path.read_text(encoding="utf-8").split("\n")
     ms = methods(lines); yields = yield_methods(lines, ms); decl_lines = set(ms.values())
-    todo = [(i, (m.group(1) or m.group(2) or m.group(3)), 0) for i, l in enumerate(lines) for m in [ENTRY.search(strip_comments(l))] if m]
+    todo = [(i, next(g for g in m.groups() if g), 0) for i, l in enumerate(lines) for m in [ENTRY.search(strip_comments(l))] if m]
     seen, found = set(), []
     while todo:
         start, name, depth = todo.pop()
@@ -89,7 +90,7 @@ def scan(path):
 
 def main():
     total = 0
-    for p in sorted(ROOT.rglob("*.cs")):
+    for p in sorted(q for d in DIRS for q in (ROOT / d).rglob("*.cs")):
         f = scan(p)
         for line, fn, why, src in sorted(set(f)):
             total += 1

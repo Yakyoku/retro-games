@@ -283,8 +283,9 @@ function hooks(g) {
       const tip = [r.o[0] + r.d[0] * len, r.o[1] + r.d[1] * len, r.o[2] + r.d[2] * len];
       g.pumpTip = tip;
       if (tip[1] < 0 || tip[1] > T.height || isSolidAt(g.map, tip[0], tip[2])) {
-        if (isSolidAt(g.map, tip[0], tip[2])) { g.popups.push({ x: tip[0], y: tip[1] + 0.2, z: tip[2], text: '土', t: 0.4 }); g.fx.push({ kind: 'debris', x: tip[0], y: tip[1], z: tip[2], t: 0, life: 0.5 }); emit(g, 'pump-blocked'); }
-        return { hit: null, blocked: true };
+        const solid = isSolidAt(g.map, tip[0], tip[2]);
+        if (solid) { g.popups.push({ x: tip[0], y: tip[1] + 0.2, z: tip[2], text: '土', t: 0.4 }); g.fx.push({ kind: 'debris', x: tip[0], y: tip[1], z: tip[2], t: 0, life: 0.5 }); emit(g, 'pump-blocked'); }
+        return { hit: null, blocked: true, sounded: solid };
       }
       const en = rayEnemy(g, r.o, r.d, len);
       if (en) return { hit: en.e, blocked: false };

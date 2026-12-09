@@ -565,7 +565,7 @@ namespace SkywardRuins.Core
                 a.pos = a.pos + a.vel * dt;
                 if (a.pos.y < -24 || a.pos.y > T.fieldH + 40 || a.pos.x < -30 || a.pos.x > T.fieldW + 30) a.alive = false;
             }
-            Air.RemoveAll(a => !a.alive);
+            Air.RemoveAll(a => !a.alive);   // alloc-ok: 外の値を読まないラムダはコンパイラが 1 つを使い回す
         }
 
         bool TeleFireOnce(AirEnemy a) { if (CanFireFrom(a.pos) && rng.Chance(0.35f)) { FireAimed(a.pos); return true; } return false; }
@@ -607,7 +607,10 @@ namespace SkywardRuins.Core
                         break;
                 }
             }
-            Ground.RemoveAll(g => (g.worldY - Scroll) < -40 && g.fortress == null);
+            // Scroll を読むラムダは毎フレーム作られるので、自前で詰める（順番は RemoveAll と同じ）
+            int w = 0;
+            for (int r = 0; r < Ground.Count; r++) { var g = Ground[r]; if (!((g.worldY - Scroll) < -40 && g.fortress == null)) Ground[w++] = g; }
+            Ground.RemoveRange(w, Ground.Count - w);
         }
 
         void UpdateForts(float dt)
@@ -655,7 +658,7 @@ namespace SkywardRuins.Core
                     Ground.Remove(f.core);
                 }
             }
-            Forts.RemoveAll(f => f.left);
+            Forts.RemoveAll(f => f.left);   // alloc-ok: 外の値を読まないラムダはコンパイラが 1 つを使い回す
         }
 
         void UpdateBullets(float dt)

@@ -387,7 +387,7 @@ class App {
   }
   fillFinal() {
     $('#fin-score').textContent = this.run.score.toLocaleString();
-    $('#fin-list').innerHTML = this.run.results.map((r) => `<li>${stageById(r.id).ja}: ${r.meters}m・${fmtTime(r.time)}・落下 ${r.falls}</li>`).join('');
+    $('#fin-list').innerHTML = this.run.results.map((r) => `<li>${stageById(r.id).ja}: 屋上 ${Math.round(stageById(r.id).floors * 2.6)}m・${fmtTime(r.time)}・落下 ${r.falls}</li>`).join('');
     $('#fin-best').textContent = this.newBest ? '自己ベスト更新！' : `自己ベスト ${this.store.best(this.run.difficulty, this.run.control).toLocaleString()} 点（${DIFFICULTY[this.run.difficulty].ja}・${controlJa(this.run.control)}）`;
   }
   banner(a, b) { const el = $('#banner'); el.querySelector('b').textContent = a; el.querySelector('span').textContent = b; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); this.vrBanner = { a, b, t: 2.2 }; this.vrBannerDrawn = false; }
@@ -608,7 +608,7 @@ class App {
     $('#hud-height').textContent = `${h}m / ${Math.round(g.top)}m`;
     $('#hud-score').textContent = g.run.score.toLocaleString();
     $('#hud-lives').textContent = this.practice ? '∞' : '♥'.repeat(Math.max(0, g.run.lives));
-    $('#hud-combo').textContent = g.combo >= 2 ? `×${g.combo}` : '';
+    $('#hud-combo').textContent = g.combo >= 2 ? `×${g.combo}` : '—';
     $('#hud-prog').style.height = Math.min(100, (g.climber.body.y / (g.top + 1.45)) * 100) + '%';
   }
   // 保持点の目印: 手の近く（1.2m 以内）の、つかめる保持点

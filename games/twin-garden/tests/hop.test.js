@@ -52,3 +52,21 @@ test('決めのくるり: 2 匹以上で 1 回転して正面で終わり、1 �
   assert.equal(joySpin(joyLevel(1), 0.1), 0); assert.equal(joySpin(null, 0.1), 0); assert.equal(joySpin(j, NaN), 0);
   assert.ok(Math.abs(joySpin(joyLevel(9), 99) - 2 * Math.PI) < 1e-9);
 });
+
+test('れんさで決めのポーズが段々大きくなり、上限を超えず、つながりも保つ', async () => {
+  const { joyLevel, hopPose, CHAIN_JOY } = await import('../shared/anim/hop.js');
+  for (const n of [1, 3, 8]) {
+    let prev = joyLevel(n, 1);
+    for (let c = 2; c <= 6; c++) {
+      const j = joyLevel(n, c);
+      assert.ok(j.cheer.H >= prev.cheer.H && j.sec >= prev.sec && j.happy >= prev.happy, `${n} 匹・${c} れんさで小さくならない`);
+      assert.ok(j.cheer.H <= CHAIN_JOY.maxH + 1e-9);
+      prev = j;
+    }
+    assert.ok(joyLevel(n, 5).cheer.H > joyLevel(n, 1).cheer.H, 'れんさ 5 は 1 より高い');
+    assert.equal(joyLevel(n, 4).turns >= 2, true, '4 れんさ以上はもう 1 回転');
+    const j = joyLevel(n, 5); let py = hopPose(0, j.sec, j.cheer).y;
+    for (let t = 1 / 60; t < j.sec + 0.3; t += 1 / 60) { const y = hopPose(t, j.sec, j.cheer).y; assert.ok(Math.abs(y - py) < 0.13, '60fps で 1 フレームの高さの差 0.13 未満'); py = y; }
+  }
+  assert.deepEqual(joyLevel(3, 1), joyLevel(3), 'れんさなしは今までどおり');
+});

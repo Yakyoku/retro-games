@@ -72,7 +72,7 @@ export class Renderer2D {
   onEvents(ev, g) {
     for (const e of ev) {
       if (e.type === 'capture') {
-        if (e.items.length) { this.joy = joyLevel(e.items.length); this.mood.happy = this.joy.happy; } // 1 匹は少し、8 匹以上は大喜び
+        if (e.items.length) { this.joy = joyLevel(e.items.length, g.chain) /* れんさで段々大きく */; this.mood.happy = this.joy.happy; } // 1 匹は少し、8 匹以上は大喜び
         this.fx.push({ kind: 'capture', poly: e.poly, t: 0, life: e.items.length ? 0.75 : 0.35, rich: e.items.length > 0 });
         for (const it of e.items) {
           const col = it.kind === 'mush' ? '#ffcf6b' : it.kind === 'plant' ? '#9cff8a' : it.kind === 'gem' ? MARKS[it.mark].color : it.kind === 'chest' ? '#ffe28a' : '#ff8a8a';

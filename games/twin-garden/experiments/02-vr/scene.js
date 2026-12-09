@@ -261,7 +261,7 @@ export class Renderer3D {
   onEvents(ev, g) {
     for (const e of ev) {
       if (e.type === 'capture') {
-        if (e.items.length) { this.joy = joyLevel(e.items.length); this.happy = this.joy.happy; if (this.joy.big) for (const p of [g.red, g.blue]) this.burst(p.x, p.y, 0xfff2a0, 24); } // 1 匹は少し、8 匹以上は大喜び（きらめき）
+        if (e.items.length) { this.joy = joyLevel(e.items.length, g.chain) /* れんさで段々大きく */; this.happy = this.joy.happy; if (this.joy.big) for (const p of [g.red, g.blue]) this.burst(p.x, p.y, 0xfff2a0, 24); } // 1 匹は少し、8 匹以上は大喜び（きらめき）
         this.fillFx(e.poly, e.items.length ? 0xfff2b0 : 0xffffff, e.items.length ? 0.6 : 0.3, 0.8);
         for (const it of e.items) {
           // 捕まえたもののお別れ（2D の drawGhost と同じ動き）: 消さずに LEAVE_SEC 秒だけ動かす

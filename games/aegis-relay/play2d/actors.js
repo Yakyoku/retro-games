@@ -255,10 +255,20 @@ export function createActors(R, A, fx, terrain) {
           if (s.fresh) { s.fresh = false; if (age < 6 && e.mv !== 'merged') fx.warpIn(clamp(x, 4, W - 4), clamp(y, 2, H)); }
           s.recoil *= Math.exp(-9 * dt);
           c.globalAlpha = 0.35 + 0.65 * kin;
+          { // 136 回目: 加速・減速の見た目。速度の変化（加速度）から、体を加速の向きへ傾け（ばねで少し行きすぎて戻る）、部品は遅れてついてくる。噴射炎は加速中に伸びる
+            if (s.vx0 === undefined) { s.vx0 = vx; s.vy0 = vy; s.ln = 0; s.lv = 0; s.ax = 0; s.ay = 0; s.boost = 0; }
+            const kv = 1 - Math.exp(-14 * dt), nvx = s.vx0 + (vx - s.vx0) * kv, nvy = s.vy0 + (vy - s.vy0) * kv;
+            if (dt > 0) { const ka = 1 - Math.exp(-10 * dt); s.ax += ((nvx - s.vx0) / dt - s.ax) * ka; s.ay += ((nvy - s.vy0) / dt - s.ay) * ka; }
+            s.vx0 = nvx; s.vy0 = nvy;
+            const lt = clamp(-s.ax * 0.0016, -0.16, 0.16); s.lv += ((lt - s.ln) * 130 - s.lv * 8) * Math.min(dt, 0.05); s.ln += s.lv * Math.min(dt, 0.05);
+            s.boost = clamp(Math.hypot(s.ax, s.ay) / 260);
+          }
+          const ln = /^twin/.test(e.type) ? 0 : s.ln, lgx = clamp(-s.ax * 0.006, -1.4, 1.4), lgy = clamp(-s.ay * 0.006, -1.4, 1.4), lcs = Math.cos(ln), lsn = Math.sin(ln);
+          const rp = (ox, oy) => [x + (ox * lcs - oy * lsn) * sx + lgx, y + (ox * lsn + oy * lcs) * sy + lgy]; // 傾いた体に付いた部品の位置（少し遅れる）
           switch (e.type) {
             case 'scout': {
               s.rot += angDiff(s.rot, clamp(Math.atan2(vy || 1, vx) - Math.PI / 2, -0.8, 0.8) + Math.sin(time * 1.5 + ph) * 0.07) * (1 - Math.exp(-10 * dt)); // 揺れに合わせて少し首を振る
-              A.spr(c, 'scout', x, y, s.rot, sx, sy); flashOver(c, 'scout', x, y, s.rot, sx, sy, fl); break;
+              A.spr(c, 'scout', x, y, s.rot + ln, sx, sy); flashOver(c, 'scout', x, y, s.rot + ln, sx, sy, fl); break;
             }
             case 'weaver': {
               const r = time * 13 + ph; c.globalAlpha *= 0.22; A.spr(c, 'weaverRotor', x, y, r - 0.5, sx, sy); c.globalAlpha = (0.35 + 0.65 * kin) * 0.4; A.spr(c, 'weaverRotor', x, y, r - 0.25, sx, sy); // 羽の残像
@@ -273,8 +283,8 @@ export function createActors(R, A, fx, terrain) {
             }
             case 'gunner': {
               const by = 4.4 - s.recoil * 2.4;
-              A.spr(c, 'gunBarrel', x - 6.3 * sx, y + by * sy, 0, sx, sy); A.spr(c, 'gunBarrel', x + 6.3 * sx, y + by * sy, 0, sx, sy);
-              A.spr(c, 'gunner', x, y, 0, sx, sy); flashOver(c, 'gunner', x, y, 0, sx, sy, fl); break;
+              for (const d of [-1, 1]) { const [bx, by2] = rp(d * 6.3, by); A.spr(c, 'gunBarrel', bx, by2, ln, sx, sy); }
+              A.spr(c, 'gunner', x, y, ln, sx, sy); flashOver(c, 'gunner', x, y, ln, sx, sy, fl); break;
             }
             case 'spinner': {
               const r = time * 5.5 + ph; c.globalAlpha *= 0.3; A.spr(c, 'spinnerBlades', x, y, r - 0.3, sx, sy); c.globalAlpha = 0.35 + 0.65 * kin;
@@ -293,8 +303,8 @@ export function createActors(R, A, fx, terrain) {
             }
             case 'lancer': {
               const dep = smooth(24, 70, age), py = -2.4 + dep * 3.2 - s.recoil * 1.6, px = 8.6 + dep * 2.6;
-              A.spr(c, 'lancerPodL', x - px * sx, y + py * sy, 0, sx, sy); A.spr(c, 'lancerPodR', x + px * sx, y + py * sy, 0, sx, sy);
-              A.spr(c, 'lancer', x, y, 0, sx, sy); flashOver(c, 'lancer', x, y, 0, sx, sy, fl); break;
+              { const [ax0, ay0] = rp(-px, py), [ax1, ay1] = rp(px, py); A.spr(c, 'lancerPodL', ax0, ay0, ln, sx, sy); A.spr(c, 'lancerPodR', ax1, ay1, ln, sx, sy); }
+              A.spr(c, 'lancer', x, y, ln, sx, sy); flashOver(c, 'lancer', x, y, ln, sx, sy, fl); break;
             }
             case 'twinL': case 'twinR': {
               const wob = Math.sin(time * 3 + ph) * 0.06 * (1 - (e.mergeK || 0)); A.spr(c, e.type, x, y, wob, sx, sy); flashOver(c, e.type, x, y, wob, sx, sy, fl);
@@ -312,7 +322,7 @@ export function createActors(R, A, fx, terrain) {
           if (e.telegraph) { const k = 0.5 + 0.5 * Math.sin(time * 36); c.globalAlpha = 0.55 + 0.45 * k; const rr = 15 - 3 * s.fold; c.drawImage(fx.rings.red, x - rr, y - rr, rr * 2, rr * 2); c.globalAlpha = 1; } // 突進の予告
         } else {
           // 光（加算）: 噴射炎・目・核・灯
-          const fk = 0.85 + 0.15 * Math.sin(time * 50 + ph), fv = 'flameW' + ((time * 24 + e.id) % 3 | 0);
+          const fk = (0.85 + 0.15 * Math.sin(time * 50 + ph)) * (1 + 0.7 * (s.boost || 0)), fv = 'flameW' + ((time * 24 + e.id) % 3 | 0);
           switch (e.type) {
             case 'scout': flame(c, fv, x, y, 0, -8.6, s.rot, 0.8, 0.6 + sp * 0.006 * fk, sx, sy); A.glow(c, 'red', x + Math.sin(-s.rot) * 3.6, y + Math.cos(s.rot) * 3.6, 3.4, 0.65); break;
             case 'weaver': A.glow(c, 'green', x, y, 5.5 + Math.sin(time * 8 + ph), 0.75); break;
@@ -356,7 +366,7 @@ export function createActors(R, A, fx, terrain) {
     diver: [[-1.5, 3, 1.2], [1.5, 3, 1.2]], lancer: [[-2.5, 5, 1.7], [2.5, 5, 1.7]], twinL: [[-2.6, 0.5, 1.9]], twinR: [[2.6, 0.5, 1.9]], twinM: [[0, 0, 3.2]] };
   function face(c, e, s, x, y, sc, fl, F) {
     const eyes = FACES[e.type]; if (!eyes) return;
-    const rot = e.type === 'scout' || e.type === 'diver' ? s.rot || 0 : 0, cs = Math.cos(rot), sn = Math.sin(rot), two = eyes.length > 1;
+    const rot = (e.type === 'scout' || e.type === 'diver' ? s.rot || 0 : 0) + (e.type === 'diver' || /^twin/.test(e.type) ? 0 : s.ln || 0), cs = Math.cos(rot), sn = Math.sin(rot), two = eyes.length > 1;
     const m = s.mk = easeMood(s.mk, e.telegraph ? 1 : 0, F.dt), mad = m > 0.5; // 134 回目: 怒り顔へ 約 0.25 秒かけて移る（白目・瞳の色、まゆの角度を補間）
     for (const [ex0, ey0, r0] of eyes) {
       const ex = x + (ex0 * cs - ey0 * sn) * sc, ey = y + (ex0 * sn + ey0 * cs) * sc, r = r0 * sc, dx = F.ppx - ex, dy = F.ppy - ey, d = Math.hypot(dx, dy) || 1, sd = Math.sign(ex0);

@@ -99,6 +99,14 @@ const SCENES = {
       G.world.capture(g); G.world.capture(g); for (let i = 0; i < 4; i++) G.world.update(g, 1, 1 / 60, 30 + i * 0.013);
       G.renderer.render(G.world.root.parent.parent || G.world.root.parent, G.cam); });
     await p.waitForTimeout(300); } },
+  // ロボが端で止まり、正面を通って向きを変えるところ（体の傾きの揺り戻し・目のきょろきょろ）
+  robot: { q: '?start=4&debug', w: 1920, h: 1080, dpr: 2, crop: { target: 'bot', w: 0.34, h: 0.3 }, run: async (p) => { await waitPlay(p, 90000);
+    await p.evaluate(() => { const g = window.__game.run.g; g.player.invT = 1e9; if (g.boss) g.boss.timer = 1e9; g.barrels.length = 0; const b = g.bots[0]; b.x = b.b - 0.9; b.dir = 1; b.pause = 0; });
+    // 画面の 1 フレームごとに見張り、正面近くまで回ったところで画面を止めて撮る（デバッグ専用の __game.hold。ヒットストップと同じ止め方）
+    await p.evaluate(() => new Promise((ok) => { const t0 = performance.now(); const f = () => { const b = window.__game.run.g.bots[0], y = window.__game.world.pool.get('bot0')?.obj.userData.yaw;
+      if (b.dir < 0) window.__game.speed(0.05);   // 端に着いたらスローにして回るところを捕まえる
+      if ((b.dir < 0 && Math.abs(y) < 0.5) || performance.now() - t0 > 120000) { window.__game.hold(30); ok(); } else requestAnimationFrame(f); }; f(); }));
+    if (!(await p.evaluate(() => Math.abs(window.__game.world.pool.get('bot0').obj.userData.yaw) < 0.8))) throw new Error('ロボが向き変えの途中で写っていない ' + JSON.stringify(await p.evaluate(() => { const b = window.__game.run.g.bots[0], o = window.__game.world.pool.get('bot0')?.obj; return { b, yaw: o?.userData.yaw }; }))); } },
   guide: { q: '?start=4&debug', w: 1920, h: 1080, dpr: 2, crop: { hero: true, w: 0.3, h: 0.3 }, run: async (p) => { await waitPlay(p, 90000); await p.evaluate(() => { const g = window.__game.run.g; g.player.invT = 0; g.bots.forEach((b) => (b.alive = false)); if (g.boss) g.boss.timer = 1e9; }); await p.waitForTimeout(2500); } },
   pullup: { q: '?start=1&debug', w: 1920, h: 1080, dpr: 2, crop: { hero: true, w: 0.22, h: 0.24 }, run: async (p) => {
     await waitPlay(p, 90000);

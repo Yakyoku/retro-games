@@ -19,7 +19,7 @@ import { VRMode } from './vr.js';
 
 const Q = new URLSearchParams(location.search);
 const DEBUG = Q.has('debug');
-const SPEED = DEBUG ? Math.max(1, Math.min(20, +(Q.get('speed') || 1))) : 1;   // デバッグ専用の倍速（自動確認用）
+let SPEED = DEBUG ? Math.max(0.05, Math.min(20, +(Q.get('speed') || 1))) : 1;   // デバッグ専用の倍速・スロー（自動確認・撮影用。1 未満でスロー）
 const $ = (id) => document.getElementById(id);
 const loadMsg = (m, k) => { $('load-msg').textContent = m; if (k != null) $('load-bar').style.width = `${Math.round(k * 100)}%`; };
 
@@ -675,7 +675,7 @@ if (DEBUG) addEventListener('keydown', (e) => {
   if (e.code === 'KeyB' && g.devices.length) for (const d of g.devices) if (!d.done) { g.player.x = d.x; g.player.y = d.y; g.player.plat = d.plat; g.player.state = 'ground'; break; }
 });
 let autoBot = null;
-window.__game = { get hitStops() { return hitStopTotal; }, charsTap: (w) => charsTap(w), cam: cam2d, get run() { return run; }, get screen() { return screenName; }, get world() { return world; }, renderer, save, audio, vr,
+window.__game = { get hitStops() { return hitStopTotal; }, hold: (sec) => { if (DEBUG) hitStop = sec; }, speed: (v) => { if (DEBUG) SPEED = Math.max(0.05, Math.min(20, v)); }, charsTap: (w) => charsTap(w), cam: cam2d, get run() { return run; }, get screen() { return screenName; }, get world() { return world; }, renderer, save, audio, vr,
   start: (o) => beginRun({ mode: '2d', stage: 0, practice: false, ...o }), auto: (on = true) => { autoBot = on ? 'auto' : null; }, menu: () => activeMenu, title: () => showTitle() };
 
 // ---------------------------------------------------------------- ループ
@@ -696,7 +696,7 @@ function loop(now, xrFrame) {
     else {
       if (hitStop > 0) hitStop = Math.max(0, hitStop - dt); else acc += dt * SPEED;
       let n = 0;
-      while (acc >= DT && n < 5 * SPEED) {
+      while (acc >= DT && n < 5 * Math.max(1, SPEED)) {
         let gi = Input.toGame(o);
         if (vr.active) gi = vr.gameInput(gi, run.g);
         if (autoBot && run.g.stage) {
@@ -711,7 +711,7 @@ function loop(now, xrFrame) {
         if (!run) break;
         acc -= DT; n++;
       }
-      if (acc > DT * 5 * SPEED) acc = 0;
+      if (acc > DT * 5 * Math.max(1, SPEED)) acc = 0;
     }
   } else if (demo && screenName !== 'play') {
     acc += dt;
@@ -727,7 +727,7 @@ function loop(now, xrFrame) {
   if (screenName === 'panel' && run) { /* ポーズ中は進めない */ }
   const g = run ? run.g : demo;
   if (g && world.stage) {
-    world.update(g, Math.min(1, acc / DT), hitStop > 0 ? 0 : screenName === 'play' && !paused ? dt : dt * 0.25, timeSec);
+    world.update(g, Math.min(1, acc / DT), hitStop > 0 ? 0 : screenName === 'play' && !paused ? dt * Math.min(1, SPEED) : dt * 0.25, timeSec);
     // 得点の数字
     popSprites.forEach((s, i) => {
       const p = g.pops[i];

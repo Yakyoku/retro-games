@@ -583,11 +583,42 @@ export function makeBot() {
   body.add(mesh(hemi(0.26), shell, 0, 0.18, 0, 1, 1.1, 1));
   body.add(mesh(cyl(0.27, 0.24, 0.1, 24), dark, 0, 0.14, 0));
   const e = mesh(sph(0.07, 14, 10), eye, 0, 0.32, 0.2, 1.4, 0.8, 0.6); body.add(e);
-  for (const s of [-1, 1]) body.add(mesh(cyl(0.07, 0.07, 0.06, 14).clone().rotateZ(Math.PI / 2), dark, s * 0.2, 0.07, 0));
+  // 車輪（回っているのが見えるよう、明るい色の軸の印をつける）
+  const hub = M('botHub', { color: 0xe8e2d0, roughness: 0.5, metalness: 0.2 });
+  const wheels = [-1, 1].map((s) => { const w = joint(g, s * 0.2, 0.07, 0); w.add(mesh(cyl(0.07, 0.07, 0.06, 14).clone().rotateZ(Math.PI / 2), dark, 0, 0, 0)); w.add(mesh(box(0.065, 0.02, 0.1), hub, s * 0.005, 0, 0)); return w; });
   const ant = mesh(cyl(0.01, 0.01, 0.16, 6), dark, 0, 0.5, 0); body.add(ant);
   const tip = mesh(sph(0.04, 10, 8), spark, 0, 0.6, 0); tip.castShadow = false; body.add(tip);
   const sparks = [];
   for (let i = 0; i < 4; i++) { const s = mesh(G('sparkG', () => new THREE.OctahedronGeometry(0.035)), spark, 0, 0.6, 0); s.castShadow = false; body.add(s); sparks.push(s); }
-  g.userData = { body, e, tip, sparks };
+  g.userData = { body, e, tip, sparks, ant, wheels, yaw: null, yawV: 0, tilt: 0, tiltV: 0, lastX: null };
   return g;
+}
+
+// ロボの動き（描画だけ。論理は core の tickBot）。s = { x, dir, idx（個体の番号）, paused }
+// ・向き変え: 端で止まっている間にばねで回り、正面（こちら）を通って向きを変える（前は 1 フレームで反転）
+// ・重さ: 走ると前へ傾き、止まると揺り戻して後ろへ少し反る（減衰の弱いばね）
+// ・車輪: 進んだ距離 ÷ 半径だけ回す（滑らない）。・個体差: 番号で揺れの速さ・位相・目の動きを変える
+export function poseBot(obj, s, dt, t) {
+  const u = obj.userData, R = 0.07, k = s.idx || 0;
+  const v = u.lastX == null || dt <= 0 ? 0 : (s.x - u.lastX) / dt; u.lastX = s.x;
+  const yawT = s.dir > 0 ? 0.9 : -0.9;
+  if (u.yaw == null) u.yaw = yawT;
+  if (dt > 0) {
+    // ばねは 1/240 秒刻みで積分する（重い画面で dt が大きくても暴れない）
+    const w = 11 + (k % 3), tT = Math.min(1, Math.abs(v) / 1.1) * 0.16, wt = 11, z = 0.35, n = Math.max(1, Math.ceil(dt * 240)), h = dt / n;
+    for (let i = 0; i < n; i++) {
+      u.yawV += (w * w * (yawT - u.yaw) - 2 * w * u.yawV) * h; u.yaw += Math.max(-0.05, Math.min(0.05, u.yawV * h));
+      u.tiltV += (wt * wt * (tT - u.tilt) - 2 * z * wt * u.tiltV) * h; u.tilt += u.tiltV * h;
+    }
+    for (const wh of u.wheels) wh.rotation.x += v * Math.sin(u.yaw) * dt / R;   // 体の前（+z）方向の速さで転がす
+  }
+  obj.rotation.y = u.yaw;
+  const moving = Math.abs(v) > 0.05, f = 9 * (1 + 0.07 * (k % 3));
+  u.body.rotation.x = u.tilt;
+  u.body.position.y = moving ? Math.abs(Math.sin(t * f + k * 1.3)) * 0.04 : Math.max(0, Math.sin(t * 3 + k)) * 0.01;
+  // 止まっている間は目できょろきょろ・アンテナが震える
+  u.e.position.x = moving ? 0 : Math.sin(t * (5 + k) + k) * 0.06;
+  u.ant.rotation.z = moving ? Math.sin(t * 7 + k) * 0.06 : Math.sin(t * 22 + k) * 0.12;
+  u.tip.position.x = -Math.sin(u.ant.rotation.z) * 0.1; u.tip.position.y = 0.6 - (1 - Math.cos(u.ant.rotation.z)) * 0.1;
+  return { v, yaw: u.yaw, tilt: u.tilt };
 }

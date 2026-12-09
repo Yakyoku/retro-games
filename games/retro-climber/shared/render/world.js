@@ -6,7 +6,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { surfaceY, liftCars, ventState } from '../core.js';
 import { BARREL, MOVE } from '../config.js';
 import { getTextures, skylineTexture, THEMES } from './textures.js';
-import { makeHero, poseHero, makeGiant, poseGiant, makeCaptive, poseCaptive, makeBarrel, makeCrate, makeBolt, makeBot, makeHammer } from './models.js';
+import { makeHero, poseHero, makeGiant, poseGiant, makeCaptive, poseCaptive, makeBarrel, makeCrate, makeBolt, makeBot, poseBot, makeHammer } from './models.js';
 
 export const DEPTH = 1.6;           // 足場の奥行き（m）
 const BEAM_Z = DEPTH / 2 - 0.06;
@@ -676,8 +676,9 @@ export class World {
       const e = this.entity(b.id, makeBot);
       e.obj.visible = b.alive;
       const [x, y] = this.lerp(b.id, alpha, b.x, b.y);
-      e.obj.position.set(x, y, 0); e.obj.rotation.y = b.dir > 0 ? 0.9 : -0.9;
-      const u = e.obj.userData; u.body.position.y = Math.abs(Math.sin(t * 9 + x)) * 0.04;
+      e.obj.position.set(x, y, 0);
+      poseBot(e.obj, { x, dir: b.dir, idx: +b.id.slice(3) || 0, paused: b.pause > 0 }, dt, t);
+      const u = e.obj.userData;
       u.sparks.forEach((s, i) => { const a = t * 13 + i * 1.7; s.position.set(Math.cos(a) * 0.12, 0.6 + Math.abs(Math.sin(a * 1.3)) * 0.12, Math.sin(a) * 0.12); s.visible = Math.sin(a * 3) > -0.3; });
     }
     // 使われなくなった物を片付ける

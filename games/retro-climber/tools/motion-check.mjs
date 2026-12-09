@@ -16,7 +16,7 @@ await page.goto(O + '/build-info.json');
 await page.addScriptTag({ type: 'importmap', content: JSON.stringify({ imports: { three: '/vendor/three/three.module.js', 'three/addons/': '/vendor/three/addons/' } }) });
 const res = await page.evaluate(async () => {
   const THREE = await import('three');
-  const { makeHero, poseHero, makeCaptive, poseCaptive } = await import('/shared/render/models.js');
+  const { makeHero, poseHero, makeCaptive, poseCaptive, makeBot, poseBot } = await import('/shared/render/models.js');
   const core = await import('/shared/core.js'); const { STAGES } = await import('/shared/stages.js'); const { MOVE, HAMMER } = await import('/shared/config.js');
   const V = (o, x = 0, y = 0, z = 0) => { const v = new THREE.Vector3(x, y, z); o.localToWorld(v); return v; };
   const base = { state: 'ground', vy: 0, moving: false, walkPhase: 0, climbPhase: 0, hammer: 0, swingT: 0, landT: 0, pullT: 0, deadT: 0, facing: 1 };
@@ -109,6 +109,20 @@ const res = await page.evaluate(async () => {
   { let worst = 0, where = '';
     for (const st of STAGES) for (const p of st.platforms) { const sl = (p.y1 - p.y0) / (p.x1 - p.x0); const d = Math.abs(sl) * 0.09 * 100; if (d > worst) { worst = d; where = `${st.id}/${p.id}`; } }
     out.contact = { worstFootGapCm: +worst.toFixed(1), at: where, footIK: false }; }
+  // ---- 13. ほかのキャラ・31. ロボ: core と同じ動き（1.1 m/秒で 2m 進み、端で 0.5 秒止まって反転）を 2 体で。向き変え・傾き・揺り戻し・車輪の滑り・個体差
+  { const dt = 1 / 60, mk = (idx) => { const o = makeBot(); new THREE.Scene().add(o); return { o, idx, x: 0, dir: 1, pause: 0 }; }, bs = [mk(0), mk(1)];
+    let maxStep = 0, tiltMax = 0, rockBack = 0, skid = 0, turnS = null; const bob = [[], []]; let stopAt = null, prevYaw = null;
+    for (let i = 0; i < 600; i++) { bs.forEach((b, j) => {
+      if (b.pause > 0) b.pause -= dt; else { b.x += b.dir * 1.1 * dt; if (b.x >= 2) { b.x = 2; b.dir = -1; b.pause = 0.5; if (j === 0 && stopAt == null) stopAt = i; } if (b.x <= 0) { b.x = 0; b.dir = 1; b.pause = 0.5; } }
+      const w0 = b.o.userData.wheels[0].rotation.x, x0 = b.o.userData.lastX;
+      const r = poseBot(b.o, { x: b.x, dir: b.dir, idx: b.idx, paused: b.pause > 0 }, dt, i * dt);
+      bob[j].push(b.o.userData.body.position.y);
+      if (j === 0) { if (prevYaw != null) maxStep = Math.max(maxStep, Math.abs(r.yaw - prevYaw)); prevYaw = r.yaw; tiltMax = Math.max(tiltMax, r.tilt); if (stopAt != null && i - stopAt < 40) rockBack = Math.min(rockBack, r.tilt);
+        if (stopAt != null && turnS == null && Math.abs(r.yaw - -0.9) < 0.09) turnS = (i - stopAt) * dt;
+        if (x0 != null) skid += Math.abs((b.o.userData.wheels[0].rotation.x - w0) * 0.07 - (b.x - x0) * Math.sin(r.yaw)); } }); }
+    const m0 = bob[0].reduce((s, v) => s + v, 0) / 600, m1 = bob[1].reduce((s, v) => s + v, 0) / 600; let c = 0, a0 = 0, a1 = 0; for (let i = 0; i < 600; i++) { c += (bob[0][i] - m0) * (bob[1][i] - m1); a0 += (bob[0][i] - m0) ** 2; a1 += (bob[1][i] - m1) ** 2; }
+    const D = (r) => Math.round(r * 180 / Math.PI);
+    out.bots = { turnS: turnS == null ? null : +turnS.toFixed(2), maxYawDegPerFrame: D(maxStep), leanDeg: D(tiltMax), rockBackDeg: D(rockBack), wheelSkidCm: +(skid * 100).toFixed(1), bobCorr2bots: +(c / Math.sqrt(a0 * a1)).toFixed(2) }; }
   // ---- 14. 視線（ミナは主人公の方へ体を向ける）・20. 表情の種類（コードの表情の切り替え）
   out.faces = { hero: ['ふつう', 'おびえ（目を見開き眉を上げる）', 'ミス（目を細める）', '勝利（V の字・跳ねる）'], giant: ['ふつう', '怒り（眉を下げ口を開ける：持ち上げ・投げ）', '負け（口を開け眉を上げる）', '目を回す（星・瞳が回る）'], mina: ['ふつう（口を結ぶ）', '笑顔', 'おびえ（口を丸く開け目を見開く）'], blendS: { hero: 0, mina: 0 } };
   // ---- 25. 攻撃の手応え（壊した瞬間のヒットストップ。app/main.js が smash で論理と動きを止める）

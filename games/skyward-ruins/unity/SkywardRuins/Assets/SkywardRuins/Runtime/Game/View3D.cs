@@ -166,7 +166,7 @@ namespace SkywardRuins
         Obj Put(string mesh, Vector3 local, float yawDeg, float scale = 1f, float flash = 0f, Color? tint = null)
         {
             var m = db.Mesh(mesh); if (m == null) return null;
-            var o = pool.Count > 0 ? pool.Pop() : NewObj();
+            var o = pool.Count > 0 ? pool.Pop() : NewObj();   // alloc-ok: 使い回しの在庫が足りない時だけ作る
             o.go.SetActive(true); used.Add(o);
             o.mf.sharedMesh = m; o.mr.sharedMaterial = db.litMaterial;
             o.go.transform.localPosition = local; o.go.transform.localRotation = Quaternion.Euler(0, yawDeg, 0); o.go.transform.localScale = Vector3.one * scale;
@@ -182,7 +182,7 @@ namespace SkywardRuins
         }
         Obj Flat(Mesh mesh, Material mat, Vector3 local, float scale, Color col, Texture tex = null, bool billboard = false)
         {
-            var o = pool.Count > 0 ? pool.Pop() : NewObj();
+            var o = pool.Count > 0 ? pool.Pop() : NewObj();   // alloc-ok: 使い回しの在庫が足りない時だけ作る
             o.go.SetActive(true); used.Add(o);
             o.mf.sharedMesh = mesh; o.mr.sharedMaterial = mat;
             o.go.transform.localPosition = local; o.go.transform.localScale = Vector3.one * scale;
@@ -209,14 +209,14 @@ namespace SkywardRuins
             int bodyChunks = Mathf.RoundToInt(t.areaLength / TerrainChunks.ChunkH);
             foreach (var c in terrain.Visible(sim.AreaIndex, Mathf.Max(0, scroll - 40), viewAhead + 40, 1))
             {
-                if (ground.Count <= gi) { var go = new GameObject("chunk"); go.transform.SetParent(board, false); go.AddComponent<MeshFilter>().sharedMesh = chunkQuad; var mr0 = go.AddComponent<MeshRenderer>(); mr0.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; ground.Add(mr0); }
+                if (ground.Count <= gi) { var go = new GameObject("chunk"); go.transform.SetParent(board, false); go.AddComponent<MeshFilter>().sharedMesh = chunkQuad; var mr0 = go.AddComponent<MeshRenderer>(); mr0.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; ground.Add(mr0); }   // alloc-ok: 使い回しの在庫が足りない時だけ作る
                 var mr = ground[gi++]; mr.gameObject.SetActive(true);
                 if (!chunkMats.TryGetValue(c.tex, out var mat)) { mat = new Material(db.terrainMaterial); mat.SetTexture(MainTexId, c.tex); chunkMats[c.tex] = mat; }
                 mr.sharedMaterial = mat;
                 mr.transform.localPosition = new Vector3(0, 0, c.k * TerrainChunks.ChunkH - scroll);
                 if (c.k >= 0)
                 {
-                    if (!propCache.TryGetValue(c.k, out var props)) { props = new List<Vector3>(TerrainChunks.Props(area, next, c.k, bodyChunks)); propCache[c.k] = props; }
+                    if (!propCache.TryGetValue(c.k, out var props)) { props = new List<Vector3>(TerrainChunks.Props(area, next, c.k, bodyChunks)); propCache[c.k] = props; }   // alloc-ok: 帯ごとに 1 回だけ（エリア内は覚えておく）
                     foreach (var p in props)
                     {
                         var lp = L(p.x, p.z - scroll, 0);

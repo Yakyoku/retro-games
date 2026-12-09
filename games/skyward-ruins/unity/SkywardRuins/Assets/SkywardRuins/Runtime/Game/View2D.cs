@@ -62,7 +62,7 @@ namespace SkywardRuins
         SpriteRenderer Get(string set, int frame, Vector2 p, int order, float rotDeg = 0, float alpha = 1, float flash = 0)
         {
             var s = db.Sprite(set); if (s == null || s.frames.Length == 0) return null;
-            var sr = pool.Count > 0 ? pool.Pop() : NewSR();
+            var sr = pool.Count > 0 ? pool.Pop() : NewSR();   // alloc-ok: 使い回しの在庫が足りない時だけ作る
             sr.gameObject.SetActive(true); used.Add(sr);
             sr.sprite = s.frames[Mathf.Clamp(frame, 0, s.frames.Length - 1)];
             sr.sortingOrder = order; sr.color = new Color(1, 1, 1, alpha);
@@ -93,7 +93,7 @@ namespace SkywardRuins
             int i = 0;
             foreach (var c in terrain.Visible(sim.AreaIndex, scroll, H + 2, 1))
             {
-                if (terrainSR.Count <= i) { var go = new GameObject("ground"); go.layer = Layer; go.transform.SetParent(world, false); var sr0 = go.AddComponent<SpriteRenderer>(); sr0.sharedMaterial = db.spriteMaterial; sr0.sortingOrder = -100; terrainSR.Add(sr0); }
+                if (terrainSR.Count <= i) { var go = new GameObject("ground"); go.layer = Layer; go.transform.SetParent(world, false); var sr0 = go.AddComponent<SpriteRenderer>(); sr0.sharedMaterial = db.spriteMaterial; sr0.sortingOrder = -100; terrainSR.Add(sr0); }   // alloc-ok: 使い回しの在庫が足りない時だけ作る
                 var sr = terrainSR[i++]; sr.gameObject.SetActive(true);
                 if (!chunkSprites.TryGetValue(c.tex, out var sp)) { sp = Sprite.Create(c.tex, new Rect(0, 0, c.tex.width, c.tex.height), Vector2.zero, 1f, 0, SpriteMeshType.FullRect); chunkSprites[c.tex] = sp; }
                 sr.sprite = sp; sr.transform.localPosition = new Vector3(0, Mathf.Round(c.k * TerrainChunks.ChunkH - scroll), 0);

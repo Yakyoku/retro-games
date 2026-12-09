@@ -294,7 +294,7 @@ namespace SkywardRuins
                     if (k == MenuKey.Right && it.adjust != null) { it.adjust(1); Move(); }
                     if (k == MenuKey.Confirm) { if (it.confirm != null) it.confirm(); else it.adjust?.Invoke(1); Click(); }
                 }
-                if (k == MenuKey.Cancel) { Back(); Click(); }
+                if (k == MenuKey.Cancel) { Back(); Click(); }   // alloc-ok: 戻る操作の時だけメニューを組み直す
             }
             if (page != null && rows.Count > 0 && page.items != null) Refresh(acted || input == null || input.WaitingRebind || Time.unscaledTime - textAt >= 0.25f);
         }

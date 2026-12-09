@@ -729,6 +729,21 @@
         "stability": 4,
         "release": 2
       }
+    },
+    {
+      "at": "2026-12-09T01:55:00Z",
+      "what": "安定性（4 のまま）：確かめ方を変え、毎フレーム動く処理（Update・Draw・Hud.Tick とそこから呼ぶメソッド）で GC の元になる書き方を洗い出す tools/alloc-check.py を作成（Unity なしで回せる。わざと埋めた new List と文字列連結を検出することも確認）。見つかった 47 件のうち、タッチ操作が毎フレーム HashSet と List を作っていた所・HUD が毎フレーム親のキャンバスを探していた所・地表の帯一覧の列挙子を毎フレーム作っていた所を直し、残りは「値が変わった時だけ」「出来事の時だけ」などの意図した箇所として理由を書いて 0 件に。compile-check 0 エラー。LOOP.md の確認手順に追加",
+      "scores": {
+        "character": 9,
+        "mechanics": 9,
+        "stages": 9,
+        "play2d": 4,
+        "play3d": 4,
+        "sound": 8,
+        "ui": 5,
+        "stability": 4,
+        "release": 2
+      }
     }
   ],
   "lastDeployJST": "",

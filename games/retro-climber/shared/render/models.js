@@ -183,7 +183,13 @@ export function poseHero(h, s, dt) {
     for (const l of L) {
       const sw = Math.sin(ph + (l.s > 0 ? Math.PI : 0)) * 0.75 * run;
       SD(l.hp, sw, 0, 0); SD(l.kn, run ? Math.max(0, -Math.cos(ph + (l.s > 0 ? Math.PI : 0))) * 1.1 * run : 0.05, 0, 0);
-      SD(l.ft, run ? -sw * 0.3 : 0, 0, 0);
+      // 足首: かかと着地（つま先を上げて着く）→ 足裏全体 → つま先で蹴る（かかとが上がる）→ 振り出し。足裏の世界の傾き S を位相で決め、股・ひざの分を引く
+      // （前は振りの 0.3 倍だけで足裏が傾いたまま着き、地面に触れている点（つま先）が接地中に約 38cm 滑っていた。tools/walk-check.mjs）
+      const phi = ph + (l.s > 0 ? Math.PI : 0), TW = Math.PI * 2;
+      const u = (((phi + Math.PI / 2 + 0.33) % TW) + TW) % TW / Math.PI;   // 0〜1: 接地（前で着く→後ろで離れる）、1〜2: 振り出し
+      const S = u < 1 ? (u < 0.15 ? -0.45 * (1 - u / 0.15) : u < 0.6 ? 0 : 0.6 * ((u - 0.6) / 0.4) ** 2) : 0.6 + (-0.45 - 0.6) * (u - 1);
+      const kn = run ? Math.max(0, -Math.cos(phi)) * 1.1 * run : 0.05;
+      SD(l.ft, run ? (S - sw - kn) * Math.min(1, run * 1.2) : 0, 0, 0);
     }
     bodyY = run ? Math.abs(Math.sin(ph)) * 0.035 : Math.sin(t * 2.2) * 0.006;
     // 前傾は速さに比例（最高速で約 8°）。止まり際・切り返しは体を後ろへ反らして踏ん張る

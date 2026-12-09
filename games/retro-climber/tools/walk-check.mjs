@@ -26,20 +26,24 @@ const res = await page.evaluate(async () => {
     poseHero(h, { state: 'ground', vy: 0, moving: true, walkPhase: ph, climbPhase: 0, hammer: 0, swingT: 0, landT: 0, facing: 1 }, dt);
     h.updateMatrixWorld(true);
     if (i < 120) continue;   // 姿勢が落ち着くまで
-    h.userData.legs.forEach((l, k) => { const v = new THREE.Vector3(0, -0.07, 0.035); l.ft.localToWorld(v); feet[k].push([v.x, v.y]); });
+    // 足裏の 7 点（かかと→つま先）の世界座標。転がる足では地面に触れている点がかかと→つま先へ移るので、
+    // 「滑り」は地面に触れている点（いちばん低い点）そのものが前のフレームから横に動いた量で測る（足の中心の動きではない）
+    h.userData.legs.forEach((l, k) => { const pts = []; for (let q = 0; q < 7; q++) { const v = new THREE.Vector3(0, -0.09, -0.075 + q * 0.22 / 6); l.ft.localToWorld(v); pts.push([v.x, v.y]); } feet[k].push(pts); });
   }
-  // 足ごとに、接地（一番低い所から 3cm 以内）が続く区間の x の動きを測る
   const out = [];
   for (const f of feet) {
-    const minY = Math.min(...f.map((q) => q[1]));
-    let run = [], worst = 0, runs = 0;
-    const flush = () => { if (run.length > 6) { worst = Math.max(worst, Math.max(...run) - Math.min(...run)); runs++; } run = []; };
-    for (const [fx, fy] of f) { if (fy - minY < 0.03) run.push(fx); else flush(); }
-    flush();
-    out.push({ stancePeriods: runs, worstSlideCm: +(worst * 100).toFixed(1), stanceShare: +(f.filter((q) => q[1] - minY < 0.03).length / f.length).toFixed(2) });
+    const minY = Math.min(...f.flatMap((pts) => pts.map((q) => q[1])));
+    let run = 0, worst = 0, runs = 0, n = 0, inRun = 0;
+    for (let i = 1; i < f.length; i++) {
+      let lo = 0; f[i].forEach((q, j) => { if (q[1] < f[i][lo][1]) lo = j; });
+      const touching = f[i][lo][1] - minY < 0.01;
+      if (touching) { n++; run += Math.abs(f[i][lo][0] - f[i - 1][lo][0]); inRun++; } else { if (inRun > 2) { worst = Math.max(worst, run); runs++; } run = 0; inRun = 0; }
+    }
+    if (inRun > 2) { worst = Math.max(worst, run); runs++; }
+    out.push({ stancePeriods: runs, worstSlideCm: +(worst * 100).toFixed(1), stanceShare: +(n / f.length).toFixed(2) });
   }
   return out;
 });
 await b.close();
-writeFileSync(join(here, 'progress', 'walk-check.json'), JSON.stringify({ at: new Date().toISOString(), note: '3m/s で歩くときの接地中の足の滑り（cm）', feet: res }, null, 1));
+writeFileSync(join(here, 'progress', 'walk-check.json'), JSON.stringify({ at: new Date().toISOString(), note: '3m/s で歩くときの接地中の足の滑り（cm、地面に触れている足裏の点の横の動き。かかと→つま先へ転がる分は含まない）', feet: res }, null, 1));
 console.log(JSON.stringify(res));

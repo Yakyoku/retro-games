@@ -275,10 +275,12 @@ test('難易度の目安（tools/clear-rate.mjs の記録・各面 100 回）: �
   assert.ok(avg('easy') >= avg('hard'), `やさしい ${avg('easy')} < むずかしい ${avg('hard')}`);
 });
 
-test('歩くときの接地中の足の滑りが 3cm 以内（tools/walk-check.mjs の記録）', async () => {
+// 2026-12-09: 滑りの測り方を「足の中心」から「地面に触れている足裏の点」に変えた（前の測り方では、傾いたまま着くつま先が
+// 接地中に約 38cm 滑っているのを見逃していた）。かかと→つま先へ転がる足になり、1 歩の接地あたり 5cm 以内（1 フレーム 1cm 未満）
+test('歩くときの接地中の足の滑り（地面に触れている足裏の点）が 1 歩 5cm 以内（tools/walk-check.mjs の記録）', async () => {
   const { readFileSync } = await import('node:fs');
   const { feet } = JSON.parse(readFileSync(new URL('../progress/walk-check.json', import.meta.url), 'utf8'));
-  for (const f of feet) { assert.ok(f.worstSlideCm <= 3.0, `滑り ${f.worstSlideCm}cm`); assert.ok(f.stancePeriods >= 4); }
+  for (const f of feet) { assert.ok(f.worstSlideCm <= 5.0, `滑り ${f.worstSlideCm}cm`); assert.ok(f.stancePeriods >= 4); }
 });
 
 test('樽がはしごを下りるときは、上端で 0.3 秒ためらってから下りる（予告）', () => {

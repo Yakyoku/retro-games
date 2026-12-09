@@ -1,27 +1,39 @@
 {
- "at": "2026-12-09T08:59:51.680Z",
+ "at": "2026-12-09T09:33:09.628Z",
  "heroHeightM": 0.95,
  "walk60": {
   "slideCm": [
-   2.2,
-   2
+   3.6,
+   3.9
   ],
-  "armLegCorr": -0.91,
+  "armLegCorr": -0.96,
   "headBobCm": 3.5,
   "stepsPerSec": 5.16,
   "strideM": 0.58,
-  "stepOffsetFrames": 2
+  "stepOffsetFrames": 2,
+  "heelStrike": "10/11",
+  "toeOff": "11/11",
+  "soleDeg": [
+   -19,
+   12
+  ]
  },
  "walk30": {
   "slideCm": [
-   1.2,
-   1.1
+   1.9,
+   2.6
   ],
-  "armLegCorr": -0.91,
+  "armLegCorr": -0.96,
   "headBobCm": 3.5,
   "stepsPerSec": 5.16,
   "strideM": 0.58,
-  "stepOffsetFrames": 11
+  "stepOffsetFrames": 6,
+  "heelStrike": "3/10",
+  "toeOff": "8/10",
+  "soleDeg": [
+   -19,
+   14
+  ]
  },
  "turn": {
   "totalDeg": 123,
@@ -122,8 +134,8 @@
  "idle": {
   "blinks": 15,
   "blinkIntervalS": [
-   2.57,
-   4.97
+   2.63,
+   4.65
   ],
   "blinkDurS": 0.1,
   "breathCm": 1.2,
@@ -164,5 +176,9 @@
   "worstMs": 0,
   "groundAccel": "即応（慣性なし）",
   "airAccel": "14 m/s²"
- }
+ },
+ "contactSlipCm": [
+  4.4,
+  4.5
+ ]
 }

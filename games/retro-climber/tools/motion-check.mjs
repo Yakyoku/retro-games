@@ -24,14 +24,14 @@ const res = await page.evaluate(async () => {
   // ---- 1. 歩き（足滑り・歩幅）と 8. 腕と脚・頭の上下、26. 足音と接地
   const walk = (dt) => {
     const h = makeHero(); new THREE.Scene().add(h); h.rotation.y = Math.PI / 2;
-    const speed = MOVE.walk; let x = 0, ph = 0; const feet = [[], []], hands = [], heads = [], steps = [];
+    const speed = MOVE.walk; let x = 0, ph = 0; const feet = [[], []], hands = [], heads = [], steps = []; const r0 = { ht: [] };
     const n = Math.round(3 / dt);
     for (let i = 0; i < n; i++) {
       x += speed * dt; const before = ph; ph += dt * speed * 5.4; h.position.x = x;
       poseHero(h, { ...base, moving: true, walkPhase: ph }, dt); h.updateMatrixWorld(true);
       if (i * dt < 1) continue;
       if (Math.floor(before / Math.PI) !== Math.floor(ph / Math.PI)) steps.push(i);
-      h.userData.legs.forEach((l, k) => { const v = V(l.ft, 0, -0.07, 0.035); feet[k].push([v.x, v.y, i]); });
+      h.userData.legs.forEach((l, k) => { const v = V(l.ft, 0, -0.07, 0.035); feet[k].push([v.x, v.y, i]); const hl = V(l.ft, 0, -0.09, -0.075), to = V(l.ft, 0, -0.09, 0.145); (r0.ht[k] ||= []).push([hl.y, to.y]); });
       hands.push(h.userData.arms.map((a) => V(a.hand).x - x)); heads.push(V(h.userData.head).y);
     }
     const r = { slideCm: [], contacts: [] };
@@ -50,6 +50,13 @@ const res = await page.evaluate(async () => {
     // 足音（論理の step イベント）と、いちばん近い接地の始まりとのずれ（フレーム）
     const c = [...r.contacts].sort((a, b) => a - b);
     r.stepOffsetFrames = steps.map((s) => Math.min(...c.map((q) => Math.abs(q - s)))).sort((a, b) => b - a)[0] ?? null;
+    // 19. 足首: 接地の始まりにかかとがつま先より低い（かかと着地）、接地の終わりにつま先がかかとより低い（つま先で蹴る）の割合と、足裏の傾き（°）の範囲
+    { let hs = 0, to = 0, n = 0; const ang = [];
+      // 接地＝足裏のいちばん低い点（かかとかつま先）が、その足の最低点から 1cm 以内
+      r0.ht.forEach((hh, k) => { const minY = Math.min(...hh.map(([a, b]) => Math.min(a, b))); let prev = false;
+        hh.forEach(([a, b], i) => { ang.push(Math.atan2(b - a, 0.22) * 180 / Math.PI); const c = Math.min(a, b) - minY < 0.01;
+          if (c && !prev) { n++; if (a < b - 0.005) hs++; } if (!c && prev && i > 0) { const [pa, pb] = hh[i - 1]; if (pb < pa - 0.005) to++; } prev = c; }); });
+      r.heelStrike = `${hs}/${n}`; r.toeOff = `${to}/${n}`; r.soleDeg = [Math.round(Math.min(...ang)), Math.round(Math.max(...ang))]; }
     delete r.contacts; return r;
   };
   out.walk60 = walk(1 / 60); out.walk30 = walk(1 / 30);
@@ -109,6 +116,7 @@ const res = await page.evaluate(async () => {
 await b.close();
 // ---- 11. 入力の遅れ（tools/input-check.mjs の記録）
 let input = null; try { const ic = JSON.parse(readFileSync(join(here, 'progress', 'input-check.json'), 'utf8')); input = { worstTicks: ic.latency.worstTicks, worstMs: ic.latency.worstMs, groundAccel: '即応（慣性なし）', airAccel: '14 m/s²' }; } catch { /* まだ測っていない */ }
-const out = { at: new Date().toISOString(), heroHeightM: 0.95, ...res, input };
+let contactSlip = null; try { contactSlip = JSON.parse(readFileSync(join(here, 'progress', 'walk-check.json'), 'utf8')).feet.map((f) => f.worstSlideCm); } catch { /* まだ測っていない */ }
+const out = { at: new Date().toISOString(), heroHeightM: 0.95, ...res, input, contactSlipCm: contactSlip };
 writeFileSync(join(here, 'progress', 'motion-check.json'), JSON.stringify(out, null, 1) + '\n');
 console.log(JSON.stringify(out, null, 1));

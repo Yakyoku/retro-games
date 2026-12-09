@@ -2,7 +2,7 @@
 // 単位はメートル。原点は足元の中心。+Z が正面（敵の yaw = atan2(dx, dz) で向きを合わせる）。
 import * as THREE from 'three';
 import { PAL } from './sprites2d.js';
-import { hopPose, HOP_CONTACT_SEC, flail, blinkOpen } from './rules.js';
+import { hopPose, HOP_CONTACT_SEC, flail, blinkOpen, makeSway, swayStep } from './rules.js';
 import { RULES } from './config.js';
 
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0, ...o });
@@ -161,7 +161,11 @@ export function poseEnemy(o, e, amt, recovering, t, look, fright = 0) {
     u.cheekM.opacity = 0.55 + amt * 0.4;
     u.mouth.visible = !amt && fr < 0.3; u.mouthO.visible = !!amt || fr >= 0.3; u.mouthO.position.set(0, -0.14 * s, 0.47 * s); u.mouthO.scale.set(1 + amt, (1 + amt) * 1.2, 0.4);
     u.mouth.position.z = 0.47;
-    u.ants.forEach((a, i) => { a.position.set((i ? 1 : -1) * 0.12 * s, 0.42 * s, 0); a.rotation.z = Math.sin(t * 3 + e.anim + i) * 0.15 + (i ? -1 : 1) * amt * 0.5; });
+    // 12/9: 触角は体の加速に遅れてしなるばね（前後・左右・縦）。体の向きに合わせて前後・左右へ分ける
+    const sw = u.sway || (u.sway = makeSway()), pos = o.position, yaw = o.rotation.y;
+    swayStep(sw, pos.x, u.body.position.y, pos.z, t, 1.4);
+    const fwd = sw.a * Math.sin(yaw) + sw.c * Math.cos(yaw), side = sw.a * Math.cos(yaw) - sw.c * Math.sin(yaw);
+    u.ants.forEach((a, i) => { a.position.set((i ? 1 : -1) * 0.12 * s, 0.42 * s, 0); a.rotation.x = fwd * 0.9; a.rotation.z = Math.sin(t * 3 + e.anim + i) * 0.05 - side * 0.9 + (i ? -1 : 1) * (amt * 0.5 - sw.b * 0.5); });
     const step = !amt && e.state === 'walk' ? Math.sin(e.anim * 8) * 0.12 : 0;
     // 足も跳ねについて浮き（体より少し遅れて低く）、空中はつま先が下がり、着地で床と平ら（12/9: 足が床に残ったまま体だけ跳ねていた）
     const fl = H ? H.lift * 0.14 * 0.85 : 0; const ank = H ? 0.5 * H.lift : 0;

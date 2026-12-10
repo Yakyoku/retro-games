@@ -193,6 +193,21 @@ export class World {
     if (!look) look = V(P.body.x, P.body.y + 1.0, -0.5);
     this.bv.fadeLedges(dt, P.body, flat);
     if (flat) this.climber.update(dt, { body: P.body, hands, expr, look, mode, feet: this.footholds(game, this.climber.lift ? { x: P.body.x + this.climber.lift.x, y: P.body.y + this.climber.lift.y } : P.body, P.body), floorY: game.top, wind: theme === 'tower' ? 2 : 1, idle: view.idle || 0 });   /* idle: 止まっている秒数（見回し・重心移動に使う。渡し忘れで待機の見回しが動いていなかった） */
+    /* 指ごとの曲げを面に合わせる（177 回目: 4 本を同じ割合で曲げると、中指は面に触れても小指 3.5cm・人さし指 1.7cm 浮いていた）。
+       つかんで 8 tick たったら保持点ごとに一度だけ、各指の曲げの倍率 0.5〜1.6 で指先と面（最も近い点の接平面）の距離を調べ、0.7cm に最も近いものを使う */
+    if (flat) for (const s of ['L', 'R']) { const h = game.climber.hands[s], gl = this.climber.gloves && this.climber.gloves[s]; if (!gl) continue;
+      const hs = (this.heldTicks ||= { L: 0, R: 0 }); hs[s] = h.hold != null && !h.reach ? hs[s] + 1 : 0;
+      if (hs[s] === 0) { gl.kf = [1, 1, 1, 1]; continue; }
+      const key = s + h.hold, fit = (this.fingerFit ||= new Map()); if (fit.has(key)) { gl.kf = fit.get(key); continue; }
+      const pl = this.gripPlane && this.gripPlane.get(key); if (!pl) { fit.set(key, [1, 1, 1, 1]); continue; }
+      if (hs[s] < 8) continue;
+      this.climber.group.updateMatrixWorld(true); const GB = gl.bones, names = ['index', 'middle', 'ring', 'pinky'], base = 0.9, res = [];
+      for (let i = 0; i < 4; i++) { let bk = 1, be = 9; const b2 = GB[names[i] + '2'], b3 = GB[names[i] + '3'];
+        for (let k = 0.5; k <= 1.601; k += 0.05) { gl.pose(i, base * gl.fingerK[i] * k); b2.parent.updateMatrixWorld(true);
+          const p2 = b2.getWorldPosition(V()), p3 = b3.getWorldPosition(V()), tip = p3.clone().add(p3.clone().sub(p2).multiplyScalar(0.9)), d = tip.sub(pl.p).dot(pl.n), e = Math.abs(d - 0.007) + (d < 0 ? 0.02 : 0);
+          if (e < be) { be = e; bk = k; } }
+        res.push(+bk.toFixed(2)); }
+      fit.set(key, res); gl.kf = res; }
     /* つかむ音の先鳴らし: 画面の手が保持点（つかむ位置）から 1cm 以内に入った tick で知らせる。ゲーム側の「つかんだ」は伸ばしの終わり（減速しきった所）なので、
        そのまま鳴らすと手が 1〜4 tick 先に着いて見えた（160 回目の計測）。つかめない保持点（閉まった窓など）では鳴らさない */
     if (flat && this.onPreGrab && st === 'play') for (const s of ['L', 'R']) { const h = game.climber.hands[s], r = h.reach;
@@ -306,7 +321,7 @@ export class World {
   /** 保持点 id の握りのずらし量（描画用）。標準の握りでの中指の先（保持点から 左右 ∓1.6cm・下 3.1cm・壁から 3.8cm）に最も近い建物の面へ、
    *  指の太さ（芯から 0.7cm）を残して寄せる。動くガラス戸・ガラス・室内の板は除く。12cm より遠い面には寄せない */
   gripDelta(id, hp, s) {
-    const key = s + id, c = (this.gripCache && this.gripCacheB === this.bv) ? this.gripCache : (this.gripCacheB = this.bv, this.gripCache = new Map());
+    const key = s + id, c = (this.gripCache && this.gripCacheB === this.bv) ? this.gripCache : (this.gripCacheB = this.bv, this.gripPlane = new Map(), this.fingerFit = new Map(), this.gripCache = new Map());   /* 棟が替わったら面と指の合わせ込みも作り直す */
     if (c.has(key)) return c.get(key);
     if (!this.gripSolids) this.gripSolids = new WeakMap();
     let solids = this.gripSolids.get(this.bv);
@@ -318,7 +333,7 @@ export class World {
     const from = hp.kind === 'relay' ? tip.clone().setZ(0.2) : hp.kind === 'cornice' ? new THREE.Vector3(tip.x, hp.y + 0.05, 0.13) : tip;
     this.bv.group.updateMatrixWorld(true);
     for (const d of this.gripDirs) { this.gripRc.set(from, d); const hit = this.gripRc.intersectObjects(solids, false)[0], w = d.y > 0.1 ? 2.5 : 1; if (hit && hit.distance * w < bd) { bd = hit.distance * w; best = hit.point; } }   /* 上の面へ寄せると腕が伸びて反対の手が届きにくくなる（上へ 4.7cm 寄せた回で反対の手のずれが最大 4.1cm）ので、上向きは 2.5 倍遠いものとして選ぶ */
-    if (best) bd = best.distanceTo(from);
+    if (best) { bd = best.distanceTo(from); (this.gripPlane ||= new Map()).set(key, { p: best.clone(), n: from.clone().sub(best).normalize() }); }   /* 指ごとの曲げの合わせ込みに使う面（最も近い点と、そこから指先の側への向き） */
     const out = new THREE.Vector3(); if (best && bd > 0.007) out.copy(best).sub(from).multiplyScalar((bd - 0.007) / bd); out.add(from).sub(tip);
     const upMax = hp.kind === 'cornice' ? 0.07 : 0.025; if (out.y > upMax) out.y = upMax; if (out.z < -0.03) out.z = -0.03;   /* 上へは 2.5cm・壁の方へは 3cm まで（窓の上枠で上 4.7cm・奥 4.7cm 寄せると腕が伸び、反対の手のずれが最大 4.1cm に増えた） */
     c.set(key, out); return out;

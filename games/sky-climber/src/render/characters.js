@@ -226,16 +226,18 @@ export function makeGlove(side, M, scale = 1) {
   const fingers = ['index', 'middle', 'ring', 'pinky'].map((n, i) => ({ b: [B[n + '1'], B[n + '2'], B[n + '3']], sp: new Spring1(0.2), k: [0.92, 1.0, 1.04, 1.1][i], f: [7.5, 7, 6.5, 6][i] }));
   const thumb = [B.thumb1, B.thumb2, B.thumb3], tsp = new Spring1(0.2), spread = new Spring1(0);
   const api = {
-    group: g, mesh: r.mesh, bones: B, target: 0.2, spreadTarget: 0, point: 0,
+    group: g, mesh: r.mesh, bones: B, target: 0.2, spreadTarget: 0, point: 0, kf: [1, 1, 1, 1],   /* kf: 指ごとの曲げの倍率（つかんだ面で指先が止まるように world.js が合わせる） */
     update(dt) {
       const sp = spread.step(this.spreadTarget, dt, 5, 0.8);
-      fingers.forEach((f, i) => { const tgt = this.target * f.k * (i === 0 ? 1 - this.point * 0.6 : 1); const c = f.sp.step(tgt, dt, f.f, 0.55);
-        const fan = (i - 1.5) * (0.06 + sp * 0.13) * (1 - Math.min(1, c));
-        f.b[0].rotation.set(-c * 1.15 - 0.1, 0, -fan * s); f.b[1].rotation.set(-c * 1.45 - 0.12, 0, 0); f.b[2].rotation.set(-c * 0.9 - 0.08, 0, 0); });
+      fingers.forEach((f, i) => { const tgt = this.target * f.k * this.kf[i] * (i === 0 ? 1 - this.point * 0.6 : 1); const c = f.sp.step(tgt, dt, f.f, 0.55); this.pose(i, c, sp); });
       const c = tsp.step(this.target, dt, 8, 0.6);
       thumb[0].rotation.set(-0.1 - c * 0.5, c * 0.25 * s, -c * 0.55 * s + 0.15 * s); thumb[1].rotation.set(-c * 0.5, 0, -c * 0.25 * s); thumb[2].rotation.set(-c * 0.55, 0, 0);
     },
     set(c, sp = 0, point = 0) { this.target = c; this.spreadTarget = sp; this.point = point; },
+    /** 指 i を曲げ c の形にする（握りの合わせ込みで、曲げを変えたときの指先の位置を調べるのにも使う） */
+    pose(i, c, sp = 0) { const f = fingers[i], fan = (i - 1.5) * (0.06 + sp * 0.13) * (1 - Math.min(1, c));
+      f.b[0].rotation.set(-c * 1.15 - 0.1, 0, -fan * s); f.b[1].rotation.set(-c * 1.45 - 0.12, 0, 0); f.b[2].rotation.set(-c * 0.9 - 0.08, 0, 0); },
+    fingerK: fingers.map((f) => f.k),
   };
   api.update(1);
   return api;

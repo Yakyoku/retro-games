@@ -246,7 +246,7 @@ export class Chars3D {
     if (CROWD.types[e.type] && e._v3) { x += e._v3.cx || 0; y += e._v3.cy || 0; }   // 小型機の重なりを見た目だけ離す（shared/crowd.js）
     let flr = 0; { const fl = flinch(e._v3 || (e._v3 = {}), e, this.dt); if (fl) { x += fl.dx; y += fl.dy; flr = fl.rot; } }   // 当たった向きにひるむ・中型以上はのけぞる（shared/react.js）
     this.grp = null;
-    if (cr) { x += cr.dx; y += cr.dy; }
+    if (cr) { x += cr.dx; y += cr.dy; flr += cr.rot; }   // 崩れの間は弾の向きへ傾く（2D と同じ cr.rot、12/10）
     if (x < this.cam - 10 || x > this.cam + VIEW_W + 12) return;
     if (BOSS[e.type]) { this.drawBoss(e, a, g); return; }
     const b = this.b, S = this.sp, f = e.flash || 0, now = this.now, cam = this.cam;

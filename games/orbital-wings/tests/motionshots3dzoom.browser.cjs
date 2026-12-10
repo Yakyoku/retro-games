@@ -255,6 +255,25 @@ const ONLY = process.env.ONLY || '', want = (k) => !ONLY || ONLY.split(',').incl
     await save('motion3dz-mood.png'); }
   }
 
+  if (want('crumble')) {
+  // O. 3D の撃破の崩れ（shared/react.js crumble）: 中型以上を右向きの弾で倒した瞬間から 1 tick ごと。弾の向きへ押され・傾き・縮んで 5 フレームで消える。
+  // （爆発を止めた 2 段目も試したが、前の場面の火・輪が残って比べにならないので 1 段だけ）
+  await pg.evaluate(() => __newSheet(6, 1, 256, 144));
+  for (const nofx of [false]) {
+    const ok = await pg.evaluate((nofx) => { __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true;
+      const ft = () => g.enemies.find((q) => q.type === 'walker' && !q.dead && q.anchor === 'f' && q.jump === 0 && q.y > 2.6 && Math.abs(q.z || 0) < 1 && q.x > g.camX + 10 && q.x < g.camX + 22);
+      let w = null; for (let n = 0; n < 30000 && !(w = ft()); n++) __run(1, { my: 0.1 }); if (!w) return false; __step(6, {});
+      window.__cw = { x: w.x, y: w.y, z: w.z || 0 }; const R = __ow.renderer;
+      if (nofx) { const P = Object.getPrototypeOf(R).fxEvent; R.fxEvent = function (ev, gg) { if (ev.t !== 'explode') P.call(this, ev, gg); }; }
+      w.hitVx = 0.5; w.hitVy = 0; g.kill(w); return true; }, nofx);
+    if (!ok) continue;
+    const CW = '() => [__cw.x, __cw.y + 0.1, __cw.z]';
+    for (let k = 0; k < 6; k++) { await snap(`${nofx ? '爆発なし' : 'ふつう'} +${k}t`, CW, 10); await pg.evaluate(() => __step(1, {})); }
+    await pg.evaluate(() => { delete __ow.renderer.fxEvent; });
+  }
+  await save('motion3dz-crumble.png');
+  }
+
   if (want('jump')) {
   // K. 3D のウォーカーの着地（沈み込みは落ちる速さに比例、shared/sway.js landSquash）: 同じ場面を 2 回流し、1 回目で着地の tick を測って 2 回目は着地の 10 tick 前から 2 tick ごと 16 コマ
   await pg.evaluate(() => __newSheet(8, 2, 192, 108));

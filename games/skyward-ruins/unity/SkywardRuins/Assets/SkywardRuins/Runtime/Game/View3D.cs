@@ -83,11 +83,12 @@ namespace SkywardRuins
         public override void Clear()
         {
             foreach (var o in used) { o.go.SetActive(false); pool.Push(o); }
-            used.Clear(); fx.Clear();
+            used.Clear(); fx.Clear(); camX = camY = float.NaN;
         }
 
         // ---- 盤面の置き方（カメラ / XR リグ） ----
-        void PlaceView()
+        float camX = float.NaN, camY = float.NaN;   // コックピット視点のカメラが追っている自機の位置（Looks.Follow）
+        void PlaceView(float dt)
         {
             var svc = Services.Instance; if (svc == null) return;
             var s = SaveService.Settings; var t = db.tuning;
@@ -122,8 +123,9 @@ namespace SkywardRuins
             if (s.view3D == 1)
             {
                 // コックピット：操縦席の高さ・水平を保つ（ロールしない）。自機に少し遅れて追従
-                Vector3 eye = board.TransformPoint(new Vector3(pp.x - t.fieldW / 2, AirH + 8f, pp.y - 22f));
-                Vector3 look = board.TransformPoint(new Vector3(pp.x - t.fieldW / 2, 0f, pp.y + 70f));
+                camX = Looks.Follow(camX, pp.x, dt); camY = Looks.Follow(camY, pp.y, dt);   // 自機の急な止まり・切り返しでカメラが揺れないよう、少し遅れて追う
+                Vector3 eye = board.TransformPoint(new Vector3(camX - t.fieldW / 2, AirH + 8f, camY - 22f));
+                Vector3 look = board.TransformPoint(new Vector3(camX - t.fieldW / 2, 0f, camY + 70f));
                 svc.PlaceCamera(eye, Quaternion.LookRotation(look - eye, Vector3.up), aspect < 1 ? 70 : 58);
             }
             else
@@ -197,7 +199,7 @@ namespace SkywardRuins
             if (sim == null) return;
             foreach (var o in used) { o.go.SetActive(false); pool.Push(o); }
             used.Clear();
-            PlaceView();
+            PlaceView(dt);
             var set = SaveService.Settings; var t = db.tuning;
             float scroll = Scroll; var pp = PlayerPos;
             float viewAhead = VR ? t.fieldH + 30 : t.fieldH + 240;   // 通常 3D は奥まで見えるので先まで描く

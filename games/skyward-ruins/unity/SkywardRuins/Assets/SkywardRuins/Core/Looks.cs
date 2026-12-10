@@ -155,6 +155,15 @@ namespace SkywardRuins.Core
         }
         public const float LookBlend = 20f;
 
+        /// <summary>コックピット視点のカメラが自機を追う速さ（1/秒）と、これより離れたら追わずに飛ぶ距離（復活・やり直しの瞬間移動）。</summary>
+        public const float CamFollowRate = 10f, CamSnapDist = 40f;
+        /// <summary>カメラの追従：目標へ指数的に近づく（フレームの長さが変わっても同じ速さ）。離れすぎていたらその場へ飛ぶ。</summary>
+        public static float Follow(float cur, float target, float dt, float rate = CamFollowRate, float snap = CamSnapDist)
+        {
+            if (float.IsNaN(cur) || Math.Abs(target - cur) > snap) return target;
+            return cur + (target - cur) * (1f - (float)Math.Exp(-rate * dt));
+        }
+
         /// <summary>3D で眼のある守り手が体ごと向ける角度（度）。瞳の向き（PupilDir）の左右に合わせて最大 FaceYawMax 度。
         /// 3D は瞳が小さく見えないので、体の向きで「自機を見ている／見回している」を伝える（2D は瞳を描く）。</summary>
         public const float FaceYawMax = 18f;

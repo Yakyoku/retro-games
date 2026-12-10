@@ -1,7 +1,7 @@
 // プクモの跳ね（12/9: |sin| の一定の上下だけで、しゃがむ予備動作・着地のつぶれが無かった）
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { hopPose, HOP_CONTACT } from '../shared/rules.js';
+import { hopPose, HOP_CONTACT, hopFootSquash } from '../shared/rules.js';
 import { makeChaser, poseEnemy } from '../shared/models3d.js';
 
 globalThis.document ??= { createElement: () => ({ width: 0, height: 0, getContext: () => ({ createRadialGradient: () => ({ addColorStop() {} }), fillRect() {} }) }) };
@@ -44,7 +44,7 @@ test('3D: 足は跳ねについて浮き、空中はつま先が下がり、接�
   for (let i = 0; i < 48; i++) {
     const a = i / 120; poseEnemy(o, { state: 'walk', anim: a, t: a }, 0, false, a, [0, 0]);
     const H = hopPose(a), f = u.feet[0];
-    if (!H.air) { assert.ok(Math.abs(f.position.y - 0.07) < 1e-9 && Math.abs(f.rotation.x) < 1e-9, `接地 ${i}`); }
+    if (!H.air) { const q = hopFootSquash(H.u), bottom = f.position.y - 0.13 * f.scale.y; assert.ok(Math.abs(f.position.y - (0.07 - 0.078 * 0.35 * q)) < 1e-9 && Math.abs(bottom - (0.07 - 0.078)) < 0.003 && Math.abs(f.rotation.x) < 1e-9, `接地 ${i}`); } // 自走 152 回目: 着地でつぶれても足の底は床に残る
     else if (H.lift > 0.5) { assert.ok(f.position.y > 0.12 && f.rotation.x > 0.25, `空中 ${i}`); air++; }
   }
   assert.ok(air > 3);

@@ -1,4 +1,4 @@
-import { hopPose, hopScaled, landDust, fireLid, flail, blinkOpen, deathPose, deathFace, crushPose, emergePose, responsePose, fireGait, smokeOffset, smokeVert, heroIdle, sinkPose, smoothRange, chaserMouth, fireFace } from './rules.js';
+import { hopPose, hopFootSquash, hopScaled, landDust, fireLid, flail, blinkOpen, deathPose, deathFace, crushPose, emergePose, responsePose, fireGait, smokeOffset, smokeVert, heroIdle, sinkPose, smoothRange, chaserMouth, fireFace } from './rules.js';
 // 2D のキャラクター（ベクターで描く。単位は 1 セル = S）。造形はすべてこの作品のオリジナル。
 //   主人公「ポンプ隊員」: 黄色いヘルメット＋ヘッドランプ、大きな目、緑のつなぎ、背中の赤い空気タンク、手元のノズルとホース
 //   追跡型「プクモ」: ミント色の丸い体、頭に双葉の触角、大きな目と頬。通り抜け中は砂の輪郭と目と触角だけ
@@ -322,8 +322,9 @@ export function drawChaser(ctx, x, y, S, st, t) {
     const ank = H ? 0.45 * H.lift * flip : 0; // 足首: 空中はつま先が下がり、着地で地面と平ら（12/9）
     const s2 = H ? step : -step;
     const TS = amt ? [0, 0] : turnStep(st.turnP); // 12/9: 振り向きの間に後ろ足→前足と踏み替える
-    ell(ctx, -spread * 0.55 + step, r * 0.92 - TS[flip < 0 ? 1 : 0] * 0.07, 0.1 * fs, 0.07 * fs, ank); ctx.fill(); ctx.stroke();
-    ell(ctx, spread * 0.55 + s2, r * 0.92 - TS[flip < 0 ? 0 : 1] * 0.07, 0.1 * fs, 0.07 * fs, ank); ctx.fill(); ctx.stroke();
+    const fq = H ? hopFootSquash(H.u) * (H.w ?? 1) : 0, fy2 = 0.07 * 0.35 * fq; // 自走 152 回目: 着地の衝撃で足が一瞬つぶれて横へ広がる（底は地面に残す）
+    ell(ctx, -spread * 0.55 + step, r * 0.92 - TS[flip < 0 ? 1 : 0] * 0.07 + fy2, 0.1 * fs * (1 + 0.2 * fq), 0.07 * fs * (1 - 0.35 * fq), ank); ctx.fill(); ctx.stroke();
+    ell(ctx, spread * 0.55 + s2, r * 0.92 - TS[flip < 0 ? 0 : 1] * 0.07 + fy2, 0.1 * fs * (1 + 0.2 * fq), 0.07 * fs * (1 - 0.35 * fq), ank); ctx.fill(); ctx.stroke();
     if (amt > 0) for (const sd of [-1, 1]) { const fl = flail(t, amt, st.recovering, sd); ell(ctx, sd * r * 1.04, -fl * 0.18, 0.1, 0.065, -sd * fl * 0.7); ctx.fill(); ctx.stroke(); } // 手をばたつかせる
     // 胴（膨らむほど横にも縦にも張り、収縮前はぷるぷる）
     const g = ctx.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.1, 0, 0, r * 1.05);

@@ -362,7 +362,7 @@ export function blendTo(s, target, t, dur = BLEND_DUR) {
 export function hopScaled(anim, w) {
   const H = hopPose(anim); if (w >= 1) return H;
   const sy = 1 + (H.sy - 1) * w;
-  return { ...H, lift: H.lift * w, sy, sx: 1 / Math.sqrt(sy), sink: H.sink * w, slide: H.slide * w };
+  return { ...H, lift: H.lift * w, sy, sx: 1 / Math.sqrt(sy), sink: H.sink * w, slide: H.slide * w, w };
 }
 // 揺れ物のばね（12/9: 触角は一定の正弦波で揺れるだけで、曲がる・跳ねる・止まるに遅れてついてこなかった）。
 // 体の加速と逆向きに先がしなり（慣性）、減衰しながら揺れ戻る。固有振動 3.2Hz・減衰比 0.22。
@@ -405,6 +405,9 @@ export function flail(t, amt, recovering, side) {
 // 返り値 lift: 0〜1（頂点で 1）、sx/sy: 横・縦の倍率（体積がほぼ一定になるよう sx≈1/√sy）、sink: 接地中の沈み 0〜1
 export const HOP_CONTACT = 0.36;
 export const HOP_CONTACT_SEC = HOP_CONTACT * Math.PI / 8; // 1 回の接地の秒数（足が地面に止まるには、足の前後の幅＝速さ×この秒数）
+// 足の着地のつぶれ（自走 152 回目: プクモの足は跳ねの着地でも形が変わらず、重さが足に伝わらなかった）。
+// u: hopPose の u。接地の始め 40% で、足が縦につぶれて横・前後へ広がり、戻る（0〜1、真ん中 20% で最大）
+export function hopFootSquash(u) { const c = (u || 0) / HOP_CONTACT; return c >= 0 && c < 0.4 ? Math.sin(Math.PI * c / 0.4) ** 2 : 0; }
 export function hopPose(anim) {
   const u = (((anim || 0) * 8 / Math.PI) % 1 + 1) % 1;
   let lift = 0, sy = 1, sink = 0;

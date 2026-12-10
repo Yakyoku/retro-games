@@ -2,7 +2,7 @@
 // 単位はメートル。原点は足元の中心。+Z が正面（敵の yaw = atan2(dx, dz) で向きを合わせる）。
 import * as THREE from 'three';
 import { PAL } from './sprites2d.js';
-import { hopPose, hopScaled, landDust, fireLid, motionTrack, responsePose, HOP_CONTACT_SEC, flail, blinkOpen, makeSway, swayStep, blendTo, fireGait, smokeLag, smokeOffset, sinkPose } from './rules.js';
+import { hopPose, hopFootSquash, hopScaled, landDust, fireLid, motionTrack, responsePose, HOP_CONTACT_SEC, flail, blinkOpen, makeSway, swayStep, blendTo, fireGait, smokeLag, smokeOffset, sinkPose } from './rules.js';
 import { RULES } from './config.js';
 
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0, ...o });
@@ -181,7 +181,7 @@ export function poseEnemy(o, e, amt, recovering, t, look, fright = 0, warnDur = 
     const fl = H ? H.lift * 0.14 * 0.85 : 0; const ank = H ? 0.5 * H.lift : 0;
     // 12/9: 両足をそろえて跳び、接地中は足が床に止まる（足の前後＝速さ×接地の秒数）
     const fL = H && e.px !== undefined ? Math.hypot(e.x - e.px, e.z - e.pz) / RULES.tick * HOP_CONTACT_SEC / (e.state === 'walk' ? e.hr ?? 1 : 1) : 0;
-    u.feet.forEach((f, i) => { const sp = 1 + amt * 0.8; f.position.set((i ? 1 : -1) * 0.22 * sp, 0.07 + fl, 0.05 + (H ? H.slide * fL : (i ? step : -step))); f.rotation.x = ank; f.scale.set(1 - amt * 0.4, (1 - amt * 0.4) * 0.6, (1 - amt * 0.4) * 1.3); });
+    u.feet.forEach((f, i) => { const sp = 1 + amt * 0.8; f.position.set((i ? 1 : -1) * 0.22 * sp, 0.07 + fl, 0.05 + (H ? H.slide * fL : (i ? step : -step))); f.rotation.x = ank; const fq = H ? hopFootSquash(H.u) * (H.w ?? 1) : 0, fk = 1 - amt * 0.4; f.scale.set(fk * (1 + 0.2 * fq), fk * 0.6 * (1 - 0.35 * fq), fk * 1.3 * (1 + 0.15 * fq)); f.position.y -= 0.078 * 0.35 * fq; }); // 自走 152 回目: 着地の衝撃で足が一瞬つぶれて広がる
     u.hands.forEach((h, i) => { h.visible = amt > 0; const sd = i ? 1 : -1, fl = flail(t, amt, recovering, sd); h.position.set(sd * (0.53 * s + 0.12 * (1 + amt * 0.9)), fl * 0.22 * s, 0.12 + 0.05 * fl); /* 12/9: 体の輪郭の外・少し手前に出す（膨らむと半分隠れていた） */ h.scale.setScalar(1 + amt * 0.9); }); // 膨らむと手をばたつかせる
     u.sand.visible = ghost || warn; u.sand.material.opacity = ghost ? 0.6 : 0.3 + 0.3 * Math.sin(t * 30);
     u.ball.visible = !ghost;

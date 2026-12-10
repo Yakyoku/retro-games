@@ -495,7 +495,7 @@ export class ClimberModel {
       const ss = (a, b, x) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
       const toeTilt = mode === 'fall' ? 0.6 : (f.t < 1 ? -0.5 * Math.sin(Math.PI * Math.min(1, e / 0.7)) + (onWall ? -0.6 * ss(0.55, 0.92, e) : 0) : onWall ? 0.25 : -0.02);
       /* 足首とつま先の角度は 1 tick で切り替えず時間で寄せる（つま先が 0.45rad 跳ぶのを計測で確認したため） */
-      const ka = 1 - Math.exp(-dt * 18); f.tilt = f.tilt == null ? toeTilt : f.tilt + (toeTilt - f.tilt) * ka; f.toe = (f.toe ?? 0) + ((onWall && f.t >= 1 ? -0.45 : 0) - (f.toe ?? 0)) * ka;
+      const ka = 1 - Math.exp(-dt * 24);   /* かかとを下ろす速さ: 置いてから 0.1 秒（6 tick）で下りきる（18 では 0.13 秒） */ f.tilt = f.tilt == null ? toeTilt : f.tilt + (toeTilt - f.tilt) * ka; f.toe = (f.toe ?? 0) + ((onWall && f.t >= 1 ? -0.45 : 0) - (f.toe ?? 0)) * ka;
       setWorldQuat(B['foot' + S], new THREE.Quaternion().setFromEuler(new THREE.Euler(f.tilt, -twist * 0.3 - sg * 0.12, 0)));
       B['toe' + S].rotation.set(f.toe, 0, 0);                                    // つま先で立つと指の付け根が曲がる
     }

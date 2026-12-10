@@ -289,7 +289,7 @@ export function createRenderer2D(canvas) {
         const rad = 0.38 * (1 + amt * (e.type === 'chaser' ? 0.95 : 0.9)) * SPR; squeeze = wallSqueezeSides(rad, sides, { x: L(e.px, e.x) - c, y: L(e.py, e.y) - r }); } // 自走 155 回目: 曲がり角・片側だけ土でも、壁に押し付けられて平たくなる
       const sqx = squeeze ? (squeeze.dx || 0) * S : 0, sqy = squeeze ? (squeeze.dy || 0) * S : 0; // 壁から離れる向きへずらす（ピクセル）
       const st = { sink: e.state === 'ghostWarn' ? e.t / Math.max(0.6, g.diff.warn) : 0, squeeze, state: e.state, t: e.t, anim: e.anim, face: e.face, flip: tn.flip, turnP: tn.p, resp, footL, spd: Math.abs(e.x - (e.px ?? e.x)) / RULES.tick / SPR, vspd: (e.y - (e.py ?? e.y)) / RULES.tick / SPR, gaitRate: e.fr ?? 1, smoke: smokeLag(sw, Math.abs(e.x - (e.px ?? e.x)) / RULES.tick / SPR, t), anger: angerEase(sw, e.state === 'charge' || e.state === 'breath' ? 1 : 0, t), smokeV: smokeLag(sw.smv || (sw.smv = {}), (e.y - (e.py ?? e.y)) / RULES.tick / SPR, t), sway: sw, hopW, amt, recovering, punch: airPunch(e.inf), look: lookEase(sw, fright ? 0 : lookX, fright ? -1.3 : lookY, t), // 12/9: 目線は 0.06 秒の時定数で動く（1 コマで跳ばない）
-        wake: e.state === 'wait' ? e.wake - e.t : 0, fright, blinkOff: (e.id ?? g.enemies.indexOf(e)) * 0.91 };
+        wake: e.state === 'wait' ? e.wake - e.t : 0, warn: g.diff.warn, fright, blinkOff: (e.id ?? g.enemies.indexOf(e)) * 0.91 };
       if (e.state === 'pop') { // 12/9: 破裂の前ぶれ。もうひと回り膨らんで震え、白く光ってから消える
         const pp = popPose(e.t); if (!pp) continue;
         Object.assign(st, { state: 'swell', amt: 1, recovering: false, punch: pp.punch, hopW: 0 });

@@ -332,6 +332,17 @@ export function wallSqueezeSides(r, sides, off = { x: 0, y: 0 }, half = 0.56) {
   if (sy < 1 && sx === 1) sx = Math.min(1.45, 1 / sy); else if (sx < 1 && sy === 1) sy = Math.min(1.45, 1 / sx);
   return { sx, sy, dx: H.d, dy: V.d };
 }
+// ボイランの攻撃の体（自走 157 回目: 溜めは震えるだけ、吐くと口が開くだけで、体に予備動作も反動も無かった）。
+// fireAttackPose(state, t, warn): 溜め（charge）の間は足元を支点にゆっくり沈んで横に張り、後ろへ引いて反る（予備動作）。
+// 吐く（breath）の瞬間から、沈みが伸びへ跳ね返って揺れ戻り、吹き出しの反動で後ろへ押されて戻る。それ以外は 0。どちらも 1 コマで跳ばない。
+// 返り値 { sx, sy, back（後ろへのずれ、体の単位）, lean（+ で前へ傾く rad）}
+export function fireAttackPose(state, t, warn = 0.8) {
+  if (state === 'charge') { const u = Math.min(1, Math.max(0, t / Math.max(0.1, warn))), e = u * u * (3 - 2 * u), sy = 1 - 0.12 * e;
+    return { sx: 1 / Math.sqrt(sy), sy, back: 0.05 * e, lean: -0.12 * e }; }
+  if (state === 'breath') { const tt = Math.max(0, t), sy = 1 - 0.12 * Math.exp(-tt / 0.15) * Math.cos(2 * Math.PI * tt / 0.25);
+    return { sx: 1 / Math.sqrt(sy), sy, back: 0.05 * Math.exp(-tt / 0.25) + 0.06 * (1 - Math.exp(-tt / 0.04)) * Math.exp(-tt / 0.3), lean: -0.12 * Math.exp(-tt / 0.12) * Math.cos(2 * Math.PI * tt / 0.3) }; }
+  return { sx: 1, sy: 1, back: 0, lean: 0 };
+}
 // 土への沈み込み（12/9: 通り抜けの前ぶれ（ghostWarn）は体が点滅するだけで、目だけになる瞬間に体が消えた）。
 // sinkPose(k): 前ぶれの進み k（0〜1）。ゆっくり始まって速まる沈み（足元を支点に縦につぶれ、横に広がり、下へずれる）と、
 // 砂に取られて小さく震える。k=1 で体は地面の下（目だけが残る通り抜けへそのまま続く）

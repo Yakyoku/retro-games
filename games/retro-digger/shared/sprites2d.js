@@ -1,4 +1,4 @@
-import { hopPose, hopFootSquash, hopScaled, landDust, fireLid, flail, blinkOpen, deathPose, deathFace, crushPose, emergePose, responsePose, fireGait, smokeOffset, smokeVert, heroIdle, sinkPose, smoothRange, chaserMouth, fireFace } from './rules.js';
+import { hopPose, hopFootSquash, hopScaled, landDust, fireLid, flail, blinkOpen, deathPose, deathFace, crushPose, emergePose, responsePose, fireGait, smokeOffset, smokeVert, heroIdle, sinkPose, smoothRange, chaserMouth, fireFace, fireAttackPose } from './rules.js';
 // 2D のキャラクター（ベクターで描く。単位は 1 セル = S）。造形はすべてこの作品のオリジナル。
 //   主人公「ポンプ隊員」: 黄色いヘルメット＋ヘッドランプ、大きな目、緑のつなぎ、背中の赤い空気タンク、手元のノズルとホース
 //   追跡型「プクモ」: ミント色の丸い体、頭に双葉の触角、大きな目と頬。通り抜け中は砂の輪郭と目と触角だけ
@@ -409,6 +409,7 @@ export function drawFire(ctx, x, y, S, st, t) {
   ctx.translate(shake, 0); ctx.rotate(waddle * 0.5);
   if (st.resp && !amt && (st.resp.kick > 0.01 || Math.abs(st.resp.halt) > 0.01)) { const R = st.resp; ctx.translate(0, 0.38); ctx.rotate(R.lean * 0.45 * Math.sign(flip || 1)); ctx.scale(1 / Math.sqrt(R.sy), R.sy); ctx.translate(0, -0.38); } // 12/9: 重い釜は小さめに倒れ込む
   ctx.scale(turnScale(flip), 1);
+  if (charging || breathing) { const AP = fireAttackPose(st.state, st.t || 0, st.warn ?? 0.8); ctx.translate(-AP.back, 0.42); ctx.rotate(AP.lean); ctx.scale(AP.sx, AP.sy); ctx.translate(0, -0.42); } // 自走 157 回目: 溜めで沈んで反り、吐くと伸びへ跳ね返って反動で押される（足元が支点）
   if (st.state === 'land') { const E = emergePose(st.t || 0); ctx.translate(0, 0.38); ctx.scale(E.sx, E.sy); ctx.translate(0, -0.38); } // 12/9: 土から出た直後の伸び縮み
   if (st.squeeze) ctx.scale(st.squeeze.sx, st.squeeze.sy); // 12/9: 膨らむと通路の壁に押されて平たくなる
   // 自走 151 回目: 前ぶれ（ghostWarn）では体を描き、足元を支点に横へ広がりながら縦につぶれて土へ沈む（以前は点線の輪郭と目だけで沈み込みが無かった）

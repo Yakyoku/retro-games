@@ -80,5 +80,6 @@ layout();
 app.boot();
 // 最初の操作で音を開ける（Safari・iOS）
 const unlock = () => app.audio.unlock();
-addEventListener('pointerdown', unlock, { once: false, passive: true });
-addEventListener('keydown', unlock, { passive: true });
+// 指の操作では pointerdown は「利用者の操作」に数えられず（HTML の決まりで指は pointerup・touchend・click）、
+// iOS で電話・Siri などに音を止められた（interrupted）あと、遊ぶ間の指だけでは音が戻らなかった。指を離したときにも開ける（改善 164）
+for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(ev, unlock, { passive: true });

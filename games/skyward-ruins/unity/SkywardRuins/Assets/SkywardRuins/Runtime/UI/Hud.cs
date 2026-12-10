@@ -125,7 +125,7 @@ namespace SkywardRuins
         {
             // 撃破のたびに GameObject を作って壊すと、GC とキャンバスの作り直しで引っかかるので使い回す
             Text t;
-            if (popupPool.Count > 0) { t = popupPool.Pop(); t.gameObject.SetActive(true); }
+            if (popupPool.Count > 0) { t = popupPool.Pop(); t.gameObject.SetActive(true); t.enabled = message.enabled; }
             else
             {
                 t = UIF.Txt(gameRect, "", 22, TextAnchor.MiddleCenter, UIF.Ink, "Pop");
@@ -197,5 +197,13 @@ namespace SkywardRuins
         static void Place(Image im, Vector2 canvasPos, float size) { var rt = im.rectTransform; rt.anchorMin = rt.anchorMax = Vector2.zero; rt.anchoredPosition = canvasPos; rt.sizeDelta = new Vector2(size, size); }
 
         public void ShowHelp(string s) { bindHelp.text = s; }
+        /// <summary>一時停止・結果のメニューを出している間は、画面中央の知らせ（AREA・WARNING など）と得点の表示を隠す
+        /// （スマホ縦の 3D の実ビルド撮影で「AREA 1 緑の門」が一時停止のメニューの行に重なっていた）。</summary>
+        public void HideCenter(bool hide)
+        {
+            if (message.enabled == !hide) return;
+            message.enabled = !hide; sub.enabled = !hide;
+            foreach (var p in popups) p.t.enabled = !hide;
+        }
     }
 }

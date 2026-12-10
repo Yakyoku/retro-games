@@ -140,7 +140,7 @@ const res = await p.evaluate(async (FPS) => {
     }
     // 7) 切り替えの総点検（動き 9 番）: 各面を 25 秒、実際の出現のまま自機を動かして撃ちながら回し、画面のすべての敵・自機の描画の
     //    1 コマの位置の跳び（> 1.2u。生まれた最初のコマは除く）・向きの跳び（> 30°）・大きさの変わる速さ（> 16/秒＝0.06 秒で 0→1 より速い）を数える
-    { const pops = { pos: [], rot: [], scale: [] }; let frames = 0, objs = 0, maxRate = 0, maxPop = 0;
+    { const pops = { pos: [], rot: [], scale: [] }; let frames = 0, objs = 0, maxRate = 0, maxPop = 0, ghostF = 0, ghostIn = 0;
       // 自走 174: 道中（各面 25 秒）に加え、ボス戦（最後のやり直し地点から 45 秒、形態の切り替えを含む）と、無敵なしの道中（やられて復活する自機）も回す
       const plans = [0, 1, 2, 3].map((st) => ({ st, cp: 0, sec: 25, inv: true })).concat([0, 1, 2, 3].map((st) => ({ st, cp: 3, sec: 45, inv: true, boss: true })), [{ st: 0, cp: 1, sec: 30, inv: false, die: true }]);
       const bossInfo = [], dieInfo = { deaths: 0 };
@@ -161,12 +161,13 @@ const res = await p.evaluate(async (FPS) => {
             prev.set(id, q); }
           for (const id of [...prev.keys()]) if (!seen.has(id)) prev.delete(id);
           objs += seen.size; if (s.boss) phases.add(s.boss.phase2 ? 2 : 1);
+          { const sc = s.scrollX; for (const g of W.ghosts) { const o = g.m.obj, wx = o.position.x + sc, rr = (g.m.r || 0.5) * o.scale.x * 0.6; ghostF++; if (o.position.y - rr < gc.floorAt(s.stage, wx) - 0.05 || o.position.y + rr > gc.ceilAt(s.stage, wx) + 0.05) ghostIn++; } } // 動き 15 番（自走 180）: 倒れた敵（縮みながら弾かれる間）が地形に入るコマ
         });
         if (pl.boss) bossInfo.push({ st: st + 1, boss: s.boss ? s.boss.type : 'none', phases: [...phases].length, cleared: !s.boss || s.boss.dead, mode: s.mode });
         if (pl.die) dieInfo.deaths = s.stats.deaths;
       }
       const typeOf = (id) => { const m = W.enemyObjs.get(Number(id)); return id; };
-      R.transitions = { frames, objFrames: objs, maxScaleRate: +maxRate.toFixed(1), maxPopInRate: +maxPop.toFixed(1), posPops: pops.pos.length, rotPops: pops.rot.length, scalePops: pops.scale.length, boss: bossInfo, die: dieInfo, sample: [...pops.pos.slice(0, 6), ...pops.rot.slice(0, 3), ...pops.scale.slice(0, 3)] };
+      R.transitions = { frames, objFrames: objs, maxScaleRate: +maxRate.toFixed(1), maxPopInRate: +maxPop.toFixed(1), posPops: pops.pos.length, rotPops: pops.rot.length, scalePops: pops.scale.length, boss: bossInfo, die: dieInfo, ghostFrames: ghostF, ghostInTerrain: ghostIn, sample: [...pops.pos.slice(0, 6), ...pops.rot.slice(0, 3), ...pops.scale.slice(0, 3)] };
     }
     // 6) 被弾のひるみの向き: 止めた敵に 8 方向から弾を当て、描画の押しの向きと弾の進む向きの角度差（°）
     { const diffs = [];

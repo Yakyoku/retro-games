@@ -1,5 +1,5 @@
 {
- "at": "2026-12-10T16:32:52.614Z",
+ "at": "2026-12-10T17:31:34.817Z",
  "heroHeightM": 0.95,
  "walk60": {
   "slideCm": [
@@ -171,12 +171,12 @@
     56
    ]
   ],
-  "blinks": 17,
+  "blinks": 14,
   "blinkIntervalS": [
-   1.52,
-   4.32
+   2.97,
+   4.87
   ],
-  "blinkDurS": 0.2,
+  "blinkDurS": 0.23,
   "breathCm": 4.19,
   "breathPeriodS": 2.86,
   "headLookDeg": 26,
@@ -201,7 +201,7 @@
  "balance": [
   {
    "name": "待機",
-   "worstOutCm": -10.3,
+   "worstOutCm": -10.4,
    "insideRate": 1
   },
   {
@@ -211,7 +211,7 @@
   },
   {
    "name": "ハンマー振り",
-   "worstOutCm": -3.3,
+   "worstOutCm": -3.2,
    "insideRate": 1
   },
   {
@@ -221,17 +221,17 @@
   },
   {
    "name": "止まり際の踏ん張り",
-   "worstOutCm": -2.7,
+   "worstOutCm": -2.8,
    "insideRate": 1
   },
   {
    "name": "着地",
-   "worstOutCm": -3.2,
+   "worstOutCm": -3.3,
    "insideRate": 1
   },
   {
    "name": "端でよろける",
-   "worstOutCm": -9,
+   "worstOutCm": -9.1,
    "insideRate": 1
   }
  ],
@@ -638,43 +638,50 @@
    "face": "normal",
    "eyeOpen": 1,
    "browMm": 55,
-   "browInnerMinusOuterMm": -10.9
+   "browInnerMinusOuterMm": -10.9,
+   "mouth": "hidden"
   },
   "fear": {
    "face": "fear",
    "eyeOpen": 1.35,
    "browMm": 47,
-   "browInnerMinusOuterMm": 39.8
+   "browInnerMinusOuterMm": 39.8,
+   "mouth": "o:0.80"
   },
   "effortClimb": {
    "face": "effort",
    "eyeOpen": 0.72,
    "browMm": 47,
-   "browInnerMinusOuterMm": -29.7
+   "browInnerMinusOuterMm": -29.7,
+   "mouth": "teeth:1.00"
   },
   "effortSwing": {
    "face": "effort",
    "eyeOpen": 0.6,
    "browMm": 43,
-   "browInnerMinusOuterMm": -31.7
+   "browInnerMinusOuterMm": -31.7,
+   "mouth": "teeth:1.00"
   },
   "resolve": {
    "face": "resolve",
    "eyeOpen": 1,
    "browMm": 43,
-   "browInnerMinusOuterMm": -45.2
+   "browInnerMinusOuterMm": -45.2,
+   "mouth": "hidden"
   },
   "victory": {
    "face": "victory",
    "eyeOpen": 1,
    "browMm": 55,
-   "browInnerMinusOuterMm": -10.9
+   "browInnerMinusOuterMm": -10.9,
+   "mouth": "grin:1.00"
   },
   "miss": {
    "face": "miss",
    "eyeOpen": 0.25,
    "browMm": 62,
-   "browInnerMinusOuterMm": -2.7
+   "browInnerMinusOuterMm": -2.7,
+   "mouth": "o:1.25"
   }
  },
  "faces": {

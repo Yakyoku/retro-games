@@ -40,10 +40,10 @@ for (const name of names) {
     if (name === 'faces') {
       // 主人公の表情（顔を正面から拡大）: ふつう・おびえ・力み（はしご）・力み（振る）・やる気（ハンマー）・ミス
       const B = { state: 'ground', vy: 0, moving: false, walkPhase: 0, climbPhase: 0, hammer: 0, swingT: 0, landT: 0, pullT: 0, deadT: 0, facing: 1 };
-      const F = [['ふつう', {}], ['おびえ', { fear: 1 }], ['力み（はしご）', { state: 'climb' }], ['力み（振る）', { hammer: 5, swingT: 0.15 }], ['やる気（ハンマー）', { hammer: 5 }], ['ミス', { state: 'dead', deadT: 0.05, deathCause: 'time' }]], labels = [];
+      const F = [['ふつう', {}], ['おびえ', { fear: 1 }], ['力み（はしご）', { state: 'climb' }], ['力み（振る）', { hammer: 5, swingT: 0.15 }], ['やる気（ハンマー）', { hammer: 5 }], ['ミス', { state: 'dead', deadT: 0.05, deathCause: 'time' }], ['勝利', { victory: true }]], labels = [];
       F.forEach(([lb, st], i) => { const h = makeHero(); for (let k = 0; k < 30; k++) poseHero(h, { ...B, ...st }, 1 / 60);
-        h.userData.torso.rotation.set(0, 0, 0); h.userData.head.rotation.set(0, 0, 0); h.userData.body.position.y = 0; h.rotation.set(0, 0, 0); h.position.set(i * 0.5 - 1.25, 0, 0); sc.add(h); labels.push(lb); });
-      cam.left = -1.6; cam.right = 1.6; cam.top = 1.12; cam.bottom = 0.72; cam.updateProjectionMatrix(); r.render(sc, cam); return labels.concat(['', '']);
+        h.userData.torso.rotation.set(0, 0, 0); h.userData.head.rotation.set(0, 0, 0); h.userData.body.position.y = 0; h.rotation.set(0, 0, 0); h.position.set(i * 0.4 - 1.4, 0, 0); sc.add(h); labels.push(lb); });
+      cam.left = -1.6; cam.right = 1.6; cam.top = 1.2; cam.bottom = 0.36; cam.updateProjectionMatrix(); r.render(sc, cam); return labels.concat(['']);   /* 縦横比を画面と同じに */
     }
     if (name === 'idle') {
       // 長い放置の仕草: 待機を続けたときの各仕草のいちばん大きいところ（6.9・16.9・26.9 秒）と、ふつうの待機

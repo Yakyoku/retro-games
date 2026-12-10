@@ -291,7 +291,7 @@ const res = await page.evaluate(async () => {
       h.rotation.set(0, 0, 0); u.head.rotation.set(0, 0, 0); u.torso.rotation.set(0, 0, 0); h.updateMatrixWorld(true);
       const P = new THREE.Vector3(), Q = new THREE.Vector3(); e.brow.localToWorld(P.set(0.035, 0, 0)); e.brow.localToWorld(Q.set(-0.035, 0, 0)); const C = new THREE.Vector3(); u.head.getWorldPosition(C);
       const [inn, out] = Math.abs(P.x - C.x) < Math.abs(Q.x - C.x) ? [P, Q] : [Q, P];   // 顔の中心に近い端が内側
-      return { face: u.face, eyeOpen: +u.eyeOpen.toFixed(2), browMm: Math.round(u.browY * 1000), browInnerMinusOuterMm: +((inn.y - out.y) * 1000).toFixed(1) }; };
+      return { face: u.face, eyeOpen: +u.eyeOpen.toFixed(2), browMm: Math.round(u.browY * 1000), browInnerMinusOuterMm: +((inn.y - out.y) * 1000).toFixed(1), mouth: Object.entries(u.mo).filter(([, m]) => m.visible).map(([k, m]) => `${k}:${m.userData.w.toFixed(2)}`).join(' ') || 'hidden' }; };
     out.heroFaces = { normal: one({}), fear: one({ fear: 1 }), effortClimb: one({ state: 'climb' }), effortSwing: one({ hammer: 5, swingT: 0.15 }), resolve: one({ hammer: 5 }), victory: one({ victory: true }), miss: one({ state: 'dead', deadT: 0.5, deathCause: 'fall' }) }; }
   out.faces = { hero: ['ふつう', 'おびえ（目を見開き眉を上げる）', 'ミス（目を細める）', '勝利（V の字・跳ねる）', '力み（目を細め眉を寄せて下げる：はしご・引き上げ・ハンマーを振る）', 'やる気（ハンマーを持つと眉を寄せる）'], giant: ['ふつう', '怒り（眉を下げ口を開ける：持ち上げ・投げ）', '負け（口を開け眉を上げる）', '目を回す（星・瞳が回る）'], mina: ['ふつう（口を結ぶ）', '笑顔', 'おびえ（口を丸く開け目を見開く）'], blendS: (() => {
     // 表情の混ざる時間: 主人公はおびえ 0→1 で目の見開きが 90% に届くまで、ミナは「ふつう」→「おびえ」で丸い口が 90% に広がるまで

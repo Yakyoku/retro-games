@@ -95,6 +95,12 @@ export function makeHero() {
     const m = mesh(sph(0.058), mous, s * 0.046, -0.006, -0.007, 1.6, 0.72, 0.75); m.rotation.z = s * -0.38; mj.add(m);   // 太い口ひげ（小さく映っても読める）
     head.add(mesh(sph(0.026), skin, s * 0.168, 0, 0, 0.6, 1, 1));          // 耳
   }
+  // 口（口ひげの下）: ふだんは閉じて隠れ、表情で形を変える。丸く開く（おびえ・ミス・あくび）・笑う（勝利の弧）・食いしばる（力みの歯）
+  const hm = M('heroMouth', { color: 0x4a1410, roughness: 0.6 }), teethM = M('heroTeeth', { color: 0xf4efe6, roughness: 0.4 });
+  const mo = { o: mesh(sph(0.03, 12, 10), hm, 0, -0.146, 0.152, 1, 0.9, 0.4), grin: mesh(G('heroGrin', () => new THREE.TorusGeometry(0.036, 0.011, 6, 16, Math.PI)), hm, 0, -0.13, 0.156), teeth: mesh(box(0.064, 0.018, 0.012), teethM, 0, -0.145, 0.153) };
+  mo.grin.rotation.z = Math.PI; mo.grin.rotation.x = -0.5;
+  head.add(mesh(sph(0.05), skin, 0, -0.142, 0.112, 1.35, 0.62, 0.85));   // あご（口ひげの下。口の土台）
+  for (const k in mo) { const m = mo[k]; m.castShadow = false; m.userData.base = m.scale.clone(); m.userData.w = 0; m.visible = false; head.add(m); }
   const eyes = [];
   for (const s of [-1, 1]) {
     const e = joint(head, s * 0.062, -0.004, 0.142);   // 目は安全帽のつばより下
@@ -145,7 +151,7 @@ export function makeHero() {
   helm.traverse((o) => { if (o.isMesh) o.castShadow = false; });   // つばの影で顔が暗くならないように
   head.rotation.order = 'YXZ';   // 首は「左右に向けてから、その向きで上下にうなずく」（視線を危険へ向けたとき、上下が横倒しにならない）
   head.scale.setScalar(1.3);   // 頭を大きく（顔で役割が伝わる比率へ。1.15 ではゴンザの顔に負けたので 1.3）
-  root.userData = { body, hips, torso, neck, head, helm, eyes, arms, legs, hammer, towel, tw: { a: 0, v: 0, z: 0, zv: 0, spd: 0 }, mus, mw: { a: 0, v: 0, pv: 0 }, t: 0, squash: 0, lean: 0, blink: 0 };
+  root.userData = { body, hips, torso, neck, head, helm, eyes, mo, arms, legs, hammer, towel, tw: { a: 0, v: 0, z: 0, zv: 0, spd: 0 }, mus, mw: { a: 0, v: 0, pv: 0 }, t: 0, squash: 0, lean: 0, blink: 0 };
   return root;
 }
 
@@ -434,6 +440,11 @@ export function poseHero(h, s, dt) {
   const knit = Math.max(u.effort, u.resolve * 0.8);   // 眉の内側を下げる（寄せる）
   for (const e of u.eyes) { e.e.scale.y = closed ? 0.12 : u.eyeOpen; e.brow.position.y = u.browY; e.brow.rotation.z = e.s * (0.12 + 0.5 * knit - 0.45 * fear); }   // + で眉の内側が下がる（寄せる）、- で内側が上がる（困り・おびえ）
   u.face = s.state === 'dead' ? 'miss' : s.victory ? 'victory' : fear > 0.5 ? 'fear' : u.effort > 0.5 ? 'effort' : u.resolve > 0.5 ? 'resolve' : 'normal';
+  // 口の形（約 0.1 秒で入れ替え）: おびえ・ミス・あくびは丸く開ける（ミス・あくびは大きく）、勝利は笑った弧、力みは歯を食いしばる。ふつうは口ひげの下に隠れる
+  if (u.mo) { const W = { o: u.face === 'miss' || u.fidget === 'yawn' ? 1.25 : u.face === 'fear' ? 0.8 : 0, grin: u.face === 'victory' ? 1 : 0, teeth: u.face === 'effort' ? 1 : 0 };
+    for (const k in u.mo) { const m = u.mo[k]; m.userData.w = damp(m.userData.w, W[k], 22, dt); m.visible = m.userData.w > 0.04; m.scale.copy(m.userData.base).multiplyScalar(m.userData.w); }
+    const lift = Math.min(1, Math.max(u.mo.o.userData.w, u.mo.grin.userData.w, u.mo.teeth.userData.w));   // 口を開けると口ひげが持ち上がる（口が見える）
+    for (const m of u.mus) m.j.position.y = -0.092 + 0.016 * lift; }
   // 黒目: 見たい向きがあれば、首より先に目が向く（首が追いつくまでの差の分だけ黒目を寄せる）。
   // ないときは 0.8〜2.5 秒ごとに小さく視線を跳ばす（サッカード。目はなめらかに動かず一瞬で跳ぶ）
   { let px, py;

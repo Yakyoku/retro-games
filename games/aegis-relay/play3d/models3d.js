@@ -26,7 +26,14 @@ const rect = (w, d) => [-w / 2, -d / 2, w / 2, -d / 2, w / 2, d / 2, -w / 2, d /
 // 輪の一部（扇形の板）。r0..r1、角度 a0..a1
 function arcPts(r0, r1, a0, a1, n = 6) { const p = []; for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * (i / n); p.push(Math.cos(a) * r1, Math.sin(a) * r1); } for (let i = n; i >= 0; i--) { const a = a0 + (a1 - a0) * (i / n); p.push(Math.cos(a) * r0, Math.sin(a) * r0); } return p; }
 // 顔: 上から見える位置に白目と黒目（少し前寄り）。2D 版の顔つきに合わせる。list = [[x, y, z, r], ...]
-const EYES = (arr, list, pup = arr) => { for (const [x, y, z, r] of list) { arr.push(P(sphere(r, 12, 8), { c: 0xf4f6ff, e: 0.22 }, { p: [x, y, z], s: [1, 0.62, 1] })); pup.push(P(sphere(r * 0.64, 10, 8), { c: 0x120818, m: 0.1, r: 0.3 }, { p: [x, y + r * 0.36, z + r * 0.28], s: [1, 0.6, 1] })); pup.push(P(sphere(r * 0.16, 6, 4), { c: 0xffffff, e: 2 }, { p: [x - r * 0.2, y + r * 0.62, z + r * 0.1] })); } };
+/* 185 回目: 敵の口（2D と同じ: 暗い への字の口＋白い牙 2 本）。目の並びから、目の手前（+z、自機の側）に置く。味方の ARC には付けない（mouth = false） */
+const MOUTH = (arr, list) => {
+  const r = Math.min(...list.map((e) => e[3])), z = Math.max(...list.map((e) => e[2])) + r * 1.45, y = list.reduce((t, e) => t + e[1], 0) / list.length + r * 0.05;
+  const w = list.length > 1 ? Math.abs(list[1][0] - list[0][0]) * 0.95 : r * 1.5, x = list.reduce((t, e) => t + e[0], 0) / list.length;
+  for (const sd of [-1, 1]) arr.push(P(box(w * 0.55, r * 0.3, r * 0.42, 0.05), { c: 0x2a0718, m: 0.1, r: 0.6 }, { p: [x + sd * w * 0.24, y, z + r * 0.12], r: [0, -sd * 0.32, 0] })); // への字（左右の板を外へ下げる）
+  for (const sd of [-1, 1]) arr.push(P(box(r * 0.3, r * 0.34, r * 0.34), { c: 0xfff8fc, e: 0.35 }, { p: [x + sd * w * 0.22, y + r * 0.05, z + r * 0.36] })); // 牙
+};
+const EYES = (arr, list, pup = arr, mouth = true) => { if (mouth) MOUTH(arr, list); for (const [x, y, z, r] of list) { arr.push(P(sphere(r, 12, 8), { c: 0xf4f6ff, e: 0.22 }, { p: [x, y, z], s: [1, 0.62, 1] })); pup.push(P(sphere(r * 0.64, 10, 8), { c: 0x120818, m: 0.1, r: 0.3 }, { p: [x, y + r * 0.36, z + r * 0.28], s: [1, 0.6, 1] })); pup.push(P(sphere(r * 0.16, 6, 4), { c: 0xffffff, e: 2 }, { p: [x - r * 0.2, y + r * 0.62, z + r * 0.1] })); } };
 // 目の部品の姿勢: 撃たれたあと（st.hurt、約 0.5 秒）は ぎゅっと つぶり、wide > 0 なら大きく見開く。
 // 上から見るカメラなので、前後（z）につぶして「細い線の目」にする（高さ方向では見た目が変わらない）。y0, z0 = 目の位置
 const eyePose = (k, i, st, y0, z0, wide = 0) => { const sh = Math.min(1, (st.hurt || 0) * 2.2), sz = (1 - 0.8 * sh) * (1 + 0.3 * wide), sy = 1 - 0.5 * sh, sx = (1 + 0.22 * wide) * (1 + 0.12 * sh), zo = z0 * (1 - sz), yo = y0 * (1 - sy);
@@ -86,7 +93,7 @@ export function partnerGeos() {
   b.push(P(ico(2.5, 1), { c: 0xffe9a0, e: 1.1, f: 4 })); // 目が光に埋もれないよう、核の光は弱め
   b.push(P(octa(3.5), { c: C.gold, m: 0.9, r: 0.2 }, { s: [1, 0.55, 1], r: [0, PI / 4, 0] }));
   for (const s of [1, -1]) b.push(P(slab([3.2, -1.2, 9.6, 2.4, 10.6, 6.4, 5.2, 4.2, 3.2, 3.2].map((v, i) => (i % 2 ? v : v * s)), 0.9, 0.3), { c: C.gold, m: 0.9, r: 0.25, f: 1 }));
-  EYES(b, [[-1.6, 2.5, 1.2, 1.7], [1.6, 2.5, 1.2, 1.7]]);
+  EYES(b, [[-1.6, 2.5, 1.2, 1.7], [1.6, 2.5, 1.2, 1.7]], b, false); // 味方の ARC は口なし（185 回目）
   const mk = (R, n) => { const q = [P(torus(R, 0.42, 8, 36), { c: C.goldD, m: 0.9, r: 0.3 })]; for (let i = 0; i < n; i++) { const a = (i / n) * TAU; q.push(P(sphere(0.75, 8, 6), { c: 0xfff0b0, e: 4 }, { p: [Math.cos(a) * R, 0, Math.sin(a) * R] })); } return merge(q); };
   return { body: merge(b), ring1: mk(6.4, 4), ring2: mk(4.9, 2) };
 }

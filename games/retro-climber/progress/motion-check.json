@@ -1,5 +1,5 @@
 {
- "at": "2026-12-10T15:32:21.297Z",
+ "at": "2026-12-10T16:32:52.614Z",
  "heroHeightM": 0.95,
  "walk60": {
   "slideCm": [
@@ -173,8 +173,8 @@
   ],
   "blinks": 17,
   "blinkIntervalS": [
-   0.33,
-   4.85
+   1.52,
+   4.32
   ],
   "blinkDurS": 0.2,
   "breathCm": 4.19,
@@ -263,7 +263,7 @@
   "idleDeg": 0,
   "runMeanDeg": 39,
   "runSwingDeg": 19,
-  "happySwingDeg": 49,
+  "happySwingDeg": 50,
   "settleAfterS": 0.38
  },
  "twist": {
@@ -288,10 +288,10 @@
   },
   "ミナ": {
    "移動": {
-    "bobPctOfHeight": 4.3,
-    "bobPeriodS": 0.22,
-    "headSwingDeg": 0,
-    "armSwingDeg": 93
+    "bobPctOfHeight": 5.7,
+    "bobPeriodS": 0.3,
+    "headSwingDeg": 14,
+    "armSwingDeg": 108
    },
    "待機": {
     "bobPctOfHeight": 1,

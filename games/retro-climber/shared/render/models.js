@@ -702,12 +702,12 @@ export function poseCaptive(m, s, dt) {
   u.bub.rotation.y = u.thx.rotation.y = -(s.yaw || 0);   // 吹き出しは体の向きに関わらず正面へ（体と一緒に回ると斜めになって読めなかった）
   if (s.state !== 'run') { for (const l of u.legs) { set(l.hp, 0, 0, 0); set(l.kn, 0, 0, 0); } if (s.state !== 'worried') set(u.torso, 0, 0, 0); }
   if (s.state === 'run') {
-    // 駆け寄る: 脚を大きく前後に、腕は逆に振る。少し前かがみで上下に弾む
-    const ph = t * 15;
-    for (const l of u.legs) { const k = Math.sin(ph + (l.s > 0 ? Math.PI : 0)); set(l.hp, -k * 0.85, 0, 0, 30); set(l.kn, Math.max(0, k) * 1.1 + 0.15, 0, 0, 30); }
-    for (const a of u.arms) { const k = Math.sin(ph + (a.s > 0 ? 0 : Math.PI)); set(a.sh, k * 0.9, 0, a.s * 0.15, 30); set(a.el, -0.9, 0, 0, 30); }
-    set(u.torso, 0.18, 0, 0); set(u.head, -0.12, 0, 0);
-    y = Math.abs(Math.sin(ph)) * 0.05; u.face = 'smile';
+    // 駆け寄る: テツの小刻みな小走りと違い、歩幅の大きいスキップ風（1 歩ごとに跳ねて、頭を左右に傾け、腕を外へ開いて振る）
+    const ph = t * 11;
+    for (const l of u.legs) { const k = Math.sin(ph + (l.s > 0 ? Math.PI : 0)); set(l.hp, -k * 0.95, 0, 0, 30); set(l.kn, Math.max(0, k) * 1.25 + 0.15, 0, 0, 30); }
+    for (const a of u.arms) { const k = Math.sin(ph + (a.s > 0 ? 0 : Math.PI)); set(a.sh, k * 1.0, 0, a.s * (0.35 + 0.15 * Math.max(0, k)), 30); set(a.el, -0.7, 0, 0, 30); }
+    set(u.torso, 0.14, 0, Math.sin(ph) * 0.05); set(u.head, -0.1, 0, Math.sin(ph) * 0.14, 20);
+    y = Math.pow(Math.abs(Math.sin(ph)), 0.7) * 0.07; u.face = 'smile';
   } else if (s.state === 'scared') {
     for (const a of u.arms) { set(a.sh, -2.7, 0, a.s * (0.5 + Math.sin(t * 22) * 0.15), 20); set(a.el, -0.3, 0, 0); }
     set(u.head, 0, Math.sin(t * 18) * 0.15, 0); y = Math.abs(Math.sin(t * 14)) * 0.02;

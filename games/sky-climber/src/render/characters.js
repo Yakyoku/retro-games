@@ -377,6 +377,10 @@ export class ClimberModel {
        腰のばね（片手のとき 1.4Hz）を通すと伸ばし終わるまでに間に合わなかった（142 回目の計測）ので、ばねの後に足す */
     this.diag = (this.diag || 0) + (((R.reach && mode === 'climb') ? 1 : 0) - ((L.reach && mode === 'climb') ? 1 : 0) - (this.diag || 0)) * (1 - Math.exp(-dt * 7));
     const hipT = shoulderC.clone().sub(this.lift).add(V(shake, -this.shoulderOff + dip * 0.04, 0.05)).add(fl.clone().multiplyScalar(0.8));   /* ひるみ: 腰が押される（もとの 0.08 倍では 0.5cm しか動かず見えなかった＝計測） */
+    /* 休む足: 両手でつかんで 5 秒以上止まっていると、4〜6 秒ごとに片足を足場から外して軽く浮かせ（体重を反対の足へ）、腰をそちらへ 4cm 寄せる。左右を入れかえて繰り返す */
+    { const rest = mode === 'climb' && held === 2 && (st.idle || 0) > 5; this.restT = (this.restT ?? 0) - dt;
+      if (!rest) this.restS = null; else if (this.restT <= 0) { this.restS = this.restS ? null : (this.restLast === 'L' ? 'R' : 'L'); if (this.restS) this.restLast = this.restS; this.restT = this.restS ? 2.2 + Math.random() * 1.2 : 1.6 + Math.random() * 1.6; }
+      const want = this.restS ? (this.restS === 'L' ? 0.04 : -0.04) : 0; this.restX = (this.restX || 0) + (want - (this.restX || 0)) * (1 - Math.exp(-dt * 3)); hipT.x += this.restX; }
     if (mode === 'joy') hipT.y = Math.max(hipT.y, (st.floorY ?? -99) + 0.95 + Math.abs(Math.sin(this.t * 6)) * 0.1);
     if (this.first) { sp.hips.snap(hipT); this.prevHip.copy(hipT); this.first = false; }
     const hip = sp.hips.step(hipT, dt, held === 1 ? 1.4 : 2.6, held === 1 ? 0.35 : 0.7).clone().add(this.lift).add(V(-this.diag * 0.12, 0, 0)); /* 手が届かない分の寄せはばねを通さずに足す（ばねを通すと遅れて、つかんだ直後に手が浮いた） */
@@ -461,6 +465,7 @@ export class ClimberModel {
       let dangle = !(st.feet && st.feet[S]);
       let tgt = st.feet && st.feet[S] ? V(st.feet[S].x, st.feet[S].y + 0.088, 0.13) : V(thigh.x + sg * 0.1, thigh.y - 0.76, 0.2 + Math.sin(this.t * 2 + sg) * 0.03);
       if (st.feet && st.feet[S] && tgt.distanceTo(thigh) > (this.lenLeg[0] + this.lenLeg[1]) * 1.02) dangle = true, tgt = V(thigh.x + sg * 0.1, thigh.y - 0.78, 0.22 + Math.sin(this.t * 2 + sg) * 0.03); /* 体を引き上げて足場に届かない足はぶら下げる（伸びきった脚で足場に張りつかない） */
+      if (this.restS === S && !dangle) tgt.add(V(sg * 0.03, 0.09, 0.07));   /* 休む足は足場から浮かせる */
       if (mode === 'fall') tgt = thigh.clone().add(V(sg * 0.25, -0.55 + Math.sin(this.t * 14 + sg * 2) * 0.15, 0.4));
       if (mode === 'joy') tgt = V(thigh.x + sg * 0.11, Math.max(thigh.y - 0.84, (st.floorY ?? -9) + 0.088), 0.2);
       if (!f.pos) { f.pos = tgt.clone(); f.from = tgt.clone(); f.target = tgt.clone(); }

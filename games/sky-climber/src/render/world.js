@@ -194,6 +194,9 @@ export class World {
     { const PRI = { fall: 5, surprise: 4, joy: 3, reach: 2, strain: 2, calm: 0 }; const cur = this.exprCur || 'calm';
       if (expr === cur) this.exprMiss = 0; else { this.exprMiss = (this.exprMiss || 0) + dt;
         if (PRI[expr] > PRI[cur] || this.exprMiss >= 0.45) { this.exprCur = expr; this.exprMiss = 0; } else expr = cur; } }
+    /* 目が手より先に次の保持点へ（202 回目）: 伸ばしていない間は、次に動かしそうな手（下にある方・空いている方）が真上へ伸ばしたときの行き先を見ておく。
+       もとは伸ばし始めてから行き先を見ていたので、伸ばし始めの瞬間の頭の向きは行き先から 29〜34° ずれ、手より 0.07 秒遅れて向いていた（tools/measure/gaze-lead.cjs） */
+    if (!look && st === 'play' && !anyReach) { const c = game.climber, L = c.hands.L, R = c.hands.R, s = L.hold == null ? 'L' : R.hold == null ? 'R' : (L.y <= R.y ? 'L' : 'R'); const tg = c.findTarget(s, 0, 1); if (tg) look = V(tg.x, tg.y + 0.2, 0); }
     if (!look) look = V(P.body.x, P.body.y + 1.0, -0.5);
     this.bv.fadeLedges(dt, P.body, flat);
     if (flat) this.climber.update(dt, { body: P.body, hands, expr, look, mode, feet: this.footholds(game, this.climber.lift ? { x: P.body.x + this.climber.lift.x + (this.climber.comX || 0), y: P.body.y + this.climber.lift.y } : P.body, P.body), floorY: game.top, wind: theme === 'tower' ? 2 : 1, idle: view.idle || 0 });   /* idle: 止まっている秒数（見回し・重心移動に使う。渡し忘れで待機の見回しが動いていなかった） */

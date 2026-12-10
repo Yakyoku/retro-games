@@ -482,8 +482,8 @@ export class ClimberModel {
       if (mode === 'joy') tgt = V(thigh.x + sg * 0.11, Math.max(thigh.y - 0.84, (st.floorY ?? -9) + 0.088), 0.2);
       if (!f.pos) { f.pos = tgt.clone(); f.from = tgt.clone(); f.target = tgt.clone(); }
       if (dangle && f.dangle && f.t >= 1) f.target.lerp(tgt, 1 - Math.exp(-dt * 8)); /* ぶら下がった足は体について行くだけ（小さなずれのたびに一歩を踏み直さない） */
-      else if (f.target.distanceTo(tgt) > 0.06) { f.from = f.pos.clone(); f.target = tgt.clone(); f.t = 0; } else f.target.lerp(tgt, 1 - Math.exp(-dt * 13.4));  /* 60fps で 0.2 と同じ。120Hz の画面でも足の追い方が変わらないように時間で決める */
-      f.dangle = dangle; f.t = Math.min(1, f.t + dt * 4.5);
+      else if (f.target.distanceTo(tgt) > 0.06) { f.from = f.pos.clone(); f.target = tgt.clone(); f.t = 0; f.rate = 4.5 * Math.max(0.75, Math.min(1, 0.22 / Math.max(0.01, f.from.distanceTo(tgt)))); }   /* 遠い一歩はゆっくり（181 回目: 壁に足を押しつけるようになって踏みかえが増え、1 tick に 5cm を超えて動く骨が 7% 増えた） */ else f.target.lerp(tgt, 1 - Math.exp(-dt * 13.4));  /* 60fps で 0.2 と同じ。120Hz の画面でも足の追い方が変わらないように時間で決める */
+      f.dangle = dangle; f.t = Math.min(1, f.t + dt * (f.rate || 4.5));
       const e = f.t * f.t * (3 - 2 * f.t);
       f.pos.lerpVectors(f.from, f.target, e); f.pos.z += Math.sin(e * Math.PI) * 0.12; f.pos.y += Math.sin(e * Math.PI) * 0.05;
       { const minD = (this.lenLeg[0] + this.lenLeg[1]) * 0.66, dv = f.pos.clone().sub(thigh), dl = dv.length(); if (dl < minD && dl > 1e-4) f.pos.copy(thigh).addScaledVector(dv, minD / dl); } /* 脚をたたみ過ぎるとひざの向きが反転する（1 tick ですねが 28〜35cm 跳んだ）。壁の前でひざが曲がる限度で止める */

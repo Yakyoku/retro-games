@@ -632,7 +632,7 @@ test('メニューの案内の行と操作説明の頁の名前はスマホで 1
   const { HINT_MIN_CSS } = await import('../shared/ui.js');
   assert.equal(HINT_MIN_CSS, 10);
   assert.match(src, /hz = Math\.max\(hz, Math\.min\(HINT_MIN_CSS \* opt\.cssPx, fit, 34 \* s\)\)/, '案内の行は 10 CSS px・幅・下の余白の小さい方まで');
-  assert.match(src, /if \(!isTitle && opt\.cssPx\)/, 'タイトルと VR の板（cssPx なし）は従来どおり');
+  assert.match(src, /    if \(opt\.cssPx\) \{ ctx\.font = `600/, 'VR の板（cssPx なし）は従来どおり（タイトルも 2026-12-10 から対象）');
   assert.match(src, /Math\.max\(26 \* s, Math\.min\(HINT_MIN_CSS \* opt\.cssPx, 34 \* s\)\)/, '頁の名前も 10 CSS px まで');
 });
 
@@ -677,4 +677,13 @@ test('図鑑の文字はスマホで 10 CSS px 以上（withMin）、図の見�
   assert.match(r2, /const big = !!labPx && labPx > 18 \* s \* 1\.05;/);
   const { UI } = await import('../shared/ui.js'); const ui = new UI(); let seen = -1;
   ui.withMin(20, () => { seen = ui.fs(5); }); assert.equal(seen, 20); assert.equal(ui.fs(5), 5, '終わったら戻る');
+});
+
+test('タイトルの文字はスマホで 10 CSS px まで大きくし、案内は幅に収める', async () => {
+  const src = (await import('node:fs')).readFileSync(new URL('../shared/ui.js', import.meta.url), 'utf8');
+  const { TITLE_MIN_CSS } = await import('../shared/ui.js'); assert.equal(TITLE_MIN_CSS, 10);
+  assert.match(src, /m = \(px\) => \(opt\.cssPx \? Math\.max\(px, Math\.min\(TITLE_MIN_CSS \* opt\.cssPx, px \* 1\.8\)\) : px\)/, 'cssPx の無い VR の板は従来どおり');
+  for (const k of ['CREDIT, W / 2, fy - 6 * s, m(30 * s)', 'REFERENCE, W / 2, fy + 32 * s, m(24 * s)']) assert.ok(src.includes(k), k);
+  assert.match(src, /\(app\.screen === 'zukan' \|\| isTitle\) && opt\.cssPx/, 'タイトルの項目も');
+  assert.match(src, /    if \(opt\.cssPx\) \{ ctx\.font = `600 \$\{hz\}px/, '案内の行はタイトルでも幅に収める');
 });

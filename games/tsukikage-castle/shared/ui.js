@@ -8,7 +8,7 @@ import { ACTIONS, keyLabel, padLabel, padStyle } from './input.js';
 
 const FONT = '"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Serif CJK JP",serif';
 const SANS = '"Hiragino Sans","Yu Gothic UI","Meiryo","Noto Sans JP","Noto Sans CJK JP",system-ui,sans-serif';
-export const ZUKAN_MIN_CSS = 10, HINT_MIN_CSS = 10, PAD_MIN_CSS = 10, HOWTO_K = 1.7, HOWTO_KMAX = 2.6, HOWTO_KP = 2.45, HOWTO_PT = 1.4, MAP_MIN_CSS = 10, MENU_MIN_CSS = 13, MENU_SCREENS = { settings: 1, paused: 1, gameover: 1 };
+export const TITLE_MIN_CSS = 10, ZUKAN_MIN_CSS = 10, HINT_MIN_CSS = 10, PAD_MIN_CSS = 10, HOWTO_K = 1.7, HOWTO_KMAX = 2.6, HOWTO_KP = 2.45, HOWTO_PT = 1.4, MAP_MIN_CSS = 10, MENU_MIN_CSS = 13, MENU_SCREENS = { settings: 1, paused: 1, gameover: 1 };
 export const HUD_MIN_CSS = 10, HUD_HALF = 470, HUD_ROW = 600; // HUD_ROW: 縦持ちで 1 段目に並べる左右の枠の幅（s の単位） // HUD の見出しの最小（CSS px）と、中央から右端までに要る幅（s の単位: 中央の枠の半分 150＋すき間 20＋右の枠 266＋余白 34）
 const C = { ink: '#f2ead8', dim: '#b9b2a2', gold: '#f3c86a', red: '#ff6a4d', blue: '#8fc8ff', panel: 'rgba(10,12,24,0.86)', line: 'rgba(243,200,106,0.55)' };
 
@@ -194,7 +194,7 @@ export class UI {
     if (g.mode === 'dying' && g.player.cause === 'time') card('', '時間切れ');
   }
   title(ctx, app, rect, s, opt) {
-    const W = rect.w, H = rect.h;
+    const W = rect.w, H = rect.h, m = (px) => (opt.cssPx ? Math.max(px, Math.min(TITLE_MIN_CSS * opt.cssPx, px * 1.8)) : px); // スマホでは題の下の文字を 10 CSS px まで（項目 8.9・参考作品 7.1・案内 5.9px だった）
     const y0 = H * 0.2;
     ctx.save();
     ctx.shadowColor = 'rgba(150,190,255,0.55)'; ctx.shadowBlur = 40 * s;
@@ -215,16 +215,16 @@ export class UI {
       bg.addColorStop(0, 'rgba(6,8,20,0)'); bg.addColorStop(0.18, 'rgba(6,8,20,0.62)'); bg.addColorStop(0.82, 'rgba(6,8,20,0.62)'); bg.addColorStop(1, 'rgba(6,8,20,0)');
       ctx.fillStyle = bg; ctx.fillRect(W / 2 - bw / 2, by, bw, bh);
     }
-    this.text(ctx, app.variant === '2d' ? '2D 版　横スクロール・アクション' : '3D / VR 版　ジオラマ・アクション', W / 2, y0 + 108 * s, 30 * s, C.gold, 'center', FONT, 600);
+    this.text(ctx, app.variant === '2d' ? '2D 版　横スクロール・アクション' : '3D / VR 版　ジオラマ・アクション', W / 2, y0 + 108 * s, m(30 * s), C.gold, 'center', FONT, 600);
     // 制作注記（開始前に見える位置。小さすぎず、操作ボタンに重ならない）
     const fy = H - 92 * s - (opt.reserveBottom || 0);
     ctx.fillStyle = 'rgba(4,6,14,0.7)'; ctx.fillRect(W / 2 - 700 * s, fy - 34 * s, 1400 * s, 92 * s);
-    this.text(ctx, CREDIT, W / 2, fy - 6 * s, 30 * s, C.ink, 'center');
-    this.text(ctx, REFERENCE, W / 2, fy + 32 * s, 24 * s, C.dim, 'center');
+    this.text(ctx, CREDIT, W / 2, fy - 6 * s, m(30 * s), C.ink, 'center');
+    this.text(ctx, REFERENCE, W / 2, fy + 32 * s, m(24 * s), C.dim, 'center');
     const hi = app.save.hi[app.diff];
-    this.text(ctx, `HI SCORE ${String(hi).padStart(7, '0')}（${DIFFICULTY[app.diff].label}）`, W / 2, y0 + 160 * s, 26 * s, C.dim, 'center', 'ui-monospace,Consolas,monospace', 600);
-    if (!app.started) this.text(ctx, 'クリック・タップ・いずれかのボタンで音が鳴ります', W / 2, fy - 100 * s, 20 * s, C.dim, 'center');
-    if (app.saveStatus === 'corrupt') this.text(ctx, '保存データが壊れていたため初期化しました', W / 2, fy - 104 * s, 20 * s, C.red, 'center');
+    this.text(ctx, `HI SCORE ${String(hi).padStart(7, '0')}（${DIFFICULTY[app.diff].label}）`, W / 2, y0 + 160 * s, m(26 * s), C.dim, 'center', 'ui-monospace,Consolas,monospace', 600);
+    if (!app.started) this.text(ctx, 'クリック・タップ・いずれかのボタンで音が鳴ります', W / 2, fy - 70 * s - Math.max(30 * s, m(20 * s) * 1.2), m(20 * s), C.dim, 'center');
+    if (app.saveStatus === 'corrupt') this.text(ctx, '保存データが壊れていたため初期化しました', W / 2, fy - 74 * s - Math.max(30 * s, m(20 * s) * 1.2), m(20 * s), C.red, 'center');
   }
   ending(ctx, app, rect, s) {
     const W = rect.w, H = rect.h, g = app.g;
@@ -286,7 +286,7 @@ export class UI {
           const sel = i === mn.sel;
           if (sel) { this.selY = this.selY == null || this.selMenu !== mn ? yy : this.selY + (yy - this.selY) * 0.3; this.selMenu = mn; // 選択の帯は滑って移る
             ctx.fillStyle = 'rgba(243,200,106,0.16)'; roundRect(ctx, x + 18 * s, this.selY + 4 * s, pw - 36 * s, h - 8 * s, 10 * s); ctx.fill(); ctx.fillStyle = C.gold; ctx.beginPath(); ctx.moveTo(x + 36 * s, yy + h / 2 - 12 * s); ctx.lineTo(x + 54 * s, yy + h / 2); ctx.lineTo(x + 36 * s, yy + h / 2 + 12 * s); ctx.fill(); }
-          this.text(ctx, label, isTitle ? W / 2 : x + 70 * s, yy + h / 2, HF ? Math.max(30 * s, Math.min(MENU_MIN_CSS * opt.cssPx, lh * 0.6)) : app.screen === 'zukan' && opt.cssPx ? Math.max(30 * s, Math.min(ZUKAN_MIN_CSS * opt.cssPx, lh * 0.6)) : 30 * s, it.disabled ? '#8d897e' : sel ? '#fff8e6' : C.ink, isTitle ? 'center' : 'left', SANS, sel ? 700 : 500);
+          this.text(ctx, label, isTitle ? W / 2 : x + 70 * s, yy + h / 2, HF ? Math.max(30 * s, Math.min(MENU_MIN_CSS * opt.cssPx, lh * 0.6)) : (app.screen === 'zukan' || isTitle) && opt.cssPx ? Math.max(30 * s, Math.min(ZUKAN_MIN_CSS * opt.cssPx, lh * 0.62)) : 30 * s, it.disabled ? '#8d897e' : sel ? '#fff8e6' : C.ink, isTitle ? 'center' : 'left', SANS, sel ? 700 : 500);
           if (it.adj && sel) this.text(ctx, '◀ ▶', x + pw - 40 * s, yy + h / 2, 24 * s, C.gold, 'right');
           if (!it.disabled) this.hits.push({ i, x: rect.x + x, y: rect.y + yy, w: pw, h, adj: !!it.adj });
         }
@@ -299,7 +299,7 @@ export class UI {
     if (!isTitle && total - off > visH + 1) this.text(ctx, '▼', W / 2, Math.min(y0 + ph - 7 * s, y + visH + 8 * s), 18 * s, C.gold, 'center');
     const L = app.input.labels();
     let hintS = `選ぶ ↑↓　決定 ${L.ok}　値を変える ←→　戻る ${L.back}`, hz = (this.menuBig && !isTitle ? 26 : 20) * s;
-    if (!isTitle && opt.cssPx) { ctx.font = `600 ${hz}px ${SANS}`; let fit = hz * (W - 24 * s) / Math.max(1, ctx.measureText(hintS).width);
+    if (opt.cssPx) { ctx.font = `600 ${hz}px ${SANS}`; let fit = hz * (W - 24 * s) / Math.max(1, ctx.measureText(hintS).width);
       if (fit < HINT_MIN_CSS * opt.cssPx) { const sh = `↑↓ 選ぶ　${L.ok} 決定　←→ 変更　${L.back} 戻る`, f2 = hz * (W - 24 * s) / Math.max(1, ctx.measureText(sh).width); if (f2 > fit) { hintS = sh; fit = f2; } } /* 幅が足りない縦持ちは短い言い方に */ hz = Math.max(hz, Math.min(HINT_MIN_CSS * opt.cssPx, fit, 34 * s)); } // スマホでは案内の行も 10 CSS px まで（画面の幅と下の余白 40s に収まる範囲で）
     this.text(ctx, hintS, W / 2, (isTitle ? H - 162 * s - (opt.reserveBottom || 0) : y0 + ph + Math.max(20 * s, hz / 2 + 6 * s)), hz, '#d4cdbd', 'center'); // 案内の行は霧の明るい所でも 4.5:1 以上（画面の文字と背景の明るさの比を測って 4.2 → 5 以上に）
   }

@@ -2,20 +2,20 @@
 // 文字は DOM なので 4K でもにじまない。[漢字|かな] は <ruby> にする。
 import { MARK_ORDER, markSVG } from './marks.js';
 import { C } from '../core/config.js';
-import { parSec } from '../core/game.js';
+import { parSec, stageSec } from '../core/game.js';
 import { STAGES } from '../core/stages.js';
 import { bannerModel } from './banner-lines.js';
 
 /** HUD の面の名前の後ろに出す経過秒と目標（★★★が取れる間は金色、ミスか時間切れで灰色） */
 export function parClock(g) {
-  const sec = Math.floor(g.stageTicks / 60), par = parSec(g.def), lost = g.stageMisses > 0 || sec > par;
+  const sec = stageSec(g.stageTicks), par = parSec(g.def), lost = g.stageMisses > 0 || sec > par;
   return ` <span class="pclock${lost ? ' lost' : ''}" aria-label="${sec}びょう もくひょう ${par}びょう">★${sec}/${par}</span>`;
 }
 
 /** クリアで星が 3 つに届かなかったとき、何が足りなかったかの一言（読みは手で）。届いたら '' */
 export function starHint(g) {
   if (!g.stars || g.stars >= 3) return '';
-  const sec = Math.round(g.stageTicks / 60), par = parSec(g.def), slow = sec > par, miss = g.stageMisses > 0;
+  const sec = stageSec(g.stageTicks), par = parSec(g.def), slow = sec > par, miss = g.stageMisses > 0;
   if (slow && !miss) return `あと ${sec - par}[秒|びょう] はやければ ★★★`;
   if (miss && !slow) return 'ミスなしなら ★★★';
   return 'ミスなしで ' + par + '[秒|びょう][以内|いない]なら ★★★';

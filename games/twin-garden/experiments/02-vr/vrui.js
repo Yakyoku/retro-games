@@ -2,7 +2,7 @@
 // 文字は [漢字|かな] を読みがなつきで描く。メニューは左右どちらのレーザーでも選べる（行の位置を UV から求める）。
 import * as THREE from 'three';
 import { C } from '/shared/core/config.js';
-import { parSec } from '/shared/core/game.js';
+import { parSec, stageSec } from '/shared/core/game.js';
 import { MARKS, MARK_ORDER } from '/shared/ui/marks.js';
 import { bannerText } from '/shared/ui/banner-lines.js';
 import { segs, fitLine as fitLineFont } from '/shared/ui/textfit.js';
@@ -144,7 +144,7 @@ export class VRUI {
     if (!g) { this.hudP.mesh.visible = false; this.ban.mesh.visible = false; return; }
     this.hudP.mesh.visible = true;
     const left = g.mush.filter((m) => m.alive).length;
-    const key = [g.score, g.lives, Math.ceil(g.energy), g.powerT > 0 ? Math.ceil(g.powerT / 60) : 0, left, g.gemsGot, g.def.number, g.kind, g.bonus ? Math.ceil(g.bonus.t / 60) : 0, Math.floor(g.stageTicks / 60), g.stageMisses, extra].join('|');
+    const key = [g.score, g.lives, Math.ceil(g.energy), g.powerT > 0 ? Math.ceil(g.powerT / 60) : 0, left, g.gemsGot, g.def.number, g.kind, g.bonus ? Math.ceil(g.bonus.t / 60) : 0, stageSec(g.stageTicks), g.stageMisses, extra].join('|');
     if (key !== this.hudP.key) {
       this.hudP.key = key;
       const c = this.hudP.g, W = 1024, H = 200;
@@ -170,7 +170,7 @@ export class VRUI {
         if (got) { c.fillStyle = mk.color; c.fill(); } else { c.strokeStyle = 'rgba(255,255,255,0.45)'; c.lineWidth = 2; c.stroke(); }
       });
       if (g.kind !== 'bonus' && !g.def.lesson) { // 経過秒と目標（★★★が取れる間は金色、ミスか時間切れで灰色。2D の parClock と同じ）
-        const sec = Math.floor(g.stageTicks / 60), par = parSec(g.def), lost = g.stageMisses > 0 || sec > par;
+        const sec = stageSec(g.stageTicks), par = parSec(g.def), lost = g.stageMisses > 0 || sec > par;
         c.font = `800 30px ${FONT}`; c.fillStyle = lost ? 'rgba(255,255,255,0.45)' : '#ffd36b'; c.fillText(`★${sec}/${par}`, 600, 178);
       }
       if (extra) { c.font = `600 18px ui-monospace,monospace`; c.fillStyle = '#9fe'; c.fillText(extra, 790, 180); }

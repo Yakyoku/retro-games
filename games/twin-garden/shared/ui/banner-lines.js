@@ -1,7 +1,7 @@
 // お知らせの帯の中身（2D の DOM と VR の板の両方がここから作る。片方だけ文面が変わらないように）
 // 戻り値は行の配列。k: h＝見出し・bad＝見出し（赤）・p＝本文・par＝金色の補足・stars＝星の数・stats＝折り返さないまとまりの列
 import { C } from '../core/config.js';
-import { parSec } from '../core/game.js';
+import { parSec, stageSec } from '../core/game.js';
 import { rubyAuto, parLine, starHint } from './dom-ui.js';
 
 export function bannerModel(g) {
@@ -15,7 +15,7 @@ export function bannerModel(g) {
     L.push({ k: 'h', t: 'クリア！' });
     if (g.stars) {
       L.push({ k: 'stars', n: g.stars });
-      L.push({ k: 'stats', parts: [`${Math.round(g.stageTicks / 60)}[秒|びょう]`, `（[目標|もくひょう] ${parSec(g.def)}[秒|びょう]）`, `ミス ${g.stageMisses}`] });
+      L.push({ k: 'stats', parts: [`${stageSec(g.stageTicks)}[秒|びょう]`, `（[目標|もくひょう] ${parSec(g.def)}[秒|びょう]）`, `ミス ${g.stageMisses}`] });
       const h = starHint(g); if (h) L.push({ k: 'par', t: h });
     }
     if (g.pendingBonus) L.push({ k: 'p', t: '[宝|たから]がそろった！　ボーナスへ' });

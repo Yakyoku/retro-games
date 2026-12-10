@@ -270,7 +270,7 @@ export class Game {
       this.setPhase('clear', sec(C.clearSec));
       this.stars = this.def.lesson ? 0 : stageStars(this.stageTicks / 60, this.stageMisses, this.def);
       if (this.stars) { this.stats.stars = this.stats.stars || {}; this.stats.stars[this.def.number] = this.stars; }
-      this.emit('clear', { bonus: this.pendingBonus, byGems: allGems, stars: this.stars, sec: Math.round(this.stageTicks / 60), par: parSec(this.def) });
+      this.emit('clear', { bonus: this.pendingBonus, byGems: allGems, stars: this.stars, sec: stageSec(this.stageTicks), par: parSec(this.def) });
     }
   }
 
@@ -627,6 +627,8 @@ export function findClosure(work) {
 }
 
 /** 面の目標時間（秒）: 50 秒 ＋ 回収対象 1 体につき 2 秒（20 体で 90 秒・28 体で 106 秒） */
+/** 画面に出す面の秒。星の判定（経過 ≤ 目標）と食い違わないよう切り上げる（105.4 秒は 106 秒＝目標 105 秒を超えた） */
+export function stageSec(ticks) { return Math.ceil(ticks / 60 - 1e-9); }
 export function parSec(def) { return def.par || 50 + def.mush.length * 2; }
 /** 面の評価（星 1〜3）: ミスなし かつ 目標時間以内で 3、どちらか一方で 2、どちらもなければ 1 */
 export function stageStars(sec, misses, def) {

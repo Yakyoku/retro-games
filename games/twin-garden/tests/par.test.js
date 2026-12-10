@@ -35,3 +35,16 @@ test('クリアの一言: 足りなかったものだけを言う', async () => 
   assert.equal(starHint({ stars: 2, stageTicks: 60, stageMisses: 1, def }), 'ミスなしなら ★★★');
   assert.match(starHint({ stars: 1, stageTicks: (par + 1) * 60, stageMisses: 2, def }), new RegExp(`${par}\\[秒`));
 });
+
+test('画面の秒と星の判定が食い違わない（目標ちょうどを少し超えたら、表示も目標を超える）', async () => {
+  const { stageSec, parSec, stageStars } = await import('../shared/core/game.js');
+  const { starHint, parClock } = await import('../shared/ui/dom-ui.js');
+  const def = { par: 105, mush: [] };
+  for (const ticks of [105 * 60, 105 * 60 + 1, 105 * 60 + 24, 105 * 60 + 30, 104 * 60 + 40]) {
+    const fast = stageStars(ticks / 60, 0, def) === 3;
+    assert.equal(stageSec(ticks) <= parSec(def), fast, `ticks ${ticks}`);
+    const g = { stageTicks: ticks, stageMisses: 0, def, stars: stageStars(ticks / 60, 0, def) };
+    if (!fast) assert.match(starHint(g), /あと [1-9]/, '時間だけ足りないときは「あと N秒」');
+    assert.equal(/lost/.test(parClock(g)), !fast);
+  }
+});

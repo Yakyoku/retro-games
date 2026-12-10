@@ -263,3 +263,25 @@ test('消えた敵のモデルの形を片付け、共有の材質は残す', as
   assert.ok(geos.size > 5 && [...geos].every((g) => disposed.has(g)), `形 ${geos.size} 個をすべて捨てる`);
   for (const x of mats) assert.equal(disposed.has(x), !shared.has(x), '共有の材質は残し、その場で作った材質は捨てる');
 });
+
+test('ステージを作り直すと、そのステージの材質と絵も捨て、共有の材質の絵と使い回す絵は残す', async () => {
+  const THREE = await import('three');
+  const fs = await import('node:fs');
+  const { disposeModel } = await import('../play3d/dispose.js');
+  const { MAT } = await import('../play3d/models.js');
+  const own = new THREE.Texture(), glow = new THREE.Texture(); glow.userData.shared = true;
+  const baseMap = new THREE.Texture(); const base = new THREE.MeshStandardMaterial({ map: baseMap }); const copy = base.clone();
+  const grp = new THREE.Group();
+  const stoneMat = new THREE.MeshStandardMaterial({ map: own });
+  grp.add(new THREE.Mesh(new THREE.BoxGeometry(), stoneMat), new THREE.Mesh(new THREE.BoxGeometry(), copy), new THREE.Mesh(new THREE.BoxGeometry(), MAT.gold));
+  grp.add(new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ map: glow })));
+  const gone = new Set(); for (const x of [own, glow, baseMap, stoneMat, copy, MAT.gold]) x.addEventListener('dispose', () => gone.add(x));
+  disposeModel(grp, new Set([...Object.values(MAT), base]));
+  assert.ok(gone.has(own) && gone.has(stoneMat), 'ステージで作った絵と材質は捨てる');
+  assert.ok(!gone.has(glow), '使い回す絵（userData.shared）は残す');
+  assert.ok(gone.has(copy) && !gone.has(baseMap), '写した材質は捨てても、元の共有の材質の絵は残す');
+  assert.ok(!gone.has(MAT.gold), '共有の材質は残す');
+  const src = fs.readFileSync(new URL('../play3d/render3d.js', import.meta.url), 'utf8');
+  assert.match(src, /disposeGroup\(grp\) \{[^\n]*disposeModel\(c, /, 'setStage・額縁の作り直しは disposeModel で材質と絵まで捨てる');
+  assert.match(src, /_glowTex\.userData\.shared = true/, '光の粒の絵はステージをまたいで使い回すので残す');
+});

@@ -163,7 +163,9 @@ export class Renderer3D {
   // 消えた敵・弾・アイテムのモデルの形（と、そのモデルだけの材質）を GPU から片付ける。以前は捨てずに残り、
   // 敵が湧いては消えるたびに形が増え続けていた（30 秒で 72→285）。共有の材質（MAT）と共有の印の付いた形は残す
   disposeModel(m) { disposeModel(m, new Set(Object.values(MAT)), this.vr && this.vr.uiTex); } // MAT は作り直されることがあるので毎回取る（50 個ほど）
-  disposeGroup(grp) { for (const c of [...grp.children]) { grp.remove(c); c.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); } }
+  // ステージ・VR の額縁を作り直すときは、形だけでなくそのステージで作った材質と絵（地形の質感・空の幕・月・水と溶岩・隠し部屋）も捨てる。
+  // 以前は形だけで、ステージを進むたびに GPU の絵が 13→48 と増え続けた（Quest のメモリ対策・2026-12-10）。光の粒の絵 _glowTex は使い回すので userData.shared
+  disposeGroup(grp) { const sh = new Set(Object.values(MAT)); for (const c of [...grp.children]) { grp.remove(c); disposeModel(c, sh, this.vr && this.vr.uiTex); } }
   // 地形の質感: 1 マス 32 ドットのドット絵（石積み／岩肌・上面の草）。拡大しても滲ませない
   stoneTexture(th, kind, v = 0) { // v: 模様の種類（同じ素材で 4 通り。地形はマスごとに選んで繰り返しを目立たなくする）
     const N = 32, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d');
@@ -420,7 +422,7 @@ export class Renderer3D {
     const theme = g.def.theme, W = g.def.W, H = (a, b = 0) => { let h = (a * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
     const N = { graveyard: 9, village: 30, cave: 40, tower: 1, fortress: 22, citadel: 84 }[theme] || 0;
     this.farFx = null; if (!N) return;
-    if (!this._glowTex) { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'); const gr = x.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32); this._glowTex = new THREE.CanvasTexture(c); }
+    if (!this._glowTex) { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'); const gr = x.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32); this._glowTex = new THREE.CanvasTexture(c); this._glowTex.userData.shared = true; }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(N * 3), 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(N * 4), 4));
     const smoke = theme === 'village';
     const mat = new THREE.PointsMaterial({ size: { graveyard: 3.2, village: 7, cave: 2.2, tower: 9, fortress: 3.6, citadel: 3.4 }[theme], map: this._glowTex, transparent: true, depthWrite: false, vertexColors: true, blending: smoke ? THREE.NormalBlending : THREE.AdditiveBlending, fog: false });

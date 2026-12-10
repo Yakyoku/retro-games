@@ -36,3 +36,13 @@ test('お知らせ: 練習の説明は全部の行・ボーナスの時間は C.
   const { readFileSync } = fs;
   assert.ok(!/（20\[秒/.test(readFileSync(new URL('../shared/ui/dom-ui.js', import.meta.url), 'utf8')));
 });
+
+test('読みがなの文: 最後の 2 字（読みのかたまりは 1 字）と後ろの句読点は折り返さないまとまり', async () => {
+  const { ruby } = await import('../shared/ui/dom-ui.js');
+  assert.equal(ruby('[囲|かこ]んでみよう'), '<ruby>囲<rt aria-hidden="true">かこ</rt></ruby>んでみ<span class="nw">よう</span>');
+  assert.match(ruby('ミスなし（5れんさまで）'), /<span class="nw">まで）<\/span>$/);
+  assert.match(ruby('[角|かど]ごと[囲|かこ]もう'), /<span class="nw">もう<\/span>$/);
+  assert.match(ruby('[練習|れんしゅう]2 [植物|しょくぶつ]で[回復|かいふく]'), /<span class="nw">で<ruby>回復/);
+  assert.equal(ruby('ミス'), 'ミス');
+  assert.equal(ruby('[点|てん]'), '<ruby>点<rt aria-hidden="true">てん</rt></ruby>');
+});

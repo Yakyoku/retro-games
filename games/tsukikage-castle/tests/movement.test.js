@@ -545,3 +545,28 @@ test('つなぎ（着地→走り）: 走りながら跳んで着いた直後の
   assert.ok(n >= 5, `着地の回数 ${n}`); assert.ok(steady < 20, `走り続けの最大 ${steady}`);
   assert.ok(worst < 20, `着地→走りの関節の最大 ${worst.toFixed(1)}cm/コマ`);
 });
+
+test('やられ: 打たれた向きへ飛ばされ、前から打たれればのけぞって仰向けに、後ろから打たれれば前へつんのめってうつ伏せに倒れる（鎧が砕けるときも、倒れるときも）', async () => {
+  const { hurtPlayer } = await import('../shared/core.js');
+  for (const back of [false, true]) for (const face of [1, -1]) {
+    const g = createGame({ noEnemies: true, stage: 0 }); for (let i = 0; i < 400 && g.mode !== 'play'; i++) step(g, {});
+    const p = g.player; p.face = face; const from = p.x + (back ? -face : face);
+    hurtPlayer(g, from, 'enemy');
+    assert.equal(p.state, 'hurt'); assert.equal(p.hitBack, back); assert.equal(Math.sign(p.vx), Math.sign(p.x - from), '打たれた向きと逆へ飛ぶ');
+    step(g, {}); const H = knightPose(p, 0);
+    assert.ok(back ? H.lean > 0.3 : H.lean < -0.3, `鎧が砕ける形 ${back ? '前へつんのめる' : 'のけぞる'} ${H.lean}`);
+    if (back) assert.ok(H.armF[0] < 0 && H.armB[0] < 0, '後ろから打たれると腕が後ろへ流れる');
+    for (let i = 0; i < 200 && p.inv > 0; i++) { p.inv = 0; } // 無敵を切ってもう一度
+    p.inv = 0; p.face = face; hurtPlayer(g, p.x + (back ? -face : face), 'enemy');
+    assert.equal(p.state, 'dead'); assert.equal(p.hitBack, back); assert.equal(Math.sign(p.vx), back ? face : -face, '倒れるときも打たれた向きへ');
+    const lean = (t) => { p.deadT = t; return knightPose(p, 0).lean; };
+    assert.ok(back ? lean(0.1) > 0.3 : lean(0.1) < -0.3, '打たれた瞬間');
+    assert.ok(back ? lean(1) > 1.3 : lean(1) < -1.3, `倒れた形 ${back ? 'うつ伏せ' : '仰向け'} ${lean(1)}`);
+    p.deadT = 1; const J = knightJoints(knightPose(p, 0), 1);
+    assert.ok(back ? J.head[0] > 0.3 : J.head[0] < -0.3, `頭は倒れた側 ${J.head[0]}`);
+    assert.ok(J.head[1] < 0.5 && J.legF[1][1] < 0.45, '体が床に寝ている');
+  }
+  // 穴・溶岩・水では飛ばされない
+  const g = createGame({ noEnemies: true, stage: 0 }); for (let i = 0; i < 400 && g.mode !== 'play'; i++) step(g, {});
+  const { killPlayer } = await import('../shared/core.js'); killPlayer(g, 'pit'); assert.equal(g.player.vx, 0); assert.equal(g.player.hitBack, false);
+});

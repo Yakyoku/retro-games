@@ -122,7 +122,7 @@
       "name": "動き",
       "desc": "騎士と敵の動きを 32 の観点で実測して採点（足の位置の記録・グラフ・連続撮影）。点数は対象外を除いた平均の切り捨て",
       "score": 8,
-      "reason": "対象外 7 観点を除く 25 観点の平均 8.64。9 点は 歩き・方向転換・待機・上下半身連動・つなぎ・接触・反応と重さ・視線・カメラ・足首つま先・口目・揺れ物・足音タイミング・重心・アニメ原則・低スペック、残り 9 観点 8。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・stop-steps・land-run",
+      "reason": "対象外 7 観点を除く 25 観点の平均 8.68。9 点は 歩き・方向転換・待機・上下半身連動・つなぎ・接触・反応と重さ・視線・やられ・カメラ・足首つま先・口目・揺れ物・足音タイミング・重心・アニメ原則・低スペック、残り 8 観点 8。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・stop-steps・land-run・hit-dir",
       "plan": [
         "騎士は拾う動作を入れる（拾い物に触れた瞬間に手を伸ばす）。",
         "足音を床の材質（土・石・木・水たまり）で変え",
@@ -204,8 +204,9 @@
         },
         {
           "name": "やられ",
-          "score": 8,
-          "reason": "やられ・倒れのキーポーズと向き付きの吹き飛び、ボス 6 体それぞれの倒れ方（death・boss-deaths）。根拠の測定値はまだない"
+          "score": 9,
+          "reason": "打たれた向きで形と倒れ方が変わる: 前から（敵が顔の側）は後ろへのけぞり（前傾 −0.5）仰向けに倒れ、後ろからは前へつんのめり（前傾 +0.45）手を前に突いてうつ伏せ（前傾 +1.45）。吹き飛ぶ向きも打った敵の反対（前 vx −3.2/−1.5・後ろ +3.2/+1.5）、穴・溶岩・水は吹き飛ばない。ドット・ベクター・3D で同じポーズ（hit-dir）。ボス 6 体の倒れ方（boss-deaths）",
+          "updated": "2026-12-10"
         },
         {
           "name": "カメラ",
@@ -299,7 +300,7 @@
           "reason": "泳ぎがない（水は落ちると死ぬ）。空を飛ぶのは夜魔だけで、羽ばたきは別の観点で見る"
         }
       ],
-      "updated": "2026-12-10T00:52:45Z"
+      "updated": "2026-12-10"
     }
   ],
   "weekend": [
@@ -3105,6 +3106,24 @@
     {
       "at": "2026-12-10T00:52:45Z",
       "note": "動き: 着地から走りへ足が 1 コマで飛ばないよう接地の合わせ直しを 1 コマ 9cm までに（つなぎ 8→9、平均 8.64）",
+      "scores": {
+        "character": 10,
+        "art": 10,
+        "feel": 10,
+        "motion": 10,
+        "level": 10,
+        "enemies": 10,
+        "sound": 8,
+        "ui": 9,
+        "input": 9,
+        "vr": 9,
+        "perf": 9,
+        "movement": 8
+      }
+    },
+    {
+      "at": "2026-12-10T01:29:41Z",
+      "note": "動き: 打たれた向きで被弾の形と倒れ方（仰向け／うつ伏せ）と吹き飛ぶ向きを変える（やられ 8→9、平均 8.68）",
       "scores": {
         "character": 10,
         "art": 10,

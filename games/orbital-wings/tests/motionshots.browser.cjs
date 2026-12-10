@@ -222,6 +222,21 @@ const OUT = process.argv[2] || '.';
     for (let k = 0; k < 6; k++) { __snap(sh, lab(h, '撃たれた +' + k * 4 + 't'), h.x, h.y + 0.1, 3); __runR(4); }
     return sh.c.toDataURL();
   });
+  // F4. 砲台の気持ち（shared/mood.js turretMood）: 1 段目 = 撃つ前 30 tick から（いきり: 核の灯が強まり砲身が出る）、2 段目 = 撃たれた直後から（おびえ: 砲身が引っ込み狙いが震え灯が瞬く）。緑の線 = 砲台の中心
+  await save('motion-turret-mood.png', async () => {
+    __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true; const sh = __sheet(6, 2, 180);
+    const ttf = (e) => { const iv = g.fireInterval(e.rate ?? 120); return iv - (e.t + e.id * 17) % iv; };
+    const find = () => g.enemies.find((e) => e.type === 'turret' && !e.dead && e.hp >= 2 && e.x > g.camX + 8 && e.x < g.camX + 24 && ttf(e) === 40);
+    let e = null; for (let i = 0; i < 20000 && !(e = find()); i++) __run(1, { my: 0.05 });
+    if (!e) return sh.c.toDataURL();
+    const lab = (s) => { const m = e._v && e._v.tm; return `${s} 怖${m ? m.fear.toFixed(2) : '-'} 怒${m ? m.rage.toFixed(2) : '-'}`; };
+    const cross = () => { const i = sh.n - 1, cx = (i % sh.cols) * sh.cell + sh.cell / 2, cy = Math.floor(i / sh.cols) * (sh.cell + 26) + sh.cell / 2; sh.x.strokeStyle = '#00ff88'; sh.x.lineWidth = 1; sh.x.beginPath(); sh.x.moveTo(cx - 60, cy); sh.x.lineTo(cx + 60, cy); sh.x.moveTo(cx, cy - 60); sh.x.lineTo(cx, cy + 60); sh.x.stroke(); };
+    __runR(10);
+    for (let k = 0; k < 6; k++) { __snap(sh, lab(`前${ttf(e)}t`), e.x, e.y, 2.6); cross(); __runR(6); g.ebullets.length = 0; }
+    __runR(20); g.ebullets.length = 0; e.hitVx = 0.5; e.hitVy = 0; g.damage(e, 1, 0, e.x, e.y, e.z); e.hp = Math.max(1, e.hp);
+    for (let k = 0; k < 6; k++) { __runR(k === 0 ? 2 : 5); g.ebullets.length = 0; __snap(sh, lab(`被弾+${k === 0 ? 2 : 2 + k * 5}t`), e.x, e.y, 2.6); cross(); }
+    return sh.c.toDataURL();
+  });
   // G. 当たった向きのひるみ（正面の弾・斜め上からのミサイル。1 tick ごと）と、倒した時の破片の向き
   await save('motion-hit.png', async () => {
     __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true;

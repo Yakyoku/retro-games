@@ -2,7 +2,7 @@
 // 位置・向き・開閉・予告はゲームの状態（shared/enemies.js）をそのまま使う。毎フレームの割り当てはしない。
 import { face as picoFace } from '../shared/face.js';
 import { picoEyes, visorLook } from '../shared/gaze.js';
-import { walkerMood } from '../shared/mood.js';
+import { walkerMood, turretMood } from '../shared/mood.js';
 const LOOK3D = 2;
 import * as THREE from 'three';
 import { VIEW_W, VIEW_H, DEPTH, SHIELD, OPTION, PLAYER } from '../shared/config.js';
@@ -278,12 +278,14 @@ export class Chars3D {
         const iv = g.fireInterval(e.rate ?? 120), ts = (e.t + e.id * 17) % iv, rec = ts < 9 ? 1 - ts / 9 : 0, ca = Math.cos(e.aim), sa = Math.sin(e.aim);
         const tint = this.damageFx(e, x, y, z, 0.6);
         this.M3('turretBase', lx, ly, lz, rx, 0, 0, hs, hs, hs, f, tint);
-        this.M3('turretGun', lx - ca * rec * 0.14, ly - sa * rec * 0.14, lz, 0, 0, e.aim, hs, hs, hs, f, tint);    // 砲身の後座
+        const tm = turretMood((this.walkSt ||= new WeakMap()).get(e) || (this.walkSt.set(e, {}), this.walkSt.get(e)), e, iv - ts, this.dt || 1 / 60);   // 気持ち（shared/mood.js、2D と同じ式）
+        const sl = tm.slide - rec * 0.14;
+        this.M3('turretGun', lx + ca * sl, ly + sa * sl, lz, 0, 0, e.aim + tm.shake, hs, hs, hs, f, tint);    // 砲身の後座・おびえて引っ込む・撃つ前に出る
         const soon = iv - ts < 28 ? (28 - (iv - ts)) / 28 : 0;
         S.axis(SP.beam, lx + ca * 3.4, ly + sa * 3.4, lz, ca * 5, sa * 5, 0, 0.07, 0xff3020, 0.2 + soon * 0.6);        // 照準レーザー
         if (ts < 4) { S.put(SP.burst, lx + ca * 1.05, ly + sa * 1.05, lz, 1.5 - ts * 0.2, 1.5 - ts * 0.2, e.aim, 0xffd080, 1.3); }
         if (ts > 2 && ts < 30 && this.every(9)) this.smokePuff(x + ca * 0.9, y + sa * 0.9, z, 0.3, 0x8a8a94, ca * 0.6, sa * 0.6 + 0.3, 0.5, 0.35);   // 排熱
-        S.put(SP.glow, lx, ly + dir * 0.1, lz + 0.46, 0.4, 0.4, 0, 0xff4a2a, 0.6 + soon);
+        S.put(SP.glow, lx, ly + dir * 0.1, lz + 0.46, 0.4, 0.4, 0, 0xff4a2a, (0.6 + soon) * tm.blink);
         break;
       }
       case 'cannon': {

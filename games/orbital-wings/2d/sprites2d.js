@@ -3,7 +3,7 @@
 // R = Render2D（ctx, sp, fx, now, dt, cam, g, pal を持つ）
 import { face as picoFace } from '../shared/face.js';
 import { picoEyes, visorLook } from '../shared/gaze.js';
-import { walkerMood } from '../shared/mood.js';
+import { walkerMood, turretMood } from '../shared/mood.js';
 import { VIEW_W, VIEW_H, SHIELD, PLAYER } from '../shared/config.js';
 import { WALKER_GAIT, drawAngle } from '../shared/gait.js';
 import { blink, shipIdle, glanceTarget } from '../shared/idle.js';
@@ -523,13 +523,14 @@ function drawTurret(R, e, f, v) {
   v.rec = Math.max(0, (v.rec || 0) - R.dt * 5); v.heat = Math.max(0, (v.heat || 0) - R.dt * 0.9);
   const py = c0 ? 0.05 : -0.05;
   if (ttf < 34 && e.t > 36 && g.player.alive) aimLaser(ctx, Math.cos(e.aim) * 0.95, py + Math.sin(e.aim) * 0.95, e.aim, 7, (1 - ttf / 34) * 0.55 * (0.7 + 0.3 * Math.sin(R.now * 40)));
-  ctx.save(); ctx.translate(0, py); ctx.rotate(e.aim); ctx.translate(-v.rec * 0.16, 0); putF(ctx, R.sp, barrel, f);
+  const tm = turretMood(v.tm || (v.tm = {}), e, ttf, R.dt);   // 気持ち（shared/mood.js）: おびえ = 砲身が引っ込み狙いが震える、いきり = 撃つ前に灯が強まり砲身が出る
+  ctx.save(); ctx.translate(0, py); ctx.rotate(e.aim + tm.shake); ctx.translate(-v.rec * 0.16 + tm.slide, 0); putF(ctx, R.sp, barrel, f);
   if (v.rec > 0.5) { const k = (v.rec - 0.5) * 2; glowE(ctx, 1.2, 0, 0.5 * k, 0.16, '#ffe0a0', k); glow(ctx, 1.0, 0, 0.4 * k, '#ffb050', k); }
   if (ttf < 20) glow(ctx, 0.98, 0, 0.22 * (1 - ttf / 20) + 0.05, '#ff5a6a', 0.9);
   ctx.restore();
   putF(ctx, R.sp, base, f);
   const ey = 0;
-  glow(ctx, 0, ey, 0.26, '#ff4a2a', 0.45 + 0.3 * Math.sin(R.now * 5 + e.id));
+  glow(ctx, 0, ey, 0.26 * (1 + tm.rage * 0.4), '#ff4a2a', (0.45 + 0.3 * Math.sin(R.now * 5 + e.id)) * tm.lamp * tm.blink);
   if (v.heat > 0.05) { glowE(ctx, 0, c0 ? 0.37 : -0.37, 0.3, 0.1, '#ff8a3a', v.heat * 0.8); if (R.chance(14 * v.heat)) R.fx.smoke(R.ex + (R01() - 0.5) * 0.3, R.ey + (c0 ? 0.3 : -0.3), (R01() - 0.5) * 0.8, c0 ? -0.6 : 0.8, 0.22, 0.6, 0.4, 'steam'); }
 }
 function drawCannon(R, e, f, v) {

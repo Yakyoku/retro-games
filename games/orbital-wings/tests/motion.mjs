@@ -8,7 +8,7 @@ import { writeFileSync } from 'node:fs';
 import { WALKER_GAIT, drawAngle } from '../shared/gait.js';
 import { blink, shipIdle, GLANCE } from '../shared/idle.js';
 import { separate, CROWD, chasing, WAIT } from '../shared/crowd.js';
-import { walkerMood, MOOD } from '../shared/mood.js';
+import { walkerMood, MOOD, turretMood, TURRET_MOOD } from '../shared/mood.js';
 import { flinch, FLINCH, crumble, crumbles, CRUMBLE } from '../shared/react.js';
 import { flameSway, shipHeft, walkerSway, landSquash, ROLL, LANDING, tipSway, TIP_SWAY, TIP_GAIN, kickEvent, shipKick, KICK, blobJelly, JELLY } from '../shared/sway.js';
 import { FACE } from '../shared/face.js';
@@ -515,6 +515,24 @@ const file = process.argv[2];
     rage: { calm: avg(by.calm, 'rage'), crouch: avg(by.crouch, 'rage'), near: avg(by.near, 'rage'), wounded: avg(by.wounded, 'rage') },
     hitToCowerTicks: stat(react), maxStepPerTick: +step[step.length - 1].toFixed(3), p99StepPerTick: +step[Math.floor(step.length * 0.99)].toFixed(3),
     note: 'fear = おびえ（縮こまる・アンテナが垂れる・バイザーが震えて弱まる）、rage = いきり（胴を起こして乗り出す・バイザーが強く光る）。calm は自機が前にいない・無傷・ためていない時' };
+}
+// 20 喜怒哀楽: 砲台の気持ち（shared/mood.js turretMood）。撃つ前 30 tick・それ以外・傷ありの平均
+{
+  const by = { before: [], other: [], wounded: [] }; let hits = 0, hitFear = 0;
+  for (let stg = 1; stg <= 7; stg++) {
+    const g = new Game({ stage: stg, difficulty: 'normal', lives: 99, mode: 'practice', seed: 51 + stg, invincible: true }); const M = new Map();
+    for (let n = 0; n < 60 * 150 && !g.boss; n++) {
+      g.tick({ my: Math.sin(n / 50) * 0.5, fire: true }); g.drainEvents();
+      for (const e of g.enemies) { if (e.type !== 'turret' || e.dead) continue; const st = M.get(e.id) || M.set(e.id, {}).get(e.id), hp0 = st.hp;
+        const iv = g.fireInterval(e.rate ?? 120), ttf = iv - (e.t + e.id * 17) % iv, m = turretMood(st, e, ttf, TICK);
+        if (hp0 !== undefined && e.hp < hp0) { hits++; hitFear += m.fear; }
+        (e.hp < st.hp0 ? by.wounded : ttf < TURRET_MOOD.lead ? by.before : by.other).push(m); }
+    }
+  }
+  const avg = (a, k) => a.length ? +(a.reduce((x, m) => x + m[k], 0) / a.length).toFixed(3) : null;
+  out.turretMood = { params: TURRET_MOOD, ticks: { before: by.before.length, other: by.other.length, wounded: by.wounded.length }, rage: { before: avg(by.before, 'rage'), other: avg(by.other, 'rage'), wounded: avg(by.wounded, 'rage') },
+    fear: { before: avg(by.before, 'fear'), other: avg(by.other, 'fear'), wounded: avg(by.wounded, 'fear'), hitTick: hits ? +(hitFear / hits).toFixed(3) : null }, hits,
+    note: 'before = 撃つ前 30 tick（いきり: 核の灯が強まり砲身が前へ）、wounded = 撃たれて体力が減った後（おびえ: 砲身が引っ込み狙いが震え灯が瞬く）' };
 }
 const s = JSON.stringify(out, null, 1);
 if (file) writeFileSync(file, s + '\n'); else console.log(s);

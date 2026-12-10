@@ -175,6 +175,7 @@ static class Motion
             var perKind = new Dictionary<SpawnKind, (List<float> speed, float maxTurn)>();
             int overlapFrames = 0, touchFrames = 0, airFrames = 0, groupSameFrame = 0, groups = 0;
             var firstSeen = new Dictionary<int, int>();
+            var radiusOf = new Dictionary<SpawnKind, float>();
             for (int run = 0; run < 6; run++)
             {
                 var s = new Sim(T, areas, Difficulty.Standard, new AssistSettings(), run * 2 + 1); var r = new Rng((uint)(31 + run));
@@ -190,6 +191,7 @@ static class Motion
                         if (!firstSeen.ContainsKey(a.uid + run * 100000)) firstSeen[a.uid + run * 100000] = f;
                         float sp = (float)Math.Sqrt(a.vel.x * a.vel.x + a.vel.y * a.vel.y);
                         if (!perKind.TryGetValue(a.kind, out var pk)) pk = (new List<float>(), 0);
+                        radiusOf[a.kind] = a.radius;
                         if (sp > 0.5f)
                         {
                             pk.speed.Add(sp);
@@ -222,6 +224,24 @@ static class Motion
                 ["speed_max"] = Math.Round(kv.Value.speed.DefaultIfEmpty(0).Max(), 1),
                 ["max_turn_deg_per_frame"] = Math.Round(kv.Value.maxTurn, 1),
             });
+            // 大きさと速さの表：当たりの直径を機体の大きさとみなし、速さの中央値 ÷ 直径 ＝ 1 秒に自分の何倍進むか。
+            // 自機は機体の長さ 18・速さ T.playerSpeed、戦車は直径 12・最高 12/秒（Sim.DriveTank）。
+            var sizeSpeed = new Dictionary<string, object>();
+            sizeSpeed["Player"] = new Dictionary<string, object> { ["size"] = 18, ["speed_median"] = T.playerSpeed, ["lengths_per_s"] = Math.Round(T.playerSpeed / 18.0, 2) };
+            var med = new List<(float r, float v)>();
+            foreach (var kv in perKind)
+            {
+                var sp = kv.Value.speed.OrderBy(x => x).ToList(); if (sp.Count == 0) continue;
+                float m = sp[sp.Count / 2], r = radiusOf[kv.Key]; med.Add((r, m));
+                sizeSpeed[kv.Key.ToString()] = new Dictionary<string, object> { ["size"] = 2 * r, ["speed_median"] = Math.Round(m, 1), ["lengths_per_s"] = Math.Round(m / (2 * r), 2) };
+            }
+            sizeSpeed["Tank"] = new Dictionary<string, object> { ["size"] = 12, ["speed_median"] = 12, ["lengths_per_s"] = 1.0 };
+            o["size_speed"] = sizeSpeed;
+            // 大きい種類ほど遅いか：大きさの違う 2 種類の組のうち、大きい方が遅い組の割合（1 なら完全に一貫）
+            int pairs = 0, ok = 0;
+            for (int i = 0; i < med.Count; i++) for (int j = 0; j < med.Count; j++) if (med[i].r > med[j].r) { pairs++; if (med[i].v < med[j].v) ok++; }
+            o["size_slower_pair_ratio"] = Math.Round(ok / (double)Math.Max(1, pairs), 3);
+            o["player_faster_than_all_air"] = med.All(x => x.v < T.playerSpeed);
             o["air_overlap_frame_ratio"] = Math.Round(overlapFrames / (double)Math.Max(1, airFrames), 4);
             // 触れている（中心の距離が半径の和より近い）フレームの割合：重なり（0.71 倍）より緩い見方
             o["air_touch_frame_ratio"] = Math.Round(touchFrames / (double)Math.Max(1, airFrames), 4);

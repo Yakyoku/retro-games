@@ -35,7 +35,7 @@ export function startLoop(g) {
   g.loop = (g.loop || 1) + 1;
   const k = Math.min(g.loop, LOOP.maxLevel) - 1, base = DIFFICULTY[g.difficulty];
   g.diff = { ...base, barrelSpeed: base.barrelSpeed * LOOP.barrelSpeed ** k, barrelInterval: base.barrelInterval * LOOP.barrelInterval ** k,
-    hazardScale: base.hazardScale * LOOP.hazardScale ** k, ladderChance: Math.min(0.7, base.ladderChance + LOOP.ladderChance * k) };
+    hazardScale: base.hazardScale * LOOP.hazardScale ** k, liftScale: LOOP.liftSpeed ** k, ladderChance: Math.min(0.7, base.ladderChance + LOOP.ladderChance * k) };
   g.lives += LOOP.bonusLife;
   g.events.push({ type: 'loop', loop: g.loop });
   startStage(g, 0);
@@ -381,7 +381,7 @@ function tickWorld(g, frozen) {
   g.pops = g.pops.filter((pp) => pp.t < 1.0);
   // 昇降機
   for (const l of g.lifts) {
-    for (const c of l.cars) { c.prevY = c.y; c.y += l.dir * l.speed * DT; }
+    for (const c of l.cars) { c.prevY = c.y; c.y += l.dir * l.speed * (g.diff.liftScale || 1) * DT; }
     const span = l.gap * l.cars.length;
     for (const c of l.cars) {
       if (l.dir > 0 && c.y > l.yMax + 0.6) { c.y -= span; c.prevY = c.y; }

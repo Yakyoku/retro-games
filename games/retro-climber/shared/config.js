@@ -10,7 +10,7 @@ export const DIFFICULTY = {
 };
 export const DIFF_ORDER = ['easy', 'normal', 'hard'];
 // 2 周目以降（第4面の救出のあと、続けて第1面から）: 周ごとに樽を速く・間隔を短く・危険の周期を短く（最大 3 周目まで強くなる）
-export const LOOP = { barrelSpeed: 1.12, barrelInterval: 0.86, hazardScale: 0.9, ladderChance: 0.06, maxLevel: 3, bonusLife: 1 };
+export const LOOP = { barrelSpeed: 1.12, barrelInterval: 0.86, hazardScale: 0.9, ladderChance: 0.06, liftSpeed: 1.15, maxLevel: 3, bonusLife: 1 };   // liftSpeed: 第3面（樽がない）にも効かせる
 
 const JUMP_APEX = 1.1;   // m
 const GRAVITY = 14.0;    // m/s²（頂点 1.1m・滞空 約 0.79 秒・全速で約 2.4m 跳べる）

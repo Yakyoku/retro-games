@@ -380,7 +380,14 @@ export class ClimberModel {
     const fl = sp.flinch.step(V(), dt, 3, 0.5);
     const ctch = this.sp.catch ? this.sp.catch.step(0, dt, 2.6, 0.32) : 0; this.catchY = ctch;
     shoulderC.add(V(fl.x * 0.9, fl.y * 0.9 + dip * 0.05 + ctch, fl.z * 0.4));   /* 当たったら上体ごと押される・すくむ（手は保持点に残り、腕が届かない分は後の補正で寄せる） */
-    const shrug = sp.shrug.step(tremor * 0.6 + (mode === 'fall' ? 1 : 0), dt, 3, 0.7);
+    /* 長い待機のあくび（200 回目）: 両手でつかんで 20 秒以上止まっていると、2.6 秒のあくび（終わってから 15〜25 秒おき）（口を大きく開け、目を細め、頭を少し後ろへ倒し、肩を上げる）。
+       見回し（3 秒〜）・休む足（5 秒〜）より間隔の長い大きなしぐさ。動き出したらすぐやめる（0.25 秒で戻す） */
+    { const can = mode === 'climb' && held === 2 && (st.idle || 0) > 20 && !this.zapT;
+      if (!can) { this.yawnNext = null; if (this.yawnP != null) this.yawnP = Math.max(this.yawnP, 2.35); } else if (this.yawnNext == null) this.yawnNext = Math.random() * 3;
+      if (can && this.yawnP == null && (this.yawnNext -= dt) <= 0) { this.yawnP = 0; this.yawnNext = 15 + Math.random() * 10; }
+      let e = 0; if (this.yawnP != null) { const t = this.yawnP, sm = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }; e = t < 0.6 ? sm(t / 0.6) : t < 1.8 ? 1 : sm((2.6 - t) / 0.8); this.yawnP += dt; if (this.yawnP >= 2.6) this.yawnP = null; }
+      this.yawnE = e; }
+    const shrug = sp.shrug.step(tremor * 0.6 + (mode === 'fall' ? 1 : 0) + this.yawnE * 0.5, dt, 3, 0.7);
     // 腰: 肩の下にぶら下がる振り子
     /* 対角の連動: 右手を伸ばす間は腰を左足の上へ寄せて左脚で押し、右ひざは外へ開く（左手なら逆）。足は足場に残したまま。
        腰のばね（片手のとき 1.4Hz）を通すと伸ばし終わるまでに間に合わなかった（142 回目の計測）ので、ばねの後に足す */
@@ -435,6 +442,7 @@ export class ClimberModel {
     const fwdLocal = fwd.clone().applyQuaternion(torsoQ.clone().invert()); if (fwdLocal.z > -0.25) { fwdLocal.z = -0.25; fwdLocal.normalize(); } /* 真後ろ（カメラ）を見るときも首が回る範囲（正面から約 105°）で止める。超えると向きが反転した */
     let headQ = torsoQ.clone().multiply(new THREE.Quaternion().setFromUnitVectors(V(0, 0, -1), fwdLocal));
     const tilt = sp.headTilt.step(0, dt, 3, 0.5);
+    if (this.yawnE > 0) headQ.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.32 * this.yawnE, 0, 0)));   /* あくび: 頭を少し後ろへ（上を向く） */
     headQ.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, tilt * 0.9)));
     /* 頭の向き（世界での回転）を 1 秒 420° までに抑える。胴の揺れと視線の回転が重なると 99% 値で 835°/秒あり、人の振り向きより速かった。震え・しびれは抑えたあとに足す */
     if (this.headQPrev && dt > 0) { const a = this.headQPrev.angleTo(headQ), mx = 7.3 * dt; if (a > mx) headQ = this.headQPrev.clone().slerp(headQ, mx / a); }
@@ -526,7 +534,7 @@ export class ClimberModel {
       B['toe' + S].rotation.set(f.toe, 0, 0);                                    // つま先で立つと指の付け根が曲がる
     }
     // 表情
-    const ex = { ...(EXPR[st.expr] || EXPR.calm) }; if (tremor > 0.5 && st.expr === 'strain') ex.jaw = 0.22;
+    const ex = { ...(EXPR[st.expr] || EXPR.calm) }; if (tremor > 0.5 && st.expr === 'strain') ex.jaw = 0.22; if (this.yawnE > 0) { const e = this.yawnE; ex.jaw = Math.max(ex.jaw || 0, 0.95 * e); ex.blink = Math.max(ex.blink || 0, 0.8 * e); ex.browUp = Math.max(ex.browUp || 0, 0.45 * e); ex.smile = (ex.smile || 0) * (1 - e); ex.browDown = (ex.browDown || 0) * (1 - e); }
     this.expr.update(dt, ex, this.face);
     for (const tl of this.tails) {
       /* はちまきの端も体の動きで遅れて揺れる（上へ動くと端が下がり、横へ動くと反対へなびく）。止まると 0.3〜0.5 秒で収まる */

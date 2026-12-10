@@ -1,5 +1,6 @@
 // 画面の回転の点検（自動）。2D の遊ぶ画面で 1024×768→768×1024・375×667→667×375・667×375→375×667 に回し、
 //   canvas と描画バッファ・HUD が新しい画面に合うか、回した後に左右 2 本の指で赤は左・青は右へ動くか、指を置いたまま回ったら 2 人とも止まるか、例外がないかを調べる。
+//   3D の画面も同じ 3 通りに回し、カメラの縦横比が描画先に合うか・描画先が HUD の下から画面いっぱいか・盤の四隅が画面に入るか。
 //   結果 docs/rotate-audit.json。使い方（作品フォルダで）: VARIANT=all node tools/build.js && node tools/rotate-audit.mjs
 import { readFileSync, existsSync, statSync, writeFileSync } from 'node:fs';
 import { join, extname, dirname } from 'node:path';
@@ -47,6 +48,39 @@ for (const [a, b] of [[[1024, 768], [768, 1024]], [[375, 667], [667, 375]], [[66
   if (Math.abs(after.buf[0] / c[2] - 2) > 0.05) r.problems.push('描画バッファが画面に合わない');
   if (!(r.redDx < -0.5 && r.blueDx > 0.5)) r.problems.push('回した後の指で動かない');
   if (held > 0.02) r.problems.push('指を置いたまま回すと動き続ける');
+  if (errs.length) r.problems.push('例外');
+  bad += r.problems.length; out.push(r); console.log(JSON.stringify(r));
+  await ctx.close();
+}
+// 3D（画面の 3D）: 回した後にカメラの縦横比が描画先に合い、盤の四隅が画面に入るか
+for (const [a, b] of [[[1024, 768], [768, 1024]], [[375, 667], [667, 375]], [[667, 375], [375, 667]]]) {
+  const ctx = await browser.newContext({ viewport: { width: a[0], height: a[1] }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
+  await ctx.route('https://tg.test/**', (r) => {
+    let f = join(dist, decodeURIComponent(new URL(r.request().url()).pathname));
+    if (existsSync(f) && statSync(f).isDirectory()) f = join(f, 'index.html');
+    if (!existsSync(f)) return r.fulfill({ status: 404, body: '' });
+    r.fulfill({ status: 200, body: readFileSync(f), headers: { 'content-type': MIME[extname(f)] || 'application/octet-stream' } });
+  });
+  const page = await ctx.newPage(); const errs = []; page.on('pageerror', (e) => errs.push(e.message));
+  await page.goto('https://tg.test/experiments/02-vr/'); await page.waitForTimeout(2500);
+  await page.evaluate(() => window.__app.startGame('normal', 'arcade', 0)); await page.waitForTimeout(2500);
+  await page.setViewportSize({ width: b[0], height: b[1] }); await page.waitForTimeout(2500);
+  const m = await page.evaluate(() => {
+    const r3 = window.__r3, cam = r3.camera, c = window.__renderer.domElement, rc = c.getBoundingClientRect();
+    const hud = document.getElementById('hud')?.getBoundingClientRect();
+    r3.garden.updateMatrixWorld(true); cam.updateMatrixWorld(true);
+    const V = cam.position.constructor; let minX = 1, maxX = -1, minY = 1, maxY = -1;
+    for (const [x, y] of [[0, 0], [24, 0], [0, 18], [24, 18]]) {
+      const v = r3.garden.localToWorld(new V(x - 12, 0, y - 9)).project(cam);
+      minX = Math.min(minX, v.x); maxX = Math.max(maxX, v.x); minY = Math.min(minY, v.y); maxY = Math.max(maxY, v.y);
+    }
+    return { aspect: +cam.aspect.toFixed(4), cssAspect: +(rc.width / rc.height).toFixed(4), canvas: [Math.round(rc.x), Math.round(rc.y), Math.round(rc.width), Math.round(rc.height)], hudBottom: hud ? Math.round(hud.bottom) : 0, ndc: [minX, maxX, minY, maxY].map((q) => +q.toFixed(3)), screen: window.__app.screen };
+  });
+  const r = { view: '3d', from: a, to: b, ...m, errs, problems: [] };
+  if (Math.abs(m.aspect - m.cssAspect) > 0.01) r.problems.push('3D: カメラの縦横比が画面に合わない');
+  if (Math.abs(m.canvas[2] - b[0]) > 1 || Math.abs(m.canvas[1] + m.canvas[3] - b[1]) > 1) r.problems.push('3D: 描画先が画面に合わない');
+  if (m.canvas[1] < m.hudBottom - 1) r.problems.push('3D: 描画先が HUD の下');
+  if (m.ndc[0] < -1 || m.ndc[1] > 1 || m.ndc[2] < -1 || m.ndc[3] > 1) r.problems.push('3D: 盤の角が画面の外');
   if (errs.length) r.problems.push('例外');
   bad += r.problems.length; out.push(r); console.log(JSON.stringify(r));
   await ctx.close();

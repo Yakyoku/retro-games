@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-10T07:42:04.450Z",
+  "at": "2026-12-10T08:09:42.491Z",
   "problems": 0,
   "cases": [
     {
@@ -110,8 +110,8 @@
         ],
         "screen": "play"
       },
-      "redDx": -2.38,
-      "blueDx": 2.38,
+      "redDx": -2.43,
+      "blueDx": 2.43,
       "movedAfterRotateHeld": 0,
       "errs": [],
       "problems": []
@@ -167,9 +167,96 @@
         ],
         "screen": "play"
       },
-      "redDx": -2.42,
-      "blueDx": 2.42,
+      "redDx": -2.43,
+      "blueDx": 2.43,
       "movedAfterRotateHeld": 0,
+      "errs": [],
+      "problems": []
+    },
+    {
+      "view": "3d",
+      "from": [
+        1024,
+        768
+      ],
+      "to": [
+        768,
+        1024
+      ],
+      "aspect": 0.7928,
+      "cssAspect": 0.7928,
+      "canvas": [
+        0,
+        55,
+        768,
+        969
+      ],
+      "hudBottom": 55,
+      "ndc": [
+        -0.9,
+        0.9,
+        -0.428,
+        0.386
+      ],
+      "screen": "play",
+      "errs": [],
+      "problems": []
+    },
+    {
+      "view": "3d",
+      "from": [
+        375,
+        667
+      ],
+      "to": [
+        667,
+        375
+      ],
+      "aspect": 2.0151,
+      "cssAspect": 2.0151,
+      "canvas": [
+        0,
+        44,
+        667,
+        331
+      ],
+      "hudBottom": 44,
+      "ndc": [
+        -0.69,
+        0.69,
+        -0.766,
+        0.729
+      ],
+      "screen": "play",
+      "errs": [],
+      "problems": []
+    },
+    {
+      "view": "3d",
+      "from": [
+        667,
+        375
+      ],
+      "to": [
+        375,
+        667
+      ],
+      "aspect": 0.6019,
+      "cssAspect": 0.6019,
+      "canvas": [
+        0,
+        44,
+        375,
+        623
+      ],
+      "hudBottom": 44,
+      "ndc": [
+        -0.903,
+        0.903,
+        -0.331,
+        0.301
+      ],
+      "screen": "play",
       "errs": [],
       "problems": []
     }

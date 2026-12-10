@@ -1273,7 +1273,7 @@
   "motion": {
     "source": "キャラクターの動き 観点表（2026-12-09）https://claude.ai/artifact/8PqWE1CzxLi3chGfXkALGD",
     "measure": "tools/measure/motion.cjs（自動で登らせ毎 tick 記録）・docs/motion/measure-b1.txt・measure-b4.txt・expressions.png",
-    "avg": 8.88,
+    "avg": 8.9,
     "items": [
       {
         "no": 1,

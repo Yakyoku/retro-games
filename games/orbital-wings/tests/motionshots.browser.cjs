@@ -239,21 +239,44 @@ const OUT = process.argv[2] || '.';
   });
   // F5. ボスの部位に当たった向きのひるみ（shared/react.js bossFlinch）: 5 面のヒドラ。1 段目 = 中心より上の部位を右向きの弾で、2 段目 = 下の部位を同じ向きで。2 tick ごと（緑の線 = ボスの中心の水平）
   await save('motion-boss-flinch.png', async () => {
-    const sh = __sheet(6, 2, 240);
+    // 1・2 段目 = 上の部位／下の部位を右向きの弾で撃った後のコマ。3・4 段目 = 同じコマと「ひるみを止めた同じ瞬間」との差（変わった画素を桃色）。
+    // 弾・火花などの効果で変わる分を除くため、比べる相手は同じ瞬間を bossFlinch を止めて描いたもの。差の画素数と、ボスの縁が動いた最大の画素（等倍 1280×720）を書く
+    const { BOSS_FLINCH } = await import('/shared/react.js'); const keepP = { ...BOSS_FLINCH };
+    const sh = __sheet(6, 4, 220), stats = [];
     __ow.startGame('practice', 5, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true; g.debugSkipToBoss();
     for (let i = 0; i < 9000 && !(g.boss && g.boss.st !== 'enter'); i++) __run(1);
     const B = g.boss; if (!B) return sh.c.toDataURL(); __runR(30);
-    const ok = (q) => q.alive && !q.armor && q.hp > 1 && (!q.isOpen || q.isOpen(B));
-    const cross = () => { const i = sh.n - 1, cx = (i % sh.cols) * sh.cell + sh.cell / 2, cy = Math.floor(i / sh.cols) * (sh.cell + 26) + sh.cell / 2; sh.x.strokeStyle = '#00ff88'; sh.x.lineWidth = 1; sh.x.beginPath(); sh.x.moveTo(cx - 110, cy); sh.x.lineTo(cx + 110, cy); sh.x.stroke(); };
+    const R = __ow.renderer, ok = (q) => q.alive && !q.armor && q.hp > 1 && (!q.isOpen || q.isOpen(B));
+    const grab = () => { const c = R.canvas, x = c.getContext('2d'); return x.getImageData(0, 0, c.width, c.height); };
+    const diffs = [];
     for (const top of [true, false]) {
       const ps = B.parts.map((q, i) => [q, i]).filter(([q]) => ok(q)).sort((a, b) => top ? b[0].y - a[0].y : a[0].y - b[0].y); if (!ps.length) continue;
-      const [q, idx] = ps[0], cx = B.x, cy = B.y, keep = () => { g.ebullets.length = 0; };
-      B.hitVx = 0.5; B.hitVy = 0; g.damage(B, 2, idx, q.x, q.y, q.z); keep();
-      for (let k = 0; k < 6; k++) { __runR(k === 0 ? 1 : 2); keep(); __snap(sh, `${top ? '上' : '下'}の部位 +${k === 0 ? 1 : 1 + k * 2}t`, cx, cy, 9); cross(); }
-      __runR(30); keep();
+      const [q, idx] = ps[0], cx = B.x, cy = B.y;
+      B.hitVx = 0.5; B.hitVy = 0; g.damage(B, 2, idx, q.x, q.y, q.z); g.ebullets.length = 0;
+      for (let k = 0; k < 6; k++) {
+        __runR(k === 0 ? 1 : 2); g.ebullets.length = 0;
+        const now = R.lastNow, a = grab();
+        // 同じ瞬間をひるみなしで描き直す（時間は進めない）
+        Object.assign(BOSS_FLINCH, { push: 0, torque: 0, maxPush: 0, maxRot: 0 }); const v = B._v && B._v.bf, sv = v && { ...v }; if (v) { v.dx = 0; v.dy = 0; v.rot = 0; }
+        R.render(g, 1, now); const b0 = grab(); Object.assign(BOSS_FLINCH, keepP); if (v) Object.assign(v, sv);
+        R.render(g, 1, now);
+        __snap(sh, `${top ? '上' : '下'}の部位 +${k === 0 ? 1 : 1 + k * 2}t`, cx, cy, 9, now);
+        let n = 0; const d = new ImageData(a.width, a.height);
+        for (let i = 0; i < a.data.length; i += 4) { const dd = Math.abs(a.data[i] - b0.data[i]) + Math.abs(a.data[i + 1] - b0.data[i + 1]) + Math.abs(a.data[i + 2] - b0.data[i + 2]); if (dd > 60) { n++; d.data[i] = 255; d.data[i + 1] = 60; d.data[i + 2] = 200; d.data[i + 3] = 255; } else { const l = (a.data[i] + a.data[i + 1] + a.data[i + 2]) / 9; d.data[i] = d.data[i + 1] = d.data[i + 2] = l; d.data[i + 3] = 255; } }
+        diffs.push({ d, n, cx, cy, lab: `差 ${top ? '上' : '下'} +${k === 0 ? 1 : 1 + k * 2}t ${n}px` });
+        const bf = v ? { dx: +(v.dx * v.k0).toFixed(3), dy: +(v.dy * v.k0).toFixed(3), rotDeg: +(v.rot * v.k0 * 180 / Math.PI).toFixed(2) } : null; stats.push({ top, k, changed: n, bf });
+      }
+      __runR(40); g.ebullets.length = 0;
     }
+    // 差の画像をシートの 3・4 段目へ
+    const S = R.S, tmp = document.createElement('canvas');
+    for (const q of diffs) { tmp.width = q.d.width; tmp.height = q.d.height; tmp.getContext('2d').putImageData(q.d, 0, 0);
+      const px = (q.cx - R.cam) * S, py = ((R.canvas.height / S) - q.cy) * S, half = 9 * S / 2, i = sh.n++, ccx = (i % sh.cols) * sh.cell, ccy = Math.floor(i / sh.cols) * (sh.cell + 26);
+      sh.x.drawImage(tmp, px - half, py - half, half * 2, half * 2, ccx, ccy, sh.cell, sh.cell); sh.x.fillStyle = '#fff'; sh.x.font = '13px sans-serif'; sh.x.fillText(q.lab, ccx + 6, ccy + sh.cell + 18); }
+    window.__bfStats = stats;
     return sh.c.toDataURL();
   });
+  { const st = await pg.evaluate(() => window.__bfStats || null); if (st) { fs.writeFileSync(path.join(OUT, 'boss-flinch-diff.json'), JSON.stringify(st, null, 1)); console.log('boss-flinch-diff', JSON.stringify(st.map((r) => r.changed))); } }
   // G. 当たった向きのひるみ（正面の弾・斜め上からのミサイル。1 tick ごと）と、倒した時の破片の向き
   await save('motion-hit.png', async () => {
     __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true;

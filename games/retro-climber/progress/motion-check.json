@@ -1,5 +1,5 @@
 {
- "at": "2026-12-10T21:29:36.700Z",
+ "at": "2026-12-10T22:31:03.677Z",
  "heroHeightM": 0.95,
  "walk60": {
   "slideCm": [
@@ -171,12 +171,12 @@
     56
    ]
   ],
-  "blinks": 18,
+  "blinks": 17,
   "blinkIntervalS": [
-   1.53,
-   4.92
+   0.25,
+   4.55
   ],
-  "blinkDurS": 0.19,
+  "blinkDurS": 0.2,
   "breathCm": 4.19,
   "breathPeriodS": 2.86,
   "headLookDeg": 26,
@@ -233,8 +233,23 @@
    "name": "端でよろける",
    "worstOutCm": -9.1,
    "insideRate": 1
+  },
+  {
+   "name": "ベルトで踏ん張る（前へ運ばれる）",
+   "worstOutCm": -3.9,
+   "insideRate": 1
+  },
+  {
+   "name": "ベルトで踏ん張る（後ろへ運ばれる）",
+   "worstOutCm": -8.5,
+   "insideRate": 1
   }
  ],
+ "beltBrace": {
+  "comCmStill": -1.4,
+  "comCmCarriedForward": -6.5,
+  "comCmCarriedBack": 2.6
+ },
  "runStop": {
   "forwardDeg": 14,
   "backDeg": 5,

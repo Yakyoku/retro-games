@@ -131,7 +131,10 @@ const res = await page.evaluate(async () => {
       for (let i = 0; i < n; i++) { poseHero(h, typeof st === 'function' ? st(i) : st, 1 / 60); if (each || i === n - 1) { const c = com(h), [lo, hi] = support(h); if (hi > lo) r.push(Math.max(lo - c, c - hi, -Math.min(c - lo, hi - c))); } }
       return { name, worstOutCm: Math.round(Math.max(...r) * 1000) / 10, insideRate: +(r.filter((x) => x <= 0).length / r.length).toFixed(2) }; };
     out.balance = [test('待機', { ...base }), test('ハンマー持ち', { ...base, hammer: 5 }), test('ハンマー振り', (i) => ({ ...base, hammer: 5, swingT: Math.max(0.001, 0.22 - i / 60) }), 14, true),
-      test('歩き（全位相）', (i) => ({ ...base, moving: true, speedK: 1, walkPhase: i * 0.27 }), 90, true), test('止まり際の踏ん張り', { ...base, moving: true, braking: true, speedK: 0.6 }, 20), test('着地', (i) => ({ ...base, landT: Math.max(0, 0.16 - i / 60), landV: 9 }), 12, true), test('端でよろける', { ...base, teeter: 1, facing: 1 }, 180, true)];
+      test('歩き（全位相）', (i) => ({ ...base, moving: true, speedK: 1, walkPhase: i * 0.27 }), 90, true), test('止まり際の踏ん張り', { ...base, moving: true, braking: true, speedK: 0.6 }, 20), test('着地', (i) => ({ ...base, landT: Math.max(0, 0.16 - i / 60), landV: 9 }), 12, true), test('端でよろける', { ...base, teeter: 1, facing: 1 }, 180, true), test('ベルトで踏ん張る（前へ運ばれる）', { ...base, beltV: 1 }, 90, true), test('ベルトで踏ん張る（後ろへ運ばれる）', { ...base, beltV: -1 }, 90, true)];
+    // ベルトの上: 重心が運ばれる向きと逆へずれるか（足の範囲の中心からの cm。+ が体の前）
+    { const sh = (bv) => { const h = makeHero(); new THREE.Scene().add(h); h.rotation.y = Math.PI / 2; for (let i = 0; i < 90; i++) poseHero(h, { ...base, beltV: bv }, 1 / 60); const c = com(h), [lo, hi] = support(h); return Math.round((c - (lo + hi) / 2) * 1000) / 10; };
+      out.beltBrace = { comCmStill: sh(0), comCmCarriedForward: sh(1), comCmCarriedBack: sh(-1) }; }
     // 止まり際の余韻: 最高速から止まった直後 0.35 秒の上体の前への流れと揺り戻し（度）、収まるまで、重心が足の範囲に入っているか
     { const h = makeHero(); new THREE.Scene().add(h); h.rotation.y = Math.PI / 2; const lean = []; const r = [];
       for (let i = 0; i < 30; i++) poseHero(h, { ...base, moving: true, speedK: 1, walkPhase: i * 0.27 }, 1 / 60);

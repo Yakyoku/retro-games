@@ -381,6 +381,14 @@ export function poseHero(h, s, dt) {
   if (s.grabT > 0 && s.state !== 'dead' && !(s.swingT > 0)) { const k = 1 - s.grabT / 0.35, e = Math.sin(Math.PI * Math.min(1, k * 1.15));
     set(near.sh, -1.6 - 1.25 * e, 0, near.s * (0.15 + 0.2 * e), 30); set(near.el, -0.6 * (1 - e) - 0.1, 0, 0, 30);
     set(u.head, -0.35 * e, tgt.get(u.head)?.[1] ?? 0, 0, 24); }
+  // ベルトに運ばれて立っているとき: 運ばれる向きと逆へ上体を傾けて踏ん張る（腕を横へ広げ、脚を開いてひざを曲げ、小さく揺れる）
+  u.beltK = damp(u.beltK ?? 0, s.beltV && s.state === 'ground' && !s.moving && !(s.swingT > 0) && !(s.hammer > 0) ? 1 : 0, 6, dt);
+  if (u.beltK > 0.02) { const k = u.beltK, sg = Math.sign(s.beltV || u.beltSg || 1), ry = h.rotation.y, w = Math.sin(t * 5.3) * 0.035 + Math.sin(t * 8.1) * 0.015; u.beltSg = sg;
+    const tx = tgt.get(u.torso) || [0, 0, 0], L2 = 0.17 * k;
+    set(u.torso, tx[0] * (1 - k) - sg * Math.sin(ry) * L2 + w * k, (tx[1] || 0) * (1 - k), sg * Math.cos(ry) * L2 + w * 0.6 * k, 10);
+    for (const a of A) { const sx = tgt.get(a.sh) || [0, 0, 0]; set(a.sh, sx[0] * (1 - k) - 0.35 * k, 0, (sx[2] || 0) * (1 - k) + a.s * 0.6 * k, 12); set(a.el, -0.45 * k, 0, 0, 12); }
+    for (const l of L) { set(l.hp, -0.1 * k, 0, l.s * 0.09 * k, 12); set(l.kn, 0.22 * k, 0, 0, 12); set(l.ft, -0.08 * k, 0, 0, 12); }
+    bodyY -= 0.02 * k; }
   // はしごの上端から下りる: 引き上げの逆。しゃがんで前かがみになり両手で足場の縁をつかむ → 脚を横木へ下ろして登る姿勢へ（0.3 秒）
   if (s.mountT > 0 && s.state === 'climb') { const q = s.mountT / 0.3, e = q * q * (3 - 2 * q);
     bodyY -= 0.14 * e; set(u.torso, 0.55 * e, 0, 0, 26); set(u.head, -0.2 * e, 0, 0, 24);

@@ -45,6 +45,7 @@ namespace SkywardRuins
             titleRoot = UIF.Rect("TitleHeader", layer, new Vector2(0, 0.66f), new Vector2(1, 1), Vector2.zero, Vector2.zero);
             logo = UIF.Txt(titleRoot, "SKYWARD RUINS", 72, TextAnchor.MiddleCenter, new Color(0.95f, 0.96f, 1f), "Logo");
             logo.rectTransform.anchorMin = new Vector2(0, 0.42f); logo.fontStyle = FontStyle.Bold;
+            logo.rectTransform.offsetMin = new Vector2(24, 0); logo.rectTransform.offsetMax = new Vector2(-24, 0);   // 左右に余白：スマホ縦（375×667）の実ビルド撮影で、文字の縁取りが画面の端に付いていた（最適サイズは枠の幅で決まる）
             logo.resizeTextForBestFit = true; logo.resizeTextMinSize = 30; logo.resizeTextMaxSize = 72; logo.verticalOverflow = VerticalWrapMode.Truncate;
             var sh = logo.gameObject.AddComponent<Outline>(); sh.effectColor = new Color(0.1f, 0.15f, 0.25f, 0.9f); sh.effectDistance = new Vector2(3, -3);
             var sub = UIF.Txt(titleRoot, "空の遺跡 — 対空と対地を撃ち分ける縦スクロール・シューティング", 24, TextAnchor.UpperCenter, UIF.Accent, "Sub");

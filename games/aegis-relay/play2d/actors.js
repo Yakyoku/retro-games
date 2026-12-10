@@ -239,7 +239,7 @@ export function createActors(R, A, fx, terrain) {
           const fa = 96 * D, tele = smooth(fa - 30, fa, o.fireT), pu = 1 + 0.07 * Math.sin(time * (5 + stage * 2)) + tele * 0.16;
           A.spr(c, 'coreNucleus', x, y, 0, pu); flashOver(c, 'coreNucleus', x, y, 0, pu, pu, fl);
           c.strokeStyle = 'rgba(8,2,8,.85)'; c.lineWidth = 2.6; c.beginPath(); c.arc(x, y, 25.6, 0, TAU); c.stroke();
-          c.strokeStyle = '#ff4fa8'; c.lineWidth = 1.5; c.beginPath(); c.arc(x, y, 25.6, -Math.PI / 2, -Math.PI / 2 + TAU * ratio); c.stroke();
+          c.strokeStyle = '#ff8a3a'; /* 193 回目: 耐久の輪を桃色→橙（桃色の敵弾の中でコアの輪郭が紛れた） */ c.lineWidth = 1.5; c.beginPath(); c.arc(x, y, 25.6, -Math.PI / 2, -Math.PI / 2 + TAU * ratio); c.stroke();
           break;
         }
       }
@@ -270,12 +270,12 @@ export function createActors(R, A, fx, terrain) {
           A.glow(c, col, x + lerp(PANEL_TRACE[i], PANEL_TRACE[i + 2], u), y + lerp(PANEL_TRACE[i + 1], PANEL_TRACE[i + 3], u), 2.6, 0.95);
           A.glow(c, col, x, y, run ? 12 + 2 * Math.sin(time * 10) : 9, run ? 0.5 : 0.2); break;
         }
-        case 'core': { const ratio = o.hp / o.hp0, fa = 96 * fireMul(g), tele = smooth(fa - 30, fa, o.fireT); A.glow(c, 'pink', x, y, 17 + 3 * Math.sin(time * 6) + tele * 9, 0.6 + tele * 0.4); if (tele > 0.1) A.glow(c, 'white', x, y, 9 * tele, tele * 0.8);
+        case 'core': { const ratio = o.hp / o.hp0, fa = 96 * fireMul(g), tele = smooth(fa - 30, fa, o.fireT); A.glow(c, 'orange', x, y, 17 + 3 * Math.sin(time * 6) + tele * 9, 0.45 + tele * 0.4); if (tele > 0.1) A.glow(c, 'white', x, y, 9 * tele, tele * 0.8);
           // 顔は光の上に描く（光に埋もれて目が見えなくならないように）
           c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; coreFace(c, x, y, g.area, ratio > 0.75 ? 0 : ratio > 0.5 ? 1 : ratio > 0.25 ? 2 : 3, tele, (o.flash / 6) * 0.9, F); c.globalCompositeOperation = 'lighter';
-          for (let k = 0; k < 8; k++) { const a = k * TAU / 8 + time * 0.12 + TAU / 16; A.glow(c, ratio < 0.5 ? 'red' : 'pink', x + Math.cos(a) * 19.8, y + Math.sin(a) * 19.8, 2, 0.4 + 0.4 * Math.sin(time * 5 + k)); }
+          for (let k = 0; k < 8; k++) { const a = k * TAU / 8 + time * 0.12 + TAU / 16; A.glow(c, ratio < 0.5 ? 'red' : 'orange', x + Math.cos(a) * 19.8, y + Math.sin(a) * 19.8, 2, 0.4 + 0.4 * Math.sin(time * 5 + k)); }
           /* 104 回目: コアの迫力（大きな鼓動の波・地面を走る 4 本の光の筋・撃つ前に外から縮む輪）。弱るほど鼓動が速く赤くなる */
-          { const beat = 1.7 - (1 - ratio) * 0.8, ph = (time % beat) / beat, hot = ratio < 0.5, cs = hot ? '255,80,90' : '255,90,180';
+          { const beat = 1.7 - (1 - ratio) * 0.8, ph = (time % beat) / beat, hot = ratio < 0.5, cs = hot ? '255,70,60' : '255,140,60';
             c.lineWidth = 2.6 * (1 - ph) + 0.6; c.strokeStyle = `rgba(${cs},${(0.6 * (1 - ph) ** 1.5).toFixed(3)})`; c.beginPath(); c.arc(x, y, 27 + ph * 38, 0, TAU); c.stroke();
             for (let k = 0; k < 4; k++) { const a = k * TAU / 4 - time * 0.35, r0 = 28, r1 = 46 + 4 * Math.sin(time * 3 + k), q = 0.35 + 0.25 * Math.sin(time * 6 + k * 1.7);
               c.lineWidth = 2.2; c.strokeStyle = `rgba(${cs},${q.toFixed(3)})`; c.beginPath(); c.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0); c.lineTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1); c.stroke(); } // 筋の先に光の玉は置かない（敵弾と紛らわしい）
@@ -765,7 +765,7 @@ export function createActors(R, A, fx, terrain) {
       const tele = time % 6 > 4.6 ? 1 : 0, y = bob * 0.6;
       c.imageSmoothingQuality = 'high'; coreSpikes(c, 0, y, -time * 0.25, 0); A.spr(c, 'coreBase', 0, y); A.spr(c, 'coreArmor0', 0, y, time * 0.12);
       A.spr(c, 'coreRingA', 0, y, time * 0.9); A.spr(c, 'coreRingB', 0, y, -time * 1.5); A.spr(c, 'coreNucleus', 0, y, 0, 1 + 0.07 * Math.sin(time * 5) + tele * 0.16);
-      c.globalCompositeOperation = 'lighter'; A.glow(c, 'pink', 0, y, 17 + 3 * Math.sin(time * 6) + tele * 9, 0.5 + tele * 0.4);
+      c.globalCompositeOperation = 'lighter'; A.glow(c, 'orange', 0, y, 17 + 3 * Math.sin(time * 6) + tele * 9, 0.4 + tele * 0.4);
       c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; coreFace(c, 0, y, 0, 0, tele, 0, F);
     } else if (kind === 'dock') { // 金色の格納庫。とびらが ゆっくり開いたり閉じたりする
       const open = 0.12 + 0.3 * (0.5 + 0.5 * Math.sin(time * 1.3)), sx = 1 - open * 0.9;

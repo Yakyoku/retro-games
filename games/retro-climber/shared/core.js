@@ -565,7 +565,7 @@ function collide(g) {
       if (ob.kind === 'crate' && o.still && g.tut) o.gone = true;
       addScore(g, SCORE.smash, ob.cx, ob.cy + 0.6);
       g.stats.smashes++;
-      g.events.push({ type: 'smash', kind: ob.kind, x: ob.cx, y: ob.cy });
+      g.events.push({ type: 'smash', kind: ob.kind, x: ob.cx, y: ob.cy, id: o.id, dir: g.player.facing });
       if (g.tut && ob.kind === 'barrel') g.tut.flags.smash = true;
       continue;
     }

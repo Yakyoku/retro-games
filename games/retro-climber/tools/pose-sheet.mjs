@@ -1,5 +1,5 @@
 // 鉄骨レスキュー — 動きのコマ並べ（「動き」観点の連続スクショ）。本物のモデル（models.js）を論理と同じ状態で動かし、横に並べて 1 枚に撮る。
-// 使い方（ビルド後）: node games/retro-climber/tools/pose-sheet.mjs [run|turn|stepturn|talk|gait|mount|bonk|grab|jump|hit|climb|hands|gaze|idle|faces|all] → progress/shots/pose-<名前>.jpg
+// 使い方（ビルド後）: node games/retro-climber/tools/pose-sheet.mjs [run|turn|stepturn|talk|gait|mount|botbreak|bonk|grab|jump|hit|climb|hands|gaze|idle|faces|all] → progress/shots/pose-<名前>.jpg
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { join, extname, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,11 +15,11 @@ await page.route(O + '/**', (r) => { let p = new URL(r.request().url()).pathname
 await page.goto(O + '/build-info.json');
 await page.setContent('<!doctype html><html><body style="margin:0;background:#20262e"><canvas id="c" width="1600" height="420"></canvas></body></html>');
 await page.addScriptTag({ type: 'importmap', content: JSON.stringify({ imports: { three: O + '/vendor/three/three.module.js', 'three/addons/': O + '/vendor/three/addons/' } }) });
-const names = want === 'all' ? ['run', 'turn', 'stepturn', 'talk', 'gait', 'mount', 'bonk', 'grab', 'jump', 'hit', 'climb', 'hands', 'gaze', 'idle', 'faces'] : [want];
+const names = want === 'all' ? ['run', 'turn', 'stepturn', 'talk', 'gait', 'mount', 'botbreak', 'bonk', 'grab', 'jump', 'hit', 'climb', 'hands', 'gaze', 'idle', 'faces'] : [want];
 for (const name of names) {
   const labels = await page.evaluate(async ([name, O]) => {
     const THREE = await import('three');
-    const { makeHero, poseHero, makeCaptive, poseCaptive } = await import(O + '/shared/render/models.js');
+    const { makeHero, poseHero, makeCaptive, poseCaptive, makeBot, poseBot, breakBot } = await import(O + '/shared/render/models.js');
     const core = await import(O + '/shared/core.js');
     const r = window.__r || (window.__r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true }));
     r.setSize(1600, 420, false);
@@ -78,6 +78,15 @@ for (const name of names) {
       [0, 1, 2, 3].forEach((q, i) => { const h = makeHero(); h.rotation.y = 0.62; const n = 60 + Math.round(q * 0.19 * 60 / 2); for (let k = 0; k < n; k++) poseHero(h, { ...B, walkPhase: k * 0.27 }, 1 / 60); h.position.set((i - 3.5) * 1.1, 0, 0); sc.add(h); labels.push(`テツ ${q}/4 歩`); });
       [0, 1, 2, 3].forEach((q, i) => { const m = makeCaptive(); m.rotation.y = 0.62; const n = 60 + Math.round(q * 0.3 * 60 / 2); for (let k = 0; k < n; k++) poseCaptive(m, { state: 'run', yaw: 0.62 }, 1 / 60); m.userData.bub.visible = false; m.position.set((i + 0.5) * 1.1, 0, 0); sc.add(m); labels.push(`ミナ ${q}/4 歩`); });
       cam.top = 1.75; cam.bottom = -0.05; cam.updateProjectionMatrix(); r.render(sc, cam); return labels;
+    }
+    // ロボを壊した（右向きに打った）: 上の半球が回りながら飛んで落ち、台はつぶれて傾き、火花が散る（0.8 秒で消える）
+    if (name === 'botbreak') {
+      const labels = [];
+      [-1, 0, 4, 8, 14, 20, 30, 44].forEach((f, i) => { const o = makeBot(); o.rotation.y = 0.5; for (let k = 0; k < 30; k++) poseBot(o, { x: 0, dir: 1, idx: 0, paused: true }, 1 / 60, k / 60);
+        if (f >= 0) { breakBot(o, 1); for (let k = 0; k <= f; k++) poseBot(o, { x: 0, dir: 1, idx: 0 }, 1 / 60, 0.5 + k / 60); }
+        o.position.set((i - 3.5) * 1.1, 0, 0); sc.add(o); labels.push(f < 0 ? '打つ前' : `${f}f`); });
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(9, 0.05, 0.6), new THREE.MeshStandardMaterial({ color: 0x8a3a2a })); floor.position.y = -0.025; sc.add(floor);
+      cam.top = 1.2; cam.bottom = -0.1; cam.updateProjectionMatrix(); r.render(sc, cam); return labels;
     }
     // 口ぱく: ミナの「たすけて！」（おびえ顔）と「ありがとう」（ふつうの顔）が出てからの口（顔を正面から拡大）
     if (name === 'talk') {

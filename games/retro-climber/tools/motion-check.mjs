@@ -16,7 +16,7 @@ await page.goto(O + '/build-info.json');
 await page.addScriptTag({ type: 'importmap', content: JSON.stringify({ imports: { three: '/vendor/three/three.module.js', 'three/addons/': '/vendor/three/addons/' } }) });
 const res = await page.evaluate(async () => {
   const THREE = await import('three');
-  const { makeHero, poseHero, makeCaptive, poseCaptive, makeBot, poseBot, makeGiant, poseGiant, makeBarrel, kickBarrel, poseBarrel } = await import('/shared/render/models.js');
+  const { makeHero, poseHero, makeCaptive, poseCaptive, makeBot, poseBot, makeGiant, poseGiant, makeBarrel, kickBarrel, poseBarrel, breakBot, BOT_BREAK_S } = await import('/shared/render/models.js');
   const core = await import('/shared/core.js'); const { STAGES } = await import('/shared/stages.js'); const { MOVE, HAMMER, SIZE, TEMPO } = await import('/shared/config.js');
   const V = (o, x = 0, y = 0, z = 0) => { const v = new THREE.Vector3(x, y, z); o.localToWorld(v); return v; };
   const base = { state: 'ground', vy: 0, moving: false, walkPhase: 0, climbPhase: 0, hammer: 0, swingT: 0, landT: 0, pullT: 0, deadT: 0, facing: 1 };
@@ -268,6 +268,11 @@ const res = await page.evaluate(async () => {
     const gap = (lt) => { const g = makeHero(); new THREE.Scene().add(g); g.rotation.y = Math.PI; let r = []; for (let k = 0; k < 40; k++) { g.position.set(0, y, 0.24); poseHero(g, { ...base, state: 'climb', climbPhase: y * 4.5, heroY: y, rungBase: 0.25, ladderTop: lt }, 1 / 60); }
       g.updateMatrixWorld(true); for (const a of g.userData.arms) { const v = new THREE.Vector3(); a.hand.getWorldPosition(v); r.push(+v.y.toFixed(2)); } return r; };
     out.ladderMount = { bodyDipCm: Math.round(-dip * 100), torsoForwardDeg: Math.round(torsoMax * 180 / Math.PI), maxJointStepDegPerFrame: Math.round(maxStep * 180 / Math.PI), handsAtTopY: gap(y), handsAtTopYOld: gap(null), topRungY: 2.05, railTopY: y + 0.57 }; }
+  // ---- 31. ロボを壊した: 上の半球の飛ぶ高さ・横の距離・回転・はね返り、台のつぶれ、消えるまで
+  { const o = makeBot(); new THREE.Scene().add(o); for (let k = 0; k < 30; k++) poseBot(o, { x: 0, dir: 1, idx: 0, paused: true }, 1 / 60, k / 60);
+    breakBot(o, 1); const u = o.userData; let top = 0, bounces = 0, pv = 0, sq = 1;
+    for (let k = 0; k < Math.round(BOT_BREAK_S * 60); k++) { poseBot(o, { x: 0, dir: 1, idx: 0 }, 1 / 60, k / 60); top = Math.max(top, u.head.position.y); if (pv < 0 && u.brk.vy > 0) bounces++; pv = u.brk.vy; sq = Math.min(sq, u.body.scale.y); }
+    out.botBreak = { domeTopCm: Math.round(top * 100), domeTravelCm: Math.round(u.head.position.x * 100), domeSpinTurns: +(u.brk.rot / (2 * Math.PI)).toFixed(1), bounces, baseSquash: +sq.toFixed(2), goneAfterS: BOT_BREAK_S }; }
   // ---- 15. やられ: 原因と当たった向きで反応が変わるか（倒れる向き・飛ばされる距離・最高点・つぶれ）
   { const one = (c, hd) => { const h = makeHero(); new THREE.Scene().add(h); h.rotation.y = 0.62; let top = 0, dx = 0, sq = 1;
       for (let i = 0; i <= 120; i++) { h.position.set(0, 0, 0); poseHero(h, { ...base, state: 'dead', deadT: i / 60, deathCause: c, hitDir: hd }, 1 / 60); top = Math.max(top, h.userData.body.position.y); dx = h.position.x; sq = Math.min(sq, h.userData.squash); }

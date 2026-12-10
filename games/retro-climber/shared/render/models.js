@@ -875,8 +875,23 @@ export function makeBot() {
 // ・向き変え: 端で止まっている間にばねで回り、正面（こちら）を通って向きを変える（前は 1 フレームで反転）
 // ・重さ: 走ると前へ傾き、止まると揺り戻して後ろへ少し反る（減衰の弱いばね）
 // ・車輪: 進んだ距離 ÷ 半径だけ回す（滑らない）。・個体差: 番号で揺れの速さ・位相・目の動きを変える
+// ロボを壊した: 上の半球（目・アンテナ）が打たれた向きへ回りながら飛び、台はつぶれて傾き、火花が散って 0.8 秒で消える
+export function breakBot(obj, dir) { const u = obj.userData; const y0 = u.body.position.y + 0.18; u.body.parent.add(u.head); u.head.scale.set(1, 1, 1); if (!u.cap) { u.cap = mesh(G('botCap', () => new THREE.CircleGeometry(0.26, 24).rotateX(Math.PI / 2)), M('botDark'), 0, 0.002, 0); u.head.add(u.cap); }   /* 半球の底のふた（中が空洞に見えないように） */ u.brk = { t: 0, dir: dir || 1, hx: 0, hy: y0, vx: (dir || 1) * 1.0, vy: 2.8, rot: 0 }; }   // 半球は台から外して飛ばす（台のつぶれに引きずられない）
+export const BOT_BREAK_S = 0.8;
+function poseBotBroken(u, dt) {
+  const b = u.brk; b.t += dt;
+  const n = Math.max(1, Math.ceil(dt * 240)), h = dt / n;
+  for (let i = 0; i < n; i++) { b.vy -= 14 * h; b.hx += b.vx * h; b.hy += b.vy * h; const low = 0.01 + Math.max(0.26 * Math.abs(Math.sin(b.rot)), -0.286 * Math.cos(b.rot), 0);   /* 回った向きでの半球のいちばん低い点（床にめり込まない） */ if (b.hy < low) { b.hy = low; } if (b.hy <= low && b.vy < 0) { b.vy *= -0.35; b.vx *= 0.5; } if (b.t < 0.45) b.rot += b.dir * 9 * h * Math.min(1, Math.abs(b.vx) + 0.15); else { const goal = Math.round(b.rot / (2 * Math.PI)) * 2 * Math.PI; b.rot += (goal - b.rot) * Math.min(1, 12 * h); } }   // 0.45 秒後は起き上がって伏せた向き（底が下）に落ち着く
+  u.head.position.set(b.hx, b.hy, 0); u.head.rotation.set(0, 0, -b.rot);
+  const q = Math.min(1, b.t / 0.12);   // 台は 0.12 秒でつぶれて打たれた向きへ傾く
+  u.body.scale.set(1 + 0.25 * q, 1 - 0.45 * q, 1 + 0.25 * q); u.body.rotation.z = -b.dir * 0.35 * q;
+  u.e.scale.y = 0.8 * Math.max(0.1, 1 - b.t * 3);   // 目の光が消える
+  u.sparks.forEach((sp, i) => { const a = i * 1.57 + 0.4; const r = 0.15 + b.t * 1.4; sp.position.set(Math.cos(a) * r, Math.max(0.03, 0.3 + Math.sin(a) * r * 0.6 + 1.2 * b.t - 2.5 * b.t * b.t), 0.1); sp.visible = b.t < 0.5; sp.scale.setScalar(1.4 - b.t * 2); });
+  u.wheels.forEach((w, i) => { w.rotation.z = (i ? 1 : -1) * 0.5 * q; });
+}
 export function poseBot(obj, s, dt, t) {
   const u = obj.userData, R = 0.07, k = s.idx || 0;
+  if (u.brk) { poseBotBroken(u, dt); return; }
   const v = u.lastX == null || dt <= 0 ? 0 : (s.x - u.lastX) / dt; u.lastX = s.x;
   const yawT = s.dir > 0 ? 0.9 : -0.9;
   if (u.yaw == null) u.yaw = yawT;

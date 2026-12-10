@@ -6,7 +6,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { surfaceY, liftCars, ventState } from '../core.js';
 import { BARREL, MOVE } from '../config.js';
 import { getTextures, skylineTexture, THEMES } from './textures.js';
-import { makeHero, poseHero, makeGiant, poseGiant, makeCaptive, poseCaptive, makeBarrel, kickBarrel, poseBarrel, makeCrate, makeBolt, makeBot, poseBot, makeHammer } from './models.js';
+import { makeHero, poseHero, makeGiant, poseGiant, makeCaptive, poseCaptive, makeBarrel, kickBarrel, poseBarrel, makeCrate, makeBolt, makeBot, poseBot, breakBot, BOT_BREAK_S, makeHammer } from './models.js';
 
 export const DEPTH = 1.6;           // 足場の奥行き（m）
 const BEAM_Z = DEPTH / 2 - 0.06;
@@ -537,6 +537,7 @@ export class World {
   onEvents(g) {
     for (const e of g.events) {
       if (e.type === 'land' && e.drop > 0.25) this.puff(g.player.x, g.player.y, Math.min(6, 3 + Math.round(e.drop * 2)), { spread: 0.3 + Math.min(0.3, e.drop * 0.15) });
+      else if (e.type === 'smash' && e.kind === 'bot') { this.puff(e.x, e.y - 0.25, 6, { spread: 0.55, color: 0x9aa0a8, size: 0.42, up: 0.9, life: 0.6 }); this.puff(e.x, e.y + 0.1, 4, { spread: 0.7, color: 0xffd040, size: 0.18, up: 1.6, life: 0.35 }); const en = this.pool.get(e.id); if (en) breakBot(en.obj, e.dir); }   /* ロボは木片ではなく煙と火花。体は poseBot が壊れる動きにする */
       else if (e.type === 'smash') { this.puff(e.x, e.y - 0.25, 7, { spread: 0.6, color: 0xc9b08a, size: 0.5, up: 1.0, life: 0.7 }); this.chips(e.x, e.y); }
       else if (e.type === 'barrelBounce') { this.puff(e.x, e.y, 2, { spread: 0.25, size: 0.26, up: 0.4 }); const en = this.pool.get(e.id); if (en) kickBarrel(en.obj, e.v || 0); }   /* 着地の速さに応じてつぶれる */
       else if (e.type === 'throw' && g.boss) this.puff(g.boss.x, g.boss.y, 5, { spread: 0.5, size: 0.4, up: 0.5 });
@@ -701,8 +702,9 @@ export class World {
       e.obj.position.set(x, y, 0); e.obj.userData.spin.rotation.z = -b.spin;
     }
     for (const b of g.bots) {
+      { const old = this.pool.get(b.id); if (old && b.alive && old.obj.userData.brk) { this.dyn.remove(old.obj); this.pool.delete(b.id); } }   // ミスで復帰点に戻りロボが生き返ったら、壊れた模型を作り直す
       const e = this.entity(b.id, makeBot);
-      e.obj.visible = b.alive;
+      const brk = e.obj.userData.brk; e.obj.visible = b.alive || (!!brk && brk.t < BOT_BREAK_S);
       const [x, y] = this.lerp(b.id, alpha, b.x, b.y);
       e.obj.position.set(x, y, 0);
       // 気づき: 主人公が同じ階の 2.5m 以内なら主人公を、そうでなく別のロボが 1.5m 以内ならそのロボを目で追う

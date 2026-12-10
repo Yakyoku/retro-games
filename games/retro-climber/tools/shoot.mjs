@@ -141,6 +141,15 @@ const SCENES = {
       G.renderer.render(G.world.root.parent.parent || G.world.root.parent, G.cam); });
     await p.waitForTimeout(300); } },
   // ロボが端で止まり、正面を通って向きを変えるところ（体の傾きの揺り戻し・目のきょろきょろ）
+  botsmash: { q: '?start=5&debug', w: 1920, h: 1080, dpr: 2, crop: { target: 'bot', w: 0.34, h: 0.3 }, run: async (p) => { await waitPlay(p, 90000);
+    // ロボの横にハンマーを持って立ち、打った 0.13 秒後（半球が飛んでいる途中）を撮る
+    await p.evaluate(() => { const g = window.__game.run.g, pl = g.player; pl.invT = 1e9; if (g.boss) g.boss.timer = 1e9; g.barrels.length = 0; const b = g.bots[0]; b.pause = 9; b.dir = 1;
+      const plat = g.stage.byId[pl.plat]; pl.hammerT = 8; pl.facing = 1; pl.y = b.y; pl.plat = b.plat || pl.plat; pl.x = b.x - 0.7; pl.state = 'ground'; });
+    await p.keyboard.down('KeyF');
+    await p.evaluate(() => new Promise((ok) => { const t0 = performance.now(); const f = () => { const o = window.__game.world.pool.get('bot0')?.obj, br = o?.userData.brk;
+      if ((br && br.t > 0.13) || performance.now() - t0 > 5000) { window.__game.hold(30); ok(); } else requestAnimationFrame(f); }; f(); }));
+    await p.keyboard.up('KeyF');
+    if (!(await p.evaluate(() => { const o = window.__game.world.pool.get('bot0')?.obj; return !!(o && o.userData.brk && o.visible); }))) throw new Error('ロボが壊れる動きになっていない ' + JSON.stringify(await p.evaluate(() => { const g = window.__game.run.g; return { bot: g.bots[0], p: { x: g.player.x, y: g.player.y, plat: g.player.plat } }; }))); } },
   robot: { q: '?start=5&debug', w: 1920, h: 1080, dpr: 2, crop: { target: 'bot', w: 0.34, h: 0.3 }, run: async (p) => { await waitPlay(p, 90000);
     await p.evaluate(() => { const g = window.__game.run.g; g.player.invT = 1e9; if (g.boss) g.boss.timer = 1e9; g.barrels.length = 0; const b = g.bots[0]; b.x = b.b - 0.9; b.dir = 1; b.pause = 0; });
     // 画面の 1 フレームごとに見張り、正面近くまで回ったところで画面を止めて撮る（デバッグ専用の __game.hold。ヒットストップと同じ止め方）

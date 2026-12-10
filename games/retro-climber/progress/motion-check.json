@@ -1,5 +1,5 @@
 {
- "at": "2026-12-10T19:30:22.617Z",
+ "at": "2026-12-10T20:31:03.599Z",
  "heroHeightM": 0.95,
  "walk60": {
   "slideCm": [
@@ -171,12 +171,12 @@
     56
    ]
   ],
-  "blinks": 15,
+  "blinks": 14,
   "blinkIntervalS": [
-   2.55,
-   5.38
+   2.52,
+   4.92
   ],
-  "blinkDurS": 0.21,
+  "blinkDurS": 0.22,
   "breathCm": 4.19,
   "breathPeriodS": 2.86,
   "headLookDeg": 26,
@@ -586,6 +586,14 @@
   ],
   "topRungY": 2.05,
   "railTopY": 2.57
+ },
+ "botBreak": {
+  "domeTopCm": 46,
+  "domeTravelCm": 49,
+  "domeSpinTurns": 1,
+  "bounces": 3,
+  "baseSquash": 0.55,
+  "goneAfterS": 0.8
  },
  "hit": {
   "barrelFromLeft": {

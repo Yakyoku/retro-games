@@ -343,6 +343,14 @@ export function fireAttackPose(state, t, warn = 0.8) {
     return { sx: 1 / Math.sqrt(sy), sy, back: 0.05 * Math.exp(-tt / 0.25) + 0.06 * (1 - Math.exp(-tt / 0.04)) * Math.exp(-tt / 0.3), lean: -0.12 * Math.exp(-tt / 0.12) * Math.cos(2 * Math.PI * tt / 0.3) }; }
   return { sx: 1, sy: 1, back: 0, lean: 0 };
 }
+// 待っている間の敵のしぐさ（自走 159 回目: 2D の待ちは敵が止まって瞬くだけで、プクモとボイランの性格の差が見えなかった）。
+// waitIdle(t, off): WAIT_PERIOD 秒ごとに WAIT_DUR 秒のしぐさ（off で敵ごとにずらす）。k は 0 → 1 → 0、u はしぐさの進み 0〜1。
+// プクモ（落ち着きがない）: 左 → 右と見回しながら小さく 2 回跳ねる。ボイラン（のんびり）: 伸び上がって大あくび
+export const WAIT_PERIOD = 3.4, WAIT_DUR = 1.3;
+export function waitIdle(t, off = 0) {
+  const ph = (((t + off) % WAIT_PERIOD) + WAIT_PERIOD) % WAIT_PERIOD, u = Math.min(1, ph / WAIT_DUR), k = ph < WAIT_DUR ? Math.sin(Math.PI * u) : 0;
+  return { k, u, look: Math.sin(2 * Math.PI * u) * k, hop: Math.abs(Math.sin(2 * Math.PI * u)) * k * 0.07, yawn: k * k };
+}
 // 土への沈み込み（12/9: 通り抜けの前ぶれ（ghostWarn）は体が点滅するだけで、目だけになる瞬間に体が消えた）。
 // sinkPose(k): 前ぶれの進み k（0〜1）。ゆっくり始まって速まる沈み（足元を支点に縦につぶれ、横に広がり、下へずれる）と、
 // 砂に取られて小さく震える。k=1 で体は地面の下（目だけが残る通り抜けへそのまま続く）

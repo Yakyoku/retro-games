@@ -1,4 +1,4 @@
-import { hopPose, hopFootSquash, hopScaled, landDust, fireLid, flail, blinkOpen, deathPose, deathFace, crushPose, emergePose, responsePose, fireGait, smokeOffset, smokeVert, heroIdle, sinkPose, smoothRange, chaserMouth, fireFace, fireAttackPose } from './rules.js';
+import { hopPose, hopFootSquash, hopScaled, landDust, fireLid, flail, blinkOpen, deathPose, deathFace, crushPose, emergePose, responsePose, fireGait, smokeOffset, smokeVert, heroIdle, sinkPose, smoothRange, chaserMouth, fireFace, fireAttackPose, waitIdle } from './rules.js';
 // 2D のキャラクター（ベクターで描く。単位は 1 セル = S）。造形はすべてこの作品のオリジナル。
 //   主人公「ポンプ隊員」: 黄色いヘルメット＋ヘッドランプ、大きな目、緑のつなぎ、背中の赤い空気タンク、手元のノズルとホース
 //   追跡型「プクモ」: ミント色の丸い体、頭に双葉の触角、大きな目と頬。通り抜け中は砂の輪郭と目と触角だけ
@@ -269,6 +269,8 @@ export function drawChaser(ctx, x, y, S, st, t) {
   if (st.state === 'pop') return;
   ctx.save(); ctx.translate(x, y); ctx.scale(S, S);
   ctx.lineJoin = 'round';
+  const WI = st.state === 'wait' && !st.amt ? waitIdle(st.t || 0, st.blinkOff || 0) : null; // 自走 159 回目: 待つ間は左右を見回しながら小さく跳ねる（落ち着きがない）
+  if (WI && WI.k > 0.01) st = { ...st, look: [WI.look, (st.look || [0, 0])[1] * (1 - WI.k)] };
   const flip = st.flip ?? (st.face === 'left' ? -1 : 1); // st.flip: 振り向きの途中は -1〜1 の間（目と口が顔の上を横切る）
   if (st.state === 'crushed') { flat(ctx, PAL.chaser, st.t ?? 9); ctx.restore(); return; }
   const ghost = st.state === 'ghost';
@@ -280,7 +282,7 @@ export function drawChaser(ctx, x, y, S, st, t) {
   const hopping = !amt && !ghost && !warn && st.state !== 'wait';
   const hw = ghost || warn ? 0 : st.hopW ?? (hopping ? 1 : 0); // 12/9: 状態が変わると 0.12 秒で跳ねを収める／始める
   const H = hw > 0.001 ? hopScaled(st.anim, hw) : null; // しゃがむ→跳ぶ（伸び）→放物線→着地でつぶれる
-  const hop = H ? H.lift * -0.09 : 0;
+  const hop = H ? H.lift * -0.09 : WI ? -WI.hop : 0;
   const fr = !amt && !ghost && !warn ? (st.fright || 0) : 0; // 頭上の岩におびえる
   if (H) { const D = landDust(H.u, hw), fy = r * 0.99; // 自走 142 回目: 着地で足元に土ぼこりが左右へ広がって消える（体の上下とは別に地面に置く）
     if (D) { for (const sd of [-1, 1]) for (let i = 0; i < 2; i++) { const kk = D.k * (1 - i * 0.25);
@@ -404,11 +406,13 @@ export function drawFire(ctx, x, y, S, st, t) {
   const pu = st.punch || 0, w = 0.44 * (1 + amt * 0.85) * (1 + pu), h = 0.34 * (1 + amt * 1.0) * (1 + pu * 0.6);
   const fr = !amt && !ghost && !warn && !charging && !breathing ? (st.fright || 0) : 0; // 頭上の岩におびえる
   const FF = fireFace(st.anger ?? (charging || breathing ? 1 : 0), amt, fr); // 自走 150 回目: 怒り・膨らみ・おびえの量で表情をつなぐ
+  const YW = st.state === 'wait' && !amt ? waitIdle(st.t || 0, st.blinkOff || 0).yawn : 0; // 自走 159 回目: 待つ間はのんびり伸び上がって大あくび
   const shake = charging ? Math.sin(t * 60) * 0.02 : Math.sin(t * 55) * 0.025 * fr;
   const waddle = Math.sin(st.anim * 7) * 0.06 * (st.hopW ?? (!amt && st.state === 'walk' ? 1 : 0)); // 12/9: 揺れも 0.12 秒でつなぐ
   ctx.translate(shake, 0); ctx.rotate(waddle * 0.5);
   if (st.resp && !amt && (st.resp.kick > 0.01 || Math.abs(st.resp.halt) > 0.01)) { const R = st.resp; ctx.translate(0, 0.38); ctx.rotate(R.lean * 0.45 * Math.sign(flip || 1)); ctx.scale(1 / Math.sqrt(R.sy), R.sy); ctx.translate(0, -0.38); } // 12/9: 重い釜は小さめに倒れ込む
   ctx.scale(turnScale(flip), 1);
+  if (YW > 0.005) { ctx.translate(0, 0.42); ctx.scale(1 / Math.sqrt(1 + 0.07 * YW), 1 + 0.07 * YW); ctx.translate(0, -0.42); }
   if (charging || breathing) { const AP = fireAttackPose(st.state, st.t || 0, st.warn ?? 0.8); ctx.translate(-AP.back, 0.42); ctx.rotate(AP.lean); ctx.scale(AP.sx, AP.sy); ctx.translate(0, -0.42); } // 自走 157 回目: 溜めで沈んで反り、吐くと伸びへ跳ね返って反動で押される（足元が支点）
   if (st.state === 'land') { const E = emergePose(st.t || 0); ctx.translate(0, 0.38); ctx.scale(E.sx, E.sy); ctx.translate(0, -0.38); } // 12/9: 土から出た直後の伸び縮み
   if (st.squeeze) ctx.scale(st.squeeze.sx, st.squeeze.sy); // 12/9: 膨らむと通路の壁に押されて平たくなる
@@ -474,7 +478,7 @@ export function drawFire(ctx, x, y, S, st, t) {
   ctx.globalAlpha = BA;
   eyesF(BA);
   // 口（横に広い。溜め・噴射で開いて光る）
-  const tgt = breathing ? 0.12 : charging ? 0.04 + 0.05 * Math.min(1, st.t * 2) : 0.015, open = 0.015 + (tgt - 0.015) * Math.min(1, FF.brow / 0.95 + (breathing ? 1 : 0)) + FF.open; // 自走 150 回目: 溜めの口も怒りの量で開く
+  const tgt = breathing ? 0.12 : charging ? 0.04 + 0.05 * Math.min(1, st.t * 2) : 0.015, open = 0.015 + (tgt - 0.015) * Math.min(1, FF.brow / 0.95 + (breathing ? 1 : 0)) + FF.open + 0.11 * YW; // 自走 150 回目: 溜めの口も怒りの量で開く
   ctx.fillStyle = charging || breathing ? '#ffef9a' : '#4a1408';
   rrect(ctx, F(w * 0.6, 0) - w * 0.35, h * 0.45 - open / 2, w * 0.7, open + 0.02, 0.02); ctx.fill(); ctx.stroke();
   if (fr > 0.3) sweat(ctx, -w * 0.55, -h * 0.7, t);
@@ -494,7 +498,7 @@ export function drawFire(ctx, x, y, S, st, t) {
       // 眠たげなまぶた（溜めで持ち上がって目がすわる。おびえ・膨らみで薄れて見開く）。自走 150 回目: どれも量でつなぐ
       if (FF.lidA > 0.01) {
         ctx.fillStyle = PAL.fireDark; ctx.globalAlpha = alpha * FF.lidA;
-        const lid = FF.lid + (1 - FF.brow) * (1 - blinkOpen(t, 2 + (st.blinkOff || 0))) * 0.13; // まぶたが下りてまばたき（溜めの間は瞬かない）
+        const lid = FF.lid + 0.05 * YW + (1 - FF.brow) * (1 - blinkOpen(t, 2 + (st.blinkOff || 0))) * 0.13 * (1 - YW); // あくびではまぶたが重く下がる // まぶたが下りてまばたき（溜めの間は瞬かない）
         ctx.beginPath(); ctx.ellipse(ex, ey - 0.09 + lid, 0.095, 0.06, 0, Math.PI, TAU); ctx.closePath(); ctx.fill(); ctx.globalAlpha = alpha;
       }
       // 怒り眉（自走 150 回目: 溜めの間に、目の上で内側が下がった太い眉が伸びながら現れる）

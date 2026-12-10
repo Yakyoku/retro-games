@@ -296,7 +296,7 @@ export class City {
     const poles = new THREE.InstancedMesh(poleGeo, new THREE.MeshStandardMaterial({ color: 0x3a4048, roughness: 0.5, metalness: 0.6 }), lampX.length * 2);
     const bulbs = new THREE.InstancedMesh(new THREE.BoxGeometry(0.26, 0.04, 0.6), new THREE.MeshBasicMaterial({ color: dark ? 0xfff0c8 : 0xdddddd, toneMapped: !dark }), lampX.length * 2);
     let li = 0; const lampPts = [];
-    for (const x of lampX) for (const side of [0, 1]) { if (!side && Math.abs(x) < 12) continue; /* 登るビルの正面の手前側には置かない（灯具がカメラの通り道 z≈5.2・高さ 6m にあり、主人公が 6m 前後のとき 1m 先に大きな灰色の板として写っていた） */ const z = side ? 24.5 : 3.5, ry = side ? Math.PI : 0; m4.compose(P.set(x, -0.14, z), q.setFromEuler(new THREE.Euler(0, ry, 0)), one); poles.setMatrixAt(li, m4);
+    for (const x of lampX) for (const side of [0, 1]) { if (!side && Math.abs(x) < 12) continue; /* 登るビルの正面の手前側には置かない（灯具がカメラの通り道 z≈5.2・高さ 6m にあり、主人公が 6m 前後のとき 1m 先に大きな灰色の板として写っていた） */ const z = side ? 23.15 : 3.5, ry = side ? Math.PI : 0; m4.compose(P.set(x, -0.14, z), q.setFromEuler(new THREE.Euler(0, ry, 0)), one); poles.setMatrixAt(li, m4);
       const bz = z + (side ? -1.6 : 1.6); bulbs.setMatrixAt(li, m4.compose(P.set(x, 6.04, bz), q.identity(), one)); lampPts.push([x, 6.0, bz]); li++; }
     poles.count = bulbs.count = li;
     poles.castShadow = false; this.group.add(poles, bulbs);
@@ -321,11 +321,12 @@ export class City {
     const leafC = dusk ? 0x7a6a2a : night ? 0x1c3a2a : 0x4a8a3a;
     const treeGeo = mergeSimple([T(new THREE.CylinderGeometry(0.11, 0.17, 2.6, 7), 0, 1.3, 0), T(new THREE.IcosahedronGeometry(1.25, 1), 0, 3.4, 0), T(new THREE.IcosahedronGeometry(0.9, 1), 0.7, 2.9, 0.3), T(new THREE.IcosahedronGeometry(0.85, 1), -0.6, 3.0, -0.4), T(new THREE.IcosahedronGeometry(0.7, 1), 0.1, 4.2, 0.1)], [0x5a3f2a, leafC, leafC, leafC, leafC]);
     const trees = new THREE.InstancedMesh(treeGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true }), treeX.length * 2);
-    treeX.forEach((x, i) => { for (const side of [0, 1]) { const sc = 0.85 + ((i * 37 + side * 11) % 10) / 22; trees.setMatrixAt(i * 2 + side, m4.compose(P.set(x + 8, -0.14, side ? 24.2 : 3.8), q.setFromEuler(new THREE.Euler(0, i * 1.7, 0)), S.set(sc, sc, sc))); } });
+    treeX.forEach((x, i) => { for (const side of [0, 1]) { const sc = 0.85 + ((i * 37 + side * 11) % 10) / 22; trees.setMatrixAt(i * 2 + side, m4.compose(P.set(x + 8, -0.14, side ? 23.2 : 3.8), q.setFromEuler(new THREE.Euler(0, i * 1.7, 0)), S.set(sc, sc, sc))); } });
     trees.castShadow = true; this.group.add(trees);
     // バス停（屋根と風よけ）
     { const g = mergeSimple([T(new THREE.BoxGeometry(4, 0.1, 1.6), 0, 2.6, 0), T(new THREE.BoxGeometry(4, 2.3, 0.06), 0, 1.4, -0.75), T(new THREE.BoxGeometry(0.08, 2.6, 0.08), -1.9, 1.3, 0.7), T(new THREE.BoxGeometry(0.08, 2.6, 0.08), 1.9, 1.3, 0.7), T(new THREE.BoxGeometry(3, 0.08, 0.4), 0, 0.5, -0.4)], [0x2f3a44, 0x9fc4d8, 0x2f3a44, 0x2f3a44, 0x8a6a4a]);
-      const bs = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.3, envMap })); bs.position.set(-(heroW / 2 + 14), -0.14, 25); bs.rotation.y = Math.PI; this.group.add(bs); }
+      const bs = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.3, envMap })); bs.position.set(-(heroW / 2 + 14), -0.14, 26.1); bs.rotation.y = Math.PI; bs.scale.z = 0.6; this.group.add(bs);
+      this.walkObs = [{ x: -(heroW / 2 + 14), z: 26.1, hx: 2.1, hz: 0.5 }]; }   /* 歩く人がよける物（212 回目）。奥の歩道の街灯と街路樹は縁石の側（z 23.15・23.2）へ移し、人の通る所には立てない（もとは歩く人が幹や柱を素通りしていた）。バス停は奥行きを 0.6 倍にして建物の側へ寄せ、いちばん外側を走る人だけがよける */
 
     // ---- 車（項目 23）: セダン形（車体色）＋窓とタイヤ（暗色）。赤信号で止まり、前の車と間隔を保つ ----
     const prof = new THREE.Shape(); prof.moveTo(-2.1, 0.32); prof.lineTo(-2.15, 0.75); prof.lineTo(-1.5, 0.95); prof.lineTo(-0.95, 1.42); prof.lineTo(0.55, 1.42); prof.lineTo(1.2, 0.98); prof.lineTo(2.05, 0.85); prof.lineTo(2.15, 0.35); prof.closePath();
@@ -392,6 +393,10 @@ export class City {
     this.signalT = r.range(0, 10);
   }
   // cam: カメラのワールド位置（雲を正対させる）
+  /** 歩行者の歩く側の z（進む向きで歩道を半分ずつ使う。lj はその中での人ごとのずれ） */
+  /** その人が横（dir の向き）へよけると物にぶつかるか（212 回目） */
+  obsBlocked(p, dir) { const zc = p.z + (p.dz || 0), zt = zc + dir * 0.3; for (const ob of this.walkObs || []) if (Math.abs(p.x - ob.x) < ob.hx + 2 && Math.abs(zt - ob.z) < ob.hz + 0.3 && Math.abs(zt - ob.z) < Math.abs(zc - ob.z)) return true; return false; }
+  laneZ(p) { if (p.gait === 'run') return 23.7; return (p.far ? (p.v > 0 ? 24.25 : 25.3) : (p.v > 0 ? 2.6 : 3.0)) + (p.lj || 0); }   /* 走る人は奥の歩道の縁石の側の列（z 23.7）を +x の向きへ走る。歩く人は +x へ 24.25（2 人連れの連れは 24.75）、−x へ 25.3（212 回目。歩く人の列に入ると後ろにつくしかなく、ほとんど歩く速さになっていた） */
   update(dt, cam) {
     this.t += dt; const t = this.t;
     const m4 = this.m4, q = this.q, one = this.one, P = new THREE.Vector3(), S = new THREE.Vector3(), E = this.E || (this.E = new THREE.Euler());
@@ -435,23 +440,40 @@ export class City {
       if (p.stop == null) { p.stop = 0; p.next = 4 + (i * 7.3) % 14; p.s = 1; p.dz = 0; p.dzv = 0;
         /* 歩き方の違う人を混ぜる: 7 人に 1 人は走る人（毎秒 3m・歩幅 1.1m・前かがみ・大きく弾む）、別の 7 人に 1 人はゆっくり歩くお年寄り（毎秒 0.6m・歩幅 0.45m・背を丸める・小さく揺れる） */
         p.gait = i % 7 === 3 ? 'run' : i % 7 === 5 ? 'slow' : 'walk'; const G = { run: [3.0, 1.1, 0.08, 0.78, 0.16], slow: [0.6, 0.45, 0.018, 0.29, 0.22], walk: [Math.abs(p.v), 0.65, 0.045, 0.42, 0] }[p.gait];
-        p.v = G[0] * Math.sign(p.v || 1); p.stride = G[1]; p.bobA = G[2]; p.legA = G[3]; p.lean = G[4]; }
+        p.v = G[0] * (p.gait === 'run' ? 1 : Math.sign(p.v || 1)); p.stride = G[1]; p.bobA = G[2]; p.legA = G[3]; p.lean = G[4];
+        /* 向きごとの歩く側（212 回目）: 歩道を進む向きで半分ずつに分ける（奥の歩道 2m は 1m ずつ、手前の 0.8m は 0.4m ずつ）。同じ側に混ぜて置くと、36 人の高画質ではすれ違いが 45cm 未満に 12〜13 回重なっていた */
+        p.far = p.z > 5 || p.gait === 'run'; p.lj = (((i * 0.37) % 1) - 0.5) * (p.far ? 0.1 : 0.08); p.z = this.laneZ(p);
+        /* 出だしで重ならない（212 回目）: 先に置いた人と同じ側で 1m 以内なら、1.2m ずつ先へずらす（もとは読み込んだ瞬間に重なって立つ人がいた） */
+        for (let t = 0, hit = true; hit && t < 40; t++) { hit = false; for (let j = 0; j < i; j++) { const o = this.peopleState[j]; if (o.far === p.far && Math.abs(o.z - p.z) < 0.7 && Math.abs(o.x - p.x) < 1) { p.x += 1.2; hit = true; break; } } } }
       /* 2 人連れ（211 回目）: 9 人に 1 人は前の番号の人と並んで歩く（同じ速さ・同じ歩き方・横に 0.55m、歩く足の位相は少しずらす）。ときどき互いの方へ体を向けて話す */
       if (p.pairOf === undefined) { const L = this.peopleState[i - 1]; p.pairOf = i % 9 === 8 && L && L.gait === 'walk' && p.gait !== 'run' ? i - 1 : null;
-        if (p.pairOf != null) { p.gait = 'walk'; p.stride = L.stride; p.bobA = L.bobA; p.legA = L.legA; p.lean = 0; p.side = L.z < 5 ? (L.z < 2.8 ? 0.55 : -0.55) : (L.z < 24.6 ? 0.55 : -0.55); L.pairSide = Math.sign(p.side); L.pairT = i * 1.7; } }
+        if (p.pairOf != null && (!L.far || L.v < 0)) p.pairOf = null;   /* 手前の狭い歩道（0.8m）と、奥の歩道の −x へ向かう側（建物の側にバス停がある）では並ばない。並ぶときは連れが内側（向かいの人の列の側）に入り、向かいの人は 2 人ぶんの幅でよける（縁石の側に入れると、走る人が 2 人連れの後ろから抜けなくなった） */
+        if (p.pairOf != null) { L.lj = 0; L.z = this.laneZ(L); p.gait = 'walk'; p.stride = L.stride; p.bobA = L.bobA; p.legA = L.legA; p.lean = 0; p.side = 0.5; L.pairSide = Math.sign(p.side); L.pairT = i * 1.7; } }
       if (p.pairOf != null) { const L = this.peopleState[p.pairOf]; p.x = L.x + Math.sign(L.v) * 0.05; p.z = L.z + p.side; p.v = L.v; p.s = L.s; p.stop = L.stop; p.next = 99; p.dz = L.dz; p.dzv = L.dzv; p.ph = L.ph + 0.9; p.talk = L.talk; }
       if (p.pairOf == null) {
       if (i % 6 === 1 && p.gait !== 'run') { p.next -= dt; if (p.next <= 0 && p.stop <= 0) { p.stop = 2.2 + (i % 3) * 0.6; p.next = 9 + (i * 3.7) % 12; } }
-      p.stop = Math.max(0, p.stop - dt); p.s += ((p.stop > 0 ? 0 : 1) - p.s) * (1 - Math.exp(-dt * 3));
+      p.stop = Math.max(0, p.stop - dt); { const st = p.stop > 0 ? 0 : (p.folS ?? 1); p.s += (st - p.s) * (1 - Math.exp(-dt * (st < p.s - 0.02 && p.folS < 1 ? 10 : 3))); }
       /* すれ違い: 同じ歩道で向かい合う人が 4m 以内に来たら、相手から離れる向きへ、横の間隔 0.6m に足りない分の半分ずつよける（同じ位置なら自分の右へ）。ばねで寄って戻る */
       let dzT = 0;
-      /* 2 人連れは 2 人の真ん中を中心に、幅 0.275m ぶん広い 1 つのかたまりとしてよけ合う（211 回目。もとのままだと連れの側の人とぶつかった） */
-      const pz = p.z + (p.pairSide ? p.pairSide * 0.275 : 0), pw = p.pairSide ? 0.275 : 0; let bestA = 9;
-      for (let j = 0; j < this.nPeople; j++) { if (j === i) continue; const o = this.peopleState[j]; if (o.pairOf != null) continue; const oz = o.z + (o.pairSide ? o.pairSide * 0.275 : 0), ow = o.pairSide ? 0.275 : 0; if (Math.abs(oz - pz) > 0.9 + pw + ow || o.v * p.v > 0) continue; const ahead = (o.x - p.x) * Math.sign(p.v);
-        if (ahead > -0.5 && ahead < 4 && ahead < bestA) { bestA = ahead; const gap = pz - oz, dir = Math.abs(gap) > 0.02 ? Math.sign(gap) : (p.v > 0 ? 1 : -1); dzT = dir * Math.max(0, 0.6 + pw + ow - Math.abs(gap)) / 2 * 1.15; } }   /* いちばん近くに来る相手に合わせる（最初に見つけた相手で決めると、混んだ歩道で手前の人とぶつかっていた） */
+      /* 2 人連れは 2 人の真ん中を中心に、幅 0.25m ぶん広い 1 つのかたまりとしてよけ合う（211 回目。もとのままだと連れの側の人とぶつかった） */
+      const pz = p.z + (p.pairSide ? p.pairSide * 0.25 : 0), pw = p.pairSide ? 0.25 : 0; let bestA = 9, leadA = 9, lead = null, leadZ = 0, leadW = 0;
+      for (let j = 0; j < this.nPeople; j++) { if (j === i) continue; const o = this.peopleState[j]; if (o.pairOf != null) continue; const oz = o.z + (o.pairSide ? o.pairSide * 0.25 : 0), ow = o.pairSide ? 0.25 : 0; if (Math.abs(oz - pz) > 0.9 + pw + ow) continue; const ahead = (o.x - p.x) * Math.sign(p.v);
+        if (o.v * p.v > 0) { let aw = ahead; if (aw < -74) aw += 148; else if (aw > 74) aw -= 148;   /* 端で反対側へ回った人も前の人として数える */
+          if (aw > 0.05 && aw < 0.8 + Math.abs(p.v) * 1.2 && aw < leadA && Math.abs(oz + (o.dz || 0) - pz - p.dz) < 0.45 + pw + ow && Math.abs(o.v * o.s) < Math.abs(p.v) - 0.05) { leadA = aw; lead = o; leadZ = oz + (o.dz || 0); leadW = ow; } continue; }
+        if (ahead > -0.5 && ahead < Math.max(4, 1.4 * (Math.abs(p.v * p.s) + Math.abs(o.v * o.s))) && ahead < bestA) { bestA = ahead; const gap = pz - oz, dir = Math.abs(gap) > 0.02 ? Math.sign(gap) : (p.v > 0 ? 1 : -1); dzT = dir * Math.max(0, 0.6 + pw + ow - Math.abs(gap)) / (this.obsBlocked(o, -dir) ? 1 : 2) * 1.15; } }   /* 相手の脇に物があれば自分が全部よける */   /* 見始める距離は 4m か、近づく速さ × 1.4 秒の長いほう（212 回目。走る人とは 4m では間に合わなかった）。いちばん近くに来る相手に合わせる（最初に見つけた相手で決めると、混んだ歩道で手前の人とぶつかっていた） */
+      /* 物をよける（212 回目）: 進む先 3m（速い人は 1.8 秒ぶん）に置いてある物（バス停）が自分の通り道にかかっていたら、近いほうの脇へ 0.3m 空けて回る */
+      for (const ob of this.walkObs || []) { const a = (ob.x - p.x) * Math.sign(p.v), zc = pz + p.dz; if (a < -ob.hx - 0.4 || a > ob.hx + Math.max(3, Math.abs(p.v) * 1.8)) continue; const m = ob.hz + 0.3 + pw; if (Math.abs(zc - ob.z) >= m && Math.abs(pz - ob.z) >= m) continue;
+        const zt = (pz < ob.z ? ob.z - m : ob.z + m); if (zt > 25.95 - pw || zt < 23.7 + pw) continue; dzT = zt - pz; }
+      /* 前の人に合わせる（212 回目）: 同じ向きで前を行く遅い人（立ち止まった人を含む）に近づいたら、抜かずに後ろについて速さを合わせ、0.8m 空けて歩く。
+         見始める距離は 0.8m＋速さの差 × 1.2 秒。もとは同じ向きの人を見ておらず、走る人が前の人を素通りしていた（横へよけて抜く形も試したが、歩く側の幅が 1m では向かいの人と重なった） */
+      p.folS = 1;
+      if (lead) { const lv = Math.abs(lead.v * lead.s), d0 = 0.8 + (Math.abs(p.v) - lv) * 1.2, k = Math.min(1, Math.max(0, (leadA - 0.8) / Math.max(0.01, d0 - 0.8))); p.folS = (lv + (Math.abs(p.v) - lv) * k) / Math.abs(p.v) * Math.min(1, leadA / 0.8); }   /* 0.8m より近いときは前の人より遅くして間をあける */
+      if (dzT && this.obsBlocked(p, Math.sign(dzT))) dzT = 0;   /* よける先に物（バス停）があるときはよけない（相手が全部よける） */
       p.dzv += ((dzT - p.dz) * 9 - p.dzv * 5) * dt; p.dz += p.dzv * dt;
-      const vx = p.v * p.s; p.x += vx * dt; if (Math.abs(p.x) > 70) p.v *= -1; p.ph += dt * Math.PI * Math.abs(vx) / p.stride;
-      if (p.z < 5 && Math.abs(p.x) < this.heroW / 2 + 5) p.v = Math.abs(p.v) * (p.x < 0 ? -1 : 1); // ビルの正面の手前で引き返す
+      const vx = p.v * p.s; p.x += vx * dt; if (Math.abs(p.x) > 70 && p.x * p.v > 0) p.x -= Math.sign(p.x) * 148;   /* 端（±70m）では引き返さず、反対の端の 8m 外（±78m）から同じ向きで出てくる（212 回目。端ちょうどに出すと向かいの人の目の前に急に現れ、よける間がなかった）。端で引き返すと後ろから来た人と正面から重なっていた。±70m は手前の歩道では真横 89° より外、奥の歩道はカメラの後ろで、通常画面には映らない */ p.ph += dt * Math.PI * Math.abs(vx) / p.stride;
+      if (p.z < 5 && Math.abs(p.x) < this.heroW / 2 + 5 && p.v * p.x < 0) { const nv = Math.abs(p.v) * (p.x < 0 ? -1 : 1), nz = this.laneZ({ far: false, v: nv, lj: p.lj });
+        /* 引き返す先の列に 1.2m 以内の人がいれば、立ち止まって空くのを待つ（212 回目。もとは引き返した瞬間に後ろの人と重なることがあった） */
+        if (this.peopleState.some((o) => o !== p && o.z < 5 && Math.abs(o.z + (o.dz || 0) - nz) < 0.45 && Math.abs(o.x - p.x) < 1.2)) p.stop = Math.max(p.stop, 0.3); else { p.v = nv; p.dz += p.z - nz; p.z = nz; } } // ビルの正面の手前で引き返す
       if (p.pairSide) { p.pairT += dt; p.talk = Math.max(0, Math.sin(p.pairT * 0.45)) > 0.75 ? 1 : 0; p.talkS = (p.talkS || 0) + (p.talk - (p.talkS || 0)) * (1 - Math.exp(-dt * 3)); } }
       const vx = p.v * p.s; if (p.pairOf != null) { p.talkS = (p.talkS || 0) + ((p.talk || 0) - (p.talkS || 0)) * (1 - Math.exp(-dt * 3)); }
       const bob = Math.abs(Math.sin(p.ph)) * p.bobA * p.s;

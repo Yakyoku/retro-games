@@ -395,14 +395,14 @@ export function createActors(R, A, fx, terrain) {
           const fk = (0.85 + 0.15 * Math.sin(time * 50 + ph)) * (1 + 0.7 * (s.boost || 0)), fv = 'flameW' + ((time * 24 + e.id) % 3 | 0);
           switch (e.type) {
             case 'scout': flame(c, fv, x, y, 0, -8.6, s.rot, 0.8, 0.6 + sp * 0.006 * fk, sx, sy); A.glow(c, 'red', x + Math.sin(-s.rot) * 3.6, y + Math.cos(s.rot) * 3.6, 3.4, 0.65); break;
-            case 'weaver': A.glow(c, 'green', x, y, 5.5 + Math.sin(time * 8 + ph), 0.75); break;
-            case 'slicer': A.glow(c, 'orange', x, y, 5, 0.8); break;
-            case 'gunner': flame(c, fv, x, y, -6.3, -10.8, 0, 0.9, 0.7 * fk, sx, sy); flame(c, fv, x, y, 6.3, -10.8, 0, 0.9, 0.7 * fk, sx, sy); A.glow(c, 'purple', x, y + 0.4, 5 + s.recoil * 4, 0.7); A.glow(c, 'pink', x - 8.3, y + 1.8, 2.2, 0.5 + 0.5 * Math.sin(time * 9 + ph)); A.glow(c, 'pink', x + 8.3, y + 1.8, 2.2, 0.5 - 0.5 * Math.sin(time * 9 + ph)); break;
-            case 'spinner': A.glow(c, 'cyan', x, y, 6 + 2 * Math.sin(time * 7 + ph), 0.85); break;
+            case 'weaver': A.glow(c, 'purple', x, y, 5.5 + Math.sin(time * 8 + ph), 0.3); break; /* 192 回目: 中心の光は暗い紫で弱く（桃色・シアンの光る点が敵弾・味方の色と紛れた。顔が見えるので光で目立たせなくてよい） */
+            case 'slicer': A.glow(c, 'purple', x, y, 5, 0.3); break;
+            case 'gunner': flame(c, fv, x, y, -6.3, -10.8, 0, 0.9, 0.7 * fk, sx, sy); flame(c, fv, x, y, 6.3, -10.8, 0, 0.9, 0.7 * fk, sx, sy); A.glow(c, 'purple', x, y + 0.4, 5 + s.recoil * 4, 0.7); A.glow(c, 'red', x - 8.3, y + 1.8, 2.2, 0.5 + 0.5 * Math.sin(time * 9 + ph)); A.glow(c, 'red', x + 8.3, y + 1.8, 2.2, 0.5 - 0.5 * Math.sin(time * 9 + ph)); break;
+            case 'spinner': A.glow(c, 'purple', x, y, 6 + 2 * Math.sin(time * 7 + ph), 0.3); break;
             case 'diver': { const cs = Math.cos(s.rot), sn = Math.sin(s.rot), L = 0.7 + s.fold * 0.5 + sp * 0.012; flame(c, fv, x, y, -1.1, -10, s.rot, 0.75, L * fk, sx, sy); flame(c, fv, x, y, 1.1, -10, s.rot, 0.75, L * fk, sx, sy); A.glow(c, 'red', x - sn * 3.4, y + cs * 3.4, 3.2 + s.fold * 2, 0.6 + s.fold * 0.4); break; }
             case 'lancer': flame(c, fv, x, y, -4.3, -16, 0, 1, 0.9 * fk, sx, sy); flame(c, fv, x, y, 4.3, -16, 0, 1, 0.9 * fk, sx, sy); A.glow(c, 'gold', x, y + 13, 5 + 1.5 * Math.sin(time * 6), 0.75); A.glow(c, 'yellow', x - 11.8, y - 8.6, 2.6, Math.sin(time * 5 + ph) > 0 ? 0.9 : 0.2); A.glow(c, 'yellow', x + 11.8, y - 8.6, 2.6, Math.sin(time * 5 + ph) > 0 ? 0.2 : 0.9); A.glow(c, 'yellow', x, y - 3.6, 3, 0.4 + 0.3 * Math.sin(time * 11)); break;
-            case 'twinL': case 'twinR': { const d = e.type === 'twinL' ? 1 : -1, k = e.mergeK || 0; A.glow(c, 'pink', x + d * 1.5, y, 6 + k * 6 + Math.sin(time * 9) * 1, 0.5 + k * 0.5); A.glow(c, 'pink', x - d * 4, y, 3.4, 0.8); break; }
-            case 'twinM': A.glow(c, 'pink', x, y, 9 + 2 * Math.sin(time * 7), 0.55); break;
+            case 'twinL': case 'twinR': { const d = e.type === 'twinL' ? 1 : -1, k = e.mergeK || 0; A.glow(c, 'purple', x + d * 1.5, y, 6 + k * 6 + Math.sin(time * 9) * 1, 0.3 + k * 0.4); A.glow(c, 'red', x - d * 4, y, 3.4, 0.8); break; }
+            case 'twinM': A.glow(c, 'purple', x, y, 9 + 2 * Math.sin(time * 7), 0.35); break;
           }
           if (kin < 1) A.glow(c, 'white', x, y, e.r * (2.4 - kin), (1 - kin) * 0.8);
           if (e.hp0 > 1 && e.hp <= e.hp0 / 2) { c.globalAlpha = 0.5 + 0.4 * Math.sin(time * 27 + ph); const r = e.r * 1.05; c.drawImage(A.crack, x - r, y - r, r * 2, r * 2); }
@@ -465,7 +465,7 @@ export function createActors(R, A, fx, terrain) {
       else {
         c.beginPath(); c.moveTo(-w / 2, my + r * 0.18); c.quadraticCurveTo(0, my - r * 0.42, w / 2, my + r * 0.18); c.quadraticCurveTo(0, my - r * 0.42 + h * 1.6, -w / 2, my + r * 0.18); c.closePath();
         c.fillStyle = '#2a0718'; c.fill(); c.strokeStyle = '#ff9ad0'; c.lineWidth = r * 0.14; c.stroke();
-        if (m > 0.25) { const ga = c.globalAlpha; c.globalAlpha = ga * Math.min(1, (m - 0.25) * 2); c.fillStyle = '#ff3d8a'; c.beginPath(); c.arc(0, my - r * 0.1 + h * 0.45, h * 0.32, 0, TAU); c.fill(); c.globalAlpha = ga; }
+        if (m > 0.25) { const ga = c.globalAlpha; c.globalAlpha = ga * Math.min(1, (m - 0.25) * 2); c.fillStyle = '#ff7a30'; c.beginPath(); c.arc(0, my - r * 0.1 + h * 0.45, h * 0.32, 0, TAU); c.fill(); c.globalAlpha = ga; }
         c.fillStyle = '#fff8fc'; for (const sx2 of [-1, 1]) { const fx = sx2 * w * 0.24, fy = my - r * 0.42 * (1 - (2 * fx / w) ** 2) * 0.5 + r * 0.05; c.beginPath(); c.moveTo(fx - r * 0.2, fy); c.lineTo(fx + r * 0.2, fy); c.lineTo(fx, fy + r * 0.38); c.closePath(); c.fill(); }
       }
       c.restore(); }

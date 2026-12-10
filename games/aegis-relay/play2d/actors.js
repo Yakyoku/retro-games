@@ -440,7 +440,7 @@ export function createActors(R, A, fx, terrain) {
     const m = s.mk = easeMood(s.mk, e.telegraph ? 1 : 0, F.dt), mad = m > 0.5; // 134 回目: 怒り顔へ 約 0.25 秒かけて移る（白目・瞳の色、まゆの角度を補間）
     if (!two && !/^twin/.test(e.type)) { const [, py0, pr0] = eyes[0]; /* 187 回目: 一つ目の敵は顔の後ろに暗い顔プレート（目と口をひとまとまりの「顔」として背景・体から抜く） */
       c.save(); c.translate(x, y); c.rotate(rot); c.scale(sc, sc); c.beginPath(); c.ellipse(0, py0 + pr0 * 0.55, pr0 * 1.6, pr0 * 2.15, 0, 0, TAU);
-      c.fillStyle = '#120814'; c.fill(); c.lineWidth = pr0 * 0.16; c.strokeStyle = 'rgba(255,154,208,.85)'; c.stroke(); c.restore(); }
+      c.fillStyle = '#1a0a24'; c.fill(); c.lineWidth = pr0 * 0.16; c.strokeStyle = '#6a3a88'; c.stroke(); c.restore(); } /* 189 回目: 縁を桃色→暗い紫（桃色の縁＋白い目が桃色の敵弾に似て見えた） */
     for (const [ex0, ey0, r0] of eyes) {
       const ex = x + (ex0 * cs - ey0 * sn) * sc, ey = y + (ex0 * sn + ey0 * cs) * sc, r = r0 * sc, dx = F.ppx - ex, dy = F.ppy - ey, d = Math.hypot(dx, dy) || 1, sd = Math.sign(ex0);
       c.fillStyle = '#0a0612'; c.beginPath(); c.arc(ex, ey, r * 1.22, 0, TAU); c.fill();
@@ -458,6 +458,7 @@ export function createActors(R, A, fx, terrain) {
     { const r = Math.min(...eyes.map((e) => e[2])), ey = Math.max(...eyes.map((e) => e[1])), w = two ? Math.abs(eyes[1][0] - eyes[0][0]) * 0.95 : r * 1.5, my = ey + r * (two ? 1.75 : 1.5), h = r * 0.55 * (1 + 1.5 * m);
       c.save(); c.translate(x, y); c.rotate(rot); c.scale(sc, sc); c.lineJoin = 'round';
       if (fl > 0.25) { c.strokeStyle = '#2a0718'; c.lineWidth = r * 0.3; c.beginPath(); for (let k = 0; k <= 4; k++) { const px = -w / 2 + (w * k) / 4, py = my + (k & 1 ? -1 : 1) * r * 0.18; k ? c.lineTo(px, py) : c.moveTo(px, py); } c.stroke(); }
+      else if (!F.portrait && m < 0.25) { c.strokeStyle = '#12040e'; c.lineCap = 'round'; c.lineWidth = r * 0.34; c.beginPath(); c.moveTo(-w * 0.45, my + r * 0.22); c.quadraticCurveTo(0, my - r * 0.4, w * 0.45, my + r * 0.22); c.stroke(); } /* 189 回目: プレイ中のふだんの口は太いへの字 1 本（細かい牙は数 px でつぶれて読めなかった）。予告で開く口・紹介の絵は従来どおり */
       else {
         c.beginPath(); c.moveTo(-w / 2, my + r * 0.18); c.quadraticCurveTo(0, my - r * 0.42, w / 2, my + r * 0.18); c.quadraticCurveTo(0, my - r * 0.42 + h * 1.6, -w / 2, my + r * 0.18); c.closePath();
         c.fillStyle = '#2a0718'; c.fill(); c.strokeStyle = '#ff9ad0'; c.lineWidth = r * 0.14; c.stroke();

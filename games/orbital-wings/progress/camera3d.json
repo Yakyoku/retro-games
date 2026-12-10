@@ -1,0 +1,68 @@
+{
+ "frames": 660,
+ "scenes": {
+  "道中": {
+   "frames": 359,
+   "angularDegPerSec": {
+    "n": 359,
+    "med": 0,
+    "p95": 0,
+    "max": 0
+   },
+   "over90DegPerSec": 0,
+   "shakeUnits": {
+    "n": 359,
+    "med": 0,
+    "p95": 0,
+    "max": 0
+   },
+   "shakeJump": null,
+   "shakeStepCorr": null,
+   "fovChanges": 0
+  },
+  "ボス戦": {
+   "frames": 60,
+   "angularDegPerSec": {
+    "n": 60,
+    "med": 0,
+    "p95": 0,
+    "max": 0
+   },
+   "over90DegPerSec": 0,
+   "shakeUnits": {
+    "n": 60,
+    "med": 0,
+    "p95": 0,
+    "max": 0
+   },
+   "shakeJump": null,
+   "shakeStepCorr": null,
+   "fovChanges": 0
+  },
+  "ボス撃破": {
+   "frames": 240,
+   "angularDegPerSec": {
+    "n": 240,
+    "med": 0,
+    "p95": 0,
+    "max": 0
+   },
+   "over90DegPerSec": 0,
+   "shakeUnits": {
+    "n": 240,
+    "med": 0.1367,
+    "p95": 0.351,
+    "max": 0.4994
+   },
+   "shakeJump": {
+    "n": 188,
+    "med": 0.1318,
+    "p95": 0.2866,
+    "max": 0.4047
+   },
+   "shakeStepCorr": 0.534,
+   "fovChanges": 0
+  }
+ },
+ "errors": []
+}

@@ -30,9 +30,13 @@ const OUT = process.argv[2];
     const r = res[i], p = res[i - 1], S = (by[r.scene] ||= { degPerSec: [], shake: [], fovChange: 0, frames: 0, over90: 0 });
     const w = ang(r.q, p.q) * 60; S.degPerSec.push(w); if (w >= 90) S.over90++;
     if (r.base) S.shake.push(Math.hypot(r.p[0] - r.base[0], r.p[1] - r.base[1], r.p[2] - r.base[2]));
+    // 揺れのなめらかさ（12/10）: 揺れている間の 1 フレームの跳びと、続く 2 フレームの動きの向きの相関（1 = 流れる、−1 = 行ったり来たり）
+    if (r.base && p.base && i > 1) { const q = res[i - 2]; const ox = (z) => [z.p[0] - z.base[0], z.p[1] - z.base[1]]; if (q.base) { const a = ox(q), b = ox(p), c = ox(r);
+      const ax = b[0] - a[0], ay = b[1] - a[1], bx = c[0] - b[0], by2 = c[1] - b[1], m = Math.hypot(ax, ay) * Math.hypot(bx, by2);
+      if (Math.hypot(...c) > 0.01 && m > 1e-9) { (S.jump ||= []).push(Math.hypot(bx, by2)); (S.corr ||= []).push((ax * bx + ay * by2) / m); } } }
     if (r.fov !== p.fov) S.fovChange++; S.frames++;
   }
-  const out = { frames: res.length, scenes: Object.fromEntries(Object.entries(by).map(([k, S]) => [k, { frames: S.frames, angularDegPerSec: stat(S.degPerSec), over90DegPerSec: S.over90, shakeUnits: stat(S.shake), fovChanges: S.fovChange }])), errors: errs };
+  const out = { frames: res.length, scenes: Object.fromEntries(Object.entries(by).map(([k, S]) => [k, { frames: S.frames, angularDegPerSec: stat(S.degPerSec), over90DegPerSec: S.over90, shakeUnits: stat(S.shake), shakeJump: S.jump ? stat(S.jump) : null, shakeStepCorr: S.corr ? +(S.corr.reduce((x, y) => x + y, 0) / S.corr.length).toFixed(3) : null, fovChanges: S.fovChange }])), errors: errs };
   const s = JSON.stringify(out, null, 1); if (OUT) fs.writeFileSync(OUT, s + '\n'); console.log(s);
   await b.close();
 })();

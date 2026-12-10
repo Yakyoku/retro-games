@@ -9,6 +9,7 @@ import { WALKER_GAIT, drawAngle } from '../shared/gait.js';
 import { blink, shipIdle, GLANCE } from '../shared/idle.js';
 import { separate, CROWD, chasing, WAIT } from '../shared/crowd.js';
 import { walkerMood, MOOD, turretMood, TURRET_MOOD } from '../shared/mood.js';
+import { shakeWave, SHAKE_WAVE } from '../shared/shake.js';
 import { flinch, FLINCH, crumble, crumbles, CRUMBLE, bossFlinch, BOSS_FLINCH } from '../shared/react.js';
 import { flameSway, shipHeft, walkerSway, landSquash, ROLL, LANDING, tipSway, TIP_SWAY, TIP_GAIN, kickEvent, shipKick, KICK, blobJelly, JELLY } from '../shared/sway.js';
 import { FACE } from '../shared/face.js';
@@ -575,6 +576,20 @@ const file = process.argv[2];
   const R = (z) => ({ stepsPerSec: +(sec[z].steps / (sec[z].t || 1)).toFixed(2), strideHalf: sec[z].A.length ? +(sec[z].A.reduce((a, b) => a + b, 0) / sec[z].A.length).toFixed(3) : null });
   out.slopeStride = { params: { up: WALKER_GAIT.SLOPE_UP, down: WALKER_GAIT.SLOPE_DOWN, slope: 0.5 }, flat: R('flat'), up: R('up'), down: R('down'), stanceSlipP99: +slips[Math.floor(slips.length * 0.99)].toFixed(4), stanceSlipMax: +slipMax.toFixed(4),
     note: 'stepsPerSec は 1 秒に着地する足の数、strideHalf は歩幅の半分（単位）。stanceSlip は接地中の足が 1 フレームに世界で動いた量（単位、0 が理想）' };
+}
+// 16 カメラ: 画面の揺れの波形（shared/shake.js）。前の式（2D: sin 91t・cos 77t、3D: sin 97t・cos 83t）と比べ、60fps と 30fps（低スペック）で
+//   ① 1 フレームの位置の跳び（振幅を 1 とした平均・最大）② 向きが逆になる回数（1 秒あたり、x）③ 隣のフレームの跳びの向きの相関（1 に近いほどなめらか、負は行ったり来たり）を出す
+{
+  const olds = { old2d: (t) => [Math.sin(t * 91), Math.cos(t * 77)], old3d: (t) => [Math.sin(t * 97), Math.cos(t * 83)], now: shakeWave };
+  const res = {};
+  for (const [k, f] of Object.entries(olds)) for (const fps of [60, 30]) {
+    const n = fps * 4, P = []; for (let i = 0; i < n; i++) P.push(f(1.234 + i / fps));
+    const J = []; let rev = 0, cs = 0, cn = 0;
+    for (let i = 1; i < n; i++) { J.push(Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); if (i > 1) { const a = P[i - 1][0] - P[i - 2][0], b = P[i][0] - P[i - 1][0]; if (a * b < 0) rev++;
+      const ax = P[i - 1][0] - P[i - 2][0], ay = P[i - 1][1] - P[i - 2][1], bx = P[i][0] - P[i - 1][0], by = P[i][1] - P[i - 1][1], m = Math.hypot(ax, ay) * Math.hypot(bx, by); if (m > 1e-9) { cs += (ax * bx + ay * by) / m; cn++; } } }
+    res[`${k}_${fps}fps`] = { jumpMean: +(J.reduce((a, b) => a + b, 0) / J.length).toFixed(3), jumpMax: +Math.max(...J).toFixed(3), reversalsPerSec: +(rev / 4).toFixed(1), stepCorrelation: +(cs / cn).toFixed(3) };
+  }
+  out.shakeWave = { params: SHAKE_WAVE, ...res, note: '振幅 1 のときの値。stepCorrelation は続く 2 フレームの動きの向きの余弦の平均（1 = 同じ向きに流れる、−1 = 毎フレーム逆向きに跳ぶ）' };
 }
 const s = JSON.stringify(out, null, 1);
 if (file) writeFileSync(file, s + '\n'); else console.log(s);

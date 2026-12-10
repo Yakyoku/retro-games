@@ -12,6 +12,7 @@ import { Sprites, lerp, clamp, TAU } from './kit2d.js';
 import { Fx, matOf } from './fx2d.js';
 import { drawPlayer, drawCapsule, drawShot, drawBullet, drawEnemy } from './sprites2d.js';
 import { crumble, crumbles, CRUMBLE } from '../shared/react.js';
+import { shakeWave } from '../shared/shake.js';
 import { kickEvent, rockImpact } from '../shared/sway.js';
 import { drawBoss, bossCollapse } from './bosses2d.js';
 
@@ -139,7 +140,7 @@ export class Render2D {
     const cam = g.camX - (g.scrollD || 0) * (1 - alpha);
     this.cam = cam; this.alpha = alpha; this.now = now; this.g = g; this.dt = dt; this.pal = pal; this.tickN = g.tickN;
     // 画面の揺れ（控えめ。設定で弱められる）
-    const sh = fx.shakeA * 0.16, shx = Math.sin(now * 91) * sh, shy = Math.cos(now * 77) * sh;
+    const sh = fx.shakeA * 0.16, sw = shakeWave(now), shx = sw[0] * sh, shy = sw[1] * sh;   // なめらかな揺れ（shared/shake.js）
     // ワールド変換（y 上向き）
     const W = (cx) => ctx.setTransform(S, 0, 0, -S, (-cx + shx) * S, (VIEW_H + shy) * S);
     this.W = W;

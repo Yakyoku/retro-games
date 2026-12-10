@@ -9,6 +9,7 @@ import { VIEW_W, VIEW_H, DEPTH, SHIELD } from '../shared/config.js';
 import { BOSS } from '../shared/bosses.js';
 import { separate } from '../shared/crowd.js';
 import { crumble, crumbles } from '../shared/react.js';
+import { shakeWave } from '../shared/shake.js';
 import { kickEvent, rockImpact } from '../shared/sway.js';
 import { fbm, hash1 } from '../shared/rng.js';
 import { Batch, quatAlong, AXIS_Z, AXIS_X, KINDS, linR, linG, linB, hex } from './kit.js';
@@ -376,7 +377,7 @@ export class Render3D {
     this.hemi.intensity = (this.hemiBase ?? 1.1) + this.flashA * 1.5 * fx;
     if (!xrOn && this.camBase) {
       const a = this.shakeT > 0 ? this.shakeA * Math.min(1, this.shakeT * 4) * fx : 0;
-      this.camera.position.set(this.camBase.x + (a ? Math.sin(now * 97) * a : 0), this.camBase.y + (a ? Math.cos(now * 83) * a : 0), this.camBase.z);
+      const sw = a ? shakeWave(now) : null; this.camera.position.set(this.camBase.x + (a ? sw[0] * a : 0), this.camBase.y + (a ? sw[1] * a : 0), this.camBase.z);   // なめらかな揺れ（shared/shake.js）
     }
     for (const k in this.b) this.b[k].end();
     this.endModels();

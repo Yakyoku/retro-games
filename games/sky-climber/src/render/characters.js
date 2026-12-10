@@ -330,7 +330,7 @@ export class ClimberModel {
   impulse(kind, side, info = null) {
     const sg = side === 'L' ? -1 : 1;
     if (kind === 'reach') { this.sp.dip.v -= 0.9; }
-    if (kind === 'grab') { this.sp.dip.v += 0.6; this.sp.roll.v += sg * 0.8; if (this.gloves[side]) this.gloves[side].target = 1.2; }
+    if (kind === 'grab') { if (!this.sp.catch) this.sp.catch = new Spring1(0); this.sp.catch.v -= 0.24;   /* 体重が手に乗る: 体が 1.3cm ほど沈んで 1 回弾んで戻る */ this.sp.dip.v += 0.6; this.sp.roll.v += sg * 0.8; if (this.gloves[side]) this.gloves[side].target = 1.2; }
     if (kind === 'hit') { const sp = this.sp, k = (info && info.kind) || 'drop', from = info && info.from;   /* from: 'left'|'right'|'up'（押される向きは from の反対） */
       const px = from === 'left' ? 1 : from === 'right' ? -1 : sg;
       /* 当たった物で反応を変える: 落下物＝首をすくめて沈む、カモメ＝横へ押され顔をそむける、ゴンドラ・鉄骨＝重く大きく押される、ネオン＝感電でしびれる */
@@ -370,7 +370,8 @@ export class ClimberModel {
     const dip = sp.dip.step(0, dt, 3.5, 0.45);
     const breath = Math.sin(this.t * 2 * Math.PI * (0.27 + tremor * 0.25));
     const fl = sp.flinch.step(V(), dt, 3, 0.5);
-    shoulderC.add(V(fl.x * 0.9, fl.y * 0.9 + dip * 0.05, fl.z * 0.4));   /* 当たったら上体ごと押される・すくむ（手は保持点に残り、腕が届かない分は後の補正で寄せる） */
+    const ctch = this.sp.catch ? this.sp.catch.step(0, dt, 2.6, 0.32) : 0; this.catchY = ctch;
+    shoulderC.add(V(fl.x * 0.9, fl.y * 0.9 + dip * 0.05 + ctch, fl.z * 0.4));   /* 当たったら上体ごと押される・すくむ（手は保持点に残り、腕が届かない分は後の補正で寄せる） */
     const shrug = sp.shrug.step(tremor * 0.6 + (mode === 'fall' ? 1 : 0), dt, 3, 0.7);
     // 腰: 肩の下にぶら下がる振り子
     /* 対角の連動: 右手を伸ばす間は腰を左足の上へ寄せて左脚で押し、右ひざは外へ開く（左手なら逆）。足は足場に残したまま。

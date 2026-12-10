@@ -315,7 +315,7 @@ export function drawEnemy(ctx, e, time) {
   const A = enemyAnim(e, time);
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   if (A.dead > 0) { ctx.globalAlpha = 1 - A.dead; ctx.translate(0, A.dead * 0.3); ctx.rotate(A.dead * 0.6 * (e.kick || 1)); ctx.scale(1 + A.dead * 0.3, 1 - A.dead * 0.5); }
-  ctx.translate(A.shake, 0);
+  ctx.translate(A.shake + A.knock + A.jit, 0); // 溜めの震え・当たりの押し戻しと震え
   if (A.lean) ctx.rotate(-A.lean); // 個体差の猫背（足元を支点に前へ）
   if (A.flash > 0 && !e.dead) { const h = Math.min(e.h || 1, 1.5) * 0.5; ctx.translate(0, h); ctx.rotate(-0.22 * A.flash); ctx.translate(-0.08 * A.flash, -h); } // 当たった瞬間にのけぞる
   const fn = ENEMY[e.type];

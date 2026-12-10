@@ -694,3 +694,21 @@ test('個性（個体差）: 同じ種類でも 1 体ずつ猫背の深さ・足
       const f = L.map((l) => ({ x: e.x + l.u * BIPED.ghoul.amp, h: l.h })); if (prev) f.forEach((ff, k) => { if (ff.h === 0 && prev[k].h === 0) slide = Math.max(slide, Math.abs(ff.x - prev[k].x)); }); prev = f; }
     assert.ok(slide < 1e-3, `滑り ${slide}`); }
 });
+
+test('攻撃の手応え（倒しきれない当たり）: 体力の多い敵に当てても一瞬止まり（短剣は止めない）、敵は打たれた向きへ押されて震えながら戻る', async () => {
+  const { hitStop } = await import('../shared/hitfx.js');
+  const { enemyAnim, HIT_KNOCK } = await import('../shared/anim.js');
+  assert.ok(hitStop('enemyHit', 'lance') > 0.015 && hitStop('enemyHit', 'axe') > hitStop('enemyHit', 'lance'), '槍・斧は止まる（斧は長く）');
+  assert.equal(hitStop('enemyHit', 'dagger'), 0, '短剣は止めない');
+  assert.ok(hitStop('enemyHit', 'lance') < hitStop('enemyDie', 'lance'), '倒した時より短い');
+  for (const face of [1, -1]) for (const kick of [1, -1]) {
+    const e = { type: 'brute', face, kick, hitT: 0.12, dead: false, x: 0, phase: 1 };
+    const A = enemyAnim(e, 0.3); assert.ok(Math.abs(A.knock * face - HIT_KNOCK * kick) < 1e-9, '世界で打たれた向きへ押される');
+    const late = enemyAnim({ ...e, hitT: 0.01 }, 0.3); assert.ok(Math.abs(late.knock) < 0.01, '0.12 秒で戻る');
+    const amp = Math.max(...[0.30, 0.305, 0.31, 0.315].map((t) => Math.abs(enemyAnim(e, t).jit))); assert.ok(amp > 0.01, '時間とともに震える（ヒットストップ中も実時間で）');
+    assert.equal(enemyAnim({ ...e, hitT: 0 }, 0.3).knock, 0);
+  }
+  // app が enemyHit を受けると静止を置く
+  const src = (await import('node:fs')).readFileSync(new URL('../shared/app.js', import.meta.url), 'utf8');
+  assert.match(src, /e\.type === 'enemyHit'\) this\.hitstop = Math\.max\(this\.hitstop \|\| 0, hitStop\('enemyHit'/);
+});

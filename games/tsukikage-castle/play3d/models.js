@@ -550,7 +550,7 @@ export function buildEnemy(type) { const g = E[type](); g.traverse((o) => { if (
 
 export function poseEnemy(g, e, time) {
   const q = g.userData.q, A = enemyAnim(e, time);
-  g.position.x += A.shake;
+  g.position.x += (A.shake + A.knock + A.jit) * (e.face || 1); // 体の座標の前 + を世界の x へ
   g.rotation.z = -A.lean; // 個体差の猫背（足元を支点に前へ。向きの rotation.y の内側で回る）
   // 溜めの沈み込みと攻撃の出だしの伸び（ローカルの x が向いている方向）
   g.scale.set(1 + 0.05 * A.antic + 0.32 * A.smear, 1 - 0.07 * A.antic - 0.1 * A.smear, 1);

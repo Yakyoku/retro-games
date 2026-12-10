@@ -303,6 +303,21 @@ export function heroAnkle(ph) {
   const extra = c >= 0 ? (sn > 0.5 ? (sn - 0.5) : sn < -0.7 ? -(-sn - 0.7) : 0) : (sn > 0 ? 0.5 * sn : 0.3 * sn);
   return -rot + extra;
 }
+// 自走 140 回目: 紹介画面の主人公は足踏みのまま（体が進まず靴が床の上を滑って見えた）。接地中の脚（cos(ph) ≥ 0 は左脚）の
+// 足首が床に止まるよう、体の進んだ量を脚の角度から逆算する。L = 腰の付け根から足首まで（0.27）。返り値は +Z（正面）へ進んだ量（モデルの単位）
+export const HERO_LEG_L = 0.27;
+export function heroStride(ph, L = HERO_LEG_L) {
+  const A = Math.sin(0.5), n = Math.floor((ph + Math.PI / 2) / Math.PI), a = Math.sin(0.5 * Math.sin(ph));
+  return n * 2 * L * A + L * (A + (n % 2 ? -a : a));
+}
+// 紹介画面の「歩く」T 秒（t0 から）: その場で小さな円を 1 周歩いて元の位置・向きへ戻る（画面の端とメニューの板の間に収まり、
+// 横顔・後ろ姿も見せる）。円周 = T 秒に進む距離なので、接地中の足は進む向きに滑らない。
+// 返り値 { x, z: 位置のずれ（モデルの単位。+x 右・+z 手前）, yaw: 体の向き（0 で手前を向く）, r: 半径 }
+export function heroCastWalk(t, t0, T = 2.2, side = 1) { // 手前へ歩き出し、円の中心は side（-1 で左）。円は出発点の片側だけに収まる
+  const S = (x) => heroStride(x * 9), s0 = S(t0), D = S(t0 + T) - s0, r = D / (2 * Math.PI);
+  const th = 2 * Math.PI * Math.min(1, Math.max(0, (S(t) - s0) / D));
+  return { x: side * r * (1 - Math.cos(th)), z: r * Math.sin(th), yaw: side * th, r };
+}
 // 上半身の傾き（2D の主人公と同じ考え方）。走ると前へ 0.1〜0.16 rad（着地で深く）、頭は体の傾きに 0.1 秒遅れて
 // その 6 割を打ち消し、目線を水平に保つ。送気の押し込みでは少し後ろへ反る。返り値 { lean, head }（rad、+ が前）
 export function heroLean(mode, t, k = 0) {

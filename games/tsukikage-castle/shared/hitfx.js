@@ -15,5 +15,6 @@ export function hitStop(type, weapon, strong) {
   const k = hitFx(weapon).stop ?? 1;
   if (type === 'enemyDie') return Math.max(strong ? 0.025 : 0, (strong ? 0.07 : 0.04) * k);
   if (type === 'bossHit') return 0.035 * k;
+  if (type === 'enemyHit') return 0.022 * k; // 倒しきれない当たり（鉄塊鬼・石像など体力の多い敵）も一瞬止めて「入った」を伝える
   return 0;
 }

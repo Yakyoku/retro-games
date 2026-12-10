@@ -15,6 +15,7 @@ if (process.env.PUSH_KEEP) await p.addInitScript((v) => { globalThis.__PUSH_KEEP
 if (process.env.BAL_K) await p.addInitScript((v) => { globalThis.__BAL_K = v; }, process.env.BAL_K);
 if (process.env.STEP_DEV) await p.addInitScript((v) => { globalThis.__STEP_DEV = v; }, process.env.STEP_DEV);
 if (process.env.STIFF) await p.addInitScript((v) => { globalThis.__STIFF = v; }, process.env.STIFF);
+if (process.env.TST) await p.addInitScript((v) => { globalThis.__TST = Number(v); }, process.env.TST);
 if (process.env.JDBG) await p.addInitScript(() => { globalThis.__JDBG = 1; });
 await p.addInitScript(() => { const raf = window.requestAnimationFrame.bind(window); window.__freeze = false;
   window.requestAnimationFrame = (cb) => raf((t) => { if (window.__freeze) window.requestAnimationFrame(cb); else cb(t); }); });
@@ -125,8 +126,8 @@ const res = await p.evaluate(async (FPS) => {
     }
     // 8) 揺れ物（動き 22 番、自走 156）: ドリフトリングの鞭毛。体を左へ 6u/s で 1 秒動かして急に止め、同じ位相で止まったままの双子との先端の差（体に対する位置）が
     //    0.1u 以下に落ち着くまでの秒数と、動いている間の最大の遅れ。体の円（半径 0.75r）の中へ入った節のコマ数。描画だけを回す（論理の update は使わず位置を直接置く）
-    { const s = fresh(0); const A = gc.spawnEnemy(s, { type: 'drifter', sx: 22, y: 6 }), B = gc.spawnEnemy(s, { type: 'drifter', sx: 22, y: 12 });
-      for (const e of [A, B]) { e.quiet = true; e.vx = -0.0001; e.vy = 0; } const T = [];
+    { const s = fresh(globalThis.__TST || 0); /* 自走 185: TST=面（媒質）を選べる */ const A = gc.spawnEnemy(s, { type: 'drifter', sx: 22, y: 6 }), B = gc.spawnEnemy(s, { type: 'drifter', sx: 22, y: 12 });
+      for (const e of [A, B]) { e.quiet = true; e.vx = -0.0001; e.vy = 0; e.hy = 0; /* 自走 185: 生まれた向きの縦の速さ（自走 171）を消して双子を同じ向き（左）で始める。残すと止まったままの B だけ上を向き、比べられなかった */ } const T = [];
       let inside = 0, n = 0; const dt = 1 / fps;
       for (let f = 0; f < 4 * fps; f++) { const tt = f * dt; for (const e of [A, B]) { e.px = e.x; e.py = e.y; e.t++; } if (tt < 1) A.x = 22 - 6 * tt;
         W.sync(s, 1, dt); const ma = W.enemyObjs.get(A.id), mb = W.enemyObjs.get(B.id); if (!ma || !mb || !ma.cs || !mb.cs) continue;

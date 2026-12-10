@@ -254,11 +254,12 @@ export class Render3D {
   }
 
   onEvent(ev, g, demo) {
-    this.fxEvent(ev, g);
+    this._crumbling = false;
     if (ev.t === 'explode' && ev.kind && !rockImpact(ev)) {   // 撃破の崩れ: 中型以上は弾の向きへ押されて縮みながら 5 フレームで消える（shared/react.js crumble）
       const e = g.enemies.concat(this.seenE || []).find((q) => q.dead && q.type === ev.kind && Math.abs(q.x - ev.x) < 1e-6 && Math.abs(q.y - ev.y) < 1e-6);
-      if (e && crumbles(e)) (this.wrecks ||= []).push({ e, hvx: ev.hvx || 0, hvy: ev.hvy || 0, anchor: !!e.anchor, t: 0 });
+      if (e && crumbles(e)) { (this.wrecks ||= []).push({ e, hvx: ev.hvx || 0, hvy: ev.hvy || 0, anchor: !!e.anchor, t: 0 }); this._crumbling = true; }   // 爆発の光を弱めて崩れを見せる（fx3d.js explode）
     }
+    this.fxEvent(ev, g); this._crumbling = false;
     { const pm = moodFrom(ev, this.now); if (pm) this.picoMood = pm; }   // 相棒ピコの気分
     kickEvent(this.kick || (this.kick = {}), ev);   // 自機が押される見た目の重さ
     if (!demo) this.xr.onGameEvent(ev);

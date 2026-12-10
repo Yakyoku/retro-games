@@ -274,6 +274,22 @@ const ONLY = process.env.ONLY || '', want = (k) => !ONLY || ONLY.split(',').incl
   await save('motion3dz-crumble.png');
   }
 
+  if (want('crumblevis')) {
+  // P. 3D の崩れが爆発の光の下でどれだけ見えているか（2D の motion-crumble-visible と同じ計り方）: ウォーカーを倒した後の 1〜5 フレームで、
+  // 「崩れあり」と「同じ瞬間を崩れなしで描いたもの」の差の画素を、倒す前のウォーカーの見える画素（いる／いないの差）と比べる。寄せた画面（zoom 6）で数える
+  const res = await pg.evaluate(() => { __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true; const R = __ow.renderer;
+    const ft = () => g.enemies.find((q) => q.type === 'walker' && !q.dead && q.anchor === 'f' && q.jump === 0 && q.y > 2.6 && Math.abs(q.z || 0) < 1 && q.x > g.camX + 10 && q.x < g.camX + 22);
+    let w = null; for (let n = 0; n < 30000 && !(w = ft()); n++) __run(1, { my: 0.1 }); if (!w) return null; __step(6, {});
+    const X = w.x, Y = w.y + 0.1, Z = w.z || 0, cv = R.renderer.domElement, tmp = document.createElement('canvas'); tmp.width = cv.width; tmp.height = cv.height; const tx = tmp.getContext('2d', { willReadFrequently: true });
+    const shot = () => { __zoomTo(X, Y, Z, 6); R.render(g, 1, __t); tx.drawImage(cv, 0, 0); const d = tx.getImageData(0, 0, tmp.width, tmp.height); __unzoom(); return d; };
+    const diff = (a, b) => { let n = 0; for (let i = 0; i < a.data.length; i += 4) if (Math.abs(a.data[i] - b.data[i]) + Math.abs(a.data[i + 1] - b.data[i + 1]) + Math.abs(a.data[i + 2] - b.data[i + 2]) > 60) n++; return n; };
+    const a0 = shot(); w.dead = true; const b0 = shot(); w.dead = false; const base = diff(a0, b0);
+    w.hitVx = 0.5; w.hitVy = 0; g.kill(w); const rows = [];
+    for (let k = 1; k <= 5; k++) { __step(1, {}); const a = shot(); const W = R.wrecks; R.wrecks = []; const b = shot(); R.wrecks = W; rows.push(+(diff(a, b) / (base || 1)).toFixed(3)); }
+    return { basePixels: base, visibleRatioByFrame: rows }; });
+  log('crumblevis ' + JSON.stringify(res)); if (res) fs.writeFileSync(path.join(OUT, 'crumble-visible-3d.json'), JSON.stringify(res, null, 1) + '\n');
+  }
+
   if (want('jump')) {
   // K. 3D のウォーカーの着地（沈み込みは落ちる速さに比例、shared/sway.js landSquash）: 同じ場面を 2 回流し、1 回目で着地の tick を測って 2 回目は着地の 10 tick 前から 2 tick ごと 16 コマ
   await pg.evaluate(() => __newSheet(8, 2, 192, 108));

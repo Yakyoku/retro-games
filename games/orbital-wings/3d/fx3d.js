@@ -103,14 +103,16 @@ export class Fx3D {
     const C = PAL[mat], soft = mat === 'flesh' || mat === 'cell', stone = mat === 'rock';
     const many = this.pn > CAP * 0.7 ? 0.5 : 1;
     // 1. 閃光
-    let p = this.P(FLASH, x, y, z, 0, 0, 0, big ? 0.2 : 0.12, R * (stone ? 3.5 : 5), C[0]); p.I = stone ? 0.6 : 1.0;
-    if (!stone) { p = this.P(STAR, x, y, z, 0, 0, 0, big ? 0.3 : 0.2, R * 7, C[0]); p.I = 0.8; }
+    // 崩れる中型（render3d が _crumbling を立てる）は、最初の閃光を小さく弱め、火球の出だしを 3 フレーム遅らせて、崩れる形を光の下でも見せる（12/10。2D は崩れを光の上に描く）
+    const cr = !!this._crumbling, ck = cr ? 0.35 : 1;
+    let p = this.P(FLASH, x, y, z, 0, 0, 0, big ? 0.2 : 0.12, R * (stone ? 3.5 : 5) * (cr ? 0.6 : 1), C[0]); p.I = (stone ? 0.6 : 1.0) * ck;
+    if (!stone) { p = this.P(STAR, x, y, z, 0, 0, 0, big ? 0.3 : 0.2, R * 7 * (cr ? 0.6 : 1), C[0]); p.I = 0.8 * ck; }
     // 2. 火球（少しずつ遅らせて膨らむ）
     const nf = Math.round((big ? 15 : mid ? 7 : 4) * (stone ? 0.6 : 1) * many);
     for (let i = 0; i < nf; i++) {
       const a = rnd() * TAU, d = rnd() * R * 0.6, sp = rr(0.4, 2.2) * R;
       p = this.P(FIRE, x + Math.cos(a) * d, y + Math.sin(a) * d, z + rr(-0.4, 0.4) * R, Math.cos(a) * sp + bx * R * 1.6, Math.sin(a) * sp + R * 0.3 + by * R * 1.6, rr(-0.5, 0.5) * R, rr(0.55, 1.0) * (big ? 1.4 : 1), R * rr(1.0, 1.8), C[1]);
-      p.c2 = C[2]; p.c3 = C[3]; p.life = -rnd() * (big ? 0.5 : 0.12); p.f = rnd() < 0.5 ? SP.fire : SP.smokeB; p.vr = rr(-1.5, 1.5); p.drag = 0.05;
+      p.c2 = C[2]; p.c3 = C[3]; p.life = -rnd() * (big ? 0.5 : 0.12) - (cr ? 3 / 60 : 0); p.f = rnd() < 0.5 ? SP.fire : SP.smokeB; p.vr = rr(-1.5, 1.5); p.drag = 0.05;
     }
     // 3. 衝撃波
     p = this.P(RING, x, y, z, 0, 0, 0, big ? 0.6 : 0.36, R * (big ? 9 : 6.5), C[0]); p.I = 1.2;

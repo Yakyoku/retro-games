@@ -141,6 +141,8 @@ export class App {
     this.audio.unlock();
     const it = this.menuDef?.items[i];
     if (!it) return;
+    // キー設定の受付中に指やマウスでほかの項目を押したら受付をやめる（キーボードの無い端末で受付が残らないように）
+    this.cancelCapture();
     this.focus = i;
     this.audio.sfx('ok');
     if (it.act) it.act(); else if (it.adj) { it.adj(1); this.refreshMenu(); }
@@ -149,6 +151,7 @@ export class App {
   openMenu(id) {
     const def = buildMenu(this, id);
     if (!def) return;
+    this.cancelCapture();
     if (id === 'title') this.settingsBack = null;
     this.menuId = id; this.menuDef = def; this.focus = def.focus ?? 0;
     if (this.screen !== 'pause') this.screen = this.game && (this.game.phase === 'gameover' || this.game.phase === 'complete') ? 'menu' : (this.game ? this.screen : 'title');
@@ -275,6 +278,7 @@ export class App {
     this.refreshMenu();
     this.emitChange('setting:' + k);
   }
+  cancelCapture() { if (this.capturing || this.input.capture) { this.capturing = null; this.input.capture = null; } }
   captureKey(k) {
     this.capturing = k;
     this.refreshMenu();

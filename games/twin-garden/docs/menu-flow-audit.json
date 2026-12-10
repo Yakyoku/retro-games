@@ -1,0 +1,18 @@
+{
+  "at": "2026-12-10T13:12:36.710Z",
+  "sites": {
+    "01-2d": {
+      "checked": 88,
+      "skipped": 1,
+      "problems": [],
+      "errors": []
+    },
+    "02-vr": {
+      "checked": 98,
+      "skipped": 1,
+      "problems": [],
+      "errors": []
+    }
+  },
+  "problems": 0
+}

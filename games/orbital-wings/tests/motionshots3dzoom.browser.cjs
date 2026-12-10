@@ -179,6 +179,22 @@ const ONLY = process.env.ONLY || '', want = (k) => !ONLY || ONLY.split(',').incl
     await save('motion3dz-turnfeet.png'); }
   }
 
+  if (want('heft')) {
+  // P. 3D の機首の上下と押される動き（shared/sway.js shipHeft・shipKick）: 1 段目 前へ 12 tick 押して離す、2 段目 スピードアップを取った瞬間から、3 段目 シールドで弾を受けた瞬間から（2 tick ごと）。カメラはルールの位置に固定
+  await pg.evaluate(() => __newSheet(6, 3, 320, 180));
+  await pg.evaluate(() => { __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true;
+    window.__clr = (inp) => () => { g.enemies.length = 0; g.ebullets.length = 0; return inp; }; __step(150, __clr({})); g.player.y = 9; g.player.x = g.camX + 6; __step(40, __clr({})); });
+  const PW = '() => { const p = __ow.game.player; return [p.x, p.y, p.z || 0]; }';
+  for (let k = 0; k < 6; k++) { await snap(`${k < 3 ? '前' : '離す'} ${k * 4}t`, PW, 9); await pg.evaluate((k) => __step(4, __clr(k < 3 ? { mx: 1 } : {})), k); }
+  await pg.evaluate(() => __step(60, __clr({})));
+  for (const [ev, lab] of [[{ t: 'powerup', item: 'SPEED' }, 'スピード'], [{ t: 'shieldhit', left: 3 }, 'シールド']]) {
+    await snap(`${lab} 前`, PW, 9); await pg.evaluate((ev) => __ow.handleEvents([ev]), ev);
+    for (let k = 1; k < 6; k++) { await pg.evaluate(() => __step(2, __clr({}))); await snap(`${lab} +${k * 2}t`, PW, 9); }
+    await pg.evaluate(() => __step(60, __clr({})));
+  }
+  await save('motion3dz-heft.png');
+  }
+
   if (want('takeoff')) {
   // L. 3D の跳ぶ瞬間（1 tick ごと）: 蹴り出しの最初の 2 tick は足を地面に残す（shared/gait.js TAKEOFF_HOLD）
   await pg.evaluate(() => __newSheet(5, 2, 384, 216));

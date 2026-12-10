@@ -319,5 +319,15 @@ const OUT = process.argv[2] || '.';
     }
     return sh.c.toDataURL();
   });
+  // P. 機首の上下（shared/sway.js shipHeft、pitchK）: 前へ 12 tick 押して離す（2 tick ごと）。白い横線がルールの高さ（弾はここから真っすぐ出る）
+  await save('motion-pitch.png', async () => {
+    __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true; const p = g.player;
+    const clr = (inp) => () => { g.enemies.length = 0; g.ebullets.length = 0; return inp; };
+    __runR(150, clr({})); p.y = 9; p.x = g.camX + 5; __runR(40, clr({}));
+    const sh = __sheet(10, 2, 160);
+    const line = () => { const i = sh.n - 1, cx = (i % sh.cols) * sh.cell, cy = Math.floor(i / sh.cols) * (sh.cell + 26) + sh.cell / 2; sh.x.strokeStyle = 'rgba(255,255,255,0.8)'; sh.x.lineWidth = 1; sh.x.beginPath(); sh.x.moveTo(cx + 4, cy); sh.x.lineTo(cx + sh.cell - 4, cy); sh.x.stroke(); };
+    for (let k = 0; k < 20; k++) { __snap(sh, `${k < 6 ? '前' : '離す'} ${k * 2}t`, p.x, p.y, 2.6); line(); __runR(2, clr(k < 6 ? { mx: 1, fire: true } : { fire: true })); }
+    return sh.c.toDataURL();
+  });
   console.log(errs.join(';') || 'no errors'); await b.close();
 })();

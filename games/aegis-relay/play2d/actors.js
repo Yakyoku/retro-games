@@ -438,6 +438,9 @@ export function createActors(R, A, fx, terrain) {
     const eyes = eyeLayout(e.type, F.portrait); if (!eyes) return;
     const rot = (e.type === 'scout' || e.type === 'diver' ? s.rot || 0 : 0) + (e.type === 'diver' || /^twin/.test(e.type) ? 0 : s.ln || 0), cs = Math.cos(rot), sn = Math.sin(rot), two = eyes.length > 1;
     const m = s.mk = easeMood(s.mk, e.telegraph ? 1 : 0, F.dt), mad = m > 0.5; // 134 回目: 怒り顔へ 約 0.25 秒かけて移る（白目・瞳の色、まゆの角度を補間）
+    if (!two && !/^twin/.test(e.type)) { const [, py0, pr0] = eyes[0]; /* 187 回目: 一つ目の敵は顔の後ろに暗い顔プレート（目と口をひとまとまりの「顔」として背景・体から抜く） */
+      c.save(); c.translate(x, y); c.rotate(rot); c.scale(sc, sc); c.beginPath(); c.ellipse(0, py0 + pr0 * 0.55, pr0 * 1.6, pr0 * 2.15, 0, 0, TAU);
+      c.fillStyle = '#120814'; c.fill(); c.lineWidth = pr0 * 0.16; c.strokeStyle = 'rgba(255,154,208,.85)'; c.stroke(); c.restore(); }
     for (const [ex0, ey0, r0] of eyes) {
       const ex = x + (ex0 * cs - ey0 * sn) * sc, ey = y + (ex0 * sn + ey0 * cs) * sc, r = r0 * sc, dx = F.ppx - ex, dy = F.ppy - ey, d = Math.hypot(dx, dy) || 1, sd = Math.sign(ex0);
       c.fillStyle = '#0a0612'; c.beginPath(); c.arc(ex, ey, r * 1.22, 0, TAU); c.fill();

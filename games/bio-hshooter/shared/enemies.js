@@ -15,6 +15,7 @@ const fireOK = (s, e) => !e.quiet && s.player.alive && s.mode === 'play' && e.x 
 const turretOK = (s, e) => fireOK(s, e) && e.x > s.player.x + 1;
 
 export const DRIFT_WIND = 16;
+export const SKIM_CUE = 3.2; // 自走 192: スキマーの急降下の予備動作（14u/s で約 0.23 秒）
 export const HOOK_SPIT_V0 = 4.2, HOOK_SPIT_ACC = 1.03, HOOK_SPIT_VMAX = 10; // 動き 24 番（自走 188）: フックジョーの唾（初速・1 tick の加速・上限。上限は rank の倍率をかけた初速に比例）
 export const HOOK_V = 11; // 動き 17 番（自走 182）: フックジョーの追い越しの速さ 12→11（体長に対する速さが目安の 1.94 倍で上限に近かった）
 const COIL_SURGE = 0.85, COIL_SURGE_W = 0.07;
@@ -229,12 +230,14 @@ export const ENEMY = {
     },
   },
   // スキマー: 上下の端を高速で抜けて急降下する
-  skimmer: {
+  skimmer: { // SKIM_CUE は下の定数
     name: 'SKIMMER', ja: 'スキマー', hp: 1, r: 0.45, score: 150, color: 'w',
     init(e, s, sp) { e.y = sp.top ? FIELD_H - 1.2 : 1.2; e.vx = -14; e.vy = 0; e.dove = false; e.keep = true; },
     update(e, s) {
       const p = s.player;
-      if (!e.dove && e.x < p.x + 7) { e.dove = true; e.dir = p.y > e.y ? 1 : -1; }
+      // 動き 28 番（自走 192）: 予備動作の合図（描画だけ）。急降下の SKIM_CUE u 手前から e.cue が 0→1、向きは合図の始めに決めて急降下でも同じ向きを使う（動きと当たりは変えない）
+      if (!e.dove && e.x < p.x + 7 + SKIM_CUE) { if (e.cueDir == null) e.cueDir = p.y > e.y ? 1 : -1; e.cue = Math.min(1, (p.x + 7 + SKIM_CUE - e.x) / SKIM_CUE); }
+      if (!e.dove && e.x < p.x + 7) { e.dove = true; e.dir = e.cueDir ?? (p.y > e.y ? 1 : -1); e.cue = 1; }
       // 急降下は加速度の上限つきで曲がる（90° の折れ線ではなく弧）
       if (e.dove) steer(e, -9, e.dir * 9, 55); else steer(e, -14, 0, 55);
       e.x += e.vx * DT; e.y += e.vy * DT;

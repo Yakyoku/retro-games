@@ -14,7 +14,7 @@ const aspect = 224 / 288;
 let bad = 0;
 for (const [name, W, H, st, sb, sl, sr, dpr] of devices) {
   // Unity の座標は左下原点
-  const safe = { xMin: sl, yMin: sb, w: W - sl - sr, h: H - st - sb }; safe.xMax = safe.xMin + safe.w;
+  const safe = { xMin: sl, yMin: sb, w: W - sl - sr, h: H - st - sb }; safe.xMax = safe.xMin + safe.w; safe.yMax = safe.yMin + safe.h;
   // 旧式（12/10 まで）は上下限が画素のままで、画素比 2 では CSS で 28〜75 になっていた
   const k = OLD ? 1 : dpr, U = Math.min(Math.max(Math.min(safe.w, safe.h) * dpr / 6.5, 56 * k), 150 * k) / dpr, R = U * 0.95, hitR = R * 1.15;
   const air = [safe.xMax - U * 1.25, safe.yMin + U * 2.75], gnd = [safe.xMax - U * 2.65, safe.yMin + U * 1.35];
@@ -33,8 +33,13 @@ for (const [name, W, H, st, sb, sl, sr, dpr] of devices) {
   const hitOverlap = between < hitR * 2;
   const inSafe = [air, gnd].every(c => c[0] + R <= safe.xMax && c[1] - R >= safe.yMin);
   const scale = gh / 288;
-  const ok = covShip < 0.02 && inSafe && scale >= 1.2;
+  // 一時停止のボタン（TouchLayout.PauseButton）：対空・爆弾の当たり範囲と重ならない／安全領域の中／HUD の上段（ゲーム画面の上から 64 単位、AREA と名前）にかからない
+  const P = [safe.xMax - U * 0.6, safe.yMax - U * 2.1], pr = U * 0.42, phit = U * 0.65, s600 = Math.min(W / 600, H / 600);
+  const pauseClear = Math.hypot(P[0] - air[0], P[1] - air[1]) > phit + hitR && Math.hypot(P[0] - gnd[0], P[1] - gnd[1]) > phit + hitR;
+  const pauseSafe = P[0] + pr <= safe.xMax && P[1] + pr <= safe.yMax;
+  const pauseHud = P[0] - pr > gx0 + gw || P[1] + pr <= gy0 + gh - 64 * s600;
+  const ok = covShip < 0.02 && inSafe && scale >= 1.2 && (OLD || (pauseClear && pauseSafe && pauseHud));
   if (!ok) bad++;
-  console.log(`${ok ? 'OK ' : 'NG '} ${name.padEnd(12)} ボタン半径 ${R.toFixed(0)}px  画面の倍率 ${scale.toFixed(2)}  自機の帯を隠す ${(covShip * 100).toFixed(1)}%  画面に重なる ${(covGame * 100).toFixed(1)}%  当たり範囲の重なり ${hitOverlap ? 'あり（近い方を採用）' : 'なし'}  安全領域内 ${inSafe ? 'はい' : 'いいえ'}`);
+  console.log(`${ok ? 'OK ' : 'NG '} ${name.padEnd(12)} ボタン半径 ${R.toFixed(0)}px  画面の倍率 ${scale.toFixed(2)}  自機の帯を隠す ${(covShip * 100).toFixed(1)}%  画面に重なる ${(covGame * 100).toFixed(1)}%  当たり範囲の重なり ${hitOverlap ? 'あり（近い方を採用）' : 'なし'}  安全領域内 ${inSafe ? 'はい' : 'いいえ'}  一時停止 ${OLD ? '-' : (pauseClear ? '' : 'ボタンと重なる ') + (pauseSafe ? '' : '安全領域の外 ') + (pauseHud ? '' : 'HUD 上段にかかる ') || 'OK'}`);
 }
 console.log(bad ? `NG ${bad} 件` : 'すべて OK'); process.exit(bad ? 1 : 0);

@@ -22,6 +22,10 @@ namespace SkywardRuins
         public static Vector2 AirButton => new Vector2(Safe.xMax - Unit * 1.25f, Safe.yMin + Unit * 2.75f);
         public static Vector2 GroundButton => new Vector2(Safe.xMax - Unit * 2.65f, Safe.yMin + Unit * 1.35f);
         public static float ButtonRadius => Unit * 0.95f;
+        // 一時停止のボタン：右上の AREA 名の下（タッチとマウスで押す。以前はタッチに一時停止の手段が無く、スマホではタブを切り替えるしかなかった）
+        public static Vector2 PauseButton => new Vector2(Safe.xMax - Unit * 0.6f, Safe.yMax - Unit * 2.1f);   // 1.5 だと Pixel 8 縦で HUD の上段（AREA と名前）にかかった（tools/touch-layout.mjs）
+        public static float PauseRadius => Unit * 0.42f;
+        public static bool OnPause(Vector2 p) => Vector2.Distance(p, PauseButton) < Unit * 0.65f;
         public static bool InMoveZone(Vector2 p) => p.x < Safe.xMin + Safe.width * 0.55f && p.y < Safe.yMin + Safe.height * 0.85f;
     }
 
@@ -40,6 +44,7 @@ namespace SkywardRuins
         public bool TouchGround { get; private set; }
 
         readonly Dictionary<int, int> fingerRole = new Dictionary<int, int>(); // touchId → 0 移動 1 対空 2 対地
+        bool pauseTap;    // 一時停止のボタンが押された（PausePressed で 1 回だけ返す）
         InputGate gate;   // 再開・再出撃の直後は、移動・対空・対地をそれぞれ一度離すまで無視する（Core/InputGate）
         float lastNavTime; MenuKey lastNav;
         Key[] keys = new Key[11];
@@ -140,6 +145,7 @@ namespace SkywardRuins
                 if (!fingerRole.TryGetValue(id, out int role))
                 {
                     if (t.phase != TouchPhase.Began) continue;
+                    if (TouchLayout.OnPause(p)) { pauseTap = true; fingerRole[id] = 3; continue; }   // 指を離すまで他の役にしない
                     // 2 つのボタンの当たり範囲は少し重なるので、両方に入ったら近い方を採る
                     float da = Vector2.Distance(p, TouchLayout.AirButton), dg = Vector2.Distance(p, TouchLayout.GroundButton), hr = TouchLayout.ButtonRadius * 1.15f;
                     if (da < hr && (da <= dg || dg >= hr)) role = 1;
@@ -155,6 +161,8 @@ namespace SkywardRuins
             // 消えた指（ブラウザ側のキャンセル等）を掃除
             var gone = touchGone; gone.Clear(); foreach (var k in fingerRole.Keys) if (!seen.Contains(k)) gone.Add(k); foreach (var k in gone) fingerRole.Remove(k);
             StickHeld = stick; TouchAir = air; TouchGround = ground;
+            var ms = Mouse.current;
+            if (ms != null && ms.leftButton.wasPressedThisFrame && TouchLayout.OnPause(ms.position.ReadValue())) pauseTap = true;
         }
 
         bool K(int i) => Keyboard.current != null && keys[i] != Key.None && Keyboard.current[keys[i]].isPressed;
@@ -204,6 +212,7 @@ namespace SkywardRuins
         public bool PausePressed()
         {
             if (rebindIndex >= 0) return false;
+            if (pauseTap) { pauseTap = false; return true; }
             if (KDown(6)) return true;
             var gp = Gamepad.current; if (gp != null && gp.startButton.wasPressedThisFrame) return true;
             return false;

@@ -1,5 +1,6 @@
 // 実ビルドの画面を録る（CDP の画面配信で約 30 コマ/秒、PNG を時刻つきで書き出す）。タイトルのメニュー操作を指定でき、
 // 練習（エリア選択）で好きなエリアから始めて、撃ちながら左右に動く自動操作の間を録る。
+// MENU の 1 つを click:x:y にするとその位置をマウスで押す
 // WAIT=キーの間隔ms（既定 400。取りこぼすなら 800）
 // 使い方: MENU="ArrowDown,ArrowDown,ArrowRight,ArrowRight,ArrowDown,ArrowRight,ArrowRight,ArrowUp,ArrowUp,ArrowUp,Enter" SEC=20 \
 //          node tools/webgl-record.mjs <展開した dist> <出力フォルダ>   （上の例は 練習・エリア 3 の 2D）
@@ -15,7 +16,7 @@ const errors = []; page.on('console', m => { if (m.type() === 'error') errors.pu
 await page.route('https://r.x/**', r => { const s = serve(new URL(r.request().url()).pathname); return s ? r.fulfill(s) : r.fulfill({ status: 404, body: '' }); });
 await page.goto('https://r.x/'); await page.waitForFunction(() => !!window.skywardUnity, null, { timeout: 180000 });
 await page.click('#start'); await page.waitForTimeout(6000);   // タイトルのメニューが操作を受け付けるまで待つ
-for (const [i, k] of menu.entries()) { if (i === menu.length - 1) await page.screenshot({ path: path.join(outDir, 'before-last-key.png') }); await page.keyboard.press(k); await page.waitForTimeout(+(process.env.WAIT || 400)); }
+for (const [i, k] of menu.entries()) { if (i === menu.length - 1) await page.screenshot({ path: path.join(outDir, 'before-last-key.png') }); if (k.startsWith('click:')) { const [x, y] = k.slice(6).split(':').map(Number); await page.mouse.click(x, y); } else await page.keyboard.press(k); await page.waitForTimeout(+(process.env.WAIT || 400)); }
 await page.screenshot({ path: path.join(outDir, 'after-menu.png') });
 await page.waitForTimeout(4000);
 const cdp = await page.context().newCDPSession(page); let n = 0;

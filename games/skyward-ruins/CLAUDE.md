@@ -33,6 +33,7 @@
 - 2026-12-10 実ビルドの最終出力を測る tools/webgl-audio-mix.mjs（destination の手前に AnalyserNode）：音割れ 0・ピーク −6dB・RMS 中央値 −28dB（全体音量 80%）→ 既定の全体音量を 100% に（ピーク約 −4dB）。保存済みの設定は変わらない
 - 2026-12-10 実ビルドの録画（tools/webgl-record.mjs）で 2 つの不具合を発見：①2D の結果・一時停止のメニューが HUD（不透明な 2D の画面）の後ろに隠れる → HUD をメニューより後ろの兄弟に（Hud.Create で SetAsFirstSibling）②撃つキーを押したまま再出撃すると動けない（全部を離すまで全部を無視していた）→ 移動・対空・対地を別々に止める Core/InputGate（InputRouter と core-tests で同じ式）。録画ツールの自動操作は DOM の KeyboardEvent では届かないことがあり、Playwright の実キー入力で撃つキーは叩く
 - 2026-12-10 実ビルドの操作練習の録画で、練習の途中でゲームオーバーになっていた（GameRunner に「残機切れで止めない」のコメントだけで処理が空）→ Core の Sim に Endless（最後の 1 機を減らさない。既定 false なので決定性の記録値は変わらない）を足し、操作練習だけ有効。知らせ（AREA・再出撃）で練習の文が消えたままになる不具合は、Hud.MessageShowing が false になったら出し直す
+- 2026-12-10 タッチ（とマウス）には遊んでいる間の一時停止の手段が無かった（Esc とパッドの Start だけ）→ 右上に一時停止のボタン（TouchLayout.PauseButton、Safe の上から 2.1U・右から 0.6U、見た目は丸と縦棒 2 本で文字なし）。VR 以外では入力方法に関係なくいつも出す。tools/touch-layout.mjs に一時停止の検査を追加（同時に、未定義だった safe.yMax を直した）
 - 地形チャンク高 120 とエリア長 3240（=27 本）を合わせ、エリア切替で帯を描き直さない
 
 ## 調整値

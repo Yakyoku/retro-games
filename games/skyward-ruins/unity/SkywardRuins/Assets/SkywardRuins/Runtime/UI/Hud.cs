@@ -17,6 +17,7 @@ namespace SkywardRuins
         readonly Stack<Text> popupPool = new Stack<Text>();
         Canvas rootCanvas;
         readonly List<Image> radarDots = new List<Image>();
+        Image pauseBtn;
         float msgUntil; int hiScore;
         public RectTransform GameRect => gameRect;
         public RawImage gameImage;   // 2D の描画結果
@@ -63,6 +64,10 @@ namespace SkywardRuins
             airFill = Circle(airBtn.transform, new Color(0.35f, 0.85f, 1f, 0.55f)); gndFill = Circle(gndBtn.transform, new Color(1f, 0.65f, 0.25f, 0.55f));
             var la = UIF.Txt(airBtn.transform, "対空", 30, TextAnchor.MiddleCenter, UIF.Ink, "L"); la.gameObject.AddComponent<Shadow>();
             var lg = UIF.Txt(gndBtn.transform, "対地", 30, TextAnchor.MiddleCenter, UIF.Ink, "L"); lg.gameObject.AddComponent<Shadow>();
+
+            // 一時停止のボタン（丸に縦棒 2 本。文字は使わない）。VR 以外の遊んでいる間はいつも出す
+            pauseBtn = Circle(root, new Color(1, 1, 1, 0.22f)); pauseBtn.raycastTarget = false;
+            for (int i = 0; i < 2; i++) { var bar = UIF.Img(pauseBtn.transform, new Color(1, 1, 1, 0.85f), "Bar"); var br = bar.rectTransform; br.anchorMin = new Vector2(i == 0 ? 0.33f : 0.57f, 0.3f); br.anchorMax = new Vector2(i == 0 ? 0.43f : 0.67f, 0.7f); br.offsetMin = br.offsetMax = Vector2.zero; bar.raycastTarget = false; }
 
             radar = UIF.Rect("Radar", gameRect, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -8), new Vector2(0, 0));
             UIF.Img(radar, new Color(0, 0, 0, 0.35f), "Bar");
@@ -178,6 +183,13 @@ namespace SkywardRuins
             // タッチ UI
             var inp = InputRouter.Instance;
             touchRoot.gameObject.SetActive(showTouch && !vr);
+            pauseBtn.gameObject.SetActive(!vr && message.enabled);   // 一時停止・結果の間は HideCenter で message が隠れるので一緒に隠す
+            if (!vr && message.enabled)
+            {
+                if (rootCanvas == null) rootCanvas = GetComponentInParent<Canvas>();   // alloc-ok: 最初の 1 回だけ探して覚える
+                float kp = rootCanvas != null ? ((RectTransform)rootCanvas.transform).rect.width / Mathf.Max(1, Screen.width) : 1f;
+                Place(pauseBtn, TouchLayout.PauseButton * kp, TouchLayout.PauseRadius * 2 * kp);
+            }
             if (showTouch && !vr && inp != null)
             {
                 if (rootCanvas == null) rootCanvas = GetComponentInParent<Canvas>();   // alloc-ok: 最初の 1 回だけ探して覚える

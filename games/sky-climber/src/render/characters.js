@@ -571,6 +571,11 @@ export class ResidentModel {
     this.t = Math.random() * 10;
     const P = r.bindPos; this.bind = {}; for (const S of ['L', 'R']) { this.bind['upper' + S] = P['fore' + S].clone().sub(P['upper' + S]); this.bind['fore' + S] = P['hand' + S].clone().sub(P['fore' + S]); }
     this.lenArm = [P.foreL.distanceTo(P.upperL), P.handL.distanceTo(P.foreL)]; this.gripSp = { L: null, R: null };
+    /* 窓棒（先に鉤のついた木の棒）: 桟が高くて手が届かないあいだ、これで引っかけて下ろす（183 回目） */
+    { const wood = new THREE.MeshStandardMaterial({ color: 0x8a5a32, roughness: 0.7 }), metal = new THREE.MeshStandardMaterial({ color: 0x9aa0a8, metalness: 0.8, roughness: 0.35 });
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 1, 8), wood); shaft.position.y = 0.5;
+      const hook = new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.005, 6, 12, Math.PI * 1.3), metal); hook.position.set(0, 1.0, 0.018); hook.rotation.y = Math.PI / 2;
+      this.pole = new THREE.Group(); this.poleShaft = shaft; this.poleHook = hook; this.pole.add(shaft, hook); this.pole.visible = false; this.group.add(this.pole); }
   }
   update(dt, mode, k = 0, grip = null) {   /* grip: { L, R } 手で持つ点（ワールド座標）。窓を閉めるときはガラス戸の下の桟をつかんで引き下ろす */
     dt = Math.min(dt, 0.05); this.t += dt;
@@ -593,6 +598,13 @@ export class ResidentModel {
     if (!oy && mode === 'lean') own.R = { arm: V(-2.75, 0, 0.35), el: -1.0 + Math.sin(this.t * 11) * 0.45 };
     if (!oy && mode === 'close') { own.L = { arm: V(-1.55, 0, 0.3), el: -1.65 + Math.sin(this.t * 13) * 0.3 }; if (grip) grip = { R: grip.R }; }
     this.gesture = { L: !!own.L, R: !!own.R };
+    /* 桟が腕の届く距離（腕の長さの 0.97 倍）より 3cm 以上遠いあいだは窓棒を使う（183 回目: 閉め始めは桟まで最大 41cm 届かず、手が宙をつかんでいた。体ごと持ち上げる案は、
+       腰から下のない住人の体が窓の中に浮いて見えたのでやめた）。右手は桟の方へ届くだけ伸ばし、棒の鉤を桟にかける。おやじは左手で棒の下を持つ */
+    this.poleOn = false; this.poleTip = null;
+    if (mode === 'close' && grip && grip.R) { this.group.updateMatrixWorld(true); const sh = worldPos(B.upperR), dv = grip.R.clone().sub(sh), d = dv.length(), reach = (this.lenArm[0] + this.lenArm[1]) * 0.97;
+      if (d > reach + 0.03) { const dir = dv.multiplyScalar(1 / d), hR = sh.clone().addScaledVector(dir, reach); this.poleOn = true; this.poleTip = grip.R.clone(); this.poleDir = dir;
+        grip = { R: hR }; if (oy) { const hL = hR.clone().addScaledVector(dir, -0.22); hL.x -= 0.05; grip.L = hL; } } }
+    this.effGrip = grip;
     for (const [S, sg] of [['L', -1], ['R', 1]]) {
       const ar = own[S] ? own[S].arm : arm, eS = own[S] ? own[S].el : el;
       const a = sp['arm' + S].step(V(ar.x, ar.y, ar.z * -sg), dt, 4 * P.f, 0.55);
@@ -604,8 +616,11 @@ export class ResidentModel {
         aimBone(B['upper' + S], this.bind['upper' + S], V(0, 0, 1), ik.mid.clone().sub(sh), ik.bend); aimBone(B['fore' + S], this.bind['fore' + S], V(0, 0, 1), ik.end.clone().sub(ik.mid), ik.bend); }
       else this.gripSp[S] = null;
     }
+    if (this.poleOn) { this.group.updateMatrixWorld(true); const hp = worldPos(B.handR), tip = this.poleTip, base = hp.clone().addScaledVector(tip.clone().sub(hp).normalize(), -0.35), len = base.distanceTo(tip);   /* 棒は手より 35cm 下から桟まで */
+      const lb = this.group.worldToLocal(base.clone()), lt = this.group.worldToLocal(tip.clone()); this.pole.position.copy(lb); this.pole.quaternion.setFromUnitVectors(V(0, 1, 0), lt.clone().sub(lb).normalize()); this.pole.scale.set(1, len, 1); this.poleHook.scale.set(1, 1 / len, 1);
+      this.pole.visible = true; } else this.pole.visible = false;
     this.expr.update(dt, ex, this.face);
-    this.face.look(V(Math.sin(this.t * 0.9) * 0.15, mode === 'idle' ? 0 : -0.28, 1).normalize(), dt); // 下の主人公を見る
+    this.face.look(V(Math.sin(this.t * 0.9) * 0.15, mode === 'idle' ? 0 : this.poleOn ? 0.35 : -0.28, 1).normalize(), dt); // 下の主人公を見る（窓棒を使う間は桟を見上げる）
   }
 }
 

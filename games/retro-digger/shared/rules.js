@@ -120,10 +120,34 @@ export function queueHold(e, list, ux, uy, pos, gap, side, dt) {
     if (ax <= 0.05 * gap || ax >= gap || lat >= side) continue;
     if (o.state === 'walk' && o.mvx !== undefined && o.mvx * ux + o.mvy * uy < -0.5) continue;
     e.qT = (e.qT || 0) + dt;
+    if (o.state === 'walk' && (o.cHold || o.qHeld)) { e.qHeld = true; e.qT = 0; return true; }
+    e.qHeld = false; /* 自走 138 回目: 主人公の手前で待つ列は追い越さない */
     if (e.qT > QUEUE_WAIT) { e.qT = 0; e.qPass = 0.6; return false; }
     return true;
   }
-  e.qT = 0; return false;
+  e.qT = 0; e.qHeld = false; return false;
+}
+// crowdHold（12/9 自走 138 回目）: 主人公のすぐそば（near 以内）に、自分より主人公に近い歩く敵が max 体いれば、
+// 主人公へ近づく一歩を止めてその手前で足踏みして待つ（主人公の上に何体も重なって描かれていた。2D の重なる組は 1 フレーム 3.6 組）。
+// 数えるのは walk の敵だけ（膨らませ中の敵がいても、ほかの敵は近づける＝ポンプ中に横から来る危うさは残す）。遠ざかる一歩は止めない
+export function crowdHold(e, list, hx, hy, pos, ux, uy, near, max = 1) {
+  e.cHold = false;
+  const [x, y] = pos(e), d = Math.hypot(x - hx, y - hy);
+  if ((hx - x) * ux + (hy - y) * uy <= 0 || d > near * 1.6) return false;
+  let n = 0;
+  for (const o of list) {
+    if (o === e || !o.alive || o.state !== 'walk') continue;
+    const [ox, oy] = pos(o), od = Math.hypot(ox - hx, oy - hy);
+    if (od < near && (od < d - 1e-6 || (Math.abs(od - d) <= 1e-6 && o.id < e.id))) n++;
+  }
+  if (n >= max) return (e.cHold = true);
+  /* 手前で待つ敵（別の通路から来たもの）に近づいて重ならない: 0.8·near 以内の待つ敵へ向かう一歩も止める */
+  for (const o of list) {
+    if (o === e || !o.alive || o.state !== 'walk' || !(o.cHold || o.qHeld)) continue;
+    const [ox, oy] = pos(o);
+    if (Math.hypot(ox - x, oy - y) < 0.8 * near && (ox - x) * ux + (oy - y) * uy > 0) return (e.cHold = true);
+  }
+  return false;
 }
 // spreadOffsets: 重なった敵を見た目だけ押し離す目標のずれ（セル単位）。R より近い相手から (R-d)/R*max ずつ離れる。
 // ほぼ同じ位置の 2 体は進む向き（なければ x 軸）に沿って、番号の小さい方を前へ。ずれは max で頭打ち。当たり判定・経路には使わない

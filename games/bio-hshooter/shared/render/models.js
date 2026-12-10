@@ -62,6 +62,12 @@ function makeBlink(seed = 0) {
   };
 }
 function blinkEye(eye, b, base = 1) { eye.scale.set(base * b.pupil, base * b.pupil * b.lid, base * b.pupil); }
+// 動き 20 番（自走 183）: 敵の表情の幅。撃たれた瞬間は痛みで目をぎゅっと細め（横に少し広がる）、体力が減ったあとは半目のまま（疲れ・弱り）。
+// まばたき・予告のふくらみの後に掛ける。体力 1 の敵（一撃で倒れる）は弱りの段がない
+export function hurtEye(eye, e, ctx) {
+  const k = Math.min(1, (ctx.hit || 0) * 1.25), low = e.maxHp > 1 && e.hp < e.maxHp ? 0.18 + 0.17 * (1 - e.hp / e.maxHp) : 0;
+  eye.scale.y *= Math.max(0.1, 1 - 0.8 * k - low); eye.scale.x *= 1 + 0.18 * k; eye.scale.z *= 1 + 0.18 * k;
+}
 // 2 点をつなぐ膜（円柱を伸ばして向ける）
 const LINK_G = new THREE.CylinderGeometry(1, 1, 1, 8, 1, true);
 function linkMesh(mat) { const m = new THREE.Mesh(LINK_G, mat); return m; }
@@ -463,7 +469,7 @@ B.hookjaw = () => {
   const j1 = mesh(jawG, M.bone), j2 = mesh(jawG, M.bone); j1.position.set(-0.45, 0.1, 0); j2.position.set(-0.45, -0.1, 0); g.add(j1, j2);
   const eye = mesh(geo('hj-e', () => new THREE.SphereGeometry(0.07, 8, 6)), M.gEyeAmber); eye.position.set(-0.3, 0.12, 0.15); g.add(eye);
   const blink = makeBlink(Math.random() * 9); let gape = 0.2;
-  return { face: true, organic: true, obj: g, anim(e, t, a = 1, dt = 1 / 60, ctx = {}) { const d = Math.hypot(ctx.lookX ?? 9, ctx.lookY ?? 0); gape = damp(gape, e.turn ? 0.35 + Math.max(0, 1 - d / 7) * 0.6 : 0.2, 8, dt); const bite = gape + Math.sin(t * (e.turn ? 22 : 9)) * (e.turn ? 0.2 : 0.06); j1.rotation.z = bite; j2.rotation.z = -bite; blinkEye(eye, blink(dt, e.turn ? 1 : 0)); } };
+  return { face: true, organic: true, obj: g, anim(e, t, a = 1, dt = 1 / 60, ctx = {}) { const d = Math.hypot(ctx.lookX ?? 9, ctx.lookY ?? 0); gape = damp(gape, e.turn ? 0.35 + Math.max(0, 1 - d / 7) * 0.6 : 0.2, 8, dt); const bite = gape + Math.sin(t * (e.turn ? 22 : 9)) * (e.turn ? 0.2 : 0.06); j1.rotation.z = bite; j2.rotation.z = -bite; blinkEye(eye, blink(dt, e.turn ? 1 : 0)); hurtEye(eye, e, ctx); } };
 };
 B.lantern = (e) => {
   const M = materials(), g = new THREE.Group();
@@ -486,7 +492,7 @@ B.nodule = () => {
   const eye = mesh(geo('nd-e', () => new THREE.SphereGeometry(0.13, 12, 8)), M.gEyeViolet); eye.position.set(0, 0.05, 0.58); g.add(eye); /* 自走 114: y 0.12 では殻（半径 0.62・中心 y −0.3）の中に埋まり、撃つ前に目がふくらむ予告が見えなかった */
   let ang = null; const eyeBase = eye.position.clone(); eye.userData.eyeBase = eyeBase; /* 測定用（視線） */ const blink = makeBlink(Math.random() * 9);
   return { chains: [{ ax: -0.3, ay: 0.15, n: 4, seg: 0.2, r: 0.035, mat: 'flesh', bx: 0, by: 3 }, { ax: 0.3, ay: 0.15, n: 4, seg: 0.2, r: 0.035, mat: 'flesh', bx: 0, by: 3 }], obj: g, anim(e, t, a = 1, dt = 1 / 60, ctx = {}) { g.rotation.z = e.flip ? Math.PI : 0; const target = lang(e, a); ang = ang == null ? target : dampAngle(ang, target, 14, dt); barrel.rotation.z = e.flip ? ang + Math.PI : ang;
-    const tell = e.cd < 24 ? 1 - e.cd / 24 : 0; blinkEye(eye, blink(dt, tell), 1 + Math.sin(t * 6) * 0.05 + tell * 0.45 + Math.sin(t * 40) * 0.08 * tell); lookAt(eye, eyeBase, ctx, 0.08, e.flip, dt); } };
+    const tell = e.cd < 24 ? 1 - e.cd / 24 : 0; blinkEye(eye, blink(dt, tell), 1 + Math.sin(t * 6) * 0.05 + tell * 0.45 + Math.sin(t * 40) * 0.08 * tell); hurtEye(eye, e, ctx); lookAt(eye, eyeBase, ctx, 0.08, e.flip, dt); } };
 };
 const BAL_K = Number(globalThis.__BAL_K ?? 0.75), BAL_MAX = 0.24, STEP_DEV = Number(globalThis.__STEP_DEV ?? 0.3), GAIT_V = Number(globalThis.__GAIT_V ?? 1.5), PRE_MAX = 0.08; // スティルターの重心の寄せ方（自走 161）
 B.stilter = () => {
@@ -591,7 +597,7 @@ B.stilter = () => {
       for (const [im, o, j] of [[legIM, L.thigh, i * 2], [legIM, L.shin, i * 2 + 1], [kneeIM, L.knee, i]]) { o.updateMatrix(); im.setMatrixAt(j, o.matrix); }
     });
     legIM.instanceMatrix.needsUpdate = true; kneeIM.instanceMatrix.needsUpdate = true;
-    blinkEye(eye, blink(dt, crouch)); lookAt(eye, eyeBase, ctx, 0.06, e.flip, dt);
+    blinkEye(eye, blink(dt, crouch)); hurtEye(eye, e, ctx); lookAt(eye, eyeBase, ctx, 0.06, e.flip, dt);
   } };
 };
 B.puff = () => {

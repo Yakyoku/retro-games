@@ -175,9 +175,11 @@ export const AIR_ANK = { upF: 0.35, upB: 0.5, fallF: [0.3, -0.15], fallB: [0.4, 
 export const JUMP_KICK = { legB: [-0.32, 0.04], legF: [1.25, 1.6], armF: [2.4, -0.25], armB: [1.7, -0.35], ankB: 0.95, lean: 0.12, cape: 0.7 };
 export const KICK_ARM_IN = 0.05;
 // 喜怒（兜でも体で見せる）: 拾った瞬間の喜び（JOY_T 秒、前の腕を突き上げて 2 回弾ませる）と、ボス戦の待機の構え（core の p.braveK）
-export const JOY_T = 0.6;
+export const JOY_T = 0.9, GRAB = { reach: 0.1, hold: 0.22, back: 0.1, lean: 0.5, dip: 0.2 };
 export const JOY_ARM = [2.95, -0.75], BRAVE = { lean: 0.12, sink: 0.05, head: 0.1, armF: [0.95, -1.4], armB: [0.6, -1.5] };
-export const joyK = (t) => { const s = 1 - t / JOY_T; return s < 0.2 ? ease(s / 0.2) : s > 0.7 ? ease((1 - s) / 0.3) : 1; };
+// 拾う→掲げる: 最初の 0.1 秒で前の手を拾った物（core の p.joyDx・joyDy、足元から）へ伸ばして 0.22 秒までつかみ、続く 0.12 秒で頭の上へ掲げる
+export const grabK = (t) => { const u = JOY_T - t; return u < GRAB.reach ? ease(u / GRAB.reach) : u < GRAB.hold ? 1 : Math.max(0, 1 - ease((u - GRAB.hold) / GRAB.back)); };
+export const joyK = (t) => { const u = JOY_T - t; return u < GRAB.hold ? 0 : u < GRAB.hold + 0.12 ? ease((u - GRAB.hold) / 0.12) : t < 0.2 ? ease(t / 0.2) : 1; };
 // 素顔の絵の表情（喜び→笑顔、構え→気合の顔）。兜の光の色は MOOD_EYE
 export const FACE_MOOD = { joy: 'win', brave: 'effort' };
 export const MOOD_EYE = { win: '#ffe68c', joy: '#ffe68c', effort: '#ffffff', brave: '#ffa060', hurt: '#3a6a8a', calm: '#8cd8ff', worried: '#8cd8ff', panic: '#8cd8ff' };
@@ -349,10 +351,21 @@ export function knightPose(p, time) {
   }
   // 拾った喜び: 前の腕を突き上げて 2 回弾ませ、頭を上げる（腕・頭・マントだけ。足は動かさない。走りの間は 8 割）
   const joy = p.joyT > 0 && st !== 'hurt' && st !== 'dead' && st !== 'climb' && p.winT == null ? joyK(p.joyT) * (st === 'run' ? 0.8 : 1) : 0;
-  if (joy > 0) { const pump = 0.18 * Math.sin(Math.PI * 4 * (1 - p.joyT / JOY_T)) * joy; P.joy = joy;
+  const grab = joy || (p.joyT > 0 && st !== 'hurt' && st !== 'dead' && st !== 'climb' && p.winT == null) ? grabK(p.joyT) * (st === 'run' ? 0.8 : 1) : 0;
+  if (grab > 0) { // 前の手を物へ伸ばしてつかむ（前へかがみ、物を見る。手は逆運動学で物の中心へ、届かなければ伸ばしきる）
+    P.lean += GRAB.lean * grab; P.head += 0.25 * grab; P.grab = grab;
+    if (st === 'idle') { // その場では膝を曲げて腰を落とす（足は床の同じ所に残す）
+      const hy0 = P.hipY + P.bob, feet = [['legF', 0.04], ['legB', -0.04]].map(([k, hx]) => [k, hx, legEnd(hx, hy0, P[k])]);
+      P.hipY -= GRAB.dip * grab; for (const [k, hx, f] of feet) P[k] = ikLeg(hx, P.hipY + P.bob, f[0], f[1]);
+    }
+    const hy = P.hipY + P.bob, nx = Math.sin(P.lean) * BONES.torso, ny = hy + Math.cos(P.lean) * BONES.torso * P.squash, sx = 0.9 * nx + 0.05, sy = lerp(hy, ny, 0.9);
+    const a = ikArm(sx, sy, Math.max(0.12, Math.min(0.6, p.joyDx ?? 0.25)), Math.max(0.2, Math.min(sy + 0.2, p.joyDy ?? 0.45)));
+    P.armF = [lerp(P.armF[0], a[0], grab), lerp(P.armF[1], a[1], grab)];
+  }
+  if (joy > 0) { const pump = 0.18 * Math.sin(Math.PI * 4 * Math.max(0, (JOY_T - p.joyT - GRAB.hold) / (JOY_T - GRAB.hold))) * joy; P.joy = joy;
     P.armF = [lerp(P.armF[0], JOY_ARM[0] + pump, joy), lerp(P.armF[1], JOY_ARM[1] - pump, joy)]; P.head -= 0.18 * joy; P.lean -= 0.05 * joy; P.cape += 0.25 * joy; }
   // 表情（素顔のときに見える。兜のときはのぞき穴の光の色・強さと体の形に出る）
-  P.mood = p.winT != null && st !== 'dead' ? 'win' : st === 'hurt' || st === 'dead' ? 'hurt' : !p.armor && p.armorT > 0 ? 'panic' : joy > 0.3 ? 'joy' : st === 'jump' || te >= 0 ? 'effort' : P.brave > 0.5 ? 'brave' : !p.armor ? 'worried' : 'calm';
+  P.mood = p.winT != null && st !== 'dead' ? 'win' : st === 'hurt' || st === 'dead' ? 'hurt' : !p.armor && p.armorT > 0 ? 'panic' : joy > 0.3 || P.grab > 0.3 ? 'joy' : st === 'jump' || te >= 0 ? 'effort' : P.brave > 0.5 ? 'brave' : !p.armor ? 'worried' : 'calm';
   // 視線: 近くの敵・弾へ首を上下に向ける（core の lookAt。上が + なので首は後ろへ反らす＝ −）。やられ・死・梯子では向けない
   if (st !== 'hurt' && st !== 'dead' && st !== 'climb' && p.lookK) P.head -= (p.look || 0) * 0.9 * p.lookK;
   P.lookBack = st === 'idle' || st === 'run' || st === 'crouch' ? (p.lookBack || 0) : 0; // 肩越しの振り向き（0〜1。2D は 0.5 で頭を裏返し、3D は首を回す）

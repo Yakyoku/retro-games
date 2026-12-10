@@ -3,7 +3,7 @@
 // 処理順（2D と同じ考え方）: ① 移動 → ② 掘削／ポンプ → ③ 岩 → ④ 敵・炎 → ⑤ 主人公への当たり → ⑥ クリア判定
 import { RULES, TUNE3D as T, DIFFICULTIES } from './config.js';
 import { parse3D, STAGES_3D } from './stages.js';
-import { queueHold, ghostEase, ghostBrake, makeRng, makeInflate, inflateUpdate, inflateRecovering, makePump, pumpTick, pumpDetach, pumpReset,
+import { queueHold, crowdHold, ghostEase, ghostBrake, makeRng, makeInflate, inflateUpdate, inflateRecovering, makePump, pumpTick, pumpDetach, pumpReset,
   makeRockState, rockLoosen, rockTick, rockLand, rockAddKill, makeScore, tensionTick, scoreDig, scoreAdd, scoreExtra, hopRateStep, HOP_RATE_RUN } from './rules.js';
 
 const C = T.cell;
@@ -473,7 +473,7 @@ function updateEnemy(g, e, dt, df) {
     e.tgx = pick.nx; e.tgz = pick.nz; e.face = [pick.ddx, pick.ddz];
     return;
   }
-  e.mvx = dx / L; e.mvy = dz / L; if (queueHold(e, g.enemies, e.mvx, e.mvy, POS3, 0.8 * C, 0.4 * C, dt)) return; // 12/9: すぐ前の敵に重ならず列で待つ
+  e.mvx = dx / L; e.mvy = dz / L; if (queueHold(e, g.enemies, e.mvx, e.mvy, POS3, 0.8 * C, 0.4 * C, dt)) return; if (crowdHold(e, g.enemies, g.player.x, g.player.z, POS3, e.mvx, e.mvy, C)) return; // 12/9: すぐ前の敵に重ならず列で待つ
   const s = Math.min(L, spd * dt);
   e.x += dx / L * s; e.z += dz / L * s;
   const want = Math.atan2(dx, dz); let dy = want - e.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); e.yaw += dy * Math.min(1, dt * 10);

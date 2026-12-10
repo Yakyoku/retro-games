@@ -19,17 +19,17 @@ function scout(c) {
 }
 // ウィーバー: 胴（静止）と、回る三枚羽
 function weaverHub(c) {
-  const P = ['#f0ffc8', '#98b820', '#384808']; // 167 回目: 緑→黄緑（緑のエリアに溶けない・味方の色から離す）
+  const P = ['#f4d0ff', '#7a2a9a', '#24082e']; // 172 回目: 黄緑→濃い紫（敵の配色規則に揃える。黄緑はアイテム・味方に見えた）
   plate(c, circlePts(0, 0, 4.6, 4.6, 6, TAU / 12), P, { spec: 0.3, specA: 0.6 });
-  plate(c, circlePts(0, 0, 3, 3, 6, 0), ['#c8e050', '#5a7a10', '#1a2804'], { bev: 0.3, out: 0.25 });
+  plate(c, circlePts(0, 0, 3, 3, 6, 0), ['#d890f0', '#4a1260', '#14041c'], { bev: 0.3, out: 0.25 });
   eye(c, 0, 0, 1.5, ['#ffffff', '#ffd0a0', '#c03020']);
 }
 function weaverRotor(c) {
-  const P = ['#f8ffd0', '#b8d830', '#4a5a08'];
+  const P = ['#ffd0ee', '#d0359a', '#560a38']; // 172 回目: 羽をマゼンタに
   for (let k = 0; k < 3; k++) {
     c.save(); c.rotate((k * TAU) / 3);
     plate(c, [1.6, -4.2, 5.4, -6.6, 6.4, -9.6, 2.6, -10.2, -1.2, -7.4, -1.7, -4.4], P, { bev: 0.4, spec: 0.4 });      // 鎌形の羽
-    plate(c, [1.2, -6.2, 4.6, -7.6, 5, -9, 2.4, -9.2, 0, -7.2], ['#ffd0c0', '#e04030', '#5a0a06'], { bev: 0.2, out: 0.18 }); // 167 回目: 羽の内側を赤く（敵の差し色）
+    plate(c, [1.2, -6.2, 4.6, -7.6, 5, -9, 2.4, -9.2, 0, -7.2], ['#ffd0c8', '#ff3350', '#5a0614'], { bev: 0.2, out: 0.18 }); // 167 回目: 羽の内側を赤く（敵の差し色）
     c.restore();
   }
   c.lineWidth = 0.7; c.strokeStyle = OUT; c.beginPath(); c.arc(0, 0, 5.1, 0, TAU); c.stroke(); c.lineWidth = 0.35; c.strokeStyle = '#e8ff9c'; c.stroke();

@@ -39,7 +39,7 @@ function crest(c, x, y, area, r) {
     c.fillStyle = col; c.strokeStyle = 'rgba(6,6,14,.85)'; c.lineWidth = 0.7; c.stroke(); c.fill();
   }
 }
-const KILL_COL = { scout: 'orange', weaver: 'green', slicer: 'orange', gunner: 'purple', spinner: 'cyan', diver: 'red', lancer: 'gold', twinL: 'pink', twinR: 'pink', twinM: 'pink', turret: 'orange', bunker: 'orange', dock: 'gold', panel: 'cyan' };
+const KILL_COL = { scout: 'orange', weaver: 'purple', slicer: 'orange', gunner: 'purple', spinner: 'cyan', diver: 'red', lancer: 'gold', twinL: 'pink', twinR: 'pink', twinM: 'pink', turret: 'orange', bunker: 'orange', dock: 'gold', panel: 'cyan' };
 
 // 残像つきの軌跡（実時間で 1/90 秒ごとに点を足す。点は後ろへ流れる）
 function makeTrail(nMax) { return { x: new Float32Array(nMax), y: new Float32Array(nMax), n: 0, acc: 0, nMax }; }
@@ -253,7 +253,7 @@ export function createActors(R, A, fx, terrain) {
       const s = gst.get(o.gid); if (!s) continue;
       const hurt = o.hp <= o.hp0 / 2;
       switch (o.type) {
-        case 'turret': { for (let k = 0; k < 4; k++) { const a = k * TAU / 4 + TAU / 8, on = ((Math.floor(time * 3 + o.gid) + k) & 1) ? 1 : 0.15; A.glow(c, hurt ? 'red' : 'orange', x + Math.cos(a) * 7.9, y + Math.sin(a) * 7.9, 2.6, on); } A.glow(c, 'orange', x, y, 5, 0.35); break; }
+        case 'turret': { for (let k = 0; k < 4; k++) { const a = k * TAU / 4 + TAU / 8, on = ((Math.floor(time * 3 + o.gid) + k) & 1) ? 1 : 0.15; A.glow(c, hurt ? 'red' : 'pink', x + Math.cos(a) * 7.9, y + Math.sin(a) * 7.9, 2.6, on); } A.glow(c, 'pink', x, y, 5, 0.35); break; } /* 172 回目: 砲台の灯を橙→マゼンタ（敵の差し色に統一） */
         case 'bunker': { A.glow(c, 'orange', x, y, 8 + s.open * 6, 0.25 + s.open * 0.6); for (let k = 0; k < 6; k++) { const a = k * TAU / 6; A.glow(c, 'red', x + Math.cos(a) * 10.4, y + Math.sin(a) * 10.4, 2.2, s.open > 0.3 ? (Math.sin(time * 26) > 0 ? 1 : 0.2) : 0.25); } break; }
         case 'dock': {
           const run = Math.floor(time * 9) % 6;

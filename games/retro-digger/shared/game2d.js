@@ -4,7 +4,7 @@
 //   → ④ 敵（移動・通り抜け・炎） → ⑤ 主人公への当たり（倒れた敵・膨張中の敵・通り抜け中の敵は当たらない）→ ⑥ クリア判定
 import { RULES, TUNE2D, DIFFICULTIES } from './config.js';
 import { parse2D, STAGES_2D } from './stages.js';
-import { queueHold, ghostEase, ghostBrake, makeRng, makeInflate, inflateUpdate, inflateRecovering, makePump, pumpTick, pumpDetach, pumpReset,
+import { queueHold, crowdHold, ghostEase, ghostBrake, makeRng, makeInflate, inflateUpdate, inflateRecovering, makePump, pumpTick, pumpDetach, pumpReset,
   makeScore, tensionTick, makeRockState, rockLoosen, rockTick, rockLand, rockAddKill, scoreDig, scoreAdd, scoreExtra, hopRateStep, HOP_RATE_RUN, fireClimbRate } from './rules.js';
 
 const DV = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
@@ -439,7 +439,7 @@ function updateEnemy(g, e, dt) {
     e.tx = pick.nc; e.ty = pick.nr; e.face = pick.k;
   }
   const dx = e.tx - e.x, dy = e.ty - e.y, L = Math.abs(dx) + Math.abs(dy);
-  if (L > EPS) { e.mvx = Math.sign(dx); e.mvy = Math.sign(dy); if (queueHold(e, g.enemies, e.mvx, e.mvy, POS2, 0.8, 0.4, dt)) return; } // 12/9: すぐ前の敵に重ならず列で待つ
+  if (L > EPS) { e.mvx = Math.sign(dx); e.mvy = Math.sign(dy); if (queueHold(e, g.enemies, e.mvx, e.mvy, POS2, 0.8, 0.4, dt)) return; if (crowdHold(e, g.enemies, g.player.x, g.player.y, POS2, e.mvx, e.mvy, 1)) return; } // 12/9: すぐ前の敵に重ならず列で待つ
   const s = Math.min(L, spd * dt);
   if (L > EPS) { e.x += Math.sign(dx) * Math.min(Math.abs(dx), s); e.y += Math.sign(dy) * Math.min(Math.abs(dy), s); }
   if (Math.abs(e.x - e.tx) < EPS) e.x = e.tx; if (Math.abs(e.y - e.ty) < EPS) e.y = e.ty;

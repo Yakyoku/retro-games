@@ -658,3 +658,24 @@ test('喜怒哀楽（兜でも体で）: 拾うと前の腕を頭より上へ突
   assert.equal(FACE_MOOD.joy, 'win'); assert.equal(FACE_MOOD.brave, 'effort');
 });
 function lookFree(p) { p.lookK = 0; }
+
+test('物とのやりとり（拾う）: 拾った瞬間に前の手を物へ伸ばしてつかみ（かがむ・足は床のまま）、その後に頭の上へ掲げる', async () => {
+  const { JOY_T, GRAB } = await import('../shared/anim.js');
+  for (const face of [1, -1]) {
+    const g = createGame({ noEnemies: true, stage: 0 }); for (let i = 0; i < 400 && g.mode !== 'play'; i++) step(g, {});
+    const p = g.player; if (face < 0) { step(g, { left: true }); } for (let i = 0; i < 60; i++) step(g, {});
+    assert.equal(p.face, face);
+    const t0 = 3.3, calm = knightJoints(knightPose(p, t0), p.face);
+    const it = { kind: 'treasure', x: p.x + 0.45 * face, y: p.y, vy: 0, ground: true, t: 1 }; g.items.push(it); step(g, {});
+    assert.ok(p.joyT > 0, '拾った'); const cx = it.x - p.x, cy = it.y + 0.35 - p.y; // 物の中心（騎士の足元から）
+    const d0 = Math.hypot(calm.armF[1][0] - cx, calm.armF[1][1] - cy);
+    let best = 9, bestT = -1, top = -9, topT = -1;
+    for (let i = 0; i < Math.round(JOY_T / TICK) + 2; i++) { step(g, {}); const u = JOY_T - p.joyT, J = knightJoints(knightPose(p, t0), p.face);
+      const d = Math.hypot(J.armF[1][0] - cx, J.armF[1][1] - cy); if (d < best) { best = d; bestT = u; }
+      const h = J.armF[1][1] - J.head[1]; if (h > top) { top = h; topT = u; }
+      for (const k of ['legF', 'legB']) assert.ok(Math.hypot(J[k][1][0] - calm[k][1][0], J[k][1][1] - calm[k][1][1]) < 0.02, `拾う間も足は床のまま ${k}`); }
+    assert.ok(best < d0 - 0.2 && best < 0.3, `手が物へ伸びる ${d0.toFixed(2)}→${best.toFixed(2)}u`);
+    assert.ok(bestT <= GRAB.hold + 0.02, `つかむのが先（${bestT.toFixed(2)} 秒）`);
+    assert.ok(top > 0.15 && topT > bestT, `その後に頭の上へ掲げる（${top.toFixed(2)}u・${topT.toFixed(2)} 秒）`);
+  }
+});

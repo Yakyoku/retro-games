@@ -8,6 +8,7 @@ import { ACTIONS, keyLabel, padLabel, padStyle } from './input.js';
 
 const FONT = '"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Serif CJK JP",serif';
 const SANS = '"Hiragino Sans","Yu Gothic UI","Meiryo","Noto Sans JP","Noto Sans CJK JP",system-ui,sans-serif';
+export const HUD_MIN_CSS = 10, HUD_HALF = 470; // HUD の見出しの最小（CSS px）と、中央から右端までに要る幅（s の単位: 中央の枠の半分 150＋すき間 20＋右の枠 266＋余白 34）
 const C = { ink: '#f2ead8', dim: '#b9b2a2', gold: '#f3c86a', red: '#ff6a4d', blue: '#8fc8ff', panel: 'rgba(10,12,24,0.86)', line: 'rgba(243,200,106,0.55)' };
 
 export class UI {
@@ -24,13 +25,13 @@ export class UI {
   }
   draw(ctx, app, rect, opt = {}) {
     const portrait = rect.h > rect.w * 1.15, s = portrait ? Math.min(rect.w / 1080, rect.h / 1920) : Math.min(rect.w / 1920, rect.h / 1080); // 縦長の画面は 1080×1920 を基準に（横基準だと文字が小さすぎる）
-    this.portrait = portrait; this.s = s; this.rect = rect; this.hits = [];
+    this.portrait = portrait; this.s = s; this.rect = rect; this.hits = []; this.hudBot = 0;
     this.minText = opt.minText || 0; // VR: 板の上の文字の最小の高さ（画素）。3D 版が目からの距離で決める（見かけ 0.85° 以上）
     ctx.save();
     ctx.translate(rect.x, rect.y);
     ctx.textBaseline = 'middle';
     const g = app.g;
-    if (g && (app.screen === 'play' || app.screen === 'paused' || app.screen === 'gameover' || app.screen === 'settings' && g)) this.hud(ctx, app, rect, s, opt);
+    if (g && (app.screen === 'play' || app.screen === 'paused' || app.screen === 'gameover' || app.screen === 'settings' && g)) this.hud(ctx, app, rect, this.hudScale(rect, s, opt), opt);
     if (g && app.screen === 'play') this.banners(ctx, app, rect, s);
     if (g && app.flash > 0) this.hurtFlash(ctx, app.flash, rect);
     if (app.screen === 'title') this.title(ctx, app, rect, s, opt);
@@ -40,9 +41,17 @@ export class UI {
     if (app.g && (app.screen === 'paused' || app.screen === 'gameover')) { this.dim = Math.min(1, (this.dim || 0) + 0.12); ctx.fillStyle = `rgba(0,0,8,${0.45 * this.dim})`; ctx.fillRect(0, 0, rect.w, rect.h); } else this.dim = 0;
     if (app.g && app.screen === 'paused' && app.menu) { const hT = (app.menu.items.length * 64 + 110) * s; this.stageMap(ctx, app.g, rect.w, rect.h, s, this.dim, { pause: true, top: Math.max(30 * s, rect.h / 2 - hT / 2), bot: rect.h / 2 + hT / 2 + 34 * s, half: Math.min(rect.w - 40 * s, 1240 * s) / 2 }); } // ポーズ中は今の面の地図と現在地
     if (app.menu && app.screen !== 'play') this.menu(ctx, app, rect, s, opt);
-    if (app.toast) this.toast(ctx, app, rect, s);
+    if (app.toast) this.toast(ctx, app, rect, this.hudScale(rect, s, opt));
     if (app.debug && opt.debugText) { ctx.font = `${14 * s}px ui-monospace,monospace`; ctx.fillStyle = '#9f9'; ctx.textAlign = 'left'; opt.debugText.split('\n').forEach((l, i) => ctx.fillText(l, 20 * s, rect.h - (120 - i * 20) * s)); }
     ctx.restore();
+  }
+  // HUD の大きさ: 画面の高さ基準の s のままだとスマホの横画面（高さ 320〜390px）で文字が 6〜8 CSS px になるので、
+  // いちばん小さい見出し（HI、20）が HUD_MIN_CSS（CSS px）になるまで HUD だけ大きくする。左右の枠と中央の枠が重ならない幅（HUD_HALF）で頭打ち。
+  // opt.cssPx（キャンバスの画素 / CSS px）を渡さない描き方（VR の板）は今までどおり s
+  hudScale(rect, s, opt) {
+    if (!opt.cssPx) return s;
+    const want = HUD_MIN_CSS * opt.cssPx / 20, fit = (rect.w / 2 - (opt.reserveRight || 0) - (opt.safe ? opt.safe.r : 0)) / HUD_HALF;
+    return Math.max(s, Math.min(want, fit));
   }
   fs(px) { return Math.max(px, this.minText || 0); } // 文字の大きさ（VR の最小に合わせる）
   text(ctx, str, x, y, size, color = C.ink, align = 'left', font = SANS, weight = 600, shadow = true) {
@@ -75,7 +84,7 @@ export class UI {
     this.panel(ctx, pad - 16 * s, top - 26 * s, 270 * s, 82 * s, s);
     const rr = rect.w - (opt.safe ? opt.safe.r : 0) - 34 * s - (opt.reserveRight || 0);
     this.panel(ctx, rr - 250 * s, top - 26 * s, 266 * s, 82 * s, s);
-    this.panel(ctx, W / 2 - 150 * s, top - 30 * s, 300 * s, 86 * s, s);
+    this.panel(ctx, W / 2 - 150 * s, top - 30 * s, 300 * s, 86 * s, s); this.hudBot = top + 56 * s;
     ctx.font = `600 ${this.fs(22 * s)}px ${SANS}`; const nx = pad + Math.max(92 * s, ctx.measureText('SCORE').width + 10 * s); // VR で文字を大きくしても数字と重ならない
     this.text(ctx, 'SCORE', pad, top, 22 * s, C.dim); this.text(ctx, String(shown).padStart(7, '0'), nx, top, 34 * s, rising ? '#fff3c0' : C.ink, 'left', 'ui-monospace,Consolas,monospace', 700);
     this.text(ctx, 'HI', pad, top + 38 * s, 20 * s, C.dim); this.text(ctx, String(Math.max(g.hi, g.score)).padStart(7, '0'), nx, top + 38 * s, 26 * s, C.gold, 'left', 'ui-monospace,Consolas,monospace', 700);
@@ -442,8 +451,9 @@ export class UI {
     const W = rect.w;
     ctx.save(); ctx.globalAlpha = Math.min(1, app.toast.t * 3);
     ctx.font = `600 ${26 * s}px ${SANS}`; const w = ctx.measureText(app.toast.msg).width + 60 * s;
-    ctx.fillStyle = 'rgba(10,10,20,0.9)'; roundRect(ctx, W / 2 - w / 2, 140 * s, w, 56 * s, 28 * s); ctx.fill();
-    this.text(ctx, app.toast.msg, W / 2, 168 * s, 26 * s, C.ink, 'center');
+    const y = Math.max(140 * s, this.hudBot + 14 * s); // HUD の中央の枠の下（スマホで HUD を大きくしたときも重ならない）
+    ctx.fillStyle = 'rgba(10,10,20,0.9)'; roundRect(ctx, W / 2 - w / 2, y, w, 56 * s, 28 * s); ctx.fill();
+    this.text(ctx, app.toast.msg, W / 2, y + 28 * s, 26 * s, C.ink, 'center');
     ctx.restore();
   }
   // ポインターの位置（デバイス画素）→ 項目と左右

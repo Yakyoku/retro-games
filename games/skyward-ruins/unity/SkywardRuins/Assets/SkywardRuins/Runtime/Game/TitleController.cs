@@ -34,7 +34,7 @@ namespace SkywardRuins
             if (card != null) Destroy(card.gameObject);
             if (UIRoot.Instance != null) { UIRoot.Instance.menu.Hide(); UIRoot.Instance.menu.SetAnchorY(0.5f); }   // ゲーム中の一時停止メニューは中央に
         }
-        void OnVR(bool vr) { ShowMain(); }
+        void OnVR(bool vr) { vrWaitUntil = 0; if (vr) vrStatus.text = ""; ShowMain(); }
 
         void NewDemo() { demoSim = new Sim(db.tuning, db.AreaList(), Difficulty.Easy, new AssistSettings { autoAir = true }, 0, 4242); demo.Begin(demoSim); }
 
@@ -214,7 +214,17 @@ namespace SkywardRuins
         {
             if (XRBridge.Instance == null || !XRBridge.Instance.ToggleVR())
                 vrStatus.text = "VR を開始できません：" + (XRBridge.Instance != null ? XRBridge.Instance.LastError : "XR 未初期化") + "（通常の 3D で遊べます）";
-            else vrStatus.text = "VR を開始しています…";
+            else { vrStatus.text = "VR を開始しています…"; vrWaitUntil = Time.unscaledTime + VrWaitSec; }
+        }
+
+        // WebXR Export は requestSession が断られても Unity に知らせない（ループを再開するだけ）ので、
+        // 一定時間たっても VR にならなければ「始まらなかった」と案内する（ヘッドレスの偽 WebXR で、案内が「開始しています…」のまま残るのを確認）
+        const float VrWaitSec = 6f; float vrWaitUntil;
+        void CheckVrWait()
+        {
+            if (vrWaitUntil <= 0 || VR || Time.unscaledTime < vrWaitUntil) return;
+            vrWaitUntil = 0;
+            vrStatus.text = "VR が始まりませんでした（ブラウザが断った等）。もう一度選ぶか、3D で遊べます";
         }
 
         MenuPage Scores()
@@ -246,6 +256,7 @@ namespace SkywardRuins
 
         void Update()
         {
+            CheckVrWait();
             float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
             TickCard(dt);
             if (demo == null || demoSim == null) return; acc += dt; int n = 0;

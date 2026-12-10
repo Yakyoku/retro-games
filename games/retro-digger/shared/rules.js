@@ -250,19 +250,27 @@ export function smokeOffset(k, v) { return -v * (0.55 * k + 0.25 * k * k); }
 // idle は立ち止まってからの秒。IDLE_START 秒たつと IDLE_SLOT 秒ごとに 1 つ、① 振り返って後ろと上を見回す ② ノズルを下ろして持ち直す、を交互に。
 // どれも 0 から始まって 0 に戻る（sin² の山）。動き出せば idle は 0 になり即座に消える（操作の反応は変えない）
 export const IDLE_START = 2.0, IDLE_SLOT = 3.2;
-export function heroIdle(idle) {
-  const z = { lookX: 0, lookY: 0, tilt: 0, grip: 0, dip: 0, kind: 0 };
-  if (!(idle > IDLE_START)) return z;
+// 自走 143 回目: しぐさが 2 種類の繰り返しで、長く立つと単調だった → ③ 前の足でとんとんと 3 回地面をたたく（頭も小さくうなずく）を加え、3 種類を順に。
+// threat（0〜1、近くの敵ほど大きい）があると見回し・持ち直しは消え、腰を落としてノズルを構える（brace。立ち止まって 0.25 秒で入る）
+export function heroIdle(idle, threat = 0) {
+  const z = { lookX: 0, lookY: 0, tilt: 0, grip: 0, dip: 0, tap: 0, brace: 0, kind: 0 };
+  const th = Math.max(0, Math.min(1, threat || 0)), brace = th * Math.min(1, Math.max(0, idle || 0) / 0.25);
+  const calm = 1 - th, out = (o) => ({ ...o, lookX: o.lookX * calm, lookY: o.lookY * calm, tilt: o.tilt * calm, grip: o.grip * calm, dip: o.dip * calm, tap: o.tap * calm, brace });
+  if (!(idle > IDLE_START)) return out(z);
   const u = idle - IDLE_START, n = Math.floor(u / IDLE_SLOT), p = (u - n * IDLE_SLOT) / 1.4; // しぐさは各枠の最初の 1.4 秒
-  if (p >= 1) return z;
+  if (p >= 1) return out(z);
   const env = Math.sin(Math.PI * p) ** 2;
-  if (n % 2 === 0) { // 見回す: 後ろ → 上
+  if (n % 3 === 0) { // 見回す: 後ろ → 上
     const back = Math.sin(Math.PI * Math.min(1, p / 0.6)) ** 2, up = p > 0.4 ? Math.sin(Math.PI * (p - 0.4) / 0.6) ** 2 : 0;
-    return { ...z, lookX: -back, lookY: -up, tilt: -0.2 * up + 0.06 * back, kind: 1 };
+    return out({ ...z, lookX: -back, lookY: -up, tilt: -0.2 * up + 0.06 * back, kind: 1 });
+  }
+  if (n % 3 === 2) { // 足でとんとん: 3 回たたく（持ち上げは 0 から始まり 0 に戻る）。頭も合わせて小さくうなずく
+    const tap = Math.sin(3 * Math.PI * p) ** 2;
+    return out({ ...z, tap, tilt: 0.05 * tap, kind: 3 });
   }
   // 持ち直す: ノズルを下げて手をゆるめ（grip < 0）→ ぎゅっと握り直す（grip > 0）
   const g = p < 0.55 ? -Math.sin(Math.PI * p / 0.55) : Math.sin(Math.PI * (p - 0.55) / 0.45) * 0.8;
-  return { ...z, grip: g, dip: env, kind: 2 };
+  return out({ ...z, grip: g, dip: env, kind: 2 });
 }
 // 敵の破裂の前ぶれ（12/9: 最後のひと押しで敵が 1 コマで消え、破片だけが飛んだ）。
 // popPose(t): 破裂してから t 秒。POP_SWELL 秒の間だけ、限界を越えてもうひと回り膨らみ（加速して 1.18 倍）、

@@ -26,3 +26,16 @@ test('実際の 2D のゲームで、立ち止まると idle が数え、動き�
   step(g, { dir: 'right' }); if (g.player.idle > 0) step(g, { dir: 'left' });
   assert.equal(g.player.idle, 0);
 });
+
+test('自走 143 回目: 3 種類目（足でとんとん 3 回）が順に入り、敵が近いと見回しをやめて身構える', () => {
+  const kinds = new Set(); let prev = heroIdle(0), taps = 0, up = false;
+  for (let s = 0; s < IDLE_START + IDLE_SLOT * 3; s += RULES.tick) {
+    const a = heroIdle(s); kinds.add(a.kind);
+    assert.ok(Math.abs(a.tap - prev.tap) < 0.15 && Math.abs(a.brace - prev.brace) < 1e-9, `${s}`);
+    if (a.tap > 0.8 && !up) { taps++; up = true; } if (a.tap < 0.2) up = false; prev = a;
+  }
+  assert.ok(kinds.has(1) && kinds.has(2) && kinds.has(3)); assert.equal(taps, 3);
+  const calm = heroIdle(IDLE_START + 0.42), near = heroIdle(IDLE_START + 0.42, 1), half = heroIdle(IDLE_START + 0.42, 0.5);
+  assert.ok(calm.lookX < -0.9 && near.lookX === 0 && near.brace === 1 && Math.abs(half.lookX - calm.lookX / 2) < 1e-9);
+  assert.ok(heroIdle(0.1, 1).brace < 0.5 && heroIdle(0.3, 1).brace === 1, '立ち止まって 0.25 秒で身構える');
+});

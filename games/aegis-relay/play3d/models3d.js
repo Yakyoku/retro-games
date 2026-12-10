@@ -10,7 +10,7 @@ const PI = Math.PI, TAU = PI * 2;
 const C = {
   hull: 0xe6ecf6, hullMid: 0x9fb0cc, hullDark: 0x3d4a66, accent: 0x2ec5ff, glass: 0x0b2a4a, dark: 0x1a1f2b, steel: 0x8f98a8, steelD: 0x3a404c, barrel: 0xcdd3dd,
   gold: 0xffc94a, goldD: 0x9a6a18, goldGlow: 0xffd98a,
-  scout: 0x9fb2d6, scoutD: 0x4b5a7c, scoutA: 0xb060ff, red: 0xff4a4a, // scoutA: 103 回目 スカウトの差し色（赤いダイバーと見分ける）。164 回目 青緑→紫（味方のシアンと分ける）
+  scout: 0x9fb2d6, scoutD: 0x4b5a7c, scoutA: 0x7a3cf0, red: 0xff4a4a, // scoutA: 103 回目 スカウトの差し色（赤いダイバーと見分ける）。164 回目 青緑→紫（味方のシアンと分ける）
   weaver: 0x7a2a9a, weaverD: 0x24082e, /* 172 回目: 濃い紫（2D と同じ） */ mint: 0x9dffc9,
   slicer: 0xa8203c, slicerD: 0x3a0412, /* 165 回目: 橙→暗い深紅（橙の砲台と分け、桃色の敵弾が目立つ暗さ） */ amber: 0xffb45e,
   gunner: 0x8558d6, gunnerD: 0x3c2670, violet: 0xcfa4ff,
@@ -155,7 +155,7 @@ export function airKinds() {
   { // スピナー: 四枚の水晶の刃
     const r = [];
     for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU;
-      r.push(P(octa(1), { c: 0xffd8f0, m: 0.35, r: 0.06, e: 0.22 }, { p: [Math.sin(a) * 5.4, 0, Math.cos(a) * 5.4], r: [0, a, 0], s: [1.7, 1.0, 4.4] })); /* 166 回目: スピナーの刃を水色→マゼンタ（2D と同じ） */
+      r.push(P(octa(1), { c: 0x8c7698, m: 0.8, r: 0.22 } /* 179 回目: 刃を暗い鋼（2D と同じ） */, { p: [Math.sin(a) * 5.4, 0, Math.cos(a) * 5.4], r: [0, a, 0], s: [1.7, 1.0, 4.4] })); /* 166 回目: スピナーの刃を水色→マゼンタ（2D と同じ） */
       r.push(P(octa(1), { c: 0xff5cc0, e: 2.2 }, { p: [Math.sin(a) * 5.4, 0, Math.cos(a) * 5.4], r: [0, a, 0], s: [0.5, 0.45, 3.2] })); }
     const c = [];
     c.push(P(ico(2.3, 1), { c: 0xff4fb0, e: 3.6, f: 4 })); /* 163 回目: 中心をシアン→マゼンタ（2D と同じ） */

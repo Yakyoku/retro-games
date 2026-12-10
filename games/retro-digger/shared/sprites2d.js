@@ -97,6 +97,7 @@ export function drawHero(ctx, x, y, S, st, t) {
   const u = 1 / S; // 線の太さを S に合わせるため、以下は単位 1 = 1 セル
   if (st.dead) { heroDeath(ctx, st, t); ctx.restore(); return; }
   const F = heroFeet(st.walk || 0, st.moving ? 0 : (st.still ?? 1));
+  const ID = heroIdle(st.idle || 0, st.moving ? 0 : st.threat || 0); // 12/9: 待機のしぐさ（見回す・持ち直す・足でとんとん）。自走 143 回目: 敵が近いと身構える
   const bob = F.bob + Math.sin(t * 2.4) * 0.008 * (1 - F.k);
   let sq = 1;
   if (st.pumping >= 0) sq = 1 - 0.08 * Math.max(0, Math.sin(st.pumping * Math.PI)); // 送気のたびに体が縮む
@@ -106,12 +107,14 @@ export function drawHero(ctx, x, y, S, st, t) {
   ctx.lineWidth = lw; ctx.strokeStyle = PAL.ink; ctx.lineJoin = 'round';
   // 足
   ctx.fillStyle = PAL.boot;
-  ell(ctx, -0.1 + F.a[0], 0.33 + F.a[1] - 0.07 * TS[0], 0.11, 0.07, F.a[2]); ctx.fill(); ctx.stroke();
-  ell(ctx, 0.1 + F.b[0], 0.33 + F.b[1] - 0.07 * TS[1], 0.11, 0.07, F.b[2]); ctx.fill(); ctx.stroke();
+  ell(ctx, -0.1 + F.a[0] - 0.07 * ID.brace, 0.33 + F.a[1] - 0.07 * TS[0], 0.11, 0.07, F.a[2]); ctx.fill(); ctx.stroke();
+  ell(ctx, 0.1 + F.b[0] + 0.11 * ID.tap + 0.09 * ID.brace, 0.33 + F.b[1] - 0.07 * TS[1] - 0.09 * ID.tap, 0.11, 0.07, F.b[2] - 0.5 * ID.tap); ctx.fill(); ctx.stroke(); // 前の足: とんとん（つま先を上げて下ろす）／身構えると半歩前へ
   // 上半身（12/9）: 走ると腰を支点に前へ傾き（踏み出しの瞬間ほど深く）、送気では踏ん張って少し後ろへ反る。足は傾けない
   const pump0 = st.pumping >= 0 ? Math.sin(st.pumping * Math.PI) : 0;
   const R = responsePose(st.go || 0, st.moving ? 0 : (st.still ?? 1)); // 12/9: 踏み出しの倒れ込みと、止まりののめり・揺り戻し
-  const lean = (0.11 + 0.03 * Math.cos(F.u * 4 * Math.PI)) * F.k - 0.05 * pump0 + R.lean;
+  const lean = (0.11 + 0.03 * Math.cos(F.u * 4 * Math.PI)) * F.k - 0.05 * pump0 + R.lean + 0.14 * ID.brace; // 身構えると前へ少し倒す
+  const crouch = 1 - 0.12 * ID.brace; // 身構えると腰を落とす（足元を支点に縦に縮む）
+  ctx.translate(0, 0.33); ctx.scale(1, crouch); ctx.translate(0, -0.33);
   ctx.translate(0, 0.28); ctx.rotate(lean); ctx.scale(1 + (1 - R.sy) * 0.5, R.sy); ctx.translate(0, -0.28);
   // 空気タンク（背中）
   ctx.fillStyle = PAL.tank; rrect(ctx, -0.42, -0.12, 0.2, 0.4, 0.08); ctx.fill(); ctx.stroke();
@@ -129,11 +132,10 @@ export function drawHero(ctx, x, y, S, st, t) {
   // 手とノズル（発射中は前へ突き出す）。12/9: 手に動きを付けた
   //   送気のたび: 手前の手がホースを前へ押し出し（ポンプのひと押し）、ノズルを持つ手はぎゅっと握る（横に縮み、指の線が寄る）
   //   走り: 足と逆の位相で手前の手が前後に振れ、ノズルの手も小さく上下する
-  const ID = heroIdle(st.idle || 0); // 12/9: 待機のしぐさ（見回す・持ち直す）
   const pk = st.pumping >= 0 ? Math.sin(st.pumping * Math.PI) : ID.grip; // 0 → 1 → 0（送気 1 回）。待機の持ち直しではゆるめて（負）→ 握り直す
   const swing = Math.sin(F.u * 2 * Math.PI) * F.k; // 走りの腕振り（-1〜1）
-  const push = st.shooting ? 0.06 : 0.03 * pk;
-  const armY = (st.digging ? Math.sin(t * 30) * 0.04 : 0) + swing * 0.02 + ID.dip * 0.05;
+  const push = st.shooting ? 0.06 : 0.03 * pk + 0.06 * ID.brace; // 身構えるとノズルを前へ突き出す
+  const armY = (st.digging ? Math.sin(t * 30) * 0.04 : 0) + swing * 0.02 + ID.dip * 0.05 - ID.brace * 0.05; // 身構えるとノズルを少し上げる
   if (!st.cheer) { // 手前の手（ホースを握る）
     const s = 0.5 + 0.16 * pk - 0.1 * swing, bz = (a, b, c, d) => (1 - s) ** 3 * a + 3 * (1 - s) ** 2 * s * b + 3 * (1 - s) * s * s * c + s ** 3 * d;
     const hx = bz(-0.32, -0.2, 0.1, 0.3), hy = bz(-0.16, -0.36, 0.32, 0.08);
@@ -167,7 +169,7 @@ export function drawHero(ctx, x, y, S, st, t) {
   ctx.translate(0.04, -0.06 + lagBob); ctx.rotate(-lean * 0.6 + ID.tilt); ctx.translate(-0.04, 0.06);
   ctx.fillStyle = PAL.skin; circ(ctx, 0.04, -0.24, 0.2); ctx.fill(); ctx.stroke();
   // 目（大きく、進行方向を見る）
-  const blink = 0.15 + 0.85 * blinkOpen(t, 0.37); // ばらばらの間隔で、なめらかに閉じて開く
+  const blink = (0.15 + 0.85 * blinkOpen(t, 0.37)) * (1 - 0.4 * ID.brace); // ばらばらの間隔で、なめらかに閉じて開く。身構えると目を細める
   const ey = -0.22 + ID.lookY * 0.05; let ex = FT(0.13 + ID.lookX * 0.11, 0.11); // 見回すと目が後ろ・上へ動く。振り向きの正面では右目の位置へ
   for (let eye = front > 0.2 ? 1 : 0; eye >= 0; eye--) { // 正面寄りのコマでは左目も描く（横顔では頭の向こうで見えない）
   if (eye) ex = FT(0.13 + ID.lookX * 0.11 - 0.2, -0.03); else ex = FT(0.13 + ID.lookX * 0.11, 0.11);

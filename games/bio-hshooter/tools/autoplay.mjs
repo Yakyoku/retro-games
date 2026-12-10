@@ -24,7 +24,7 @@ function choose(s) {
       const w = 1 / k;
       if (hitsTerrain(s, x + s.stage.speed * DT * k, y, 0.5)) { score -= 50 * w; }
       if (k > LOOK) continue; // 地形は遠くから見えるが、弾と敵は LOOK tick 先まで
-      for (const b of s.ebullets) { const bx = b.x + b.vx * DT * k, by = b.y + b.vy * DT * k; const d = Math.hypot(bx - x, by - y), R = 0.68 + (b.r || 0.22); if (d < R) score -= (R - d) * 60 * w; } // 弾の大きさに合わせて避ける幅を広げる
+      for (const b of s.ebullets) { const f = bulletSteps(b, k), bx = b.x + b.vx * DT * f, by = b.y + b.vy * DT * f; const d = Math.hypot(bx - x, by - y), R = 0.68 + (b.r || 0.22); if (d < R) score -= (R - d) * 60 * w; } // 弾の大きさに合わせて避ける幅を広げる
       for (const e of s.enemies) { if (e.dead) continue; const ex = e.x + (e.vx || 0) * DT * k, ey = e.y + (e.vy || 0) * DT * k; const d = Math.hypot(ex - x, ey - y) - (e.r || 0.8); if (d < 0.8) score -= (0.8 - d) * 40 * w;
         if (e.parts) for (const part of e.parts) { if (part.gone || part.off || part.noContact) continue; const q = partPos(e, part); const dp = Math.hypot(q.x - x, q.y - y) - part.r; if (dp < 0.7) score -= (0.7 - dp) * 40 * w; } }
       if (s.boss && (s.boss.beamWarn > 0 || s.boss.beamOn) && Math.abs(y - s.boss.beamY) < 1.6) score -= (1.6 - Math.abs(y - s.boss.beamY)) * 8 * w; // 近いほど減点（帯を抜けきれない先読みでも離れる向きが選べる） // 光線の予告の高さから離れる
@@ -44,6 +44,14 @@ const SEEDS = Array.from({ length: SEEDS_ARG ? +SEEDS_ARG.slice(6) : (HUMAN ? 10
 const summary = [];
 // WHO=a-b: その scroll 区間のミスの直前に、自機・近くの敵・2u 以内の弾（撃った瞬間に一番近かった敵）を出す（自走 106）
 const WHO = process.env.WHO ? process.env.WHO.split('-').map(Number) : null;
+// 自走 188: 加速・減速する弾（b.accel、上限 vmax・下限 vmin）の k tick 先。今の速度で何 tick 分進むかを返す（等速なら k）
+function bulletSteps(b, k) {
+  const a = b.accel; if (!a || a === 1) return k;
+  const v = Math.hypot(b.vx, b.vy) || 1e-6, lim = a > 1 ? b.vmax : b.vmin;
+  let n = k; if (lim) n = Math.min(k, Math.max(0, Math.floor(Math.log(lim / v) / Math.log(a))));
+  const geo = a * (Math.pow(a, n) - 1) / (a - 1);
+  return geo + (k - n) * (lim ? lim / v : Math.pow(a, n));
+}
 function tagBullets(s) { for (const b of s.ebullets) if (!b.src) { let be = null, bd = 1e9; for (const e of s.enemies) { if (e.dead) continue; const d = Math.hypot(e.x - b.x, e.y - b.y); if (d < bd) { bd = d; be = e; } } b.src = be ? be.type : '?'; } }
 function whoSnap(s) { const p = s.player; return `p(${p.x.toFixed(1)},${p.y.toFixed(1)}) 敵:` + s.enemies.filter((e) => !e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 3).map((e) => e.type).join(',') + ' 弾:' + s.ebullets.filter((b) => Math.hypot(b.x - p.x, b.y - p.y) < 2).map((b) => (b.src || '?') + '/' + b.kind).join(','); }
 const ONLY = process.argv.find((a) => a.startsWith('only=')); // only=2 で第 2 面だけ

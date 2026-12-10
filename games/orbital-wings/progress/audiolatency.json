@@ -1,0 +1,30 @@
+{
+  "backend": "worklet",
+  "sampleRate": 44100,
+  "baseLatencyMs": 10,
+  "outputLatencyMs": 32,
+  "n": 13,
+  "renderMs": {
+    "min": 0,
+    "med": 0,
+    "max": 8.71
+  },
+  "totalMs": {
+    "min": 42,
+    "med": 42,
+    "p90": 50.71,
+    "max": 50.71
+  },
+  "frameMs": 16.666666666666668,
+  "verdict": "ok",
+  "errors": [],
+  "roundTripMs": {
+    "med": 12.1,
+    "max": 64.2
+  },
+  "lagVsPictureMs": {
+    "med": 25.3,
+    "p90": 34,
+    "max": 34
+  }
+}

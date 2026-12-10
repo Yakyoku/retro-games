@@ -98,15 +98,17 @@ export class AudioEngine {
     try {
       const { SoundCore } = await import('./core.js');
       const sy = new SoundCore(ctx.sampleRate);
-      const sp = ctx.createScriptProcessor(2048, 1, 2);
+      const sp = ctx.createScriptProcessor(1024, 1, 2);
       sp.onaudioprocess = (e) => {
         const ob = e.outputBuffer, L = ob.getChannelData(0), R = ob.numberOfChannels > 1 ? ob.getChannelData(1) : null;
+        if (this._probes.length) { for (const id of this._probes) this._onMessage({ type: 'heard', probe: id, t: e.playbackTime }); this._probes.length = 0; }
         const t0 = performance.now();
         sy.renderStereo(L, R, 0, L.length);
         this._acc += performance.now() - t0; this._accN += L.length;
         if (this._accN >= ctx.sampleRate * 2) { this.load = this._acc / (this._accN / ctx.sampleRate * 1000); this._acc = 0; this._accN = 0; }
         if (sy.eventCount) for (const ev of sy.drainEvents()) if (ev.type === 'ended') this._onMessage({ type: 'ended', id: ev.id });
       };
+      this._probes = [];
       sp.connect(this.out);
       this._acc = 0; this._accN = 0;
       this.synth = sy; this.node = sp; this.backend = 'script';
@@ -123,6 +125,7 @@ export class AudioEngine {
       if (this._music === m.id) this._music = null;
       if (typeof this.onMusicEnd === 'function') { try { this.onMusicEnd(m.id); } catch (e) { console.error(e); } }
     } else if (m.type === 'load') { this.load = m.v;
+    } else if (m.type === 'heard') { if (typeof this.onHeard === 'function') this.onHeard(m);
     } else if (m.type === 'pos') {
       const w = this._waiters.get(m.req); if (w) { this._waiters.delete(m.req); const { type, req, ...pos } = m; w(pos); }
     }
@@ -135,7 +138,7 @@ export class AudioEngine {
     switch (m.type) {
       case 'music': sy.playMusic(m.id, m); break;
       case 'stop': sy.stopMusic(m); break;
-      case 'sfx': sy.sfx(m.name, m); break;
+      case 'sfx': sy.sfx(m.name, m); if (m.probe) this._probes.push(m.probe); break;
       case 'vol': sy.setVolumes(m); break;
       case 'pause': sy.setPaused(!!m.on); break;
       case 'engine': sy.setMode(m.mode); break;
@@ -180,6 +183,7 @@ export class AudioEngine {
     if (!this.node || this._hidden || !this.ctx || this.ctx.state !== 'running') return;
     const m = { type: 'sfx', name };
     if (opts) { for (const k of ['pan', 'step', 'pitch', 'gain']) if (typeof opts[k] === 'number' && isFinite(opts[k])) m[k] = opts[k]; }
+    if (typeof this.onHeard === 'function') { m.probe = this._probeN = (this._probeN || 0) + 1; if (this.onCue) this.onCue(m, this.ctx.currentTime, performance.now()); }   // 計測するときだけ（ふだんは付けない）
     this._post(m);
   }
   setVolumes(v = {}) {

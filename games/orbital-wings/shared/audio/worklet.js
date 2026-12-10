@@ -4,6 +4,7 @@
 //
 // 受け取るメッセージ:
 //   {type:'music', id, restart, lead, fade, mode}  {type:'stop', fade, tape}  {type:'sfx', name, pan, step, pitch, gain}
+//   ※ sfx に probe（番号）を付けると、その音を書き始めた区切りの時刻を {type:'heard', probe, t} で返す（合図→鳴り始めの計測用）
 //   {type:'vol', master, bgm, sfx}  {type:'pause', on}  {type:'engine', mode}  {type:'intensity', n}  {type:'layer', name, on}  {type:'query', req}
 // 送るメッセージ: {type:'ready'}  {type:'ended', id}  {type:'loop', id, n}  {type:'pos', req, ...musicPosition()}  {type:'load', v}
 import { SoundCore } from './core.js';
@@ -23,7 +24,7 @@ class OrbitalProcessor extends AudioWorkletProcessor {
     switch (m.type) {
       case 'music': c.playMusic(m.id, m); break;
       case 'stop': c.stopMusic(m); break;
-      case 'sfx': c.sfx(m.name, m); break;
+      case 'sfx': c.sfx(m.name, m); if (m.probe) (this.probes || (this.probes = [])).push(m.probe); break;
       case 'vol': c.setVolumes(m); break;
       case 'pause': c.setPaused(!!m.on); break;
       case 'engine': c.setMode(m.mode); break;
@@ -37,6 +38,7 @@ class OrbitalProcessor extends AudioWorkletProcessor {
     const out = outputs[0];
     if (!out || !out[0]) return true;
     const L = out[0], R = out[1] || null;
+    if (this.probes && this.probes.length) { for (const id of this.probes) this.port.postMessage({ type: 'heard', probe: id, t: currentTime, f: currentFrame }); this.probes.length = 0; }
     const t0 = Date.now();
     this.core.renderStereo(L, R, 0, L.length);
     this.acc += Date.now() - t0; this.frames += L.length;

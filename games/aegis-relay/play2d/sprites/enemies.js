@@ -68,16 +68,16 @@ function gunBarrel(c) { // 原点 = 砲の付け根。下（+y）へ伸びる
 function spinnerBlades(c) {
   for (let k = 0; k < 4; k++) {
     c.save(); c.rotate((k * TAU) / 4);
-    path(c, [0, -9.2, 2.7, -2.6, 0, -0.6, -2.7, -2.6]); c.fillStyle = lin(c, -2.7, -9, 2.7, -1, ['#ffffff', '#9ae8ff', '#1c7ac0']); c.fill();
-    path(c, [0, -9.2, 2.7, -2.6, 0, -0.6]); c.fillStyle = 'rgba(8,60,120,.42)'; c.fill();                 // 右の面は暗い
+    path(c, [0, -9.2, 2.7, -2.6, 0, -0.6, -2.7, -2.6]); c.fillStyle = lin(c, -2.7, -9, 2.7, -1, ['#ffffff', '#ff9ad8', '#a01870']); c.fill(); // 166 回目: 刃を水色→マゼンタ（水色は味方の色）
+    path(c, [0, -9.2, 2.7, -2.6, 0, -0.6]); c.fillStyle = 'rgba(90,8,60,.42)'; c.fill();                 // 右の面は暗い
     path(c, [0, -9.2, -0.9, -3.4, 0, -0.6]); c.fillStyle = 'rgba(255,255,255,.55)'; c.fill();            // 稜線の反射
     path(c, [0, -9.2, 2.7, -2.6, 0, -0.6, -2.7, -2.6]); c.lineWidth = 0.4; c.strokeStyle = OUT; c.stroke();
-    path(c, [0, -9.2, 1.1, -6.4, -1.1, -6.4]); c.fillStyle = lin(c, 0, -9.2, 0, -6.4, ['#ffe0f2', '#ff4fb0', '#a0105c']); c.fill(); // 163 回目: 刃の先をマゼンタに（敵の差し色）
+    path(c, [0, -9.2, 1.1, -6.4, -1.1, -6.4]); c.fillStyle = lin(c, 0, -9.2, 0, -6.4, ['#ffffff', '#ffd0ec', '#ff70c0']); c.fill(); // 163 回目: 刃の先（166 回目から刃全体がマゼンタなので、先は白く光らせる）
     c.restore();
   }
 }
 function spinnerCore(c) {
-  plate(c, circlePts(0, 0, 3, 3, 8, TAU / 16), ['#ffd0ec', '#d0307e', '#4a0828'], { bev: 0.4, spec: 0.3 }); // 163 回目: 中心をシアン→マゼンタ（シアンは自機・弾の色）
+  plate(c, circlePts(0, 0, 3, 3, 8, TAU / 16), PAL.gun, { bev: 0.4, spec: 0.3 }); // 163 回目: 中心をシアン→マゼンタ（シアンは自機・弾の色）
   eye(c, 0, 0, 1.6, ['#ffffff', '#ffc0e4', '#e02a8a']);
 }
 // ダイバー: 可変翼の突撃機（翼は別。突進の前にたたむ）

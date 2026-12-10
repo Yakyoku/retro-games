@@ -265,8 +265,9 @@ export class Chars3D {
         const bp = brakePose(wt), up = bp.pitch * (c >= 0 ? 1 : -1);   // 待つ姿勢: 機首を上げる（2D と同じ式）
         this.M3(e.carrier ? 'dart_red' : DART[e.pat] || 'dart_line', lx, ly, lz, clamp(s * 1.25, -1.2, 1.2) + Math.sin(now * 3 + e.id) * 0.1 + dm.flutter * 1.5, 0, ang + PI + up, hs, hs, hs, f);
         if (bp.flap > 0.05) for (const sg of [1, -1]) {   // 空気ブレーキ: 翼の先から後ろへ空気の筋
-          const pa = ang + up, pc = Math.cos(pa), ps = Math.sin(pa), wx = lx - pc * 0.3 - ps * sg * 0.32, wy = ly - ps * 0.3 + pc * sg * 0.32, L = 0.5 * bp.flap;
-          S.axis(SP.trail, wx - pc * L / 2, wy - ps * L / 2, lz, -pc * L, -ps * L, 0, 0.06, 0xe8f4ff, 0.5 * bp.flap);
+          const pa = ang + up, pc = Math.cos(pa), ps = Math.sin(pa), wx = lx - pc * 0.3 - ps * sg * 0.42, wy = ly - ps * 0.3 + pc * sg * 0.42, L = 1.0 * bp.flap;   // 12/10 20:10 太く長く（密集した編隊でも見える）
+          S.axis(SP.trail, wx - pc * L / 2, wy - ps * L / 2, lz + 0.15, -pc * L, -ps * L, 0, 0.11, 0xf0f8ff, 0.85 * bp.flap);
+          S.put(SP.glow, wx, wy, lz + 0.15, 0.28 * bp.flap, 0.28 * bp.flap, 0, 0xe8f4ff, 0.6 * bp.flap);   // ブレーキの先の白い点
         }
         this.exh(lx - c * 0.46, ly - s * 0.46, lz, (0.5 + 0.08 * Math.sin(now * 40 + e.id)) * (1 - 0.65 * wt) * dm.flame, 0.09, 0xffa040, ang, 1.1);
         S.put(SP.glow, lx - c * 0.5, ly - s * 0.5, lz, 0.55 * (1 - 0.35 * wt), 0.55 * (1 - 0.35 * wt), 0, 0xff9030, 0.8 - 0.35 * wt);

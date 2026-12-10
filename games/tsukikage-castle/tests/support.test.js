@@ -594,3 +594,17 @@ test('縦持ちの HUD は 2 段にして、左右の枠だけを 1 段目の幅
     assert.ok(20 * hs / dpr >= (w < 360 ? 8.5 : HUD_MIN_CSS) - 1e-9, `${w}×${h}: 見出し ${(20 * hs / dpr).toFixed(1)} CSS px（幅 320 はポーズボタンの分で 8.5）`);
   }
 });
+
+test('狭い横画面の操作説明は図を 1 枚ずつ大きく出し、←→ とタップでめくれる（広い画面と縦持ちは 3 枚のまま）', async () => {
+  const { UI, HOWTO_K } = await import('../shared/ui.js');
+  const ui = new UI(), app = { screen: 'howto' };
+  for (const [w, h, dpr] of [[568, 320, 2], [667, 375, 2], [844, 390, 3], [1024, 768, 2]]) {
+    const W = w * dpr, s = Math.min(W / 1920, h * dpr / 1080), pw = Math.min(W - 40 * s, 1240 * s);
+    assert.equal(ui.howtoK(app, pw, s, { cssPx: dpr }), HOWTO_K, `${w}×${h} は 1 枚ずつ`);
+    assert.ok(14 * s * HOWTO_K / dpr >= 7, `${w}×${h}: 図の中のいちばん小さい文字 ${(14 * s * HOWTO_K / dpr).toFixed(1)} CSS px`);
+  }
+  for (const [w, h] of [[1280, 720], [1920, 1080]]) { const s = Math.min(w / 1920, h / 1080), pw = Math.min(w - 40 * s, 1240 * s); assert.equal(ui.howtoK(app, pw, s, { cssPx: 1 }), 0, `${w}×${h} は 3 枚並べる`); }
+  ui.portrait = true; assert.equal(ui.howtoK(app, 600, 0.3, { cssPx: 2 }), 0, '縦持ちは 3 枚を縦に'); ui.portrait = false;
+  assert.equal(ui.howtoK({ screen: 'settings' }, 600, 0.3, { cssPx: 2 }), 0, '操作説明だけ');
+  assert.equal(ui.howtoK(app, 600, 0.3, {}), 0, 'VR の板は従来どおり');
+});

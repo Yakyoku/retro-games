@@ -210,6 +210,7 @@ games/twin-garden/
 - 2026-12-10 改善 165 回目（操作 9 のまま、新しい自動測定）: tools/rotate-audit.mjs（2D の遊ぶ途中で 1024×768→768×1024・375×667→667×375・その逆に setViewportSize で回し、盤・描画バッファ〔2 倍〕・HUD の幅が新しい画面に合うか、盤が HUD の下に入らないか、回した後に左右 2 本の指で赤は左・青は右へ動くか）。3 通り問題 0・例外 0。指の解放は orientationchange だけで受けていたので、screen.orientation の change でも離す（orientationchange の無いブラウザー向けの予備）。docs/rotate-audit.json
 - 2026-12-10 改善 166 回目（操作 9 のまま）: rotate-audit に「指を置いたまま回った」を足した（2 本の指で動かしている途中で screen.orientation に change を送り、0.3 秒で 2 人の動きが 0.02 以下か）。3 通りとも 0。改善 165 の screen.orientation の解放を外したビルドでは 2.1〜2.2 動き続けて 3 件 NG になることを確認
 - 2026-12-10 藤田さんの依頼（別セッション経由）で定期実行を 30 分ごと → 60 分ごとに。毎時 37 分の trig_01PZzGWc7Xdrm6c5UeZv2zrG を止め（enabled false、消してはいない）、毎時 07 分の trig_01TMe96YmdecKWaGr5ddQfVH だけで続ける。全観点 10 点になったら 2 本とも delete_trigger
+- 2026-12-10 改善 167 回目（3D 9 のまま、自動測定の拡張）: rotate-audit に 3D の画面（1024×768→768×1024・375×667↔667×375 に回して 2.5 秒後、camera.aspect と描画先の縦横比、描画先が HUD の下から画面いっぱいか、庭の四隅を投影して画面の中か）。3 通り問題 0・例外 0（縦長では盤が横幅で決まり上下 0.3〜0.43 の範囲）。コードの変更なし
 
 ## 未解決・未確認
 - Quest 3 実機・iPad 実機・50 インチ実物・人の耳での試聴（docs/TEST_REPORT.md）

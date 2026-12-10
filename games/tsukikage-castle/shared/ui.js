@@ -8,7 +8,7 @@ import { ACTIONS, keyLabel, padLabel, padStyle } from './input.js';
 
 const FONT = '"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Serif CJK JP",serif';
 const SANS = '"Hiragino Sans","Yu Gothic UI","Meiryo","Noto Sans JP","Noto Sans CJK JP",system-ui,sans-serif';
-export const MAP_MIN_CSS = 10, MENU_MIN_CSS = 13, MENU_SCREENS = { settings: 1, paused: 1, gameover: 1 };
+export const HOWTO_K = 1.7, MAP_MIN_CSS = 10, MENU_MIN_CSS = 13, MENU_SCREENS = { settings: 1, paused: 1, gameover: 1 };
 export const HUD_MIN_CSS = 10, HUD_HALF = 470, HUD_ROW = 600; // HUD_ROW: 縦持ちで 1 段目に並べる左右の枠の幅（s の単位） // HUD の見出しの最小（CSS px）と、中央から右端までに要る幅（s の単位: 中央の枠の半分 150＋すき間 20＋右の枠 266＋余白 34）
 const C = { ink: '#f2ead8', dim: '#b9b2a2', gold: '#f3c86a', red: '#ff6a4d', blue: '#8fc8ff', panel: 'rgba(10,12,24,0.86)', line: 'rgba(243,200,106,0.55)' };
 
@@ -242,7 +242,8 @@ export class UI {
       const out = []; let cur = ''; for (const ch of label) { if (ctx.measureText(cur + ch).width > pw0 - 80 * s && cur) { out.push(cur); cur = ch.trim() ? ch : ''; } else cur += ch; } if (cur) out.push(cur); it._wk = key; it._wl = out; return out; };
     for (const it of items) if (it.info && !it.art) infoLines(it);
     ctx.restore();
-    const ih = (it) => (it.art ? it.h * s * (this.portrait ? (it.art === 'controls' ? 3.6 : it.art === 'keymap' ? 1.8 : 1) : 1) : it.info ? Math.max(infoH, it._wl.length * 30 * s + 16 * s) : lh); // 縦長は図を縦に 3 枚並べる
+    const HF = this.howtoK(app, pw0, s, opt); // 狭い横画面の操作説明は図を 1 枚ずつ HF 倍で
+    const ih = (it) => (it.art ? it.h * s * (HF && it.art === 'controls' ? HF : 1) * (this.portrait ? (it.art === 'controls' ? 3.6 : it.art === 'keymap' ? 1.8 : 1) : 1) : it.info ? Math.max(infoH, it._wl.length * 30 * s + 16 * s) : lh); // 縦長は図を縦に 3 枚並べる
     const hTotal = items.reduce((a, it) => a + ih(it), 0) + 110 * s;
     const pw = pw0;
     const isTitle = app.screen === 'title';
@@ -269,7 +270,12 @@ export class UI {
       const h = ih(it);
       const label = typeof it.label === 'function' ? it.label() : it.label;
       if (yy + h > y - 10 * s && yy < y + visH + 10 * s) {
-        if (it.art === 'keymap') this.keymapArt(ctx, x, yy, pw, h, s, app); else if (it.art === 'padmap') this.padmapArt(ctx, x, yy, pw, h, s, app); else if (it.art) this.controlsArt(ctx, x, yy, pw, h, s, app);
+        if (HF && it.art === 'controls') { const pg = app.howtoPage || 0, NM = ['キーボード', 'コントローラー', 'タッチ'], sel = true;
+          ctx.save(); ctx.translate(x, yy); ctx.scale(HF, HF); this.controlsArt(ctx, 0, 0, pw / HF, (h - 40 * s) / HF, s, app, pg); ctx.restore();
+          if (sel) { ctx.strokeStyle = C.gold; ctx.lineWidth = 2 * s; roundRect(ctx, x + 34 * s, yy + 2 * s, pw - 68 * s, h - 42 * s, 16 * s); ctx.stroke(); }
+          this.text(ctx, `◀　${NM[pg]}　${pg + 1} / 3　▶`, x + pw / 2, yy + h - 18 * s, 26 * s, sel ? C.gold : C.dim, 'center', SANS, 700);
+          this.hits.push({ i, x: rect.x + x, y: rect.y + yy, w: pw, h, adj: true }); }
+        else if (it.art === 'keymap') this.keymapArt(ctx, x, yy, pw, h, s, app); else if (it.art === 'padmap') this.padmapArt(ctx, x, yy, pw, h, s, app); else if (it.art) this.controlsArt(ctx, x, yy, pw, h, s, app);
         else if (it.info) { const L = it._wl || [label]; L.forEach((ln, j) => this.text(ctx, ln, x + 40 * s, yy + h / 2 + (j - (L.length - 1) / 2) * 30 * s, 22 * s, C.dim, 'left', SANS, 500, false)); }
         else {
           const sel = i === mn.sel;
@@ -330,8 +336,10 @@ export class UI {
     }
   }
   // 操作説明の図: キーボード・コントローラー・タッチの 3 枚。ボタンの絵に役目を添える
-  controlsArt(ctx, x, y, pw, h, s, app) {
-    const n = 3, gap = 18 * s, P = this.portrait, cw = P ? pw - 80 * s : (pw - 80 * s - gap * (n - 1)) / n, ch = P ? (h - 12 * s - gap * (n - 1)) / n : h - 12 * s, now = app.t || 0;
+  // 狭い横画面（3 枚並べると 1 枚の幅が 230 CSS px 未満）の操作説明は、図を 1 枚ずつ 1.7 倍で出す（図の中の文字が 3〜7 → 6〜11 CSS px）
+  howtoK(app, pw, s, opt) { if (app.screen !== 'howto' || this.portrait || !opt.cssPx) return 0; return (pw - 116 * s) / 3 / opt.cssPx < 230 ? HOWTO_K : 0; }
+  controlsArt(ctx, x, y, pw, h, s, app, only = null) {
+    const n = only != null ? 1 : 3, gap = 18 * s, P = this.portrait || only != null, cw = P ? pw - 80 * s : (pw - 80 * s - gap * (n - 1)) / n, ch = P ? (h - 12 * s - gap * (n - 1)) / n : h - 12 * s, now = app.t || 0;
     const ACT = { move: '#9fe8ff', jump: C.gold, atk: '#ff8a7a', pause: '#c8c0e8', climb: '#a8e8a0' };
     const key = (kx, ky, kw, kh, label, col, cap) => {
       ctx.fillStyle = 'rgba(0,0,0,0.45)'; roundRect(ctx, kx, ky + 3 * s, kw, kh, 7 * s); ctx.fill();
@@ -349,7 +357,8 @@ export class UI {
       if (cap) this.text(ctx, cap, bx, by + capDy * (r + 15 * s), 16 * s, col || C.dim, 'center', SANS, 700);
     };
     ['キーボード', 'コントローラー', 'タッチ'].forEach((title, i) => {
-      const cx0 = x + 40 * s + (P ? 0 : i * (cw + gap)), cy0 = y + 6 * s + (P ? i * (ch + gap) : 0), mx = cx0 + cw / 2;
+      if (only != null && i !== only) return;
+      const cx0 = x + 40 * s + (P && only == null ? 0 : only != null ? 0 : i * (cw + gap)), cy0 = y + 6 * s + (only != null ? 0 : P ? i * (ch + gap) : 0), mx = cx0 + cw / 2;
       ctx.fillStyle = 'rgba(255,255,255,0.04)'; roundRect(ctx, cx0, cy0, cw, ch, 14 * s); ctx.fill(); ctx.strokeStyle = 'rgba(243,200,106,0.35)'; ctx.lineWidth = 1.5 * s; ctx.stroke();
       this.text(ctx, title, mx, cy0 + 24 * s, 22 * s, C.gold, 'center', FONT, 700);
       const top = cy0 + 50 * s, k = Math.min(cw / 360, (ch - 70 * s) / 190); // 図の倍率（cw・ch は既に画面の倍率込み）

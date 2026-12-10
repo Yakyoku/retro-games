@@ -27,6 +27,8 @@
 - 2026-12-09 実ビルドの撮影（tools/webgl-shots.mjs）で、横長のタイトルの制作注記が副題・メニューに重なっていた。原因は ProjectBuilder の CanvasScaler で `screenMatchMode = Expand` が前の行のコメントの後ろに入り込み実行されていなかったこと（既定の幅合わせで横長は UI が 1.6 倍）→ 行を分けて直し、tools/comment-code-check.py で同じ誤りを検出するようにした
 - 2026-12-10 藤田さんの依頼で手動実行 1 回（run 48433810254、publish=false）→ ログイン・生成・EditMode 5/5・WebGL ビルド・ブラウザ確認（エラー 0）すべて成功。横長タイトル・HUD の操作説明・一時停止の重複・VR 専用設定の 4 つの直しが実画面で効いたのを撮影で確認（tools/preview/ci/*-run48433810254.png）。CPU 4 倍の遅い端末相当では 100ms 超のフレームが 54 回（前回 9 回、ソフトウェア描画のぶれもある）→ 次の改善候補
 - 2026-12-10 CPU 4 倍の引っかかり 54 回は、自動操作がゲームオーバーになりタイトル画面（3D 背景）を測っていたのが主因と判明（同じビルドで 3 回測ると 49・6・83 回、多い回は 500ms の 1 回の後ずっと 120〜150ms）→ ゲームの状態を <html data-sr-flow / data-sr-mode> に書く PageState（Runtime/Services/PageState.cs＋Plugins/WebGL/PageState.jslib、WebGL のビルドだけで働く）を足し、webgl-smoke.mjs は遊んでいるフレームだけを数える。状態が変わった時だけ呼ぶ（毎フレームは呼ばない）
+- 2026-12-10 タッチのボタン半径 TouchLayout.Unit の上下限（56〜150）が Unity の画素のままで、画素比 2 の端末（テンプレートが devicePixelRatio を最大 2 に）では CSS で 28〜75 に縮み、iPad 横で半径 113 のはずが 71 だった（webgl-shots.mjs の touchfit を DSF=2 で撮って発見）→ 上下限は CSS ピクセルにそろえ、画素比は jslib（SR_PixelRatio＝canvas の画素 ÷ CSS 幅）で画面の幅が変わった時だけ取る。HUD の数字はドット書体（Core/PixelFont＋Runtime/UI/PixelText）
+- 2026-12-10 藤田さんの依頼で自走の定期実行を 30 分ごと → 1 時間ごと（毎時 07 分の 1 本。37 分の方は enabled=false）
 - 地形チャンク高 120 とエリア長 3240（=27 本）を合わせ、エリア切替で帯を描き直さない
 
 ## 調整値

@@ -40,6 +40,8 @@ const scenes = {
   xrvrpad: [{ key: 'ArrowDown', n: 4 }, { wait: 300 }, { key: 'Enter' }, { wait: 3000 }, { shot: 'pad-vrtitle' }, { key: 'Enter' }, { wait: 5000 }, { padsOn: 1 }, { wait: 500 }, { shot: 'pad-start' },
     { pad: { hand: 'left', axes: [0, 0, 1, 0] } }, { wait: 2500 }, { shot: 'pad-right' }, { pad: { hand: 'left', axes: [0, 0, -1, 0] } }, { wait: 2500 }, { shot: 'pad-left' }, { pad: { hand: 'left', axes: [0, 0, 0, 0] } },
     { pad: { hand: 'right', button: 0, value: 1 } }, { wait: 6000 }, { shot: 'pad-fire' }, { pad: { hand: 'right', button: 0, value: 0 } }, { xrlog: 1 }],
+  // タッチのボタンの大きさ・位置（画面の大きさと DSF＝端末の画素比を変えて撮る）：キーで開始 → 移動の領域を 1 回触ってタッチ表示にする
+  touchfit: [{ key: 'Enter' }, { wait: 4000 }, { tap: 'move' }, { wait: 600 }, { shot: 'touchfit' }],
   play2d: [{ key: 'Enter' }, { wait: 4000 }, { fire: 6000 }, { shot: 'play2d-6s' }, { fps: 8000, label: '2D 通常' }],
 };
 const which = (process.env.SCENES || Object.keys(scenes).join(',')).split(',');
@@ -48,7 +50,7 @@ const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable
 for (const name of which) {
   const r = { errors: [], fps: [] }; report.scenes[name] = r;
   const touchScene = name.startsWith('touch');
-  const page = await browser.newPage({ viewport: { width: vw, height: vh }, hasTouch: touchScene, isMobile: touchScene });
+  const page = await browser.newPage({ viewport: { width: vw, height: vh }, hasTouch: touchScene, isMobile: touchScene, deviceScaleFactor: +(process.env.DSF || 1) });
   await page.route(`${ORIGIN}/**`, route => { const s = serve(new URL(route.request().url()).pathname); return s ? route.fulfill(s) : route.fulfill({ status: 404, body: '' }); });
   page.on('console', m => { if (m.type() === 'error') r.errors.push(m.text().slice(0, 300)); });
   if (name.startsWith('xr')) await page.addInitScript(accept => {
@@ -93,6 +95,7 @@ for (const name of which) {
     for (const st of scenes[name]) {
       if (st.key) for (let i = 0; i < (st.n || 1); i++) { await page.keyboard.press(st.key); await page.waitForTimeout(250); }
       if (st.wait) await page.waitForTimeout(st.wait);
+      if (st.tap === 'move') st.tap = [vw * 0.2, vh * 0.5];
       if (st.tap) { await touch('touchStart', [st.tap]); await page.waitForTimeout(120); await touch('touchEnd', []); await page.waitForTimeout(300); }
       if (st.touchPlay) { // 左手で移動の指を左右に動かしながら、右手で対空ボタンを押し続ける（2 本指）
         const air = [vw - 75, vh - 165];

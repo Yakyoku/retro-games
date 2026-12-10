@@ -16,7 +16,7 @@ const C = {
   gunner: 0x8558d6, gunnerD: 0x3c2670, violet: 0xcfa4ff,
   crystal: 0xdff4ff, cyan: 0x58d0ff,
   diver: 0xe03a5a, diverD: 0x6e1428, hot: 0xffd9e0,
-  lancer: 0xddd2a6, lancerD: 0x5a543e, lancerGold: 0xff5cc0, /* 162 回目: 金→マゼンタ（金は味方の色） */
+  lancer: 0x5a6070, lancerD: 0x1e2128, /* 170 回目: ベージュ→濃い鉄色（2D と同じ） */ lancerGold: 0xff5cc0, /* 162 回目: 金→マゼンタ（金は味方の色） */
   twin: 0x6f7ad8, twinD: 0x2e3470, pink: 0xff4fa8,
   panel: 0x16303c, trace: 0x6ff0ff, warn: 0xffa040,
 };

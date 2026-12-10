@@ -623,6 +623,7 @@ games/bio-hshooter/
 - 2026-12-10 15:50 自走 188 回目（動き 9 のまま、24 番 9→10）: tools/firepersona.mjs に「加速」（生まれて 30 tick 後の速さ ÷ 初速）。game-core の bulletsTick に b.vmax / b.vmin（加速・減速の上限・下限で accel を 0 に）。
   enemies.js: HOOK_SPIT_V0 4.2・ACC 1.03・VMAX 10（フックジョーの唾）、nodule は needle 7.4・accel 0.975・vmin 4.4（比で rank に合わせる）、coilworm は needle 7.5。tools/autoplay.mjs の先読みに bulletSteps（加速する弾の k tick 先）。
   見送り: ドリフトリングの狙いのぶれ ±0.18rad（乱数・位相のどちらでも第 4 面 scroll 27.4 の bulwark の扇で自動操作が繰り返しやられ 2.0→4.2〜4.4）、コイルワームの速さ違いの 2 発（第 2 面 1.8→3.4）。最小距離 1.02、自動操作 0.4 / 2.2 / 1.2 / 1.7。tests/firepersona.test.js（2 件）。
+- 2026-12-10 15:47 自走 189 回目（動き 9 のまま、25 番 9→10）: models.js buildPlayer に kick（ばね w30・ζ0.5、kick(lv) で速さ −(2.4+1.1lv)）、body.position.x と機首 rotation.z −1.1·x。world.handle で { t:'sfx', id:'burst', lv } を受けて player.kick(lv)。測定（scratchpad kick.mjs、Node で anim）: Lv1 −0.056u・3.5°、Lv5 −0.126〜−0.131u・8.0〜8.2°、0.01u 未満に戻るまで 0.10/0.17〜0.19 秒（30/60/120/144fps）
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

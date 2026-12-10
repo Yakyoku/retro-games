@@ -841,6 +841,7 @@ export class World {
   // ゲームのイベント（爆発・火花など）
   handle(events) {
     for (const ev of events) {
+      if (ev.t === 'sfx' && ev.id === 'burst') { this.player.kick?.(ev.lv || 1); continue; } // 動き 25 番（自走 189）: 溜め撃ちの反動
       if (ev.t !== 'fx') continue;
       const c = COL[ev.c] || COL.w;
       if (ev.k === 'boom') { if (this.vr) { const g = this.vrBooms[this.vrBoomIdx++ % this.vrBooms.length]; Object.assign(g, { x: ev.x, y: ev.y, t: 0, life: 0.4 + ev.s * 0.4, w: 2.4 + ev.s * 6.5, c: ev.c === 'big' ? [1, 0.75, 0.55] : [Math.max(c[0], 0.9), Math.max(c[1] * 0.8, 0.5), c[2] * 0.5] }); } const fl = this.flashGate(ev.s); this.parts.boom(ev.x, ev.y, ev.s, ev.c === 'big' ? [1.4, 1.2, 1.6] : c, this.q.liteBoom, fl); if (ev.s >= 0.5) this.boomSmoke(ev.x, ev.y, ev.s); if (ev.s >= 0.7) this.flashAt(ev.x, ev.y, (3 + ev.s * 5) * fl, new THREE.Color(c[0], c[1], c[2]).lerp(new THREE.Color(1, 0.85, 0.6), 0.5)); }

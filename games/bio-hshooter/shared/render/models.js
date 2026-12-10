@@ -293,9 +293,11 @@ export function buildPlayer() {
   // ばね: 上下の速度で機体を傾け（ロール）、機首を少し上げ下げ（ピッチ）、前後の速度で炎の長さ
   const roll = { x: 0, v: 0 }, pitch = { x: 0, v: 0 }, thrust = { x: 0.5, v: 0 };
   let chargeVis = 0, scare = 0, accX = 0, lastVx = 0, idle = 0, glow = 0;
+  const kick = { x: 0, v: 0 }; // 動き 25 番（自走 189）: 溜め撃ちを放った瞬間の反動（機体が後ろへ押され機首が上がり、ばねで戻る。強い段ほど大きい）
   const gulp = { x: 0, v: 0 }; // 動き 23 番（自走 186）: アイテムを飲み込んだ瞬間に機体がひと呼吸ふくらむ（体積を保つばね）
   return {
     obj: g, body, // body は測定用（tools/motion.mjs: 傾きの記録）
+    kick(lv = 1) { kick.v -= 2.4 + 1.1 * lv; }, // burst の効果音のイベントで world.js が呼ぶ（lv 1〜5）
     gulp(k = 1) { gulp.v += 5.5 * k; glow = Math.max(glow, k); }, // 取ったアイテムが機体に届いたコマに world.js が呼ぶ
     anim(p, t, a = 1, dt = 1 / 60, ctx = {}) {
       const vx = ctx.vx || 0, vy = ctx.vy || 0, M = materials();
@@ -314,6 +316,7 @@ export function buildPlayer() {
       M.canopy.emissiveIntensity = 1 + chargeVis * 1.6 + scare * (0.8 + 0.8 * Math.sin(t * 55));
       chargeOrb.visible = chargeVis > 0.04;
       if (chargeOrb.visible) { const k = 0.12 + chargeVis * 0.42 + Math.sin(t * 40) * 0.025 * chargeVis; chargeOrb.scale.setScalar(k); chargeOrb.material.uniforms.opacity.value = 0.3 + chargeVis * 0.6; }
+      { const kx = spring(kick, 0, 30, dt, 0.5); body.position.x = kx; body.rotation.z += -kx * 1.1; }
       { const gy = spring(gulp, 0, 26, dt, 0.42); body.scale.set(...squashY(1 + Math.max(-0.12, Math.min(0.16, gy)), 0.5)); glow *= Math.exp(-9 * dt); M.canopy.emissiveIntensity += glow * 1.4; }
       g.visible = p.alive && !(p.inv > 0 && Math.floor(t * 20) % 2 === 0);
     },

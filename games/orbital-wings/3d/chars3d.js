@@ -2,7 +2,7 @@
 // 位置・向き・開閉・予告はゲームの状態（shared/enemies.js）をそのまま使う。毎フレームの割り当てはしない。
 import { face as picoFace } from '../shared/face.js';
 import { picoEyes, visorLook } from '../shared/gaze.js';
-import { walkerMood, turretMood } from '../shared/mood.js';
+import { walkerMood, turretMood, dartMood } from '../shared/mood.js';
 const LOOK3D = 2;
 import * as THREE from 'three';
 import { VIEW_W, VIEW_H, DEPTH, SHIELD, OPTION, PLAYER } from '../shared/config.js';
@@ -260,9 +260,10 @@ export class Chars3D {
       case 'dart': {
         // 旋回でバンク（進む向きが水平から外れるほど傾く）。後ろにエンジンの光
         const ang = drawAngle(e, (this.walkSt ||= new WeakMap()).get(e) || (this.walkSt.set(e, {}), this.walkSt.get(e)), this.dt), c = Math.cos(ang), s = Math.sin(ang);   // 急な反転は 1 フレーム 24 度まで
-        this.M3(e.carrier ? 'dart_red' : DART[e.pat] || 'dart_line', lx, ly, lz, clamp(s * 1.25, -1.2, 1.2) + Math.sin(now * 3 + e.id) * 0.1, 0, ang + PI, hs, hs, hs, f);
+        const dst = (this.walkSt ||= new WeakMap()).get(e); const dm = dartMood(dst.dm || (dst.dm = {}), e, g, e.shoot ? g.fireInterval(e.shoot) - (e.t + e.id * 13) % g.fireInterval(e.shoot) : 999, this.dt || 1 / 60);   // 気持ち（shared/mood.js、2D と同じ式）
+        this.M3(e.carrier ? 'dart_red' : DART[e.pat] || 'dart_line', lx, ly, lz, clamp(s * 1.25, -1.2, 1.2) + Math.sin(now * 3 + e.id) * 0.1 + dm.flutter * 1.5, 0, ang + PI, hs, hs, hs, f);
         const wt = (e._v3 && e._v3.wait) || 0;   // 前の機に追いつきそうな時は噴射を絞って待つ（shared/crowd.js）
-        this.exh(lx - c * 0.46, ly - s * 0.46, lz, (0.5 + 0.08 * Math.sin(now * 40 + e.id)) * (1 - 0.65 * wt), 0.09, 0xffa040, ang, 1.1);
+        this.exh(lx - c * 0.46, ly - s * 0.46, lz, (0.5 + 0.08 * Math.sin(now * 40 + e.id)) * (1 - 0.65 * wt) * dm.flame, 0.09, 0xffa040, ang, 1.1);
         S.put(SP.glow, lx - c * 0.5, ly - s * 0.5, lz, 0.55 * (1 - 0.35 * wt), 0.55 * (1 - 0.35 * wt), 0, 0xff9030, 0.8 - 0.35 * wt);
         break;
       }

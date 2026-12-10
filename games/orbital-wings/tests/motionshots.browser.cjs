@@ -326,6 +326,23 @@ const OUT = process.argv[2] || '.';
     }
     return sh.c.toDataURL();
   });
+  // F8. ダートの気持ち（shared/mood.js dartMood）: 1 段目 = 自機へまっすぐ向かう時（いきり: 目が強く光り噴射が伸びる）、2 段目 = 自機の弾がかすめた直後（おびえ: 翼がばたつき目が弱まる）。2 tick ごと
+  await save('motion-dart-mood.png', async () => {
+    const sh = __sheet(6, 2, 180);
+    for (const want of ['rage', 'fear']) {
+      let e = null;
+      for (const stg of [1, 2, 3, 4]) {
+        __ow.startGame('practice', stg, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true;
+        for (let i = 0; i < 6000 && !e; i++) { __runR(1, { my: Math.sin(i / 50) * 0.5, fire: want === 'fear' }); e = g.enemies.find((q) => q.type === 'dart' && !q.dead && q._v && q._v.dm && q._v.dm[want] > (want === 'fear' ? 0.85 : 0.5) && q.x > g.camX + 3 && q.x < g.camX + 29); }
+        if (e) break;
+      }
+      if (!e) { for (let k = 0; k < 6; k++) __snap(sh, '見つからない', 0, 0, 1); continue; }
+      if (want === 'fear') { e.hp = 99; __ow.game.shots.length = 0; }   // 撮影のためだけに撃ち落とされないようにする（かすめた後の動きを見る）
+      for (let k = 0; k < 6; k++) { const m = e._v.dm; __snap(sh, `${want === 'fear' ? 'かすめた' : '向かう'} 怖${m.fear.toFixed(2)} 怒${m.rage.toFixed(2)}`, e.x, e.y, 2.2); __runR(2, { my: 0 }); if (e.dead) break; }
+      while (sh.n % 6) __snap(sh, '（撃墜）', 0, 0, 1);
+    }
+    return sh.c.toDataURL();
+  });
   // G. 当たった向きのひるみ（正面の弾・斜め上からのミサイル。1 tick ごと）と、倒した時の破片の向き
   await save('motion-hit.png', async () => {
     __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true;

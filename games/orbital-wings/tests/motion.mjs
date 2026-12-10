@@ -8,7 +8,7 @@ import { writeFileSync } from 'node:fs';
 import { WALKER_GAIT, drawAngle } from '../shared/gait.js';
 import { blink, shipIdle, GLANCE } from '../shared/idle.js';
 import { separate, CROWD, chasing, WAIT } from '../shared/crowd.js';
-import { walkerMood, MOOD, turretMood, TURRET_MOOD } from '../shared/mood.js';
+import { walkerMood, MOOD, turretMood, TURRET_MOOD, dartMood, DART_MOOD } from '../shared/mood.js';
 import { shakeWave, SHAKE_WAVE } from '../shared/shake.js';
 import { flinch, FLINCH, crumble, crumbles, CRUMBLE, bossFlinch, BOSS_FLINCH } from '../shared/react.js';
 import { flameSway, shipHeft, walkerSway, landSquash, ROLL, LANDING, tipSway, TIP_SWAY, TIP_GAIN, kickEvent, shipKick, KICK, blobJelly, JELLY } from '../shared/sway.js';
@@ -590,6 +590,25 @@ const file = process.argv[2];
     res[`${k}_${fps}fps`] = { jumpMean: +(J.reduce((a, b) => a + b, 0) / J.length).toFixed(3), jumpMax: +Math.max(...J).toFixed(3), reversalsPerSec: +(rev / 4).toFixed(1), stepCorrelation: +(cs / cn).toFixed(3) };
   }
   out.shakeWave = { params: SHAKE_WAVE, ...res, note: '振幅 1 のときの値。stepCorrelation は続く 2 フレームの動きの向きの余弦の平均（1 = 同じ向きに流れる、−1 = 毎フレーム逆向きに跳ぶ）' };
+}
+// 20 喜怒哀楽: ダートの気持ち（shared/mood.js dartMood）。全面を撃ちながら進め、かすめた tick・狙っている tick・撃つ前・ふだんの平均
+{
+  const by = { graze: [], aim: [], before: [], calm: [] };
+  for (let stg = 1; stg <= 7; stg++) {
+    const g = new Game({ stage: stg, difficulty: 'normal', lives: 99, mode: 'practice', seed: 71 + stg, invincible: true }); const M = new Map();
+    for (let n = 0; n < 60 * 150 && !g.boss; n++) {
+      g.tick({ my: Math.sin(n / 50) * 0.5, fire: true }); g.drainEvents();
+      for (const e of g.enemies) { if (e.type !== 'dart' || e.dead || e.delay > 0) continue; const st = M.get(e.id) || M.set(e.id, {}).get(e.id);
+        const ttf = e.shoot ? g.fireInterval(e.shoot) - (e.t + e.id * 13) % g.fireInterval(e.shoot) : 999, m = dartMood(st, e, g, ttf, TICK);
+        const graze = g.shots.some((q) => !q.dead && Math.hypot(q.x - e.x, q.y - e.y) < DART_MOOD.near);
+        const p = g.player, px = p.x - e.x, py = p.y - e.y, pd = Math.hypot(px, py), v = Math.hypot(e.vx, e.vy);
+        const aim = v > 1e-4 && pd < DART_MOOD.aimDist && (px * e.vx + py * e.vy) / (pd * v) > Math.cos(DART_MOOD.aimDeg * Math.PI / 180);
+        (graze ? by.graze : e.shoot && ttf < DART_MOOD.lead ? by.before : aim ? by.aim : by.calm).push(m); }
+    }
+  }
+  const avg = (a, k) => a.length ? +(a.reduce((x, m) => x + m[k], 0) / a.length).toFixed(3) : null;
+  out.dartMood = { params: DART_MOOD, ticks: Object.fromEntries(Object.entries(by).map(([k, a]) => [k, a.length])), fear: Object.fromEntries(Object.keys(by).map((k) => [k, avg(by[k], 'fear')])), rage: Object.fromEntries(Object.keys(by).map((k) => [k, avg(by[k], 'rage')])),
+    note: 'graze = 自機の弾が 1.0 単位以内（おびえ: 翼がばたつき目が弱まる）、before = 撃つ前 24 tick、aim = 自機へまっすぐ向かっている（いきり: 目が強く光り噴射が伸びる）' };
 }
 const s = JSON.stringify(out, null, 1);
 if (file) writeFileSync(file, s + '\n'); else console.log(s);

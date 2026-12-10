@@ -3,7 +3,7 @@
 // R = Render2D（ctx, sp, fx, now, dt, cam, g, pal を持つ）
 import { face as picoFace } from '../shared/face.js';
 import { picoEyes, visorLook } from '../shared/gaze.js';
-import { walkerMood, turretMood } from '../shared/mood.js';
+import { walkerMood, turretMood, dartMood } from '../shared/mood.js';
 import { VIEW_W, VIEW_H, SHIELD, PLAYER } from '../shared/config.js';
 import { WALKER_GAIT, drawAngle } from '../shared/gait.js';
 import { blink, shipIdle, glanceTarget } from '../shared/idle.js';
@@ -454,16 +454,17 @@ function drawDart(R, e, f, v) {
   const s = R.sp.get('dart_' + key, 1.4, 1.2, (c) => paintDart(c, pal[0], pal[1], e.carrier));
   const da = drawAngle(e, v, R.dt);   // 向きの急な反転は 1 フレーム 24 度までで回す（shared/gait.js）
   if (v.tk !== R.tickN) { const d = v.pa === undefined ? 0 : angDiff(da, v.pa); v.pa = da; v.tk = R.tickN; v.bank = lerp(v.bank || 0, clamp(d * 14, -1, 1), 0.2); }
-  const bank = v.bank || 0, sp = Math.hypot(e.vx, e.vy) * 60;
+  const dm = dartMood(v.dm || (v.dm = {}), e, R.g, e.shoot ? R.g.fireInterval(e.shoot) - (e.t + e.id * 13) % R.g.fireInterval(e.shoot) : 999, R.dt);   // 気持ち（shared/mood.js）: かすめられると翼がばたつく、狙うと目が光る
+  const bank = clamp((v.bank || 0) + dm.flutter, -1, 1), sp = Math.hypot(e.vx, e.vy) * 60;
   face(ctx, da);
   // エンジンの光と尾
   // 前の機に追いつきそうな時は噴射を絞って待つ（v.wait、shared/crowd.js。見た目だけ）
-  const wt = v.wait || 0, fl = (0.35 + sp * 0.05) * (1 - 0.65 * wt) + Math.sin(R.now * 50 + e.id) * 0.06 * (1 - wt * 0.5);
+  const wt = v.wait || 0, fl = (0.35 + sp * 0.05) * (1 - 0.65 * wt) * dm.flame + Math.sin(R.now * 50 + e.id) * 0.06 * (1 - wt * 0.5);
   streak(ctx, -0.6 - fl, 0, fl, 0.2 * (1 - 0.3 * wt), e.carrier ? '#ffb040' : '#7ad8ff', 0.9 - 0.4 * wt, 'flame');
   glow(ctx, -0.62, 0, 0.26 * (1 - 0.35 * wt), e.carrier ? '#ff9a3a' : '#5ac8ff', 0.8 - 0.35 * wt);
   ctx.scale(1, 1 - Math.abs(bank) * 0.5);
   putF(ctx, R.sp, s, f);
-  glow(ctx, 0.14, 0, 0.2 + 0.04 * Math.sin(R.now * 9 + e.id), pal[1], 0.6);
+  glow(ctx, 0.14, 0, (0.2 + 0.04 * Math.sin(R.now * 9 + e.id)) * (1 + dm.rage * 0.5), pal[1], clamp(0.6 * dm.eye, 0.15, 1));
   if (Math.abs(bank) > 0.25) glowE(ctx, 0.2, bank > 0 ? 0.3 : -0.3, 0.3, 0.07, '#ffffff', Math.abs(bank) * 0.55);      // 傾いた翼の反射
 }
 

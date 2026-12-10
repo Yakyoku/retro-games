@@ -36,3 +36,20 @@ export function turretMood(st, e, ttf, dt) {
   return { fear: st.fear, rage: st.rage, slide: st.rage * TURRET_MOOD.push - st.fear * TURRET_MOOD.retract, shake: st.fear * TURRET_MOOD.shake * Math.sin(st.mt * 47),
     blink: st.fear > 0.05 ? 0.5 + 0.5 * Math.sin(st.mt * (8 + 30 * st.fear)) : 1, lamp: 1 + st.rage * 0.8 };
 }
+
+// 編隊機ダート（1 発で落ちるので「傷」はない）: おびえ = 自機の弾が 1.0 単位以内をかすめた時（当たらずに）→ 翼が小刻みにばたつき、目の光が弱まる。0.5 秒で消える。
+// いきり = 撃つ前 24 tick（e.shoot のある機）と、自機へまっすぐ向かっている時（進む向きと自機の向きの差 25 度以内・12 単位以内）→ 目の光が強く大きく、噴射が伸びる
+export const DART_MOOD = { near: 1.0, fearDecay: 0.5, lead: 24, aimDeg: 25, aimDist: 12, flutter: 0.35 };
+export function dartMood(st, e, g, ttf, dt) {
+  let close = false;
+  for (const s of g.shots || []) { if (s.dead) continue; const dx = s.x - e.x, dy = s.y - e.y; if (dx * dx + dy * dy < DART_MOOD.near * DART_MOOD.near) { close = true; break; } }
+  st.spike = close ? 1 : Math.max(0, (st.spike || 0) - dt / DART_MOOD.fearDecay);
+  const p = g.player, px = p.x - e.x, py = p.y - e.y, pd = Math.hypot(px, py), v = Math.hypot(e.vx, e.vy);
+  const aim = v > 1e-4 && pd < DART_MOOD.aimDist && (px * e.vx + py * e.vy) / (pd * v) > Math.cos(DART_MOOD.aimDeg * Math.PI / 180);
+  const rageT = Math.max(e.shoot && ttf < DART_MOOD.lead ? 1 - ttf / DART_MOOD.lead : 0, aim ? 0.7 : 0) * (1 - 0.6 * st.spike);
+  const ease = (cur, tgt) => cur + (tgt - cur) * Math.min(1, dt / (tgt > cur ? MOOD.attack : MOOD.release));
+  st.fear = close ? Math.max(st.fear || 0, 0.9) : ease(st.fear || 0, st.spike);
+  st.rage = ease(st.rage || 0, rageT);
+  st.mt = (st.mt || 0) + dt;
+  return { fear: st.fear, rage: st.rage, flutter: st.fear * DART_MOOD.flutter * Math.sin(st.mt * 60), eye: 1 + st.rage * 0.8 - st.fear * 0.5, flame: 1 + st.rage * 0.35 };
+}

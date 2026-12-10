@@ -543,7 +543,7 @@ export function poseGiant(m, s, dt) {
     crouch = k < 0.28 ? ease(k / 0.28) * 0.22 : 0.22 * (1 - up);
     bodyY = wind * 0.06;
     // 溜めは画面の横方向に見えるよう、投げる向き（+x）と反対へ上体を傾け、樽を肩の後ろへ引く（奥行き方向の反りは正面からは読めなかった）
-    for (const a of A) { set(a.sh, -0.7 - up * 2.1 - wind * 0.25, 0, a.s * (0.3 - up * 0.14) - wind * 0.4, 18); set(a.el, -0.7 + up * 0.25 - wind * 0.4, 0, 0, 18); }
+    for (const a of A) { const far = a.s > 0; set(a.sh, -0.7 - up * 2.1 - wind * (far ? 0.25 : 0.05), 0, a.s * (0.3 - up * 0.14) + wind * (far ? -0.5 : 0.22), 18); set(a.el, -0.7 + up * 0.25 - wind * (far ? 0.4 : 0.75), 0, 0, 18); }   // 両手で樽を支える（樽側の腕は肘を曲げて添える）
     set(u.torso, 0.3 * (1 - up) - wind * 0.15, 0, wind * 0.32 + shake, 18);   // つかむ時は前かがみ、溜めでは投げる向きと反対へ傾く
     set(u.head, 0.15 * (1 - up), 0, -wind * 0.2, 14);
     holdItem.visible = true;

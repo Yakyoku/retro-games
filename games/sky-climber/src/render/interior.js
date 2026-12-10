@@ -13,7 +13,7 @@ export function makeInteriorMaterial({ winW, winH, sillH, theme }) {
     },
     vertexShader: /* glsl */`
       attribute vec4 aRoom; // x=種(0-1) y=照明(0/1) z=カーテン(0-1) w=模様
-      varying vec3 vLocal; varying vec3 vCam; varying vec4 vRoom; varying float vDist;
+      varying vec3 vLocal; varying vec3 vCam; varying vec4 vRoom; varying float vDist; varying vec4 vDeep;
       void main() {
         mat4 m = modelMatrix;
         #ifdef USE_INSTANCING
@@ -24,14 +24,19 @@ export function makeInteriorMaterial({ winW, winH, sillH, theme }) {
         vLocal = position; vRoom = aRoom;
         vec4 mv = viewMatrix * wp; vDist = -mv.z;
         gl_Position = projectionMatrix * mv;
+        /* 深さは板ではなく部屋の中（板から 0.35m 奥の面）で書く。窓の中に立つ住人（板より奥 0.05〜0.1m）が板に隠されて、頭と胴・肩と腕のあいだがすいて見えていた（189 回目）。
+           板と奥の面は平行なので、カメラから見て同じ画素の奥の点は板の点の一次式＝頂点で求めて補間しても正しい */
+        float sd = (vCam.z + 0.35) / max(vCam.z, 1e-3);
+        vDeep = projectionMatrix * viewMatrix * (m * vec4(vCam + (position - vCam) * sd, 1.0));
       }`,
     fragmentShader: /* glsl */`
       uniform float uDay; uniform vec3 uWarm; uniform vec3 uFogColor; uniform float uFogDensity; uniform float uTime;
-      varying vec3 vLocal; varying vec3 vCam; varying vec4 vRoom; varying float vDist;
+      varying vec3 vLocal; varying vec3 vCam; varying vec4 vRoom; varying float vDist; varying vec4 vDeep;
       const float W = ${winW.toFixed(3)}; const float H = ${winH.toFixed(3)}; const float SILL = ${sillH.toFixed(3)};
       vec3 pal(float t) { return 0.55 + 0.35 * cos(6.2831 * (vec3(0.0, 0.33, 0.67) + t)); }
       float hash(float n) { n = fract(n * 0.1031); n *= n + 33.33; n *= n + n; return fract(n); }   // sin を使わない（画素ごとにぶれない）
       void main() {
+        gl_FragDepth = clamp(vDeep.z / vDeep.w * 0.5 + 0.5, 0.0, 1.0);
         vec3 ro = vLocal, rd = normalize(vLocal - vCam);
         float seed = floor(vRoom.x * 1023.0 + 0.5) / 1023.0;   // 補間の誤差で乱数が画素ごとに変わらないよう丸める
         float D = 2.6 + hash(seed * 91.0) * 1.6;           // 部屋の奥行き

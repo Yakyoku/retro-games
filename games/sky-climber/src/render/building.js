@@ -101,7 +101,7 @@ export class BuildingView {
     front.translate(0, 0, 0); front.computeVertexNormals();
     const wall = new THREE.Mesh(front, this.wallMat); wall.receiveShadow = true; wall.name = 'facade'; this.group.add(wall);
     // 奥の箱（窓の奥を塞ぐ・側面と屋上の床）
-    const core = new THREE.Mesh(new THREE.BoxGeometry(W, top, 12), sideMat); core.position.set(0, top / 2, -6 - REVEAL - 0.02); core.receiveShadow = true; this.group.add(core);
+    const core = new THREE.Mesh(new THREE.BoxGeometry(W, top, 12), [sideMat, sideMat, sideMat, sideMat, new THREE.MeshBasicMaterial({ visible: false }), sideMat]);   /* 前の面（z −0.13）は外壁に隠れて窓からしか見えず、窓の中に立つ住人（z −0.16〜−0.2）の首や肩を隠していたので描かない（189 回目） */ core.position.set(0, top / 2, -6 - REVEAL - 0.02); core.receiveShadow = true; this.group.add(core);
     // 2. 蛇腹（階ごとの帯）と、列の境目の付け柱
     const bands = [], pil = [];
     const bandProfile = new THREE.Shape(); bandProfile.moveTo(0, 0); bandProfile.lineTo(0.09, 0); bandProfile.lineTo(0.11, 0.03); bandProfile.lineTo(0.11, 0.09); bandProfile.lineTo(0.07, 0.13); bandProfile.lineTo(0, 0.13);

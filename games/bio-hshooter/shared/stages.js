@@ -207,7 +207,7 @@ const s4 = {
     sp(236, 'thistle', { y: 6, fuse: 160 }), sp(238, 'thistle', { y: 12, fuse: 170 }),
     sp(122, 'lantern', { y: 12, drop: 'C' }),
     sp(130, 'nodule', { on: 'floor' }), sp(138, 'nodule', { on: 'floor' }), sp(146, 'nodule', { on: 'ceil' }),
-    sp(152, 'skimmer', { top: true, n: 3, gap: 18 }),
+    sp(152, 'skimmer', { top: false, n: 3, gap: 18 }), /* 自走 175: 上→下から。この辺りは天井から柱が下がり（x 134・150、y 9.4〜10.2 から上）、上の通り道を飛ぶスキマーが柱をすり抜けていた（めり込み 2.8%） */
     sp(212, 'skimmer', { top: false, n: 3, gap: 18 }), sp(222, 'hookjaw', { fromLeft: true, n: 2, gap: 26 }), /* 自走 72: 最終面の後半（scroll 180〜240）はミスがほぼ 0 → 下からの急降下と背後からの鉤で締める（弾は増やさない） */
     sp(132, 'bulwark', { y: 9, stopX: 26 }), sp(144, 'thistle', { y: 9, fuse: 190 }), // 自走 100: スティルターの背後撃ちをやめて最終面が易しくなった分、前から来る圧を中盤へ
     sp(150, 'drifter', { y: 5, n: 6, amp: 2 }), sp(186, 'drifter', { y: 13, n: 6, amp: 2 }), sp(204, 'drifter', { y: 9, n: 6, amp: 3 }), // 自走 104: 後半（scroll 120〜240）はミスがほぼ 0 で手薄 → 群れを 3 つ

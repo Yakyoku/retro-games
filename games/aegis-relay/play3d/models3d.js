@@ -10,7 +10,7 @@ const PI = Math.PI, TAU = PI * 2;
 const C = {
   hull: 0xe6ecf6, hullMid: 0x9fb0cc, hullDark: 0x3d4a66, accent: 0x2ec5ff, glass: 0x0b2a4a, dark: 0x1a1f2b, steel: 0x8f98a8, steelD: 0x3a404c, barrel: 0xcdd3dd,
   gold: 0xffc94a, goldD: 0x9a6a18, goldGlow: 0xffd98a,
-  scout: 0x9fb2d6, scoutD: 0x4b5a7c, scoutA: 0x3fe0c8, red: 0xff4a4a, // scoutA: 103 回目 スカウトの差し色（赤いダイバーと見分ける）
+  scout: 0x9fb2d6, scoutD: 0x4b5a7c, scoutA: 0xb060ff, red: 0xff4a4a, // scoutA: 103 回目 スカウトの差し色（赤いダイバーと見分ける）。164 回目 青緑→紫（味方のシアンと分ける）
   weaver: 0x2f9f68, weaverD: 0x17503a, mint: 0x9dffc9,
   slicer: 0xf58a3c, slicerD: 0x7a3a12, amber: 0xffb45e,
   gunner: 0x8558d6, gunnerD: 0x3c2670, violet: 0xcfa4ff,

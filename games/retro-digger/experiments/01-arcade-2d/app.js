@@ -296,7 +296,7 @@ function frame(now) {
       { const w = g.enemies.filter((e) => e.alive && e.state === 'walk'), landed = new Set(w.filter((e) => stepLanded(e)));
         if (g.phase === 'play' && !g.player.moving && !g.tut && w.length) {
           const n = w.reduce((a, b) => (Math.hypot(a.x - g.player.x, a.y - g.player.y) < Math.hypot(b.x - g.player.x, b.y - g.player.y) ? a : b));
-          if (landed.has(n)) audio.play('enemy-step', { pan: Math.max(-1, Math.min(1, (n.x - g.player.x) / 7)) * 0.7, gain: 0.8 });
+          if (landed.has(n)) audio.play(n.type === 'fire' ? 'enemy-step-fire' : 'enemy-step', { pan: Math.max(-1, Math.min(1, (n.x - g.player.x) / 7)) * 0.7, gain: 0.8 });
         } }
       if (g.phase === 'clear' && g.phaseT >= RULES.clearDuration) afterClear(); // 着地・得点・CLEAR の表示を見せてから
       else if (g.phase === 'over' && g.phaseT >= 0.1) { setTimeout(gameOver, 1800); g.phase = 'overShown'; }

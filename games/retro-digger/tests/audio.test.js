@@ -306,7 +306,7 @@ test('後ろから来る効果音はこもる（2.5 kHz より上の成分が減
     let hp = 0, e = 0, z = 0; const k = 1 - Math.exp(-2 * Math.PI * 2500 / 48000); const L = new Float32Array(128), R = new Float32Array(128);
     for (let n = 0; n < 60; n++) { c.render(L, R, 128); for (const x of L) { z += (x - z) * k; hp += (x - z) ** 2; e += x * x; } }
     return hp / e; };
-  for (const name of ['enemy-step', 'rock-shake', 'fire-charge']) {
+  for (const name of ['enemy-step', 'enemy-step-fire', 'rock-shake', 'fire-charge']) {
     const front = hf(name, { back: 0 }), none = hf(name, {}), back = hf(name, { back: 1 });
     assert.equal(front.toFixed(6), none.toFixed(6), name);
     assert.ok(back < front * 0.7, `${name}: 前 ${front.toFixed(4)} / 後ろ ${back.toFixed(4)}`);

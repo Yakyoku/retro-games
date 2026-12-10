@@ -23,6 +23,7 @@ const scenes = {
   title: [{ shot: 'title' }],
   settings: [{ key: 'ArrowDown', n: 6 }, { key: 'Enter' }, { wait: 800 }, { shot: 'settings' }],
   play3d: [{ key: 'ArrowDown' }, { wait: 500 }, { shot: 'before3d' }, { key: 'Enter' }, { wait: 4000 }, { shot: 'play3d-start' }, { fire: 6000 }, { shot: 'play3d-6s' }, { fps: 8000, label: '3D 通常' }, { key: 'Escape' }, { wait: 800 }, { shot: 'pause3d' }],
+  settingsP: [{ key: 'ArrowDown', n: 5 }, { wait: 300 }, { key: 'Enter' }, { wait: 800 }, { shot: 'set-0' }, { key: 'ArrowDown', n: 6 }, { wait: 300 }, { shot: 'set-6' }, { key: 'ArrowDown', n: 6 }, { wait: 300 }, { shot: 'set-12' }, { key: 'ArrowDown', n: 6 }, { wait: 300 }, { shot: 'set-18' }],
   menu: [{ key: 'ArrowDown' }, { wait: 500 }, { shot: 'menu-down1' }, { key: 'ArrowDown' }, { wait: 500 }, { shot: 'menu-down2' }],
   // タッチ（スマホ縦 390×844 の座標。対空ボタンは右下の上、対地はその左下、左 55% が移動の領域）
   touch2d: [{ tap: [195, 332] }, { wait: 4000 }, { shot: 'touch2d-start' }, { touchPlay: 5000 }, { shot: 'touch2d-5s' }],

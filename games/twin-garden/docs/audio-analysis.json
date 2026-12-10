@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-09T03:39:50.597Z",
+  "at": "2026-12-09T23:40:01.652Z",
   "note": "数値による点検（耳で聞いた評価ではない）",
   "songs": {
     "title": {
@@ -181,6 +181,13 @@
       "duckDb": 4.4,
       "withDuckDb": 2.7,
       "worstSong": "moon"
+    },
+    "aim": {
+      "band": "3000-8000Hz",
+      "overMusicDb": -4.1,
+      "duckDb": 0,
+      "withDuckDb": -4.1,
+      "worstSong": "dusk"
     }
   }
 }

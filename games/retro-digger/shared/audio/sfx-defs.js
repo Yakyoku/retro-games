@@ -51,7 +51,9 @@ export const SFX = {
   // のこり 1 体: 下がって上がる 2 音の合図
   'last-one': () => [{ segs: [{ w: 4, f: 1319, d: 0.09, v: 10, v2: 8 }, { w: 4, f: 988, d: 0.09, v: 10, v2: 8 }, { w: 4, f: 1760, d: 0.22, v: 11, v2: 0, vib: [8, 0.5] }] }],
   // 止まっている間の敵の足音: 低く短い「ぽてっ」
-  'enemy-step': () => [{ segs: [{ w: 2, f: 190, f2: 120, d: 0.045, v: 7, v2: 0 }] }],
+  // 12/9: 敵の種類で足音を変える。プクモは軽く弾む「ぽふ」（高め・短い）、ボイランは重い「どすっ」に釜のふたの「かちん」
+  'enemy-step': () => [{ segs: [{ w: 2, f: 240, f2: 150, d: 0.04, v: 7, v2: 0 }] }],
+  'enemy-step-fire': () => [{ segs: [{ w: 2, f: 105, f2: 58, d: 0.085, v: 10, v2: 0 }] }, { at: 0.012, segs: [{ w: 1, f: 1320, f2: 1180, d: 0.035, v: 3, v2: 0 }] }],
   'ghost-warn': () => [{ segs: [{ w: 7, f: 700, f2: 880, d: 0.38, v: 8, v2: 7, vib: [12, 1.2], trem: [12, 0.6] }] },
     { segs: [{ w: 7, f: 2800, f2: 3520, d: 0.38, v: 5, v2: 4, trem: [12, 0.6] }] }],
   'ghost-on': () => [{ segs: [{ w: 5, f: 1200, f2: 300, d: 0.3, v: 7, v2: 2, vib: [7, 0.8] }] }],
@@ -101,7 +103,7 @@ export const SFX_META = {
   'rock-shake': { prio: 4, mono: true },
   pop: { prio: 3 }, 'rock-crush': { prio: 3 }, extra: { prio: 4, mono: true },
   'recover-warn': { prio: 2, mono: true }, 'ghost-warn': { prio: 4 },
-  hurry: { prio: 3, mono: true }, 'last-one': { prio: 3, mono: true }, 'enemy-step': { gap: 0.2, prio: 0, mono: true },
+  hurry: { prio: 3, mono: true }, 'last-one': { prio: 3, mono: true }, 'enemy-step': { gap: 0.2, prio: 0, mono: true }, 'enemy-step-fire': { gap: 0.25, prio: 0, mono: true },
 };
 
 // 効果音の長さ（秒）。テストと音確認ページで使う

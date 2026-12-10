@@ -11,6 +11,7 @@
 //   ⑤ クリア判定
 import { C, BOARD, DT, DIFFICULTY, multiplier } from './config.js';
 import { STAGES, BONUS, LESSONS } from './stages.js';
+import { closePreview, previewCatch } from './preview.js';
 import { Rope } from './rope.js';
 import { makeRng, fnv } from './rng.js';
 import { area, properIntersect, closestOnSeg, pointInPoly, sweptMinDist, dist2 } from './geom.js';
@@ -93,7 +94,7 @@ export class Game {
     this.powerUsed = false; // 強化を一度でも始めたか（練習 2 の達成条件）
     this.invulnT = fresh ? 0 : sec(C.invulnSec);
     this.chain = 0; this.lastCapTick = null; // れんさは面ごと（ミスでやり直しても切れる）
-    this.danger = [false, false]; this.dangerCool = 0;
+    this.danger = [false, false]; this.dangerCool = 0; this.aimN = 0; this.aimCool = 0;
     this.huddled = false; this.huddleAt = null; // なかまよび（残りわずかで集まる）は面ごとに 1 回知らせる
     this.tangleT = 0; this.tangleHinted = false; // からまりの案内（面ごとに 1 回）
     this.stageTicks = 0;                 // この面でプレイした tick（やり直すと 0 から）
@@ -198,6 +199,7 @@ export class Game {
 
     // ② 捕獲と回復
     for (const poly of loops) this.captureIn(poly, isBonus);
+    this.checkAim();
     // からまりの案内: 杭 C.tangleHintPegs 本以上に掛けたまま C.tangleHintSec 秒囲めないでいると、ほどき方（両端をくっつける）を面ごとに 1 回だけ知らせる
     if (!isBonus && this.rope.anchors.length >= C.tangleHintPegs) { if (++this.tangleT === sec(C.tangleHintSec) && !this.tangleHinted) { this.tangleHinted = true; this.emit('tangleHint', { x: (this.red.x + this.blue.x) / 2, y: (this.red.y + this.blue.y) / 2, n: this.rope.anchors.length }); } }
     else this.tangleT = 0;
@@ -363,6 +365,15 @@ export class Game {
       if (near && !this.danger[k] && this.dangerCool === 0) { this.emit('danger', { who: k }); this.dangerCool = sec(C.dangerCoolSec); }
       this.danger[k] = near;
     });
+  }
+
+  /** ねらえる: 閉じそうな形の予告（2D・3D と同じ closePreview）に捕まるものが入った瞬間に aim {x,y,n}（触れる場所と数。音の合図）。aimCoolSec 休む */
+  checkAim() {
+    if (this.aimCool > 0) this.aimCool--;
+    const pv = closePreview([this.red, ...this.rope.anchors.map((a) => this.pegs[a.peg]), this.blue], C.minLoopArea);
+    const n = pv ? previewCatch(this, pv.poly).length : 0;
+    if (n > 0 && this.aimN === 0 && this.aimCool === 0) { this.emit('aim', { x: pv.c.x, y: pv.c.y, n }); this.aimCool = sec(C.aimCoolSec); }
+    this.aimN = n;
   }
 
   moveEnemies() {

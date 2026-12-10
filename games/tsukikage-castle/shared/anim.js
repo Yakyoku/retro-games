@@ -68,6 +68,7 @@ export const CROUCH_KEYS = [
   [0.11, 0.42, 1.45, 2.3, 0.55, 2.2, 0.35, 1.0],  // 落ち着く
 ];
 export const crouchKey = (t) => keyed(CROUCH_KEYS, t);
+let CROUCH_HIPX = 0; // 落ち着いたしゃがみの hipX（立ち上がりの補間の始まり。下で crouchBalance から決める）
 // やられ: [秒, dead, 前傾, 腰の高さ, 前脚腿, 膝, 後脚腿, 膝, 前腕, 後腕, 頭]
 const H0 = BONES.thigh + BONES.shin + BONES.foot;
 export const DEAD_KEYS = [
@@ -94,6 +95,21 @@ function ikLeg(hx, hy, tx, ty) {
 }
 const TOE = 0.2;
 const IDLE_FX = [legEnd(0.04, BONES.thigh + BONES.shin + BONES.foot, [0.08, 0.05])[0], legEnd(-0.04, BONES.thigh + BONES.shin + BONES.foot, [-0.08, 0.05])[0]]; // 待機の足首の前後位置 // 足首からつま先まで（かかとを上げるときはつま先を支点にする）
+// しゃがみの釣り合い: 足首は待機と同じ床の位置（IDLE_FX）に置いたまま、腰を後ろへ引いて（hipX）体の重心（人の部位の重さ）を両足のまん中に載せる。
+// 前へかがむぶん腰が後ろへ出る（人のしゃがみと同じ）。脚は腰の位置から足首へ 2 本の骨の逆運動学で解く
+export const SEG_MASS = { head: 0.081, trunk: 0.497, thigh: 0.1, shin: 0.0465, foot: 0.0145, upper: 0.028, fore: 0.022 };
+export function bodyCom(J) {
+  const m2 = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], M = SEG_MASS, S = [[M.head, J.head], [M.trunk, m2(J.hip, J.neck)]];
+  for (const L of [J.legF, J.legB]) S.push([M.thigh, m2(J.hip, L[0])], [M.shin, m2(L[0], L[1])], [M.foot, L[1]]);
+  for (const [A, sh] of [[J.armF, J.shF || J.sh], [J.armB, J.shB || J.sh]]) S.push([M.upper, m2(sh, A[0])], [M.fore, m2(A[0], A[1])]);
+  let m = 0, x = 0, y = 0; for (const [w, q] of S) { m += w; x += w * q[0]; y += w * q[1]; } return [x / m, y / m];
+}
+function crouchBalance(P) {
+  const want = (IDLE_FX[0] + IDLE_FX[1]) / 2, hy = () => P.hipY + P.bob;
+  const legs = () => { P.legF = ikLeg(P.hipX + 0.04, hy(), IDLE_FX[0], BONES.foot); P.legB = ikLeg(P.hipX - 0.04, hy(), IDLE_FX[1], BONES.foot); };
+  P.hipX = 0; legs();
+  for (let i = 0; i < 4; i++) { const c = bodyCom(knightJoints(P, 1))[0]; P.hipX -= (c - want) / 0.8; legs(); } // 腰を引くと重心は約 0.8 倍動く
+}
 function plantRun(P, half, v, ank = 0) {
   if (v < STEP_U || v > PLANT_END) return;
   const key = half ? 'legB' : 'legF', hx = half ? -0.04 : 0.04, hy = P.hipY + P.bob;
@@ -209,7 +225,7 @@ export function mouthK(p, te, time) {
 }
 export function knightPose(p, time) {
   const P = { lean: 0, head: 0, bob: 0, hipY: BONES.thigh + BONES.shin + BONES.foot, armF: [0.1, -0.3], armB: [-0.1, -0.3], legF: [0, 0], legB: [0, 0],
-    ankF: 0, ankB: 0, blink: 0, cape: 0.25, crouch: 0, climb: false, back: false, dead: 0, hurt: 0, throwK: 0, plume: 0, squash: 1, mood: 'calm', win: 0, twist: 0 };
+    ankF: 0, ankB: 0, blink: 0, cape: 0.25, crouch: 0, climb: false, back: false, dead: 0, hurt: 0, throwK: 0, plume: 0, squash: 1, mood: 'calm', win: 0, twist: 0, hipX: 0 };
   const st = p.state;
   const te = p.throwT > 0 ? THROW_T - p.throwT : -1;            // 投げてからの経過秒（-1 は投げていない）
   const throwK = te >= 0 ? Math.max(0, 1 - te / 0.07) : 0;         // 手に武器が見える間（振り抜くまで）
@@ -259,8 +275,9 @@ export function knightPose(p, time) {
   } else if (st === 'crouch') {
     // 入る: 0.05 秒で沈み過ぎ、0.11 秒で落ち着く（キーポーズ）
     const k = crouchKey(p.st ?? 1);
-    P.crouch = 1; P.hipY = k[0]; P.legF = [k[1], k[2]]; P.legB = [k[3], k[4]]; P.lean = k[5]; P.squash = k[6]; P.armF = [0.6, -0.9]; P.armB = [0.2, -1.2]; P.cape = 0.9;
+    P.crouch = 1; P.hipY = k[0]; P.lean = k[5]; P.squash = k[6]; P.armF = [0.6, -0.9]; P.armB = [0.2, -1.2]; P.cape = 0.9;
     P.crouchK = Math.min(1, (p.st ?? 1) / 0.11);
+    crouchBalance(P);
   } else if (st === 'climb') {
     // 梯子のキーポーズ: 伸ばす → 引き上げる（左右交互）。止まっている間はその時の姿勢のまま
     const k = climbKey((((p.climbPhase || 0) / 2) % 1 + 1) % 1);
@@ -296,8 +313,9 @@ export function knightPose(p, time) {
   if (st === 'idle' && p.prev === 'crouch' && (p.st ?? 1) < 0.1) {
     // 立ち上がり: しゃがみから 0.1 秒で伸び上がり、少しだけ伸び過ぎて戻る
     const u = p.st / 0.1, e = ease(u), C = CROUCH_KEYS[2];
-    P.hipY = lerp(C[1], P.hipY, e); P.legF = [lerp(C[2], P.legF[0], e), lerp(C[3], P.legF[1], e)]; P.legB = [lerp(C[4], P.legB[0], e), lerp(C[5], P.legB[1], e)];
-    P.lean = lerp(C[6], P.lean, e); P.squash = 1 + 0.04 * Math.sin(u * Math.PI); P.cape = lerp(0.9, P.cape, e);
+    P.hipY = lerp(C[1], P.hipY, e); P.lean = lerp(C[6], P.lean, e); P.hipX = lerp(CROUCH_HIPX, 0, e);
+    { const hy = P.hipY + P.bob; P.legF = ikLeg(P.hipX + 0.04, hy, IDLE_FX[0], BONES.foot); P.legB = ikLeg(P.hipX - 0.04, hy, IDLE_FX[1], BONES.foot); } // 足は床の同じ所のまま膝を伸ばす
+    P.squash = 1 + 0.04 * Math.sin(u * Math.PI); P.cape = lerp(0.9, P.cape, e);
   }
   if (p.winT != null && st !== 'dead') {
     // 決めポーズ: 一度かがんでから、前の腕で武器を高く掲げ、後ろの腕は腰に。足を開いて胸を張る
@@ -372,6 +390,12 @@ export function smoothPose(prev, target, dt, p) {
   // 補間の続き（ばねの状態）は合わせ直す前の脚の角度で持つ（prev._raw）
   const raw = prev._raw || (prev._raw = {}), lock = prev._lock || (prev._lock = {}), f = p.face || 1, px = p.x || 0;
   const hy = prev.hipY + prev.bob, ty = target.hipY + target.bob;
+  // ③しゃがむ・立ち上がる間は両足とも待機と同じ床の位置なので、補間で腰の高さ・前後と脚の角度がずれても足首を目標の位置（床）に置く
+  if (p.state === 'crouch' || (p.state === 'idle' && p.prev === 'crouch' && (p.st ?? 1) < 0.4)) {
+    for (const [key, hx] of [['legF', 0.04], ['legB', -0.04]]) { const a = legEnd(hx + (target.hipX || 0), ty, target[key]);
+      if (a[1] < BONES.foot + 0.005) prev[key] = ikLeg(hx + (prev.hipX || 0), hy, a[0], BONES.foot); }
+    return prev;
+  }
   for (const [key, hx] of [['legF', 0.04], ['legB', -0.04]]) {
     const L = prev[key];
     if (p.state !== 'run') { delete raw[key]; lock[key] = null; continue; }
@@ -412,7 +436,7 @@ export function limb(x, y, a1, a2, l1, l2, face) {
 }
 // 骨格の各点（足元を原点、y 上）
 export function knightJoints(P, face) {
-  const hip = [Math.sin(P.lean) * 0.0, P.hipY + P.bob];
+  const hip = [(P.hipX || 0) * face, P.hipY + P.bob]; // hipX: しゃがみで腰を後ろへ引く（足は床の同じ所）
   const neck = [hip[0] + Math.sin(P.lean) * BONES.torso * face, hip[1] + Math.cos(P.lean) * BONES.torso * P.squash];
   const sh = [lerp(hip[0], neck[0], 0.9), lerp(hip[1], neck[1], 0.9)];
   const legF = limb(hip[0] + 0.04 * face, hip[1], P.legF[0], -P.legF[1], BONES.thigh, BONES.shin, face);
@@ -590,3 +614,4 @@ export const BOSS_DROPS = {
   flameknight: [['sword', 1, '#c8ccd8'], ['plate', 5, '#5a4a4a'], ['gem', 2, '#ff9040']],
   lord: [['crown', 1, '#e8c060'], ['gem', 6, '#b060ff'], ['rag', 4, '#2a1040']],
 };
+{ const k = CROUCH_KEYS[2], P = { hipY: k[1], bob: 0, lean: k[6], squash: k[7], head: 0, armF: [0.6, -0.9], armB: [0.2, -1.2], twist: 0 }; crouchBalance(P); CROUCH_HIPX = P.hipX; }

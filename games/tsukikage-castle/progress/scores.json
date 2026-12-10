@@ -1,6 +1,6 @@
 {
   "game": "月影の魔城",
-  "updated": "2026-12-09T23:23:23Z",
+  "updated": "2026-12-09T23:53:40Z",
   "method": "headless Chromium（Playwright・GPU なしの描画）で公開物と同じビルドを開き、キーボードで実際に遊び（右へ進みながら跳ぶ・投げる 20 秒）、6 ステージ・ボス戦・iPad 相当の画面・3D 版を撮影して確かめた。自動テスト 21 件も毎回実行する。",
   "criteria": [
     {
@@ -122,7 +122,7 @@
       "name": "動き",
       "desc": "騎士と敵の動きを 32 の観点で実測して採点（足の位置の記録・グラフ・連続撮影）。点数は対象外を除いた平均の切り捨て",
       "score": 8,
-      "reason": "対象外 7 観点を除く 25 観点の平均 8.52。9 点は 歩き・方向転換・待機・上下半身連動・反応と重さ・視線・カメラ・足首つま先・口目・揺れ物・足音タイミング・アニメ原則・低スペック、残り 12 観点 8。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps",
+      "reason": "対象外 7 観点を除く 25 観点の平均 8.56。9 点は 歩き・方向転換・待機・上下半身連動・反応と重さ・視線・カメラ・足首つま先・口目・揺れ物・足音タイミング・重心・アニメ原則・低スペック、残り 11 観点 8。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com",
       "plan": [
         "騎士は拾う動作を入れる（拾い物に触れた瞬間に手を伸ばす）。",
         "足音を床の材質（土・石・木・水たまり）で変え",
@@ -265,8 +265,9 @@
         },
         {
           "name": "重心",
-          "score": 8,
-          "reason": "人の部位の重さで重心を測った（com-run）。走りの上下 9.1cm（人の駆け足 6〜9cm の上端）、平均の高さ 92.6cm、一番低いのは接地のまん中・一番高いのは宙のまん中で人の走りと同じ位相。待機は両足の間（前後 0.2cm）。残り: 壁を押す間の足の止まり方、しゃがみの重心が前足寄り（13.5cm）"
+          "score": 9,
+          "reason": "人の部位の重さで重心を測った（com-run）。走りの上下 9.1cm（人の駆け足 6〜9cm の上端）、平均の高さ 92.6cm、一番低いのは接地のまん中・一番高いのは宙のまん中で人の走りと同じ位相。待機は両足の間（前後 0.2cm）。しゃがみは足首を立ち姿と同じ床の位置（IDLE_FX）に残し、腰を後ろへ引いて（hipX −17cm、anim.js の crouchBalance が人の部位の重さで重心を求めて合わせる）両足のまん中に載せる。直す前は足が床から 8cm 浮き、重心が前足の真上（両足の中点から 17cm 前）だった → 中点から 0.0cm・足は床。しゃがむ・立ち上がる間も補間の後で足首を床に合わせ直す（smoothPose の③）ので、足は動かず重心はずっと両足の間（tests/movement.test.js「重心（しゃがみ）」、crouch-com に 2D ドット・ベクター・3D）。残り: 壁を押す間・投げる間の重心は測っていない",
+          "updated": "2026-12-09T23:53:40Z"
         },
         {
           "name": "アニメ原則",
@@ -296,7 +297,7 @@
           "reason": "泳ぎがない（水は落ちると死ぬ）。空を飛ぶのは夜魔だけで、羽ばたきは別の観点で見る"
         }
       ],
-      "updated": "2026-12-09T23:23:23Z"
+      "updated": "2026-12-09T23:53:40Z"
     }
   ],
   "weekend": [
@@ -3048,6 +3049,24 @@
     {
       "at": "2026-12-09T23:23:23Z",
       "note": "動き: 牙獣の足音を描く脚の接地に合わせて鳴らす（足音タイミング 8→9、平均 8.52）",
+      "scores": {
+        "character": 10,
+        "art": 10,
+        "feel": 10,
+        "motion": 10,
+        "level": 10,
+        "enemies": 10,
+        "sound": 8,
+        "ui": 9,
+        "input": 9,
+        "vr": 9,
+        "perf": 9,
+        "movement": 8
+      }
+    },
+    {
+      "at": "2026-12-09T23:53:40Z",
+      "note": "動き: しゃがみの足を床に置き、腰を引いて重心を両足のまん中へ（重心 8→9、平均 8.56）",
       "scores": {
         "character": 10,
         "art": 10,

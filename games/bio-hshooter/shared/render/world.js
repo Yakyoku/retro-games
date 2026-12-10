@@ -23,12 +23,20 @@ const BANK_G = 30; // 曲がるときの傾きの基準の重力（u/s²）。�
 //   drag: 速さの減り方（1/秒）、lift: 上向きの加速（u/s²、負は沈む）、sway: 流れで横に揺れる強さ、spinKeep: 回転が残る割合（1/秒の減衰）、pulse: 心拍で押し広げる強さ
 export const MEDIUM = [
   // trail: 光の帯の点の流れ（lift u/s・sway u/s の揺れ）、bob: 止まった自機の浮き沈み（amp 倍・freq 倍）（動き 32 番、自走 195）
-  { name: '薄い空気（硝子の礁）', drag: 2.2, lift: -2.2, sway: 0, spinDecay: 1.5, pulse: 0, trail: { lift: 0.18, sway: 0.08 }, bob: { amp: 1, freq: 1 } },
-  { name: '体液の中（脈の聖堂）', drag: 5.5, lift: 1.4, sway: 1.6, spinDecay: 4, pulse: 0, trail: { lift: 0.7, sway: 0.55 }, bob: { amp: 1.9, freq: 0.55 } },
-  { name: '真空（墓標の方舟）', drag: 0.15, lift: 0, sway: 0, spinDecay: 0, pulse: 0, trail: { lift: 0, sway: 0 }, bob: { amp: 0.3, freq: 0.45 } },
-  { name: '脈打つ花芯', drag: 4, lift: 0.4, sway: 0.6, spinDecay: 3, pulse: 2.6, trail: { lift: 0.3, sway: 0.3 }, bob: { amp: 1.3, freq: 0.8 } },
+  { name: '薄い空気（硝子の礁）', drag: 2.2, lift: -2.2, sway: 0, spinDecay: 1.5, pulse: 0, trail: { lift: 0.18, sway: 0.08 }, bob: { amp: 1, freq: 1 }, fly: { sway: 0.025, roll: 0.03, turnK: 8, pulse: 0 } },
+  { name: '体液の中（脈の聖堂）', drag: 5.5, lift: 1.4, sway: 1.6, spinDecay: 4, pulse: 0, trail: { lift: 0.7, sway: 0.55 }, bob: { amp: 1.9, freq: 0.55 }, fly: { sway: 0.09, roll: 0.14, turnK: 8, pulse: 0 } },
+  { name: '真空（墓標の方舟）', drag: 0.15, lift: 0, sway: 0, spinDecay: 0, pulse: 0, trail: { lift: 0, sway: 0 }, bob: { amp: 0.3, freq: 0.45 }, fly: { sway: 0, roll: 0, turnK: 2.2, pulse: 0 } },
+  { name: '脈打つ花芯', drag: 4, lift: 0.4, sway: 0.6, spinDecay: 3, pulse: 2.6, trail: { lift: 0.3, sway: 0.3 }, bob: { amp: 1.3, freq: 0.8 }, fly: { sway: 0.05, roll: 0.07, turnK: 8, pulse: 0.06 } },
 ];
 export const mediumOf = (i) => MEDIUM[i] || MEDIUM[0];
+// 動き 32 番（自走 196）: 飛ぶ敵の体の描画だけ媒質で揺らす（当たり判定は動かさない）。体液は流れに揺られて傾き、花芯は心拍で中心から外へ押され、真空は揺れない（かわりに傾きがゆっくり戻る＝turnK）
+// 戻り値 [x, y, ロール]。ramp（0〜1）は生まれた直後の跳びを防ぐ立ち上がり
+export function flyOffset(md, t, ph, x = 16, y = 9, ramp = 1) {
+  const f = md.fly; if (!f) return [0, 0, 0];
+  let ox = f.sway * (Math.sin(t * 1.1 + ph) + 0.4 * Math.sin(t * 2.3 + ph * 1.9)) * 0.7, oy = f.sway * (Math.cos(t * 0.9 + ph * 1.3) + 0.35 * Math.sin(t * 1.7 + ph)), r = f.roll * Math.sin(t * 1.3 + ph * 0.7);
+  if (f.pulse) { const hb = heartbeat(t), dx = x - 16, dy = y - 9, d = Math.hypot(dx, dy) || 1; ox += f.pulse * hb * dx / d; oy += f.pulse * hb * dy / d; }
+  return [ox * ramp, oy * ramp, r * ramp];
+}
 // 1 コマぶん動かす（o: { x, y, vx, vy, ph }、t は描画の時刻）。中心 (cx, cy) から外へ心拍で押す
 export function mediumStep(md, o, dt, t, cx = 16, cy = 9) {
   const dr = Math.exp(-md.drag * dt); o.vx *= dr; o.vy *= dr;
@@ -466,7 +474,7 @@ export class World {
         if (e.look != null) { const nh = dampAngle(m.head, e.look, 10, dt), dh = Math.atan2(Math.sin(nh - m.head), Math.cos(nh - m.head)), mx = 14 * dt; m.head += Math.max(-mx, Math.min(mx, dh)); } /* 自走 174: 振り向きは最大 14 rad/s（ボスが右向きに産むニットが 180° 振り向くとき、30fps で 1 コマ 48° 回っていた） */ // ニット: 身震いの間に突進する向きへ振り向く（以前は突進が始まってから向き、最大 47° ずれた）
         else if (sp > 0.6) m.head = dampAngle(m.head, Math.atan2(m.vy + (m.ayv || 0) * tau, m.vx + (m.axv || 0) * tau), hk, dt); /* 動き 3 番（自走 149）: 遅いときほどゆっくり向く。U ターンの底で速さが落ち、進む向きが一気に回って 30fps で 1 コマ 47° 跳んでいた */
         const w = Math.atan2(Math.sin(m.head - prev), Math.cos(m.head - prev)) / dt;
-        m.turn = damp(m.turn, w, 8, dt);
+        m.turn = damp(m.turn, w, mediumOf(s.stageIndex).fly.turnK, dt); /* 自走 196: 真空は傾きがゆっくり戻る（空気・体液は 8） */
         /* 動き 3 番（自走 149）: 傾きは物理の旋回（向心加速度 速さ×角速度 を重力 BANK_G で割った角）に。以前は角速度×0.35 を ±1rad で頭打ちにしていて、曲がる敵の多くが上限に張り付いた。tanh で上限 0.9rad へなめらかに近づく */
         m.inner.rotation.x = -0.9 * Math.tanh(Math.atan(sp * m.turn / BANK_G) / 0.9);
         const right = Math.cos(m.head) > 0;
@@ -481,6 +489,7 @@ export class World {
       if (!m.face) m.obj.rotation.z = rz;
       const rc = m.recoil * (m.boss ? 0.12 : 0.22);
       if (m.trem > 0.01) { m.trem *= Math.exp(-14 * dt); const A = m.trem * (0.035 + 0.05 * (e.maxHp > 0 ? Math.max(0, 1 - e.hp / e.maxHp) : 0)); jx += Math.sin(this.t * 83 + m.phase) * A; jy += Math.sin(this.t * 71 + m.phase * 1.7) * A; }
+      if (!e.anchored && !m.boss && m.ground == null && !e.dying) { const fo = flyOffset(mediumOf(s.stageIndex), this.t, m.phase, x, y, Math.min(1, (e.t || 0) / 30)); jx += fo[0]; jy += fo[1]; m.inner.rotation.x += fo[2]; }
       if (m.ground != null && !e.air) jy += m.ground * (e.flip ? -1 : 1) * (1 - Math.abs(sy)); // 動き 4 番（自走 169）: 地面に立つもの（スティルター）は出現のふくらみと被弾のつぶれを足の裏を支点に（以前は体の中心で縮むので、出現の 0.24 秒は足が地面から浮いた）
       m.obj.position.set(x + jx + m.kx * (m.boss ? 0.05 : 0.08) - Math.cos(m.fireAng || 0) * rc, y + jy + m.ky * (m.boss ? 0.05 : 0.08) - Math.sin(m.fireAng || 0) * rc, e.boss ? -0.4 : 0);
       if (m.flash) {

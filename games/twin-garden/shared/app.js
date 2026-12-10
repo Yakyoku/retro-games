@@ -50,6 +50,8 @@ export class App {
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.autoPause('hidden'); else this.wake(); });
     addEventListener('blur', () => this.autoPause('blur'));
     addEventListener('pagehide', () => this.autoPause('hidden'));
+    // 戻る操作でキャッシュから戻ったとき（pagehide で音を止めたまま）。visibilitychange が来ないブラウザーもあるので音を開け直す
+    addEventListener('pageshow', (e) => { if (e && e.persisted) this.wake(); });
     // 遊んでいる途中でゲームパッドが外れたら（電池切れ・無線の切断）一時停止する。2 人とも止まったまま敵に当たらないように
     addEventListener('gamepaddisconnected', () => this.autoPause('pad'));
   }

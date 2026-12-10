@@ -123,4 +123,5 @@ export function definePlayer(A) {
   A.define('arc', 14, drawArc); A.define('arcRing', 14, drawArcRing);
   A.define('shot', 14, (c) => drawShot(c, false)); A.define('shotD', 14, (c) => drawShot(c, true));
   for (let v = 0; v < 3; v++) { A.define('flame' + v, 11, (c) => { c.translate(0, -5); drawFlame(c, v, false); }); A.define('flameW' + v, 11, (c) => { c.translate(0, -5); drawFlame(c, v, true); }); }
+  A.halo(...Array.from({ length: BANKS }, (_, i) => 'ship' + i), 'arc'); /* 173 回目: 味方の縁取り（atlas.js） */
 }

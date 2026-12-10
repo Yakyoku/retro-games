@@ -4,7 +4,7 @@
   "w": 375,
   "h": 667,
   "scene": "メニュー:title",
-  "texts": 47,
+  "texts": 54,
   "issues": []
  },
  {
@@ -12,7 +12,7 @@
   "w": 375,
   "h": 667,
   "scene": "メニュー:difficulty",
-  "texts": 44,
+  "texts": 48,
   "issues": []
  },
  {
@@ -20,7 +20,7 @@
   "w": 375,
   "h": 667,
   "scene": "メニュー:practice",
-  "texts": 105,
+  "texts": 115,
   "issues": []
  },
  {
@@ -28,7 +28,7 @@
   "w": 375,
   "h": 667,
   "scene": "メニュー:settings",
-  "texts": 97,
+  "texts": 105,
   "issues": []
  },
  {
@@ -36,7 +36,7 @@
   "w": 375,
   "h": 667,
   "scene": "メニュー:keys",
-  "texts": 71,
+  "texts": 73,
   "issues": []
  },
  {
@@ -44,7 +44,7 @@
   "w": 375,
   "h": 667,
   "scene": "メニュー:records",
-  "texts": 45,
+  "texts": 51,
   "issues": []
  },
  {
@@ -52,7 +52,7 @@
   "w": 375,
   "h": 667,
   "scene": "メニュー:howto",
-  "texts": 189,
+  "texts": 201,
   "issues": []
  },
  {
@@ -68,6 +68,46 @@
   "w": 375,
   "h": 667,
   "scene": "一時停止",
+  "texts": 67,
+  "issues": []
+ },
+ {
+  "size": "スマホ縦",
+  "w": 375,
+  "h": 667,
+  "scene": "結果（わざ 1 つ）",
+  "texts": 70,
+  "issues": []
+ },
+ {
+  "size": "スマホ縦",
+  "w": 375,
+  "h": 667,
+  "scene": "結果（わざなし）",
+  "texts": 66,
+  "issues": []
+ },
+ {
+  "size": "スマホ縦",
+  "w": 375,
+  "h": 667,
+  "scene": "帯:練習1",
+  "texts": 60,
+  "issues": []
+ },
+ {
+  "size": "スマホ縦",
+  "w": 375,
+  "h": 667,
+  "scene": "帯:練習2",
+  "texts": 60,
+  "issues": []
+ },
+ {
+  "size": "スマホ縦",
+  "w": 375,
+  "h": 667,
+  "scene": "帯:練習3",
   "texts": 62,
   "issues": []
  },
@@ -75,280 +115,432 @@
   "size": "スマホ縦",
   "w": 375,
   "h": 667,
-  "scene": "結果（わざ 1 つ）",
-  "texts": 63,
+  "scene": "帯:練習4",
+  "texts": 78,
   "issues": []
  },
  {
   "size": "スマホ縦",
   "w": 375,
   "h": 667,
+  "scene": "帯:クリア（星 2・ボーナスへ）",
+  "texts": 41,
+  "issues": []
+ },
+ {
+  "size": "スマホ縦",
+  "w": 375,
+  "h": 667,
+  "scene": "帯:ボーナス",
+  "texts": 37,
+  "issues": []
+ },
+ {
+  "size": "スマホ横",
+  "w": 667,
+  "h": 375,
+  "scene": "メニュー:title",
+  "texts": 54,
+  "issues": []
+ },
+ {
+  "size": "スマホ横",
+  "w": 667,
+  "h": 375,
+  "scene": "メニュー:difficulty",
+  "texts": 48,
+  "issues": []
+ },
+ {
+  "size": "スマホ横",
+  "w": 667,
+  "h": 375,
+  "scene": "メニュー:practice",
+  "texts": 115,
+  "issues": []
+ },
+ {
+  "size": "スマホ横",
+  "w": 667,
+  "h": 375,
+  "scene": "メニュー:settings",
+  "texts": 105,
+  "issues": []
+ },
+ {
+  "size": "スマホ横",
+  "w": 667,
+  "h": 375,
+  "scene": "メニュー:keys",
+  "texts": 73,
+  "issues": []
+ },
+ {
+  "size": "スマホ横",
+  "w": 667,
+  "h": 375,
+  "scene": "メニュー:records",
+  "texts": 51,
+  "issues": []
+ },
+ {
+  "size": "スマホ横",
+  "w": 667,
+  "h": 375,
+  "scene": "メニュー:howto",
+  "texts": 201,
+  "issues": []
+ },
+ {
+  "size": "スマホ横",
+  "w": 667,
+  "h": 375,
+  "scene": "遊んでいる画面",
+  "texts": 21,
+  "issues": []
+ },
+ {
+  "size": "スマホ横",
+  "w": 667,
+  "h": 375,
+  "scene": "一時停止",
+  "texts": 70,
+  "issues": []
+ },
+ {
+  "size": "スマホ横",
+  "w": 667,
+  "h": 375,
+  "scene": "結果（わざ 1 つ）",
+  "texts": 73,
+  "issues": []
+ },
+ {
+  "size": "スマホ横",
+  "w": 667,
+  "h": 375,
   "scene": "結果（わざなし）",
+  "texts": 69,
+  "issues": []
+ },
+ {
+  "size": "スマホ横",
+  "w": 667,
+  "h": 375,
+  "scene": "帯:練習1",
+  "texts": 63,
+  "issues": []
+ },
+ {
+  "size": "スマホ横",
+  "w": 667,
+  "h": 375,
+  "scene": "帯:練習2",
+  "texts": 63,
+  "issues": []
+ },
+ {
+  "size": "スマホ横",
+  "w": 667,
+  "h": 375,
+  "scene": "帯:練習3",
+  "texts": 65,
+  "issues": []
+ },
+ {
+  "size": "スマホ横",
+  "w": 667,
+  "h": 375,
+  "scene": "帯:練習4",
+  "texts": 81,
+  "issues": []
+ },
+ {
+  "size": "スマホ横",
+  "w": 667,
+  "h": 375,
+  "scene": "帯:クリア（星 2・ボーナスへ）",
+  "texts": 44,
+  "issues": []
+ },
+ {
+  "size": "スマホ横",
+  "w": 667,
+  "h": 375,
+  "scene": "帯:ボーナス",
+  "texts": 40,
+  "issues": []
+ },
+ {
+  "size": "iPad 横",
+  "w": 1024,
+  "h": 768,
+  "scene": "メニュー:title",
+  "texts": 54,
+  "issues": []
+ },
+ {
+  "size": "iPad 横",
+  "w": 1024,
+  "h": 768,
+  "scene": "メニュー:difficulty",
+  "texts": 48,
+  "issues": []
+ },
+ {
+  "size": "iPad 横",
+  "w": 1024,
+  "h": 768,
+  "scene": "メニュー:practice",
+  "texts": 115,
+  "issues": []
+ },
+ {
+  "size": "iPad 横",
+  "w": 1024,
+  "h": 768,
+  "scene": "メニュー:settings",
+  "texts": 105,
+  "issues": []
+ },
+ {
+  "size": "iPad 横",
+  "w": 1024,
+  "h": 768,
+  "scene": "メニュー:keys",
+  "texts": 73,
+  "issues": []
+ },
+ {
+  "size": "iPad 横",
+  "w": 1024,
+  "h": 768,
+  "scene": "メニュー:records",
+  "texts": 51,
+  "issues": []
+ },
+ {
+  "size": "iPad 横",
+  "w": 1024,
+  "h": 768,
+  "scene": "メニュー:howto",
+  "texts": 201,
+  "issues": []
+ },
+ {
+  "size": "iPad 横",
+  "w": 1024,
+  "h": 768,
+  "scene": "遊んでいる画面",
+  "texts": 21,
+  "issues": []
+ },
+ {
+  "size": "iPad 横",
+  "w": 1024,
+  "h": 768,
+  "scene": "一時停止",
+  "texts": 70,
+  "issues": []
+ },
+ {
+  "size": "iPad 横",
+  "w": 1024,
+  "h": 768,
+  "scene": "結果（わざ 1 つ）",
+  "texts": 73,
+  "issues": []
+ },
+ {
+  "size": "iPad 横",
+  "w": 1024,
+  "h": 768,
+  "scene": "結果（わざなし）",
+  "texts": 69,
+  "issues": []
+ },
+ {
+  "size": "iPad 横",
+  "w": 1024,
+  "h": 768,
+  "scene": "帯:練習1",
+  "texts": 63,
+  "issues": []
+ },
+ {
+  "size": "iPad 横",
+  "w": 1024,
+  "h": 768,
+  "scene": "帯:練習2",
+  "texts": 63,
+  "issues": []
+ },
+ {
+  "size": "iPad 横",
+  "w": 1024,
+  "h": 768,
+  "scene": "帯:練習3",
+  "texts": 65,
+  "issues": []
+ },
+ {
+  "size": "iPad 横",
+  "w": 1024,
+  "h": 768,
+  "scene": "帯:練習4",
+  "texts": 81,
+  "issues": []
+ },
+ {
+  "size": "iPad 横",
+  "w": 1024,
+  "h": 768,
+  "scene": "帯:クリア（星 2・ボーナスへ）",
+  "texts": 44,
+  "issues": []
+ },
+ {
+  "size": "iPad 横",
+  "w": 1024,
+  "h": 768,
+  "scene": "帯:ボーナス",
+  "texts": 40,
+  "issues": []
+ },
+ {
+  "size": "PC",
+  "w": 1280,
+  "h": 800,
+  "scene": "メニュー:title",
+  "texts": 54,
+  "issues": []
+ },
+ {
+  "size": "PC",
+  "w": 1280,
+  "h": 800,
+  "scene": "メニュー:difficulty",
+  "texts": 48,
+  "issues": []
+ },
+ {
+  "size": "PC",
+  "w": 1280,
+  "h": 800,
+  "scene": "メニュー:practice",
+  "texts": 115,
+  "issues": []
+ },
+ {
+  "size": "PC",
+  "w": 1280,
+  "h": 800,
+  "scene": "メニュー:settings",
+  "texts": 105,
+  "issues": []
+ },
+ {
+  "size": "PC",
+  "w": 1280,
+  "h": 800,
+  "scene": "メニュー:keys",
+  "texts": 73,
+  "issues": []
+ },
+ {
+  "size": "PC",
+  "w": 1280,
+  "h": 800,
+  "scene": "メニュー:records",
+  "texts": 51,
+  "issues": []
+ },
+ {
+  "size": "PC",
+  "w": 1280,
+  "h": 800,
+  "scene": "メニュー:howto",
+  "texts": 201,
+  "issues": []
+ },
+ {
+  "size": "PC",
+  "w": 1280,
+  "h": 800,
+  "scene": "遊んでいる画面",
+  "texts": 18,
+  "issues": []
+ },
+ {
+  "size": "PC",
+  "w": 1280,
+  "h": 800,
+  "scene": "一時停止",
+  "texts": 70,
+  "issues": []
+ },
+ {
+  "size": "PC",
+  "w": 1280,
+  "h": 800,
+  "scene": "結果（わざ 1 つ）",
+  "texts": 73,
+  "issues": []
+ },
+ {
+  "size": "PC",
+  "w": 1280,
+  "h": 800,
+  "scene": "結果（わざなし）",
+  "texts": 69,
+  "issues": []
+ },
+ {
+  "size": "PC",
+  "w": 1280,
+  "h": 800,
+  "scene": "帯:練習1",
   "texts": 60,
   "issues": []
  },
  {
-  "size": "スマホ横",
-  "w": 667,
-  "h": 375,
-  "scene": "メニュー:title",
-  "texts": 47,
-  "issues": []
- },
- {
-  "size": "スマホ横",
-  "w": 667,
-  "h": 375,
-  "scene": "メニュー:difficulty",
-  "texts": 44,
-  "issues": []
- },
- {
-  "size": "スマホ横",
-  "w": 667,
-  "h": 375,
-  "scene": "メニュー:practice",
-  "texts": 105,
-  "issues": []
- },
- {
-  "size": "スマホ横",
-  "w": 667,
-  "h": 375,
-  "scene": "メニュー:settings",
-  "texts": 97,
-  "issues": []
- },
- {
-  "size": "スマホ横",
-  "w": 667,
-  "h": 375,
-  "scene": "メニュー:keys",
-  "texts": 71,
-  "issues": []
- },
- {
-  "size": "スマホ横",
-  "w": 667,
-  "h": 375,
-  "scene": "メニュー:records",
-  "texts": 45,
-  "issues": []
- },
- {
-  "size": "スマホ横",
-  "w": 667,
-  "h": 375,
-  "scene": "メニュー:howto",
-  "texts": 189,
-  "issues": []
- },
- {
-  "size": "スマホ横",
-  "w": 667,
-  "h": 375,
-  "scene": "遊んでいる画面",
-  "texts": 21,
-  "issues": []
- },
- {
-  "size": "スマホ横",
-  "w": 667,
-  "h": 375,
-  "scene": "一時停止",
-  "texts": 65,
-  "issues": []
- },
- {
-  "size": "スマホ横",
-  "w": 667,
-  "h": 375,
-  "scene": "結果（わざ 1 つ）",
-  "texts": 66,
-  "issues": []
- },
- {
-  "size": "スマホ横",
-  "w": 667,
-  "h": 375,
-  "scene": "結果（わざなし）",
-  "texts": 63,
-  "issues": []
- },
- {
-  "size": "iPad 横",
-  "w": 1024,
-  "h": 768,
-  "scene": "メニュー:title",
-  "texts": 47,
-  "issues": []
- },
- {
-  "size": "iPad 横",
-  "w": 1024,
-  "h": 768,
-  "scene": "メニュー:difficulty",
-  "texts": 44,
-  "issues": []
- },
- {
-  "size": "iPad 横",
-  "w": 1024,
-  "h": 768,
-  "scene": "メニュー:practice",
-  "texts": 105,
-  "issues": []
- },
- {
-  "size": "iPad 横",
-  "w": 1024,
-  "h": 768,
-  "scene": "メニュー:settings",
-  "texts": 97,
-  "issues": []
- },
- {
-  "size": "iPad 横",
-  "w": 1024,
-  "h": 768,
-  "scene": "メニュー:keys",
-  "texts": 71,
-  "issues": []
- },
- {
-  "size": "iPad 横",
-  "w": 1024,
-  "h": 768,
-  "scene": "メニュー:records",
-  "texts": 45,
-  "issues": []
- },
- {
-  "size": "iPad 横",
-  "w": 1024,
-  "h": 768,
-  "scene": "メニュー:howto",
-  "texts": 189,
-  "issues": []
- },
- {
-  "size": "iPad 横",
-  "w": 1024,
-  "h": 768,
-  "scene": "遊んでいる画面",
-  "texts": 21,
-  "issues": []
- },
- {
-  "size": "iPad 横",
-  "w": 1024,
-  "h": 768,
-  "scene": "一時停止",
-  "texts": 65,
-  "issues": []
- },
- {
-  "size": "iPad 横",
-  "w": 1024,
-  "h": 768,
-  "scene": "結果（わざ 1 つ）",
-  "texts": 66,
-  "issues": []
- },
- {
-  "size": "iPad 横",
-  "w": 1024,
-  "h": 768,
-  "scene": "結果（わざなし）",
-  "texts": 63,
+  "size": "PC",
+  "w": 1280,
+  "h": 800,
+  "scene": "帯:練習2",
+  "texts": 60,
   "issues": []
  },
  {
   "size": "PC",
   "w": 1280,
   "h": 800,
-  "scene": "メニュー:title",
-  "texts": 47,
+  "scene": "帯:練習3",
+  "texts": 62,
   "issues": []
  },
  {
   "size": "PC",
   "w": 1280,
   "h": 800,
-  "scene": "メニュー:difficulty",
-  "texts": 44,
+  "scene": "帯:練習4",
+  "texts": 78,
   "issues": []
  },
  {
   "size": "PC",
   "w": 1280,
   "h": 800,
-  "scene": "メニュー:practice",
-  "texts": 105,
+  "scene": "帯:クリア（星 2・ボーナスへ）",
+  "texts": 41,
   "issues": []
  },
  {
   "size": "PC",
   "w": 1280,
   "h": 800,
-  "scene": "メニュー:settings",
-  "texts": 97,
-  "issues": []
- },
- {
-  "size": "PC",
-  "w": 1280,
-  "h": 800,
-  "scene": "メニュー:keys",
-  "texts": 71,
-  "issues": []
- },
- {
-  "size": "PC",
-  "w": 1280,
-  "h": 800,
-  "scene": "メニュー:records",
-  "texts": 45,
-  "issues": []
- },
- {
-  "size": "PC",
-  "w": 1280,
-  "h": 800,
-  "scene": "メニュー:howto",
-  "texts": 189,
-  "issues": []
- },
- {
-  "size": "PC",
-  "w": 1280,
-  "h": 800,
-  "scene": "遊んでいる画面",
-  "texts": 18,
-  "issues": []
- },
- {
-  "size": "PC",
-  "w": 1280,
-  "h": 800,
-  "scene": "一時停止",
-  "texts": 65,
-  "issues": []
- },
- {
-  "size": "PC",
-  "w": 1280,
-  "h": 800,
-  "scene": "結果（わざ 1 つ）",
-  "texts": 66,
-  "issues": []
- },
- {
-  "size": "PC",
-  "w": 1280,
-  "h": 800,
-  "scene": "結果（わざなし）",
-  "texts": 63,
+  "scene": "帯:ボーナス",
+  "texts": 37,
   "issues": []
  },
  {
@@ -356,7 +548,7 @@
   "w": 1920,
   "h": 1080,
   "scene": "メニュー:title",
-  "texts": 47,
+  "texts": 54,
   "issues": []
  },
  {
@@ -364,7 +556,7 @@
   "w": 1920,
   "h": 1080,
   "scene": "メニュー:difficulty",
-  "texts": 44,
+  "texts": 48,
   "issues": []
  },
  {
@@ -372,7 +564,7 @@
   "w": 1920,
   "h": 1080,
   "scene": "メニュー:practice",
-  "texts": 105,
+  "texts": 115,
   "issues": []
  },
  {
@@ -380,7 +572,7 @@
   "w": 1920,
   "h": 1080,
   "scene": "メニュー:settings",
-  "texts": 97,
+  "texts": 105,
   "issues": []
  },
  {
@@ -388,7 +580,7 @@
   "w": 1920,
   "h": 1080,
   "scene": "メニュー:keys",
-  "texts": 71,
+  "texts": 73,
   "issues": []
  },
  {
@@ -396,7 +588,7 @@
   "w": 1920,
   "h": 1080,
   "scene": "メニュー:records",
-  "texts": 45,
+  "texts": 51,
   "issues": []
  },
  {
@@ -404,7 +596,7 @@
   "w": 1920,
   "h": 1080,
   "scene": "メニュー:howto",
-  "texts": 189,
+  "texts": 201,
   "issues": []
  },
  {
@@ -420,7 +612,7 @@
   "w": 1920,
   "h": 1080,
   "scene": "一時停止",
-  "texts": 65,
+  "texts": 70,
   "issues": []
  },
  {
@@ -428,7 +620,7 @@
   "w": 1920,
   "h": 1080,
   "scene": "結果（わざ 1 つ）",
-  "texts": 66,
+  "texts": 73,
   "issues": []
  },
  {
@@ -436,7 +628,55 @@
   "w": 1920,
   "h": 1080,
   "scene": "結果（わざなし）",
-  "texts": 63,
+  "texts": 69,
+  "issues": []
+ },
+ {
+  "size": "テレビ",
+  "w": 1920,
+  "h": 1080,
+  "scene": "帯:練習1",
+  "texts": 60,
+  "issues": []
+ },
+ {
+  "size": "テレビ",
+  "w": 1920,
+  "h": 1080,
+  "scene": "帯:練習2",
+  "texts": 60,
+  "issues": []
+ },
+ {
+  "size": "テレビ",
+  "w": 1920,
+  "h": 1080,
+  "scene": "帯:練習3",
+  "texts": 62,
+  "issues": []
+ },
+ {
+  "size": "テレビ",
+  "w": 1920,
+  "h": 1080,
+  "scene": "帯:練習4",
+  "texts": 78,
+  "issues": []
+ },
+ {
+  "size": "テレビ",
+  "w": 1920,
+  "h": 1080,
+  "scene": "帯:クリア（星 2・ボーナスへ）",
+  "texts": 41,
+  "issues": []
+ },
+ {
+  "size": "テレビ",
+  "w": 1920,
+  "h": 1080,
+  "scene": "帯:ボーナス",
+  "texts": 37,
   "issues": []
  }
 ]

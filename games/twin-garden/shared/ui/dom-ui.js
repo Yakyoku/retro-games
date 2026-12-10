@@ -25,7 +25,18 @@ export function starHint(g) {
 export function parLine(def) { return `★★★＝ミスなし・${parSec(def)}[秒|びょう][以内|いない]`; }
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+// 文の最後の 2 字（読みがなのかたまりは 1 字と数える）と後ろの句読点は折り返さない（最後の 1 字だけが次の行に落ちないように）
+const TAIL_P = /^[。、！？!?）」』・…\s]$/;
 export function ruby(s) {
+  s = String(s);
+  const u = s.match(/\[[^|\]]+\|[^\]]+\]|[\s\S]/g) || [];
+  let i = u.length, k = 0;
+  while (i > 0 && TAIL_P.test(u[i - 1])) i--;
+  while (i > 0 && k < 2 && !/^\s$/.test(u[i - 1])) { i--; k++; }
+  if (k < 2 || i < 3) return rubyRaw(s);
+  return rubyRaw(u.slice(0, i).join('')) + `<span class="nw">${rubyRaw(u.slice(i).join(''))}</span>`;
+}
+function rubyRaw(s) {
   let out = '', last = 0;
   const re = /\[([^|\]]+)\|([^\]]+)\]/g;
   let m;

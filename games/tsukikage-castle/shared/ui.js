@@ -8,7 +8,7 @@ import { ACTIONS, keyLabel, padLabel, padStyle } from './input.js';
 
 const FONT = '"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Serif CJK JP",serif';
 const SANS = '"Hiragino Sans","Yu Gothic UI","Meiryo","Noto Sans JP","Noto Sans CJK JP",system-ui,sans-serif';
-export const HINT_MIN_CSS = 10, PAD_MIN_CSS = 9, HOWTO_K = 1.7, HOWTO_KP = 2.2, HOWTO_PT = 1.4, MAP_MIN_CSS = 10, MENU_MIN_CSS = 13, MENU_SCREENS = { settings: 1, paused: 1, gameover: 1 };
+export const HINT_MIN_CSS = 10, PAD_MIN_CSS = 10, HOWTO_K = 1.7, HOWTO_KP = 2.2, HOWTO_PT = 1.4, MAP_MIN_CSS = 10, MENU_MIN_CSS = 13, MENU_SCREENS = { settings: 1, paused: 1, gameover: 1 };
 export const HUD_MIN_CSS = 10, HUD_HALF = 470, HUD_ROW = 600; // HUD_ROW: 縦持ちで 1 段目に並べる左右の枠の幅（s の単位） // HUD の見出しの最小（CSS px）と、中央から右端までに要る幅（s の単位: 中央の枠の半分 150＋すき間 20＋右の枠 266＋余白 34）
 const C = { ink: '#f2ead8', dim: '#b9b2a2', gold: '#f3c86a', red: '#ff6a4d', blue: '#8fc8ff', panel: 'rgba(10,12,24,0.86)', line: 'rgba(243,200,106,0.55)' };
 
@@ -237,14 +237,15 @@ export class UI {
     const isTitle0 = app.screen === 'title', limT = H - 212 * s - (opt.reserveBottom || 0); // タイトルの項目は「選ぶ↑↓」の案内と音の案内より上に収める
     const lh = isTitle0 ? Math.max(17 * s, Math.min(64 * s, (limT - H * 0.43 - 28 * s) / mn.items.length)) : 64 * s, infoH = 46 * s;
     const pw0 = this.menuPw && app.screen !== 'title' ? this.menuPw : Math.min(W - 40 * s, 1240 * s);
-    ctx.save(); ctx.font = `500 ${22 * s}px ${SANS}`;
-    const infoLines = (it) => { const label = typeof it.label === 'function' ? it.label() : it.label, key = label + '|' + Math.round(pw0); if (it._wk === key) return it._wl; // 説明の行は枠の幅で折り返す（縦長の画面で切れない）
+    const fi = (this.menuBig && app.screen !== 'title' ? 28 : 22) * s, li = fi * 30 / 22; // 説明の行: 一覧を大きくした画面（スマホ）は 28（22 では 7.8px だった）
+    ctx.save(); ctx.font = `500 ${fi}px ${SANS}`;
+    const infoLines = (it) => { const label = typeof it.label === 'function' ? it.label() : it.label, key = label + '|' + Math.round(pw0) + '|' + Math.round(fi); if (it._wk === key) return it._wl; // 説明の行は枠の幅で折り返す（縦長の画面で切れない）
       const out = []; let cur = ''; for (const ch of label) { if (ctx.measureText(cur + ch).width > pw0 - 80 * s && cur) { out.push(cur); cur = ch.trim() ? ch : ''; } else cur += ch; } if (cur) out.push(cur); it._wk = key; it._wl = out; return out; };
     for (const it of items) if (it.info && !it.art) infoLines(it);
     ctx.restore();
     const HF = this.howtoK(app, pw0, s, opt); // 狭い横画面の操作説明は図を 1 枚ずつ HF 倍で
     app.howtoPages = HF ? 4 : 3; if (HF) this.menuBig = true; // 4 枚目は説明の行（きまり）。案内の行も大きく
-    const ih = (it) => (it.art ? (HF && it.art === 'controls' ? it.h * s * HF * (this.portrait ? HOWTO_PT : 1) : it.h * s * (this.portrait ? (it.art === 'controls' ? 3.6 : it.art === 'keymap' ? 1.8 : 1) : 1)) : it.info ? (HF ? 0 : Math.max(infoH, it._wl.length * 30 * s + 16 * s)) : lh); // HF のときは説明の行を図の 4 枚目「きまり」にまとめる // 縦長は図を縦に 3 枚並べる
+    const ih = (it) => (it.art ? (HF && it.art === 'controls' ? it.h * s * HF * (this.portrait ? HOWTO_PT : 1) : it.h * s * (this.portrait ? (it.art === 'controls' ? 3.6 : it.art === 'keymap' ? 1.8 : 1) : 1)) : it.info ? (HF ? 0 : Math.max(infoH, it._wl.length * li + 16 * s)) : lh); // HF のときは説明の行を図の 4 枚目「きまり」にまとめる // 縦長は図を縦に 3 枚並べる
     const hTotal = items.reduce((a, it) => a + ih(it), 0) + 110 * s;
     const pw = pw0;
     const isTitle = app.screen === 'title';
@@ -279,8 +280,8 @@ export class UI {
           if (sel) { ctx.strokeStyle = C.gold; ctx.lineWidth = 2 * s; roundRect(ctx, x + 34 * s, yy + 2 * s, pw - 68 * s, h - 42 * s, 16 * s); ctx.stroke(); }
           this.text(ctx, `◀　${NM[pg]}　${pg + 1} / 4　▶`, x + pw / 2, yy + h - 18 * s, Math.max(26 * s, Math.min(HINT_MIN_CSS * opt.cssPx, 34 * s)), sel ? C.gold : C.dim, 'center', SANS, 700);
           this.hits.push({ i, x: rect.x + x, y: rect.y + yy, w: pw, h, adj: true }); }
-        else if (it.art === 'keymap') this.keymapArt(ctx, x, yy, pw, h, s, app); else if (it.art === 'padmap') this.withMin(PAD_MIN_CSS * (opt.cssPx || 0), () => this.padmapArt(ctx, x, yy, pw, h, s, app)); // コントローラーの図の役目の名前（15）はスマホで 5〜6 CSS px だったので最小を上げる（丸の中は 1 文字にしたので重ならない） else if (it.art) this.controlsArt(ctx, x, yy, pw, h, s, app);
-        else if (it.info) { if (!HF) { const L = it._wl || [label]; L.forEach((ln, j) => this.text(ctx, ln, x + 40 * s, yy + h / 2 + (j - (L.length - 1) / 2) * 30 * s, 22 * s, C.dim, 'left', SANS, 500, false)); } }
+        else if (it.art === 'keymap') this.withMin(PAD_MIN_CSS * (opt.cssPx || 0), () => this.keymapArt(ctx, x, yy, pw, h, s, app)); else if (it.art === 'padmap') this.withMin(PAD_MIN_CSS * (opt.cssPx || 0), () => this.padmapArt(ctx, x, yy, pw, h, s, app)); // コントローラーの図の役目の名前（15）はスマホで 5〜6 CSS px だったので最小を上げる（丸の中は 1 文字にしたので重ならない） else if (it.art) this.controlsArt(ctx, x, yy, pw, h, s, app);
+        else if (it.info) { if (!HF) { const L = it._wl || [label]; L.forEach((ln, j) => this.text(ctx, ln, x + 40 * s, yy + h / 2 + (j - (L.length - 1) / 2) * li, fi, C.dim, 'left', SANS, 500, false)); } }
         else {
           const sel = i === mn.sel;
           if (sel) { this.selY = this.selY == null || this.selMenu !== mn ? yy : this.selY + (yy - this.selY) * 0.3; this.selMenu = mn; // 選択の帯は滑って移る

@@ -635,3 +635,15 @@ test('メニューの案内の行と操作説明の頁の名前はスマホで 1
   assert.match(src, /if \(!isTitle && opt\.cssPx\)/, 'タイトルと VR の板（cssPx なし）は従来どおり');
   assert.match(src, /Math\.max\(26 \* s, Math\.min\(HINT_MIN_CSS \* opt\.cssPx, 34 \* s\)\)/, '頁の名前も 10 CSS px まで');
 });
+
+test('割り当ての図と一覧の説明の行はスマホで 10 CSS px 以上（図は withMin、説明の行は一覧を大きくした画面で 28）', async () => {
+  const src = (await import('node:fs')).readFileSync(new URL('../shared/ui.js', import.meta.url), 'utf8');
+  const { PAD_MIN_CSS, UI } = await import('../shared/ui.js');
+  assert.equal(PAD_MIN_CSS, 10);
+  assert.match(src, /it\.art === 'keymap'\) this\.withMin\(PAD_MIN_CSS \* \(opt\.cssPx \|\| 0\)/, 'キーボードの図も最小を上げる');
+  assert.match(src, /const fi = \(this\.menuBig && app\.screen !== 'title' \? 28 : 22\) \* s/, '説明の行は大きくした一覧で 28');
+  // 568×320・2 倍の画面: 一覧の倍率 ms で 28ms が 10 CSS px 以上になる
+  const ui = new UI(), W = 1136, H = 640, s = Math.min(W / 1920, H / 1080);
+  const ms = ui.menuScale({ screen: 'settings', menu: { items: [{ label: 'a' }] } }, { w: W, h: H }, s, { cssPx: 2 });
+  assert.ok(28 * ms / 2 >= 10, `説明の行 ${(28 * ms / 2).toFixed(1)} CSS px`);
+});

@@ -140,9 +140,9 @@ export class World {
     this.envRT?.dispose();
     this.stageRoot = null;
   }
-  /** 予告のあいだ落下物を持つ位置（185 回目）: 住人が窓台の少し上・胸の前に持ち（小さくゆする）、最後の 0.4 秒で窓の外の落とし始めの位置（ゲームの it.x, it.y, it.z）へ運んで手を離す。
+  /** 予告のあいだ落下物を持つ位置（185 回目）: 住人が窓台の先・胸の前に持ち（小さくゆする。186 回目に窓台の上へ下げた）、最後の 0.4 秒で窓の外の落とし始めの位置（ゲームの it.x, it.y, it.z）へ運んで手を離す。
    *  以前は物が窓の中ほどに浮いていて住人の手から 38cm（最大 72cm）離れ、落ちる瞬間に 1 tick で 52cm 跳んでいた */
-  dropHoldPos(it, w) { const hold = V(w.x, w.y + WIN.y0 + 0.2 + Math.sin(performance.now() / 90) * 0.015, 0.14), rel = V(it.x, it.y, it.z);
+  dropHoldPos(it, w) { const hold = V(w.x, w.y + WIN.y0 + 0.1 + Math.sin(performance.now() / 90) * 0.015, 0.2), rel = V(it.x, it.y, it.z);
     return hold.lerp(rel, smooth01(1 - it.t / 0.4)); }
   itemModel(it) {
     let m = this.items.get(it.id);
@@ -247,7 +247,7 @@ export class World {
     const useRes = (x, y, z, mode, k, pref = 0, grip = null) => { let idx = pref % 2; if (used.has(idx)) idx = [0, 1, 2].find((i) => !used.has(i)); const rm = this.residents[idx]; if (!rm) return; used.add(idx); ri = used.size; rm.group.visible = true; rm.group.position.set(x, y, z); rm.group.rotation.y = 0; rm.update(dt, mode, k, grip); };
     for (const it of hz.items) {
       const w = b.windows[it.win];
-      if (it.phase === 'warn') { const p = this.dropHoldPos(it, w); useRes(w.x, w.y + WIN.y0 - 0.25, 0.02, 'lean', 0, it.win, { L: p.clone().add(V(-0.1, -0.02, 0)), R: p.clone().add(V(0.1, -0.02, 0)) }); if (!pipNext) pipNext = { x: w.x, y: w.y + WIN.y0 - 0.25, win: it.win }; }
+      if (it.phase === 'warn') { const p = this.dropHoldPos(it, w); /* 住人は部屋の中（z −0.16）に立って窓台から身を乗り出す（186 回目: 以前は壁の外 z 0.02 に立ち、窓台より下の体が外に見えていた） */ useRes(w.x, w.y + WIN.y0 - 0.1, -0.16, 'lean', 0, it.win, { L: p.clone().add(V(-0.1, -0.02, 0)), R: p.clone().add(V(0.1, -0.02, 0)) }); if (!pipNext) pipNext = { x: w.x, y: w.y + WIN.y0 - 0.25, win: it.win }; }
     }
     const pipOk = flat && !view.noPip;   /* 小窓はプレイ中の通常画面だけ（タイトルの実演や結果画面には出さない） */
     this.pip = pipOk && !(view.sinceHit < 1.8) ? pipNext : null;   /* 当たった直後は「何が・どこに」の文が同じ場所に出るので、小窓は出さない */

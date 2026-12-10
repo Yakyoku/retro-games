@@ -618,6 +618,7 @@ export class ResidentModel {
       else this.gripSp[S] = null;
     }
     /* 窓棒は急に現れず、手の中から桟まで 0.3 秒ほどでのびて鉤をかけ、手で持てる高さになったら手の中へ縮めてしまう（184 回目） */
+    if (mode !== 'close') { this.poleK = 0; this.poleLast = null; }   /* 別の窓・別の役で使い回すとき、前の窓の桟へ棒がのびたまま残らないように（186 回目） */
     if (this.poleOn) this.poleLast = this.poleTip.clone(); this.poleK = (this.poleK || 0) + ((this.poleOn ? 1 : 0) - (this.poleK || 0)) * (1 - Math.exp(-dt * (this.poleOn ? 9 : 12)));
     if (this.poleK > 0.02 && this.poleLast) { this.group.updateMatrixWorld(true); const hp = worldPos(B.handR), dir = this.poleLast.clone().sub(hp), full = dir.length(); dir.multiplyScalar(1 / Math.max(1e-4, full));
       const tip = hp.clone().addScaledVector(dir, full * this.poleK), base = hp.clone().addScaledVector(dir, -0.35 * this.poleK), len = Math.max(0.02, base.distanceTo(tip));   /* 棒は手より 35cm 下から桟まで（のびる途中は短い） */

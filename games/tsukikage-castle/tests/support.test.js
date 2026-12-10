@@ -626,3 +626,12 @@ test('狭い横画面の操作説明は 4 枚目「きまり」に説明の行�
   const adj = (d) => { const n = app.howtoPages || 3; app.howtoPage = ((app.howtoPage || 0) + d + n) % n; };
   adj(1); assert.equal(app.howtoPage, 0); adj(-1); assert.equal(app.howtoPage, 3);
 });
+
+test('メニューの案内の行と操作説明の頁の名前はスマホで 10 CSS px まで大きくし、画面の幅に収める', async () => {
+  const src = (await import('node:fs')).readFileSync(new URL('../shared/ui.js', import.meta.url), 'utf8');
+  const { HINT_MIN_CSS } = await import('../shared/ui.js');
+  assert.equal(HINT_MIN_CSS, 10);
+  assert.match(src, /hz = Math\.max\(hz, Math\.min\(HINT_MIN_CSS \* opt\.cssPx, fit, 34 \* s\)\)/, '案内の行は 10 CSS px・幅・下の余白の小さい方まで');
+  assert.match(src, /if \(!isTitle && opt\.cssPx\)/, 'タイトルと VR の板（cssPx なし）は従来どおり');
+  assert.match(src, /Math\.max\(26 \* s, Math\.min\(HINT_MIN_CSS \* opt\.cssPx, 34 \* s\)\)/, '頁の名前も 10 CSS px まで');
+});

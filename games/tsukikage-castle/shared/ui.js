@@ -8,7 +8,7 @@ import { ACTIONS, keyLabel, padLabel, padStyle } from './input.js';
 
 const FONT = '"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Serif CJK JP",serif';
 const SANS = '"Hiragino Sans","Yu Gothic UI","Meiryo","Noto Sans JP","Noto Sans CJK JP",system-ui,sans-serif';
-export const PAD_MIN_CSS = 9, HOWTO_K = 1.7, HOWTO_KP = 2.2, HOWTO_PT = 1.4, MAP_MIN_CSS = 10, MENU_MIN_CSS = 13, MENU_SCREENS = { settings: 1, paused: 1, gameover: 1 };
+export const HINT_MIN_CSS = 10, PAD_MIN_CSS = 9, HOWTO_K = 1.7, HOWTO_KP = 2.2, HOWTO_PT = 1.4, MAP_MIN_CSS = 10, MENU_MIN_CSS = 13, MENU_SCREENS = { settings: 1, paused: 1, gameover: 1 };
 export const HUD_MIN_CSS = 10, HUD_HALF = 470, HUD_ROW = 600; // HUD_ROW: 縦持ちで 1 段目に並べる左右の枠の幅（s の単位） // HUD の見出しの最小（CSS px）と、中央から右端までに要る幅（s の単位: 中央の枠の半分 150＋すき間 20＋右の枠 266＋余白 34）
 const C = { ink: '#f2ead8', dim: '#b9b2a2', gold: '#f3c86a', red: '#ff6a4d', blue: '#8fc8ff', panel: 'rgba(10,12,24,0.86)', line: 'rgba(243,200,106,0.55)' };
 
@@ -277,7 +277,7 @@ export class UI {
           else this.howtoRules(ctx, items.filter((o) => o.info && !o.art).map((o) => (typeof o.label === 'function' ? o.label() : o.label)), pw / HF, (h - 40 * s) / HF, s);
           ctx.restore();
           if (sel) { ctx.strokeStyle = C.gold; ctx.lineWidth = 2 * s; roundRect(ctx, x + 34 * s, yy + 2 * s, pw - 68 * s, h - 42 * s, 16 * s); ctx.stroke(); }
-          this.text(ctx, `◀　${NM[pg]}　${pg + 1} / 4　▶`, x + pw / 2, yy + h - 18 * s, 26 * s, sel ? C.gold : C.dim, 'center', SANS, 700);
+          this.text(ctx, `◀　${NM[pg]}　${pg + 1} / 4　▶`, x + pw / 2, yy + h - 18 * s, Math.max(26 * s, Math.min(HINT_MIN_CSS * opt.cssPx, 34 * s)), sel ? C.gold : C.dim, 'center', SANS, 700);
           this.hits.push({ i, x: rect.x + x, y: rect.y + yy, w: pw, h, adj: true }); }
         else if (it.art === 'keymap') this.keymapArt(ctx, x, yy, pw, h, s, app); else if (it.art === 'padmap') this.withMin(PAD_MIN_CSS * (opt.cssPx || 0), () => this.padmapArt(ctx, x, yy, pw, h, s, app)); // コントローラーの図の役目の名前（15）はスマホで 5〜6 CSS px だったので最小を上げる（丸の中は 1 文字にしたので重ならない） else if (it.art) this.controlsArt(ctx, x, yy, pw, h, s, app);
         else if (it.info) { if (!HF) { const L = it._wl || [label]; L.forEach((ln, j) => this.text(ctx, ln, x + 40 * s, yy + h / 2 + (j - (L.length - 1) / 2) * 30 * s, 22 * s, C.dim, 'left', SANS, 500, false)); } }
@@ -297,7 +297,9 @@ export class UI {
     if (!isTitle && off > 1) this.text(ctx, '▲', W / 2, y - 9 * s, 16 * s, C.gold, 'center');
     if (!isTitle && total - off > visH + 1) this.text(ctx, '▼', W / 2, Math.min(y0 + ph - 7 * s, y + visH + 8 * s), 18 * s, C.gold, 'center');
     const L = app.input.labels();
-    this.text(ctx, `選ぶ ↑↓　決定 ${L.ok}　値を変える ←→　戻る ${L.back}`, W / 2, (isTitle ? H - 162 * s - (opt.reserveBottom || 0) : y0 + ph + 20 * s), (this.menuBig && !isTitle ? 26 : 20) * s, '#d4cdbd', 'center'); // 案内の行は霧の明るい所でも 4.5:1 以上（画面の文字と背景の明るさの比を測って 4.2 → 5 以上に）
+    const hintS = `選ぶ ↑↓　決定 ${L.ok}　値を変える ←→　戻る ${L.back}`; let hz = (this.menuBig && !isTitle ? 26 : 20) * s;
+    if (!isTitle && opt.cssPx) { ctx.font = `600 ${hz}px ${SANS}`; const fit = hz * (W - 24 * s) / Math.max(1, ctx.measureText(hintS).width); hz = Math.max(hz, Math.min(HINT_MIN_CSS * opt.cssPx, fit, 34 * s)); } // スマホでは案内の行も 10 CSS px まで（画面の幅と下の余白 40s に収まる範囲で）
+    this.text(ctx, hintS, W / 2, (isTitle ? H - 162 * s - (opt.reserveBottom || 0) : y0 + ph + Math.max(20 * s, hz / 2 + 6 * s)), hz, '#d4cdbd', 'center'); // 案内の行は霧の明るい所でも 4.5:1 以上（画面の文字と背景の明るさの比を測って 4.2 → 5 以上に）
   }
   // 割り当ての図（キーボード）: 動作ごとに役目の色の札と、今のキーの絵。選んでいる動作を明るく
   keymapArt(ctx, x, y, pw, h, s, app) {

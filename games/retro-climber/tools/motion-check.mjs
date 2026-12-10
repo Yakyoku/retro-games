@@ -264,7 +264,10 @@ const res = await page.evaluate(async () => {
     const J = () => [u.torso.rotation.x, ...u.legs.flatMap((l) => [l.hp.rotation.x, l.kn.rotation.x]), ...u.arms.flatMap((a) => [a.sh.rotation.x, a.el.rotation.x])];
     let prev = J(), maxStep = 0, dip = 0, torsoMax = 0; const y = 2;
     for (let k = 0; k < 40; k++) { poseHero(h, { ...base, state: 'climb', climbPhase: y * 4.5, heroY: y, rungBase: 0.25, mountT: Math.max(0, 0.3 - k / 60) }, 1 / 60); const c = J(); maxStep = Math.max(maxStep, ...c.map((v, i) => Math.abs(v - prev[i]))); prev = c; dip = Math.min(dip, u.body.position.y); torsoMax = Math.max(torsoMax, u.torso.rotation.x); }
-    out.ladderMount = { bodyDipCm: Math.round(-dip * 100), torsoForwardDeg: Math.round(torsoMax * 180 / Math.PI), maxJointStepDegPerFrame: Math.round(maxStep * 180 / Math.PI) }; }
+    // 上端で手が握るもの: 体が上の床（2m）にいるとき、手の高さと握るもの（横木は 2.25m まで・支柱の先 2.57m）の差。前は無い横木（2.55m 以上）をつかんでいた
+    const gap = (lt) => { const g = makeHero(); new THREE.Scene().add(g); g.rotation.y = Math.PI; let r = []; for (let k = 0; k < 40; k++) { g.position.set(0, y, 0.24); poseHero(g, { ...base, state: 'climb', climbPhase: y * 4.5, heroY: y, rungBase: 0.25, ladderTop: lt }, 1 / 60); }
+      g.updateMatrixWorld(true); for (const a of g.userData.arms) { const v = new THREE.Vector3(); a.hand.getWorldPosition(v); r.push(+v.y.toFixed(2)); } return r; };
+    out.ladderMount = { bodyDipCm: Math.round(-dip * 100), torsoForwardDeg: Math.round(torsoMax * 180 / Math.PI), maxJointStepDegPerFrame: Math.round(maxStep * 180 / Math.PI), handsAtTopY: gap(y), handsAtTopYOld: gap(null), topRungY: 2.05, railTopY: y + 0.57 }; }
   // ---- 15. やられ: 原因と当たった向きで反応が変わるか（倒れる向き・飛ばされる距離・最高点・つぶれ）
   { const one = (c, hd) => { const h = makeHero(); new THREE.Scene().add(h); h.rotation.y = 0.62; let top = 0, dx = 0, sq = 1;
       for (let i = 0; i <= 120; i++) { h.position.set(0, 0, 0); poseHero(h, { ...base, state: 'dead', deadT: i / 60, deathCause: c, hitDir: hd }, 1 / 60); top = Math.max(top, h.userData.body.position.y); dx = h.position.x; sq = Math.min(sq, h.userData.squash); }

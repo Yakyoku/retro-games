@@ -120,8 +120,9 @@ for (const name of names) {
       tick.forEach((f, i) => { const grp = new THREE.Group(); const h = makeHero(); grp.add(h); const top = 2.05; let y = top;
         const B = { vy: 0, moving: false, walkPhase: 0, hammer: 0, swingT: 0, landT: 0, pullT: 0, deadT: 0, facing: 1 };
         for (let k = 0; k < 30; k++) { h.position.set(0, top, 0.24); h.rotation.y = 0.62; poseHero(h, { ...B, state: 'ground', climbPhase: 0 }, 1 / 60); }
-        if (f >= 0) { h.rotation.y = Math.PI; for (let k = 0; k <= f; k++) { if (k > 18) y = top - 0.02 - (k - 18) / 60 * 1.4; else y = top - 0.02; h.position.set(0, y, 0.24); poseHero(h, { ...B, state: 'climb', climbPhase: y * 4.5, heroY: y, rungBase: 0.25, mountT: Math.max(0, 0.3 - k / 60) }, 1 / 60); } }
+        if (f >= 0) { h.rotation.y = Math.PI; for (let k = 0; k <= f; k++) { if (k > 18) y = top - 0.02 - (k - 18) / 60 * 1.4; else y = top - 0.02; h.position.set(0, y, 0.24); poseHero(h, { ...B, state: 'climb', climbPhase: y * 4.5, heroY: y, rungBase: 0.25, ladderTop: top, mountT: Math.max(0, 0.3 - k / 60) }, 1 / 60); } }
         for (let k = 0; k < 7; k++) { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.42, 8), rungM); r.rotation.z = Math.PI / 2; r.position.set(0, 0.25 + k * 0.3, 0); grp.add(r); }
+        for (const sx of [-0.21, 0.21]) { const rl = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, top + 0.6, 8), rungM); rl.position.set(sx, (top + 0.6) / 2, 0); grp.add(rl); }   // 支柱（床の 0.6m 上まで）
         const fl = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.08, 0.9), floorM); fl.position.set(0, top - 0.04, 0.55); grp.add(fl);
         grp.rotation.y = -Math.PI / 2; grp.position.set((i - (tick.length - 1) / 2) * 1.1, -top + 0.3, 0); sc.add(grp); labels.push(f < 0 ? '足場に立つ' : `${f}f`); });
       cam.top = 1.6; cam.bottom = -0.9; cam.updateProjectionMatrix(); r.render(sc, cam); return labels;

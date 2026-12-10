@@ -181,7 +181,10 @@ export function poseHero(h, s, dt) {
       // （前は腕を 1.4m 周期で振るだけで、手が横木と合っていなかった）
       const Ysh = s.heroY + 0.71, L1 = 0.17, L2 = 0.18, Z = 0.2;
       for (const a of A) {
-        const base = s.rungBase + (a.s > 0 ? 0 : 0.3), n = Math.ceil((Ysh - 0.2 - base) / 0.6), Y = base + n * 0.6 - Ysh;
+        const base = s.rungBase + (a.s > 0 ? 0 : 0.3), n = Math.ceil((Ysh - 0.2 - base) / 0.6);
+        // 上端の近く: その横木がない（横木は上の床の 0.25m 上まで）ときは、床の 0.57m 上まで伸びた支柱の先を握る（前は空中の横木をつかんでいた）
+        let Yr = base + n * 0.6; if (s.ladderTop != null && Yr > s.ladderTop + 0.26) Yr = s.ladderTop + 0.57;
+        const Y = Yr - Ysh;
         const d = Math.min(L1 + L2 - 0.002, Math.hypot(Y, Z)), phi = Math.atan2(-Z, -Y);
         const al = Math.acos(Math.max(-1, Math.min(1, (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d))));
         const be = Math.PI - Math.acos(Math.max(-1, Math.min(1, (L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2))));

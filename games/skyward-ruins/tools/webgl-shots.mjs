@@ -27,6 +27,9 @@ const scenes = {
   menu: [{ key: 'ArrowDown' }, { wait: 500 }, { shot: 'menu-down1' }, { key: 'ArrowDown' }, { wait: 500 }, { shot: 'menu-down2' }],
   // タッチ（スマホ縦 390×844 の座標。対空ボタンは右下の上、対地はその左下、左 55% が移動の領域）
   touch2d: [{ tap: [195, 332] }, { wait: 4000 }, { shot: 'touch2d-start' }, { touchPlay: 5000 }, { shot: 'touch2d-5s' }],
+  // 連続撮影（動きの確認用）：撃ちながら左右に動き、burst.every ミリ秒ごとに n 枚撮る → 並べて見る
+  strip2d: [{ key: 'Enter' }, { wait: 4000 }, { fire: 9000 }, { burst: { n: 16, every: 120, name: 'strip2d' } }],
+  strip3d: [{ key: 'ArrowDown' }, { wait: 500 }, { key: 'Enter' }, { wait: 4000 }, { fire: 9000 }, { burst: { n: 16, every: 150, name: 'strip3d' } }],
   play2d: [{ key: 'Enter' }, { wait: 4000 }, { fire: 6000 }, { shot: 'play2d-6s' }, { fps: 8000, label: '2D 通常' }],
 };
 const which = (process.env.SCENES || Object.keys(scenes).join(',')).split(',');
@@ -60,6 +63,15 @@ for (const name of which) {
       if (st.fire) { // 撃ちながら左右に動く
         await page.keyboard.down('KeyZ');
         for (let t = 0; t < st.fire; t += 500) { const k = (t / 500) % 4 < 2 ? 'ArrowLeft' : 'ArrowRight'; await page.keyboard.down(k); await page.waitForTimeout(300); await page.keyboard.up(k); await page.waitForTimeout(200); }
+        await page.keyboard.up('KeyZ');
+      }
+      if (st.burst) { // 撮る間も撃ち続け、左右に切り返す（傾き・旋回・爆発の流れを見る）
+        const b = st.burst; await page.keyboard.down('KeyZ');
+        for (let i = 0; i < b.n; i++) {
+          const k = Math.floor(i / 4) % 2 ? 'ArrowRight' : 'ArrowLeft'; await page.keyboard.down(k);
+          const t0 = Date.now(); await page.screenshot({ path: path.join(out, `${b.name}-${String(i).padStart(2, '0')}.png`) });
+          await page.waitForTimeout(Math.max(0, b.every - (Date.now() - t0))); await page.keyboard.up(k);
+        }
         await page.keyboard.up('KeyZ');
       }
       if (st.fps) {

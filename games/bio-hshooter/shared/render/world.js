@@ -520,6 +520,10 @@ export class World {
       g.x = g.m.obj.position.x; g.y = g.m.obj.position.y; mediumStep(md, g, dt, this.t);
       g.m.obj.position.x += g.vx * dt - s.scrollSpeed * dt * (g.m.obj.userData.anchored ? 1 : 0);
       g.m.obj.position.y += g.vy * dt;
+      // 動き 15 番（自走 180）: 倒れた敵は地形（床・天井）に当たると跳ね返る（速さ 45%、横は 70%、回転は逆向きに 60%＝転がるように）。以前は床や天井の中へ飛び込んで消えた
+      { const o = g.m.obj, wx = o.position.x + (s.scrollX ?? 0), rr = (g.m.r || 0.5) * o.scale.x * 0.6, f = floorAt(s.stage, wx), c = ceilAt(s.stage, wx);
+        if (c - f > rr * 2) { if (o.position.y - rr < f) { o.position.y = f + rr; if (g.vy < 0) { g.vy = -g.vy * 0.45; g.vx *= 0.7; g.spin *= -0.6; } }
+          else if (o.position.y + rr > c) { o.position.y = c - rr; if (g.vy > 0) { g.vy = -g.vy * 0.45; g.vx *= 0.7; g.spin *= -0.6; } } } }
       if (g.m.flash) g.m.flash.userData.set(1 - k);
     }
     this.updateDebris(dt, s);

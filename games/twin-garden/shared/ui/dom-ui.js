@@ -5,6 +5,9 @@ import { C } from '../core/config.js';
 import { parSec } from '../core/game.js';
 import { STAGES } from '../core/stages.js';
 
+/** 面の始まりに出す星 3 つの条件（目標時間は面ごと。parSec） */
+export function parLine(def) { return `★★★＝ミスなし・${parSec(def)}[秒|びょう][以内|いない]`; }
+
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export function ruby(s) {
   let out = '', last = 0;
@@ -104,7 +107,7 @@ export class DomUI {
 
   banner(g) {
     let html = '';
-    if (g.phase === 'intro') html = g.def.lesson ? `<h2>${ruby(g.def.name)}</h2>${g.def.steps.map((s) => `<p>${ruby(rubyAuto(s))}</p>`).join('')}` : `<h2>${g.def.number}${ruby('[面|めん]')}　${ruby(`[${g.def.name}|${g.def.ruby}]`)}</h2><p>${ruby(rubyAuto(g.def.tip))}</p>`;
+    if (g.phase === 'intro') html = g.def.lesson ? `<h2>${ruby(g.def.name)}</h2>${g.def.steps.map((s) => `<p>${ruby(rubyAuto(s))}</p>`).join('')}` : `<h2>${g.def.number}${ruby('[面|めん]')}　${ruby(`[${g.def.name}|${g.def.ruby}]`)}</h2><p>${ruby(rubyAuto(g.def.tip))}</p><p class="par">${ruby(parLine(g.def))}</p>`;
     else if (g.phase === 'bonusIntro') html = `<h2>ボーナス　${ruby(`[${g.bonus.def.name}|${g.bonus.def.ruby}]`)}</h2><p>${ruby(rubyAuto(g.bonus.def.tip))}（20${ruby('[秒|びょう]')}）</p>`;
     else if (g.phase === 'clear') html = `<h2>クリア！</h2>${g.stars ? `<p class="stars">${'★'.repeat(g.stars)}<span>${'★'.repeat(3 - g.stars)}</span></p><p>${ruby(`${Math.round(g.stageTicks / 60)}[秒|びょう]（[目標|もくひょう] ${parSec(g.def)}[秒|びょう]）・ミス ${g.stageMisses}`)}</p>` : ''}${g.pendingBonus ? `<p>${ruby('[宝|たから]がそろった！　ボーナスへ')}</p>` : ''}`;
     else if (g.phase === 'miss') html = `<h2 class="bad">ミス</h2><p>${ruby(`${g.lastMiss ? (g.lastMiss.cause === 'energy' ? 'エネルギーが0になった' : '[敵|てき]にさわった') : ''}`)}</p><p>${Number.isFinite(g.lives) ? (g.lives > 0 ? ruby(`[残機|ざんき] ${g.lives}　[面|めん]の[最初|さいしょ]から`) : '') : ''}</p>`;

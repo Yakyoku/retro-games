@@ -237,6 +237,15 @@ export function fireGait(anim, spd, w = 1, vspd = 0, rate = 1) {
   });
   return { feet, sink: 0.025 * Math.max(feet[0].sq, feet[1].sq), A };
 }
+// 煙突とふたの遅れ（自走 144 回目: 踏みしめで釜は沈むが、上の煙突・ふたは釜と一体で動き、重さの伝わりがなかった）。
+// 最後に着地した足からの時間 τ（anim の単位）で、ふたは少し遅れて跳ね（減衰）、煙突は着地した足の側へ小さく傾いて揺れ戻る。
+// 着地の瞬間は 0 から始まる（1 コマで跳ばない）。返り値 { lift: ふたの浮き（体の単位）, tilt: 煙突の傾き（rad、+ で前）}
+export function fireLid(anim, w = 1) {
+  if (!(w > 0.01)) return { lift: 0, tilt: 0 };
+  const P = 2 * Math.PI / 7, cyc = (((anim || 0) / P) % 1 + 1) % 1;
+  const tau0 = cyc * P, tau1 = ((cyc + 0.5) % 1) * P, side = tau0 < tau1 ? 1 : -1, tau = Math.min(tau0, tau1);
+  return { lift: 0.045 * w * Math.exp(-tau / 0.09) * Math.sin(2 * Math.PI * tau / 0.18) ** 2, tilt: 0.16 * w * side * Math.exp(-tau / 0.13) * Math.sin(2 * Math.PI * tau / 0.26) };
+}
 // 煙のたなびき（12/9: ボイランの煙突の煙は進んでも止まっても真上へ同じように昇った）。
 // smokeLag: 煙が受ける「風」（体の速さ）を時定数 SMOKE_TAU 秒で追う（止まっても急には真上へ戻らない）。s に v と t を持つ
 export const SMOKE_TAU = 0.45;

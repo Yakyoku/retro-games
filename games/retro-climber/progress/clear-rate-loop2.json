@@ -1,5 +1,5 @@
 {
- "at": "2026-12-10T01:49:53.906Z",
+ "at": "2026-12-10T02:20:29.490Z",
  "runs": 100,
  "rule": "ミス 2 回以内でクリアした割合（やり直しでは出だしの間合いを変える）",
  "result": {
@@ -12,32 +12,28 @@
     "ladderJumps": 64
    },
    "conveyors": {
-    "rate": 0.51,
+    "rate": 0.74,
     "causes": {
-     "time": 27,
-     "crate": 69,
-     "steam": 18,
-     "barrel": 42
+     "crate": 259,
+     "barrel": 33
     },
-    "ladderJumps": 48
+    "ladderJumps": 92
    },
    "elevators": {
-    "rate": 0.34,
+    "rate": 0.85,
     "causes": {
-     "fall": 556,
-     "bolt": 228,
-     "crush": 23
+     "bolt": 203
     },
     "ladderJumps": 0
    },
    "summit": {
-    "rate": 0.81,
+    "rate": 0.87,
     "causes": {
-     "bot": 108,
-     "time": 8,
-     "barrel": 26
+     "bot": 112,
+     "time": 1,
+     "barrel": 33
     },
-    "ladderJumps": 13
+    "ladderJumps": 16
    }
   },
   "normal": {
@@ -46,22 +42,20 @@
     "causes": {
      "barrel": 491
     },
-    "ladderJumps": 176
+    "ladderJumps": 163
    },
    "conveyors": {
     "rate": 0.65,
     "causes": {
-     "crate": 289,
-     "barrel": 60,
-     "time": 1
+     "crate": 338,
+     "barrel": 60
     },
-    "ladderJumps": 206
+    "ladderJumps": 205
    },
    "elevators": {
-    "rate": 0.69,
+    "rate": 0.67,
     "causes": {
-     "bolt": 279,
-     "fall": 17
+     "bolt": 322
     },
     "ladderJumps": 0
    },
@@ -77,35 +71,35 @@
   },
   "hard": {
    "girders": {
-    "rate": 0.58,
+    "rate": 0.57,
     "causes": {
-     "barrel": 442
+     "barrel": 445
     },
-    "ladderJumps": 307
+    "ladderJumps": 283
    },
    "conveyors": {
     "rate": 0.07,
     "causes": {
-     "crate": 887,
-     "barrel": 133
+     "crate": 893,
+     "barrel": 125
     },
-    "ladderJumps": 760
+    "ladderJumps": 771
    },
    "elevators": {
-    "rate": 0.96,
+    "rate": 0.83,
     "causes": {
-     "fall": 39
+     "bolt": 188
     },
     "ladderJumps": 0
    },
    "summit": {
-    "rate": 0.62,
+    "rate": 0.63,
     "causes": {
      "barrel": 156,
      "bot": 264,
-     "time": 3
+     "time": 2
     },
-    "ladderJumps": 133
+    "ladderJumps": 132
    }
   }
  }

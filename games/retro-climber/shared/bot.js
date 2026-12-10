@@ -79,8 +79,16 @@ export class Bot {
       return;
     }
     // 跳んでいる間は跳んだ向きを保つ（空中で止まると跳び越した物の上へ落ちる）
-    if (p.state === 'air') { if (this.airDir) o.x = this.airDir; return; }
-    this.airDir = 0;
+    if (p.state === 'air') {
+      if (this.airDir) {
+        o.x = this.airDir;
+        // 危険を跳び越すジャンプで、踏み切った足場の端を越えそうなら空中で戻す（第3面の上段でボルトを跳び越して穴へ落ちていた）
+        const q = this.airPlat;
+        if (q && !q.goal && ((this.airDir < 0 && p.x < q.x0 + 0.7) || (this.airDir > 0 && p.x > q.x1 - 0.7))) o.x = -this.airDir;
+      }
+      return;
+    }
+    this.airDir = 0; this.airPlat = null;
     if (p.state !== 'ground') return;
     // はしごの下: 樽が下りてくるはしごの真下からは横へよける（着地した樽は跳び越す）
     for (const b of g.barrels) {
@@ -98,8 +106,8 @@ export class Bot {
       if (Math.abs(dx) < 0.55) continue;               // もう間に合わない・重なり（無敵中など）
       // 空中にいる約 0.79 秒の真ん中で真上を通るように、近づく速さから跳ぶ距離を決める
       const lead = t.crate ? Math.max(0.75, Math.max(0, closing) * 0.395 + 0.2) : 0.75 + Math.max(0, closing) * 0.17;   // 木箱（遅い）は滞空の真ん中で越える
-      if (closing > 0.3 && Math.abs(dx) < lead) { o.jump = true; if (!o.x) o.x = Math.sign(dx); this.airDir = o.x; }
-      else if (closing <= 0.3 && Math.abs(dx) < 1.0 && Math.sign(dx) === Math.sign(o.x)) { o.jump = true; this.airDir = o.x; }   // 止まっている物・同じ向きの物は跳び越して進む
+      if (closing > 0.3 && Math.abs(dx) < lead) { o.jump = true; if (!o.x) o.x = Math.sign(dx); this.airDir = o.x; this.airPlat = g.stage.byId[p.plat] || null; }
+      else if (closing <= 0.3 && Math.abs(dx) < 1.0 && Math.sign(dx) === Math.sign(o.x)) { o.jump = true; this.airDir = o.x; this.airPlat = g.stage.byId[p.plat] || null; }   // 止まっている物・同じ向きの物は跳び越して進む
     }
     // 蒸気: 噴いている・予告中の噴き出し口の手前では待つ
     for (const v of g.stage.vents || []) {

@@ -326,7 +326,7 @@ test('難易度の目安（tools/clear-rate.mjs の記録・各面 100 回）: �
   // 面どうしの難しさの並びは、技（はしごから跳び降りる）を使わない自動プレイで比べる（12/10 に技を覚えさせる前と同じ物差し）。
   // 技を使うと第4面が 81%・第1面 69% になる（はしごの多い面ほど技が効く）。これは progress.json の「面の構成」の具体策に残した
   const base = noLeap || Object.fromEntries(Object.entries(result).map(([k, v]) => [k, Object.fromEntries(Object.entries(v).map(([s, r]) => [s, r.rate]))]));
-  assert.ok(base.normal.summit <= base.normal.girders + 0.1 && base.hard.summit <= base.hard.girders + 0.05, '最終面が第1面より大きくやさしくない（技なし）');
+  assert.ok(base.normal.summit <= base.normal.girders + 0.1 + 1e-9 && base.hard.summit <= base.hard.girders + 0.05 + 1e-9, '最終面が第1面より大きくやさしくない（技なし）');
   // 技は自動プレイを下手にしない（どの面・難易度でも、技なしより 3 点以上は下がらない）
   if (noLeap) for (const k of Object.keys(result)) for (const [id, r] of Object.entries(result[k])) assert.ok(r.rate >= noLeap[k][id] - 0.03, `${k} ${id}: 技あり ${r.rate} < 技なし ${noLeap[k][id]}`);
   const avg = (d) => Object.values(result[d]).reduce((a, r) => a + r.rate, 0) / 4;

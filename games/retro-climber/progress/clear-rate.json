@@ -1,5 +1,5 @@
 {
- "at": "2026-12-10T00:54:21.669Z",
+ "at": "2026-12-10T02:20:49.065Z",
  "runs": 100,
  "rule": "ミス 2 回以内でクリアした割合（やり直しでは出だしの間合いを変える）",
  "result": {
@@ -12,32 +12,27 @@
     "ladderJumps": 36
    },
    "conveyors": {
-    "rate": 0.58,
+    "rate": 0.64,
     "causes": {
-     "crate": 60,
-     "time": 27,
-     "steam": 36,
+     "crate": 407,
      "barrel": 11
     },
-    "ladderJumps": 4
+    "ladderJumps": 20
    },
    "elevators": {
-    "rate": 0.45,
+    "rate": 0.91,
     "causes": {
-     "fall": 378,
-     "bolt": 151,
-     "crush": 132,
-     "time": 1
+     "bolt": 121
     },
     "ladderJumps": 0
    },
    "summit": {
-    "rate": 0.94,
+    "rate": 0.93,
     "causes": {
-     "barrel": 11,
+     "barrel": 26,
      "bot": 58
     },
-    "ladderJumps": 20
+    "ladderJumps": 18
    }
   },
   "normal": {
@@ -51,29 +46,26 @@
    "conveyors": {
     "rate": 0.72,
     "causes": {
-     "crate": 259,
-     "time": 1,
+     "crate": 323,
      "barrel": 10
     },
     "ladderJumps": 105
    },
    "elevators": {
-    "rate": 0.76,
+    "rate": 0.67,
     "causes": {
-     "bolt": 197,
-     "fall": 38,
-     "time": 2
+     "bolt": 294
     },
     "ladderJumps": 0
    },
    "summit": {
-    "rate": 0.81,
+    "rate": 0.83,
     "causes": {
-     "bot": 167,
-     "time": 4,
+     "bot": 156,
+     "time": 3,
      "barrel": 12
     },
-    "ladderJumps": 6
+    "ladderJumps": 7
    }
   },
   "hard": {
@@ -82,31 +74,29 @@
     "causes": {
      "barrel": 474
     },
-    "ladderJumps": 156
+    "ladderJumps": 144
    },
    "conveyors": {
     "rate": 0.46,
     "causes": {
-     "crate": 474,
-     "barrel": 85,
-     "steam": 8
+     "crate": 487,
+     "barrel": 85
     },
     "ladderJumps": 591
    },
    "elevators": {
-    "rate": 0.85,
+    "rate": 0.87,
     "causes": {
-     "bolt": 71,
-     "fall": 49
+     "bolt": 130
     },
     "ladderJumps": 0
    },
    "summit": {
-    "rate": 0.61,
+    "rate": 0.62,
     "causes": {
      "barrel": 242,
      "bot": 141,
-     "time": 5
+     "time": 4
     },
     "ladderJumps": 200
    }
@@ -115,21 +105,21 @@
  "noLeap": {
   "easy": {
    "girders": 0.86,
-   "conveyors": 0.56,
-   "elevators": 0.45,
-   "summit": 0.9
+   "conveyors": 0.64,
+   "elevators": 0.91,
+   "summit": 0.89
   },
   "normal": {
    "girders": 0.69,
    "conveyors": 0.45,
-   "elevators": 0.76,
-   "summit": 0.78
+   "elevators": 0.67,
+   "summit": 0.79
   },
   "hard": {
    "girders": 0.58,
    "conveyors": 0.23,
-   "elevators": 0.85,
-   "summit": 0.58
+   "elevators": 0.87,
+   "summit": 0.59
   }
  },
  "noLeapNote": "はしごから横へ跳び降りる技を使わない自動プレイ（LEAP=0）のクリア率。同じ種（seed）で比較"

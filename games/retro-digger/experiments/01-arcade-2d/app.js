@@ -296,7 +296,7 @@ function frame(now) {
       { const w = g.enemies.filter((e) => e.alive && e.state === 'walk'), landed = new Set(w.filter((e) => stepLanded(e)));
         if (g.phase === 'play' && !g.player.moving && !g.tut && w.length) {
           const n = w.reduce((a, b) => (Math.hypot(a.x - g.player.x, a.y - g.player.y) < Math.hypot(b.x - g.player.x, b.y - g.player.y) ? a : b));
-          if (landed.has(n)) audio.play(n.type === 'fire' ? 'enemy-step-fire' : 'enemy-step', { pan: Math.max(-1, Math.min(1, (n.x - g.player.x) / 7)) * 0.7, gain: 0.8 });
+          if (landed.has(n)) { const dd = Math.hypot(n.x - g.player.x, n.y - g.player.y); audio.play(n.type === 'fire' ? 'enemy-step-fire' : 'enemy-step', { pan: Math.max(-1, Math.min(1, (n.x - g.player.x) / 7)) * 0.7, far: Math.max(0, Math.min(1, (dd - 2) / 8)), gain: 0.8 * Math.max(0.45, 1 - Math.max(0, dd - 2) / 14) }); } // 自走 158 回目: 遠い足音はこもって低く小さく
         } }
       if (g.phase === 'clear' && g.phaseT >= RULES.clearDuration) afterClear(); // 着地・得点・CLEAR の表示を見せてから
       else if (g.phase === 'over' && g.phaseT >= 0.1) { setTimeout(gameOver, 1800); g.phase = 'overShown'; }

@@ -132,7 +132,9 @@ export class WSGCore {
       if (!pick) continue;
       Object.assign(pick, { segs: layer.segs, si: 0, delay: Math.round((layer.at || 0) * this.sr), name, prio, start: this.frame, gain, tgt: 0,
         // 後ろの音はこもらせる（高い成分を削る）: 前後の聞き分けの手がかり。back 0 = 正面〜真横、1 = 真後ろ
-        lpk: 1 - 0.82 * Math.max(0, Math.min(1, +opts.back || 0)), lpz: 0 });
+        lpk: (1 - 0.82 * Math.max(0, Math.min(1, +opts.back || 0))) * (1 - 0.75 * farK(opts)), lpz: 0,
+        // 自走 158 回目: 遠い音は高い成分をさらに削り（こもる）、少し低く聞こえる。far 0 = 近い、1 = 遠い
+        pm: 1 - 0.14 * farK(opts) });
       balance(pick, (opts.pan || 0) + (layer.pan || 0));
       this.startSeg(pick);
     }
@@ -140,7 +142,7 @@ export class WSGCore {
   startSeg(v) {
     const g = v.segs[v.si];
     v.len = Math.max(CTRL, Math.round(g.d * this.sr)); v.t = 0;
-    v.cf = g.f; v.fr = Math.pow((g.f2 ?? g.f) / g.f, CTRL / v.len);
+    v.cf = g.f * (v.pm || 1); v.fr = Math.pow((g.f2 ?? g.f) / g.f, CTRL / v.len);
     v.cv = g.v; v.dv = (((g.v2 ?? g.v) - g.v) * CTRL) / v.len; v.w = g.w;
     [v.vibR, v.vibD] = g.vib || [0, 0]; [v.jitHz, v.jitS] = g.jit || [0, 0]; [v.tremR, v.tremD] = g.trem || [0, 0];
   }
@@ -310,3 +312,4 @@ function clip(x) {
   if (a <= 0.9) return x;
   return Math.sign(x) * (0.9 + 0.1 * Math.tanh((a - 0.9) / 0.1));
 }
+function farK(o) { return Math.max(0, Math.min(1, +o.far || 0)); }

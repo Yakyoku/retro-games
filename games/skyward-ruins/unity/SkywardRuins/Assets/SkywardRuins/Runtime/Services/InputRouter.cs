@@ -17,7 +17,8 @@ namespace SkywardRuins
     public static class TouchLayout
     {
         public static Rect Safe => Screen.safeArea;
-        public static float Unit => Mathf.Clamp(Mathf.Min(Safe.width, Safe.height) / 6.5f, 56f, 150f);  // 端末の大きさに合わせたボタン半径
+        // 端末の大きさに合わせたボタン半径。上下限 56〜150 は CSS ピクセル（画素比 2 の iPad 横で、画素のままだと 150 で頭打ちになり CSS で 75 と小さくなっていた。tools/webgl-shots.mjs の touchfit を DSF=2 で撮って確認）
+        public static float Unit { get { float k = PageState.PixelRatio; return Mathf.Clamp(Mathf.Min(Safe.width, Safe.height) / 6.5f, 56f * k, 150f * k); } }
         public static Vector2 AirButton => new Vector2(Safe.xMax - Unit * 1.25f, Safe.yMin + Unit * 2.75f);
         public static Vector2 GroundButton => new Vector2(Safe.xMax - Unit * 2.65f, Safe.yMin + Unit * 1.35f);
         public static float ButtonRadius => Unit * 0.95f;

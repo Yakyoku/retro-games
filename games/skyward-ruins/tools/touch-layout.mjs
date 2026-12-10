@@ -5,15 +5,18 @@
 const OLD = process.argv[2] === 'old';
 const devices = [
   // 名前, CSS ピクセルの幅・高さ, 安全領域の上・下・左・右
-  ['iPhone SE 縦', 375, 667, 20, 0, 0, 0], ['iPhone 15 縦', 393, 852, 59, 34, 0, 0], ['Pixel 8 縦', 412, 915, 24, 16, 0, 0],
-  ['iPhone 15 横', 852, 393, 0, 21, 59, 59], ['Pixel 8 横', 915, 412, 0, 16, 24, 0], ['iPad 縦', 820, 1180, 24, 20, 0, 0], ['iPad 横', 1180, 820, 24, 20, 0, 0],
+  // 最後は端末の画素比（テンプレートが最大 2 に抑える）。Unity は画素で計算するので、ボタンの上下限は画素比を掛けて CSS ピクセルに揃える
+  ['iPhone SE 縦', 375, 667, 20, 0, 0, 0, 2], ['iPhone 15 縦', 393, 852, 59, 34, 0, 0, 2], ['Pixel 8 縦', 412, 915, 24, 16, 0, 0, 2],
+  ['iPhone 15 横', 852, 393, 0, 21, 59, 59, 2], ['Pixel 8 横', 915, 412, 0, 16, 24, 0, 2], ['iPad 縦', 820, 1180, 24, 20, 0, 0, 2], ['iPad 横', 1180, 820, 24, 20, 0, 0, 2],
+  ['PC タッチ 横', 1366, 768, 0, 0, 0, 0, 1],
 ];
 const aspect = 224 / 288;
 let bad = 0;
-for (const [name, W, H, st, sb, sl, sr] of devices) {
+for (const [name, W, H, st, sb, sl, sr, dpr] of devices) {
   // Unity の座標は左下原点
   const safe = { xMin: sl, yMin: sb, w: W - sl - sr, h: H - st - sb }; safe.xMax = safe.xMin + safe.w;
-  const U = Math.min(Math.max(Math.min(safe.w, safe.h) / 6.5, 56), 150), R = U * 0.95, hitR = R * 1.15;
+  // 旧式（12/10 まで）は上下限が画素のままで、画素比 2 では CSS で 28〜75 になっていた
+  const k = OLD ? 1 : dpr, U = Math.min(Math.max(Math.min(safe.w, safe.h) * dpr / 6.5, 56 * k), 150 * k) / dpr, R = U * 0.95, hitR = R * 1.15;
   const air = [safe.xMax - U * 1.25, safe.yMin + U * 2.75], gnd = [safe.xMax - U * 2.65, safe.yMin + U * 1.35];
   const portrait = safe.w < safe.h;
   const reserve = portrait ? (OLD ? safe.h * 0.22 : Math.max(safe.h * 0.22, air[1] + R + 8 - safe.yMin)) : 0;

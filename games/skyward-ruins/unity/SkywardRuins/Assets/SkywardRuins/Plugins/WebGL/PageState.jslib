@@ -5,5 +5,11 @@ mergeInto(LibraryManager.library, {
     var el = document.documentElement;
     el.setAttribute('data-sr-flow', UTF8ToString(flowPtr));
     el.setAttribute('data-sr-mode', UTF8ToString(modePtr));
+  },
+  // 描画の画素とページの CSS ピクセルの比（テンプレートの devicePixelRatio は最大 2）。タッチのボタンの大きさを CSS ピクセルで決めるのに使う
+  SR_PixelRatio: function () {
+    var c = Module['canvas'];
+    if (!c || !c.clientWidth) return 1;
+    return c.width / c.clientWidth;
   }
 });

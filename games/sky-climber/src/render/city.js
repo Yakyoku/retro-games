@@ -372,7 +372,16 @@ export class City {
       const fur = [0xd9b37a, 0x6b4a2e, 0xf2efe8, 0x2a2622]; for (let k = 0; k < this.nDogs; k++) { const c = C(fur[(k * 3 + 1) % 4]); this.dogs.setColorAt(k, c); this.dogTails.setColorAt(k, c); for (let j = 0; j < 4; j++) this.dogLegs.setColorAt(k * 4 + j, c); }
       this.leash = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(this.nDogs * 7 * 6), 3)), new THREE.LineBasicMaterial({ color: 0xc8323c }));
       this.leash.frustumCulled = false; this.dogs.castShadow = true; this.dogs.frustumCulled = false; this.dogLegs.frustumCulled = false; this.dogTails.frustumCulled = false; this.group.add(this.dogs, this.dogLegs, this.dogTails, this.leash); }
-    if (night) { this.umbrellas = new THREE.InstancedMesh(mergeSimple([T(new THREE.ConeGeometry(0.62, 0.26, 10, 1, true), 0, 2.12, 0), T(new THREE.CylinderGeometry(0.012, 0.012, 0.9, 4), 0, 1.7, 0)]), new THREE.MeshStandardMaterial({ roughness: 0.4, side: THREE.DoubleSide }), this.nPeople);
+    /* スマートフォンを見ながら歩く人（215 回目）: 胸の前で両手で持つ画面と前腕。夜は画面が光る */
+    { this.nPhones = Math.ceil(this.nPeople / 8) + 1;
+      this.phones = new THREE.InstancedMesh(mergeSimple([T(new THREE.BoxGeometry(0.075, 0.15, 0.012), 0, 0, 0), T(new THREE.PlaneGeometry(0.066, 0.135), 0, 0, 0.0065)], [0x1a1c20, dark ? 0x9fd0ff : 0x2a3a4a]), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, emissive: dark ? 0x4a7aa8 : 0x000000 }), this.nPhones);
+      this.phoneArms = new THREE.InstancedMesh(mergeSimple([T(new THREE.CapsuleGeometry(0.04, 0.24, 2, 6), 0, 0, 0)], [0xffffff]), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }), this.nPhones * 2);
+      for (let k = 0; k < this.nPhones * 2; k++) this.phoneArms.setColorAt(k, C(0xf0c8a8));
+      this.phones.frustumCulled = false; this.phoneArms.frustumCulled = false; this.phones.count = 0; this.phoneArms.count = 0; this.group.add(this.phones, this.phoneArms); }
+    if (night) { const ug = mergeSimple([T(new THREE.ConeGeometry(0.62, 0.26, 10, 1, true), 0, 2.12, 0), T(new THREE.CylinderGeometry(0.012, 0.012, 0.9, 4), 0, 1.7, 0)]);
+      /* 傘の布を 1 枚おきに明るさを変える（215 回目）: 回したときに回っているのが見えるように（無地の円すいは回しても変わらない） */
+      { const pa = ug.attributes.position, col = new Float32Array(pa.count * 3); for (let v = 0; v < pa.count; v++) { const a = Math.atan2(pa.getZ(v), pa.getX(v)), seg = Math.floor(((a / (Math.PI * 2) + 1) % 1) * 10 + 0.5) % 10, k = pa.getY(v) > 1.9 && seg % 2 ? 0.62 : 1; col[v * 3] = col[v * 3 + 1] = col[v * 3 + 2] = k; } ug.setAttribute('color', new THREE.BufferAttribute(col, 3)); }
+      this.umbrellas = new THREE.InstancedMesh(ug, new THREE.MeshStandardMaterial({ roughness: 0.4, side: THREE.DoubleSide, vertexColors: true }), this.nPeople);
       const uc = [0xff5a6a, 0xffffff, 0x5ad0ff, 0xffd34a, 0x222222, 0xddffee]; for (let i = 0; i < this.nPeople; i++) this.umbrellas.setColorAt(i, C(r.pick(uc))); this.group.add(this.umbrellas); }
 
     // ---- 空のにぎわい（項目 25）: 飛行船・飛行機と飛行機雲・鳥の群れ ----
@@ -484,8 +493,8 @@ export class City {
       /* 立ち止まる人: 6 人に 1 人がときどき足を止め、ビルの方を振り向いてからまた歩く（速さはなめらかに落とす・上げる） */
       if (p.stop == null) { p.stop = 0; p.next = 4 + (i * 7.3) % 14; p.s = 1; p.dz = 0; p.dzv = 0;
         /* 歩き方の違う人を混ぜる: 7 人に 1 人は走る人（毎秒 3m・歩幅 1.1m・前かがみ・大きく弾む）、別の 7 人に 1 人はゆっくり歩くお年寄り（毎秒 0.6m・歩幅 0.45m・背を丸める・小さく揺れる） */
-        p.gait = i % 7 === 3 ? 'run' : i % 7 === 5 ? 'slow' : 'walk'; const G = { run: [3.0, 1.1, 0.08, 0.78, 0.16], slow: [0.6, 0.45, 0.018, 0.29, 0.22], walk: [Math.abs(p.v), 0.65, 0.045, 0.42, 0] }[p.gait];
-        p.v = G[0] * (p.gait === 'run' ? 1 : Math.sign(p.v || 1)); p.stride = G[1]; p.bobA = G[2]; p.legA = G[3]; p.lean = G[4];
+        p.gait = i % 7 === 3 ? 'run' : i % 7 === 5 ? 'slow' : 'walk'; p.phone = p.gait === 'walk' && i % 8 === 6; p.twirl = i % 4 === 1; const G = { run: [3.0, 1.1, 0.08, 0.78, 0.16], slow: [0.6, 0.45, 0.018, 0.29, 0.22], walk: [Math.abs(p.v), 0.65, 0.045, 0.42, 0] }[p.gait];
+        p.v = G[0] * (p.gait === 'run' ? 1 : Math.sign(p.v || 1)) * (p.phone ? 0.72 : 1);   /* 画面を見ながら歩く人はゆっくり */ p.stride = G[1]; p.bobA = G[2]; p.legA = G[3]; p.lean = G[4];
         /* 向きごとの歩く側（212 回目）: 歩道を進む向きで半分ずつに分ける（奥の歩道 2m は 1m ずつ、手前の 0.8m は 0.4m ずつ）。同じ側に混ぜて置くと、36 人の高画質ではすれ違いが 45cm 未満に 12〜13 回重なっていた */
         p.far = p.z > 5 || p.gait === 'run'; p.lj = (((i * 0.37) % 1) - 0.5) * (p.far ? 0.1 : 0.08); p.z = this.laneZ(p);
         /* 出だしで重ならない（212 回目）: 先に置いた人と同じ側で 1m 以内なら、1.2m ずつ先へずらす（もとは読み込んだ瞬間に重なって立つ人がいた） */
@@ -523,14 +532,22 @@ export class City {
       const vx = p.v * p.s; if (p.pairOf != null) { p.talkS = (p.talkS || 0) + ((p.talk || 0) - (p.talkS || 0)) * (1 - Math.exp(-dt * 3)); }
       const bob = Math.abs(Math.sin(p.ph)) * p.bobA * p.s;
       const look = (1 - p.s) * (p.dogWait ? -2.5 : 1.2 * (p.v > 0 ? 1 : -1));   /* 犬を待つ飼い主は後ろの犬の方へ振り向く */ const tside = p.pairOf != null ? -Math.sign(p.side) : (p.pairSide || 0), turn = -Math.sign(p.v) * tside * 0.45 * (p.talkS || 0);   /* 2 人連れが話すときは互いの方へ体を向ける */   /* 止まったらビル（-z）の方へ振り向く（上の主人公を見上げる） */
-      q.setFromEuler(new THREE.Euler(p.lean * p.s, (p.v > 0 ? Math.PI / 2 : -Math.PI / 2) - Math.atan2(p.dzv, Math.max(0.3, Math.abs(vx))) * Math.sign(p.v) + look + turn, Math.sin(p.ph) * 0.05 * p.s, 'YXZ'));   /* 前かがみは体の向きのあとに（走る人・お年寄り） */
+      const ph2 = p.phone && p.pairOf == null && !p.pairSide && !p.dogOwner; if (ph2) { p.luT = (p.luT ?? 3 + (i % 5)) - dt; if (p.luT < -1.3) p.luT = 5 + ((i * 1.7 + t) % 4); p.lookUp = (p.lookUp || 0) + ((p.luT < 0 ? 1 : 0) - (p.lookUp || 0)) * (1 - Math.exp(-dt * 5)); }   /* 画面を見ながら歩く人は 5〜9 秒ごとに 1.3 秒ほど顔を上げて前を見る */
+      q.setFromEuler(new THREE.Euler((p.lean + (ph2 ? 0.12 * (1 - p.lookUp) : 0)) * p.s, (p.v > 0 ? Math.PI / 2 : -Math.PI / 2) - Math.atan2(p.dzv, Math.max(0.3, Math.abs(vx))) * Math.sign(p.v) + look + turn, Math.sin(p.ph) * 0.05 * p.s, 'YXZ'));   /* 前かがみは体の向きのあとに（走る人・お年寄り） */
       m4.compose(P.set(p.x, -0.14 + bob, p.z + p.dz), q, one); this.people.setMatrixAt(i, m4);
       /* 脚: 三角波で一定の角速度に振る（着いている足が地面の上で滑らない。振り幅 ±0.42rad＝歩幅 0.65m） */
       for (const [k, sx] of [[0, -0.1], [1, 0.1]]) { const u = ((p.ph / Math.PI + k) % 2 + 2) % 2, tri = u < 1 ? 1 - 2 * u : -1 + 2 * (u - 1);
         this.legs.setMatrixAt(i * 2 + k, m4.clone().multiply(new THREE.Matrix4().makeTranslation(sx, 0.78 - bob, 0)).multiply(new THREE.Matrix4().makeRotationX(tri * p.legA))); }
-      if (this.umbrellas) this.umbrellas.setMatrixAt(i, m4);
+      if (this.umbrellas) { if (p.twirl) { const sp = t * 2.4 + i, Mx = this.um4 || (this.um4 = new THREE.Matrix4()); this.umbrellas.setMatrixAt(i, Mx.copy(m4).multiply(new THREE.Matrix4().makeTranslation(0, 1.25, 0)).multiply(new THREE.Matrix4().makeRotationX(-0.28)).multiply(new THREE.Matrix4().makeRotationY(sp)).multiply(new THREE.Matrix4().makeTranslation(0, -1.25, 0))); }   /* 4 人に 1 人は傘を肩にかけるように後ろへ傾け、くるくる回す（215 回目） */
+        else this.umbrellas.setMatrixAt(i, m4); }
+      if (ph2) { const k = (p.phoneIdx ??= this.phoneN = (this.phoneN || 0) + 1, p.phoneIdx - 1); if (k < this.nPhones) { const u = p.lookUp || 0, py = 1.2 - 0.12 * u, pz = 0.24 - 0.04 * u;
+          this.phones.setMatrixAt(k, m4.clone().multiply(new THREE.Matrix4().makeTranslation(0, py, pz)).multiply(new THREE.Matrix4().makeRotationX(-0.7 - 0.6 * u)));
+          for (const [j, sx] of [[0, -1], [1, 1]]) { if (this.umbrellas && j === 0) { this.phoneArms.setMatrixAt(k * 2, new THREE.Matrix4().makeScale(0, 0, 0)); continue; }   /* 雨の夜は片手に傘、片手で画面 */ const a = new THREE.Vector3(sx * 0.17, 1.13, 0.02), b = new THREE.Vector3(sx * 0.045, py - 0.03, pz - 0.02), mid = a.clone().add(b).multiplyScalar(0.5), dirv = b.clone().sub(a), len = dirv.length();
+            this.phoneArms.setMatrixAt(k * 2 + j, m4.clone().multiply(new THREE.Matrix4().compose(mid, new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dirv.normalize()), new THREE.Vector3(1, len / 0.32, 1)))); }
+          this.phones.count = Math.max(this.phones.count, k + 1); this.phoneArms.count = this.phones.count * 2; } }
     }
     this.people.instanceMatrix.needsUpdate = true; this.legs.instanceMatrix.needsUpdate = true; if (this.umbrellas) this.umbrellas.instanceMatrix.needsUpdate = true;
+    if (this.phones) { this.phones.instanceMatrix.needsUpdate = true; this.phoneArms.instanceMatrix.needsUpdate = true; }
     if (this.dogs) this.updateDogs(dt, t);
     // 飛行船・飛行機・鳥の群れ
     if (this.blimp) {

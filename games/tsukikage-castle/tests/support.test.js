@@ -647,3 +647,16 @@ test('割り当ての図と一覧の説明の行はスマホで 10 CSS px 以上
   const ms = ui.menuScale({ screen: 'settings', menu: { items: [{ label: 'a' }] } }, { w: W, h: H }, s, { cssPx: 2 });
   assert.ok(28 * ms / 2 >= 10, `説明の行 ${(28 * ms / 2).toFixed(1)} CSS px`);
 });
+
+test('背の低い横画面の操作説明は、あいている高さの分だけ図をさらに大きくする（上限 HOWTO_KMAX）', async () => {
+  const { UI, HOWTO_K, HOWTO_KMAX } = await import('../shared/ui.js');
+  const ui = new UI(), app = { screen: 'howto' };
+  for (const [w, h, dpr] of [[568, 320, 2], [667, 375, 2], [844, 390, 3]]) {
+    const W = w * dpr, H = h * dpr, s = Math.min(W / 1920, H / 1080), pw = Math.min(W - 40 * s, 1240 * s);
+    const k = ui.howtoK(app, pw, s, { cssPx: dpr }, H);
+    assert.ok(k > HOWTO_K && k <= HOWTO_KMAX, `${w}×${h}: ${k.toFixed(2)}`);
+    assert.ok(250 * s * k + 344 * s <= H + 1e-6, `${w}×${h}: 図が画面の高さに収まる`);
+    assert.ok(14 * s * k / dpr >= 9.5, `${w}×${h}: 図の中のいちばん小さい文字 ${(14 * s * k / dpr).toFixed(1)} CSS px`);
+  }
+  assert.equal(ui.howtoK(app, 1000, 0.5, { cssPx: 2 }), HOWTO_K, '高さを渡さなければ従来の倍率');
+});

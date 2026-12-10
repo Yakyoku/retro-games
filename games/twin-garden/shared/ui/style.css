@@ -40,15 +40,15 @@ ruby rt { font-size: max(0.5em, 9px); letter-spacing: 0; opacity: 0.86; font-wei
 .gem { opacity: .55; } .gem.got { opacity: 1; filter: drop-shadow(0 0 4px rgba(255, 255, 255, .6)); }
 
 .banner { position: absolute; left: 50%; top: calc(var(--hud-h) + 3vmin); transform: translate(-50%, 0); /* 盤の上端に寄せる（盤の中央を隠さない） */ z-index: 6; pointer-events: none; text-align: center;
-  padding: 1.4vmin 3vmin; border-radius: 2vmin; background: rgba(6, 14, 10, .62); border: 1px solid var(--line); backdrop-filter: blur(6px); width: max-content; max-width: min(86%, max(50%, 34rem)); /* left 50% のままだと中身に合わせた幅が画面の半分で止まり、スマホで細長くなる */ }
+  padding: 1.4vmin 3vmin; border-radius: 2vmin; background: rgba(6, 14, 10, .62); border: 1px solid var(--line); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); width: max-content; max-width: min(86%, max(50%, 34rem)); /* left 50% のままだと中身に合わせた幅が画面の半分で止まり、スマホで細長くなる */ }
 .banner h2 { margin: 0 0 .2em; font-size: clamp(22px, 5vmin, 96px); letter-spacing: .06em; color: var(--accent); text-shadow: 0 3px 0 rgba(0,0,0,.35); }
 .banner h2.bad { color: #ff8b8b; }
 .banner p { margin: .2em 0; font-size: clamp(14px, 2.4vmin, 44px); }
 
 .menu { position: absolute; inset: 0; z-index: 10; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 40%, rgba(30, 60, 40, .55), rgba(4, 8, 6, .9)); }
-.menu.over-game { background: rgba(4, 10, 7, .62); backdrop-filter: blur(3px); }
+.menu.over-game { background: rgba(4, 10, 7, .62); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
 .panel { width: min(92vw, 880px); max-height: 92%; overflow: auto; padding: clamp(16px, 3.2vmin, 56px) clamp(18px, 4vmin, 64px); border-radius: clamp(14px, 2.4vmin, 32px);
-  background: var(--glass); border: 1px solid var(--line); box-shadow: 0 20px 80px rgba(0, 0, 0, .5); backdrop-filter: blur(10px); font-size: clamp(15px, 2.3vmin, 40px); }
+  background: var(--glass); border: 1px solid var(--line); box-shadow: 0 20px 80px rgba(0, 0, 0, .5); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); font-size: clamp(15px, 2.3vmin, 40px); }
 .panel h1 { margin: 0; font-size: 2.1em; letter-spacing: .08em; text-align: center; background: linear-gradient(90deg, #ff7b7f, #ffe08a 50%, #6fbaff); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .panel .sub { text-align: center; color: var(--muted); margin: .2em 0 .8em; letter-spacing: .3em; font-size: .8em; }
 .logo { display: flex; justify-content: center; gap: 1.6em; margin-bottom: .4em; }

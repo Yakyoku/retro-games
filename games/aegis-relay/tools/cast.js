@@ -10,7 +10,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const { chromium } = createRequire(import.meta.url)('playwright');
 const DIR = path.join(__dirname, '..', 'shared', 'cast');
 const KINDS = ['scout', 'diver', 'gunner', 'lancer', 'slicer', 'spinner', 'twinM', 'weaver', 'core'];
-const LIMIT = { iou: 0.75, hue: 40 };
+const LIMIT = { iou: 0.75, hue: 40 }; // 179 回目: 不透明度のしきい値 60→110（177 回目の敵の外光〈不透明度 0.3〉を体の形・色に数えない）
 
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage();
@@ -25,8 +25,8 @@ const LIMIT = { iou: 0.75, hue: 40 };
       const s = document.createElement('canvas'); s.width = s.height = 48; const sx = s.getContext('2d'); sx.drawImage(c, x0, y0, x1 - x0 + 1, y1 - y0 + 1, 0, 0, 48, 48);
       const e = sx.getImageData(0, 0, 48, 48).data, mask = []; let hx = 0, hy = 0;
       for (let i = 0; i < 48 * 48; i++) {
-        const r = e[i * 4] / 255, g = e[i * 4 + 1] / 255, bl = e[i * 4 + 2] / 255, a = e[i * 4 + 3]; mask.push(a > 60 ? 1 : 0);
-        const mx = Math.max(r, g, bl), mn = Math.min(r, g, bl); if (a <= 60 || mx < 0.24 || (mx - mn) / mx < 0.35) continue;
+        const r = e[i * 4] / 255, g = e[i * 4 + 1] / 255, bl = e[i * 4 + 2] / 255, a = e[i * 4 + 3]; mask.push(a > 110 ? 1 : 0);
+        const mx = Math.max(r, g, bl), mn = Math.min(r, g, bl); if (a <= 110 || mx < 0.24 || (mx - mn) / mx < 0.35) continue;
         let h = mx === r ? ((g - bl) / (mx - mn)) % 6 : mx === g ? (bl - r) / (mx - mn) + 2 : (r - g) / (mx - mn) + 4; h *= Math.PI / 3; hx += Math.cos(h); hy += Math.sin(h);
       }
       out[k] = { mask, hue: ((Math.atan2(hy, hx) * 180 / Math.PI) + 360) % 360 };

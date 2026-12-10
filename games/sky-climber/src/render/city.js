@@ -361,6 +361,17 @@ export class City {
     this.heroW = heroW;
     { const lg = this.legs.geometry, lm = this.legs.material; this.legs = new THREE.InstancedMesh(lg, lm, this.nPeople * 2); this.legs.castShadow = true; this.group.add(this.legs); }
     this.people.castShadow = true; this.group.add(this.people);
+    /* 犬の散歩（213 回目・項目「動き」13）: 奥の歩道を +x へ歩く人のうち 1〜2 人が犬を連れる。犬は体・頭・鼻先・耳を 1 つにまとめた形、脚 4 本としっぽは別に動かす。引き綱は線でたるませる */
+    { this.nDogs = this.nPeople >= 20 ? 2 : 1;
+      const dg = mergeSimple([T(new THREE.CapsuleGeometry(0.1, 0.3, 3, 8), 0, 0.33, 0, Math.PI / 2), T(new THREE.SphereGeometry(0.085, 10, 8), 0, 0.45, 0.27), T(new THREE.BoxGeometry(0.07, 0.06, 0.1), 0, 0.42, 0.36), T(new THREE.SphereGeometry(0.02, 6, 4), 0, 0.445, 0.41),
+        T(new THREE.ConeGeometry(0.035, 0.08, 5), -0.05, 0.53, 0.25, 0, 0, 0.35), T(new THREE.ConeGeometry(0.035, 0.08, 5), 0.05, 0.53, 0.25, 0, 0, -0.35), T(new THREE.TorusGeometry(0.075, 0.012, 4, 12), 0, 0.4, 0.2, Math.PI / 2 - 0.5)],
+        [0xffffff, 0xffffff, 0xffffff, 0x151515, 0xffffff, 0xffffff, 0xd8342c]);
+      this.dogs = new THREE.InstancedMesh(dg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), this.nDogs);
+      this.dogLegs = new THREE.InstancedMesh(mergeSimple([T(new THREE.CapsuleGeometry(0.026, 0.17, 2, 5), 0, -0.1, 0)], [0xffffff]), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), this.nDogs * 4);
+      this.dogTails = new THREE.InstancedMesh(mergeSimple([T(new THREE.CapsuleGeometry(0.02, 0.16, 2, 5), 0, 0.09, 0)], [0xffffff]), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), this.nDogs);
+      const fur = [0xd9b37a, 0x6b4a2e, 0xf2efe8, 0x2a2622]; for (let k = 0; k < this.nDogs; k++) { const c = C(fur[(k * 3 + 1) % 4]); this.dogs.setColorAt(k, c); this.dogTails.setColorAt(k, c); for (let j = 0; j < 4; j++) this.dogLegs.setColorAt(k * 4 + j, c); }
+      this.leash = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(this.nDogs * 7 * 6), 3)), new THREE.LineBasicMaterial({ color: 0xc8323c }));
+      this.leash.frustumCulled = false; this.dogs.castShadow = true; this.dogs.frustumCulled = false; this.dogLegs.frustumCulled = false; this.dogTails.frustumCulled = false; this.group.add(this.dogs, this.dogLegs, this.dogTails, this.leash); }
     if (night) { this.umbrellas = new THREE.InstancedMesh(mergeSimple([T(new THREE.ConeGeometry(0.62, 0.26, 10, 1, true), 0, 2.12, 0), T(new THREE.CylinderGeometry(0.012, 0.012, 0.9, 4), 0, 1.7, 0)]), new THREE.MeshStandardMaterial({ roughness: 0.4, side: THREE.DoubleSide }), this.nPeople);
       const uc = [0xff5a6a, 0xffffff, 0x5ad0ff, 0xffd34a, 0x222222, 0xddffee]; for (let i = 0; i < this.nPeople; i++) this.umbrellas.setColorAt(i, C(r.pick(uc))); this.group.add(this.umbrellas); }
 
@@ -394,6 +405,40 @@ export class City {
   }
   // cam: カメラのワールド位置（雲を正対させる）
   /** 歩行者の歩く側の z（進む向きで歩道を半分ずつ使う。lj はその中での人ごとのずれ） */
+  /** 犬の散歩（213 回目）。飼い主は奥の歩道を +x へ歩く 1 人歩きの人。犬は飼い主の内側（向かいの列の側）0.5m を、ふだんは 0.4〜1.1m 先を小走りで行き、
+      8〜14 秒ごとに 2 秒ほど立ち止まって地面のにおいをかぐ（頭を下げ、しっぽを大きく振る）。犬が 0.5m より後ろに残ると引き綱が張り、飼い主は振り向いて立ち止まって待つ。
+      すれ違う人には、飼い主と犬を 2 人連れと同じ幅のかたまりとしてよけてもらう（pairSide） */
+  updateDogs(dt, t) {
+    const ps = this.peopleState;
+    if (!this.dogState) { this.dogState = [];
+      for (let i = 0; i < this.nPeople && this.dogState.length < this.nDogs; i++) { const p = ps[i]; if (p.pairOf === undefined) return;
+        if (i % 4 !== 2 || !p.far || p.v < 0 || p.gait !== 'walk' || p.pairOf != null || p.pairSide || ps.some((o) => o.pairOf === i)) continue;
+        p.lj = 0; p.z = this.laneZ(p); p.pairSide = 1; p.pairT = i * 1.3; p.dogOwner = true; p.next = 99;
+        this.dogState.push({ o: i, x: p.x + 0.8, vx: p.v, lead: 0.8, sniff: 0, nextSniff: 5 + this.dogState.length * 4, ph: 0, wag: 0, tailA: 0 }); }
+      if (this.dogState.length < this.nDogs) { this.dogs.count = this.dogState.length; this.dogTails.count = this.dogState.length; this.dogLegs.count = this.dogState.length * 4; } }
+    const m4 = this.m4, q = this.q, P = new THREE.Vector3(), one = this.one, lp = this.leash.geometry.attributes.position, la = lp.array;
+    this.dogState.forEach((d, k) => { const p = ps[d.o], dir = Math.sign(p.v);
+      if (Math.abs(d.x - p.x) > 40) d.x += Math.sign(p.x - d.x) * 148;   /* 飼い主が端から反対の端へ回ったら犬も一緒に */
+      d.nextSniff -= dt; if (d.nextSniff <= 0 && d.sniff <= 0 && ps.some((o) => o !== p && o.v * p.v > 0 && (p.x - o.x) * dir > -0.5 && (p.x - o.x) * dir < 3.2 && Math.abs(o.z + (o.dz || 0) - p.z - p.dz - 0.25) < 0.8)) d.nextSniff = 0.5;   /* すぐ後ろに人がいるときは立ち止まらない（後ろの人が止まった犬にぶつかっていた） */
+      if (d.nextSniff <= 0 && d.sniff <= 0) { d.sniff = 1.8 + (k * 0.7 + t * 0.13) % 0.9; d.nextSniff = 8 + (k * 5.3 + t * 0.37) % 6; }
+      d.sniff = Math.max(0, d.sniff - dt);
+      const leadT = 0.75 + 0.35 * Math.sin(t * 0.37 + k * 2.1), rel = (d.x - p.x) * dir;
+      const want = d.sniff > 0 ? 0 : Math.max(0, Math.min(2.6, Math.abs(p.v * p.s) + (leadT - rel) * 1.6));
+      d.vx += (want * dir - d.vx) * (1 - Math.exp(-dt * 6)); d.x += d.vx * dt; d.lead = (d.x - p.x) * dir;
+      p.dogFront = Math.max(0, d.lead + 0.3); p.dogBack = Math.max(0, 0.3 - d.lead); p.dogWait = d.lead < -0.5; if (p.dogWait) p.stop = Math.max(p.stop, 0.25);   /* 犬が後ろに残ったら飼い主は待つ */
+      const sp = Math.abs(d.vx); d.ph += dt * Math.PI * sp / 0.32;   /* 歩幅 0.32m の小走り（脚の振りと進む速さを合わせて足を滑らせない） */
+      const sniffK = Math.min(1, d.sniff * 3, (d.sniff > 0 ? 1 : 0)); d.sn = (d.sn || 0) + (sniffK - (d.sn || 0)) * (1 - Math.exp(-dt * 6));
+      const z = p.z + p.dz + 0.5, bob = Math.abs(Math.sin(d.ph)) * 0.018 * Math.min(1, sp);
+      q.setFromEuler(new THREE.Euler(0.22 * d.sn, dir > 0 ? Math.PI / 2 : -Math.PI / 2, 0, 'YXZ')); m4.compose(P.set(d.x, -0.14 + bob - 0.03 * d.sn, z), q, one); this.dogs.setMatrixAt(k, m4);
+      for (let j = 0; j < 4; j++) { const fx = j % 2 ? 0.065 : -0.065, fz = j < 2 ? 0.15 : -0.15, u = ((d.ph / Math.PI + (j === 0 || j === 3 ? 0 : 1)) % 2 + 2) % 2, tri = u < 1 ? 1 - 2 * u : -1 + 2 * (u - 1);   /* 対角の脚が組になる速歩 */
+        this.dogLegs.setMatrixAt(k * 4 + j, m4.clone().multiply(new THREE.Matrix4().makeTranslation(fx, 0.25, fz)).multiply(new THREE.Matrix4().makeRotationX(tri * 0.5 * Math.min(1, sp / 0.6)))); }
+      d.wag += dt * (8 + 6 * d.sn); const wagA = (0.35 + 0.35 * d.sn) * Math.sin(d.wag);
+      this.dogTails.setMatrixAt(k, m4.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0.4, -0.21)).multiply(new THREE.Matrix4().makeRotationY(wagA)).multiply(new THREE.Matrix4().makeRotationX(-0.7)));
+      /* 引き綱: 飼い主の内側の手（高さ 0.9m）から首輪（0.4m）へ。間が 1.4m より短いほどたるむ */
+      const hx = p.x + dir * 0.08, hy = 0.76, hz = p.z + p.dz + 0.22, cx = d.x + dir * 0.2 * Math.cos(0.22 * d.sn), cy = 0.27 - 0.08 * d.sn + bob, cz = z, L = Math.hypot(cx - hx, cy - hy, cz - hz), sag = Math.max(0, 1.4 - L) * 0.45;
+      let o = k * 42; for (let n = 0; n < 7; n++) { for (const s2 of [n / 7, (n + 1) / 7]) { la[o++] = hx + (cx - hx) * s2; la[o++] = hy + (cy - hy) * s2 - sag * 4 * s2 * (1 - s2); la[o++] = hz + (cz - hz) * s2; } } });
+    this.dogs.instanceMatrix.needsUpdate = true; this.dogLegs.instanceMatrix.needsUpdate = true; this.dogTails.instanceMatrix.needsUpdate = true; lp.needsUpdate = true;
+  }
   /** その人が横（dir の向き）へよけると物にぶつかるか（212 回目） */
   obsBlocked(p, dir) { const zc = p.z + (p.dz || 0), zt = zc + dir * 0.3; for (const ob of this.walkObs || []) if (Math.abs(p.x - ob.x) < ob.hx + 2 && Math.abs(zt - ob.z) < ob.hz + 0.3 && Math.abs(zt - ob.z) < Math.abs(zc - ob.z)) return true; return false; }
   laneZ(p) { if (p.gait === 'run') return 23.7; return (p.far ? (p.v > 0 ? 24.25 : 25.3) : (p.v > 0 ? 2.6 : 3.0)) + (p.lj || 0); }   /* 走る人は奥の歩道の縁石の側の列（z 23.7）を +x の向きへ走る。歩く人は +x へ 24.25（2 人連れの連れは 24.75）、−x へ 25.3（212 回目。歩く人の列に入ると後ろにつくしかなく、ほとんど歩く速さになっていた） */
@@ -458,7 +503,7 @@ export class City {
       /* 2 人連れは 2 人の真ん中を中心に、幅 0.25m ぶん広い 1 つのかたまりとしてよけ合う（211 回目。もとのままだと連れの側の人とぶつかった） */
       const pz = p.z + (p.pairSide ? p.pairSide * 0.25 : 0), pw = p.pairSide ? 0.25 : 0; let bestA = 9, leadA = 9, lead = null, leadZ = 0, leadW = 0;
       for (let j = 0; j < this.nPeople; j++) { if (j === i) continue; const o = this.peopleState[j]; if (o.pairOf != null) continue; const oz = o.z + (o.pairSide ? o.pairSide * 0.25 : 0), ow = o.pairSide ? 0.25 : 0; if (Math.abs(oz - pz) > 0.9 + pw + ow) continue; const ahead = (o.x - p.x) * Math.sign(p.v);
-        if (o.v * p.v > 0) { let aw = ahead; if (aw < -74) aw += 148; else if (aw > 74) aw -= 148;   /* 端で反対側へ回った人も前の人として数える */
+        if (o.v * p.v > 0) { let aw = ahead; if (aw < -74) aw += 148; else if (aw > 74) aw -= 148; aw -= (p.dogFront || 0) + (o.dogBack || 0);   /* 犬を連れた人は犬の先・後ろまでを体の長さとして間をあける（213 回目） */   /* 端で反対側へ回った人も前の人として数える */
           if (aw > 0.05 && aw < 0.8 + Math.abs(p.v) * 1.2 && aw < leadA && Math.abs(oz + (o.dz || 0) - pz - p.dz) < 0.45 + pw + ow && Math.abs(o.v * o.s) < Math.abs(p.v) - 0.05) { leadA = aw; lead = o; leadZ = oz + (o.dz || 0); leadW = ow; } continue; }
         if (ahead > -0.5 && ahead < Math.max(4, 1.4 * (Math.abs(p.v * p.s) + Math.abs(o.v * o.s))) && ahead < bestA) { bestA = ahead; const gap = pz - oz, dir = Math.abs(gap) > 0.02 ? Math.sign(gap) : (p.v > 0 ? 1 : -1); dzT = dir * Math.max(0, 0.6 + pw + ow - Math.abs(gap)) / (this.obsBlocked(o, -dir) ? 1 : 2) * 1.15; } }   /* 相手の脇に物があれば自分が全部よける */   /* 見始める距離は 4m か、近づく速さ × 1.4 秒の長いほう（212 回目。走る人とは 4m では間に合わなかった）。いちばん近くに来る相手に合わせる（最初に見つけた相手で決めると、混んだ歩道で手前の人とぶつかっていた） */
       /* 物をよける（212 回目）: 進む先 3m（速い人は 1.8 秒ぶん）に置いてある物（バス停）が自分の通り道にかかっていたら、近いほうの脇へ 0.3m 空けて回る */
@@ -477,7 +522,7 @@ export class City {
       if (p.pairSide) { p.pairT += dt; p.talk = Math.max(0, Math.sin(p.pairT * 0.45)) > 0.75 ? 1 : 0; p.talkS = (p.talkS || 0) + (p.talk - (p.talkS || 0)) * (1 - Math.exp(-dt * 3)); } }
       const vx = p.v * p.s; if (p.pairOf != null) { p.talkS = (p.talkS || 0) + ((p.talk || 0) - (p.talkS || 0)) * (1 - Math.exp(-dt * 3)); }
       const bob = Math.abs(Math.sin(p.ph)) * p.bobA * p.s;
-      const look = (1 - p.s) * 1.2 * (p.v > 0 ? 1 : -1); const tside = p.pairOf != null ? -Math.sign(p.side) : (p.pairSide || 0), turn = -Math.sign(p.v) * tside * 0.45 * (p.talkS || 0);   /* 2 人連れが話すときは互いの方へ体を向ける */   /* 止まったらビル（-z）の方へ振り向く（上の主人公を見上げる） */
+      const look = (1 - p.s) * (p.dogWait ? -2.5 : 1.2 * (p.v > 0 ? 1 : -1));   /* 犬を待つ飼い主は後ろの犬の方へ振り向く */ const tside = p.pairOf != null ? -Math.sign(p.side) : (p.pairSide || 0), turn = -Math.sign(p.v) * tside * 0.45 * (p.talkS || 0);   /* 2 人連れが話すときは互いの方へ体を向ける */   /* 止まったらビル（-z）の方へ振り向く（上の主人公を見上げる） */
       q.setFromEuler(new THREE.Euler(p.lean * p.s, (p.v > 0 ? Math.PI / 2 : -Math.PI / 2) - Math.atan2(p.dzv, Math.max(0.3, Math.abs(vx))) * Math.sign(p.v) + look + turn, Math.sin(p.ph) * 0.05 * p.s, 'YXZ'));   /* 前かがみは体の向きのあとに（走る人・お年寄り） */
       m4.compose(P.set(p.x, -0.14 + bob, p.z + p.dz), q, one); this.people.setMatrixAt(i, m4);
       /* 脚: 三角波で一定の角速度に振る（着いている足が地面の上で滑らない。振り幅 ±0.42rad＝歩幅 0.65m） */
@@ -486,6 +531,7 @@ export class City {
       if (this.umbrellas) this.umbrellas.setMatrixAt(i, m4);
     }
     this.people.instanceMatrix.needsUpdate = true; this.legs.instanceMatrix.needsUpdate = true; if (this.umbrellas) this.umbrellas.instanceMatrix.needsUpdate = true;
+    if (this.dogs) this.updateDogs(dt, t);
     // 飛行船・飛行機・鳥の群れ
     if (this.blimp) {
       /* 大きさと速さの釣り合い（147〜150 回目に表で確認）: 飛行船は全長約 30m（実物の半分）なので、見かけの速さが実物（時速 40〜50km）に合うよう

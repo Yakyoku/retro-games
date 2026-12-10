@@ -609,3 +609,20 @@ test('狭い横画面の操作説明は図を 1 枚ずつ大きく出し、←�
   assert.equal(ui.howtoK({ screen: 'settings' }, 600, 0.3, { cssPx: 2 }), 0, '操作説明だけ');
   assert.equal(ui.howtoK(app, 600, 0.3, {}), 0, 'VR の板は従来どおり');
 });
+
+test('狭い横画面の操作説明は 4 枚目「きまり」に説明の行をまとめ、板に収まる大きさで折り返す', async () => {
+  const { UI } = await import('../shared/ui.js');
+  const ui = new UI(), got = [];
+  let fz = 0; const ctx = { set font(f) { fz = parseFloat(f.split(' ')[1]); }, get font() { return ''; }, measureText: (t) => ({ width: [...t].length * fz }) };
+  ui.text = (c, str, x, y, size) => got.push({ str, x, y, size });
+  const lines = ['Quest 3: 左スティック 移動・右 A ジャンプ・右トリガー 攻撃・右 B ポーズ・メニューはレーザーとトリガー', '鎧を着ていれば 1 回は耐える。鎧が壊れた後に当たるとやられる。穴・水・溶岩は即死', '攻撃ボタン長押しで連射。武器は拾うと持ち替え（槍・短剣・斧・火炎）。ボスは攻撃の後の隙に 1.5 倍のダメージ', '高難度: 残機 3・180 秒・跳んだら向きを変えられない ／ 易しい: 残機 5・300 秒・中間地点が多い・空中で少し寄せられる'];
+  const s = 0.5, w = 1000 * s, h = 226 * s; ui.howtoRules(ctx, lines, w, h, s);
+  assert.equal(got.map((g) => g.str).join('').replace(/ /g, ''), lines.join('').replace(/ /g, ''), '文字を落とさない（折り返しの空白は除く）');
+  assert.ok(got.every((g) => [...g.str].length * g.size <= w - 70 * s + 1e-6), '板の幅に収まる');
+  assert.ok(got[0].y - got[0].size / 2 >= 0 && got.at(-1).y + got.at(-1).size / 2 <= h, '板の高さに収まる');
+  const { HOWTO_K } = await import('../shared/ui.js');
+  assert.ok(got[0].size * HOWTO_K >= 22 * s * 1.3, `図と同じ倍率で、元の説明の行（22）の 1.3 倍以上: ${(got[0].size * HOWTO_K / s).toFixed(0)}`);
+  const app = { howtoPages: 4, howtoPage: 3, audio: { sfx() {} } };
+  const adj = (d) => { const n = app.howtoPages || 3; app.howtoPage = ((app.howtoPage || 0) + d + n) % n; };
+  adj(1); assert.equal(app.howtoPage, 0); adj(-1); assert.equal(app.howtoPage, 3);
+});

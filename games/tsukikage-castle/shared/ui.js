@@ -243,7 +243,8 @@ export class UI {
     for (const it of items) if (it.info && !it.art) infoLines(it);
     ctx.restore();
     const HF = this.howtoK(app, pw0, s, opt); // 狭い横画面の操作説明は図を 1 枚ずつ HF 倍で
-    const ih = (it) => (it.art ? it.h * s * (HF && it.art === 'controls' ? HF : 1) * (this.portrait ? (it.art === 'controls' ? 3.6 : it.art === 'keymap' ? 1.8 : 1) : 1) : it.info ? Math.max(infoH, it._wl.length * 30 * s + 16 * s) : lh); // 縦長は図を縦に 3 枚並べる
+    app.howtoPages = HF ? 4 : 3; if (HF) this.menuBig = true; // 4 枚目は説明の行（きまり）。案内の行も大きく
+    const ih = (it) => (it.art ? it.h * s * (HF && it.art === 'controls' ? HF : 1) * (this.portrait ? (it.art === 'controls' ? 3.6 : it.art === 'keymap' ? 1.8 : 1) : 1) : it.info ? (HF ? 0 : Math.max(infoH, it._wl.length * 30 * s + 16 * s)) : lh); // HF のときは説明の行を図の 4 枚目「きまり」にまとめる // 縦長は図を縦に 3 枚並べる
     const hTotal = items.reduce((a, it) => a + ih(it), 0) + 110 * s;
     const pw = pw0;
     const isTitle = app.screen === 'title';
@@ -270,13 +271,16 @@ export class UI {
       const h = ih(it);
       const label = typeof it.label === 'function' ? it.label() : it.label;
       if (yy + h > y - 10 * s && yy < y + visH + 10 * s) {
-        if (HF && it.art === 'controls') { const pg = app.howtoPage || 0, NM = ['キーボード', 'コントローラー', 'タッチ'], sel = true;
-          ctx.save(); ctx.translate(x, yy); ctx.scale(HF, HF); this.controlsArt(ctx, 0, 0, pw / HF, (h - 40 * s) / HF, s, app, pg); ctx.restore();
+        if (HF && it.art === 'controls') { const pg = Math.min(app.howtoPage || 0, 3), NM = ['キーボード', 'コントローラー', 'タッチ', 'きまり'], sel = true;
+          ctx.save(); ctx.translate(x, yy); ctx.scale(HF, HF);
+          if (pg < 3) this.controlsArt(ctx, 0, 0, pw / HF, (h - 40 * s) / HF, s, app, pg);
+          else this.howtoRules(ctx, items.filter((o) => o.info && !o.art).map((o) => (typeof o.label === 'function' ? o.label() : o.label)), pw / HF, (h - 40 * s) / HF, s);
+          ctx.restore();
           if (sel) { ctx.strokeStyle = C.gold; ctx.lineWidth = 2 * s; roundRect(ctx, x + 34 * s, yy + 2 * s, pw - 68 * s, h - 42 * s, 16 * s); ctx.stroke(); }
-          this.text(ctx, `◀　${NM[pg]}　${pg + 1} / 3　▶`, x + pw / 2, yy + h - 18 * s, 26 * s, sel ? C.gold : C.dim, 'center', SANS, 700);
+          this.text(ctx, `◀　${NM[pg]}　${pg + 1} / 4　▶`, x + pw / 2, yy + h - 18 * s, 26 * s, sel ? C.gold : C.dim, 'center', SANS, 700);
           this.hits.push({ i, x: rect.x + x, y: rect.y + yy, w: pw, h, adj: true }); }
         else if (it.art === 'keymap') this.keymapArt(ctx, x, yy, pw, h, s, app); else if (it.art === 'padmap') this.withMin(PAD_MIN_CSS * (opt.cssPx || 0), () => this.padmapArt(ctx, x, yy, pw, h, s, app)); // コントローラーの図の役目の名前（15）はスマホで 5〜6 CSS px だったので最小を上げる（丸の中は 1 文字にしたので重ならない） else if (it.art) this.controlsArt(ctx, x, yy, pw, h, s, app);
-        else if (it.info) { const L = it._wl || [label]; L.forEach((ln, j) => this.text(ctx, ln, x + 40 * s, yy + h / 2 + (j - (L.length - 1) / 2) * 30 * s, 22 * s, C.dim, 'left', SANS, 500, false)); }
+        else if (it.info) { if (!HF) { const L = it._wl || [label]; L.forEach((ln, j) => this.text(ctx, ln, x + 40 * s, yy + h / 2 + (j - (L.length - 1) / 2) * 30 * s, 22 * s, C.dim, 'left', SANS, 500, false)); } }
         else {
           const sel = i === mn.sel;
           if (sel) { this.selY = this.selY == null || this.selMenu !== mn ? yy : this.selY + (yy - this.selY) * 0.3; this.selMenu = mn; // 選択の帯は滑って移る
@@ -338,6 +342,16 @@ export class UI {
   }
   // 操作説明の図: キーボード・コントローラー・タッチの 3 枚。ボタンの絵に役目を添える
   // 狭い横画面（3 枚並べると 1 枚の幅が 230 CSS px 未満）の操作説明は、図を 1 枚ずつ 1.7 倍で出す（図の中の文字が 3〜7 → 6〜11 CSS px）
+  howtoRules(ctx, lines, w, h, s) { // 狭い横画面の操作説明の 4 枚目: 説明の行を図と同じ倍率の板に折り返して並べる（文字が収まる大きさまで下げる）
+    let fz = 34 * s, out; const LH = (o) => o.reduce((a, l) => a + (l ? 1.22 : 0.45), 0) * fz;
+    for (; ; fz -= 1 * s) {
+      ctx.font = `500 ${fz}px ${SANS}`; out = [];
+      for (const ln of lines) { let cur = ''; for (const ch of ln) { if (ctx.measureText(cur + ch).width > w - 70 * s && cur) { out.push(cur); cur = ch.trim() ? ch : ''; } else cur += ch; } if (cur) out.push(cur); out.push(null); }
+      out.pop(); if (LH(out) <= h - 24 * s || fz <= 12 * s) break;
+    }
+    let y = h / 2 - LH(out) / 2 + 0.61 * fz; // 段落の間は 0.45 行
+    for (const ln of out) { if (ln) { this.text(ctx, ln, 40 * s, y, fz, '#d4cdbd', 'left', SANS, 500, false); y += 1.22 * fz; } else y += 0.45 * fz; }
+  }
   howtoK(app, pw, s, opt) { if (app.screen !== 'howto' || this.portrait || !opt.cssPx) return 0; return (pw - 116 * s) / 3 / opt.cssPx < 230 ? HOWTO_K : 0; }
   controlsArt(ctx, x, y, pw, h, s, app, only = null) {
     const n = only != null ? 1 : 3, gap = 18 * s, P = this.portrait || only != null, cw = P ? pw - 80 * s : (pw - 80 * s - gap * (n - 1)) / n, ch = P ? (h - 12 * s - gap * (n - 1)) / n : h - 12 * s, now = app.t || 0;

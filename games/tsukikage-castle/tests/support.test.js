@@ -660,3 +660,10 @@ test('背の低い横画面の操作説明は、あいている高さの分だ�
   }
   assert.equal(ui.howtoK(app, 1000, 0.5, { cssPx: 2 }), HOWTO_K, '高さを渡さなければ従来の倍率');
 });
+
+test('操作説明の「戻る」はスマホで大きくし、幅の足りない画面の案内は短い言い方にする', async () => {
+  const src = (await import('node:fs')).readFileSync(new URL('../shared/ui.js', import.meta.url), 'utf8');
+  assert.match(src, /HF \? Math\.max\(30 \* s, Math\.min\(MENU_MIN_CSS \* opt\.cssPx, lh \* 0\.6\)\) : 30 \* s/, '1 枚ずつの操作説明の項目は 13 CSS px まで（行の高さの 0.6 まで）');
+  assert.match(src, /if \(fit < HINT_MIN_CSS \* opt\.cssPx\) \{ const sh = /, '収まらないときは短い案内');
+  const { HOWTO_KP } = await import('../shared/ui.js'); assert.equal(HOWTO_KP, 2.45);
+});

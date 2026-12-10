@@ -460,7 +460,8 @@ export class World {
         const sp = Math.hypot(m.vx, m.vy), prev = m.head;
         /* 動き 3 番（自走 171）: 向きは「今の速度」ではなく、追従の時定数 τ（＝1/追従の速さ、最大 HEAD_LEAD_MAX 秒）ぶん先の速度（速度＋加速度×τ）へ向ける。
            一定の割合で曲がるとき、追いかけの遅れがちょうど打ち消される（以前はドリフトリングが進む向きより中央 11°・最大 49° 遅れて横滑りに見えた） */
-        const hk = 9 * Math.min(1, sp / 5), tau = Math.min(HEAD_LEAD_MAX, 1 / Math.max(hk, 1e-3));
+        const hk = 9 * Math.min(1, sp / 5); let tau = Math.min(HEAD_LEAD_MAX, 1 / Math.max(hk, 1e-3));
+        { const av = (m.axv || 0) * m.vx + (m.ayv || 0) * m.vy; if (av < 0) tau = Math.min(tau, 0.5 * (m.vx * m.vx + m.vy * m.vy) / -av); } // 自走 185: 減速中は先読みで進む向きの前向きの成分が半分より減らないように（急に止まると先読みが後ろを向き、止まる間際に振り返っていた）
         if (e.look != null) { const nh = dampAngle(m.head, e.look, 10, dt), dh = Math.atan2(Math.sin(nh - m.head), Math.cos(nh - m.head)), mx = 14 * dt; m.head += Math.max(-mx, Math.min(mx, dh)); } /* 自走 174: 振り向きは最大 14 rad/s（ボスが右向きに産むニットが 180° 振り向くとき、30fps で 1 コマ 48° 回っていた） */ // ニット: 身震いの間に突進する向きへ振り向く（以前は突進が始まってから向き、最大 47° ずれた）
         else if (sp > 0.6) m.head = dampAngle(m.head, Math.atan2(m.vy + (m.ayv || 0) * tau, m.vx + (m.axv || 0) * tau), hk, dt); /* 動き 3 番（自走 149）: 遅いときほどゆっくり向く。U ターンの底で速さが落ち、進む向きが一気に回って 30fps で 1 コマ 47° 跳んでいた */
         const w = Math.atan2(Math.sin(m.head - prev), Math.cos(m.head - prev)) / dt;
@@ -495,7 +496,7 @@ export class World {
         step: (leg = 0) => { if (x > 0 && x < FIELD_W && this.t - (this.lastStep || -9) > 0.06) { this.lastStep = this.t; this.sfxOut.push(stepSound(s.stageIndex, Math.abs(m.vx + s.scrollSpeed), leg)); } }, // 足音（画面内だけ・60ms に 1 回まで）。アプリが sync のあとで鳴らす
         scroll, floor: (wx) => floorAt(s.stage, wx), ceil: (wx) => ceilAt(s.stage, wx) }); // 動き（2026-12-09）: 足を地面（ワールド座標）に置くための scroll と地形の高さ
       m.cx = m.obj.position.x; m.cy = m.obj.position.y; m.anchored = !!e.anchored; m.flip = !!e.flip;
-      if (m.chains) this.updateChains(m, e, dt);
+      if (m.chains) this.updateChains(m, e, dt, s);
       this.typeFx(m, e, x, y, dt, s);
     }
     // 消えた敵: 画面内なら、撃たれた向きへ弾かれて回りながら縮み、破片が飛ぶ
@@ -658,12 +659,15 @@ export class World {
     }
   }
   // 触手（ベルレ積分の鎖）: 根元は模型に付き、先は慣性と抵抗で遅れて付いてくる
-  updateChains(m, e, dt) {
+  updateChains(m, e, dt, s = null) {
     if (!m.cs) m.cs = m.chains.map((c) => { const [x, y] = this.toField(m, c.ax, c.ay); return { c, n: Array.from({ length: c.n }, (_, i) => ({ x: x + i * c.seg * 0.5, y, px: x + i * c.seg * 0.5, py: y })) }; });
     // 動き 22 番（自走 156）: 1/120 秒の固定刻みを実時間で積み立てて回す（以前は round(dt/h) 回で、90Hz は 1 刻み＝0.75 倍速・144Hz は 1.2 倍速、端数も捨てていた）
     const h = 1 / 120; m.chAcc = Math.min(0.1, (m.chAcc || 0) + dt); let steps = 0; while (m.chAcc >= h - 1e-9) { m.chAcc -= h; steps++; }
     const [cx0, cy0] = this.toField(m, 0, 0), R0 = (m.r || 0.4) * 0.8; // 体（円）の中へ入らない
     const scrollV = m.anchored ? -(this.scrollSpeed || 0) : 0;
+    // 動き 22 番（自走 185）: 触手も面の媒質に従う（破片・倒れた敵と同じ MEDIUM）。抵抗: 薄い空気は従来どおり（1 刻み ×0.9）、体液・花芯は重く、真空は軽く長く揺れる。
+    // 浮き沈み: 空気では先が少し垂れ、体液では少し浮く。ゆらぎ: 体液・花芯では大きくたなびき、花芯は鼓動で外へ押される
+    const md = mediumOf(s ? s.stageIndex : 0), keep = Math.exp(-(12.64 + (md.drag - 2.2)) * h), lift = md.lift * 0.35, swayK = 0.8 * (1 + md.sway * 0.6);
     for (const ch of m.cs) {
       const c = ch.c, nodes = ch.n, [ax, ay] = this.toField(m, c.ax, c.ay);
       let bx = c.bx || 0, by = c.by || 0; if (m.flip) { bx = -bx; by = -by; }
@@ -671,8 +675,9 @@ export class World {
         if (ch === m.cs[0]) m.chT = (m.chT ?? this.t) + h; /* ゆらぎの時刻も刻みで進める（描画の速さによらず同じ力の列） */
         const u = (st + 1) / steps; nodes[0].x = ch.lx == null ? ax : ch.lx + (ax - ch.lx) * u; nodes[0].y = ch.ly == null ? ay : ch.ly + (ay - ch.ly) * u; /* 根元はコマの間を刻みごとに補間（30Hz で根元が 1 刻みに跳ぶと先の遅れが変わっていた） */
         for (let i = 1; i < nodes.length; i++) {
-          const nd = nodes[i], vx = (nd.x - nd.px) * 0.9, vy = (nd.y - nd.py) * 0.9;
-          nd.px = nd.x; nd.py = nd.y; nd.x += vx + (bx + Math.sin(m.chT * 3 + i + m.phase) * 0.8) * h * h * 60 + scrollV * h; nd.y += vy + by * h * h * 60 + Math.cos(m.chT * 2.3 + i * 1.7 + m.phase) * 0.0015;
+          const nd = nodes[i], vx = (nd.x - nd.px) * keep, vy = (nd.y - nd.py) * keep;
+          let pxF = 0, pyF = 0; if (md.pulse) { const hb = heartbeat(m.chT), ddx = nd.x - nodes[0].x, ddy = nd.y - nodes[0].y, dd = Math.hypot(ddx, ddy) || 1; pxF = md.pulse * hb * ddx / dd * 0.6; pyF = md.pulse * hb * ddy / dd * 0.6; }
+          nd.px = nd.x; nd.py = nd.y; nd.x += vx + (bx + pxF + Math.sin(m.chT * 3 + i + m.phase) * swayK) * h * h * 60 + scrollV * h; nd.y += vy + (by + lift * i / nodes.length + pyF) * h * h * 60 + Math.cos(m.chT * 2.3 + i * 1.7 + m.phase) * 0.0015 * (1 + md.sway);
         }
         for (let it = 0; it < 2; it++) for (let i = 1; i < nodes.length; i++) {
           const a2 = nodes[i - 1], b2 = nodes[i], dx = b2.x - a2.x, dy = b2.y - a2.y, d = Math.hypot(dx, dy) || 1e-4, k = (d - c.seg) / d;

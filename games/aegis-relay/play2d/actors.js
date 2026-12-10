@@ -7,6 +7,7 @@ import { buildArea, islandSpanAt } from '../shared/area-gen.js';
 import { TAU, lerp, clamp, smooth, easeOut, easeBack } from './util.js';
 import { BANKS } from './sprites/player.js';
 import { PANEL_TRACE } from './sprites/ground.js';
+import { eyeLayout } from './faces.js';
 
 const W = FIELD.W, H = FIELD.H;
 const angDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; else if (d < -Math.PI) d += TAU; return d; };
@@ -431,15 +432,12 @@ export function createActors(R, A, fx, terrain) {
   const hexRgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
   const coreMood = { game: {}, port: {} }, arcMood = { game: {}, port: {} };
   // ── 敵の顔つき: 種類ごとに目の数・位置・大きさが違う。自機を目で追い、撃たれると目をつぶる ──
-  const FACES = { scout: [[-1.7, 2.3, 1.25], [1.7, 2.3, 1.25]], weaver: [[0, 0, 2.3]], slicer: [[0, 0, 2.1]], gunner: [[-2.3, 1.2, 1.5], [2.3, 1.2, 1.5]], spinner: [[0, 0, 2]],
-    diver: [[-1.5, 3, 1.2], [1.5, 3, 1.2]], lancer: [[-2.5, 5, 1.7], [2.5, 5, 1.7]], twinL: [[-2.6, 0.5, 1.9]], twinR: [[2.6, 0.5, 1.9]], twinM: [[0, 0, 3.2]] };
+  // ── 敵の顔つき: 種類ごとに目の数・位置・大きさが違う（並びは faces.js）。自機を目で追い、撃たれると目をつぶる ──
   function face(c, e, s, x, y, sc, fl, F) {
-    const eyes = FACES[e.type]; if (!eyes) return;
+    const eyes = eyeLayout(e.type, F.portrait); if (!eyes) return;
     const rot = (e.type === 'scout' || e.type === 'diver' ? s.rot || 0 : 0) + (e.type === 'diver' || /^twin/.test(e.type) ? 0 : s.ln || 0), cs = Math.cos(rot), sn = Math.sin(rot), two = eyes.length > 1;
     const m = s.mk = easeMood(s.mk, e.telegraph ? 1 : 0, F.dt), mad = m > 0.5; // 134 回目: 怒り顔へ 約 0.25 秒かけて移る（白目・瞳の色、まゆの角度を補間）
-    const big = F.portrait ? 1 : two ? 1.15 : e.type === 'twinM' ? 1.15 : e.type === 'spinner' || e.type === 'slicer' ? 1.6 : 1.3, /* 175 回目: 顔が点に見えた spinner・slicer はさらに大きく */ spread = F.portrait || !two ? 1 : 1.1; /* 174 回目: プレイ中は目を大きく（数 px につぶれて顔が読めなかった）。紹介の絵はそのまま */
-    for (const [ex1, ey0, r1] of eyes) {
-      const ex0 = ex1 * spread, r0 = r1 * big;
+    for (const [ex0, ey0, r0] of eyes) {
       const ex = x + (ex0 * cs - ey0 * sn) * sc, ey = y + (ex0 * sn + ey0 * cs) * sc, r = r0 * sc, dx = F.ppx - ex, dy = F.ppy - ey, d = Math.hypot(dx, dy) || 1, sd = Math.sign(ex0);
       c.fillStyle = '#0a0612'; c.beginPath(); c.arc(ex, ey, r * 1.22, 0, TAU); c.fill();
       if (fl > 0.25) { c.strokeStyle = '#fff'; c.lineWidth = r * 0.4; c.lineCap = 'round'; c.beginPath(); c.moveTo(ex - r * 0.7, ey - r * 0.5); c.lineTo(ex + r * 0.5, ey); c.lineTo(ex - r * 0.7, ey + r * 0.5); c.stroke(); continue; } // 撃たれた: ぎゅっと目をつぶる

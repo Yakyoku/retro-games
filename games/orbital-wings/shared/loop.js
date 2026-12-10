@@ -18,3 +18,12 @@ export class FixedStep {
     return this.alpha = Math.max(0, Math.min(1, this.acc / TICK));
   }
 }
+
+// 見た目の動き（ばね・待機・表情など）の経過時間（2026-12-10）: ふだんは描画の実時間だが、
+// ゲームが遅くなった時（1 フレームに進める tick の上限に当たった時）は、ゲームの時間の進み（tick ＋ 補間）に合わせる。
+// ゲームが止まっている時（一時停止・タイトルの演出）は実時間のまま（待機の動きを止めない）
+export function animDt(st, g, alpha, realDt) {
+  if (!g) return realDt;
+  const gp = (g.tickN || 0) + (alpha || 0), gd = st.gp === undefined ? realDt : (gp - st.gp) * TICK; st.gp = gp;
+  return gd > 1e-6 ? Math.min(realDt, gd) : realDt;
+}

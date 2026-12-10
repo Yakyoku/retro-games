@@ -2,6 +2,7 @@
 // 1u = S px。ワールド座標（y 上向き）をそのまま使えるよう変換行列を設定して描く。
 // 絵は分割してある: kit2d.js（塗りの道具・スプライトの置き場）、fx2d.js（粒子・爆発）、
 // sprites2d.js（自機・弾・雑魚敵）、bosses2d.js（ボス 7 体）、background2d.js（背景・地形）。
+import { animDt } from '../shared/loop.js';
 import { moodFrom } from '../shared/face.js';
 import { separate } from '../shared/crowd.js';
 import { VIEW_W, VIEW_H } from '../shared/config.js';
@@ -122,8 +123,9 @@ export class Render2D {
 
   // ---- 1 フレーム -------------------------------------------------------------
   render(g, alpha, now) {
-    const dt = this.lastNow ? clamp(now - this.lastNow, 0, 0.1) : 1 / 60; this.lastNow = now;
-    this.autoQuality(dt);
+    const realDt = this.lastNow ? clamp(now - this.lastNow, 0, 0.1) : 1 / 60; this.lastNow = now;
+    this.autoQuality(realDt);
+    const dt = animDt(this.adt || (this.adt = {}), g, alpha, realDt);   // 見た目の動きはゲームが遅くなった時はゲームの時間で（shared/loop.js）
     const ctx = this.ctx, S = this.S, fx = this.fx;
     if (!g) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, this.bw, this.bh); return; }
     if (g.stage !== this.stage) this.setStage(g.stage);

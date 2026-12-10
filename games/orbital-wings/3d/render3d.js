@@ -1,6 +1,7 @@
 // ORBITAL WINGS 3D — three.js の描画（通常画面と WebXR の両方）
 // 座標: 戦場の箱（vol）の中心を原点に、ローカル x = ワールド x − カメラ − 16、y = y − 9、z = −（ゲームの z）（奥が −z）。
 // 描画位置はゲームの当たり判定の位置そのもの（見た目と判定を一致させる）。
+import { animDt } from '../shared/loop.js';
 import { moodFrom } from '../shared/face.js';
 import { mediumOf } from '../shared/medium.js';
 import * as THREE from 'three';
@@ -325,8 +326,9 @@ export class Render3D {
 
   // ---- 1 フレーム ---------------------------------------------------------------
   render(g, alpha, now) {
-    const dt = this.lastNow ? Math.min(0.1, now - this.lastNow) : 1 / 60; this.lastNow = now;
-    this.autoQuality(dt);
+    const realDt = this.lastNow ? Math.min(0.1, now - this.lastNow) : 1 / 60; this.lastNow = now;
+    this.autoQuality(realDt);
+    const dt = animDt(this.adt || (this.adt = {}), g, alpha, realDt);   // 見た目の動きはゲームが遅くなった時はゲームの時間で（shared/loop.js）
     this.now = now; this.dt = dt;
     const xrOn = this.renderer.xr.isPresenting;
     if (xrOn !== this.xrMode) this.setXRMode(xrOn);

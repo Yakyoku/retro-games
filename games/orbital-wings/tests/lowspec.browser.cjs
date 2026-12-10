@@ -30,8 +30,25 @@ const OUT = process.argv[2] || '.';
     });
     await pg.waitForTimeout(2500);
     await pg.evaluate(() => { __mark = __ow.game.tickN; __rec.length = 0; });
-    await pg.keyboard.down('ArrowUp'); await pg.waitForTimeout(400); await pg.keyboard.up('ArrowUp'); await pg.waitForTimeout(1600);
+    // 押す長さはゲームの時間で 24 tick（遅い時も同じ量だけ押す。12/10 から）
+    await pg.keyboard.down('ArrowUp'); await pg.waitForFunction(() => __ow.game.tickN - __mark >= 24, null, { polling: 16, timeout: 20000 }); await pg.keyboard.up('ArrowUp'); await pg.waitForFunction(() => __ow.game.tickN - __mark >= 100, null, { timeout: 30000 });
     const { rec, crops } = await pg.evaluate(() => ({ rec: __rec, crops: __crops }));
+    // ウォーカーの足（12/10）: ゲームを先へ進めて画面内のウォーカーを見つけ、描画ループのまま 6 tick ごと（ゲームの時間）に 10 コマ切り抜く
+    const walk = await pg.evaluate(async () => {
+      const g = __ow.game, R = __ow.renderer; __ow.paused = true;
+      const ft = () => g.enemies.find((q) => q.type === 'walker' && !q.dead && q.anchor === 'f' && q.jump === 0 && q.crouch === 0 && q.y > 2.6 && q.x > g.camX + 10 && q.x < g.camX + 24);
+      let w = null; for (let i = 0; i < 9000 && !(w = ft()); i++) { g.tick({ my: 0.1 }); __ow.handleEvents(g.drainEvents()); }
+      if (!w) return null;
+      const m0 = g.tickN, out = []; let next = 0; const orig = R.render;
+      R.render = function (gg, a, now) { const r = orig.call(R, gg, a, now); const t = gg.tickN + (a || 0) - m0;
+        if (t >= next && out.length < 10) { const S = R.S, px = (w.x - R.cam) * S, py = (18 - w.y + 0.2) * S, h = 1.3 * S, c = document.createElement('canvas'); c.width = 120; c.height = 120;
+          c.getContext('2d').drawImage(R.canvas, px - h, py - h, h * 2, h * 2, 0, 0, 120, 120); out.push({ t: +t.toFixed(1), u: +(w.walk % 10).toFixed(2), url: c.toDataURL('image/png') }); next += 6; }
+        return r; };
+      __ow.paused = false; const t0 = performance.now();
+      await new Promise((res) => { const chk = () => (out.length >= 10 || performance.now() - t0 > 20000 ? res() : setTimeout(chk, 50)); chk(); });
+      R.render = orig; return out;
+    });
+    sheet.walk = sheet.walk || []; if (walk) sheet.walk.push({ rate, crops: walk });
     const iv = rec.slice(1).map((r, i) => r.wall - rec[i].wall).sort((x, y) => x - y);
     const q = (p) => +iv[Math.min(iv.length - 1, Math.floor(p * iv.length))].toFixed(1);
     const span = (rec[rec.length - 1].wall - rec[0].wall) / 1000, ticks = rec[rec.length - 1].t - rec[0].t;
@@ -43,11 +60,12 @@ const OUT = process.argv[2] || '.';
   }
   // 連続コマ（1 段 = 1 つの速さ。題はゲームの時間）
   const ctx = await b.newContext(); const pg = await ctx.newPage();
-  const url = await pg.evaluate(async (rows) => {
-    const W = 130, H = 150, c = document.createElement('canvas'); c.width = W * 10; c.height = H * rows.length; const x = c.getContext('2d'); x.fillStyle = '#111'; x.fillRect(0, 0, c.width, c.height);
+  const url = await pg.evaluate(async ([rows, walkRows]) => {
+    const W = 130, H = 150, c = document.createElement('canvas'); c.width = W * 10; c.height = H * rows.length * 2; const x = c.getContext('2d'); x.fillStyle = '#111'; x.fillRect(0, 0, c.width, c.height);
     for (let r = 0; r < rows.length; r++) for (let i = 0; i < rows[r].crops.length; i++) { const im = new Image(); im.src = rows[r].crops[i].url; await im.decode(); x.drawImage(im, i * W + 5, r * H + 2, 120, 120); x.fillStyle = '#fff'; x.font = '13px sans-serif'; x.fillText(`CPU×${rows[r].rate} +${rows[r].crops[i].t.toFixed(1)}t`, i * W + 6, r * H + 140); }
+    for (let r = 0; r < walkRows.length; r++) for (let i = 0; i < walkRows[r].crops.length; i++) { const cr = walkRows[r].crops[i], im = new Image(); im.src = cr.url; await im.decode(); const y0 = (rows.length + r) * H; x.drawImage(im, i * W + 5, y0 + 2, 120, 120); x.fillStyle = '#fff'; x.font = '13px sans-serif'; x.fillText(`足 ×${walkRows[r].rate} +${cr.t}t`, i * W + 6, y0 + 138); }
     return c.toDataURL();
-  }, sheet.rows);
+  }, [sheet.rows, sheet.walk || []]);
   fs.writeFileSync(path.join(OUT, 'motion-lowspec.png'), Buffer.from(url.split(',')[1], 'base64'));
   fs.writeFileSync(path.join(OUT, 'lowspec.json'), JSON.stringify(result, null, 1) + '\n');
   console.log(JSON.stringify(result));

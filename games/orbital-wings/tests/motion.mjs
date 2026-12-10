@@ -3,6 +3,7 @@
 // 長さの単位はゲーム内の 1 単位。歩く敵（ウォーカー）の背丈が約 1.6 単位なので、1 単位 ≒ 1 m として本物の目安と比べる。
 // 描画の式（2d/sprites2d.js の drawWalker）と同じ式で足の位置を出す。式を変えたらここも合わせる（WALKER_GAIT）。
 import { Game } from '../shared/game.js';
+import { animDt, FixedStep } from '../shared/loop.js';
 import { writeFileSync } from 'node:fs';
 import { WALKER_GAIT, drawAngle } from '../shared/gait.js';
 import { blink, shipIdle, GLANCE } from '../shared/idle.js';
@@ -459,5 +460,16 @@ const stat = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y
 }
 
 const file = process.argv[2];
+// 28 低スペック: ゲームが 1 フレームの上限（5 tick）に当たって遅くなった時、見た目の動きの経過時間（animDt）がゲームの時間に合うか
+{
+  const res = [];
+  for (const frameMs of [16.7, 50, 100, 160]) {
+    const g = { tickN: 0 }, fs = new FixedStep(), st = {}; let now = 0, sumA = 0, sumG = 0, sumR = 0; fs.advance(now, () => g.tickN++);
+    for (let i = 0; i < 60; i++) { const t0 = g.tickN + fs.alpha; now += frameMs / 1000; const a = fs.advance(now, () => g.tickN++); const real = Math.min(0.1, frameMs / 1000); const d = animDt(st, g, a, real); if (i > 2) { sumA += d; sumG += (g.tickN + a - t0) / 60; sumR += real; } }
+    res.push({ frameMs, gameSpeed: +(sumG / sumR).toFixed(2), animVsGame: +(sumA / sumG).toFixed(3) });
+  }
+  out.animDt = res;
+}
 const s = JSON.stringify(out, null, 1);
 if (file) writeFileSync(file, s + '\n'); else console.log(s);
+

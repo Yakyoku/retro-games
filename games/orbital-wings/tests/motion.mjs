@@ -126,11 +126,11 @@ const stat = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y
 // ---- 13・17・24: 敵ごとの大きさと速さ、同じ群れの動きのばらつき、重なり ----
 {
   const types = {};
-  let overlaps = 0, pairs = 0, overRaw = 0, overNew = 0; const byPair = {};
+  let overlaps = 0, pairs = 0, overRaw = 0, overNew = 0; const byPair = {}; const offStep = []; let offN = 0, offJerk = 0;   // 見た目のずらしの 1 tick の動き（がたつかないか）
   const waves = new Map();
   for (let st = 1; st <= 7; st++) {
     const g = new Game({ stage: st, difficulty: 'normal', lives: 99, mode: 'practice', seed: 11 + st, invincible: true });
-    const last = new Map(), dst = new Map();   // dst: 描画の向き（shared/gait.js drawAngle）
+    const last = new Map(), dst = new Map(), offPrev = new Map();   // dst: 描画の向き（shared/gait.js drawAngle）
     for (let n = 0; n < 60 * 150 && !g.boss; n++) {
       g.tick({ my: Math.sin(n / 50) * 0.5 });
       g.drainEvents();
@@ -150,6 +150,7 @@ const stat = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y
       }
       // 重なり: 描画と同じく見た目の位置（shared/crowd.js で離した位置）で数える。描かれない待機中（delay）は除く
       separate(g.enemies, (e) => e._m || (e._m = {}), 1 / 60);
+      for (const e of g.enemies) if (e._m && e._m.cx !== undefined) { const p = offPrev.get(e.id); if (p) { const ax = e._m.cx - p[0], ay = e._m.cy - p[1]; offStep.push(Math.hypot(ax, ay)); if (p[2] !== undefined) { offN++; if (Math.hypot(ax - p[2], ay - p[3]) > 0.03) offJerk++; } } offPrev.set(e.id, [e._m.cx, e._m.cy, p ? e._m.cx - p[0] : undefined, p ? e._m.cy - p[1] : undefined]); }
       const vis = list.filter((e) => !(e.delay > 0));
       const P = (e) => CROWD.types[e.type] && e._m ? [e.x + (e._m.cx || 0), e.y + (e._m.cy || 0)] : [e.x, e.y];
       for (let i = 0; i < vis.length; i++) for (let j = i + 1; j < vis.length; j++) {
@@ -173,7 +174,8 @@ const stat = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y
       walker: { speed: v, legLength: L, froude: +(v * v / (9.8 * L)).toFixed(2), duty: WALKER_GAIT.DUTY, gait: WALKER_GAIT.DUTY < 0.5 ? '走り（両足が浮く瞬間あり）' : '歩き', stepsPerSec: +(2 * v / cyc).toFixed(2), strideLegLengths: +(cyc / L).toFixed(2), stepsPerSecWithOldDuty055: +(2 * v / (2 * WALKER_GAIT.A / 0.55)).toFixed(2) },
       falling: 'rock・pebble は落ちる物（重力で速くなる）なので自分で動く種類から外した。落下の重力の値はルールなので変えない' };
   }
-  out.enemyOverlap = { pairs, overlaps, ratio: +(overlaps / (pairs || 1)).toFixed(4), withoutSeparation: overRaw, ratioWithout: +(overRaw / (pairs || 1)).toFixed(4), byPair };
+  out.enemyOverlap = { pairs, overlaps, ratio: +(overlaps / (pairs || 1)).toFixed(4), withoutSeparation: overRaw, ratioWithout: +(overRaw / (pairs || 1)).toFixed(4), byPair,
+    offsetStep: (() => { const v = offStep.sort((a, b) => a - b); return { p99: +v[Math.floor(v.length * 0.99)].toFixed(4), max: +v[v.length - 1].toFixed(4), jerkRatio: +(offJerk / (offN || 1)).toFixed(5), note: '1 tick のずらしの変化（単位）。jerkRatio は向きが 0.03 以上急に変わった tick の割合' }; })() };
 }
 
 // ---- 7・21: 待機（自機の浮遊・翼の揺れ）と、ピコのまばたきの間隔 ----

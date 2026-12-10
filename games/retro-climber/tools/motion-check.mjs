@@ -115,7 +115,16 @@ const res = await page.evaluate(async () => {
   // ---- 10. 傾いた足場での足の浮き・めり込み: 体の中心は足場の面に乗る。左右の足（中心から ±0.09m）と面の高さの差（cm）
   { let worst = 0, where = '';
     for (const st of STAGES) for (const p of st.platforms) { const sl = (p.y1 - p.y0) / (p.x1 - p.x0); const d = Math.abs(sl) * 0.09 * 100; if (d > worst) { worst = d; where = `${st.id}/${p.id}`; } }
-    out.contact = { worstFootGapCm: +worst.toFixed(1), at: where, footIK: false }; }
+    // 実際に立たせて測る: いちばん傾いた足場の傾きで、足の裏（靴底の箱の下面の 4 隅）と面の差の最大（cm）。足首を合わせる前（slope 0 を渡す）と後
+    const slMax = Math.max(...STAGES.flatMap((st) => st.platforms.map((p) => Math.abs((p.y1 - p.y0) / (p.x1 - p.x0))))), sole = (bv, plane = slMax) => { let w = 0;
+      for (const ry of [0.62, Math.PI / 2, -0.62]) { const h = makeHero(); new THREE.Scene().add(h); h.rotation.y = ry; for (let i = 0; i < 60; i++) { h.position.set(0, 0, 0); poseHero(h, { ...base, slope: bv }, 1 / 60); h.position.y = h.userData.body.position.y * 0; }
+        h.updateMatrixWorld(true);
+        for (const l of h.userData.legs) { const m = l.ft.children.find((c) => c.geometry && c.geometry.type === 'BoxGeometry'); m.geometry.computeBoundingBox(); const bb = m.geometry.boundingBox;
+          for (const [x, z] of [[bb.min.x, bb.min.z], [bb.max.x, bb.min.z], [bb.min.x, bb.max.z], [bb.max.x, bb.max.z]]) { const v = new THREE.Vector3(x, bb.min.y, z); m.localToWorld(v); w = Math.max(w, Math.abs(v.y - plane * v.x)); } } }
+      return +(w * 100).toFixed(1); };
+    const stance = (st, n) => { const h = makeHero(); new THREE.Scene().add(h); for (let i = 0; i < n; i++) poseHero(h, typeof st === 'function' ? st(i) : st, 1 / 60); h.updateMatrixWorld(true); const [a, b] = h.userData.legs.map((l) => { const v = new THREE.Vector3(); l.ft.getWorldPosition(v); return v.x; }); return Math.round(Math.abs(a - b) * 1000) / 10; };
+    out.stance = { standFeetApartCm: stance({ ...base }, 90), hipWidthCm: 19, settleStartCm: stance((i) => ({ ...base, settle: { k: 1, t: 0 } }), 1) };
+    out.contact = { worstFootGapCm: +worst.toFixed(1), at: where, footIK: true, slopeDeg: +(Math.atan(slMax) * 180 / Math.PI).toFixed(1), standSoleGapCmFlat: sole(0, 0), standSoleGapCmBefore: sole(0), standSoleGapCmAfter: sole(slMax) }; }
   // ---- 14. 視線: 危険が右・左・右上にあるとき、主人公の顔の正面と危険の向きのなす角（度。顔の可動域で届かない分は残る）
   { const V = new THREE.Vector3(), Q = new THREE.Quaternion(); const one = (dx, dy, yaw) => { const h = makeHero(); new THREE.Scene().add(h); h.rotation.y = yaw;
       for (let i = 0; i < 40; i++) poseHero(h, { ...base, look: { dx, dy }, fear: 1 }, 1 / 60); h.updateMatrixWorld(true);

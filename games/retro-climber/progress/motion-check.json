@@ -1,5 +1,5 @@
 {
- "at": "2026-12-10T22:31:03.677Z",
+ "at": "2026-12-10T23:31:58.595Z",
  "heroHeightM": 0.95,
  "walk60": {
   "slideCm": [
@@ -39,14 +39,14 @@
   "steps": {
    "liftCm": [
     4.5,
-    3.6
+    3.5
    ],
    "firstUpFrame": [
     10,
     4
    ],
    "soleLiftCm": [
-    4.5,
+    4.4,
     3
    ]
   },
@@ -171,12 +171,12 @@
     56
    ]
   ],
-  "blinks": 17,
+  "blinks": 15,
   "blinkIntervalS": [
-   0.25,
-   4.55
+   2.57,
+   4.57
   ],
-  "blinkDurS": 0.2,
+  "blinkDurS": 0.21,
   "breathCm": 4.19,
   "breathPeriodS": 2.86,
   "headLookDeg": 26,
@@ -186,10 +186,19 @@
    "kneeDiffDeg": 14
   }
  },
+ "stance": {
+  "standFeetApartCm": 25,
+  "hipWidthCm": 19,
+  "settleStartCm": 19
+ },
  "contact": {
   "worstFootGapCm": 0.3,
   "at": "girders/L3b",
-  "footIK": false
+  "footIK": true,
+  "slopeDeg": 1.7,
+  "standSoleGapCmFlat": 1.4,
+  "standSoleGapCmBefore": 1.8,
+  "standSoleGapCmAfter": 1.3
  },
  "gaze": {
   "threatAheadDeg": 1,

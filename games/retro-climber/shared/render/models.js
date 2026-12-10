@@ -328,6 +328,9 @@ export function poseHero(h, s, dt) {
       set(L[1].hp, 0.25 * f * k, 0, 0, 26); set(L[1].kn, 0.45 * f * k, 0, 0, 26); set(L[1].ft, -0.2 * f * k, 0, 0, 26);
       bodyY -= 0.04 * f * k;
     }
+    // 止まって立つときは足を肩幅に開く（股を外へ 3.4°、足首で戻して足の裏は床と平行。止まり際の揺り戻しの間に開く）
+    if (!run && !(u.turnPh > 0)) { const sp = s.settle ? Math.min(1, s.settle.t / 0.6) : 1;
+      for (const l of L) { const hx = tgt.get(l.hp) || [l.hp.rotation.x, 0, 0], fx = tgt.get(l.ft) || [l.ft.rotation.x, 0, 0]; set(l.hp, hx[0], hx[1] || 0, (hx[2] || 0) + l.s * 0.06 * sp, hx[3] || 10); set(l.ft, fx[0], fx[1] || 0, (fx[2] || 0) - l.s * 0.06 * sp, fx[3] || 10); } }
     // 端でよろける: つま先の先が空のとき、上体を端と逆へ反らし、両腕を前後に回して釣り合いを取り、端側の足のかかとを浮かせる
     // （腕を回す速さは 2 つの周期を重ねて単調にしない。数秒ごとに一度だけ大きく傾き、すぐ戻る）
     u.teeter = s.teeter && !(s.hammer > 0) && !s.victory ? 1 : 0;
@@ -394,6 +397,16 @@ export function poseHero(h, s, dt) {
     bodyY -= 0.14 * e; set(u.torso, 0.55 * e, 0, 0, 26); set(u.head, -0.2 * e, 0, 0, 24);
     for (const a of A) { set(a.sh, (tgt.get(a.sh)?.[0] ?? a.sh.rotation.x) * (1 - e) - 0.9 * e, 0, a.s * 0.12, 26); set(a.el, (tgt.get(a.el)?.[0] ?? 0) * (1 - e) - 0.2 * e, 0, 0, 26); }
     for (const l of L) { set(l.hp, (tgt.get(l.hp)?.[0] ?? 0) * (1 - e) - 0.9 * e, 0, 0, 26); set(l.kn, (tgt.get(l.kn)?.[0] ?? 0) * (1 - e) + 1.3 * e, 0, 0, 26); } }
+  // 傾いた足場に立つ: 足の裏を面に合わせ（足首の前後・左右の傾き）、低い側の足が届くだけ腰を下げ、高い側はひざを曲げて脚を縮める（2 本の骨の逆運動学）
+  if (s.slope && s.state === 'ground' && !s.moving && !(s.landT > 0) && !u.fidget && !u.teeter && !(s.hammer > 0)) {
+    const sl = s.slope, ry = h.rotation.y, a1 = 0.18, b1 = 0.16, dh = L.map((l) => sl * l.s * 0.095 * Math.cos(ry)), dmin = Math.min(...dh);
+    bodyY += dmin; u.slopeFix = { dh, pitch: Math.atan(sl * Math.sin(ry)), roll: Math.atan(sl * Math.cos(ry)) };
+    L.forEach((l, i) => { const hx = tgt.get(l.hp) || [0, 0, 0], kx = tgt.get(l.kn) || [0, 0, 0], k0 = Math.max(0, kx[0]);
+      const len0 = Math.sqrt(a1 * a1 + b1 * b1 + 2 * a1 * b1 * Math.cos(k0)), len = len0 - (dh[i] - dmin);
+      const k = Math.acos(Math.max(-1, Math.min(1, (len * len - a1 * a1 - b1 * b1) / (2 * a1 * b1)))), be = Math.atan2(b1 * Math.sin(k), a1 + b1 * Math.cos(k)) - Math.atan2(b1 * Math.sin(k0), a1 + b1 * Math.cos(k0));
+      set(l.hp, hx[0] - be, hx[1] || 0, hx[2] || 0, 14); set(l.kn, k, 0, 0, 14);
+      set(l.ft, -(hx[0] - be) - k + u.slopeFix.pitch, 0, ((tgt.get(l.ft) || [])[2] || 0) - u.slopeFix.roll, 14); });
+  } else u.slopeFix = null;
   // 頭を梁にぶつけた: 首をすくめて頭が下へはじかれ、肩が上がり、安全帽がぐらつく（0.3 秒）。目はぎゅっとつぶる
   const bonk = s.bonkT > 0 && s.state !== 'dead' ? Math.sin(Math.PI * Math.min(1, (0.3 - s.bonkT) / 0.3 * 1.3 + 0.08)) : 0;
   if (bonk > 0) { set(u.head, 0.5 * bonk, 0, Math.sin(t * 37) * 0.12 * bonk, 34); set(u.torso, 0.22 * bonk, 0, 0, 30);

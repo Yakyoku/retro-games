@@ -28,11 +28,12 @@ export class Ribbons {
     const last = r.pts[r.pts.length - 1];
     if (last && Math.abs(last.x - x) > 4) r.pts.length = 0; // 瞬間移動は切る
     if (!last || Math.hypot(last.x - x, last.y - y) > 0.06 || this.now - last.t > 0.05) r.pts.push({ x, y, z, t: this.now });
-    else { last.x = x; last.y = y; last.t = this.now; }
+    else { last.x = x; last.y = y; } // 自走 177: 時刻は更新しない（以前は止まっている間ずっと同じ点を使い続け、スクロールで流しても帯が伸びなかった）
     if (r.pts.length > 40) r.pts.shift();
   }
-  update(dt) {
+  update(dt, driftX = 0) {
     this.now += dt;
+    if (driftX) for (const r of this.list.values()) for (const q of r.pts) q.x += driftX * dt; // 世界に置いた跡はスクロールで後ろへ流れる
     let v = 0, ii = 0;
     const P = this.pos, C = this.col, V = this.uv, I = this.idx;
     for (const [key, r] of this.list) {

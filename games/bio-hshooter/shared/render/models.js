@@ -507,6 +507,7 @@ B.nodule = () => {
     const tell = e.cd < 24 ? 1 - e.cd / 24 : 0; blinkEye(eye, blink(dt, tell), 1 + Math.sin(t * 6) * 0.05 + tell * 0.45 + Math.sin(t * 40) * 0.08 * tell); hurtEye(eye, e, ctx); lookAt(eye, eyeBase, ctx, 0.08, e.flip, dt); } };
 };
 const BAL_K = Number(globalThis.__BAL_K ?? 0.75), BAL_MAX = 0.24, STEP_DEV = Number(globalThis.__STEP_DEV ?? 0.3), GAIT_V = Number(globalThis.__GAIT_V ?? 1.5), PRE_MAX = 0.08; // スティルターの重心の寄せ方（自走 161）
+const LEAN_ACC = 0.03, LEAN_SLOPE = 0.12, LEAN_MAX = 0.16; // 自走 191: 加速 1u/s² あたり 0.03rad・坂（高さの差 1u）で 0.12rad・最大 0.16rad（約 9°）
 B.stilter = () => {
   const M = materials(), g = new THREE.Group();
   const body = mesh(geo('st-b', () => blob(0.5, 2, 0.1, 6.1, 1.3, 0.7, 0.9)), M.stilterShell); body.position.y = 0.15; g.add(body);
@@ -550,6 +551,9 @@ B.stilter = () => {
     // 動き 1 番（自走 170）: 歩幅と歩調を速さで変える（動物の歩きのように、速いほど歩幅も歩調も √速さ で増える）。以前は踏み出しのしきい値と振り出しの時間（0.13 秒）が一定で、
     // 1.6u/s を超えると歩調が 7.3 歩/秒で頭打ちになり、足が追いつかず重心が支えの外へ出た（2.0u/s で 99 コマ）。gk = √(速さ/GAIT_V)（0.7〜1.45）
     if (dt > 0 && st.wx != null && !e.air) st.v = damp(st.v ?? Math.abs(e.wv || 0), Math.abs(bx + sc - st.wx) / dt, 6, dt);
+    // 動き 27 番（自走 191）: 加速・減速と坂で体を傾ける（動き出しは進む向きへ前のめり、止まるときは後ろへ反る。上り坂は前へ、下り坂は後ろへ）。ローカルの x（天井では左右が逆）で計算
+    if (dt > 0 && st.wx != null && !e.air) { const vl = (bx + sc - st.wx) / dt * (e.flip ? -1 : 1); st.al = damp(st.al ?? 0, (vl - (st.vl ?? vl)) / dt, 8, dt); st.vl = damp(st.vl ?? vl, vl, 12, dt); }
+    { const fw = Math.abs(st.vl ?? 0) > 0.15 ? Math.sign(st.vl) : 0, want = e.air ? 0 : LEAN_MAX * Math.tanh((-(st.al ?? 0) * LEAN_ACC - fw * LEAN_SLOPE * Math.max(-1, Math.min(1, e.slope || 0))) / LEAN_MAX); /* 頭打ちで張り付かないよう tanh */ st.lean = damp(st.lean ?? 0, want, 10, dt); }
     st.wx = bx + sc; const gk = Math.max(0.7, Math.min(1.45, Math.sqrt((st.v ?? 1.5) / GAIT_V)));
     const devT = STEP_DEV * gk, lead = 0.22 * gk, swingT = 0.13 / Math.max(gk, 0.93); /* 遅いときに振り出しを長くすると重心が支えの外へ出る（0.8u/s で 8 コマ）ので上限 0.14 秒 */
     if (e.air) {} else for (let k = 1; k <= nSub; k++) {
@@ -581,7 +585,7 @@ B.stilter = () => {
       const cx = stance.length ? stance.reduce((a2, b2) => a2 + b2, 0) / stance.length : 0;
       st.com = damp(st.com ?? 0, e.air ? 0 : st.pre != null && !swing ? st.pre : Math.max(-BAL_MAX, Math.min(BAL_MAX, cx * (swing ? BAL_K : 0.5))), 16, dt); if (swing) st.pre = null;
       st.sink = damp(st.sink ?? 0, swing ? 1 : 0, 14, dt);
-      body.position.x = st.com; body.rotation.z = -st.com * 0.45; body.position.y -= 0.03 * st.sink;
+      body.position.x = st.com; body.rotation.z = -st.com * 0.45 + st.lean; body.userData.lean = st.lean; body.position.y -= 0.03 * st.sink;
       body.userData.bal = stance.length >= 2 ? { com: st.com, lo: Math.min(...stance), hi: Math.max(...stance), swing } : null; }
     const hipY = hy - 0.03 * st.sink;
     st.air = damp(st.air ?? 0, e.air ? 1 : 0, e.air ? 18 : 40, dt); // 空中の脚の形への混ぜ具合（離陸は約 0.15 秒で縮め、着地は約 0.07 秒で地面の形へ）

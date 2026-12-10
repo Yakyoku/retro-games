@@ -609,3 +609,13 @@ export function scoreExtra(sc) {
   if (th != null && sc.score >= th) { sc.extraGiven++; return true; }
   return false;
 }
+
+// 12/10: 3D（デスクトップ）のカメラの「ずしん」。岩の着地・破裂で視点が下に沈み、減衰ばねで戻る（線形でなく、1 回だけ小さく行き過ぎて止まる）
+export const CAM_KICK = { 'rock-land': 0.05, 'rock-crush': 0.07, pop: 0.025, miss: 0.06 };
+export function camKick(age, amp, f = 7, zeta = 0.55) {
+  if (!(age >= 0) || !(amp > 0) || age > 1.2) return { y: 0, pitch: 0 };
+  const w = 2 * Math.PI * f, wd = w * Math.sqrt(1 - zeta * zeta);
+  const tp = Math.atan(Math.sqrt(1 - zeta * zeta) / zeta) / wd, peak = Math.exp(-zeta * w * tp) * Math.sin(wd * tp);
+  const u = -Math.exp(-zeta * w * age) * Math.sin(wd * age) / peak; // 0 から始まり下へ amp まで沈み、ばねで戻る
+  return { y: amp * u, pitch: amp * 0.6 * u };
+}

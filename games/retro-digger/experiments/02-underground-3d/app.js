@@ -11,7 +11,7 @@ import { makeFrameClock } from '../../shared/frame-clock.js';
 import { loadAudio, EVENT_SFX } from '../../shared/audio-safe.js';
 import { DIFFICULTIES, DIFFICULTY_IDS, RULES, TUNE3D as T } from '../../shared/config.js';
 import { STAGES_3D } from '../../shared/stages.js';
-import { makeScore, stepLanded, jogBob, makeKick, kickHit, kickStep } from '../../shared/rules.js';
+import { makeScore, stepLanded, jogBob, makeKick, kickHit, kickStep, camKick, CAM_KICK } from '../../shared/rules.js';
 const KICK = makeKick(); // 送気の手首のはね
 import * as save from '../../shared/save.js';
 
@@ -50,6 +50,7 @@ const vrMenu = createVRMenu((n) => audio.play(n)); scene.add(vrMenu.mesh);
 $('loading').remove();
 resize();
 
+const camK = { t: 9, amp: 0 }; // 12/10: 岩・破裂で視点がずしんと沈む（デスクトップのみ）
 let hitStop = 0; // 破裂・複数撃破の瞬間の一瞬の静止（秒）
 let stickHold = 0; // 右スティックを倒しきっている時間
 let seatHintShown = false, lastScoreVR = 0; const handPops = []; // VR の座位の案内・手元の得点表示
@@ -341,6 +342,7 @@ function onEvents() {
     if (e.type === 'respawn') { audio.music.start('stage-' + g.map.theme); respawnFadeT = 0; }
     if (e.type === 'miss-soft') toast('あぶない！ 開始位置に戻ります');
     if (e.type === 'clear') { audio.music.stop(); if (!g.tut) { audio.jingle('clear'); world.bigText('STAGE CLEAR!  +1000', '#ffe66b'); } }
+    if (CAM_KICK[e.type] && !inXR()) { const near = src ? Math.max(0.3, 1 - Math.hypot(src.x - head.x, src.z - head.z) / 8) : 1; const a = CAM_KICK[e.type] * near; const cur = camKick(camK.t, camK.amp).y; if (a > -cur) { camK.t = 0; camK.amp = a; } }
     if (e.type === 'pop') hitStop = Math.max(hitStop, 0.06);
     if (e.type === 'rock-crush') hitStop = Math.max(hitStop, 0.05 + 0.03 * (e.count || 1));
     if (e.type === 'gameover') { audio.music.stop(); audio.jingle('gameover'); }
@@ -609,7 +611,8 @@ renderer.setAnimationLoop((now, frame) => {
     if (mv > 0.002 && mv < 0.5 && g.phase === 'play') { bobS.dist += mv; bobS.still = 0; } else bobS.still += dt;
     const jb = REDUCE_MOTION ? { x: 0, y: 0 } : jogBob(bobS.dist, bobS.still);
     rig.position.set(g.player.x, 0, g.player.z); rig.rotation.set(0, 0, 0);
-    camera.position.set(Math.cos(yaw) * jb.x, T.eye + jb.y, -Math.sin(yaw) * jb.x); camera.rotation.set(pitch, yaw, 0, 'YXZ');
+    camK.t += dt; const ck = REDUCE_MOTION ? { y: 0, pitch: 0 } : camKick(camK.t, camK.amp);
+    camera.position.set(Math.cos(yaw) * jb.x, T.eye + jb.y + ck.y, -Math.sin(yaw) * jb.x); camera.rotation.set(pitch + ck.pitch, yaw, 0, 'YXZ');
   }
   if (!xr && !g) { rig.position.set(0, 0, 0); }
   // 道具の位置
@@ -854,7 +857,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { if 
 addEventListener('blur', () => { if (mode === 'play' && !inXR()) pause(); });
 
 if (DEBUG) {
-  window.__game = () => g; window.__world = world; window.__renderer = renderer; window.__vr = { vrMenu, hands, ctrlObjs }; window.__look = (y, p = 0) => { yaw = y; pitch = p; }; window.__audio = audio; window.__kick = KICK;
+  window.__game = () => g; window.__world = world; window.__renderer = renderer; window.__camera = camera; window.__vr = { vrMenu, hands, ctrlObjs }; window.__look = (y, p = 0) => { yaw = y; pitch = p; }; window.__audio = audio; window.__kick = KICK;
   addEventListener('keydown', (e) => { if (!g || mode !== 'play') return; if (e.code === 'KeyN') for (const en of g.enemies) en.alive = false; if (e.code === 'KeyI') { g.player.guard = 9999; toast('無敵'); } });
 }
 window.__credit = CREDIT;

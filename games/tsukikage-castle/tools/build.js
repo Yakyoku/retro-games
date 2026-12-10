@@ -6,6 +6,7 @@ import { cpSync, rmSync, mkdirSync, existsSync, readFileSync, writeFileSync, rea
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execSync } from 'node:child_process';
+import { modulePreloads, injectPreloads } from './preload.js';
 
 const here = join(dirname(fileURLToPath(import.meta.url)), '..');
 const variant = (process.env.VARIANT || 'all').trim();
@@ -33,6 +34,12 @@ if (has3d) {
   // addons は形をまとめる関数だけ使う（コントローラーの型データなど外部から読むものは使わない）
   mkdirSync(join(v, 'addons', 'utils'), { recursive: true });
   cpSync(join(threeDir, 'examples', 'jsm', 'utils', 'BufferGeometryUtils.js'), join(v, 'addons', 'utils', 'BufferGeometryUtils.js'));
+}
+// 遊ぶページに modulepreload を入れて、import の連なりを待たずに全部を同時に読み始める（tools/preload.js）
+for (const d of ['play', 'play3d']) {
+  const f = join(dist, d, 'index.html'); if (!existsSync(f)) continue;
+  const html = readFileSync(f, 'utf8'); const im = /<script type="importmap">([\s\S]*?)<\/script>/.exec(html);
+  writeFileSync(f, injectPreloads(html, modulePreloads(join(dist, d), 'main.js', im ? JSON.parse(im[1]).imports : {})));
 }
 const threePkg = has3d ? JSON.parse(readFileSync(join(threeDir, 'package.json'), 'utf8')) : null;
 let commit = (process.env.COMMIT_REF || '').slice(0, 7);

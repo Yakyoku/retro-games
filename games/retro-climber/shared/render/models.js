@@ -360,6 +360,11 @@ export function poseHero(h, s, dt) {
       bodyY = Math.abs(Math.sin(t * 6)) * 0.12;
     }
   }
+  // 頭を梁にぶつけた: 首をすくめて頭が下へはじかれ、肩が上がり、安全帽がぐらつく（0.3 秒）。目はぎゅっとつぶる
+  const bonk = s.bonkT > 0 && s.state !== 'dead' ? Math.sin(Math.PI * Math.min(1, (0.3 - s.bonkT) / 0.3 * 1.3 + 0.08)) : 0;
+  if (bonk > 0) { set(u.head, 0.5 * bonk, 0, Math.sin(t * 37) * 0.12 * bonk, 34); set(u.torso, 0.22 * bonk, 0, 0, 30);
+    for (const ar of A) { set(ar.sh, (tgt.get(ar.sh)?.[0] ?? ar.sh.rotation.x) - 0.5 * bonk, 0, ar.s * (0.15 + 0.5 * bonk), 30); set(ar.el, -1.2 * bonk, 0, 0, 30); }   // 肩をすくめ、両ひじを曲げて頭をかばう
+  }
   for (const [j, [x, y, z, k, d]] of tgt) for (const [a, v] of [['x', x], ['y', y], ['z', z]]) {
     if (d) { const o = j.rotation[a], pv = j.rotation['_v' + a] || 0; let nv = dt > 0 ? (damp(o, v, k, dt) - o) / dt : 0; nv = Math.max(pv - JOINT_MAX_ACC * dt, Math.min(pv + JOINT_MAX_ACC * dt, nv)); j.rotation[a] = o + nv * dt; j.rotation['_v' + a] = nv; }   // 1 次の追従でも加速度の上限を守る（歩き出しの 1 フレーム目に脚が飛ばない）
     else spring(j.rotation, a, v, k, dt, JOINT_MAX_ACC);
@@ -403,6 +408,7 @@ export function poseHero(h, s, dt) {
     mw.a = Math.max(-0.5, Math.min(0.5, mw.a));
     for (const m of u.mus) m.j.rotation.z = m.s * mw.a;   // + で先が上がる
   }
+  u.helm.rotation.z = Math.sin(t * 31) * 0.18 * bonk; u.helm.rotation.x = -0.12 * bonk;
   // まばたき・目の向き
   u.blink -= dt; const closed = u.blink < 0.1 && u.blink > 0;
   if (u.blink < 0) u.blink = 2.5 + Math.random() * 2.5;
@@ -411,7 +417,7 @@ export function poseHero(h, s, dt) {
   // 力み（はしごを登る・引き上げ・ハンマーを振る）は目を細めて眉を寄せて下げる。おびえの眉は内側を上げる（眉ごと上げると安全帽のつばを突き抜けるので、位置は 8mm 下げて傾きで見せる）。ハンマーを持っている間は「やる気」で眉だけ寄せる
   const effort = s.state === 'dead' || s.victory ? 0 : s.swingT > 0 || s.pullT > 0 ? 1 : s.state === 'climb' ? 0.7 : 0, resolve = s.hammer > 0 && !effort ? 1 : 0;
   u.effort = damp(u.effort ?? 0, Math.max(0, effort - fear), 15, dt); u.resolve = damp(u.resolve ?? 0, Math.max(0, resolve - fear), 15, dt);
-  u.eyeOpen = damp(u.eyeOpen ?? 1, s.state === 'dead' ? 0.25 : 1 + 0.35 * fear - 0.4 * effort, 15, dt);
+  u.eyeOpen = damp(u.eyeOpen ?? 1, s.state === 'dead' ? 0.25 : Math.max(0.12, 1 + 0.35 * fear - 0.4 * effort - 0.9 * bonk), bonk > 0 ? 40 : 15, dt);
   u.browY = damp(u.browY ?? 0.055, s.state === 'dead' ? 0.062 : 0.055 - 0.008 * fear - 0.012 * Math.max(effort, resolve), 15, dt);
   const knit = Math.max(u.effort, u.resolve * 0.8);   // 眉の内側を下げる（寄せる）
   for (const e of u.eyes) { e.e.scale.y = closed ? 0.12 : u.eyeOpen; e.brow.position.y = u.browY; e.brow.rotation.z = e.s * (0.12 + 0.5 * knit - 0.45 * fear); }   // + で眉の内側が下がる（寄せる）、- で内側が上がる（困り・おびえ）

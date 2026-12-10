@@ -75,7 +75,7 @@ export function startStage(g, index) {
 
 function makePlayer(x, y, plat) {
   return { x, y, vx: 0, vy: 0, facing: 1, state: 'ground', plat, coyote: 0, jumpBuf: 0, ladder: null,
-    hammerT: 0, swingCd: 0, swingT: 0, invT: LIFE.invuln, airStartY: y, airHit: false, landT: 0, walkPhase: 0,
+    hammerT: 0, swingCd: 0, swingT: 0, invT: LIFE.invuln, airStartY: y, airHit: false, landT: 0, bonkT: 0, walkPhase: 0,
     prevX: x, prevY: y, moving: false, climbDir: 0, deadT: 0, deathCause: null, hitDir: 0 };
 }
 function makeCrate(g, x, p, still = false) {
@@ -194,6 +194,7 @@ function tickPlayer(g, inp) {
   if (p.swingCd > 0) p.swingCd = Math.max(0, p.swingCd - DT);
   if (p.swingT > 0) p.swingT = Math.max(0, p.swingT - DT);
   if (p.landT > 0) p.landT = Math.max(0, p.landT - DT);
+  if (p.bonkT > 0) p.bonkT = Math.max(0, p.bonkT - DT);   // 頭を梁にぶつけた後の反応（表示だけが使う）
   if (p.pullT > 0) p.pullT = Math.max(0, p.pullT - DT);
   if (inp.jumpPressed) p.jumpBuf = MOVE.jumpBuffer; else p.jumpBuf = Math.max(0, p.jumpBuf - DT);
   const plats = allPlatforms(g);
@@ -307,7 +308,7 @@ function tickPlayer(g, inp) {
       for (const q of plats) {
         if (!inX(q, p.x, -0.05)) continue;
         const under = surfaceY(q, p.x) - q.thick;
-        if (prevHead <= under + EPS && p.y + MOVE.height > under) { p.y = under - MOVE.height; p.vy = 0; g.events.push({ type: 'bonk' }); break; }
+        if (prevHead <= under + EPS && p.y + MOVE.height > under) { p.y = under - MOVE.height; p.vy = 0; p.bonkT = 0.3; g.events.push({ type: 'bonk' }); break; }
       }
     }
     if (p.vy <= 0) {

@@ -22,10 +22,11 @@ const BANK_G = 30; // 曲がるときの傾きの基準の重力（u/s²）。�
 // 場所ごとの動き（動き 32 番、自走 164）: 撃破の破片と、撃たれて回りながら縮む敵（ghost）の動きを面の「媒質」で変える。
 //   drag: 速さの減り方（1/秒）、lift: 上向きの加速（u/s²、負は沈む）、sway: 流れで横に揺れる強さ、spinKeep: 回転が残る割合（1/秒の減衰）、pulse: 心拍で押し広げる強さ
 export const MEDIUM = [
-  { name: '薄い空気（硝子の礁）', drag: 2.2, lift: -2.2, sway: 0, spinDecay: 1.5, pulse: 0 },
-  { name: '体液の中（脈の聖堂）', drag: 5.5, lift: 1.4, sway: 1.6, spinDecay: 4, pulse: 0 },
-  { name: '真空（墓標の方舟）', drag: 0.15, lift: 0, sway: 0, spinDecay: 0, pulse: 0 },
-  { name: '脈打つ花芯', drag: 4, lift: 0.4, sway: 0.6, spinDecay: 3, pulse: 2.6 },
+  // trail: 光の帯の点の流れ（lift u/s・sway u/s の揺れ）、bob: 止まった自機の浮き沈み（amp 倍・freq 倍）（動き 32 番、自走 195）
+  { name: '薄い空気（硝子の礁）', drag: 2.2, lift: -2.2, sway: 0, spinDecay: 1.5, pulse: 0, trail: { lift: 0.18, sway: 0.08 }, bob: { amp: 1, freq: 1 } },
+  { name: '体液の中（脈の聖堂）', drag: 5.5, lift: 1.4, sway: 1.6, spinDecay: 4, pulse: 0, trail: { lift: 0.7, sway: 0.55 }, bob: { amp: 1.9, freq: 0.55 } },
+  { name: '真空（墓標の方舟）', drag: 0.15, lift: 0, sway: 0, spinDecay: 0, pulse: 0, trail: { lift: 0, sway: 0 }, bob: { amp: 0.3, freq: 0.45 } },
+  { name: '脈打つ花芯', drag: 4, lift: 0.4, sway: 0.6, spinDecay: 3, pulse: 2.6, trail: { lift: 0.3, sway: 0.3 }, bob: { amp: 1.3, freq: 0.8 } },
 ];
 export const mediumOf = (i) => MEDIUM[i] || MEDIUM[0];
 // 1 コマぶん動かす（o: { x, y, vx, vy, ph }、t は描画の時刻）。中心 (cx, cy) から外へ心拍で押す
@@ -392,7 +393,7 @@ export class World {
     const danger = (x, y) => { let d = 99; for (const b of s.ebullets) { const q = Math.hypot(b.x - x, b.y - y) - (b.r || 0.2); if (q < d) d = q; } return Math.max(0, Math.min(1, (2.2 - d) / 1.5)); };
     const p = s.player, [px, py] = L(p);
     this.player.obj.position.set(px, py, 0);
-    { const pv = vel(this.player, px, py); pv.danger = p.alive ? danger(p.x, p.y) : 0; this.player.anim(p, this.t, alpha, dt, pv); }
+    { const pv = vel(this.player, px, py); pv.danger = p.alive ? danger(p.x, p.y) : 0; pv.bob = mediumOf(s.stageIndex).bob; this.player.anim(p, this.t, alpha, dt, pv); }
     if (s.pod) {
       const [x, y] = L(s.pod); const pv = vel(this.pod, x, y); pv.danger = danger(s.pod.x, s.pod.y);
       this.pod.obj.visible = true; this.pod.obj.position.set(x, y, 0); this.pod.anim(s.pod, this.t, alpha, dt, pv);
@@ -593,7 +594,7 @@ export class World {
         this.parts.spawn({ x: px + ox + Math.cos(ang) * 2, y: py + oy + Math.sin(ang) * 2, z: 0.6, vx: -Math.cos(ang) * 30, vy: -Math.sin(ang) * 30, vz: 0, life: 0.16, t: 0, w: 0.03, h: 2.4, r: 0.5, g: 1.0, b: 1.3, sh: 1, drag: 1, streak: true }); } }
     this.parts.update(dt, sb);
     // 動き 12 番（自走 177）: 光の帯は世界（地形）に置いていく。以前は盤面に固定で、スクロールしても帯が流れず、止まった自機には帯が無く、上へ動くと帯が真下へ垂れていた
-    this.ribbons.update(dt, -Math.max(0, Math.min(20, ((s.scrollX - (s.pscroll ?? s.scrollX)) * 60) || 0)));
+    this.ribbons.update(dt, -Math.max(0, Math.min(20, ((s.scrollX - (s.pscroll ?? s.scrollX)) * 60) || 0)), mediumOf(s.stageIndex).trail);
     // 煙・靄（暗くする合成）
     const ds = this.darkSB; ds.begin(); this.smoke.update(dt, ds); ds.end();
     { const hs = this.haloSB, h = this.bulletHalo || [], ha = this.vr ? 1.0 : 0.75, hk = this.vr ? 1.15 : 1; hs.begin(); /* 自走 123: VR はブルームが無く弾が小さく見えるので、影を少し濃く広く */ for (let i = 0; i < h.length; i += 3) { hs.add(h[i], h[i + 1], 0.27, h[i + 2], h[i + 2], 0, 0.02, 0.0, 0.03, 1.6, 3); hs.add(h[i], h[i + 1], 0.271, h[i + 2] * hk, h[i + 2] * hk, 0, 0.01, 0.0, 0.015, ha, 6); } hs.end(); }

@@ -144,6 +144,13 @@ const res = await page.evaluate(async () => {
       for (let i = 0; i < 300; i++) { poseHero(h, { ...base, teeter: 1, facing: 1 }, 1 / 60); if (i > 30) { sh.push(h.userData.arms[0].sh.rotation.x); lean.push(h.userData.torso.rotation.x); ft.push(h.userData.legs[0].ft.rotation.x); } }
       const d = (a) => Math.round((Math.max(...a) - Math.min(...a)) * 180 / Math.PI);
       out.recovery = { teeterArmSwingDeg: d(sh), teeterLeanBackDeg: Math.round(-Math.min(...lean) * 180 / Math.PI), heelLiftDeg: Math.round(-Math.min(...ft) * 180 / Math.PI), trigger: '足場の端から 16cm 以内で止まり、つま先の先が隣の足場に続かないとき（world.js heroEdge）' }; } }
+  // ---- 2. 走り: 最高速で両足が同時に床から離れる瞬間（浮き）の割合と、1 歩あたりの浮きの長さ。足裏の最も低い点が床から 1cm を超えたら「離れている」
+  { const h = makeHero(); new THREE.Scene().add(h); const Bf = new THREE.Box3(); const fl = [];
+    for (let i = 0; i < 300; i++) { poseHero(h, { ...base, moving: true, speedK: 1, walkPhase: i / 60 * 10.3 }, 1 / 60); h.updateMatrixWorld(true);
+      if (i > 60) { const low = h.userData.legs.map((l) => { Bf.setFromObject(l.ft, true); return Bf.min.y; }); fl.push(low); } }
+    const g0 = Math.min(...fl.map((v) => Math.min(...v))); const offAt = (cm) => fl.map((v) => v.every((y) => y - g0 > cm / 100)); const air = offAt(1); const rate = (a) => +(a.filter(Boolean).length / a.length).toFixed(2);
+    let runs = [], c = 0; for (const a of air) { if (a) c++; else if (c) { runs.push(c); c = 0; } }
+    out.flight = { bothOffRate: rate(air), bothOffRate2cm: rate(offAt(2)), bothOffRate3cm: rate(offAt(3)), flightsPerS: +(runs.length / (air.length / 60)).toFixed(1), flightFrames: runs.length ? [Math.min(...runs), Math.max(...runs)] : [0, 0], liftCm: 1 }; }
   // ---- 8. 上半身と下半身の連動: 走りで肩（胴）が脚の振りと逆にひねられるか。脚が前の側と肩の向きの関係・振れ幅・頭の向き（世界）の振れ
   { const h = makeHero(); new THREE.Scene().add(h); const tw = [], opp = [], hd = [];
     for (let i = 0; i < 240; i++) { const ph = i / 60 * 10.3; poseHero(h, { ...base, moving: true, speedK: 1, walkPhase: ph }, 1 / 60);

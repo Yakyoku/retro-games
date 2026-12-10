@@ -271,7 +271,7 @@ export function poseHero(h, s, dt) {
       const kn = run ? Math.max(0, -Math.cos(phi)) * 1.1 * run : 0.05;
       SD(l.ft, run ? (S - sw - kn) * Math.min(1, run * 1.2) : 0, 0, 0);
     }
-    bodyY = run ? Math.abs(Math.sin(ph)) * 0.035 : Math.sin(t * 2.2) * 0.006;
+    bodyY = run ? Math.abs(Math.sin(ph)) * 0.035 : Math.sin(t * 2.2) * 0.006;   // 走りの上下 3.5cm。下げると両足の浮き（71%）は減るが、2.6cm で足の滑り +0.4cm、1.2cm でかかと着地が消える（12/10 に試して戻した）
     // 前傾は速さに比例（最高速で約 8°）。止まり際・切り返しは体を後ろへ反らして踏ん張る
     leanT = s.braking ? -0.2 : run ? 0.14 * (s.speedK == null ? 1 : s.speedK) : 0;
     // 肩と腰の逆ひねり: 腰（脚の付け根）は進む向きのまま、肩を前に出た脚と逆へひねる（腕の振りと同じ向き）。頭は正面を保つ

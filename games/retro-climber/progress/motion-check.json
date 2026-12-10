@@ -1,5 +1,5 @@
 {
- "at": "2026-12-10T07:33:23.814Z",
+ "at": "2026-12-10T07:51:09.603Z",
  "heroHeightM": 0.95,
  "walk60": {
   "slideCm": [
@@ -171,10 +171,10 @@
     56
    ]
   ],
-  "blinks": 15,
+  "blinks": 16,
   "blinkIntervalS": [
-   2.52,
-   4.95
+   2.53,
+   4.92
   ],
   "blinkDurS": 0.1,
   "breathCm": 4.19,
@@ -247,6 +247,17 @@
   "teeterLeanBackDeg": 19,
   "heelLiftDeg": 14,
   "trigger": "足場の端から 16cm 以内で止まり、つま先の先が隣の足場に続かないとき（world.js heroEdge）"
+ },
+ "flight": {
+  "bothOffRate": 0.71,
+  "bothOffRate2cm": 0.53,
+  "bothOffRate3cm": 0.42,
+  "flightsPerS": 3.3,
+  "flightFrames": [
+   12,
+   13
+  ],
+  "liftCm": 1
  },
  "twist": {
   "shoulderTwistDeg": 20,
@@ -669,7 +680,7 @@
   "airAccel": "14 m/s²"
  },
  "contactSlipCm": [
-  4.4,
-  4.5
+  4.8,
+  4.9
  ]
 }

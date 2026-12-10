@@ -15,6 +15,9 @@ export function createAtlas(R) {
   // 157 回目: 敵の絵に暗い縁取り（どの背景の上でも輪郭が読める・味方には付けない）。焼くときに 1 回だけ作る
   const rims = new Set(); function rim(...keys) { for (const k of keys) rims.add(k); }
   // 173 回目: 味方（自機・ARC）は紺の縁＋うすいシアンの外光。星雲の上でも機体が浮き上がる（敵の暗い赤の縁と色で区別）
+  // 198 回目: 敵の明るい縁の線は種類ごとに色を変える（小さくても種類の手がかりになる。桃色は敵弾専用なので使わない）
+  const RIM_LINE = [['scout', '#9eb0ff'], ['weaver', '#d6a6ff'], ['slicer', '#ff9e8c'], ['gunner', '#c4a4ff'], ['spinner', '#f2dcff'], ['diver', '#ffb27a'], ['lancer', '#ffa6bc'], ['twin', '#aab8ff']];
+  const rimLine = (key) => (RIM_LINE.find(([k]) => key.startsWith(k)) || [0, '#dcb4ff'])[1];
   const halos = new Set(); function halo(...keys) { for (const k of keys) halos.add(k); }
   const ss = () => (R.BK < 2.5 ? 2 : R.BK < 4.5 ? 1.5 : 1);
   function bake(key) {
@@ -30,7 +33,7 @@ export function createAtlas(R) {
     };
     if (rims.has(key) || halos.has(key)) {
       const u = makeCanvas(px, px), uc = u.getContext('2d');
-      if (rims.has(key)) { outline('#9a4ad0', Math.max(2, 1.9 * sc), 0.14, uc); /* 196 回目: にじむ外光を弱める */ /* 192 回目: 外光を桃色→紫（桃色の丸い光は敵弾だけにする） */ outline('#dcb4ff', Math.max(1.5, 1.35 * sc), 0.62, uc); /* 197 回目: 輪郭の線を明るく濃く（暗い紫の背景で体が沈んだ） */ /* 194 回目: 暗い縁の外に明るい紫の線（暗い背景・編隊でも 1 体ずつ輪郭が分かれる） */ outline('#14040c', Math.max(1, 0.8 * sc), 0.95, uc); } /* 177 回目: 暗赤の縁の外にうすいマゼンタの光（暗い星雲で輪郭が沈まない。味方はシアン） */
+      if (rims.has(key)) { outline('#9a4ad0', Math.max(2, 1.9 * sc), 0.14, uc); /* 196 回目: にじむ外光を弱める */ /* 192 回目: 外光を桃色→紫（桃色の丸い光は敵弾だけにする） */ outline(rimLine(key), Math.max(1.5, 1.35 * sc), 0.62, uc); /* 198 回目: 線の色を種類ごとに（rimLine） */ /* 197 回目: 輪郭の線を明るく濃く（暗い紫の背景で体が沈んだ） */ /* 194 回目: 暗い縁の外に明るい紫の線（暗い背景・編隊でも 1 体ずつ輪郭が分かれる） */ outline('#14040c', Math.max(1, 0.8 * sc), 0.95, uc); } /* 177 回目: 暗赤の縁の外にうすいマゼンタの光（暗い星雲で輪郭が沈まない。味方はシアン） */
       else { outline('#7fe6ff', Math.max(2, 2.0 * sc), 0.3, uc); outline('#d8fbff', Math.max(1.5, 1.3 * sc), 0.85, uc); outline('#04122a', Math.max(1, 0.7 * sc), 0.9, uc); } /* 194 回目: 紺の縁の外に明るいシアン白の線（青い星雲の上でも自機が沈まない） */
       uc.globalAlpha = 1; uc.drawImage(cv, 0, 0); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, px, px); c.drawImage(u, 0, 0); freeCanvas(u);
     }

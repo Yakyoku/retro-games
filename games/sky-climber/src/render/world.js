@@ -182,7 +182,7 @@ export class World {
       const go = (this.gripOff ||= { L: new THREE.Vector3(), R: new THREE.Vector3() })[s]; if (h.reach || (h.hold != null && go.distanceTo(want) < 0.004)) go.copy(want); else go.lerp(want, 1 - Math.exp(-dt * 12));   /* 2 段目の合わせ込みで寄せる量が変わったときは 0.1 秒ほどでなめらかに寄せる */   /* 伸ばしの進み具合に合わせて移すので、つかんだ瞬間にずれが残らない（遅れて追うと、つかんだ手のずれが最大 4.1cm に増えた） */
       hands[s].x += go.x; hands[s].y += go.y; hands[s].z += go.z;
     }
-    let expr = 'calm', look = null, mode = 'climb'; this.cheer = Math.max(0, (this.cheer || 0) - dt);
+    let expr = 'calm', look = null, mode = 'climb'; this.gameState = st; this.cheer = Math.max(0, (this.cheer || 0) - dt);
     const anyReach = game.climber.hands.L.reach || game.climber.hands.R.reach;
     if (st === 'fall' || st === 'grace') { expr = 'fall'; mode = st === 'fall' ? 'fall' : 'climb'; look = this.camera.getWorldPosition(V()); }
     else if (since < 0.7) { expr = 'surprise'; look = this.camera.getWorldPosition(V()); }
@@ -377,7 +377,9 @@ export class World {
     /* 先読み: 体の進む向き（ならした速さ）のぶんだけカメラと注視点を先へ寄せる。登っている間は上が広く見え、次の保持点と落下物の予告が早く入る */
     if (!this.camBodyP || opts.snap || Math.hypot(body.x - this.camBodyP.x, body.y - this.camBodyP.y) > 2) { this.camBodyP = { x: body.x, y: body.y }; this.camVel = { x: 0, y: 0 }; }
     if (dt > 0) { const kv = 1 - Math.exp(-dt * 1.0); this.camVel.x += ((body.x - this.camBodyP.x) / dt - this.camVel.x) * kv; this.camVel.y += ((body.y - this.camBodyP.y) / dt - this.camVel.y) * kv; this.camBodyP = { x: body.x, y: body.y }; }
-    const lead = opts.arc ? { x: 0, y: 0 } : { x: 0, y: Math.max(-0.25, Math.min(0.45, this.camVel.y * 0.5)) }; this.camLead = lead;
+    /* 落下中は下へ大きく先読みして落ちる先を見せる（208 回目）: 速さのならし（1 秒）では 0.9 秒の落下に間に合わず、下へは 0.25m までだった。落下の間だけ下へ 0.9m（注視点は 1.17m）へ 0.8 秒の S 字で寄せる（一次の追従では寄せ始めにカメラの加速度が跳ね、最大 7→25m/秒²） */
+    this.camFallT = Math.max(0, Math.min(0.8, (this.camFallT || 0) + (this.gameState === 'fall' ? dt : -dt))); if (opts.snap) this.camFallT = 0; { const u = this.camFallT / 0.8; this.camFallK = u * u * (3 - 2 * u); }
+    const ly = Math.max(-0.25, Math.min(0.45, this.camVel.y * 0.5)), lead = opts.arc ? { x: 0, y: 0 } : { x: 0, y: ly + (-0.9 - ly) * this.camFallK }; this.camLead = lead;
     const want = V(body.x + off.x + lead.x, body.y + off.y + lead.y, off.z), look = V(body.x + lo.x + lead.x, body.y + lo.y + lead.y * 1.3, lo.z);
     this.camPos.lerp(want, opts.snap ? 1 : k); this.camLook.lerp(look, opts.snap ? 1 : k);
     this.rig.position.set(0, 0, 0); this.rig.quaternion.identity();

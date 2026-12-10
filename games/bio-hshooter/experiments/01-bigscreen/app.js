@@ -24,6 +24,7 @@ if (TOUCH) { const b = document.querySelector('#boot .blink'), sm = document.que
 import { GameAudio } from '../../shared/audio/audio.js';
 import { ENDING_TEXT } from '../../shared/story.js';
 import { makeFrameClock } from '../../shared/frame-clock.js';
+import { makeAutoScale } from '../../shared/auto-scale.js';
 const frameClock = makeFrameClock();
 let flashV = 0; const cam = createCam(); try { if (matchMedia('(prefers-reduced-motion: reduce)').matches) cam.scale = 0.4; } catch (e) {} // 動きを減らす設定の端末では揺れを 4 割に
 
@@ -148,7 +149,7 @@ function menuItems() {
   const vol = (k, label) => ({ t: label, v: '■'.repeat(opts[k]) + '□'.repeat(10 - opts[k]), lr: (d) => { opts[k] = Math.max(0, Math.min(10, opts[k] + d)); applyOpts(); } });
   return [
     vol('master', 'MASTER'), vol('music', 'MUSIC'), vol('sfx', 'SE'),
-    { t: 'RENDER SCALE', v: opts.scale === 'auto' ? 'AUTO（重いと自動で下げる）' : Math.round(+opts.scale * 100) + '%', lr: (d) => { opts.scale = SCALES[(SCALES.indexOf(opts.scale) + d + SCALES.length) % SCALES.length]; scale = opts.scale === 'auto' ? 1 : +opts.scale; applyOpts(); setupComposer(); } },
+    { t: 'RENDER SCALE', v: opts.scale === 'auto' ? 'AUTO（重いと自動で下げる）' : Math.round(+opts.scale * 100) + '%', lr: (d) => { opts.scale = SCALES[(SCALES.indexOf(opts.scale) + d + SCALES.length) % SCALES.length]; scale = opts.scale === 'auto' ? 1 : +opts.scale; if (opts.scale === 'auto') Object.assign(autoSc, makeAutoScale(1)); /* AUTO に戻したら最初から */ applyOpts(); setupComposer(); } },
     { t: 'BLOOM', v: opts.bloom ? 'ON' : 'OFF', lr: () => { opts.bloom = !opts.bloom; bloomPass.enabled = opts.bloom; applyOpts(); } },
     { t: 'FPS', v: opts.fps ? 'ON' : 'OFF', lr: () => { opts.fps = !opts.fps; applyOpts(); } },
     { t: 'BACK', go: () => { menuMode = 'main'; menuIdx = 2; } },
@@ -299,7 +300,7 @@ function debugKey(code) {
 }
 
 // ---------------------------------------------------------------- ループ
-let last = performance.now(), fpsAcc = 0, fpsN = 0, fps = 60, slowT = 0;
+let last = performance.now(), fpsAcc = 0, fpsN = 0, fps = 60;
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = frameClock(now); last = now;
@@ -376,10 +377,10 @@ function frame(now) {
   }
 }
 // 重いときだけ描画解像度を下げる（AUTO のとき）
+const autoSc = makeAutoScale(); // 自走 193: 下げるだけでなく、軽くなれば戻す（shared/auto-scale.js）
 function autoScale() {
   if (opts.scale !== 'auto') return;
-  if (fps < 50) slowT++; else slowT = Math.max(0, slowT - 1);
-  if (slowT >= 2 && scale > 0.55) { scale = Math.max(0.55, scale * 0.85); slowT = 0; setupComposer(); }
+  if (autoSc.tick(fps, performance.now() / 1000)) { scale = autoSc.scale; setupComposer(); }
 }
 
 setScreen('boot');

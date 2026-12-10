@@ -147,7 +147,7 @@ export class Game {
       this.invuln = RULES.hitInvuln;
       this.hits++;
       this.combo = 0; this.comboSide = null;
-      this.emit({ type: 'hit', target: h.target, side, kind: h.kind, x: h.x, y: h.y });
+      this.emit({ type: 'hit', target: h.target, side, kind: h.kind, x: h.x, y: h.y, item: h.item });
       if (side) this.releaseHand(side, 'hit');
     }
     // 大型障害は通り過ぎたら再び当たるようにする

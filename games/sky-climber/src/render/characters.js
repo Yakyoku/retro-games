@@ -334,7 +334,9 @@ export class ClimberModel {
     if (kind === 'hit') { const sp = this.sp, k = (info && info.kind) || 'drop', from = info && info.from;   /* from: 'left'|'right'|'up'（押される向きは from の反対） */
       const px = from === 'left' ? 1 : from === 'right' ? -1 : sg;
       /* 当たった物で反応を変える: 落下物＝首をすくめて沈む、カモメ＝横へ押され顔をそむける、ゴンドラ・鉄骨＝重く大きく押される、ネオン＝感電でしびれる */
-      if (k === 'drop') { sp.dip.v -= 2.4; sp.shrug.v += 4; sp.flinch.v.add(V(px * 0.2, -1.4, 0.9)); sp.headTilt.v += px * 1.5; }
+      /* 落下物は重さで強さを変える（植木鉢 1・バケツ 0.8・瓶 0.6・空き缶 0.45） */
+      const w = k === 'drop' ? ({ pot: 1, bucket: 0.8, bottle: 0.6, can: 0.45 }[info && info.item] ?? 1) : 1; this.lastHitW = w;
+      if (k === 'drop') { sp.dip.v -= 2.4 * w; sp.shrug.v += 4 * w; sp.flinch.v.add(V(px * 0.2, -1.4, 0.9).multiplyScalar(w)); sp.headTilt.v += px * 1.5 * w; }
       else if (k === 'bird') { sp.flinch.v.add(V(px * 1.1, 0.2, -0.5)); sp.headTilt.v -= px * 6; }
       else if (k === 'gondola' || k === 'crane') { sp.flinch.v.add(V(px * 3.2, 0.5, -0.9)); sp.headTilt.v += px * 10; sp.dip.v -= 0.8; }
       else if (k === 'neon') { this.zapT = 0.7; sp.shrug.v += 2.5; sp.flinch.v.add(V(0, 0.3, -0.6)); }

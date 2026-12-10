@@ -156,7 +156,7 @@ export class Hazards {
       const cy = Math.max(by - 0.7, Math.min(by + 0.15, y));
       if (Math.hypot(bx - x, cy - y) < r + HZ.bodyR) { out.push({ hz: hzId, target: 'body', x, y, kind }); if (consume) consume(); }
     };
-    for (const it of this.items) if (it.phase === 'fall') test(it.id, 'drop', it.x, it.y, 0.16, () => { it.phase = 'hit'; this.emit({ type: 'dropBreak', id: it.id, x: it.x, y: it.y, item: it.item, onHit: true }); });
+    for (const it of this.items) if (it.phase === 'fall') { const n0 = out.length; test(it.id, 'drop', it.x, it.y, 0.16, () => { it.phase = 'hit'; this.emit({ type: 'dropBreak', id: it.id, x: it.x, y: it.y, item: it.item, onHit: true }); }); if (out.length > n0) out[out.length - 1].item = it.item; }   /* 何が当たったか（重さで反応を変える） */
     for (const bd of this.birds) if (bd.phase === 'fly') test(bd.id, 'bird', bd.x, bd.by ?? bd.y, 0.25);
     for (const z of this.zones) {
       if (!z.on) continue;

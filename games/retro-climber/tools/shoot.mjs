@@ -73,6 +73,19 @@ const SCENES = {
     for (let i = 0; i < 60; i++) { await p.evaluate(() => { const g = window.__game.run.g; g.barrels.length = 0; }); await p.waitForTimeout(25); }
     for (let i = 0; i < 80 && !(await p.evaluate(() => window.__game.world.hero.userData.teeter)); i++) await p.waitForTimeout(50);   // 描画が遅いと姿勢の更新が遅れる
     if (!(await p.evaluate(() => window.__game.world.hero.userData.teeter))) throw new Error('端で止まったのによろけていない ' + JSON.stringify(await p.evaluate(() => { const g = window.__game.run.g, q = g.player; return { phase: g.phase, st: q.state, x: q.x, plat: q.plat, mv: q.moving, f: q.facing, sw: q.swingT, h: q.hammerT }; }))); } },
+  ladderjump: { q: '?start=1&debug', w: 1920, h: 1080, dpr: 2, crop: { hero: true, w: 0.3, h: 0.3 }, run: async (p) => {
+    await waitPlay(p, 90000);
+    // はしごの途中に立たせ、→ を押しながらジャンプ（キー操作）で横へ跳び降りる技を撮る
+    await p.evaluate(() => { const g = window.__game.run.g, pl = g.player, l = g.stage.ladders.find((q) => !q.broken); g.barrels.length = 0; if (g.boss) g.boss.timer = 1e9; pl.invT = 0;
+      pl.state = 'climb'; pl.ladder = l; pl.x = l.x; pl.y = l.y0 + 0.3; pl.vx = 0; pl.vy = 0; window.__lj = { x0: pl.x, y0: pl.y }; });
+    await p.waitForTimeout(400);
+    await p.keyboard.down('ArrowRight'); await p.waitForTimeout(60); await p.keyboard.down('Space');   // 描画が遅いと短い押下はフレームの間に消えるので、状態が変わるまで押し続ける
+    let st = null;
+    for (let i = 0; i < 300; i++) { st = await p.evaluate(() => { const q = window.__game.run.g.player; return { s: q.state, dx: q.x - window.__lj.x0, dy: q.y - window.__lj.y0 }; }); if (st.s !== 'climb') await p.keyboard.up('Space'); if (st.s === 'air' && st.dx > 0.25) break; await p.waitForTimeout(20); }
+    await p.keyboard.up('Space');
+    await p.keyboard.up('ArrowRight');
+    if (!st || st.s === 'climb') throw new Error('はしごから跳び降りていない ' + JSON.stringify(st));
+    console.log('ladderjump', JSON.stringify(st)); } },
   mina: { q: '?start=1&debug', w: 1920, h: 1080, dpr: 2, crop: { target: 'captive', w: 0.16, h: 0.16 }, run: async (p) => { await waitPlay(p, 90000); await p.evaluate(() => window.__game.save.setSetting('camera2d', 'all')); await p.waitForTimeout(5000); } },
   hold: { q: '?start=1&debug', w: 1920, h: 1080, dpr: 2, crop: { hero: true, w: 0.2, h: 0.2 }, run: async (p) => {
     await waitPlay(p, 90000);

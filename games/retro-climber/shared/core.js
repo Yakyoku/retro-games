@@ -202,6 +202,15 @@ function tickPlayer(g, inp) {
       p.state = 'air'; p.ladder = null; p.vy = 0; p.coyote = 0; p.airStartY = p.y; p.airHit = false; g.events.push({ type: 'release' });
       return;
     }
+    // 技: はしごの途中で横に倒しながらジャンプすると、横へ跳び降りる（はしごを下りてくる樽から逃げる。初速は通常の半分）
+    // 頭の上に上の足場の下面が迫っている高さ（はしごの上の方）では跳べない（頭が鉄骨にめり込むため）
+    const hiP = st.byId[l.hi], headroom = hiP ? surfaceY(hiP, p.x) - (hiP.thick ?? 0.4) - (p.y + MOVE.height) : 9;
+    if (inp.jumpPressed && ix && !g.ladderNeedsGrab && headroom > 0.3) {
+      p.state = 'air'; p.ladder = null; p.vx = Math.sign(ix) * MOVE.walk; p.vy = MOVE.jumpV * 0.5; p.facing = Math.sign(ix);
+      p.jumpBuf = 0; p.coyote = 0; p.airStartY = p.y; p.airHit = false; p.jumping = true;
+      g.stats.jumps++; g.events.push({ type: 'ladderJump' }); g.events.push({ type: 'jump' });
+      return;
+    }
     p.climbDir = dy;
     p.y += dy * MOVE.climb * DT;
     if (dy) { p.walkPhase += DT * 6; if (Math.floor(p.walkPhase / Math.PI) !== Math.floor((p.walkPhase - DT * 6) / Math.PI)) g.events.push({ type: 'climbStep' }); }

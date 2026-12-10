@@ -222,6 +222,25 @@ test('上がっている昇降機から跳ぶと高く跳べる（この作品�
   step(g2, { ...idle, jumpPressed: true }); assert.ok(!g2.events.some((e) => e.type === 'boostJump'));
 });
 
+test('はしごの途中で横に倒してジャンプすると横へ跳び降りる（技）・倒さずに押しても何も起きない', () => {
+  const g = toPlay(createGame({ stage: 0 })); calm(g);
+  const l = g.stage.ladders.find((q) => !q.broken);
+  const p = g.player; p.state = 'climb'; p.ladder = l; p.x = l.x; p.y = l.y1 - 0.5; p.plat = null; p.invT = 99;
+  step(g, { x: 1, y: 0, jumpPressed: true });
+  assert.equal(p.state, 'climb', '上の足場の下面が頭の上に迫る高さでは跳べない（鉄骨にめり込まない）');
+  p.y = l.y0 + 0.3;
+  step(g, { ...idle, jumpPressed: true });
+  assert.equal(p.state, 'climb', '方向なしのジャンプでは離れない');
+  step(g, { x: 1, y: 0, jumpPressed: true });
+  assert.ok(g.events.some((e) => e.type === 'ladderJump')); assert.equal(p.state, 'air');
+  const y0 = p.y; let top = p.y;
+  for (let i = 0; i < 120 && p.state === 'air'; i++) { step(g, { x: 1, y: 0 }); top = Math.max(top, p.y); }
+  assert.equal(p.state, 'ground', '下の足場に着地'); assert.equal(p.plat, l.lo);
+  assert.ok(p.x - l.x > 0.8, `横へ ${(p.x - l.x).toFixed(2)}m`);
+  assert.ok(top - y0 > 0.2 && top - y0 < 0.4, `跳び上がり ${(top - y0).toFixed(2)}m（通常の 1.1m の約 1/4）`);
+  assert.equal(g.phase, 'play', 'ミスにならない');
+});
+
 test('昇降機で天井まで運ばれるとミス（1 回だけ）', () => {
   const g = toPlay(createGame({ stage: 2 })); calm(g);
   const car = g.lifts[0].cars.reduce((a, c) => (c.y > a.y ? c : a));

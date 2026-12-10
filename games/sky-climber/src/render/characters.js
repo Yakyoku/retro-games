@@ -266,25 +266,28 @@ function makeFace(M, headBone, face, opts = {}) {
     // 視線: 頭の座標での向き（dirLocal）へ、眼球を上下左右の限度つきで回す
     look(dirLocal, dt) { const yaw = Math.max(-0.6, Math.min(0.6, Math.atan2(dirLocal.x, fz * dirLocal.z) * (fz < 0 ? -1 : 1))), pitch = Math.max(-0.45, Math.min(0.45, Math.asin(Math.max(-1, Math.min(1, dirLocal.y)))));
       for (const e of eyes) { e.piv.rotation.set(-e.pitch.step(pitch, dt, 9, 0.9) * (fz < 0 ? -1 : 1) * -1, e.yaw.step(yaw, dt, 9, 0.9), 0, 'YXZ'); } },
-    jaw(v) { if (cavity) { cavity.visible = v > 0.06; cavity.scale.set(0.0185, 0.0012 + v * 0.0125, 0.0105); cavity.position.y = face.mouth[1] - v * 0.0065; } if (teethL) { teethL.position.y = face.mouthIn[1] - 0.0045 - v * 0.013; teethL.position.z = face.mouthIn[2] - fz * 0.012 + fz * v * 0.003; } } };
+    jaw(v, pk = 0) { if (cavity) { cavity.visible = v > 0.06; cavity.scale.set(0.0185 * (1 - 0.38 * Math.min(1, pk)), 0.0012 + v * 0.0125, 0.0105); cavity.position.y = face.mouth[1] - v * 0.0065; } if (teethL) { teethL.position.y = face.mouthIn[1] - 0.0045 - v * 0.013; teethL.position.z = face.mouthIn[2] - fz * 0.012 + fz * v * 0.003; } } };
 }
 // 表情（変形ターゲットの重みをばねで動かす）
 class Expression {
-  constructor(rig) { this.rig = rig; this.sp = {}; for (const n of ['blinkL', 'blinkR', 'jaw', 'smile', 'browUp', 'browDown']) this.sp[n] = new Spring1(0); this.blinkT = 1 + Math.random() * 2; this.talk = 0; this.t = 0; }
-  say(dur, env = null, rate = 1) { this.talk = Math.max(this.talk, env ? env.length / 60 / rate : dur); if (env) { this.env = env; this.envT = 0; this.envRate = rate; } }
+  constructor(rig) { this.rig = rig; this.sp = {}; for (const n of ['blinkL', 'blinkR', 'jaw', 'smile', 'browUp', 'browDown', 'pucker']) this.sp[n] = new Spring1(0); this.blinkT = 1 + Math.random() * 2; this.talk = 0; this.t = 0; }
+  say(dur, env = null, rate = 1, vow = null) { this.talk = Math.max(this.talk, env ? env.length / 60 / rate : dur); if (env) { this.env = env; this.envT = 0; this.envRate = rate; this.vow = vow; } }
   update(dt, target, face) {
     this.t += dt; this.blinkT -= dt; const closing = this.blinkT < 0.11; if (this.blinkT < 0) this.blinkT = 1.8 + Math.random() * 3.5;
-    let jaw = target.jaw || 0, talking = false;
+    let jaw = target.jaw || 0, talking = false, vs = null;
     /* 掛け声: 実際に鳴らす声の音量の包絡に合わせて口を開く（大きい所で大きく開き、子音や息つぎで閉じる）。包絡がない声だけ従来の開閉 */
-    if (this.env) { const i = Math.floor(this.envT * 60 * this.envRate); this.envT += dt; if (i < this.env.length) { jaw = Math.max(jaw, 0.08 + 0.85 * this.env[i]); talking = true; } else { this.env = null; this.talk = 0; } }
+    if (this.env) { const i = Math.floor(this.envT * 60 * this.envRate); this.envT += dt; if (i < this.env.length) { vs = VIS[this.vow?.[i]] || null; jaw = Math.max(jaw, (vs ? 0.03 : 0.08) + 0.85 * this.env[i] * (vs ? vs.j : 1)); talking = true; } else { this.env = null; this.talk = 0; } }
     else if (this.talk > 0) { this.talk -= dt; talking = true; jaw = Math.max(jaw, 0.25 + 0.55 * Math.abs(Math.sin(this.t * 17))); }
     const set = (n, v, f, z) => this.rig.setMorph(n, Math.max(-0.2, this.sp[n].step(v, dt, f, z)));
     const bl = Math.max(closing ? 1 : 0, target.blink || 0);
     set('blinkL', bl, closing ? 16 : 8, 1); set('blinkR', bl, closing ? 16 : 8, 1);
-    set('jaw', jaw, talking ? 22 : 9, talking ? 0.8 : 0.6); set('smile', target.smile || 0, 5, 0.7); set('browUp', target.browUp || 0, 6, 0.55); set('browDown', target.browDown || 0, 6, 0.6);
-    face.jaw(Math.max(0, this.sp.jaw.x));
+    set('jaw', jaw, talking ? 22 : 9, talking ? 0.8 : 0.6); set('smile', (target.smile || 0) * (vs ? 0.5 : 1) + (vs ? vs.s : 0), vs ? 14 : 5, 0.7); set('pucker', vs ? vs.p : 0, vs ? 18 : 8, 0.8); set('browUp', target.browUp || 0, 6, 0.55); set('browDown', target.browDown || 0, 6, 0.6);
+    face.jaw(Math.max(0, this.sp.jaw.x), Math.max(0, this.sp.pucker.x));
   }
 }
+/* 口の形（母音ごと）: j＝あごの開きの倍率・s＝口角を横へ引く（笑顔の変形を流用）・p＝すぼめる。
+   あ＝大きく縦に・い＝横に引いて小さく・う＝すぼめて小さく・え＝中くらいで横へ・お＝縦に丸く・m＝くちびるを閉じる（218 回目） */
+const VIS = { a: { j: 1, s: 0, p: 0 }, i: { j: 0.4, s: 0.55, p: 0 }, u: { j: 0.32, s: -0.15, p: 1 }, e: { j: 0.68, s: 0.32, p: 0 }, o: { j: 0.72, s: -0.05, p: 0.6 }, m: { j: 0, s: 0, p: 0.2 } };
 const EXPR = {
   calm: { smile: 0.6, blink: 0.12 }, strain: { browDown: 1, jaw: 0.14, blink: 0.25 }, reach: { browDown: 0.45, jaw: 0.2, blink: 0.15 }, surprise: { browUp: 1, jaw: 0.55 }, fall: { browUp: 1, jaw: 1 }, joy: { smile: 1.25, jaw: 0.42, browUp: 0.6, blink: 0.45 }, glad: { smile: 1.0, jaw: 0.04, browUp: 0.3, blink: 0.3 },   /* 喜びの強さ: 大喜び（口を開けて笑う）・少し嬉しい（口を閉じたほほえみ） */
   angry: { browDown: 0.7, jaw: 0.35, smile: 0.15 }, shout: { browDown: 0.35, jaw: 0.7, smile: 0.5 }, idle: { smile: 0.9, browUp: 0.3, blink: 0.2 },
@@ -358,7 +361,7 @@ export class ClimberModel {
         this.kick[S].v.add(kv); this.lastKick = { side: S, kind: k, w, v: kv.length() }; }
       this.expr.say(0.3); }
   }
-  say(dur = 0.5) { this.expr.say(dur); } // 掛け声に合わせて口を動かす
+  say(dur = 0.5, env = null, rate = 1, vow = null) { this.expr.say(dur, env, rate, vow); } // 掛け声に合わせて口を動かす（218 回目: 以前は包絡を渡しておらず、遊びの中では従来の開閉のままだった）
   update(dt, st) {
     dt = Math.min(dt, 0.05);
     this.t += dt;

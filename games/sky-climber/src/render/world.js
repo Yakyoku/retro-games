@@ -142,6 +142,8 @@ export class World {
   }
   /** 予告のあいだ落下物を持つ位置（185 回目）: 住人が窓台の先・胸の前に持ち（小さくゆする。186 回目に窓台の上へ下げた）、最後の 0.4 秒で窓の外の落とし始めの位置（ゲームの it.x, it.y, it.z）へ運んで手を離す。
    *  以前は物が窓の中ほどに浮いていて住人の手から 38cm（最大 72cm）離れ、落ちる瞬間に 1 tick で 52cm 跳んでいた */
+  /* 住人の声（こらー・ほいっ）: 鳴らした声の包絡と母音を、その窓に出る住人の口へ渡す（次に住人を置くときに位置で照合。218 回目） */
+  residentSay(pos, env, rate, vow) { if (env) this.pendSay = { x: pos.x, y: pos.y, env, rate, vow, ttl: 0.3 }; }
   dropHoldPos(it, w) { const hold = V(w.x, w.y + WIN.y0 + 0.1 + Math.sin(performance.now() / 90) * 0.015, 0.2), rel = V(it.x, it.y, it.z);
     return hold.lerp(rel, smooth01(1 - it.t / 0.4)); }
   itemModel(it) {
@@ -247,8 +249,8 @@ export class World {
     this.heli.update(dt, 1);
     // 住人: 窓を閉める人・物を落とす人
     /* どの住人が出るかは窓で決める（偶数の窓＝おやじ、奇数の窓＝おばちゃん）。同じ人が 2 か所に要るときは空いている人が出る */
-    let ri = 0, pipNext = null; const used = new Set();
-    const useRes = (x, y, z, mode, k, pref = 0, grip = null) => { let idx = pref % 2; if (used.has(idx)) idx = [0, 1, 2].find((i) => !used.has(i)); const rm = this.residents[idx]; if (!rm) return; used.add(idx); ri = used.size; rm.group.visible = true; rm.group.position.set(x, y, z); rm.group.rotation.y = 0; rm.update(dt, mode, k, grip); };
+    let ri = 0, pipNext = null; const used = new Set(); if (this.pendSay && (this.pendSay.ttl -= dt) < 0) this.pendSay = null;
+    const useRes = (x, y, z, mode, k, pref = 0, grip = null) => { let idx = pref % 2; if (used.has(idx)) idx = [0, 1, 2].find((i) => !used.has(i)); const rm = this.residents[idx]; if (!rm) return; used.add(idx); ri = used.size; rm.group.visible = true; rm.group.position.set(x, y, z); rm.group.rotation.y = 0; const ps = this.pendSay; if (ps && Math.abs(ps.x - x) < 1.2 && Math.abs(ps.y - y) < 2.5) { rm.expr.say(0.4, ps.env, ps.rate, ps.vow); this.pendSay = null; } rm.update(dt, mode, k, grip); };
     for (const it of hz.items) {
       const w = b.windows[it.win];
       if (it.phase === 'warn') { const p = this.dropHoldPos(it, w); /* 住人は部屋の中（z −0.16）に立って窓台から身を乗り出す（186 回目: 以前は壁の外 z 0.02 に立ち、窓台より下の体が外に見えていた） */ useRes(w.x, w.y + WIN.y0 - 0.1, -0.16, 'lean', 0, it.win, { L: p.clone().add(V(-0.1, -0.02, 0)), R: p.clone().add(V(0.1, -0.02, 0)) }); if (!pipNext) pipNext = { x: w.x, y: w.y + WIN.y0 - 0.25, win: it.win }; }

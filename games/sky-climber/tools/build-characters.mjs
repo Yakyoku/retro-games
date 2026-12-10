@@ -281,6 +281,10 @@ function makeHead(o, tf, bone, L) {
     smile: (pm, g) => { if (g !== 'skin' && g !== 'hair') return null; const p = inv(pm); if (p[2] > -0.02) return null; let d = [0, 0, 0];
       for (const s of [-1, 1]) { const a = gauss(p, [s * 0.023, MY, -0.086], 0.0125); d = add(d, mul([s * 0.011, 0.014, 0.005], a)); const b = gauss(p, [s * 0.042, 0.07, -0.07], 0.02); d = add(d, mul([s * 0.0015, 0.005, -0.002], b)); }
       return fwd(d); },
+    /* 口をすぼめる（う・お）: 口角を内へ寄せ、くちびるを前へ少し突き出す（218 回目） */
+    pucker: (pm, g) => { if (g !== 'skin' && g !== 'hair') return null; const p = inv(pm); if (p[2] > -0.03) return null; let d = [0, 0, 0];
+      for (const s of [-1, 1]) { const a = gauss(p, [s * 0.024, MY, -0.084], 0.012); d = add(d, mul([-s * 0.0075, 0, -0.002], a)); }
+      d = add(d, mul([0, 0, -0.0035], gauss(p, [0, MY, -0.09], 0.011))); if (Math.abs(d[0]) + Math.abs(d[2]) < 1e-5) return null; return fwd(d); },
     browUp: (pm, g) => { if (g !== 'skin' && g !== 'hair') return null; const p = inv(pm); if (p[2] > -0.04 || p[1] < 0.105) return null; let a = 0; for (const s of [-1, 1]) a += gauss(p, [s * 0.03, 0.13, -0.088], 0.017); return fwd([0, 0.0055 * a, 0]); },
     browDown: (pm, g) => { if (g !== 'skin' && g !== 'hair') return null; const p = inv(pm); if (p[2] > -0.04 || p[1] < 0.105) return null; let d = [0, 0, 0]; for (const s of [-1, 1]) { const a = gauss(p, [s * 0.017, 0.127, -0.092], 0.013); d = add(d, mul([-s * 0.002, -0.0042, -0.001], a)); } return fwd(d); },
   };

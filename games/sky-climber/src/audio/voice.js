@@ -30,6 +30,17 @@ export const VOICES = {
   okaeri: { seg: [['o', 0.08], ['k', 0.03], ['a', 0.07], ['e', 0.07], ['r', 0.03], ['i', 0.14]], f0: [[0, 190], [0.5, 230], [1, 170]], fm: 1.0 },
 };
 
+/* 口の形の時系列（1/60 秒ごと）: 母音はそのまま、子音は次の母音の形を先取り（y→い・w/sh→う・b→口を閉じる m・促音や無音は直前の形）。
+   口は音より少し先に形を作るので 40ms 先の音素を見る（218 回目） */
+export function vowelTrack(name, fps = 60) {
+  const v = VOICES[name]; if (!v) return null; const total = v.seg.reduce((s, x) => s + x[1], 0), n = Math.ceil((total + 0.05) * fps), out = new Array(n);
+  const shape = (k) => { const ph = v.seg[k][0]; if ('aiueo'.includes(ph)) return ph; if (ph === 'y') return 'i'; if (ph === 'w' || ph === 'sh') return 'u'; if (ph === 'b') return 'm';
+    if (ph === 'Q' || ph === '_') { for (let j = k - 1; j >= 0; j--) if ('aiueo'.includes(v.seg[j][0])) return v.seg[j][0]; return 'a'; }
+    for (let j = k + 1; j < v.seg.length; j++) if ('aiueo'.includes(v.seg[j][0])) return v.seg[j][0]; return 'a'; };
+  for (let i = 0; i < n; i++) { const t = (i + 0.5) / fps + 0.04; let acc = 0, k = v.seg.length - 1; for (let j = 0; j < v.seg.length; j++) { acc += v.seg[j][1]; if (t < acc) { k = j; break; } } out[i] = shape(k); }
+  return out;
+}
+
 function resonator(F, BW, sr) { const T = 1 / sr, C = -Math.exp(-2 * Math.PI * BW * T), B = 2 * Math.exp(-Math.PI * BW * T) * Math.cos(2 * Math.PI * F * T), A = 1 - B - C; return { A, B, C }; }
 function lerp(a, b, t) { return a + (b - a) * t; }
 function interp(pts, x) { for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) { const t = (x - pts[i - 1][0]) / (pts[i][0] - pts[i - 1][0]); return lerp(pts[i - 1][1], pts[i][1], t); } return pts[pts.length - 1][1]; }

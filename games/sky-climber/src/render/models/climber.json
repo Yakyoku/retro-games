@@ -277,6 +277,10 @@
    "count": 3203
   },
   {
+   "name": "pucker",
+   "count": 813
+  },
+  {
    "name": "browUp",
    "count": 1631
   },
@@ -361,23 +365,33 @@
    "length": 9609,
    "type": "Int16Array"
   },
-  "mi_browUp": {
+  "mi_pucker": {
    "offset": 2071688,
+   "length": 813,
+   "type": "Uint32Array"
+  },
+  "md_pucker": {
+   "offset": 2074940,
+   "length": 2439,
+   "type": "Int16Array"
+  },
+  "mi_browUp": {
+   "offset": 2079820,
    "length": 1631,
    "type": "Uint32Array"
   },
   "md_browUp": {
-   "offset": 2078212,
+   "offset": 2086344,
    "length": 4893,
    "type": "Int16Array"
   },
   "mi_browDown": {
-   "offset": 2088000,
+   "offset": 2096132,
    "length": 1047,
    "type": "Uint32Array"
   },
   "md_browDown": {
-   "offset": 2092188,
+   "offset": 2100320,
    "length": 3141,
    "type": "Int16Array"
   }

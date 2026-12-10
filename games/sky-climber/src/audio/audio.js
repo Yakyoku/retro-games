@@ -5,7 +5,7 @@
 import { SONGS } from './music.js';
 import { renderSong } from './psg.js';
 import { SFX, renderSfx } from './sfx.js';
-import { VOICES, synthVoice } from './voice.js';
+import { VOICES, synthVoice, vowelTrack } from './voice.js';
 import { MODERN_SONGS, STEMS, MODERN_SFX_NAMES, COMBO_SCALE, GRAB_MATERIAL } from './modern-songs.js';
 import { canRenderModern, renderModernSong, renderModernJingle, renderModernSfx, MODERN_SFX } from './modern.js';
 
@@ -198,7 +198,7 @@ export class AudioEngine {
     if (r.voice) this.duck(0.6, buf.duration); // 掛け声の間は曲を少し下げる（レトロ音源でも。下げないと「いって」「ほい」が曲の大きい所より 5〜6dB しか上に出ていなかった＝148 回目の計測）
     src.start(now);
     const item = { src, end: now + buf.duration / src.playbackRate.value, pri: PRIORITY[name] ?? 3, name };
-    if (r.voice) { item.env = this.envelope(buf); item.rate = src.playbackRate.value; }   /* 掛け声の音量の変化（口の開きに使う） */
+    if (r.voice) { item.env = this.envelope(buf); item.rate = src.playbackRate.value; item.vow = vowelTrack(name); }   /* 掛け声の音量の変化（口の開きに使う） */
     this.playing.push(item);
     src.onended = () => { item.end = 0; };
     return item;

@@ -36,6 +36,7 @@ if (existsSync(join(here, 'docs', 'motion', 'dog-walk.jpg'))) copy('docs/motion/
 if (existsSync(join(here, 'docs', 'motion', 'resident-fingers.jpg'))) copy('docs/motion/resident-fingers.jpg'); /* 進捗ページ: 住人の指 */
 if (existsSync(join(here, 'docs', 'motion', 'ped-personality.jpg'))) copy('docs/motion/ped-personality.jpg'); /* 進捗ページ: 通行人の個性 */
 if (existsSync(join(here, 'docs', 'motion', 'quickdraw.jpg'))) copy('docs/motion/quickdraw.jpg'); /* 進捗ページ: クイックドローの揺れ */
+if (existsSync(join(here, 'docs', 'motion', 'mouth-vowels.jpg'))) copy('docs/motion/mouth-vowels.jpg'); /* 進捗ページ: 母音ごとの口の形 */
 // three（本体と使う addons だけ）
 const v = join(dist, 'vendor', 'three');
 mkdirSync(join(v, 'addons', 'utils'), { recursive: true });

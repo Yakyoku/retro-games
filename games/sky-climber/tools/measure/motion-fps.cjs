@@ -1,4 +1,4 @@
-// 「動き」の計測を描画の fps を変えて回す（FS=1 で 60fps、FS=2 で 30fps。ゲームは 1/60 秒刻みのまま、描画と骨の更新だけ間引く）
+// 「動き」の計測を描画の fps を変えて回す（FS=1 で 60fps、FS=2 で 30fps、FS=3 で 20fps、FS=0 で 16〜50ms の揺れる間隔。ゲームは 1/60 秒刻みのまま、描画と骨の更新だけ間引く）
 const { mount, launch } = require(process.env.SERVE || './serve-src.cjs');
 const fs = require('fs');
 (async () => { const b = await launch(); const out = {};
@@ -21,7 +21,8 @@ const fs = require('fs');
       while (g.state !== 'clear' && n++ < 60 * 360) {
         const inp = bot(); g.step({ classic: inp }); const ev = g.takeEvents(); __sky.handleEvents(ev); g.run.lives = 9; __sky.sinceHit = (__sky.sinceHit ?? 9) + dt; __sky.idle = 0;
         const pose = __sky.capture(g);
-        const FS = globalThis.__FS || 1; if (n % FS) continue; const dtR = dt * FS;   /* 描画は FS tick に 1 回（2 なら 30fps） */
+        const FS = globalThis.__FS ?? 1; let dtR;   /* 描画は FS tick に 1 回（2 なら 30fps）。FS=0 は揺れる fps: 次の描画まで 1〜3 tick（16〜50ms）をばらばらに（205 回目） */
+        if (FS > 0) { if (n % FS) continue; dtR = dt * FS; } else { globalThis.__lcg = ((globalThis.__lcg ?? 12345) * 1103515245 + 12345) % 2147483648; if (globalThis.__jNext != null && n < globalThis.__jNext) continue; dtR = dt * (n - (globalThis.__jLast ?? n - 1)); globalThis.__jLast = n; globalThis.__jNext = n + 1 + Math.floor(globalThis.__lcg / 2147483648 * 3); (globalThis.__dts = globalThis.__dts || []).push(dtR); }
         W.update(dtR, g, { mode: 'flat', noPip: true, interp: pose, sinceHit: __sky.sinceHit, idle: 0, markers: [] }); W.updateFlatCamera(dtR, pose.body, {});
         const t = g.time;
         { const C2 = W.climber; globalThis.__toe = globalThis.__toe || { land: [], rest: [], pt: {} }; for (const S of ['L', 'R']) { const f = C2.feet[S]; const rel = wp(B['toe' + S]).y - wp(B['foot' + S]).y; const pt = globalThis.__toe.pt[S];

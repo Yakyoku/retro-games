@@ -333,6 +333,18 @@ export function chaserMouth(amt, fr, r) {
   const ai = smoothRange(0, 0.12, amt), o = Math.max(smoothRange(0.15, 0.45, fr), ai), L = (a, b, k) => a + (b - a) * k;
   return { cx: L(0.1, r * 0.18, ai), cy: L(L(0.167, 0.16, o), r * 0.42, ai), hw: L(L(0.065, 0.035, o), 0.04 + 0.03 * amt, ai), hh: o * L(0.05, 0.05 + 0.04 * amt, ai), sag: 0.033 * (1 - o) };
 }
+// ボイランの表情（自走 150 回目: 溜めの始まりでまぶたが 1 コマで上がり、膨らみ 0.5 で瞳が縮み、おびえ・膨らみでまぶたが消えた。怒り眉が無かった）。
+// angerEase: 溜め・噴射で 1、それ以外で 0 を時定数 ANGER_TAU 秒で追う（s に ag, at を持つ）。
+export const ANGER_TAU = 0.1;
+export function angerEase(s, v, t) {
+  if (s.at === undefined || t < s.at || t - s.at > 0.3) { s.ag = v; s.at = t; return v; }
+  s.ag += (v - s.ag) * (1 - Math.exp(-(t - s.at) / ANGER_TAU)); s.at = t; return s.ag;
+}
+// fireFace(anger, amt, fr): 怒り 0〜1・膨らみ・おびえから、まぶたの下がり lid と濃さ lidA、瞳の半径 pupil と上下 py、眉 brow（0〜1）、口の開きの足し分 open
+export function fireFace(anger, amt, fr) {
+  const ai = smoothRange(0, 0.12, amt), fw = smoothRange(0.05, 0.35, fr), a = Math.max(0, Math.min(1, anger));
+  return { lid: 0.055 - 0.035 * a, lidA: 1 - Math.max(ai, fw), pupil: 0.04 - 0.015 * Math.max(smoothRange(0.35, 0.65, amt), fw), py: 0.015 - 0.05 * fw, brow: a * (1 - ai), open: 0.045 * ai };
+}
 export function lookEase(s, x, y, t) {
   if (s.lt === undefined || t < s.lt || t - s.lt > 0.3) { s.lx = x; s.ly = y; s.lt = t; return [x, y]; }
   const k = 1 - Math.exp(-(t - s.lt) / LOOK_TAU); s.lx += (x - s.lx) * k; s.ly += (y - s.ly) * k; s.lt = t; return [s.lx, s.ly];

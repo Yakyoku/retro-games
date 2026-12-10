@@ -246,14 +246,14 @@ namespace SkywardRuins
                     case SpawnKind.FortTurret: Put("fortturret", L(g.x, sy, h), aim, 1, fl); break;
                     case SpawnKind.Tank: { float kk = Looks.Recoil(g.kick) * 1.5f; Put("tank", L(g.x + g.kickDir.x * kk, sy + g.kickDir.y * kk, 0), g.hd, 1, fl); break; }   // 撃った瞬間に反動で下がる
                     case SpawnKind.Bunker: Put("bunker", L(g.x, sy, 0), 0, 1, fl, g.hp <= 1 ? new Color(0.7f, 0.65f, 0.6f) : (Color?)null); break;
-                    case SpawnKind.Radar: Put("radar", L(g.x, sy, 0), 0, 1, fl); Put("radar_dish", L(g.x, sy, 5.2f), time * 60f); break;
+                    case SpawnKind.Radar: Put("radar", L(g.x, sy, 0), 0, 1, fl); Put("radar_dish", L(g.x, sy, 5.2f), Looks.OwnClock(g.uid, time) * 60f); break;   // 回る速さ・向きは物ごとにずらす
                     case SpawnKind.Obelisk:
                         {
                             int fr = ObeliskFrame(g); float rise = fr >= 5 ? 1 : (fr + 1) / 5f;
                             Put("mound", L(g.x, sy, 0), 0); var o = Put("obelisk", L(g.x, sy, -16 * (1 - rise)), 0, 1, fl);
                             break;
                         }
-                    case SpawnKind.Banner: Put("banner", L(g.x, sy, 0), Mathf.Sin(time * 3) * 10); break;
+                    case SpawnKind.Banner: Put("banner", L(g.x, sy, 0), Mathf.Sin(Looks.OwnClock(g.uid, time) * 3) * 10); break;
                     case SpawnKind.FortCore:
                         Put("core", L(g.x, sy, h + 2f), 0, 1, 0);
                         if (g.fortress.coreOpen) Put("core_eye", L(g.x, sy, h + 5.5f), 0, 1, (int)(time * 6) % 2 == 0 && !set.reduceFlash ? 0.3f : 0);

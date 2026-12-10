@@ -81,6 +81,21 @@ static class Motion
                 o["face_yaw_near_toward_ratio"] = Math.Round(nearOk / (double)Math.Max(1, near), 3);
                 o["face_yaw_max_change_deg_per_frame"] = Math.Round(maxStep, 2);
             }
+            {   // 地上物の時計（Looks.OwnClock）：レーダー 8 基の皿の向き（60°/秒×自分の時計）が、半数以上 20° 以内にそろうフレームの割合（10 分）
+                int same = 0, rframes = 60 * 600; float rmin = 9, rmax = 0;
+                for (int uid = 1; uid <= 8; uid++) { float r = Looks.OwnClock(uid, 1f) - Looks.OwnClock(uid, 0f); rmin = Math.Min(rmin, r); rmax = Math.Max(rmax, r); }
+                var ang = new float[8];
+                for (int f = 0; f < rframes; f += 6)
+                {
+                    float t = f * Dt;
+                    for (int k = 0; k < 8; k++) ang[k] = (Looks.OwnClock(k + 1, t) * 60f) % 360f;
+                    int best = 0;
+                    for (int ia = 0; ia < 8; ia++) { int c = 0; for (int ib = 0; ib < 8; ib++) { float d = Math.Abs(ang[ia] - ang[ib]); d = Math.Min(d, 360 - d); if (d <= 20) c++; } best = Math.Max(best, c); }
+                    if (best >= 4) same++;
+                }
+                o["ground_clock_speed_range"] = new[] { Math.Round(rmin, 2), Math.Round(rmax, 2) };
+                o["radar8_half_aligned_ratio"] = Math.Round(same / (double)(rframes / 6), 4);
+            }
         }
 
         // ---- ヒットストップ（Looks.HitStopFrames と GameRunner の止め方を再現）：ボット 6 本で回数と止まっていた割合 ----

@@ -100,6 +100,13 @@ export function responsePose(go, still) {
   const halt = still > 0 && still < 0.8 ? Math.sin(still * 24) * Math.exp(-still * 9) : 0;
   return { lean: 0.32 * kick + 0.16 * halt, sy: 1 - 0.1 * kick + 0.03 * halt, kick, halt };
 }
+// 動き始め・止まりの時間を数える（12/9 自走 133 回目: 敵は動き出しも止まりも 1 コマで、勢いがなかった）。
+// s: 状態の入れ物、moving: 今動いているか、t: 秒。返り値 { go, still }（responsePose にそのまま渡す）。間が 0.2 秒以上空いたら数え直す
+export function motionTrack(s, moving, t) {
+  if (s.t === undefined || t < s.t || t - s.t > 0.2) { s.t = t; s.m = moving; s.since = t - 9; return { go: moving ? 9 : 0, still: moving ? 0 : 9 }; }
+  s.t = t; if (moving !== s.m) { s.m = moving; s.since = t; }
+  const d = t - s.since; return { go: moving ? Math.max(1e-3, d) : 0, still: moving ? 0 : Math.max(1e-3, d) };
+}
 // 敵の列（12/9: 敵どうしが重なって描かれていた。2D で 1 フレーム平均 5 組）。
 // queueHold: 進む向き (ux, uy) のすぐ前（gap 以内・横 side 以内）に実体の敵がいれば、その tick は進まず足踏みして待つ。
 // 向かい合って進む相手とはすれ違う（譲り合いで止まらない）。QUEUE_WAIT 秒待っても空かなければ 0.6 秒だけ重なって追い越す（詰まり防止）

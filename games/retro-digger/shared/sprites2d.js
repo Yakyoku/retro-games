@@ -249,6 +249,7 @@ export function drawChaser(ctx, x, y, S, st, t) {
   const hop = H ? H.lift * -0.09 : 0;
   const fr = !amt && !ghost && !warn ? (st.fright || 0) : 0; // 頭上の岩におびえる
   ctx.translate(Math.sin(t * 55) * 0.025 * fr, hop);
+  if (st.resp && !amt && (st.resp.kick > 0.01 || Math.abs(st.resp.halt) > 0.01)) { const fy = r * 0.99, R = st.resp; ctx.translate(0, fy); ctx.rotate(R.lean * 0.55 * Math.sign(flip || 1)); ctx.scale(1 / Math.sqrt(R.sy), R.sy); ctx.translate(0, -fy); } // 12/9: 踏み出しで前へ倒れ込み、止まりでのめって揺り戻す（足元が支点）
   if (H) { const fy = r * 0.99; ctx.translate(0, fy); ctx.scale(H.sx, H.sy); ctx.translate(0, -fy); } // 足元を支点に伸び縮み
   if (st.squeeze) ctx.scale(st.squeeze.sx, st.squeeze.sy); // 12/9: 膨らむと通路の壁に押されて平たくなる
   if (st.state === 'land') { const E = emergePose(st.t || 0), fy = r * 0.99; ctx.translate(0, fy); ctx.scale(E.sx, E.sy); ctx.translate(0, -fy); } // 12/9: 土から出た直後は縦に伸び→つぶれ→戻る
@@ -365,6 +366,7 @@ export function drawFire(ctx, x, y, S, st, t) {
   const shake = charging ? Math.sin(t * 60) * 0.02 : Math.sin(t * 55) * 0.025 * fr;
   const waddle = Math.sin(st.anim * 7) * 0.06 * (st.hopW ?? (!amt && st.state === 'walk' ? 1 : 0)); // 12/9: 揺れも 0.12 秒でつなぐ
   ctx.translate(shake, 0); ctx.rotate(waddle * 0.5);
+  if (st.resp && !amt && (st.resp.kick > 0.01 || Math.abs(st.resp.halt) > 0.01)) { const R = st.resp; ctx.translate(0, 0.38); ctx.rotate(R.lean * 0.45 * Math.sign(flip || 1)); ctx.scale(1 / Math.sqrt(R.sy), R.sy); ctx.translate(0, -0.38); } // 12/9: 重い釜は小さめに倒れ込む
   ctx.scale(turnScale(flip), 1);
   if (st.state === 'land') { const E = emergePose(st.t || 0); ctx.translate(0, 0.38); ctx.scale(E.sx, E.sy); ctx.translate(0, -0.38); } // 12/9: 土から出た直後の伸び縮み
   if (st.squeeze) ctx.scale(st.squeeze.sx, st.squeeze.sy); // 12/9: 膨らむと通路の壁に押されて平たくなる

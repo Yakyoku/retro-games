@@ -1,11 +1,11 @@
 // 2D の描画（Canvas 2D・ベクター）。画素を拡大せず、表示解像度（devicePixelRatio 込み）でそのまま描くので 4K でも輪郭が崩れない。
 // 土の層は面ごと・大きさが変わったときだけ描き直し、掘削跡は増えた分だけ足す（毎フレーム全体を作り直さない）。
 import { THEMES } from './stages.js';
-import { inflateAmount, inflateRecovering, airPunch, HOP_CONTACT_SEC, hopPose, makeSway, swayStep, blendTo, spreadOffsets, smokeLag, popPose, POP_SWELL, rockLandPose, rockFallStretch, wallSqueeze, lookEase } from './rules.js';
+import { inflateAmount, inflateRecovering, airPunch, HOP_CONTACT_SEC, hopPose, makeSway, swayStep, blendTo, spreadOffsets, smokeLag, popPose, POP_SWELL, motionTrack, responsePose, rockLandPose, rockFallStretch, wallSqueeze, lookEase } from './rules.js';
 import { edgeOpen } from './game2d.js';
 import { RULES, TUNE2D } from './config.js';
 import { PAL, drawHero, drawChaser, drawFire, drawRock, drawFlame, turnTrack } from './sprites2d.js';
-const TURNS = new WeakMap(), SWAYS = new WeakMap(), SPREAD = new WeakMap(); // 主人公・敵ごとの向き変えのつなぎ（見た目だけ）
+const TURNS = new WeakMap(), SWAYS = new WeakMap(), SPREAD = new WeakMap(), RESP = new WeakMap(); // 主人公・敵ごとの向き変えのつなぎ（見た目だけ）
 
 const SPR = 1.28; // キャラクターの描画倍率（当たり判定は変えない）
 
@@ -279,12 +279,15 @@ export function createRenderer2D(canvas) {
       swayStep(sw, L(e.px, e.x), -L(e.py, e.y) + hp, 0, t);
       const moving = e.type === 'fire' ? e.state === 'walk' : e.state !== 'wait' && e.state !== 'ghost' && e.state !== 'ghostWarn';
       const hopW = blendTo(sw, !amt && moving ? 1 : 0, t); // 跳ね・揺れの重み（状態が変わると 0.12 秒でつなぐ）
+      // 12/9: 敵の踏み出し・止まり。歩きで実際に進み始めたら前へ倒れ込み、止まると勢いでのめって揺り戻す（列で待つ・膨らむ・角で止まる）
+      const RS = RESP.get(e) || (RESP.set(e, {}), RESP.get(e)), mv = e.state === 'walk' && !amt && Math.hypot(e.x - (e.px ?? e.x), e.y - (e.py ?? e.y)) > 1e-4;
+      const MT = motionTrack(RS, mv, t), resp = e.state === 'walk' || e.state === 'inflated' ? responsePose(MT.go, MT.still) : null;
       // 12/9: 膨らむと通路の壁に押されて平たくなる（土にはみ出さない）
       let squeeze = null;
       if (amt > 0) { const c = Math.round(e.x), r = Math.round(e.y), bd = g.board;
         const ud = !edgeOpen(bd, c, r, c, r - 1) && !edgeOpen(bd, c, r, c, r + 1), lr = !edgeOpen(bd, c, r, c - 1, r) && !edgeOpen(bd, c, r, c + 1, r);
         const rad = 0.38 * (1 + amt * (e.type === 'chaser' ? 0.95 : 0.9)) * SPR; squeeze = wallSqueeze(rad, ud, lr); }
-      const st = { sink: e.state === 'ghostWarn' ? e.t / Math.max(0.6, g.diff.warn) : 0, squeeze, state: e.state, t: e.t, anim: e.anim, face: e.face, flip: tn.flip, turnP: tn.p, footL, spd: Math.abs(e.x - (e.px ?? e.x)) / RULES.tick / SPR, smoke: smokeLag(sw, Math.abs(e.x - (e.px ?? e.x)) / RULES.tick / SPR, t), sway: sw, hopW, amt, recovering, punch: airPunch(e.inf), look: lookEase(sw, fright ? 0 : lookX, fright ? -1.3 : lookY, t), // 12/9: 目線は 0.06 秒の時定数で動く（1 コマで跳ばない）
+      const st = { sink: e.state === 'ghostWarn' ? e.t / Math.max(0.6, g.diff.warn) : 0, squeeze, state: e.state, t: e.t, anim: e.anim, face: e.face, flip: tn.flip, turnP: tn.p, resp, footL, spd: Math.abs(e.x - (e.px ?? e.x)) / RULES.tick / SPR, smoke: smokeLag(sw, Math.abs(e.x - (e.px ?? e.x)) / RULES.tick / SPR, t), sway: sw, hopW, amt, recovering, punch: airPunch(e.inf), look: lookEase(sw, fright ? 0 : lookX, fright ? -1.3 : lookY, t), // 12/9: 目線は 0.06 秒の時定数で動く（1 コマで跳ばない）
         wake: e.state === 'wait' ? e.wake - e.t : 0, fright, blinkOff: (e.id ?? g.enemies.indexOf(e)) * 0.91 };
       if (e.state === 'pop') { // 12/9: 破裂の前ぶれ。もうひと回り膨らんで震え、白く光ってから消える
         const pp = popPose(e.t); if (!pp) continue;

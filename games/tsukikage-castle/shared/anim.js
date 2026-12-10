@@ -602,6 +602,7 @@ export function enemyQuirk(e) {
   const ph = e.phase || 0, h = (k) => { const x = Math.sin(ph * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
   return { lean: QUIRK_TYPES[e.type] ? -0.05 + 0.17 * h(1) : 0, lift: 0.7 + 0.6 * h(2), tempo: 0.8 + 0.45 * h(3) };
 }
+export const HIT_KNOCK = 0.14, HIT_JIT = 0.035;
 export function enemyAnim(e, time) {
   const Q = enemyQuirk(e);
   const wind = e.st === 'windup' || e.st === 'warn' || e.st === 'cast' || e.st === 'bubble' || e.st === 'chargeWind' || e.st === 'slamWind';
@@ -612,6 +613,10 @@ export function enemyAnim(e, time) {
     wind: wind ? Math.min(1, e.t / 0.5) : 0,
     shake: wind ? Math.sin(time * 60) * 0.03 * Math.min(1, e.t / 0.3) : 0,
     flash: e.hitT > 0 ? e.hitT / 0.12 : 0,
+    // 当たりの押し戻しと震え（見た目だけ）: 当たった瞬間に打たれた向きへ HIT_KNOCK だけずれて 0.12 秒で戻り、その間（ヒットストップ中も実時間で）細かく震える。
+    // 値は向きに対して前が + の体の座標（描画側は足元を原点にそのまま足す）
+    knock: e.hitT > 0 && !e.dead ? HIT_KNOCK * (e.kick || 0) * (e.face || 1) * ease(e.hitT / 0.12) : 0,
+    jit: e.hitT > 0 && !e.dead ? HIT_JIT * Math.sin(time * 95) * (e.hitT / 0.12) : 0,
     walk: (e.x * 2.2) + (e.phase || 0),
     bob: Math.sin(time * 3 * Q.tempo + (e.phase || 0)),
     lean: e.dead ? 0 : Q.lean, liftK: Q.lift, // 個体差

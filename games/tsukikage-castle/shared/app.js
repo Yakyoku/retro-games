@@ -196,6 +196,7 @@ export class GameApp {
       if (e.type === 'enemyDie' || e.type === 'bossDie') { const k = e.kind || e.boss; this.save.seen = this.save.seen || {}; if (k) { this.save.kills = this.save.kills || {}; this.save.kills[k] = (this.save.kills[k] || 0) + 1; this.killsDirty = true; } if (k && !this.save.seen[k]) { this.save.seen[k] = true; this.persist(); if (this.variant === '2d') this.say(`魔物図鑑に「${(e.boss ? BOSSES : ENEMIES)[k].name}」が加わった`); } }
       if ((e.type === 'death' || e.type === 'stageClear' || e.type === 'gameOver' || e.type === 'bossDie' || e.type === 'checkpoint') && this.killsDirty) { this.killsDirty = false; this.persist(); } // 倒した数はまとめて保存
       if (e.type === 'enemyDie') this.hitstop = Math.max(this.hitstop || 0, hitStop('enemyDie', e.weapon, e.strong)); // 武器ごとの重さ（斧は長く・短剣は止めない）
+      if (e.type === 'enemyHit') this.hitstop = Math.max(this.hitstop || 0, hitStop('enemyHit', e.weapon));
       if (e.type === 'bossHit' && e.weak) this.hitstop = Math.max(this.hitstop || 0, hitStop('bossHit', e.weapon));
       if (e.type === 'bossDie') this.hitstop = 0.28;
       if (e.type === 'armorBreak') this.hitstop = Math.max(this.hitstop || 0, 0.09);

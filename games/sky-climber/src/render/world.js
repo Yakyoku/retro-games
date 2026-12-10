@@ -196,7 +196,7 @@ export class World {
         if (PRI[expr] > PRI[cur] || this.exprMiss >= 0.45) { this.exprCur = expr; this.exprMiss = 0; } else expr = cur; } }
     if (!look) look = V(P.body.x, P.body.y + 1.0, -0.5);
     this.bv.fadeLedges(dt, P.body, flat);
-    if (flat) this.climber.update(dt, { body: P.body, hands, expr, look, mode, feet: this.footholds(game, this.climber.lift ? { x: P.body.x + this.climber.lift.x, y: P.body.y + this.climber.lift.y } : P.body, P.body), floorY: game.top, wind: theme === 'tower' ? 2 : 1, idle: view.idle || 0 });   /* idle: 止まっている秒数（見回し・重心移動に使う。渡し忘れで待機の見回しが動いていなかった） */
+    if (flat) this.climber.update(dt, { body: P.body, hands, expr, look, mode, feet: this.footholds(game, this.climber.lift ? { x: P.body.x + this.climber.lift.x + (this.climber.comX || 0), y: P.body.y + this.climber.lift.y } : P.body, P.body), floorY: game.top, wind: theme === 'tower' ? 2 : 1, idle: view.idle || 0 });   /* idle: 止まっている秒数（見回し・重心移動に使う。渡し忘れで待機の見回しが動いていなかった） */
     /* 指ごとの曲げを面に合わせる（177 回目: 4 本を同じ割合で曲げると、中指は面に触れても小指 3.5cm・人さし指 1.7cm 浮いていた）。
        つかんで 8 tick たったら保持点ごとに一度だけ、各指の曲げの倍率 0.5〜1.6 で指先と面（最も近い点の接平面）の距離を調べ、0.7cm に最も近いものを使う */
     if (flat) for (const s of ['L', 'R']) { const h = game.climber.hands[s], gl = this.climber.gloves && this.climber.gloves[s]; if (!gl) continue;

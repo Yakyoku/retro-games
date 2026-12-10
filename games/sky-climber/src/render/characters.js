@@ -349,7 +349,13 @@ export class ClimberModel {
   update(dt, st) {
     dt = Math.min(dt, 0.05);
     this.t += dt;
-    const B = this.B, sp = this.sp, bx = st.body.x, by = st.body.y, z0 = 0.34;
+    const B = this.B, sp = this.sp, by = st.body.y, z0 = 0.34;
+    /* 重心を支えの上に残す（199 回目）: 片手でつかんでもう片手を伸ばしている間、遊びの体は伸ばす先へ寄るが（片手のとき 35%）、見た目の体はつかんだ手の側に残す。
+       重心が支えの外へ出ていた場面の中央で、遊びの体は支えの端から 0.34m 伸ばす側にあった（計測）。伸ばす腕が届かなくなる分は、下の届かない分の寄せが戻す */
+    { const Lh = st.hands.L, Rh = st.hands.R, one = (st.mode || 'climb') === 'climb' && ((Lh.held && Rh.reach) || (Rh.held && Lh.reach)); let want = 0;
+      if (one) { const H = Lh.held ? Lh : Rh, rs = Rh.reach ? 1 : -1, over = (st.body.x - H.x) * rs; want = -rs * Math.min(0.3, Math.max(0, over - 0.05) * 0.8); }
+      if (!this.comSp) this.comSp = new Spring1(0); this.comT = (this.comT ?? 0) + (want - (this.comT ?? 0)) * (1 - Math.exp(-dt * 6)); this.comX = this.comSp.step(this.comT, dt, 2.2, 1); }
+    const bx = st.body.x + this.comX;
     /* 遊びの上では肩から 0.92m 先の保持点もつかめるが、モデルの腕（肩〜手首 約 0.53m）では届かず、つかんだ手が保持点から最大 0.6m 離れていた（計測）。
        届かない分だけ見た目の体を手の方へ寄せる（肩をすくめて体を引き上げた姿勢。カメラ・当たり判定は遊びの体のまま） */
     const armMax = this.lenArm[0] + this.lenArm[1] - 0.01, lift = V();
@@ -385,7 +391,7 @@ export class ClimberModel {
       const wantG = (0.12 + 0.05 * Math.max(0, Math.min(1, (1.1 - e) / 0.05))) * Math.max(0, Math.min(1, (1.2 - e) / 0.08)) * Math.max(0.35, Math.min(1, (1.45 - eTo) / 0.3)); this.diagGain = (this.diagGain ?? 0.12) + (wantG - (this.diagGain ?? 0.12)) * (1 - Math.exp(-dt * (wantG < (this.diagGain ?? 0.12) ? 14 : 8))); }
     { const raw = ((R.reach && mode === 'climb') ? 1 : 0) - ((L.reach && mode === 'climb') ? 1 : 0); if (!this.diagSp) this.diagSp = new Spring1(0);
       this.diagT = (this.diagT ?? 0) + (-raw * this.diagGain - (this.diagT ?? 0)) * (1 - Math.exp(-dt * 30)); this.diagX = this.diagSp.step(this.diagT, dt, 4.5, 1);   /* 198 回目: ばねの目標を一段ならしてから渡す（目標が ±1 で段になると、ばねの加速度が段になり腰の速さの変わり目が 1 棟目 426 回出ていた → 256 回。もっとならすと寄せが遅れて反対側の割合が下がる） */ if (Math.abs(this.diagX) > this.diagGain) { this.diagX = Math.sign(this.diagX) * this.diagGain; this.diagSp.x = this.diagX; this.diagSp.v *= 0.5; } }   /* 腕が伸びきって寄せの上限が下がったら、ばねを待たずに上限で止める（待つと手のずれが 5.4cm に） */   /* 腰の対角の寄せは臨界減衰のばねで（速さが連続）。一次の追従では伸ばし始めの瞬間に速さが跳び、寄せを大きくした 191 回目に胸の加速度の跳ねが 34→209 回に増えた（192 回目） */
-    const hipT = shoulderC.clone().sub(this.lift).add(V(shake, -this.shoulderOff + dip * 0.04, 0.05)).add(fl.clone().multiplyScalar(0.8));   /* ひるみ: 腰が押される（もとの 0.08 倍では 0.5cm しか動かず見えなかった＝計測） */
+    const hipT = shoulderC.clone().sub(this.lift).sub(V(this.comX, 0, 0)).add(V(shake, -this.shoulderOff + dip * 0.04, 0.05)).add(fl.clone().multiplyScalar(0.8));   /* ひるみ: 腰が押される（もとの 0.08 倍では 0.5cm しか動かず見えなかった＝計測） */
     /* 休む足: 両手でつかんで 5 秒以上止まっていると、4〜6 秒ごとに片足を足場から外して軽く浮かせ（体重を反対の足へ）、腰をそちらへ 4cm 寄せる。左右を入れかえて繰り返す */
     { const rest = mode === 'climb' && held === 2 && (st.idle || 0) > 5; this.restT = (this.restT ?? 0) - dt;
       if (!rest) this.restS = null; else if (this.restT <= 0) { this.restS = this.restS ? null : (this.restLast === 'L' ? 'R' : 'L'); if (this.restS) this.restLast = this.restS; this.restT = this.restS ? 2.2 + Math.random() * 1.2 : 1.6 + Math.random() * 1.6; }
@@ -400,7 +406,7 @@ export class ClimberModel {
         allow = Math.min(allow, q2 > 0 ? Math.sqrt(q2) - dz : 0); }   /* もう片方の足場から脚が届かなくなるほどは出さない（出しすぎると反対の足がぶら下がり、足場にいる足の時間が半分になった） */
       need = need > 0.012 ? Math.min(need, Math.max(0, allow)) : 0;   /* いつもの姿勢でも下限のすぐ内側にいることが多く、わずかな押し出しが常にかかって反対の足がぶら下がった（押し出し 93% の時間）ので、1.2cm を超えて足りないときだけ */
       this.kneeZ = (this.kneeZ || 0) + ((need > 0 ? Math.min(0.12, need + (this.kneeZ || 0)) : 0) - (this.kneeZ || 0)) * (1 - Math.exp(-dt * 20)); }
-    const hipSp = sp.hips.step(hipT, dt, held === 1 ? 1.4 : 2.6, held === 1 ? 0.35 : 0.7).clone(); const hip = hipSp.clone().add(this.lift).add(V(0, 0, this.kneeZ)).add(V(this.diagX, 0, 0)); /* 手が届かない分の寄せはばねを通さずに足す（ばねを通すと遅れて、つかんだ直後に手が浮いた） */
+    const hipSp = sp.hips.step(hipT, dt, held === 1 ? 1.4 : 2.6, held === 1 ? 0.35 : 0.7).clone(); const hip = hipSp.clone().add(this.lift).add(V(this.comX, 0, this.kneeZ)).add(V(this.diagX, 0, 0)); /* 手が届かない分の寄せはばねを通さずに足す（ばねを通すと遅れて、つかんだ直後に手が浮いた） */
     if (!this.scSp || this.first2) { this.scSp = new Spring3(shoulderC); this.first2 = false; } const scS = this.scSp.step(shoulderC, dt, 9, 1);   /* 胴の向きに使う肩の中心は速いばね（9Hz）を通す: ゲームの体は速さの上限で動き出し・止まりが一瞬なので、そのままでは胴の向きの変わり目が頭まで跳ねていた（194 回目） */
     const up = scS.clone().sub(hip).normalize();
     const torsoQ = new THREE.Quaternion().setFromUnitVectors(UP, up).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(lean + breath * 0.012 + fl.z * 2.5, twist + fl.x * 1.5, roll * 0.5, 'YXZ')));

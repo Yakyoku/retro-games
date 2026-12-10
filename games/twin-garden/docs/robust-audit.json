@@ -1,5 +1,5 @@
 {
- "at": "2026-12-10T00:43:21.528Z",
+ "at": "2026-12-10T07:27:47.397Z",
  "issues": 0,
  "cases": [
   {
@@ -14,7 +14,7 @@
    "site": "2D",
    "case": "storage",
    "ok": true,
-   "moved": 7.5,
+   "moved": 7.58,
    "phase": "play",
    "errs": []
   },
@@ -46,7 +46,7 @@
    "site": "2D",
    "case": "all",
    "ok": true,
-   "moved": 7.58,
+   "moved": 7.5,
    "phase": "play",
    "errs": []
   },
@@ -54,7 +54,7 @@
    "site": "3D",
    "case": "none",
    "ok": true,
-   "moved": 2,
+   "moved": 1.5,
    "phase": "play",
    "errs": []
   },
@@ -62,7 +62,7 @@
    "site": "3D",
    "case": "storage",
    "ok": true,
-   "moved": 1.5,
+   "moved": 2,
    "phase": "play",
    "errs": []
   },
@@ -70,7 +70,7 @@
    "site": "3D",
    "case": "noaudio",
    "ok": true,
-   "moved": 1.67,
+   "moved": 2,
    "phase": "play",
    "errs": []
   },
@@ -78,7 +78,7 @@
    "site": "3D",
    "case": "nopad",
    "ok": true,
-   "moved": 1.67,
+   "moved": 1.25,
    "phase": "play",
    "errs": []
   },
@@ -86,7 +86,7 @@
    "site": "3D",
    "case": "nomotion",
    "ok": true,
-   "moved": 1.5,
+   "moved": 1.75,
    "phase": "play",
    "errs": []
   },
@@ -94,7 +94,7 @@
    "site": "3D",
    "case": "all",
    "ok": true,
-   "moved": 1.67,
+   "moved": 1.5,
    "phase": "play",
    "errs": []
   }

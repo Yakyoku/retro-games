@@ -285,5 +285,5 @@ await detect();
 applySettings();
 app.setLoopDriver((f) => renderer.setAnimationLoop((t, frame) => f(t, frame)));
 app.openMenu('title');
-addEventListener('pointerdown', () => app.audio.unlock(), { passive: true });
-addEventListener('keydown', () => app.audio.unlock(), { passive: true });
+// 指の操作で音を開けられるのは pointerup・touchend・click（pointerdown は数えられない。2D の main.js と同じ、改善 164）
+for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(ev, () => app.audio.unlock(), { passive: true });

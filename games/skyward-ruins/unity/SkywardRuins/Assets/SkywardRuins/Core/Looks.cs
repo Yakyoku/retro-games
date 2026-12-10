@@ -141,12 +141,27 @@ namespace SkywardRuins.Core
         public static void PupilDir(int uid, float t, float dx, float dy, out float ox, out float oy)
         {
             float m = (float)Math.Sqrt(dx * dx + dy * dy);
-            if (m <= LookLostDist) { if (m > 0.01f) { ox = dx / m; oy = dy / m; } else { ox = oy = 0; } return; }
+            float tx = 0, ty = 0; if (m > 0.01f) { tx = dx / m; ty = dy / m; }
+            // 見失う境目の前後 ±LookBlend は、自機を追う向きと見回す向きを混ぜる（境目をまたいでも瞳・体の向きが跳ばない）
+            float w = (m - (LookLostDist - LookBlend)) / (2 * LookBlend);
+            if (w <= 0) { ox = tx; oy = ty; return; }
+            if (w > 1) w = 1;
             float period = 1.6f + 0.8f * Hash01(uid, 0x3A8F05C5u), u = t / period + Hash01(uid, 0x68E31DA4u);
             float ph = u - (float)Math.Floor(u);
             float side = ((int)Math.Floor(u) & 1) == 0 ? 1f : -1f;
             float k = ph < 0.15f ? ph / 0.15f : 1f;              // 見回しの目の動きは速く、あとは止まって見る
-            ox = side * (2 * k - 1) * 0.9f; oy = -0.35f;          // やや下（地上・自機のいる側）を左右に
+            float lx = side * (2 * k - 1) * 0.9f, ly = -0.35f;    // やや下（地上・自機のいる側）を左右に
+            ox = tx + (lx - tx) * w; oy = ty + (ly - ty) * w;
+        }
+        public const float LookBlend = 20f;
+
+        /// <summary>3D で眼のある守り手が体ごと向ける角度（度）。瞳の向き（PupilDir）の左右に合わせて最大 FaceYawMax 度。
+        /// 3D は瞳が小さく見えないので、体の向きで「自機を見ている／見回している」を伝える（2D は瞳を描く）。</summary>
+        public const float FaceYawMax = 18f;
+        public static float FaceYaw(int uid, float t, float dx, float dy)
+        {
+            PupilDir(uid, t, dx, dy, out float ox, out _);
+            return ox * FaceYawMax;
         }
 
         /// <summary>自機がやられている間（State=Dying）の守り手の眼：細めて笑う（1=半目）。撃つ前の予兆が優先。</summary>

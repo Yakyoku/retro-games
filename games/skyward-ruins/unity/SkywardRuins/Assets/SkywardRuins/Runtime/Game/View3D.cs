@@ -278,6 +278,7 @@ namespace SkywardRuins
             {
                 var p = Pos(a.uid, a.pos); p.y += Looks.Recoil(a.hurt) * Looks.HurtPush; string mn = SpriteName(a.kind);   // 弾を受けたら奥（弾から離れる向き）へのけぞる
                 float yaw = a.kind == SpawnKind.Shard ? a.spin * 57.3f : (a.kind == SpawnKind.Arc ? time * 120 : 180 + (a.vel.x != 0 || a.vel.y != 0 ? Mathf.Atan2(a.vel.x, -a.vel.y) * Mathf.Rad2Deg * 0.4f : 0));
+                if (a.kind != SpawnKind.Shard && a.kind != SpawnKind.Arc) yaw += Looks.FaceYaw(a.uid, time, pp.x - a.pos.x, pp.y - a.pos.y);   // 眼のある守り手は自機の方へ体を向ける（遠いと見回す）
                 var ao = Put(mn, L(p.x, p.y, AirH + (a.kind == SpawnKind.Shard ? 2 : 0) + Looks.Hover(a.uid, time)), yaw, 1, a.hurt > Looks.HurtTime - Looks.HurtFlash ? (set.reduceFlash ? 0.35f : 0.7f) : (a.tele > 0 ? 0.45f : 0));
                 if (ao != null && a.roll != 0) ao.go.transform.localRotation = Quaternion.Euler(0, yaw, a.roll);   // 旋回の向きへ傾く（漂いと合わせて空らしく）
                 Shadow(p, a.kind == SpawnKind.Heavy ? 1.6f : 1f);

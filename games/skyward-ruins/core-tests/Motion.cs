@@ -60,6 +60,27 @@ static class Motion
             for (float h = Looks.HurtTime; h > 0; h -= Dt) { float v = Looks.Recoil(h); if (v > peak) { peak = v; peakF = frames; } frames++; }
             o["hurt_push_px"] = Looks.HurtPush; o["hurt_frames"] = frames; o["hurt_peak_frame"] = peakF + 1;
             o["hurt_flash_frames"] = (int)Math.Round(Looks.HurtFlash / Dt); o["hurt_eye"] = "squint";
+            {   // 3D の体の向き（Looks.FaceYaw）：自機が近い（距離 80 で周りを回る）とき自機の側を向く割合と、1 フレームの変化の最大
+                int near = 0, nearOk = 0; float maxStep = 0;
+                for (int uid = 1; uid <= 6; uid++)
+                {
+                    float last = float.NaN;
+                    for (int f = 0; f < 60 * 20; f++)
+                    {
+                        float t = f * Dt; bool isNear = (f / 300) % 2 == 0;   // 5 秒ごとに近い・遠いを切り替える（1 秒かけて距離が変わる＝自機が離れていく）
+                        float ramp = Math.Min(1f, (f % 300) / 60f), from = isNear ? 220 : 80, to = isNear ? 80 : 220;
+                        float ang = t * 1.1f + uid, dist = from + (to - from) * ramp;
+                        float dx = (float)Math.Cos(ang) * dist, dy = (float)Math.Sin(ang) * dist;
+                        float y = Looks.FaceYaw(uid, t, dx, dy);
+                        if (!float.IsNaN(last)) maxStep = Math.Max(maxStep, Math.Abs(y - last));
+                        last = y;
+                        if (isNear && ramp >= 1 && Math.Abs(dx) > 20) { near++; if (Math.Sign(y) == Math.Sign(dx)) nearOk++; }
+                    }
+                }
+                o["face_yaw_max_deg"] = Looks.FaceYawMax;
+                o["face_yaw_near_toward_ratio"] = Math.Round(nearOk / (double)Math.Max(1, near), 3);
+                o["face_yaw_max_change_deg_per_frame"] = Math.Round(maxStep, 2);
+            }
         }
 
         // ---- ヒットストップ（Looks.HitStopFrames と GameRunner の止め方を再現）：ボット 6 本で回数と止まっていた割合 ----

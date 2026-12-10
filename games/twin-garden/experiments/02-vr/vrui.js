@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { C } from '/shared/core/config.js';
 import { parSec } from '/shared/core/game.js';
 import { MARKS, MARK_ORDER } from '/shared/ui/marks.js';
-import { rubyAuto, parLine } from '/shared/ui/dom-ui.js';
+import { rubyAuto, parLine, starHint } from '/shared/ui/dom-ui.js';
 import { segs, fitLine as fitLineFont } from '/shared/ui/textfit.js';
 
 /** VR の文字の大きさ（tools/vr-text-audit.mjs で目から見た角度を点検: 本文 1.0 度・読みがな 0.6 度以上）。
@@ -197,7 +197,7 @@ export function bannerLines(g) {
   const L = [];
   if (g.phase === 'intro') { if (g.def.lesson) { L.push(g.def.name); L.push(rubyAuto(g.def.steps[0]), rubyAuto(g.def.steps[1])); } else { L.push(`${g.def.number}[面|めん]　[${g.def.name}|${g.def.ruby}]`); L.push(rubyAuto(g.def.tip)); L.push(parLine(g.def)); } }
   else if (g.phase === 'bonusIntro') { L.push(`ボーナス　[${g.bonus.def.name}|${g.bonus.def.ruby}]`); L.push(rubyAuto(g.bonus.def.tip)); }
-  else if (g.phase === 'clear') { L.push(g.stars ? `クリア！ ${'★'.repeat(g.stars)}${'☆'.repeat(3 - g.stars)}` : 'クリア！'); if (g.stars) L.push(`${Math.round(g.stageTicks / 60)}[秒|びょう]（[目標|もくひょう] ${50 + g.def.mush.length * 2}[秒|びょう]）・ミス ${g.stageMisses}`); if (g.pendingBonus) L.push('[宝|たから]がそろった！　ボーナスへ'); }
+  else if (g.phase === 'clear') { L.push(g.stars ? `クリア！ ${'★'.repeat(g.stars)}${'☆'.repeat(3 - g.stars)}` : 'クリア！'); if (g.stars) { L.push(`${Math.round(g.stageTicks / 60)}[秒|びょう]（[目標|もくひょう] ${parSec(g.def)}[秒|びょう]）・ミス ${g.stageMisses}`); if (starHint(g)) L.push(starHint(g)); } if (g.pendingBonus) L.push('[宝|たから]がそろった！　ボーナスへ'); }
   else if (g.phase === 'miss') { L.push('ミス'); if (g.lastMiss) L.push(g.lastMiss.cause === 'energy' ? 'エネルギーが0になった' : '[敵|てき]にさわった'); if (Number.isFinite(g.lives) && g.lives > 0) L.push(`[残機|ざんき] ${g.lives}　[面|めん]の[最初|さいしょ]から`); }
   else if (g.phase === 'bonusEnd') L.push(`${g.bonus.great ? 'すごい！ ' : ''}ボーナス ${g.bonus.points}[点|てん]`);
   else if (g.phase === 'gameover') L.push('ゲームオーバー');

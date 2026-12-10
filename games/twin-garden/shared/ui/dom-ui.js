@@ -11,6 +11,15 @@ export function parClock(g) {
   return ` <span class="pclock${lost ? ' lost' : ''}" aria-label="${sec}びょう もくひょう ${par}びょう">★${sec}/${par}</span>`;
 }
 
+/** クリアで星が 3 つに届かなかったとき、何が足りなかったかの一言（読みは手で）。届いたら '' */
+export function starHint(g) {
+  if (!g.stars || g.stars >= 3) return '';
+  const sec = Math.round(g.stageTicks / 60), par = parSec(g.def), slow = sec > par, miss = g.stageMisses > 0;
+  if (slow && !miss) return `あと ${sec - par}[秒|びょう] はやければ ★★★`;
+  if (miss && !slow) return 'ミスなしなら ★★★';
+  return 'ミスなしで ' + par + '[秒|びょう][以内|いない]なら ★★★';
+}
+
 /** 面の始まりに出す星 3 つの条件（目標時間は面ごと。parSec） */
 export function parLine(def) { return `★★★＝ミスなし・${parSec(def)}[秒|びょう][以内|いない]`; }
 
@@ -115,7 +124,7 @@ export class DomUI {
     let html = '';
     if (g.phase === 'intro') html = g.def.lesson ? `<h2>${ruby(g.def.name)}</h2>${g.def.steps.map((s) => `<p>${ruby(rubyAuto(s))}</p>`).join('')}` : `<h2>${g.def.number}${ruby('[面|めん]')}　${ruby(`[${g.def.name}|${g.def.ruby}]`)}</h2><p>${ruby(rubyAuto(g.def.tip))}</p><p class="par">${ruby(parLine(g.def))}</p>`;
     else if (g.phase === 'bonusIntro') html = `<h2>ボーナス　${ruby(`[${g.bonus.def.name}|${g.bonus.def.ruby}]`)}</h2><p>${ruby(rubyAuto(g.bonus.def.tip))}（20${ruby('[秒|びょう]')}）</p>`;
-    else if (g.phase === 'clear') html = `<h2>クリア！</h2>${g.stars ? `<p class="stars">${'★'.repeat(g.stars)}<span>${'★'.repeat(3 - g.stars)}</span></p><p>${ruby(`${Math.round(g.stageTicks / 60)}[秒|びょう]（[目標|もくひょう] ${parSec(g.def)}[秒|びょう]）・ミス ${g.stageMisses}`)}</p>` : ''}${g.pendingBonus ? `<p>${ruby('[宝|たから]がそろった！　ボーナスへ')}</p>` : ''}`;
+    else if (g.phase === 'clear') html = `<h2>クリア！</h2>${g.stars ? `<p class="stars">${'★'.repeat(g.stars)}<span>${'★'.repeat(3 - g.stars)}</span></p><p><span class="nw">${ruby(`${Math.round(g.stageTicks / 60)}[秒|びょう]`)}</span> <span class="nw">${ruby(`（[目標|もくひょう] ${parSec(g.def)}[秒|びょう]）`)}</span> <span class="nw">ミス ${g.stageMisses}</span></p>${starHint(g) ? `<p class="par">${ruby(starHint(g))}</p>` : ''}` : ''}${g.pendingBonus ? `<p>${ruby('[宝|たから]がそろった！　ボーナスへ')}</p>` : ''}`;
     else if (g.phase === 'miss') html = `<h2 class="bad">ミス</h2><p>${ruby(`${g.lastMiss ? (g.lastMiss.cause === 'energy' ? 'エネルギーが0になった' : '[敵|てき]にさわった') : ''}`)}</p><p>${Number.isFinite(g.lives) ? (g.lives > 0 ? ruby(`[残機|ざんき] ${g.lives}　[面|めん]の[最初|さいしょ]から`) : '') : ''}</p>`;
     else if (g.phase === 'bonusEnd') html = `<h2>${g.bonus.great ? 'すごい！ ' : ''}ボーナス ${g.bonus.points}${ruby('[点|てん]')}</h2>`;
     else if (g.phase === 'gameover') html = `<h2 class="bad">ゲームオーバー</h2>`;

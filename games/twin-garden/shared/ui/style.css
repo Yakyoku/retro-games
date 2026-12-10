@@ -77,6 +77,7 @@ ruby rt { font-size: max(0.5em, 9px); letter-spacing: 0; opacity: 0.86; font-wei
 .banner .stars { font-size: clamp(28px, 6vmin, 110px); color: #ffd36b; letter-spacing: .12em; margin: .1em 0; text-shadow: 0 3px 0 rgba(0,0,0,.35); }
 .banner .stars span { color: rgba(255,255,255,.22); }
 .banner .par { color: #ffd36b; font-size: max(.85em, 12px); white-space: nowrap; }
+.nw { white-space: nowrap; }
 .pclock { font-size: max(.78em, 12px); color: #ffd36b; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pclock.lost { color: rgba(255,255,255,.45); }
 @media (max-width: 520px) { .of12 { display: none; } }

@@ -12,7 +12,7 @@ const C = {
   gold: 0xffc94a, goldD: 0x9a6a18, goldGlow: 0xffd98a,
   scout: 0x9fb2d6, scoutD: 0x4b5a7c, scoutA: 0xb060ff, red: 0xff4a4a, // scoutA: 103 回目 スカウトの差し色（赤いダイバーと見分ける）。164 回目 青緑→紫（味方のシアンと分ける）
   weaver: 0x2f9f68, weaverD: 0x17503a, mint: 0x9dffc9,
-  slicer: 0xf58a3c, slicerD: 0x7a3a12, amber: 0xffb45e,
+  slicer: 0xa8203c, slicerD: 0x3a0412, /* 165 回目: 橙→暗い深紅（橙の砲台と分け、桃色の敵弾が目立つ暗さ） */ amber: 0xffb45e,
   gunner: 0x8558d6, gunnerD: 0x3c2670, violet: 0xcfa4ff,
   crystal: 0xdff4ff, cyan: 0x58d0ff,
   diver: 0xe03a5a, diverD: 0x6e1428, hot: 0xffd9e0,

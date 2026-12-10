@@ -198,6 +198,13 @@ function starMat() {
     x.lineJoin = 'round'; x.lineWidth = 5; x.strokeStyle = 'rgba(80,60,0,0.8)'; x.stroke(); x.fillStyle = '#ffe14d'; x.fill();
   }));
 }
+let _sparkMat = null;
+function sparkMat() { // 4 つ角のきらめき（予告の形に入ったキノコの子の頭の上。2D と同じ形）
+  return (_sparkMat = _sparkMat || signMat((x) => {
+    x.beginPath(); for (let q = 0; q < 8; q++) { const a = q * Math.PI / 4 - Math.PI / 2, r = q % 2 ? 7 : 29; x.lineTo(32 + Math.cos(a) * r, 32 + Math.sin(a) * r); } x.closePath();
+    x.lineJoin = 'round'; x.lineWidth = 4; x.strokeStyle = 'rgba(90,60,0,0.7)'; x.stroke(); x.fillStyle = '#ffec8c'; x.fill();
+  }));
+}
 function addSigns(g) {
   const an = new THREE.Sprite(angerMat()); SHARED_GEO.add(an.geometry); an.visible = false; an.scale.setScalar(0.34); g.add(an); g.userData.anger = an;
   g.userData.stars = [0, 1, 2].map(() => { const s = new THREE.Sprite(starMat()); SHARED_GEO.add(s.geometry); s.visible = false; s.scale.setScalar(0.26); g.add(s); return s; });
@@ -263,7 +270,8 @@ export function makeMush(id) {
   const oh = new THREE.Mesh(G.ohMouth, MAT.mouth); oh.position.set(0, 0.11, 0.155); oh.scale.set(0.4, 0.5, 0.4); oh.visible = false; body.add(oh);
   g.add(blob(0.3, 0.8));
   const notes = [0, 1].map(() => { const s = new THREE.Sprite(noteMat()); SHARED_GEO.add(s.geometry); s.visible = false; s.scale.setScalar(0.3); g.add(s); return s; });
-  g.userData.body = body; g.userData.eyes = me; g.userData.smile = sm; g.userData.oh = oh; g.userData.notes = notes;
+  const sparks = [0, 1].map(() => { const s = new THREE.Sprite(sparkMat()); SHARED_GEO.add(s.geometry); s.visible = false; s.scale.setScalar(0.2); g.add(s); return s; });
+  g.userData.body = body; g.userData.eyes = me; g.userData.smile = sm; g.userData.oh = oh; g.userData.notes = notes; g.userData.sparks = sparks;
   return g;
 }
 

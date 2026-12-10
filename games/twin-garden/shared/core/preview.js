@@ -43,3 +43,11 @@ export function previewCatch(g, poly) {
   for (const e of g.enemies) if (e.alive && pointInPoly(e, poly, C.boundaryTol)) out.push({ x: e.x, y: e.y, kind: e.kind });
   return out;
 }
+
+/** 今の予告の形に入っているキノコの子の id の集まり（キャラクターの「つかまえて〜」の顔用。予告が無ければ空） */
+export function previewHopeIds(g) {
+  const pv = closePreview([g.red, ...g.rope.anchors.map((a) => g.pegs[a.peg]), g.blue], C.minLoopArea);
+  const ids = new Set();
+  if (pv) for (const m of g.mush) if (m.alive && pointInPoly(m, pv.poly, C.boundaryTol)) ids.add(m.id);
+  return ids;
+}

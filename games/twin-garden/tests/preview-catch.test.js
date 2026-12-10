@@ -35,3 +35,17 @@ test('ねらえる（aim）は予告に捕まるものが入った瞬間だけ�
   assert.ok(aims >= caps * 0.5 && aims <= caps * 2, `ねらえる ${aims}・捕獲 ${caps}`);
   assert.ok(minGap >= Math.round(C.aimCoolSec * 60), `間隔 ${minGap}`);
 });
+
+test('previewHopeIds（期待する顔の子）は ×N に数えるキノコの子と同じ', async () => {
+  const { runStage } = await import('../tools/par-bot.mjs');
+  const { closePreview, previewHopeIds } = await import('../shared/core/preview.js');
+  const { C } = await import('../shared/core/config.js');
+  let checked = 0;
+  runStage(0, 1000, (g) => {
+    const pv = closePreview([g.red, ...g.rope.anchors.map((a) => g.pegs[a.peg]), g.blue], C.minLoopArea);
+    const ids = previewHopeIds(g);
+    const want = pv ? previewCatch(g, pv.poly).filter((p) => p.kind === 'mush').length : 0;
+    assert.equal(ids.size, want); if (want) checked++;
+  });
+  assert.ok(checked > 10, `確かめた tick ${checked}`);
+});

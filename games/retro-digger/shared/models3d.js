@@ -293,6 +293,23 @@ export function poseNozzleHand(noz, k) {
 
 // ---------- 主人公「ポンプ隊員」（紹介画面用。プレイ中は一人称なので体は出さない） ----------
 // 2D の絵と同じ配色: 黄色いヘルメットとヘッドランプ、大きな目、緑のつなぎ、背中の赤い空気タンク、手元のノズル
+const HIP_Y = 0.47;
+// 3D の主人公の足首（12/9 自走 132 回目: 靴が脚にくっついたまま脚と一緒に傾き、着地で平らにならなかった）。
+// 脚の振り rot = sin(ph)*0.5（+ で足が後ろ）。接地中（cos(ph) ≥ 0）は靴を地面と平らに保ち、着地直後はつま先が上から下り、
+// 接地の終わりにかかとが上がる（蹴り出し、つま先下 0.5 rad）。振り出しはつま先下から戻り、着地前につま先が上がる（0.3 rad）。
+// 返り値は脚に対する足首の角度（rad、+ でつま先が下がる）
+export function heroAnkle(ph) {
+  const sn = Math.sin(ph), c = Math.cos(ph), rot = sn * 0.5;
+  const extra = c >= 0 ? (sn > 0.5 ? (sn - 0.5) : sn < -0.7 ? -(-sn - 0.7) : 0) : (sn > 0 ? 0.5 * sn : 0.3 * sn);
+  return -rot + extra;
+}
+// 上半身の傾き（2D の主人公と同じ考え方）。走ると前へ 0.1〜0.16 rad（着地で深く）、頭は体の傾きに 0.1 秒遅れて
+// その 6 割を打ち消し、目線を水平に保つ。送気の押し込みでは少し後ろへ反る。返り値 { lean, head }（rad、+ が前）
+export function heroLean(mode, t, k = 0) {
+  if (mode === 'walk') { const lean = 0.13 + 0.03 * Math.abs(Math.sin(t * 9)) ; return { lean, head: -0.6 * (0.13 + 0.03 * Math.abs(Math.sin((t - 0.1) * 9))) }; }
+  if (mode === 'pump') return { lean: -0.06 * k, head: 0.03 * k };
+  return { lean: 0, head: 0 };
+}
 export function makeHero() {
   const root = new THREE.Group(); root.name = 'hero';
   const body = new THREE.Group(); root.add(body);
@@ -305,28 +322,33 @@ export function makeHero() {
   for (const s of [-1, 1]) {
     const leg = new THREE.Group(); leg.position.set(s * 0.12, 0.34, 0); body.add(leg);
     const l = new THREE.Mesh(G('hleg', () => new THREE.CapsuleGeometry(0.085, 0.16, 4, 12)), suitD); l.position.y = -0.12; leg.add(l);
-    const b = new THREE.Mesh(sphere(0.12, 16, 12), boot); b.scale.set(1, 0.6, 1.35); b.position.set(0, -0.27, 0.04); leg.add(b);
-    legs.push(leg);
+    const ank = new THREE.Group(); ank.position.set(0, -0.27, 0); leg.add(ank); // 12/9: 足首（靴は足首で曲がる）
+    const b = new THREE.Mesh(sphere(0.12, 16, 12), boot); b.scale.set(1, 0.6, 1.35); b.position.set(0, 0, 0.04); ank.add(b);
+    leg.userData.ankle = ank; legs.push(leg);
   }
   const torso = new THREE.Mesh(G('htorso', () => new THREE.CapsuleGeometry(0.24, 0.2, 6, 20)), suit); torso.position.y = 0.6; body.add(torso);
   const belt = new THREE.Mesh(G('hbelt', () => new THREE.TorusGeometry(0.235, 0.03, 8, 28)), std('#4a3020', { roughness: 0.7 })); belt.rotation.x = Math.PI / 2; belt.position.y = 0.5; body.add(belt);
   const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 0.03), std(PAL.helmet, { metalness: 0.4, roughness: 0.3 })); buckle.position.set(0, 0.5, 0.25); body.add(buckle);
+  // 12/9 自走 131 回目: 上半身（胴・タンク・腕・頭）は腰（高さ 0.47）を支点に傾く。脚とベルトは傾けない
+  const upper = new THREE.Group(); upper.position.y = HIP_Y; body.add(upper);
+  const up = (m) => { body.remove(m); m.position.y -= HIP_Y; upper.add(m); return m; };
+  up(torso);
   // 背中の空気タンク
-  const tank = new THREE.Group(); tank.position.set(0, 0.68, -0.28); body.add(tank);
+  const tank = new THREE.Group(); tank.position.set(0, 0.68 - HIP_Y, -0.28); upper.add(tank);
   const tk = new THREE.Mesh(G('htank', () => new THREE.CapsuleGeometry(0.11, 0.26, 6, 16)), tankM); tank.add(tk);
   const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.06, 12), metal); cap.position.y = 0.25; tank.add(cap);
   const band = new THREE.Mesh(G('hband', () => new THREE.TorusGeometry(0.112, 0.015, 6, 20)), metal); band.rotation.x = Math.PI / 2; tank.add(band);
   // 腕（右手にノズル）
   const arms = [];
   for (const s of [-1, 1]) {
-    const arm = new THREE.Group(); arm.position.set(s * 0.29, 0.74, 0); body.add(arm);
+    const arm = new THREE.Group(); arm.position.set(s * 0.29, 0.74 - HIP_Y, 0); upper.add(arm);
     const a = new THREE.Mesh(G('harm', () => new THREE.CapsuleGeometry(0.065, 0.16, 4, 10)), suit); a.position.y = -0.12; arm.add(a);
     const h = new THREE.Mesh(sphere(0.075, 12, 10), glove); h.position.y = -0.26; arm.add(h);
     arms.push(arm);
   }
   const noz = makeNozzle(); noz.scale.setScalar(1.6); noz.position.set(0, -0.28, 0.08); noz.rotation.set(0, Math.PI, 0); arms[1].add(noz);
   // 頭
-  const head = new THREE.Group(); head.position.y = 1.07; body.add(head);
+  const head = new THREE.Group(); head.position.y = 1.07 - HIP_Y; upper.add(head);
   const face = new THREE.Mesh(sphere(0.3, 32, 24), skin); head.add(face);
   const eyes = [];
   for (const s of [-1, 1]) {
@@ -345,7 +367,7 @@ export function makeHero() {
   const lampG = new THREE.Group(); lampG.position.set(0, 0.15, 0.345); head.add(lampG);
   const housing = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.05, 20), metal); housing.rotation.x = Math.PI / 2; lampG.add(housing);
   const lens = new THREE.Mesh(new THREE.CircleGeometry(0.048, 20), new THREE.MeshBasicMaterial({ color: PAL.lamp })); lens.position.z = 0.027; lampG.add(lens);
-  root.userData = { body, legs, arms, head, eyes, noz, tank };
+  root.userData = { body, upper, legs, arms, head, eyes, noz, tank, hs: {} };
   return root;
 }
 // しぐさ: mode 'wait' | 'walk' | 'pump'
@@ -353,10 +375,18 @@ export function poseHero(o, mode, t) {
   const u = o.userData;
   const walk = mode === 'walk' ? Math.sin(t * 9) : 0;
   u.legs[0].rotation.x = walk * 0.5; u.legs[1].rotation.x = -walk * 0.5;
+  u.legs.forEach((l, i) => { if (l.userData.ankle) l.userData.ankle.rotation.x = mode === 'walk' ? heroAnkle(t * 9 + (i ? Math.PI : 0)) : 0; });
   u.arms[0].rotation.x = -walk * 0.4;
   u.body.position.y = mode === 'walk' ? Math.abs(Math.sin(t * 9)) * 0.03 : Math.sin(t * 2) * 0.01;
-  if (mode === 'pump') { const k = Math.max(0, Math.sin(t * 7)); u.arms[1].rotation.set(-1.25 - 0.08 * k, 0, 0); u.body.rotation.x = 0.04 * k; u.tank.scale.setScalar(1 - 0.04 * k); }
-  else { u.arms[1].rotation.set(mode === 'walk' ? walk * 0.4 - 0.5 : -0.9, 0, 0); u.body.rotation.x = 0; u.tank.scale.setScalar(1); }
+  const pk = mode === 'pump' ? Math.max(0, Math.sin(t * 7)) : 0;
+  if (mode === 'pump') { u.arms[1].rotation.set(-1.25 - 0.08 * pk, 0, 0); u.tank.scale.setScalar(1 - 0.04 * pk); }
+  else { u.arms[1].rotation.set(mode === 'walk' ? walk * 0.4 - 0.5 : -0.9, 0, 0); u.tank.scale.setScalar(1); }
+  u.body.rotation.x = 0;
+  // 12/9: 上半身だけ傾け、頭は打ち消して水平に。モードが変わっても 0.15 秒の時定数でつなぐ
+  const L = heroLean(mode, t, pk), hs = u.hs || (u.hs = {}), dt = hs.t === undefined || t < hs.t || t - hs.t > 0.2 ? 1 : 1 - Math.exp(-(t - hs.t) / 0.15);
+  hs.t = t; hs.lean = (hs.lean ?? L.lean) + (L.lean - (hs.lean ?? L.lean)) * dt; hs.head = (hs.head ?? L.head) + (L.head - (hs.head ?? L.head)) * dt;
+  if (u.upper) u.upper.rotation.x = hs.lean;
+  u.head.rotation.x = hs.head;
   u.head.rotation.y = mode === 'wait' ? Math.sin(t * 0.8) * 0.25 : 0;
   const blink = 0.15 + 0.85 * blinkOpen(t, 0.37); for (const e of u.eyes) e.scale.y = blink;
 }

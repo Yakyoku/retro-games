@@ -322,6 +322,12 @@ export class ClimberModel {
     // カラビナ（ギアループに下がって揺れる）
     this.biners = [];
     for (const s of [-1, 1]) { const piv = new THREE.Group(); piv.position.set(s * 0.137, 0.01, 0.03); const m = new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.0035, 8, 20), M.metal); m.scale.set(0.62, 1, 1); m.position.y = -0.03; m.castShadow = true; piv.add(m); B.hips.add(piv); this.biners.push({ piv, s, a: new Spring1(0), b: new Spring1(0) }); }
+    /* クイックドロー（217 回目）: ハーネスの左右の後ろ寄りに 1 本ずつ。上のカラビナ → スリング 11cm → 下のカラビナの 2 節で、下の節は上の節より遅れて振れる */
+    this.qd = []; { const sling = new THREE.MeshStandardMaterial({ color: 0x1fa58f, roughness: 0.7 });
+      for (const s of [-1, 1]) { const p1 = new THREE.Group(); p1.position.set(s * 0.112, 0.0, 0.055); const b1 = new THREE.Mesh(new THREE.TorusGeometry(0.019, 0.0032, 8, 18), M.metal); b1.scale.set(0.6, 1, 1); b1.position.y = -0.022; p1.add(b1);
+        const sl = new THREE.Mesh(new THREE.BoxGeometry(0.017, 0.11, 0.005), sling); sl.position.y = -0.095; p1.add(sl);
+        const p2 = new THREE.Group(); p2.position.y = -0.15; p1.add(p2); const b2 = new THREE.Mesh(new THREE.TorusGeometry(0.02, 0.0034, 8, 18), M.metal); b2.scale.set(0.6, 1, 1); b2.position.y = -0.022; b2.rotation.y = 0.4; p2.add(b2);
+        B.hips.add(p1);   /* 小さいので影は落とさない（描画の回数を増やさない） */ this.qd.push({ p1, p2, s, a: new Spring1(0), b: new Spring1(0), a2: new Spring1(0), b2: new Spring1(0) }); } }
     this.sp = {
       hips: new Spring3(P.hips), look: new Spring3(V(0, 1.6, -1)), roll: new Spring1(0), twist: new Spring1(0), lean: new Spring1(0.2),
       wrist: { L: new Spring3(P.handL), R: new Spring3(P.handR) }, dip: new Spring1(0), flinch: new Spring3(V()), headTilt: new Spring1(0), bag: new Spring3(V()), shrug: new Spring1(0),
@@ -445,6 +451,8 @@ export class ClimberModel {
     const hv = hip.clone().sub(this.prevHip).multiplyScalar(1 / Math.max(dt, 1e-3)); this.prevHip.copy(hip);
     const bg = sp.bag.step(V(-hv.y * 0.12, 0, hv.x * 0.25), dt, 2.2, 0.25); B.bag.rotation.set(Math.max(-0.6, Math.min(0.6, bg.x)), 0, Math.max(-0.6, Math.min(0.6, bg.z)));
     for (const bn of this.biners) bn.piv.rotation.set(bn.a.step(-hv.y * 0.2, dt, 2.6, 0.15), 0, bn.b.step(hv.x * 0.4 + bn.s * 0.15, dt, 2.9, 0.15));
+    for (const q of this.qd) { const ax = q.a.step(-hv.y * 0.22 - hv.z * 0.3, dt, 2.2, 0.2), az = q.b.step(hv.x * 0.45 + q.s * 0.08, dt, 2.3, 0.2);   /* 上の節: 長さ 0.17m の振り子（1.2Hz）より少し硬く */
+      q.p1.rotation.set(ax, 0, az); q.p2.rotation.set(q.a2.step(-ax * 0.55 + q.a.v * -0.04, dt, 3.1, 0.2), 0, q.b2.step(-az * 0.55 + q.b.v * -0.04, dt, 3.1, 0.2)); }   /* 下の節: 上の節の振れを打ち消す向きに遅れて振れる（むちのしなり） */
     // 首と頭・視線（止まっているときは時々あたりを見回す／下を見る）
     this.saccT -= dt; if (this.saccT < 0) { this.saccT = 0.4 + Math.random() * 1.2; this.saccade.set((Math.random() - 0.5) * 0.14, (Math.random() - 0.5) * 0.09, 0); }
     let lookT = st.look || V(bx, by + 1, -0.6);

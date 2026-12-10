@@ -398,6 +398,7 @@ function beginRun({ mode, stage, practice }) {
   stopDemo();
   const g = createGame({ difficulty: S.difficulty, stage: stage === 'tutorial' ? 0 : stage, practice, mode, seed: (Date.now() & 0x7fffffff) >>> 0, ladderNeedsGrab: mode === 'vr' && S.vrView === 'first' });
   if (stage === 'tutorial') startStage(g, 'tutorial');
+  else if (DEBUG && +Q.get('loop') > 1) { for (let k = 1; k < +Q.get('loop'); k++) startLoop(g); startStage(g, stage); }   // ?debug&loop=2: 2 周目（鏡写し）の面を直接
   run = { g, mode, practice, tutorial: stage === 'tutorial', stageStartScore: g.score, stageScores: [], missesAtStart: 0, musicKey: '', switched: false, startStage: stage };
   setupStage();
   paused = false;

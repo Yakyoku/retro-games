@@ -35,7 +35,18 @@ export class Bot {
     bot.marks = prev.marks || [];
     return bot;
   }
+  // 鏡写しの面（2 周目など）では、ルートの x と向きを左右反転して使う（最初の入力のときに 1 回だけ）
+  static mirrorRoute(route, W = 16) {
+    return route.map((c) => {
+      const [cmd, a, b, ...rest] = c;
+      if (cmd === 'walk' || cmd === 'jumpTo') return [cmd, W - a, b, ...rest].filter((v, i) => i < c.length);
+      if (cmd === 'runJump') return [cmd, -a, W - b, ...rest];
+      if (cmd === 'walkOff' || cmd === 'jumpNow') return [cmd, -a, b, ...rest].filter((v, i) => i < c.length);
+      return c.slice();
+    });
+  }
   input(g) {
+    if (g.stage && g.stage.mirror && !this.mirrored) { this.route = Bot.mirrorRoute(this.route, g.stage.width); this.mirrored = true; }
     this.marks = this.marks || [];
     const k = this.i - (this.route.length - (this.baseLen || this.route.length));
     if (g.phase === 'play' && this.markedI !== this.i) { this.markedI = this.i; if (k >= 0 && !this.marks.some((m) => m.k === k)) this.marks.push({ k, x: g.player.x, y: g.player.y }); }

@@ -3,7 +3,7 @@
 // 入力は 1 tick ごとに { x, y, jump, act, grab, jumpPressed, actPressed, grabPressed } を受け取る（押した瞬間は呼び出し側で 1 回だけ立てる）。
 // 起きたことは g.events に { type, ... } で積む（音・演出は呼び出し側が 1 回だけ鳴らす）。
 import { DT, DIFFICULTY, MOVE, BARREL, CRATE, BOLT, BOT, HAMMER, DEVICE, SCORE, COMBO, CLOSE, LIFE, TIMING, LOOP } from './config.js';
-import { STAGES, TUTORIAL, surfaceY, stageById } from './stages.js';
+import { STAGES, MIRRORED, TUTORIAL, surfaceY, stageById } from './stages.js';
 
 export { DT };
 const EPS = 1e-6;
@@ -43,7 +43,7 @@ export function startLoop(g) {
 }
 
 export function startStage(g, index) {
-  const st = index === 'tutorial' || index === -1 ? TUTORIAL : STAGES[index];
+  const st = index === 'tutorial' || index === -1 ? TUTORIAL : ((g.loop || 1) % 2 === 0 ? MIRRORED : STAGES)[index];   // 2 周目・4 周目は鏡写しの面
   g.stageIdx = st.index; g.stage = st;
   g.time = st.tutorial ? 999 : g.diff.time;
   g.phase = 'intro'; g.phaseT = 0; g.elapsed = 0;
@@ -66,6 +66,7 @@ export function startStage(g, index) {
   g.tut = st.tutorial ? { step: 0, flags: {}, spawned: 0 } : null;
   const sp = st.byId[st.spawn.plat];
   g.player = makePlayer(st.spawn.x, surfaceY(sp, st.spawn.x), sp.id);
+  if (st.mirror) g.player.facing = -1;   // 鏡写しの面は右端から始まるので左を向く
   g.checkpoint = 'start';
   if (st.tutorial) for (const p of st.props || []) if (p.type === 'crate') g.crates.push(makeCrate(g, p.x, st.byId[p.plat], true));
   takeSnapshot(g);
@@ -97,7 +98,7 @@ function restoreSnapshot(g) {
   g.time = Math.max(g.time, Math.min(LIFE.minRestoreTime, g.stage.tutorial ? 999 : g.diff.time));
   const p0 = g.stage.byId[s.spawn.plat];
   const p = makePlayer(s.spawn.x, surfaceY(p0, s.spawn.x), p0.id);
-  g.player = p;
+  g.player = p; if (g.stage.mirror && s.spawn.x > g.stage.width / 2) p.facing = -1;   // 鏡写しの面で右側から復帰するときは左を向く
   // 安全な出現余白: 復帰地点の近くにある危険を片付ける
   const near = (o) => Math.hypot(o.x - p.x, o.y - p.y) < LIFE.safeRadius;
   g.barrels = g.barrels.filter((b) => !near(b));
@@ -429,7 +430,7 @@ function tickBoss(g) {
 function spawnThrown(g) {
   const st = g.stage, def = st.boss, b = g.boss;
   if (def.kind === 'bolt') {
-    g.bolts.push({ id: 'b' + g.nextId++, x: st.bolts.x, y: st.bolts.y, vx: BOLT.speed, vy: BOLT.hopV, state: 'hop', prevRel: 0, jumped: false, spin: 0 });
+    g.bolts.push({ id: 'b' + g.nextId++, x: st.bolts.x, y: st.bolts.y, vx: BOLT.speed * Math.sign(st.bolts.endX - st.bolts.x), vy: BOLT.hopV, state: 'hop', prevRel: 0, jumped: false, spin: 0 });
     return;
   }
   const plat = st.byId[def.plat];
@@ -456,7 +457,7 @@ function tickBarrel(g, b) {
         if (rng(g) < g.diff.ladderChance + below) { b.state = 'ladderWait'; b.waitT = BARREL.ladderWait; b.ladder = l; b.x = l.x; b.y = l.y1; b.warn = BARREL.ladderWait; g.events.push({ type: 'barrelLadder', x: l.x, y: l.y1 }); return; }
       }
     }
-    if (p.sink != null && b.x <= p.sink) { b.gone = true; g.events.push({ type: 'sink', x: b.x, y: b.y }); return; }
+    if (p.sink != null && (p.sinkDir === 1 ? b.x >= p.sink : b.x <= p.sink)) { b.gone = true; g.events.push({ type: 'sink', x: b.x, y: b.y }); return; }
     if (!inX(p, b.x)) { b.state = 'fall'; b.vx = b.dir * BARREL.fallVx; b.vy = 0; b.plat = null; return; }
     b.y = surfaceY(p, b.x);
   } else if (b.state === 'ladderWait') {
@@ -499,7 +500,7 @@ function tickBolt(g, b) {
   if (b.state === 'hop') {
     b.vy -= MOVE.gravity * DT; b.x += b.vx * DT; b.y += b.vy * DT;
     if (b.y <= cfg.y && b.vy < 0) { b.y = cfg.y; b.vy = BOLT.hopV; g.events.push({ type: 'boltHop', x: b.x, y: b.y }); }
-    if (b.x >= cfg.endX) { b.state = 'drop'; b.vx = 0; b.vy = 0; }
+    if ((b.x - cfg.endX) * Math.sign(cfg.endX - cfg.x) >= 0) { b.state = 'drop'; b.vx = 0; b.vy = 0; }
   } else {
     b.vy -= MOVE.gravity * DT; b.y += b.vy * DT;
     if (b.y < -2) b.gone = true;

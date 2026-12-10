@@ -207,6 +207,30 @@ const summit = finish({
   captive: { x: 8.0, plat: 'TOP' },
 });
 
+// ------------------------------------------------------------ 鏡写しの面（2 周目・4 周目…）
+// 左右を反転した配置を自動で作る（足場の傾き・ベルト・樽の転がる向き・投げる向き・ボルトの跳ねる向き・回収口も反転）。
+// id は元の面と同じ（色・曲・記録の区分を共有）、mirror: true で見分ける
+function mirrorStage(st) {
+  const W = st.width, mx = (x) => W - x;
+  const pt = (o) => (o ? { ...o, x: mx(o.x) } : o);
+  const m = {
+    ...st, mirror: true, sub: st.sub + ' (MIRROR)',
+    tip: st.tip && ('（鏡写し）' + st.tip.replace(/左|右/g, (c) => (c === '左' ? '右' : '左'))),
+    spawn: pt(st.spawn), mid: pt(st.mid),
+    platforms: st.platforms.map((p) => ({ ...p, x0: mx(p.x1), x1: mx(p.x0), y0: p.y1, y1: p.y0, flow: -p.flow,
+      ...(p.belt ? { belt: -p.belt } : {}), ...(p.sink != null ? { sink: mx(p.sink), sinkDir: -(p.sinkDir || -1) } : {}) })),
+    ladders: st.ladders.map((l) => ({ x: mx(l.x), lo: l.lo, hi: l.hi, ...(l.broken ? { broken: true } : {}) })),
+  };
+  for (const k of ['hammers', 'devices', 'bonuses', 'props', 'dispensers', 'vents', 'lifts']) if (st[k]) m[k] = st[k].map(pt);
+  if (st.bots) m.bots = st.bots.map((b) => ({ ...b, a: mx(b.b), b: mx(b.a), x: mx(b.x), dir: -b.dir }));
+  if (st.bolts) m.bolts = { ...st.bolts, x: mx(st.bolts.x), endX: mx(st.bolts.endX) };
+  if (st.boss) m.boss = { ...st.boss, x: mx(st.boss.x), throwDir: -st.boss.throwDir };
+  if (st.captive) m.captive = pt(st.captive);
+  if (st.decor) m.decor = { ...st.decor, ...(st.decor.drum ? { drum: pt(st.decor.drum) } : {}) };
+  return finish(m);
+}
+
 export const TUTORIAL = tutorial;
 export const STAGES = [girders, conveyors, elevators, summit];
+export const MIRRORED = STAGES.map(mirrorStage);
 export function stageById(id) { return id === 'tutorial' ? TUTORIAL : STAGES.find((s) => s.id === id); }

@@ -109,6 +109,10 @@ const SCENES = {
     await p.waitForTimeout(300); } },
   belt: { q: '?start=2&debug', w: 1920, h: 1080, dpr: 1, run: async (p) => { await waitPlay(p, 90000); await p.evaluate(() => window.__game.save.setSetting('camera2d', 'all')); await p.waitForTimeout(5000); }, crop: { x: 0.22, y: 0.42, w: 0.56, h: 0.3 } },
   chars: { q: '', run: async (p) => { await p.waitForTimeout(5000); await p.evaluate(() => { const m = window.__game.menu(); m.items.find((i) => i.label === 'キャラクター紹介').act(); }); await p.waitForTimeout(3000); await p.evaluate(() => window.__game.charsTap('hero')); await p.waitForTimeout(900); } },
+  mirror1: { q: '?start=1&debug&loop=2', run: async (p) => { await waitPlay(p); await p.waitForTimeout(5000); } },
+  mirror2: { q: '?start=2&debug&loop=2', run: async (p) => { await waitPlay(p); await p.waitForTimeout(5000); } },
+  mirror3: { q: '?start=3&debug&loop=2', run: async (p) => { await waitPlay(p); await p.waitForTimeout(6000); } },
+  mirror4: { q: '?start=4&debug&loop=2', w: 1920, h: 1080, dpr: 2, crop: { hero: true, w: 0.3, h: 0.3 }, run: async (p) => { await waitPlay(p); await p.waitForTimeout(5000); } },
   loop2: { q: '?start=4&debug', run: async (p) => {
     // 第4面の救出（エンディング）から「2 周目へ」を選び、第1面が 2 周目の帯と速い樽で始まることを撮る
     await waitPlay(p, 90000);

@@ -259,6 +259,32 @@ test('2 周目: 得点と残機を持ち越し（+1）、第1面から、樽が�
   assert.equal(g.loop, 5); assert.equal(g.diff.barrelSpeed, s3, '3 周目より強くならない');
 });
 
+test('2 周目は鏡写しの面: 配置が左右反転し、危険をよける自動プレイ（入力だけ）が やさしい で全 4 面をクリアできる。3 周目は元の向き', async () => {
+  const { startLoop, startStage } = await import('../shared/core.js');
+  const { MIRRORED } = await import('../shared/stages.js');
+  for (const [i, st] of STAGES.entries()) {
+    const m = MIRRORED[i];
+    assert.equal(m.mirror, true); assert.equal(m.id, st.id);
+    assert.ok(Math.abs(m.spawn.x - (st.width - st.spawn.x)) < 1e-9);
+    for (const l of m.ladders) { const p = m.byId[l.lo], q = m.byId[l.hi]; assert.ok(l.x >= p.x0 && l.x <= p.x1 && l.x >= q.x0 && l.x <= q.x1, `${m.id} 鏡のはしご ${l.x}`); }
+    let ok = 0;
+    for (let seed = 1; seed <= 20 && !ok; seed++) {
+      const g = createGame({ stage: 0, difficulty: 'easy', seed: seed * 7919 }); startLoop(g); startStage(g, i); g.lives = 99;
+      assert.equal(g.stage.mirror, true);
+      let bot = new Bot(ROUTES[st.id], { dodge: true }), misses = 0;
+      for (let k = 0; k < 60 * 260; k++) {
+        step(g, bot.input(g));
+        if (g.events.some((e) => e.type === 'miss')) misses++;
+        if (g.events.some((e) => e.type === 'respawn')) bot = Bot.resume(bot, ROUTES[st.id], g, { dodge: true, retry: misses });
+        if (['clear', 'rescue'].includes(g.phase)) break;
+      }
+      if (['clear', 'rescue'].includes(g.phase) && misses <= 2) ok++;
+    }
+    assert.ok(ok > 0, `鏡写しの ${st.name}: 通せなかった`);
+  }
+  const g3 = createGame({ stage: 0 }); startLoop(g3); startLoop(g3); assert.equal(g3.loop, 3); assert.ok(!g3.stage.mirror, '3 周目は元の向き');
+});
+
 test('昇降機で天井まで運ばれるとミス（1 回だけ）', () => {
   const g = toPlay(createGame({ stage: 2 })); calm(g);
   const car = g.lifts[0].cars.reduce((a, c) => (c.y > a.y ? c : a));

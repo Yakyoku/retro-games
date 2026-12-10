@@ -401,7 +401,8 @@ export class ClimberModel {
       need = need > 0.012 ? Math.min(need, Math.max(0, allow)) : 0;   /* いつもの姿勢でも下限のすぐ内側にいることが多く、わずかな押し出しが常にかかって反対の足がぶら下がった（押し出し 93% の時間）ので、1.2cm を超えて足りないときだけ */
       this.kneeZ = (this.kneeZ || 0) + ((need > 0 ? Math.min(0.12, need + (this.kneeZ || 0)) : 0) - (this.kneeZ || 0)) * (1 - Math.exp(-dt * 20)); }
     const hip = sp.hips.step(hipT, dt, held === 1 ? 1.4 : 2.6, held === 1 ? 0.35 : 0.7).clone().add(this.lift).add(V(0, 0, this.kneeZ)).add(V(this.diagX, 0, 0)); /* 手が届かない分の寄せはばねを通さずに足す（ばねを通すと遅れて、つかんだ直後に手が浮いた） */
-    const up = shoulderC.clone().sub(hip).normalize();
+    if (!this.scSp || this.first2) { this.scSp = new Spring3(shoulderC); this.first2 = false; } const scS = this.scSp.step(shoulderC, dt, 9, 1);   /* 胴の向きに使う肩の中心は速いばね（9Hz）を通す: ゲームの体は速さの上限で動き出し・止まりが一瞬なので、そのままでは胴の向きの変わり目が頭まで跳ねていた（194 回目） */
+    const up = scS.clone().sub(hip).normalize();
     const torsoQ = new THREE.Quaternion().setFromUnitVectors(UP, up).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(lean + breath * 0.012 + fl.z * 2.5, twist + fl.x * 1.5, roll * 0.5, 'YXZ')));
     B.hips.position.copy(hip);
     const pelvisQ = new THREE.Quaternion().setFromUnitVectors(UP, up).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(lean * 0.4, -twist * 0.5, -roll * 0.2, 'YXZ')));

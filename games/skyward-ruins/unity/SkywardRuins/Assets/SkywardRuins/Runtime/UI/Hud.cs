@@ -24,6 +24,9 @@ namespace SkywardRuins
         public static Hud Create(Transform parent, bool with2DView)
         {
             var rt = UIF.Rect("Hud", parent, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            // メニュー（起動時に作られる）より後ろに置く。後から作ると手前に描かれ、2D では不透明なゲーム画面が
+            // 結果・一時停止のメニューを覆い隠していた（12/10 実ビルドの録画 tools/preview/ci/gameover2d-hidden-run48433810254.png）
+            rt.SetAsFirstSibling();
             var h = rt.gameObject.AddComponent<Hud>(); h.root = rt; h.Build(with2DView); return h;
         }
 

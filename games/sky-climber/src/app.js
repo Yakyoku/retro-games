@@ -37,6 +37,7 @@ class App {
     this.world = new World($('#view'));
     /* 画面の手が保持点に着いた tick でつかむ音を鳴らす（つかんだ時にはもう鳴らさない） */
     this.preGrab = { L: null, R: null };
+    this.world.onFoot = (e, g) => { if (!g || g === this.attract || this.vr) return; this.audio.play('foot', { pos: { x: e.x, y: e.y, z: e.z }, gain: 0.55 + Math.min(0.45, e.d * 1.2), minGap: 0.09, side: e.side }); };   /* 足を置く音: 描画の足が足場に着いた tick に鳴らす（遠い一歩ほど少し強く） */
     this.world.onPreGrab = (side, hold, g) => { if (!g || g === this.attract || this.vr) return; this.preGrab[side] = hold; this.audio.play('grab', { pos: handPos(g, side), kind: g.b.holds[hold]?.kind, side }); this.haptic(side, 0.35, 30); };
     this.pad = new GamepadInput(); this.kb = new KeyboardInput(); this.touch = new TouchInput($('#touch'));
     this.xr = new XRInput(this.world.renderer);

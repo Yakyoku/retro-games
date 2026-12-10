@@ -72,7 +72,7 @@ const rms = (b) => { const d = b.getChannelData(0); let r = 0; for (const v of d
 $('#ab-a').onclick = async () => { await unlock(); if (!refBuf) return alert('参照音のファイルを選んでください'); playBuf(refBuf, last ? rms(last) / rms(refBuf) : 1); };
 $('#ab-b').onclick = async () => { await unlock(); playBuf(last); };
 $('#ab-loop').onclick = async () => { await unlock(); if (!refBuf || !last) return alert('参照音と制作音（どれか 1 つ鳴らす）を用意してください'); let a = true; clearInterval(abTimer); abTimer = setInterval(() => { playBuf(a ? refBuf : last, a ? rms(last) / rms(refBuf) : 1); a = !a; }, 2000); };
-const EV = [['ゲーム開始', 'start', '短いファンファーレ 1.6 秒 → 面の曲（ループ）'], ['手を伸ばす', 'reach', '4 フレーム（67ms）の上昇音'], ['つかむ', 'grab', 'ノイズの破裂＋低音 6 フレーム。VR は手の位置に置く・振動 30ms'],
+const EV = [['ゲーム開始', 'start', '短いファンファーレ 1.6 秒 → 面の曲（ループ）'], ['手を伸ばす', 'reach', '4 フレーム（67ms）の上昇音'], ['つかむ', 'grab', 'ノイズの破裂＋低音 6 フレーム。VR は手の位置に置く・振動 30ms'], ['足を置く', 'foot', '足が足場に着いた瞬間に小さく鳴る（遠い一歩ほど少し強い）。通常画面だけ'],
   ['窓が閉まりだす', 'windowWarn', '2 音の往復 24 フレーム（予告時間のあいだ）。予告音は距離で消えない'], ['窓が閉まる', 'windowClose', 'ノイズの「バタン」14 フレーム'], ['落下物の予告', 'kora', '住人の声「こらー」→ 落とす瞬間「ほいっ」'],
   ['落下', 'dropFall', '0.9 秒の下降音'], ['鳥', 'birdCall', '鳴き声＋登場の短い旋律'], ['命中', 'hit', '速い下降＋「いてっ」'], ['落ちる', 'fall', '長い下降＋「あれ〜」・短い暗転'], ['屋上到達', 'clearN', '面ごとに違うジングル＋「やったー」'], ['止まっている', 'ganbare', '6 秒動かないと「がんばれ」1 回']];
 $('#events').innerHTML = '<tr><th>出来事</th><th>音</th><th>発音の条件・長さ</th></tr>' + EV.map((r) => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');

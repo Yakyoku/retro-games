@@ -535,10 +535,13 @@ export class ClimberModel {
       if (mode === 'joy') tgt = V(thigh.x + sg * 0.11, Math.max(thigh.y - 0.84, (st.floorY ?? -9) + 0.088), 0.2);
       if (!f.pos) { f.pos = tgt.clone(); f.from = tgt.clone(); f.target = tgt.clone(); }
       if (dangle && f.dangle && f.t >= 1) f.target.lerp(tgt, 1 - Math.exp(-dt * 8)); /* ぶら下がった足は体について行くだけ（小さなずれのたびに一歩を踏み直さない） */
-      else if (f.target.distanceTo(tgt) > 0.06) { f.from = f.pos.clone(); f.target = tgt.clone(); f.t = 0; f.rate = 4.5 * Math.max(0.75, Math.min(1, 0.22 / Math.max(0.01, f.from.distanceTo(tgt)))); }   /* 遠い一歩はゆっくり（181 回目: 壁に足を押しつけるようになって踏みかえが増え、1 tick に 5cm を超えて動く骨が 7% 増えた） */ else f.target.lerp(tgt, 1 - Math.exp(-dt * 13.4));  /* 60fps で 0.2 と同じ。120Hz の画面でも足の追い方が変わらないように時間で決める */
+      else if (f.target.distanceTo(tgt) > 0.06) { f.from = f.pos.clone(); f.target = tgt.clone(); f.t = 0; f.snd = false; f.rate = 4.5 * Math.max(0.75, Math.min(1, 0.22 / Math.max(0.01, f.from.distanceTo(tgt)))); }   /* 遠い一歩はゆっくり（181 回目: 壁に足を押しつけるようになって踏みかえが増え、1 tick に 5cm を超えて動く骨が 7% 増えた） */ else f.target.lerp(tgt, 1 - Math.exp(-dt * 13.4));  /* 60fps で 0.2 と同じ。120Hz の画面でも足の追い方が変わらないように時間で決める */
       f.dangle = dangle; f.t = Math.min(1, f.t + dt * (f.rate || 4.5));
       const e = f.t * f.t * (3 - 2 * f.t);
       f.pos.lerpVectors(f.from, f.target, e); f.pos.z += Math.sin(e * Math.PI) * 0.12; f.pos.y += Math.sin(e * Math.PI) * 0.05;
+      /* 足が足場に着いた tick を音のために記録する: 踏みかえの終わり（f.t＝1）では、なめらかな減速のため足は 1〜2 tick 前に着いて見えていた（219 回目の計測）。
+         描画の足が目標から 1.2cm 以内に入った最初の tick にする（一歩につき 1 回） */
+      if (!f.snd && f.t > 0.3 && !dangle && mode === 'climb' && st.feet && st.feet[S] && !st.feet[S].ground && f.pos.distanceTo(f.target) < 0.012) { f.snd = true; const d = f.from.distanceTo(f.target); if (d > 0.05) (this.footEv ||= []).push({ side: S, x: f.target.x, y: f.target.y - 0.088, z: f.target.z, d }); }
       { const minD = (this.lenLeg[0] + this.lenLeg[1]) * 0.66, dv = f.pos.clone().sub(thigh), dl = dv.length(); if (dl < minD && dl > 1e-4) f.pos.copy(thigh).addScaledVector(dv, minD / dl); } /* 脚をたたみ過ぎるとひざの向きが反転する（1 tick ですねが 28〜35cm 跳んだ）。壁の前でひざが曲がる限度で止める */
       const pole = thigh.clone().add(V(sg * (0.3 + 0.5 * Math.max(0, this.diag * sg)), 0, -0.7));   /* 伸ばす手の側のひざを外へ開く */
       /* やわらかい IK: 脚が伸びきる手前（長さの 94% から）は届く距離をなだらかに頭打ちにする。伸びきり寸前はひざの位置が足先のわずかな動きで

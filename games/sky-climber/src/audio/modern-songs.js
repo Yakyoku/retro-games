@@ -44,7 +44,7 @@ export const MODERN_SONGS = {
 };
 export const MODERN_CLIMB = { practice: 'practice', day: 'climb1', dusk: 'climb2', night: 'climb3', tower: 'climb4' };
 // 効果音の名前（app.js が play() で呼ぶ名前と一致させる。テストで照合）
-export const MODERN_SFX_NAMES = ['reach', 'grab_stone', 'grab_metal', 'grab_steel', 'grab_concrete', 'windowWarn', 'windowClose', 'windowOpen', 'dropFall', 'break_pot', 'break_can', 'break_bucket', 'break_bottle',
+export const MODERN_SFX_NAMES = ['reach', 'foot', 'grab_stone', 'grab_metal', 'grab_steel', 'grab_concrete', 'windowWarn', 'windowClose', 'windowOpen', 'dropFall', 'break_pot', 'break_can', 'break_bucket', 'break_bottle',
   'birdCall', 'flap', 'buzz', 'zap', 'creak', 'motor', 'hit', 'fall', 'grace', 'combo', 'respawn', 'uiMove', 'uiOk', 'uiBack', 'floor', 'heart', 'horn', 'train', 'gust',
   'loop_motor', 'loop_creak', 'loop_hum', 'loop_heli'];
 // 保持点の種類 → つかむ音の素材

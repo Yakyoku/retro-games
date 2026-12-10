@@ -227,6 +227,7 @@ export class World {
       fit.set(key, res); gl.kf = res; }
     /* つかむ音の先鳴らし: 画面の手が保持点（つかむ位置）から 1cm 以内に入った tick で知らせる。ゲーム側の「つかんだ」は伸ばしの終わり（減速しきった所）なので、
        そのまま鳴らすと手が 1〜4 tick 先に着いて見えた（160 回目の計測）。つかめない保持点（閉まった窓など）では鳴らさない */
+    { const fe = this.climber.footEv; if (fe && fe.length) { if (flat && this.onFoot && st === 'play') for (const e of fe) this.onFoot(e, game); fe.length = 0; } }   /* 足が足場に着いた音（219 回目） */
     if (flat && this.onPreGrab && st === 'play') for (const s of ['L', 'R']) { const h = game.climber.hands[s], r = h.reach;
       if (!r || r.t < 0.6 || r.pre === r.to || !game.climber.available(r.to)) continue; const hp = b.holds[r.to], hw = this.climber.B['hand' + s].getWorldPosition(V());
       const gd = this.gripDelta(r.to, hp, s); if (Math.hypot(hw.x - hp.x - gd.x, hw.y - (hp.y + gd.y - 0.092)) < 0.01) { r.pre = r.to; this.onPreGrab(s, r.to, game); } }

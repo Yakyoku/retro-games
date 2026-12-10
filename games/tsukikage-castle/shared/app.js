@@ -87,7 +87,7 @@ export class GameApp {
     this.screen = 'howto';
     const L = this.input.labels();
     this.setMenu('howto', '操作説明', [
-      { art: 'controls', h: 250, info: true, label: '', adj: (d) => { this.howtoPage = ((this.howtoPage || 0) + d + 3) % 3; this.audio.sfx('uiMove'); } }, // キーボード・コントローラー・タッチの図（ui.js controlsArt）。狭い画面では 1 枚ずつ大きく出し、←→ で切り替える（広い画面では 3 枚とも出るので変わらない）
+      { art: 'controls', h: 250, info: true, label: '', adj: (d) => { { const n = this.howtoPages || 3; this.howtoPage = ((this.howtoPage || 0) + d + n) % n; } this.audio.sfx('uiMove'); } }, // キーボード・コントローラー・タッチの図（ui.js controlsArt）。狭い画面では 1 枚ずつ大きく出し、←→ で切り替える（広い画面では 3 枚とも出るので変わらない）
       { info: true, label: 'Quest 3: 左スティック 移動・右 A ジャンプ・右トリガー 攻撃・右 B ポーズ・メニューはレーザーとトリガー' },
       { info: true, label: '鎧を着ていれば 1 回は耐える。鎧が壊れた後に当たるとやられる。穴・水・溶岩は即死' },
       { info: true, label: '攻撃ボタン長押しで連射。武器は拾うと持ち替え（槍・短剣・斧・火炎）。ボスは攻撃の後の隙に 1.5 倍のダメージ' },

@@ -1,4 +1,4 @@
-import { hopPose, hopScaled, landDust, fireLid, flail, blinkOpen, deathPose, deathFace, crushPose, emergePose, responsePose, fireGait, smokeOffset, smokeVert, heroIdle, sinkPose, smoothRange } from './rules.js';
+import { hopPose, hopScaled, landDust, fireLid, flail, blinkOpen, deathPose, deathFace, crushPose, emergePose, responsePose, fireGait, smokeOffset, smokeVert, heroIdle, sinkPose, smoothRange, chaserMouth } from './rules.js';
 // 2D のキャラクター（ベクターで描く。単位は 1 セル = S）。造形はすべてこの作品のオリジナル。
 //   主人公「ポンプ隊員」: 黄色いヘルメット＋ヘッドランプ、大きな目、緑のつなぎ、背中の赤い空気タンク、手元のノズルとホース
 //   追跡型「プクモ」: ミント色の丸い体、頭に双葉の触角、大きな目と頬。通り抜け中は砂の輪郭と目と触角だけ
@@ -338,9 +338,11 @@ export function drawChaser(ctx, x, y, S, st, t) {
     ctx.globalAlpha = 1;
     // 口（通常は笑顔、膨らむと「お」の口）
     ctx.strokeStyle = PAL.ink; ctx.lineWidth = 0.03;
-    if (amt > 0) { ctx.fillStyle = '#5a1a2a'; ell(ctx, r * 0.18 * flip, r * 0.42, 0.04 + amt * 0.03, 0.05 + amt * 0.04); ctx.fill(); }
-    else if (fr > 0.3) { ctx.fillStyle = '#5a1a2a'; ell(ctx, 0.1 * flip, 0.16, 0.035, 0.05); ctx.fill(); ctx.stroke(); }
-    else { ctx.beginPath(); ctx.arc(0.1 * flip, 0.12, 0.08, 0.2 * Math.PI, 0.8 * Math.PI); ctx.stroke(); }
+    { // 自走 149 回目: 笑み → おびえの「o」→ 膨らみの「O」を 1 つの形の量でつなぐ（両端と上唇・下唇の 2 本の曲線。開くほど笑みのたわみが消える）
+      const M = chaserMouth(amt, fr, r), mx = M.cx * flip, y0 = M.cy;
+      ctx.beginPath(); ctx.moveTo(mx - M.hw, y0); ctx.quadraticCurveTo(mx, y0 + 2 * M.sag - 2 * M.hh, mx + M.hw, y0); ctx.quadraticCurveTo(mx, y0 + 2 * M.sag + 2 * M.hh, mx - M.hw, y0);
+      if (M.hh > 0.002) { ctx.fillStyle = '#5a1a2a'; ctx.fill(); } ctx.stroke();
+    }
   }
   function antennae(alpha) {
     ctx.globalAlpha = alpha;

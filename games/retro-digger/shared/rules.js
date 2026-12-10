@@ -326,6 +326,13 @@ export function sinkPose(k, t = 0) {
 // smoothRange(a, b, x): x が a→b を通る間に 0→1 へなめらかに。lookEase(s, x, y, t): 目線を時定数 LOOK_TAU 秒で追う
 export const LOOK_TAU = 0.06;
 export function smoothRange(a, b, x) { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); }
+// プクモの口（自走 149 回目: 笑み・おびえの「o」・膨らみの「O」を表情ごとに切り替え、おびえ 0.3 や膨らみの始まりで 1 コマで形が跳んだ）。
+// 1 つの形（両端 + 上唇・下唇の 2 本の曲線）の量でつなぐ。amt: 膨らみ 0〜1、fr: おびえ 0〜1、r: 体の半径。
+// 返り値 { cx（顔の向き + の側への位置）, cy, hw（半分の幅）, hh（開き）, sag（笑みのたわみ）}
+export function chaserMouth(amt, fr, r) {
+  const ai = smoothRange(0, 0.12, amt), o = Math.max(smoothRange(0.15, 0.45, fr), ai), L = (a, b, k) => a + (b - a) * k;
+  return { cx: L(0.1, r * 0.18, ai), cy: L(L(0.167, 0.16, o), r * 0.42, ai), hw: L(L(0.065, 0.035, o), 0.04 + 0.03 * amt, ai), hh: o * L(0.05, 0.05 + 0.04 * amt, ai), sag: 0.033 * (1 - o) };
+}
 export function lookEase(s, x, y, t) {
   if (s.lt === undefined || t < s.lt || t - s.lt > 0.3) { s.lx = x; s.ly = y; s.lt = t; return [x, y]; }
   const k = 1 - Math.exp(-(t - s.lt) / LOOK_TAU); s.lx += (x - s.lx) * k; s.ly += (y - s.ly) * k; s.lt = t; return [s.lx, s.ly];

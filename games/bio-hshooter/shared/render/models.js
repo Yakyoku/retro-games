@@ -772,14 +772,24 @@ B.engine = () => {
   let heat = 0;
   return { obj: g, anim(e, t, a = 1, dt = 1 / 60) { heat = damp(heat, e.burning ? 1 : 0, e.burning ? 10 : 3, dt); const k = 0.35 + 0.07 * breath(t * 1.1, (e.id || 0) * 1.7) + heat * (2.0 + Math.sin(t * 50) * 0.5); innerM.color.setRGB(1.0 * k, 0.6 * k, 0.25 * k); ribs.rotation.x = t * 0.25 + 0.15 * breath(t * 0.6, (e.id || 0) + 5); /* 動き 7 番（自走 173）: 燃えていない間も炉の灯がゆっくり不規則にうなり、ひれの輪がゆっくり回る（以前は止まっている間まったく動かなかった） */ } };
 };
+export const VENT_OPEN = 1.1, VENT_WMAX = 9, VENT_AMAX = 110, VENT_LAG = 0.05, VENT_JOLT = 2.2;
 B.vent = () => {
   const M = materials(), g = new THREE.Group();
   const box = mesh(geo('vn-b', () => new THREE.BoxGeometry(1.5, 0.5, 1.4)), M.amberShell); box.position.y = -0.3; /* 自走 110: 船体の材質だと正面が真っ黒（背景との差 ΔE 1）で撃てる的に見えなかった */ g.add(box);
   const hg = geo('vn-h', () => new THREE.BoxGeometry(0.7, 0.08, 1.2));
   const h1 = mesh(hg, M.amberShell), h2 = mesh(hg, M.amberShell); h1.position.set(-0.36, 0, 0); h2.position.set(0.36, 0, 0); g.add(h1, h2);
   const glow = mesh(geo('vn-g', () => new THREE.BoxGeometry(1.1, 0.05, 1.0)), M.gAmber); glow.position.y = -0.05; g.add(glow);
-  let o = 0, lastCd = 99, after = 0;
-  return { obj: g, anim(e, t, a = 1, dt = 1 / 60) { g.rotation.z = e.flip ? Math.PI : 0; if (e.cd > lastCd) after = 0.35; lastCd = e.cd; after = Math.max(0, after - dt); const want = e.cd < 20 || after > 0 ? 1 : 0; o = damp(o, want, want ? 14 : 5, dt); h1.rotation.z = o * 1.1; h2.rotation.z = -o * 1.1; glow.scale.set(1, 1 + o * 2, 1); } };
+  let lastCd = 99, after = 0, wantT = 9, prevWant = 0;
+  const sv = [{}, {}], jolt = [{ x: 0, v: 0 }, { x: 0, v: 0 }], prevStop = [9, 9];
+  /* 自走 194（動き 31 番）: 扉を指数の追従（開き始めが最速・閉じ切りがいつまでも続く）からサーボに（VENT_WMAX・VENT_AMAX の台形の速度で行き過ぎない）。
+     2 枚目は VENT_LAG 秒遅れて動き、止まった瞬間に掛け金の反動（ばね）で小さく跳ね返り、重い金属音（ctx.sfx の servoStop、開く側は高め） */
+  return { obj: g, servo: sv, anim(e, t, a = 1, dt = 1 / 60, ctx = {}) { g.rotation.z = e.flip ? Math.PI : 0; if (e.cd > lastCd) after = 0.35; lastCd = e.cd; after = Math.max(0, after - dt); const want = e.cd < 20 || after > 0 ? 1 : 0;
+    if (want !== prevWant) { wantT = 0; prevWant = want; } else wantT += dt;
+    let o = 0;
+    for (let k = 0; k < 2; k++) { const w = k === 0 || wantT >= VENT_LAG ? want : 1 - want; const ang = servoAngle(sv[k], w * VENT_OPEN, VENT_WMAX, VENT_AMAX, dt);
+      if (sv[k].stopT < prevStop[k]) { jolt[k].v = (w ? -1 : 1) * VENT_JOLT; if (k === 0 && ctx.sfx) ctx.sfx('servoStop', w ? 5 : 0); } prevStop[k] = sv[k].stopT;
+      const j = spring(jolt[k], 0, 34, dt, 0.35), r = Math.max(0, ang + j); (k ? h2 : h1).rotation.z = (k ? -1 : 1) * r; o += r / VENT_OPEN / 2; }
+    glow.scale.set(1, 1 + o * 2, 1); } };
 };
 
 // ---------------------------------------------------------------- ボス（部位はすべて補間して置く）

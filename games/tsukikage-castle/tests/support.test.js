@@ -596,8 +596,8 @@ test('縦持ちの HUD は 2 段にして、左右の枠だけを 1 段目の幅
   }
 });
 
-test('狭い横画面の操作説明は図を 1 枚ずつ大きく出し、←→ とタップでめくれる（広い画面と縦持ちは 3 枚のまま）', async () => {
-  const { UI, HOWTO_K } = await import('../shared/ui.js');
+test('狭い横画面と縦持ちの操作説明は図を 1 枚ずつ大きく出し、←→ とタップでめくれる（広い横画面は 3 枚のまま）', async () => {
+  const { UI, HOWTO_K, HOWTO_KP } = await import('../shared/ui.js');
   const ui = new UI(), app = { screen: 'howto' };
   for (const [w, h, dpr] of [[568, 320, 2], [667, 375, 2], [844, 390, 3], [1024, 768, 2]]) {
     const W = w * dpr, s = Math.min(W / 1920, h * dpr / 1080), pw = Math.min(W - 40 * s, 1240 * s);
@@ -605,7 +605,7 @@ test('狭い横画面の操作説明は図を 1 枚ずつ大きく出し、←�
     assert.ok(14 * s * HOWTO_K / dpr >= 7, `${w}×${h}: 図の中のいちばん小さい文字 ${(14 * s * HOWTO_K / dpr).toFixed(1)} CSS px`);
   }
   for (const [w, h] of [[1280, 720], [1920, 1080]]) { const s = Math.min(w / 1920, h / 1080), pw = Math.min(w - 40 * s, 1240 * s); assert.equal(ui.howtoK(app, pw, s, { cssPx: 1 }), 0, `${w}×${h} は 3 枚並べる`); }
-  ui.portrait = true; assert.equal(ui.howtoK(app, 600, 0.3, { cssPx: 2 }), 0, '縦持ちは 3 枚を縦に'); ui.portrait = false;
+  ui.portrait = true; assert.equal(ui.howtoK(app, 600, 0.3, { cssPx: 2 }), HOWTO_KP, '縦持ちも 1 枚ずつ（もっと大きく）'); assert.equal(ui.howtoK(app, 600, 0.3, {}), 0, '縦持ちでも VR の板は従来どおり'); ui.portrait = false;
   assert.equal(ui.howtoK({ screen: 'settings' }, 600, 0.3, { cssPx: 2 }), 0, '操作説明だけ');
   assert.equal(ui.howtoK(app, 600, 0.3, {}), 0, 'VR の板は従来どおり');
 });
@@ -618,7 +618,7 @@ test('狭い横画面の操作説明は 4 枚目「きまり」に説明の行�
   const lines = ['Quest 3: 左スティック 移動・右 A ジャンプ・右トリガー 攻撃・右 B ポーズ・メニューはレーザーとトリガー', '鎧を着ていれば 1 回は耐える。鎧が壊れた後に当たるとやられる。穴・水・溶岩は即死', '攻撃ボタン長押しで連射。武器は拾うと持ち替え（槍・短剣・斧・火炎）。ボスは攻撃の後の隙に 1.5 倍のダメージ', '高難度: 残機 3・180 秒・跳んだら向きを変えられない ／ 易しい: 残機 5・300 秒・中間地点が多い・空中で少し寄せられる'];
   const s = 0.5, w = 1000 * s, h = 226 * s; ui.howtoRules(ctx, lines, w, h, s);
   assert.equal(got.map((g) => g.str).join('').replace(/ /g, ''), lines.join('').replace(/ /g, ''), '文字を落とさない（折り返しの空白は除く）');
-  assert.ok(got.every((g) => [...g.str].length * g.size <= w - 70 * s + 1e-6), '板の幅に収まる');
+  assert.ok(got.every((g) => [...g.str].length * g.size <= w - 90 * s + 1e-6), '板の幅に収まる');
   assert.ok(got[0].y - got[0].size / 2 >= 0 && got.at(-1).y + got.at(-1).size / 2 <= h, '板の高さに収まる');
   const { HOWTO_K } = await import('../shared/ui.js');
   assert.ok(got[0].size * HOWTO_K >= 22 * s * 1.3, `図と同じ倍率で、元の説明の行（22）の 1.3 倍以上: ${(got[0].size * HOWTO_K / s).toFixed(0)}`);

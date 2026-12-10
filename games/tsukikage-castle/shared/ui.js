@@ -8,7 +8,7 @@ import { ACTIONS, keyLabel, padLabel, padStyle } from './input.js';
 
 const FONT = '"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Serif CJK JP",serif';
 const SANS = '"Hiragino Sans","Yu Gothic UI","Meiryo","Noto Sans JP","Noto Sans CJK JP",system-ui,sans-serif';
-export const PAD_MIN_CSS = 9, HOWTO_K = 1.7, MAP_MIN_CSS = 10, MENU_MIN_CSS = 13, MENU_SCREENS = { settings: 1, paused: 1, gameover: 1 };
+export const PAD_MIN_CSS = 9, HOWTO_K = 1.7, HOWTO_KP = 2.2, HOWTO_PT = 1.4, MAP_MIN_CSS = 10, MENU_MIN_CSS = 13, MENU_SCREENS = { settings: 1, paused: 1, gameover: 1 };
 export const HUD_MIN_CSS = 10, HUD_HALF = 470, HUD_ROW = 600; // HUD_ROW: 縦持ちで 1 段目に並べる左右の枠の幅（s の単位） // HUD の見出しの最小（CSS px）と、中央から右端までに要る幅（s の単位: 中央の枠の半分 150＋すき間 20＋右の枠 266＋余白 34）
 const C = { ink: '#f2ead8', dim: '#b9b2a2', gold: '#f3c86a', red: '#ff6a4d', blue: '#8fc8ff', panel: 'rgba(10,12,24,0.86)', line: 'rgba(243,200,106,0.55)' };
 
@@ -244,7 +244,7 @@ export class UI {
     ctx.restore();
     const HF = this.howtoK(app, pw0, s, opt); // 狭い横画面の操作説明は図を 1 枚ずつ HF 倍で
     app.howtoPages = HF ? 4 : 3; if (HF) this.menuBig = true; // 4 枚目は説明の行（きまり）。案内の行も大きく
-    const ih = (it) => (it.art ? it.h * s * (HF && it.art === 'controls' ? HF : 1) * (this.portrait ? (it.art === 'controls' ? 3.6 : it.art === 'keymap' ? 1.8 : 1) : 1) : it.info ? (HF ? 0 : Math.max(infoH, it._wl.length * 30 * s + 16 * s)) : lh); // HF のときは説明の行を図の 4 枚目「きまり」にまとめる // 縦長は図を縦に 3 枚並べる
+    const ih = (it) => (it.art ? (HF && it.art === 'controls' ? it.h * s * HF * (this.portrait ? HOWTO_PT : 1) : it.h * s * (this.portrait ? (it.art === 'controls' ? 3.6 : it.art === 'keymap' ? 1.8 : 1) : 1)) : it.info ? (HF ? 0 : Math.max(infoH, it._wl.length * 30 * s + 16 * s)) : lh); // HF のときは説明の行を図の 4 枚目「きまり」にまとめる // 縦長は図を縦に 3 枚並べる
     const hTotal = items.reduce((a, it) => a + ih(it), 0) + 110 * s;
     const pw = pw0;
     const isTitle = app.screen === 'title';
@@ -346,13 +346,14 @@ export class UI {
     let fz = 34 * s, out; const LH = (o) => o.reduce((a, l) => a + (l ? 1.22 : 0.45), 0) * fz;
     for (; ; fz -= 1 * s) {
       ctx.font = `500 ${fz}px ${SANS}`; out = [];
-      for (const ln of lines) { let cur = ''; for (const ch of ln) { if (ctx.measureText(cur + ch).width > w - 70 * s && cur) { out.push(cur); cur = ch.trim() ? ch : ''; } else cur += ch; } if (cur) out.push(cur); out.push(null); }
+      for (const ln of lines) { let cur = ''; for (const ch of ln) { if (ctx.measureText(cur + ch).width > w - 90 * s && cur) { out.push(cur); cur = ch.trim() ? ch : ''; } else cur += ch; } if (cur) out.push(cur); out.push(null); }
       out.pop(); if (LH(out) <= h - 24 * s || fz <= 12 * s) break;
     }
     let y = h / 2 - LH(out) / 2 + 0.61 * fz; // 段落の間は 0.45 行
     for (const ln of out) { if (ln) { this.text(ctx, ln, 40 * s, y, fz, '#d4cdbd', 'left', SANS, 500, false); y += 1.22 * fz; } else y += 0.45 * fz; }
   }
-  howtoK(app, pw, s, opt) { if (app.screen !== 'howto' || this.portrait || !opt.cssPx) return 0; return (pw - 116 * s) / 3 / opt.cssPx < 230 ? HOWTO_K : 0; }
+  howtoK(app, pw, s, opt) { if (app.screen !== 'howto' || !opt.cssPx) return 0; if (this.portrait) return HOWTO_KP; // 縦持ちも 1 枚ずつ大きく（縦 3 枚では図の文字 4〜7px・説明の行 6.5〜7.6px だった）
+    return (pw - 116 * s) / 3 / opt.cssPx < 230 ? HOWTO_K : 0; }
   controlsArt(ctx, x, y, pw, h, s, app, only = null) {
     const n = only != null ? 1 : 3, gap = 18 * s, P = this.portrait || only != null, cw = P ? pw - 80 * s : (pw - 80 * s - gap * (n - 1)) / n, ch = P ? (h - 12 * s - gap * (n - 1)) / n : h - 12 * s, now = app.t || 0;
     const ACT = { move: '#9fe8ff', jump: C.gold, atk: '#ff8a7a', pause: '#c8c0e8', climb: '#a8e8a0' };

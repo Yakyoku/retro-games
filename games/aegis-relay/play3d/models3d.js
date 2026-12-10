@@ -243,8 +243,8 @@ export function groundKinds() {
     const b = [];
     b.push(P(slab(ngon(8, 9.2, PI / 8), 4.4, 0.9), steelD, { p: [0, 0.4, 0] }));
     b.push(P(slab(ngon(8, 7.2, PI / 8), 1.2, 0.4), steel, { p: [0, 3.0, 0] }));
-    for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU + PI / 4; b.push(P(box(4.6, 2.4, 2.2, 0.5), steel, { p: [Math.sin(a) * 8.2, 1.2, Math.cos(a) * 8.2], r: [0.35, a, 0] })); b.push(P(box(1.4, 0.5, 0.5), { c: C.pink, e: 3.4, f: 3 }, { p: [Math.sin(a) * 8.9, 2.6, Math.cos(a) * 8.9], r: [0, a, 0] })); }
-    b.push(P(torus(5.6, 0.35, 6, 28), { c: C.pink, e: 1.6 }, { p: [0, 3.7, 0] }));
+    for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU + PI / 4; b.push(P(box(4.6, 2.4, 2.2, 0.5), steel, { p: [Math.sin(a) * 8.2, 1.2, Math.cos(a) * 8.2], r: [0.35, a, 0] })); b.push(P(box(1.4, 0.5, 0.5), { c: C.red, e: 3.4, f: 3 }, { p: [Math.sin(a) * 8.9, 2.6, Math.cos(a) * 8.9], r: [0, a, 0] })); }
+    b.push(P(torus(5.6, 0.35, 6, 28), { c: C.red, e: 1.6 }, { p: [0, 3.7, 0] }));
     const h = [];
     h.push(P(lathe([[4.3, 0], [4.5, 1.2], [3.6, 3.0], [1.8, 3.9], [0, 4.1]], 18), steel));
     for (const s of [1, -1]) h.push(P(box(1.4, 2.6, 4.6, 0.4), steelD, { p: [s * 3.9, 1.6, 0.6] }));
@@ -254,7 +254,7 @@ export function groundKinds() {
     const g = [];
     g.push(P(cylZ(0.85, 1.05, 8.5, 12), brl, { p: [0, 1.8, 8.4] }));
     g.push(P(cylZ(1.3, 1.3, 1.6, 12), steelD, { p: [0, 1.8, 12.4] }));
-    g.push(P(cylZ(0.6, 0.6, 0.3, 10), { c: C.pink, e: 3 }, { p: [0, 1.8, 13.3] }));
+    g.push(P(cylZ(0.6, 0.6, 0.3, 10), { c: C.red, e: 3 }, { p: [0, 1.8, 13.3] }));
     K.turret = { parts: [merge(b), merge(h), merge(g)], cap: 10, pose(k, o, st) { k.part(0); k.part(1, 0, 3.6, 0, 0, st.aim, 0); k.part(2, 0, 3.6, 0, 0, st.aim, 0, 1, 1, 1 - 0.35 * st.recoil); } };
   }
   { // トーチカ: 六角の装甲、三連装砲、撃つ前に装甲が開く

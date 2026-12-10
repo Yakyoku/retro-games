@@ -34,6 +34,8 @@ const scenes = {
   // タイトルの VR 開始 → 断られたときの案内、設定に VR 専用の行が出るかを撮る
   xr: [{ shot: 'xr-title' }, { key: 'ArrowDown', n: 4 }, { wait: 300 }, { shot: 'xr-menu-vr' }, { key: 'Enter' }, { wait: 1500 }, { shot: 'xr-after-request' }, { xrlog: 1 },
        { key: 'ArrowDown' }, { wait: 300 }, { key: 'Enter' }, { wait: 800 }, { key: 'ArrowDown', n: 12 }, { wait: 300 }, { shot: 'xr-settings-12' }, { key: 'ArrowDown', n: 6 }, { wait: 300 }, { shot: 'xr-settings-18' }],
+  // 偽の XRSession を受け入れて VR に入る：タイトル（VR 中）→ VR で遊ぶ → プレイ中 → 一時停止。描画フレーム数とエラーを記録
+  xrvr: [{ key: 'ArrowDown', n: 4 }, { wait: 300 }, { key: 'Enter' }, { wait: 3000 }, { shot: 'xrvr-title' }, { xrlog: 1 }, { key: 'Enter' }, { wait: 5000 }, { shot: 'xrvr-play' }, { fps: 5000, label: 'VR（偽）' }, { key: 'Escape' }, { wait: 800 }, { shot: 'xrvr-pause' }, { xrlog: 1 }],
   play2d: [{ key: 'Enter' }, { wait: 4000 }, { fire: 6000 }, { shot: 'play2d-6s' }, { fps: 8000, label: '2D 通常' }],
 };
 const which = (process.env.SCENES || Object.keys(scenes).join(',')).split(',');
@@ -45,13 +47,31 @@ for (const name of which) {
   const page = await browser.newPage({ viewport: { width: vw, height: vh }, hasTouch: touchScene, isMobile: touchScene });
   await page.route(`${ORIGIN}/**`, route => { const s = serve(new URL(route.request().url()).pathname); return s ? route.fulfill(s) : route.fulfill({ status: 404, body: '' }); });
   page.on('console', m => { if (m.type() === 'error') r.errors.push(m.text().slice(0, 300)); });
-  if (name.startsWith('xr')) await page.addInitScript(() => {
-    window.__xrCalls = [];
+  if (name.startsWith('xr')) await page.addInitScript(accept => {
+    window.__xrCalls = []; window.__xrAccept = accept;
     const xr = { isSessionSupported: m => { window.__xrCalls.push('isSessionSupported:' + m); return Promise.resolve(m === 'immersive-vr'); },
-      requestSession: (m, o) => { window.__xrCalls.push('requestSession:' + m + ':' + JSON.stringify(o || {})); return Promise.reject(new DOMException('テスト用：VR は開けません', 'NotSupportedError')); },
+      requestSession: (m, o) => { window.__xrCalls.push('requestSession:' + m + ':' + JSON.stringify(o || {}));
+        if (!window.__xrAccept) return Promise.reject(new DOMException('テスト用：VR は開けません', 'NotSupportedError'));
+        // 偽の XRSession：左右の目（各 800×800、横並び）の姿勢を毎フレーム返す。頭は高さ 1.6m・正面向きで止まっている
+        const W = 800, H = 800, f = 1 / Math.tan(Math.PI / 4), n = 0.1, fa = 1000;
+        const proj = new Float32Array([f, 0, 0, 0, 0, f, 0, 0, 0, 0, (fa + n) / (n - fa), -1, 0, 0, 2 * fa * n / (n - fa), 0]);
+        const view = (eye, x) => ({ eye, projectionMatrix: proj, transform: { matrix: new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, x,1.6,0,1]), position: { x, y: 1.6, z: 0, w: 1 }, orientation: { x: 0, y: 0, z: 0, w: 1 } } });
+        const handlers = {};
+        const session = { renderState: {}, inputSources: [], visibilityState: 'visible', enabledFeatures: ['local-floor'],
+          updateRenderState(o) { Object.assign(this.renderState, o); },
+          addEventListener(t, h) { (handlers[t] = handlers[t] || []).push(h); }, removeEventListener() {},
+          requestReferenceSpace: t => { window.__xrCalls.push('requestReferenceSpace:' + t); return Promise.resolve({ type: t }); },
+          requestAnimationFrame: cb => requestAnimationFrame(t => { window.__xrFrames = (window.__xrFrames || 0) + 1; cb(t, frame); }),
+          cancelAnimationFrame: id => cancelAnimationFrame(id),
+          end() { window.__xrCalls.push('end'); (handlers.end || []).forEach(h => h({ session })); return Promise.resolve(); } };
+        const frame = { session, getViewerPose: () => ({ views: [view('left', -0.032), view('right', 0.032)], transform: view('none', 0).transform }), getPose: () => null };
+        window.XRWebGLLayer = class { constructor() { this.framebuffer = null; this.framebufferWidth = 2 * W; this.framebufferHeight = H; }
+          getViewport(v) { return { x: v.eye === 'right' ? W : 0, y: 0, width: W, height: H }; } static getNativeFramebufferScaleFactor() { return 1; } };
+        window.__xrSession = session;
+        return Promise.resolve(session); },
       addEventListener() {}, removeEventListener() {} };
     Object.defineProperty(navigator, 'xr', { value: xr, configurable: true });
-  });
+  }, name === 'xrvr');
   page.on('pageerror', e => r.errors.push('pageerror: ' + String(e.message).slice(0, 300)));
   try {
     await page.goto(`${ORIGIN}/`, { waitUntil: 'load' });
@@ -76,7 +96,7 @@ for (const name of which) {
         for (let t = 0; t < st.fire; t += 500) { const k = (t / 500) % 4 < 2 ? 'ArrowLeft' : 'ArrowRight'; await page.keyboard.down(k); await page.waitForTimeout(300); await page.keyboard.up(k); await page.waitForTimeout(200); }
         await page.keyboard.up('KeyZ');
       }
-      if (st.xrlog) r.xrCalls = await page.evaluate(() => window.__xrCalls || []);
+      if (st.xrlog) { r.xrCalls = await page.evaluate(() => window.__xrCalls || []); r.xrFrames = await page.evaluate(() => window.__xrFrames || 0); r.flow = await page.evaluate(() => document.documentElement.getAttribute('data-sr-flow')); }
       if (st.burst) { // 撮る間も撃ち続け、左右に切り返す（傾き・旋回・爆発の流れを見る）
         const b = st.burst; await page.keyboard.down('KeyZ');
         for (let i = 0; i < b.n; i++) {

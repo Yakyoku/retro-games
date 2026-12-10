@@ -1,4 +1,4 @@
-import { hopPose, hopScaled, landDust, flail, blinkOpen, deathPose, crushPose, emergePose, responsePose, fireGait, smokeOffset, heroIdle, sinkPose, smoothRange } from './rules.js';
+import { hopPose, hopScaled, landDust, fireLid, flail, blinkOpen, deathPose, crushPose, emergePose, responsePose, fireGait, smokeOffset, heroIdle, sinkPose, smoothRange } from './rules.js';
 // 2D のキャラクター（ベクターで描く。単位は 1 セル = S）。造形はすべてこの作品のオリジナル。
 //   主人公「ポンプ隊員」: 黄色いヘルメット＋ヘッドランプ、大きな目、緑のつなぎ、背中の赤い空気タンク、手元のノズルとホース
 //   追跡型「プクモ」: ミント色の丸い体、頭に双葉の触角、大きな目と頬。通り抜け中は砂の輪郭と目と触角だけ
@@ -408,8 +408,11 @@ export function drawFire(ctx, x, y, S, st, t) {
   // 煙突（頭の上）。溜め中は煙が速く出る
   const cy = -h - 0.06;
   const chx = F(-0.105, 0) + 0.105; // 煙突は正面向きで頭のまん中の後ろ
+  const LD = fireLid(st.anim || 0, !amt && !charging && !breathing ? (st.hopW ?? (st.state === 'walk' ? 1 : 0)) : 0); // 自走 144 回目: 踏みしめの後に煙突が傾いて揺れ戻り、ふたが遅れて跳ねる
+  ctx.save(); ctx.translate(-0.105 + chx - 0.105, cy + 0.08); ctx.rotate(LD.tilt); ctx.translate(-(-0.105 + chx - 0.105), -(cy + 0.08));
   ctx.fillStyle = PAL.chimney; rrect(ctx, -0.17 + chx - 0.105, cy - 0.12, 0.13, 0.2, 0.03); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#3a2e2c'; rrect(ctx, -0.2 + chx - 0.105, cy - 0.15, 0.19, 0.06, 0.02); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#3a2e2c'; rrect(ctx, -0.2 + chx - 0.105, cy - 0.15 - LD.lift, 0.19, 0.06, 0.02); ctx.fill(); ctx.stroke();
+  ctx.restore();
   const puffRate = charging ? 6 : breathing ? 4 : 1.2;
   for (let i = 0; i < 3; i++) {
     const k = (t * puffRate * 0.5 + i / 3) % 1;

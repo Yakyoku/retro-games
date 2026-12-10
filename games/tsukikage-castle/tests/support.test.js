@@ -553,3 +553,20 @@ test('HUD はスマホの横画面でも読める大きさで、左右の枠と�
   }
   assert.equal(ui.hudScale({ w: 1000, h: 500 }, 0.3, {}), 0.3, 'VR の板は従来どおり');
 });
+
+test('設定・ポーズ・ゲームオーバーの一覧はスマホでも項目が 13 CSS px 以上で、図のある画面とタイトルは変えない', async () => {
+  const { UI, MENU_MIN_CSS } = await import('../shared/ui.js');
+  const ui = new UI(), items = [{ label: 'a' }, { label: 'b' }];
+  for (const [w, h, dpr] of [[568, 320, 2], [667, 375, 2], [844, 390, 3], [1024, 768, 2], [1280, 720, 1], [1920, 1080, 1]]) {
+    const rect = { x: 0, y: 0, w: w * dpr, h: h * dpr }, s = Math.min(rect.w / 1920, rect.h / 1080);
+    for (const screen of ['settings', 'paused', 'gameover']) {
+      const ms = ui.menuScale({ screen, menu: { items } }, rect, s, { cssPx: dpr });
+      assert.ok(ms >= s, '小さくはしない');
+      assert.ok(30 * ms / dpr >= MENU_MIN_CSS - 1e-9, `${w}×${h} ${screen}: 項目 ${(30 * ms / dpr).toFixed(1)} CSS px`);
+      assert.ok(ms * 900 <= Math.max(rect.w, s * 900) + 1e-6, `${w}×${h}: 枠が画面の幅に収まる`);
+    }
+    assert.equal(ui.menuScale({ screen: 'title', menu: { items } }, rect, s, { cssPx: dpr }), s, 'タイトルは従来どおり');
+    assert.equal(ui.menuScale({ screen: 'settings', menu: { items: [{ label: 'k', art: 'keymap', h: 300 }] } }, rect, s, { cssPx: dpr }), s, '図のある画面は従来どおり');
+  }
+  assert.equal(ui.menuScale({ screen: 'paused', menu: { items } }, { w: 1000, h: 500 }, 0.3, {}), 0.3, 'VR の板は従来どおり');
+});

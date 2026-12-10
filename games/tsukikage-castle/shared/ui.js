@@ -8,6 +8,7 @@ import { ACTIONS, keyLabel, padLabel, padStyle } from './input.js';
 
 const FONT = '"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Serif CJK JP",serif';
 const SANS = '"Hiragino Sans","Yu Gothic UI","Meiryo","Noto Sans JP","Noto Sans CJK JP",system-ui,sans-serif';
+export const MENU_MIN_CSS = 13, MENU_SCREENS = { settings: 1, paused: 1, gameover: 1 };
 export const HUD_MIN_CSS = 10, HUD_HALF = 470; // HUD の見出しの最小（CSS px）と、中央から右端までに要る幅（s の単位: 中央の枠の半分 150＋すき間 20＋右の枠 266＋余白 34）
 const C = { ink: '#f2ead8', dim: '#b9b2a2', gold: '#f3c86a', red: '#ff6a4d', blue: '#8fc8ff', panel: 'rgba(10,12,24,0.86)', line: 'rgba(243,200,106,0.55)' };
 
@@ -39,8 +40,9 @@ export class UI {
     if (app.screen === 'zukan') this.zukan(ctx, app, rect, s);
     // ポーズ・ゲームオーバーの暗幕はふわっとかかる
     if (app.g && (app.screen === 'paused' || app.screen === 'gameover')) { this.dim = Math.min(1, (this.dim || 0) + 0.12); ctx.fillStyle = `rgba(0,0,8,${0.45 * this.dim})`; ctx.fillRect(0, 0, rect.w, rect.h); } else this.dim = 0;
-    if (app.g && app.screen === 'paused' && app.menu) { const hT = (app.menu.items.length * 64 + 110) * s; this.stageMap(ctx, app.g, rect.w, rect.h, s, this.dim, { pause: true, top: Math.max(30 * s, rect.h / 2 - hT / 2), bot: rect.h / 2 + hT / 2 + 34 * s, half: Math.min(rect.w - 40 * s, 1240 * s) / 2 }); } // ポーズ中は今の面の地図と現在地
-    if (app.menu && app.screen !== 'play') this.menu(ctx, app, rect, s, opt);
+    const ms = this.menuScale(app, rect, s, opt); this.menuBig = ms > s * 1.05; // 大きくしたときは枠の下の案内の行も 1.3 倍（スマホで 8 → 11 CSS px）
+    if (app.g && app.screen === 'paused' && app.menu && app.menu.id === 'pause') { const hT = (app.menu.items.length * 64 + 110) * ms; this.stageMap(ctx, app.g, rect.w, rect.h, s, this.dim, { pause: true, top: Math.max(30 * s, rect.h / 2 - hT / 2), bot: rect.h / 2 + hT / 2 + 34 * s, half: Math.min(rect.w - 40 * s, 1240 * s) / 2 }); } // ポーズ中は今の面の地図と現在地（ポーズから開いた設定などの長い一覧では出さない: 枠と案内の行に重なっていた）
+    if (app.menu && app.screen !== 'play') this.menu(ctx, app, rect, ms, opt);
     if (app.toast) this.toast(ctx, app, rect, this.hudScale(rect, s, opt));
     if (app.debug && opt.debugText) { ctx.font = `${14 * s}px ui-monospace,monospace`; ctx.fillStyle = '#9f9'; ctx.textAlign = 'left'; opt.debugText.split('\n').forEach((l, i) => ctx.fillText(l, 20 * s, rect.h - (120 - i * 20) * s)); }
     ctx.restore();
@@ -52,6 +54,13 @@ export class UI {
     if (!opt.cssPx) return s;
     const want = HUD_MIN_CSS * opt.cssPx / 20, fit = (rect.w / 2 - (opt.reserveRight || 0) - (opt.safe ? opt.safe.r : 0)) / HUD_HALF;
     return Math.max(s, Math.min(want, fit));
+  }
+  // 一覧のメニュー（設定・ポーズ・ゲームオーバー）の大きさ: スマホでは項目の文字（30）が MENU_MIN_CSS（CSS px）になるまで大きくする。
+  // 収まらない分は既存の ▲▼ の送りで見せる。幅は 900（s の単位）が入るところで頭打ち。図のある画面・タイトル・図鑑は今までどおり
+  menuScale(app, rect, s, opt) {
+    const m = app.menu;
+    if (!opt.cssPx || !m || !MENU_SCREENS[app.screen] || m.items.some((it) => it.art)) return s;
+    return Math.max(s, Math.min(MENU_MIN_CSS * opt.cssPx / 30, rect.w / 900));
   }
   fs(px) { return Math.max(px, this.minText || 0); } // 文字の大きさ（VR の最小に合わせる）
   text(ctx, str, x, y, size, color = C.ink, align = 'left', font = SANS, weight = 600, shadow = true) {
@@ -273,7 +282,7 @@ export class UI {
     if (!isTitle && off > 1) this.text(ctx, '▲', W / 2, y - 9 * s, 16 * s, C.gold, 'center');
     if (!isTitle && total - off > visH + 1) this.text(ctx, '▼', W / 2, Math.min(y0 + ph - 7 * s, y + visH + 8 * s), 18 * s, C.gold, 'center');
     const L = app.input.labels();
-    this.text(ctx, `選ぶ ↑↓　決定 ${L.ok}　値を変える ←→　戻る ${L.back}`, W / 2, (isTitle ? H - 162 * s - (opt.reserveBottom || 0) : y0 + ph + 20 * s), 20 * s, '#d4cdbd', 'center'); // 案内の行は霧の明るい所でも 4.5:1 以上（画面の文字と背景の明るさの比を測って 4.2 → 5 以上に）
+    this.text(ctx, `選ぶ ↑↓　決定 ${L.ok}　値を変える ←→　戻る ${L.back}`, W / 2, (isTitle ? H - 162 * s - (opt.reserveBottom || 0) : y0 + ph + 20 * s), (this.menuBig && !isTitle ? 26 : 20) * s, '#d4cdbd', 'center'); // 案内の行は霧の明るい所でも 4.5:1 以上（画面の文字と背景の明るさの比を測って 4.2 → 5 以上に）
   }
   // 割り当ての図（キーボード）: 動作ごとに役目の色の札と、今のキーの絵。選んでいる動作を明るく
   keymapArt(ctx, x, y, pw, h, s, app) {

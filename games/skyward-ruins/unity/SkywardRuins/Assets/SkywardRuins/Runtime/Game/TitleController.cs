@@ -32,6 +32,7 @@ namespace SkywardRuins
             if (XRBridge.Instance != null) XRBridge.Instance.OnVRChanged -= OnVR;
             if (titleRoot != null) Destroy(titleRoot.gameObject);
             if (card != null) Destroy(card.gameObject);
+            if (vrStatus != null) Destroy(vrStatus.gameObject);   // UIRoot の下へ移しているので、消さないとゲーム中も「VR を開始しています…」が残り、タイトルに戻るたびに増える（偽 WebXR の撮影で発見）
             if (UIRoot.Instance != null) { UIRoot.Instance.menu.Hide(); UIRoot.Instance.menu.SetAnchorY(0.5f); }   // ゲーム中の一時停止メニューは中央に
         }
         void OnVR(bool vr) { vrWaitUntil = 0; if (vr) vrStatus.text = ""; ShowMain(); }

@@ -2,7 +2,7 @@
 // 単位はメートル。原点は足元の中心。+Z が正面（敵の yaw = atan2(dx, dz) で向きを合わせる）。
 import * as THREE from 'three';
 import { PAL } from './sprites2d.js';
-import { hopPose, hopScaled, landDust, HOP_CONTACT_SEC, flail, blinkOpen, makeSway, swayStep, blendTo, fireGait, smokeLag, smokeOffset, sinkPose } from './rules.js';
+import { hopPose, hopScaled, landDust, fireLid, HOP_CONTACT_SEC, flail, blinkOpen, makeSway, swayStep, blendTo, fireGait, smokeLag, smokeOffset, sinkPose } from './rules.js';
 import { RULES } from './config.js';
 
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0, ...o });
@@ -105,7 +105,7 @@ export function makeFire() {
   // 煙（溜めで速くなる）
   const smokeM = new THREE.MeshBasicMaterial({ color: 0xdcd2c8, transparent: true, opacity: 0.5, depthWrite: false });
   const smoke = [0, 1, 2].map(() => { const m = new THREE.Mesh(sphere(0.08, 10, 8), smokeM.clone()); body.add(m); return m; });
-  root.userData = { body, pot, skin, eyes, mouth, mouthM, teeth, cheeks, cheekM, arms, feet, sand, chim, smoke, kind: 'fire' };
+  root.userData = { body, pot, skin, eyes, mouth, mouthM, teeth, cheeks, cheekM, arms, feet, sand, chim, cap, smoke, kind: 'fire' };
   root.add(blobShadow());
   return root;
 }
@@ -186,7 +186,7 @@ export function poseEnemy(o, e, amt, recovering, t, look, fright = 0, warnDur = 
     u.sand.rotation.y = t * 2;
   } else {
     const yawnK = idle ** 2; // 待機中に 1 回の大あくび
-    const waddle = Math.sin(e.anim * 7) * 0.08 * blendTo(u, !amt && e.state === 'walk' ? 1 : 0, t); // 12/9: 0.12 秒でつなぐ
+    const fw = blendTo(u, !amt && e.state === 'walk' ? 1 : 0, t), waddle = Math.sin(e.anim * 7) * 0.08 * fw; // 12/9: 0.12 秒でつなぐ
     const charging = e.state === 'charge', breath = e.state === 'breath';
     u.body.rotation.z = waddle;
     u.body.position.x = charging ? Math.sin(t * 60) * 0.025 : Math.sin(t * 55) * 0.03 * fr;
@@ -194,6 +194,7 @@ export function poseEnemy(o, e, amt, recovering, t, look, fright = 0, warnDur = 
     u.pot.scale.set(s * (1 + wob), (1 + amt * 1.1) * (1 - wob), s * (1 + wob));
     const hs = 1 + amt * 1.1;
     u.chim.position.set(-0.18 * s, 0.9 * hs, -0.05);
+    { const LD = fireLid(e.anim, fw); u.chim.rotation.set(LD.tilt * 0.8, 0, -LD.tilt * 0.5); if (u.cap) u.cap.position.y = 0.17 + LD.lift * 1.2; } // 自走 144 回目: 踏みしめの後に煙突が揺れ、ふたが遅れて跳ねる
     u.skin.color.set(recovering && Math.floor(t * 10) % 2 ? PAL.fireFlash : PAL.fire);
     for (const ey of u.eyes) {
       ey.g.position.set(Math.sign(ey.g.position.x) * 0.21 * s, 0.68 * hs, 0.55 * s + 0.04 * amt);

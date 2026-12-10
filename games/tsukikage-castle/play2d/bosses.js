@@ -1,6 +1,6 @@
 // 月影の魔城 — ボス 6 体（作り直し版）。騎士・魔物と同じ描き方: 曲面の塊・3 段の陰影・月光の縁・光る目・状態ごとの表情と構え
 // 座標: 足元中央が原点、y 上、x は向いている方向が +。
-import { bossDeath } from '../shared/anim.js';
+import { bossDeath, bossLegs } from '../shared/anim.js';
 import { lit, limb, finish, glowDot, lite, dark, OUT } from './figures.js';
 import { anchor } from './bossparts.js';
 
@@ -32,14 +32,14 @@ const ART = {
   // ---- 墓守ガルム: 猫背の巨人の墓掘り。頭巾から突き出た禿げ頭、つぎはぎの外套、縄の帯に頭蓋、錆びた大シャベル、緑の鬼火のランタン
   gravekeeper(ctx, b, time) {
     const wind = k(b, 'chargeWind', 0.8), slamW = k(b, 'slamWind', 0.7), charge = st(b, 'charge'), stun = st(b, 'stun');
-    const walk = Math.sin(time * 5), C = '#6e5c48';
+    const C = '#6e5c48', GL = bossLegs(b); // 脚は進んだ距離で回す（anim.js の bossLegs）
     ctx.translate(0, -wind * 0.22);
     // 脚
-    for (const [x, back] of [[-0.45, true], [0.4, false]]) {
-      const sw = charge ? Math.sin(time * 18 + (back ? 0 : 3)) * 0.4 : walk * 0.12 * (back ? 1 : -1);
-      limb(ctx, [x, 1.2], [x + sw * 0.6, 0.55], 0.24, 0.2, back ? dark(C, 0.35) : dark(C, 0.15));
-      limb(ctx, [x + sw * 0.6, 0.55], [x + sw, 0.08], 0.2, 0.18, back ? '#2e2620' : '#3e342a');
-      blob(ctx, [[x + sw - 0.25, 0.0], [x + sw + 0.38, 0.0], [x + sw + 0.35, 0.2], [x + sw - 0.2, 0.22]], lit(ctx, 0, 0.2, 0, 0, '#2a201a', 0.3, 0.5));
+    for (const [x, back, L] of [[-0.45, true, GL[0]], [0.4, false, GL[1]]]) {
+      const sw = L.x, h = L.h;
+      limb(ctx, [x, 1.2], [x + sw * 0.5 + h * 0.4, 0.55 + h * 0.6], 0.24, 0.2, back ? dark(C, 0.35) : dark(C, 0.15));
+      limb(ctx, [x + sw * 0.5 + h * 0.4, 0.55 + h * 0.6], [x + sw, 0.08 + h], 0.2, 0.18, back ? '#2e2620' : '#3e342a');
+      blob(ctx, [[x + sw - 0.25, h], [x + sw + 0.38, h], [x + sw + 0.35, 0.2 + h], [x + sw - 0.2, 0.22 + h]], lit(ctx, 0, 0.2, 0, 0, '#2a201a', 0.3, 0.5));
     }
     // 外套の胴（大きく前へ曲がった背中）
     ctx.save(); ctx.translate(0, 1.0); ctx.rotate(-0.12 - (charge ? 0.25 : 0) - wind * 0.1);
@@ -190,16 +190,16 @@ const ART = {
   // ---- 炎騎士ヴァルグ: 黒鉄の鎧の割れ目から溶岩の光、炎のたてがみ、燃える大剣
   flameknight(ctx, b, time) {
     const ww = k(b, 'waveWind', 0.7), bw = k(b, 'ballWind', 0.6), sw = k(b, 'slashWind', 0.5), slash = st(b, 'slash'), rec = st(b, 'recover');
-    const walk = st(b, 'walk') ? Math.sin(time * 7) : 0, IR = '#3a3036';
+    const GL = bossLegs(b), IR = '#3a3036'; // 脚は進んだ距離で回す（anim.js の bossLegs）
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     for (let i = 0; i < 8; i++) { const ph = time * 8 + i * 1.3, x = (i - 3.5) * 0.18, h = 0.7 + 0.3 * Math.sin(ph); ctx.beginPath(); ctx.moveTo(x - 0.18, 1.6); ctx.quadraticCurveTo(x, 1.6 + h * 1.4, x + Math.sin(ph) * 0.15, 2.9 + h * 0.6); ctx.quadraticCurveTo(x + 0.1, 2.0, x + 0.18, 1.6); ctx.fillStyle = 'rgba(255,110,30,0.3)'; ctx.fill(); }
     ctx.restore();
     anchor(ctx, b, 'chest'); // 手置きの胸の継ぎ目と割れ目
     const crack = (pts) => { ctx.strokeStyle = 'rgba(255,140,40,0.95)'; ctx.lineWidth = 0.035; ctx.beginPath(); ctx.moveTo(...pts[0]); for (const p of pts.slice(1)) ctx.lineTo(...p); ctx.stroke(); };
-    for (const [x, back] of [[-0.25, true], [0.22, false]]) {
-      const s = walk * (back ? 1 : -1) * 0.2;
-      limb(ctx, [x, 1.1], [x + s * 0.5, 0.55], 0.17, 0.14, back ? dark(IR, 0.4) : IR, { spec: !back }); limb(ctx, [x + s * 0.5, 0.55], [x + s, 0.08], 0.14, 0.12, back ? dark(IR, 0.4) : IR, { spec: !back });
-      blob(ctx, [[x + s - 0.15, 0.0], [x + s + 0.28, 0.0], [x + s + 0.25, 0.14], [x + s - 0.12, 0.16]], '#241c22', 0.03);
+    for (const [x, back, L] of [[-0.25, true, GL[0]], [0.22, false, GL[1]]]) {
+      const s = L.x, h = L.h, kx = x + s * 0.5 + h * 0.4, ky = 0.55 + h * 0.6;
+      limb(ctx, [x, 1.1], [kx, ky], 0.17, 0.14, back ? dark(IR, 0.4) : IR, { spec: !back }); limb(ctx, [kx, ky], [x + s, 0.08 + h], 0.14, 0.12, back ? dark(IR, 0.4) : IR, { spec: !back });
+      blob(ctx, [[x + s - 0.15, h], [x + s + 0.28, h], [x + s + 0.25, 0.14 + h], [x + s - 0.12, 0.16 + h]], '#241c22', 0.03);
     }
     blob(ctx, [[-0.5, 1.0], [0.52, 1.0], [0.62, 1.6], [0.5, 2.15], [0.15, 2.3], [-0.35, 2.25], [-0.6, 1.7]], lit(ctx, 0.4, 2.3, -0.4, 1.0, '#4a4048', 0.5, 0.65), 0.05);
     crack([[-0.3, 2.0], [-0.1, 1.75], [0.05, 1.8], [0.3, 1.45]]); crack([[0.1, 1.2], [0.25, 1.35], [0.4, 1.3]]);

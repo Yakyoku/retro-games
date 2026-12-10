@@ -3,7 +3,7 @@
 // 座標: 1u = 1 タイル。足元が原点、+x が向いている方向、+y 上、+z 手前（カメラ側）。
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { knightPose, BONES, enemyAnim, beastLegs, bipedLegs, BIPED, ANTIC, bossDeath, bossIntro } from '../shared/anim.js';
+import { knightPose, BONES, enemyAnim, beastLegs, bipedLegs, BIPED, ANTIC, bossDeath, bossIntro, bossLegs } from '../shared/anim.js';
 
 const V = (x, y) => new THREE.Vector2(x, y);
 const TAU = Math.PI * 2;
@@ -831,7 +831,7 @@ export function poseBoss(g, b, time) {
     case 'gravekeeper': {
       const wind = k('chargeWind', 0.8), slamW = k('slamWind', 0.7), charge = st === 'charge';
       q.body.position.y = 1.0 - wind * 0.25;
-      q.legs.forEach((l, i) => (l.rotation.z = charge ? Math.sin(time * 20 + i * 3) * 0.6 : Math.sin(time * 5 + i * 3) * 0.15));
+      { const GL = bossLegs(b); q.legs.forEach((l, i) => { l.rotation.z = Math.atan2(GL[i].x, 1.15 - GL[i].h); l.position.y = 1.2 + GL[i].h; }); } // 進んだ距離で回す（足先が床で止まる）
       q.arm.rotation.z = slamW ? 2.4 * slamW : st === 'slam' || st === 'recover' ? -0.9 : charge ? -1.2 : -0.3;
       q.eyes.forEach((e) => (e.material = wind || charge ? MAT.eyeRed : MAT.eyeGlow));
       q.head.rotation.z = st === 'stun' ? Math.sin(time * 8) * 0.3 : wind * 0.3;
@@ -864,7 +864,7 @@ export function poseBoss(g, b, time) {
       const ww = k('waveWind', 0.7), bw = k('ballWind', 0.6), sw = k('slashWind', 0.5), slash = st === 'slash', rec = st === 'recover';
       const ew = k('eruptWind', 0.7), plant = st === 'plant'; // 火柱: 剣を高く掲げ → 地に突き立てる
       q.arm.rotation.z = plant ? 0.25 : ew ? 3.0 * ew : slash ? -1.6 : sw ? 1.2 * sw : ww ? 2.8 * ww : bw ? 2.0 * bw : rec ? -1.3 : -0.5;
-      q.legs.forEach((l, i) => (l.rotation.z = st === 'walk' ? Math.sin(time * 7 + i * 3) * 0.3 : 0));
+      { const GL = bossLegs(b); q.legs.forEach((l, i) => { l.rotation.z = Math.atan2(GL[i].x, 1.1 - GL[i].h); l.position.y = 1.1 + GL[i].h; }); } // 進んだ距離で回す（足先が床で止まる）
       // 第 2 段階から全身と剣が燃える（炎は揺らぐ）
       const hot = b.phase >= 2; q.aura.visible = hot; q.blaze.visible = hot || slash || sw > 0;
       if (hot) q.aura.children.forEach((f, i) => { f.scale.y = 0.8 + Math.sin(time * 9 + i * 1.7) * 0.25; });

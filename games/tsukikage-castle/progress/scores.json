@@ -122,7 +122,7 @@
       "name": "動き",
       "desc": "騎士と敵の動きを 32 の観点で実測して採点（足の位置の記録・グラフ・連続撮影）。点数は対象外を除いた平均の切り捨て",
       "score": 8,
-      "reason": "対象外 7 観点を除く 25 観点の平均 8.76。9 点は 歩き・走り・方向転換・ジャンプ着地・待機・上下半身連動・つなぎ・接触・反応と重さ・視線・やられ・カメラ・足首つま先・口目・揺れ物・足音タイミング・重心・アニメ原則・低スペック、残り 6 観点 8。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・stop-steps・land-run・hit-dir・run-stride・land-idle",
+      "reason": "対象外 7 観点を除く 25 観点の平均 8.80。9 点は 歩き・走り・方向転換・ジャンプ着地・待機・上下半身連動・つなぎ・接触・反応と重さ・視線・やられ・カメラ・大きさ速さ・足首つま先・口目・揺れ物・足音タイミング・重心・アニメ原則・低スペック、残り 5 観点 8。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・stop-steps・land-run・hit-dir・run-stride・land-idle・boss-gait",
       "plan": [
         "騎士は拾う動作を入れる（拾い物に触れた瞬間に手を伸ばす）。",
         "足音を床の材質（土・石・木・水たまり）で変え",
@@ -217,9 +217,9 @@
         },
         {
           "name": "大きさ速さ",
-          "score": 8,
-          "reason": "走り 4.15m/s は人の駆け足として妥当。跳躍の頂点は身長の 0.99 倍、重力は約 2.3G（アーケードの誇張）。二本足の雑魚の歩幅を動物の歩き方の相似則 λ=2.3L(v²/gL)^0.3（L＝腰の高さ、g＝9.8m/s²）から決めた（anim.js の BIPED。2D・ドット・3D 共通）: 亡者 0.80→1.21u・骸骨兵 0.88→1.43u・鉄塊鬼 0.60→1.07u。1 秒の周期は鉄塊鬼 1.67→0.93（大きい者ほどゆっくり大股）・亡者 1.88→1.24・骸骨兵 2.05→1.26。描いた足の動きから測った歩幅が相似則と 3% 以内・フルード数が歩きの範囲・鉄塊鬼の周期が最少を tests/movement.test.js で確かめ、biped-scale に 1 歩幅の 8 コマ。跳躍の高さ・重力は遊びの手触りのため誇張のまま",
-          "updated": "2026-12-09T14:54:16Z"
+          "score": 9,
+          "reason": "走り 4.15m/s・歩数 240 歩/分（run-stride）。二本足の雑魚の歩幅は相似則 λ=2.3L(v²/gL)^0.3（anim.js の BIPED、biped-scale）、牙獣も同じ式（beast-gallop）。歩くボス（墓守・炎騎士）は脚を時刻で回していて、立ち止まっても脚が動き・歩くと足が床を滑っていた → 進んだ距離で回し、歩幅を同じ相似則に（anim.js の BOSS_GAIT・bossLegs、core.js の bossGait: 墓守 腰 1.2u・1.2u/s で 1 周期 1.49u・4 秒 6 歩、炎騎士 腰 1.1u・1.6u/s で 1.67u・8 歩、突進は歩幅を脚の 1.8 倍で頭打ち）。接地の足の滑り 0・止まると脚も止まる（tests の「大きさ速さ（ボス）」、boss-gait に 2D・3D）。夜魔と翼の守護者の羽ばたきは 2.2Hz・1.4Hz で、翼の幅（2u・4.6u）の −1/2 乗の相似則と 1 割以内。残り: 跳躍の高さ・重力（約 2.3G）は遊びの手触りのため誇張のまま",
+          "updated": "2026-12-10"
         },
         {
           "name": "手指",
@@ -3162,6 +3162,24 @@
     {
       "at": "2026-12-10T02:35:04Z",
       "note": "動き: その場の着地で足が浮いたまま沈む・後ろの足が床を引きずるのを直し、落ちる勢いを腰へ引き継ぐ（ジャンプ着地 8→9、平均 8.76）",
+      "scores": {
+        "character": 10,
+        "art": 10,
+        "feel": 10,
+        "motion": 10,
+        "level": 10,
+        "enemies": 10,
+        "sound": 8,
+        "ui": 9,
+        "input": 9,
+        "vr": 9,
+        "perf": 9,
+        "movement": 8
+      }
+    },
+    {
+      "at": "2026-12-10T03:00:36Z",
+      "note": "動き: 墓守・炎騎士の脚を時刻ではなく進んだ距離で回し、歩幅を体の大きさの相似則に（大きさ速さ 8→9、平均 8.80）",
       "scores": {
         "character": 10,
         "art": 10,

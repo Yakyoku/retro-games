@@ -609,3 +609,22 @@ test('ジャンプ着地（その場）: 補間をかけても着地の後に足
   const done = rec.find((r) => r.st >= LAND_STEP + 0.02); assert.ok(Math.hypot(done.B[0] - done.tB[0], done.B[1] - done.tB[1]) < 0.01, '置き終わりで立ち位置');
   assert.ok(rec[1].hip < rec[0].hip, '着地の後も腰は沈み続ける');
 });
+
+test('大きさ速さ（ボス）: 墓守・炎騎士の脚は進んだ距離で回り（止まれば止まる）、歩幅は体の大きさの相似則で、歩く間・突進の間とも接地の足は床で滑らない', async () => {
+  const { bossGait } = await import('../shared/core.js');
+  const { bossLegs, bossStride, natStride, BOSS_GAIT } = await import('../shared/anim.js');
+  for (const [type, walkV, fastV] of [['gravekeeper', 1.2, 10], ['flameknight', 1.6, 4]]) {
+    const b = { type, x: 10, y: 0, floor: 0, face: 1, vx: 0 }; let prev = null, slide = 0, n = 0;
+    const go = (v, frames, face = 1) => { b.face = face; for (let i = 0; i < frames; i++) { b.vx = v * face; const x0 = b.x; b.x += b.vx * TICK; bossGait(b, b.x - x0);
+      const feet = bossLegs(b).map((l) => ({ x: b.x + l.x * b.face, h: l.h }));
+      if (prev && i > 40) feet.forEach((f, k) => { if (f.h === 0 && prev[k].h === 0) { slide = Math.max(slide, Math.abs(f.x - prev[k].x)); n++; } });
+      prev = feet; } };
+    go(walkV, 200); go(fastV, 120); go(walkV, 160, -1);
+    assert.ok(n > 100 && slide < 1e-4, `${type} 接地の足の滑り ${slide}`);
+    assert.ok(Math.abs(bossStride(type, walkV) - natStride(walkV, BOSS_GAIT[type].L)) < 1e-9, '歩きの歩幅は相似則');
+    // 止まると脚は振れ幅 0 へ戻り、周期も進まない
+    go(0, 60); const g0 = b.gait; go(0, 30); assert.equal(b.gait, g0); assert.ok(b.gaitAmp < 0.01, `止まった後の振れ幅 ${b.gaitAmp}`);
+  }
+  // 大きい墓守（腰 1.2u）は同じ速さなら炎騎士（腰 1.1u）より大股でゆっくり
+  assert.ok(bossStride('gravekeeper', 1.4) > bossStride('flameknight', 1.4));
+});

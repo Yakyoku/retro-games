@@ -2,7 +2,7 @@
 // 60Hz 固定。乱数は状態に持つので、同じ入力列なら同じ結果になる（テストと到達確認に使う）。
 import { TICK, PLAYER as P, DIFFICULTY, WEAPONS, SCORE, ENEMIES, BOSSES } from './config.js';
 import { getStages, T } from './stages.js';
-import { THROW_T, stepIndex, BIPED, REV_T, REV_U, STRIDE, LAND_MAIN, BEAST, BEAST_GAIT, BEAST_STEP } from './anim.js';
+import { THROW_T, stepIndex, BIPED, BOSS_GAIT, bossStride, REV_T, REV_U, STRIDE, LAND_MAIN, BEAST, BEAST_GAIT, BEAST_STEP } from './anim.js';
 
 const VIEW_W = 24, VIEW_H = 13.5;
 // 見えている範囲（u）。描画側が画面の形に合わせて広げられる（2D は最大 32×18）。敵の出現・カメラ・弾の消去はこれに従う
@@ -1061,7 +1061,15 @@ function updateBoss(g) {
   b.introT = -1;
   if (g.mode !== 'play') return;
   b.hittable = true; b.harm = true; b.extraHit = null; b.hb = null;
+  const x0 = b.x;
   BOSS_AI[b.type](g, b, false);
+  if (BOSS_GAIT[b.type]) bossGait(b, b.x - x0);
+}
+// 歩くボスの脚の周期（見た目だけ）: 地面にいる間、向きに対して進んだ距離ぶん周期を進める。振れ幅は今の速さの歩幅の 1/4 へ寄せる
+export function bossGait(b, dx) {
+  const ground = b.y <= b.floor + 0.02, v = Math.abs(b.vx || 0), want = ground && v > 0.05 ? bossStride(b.type, v) / 4 : 0;
+  b.gaitAmp = (b.gaitAmp || 0) + (want - (b.gaitAmp || 0)) * Math.min(1, 12 * TICK);
+  if (ground && b.gaitAmp > 0.01) b.gait = (b.gait || 0) + dx * (b.face || 1) / (4 * b.gaitAmp);
 }
 const sp = (g, b) => (b.phase >= 2 ? 0.8 : 1) * (g.loop > 1 ? 0.85 : 1); // 予告時間の倍率（後半ほど短い。ただし 0.5 秒は切らない）
 const warnT = (g, b, base) => Math.max(0.5, base * sp(g, b));

@@ -544,6 +544,16 @@ export const BEAST_GAIT = { walk: [0, 0.5, 0.25, 0.75], gallop: [0, 0.1, 0.5, 0.
 // 駆け足は後ろ足で蹴る間は頭が上がり（背が伸び）、前足で受ける間は頭が下がる（背が縮む）。全部の脚が宙にある瞬間に胴がいちばん高い
 export const BEAST = { L: 0.55, walk: { duty: 0.65, v: 0.8, lift: 0.07, bob: 0.015, pitch: 0.03 }, gallop: { duty: 0.3, lift: 0.16, bob: 0.07, pitch: 0.16 } };
 BEAST.walk.stride = natStride(BEAST.walk.v, BEAST.L); BEAST.gallop.stride = natStride(ENEMIES.beast.speed, BEAST.L);
+// 歩くボス（墓守・炎騎士）の脚: 二本足の雑魚と同じ相似則の歩幅で、進んだ距離で回す（以前は時刻で回していて、立ち止まっても脚が動き・歩くと足が床を滑った）。
+// core が b.gait（周期の位置）と b.gaitAmp（足の前後の振れ幅、速さが変わると 0.08 秒ほどで寄る）を持つ。L は腰の高さ。突進の歩幅は脚の長さの 1.8 倍で頭打ち（宙に浮く走り）
+export const BOSS_GAIT = { gravekeeper: { L: 1.2, lift: 0.2 }, flameknight: { L: 1.1, lift: 0.15 } };
+export const bossStride = (type, v) => { const G = BOSS_GAIT[type]; return Math.min(natStride(v, G.L), 1.8 * G.L); };
+export function bossLegs(b) {
+  const G = BOSS_GAIT[b.type], amp = b.gaitAmp || 0, ph = b.gait || 0, k = Math.min(1, amp / (bossStride(b.type, 1) / 4)); // k: 歩きの振れ幅に対する割合（止まると 0）
+  return [0, 0.5].map((o) => { const u = ((ph + o) % 1 + 1) % 1;
+    if (u < 0.5) return { x: amp * (1 - 4 * u), h: 0 };                          // 接地: 足は床に止まり、体が進むぶん後ろへ
+    const v = (u - 0.5) * 2; return { x: amp * (-1 + 2 * ease(v)), h: G.lift * Math.min(1, k) * Math.sin(Math.PI * v) }; }); // 振り出し: 持ち上げて前へ
+}
 // 足音を鳴らす脚（core.js の beastStep）: 歩きは全部、駆け足は後ろ・前の対の先に着く脚
 export const BEAST_STEP = { walk: [0, 1, 2, 3], gallop: [0, 2] };
 export function beastLegs(e, A) {

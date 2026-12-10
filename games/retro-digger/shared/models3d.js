@@ -294,6 +294,15 @@ export function poseNozzleHand(noz, k) {
 // ---------- 主人公「ポンプ隊員」（紹介画面用。プレイ中は一人称なので体は出さない） ----------
 // 2D の絵と同じ配色: 黄色いヘルメットとヘッドランプ、大きな目、緑のつなぎ、背中の赤い空気タンク、手元のノズル
 const HIP_Y = 0.47;
+// 3D の主人公の足首（12/9 自走 132 回目: 靴が脚にくっついたまま脚と一緒に傾き、着地で平らにならなかった）。
+// 脚の振り rot = sin(ph)*0.5（+ で足が後ろ）。接地中（cos(ph) ≥ 0）は靴を地面と平らに保ち、着地直後はつま先が上から下り、
+// 接地の終わりにかかとが上がる（蹴り出し、つま先下 0.5 rad）。振り出しはつま先下から戻り、着地前につま先が上がる（0.3 rad）。
+// 返り値は脚に対する足首の角度（rad、+ でつま先が下がる）
+export function heroAnkle(ph) {
+  const sn = Math.sin(ph), c = Math.cos(ph), rot = sn * 0.5;
+  const extra = c >= 0 ? (sn > 0.5 ? (sn - 0.5) : sn < -0.7 ? -(-sn - 0.7) : 0) : (sn > 0 ? 0.5 * sn : 0.3 * sn);
+  return -rot + extra;
+}
 // 上半身の傾き（2D の主人公と同じ考え方）。走ると前へ 0.1〜0.16 rad（着地で深く）、頭は体の傾きに 0.1 秒遅れて
 // その 6 割を打ち消し、目線を水平に保つ。送気の押し込みでは少し後ろへ反る。返り値 { lean, head }（rad、+ が前）
 export function heroLean(mode, t, k = 0) {
@@ -313,8 +322,9 @@ export function makeHero() {
   for (const s of [-1, 1]) {
     const leg = new THREE.Group(); leg.position.set(s * 0.12, 0.34, 0); body.add(leg);
     const l = new THREE.Mesh(G('hleg', () => new THREE.CapsuleGeometry(0.085, 0.16, 4, 12)), suitD); l.position.y = -0.12; leg.add(l);
-    const b = new THREE.Mesh(sphere(0.12, 16, 12), boot); b.scale.set(1, 0.6, 1.35); b.position.set(0, -0.27, 0.04); leg.add(b);
-    legs.push(leg);
+    const ank = new THREE.Group(); ank.position.set(0, -0.27, 0); leg.add(ank); // 12/9: 足首（靴は足首で曲がる）
+    const b = new THREE.Mesh(sphere(0.12, 16, 12), boot); b.scale.set(1, 0.6, 1.35); b.position.set(0, 0, 0.04); ank.add(b);
+    leg.userData.ankle = ank; legs.push(leg);
   }
   const torso = new THREE.Mesh(G('htorso', () => new THREE.CapsuleGeometry(0.24, 0.2, 6, 20)), suit); torso.position.y = 0.6; body.add(torso);
   const belt = new THREE.Mesh(G('hbelt', () => new THREE.TorusGeometry(0.235, 0.03, 8, 28)), std('#4a3020', { roughness: 0.7 })); belt.rotation.x = Math.PI / 2; belt.position.y = 0.5; body.add(belt);
@@ -365,6 +375,7 @@ export function poseHero(o, mode, t) {
   const u = o.userData;
   const walk = mode === 'walk' ? Math.sin(t * 9) : 0;
   u.legs[0].rotation.x = walk * 0.5; u.legs[1].rotation.x = -walk * 0.5;
+  u.legs.forEach((l, i) => { if (l.userData.ankle) l.userData.ankle.rotation.x = mode === 'walk' ? heroAnkle(t * 9 + (i ? Math.PI : 0)) : 0; });
   u.arms[0].rotation.x = -walk * 0.4;
   u.body.position.y = mode === 'walk' ? Math.abs(Math.sin(t * 9)) * 0.03 : Math.sin(t * 2) * 0.01;
   const pk = mode === 'pump' ? Math.max(0, Math.sin(t * 7)) : 0;

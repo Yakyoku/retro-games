@@ -440,7 +440,10 @@ export function createActors(R, A, fx, terrain) {
     const m = s.mk = easeMood(s.mk, e.telegraph ? 1 : 0, F.dt), mad = m > 0.5; // 134 回目: 怒り顔へ 約 0.25 秒かけて移る（白目・瞳の色、まゆの角度を補間）
     if (!two && !/^twin/.test(e.type)) { const [, py0, pr0] = eyes[0]; /* 187 回目: 一つ目の敵は顔の後ろに暗い顔プレート（目と口をひとまとまりの「顔」として背景・体から抜く） */
       c.save(); c.translate(x, y); c.rotate(rot); c.scale(sc, sc); c.beginPath(); c.ellipse(0, py0 + pr0 * 0.55, pr0 * 1.6, pr0 * 2.15, 0, 0, TAU);
-      c.fillStyle = '#1a0a24'; c.fill(); c.lineWidth = pr0 * 0.16; c.strokeStyle = '#6a3a88'; c.stroke(); c.restore(); } /* 189 回目: 縁を桃色→暗い紫（桃色の縁＋白い目が桃色の敵弾に似て見えた） */
+      c.fillStyle = '#1a0a24'; c.fill(); c.lineWidth = pr0 * 0.16; c.strokeStyle = '#6a3a88'; c.stroke(); c.restore(); }
+    else if (two) { const hx = Math.abs(eyes[1][0] - eyes[0][0]) / 2, ey0 = eyes[0][1], er = eyes[0][2]; /* 191 回目: 二つ目の敵にも暗い仮面（目と口をひとまとまりの顔に。一つ目の敵とそろえる） */
+      c.save(); c.translate(x, y); c.rotate(rot); c.scale(sc, sc); c.beginPath(); c.ellipse(0, ey0 + er * 0.6, hx + er * 1.45, er * 2.05, 0, 0, TAU);
+      c.fillStyle = '#1a0a24'; c.fill(); c.lineWidth = er * 0.16; c.strokeStyle = '#6a3a88'; c.stroke(); c.restore(); } /* 189 回目: 縁を桃色→暗い紫（桃色の縁＋白い目が桃色の敵弾に似て見えた） */
     for (const [ex0, ey0, r0] of eyes) {
       const ex = x + (ex0 * cs - ey0 * sn) * sc, ey = y + (ex0 * sn + ey0 * cs) * sc, r = r0 * sc, dx = F.ppx - ex, dy = F.ppy - ey, d = Math.hypot(dx, dy) || 1, sd = Math.sign(ex0);
       c.fillStyle = '#0a0612'; c.beginPath(); c.arc(ex, ey, r * 1.22, 0, TAU); c.fill();

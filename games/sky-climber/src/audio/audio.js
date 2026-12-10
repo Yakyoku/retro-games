@@ -348,10 +348,13 @@ export class AudioEngine {
     const n = this.ambNodes; if (!n || !this.ctx) return;
     const t = this.ctx.currentTime;
     const tower = n.theme === 'tower' ? 1.5 : 1;
-    n.traffic.g.gain.setTargetAtTime(Math.max(0.04, 0.55 * (1 - alt / 60)), t, 0.5);
-    n.traffic.f.frequency.setTargetAtTime(Math.max(140, 420 - alt * 5), t, 0.5); // 高い所ほど街の音がこもる
-    n.wind.g.gain.setTargetAtTime(Math.min(0.5, (0.06 + alt / 120) * tower), t, 0.5);
-    if (n.whistle) n.whistle.g.gain.setTargetAtTime(Math.min(0.12, Math.max(0, alt - 15) / 400 * tower), t, 0.8);
+    /* 199 回目: 高さによる大きさの変化を、端で折れない S 字に（もとの直線＋上限・下限では、街の音が 52.7m で急に止まり（傾きが 1m あたり 2.0dB から 0 へ）、
+       風は地面の近くで 1m あたり 1.2dB と急だった）。両端と真ん中の高さの大きさはもとのまま（真ん中の差は 0.7dB 以内）。tools/measure/amb-height.cjs */
+    const ss = (a, b, x) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
+    n.traffic.g.gain.setTargetAtTime(0.04 + 0.51 * (1 - ss(0, 52.7, alt)), t, 0.5);
+    n.traffic.f.frequency.setTargetAtTime(140 + 280 * (1 - ss(0, 56, alt)), t, 0.5); // 高い所ほど街の音がこもる
+    const w0 = 0.06 * tower; n.wind.g.gain.setTargetAtTime(w0 + (0.5 - w0) * ss(0, (0.5 / tower - 0.06) * 120, alt), t, 0.5);
+    if (n.whistle) n.whistle.g.gain.setTargetAtTime(0.12 * ss(15, 15 + 48 / tower, alt), t, 0.8);
     if (n.rain) n.rain.g.gain.setTargetAtTime(0.10, t, 0.5);
   }
   stopAmbient() {

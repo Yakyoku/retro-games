@@ -643,7 +643,8 @@ export function makeCaptive() {
   const torso = joint(hips, 0, 0, 0);
   torso.add(mesh(sph(0.17), suit, 0, 0.17, 0, 1, 1.18, 0.82));
   torso.add(mesh(tor(0.1, 0.035, 20), scarf, 0, 0.33, 0.02, 1, 1, 1).rotateX(Math.PI / 2));
-  const tail = mesh(cap(0.05, 0.08), scarf, 0.07, 0.27, 0.11); tail.rotation.z = -0.6; torso.add(tail);
+  const scarfJ = joint(torso, 0.05, 0.31, 0.1); scarfJ.rotation.z = -0.6;   // マフラーの垂れ（揺れ物）: 結び目を軸に、走ると後ろへなびき、跳ねると上下に揺れて戻る
+  const tail = mesh(cap(0.05, 0.08), scarf, 0, -0.05, 0.01); scarfJ.add(tail);
   const head = joint(torso, 0, 0.5, 0.01);
   head.add(mesh(sph(0.16), skin, 0, 0, 0));
   head.add(mesh(sph(0.165), hair, 0, 0.02, -0.03, 1.02, 0.95, 0.95));
@@ -688,7 +689,7 @@ export function makeCaptive() {
   head.scale.setScalar(1.25);   // 顔で表情が伝わるよう大きめに
   // 救出のあとの「ありがとう！」
   const thx = makeSpeech('ありがとう！'); thx.position.set(0.62, 1.05, 0.1); thx.scale.setScalar(1.35); thx.visible = false; root.add(thx);
-  root.userData = { body, torso, head, pony, eyes, mouth, smile, oh, arms, legs, bub, thx, t: 0, blink: 1.5 };
+  root.userData = { body, torso, head, pony, scarfJ, sc: { a: 0, v: 0, py: 0 }, eyes, mouth, smile, oh, arms, legs, bub, thx, t: 0, blink: 1.5 };
   return root;
 }
 
@@ -736,6 +737,10 @@ export function poseCaptive(m, s, dt) {
   }
   u.pony.rotation.x = damp(u.pony.rotation.x, 0.3 + (s.state === 'run' ? 0.45 : 0) + Math.sin(t * (s.state === 'run' ? 11 : 6)) * 0.15 + y * 2, 8, dt);   // 走ると後ろへなびき、速く揺れる
   u.body.position.y = y;
+  // マフラーの垂れ: 振り子（ばね＋減衰）。体の上下の速さで揺すられ、走ると後ろ（+x 回り）へなびく
+  { const c = u.sc, vy = dt > 0 ? (y - c.py) / dt : 0; c.py = y; const rest = s.state === 'run' ? 0.7 : 0;
+    c.v += (-60 * (c.a - rest) - 5 * c.v - vy * 9) * dt; c.v = Math.max(-20, Math.min(20, c.v)); c.a = Math.max(-0.6, Math.min(1.2, c.a + c.v * dt));
+    u.scarfJ.rotation.x = c.a + (s.state === 'run' ? Math.sin(t * 13) * 0.12 : 0); }
   // 口の形は約 0.2 秒で入れ替える（古い口が縮み、新しい口が広がる。前は 0 秒で切り替わった）
   for (const [m, f] of [[u.mouth, 'flat'], [u.smile, 'smile'], [u.oh, 'oh']]) {
     const base = m.userData.base || (m.userData.base = m.scale.clone());

@@ -151,6 +151,11 @@ const res = await page.evaluate(async () => {
     const g0 = Math.min(...fl.map((v) => Math.min(...v))); const offAt = (cm) => fl.map((v) => v.every((y) => y - g0 > cm / 100)); const air = offAt(1); const rate = (a) => +(a.filter(Boolean).length / a.length).toFixed(2);
     let runs = [], c = 0; for (const a of air) { if (a) c++; else if (c) { runs.push(c); c = 0; } }
     out.flight = { bothOffRate: rate(air), bothOffRate2cm: rate(offAt(2)), bothOffRate3cm: rate(offAt(3)), flightsPerS: +(runs.length / (air.length / 60)).toFixed(1), flightFrames: runs.length ? [Math.min(...runs), Math.max(...runs)] : [0, 0], liftCm: 1 }; }
+  // ---- 22. 揺れ物（ミナのマフラーの垂れ）: 待機→走り→喜び（跳ねる）→待機 で振り子の角度を測る
+  { const m = makeCaptive(); new THREE.Scene().add(m); const rec = (st, n) => { const a = []; for (let i = 0; i < n; i++) { poseCaptive(m, { state: st, yaw: 0 }, 1 / 60); a.push(m.userData.scarfJ.rotation.x); } return a; };
+    const idle0 = rec('idle', 60), run = rec('run', 120), happy = rec('happy', 120), idle1 = rec('idle', 120); const D = (v) => Math.round(v * 180 / Math.PI);
+    const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length; let settle = null; for (let i = idle1.length - 1; i >= 0; i--) if (Math.abs(idle1[i]) > 0.03) { settle = +((i + 1) / 60).toFixed(2); break; }
+    out.scarf = { idleDeg: D(mean(idle0)), runMeanDeg: D(mean(run.slice(40))), runSwingDeg: D(Math.max(...run.slice(40)) - Math.min(...run.slice(40))), happySwingDeg: D(Math.max(...happy) - Math.min(...happy)), settleAfterS: settle }; }
   // ---- 8. 上半身と下半身の連動: 走りで肩（胴）が脚の振りと逆にひねられるか。脚が前の側と肩の向きの関係・振れ幅・頭の向き（世界）の振れ
   { const h = makeHero(); new THREE.Scene().add(h); const tw = [], opp = [], hd = [];
     for (let i = 0; i < 240; i++) { const ph = i / 60 * 10.3; poseHero(h, { ...base, moving: true, speedK: 1, walkPhase: ph }, 1 / 60);

@@ -388,7 +388,7 @@ export class ClimberModel {
        届かない分だけ見た目の体を手の方へ寄せる（肩をすくめて体を引き上げた姿勢。カメラ・当たり判定は遊びの体のまま） */
     const armMax = this.lenArm[0] + this.lenArm[1] - 0.01, lift = V();
     if ((st.mode || 'climb') === 'climb') for (let it = 0; it < 2; it++) for (const S of ['L', 'R']) { const h = st.hands[S]; if (!h.held && !h.reach) continue; /* 伸ばしている途中の手も追う（つかんだ瞬間に寄せが 0→0.57m と跳ぶのを防ぐ） */
-      const sx = bx + lift.x + (S === 'L' ? -1 : 1) * 0.21, sy = by + lift.y + 0.05, dx = h.x - sx, dy = h.y - (h.held ? 0.092 : 0.04) - sy, dz = (h.z ?? 0.08) + 0.045 - 0.37, d = Math.hypot(dx, dy, dz);
+      const sx = bx + lift.x + (S === 'L' ? -1 : 1) * 0.21, sy = by + lift.y + 0.05, dx = h.x - sx, dy = h.y - (h.held ? 0.092 : 0.04) - sy, dz = (h.z ?? 0.08) + 0.045 - (z0 + 0.03), d = Math.hypot(dx, dy, dz);
       if (d > armMax) { const pl = Math.hypot(dx, dy), need = pl - Math.sqrt(Math.max(0, armMax * armMax - dz * dz)); if (need > 0 && pl > 1e-6) { lift.x += dx / pl * need; lift.y += dy / pl * need; } } } /* 肩は壁から約 0.37m 手前にあるので、奥行きも含めて届くかを見る */
     lift.clampLength(0, 0.6); this.lift = this.lift || V(); this.lift.lerp(lift, 1 - Math.exp(-dt * 14));
     const shoulderC = V(bx + this.lift.x, by + this.lift.y, z0);
@@ -543,7 +543,7 @@ export class ClimberModel {
          描画の足が目標から 1.2cm 以内に入った最初の tick にする（一歩につき 1 回） */
       if (!f.snd && f.t > 0.3 && !dangle && mode === 'climb' && st.feet && st.feet[S] && !st.feet[S].ground && f.pos.distanceTo(f.target) < 0.012) { f.snd = true; const d = f.from.distanceTo(f.target); if (d > 0.05) (this.footEv ||= []).push({ side: S, x: f.target.x, y: f.target.y - 0.088, z: f.target.z, d }); }
       { const minD = (this.lenLeg[0] + this.lenLeg[1]) * 0.66, dv = f.pos.clone().sub(thigh), dl = dv.length(); if (dl < minD && dl > 1e-4) f.pos.copy(thigh).addScaledVector(dv, minD / dl); } /* 脚をたたみ過ぎるとひざの向きが反転する（1 tick ですねが 28〜35cm 跳んだ）。壁の前でひざが曲がる限度で止める */
-      const pole = thigh.clone().add(V(sg * (0.3 + 0.5 * Math.max(0, this.diag * sg)), 0, -0.7));   /* 伸ばす手の側のひざを外へ開く */
+      const pole = thigh.clone().add(V(sg * (0.6 + 0.5 * Math.max(0, this.diag * sg)), 0, -0.25));   /* 伸ばす手の側のひざを外へ開く。ひざは壁へ向けず外へ開く（220 回目: 以前はひざの骨が壁から最短 1.5cm で、ひざが壁にめり込んでいた → 13〜15cm） */
       /* やわらかい IK: 脚が伸びきる手前（長さの 94% から）は届く距離をなだらかに頭打ちにする。伸びきり寸前はひざの位置が足先のわずかな動きで
          大きく振れ、すねが 1 tick で跳んでいた（145 回目の計測: すねの跳びの 64〜73% が伸び 97% 以上で起きていた） */
       const legL = this.lenLeg[0] + this.lenLeg[1], dvL = f.pos.clone().sub(thigh), dL = dvL.length(), k0 = 0.94 * legL, soft = 0.05 * legL;

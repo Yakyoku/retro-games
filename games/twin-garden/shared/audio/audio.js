@@ -352,7 +352,7 @@ export function playEvents(audio, game, events) {
       case 'hurry': { const ps = audio.songPos(); if (ps && ps.name === 'bonus') audio.playSong('bonus', true, ps.beat * 1, 1.18); audio.sfx('warn'); break; } // ボーナス残り 5 秒: 同じ位置から速く
       case 'gem': audio.sfx('gem', e.count); break;
       case 'bonusHit': audio.sfx('bonusHit'); break;
-      case 'miss': audio.sfx('hit'); audio.stopSong(); setTimeout(() => audio.playSong('miss', true), 260); break;
+      case 'miss': audio.sfx('hit'); audio.stopSong(); audio.playSong('miss', true, 0, 1, 0.26); break; // 0.26 秒あけてミスの曲（setTimeout だと、その間の一時停止・タイトルへの後で鳴り出した）
       case 'clear': audio.playSong('clear', true); break;
       case 'stage': audio.playSong('start', true); break;
       case 'go': audio.playSong(game.kind === 'bonus' ? 'bonus' : game.def.theme, true, 0, game.kind === 'bonus' ? 1 : stageTempo(game)); break;

@@ -36,10 +36,16 @@ export const ENEMY = {
     update(e, s) {
       const p = s.player;
       if (!e.turn && (e.x > Math.min(FIELD_W - 4, p.x + 6) || e.t > 110)) { e.turn = true; e.turnT = e.t; }
+      // 動き 13 番（自走 178）: 前を行く仲間が U ターンを始めて同じ列の前（9u 以内）にいるなら、こちらも同時に曲がり始める（間隔を保ったまま折り返す）（狭い通路では上下に避けられず、正面からすれ違って重なっていた）
+      if (!e.turn && s.enemies.some((o) => o !== e && o.sp === e.sp && o.turn && !o.dead && Math.abs(o.y - e.y) < 1.1 && o.x > e.x - 0.3 && o.x - e.x < 9)) { e.turn = true; e.turnT = e.t; }
       if (!e.turn) steer(e, 12, 0, 30);
       else {
         // 追い越したあと、減速しながら弧を描いて U ターン（上下は自機の高さへ寄せる）
-        steer(e, -11, Math.max(-8, Math.min(8, (p.y - e.y) * 1.4)), 26);
+        const off = ((e.i ?? 0) - ((e.sp && e.sp.n ? e.sp.n : 1) - 1) / 2) * 1.3; // 動き 13 番（自走 178）: 群れの何番目かで狙う高さをずらし、扇に広がって噛みに来る（以前は全員が自機の高さへ寄って重なった）
+        // 自走 178: 1 列で来る後続と正面からすれ違わないよう、U ターンの間（1.2 秒）は来た列から 1.4u 以上離れた高さへ弧を描く（番号の偶奇で上下に分かれる）
+        let ty = p.y + off; if (e.lineY == null) { e.lineY = e.y; e.side = Math.abs(ty - e.y) >= 1.4 ? Math.sign(ty - e.y) : ((e.i ?? 0) % 2 ? 1 : -1); }
+        if (e.t - e.turnT < 72 && Math.abs(ty - e.lineY) < 1.4) ty = e.lineY + e.side * 1.4;
+        steer(e, -11, Math.max(-8, Math.min(8, (ty - e.y) * 1.4)), 26);
         if (e.t - e.turnT === 26 && fireOK(s, e)) aim(s, e, 8);
       }
       e.x += e.vx * DT; e.y += e.vy * DT;

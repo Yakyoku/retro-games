@@ -219,7 +219,7 @@ function pushCmd(k, menuOpen) {
 function haptics(ev) {
   if (!app.inXR) return;
   for (const e of ev) {
-    const strong = e.type === 'miss' ? [1, 160] : e.type === 'capture' && e.items.length ? [0.45, 50] : e.type === 'chest' || e.type === 'power' ? [0.7, 90] : null;
+    const strong = e.type === 'miss' ? [1, 160] : e.type === 'capture' && e.items.length ? [0.45, 50] : e.type === 'chest' || e.type === 'power' ? [0.7, 90] : e.type === 'aim' ? [0.18, 30] : null;
     if (!strong) continue;
     for (const c of ctrl) { const a = c.userData.src?.gamepad?.hapticActuators?.[0]; if (a && a.pulse) a.pulse(strong[0], strong[1]).catch?.(() => {}); }
   }

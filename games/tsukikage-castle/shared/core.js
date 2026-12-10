@@ -507,23 +507,24 @@ export function hurtPlayer(g, fromX, cause = 'hit') {
     p.armor = false; p.armorT = 0.6;
     p.inv = P.hurtInvuln;
     const d = sign(p.x - fromX) || -p.face;
+    p.hitBack = d === p.face; // 後ろから打たれた（飛ばされる向き＝向いている向き）。絵だけに使う
     p.climb = false; p.crouch = false; p.h = P.hStand;
     p.vx = d * P.knockVX; p.vy = P.knockVY; p.ground = false; p.hurtT = 0.25;
     setState(p, 'hurt');
     emit(g, 'armorBreak', { x: p.x, y: p.y + 1 });
     return true;
   }
-  killPlayer(g, cause);
+  killPlayer(g, cause, fromX);
   return true;
 }
-export function killPlayer(g, cause) {
+export function killPlayer(g, cause, fromX = null) {
   const p = g.player;
   if (g.mode !== 'play') return;
   if (g.god && cause !== 'time') return;
   g.mode = 'dying'; g.modeT = P.deathTime; p.deadT = 0; p.cause = cause;
   p.climb = false; p.armor = false;
-  if (cause === 'pit' || cause === 'lava' || cause === 'water') { p.vx = 0; p.vy = 0; }
-  else { p.vy = 5; p.vx = -p.face * 1.5; p.ground = false; }
+  if (cause === 'pit' || cause === 'lava' || cause === 'water') { p.vx = 0; p.vy = 0; p.hitBack = false; }
+  else { const d = fromX == null ? -p.face : sign(p.x - fromX) || -p.face; p.vy = 5; p.vx = d * 1.5; p.ground = false; p.hitBack = d === p.face; } // 打たれた向きへ飛ぶ（後ろからならうつ伏せに倒れる）
   setState(p, 'dead');
   g.stats.deaths++;
   emit(g, 'death', { cause, x: p.x, y: p.y });

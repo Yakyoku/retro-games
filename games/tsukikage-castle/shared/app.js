@@ -87,14 +87,16 @@ export class GameApp {
     this.screen = 'howto';
     const L = this.input.labels();
     this.setMenu('howto', '操作説明', [
-      { art: 'controls', h: 250, info: true, label: '' }, // キーボード・コントローラー・タッチの図（ui.js controlsArt）
+      { art: 'controls', h: 250, info: true, label: '', adj: (d) => { this.howtoPage = ((this.howtoPage || 0) + d + 3) % 3; this.audio.sfx('uiMove'); } }, // キーボード・コントローラー・タッチの図（ui.js controlsArt）。狭い画面では 1 枚ずつ大きく出し、←→ で切り替える（広い画面では 3 枚とも出るので変わらない）
       { info: true, label: 'Quest 3: 左スティック 移動・右 A ジャンプ・右トリガー 攻撃・右 B ポーズ・メニューはレーザーとトリガー' },
       { info: true, label: '鎧を着ていれば 1 回は耐える。鎧が壊れた後に当たるとやられる。穴・水・溶岩は即死' },
       { info: true, label: '攻撃ボタン長押しで連射。武器は拾うと持ち替え（槍・短剣・斧・火炎）。ボスは攻撃の後の隙に 1.5 倍のダメージ' },
       { info: true, label: `高難度: 残機 3・180 秒・跳んだら向きを変えられない ／ 易しい: 残機 5・300 秒・中間地点が多い・空中で少し寄せられる` },
       { label: '戻る', act: () => this.openTitle() },
     ]);
-    void L;
+    // 1 枚ずつ出す狭い画面では、今使っている操作の図から見せる（コントローラー → 2 枚目、タッチ・指で操作する端末 → 3 枚目）
+    const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+    this.howtoPage = L.device === 'pad' ? 1 : L.device === 'touch' || coarse ? 2 : 0;
   }
   openSettings(from = this.screen) {
     const back = from === 'paused' ? () => this.openPause() : () => this.openTitle();
@@ -271,6 +273,7 @@ export class GameApp {
     const it = items[mn.sel];
     if (!it) return;
     if ((m.left || m.right) && it.adj) it.adj(m.left ? -1 : 1);
+    else if ((m.left || m.right) && mn.id === 'howto' && items[0].adj) items[0].adj(m.left ? -1 : 1); // 操作説明は選んでいる項目によらず ←→ で図をめくる
     if (m.ok && !(this.ignoreOk > 0) && ok(mn.sel)) { this.audio.sfx('uiSelect'); if (it.act) it.act(); else if (it.adj) it.adj(1); }
     if ((m.back || (m.pause && this.screen === 'paused')) && this.menu === mn) {
       const sub = mn.sub && mn.sub.back;
@@ -281,7 +284,7 @@ export class GameApp {
   // ポインター（マウス・タッチ・VR のレーザー）で項目を選ぶ。x の位置で左右（値の変更）も判定
   pointerPick(i, side) {
     const mn = this.menu; if (!mn) return;
-    const it = mn.items[i]; if (!it || it.info || it.disabled) return;
+    const it = mn.items[i]; if (!it || (it.info && !it.adj) || it.disabled) return; // 説明の図でも ◀▶ を持つもの（操作説明）は押すとめくれる
     this.unlock();
     mn.sel = i;
     this.audio.sfx('uiSelect');

@@ -181,6 +181,9 @@ export class App {
 
   pause() {
     if (this.screen !== 'play') return;
+    // 終わりの演出の間（ゲームオーバー・全面クリアの 1.8〜2.6 秒）は一時停止しない。一時停止を開いても結果の画面にすぐ差し替わり、
+    // 設定を開いていると途中で消えてしまうため
+    if (this.ending()) return;
     this.screen = 'pause';
     this.input.releaseAll();
     // 曲は止めて位置を覚える（効果音・メニューの音は鳴らせる）
@@ -191,6 +194,8 @@ export class App {
     this.audio.sfx('back');
     this.emitChange('pause');
   }
+
+  ending() { const ph = this.game?.phase; return ph === 'gameover' || ph === 'complete'; }
 
   resume() {
     if (this.screen !== 'pause' || !this.game) return;

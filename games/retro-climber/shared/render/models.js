@@ -747,6 +747,12 @@ export function poseCaptive(m, s, dt) {
     m.userData.w = damp(m.userData.w ?? (u.face === f ? 1 : 0), u.face === f ? 1 : 0, 15, dt);
     m.visible = m.userData.w > 0.03; m.scale.copy(base).multiplyScalar(m.userData.w);
   }
+  // 口ぱく: 吹き出し（たすけて！／ありがとう）が出た瞬間から 5 音ぶん（1 音 0.15 秒）口を開け閉めする。ふだんの口のときは丸い口を重ねて開ける
+  { const speak = u.bub.visible || u.thx.visible; if (speak && !u.wasSpeak) u.talk = 0.75; u.wasSpeak = speak;
+    u.talkOpen = 0;
+    if (u.talk > 0) { u.talk -= dt; const k = (0.75 - Math.max(0, u.talk)) / 0.15; u.talkOpen = Math.abs(Math.sin(k * Math.PI)) * (k % 1 < 0.85 ? 1 : 0.3);
+      const m = u.face === 'oh' ? u.oh : u.face === 'smile' ? u.smile : u.mouth; m.scale.y *= 1 + u.talkOpen * 0.7; m.scale.x *= 1 + u.talkOpen * 0.15;
+      if (u.face !== 'oh') { const ob = u.oh.userData.base; u.oh.visible = true; u.oh.scale.copy(ob).multiplyScalar(0.25 + 0.6 * u.talkOpen); } } }
   // まばたき（驚いているときは目を見開く。見開きも混ぜる）
   u.blink -= dt; if (u.blink < 0) u.blink = 2 + (Math.sin(t * 7.3) * 0.5 + 0.5) * 2.5;
   u.eyeOpen = damp(u.eyeOpen ?? 1, u.face === 'oh' ? 1.2 : 1, 15, dt);

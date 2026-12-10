@@ -1,5 +1,5 @@
 // 鉄骨レスキュー — 動きのコマ並べ（「動き」観点の連続スクショ）。本物のモデル（models.js）を論理と同じ状態で動かし、横に並べて 1 枚に撮る。
-// 使い方（ビルド後）: node games/retro-climber/tools/pose-sheet.mjs [run|turn|stepturn|bonk|grab|jump|hit|climb|hands|gaze|idle|faces|all] → progress/shots/pose-<名前>.jpg
+// 使い方（ビルド後）: node games/retro-climber/tools/pose-sheet.mjs [run|turn|stepturn|talk|bonk|grab|jump|hit|climb|hands|gaze|idle|faces|all] → progress/shots/pose-<名前>.jpg
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { join, extname, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,11 +15,11 @@ await page.route(O + '/**', (r) => { let p = new URL(r.request().url()).pathname
 await page.goto(O + '/build-info.json');
 await page.setContent('<!doctype html><html><body style="margin:0;background:#20262e"><canvas id="c" width="1600" height="420"></canvas></body></html>');
 await page.addScriptTag({ type: 'importmap', content: JSON.stringify({ imports: { three: O + '/vendor/three/three.module.js', 'three/addons/': O + '/vendor/three/addons/' } }) });
-const names = want === 'all' ? ['run', 'turn', 'stepturn', 'bonk', 'grab', 'jump', 'hit', 'climb', 'hands', 'gaze', 'idle', 'faces'] : [want];
+const names = want === 'all' ? ['run', 'turn', 'stepturn', 'talk', 'bonk', 'grab', 'jump', 'hit', 'climb', 'hands', 'gaze', 'idle', 'faces'] : [want];
 for (const name of names) {
   const labels = await page.evaluate(async ([name, O]) => {
     const THREE = await import('three');
-    const { makeHero, poseHero } = await import(O + '/shared/render/models.js');
+    const { makeHero, poseHero, makeCaptive, poseCaptive } = await import(O + '/shared/render/models.js');
     const core = await import(O + '/shared/core.js');
     const r = window.__r || (window.__r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true }));
     r.setSize(1600, 420, false);
@@ -71,6 +71,17 @@ for (const name of names) {
         for (let k = 0; k <= f; k++) poseHero(h, { ...B, hammer: 8, grabT: Math.max(0, 0.35 - k / 60) }, 1 / 60);
         h.position.set((i - 3.5) * 1.1, 0, 0); sc.add(h); labels.push(f < 0 ? '取る前' : `${f}f`); });
       cam.top = 1.75; cam.bottom = -0.05; cam.updateProjectionMatrix(); r.render(sc, cam); return labels;
+    }
+    // 口ぱく: ミナの「たすけて！」（おびえ顔）と「ありがとう」（ふつうの顔）が出てからの口（顔を正面から拡大）
+    if (name === 'talk') {
+      const labels = [];
+      [['たすけて 0f', 'scared', 0, 0], ['たすけて 4f', 'scared', 0, 4], ['たすけて 9f', 'scared', 0, 9], ['たすけて 27f', 'scared', 0, 27], ['ありがとう 4f', 'idle', 1, 4], ['ありがとう 9f', 'idle', 1, 9], ['ありがとう 50f', 'idle', 1, 50], ['話し終わり', 'idle', 1, 70]].forEach(([lb, st, th, f], i) => {
+        const m = makeCaptive(); for (let k = 0; k < 40; k++) poseCaptive(m, { state: 'run', yaw: 0 }, 1 / 60);
+        for (let k = 0; k <= f; k++) poseCaptive(m, { state: st, thanks: !!th, yaw: 0 }, 1 / 60);
+        const u = m.userData; u.bub.visible = u.thx.visible = false; u.torso.rotation.set(0, 0, 0); u.head.rotation.set(0, 0, 0); u.body.position.y = 0;
+        for (const a of u.arms || []) a.sh && a.sh.rotation.set(0, 0, 0);
+        m.position.set(i * 0.4 - 1.4, 0, 0); sc.add(m); labels.push(lb); });
+      cam.left = -1.6; cam.right = 1.6; cam.top = 1.24; cam.bottom = 0.4; cam.updateProjectionMatrix(); r.render(sc, cam); return labels;   /* 縦横比を画面と同じに（3.2×0.84） */
     }
     // 頭を梁にぶつけた: 跳び上がりで頭が当たった瞬間から 0.3 秒（首をすくめる・安全帽がぐらつく・目をつぶる）
     if (name === 'bonk') {

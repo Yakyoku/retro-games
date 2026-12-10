@@ -253,6 +253,12 @@ const res = await page.evaluate(async () => {
       for (let i = 0; i < 60; i++) { poseBarrel(w, 1 / 60); mn = Math.min(mn, w.scale.y); mx = Math.max(mx, w.scale.y); if (Math.abs(w.scale.y - 1) > 0.01) last = (i + 1) / 60; w.updateMatrixWorld(true); box.setFromObject(w.userData.spin); lift = Math.max(lift, Math.abs(box.min.y - y0)); }
       return { squashPct: Math.round((1 - mn) * 100), stretchPct: Math.round((mx - 1) * 100), settleS: +last.toFixed(2), floorGapCm: +(lift * 100).toFixed(1) }; };
     out.barrelLand = { offLadder: one(1.2), smallDrop: one(4), oneFloor: one(Math.sqrt(2 * MOVE.gravity * 2.8)) }; }
+  // ---- 21. 口ぱく: ミナの吹き出しが出てからの口の開き（0〜1）を 1/60 秒ごとに。開いた回数・時間
+  { const m = makeCaptive(); new THREE.Scene().add(m); for (let i = 0; i < 30; i++) poseCaptive(m, { state: 'run', yaw: 0 }, 1 / 60);
+    const rec = (st, th) => { const a = []; for (let i = 0; i < 60; i++) { poseCaptive(m, { state: st, thanks: th, yaw: 0 }, 1 / 60); a.push(m.userData.talkOpen || 0); } return a; };
+    const one = (a) => { let opens = 0, last = 0; for (let i = 1; i < a.length; i++) { if (a[i] > 0.5 && a[i - 1] <= 0.5) opens++; if (a[i] > 0.05) last = (i + 1) / 60; } return { opens, talkS: +last.toFixed(2), maxOpen: +Math.max(...a).toFixed(2) }; };
+    const help = one(rec('scared', false)); for (let i = 0; i < 30; i++) poseCaptive(m, { state: 'run', yaw: 0 }, 1 / 60); const thanks = one(rec('happy', true));
+    out.lipSync = { help, thanks }; }
   // ---- 15. やられ: 原因と当たった向きで反応が変わるか（倒れる向き・飛ばされる距離・最高点・つぶれ）
   { const one = (c, hd) => { const h = makeHero(); new THREE.Scene().add(h); h.rotation.y = 0.62; let top = 0, dx = 0, sq = 1;
       for (let i = 0; i <= 120; i++) { h.position.set(0, 0, 0); poseHero(h, { ...base, state: 'dead', deadT: i / 60, deathCause: c, hitDir: hd }, 1 / 60); top = Math.max(top, h.userData.body.position.y); dx = h.position.x; sq = Math.min(sq, h.userData.squash); }

@@ -1,5 +1,5 @@
 {
- "at": "2026-12-10T14:30:46.327Z",
+ "at": "2026-12-10T15:32:21.297Z",
  "heroHeightM": 0.95,
  "walk60": {
   "slideCm": [
@@ -171,12 +171,12 @@
     56
    ]
   ],
-  "blinks": 15,
+  "blinks": 17,
   "blinkIntervalS": [
-   0.9,
-   4.87
+   0.33,
+   4.85
   ],
-  "blinkDurS": 0.21,
+  "blinkDurS": 0.2,
   "breathCm": 4.19,
   "breathPeriodS": 2.86,
   "headLookDeg": 26,
@@ -558,6 +558,18 @@
    "stretchPct": 4,
    "settleS": 0.33,
    "floorGapCm": 0.2
+  }
+ },
+ "lipSync": {
+  "help": {
+   "opens": 5,
+   "talkS": 0.73,
+   "maxOpen": 0.98
+  },
+  "thanks": {
+   "opens": 5,
+   "talkS": 0.73,
+   "maxOpen": 0.98
   }
  },
  "hit": {

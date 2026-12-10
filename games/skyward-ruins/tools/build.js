@@ -39,7 +39,8 @@ const headers = `/Build/*.wasm.br
 `;
 
 if (hasUnity) {
-  cpSync(unityBuild, dist, { recursive: true });
+  // 関数名の別ファイル（*.symbols.json*、調査用）は公開しない。CI は成果物 skyward-ruins-webgl-symbols として別に残す
+  cpSync(unityBuild, dist, { recursive: true, filter: src => !/\.symbols\.json(\.br|\.gz)?$/.test(src) });
   console.log('[skyward-ruins] Unity WebGL 成果物を配信します: webgl/');
 }
 
@@ -78,6 +79,7 @@ function exactHeaders() {
   const types = [[/\.wasm\.br$/, 'application/wasm'], [/\.js\.br$/, 'application/javascript'], [/\.data\.br$/, 'application/octet-stream'], [/\.json\.br$/, 'application/json']];
   let out = '';
   for (const f of readdirSync(join(unityBuild, 'Build'))) {
+    if (/\.symbols\.json/.test(f)) continue;   // 公開しない調査用のファイル
     const t = types.find(([re]) => re.test(f));
     if (t) out += `/Build/${f}\n  Content-Type: ${t[1]}\n  Content-Encoding: br\n`;
   }

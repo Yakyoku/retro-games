@@ -1,6 +1,6 @@
 // 実ビルドを CPU 4 倍遅くして撃ちながら 15 秒遊ばせ、Chrome の CPU プロファイラで時間の内訳を出す
 // （ネイティブ＝描画など・wasm＝ゲーム本体・WebGL 呼び出し・音・GC・ほかの JS）。引っかかりの原因の当たりを付ける。
-// 使い方: node tools/webgl-profile.mjs <展開した dist> <出力 JSON>   （RATE=6 で遅さを変える）
+// 使い方: node tools/webgl-profile.mjs <展開した dist> <出力 JSON>   （RATE=6 で遅さを変える。SYMBOLS=<*.symbols.json> で wasm の関数名を引く＝CI の成果物 skyward-ruins-webgl-symbols）
 import { createRequire } from 'module'; import fs from 'fs'; import path from 'path'; import zlib from 'zlib';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const dist = process.argv[2], out = process.argv[3];
@@ -26,7 +26,11 @@ for (const [id, c] of Object.entries(cnt)) { const n = byId[id].callFrame.functi
   else if (/^wasm-function|js-to-wasm|wasm-to-js/.test(n)) k = 'wasm（ゲーム本体）'; else if (gl.test(n)) k = 'WebGL 呼び出し';
   else if (/createBufferSource|AudioBuffer|connect|Gain/i.test(n)) k = '音'; else k = 'ほかの JS';
   cat[k] = (cat[k] || 0) + c; tot += c; }
+// wasm の関数ごとの時間（上位 20）。関数名のファイルがあれば名前に置き換える
+let names = {}; if (process.env.SYMBOLS) { let t = fs.readFileSync(process.env.SYMBOLS); if (process.env.SYMBOLS.endsWith('.br')) t = zlib.brotliDecompressSync(t); names = JSON.parse(t); }
+const wf = {}; for (const [id, c] of Object.entries(cnt)) { const n = byId[id].callFrame.functionName; const m = /^wasm-function\[(\d+)\]$/.exec(n); if (m) wf[m[1]] = (wf[m[1]] || 0) + c; }
+const topWasm = Object.entries(wf).sort((a, b) => b[1] - a[1]).slice(0, 20).map(([i, c]) => ({ fn: names[i] || 'wasm-function[' + i + ']', percent: +(c / Math.max(1, Object.values(cnt).reduce((a, b) => a + b, 0)) * 100).toFixed(2) }));
 const share = Object.fromEntries(Object.entries(cat).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, +(v / tot * 100).toFixed(1)]));
-fs.writeFileSync(out, JSON.stringify({ at: new Date().toISOString(), cpuRate: +(process.env.RATE || 4), seconds: +((profile.endTime - profile.startTime) / 1e6).toFixed(1), samples: tot, sharePercent: share }, null, 2));
+fs.writeFileSync(out, JSON.stringify({ at: new Date().toISOString(), cpuRate: +(process.env.RATE || 4), seconds: +((profile.endTime - profile.startTime) / 1e6).toFixed(1), samples: tot, sharePercent: share, topWasm }, null, 2));
 console.log(JSON.stringify(share));
 await browser.close();

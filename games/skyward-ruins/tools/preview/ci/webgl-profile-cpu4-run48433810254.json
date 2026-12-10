@@ -1,14 +1,96 @@
 {
-  "at": "2026-12-10T13:09:59.038Z",
+  "at": "2026-12-10T13:13:35.378Z",
   "cpuRate": 4,
-  "seconds": 15.6,
-  "samples": 10284,
+  "seconds": 15.7,
+  "samples": 9835,
   "sharePercent": {
-    "ネイティブ（描画など）": 55.5,
-    "wasm（ゲーム本体）": 36.6,
-    "ほかの JS": 3.7,
-    "WebGL 呼び出し": 3.5,
-    "音": 0.4,
-    "待ち": 0.3
-  }
+    "ネイティブ（描画など）": 54.1,
+    "wasm（ゲーム本体）": 38.3,
+    "WebGL 呼び出し": 3.6,
+    "ほかの JS": 3.6,
+    "待ち": 0.3,
+    "音": 0.1
+  },
+  "topWasm": [
+    {
+      "fn": "wasm-function[57043]",
+      "percent": 1.07
+    },
+    {
+      "fn": "wasm-function[88148]",
+      "percent": 0.5
+    },
+    {
+      "fn": "wasm-function[57040]",
+      "percent": 0.48
+    },
+    {
+      "fn": "wasm-function[88147]",
+      "percent": 0.44
+    },
+    {
+      "fn": "wasm-function[2176]",
+      "percent": 0.42
+    },
+    {
+      "fn": "wasm-function[77998]",
+      "percent": 0.39
+    },
+    {
+      "fn": "wasm-function[31605]",
+      "percent": 0.35
+    },
+    {
+      "fn": "wasm-function[88155]",
+      "percent": 0.34
+    },
+    {
+      "fn": "wasm-function[57039]",
+      "percent": 0.29
+    },
+    {
+      "fn": "wasm-function[31548]",
+      "percent": 0.27
+    },
+    {
+      "fn": "wasm-function[539]",
+      "percent": 0.26
+    },
+    {
+      "fn": "wasm-function[88144]",
+      "percent": 0.24
+    },
+    {
+      "fn": "wasm-function[88146]",
+      "percent": 0.24
+    },
+    {
+      "fn": "wasm-function[51495]",
+      "percent": 0.23
+    },
+    {
+      "fn": "wasm-function[58395]",
+      "percent": 0.22
+    },
+    {
+      "fn": "wasm-function[71025]",
+      "percent": 0.22
+    },
+    {
+      "fn": "wasm-function[71920]",
+      "percent": 0.21
+    },
+    {
+      "fn": "wasm-function[79018]",
+      "percent": 0.21
+    },
+    {
+      "fn": "wasm-function[31904]",
+      "percent": 0.2
+    },
+    {
+      "fn": "wasm-function[42389]",
+      "percent": 0.2
+    }
+  ]
 }

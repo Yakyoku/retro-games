@@ -89,6 +89,7 @@ namespace SkywardRuins.EditorTools
             PlayerSettings.WebGL.linkerTarget = WebGLLinkerTarget.Wasm;
             PlayerSettings.WebGL.threadsSupport = false;                       // クロスオリジン分離を不要にする
             PlayerSettings.WebGL.initialMemorySize = 64;
+            PlayerSettings.WebGL.debugSymbolMode = WebGLDebugSymbolMode.External;   // 関数名は別ファイル（Build/*.symbols.json）に出す：wasm は軽いまま、プロファイルの wasm-function[番号] を名前に引ける（tools/webgl-profile.mjs）。公開には含めない（tools/build.js）
             PlayerSettings.WebGL.maximumMemorySize = 1024;
             PlayerSettings.WebGL.memoryGrowthMode = WebGLMemoryGrowthMode.Geometric;
             PlayerSettings.SetManagedStrippingLevel(UnityEditor.Build.NamedBuildTarget.WebGL, ManagedStrippingLevel.Minimal);

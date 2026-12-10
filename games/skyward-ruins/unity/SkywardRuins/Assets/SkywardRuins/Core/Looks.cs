@@ -155,6 +155,18 @@ namespace SkywardRuins.Core
         }
         public const float LookBlend = 20f;
 
+        /// <summary>地上の硬い物（掩体・オベリスク）が爆弾を受けた瞬間の長さ（秒）。Sim の hitFlash と同じ。</summary>
+        public const float SquashTime = 0.15f;
+        /// <summary>爆弾を受けた硬い地上物のつぶれ：受けた瞬間に高さ 0.8 倍へつぶれ、半ばで少し伸び返って（約 1.04 倍）元に戻る。
+        /// 横は体積を保つ向き（1/√高さ）に広がる。hitFlash は SquashTime から 0 へ減る残り時間。</summary>
+        public static void Squash(float hitFlash, out float wide, out float tall)
+        {
+            if (hitFlash <= 0) { wide = tall = 1; return; }
+            float u = 1f - Math.Min(1f, hitFlash / SquashTime);
+            tall = 1f - 0.2f * (1 - u) * (1 - u) * (float)Math.Cos(u * Math.PI * 2);
+            wide = 1f / (float)Math.Sqrt(tall);
+        }
+
         /// <summary>地上物の「時計」：レーダーの回転・旗のはためきを物ごとに速さ 0.8〜1.2 倍・位相をずらす（全部そろって動くと機械的に見える）。
         /// 戻り値は t の代わりに使う時刻（秒）。</summary>
         public static float OwnClock(int uid, float t) => t * (0.8f + 0.4f * Hash01(uid, 0x1B873593u)) + 7f * Hash01(uid, 0x85EBCA6Bu);

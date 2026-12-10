@@ -81,6 +81,11 @@ static class Motion
                 o["face_yaw_near_toward_ratio"] = Math.Round(nearOk / (double)Math.Max(1, near), 3);
                 o["face_yaw_max_change_deg_per_frame"] = Math.Round(maxStep, 2);
             }
+            {   // 硬い地上物のつぶれ（Looks.Squash）：最小の高さ・伸び返りの最大・元に戻るまでのフレーム
+                float minH = 1, maxH = 1; int fr = 0;
+                for (float hf = Looks.SquashTime; hf > 0; hf -= Dt) { Looks.Squash(hf, out _, out float hh); minH = Math.Min(minH, hh); maxH = Math.Max(maxH, hh); fr++; }
+                o["squash_min_height"] = Math.Round(minH, 3); o["squash_overshoot_height"] = Math.Round(maxH, 3); o["squash_frames"] = fr;
+            }
             {   // 地上物の時計（Looks.OwnClock）：レーダー 8 基の皿の向き（60°/秒×自分の時計）が、半数以上 20° 以内にそろうフレームの割合（10 分）
                 int same = 0, rframes = 60 * 600; float rmin = 9, rmax = 0;
                 for (int uid = 1; uid <= 8; uid++) { float r = Looks.OwnClock(uid, 1f) - Looks.OwnClock(uid, 0f); rmin = Math.Min(rmin, r); rmax = Math.Max(rmax, r); }

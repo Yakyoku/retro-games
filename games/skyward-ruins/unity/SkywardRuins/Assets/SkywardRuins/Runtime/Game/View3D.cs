@@ -175,6 +175,11 @@ namespace SkywardRuins
             mpb.Clear(); mpb.SetFloat(FlashId, flash); mpb.SetColor(ColorId, tint ?? Color.white); o.mr.SetPropertyBlock(mpb);
             return o;
         }
+        static void SquashObj(Obj o, float hitFlash)
+        {
+            if (o == null || hitFlash <= 0) return;
+            Looks.Squash(hitFlash, out float w, out float h); o.go.transform.localScale = new Vector3(w, h, w);
+        }
         Obj NewObj()
         {
             var go = new GameObject("obj"); go.transform.SetParent(board, false);
@@ -245,12 +250,12 @@ namespace SkywardRuins
                     case SpawnKind.Turret: Put("turret", L(g.x, sy, 0), aim, 1, fl); break;
                     case SpawnKind.FortTurret: Put("fortturret", L(g.x, sy, h), aim, 1, fl); break;
                     case SpawnKind.Tank: { float kk = Looks.Recoil(g.kick) * 1.5f; Put("tank", L(g.x + g.kickDir.x * kk, sy + g.kickDir.y * kk, 0), g.hd, 1, fl); break; }   // 撃った瞬間に反動で下がる
-                    case SpawnKind.Bunker: Put("bunker", L(g.x, sy, 0), 0, 1, fl, g.hp <= 1 ? new Color(0.7f, 0.65f, 0.6f) : (Color?)null); break;
+                    case SpawnKind.Bunker: { var bo = Put("bunker", L(g.x, sy, 0), 0, 1, fl, g.hp <= 1 ? new Color(0.7f, 0.65f, 0.6f) : (Color?)null); SquashObj(bo, g.hitFlash); break; }   // 爆弾を受けるとつぶれて戻る
                     case SpawnKind.Radar: Put("radar", L(g.x, sy, 0), 0, 1, fl); Put("radar_dish", L(g.x, sy, 5.2f), Looks.OwnClock(g.uid, time) * 60f); break;   // 回る速さ・向きは物ごとにずらす
                     case SpawnKind.Obelisk:
                         {
                             int fr = ObeliskFrame(g); float rise = fr >= 5 ? 1 : (fr + 1) / 5f;
-                            Put("mound", L(g.x, sy, 0), 0); var o = Put("obelisk", L(g.x, sy, -16 * (1 - rise)), 0, 1, fl);
+                            Put("mound", L(g.x, sy, 0), 0); var o = Put("obelisk", L(g.x, sy, -16 * (1 - rise)), 0, 1, fl); SquashObj(o, g.hitFlash);
                             break;
                         }
                     case SpawnKind.Banner: Put("banner", L(g.x, sy, 0), Mathf.Sin(Looks.OwnClock(g.uid, time) * 3) * 10); break;

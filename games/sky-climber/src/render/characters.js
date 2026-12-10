@@ -616,9 +616,12 @@ export class ResidentModel {
         aimBone(B['upper' + S], this.bind['upper' + S], V(0, 0, 1), ik.mid.clone().sub(sh), ik.bend); aimBone(B['fore' + S], this.bind['fore' + S], V(0, 0, 1), ik.end.clone().sub(ik.mid), ik.bend); }
       else this.gripSp[S] = null;
     }
-    if (this.poleOn) { this.group.updateMatrixWorld(true); const hp = worldPos(B.handR), tip = this.poleTip, base = hp.clone().addScaledVector(tip.clone().sub(hp).normalize(), -0.35), len = base.distanceTo(tip);   /* 棒は手より 35cm 下から桟まで */
+    /* 窓棒は急に現れず、手の中から桟まで 0.3 秒ほどでのびて鉤をかけ、手で持てる高さになったら手の中へ縮めてしまう（184 回目） */
+    if (this.poleOn) this.poleLast = this.poleTip.clone(); this.poleK = (this.poleK || 0) + ((this.poleOn ? 1 : 0) - (this.poleK || 0)) * (1 - Math.exp(-dt * (this.poleOn ? 9 : 12)));
+    if (this.poleK > 0.02 && this.poleLast) { this.group.updateMatrixWorld(true); const hp = worldPos(B.handR), dir = this.poleLast.clone().sub(hp), full = dir.length(); dir.multiplyScalar(1 / Math.max(1e-4, full));
+      const tip = hp.clone().addScaledVector(dir, full * this.poleK), base = hp.clone().addScaledVector(dir, -0.35 * this.poleK), len = Math.max(0.02, base.distanceTo(tip));   /* 棒は手より 35cm 下から桟まで（のびる途中は短い） */
       const lb = this.group.worldToLocal(base.clone()), lt = this.group.worldToLocal(tip.clone()); this.pole.position.copy(lb); this.pole.quaternion.setFromUnitVectors(V(0, 1, 0), lt.clone().sub(lb).normalize()); this.pole.scale.set(1, len, 1); this.poleHook.scale.set(1, 1 / len, 1);
-      this.pole.visible = true; } else this.pole.visible = false;
+      this.pole.visible = true; this.poleTipNow = tip; } else { this.pole.visible = false; this.poleTipNow = null; }
     this.expr.update(dt, ex, this.face);
     this.face.look(V(Math.sin(this.t * 0.9) * 0.15, mode === 'idle' ? 0 : this.poleOn ? 0.35 : -0.28, 1).normalize(), dt); // 下の主人公を見る（窓棒を使う間は桟を見上げる）
   }

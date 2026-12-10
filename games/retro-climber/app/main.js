@@ -95,7 +95,7 @@ function resize() {
 }
 // 2D のカメラ。「追従」（既定）は主人公の高さを中心に約 11m の高さを映して寄る（主人公・樽が約 1.4 倍に見える）。
 // 「全体」は面全体を常に映す。どちらも正投影・10° 見下ろし。左右は常に面の幅全体が入る
-let camY = null, camX = null;
+let camY = null, camX = null, camLeadY = 0, camLeadX = 0, camPrevY = null;   // 先読み: 上下に動いている向き・向いている向きへ少し先を映す
 let hudFracV = 0, hudFracAt = -1;
 function hudFrac() {
   const now = performance.now(); if (now - hudFracAt < 500) return hudFracV; hudFracAt = now;
@@ -146,10 +146,14 @@ function fitCamera(dt = 0) {
   if (narrow) { vw = Math.min(W + side * 2, CAM2D.portraitWidth); vh = vw / aspect; }
   let cy = (H + topPad - bot) / 2 - 0.2;
   if (follow && vh < H + topPad + bot) {
-    const want = Math.max(vh / 2 - bot, Math.min(H + topPad - vh / 2, run.g.player.y + 1.6));
+    // 先読み: はしごを上り下りしている（高さが変わっている）向きへ最大 +1.4m／-1.0m 先を映す（上るときに次の階が早く見える）。ゆっくり追うので揺れない
+    const py = run.g.player.y, vyN = camPrevY != null && dt ? (py - camPrevY) / dt : 0; camPrevY = py;
+    const leadT = run.g.player.state === 'climb' ? Math.max(-1.0, Math.min(1.4, vyN * 1.0)) : 0;
+    if (dt) camLeadY += (leadT - camLeadY) * (1 - Math.exp(-1.8 * dt));
+    const want = Math.max(vh / 2 - bot, Math.min(H + topPad - vh / 2, py + 1.6 + camLeadY));
     camY = camY == null || !dt ? want : camY + (want - camY) * (1 - Math.exp(-3.5 * dt));
     cy = camY;
-  } else camY = null;
+  } else { camY = null; camLeadY = 0; camPrevY = null; }
   // 画面上端の HUD（得点の列と装置などの札）の下だけを使えるように、見える高さを広げて中心を上げる
   // （HUD がゴンザや上の足場を隠していたため）。HUD の位置は 0.5 秒ごとに測る
   const hf = hudFrac();
@@ -161,7 +165,8 @@ function fitCamera(dt = 0) {
   }
   let cx = W / 2;
   if (narrow && vw < W + side * 2) {
-    const wantX = Math.max(vw / 2 - side, Math.min(W + side - vw / 2, run.g.player.x));
+    const p = run.g.player; if (dt) camLeadX += (((p.facing || 1) * (p.moving ? 1.2 : 0.6)) - camLeadX) * (1 - Math.exp(-1.5 * dt));   // 進む向きの先を広く映す
+    const wantX = Math.max(vw / 2 - side, Math.min(W + side - vw / 2, p.x + camLeadX));
     camX = camX == null || !dt ? wantX : camX + (wantX - camX) * (1 - Math.exp(-4 * dt));
     cx = camX;
   } else camX = null;

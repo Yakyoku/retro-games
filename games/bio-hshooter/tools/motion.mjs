@@ -91,6 +91,20 @@ const res = await p.evaluate(async (FPS) => {
           const s6 = fresh(0); s6.player.enter = 0; s6.player.x = 4; s6.player.y = 4; s6.player.speedLv = k; for (let i = 0; i < 10; i++) gc.step(s6, { x: 1, y: 1 });
           lv.push({ speed: [6.5, 8.5, 10.5, 12.5][k], rollPeakDeg: +pk.toFixed(1), diagRatio: +(Math.hypot(s6.player.vx, s6.player.vy) / [6.5, 8.5, 10.5, 12.5][k]).toFixed(3) }); }
         R.player.levels = lv; }
+      // 動き 11 番（自走 176）: 描画された自機の反応（ms）と、コマの間隔がばらつくときの動きのなめらかさ。
+      //  ・反応: 押した瞬間（コマの途中のどこで押しても）から、描画の自機が 0.002u 以上動いたコマの表示までの時間（16 通りの押す位相の平均・最大）
+      //  ・なめらかさ: 最高速で上へ動き続ける間、コマの間隔を 0.6〜1.4 倍にばらつかせ、描画の速さ（動いた量÷間隔）の変動係数（0 ならむら無し）
+      { const lat = [];
+        for (let ph = 0; ph < 16; ph++) { const s7 = fresh(0); s7.player.enter = 0; s7.player.x = 8; s7.player.y = 4; const dt = 1 / fps; let acc = ph / 16 * DT, tt = 0, pressT = 0.3 + ph / 16 * dt, y0 = null, hit = null;
+          for (let f = 0; f < fps; f++) { tt += dt; acc += dt; const held = tt >= pressT; while (acc >= DT - 1e-9) { gc.step(s7, held ? { y: 1 } : {}); acc -= DT; s7.events.length = 0; }
+            W.sync(s7, Math.max(0, Math.min(1, acc / DT)), dt); const y = W.player.obj.position.y; if (!held) y0 = y; else if (hit == null && Math.abs(y - y0) > 0.002) hit = tt - pressT + dt; }
+          lat.push(hit * 1000); }
+        const s8 = fresh(0); s8.player.enter = 0; s8.player.x = 8; s8.player.y = 2; let acc = 0, py = null; const vs = []; let seed = 3;
+        for (let f = 0; f < 0.9 * fps; f++) { seed = (seed * 16807) % 2147483647; const dt = (1 / fps) * (0.6 + 0.8 * (seed / 2147483647)); acc += dt;
+          while (acc >= DT - 1e-9) { gc.step(s8, { y: 1 }); acc -= DT; s8.events.length = 0; } W.sync(s8, Math.max(0, Math.min(1, acc / DT)), dt);
+          const y = W.player.obj.position.y; if (py != null && f > 0.25 * fps) vs.push(Math.abs(y - py) / dt); py = y; }
+        const mean = vs.reduce((a, b) => a + b, 0) / vs.length, cv = Math.sqrt(vs.reduce((a, b) => a + (b - mean) ** 2, 0) / vs.length) / mean;
+        R.player.renderLatencyMs = { mean: +(lat.reduce((a, b) => a + b, 0) / lat.length).toFixed(1), max: +Math.max(...lat).toFixed(1) }; R.player.jitterSpeedCV = +cv.toFixed(3); }
       // 自機の速度の立ち上がり（論理）: 押した最初の tick で最高速か
       const s2 = fresh(0); s2.player.enter = 0; s2.player.y = 9; const ys = []; for (let k = 0; k < 6; k++) { gc.step(s2, { y: 1 }); ys.push(s2.player.y); }
       R.player.speedTicks = ys.map((y, i) => +((i ? y - ys[i - 1] : y - 9) * 60).toFixed(2));

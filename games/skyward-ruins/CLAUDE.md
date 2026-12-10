@@ -31,6 +31,7 @@
 - 2026-12-10 藤田さんの依頼で自走の定期実行を 30 分ごと → 1 時間ごと（毎時 07 分の 1 本。37 分の方は enabled=false）
 - 2026-12-10 実ビルドを CPU 4 倍遅くしてプロファイル（tools/webgl-profile.mjs）：描画（SwiftShader）55％・wasm 37％・GC 0％ → 引っかかりはガベージではない。wasm の中身を調べるため ProjectBuilder で debugSymbolMode = External（関数名を Build/*.symbols.json に出し wasm は軽いまま）。symbols は tools/build.js で公開から外し、CI の成果物 skyward-ruins-webgl-symbols に残す（.github/workflows/skyward-ruins-unity.yml に 1 ステップ追加）
 - 2026-12-10 実ビルドの最終出力を測る tools/webgl-audio-mix.mjs（destination の手前に AnalyserNode）：音割れ 0・ピーク −6dB・RMS 中央値 −28dB（全体音量 80%）→ 既定の全体音量を 100% に（ピーク約 −4dB）。保存済みの設定は変わらない
+- 2026-12-10 実ビルドの録画（tools/webgl-record.mjs）で 2 つの不具合を発見：①2D の結果・一時停止のメニューが HUD（不透明な 2D の画面）の後ろに隠れる → HUD をメニューより後ろの兄弟に（Hud.Create で SetAsFirstSibling）②撃つキーを押したまま再出撃すると動けない（全部を離すまで全部を無視していた）→ 移動・対空・対地を別々に止める Core/InputGate（InputRouter と core-tests で同じ式）。録画ツールの自動操作は DOM の KeyboardEvent では届かないことがあり、Playwright の実キー入力で撃つキーは叩く
 - 地形チャンク高 120 とエリア長 3240（=27 本）を合わせ、エリア切替で帯を描き直さない
 
 ## 調整値

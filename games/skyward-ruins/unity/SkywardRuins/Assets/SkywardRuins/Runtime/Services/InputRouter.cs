@@ -40,7 +40,7 @@ namespace SkywardRuins
         public bool TouchGround { get; private set; }
 
         readonly Dictionary<int, int> fingerRole = new Dictionary<int, int>(); // touchId → 0 移動 1 対空 2 対地
-        bool blockUntilRelease;
+        InputGate gate;   // 再開・再出撃の直後は、移動・対空・対地をそれぞれ一度離すまで無視する（Core/InputGate）
         float lastNavTime; MenuKey lastNav;
         Key[] keys = new Key[11];
         public bool WaitingRebind => rebindIndex >= 0;
@@ -92,7 +92,7 @@ namespace SkywardRuins
         }
 
         /// <summary>キーの再割当：次に押されたキーを i 番目の操作に割り当てる。</summary>
-        public void BeginRebind(int i, Action<string> done) { rebindIndex = i; rebindDone = done; blockUntilRelease = true; }
+        public void BeginRebind(int i, Action<string> done) { rebindIndex = i; rebindDone = done; gate.Block(); }
 
         void OnDeviceChange(InputDevice d, InputDeviceChange c)
         {
@@ -105,7 +105,7 @@ namespace SkywardRuins
         void OnFocus(bool focus) { if (!focus) { ReleaseAll(); PauseRequested?.Invoke("ウィンドウのフォーカスが外れました"); } }
 
         /// <summary>押しっぱなし状態を解除する（再開直後に勝手に動いたり撃ったりしない）。</summary>
-        public void ReleaseAll() { fingerRole.Clear(); StickHeld = TouchAir = TouchGround = false; blockUntilRelease = true; }
+        public void ReleaseAll() { fingerRole.Clear(); StickHeld = TouchAir = TouchGround = false; gate.Block(); }
 
         void Update()
         {
@@ -196,12 +196,7 @@ namespace SkywardRuins
                 mx += s.x; my += s.y;
                 air |= airHand.trigger; ground |= gndHand.trigger;
             }
-            if (blockUntilRelease)
-            {
-                // 再開直後は、いったん全て離すまで入力を無視する
-                if (Mathf.Abs(mx) < 0.05f && Mathf.Abs(my) < 0.05f && !air && !ground) blockUntilRelease = false;
-                return f;
-            }
+            gate.Apply(ref mx, ref my, ref air, ref ground);
             f.mx = Mathf.Clamp(mx, -1, 1); f.my = Mathf.Clamp(my, -1, 1); f.air = air; f.ground = ground;
             return f;
         }

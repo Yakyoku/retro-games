@@ -173,6 +173,21 @@ static class Program
         Check(hv.hurt <= 0, "flinch wears off");
     }
 
+    static void TestInputGate()
+    {
+        // 撃つボタンを押したまま再出撃：移動は止まらず、撃つのは一度離すまで止まる（以前は全部止まった）
+        var g = new InputGate(); g.Block();
+        float mx = 0, my = 0; bool a = true, gr = false;
+        g.Apply(ref mx, ref my, ref a, ref gr); Check(!a, "held fire is blocked right after respawn");
+        mx = -1; a = true; g.Apply(ref mx, ref my, ref a, ref gr); Check(mx == -1 && !a, "move works while fire is still held");
+        a = false; g.Apply(ref mx, ref my, ref a, ref gr); a = true; g.Apply(ref mx, ref my, ref a, ref gr); Check(a, "fire works after one release");
+        // 移動を押したまま再開：一度離すまで動かない
+        g.Block(); mx = 1; my = 0; a = false; g.Apply(ref mx, ref my, ref a, ref gr); Check(mx == 0, "held move is blocked right after resume");
+        mx = 0; g.Apply(ref mx, ref my, ref a, ref gr); mx = 1; g.Apply(ref mx, ref my, ref a, ref gr); Check(mx == 1, "move works after one release");
+        // 対地は対空と別に止まる
+        g.Block(); a = false; gr = true; g.Apply(ref mx, ref my, ref a, ref gr); Check(!gr, "held ground bomb is blocked separately");
+    }
+
     static void TestPixelFont()
     {
         // HUD に出す文字（得点・ハイスコアの数字、桁区切り、見出し）がすべて表にある
@@ -212,6 +227,7 @@ static class Program
         if (args.Length > 0 && args[0] == "motion") { Motion.Run(T, Areas, Bot); return 0; }
         if (args.Length > 0 && args[0] == "preview") { Preview.BotProxy = Bot; Preview.Run(args.Length > 1 ? args[1] : "preview"); return 0; }
         Run("pixel font", TestPixelFont);
+        Run("input gate", TestInputGate);
         Run("stage data", TestStage);
         Run("movement", TestMovement);
         Run("air/ground separation", TestWeaponSeparation);

@@ -9,7 +9,7 @@ import { VIEW_W, VIEW_H, DEPTH, SHIELD } from '../shared/config.js';
 import { BOSS } from '../shared/bosses.js';
 import { separate } from '../shared/crowd.js';
 import { crumble, crumbles } from '../shared/react.js';
-import { kickEvent } from '../shared/sway.js';
+import { kickEvent, rockImpact } from '../shared/sway.js';
 import { fbm, hash1 } from '../shared/rng.js';
 import { Batch, quatAlong, AXIS_Z, AXIS_X, KINDS, linR, linG, linB, hex } from './kit.js';
 import { buildMaterials, spriteMaterial, shieldMaterial, exhaustMaterial, spiralMaterial, bubbleMaterial, SP } from './materials3d.js';
@@ -255,7 +255,7 @@ export class Render3D {
 
   onEvent(ev, g, demo) {
     this.fxEvent(ev, g);
-    if (ev.t === 'explode' && ev.kind) {   // 撃破の崩れ: 中型以上は弾の向きへ押されて縮みながら 5 フレームで消える（shared/react.js crumble）
+    if (ev.t === 'explode' && ev.kind && !rockImpact(ev)) {   // 撃破の崩れ: 中型以上は弾の向きへ押されて縮みながら 5 フレームで消える（shared/react.js crumble）
       const e = g.enemies.concat(this.seenE || []).find((q) => q.dead && q.type === ev.kind && Math.abs(q.x - ev.x) < 1e-6 && Math.abs(q.y - ev.y) < 1e-6);
       if (e && crumbles(e)) (this.wrecks ||= []).push({ e, hvx: ev.hvx || 0, hvy: ev.hvy || 0, anchor: !!e.anchor, t: 0 });
     }

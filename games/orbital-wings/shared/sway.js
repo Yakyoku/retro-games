@@ -89,3 +89,7 @@ export function shipKick(st, dt) {
   const dx = spring(st, 'kx', 0, dt, KICK.f, KICK.z), dy = spring(st, 'ky', 0, dt, KICK.f, KICK.z);
   return { dx, dy, pitch: Math.max(-KICK.pitchMax, Math.min(KICK.pitchMax, st.kyv * KICK.pitchPerVy)) };
 }
+// 落ちた岩が床に戻った時（撃たれずに消える時）の見た目（2026-12-10）: 岩の重力はルールで軽い（7 単位/秒²、ウォーカーは 22）。
+// 重さの違いは「着いた時」に見せる: 大きい岩ほど砂ぼこりが多く高く上がり、画面が揺れる。爆発はしない（床に沈む）
+export const ROCK_IMPACT = { s: { dust: 4, up: 1.2, size: 0.7, shake: 0.015, embers: 2 }, m: { dust: 12, up: 2.4, size: 1.3, shake: 0.12, embers: 8 } };
+export const rockImpact = (ev) => (ev.kind === 'rock' && !ev.by ? ROCK_IMPACT[ev.size === 'm' ? 'm' : 's'] : null);

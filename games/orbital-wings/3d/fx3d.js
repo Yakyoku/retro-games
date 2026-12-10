@@ -1,5 +1,6 @@
 // ORBITAL WINGS 3D — 効果（光の粒のまとめ描き・爆発・火花・煙）。Render3D に混ぜ込んで使う（this は Render3D）
 // 粒はすべて使い回し（毎フレームの割り当てなし）。爆発は 閃光 → 火球 → 衝撃波 → 破片 → 煙 → 残り火 の 6 段。
+import { rockImpact } from '../shared/sway.js';
 import * as THREE from 'three';
 import { VIEW_W, VIEW_H, DEPTH } from '../shared/config.js';
 import { linR, linG, linB, AXIS_Z } from './kit.js';
@@ -173,7 +174,11 @@ export class Fx3D {
   fxEvent(ev, g) {
     const pl = g.player;
     switch (ev.t) {
-      case 'explode': this.explode(ev.x, ev.y, ev.z || 0, ev.size, ev.kind, ev.color, ev.hvx || 0, ev.hvy || 0); break;
+      case 'explode': { const I = rockImpact(ev); if (I) {   // 撃たれずに床へ戻った岩: 重さ（大きさ）に応じた砂ぼこり・火の粉・揺れ（shared/sway.js ROCK_IMPACT、2D と同じ値）
+          for (let i = 0; i < I.dust; i++) this.smokePuff(ev.x + rr(-0.8, 0.8) * I.size, ev.y - 0.2, (ev.z || 0) + rr(-0.6, 0.6) * I.size, I.size * rr(0.8, 1.3), 0x6a4a38, rr(-1, 1) * I.up * 0.6, I.up * rr(0.5, 1.1), 0.9, 0.55);
+          for (let i = 0; i < I.embers; i++) this.ember(ev.x + rr(-0.5, 0.5) * I.size, ev.y, ev.z || 0, rr(-2, 2), I.up * rr(1.5, 3.5), 0xff7a20, 0.6);
+          this.shake(I.shake * 0.5, 0.3); break; }
+        this.explode(ev.x, ev.y, ev.z || 0, ev.size, ev.kind, ev.color, ev.hvx || 0, ev.hvy || 0); break; }
       case 'spark': this.spark(ev.x, ev.y, ev.z || 0, ev.armor, ev.big); break;
       case 'bossdown': this.bossBoom = { t: 0, e: g.boss, final: false }; this.shake(0.12, 2.4); break;
       case 'vent': if (rnd() < 0.3) { this.smokePuff(ev.x + rr(-0.5, 0.5), ev.y, rr(-2, 2), rr(0.9, 1.6), 0x4a3028, -0.3, ev.up * rr(1, 2.2), 1.5, 0.5); if (rnd() < 0.5) this.ember(ev.x + rr(-0.4, 0.4), ev.y, rr(-1.5, 1.5), rr(-1, 1), ev.up * rr(3, 7), 0xff7a20, 1.2); } break;

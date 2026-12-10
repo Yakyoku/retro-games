@@ -12,7 +12,7 @@ import { Sprites, lerp, clamp, TAU } from './kit2d.js';
 import { Fx, matOf } from './fx2d.js';
 import { drawPlayer, drawCapsule, drawShot, drawBullet, drawEnemy } from './sprites2d.js';
 import { crumble, crumbles } from '../shared/react.js';
-import { kickEvent } from '../shared/sway.js';
+import { kickEvent, rockImpact } from '../shared/sway.js';
 import { drawBoss, bossCollapse } from './bosses2d.js';
 
 const R01 = Math.random;
@@ -96,6 +96,10 @@ export class Render2D {
     kickEvent(this.kick || (this.kick = {}), ev);   // 自機が押される見た目の重さ
     switch (ev.t) {
       case 'explode': {
+        { const I = rockImpact(ev); if (I) {   // 撃たれずに床へ戻った岩: 爆発せず、重さ（大きさ）に応じた砂ぼこり・火の粉・揺れ（shared/sway.js ROCK_IMPACT）
+          for (let i = 0; i < I.dust; i++) fx.smoke(ev.x + (R01() - 0.5) * I.size * 1.6, ev.y - 0.2, (R01() - 0.5) * I.up * 1.5, I.up * (0.5 + R01() * 0.6), I.size * (0.5 + R01() * 0.4), 0.9, 0.55, 'dust');
+          for (let i = 0; i < I.embers; i++) fx.ember(ev.x + (R01() - 0.5) * I.size, ev.y, (R01() - 0.5) * 4, I.up * (1.5 + R01() * 2), 0.06, 0.6, 5, 6);
+          fx.shake(I.shake); break; } }
         const mat = ev.size === 'p' ? 'plasma' : matOf(ev.kind, ev.color);
         fx.explode(ev.x, ev.y, ev.size, mat, ev.kind === 'rock' && ev.color !== 'stone', ev.hvx || 0, ev.hvy || 0);   // 破片は当たった弾の向きへ流れる
         { // 撃破の崩れ: 中型以上は弾の向きへ傾いて縮みながら 5 フレームで消える（shared/react.js crumble）

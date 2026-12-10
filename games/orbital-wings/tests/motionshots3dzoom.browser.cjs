@@ -195,6 +195,17 @@ const ONLY = process.env.ONLY || '', want = (k) => !ONLY || ONLY.split(',').incl
   await save('motion3dz-heft.png');
   }
 
+  if (want('jog')) {
+  // Q. 3D のウォーカーの小走り（shared/gait.js DUTY 0.42: 両足が浮く瞬間がある）: 2 tick ごと 12 コマ、体に合わせて寄せる
+  await pg.evaluate(() => __newSheet(4, 3, 384, 216));
+  const ok = await pg.evaluate(() => { __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true;
+    const ft = () => g.enemies.find((q) => q.type === 'walker' && !q.dead && q.anchor === 'f' && q.jump === 0 && q.crouch === 0 && (q.land || 0) === 0 && q.y > 2.6 && Math.abs(q.z || 0) < 1 && Math.abs(q.vx) > 0.05 && q.x > g.camX + 12 && q.x < g.camX + 22 && (q.t + q.id * 7) % 150 < 100);
+    let w = null; for (let n = 0; n < 30000 && !(w = ft()); n++) __run(1, { my: 0.1 }); if (!w) return false; window.__jg = w; __step(2, { my: 0.1 }); return true; });
+  if (ok) { const JG = '() => [__jg.x, __jg.y - 0.3, __jg.z || 0]';
+    for (let k = 0; k < 12; k++) { await snap(`小走り +${k * 2}t`, JG, 10); await pg.evaluate(() => __step(2, () => { __ow.game.ebullets.length = 0; return { my: 0.1 }; })); }
+    await save('motion3dz-jog.png'); }
+  }
+
   if (want('takeoff')) {
   // L. 3D の跳ぶ瞬間（1 tick ごと）: 蹴り出しの最初の 2 tick は足を地面に残す（shared/gait.js TAKEOFF_HOLD）
   await pg.evaluate(() => __newSheet(5, 2, 384, 216));

@@ -78,6 +78,20 @@ const OUT = process.argv[2] || '.';
     for (let k = 0; k < 16; k++) { __snap(sh, `${k * 4}t 速さ ${(w.vx * 60).toFixed(1)}`, w.x, w.y - 0.1, 2.8); __runR(4, keep); }
     return sh.c.toDataURL();
   });
+  // A5. 落ちた岩が床へ戻る時（shared/sway.js ROCK_IMPACT）: 1 段目 小さい岩、2 段目 大きい岩。床に着く 2 tick 前から 3 tick ごと（砂ぼこり・揺れが大きさで違う）
+  await save('motion-rock-impact.png', async () => {
+    // 1 回のゲームの中で、床に着く 4 tick 前の岩（下へ落ちていて床が近い）を見つけたら、そこから描画しながら 3 tick ごとに撮る（大きさごとに 1 回）
+    __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true; const sh = __sheet(8, 2, 190), hits = {};
+    const near = () => g.enemies.find((e) => e.type === 'rock' && !e.dead && e.vy < 0 && e.t > 20 && !hits[e.big ? 'm' : 's'] && e.x > g.camX + 6 && e.x < g.camX + 26 && e.y + e.vy * 4 < g.floorAt(e.x) + e.r * 0.5 && e.y + e.vy * 3 >= g.floorAt(e.x) + e.r * 0.5 && !g.enemies.some((v) => v.type === 'vent' && Math.abs(v.x - e.x) < 3.5));   // 噴火口の近くは噴煙で見えないので外す
+    for (let n = 0; n < 60 * 150 && !(hits.s && hits.m); n++) {
+      const r = near(); if (r) { const sz = r.big ? 'm' : 's'; hits[sz] = 1; const cx = r.x, cy = g.floorAt(r.x) + 1.0;
+        for (let k = 0; k < 8; k++) { __snap(sh, `${sz === 'm' ? '大きい岩' : '小さい岩'} ${k * 3 - 4 >= 0 ? '+' : ''}${k * 3 - 4}t`, cx, cy, 4.2); __runR(3, { my: 0.1 }); }
+        if (sz === 'm' && sh.n === 8) { /* 大きい岩が先なら 1 段目に入る */ }
+      } else __run(1, { my: Math.sin(n / 50) * 0.5 }); }
+    window.__rockInfo = { s: !!hits.s, m: !!hits.m };
+    return sh.c.toDataURL();
+  });
+  console.log('rock', JSON.stringify(await pg.evaluate(() => window.__rockInfo || null)));
   // B. 自機の傾き: 上へ 14 tick 押して離す（2 tick ごと）
   await save('motion-ship-tilt.png', async () => {
     __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true; __run(120);

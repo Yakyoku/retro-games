@@ -820,10 +820,11 @@ export class Renderer2D {
     if (!z.seen) { ctx.save(); ctx.font = `700 ${U * 1.2}px serif`; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(200,210,255,0.5)'; ctx.fillText('？', cx, base - U * size * 0.4); ctx.restore(); }
   }
   // 図鑑の雑魚の頁: 「溜めの姿」（予兆の状態で止めた絵）→「避け方」（騎士・攻撃の線・逃げ道の矢印の図）
-  zukanTell(ctx, bx, by, bw, bh, z, s) {
-    const t = this.time, lab = 18 * s, ih = bh - lab - 6 * s, U = ih / 3.0, lw = Math.min(ih * 1.15, bw * 0.3), rw = Math.min(U * 6.2, bw - lw - 40 * s);
+  zukanTell(ctx, bx, by, bw, bh, z, s, labPx) {
+    const big = !!labPx && labPx > 18 * s * 1.05; // スマホで見出しを大きくしたときは、箱ごとの見出しをやめて 1 行にまとめる（箱が狭く重なるため）
+    const t = this.time, lab = labPx || 18 * s, ih = bh - lab - 6 * s, U = ih / 3.0, lw = Math.min(ih * 1.15, bw * 0.3), rw = Math.min(U * 6.2, bw - lw - 40 * s);
     const box = (x, w, title) => { ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(x, by + lab + 4 * s, w, ih); ctx.strokeStyle = 'rgba(217,179,92,0.45)'; ctx.lineWidth = Math.max(1, s); ctx.strokeRect(x + 0.5, by + lab + 4 * s + 0.5, w - 1, ih - 1);
-      ctx.fillStyle = '#d9b35c'; ctx.font = `700 ${lab * 0.95}px sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillText(title, x, by + lab * 0.9); };
+      if (big) return; ctx.fillStyle = '#d9b35c'; ctx.font = `700 ${lab * 0.95}px sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillText(title, x, by + lab * 0.9); };
     const gy = by + lab + 4 * s + ih * 0.88; // 地面の線
     const W2 = (x0, ux) => (ctx2) => ctx2.setTransform(U * ux, 0, 0, -U, x0, gy);
     const enemy = (x0, st, et, face, sc = 1, y = 0) => { ctx.save(); ctx.setTransform(U * sc * face, 0, 0, -U * sc, x0, gy - y * U); try { drawEnemy(ctx, { type: z.type, st, t: et, x: 0, y: 0, vx: 0, vy: 0, face: 1, hitT: 0, dead: false, deadT: 0, phase: 0.5, hp: 1, max: 1, w: 1, h: 1.5, down: false, ground: true }, t); } catch (err) { void err; } ctx.restore(); };
@@ -837,7 +838,10 @@ export class Renderer2D {
     // 矢印
     const ax = lx + lw + 8 * s, ay = by + lab + 4 * s + ih / 2; ctx.fillStyle = '#d9b35c'; ctx.beginPath(); ctx.moveTo(ax, ay - 7 * s); ctx.lineTo(ax + 14 * s, ay); ctx.lineTo(ax, ay + 7 * s); ctx.closePath(); ctx.fill();
     // 右: 避け方の図
-    const rx = ax + 22 * s; box(rx, rw, '避け方'); ctx.fillStyle = '#9fe0ff'; ctx.font = `700 ${lab * 0.9}px sans-serif`; ctx.textAlign = 'right'; ctx.fillText(z.how || '', rx + rw, by + lab * 0.9);
+    const rx = ax + 22 * s; box(rx, rw, '避け方');
+    if (big) { const h1 = '溜めの姿 → 避け方　', how = z.how || ''; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.font = `700 ${lab * 0.95}px sans-serif`; const w1 = ctx.measureText(h1).width; ctx.font = `700 ${lab * 0.95}px sans-serif`; const w2 = ctx.measureText(how).width;
+      let hx = bx; if (w1 + w2 <= bw) { ctx.fillStyle = '#d9b35c'; ctx.fillText(h1, hx, by + lab * 0.9); hx += w1; } ctx.fillStyle = '#9fe0ff'; ctx.fillText(how, hx, by + lab * 0.9); }
+    else { ctx.fillStyle = '#9fe0ff'; ctx.font = `700 ${lab * 0.9}px sans-serif`; ctx.textAlign = 'right'; ctx.fillText(z.how || '', rx + rw, by + lab * 0.9); }
     ctx.save(); ctx.beginPath(); ctx.rect(rx, by + lab + 4 * s, rw, ih); ctx.clip();
     ctx.strokeStyle = 'rgba(200,210,255,0.35)'; ctx.lineWidth = Math.max(1, s); ctx.beginPath(); ctx.moveTo(rx, gy); ctx.lineTo(rx + rw, gy); ctx.stroke();
     const X = (u) => rx + u * U, Y = (u) => gy - u * U, ex = rw / U - 1.0;

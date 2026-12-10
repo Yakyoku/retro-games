@@ -663,7 +663,18 @@ test('背の低い横画面の操作説明は、あいている高さの分だ�
 
 test('操作説明の「戻る」はスマホで大きくし、幅の足りない画面の案内は短い言い方にする', async () => {
   const src = (await import('node:fs')).readFileSync(new URL('../shared/ui.js', import.meta.url), 'utf8');
-  assert.match(src, /HF \? Math\.max\(30 \* s, Math\.min\(MENU_MIN_CSS \* opt\.cssPx, lh \* 0\.6\)\) : 30 \* s/, '1 枚ずつの操作説明の項目は 13 CSS px まで（行の高さの 0.6 まで）');
+  assert.match(src, /HF \? Math\.max\(30 \* s, Math\.min\(MENU_MIN_CSS \* opt\.cssPx, lh \* 0\.6\)\) : /, '1 枚ずつの操作説明の項目は 13 CSS px まで（行の高さの 0.6 まで）');
   assert.match(src, /if \(fit < HINT_MIN_CSS \* opt\.cssPx\) \{ const sh = /, '収まらないときは短い案内');
   const { HOWTO_KP } = await import('../shared/ui.js'); assert.equal(HOWTO_KP, 2.45);
+});
+
+test('図鑑の文字はスマホで 10 CSS px 以上（withMin）、図の見出しは大きくしたら 1 行にまとめる', async () => {
+  const fs = await import('node:fs'), src = fs.readFileSync(new URL('../shared/ui.js', import.meta.url), 'utf8'), r2 = fs.readFileSync(new URL('../play2d/render.js', import.meta.url), 'utf8');
+  const { ZUKAN_MIN_CSS } = await import('../shared/ui.js'); assert.equal(ZUKAN_MIN_CSS, 10);
+  assert.match(src, /this\.withMin\(ZUKAN_MIN_CSS \* \(opt\.cssPx \|\| 0\), \(\) => this\.zukan\(/);
+  assert.match(src, /const wrap = \(str, yy, size, color, maxLines\) => \{ size = this\.fs\(size\);/, '折り返す説明も最小に合わせて測る');
+  assert.match(src, /app\.drawZukanTell\(ctx, [^;]*this\.fs\(18 \* s\)\)/, '図の見出しの大きさを渡す');
+  assert.match(r2, /const big = !!labPx && labPx > 18 \* s \* 1\.05;/);
+  const { UI } = await import('../shared/ui.js'); const ui = new UI(); let seen = -1;
+  ui.withMin(20, () => { seen = ui.fs(5); }); assert.equal(seen, 20); assert.equal(ui.fs(5), 5, '終わったら戻る');
 });

@@ -8,7 +8,7 @@ import { ACTIONS, keyLabel, padLabel, padStyle } from './input.js';
 
 const FONT = '"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Serif CJK JP",serif';
 const SANS = '"Hiragino Sans","Yu Gothic UI","Meiryo","Noto Sans JP","Noto Sans CJK JP",system-ui,sans-serif';
-export const HINT_MIN_CSS = 10, PAD_MIN_CSS = 10, HOWTO_K = 1.7, HOWTO_KMAX = 2.6, HOWTO_KP = 2.45, HOWTO_PT = 1.4, MAP_MIN_CSS = 10, MENU_MIN_CSS = 13, MENU_SCREENS = { settings: 1, paused: 1, gameover: 1 };
+export const ZUKAN_MIN_CSS = 10, HINT_MIN_CSS = 10, PAD_MIN_CSS = 10, HOWTO_K = 1.7, HOWTO_KMAX = 2.6, HOWTO_KP = 2.45, HOWTO_PT = 1.4, MAP_MIN_CSS = 10, MENU_MIN_CSS = 13, MENU_SCREENS = { settings: 1, paused: 1, gameover: 1 };
 export const HUD_MIN_CSS = 10, HUD_HALF = 470, HUD_ROW = 600; // HUD_ROW: 縦持ちで 1 段目に並べる左右の枠の幅（s の単位） // HUD の見出しの最小（CSS px）と、中央から右端までに要る幅（s の単位: 中央の枠の半分 150＋すき間 20＋右の枠 266＋余白 34）
 const C = { ink: '#f2ead8', dim: '#b9b2a2', gold: '#f3c86a', red: '#ff6a4d', blue: '#8fc8ff', panel: 'rgba(10,12,24,0.86)', line: 'rgba(243,200,106,0.55)' };
 
@@ -37,7 +37,7 @@ export class UI {
     if (g && app.flash > 0) this.hurtFlash(ctx, app.flash, rect);
     if (app.screen === 'title') this.title(ctx, app, rect, s, opt);
     if (app.screen === 'ending') this.ending(ctx, app, rect, s);
-    if (app.screen === 'zukan') this.zukan(ctx, app, rect, s);
+    if (app.screen === 'zukan') this.withMin(ZUKAN_MIN_CSS * (opt.cssPx || 0), () => this.zukan(ctx, app, rect, s)); // スマホでは図鑑の文字を 10 CSS px 以上に（分類・見つけた数が 6.5px だった）
     // ポーズ・ゲームオーバーの暗幕はふわっとかかる
     if (app.g && (app.screen === 'paused' || app.screen === 'gameover')) { this.dim = Math.min(1, (this.dim || 0) + 0.12); ctx.fillStyle = `rgba(0,0,8,${0.45 * this.dim})`; ctx.fillRect(0, 0, rect.w, rect.h); } else this.dim = 0;
     const ms = this.menuScale(app, rect, s, opt);
@@ -286,7 +286,7 @@ export class UI {
           const sel = i === mn.sel;
           if (sel) { this.selY = this.selY == null || this.selMenu !== mn ? yy : this.selY + (yy - this.selY) * 0.3; this.selMenu = mn; // 選択の帯は滑って移る
             ctx.fillStyle = 'rgba(243,200,106,0.16)'; roundRect(ctx, x + 18 * s, this.selY + 4 * s, pw - 36 * s, h - 8 * s, 10 * s); ctx.fill(); ctx.fillStyle = C.gold; ctx.beginPath(); ctx.moveTo(x + 36 * s, yy + h / 2 - 12 * s); ctx.lineTo(x + 54 * s, yy + h / 2); ctx.lineTo(x + 36 * s, yy + h / 2 + 12 * s); ctx.fill(); }
-          this.text(ctx, label, isTitle ? W / 2 : x + 70 * s, yy + h / 2, HF ? Math.max(30 * s, Math.min(MENU_MIN_CSS * opt.cssPx, lh * 0.6)) : 30 * s, it.disabled ? '#8d897e' : sel ? '#fff8e6' : C.ink, isTitle ? 'center' : 'left', SANS, sel ? 700 : 500);
+          this.text(ctx, label, isTitle ? W / 2 : x + 70 * s, yy + h / 2, HF ? Math.max(30 * s, Math.min(MENU_MIN_CSS * opt.cssPx, lh * 0.6)) : app.screen === 'zukan' && opt.cssPx ? Math.max(30 * s, Math.min(ZUKAN_MIN_CSS * opt.cssPx, lh * 0.6)) : 30 * s, it.disabled ? '#8d897e' : sel ? '#fff8e6' : C.ink, isTitle ? 'center' : 'left', SANS, sel ? 700 : 500);
           if (it.adj && sel) this.text(ctx, '◀ ▶', x + pw - 40 * s, yy + h / 2, 24 * s, C.gold, 'right');
           if (!it.disabled) this.hits.push({ i, x: rect.x + x, y: rect.y + yy, w: pw, h, adj: !!it.adj });
         }
@@ -469,10 +469,10 @@ export class UI {
     this.text(ctx, seen ? z.name : '？？？', x + 36 * s, y + 98 * s, 52 * s, C.gold, 'left', FONT, 700);
     this.text(ctx, z.where, x + 36 * s, y + 150 * s, 22 * s, C.dim, 'left', SANS, 500);
     if (seen) this.text(ctx, `倒した数 ${z.kills} ${z.kind === 'boss' ? '回' : '体'}`, x + w - 36 * s, y + 150 * s, 24 * s, z.kills >= (z.kind === 'boss' ? 3 : 50) ? C.gold : C.ink, 'right', SANS, 700);
-    const wrap = (str, yy, size, color, maxLines) => { ctx.font = `500 ${size}px ${SANS}`; let line = '', n = 0; for (const ch of str) { if (ctx.measureText(line + ch).width > w - 72 * s) { this.text(ctx, line, x + 36 * s, yy + n * size * 1.55, size, color, 'left', SANS, 500); line = ch; if (++n >= maxLines) return; } else line += ch; } if (line) this.text(ctx, line, x + 36 * s, yy + n * size * 1.55, size, color, 'left', SANS, 500); };
+    const wrap = (str, yy, size, color, maxLines) => { size = this.fs(size); ctx.font = `500 ${size}px ${SANS}`; let line = '', n = 0; for (const ch of str) { if (ctx.measureText(line + ch).width > w - 72 * s) { this.text(ctx, line, x + 36 * s, yy + n * size * 1.55, size, color, 'left', SANS, 500); line = ch; if (++n >= maxLines) return; } else line += ch; } if (line) this.text(ctx, line, x + 36 * s, yy + n * size * 1.55, size, color, 'left', SANS, 500); };
     if (seen && z.tells) { // 予兆の光の色と攻撃の対応（左の絵で今再生している予兆を明るく）
-      const many = z.tells.length > 5, fs = (many ? 19 : 22) * s, gap = 10 * s; let yy = y + h - (many ? 222 : 205) * s; // 6 個以上は 2 段に折り返す
-      this.text(ctx, '予兆の光の色', x + 36 * s, yy - 32 * s, 22 * s, C.gold, 'left', SANS, 700);
+      const many = z.tells.length > 5, fs = this.fs((many ? 19 : 22) * s), gap = 10 * s; let yy = y + h - (many ? 222 : 205) * s; // 6 個以上は 2 段に折り返す
+      this.text(ctx, '予兆の光の色', x + 36 * s, yy - Math.max(32 * s, this.fs(22 * s) / 2 + fs * 0.85 + 6 * s), 22 * s, C.gold, 'left', SANS, 700);
       ctx.save(); ctx.font = `700 ${fs}px ${SANS}`; ctx.textBaseline = 'middle';
       let xx = x + 36 * s;
       z.tells.forEach(([st, n], i) => { const c = BOSS_TELL[st] || [255, 255, 255], on = i === (app.zkTell || 0), ww = ctx.measureText(n).width + fs * 1.7;
@@ -485,7 +485,7 @@ export class UI {
     }
     if (seen && z.dodge && app.drawZukanTell) { // 雑魚: 溜めの姿 → 避け方の図（描くのは 2D の描画側）
       const sy = y + 300 * s, sh = y + h - 160 * s - sy;
-      if (sh > 60 * s) app.drawZukanTell(ctx, x + 36 * s, sy, w - 72 * s, sh, z, s);
+      if (sh > 60 * s) app.drawZukanTell(ctx, x + 36 * s, sy, w - 72 * s, sh, z, s, this.fs(18 * s)); // 見出しの大きさもスマホの最小に合わせて渡す
     }
     if (seen) { wrap(z.text, y + 215 * s, 32 * s, C.ink, z.tells || z.dodge ? 2 : 4); this.text(ctx, 'こつ', x + 36 * s, y + h - 125 * s, 26 * s, C.gold, 'left', SANS, 700); wrap(z.tip, y + h - 80 * s, 30 * s, '#d8e8ff', 2); }
     else wrap('まだ倒していない魔物。倒すと姿と説明が分かる。', y + 215 * s, 32 * s, C.dim, 3);

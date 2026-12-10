@@ -175,7 +175,7 @@ export class World {
       /* 指先を保持点の実際の面に添える（174 回目: 指先と建物の面の距離が中央 6.1cm・最大 13.8cm で、握りこぶしが宙に浮いていた）。
          保持点ごとに一度だけ、標準の握りでの中指の先から 26 方向へ光線を出し、いちばん近い面に指先が触れる分だけ手をずらす（描画だけ。ゲームの保持点は変えない） */
       const want = h.hold != null ? this.gripDelta(h.hold, b.holds[h.hold], s) : h.reach ? this.gripDelta(h.reach.to, b.holds[h.reach.to], s).clone().multiplyScalar(smooth01((h.reach.t - 0.2) / 0.6)) : ZERO3;
-      const go = (this.gripOff ||= { L: new THREE.Vector3(), R: new THREE.Vector3() })[s]; if (h.hold != null || h.reach) go.copy(want); else go.lerp(want, 1 - Math.exp(-dt * 12));   /* 伸ばしの進み具合に合わせて移すので、つかんだ瞬間にずれが残らない（遅れて追うと、つかんだ手のずれが最大 4.1cm に増えた） */
+      const go = (this.gripOff ||= { L: new THREE.Vector3(), R: new THREE.Vector3() })[s]; if (h.reach || (h.hold != null && go.distanceTo(want) < 0.004)) go.copy(want); else go.lerp(want, 1 - Math.exp(-dt * 12));   /* 2 段目の合わせ込みで寄せる量が変わったときは 0.1 秒ほどでなめらかに寄せる */   /* 伸ばしの進み具合に合わせて移すので、つかんだ瞬間にずれが残らない（遅れて追うと、つかんだ手のずれが最大 4.1cm に増えた） */
       hands[s].x += go.x; hands[s].y += go.y; hands[s].z += go.z;
     }
     let expr = 'calm', look = null, mode = 'climb';
@@ -198,7 +198,14 @@ export class World {
     if (flat) for (const s of ['L', 'R']) { const h = game.climber.hands[s], gl = this.climber.gloves && this.climber.gloves[s]; if (!gl) continue;
       const hs = (this.heldTicks ||= { L: 0, R: 0 }); hs[s] = h.hold != null && !h.reach ? hs[s] + 1 : 0;
       if (hs[s] === 0) { gl.kf = [1, 1, 1, 1]; continue; }
-      const key = s + h.hold, fit = (this.fingerFit ||= new Map()); if (fit.has(key)) { gl.kf = fit.get(key); continue; }
+      const key = s + h.hold, fit = (this.fingerFit ||= new Map());
+      /* 2 段目の合わせ込み: 握りが落ち着いた 20 tick 目に、実際の中指の先からいちばん近い面までの残りを測り、1.2cm より離れていれば保持点ごとに一度だけ手をその分寄せる
+         （1 段目は標準の握りの指先の位置で見積もるので、窓枠の横で 3.1cm 残っていた＝178 回目。手を横に倒して指を枠へ向ける案は、指先が手のひら側へ曲がって 4.0cm に悪化したのでやめた） */
+      if (hs[s] === 20 && b.holds[h.hold].kind !== 'roof' && !(this.gripRefined ||= new Set()).has(key) && this.gripCache && this.gripCache.has(key)) {   /* 屋上の縁は中指が別の面を拾って他の指が離れた（1.4→3.5cm）ので除く */ this.gripRefined.add(key);
+        this.climber.group.updateMatrixWorld(true); const GB = gl.bones, p2 = GB.middle2.getWorldPosition(V()), p3 = GB.middle3.getWorldPosition(V()), tip = p3.clone().add(p3.clone().sub(p2).multiplyScalar(0.9));
+        let best = null, bd = 1; for (const d of this.gripDirs) { this.gripRc.set(tip, d); const hit = this.gripRc.intersectObjects(this.gripSolids.get(this.bv), false)[0]; if (hit && hit.distance < bd) { bd = hit.distance; best = hit.point; } }
+        if (best && bd > 0.012) { const out = this.gripCache.get(key).clone().add(best.clone().sub(tip).multiplyScalar((bd - 0.007) / bd)); if (out.y > 0.07) out.y = 0.07; if (out.z < -0.03) out.z = -0.03; out.clampLength(0, 0.18); this.gripCache.set(key, out); this.gripPlane.set(key, { p: best.clone(), n: tip.clone().sub(best).normalize() }); fit.delete(key); } }
+      if (fit.has(key)) { gl.kf = fit.get(key); continue; }
       const pl = this.gripPlane && this.gripPlane.get(key); if (!pl) { fit.set(key, [1, 1, 1, 1]); continue; }
       if (hs[s] < 8) continue;
       this.climber.group.updateMatrixWorld(true); const GB = gl.bones, names = ['index', 'middle', 'ring', 'pinky'], base = 0.9, res = [];
@@ -321,7 +328,7 @@ export class World {
   /** 保持点 id の握りのずらし量（描画用）。標準の握りでの中指の先（保持点から 左右 ∓1.6cm・下 3.1cm・壁から 3.8cm）に最も近い建物の面へ、
    *  指の太さ（芯から 0.7cm）を残して寄せる。動くガラス戸・ガラス・室内の板は除く。12cm より遠い面には寄せない */
   gripDelta(id, hp, s) {
-    const key = s + id, c = (this.gripCache && this.gripCacheB === this.bv) ? this.gripCache : (this.gripCacheB = this.bv, this.gripPlane = new Map(), this.fingerFit = new Map(), this.gripCache = new Map());   /* 棟が替わったら面と指の合わせ込みも作り直す */
+    const key = s + id, c = (this.gripCache && this.gripCacheB === this.bv) ? this.gripCache : (this.gripCacheB = this.bv, this.gripPlane = new Map(), this.fingerFit = new Map(), this.gripRefined = new Set(), this.gripCache = new Map());   /* 棟が替わったら面と指の合わせ込みも作り直す */
     if (c.has(key)) return c.get(key);
     if (!this.gripSolids) this.gripSolids = new WeakMap();
     let solids = this.gripSolids.get(this.bv);

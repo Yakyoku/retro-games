@@ -1,0 +1,138 @@
+{
+ "at": "2026-12-10T04:40:55.869Z",
+ "seeds": 5,
+ "rows": [
+  {
+   "stage": 1,
+   "name": "はじまりの庭",
+   "enemies": 2,
+   "mush": 20,
+   "sec": 23.633333333333333,
+   "danger": 2.78,
+   "near": 0.095,
+   "firstHit": 16.2,
+   "hitSeeds": 2
+  },
+  {
+   "stage": 2,
+   "name": "ならぶ杭",
+   "enemies": 2,
+   "mush": 20,
+   "sec": 25.05,
+   "danger": 2.4,
+   "near": 0.036,
+   "firstHit": 6.8,
+   "hitSeeds": 1
+  },
+  {
+   "stage": 3,
+   "name": "かどの庭",
+   "enemies": 2,
+   "mush": 20,
+   "sec": 20.916666666666668,
+   "danger": 5.74,
+   "near": 0.08,
+   "firstHit": null,
+   "hitSeeds": 0
+  },
+  {
+   "stage": 4,
+   "name": "ひし形",
+   "enemies": 2,
+   "mush": 20,
+   "sec": 50.95,
+   "danger": 2.71,
+   "near": 0.201,
+   "firstHit": 31.9,
+   "hitSeeds": 1
+  },
+  {
+   "stage": 5,
+   "name": "コの字の池",
+   "enemies": 3,
+   "mush": 24,
+   "sec": 42.06666666666667,
+   "danger": 1.43,
+   "near": 0.024,
+   "firstHit": 31.5,
+   "hitSeeds": 1
+  },
+  {
+   "stage": 6,
+   "name": "ふたつの島",
+   "enemies": 3,
+   "mush": 24,
+   "sec": 40.96666666666667,
+   "danger": 4.29,
+   "near": 0.177,
+   "firstHit": 5.8,
+   "hitSeeds": 5
+  },
+  {
+   "stage": 7,
+   "name": "回り道",
+   "enemies": 3,
+   "mush": 24,
+   "sec": 38.8,
+   "danger": 3.14,
+   "near": 0.109,
+   "firstHit": 8.2,
+   "hitSeeds": 5
+  },
+  {
+   "stage": 8,
+   "name": "杭の輪",
+   "enemies": 3,
+   "mush": 24,
+   "sec": 33.9,
+   "danger": 5.31,
+   "near": 0.161,
+   "firstHit": 12.4,
+   "hitSeeds": 5
+  },
+  {
+   "stage": 9,
+   "name": "月の格子",
+   "enemies": 4,
+   "mush": 28,
+   "sec": 25.833333333333332,
+   "danger": 2.32,
+   "near": 0.07,
+   "firstHit": 8.2,
+   "hitSeeds": 4
+  },
+  {
+   "stage": 10,
+   "name": "十字の小道",
+   "enemies": 4,
+   "mush": 28,
+   "sec": 32.65,
+   "danger": 3.68,
+   "near": 0.323,
+   "firstHit": 3.4,
+   "hitSeeds": 5
+  },
+  {
+   "stage": 11,
+   "name": "散り星",
+   "enemies": 4,
+   "mush": 28,
+   "sec": 36.61666666666667,
+   "danger": 4.51,
+   "near": 0.153,
+   "firstHit": 7.4,
+   "hitSeeds": 1
+  },
+  {
+   "stage": 12,
+   "name": "迷い庭",
+   "enemies": 4,
+   "mush": 28,
+   "sec": 90,
+   "danger": 4.67,
+   "near": 0.267,
+   "firstHit": 4,
+   "hitSeeds": 5
+  }
+ ]
+}

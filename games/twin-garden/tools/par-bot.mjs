@@ -107,7 +107,7 @@ function plan(g) {
   return { park, way, k: 0, t: 0 };
 }
 
-export function runStage(i, seed, onStep = null) { // onStep(g) は各 tick の後に呼ぶ（試験でイベントを読む）
+export function runStage(i, seed, onStep = null, opts = {}) { // onStep(g) は各 tick の後に呼ぶ（試験でイベントを読む）。opts.avoid が false なら敵をよけない（不注意な人の代わり、difficulty-audit）
   const g = new Game({ difficulty: 'normal', mode: 'arcade', startStage: i, seed });
   g.lives = 999;
   let pl = null, lastAng = 0, caps0 = 0;
@@ -121,7 +121,7 @@ export function runStage(i, seed, onStep = null) { // onStep(g) は各 tick の�
     if (pl.k >= pl.way.length || g.stats.captures > caps0 || ++pl.t > 60 * 25) pl = null;
     // 敵が近いときは離れる向きを足す（止まっている間は気にしない）
     const avoid = (p, v) => { if (g.freezeT > 0) return v; let x = v.x, y = v.y; for (const e of g.enemies) { if (!e.alive) continue; const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy); if (d < 2.4) { const w = ((2.4 - d) / 2.4) * 3; x += (dx / (d || 1)) * w; y += (dy / (d || 1)) * w; } } const l = Math.hypot(x, y); return l < 1e-6 ? v : { x: x / Math.max(1, l), y: y / Math.max(1, l) }; };
-    r = avoid(g.red, r); b = avoid(g.blue, b);
+    if (opts.avoid !== false) { r = avoid(g.red, r); b = avoid(g.blue, b); }
     g.step({ r, b });
     if (onStep) onStep(g);
   }

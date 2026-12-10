@@ -33,7 +33,7 @@ export class Audio {
       this.ctx = new AC({ latencyHint: 'interactive' });
       this.initGraph(this.ctx);
       const c = this.ctx;
-      this.applyVolume();
+      this.applyVolume(true); // 最初は即座に（なめらかに寄せると、消音・小さい音量でも始まりの 0.1 秒ほどが元の大きさで鳴る）
       this.timer = setInterval(() => this.schedule(), 25);
       // 無音を 1 回鳴らして、iOS の音声を確実に開ける
       const b = c.createBuffer(1, 1, 22050), src = c.createBufferSource(); src.buffer = b; src.connect(c.destination); src.start(0);
@@ -92,12 +92,13 @@ export class Audio {
   }
 
   setVolume(v) { Object.assign(this.vol, v); this.applyVolume(); }
-  applyVolume() {
+  applyVolume(now = false) {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
-    this.master.gain.setTargetAtTime(this.vol.mute ? 0 : this.vol.master, t, 0.02);
-    this.bgmBus.gain.setTargetAtTime(this.vol.bgm, t, 0.02);
-    this.sfxBus.gain.setTargetAtTime(this.vol.sfx, t, 0.02);
+    const set = (g, v) => { if (now) { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(v, t); g.gain.value = v; } else g.gain.setTargetAtTime(v, t, 0.02); };
+    set(this.master, this.vol.mute ? 0 : this.vol.master);
+    set(this.bgmBus, this.vol.bgm);
+    set(this.sfxBus, this.vol.sfx);
   }
 
   /** 一時停止・タブ非表示・VR の追跡喪失: 時計ごと止める（再開すると同じ位置から続く） */

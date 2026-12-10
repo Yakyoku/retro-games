@@ -378,7 +378,11 @@ export class ClimberModel {
     // 腰: 肩の下にぶら下がる振り子
     /* 対角の連動: 右手を伸ばす間は腰を左足の上へ寄せて左脚で押し、右ひざは外へ開く（左手なら逆）。足は足場に残したまま。
        腰のばね（片手のとき 1.4Hz）を通すと伸ばし終わるまでに間に合わなかった（142 回目の計測）ので、ばねの後に足す */
-    this.diag = (this.diag || 0) + (((R.reach && mode === 'climb') ? 1 : 0) - ((L.reach && mode === 'climb') ? 1 : 0) - (this.diag || 0)) * (1 - Math.exp(-dt * 7));
+    this.diag = (this.diag || 0) + (((R.reach && mode === 'climb') ? 1 : 0) - ((L.reach && mode === 'climb') ? 1 : 0) - (this.diag || 0)) * (1 - Math.exp(-dt * 10));
+    /* 腰の対角の寄せ: 持っている腕にゆとりがあるときは 17cm、伸びきりに近い（腕の長さの 87〜92%）ほど 12cm へ戻し、腕の長さを超える（保持点が遠すぎる）ときは寄せない（94% からは手が届ききらない＝やわらかい IK）。
+       一律 17cm では反対側の割合 62→81%・77→89% になるが、肩が保持点から離れて手のずれの最大が 2.7→4.4cm に悪化した（155・191 回目） */
+    { let e = 0; const aL = this.lenArm[0] + this.lenArm[1]; for (const S of ['L', 'R']) { const h = st.hands[S], shp = this.shPrev && this.shPrev[S]; if (h.held && shp) e = Math.max(e, Math.hypot(h.x - shp.x, h.y - 0.092 - shp.y, (h.z ?? 0.08) + 0.045 - shp.z) / aL); }   /* この tick の手の目標と前の tick の肩（つかんだ瞬間の 1 tick も拾う） */
+      const wantG = (0.12 + 0.05 * Math.max(0, Math.min(1, (1.1 - e) / 0.05))) * Math.max(0, Math.min(1, (1.2 - e) / 0.08)); this.diagGain = wantG < (this.diagGain ?? 0.12) ? wantG : (this.diagGain ?? 0.12) + (wantG - (this.diagGain ?? 0.12)) * (1 - Math.exp(-dt * 8)); }   /* 減らすときはすぐ、増やすときはなめらかに */
     const hipT = shoulderC.clone().sub(this.lift).add(V(shake, -this.shoulderOff + dip * 0.04, 0.05)).add(fl.clone().multiplyScalar(0.8));   /* ひるみ: 腰が押される（もとの 0.08 倍では 0.5cm しか動かず見えなかった＝計測） */
     /* 休む足: 両手でつかんで 5 秒以上止まっていると、4〜6 秒ごとに片足を足場から外して軽く浮かせ（体重を反対の足へ）、腰をそちらへ 4cm 寄せる。左右を入れかえて繰り返す */
     { const rest = mode === 'climb' && held === 2 && (st.idle || 0) > 5; this.restT = (this.restT ?? 0) - dt;
@@ -394,7 +398,7 @@ export class ClimberModel {
         allow = Math.min(allow, q2 > 0 ? Math.sqrt(q2) - dz : 0); }   /* もう片方の足場から脚が届かなくなるほどは出さない（出しすぎると反対の足がぶら下がり、足場にいる足の時間が半分になった） */
       need = need > 0.012 ? Math.min(need, Math.max(0, allow)) : 0;   /* いつもの姿勢でも下限のすぐ内側にいることが多く、わずかな押し出しが常にかかって反対の足がぶら下がった（押し出し 93% の時間）ので、1.2cm を超えて足りないときだけ */
       this.kneeZ = (this.kneeZ || 0) + ((need > 0 ? Math.min(0.12, need + (this.kneeZ || 0)) : 0) - (this.kneeZ || 0)) * (1 - Math.exp(-dt * 20)); }
-    const hip = sp.hips.step(hipT, dt, held === 1 ? 1.4 : 2.6, held === 1 ? 0.35 : 0.7).clone().add(this.lift).add(V(0, 0, this.kneeZ)).add(V(-this.diag * 0.12, 0, 0)); /* 手が届かない分の寄せはばねを通さずに足す（ばねを通すと遅れて、つかんだ直後に手が浮いた） */
+    const hip = sp.hips.step(hipT, dt, held === 1 ? 1.4 : 2.6, held === 1 ? 0.35 : 0.7).clone().add(this.lift).add(V(0, 0, this.kneeZ)).add(V(-this.diag * this.diagGain, 0, 0)); /* 手が届かない分の寄せはばねを通さずに足す（ばねを通すと遅れて、つかんだ直後に手が浮いた） */
     const up = shoulderC.clone().sub(hip).normalize();
     const torsoQ = new THREE.Quaternion().setFromUnitVectors(UP, up).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(lean + breath * 0.012 + fl.z * 2.5, twist + fl.x * 1.5, roll * 0.5, 'YXZ')));
     B.hips.position.copy(hip);
@@ -453,6 +457,7 @@ export class ClimberModel {
       const armL = this.lenArm[0] + this.lenArm[1], dvA = w.clone().sub(sh), dA = dvA.length(), ka0 = 0.94 * armL, softA = 0.05 * armL;
       const wS = dA > ka0 ? sh.clone().addScaledVector(dvA, (ka0 + softA * (1 - Math.exp(-(dA - ka0) / softA))) / dA) : w;
       const ik = solveTwoBone(this.lenArm[0], this.lenArm[1], sh, wS, pole);
+      (this.shPrev = this.shPrev || {})[S] = sh.clone();   /* 191 回目: 肩の位置（次の tick の腰の対角の寄せの量に使う） */
       const ref0 = V(0, 0, 1);
       aimBone(B['upper' + S], this.bind['upper' + S], ref0, ik.mid.clone().sub(sh), ik.bend);
       aimBone(B['fore' + S], this.bind['fore' + S], ref0, ik.end.clone().sub(ik.mid), ik.bend);

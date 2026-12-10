@@ -519,6 +519,12 @@ export function rockLandPose(t) {
 }
 // 落ちる速さで縦に少し伸びる（速さの比 0〜1）
 export function rockFallStretch(k) { const sy = 1 + 0.07 * Math.max(0, Math.min(1, k)); return { sy, sx: 1 / Math.sqrt(sy) }; }
+// 3D の岩の姿勢（自走 148 回目: 3D の岩は着地の瞬間から一様に縮んで回るだけで、つぶれ・揺れ戻り・崩れの溜めが無かった）。
+// 2D の rockLandPose / rockFallStretch と同じ量を使い、底（半分の高さ rh）を支点にする。返り値 { sx, sy, dy（中心の下げ）, rz（崩れの傾き）, crumble }
+export function rockPose3d(state, t, k, rh = 0.78) {
+  if (state === 'landed') { const LP = rockLandPose(t), cr = LP.crumble, m = 1 - cr * 0.55; return { sx: LP.sx * m, sy: LP.sy * m, dy: -rh * (1 - LP.sy * m) - cr * 0.25, rz: cr * 0.7, crumble: cr }; }
+  const FS = state === 'fall' ? rockFallStretch(k) : { sx: 1, sy: 1 }; return { sx: FS.sx, sy: FS.sy, dy: 0, rz: 0, crumble: 0 };
+}
 export function rockAddKill(r, enemy) { if (!r.kills.includes(enemy)) { r.kills.push(enemy); return true; } return false; }
 
 // ---------- 緊張の高まり（2D・3D 共通） ----------

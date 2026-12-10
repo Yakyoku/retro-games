@@ -130,6 +130,19 @@ namespace SkywardRuins
             if (page == null) return;
             if (texts)
             {
+                // 表示条件（visible）の変わった行があれば作り直す。タイトルで難易度を「練習」にしても「練習エリア」の行が出ず、
+                // エリアを選べなかった（実ビルドを録画しようとして発見）。選んでいた項目は作り直した後も選んだまま
+                int vis = 0, k = 0; bool same = true;
+                foreach (var it in page.items) { if (it.visible == null || it.visible()) { if (k >= rows.Count || rows[k].item != it) same = false; k++; vis++; } }
+                if (!same || vis != rows.Count)
+                {
+                    var keep = sel >= 0 && sel < rows.Count ? rows[sel].item : null;
+                    Build();   // alloc-ok: 表示する行が変わった時だけ（難易度の切り替えなど）
+                    sel = Mathf.Clamp(sel, 0, Mathf.Max(0, rows.Count - 1));
+                    for (int i = 0; i < rows.Count; i++) if (rows[i].item == keep) { sel = i; break; }
+                    laidFirst = -1; Refresh(false);
+                    return;
+                }
                 textAt = Time.unscaledTime;
                 if (page.header != null) { string h = page.header(); if (header.text != h) header.text = h; }
                 if (page.footer != null) { string f = page.footer(); if (footer.text != f) footer.text = f; }

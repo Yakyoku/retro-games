@@ -349,6 +349,18 @@ export class ClimberModel {
   update(dt, st) {
     dt = Math.min(dt, 0.05);
     this.t += dt;
+    /* 腕を振ってほぐす（202 回目）: 両手でつかんで 12 秒以上止まっていると、10〜16 秒おきに片手（左右交互）を保持点から離して腰の横へ下ろし、2.3 秒ぷらぷら振ってから戻す（下ろす 0.5 秒・戻す 0.65 秒）。
+       登る人が待つ間にいちばんよくするしぐさ（前腕の張りをほぐす）。遊びの上では両手ともつかんだまま（見た目だけ）。あくびとは重ねない。動き出したらすぐ戻す */
+    { const real = st.hands, can = (st.mode || 'climb') === 'climb' && real.L.held && real.R.held && !real.L.reach && !real.R.reach && (st.idle || 0) > 12;
+      if (this.yawnP != null) { /* あくびの間は待つ（間隔は数えない） */ } else if (!can) { this.shakeNext = null; if (this.shakeP != null && this.shakeP < 2.8) this.shakeP = 2.8; } else if (this.shakeNext == null) this.shakeNext = 1 + Math.random() * 2;
+      if (can && this.shakeP == null && this.yawnP == null && (this.shakeNext -= dt) <= 0) { this.shakeP = 0; this.shakeS = this.shakeS === 'L' ? 'R' : 'L'; this.shakeNext = 10 + Math.random() * 6; }
+      this.shakeK = 0;
+      if (this.shakeP != null) { const t = this.shakeP, sm = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }, k = t < 0.5 ? sm(t / 0.5) : t < 2.8 ? 1 : sm((3.45 - t) / 0.65); this.shakeK = k;
+        const S = this.shakeS, sg = S === 'L' ? -1 : 1, h = real[S], w = Math.max(0, Math.min(1, (t - 0.4) / 0.3)) * Math.max(0, Math.min(1, (2.8 - t) / 0.3)), osc = Math.sin(t * 2 * Math.PI * 4.2) * w;
+        const down = { x: st.body.x + sg * 0.3 + osc * 0.035, y: st.body.y - 0.62 + Math.abs(osc) * 0.05, z: 0.36 };
+        const hk = { ...h, x: h.x + (down.x - h.x) * k, y: h.y + (down.y - h.y) * k, z: (h.z ?? 0.08) + (down.z - (h.z ?? 0.08)) * k, held: k < 0.02, reach: false, curl: 0.95 - 0.75 * k, shake: true };
+        st = { ...st, hands: { ...real, [S]: hk } };
+        this.shakeP += dt; if (this.shakeP >= 3.45) this.shakeP = null; } }
     const B = this.B, sp = this.sp, by = st.body.y, z0 = 0.34;
     /* 重心を支えの上に残す（199 回目）: 片手でつかんでもう片手を伸ばしている間、遊びの体は伸ばす先へ寄るが（片手のとき 35%）、見た目の体はつかんだ手の側に残す。
        重心が支えの外へ出ていた場面の中央で、遊びの体は支えの端から 0.34m 伸ばす側にあった（計測）。伸ばす腕が届かなくなる分は、下の届かない分の寄せが戻す */
@@ -368,7 +380,7 @@ export class ClimberModel {
     const L = st.hands.L, R = st.hands.R;
     const held = (L.held ? 1 : 0) + (R.held ? 1 : 0);
     // 片手が続くと疲れて震える・肩がすくむ
-    this.oneHandT = held === 1 && mode === 'climb' ? this.oneHandT + dt : Math.max(0, this.oneHandT - dt * 3);
+    this.oneHandT = held === 1 && mode === 'climb' && !this.shakeK ? this.oneHandT + dt : Math.max(0, this.oneHandT - dt * 3);
     this.zapT = Math.max(0, (this.zapT || 0) - dt); const zap = Math.min(1, this.zapT / 0.3);   /* 感電: 0.7 秒しびれて小刻みにふるえる */
     const tremor = Math.min(1, this.oneHandT / 2.5), shake = Math.sin(this.t * 41) * 0.004 * tremor ; this.zapJ = Math.sin(this.t * 70) * zap;   /* しびれのふるえはばねを通すと消えるので、骨へ直接足す */
     const rollT = Math.max(-0.38, Math.min(0.38, -(R.y - L.y) * 0.4)) + (mode === 'fall' ? Math.sin(this.t * 9) * 0.3 : 0);
@@ -380,11 +392,11 @@ export class ClimberModel {
     const fl = sp.flinch.step(V(), dt, 3, 0.5);
     const ctch = this.sp.catch ? this.sp.catch.step(0, dt, 2.6, 0.32) : 0; this.catchY = ctch;
     shoulderC.add(V(fl.x * 0.9, fl.y * 0.9 + dip * 0.05 + ctch, fl.z * 0.4));   /* 当たったら上体ごと押される・すくむ（手は保持点に残り、腕が届かない分は後の補正で寄せる） */
-    /* 長い待機のあくび（200 回目）: 両手でつかんで 20 秒以上止まっていると、2.6 秒のあくび（終わってから 15〜25 秒おき）（口を大きく開け、目を細め、頭を少し後ろへ倒し、肩を上げる）。
+    /* 長い待機のあくび（201 回目）: 両手でつかんで 20 秒以上止まっていると、2.6 秒のあくび（終わってから 15〜25 秒おき）（口を大きく開け、目を細め、頭を少し後ろへ倒し、肩を上げる）。
        見回し（3 秒〜）・休む足（5 秒〜）より間隔の長い大きなしぐさ。動き出したらすぐやめる（0.25 秒で戻す） */
-    { const can = mode === 'climb' && held === 2 && (st.idle || 0) > 20 && !this.zapT;
-      if (!can) { this.yawnNext = null; if (this.yawnP != null) this.yawnP = Math.max(this.yawnP, 2.35); } else if (this.yawnNext == null) this.yawnNext = Math.random() * 3;
-      if (can && this.yawnP == null && (this.yawnNext -= dt) <= 0) { this.yawnP = 0; this.yawnNext = 15 + Math.random() * 10; }
+    { const can = mode === 'climb' && (held === 2 || this.shakeP != null) && (st.idle || 0) > 20 && !this.zapT;
+      if (this.shakeP != null) { /* 腕をほぐしている間は待つ */ } else if (!can) { this.yawnNext = null; if (this.yawnP != null) this.yawnP = Math.max(this.yawnP, 2.35); } else if (this.yawnNext == null) this.yawnNext = Math.random() * 3;
+      if (can && this.yawnP == null && this.shakeP == null && (this.yawnNext -= dt) <= 0) { this.yawnP = 0; this.yawnNext = 15 + Math.random() * 10; }
       let e = 0; if (this.yawnP != null) { const t = this.yawnP, sm = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }; e = t < 0.6 ? sm(t / 0.6) : t < 1.8 ? 1 : sm((2.6 - t) / 0.8); this.yawnP += dt; if (this.yawnP >= 2.6) this.yawnP = null; }
       this.yawnE = e; }
     const shrug = sp.shrug.step(tremor * 0.6 + (mode === 'fall' ? 1 : 0) + this.yawnE * 0.5, dt, 3, 0.7);

@@ -120,7 +120,10 @@ export class Audio {
   playSong(name, restart = false, fromBeat = 0, tempo = 1, delay = 0) {
     if (!this.ctx || !SONGS[name]) return;
     if (this.song && this.song.name === name && !restart) return;
-    this.stopSong(delay > 0 ? this.ctx.currentTime + delay : 0);
+    // 遅れて切り替えるとき（強化の終わりの次の拍の頭など）は、前の曲をその時刻まで先に予約しておく。
+    // 予約は 0.18 秒先までしかしないので、そのままだと切り替えまでの残り（最大 1 拍）が無音になった
+    if (delay > 0 && this.song) this.schedule(this.song, this.ctx.currentTime + 0.06 + delay);
+    this.stopSong(delay > 0 ? this.ctx.currentTime + 0.06 + delay : 0);
     const p = this.prep(name);
     const spb = 60 / (p.bpm * tempo);
     fromBeat = p.loop ? ((fromBeat % p.length) + p.length) % p.length : 0;
@@ -143,10 +146,9 @@ export class Audio {
     this.song = null;
   }
 
-  schedule() {
-    const s = this.song;
+  schedule(s = this.song, until = 0) {
     if (!s || !this.ctx || this.ctx.state !== 'running') return;
-    const ahead = this.ctx.currentTime + 0.18;
+    const ahead = until ? until - 1e-6 : this.ctx.currentTime + 0.18;
     const { p, spb } = s;
     for (let k = 0; k < p.tracks.length; k++) {
       const tr = p.tracks[k];
@@ -167,7 +169,7 @@ export class Audio {
         else this.tone(tr.wave, midiHz(n.midi), at, n.d * spb, v, this.bgmBus, s.nodes);
       }
     }
-    if (!p.loop && s.idx.every((v, j) => v >= p.tracks[j].notes.length) && this.ctx.currentTime > s.t0 + p.length * spb + 0.3) this.song = null;
+    if (!p.loop && s.idx.every((v, j) => v >= p.tracks[j].notes.length) && this.ctx.currentTime > s.t0 + p.length * spb + 0.3 && s === this.song) this.song = null;
     if (s.nodes.length > 64) s.nodes.splice(0, s.nodes.length - 64);
   }
 

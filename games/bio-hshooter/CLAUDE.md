@@ -615,6 +615,8 @@ games/bio-hshooter/
 - 2026-12-10 14:05 自走 185 回目（動き 9 のまま、22 番 9→10）: 揺れ物。world.js の updateChains(m, e, dt, s) に媒質: 1 刻みの残り速度 exp(−(12.64+(drag−2.2))·h)（空気は従来の 0.9）、
   浮き lift×0.35×(i/n)、ゆらぎ 0.8×(1+sway×0.6)、花芯は heartbeat で根元から外へ。tools/motion.mjs の tendril に TST=面 を追加、双子の e.hy=0（自走 171 以降 B だけ上を向き settle 3 秒と出ていた）。
   そこで見つかった不具合: 向きの先読み（自走 171）が急停止で後ろを向く → 減速中は τ ≤ 0.5|v|²/(−a·v)。ずれの中央値は変わらず、ポップ 0。
+- 2026-12-10 14:35 自走 186 回目（動き 9 のまま、23 番 9→10）: 物とのやりとり。world.js の消えたアイテム: 届いたコマ（w≥1）は u.arrived にして自機の上に大きさ 12% で残し、次のコマで消して this.player.gulp(1)。
+  models.js buildPlayer に gulp()（ばね w26・ζ0.42 に速さ 5.5 を足し、body.scale = squashY(1+clamp(x, −0.12, 0.16))、風防 +1.4×glow（減衰 9））。tools/motion.mjs の itemPickup: 距離 0 を || で捨てていた（30fps の 0.3u は誤り）、gulpY・gulpVolErr を追加 → 最後に見える距離 0、縦 +10.7〜11.5%、体積のずれ 0。
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

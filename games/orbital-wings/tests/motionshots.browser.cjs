@@ -277,6 +277,37 @@ const OUT = process.argv[2] || '.';
     return sh.c.toDataURL();
   });
   { const st = await pg.evaluate(() => window.__bfStats || null); if (st) { fs.writeFileSync(path.join(OUT, 'boss-flinch-diff.json'), JSON.stringify(st, null, 1)); console.log('boss-flinch-diff', JSON.stringify(st.map((r) => r.changed))); } }
+  // F6. 崩れが爆発の光の下でどれだけ見えているか（shared/react.js crumble）: ウォーカーを右向きの弾で倒した後の 1〜5 フレームで、
+  // 「崩れあり」と「同じ瞬間を崩れなしで描いたもの」の差の画素数を、倒す前のウォーカーの見える画素数（いる／いないの差）と比べる。
+  // 1 段目 = ふつう、2 段目 = 差（桃色 = 崩れで見えている画素）。爆発の効果を止めた場合も数だけ出す
+  await save('motion-crumble-visible.png', async () => {
+    const sh = __sheet(5, 2, 200), R = __ow.renderer, res = {};
+    const grab = () => R.canvas.getContext('2d').getImageData(0, 0, R.canvas.width, R.canvas.height);
+    const diff = (a, b, box) => { let n = 0; const d = new ImageData(a.width, a.height); for (let y = 0; y < a.height; y++) for (let x = 0; x < a.width; x++) { const i = (y * a.width + x) * 4; const dd = Math.abs(a.data[i] - b.data[i]) + Math.abs(a.data[i + 1] - b.data[i + 1]) + Math.abs(a.data[i + 2] - b.data[i + 2]); const inb = x >= box[0] && x < box[2] && y >= box[1] && y < box[3]; if (dd > 60 && inb) { n++; d.data[i] = 255; d.data[i + 1] = 60; d.data[i + 2] = 200; } else { const l = (a.data[i] + a.data[i + 1] + a.data[i + 2]) / 9; d.data[i] = d.data[i + 1] = d.data[i + 2] = l; } d.data[i + 3] = 255; } return { n, d }; };
+    for (const nofx of [false, true]) {
+      __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true;
+      const find = () => g.enemies.find((e) => e.type === 'walker' && !e.dead && e.anchor === 'f' && !(e.jump > 0) && e.x > g.camX + 8 && e.x < g.camX + 24);
+      let e = null; for (let i = 0; i < 9000 && !(e = find()); i++) __run(1, { my: 0.2 }); __runR(4);
+      const S = R.S, cvH = R.canvas.height / S, box = [Math.floor((e.x - 2.5 - R.cam) * S), Math.floor((cvH - e.y - 2.5) * S), Math.ceil((e.x + 2.5 - R.cam) * S), Math.ceil((cvH - e.y + 2.5) * S)];
+      // 倒す前: ウォーカーの見える画素（いる／いないの差）
+      let now = R.lastNow; R.render(g, 1, now); const a0 = grab(); const keepDead = e.dead; e.dead = true; R.render(g, 1, now); const b0 = grab(); e.dead = keepDead; R.render(g, 1, now);
+      const base = diff(a0, b0, box).n;
+      if (nofx) { R.fx._ex = R.fx.explode; R.fx.explode = () => {}; R.fx._fl = R.fx.flash; R.fx.flash = () => {}; }
+      e.hitVx = 0.5; e.hitVy = 0; g.kill(e); const rows = [];
+      for (let k = 1; k <= 5; k++) {
+        __runR(1); now = R.lastNow; const a = grab(); const W = R.wrecks; R.wrecks = []; R.render(g, 1, now); const b = grab(); R.wrecks = W.map((w) => ({ ...w, t: w.t - 0 })); R.render(g, 1, now);
+        const q = diff(a, b, box); rows.push(+(q.n / (base || 1)).toFixed(3));
+        if (!nofx) { __snap(sh, `+${k}t`, e.x, e.y, 5, now); }
+        if (!nofx) { const tmp = document.createElement('canvas'); tmp.width = q.d.width; tmp.height = q.d.height; tmp.getContext('2d').putImageData(q.d, 0, 0); window.__cvTmp = (window.__cvTmp || []); window.__cvTmp.push({ tmp, x: e.x, y: e.y, lab: `差 +${k}t ${Math.round(q.n / (base || 1) * 100)}%` }); }
+      }
+      if (nofx) { R.fx.explode = R.fx._ex; R.fx.flash = R.fx._fl; }
+      res[nofx ? 'noFx' : 'normal'] = { basePixels: base, visibleRatioByFrame: rows };
+    }
+    const S = R.S, cvH = R.canvas.height / S;
+    for (const q of window.__cvTmp || []) { const px = (q.x - R.cam) * S, py = (cvH - q.y) * S, half = 2.5 * S, i = sh.n++, cx = (i % sh.cols) * sh.cell, cy = Math.floor(i / sh.cols) * (sh.cell + 26); sh.x.drawImage(q.tmp, px - half, py - half, half * 2, half * 2, cx, cy, sh.cell, sh.cell); sh.x.fillStyle = '#fff'; sh.x.font = '14px sans-serif'; sh.x.fillText(q.lab, cx + 6, cy + sh.cell + 18); }
+    window.__crumbleVis = res; return sh.c.toDataURL();
+  });
+  { const st = await pg.evaluate(() => window.__crumbleVis || null); if (st) { fs.writeFileSync(path.join(OUT, 'crumble-visible.json'), JSON.stringify(st, null, 1)); console.log('crumble-visible', JSON.stringify(st)); } }
   // G. 当たった向きのひるみ（正面の弾・斜め上からのミサイル。1 tick ごと）と、倒した時の破片の向き
   await save('motion-hit.png', async () => {
     __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true;

@@ -1,0 +1,22 @@
+{
+ "normal": {
+  "basePixels": 1256,
+  "visibleRatioByFrame": [
+   0.982,
+   0.811,
+   0.67,
+   0.1,
+   0.007
+  ]
+ },
+ "noFx": {
+  "basePixels": 1246,
+  "visibleRatioByFrame": [
+   0.793,
+   0.638,
+   0.535,
+   0.423,
+   0.047
+  ]
+ }
+}

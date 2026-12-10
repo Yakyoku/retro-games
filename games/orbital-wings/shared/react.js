@@ -22,7 +22,7 @@ export function flinch(st, e, dt) {
 }
 // 撃破の崩れ（見た目だけ）: 中型以上（半径 0.7 以上）の敵は、倒れた瞬間に弾の向きへ傾きながら押されて縮み、5 フレームで消える
 // （爆発の火の塊の下で形が崩れて見える）。地面・天井に付いた敵は押される量を半分に。小型は従来どおり爆発で消える
-export const CRUMBLE = { dur: 5 / 60, minR: 0.7, tilt: 0.5, push: 0.35, shrink: 0.3 };
+export const CRUMBLE = { dur: 5 / 60, minR: 0.7, tilt: 0.5, push: 0.35, shrink: 0.3, overFx: 3 / 60 };   // overFx: 最初の 3 フレームは爆発の光の上に描く（12/10）
 export const crumbles = (e) => !e.boss && (e.r || 0) >= CRUMBLE.minR && e.type !== 'tentacle';   // 触手は根元が地面に付いているので除く（先端だけ爆発で消える）
 export function crumble(c, dt) {
   c.t = (c.t || 0) + dt;

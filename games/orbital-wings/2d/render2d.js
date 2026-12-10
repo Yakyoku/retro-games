@@ -11,7 +11,7 @@ import { install as installBg } from './background2d.js';
 import { Sprites, lerp, clamp, TAU } from './kit2d.js';
 import { Fx, matOf } from './fx2d.js';
 import { drawPlayer, drawCapsule, drawShot, drawBullet, drawEnemy } from './sprites2d.js';
-import { crumble, crumbles } from '../shared/react.js';
+import { crumble, crumbles, CRUMBLE } from '../shared/react.js';
 import { kickEvent, rockImpact } from '../shared/sway.js';
 import { drawBoss, bossCollapse } from './bosses2d.js';
 
@@ -153,11 +153,13 @@ export class Render2D {
     separate(g.enemies, (e) => e._v || (e._v = {}), dt);   // 小型機の重なりを見た目だけ離す（shared/crowd.js）
     for (const e of g.enemies) this.drawEnemy(e, g, alpha);
     this.seenE = g.enemies.slice();
+    // 崩れ: 最初の 3 フレーム（CRUMBLE.overFx）は爆発の火・光の上に描く（光の下に隠れて崩れが見えなかったため。12/10 計測: 光の下では形の 9〜27% しか見えない）。残りは従来どおり火の下
+    const wrOver = [];
+    const drawWreck = (w, c) => { const e = w.e, x = e.x, y = e.y; ctx.save(); ctx.globalAlpha = c.alpha; ctx.translate(x + c.dx, y + c.dy); ctx.rotate(c.rot); ctx.scale(c.s, c.s); ctx.translate(-x, -y); drawEnemy(this, e, x, y); ctx.restore(); ctx.globalAlpha = 1; };
     if (this.wrecks && this.wrecks.length) this.wrecks = this.wrecks.filter((w) => {
       const c = crumble(w, dt); if (!c) return false;
-      const e = w.e, x = e.x, y = e.y;
-      ctx.save(); ctx.globalAlpha = c.alpha; ctx.translate(x + c.dx, y + c.dy); ctx.rotate(c.rot); ctx.scale(c.s, c.s); ctx.translate(-x, -y);
-      drawEnemy(this, e, x, y); ctx.restore(); ctx.globalAlpha = 1; return true;
+      if (w.t <= CRUMBLE.overFx + 1e-6) wrOver.push([w, c]); else drawWreck(w, c);
+      return true;
     });
     fx.update(dt);
     const tx = (-cam + shx) * S, ty = (VIEW_H + shy) * S;
@@ -165,6 +167,7 @@ export class Render2D {
     this.trackCapsules(g);
     for (const c of g.capsules) drawCapsule(this, c);
     fx.draw(ctx, 1, cam - 3, cam + VIEW_W + 3, S, tx, ty);
+    for (const [w, c] of wrOver) drawWreck(w, c);
     drawPlayer(this, g);
     for (const s of g.shots) drawShot(this, s);
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';

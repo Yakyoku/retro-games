@@ -140,6 +140,10 @@ export class World {
     this.envRT?.dispose();
     this.stageRoot = null;
   }
+  /** 予告のあいだ落下物を持つ位置（185 回目）: 住人が窓台の少し上・胸の前に持ち（小さくゆする）、最後の 0.4 秒で窓の外の落とし始めの位置（ゲームの it.x, it.y, it.z）へ運んで手を離す。
+   *  以前は物が窓の中ほどに浮いていて住人の手から 38cm（最大 72cm）離れ、落ちる瞬間に 1 tick で 52cm 跳んでいた */
+  dropHoldPos(it, w) { const hold = V(w.x, w.y + WIN.y0 + 0.2 + Math.sin(performance.now() / 90) * 0.015, 0.14), rel = V(it.x, it.y, it.z);
+    return hold.lerp(rel, smooth01(1 - it.t / 0.4)); }
   itemModel(it) {
     let m = this.items.get(it.id);
     if (!m) { m = this.itemPool[it.item].pop() || makeItem(it.item, this.env); this.stageRoot.add(m); this.items.set(it.id, m); m.userData.kind = it.item; }
@@ -243,7 +247,7 @@ export class World {
     const useRes = (x, y, z, mode, k, pref = 0, grip = null) => { let idx = pref % 2; if (used.has(idx)) idx = [0, 1, 2].find((i) => !used.has(i)); const rm = this.residents[idx]; if (!rm) return; used.add(idx); ri = used.size; rm.group.visible = true; rm.group.position.set(x, y, z); rm.group.rotation.y = 0; rm.update(dt, mode, k, grip); };
     for (const it of hz.items) {
       const w = b.windows[it.win];
-      if (it.phase === 'warn') { useRes(w.x, w.y + WIN.y0 - 0.25, 0.02, 'lean', 0, it.win); if (!pipNext) pipNext = { x: w.x, y: w.y + WIN.y0 - 0.25, win: it.win }; }
+      if (it.phase === 'warn') { const p = this.dropHoldPos(it, w); useRes(w.x, w.y + WIN.y0 - 0.25, 0.02, 'lean', 0, it.win, { L: p.clone().add(V(-0.1, -0.02, 0)), R: p.clone().add(V(0.1, -0.02, 0)) }); if (!pipNext) pipNext = { x: w.x, y: w.y + WIN.y0 - 0.25, win: it.win }; }
     }
     const pipOk = flat && !view.noPip;   /* 小窓はプレイ中の通常画面だけ（タイトルの実演や結果画面には出さない） */
     this.pip = pipOk && !(view.sinceHit < 1.8) ? pipNext : null;   /* 当たった直後は「何が・どこに」の文が同じ場所に出るので、小窓は出さない */
@@ -253,7 +257,7 @@ export class World {
     const live = new Set();
     for (const it of hz.items) {
       live.add(it.id); const m = this.itemModel(it);
-      if (it.phase === 'warn') { const w = b.windows[it.win]; m.position.set(w.x, w.y + WIN.y0 + 0.75 + Math.sin(performance.now() / 90) * 0.02, 0.15); m.rotation.set(0, 0, 0); }
+      if (it.phase === 'warn') { const w = b.windows[it.win]; m.position.copy(this.dropHoldPos(it, w)); m.rotation.set(0, 0, 0); }
       else { m.position.set(it.x, it.y, it.z); m.rotation.set(it.rot, it.rot * 0.7, 0); }
     }
     for (const [id, m] of this.items) if (!live.has(id)) { m.visible = false; this.itemPool[m.userData.kind].push(m); this.items.delete(id); }

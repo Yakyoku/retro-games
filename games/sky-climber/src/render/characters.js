@@ -597,6 +597,7 @@ export class ResidentModel {
     if (oy && mode === 'lean') { own.L = own.R = { arm: V(-0.4, 0, -0.4), el: -2.1, tw: 1.6 }; B.head.rotation.x += Math.sin(this.t * 2.2) * 0.08; }
     if (!oy && mode === 'lean') own.R = { arm: V(-2.75, 0, 0.35), el: -1.0 + Math.sin(this.t * 11) * 0.45 };
     if (!oy && mode === 'close') { own.L = { arm: V(-1.55, 0, 0.3), el: -1.65 + Math.sin(this.t * 13) * 0.3 }; if (grip) grip = { R: grip.R }; }
+    if (mode === 'lean' && grip) { if (oy) own.L = own.R = null; else { grip = { L: grip.L }; own.L = null; } }   /* 落下物を持つ（185 回目）: おやじは腕組みをやめて両手で、おばちゃんは左手で持って右手は振ったまま */
     this.gesture = { L: !!own.L, R: !!own.R };
     /* 桟が腕の届く距離（腕の長さの 0.97 倍）より 3cm 以上遠いあいだは窓棒を使う（183 回目: 閉め始めは桟まで最大 41cm 届かず、手が宙をつかんでいた。体ごと持ち上げる案は、
        腰から下のない住人の体が窓の中に浮いて見えたのでやめた）。右手は桟の方へ届くだけ伸ばし、棒の鉤を桟にかける。おやじは左手で棒の下を持つ */

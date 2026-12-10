@@ -36,6 +36,8 @@ try {
   while (Date.now() - t0 < minutes * 60000) {
     const flow = await page.evaluate(() => document.documentElement.getAttribute('data-sr-flow'));
     if (flow !== lastFlow) { result.flowChanges++; lastFlow = flow; }
+    // 状態を知らせない古いビルドでは、10 秒ごとに決定キーを送ってタイトル・結果から始め直す（遊んでいる間の決定キーは何もしない）
+    if (flow === null && (Date.now() - t0) % 10000 < 1100) { result.restarts++; await page.keyboard.press('Enter'); }
     if (flow === 'title' || flow === 'result') { result.restarts++; await page.keyboard.press('Enter'); await page.waitForTimeout(flow === 'title' ? 3000 : 1200); }
     if (Date.now() - t0 >= nextSample) {
       nextSample += 15000;

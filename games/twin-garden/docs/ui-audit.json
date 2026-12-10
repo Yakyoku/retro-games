@@ -4,7 +4,7 @@
   "w": 375,
   "h": 667,
   "scene": "メニュー:title",
-  "texts": 54,
+  "texts": 56,
   "issues": []
  },
  {
@@ -140,7 +140,7 @@
   "w": 667,
   "h": 375,
   "scene": "メニュー:title",
-  "texts": 54,
+  "texts": 56,
   "issues": []
  },
  {
@@ -276,7 +276,7 @@
   "w": 1024,
   "h": 768,
   "scene": "メニュー:title",
-  "texts": 54,
+  "texts": 56,
   "issues": []
  },
  {
@@ -412,7 +412,7 @@
   "w": 1280,
   "h": 800,
   "scene": "メニュー:title",
-  "texts": 54,
+  "texts": 56,
   "issues": []
  },
  {
@@ -548,7 +548,7 @@
   "w": 1920,
   "h": 1080,
   "scene": "メニュー:title",
-  "texts": 54,
+  "texts": 56,
   "issues": []
  },
  {

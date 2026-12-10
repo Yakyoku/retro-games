@@ -11,6 +11,10 @@ export const OTHER_SITE = {
 
 export function stripRuby(s) { return String(s).replace(/\[([^|\]]+)\|[^\]]+\]/g, '$1'); }
 
+/** はじめての人か（練習を 1 つも終えておらず、本番の得点もない） */
+export function isFirstTime(st) { return st.lessonsDone === 0 && !st.high.easy && !st.high.normal && !st.high.hard; }
+export const FIRST_HINT = 'はじめてなら ここから';
+
 const pct = (v) => `${Math.round(v * 100)}%`;
 
 export function buildMenu(app, id) {
@@ -23,12 +27,14 @@ export function buildMenu(app, id) {
       items: [
         ...(vr && app.xrSupported && !app.inXR ? [{ label: '[VR|ブイアール]で遊ぶ', ruby: true, act: () => app.enterVR() }] : []),
         { label: 'はじめる', act: () => app.openMenu('difficulty') },
-        { label: '[練習|れんしゅう]', act: () => app.openMenu('practice') },
+        { label: '[練習|れんしゅう]', ...(isFirstTime(st) ? { desc: FIRST_HINT } : {}), act: () => app.openMenu('practice') },
         { label: '[設定|せってい]', act: () => app.openMenu('settings') },
         { label: '[記録|きろく]', act: () => app.openMenu('records') },
         { label: '[遊|あそ]び[方|かた]', act: () => app.openMenu('howto') },
         ...(app.inXR ? [] : [{ label: OTHER_SITE[app.variant].label, act: () => { location.href = OTHER_SITE[app.variant].url; } }]),
       ],
+      // はじめての人（練習も本番もまだ）は「練習」を選んだ状態で開く
+      ...(isFirstTime(st) ? { focus: vr && app.xrSupported && !app.inXR ? 2 : 1 } : {}),
     };
     case 'difficulty': return {
       id, title: '[難|むずか]しさを[選|えら]ぶ', back: 'title',
@@ -49,6 +55,8 @@ export function buildMenu(app, id) {
           ...STAGES.slice(0, reached).map((s) => ({ label: `${s.number}[面|めん] [${s.name}|${s.ruby}]`, desc: `${'★'.repeat(st.stars[s.number] || 0)}${'☆'.repeat(3 - (st.stars[s.number] || 0))}　[練習|れんしゅう][最高|さいこう] ${st.practice[s.number] || 0}`, act: () => app.startGame('normal', 'stagePractice', s.index) })),
           { label: '[戻|もど]る', act: () => app.openMenu('title') },
         ],
+        // まだ終えていない最初の練習を選んだ状態で開く（全部終えたら先頭）
+        focus: st.lessonsDone < LESSONS.length ? st.lessonsDone : 0,
       };
     }
     case 'settings': return {

@@ -433,7 +433,7 @@ export function createActors(R, A, fx, terrain) {
   const coreMood = { game: {}, port: {} }, arcMood = { game: {}, port: {} };
   // ── 敵の顔つき: 種類ごとに目の数・位置・大きさが違う。自機を目で追い、撃たれると目をつぶる ──
   // ── 敵の顔つき: 種類ごとに目の数・位置・大きさが違う（並びは faces.js）。自機を目で追い、撃たれると目をつぶる ──
-  const PUPIL = { spinner: 'v', slicer: 'h', twinL: 'o', twinR: 'o', twinM: 'o' };
+  const PUPIL = { slicer: 'h', /* 196 回目: spinner の縦の細い瞳は「赤い印」に見えて目と読めなかったので丸に戻す */ twinL: 'o', twinR: 'o', twinM: 'o' };
   function face(c, e, s, x, y, sc, fl, F) {
     const eyes = eyeLayout(e.type, F.portrait); if (!eyes) return;
     const rot = (e.type === 'scout' || e.type === 'diver' ? s.rot || 0 : 0) + (e.type === 'diver' || /^twin/.test(e.type) ? 0 : s.ln || 0), cs = Math.cos(rot), sn = Math.sin(rot), two = eyes.length > 1;

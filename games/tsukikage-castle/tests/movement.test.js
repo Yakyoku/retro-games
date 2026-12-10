@@ -589,3 +589,23 @@ test('走り（歩幅）: 1 周期の歩幅は 2m 前後で歩数は 1 分 250 �
   }
   assert.ok(worst < 10, `走り→跳ぶの最初のコマ ${worst.toFixed(1)}cm`);
 });
+
+test('ジャンプ着地（その場）: 補間をかけても着地の後に足が床から浮かず、後ろへたたんだ足は床を滑らずに弧を描いて立ち位置へ置かれ、腰は落ちてきた勢いで沈む', async () => {
+  const { knightPose, knightJoints, smoothPose, BONES, LAND_STEP } = await import('../shared/anim.js');
+  const g = createGame({ noEnemies: true, stage: 0 }); for (let i = 0; i < 400 && g.mode !== 'play'; i++) step(g, {});
+  const p = g.player; let t = 0, kp = null, air = false; const rec = [];
+  for (const [inp, n] of [[{}, 30], [{ jump: true }, 1], [{}, 80]]) for (let i = 0; i < n; i++) {
+    step(g, inp); t += TICK; const T = knightPose(p, t); kp = smoothPose(kp, T, TICK, p);
+    if (p.state === 'fall') air = true;
+    if (air && p.state === 'idle') { const J = knightJoints(kp, 1), R = knightJoints(T, 1); rec.push({ st: p.st, F: J.legF[1], B: J.legB[1], hip: J.hip[1], tB: R.legB[1] }); }
+  }
+  assert.ok(rec.length > 25, `着地の後のコマ ${rec.length}`);
+  const lowest = Math.max(...rec.map((r) => Math.min(r.F[1], r.B[1]) - BONES.foot));
+  assert.ok(lowest < 0.002, `いちばん低い足の浮き ${(lowest * 103.7).toFixed(1)}cm`);
+  // 後ろの足: 床に着いている間（床＋0.5cm 以内）に前後へ動かない（滑らない）、置き終わりで立ち位置
+  let slide = 0; for (let i = 1; i < rec.length; i++) if (rec[i].B[1] < BONES.foot + 0.005 && rec[i - 1].B[1] < BONES.foot + 0.005) slide = Math.max(slide, Math.abs(rec[i].B[0] - rec[i - 1].B[0]));
+  assert.ok(slide < 0.005, `後ろの足の床の上の滑り ${(slide * 103.7).toFixed(1)}cm`);
+  const mid = rec.find((r) => r.st >= LAND_STEP / 2); assert.ok(mid.B[1] > BONES.foot + 0.02, '運ぶ途中は浮いている');
+  const done = rec.find((r) => r.st >= LAND_STEP + 0.02); assert.ok(Math.hypot(done.B[0] - done.tB[0], done.B[1] - done.tB[1]) < 0.01, '置き終わりで立ち位置');
+  assert.ok(rec[1].hip < rec[0].hip, '着地の後も腰は沈み続ける');
+});

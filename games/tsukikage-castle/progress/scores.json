@@ -122,7 +122,7 @@
       "name": "動き",
       "desc": "騎士と敵の動きを 32 の観点で実測して採点（足の位置の記録・グラフ・連続撮影）。点数は対象外を除いた平均の切り捨て",
       "score": 8,
-      "reason": "対象外 7 観点を除く 25 観点の平均 8.72。9 点は 歩き・走り・方向転換・待機・上下半身連動・つなぎ・接触・反応と重さ・視線・やられ・カメラ・足首つま先・口目・揺れ物・足音タイミング・重心・アニメ原則・低スペック、残り 7 観点 8。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・stop-steps・land-run・hit-dir・run-stride",
+      "reason": "対象外 7 観点を除く 25 観点の平均 8.76。9 点は 歩き・走り・方向転換・ジャンプ着地・待機・上下半身連動・つなぎ・接触・反応と重さ・視線・やられ・カメラ・足首つま先・口目・揺れ物・足音タイミング・重心・アニメ原則・低スペック、残り 6 観点 8。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・stop-steps・land-run・hit-dir・run-stride・land-idle",
       "plan": [
         "騎士は拾う動作を入れる（拾い物に触れた瞬間に手を伸ばす）。",
         "足音を床の材質（土・石・木・水たまり）で変え",
@@ -153,8 +153,9 @@
         },
         {
           "name": "ジャンプ着地",
-          "score": 8,
-          "reason": "放物線の当てはめ誤差 1.27cm・頂点 1.62u。着地の沈み込みは落ちてきた速さに比例（landK 0.3〜1.5・0.085〜0.145 秒）。沈む間、床に着いた足は同じ場所に残り膝で受ける（2 本の骨の逆運動学）。直す前は待機で床に 4.1cm めり込み・走りで接地足が 6.3cm 浮き・振り出しの足が 2.6cm めり込んでいた → 床からのずれ 0.5cm 未満（tests/movement.test.js、land-feet）。踏み切りは伸びだけで溜めのコマはない（操作の遅れを作らないため）"
+          "score": 9,
+          "reason": "放物線の当てはめ誤差 1.27cm・頂点 1.62u。沈み込みは落ちてきた速さに比例（landK 0.3〜1.5）、揺り戻しあり（land-overshoot）。走りへの着地は 1 コマ 9cm までで足を合わせる（land-run）。その場の着地は描く前の補間で足が 5 コマ 3.3cm 浮いたまま沈み、後ろへたたんだ足が床を引きずっていた → smoothPose の⑤で前の足は着いた所で床に・後ろの足は 0.14 秒の弧（4cm）で立ち位置へ置き、着地の瞬間に落ちる速さの 35% を腰のばねへ引き継いで体が空中で急に止まらない（浮き 3.3→0cm・床の上の滑り 0、tests の「ジャンプ着地（その場）」、land-idle）。残り: 踏み切りは伸びだけで溜めのコマはない（操作の遅れを作らないため）・着地の手前で脚を床へ伸ばす準備（床までの距離を見て）はない",
+          "updated": "2026-12-10"
         },
         {
           "name": "宙返り",
@@ -3143,6 +3144,24 @@
     {
       "at": "2026-12-10T01:58:36Z",
       "note": "動き: 腿の振りを広げて走りの歩幅 1.73→2.07m・歩数 287→240 歩/分、跳ぶ瞬間の腕の飛びも 11.8→7.9cm に（走り 8→9、平均 8.72）",
+      "scores": {
+        "character": 10,
+        "art": 10,
+        "feel": 10,
+        "motion": 10,
+        "level": 10,
+        "enemies": 10,
+        "sound": 8,
+        "ui": 9,
+        "input": 9,
+        "vr": 9,
+        "perf": 9,
+        "movement": 8
+      }
+    },
+    {
+      "at": "2026-12-10T02:35:04Z",
+      "note": "動き: その場の着地で足が浮いたまま沈む・後ろの足が床を引きずるのを直し、落ちる勢いを腰へ引き継ぐ（ジャンプ着地 8→9、平均 8.76）",
       "scores": {
         "character": 10,
         "art": 10,

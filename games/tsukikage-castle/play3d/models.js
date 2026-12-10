@@ -3,7 +3,7 @@
 // 座標: 1u = 1 タイル。足元が原点、+x が向いている方向、+y 上、+z 手前（カメラ側）。
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { knightPose, BONES, enemyAnim, beastLegs, bipedLegs, BIPED, ANTIC, bossDeath, bossIntro, bossLegs } from '../shared/anim.js';
+import { knightPose, BONES, enemyAnim, beastLegs, bipedLegs, BIPED, ANTIC, bossDeath, bossIntro, bossLegs, MOOD_EYE } from '../shared/anim.js';
 
 const V = (x, y) => new THREE.Vector2(x, y);
 const TAU = Math.PI * 2;
@@ -152,7 +152,7 @@ export function buildKnight() {
   const helm = lathe([[0, -0.2], [0.17, -0.2], [0.22, -0.08], [0.23, 0.06], [0.19, 0.18], [0.1, 0.24], [0, 0.25]], MAT.steel, 22); head.add(helm);
   const visorPlate = lathe([[0, -0.19], [0.12, -0.18], [0.16, -0.06], [0.14, 0.04], [0.0, 0.06]], MAT.steel, 14); visorPlate.rotation.z = -Math.PI / 2; visorPlate.position.set(0.17, -0.02, 0); visorPlate.scale.set(1, 0.6, 1.4); head.add(visorPlate);
   const slit = mesh(new THREE.BoxGeometry(0.06, 0.035, 0.26), MAT.visor, 0.24, 0.0, 0); head.add(slit);
-  const eye = mesh(new THREE.BoxGeometry(0.02, 0.012, 0.05), MAT.eyeBlue, 0.27, 0.0, 0.05); head.add(eye);
+  const eye = mesh(new THREE.BoxGeometry(0.02, 0.012, 0.05), MAT.eyeBlue.clone(), 0.27, 0.0, 0.05); head.add(eye); // 表情で色を変えるので騎士ごとの材質
   const crest = extrude(shapeOf([[-0.2, 0.0], [-0.12, 0.2], [0.02, 0.27], [0.16, 0.18], [0.2, 0.06], [0.1, 0.1], [-0.08, 0.08]]), 0.025, MAT.steelDark, 0.008); crest.position.y = 0.02; head.add(crest);
   const helmRim = rim(0.18, 0.016, MAT.gold, 1); helmRim.position.y = -0.18; head.add(helmRim);
   const browBand = band(0.225, 0.23, 0.035, MAT.gold, 1, 22); browBand.position.y = 0.035; head.add(browBand);
@@ -229,7 +229,8 @@ export function poseKnight(model, p, time, weapon, pose) {
   q.torso.scale.y = P.squash;
   q.head.rotation.z = -P.head * 0.6;
   q.head.rotation.y = -(P.twist || 0) - Math.PI * 0.85 * (P.lookBack || 0) * (P.lookBack || 0) * (3 - 2 * (P.lookBack || 0)); // 肩越しに振り向く（手前を通って後ろを見る）
-  if (q.eyeGlow) { const b = 1 - 0.9 * (P.blink || 0); q.eyeGlow.scale.y = b; q.eyeL.scale.y = b; } // まばたき
+  if (q.eyeGlow) { const b = 1 - 0.9 * (P.blink || 0), w = P.mood === 'brave' || P.mood === 'joy' || P.mood === 'win' || P.mood === 'effort' ? 1.5 : P.mood === 'hurt' ? 0.6 : 1; q.eyeGlow.scale.set(1, b * (P.mood === 'brave' ? 0.7 : 1), w); q.eyeL.scale.y = b; // まばたき・構えは細く長くにらむ
+    const c = MOOD_EYE[P.mood] || MOOD_EYE.calm; if (q.eyeGlow.material.userData.c !== c) { q.eyeGlow.material.color.set(c === MOOD_EYE.calm ? 0xa8dcff : c); q.eyeGlow.material.userData.c = c; } } // のぞき穴の光の色（喜び・勝ち 金・構え 橙・痛み 暗い）
   if (q.mouthB) { const m = P.mouth || 0; q.mouthB.scale.set(0.5 + 0.4 * m, 0.25 + 1.1 * m, 1.2); }
   // 脚・腕（角度は「真下 0・前 +」。three の z 回転は反時計回りが + なので、そのまま前へ振れる）
   q.legF.hip.rotation.z = P.legF[0] + P.lean * 0; q.legF.knee.rotation.z = -P.legF[1]; q.legF.foot.rotation.z = P.legF[1] - P.legF[0] - (P.ankF || 0);

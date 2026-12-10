@@ -1,7 +1,7 @@
 // 月影の魔城 — 2D の人物と魔物（作り直し版）
 // 方針: 線の棒ではなく「先細りの丸い手足」と「曲面の鎧板」で形を作り、3 段の陰影＋月光の縁取り（リムライト）＋鏡面の光で立体感を出す。
 // 座標: 1u = 1 タイル、原点は足元中央、y 上、x は向いている方向が +（呼ぶ側で変換済み）。
-import { knightPose, knightJoints, BONES, enemyAnim, ANTIC, beastLegs, bipedLegs, BIPED, footPts } from '../shared/anim.js';
+import { knightPose, knightJoints, BONES, enemyAnim, ANTIC, beastLegs, bipedLegs, BIPED, footPts, FACE_MOOD, MOOD_EYE } from '../shared/anim.js';
 import { drawPixelKnight, drawPixelKnightBare } from './pixelknight.js';
 import { PIXEL_ENEMY } from './pixelenemy.js';
 // 魔物をドット絵で描くか（設定「キャラの絵」= save.knightArt に合わせて render.js が毎フレーム決める）
@@ -96,7 +96,7 @@ export function drawKnight(ctx, p, time, opt) {
   }
   if (armor && opt.pixel) {
     // 手描きのドット絵の騎士（play2d/pixelknight.js）。のぞき穴の光は表情で変わる
-    const eye = P.mood === 'win' ? '#ffe68c' : P.mood === 'effort' ? '#ffffff' : P.mood === 'hurt' ? '#3a6a8a' : '#8cd8ff';
+    const eye = MOOD_EYE[P.mood] || MOOD_EYE.calm;
     drawPixelKnight(ctx, P, J, { plume: opt.plume, eye, flash: opt.flash || 0, cape: opt.cape });
     if (P.throwK > 0.2 && opt.weapon) { const [el, hand] = J.armF; ctx.save(); ctx.translate(hand[0], hand[1]); ctx.rotate(Math.atan2(hand[1] - el[1], hand[0] - el[0]) - Math.PI / 2 + 0.6); heldWeapon(ctx, opt.weapon); ctx.restore(); }
     if (P.dead > 0.3) { ctx.globalAlpha = (P.dead - 0.3) * 0.7; ell(ctx, J.neck[0], J.neck[1] + P.dead * 0.7, 0.2, 0.3, 'rgba(190,220,255,0.55)'); ctx.globalAlpha = 1; }
@@ -217,15 +217,15 @@ function head(ctx, J, P, armor, opt) {
     ctx.fillStyle = '#05070d';
     for (const y of [0.02, -0.035]) { ctx.beginPath(); ctx.moveTo(0.1, y + 0.012); ctx.lineTo(0.31, y + 0.004); ctx.lineTo(0.3, y - 0.012); ctx.lineTo(0.1, y - 0.008); ctx.closePath(); ctx.fill(); }
     const eg = 0.6 + 0.4 * Math.sin((opt.time ?? performance.now() / 1000) * 3); // のぞき穴の奥の光がゆっくり脈打つ
-    const fierce = P.mood === 'effort' || P.mood === 'win' ? 1.8 : P.mood === 'hurt' ? 0.4 : 1; // 気合・勝利でのぞき穴の光が強まる
-    if (!(P.blink > 0.5)) glowDot(ctx, 0.235, 0.018, (0.012 + eg * 0.008) * fierce, P.mood === 'win' ? `rgba(255,230,140,${0.7 + eg * 0.3})` : `rgba(140,210,255,${Math.min(1, (0.6 + eg * 0.4) * fierce)})`);
+    const fierce = P.mood === 'effort' || P.mood === 'win' || P.mood === 'joy' || P.mood === 'brave' ? 1.8 : P.mood === 'hurt' ? 0.4 : 1; // 気合・勝利・喜び・構えでのぞき穴の光が強まる
+    if (!(P.blink > 0.5)) glowDot(ctx, 0.235, 0.018, (0.012 + eg * 0.008) * fierce, P.mood === 'win' || P.mood === 'joy' ? `rgba(255,230,140,${0.7 + eg * 0.3})` : P.mood === 'brave' ? `rgba(255,160,96,${0.75 + eg * 0.25})` : `rgba(140,210,255,${Math.min(1, (0.6 + eg * 0.4) * fierce)})`);
     // 鋲・縁取り・鏡面
     for (const [x, y] of [[-0.12, -0.02], [-0.03, -0.05], [0.07, -0.11]]) ell(ctx, x, y, 0.018, 0.018, '#e8eef8');
     ctx.strokeStyle = RIM; ctx.lineWidth = 0.025; ctx.beginPath(); ctx.moveTo(-0.2, -0.08); ctx.bezierCurveTo(-0.24, 0.12, -0.12, 0.25, 0.0, 0.26); ctx.stroke();
     ell(ctx, 0.08, 0.2, 0.06, 0.025, 'rgba(255,255,255,0.95)', -0.4);
   } else {
     // 素顔: 表情で目・眉・口が変わる（calm/worried 不安げ・panic 慌てる・hurt 目をつぶる・effort 気合・win 笑顔）、髪が揺れる
-    const mood = P.mood || 'worried', t = opt.time ?? performance.now() / 1000;
+    const mood = FACE_MOOD[P.mood] || P.mood || 'worried', t = opt.time ?? performance.now() / 1000;
     ctx.beginPath(); ctx.ellipse(0.04, 0.0, 0.18, 0.2, 0, 0, TAU); finish(ctx, lit(ctx, 0.15, 0.15, -0.1, -0.15, '#f0c8a0', 0.35, 0.4));
     ell(ctx, 0.21, -0.02, 0.05, 0.045, '#e0aa80');
     if (mood === 'win' || mood === 'panic') ell(ctx, 0.13, -0.06, 0.04, 0.022, 'rgba(240,110,110,0.55)'); // 頬の赤み

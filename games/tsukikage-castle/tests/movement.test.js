@@ -628,3 +628,33 @@ test('大きさ速さ（ボス）: 墓守・炎騎士の脚は進んだ距離で
   // 大きい墓守（腰 1.2u）は同じ速さなら炎騎士（腰 1.1u）より大股でゆっくり
   assert.ok(bossStride('gravekeeper', 1.4) > bossStride('flameknight', 1.4));
 });
+
+test('喜怒哀楽（兜でも体で）: 拾うと前の腕を頭より上へ突き上げて喜び（足は動かない）、ボス戦の待機は腰を落として腕を前に構え、のぞき穴の光の色も変わる', async () => {
+  const { JOY_T, MOOD_EYE, FACE_MOOD } = await import('../shared/anim.js');
+  const g = createGame({ noEnemies: true, stage: 0 }); for (let i = 0; i < 400 && g.mode !== 'play'; i++) step(g, {});
+  const p = g.player; for (let i = 0; i < 60; i++) step(g, {});
+  const t0 = 3.3, calm = knightJoints(knightPose(p, t0), p.face);
+  assert.equal(knightPose(p, t0).mood, 'calm');
+  // 足元に鎧を置いて拾わせる
+  g.items.push({ kind: 'treasure', x: p.x, y: p.y, vy: 0, ground: true, t: 1 }); step(g, {});
+  assert.ok(Math.abs(p.joyT - (JOY_T - TICK)) < 1e-9 || Math.abs(p.joyT - JOY_T) < 1e-9, `joyT ${p.joyT}`);
+  let top = -1, moods = new Set();
+  for (let i = 0; i < Math.round(JOY_T / TICK) + 2; i++) { step(g, {}); const P = knightPose(p, t0), J = knightJoints(P, p.face); moods.add(P.mood);
+    top = Math.max(top, J.armF[1][1] - J.head[1]);
+    for (const k of ['legF', 'legB']) assert.ok(Math.hypot(J[k][1][0] - calm[k][1][0], J[k][1][1] - calm[k][1][1]) < 0.02, `喜びの間も足は動かない ${k}`); }
+  assert.ok(moods.has('joy') && top > 0.15, `前の手が頭より上へ（${top.toFixed(3)}u）`);
+  assert.equal(knightPose(p, t0).mood, 'calm', '喜びは時間で終わる');
+  // ボス戦の構え
+  g.boss = { type: 'gravekeeper', x: p.x + 6, y: p.y, dead: false }; g.bossState = 'fight';
+  for (let i = 0; i < 40; i++) { lookFree(p); step(g, {}); }
+  const B = knightPose(p, t0), JB = knightJoints(B, p.face);
+  assert.equal(B.mood, 'brave'); assert.ok(B.brave > 0.99);
+  assert.ok(JB.hip[1] < calm.hip[1] - 0.03, `腰を落とす ${(calm.hip[1] - JB.hip[1]).toFixed(3)}u`);
+  assert.ok(JB.armF[1][0] * p.face > calm.armF[1][0] * p.face + 0.1, '前の手を前へ構える');
+  for (const k of ['legF', 'legB']) assert.ok(Math.abs(JB[k][1][1] - calm[k][1][1]) < 0.01 && Math.abs(JB[k][1][0] - calm[k][1][0]) < 0.01, `構えても足は床の同じ所 ${k}`);
+  g.bossState = 'none'; for (let i = 0; i < 40; i++) step(g, {}); assert.equal(knightPose(p, t0).mood, 'calm', 'ボス戦が終われば構えを解く');
+  // 光の色: 平常・喜び・構え・痛みがすべて違い、素顔は喜び→笑顔・構え→気合
+  assert.equal(new Set(['calm', 'joy', 'brave', 'hurt'].map((m) => MOOD_EYE[m])).size, 4);
+  assert.equal(FACE_MOOD.joy, 'win'); assert.equal(FACE_MOOD.brave, 'effort');
+});
+function lookFree(p) { p.lookK = 0; }

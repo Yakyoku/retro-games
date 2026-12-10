@@ -30,7 +30,7 @@ export function createAtlas(R) {
     };
     if (rims.has(key) || halos.has(key)) {
       const u = makeCanvas(px, px), uc = u.getContext('2d');
-      if (rims.has(key)) { outline('#9a4ad0', Math.max(2, 1.9 * sc), 0.28, uc); /* 192 回目: 外光を桃色→紫（桃色の丸い光は敵弾だけにする） */ outline('#c890ff', Math.max(1.5, 1.35 * sc), 0.2, uc); /* 194 回目: 暗い縁の外に明るい紫の線（暗い背景・編隊でも 1 体ずつ輪郭が分かれる） */ outline('#14040c', Math.max(1, 0.8 * sc), 0.95, uc); } /* 177 回目: 暗赤の縁の外にうすいマゼンタの光（暗い星雲で輪郭が沈まない。味方はシアン） */
+      if (rims.has(key)) { outline('#9a4ad0', Math.max(2, 1.9 * sc), 0.28, uc); /* 192 回目: 外光を桃色→紫（桃色の丸い光は敵弾だけにする） */ outline('#c890ff', Math.max(1.5, 1.35 * sc), 0.45, uc); /* 194 回目: 暗い縁の外に明るい紫の線（暗い背景・編隊でも 1 体ずつ輪郭が分かれる） */ outline('#14040c', Math.max(1, 0.8 * sc), 0.95, uc); } /* 177 回目: 暗赤の縁の外にうすいマゼンタの光（暗い星雲で輪郭が沈まない。味方はシアン） */
       else { outline('#7fe6ff', Math.max(2, 2.0 * sc), 0.3, uc); outline('#d8fbff', Math.max(1.5, 1.3 * sc), 0.85, uc); outline('#04122a', Math.max(1, 0.7 * sc), 0.9, uc); } /* 194 回目: 紺の縁の外に明るいシアン白の線（青い星雲の上でも自機が沈まない） */
       uc.globalAlpha = 1; uc.drawImage(cv, 0, 0); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, px, px); c.drawImage(u, 0, 0); freeCanvas(u);
     }

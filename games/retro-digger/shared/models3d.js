@@ -277,6 +277,11 @@ export function makeNozzle() {
   // 12/9: 指は 2 節（付け根・先）に分け、1 本おきに濃淡を変え、指の間をあけて一本ずつ読めるように。手首にカフ
   const gloveDk = std(new THREE.Color(PAL.glove).multiplyScalar(0.78), { roughness: 0.75 });
   const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.026, 0.014, 16), gloveDk); cuff.rotation.x = Math.PI / 2; cuff.position.set(0.024, -0.018, 0.045); hand.add(cuff);
+  // 自走 153 回目: 手首の先が平らな円で切れて見えたので、作業着の袖でつなぐ（カフから手前・少し下へ太くなりながら画面の外まで伸び、袖口に折り返しの帯）
+  const suitM = std(PAL.suit, { roughness: 0.85 }), suitDk = std(PAL.suitDark, { roughness: 0.85 });
+  const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.029, 0.16, 16, 1, true), suitM); sleeve.material.side = THREE.DoubleSide;
+  sleeve.rotation.x = Math.PI / 2 + 0.18; sleeve.position.set(0.026, -0.032, 0.045 + 0.08); hand.add(sleeve);
+  const sleeveBand = new THREE.Mesh(new THREE.TorusGeometry(0.029, 0.006, 8, 20), suitDk); sleeveBand.position.set(0.024, -0.019, 0.05); hand.add(sleeveBand);
   const fingers = [];
   for (let i = 0; i < 4; i++) {
     const mat = i % 2 ? gloveDk : glove, len = [0.026, 0.029, 0.027, 0.022][i];
@@ -289,7 +294,7 @@ export function makeNozzle() {
   }
   const thumb = new THREE.Group(); thumb.position.set(0.02, 0.05, 0.02); hand.add(thumb);
   const tm = new THREE.Mesh(G('nthumb', () => new THREE.CapsuleGeometry(0.011, 0.028, 4, 8)), gloveDk); tm.rotation.x = Math.PI / 2; tm.position.z = -0.018; thumb.add(tm);
-  root.userData = { gauge, ring, muzzle: new THREE.Vector3(0, 0, -0.27), hand, fingers, thumb };
+  root.userData = { gauge, ring, muzzle: new THREE.Vector3(0, 0, -0.27), hand, fingers, thumb, sleeve };
   poseNozzleHand(root, 0);
   return root;
 }

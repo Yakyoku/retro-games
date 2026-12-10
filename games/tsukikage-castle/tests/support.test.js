@@ -566,7 +566,8 @@ test('設定・ポーズ・ゲームオーバーの一覧はスマホでも項�
       assert.ok(ms * 900 <= Math.max(rect.w, s * 900) + 1e-6, `${w}×${h}: 枠が画面の幅に収まる`);
     }
     assert.equal(ui.menuScale({ screen: 'title', menu: { items } }, rect, s, { cssPx: dpr }), s, 'タイトルは従来どおり');
-    assert.equal(ui.menuScale({ screen: 'settings', menu: { items: [{ label: 'k', art: 'keymap', h: 300 }] } }, rect, s, { cssPx: dpr }), s, '図のある画面は従来どおり');
+    assert.equal(ui.menuScale({ screen: 'settings', menu: { items: [{ label: 'k', art: 'controls', h: 300 }] } }, rect, s, { cssPx: dpr }), s, '操作説明の図は従来どおり（別に 1 枚ずつ大きくする）');
+    assert.ok(ui.menuScale({ screen: 'settings', menu: { items: [{ label: 'k', art: 'keymap', h: 190 }, ...items] } }, rect, s, { cssPx: dpr }) * 30 / dpr >= MENU_MIN_CSS - 1e-9, '割り当ての図のある一覧も大きくする');
   }
   assert.equal(ui.menuScale({ screen: 'paused', menu: { items } }, { w: 1000, h: 500 }, 0.3, {}), 0.3, 'VR の板は従来どおり');
 });

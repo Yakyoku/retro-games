@@ -479,6 +479,21 @@ export function createActors(R, A, fx, terrain) {
       const yo = ey - r * (sd ? lerp(0.3, 1.25, a) : lerp(0.3, 0.95, a)), yi = ey - r * (sd ? lerp(0.3, -0.05, a) : lerp(0.3, 0.95, a));
       c.fillStyle = '#12040e'; c.beginPath(); c.moveTo(ex - r * 1.3, ey - r * 1.5); c.lineTo(ex + r * 1.3, ey - r * 1.5); c.lineTo(ex + r * 1.3, sd > 0 ? yo : yi); c.lineTo(ex - r * 1.3, sd < 0 ? yo : yi); c.closePath(); c.fill();
     }
+    /* 184 回目: コアの口（敵の口の 2.5 倍ほど）。眠そうな間はへの字、装甲が半分はがれたら上下の歯を食いしばる、撃つ前は開いて中が光る、撃たれたらぎざぎざ */
+    { const eyes = CORE_EYES[area % 8], r = 3, my = Math.max(...eyes.map((e) => e[1] + e[2])) + 3.6, w = 10, h = 2.2 + 3.2 * m, mx = x, myy = y + my;
+      c.save(); c.lineJoin = 'round';
+      if (fl > 0.25) { c.strokeStyle = '#12040e'; c.lineWidth = 1.1; c.beginPath(); for (let k = 0; k <= 6; k++) { const px = mx - w / 2 + (w * k) / 6, py = myy + (k & 1 ? -0.7 : 0.7); k ? c.lineTo(px, py) : c.moveTo(px, py); } c.stroke(); }
+      else {
+        const top = myy - 1.2 * (1 - m), bot = myy + h - 1.2;
+        c.beginPath(); c.moveTo(mx - w / 2, myy + 0.6); c.quadraticCurveTo(mx, top - 1.4, mx + w / 2, myy + 0.6); c.quadraticCurveTo(mx, bot + 1.4, mx - w / 2, myy + 0.6); c.closePath();
+        c.fillStyle = '#2a0718'; c.fill(); c.strokeStyle = '#ff9ad0'; c.lineWidth = 0.45; c.stroke();
+        if (m > 0.25) { const ga = c.globalAlpha; c.globalAlpha = ga * Math.min(1, (m - 0.25) * 2); c.fillStyle = '#ff3d8a'; c.beginPath(); c.arc(mx, (top + bot) / 2 + 0.4, h * 0.3, 0, TAU); c.fill(); c.globalAlpha = ga; }
+        c.save(); c.clip(); c.fillStyle = '#fff8fc';
+        if (a > 0.5 && m < 0.5) { for (let k = 0; k < 5; k++) { const tx = mx - w * 0.36 + (w * 0.72 * k) / 4; c.fillRect(tx - 0.7, top - 2, 1.25, (myy - top) + 2.4); c.fillRect(tx - 0.7, myy + 0.6, 1.25, 3); } } // 食いしばった歯
+        else for (const sx2 of [-1, 1]) { const fx = mx + sx2 * w * 0.22; c.beginPath(); c.moveTo(fx - 0.8, top - 2); c.lineTo(fx + 0.8, top - 2); c.lineTo(fx, top + 1.3); c.closePath(); c.fill(); } // 牙 2 本
+        c.restore();
+      }
+      c.restore(); }
   }
 
   // ── 支援機 ARC ──

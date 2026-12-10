@@ -1,0 +1,268 @@
+{
+  "at": "2026-12-10T09:16:28.233Z",
+  "minutes": 8,
+  "errors": [],
+  "samples": [
+    {
+      "sec": 0,
+      "flow": null,
+      "wasmMB": 64,
+      "jsHeapMB": 9.2,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 16,
+      "flow": null,
+      "wasmMB": 64,
+      "jsHeapMB": 11.1,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 31,
+      "flow": null,
+      "wasmMB": 64,
+      "jsHeapMB": 9,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 45,
+      "flow": null,
+      "wasmMB": 64,
+      "jsHeapMB": 9.3,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 61,
+      "flow": null,
+      "wasmMB": 64,
+      "jsHeapMB": 8.9,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 76,
+      "flow": null,
+      "wasmMB": 64,
+      "jsHeapMB": 9.1,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 91,
+      "flow": null,
+      "wasmMB": 64,
+      "jsHeapMB": 9.4,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 106,
+      "flow": null,
+      "wasmMB": 64,
+      "jsHeapMB": 9.1,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 121,
+      "flow": null,
+      "wasmMB": 64,
+      "jsHeapMB": 9.2,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 135,
+      "flow": null,
+      "wasmMB": 64,
+      "jsHeapMB": 9.6,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 151,
+      "flow": null,
+      "wasmMB": 64,
+      "jsHeapMB": 10,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 165,
+      "flow": null,
+      "wasmMB": 64,
+      "jsHeapMB": 9.5,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 181,
+      "flow": null,
+      "wasmMB": 64,
+      "jsHeapMB": 9.7,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 196,
+      "flow": null,
+      "wasmMB": 64,
+      "jsHeapMB": 9.9,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 210,
+      "flow": null,
+      "wasmMB": 64,
+      "jsHeapMB": 9.8,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 226,
+      "flow": null,
+      "wasmMB": 64,
+      "jsHeapMB": 10.3,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 241,
+      "flow": null,
+      "wasmMB": 64,
+      "jsHeapMB": 10.5,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 255,
+      "flow": null,
+      "wasmMB": 64,
+      "jsHeapMB": 9.9,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 271,
+      "flow": null,
+      "wasmMB": 64,
+      "jsHeapMB": 10.2,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 285,
+      "flow": null,
+      "wasmMB": 64,
+      "jsHeapMB": 9.1,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 301,
+      "flow": null,
+      "wasmMB": 64,
+      "jsHeapMB": 9.3,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 316,
+      "flow": null,
+      "wasmMB": 64,
+      "jsHeapMB": 9.5,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 330,
+      "flow": null,
+      "wasmMB": 64,
+      "jsHeapMB": 9.9,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 346,
+      "flow": null,
+      "wasmMB": 64,
+      "jsHeapMB": 9.5,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 361,
+      "flow": null,
+      "wasmMB": 64,
+      "jsHeapMB": 9.6,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 375,
+      "flow": null,
+      "wasmMB": 64,
+      "jsHeapMB": 9.8,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 391,
+      "flow": null,
+      "wasmMB": 64,
+      "jsHeapMB": 10,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 405,
+      "flow": null,
+      "wasmMB": 64,
+      "jsHeapMB": 9.5,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 421,
+      "flow": null,
+      "wasmMB": 64,
+      "jsHeapMB": 9.7,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 435,
+      "flow": null,
+      "wasmMB": 64,
+      "jsHeapMB": 9.9,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 451,
+      "flow": null,
+      "wasmMB": 64,
+      "jsHeapMB": 10.1,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 466,
+      "flow": null,
+      "wasmMB": 64,
+      "jsHeapMB": 9.9,
+      "dom": 49,
+      "errors": 0
+    }
+  ],
+  "restarts": 48,
+  "flowChanges": 0,
+  "jsHeapSlopeMBperMin": -0.16,
+  "wasmGrowMB": 0,
+  "errorCount": 0
+}

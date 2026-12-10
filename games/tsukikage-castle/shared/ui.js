@@ -8,7 +8,7 @@ import { ACTIONS, keyLabel, padLabel, padStyle } from './input.js';
 
 const FONT = '"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Serif CJK JP",serif';
 const SANS = '"Hiragino Sans","Yu Gothic UI","Meiryo","Noto Sans JP","Noto Sans CJK JP",system-ui,sans-serif';
-export const HOWTO_K = 1.7, MAP_MIN_CSS = 10, MENU_MIN_CSS = 13, MENU_SCREENS = { settings: 1, paused: 1, gameover: 1 };
+export const PAD_MIN_CSS = 9, HOWTO_K = 1.7, MAP_MIN_CSS = 10, MENU_MIN_CSS = 13, MENU_SCREENS = { settings: 1, paused: 1, gameover: 1 };
 export const HUD_MIN_CSS = 10, HUD_HALF = 470, HUD_ROW = 600; // HUD_ROW: 縦持ちで 1 段目に並べる左右の枠の幅（s の単位） // HUD の見出しの最小（CSS px）と、中央から右端までに要る幅（s の単位: 中央の枠の半分 150＋すき間 20＋右の枠 266＋余白 34）
 const C = { ink: '#f2ead8', dim: '#b9b2a2', gold: '#f3c86a', red: '#ff6a4d', blue: '#8fc8ff', panel: 'rgba(10,12,24,0.86)', line: 'rgba(243,200,106,0.55)' };
 
@@ -61,7 +61,7 @@ export class UI {
   // 収まらない分は既存の ▲▼ の送りで見せる。幅は 900（s の単位）が入るところで頭打ち。図のある画面・タイトル・図鑑は今までどおり
   menuScale(app, rect, s, opt) {
     const m = app.menu;
-    if (!opt.cssPx || !m || !MENU_SCREENS[app.screen] || m.items.some((it) => it.art)) return s;
+    if (!opt.cssPx || !m || !MENU_SCREENS[app.screen] || m.items.some((it) => it.art && it.art !== 'keymap' && it.art !== 'padmap')) return s; // 割り当ての図は一覧と同じ倍率で大きくする（入りきらない分は ▲▼ の送り）
     return Math.max(s, Math.min(MENU_MIN_CSS * opt.cssPx / 30, rect.w / 900));
   }
   // 地図の数字・凡例・「いまここ」は画面の高さ基準だとスマホで 4〜6 CSS px になるので、描く間だけ文字の最小を MAP_MIN_CSS（CSS px）に上げる（丸の大きさも fs で文字に合う）
@@ -275,7 +275,7 @@ export class UI {
           if (sel) { ctx.strokeStyle = C.gold; ctx.lineWidth = 2 * s; roundRect(ctx, x + 34 * s, yy + 2 * s, pw - 68 * s, h - 42 * s, 16 * s); ctx.stroke(); }
           this.text(ctx, `◀　${NM[pg]}　${pg + 1} / 3　▶`, x + pw / 2, yy + h - 18 * s, 26 * s, sel ? C.gold : C.dim, 'center', SANS, 700);
           this.hits.push({ i, x: rect.x + x, y: rect.y + yy, w: pw, h, adj: true }); }
-        else if (it.art === 'keymap') this.keymapArt(ctx, x, yy, pw, h, s, app); else if (it.art === 'padmap') this.padmapArt(ctx, x, yy, pw, h, s, app); else if (it.art) this.controlsArt(ctx, x, yy, pw, h, s, app);
+        else if (it.art === 'keymap') this.keymapArt(ctx, x, yy, pw, h, s, app); else if (it.art === 'padmap') this.withMin(PAD_MIN_CSS * (opt.cssPx || 0), () => this.padmapArt(ctx, x, yy, pw, h, s, app)); // コントローラーの図の役目の名前（15）はスマホで 5〜6 CSS px だったので最小を上げる（丸の中は 1 文字にしたので重ならない） else if (it.art) this.controlsArt(ctx, x, yy, pw, h, s, app);
         else if (it.info) { const L = it._wl || [label]; L.forEach((ln, j) => this.text(ctx, ln, x + 40 * s, yy + h / 2 + (j - (L.length - 1) / 2) * 30 * s, 22 * s, C.dim, 'left', SANS, 500, false)); }
         else {
           const sel = i === mn.sel;
@@ -323,14 +323,15 @@ export class UI {
     const d = gh * 0.1, dx = gx + gw * 0.22, dy = gy + gh * 0.4; ctx.fillStyle = 'rgba(159,232,255,0.8)'; ctx.fillRect(dx - d * 1.5, dy - d * 0.5, d * 3, d); ctx.fillRect(dx - d * 0.5, dy - d * 1.5, d, d * 3);
     this.text(ctx, '移動（固定）', dx, gy + gh * 0.72, 15 * s, '#9fe8ff', 'center', SANS, 700);
     const bx = gx + gw * 0.76, by = gy + gh * 0.4, o = gh * 0.17, r = gh * 0.085;
-    const POS = { 0: [bx, by + o], 1: [bx + o, by], 2: [bx - o, by], 3: [bx, by - o], 8: [gx + gw * 0.42, gy + gh * 0.3], 9: [gx + gw * 0.58, gy + gh * 0.3], 4: [gx + gw * 0.2, gy - 4 * s], 5: [gx + gw * 0.8, gy - 4 * s] };
+    const POS = { 0: [bx, by + o], 1: [bx + o, by], 2: [bx - o, by], 3: [bx, by - o], 8: [gx + gw * 0.42, gy + gh * 0.24], 9: [gx + gw * 0.58, gy + gh * 0.24], 4: [gx + gw * 0.2, gy - 4 * s], 5: [gx + gw * 0.8, gy - 4 * s] };
     const owner = {}; for (const a of Object.keys(NM)) owner[app.input.pad[a]] = a;
     for (const [i, [px, py]] of Object.entries(POS)) {
       const a = owner[i], col = a ? ACT[a] : null, on = a && a === cur, small = i >= 4;
       ctx.globalAlpha = cur && a && !on ? 0.6 : 1;
-      ctx.fillStyle = col || '#3a3848'; ctx.beginPath(); if (small) { roundRect(ctx, px - r * 1.3, py - r * 0.5, r * 2.6, r, r * 0.5); } else ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = col || '#3a3848'; ctx.beginPath(); if (small) { const lb0 = padLabel(style, +i), fz = this.fs(r * 0.55); ctx.font = `800 ${fz}px ${SANS}`; const bw = Math.max(r * 2.6, ctx.measureText(lb0).width + fz * 0.8), bh = Math.max(r, fz * 1.35); roundRect(ctx, px - bw / 2, py - bh / 2, bw, bh, bh / 2); } else ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill(); // 肩・中央の札は文字の最小を上げてもはみ出さない幅に
       if (on) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5 * s; ctx.stroke(); }
-      this.text(ctx, padLabel(style, +i), px, py + 1, (small ? r * 0.55 : r * 0.9), col ? '#1a1420' : '#bdb6c8', 'center', SANS, 800);
+      const lb0 = padLabel(style, +i), lb = !small && lb0.length > 2 ? '下右左上'[+i] : lb0; // 機種の分からないコントローラーの「下ボタン」などは丸に入らず役目の名前に重なっていたので、丸の中は 1 文字に
+      this.text(ctx, lb, px, py + 1, (small ? r * 0.55 : r * 0.9), col ? '#1a1420' : '#bdb6c8', 'center', SANS, 800);
       if (a) { const right = px >= bx - 1 && !small, left = +i === 2; this.text(ctx, NM[a], left ? px - r - 8 * s : right ? px + r + 8 * s : px, small ? py - r - 4 * s : (left || right) ? py : py + r + 14 * s, 15 * s, col, left ? 'right' : right ? 'left' : 'center', SANS, 700); }
       ctx.globalAlpha = 1;
     }

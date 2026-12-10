@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { TUNE3D as T, RULES } from './config.js';
 import { THEMES } from './stages.js';
 import { cellCenter, isOpen } from './game3d.js';
-import { inflateAmount, inflateRecovering, airPunch, crushPose, emergePose, spreadOffsets, popPose, POP_SWELL } from './rules.js';
+import { inflateAmount, inflateRecovering, airPunch, crushPose, emergePose, spreadOffsets, popPose, POP_SWELL, rockPose3d } from './rules.js';
 import { makeChaser, makeFire, poseEnemy, makeRock, makeNozzle, poseNozzleHand, disposeTree } from './models3d.js';
 
 const C = T.cell, H = T.height;
@@ -433,8 +433,9 @@ export function createWorld3D(renderer, { quality = 'high' } = {}) {
       const shake = r.state === 'loose' ? Math.sin(t * 45) * 0.06 * Math.min(1, r.t * 3) : r.creakT > 0 ? Math.sin(t * 50) * 0.04 * r.creakT : 0;
       if (r.creakT > 0.5 && Math.random() < 0.6) spawn(r.x + (Math.random() - 0.5) * 0.8, H - 0.3, r.z + (Math.random() - 0.5) * 0.8, 1, THEMES[g.map.theme].bands[0], 0.2, 0, 0.5, 1.0);
       o.position.set(r.x + shake, r.y, r.z + shake * 0.5);
-      if (r.state === 'landed') { const k = r.t / 0.9; o.scale.setScalar(1 - k * 0.5); o.position.y = r.y - k * 0.5; o.rotation.z = k; }
-      else o.scale.setScalar(1);
+      // 自走 148 回目: 3D の岩も 2D と同じく、落ちる速さで縦に伸び、着地でつぶれて揺れ戻り（土ぼこりは g.fx の dust）、落ち着いてから破片を散らして崩れる（以前は着地の瞬間から一様に縮むだけ）
+      { const RP = rockPose3d(r.state, r.t, (r.vy || 0) / T.rockFall); o.scale.set(RP.sx, RP.sy, RP.sx); o.position.y = r.y + RP.dy; o.rotation.z = RP.rz;
+        if (RP.crumble > 0 && RP.crumble < 0.9 && Math.random() < 0.45) spawn(r.x + (Math.random() - 0.5) * 1.0, r.y - 0.5, r.z + (Math.random() - 0.5) * 1.0, 1, o.userData.mat.color.getHex(), 2.2, 2.6, 0.9, 0.6); }
       // 床の警告の輪
       let ring = warnRings.get(r);
       const show = r.state === 'loose' || r.state === 'fall';

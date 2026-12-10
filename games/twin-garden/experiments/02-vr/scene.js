@@ -18,6 +18,8 @@ import { personaPose, PERSONA, makeStop, stepStop, TURN_STYLE } from '/shared/an
 import { talkOpen, chantOpen, exhaleOpen } from '/shared/anim/mouth.js';
 import { makeIdle, stepIdle, IDLE, yawnK } from '/shared/anim/idle.js';
 import { makeBump, stepBump, BUMP, makeReverse, stepReverse, REVERSE, makeStart, stepStart, START } from '/shared/anim/bump.js';
+// 画面の 3D のカメラの見下ろす角度: 縦横比 from（1.2）以上は base、to（0.6）以下は portrait、その間はなめらかに
+export const CAM_EL = { base: 0.98, portrait: 1.25, from: 1.2, to: 0.6 };
 import { makeFright, stepFright, makeBackoff, stepBackoff } from '/shared/anim/crowd.js';
 const FACE_TAU = 0.05; // 表情の部品の出入りの時定数（秒）。3τ ≈ 0.15 秒で 95%
 
@@ -161,7 +163,8 @@ export class Renderer3D {
   fitCamera(aspect) {
     const cam = this.camera, s = this.s, c = this.garden.position;
     cam.aspect = aspect; cam.fov = 38; cam.updateProjectionMatrix();
-    const el = 0.98; // 見下ろす角度（rad）
+    // 見下ろす角度（rad）。縦長の画面では盤が横幅で決まり上下が空くので、真上寄りにして盤を縦に大きく見せる
+    const el = CAM_EL.base + (CAM_EL.portrait - CAM_EL.base) * Math.min(1, Math.max(0, (CAM_EL.from - aspect) / (CAM_EL.from - CAM_EL.to)));
     const corners = [[-12.8, -9.8], [12.8, -9.8], [-12.8, 9.8], [12.8, 9.8]].map(([x, z]) => new THREE.Vector3(c.x + x * s, c.y, c.z + z * s));
     const v = new THREE.Vector3();
     const fits = (d) => {

@@ -204,7 +204,7 @@ export class World {
     if (!look && st === 'play' && !anyReach) { const c = game.climber, L = c.hands.L, R = c.hands.R, s = L.hold == null ? 'L' : R.hold == null ? 'R' : (L.y <= R.y ? 'L' : 'R'); const tg = c.findTarget(s, 0, 1); if (tg) look = V(tg.x, tg.y + 0.2, 0); }
     if (!look) look = V(P.body.x, P.body.y + 1.0, -0.5);
     this.bv.fadeLedges(dt, P.body, flat);
-    if (flat) this.climber.update(dt, { body: P.body, hands, expr, look, mode, cheer: (this.cheer || 0) > 0 ? Math.min(1, (1.6 - this.cheer) / 0.25) * Math.min(1, this.cheer / 0.5) : 0, feet: this.footholds(game, this.climber.lift ? { x: P.body.x + this.climber.lift.x + (this.climber.comX || 0), y: P.body.y + this.climber.lift.y } : P.body, P.body), floorY: game.top, wind: theme === 'tower' ? 2 : 1, idle: view.idle || 0 });   /* idle: 止まっている秒数（見回し・重心移動に使う。渡し忘れで待機の見回しが動いていなかった） */
+    if (flat) this.climber.update(dt, { body: P.body, ledges: game.b.ledges, hands, expr, look, mode, cheer: (this.cheer || 0) > 0 ? Math.min(1, (1.6 - this.cheer) / 0.25) * Math.min(1, this.cheer / 0.5) : 0, feet: this.footholds(game, this.climber.lift ? { x: P.body.x + this.climber.lift.x + (this.climber.comX || 0), y: P.body.y + this.climber.lift.y } : P.body, P.body), floorY: game.top, wind: theme === 'tower' ? 2 : 1, idle: view.idle || 0 });   /* idle: 止まっている秒数（見回し・重心移動に使う。渡し忘れで待機の見回しが動いていなかった） */
     /* 指ごとの曲げを面に合わせる（177 回目: 4 本を同じ割合で曲げると、中指は面に触れても小指 3.5cm・人さし指 1.7cm 浮いていた）。
        つかんで 8 tick たったら保持点ごとに一度だけ、各指の曲げの倍率 0.5〜1.6 で指先と面（最も近い点の接平面）の距離を調べ、0.7cm に最も近いものを使う */
     if (flat) for (const s of ['L', 'R']) { const h = game.climber.hands[s], gl = this.climber.gloves && this.climber.gloves[s]; if (!gl) continue;
@@ -334,6 +334,8 @@ export class World {
       if (base.y - 1.45 < (game.climber.support()?.y ?? -9) + 0.06) { out[s] = { x: body.x + sg * 0.14, y: (game.climber.support()?.y ?? 0) + 0.03, ground: true }; continue; }
       /* ひとやすみの床板: 腰が床板より上に来たら足は床板の上に置く（床板の下の足場へ脚を伸ばすと床板を通り抜ける。221 回目） */
       { const l = game.b.ledges.find((q) => Math.abs(x - q.x) < 0.9 && body.y - 0.5 > q.y + 0.02 && body.y - 1.45 < q.y + 0.4); if (l) { out[s] = { x: Math.max(l.x - 0.85, Math.min(l.x + 0.85, x)), y: l.y + 0.03, z: 0.4, slab: true }; continue; } }
+      /* 腰が床板の高さを通る間（床板の縁から手すりへ移る間）は、足は床板の下の足場に置かず下へぶら下げる（下の足場に置くと、ひざが曲がって床板に入っていた。222 回目） */
+      if (game.b.ledges.some((q) => Math.abs(x - q.x) < 1.0 && body.y - 0.5 > q.y - 0.75 && body.y - 0.5 <= q.y + 0.02)) { out[s] = null; continue; }
       let best = null, bd = 0.55;
       for (const h of game.climber.index.near(x, y, 0.55)) { if (h.y > body.y - 1.0) continue; /* 高すぎる足場はひざが折れきって向きが反転するので使わない（計測で 1 tick にすねが 35cm 跳んだ） */ const d = Math.hypot(h.x - x, (h.y - y) * 1.4); if (d < bd) { bd = d; best = h; } }
       /* 足場がない・足場に脚が届かないときは壁に足の裏を押しつける（180 回目: 1 棟目で足の 56% の時間がぶら下がり。その 9 割は「選んだ足場に脚が届かない」で、

@@ -383,7 +383,13 @@ export class ClimberModel {
     { const Lh = st.hands.L, Rh = st.hands.R, one = (st.mode || 'climb') === 'climb' && ((Lh.held && Rh.reach) || (Rh.held && Lh.reach)); let want = 0;
       if (one) { const H = Lh.held ? Lh : Rh, rs = Rh.reach ? 1 : -1, over = (st.body.x - H.x) * rs; want = -rs * Math.min(0.3, Math.max(0, over - 0.05) * 0.8); }
       if (!this.comSp) this.comSp = new Spring1(0); this.comT = (this.comT ?? 0) + (want - (this.comT ?? 0)) * (1 - Math.exp(-dt * 6)); this.comX = this.comSp.step(this.comT, dt, 2.2, 1); }
-    const bx = st.body.x + this.comX;
+    /* ひとやすみの床板の端（222 回目）: 片手が床板の縁・手すり、もう片手が床板の横の壁の保持点のとき、体は外へ回りきれず（壁の手に腕が届く所まで）、
+       胴が床板の端に入っていた。胴が床板の高さを通る間は、体を壁の手の側へ床板の外（端 +0.22m）までずらす */
+    { let tx = 0; if ((st.mode || 'climb') === 'climb' && this.zh < 0.95) for (const l of st.ledges || []) { const dx = st.body.x + this.comX - l.x; if (Math.abs(dx) < 1.17 && by - 0.7 < l.y + 0.05 && by + 0.5 > l.y - 0.2) {
+        let side = Math.sign(dx) || 1; for (const S of ['L', 'R']) { const h = st.hands[S]; if ((h.held || h.reach) && (h.z ?? 0.08) < 0.3 && Math.abs(h.x - l.x) > 0.9) side = Math.sign(h.x - l.x); }
+        tx = l.x + side * 1.17 - (st.body.x + this.comX); if (Math.abs(tx) > 0.6) tx = 0; } }
+      this.slabX = (this.slabX || 0) + (tx - (this.slabX || 0)) * (1 - Math.exp(-dt * 10)); }
+    const bx = st.body.x + this.comX + this.slabX;
     /* 遊びの上では肩から 0.92m 先の保持点もつかめるが、モデルの腕（肩〜手首 約 0.53m）では届かず、つかんだ手が保持点から最大 0.6m 離れていた（計測）。
        届かない分だけ見た目の体を手の方へ寄せる（肩をすくめて体を引き上げた姿勢。カメラ・当たり判定は遊びの体のまま） */
     const armMax = this.lenArm[0] + this.lenArm[1] - 0.01, lift = V();
@@ -527,9 +533,9 @@ export class ClimberModel {
       const sg = S === 'L' ? -1 : 1, f = this.feet[S];
       const thigh = worldPos(B['thigh' + S]); (this.thighPrev ||= {})[S] = thigh.clone().setZ(thigh.z - (this.kneeZ || 0));   /* 押し出す前の股関節（次の tick の押し出し量の計算用） */
       let dangle = !(st.feet && st.feet[S]);
-      let tgt = st.feet && st.feet[S] ? (st.feet[S].smear ? V(st.feet[S].x, st.feet[S].y, st.feet[S].z + 0.1) : V(st.feet[S].x, st.feet[S].y + 0.088, st.feet[S].z != null ? st.feet[S].z + 0.05 : 0.13)) :   /* smear: 壁に足の裏を押しつける（足首は壁から 0.1m） */ V(thigh.x + sg * 0.1, thigh.y - 0.76, 0.2 + Math.sin(this.t * 2 + sg) * 0.03);
+      let tgt = st.feet && st.feet[S] ? (st.feet[S].smear ? V(st.feet[S].x, st.feet[S].y, st.feet[S].z + 0.1) : V(st.feet[S].x, st.feet[S].y + 0.088, st.feet[S].z != null ? st.feet[S].z + 0.05 : 0.13)) :   /* smear: 壁に足の裏を押しつける（足首は壁から 0.1m） */ V(thigh.x + sg * 0.1, thigh.y - 0.76, Math.max(0.2, thigh.z - 0.17) + Math.sin(this.t * 2 + sg) * 0.03);   /* ぶら下がる足の奥行きは腰に合わせる（222 回目: 壁から 0.2m 固定だったので、ひとやすみの床板の外を回る間、すねが壁の方へ戻って床板に入っていた） */
       { const a = st.feet && st.feet[S] && st.feet[S].alt; if (a && tgt.distanceTo(thigh) > (this.lenLeg[0] + this.lenLeg[1]) * 1.02) tgt = V(a.x, a.y, a.z + 0.1); }   /* 足場に届かなければ壁に押しつける（180 回目） */
-      if (st.feet && st.feet[S] && tgt.distanceTo(thigh) > (this.lenLeg[0] + this.lenLeg[1]) * 1.02) dangle = true, tgt = V(thigh.x + sg * 0.1, thigh.y - 0.78, 0.22 + Math.sin(this.t * 2 + sg) * 0.03); /* 体を引き上げて足場に届かない足はぶら下げる（伸びきった脚で足場に張りつかない） */
+      if (st.feet && st.feet[S] && tgt.distanceTo(thigh) > (this.lenLeg[0] + this.lenLeg[1]) * 1.02) dangle = true, tgt = V(thigh.x + sg * 0.1, thigh.y - 0.78, Math.max(0.22, thigh.z - 0.15) + Math.sin(this.t * 2 + sg) * 0.03); /* 体を引き上げて足場に届かない足はぶら下げる（伸びきった脚で足場に張りつかない） */
       if (this.restS === S && !dangle) tgt.add(V(sg * 0.03, 0.09, 0.07));   /* 休む足は足場から浮かせる */
       if (mode === 'fall') tgt = thigh.clone().add(V(sg * 0.25, -0.55 + Math.sin(this.t * 14 + sg * 2) * 0.15, 0.4));
       if (mode === 'joy') tgt = V(thigh.x + sg * 0.11, Math.max(thigh.y - 0.84, (st.floorY ?? -9) + 0.088), 0.2);

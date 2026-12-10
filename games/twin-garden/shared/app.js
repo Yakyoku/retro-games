@@ -93,6 +93,7 @@ export class App {
       else if (e.type === 'power' || e.type === 'chest' || e.type === 'freeze') this.input.rumble(0.6, 0.8, 140);
       else if (e.type === 'chain') this.input.rumble(0.2 + 0.08 * e.n, 0.3, 70 + 15 * e.n); // れんさ: 続くほど少し強く
       else if (e.type === 'spring') this.input.rumble(0.2, 0.5, 80);
+      else if (e.type === 'aim') this.input.rumble(0.08, 0.3, 45);
     }
     this.view.onEvents(ev, this.game);
     if (this.ui.onEvents) this.ui.onEvents(ev, this.game, this);

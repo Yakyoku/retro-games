@@ -1,0 +1,86 @@
+{
+  "presses": 8,
+  "measured": 7,
+  "calMsMedian": 46.0,
+  "gameMsMedian": 0.0,
+  "gameMsMax": 100.0,
+  "startMsMedian": 47.0,
+  "startMsMax": 152.0,
+  "stopMsMedian": 84.0,
+  "cruisePxPerSecMedian": 176.6,
+  "captureFrameMsMedian": 35.0,
+  "presses_detail": [
+    {
+      "key": "ArrowRight",
+      "calMs": 48.0,
+      "gameMs": null,
+      "startMs": null,
+      "stopMs": 9.0,
+      "cruisePxPerSec": null,
+      "driftAfterReleasePx": 0.0
+    },
+    {
+      "key": "ArrowLeft",
+      "calMs": 67.0,
+      "gameMs": 41.0,
+      "startMs": 108.0,
+      "stopMs": 83.0,
+      "cruisePxPerSec": 152.2,
+      "driftAfterReleasePx": 30.3
+    },
+    {
+      "key": "ArrowRight",
+      "calMs": 47.0,
+      "gameMs": 0.0,
+      "startMs": 47.0,
+      "stopMs": 46.0,
+      "cruisePxPerSec": 197.0,
+      "driftAfterReleasePx": 12.2
+    },
+    {
+      "key": "ArrowLeft",
+      "calMs": 46.0,
+      "gameMs": 0.0,
+      "startMs": 46.0,
+      "stopMs": 152.0,
+      "cruisePxPerSec": 217.9,
+      "driftAfterReleasePx": 30.3
+    },
+    {
+      "key": "ArrowRight",
+      "calMs": 42.0,
+      "gameMs": 0.0,
+      "startMs": 42.0,
+      "stopMs": 84.0,
+      "cruisePxPerSec": 229.4,
+      "driftAfterReleasePx": 17.2
+    },
+    {
+      "key": "ArrowLeft",
+      "calMs": 46.0,
+      "gameMs": 30.0,
+      "startMs": 76.0,
+      "stopMs": 12.0,
+      "cruisePxPerSec": 164.8,
+      "driftAfterReleasePx": 8.1
+    },
+    {
+      "key": "ArrowRight",
+      "calMs": 52.0,
+      "gameMs": 100.0,
+      "startMs": 152.0,
+      "stopMs": 112.0,
+      "cruisePxPerSec": 166.4,
+      "driftAfterReleasePx": 16.7
+    },
+    {
+      "key": "ArrowLeft",
+      "calMs": 45.0,
+      "gameMs": -32.0,
+      "startMs": 13.0,
+      "stopMs": 100.0,
+      "cruisePxPerSec": 176.6,
+      "driftAfterReleasePx": 20.6
+    }
+  ]
+}

@@ -331,8 +331,10 @@ export class ClimberModel {
   }
   impulse(kind, side, info = null) {
     const sg = side === 'L' ? -1 : 1;
-    if (kind === 'reach') { this.sp.dip.v -= 0.9; }
-    if (kind === 'grab') { if (!this.sp.catch) this.sp.catch = new Spring1(0); this.sp.catch.v -= 0.24;   /* 体重が手に乗る: 体が 1.3cm ほど沈んで 1 回弾んで戻る */ this.sp.dip.v += 0.6; this.sp.roll.v += sg * 0.8; if (this.gloves[side]) this.gloves[side].target = 1.2; }
+    if (kind === 'reach') { this.sp.dip.v -= 0.9; (this.reachFrom ||= {})[side] = worldPos(this.B['hand' + side]); }
+    /* 受け止めの強さを伸ばした距離で変える（209 回目）: 長く伸ばして飛びつくほど深く沈む（ふつうの 0.6m でもとと同じ 1 倍、0.35m 以下で 0.6 倍・0.91m 以上で 1.5 倍） */
+    if (kind === 'grab') { const fr = this.reachFrom && this.reachFrom[side], dist = fr ? fr.distanceTo(worldPos(this.B['hand' + side])) : 0.45, kc = Math.max(0.6, Math.min(1.5, 0.6 + (dist - 0.35) * 1.6)); this.lastCatch = { dist, k: kc }; if (this.reachFrom) this.reachFrom[side] = null;
+      if (!this.sp.catch) this.sp.catch = new Spring1(0); this.sp.catch.v -= 0.24 * kc;   /* 体重が手に乗る: 体が 1.3cm ほど沈んで 1 回弾んで戻る */ this.sp.dip.v += 0.6 * kc; this.sp.roll.v += sg * 0.8; if (this.gloves[side]) this.gloves[side].target = 1.2; }
     if (kind === 'hit') { const sp = this.sp, k = (info && info.kind) || 'drop', from = info && info.from;   /* from: 'left'|'right'|'up'（押される向きは from の反対） */
       const px = from === 'left' ? 1 : from === 'right' ? -1 : sg;
       /* 当たった物で反応を変える: 落下物＝首をすくめて沈む、カモメ＝横へ押され顔をそむける、ゴンドラ・鉄骨＝重く大きく押される、ネオン＝感電でしびれる */

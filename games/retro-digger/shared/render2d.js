@@ -269,7 +269,7 @@ export function createRenderer2D(canvas) {
       const x = X(L(e.px, e.x) + so.x), y = Y(L(e.py, e.y) + so.y);
       const amt = inflateAmount(e.inf, g.diff.pumpsToPop);
       const recovering = inflateRecovering(e.inf);
-      const lookX = Math.sign(P.x - e.x), lookY = Math.sign(P.y - e.y);
+      const ldx = L(P.px, P.x) - L(e.px, e.x), ldy = L(P.py, P.y) - L(e.py, e.y), ld = Math.max(0.5, Math.hypot(ldx, ldy)); const lookX = ldx / ld, lookY = ldy / ld; // 自走 156 回目: 主人公への向き（以前は左右・上下の符号だけで、斜めの向きが読めなかった）
       const fright = rockFright2d(g, e);
       const tn = turnTrack(TURNS.get(e) || (TURNS.set(e, {}), TURNS.get(e)), e.face, t);
       const footL = Math.abs(e.x - (e.px ?? e.x)) / RULES.tick * HOP_CONTACT_SEC / (e.type !== 'fire' && e.state === 'walk' ? e.hr ?? 1 : 1) / SPR; // 横に進むときだけ（描画単位）

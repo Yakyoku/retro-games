@@ -487,7 +487,9 @@ export function drawFire(ctx, x, y, S, st, t) {
     const ey = -h * 0.45;
     [F(w * 0.15, -w * 0.27), F(w * 0.62, w * 0.27)].forEach((ex, k) => {
       ctx.fillStyle = '#fff'; ell(ctx, ex, ey, 0.085 + amt * 0.04, 0.09 + amt * 0.05); ctx.fill(); ctx.strokeStyle = PAL.ink; ctx.lineWidth = 0.03; ctx.stroke();
-      ctx.fillStyle = PAL.ink; circ(ctx, ex + 0.025, ey + FF.py, FF.pupil); ctx.fill();
+      // 自走 156 回目: 瞳が主人公の方を追う（以前のボイランは瞳が前に固定で、プクモだけが主人公を見ていた）。顔の向きで左右を直し、白目からはみ出さない
+      const LK = st.look || [0, 0], lxl = Math.max(-1, Math.min(1, LK[0] * Math.sign(flip || 1))), lyl = Math.max(-1, Math.min(1, LK[1])) * (1 - Math.min(1, fr * 3)) * (1 - Math.min(1, amt * 2));
+      ctx.fillStyle = PAL.ink; circ(ctx, ex + 0.012 + 0.03 * lxl, ey + FF.py + 0.025 * lyl, FF.pupil); ctx.fill();
       // 眠たげなまぶた（溜めで持ち上がって目がすわる。おびえ・膨らみで薄れて見開く）。自走 150 回目: どれも量でつなぐ
       if (FF.lidA > 0.01) {
         ctx.fillStyle = PAL.fireDark; ctx.globalAlpha = alpha * FF.lidA;

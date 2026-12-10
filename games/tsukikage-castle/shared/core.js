@@ -93,6 +93,15 @@ export function tile(g, x, y) {
   if (ty < 0 || ty >= g.def.H) return T.EMPTY;
   return g.tiles[ty * W + tx];
 }
+// 足元の床の材質（足音・着地音・土煙の違いに使う。見た目と音だけ）: 片側の足場と移動床は木、固い地形は墓地・村・洞窟が土、塔・城塞・魔城は石
+export const FLOOR_MAT = { graveyard: 'dirt', village: 'dirt', cave: 'dirt', tower: 'stone', fortress: 'stone', citadel: 'stone' };
+export function floorMat(g, b) {
+  if (!g.def || !g.tiles) return 'dirt'; // 地形のない試験用の g
+  if (b.onMover >= 0) return 'wood';
+  const v = tile(g, b.x, b.y - 0.05);
+  if (v === T.PLAT) return 'wood';
+  return FLOOR_MAT[g.def.theme] || 'dirt';
+}
 const tileI = (g, tx, ty) => (tx < 0 || tx >= g.def.W ? T.SOLID : ty < 0 || ty >= g.def.H ? T.EMPTY : g.tiles[ty * g.def.W + tx]);
 const isSolid = (g, tx, ty) => tileI(g, tx, ty) === T.SOLID;
 function isTop(g, tx, ty, drop) {
@@ -357,12 +366,12 @@ function updatePlayer(g, inp, pr) {
   const wasAir = !p.ground, x0 = p.x, vy0 = p.vy;
   moveBody(g, p, dt, { gate: gateX(g) });
   if (p.ground || p.vy < -P.apexVy) p.leap = false; // 頂点を過ぎたら、または着地したら通常の重力
-  if (p.ground && wasAir) { p.landK = Math.max(0.3, Math.min(1.5, -vy0 / 9)); p.landD = p.landT = (0.07 + 0.05 * p.landK) / LAND_MAIN; /* 沈みから戻るまでは以前と同じ長さ、その後に揺り戻し */ emit(g, 'land', { k: p.landK }); if (!inp.left && !inp.right) p.vx = 0; }
+  if (p.ground && wasAir) { p.landK = Math.max(0.3, Math.min(1.5, -vy0 / 9)); p.landD = p.landT = (0.07 + 0.05 * p.landK) / LAND_MAIN; /* 沈みから戻るまでは以前と同じ長さ、その後に揺り戻し */ emit(g, 'land', { k: p.landK, mat: floorMat(g, p) }); if (!inp.left && !inp.right) p.vx = 0; }
   lookAt(g, p, dt);
   { const b = g.boss && !g.boss.dead && g.bossState === 'fight' && Math.abs(g.boss.x - p.x) < 14 ? 1 : 0; p.braveK = Math.max(0, Math.min(1, (p.braveK || 0) + (b ? 3 : -3) * dt)); } // ボス戦の構え（見た目だけ。0.33 秒で入る）
   { const push = p.ground && dir && p.hitWall === dir && !p.crouch ? 1 : 0; p.pushK = Math.max(0, Math.min(1, (p.pushK || 0) + (push ? 6 : -8) * dt)); } // 壁を押す形（見た目だけ。0.17 秒で押し、0.13 秒で戻す）
   if (p.ground) p.walkPhase += Math.min(Math.abs(p.vx) * dt, Math.abs(p.x - x0)); // 実際に進んだぶんだけ脚を回す（壁に当たって進めないときに足が床を滑らない）
-  { const si = stepIndex(p.walkPhase); if (p.ground && !wasAir && p.vx !== 0 && si !== p.stepI) emit(g, 'step', { x: p.x, armor: p.armor }); p.stepI = si; } // 走りの足音: 足が床に着く瞬間（半歩ごと）
+  { const si = stepIndex(p.walkPhase); if (p.ground && !wasAir && p.vx !== 0 && si !== p.stepI) emit(g, 'step', { x: p.x, armor: p.armor, mat: floorMat(g, p) }); p.stepI = si; } // 走りの足音: 足が床に着く瞬間（半歩ごと）
   // 状態
   if (!p.ground) setState(p, p.vy > 0 ? 'jump' : 'fall');
   else if (p.crouch) setState(p, 'crouch');
@@ -784,7 +793,7 @@ export function enemyStep(g, e) {
   const bp = BIPED[e.type];
   if (!bp || e.st !== 'walk' || !e.ground) { e.stepI = null; return; }
   const k = Math.floor((e.x + (e.phase || 0) / 2.2) * e.face / (2 * bp.amp));
-  if (e.stepI != null && e.stepF === e.face && k !== e.stepI && Math.abs(e.x - g.player.x) < VW(g) / 2 + 2) { emit(g, 'eStep', { x: e.x, y: e.y, kind: e.type }); if (e.type === 'brute' && g.player.ground && Math.abs(e.x - g.player.x) < 5 && Math.abs(e.y - g.player.y) < 1.5) g.fx.push({ kind: 'shake', t: 0.07 }); } // 鉄塊鬼の一歩は近くの床をわずかに揺らす
+  if (e.stepI != null && e.stepF === e.face && k !== e.stepI && Math.abs(e.x - g.player.x) < VW(g) / 2 + 2) { emit(g, 'eStep', { x: e.x, y: e.y, kind: e.type, mat: floorMat(g, e) }); if (e.type === 'brute' && g.player.ground && Math.abs(e.x - g.player.x) < 5 && Math.abs(e.y - g.player.y) < 1.5) g.fx.push({ kind: 'shake', t: 0.07 }); } // 鉄塊鬼の一歩は近くの床をわずかに揺らす
   e.stepI = k; e.stepF = e.face;
 }
 // 牙獣の足音: 描く脚（anim.js の beastLegs と同じ式）が宙→接地に変わった瞬間に 'eStep' {kind:'beast', gait}。前進・後ずさりのどちらでも、
@@ -794,7 +803,7 @@ function beastStep(g, e) {
   const gait = e.st === 'charge' ? 'gallop' : 'walk', G = BEAST[gait], d = (e.x + (e.phase || 0) / 2.2) * (e.face || 1);
   const st = BEAST_GAIT[gait].map((o) => ((d / G.stride - o) % 1 + 1) % 1 < G.duty);
   if (e.bStance && e.bGait === gait && e.bFace === e.face && Math.abs(e.x - g.player.x) < VW(g) / 2 + 2)
-    for (const i of BEAST_STEP[gait]) if (st[i] && !e.bStance[i]) { emit(g, 'eStep', { x: e.x, y: e.y, kind: 'beast', gait, leg: i }); break; }
+    for (const i of BEAST_STEP[gait]) if (st[i] && !e.bStance[i]) { emit(g, 'eStep', { x: e.x, y: e.y, kind: 'beast', gait, leg: i, mat: floorMat(g, e) }); break; }
   e.bStance = st; e.bGait = gait; e.bFace = e.face;
 }
 function damageEnemy(g, e, dmg, dir, weapon = 'lance') { // weapon は演出（火花・命中音）だけに使う

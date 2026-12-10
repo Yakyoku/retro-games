@@ -738,3 +738,33 @@ test('四足（関節）: 牙獣の脚は肘・手首・膝・飛節で折れ、
   assert.ok(curl > 0.8, `振り出しで前足の手首が折れて足先を後ろへ巻き込む (${curl.toFixed(2)})`);
   assert.ok(fold > 0.5, `振り出しで後ろ足の飛節が曲がる (${fold.toFixed(2)})`);
 });
+
+test('足音タイミング（床の材質）: 走りの足音・着地音は足元の床で鳴り分け（土・石・木）、木の板では土煙を出さない', async () => {
+  const { floorMat, FLOOR_MAT } = await import('../shared/core.js');
+  const { T } = await import('../shared/stages.js');
+  const { stepFor, AUDIO_EVENTS, SFX } = await import('../shared/audio/sfx.js');
+  const fs = await import('node:fs');
+  const seen = {};
+  for (let st = 0; st < 6; st++) {
+    const g = createGame({ noEnemies: true, stage: st }); for (let i = 0; i < 400 && g.mode !== 'play'; i++) step(g, {});
+    const theme = g.def.theme, mats = new Set();
+    for (let i = 0; i < 120; i++) { g.events.length = 0; step(g, { right: true }); for (const e of g.events) if (e.type === 'step') mats.add(e.mat); }
+    assert.deepEqual([...mats], [FLOOR_MAT[theme]], `${theme} の地面の足音は ${FLOOR_MAT[theme]}`);
+    // 片側の足場（木の板）の上に立たせて走らせる
+    const W = g.def.W; let at = null;
+    for (let ty = 1; ty < g.def.H - 3 && !at; ty++) for (let tx = 3; tx < W - 6 && !at; tx++) {
+      const ok = [0, 1, 2, 3].every((k) => g.tiles[ty * W + tx + k] === T.PLAT && g.tiles[(ty + 1) * W + tx + k] === T.EMPTY && g.tiles[(ty + 2) * W + tx + k] === T.EMPTY);
+      if (ok) at = [tx, ty];
+    }
+    if (!at) continue;
+    const p = g.player; p.x = at[0] + 0.5; p.y = at[1] + 1; p.vx = 0; p.vy = 0; p.onMover = -1; step(g, {});
+    assert.equal(floorMat(g, p), 'wood', `${theme} の片側の足場は木`);
+    let wood = 0; for (let i = 0; i < 40; i++) { g.events.length = 0; step(g, { right: true }); for (const e of g.events) if (e.type === 'step' && e.mat === 'wood') wood++; }
+    assert.ok(wood >= 1, `${theme} の板の上で木の足音`); seen[theme] = true;
+  }
+  assert.ok(Object.keys(seen).length >= 3, `片側の足場のあるステージで確かめた（${Object.keys(seen)}）`);
+  for (const m of ['dirt', 'stone', 'wood']) for (const a of [false, true]) { const n = stepFor(m, a); assert.ok(SFX[n], `音 ${n} がある`); assert.equal(AUDIO_EVENTS.step.by({ mat: m, armor: a })[0], n); }
+  assert.notEqual(stepFor('stone', true), stepFor('dirt', true)); assert.notEqual(stepFor('wood', false), stepFor('dirt', false));
+  for (const m of ['stone', 'wood']) assert.ok(SFX[AUDIO_EVENTS.land.by({ mat: m })[0]], `着地音 ${m}`);
+  assert.match(fs.readFileSync(new URL('../play2d/render.js', import.meta.url), 'utf8'), /const mt = floorMat\(g, p\); if \(mt !== 'wood'\)/, '木の板では土煙を出さない');
+});

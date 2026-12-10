@@ -1,6 +1,6 @@
 {
   "game": "月影の魔城",
-  "updated": "2026-12-10T21:25:00Z",
+  "updated": "2026-12-10T22:23:28Z",
   "method": "headless Chromium（Playwright・GPU なしの描画）で公開物と同じビルドを開き、キーボードで実際に遊び（右へ進みながら跳ぶ・投げる 20 秒）、6 ステージ・ボス戦・iPad 相当の画面・3D 版を撮影して確かめた。自動テスト 21 件も毎回実行する。",
   "criteria": [
     {
@@ -124,9 +124,8 @@
       "name": "動き",
       "desc": "騎士と敵の動きを 32 の観点で実測して採点（足の位置の記録・グラフ・連続撮影）。点数は対象外を除いた平均の切り捨て",
       "score": 9,
-      "reason": "対象外 7 観点を除く 25 観点の平均 9.00。全 25 観点 9 点（10 点はまだ無い）。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・stop-steps・land-run・hit-dir・run-stride・land-idle・boss-gait・emotes-armor・pickup-grab・enemy-quirk・hit-knock・beast-joints",
+      "reason": "対象外 7 観点を除く 25 観点の平均 9.04。10 点は足音タイミングの 1 観点、ほか 9 点。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・stop-steps・land-run・hit-dir・run-stride・land-idle・boss-gait・emotes-armor・pickup-grab・enemy-quirk・hit-knock・beast-joints・floor-steps",
       "plan": [
-        "足音を床の材質（土・石・木・水たまり）で変える",
         "牙獣の肩甲骨・骨盤の回転と駆け足の背骨の曲がり",
         "10 点へ: 各観点の残りの差（各 reason の「残り」）を一つずつ詰める"
       ],
@@ -269,8 +268,8 @@
         },
         {
           "name": "足音タイミング",
-          "score": 9,
-          "reason": "走りの足音を追加: 足が実際に床へ着く半歩の 0.18 のところ（足の高さ 3.4cm 以下）で 1 回ずつ鳴り、2D の土煙も同じ瞬間（anim.js の stepIndex）。1 秒の歩数は歩幅からの値と 5% 以内で一致、止まると鳴らない、着地のコマは着地音だけ（tests/movement.test.js）。ブラウザでも走りで stepArmor が続けて鳴るのを記録。鎧と素足で音の高さを変える。雑魚の足音を追加: 亡者・骸骨兵・鉄塊鬼は描く脚（bipedLegs）で足が床に着く瞬間＝半歩ごとに core.js の enemyStep が eStep を出し、音は種類ごと（亡者＝低く引きずる・骸骨兵＝乾いた高い「カッ」・鉄塊鬼＝重い「ドスッ」と 2D の土煙）。主人公からの左右と距離で鳴らし、画面から遠い者・歩いていない者は鳴らさない。tests/movement.test.js で全 3 種・左右で足が着く瞬間と 1 秒の歩数を確かめ、ブラウザでも亡者の足音が 0.40 秒ごと（計算 2.47 歩/秒）に左右を変えて鳴るのを記録、enemy-steps に足の高さと足音の時刻。牙獣も足音を鳴らす（core.js の beastStep: beastLegs と同じ式で脚が宙→床に着いた瞬間に eStep。うろつきは 4 本とも小さな肉球の「トッ」、突進の駆け足は後ろ・前の対の先に着く脚だけ重い「ドドッ」＋2D の土煙。前進・後ずさりどちらでも）。tests/movement.test.js「足音タイミング（牙獣）」で鳴った瞬間＝着地・着いた脚の鳴らし漏れなし・4 秒の歩数を確かめ、ブラウザでも突進の足音が約 0.16 秒ごと（計算 0.16 秒）に鳴るのを記録、beast-steps に足の上がりと足音の時刻。残り: 床の材質（土・石・木・水）による違いがない",
+          "score": 10,
+          "reason": "走りの足音を追加: 足が実際に床へ着く半歩の 0.18 のところ（足の高さ 3.4cm 以下）で 1 回ずつ鳴り、2D の土煙も同じ瞬間（anim.js の stepIndex）。1 秒の歩数は歩幅からの値と 5% 以内で一致、止まると鳴らない、着地のコマは着地音だけ（tests/movement.test.js）。ブラウザでも走りで stepArmor が続けて鳴るのを記録。鎧と素足で音の高さを変える。雑魚の足音を追加: 亡者・骸骨兵・鉄塊鬼は描く脚（bipedLegs）で足が床に着く瞬間＝半歩ごとに core.js の enemyStep が eStep を出し、音は種類ごと（亡者＝低く引きずる・骸骨兵＝乾いた高い「カッ」・鉄塊鬼＝重い「ドスッ」と 2D の土煙）。主人公からの左右と距離で鳴らし、画面から遠い者・歩いていない者は鳴らさない。tests/movement.test.js で全 3 種・左右で足が着く瞬間と 1 秒の歩数を確かめ、ブラウザでも亡者の足音が 0.40 秒ごと（計算 2.47 歩/秒）に左右を変えて鳴るのを記録、enemy-steps に足の高さと足音の時刻。牙獣も足音を鳴らす（core.js の beastStep: beastLegs と同じ式で脚が宙→床に着いた瞬間に eStep。うろつきは 4 本とも小さな肉球の「トッ」、突進の駆け足は後ろ・前の対の先に着く脚だけ重い「ドドッ」＋2D の土煙。前進・後ずさりどちらでも）。tests/movement.test.js「足音タイミング（牙獣）」で鳴った瞬間＝着地・着いた脚の鳴らし漏れなし・4 秒の歩数を確かめ、ブラウザでも突進の足音が約 0.16 秒ごと（計算 0.16 秒）に鳴るのを記録、beast-steps に足の上がりと足音の時刻。床の材質でも鳴り分ける（core の floorMat: 片側の足場・移動床は木、固い地形は墓地・村・洞窟が土、塔・城塞・魔城は石）。走りの足音は 土＝低い「トッ」＋砂利・石＝高く短い「コッ」＋硬い擦れ・木＝板の胴が鳴る「コトッ」の 3 種×鎧の有無、着地音も石・木で変え、2D の土煙は土 2 粒・石 1 粒・木の板なし。tests/movement.test.js「足音タイミング（床の材質）」で 6 ステージの地面と板の上を走らせ、ブラウザでも墓地 stepArmor・塔 stepStoneArmor・村の板 stepWoodArmor が鳴るのを記録（floor-steps）。水は落ちると死ぬので立つ水たまりはない",
           "updated": "2026-12-09T23:23:23Z"
         },
         {
@@ -307,7 +306,7 @@
           "reason": "泳ぎがない（水は落ちると死ぬ）。空を飛ぶのは夜魔だけで、羽ばたきは別の観点で見る"
         }
       ],
-      "updated": "2026-12-10T05:28:26Z"
+      "updated": "2026-12-10T22:23:28Z"
     }
   ],
   "weekend": [
@@ -3617,6 +3616,24 @@
     {
       "at": "2026-12-10T21:25:00Z",
       "note": "性能: 遅い回線の起動を測り、modulepreload で import の 7 段の連なりを平らに（往復 150ms で 2D 2.13→1.67 秒・3D 5.13→4.79 秒）。実機の FPS が未測定のため 9 のまま",
+      "scores": {
+        "character": 10,
+        "art": 10,
+        "feel": 10,
+        "motion": 10,
+        "level": 10,
+        "enemies": 10,
+        "sound": 8,
+        "ui": 10,
+        "input": 10,
+        "vr": 9,
+        "perf": 9,
+        "movement": 9
+      }
+    },
+    {
+      "at": "2026-12-10T22:23:28Z",
+      "note": "動き: 足音を床の材質（土・石・木）で鳴り分け、着地音と土煙も変えた。足音タイミング 9→10、平均 9.04 で 9 のまま",
       "scores": {
         "character": 10,
         "art": 10,

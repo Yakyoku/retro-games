@@ -4,7 +4,7 @@ import { shakeK } from '../shared/save.js';
 import { createGLQuant } from './glquant.js';
 import { T as TT, tileAt } from '../shared/stages.js';
 import { QUALITY } from '../shared/config.js';
-import { setView, surfaceBelow, tile } from '../shared/core.js';
+import { setView, surfaceBelow, tile, floorMat } from '../shared/core.js';
 import { CapeSim } from '../shared/cape.js';
 import { knightPose, knightJoints, smoothPose, stepIndex, bossTell, knightStretch, BOSS_DROPS, ENEMY_DROPS, BOSS_TELL, bossIntro } from '../shared/anim.js';
 import { UI } from '../shared/ui.js';
@@ -992,7 +992,7 @@ export class Renderer2D {
     const C = (this.capeSim || (this.capeSim = new CapeSim())).step(this.lastDt || 1 / 60, ax, ay, face, x + (J.sh[0] - 0.05) * face, y, this.time, solid); // 1/120 秒刻み・床と壁に当たる（shared/cape.js）
     // 走りの足音の土煙（半歩ごと）・振り向きの土煙
     const stepI = stepIndex(p.walkPhase); // 足音（core の step）と同じ瞬間
-    if (p.state === 'run' && p.ground && stepI !== this.stepI) this.dust(x - face * 0.1, y, 2);
+    if (p.state === 'run' && p.ground && stepI !== this.stepI) { const mt = floorMat(g, p); if (mt !== 'wood') this.dust(x - face * 0.1, y, mt === 'stone' ? 1 : 2); } // 土は 2 粒・石は 1 粒・木の板は土煙なし
     this.stepI = stepI;
     if (p.turnT > 0 && !this.turning && p.ground) this.dust(x, y, 4);
     this.turning = p.turnT > 0;

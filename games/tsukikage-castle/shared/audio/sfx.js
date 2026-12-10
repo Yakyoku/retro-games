@@ -49,6 +49,13 @@ export const SFX = {
   step: pcm(0, [[0, 'pcm', 'step', 0, 0.2]], 4),       // 足音（素足・胴着）
   skid: pcm(0, [[0, 'pcm', 'noise', -2, 0.16], [2, 'pcm', 'noise', 3, 0.1], [5, 'pcm', 'step', -3, 0.12]], 10), // 急停止・切り返し: 靴底が床をこする「ザッ」（低めの擦れ 2 枚＋踏ん張りの一歩）
   stepArmor: pcm(0, [[0, 'pcm', 'step', 3, 0.22]], 4), // 足音（鎧: 少し高く硬い）
+  // 床の材質ごとの足音（2026-12-10）: 土は上の 2 つ。石は高く短い「コッ」＋かすかな硬い擦れ、木は胴の鳴る「コトッ」（板の響き＝高い太鼓）
+  stepStone: pcm(0, [[0, 'pcm', 'step', 6, 0.17], [0, 'pcm', 'noise', 14, 0.035]], 4),
+  stepStoneArmor: pcm(0, [[0, 'pcm', 'step', 9, 0.19], [0, 'pcm', 'noise', 16, 0.045]], 4),
+  stepWood: pcm(0, [[0, 'pcm', 'tom', 14, 0.11], [1, 'pcm', 'step', 1, 0.12]], 6),
+  stepWoodArmor: pcm(0, [[0, 'pcm', 'tom', 16, 0.12], [1, 'pcm', 'step', 4, 0.13]], 6),
+  landStone: pcm(0, [[0, 'pcm', 'tom', 13, 0.15], [0, 'pcm', 'noise', 12, 0.04]], 6),
+  landWood: pcm(0, [[0, 'pcm', 'tom', 18, 0.16], [2, 'pcm', 'tom', 11, 0.08]], 8),
   stepGhoul: pcm(0, [[0, 'pcm', 'step', -5, 0.1], [3, 'pcm', 'noise', 7, 0.05]], 8), // 亡者: 引きずる湿った足（低く短い＋すれる音）
   stepBone: pcm(0, [[0, 'pcm', 'step', 12, 0.1]], 4),  // 骸骨兵: 骨の乾いた「カッ」（高く）
   stepPaw: pcm(0, [[0, 'pcm', 'step', 5, 0.06]], 4),   // 牙獣のうろつき: 肉球の軽い「トッ」（小さく）
@@ -106,6 +113,11 @@ export const SFX = {
 // 命中・撃破・投擲・着弾は 2〜3 層（打撃＝FM／余韻・肉＝PCM／金属のきらめき＝矩形波）を別の音源枠で同時に鳴らす。
 // ゲームの出来事 → 音。by は 1 つの音か音の配列を返す。throttle: 同じ音を続けて鳴らさない最短間隔（ms）。
 // origin: 'arcade' = 当時のアクションゲームでも鳴るのが普通の出来事 / 'added' = 本作で追加した出来事の音（AUDIO_REFERENCE.md に記録）
+// 走りの足音の音色: 床の材質（core の floorMat: dirt・stone・wood）× 鎧の有無
+export function stepFor(mat, armor) {
+  const base = mat === 'stone' ? 'stepStone' : mat === 'wood' ? 'stepWood' : 'step';
+  return armor ? (base === 'step' ? 'stepArmor' : base + 'Armor') : base;
+}
 export const AUDIO_EVENTS = {
   fire: { by: (e) => [({ lance: 'throwLance', dagger: 'throwDagger', axe: 'throwAxe', torch: 'throwTorch' })[e.weapon], 'whoosh'], throttle: 40, origin: 'arcade' },
   burn: { sfx: ['burn'], throttle: 120, origin: 'arcade' },
@@ -145,8 +157,8 @@ export const AUDIO_EVENTS = {
   summon: { sfx: ['zapBig'], origin: 'arcade' },
   bossIntro: { sfx: ['gate'], origin: 'arcade' },
   tally: { sfx: ['tally'], throttle: 50, origin: 'arcade' },
-  land: { sfx: ['land'], throttle: 100, origin: 'added' }, // 着地音（小さく）
-  step: { by: (e) => [e.armor ? 'stepArmor' : 'step'], throttle: 60, origin: 'added' },
+  land: { by: (e) => [({ stone: 'landStone', wood: 'landWood' })[e.mat] || 'land'], throttle: 100, origin: 'added' }, // 着地音（小さく）
+  step: { by: (e) => [stepFor(e.mat, e.armor)], throttle: 60, origin: 'added' },
   skid: { sfx: ['skid'], throttle: 150, origin: 'added' }, // 急停止・切り返しの滑り
   eStep: { by: (e) => [e.kind === 'beast' ? (e.gait === 'gallop' ? 'stepGallop' : 'stepPaw') : ({ ghoul: 'stepGhoul', skeleton: 'stepBone', brute: 'stepBrute' })[e.kind]], throttle: 90, origin: 'added' }, // 雑魚の足音: 描く足が床に着く瞬間 // 走りの足音: かかとが着く瞬間（2D の土煙と同じ時）
 };

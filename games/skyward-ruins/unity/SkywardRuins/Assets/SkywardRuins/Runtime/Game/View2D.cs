@@ -126,9 +126,9 @@ namespace SkywardRuins
                           Get(SpriteName(g.kind), tf, p, -5, AimAngle(p, pp), 1, fl); break; }   // 眼のまばたきは砲台ごとにずらす
                     case SpawnKind.Tank: Get("tank", g.spd > 0 ? FrameAt(db.Sprite("tank"), time) : 0, p + new Vector2(g.kickDir.x, g.kickDir.y) * (Looks.Recoil(g.kick) * 1.5f), -5, g.hd, 1, fl); break;   // 撃った瞬間に反動で下がる   // 車体は道に沿った向き。止まっている間は履帯の絵を止める
                     case SpawnKind.Bunker: Get("bunker", g.hp <= 1 ? 2 : (g.tele > 0 ? 1 : 0), p, -5, 0, 1, fl); break;
-                    case SpawnKind.Radar: Get("radar", FrameAt(db.Sprite("radar"), time), p, -5, 0, 1, fl); break;
+                    case SpawnKind.Radar: Get("radar", FrameAt(db.Sprite("radar"), Looks.OwnClock(g.uid, time)), p, -5, 0, 1, fl); break;   // 回る速さ・向きは物ごとにずらす
                     case SpawnKind.Obelisk: Get("obelisk", ObeliskFrame(g), p, -4, 0, 1, fl); break;
-                    case SpawnKind.Banner: Get("banner", FrameAt(db.Sprite("banner"), time), p, -4); break;
+                    case SpawnKind.Banner: Get("banner", FrameAt(db.Sprite("banner"), Looks.OwnClock(g.uid, time)), p, -4); break;
                     case SpawnKind.FortCore:
                         {
                             int fr = g.fortress.coreOpen ? Mathf.Min(3, (int)((g.fortress.coreCycle % 3f - 1.4f) / 0.06f) + 1) : 0;

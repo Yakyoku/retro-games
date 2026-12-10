@@ -679,3 +679,18 @@ test('物とのやりとり（拾う）: 拾った瞬間に前の手を物へ伸
     assert.ok(top > 0.15 && topT > bestT, `その後に頭の上へ掲げる（${top.toFixed(2)}u・${topT.toFixed(2)} 秒）`);
   }
 });
+
+test('個性（個体差）: 同じ種類でも 1 体ずつ猫背の深さ・足の上げ方・揺れの拍が違い（決定的）、足の上げ方を変えても接地の足は滑らない', async () => {
+  const { enemyQuirk, enemyAnim, bipedLegs, BIPED } = await import('../shared/anim.js');
+  const g = createGame({ stage: 0 }); const es = Array.from({ length: 12 }, () => ({ type: 'ghoul', phase: g.rand() * 6.28 }));
+  const Q = es.map(enemyQuirk), span = (k) => Math.max(...Q.map((q) => q[k])) - Math.min(...Q.map((q) => q[k]));
+  assert.ok(span('lean') > 0.08 && span('lift') > 0.3 && span('tempo') > 0.2, `ばらつき ${['lean', 'lift', 'tempo'].map((k) => span(k).toFixed(2))}`);
+  assert.deepEqual(enemyQuirk(es[3]), enemyQuirk({ ...es[3] }), '同じ個体なら同じ');
+  for (const q of Q) assert.ok(q.lean > -0.06 && q.lean < 0.13 && q.lift >= 0.7 && q.lift <= 1.3);
+  assert.equal(enemyQuirk({ type: 'imp', phase: 1 }).lean, 0, '飛ぶ・四足などは傾けない');
+  // 接地の足は体の速さで下がる（滑らない）: どの個体でも、接地中の足の世界の x は動かない
+  for (const e0 of es.slice(0, 4)) { const e = { ...e0, x: 5, face: 1, st: 'walk' }; let prev = null, slide = 0;
+    for (let i = 0; i < 200; i++) { e.x += 0.6 * TICK; const A = enemyAnim(e, i * TICK), L = bipedLegs(e, A, BIPED.ghoul.amp, BIPED.ghoul.lift);
+      const f = L.map((l) => ({ x: e.x + l.u * BIPED.ghoul.amp, h: l.h })); if (prev) f.forEach((ff, k) => { if (ff.h === 0 && prev[k].h === 0) slide = Math.max(slide, Math.abs(ff.x - prev[k].x)); }); prev = f; }
+    assert.ok(slide < 1e-3, `滑り ${slide}`); }
+});

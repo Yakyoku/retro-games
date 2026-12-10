@@ -316,6 +316,7 @@ export function drawEnemy(ctx, e, time) {
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   if (A.dead > 0) { ctx.globalAlpha = 1 - A.dead; ctx.translate(0, A.dead * 0.3); ctx.rotate(A.dead * 0.6 * (e.kick || 1)); ctx.scale(1 + A.dead * 0.3, 1 - A.dead * 0.5); }
   ctx.translate(A.shake, 0);
+  if (A.lean) ctx.rotate(-A.lean); // 個体差の猫背（足元を支点に前へ）
   if (A.flash > 0 && !e.dead) { const h = Math.min(e.h || 1, 1.5) * 0.5; ctx.translate(0, h); ctx.rotate(-0.22 * A.flash); ctx.translate(-0.08 * A.flash, -h); } // 当たった瞬間にのけぞる
   const fn = ENEMY[e.type];
   // 溜め: 足元を支点に後ろへ沈む（ANTIC 倍の誇張）。攻撃の出だし: 前へ伸び、後ろに残像を 1 枚

@@ -81,6 +81,21 @@ static class Motion
                 o["face_yaw_near_toward_ratio"] = Math.Round(nearOk / (double)Math.Max(1, near), 3);
                 o["face_yaw_max_change_deg_per_frame"] = Math.Round(maxStep, 2);
             }
+            {   // 地上物の時計（Looks.OwnClock）：レーダー 8 基の皿の向き（60°/秒×自分の時計）が、半数以上 20° 以内にそろうフレームの割合（10 分）
+                int same = 0, rframes = 60 * 600; float rmin = 9, rmax = 0;
+                for (int uid = 1; uid <= 8; uid++) { float r = Looks.OwnClock(uid, 1f) - Looks.OwnClock(uid, 0f); rmin = Math.Min(rmin, r); rmax = Math.Max(rmax, r); }
+                var ang = new float[8];
+                for (int f = 0; f < rframes; f += 6)
+                {
+                    float t = f * Dt;
+                    for (int k = 0; k < 8; k++) ang[k] = (Looks.OwnClock(k + 1, t) * 60f) % 360f;
+                    int best = 0;
+                    for (int ia = 0; ia < 8; ia++) { int c = 0; for (int ib = 0; ib < 8; ib++) { float d = Math.Abs(ang[ia] - ang[ib]); d = Math.Min(d, 360 - d); if (d <= 20) c++; } best = Math.Max(best, c); }
+                    if (best >= 4) same++;
+                }
+                o["ground_clock_speed_range"] = new[] { Math.Round(rmin, 2), Math.Round(rmax, 2) };
+                o["radar8_half_aligned_ratio"] = Math.Round(same / (double)(rframes / 6), 4);
+            }
         }
 
         // ---- ヒットストップ（Looks.HitStopFrames と GameRunner の止め方を再現）：ボット 6 本で回数と止まっていた割合 ----
@@ -245,6 +260,29 @@ static class Motion
                 ["speed_max"] = Math.Round(kv.Value.speed.DefaultIfEmpty(0).Max(), 1),
                 ["max_turn_deg_per_frame"] = Math.Round(kv.Value.maxTurn, 1),
             });
+            {   // コックピット視点のカメラ（Looks.Follow）：自動プレイの自機の x を 60fps で追い、急な速さの変化（ガクつき）が自機より小さいか
+                var s2 = new Sim(T, areas, Difficulty.Standard, new AssistSettings(), 5); var r2 = new Rng(77u);
+                float cam = float.NaN, pPrev = float.NaN, cPrev = float.NaN, pv = 0, cv = 0; double lagSum = 0; float lagMax = 0, pJerk = 0, cJerk = 0; int cn = 0;
+                for (int f = 0; f < 60 * 120 && s2.State != SimState.GameOver; f++)
+                {
+                    s2.Step(bot(s2, r2));
+                    if (s2.State != SimState.Playing) { cam = float.NaN; pPrev = cPrev = float.NaN; continue; }
+                    float px = s2.Player.x; cam = Looks.Follow(cam, px, Dt);
+                    if (!float.IsNaN(pPrev))
+                    {
+                        float nv = px - pPrev, ncv = cam - cPrev;
+                        if (cn > 0) { pJerk = Math.Max(pJerk, Math.Abs(nv - pv)); cJerk = Math.Max(cJerk, Math.Abs(ncv - cv)); }
+                        pv = nv; cv = ncv; cn++;
+                        float lag = Math.Abs(px - cam); lagSum += lag; lagMax = Math.Max(lagMax, lag);
+                    }
+                    pPrev = px; cPrev = cam;
+                }
+                o["cockpit_cam_follow_rate"] = Looks.CamFollowRate;
+                o["cockpit_cam_max_speed_change_px_per_frame"] = Math.Round(cJerk, 3);
+                o["cockpit_player_max_speed_change_px_per_frame"] = Math.Round(pJerk, 3);
+                o["cockpit_cam_lag_px_avg"] = Math.Round(lagSum / Math.Max(1, cn), 2);
+                o["cockpit_cam_lag_px_max"] = Math.Round(lagMax, 2);
+            }
             // 大きさと速さの表：当たりの直径を機体の大きさとみなし、速さの中央値 ÷ 直径 ＝ 1 秒に自分の何倍進むか。
             // 自機は機体の長さ 18・速さ T.playerSpeed、戦車は直径 12・最高 12/秒（Sim.DriveTank）。
             var sizeSpeed = new Dictionary<string, object>();

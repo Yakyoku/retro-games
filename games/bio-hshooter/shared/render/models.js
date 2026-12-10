@@ -74,11 +74,17 @@ function linkMesh(mat) { const m = new THREE.Mesh(LINK_G, mat); return m; }
 function setLink(m, ax, ay, az, bx, by, bz, r) { const dx = bx - ax, dy = by - ay, dz = bz - az, len = Math.hypot(dx, dy, dz) || 1e-4; m.position.set((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2); m.scale.set(r, len, r); m.quaternion.setFromUnitVectors(Y_AXIS, new THREE.Vector3(dx / len, dy / len, dz / len)); }
 const Y_AXIS = new THREE.Vector3(0, 1, 0);
 // 目が自機を見る: 元の位置から look 方向へ最大 r だけずらす（減衰で追う）
-function lookAt(eye, base, ctx, r, flip = false, dt = 1 / 60) {
+export function lookAt(eye, base, ctx, r, flip = false, dt = 1 / 60) {
   // 動き 14 番（自走 179）: 天井の敵は体を 180° 回している（rotation.z = π）ので、左右も上下も反転して体の中の向きにする。以前は上下だけ反転し、天井の敵は自機と反対側（130〜140° ずれ）を見ていた
   const sg = flip ? -1 : 1, lx2 = (ctx.lookX ?? -1) * sg, ly2 = (ctx.lookY ?? 0) * sg, d = Math.hypot(lx2, ly2) || 1;
-  eye.position.x = damp(eye.position.x, base.x + lx2 / d * r, 10, dt);
-  eye.position.y = damp(eye.position.y, base.y + ly2 / d * r, 10, dt);
+  // 動き 21 番（自走 184）: 視線は跳んで止まる（サッカード）。見たい向きが今の注視点から 10° 以上ずれたら、または 0.7〜1.9 秒たったら注視点を移し（小さなゆらぎを足す）、
+  // 速く（減衰 30）そこへ跳ぶ。以前は減衰 10 でぬるぬる追い続け、目が止まる瞬間がなかった
+  const S = eye.userData.sac || (eye.userData.sac = { a: Math.atan2(ly2, lx2), hold: 0, next: 0.7 + Math.random() * 1.2 });
+  const want = Math.atan2(ly2, lx2), diff = Math.abs(Math.atan2(Math.sin(want - S.a), Math.cos(want - S.a)));
+  S.hold += dt;
+  if (diff > 0.175 || S.hold > S.next) { S.a = want + (diff > 0.175 ? 0 : (Math.random() - 0.5) * 0.12); S.hold = 0; S.next = 0.7 + Math.random() * 1.2; }
+  eye.position.x = damp(eye.position.x, base.x + Math.cos(S.a) * r, 30, dt);
+  eye.position.y = damp(eye.position.y, base.y + Math.sin(S.a) * r, 30, dt);
 }
 // 節の位置を通るなめらかな 1 本の胴（Catmull-Rom 曲線に沿って輪を並べ、毎フレーム頂点だけ書き換える）
 class SplineBody {

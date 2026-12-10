@@ -708,6 +708,7 @@ B.thistle = () => {
   g.add(mesh(geo('th-t8', () => mergeGeos(Array.from({ length: 8 }, (_, k) => { const a2 = k / 8 * Math.PI * 2; return [tipG, new THREE.Matrix4().makeTranslation(Math.cos(a2) * 0.3, Math.sin(a2) * 0.3, 0)]; }))), M.gAmber)); // 針の付け根の光点 8 個を 1 回の描画に
   const spk = g.children.filter((c) => c.isGroup); return { obj: g, anim(e, t) { const arm = e.arm ? 1 - e.arm / 24 : 0; for (const q of spk) q.scale.setScalar(0.85 + 0.15 * breath(t * 1.3, e.id) + arm * 0.5); g.rotation.z = t * (1.5 + arm * 10); g.rotation.y = t; glowC.scale.setScalar(0.85 + 0.25 * Math.max(0, Math.sin(t * 8)) + arm * (1.2 + Math.sin(t * 50) * 0.4)); g.scale.setScalar(1 + arm * 0.35); } };
 };
+const SKIM_PITCH = 0.32;
 B.skimmer = () => {
   const M = materials(), g = new THREE.Group();
   g.add(mesh(geo('sk-b2', () => { const c = latheX(spline2([[-0.62, 0], [-0.4, 0.1], [0.05, 0.15], [0.42, 0.1], [0.55, 0]], 30), 20); c.scale(1, 0.5, 1); c.rotateY(Math.PI); return c; }), M.steel));
@@ -720,9 +721,17 @@ B.skimmer = () => {
   // 動き 7 番（自走 173）: 待機の息づかい。以前は anim が空で、止まると完全に静止した。翼は周期の違う正弦の和でゆっくりしなり（左右対称、最大 約 0.1rad）、
   // 鼻先の灯は少しふくらむ。個体ごとに位相をずらす（群れが同じ拍子で動かない）
   const edgeM = edges[0].material, edgeC = edgeM.color.clone();
-  return { face: true, obj: g, anim(e, t) { const sd = (e.id || 0) * 2.39, k = breath(t * 1.3, sd), fl = 0.07 * k + 0.025 * Math.sin(t * 5.3 + sd);
-    w.rotation.x = -fl; w2.rotation.x = fl; edges[0].rotation.x = -fl; edges[1].rotation.x = fl;
-    f.scale.setScalar(1 + 0.12 * breath(t * 2.2, sd + 1)); edgeM.color.copy(edgeC).multiplyScalar(0.85 + 0.15 * breath(t * 1.7, sd + 2)); } };
+  // 動き 28 番（自走 192）: 急降下の予備動作と余韻。合図 e.cue（論理が急降下の 3.2u 手前から 0→1）の間、機首を急降下と逆へ持ち上げ（最大 0.32rad）翼を前へ広げ、鼻先の灯がふくらむ。
+  // 急降下に入った瞬間に翼を後ろへたたみ（ばねで行き過ぎて戻る）、機首の持ち上げは減衰で抜ける。向きの回転は world.js が holder に掛けるので、ここでは中の体（g）だけを回す
+  let pitch = 0, wasDove = false, pc = 0, pl = 0; const tuck = { x: 0, v: 0 };
+  return { face: true, obj: g, pose: () => ({ pitch, tuck: tuck.x }), anim(e, t, a = 1, dt = 1 / 60) { const sd = (e.id || 0) * 2.39, k = breath(t * 1.3, sd), fl = 0.07 * k + 0.025 * Math.sin(t * 5.3 + sd);
+    const cue = e.dove ? 0 : (e.cue || 0), cs = cue * cue * (3 - 2 * cue), dir = e.cueDir ?? e.dir ?? -1;
+    if (e.dove && !wasDove) { tuck.x = 0.28 * pc; tuck.v = -7; pc = 0; } /* 広げた翼の角度からばねで後ろへたたみ、行き過ぎて戻る（つながりは保つ） */ wasDove = !!e.dove;
+    pc = e.dove ? 0 : damp(pc, cs, 30, dt); pl = damp(pl, e.dove ? 0 : cs, e.dove ? 12 : 30, dt); /* 翼の反りと灯は急降下に入っても減衰で抜く */ pitch = damp(pitch, SKIM_PITCH * cs * dir, e.dove ? 9 : 22, dt); g.rotation.z = pitch;
+    const tk = spring(tuck, 0, 22, dt, 0.45), sweep = e.dove ? tk : 0.28 * pc;
+    w.rotation.y = sweep; w2.rotation.y = -sweep; edges[0].rotation.y = sweep; edges[1].rotation.y = -sweep;
+    w.rotation.x = -fl - 0.18 * pl; w2.rotation.x = fl + 0.18 * pl; edges[0].rotation.x = -fl - 0.18 * pl; edges[1].rotation.x = fl + 0.18 * pl;
+    f.scale.setScalar(1 + 0.12 * breath(t * 2.2, sd + 1) + 0.5 * pl); edgeM.color.copy(edgeC).multiplyScalar(0.85 + 0.15 * breath(t * 1.7, sd + 2)); } };
 };
 const CANNON_WMAX = 4.5, CANNON_AMAX = 40; // 艦砲の砲塔のサーボ（自走 163）
 B.cannon = () => {

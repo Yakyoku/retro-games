@@ -7,7 +7,7 @@ import { animDt, FixedStep } from '../shared/loop.js';
 import { writeFileSync } from 'node:fs';
 import { WALKER_GAIT, drawAngle } from '../shared/gait.js';
 import { blink, shipIdle, GLANCE } from '../shared/idle.js';
-import { separate, CROWD, chasing, WAIT } from '../shared/crowd.js';
+import { separate, CROWD, chasing, WAIT, brakePose } from '../shared/crowd.js';
 import { walkerMood, MOOD, turretMood, TURRET_MOOD, dartMood, DART_MOOD } from '../shared/mood.js';
 import { shakeWave, SHAKE_WAVE } from '../shared/shake.js';
 import { flinch, FLINCH, crumble, crumbles, CRUMBLE, bossFlinch, BOSS_FLINCH } from '../shared/react.js';
@@ -185,7 +185,7 @@ const stat = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y
   }
   { // 道をゆずる: 後ろの機が絵だけ下がった組で、いちばん近づいた時の距離（ルールの位置 → 見た目の位置）
     const inc = [...yieldPairs.values()].filter((q) => q.rule < 9).map((q) => q.vis - q.rule).sort((a, b) => a - b);
-    out.crowdYield = { pairs: inc.length, yieldTickRatio: +(yieldTicks / (yieldAll || 1)).toFixed(4), closestGapGainMed: inc.length ? +inc[inc.length >> 1].toFixed(3) : null, gainP10: inc.length ? +inc[Math.floor(inc.length * 0.1)].toFixed(3) : null, waitWhileChasing: (() => { const m = (a) => a.length ? +(a.reduce((x, y) => x + y, 0) / a.length).toFixed(3) : null; return { chasingMean: m(waitOn), otherMean: m(waitOff), chasingTicks: waitOn.length, otherOver03: +(waitOff.filter((w) => w > 0.3).length / (waitOff.length || 1)).toFixed(4), flameLenAtMeanWait: +(1 - 0.65 * m(waitOn)).toFixed(3) }; })(), ships: yieldShips.size, closingSpeedVisOverRule: +(yClV / (yClR || 1)).toFixed(3),
+    out.crowdYield = { pairs: inc.length, yieldTickRatio: +(yieldTicks / (yieldAll || 1)).toFixed(4), closestGapGainMed: inc.length ? +inc[inc.length >> 1].toFixed(3) : null, gainP10: inc.length ? +inc[Math.floor(inc.length * 0.1)].toFixed(3) : null, waitWhileChasing: (() => { const m = (a) => a.length ? +(a.reduce((x, y) => x + y, 0) / a.length).toFixed(3) : null; return { chasingMean: m(waitOn), otherMean: m(waitOff), chasingTicks: waitOn.length, otherOver03: +(waitOff.filter((w) => w > 0.3).length / (waitOff.length || 1)).toFixed(4), flameLenAtMeanWait: +(1 - 0.65 * m(waitOn)).toFixed(3), noseUpDegAtMeanWait: +(brakePose(m(waitOn)).pitch * 180 / Math.PI).toFixed(1), flapAtMeanWait: +brakePose(m(waitOn)).flap.toFixed(3), noseUpDegOtherMean: +(waitOff.reduce((x, w) => x + brakePose(w).pitch, 0) / (waitOff.length || 1) * 180 / Math.PI).toFixed(2) }; })(), ships: yieldShips.size, closingSpeedVisOverRule: +(yClV / (yClR || 1)).toFixed(3),
       note: '同じ向きで後ろの機が前の機に追いつく組（ルールの位置で選ぶ）。closingSpeedVisOverRule は追いつく間の近づく速さ（見た目 ÷ ルール、1 より小さいほど後ろの機が待っているように見える）。gain は組ごとの最接近距離が見た目でどれだけ開いたか（単位）' };
   }
   out.enemyOverlap = { pairs, overlaps, ratio: +(overlaps / (pairs || 1)).toFixed(4), withoutSeparation: overRaw, ratioWithout: +(overRaw / (pairs || 1)).toFixed(4), byPair,

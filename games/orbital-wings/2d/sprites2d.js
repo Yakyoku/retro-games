@@ -7,7 +7,7 @@ import { walkerMood, turretMood, dartMood } from '../shared/mood.js';
 import { VIEW_W, VIEW_H, SHIELD, PLAYER } from '../shared/config.js';
 import { WALKER_GAIT, drawAngle } from '../shared/gait.js';
 import { blink, shipIdle, glanceTarget } from '../shared/idle.js';
-import { CROWD } from '../shared/crowd.js';
+import { CROWD, brakePose } from '../shared/crowd.js';
 import { flinch } from '../shared/react.js';
 import { flameSway, shipHeft, HEFT, walkerSway, landSquash, rollPhases, tipSway, TIP_GAIN, shipKick, blobJelly, JELLY } from '../shared/sway.js';
 import { TAU, lerp, clamp, ease, rgba, mix, lite, dark, rnd, pg, rpg, ci, el, rr, blobPath, rot2, mirY, tex, solid, ball, seam, rivet, lamp, glass, shadow, crack, hazard, put, putF, glow, glowE, streak, K } from './kit2d.js';
@@ -462,8 +462,15 @@ function drawDart(R, e, f, v) {
   const wt = v.wait || 0, fl = (0.35 + sp * 0.05) * (1 - 0.65 * wt) * dm.flame + Math.sin(R.now * 50 + e.id) * 0.06 * (1 - wt * 0.5);
   streak(ctx, -0.6 - fl, 0, fl, 0.2 * (1 - 0.3 * wt), e.carrier ? '#ffb040' : '#7ad8ff', 0.9 - 0.4 * wt, 'flame');
   glow(ctx, -0.62, 0, 0.26 * (1 - 0.35 * wt), e.carrier ? '#ff9a3a' : '#5ac8ff', 0.8 - 0.35 * wt);
+  const bp = brakePose(wt);   // 待つ姿勢: 機首を上げ、空気ブレーキを開く（shared/crowd.js brakePose）
+  if (bp.flap > 0.01) ctx.rotate(bp.pitch);
   ctx.scale(1, 1 - Math.abs(bank) * 0.5);
   putF(ctx, R.sp, s, f);
+  if (bp.flap > 0.01) for (const sg of [1, -1]) {   // 翼の後ろの縁で板が立ち上がる＋先から空気の筋
+    const a = bp.flap * 1.2, bx = -0.3, by = sg * 0.3, ex = bx - Math.cos(a) * 0.26, ey = by + sg * Math.sin(a) * 0.26;
+    line(ctx, [[bx, by], [ex, ey]], 'rgba(20,24,36,0.85)', 0.085); line(ctx, [[bx, by], [ex, ey]], '#e8eef8', 0.05);
+    streak(ctx, ex - 0.4 * bp.flap, ey, 0.4 * bp.flap, 0.045, '#e8f4ff', 0.5 * bp.flap, 'bar');
+  }
   glow(ctx, 0.14, 0, (0.2 + 0.04 * Math.sin(R.now * 9 + e.id)) * (1 + dm.rage * 0.5), pal[1], clamp(0.6 * dm.eye, 0.15, 1));
   if (Math.abs(bank) > 0.25) glowE(ctx, 0.2, bank > 0 ? 0.3 : -0.3, 0.3, 0.07, '#ffffff', Math.abs(bank) * 0.55);      // 傾いた翼の反射
 }

@@ -2,6 +2,9 @@
 // 2D・3D・計測（tests/motion.mjs）が同じ式を使う。st(e) は敵ごとの描画の状態を返す関数。
 export const CROWD = { types: { dart: 1, drone: 1, rock: 1 }, range: 0.85, rangeK: 0.7, max: 0.35, rate: 8, iters: 3 };   // 岩（12/10）: 大きい岩もあるので、離す距離は半径の和に比例（rangeK）
 // 追いつく組: 同じ種類・ほぼ同じ向きで、後ろの機 f が前の機 l の進む筋の先 1.6 単位以内にいて近づいている（ルールの位置と速さだけで判定）
+// 12/10: 「待つ」の姿勢（見た目だけ）: 機首を少し上げ（pitch ラジアン）、翼の後ろの空気ブレーキを開く（flap 0〜1）
+export const BRAKE = { pitch: 0.24, on: 0.08 };
+export function brakePose(wait) { const w = Math.max(0, Math.min(1, ((wait || 0) - BRAKE.on) / (1 - BRAKE.on))); const e = w * w * (3 - 2 * w); return { pitch: BRAKE.pitch * e, flap: e }; }
 export const WAIT = { reach: 1.6, cos: 0.8, rate: 6, types: { dart: 1 } };   // 噴射が見える編隊機だけ
 export function chasing(f, l) {
   const vf = Math.hypot(f.vx, f.vy), vl = Math.hypot(l.vx, l.vy); if (vf < 0.01 || vl < 0.01) return 0;   // vx・vy は 1 tick あたり

@@ -10,7 +10,7 @@ import { BOSS } from '../shared/bosses.js';
 import { quatAlong, AXIS_Z, AXIS_X, AXIS_Y, Q_ID } from './kit.js';
 import { WALKER_GAIT, drawAngle } from '../shared/gait.js';
 import { blink as eyeBlink, shipIdle, glanceTarget } from '../shared/idle.js';
-import { CROWD, separate } from '../shared/crowd.js';
+import { CROWD, separate, brakePose } from '../shared/crowd.js';
 import { flinch } from '../shared/react.js';
 import { flameSway, shipHeft, rollPhases, tipSway, TIP_GAIN, shipKick, landSquash, walkerSway, blobJelly, JELLY } from '../shared/sway.js';
 import { SP } from './materials3d.js';
@@ -261,8 +261,13 @@ export class Chars3D {
         // 旋回でバンク（進む向きが水平から外れるほど傾く）。後ろにエンジンの光
         const ang = drawAngle(e, (this.walkSt ||= new WeakMap()).get(e) || (this.walkSt.set(e, {}), this.walkSt.get(e)), this.dt), c = Math.cos(ang), s = Math.sin(ang);   // 急な反転は 1 フレーム 24 度まで
         const dst = (this.walkSt ||= new WeakMap()).get(e); const dm = dartMood(dst.dm || (dst.dm = {}), e, g, e.shoot ? g.fireInterval(e.shoot) - (e.t + e.id * 13) % g.fireInterval(e.shoot) : 999, this.dt || 1 / 60);   // 気持ち（shared/mood.js、2D と同じ式）
-        this.M3(e.carrier ? 'dart_red' : DART[e.pat] || 'dart_line', lx, ly, lz, clamp(s * 1.25, -1.2, 1.2) + Math.sin(now * 3 + e.id) * 0.1 + dm.flutter * 1.5, 0, ang + PI, hs, hs, hs, f);
         const wt = (e._v3 && e._v3.wait) || 0;   // 前の機に追いつきそうな時は噴射を絞って待つ（shared/crowd.js）
+        const bp = brakePose(wt), up = bp.pitch * (c >= 0 ? 1 : -1);   // 待つ姿勢: 機首を上げる（2D と同じ式）
+        this.M3(e.carrier ? 'dart_red' : DART[e.pat] || 'dart_line', lx, ly, lz, clamp(s * 1.25, -1.2, 1.2) + Math.sin(now * 3 + e.id) * 0.1 + dm.flutter * 1.5, 0, ang + PI + up, hs, hs, hs, f);
+        if (bp.flap > 0.05) for (const sg of [1, -1]) {   // 空気ブレーキ: 翼の先から後ろへ空気の筋
+          const pa = ang + up, pc = Math.cos(pa), ps = Math.sin(pa), wx = lx - pc * 0.3 - ps * sg * 0.32, wy = ly - ps * 0.3 + pc * sg * 0.32, L = 0.5 * bp.flap;
+          S.axis(SP.trail, wx - pc * L / 2, wy - ps * L / 2, lz, -pc * L, -ps * L, 0, 0.06, 0xe8f4ff, 0.5 * bp.flap);
+        }
         this.exh(lx - c * 0.46, ly - s * 0.46, lz, (0.5 + 0.08 * Math.sin(now * 40 + e.id)) * (1 - 0.65 * wt) * dm.flame, 0.09, 0xffa040, ang, 1.1);
         S.put(SP.glow, lx - c * 0.5, ly - s * 0.5, lz, 0.55 * (1 - 0.35 * wt), 0.55 * (1 - 0.35 * wt), 0, 0xff9030, 0.8 - 0.35 * wt);
         break;

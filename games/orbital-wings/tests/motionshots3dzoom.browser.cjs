@@ -155,6 +155,20 @@ const ONLY = process.env.ONLY || '', want = (k) => !ONLY || ONLY.split(',').incl
   await save('motion3dz-idle.png'); log('idle');
   }
 
+  if (want('wait')) {
+  // R. 3D の「待つ」（shared/crowd.js brakePose）: 1 段目 = 前の機に追いつきそうで待つ（機首を上げ、翼の先から空気の筋・噴射を絞る）、2 段目 = 同じ場面で絞らない場合。3 tick ごと
+  await pg.evaluate(() => __newSheet(6, 2, 320, 180));
+  const ok = await pg.evaluate(async () => { const { WAIT } = await import('/shared/crowd.js'); window.__W = WAIT; __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true;
+    let e = null; for (let i = 0; i < 30000 && !e; i++) { __step(1, { my: Math.sin(i / 50) * 0.5 }); e = g.enemies.find((q) => q.type === 'dart' && !q.dead && q._v3 && q._v3.wait > 0.6 && q.x > g.camX + 4 && q.x < g.camX + 28); }
+    window.__we = e; return !!e; });
+  if (ok) { const WE = '() => [__we.x - 0.4, __we.y, __we.z || 0]';
+    for (let k = 0; k < 6; k++) { const w = await pg.evaluate(() => __we._v3.wait); await snap(`待つ w=${w.toFixed(2)} +${k * 3}t`, WE, 12);
+      await pg.evaluate(() => { window.__kr = [__W.rate, __W.types]; __W.rate = 1e9; __W.types = {}; window.__kw = __we._v3.wait; });
+      await snap(`絞らない +${k * 3}t`, WE, 12);
+      await pg.evaluate(() => { [__W.rate, __W.types] = __kr; __we._v3.wait = __kw; __step(3, { my: 0 }); }); }
+    await save('motion3dz-wait.png'); log('wait'); }
+  }
+
   if (want('roll')) {
   // N. 3D の面クリアの回転（ため 28〜40t → 回転 40〜100t → 余韻 100〜114t、shared/sway.js rollPhases）: 7 tick ごと 12 コマ、縦は最初のコマに固定（沈み・浮きが見える）
   await pg.evaluate(() => __newSheet(4, 3, 384, 216));

@@ -9,7 +9,7 @@ import { ACTIONS, keyLabel, padLabel, padStyle } from './input.js';
 const FONT = '"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Serif CJK JP",serif';
 const SANS = '"Hiragino Sans","Yu Gothic UI","Meiryo","Noto Sans JP","Noto Sans CJK JP",system-ui,sans-serif';
 export const MAP_MIN_CSS = 10, MENU_MIN_CSS = 13, MENU_SCREENS = { settings: 1, paused: 1, gameover: 1 };
-export const HUD_MIN_CSS = 10, HUD_HALF = 470; // HUD の見出しの最小（CSS px）と、中央から右端までに要る幅（s の単位: 中央の枠の半分 150＋すき間 20＋右の枠 266＋余白 34）
+export const HUD_MIN_CSS = 10, HUD_HALF = 470, HUD_ROW = 600; // HUD_ROW: 縦持ちで 1 段目に並べる左右の枠の幅（s の単位） // HUD の見出しの最小（CSS px）と、中央から右端までに要る幅（s の単位: 中央の枠の半分 150＋すき間 20＋右の枠 266＋余白 34）
 const C = { ink: '#f2ead8', dim: '#b9b2a2', gold: '#f3c86a', red: '#ff6a4d', blue: '#8fc8ff', panel: 'rgba(10,12,24,0.86)', line: 'rgba(243,200,106,0.55)' };
 
 export class UI {
@@ -54,7 +54,7 @@ export class UI {
   // opt.cssPx（キャンバスの画素 / CSS px）を渡さない描き方（VR の板）は今までどおり s
   hudScale(rect, s, opt) {
     if (!opt.cssPx) return s;
-    const want = HUD_MIN_CSS * opt.cssPx / 20, fit = (rect.w / 2 - (opt.reserveRight || 0) - (opt.safe ? opt.safe.r : 0)) / HUD_HALF;
+    const want = HUD_MIN_CSS * opt.cssPx / 20, fit = this.portrait ? (rect.w - (opt.reserveRight || 0) - (opt.safe ? opt.safe.r + opt.safe.l : 0)) / HUD_ROW : (rect.w / 2 - (opt.reserveRight || 0) - (opt.safe ? opt.safe.r : 0)) / HUD_HALF; // 縦持ちは中央の枠を 2 段目へ下ろすので、左右の枠だけが 1 段目に収まればよい
     return Math.max(s, Math.min(want, fit));
   }
   // 一覧のメニュー（設定・ポーズ・ゲームオーバー）の大きさ: スマホでは項目の文字（30）が MENU_MIN_CSS（CSS px）になるまで大きくする。
@@ -88,8 +88,9 @@ export class UI {
     const g = app.g, p = g.player, pad = (opt.safe ? opt.safe.l : 0) + 34 * s, top = (opt.safe ? opt.safe.t : 0) + 40 * s;
     const W = rect.w;
     // 上の帯（読みやすさのための薄い影）
-    const grd = ctx.createLinearGradient(0, 0, 0, 120 * s); grd.addColorStop(0, 'rgba(0,0,8,0.45)'); grd.addColorStop(1, 'rgba(0,0,8,0)');
-    ctx.fillStyle = grd; ctx.fillRect(0, 0, W, 120 * s);
+    const two = !!this.portrait, cy = two ? top + 92 * s : top; // 縦持ちは 2 段: 1 段目に得点と残機・鎧・武器、2 段目の中央にステージと時間
+    const grd = ctx.createLinearGradient(0, 0, 0, (two ? 210 : 120) * s); grd.addColorStop(0, 'rgba(0,0,8,0.45)'); grd.addColorStop(1, 'rgba(0,0,8,0)');
+    ctx.fillStyle = grd; ctx.fillRect(0, 0, W, (two ? 210 : 120) * s);
     // 得点は数え上がる（大きく増えたときも 0.5 秒ほどで追いつく）
     if (this.dsG !== g) { this.dsG = g; this.ds = g.score; }
     this.ds += (g.score - this.ds) * 0.18; if (Math.abs(g.score - this.ds) < 1) this.ds = g.score;
@@ -97,15 +98,15 @@ export class UI {
     this.panel(ctx, pad - 16 * s, top - 26 * s, 270 * s, 82 * s, s);
     const rr = rect.w - (opt.safe ? opt.safe.r : 0) - 34 * s - (opt.reserveRight || 0);
     this.panel(ctx, rr - 250 * s, top - 26 * s, 266 * s, 82 * s, s);
-    this.panel(ctx, W / 2 - 150 * s, top - 30 * s, 300 * s, 86 * s, s); this.hudBot = top + 56 * s;
+    this.panel(ctx, W / 2 - 150 * s, cy - 30 * s, 300 * s, 86 * s, s); this.hudBot = cy + 56 * s;
     ctx.font = `600 ${this.fs(22 * s)}px ${SANS}`; const nx = pad + Math.max(92 * s, ctx.measureText('SCORE').width + 10 * s); // VR で文字を大きくしても数字と重ならない
     this.text(ctx, 'SCORE', pad, top, 22 * s, C.dim); this.text(ctx, String(shown).padStart(7, '0'), nx, top, 34 * s, rising ? '#fff3c0' : C.ink, 'left', 'ui-monospace,Consolas,monospace', 700);
     this.text(ctx, 'HI', pad, top + 38 * s, 20 * s, C.dim); this.text(ctx, String(Math.max(g.hi, g.score)).padStart(7, '0'), nx, top + 38 * s, 26 * s, C.gold, 'left', 'ui-monospace,Consolas,monospace', 700);
     // 中央: ステージと時間
     const tm = Math.max(0, Math.ceil(g.time)), mm = Math.floor(tm / 60), ss = String(tm % 60).padStart(2, '0');
     const warn = tm <= 30 && g.mode === 'play' && (app.t * 2) % 1 < 0.5;
-    this.text(ctx, `STAGE ${g.stageIndex + 1}${g.loop > 1 ? '・2周目' : ''}　${g.def.name}`, W / 2, top - 4 * s, 22 * s, C.dim, 'center');
-    this.text(ctx, `TIME ${mm}:${ss}`, W / 2, top + 32 * s, 36 * s, warn ? C.red : C.ink, 'center', 'ui-monospace,Consolas,monospace', 700);
+    this.text(ctx, `STAGE ${g.stageIndex + 1}${g.loop > 1 ? '・2周目' : ''}　${g.def.name}`, W / 2, cy - 4 * s, 22 * s, C.dim, 'center');
+    this.text(ctx, `TIME ${mm}:${ss}`, W / 2, cy + 32 * s, 36 * s, warn ? C.red : C.ink, 'center', 'ui-monospace,Consolas,monospace', 700);
     // 右: 残機・鎧・武器
     const rx = W - (opt.safe ? opt.safe.r : 0) - 34 * s - (opt.reserveRight || 0);
     for (let i = 0; i < g.lives; i++) this.helm(ctx, rx - i * 34 * s - 14 * s, top - 2 * s, 13 * s, true);
@@ -260,7 +261,7 @@ export class UI {
     for (let i = 0; i < mn.sel; i++) acc += ih(items[i]);
     let visH = ph - (isTitle ? 0 : 110 * s);
     const total = items.reduce((a, it) => a + ih(it), 0);
-    if (!isTitle && total > visH && items.every((it) => !it.art && !it.info)) visH = Math.floor(visH / lh) * lh; // 収まらないときは行の切れ目で区切る（最後の行が半分に切れない）
+    if (!isTitle && total > visH + 0.5 && items.every((it) => !it.art && !it.info)) visH = Math.floor(visH / lh + 1e-6) * lh; // 0.5 と 1e-6: ちょうど収まるときに小数の誤差で最後の行を切らない（縦持ちのポーズで 4 行目が ▼ に隠れていた） // 収まらないときは行の切れ目で区切る（最後の行が半分に切れない）
     if (acc + lh > visH) off = acc + lh - visH;
     ctx.save(); ctx.beginPath(); ctx.rect(x, y - 6 * s, pw, visH + 6 * s); ctx.clip();
     let yy = y - off;

@@ -582,3 +582,15 @@ test('地図の数字・凡例はスマホでも 10 CSS px 以上で描き、描
   assert.equal(seen, 30, 'VR の最小のほうが大きければそちら'); assert.equal(ui.minText, 30);
   assert.throws(() => ui.withMin(20, () => { throw new Error('x'); })); assert.equal(ui.minText, 30, '途中で失敗しても戻る');
 });
+
+test('縦持ちの HUD は 2 段にして、左右の枠だけを 1 段目の幅に収めて大きくする', async () => {
+  const { UI, HUD_MIN_CSS, HUD_ROW } = await import('../shared/ui.js');
+  const ui = new UI(); ui.portrait = true;
+  for (const [w, h, dpr] of [[320, 568, 2], [375, 667, 2], [390, 844, 3], [768, 1024, 2]]) {
+    const rect = { x: 0, y: 0, w: w * dpr, h: h * dpr }, s = Math.min(rect.w / 1080, rect.h / 1920), reserveRight = 64 * dpr;
+    const hs = ui.hudScale(rect, s, { cssPx: dpr, reserveRight });
+    assert.ok(hs >= s, '小さくはしない');
+    assert.ok(hs * HUD_ROW <= Math.max(rect.w - reserveRight, s * HUD_ROW) + 1e-6, `${w}×${h}: 左右の枠がポーズボタンの手前に収まる`);
+    assert.ok(20 * hs / dpr >= (w < 360 ? 8.5 : HUD_MIN_CSS) - 1e-9, `${w}×${h}: 見出し ${(20 * hs / dpr).toFixed(1)} CSS px（幅 320 はポーズボタンの分で 8.5）`);
+  }
+});

@@ -11,14 +11,14 @@ function turretBase(c) {
   baseShadow(c, oct); plate(c, oct, ST, { bev: 0.7, spec: 0.3, specA: 0.35, out: 0.6 });
   plate(c, circlePts(0, 0, 7, 7, 8, TAU / 16), ['#6c7484', '#3a4050', '#12151c'], { bev: 0.45, out: 0.3 });
   for (let k = 0; k < 4; k++) { const a = k * TAU / 4 + TAU / 8; c.fillStyle = '#0c0e14'; c.beginPath(); c.arc(Math.cos(a) * 7.9, Math.sin(a) * 7.9, 0.95, 0, TAU); c.fill(); seam(c, [Math.cos(a + 0.78) * 5, Math.sin(a + 0.78) * 5, Math.cos(a + 0.78) * 6.9, Math.sin(a + 0.78) * 6.9], 0.2, 0.6); }
-  c.lineWidth = 0.5; c.strokeStyle = '#ff6ac8'; c.beginPath(); c.arc(0, 0, 5.3, 0, TAU); c.stroke();
+  c.lineWidth = 0.5; c.strokeStyle = '#ff5a48'; c.beginPath(); c.arc(0, 0, 5.3, 0, TAU); c.stroke();
 }
 function turretHead(c) { // 原点 = 旋回の軸。砲身は下（+y）
   c.save(); c.translate(0.6, 0.9); c.fillStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.arc(0, 0, 4.4, 0, TAU); c.fill(); c.fillRect(-1.6, 0, 3.2, 10); c.restore();
-  for (const s of [-1, 1]) { plate(c, [s * 1.05 - 0.75, 2, s * 1.05 + 0.75, 2, s * 1.05 + 0.65, 9.6, s * 1.05 - 0.65, 9.6], PAL.gun, { bev: 0.22, spec: 0.3, specA: 0.5, out: 0.3 }); c.fillStyle = '#ff4fa8'; c.fillRect(s * 1.05 - 0.65, 8.7, 1.3, 0.7); }
+  for (const s of [-1, 1]) { plate(c, [s * 1.05 - 0.75, 2, s * 1.05 + 0.75, 2, s * 1.05 + 0.65, 9.6, s * 1.05 - 0.65, 9.6], PAL.gun, { bev: 0.22, spec: 0.3, specA: 0.5, out: 0.3 }); c.fillStyle = '#ff4a3a'; c.fillRect(s * 1.05 - 0.65, 8.7, 1.3, 0.7); }
   plate(c, [-2.3, 1.2, 2.3, 1.2, 2.5, 4.6, -2.5, 4.6], ST, { bev: 0.3, out: 0.3 });
   plate(c, circlePts(0, 0, 4.2, 4.2, 10, 0), ST2, { bev: 0.6, spec: 0.3, specA: 0.6 });
-  plate(c, circlePts(0, -0.4, 2, 2, 8, 0), ['#ffd0f0', '#d0308a', '#4a0630'], { bev: 0.3, out: 0.3 }); /* 172 回目: 橙→マゼンタ（敵の差し色） */
+  plate(c, circlePts(0, -0.4, 2, 2, 8, 0), ['#ffd0c8', '#d02a20', '#4a0604'], { bev: 0.3, out: 0.3 }); /* 180 回目: 地上の標的は赤（空はマゼンタ・紫） */
 }
 // トーチカ: 六角の基部・開く装甲 6 枚・三連装砲
 function bunkerBase(c) {

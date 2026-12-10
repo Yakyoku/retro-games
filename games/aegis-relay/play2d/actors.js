@@ -253,7 +253,7 @@ export function createActors(R, A, fx, terrain) {
       const s = gst.get(o.gid); if (!s) continue;
       const hurt = o.hp <= o.hp0 / 2;
       switch (o.type) {
-        case 'turret': { for (let k = 0; k < 4; k++) { const a = k * TAU / 4 + TAU / 8, on = ((Math.floor(time * 3 + o.gid) + k) & 1) ? 1 : 0.15; A.glow(c, hurt ? 'red' : 'pink', x + Math.cos(a) * 7.9, y + Math.sin(a) * 7.9, 2.6, on); } A.glow(c, 'pink', x, y, 5, 0.35); break; } /* 172 回目: 砲台の灯を橙→マゼンタ（敵の差し色に統一） */
+        case 'turret': { for (let k = 0; k < 4; k++) { const a = k * TAU / 4 + TAU / 8, on = ((Math.floor(time * 3 + o.gid) + k) & 1) ? 1 : 0.15; A.glow(c, hurt ? 'orange' : 'red', x + Math.cos(a) * 7.9, y + Math.sin(a) * 7.9, 2.6, on); } A.glow(c, 'red', x, y, 5, 0.3); break; } /* 180 回目: 地上の標的は赤（空の敵のマゼンタ・紫と層で分ける。172 回目のマゼンタから変更） */
         case 'bunker': { A.glow(c, 'orange', x, y, 8 + s.open * 6, 0.25 + s.open * 0.6); for (let k = 0; k < 6; k++) { const a = k * TAU / 6; A.glow(c, 'red', x + Math.cos(a) * 10.4, y + Math.sin(a) * 10.4, 2.2, s.open > 0.3 ? (Math.sin(time * 26) > 0 ? 1 : 0.2) : 0.25); } break; }
         case 'dock': {
           const run = Math.floor(time * 9) % 6;

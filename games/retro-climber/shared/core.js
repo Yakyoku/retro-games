@@ -2,7 +2,7 @@
 // 60Hz 固定刻みの決定的シミュレーション。乱数は状態に持つ。座標はメートル（x 右・y 上）。
 // 入力は 1 tick ごとに { x, y, jump, act, grab, jumpPressed, actPressed, grabPressed } を受け取る（押した瞬間は呼び出し側で 1 回だけ立てる）。
 // 起きたことは g.events に { type, ... } で積む（音・演出は呼び出し側が 1 回だけ鳴らす）。
-import { DT, DIFFICULTY, MOVE, BARREL, CRATE, BOLT, BOT, HAMMER, DEVICE, SCORE, COMBO, CLOSE, LIFE, TIMING } from './config.js';
+import { DT, DIFFICULTY, MOVE, BARREL, CRATE, BOLT, BOT, HAMMER, DEVICE, SCORE, COMBO, CLOSE, LIFE, TIMING, LOOP } from './config.js';
 import { STAGES, TUTORIAL, surfaceY, stageById } from './stages.js';
 
 export { DT };
@@ -27,6 +27,18 @@ export function createGame({ difficulty = 'normal', stage = 0, seed = 12345, pra
     runFromStart: !practice && stage === 0,
   };
   startStage(g, stage);
+  return g;
+}
+
+// 2 周目へ: 得点と残機を持ち越し（残機 +1）、樽・危険を強めて第1面から
+export function startLoop(g) {
+  g.loop = (g.loop || 1) + 1;
+  const k = Math.min(g.loop, LOOP.maxLevel) - 1, base = DIFFICULTY[g.difficulty];
+  g.diff = { ...base, barrelSpeed: base.barrelSpeed * LOOP.barrelSpeed ** k, barrelInterval: base.barrelInterval * LOOP.barrelInterval ** k,
+    hazardScale: base.hazardScale * LOOP.hazardScale ** k, ladderChance: Math.min(0.7, base.ladderChance + LOOP.ladderChance * k) };
+  g.lives += LOOP.bonusLife;
+  g.events.push({ type: 'loop', loop: g.loop });
+  startStage(g, 0);
   return g;
 }
 

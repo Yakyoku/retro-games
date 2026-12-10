@@ -1,7 +1,7 @@
 // 鉄骨レスキュー — アプリ本体（起動・画面遷移・2D 表示・HUD・音と入力の配線）。VR は vr.js。
 // 画面遷移: 読み込み → タイトル（入口）→ モード・難易度 → チュートリアル／第1〜4面 → 救出・エンディング → 結果 → 再挑戦／タイトル
 import * as THREE from 'three';
-import { createGame, step, startStage, miss, hudInfo, DT } from '../shared/core.js';
+import { createGame, step, startStage, startLoop, miss, hudInfo, DT } from '../shared/core.js';
 import { STAGES, TUTORIAL } from '../shared/stages.js';
 import { DIFFICULTY, DIFF_ORDER, SCORE, CAM2D, HAMMER } from '../shared/config.js';
 import { World } from '../shared/render/world.js';
@@ -416,8 +416,8 @@ function setupStage() {
   fitCamera();
   vr.onStage(g);
   $('hud-stage').textContent = g.stage.name;
-  $('hud-stage-sub').textContent = g.stage.sub;
-  banner(`${g.stage.name}\n<small>${g.stage.sub}　—　READY</small>${g.stage.tip ? `<small class="tip">${g.stage.tip}</small>` : ''}`, g.stage.tutorial ? 1.0 : 2.2);
+  $('hud-stage-sub').textContent = (g.loop > 1 ? `${g.loop} 周目 · ` : '') + g.stage.sub;
+  banner(`${g.loop > 1 ? `${g.loop} 周目　` : ''}${g.stage.name}\n<small>${g.stage.sub}　—　READY${g.loop > 1 ? '　（樽が速い）' : ''}</small>${g.stage.tip ? `<small class="tip">${g.stage.tip}</small>` : ''}`, g.stage.tutorial ? 1.0 : 2.2);
   audio.ambient(S.ambient);
 }
 function rebuildWorld(isVR) {
@@ -606,7 +606,7 @@ function afterTick() {
   audio.hurry(g.phase === 'play' && !g.stage.tutorial && g.time <= 30 ? 1.15 : 1);
   if ((g.phase === 'stageDone' || g.phase === 'ending') && !run.stageLogged?.[g.stageIdx] && !g.stage.tutorial) {
     (run.stageLogged ||= {})[g.stageIdx] = true;
-    (run.stageScores ||= []).push({ name: g.stage.name, score: g.score - run.stageStartScore, bonus: g.clearBonus || 0, misses: g.stats.misses - (run.missesAtStart || 0) });
+    (run.stageScores ||= []).push({ name: (g.loop > 1 ? `${g.loop}周目 ` : '') + g.stage.name, score: g.score - run.stageStartScore, bonus: g.clearBonus || 0, misses: g.stats.misses - (run.missesAtStart || 0) });
     run.missesAtStart = g.stats.misses;
   }
   if (g.phase === 'stageDone') {
@@ -628,15 +628,22 @@ function endingPanel() {
   const g = run.g;
   charsMode = 'ending'; charsOn = true; panelIsChars = true;
   messagePanel('エンディング', `<p class="center">最後のボルトが外れ、ゴンザは足場ごと地上の砂山へ転がり落ちて目を回した。<br>ミナ「来てくれると思ってた！」<br>夜明けの鉄骨の上で、二人は町を見下ろした。</p><p class="big">${g.score.toLocaleString()}</p>`,
-    [{ label: '結果へ', act: () => resultsPanel('救出成功') }]);
+    [...(run.practice ? [] : [{ label: `${(g.loop || 1) + 1} 周目へ（樽が速い・残機 +1）`, act: () => nextLoop() }]), { label: '結果へ', act: () => resultsPanel('救出成功') }]);
   $('panel').classList.add('bottom'); charsOn = true;
+}
+// 救出のあと、得点と残機を持ち越して第1面から（樽が速い）。結果の表には周の番号を付ける
+function nextLoop() {
+  const g = run.g;
+  startLoop(g);
+  run.endShown = false; run.stageLogged = {}; run.stageStartScore = g.score; run.missesAtStart = g.stats.misses; run.musicKey = '';
+  setupStage(); paused = false; setScreen('play');
 }
 function resultsPanel(title) {
   const g = run.g, mode = run.mode;
   const before = save.data.records[`${mode}:${g.difficulty}`].hi;
   const isRecord = finishRecord() && g.score > before;
   const counted = !run.practice && !run.switched && g.runFromStart && !(DEBUG && (Q.has('calm') || Q.has('autoplay') || autoBot));
-  const reached = g.stage.tutorial ? 'チュートリアル' : g.stage.name;
+  const reached = g.stage.tutorial ? 'チュートリアル' : (g.loop > 1 ? `${g.loop} 周目 ` : '') + g.stage.name;
   const html = `<p class="big">${g.score.toLocaleString()}</p>
     <p class="center">${isRecord ? '★ 最高記録を更新！<br>' : ''}到達: ${reached}　ミス ${g.stats.misses} 回　ジャンプ ${g.stats.jumps} 回（跳び越し ${g.stats.jumpOvers || 0}・最大連続 ${g.stats.bestCombo || 0}・ぎりぎり ${g.stats.closeCalls || 0}）　破壊 ${g.stats.smashes}<br>
     ${counted ? `記録（${mode === 'vr' ? 'VR' : '2D'}・${DIFFICULTY[g.difficulty].label}）: ${save.data.records[`${mode}:${g.difficulty}`].hi.toLocaleString()}` : '練習扱いのため記録には残りません'}</p>`

@@ -109,6 +109,18 @@ const SCENES = {
     await p.waitForTimeout(300); } },
   belt: { q: '?start=2&debug', w: 1920, h: 1080, dpr: 1, run: async (p) => { await waitPlay(p, 90000); await p.evaluate(() => window.__game.save.setSetting('camera2d', 'all')); await p.waitForTimeout(5000); }, crop: { x: 0.22, y: 0.42, w: 0.56, h: 0.3 } },
   chars: { q: '', run: async (p) => { await p.waitForTimeout(5000); await p.evaluate(() => { const m = window.__game.menu(); m.items.find((i) => i.label === 'キャラクター紹介').act(); }); await p.waitForTimeout(3000); await p.evaluate(() => window.__game.charsTap('hero')); await p.waitForTimeout(900); } },
+  loop2: { q: '?start=4&debug', run: async (p) => {
+    // 第4面の救出（エンディング）から「2 周目へ」を選び、第1面が 2 周目の帯と速い樽で始まることを撮る
+    await waitPlay(p, 90000);
+    await p.evaluate(() => { window.__game.run.practice = false; window.__game.run.g.phase = 'ending'; });   // 面を選んで始めると練習扱い（2 周目は通しプレイだけ）なので外す
+    for (let i = 0; i < 60; i++) { if (await p.evaluate(() => window.__game.screen === 'panel' && document.getElementById('panel-title').textContent === 'エンディング')) break; await p.waitForTimeout(250); }
+    const label = await p.evaluate(() => { const b = [...document.querySelectorAll('#panel button, #panel li, #panel [data-i], #panel .item')].find((x) => x.textContent.includes('周目へ')); if (b) b.click(); return b && b.textContent; });
+    if (!label) throw new Error('エンディングに「2 周目へ」がない');
+    for (let i = 0; i < 60; i++) { if (await p.evaluate(() => window.__game.screen === 'play' && window.__game.run.g.stageIdx === 0)) break; await p.waitForTimeout(250); }
+    await p.waitForTimeout(700);
+    const st = await p.evaluate(() => { const g = window.__game.run.g; return { loop: g.loop, stage: g.stage.id, lives: g.lives, speed: g.diff.barrelSpeed, sub: document.getElementById('hud-stage-sub').textContent }; });
+    if (st.loop !== 2 || st.stage !== 'girders') throw new Error('2 周目の第1面になっていない ' + JSON.stringify(st));
+    console.log('loop2', label, JSON.stringify(st)); } },
   ending: { q: '?start=4&debug&calm&autoplay&speed=8', run: async (p) => { for (let i = 0; i < 240; i++) { await p.waitForTimeout(1000); if (await p.evaluate(() => window.__game.screen === 'panel' && document.getElementById('panel-title').textContent === 'エンディング')) break; } await p.waitForTimeout(2500); } },
   results: { q: '?start=4&debug&calm&autoplay&speed=8', run: async (p) => { for (let i = 0; i < 240; i++) { await p.waitForTimeout(1000); if (await p.evaluate(() => window.__game.screen === 'panel' && document.getElementById('panel-title').textContent === 'エンディング')) break; }
     await p.evaluate(() => window.__game.menu().items[0].act()); await p.waitForTimeout(1500); } },

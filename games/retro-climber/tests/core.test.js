@@ -241,6 +241,21 @@ test('はしごの途中で横に倒してジャンプすると横へ跳び降�
   assert.equal(g.phase, 'play', 'ミスにならない');
 });
 
+test('2 周目: 得点と残機を持ち越し（+1）、第1面から、樽が速く間隔が短い。3 周目で頭打ち', async () => {
+  const { startLoop } = await import('../shared/core.js');
+  const { LOOP } = await import('../shared/config.js');
+  const g = createGame({ stage: 3, difficulty: 'normal' }); g.score = 12345; g.lives = 2; g.phase = 'ending';
+  startLoop(g);
+  assert.equal(g.loop, 2); assert.equal(g.stageIdx, 0); assert.equal(g.phase, 'intro'); assert.equal(g.score, 12345); assert.equal(g.lives, 2 + LOOP.bonusLife);
+  assert.ok(Math.abs(g.diff.barrelSpeed - DIFFICULTY.normal.barrelSpeed * LOOP.barrelSpeed) < 1e-9);
+  assert.ok(g.diff.barrelInterval < DIFFICULTY.normal.barrelInterval && g.diff.hazardScale < DIFFICULTY.normal.hazardScale);
+  assert.equal(g.difficulty, 'normal', '記録の区分は同じ難易度');
+  toPlay(g); let sp = 0; for (let i = 0; i < 60 * 8 && !sp; i++) { step(g, idle); const b = g.barrels[0]; if (b) sp = b.speed; }
+  assert.ok(Math.abs(sp - g.diff.barrelSpeed) < 1e-9, `出てきた樽の速さ ${sp}`);
+  const s3 = startLoop(startLoop(g)).diff.barrelSpeed; startLoop(g);
+  assert.equal(g.loop, 5); assert.equal(g.diff.barrelSpeed, s3, '3 周目より強くならない');
+});
+
 test('昇降機で天井まで運ばれるとミス（1 回だけ）', () => {
   const g = toPlay(createGame({ stage: 2 })); calm(g);
   const car = g.lifts[0].cars.reduce((a, c) => (c.y > a.y ? c : a));

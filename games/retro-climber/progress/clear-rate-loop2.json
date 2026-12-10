@@ -1,0 +1,114 @@
+{
+ "at": "2026-12-10T01:21:53.394Z",
+ "runs": 100,
+ "rule": "ミス 2 回以内でクリアした割合（やり直しでは出だしの間合いを変える）",
+ "result": {
+  "easy": {
+   "girders": {
+    "rate": 0.96,
+    "causes": {
+     "barrel": 62
+    },
+    "ladderJumps": 64
+   },
+   "conveyors": {
+    "rate": 0.51,
+    "causes": {
+     "time": 27,
+     "crate": 69,
+     "steam": 18,
+     "barrel": 42
+    },
+    "ladderJumps": 48
+   },
+   "elevators": {
+    "rate": 0.51,
+    "causes": {
+     "crush": 60,
+     "bolt": 511,
+     "fall": 24
+    },
+    "ladderJumps": 0
+   },
+   "summit": {
+    "rate": 0.81,
+    "causes": {
+     "bot": 108,
+     "time": 8,
+     "barrel": 26
+    },
+    "ladderJumps": 13
+   }
+  },
+  "normal": {
+   "girders": {
+    "rate": 0.57,
+    "causes": {
+     "barrel": 491
+    },
+    "ladderJumps": 176
+   },
+   "conveyors": {
+    "rate": 0.65,
+    "causes": {
+     "crate": 289,
+     "barrel": 60,
+     "time": 1
+    },
+    "ladderJumps": 206
+   },
+   "elevators": {
+    "rate": 0.75,
+    "causes": {
+     "fall": 166,
+     "bolt": 79,
+     "time": 4
+    },
+    "ladderJumps": 0
+   },
+   "summit": {
+    "rate": 0.78,
+    "causes": {
+     "barrel": 104,
+     "bot": 137,
+     "time": 1
+    },
+    "ladderJumps": 178
+   }
+  },
+  "hard": {
+   "girders": {
+    "rate": 0.58,
+    "causes": {
+     "barrel": 442
+    },
+    "ladderJumps": 307
+   },
+   "conveyors": {
+    "rate": 0.07,
+    "causes": {
+     "crate": 887,
+     "barrel": 133
+    },
+    "ladderJumps": 760
+   },
+   "elevators": {
+    "rate": 0.93,
+    "causes": {
+     "fall": 91,
+     "time": 4
+    },
+    "ladderJumps": 0
+   },
+   "summit": {
+    "rate": 0.62,
+    "causes": {
+     "barrel": 156,
+     "bot": 264,
+     "time": 3
+    },
+    "ladderJumps": 133
+   }
+  }
+ }
+}

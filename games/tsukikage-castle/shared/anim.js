@@ -379,6 +379,8 @@ export function knightPose(p, time) {
 // prev が無い・死に始めは目標をそのまま使う。投げの間は速く（キーポーズの緩急を残す）、やられ・死は少し速く
 // 合わせ直しで足首を動かす量の上限（1 コマ・u）。補間の足が目標の接地の位置から遠いとき（宙から走りへ着いた直後など）は、この速さで寄せる（いきなり合わせると 1 コマで 24〜51cm 飛んだ）
 export const FIX_STEP = 0.09;
+export const LAND_CARRY = 0.35; // 着地の瞬間に腰へ引き継ぐ落ちる速さの割合
+export const LAND_FIX = 0.3, LAND_NEAR = 0.06, LAND_STEP = 0.14, LAND_LIFT = 0.04; // その場に着地した後、足首を床に合わせる秒
 export const STOP = { a: 0.12, b: 0.27, lift: 0.07 }; // 止まるときの置き直し（秒・足の上がり）
 export function smoothPose(prev, target, dt, p) {
   if (!prev || p.state === 'dead' && prev.dead === 0 && target.dead === 0) { const c = JSON.parse(JSON.stringify(target)); c._v = {}; return c; }
@@ -389,6 +391,9 @@ export function smoothPose(prev, target, dt, p) {
   const fade = p.state === 'run' ? ease(((p.st ?? 1) - 0.1) / 0.2) : 0;
   const V = prev._v || (prev._v = {});
   if (prev._raw) for (const k of Object.keys(prev._raw)) prev[k] = prev._raw[k]; // 前のコマで合わせ直した脚は、合わせる前の角度から続ける
+  // その場に着地した最初のコマ: 落ちてきた勢いの一部を腰の上下のばねの速さに入れる（体が空中で急に止まらず、沈みながら脚で受ける。走りへの着地は①②の FIX_STEP で受ける）
+  if (p.state === 'idle' && (p.prev === 'fall' || p.prev === 'jump') && p.landT > 0 && !prev._landed) { prev._landed = 1; V.bob = Math.min(V.bob || 0, -9 * (p.landK || 0) * LAND_CARRY); }
+  if (!(p.landT > 0)) prev._landed = 0;
   const spring = (x, t, v) => { const d = x - t, j = v + w * d; return [t + (d + j * h) * e, (v - w * j * h) * e]; };
   for (const key of Object.keys(target)) {
     const v = target[key];
@@ -412,6 +417,20 @@ export function smoothPose(prev, target, dt, p) {
       if (a[1] < BONES.foot + 0.005) prev[key] = ikLeg(hx + (prev.hipX || 0), hy, a[0], BONES.foot); }
     return prev;
   }
+  // ⑤その場に着地した直後（待機・前が宙・LAND_FIX 秒）: 目標で床にある足首を床の位置へ合わせる。宙で前へ出していた足（LAND_NEAR 以内）はそのまま床に、
+  // 後ろへたたんでいた遠い足は着いた瞬間の位置から LAND_STEP 秒かけて弧を描いて立ち位置へ運び、置く瞬間に床へ（補間に任せると 5 コマ 3cm 浮き、床を滑った）
+  if (p.state === 'idle' && (p.prev === 'fall' || p.prev === 'jump') && (p.st ?? 1) < LAND_FIX) {
+    const L0 = prev._land || (prev._land = {});
+    for (const [key, hx] of [['legF', 0.04], ['legB', -0.04]]) { const a = legEnd(hx + (target.hipX || 0), ty, target[key]);
+      if (a[1] >= BONES.foot + 0.005) continue;
+      const hxx = hx + (prev.hipX || 0), r = legEnd(hxx, hy, prev[key]), s0 = L0[key] || (L0[key] = { x: r[0], y: r[1], far: Math.hypot(a[0] - r[0], a[1] - r[1]) >= LAND_NEAR });
+      if (!s0.far) prev[key] = ikLeg(hxx, hy, a[0], a[1]);
+      else { const u = ease(Math.min(1, (p.st ?? 1) / LAND_STEP));
+        prev[key] = ikLeg(hxx, hy, lerp(s0.x, a[0], u), BONES.foot + Math.max(0, s0.y - BONES.foot) * (1 - u) + LAND_LIFT * Math.sin(Math.PI * u)); }
+      delete raw[key]; lock[key] = null; }
+    return prev;
+  }
+  prev._land = null;
   // ④止まる: 走りから止まった瞬間に床に着いていた足はその場所に残し、宙の足を先に立ち位置へ置き（STOP.a 秒、弧を描いて）、
   // 続けて残した足を持ち上げて立ち位置へ置き直す（STOP.a〜STOP.b 秒）。補間に任せると床の足が 18cm 引きずられ、宙の足は着いてから 6cm 滑っていた
   const sp = prev._stop;

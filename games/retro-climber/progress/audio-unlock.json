@@ -1,5 +1,5 @@
 {
- "at": "2026-12-10T09:23:08.111Z",
+ "at": "2026-12-10T10:23:08.148Z",
  "policy": "user-gesture-required（ページ側で再現）",
  "cases": {
   "key": {
@@ -26,17 +26,17 @@
   },
   "pad": {
    "before": {
-    "t": 3398,
+    "t": 3317,
     "ctx": "none",
     "hint": false
    },
    "afterPad": {
-    "t": 5475,
+    "t": 6192,
     "ctx": "suspended",
     "hint": true
    },
    "afterClick": {
-    "t": 10138,
+    "t": 9906,
     "ctx": "running",
     "hint": false
    },

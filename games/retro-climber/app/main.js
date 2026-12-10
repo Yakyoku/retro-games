@@ -563,7 +563,7 @@ function updateHUD(dt) {
 
 function handleEvents(g) {
   for (const e of g.events) {
-    const name = EVENT_SFX[e.type];
+    const name = e.type === 'step' && e.surf === 'belt' ? 'stepBelt' : e.type === 'step' && e.surf === 'lift' ? 'stepLift' : EVENT_SFX[e.type];   // 足音は床の種類で変える
     if (name) audio.play(name, { pos: e.x != null ? vr.worldPos(e.x, e.y ?? 0) : null });
     switch (e.type) {
       case 'miss': if (S.rumble) input.rumble(1, 1, 260); if (DEBUG) console.log('[t] miss', e.cause, g.stage.id, g.player.x.toFixed(2), g.player.y.toFixed(2), g.player.state); banner(e.cause === 'time' ? '時間切れ！' : e.cause === 'fall' ? '落ちた！' : e.cause === 'crush' ? 'はさまれた！' : 'ミス！', 1.8); vr.onMiss(); break;

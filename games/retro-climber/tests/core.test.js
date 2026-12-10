@@ -446,3 +446,15 @@ test('地上の加減速: 押した次の tick から動き、0.15 秒以内に�
   let stop = null, braked = false; for (let i = 1; i <= 30; i++) { step(g, {}); if (g.player.braking) braked = true; if (stop == null && Math.abs(g.player.vx) < 0.01) stop = i / 60; }
   assert.ok(stop != null && stop <= 0.1 && braked, `止まるまで ${stop} 秒・踏ん張り ${braked}`);
 });
+
+test('足音は床の種類を持つ（鉄骨・ベルト）', () => {
+  const surfs = (stageIdx, platPick) => {
+    const g = toPlay(createGame({ stage: stageIdx, difficulty: 'easy', seed: 3 })); g.barrels.length = 0; if (g.boss) g.boss.timer = 1e9;
+    const st = g.stage, pl = st.platforms.find(platPick); const p = g.player;
+    p.x = (pl.x0 + pl.x1) / 2; p.y = surfaceY(pl, p.x); p.plat = pl.id; p.state = 'ground'; p.vy = 0; p.invT = 99;
+    const out = new Set(); for (let i = 0; i < 40; i++) { step(g, { x: 1, y: 0 }); for (const e of g.events) if (e.type === 'step') out.add(e.surf); }
+    return out;
+  };
+  assert.ok(surfs(1, (q) => q.belt).has('belt'));
+  assert.ok(surfs(0, (q) => !q.belt && q.y0 > 1).has('steel'));
+});

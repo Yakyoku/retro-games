@@ -9,6 +9,8 @@ export const SFX = {
   boostJump:   { ch: 'move', pri: 6, seg: [{ w: 0, f: 660, to: 1980, d: 0.22, v: 0.58, curve: 'step', steps: 12 }] },   // 昇降機から高く跳んだ: 上へ伸びる追い音
   land:        { ch: 'move', pri: 2, seg: [{ w: 4, f: 900, to: 300, d: 0.06, v: 0.245 }] },
   step:        { ch: 'move', pri: 1, seg: [{ w: 4, f: 2400, to: 1600, d: 0.025, v: 0.151 }] },
+  stepBelt:    { ch: 'move', pri: 1, seg: [{ w: 4, f: 700, to: 420, d: 0.035, v: 0.24 }] },   // ゴムのベルト: 低く鈍い足音
+  stepLift:    { ch: 'move', pri: 1, seg: [{ w: 4, f: 2600, to: 1800, d: 0.02, v: 0.27 }, { w: 1, f: 1320, to: 1250, d: 0.05, v: 0.12 }] },   // 昇降機の鉄板: 軽い足音に金属の鳴り
   climb:       { ch: 'move', pri: 1, seg: [{ w: 0, f: 1320, to: 1320, d: 0.03, v: 0.237 }] },
   ladderOn:    { ch: 'move', pri: 1, seg: [{ w: 0, f: 1100, to: 1480, d: 0.05, v: 0.243, curve: 'step', steps: 2 }] },
   bonk:        { ch: 'main', pri: 4, seg: [{ w: 2, f: 220, to: 110, d: 0.08, v: 0.415 }] },

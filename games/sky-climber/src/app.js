@@ -520,7 +520,7 @@ class App {
         case 'mantle': A.play('yoisho'); break;
         case 'clear': this.coachStart(false); $('#hit-pop')?.classList.remove('show'); $('#reach-tip')?.classList.remove('show');  /* 屋上到達の文字と、直前の当たりの知らせが重ならないように */ this.banner('屋上到達！', `+${RULES.clearBonus} 点`); this.onClear(); break;
         case 'gameover': this.banner('ゲームオーバー', ''); this.onGameOver(); break;
-        case 'meter': if (e.m % 10 === 0) A.play('floor'); this.splitAt(g, e.m); break;
+        case 'meter': if (e.m % 10 === 0) { A.play('floor'); if (this.world) this.world.cheer = 1.6; }   /* 10m ごとに少し嬉しい顔（203 回目） */ this.splitAt(g, e.m); break;
       }
     }
     // 音へ状況を伝える: 高度（環境音・曲の層）、片手・危険（緊張の層・心拍）、近くの大型障害とヘリ（ループ音の大きさ）

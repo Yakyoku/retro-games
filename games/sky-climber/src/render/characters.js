@@ -286,7 +286,7 @@ class Expression {
   }
 }
 const EXPR = {
-  calm: { smile: 0.6, blink: 0.12 }, strain: { browDown: 1, jaw: 0.14, blink: 0.25 }, reach: { browDown: 0.45, jaw: 0.2, blink: 0.15 }, surprise: { browUp: 1, jaw: 0.55 }, fall: { browUp: 1, jaw: 1 }, joy: { smile: 1.25, jaw: 0.1, browUp: 0.45, blink: 0.4 },
+  calm: { smile: 0.6, blink: 0.12 }, strain: { browDown: 1, jaw: 0.14, blink: 0.25 }, reach: { browDown: 0.45, jaw: 0.2, blink: 0.15 }, surprise: { browUp: 1, jaw: 0.55 }, fall: { browUp: 1, jaw: 1 }, joy: { smile: 1.25, jaw: 0.42, browUp: 0.6, blink: 0.45 }, glad: { smile: 1.0, jaw: 0.04, browUp: 0.3, blink: 0.3 },   /* 喜びの強さ: 大喜び（口を開けて笑う）・少し嬉しい（口を閉じたほほえみ） */
   angry: { browDown: 0.7, jaw: 0.35, smile: 0.15 }, shout: { browDown: 0.35, jaw: 0.7, smile: 0.5 }, idle: { smile: 0.9, browUp: 0.3, blink: 0.2 },
   mischief: { browDown: 0.3, smile: 1.0, jaw: 0.22, blink: 0.1 }, huff: { browDown: 0.6, browUp: 0.15, jaw: 0.12, smile: 0.2 },   /* 住人: いたずら顔・ぷんぷん顔（怖くしない） */
 };
@@ -546,7 +546,7 @@ export class ClimberModel {
       B['toe' + S].rotation.set(f.toe, 0, 0);                                    // つま先で立つと指の付け根が曲がる
     }
     // 表情
-    const ex = { ...(EXPR[st.expr] || EXPR.calm) }; if (tremor > 0.5 && st.expr === 'strain') ex.jaw = 0.22; if (this.yawnE > 0) { const e = this.yawnE; ex.jaw = Math.max(ex.jaw || 0, 0.95 * e); ex.blink = Math.max(ex.blink || 0, 0.8 * e); ex.browUp = Math.max(ex.browUp || 0, 0.45 * e); ex.smile = (ex.smile || 0) * (1 - e); ex.browDown = (ex.browDown || 0) * (1 - e); }
+    const ex = { ...(EXPR[st.expr] || EXPR.calm) }; if (tremor > 0.5 && st.expr === 'strain') ex.jaw = 0.22; if (st.cheer > 0) { const c = st.cheer; ex.smile = Math.max(ex.smile || 0, 0.95 * c); ex.browDown = (ex.browDown || 0) * (1 - 0.6 * c); ex.browUp = Math.max(ex.browUp || 0, 0.3 * c); }   /* 少し嬉しい（10m ごと）は、いまの表情（伸ばしの集中など）の上にほほえみを重ねる */ if (this.yawnE > 0) { const e = this.yawnE; ex.jaw = Math.max(ex.jaw || 0, 0.95 * e); ex.blink = Math.max(ex.blink || 0, 0.8 * e); ex.browUp = Math.max(ex.browUp || 0, 0.45 * e); ex.smile = (ex.smile || 0) * (1 - e); ex.browDown = (ex.browDown || 0) * (1 - e); }
     this.expr.update(dt, ex, this.face);
     for (const tl of this.tails) {
       /* はちまきの端も体の動きで遅れて揺れる（上へ動くと端が下がり、横へ動くと反対へなびく）。止まると 0.3〜0.5 秒で収まる */

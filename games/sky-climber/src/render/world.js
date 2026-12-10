@@ -182,16 +182,17 @@ export class World {
       const go = (this.gripOff ||= { L: new THREE.Vector3(), R: new THREE.Vector3() })[s]; if (h.reach || (h.hold != null && go.distanceTo(want) < 0.004)) go.copy(want); else go.lerp(want, 1 - Math.exp(-dt * 12));   /* 2 段目の合わせ込みで寄せる量が変わったときは 0.1 秒ほどでなめらかに寄せる */   /* 伸ばしの進み具合に合わせて移すので、つかんだ瞬間にずれが残らない（遅れて追うと、つかんだ手のずれが最大 4.1cm に増えた） */
       hands[s].x += go.x; hands[s].y += go.y; hands[s].z += go.z;
     }
-    let expr = 'calm', look = null, mode = 'climb';
+    let expr = 'calm', look = null, mode = 'climb'; this.cheer = Math.max(0, (this.cheer || 0) - dt);
     const anyReach = game.climber.hands.L.reach || game.climber.hands.R.reach;
     if (st === 'fall' || st === 'grace') { expr = 'fall'; mode = st === 'fall' ? 'fall' : 'climb'; look = this.camera.getWorldPosition(V()); }
     else if (since < 0.7) { expr = 'surprise'; look = this.camera.getWorldPosition(V()); }
     else if (st === 'mantle' || st === 'clear') { expr = 'joy'; mode = st === 'clear' ? 'joy' : 'climb'; look = this.camera.getWorldPosition(V()); }
     else if (anyReach) { expr = 'reach'; const r = game.climber.hands.L.reach || game.climber.hands.R.reach; const t = b.holds[r.to]; look = V(t.x, t.y + 0.2, 0); }
     else if (game.climber.heldCount() === 1) expr = 'strain';
+    else if ((this.cheer || 0) > 0) expr = 'glad';   /* 表情の強さの段階: 10m ごとの「少し嬉しい」（口を閉じたほほえみ）と、屋上・クリアの「大喜び」（口を開けて笑う）を分ける */
     else if (view.idle > 4) { expr = 'calm'; look = this.camera.getWorldPosition(V()); } // しばらく止まると振り返る
     /* 表情の保持: 強い表情（落下・驚き・喜び）はすぐ出す。弱い側へ戻るのは、いまの表情が 0.45 秒続けて求められなくなってから（伸ばし↔落ち着きのちらつき止め） */
-    { const PRI = { fall: 5, surprise: 4, joy: 3, reach: 2, strain: 2, calm: 0 }; const cur = this.exprCur || 'calm';
+    { const PRI = { fall: 5, surprise: 4, joy: 3, reach: 2, strain: 2, glad: 1, calm: 0 }; const cur = this.exprCur || 'calm';
       if (expr === cur) this.exprMiss = 0; else { this.exprMiss = (this.exprMiss || 0) + dt;
         if (PRI[expr] > PRI[cur] || this.exprMiss >= 0.45) { this.exprCur = expr; this.exprMiss = 0; } else expr = cur; } }
     /* 目が手より先に次の保持点へ（202 回目）: 伸ばしていない間は、次に動かしそうな手（下にある方・空いている方）が真上へ伸ばしたときの行き先を見ておく。
@@ -199,7 +200,7 @@ export class World {
     if (!look && st === 'play' && !anyReach) { const c = game.climber, L = c.hands.L, R = c.hands.R, s = L.hold == null ? 'L' : R.hold == null ? 'R' : (L.y <= R.y ? 'L' : 'R'); const tg = c.findTarget(s, 0, 1); if (tg) look = V(tg.x, tg.y + 0.2, 0); }
     if (!look) look = V(P.body.x, P.body.y + 1.0, -0.5);
     this.bv.fadeLedges(dt, P.body, flat);
-    if (flat) this.climber.update(dt, { body: P.body, hands, expr, look, mode, feet: this.footholds(game, this.climber.lift ? { x: P.body.x + this.climber.lift.x + (this.climber.comX || 0), y: P.body.y + this.climber.lift.y } : P.body, P.body), floorY: game.top, wind: theme === 'tower' ? 2 : 1, idle: view.idle || 0 });   /* idle: 止まっている秒数（見回し・重心移動に使う。渡し忘れで待機の見回しが動いていなかった） */
+    if (flat) this.climber.update(dt, { body: P.body, hands, expr, look, mode, cheer: (this.cheer || 0) > 0 ? Math.min(1, (1.6 - this.cheer) / 0.25) * Math.min(1, this.cheer / 0.5) : 0, feet: this.footholds(game, this.climber.lift ? { x: P.body.x + this.climber.lift.x + (this.climber.comX || 0), y: P.body.y + this.climber.lift.y } : P.body, P.body), floorY: game.top, wind: theme === 'tower' ? 2 : 1, idle: view.idle || 0 });   /* idle: 止まっている秒数（見回し・重心移動に使う。渡し忘れで待機の見回しが動いていなかった） */
     /* 指ごとの曲げを面に合わせる（177 回目: 4 本を同じ割合で曲げると、中指は面に触れても小指 3.5cm・人さし指 1.7cm 浮いていた）。
        つかんで 8 tick たったら保持点ごとに一度だけ、各指の曲げの倍率 0.5〜1.6 で指先と面（最も近い点の接平面）の距離を調べ、0.7cm に最も近いものを使う */
     if (flat) for (const s of ['L', 'R']) { const h = game.climber.hands[s], gl = this.climber.gloves && this.climber.gloves[s]; if (!gl) continue;

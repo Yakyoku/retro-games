@@ -39,6 +39,7 @@ const fs = require('fs');
         // 表情
         const exn = W.exprCur || 'calm'; const exRaw = (() => { const st = g.state; if (st === 'fall' || st === 'grace') return 'fall'; if (__sky.sinceHit < 0.7) return 'surprise'; if (st === 'mantle' || st === 'clear') return 'joy'; if (g.climber.hands.L.reach || g.climber.hands.R.reach) return 'reach'; if (g.climber.heldCount() === 1) return 'strain'; return 'calm'; })();
         if (exRaw !== globalThis.__lr) { globalThis.__rawN = (globalThis.__rawN || 0) + 1; globalThis.__lr = exRaw; }
+        { const cw = (W.cheer || 0) > 0; globalThis.__ch = globalThis.__ch || { n: 0, on: false, mx: [], cur: 0, base: [] }; const CH = globalThis.__ch, sm = C.expr.sp.smile.x; if (cw && !CH.on) { CH.n++; CH.cur = 0; } if (cw) CH.cur = Math.max(CH.cur, sm); if (!cw && CH.on) CH.mx.push(CH.cur); if (!cw && Math.random() < 0.05) CH.base.push(sm); CH.on = cw; }   /* 10m ごとの少し嬉しい（203 回目）: その間の笑みの最大と、ふだんの笑み */
         if (exn !== lastExpr) { exprLog.push([+t.toFixed(2), exn]); lastExpr = exn; }
         const bl = C.r.mesh.morphTargetInfluences[blinkIdx]; if (blinkOpen && bl > 0.7) { blinkOpen = false; blinks.push({ t, dur: 0 }); blinkStart = t; } else if (!blinkOpen && bl < 0.3) { blinkOpen = true; blinks[blinks.length - 1].dur = +(t - blinkStart).toFixed(3); }
         const hq = B.head.getWorldQuaternion(new (B.head.quaternion.constructor)()); if (prevHeadQ) { const a = hq.angleTo(prevHeadQ) / dt * 180 / Math.PI; headAng.push(a); if (a > 1000 && hbad.length < 12) hbad.push({ t: +t.toFixed(2), a: Math.round(a), expr: lastExpr, look: C.sp.look.x ? C.sp.look.x.toArray().map((v) => +v.toFixed(2)) : null, head: wp(B.head).toArray().map((v) => +v.toFixed(2)) }); } prevHeadQ = hq;
@@ -59,6 +60,7 @@ const fs = require('fs');
         foot: { n: footErr.length, p50: q(footErr, .5), p95: q(footErr, .95), max: q(footErr, 1) },
         latency: { n: lat.length, p50: q(lat, .5), max: q(lat, 1) },
         blink: { n: blinks.length, perMin: +(blinks.length / dur * 60).toFixed(1), intMin: q(bi, 0), intP50: q(bi, .5), intMax: q(bi, 1), durP50: q(blinks.map((x) => x.dur).filter((x) => x > 0), .5) },
+        cheer: (() => { const CH = globalThis.__ch || { n: 0, mx: [], base: [] }; globalThis.__ch = null; const md = (a) => { a = a.slice().sort((x, y) => x - y); return a.length ? +a[a.length >> 1].toFixed(2) : null; }; return { n: CH.n, smileMaxP50: md(CH.mx), smileMaxMin: CH.mx.length ? +Math.min(...CH.mx).toFixed(2) : null, smileBaseP50: md(CH.base) }; })(),
         expr: { kinds: [...new Set(exprLog.map((x) => x[1]))], changes: exprLog.length, rawChanges: globalThis.__rawN, minHold: Math.min(...exprLog.slice(1).map((x, i) => x[0] - exprLog[i][0])), first: exprLog.slice(0, 12) },
         headDegPerS: { p50: q(headAng, .5), p99: q(headAng, .99), max: q(headAng, 1) },
         camMps: { p50: q(camV, .5), p99: q(camV, .99), max: q(camV, 1) }, camAcc: { p50: q(globalThis.__ca || [], .5), p99: q(globalThis.__ca || [], .99), max: q(globalThis.__ca || [], 1) }, leadY: { p50: q(globalThis.__ld || [], .5), p90: q(globalThis.__ld || [], .9), min: q(globalThis.__ld || [], 0) },

@@ -5,7 +5,7 @@
 import { RULES, TUNE2D, DIFFICULTIES } from './config.js';
 import { parse2D, STAGES_2D } from './stages.js';
 import { queueHold, ghostEase, ghostBrake, makeRng, makeInflate, inflateUpdate, inflateRecovering, makePump, pumpTick, pumpDetach, pumpReset,
-  makeScore, tensionTick, makeRockState, rockLoosen, rockTick, rockLand, rockAddKill, scoreDig, scoreAdd, scoreExtra, hopRateStep, HOP_RATE_RUN } from './rules.js';
+  makeScore, tensionTick, makeRockState, rockLoosen, rockTick, rockLand, rockAddKill, scoreDig, scoreAdd, scoreExtra, hopRateStep, HOP_RATE_RUN, fireClimbRate } from './rules.js';
 
 const DV = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 const OPP = { up: 'down', down: 'up', left: 'right', right: 'left' };
@@ -145,6 +145,7 @@ export function step(g, input) {
   updateRocks(g, dt, false);
   // ④ 敵
   for (const e of g.enemies) updateEnemy(g, e, dt);
+  for (const e of g.enemies) if (e.type === 'fire' && e.py !== undefined) { const tg = e.state === 'walk' ? fireClimbRate(Math.abs(e.y - e.py) / dt / 1.28) : 1; e.fr = (e.fr ?? tg) + (tg - (e.fr ?? tg)) * (1 - Math.exp(-dt / 0.1)); } // 縦に進む間のボイランの足の周期（描画倍率 1.28 で描画単位へ）
   for (const e of g.enemies) if (e.type !== 'fire' && e.px !== undefined) e.hr = hopRateStep(e.hr, Math.hypot(e.x - e.px, e.y - e.py) / dt / (TUNE2D.enemySpeed * g.diff.enemySpeed), dt); // 跳ねの周期の倍率（次の更新で使う）
   updateFires(g, dt);
   // ⑤ 主人公への当たり
@@ -353,7 +354,7 @@ function distanceField(g) {
 function snapEnemy(e) { e.x = Math.round(e.x); e.y = Math.round(e.y); e.tx = e.x; e.ty = e.y; }
 
 function updateEnemy(g, e, dt) {
-  e.anim += dt * (e.type !== 'fire' && e.state === 'walk' ? (e.hr ?? HOP_RATE_RUN) : 1); // 12/9: プクモの跳ねは進む速さに合わせた周期
+  e.anim += dt * (e.state !== 'walk' ? 1 : e.type !== 'fire' ? (e.hr ?? HOP_RATE_RUN) : (e.fr ?? 1)); // 12/9: プクモの跳ねは進む速さに合わせた周期
   if (!e.alive) { e.t += dt; return; }
   if (e.inf.stage > 0) { e.state = 'inflated'; return; } // 膨張中は止まる
   if (e.state === 'inflated') { e.state = 'walk'; snapEnemy(e); }

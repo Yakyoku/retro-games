@@ -174,6 +174,13 @@ export const AIR_ANK = { upF: 0.35, upB: 0.5, fallF: [0.3, -0.15], fallB: [0.4, 
 // 踏み切りの蹴りの強さ（1→0）。地面から跳んだ（前の状態が走り・待機・しゃがみ）ときだけ、跳んでから 0.12 秒は 1、続く 0.15 秒で 0 へ
 export const JUMP_KICK = { legB: [-0.32, 0.04], legF: [1.25, 1.6], armF: [2.4, -0.25], armB: [1.7, -0.35], ankB: 0.95, lean: 0.12, cape: 0.7 };
 export const KICK_ARM_IN = 0.05;
+// 喜怒（兜でも体で見せる）: 拾った瞬間の喜び（JOY_T 秒、前の腕を突き上げて 2 回弾ませる）と、ボス戦の待機の構え（core の p.braveK）
+export const JOY_T = 0.6;
+export const JOY_ARM = [2.95, -0.75], BRAVE = { lean: 0.12, sink: 0.05, head: 0.1, armF: [0.95, -1.4], armB: [0.6, -1.5] };
+export const joyK = (t) => { const s = 1 - t / JOY_T; return s < 0.2 ? ease(s / 0.2) : s > 0.7 ? ease((1 - s) / 0.3) : 1; };
+// 素顔の絵の表情（喜び→笑顔、構え→気合の顔）。兜の光の色は MOOD_EYE
+export const FACE_MOOD = { joy: 'win', brave: 'effort' };
+export const MOOD_EYE = { win: '#ffe68c', joy: '#ffe68c', effort: '#ffffff', brave: '#ffa060', hurt: '#3a6a8a', calm: '#8cd8ff', worried: '#8cd8ff', panic: '#8cd8ff' };
 export function jumpKick(p) {
   if (p.state !== 'jump' || !(p.prev === 'run' || p.prev === 'idle' || p.prev === 'crouch')) return 0;
   const t = p.st ?? 1; return t < 0.12 ? 1 : t < 0.27 ? 1 - ease((t - 0.12) / 0.15) : 0;
@@ -314,6 +321,9 @@ export function knightPose(p, time) {
     P.lean = 0.025 * I.shift; P.cape = 0.25 + 0.05 * br * I.deep;
     if (!p.armor) { P.armF = [0.5, -1.6]; P.armB = [0.4, -1.5]; }
     { const F = idleFidget(p); if (F) applyFidget(P, F); }
+    // ボス戦の構え: 腰を落として前へ構え、両腕を前に上げ、顎を引く（脚は下の ikLeg で床の同じ所のまま膝を曲げる）
+    if (p.braveK > 0 && p.armor) { const b = ease(Math.min(1, p.braveK)); P.brave = b; P.lean += BRAVE.lean * b; P.bob -= BRAVE.sink * b; P.head += BRAVE.head * b;
+      P.armF = [lerp(P.armF[0], BRAVE.armF[0], b), lerp(P.armF[1], BRAVE.armF[1], b)]; P.armB = [lerp(P.armB[0], BRAVE.armB[0], b), lerp(P.armB[1], BRAVE.armB[1], b)]; P.cape += 0.1 * b; }
     // 急停止の踏ん張り（見た目だけ）: 走りから止まった最初の 0.25 秒は、勢いを受けて体を後ろへ反らし、腰を落として膝で受け、腕を前へ出して釣り合いを取る
     if (p.prev === 'run' && (p.st ?? 1) < 0.25) {
       const kk = 1 - ease(p.st / 0.25); P.lean -= 0.3 * kk; P.bob -= 0.04 * kk; P.head += 0.2 * kk; P.cape += 0.5 * kk;
@@ -337,13 +347,17 @@ export function knightPose(p, time) {
     P.legF = [lerp(P.legF[0], 0.32, w), 0.05]; P.legB = [lerp(P.legB[0], -0.3, w), 0.05]; P.lean = lerp(P.lean, -0.12, w); P.head = lerp(P.head, -0.15, w);
     P.hipY -= 0.1 * dip; P.cape = 0.9 + 0.15 * Math.sin(time * 3); P.bob = 0.01 * Math.sin(time * 4) * w;
   }
-  // 表情（素顔のときに見える。兜のときはのぞき穴の光の強さに出る）
-  P.mood = p.winT != null && st !== 'dead' ? 'win' : st === 'hurt' || st === 'dead' ? 'hurt' : !p.armor && p.armorT > 0 ? 'panic' : st === 'jump' || te >= 0 ? 'effort' : !p.armor ? 'worried' : 'calm';
+  // 拾った喜び: 前の腕を突き上げて 2 回弾ませ、頭を上げる（腕・頭・マントだけ。足は動かさない。走りの間は 8 割）
+  const joy = p.joyT > 0 && st !== 'hurt' && st !== 'dead' && st !== 'climb' && p.winT == null ? joyK(p.joyT) * (st === 'run' ? 0.8 : 1) : 0;
+  if (joy > 0) { const pump = 0.18 * Math.sin(Math.PI * 4 * (1 - p.joyT / JOY_T)) * joy; P.joy = joy;
+    P.armF = [lerp(P.armF[0], JOY_ARM[0] + pump, joy), lerp(P.armF[1], JOY_ARM[1] - pump, joy)]; P.head -= 0.18 * joy; P.lean -= 0.05 * joy; P.cape += 0.25 * joy; }
+  // 表情（素顔のときに見える。兜のときはのぞき穴の光の色・強さと体の形に出る）
+  P.mood = p.winT != null && st !== 'dead' ? 'win' : st === 'hurt' || st === 'dead' ? 'hurt' : !p.armor && p.armorT > 0 ? 'panic' : joy > 0.3 ? 'joy' : st === 'jump' || te >= 0 ? 'effort' : P.brave > 0.5 ? 'brave' : !p.armor ? 'worried' : 'calm';
   // 視線: 近くの敵・弾へ首を上下に向ける（core の lookAt。上が + なので首は後ろへ反らす＝ −）。やられ・死・梯子では向けない
   if (st !== 'hurt' && st !== 'dead' && st !== 'climb' && p.lookK) P.head -= (p.look || 0) * 0.9 * p.lookK;
   P.lookBack = st === 'idle' || st === 'run' || st === 'crouch' ? (p.lookBack || 0) : 0; // 肩越しの振り向き（0〜1。2D は 0.5 で頭を裏返し、3D は首を回す）
   if (P.lookBack > 0) { P.head -= 0.1 * Math.sin(Math.PI * P.lookBack); P.lean -= 0.04 * P.lookBack; }
-  P.blink = P.mood === 'hurt' || P.mood === 'win' || st === 'dead' ? 0 : blinkK(time);
+  P.blink = P.mood === 'hurt' || P.mood === 'win' || P.mood === 'joy' || st === 'dead' ? 0 : blinkK(time);
   P.mouth = mouthK(p, te, time); // 叫び・気合・笑いの口の開き（0 閉じ〜1 大きく）。素顔の絵が使う // 痛み・勝ちの顔は目の形が決まっているのでまばたきしない
   // 着地: 落ちてきた速さ（landK 0.3〜1.5、頂点からの普通の着地で 1）に比例して深く・長く沈む
   // 床に着いている足（着地の前のポーズで足首が床の高さ＋1cm 以内）は、腰が沈んでも同じ場所に残し、膝を曲げて受け止める（めり込み・浮きを作らない）

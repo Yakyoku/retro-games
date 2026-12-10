@@ -113,6 +113,20 @@ export function createActors(R, A, fx, terrain) {
     const P = 4.0, cyc = Math.floor(t / P + seed), within = (t / P + seed - cyc) * P; // 4 秒の枠の中で、まばたく時刻を枠ごとに 0〜3.3 秒にずらす（間隔は 0.7〜7.3 秒、平均 4 秒）
     const at = bh(cyc + seed * 7) * 3.3; return within >= at && within < at + 0.12;
   }
+  // 171 回目: エリアコアのトゲの輪（ボスの威圧感）。暗い鉄の三角＋赤く焼けた先。stage ごとに 3 本ずつ欠ける
+  function coreSpikes(c, x, y, rot, stage) {
+    const n = 12, miss = stage * 3;
+    for (let i = 0; i < n; i++) {
+      if ((i * 5) % n < miss) continue; // 散らばって欠ける
+      const a = rot + (i / n) * TAU, ca = Math.cos(a), sa = Math.sin(a), w = 0.15, r0 = 24, r1 = 37;
+      const p = (rr, da) => [x + Math.cos(a + da) * rr, y + Math.sin(a + da) * rr];
+      const [ax, ay] = p(r0, -w), [bx, by] = p(r0, w), tx = x + ca * r1, ty = y + sa * r1;
+      c.fillStyle = '#2a2430'; c.beginPath(); c.moveTo(ax, ay); c.lineTo(tx, ty); c.lineTo(bx, by); c.closePath(); c.fill();
+      c.lineWidth = 0.6; c.strokeStyle = '#0a0608'; c.stroke();
+      const mx = x + ca * (r1 - 4.5), my = y + sa * (r1 - 4.5), k = 0.4;
+      c.fillStyle = '#ff3355'; c.beginPath(); c.moveTo(tx, ty); c.lineTo(mx + (ax - bx) * k * 0.5 * 0.35, my + (ay - by) * k * 0.5 * 0.35); c.lineTo(mx - (ax - bx) * k * 0.5 * 0.35, my - (ay - by) * k * 0.5 * 0.35); c.closePath(); c.fill();
+    }
+  }
   // 168 回目: 地上の砲台の台座。右下へ落ちる影・暗い鉄の八角形・4 つのボルト（空の敵には影も台座もない）
   function plinth(c, x, y, r) {
     c.fillStyle = 'rgba(0,0,0,0.42)'; c.beginPath(); c.ellipse(x + 1.6, y + 2.4, r * 1.02, r * 0.86, 0, 0, TAU); c.fill();
@@ -217,6 +231,7 @@ export function createActors(R, A, fx, terrain) {
           const ratio = o.hp / o.hp0, stage = ratio > 0.75 ? 0 : ratio > 0.5 ? 1 : ratio > 0.25 ? 2 : 3;
           if (s.stage2 === undefined) s.stage2 = stage;
           if (stage > s.stage2) { s.stage2 = stage; fx.debris(x, y, 14, 130, 0, 0, 1); fx.sparks(x, y, 26, 'pink', 170, 0.6, 8, 1); fx.ring(x, y, 'pink', 14, 60, 0.4, 0.8, 1); fx.addShake(2.2); } // 装甲が剥がれる
+          coreSpikes(c, x, y, -time * 0.25, stage); // 171 回目: 外側をゆっくり回るトゲの輪（装甲がはがれるたびに 3 本ずつ折れる）
           A.spr(c, 'coreBase', x, y); flashOver(c, 'coreBase', x, y, 0, 1, 1, fl * 0.6);
           A.spr(c, 'coreArmor' + stage, x, y, time * 0.12); flashOver(c, 'coreArmor' + stage, x, y, time * 0.12, 1, 1, fl);
           A.spr(c, 'coreRingA', x, y, time * (0.9 + stage * 0.35)); A.spr(c, 'coreRingB', x, y, -time * (1.5 + stage * 0.5));
@@ -690,7 +705,7 @@ export function createActors(R, A, fx, terrain) {
     }
   }
   // ── キャラクター紹介の絵: ゲーム中と同じ描き方で 1 体だけを px 四方の canvas に描く ──
-  const PORT = { ship: 21, arc: 15, scout: 13, weaver: 13, slicer: 13, gunner: 16, spinner: 13, diver: 15, lancer: 23, twinM: 21, core: 29, dock: 17, relay: 25 }; // 半分の高さに収める大きさ（論理 px）
+  const PORT = { ship: 21, arc: 15, scout: 13, weaver: 13, slicer: 13, gunner: 16, spinner: 13, diver: 15, lancer: 23, twinM: 21, core: 38, dock: 17, relay: 25 }; // 半分の高さに収める大きさ（論理 px）
   function portrait(c, kind, px, time) {
     const k = px / 2 / (PORT[kind] || 16), bob = Math.sin(time * 1.6 + kind.length) * 0.8;
     const F = { a: 0, time, dt: 1 / 60, portrait: true, sc: 1e6, ppx: Math.sin(time * 0.7) * 30, ppy: 40 }; // 目は、ゆっくり左右に動く点を追う
@@ -710,7 +725,7 @@ export function createActors(R, A, fx, terrain) {
       c.globalCompositeOperation = 'lighter'; A.glow(c, 'cyan', 0, y + 0.6, 5.5, 0.6); for (const d of [-1, 1]) A.glow(c, 'gold', d * 13.1, y + 7.3, 3.2, 0.5 + 0.25 * Math.sin(time * 8)); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     } else if (kind === 'core') { // エリアコア（エリア 1 の顔）。ときどき怒って光る
       const tele = time % 6 > 4.6 ? 1 : 0, y = bob * 0.6;
-      c.imageSmoothingQuality = 'high'; A.spr(c, 'coreBase', 0, y); A.spr(c, 'coreArmor0', 0, y, time * 0.12);
+      c.imageSmoothingQuality = 'high'; coreSpikes(c, 0, y, -time * 0.25, 0); A.spr(c, 'coreBase', 0, y); A.spr(c, 'coreArmor0', 0, y, time * 0.12);
       A.spr(c, 'coreRingA', 0, y, time * 0.9); A.spr(c, 'coreRingB', 0, y, -time * 1.5); A.spr(c, 'coreNucleus', 0, y, 0, 1 + 0.07 * Math.sin(time * 5) + tele * 0.16);
       c.globalCompositeOperation = 'lighter'; A.glow(c, 'pink', 0, y, 17 + 3 * Math.sin(time * 6) + tele * 9, 0.5 + tele * 0.4);
       c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; coreFace(c, 0, y, 0, 0, tele, 0, F);

@@ -17,3 +17,21 @@ test('目標時間: 全 12 面でボットの中央値の 1.9 倍以上', () => 
     assert.ok(parSec(d) >= med * 1.9, `${i + 1} 面: 目標 ${parSec(d)} 秒・ボット ${med?.toFixed(0)} 秒`);
   });
 });
+
+test('目標時間: 画面に出す目標はどこも parSec を使う（式を書き写さない）', async () => {
+  const { readFileSync, readdirSync } = await import('node:fs');
+  const files = ['shared/ui', 'experiments/01-2d', 'experiments/02-vr', 'shared/core'].flatMap((d) => readdirSync(new URL(`../${d}/`, import.meta.url)).filter((f) => f.endsWith('.js')).map((f) => `${d}/${f}`));
+  for (const f of files) {
+    if (f === 'shared/core/game.js') continue;
+    assert.ok(!/mush\.length \* 2/.test(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')), `${f} に目標時間の式の写し`);
+  }
+});
+
+test('クリアの一言: 足りなかったものだけを言う', async () => {
+  const { starHint } = await import('../shared/ui/dom-ui.js');
+  const def = STAGES[11], par = parSec(def);
+  assert.equal(starHint({ stars: 3, stageTicks: 60, stageMisses: 0, def }), '');
+  assert.match(starHint({ stars: 2, stageTicks: (par + 7) * 60, stageMisses: 0, def }), /あと 7\[秒\|びょう\]/);
+  assert.equal(starHint({ stars: 2, stageTicks: 60, stageMisses: 1, def }), 'ミスなしなら ★★★');
+  assert.match(starHint({ stars: 1, stageTicks: (par + 1) * 60, stageMisses: 2, def }), new RegExp(`${par}\\[秒`));
+});

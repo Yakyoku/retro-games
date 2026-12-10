@@ -2,7 +2,7 @@
 // 60Hz 固定。乱数は状態に持つので、同じ入力列なら同じ結果になる（テストと到達確認に使う）。
 import { TICK, PLAYER as P, DIFFICULTY, WEAPONS, SCORE, ENEMIES, BOSSES } from './config.js';
 import { getStages, T } from './stages.js';
-import { THROW_T, stepIndex, BIPED, BOSS_GAIT, bossStride, REV_T, REV_U, STRIDE, LAND_MAIN, BEAST, BEAST_GAIT, BEAST_STEP } from './anim.js';
+import { THROW_T, stepIndex, BIPED, BOSS_GAIT, bossStride, REV_T, REV_U, STRIDE, LAND_MAIN, BEAST, BEAST_GAIT, BEAST_STEP, JOY_T } from './anim.js';
 
 const VIEW_W = 24, VIEW_H = 13.5;
 // 見えている範囲（u）。描画側が画面の形に合わせて広げられる（2D は最大 32×18）。敵の出現・カメラ・弾の消去はこれに従う
@@ -258,7 +258,7 @@ function updateWorld(g, dying) {
 function updatePlayer(g, inp, pr) {
   const p = g.player, dt = TICK, easy = g.diff.id === 'easy';
   p.st += dt; p.inv = Math.max(0, p.inv - dt); p.fireCD -= dt; p.throwT = Math.max(0, p.throwT - dt); p.stopT = Math.max(0, p.stopT - dt); p.landT = Math.max(0, p.landT - dt);
-  p.turnT = Math.max(0, p.turnT - dt); p.revT = Math.max(0, (p.revT || 0) - dt); p.drop = Math.max(0, p.drop - dt); p.armorT = Math.max(0, p.armorT - dt);
+  p.turnT = Math.max(0, p.turnT - dt); p.revT = Math.max(0, (p.revT || 0) - dt); p.drop = Math.max(0, p.drop - dt); p.armorT = Math.max(0, p.armorT - dt); p.joyT = Math.max(0, (p.joyT || 0) - dt);
   const dir = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
   p.dir = dir;
   if (pr.jump) p.buffer = P.bufferTime[g.diff.id] + 1e-6;
@@ -357,6 +357,7 @@ function updatePlayer(g, inp, pr) {
   if (p.ground || p.vy < -P.apexVy) p.leap = false; // 頂点を過ぎたら、または着地したら通常の重力
   if (p.ground && wasAir) { p.landK = Math.max(0.3, Math.min(1.5, -vy0 / 9)); p.landD = p.landT = (0.07 + 0.05 * p.landK) / LAND_MAIN; /* 沈みから戻るまでは以前と同じ長さ、その後に揺り戻し */ emit(g, 'land', { k: p.landK }); if (!inp.left && !inp.right) p.vx = 0; }
   lookAt(g, p, dt);
+  { const b = g.boss && !g.boss.dead && g.bossState === 'fight' && Math.abs(g.boss.x - p.x) < 14 ? 1 : 0; p.braveK = Math.max(0, Math.min(1, (p.braveK || 0) + (b ? 3 : -3) * dt)); } // ボス戦の構え（見た目だけ。0.33 秒で入る）
   { const push = p.ground && dir && p.hitWall === dir && !p.crouch ? 1 : 0; p.pushK = Math.max(0, Math.min(1, (p.pushK || 0) + (push ? 6 : -8) * dt)); } // 壁を押す形（見た目だけ。0.17 秒で押し、0.13 秒で戻す）
   if (p.ground) p.walkPhase += Math.min(Math.abs(p.vx) * dt, Math.abs(p.x - x0)); // 実際に進んだぶんだけ脚を回す（壁に当たって進めないときに足が床を滑らない）
   { const si = stepIndex(p.walkPhase); if (p.ground && !wasAir && p.vx !== 0 && si !== p.stepI) emit(g, 'step', { x: p.x, armor: p.armor }); p.stepI = si; } // 走りの足音: 足が床に着く瞬間（半歩ごと）
@@ -727,7 +728,7 @@ function updateItems(g) {
     }
     if (g.mode !== 'play' || it.t < 0.25) continue;
     if (overlap({ x: p.x, y: p.y, w: p.w, h: p.h }, { x: it.x, y: it.y, w: 0.9, h: 0.9 })) {
-      it.dead = true;
+      it.dead = true; p.joyT = JOY_T; // 拾った喜び（見た目だけ）
       if (it.id != null) g.collected.add(it.id);
       if (it.kind === 'weapon') { g.weapon = it.weapon; emit(g, 'weaponGet', { weapon: it.weapon }); }
       else if (it.kind === 'treasure') { addScore(g, SCORE.treasure, it.x, it.y + 1); g.stats.treasures++; if (it.secret != null) g.killed.add('secT' + it.secret); emit(g, 'treasure'); }

@@ -122,7 +122,7 @@
       "name": "動き",
       "desc": "騎士と敵の動きを 32 の観点で実測して採点（足の位置の記録・グラフ・連続撮影）。点数は対象外を除いた平均の切り捨て",
       "score": 8,
-      "reason": "対象外 7 観点を除く 25 観点の平均 8.80。9 点は 歩き・走り・方向転換・ジャンプ着地・待機・上下半身連動・つなぎ・接触・反応と重さ・視線・やられ・カメラ・大きさ速さ・足首つま先・口目・揺れ物・足音タイミング・重心・アニメ原則・低スペック、残り 5 観点 8。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・stop-steps・land-run・hit-dir・run-stride・land-idle・boss-gait",
+      "reason": "対象外 7 観点を除く 25 観点の平均 8.84。9 点は 歩き・走り・方向転換・ジャンプ着地・待機・上下半身連動・つなぎ・接触・反応と重さ・視線・やられ・カメラ・大きさ速さ・足首つま先・喜怒哀楽・口目・揺れ物・足音タイミング・重心・アニメ原則・低スペック、残り 4 観点 8。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・stop-steps・land-run・hit-dir・run-stride・land-idle・boss-gait・emotes-armor",
       "plan": [
         "騎士は拾う動作を入れる（拾い物に触れた瞬間に手を伸ばす）。",
         "足音を床の材質（土・石・木・水たまり）で変え",
@@ -233,8 +233,9 @@
         },
         {
           "name": "喜怒哀楽",
-          "score": 8,
-          "reason": "素顔の表情 6 種（平常・力み・不安・あわて・痛み・勝ち）を状態から自動で切り替え（emotes・bare-knight）。鎧の兜では目の光だけ"
+          "score": 9,
+          "reason": "素顔の表情 6 種（平常・力み・不安・あわて・痛み・勝ち）を状態から自動で切り替え（emotes・bare-knight）。兜のままでも体で見せるようにした: 拾った瞬間は前の腕を頭より上へ突き上げて 2 回弾ませ頭を上げる「喜び」（anim.js の JOY_T 0.6 秒・JOY_ARM、足は動かさない、走りの間は 8 割）、ボス戦の待機は腰を 5cm 落として前へ構え両腕を前に上げ顎を引く「構え（怒）」（core の p.braveK、0.33 秒で入る、足は床の同じ所で膝を曲げる）。のぞき穴の光は気分の色（MOOD_EYE: 平常 水色・喜び/勝ち 金・構え 橙・痛み 暗い）で、ドット絵は構えで光が 3 ドットに伸びて先が吊り上がり、3D は細く長くにらむ。頭上の吹き出しに ♪（喜び）・怒りの筋（構え）。素顔は喜び→笑顔・構え→気合の顔（FACE_MOOD）。テスト「喜怒哀楽（兜でも体で）」、emotes-armor にドット絵・3D の平常/喜び/構え。残り: 兜の「哀」（鎧を失った後は素顔の不安で出る）は兜では体の形がなく、3D の喜びの腕は横向きのカメラで頭と重なり小さく見える",
+          "updated": "2026-12-10"
         },
         {
           "name": "口目",
@@ -3180,6 +3181,24 @@
     {
       "at": "2026-12-10T03:00:36Z",
       "note": "動き: 墓守・炎騎士の脚を時刻ではなく進んだ距離で回し、歩幅を体の大きさの相似則に（大きさ速さ 8→9、平均 8.80）",
+      "scores": {
+        "character": 10,
+        "art": 10,
+        "feel": 10,
+        "motion": 10,
+        "level": 10,
+        "enemies": 10,
+        "sound": 8,
+        "ui": 9,
+        "input": 9,
+        "vr": 9,
+        "perf": 9,
+        "movement": 8
+      }
+    },
+    {
+      "at": "2026-12-10T03:27:54Z",
+      "note": "動き: 兜の騎士の喜怒を体で（拾うと腕を突き上げる喜び・ボス戦の構え・のぞき穴の光の色）（喜怒哀楽 8→9、平均 8.84）",
       "scores": {
         "character": 10,
         "art": 10,

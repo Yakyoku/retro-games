@@ -382,7 +382,7 @@ export function drawFire(ctx, x, y, S, st, t) {
   const fs = 1 - amt * 0.5;
   ctx.fillStyle = PAL.fireDark;
   // 12/9: 重い歩き。接地中の足は地面に止まり（体の速さで後ろへ）、踏みしめて平ら → かかとを上げて蹴る → 低く振り出す
-  const FG = fireGait(st.anim || 0, st.spd || 0, !amt && !charging && !breathing ? (st.hopW ?? (st.state === 'walk' ? 1 : 0)) : 0, st.vspd || 0);
+  const FG = fireGait(st.anim || 0, st.spd || 0, !amt && !charging && !breathing ? (st.hopW ?? (st.state === 'walk' ? 1 : 0)) : 0, st.vspd || 0, st.gaitRate || 1);
   [-0.2, 0.18].forEach((bx, i) => { const f = FG.feet[i], ts = TS[i] * 0.07; // ts: 振り向きの踏み替え
     ell(ctx, bx * (1 + amt) + f.x, h * 0.95 + 0.04 - f.y - ts + f.sq * 0.015, 0.1 * fs * (1 + 0.15 * f.sq), 0.06 * fs * (1 - 0.3 * f.sq), -f.a); ctx.fill(); ctx.stroke(); });
   ctx.translate(0, FG.sink); // 踏みしめた瞬間に釜が沈む

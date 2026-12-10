@@ -14,3 +14,11 @@ test('下へ進むと逆向き、止まっている・横に進むときは上�
   assert.equal(fireGait(0.1, 0.4, 1, 0).feet[0].y, 0);
   assert.ok(Math.abs(fireGait(0.1, 0, 1, -50).feet[0].y) <= 0.12 + 1e-9, '幅は 0.12 まで');
 });
+test('自走 137 回目: 実際の速さ（1.4 描画単位/秒）でも、周期を速くすれば接地中の足は滑らない', async () => {
+  const { fireClimbRate } = await import('../shared/rules.js');
+  const v = -1.38, r = fireClimbRate(v), dt = 1 / 600; assert.ok(r > 2.5 && r < 4, String(r)); assert.equal(fireClimbRate(0), 1);
+  let checked = 0;
+  for (let a = 0; a < 1; a += dt * r) { const g0 = fireGait(a, 0, 1, v, r), g1 = fireGait(a + dt * r, 0, 1, v, r);
+    for (let i = 0; i < 2; i++) if (g0.feet[i].stance && g1.feet[i].stance) { assert.ok(Math.abs((g1.feet[i].y - g0.feet[i].y) / dt - v) < 1e-6); checked++; } }
+  assert.ok(checked > 50);
+});

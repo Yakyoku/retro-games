@@ -195,10 +195,13 @@ export function jogBob(dist, still = 0) {
 // つま先を下げてから上げて着地を準備する。a はつま先が上がる向きを正（rad）。w は歩きの重み（0〜1、状態の切り替えでつなぐ）
 export const FIRE_DUTY = 0.62;
 // 12/9 自走 136 回目: 縦の通路を上下に進む間（vspd: 描画単位/秒、下が正）は、足を上下に運ぶ「よじ登り」。接地中の足は通路に止まり
-// （体が上がれば体に対して下へ）、振り出しで反対側へ戻す（上下の幅は最大 0.12）
-export function fireGait(anim, spd, w = 1, vspd = 0) {
-  const cyc = (((anim * 7) / (2 * Math.PI)) % 1 + 1) % 1, A = spd * FIRE_DUTY * (2 * Math.PI / 7) / 2;
-  const V = vspd ? Math.min(0.12, Math.abs(vspd) * FIRE_DUTY * (2 * Math.PI / 7) / 2) * (vspd < 0 ? 1 : -1) : 0; // 上へ進むとき +（足が体に対して上から下へ）
+// （体が上がれば体に対して下へ）、振り出しで反対側へ戻す（上下の幅は最大 0.12。自走 137 回目: 足りない分は足の周期を速くして、接地中は滑らない）
+// rate: anim の進む倍率（縦に進む間は fireClimbRate で速くなる）。接地の幅は速さ÷倍率
+export const FIRE_CLIMB_HALF = 0.12;
+export function fireClimbRate(vspd) { return Math.max(1, Math.abs(vspd) * FIRE_DUTY * (2 * Math.PI / 7) / 2 / FIRE_CLIMB_HALF); }
+export function fireGait(anim, spd, w = 1, vspd = 0, rate = 1) {
+  const cyc = (((anim * 7) / (2 * Math.PI)) % 1 + 1) % 1, A = spd * FIRE_DUTY * (2 * Math.PI / 7) / 2 / rate;
+  const V = vspd ? Math.min(FIRE_CLIMB_HALF, Math.abs(vspd) * FIRE_DUTY * (2 * Math.PI / 7) / 2 / rate) * (vspd < 0 ? 1 : -1) : 0; // 上へ進むとき +（足が体に対して上から下へ）
   const feet = [0, 0.5].map((off) => {
     const p = (cyc + off) % 1;
     if (p < FIRE_DUTY) {

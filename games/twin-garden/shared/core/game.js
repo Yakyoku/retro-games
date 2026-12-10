@@ -627,7 +627,7 @@ export function findClosure(work) {
 }
 
 /** 面の目標時間（秒）: 50 秒 ＋ 回収対象 1 体につき 2 秒（20 体で 90 秒・28 体で 106 秒） */
-export function parSec(def) { return 50 + def.mush.length * 2; }
+export function parSec(def) { return def.par || 50 + def.mush.length * 2; }
 /** 面の評価（星 1〜3）: ミスなし かつ 目標時間以内で 3、どちらか一方で 2、どちらもなければ 1 */
 export function stageStars(sec, misses, def) {
   const fast = sec <= parSec(def), clean = misses === 0;

@@ -113,6 +113,14 @@ export function createActors(R, A, fx, terrain) {
     const P = 4.0, cyc = Math.floor(t / P + seed), within = (t / P + seed - cyc) * P; // 4 秒の枠の中で、まばたく時刻を枠ごとに 0〜3.3 秒にずらす（間隔は 0.7〜7.3 秒、平均 4 秒）
     const at = bh(cyc + seed * 7) * 3.3; return within >= at && within < at + 0.12;
   }
+  // 168 回目: 地上の砲台の台座。右下へ落ちる影・暗い鉄の八角形・4 つのボルト（空の敵には影も台座もない）
+  function plinth(c, x, y, r) {
+    c.fillStyle = 'rgba(0,0,0,0.42)'; c.beginPath(); c.ellipse(x + 1.6, y + 2.4, r * 1.02, r * 0.86, 0, 0, TAU); c.fill();
+    c.beginPath(); for (let i = 0; i < 8; i++) { const a = (i + 0.5) * TAU / 8; c[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * r, y + Math.sin(a) * r); } c.closePath();
+    c.fillStyle = '#4a5262'; c.fill(); c.lineWidth = 0.8; c.strokeStyle = '#0c0e14'; c.stroke();
+    c.lineWidth = 0.45; c.strokeStyle = 'rgba(220,228,245,0.55)'; c.beginPath(); for (let i = 4; i < 8; i++) { const a = (i + 0.5) * TAU / 8; c[i > 4 ? 'lineTo' : 'moveTo'](x + Math.cos(a) * (r - 0.5), y + Math.sin(a) * (r - 0.5)); } c.stroke();
+    c.fillStyle = '#c0c8da'; for (let i = 0; i < 4; i++) { const a = i * TAU / 4 + TAU / 8; c.beginPath(); c.arc(x + Math.cos(a) * (r - 1.6), y + Math.sin(a) * (r - 1.5), 0.75, 0, TAU); c.fill(); }
+  }
   // 地上の砲台の目: 砲塔といっしょに回り、黒目は自機を追う。ときどき まばたき、撃たれると ぎゅっと つぶる
   function gEyes(c, x, y, ang, sep, back, r, tx, ty, hurt, t) {
     const ca = Math.cos(ang), sa = Math.sin(ang), blink = hurt || blinkAt(t, 0.37);
@@ -169,6 +177,7 @@ export function createActors(R, A, fx, terrain) {
       s.recoil *= Math.exp(-9 * F.dt);
       const aim = Math.atan2(ppy - y, ppx - x) - Math.PI / 2;
       if (s.stage < 0) { s.ang = aim; s.stage = 0; }
+      if (o.type === 'turret') plinth(c, x, y, 14); /* 168 回目: 島に据え付けた台座（角ばった八角形＋ボルト＋足元の影）。空の丸い敵と見分ける */
       if (o.type === 'turret' || o.type === 'bunker') groundRim(c, x, y, o.type === 'turret' ? 10.2 : 12.6, o.hp <= o.hp0 / 2, time + o.gid * 0.37);
       switch (o.type) {
         case 'turret': {

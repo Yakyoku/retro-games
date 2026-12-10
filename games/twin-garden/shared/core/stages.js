@@ -30,6 +30,7 @@ const RAW = [
     plants: P(12, 2.5, 6, 9, 18, 9), treasure: { x: 12, y: 13 },
     patrol: [P(8, 2, 16, 2, 16, 7, 8, 7), P(8, 11, 16, 11)], chase: [] },
   { name: 'ひし形', ruby: 'ひしがた', theme: 'meadow', tip: 'ばね[草|そう]を[踏|ふ]むと、[進|すす]む[向|む]きへぴょんと[跳|は]ねる',
+    par: 130, // 目標時間（秒）。ボットの中央値の 2 倍を 5 秒単位で切り上げ（式の 50＋2×数より長いときだけ置く）
     pegs: P(12, 3, 5, 9, 19, 9, 12, 15, 12, 9),
     mush: [[8.5, 6, 5, 1.3], [15.5, 6, 5, 1.3], [8.5, 12, 5, 1.3], [15.5, 12, 5, 1.3]],
     plants: P(2.5, 2.5, 21.5, 2.5, 12, 16.8), treasure: { x: 3, y: 15 }, spring: P(5, 14.5, 19, 14.5),
@@ -72,6 +73,7 @@ const RAW = [
     plants: P(2, 9, 22, 11, 12, 16.5), treasure: { x: 16.5, y: 10 }, bloom: P(21.5, 2.5),
     patrol: [P(2, 1.5, 22, 1.5, 22, 4), P(2, 16.5, 9, 16.5)], chase: [{ x: 22, y: 16 }, { x: 2, y: 11 }] },
   { name: '迷い庭', ruby: 'まよいにわ', theme: 'moon', tip: '内と外、二重の杭。最後の庭を全部とりきろう',
+    par: 185, // 目標時間（秒）。ボットの中央値の 2 倍を 5 秒単位で切り上げ（式の 50＋2×数より長いときだけ置く）
     pegs: P(9, 6.5, 15, 6.5, 15, 11.5, 9, 11.5, 3.5, 3, 20.5, 3, 20.5, 15, 3.5, 15),
     mush: [[12, 9, 6, 1.4], [12, 3, 6, 1.6], [12, 15, 6, 1.6], [3.5, 9, 5, 1.6], [20.5, 9, 5, 1.6]],
     plants: P(6, 9, 18, 9, 1.5, 1.5, 22.5, 16.5), treasure: { x: 6.5, y: 13.5 }, bloom: P(12, 12.6),
@@ -114,7 +116,7 @@ function build(raw, i) {
     pegs: raw.pegs, plants: raw.plants, treasure: raw.treasure, bloom: raw.bloom || [], stream: raw.stream || [], spring: raw.spring || [],
     start: { red: { ...s.red }, blue: { ...s.blue } },
     mush: placeMush(raw, 0x51a9e + i * 7919),
-    patrol: raw.patrol, chase: raw.chase,
+    patrol: raw.patrol, chase: raw.chase, par: raw.par || 0,
     bonus: ['memory', 'precision', 'harvest'][i % 3],
   };
 }

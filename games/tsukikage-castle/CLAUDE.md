@@ -18,7 +18,7 @@
 - `shared/stages.js` の Builder でタイル格子（0 空・1 固い・2 片側足場・3 はしご・4 溶岩・5 水）と敵・アイテム・移動床・炎の柱・中間地点・ボスの間を組む
 - `tools/reach.js` が実際の core で到達探索 → ステージを直したら必ず `node tools/reach.js` と `node --test tests/*.test.js`
 - 画面遷移・メニュー・保存・入力は `shared/app.js`（2D/3D 共通）。HUD・メニューは `shared/ui.js` が Canvas に描く（3D 通常は重ね、VR は板に貼る）
-- 骨格ポーズは `shared/anim.js`（2D の art.js と 3D の models.js が同じポーズを使う）。歩幅 STRIDE = 4·脚長·sin(振り幅) で足が滑らない
+- 骨格ポーズは `shared/anim.js`（2D の art.js と 3D の models.js が同じポーズを使う）。歩幅 STRIDE = 4·脚長·sin(振り幅 RUN_A) で足が滑らない（RUN_A は 2026-12-10 に 0.62→0.767、STRIDE 1.67→2.0u）
 
 ## 判断ログ
 - 2026-11-12 依頼文に作品フォルダの指定が無かった。ルート README の「gothic-platformer / ASHEN KNIGHT」枠は別セッションの予定作と衝突しうるので、新しいフォルダ `games/tsukikage-castle/` にした
@@ -231,3 +231,4 @@
 - 2026-12-10 動き・接触（止まる）: smoothPose の④（idle・p.prev === 'run'・p.st < STOP.b 0.27）: 走りの間は毎コマ prev._feet（両足首の世界の位置）を覚え、止まった最初のコマで prev._stop（x0・y0・床に着いていたか）にする。宙の足（どちらも床なら前の足）を 0〜STOP.a 0.12 秒で立ち位置（目標の足首）へ ease で運び、高さは止まった瞬間の高さから置く瞬間に床へ。続けて床に残した足を STOP.a〜STOP.b で STOP.lift 7cm の弧で置き直す（2cm 未満のずれなら動かさない）。どちらも ikLeg（腰は補間のまま）。'_' で始まるので PoseTrack は補間しない。テスト「接触（止まる）」・shots/stop-steps。測り方: scratchpad の stopfeet.mjs（V=1 で毎コマの足の位置）・stopstrip.mjs（直す前の anim.js を oldc に置いて比べる）
 - 2026-12-10 動き・つなぎ（着地→走り）: smoothPose の①②の合わせ直しは、補間の足首（r）から合わせる先へ 1 コマ FIX_STEP（0.09u）までしか動かさない（r が床から 3cm より上、または p.prev が fall/jump の走り）。床に着いた足の走り出しは従来どおり一度に合わせる（上限をかけると接触のテストの滑り p90 が 3.2cm になった）。合わせ方は角度の lerp から足首の位置の lerp＋ikLeg に変えた。直す前は着地→走りで宙の形の足が 1 コマ 46〜51cm 飛んでいた。テスト「つなぎ（着地→走り）」・shots/land-run。測り方: scratchpad の landrun.mjs（引数に oldc で直す前）・landdbg.mjs
 - 2026-12-10 動き・やられ（打たれた向き）: core.js の hurtPlayer が p.hitBack（打った敵が騎士の背中側）を置き、killPlayer(g, cause, fromX) は打った敵の反対へ吹き飛ばす（vy 5・vx ±1.5、穴・溶岩・水は 0 で hitBack なし）。anim.js は hitBack のとき被弾を前へのつんのめり（前傾 0.45・腕を後ろへ）、死を DEAD_KEYS_BACK（よろめき→手を前に突いて膝→うつ伏せ 前傾 1.5→小さく弾む）にする。前からは従来どおり仰向け。テスト「やられ」・shots/hit-dir。確かめ方: scratchpad の hitdir.cjs（止めたら p.inv = 0 にしないと無敵の点滅で騎士が写らない）
+- 2026-12-10 動き・走り（歩幅）: anim.js の RUN_A（腿の振り幅）を 0.62→0.767 にして STRIDE 1.67→2.0u（1 周期 2.07m・4u/s で 240 歩/分。直す前は 287 歩/分で脚が回りすぎていた）。STRIDE は RUN_A から決まり、core の stepIndex・REV_U・plantRun も同じ値を使うので足音・切り返し・接地の固定はそのまま合う。踏み切りの腕は KICK_ARM_IN 0.05 秒かけて JUMP_KICK へ入れる（後ろへ振っていた腕が 1 コマで 11.8cm 飛んでいた → 全位相で 7.9cm）。テスト「走り（歩幅）」・shots/run-stride。測り方: scratchpad の runbio.mjs（歩数・接地の時間・着地の足の位置）・rjall.mjs（全位相の走り→跳ぶ）

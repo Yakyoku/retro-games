@@ -69,7 +69,8 @@ function setLink(m, ax, ay, az, bx, by, bz, r) { const dx = bx - ax, dy = by - a
 const Y_AXIS = new THREE.Vector3(0, 1, 0);
 // 目が自機を見る: 元の位置から look 方向へ最大 r だけずらす（減衰で追う）
 function lookAt(eye, base, ctx, r, flip = false, dt = 1 / 60) {
-  const lx2 = ctx.lookX ?? -1, ly2 = (ctx.lookY ?? 0) * (flip ? -1 : 1), d = Math.hypot(lx2, ly2) || 1;
+  // 動き 14 番（自走 179）: 天井の敵は体を 180° 回している（rotation.z = π）ので、左右も上下も反転して体の中の向きにする。以前は上下だけ反転し、天井の敵は自機と反対側（130〜140° ずれ）を見ていた
+  const sg = flip ? -1 : 1, lx2 = (ctx.lookX ?? -1) * sg, ly2 = (ctx.lookY ?? 0) * sg, d = Math.hypot(lx2, ly2) || 1;
   eye.position.x = damp(eye.position.x, base.x + lx2 / d * r, 10, dt);
   eye.position.y = damp(eye.position.y, base.y + ly2 / d * r, 10, dt);
 }
@@ -483,7 +484,7 @@ B.nodule = () => {
   const barrel = new THREE.Group(); barrel.position.y = -0.05; g.add(barrel);
   barrel.add(mesh(geo('nd-bar', () => { const c = new THREE.CylinderGeometry(0.08, 0.11, 0.7, 10); c.rotateZ(Math.PI / 2); c.translate(0.35, 0, 0); return c; }), M.gunmetal));
   const eye = mesh(geo('nd-e', () => new THREE.SphereGeometry(0.13, 12, 8)), M.gEyeViolet); eye.position.set(0, 0.05, 0.58); g.add(eye); /* 自走 114: y 0.12 では殻（半径 0.62・中心 y −0.3）の中に埋まり、撃つ前に目がふくらむ予告が見えなかった */
-  let ang = null; const eyeBase = eye.position.clone(); const blink = makeBlink(Math.random() * 9);
+  let ang = null; const eyeBase = eye.position.clone(); eye.userData.eyeBase = eyeBase; /* 測定用（視線） */ const blink = makeBlink(Math.random() * 9);
   return { chains: [{ ax: -0.3, ay: 0.15, n: 4, seg: 0.2, r: 0.035, mat: 'flesh', bx: 0, by: 3 }, { ax: 0.3, ay: 0.15, n: 4, seg: 0.2, r: 0.035, mat: 'flesh', bx: 0, by: 3 }], obj: g, anim(e, t, a = 1, dt = 1 / 60, ctx = {}) { g.rotation.z = e.flip ? Math.PI : 0; const target = lang(e, a); ang = ang == null ? target : dampAngle(ang, target, 14, dt); barrel.rotation.z = e.flip ? ang + Math.PI : ang;
     const tell = e.cd < 24 ? 1 - e.cd / 24 : 0; blinkEye(eye, blink(dt, tell), 1 + Math.sin(t * 6) * 0.05 + tell * 0.45 + Math.sin(t * 40) * 0.08 * tell); lookAt(eye, eyeBase, ctx, 0.08, e.flip, dt); } };
 };
@@ -504,7 +505,7 @@ B.stilter = () => {
     const z = k === 1 ? 0.28 : -0.2;
     return { hx, z, thigh, shin, knee, rest: hx * 1.7, fw: null, lift: 0, from: 0, to: 0, t: 1 };
   });
-  let sq = { x: 1, v: 0 }; const st = { bx: null, sc: 0, acc: 0 }; const eyeBase = eye.position.clone(); const blink = makeBlink(Math.random() * 9);
+  let sq = { x: 1, v: 0 }; const st = { bx: null, sc: 0, acc: 0 }; const eyeBase = eye.position.clone(); eye.userData.eyeBase = eyeBase; /* 測定用（視線） */ const blink = makeBlink(Math.random() * 9);
   return { obj: g, legs, body, ground: FLOOR, /* 足の裏の高さ（world.js が出現・被弾の大きさの変化をここを支点にする） */ anim(e, t, a = 1, dt = 1 / 60, ctx = {}) {
     g.rotation.z = e.flip ? Math.PI : 0;
     const sgn = e.flip ? -1 : 1, bx = ctx.x ?? 0;

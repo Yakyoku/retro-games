@@ -122,7 +122,7 @@
       "name": "動き",
       "desc": "騎士と敵の動きを 32 の観点で実測して採点（足の位置の記録・グラフ・連続撮影）。点数は対象外を除いた平均の切り捨て",
       "score": 8,
-      "reason": "対象外 7 観点を除く 25 観点の平均 8.68。9 点は 歩き・方向転換・待機・上下半身連動・つなぎ・接触・反応と重さ・視線・やられ・カメラ・足首つま先・口目・揺れ物・足音タイミング・重心・アニメ原則・低スペック、残り 8 観点 8。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・stop-steps・land-run・hit-dir",
+      "reason": "対象外 7 観点を除く 25 観点の平均 8.72。9 点は 歩き・走り・方向転換・待機・上下半身連動・つなぎ・接触・反応と重さ・視線・やられ・カメラ・足首つま先・口目・揺れ物・足音タイミング・重心・アニメ原則・低スペック、残り 7 観点 8。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・stop-steps・land-run・hit-dir・run-stride",
       "plan": [
         "騎士は拾う動作を入れる（拾い物に触れた瞬間に手を伸ばす）。",
         "足音を床の材質（土・石・木・水たまり）で変え",
@@ -137,8 +137,9 @@
         },
         {
           "name": "走り",
-          "score": 8,
-          "reason": "接地中の足を床に固定（anim.js の plantRun: 半歩の 0.12〜0.62 で、体が進んだぶん足を後ろへ置き 2 本の骨の逆運動学で腿と膝を解く）。走り続けている間の接地足の滑り 中央値 0cm・p90 0.2cm（以前 3.4cm・8.4cm）、めり込み 0（tests/movement.test.js・foot-trace）。脚は実際に進んだ距離で回すので壁に当たっても足が床を滑らない。歩幅と速さの比 1.00。残り: 走り出し・止まりが 1 フレーム（加減速の見た目がない）、壁に押し当てたときは走りの途中の形で止まる"
+          "score": 9,
+          "reason": "接地中の足を床に固定（anim.js の plantRun、逆運動学）: 走り続けている間の接地足の滑り p90 0.2cm・めり込み 0（foot-trace）。腿の振り幅 RUN_A を 0.62→0.767rad にして 1 周期の歩幅 1.73→2.07m・歩数 287→240 歩/分（人の駆け足 170〜200 歩/分に近づけた。アーケードの軽快さのぶん速め）。接地の時間 0.096→0.115 秒。どの位相で跳んでも最初のコマの関節の飛び 11.8→7.9cm（踏み切りの腕を 0.05 秒かけて振り上げに入れる）。走り出し・止まり・壁押し・切り返しは別の観点で形を入れ済み（start-stop・stop-steps・wall-push・turn-brace）。run-stride に直す前後の骨格 1 周期と実画面。残り: 接地の割合（約 23%）は人（約 35%）より短く宙が長い",
+          "updated": "2026-12-10"
         },
         {
           "name": "方向転換",
@@ -3124,6 +3125,24 @@
     {
       "at": "2026-12-10T01:29:41Z",
       "note": "動き: 打たれた向きで被弾の形と倒れ方（仰向け／うつ伏せ）と吹き飛ぶ向きを変える（やられ 8→9、平均 8.68）",
+      "scores": {
+        "character": 10,
+        "art": 10,
+        "feel": 10,
+        "motion": 10,
+        "level": 10,
+        "enemies": 10,
+        "sound": 8,
+        "ui": 9,
+        "input": 9,
+        "vr": 9,
+        "perf": 9,
+        "movement": 8
+      }
+    },
+    {
+      "at": "2026-12-10T01:58:36Z",
+      "note": "動き: 腿の振りを広げて走りの歩幅 1.73→2.07m・歩数 287→240 歩/分、跳ぶ瞬間の腕の飛びも 11.8→7.9cm に（走り 8→9、平均 8.72）",
       "scores": {
         "character": 10,
         "art": 10,

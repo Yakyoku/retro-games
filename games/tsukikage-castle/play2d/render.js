@@ -5,6 +5,7 @@ import { createGLQuant } from './glquant.js';
 import { T as TT, tileAt } from '../shared/stages.js';
 import { QUALITY } from '../shared/config.js';
 import { setView, surfaceBelow, tile, floorMat } from '../shared/core.js';
+import { camFollow } from '../shared/camfollow.js';
 import { CapeSim } from '../shared/cape.js';
 import { knightPose, knightJoints, smoothPose, stepIndex, bossTell, knightStretch, BOSS_DROPS, ENEMY_DROPS, BOSS_TELL, bossIntro } from '../shared/anim.js';
 import { UI } from '../shared/ui.js';
@@ -213,8 +214,7 @@ export class Renderer2D {
       if (!g.view || Math.abs(g.view.w - this.viewW) > 0.01 || Math.abs(g.view.h - this.viewH) > 0.01) setView(g, this.viewW, this.viewH);
       let cx = g.pcam.x + (g.cam.x - g.pcam.x) * alpha, cy = g.pcam.y + (g.cam.y - g.pcam.y) * alpha;
       // カメラのばね（臨界減衰）: 論理カメラを追うが、急な動きは丸める。プレイヤーが画面外に出ない範囲で
-      if (!this.cam || Math.hypot(this.cam.x - cx, this.cam.y - cy) > 6) this.cam = { x: cx, y: cy, vx: 0, vy: 0 };
-      { const w = 11, c = this.cam, d = Math.min(0.05, dt); c.vx += (-(c.x - cx) * w * w - 2 * w * c.vx) * d; c.vy += (-(c.y - cy) * w * w - 2 * w * c.vy) * d; c.x += c.vx * d; c.y += c.vy * d; cx = Math.min(cx + 1.2, Math.max(cx - 1.2, c.x)); cy = Math.min(cy + 0.8, Math.max(cy - 0.8, c.y)); }
+      this.cam = camFollow(this.cam, cx, cy, dt); cx = this.cam.rx; cy = this.cam.ry; // shared/camfollow.js（3D と同じ）
       this.shake = Math.max(0, this.shake - dt);
       const sh = this.shake > 0 ? Math.pow(this.shake, 1.5) * 0.7 * shakeK(this.app.save) : 0; // 設定「画面の揺れ」（端末の動きを減らす設定にも従う）
       const T = this.T;

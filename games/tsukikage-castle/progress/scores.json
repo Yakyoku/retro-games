@@ -1,6 +1,6 @@
 {
   "game": "月影の魔城",
-  "updated": "2026-12-10T22:23:28Z",
+  "updated": "2026-12-10T23:24:15Z",
   "method": "headless Chromium（Playwright・GPU なしの描画）で公開物と同じビルドを開き、キーボードで実際に遊び（右へ進みながら跳ぶ・投げる 20 秒）、6 ステージ・ボス戦・iPad 相当の画面・3D 版を撮影して確かめた。自動テスト 21 件も毎回実行する。",
   "criteria": [
     {
@@ -124,7 +124,7 @@
       "name": "動き",
       "desc": "騎士と敵の動きを 32 の観点で実測して採点（足の位置の記録・グラフ・連続撮影）。点数は対象外を除いた平均の切り捨て",
       "score": 9,
-      "reason": "対象外 7 観点を除く 25 観点の平均 9.04。10 点は足音タイミングの 1 観点、ほか 9 点。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・stop-steps・land-run・hit-dir・run-stride・land-idle・boss-gait・emotes-armor・pickup-grab・enemy-quirk・hit-knock・beast-joints・floor-steps",
+      "reason": "対象外 7 観点を除く 25 観点の平均 9.08。10 点は足音タイミング・カメラの 2 観点、ほか 9 点。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・stop-steps・land-run・hit-dir・run-stride・land-idle・boss-gait・emotes-armor・pickup-grab・enemy-quirk・hit-knock・beast-joints・floor-steps・cam-follow",
       "plan": [
         "牙獣の肩甲骨・骨盤の回転と駆け足の背骨の曲がり",
         "10 点へ: 各観点の残りの差（各 reason の「残り」）を一つずつ詰める"
@@ -213,8 +213,8 @@
         },
         {
           "name": "カメラ",
-          "score": 9,
-          "reason": "カメラは臨界減衰のばねで追う。縦は「足場の高さ」を追うように変えた（core.js の updateCamera・g.camAnchor: 地上・梯子では今の高さ、宙では最後の足場の高さのまま、CAM_UP 2.2u（跳躍の頂点 1.69u より上）を越えて昇る・足場より下へ落ちるときだけ付いていく）。平らな地面で跳んでも画面は上下しない（前は毎回 0.29u 上下・加速度 15.6u/s²）。tests/movement.test.js「カメラ」、ブラウザで 2D・3D とも 3 回跳んでカメラの上下 0、cam-anchor。揺れは設定で 0・半分・1 を選べ、端末の動きを減らす設定に従う。残り: 横の先読みの加速度の測定、VR 以外の 3D カメラの酔いの指標（角速度）の測定はまだ"
+          "score": 10,
+          "reason": "カメラは臨界減衰のばねで追う。縦は「足場の高さ」を追うように変えた（core.js の updateCamera・g.camAnchor: 地上・梯子では今の高さ、宙では最後の足場の高さのまま、CAM_UP 2.2u（跳躍の頂点 1.69u より上）を越えて昇る・足場より下へ落ちるときだけ付いていく）。平らな地面で跳んでも画面は上下しない（前は毎回 0.29u 上下・加速度 15.6u/s²）。tests/movement.test.js「カメラ」、ブラウザで 2D・3D とも 3 回跳んでカメラの上下 0、cam-anchor。揺れは設定で 0・半分・1 を選べ、端末の動きを減らす設定に従う。横の加速度を測ると、論理カメラは「プレイヤーを画面外に出さない」押し出しなどで 1 歩の間に速さが跳び（最大 113〜240u/s²）、3D の通常画面はそれをそのまま描いていた（2D だけばねで丸めていた）。2D のばねを shared/camfollow.js（臨界減衰・1/240 秒刻みで刻みの間は補間・論理カメラから 1.2u 以内）にして 3D でも使い、描くカメラは最大 16〜39u/s²・30/60/144fps で差 3u/s² 未満（tests の「カメラ（横の追従）」、ブラウザの 3D で最大 85→28u/s²）。3D のカメラは横に平行に動くだけで向きは変えない（首振りの角速度 0）。cam-follow"
         },
         {
           "name": "大きさ速さ",
@@ -306,7 +306,7 @@
           "reason": "泳ぎがない（水は落ちると死ぬ）。空を飛ぶのは夜魔だけで、羽ばたきは別の観点で見る"
         }
       ],
-      "updated": "2026-12-10T22:23:28Z"
+      "updated": "2026-12-10T23:24:15Z"
     }
   ],
   "weekend": [
@@ -3634,6 +3634,24 @@
     {
       "at": "2026-12-10T22:23:28Z",
       "note": "動き: 足音を床の材質（土・石・木）で鳴り分け、着地音と土煙も変えた。足音タイミング 9→10、平均 9.04 で 9 のまま",
+      "scores": {
+        "character": 10,
+        "art": 10,
+        "feel": 10,
+        "motion": 10,
+        "level": 10,
+        "enemies": 10,
+        "sound": 8,
+        "ui": 10,
+        "input": 10,
+        "vr": 9,
+        "perf": 9,
+        "movement": 9
+      }
+    },
+    {
+      "at": "2026-12-10T23:24:15Z",
+      "note": "動き: 3D の通常画面のカメラにも 2D と同じばね（共通の camfollow、fps によらない）を入れ、横の加速度の跳び（最大 85→28u/s²）を丸めた。カメラ 9→10、平均 9.08 で 9 のまま",
       "scores": {
         "character": 10,
         "art": 10,

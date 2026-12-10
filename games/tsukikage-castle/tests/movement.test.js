@@ -768,3 +768,19 @@ test('足音タイミング（床の材質）: 走りの足音・着地音は足
   for (const m of ['stone', 'wood']) assert.ok(SFX[AUDIO_EVENTS.land.by({ mat: m })[0]], `着地音 ${m}`);
   assert.match(fs.readFileSync(new URL('../play2d/render.js', import.meta.url), 'utf8'), /const mt = floorMat\(g, p\); if \(mt !== 'wood'\)/, '木の板では土煙を出さない');
 });
+
+test('カメラ（横の追従）: 描くカメラは論理カメラの速さの跳びを丸め、30・60・144fps で同じ揺れ方、2D・3D で同じばねを使う', async () => {
+  const { camFollow, CAM_MAX } = await import('../shared/camfollow.js');
+  const fs = await import('node:fs');
+  const g = createGame({ noEnemies: true, stage: 0 }); for (let i = 0; i < 400 && g.mode !== 'play'; i++) step(g, {});
+  const xs = []; for (const [n, inp] of [[30, {}], [150, { right: true }], [130, { left: true }], [30, {}], [120, { right: true }], [40, {}]]) for (let i = 0; i < n; i++) { step(g, inp); xs.push(g.cam.x); }
+  const accOf = (a, f) => { const v = a.slice(1).map((x, i) => (x - a[i]) * f); return v.slice(1).map((x, i) => Math.abs(x - v[i]) * f); };
+  const raw = Math.max(...accOf(xs, 60));
+  assert.ok(raw > 100, `論理カメラには速さの跳びがある（${raw.toFixed(0)}u/s²）`);
+  const T = xs.length * TICK, res = {};
+  for (const fps of [30, 60, 144]) { let c = null; const out = []; for (let t = 0; t < T; t += 1 / fps) { const f = t / TICK, i = Math.min(xs.length - 2, Math.floor(f)), a = f - i; const cx = xs[i] + (xs[i + 1] - xs[i]) * a; c = camFollow(c, cx, 0, 1 / fps); out.push(c.rx); assert.ok(Math.abs(c.rx - cx) <= CAM_MAX.x + 1e-9); }
+    res[fps] = Math.max(...accOf(out, fps)); }
+  for (const fps of [30, 60, 144]) assert.ok(res[fps] < 25, `${fps}fps の描くカメラの加速度 ${res[fps].toFixed(1)}u/s² < 25`);
+  assert.ok(Math.abs(res[144] - res[60]) < 3 && Math.abs(res[30] - res[60]) < 3, `fps で変わらない ${JSON.stringify(res)}`);
+  for (const f of ['../play2d/render.js', '../play3d/render3d.js']) assert.match(fs.readFileSync(new URL(f, import.meta.url), 'utf8'), /this\.cam = camFollow\(this\.cam, cx, cy, dt\)/, `${f} は共通のばねを使う`);
+});

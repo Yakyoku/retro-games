@@ -13,6 +13,7 @@ import { UI } from '../shared/ui.js';
 import { stickDir } from '../shared/input.js';
 import { vrFollowY } from './vrfollow.js';
 import { disposeModel } from './dispose.js';
+import { camFollow } from '../shared/camfollow.js';
 import { bossTell, knightStretch, knightPose, smoothPose, BOSS_DROPS, ENEMY_DROPS } from '../shared/anim.js';
 import { THEMES3 } from './themes.js';
 import { LANDMARKS, groundY, landmarkBoard, LM_BOARD } from '../shared/landmarks.js';
@@ -601,7 +602,8 @@ export class Renderer3D {
     // 得点の表示は HUD 側。粒子
     this.updateParticles(dt); this.updateChunks(dt);
     // カメラ
-    const cx = g.pcam.x + (g.cam.x - g.pcam.x) * alpha, cy = g.pcam.y + (g.cam.y - g.pcam.y) * alpha;
+    let cx = g.pcam.x + (g.cam.x - g.pcam.x) * alpha, cy = g.pcam.y + (g.cam.y - g.pcam.y) * alpha;
+    if (!this.r.xr.isPresenting) { this.cam = camFollow(this.cam, cx, cy, dt); cx = this.cam.rx; cy = this.cam.ry; } else this.cam = null; // 通常画面のカメラも 2D と同じばねで追う（論理カメラの速さの跳びで画面が揺れていた）。VR は箱庭が別に追う
     if (this.r.xr.isPresenting) this.updateVR(g, dt, px, py);
     else {
       const shake = 0.08 * Math.min(1, g.fx.reduce((m, f) => (f.kind === 'shake' ? Math.max(m, f.t) : m), 0) / 0.2) * shakeK(this.app.save); // 揺れの大きさは残り時間に比例（鉄塊鬼の足音の 0.07 は 3cm ほど、ボスの 0.2 以上は 8cm）; // 設定「画面の揺れ」

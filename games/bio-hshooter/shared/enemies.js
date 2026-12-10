@@ -15,6 +15,7 @@ const fireOK = (s, e) => !e.quiet && s.player.alive && s.mode === 'play' && e.x 
 const turretOK = (s, e) => fireOK(s, e) && e.x > s.player.x + 1;
 
 export const DRIFT_WIND = 16;
+export const HOOK_V = 11; // 動き 17 番（自走 182）: フックジョーの追い越しの速さ 12→11（体長に対する速さが目安の 1.94 倍で上限に近かった）
 const COIL_SURGE = 0.85, COIL_SURGE_W = 0.07;
 export const ENEMY = {
   // ドリフトリング: 群れで波打って飛ぶ小さな胞子殻
@@ -32,13 +33,13 @@ export const ENEMY = {
   // フックジョー: 背後から現れ、追い越してから向きを変えて噛みつきに来る
   hookjaw: {
     name: 'HOOKJAW', ja: 'フックジョー', hp: 2, r: 0.5, score: 200, color: 'w',
-    init(e, s, sp) { e.y = sp.y ?? (3 + rand(s) * (FIELD_H - 6)); e.vx = 12; e.vy = 0; e.turn = false; e.keep = true; },
+    init(e, s, sp) { e.y = sp.y ?? (3 + rand(s) * (FIELD_H - 6)); e.vx = HOOK_V; e.vy = 0; e.turn = false; e.keep = true; },
     update(e, s) {
       const p = s.player;
       if (!e.turn && (e.x > Math.min(FIELD_W - 4, p.x + 6) || e.t > 110)) { e.turn = true; e.turnT = e.t; }
       // 動き 13 番（自走 178）: 前を行く仲間が U ターンを始めて同じ列の前（9u 以内）にいるなら、こちらも同時に曲がり始める（間隔を保ったまま折り返す）（狭い通路では上下に避けられず、正面からすれ違って重なっていた）
       if (!e.turn && s.enemies.some((o) => o !== e && o.sp === e.sp && o.turn && !o.dead && Math.abs(o.y - e.y) < 1.1 && o.x > e.x - 0.3 && o.x - e.x < 9)) { e.turn = true; e.turnT = e.t; }
-      if (!e.turn) steer(e, 12, 0, 30);
+      if (!e.turn) steer(e, HOOK_V, 0, 30);
       else {
         // 追い越したあと、減速しながら弧を描いて U ターン（上下は自機の高さへ寄せる）
         const off = ((e.i ?? 0) - ((e.sp && e.sp.n ? e.sp.n : 1) - 1) / 2) * 1.3; // 動き 13 番（自走 178）: 群れの何番目かで狙う高さをずらし、扇に広がって噛みに来る（以前は全員が自機の高さへ寄って重なった）

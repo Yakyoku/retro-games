@@ -44,6 +44,7 @@ namespace SkywardRuins
             var diff = Session.tutorial ? Difficulty.Practice : Session.difficulty;
             int start = diff == Difficulty.Practice && !Session.tutorial ? Session.startArea : 0;
             sim = new Sim(db.tuning, db.AreaList(), diff, s.Assist, start, (uint)(20260 + start));
+            sim.Endless = Session.tutorial;   // 操作練習は残機切れで終わらない（12/10 実ビルドの録画で、練習の途中でゲームオーバーになっていた）
             view.Begin(sim);
             scoreKey = SaveService.ScoreKey(mode, diff, s.Assist);
             hud.SetHigh(diff == Difficulty.Practice ? 0 : SaveService.HighScore(scoreKey));
@@ -214,8 +215,9 @@ namespace SkywardRuins
             }
             // 途中で操作方法が変わったら（キーボード→タッチなど）、その操作の言葉で出し直す
             else if (InputRouter.Instance != null && InputRouter.Instance.DeviceKind(VR) != tutorialDevice) ShowTutorialStep();   // alloc-ok: 練習の段階や入力機器が変わった時だけ
+            // 「AREA 1」「再出撃」などの知らせで練習の文が上書きされたら、知らせが消えた時に出し直す（以前は消えたままだった）
+            else if (!hud.MessageShowing) ShowTutorialStep();   // alloc-ok: 知らせが消えた時だけ
             if (tutorialSeen.Contains(EvType.PlayerHit)) tutorialSeen.Remove(EvType.PlayerHit);
-            if (sim.Lives < 2) { /* 練習中は残機切れで止めない */ }
         }
     }
 }

@@ -75,6 +75,8 @@ namespace SkywardRuins.Core
         public float Scroll { get; private set; }      // 現エリア内の進行距離
         public int Score { get; private set; }
         public int Lives { get; private set; }
+        /// <summary>操作練習：被弾しても最後の 1 機は減らさず、ゲームオーバーにしない（既定 false、記録値は変わらない）。</summary>
+        public bool Endless;
         public int Frame { get; private set; }
         public Vec2 Player;
         /// <summary>自機の速度（論理単位/秒）。入力の向きへ 3 フレームで最高速、離すと 2 フレームで止まる。</summary>
@@ -730,7 +732,7 @@ namespace SkywardRuins.Core
             if (!hit) foreach (var a in Air) if (a.alive && Geo.CircleCircle(a.pos, a.radius * 0.8f, Player, T.playerHitRadius)) { hit = true; LastHit = new HitInfo { byBullet = false, bodyKind = a.kind, area = AreaIndex, scroll = Scroll }; break; }
             if (!hit) return;
             // 1 回の被弾で 1 機だけ減らす（状態を Dying に移し、以後の判定を止める）
-            Lives--;
+            if (!Endless || Lives > 1) Lives--;   // 操作練習は残機切れで終わらない（最後の 1 機は減らさない）
             State = SimState.Dying; DyingT = T.deathFreeze;
             Emit(EvType.PlayerHit, at.x, at.y, Lives);
         }

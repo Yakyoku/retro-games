@@ -272,7 +272,7 @@ namespace SkywardRuins
                 return step == 0 ? "スティックか十字キーで移動してみよう" : step == 1 ? air + "ボタン（対空）で空の敵を撃とう" : gnd + "ボタン（対地）で照準の下の地上物を爆撃しよう";
             }
             return step == 0 ? $"{KeyName(0)}{KeyName(1)}{KeyName(2)}{KeyName(3)} か {KeyName(7)}{KeyName(9)}{KeyName(8)}{KeyName(10)} で移動してみよう"
-                 : step == 1 ? $"{KeyName(4)} キー（対空）で空の敵を撃とう" : $"{KeyName(5)} キー（対地）で照準の下の地上物を爆撃しよう";
+                 : step == 1 ? $"{KeyName(4)}キー（対空）で空の敵を撃とう" : $"{KeyName(5)}キー（対地）で照準の下の地上物を爆撃しよう";   // キー名の後ろに空白を置くと、狭い 2D 画面で「X」だけが 1 行目に残った
         }
         /// <summary>今の操作方法を表す番号（操作練習の文を出し直す判断に使う）。</summary>
         public int DeviceKind(bool vr) => vr ? 3 : TouchActive ? 2 : UsingGamepad ? 1 : 0;

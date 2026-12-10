@@ -122,6 +122,7 @@ namespace SkywardRuins
         /// <summary>3D / VR では HUD を全面に。</summary>
         public void LayoutFull() { HelpBottom(66f); gameRect.anchorMin = Vector2.zero; gameRect.anchorMax = Vector2.one; gameRect.offsetMin = gameRect.offsetMax = Vector2.zero; gameRect.sizeDelta = Vector2.zero; gameRect.anchoredPosition = Vector2.zero; }
 
+        public bool MessageShowing => Time.unscaledTime <= msgUntil;
         public void Message(string m, string s = "", float seconds = 2.5f) { message.text = m; sub.text = s; msgUntil = Time.unscaledTime + seconds; }
 
         public void Popup(int pts, Vector2 normPos)

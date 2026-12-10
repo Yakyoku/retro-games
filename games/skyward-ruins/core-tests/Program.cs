@@ -173,6 +173,20 @@ static class Program
         Check(hv.hurt <= 0, "flinch wears off");
     }
 
+    static void TestEndless()
+    {
+        // 操作練習（Endless）は何もしない自機が何度やられてもゲームオーバーにならず、残機は 1 より減らない
+        var s = new Sim(T, Areas, Difficulty.Easy, new AssistSettings(), 2, 9) { Endless = true };
+        int hits = 0;
+        for (int f = 0; f < 60 * 300 && s.State != SimState.GameOver; f++) { s.Step(default); foreach (var e in s.Events) if (e.type == EvType.PlayerHit) hits++; }
+        Check(hits > s.Lives + 2, "idle player is hit many times in 5 minutes (" + hits + ")");
+        Check(s.State != SimState.GameOver && s.Lives >= 1, "endless tutorial never reaches game over");
+        // 普段（Endless なし）は同じ条件でゲームオーバーになる
+        var n = new Sim(T, Areas, Difficulty.Easy, new AssistSettings(), 2, 9);
+        for (int f = 0; f < 60 * 300 && n.State != SimState.GameOver; f++) n.Step(default);
+        Check(n.State == SimState.GameOver, "normal game still ends when lives run out");
+    }
+
     static void TestInputGate()
     {
         // 撃つボタンを押したまま再出撃：移動は止まらず、撃つのは一度離すまで止まる（以前は全部止まった）
@@ -228,6 +242,7 @@ static class Program
         if (args.Length > 0 && args[0] == "preview") { Preview.BotProxy = Bot; Preview.Run(args.Length > 1 ? args[1] : "preview"); return 0; }
         Run("pixel font", TestPixelFont);
         Run("input gate", TestInputGate);
+        Run("endless tutorial", TestEndless);
         Run("stage data", TestStage);
         Run("movement", TestMovement);
         Run("air/ground separation", TestWeaponSeparation);

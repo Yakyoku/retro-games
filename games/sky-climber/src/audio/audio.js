@@ -183,7 +183,12 @@ export class AudioEngine {
       if (r.modern && dist > 2) { const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = Math.max(1800, 16000 / (1 + (dist - 2) * 0.22)); g.connect(lp); tail = lp; }
       const p = this.ctx.createPanner();
       p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = opt.warn ? 3 : 2; p.rolloffFactor = opt.warn ? 0.6 : 0.9; p.maxDistance = 60;
-      setPos(p, opt.pos, now);
+      let pp = opt.pos;
+      if (this.view && this.lpos) { /* 聞く人は壁から 1.6m、カメラは 3.7m。聞く人から見た向きのままだと、左右が画面の約 3 倍に広がっていた（画面の中心から 3 割右の物が 46° 右）。
+           カメラから見た向きに、聞く人からの距離をかけた位置に置き直す */
+        const v = this.view, vx = opt.pos.x - v.x, vy = opt.pos.y - v.y, vz = opt.pos.z - v.z, vl = Math.hypot(vx, vy, vz) || 1, L0 = this.lpos;
+        const dl = Math.hypot(opt.pos.x - L0.x, opt.pos.y - L0.y, opt.pos.z - L0.z); pp = { x: L0.x + vx / vl * dl, y: L0.y + vy / vl * dl, z: L0.z + vz / vl * dl }; }
+      setPos(p, pp, now);
       tail.connect(p); p.connect(bus);
       if (opt.warn) { const d = this.ctx.createGain(); d.gain.value = 0.35; g.connect(d); d.connect(bus); } // 遠くても聞こえる直接音
       // 落下物: 近づいて通り過ぎる感じ（ドップラー風に音程が下がる）
@@ -301,9 +306,9 @@ export class AudioEngine {
     this.fadeOut(this.song, fade);
     this.song = null; this.songName = null;
   }
-  setListener(pos, fwd, up) {
+  setListener(pos, fwd, up, view = null) {   /* view: 通常画面のカメラの位置。音の向きだけをカメラから見た向きにそろえる（距離＝大きさは聞く人から測ったまま。190 回目） */
     if (!this.ctx) return;
-    this.lpos = { x: pos.x, y: pos.y, z: pos.z };
+    this.lpos = { x: pos.x, y: pos.y, z: pos.z }; this.view = view;
     const L = this.ctx.listener, t = this.ctx.currentTime;
     if (L.positionX) {
       L.positionX.setValueAtTime(pos.x, t); L.positionY.setValueAtTime(pos.y, t); L.positionZ.setValueAtTime(pos.z, t);

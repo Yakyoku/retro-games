@@ -1,7 +1,7 @@
 // 2D の描画（Canvas 2D・ベクター）。画素を拡大せず、表示解像度（devicePixelRatio 込み）でそのまま描くので 4K でも輪郭が崩れない。
 // 土の層は面ごと・大きさが変わったときだけ描き直し、掘削跡は増えた分だけ足す（毎フレーム全体を作り直さない）。
 import { THEMES } from './stages.js';
-import { popupPose, inflateAmount, inflateRecovering, airPunch, HOP_CONTACT_SEC, hopPose, makeSway, swayStep, blendTo, spreadOffsets, tunnelLimit, smokeLag, popPose, POP_SWELL, motionTrack, responsePose, rockLandPose, rockFallStretch, wallSqueeze, wallSqueezeSides, lookEase, angerEase } from './rules.js';
+import { spawnCount, frameDt, popupPose, inflateAmount, inflateRecovering, airPunch, HOP_CONTACT_SEC, hopPose, makeSway, swayStep, blendTo, spreadOffsets, tunnelLimit, smokeLag, popPose, POP_SWELL, motionTrack, responsePose, rockLandPose, rockFallStretch, wallSqueeze, wallSqueezeSides, lookEase, angerEase } from './rules.js';
 import { edgeOpen } from './game2d.js';
 import { RULES, TUNE2D } from './config.js';
 import { PAL, drawHero, drawChaser, drawFire, drawRock, drawFlame, turnTrack } from './sprites2d.js';
@@ -170,10 +170,12 @@ export function createRenderer2D(canvas) {
   }
 
   // ---- 1 フレーム ----
+  let lastDrawT = null;
   function draw(g, alpha, t) {
     if (!dirt || g.board !== boardRef) layout(g);
     addStamps(g);
     const b = g.board, th = themeRef;
+    const fdt = frameDt(lastDrawT, t); lastDrawT = t; // 12/10: 粒は実際の経過時間で動かす（フレームが落ちても速さ・量が同じ）
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     // 画面の揺れ（破裂・岩の着地）。周期の違う正弦で、乱数のちらつきにしない
     let shx = 0, shy = 0;
@@ -340,9 +342,9 @@ export function createRenderer2D(canvas) {
     }
     // 掘るときの粉じん
     if (hst.digging && !P.dead) {
-      if (sparks.length < 40 && Math.random() < 0.6) sparks.push({ x: px + (Math.random() - 0.5) * S * 0.5, y: py + (Math.random() - 0.3) * S * 0.4, vx: (Math.random() - 0.5) * S * 2, vy: -Math.random() * S * 2, t: 0 });
+      for (let n = spawnCount(0.6, fdt); n > 0 && sparks.length < 40; n--) sparks.push({ x: px + (Math.random() - 0.5) * S * 0.5, y: py + (Math.random() - 0.3) * S * 0.4, vx: (Math.random() - 0.5) * S * 2, vy: -Math.random() * S * 2, t: 0 });
     }
-    for (const s of sparks) { s.t += 1 / 60; s.x += s.vx / 60; s.y += s.vy / 60; s.vy += S * 6 / 60; }
+    for (const s of sparks) { s.t += fdt; s.x += s.vx * fdt; s.y += s.vy * fdt; s.vy += S * 6 * fdt; }
     for (let i = sparks.length - 1; i >= 0; i--) if (sparks[i].t > 0.45) sparks.splice(i, 1);
     ctx.fillStyle = th.bands[0];
     for (const s of sparks) { ctx.globalAlpha = 1 - s.t / 0.45; ctx.fillRect(s.x, s.y, S * 0.06, S * 0.06); }

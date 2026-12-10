@@ -633,3 +633,13 @@ export function popupPose(t, life = 1.2) {
   const sc = 1 + 0.08 * Math.sin(Math.min(1, Math.max(0, (t - 0.3) / 0.25)) * Math.PI) * (t > 0.3 ? 1 : 0); // 止まり際の小さなふくらみ
   return { rise, sx: sx * sc, sy: sy * sc, alpha: Math.min(1, (1 - k) * 2.5) };
 }
+
+// 12/10: 低スペック対策。「60fps で 1 フレームに確率 p」で書いた粒の出方を、実際の経過時間に直す。
+// 30fps でも 144fps でも 1 秒あたりの平均個数が同じになる（1 フレームの上限 cap）
+export function spawnCount(p60, dt, rnd = Math.random, cap = 4) {
+  if (!(dt > 0) || !(p60 > 0)) return 0;
+  const e = p60 * Math.min(dt, 0.25) * 60, n = Math.floor(e);
+  return Math.min(cap, n + (rnd() < e - n ? 1 : 0));
+}
+// 描画側のフレーム時間（止まっている間・タブ復帰の大きな飛びは 0.1 秒で切る）
+export function frameDt(prevT, t) { return prevT == null || !(t > prevT) ? 0 : Math.min(0.1, t - prevT); }

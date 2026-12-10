@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { TUNE3D as T, RULES } from './config.js';
 import { THEMES } from './stages.js';
 import { cellCenter, isOpen } from './game3d.js';
-import { inflateAmount, inflateRecovering, airPunch, crushPose, emergePose, spreadOffsets, popPose, POP_SWELL, rockPose3d, popupPose } from './rules.js';
+import { inflateAmount, inflateRecovering, airPunch, crushPose, emergePose, spreadOffsets, popPose, POP_SWELL, rockPose3d, popupPose, spawnCount } from './rules.js';
 import { makeChaser, makeFire, poseEnemy, makeRock, makeNozzle, poseNozzleHand, disposeTree } from './models3d.js';
 
 const C = T.cell, H = T.height;
@@ -431,17 +431,17 @@ export function createWorld3D(renderer, { quality = 'high' } = {}) {
       const o = rockObjs.get(r); if (!o) continue;
       o.visible = r.state !== 'gone';
       const shake = r.state === 'loose' ? Math.sin(t * 45) * 0.06 * Math.min(1, r.t * 3) : r.creakT > 0 ? Math.sin(t * 50) * 0.04 * r.creakT : 0;
-      if (r.creakT > 0.5 && Math.random() < 0.6) spawn(r.x + (Math.random() - 0.5) * 0.8, H - 0.3, r.z + (Math.random() - 0.5) * 0.8, 1, THEMES[g.map.theme].bands[0], 0.2, 0, 0.5, 1.0);
+      for (let n = r.creakT > 0.5 ? spawnCount(0.6, dt) : 0; n > 0; n--) spawn(r.x + (Math.random() - 0.5) * 0.8, H - 0.3, r.z + (Math.random() - 0.5) * 0.8, 1, THEMES[g.map.theme].bands[0], 0.2, 0, 0.5, 1.0);
       o.position.set(r.x + shake, r.y, r.z + shake * 0.5);
       // 自走 148 回目: 3D の岩も 2D と同じく、落ちる速さで縦に伸び、着地でつぶれて揺れ戻り（土ぼこりは g.fx の dust）、落ち着いてから破片を散らして崩れる（以前は着地の瞬間から一様に縮むだけ）
       { const RP = rockPose3d(r.state, r.t, (r.vy || 0) / T.rockFall); o.scale.set(RP.sx, RP.sy, RP.sx); o.position.y = r.y + RP.dy; o.rotation.z = RP.rz;
-        if (RP.crumble > 0 && RP.crumble < 0.9 && Math.random() < 0.45) spawn(r.x + (Math.random() - 0.5) * 1.0, r.y - 0.5, r.z + (Math.random() - 0.5) * 1.0, 1, o.userData.mat.color.getHex(), 2.2, 2.6, 0.9, 0.6); }
+        for (let n = RP.crumble > 0 && RP.crumble < 0.9 ? spawnCount(0.45, dt) : 0; n > 0; n--) spawn(r.x + (Math.random() - 0.5) * 1.0, r.y - 0.5, r.z + (Math.random() - 0.5) * 1.0, 1, o.userData.mat.color.getHex(), 2.2, 2.6, 0.9, 0.6); }
       // 床の警告の輪
       let ring = warnRings.get(r);
       const show = r.state === 'loose' || r.state === 'fall';
       if (show && !ring) { ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xff5a3a, transparent: true, opacity: 0.8, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.set(r.x, 0.03, r.z); scene.add(ring); warnRings.set(r, ring); }
       if (ring) { ring.visible = show; ring.material.opacity = 0.5 + 0.4 * Math.sin(t * 18); ring.scale.setScalar(1 + 0.08 * Math.sin(t * 18)); }
-      if (r.state === 'loose' && Math.random() < 0.5) spawn(r.x + (Math.random() - 0.5) * 1.2, H - 0.3, r.z + (Math.random() - 0.5) * 1.2, 1, THEMES[g.map.theme].bands[0], 0.2, 0, 0.6, 1.2);
+      for (let n = r.state === 'loose' ? spawnCount(0.5, dt) : 0; n > 0; n--) spawn(r.x + (Math.random() - 0.5) * 1.2, H - 0.3, r.z + (Math.random() - 0.5) * 1.2, 1, THEMES[g.map.theme].bands[0], 0.2, 0, 0.6, 1.2);
     }
     // 炎
     const live = new Set();
@@ -472,7 +472,7 @@ export function createWorld3D(renderer, { quality = 'high' } = {}) {
       if (f.kind === 'hit') spawn(f.x, f.y, f.z, 14, 0xfffbe6, 3.5, 1.5, 0.9, 0.35); // ポンプが刺さった瞬間の白い火花
       if (f.kind === 'dust') spawn(f.x, f.y + 0.2, f.z, 40, THEMES[g.map.theme].bands[0], 4, 1.2, 1.2, 1.2);
     }
-    if (g.dig && Math.random() < 0.5) { const p = g.dig.point; spawn(p[0], p[1], p[2], 1, THEMES[g.map.theme].bands[0], 1.5, 1.5, 0.8, 0.5); }
+    for (let n = g.dig ? spawnCount(0.5, dt) : 0; n > 0; n--) { const p = g.dig.point; spawn(p[0], p[1], p[2], 1, THEMES[g.map.theme].bands[0], 1.5, 1.5, 0.8, 0.5); }
     for (let i = 0; i < PN; i++) {
       const p = PART[i];
       if (p.t >= p.life) { tmpM.makeScale(0, 0, 0); parts.setMatrixAt(i, tmpM); continue; }

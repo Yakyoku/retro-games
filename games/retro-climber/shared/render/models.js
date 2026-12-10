@@ -285,15 +285,20 @@ export function poseHero(h, s, dt) {
       set(u.torso, leanT, 0, -sh * 0.05, 6);
       for (const l of L) { const free = l.s * sh < 0 ? a : 0; set(l.hp, -0.08 * free, 0, l.s * 0.03 * sh, 6); set(l.kn, 0.05 + 0.24 * free, 0, 0, 6); set(l.ft, -0.1 * free, 0, 0, 6); }
       bodyY -= 0.008 * a;
-      // 長い放置の仕草: 6 秒たったら 10 秒ごとに 1 つ（伸び → 安全帽を直す → 手をかざして上を見る → 上を指さす の順）、1.8 秒かけて入って戻る
+      // 長い放置の仕草: 6 秒たったら 10 秒ごとに 1 つ（伸び → 安全帽を直す → 手をかざして上を見る → あくび → 上を指さす の順）、1.8 秒かけて入って戻る
       u.idleT = (u.idleT || 0) + dt; const gt = u.idleT - 6, lc = gt % 10; u.fidget = null;
       if (gt > 0 && lc < 1.8 && !(s.fear > 0.05) && !s.teeter) {
-        const kind = ['stretch', 'helmet', 'shade', 'point'][Math.floor(gt / 10) % 4], sm = (x) => x * x * (3 - 2 * x), e = sm(Math.max(0, Math.min(1, lc / 0.45, (1.8 - lc) / 0.45))); u.fidget = kind;
+        const kind = ['stretch', 'helmet', 'shade', 'yawn', 'point'][Math.floor(gt / 10) % 5], sm = (x) => x * x * (3 - 2 * x), e = sm(Math.max(0, Math.min(1, lc / 0.45, (1.8 - lc) / 0.45))); u.fidget = kind;
         if (kind === 'stretch') {   // 両腕を頭の上へ伸ばし、上体を反らしてつま先立ち
           for (const ar of A) { set(ar.sh, -2.9 * e, 0, ar.s * (0.12 + 0.25 * e), 10); set(ar.el, -0.1 * e - 0.35 * (1 - e), 0, 0, 10); }
           set(u.torso, leanT - 0.22 * e, 0, 0, 10); set(u.head, -0.08 - 0.35 * e, 0, 0, 10); for (const l of L) { set(l.hp, 0, 0, 0, 10); set(l.kn, 0.05, 0, 0, 10); set(l.ft, 0.35 * e, 0, 0, 10); } bodyY += 0.03 * e;
         } else if (kind === 'helmet') {   // 手前の手で安全帽のつばをつまんで直す（少し左右に動かす）
           const R = near; set(R.sh, -2.5 * e, 0, R.s * (0.25 + 0.15 * e), 12); set(R.el, -1.7 * e - 0.35 * (1 - e), Math.sin(lc * 9) * 0.15 * e, 0, 12); set(u.head, -0.02, hy * (1 - e), Math.sin(lc * 9) * 0.06 * e, 10);
+        } else if (kind === 'yawn') {   // あくび: 頭を後ろへ倒して肩をすくめ、手前の手の甲で口（口ひげ）を隠し、目をぎゅっとつぶる。奥の腕は少し横へ開く
+          const R = near, O = R === A[0] ? A[1] : A[0];
+          set(R.sh, -1.5 * e, 0, R.s * (0.12 - 0.12 * e), 12); set(R.el, -2.05 * e - 0.35 * (1 - e), 0, 0, 12);
+          set(O.sh, -0.25 * e, 0, O.s * (0.12 + 0.35 * e), 10); set(O.el, -0.5 * e - 0.35 * (1 - e), 0, 0, 10);
+          set(u.torso, leanT - 0.1 * e, 0, 0, 10); set(u.head, -0.08 - 0.4 * e, hy * (1 - e), 0, 10); bodyY += 0.012 * e;
         } else if (kind === 'point') {   // 奥の手の人さし指で上（ゴンザのいる最上階）を指さし、そちらを見る
           const R = (s.facing || 1) > 0 ? A[1] : A[0]; set(R.sh, -2.6 * e, 0, R.s * (0.15 + 0.25 * e), 12); set(R.el, -0.15 * e - 0.35 * (1 - e), 0, 0, 12); set(u.head, -0.08 - 0.4 * e, hy * (1 - e), 0, 10);
         } else {   // 片手をおでこにかざして、上（ゴンザのいる方）を見上げる
@@ -420,7 +425,7 @@ export function poseHero(h, s, dt) {
   // 力み（はしごを登る・引き上げ・ハンマーを振る）は目を細めて眉を寄せて下げる。おびえの眉は内側を上げる（眉ごと上げると安全帽のつばを突き抜けるので、位置は 8mm 下げて傾きで見せる）。ハンマーを持っている間は「やる気」で眉だけ寄せる
   const effort = s.state === 'dead' || s.victory ? 0 : s.swingT > 0 || s.pullT > 0 ? 1 : s.state === 'climb' ? 0.7 : 0, resolve = s.hammer > 0 && !effort ? 1 : 0;
   u.effort = damp(u.effort ?? 0, Math.max(0, effort - fear), 15, dt); u.resolve = damp(u.resolve ?? 0, Math.max(0, resolve - fear), 15, dt);
-  u.eyeOpen = damp(u.eyeOpen ?? 1, s.state === 'dead' ? 0.25 : Math.max(0.12, 1 + 0.35 * fear - 0.4 * effort - 0.9 * bonk), bonk > 0 ? 40 : 15, dt);
+  u.eyeOpen = damp(u.eyeOpen ?? 1, s.state === 'dead' ? 0.25 : Math.max(0.12, 1 + 0.35 * fear - 0.4 * effort - 0.9 * bonk - (u.fidget === 'yawn' ? 0.9 : 0)), bonk > 0 ? 40 : 15, dt);
   u.browY = damp(u.browY ?? 0.055, s.state === 'dead' ? 0.062 : 0.055 - 0.008 * fear - 0.012 * Math.max(effort, resolve), 15, dt);
   const knit = Math.max(u.effort, u.resolve * 0.8);   // 眉の内側を下げる（寄せる）
   for (const e of u.eyes) { e.e.scale.y = closed ? 0.12 : u.eyeOpen; e.brow.position.y = u.browY; e.brow.rotation.z = e.s * (0.12 + 0.5 * knit - 0.45 * fear); }   // + で眉の内側が下がる（寄せる）、- で内側が上がる（困り・おびえ）

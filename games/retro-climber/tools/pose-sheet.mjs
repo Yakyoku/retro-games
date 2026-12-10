@@ -48,9 +48,9 @@ for (const name of names) {
     if (name === 'idle') {
       // 長い放置の仕草: 待機を続けたときの各仕草のいちばん大きいところ（6.9・16.9・26.9 秒）と、ふつうの待機
       const B = { state: 'ground', vy: 0, moving: false, walkPhase: 0, climbPhase: 0, hammer: 0, swingT: 0, landT: 0, pullT: 0, deadT: 0, facing: 1 };
-      const F = [['待機 3 秒', 3], ['伸び 6.9 秒', 6.9], ['安全帽を直す 16.9 秒', 16.9], ['手をかざして見上げる 26.9 秒', 26.9], ['人さし指で上を指さす 36.9 秒', 36.9]], labels = [];
-      F.forEach(([lb, sec], i) => { const h = makeHero(); h.rotation.y = 0.62; h.position.set(i * 1.5 - 3.0, 0, 0); for (let k = 0; k < Math.round(sec * 60); k++) poseHero(h, B, 1 / 60); sc.add(h); labels.push(lb); });
-      cam.left = -3.9; cam.right = 3.9; cam.top = 1.5; cam.bottom = -0.1; cam.updateProjectionMatrix(); r.render(sc, cam); return labels.flatMap((l, i) => i < 3 ? [l, ''] : [l]).slice(0, 8);
+      const F = [['待機 3 秒', 3], ['伸び 6.9 秒', 6.9], ['安全帽を直す 16.9 秒', 16.9], ['手をかざして見上げる 26.9 秒', 26.9], ['あくび 36.9 秒', 36.9], ['人さし指で上を指さす 46.9 秒', 46.9]], labels = [];
+      F.forEach(([lb, sec], i) => { const h = makeHero(); h.rotation.y = 0.62; h.position.set((i + 1 - 3.5) * 0.975, 0, 0); for (let k = 0; k < Math.round(sec * 60); k++) poseHero(h, B, 1 / 60); sc.add(h); labels.push(lb); });
+      cam.left = -3.9; cam.right = 3.9; cam.top = 1.5; cam.bottom = -0.1; cam.updateProjectionMatrix(); r.render(sc, cam); return [''].concat(labels, ['']);   /* 8 枠の 2〜7 枠目に 6 体 */
     }
     if (name === 'gaze') {
       const B = { state: 'ground', vy: 0, moving: false, walkPhase: 0, climbPhase: 0, hammer: 0, swingT: 0, landT: 0, pullT: 0, deadT: 0, facing: 1 };

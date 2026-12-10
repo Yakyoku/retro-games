@@ -38,6 +38,7 @@ if (existsSync(join(here, 'docs', 'motion', 'ped-personality.jpg'))) copy('docs/
 if (existsSync(join(here, 'docs', 'motion', 'quickdraw.jpg'))) copy('docs/motion/quickdraw.jpg'); /* 進捗ページ: クイックドローの揺れ */
 if (existsSync(join(here, 'docs', 'motion', 'mouth-vowels.jpg'))) copy('docs/motion/mouth-vowels.jpg'); /* 進捗ページ: 母音ごとの口の形 */
 if (existsSync(join(here, 'docs', 'motion', 'knee-clear.jpg'))) copy('docs/motion/knee-clear.jpg'); /* 進捗ページ: ひざを外へ開いて壁から離す */
+if (existsSync(join(here, 'docs', 'motion', 'ledge-mantle.jpg'))) copy('docs/motion/ledge-mantle.jpg'); /* 進捗ページ: ひとやすみの床板の外を回って乗り越す */
 // three（本体と使う addons だけ）
 const v = join(dist, 'vendor', 'three');
 mkdirSync(join(v, 'addons', 'utils'), { recursive: true });

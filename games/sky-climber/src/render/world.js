@@ -177,7 +177,9 @@ export class World {
     const hands = {};
     for (const s of ['L', 'R']) {
       const h = game.climber.hands[s], ip = P.hands[s];
-      hands[s] = { x: ip.x, y: ip.y, z: 0.08, held: h.hold != null, reach: !!h.reach, curl: h.hold != null ? 0.9 : h.reach ? 0.05 : 0.35 }; if (h.reach) { hands[s].rt = h.reach.t; const th = b.holds[h.reach.to]; if (th) hands[s].to = { x: th.x, y: th.y }; }   /* 伸ばしの進み具合（つかむ直前に手の高さの目標をつかんだ後の高さへ寄せる） */
+      const hzOf = (id) => b.holds[id]?.z ?? 0.08, zm = (this.handZ ||= { L: 0.08, R: 0.08 }); let hz = zm[s];
+      if (h.hold != null) hz = zm[s] = hzOf(h.hold); else if (h.reach) hz = zm[s] + (hzOf(h.reach.to) - zm[s]) * Math.min(1, h.reach.t * 1.4); else zm[s] = hz = 0.08;   /* 手の奥行き: 保持点の z（ひとやすみの床板の縁・手すりは壁から 0.85m。221 回目） */
+      hands[s] = { x: ip.x, y: ip.y, z: hz, held: h.hold != null, reach: !!h.reach, curl: h.hold != null ? 0.9 : h.reach ? 0.05 : 0.35 }; if (h.reach) { hands[s].rt = h.reach.t; hands[s].tz = hzOf(h.reach.to); const th = b.holds[h.reach.to]; if (th) hands[s].to = { x: th.x, y: th.y }; }   /* 伸ばしの進み具合（つかむ直前に手の高さの目標をつかんだ後の高さへ寄せる） */
       /* 指先を保持点の実際の面に添える（174 回目: 指先と建物の面の距離が中央 6.1cm・最大 13.8cm で、握りこぶしが宙に浮いていた）。
          保持点ごとに一度だけ、標準の握りでの中指の先から 26 方向へ光線を出し、いちばん近い面に指先が触れる分だけ手をずらす（描画だけ。ゲームの保持点は変えない） */
       const want = h.hold != null ? this.gripDelta(h.hold, b.holds[h.hold], s) : h.reach ? this.gripDelta(h.reach.to, b.holds[h.reach.to], s).clone().multiplyScalar(smooth01((h.reach.t - 0.2) / 0.6)) : ZERO3;
@@ -330,12 +332,14 @@ export class World {
     for (const s of ['L', 'R']) {
       const sg = s === 'L' ? -1 : 1, x = body.x + sg * 0.16, y = body.y - 1.2;
       if (base.y - 1.45 < (game.climber.support()?.y ?? -9) + 0.06) { out[s] = { x: body.x + sg * 0.14, y: (game.climber.support()?.y ?? 0) + 0.03, ground: true }; continue; }
+      /* ひとやすみの床板: 腰が床板より上に来たら足は床板の上に置く（床板の下の足場へ脚を伸ばすと床板を通り抜ける。221 回目） */
+      { const l = game.b.ledges.find((q) => Math.abs(x - q.x) < 0.9 && body.y - 0.5 > q.y + 0.02 && body.y - 1.45 < q.y + 0.4); if (l) { out[s] = { x: Math.max(l.x - 0.85, Math.min(l.x + 0.85, x)), y: l.y + 0.03, z: 0.4, slab: true }; continue; } }
       let best = null, bd = 0.55;
       for (const h of game.climber.index.near(x, y, 0.55)) { if (h.y > body.y - 1.0) continue; /* 高すぎる足場はひざが折れきって向きが反転するので使わない（計測で 1 tick にすねが 35cm 跳んだ） */ const d = Math.hypot(h.x - x, (h.y - y) * 1.4); if (d < bd) { bd = d; best = h; } }
       /* 足場がない・足場に脚が届かないときは壁に足の裏を押しつける（180 回目: 1 棟目で足の 56% の時間がぶら下がり。その 9 割は「選んだ足場に脚が届かない」で、
          片手のときに支えがなく重心が手の真下から外れていた）。同じ点に 0.22m 離れるまで置いたままにして（足を壁の上で滑らせない）、窓の開口（壁より奥）には置かない */
       const sm = game.climber.heldCount() === 0 ? null : this.smearPoint(s, sg, x, body.y - 1.12);
-      out[s] = best ? { x: best.x, y: best.y + 0.03, alt: sm } : sm;
+      out[s] = best ? { x: best.x, y: best.y + 0.03, z: best.z, alt: sm } : sm;
     }
     return out;
   }

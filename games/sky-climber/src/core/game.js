@@ -116,9 +116,11 @@ export class Game {
   }
   // VR: 手の近くの保持点（壁の表面にあるものだけ。壁の裏や遠方へは吸着しない）
   findGrab(w) {
-    if (w.z < -0.06 || w.z > 0.38) return null;
+    /* 壁の表面の近く、またはその保持点の奥行き（ひとやすみの床板の縁・手すり＝壁から 0.85m。221 回目）の近くだけ */
+    const nearWall = w.z >= -0.06 && w.z <= 0.38;
     let best = null, bd = this.grabR;
     for (const h of this.climber.index.near(w.x, w.y, this.grabR)) {
+      if (!nearWall && !(h.z != null && Math.abs(w.z - h.z) < 0.2)) continue;
       if (!this.hz.holdAvailable(h)) continue;
       const d = Math.hypot(h.x - w.x, h.y - w.y);
       if (d <= bd) { bd = d; best = h; }

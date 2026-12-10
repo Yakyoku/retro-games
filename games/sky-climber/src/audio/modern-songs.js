@@ -48,6 +48,6 @@ export const MODERN_SFX_NAMES = ['reach', 'foot', 'grab_stone', 'grab_metal', 'g
   'birdCall', 'flap', 'buzz', 'zap', 'creak', 'motor', 'hit', 'fall', 'grace', 'combo', 'respawn', 'uiMove', 'uiOk', 'uiBack', 'floor', 'heart', 'horn', 'train', 'gust',
   'loop_motor', 'loop_creak', 'loop_hum', 'loop_heli'];
 // 保持点の種類 → つかむ音の素材
-export const GRAB_MATERIAL = { sill: 'stone', frame: 'metal', header: 'stone', cornice: 'stone', pipe: 'metal', relay: 'steel', roof: 'concrete' };
+export const GRAB_MATERIAL = { sill: 'stone', frame: 'metal', header: 'stone', cornice: 'stone', pipe: 'metal', relay: 'steel', roof: 'concrete', rail: 'metal' };
 // コンボの音階（ペンタトニック。回数が増えるほど上がる）
 export const COMBO_SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];

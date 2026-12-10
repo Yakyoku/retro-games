@@ -94,8 +94,19 @@ export function buildStage(st) {
     for (let k = 0; k < st.cols; k++) { const cc = (c + (k % 2 ? -1 : 1) * Math.ceil(k / 2) + st.cols) % st.cols; if (!inBlock(st, cc, f)) { c = cc; break; } }
     return { floor: f, col: c, x: colX(st, c), y: f * FLOOR_H };
   });
+  /* ひとやすみ（バルコニー）の床板は壁から 0.9m 出ていて、前に手すりがある。壁ぎわの手がかりのまま床板を越えると、見た目の体が床板と手すりを通り抜ける（221 回目）。
+     床板の範囲では、帯の手がかりを床板の前の縁（壁から 0.85m）に、床板の上の窓台を手すりの上（+0.72m・前の縁。窓台と同じ高さ＝床板の縁から届く。+0.75m では片手の間に体が沈んで 3cm 届かなかった）に置き換える。
+     z は見た目だけに使う奥行き（遊びの判定は x・y のまま）。床板の高さを通る雨どいの留め金は外す */
+  let hs = holds;
+  for (const l of ledges) {
+    const inFoot = (h) => Math.abs(h.x - l.x) < 0.96;
+    hs = hs.filter((h) => !(inFoot(h) && ((h.kind === 'sill' && Math.abs(h.y - (l.y + ROW.sill)) < 0.01) || (h.kind === 'pipe' && h.y > l.y - 0.3 && h.y < l.y + 0.62))));
+    for (const h of hs) if (inFoot(h) && h.kind === 'cornice' && Math.abs(h.y - l.y) < 0.01) { h.z = 0.85; h.lip = true; }
+    for (const dx of [-0.8, -0.4, 0.4, 0.8]) hs.push({ x: l.x + dx, y: l.y + 0.72, z: 0.85, kind: 'rail', win: -1, col: l.col, floor: l.floor });
+  }
+  hs.forEach((h, i) => { h.id = i; });
   // 地上の窓は少し低い開口（ショーウィンドウ）なので住人は出ない
-  return { def: st, windows, holds, ledges, top, halfW: hw, floors: st.floors, cols: st.cols };
+  return { def: st, windows, holds: hs, ledges, top, halfW: hw, floors: st.floors, cols: st.cols };
 }
 
 // 開始位置（地上に立つ）。肩の高さ 1.45m・中央の列

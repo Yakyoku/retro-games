@@ -277,9 +277,10 @@ export class BuildingView {
     slab.position.set(l.x, l.y - 0.08, 0.45); slab.castShadow = slab.receiveShadow = true; g.add(slab);
     (this.ledgeSlabs ||= []).push({ mesh: slab, l, k: 1 });
     const rm = new THREE.MeshStandardMaterial({ color: 0x6d757d, metalness: 0.8, roughness: 0.35, envMap });
-    const parts = [place(new THREE.CylinderGeometry(0.025, 0.025, 1.9, 10), l.x, l.y + 0.95, 0.88, 0, 0, Math.PI / 2)];
-    for (let i = 0; i <= 6; i++) parts.push(place(new THREE.CylinderGeometry(0.012, 0.012, 0.95, 6), l.x - 0.93 + i * 0.31, l.y + 0.47, 0.88));
-    for (const s of [-1, 1]) parts.push(place(new THREE.CylinderGeometry(0.02, 0.02, 0.86, 8), l.x + s * 0.93, l.y + 0.95, 0.45, Math.PI / 2));
+    /* 手すり（221 回目）: 高さ 0.72m の上の棒と両端の柱・横の棒だけにし、前の縦の格子はなくした。主人公は床板の縁 → 手すりの上をつかんで外側から乗り越えるので、
+       格子があると脚と体が通り抜けて見える。上の棒は手がかり（壁から 0.85m） */
+    const parts = [place(new THREE.CylinderGeometry(0.025, 0.025, 1.9, 10), l.x, l.y + 0.72, 0.86, 0, 0, Math.PI / 2)];
+    for (const s of [-1, 1]) { parts.push(place(new THREE.CylinderGeometry(0.02, 0.02, 0.84, 8), l.x + s * 0.93, l.y + 0.72, 0.44, Math.PI / 2)); parts.push(place(new THREE.CylinderGeometry(0.018, 0.018, 0.72, 8), l.x + s * 0.93, l.y + 0.36, 0.86)); }
     const rail = new THREE.Mesh(mergeGeometries(parts), rm); rail.castShadow = true; g.add(rail);
     // 「安全区画」の旗
     const flag = makeTextTexture((ctx, w, h) => { ctx.fillStyle = '#2fbf71'; ctx.fillRect(0, 0, w, h); ctx.fillStyle = '#fff'; ctx.font = `900 ${h * 0.42}px "Hiragino Sans","Noto Sans JP",sans-serif`; ctx.textAlign = 'center'; ctx.fillText('ひとやすみ', w / 2, h * 0.62); }, 256, 96).tex;

@@ -132,6 +132,11 @@ namespace SkywardRuins.Core
             return HoverAmp * (float)Math.Sin(t * hz * 6.2831853f + ph);
         }
     
+        /// <summary>自機がこれより近いと、守り手は驚いて瞳を縮める（見開いて見える）。論理単位。</summary>
+        public const float StartleDist = 40f;
+        /// <summary>瞳の絵（0=ふだん 1=驚いて縮む）。dist は眼から自機までの距離。</summary>
+        public static int PupilFrame(float dist) => dist < StartleDist ? 1 : 0;
+
         /// <summary>自機がこれより遠いと、守り手は見失って瞳をきょろきょろ泳がせる（論理単位）。</summary>
         public const float LookLostDist = 150f;
         /// <summary>

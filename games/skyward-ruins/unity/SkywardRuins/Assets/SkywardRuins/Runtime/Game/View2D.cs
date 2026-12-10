@@ -161,7 +161,7 @@ namespace SkywardRuins
                 if (EyeOffset(a.kind, out var eo, out float er) && fr % 4 != 2)
                 {
                     var eye = p + eo; var d = pp - eye; Looks.PupilDir(a.uid, time, d.x, d.y, out float lx, out float ly); var look = new Vector2(lx, ly) * Mathf.Min(er, 1.4f);   // 近ければ自機を追い、遠ければ見回す
-                    Get("pupil", 0, eye + look, 7);
+                    Get("pupil", Looks.PupilFrame(d.magnitude), eye + look, 7);   // 自機が近いと驚いて瞳が縮む
                 }
             }
             foreach (var s in sim.Shots) Get("shot", 0, new Vector2(s.pos.x, s.pos.y), 7);

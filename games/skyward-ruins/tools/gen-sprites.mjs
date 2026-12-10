@@ -302,7 +302,9 @@ add('muzzle', [muzzle(0), muzzle(1)], 30);
 
 // ---- 守り手の瞳（描画側で自機の方向へずらして重ねる）と、画面に入った時の召喚の紋 ----
 function pupil() { const c = new Canvas(3, 3); c.rect(0, 0, 3, 3, '#062022'); c.set(1, 1, '#0b3a3c'); c.set(0, 0, EYE[3]); return c; }
-add('pupil', [pupil()]);
+// 1 枚目＝ふだんの瞳（3×3）、2 枚目＝驚いて瞳が縮む（中心の 1 ドットだけ、周りは白目が見える＝見開いて見える）
+function pupilSmall() { const c = new Canvas(3, 3); c.set(1, 1, '#062022'); return c; }
+add('pupil', [pupil(), pupilSmall()]);
 function summon(f) {   // 金の古代紋の輪が開いて消える 5 枚（輪の内側に 8 つの刻み）
   const c = new Canvas(24, 24), r = 4 + f * 2.2, a = 1 - f / 5;
   const col = f < 2 ? '#fff3b0' : f < 4 ? GOLD : '#a07020';

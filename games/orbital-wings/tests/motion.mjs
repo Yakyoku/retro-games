@@ -8,6 +8,7 @@ import { writeFileSync } from 'node:fs';
 import { WALKER_GAIT, drawAngle } from '../shared/gait.js';
 import { blink, shipIdle, GLANCE } from '../shared/idle.js';
 import { separate, CROWD, chasing, WAIT } from '../shared/crowd.js';
+import { walkerMood, MOOD } from '../shared/mood.js';
 import { flinch, FLINCH, crumble, crumbles, CRUMBLE } from '../shared/react.js';
 import { flameSway, shipHeft, walkerSway, landSquash, ROLL, LANDING, tipSway, TIP_SWAY, TIP_GAIN, kickEvent, shipKick, KICK, blobJelly, JELLY } from '../shared/sway.js';
 import { FACE } from '../shared/face.js';
@@ -491,6 +492,29 @@ const file = process.argv[2];
   const peak = Math.max(...W.slice(30, 90)), after = W.slice(90); let sw = 0; for (let i = 1; i < after.length; i++) if (Math.sign(after[i]) !== Math.sign(after[i - 1]) && Math.abs(after[i]) > 0.003) sw++;
   const settle = after.findIndex((v, i) => after.slice(i).every((q) => Math.abs(q) < 0.005));
   out.jelly = { params: JELLY, stretchWhileMoving: +peak.toFixed(3), reboundAfterStop: +(-Math.min(...after)).toFixed(3), swings: sw, settleSec: +(settle / 60).toFixed(2), pebble: '形は変わらない（回るだけ、伸び 0）' };
+}
+// 20 喜怒哀楽: 顔のないウォーカーの気持ち（shared/mood.js）。全面を自動で撃ちながら進め、状態ごとの平均と、撃たれてからすくむまでの tick
+{
+  const by = { crouch: [], near: [], calm: [], wounded: [], hitNext: [] }, react = [], step = [];
+  for (let stg = 1; stg <= 7; stg++) {
+    const g = new Game({ stage: stg, difficulty: 'normal', lives: 99, mode: 'practice', seed: 31 + stg, invincible: true }); const M = new Map();
+    for (let n = 0; n < 60 * 150 && !g.boss; n++) {
+      g.tick({ my: Math.sin(n / 50) * 0.5, fire: true }); g.drainEvents();
+      for (const e of g.enemies) { if (e.type !== 'walker' || e.dead) continue; const st = M.get(e.id) || M.set(e.id, {}).get(e.id); const f0 = st.fear || 0, r0 = st.rage || 0, hp0 = st.hp;
+        const m = walkerMood(st, e, g.player.x, TICK); step.push(Math.max(Math.abs(m.fear - f0), Math.abs(m.rage - r0)));
+        if (hp0 !== undefined && e.hp < hp0) { by.hitNext.push(m.fear); st.hitAt = n; }
+        if (st.hitAt !== undefined && st.k === undefined && m.fear >= 0.5) { st.k = 1; react.push(n - st.hitAt); }
+        const ahead = (g.player.x - e.x) * (e.vx >= 0 ? 1 : -1);
+        if (e.hp < st.hp0) by.wounded.push(m); else if (e.crouch > 0) by.crouch.push(m); else if (ahead > 0 && ahead < MOOD.near) by.near.push(m); else by.calm.push(m); }
+    }
+  }
+  const avg = (a, k) => a.length ? +(a.reduce((x, m) => x + (typeof m === 'number' ? m : m[k]), 0) / a.length).toFixed(3) : null;
+  step.sort((a, b) => a - b);
+  out.walkerMood = { params: MOOD, ticks: Object.fromEntries(Object.entries(by).map(([k, a]) => [k, a.length])),
+    fear: { calm: avg(by.calm, 'fear'), crouch: avg(by.crouch, 'fear'), near: avg(by.near, 'fear'), wounded: avg(by.wounded, 'fear'), hitTick: avg(by.hitNext) },
+    rage: { calm: avg(by.calm, 'rage'), crouch: avg(by.crouch, 'rage'), near: avg(by.near, 'rage'), wounded: avg(by.wounded, 'rage') },
+    hitToCowerTicks: stat(react), maxStepPerTick: +step[step.length - 1].toFixed(3), p99StepPerTick: +step[Math.floor(step.length * 0.99)].toFixed(3),
+    note: 'fear = おびえ（縮こまる・アンテナが垂れる・バイザーが震えて弱まる）、rage = いきり（胴を起こして乗り出す・バイザーが強く光る）。calm は自機が前にいない・無傷・ためていない時' };
 }
 const s = JSON.stringify(out, null, 1);
 if (file) writeFileSync(file, s + '\n'); else console.log(s);

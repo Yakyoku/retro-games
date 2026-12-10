@@ -3,6 +3,7 @@
 // R = Render2D（ctx, sp, fx, now, dt, cam, g, pal を持つ）
 import { face as picoFace } from '../shared/face.js';
 import { picoEyes, visorLook } from '../shared/gaze.js';
+import { walkerMood } from '../shared/mood.js';
 import { VIEW_W, VIEW_H, SHIELD, PLAYER } from '../shared/config.js';
 import { WALKER_GAIT, drawAngle } from '../shared/gait.js';
 import { blink, shipIdle, glanceTarget } from '../shared/idle.js';
@@ -616,7 +617,8 @@ function drawWalker(R, e, f, v) {
   ctx.restore();
   // 胴は前のめり・止まると遅れて揺れる、上下は腰より少し遅れる。アンテナはしなる（shared/sway.js）
   const ws = walkerSway(v.ws || (v.ws = {}), (e.vx || 0) * 60, by - land * 0.1, R.dt);
-  ctx.save(); ctx.translate(0, (ws.by - 0.1) * dir); ctx.rotate(ws.lean); ctx.translate(0, 0.1 * dir); ctx.scale(sg * w * (1 + land * 0.1), 1 - land * 0.12 + (air ? 0.05 : 0));
+  const md = walkerMood(v.md || (v.md = {}), e, R.g.player.x, R.dt);   // 気持ち（shared/mood.js）: おびえ = 縮こまる・震える、いきり = 乗り出す
+  ctx.save(); ctx.translate(md.tremble, (ws.by - 0.1 - md.sink) * dir); ctx.rotate(ws.lean - md.lean * sg * dir); ctx.translate(0, 0.1 * dir); ctx.scale(sg * w * (1 + land * 0.1), 1 - land * 0.12 + (air ? 0.05 : 0));
   putF(ctx, R.sp, body, f);
   // 振り向きの途中（真横から 50° 以上ずれた所）は、細めた横向きの絵に正面向きの胴の絵を重ねる（12/10）。横の細めは打ち消して描く
   const fk = clamp((dz - 0.6) / 0.3, 0, 1);
@@ -632,11 +634,11 @@ function drawWalker(R, e, f, v) {
     ctx.save(); ctx.scale(1 / (sg * w), 1); ctx.globalAlpha *= fk; putF(ctx, R.sp, front, f); ctx.restore();
   }
   { // アンテナ: 根元 (0.33, 0.44) から 0.2 の棒。先はしなりの分だけ横へ（向きの反転は sg で吸収されるので、世界の向きに直す）
-    const ay = 0.44 * dir, L = 0.2, tipX = 0.33 + Math.sin(ws.ant * sg) * L, tipY = (0.44 + Math.cos(ws.ant) * L) * dir;
+    const ay = 0.44 * dir, L = 0.2, an = ws.ant * sg + md.droop * sg, tipX = 0.33 + Math.sin(an) * L, tipY = (0.44 + Math.cos(an) * L) * dir;   // おびえるとアンテナが後ろへ垂れる
     ctx.strokeStyle = '#5a6478'; ctx.lineWidth = 0.035; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(0.33, ay); ctx.quadraticCurveTo(0.33, ay + L * 0.5 * dir, tipX, tipY); ctx.stroke();
     glow(ctx, tipX, tipY, 0.12, '#ff5a3a', 0.9); ctx.fillStyle = '#ffb090'; ctx.beginPath(); ctx.arc(tipX, tipY, 0.028, 0, TAU); ctx.fill();
   }
-  glow(ctx, -0.28, 0.23 * dir, 0.3, '#ff4a3a', (e.crouch > 0 ? 1 : 0.5) + 0.2 * Math.sin(R.now * 8));
+  glow(ctx, -0.28, 0.23 * dir, 0.3 * (1 + md.rage * 0.35), '#ff4a3a', clamp(md.visor + (e.crouch > 0 ? 0.3 : 0), 0.15, 1.2) + 0.2 * Math.sin(R.now * 8) * (1 + md.fear * 2));
   { // バイザーの光の点: 自機の方へ遅れて寄る（shared/gaze.js visorLook。体の座標は横が sg 倍なので向きを直す）
     const vl = visorLook(v.vz || (v.vz = {}), R.ex, R.ey + 0.23 * dir, R.g.player.x, R.g.player.y, R.dt), px = -0.28 + vl.ox * sg, py = 0.23 * dir + vl.oy;
     ctx.fillStyle = 'rgba(60,0,0,0.75)'; ctx.beginPath(); ctx.ellipse(px, py, 0.075, 0.06, 0, 0, TAU); ctx.fill();   // 瞳の暗い縁（光る面の中で位置が分かるように）

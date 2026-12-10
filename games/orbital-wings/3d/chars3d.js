@@ -2,6 +2,7 @@
 // 位置・向き・開閉・予告はゲームの状態（shared/enemies.js）をそのまま使う。毎フレームの割り当てはしない。
 import { face as picoFace } from '../shared/face.js';
 import { picoEyes, visorLook } from '../shared/gaze.js';
+import { walkerMood } from '../shared/mood.js';
 const LOOK3D = 2;
 import * as THREE from 'three';
 import { VIEW_W, VIEW_H, DEPTH, SHIELD, OPTION, PLAYER } from '../shared/config.js';
@@ -310,8 +311,9 @@ export class Chars3D {
         if (!(e.land > 0)) st.landed = false;
         // 胴は進む向きへ前のめり・止まると遅れて揺れ戻る、上下は腰より少し遅れる（shared/sway.js walkerSway、2D と同じ式）。腰・脚は P.by のまま
         const ws = walkerSway(st.ws || (st.ws = {}), (e.vx || 0) * 60, P.by - land * 0.1, this.dt || 1 / 60);
-        const bob = ws.by - 0.02;
-        this.M3('walker', lx, ly + dir * bob, lz, rx, yaw, (air ? -0.12 : crk * 0.14) * face * -dir + ws.lean * dir, hs * (1 + land * 0.1), hs * (1 - land * 0.12 + (air ? 0.05 : 0)), hs * (1 + land * 0.1), f, tint);
+        const md = walkerMood(st.md || (st.md = {}), e, g.player.x, this.dt || 1 / 60);   // 気持ち（shared/mood.js、2D と同じ式）
+        const bob = ws.by - 0.02 - md.sink;
+        this.M3('walker', lx + md.tremble, ly + dir * bob, lz, rx, yaw, (air ? -0.12 : crk * 0.14) * face * -dir + ws.lean * dir + md.lean * face * -dir, hs * (1 + land * 0.1), hs * (1 - land * 0.12 + (air ? 0.05 : 0)), hs * (1 + land * 0.1), f, tint);
         const fwX = -Math.cos(yaw), fwZ = Math.sin(yaw), sdX = Math.sin(yaw) * dir, sdZ = Math.cos(yaw) * dir;   // 進む向き・横の向き（世界の x, z）
         const W = (fa, side) => [lx + fwX * fa + sdX * side, lz + fwZ * fa + sdZ * side];
         const hb = P.by - 0.17 - land * 0.1, L1 = 0.44, L2 = 0.5;
@@ -345,7 +347,7 @@ export class Chars3D {
           const [px, pz] = footW ? [fx - fwX * 0.06, fz - fwZ * 0.06] : W(fa - 0.06, side);
           b.box.put3(px, fy - dir * 0.03, pz, 0.36, 0.09, 0.2, _qy, 0x39414f);
         });
-        { const [gx, gz] = W(0.55, 0); S.put(SP.glow, gx, ly + dir * (0.25 + bob), gz, 0.5, 0.5, 0, 0xff3a2a, 0.8);
+        { const [gx, gz] = W(0.55, 0); S.put(SP.glow, gx, ly + dir * (0.25 + bob), gz, 0.5 * (1 + md.rage * 0.35), 0.5 * (1 + md.rage * 0.35), 0, 0xff3a2a, Math.min(1, 0.3 + md.visor * 0.6));
           const vl = visorLook(st.vz || (st.vz = {}), x, y + dir * 0.25, g.player.x, g.player.y, this.dt || 1 / 60);   // バイザーの光の点: 自機の方へ遅れて寄る（shared/gaze.js）
           S.put(SP.glow, gx + vl.ox, ly + dir * (0.25 + bob) + vl.oy, gz + 0.08, 0.22, 0.22, 0, 0xffe0b0, 1); }
         if ((e.land > 9 || e.jump === 1 || e.jump === 2) && this.every(90)) this.smokePuff(x + rr(-0.5, 0.5), y - dir * 0.75, z + rr(-0.3, 0.3), 0.5, 0x9a8a6a, rr(-1.2, 1.2), dir * 0.5, 0.6, 0.45);   // 砂煙

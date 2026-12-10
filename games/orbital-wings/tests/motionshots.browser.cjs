@@ -207,6 +207,21 @@ const OUT = process.argv[2] || '.';
     for (let k = 0; k < sh.n; k++) { const [sx, sy] = cell(k), j = (k % 2) * 6 + (k >> 1), [dx, dy] = cell(j); x.drawImage(sh.c, sx, sy, sh.cell, sh.cell + 26, dx, dy, sh.cell, sh.cell + 26); }
     return c.toDataURL();
   });
+  // F3. 顔のない敵の気持ち（shared/mood.js）: 1 段目 = ふだん、2 段目 = ため（いきり: 乗り出す・バイザーが強く光る）、3 段目 = 撃たれた直後から（おびえ: 縮こまる・アンテナが垂れる）。3 tick ごと
+  await save('motion-walker-mood.png', async () => {
+    __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true; const sh = __sheet(6, 3, 200);
+    const find = (c) => g.enemies.find((e) => e.type === 'walker' && !e.dead && e.anchor === 'f' && e.x > g.camX + 6 && e.x < g.camX + 26 && c(e));
+    const lab = (e, s) => { const m = e._v && e._v.md; return `${s} 怖${m ? m.fear.toFixed(2) : '-'} 怒${m ? m.rage.toFixed(2) : '-'}`; };
+    let e = null; for (let i = 0; i < 9000 && !(e = find((q) => !(q.crouch > 0) && !(q.jump > 0) && q.hp === 2)); i++) __run(1, { my: 0.2 });
+    __runR(20); for (let k = 0; k < 6; k++) { __snap(sh, lab(e, 'ふだん'), e.x, e.y + 0.1, 3); __runR(3); }
+    while (sh.n < 6) __snap(sh, '-', 0, 0, 1);
+    let j = null; for (let i = 0; i < 9000 && !(j = find((q) => q.crouch === 11 && q.hp === 2)); i++) __runR(1, { my: 0.2 });
+    for (let k = 0; k < 6; k++) { __snap(sh, lab(j, j.crouch > 0 ? 'ため' : '跳ぶ'), j.x, j.y + 0.1, 3); __runR(2); }
+    let h = null; for (let i = 0; i < 9000 && !(h = find((q) => !(q.crouch > 0) && !(q.jump > 0) && q.hp === 2)); i++) __runR(1, { my: 0.2 });
+    __runR(10); h.hitVx = 0.5; h.hitVy = 0; g.damage(h, 1, 0, h.x, h.y, h.z); h.hp = Math.max(1, h.hp);
+    for (let k = 0; k < 6; k++) { __snap(sh, lab(h, '撃たれた +' + k * 4 + 't'), h.x, h.y + 0.1, 3); __runR(4); }
+    return sh.c.toDataURL();
+  });
   // G. 当たった向きのひるみ（正面の弾・斜め上からのミサイル。1 tick ごと）と、倒した時の破片の向き
   await save('motion-hit.png', async () => {
     __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true;

@@ -260,8 +260,9 @@ export class Chars3D {
         // 旋回でバンク（進む向きが水平から外れるほど傾く）。後ろにエンジンの光
         const ang = drawAngle(e, (this.walkSt ||= new WeakMap()).get(e) || (this.walkSt.set(e, {}), this.walkSt.get(e)), this.dt), c = Math.cos(ang), s = Math.sin(ang);   // 急な反転は 1 フレーム 24 度まで
         this.M3(e.carrier ? 'dart_red' : DART[e.pat] || 'dart_line', lx, ly, lz, clamp(s * 1.25, -1.2, 1.2) + Math.sin(now * 3 + e.id) * 0.1, 0, ang + PI, hs, hs, hs, f);
-        this.exh(lx - c * 0.46, ly - s * 0.46, lz, 0.5 + 0.08 * Math.sin(now * 40 + e.id), 0.09, 0xffa040, ang, 1.1);
-        S.put(SP.glow, lx - c * 0.5, ly - s * 0.5, lz, 0.55, 0.55, 0, 0xff9030, 0.8);
+        const wt = (e._v3 && e._v3.wait) || 0;   // 前の機に追いつきそうな時は噴射を絞って待つ（shared/crowd.js）
+        this.exh(lx - c * 0.46, ly - s * 0.46, lz, (0.5 + 0.08 * Math.sin(now * 40 + e.id)) * (1 - 0.65 * wt), 0.09, 0xffa040, ang, 1.1);
+        S.put(SP.glow, lx - c * 0.5, ly - s * 0.5, lz, 0.55 * (1 - 0.35 * wt), 0.55 * (1 - 0.35 * wt), 0, 0xff9030, 0.8 - 0.35 * wt);
         break;
       }
       case 'wheel': {

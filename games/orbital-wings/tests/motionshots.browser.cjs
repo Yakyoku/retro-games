@@ -191,6 +191,22 @@ const OUT = process.argv[2] || '.';
     }
     CROWD.max = keep; return sh.c.toDataURL();
   });
+  // F2. 道をゆずる: 前の機に追いつきそうなダートは噴射を絞って待つ（shared/crowd.js WAIT）。上段 = いま、下段 = 絞らない場合（同じ瞬間）
+  await save('motion-crowd-wait.png', async () => {
+    const { separate, WAIT } = await import('/shared/crowd.js'); const sh = __sheet(6, 2, 200), top = [], bot = [];
+    __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true;
+    const V = (e) => e._v || (e._v = {}); let e = null;
+    for (let i = 0; i < 30000 && !e; i++) { __run(1, { my: Math.sin(i / 50) * 0.5 }); separate(g.enemies, V, 1 / 60); e = g.enemies.find((q) => q.type === 'dart' && !q.dead && q._v && q._v.wait > 0.6 && q.x > g.camX + 4 && q.x < g.camX + 28); }
+    if (!e) return sh.c.toDataURL();
+    for (let i = 0; i < 6; i++) e.dead ? null : (() => { const w = e._v.wait; __snap(sh, `待つ w=${w.toFixed(2)} +${i * 3}t`, e.x - 0.4, e.y, 2.4); top.push(sh.n - 1);
+      const kr = WAIT.rate, kt = WAIT.types; WAIT.rate = 1e9; WAIT.types = {}; __snap(sh, `絞らない +${i * 3}t`, e.x - 0.4, e.y, 2.4); WAIT.rate = kr; WAIT.types = kt; e._v.wait = w;
+      for (let k = 0; k < 3; k++) { __run(1, { my: 0 }); separate(g.enemies, V, 1 / 60); } })();
+    // 並べ替え: 上段に「待つ」、下段に「絞らない」
+    const c = document.createElement('canvas'); c.width = sh.c.width; c.height = sh.c.height; const x = c.getContext('2d'); x.fillStyle = '#111'; x.fillRect(0, 0, c.width, c.height);
+    const cell = (i) => [(i % sh.cols) * sh.cell, Math.floor(i / sh.cols) * (sh.cell + 26)];
+    for (let k = 0; k < sh.n; k++) { const [sx, sy] = cell(k), j = (k % 2) * 6 + (k >> 1), [dx, dy] = cell(j); x.drawImage(sh.c, sx, sy, sh.cell, sh.cell + 26, dx, dy, sh.cell, sh.cell + 26); }
+    return c.toDataURL();
+  });
   // G. 当たった向きのひるみ（正面の弾・斜め上からのミサイル。1 tick ごと）と、倒した時の破片の向き
   await save('motion-hit.png', async () => {
     __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true;

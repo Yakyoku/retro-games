@@ -456,9 +456,10 @@ function drawDart(R, e, f, v) {
   const bank = v.bank || 0, sp = Math.hypot(e.vx, e.vy) * 60;
   face(ctx, da);
   // エンジンの光と尾
-  const fl = 0.35 + sp * 0.05 + Math.sin(R.now * 50 + e.id) * 0.06;
-  streak(ctx, -0.6 - fl, 0, fl, 0.2, e.carrier ? '#ffb040' : '#7ad8ff', 0.9, 'flame');
-  glow(ctx, -0.62, 0, 0.26, e.carrier ? '#ff9a3a' : '#5ac8ff', 0.8);
+  // 前の機に追いつきそうな時は噴射を絞って待つ（v.wait、shared/crowd.js。見た目だけ）
+  const wt = v.wait || 0, fl = (0.35 + sp * 0.05) * (1 - 0.65 * wt) + Math.sin(R.now * 50 + e.id) * 0.06 * (1 - wt * 0.5);
+  streak(ctx, -0.6 - fl, 0, fl, 0.2 * (1 - 0.3 * wt), e.carrier ? '#ffb040' : '#7ad8ff', 0.9 - 0.4 * wt, 'flame');
+  glow(ctx, -0.62, 0, 0.26 * (1 - 0.35 * wt), e.carrier ? '#ff9a3a' : '#5ac8ff', 0.8 - 0.35 * wt);
   ctx.scale(1, 1 - Math.abs(bank) * 0.5);
   putF(ctx, R.sp, s, f);
   glow(ctx, 0.14, 0, 0.2 + 0.04 * Math.sin(R.now * 9 + e.id), pal[1], 0.6);

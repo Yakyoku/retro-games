@@ -175,7 +175,7 @@ export class World {
     const hands = {};
     for (const s of ['L', 'R']) {
       const h = game.climber.hands[s], ip = P.hands[s];
-      hands[s] = { x: ip.x, y: ip.y, z: 0.08, held: h.hold != null, reach: !!h.reach, curl: h.hold != null ? 0.9 : h.reach ? 0.05 : 0.35 }; if (h.reach) hands[s].rt = h.reach.t;   /* 伸ばしの進み具合（つかむ直前に手の高さの目標をつかんだ後の高さへ寄せる） */
+      hands[s] = { x: ip.x, y: ip.y, z: 0.08, held: h.hold != null, reach: !!h.reach, curl: h.hold != null ? 0.9 : h.reach ? 0.05 : 0.35 }; if (h.reach) { hands[s].rt = h.reach.t; const th = b.holds[h.reach.to]; if (th) hands[s].to = { x: th.x, y: th.y }; }   /* 伸ばしの進み具合（つかむ直前に手の高さの目標をつかんだ後の高さへ寄せる） */
       /* 指先を保持点の実際の面に添える（174 回目: 指先と建物の面の距離が中央 6.1cm・最大 13.8cm で、握りこぶしが宙に浮いていた）。
          保持点ごとに一度だけ、標準の握りでの中指の先から 26 方向へ光線を出し、いちばん近い面に指先が触れる分だけ手をずらす（描画だけ。ゲームの保持点は変えない） */
       const want = h.hold != null ? this.gripDelta(h.hold, b.holds[h.hold], s) : h.reach ? this.gripDelta(h.reach.to, b.holds[h.reach.to], s).clone().multiplyScalar(smooth01((h.reach.t - 0.2) / 0.6)) : ZERO3;

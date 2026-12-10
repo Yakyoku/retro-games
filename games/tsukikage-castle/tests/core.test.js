@@ -518,3 +518,22 @@ test('隠し部屋: 各ステージに 1 つ。ひびの壁に 3 回当てると
     assert.equal(g.stats.treasures, t0 + 1, `ステージ ${i + 1} の隠し部屋の宝を取れる`);
   }
 });
+
+test('開始（READY→GO）の直前 0.2 秒に押した跳ぶ・投げるは捨てずに、開始の最初の歩で効く', async () => {
+  const { READY_BUF } = await import('../shared/core.js');
+  for (const diff of ['hard', 'easy']) for (const key of ['jump', 'attack']) {
+    const g = createGame({ stage: 0, noEnemies: true, difficulty: diff });
+    while (g.mode === 'ready' && g.modeT > READY_BUF / 2) step(g, {});
+    step(g, { [key]: true }); // 開始の 0.1 秒前に 1 歩だけ押して離す
+    let n = 0; while (g.mode === 'ready' && n < 60) { step(g, {}); n++; }
+    assert.equal(g.mode, 'play');
+    step(g, {}); step(g, {});
+    if (key === 'jump') assert.ok(g.player.vy > 0 || g.player.y > 4.001, `${diff}: 開始の直後に跳んでいる`);
+    else assert.ok(g.shots.length > 0, `${diff}: 開始の直後に投げている`);
+  }
+  // それより前の押下は今までどおり効かない（開始の 1 秒前）
+  const g = createGame({ stage: 0, noEnemies: true });
+  while (g.modeT > 1) step(g, {});
+  step(g, { jump: true }); while (g.mode === 'ready') step(g, {}); step(g, {}); step(g, {});
+  assert.ok(g.player.ground && g.player.vy === 0, '早すぎる押下は持ち越さない');
+});

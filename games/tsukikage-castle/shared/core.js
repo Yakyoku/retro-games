@@ -187,6 +187,7 @@ const overlap = (a, b) => Math.abs(a.x - b.x) * 2 < a.w + b.w && a.y < b.y + b.h
 
 // ================================================================ 1 tick
 // input: { left, right, up, down, jump, attack } （押している間 true）
+export const READY_BUF = 0.2; // 開始（READY→GO）の直前に押した跳ぶ・投げるを持ち越す秒数
 export function step(g, input = {}) {
   g.events.length = 0;
   const pin = g.prevIn;
@@ -206,7 +207,8 @@ export function step(g, input = {}) {
   switch (g.mode) {
     case 'ready':
       updateCamera(g);
-      if (g.modeT <= 0) { g.mode = 'play'; emit(g, 'go'); }
+      if (g.modeT < READY_BUF) { if (pressed.jump) p.buffer = 1; if (pressed.attack) p.atkBuf = 1; } // 「開始」直前 0.2 秒の跳ぶ・投げるは捨てずに開始の最初の 1 歩へ渡す（以前は黙って消えていた）
+      if (g.modeT <= 0) { g.mode = 'play'; emit(g, 'go'); if (p.buffer > 0) p.buffer = P.bufferTime[g.diff.id] + 1e-6; if (p.atkBuf > 0) p.atkBuf = P.attackBuffer; }
       return;
     case 'dying':
       p.deadT += TICK;

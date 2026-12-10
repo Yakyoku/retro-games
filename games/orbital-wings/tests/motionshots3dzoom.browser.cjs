@@ -163,9 +163,9 @@ const ONLY = process.env.ONLY || '', want = (k) => !ONLY || ONLY.split(',').incl
     window.__we = e; return !!e; });
   if (ok) { const WE = '() => [__we.x - 0.4, __we.y, __we.z || 0]';
     for (let k = 0; k < 6; k++) { const w = await pg.evaluate(() => __we._v3.wait); await snap(`待つ w=${w.toFixed(2)} +${k * 3}t`, WE, 12);
-      await pg.evaluate(() => { window.__kr = [__W.rate, __W.types]; __W.rate = 1e9; __W.types = {}; window.__kw = __we._v3.wait; });
+      await pg.evaluate(() => { window.__kr = [__W.rate, __W.types]; __W.rate = 1e9; __W.types = {}; window.__kw = __ow.game.enemies.map((q) => [q, q._v3 && q._v3.wait]); for (const q of __ow.game.enemies) if (q._v3) q._v3.wait = 0; });   // 描画は separate を通らないので全機の wait を 0 にして比べる
       await snap(`絞らない +${k * 3}t`, WE, 12);
-      await pg.evaluate(() => { [__W.rate, __W.types] = __kr; __we._v3.wait = __kw; __step(3, { my: 0 }); }); }
+      await pg.evaluate(() => { [__W.rate, __W.types] = __kr; for (const [q, w] of __kw) if (q._v3) q._v3.wait = w; __step(3, { my: 0 }); }); }
     await save('motion3dz-wait.png'); log('wait'); }
   }
 

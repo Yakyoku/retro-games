@@ -436,18 +436,27 @@ export class City {
         /* 歩き方の違う人を混ぜる: 7 人に 1 人は走る人（毎秒 3m・歩幅 1.1m・前かがみ・大きく弾む）、別の 7 人に 1 人はゆっくり歩くお年寄り（毎秒 0.6m・歩幅 0.45m・背を丸める・小さく揺れる） */
         p.gait = i % 7 === 3 ? 'run' : i % 7 === 5 ? 'slow' : 'walk'; const G = { run: [3.0, 1.1, 0.08, 0.78, 0.16], slow: [0.6, 0.45, 0.018, 0.29, 0.22], walk: [Math.abs(p.v), 0.65, 0.045, 0.42, 0] }[p.gait];
         p.v = G[0] * Math.sign(p.v || 1); p.stride = G[1]; p.bobA = G[2]; p.legA = G[3]; p.lean = G[4]; }
+      /* 2 人連れ（211 回目）: 9 人に 1 人は前の番号の人と並んで歩く（同じ速さ・同じ歩き方・横に 0.55m、歩く足の位相は少しずらす）。ときどき互いの方へ体を向けて話す */
+      if (p.pairOf === undefined) { const L = this.peopleState[i - 1]; p.pairOf = i % 9 === 8 && L && L.gait === 'walk' && p.gait !== 'run' ? i - 1 : null;
+        if (p.pairOf != null) { p.gait = 'walk'; p.stride = L.stride; p.bobA = L.bobA; p.legA = L.legA; p.lean = 0; p.side = L.z < 5 ? (L.z < 2.8 ? 0.55 : -0.55) : (L.z < 24.6 ? 0.55 : -0.55); L.pairSide = Math.sign(p.side); L.pairT = i * 1.7; } }
+      if (p.pairOf != null) { const L = this.peopleState[p.pairOf]; p.x = L.x + Math.sign(L.v) * 0.05; p.z = L.z + p.side; p.v = L.v; p.s = L.s; p.stop = L.stop; p.next = 99; p.dz = L.dz; p.dzv = L.dzv; p.ph = L.ph + 0.9; p.talk = L.talk; }
+      if (p.pairOf == null) {
       if (i % 6 === 1 && p.gait !== 'run') { p.next -= dt; if (p.next <= 0 && p.stop <= 0) { p.stop = 2.2 + (i % 3) * 0.6; p.next = 9 + (i * 3.7) % 12; } }
       p.stop = Math.max(0, p.stop - dt); p.s += ((p.stop > 0 ? 0 : 1) - p.s) * (1 - Math.exp(-dt * 3));
       /* すれ違い: 同じ歩道で向かい合う人が 4m 以内に来たら、相手から離れる向きへ、横の間隔 0.6m に足りない分の半分ずつよける（同じ位置なら自分の右へ）。ばねで寄って戻る */
       let dzT = 0;
-      for (let j = 0; j < this.nPeople; j++) { if (j === i) continue; const o = this.peopleState[j]; if (Math.abs(o.z - p.z) > 0.9 || o.v * p.v > 0) continue; const ahead = (o.x - p.x) * Math.sign(p.v);
-        if (ahead > -0.5 && ahead < 4) { const gap = p.z - o.z, dir = Math.abs(gap) > 0.02 ? Math.sign(gap) : (p.v > 0 ? 1 : -1); dzT = dir * Math.max(0, 0.6 - Math.abs(gap)) / 2 * 1.15; break; } }
+      /* 2 人連れは 2 人の真ん中を中心に、幅 0.275m ぶん広い 1 つのかたまりとしてよけ合う（211 回目。もとのままだと連れの側の人とぶつかった） */
+      const pz = p.z + (p.pairSide ? p.pairSide * 0.275 : 0), pw = p.pairSide ? 0.275 : 0; let bestA = 9;
+      for (let j = 0; j < this.nPeople; j++) { if (j === i) continue; const o = this.peopleState[j]; if (o.pairOf != null) continue; const oz = o.z + (o.pairSide ? o.pairSide * 0.275 : 0), ow = o.pairSide ? 0.275 : 0; if (Math.abs(oz - pz) > 0.9 + pw + ow || o.v * p.v > 0) continue; const ahead = (o.x - p.x) * Math.sign(p.v);
+        if (ahead > -0.5 && ahead < 4 && ahead < bestA) { bestA = ahead; const gap = pz - oz, dir = Math.abs(gap) > 0.02 ? Math.sign(gap) : (p.v > 0 ? 1 : -1); dzT = dir * Math.max(0, 0.6 + pw + ow - Math.abs(gap)) / 2 * 1.15; } }   /* いちばん近くに来る相手に合わせる（最初に見つけた相手で決めると、混んだ歩道で手前の人とぶつかっていた） */
       p.dzv += ((dzT - p.dz) * 9 - p.dzv * 5) * dt; p.dz += p.dzv * dt;
       const vx = p.v * p.s; p.x += vx * dt; if (Math.abs(p.x) > 70) p.v *= -1; p.ph += dt * Math.PI * Math.abs(vx) / p.stride;
       if (p.z < 5 && Math.abs(p.x) < this.heroW / 2 + 5) p.v = Math.abs(p.v) * (p.x < 0 ? -1 : 1); // ビルの正面の手前で引き返す
+      if (p.pairSide) { p.pairT += dt; p.talk = Math.max(0, Math.sin(p.pairT * 0.45)) > 0.75 ? 1 : 0; p.talkS = (p.talkS || 0) + (p.talk - (p.talkS || 0)) * (1 - Math.exp(-dt * 3)); } }
+      const vx = p.v * p.s; if (p.pairOf != null) { p.talkS = (p.talkS || 0) + ((p.talk || 0) - (p.talkS || 0)) * (1 - Math.exp(-dt * 3)); }
       const bob = Math.abs(Math.sin(p.ph)) * p.bobA * p.s;
-      const look = (1 - p.s) * 1.2 * (p.v > 0 ? 1 : -1);   /* 止まったらビル（-z）の方へ振り向く（上の主人公を見上げる） */
-      q.setFromEuler(new THREE.Euler(p.lean * p.s, (p.v > 0 ? Math.PI / 2 : -Math.PI / 2) - Math.atan2(p.dzv, Math.max(0.3, Math.abs(vx))) * Math.sign(p.v) + look, Math.sin(p.ph) * 0.05 * p.s, 'YXZ'));   /* 前かがみは体の向きのあとに（走る人・お年寄り） */
+      const look = (1 - p.s) * 1.2 * (p.v > 0 ? 1 : -1); const tside = p.pairOf != null ? -Math.sign(p.side) : (p.pairSide || 0), turn = -Math.sign(p.v) * tside * 0.45 * (p.talkS || 0);   /* 2 人連れが話すときは互いの方へ体を向ける */   /* 止まったらビル（-z）の方へ振り向く（上の主人公を見上げる） */
+      q.setFromEuler(new THREE.Euler(p.lean * p.s, (p.v > 0 ? Math.PI / 2 : -Math.PI / 2) - Math.atan2(p.dzv, Math.max(0.3, Math.abs(vx))) * Math.sign(p.v) + look + turn, Math.sin(p.ph) * 0.05 * p.s, 'YXZ'));   /* 前かがみは体の向きのあとに（走る人・お年寄り） */
       m4.compose(P.set(p.x, -0.14 + bob, p.z + p.dz), q, one); this.people.setMatrixAt(i, m4);
       /* 脚: 三角波で一定の角速度に振る（着いている足が地面の上で滑らない。振り幅 ±0.42rad＝歩幅 0.65m） */
       for (const [k, sx] of [[0, -0.1], [1, 0.1]]) { const u = ((p.ph / Math.PI + k) % 2 + 2) % 2, tri = u < 1 ? 1 - 2 * u : -1 + 2 * (u - 1);

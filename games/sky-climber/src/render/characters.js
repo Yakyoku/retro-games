@@ -614,7 +614,9 @@ export class ResidentModel {
       if (!this.twSp) this.twSp = { L: new Spring1(0), R: new Spring1(0) }; const tw = this.twSp[S].step(own[S]?.tw ? own[S].tw * -sg : 0, dt, 4 * P.f, 0.7);   /* 腕組み: 上腕を内側へひねって前腕を胸の前で重ねる */
       B['upper' + S].rotation.set(a.x, tw, a.z); B['fore' + S].rotation.x = sp['el' + S].step(eS, dt, 5 * P.f, 0.6);
       if (grip && grip[S]) { this.group.updateMatrixWorld(true);
-        if (!this.gripSp[S]) this.gripSp[S] = new Spring3(grip[S]); const tg = this.gripSp[S].step(grip[S], dt, 6 * P.f, 0.9);
+        if (!this.gripSp[S]) this.gripSp[S] = new Spring3(grip[S]); const gs = this.gripSp[S]; if (gs.prevT && gs.prevT.distanceTo(grip[S]) > 0.04) gs.locked = false; gs.prevT = (gs.prevT || V()).copy(grip[S]); let tg = gs.step(grip[S], dt, 6 * P.f, 0.9);
+        const gd = tg.distanceTo(grip[S]); if (!gs.locked && gd < 0.035) { gs.x.lerp(grip[S], 1 - Math.exp(-dt * 25)); if (gs.x.distanceTo(grip[S]) < 0.003) gs.locked = true; }
+        if (gs.locked) { gs.x.copy(grip[S]); gs.v.set(0, 0, 0); } tg = gs.x;   /* 一度つかんだら持つ点にぴったりついて動く（188 回目: 動く桟をばねで追うと 2.5cm 遅れていた）。持つ点が 1 tick で 4cm 以上とんだら（棒→手）またばねで寄せる */
         const sh = worldPos(B['upper' + S]), ik = solveTwoBone(this.lenArm[0], this.lenArm[1], sh, tg, sh.clone().add(V(sg * 0.45, -0.5, -0.25)));
         aimBone(B['upper' + S], this.bind['upper' + S], V(0, 0, 1), ik.mid.clone().sub(sh), ik.bend); aimBone(B['fore' + S], this.bind['fore' + S], V(0, 0, 1), ik.end.clone().sub(ik.mid), ik.bend); }
       else this.gripSp[S] = null;

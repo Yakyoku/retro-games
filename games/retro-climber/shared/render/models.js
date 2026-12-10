@@ -658,7 +658,7 @@ export function makeCaptive() {
     legs.push({ hp, kn, s });
   }
   // 「たすけて！」の吹き出し
-  const bub = makeSpeech('たすけて！'); bub.position.set(0.5, 1.25, 0); bub.visible = false; root.add(bub);
+  const bub = makeSpeech('たすけて！'); bub.position.set(0.72, 1.42, 0.1); bub.scale.setScalar(1.5); bub.visible = false; root.add(bub);   // プレイ画面の等倍でも読める大きさ。振る手に重ならない高さ
   head.scale.setScalar(1.25);   // 顔で表情が伝わるよう大きめに
   // 救出のあとの「ありがとう！」
   const thx = makeSpeech('ありがとう！'); thx.position.set(0.62, 1.05, 0.1); thx.scale.setScalar(1.35); thx.visible = false; root.add(thx);
@@ -672,6 +672,7 @@ export function poseCaptive(m, s, dt) {
   let y = 0;
   u.bub.visible = s.state === 'scared' || (s.state === 'idle' && Math.sin(t * 0.8) > 0.6);
   u.thx.visible = !!s.thanks;
+  u.bub.rotation.y = u.thx.rotation.y = -(s.yaw || 0);   // 吹き出しは体の向きに関わらず正面へ（体と一緒に回ると斜めになって読めなかった）
   if (s.state !== 'run') { for (const l of u.legs) { set(l.hp, 0, 0, 0); set(l.kn, 0, 0, 0); } if (s.state !== 'worried') set(u.torso, 0, 0, 0); }
   if (s.state === 'run') {
     // 駆け寄る: 脚を大きく前後に、腕は逆に振る。少し前かがみで上下に弾む

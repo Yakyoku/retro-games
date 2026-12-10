@@ -87,7 +87,7 @@ const SCENES = {
     await p.keyboard.up('ArrowRight');
     if (!st || st.s === 'climb') throw new Error('はしごから跳び降りていない ' + JSON.stringify(st));
     console.log('ladderjump', JSON.stringify(st)); } },
-  mina: { q: '?start=1&debug', w: 1920, h: 1080, dpr: 2, crop: { target: 'captive', w: 0.16, h: 0.16 }, run: async (p) => { await waitPlay(p, 90000); await p.evaluate(() => window.__game.save.setSetting('camera2d', 'all')); await p.waitForTimeout(5000); } },
+  mina: { q: '?start=1&debug', w: 1920, h: 1080, dpr: 2, crop: { target: 'captive', w: 0.16, h: 0.16 }, run: async (p) => { await waitPlay(p, 90000); await p.evaluate(() => window.__game.save.setSetting('camera2d', 'all')); await p.waitForTimeout(6000); for (let i = 0; i < 80; i++) { if (await p.evaluate(() => window.__game.world.captive.userData.bub.visible && (window.__game.speed(0.05), true))) break; await p.waitForTimeout(100); } await p.waitForTimeout(600); } },   // 「たすけて！」が出ている瞬間を撮る
   minaworry: { q: '?start=1&debug', w: 1920, h: 1080, dpr: 2, crop: { target: 'captive', w: 0.16, h: 0.16 }, run: async (p) => { await waitPlay(p, 90000); await p.evaluate(() => window.__game.save.setSetting('camera2d', 'all')); await p.waitForTimeout(3000); await p.evaluate(() => { window.__game.run.g.time = 0; }); for (let i = 0; i < 40; i++) { await p.waitForTimeout(150); if (await p.evaluate(() => window.__game.run.g.phase === 'dying')) break; } await p.waitForTimeout(700); } },
   hold: { q: '?start=1&debug', w: 1920, h: 1080, dpr: 2, crop: { hero: true, w: 0.2, h: 0.2 }, run: async (p) => {
     await waitPlay(p, 90000);

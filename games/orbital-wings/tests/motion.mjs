@@ -556,6 +556,26 @@ const file = process.argv[2];
   }
   out.bossFlinch = { params: BOSS_FLINCH, rows, note: '押される向きは弾の向き（重なった時は前の分と足すので最初の 1 発以外は少しずれる）。回る向きは当たった部位の位置と弾の向きの外積（中心より上を右へ撃つと時計回り）。activeRatio はひるみが動いている tick の割合' };
 }
+// 4 階段・坂・段差: 坂の傾きで歩幅を変える（shared/gait.js SLOPE_UP/SLOPE_DOWN、見た目だけ）。
+// 平ら → 上り坂（傾き 0.5）→ 平ら → 下り坂（傾き 0.5）を一定の速さ 3.2/秒で歩かせ、区間ごとの歩幅（1 歩で足が進む量）・1 秒の歩数・接地中の足の滑り（世界の x の動き）を測る
+{
+  const v = 3.2 / 60, hill = (x) => { const a = 6, b = 12, c = 18, d = 24; if (x < a) return 0; if (x < b) return (x - a) * 0.5; if (x < c) return 3; if (x < d) return 3 - (x - c) * 0.5; return 0; };
+  const g = { floorAt: hill, ceilAt: () => 40 };
+  const e = { vx: v, walk: 0, jump: 0, x: 0, px: 0, y: hill(0) + WALKER_GAIT.HIP, py: hill(0) + WALKER_GAIT.HIP, anchor: 'f' }, st = {};
+  const sec = { flat: { steps: 0, t: 0, A: [] }, up: { steps: 0, t: 0, A: [] }, down: { steps: 0, t: 0, A: [] } };
+  let prev = null, slipMax = 0; const slips = [];
+  for (let i = 0; i < 60 * 12 && e.x < 30; i++) {
+    const p = WALKER_GAIT.pose(e, g, e.x, e.y, st, 1 / 60, false);
+    const zone = e.x > 6.6 && e.x < 11.4 ? 'up' : e.x > 18.6 && e.x < 23.4 ? 'down' : (e.x < 5.4 || (e.x > 12.6 && e.x < 17.4) || e.x > 24.6) ? 'flat' : null;
+    if (zone) { sec[zone].t += 1 / 60; sec[zone].A.push(WALKER_GAIT.A * st.as); }
+    if (prev) p.legs.forEach((l, k) => { const q = prev.legs[k]; if (q.ground && l.ground && zone) { const dw = Math.abs((e.x + l.ox) - (e.px + q.ox)); slips.push(dw); slipMax = Math.max(slipMax, dw); } if (zone && !q.ground && l.ground) sec[zone].steps++; });
+    prev = p; e.px = e.x; e.x += v; e.walk += v * 3; e.y = hill(e.x) + WALKER_GAIT.HIP; e.py = e.y;
+  }
+  slips.sort((a, b) => a - b);
+  const R = (z) => ({ stepsPerSec: +(sec[z].steps / (sec[z].t || 1)).toFixed(2), strideHalf: sec[z].A.length ? +(sec[z].A.reduce((a, b) => a + b, 0) / sec[z].A.length).toFixed(3) : null });
+  out.slopeStride = { params: { up: WALKER_GAIT.SLOPE_UP, down: WALKER_GAIT.SLOPE_DOWN, slope: 0.5 }, flat: R('flat'), up: R('up'), down: R('down'), stanceSlipP99: +slips[Math.floor(slips.length * 0.99)].toFixed(4), stanceSlipMax: +slipMax.toFixed(4),
+    note: 'stepsPerSec は 1 秒に着地する足の数、strideHalf は歩幅の半分（単位）。stanceSlip は接地中の足が 1 フレームに世界で動いた量（単位、0 が理想）' };
+}
 const s = JSON.stringify(out, null, 1);
 if (file) writeFileSync(file, s + '\n'); else console.log(s);
 

@@ -7,6 +7,7 @@ const smooth = (t) => t * t * (3 - 2 * t);
 
 export const WALKER_GAIT = {
   A: 0.4,                 // 歩幅の半分（足が腰の前後に出る量）
+  SLOPE_UP: 0.35, SLOPE_DOWN: 0.1,   // 坂での歩幅の増減（上りの傾き 1 で 35% 狭く、下りで 10% 広く）
   DUTY: 0.42,               // 1 周期のうち接地している割合。0.42 は両足が浮く瞬間のある小走り（2026-12-09: 速さ 3.2・脚 0.86 はフルード数 1.2 で、
                            // 歩き〈0.5 未満〉ではなく走りの速さ。前の 0.55〈歩き〉は 1 秒 4.4 歩のせかせかした足運びだった）
   BOB: 0.025,              // 走りの上下動の半分（接地の真ん中で 0.05 沈み、両足が浮く時に元の高さ。上へは上げない＝足が届かなくならない）
@@ -34,7 +35,15 @@ export const WALKER_GAIT = {
   pose(e, g, x, y, st, dt, flat = false) {
     const dir = e.anchor === 'c' ? -1 : 1, fc = this.facing(e, st, dt);
     const sgn = fc >= 0 ? 1 : -1;
-    const K = this.DUTY / (2 * this.A), d = this.dist(e, x);
+    // 坂で歩幅を変える（12/10、見た目だけ。ルールの速さは一定）: 上り坂は歩幅を最大 35% 狭めて歩数を増やし、下り坂は最大 10% 広げる。
+    // 歩幅は 1 秒 2（割合）までの速さで寄せ、周期の位相は自分で積む（歩幅が変わっても位相が跳ばない）。接地中の足の滑りは tests/motion.mjs の slopeStride で計る
+    const d = this.dist(e, x), sv = e.vx > 0 ? 1 : e.vx < 0 ? -1 : 0;
+    const slope = sv ? dir * (this.ground(e, g, x + sv * 0.6) - this.ground(e, g, x - sv * 0.6)) / 1.2 : 0;   // 進む向きの上りが正
+    const asT = 1 - this.SLOPE_UP * clamp(slope, 0, 1) + this.SLOPE_DOWN * clamp(-slope, 0, 1);
+    if (st.as === undefined) st.as = asT; st.as += clamp(asT - st.as, -2 * Math.min(dt, 0.1), 2 * Math.min(dt, 0.1));
+    const A = this.A * st.as, K = this.DUTY / (2 * A);
+    if (st.ph === undefined || st.pd === undefined || Math.abs(d - st.pd) > 2) st.ph = d * K; else st.ph += (d - st.pd) * K;
+    st.pd = d; st.slope = slope;
     const lift = this.H * clamp(Math.abs(e.vx) * 40, 0, 1);
     const cr = (e.crouch > 0 ? 0.22 * Math.min(1, (13 - e.crouch) / 5) : 0) + ((e.land || 0) / 12) * 0.16;
     // 地面からの高さ（跳んでいる時だけ正）→ 空中の姿勢の混ぜ具合
@@ -45,16 +54,16 @@ export const WALKER_GAIT = {
     const am = 7 * Math.min(dt, 0.1); st.air += clamp(airWant - st.air, -am, am);
     const air = st.air;
     const legs = this.legs.map(([off, hx]) => {
-      const u = (((d * K + off) % 1) + 1) % 1;
+      const u = (((st.ph + off) % 1) + 1) % 1;
       let f, up = 0, stance = u < this.DUTY;
-      if (stance) f = this.A - 2 * this.A * (u / this.DUTY);
+      if (stance) f = A - 2 * A * (u / this.DUTY);
       let gy;
       if (!stance) {
-        const s = (u - this.DUTY) / (1 - this.DUTY); f = -this.A + 2 * this.A * smooth(s);
+        const s = (u - this.DUTY) / (1 - this.DUTY); f = -A + 2 * A * smooth(s);
         // 振り出しは着く場所の地面の高さを先に見る（2026-12-09）: 蹴り出した所と着く所の地面の高さを結び、
         // 途中の地面（段差）を越えるだけ足を高く上げる。足の下の地面を毎フレーム追わないので、段差の上で足が飛ばない
         const hxw = flat ? fc * hx : 0, x0 = x + fc * (u - this.DUTY) / K, x1 = x - fc * (1 - u) / K;
-        const w0 = x0 + fc * this.A + hxw, w1 = x1 - fc * this.A + hxw, G0 = this.ground(e, g, w0), G1 = this.ground(e, g, w1);
+        const w0 = x0 + fc * A + hxw, w1 = x1 - fc * A + hxw, G0 = this.ground(e, g, w0), G1 = this.ground(e, g, w1);
         let clear = 0; for (let k = 1; k < 5; k++) { const q = k / 5; clear = Math.max(clear, dir * (this.ground(e, g, w0 + (w1 - w0) * q) - (G0 + (G1 - G0) * smooth(q))) + 0.08); }
         gy = G0 + (G1 - G0) * smooth(s);
         up = Math.max(lift, clear * clamp(Math.abs(e.vx) * 40, 0, 1)) * Math.sin(Math.PI * s);
@@ -99,7 +108,7 @@ export const WALKER_GAIT = {
     const mv = 3 * Math.min(dt, 0.1); st.bdy += clamp(want - st.bdy, -mv, mv);
     const bodyDy = st.bdy;
     // 走りの上下動: 1 周期に 2 回（足ごと）。接地の真ん中で低く、両足が浮く時に高い。止まる・空中では消す
-    const u0 = (((d * K) % 1) + 1) % 1, run = clamp(Math.abs(e.vx) * 30, 0, 1) * (1 - air);
+    const u0 = (((st.ph) % 1) + 1) % 1, run = clamp(Math.abs(e.vx) * 30, 0, 1) * (1 - air);
     const bob = -this.BOB * (1 + Math.cos(2 * Math.PI * 2 * (u0 - this.DUTY / 2))) * run;
     const by = 0.02 - cr + bodyDy + bob;
     const hipY = by - 0.1;

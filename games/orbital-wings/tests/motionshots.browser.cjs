@@ -308,6 +308,24 @@ const OUT = process.argv[2] || '.';
     window.__crumbleVis = res; return sh.c.toDataURL();
   });
   { const st = await pg.evaluate(() => window.__crumbleVis || null); if (st) { fs.writeFileSync(path.join(OUT, 'crumble-visible.json'), JSON.stringify(st, null, 1)); console.log('crumble-visible', JSON.stringify(st)); } }
+  // F7. 坂の歩幅（shared/gait.js SLOPE_UP/SLOPE_DOWN）: 1 段目 = 平らな所、2 段目 = 上り坂を歩くウォーカー（3 tick ごと）。各コマに坂の傾きと歩幅の割合
+  await save('motion-slope-stride.png', async () => {
+    const sh = __sheet(8, 2, 180);
+    for (const want of ['flat', 'up']) {
+      let got = null;
+      for (const stg of [1, 3, 5, 2, 4, 6, 7]) {
+        __ow.startGame('practice', stg, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true;
+        const ok = (e) => { if (e.type !== 'walker' || e.dead || e.anchor !== 'f' || e.jump > 0 || e.crouch > 0 || e.x < g.camX + 6 || e.x > g.camX + 26 || Math.abs(e.vx) < 0.04) return false;
+          const sv = Math.sign(e.vx), sl = (g.floorAt(e.x + sv * 0.6) - g.floorAt(e.x - sv * 0.6)) / 1.2; return want === 'flat' ? Math.abs(sl) < 0.02 : sl > 0.35; };
+        for (let i = 0; i < 20000 && !(got = g.enemies.find(ok)); i++) __run(1, { my: 0.2 });
+        if (got) break;
+      }
+      if (!got) { for (let k = 0; k < 8; k++) __snap(sh, '見つからない', 0, 0, 1); continue; }
+      const e = got; __ow.renderer.fx.clear(); __runR(6); __ow.renderer.fx.clear(); __runR(1);
+      for (let k = 0; k < 8; k++) { const v = e._v || {}; __snap(sh, `${want === 'up' ? '上り' : '平ら'} 傾${(v.slope || 0).toFixed(2)} 幅${Math.round((v.as || 1) * 100)}%`, e.x, e.y - 0.3, 3.4); __runR(3); }
+    }
+    return sh.c.toDataURL();
+  });
   // G. 当たった向きのひるみ（正面の弾・斜め上からのミサイル。1 tick ごと）と、倒した時の破片の向き
   await save('motion-hit.png', async () => {
     __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true;

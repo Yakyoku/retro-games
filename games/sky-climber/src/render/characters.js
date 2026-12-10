@@ -589,6 +589,8 @@ export class ResidentModel {
     else if (mode === 'angry') { chest = 0.15; head = 0.1; arm = V(-2.4 + shake * 0.2, 0, 0.3); el = -1.3; ex = EXPR.angry; }
     else { head = Math.sin(this.t * 1.3 * P.sw) * 0.12; }
     chest *= P.a; head *= P.a; arm.z *= P.a; el *= P.a;
+    const gp = this.group.position, moved = !this.prevPos || this.prevPos.distanceTo(gp) > 0.3; this.prevPos = (this.prevPos || V()).copy(gp);
+    if (mode !== this.prevMode || moved) { this.gripSp = {}; this.prevMode = mode; }   /* 役が変わる・別の窓へ移るときは、手で持つ点のばねを新しい点から始める。前の窓の点から手が体の前を横切り、出はじめに窓台の下まで振れていた（186 回目） */
     const c = sp.chest.step(chest, dt, 3 * P.f, 0.6), hd = sp.head.step(head, dt, 4 * P.f, 0.5);
     B.chest.rotation.set(c + Math.sin(this.t * 1.7 * P.sw) * 0.012 * P.a, 0, 0); B.head.rotation.set(hd, Math.sin(this.t * 1.7 * P.sw) * 0.2 * P.a * (mode === 'idle' ? 1 : 0.3), 0);
     /* 住人ごとの決まったしぐさ（短い出番でも見分けがつくように）:

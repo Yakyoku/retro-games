@@ -127,10 +127,22 @@ export class Audio {
     this.stopSong(delay > 0 ? this.ctx.currentTime + 0.06 + delay : 0);
     const p = this.prep(name);
     const spb = 60 / (p.bpm * tempo);
-    fromBeat = p.loop ? ((fromBeat % p.length) + p.length) % p.length : 0;
+    fromBeat = p.loop ? ((fromBeat % p.length) + p.length) % p.length : Math.min(Math.max(0, fromBeat || 0), p.length);
     const idx = p.tracks.map((tr) => { const i = tr.notes.findIndex((n) => n.t >= fromBeat - 1e-9); return i < 0 ? tr.notes.length : i; });
     this.song = { name, p, spb, tempo, t0: this.ctx.currentTime + 0.06 + delay - fromBeat * spb, idx, loopN: 0, nodes: [] };
     this.schedule();
+  }
+
+  /**
+   * 一時停止から戻るとき、止めた曲を同じ位置から続ける。ループしない曲（面の始まり・クリア・ミス・ボーナスの終わり）も
+   * 途中からなら残りを鳴らす（前は繰り返す曲だけで、短い曲の途中で止めると次の曲まで無音だった）。終わっていたら何もしない
+   */
+  resumeSong(ps) {
+    if (!ps || !SONGS[ps.name] || ps.name === 'title') return false;
+    const p = this.prep(ps.name);
+    if (!p.loop && ps.beat >= p.length - 1e-6) return false;
+    this.playSong(ps.name, true, ps.beat, ps.tempo || 1);
+    return true;
   }
 
   /** いま鳴っている曲と位置（拍）。一時停止から同じ位置で再開するのに使う */

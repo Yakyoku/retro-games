@@ -219,7 +219,7 @@ export class App {
     this.game.latch = [true, true]; // 復帰時に押しっぱなしのキーで勝手に動かない
     this.audio.resume();
     const ps = this.pausedSong;
-    if (ps && ['meadow', 'dusk', 'moon', 'bonus', 'power'].includes(ps.name)) this.audio.playSong(ps.name, true, ps.beat, ps.tempo);
+    this.audio.resumeSong(ps); // 繰り返す曲も短い曲（始まり・クリア・ミス）も、止めた位置から
     this.pausedSong = null;
     this.emitChange('resume');
   }

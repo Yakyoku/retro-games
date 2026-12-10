@@ -505,3 +505,24 @@ test('重心（しゃがみ）: しゃがむ・立ち上がる間、両足は床
   for (let i = 0; i < 30; i++) { step(g, {}); t += TICK; kp = smoothPose(kp, knightPose(p, t), TICK, p); chk('立ち上がり ' + i); }
   assert.ok(Math.abs(kp.hipX) < 0.005, '立てば腰は戻る');
 });
+
+test('接触（止まる）: 走りから止まると、床の足はその場に残して宙の足を先に立ち位置へ置き、続けて残した足を持ち上げて置き直す（床に着いたまま滑らない）', async () => {
+  const { STOP } = await import('../shared/anim.js');
+  for (const runN of [60, 66, 75, 83, 90, 97]) {
+    const g = createGame({ noEnemies: true, stage: 0 }); for (let i = 0; i < 400 && g.mode !== 'play'; i++) step(g, {});
+    const p = g.player; let t = 0, kp = null, prev = null, slide = 0, lifted = [0, 0], moved = 0;
+    for (const [inp, n] of [[{}, 30], [{ right: true }, runN], [{}, 40]]) for (let i = 0; i < n; i++) {
+      step(g, inp); t += TICK; kp = smoothPose(kp, knightPose(p, t), TICK, p); const J = knightJoints(kp, 1);
+      const f = [[p.x + J.legF[1][0], J.legF[1][1] - 0.06], [p.x + J.legB[1][0], J.legB[1][1] - 0.06]];
+      if (prev && p.state === 'idle' && p.prev === 'run') f.forEach((q, k) => {
+        if (q[1] < 0.005 && prev[k][1] < 0.005) slide = Math.max(slide, Math.abs(q[0] - prev[k][0]));
+        if (p.st > STOP.a + 0.02 && p.st < STOP.b) lifted[k] = Math.max(lifted[k], q[1]);
+        assert.ok(q[1] > -0.005, `${runN} 足が床に入らない ${q[1]}`); moved = Math.max(moved, Math.abs(q[0] - prev[k][0]));
+      });
+      prev = f;
+    }
+    assert.ok(slide < 0.01, `${runN} 床に着いたまま滑る ${(slide * 100).toFixed(1)}cm/コマ`);
+    assert.ok(Math.max(...lifted) > 0.03, `${runN} 残した足を持ち上げて置き直す ${lifted}`);
+    assert.ok(moved < 0.15, `${runN} 足が 1 コマで飛ばない ${moved}`);
+  }
+});

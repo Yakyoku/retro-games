@@ -364,6 +364,7 @@ export function knightPose(p, time) {
 // 2 関節の連鎖を計算: 付け根 (x,y)、角度（真下 0・前 +）、向き face → [[x,y] 関節, [x,y] 先端]
 // 描く前のポーズの補間（2D・3D 共通）。状態の切り替わりで関節が 1 フレームで飛ばないよう、目標のポーズへ指数で寄せる（fps によらない）
 // prev が無い・死に始めは目標をそのまま使う。投げの間は速く（キーポーズの緩急を残す）、やられ・死は少し速く
+export const STOP = { a: 0.12, b: 0.27, lift: 0.07 }; // 止まるときの置き直し（秒・足の上がり）
 export function smoothPose(prev, target, dt, p) {
   if (!prev || p.state === 'dead' && prev.dead === 0 && target.dead === 0) { const c = JSON.parse(JSON.stringify(target)); c._v = {}; return c; }
   // 臨界減衰のばね（速さを引き継ぐ）で目標へ寄せる。指数の補間は切り替わりの最初のコマがいちばん速い（緩急がない）が、
@@ -396,6 +397,26 @@ export function smoothPose(prev, target, dt, p) {
       if (a[1] < BONES.foot + 0.005) prev[key] = ikLeg(hx + (prev.hipX || 0), hy, a[0], BONES.foot); }
     return prev;
   }
+  // ④止まる: 走りから止まった瞬間に床に着いていた足はその場所に残し、宙の足を先に立ち位置へ置き（STOP.a 秒、弧を描いて）、
+  // 続けて残した足を持ち上げて立ち位置へ置き直す（STOP.a〜STOP.b 秒）。補間に任せると床の足が 18cm 引きずられ、宙の足は着いてから 6cm 滑っていた
+  const sp = prev._stop;
+  if (p.state === 'idle' && p.prev === 'run' && (p.st ?? 1) < STOP.b && prev._feet) {
+    if (!sp || sp.t > p.st) prev._stop = { t: p.st, x0: prev._feet.map((q) => q[0]), y0: prev._feet.map((q) => q[1]), on: prev._feet.map((q) => q[1] < BONES.foot + 0.01) };
+    const S = prev._stop; S.t = p.st;
+    const order = S.on[0] && !S.on[1] ? [1, 0] : [0, 1]; // 宙の足（どちらも床なら前の足）から
+    ['legF', 'legB'].forEach((key, k) => {
+      const hx = (k ? -0.04 : 0.04) + (prev.hipX || 0), gx = px + legEnd((k ? -0.04 : 0.04) + (target.hipX || 0), ty, target[key])[0] * f;
+      const first = order[0] === k, stay = S.on[k] && !(first && S.on[order[1]] === false);
+      const t0 = first ? 0 : STOP.a, t1 = first ? STOP.a : STOP.b, u = Math.max(0, Math.min(1, (p.st - t0) / (t1 - t0)));
+      const moveIt = !(stay && Math.abs(S.x0[k] - gx) < 0.02);
+      const wx = moveIt ? lerp(S.x0[k], gx, ease(u)) : S.x0[k];
+      const lift = moveIt ? STOP.lift * Math.sin(Math.PI * u) : 0;
+      const wy = BONES.foot + lift + (S.on[k] ? 0 : Math.max(0, S.y0[k] - BONES.foot) * (1 - ease(u))); // 宙の足は止まった瞬間の高さから、置く場所に着く瞬間に床へ降ろす
+      prev[key] = ikLeg(hx, hy, (wx - px) * f, wy); delete raw[key]; lock[key] = null;
+    });
+    return prev;
+  }
+  if (p.state !== 'idle') prev._stop = null;
   for (const [key, hx] of [['legF', 0.04], ['legB', -0.04]]) {
     const L = prev[key];
     if (p.state !== 'run') { delete raw[key]; lock[key] = null; continue; }
@@ -407,6 +428,8 @@ export function smoothPose(prev, target, dt, p) {
     if (gx != null) { const q = ikLeg(hx, hy, gx, gy); L[0] = lerp(L[0], q[0], w); L[1] = lerp(L[1], q[1], w); }
     if (c >= 1) lock[key] = { x: px + a[0] * f, w: 1 }; // 目標で床に着いている間は、その場所を覚え直す
   }
+  if (p.state === 'run') prev._feet = ['legF', 'legB'].map((key, k) => { const q = legEnd(k ? -0.04 : 0.04, hy, prev[key]); return [px + q[0] * f, q[1]]; }); // 止まるときに使う（④）
+  else prev._feet = null;
   return prev;
 }
 // 描く前の補間をゲームの 1 歩（60Hz）ごとに進める（低い fps でも 60fps と同じ動き）。

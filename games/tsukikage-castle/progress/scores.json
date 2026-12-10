@@ -1,6 +1,6 @@
 {
   "game": "月影の魔城",
-  "updated": "2026-12-09T23:53:40Z",
+  "updated": "2026-12-10T00:20:24Z",
   "method": "headless Chromium（Playwright・GPU なしの描画）で公開物と同じビルドを開き、キーボードで実際に遊び（右へ進みながら跳ぶ・投げる 20 秒）、6 ステージ・ボス戦・iPad 相当の画面・3D 版を撮影して確かめた。自動テスト 21 件も毎回実行する。",
   "criteria": [
     {
@@ -122,7 +122,7 @@
       "name": "動き",
       "desc": "騎士と敵の動きを 32 の観点で実測して採点（足の位置の記録・グラフ・連続撮影）。点数は対象外を除いた平均の切り捨て",
       "score": 8,
-      "reason": "対象外 7 観点を除く 25 観点の平均 8.56。9 点は 歩き・方向転換・待機・上下半身連動・反応と重さ・視線・カメラ・足首つま先・口目・揺れ物・足音タイミング・重心・アニメ原則・低スペック、残り 11 観点 8。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com",
+      "reason": "対象外 7 観点を除く 25 観点の平均 8.60。9 点は 歩き・方向転換・待機・上下半身連動・接触・反応と重さ・視線・カメラ・足首つま先・口目・揺れ物・足音タイミング・重心・アニメ原則・低スペック、残り 10 観点 8。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・stop-steps",
       "plan": [
         "騎士は拾う動作を入れる（拾い物に触れた瞬間に手を伸ばす）。",
         "足音を床の材質（土・石・木・水たまり）で変え",
@@ -177,8 +177,9 @@
         },
         {
           "name": "接触",
-          "score": 8,
-          "reason": "走りの接地足は床の高さちょうどに止まり、めり込み p10 0cm。描く前の補間（smoothPose）の後に、目標のポーズで床に着いている足を目標と同じ場所へ合わせ直し（2 本の骨の逆運動学）、床を離れたばかりの足は着いていた場所から 0.1 秒かけて離す。補間ありの接地足の滑り p90 6.4→2.3cm（走り出しを含む。tests/movement.test.js で 3cm 未満、run-start-feet）。着地の足も床に合わせた（land-feet）。残り: 走り出しの最初のコマ（目標のポーズ自体）で足が 12cm 動く、止まるときは足を一歩ずつ置きに行かない"
+          "score": 9,
+          "reason": "走りの接地足は床の高さちょうどに止まり、めり込み p10 0cm。描く前の補間（smoothPose）の後に、目標のポーズで床に着いている足を目標と同じ場所へ合わせ直し（2 本の骨の逆運動学）、床を離れたばかりの足は着いていた場所から 0.1 秒かけて離す。補間ありの接地足の滑り p90 6.4→2.3cm（走り出しを含む。tests/movement.test.js で 3cm 未満、run-start-feet）。着地の足も床に合わせた（land-feet）。止まるときは足を一歩ずつ置きに行く（smoothPose の④）: 走りから止まった瞬間に床に着いていた足はその場所に残し、宙の足を先に立ち位置へ弧を描いて置き（0.12 秒・置く場所に着く瞬間に床へ降ろす）、続けて残した足を 7cm 持ち上げて立ち位置へ置き直す（0.12〜0.27 秒）。直す前は床の後ろ足が最大 18cm 引きずられ、宙の足は着いてから 6cm 滑っていた（止まる 0.6 秒の接地のまま滑った合計 5〜27cm → 2cm 以下）。tests/movement.test.js「接触（止まる）」で走る長さ 6 通り・床の足の滑り 1cm/コマ未満・置き直しで持ち上げる・床に入らない、stop-steps に直す前と後の足の跡。2D・3D の実際の画面でも止まるたびに働くのを確かめた。残り: 走り出しの最初のコマ（目標のポーズ自体）で足が 12cm 動く",
+          "updated": "2026-12-10T00:20:24Z"
         },
         {
           "name": "反応と重さ",
@@ -297,7 +298,7 @@
           "reason": "泳ぎがない（水は落ちると死ぬ）。空を飛ぶのは夜魔だけで、羽ばたきは別の観点で見る"
         }
       ],
-      "updated": "2026-12-09T23:53:40Z"
+      "updated": "2026-12-10T00:20:24Z"
     }
   ],
   "weekend": [
@@ -3067,6 +3068,24 @@
     {
       "at": "2026-12-09T23:53:40Z",
       "note": "動き: しゃがみの足を床に置き、腰を引いて重心を両足のまん中へ（重心 8→9、平均 8.56）",
+      "scores": {
+        "character": 10,
+        "art": 10,
+        "feel": 10,
+        "motion": 10,
+        "level": 10,
+        "enemies": 10,
+        "sound": 8,
+        "ui": 9,
+        "input": 9,
+        "vr": 9,
+        "perf": 9,
+        "movement": 8
+      }
+    },
+    {
+      "at": "2026-12-10T00:20:24Z",
+      "note": "動き: 止まるとき足を一歩ずつ置き直す（接触 8→9、平均 8.60）",
       "scores": {
         "character": 10,
         "art": 10,

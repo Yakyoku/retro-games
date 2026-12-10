@@ -30,3 +30,13 @@ test('地鳴り（毎 tick 0.08 以上に保つ）の間は 0.07 より下がら
   const e = envelope(120, 2, 120);
   for (let i = 60; i < 220; i++) assert.ok(e[i] >= 0.07, `${i}: ${e[i]}`);
 });
+
+test('揺れのずれは上限（SHAKE_CAP）を超えず、小さな揺れはほぼそのまま（自走 181）', async () => {
+  const { SHAKE_CAP, SHAKE_AMP } = await import('../shared/camera.js');
+  for (const shake of [0.05, 3]) {
+    const c = createCam(); let mx = 0, raw = 0;
+    for (let f = 0; f < 120; f++) { const v = camStep(c, 9, f === 0 ? shake : 0, 1 / 60); mx = Math.max(mx, Math.hypot(v.x - 16, v.y - c.y)); }
+    if (shake > 1) assert.ok(mx <= SHAKE_CAP + 1e-9, `強い揺れ ${mx}`);
+    else { const c2 = createCam(); c2.t = 0; const v = camStep(c2, 9, shake, 1 / 60); raw = shake * SHAKE_AMP * 1.6; assert.ok(mx < raw && mx > raw * 0.5, `小さな揺れ ${mx} / ${raw}`); }
+  }
+});

@@ -10,7 +10,8 @@ namespace SkywardRuins
     public class Hud : MonoBehaviour
     {
         RectTransform root, gameRect, touchRoot, radar;
-        Text score, hi, lives, area, weapons, message, sub, bindHelp;
+        PixelText score, hiNum;   // 得点・ハイスコアの数字はドット書体（2D のドット絵と揃える）
+        Text hi, lives, area, weapons, message, sub, bindHelp;
         Image airBtn, gndBtn, stickBase, stickKnob, airFill, gndFill;
         readonly List<(Text t, float until, Vector2 at)> popups = new List<(Text, float, Vector2)>();
         readonly Stack<Text> popupPool = new Stack<Text>();
@@ -35,9 +36,10 @@ namespace SkywardRuins
                 gameImage = gi.gameObject.AddComponent<RawImage>(); gameImage.raycastTarget = false;
             }
             var top = UIF.Rect("Top", gameRect, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -64), new Vector2(0, 0));
-            score = UIF.Txt(top, "", 26, TextAnchor.UpperLeft, UIF.Ink, "Score"); Pad(score, 10, 6);
+            score = Pix(top, 2.6f, UIF.Ink, "Score", 10, 9);   // ドット 2.6：幅 400 の狭い 2D 画面でも 9,999,990 と AREA が重ならない（tools/hud-fit.mjs）
             // HI は SCORE の下に（中央に置くと、狭い 2D 画面で SCORE・AREA と重なった。tools/hud-fit.mjs で確認）
-            hi = UIF.Txt(top, "", 20, TextAnchor.UpperLeft, UIF.Accent, "Hi"); Pad(hi, 10, 36);
+            hi = UIF.Txt(top, "", 20, TextAnchor.UpperLeft, UIF.Accent, "Hi"); Pad(hi, 10, 36);   // 練習・記録なしの日本語の表示
+            hiNum = Pix(top, 2.2f, UIF.Accent, "HiNum", 10, 38);
             area = UIF.Txt(top, "", 22, TextAnchor.UpperRight, UIF.Ink, "Area"); Pad(area, 10, 8);
             var bottom = UIF.Rect("Bottom", gameRect, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 0), new Vector2(0, 56));
             lives = UIF.Txt(bottom, "", 24, TextAnchor.LowerLeft, UIF.Ink, "Lives"); Pad(lives, 10, 8);
@@ -46,7 +48,7 @@ namespace SkywardRuins
             message.rectTransform.anchorMin = new Vector2(0, 0.55f); message.rectTransform.anchorMax = new Vector2(1, 0.7f);
             sub = UIF.Txt(gameRect, "", 24, TextAnchor.UpperCenter, UIF.Ink, "Sub");
             sub.rectTransform.anchorMin = new Vector2(0.05f, 0.40f); sub.rectTransform.anchorMax = new Vector2(0.95f, 0.55f);
-            foreach (var t in new[] { score, hi, area, lives, weapons, message, sub }) { var sh = t.gameObject.AddComponent<Shadow>(); sh.effectDistance = new Vector2(2, -2); sh.effectColor = new Color(0, 0, 0, 0.85f); }
+            foreach (var t in new Graphic[] { score, hiNum, hi, area, lives, weapons, message, sub }) { var sh = t.gameObject.AddComponent<Shadow>(); sh.effectDistance = new Vector2(2, -2); sh.effectColor = new Color(0, 0, 0, 0.85f); }
             bindHelp = UIF.Txt(root, "", 18, TextAnchor.LowerCenter, UIF.InkDim, "Help"); bindHelp.rectTransform.offsetMin = new Vector2(10, 6); bindHelp.rectTransform.offsetMax = new Vector2(-10, -6);
             { var sh = bindHelp.gameObject.AddComponent<Shadow>(); sh.effectDistance = new Vector2(1, -1); sh.effectColor = new Color(0, 0, 0, 0.8f); }   // 3D では地形の上に出るので影で読みやすく
 
@@ -70,6 +72,12 @@ namespace SkywardRuins
             if (db != null && db.softCircle != null) im.sprite = Sprite.Create(db.softCircle, new Rect(0, 0, db.softCircle.width, db.softCircle.height), new Vector2(0.5f, 0.5f));
             im.rectTransform.anchorMin = im.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
             return im;
+        }
+        static PixelText Pix(Transform p, float dot, Color c, string name, float x, float y)
+        {
+            var rt = UIF.Rect(name, p, Vector2.zero, Vector2.one, new Vector2(x, y), new Vector2(-x, -y));
+            var t = rt.gameObject.AddComponent<PixelText>(); t.dot = dot; t.color = c; t.raycastTarget = false; t.material = UIF.OnTop;
+            return t;
         }
         static void Pad(Text t, float x, float y) { t.rectTransform.offsetMin = new Vector2(x, y); t.rectTransform.offsetMax = new Vector2(-x, -y); }
 
@@ -139,9 +147,9 @@ namespace SkywardRuins
             if (sim == null) return;
             int hs = Mathf.Max(hiScore, sim.Score);
             // WebGL では毎フレームの文字列生成が GC の引っかかりになるので、表示内容が変わったときだけ作り直す
-            if (sim.Score != cScore) { cScore = sim.Score; score.text = $"SCORE {sim.Score:N0}"; }   // alloc-ok: 値が変わった時だけ
+            if (sim.Score != cScore) { cScore = sim.Score; score.Text = "SCORE " + sim.Score.ToString("N0", System.Globalization.CultureInfo.InvariantCulture); }   // alloc-ok: 値が変わった時だけ
             int hiKey = tutorial ? -1 : (Session.difficulty == Difficulty.Practice ? -2 : hs);
-            if (hiKey != cHi) { cHi = hiKey; hi.text = tutorial ? "操作練習" : (hiKey == -2 ? "練習（記録なし）" : $"HI {hs:N0}"); }   // alloc-ok: 値が変わった時だけ
+            if (hiKey != cHi) { cHi = hiKey; bool num = !tutorial && hiKey != -2; hi.text = num ? "" : (tutorial ? "操作練習" : "練習（記録なし）"); hiNum.Text = num ? "HI " + hs.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) : ""; }   // alloc-ok: 値が変わった時だけ
             int areaKey = sim.AreaIndex * 1000 + sim.Loop;
             if (areaKey != cArea) { cArea = areaKey; area.text = $"AREA {sim.AreaIndex + 1}/16\n<size=18>{sim.Area.profile.nameJa}" + (sim.Loop > 0 ? $"  周回 {sim.Loop + 1}" : "") + "</size>"; }   // alloc-ok: 値が変わった時だけ
             if (sim.Lives != cLives) { cLives = sim.Lives; lives.text = "残機 " + (sim.Lives <= 3 ? new string('▲', Mathf.Max(0, sim.Lives)) : $"▲×{sim.Lives}"); }   // 4 機以上は ▲×N（右下の小行と重ならない幅）   // alloc-ok: 値が変わった時だけ

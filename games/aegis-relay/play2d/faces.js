@@ -6,6 +6,7 @@ export const FACES = { scout: [[-1.7, 2.3, 1.25], [1.7, 2.3, 1.25]], weaver: [[0
 export function eyeLayout(type, portrait) {
   const eyes = FACES[type]; if (!eyes) return null;
   const two = eyes.length > 1;
-  const big = portrait ? 1 : two ? 1.15 : type === 'twinM' ? 1.15 : type === 'spinner' || type === 'slicer' ? 1.6 : 1.3, spread = portrait || !two ? 1 : 1.1;
+  const small = type === 'scout' || type === 'diver'; // 182 回目: 目のいちばん小さい 2 種（720p で 3.1〜3.2px）は少し大きく・離す
+  const big = portrait ? 1 : small ? 1.27 : two ? 1.15 : type === 'twinM' ? 1.15 : type === 'spinner' || type === 'slicer' ? 1.6 : 1.3, spread = portrait || !two ? 1 : small ? 1.2 : 1.1;
   return eyes.map(([x, y, r]) => [x * spread, y, r * big]);
 }

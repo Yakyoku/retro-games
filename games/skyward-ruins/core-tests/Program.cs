@@ -173,11 +173,45 @@ static class Program
         Check(hv.hurt <= 0, "flinch wears off");
     }
 
+    static void TestPixelFont()
+    {
+        // HUD に出す文字（得点・ハイスコアの数字、桁区切り、見出し）がすべて表にある
+        foreach (var str in new[] { "SCORE 1,234,567", "HI 9,876,543" }) Check(str.All(PixelFont.Has), "pixel font has every char of " + str);
+        // 数字 10 字の形がすべて違い、空白以外は少なくとも 1 ドットある
+        var shapes = new HashSet<string>();
+        foreach (char c in PixelFont.Chars)
+        {
+            var sb = new System.Text.StringBuilder();
+            for (int y = 0; y < PixelFont.H; y++) for (int x = 0; x < PixelFont.W; x++) sb.Append(PixelFont.Dot(c, x, y) ? '#' : '.');
+            string sh = sb.ToString();
+            if (c != ' ') Check(sh.Contains('#'), $"pixel glyph '{c}' has dots");
+            if (char.IsDigit(c)) shapes.Add(sh);
+        }
+        Check(shapes.Count == 10, "pixel digits are all distinct");
+        Check(!PixelFont.Dot('?', 0, 0) && PixelFont.Width("SCORE 0") == 7 * PixelFont.Advance - 1, "unknown char is blank and width is advance-based");
+    }
+
+    static void PixelFontSample(string path)
+    {
+        // 見本：1 行 1 文字列、'#' と '.' のドット絵（tools/preview で画像にする）
+        var lines = new List<string>();
+        foreach (var str in new[] { "SCORE 1,234,567", "HI 50,000", "0123456789" })
+            for (int y = 0; y < PixelFont.H; y++)
+            {
+                var sb = new System.Text.StringBuilder();
+                for (int i = 0; i < str.Length; i++) for (int x = 0; x < PixelFont.Advance; x++) sb.Append(PixelFont.Dot(str[i], x, y) ? '#' : '.');
+                lines.Add(sb.ToString()); if (y == PixelFont.H - 1) lines.Add("");
+            }
+        System.IO.File.WriteAllLines(path, lines);
+    }
+
     static int Main(string[] args)
     {
+        if (args.Length > 1 && args[0] == "pixelfont") { PixelFontSample(args[1]); return 0; }
         if (args.Length > 0 && args[0] == "curve") { Curve(); return 0; }
         if (args.Length > 0 && args[0] == "motion") { Motion.Run(T, Areas, Bot); return 0; }
         if (args.Length > 0 && args[0] == "preview") { Preview.BotProxy = Bot; Preview.Run(args.Length > 1 ? args[1] : "preview"); return 0; }
+        Run("pixel font", TestPixelFont);
         Run("stage data", TestStage);
         Run("movement", TestMovement);
         Run("air/ground separation", TestWeaponSeparation);

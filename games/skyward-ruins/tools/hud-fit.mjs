@@ -19,6 +19,13 @@ const b = await chromium.launch(); const p = await b.newPage();
 await p.setContent(`<style>@font-face{font-family:S;src:url(data:font/ttf;base64,${font})}span{font-family:S;white-space:pre}</style><span id=s></span>`);
 const W = {};
 for (const [k, [t, size]] of Object.entries(cases)) W[k] = await p.evaluate(([t, size]) => { const s = document.getElementById('s'); s.style.fontSize = size + 'px'; s.textContent = t; return s.getBoundingClientRect().width; }, [t, size]);
+// 得点・ハイスコアの数字はドット書体（Core/PixelFont・Runtime/UI/PixelText）：幅 = (文字数 × 字送り − 1) × ドットの大きさ
+{
+  const pf = fs.readFileSync(path.join(here, '../unity/SkywardRuins/Assets/SkywardRuins/Core/PixelFont.cs'), 'utf8');
+  const hud = fs.readFileSync(path.join(here, '../unity/SkywardRuins/Assets/SkywardRuins/Runtime/UI/Hud.cs'), 'utf8');
+  const adv = +pf.match(/Advance = (\d+)/)[1], dot = n => +hud.match(new RegExp('Pix\\(top, ([\\d.]+)f, [^,]+, "' + n + '"'))[1];
+  W.score = (cases.score[0].length * adv - 1) * dot('Score'); W.hi = (cases.hi[0].length * adv - 1) * dot('HiNum');
+}
 // 中央の説明（Hud.sub：幅 90%・高さ 15%・24px）が、決められた帯に収まるか
 const subs = ['緑の門\n操作練習：移動 → 対空 → 対地 の順にためしてください', '右下の下のボタン（対地）で照準の下の地上物を爆撃しよう', 'South（×/A）ボタン（対地）で照準の下の地上物を爆撃しよう',
   '照準が金色に点滅したら、その下に何かが埋まっている', '大型要塞 接近 — コアが開いた瞬間に対地攻撃', '地中から石柱が現れた — さらに爆撃で破壊', '次の周回へ。敵の弾が少し速くなります'];

@@ -26,6 +26,7 @@ export class TouchSticks {
     addEventListener('pointercancel', (e) => this.up(e), opt);
     addEventListener('blur', () => this.releaseAll());
     addEventListener('orientationchange', () => this.releaseAll());
+    if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', () => this.releaseAll());
     document.addEventListener('visibilitychange', () => this.releaseAll());
   }
 

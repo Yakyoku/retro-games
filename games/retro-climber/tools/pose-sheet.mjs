@@ -1,5 +1,5 @@
 // 鉄骨レスキュー — 動きのコマ並べ（「動き」観点の連続スクショ）。本物のモデル（models.js）を論理と同じ状態で動かし、横に並べて 1 枚に撮る。
-// 使い方（ビルド後）: node games/retro-climber/tools/pose-sheet.mjs [run|turn|stepturn|bonk|jump|hit|climb|hands|gaze|idle|faces|all] → progress/shots/pose-<名前>.jpg
+// 使い方（ビルド後）: node games/retro-climber/tools/pose-sheet.mjs [run|turn|stepturn|bonk|grab|jump|hit|climb|hands|gaze|idle|faces|all] → progress/shots/pose-<名前>.jpg
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { join, extname, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,7 +15,7 @@ await page.route(O + '/**', (r) => { let p = new URL(r.request().url()).pathname
 await page.goto(O + '/build-info.json');
 await page.setContent('<!doctype html><html><body style="margin:0;background:#20262e"><canvas id="c" width="1600" height="420"></canvas></body></html>');
 await page.addScriptTag({ type: 'importmap', content: JSON.stringify({ imports: { three: O + '/vendor/three/three.module.js', 'three/addons/': O + '/vendor/three/addons/' } }) });
-const names = want === 'all' ? ['run', 'turn', 'stepturn', 'bonk', 'jump', 'hit', 'climb', 'hands', 'gaze', 'idle', 'faces'] : [want];
+const names = want === 'all' ? ['run', 'turn', 'stepturn', 'bonk', 'grab', 'jump', 'hit', 'climb', 'hands', 'gaze', 'idle', 'faces'] : [want];
 for (const name of names) {
   const labels = await page.evaluate(async ([name, O]) => {
     const THREE = await import('three');
@@ -61,6 +61,16 @@ for (const name of names) {
         if (v) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 12), bm); b.position.set(X + v[0] * 0.55, 0.85 + v[1] * 0.6, 0.3); sc.add(b); }
         labels.push(lb); });
       cam.left = -4.4; cam.right = 4.4; cam.top = 1.6; cam.bottom = -0.1; cam.updateProjectionMatrix(); r.render(sc, cam); return labels.concat(['', '', '']);
+    }
+    // ハンマーをつかむ: 取った瞬間から 0.35 秒（手を伸ばしてつかみ、頭の上へ掲げて見上げる → 構えへ）
+    if (name === 'grab') {
+      const B = { state: 'ground', vy: 0, moving: false, walkPhase: 0, climbPhase: 0, swingT: 0, landT: 0, pullT: 0, deadT: 0, facing: 1 };
+      const labels = [];
+      [-1, 0, 3, 7, 11, 15, 19, 30].forEach((f, i) => { const h = makeHero(); h.rotation.y = 0.62;
+        for (let k = 0; k < 40; k++) poseHero(h, { ...B, hammer: 0 }, 1 / 60);
+        for (let k = 0; k <= f; k++) poseHero(h, { ...B, hammer: 8, grabT: Math.max(0, 0.35 - k / 60) }, 1 / 60);
+        h.position.set((i - 3.5) * 1.1, 0, 0); sc.add(h); labels.push(f < 0 ? '取る前' : `${f}f`); });
+      cam.top = 1.75; cam.bottom = -0.05; cam.updateProjectionMatrix(); r.render(sc, cam); return labels;
     }
     // 頭を梁にぶつけた: 跳び上がりで頭が当たった瞬間から 0.3 秒（首をすくめる・安全帽がぐらつく・目をつぶる）
     if (name === 'bonk') {

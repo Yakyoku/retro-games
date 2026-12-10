@@ -368,6 +368,10 @@ export function poseHero(h, s, dt) {
       bodyY = Math.abs(Math.sin(t * 6)) * 0.12;
     }
   }
+  // ハンマーをつかむ: 手前の手を宙のハンマーへ伸ばしてつかみ（前半）、頭の上へ掲げて見上げる（後半）。そのあと構えに戻る
+  if (s.grabT > 0 && s.state !== 'dead' && !(s.swingT > 0)) { const k = 1 - s.grabT / 0.35, e = Math.sin(Math.PI * Math.min(1, k * 1.15));
+    set(near.sh, -1.6 - 1.25 * e, 0, near.s * (0.15 + 0.2 * e), 30); set(near.el, -0.6 * (1 - e) - 0.1, 0, 0, 30);
+    set(u.head, -0.35 * e, tgt.get(u.head)?.[1] ?? 0, 0, 24); }
   // 頭を梁にぶつけた: 首をすくめて頭が下へはじかれ、肩が上がり、安全帽がぐらつく（0.3 秒）。目はぎゅっとつぶる
   const bonk = s.bonkT > 0 && s.state !== 'dead' ? Math.sin(Math.PI * Math.min(1, (0.3 - s.bonkT) / 0.3 * 1.3 + 0.08)) : 0;
   if (bonk > 0) { set(u.head, 0.5 * bonk, 0, Math.sin(t * 37) * 0.12 * bonk, 34); set(u.torso, 0.22 * bonk, 0, 0, 30);

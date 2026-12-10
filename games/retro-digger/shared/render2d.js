@@ -294,7 +294,8 @@ export function createRenderer2D(canvas) {
         Object.assign(st, { state: 'swell', amt: 1, recovering: false, punch: pp.punch, hopW: 0 });
         const xx = x + pp.jit * S * SPR;
         if (e.type === 'chaser') drawChaser(ctx, xx, y, S * SPR, st, t); else drawFire(ctx, xx, y, S * SPR, st, t);
-        ctx.save(); ctx.globalAlpha = 0.75 * pp.flash; ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(xx, y, S * SPR * 0.38 * 1.95 * (1 + pp.punch), 0, 7); ctx.fill(); ctx.restore();
+        // 自走 154 回目: 白い光を円から、その敵の形（ボイランは釜・煙突・足）どおりの白い光と、ひと回り大きな淡い光の縁に（以前は丸い光でボイランの形と合わなかった）
+        popFlash(ctx, xx, y, S * SPR, st, t, pp.flash, e.type === 'chaser' ? drawChaser : drawFire);
         continue;
       }
       if (e.type === 'chaser') drawChaser(ctx, x, y, S * SPR, st, t); else drawFire(ctx, x, y, S * SPR, st, t);
@@ -553,6 +554,18 @@ export function shade(hex, k) {
 export { PAL };
 
 // 真上の岩が揺れ始めた／落ちてくる敵の「怖がり度」0〜1（見上げて汗をかき、震える。12/9: 頭上の岩に誰も反応していなかった）
+// 破裂の白い光を敵の形で描く（別のキャンバスに敵を描き、その上だけを白で塗る → 本体に重ねる・少し大きくして淡い縁）
+const FLASH = { c: null };
+export function popFlash(ctx, x, y, size, st, t, a, draw) {
+  if (a <= 0.01 || typeof document === 'undefined') return;
+  const n = Math.ceil(size * 3.2), c = FLASH.c || (FLASH.c = document.createElement('canvas'));
+  if (c.width < n || c.height < n) { c.width = n; c.height = n; }
+  const k = c.getContext('2d'); k.setTransform(1, 0, 0, 1, 0, 0); k.globalCompositeOperation = 'source-over'; k.globalAlpha = 1; k.clearRect(0, 0, c.width, c.height);
+  draw(k, n / 2, n / 2, size, st, t);
+  k.globalCompositeOperation = 'source-atop'; k.fillStyle = '#ffffff'; k.fillRect(0, 0, n, n); k.globalCompositeOperation = 'source-over';
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.3 * a; const g = 1.14; ctx.drawImage(c, 0, 0, n, n, x - n * g / 2, y - n * g / 2, n * g, n * g); ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = 0.8 * a; ctx.drawImage(c, 0, 0, n, n, x - n / 2, y - n / 2, n, n); ctx.restore();
+}
 export function rockFright2d(g, e) {
   if (!e.alive || e.state === 'ghost' || e.state === 'ghostWarn' || e.state === 'pop' || e.state === 'crushed') return 0;
   let f = 0;

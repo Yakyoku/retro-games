@@ -5,6 +5,12 @@ import { C } from '../core/config.js';
 import { parSec } from '../core/game.js';
 import { STAGES } from '../core/stages.js';
 
+/** HUD の面の名前の後ろに出す経過秒と目標（★★★が取れる間は金色、ミスか時間切れで灰色） */
+export function parClock(g) {
+  const sec = Math.floor(g.stageTicks / 60), par = parSec(g.def), lost = g.stageMisses > 0 || sec > par;
+  return ` <span class="pclock${lost ? ' lost' : ''}" aria-label="${sec}びょう もくひょう ${par}びょう">★${sec}/${par}</span>`;
+}
+
 /** 面の始まりに出す星 3 つの条件（目標時間は面ごと。parSec） */
 export function parLine(def) { return `★★★＝ミスなし・${parSec(def)}[秒|びょう][以内|いない]`; }
 
@@ -88,7 +94,7 @@ export class DomUI {
     const set = (id, html) => { if (this.cache[id] !== html) { this.cache[id] = html; this.$(id).innerHTML = html; } };
     set('h-score', String(g.score).padStart(6, '0'));
     const st = g.kind === 'bonus' ? `ボーナス　${ruby('[' + stripR(g.bonus.def.name) + '|' + g.bonus.def.ruby + ']')}　<b>${Math.ceil(g.bonus.t / 60)}</b>${ruby('[秒|びょう]')}` :
-      g.def.lesson ? ruby(g.def.name) : `${g.def.number}${ruby('[面|めん]')}／12　${ruby(`[${g.def.name}|${g.def.ruby}]`)}`;
+      g.def.lesson ? ruby(g.def.name) : `${g.def.number}${ruby('[面|めん]')}<span class="of12">／12</span><span class="sname">　${ruby(`[${g.def.name}|${g.def.ruby}]`)}</span>${parClock(g)}`;
     set('h-stage', st);
     const lives = Number.isFinite(g.lives) ? '<i class="life"></i>'.repeat(Math.max(0, g.lives)) : '∞';
     set('h-lives', lives);

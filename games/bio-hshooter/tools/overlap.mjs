@@ -22,7 +22,7 @@ for (let i = 0; i < STAGES.length; i++) for (const seed of SEEDS) {
     }
     for (let a = 0; a < en.length; a++) for (let b = a + 1; b < en.length; b++) {
       const A = en[a], B = en[b];
-      if (Math.hypot(A.x - B.x, A.y - B.y) < ((A.r || 0.5) + (B.r || 0.5)) * 0.6) { const key = [A.type, B.type].sort().join('+'); out.pairs[key] = (out.pairs[key] || 0) + 1; out.total.pairTicks++; if (!A.anchored && !B.anchored && !A.parts && !B.parts && A.t > 30 && B.t > 30) out.total.free++; }
+      if (Math.hypot(A.x - B.x, A.y - B.y) < ((A.r || 0.5) + (B.r || 0.5)) * 0.6) { const key = [A.type, B.type].sort().join('+'); out.pairs[key] = (out.pairs[key] || 0) + 1; out.total.pairTicks++; if (!A.anchored && !B.anchored && !A.parts && !B.parts && A.t > 30 && B.t > 30) { out.total.free++; out.freePairs = out.freePairs || {}; out.freePairs[key] = (out.freePairs[key] || 0) + 1; } }
     }
   }
 }
@@ -31,4 +31,5 @@ console.log(`地形へのめり込み: ${T.inT} / ${T.on} tick（${(100 * T.inT 
 for (const [t, k] of Object.entries(out.terrain).sort((a, b) => b[1].inT / b[1].on - a[1].inT / a[1].on)) console.log(`  ${t.padEnd(10)} ${(100 * k.inT / k.on).toFixed(2).padStart(6)}%（${k.inT}/${k.on}）${DETAIL ? ' ' + k.where.join(' / ') : ''}`);
 console.log(`敵どうしの重なり: ${T.pairTicks} 組×tick（画面の敵 1 体×tick あたり ${(T.pairTicks / Math.max(1, T.enemyTicks)).toFixed(4)}）`);
 console.log(`  うち飛ぶ敵どうし（地形に付く敵・節のある敵・生まれて 0.5 秒以内を除く）: ${T.free}（1 体×tick あたり ${(T.free / Math.max(1, T.enemyTicks)).toFixed(4)}）`);
+console.log('  飛ぶ敵どうしの内訳: ' + Object.entries(out.freePairs || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join('・'));
 for (const [k, v] of Object.entries(out.pairs).sort((a, b) => b[1] - a[1]).slice(0, 12)) console.log(`  ${k.padEnd(22)} ${v}`);

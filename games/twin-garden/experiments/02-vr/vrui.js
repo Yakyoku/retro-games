@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { C } from '/shared/core/config.js';
 import { parSec } from '/shared/core/game.js';
 import { MARKS, MARK_ORDER } from '/shared/ui/marks.js';
-import { rubyAuto, parLine, starHint } from '/shared/ui/dom-ui.js';
+import { bannerText } from '/shared/ui/banner-lines.js';
 import { segs, fitLine as fitLineFont } from '/shared/ui/textfit.js';
 
 /** VR の文字の大きさ（tools/vr-text-audit.mjs で目から見た角度を点検: 本文 1.0 度・読みがな 0.6 度以上）。
@@ -185,23 +185,14 @@ export class VRUI {
       const c = this.ban.g; c.clearRect(0, 0, 1024, 300);
       if (lines.length) {
         c.fillStyle = 'rgba(6,14,10,0.75)'; rr(c, 10, 10, 1004, 280, 36); c.fill();
-        rubyText(c, lines[0], 512, 120, 66, 'center', /ミス|ゲームオーバー/.test(lines[0]) ? '#ff9a9a' : '#ffd36b', 900);
-        lines.slice(1, 3).forEach((l, i) => rubyText(c, l, 512, 196 + i * 56, 32, 'center', '#fff', 600));
+        // 本文が 3 行（練習の説明・クリアの補足つき）のときは見出しを小さく上へ詰める
+        const many = lines.length > 3;
+        rubyText(c, lines[0], 512, many ? 82 : 120, many ? 54 : 66, 'center', /ミス|ゲームオーバー/.test(lines[0]) ? '#ff9a9a' : '#ffd36b', 900);
+        lines.slice(1, 4).forEach((l, i) => rubyText(c, l, 512, (many ? 140 : 196) + i * 56, 32, 'center', '#fff', 600));
       }
       this.ban.tex.needsUpdate = true;
     }
   }
 }
 
-export function bannerLines(g) {
-  const L = [];
-  if (g.phase === 'intro') { if (g.def.lesson) { L.push(g.def.name); L.push(rubyAuto(g.def.steps[0]), rubyAuto(g.def.steps[1])); } else { L.push(`${g.def.number}[面|めん]　[${g.def.name}|${g.def.ruby}]`); L.push(rubyAuto(g.def.tip)); L.push(parLine(g.def)); } }
-  else if (g.phase === 'bonusIntro') { L.push(`ボーナス　[${g.bonus.def.name}|${g.bonus.def.ruby}]`); L.push(rubyAuto(g.bonus.def.tip)); }
-  else if (g.phase === 'clear') { L.push(g.stars ? `クリア！ ${'★'.repeat(g.stars)}${'☆'.repeat(3 - g.stars)}` : 'クリア！'); if (g.stars) { L.push(`${Math.round(g.stageTicks / 60)}[秒|びょう]（[目標|もくひょう] ${parSec(g.def)}[秒|びょう]）・ミス ${g.stageMisses}`); if (starHint(g)) L.push(starHint(g)); } if (g.pendingBonus) L.push('[宝|たから]がそろった！　ボーナスへ'); }
-  else if (g.phase === 'miss') { L.push('ミス'); if (g.lastMiss) L.push(g.lastMiss.cause === 'energy' ? 'エネルギーが0になった' : '[敵|てき]にさわった'); if (Number.isFinite(g.lives) && g.lives > 0) L.push(`[残機|ざんき] ${g.lives}　[面|めん]の[最初|さいしょ]から`); }
-  else if (g.phase === 'bonusEnd') L.push(`${g.bonus.great ? 'すごい！ ' : ''}ボーナス ${g.bonus.points}[点|てん]`);
-  else if (g.phase === 'gameover') L.push('ゲームオーバー');
-  else if (g.phase === 'complete') L.push(g.mode === 'arcade' ? '[全|ぜん]12[面|めん]クリア！' : 'クリア！');
-  else if (g.kind === 'bonus' && g.bonus.type === 'memory' && g.bonus.showT > 0) L.push('[光|ひか]った[場所|ばしょ]を[覚|おぼ]えよう');
-  return L;
-}
+export function bannerLines(g) { return bannerText(g); }

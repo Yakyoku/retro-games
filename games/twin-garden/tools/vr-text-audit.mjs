@@ -54,6 +54,11 @@ const res = await page.evaluate(async ({ LIMITS }) => {
   const L1 = grab(); keep('hud', L1.filter((q) => q.panel === 'hud')); keep('ban:intro', L1.filter((q) => q.panel === 'ban'));
   v.ban.key = ''; v.hud(fake({ phase: 'miss', lastMiss: { cause: 'enemy' }, lives: 2 })); keep('ban:miss', grab().filter((q) => q.panel === 'ban'));
   v.ban.key = ''; v.hud(fake({ phase: 'clear', stars: 3, stageTicks: 3000, stageMisses: 0, pendingBonus: true })); keep('ban:clear', grab().filter((q) => q.panel === 'ban'));
+  // 本文 3 行の帯（練習の説明・星 2 つのクリア＋ボーナスへ）とボーナスの始まり
+  const { LESSONS } = await import('/shared/core/stages.js');
+  for (const [i, d] of LESSONS.entries()) { v.ban.key = ''; v.hud(fake({ phase: 'intro', def: d })); keep('ban:lesson' + (i + 1), grab().filter((q) => q.panel === 'ban')); }
+  v.ban.key = ''; v.hud(fake({ phase: 'clear', stars: 2, stageTicks: 12000, stageMisses: 1, pendingBonus: true })); keep('ban:clear4', grab().filter((q) => q.panel === 'ban'));
+  v.ban.key = ''; v.hud(fake({ phase: 'bonusIntro', bonus: { def: { name: '記憶の宝', ruby: 'きおくのたから', tip: '[光|ひか]った[場所|ばしょ]を[覚|おぼ]えて[囲|かこ]もう' } } })); keep('ban:bonus', grab().filter((q) => q.panel === 'ban'));
   const menuH = {};
   // 板の大きさは描いたときの canvas の高さで決まるので、メニューは種類ごとに描き直してから測る
   const cases = [];

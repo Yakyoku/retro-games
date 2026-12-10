@@ -446,9 +446,9 @@ export function createActors(R, A, fx, terrain) {
       c.fillStyle = '#0a0612'; c.beginPath(); c.arc(ex, ey, r * 1.22, 0, TAU); c.fill();
       if (fl > 0.25) { c.strokeStyle = '#fff'; c.lineWidth = r * 0.4; c.lineCap = 'round'; c.beginPath(); c.moveTo(ex - r * 0.7, ey - r * 0.5); c.lineTo(ex + r * 0.5, ey); c.lineTo(ex - r * 0.7, ey + r * 0.5); c.stroke(); continue; } // 撃たれた: ぎゅっと目をつぶる
       c.fillStyle = moodC(m, WHITE, MADW); c.beginPath(); c.arc(ex, ey, r * (1 + 0.08 * m), 0, TAU); c.fill();
-      c.fillStyle = moodC(m, [120, 14, 30], [208, 24, 24]); /* 158 回目: ふだんの瞳も暗い赤（味方の ARC の丸い青い目と分ける） */ c.beginPath();
+      c.fillStyle = F.portrait ? moodC(m, [120, 14, 30], [208, 24, 24]) : moodC(m, [64, 4, 16], [196, 18, 20]); /* 188 回目: プレイ中は瞳を暗く大きく（小さくても「にらむ目」に読める）。158 回目: ふだんの瞳も暗い赤（味方の ARC の丸い青い目と分ける） */ c.beginPath();
       { const pxp = ex + (dx / d) * r * 0.42, pyp = ey + (dy / d) * r * 0.42, ps = PUPIL[e.type]; /* 186 回目: 種類ごとに瞳の形を変える（spinner は縦の細い瞳、slicer は横、twin は輪）。小さくても種類の個性が出る */
-        if (ps === 'v') c.ellipse(pxp, pyp, r * 0.2, r * 0.62, -rot, 0, TAU); else if (ps === 'h') c.ellipse(pxp, pyp, r * 0.62, r * 0.2, -rot, 0, TAU); else c.arc(pxp, pyp, r * 0.5, 0, TAU);
+        if (ps === 'v') c.ellipse(pxp, pyp, r * 0.2, r * 0.62, -rot, 0, TAU); else if (ps === 'h') c.ellipse(pxp, pyp, r * 0.62, r * 0.2, -rot, 0, TAU); else c.arc(pxp, pyp, r * (F.portrait ? 0.5 : 0.6), 0, TAU);
         c.fill(); if (ps === 'o') { c.fillStyle = moodC(m, WHITE, MADW); c.beginPath(); c.arc(pxp, pyp, r * 0.22, 0, TAU); c.fill(); } }
       c.fillStyle = '#fff'; c.beginPath(); c.arc(ex + (dx / d) * r * 0.42 - r * 0.18, ey + (dy / d) * r * 0.42 - r * 0.2, r * 0.16, 0, TAU); c.fill();
       if (!two) { c.save(); c.beginPath(); c.arc(ex, ey, r * 1.22, 0, TAU); c.clip(); const lt = ey - r * lerp(0.42, 0.12, m); c.fillStyle = '#0a0612'; c.beginPath(); c.moveTo(ex - r * 1.3, lt - r * 0.18); c.lineTo(ex + r * 1.3, lt + r * 0.18 * (m * 2 - 1)); c.lineTo(ex + r * 1.3, ey - r * 1.4); c.lineTo(ex - r * 1.3, ey - r * 1.4); c.closePath(); c.fill(); c.restore(); } // 169 回目: 一つ目の敵にも上まぶた（半分閉じた鋭い目。突進・射撃の前はさらに下がる）。二つ目の敵のまゆと目の描き方をそろえる

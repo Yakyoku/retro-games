@@ -160,7 +160,16 @@ export class App {
     this.ui.showMenu(def, this.focus, this);
     if (id === 'title' && !this.game && this.audio.ready) this.audio.playSong('title');
   }
-  refreshMenu() { if (this.menuDef) { this.menuDef = buildMenu(this, this.menuId); this.ui.showMenu(this.menuDef, this.focus, this); } }
+  refreshMenu() {
+    if (!this.menuDef) return;
+    // 作り直すと項目の数が変わることがある（VR を終えると「VRを終わる」などが消える）。同じ項目を選んだままにし、
+    // 無ければ先頭（一時停止なら「再開」）へ。範囲の外のままだと何も選ばれず、末尾へ寄せると「タイトルへ」を続けて押しかねない
+    const was = this.menuDef.items[this.focus]?.label;
+    this.menuDef = buildMenu(this, this.menuId);
+    const same = this.menuDef.items.findIndex((it) => it.label === was);
+    this.focus = same >= 0 ? same : 0;
+    this.ui.showMenu(this.menuDef, this.focus, this);
+  }
 
   // ───────── 進行 ─────────
   startGame(difficulty, mode, stage = 0) {

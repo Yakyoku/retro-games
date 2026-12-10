@@ -1,5 +1,5 @@
 // 鉄骨レスキュー — 動きのコマ並べ（「動き」観点の連続スクショ）。本物のモデル（models.js）を論理と同じ状態で動かし、横に並べて 1 枚に撮る。
-// 使い方（ビルド後）: node games/retro-climber/tools/pose-sheet.mjs [run|turn|jump|hit|climb|hands|gaze|idle|faces|all] → progress/shots/pose-<名前>.jpg
+// 使い方（ビルド後）: node games/retro-climber/tools/pose-sheet.mjs [run|turn|stepturn|jump|hit|climb|hands|gaze|idle|faces|all] → progress/shots/pose-<名前>.jpg
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { join, extname, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,7 +15,7 @@ await page.route(O + '/**', (r) => { let p = new URL(r.request().url()).pathname
 await page.goto(O + '/build-info.json');
 await page.setContent('<!doctype html><html><body style="margin:0;background:#20262e"><canvas id="c" width="1600" height="420"></canvas></body></html>');
 await page.addScriptTag({ type: 'importmap', content: JSON.stringify({ imports: { three: O + '/vendor/three/three.module.js', 'three/addons/': O + '/vendor/three/addons/' } }) });
-const names = want === 'all' ? ['run', 'turn', 'jump', 'hit', 'climb', 'hands', 'gaze', 'idle', 'faces'] : [want];
+const names = want === 'all' ? ['run', 'turn', 'stepturn', 'jump', 'hit', 'climb', 'hands', 'gaze', 'idle', 'faces'] : [want];
 for (const name of names) {
   const labels = await page.evaluate(async ([name, O]) => {
     const THREE = await import('three');
@@ -87,6 +87,7 @@ for (const name of names) {
     for (let i = 0; i < 30; i++) core.step(g, {});
     const plan = name === 'run' ? [[1, 0], [1, 2], [1, 4], [1, 8], [1, 20], [0, 4], [0, 8], [0, 12]]
       : name === 'turn' ? [[1, 30], [-1, 1], [-1, 2], [-1, 3], [-1, 4], [-1, 6], [-1, 9], [-1, 20]]
+      : name === 'stepturn' ? [[0, 30], [-1, 1], [0, 2], [0, 2], [0, 3], [0, 3], [0, 4], [0, 20]]   // その場の向き変え（左を一瞬だけ押す）: 足の踏み替え
       : [[0, 10], ['j', 1], ['j', 8], ['j', 12], ['j', 12], ['j', 12], ['j', 4], ['j', 6]];
     const heroes = [], labels = []; let tick = 0;
     // 各コマ: 指定の入力で指定 tick 進め、その状態のポーズを（表示と同じ向きの式で）1/60 秒ずつ追いかけて作る

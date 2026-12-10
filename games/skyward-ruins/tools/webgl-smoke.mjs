@@ -42,18 +42,36 @@ try {
   // タイトル → ゲーム開始（決定キー）。メニューの作りが変わっても、Enter と Z の両方を送る
   for (const k of ['Enter', 'KeyZ', 'Enter']) { await page.keyboard.press(k); await page.waitForTimeout(800); }
   const cdp = await page.context().newCDPSession(page);
-  for (const [label, rate] of [['通常', 1], ['CPU 4 倍遅く', 4], ['CPU 6 倍遅く', 6]]) {
+  // RATES=1,4,4,6 のように指定すると同じ遅さを何度も測れる（ぶれの大きさを見る）
+  const rates = (process.env.RATES || '1,4,6').split(',').map(Number);
+  for (const [pi, rate] of rates.entries()) { const label = rate === 1 ? '通常' : `CPU ${rate} 倍遅く`;
+    // ゲームが <html data-sr-flow> で状態を知らせるビルドなら、遊んでいない（タイトル・結果）ときは始め直してから測る
+    const flowNow = () => page.evaluate(() => document.documentElement.getAttribute('data-sr-flow'));
+    for (let tries = 0; tries < 12; tries++) {
+      const f = await flowNow();
+      if (f === null || f === 'playing') break;
+      await page.keyboard.press(f === 'paused' ? 'Escape' : 'Enter'); await page.waitForTimeout(f === 'title' ? 2500 : 900);
+    }
     await cdp.send('Emulation.setCPUThrottlingRate', { rate });
     // 撃ちながら左右に動く（20 秒）。その間の描画フレームの間隔を数える
-    const fpsP = page.evaluate(ms => new Promise(res => { const t = []; const t0 = performance.now(); (function f(now) { t.push(now); if (now - t0 < ms) requestAnimationFrame(f); else res(t); })(t0); }), 20000);
+    const fpsP = page.evaluate(ms => new Promise(res => { const t = [], fl = []; const t0 = performance.now(); const el = document.documentElement; (function f(now) { t.push(now); fl.push(el.getAttribute('data-sr-flow')); if (now - t0 < ms) requestAnimationFrame(f); else res({ t, fl }); })(t0); }), 20000);
     const keys = page.evaluate(ms => new Promise(res => { const c = document.getElementById('unity-canvas'); let i = 0; const send = (type, code) => c.dispatchEvent(new KeyboardEvent(type, { code, key: code, bubbles: true }));
       const id = setInterval(() => { const dir = (i++ % 8) < 4 ? 'ArrowLeft' : 'ArrowRight'; send('keydown', 'KeyZ'); send('keydown', dir); setTimeout(() => { send('keyup', dir); }, 200); if (i % 5 === 0) { send('keydown', 'KeyX'); setTimeout(() => send('keyup', 'KeyX'), 100); } }, 250);
       setTimeout(() => { clearInterval(id); send('keyup', 'KeyZ'); res(); }, ms); }), 20000);
-    const [t] = await Promise.all([fpsP, keys]);
-    const gaps = t.slice(1).map((v, i) => v - t[i]).sort((a, b) => a - b);
+    const [{ t, fl }] = await Promise.all([fpsP, keys]);
+    // 状態が分かるビルドでは、遊んでいるフレームだけを数える（タイトルの 3D 背景や結果画面を混ぜない）
+    const known = fl.some(x => x !== null);
+    const use = i => !known || (fl[i] === 'playing' && fl[i + 1] === 'playing');
+    const raw = t.slice(1).map((v, i) => use(i) ? v - t[i] : -1);
+    const flows = {}; fl.forEach(x => { flows[x || '不明'] = (flows[x || '不明'] || 0) + 1; });
+    // 引っかかり（100ms 超）がいつ起きたか：区間の始めからの秒と、2 秒ごとの回数
+    const hitchAt = [], per2s = new Array(10).fill(0);
+    raw.forEach((g, i) => { if (g > 100) { const sec = (t[i + 1] - t[0]) / 1000; hitchAt.push([+sec.toFixed(2), Math.round(g)]); per2s[Math.min(9, Math.floor(sec / 2))]++; } });
+    const gaps = raw.filter(g => g >= 0).sort((a, b) => a - b);
+    if (!gaps.length) { result.phases.push({ label, cpuRate: rate, frames: 0, flows }); continue; }
     const avg = gaps.reduce((a, b) => a + b, 0) / Math.max(1, gaps.length);
-    result.phases.push({ label, cpuRate: rate, frames: gaps.length, fpsAvg: +(1000 / avg).toFixed(1), frameMsP50: +gaps[gaps.length >> 1].toFixed(1), frameMsP95: +gaps[Math.floor(gaps.length * 0.95)].toFixed(1), frameMsMax: +gaps[gaps.length - 1].toFixed(1), over100ms: gaps.filter(g => g > 100).length });
-    await page.screenshot({ path: outPath.replace(/\.json$/, `-cpu${rate}.png`) });
+    result.phases.push({ label, cpuRate: rate, frames: gaps.length, fpsAvg: +(1000 / avg).toFixed(1), frameMsP50: +gaps[gaps.length >> 1].toFixed(1), frameMsP95: +gaps[Math.floor(gaps.length * 0.95)].toFixed(1), frameMsMax: +gaps[gaps.length - 1].toFixed(1), over100ms: gaps.filter(g => g > 100).length, hitchPer2s: per2s, hitchAt: hitchAt.slice(0, 80), flows, playingOnly: known });
+    await page.screenshot({ path: outPath.replace(/\.json$/, (rates.indexOf(rate) === pi ? `-cpu${rate}.png` : `-cpu${rate}-${pi}.png`)) });
   }
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
 } catch (e) { if (e !== 0) result.errors.push('smoke: ' + String(e && e.message || e).slice(0, 300)); }

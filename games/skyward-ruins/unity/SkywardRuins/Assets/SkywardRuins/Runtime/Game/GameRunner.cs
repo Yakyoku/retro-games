@@ -48,6 +48,7 @@ namespace SkywardRuins
             scoreKey = SaveService.ScoreKey(mode, diff, s.Assist);
             hud.SetHigh(diff == Difficulty.Practice ? 0 : SaveService.HighScore(scoreKey));
             clock.Reset(); resultAt = -1; flow = Flow.Playing; newRecord = false; firstStepDone = false;
+            PageState.Set("playing", mode == ViewMode.Mode3D);
             tutorialStep = 0; tutorialT = 0; tutorialSeen.Clear();
             UIRoot.Instance.menu.Hide();
             if (InputRouter.Instance != null) InputRouter.Instance.ReleaseAll();
@@ -140,6 +141,7 @@ namespace SkywardRuins
         void Pause(string reason)
         {
             flow = Flow.Paused;
+            PageState.Set("paused", mode == ViewMode.Mode3D);
             if (AudioDirector.Instance != null) AudioDirector.Instance.PauseBgm(true);
             if (InputRouter.Instance != null) InputRouter.Instance.ReleaseAll();
             // 理由が見出しと同じ「一時停止」のときは繰り返さない（実ビルドの撮影で 2 行続いていた）
@@ -160,6 +162,7 @@ namespace SkywardRuins
             if (AudioDirector.Instance != null) AudioDirector.Instance.PauseBgm(false);
             if (InputRouter.Instance != null) InputRouter.Instance.ReleaseAll();   // 押しっぱなしで突然動かない
             clock.Reset(); flow = Flow.Playing;
+            PageState.Set("playing", mode == ViewMode.Mode3D);
         }
 
         void ToTitle() { if (AudioDirector.Instance != null) AudioDirector.Instance.PlayBgm(null); Services.LoadScene("Title"); }
@@ -168,6 +171,7 @@ namespace SkywardRuins
         void ShowResult()
         {
             resultAt = -1; flow = Flow.Result;
+            PageState.Set("result", mode == ViewMode.Mode3D);
             bool record = sim.Diff != Difficulty.Practice && !Session.tutorial;
             if (record) newRecord = SaveService.Submit(scoreKey, sim.Score);
             int best = record ? SaveService.HighScore(scoreKey) : 0;

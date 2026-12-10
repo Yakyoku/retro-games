@@ -12,6 +12,8 @@ import { makeHammer, makeHero, makeGiant, makeCaptive, poseHero, poseGiant, pose
 
 const K_FIRST = 1.85;            // 一人称の縮尺（主人公 0.95m → 約 1.75m）
 const K_MODEL = 1 / 13;          // 模型の縮尺（16m → 約 1.23m）
+// 縦に長い面（第4面 鉄塔 26m）は、模型の高さが 16m の面と同じ（約 1.23m）になるよう縮める（台の上で見上げすぎない）
+const kModel = (st) => K_MODEL * Math.min(1, 16 / Math.max(st.width, st.height));
 const HERO_EYE = 0.85;           // 主人公の目の高さ（舞台の m）
 const MONO = '"Noto Sans CJK JP","Noto Sans JP","Hiragino Sans","Yu Gothic",system-ui,sans-serif';
 
@@ -235,7 +237,7 @@ export class VRMode {
       const off = this.offset.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), this.yaw);
       this.rig.position.copy(target).add(off);
     } else {
-      const k = K_MODEL;
+      const k = kModel(st);
       this.stageHolder.scale.setScalar(k);
       const baseY = (S.vrStance === 'seated' ? 0.62 : 0.86) + S.vrHeight;
       const C = new THREE.Vector3(0, baseY + st.height / 2 * k, -1.05);
@@ -352,7 +354,7 @@ export class VRMode {
       this.hudP.mesh.position.copy(this.hudPos); this.hudP.mesh.lookAt(head.x, head.y, head.z);
     } else if (this.dioramaC) {
       const st = w.stage;
-      this.hudP.mesh.position.set(0, this.dioramaC.y + st.height / 2 * K_MODEL + 0.16, this.dioramaC.z);
+      this.hudP.mesh.position.set(0, this.dioramaC.y + st.height / 2 * kModel(st) + 0.16, this.dioramaC.z);
       this.hudP.mesh.lookAt(head.x, head.y, head.z);
     }
     // 告知（READY・ミス・クリア）

@@ -14,7 +14,7 @@ games/retro-climber/
 ├── app/vr.js               WebXR（リグ・一人称／模型・コントローラー・手袋・文字の板・快適性）
 ├── app/menus.js, touch.js, style.css
 ├── shared/config.js        調整値（ここだけに数値を書く）
-├── shared/stages.js        チュートリアルと 4 面の定義（自作の配置）
+├── shared/stages.js        チュートリアルと 5 面の定義（自作の配置）＋ 2 周目の鏡写しの面（自動生成）
 ├── shared/core.js          ゲームの論理（60Hz 固定・決定的・描画を知らない）
 ├── shared/bot.js           入力だけで操作する自動プレイ（テスト・デモ・自動確認）
 ├── shared/save.js, input.js, frame-clock.js, no-zoom.js, error-overlay.js
@@ -58,6 +58,8 @@ games/retro-climber/
   ゲームパッドのボタンはブラウザーの「操作」にならず音が開かないため、パッドで操作していて音が止まっているときだけ案内を出す
 - 2026-12-05 tools/input-check.mjs: キー→跳ぶまでの tick と、タッチのボタン 24 通り（iPad 11・iPhone × 縦横 × 小中大 × 左右入替）の大きさ 44px 以上・画面内・ボタンと HUD の重なりなし
 - 2026-12-05 VR のエンディング・キャラクター紹介: 面の模型（と HUD）を隠し、夜景の中の舞台に 3 人を立体で立たせる（一人称だと横の装置などが 3 人を隠したため）。舞台には専用の照明
+- 2026-12-10 **面を 4 → 5 に**: 自走の採点で「面の構成」が 4 面とも 1 画面のまま 8 点から上がらなかったため、第3面と最上階のあいだに縦に 2 画面ぶん（26m）の「第4面 鉄塔」を足した（最上階は第5面に）。
+  保存の解放数の上限は 5。旧データの「解放 4」は鉄塔までの解放になる（最上階の練習は鉄塔を一度通すと戻る）。VR の模型は縦に長い面だけ縮尺を小さく（高さ約 1.23m にそろえる）。2 周目は鏡写しの面（stages.js の mirrorStage）
 - 2026-12-09 持ち主の依頼で観点「動き」（32 項目、https://claude.ai/artifact/8PqWE1CzxLi3chGfXkALGD の基準）を追加。根拠は tools/motion-check.mjs（progress/motion-check.json）。観点の点数は採点した項目の平均の切り捨て、項目ごとの点数と根拠は progress.json の motion
 
 ## 調整値（推奨初期設定からの変更と理由）

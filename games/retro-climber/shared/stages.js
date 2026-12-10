@@ -169,9 +169,46 @@ const elevators = finish({
   pitY: -1.2,
 });
 
-// ------------------------------------------------------------ 第4面 最上階
+// ------------------------------------------------------------ 第4面 鉄塔（縦に 2 画面ぶん。カメラが主人公を追う）
+// 交互に傾く鉄骨 8 段の途中に、左へ運ぶベルト（3 段目・6 段目。人は逆らって右のはしごへ向かう）を挟む。樽は 26m 上から長い道のりを転がってくる
+const tower = finish({
+  id: 'tower', index: 3, name: '第4面 鉄塔', sub: 'STEEL TOWER', tip: '縦に長い塔。樽は上から何段も折り返してくる。中間のベルトに逆らって進もう', width: 16, height: 26,
+  spawn: { x: 2.4, plat: 'T0' }, mid: { x: 11.6, plat: 'T5' },
+  platforms: [
+    { id: 'T0', x0: 0, x1: 16, y0: 0, y1: 0, kind: 'floor', flow: -1, sink: 0.4 },
+    { ...zig(1, 2.4, true), id: 'T1' },
+    { ...zig(2, 4.8, false), id: 'T2' },
+    // 3 段目: 左へ運ぶベルト。樽は右へ転がるので逆らって迫る
+    { id: 'T3', x0: 0.8, x1: 15.2, y0: 7.2, y1: 7.2, kind: 'conveyor', belt: -0.7, flow: 1 },
+    { ...zig(4, 9.6, true), id: 'T4' },
+    { ...zig(5, 12.0, false), id: 'T5' },
+    // 6 段目: 左へ運ぶベルト（3 段目と同じ向き）。右へ運ぶ案は、立ち止まると上の段から樽が落ちてくる右端へ運ばれる罠になった（自動プレイで確認）ので逆に
+    { id: 'T6', x0: 0.8, x1: 15.2, y0: 14.4, y1: 14.4, kind: 'conveyor', belt: -0.7, flow: 1 },
+    { ...zig(7, 16.8, true), id: 'T7' },
+    { ...zig(8, 19.2, false), id: 'T8' },
+    { ...zig(9, 21.6, true), id: 'T9' },
+    { id: 'TOP', x0: 5.4, x1: 9.0, y0: 24.0, y1: 24.0, kind: 'ledge', goal: true },
+  ],
+  ladders: [
+    { x: 12.6, lo: 'T0', hi: 'T1' },
+    { x: 3.4, lo: 'T1', hi: 'T2' }, { x: 9.0, lo: 'T1', hi: 'T2', broken: true },
+    { x: 12.0, lo: 'T2', hi: 'T3' },
+    { x: 3.0, lo: 'T3', hi: 'T4' },
+    { x: 11.6, lo: 'T4', hi: 'T5' }, { x: 6.0, lo: 'T4', hi: 'T5', broken: true },
+    { x: 4.0, lo: 'T5', hi: 'T6' },
+    { x: 12.4, lo: 'T6', hi: 'T7' },
+    { x: 3.2, lo: 'T7', hi: 'T8' }, { x: 9.6, lo: 'T7', hi: 'T8', broken: true },
+    { x: 11.0, lo: 'T8', hi: 'T9' },
+    { x: 8.4, lo: 'T9', hi: 'TOP' },
+  ],
+  hammers: [{ x: 8.0, plat: 'T2' }, { x: 8.0, plat: 'T6' }],
+  boss: { x: 2.2, plat: 'T9', throwDir: 1, kind: 'barrel', slow: 0.8 },   // 縦に長く樽が下りるまで時間がかかるので投げる間隔を詰める（自動プレイで 1.1 は標準 89%、0.8 で 78%）
+  captive: { x: 6.4, plat: 'TOP' },
+});
+
+// ------------------------------------------------------------ 第5面 最上階
 const summit = finish({
-  id: 'summit', index: 3, name: '第4面 最上階', sub: 'THE SUMMIT', tip: '装置を ① → ④ の順に解除しよう（順番が違うと解除できない）。2 段目のベルトは左へ運ぶ', width: 16, height: 16,
+  id: 'summit', index: 4, name: '第5面 最上階', sub: 'THE SUMMIT', tip: '装置を ① → ④ の順に解除しよう（順番が違うと解除できない）。2 段目のベルトは左へ運ぶ', width: 16, height: 16,
   spawn: { x: 1.4, plat: 'S0' }, mid: { x: 2.0, plat: 'S2' },
   platforms: [
     { id: 'S0', x0: 0, x1: 16, y0: 0, y1: 0, kind: 'floor', flow: -1, sink: 0.4 },
@@ -231,6 +268,6 @@ function mirrorStage(st) {
 }
 
 export const TUTORIAL = tutorial;
-export const STAGES = [girders, conveyors, elevators, summit];
+export const STAGES = [girders, conveyors, elevators, tower, summit];
 export const MIRRORED = STAGES.map(mirrorStage);
 export function stageById(id) { return id === 'tutorial' ? TUTORIAL : STAGES.find((s) => s.id === id); }

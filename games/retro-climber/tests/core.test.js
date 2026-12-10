@@ -154,7 +154,7 @@ test('ハンマー: 8 秒・地上だけ・0.45 秒間隔・壊すと 200 点', 
 });
 
 test('装置: 順番どおりだけ解除・離れた所からは操作できない・再接触で加点しない', () => {
-  const g = toPlay(createGame({ stage: 3 })); calm(g);
+  const g = toPlay(createGame({ stage: 4 })); calm(g);
   const p = g.player;
   const s0 = g.score;
   step(g, { actPressed: true });
@@ -174,7 +174,7 @@ test('装置: 順番どおりだけ解除・離れた所からは操作できな
 });
 
 test('面クリアで 1000 点 + 残秒 × 10 点、4 面の装置 4 個で救出へ', () => {
-  const g = toPlay(createGame({ stage: 3 })); calm(g);
+  const g = toPlay(createGame({ stage: 4 })); calm(g);
   const bot = new Bot(ROUTES.summit);
   let ev = null;
   for (let i = 0; i < 60 * 120 && g.phase === 'play'; i++) { const t = g.time; step(g, bot.input(g)); const e = g.events.find((q) => q.type === 'rescue'); if (e) ev = { e, t }; }
@@ -244,7 +244,7 @@ test('はしごの途中で横に倒してジャンプすると横へ跳び降�
 test('2 周目: 得点と残機を持ち越し（+1）、第1面から、樽が速く間隔が短い。3 周目で頭打ち', async () => {
   const { startLoop, startStage } = await import('../shared/core.js');
   const { LOOP } = await import('../shared/config.js');
-  const g = createGame({ stage: 3, difficulty: 'normal' }); g.score = 12345; g.lives = 2; g.phase = 'ending';
+  const g = createGame({ stage: 4, difficulty: 'normal' }); g.score = 12345; g.lives = 2; g.phase = 'ending';
   startLoop(g);
   assert.equal(g.loop, 2); assert.equal(g.stageIdx, 0); assert.equal(g.phase, 'intro'); assert.equal(g.score, 12345); assert.equal(g.lives, 2 + LOOP.bonusLife);
   assert.ok(Math.abs(g.diff.barrelSpeed - DIFFICULTY.normal.barrelSpeed * LOOP.barrelSpeed) < 1e-9);

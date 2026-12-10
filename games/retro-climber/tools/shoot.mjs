@@ -32,14 +32,15 @@ const SCENES = {
     // 追従のカメラで上の階が画面の外になるとき、ゴンザ・ミナの方向の印が出ていること
     const edge = await p.evaluate(() => ['hud-edge-boss', 'hud-edge-cap'].map((id) => !document.getElementById(id).hidden));
     if (!edge.every(Boolean)) throw new Error('画面の外のゴンザ・ミナの印が出ていない: ' + JSON.stringify(edge)); } },
+  stage5: { q: '?start=5&debug', run: async (p) => { await waitPlay(p); await p.waitForTimeout(6000); } },
   stage4: { q: '?start=4&debug', run: async (p) => { await waitPlay(p); await p.waitForTimeout(6000); } },
   // 面の始まりの案内（READY の間）。撮影が遅いので READY の途中に留めて撮る
-  ...Object.fromEntries([1, 2, 3, 4].map((n) => ['cue' + n, { q: `?start=${n}&debug`, run: async (p) => {
+  ...Object.fromEntries([1, 2, 3, 4, 5].map((n) => ['cue' + n, { q: `?start=${n}&debug`, run: async (p) => {
     for (let i = 0; i < 120; i++) { if (await p.evaluate(() => !!(window.__game.run && window.__game.run.g))) break; await p.waitForTimeout(250); }
     await p.evaluate(() => { setInterval(() => { const g = window.__game.run.g; g.phase = 'intro'; g.phaseT = 1.4; }, 16); });
     await p.waitForTimeout(3000); } }])),
   // 救出: 最後の装置の前で ④ を解除し、ミナが駆け寄る途中と、手を振る場面を撮る（等倍で拡大）
-  ...Object.fromEntries([['rescue-run', 1.0], ['rescue-thanks', 2.6]].map(([name, sec]) => [name, { q: '?start=4&debug', w: 1920, h: 1080, dpr: 2, crop: { target: 'captive', w: 0.3, h: 0.3 }, run: async (p) => {
+  ...Object.fromEntries([['rescue-run', 1.0], ['rescue-thanks', 2.6]].map(([name, sec]) => [name, { q: '?start=5&debug', w: 1920, h: 1080, dpr: 2, crop: { target: 'captive', w: 0.3, h: 0.3 }, run: async (p) => {
     await waitPlay(p, 90000);
     await p.evaluate(() => { const g = window.__game.run.g; g.player.invT = 99; if (g.boss) g.boss.timer = 1e9; g.barrels.length = 0; for (const d of g.devices) if (d.order < 4) d.done = true; g.nextDevice = 4;
       const d = g.devices.find((q) => q.order === 4), pl = g.player; pl.x = d.x - 0.3; pl.y = d.y; pl.plat = d.plat; pl.state = 'ground'; pl.vx = pl.vy = 0; pl.facing = 1; });
@@ -112,8 +113,8 @@ const SCENES = {
   mirror1: { q: '?start=1&debug&loop=2', run: async (p) => { await waitPlay(p); await p.waitForTimeout(5000); } },
   mirror2: { q: '?start=2&debug&loop=2', run: async (p) => { await waitPlay(p); await p.waitForTimeout(5000); } },
   mirror3: { q: '?start=3&debug&loop=2', run: async (p) => { await waitPlay(p); await p.waitForTimeout(6000); } },
-  mirror4: { q: '?start=4&debug&loop=2', w: 1920, h: 1080, dpr: 2, crop: { hero: true, w: 0.3, h: 0.3 }, run: async (p) => { await waitPlay(p); await p.waitForTimeout(5000); } },
-  loop2: { q: '?start=4&debug', run: async (p) => {
+  mirror4: { q: '?start=5&debug&loop=2', w: 1920, h: 1080, dpr: 2, crop: { hero: true, w: 0.3, h: 0.3 }, run: async (p) => { await waitPlay(p); await p.waitForTimeout(5000); } },
+  loop2: { q: '?start=5&debug', run: async (p) => {
     // 第4面の救出（エンディング）から「2 周目へ」を選び、第1面が 2 周目の帯と速い樽で始まることを撮る
     await waitPlay(p, 90000);
     await p.evaluate(() => { window.__game.run.practice = false; window.__game.run.g.phase = 'ending'; });   // 面を選んで始めると練習扱い（2 周目は通しプレイだけ）なので外す
@@ -125,8 +126,8 @@ const SCENES = {
     const st = await p.evaluate(() => { const g = window.__game.run.g; return { loop: g.loop, stage: g.stage.id, lives: g.lives, speed: g.diff.barrelSpeed, sub: document.getElementById('hud-stage-sub').textContent }; });
     if (st.loop !== 2 || st.stage !== 'girders') throw new Error('2 周目の第1面になっていない ' + JSON.stringify(st));
     console.log('loop2', label, JSON.stringify(st)); } },
-  ending: { q: '?start=4&debug&calm&autoplay&speed=8', run: async (p) => { for (let i = 0; i < 240; i++) { await p.waitForTimeout(1000); if (await p.evaluate(() => window.__game.screen === 'panel' && document.getElementById('panel-title').textContent === 'エンディング')) break; } await p.waitForTimeout(2500); } },
-  results: { q: '?start=4&debug&calm&autoplay&speed=8', run: async (p) => { for (let i = 0; i < 240; i++) { await p.waitForTimeout(1000); if (await p.evaluate(() => window.__game.screen === 'panel' && document.getElementById('panel-title').textContent === 'エンディング')) break; }
+  ending: { q: '?start=5&debug&calm&autoplay&speed=8', run: async (p) => { for (let i = 0; i < 240; i++) { await p.waitForTimeout(1000); if (await p.evaluate(() => window.__game.screen === 'panel' && document.getElementById('panel-title').textContent === 'エンディング')) break; } await p.waitForTimeout(2500); } },
+  results: { q: '?start=5&debug&calm&autoplay&speed=8', run: async (p) => { for (let i = 0; i < 240; i++) { await p.waitForTimeout(1000); if (await p.evaluate(() => window.__game.screen === 'panel' && document.getElementById('panel-title').textContent === 'エンディング')) break; }
     await p.evaluate(() => window.__game.menu().items[0].act()); await p.waitForTimeout(1500); } },
   ladderwait: { q: '?start=1&debug', w: 1920, h: 1080, dpr: 2, crop: { hero: true, w: 0.3, h: 0.36 }, run: async (p) => {
     await waitPlay(p, 90000);
@@ -139,14 +140,14 @@ const SCENES = {
       G.renderer.render(G.world.root.parent.parent || G.world.root.parent, G.cam); });
     await p.waitForTimeout(300); } },
   // ロボが端で止まり、正面を通って向きを変えるところ（体の傾きの揺り戻し・目のきょろきょろ）
-  robot: { q: '?start=4&debug', w: 1920, h: 1080, dpr: 2, crop: { target: 'bot', w: 0.34, h: 0.3 }, run: async (p) => { await waitPlay(p, 90000);
+  robot: { q: '?start=5&debug', w: 1920, h: 1080, dpr: 2, crop: { target: 'bot', w: 0.34, h: 0.3 }, run: async (p) => { await waitPlay(p, 90000);
     await p.evaluate(() => { const g = window.__game.run.g; g.player.invT = 1e9; if (g.boss) g.boss.timer = 1e9; g.barrels.length = 0; const b = g.bots[0]; b.x = b.b - 0.9; b.dir = 1; b.pause = 0; });
     // 画面の 1 フレームごとに見張り、正面近くまで回ったところで画面を止めて撮る（デバッグ専用の __game.hold。ヒットストップと同じ止め方）
     await p.evaluate(() => new Promise((ok) => { const t0 = performance.now(); const f = () => { const b = window.__game.run.g.bots[0], y = window.__game.world.pool.get('bot0')?.obj.userData.yaw;
       if (b.dir < 0) window.__game.speed(0.05);   // 端に着いたらスローにして回るところを捕まえる
       if ((b.dir < 0 && Math.abs(y) < 0.5) || performance.now() - t0 > 120000) { window.__game.hold(30); ok(); } else requestAnimationFrame(f); }; f(); }));
     if (!(await p.evaluate(() => Math.abs(window.__game.world.pool.get('bot0').obj.userData.yaw) < 0.8))) throw new Error('ロボが向き変えの途中で写っていない ' + JSON.stringify(await p.evaluate(() => { const b = window.__game.run.g.bots[0], o = window.__game.world.pool.get('bot0')?.obj; return { b, yaw: o?.userData.yaw }; }))); } },
-  guide: { q: '?start=4&debug', w: 1920, h: 1080, dpr: 2, crop: { hero: true, w: 0.3, h: 0.3 }, run: async (p) => { await waitPlay(p, 90000); await p.evaluate(() => { const g = window.__game.run.g; g.player.invT = 0; g.bots.forEach((b) => (b.alive = false)); if (g.boss) g.boss.timer = 1e9; }); await p.waitForTimeout(2500); } },
+  guide: { q: '?start=5&debug', w: 1920, h: 1080, dpr: 2, crop: { hero: true, w: 0.3, h: 0.3 }, run: async (p) => { await waitPlay(p, 90000); await p.evaluate(() => { const g = window.__game.run.g; g.player.invT = 0; g.bots.forEach((b) => (b.alive = false)); if (g.boss) g.boss.timer = 1e9; }); await p.waitForTimeout(2500); } },
   pullup: { q: '?start=1&debug', w: 1920, h: 1080, dpr: 2, crop: { hero: true, w: 0.22, h: 0.24 }, run: async (p) => {
     await waitPlay(p, 90000);
     await p.evaluate(() => { const G = window.__game, g = G.run.g, pl = g.player; if (g.boss) g.boss.timer = 1e9; pl.invT = 0;

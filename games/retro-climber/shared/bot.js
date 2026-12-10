@@ -10,6 +10,8 @@ export const ROUTES = {
   elevators: [['walk', 3.3], ['waitLift', 0, -0.25, 0.15], ['jumpTo', 5.0], ['walk', 5.4], ['waitLift', 0, 7.25, 7.6, 'ride'], ['jumpTo', 7.4],
     ['walk', 8.25], ['waitLift', 1, 6.2, 6.6], ['jumpTo', 10.0], ['waitLift', 1, 3.45, 3.75, 'ride'], ['jumpTo', 12.0], ['walk', 14.2], ['climb', 1],
     ['walk', 12.4], ['climb', 1], ['walk', 14.4], ['climb', 1], ['runJump', -1, 10.9], ['walk', 7.0], ['climb', 1]],
+  tower: [['walk', 12.6], ['climb', 1], ['walk', 3.4], ['climb', 1], ['walk', 12.0], ['climb', 1], ['walk', 3.0], ['climb', 1], ['walk', 11.6], ['climb', 1],
+    ['walk', 4.0], ['climb', 1], ['walk', 12.4], ['climb', 1], ['walk', 3.2], ['climb', 1], ['walk', 11.0], ['climb', 1], ['walk', 8.4], ['climb', 1]],
   summit: [['walk', 3.0], ['climb', 1], ['walk', 11.0], ['act'], ['walk', 8.0], ['climb', 1], ['walk', 3.6], ['act'], ['walk', 9.6], ['climb', 1],
     ['walk', 12.0], ['act'], ['walk', 13.6], ['climb', 1], ['walk', 11.6], ['act']],
   tutorial: [['walk', 5.4], ['runJump', 1, 5.75], ['walk', 9.0], ['climb', 1], ['walk', 9.4], ['jumpBarrel'], ['walk', 11.0], ['walk', 11.2], ['smash'], ['walk', 15.0], ['act']],

@@ -1,5 +1,5 @@
 {
- "at": "2026-12-10T02:20:49.065Z",
+ "at": "2026-12-10T03:27:19.455Z",
  "runs": 100,
  "rule": "ミス 2 回以内でクリアした割合（やり直しでは出だしの間合いを変える）",
  "result": {
@@ -25,6 +25,13 @@
      "bolt": 121
     },
     "ladderJumps": 0
+   },
+   "tower": {
+    "rate": 0.9,
+    "causes": {
+     "barrel": 115
+    },
+    "ladderJumps": 63
    },
    "summit": {
     "rate": 0.93,
@@ -57,6 +64,13 @@
      "bolt": 294
     },
     "ladderJumps": 0
+   },
+   "tower": {
+    "rate": 0.78,
+    "causes": {
+     "barrel": 128
+    },
+    "ladderJumps": 162
    },
    "summit": {
     "rate": 0.83,
@@ -91,6 +105,14 @@
     },
     "ladderJumps": 0
    },
+   "tower": {
+    "rate": 0.5,
+    "causes": {
+     "barrel": 255,
+     "time": 1
+    },
+    "ladderJumps": 391
+   },
    "summit": {
     "rate": 0.62,
     "causes": {
@@ -107,18 +129,21 @@
    "girders": 0.86,
    "conveyors": 0.64,
    "elevators": 0.91,
+   "tower": 0.89,
    "summit": 0.89
   },
   "normal": {
    "girders": 0.69,
    "conveyors": 0.45,
    "elevators": 0.67,
+   "tower": 0.71,
    "summit": 0.79
   },
   "hard": {
    "girders": 0.58,
    "conveyors": 0.23,
    "elevators": 0.87,
+   "tower": 0.47,
    "summit": 0.59
   }
  },

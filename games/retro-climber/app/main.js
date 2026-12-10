@@ -243,7 +243,7 @@ function htmlToLines(html) {
 function recordsLine() {
   const d = S.difficulty;
   const r2 = save.data.records[`2d:${d}`], r3 = save.data.records[`vr:${d}`];
-  return `最高記録（${DIFFICULTY[d].label}）  2D ${r2.hi.toLocaleString()} ／ VR ${r3.hi.toLocaleString()}　　解放 ${save.data.unlocked}/4 面`;
+  return `最高記録（${DIFFICULTY[d].label}）  2D ${r2.hi.toLocaleString()} ／ VR ${r3.hi.toLocaleString()}　　解放 ${save.data.unlocked}/${STAGES.length} 面`;
 }
 
 function showTitle() {
@@ -340,7 +340,7 @@ function helpPanel(back) {
   const pl = padLabels(input.padId);
   const html = `
   <table>
-  <tr><th>目的</th><td>樽や危険をかわし、はしごで上へ。1〜3 面は最上段の足場に着けばクリア。4 面は装置 ①〜④ を順に解除してミナを救出。</td></tr>
+  <tr><th>目的</th><td>樽や危険をかわし、はしごで上へ。1〜4 面は最上段の足場に着けばクリア（4 面の鉄塔は縦に 2 画面ぶん）。5 面は装置 ①〜④ を順に解除してミナを救出。</td></tr>
   <tr><th>キーボード</th><td><kbd>←</kbd><kbd>→</kbd>/<kbd>A</kbd><kbd>D</kbd> 移動　<kbd>↑</kbd><kbd>↓</kbd>/<kbd>W</kbd><kbd>S</kbd> はしご　<kbd>${({ Space: 'Space', KeyZ: 'Z', KeyJ: 'J', KeyK: 'K' })[S.keyJump]}</kbd> ジャンプ　<kbd>${({ KeyF: 'F', KeyX: 'X', KeyK: 'K', KeyL: 'L' })[S.keyAct]}</kbd> 道具・装置　<kbd>Esc</kbd> ポーズ</td></tr>
   <tr><th>ゲームパッド</th><td>左スティック／十字キー 移動・昇降　${pl.south} ジャンプ　${pl.west} 道具・装置　${pl.start} ポーズ　${pl.east} もどる<br><small>（接続中: ${input.padConnected ? pl.family : 'なし'}）</small></td></tr>
   <tr><th>タッチ</th><td>左のスティックで移動・昇降、右の大きいボタンでジャンプ、小さいボタンで道具・装置。右上 Ⅱ でポーズ</td></tr>
@@ -588,7 +588,7 @@ function handleEvents(g) {
 function musicFor(g) {
   switch (g.phase) {
     case 'intro': return ['start', 'intro' + g.stage.id];
-    case 'play': return g.player.hammerT > 0 ? ['hammer', 'h'] : [g.stage.tutorial ? 'training' : ({ girders: 'stage', conveyors: 'conveyor', elevators: 'lift', summit: 'summit' }[g.stage.id] || 'stage'), 'p' + g.stage.id];   // 面ごとに曲を変える
+    case 'play': return g.player.hammerT > 0 ? ['hammer', 'h'] : [g.stage.tutorial ? 'training' : ({ girders: 'stage', conveyors: 'conveyor', elevators: 'lift', tower: 'stage', summit: 'summit' }[g.stage.id] || 'stage'), 'p' + g.stage.id];   // 面ごとに曲を変える
     case 'dying': return ['miss', 'd' + g.stats.misses];
     case 'clear': case 'stageDone': return ['clear', 'c' + g.stage.id];
     case 'rescue': case 'ending': return ['rescue', 'r'];
@@ -615,7 +615,7 @@ function afterTick() {
     save.unlock(next + 1);
     if (next < STAGES.length) { startStage(g, next); setupStage(); }
   } else if (g.phase === 'ending' && !run.endShown) {
-    run.endShown = true; save.unlock(4); setTimeout(() => endingPanel(), 400);
+    run.endShown = true; save.unlock(STAGES.length); setTimeout(() => endingPanel(), 400);
   } else if (g.phase === 'gameover' && !run.endShown) {
     run.endShown = true; setTimeout(() => resultsPanel('ゲームオーバー'), 2600);
   } else if (g.phase === 'tutorialDone' && !run.endShown) {
@@ -785,7 +785,7 @@ async function boot() {
   await new Promise((r) => setTimeout(r, 60));
   $('loading').classList.remove('show');
   showTitle();
-  if (Q.get('start')) beginRun({ mode: '2d', stage: Q.get('start') === 'tutorial' ? 'tutorial' : Math.max(0, Math.min(3, +Q.get('start') - 1)), practice: Q.get('start') !== '1' });
+  if (Q.get('start')) beginRun({ mode: '2d', stage: Q.get('start') === 'tutorial' ? 'tutorial' : Math.max(0, Math.min(STAGES.length - 1, +Q.get('start') - 1)), practice: Q.get('start') !== '1' });
   if (Q.has('autoplay')) autoBot = 'auto';
 }
 boot().catch((e) => {

@@ -86,7 +86,7 @@ export class World {
     if (stage.id === 'summit' || stage.id === 'elevators') this.sun.color.set(0xdfe6ff); else this.sun.color.set(0xfff2dc);
     this.setShadowFrame(1);
     const T = this.T;
-    const paintCol = stage.id === 'conveyors' ? 0x2f7fd6 : stage.id === 'elevators' ? 0x7a52c8 : stage.id === 'summit' ? 0xd9a21b : stage.id === 'tutorial' ? 0x3aa36a : 0xe0472d;
+    const paintCol = stage.id === 'conveyors' ? 0x2f7fd6 : stage.id === 'elevators' ? 0x7a52c8 : stage.id === 'summit' ? 0xd9a21b : stage.id === 'tower' ? 0xe07a1f : stage.id === 'tutorial' ? 0x3aa36a : 0xe0472d;
     const girderM = sm('girder' + paintCol, { color: paintCol, map: T.paint, normalMap: T.paintN, roughness: 0.52, metalness: 0.35 });
     const deckM = sm('deck', { color: 0x8d949c, map: T.tread, normalMap: T.treadN, roughness: 0.45, metalness: 0.75 });
     const boltM = sm('rivet', { color: 0xd8d8d8, roughness: 0.3, metalness: 0.9 });

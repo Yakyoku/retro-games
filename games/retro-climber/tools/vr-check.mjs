@@ -85,7 +85,7 @@ const hudBack = await ev(() => window.__game.vr.hudP.mesh.visible);
 step('再開すると HUD が戻る', hudBack);
 
 // 最終面の救出 → エンディング（3 人を立体で）
-await ev(() => window.__game.start({ mode: 'vr', stage: 3, practice: true }));
+await ev(() => window.__game.start({ mode: 'vr', stage: 4, practice: true }));
 await until(() => window.__game.run && window.__game.run.g.stage.id === 'summit' && window.__game.run.g.phase === 'play', 90000);
 await ev(() => { const g = window.__game.run.g; g.player.invT = 1e9; if (g.boss) g.boss.timer = 1e9; g.barrels.length = 0; for (const d of g.devices) if (d.order < 4) d.done = true; g.nextDevice = 4;
   const d = g.devices.find((q) => q.order === 4), pl = g.player; pl.x = d.x - 0.3; pl.y = d.y; pl.plat = d.plat; pl.state = 'ground'; pl.vx = pl.vy = 0; pl.facing = 1; });

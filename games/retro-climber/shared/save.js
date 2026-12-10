@@ -119,5 +119,5 @@ export class Save {
     this.save();
     return changed;
   }
-  unlock(stageCount) { if (stageCount > this.data.unlocked) { this.data.unlocked = Math.min(4, stageCount); this.save(); } }
+  unlock(stageCount) { if (stageCount > this.data.unlocked) { this.data.unlocked = Math.min(5, stageCount); /* 面の数（2026-12-10 に第4面 鉄塔を足して 5 面） */ this.save(); } }
 }

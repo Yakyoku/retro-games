@@ -1,5 +1,5 @@
 {
- "at": "2026-12-10T03:07:46.147Z",
+ "at": "2026-12-10T03:26:44.272Z",
  "runs": 100,
  "rule": "ミス 2 回以内でクリアした割合（やり直しでは出だしの間合いを変える）",
  "result": {
@@ -25,6 +25,13 @@
      "bolt": 203
     },
     "ladderJumps": 0
+   },
+   "tower": {
+    "rate": 0.88,
+    "causes": {
+     "barrel": 128
+    },
+    "ladderJumps": 101
    },
    "summit": {
     "rate": 0.87,
@@ -59,6 +66,13 @@
     },
     "ladderJumps": 0
    },
+   "tower": {
+    "rate": 0.66,
+    "causes": {
+     "barrel": 189
+    },
+    "ladderJumps": 341
+   },
    "summit": {
     "rate": 0.77,
     "causes": {
@@ -91,6 +105,14 @@
      "bolt": 188
     },
     "ladderJumps": 0
+   },
+   "tower": {
+    "rate": 0.45,
+    "causes": {
+     "barrel": 259,
+     "time": 1
+    },
+    "ladderJumps": 450
    },
    "summit": {
     "rate": 0.62,

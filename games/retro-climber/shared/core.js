@@ -75,7 +75,7 @@ export function startStage(g, index) {
 
 function makePlayer(x, y, plat) {
   return { x, y, vx: 0, vy: 0, facing: 1, state: 'ground', plat, coyote: 0, jumpBuf: 0, ladder: null,
-    hammerT: 0, swingCd: 0, swingT: 0, invT: LIFE.invuln, airStartY: y, airHit: false, landT: 0, bonkT: 0, grabT: 0, walkPhase: 0,
+    hammerT: 0, swingCd: 0, swingT: 0, invT: LIFE.invuln, airStartY: y, airHit: false, landT: 0, bonkT: 0, grabT: 0, mountT: 0, walkPhase: 0,
     prevX: x, prevY: y, moving: false, climbDir: 0, deadT: 0, deathCause: null, hitDir: 0 };
 }
 function makeCrate(g, x, p, still = false) {
@@ -195,7 +195,8 @@ function tickPlayer(g, inp) {
   if (p.swingT > 0) p.swingT = Math.max(0, p.swingT - DT);
   if (p.landT > 0) p.landT = Math.max(0, p.landT - DT);
   if (p.bonkT > 0) p.bonkT = Math.max(0, p.bonkT - DT);
-  if (p.grabT > 0) p.grabT = Math.max(0, p.grabT - DT);   // ハンマーをつかんで掲げる 0.35 秒（表示だけが使う）   // 頭を梁にぶつけた後の反応（表示だけが使う）
+  if (p.grabT > 0) p.grabT = Math.max(0, p.grabT - DT);
+  if (p.mountT > 0) p.mountT = Math.max(0, p.mountT - DT);   // ハンマーをつかんで掲げる 0.35 秒（表示だけが使う）   // 頭を梁にぶつけた後の反応（表示だけが使う）
   if (p.pullT > 0) p.pullT = Math.max(0, p.pullT - DT);
   if (inp.jumpPressed) p.jumpBuf = MOVE.jumpBuffer; else p.jumpBuf = Math.max(0, p.jumpBuf - DT);
   const plats = allPlatforms(g);
@@ -241,7 +242,7 @@ function tickPlayer(g, inp) {
       const l = findLadder(g, p, g.ladderNeedsGrab ? 0 : iy);
       if (l) {
         p.state = 'climb'; p.ladder = l; p.x = l.x; p.vx = 0; p.climbDir = 0;
-        if (Math.abs(p.y - l.y1) < Math.abs(p.y - l.y0)) p.y = l.y1 - 0.02; else p.y = l.y0 + 0.02;
+        if (Math.abs(p.y - l.y1) < Math.abs(p.y - l.y0)) { p.y = l.y1 - 0.02; p.mountT = 0.3; } else p.y = l.y0 + 0.02;   // 上から下りるときは、しゃがんで縁をつかむ 0.3 秒（表示だけが使う）
         g.events.push({ type: 'ladderOn' });
         return;
       } else if (g.ladderNeedsGrab && inp.grabPressed) g.events.push({ type: 'grabMiss' });

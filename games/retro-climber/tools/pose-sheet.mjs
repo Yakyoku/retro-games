@@ -1,5 +1,5 @@
 // 鉄骨レスキュー — 動きのコマ並べ（「動き」観点の連続スクショ）。本物のモデル（models.js）を論理と同じ状態で動かし、横に並べて 1 枚に撮る。
-// 使い方（ビルド後）: node games/retro-climber/tools/pose-sheet.mjs [run|turn|stepturn|talk|gait|bonk|grab|jump|hit|climb|hands|gaze|idle|faces|all] → progress/shots/pose-<名前>.jpg
+// 使い方（ビルド後）: node games/retro-climber/tools/pose-sheet.mjs [run|turn|stepturn|talk|gait|mount|bonk|grab|jump|hit|climb|hands|gaze|idle|faces|all] → progress/shots/pose-<名前>.jpg
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { join, extname, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,7 +15,7 @@ await page.route(O + '/**', (r) => { let p = new URL(r.request().url()).pathname
 await page.goto(O + '/build-info.json');
 await page.setContent('<!doctype html><html><body style="margin:0;background:#20262e"><canvas id="c" width="1600" height="420"></canvas></body></html>');
 await page.addScriptTag({ type: 'importmap', content: JSON.stringify({ imports: { three: O + '/vendor/three/three.module.js', 'three/addons/': O + '/vendor/three/addons/' } }) });
-const names = want === 'all' ? ['run', 'turn', 'stepturn', 'talk', 'gait', 'bonk', 'grab', 'jump', 'hit', 'climb', 'hands', 'gaze', 'idle', 'faces'] : [want];
+const names = want === 'all' ? ['run', 'turn', 'stepturn', 'talk', 'gait', 'mount', 'bonk', 'grab', 'jump', 'hit', 'climb', 'hands', 'gaze', 'idle', 'faces'] : [want];
 for (const name of names) {
   const labels = await page.evaluate(async ([name, O]) => {
     const THREE = await import('three');
@@ -113,6 +113,19 @@ for (const name of names) {
       cam.top = 1.1; cam.updateProjectionMatrix(); r.render(sc, cam); return labels;
     }
     // はしご: 横から見たコマ（横木 0.3m 間隔は青。体が 1.4m/秒で上がる間、手が横木に留まり、届かなくなると持ち替える）
+    // はしごの上端から下りる（横から）: 足場に立つ → しゃがんで縁をつかむ → 脚を横木へ下ろし、登る姿勢で下りはじめる
+    if (name === 'mount') {
+      const labels = [], rungM = new THREE.MeshStandardMaterial({ color: 0x2aa0c8 }), floorM = new THREE.MeshStandardMaterial({ color: 0xc0392b });
+      const tick = [-1, 0, 4, 8, 12, 16, 20, 30];
+      tick.forEach((f, i) => { const grp = new THREE.Group(); const h = makeHero(); grp.add(h); const top = 2.05; let y = top;
+        const B = { vy: 0, moving: false, walkPhase: 0, hammer: 0, swingT: 0, landT: 0, pullT: 0, deadT: 0, facing: 1 };
+        for (let k = 0; k < 30; k++) { h.position.set(0, top, 0.24); h.rotation.y = 0.62; poseHero(h, { ...B, state: 'ground', climbPhase: 0 }, 1 / 60); }
+        if (f >= 0) { h.rotation.y = Math.PI; for (let k = 0; k <= f; k++) { if (k > 18) y = top - 0.02 - (k - 18) / 60 * 1.4; else y = top - 0.02; h.position.set(0, y, 0.24); poseHero(h, { ...B, state: 'climb', climbPhase: y * 4.5, heroY: y, rungBase: 0.25, mountT: Math.max(0, 0.3 - k / 60) }, 1 / 60); } }
+        for (let k = 0; k < 7; k++) { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.42, 8), rungM); r.rotation.z = Math.PI / 2; r.position.set(0, 0.25 + k * 0.3, 0); grp.add(r); }
+        const fl = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.08, 0.9), floorM); fl.position.set(0, top - 0.04, 0.55); grp.add(fl);
+        grp.rotation.y = -Math.PI / 2; grp.position.set((i - (tick.length - 1) / 2) * 1.1, -top + 0.3, 0); sc.add(grp); labels.push(f < 0 ? '足場に立つ' : `${f}f`); });
+      cam.top = 1.6; cam.bottom = -0.9; cam.updateProjectionMatrix(); r.render(sc, cam); return labels;
+    }
     if (name === 'climb') {
       const labels = [], rungM = new THREE.MeshStandardMaterial({ color: 0x2aa0c8 });
       const tick = [0, 4, 8, 12, 16, 20, 24, 28];

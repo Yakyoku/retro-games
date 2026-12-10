@@ -378,6 +378,11 @@ export function poseHero(h, s, dt) {
   if (s.grabT > 0 && s.state !== 'dead' && !(s.swingT > 0)) { const k = 1 - s.grabT / 0.35, e = Math.sin(Math.PI * Math.min(1, k * 1.15));
     set(near.sh, -1.6 - 1.25 * e, 0, near.s * (0.15 + 0.2 * e), 30); set(near.el, -0.6 * (1 - e) - 0.1, 0, 0, 30);
     set(u.head, -0.35 * e, tgt.get(u.head)?.[1] ?? 0, 0, 24); }
+  // はしごの上端から下りる: 引き上げの逆。しゃがんで前かがみになり両手で足場の縁をつかむ → 脚を横木へ下ろして登る姿勢へ（0.3 秒）
+  if (s.mountT > 0 && s.state === 'climb') { const q = s.mountT / 0.3, e = q * q * (3 - 2 * q);
+    bodyY -= 0.14 * e; set(u.torso, 0.55 * e, 0, 0, 26); set(u.head, -0.2 * e, 0, 0, 24);
+    for (const a of A) { set(a.sh, (tgt.get(a.sh)?.[0] ?? a.sh.rotation.x) * (1 - e) - 0.9 * e, 0, a.s * 0.12, 26); set(a.el, (tgt.get(a.el)?.[0] ?? 0) * (1 - e) - 0.2 * e, 0, 0, 26); }
+    for (const l of L) { set(l.hp, (tgt.get(l.hp)?.[0] ?? 0) * (1 - e) - 0.9 * e, 0, 0, 26); set(l.kn, (tgt.get(l.kn)?.[0] ?? 0) * (1 - e) + 1.3 * e, 0, 0, 26); } }
   // 頭を梁にぶつけた: 首をすくめて頭が下へはじかれ、肩が上がり、安全帽がぐらつく（0.3 秒）。目はぎゅっとつぶる
   const bonk = s.bonkT > 0 && s.state !== 'dead' ? Math.sin(Math.PI * Math.min(1, (0.3 - s.bonkT) / 0.3 * 1.3 + 0.08)) : 0;
   if (bonk > 0) { set(u.head, 0.5 * bonk, 0, Math.sin(t * 37) * 0.12 * bonk, 34); set(u.torso, 0.22 * bonk, 0, 0, 30);

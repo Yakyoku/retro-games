@@ -1,5 +1,5 @@
 {
- "at": "2026-12-10T17:31:34.817Z",
+ "at": "2026-12-10T18:30:59.307Z",
  "heroHeightM": 0.95,
  "walk60": {
   "slideCm": [
@@ -171,12 +171,12 @@
     56
    ]
   ],
-  "blinks": 14,
+  "blinks": 15,
   "blinkIntervalS": [
-   2.97,
-   4.87
+   0.88,
+   6.18
   ],
-  "blinkDurS": 0.23,
+  "blinkDurS": 0.22,
   "breathCm": 4.19,
   "breathPeriodS": 2.86,
   "headLookDeg": 26,
@@ -571,6 +571,11 @@
    "talkS": 0.73,
    "maxOpen": 0.98
   }
+ },
+ "ladderMount": {
+  "bodyDipCm": 12,
+  "torsoForwardDeg": 26,
+  "maxJointStepDegPerFrame": 17
  },
  "hit": {
   "barrelFromLeft": {

@@ -259,6 +259,12 @@ const res = await page.evaluate(async () => {
     const one = (a) => { let opens = 0, last = 0; for (let i = 1; i < a.length; i++) { if (a[i] > 0.5 && a[i - 1] <= 0.5) opens++; if (a[i] > 0.05) last = (i + 1) / 60; } return { opens, talkS: +last.toFixed(2), maxOpen: +Math.max(...a).toFixed(2) }; };
     const help = one(rec('scared', false)); for (let i = 0; i < 30; i++) poseCaptive(m, { state: 'run', yaw: 0 }, 1 / 60); const thanks = one(rec('happy', true));
     out.lipSync = { help, thanks }; }
+  // ---- 4. はしごの上端から下りる: 足場に立った姿勢から mountT 0.3 秒。腰の沈み・関節の 1 フレームの最大変化（飛びがないか）
+  { const h = makeHero(); new THREE.Scene().add(h); const u = h.userData; for (let i = 0; i < 30; i++) poseHero(h, { ...base }, 1 / 60);
+    const J = () => [u.torso.rotation.x, ...u.legs.flatMap((l) => [l.hp.rotation.x, l.kn.rotation.x]), ...u.arms.flatMap((a) => [a.sh.rotation.x, a.el.rotation.x])];
+    let prev = J(), maxStep = 0, dip = 0, torsoMax = 0; const y = 2;
+    for (let k = 0; k < 40; k++) { poseHero(h, { ...base, state: 'climb', climbPhase: y * 4.5, heroY: y, rungBase: 0.25, mountT: Math.max(0, 0.3 - k / 60) }, 1 / 60); const c = J(); maxStep = Math.max(maxStep, ...c.map((v, i) => Math.abs(v - prev[i]))); prev = c; dip = Math.min(dip, u.body.position.y); torsoMax = Math.max(torsoMax, u.torso.rotation.x); }
+    out.ladderMount = { bodyDipCm: Math.round(-dip * 100), torsoForwardDeg: Math.round(torsoMax * 180 / Math.PI), maxJointStepDegPerFrame: Math.round(maxStep * 180 / Math.PI) }; }
   // ---- 15. やられ: 原因と当たった向きで反応が変わるか（倒れる向き・飛ばされる距離・最高点・つぶれ）
   { const one = (c, hd) => { const h = makeHero(); new THREE.Scene().add(h); h.rotation.y = 0.62; let top = 0, dx = 0, sq = 1;
       for (let i = 0; i <= 120; i++) { h.position.set(0, 0, 0); poseHero(h, { ...base, state: 'dead', deadT: i / 60, deathCause: c, hitDir: hd }, 1 / 60); top = Math.max(top, h.userData.body.position.y); dx = h.position.x; sq = Math.min(sq, h.userData.squash); }

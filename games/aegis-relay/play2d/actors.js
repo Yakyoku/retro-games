@@ -437,7 +437,7 @@ export function createActors(R, A, fx, terrain) {
     const eyes = FACES[e.type]; if (!eyes) return;
     const rot = (e.type === 'scout' || e.type === 'diver' ? s.rot || 0 : 0) + (e.type === 'diver' || /^twin/.test(e.type) ? 0 : s.ln || 0), cs = Math.cos(rot), sn = Math.sin(rot), two = eyes.length > 1;
     const m = s.mk = easeMood(s.mk, e.telegraph ? 1 : 0, F.dt), mad = m > 0.5; // 134 回目: 怒り顔へ 約 0.25 秒かけて移る（白目・瞳の色、まゆの角度を補間）
-    const big = F.portrait ? 1 : two ? 1.15 : 1.3, spread = F.portrait || !two ? 1 : 1.1; /* 174 回目: プレイ中は目を大きく（数 px につぶれて顔が読めなかった）。紹介の絵はそのまま */
+    const big = F.portrait ? 1 : two ? 1.15 : e.type === 'twinM' ? 1.15 : e.type === 'spinner' || e.type === 'slicer' ? 1.6 : 1.3, /* 175 回目: 顔が点に見えた spinner・slicer はさらに大きく */ spread = F.portrait || !two ? 1 : 1.1; /* 174 回目: プレイ中は目を大きく（数 px につぶれて顔が読めなかった）。紹介の絵はそのまま */
     for (const [ex1, ey0, r1] of eyes) {
       const ex0 = ex1 * spread, r0 = r1 * big;
       const ex = x + (ex0 * cs - ey0 * sn) * sc, ey = y + (ex0 * sn + ey0 * cs) * sc, r = r0 * sc, dx = F.ppx - ex, dy = F.ppy - ey, d = Math.hypot(dx, dy) || 1, sd = Math.sign(ex0);

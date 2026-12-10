@@ -154,8 +154,8 @@ export function airKinds() {
   { // スピナー: 四枚の水晶の刃
     const r = [];
     for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU;
-      r.push(P(octa(1), { c: C.crystal, m: 0.35, r: 0.06, e: 0.22 }, { p: [Math.sin(a) * 5.4, 0, Math.cos(a) * 5.4], r: [0, a, 0], s: [1.7, 1.0, 4.4] }));
-      r.push(P(octa(1), { c: C.cyan, e: 2.2 }, { p: [Math.sin(a) * 5.4, 0, Math.cos(a) * 5.4], r: [0, a, 0], s: [0.5, 0.45, 3.2] })); }
+      r.push(P(octa(1), { c: 0xffd8f0, m: 0.35, r: 0.06, e: 0.22 }, { p: [Math.sin(a) * 5.4, 0, Math.cos(a) * 5.4], r: [0, a, 0], s: [1.7, 1.0, 4.4] })); /* 166 回目: スピナーの刃を水色→マゼンタ（2D と同じ） */
+      r.push(P(octa(1), { c: 0xff5cc0, e: 2.2 }, { p: [Math.sin(a) * 5.4, 0, Math.cos(a) * 5.4], r: [0, a, 0], s: [0.5, 0.45, 3.2] })); }
     const c = [];
     c.push(P(ico(2.3, 1), { c: 0xff4fb0, e: 3.6, f: 4 })); /* 163 回目: 中心をシアン→マゼンタ（2D と同じ） */
     c.push(P(torus(3.0, 0.35, 6, 24), { c: 0x9fb2c8, m: 0.9, r: 0.25 }));

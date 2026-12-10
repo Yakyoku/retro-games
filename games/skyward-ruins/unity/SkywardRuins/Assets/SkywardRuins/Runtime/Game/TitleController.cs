@@ -17,6 +17,7 @@ namespace SkywardRuins
         void Start()
         {
             Services.EnsureBooted();
+            PageState.Set("title", true);
             db = GameDatabase.Instance;
             demo = GetComponent<View3D>();
             if (demo != null) { demo.Attract = true; demo.Setup(db, null); NewDemo(); }

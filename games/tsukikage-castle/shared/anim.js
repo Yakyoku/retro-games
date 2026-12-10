@@ -364,6 +364,8 @@ export function knightPose(p, time) {
 // 2 関節の連鎖を計算: 付け根 (x,y)、角度（真下 0・前 +）、向き face → [[x,y] 関節, [x,y] 先端]
 // 描く前のポーズの補間（2D・3D 共通）。状態の切り替わりで関節が 1 フレームで飛ばないよう、目標のポーズへ指数で寄せる（fps によらない）
 // prev が無い・死に始めは目標をそのまま使う。投げの間は速く（キーポーズの緩急を残す）、やられ・死は少し速く
+// 合わせ直しで足首を動かす量の上限（1 コマ・u）。補間の足が目標の接地の位置から遠いとき（宙から走りへ着いた直後など）は、この速さで寄せる（いきなり合わせると 1 コマで 24〜51cm 飛んだ）
+export const FIX_STEP = 0.09;
 export const STOP = { a: 0.12, b: 0.27, lift: 0.07 }; // 止まるときの置き直し（秒・足の上がり）
 export function smoothPose(prev, target, dt, p) {
   if (!prev || p.state === 'dead' && prev.dead === 0 && target.dead === 0) { const c = JSON.parse(JSON.stringify(target)); c._v = {}; return c; }
@@ -425,7 +427,10 @@ export function smoothPose(prev, target, dt, p) {
     let gx = null, gy = 0, w = 0, lk = lock[key];
     if (c > 0) { gx = a[0]; gy = Math.max(BONES.foot, a[1]); w = c; }
     if (lk && c < 1) { lk.w -= h / 0.1; if (lk.w > 0) { const lw = ease(lk.w) * (1 - c); gx = gx == null ? (lk.x - px) * f : lerp(gx, (lk.x - px) * f, lw / (lw + c)); gy = Math.max(BONES.foot, gy || Math.max(r[1], a[1])); w = Math.max(w, lw); } else lock[key] = null; } // 離す間の高さは目標の足に合わせて上げていく
-    if (gx != null) { const q = ikLeg(hx, hy, gx, gy); L[0] = lerp(L[0], q[0], w); L[1] = lerp(L[1], q[1], w); }
+    if (gx != null) { // 補間の足（r）から合わせ直す先へ、1 コマ FIX_STEP まで
+      let tx = lerp(r[0], gx, w), tyy = lerp(r[1], gy, w); const dd = Math.hypot(tx - r[0], tyy - r[1]);
+      if (dd > FIX_STEP && (r[1] - BONES.foot > 0.03 || p.prev === 'fall' || p.prev === 'jump')) { tx = r[0] + (tx - r[0]) * FIX_STEP / dd; tyy = r[1] + (tyy - r[1]) * FIX_STEP / dd; }
+      const q = ikLeg(hx, hy, tx, Math.max(BONES.foot, tyy)); L[0] = q[0]; L[1] = q[1]; }
     if (c >= 1) lock[key] = { x: px + a[0] * f, w: 1 }; // 目標で床に着いている間は、その場所を覚え直す
   }
   if (p.state === 'run') prev._feet = ['legF', 'legB'].map((key, k) => { const q = legEnd(k ? -0.04 : 0.04, hy, prev[key]); return [px + q[0] * f, q[1]]; }); // 止まるときに使う（④）

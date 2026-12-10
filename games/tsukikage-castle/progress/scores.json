@@ -1,6 +1,6 @@
 {
   "game": "月影の魔城",
-  "updated": "2026-12-10T00:20:24Z",
+  "updated": "2026-12-10T00:52:45Z",
   "method": "headless Chromium（Playwright・GPU なしの描画）で公開物と同じビルドを開き、キーボードで実際に遊び（右へ進みながら跳ぶ・投げる 20 秒）、6 ステージ・ボス戦・iPad 相当の画面・3D 版を撮影して確かめた。自動テスト 21 件も毎回実行する。",
   "criteria": [
     {
@@ -122,7 +122,7 @@
       "name": "動き",
       "desc": "騎士と敵の動きを 32 の観点で実測して採点（足の位置の記録・グラフ・連続撮影）。点数は対象外を除いた平均の切り捨て",
       "score": 8,
-      "reason": "対象外 7 観点を除く 25 観点の平均 8.60。9 点は 歩き・方向転換・待機・上下半身連動・接触・反応と重さ・視線・カメラ・足首つま先・口目・揺れ物・足音タイミング・重心・アニメ原則・低スペック、残り 10 観点 8。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・stop-steps",
+      "reason": "対象外 7 観点を除く 25 観点の平均 8.64。9 点は 歩き・方向転換・待機・上下半身連動・つなぎ・接触・反応と重さ・視線・カメラ・足首つま先・口目・揺れ物・足音タイミング・重心・アニメ原則・低スペック、残り 9 観点 8。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・stop-steps・land-run",
       "plan": [
         "騎士は拾う動作を入れる（拾い物に触れた瞬間に手を伸ばす）。",
         "足音を床の材質（土・石・木・水たまり）で変え",
@@ -172,8 +172,9 @@
         },
         {
           "name": "つなぎ",
-          "score": 8,
-          "reason": "2D・3D 共通の描く前の補間（anim.js の smoothPose）を指数から「速さを引き継ぐ臨界減衰のばね」（解析解）に。切り替わった最初のコマの関節の動きは 9〜21cm → 2〜7cm、その後の最大も多くの切り替わりで下がり（走り→跳ぶ 12.6→9.8、落ちる→走る 19.8→15.4）、追いつく時間はほぼ同じ（10〜15 コマ）。ゆっくり動き出して行き過ぎずに収まる（tests/movement.test.js で最初のコマ 10cm 未満、blend-spring）。残り: 落ちる→走るは脚の形の差が大きく 15〜18cm/コマ、着地から走りへの専用のつなぎの形はない"
+          "score": 9,
+          "reason": "2D・3D 共通の描く前の補間（anim.js の smoothPose）を指数から「速さを引き継ぐ臨界減衰のばね」（解析解）に。切り替わった最初のコマの関節の動きは 9〜21cm → 2〜7cm、その後の最大も多くの切り替わりで下がり（走り→跳ぶ 12.6→9.8、落ちる→走る 19.8→15.4）、追いつく時間はほぼ同じ（10〜15 コマ）。ゆっくり動き出して行き過ぎずに収まる（tests/movement.test.js で最初のコマ 10cm 未満、blend-spring）。落ちる→走る（走りながら跳んで着いた直後 15 コマ）で、接地の合わせ直しが宙の形の足を 1 コマで目標の接地の位置へ運んでいた（最大 46〜51cm/コマ、着いてから数コマ後にも 23〜27cm）。合わせ直しで足首を動かす量を 1 コマ 9cm（FIX_STEP）までにした（宙の足、または宙から着いた直後の走り）→ 着地→走りの関節の最大 18.8cm/コマで、走り続けの最大 19cm 以下（tests/movement.test.js「つなぎ（着地→走り）」で 5 通りの跳び方、land-run に直す前と後）。残り: 着地から走りへの専用のつなぎの形（膝で受けてから蹴り出す）はない",
+          "updated": "2026-12-10T00:52:45Z"
         },
         {
           "name": "接触",
@@ -298,7 +299,7 @@
           "reason": "泳ぎがない（水は落ちると死ぬ）。空を飛ぶのは夜魔だけで、羽ばたきは別の観点で見る"
         }
       ],
-      "updated": "2026-12-10T00:20:24Z"
+      "updated": "2026-12-10T00:52:45Z"
     }
   ],
   "weekend": [
@@ -3086,6 +3087,24 @@
     {
       "at": "2026-12-10T00:20:24Z",
       "note": "動き: 止まるとき足を一歩ずつ置き直す（接触 8→9、平均 8.60）",
+      "scores": {
+        "character": 10,
+        "art": 10,
+        "feel": 10,
+        "motion": 10,
+        "level": 10,
+        "enemies": 10,
+        "sound": 8,
+        "ui": 9,
+        "input": 9,
+        "vr": 9,
+        "perf": 9,
+        "movement": 8
+      }
+    },
+    {
+      "at": "2026-12-10T00:52:45Z",
+      "note": "動き: 着地から走りへ足が 1 コマで飛ばないよう接地の合わせ直しを 1 コマ 9cm までに（つなぎ 8→9、平均 8.64）",
       "scores": {
         "character": 10,
         "art": 10,

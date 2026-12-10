@@ -36,11 +36,19 @@ export function closePreview(pts, minArea, range = 1.6) {
   return best;
 }
 
+/** 形の外接箱（boundaryTol だけ広げる）。箱の外の点は pointInPoly を呼ばずに外と分かる */
+function bbox(poly) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const p of poly) { if (p.x < x0) x0 = p.x; if (p.x > x1) x1 = p.x; if (p.y < y0) y0 = p.y; if (p.y > y1) y1 = p.y; }
+  const t = C.boundaryTol + 1e-9; return { x0: x0 - t, y0: y0 - t, x1: x1 + t, y1: y1 + t };
+}
+const inside = (p, poly, b) => p.x >= b.x0 && p.x <= b.x1 && p.y >= b.y0 && p.y <= b.y1 && pointInPoly(p, poly, C.boundaryTol);
+
 /** 予告の形 poly で今閉じたら捕まるもの（game.js の captureIn と同じ判定）。戻り値: [{ x, y, kind }] */
 export function previewCatch(g, poly) {
-  const out = [];
-  for (const m of g.mush) if (m.alive && pointInPoly(m, poly, C.boundaryTol)) out.push({ x: m.x, y: m.y, kind: 'mush' });
-  for (const e of g.enemies) if (e.alive && pointInPoly(e, poly, C.boundaryTol)) out.push({ x: e.x, y: e.y, kind: e.kind });
+  const out = [], b = bbox(poly);
+  for (const m of g.mush) if (m.alive && inside(m, poly, b)) out.push({ x: m.x, y: m.y, kind: 'mush' });
+  for (const e of g.enemies) if (e.alive && inside(e, poly, b)) out.push({ x: e.x, y: e.y, kind: e.kind });
   return out;
 }
 
@@ -48,6 +56,6 @@ export function previewCatch(g, poly) {
 export function previewHopeIds(g) {
   const pv = closePreview([g.red, ...g.rope.anchors.map((a) => g.pegs[a.peg]), g.blue], C.minLoopArea);
   const ids = new Set();
-  if (pv) for (const m of g.mush) if (m.alive && pointInPoly(m, pv.poly, C.boundaryTol)) ids.add(m.id);
+  if (pv) { const b = bbox(pv.poly); for (const m of g.mush) if (m.alive && inside(m, pv.poly, b)) ids.add(m.id); }
   return ids;
 }

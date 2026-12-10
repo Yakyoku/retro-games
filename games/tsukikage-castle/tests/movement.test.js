@@ -526,3 +526,22 @@ test('接触（止まる）: 走りから止まると、床の足はその場に
     assert.ok(moved < 0.15, `${runN} 足が 1 コマで飛ばない ${moved}`);
   }
 });
+
+test('つなぎ（着地→走り）: 走りながら跳んで着いた直後の 15 コマ、関節は 1 コマに走り続けの最大（20cm）より大きく飛ばない（接地の合わせ直しは 1 コマ 9cm まで）', () => {
+  let worst = 0, steady = 0, n = 0;
+  for (const pre of [40, 47, 53, 61, 70]) {
+    const g = createGame({ noEnemies: true, stage: 0 }); for (let i = 0; i < 400 && g.mode !== 'play'; i++) step(g, {});
+    const p = g.player; let t = 0, kp = null, prev = null, after = -1;
+    for (const [inp, k] of [[{}, 30], [{ right: true }, pre], [{ right: true, jump: true }, 1], [{ right: true }, 80]]) for (let i = 0; i < k; i++) {
+      step(g, inp); t += TICK; kp = smoothPose(kp, knightPose(p, t), TICK, p); const J = knightJoints(kp, 1);
+      const pts = [J.legF[0], J.legF[1], J.legB[0], J.legB[1], J.armF[1], J.armB[1], J.head].map((q) => [q[0], q[1] + p.y]);
+      if (prev) { let m = 0; pts.forEach((q, j) => { m = Math.max(m, Math.hypot(q[0] - prev.pts[j][0], q[1] - prev.pts[j][1])); }); m *= U2M * 100;
+        if ((prev.st === 'fall' || prev.st === 'jump') && p.state === 'run') { after = 0; n++; }
+        if (after >= 0 && after < 15) { worst = Math.max(worst, m); after++; }
+        if (p.state === 'run' && p.st > 0.5 && p.st < 0.9 && prev.st === 'run') steady = Math.max(steady, m); }
+      prev = { st: p.state, pts };
+    }
+  }
+  assert.ok(n >= 5, `着地の回数 ${n}`); assert.ok(steady < 20, `走り続けの最大 ${steady}`);
+  assert.ok(worst < 20, `着地→走りの関節の最大 ${worst.toFixed(1)}cm/コマ`);
+});

@@ -584,7 +584,8 @@ export class World {
       if (p.alive && v > 6.5 && Math.random() < dt * (v - 6) * 6) { const ang = Math.atan2(this.player.vy, this.player.vx); const ox = (Math.random() - 0.5) * 2.4, oy = (Math.random() - 0.5) * 2.4;
         this.parts.spawn({ x: px + ox + Math.cos(ang) * 2, y: py + oy + Math.sin(ang) * 2, z: 0.6, vx: -Math.cos(ang) * 30, vy: -Math.sin(ang) * 30, vz: 0, life: 0.16, t: 0, w: 0.03, h: 2.4, r: 0.5, g: 1.0, b: 1.3, sh: 1, drag: 1, streak: true }); } }
     this.parts.update(dt, sb);
-    this.ribbons.update(dt);
+    // 動き 12 番（自走 177）: 光の帯は世界（地形）に置いていく。以前は盤面に固定で、スクロールしても帯が流れず、止まった自機には帯が無く、上へ動くと帯が真下へ垂れていた
+    this.ribbons.update(dt, -Math.max(0, Math.min(20, ((s.scrollX - (s.pscroll ?? s.scrollX)) * 60) || 0)));
     // 煙・靄（暗くする合成）
     const ds = this.darkSB; ds.begin(); this.smoke.update(dt, ds); ds.end();
     { const hs = this.haloSB, h = this.bulletHalo || [], ha = this.vr ? 1.0 : 0.75, hk = this.vr ? 1.15 : 1; hs.begin(); /* 自走 123: VR はブルームが無く弾が小さく見えるので、影を少し濃く広く */ for (let i = 0; i < h.length; i += 3) { hs.add(h[i], h[i + 1], 0.27, h[i + 2], h[i + 2], 0, 0.02, 0.0, 0.03, 1.6, 3); hs.add(h[i], h[i + 1], 0.271, h[i + 2] * hk, h[i + 2] * hk, 0, 0.01, 0.0, 0.015, ha, 6); } hs.end(); }

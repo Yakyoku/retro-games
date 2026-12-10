@@ -345,6 +345,11 @@ export class ClimberModel {
       else if (k === 'gondola' || k === 'crane') { sp.flinch.v.add(V(px * 3.2, 0.5, -0.9)); sp.headTilt.v += px * 10; sp.dip.v -= 0.8; }
       else if (k === 'neon') { this.zapT = 0.7; sp.shrug.v += 2.5; sp.flinch.v.add(V(0, 0.3, -0.6)); }
       else { sp.flinch.v.add(V(sg * 0.6, 0.4, 1.2)); sp.headTilt.v += sg * 4; }
+      /* 手に当たったら、その手を当たった物の重さと向きではじく（210 回目）: 落下物は下と手前へ（重さの倍率つき）、カモメは横へ軽く、ゴンドラ・鉄骨は横へ大きく、ネオンはしびれて手前へ引く。
+         遊びでは手が保持点から離れるだけで、見た目の手は離れた位置へまっすぐ戻っていた（重さで差がなかった） */
+      if (info && (info.target === 'L' || info.target === 'R')) { const S = info.target; this.kick ||= { L: new Spring3(V()), R: new Spring3(V()) };
+        const kv = k === 'drop' ? V(px * 1.0, -2.2, 1.6).multiplyScalar(w) : k === 'bird' ? V(px * 1.4, 0.3, 0.5) : (k === 'gondola' || k === 'crane') ? V(px * 2.8, 0.4, 0.7) : k === 'neon' ? V(0, 0.4, 1.2) : V(px * 0.8, 0.3, 0.6);
+        this.kick[S].v.add(kv); this.lastKick = { side: S, kind: k, w, v: kv.length() }; }
       this.expr.say(0.3); }
   }
   say(dur = 0.5) { this.expr.say(dur); } // 掛け声に合わせて口を動かす
@@ -479,6 +484,7 @@ export class ClimberModel {
       const rk = h.reach && h.rt != null ? Math.min(1, Math.max(0, (h.rt - 0.6) / 0.4)) : 0;
       let target = V(h.x, h.y - (h.held ? 0.092 : 0.04 + 0.052 * rk * rk), (h.z ?? 0.08) + 0.045);
       if (h.held && held === 1) target.x += shake * 1.5;
+      if (this.kick) { const kx = this.kick[S].step(V(), dt, 2.2, 0.55); if (!h.held) target.add(kx); }   /* 当たってはじかれた手（つかみ直すまで足す） */
       if (mode === 'fall') target = sh.clone().add(V(sg * 0.35, 0.3 + Math.sin(this.t * 13 + sg) * 0.15, 0.25));
       if (mode === 'joy') target = sh.clone().add(V(sg * (0.18 + (S === 'R' ? 0.06 : 0)), S === 'R' ? 0.52 + Math.sin(this.t * 9) * 0.05 : 0.3, 0.05));
       const w = sp.wrist[S].step(target, dt, h.held ? 14 : 7, h.held ? 0.9 : 0.75);

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import * as M from './models.js';
 import { MARKS } from '/shared/ui/marks.js';
-import { closePreview, previewCatch } from '/shared/core/preview.js';
+import { closePreview, previewCatch, previewHopeIds } from '/shared/core/preview.js';
 import { motifSpots } from '/shared/core/motifs.js';
 import { C } from '/shared/core/config.js';
 import { windAt, gustAt, LAND_KICK, stepWobble, makeWobble, LEAN, INERTIA_KICK } from '/shared/anim/wobble.js';
@@ -405,10 +405,11 @@ export class Renderer3D {
       const tmp = { x: 0, y: 0 };
       this.fright = this.fright || makeFright(); // 驚きは近い子から 0.15 秒遅れて仲間へ伝わる
       const fr = stepFright(this.fright, g.mush, (m) => !(g.huddleRole && g.huddleRole(m)) && Math.min(Math.hypot(a.x - m.x, a.y - m.y), Math.hypot(b.x - m.x, b.y - m.y)) < 2.6, dt);
+      const hopeIds = (g.phase === 'play' || g.phase === 'bonus') ? previewHopeIds(g) : new Set(); // 予告の形に入った子は「つかまえて〜」と期待する（2D と同じ）
       this.mush.forEach((o, i) => {
         const m = g.mush[i];
         o.visible = !!m && m.alive;
-        if (!o.visible) { o.userData.notes.forEach((n) => { n.visible = false; }); if (m) this.leaveAnim(o, 'm' + i, dt, true); return; }
+        if (!o.visible) { o.userData.notes.forEach((n) => { n.visible = false; }); o.userData.sparks.forEach((n) => { n.visible = false; }); if (m) this.leaveAnim(o, 'm' + i, dt, true); return; }
         o.scale.setScalar(1);
         ip(m, tmp);
         o.position.set(tmp.x - 12, 0, tmp.y - 9);
@@ -419,22 +420,29 @@ export class Renderer3D {
         // 近い自機のほうを向き、近づくと目を見開いて「お」の口で震える（2D と同じ驚き）。ふだんはときどきまばたき
         const da = Math.hypot(a.x - tmp.x, a.y - tmp.y), db = Math.hypot(b.x - tmp.x, b.y - tmp.y);
         const role = g.huddleRole ? g.huddleRole(m) : null; // なかまよび: 呼ぶ子は大きな笑顔で高く跳ね、寄る子は集まる先を向いて速く跳ねる
-        const near = da < db ? a : b, dn = Math.min(da, db), scared = !role && (dn < 2.6 || fr.relayed.has(m.id));
+        const hope = !role && hopeIds.has(m.id);
+        const near = da < db ? a : b, dn = Math.min(da, db), scared = !role && !hope && (dn < 2.6 || fr.relayed.has(m.id));
         const face = role === 'walk' ? Math.atan2(g.huddleAt.x - tmp.x, g.huddleAt.y - tmp.y) : Math.atan2(near.x - tmp.x, near.y - tmp.y);
         // 向きの目標は経過時間でなめらかに追う（相手への角度の半分を向くので、相手が真後ろを横切ると目標が 1 フレームで 180° 変わり、向きが飛んでいた）
-        const tgt = scared || role === 'walk' ? face : face * 0.5;
+        const tgt = scared || hope || role === 'walk' ? face : face * 0.5;
         o.userData.faceY = turnToward(o.userData.faceY ?? tgt, tgt, dt, scared ? 14 : 8);
         o.rotation.y = o.userData.faceY + (scared ? Math.sin(t * 40 + i) * 0.08 : role === 'walk' ? 0 : Math.sin(t * 0.7 + i) * 0.4);
         if (role) { const h2 = Math.abs(Math.sin(t * (role === 'walk' ? 7 : 5) + i * 1.7)); o.userData.body.position.y = h2 * (role === 'call' ? 0.2 : 0.14); }
-        const blink = !scared && !role && ((t + i * 0.83) % 3.4) < 0.12;
-        for (const e of o.userData.eyes) e.scale.set(0.45 * (scared ? 1.25 : 1), 0.45 * (scared ? 1.35 : blink ? 0.12 : 1), 0.45);
-        o.userData.smile.visible = !scared && role !== 'call'; o.userData.smile.scale.setScalar(0.32); o.userData.oh.visible = scared || role === 'call'; /* 呼ぶ子は「あつまれ〜」の 4 音節で丸い口を開け閉め */ if (role === 'call') o.userData.oh.scale.set(0.5, 0.75 * chantOpen(t, i * 0.37), 0.4); else o.userData.oh.scale.set(0.4, 0.5, 0.4);
+        if (hope) { const h2 = Math.abs(Math.sin(t * 6 + i * 1.7)); o.userData.body.position.y = h2 * 0.16; } // 予告の形の中: 自機を見て小刻みに跳ねる
+        const blink = !scared && !role && !hope && ((t + i * 0.83) % 3.4) < 0.12;
+        for (const e of o.userData.eyes) e.scale.set(0.45 * (scared || hope ? 1.25 : 1), 0.45 * (scared ? 1.35 : hope ? 1.25 : blink ? 0.12 : 1), 0.45);
+        o.userData.smile.visible = !scared && role !== 'call'; o.userData.smile.scale.setScalar(hope ? 0.6 : 0.32); o.userData.oh.visible = scared || role === 'call'; /* 呼ぶ子は「あつまれ〜」の 4 音節で丸い口を開け閉め */ if (role === 'call') o.userData.oh.scale.set(0.5, 0.75 * chantOpen(t, i * 0.37), 0.4); else o.userData.oh.scale.set(0.4, 0.5, 0.4);
         o.userData.notes.forEach((s, k) => { // ♪ は上がりながら小さくなる（2D と同じ）
           s.visible = role === 'call' || (role === 'walk' && k === 0);
           if (!s.visible) return;
           const u = (t * 0.9 + k * 0.5 + i * 0.13) % 1;
           s.position.set(role === 'call' ? (k ? -0.26 : 0.26) : 0, 0.6 + u * 0.5, role === 'call' ? 0 : -0.3);
           s.scale.setScalar(0.34 * (1 - u * 0.6));
+        });
+        o.userData.sparks.forEach((s, k) => { // 予告の形の中: 頭の上で交互に光るきらめき（見下ろしの卓上では顔がほとんど写らないため）
+          s.visible = hope; if (!hope) return;
+          const a2 = 0.5 + 0.5 * Math.sin(t * 9 + k * Math.PI + i);
+          s.position.set(k ? 0.3 : -0.3, 0.8 + 0.06 * k, 0); s.scale.setScalar(0.3 + 0.24 * a2);
         });
         if (scared) { o.userData.body.position.y = 0.02; o.userData.body.scale.set(1, 1, 1); }
         { const ga = -gustAt(t, this.theme, tmp.x), yw = o.rotation.y; o.userData.body.rotation.x = -ga * Math.sin(yw); o.userData.body.rotation.z = ga * Math.cos(yw); } // 庭を渡る風: 世界の z 軸まわりの傾きを、向き yw の体の軸に直す

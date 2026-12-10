@@ -3,7 +3,7 @@
 import { BOARD, C } from '/shared/core/config.js';
 import { MARKS } from '/shared/ui/marks.js';
 import { makeRng } from '/shared/core/rng.js';
-import { closePreview, previewCatch } from '/shared/core/preview.js';
+import { closePreview, previewCatch, previewHopeIds } from '/shared/core/preview.js';
 import { motifSpots } from '/shared/core/motifs.js';
 import { windAt, gustAt, LAND_KICK, stepWobble, makeWobble, LEAN, INERTIA_KICK } from '/shared/anim/wobble.js';
 import { makeGait, advanceGait, tripodLeg, makeRoll, advanceRoll, strobeFade, struggle, burrBob } from '/shared/anim/gait.js';
@@ -186,6 +186,7 @@ export class Renderer2D {
     // 驚きは近い子から 0.15 秒遅れて仲間へ伝わる（shared/anim/crowd.js）
     this.fright = this.fright || makeFright();
     const fr = stepFright(this.fright, g.mush, (m) => !(g.huddleRole && g.huddleRole(m)) && Math.min(Math.hypot(g.red.x - m.x, g.red.y - m.y), Math.hypot(g.blue.x - m.x, g.blue.y - m.y)) < 2.2, dt);
+    const hopeIds = (g.phase === 'play' || g.phase === 'bonus') ? previewHopeIds(g) : new Set(); // 予告の形に入った子は「つかまえて〜」と期待する
     for (const m of g.mush) {
       if (!m.alive) continue;
       const p = ip(m);
@@ -193,10 +194,11 @@ export class Renderer2D {
       const near = dr < db ? g.red : g.blue;
       const role = g.huddleRole ? g.huddleRole(m) : null; // なかまよび: 呼ぶ子は笑顔で ♪、寄る子は集まる先を見て速く跳ねる
       const lx = role === 'walk' ? Math.sign(g.huddleAt.x - p.x) : Math.sign(near.x - p.x);
-      const dd = role ? 99 : fr.relayed.has(m.id) ? 0 : Math.min(dr, db);
+      const hope = !role && hopeIds.has(m.id);
+      const dd = role || hope ? 99 : fr.relayed.has(m.id) ? 0 : Math.min(dr, db);
       this.backoff = this.backoff || makeBackoff(); /* 驚いた子は自機と反対へ少し後ずさる（見た目だけ） */
       const bo = stepBackoff(this.backoff, m.id, dd < 2.2, p.x - near.x, p.y - near.y, dt);
-      this.drawMush(ctx, { x: p.x + bo.x, y: p.y + bo.y }, m, t, { d: dd, lx, role });
+      this.drawMush(ctx, { x: p.x + bo.x, y: p.y + bo.y }, m, t, { d: dd, lx, role, hope });
     }
     // 敵
     for (const e of g.enemies) if (e.alive) {
@@ -651,9 +653,9 @@ export class Renderer2D {
   drawBlue(ctx, p, o, t, pw, bl, face) { this.drawPlayerBase(ctx, p, o, t, pw, bl, '#4aa8ff', '#13417e', 'square', 'ring', face); }
 
   drawMush(ctx, p, m, t, look = { d: 99, lx: 0 }) {
-    const happy = !!look.happy, scared = !happy && look.d < 2.2, call = look.role === 'call', walk = look.role === 'walk';
+    const happy = !!look.happy, scared = !happy && look.d < 2.2, call = look.role === 'call', walk = look.role === 'walk', hope = !happy && !!look.hope;
     const fv = 0.82 + 0.36 * ((m.id * 0.618) % 1), av = 0.8 + 0.4 * ((m.id * 0.377 + 0.5) % 1); // 1 匹ずつ跳ねの速さ・高さを変える（全員そろって跳ねない）
-    const hop = happy ? 0 : Math.abs(Math.sin(t * (scared || walk ? 7 : call ? 5 : 3.2 * fv) + m.id * 1.7)) * (scared || walk ? 0.16 : call ? 0.18 : 0.12 * av);
+    const hop = happy ? 0 : Math.abs(Math.sin(t * (scared || walk ? 7 : call ? 5 : hope ? 6 : 3.2 * fv) + m.id * 1.7)) * (scared || walk ? 0.16 : call ? 0.18 : hope ? 0.15 : 0.12 * av);
     const caps = [['#ff6b4a', '#9c2a1a'], ['#ffa94a', '#a5521a'], ['#e85d8c', '#86203f']];
     const [c1, c2] = caps[m.id % 3];
     ctx.save(); ctx.translate(p.x, p.y); ctx.scale(1.25, 1.25); // 通常の画面でも表情が読めるよう少し大きく（判定は変えない）
@@ -669,6 +671,14 @@ export class Renderer2D {
       ctx.strokeStyle = '#2a1a14'; ctx.lineWidth = 0.02; ctx.lineCap = 'round';
       for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 0.055, 0.08, 0.024, Math.PI, 0); ctx.stroke(); }
       const co = call ? chantOpen(t, m.id * 0.37) : 1; /* 呼ぶ子は「あつまれ〜」の 4 音節で口を開け閉め */ ctx.fillStyle = '#7a2a1e'; ctx.beginPath(); ctx.ellipse(0, 0.115, 0.035, 0.035 * co, 0, 0, Math.PI); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(255,120,120,0.55)'; for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sd * 0.095, 0.12, 0.025, 0.016, 0, 0, TAU); ctx.fill(); }
+    } else if (hope) {
+      // 予告の形に入った子: きらきらの大きな黒目（白い光 2 つ）と、開いたにっこり口で「つかまえて〜」
+      for (const sd of [-1, 1]) {
+        ctx.fillStyle = '#2a1a14'; ctx.beginPath(); ctx.arc(sd * 0.055 + lx, 0.068, 0.034, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(sd * 0.055 + lx - 0.011, 0.056, 0.012, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.arc(sd * 0.055 + lx + 0.012, 0.08, 0.006, 0, TAU); ctx.fill();
+      }
+      ctx.fillStyle = '#7a2a1e'; ctx.beginPath(); ctx.ellipse(lx, 0.115, 0.03, 0.026, 0, 0, Math.PI); ctx.closePath(); ctx.fill();
       ctx.fillStyle = 'rgba(255,120,120,0.55)'; for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sd * 0.095, 0.12, 0.025, 0.016, 0, 0, TAU); ctx.fill(); }
     } else if (scared) {
       ctx.fillStyle = '#fff'; for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 0.055 + lx, 0.065, 0.04, 0, TAU); ctx.fill(); }
@@ -693,6 +703,14 @@ export class Renderer2D {
       const notes = call ? [0, 0.5] : [0];
       for (const k of notes) { const u = (t * 0.9 + k + m.id * 0.13) % 1, x = (call ? 0.26 - k * 0.52 : -look.lx * 0.34) + Math.sin(u * 6) * 0.05, y = -0.34 - u * 0.4; ctx.globalAlpha = 1 - u * 0.75; ctx.strokeText('♪', x, y); ctx.fillText('♪', x, y); }
       ctx.globalAlpha = 1;
+    }
+    if (hope) { // かさの上で交互に光る 4 つ角のきらめき（顔が小さい画面でも「つかまえて〜」が分かるように）
+      for (const [k, x, y] of [[0, -0.22, -0.34], [1, 0.24, -0.3]]) {
+        const a = 0.5 + 0.5 * Math.sin(t * 9 + k * Math.PI + m.id), r = 0.06 + 0.06 * a;
+        ctx.fillStyle = `rgba(255,236,140,${0.55 + 0.45 * a})`; ctx.beginPath();
+        for (let q = 0; q < 8; q++) { const ang = q * Math.PI / 4, rr = q % 2 ? r * 0.3 : r; ctx.lineTo(x + Math.cos(ang) * rr, y + Math.sin(ang) * rr); }
+        ctx.closePath(); ctx.fill();
+      }
     }
     if (scared) { ctx.fillStyle = 'rgba(140,210,255,0.95)'; ctx.beginPath(); ctx.moveTo(0.25, -0.12); ctx.quadraticCurveTo(0.31, -0.02, 0.25, 0.0); ctx.quadraticCurveTo(0.19, -0.02, 0.25, -0.12); ctx.fill(); }
     ctx.restore();

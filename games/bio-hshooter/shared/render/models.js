@@ -303,8 +303,8 @@ export function buildPlayer() {
       const vx = ctx.vx || 0, vy = ctx.vy || 0, M = materials();
       // 動き 7 番（自走 151）: 止まっていると、0.3 秒ほどで機体がゆっくり浮き沈みし（周期の違う正弦 2 つ）、わずかに揺れる＝生きて浮かんでいる待機。動き出すとすぐ消える（当たり判定は動かさない、最大 0.05u）
       idle = damp(idle, Math.hypot(vx, vy) < 0.3 ? 1 : 0, Math.hypot(vx, vy) < 0.3 ? 3 : 18, dt);
-      body.position.y = idle * (0.035 * Math.sin(t * 2.1) + 0.012 * Math.sin(t * 3.7 + 1.3));
-      body.rotation.x = spring(roll, 0.32 + 0.8 * Math.tanh(-vy * 0.075 / 0.8) /* 動き 11 番（自走 153）: 頭打ちをやめ tanh でなめらかに。速さの段階 3・4 の傾きが同じ 0.8 に張り付いていた */ + idle * 0.05 * Math.sin(t * 1.3 + 0.4), 16, dt); /* 自走 119: 常に 0.32rad 背を手前へ傾ける。真横からだと後退翼が縁しか見えず、盤面の中央の高さで自機が細く暗く沈んでいた */
+      const bob = ctx.bob || { amp: 1, freq: 1 }; /* 動き 32 番（自走 195）: 浮き沈みを面の媒質で（体液は大きくゆっくり、真空はほとんど揺れない） */ body.position.y = idle * bob.amp * (0.035 * Math.sin(t * 2.1 * bob.freq) + 0.012 * Math.sin(t * 3.7 * bob.freq + 1.3));
+      body.rotation.x = spring(roll, 0.32 + 0.8 * Math.tanh(-vy * 0.075 / 0.8) /* 動き 11 番（自走 153）: 頭打ちをやめ tanh でなめらかに。速さの段階 3・4 の傾きが同じ 0.8 に張り付いていた */ + idle * 0.05 * Math.min(1.4, bob.amp) * Math.sin(t * 1.3 * bob.freq + 0.4), 16, dt); /* 自走 119: 常に 0.32rad 背を手前へ傾ける。真横からだと後退翼が縁しか見えず、盤面の中央の高さで自機が細く暗く沈んでいた */
       // 動き（2026-12-09）: 前後の加速で機首が上下に沈む（前へ加速すると機首が少し上がり、ブレーキで下がる。ばねで余韻）
       accX = damp(accX, (vx - lastVx) / Math.max(1e-4, dt), 14, dt); lastVx = vx;
       body.rotation.z = spring(pitch, 0.16 * Math.tanh(vy * 0.014 / 0.16) + Math.max(-0.1, Math.min(0.1, accX * 0.003)), 12, dt);

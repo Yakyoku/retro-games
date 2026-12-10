@@ -31,9 +31,12 @@ export class Ribbons {
     else { last.x = x; last.y = y; } // 自走 177: 時刻は更新しない（以前は止まっている間ずっと同じ点を使い続け、スクロールで流しても帯が伸びなかった）
     if (r.pts.length > 40) r.pts.shift();
   }
-  update(dt, driftX = 0) {
+  update(dt, driftX = 0, md = null) {
     this.now += dt;
     if (driftX) for (const r of this.list.values()) for (const q of r.pts) q.x += driftX * dt; // 世界に置いた跡はスクロールで後ろへ流れる
+    // 動き 32 番（自走 195）: 面の媒質で跡が流れる（体液は浮いて揺らぎ、真空はまっすぐ残る）。新しい点ほど動かさない（物から離れて見えない）
+    if (md && (md.lift || md.sway)) for (const r of this.list.values()) for (const q of r.pts) { const k = Math.min(1, (this.now - q.t) / 0.25);
+      q.y += k * (md.lift + md.sway * Math.cos(this.now * 1.6 + q.t * 6.3)) * dt; q.x += k * md.sway * 0.6 * Math.sin(this.now * 1.2 + q.t * 4.1) * dt; }
     let v = 0, ii = 0;
     const P = this.pos, C = this.col, V = this.uv, I = this.idx;
     for (const [key, r] of this.list) {

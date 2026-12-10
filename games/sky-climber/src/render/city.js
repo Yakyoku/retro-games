@@ -465,11 +465,14 @@ export class City {
       /* 遠くの群れ: まっすぐ一定の高さで渡るだけだった → ゆるい S 字で曲がりながら上下し、曲がる向きへ体を傾ける（傾き＝速さ×向きの変わる速さ÷重力）。
          上がるときはしっかり羽ばたき、下がるときは羽を広げて滑空する。隊列の各鳥は先頭と同じ道を少し遅れてたどる */
       const v = 12, path = (x) => ({ z: -120 + 18 * Math.sin(x / 40), y: 62 + 7 * Math.sin(x / 130), dz: (18 / 40) * Math.cos(x / 40), dy: (7 / 130) * Math.cos(x / 130), ddz: -(18 / 1600) * Math.sin(x / 40) });
-      for (let i = 0; i < 13; i++) { const k = Math.ceil(i / 2), sgn = i % 2 ? 1 : -1, x = fx - k * 3.2, pp = path(x);
+      for (let i = 0; i < 13; i++) { const k = Math.ceil(i / 2), sgn = i % 2 ? 1 : -1, x = ((fx - k * 3.2 + 350) % 700 + 700) % 700 - 350, pp = path(x);
         const yaw = -Math.atan(pp.dz), yawRate = v * pp.ddz / (1 + pp.dz * pp.dz), bank = Math.max(-0.6, Math.min(0.6, Math.atan(v * yawRate / 9.8) * 2.2));
         const vy = v * pp.dy, amp = Math.max(0.12, Math.min(1, 0.55 + vy * 0.5)), flap = Math.sin(t * 16 + i * 1.3) * amp + (1 - amp) * 0.35;   /* 滑空中は羽を少し上げて広げたまま */
         q.setFromEuler(E.set(bank, yaw, 0, 'YXZ'));
-        this.flock.setMatrixAt(i, m4.compose(P.set(x, pp.y + Math.sin(t * 0.5 + i) * 0.6 + k * 0.4, pp.z + sgn * k * 3.0), q, S.set(2.4, 2.4 * (0.3 + flap), 2.4))); }
+        /* 折り返し（x=±350m で反対の端へ戻る）を見せない（207 回目）: 端の 60m で体を小さくして消し、反対の端で小さい所から大きくする。
+           ±350m は z=−120m の群れを建物の前から真横 70° に見る位置で、通常画面の外だが VR で横を向くと見え、いきなり消えて現れていた。隊列の後ろの鳥も、鳥ごとに自分の x で折り返して消す（もとは後ろの鳥が −369m まで端の外にはみ出していた） */
+        const fo = Math.max(0, Math.min(1, (350 - Math.abs(x)) / 60)), fd = fo * fo * (3 - 2 * fo);
+        this.flock.setMatrixAt(i, m4.compose(P.set(x, pp.y + Math.sin(t * 0.5 + i) * 0.6 + k * 0.4, pp.z + sgn * k * 3.0), q, S.set(2.4 * fd + 1e-4, 2.4 * (0.3 + flap) * fd + 1e-4, 2.4 * fd + 1e-4))); }
       this.flock.instanceMatrix.needsUpdate = true;
     }
     // 高度の雲: 風で横へ流れ、カメラの方を向く

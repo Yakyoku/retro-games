@@ -278,7 +278,8 @@ export class World {
       const v = bd.phase === 'warn' ? 0 : 3.2, bank = Math.max(-0.75, Math.min(0.75, -Math.atan(v * bm.yawRate / 9.8) * 1.6));
       bm.bank = (bm.bank ?? 0) + (bank - (bm.bank ?? 0)) * (1 - Math.exp(-dt * 6));
       bm.group.rotation.set(0, yaw, 0); bm.group.rotateZ(bm.bank);
-      bm.update(dt, bd.phase === 'warn' ? 0.6 : 1.0); /* 飛んでいる間は毎秒 2.9 回 */
+      const yNow = bm.group.position.y; bm.vy = dt > 0 && bm.y0 != null && Math.abs(yNow - bm.y0) < 0.5 ? (yNow - bm.y0) / dt : 0; bm.y0 = yNow;
+      bm.update(dt, bd.phase === 'warn' ? 0.6 : 1.0, bd.phase === 'warn' ? 0 : bm.vy); /* 飛んでいる間は毎秒 2.9 回。上下の速さで羽ばたき／滑空を変える */
     });
     /* カモメが来る前の「顔見せ」: ゲーム中のカモメは頭が 12px ほどで顔が読めない（撮影で確認）。予告のあいだだけ、画面の外で待っているカモメの顔を小窓に映す */
     if (pipOk && !this.pip && !(view.sinceHit < 1.8)) { const i = hz.birds.findIndex((x) => x.phase === 'warn'); if (i >= 0 && i < this.birds.length) { const g = this.birds[i].group.position; this.pip = { bird: true, x: g.x, y: g.y, z: g.z, dir: hz.birds[i].dir }; } }

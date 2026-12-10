@@ -684,9 +684,11 @@ export class BirdModel {
         const pt = new THREE.Mesh(new THREE.SphereGeometry(0.021, 12, 8), bm); pt.scale.set(0.5, 0.95, 1.45); pt.position.set(s * 0.036, 0.017, 0.03); pt.rotation.x = 0.35; r.bones.head.add(pt); } }
     this.t = Math.random() * 10; this.glide = new Spring1(0);
   }
-  update(dt, speed = 1) {
-    dt = Math.min(dt, 0.05); this.t += dt * speed;
-    const gl = this.glide.step(((this.t % 5) > 3.6) ? 1 : 0, dt, 2, 1);
+  update(dt, speed = 1, vy = 0) {
+    dt = Math.min(dt, 0.05); this.vyS = (this.vyS ?? 0) + (vy - (this.vyS ?? 0)) * (1 - Math.exp(-dt * 8)); this.t += dt * speed * (1 + Math.max(0, Math.min(0.2, this.vyS * 0.4)));
+    /* 上がるときは羽ばたき（少し速く）、下がるときは羽を広げて滑空（207 回目。遠くの群れと同じ決まりを近くのカモメにも）。水平のときはもとの 5 秒ごとの滑空 */
+    const glT = this.vyS < -0.15 ? 1 : this.vyS > 0.1 ? 0 : (((this.t % 5) > 3.6) ? 1 : 0);
+    const gl = this.glide.step(glT, dt, 2, 1);
     const ph = this.t * 18.2, w = Math.sin(ph), down = Math.cos(ph) < 0 ? 1 : 0;   // 打ち下ろし中か。羽ばたきは毎秒 2.9 回（セグロカモメ類の実測 2.5〜3 回に合わせた。以前は 1.5 回でゆっくりすぎた）
     const a1 = (w * 0.75 + 0.1) * (1 - gl) + gl * 0.1, a2 = (Math.sin(ph - 0.9) * 0.6 - (1 - down) * 0.35) * (1 - gl) - gl * 0.06, a3 = (Math.sin(ph - 1.6) * 0.5 - (1 - down) * 0.3) * (1 - gl) - gl * 0.05;
     for (const [S, s] of [['L', -1], ['R', 1]]) {

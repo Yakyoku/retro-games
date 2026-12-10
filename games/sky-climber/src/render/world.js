@@ -314,12 +314,13 @@ export class World {
     if (!this.gripDirs) { this.gripDirs = []; for (const x of [-1, 0, 1]) for (const y of [-1, 0, 1]) for (const z of [-1, 0, 1]) if (x || y || z) this.gripDirs.push(new THREE.Vector3(x, y, z).normalize()); this.gripRc = new THREE.Raycaster(); this.gripRc.far = 0.12; }
     const tip = new THREE.Vector3(hp.x + (s === 'L' ? -0.016 : 0.016), hp.y - 0.031, 0.038); let best = null, bd = 1;
     /* 看板の縁（中継）は鉄の枠（z 0.04〜0.16）の前にある輪（z 0.18）をつかむ。標準の位置だと手が枠の中に埋まり、指先が枠の裏に触れているとみなされて寄せていなかった（175 回目） */
-    const from = hp.kind === 'relay' ? tip.clone().setZ(0.2) : tip;
+    /* 階の帯（cornice）は帯（床 −0.08〜+0.05m・前へ 0.11m）の前の角の斜めの面から探し、指を帯の角にかける（上面まで 8.8cm 上げると体が持ち上がって足場から足が離れ、足のずれ 95% 値が 0.19→1.1cm に増えた＝176 回目） */
+    const from = hp.kind === 'relay' ? tip.clone().setZ(0.2) : hp.kind === 'cornice' ? new THREE.Vector3(tip.x, hp.y + 0.05, 0.13) : tip;
     this.bv.group.updateMatrixWorld(true);
     for (const d of this.gripDirs) { this.gripRc.set(from, d); const hit = this.gripRc.intersectObjects(solids, false)[0], w = d.y > 0.1 ? 2.5 : 1; if (hit && hit.distance * w < bd) { bd = hit.distance * w; best = hit.point; } }   /* 上の面へ寄せると腕が伸びて反対の手が届きにくくなる（上へ 4.7cm 寄せた回で反対の手のずれが最大 4.1cm）ので、上向きは 2.5 倍遠いものとして選ぶ */
     if (best) bd = best.distanceTo(from);
     const out = new THREE.Vector3(); if (best && bd > 0.007) out.copy(best).sub(from).multiplyScalar((bd - 0.007) / bd); out.add(from).sub(tip);
-    if (out.y > 0.025) out.y = 0.025; if (out.z < -0.03) out.z = -0.03;   /* 上へは 2.5cm・壁の方へは 3cm まで（窓の上枠で上 4.7cm・奥 4.7cm 寄せると腕が伸び、反対の手のずれが最大 4.1cm に増えた） */
+    const upMax = hp.kind === 'cornice' ? 0.07 : 0.025; if (out.y > upMax) out.y = upMax; if (out.z < -0.03) out.z = -0.03;   /* 上へは 2.5cm・壁の方へは 3cm まで（窓の上枠で上 4.7cm・奥 4.7cm 寄せると腕が伸び、反対の手のずれが最大 4.1cm に増えた） */
     c.set(key, out); return out;
   }
   updateFlatCamera(dt, body, opts = {}) {

@@ -106,7 +106,7 @@ export class BuildingView {
     const bands = [], pil = [];
     const bandProfile = new THREE.Shape(); bandProfile.moveTo(0, 0); bandProfile.lineTo(0.09, 0); bandProfile.lineTo(0.11, 0.03); bandProfile.lineTo(0.11, 0.09); bandProfile.lineTo(0.07, 0.13); bandProfile.lineTo(0, 0.13);
     const bandGeo = new THREE.ExtrudeGeometry(bandProfile, { depth: W + 0.2, bevelEnabled: false, steps: 1 });
-    bandGeo.rotateY(Math.PI / 2); bandGeo.translate(-(W + 0.2) / 2, 0, 0); bandGeo.deleteAttribute('uv');
+    bandGeo.rotateY(-Math.PI / 2); bandGeo.translate((W + 0.2) / 2, 0, 0);   /* 帯は壁から前へ 0.11m 出す（以前は +90° 回していて帯が壁の中へ伸び、外からは壁と同じ面の色の帯にしか見えず、階の帯の保持点に指をかける縁がなかった＝176 回目の光線の計測） */ bandGeo.deleteAttribute('uv');
     for (let f = 1; f < b.floors; f++) bands.push(place(bandGeo, 0, f * FLOOR_H - 0.08, 0, 0, 0, 0));
     for (let bi = 0; bi <= b.cols; bi++) pil.push(place(bevelBox(0.16, top, 0.05, 0.01), edgeX(st, bi), top / 2, 0.025));
     const trimMat = new THREE.MeshStandardMaterial({ color: th.trim, roughness: 0.75, metalness: 0, envMap, envMapIntensity: 0.4 });

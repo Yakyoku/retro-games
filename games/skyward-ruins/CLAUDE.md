@@ -30,6 +30,7 @@
 - 2026-12-10 タッチのボタン半径 TouchLayout.Unit の上下限（56〜150）が Unity の画素のままで、画素比 2 の端末（テンプレートが devicePixelRatio を最大 2 に）では CSS で 28〜75 に縮み、iPad 横で半径 113 のはずが 71 だった（webgl-shots.mjs の touchfit を DSF=2 で撮って発見）→ 上下限は CSS ピクセルにそろえ、画素比は jslib（SR_PixelRatio＝canvas の画素 ÷ CSS 幅）で画面の幅が変わった時だけ取る。HUD の数字はドット書体（Core/PixelFont＋Runtime/UI/PixelText）
 - 2026-12-10 藤田さんの依頼で自走の定期実行を 30 分ごと → 1 時間ごと（毎時 07 分の 1 本。37 分の方は enabled=false）
 - 2026-12-10 実ビルドを CPU 4 倍遅くしてプロファイル（tools/webgl-profile.mjs）：描画（SwiftShader）55％・wasm 37％・GC 0％ → 引っかかりはガベージではない。wasm の中身を調べるため ProjectBuilder で debugSymbolMode = External（関数名を Build/*.symbols.json に出し wasm は軽いまま）。symbols は tools/build.js で公開から外し、CI の成果物 skyward-ruins-webgl-symbols に残す（.github/workflows/skyward-ruins-unity.yml に 1 ステップ追加）
+- 2026-12-10 実ビルドの最終出力を測る tools/webgl-audio-mix.mjs（destination の手前に AnalyserNode）：音割れ 0・ピーク −6dB・RMS 中央値 −28dB（全体音量 80%）→ 既定の全体音量を 100% に（ピーク約 −4dB）。保存済みの設定は変わらない
 - 地形チャンク高 120 とエリア長 3240（=27 本）を合わせ、エリア切替で帯を描き直さない
 
 ## 調整値

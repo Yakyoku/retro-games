@@ -9,7 +9,7 @@ namespace SkywardRuins
     [Serializable]
     public class Settings
     {
-        public float master = 0.8f, bgm = 0.7f, sfx = 0.8f;
+        public float master = 1.0f, bgm = 0.7f, sfx = 0.8f;   // 全体の既定は 100%：実ビルドの出力を測ると（tools/webgl-audio-mix.mjs）80% ではピーク −6dB・RMS 中央値 −28dB と小さめで、100% でもピーク約 −4dB で音割れしない
         public bool mute;
         public bool autoAir, holdAutoBomb;          // 支援設定（初期 OFF）
         public float vibration = 0.6f;              // 0 で振動なし

@@ -104,6 +104,18 @@ const OUT = process.argv[2] || '.';
     }
     return sh.c.toDataURL();
   });
+  // A7. 面クリアの回転を毎フレーム描いて（1 tick ごと）、炎の長さ・回る速さを記録する。シートは 4 tick ごと 16 コマ（腹の絵は 64〜76t）
+  await save('motion-roll-frames.png', async () => {
+    __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true;
+    g.debugSkipToBoss(); for (let i = 0; i < 4000 && !g.boss; i++) __run(1); __run(200); g.debugKillBoss();
+    for (let i = 0; i < 4000 && g.state !== 'stageclear'; i++) __run(1);
+    while (g.clearTimer < 36) __run(1);
+    const sh = __sheet(8, 2, 170), p = g.player, y0 = p.y, R = __ow.renderer, rows = [];
+    for (let t = 36; t <= 104; t++) { __runR(1); const st = R.pv; rows.push([g.clearTimer, +(st.flameL || 0).toFixed(3), +(st.rollRate || 0).toFixed(3)]);
+      if ((g.clearTimer - 40) % 4 === 0 && sh.n < 16) __snap(sh, `${g.clearTimer}t 炎${(st.flameL || 0).toFixed(2)}`, p.x, y0, 3); }
+    window.__rollRows = rows; return sh.c.toDataURL();
+  });
+  { const rows = await pg.evaluate(() => window.__rollRows || []); if (rows.length) fs.writeFileSync(path.join(OUT, 'roll-flame.json'), JSON.stringify(rows)); }
   // B. 自機の傾き: 上へ 14 tick 押して離す（2 tick ごと）
   await save('motion-ship-tilt.png', async () => {
     __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true; __run(120);

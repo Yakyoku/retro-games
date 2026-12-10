@@ -68,8 +68,28 @@ function paintShip(c, k) {
 }
 const SHIP_N = 3;                 // ロール絵は -3..+3 の 7 枚
 function shipSprite(R, b) { return R.sp.get('ship' + b, 2.5, 2.3, (c) => paintShip(c, b / SHIP_N)); }
-// 腹の絵（回転で裏返った時）: いちばん腹が見える傾きの絵に、上（＝裏返った腹側）からの影を重ねる
-function shipBelly(R) { return R.sp.get('shipBelly', 2.5, 2.3, (c) => { paintShip(c, -1); c.save(); c.globalCompositeOperation = 'source-atop'; const gr = c.createLinearGradient(0, 0.4, 0, -0.4); gr.addColorStop(0, 'rgba(8,14,34,0.55)'); gr.addColorStop(1, 'rgba(8,14,34,0.1)'); c.fillStyle = gr; c.fillRect(-1.3, -1.2, 2.6, 2.4); c.restore(); }); }
+// 腹の絵（回転で裏返った時、12/10 専用の絵）: いちばん腹が見える傾きの絵に、腹側の部品を描き足す
+//   胴の下面（濃い灰の塗り分けと点検パネル）・2 つの吸気口・主翼の裏（灰の板に補強の筋と青い帯・赤い翼端灯）・翼下のミサイル架。上（＝裏返った腹側）からの影
+function paintBelly(c) {
+  paintShip(c, -1);
+  // 主翼の裏（手前へ大きく広がる板。背の青い模様の代わりに、補強の筋と細い青帯）
+  const wing = pg([[0.32, -0.1], [-0.42, -0.66], [-0.84, -0.66], [-0.64, -0.1]]);
+  shadow(c, wing, 0.3, 0, -0.03);
+  solid(c, wing, '#5c6680', { d: 0.03, hi: '#8a94aa', lo: '#2a3044' });
+  c.save(); wing(c); c.clip();
+  for (const q of [0.3, 0.55, 0.8]) seam(c, [[lerp(0.32, -0.42, q), lerp(-0.1, -0.66, q)], [lerp(-0.64, -0.84, q), lerp(-0.1, -0.66, q)]], 0.012, 0.55);   // 補強の筋（リブ）
+  fillP(c, pg([[-0.2, -0.42], [-0.36, -0.54], [-0.62, -0.54], [-0.5, -0.42]]), '#1c3c8a');   // 青い帯
+  c.restore();
+  lamp(c, -0.7, -0.66, 0.026, '#ff3a3a', 2.4);
+  // 翼下のミサイル架
+  solid(c, rr(-0.46, -0.44, 0.34, 0.07, 0.02), '#3a4254', { d: 0.01, lw: 0.015 }); solid(c, rr(-0.5, -0.52, 0.42, 0.08, 0.04), '#c8ccd8', { g: 'cyl', d: 0.012, lw: 0.015 }); fillP(c, rr(-0.1, -0.52, 0.04, 0.08, 0.02), '#e8402a');
+  // 胴の下面: 濃い塗り分け・点検パネル・2 つの吸気口
+  fillP(c, pg([[0.9, -0.08], [0.1, -0.17], [-0.88, -0.18], [-0.88, -0.1], [0.1, -0.08]]), 'rgba(30,38,60,0.6)');
+  for (const x of [0.38, -0.08]) { fillP(c, rr(x - 0.12, -0.2, 0.18, 0.08, 0.02), '#06080e'); line(c, [[x - 0.12, -0.12], [x + 0.06, -0.12]], 'rgba(255,255,255,0.6)', 0.014); }
+  for (const x of [-0.36, -0.62]) seam(c, [[x, -0.1], [x, -0.19]], 0.01, 0.5);
+  c.save(); c.globalCompositeOperation = 'source-atop'; const gr = c.createLinearGradient(0, 0.4, 0, -0.4); gr.addColorStop(0, 'rgba(8,14,34,0.55)'); gr.addColorStop(1, 'rgba(8,14,34,0.1)'); c.fillStyle = gr; c.fillRect(-1.3, -1.2, 2.6, 2.4); c.restore();
+}
+function shipBelly(R) { return R.sp.get('shipBelly2', 2.5, 2.3, paintBelly); }
 
 // 噴射（芯・外炎・衝撃ダイヤ・残像）。ローカル座標（機首 +x）で呼ぶ
 function thruster(R, vx, boost, sw) {
@@ -144,7 +164,7 @@ export function drawPlayer(R, g) {
   let rollSpr = spr, rollRate = 0;
   if (rk >= 0) { const e = rk * rk * (3 - 2 * rk), cr = Math.cos(e * TAU); rollRate = 6 * rk * (1 - rk); ctx.scale(1, cr); if (cr < 0) rollSpr = shipBelly(R); }
   const vxx = p.vx || 0, sw = flameSway(st.sway || (st.sway = {}), p.vy || 0, 0.72 + Math.max(0, vxx) * 0.6 - Math.max(0, -vxx) * 0.36 + boost * 1.5 + (hf.k - HEFT.base) * 1.2 + rollRate * 0.45, dt);
-  const L = thruster(R, vxx, boost + rollRate * 0.15, sw);
+  const L = thruster(R, vxx, boost + rollRate * 0.15, sw); st.flameL = L; st.rollRate = rollRate;   // 計測用（炎の長さ・回る速さ）
   put(ctx, rollSpr);
   // 翼端灯の点滅・機首の閃光（発射）
   const sn = Math.sin(0.42 + (b / SHIP_N) * 0.4), ty = -0.06 - Math.max(0.07, 0.92 * sn);

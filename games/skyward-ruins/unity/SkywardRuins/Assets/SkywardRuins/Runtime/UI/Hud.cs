@@ -48,6 +48,7 @@ namespace SkywardRuins
             sub.rectTransform.anchorMin = new Vector2(0.05f, 0.40f); sub.rectTransform.anchorMax = new Vector2(0.95f, 0.55f);
             foreach (var t in new[] { score, hi, area, lives, weapons, message, sub }) { var sh = t.gameObject.AddComponent<Shadow>(); sh.effectDistance = new Vector2(2, -2); sh.effectColor = new Color(0, 0, 0, 0.85f); }
             bindHelp = UIF.Txt(root, "", 18, TextAnchor.LowerCenter, UIF.InkDim, "Help"); bindHelp.rectTransform.offsetMin = new Vector2(10, 6); bindHelp.rectTransform.offsetMax = new Vector2(-10, -6);
+            { var sh = bindHelp.gameObject.AddComponent<Shadow>(); sh.effectDistance = new Vector2(1, -1); sh.effectColor = new Color(0, 0, 0, 0.8f); }   // 3D では地形の上に出るので影で読みやすく
 
             // タッチ操作の見た目（判定は InputRouter と同じ TouchLayout を使う）
             touchRoot = UIF.Rect("Touch", root, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
@@ -74,9 +75,13 @@ namespace SkywardRuins
 
         public void SetHigh(int v) { hiScore = v; }
 
+        // 操作説明の下端：2D はゲーム画面の外の帯（6）。3D は画面全体が HUD なので、残機と武器の 2 行（右下は照準の案内で最大 2 行・下から約 58）の上に出す
+        void HelpBottom(float y) { bindHelp.rectTransform.offsetMin = new Vector2(10, y); }
+
         /// <summary>2D のゲーム画面の位置：論理画面の縦横比を保って safe-area 内に最大で置く（余白で画面形状の差を吸収）。</summary>
         public void Layout2D(float aspect)
         {
+            HelpBottom(6f);
             var canvas = GetComponentInParent<Canvas>(); if (canvas == null) return;
             var cr = ((RectTransform)canvas.transform).rect; var safe = Screen.safeArea; float sx = cr.width / Mathf.Max(1, Screen.width), sy = cr.height / Mathf.Max(1, Screen.height);
             float x0 = safe.xMin * sx, y0 = safe.yMin * sy, w = safe.width * sx, h = safe.height * sy;
@@ -101,7 +106,7 @@ namespace SkywardRuins
             gameRect.anchoredPosition = new Vector2(cx, y0 + reserve + helpH + (h - reserve - helpH) / 2);
         }
         /// <summary>3D / VR では HUD を全面に。</summary>
-        public void LayoutFull() { gameRect.anchorMin = Vector2.zero; gameRect.anchorMax = Vector2.one; gameRect.offsetMin = gameRect.offsetMax = Vector2.zero; gameRect.sizeDelta = Vector2.zero; gameRect.anchoredPosition = Vector2.zero; }
+        public void LayoutFull() { HelpBottom(66f); gameRect.anchorMin = Vector2.zero; gameRect.anchorMax = Vector2.one; gameRect.offsetMin = gameRect.offsetMax = Vector2.zero; gameRect.sizeDelta = Vector2.zero; gameRect.anchoredPosition = Vector2.zero; }
 
         public void Message(string m, string s = "", float seconds = 2.5f) { message.text = m; sub.text = s; msgUntil = Time.unscaledTime + seconds; }
 

@@ -712,3 +712,29 @@ test('攻撃の手応え（倒しきれない当たり）: 体力の多い敵に
   const src = (await import('node:fs')).readFileSync(new URL('../shared/app.js', import.meta.url), 'utf8');
   assert.match(src, /e\.type === 'enemyHit'\) this\.hitstop = Math\.max\(this\.hitstop \|\| 0, hitStop\('enemyHit'/);
 });
+
+// 四足（関節）: 牙獣の脚は肘／膝・手首／飛節で折れる 3 節。骨の長さはどの瞬間も変わらず、足先は beastLegs の位置のまま、
+// 接地中の前足は下の節が立ち・後ろ足は飛節が足先より後ろ、振り出しで前足は手首を折って足先を巻き込み・後ろ足は飛節を深く曲げる。前足の肘は後ろ・後ろ足の膝は前
+test('四足（関節）: 牙獣の脚は肘・手首・膝・飛節で折れ、骨の長さは変わらない', async () => {
+  const { beastLegs, beastLegJoints, BEAST_LEG: B } = await import('../shared/anim.js');
+  const len = (J, i) => Math.hypot(J[i + 1][0] - J[i][0], J[i + 1][1] - J[i][1]);
+  const ang = (J, i) => Math.atan2(J[i + 1][0] - J[i][0], J[i][1] - J[i + 1][1]);
+  let curl = 0, fold = 0;
+  for (const st of ['idle', 'charge']) for (let x = 0; x < 6; x += 0.01) {
+    const G = beastLegs({ st, face: 1 }, { walk: x * 2.2 });
+    [[-0.55, 1], [-0.4, 0], [0.45, 3], [0.6, 2]].forEach(([lx, ph]) => {
+      const L = G[ph], front = lx > 0, hip = [lx, 0.55 + G.bob + G.pitch * lx], paw = [lx + L.dx, 0.03 + L.h], J = beastLegJoints(hip, paw, front, L.sw);
+      [B.a, B.b, B.c].forEach((l, i) => assert.ok(Math.abs(len(J, i) - l) < 1e-3, `${st} 骨 ${i} の長さ ${len(J, i).toFixed(3)} ≠ ${l}`));
+      assert.deepEqual(J[3], paw, '足先は動かさない');
+      const low = ang(J, 2); // 下の節の向き（0 で真下、+ で足先が前）
+      if (!L.sw && st === 'idle') {
+        if (front) assert.ok(Math.abs(low) < 0.25, `接地中の前足の下の節は立つ (${low.toFixed(2)})`);
+        else assert.ok(J[2][0] < paw[0], '接地中の後ろ足は飛節が足先より後ろ');
+        if (front) assert.ok(J[1][0] < (J[0][0] + J[2][0]) / 2, '前足の肘は後ろ'); else assert.ok(J[1][0] > (J[0][0] + J[2][0]) / 2, '後ろ足の膝は前');
+      }
+      if (L.sw > 0.9 && st === 'charge') { if (front) curl = Math.max(curl, -low); else fold = Math.max(fold, low - ang(J, 1)); }
+    });
+  }
+  assert.ok(curl > 0.8, `振り出しで前足の手首が折れて足先を後ろへ巻き込む (${curl.toFixed(2)})`);
+  assert.ok(fold > 0.5, `振り出しで後ろ足の飛節が曲がる (${fold.toFixed(2)})`);
+});

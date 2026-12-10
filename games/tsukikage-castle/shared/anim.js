@@ -587,12 +587,30 @@ export function beastLegs(e, A) {
   const ch = e.st === 'charge', G = ch ? BEAST.gallop : BEAST.walk, d = A.walk * (e.face || 1) / 2.2, E = G.duty * G.stride;
   const legs = (ch ? BEAST_GAIT.gallop : BEAST_GAIT.walk).map((o) => {
     const c = ((d / G.stride - o) % 1 + 1) % 1;
-    if (c < G.duty) { const s = c / G.duty; return { dx: E / 2 - s * E, h: 0, load: Math.sin(Math.PI * s) }; }
-    const v = (c - G.duty) / (1 - G.duty); return { dx: -E / 2 + E * ease(v), h: G.lift * Math.sin(Math.PI * v), load: 0 };
+    if (c < G.duty) { const s = c / G.duty; return { dx: E / 2 - s * E, h: 0, load: Math.sin(Math.PI * s), sw: 0 }; }
+    const v = (c - G.duty) / (1 - G.duty); return { dx: -E / 2 + E * ease(v), h: G.lift * Math.sin(Math.PI * v), load: 0, sw: Math.sin(Math.PI * v) * (ch ? 1 : 0.7) };
   });
   const hind = legs[0].load + legs[1].load, front = legs[2].load + legs[3].load;
   legs.bob = G.bob * (0.5 - (hind + front) / 2); legs.pitch = G.pitch * (hind - front) / 2;
   return legs;
+}
+// 牙獣の脚の関節（2D・3D 共通）: 付け根 hip → 肘／膝 j1 → 手首／飛節 j2 → 足先 paw の 3 節。いちばん下の節（中手・中足）は
+// 接地中は前足が真っすぐ立ち・後ろ足は飛節が後ろへ傾き、振り出し（sw 0〜1）で前足は手首を前へ折って足先を後ろへ巻き込み、後ろ足は飛節を深く曲げる。
+// 上の 2 節は 2 本の骨の逆運動学で解き、前足の肘は後ろ・後ろ足の膝は前へ出す（犬・猫の形）。足先は呼ぶ側の位置のまま動かさない
+export const BEAST_LEG = { a: 0.3, b: 0.27, c: 0.18, hock: 0.32, curl: 1.25, fold: 0.7, follow: 0.6 };
+export function beastLegJoints(hip, paw, front, sw = 0) {
+  const B = BEAST_LEG, line = B.follow * Math.atan2(hip[0] - paw[0], hip[1] - paw[1]) * (1 - sw); // 足先が付け根から遠い間は下の節も脚の線の方へ傾ける
+  const th = line + (front ? B.curl * sw : -B.hock - B.fold * sw);
+  const j2 = [paw[0] + B.c * Math.sin(th), paw[1] + B.c * Math.cos(th)];
+  const dx = j2[0] - hip[0], dy = j2[1] - hip[1], d0 = Math.hypot(dx, dy) || 1e-6, d = Math.min(B.a + B.b - 1e-4, Math.max(Math.abs(B.a - B.b) + 1e-4, d0));
+  const al = Math.acos((B.a * B.a + d * d - B.b * B.b) / (2 * B.a * d)), base = Math.atan2(dy, dx), an = base + (front ? -al : al);
+  // 付け根から j2 へ下向きの線に対して、前足は肘を後ろ（−x 側）・後ろ足は膝を前（+x 側）へ
+  const j1 = [hip[0] + B.a * Math.cos(an), hip[1] + B.a * Math.sin(an)];
+  if (d0 > d) { // 届かないとき（駆け足の大股）は脚を付け根から足先への 1 本の線に伸ばし切る（足先は動かさない）
+    const px = paw[0] - hip[0], py = paw[1] - hip[1], L = Math.hypot(px, py) || 1e-6, ux = px / L, uy = py / L, s1 = Math.min(B.a, L * B.a / (B.a + B.b + B.c)), s2 = Math.min(B.a + B.b, L * (B.a + B.b) / (B.a + B.b + B.c));
+    j1[0] = hip[0] + ux * s1; j1[1] = hip[1] + uy * s1; j2[0] = hip[0] + ux * s2; j2[1] = hip[1] + uy * s2;
+  }
+  return [hip, j1, j2, paw];
 }
 export const SMEAR_T = 0.06;
 // 個体差（同じ種類でも 1 体ずつ違う）: core が出現時に乱数で決める e.phase から、猫背の深さ（足元を支点に前へ傾ける・二本足の 4 種だけ）・

@@ -3,7 +3,7 @@
 // 座標: 1u = 1 タイル。足元が原点、+x が向いている方向、+y 上、+z 手前（カメラ側）。
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { knightPose, BONES, enemyAnim, beastLegs, bipedLegs, BIPED, ANTIC, bossDeath, bossIntro, bossLegs, MOOD_EYE } from '../shared/anim.js';
+import { knightPose, BONES, enemyAnim, beastLegs, beastLegJoints, BEAST_LEG, bipedLegs, BIPED, ANTIC, bossDeath, bossIntro, bossLegs, MOOD_EYE } from '../shared/anim.js';
 
 const V = (x, y) => new THREE.Vector2(x, y);
 const TAU = Math.PI * 2;
@@ -399,12 +399,14 @@ E.beast = () => {
     const e = sph(0.035, MAT.eyeGlow, 1, 0.7, 1); e.position.set(0.24, 0.05, z * 1.35); q.head.add(e); q.eyes = (q.eyes || []).concat(e);
     const ear = cone(0.07, 0.2, MAT.furDark, 4); ear.position.set(-0.02, 0.18, z * 1.6); ear.rotation.set(z * 4, 0, 0.6); ear.scale.z = 0.5; q.head.add(ear);
   }
+  // 脚は肘／膝・手首／飛節で折れる 3 節（anim.js の beastLegJoints）。節は胴ではなく g の子にして、毎コマ関節の位置から置く
+  const BL = BEAST_LEG;
   q.legs = [[-0.8, 1], [-0.8, -1], [0.3, 1], [0.3, -1]].map(([x, s]) => {
-    const p = pivot(q.body, x, -0.1, s * 0.22);
-    p.add(cap(0.11, 0.3, MAT.furDark)); const kn = sph(0.08, MAT.furDark); kn.position.y = -0.3; p.add(kn);
-    const sh = cap(0.065, 0.24, MAT.fur); sh.position.y = -0.28; sh.rotation.z = x < 0 ? -0.2 : 0.1; p.add(sh);
-    for (let k = 0; k < 3; k++) { const c = cone(0.02, 0.07, MAT.tusk, 4); c.position.set(0.05, -0.54, (k - 1) * 0.035); c.rotation.z = -Math.PI / 2; p.add(c); }
-    return p; });
+    const z = s * 0.22, seg = [cap(0.11, BL.a, MAT.furDark), cap(0.075, BL.b, MAT.fur), cap(0.06, BL.c, MAT.fur)];
+    const kn = [sph(0.08, MAT.furDark), sph(0.06, MAT.fur)], paw = pivot(g, 0, 0, z);
+    for (const m of [...seg, ...kn]) { m.position.z = z; g.add(m); }
+    for (let k = 0; k < 3; k++) { const c = cone(0.02, 0.07, MAT.tusk, 4); c.position.set(0.05, 0, (k - 1) * 0.035); c.rotation.z = -Math.PI / 2; paw.add(c); }
+    return { x, seg, kn, paw }; });
   q.body.add(tube([[-1.1, 0.1, 0], [-1.25, 0.15, 0], [-1.35, 0.05, 0]], 0.03, MAT.fur, 8, false));
   const tuft = sph(0.08, MAT.furDark, 1.4, 0.8, 0.8); tuft.position.set(-1.38, 0.02, 0); q.body.add(tuft);
   g.userData.q = q; return g;
@@ -526,7 +528,7 @@ E.turret = () => {
 // 動かない部品（子を持たず、q から参照されていないメッシュ）を、親ごと・素材ごとに 1 つのジオメトリへまとめて描画命令を減らす
 export function mergeStatic(g) {
   const keep = new Set();
-  const mark = (v) => { if (!v) return; if (Array.isArray(v)) v.forEach(mark); else if (v.isObject3D) keep.add(v); };
+  const mark = (v) => { if (!v) return; if (Array.isArray(v)) v.forEach(mark); else if (v.isObject3D) keep.add(v); else if (v.constructor === Object) Object.values(v).forEach(mark); }; // { seg: [...] } のような入れ物の中も
   Object.values(g.userData.q || {}).forEach(mark);
   const parents = []; g.traverse((o) => parents.push(o));
   for (const par of parents) {
@@ -580,9 +582,15 @@ export function poseEnemy(g, e, time) {
       const ch = e.st === 'charge', wind = e.st === 'windup';
       const G = beastLegs(e, A); // 脚は [後・手前, 後・奥, 前・手前, 前・奥] の順に作ってある
       q.body.position.y = 0.62 - (wind ? 0.16 * ANTIC * Math.min(1, e.t * 3) : 0) + G.bob; q.body.rotation.z = G.pitch; // 駆け足の胴の上下と背のしなり
-      const y0 = q.legs.y0 ??= q.legs.map((l) => l.position.y);
-      // 脚は胴の子なので、胴の上下・傾きの分を打ち消して足先を床に残す（脚の付け根の x は −0.8／0.3）
-      q.legs.forEach((l, i) => { const paw = wind && i >= 2, lx = i < 2 ? -0.8 : 0.3; l.rotation.z = (paw ? Math.sin(time * 18) * 0.3 : Math.asin(Math.max(-1, Math.min(1, G[i].dx / 0.6)))) - G.pitch; l.position.y = y0[i] + (paw ? 0 : G[i].h) - G.bob - G.pitch * lx; }); // 足先が床で止まる角度（脚の長さ約 0.6）
+      // 付け根は胴の中の (x, −0.1) を胴の上下・傾きで動かした所、足先は床。間の関節は 2D と同じ beastLegJoints（溜めの間は前足で地面をかく）
+      const by = q.body.position.y, cp = Math.cos(G.pitch), sp = Math.sin(G.pitch);
+      q.legs.forEach((l, i) => {
+        const scr = wind && i >= 2, dx = scr ? Math.sin(time * 18) * 0.1 : G[i].dx, h = scr ? 0 : G[i].h, sw = scr ? Math.max(0, Math.cos(time * 18)) * 0.6 : G[i].sw;
+        const J = beastLegJoints([l.x * cp + 0.1 * sp, by + l.x * sp - 0.1 * cp], [l.x + dx, 0.02 + h], i >= 2, sw);
+        l.seg.forEach((m, k) => { const a = J[k], b = J[k + 1]; m.position.x = a[0]; m.position.y = a[1]; m.rotation.z = Math.atan2(b[0] - a[0], a[1] - b[1]); });
+        l.kn.forEach((m, k) => { m.position.x = J[k + 1][0]; m.position.y = J[k + 1][1]; });
+        l.paw.position.x = J[3][0]; l.paw.position.y = J[3][1];
+      });
       q.head.rotation.z = wind ? 0.25 : ch ? -0.15 : 0;
       q.eyes.forEach((m) => (m.material = wind || ch ? MAT.eyeRed : MAT.eyeGlow));
       break;

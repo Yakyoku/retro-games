@@ -320,19 +320,35 @@ export class World {
       if (base.y - 1.45 < (game.climber.support()?.y ?? -9) + 0.06) { out[s] = { x: body.x + sg * 0.14, y: (game.climber.support()?.y ?? 0) + 0.03, ground: true }; continue; }
       let best = null, bd = 0.55;
       for (const h of game.climber.index.near(x, y, 0.55)) { if (h.y > body.y - 1.0) continue; /* 高すぎる足場はひざが折れきって向きが反転するので使わない（計測で 1 tick にすねが 35cm 跳んだ） */ const d = Math.hypot(h.x - x, (h.y - y) * 1.4); if (d < bd) { bd = d; best = h; } }
-      out[s] = best ? { x: best.x, y: best.y + 0.03 } : null;
+      /* 足場がない・足場に脚が届かないときは壁に足の裏を押しつける（180 回目: 1 棟目で足の 56% の時間がぶら下がり。その 9 割は「選んだ足場に脚が届かない」で、
+         片手のときに支えがなく重心が手の真下から外れていた）。同じ点に 0.22m 離れるまで置いたままにして（足を壁の上で滑らせない）、窓の開口（壁より奥）には置かない */
+      const sm = game.climber.heldCount() === 0 ? null : this.smearPoint(s, sg, x, body.y - 1.12);
+      out[s] = best ? { x: best.x, y: best.y + 0.03, alt: sm } : sm;
     }
     return out;
   }
+  smearPoint(s, sg, x, y) {
+    { const want = { x, y }, prev = (this.smear ||= {})[s];
+      if (prev && Math.hypot(prev.x - want.x, prev.y - want.y) < 0.22) return prev;
+      let sx = want.x, z = null; for (const dx of [0, sg * 0.1, -sg * 0.1, sg * 0.2, -sg * 0.2, sg * 0.3, -sg * 0.3]) { z = this.wallZ(want.x + dx, want.y); if (z != null) { sx = want.x + dx; break; } }   /* 窓の開口なら、横の壁や窓枠まで最大 0.3m ずらす（開口は柱の間の 6 割を占める） */
+      return (this.smear[s] = z == null ? null : { x: sx, y: want.y, z, smear: true }); }
+  }
   // 通常 3D のカメラ（後方斜め・上の保持点が見える高さ）
+  /** 建物の当たり判定に使う面（動くガラス戸・ガラス・室内の板を除く）。棟ごとに一度だけ集める */
+  solidList() { if (!this.gripSolids) this.gripSolids = new WeakMap(); let solids = this.gripSolids.get(this.bv);
+    if (!solids) { solids = []; const bv = this.bv; this.bv.group.traverse((o) => { if ((o.isMesh) && o !== bv.rooms && o !== bv.sashGlass && o !== bv.sashes && !(o.material && (o.material.transparent || o.material === bv.glassMat))) solids.push(o); }); this.gripSolids.set(this.bv, solids); }
+    return solids; }
+  /** (x, y) の壁の表面の z。窓の開口など壁より 2cm 以上奥なら null（そこには足を置かない）。5cm 角ごとに覚えておく */
+  wallZ(x, y) { const key = Math.round(x * 20) + ',' + Math.round(y * 20), c = (this.wallCache && this.wallCacheB === this.bv) ? this.wallCache : (this.wallCacheB = this.bv, this.wallCache = new Map());
+    if (c.has(key)) return c.get(key);
+    const rc = this.wallRc || (this.wallRc = new THREE.Raycaster()); rc.far = 1; rc.set(new THREE.Vector3(x, y, 0.6), new THREE.Vector3(0, 0, -1)); this.bv.group.updateMatrixWorld(true);
+    const hit = rc.intersectObjects(this.solidList(), false)[0], z = hit && hit.point.z > -0.02 ? hit.point.z : null; c.set(key, z); return z; }
   /** 保持点 id の握りのずらし量（描画用）。標準の握りでの中指の先（保持点から 左右 ∓1.6cm・下 3.1cm・壁から 3.8cm）に最も近い建物の面へ、
    *  指の太さ（芯から 0.7cm）を残して寄せる。動くガラス戸・ガラス・室内の板は除く。12cm より遠い面には寄せない */
   gripDelta(id, hp, s) {
     const key = s + id, c = (this.gripCache && this.gripCacheB === this.bv) ? this.gripCache : (this.gripCacheB = this.bv, this.gripPlane = new Map(), this.fingerFit = new Map(), this.gripRefined = new Set(), this.gripCache = new Map());   /* 棟が替わったら面と指の合わせ込みも作り直す */
     if (c.has(key)) return c.get(key);
-    if (!this.gripSolids) this.gripSolids = new WeakMap();
-    let solids = this.gripSolids.get(this.bv);
-    if (!solids) { solids = []; const bv = this.bv; this.bv.group.traverse((o) => { if ((o.isMesh) && o !== bv.rooms && o !== bv.sashGlass && o !== bv.sashes && !(o.material && (o.material.transparent || o.material === bv.glassMat))) solids.push(o); }); this.gripSolids.set(this.bv, solids); }
+    const solids = this.solidList();
     if (!this.gripDirs) { this.gripDirs = []; for (const x of [-1, 0, 1]) for (const y of [-1, 0, 1]) for (const z of [-1, 0, 1]) if (x || y || z) this.gripDirs.push(new THREE.Vector3(x, y, z).normalize()); this.gripRc = new THREE.Raycaster(); this.gripRc.far = 0.12; }
     const tip = new THREE.Vector3(hp.x + (s === 'L' ? -0.016 : 0.016), hp.y - 0.031, 0.038); let best = null, bd = 1;
     /* 看板の縁（中継）は鉄の枠（z 0.04〜0.16）の前にある輪（z 0.18）をつかむ。標準の位置だと手が枠の中に埋まり、指先が枠の裏に触れているとみなされて寄せていなかった（175 回目） */

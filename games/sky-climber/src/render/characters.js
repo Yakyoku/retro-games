@@ -474,7 +474,8 @@ export class ClimberModel {
       const sg = S === 'L' ? -1 : 1, f = this.feet[S];
       const thigh = worldPos(B['thigh' + S]); (this.thighPrev ||= {})[S] = thigh.clone().setZ(thigh.z - (this.kneeZ || 0));   /* 押し出す前の股関節（次の tick の押し出し量の計算用） */
       let dangle = !(st.feet && st.feet[S]);
-      let tgt = st.feet && st.feet[S] ? V(st.feet[S].x, st.feet[S].y + 0.088, 0.13) : V(thigh.x + sg * 0.1, thigh.y - 0.76, 0.2 + Math.sin(this.t * 2 + sg) * 0.03);
+      let tgt = st.feet && st.feet[S] ? (st.feet[S].smear ? V(st.feet[S].x, st.feet[S].y, st.feet[S].z + 0.1) : V(st.feet[S].x, st.feet[S].y + 0.088, 0.13)) :   /* smear: 壁に足の裏を押しつける（足首は壁から 0.1m） */ V(thigh.x + sg * 0.1, thigh.y - 0.76, 0.2 + Math.sin(this.t * 2 + sg) * 0.03);
+      { const a = st.feet && st.feet[S] && st.feet[S].alt; if (a && tgt.distanceTo(thigh) > (this.lenLeg[0] + this.lenLeg[1]) * 1.02) tgt = V(a.x, a.y, a.z + 0.1); }   /* 足場に届かなければ壁に押しつける（180 回目） */
       if (st.feet && st.feet[S] && tgt.distanceTo(thigh) > (this.lenLeg[0] + this.lenLeg[1]) * 1.02) dangle = true, tgt = V(thigh.x + sg * 0.1, thigh.y - 0.78, 0.22 + Math.sin(this.t * 2 + sg) * 0.03); /* 体を引き上げて足場に届かない足はぶら下げる（伸びきった脚で足場に張りつかない） */
       if (this.restS === S && !dangle) tgt.add(V(sg * 0.03, 0.09, 0.07));   /* 休む足は足場から浮かせる */
       if (mode === 'fall') tgt = thigh.clone().add(V(sg * 0.25, -0.55 + Math.sin(this.t * 14 + sg * 2) * 0.15, 0.4));

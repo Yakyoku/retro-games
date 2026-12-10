@@ -36,3 +36,23 @@ test('練習の一覧は、まだ終えていない最初の課を選んで開�
     assert.equal(stripRuby(m.items[m.focus].label), stripRuby(LESSONS[m.focus].name));
   }
 });
+
+test('練習を途中でやめても、終えた課の数が残る（lessonReached）', async () => {
+  const { Game } = await import('../shared/core/game.js');
+  const { lessonReached } = await import('../shared/ui/save.js');
+  const g = new Game({ difficulty: 'practice', mode: 'lesson', startStage: 0, seed: 1 });
+  let done = lessonReached(g, g.events, 0);
+  assert.equal(done, 0); // 最初の stage イベント（課 0）では増えない
+  // 練習 1（キノコの子を全部）を終えると、次の課の stage イベントで 1 になる
+  g.mush.forEach((m) => { m.alive = false; });
+  let guard = 0;
+  while (g.stageIndex < 1 && guard++ < 6000) { g.step({ r: { x: 0, y: 0 }, b: { x: 0, y: 0 } }); done = lessonReached(g, g.events, done); }
+  assert.equal(done, 1);
+  // やり直し（restart）の stage イベントでは増えない
+  assert.equal(lessonReached(g, [{ type: 'stage', index: 3, restart: true }], 1), 1);
+  // 途中から始めた課の stage イベントだけでは増えない／練習以外は変えない
+  const h = new Game({ difficulty: 'practice', mode: 'lesson', startStage: 2, seed: 1 });
+  assert.equal(lessonReached(h, h.events, 0), 0);
+  const a = new Game({ difficulty: 'normal', seed: 1 });
+  assert.equal(lessonReached(a, [{ type: 'stage', index: 3 }], 1), 1);
+});

@@ -6,7 +6,7 @@ import { Game } from './core/game.js';
 import { FixedStepper } from './core/stepper.js';
 import { STAGES, LESSONS } from './core/stages.js';
 import { Input } from './ui/input.js';
-import { Store } from './ui/save.js';
+import { Store, lessonReached } from './ui/save.js';
 import { buildMenu } from './ui/menus.js';
 import { Audio, playEvents } from './audio/audio.js';
 
@@ -86,6 +86,9 @@ export class App {
 
   handleEvents(ev) {
     playEvents(this.audio, this.game, ev);
+    // 練習は 4 課を続けて遊ぶので、1 課終えて次の課に進んだ時点で進みを保存する（途中でやめても次は続きから選べる）
+    const done = lessonReached(this.game, ev, this.store.data.lessonsDone);
+    if (done !== this.store.data.lessonsDone) { this.store.data.lessonsDone = done; this.store.save(); }
     // ゲームパッドの振動（VR 中はコントローラーの振動を VR 側で鳴らす）
     if (!this.inXR) for (const e of ev) {
       if (e.type === 'capture' && e.items.length) this.input.rumble(Math.min(1, 0.25 + 0.08 * (e.n || 1)), 0.4, 70);
@@ -227,8 +230,7 @@ export class App {
       st.lessonsDone = Math.max(st.lessonsDone, g.stageIndex);
     }
     this.store.save();
-    // 練習は 1 課ずつ: 次の課へ進める
-    if (g.mode === 'lesson') this.nextLesson = null;
+    if (g.mode === 'lesson') this.nextLesson = null; // 練習は 4 課を続けて遊ぶので「次の練習へ」は出さない
     this.lastResultTitle = kind === 'complete' ? (g.mode === 'arcade' ? '[全|ぜん]12[面|めん]クリア！' : 'クリア！') : 'ゲームオーバー';
     setTimeout(() => {
       if (this.game !== g) return;

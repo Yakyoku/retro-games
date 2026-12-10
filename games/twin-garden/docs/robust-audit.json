@@ -1,12 +1,12 @@
 {
- "at": "2026-12-10T07:27:47.397Z",
+ "at": "2026-12-10T11:15:08.252Z",
  "issues": 0,
  "cases": [
   {
    "site": "2D",
    "case": "none",
    "ok": true,
-   "moved": 7.5,
+   "moved": 7.58,
    "phase": "play",
    "errs": []
   },
@@ -30,7 +30,7 @@
    "site": "2D",
    "case": "nopad",
    "ok": true,
-   "moved": 7.58,
+   "moved": 7.5,
    "phase": "play",
    "errs": []
   },
@@ -78,7 +78,7 @@
    "site": "3D",
    "case": "nopad",
    "ok": true,
-   "moved": 1.25,
+   "moved": 2,
    "phase": "play",
    "errs": []
   },
@@ -86,7 +86,7 @@
    "site": "3D",
    "case": "nomotion",
    "ok": true,
-   "moved": 1.75,
+   "moved": 1.5,
    "phase": "play",
    "errs": []
   },
@@ -94,7 +94,7 @@
    "site": "3D",
    "case": "all",
    "ok": true,
-   "moved": 1.5,
+   "moved": 2,
    "phase": "play",
    "errs": []
   }

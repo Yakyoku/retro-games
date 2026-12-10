@@ -93,3 +93,10 @@ export class Store {
     return this.ok;
   }
 }
+
+/** 練習の進み: 練習（4 課を続けて遊ぶ）で次の課に進んだ stage イベントがあれば、終えた課の数を返す（ほかは done のまま） */
+export function lessonReached(g, ev, done) {
+  if (!g || g.mode !== 'lesson') return done;
+  for (const e of ev) if (e.type === 'stage' && !e.restart && e.index > g.startStage && e.index > done) done = e.index;
+  return done;
+}

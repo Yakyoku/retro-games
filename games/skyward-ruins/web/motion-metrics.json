@@ -2,6 +2,7 @@
   "air_kinds": {"Arc": {"speed_min": 96, "speed_max": 96, "max_turn_deg_per_frame": 2.4}, "Crosser": {"speed_min": 104.7, "speed_max": 104.7, "max_turn_deg_per_frame": 0}, "Dart": {"speed_min": 74.1, "speed_max": 83.5, "max_turn_deg_per_frame": 0.5}, "Sniper": {"speed_min": 3, "speed_max": 91.2, "max_turn_deg_per_frame": 0}, "Seeker": {"speed_min": 88.4, "speed_max": 115.7, "max_turn_deg_per_frame": 2.1}, "Shard": {"speed_min": 45.7, "speed_max": 50.2, "max_turn_deg_per_frame": 0}, "Heavy": {"speed_min": 32.4, "speed_max": 35.6, "max_turn_deg_per_frame": 0}},
   "air_overlap_frame_ratio": 0,
   "air_spawned_same_frame_ratio": 0.143,
+  "air_touch_frame_ratio": 0.0056,
   "bank_frames_to_settle": 24,
   "bank_overshoot_deg": 1.68,
   "bank2d_direct_lr_swaps": 0,

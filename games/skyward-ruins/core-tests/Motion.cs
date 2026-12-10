@@ -173,7 +173,7 @@ static class Motion
         // ---- 空の敵：種類ごとの速さ・1 フレームの向きの変化の最大・出現のばらつき・重なり ----
         {
             var perKind = new Dictionary<SpawnKind, (List<float> speed, float maxTurn)>();
-            int overlapFrames = 0, airFrames = 0, groupSameFrame = 0, groups = 0;
+            int overlapFrames = 0, touchFrames = 0, airFrames = 0, groupSameFrame = 0, groups = 0;
             var firstSeen = new Dictionary<int, int>();
             for (int run = 0; run < 6; run++)
             {
@@ -183,7 +183,7 @@ static class Motion
                 {
                     s.Step(bot(s, r));
                     if (s.Air.Count > 1) airFrames++;
-                    bool ov = false;
+                    bool ov = false, tc = false;
                     for (int i = 0; i < s.Air.Count; i++)
                     {
                         var a = s.Air[i];
@@ -206,9 +206,11 @@ static class Motion
                         {
                             var b = s.Air[j]; float dx = a.pos.x - b.pos.x, dy = a.pos.y - b.pos.y;
                             if (dx * dx + dy * dy < (a.radius + b.radius) * (a.radius + b.radius) * 0.5f) ov = true;
+                            if (dx * dx + dy * dy < (a.radius + b.radius) * (a.radius + b.radius)) tc = true;
                         }
                     }
                     if (ov) overlapFrames++;
+                    if (tc) touchFrames++;
                 }
             }
             // 同じ出現イベントの編隊（同じ種類で 1 フレーム内に複数）がそろって出た割合
@@ -221,6 +223,8 @@ static class Motion
                 ["max_turn_deg_per_frame"] = Math.Round(kv.Value.maxTurn, 1),
             });
             o["air_overlap_frame_ratio"] = Math.Round(overlapFrames / (double)Math.Max(1, airFrames), 4);
+            // 触れている（中心の距離が半径の和より近い）フレームの割合：重なり（0.71 倍）より緩い見方
+            o["air_touch_frame_ratio"] = Math.Round(touchFrames / (double)Math.Max(1, airFrames), 4);
             o["air_spawned_same_frame_ratio"] = Math.Round(groupSameFrame / (double)Math.Max(1, groups), 3);
         }
 

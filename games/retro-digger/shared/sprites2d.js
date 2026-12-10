@@ -410,8 +410,12 @@ export function drawFire(ctx, x, y, S, st, t) {
   ctx.scale(turnScale(flip), 1);
   if (st.state === 'land') { const E = emergePose(st.t || 0); ctx.translate(0, 0.38); ctx.scale(E.sx, E.sy); ctx.translate(0, -0.38); } // 12/9: 土から出た直後の伸び縮み
   if (st.squeeze) ctx.scale(st.squeeze.sx, st.squeeze.sy); // 12/9: 膨らむと通路の壁に押されて平たくなる
-  if (ghost || warn) {
-    const ga = ghost ? 0.85 : 0.5 + 0.5 * Math.sin(t * 30);
+  // 自走 151 回目: 前ぶれ（ghostWarn）では体を描き、足元を支点に横へ広がりながら縦につぶれて土へ沈む（以前は点線の輪郭と目だけで沈み込みが無かった）
+  let BA = 1, WK = null; const WFY = 0.42;
+  if (warn) { WK = sinkPose(st.sink ?? 0.5, t); ctx.save(); ctx.beginPath(); ctx.rect(-1.5, -1.5, 3, 1.5 + WFY + 0.02); ctx.clip();
+    ctx.translate(WK.jit, WK.dy * 0.8); ctx.translate(0, WFY); ctx.scale(WK.sx, WK.sy); ctx.translate(0, -WFY); BA = WK.alpha * (0.75 + 0.25 * Math.sin(t * 30)); ctx.globalAlpha = BA; }
+  if (ghost) {
+    const ga = 0.85;
     ctx.setLineDash([0.06, 0.05]); ell(ctx, 0, 0.04, 0.44, 0.34);
     ctx.lineWidth = 0.085; ctx.strokeStyle = `rgba(26,15,10,${ga * 0.8})`; ctx.stroke();
     ctx.lineWidth = 0.04; ctx.strokeStyle = `rgba(255,200,140,${ga})`; ctx.stroke(); ctx.setLineDash([]);
@@ -462,16 +466,19 @@ export function drawFire(ctx, x, y, S, st, t) {
     ell(ctx, -w - 0.03, h * 0.15 + up * 0.08 - fl * 0.08, 0.07 * fs, 0.09 * fs, 0.4 + sw + up + fl * 0.6); ctx.fill(); ctx.stroke();
   }
   // 頬（溜め中は黄色く光る）
-  ctx.fillStyle = charging || breathing ? PAL.ember : '#ff9a7a'; ctx.globalAlpha = charging ? 0.6 + 0.4 * Math.sin(t * 30) : 0.6;
+  ctx.fillStyle = charging || breathing ? PAL.ember : '#ff9a7a'; ctx.globalAlpha = BA * (charging ? 0.6 + 0.4 * Math.sin(t * 30) : 0.6);
   ell(ctx, F(w * 0.45, w * 0.42), h * 0.35, 0.08 + amt * 0.06, 0.05 + amt * 0.04); ctx.fill();
   if (Math.abs(flip) < 0.95) { ctx.globalAlpha *= 1 - Math.abs(flip); ell(ctx, F(-w * 0.2, -w * 0.42), h * 0.35, 0.08 + amt * 0.06, 0.05 + amt * 0.04); ctx.fill(); } // 正面ではもう片方の頬も見える
-  ctx.globalAlpha = 1;
-  eyesF(1);
+  ctx.globalAlpha = BA;
+  eyesF(BA);
   // 口（横に広い。溜め・噴射で開いて光る）
   const tgt = breathing ? 0.12 : charging ? 0.04 + 0.05 * Math.min(1, st.t * 2) : 0.015, open = 0.015 + (tgt - 0.015) * Math.min(1, FF.brow / 0.95 + (breathing ? 1 : 0)) + FF.open; // 自走 150 回目: 溜めの口も怒りの量で開く
   ctx.fillStyle = charging || breathing ? '#ffef9a' : '#4a1408';
   rrect(ctx, F(w * 0.6, 0) - w * 0.35, h * 0.45 - open / 2, w * 0.7, open + 0.02, 0.02); ctx.fill(); ctx.stroke();
   if (fr > 0.3) sweat(ctx, -w * 0.55, -h * 0.7, t);
+  if (warn) { ctx.restore(); ctx.globalAlpha = 1; // 沈む体の上に、足元からこぼれる砂と「!」の印
+    ctx.fillStyle = 'rgba(255,225,160,0.7)'; for (let i = 0; i < 6; i++) { const sa = (i / 6 + t * 1.3) % 1; circ(ctx, (i - 2.5) * 0.15, WFY - sa * 0.12, 0.035 * (1 - sa)); ctx.fill(); }
+    ctx.fillStyle = '#ffd35a'; ctx.beginPath(); ctx.moveTo(0.46 * Math.sign(flip || 1), -0.62); ctx.lineTo(0.6 * Math.sign(flip || 1), -0.36); ctx.lineTo(0.32 * Math.sign(flip || 1), -0.36); ctx.closePath(); ctx.fill(); ctx.strokeStyle = PAL.ink; ctx.lineWidth = 0.025; ctx.stroke(); }
   ctx.restore();
 
   function eyesF(alpha) {
@@ -493,7 +500,7 @@ export function drawFire(ctx, x, y, S, st, t) {
         ctx.beginPath(); ctx.moveTo(xi, by + 0.045 * FF.brow); ctx.lineTo(xi - inner * len * 1.6, by - 0.02 * FF.brow); ctx.stroke(); ctx.lineCap = 'butt';
       }
     });
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = BA;
   }
 }
 

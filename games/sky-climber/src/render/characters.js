@@ -611,6 +611,11 @@ export class ResidentModel {
     if (!oy) { const gm = new THREE.MeshStandardMaterial({ color: 0x7a4a22, metalness: 0.7, roughness: 0.3 }); const f = r.json.face;
       for (const k of ['eyeL', 'eyeR']) { const ring = new THREE.Mesh(new THREE.TorusGeometry(0.0195, 0.002, 8, 28), gm); ring.position.set(f[k][0], f[k][1], f[k][2] + 0.017); ring.scale.y = 0.82; B.head.add(ring); }
       const br = new THREE.Mesh(new THREE.CylinderGeometry(0.0018, 0.0018, 0.02, 6), gm); br.rotation.z = Math.PI / 2; br.position.set(0, f.eyeL[1] + 0.004, f.eyeL[2] + 0.022); B.head.add(br); }
+    /* 手の指（213 回目）: 住人の手は指のない形だったので、主人公の手袋と同じ指の骨入りの手を肌の色で付ける（もとの手は手首の骨を縮めて隠す）。
+       ふだんは軽く曲げ、桟や窓棒は握り、おやじの腕組みは軽く握る。おばちゃんは手を振るとき指を開き、「あぶないわよ」は人差し指だけ立てる */
+    this.hands = {}; { const skinM = new THREE.MeshStandardMaterial({ color: oy ? 0xd9a078 : 0xe9b996, roughness: 0.55 });   /* 体の肌は頂点の色で塗っているので、手は同じ色のふつうの材質（作り元の色 tools/build-characters.mjs と同じ） */
+      for (const [S, X, Z] of [['L', V(0, 0, -1), V(-1, 0, 0)], ['R', V(0, 0, 1), V(1, 0, 0)]]) { const gl = makeGlove(S, { glove: skinM, strap: this.noStrap || (this.noStrap = new THREE.MeshBasicMaterial({ visible: false })) }, 1);   /* 手袋のバンドは描かない */ B['hand' + S].scale.setScalar(0.04);
+        gl.group.scale.setScalar(0.91 / 0.04); gl.group.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, V(0, -1, 0), Z)); B['hand' + S].add(gl.group); this.hands[S] = gl; } }
     this.sp = { chest: new Spring1(0), head: new Spring1(0), armL: new Spring3(V(-0.15, 0, 0)), armR: new Spring3(V(-0.15, 0, 0)), elL: new Spring1(-0.2), elR: new Spring1(-0.2) };
     this.t = Math.random() * 10;
     const P = r.bindPos; this.bind = {}; for (const S of ['L', 'R']) { this.bind['upper' + S] = P['fore' + S].clone().sub(P['upper' + S]); this.bind['fore' + S] = P['hand' + S].clone().sub(P['fore' + S]); }
@@ -672,6 +677,11 @@ export class ResidentModel {
       const tip = hp.clone().addScaledVector(dir, full * this.poleK), base = hp.clone().addScaledVector(dir, -0.35 * this.poleK), len = Math.max(0.02, base.distanceTo(tip));   /* 棒は手より 35cm 下から桟まで（のびる途中は短い） */
       const lb = this.group.worldToLocal(base.clone()), lt = this.group.worldToLocal(tip.clone()); this.pole.position.copy(lb); this.pole.quaternion.setFromUnitVectors(V(0, 1, 0), lt.clone().sub(lb).normalize()); this.pole.scale.set(1, len, 1); this.poleHook.scale.set(1, 1 / len, 1);
       this.pole.visible = true; this.poleTipNow = tip; } else { this.pole.visible = false; this.poleTipNow = null; }
+    for (const S of ['L', 'R']) { const gl = this.hands[S]; if (!gl) continue; let c = 0.35, spd = 0, pt = 0;
+      if ((this.effGrip && this.effGrip[S]) || (S === 'R' && this.poleOn)) c = 0.85;
+      else if (own[S]) { if (oy) c = 0.55; else if (mode === 'lean' && S === 'R') { c = 0.04; spd = 0.9; } else if (mode === 'close' && S === 'L') { c = 1; pt = 1.5; } }
+      gl.set(c, spd, pt); gl.update(dt);
+      if (!this.twH) this.twH = { L: new Spring1(0), R: new Spring1(0) }; this.B['hand' + S].rotation.y = this.twH[S].step(spd > 0 ? -Math.PI / 2 : 0, dt, 5, 0.8); }   /* 手を振るときは手首をひねって手のひらを外（窓の外の主人公）へ向ける */
     this.expr.update(dt, ex, this.face);
     this.face.look(V(Math.sin(this.t * 0.9) * 0.15, mode === 'idle' ? 0 : this.poleOn ? 0.35 : -0.28, 1).normalize(), dt); // 下の主人公を見る（窓棒を使う間は桟を見上げる）
   }

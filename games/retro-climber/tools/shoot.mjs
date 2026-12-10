@@ -162,6 +162,12 @@ const SCENES = {
       g.boss.state = 'throw'; g.boss.t = 0.16; for (let i = 0; i < 20; i++) G.world.update(g, 1, 1 / 60, 50 + i / 60);
       G.renderer.render(G.world.root.parent.parent || G.world.root.parent, G.cam); });
     await p.waitForTimeout(300); } },
+  windup: { q: '?start=1&debug', w: 1920, h: 1080, dpr: 2, crop: { x: 0.2, y: 0.02, w: 0.32, h: 0.37 }, run: async (p) => {   // ゴンザの投げの溜め（体を反らせ、樽を頭の後ろへ）
+    await waitPlay(p, 90000); await p.evaluate(() => window.__game.save.setSetting('camera2d', 'all')); await p.waitForTimeout(7000);
+    await p.evaluate(() => { const G = window.__game, g = G.run.g; G.renderer.setAnimationLoop(null);
+      g.boss.state = 'lift'; g.boss.t = 0.68; g.boss.timer = 99; for (let i = 0; i < 30; i++) G.world.update(g, 1, 1 / 60, 50 + i / 60);
+      G.renderer.render(G.world.root.parent.parent || G.world.root.parent, G.cam); });
+    await p.waitForTimeout(300); } },
   helppad: { q: '', run: async (p) => {
     await p.addInitScript(() => {}); await p.waitForTimeout(4000);
     await p.evaluate(() => { const btn = () => ({ pressed: false, value: 0 }); const pad = { id: 'Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e)', connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, btn) };

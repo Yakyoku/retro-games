@@ -535,12 +535,20 @@ export function poseGiant(m, s, dt) {
   u.body.position.z += (0 - u.body.position.z) * (1 - Math.exp(-8 * dt));   // 投げの反動から戻る
   const holdItem = s.kind === 'bolt' ? u.heldBolt : u.held;
   if (s.state === 'lift') {
-    // 予備動作: 一度しゃがんでから、両腕で頭上へ持ち上げる
-    const k = Math.min(1, s.t / 0.7);
-    crouch = k < 0.35 ? k / 0.35 * 0.18 : 0.18 * (1 - (k - 0.35) / 0.65);
-    for (const a of A) { set(a.sh, k < 0.35 ? -0.6 : -2.8, 0, a.s * (k < 0.35 ? 0.3 : 0.25), 14); set(a.el, k < 0.35 ? -0.6 : -0.5, 0, 0, 14); }
-    holdItem.visible = true; holdItem.position.set(0, k < 0.35 ? 1.2 : 3.35, 0.6 + (k < 0.35 ? 0.4 : 0));
-    jaw = 0.25; brow = 1;
+    // 予備動作（0.7 秒・ゲームの時間は変えない）を 3 拍に分ける:
+    // ① しゃがんで低い位置でつかむ → ② 頭上へ持ち上げる → ③ 体を後ろへ反らせて溜める（つま先立ち・腕は頭の後ろ・力んで小刻みに震える）
+    const k = Math.min(1, s.t / 0.7), ease = (x) => x * x * (3 - 2 * x);
+    const up = ease(Math.min(1, Math.max(0, (k - 0.28) / 0.3))), wind = ease(Math.min(1, Math.max(0, (k - 0.58) / 0.42)));
+    const shake = wind * Math.sin(u.t * 48) * 0.025;
+    crouch = k < 0.28 ? ease(k / 0.28) * 0.22 : 0.22 * (1 - up);
+    bodyY = wind * 0.06;
+    // 溜めは画面の横方向に見えるよう、投げる向き（+x）と反対へ上体を傾け、樽を肩の後ろへ引く（奥行き方向の反りは正面からは読めなかった）
+    for (const a of A) { set(a.sh, -0.7 - up * 2.1 - wind * 0.25, 0, a.s * (0.3 - up * 0.14) - wind * 0.4, 18); set(a.el, -0.7 + up * 0.25 - wind * 0.4, 0, 0, 18); }
+    set(u.torso, 0.3 * (1 - up) - wind * 0.15, 0, wind * 0.32 + shake, 18);   // つかむ時は前かがみ、溜めでは投げる向きと反対へ傾く
+    set(u.head, 0.15 * (1 - up), 0, -wind * 0.2, 14);
+    holdItem.visible = true;
+    holdItem.position.set(-wind * 0.8 + shake * 4, 1.15 + up * 2.15 - wind * 0.1, 1.0 - up * 0.45 - wind * 0.2);
+    jaw = k < 0.58 ? 0.25 : 0.02; brow = 1;   // 溜めでは歯を食いしばる
   } else if (s.state === 'throw') {
     const k = Math.min(1, s.t / 0.45);
     for (const a of A) { set(a.sh, -2.8 + k * 2.4, 0, a.s * 0.35, 20); set(a.el, -0.2, 0, 0, 20); }

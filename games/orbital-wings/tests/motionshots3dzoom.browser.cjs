@@ -239,6 +239,22 @@ const ONLY = process.env.ONLY || '', want = (k) => !ONLY || ONLY.split(',').incl
     await save('motion3dz-stop.png'); }
   }
 
+  if (want('mood')) {
+  // N. 3D のウォーカーの気持ち（shared/mood.js、2D と同じ式）: 1 段目 ふだん、2 段目 ため（いきり: 乗り出す・バイザーが強く光る）、3 段目 撃たれた直後から（おびえ: 腰を落とす・反る・震える）
+  await pg.evaluate(() => __newSheet(4, 3, 384, 216));
+  const ok = await pg.evaluate(() => { __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true;
+    const ft = (c) => g.enemies.find((q) => q.type === 'walker' && !q.dead && q.anchor === 'f' && q.y > 2.6 && Math.abs(q.z || 0) < 1 && q.x > g.camX + 10 && q.x < g.camX + 22 && c(q));
+    let w = null; for (let n = 0; n < 30000 && !(w = ft((q) => q.jump === 0 && !(q.crouch > 0) && q.hp === 2)); n++) __run(1, { my: 0.1 }); if (!w) return false; window.__mw = w; g.player.x = w.x - 14; return true; });
+  if (ok) { const MW = '() => [__mw.x, __mw.y + 0.1, __mw.z || 0]', keep = '() => { const g = __ow.game; g.ebullets.length = 0; g.player.x = __mw.x - 14; }';
+    await pg.evaluate(() => __step(12, {}));
+    for (let k = 0; k < 4; k++) { await snap(`ふだん +${k * 3}t`, MW, 6); await pg.evaluate(() => __step(3, () => { const g = __ow.game; g.ebullets.length = 0; g.player.x = __mw.x - 14; return {}; })); }
+    const ok2 = await pg.evaluate(() => { const g = __ow.game; for (let n = 0; n < 3000 && !(__mw.crouch === 11); n++) { __step(1, {}); g.ebullets.length = 0; g.player.x = __mw.x + 4 * (__mw.vx >= 0 ? 1 : -1); if (__mw.dead) return false; } return __mw.crouch === 11; });
+    if (ok2) for (let k = 0; k < 4; k++) { await snap(`ため +${k * 3}t`, MW, 6); await pg.evaluate(() => __step(3, () => { __ow.game.ebullets.length = 0; return {}; })); }
+    await pg.evaluate(() => { const g = __ow.game; for (let n = 0; n < 600 && (__mw.jump > 0 || __mw.crouch > 0); n++) __step(1, {}); __step(30, () => { g.ebullets.length = 0; g.player.x = __mw.x - 14; return {}; }); __mw.hitVx = 0.5; __mw.hitVy = 0; g.damage(__mw, 1, 0, __mw.x, __mw.y, __mw.z); __mw.hp = Math.max(1, __mw.hp); });
+    for (let k = 0; k < 4; k++) { await pg.evaluate((k) => __step(k === 0 ? 2 : 5, () => { __ow.game.ebullets.length = 0; return {}; }), k); await snap(`撃たれた +${k === 0 ? 2 : 2 + k * 5}t`, MW, 6); }
+    await save('motion3dz-mood.png'); }
+  }
+
   if (want('jump')) {
   // K. 3D のウォーカーの着地（沈み込みは落ちる速さに比例、shared/sway.js landSquash）: 同じ場面を 2 回流し、1 回目で着地の tick を測って 2 回目は着地の 10 tick 前から 2 tick ごと 16 コマ
   await pg.evaluate(() => __newSheet(8, 2, 192, 108));

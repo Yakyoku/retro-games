@@ -2,6 +2,7 @@
 // 各ボスは「焼いた船体の層」＋「動く部位（別スプライト）」＋「発光・予告・損傷の重ね描き」。部位の位置は e.parts（当たり判定そのもの）から取る。
 import { gazeAngle } from '../shared/gaze.js';
 import { angerLevel } from '../shared/face.js';
+import { bossFlinch } from '../shared/react.js';
 import { bossPose, POSE_SEC } from '../shared/bossPose.js';
 import { VIEW_W, VIEW_H } from '../shared/config.js';
 import { BOSS } from '../shared/bosses.js';
@@ -688,6 +689,7 @@ export function drawBoss(R, e, x, y) {
   ctx.save();
   if (v.flinch > 0) { const k = v.flinch * v.flinch; ctx.translate(k * 0.9, Math.sin(v.flinch * 14) * 0.12 * k); }
   if (angry) ctx.translate(Math.sin(now * 47) * 0.035 * ak, Math.cos(now * 41) * 0.025 * ak);
+  { const bf = !e.dead && bossFlinch(v.bf || (v.bf = {}), e, R.dt); if (bf) { ctx.translate(x + bf.dx, y + bf.dy); ctx.rotate(bf.rot); ctx.translate(-x, -y); } }   // 部位に当たった向きのひるみ（shared/react.js。描画の座標は y が上向きなので回転の正 = 反時計回り）
   if (e.dead) {
     const k = o.k = clamp(1 - (e.linger || 0) / 160, 0, 1);
     o.lv = 2; o.pw = (Math.sin(now * 37) > 0.2 ? 1 : 0.15) * (1 - k);

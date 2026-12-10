@@ -32,3 +32,28 @@ export function crumble(c, dt) {
   // 傾き: 弾の向きの横成分で回る向きを決める（右へ押されると時計回り = 上が弾の向きへ倒れる）
   return { k, dx: ux * CRUMBLE.push * an * ease, dy: uy * CRUMBLE.push * an * ease - (c.anchor ? 0 : 0.12 * ease), rot: -ux * CRUMBLE.tilt * an * ease + uy * 0.2 * ease, s: 1 - CRUMBLE.shrink * ease, alpha: 1 - k * k };
 }
+
+// ボスの部位に当たった時のひるみ（見た目だけ）: 重い体なので押される量は小さく、当たった部位の位置と弾の向きで体が回る
+// （中心より上の部位を右へ撃つと時計回りに、下の部位なら反時計回りに傾く = 剛体のてこ）。2 フレームで押され、10 フレームで戻る。
+// 連射で重なる時は前の分に足して上限で止める（震え続けないように）。
+export const BOSS_FLINCH = { out: 2 / 60, back: 10 / 60, push: 0.05, maxPush: 0.14, torque: 0.012, maxRot: 0.05 };
+export function bossFlinch(st, e, dt) {
+  if ((e.hitN || 0) !== (st.hn ?? (st.hn = e.hitN || 0))) {
+    const n = (e.hitN || 0) - st.hn; st.hn = e.hitN || 0;
+    const v = Math.hypot(e.hitVx || 0, e.hitVy || 0) || 1, ux = (e.hitVx || 1) / v, uy = (e.hitVy || 0) / v, d = (e.hitD || 1) * Math.min(3, n);
+    const cur = st.t >= 0 && st.t < BOSS_FLINCH.out + BOSS_FLINCH.back ? st.k0 || 0 : 0;
+    const keep = Math.max(0, cur);
+    st.dx = (st.dx || 0) * keep + ux * BOSS_FLINCH.push * d; st.dy = (st.dy || 0) * keep + uy * BOSS_FLINCH.push * d;
+    const m = Math.hypot(st.dx, st.dy); if (m > BOSS_FLINCH.maxPush) { st.dx *= BOSS_FLINCH.maxPush / m; st.dy *= BOSS_FLINCH.maxPush / m; }
+    // 回る向き: てこの腕 (hitPx, hitPy) と押す向き (ux, uy) の外積。y が上向きの座標なので、正 = 反時計回り
+    const rot = ((e.hitPx || 0) * uy - (e.hitPy || 0) * ux) * BOSS_FLINCH.torque * d;
+    st.rot = Math.max(-BOSS_FLINCH.maxRot, Math.min(BOSS_FLINCH.maxRot, (st.rot || 0) * keep + rot));
+    st.t = 0;
+  }
+  if (!(st.t >= 0)) return null;
+  st.t += dt;
+  const T = BOSS_FLINCH.out + BOSS_FLINCH.back, p = st.t;
+  if (p >= T) { st.t = -1; st.k0 = 0; return null; }
+  const k = p < BOSS_FLINCH.out ? p / BOSS_FLINCH.out : (1 - (p - BOSS_FLINCH.out) / BOSS_FLINCH.back) ** 2; st.k0 = k;
+  return { dx: st.dx * k, dy: st.dy * k, rot: st.rot * k, k };
+}

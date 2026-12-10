@@ -237,6 +237,23 @@ const OUT = process.argv[2] || '.';
     for (let k = 0; k < 6; k++) { __runR(k === 0 ? 2 : 5); g.ebullets.length = 0; __snap(sh, lab(`被弾+${k === 0 ? 2 : 2 + k * 5}t`), e.x, e.y, 2.6); cross(); }
     return sh.c.toDataURL();
   });
+  // F5. ボスの部位に当たった向きのひるみ（shared/react.js bossFlinch）: 5 面のヒドラ。1 段目 = 中心より上の部位を右向きの弾で、2 段目 = 下の部位を同じ向きで。2 tick ごと（緑の線 = ボスの中心の水平）
+  await save('motion-boss-flinch.png', async () => {
+    const sh = __sheet(6, 2, 240);
+    __ow.startGame('practice', 5, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true; g.debugSkipToBoss();
+    for (let i = 0; i < 9000 && !(g.boss && g.boss.st !== 'enter'); i++) __run(1);
+    const B = g.boss; if (!B) return sh.c.toDataURL(); __runR(30);
+    const ok = (q) => q.alive && !q.armor && q.hp > 1 && (!q.isOpen || q.isOpen(B));
+    const cross = () => { const i = sh.n - 1, cx = (i % sh.cols) * sh.cell + sh.cell / 2, cy = Math.floor(i / sh.cols) * (sh.cell + 26) + sh.cell / 2; sh.x.strokeStyle = '#00ff88'; sh.x.lineWidth = 1; sh.x.beginPath(); sh.x.moveTo(cx - 110, cy); sh.x.lineTo(cx + 110, cy); sh.x.stroke(); };
+    for (const top of [true, false]) {
+      const ps = B.parts.map((q, i) => [q, i]).filter(([q]) => ok(q)).sort((a, b) => top ? b[0].y - a[0].y : a[0].y - b[0].y); if (!ps.length) continue;
+      const [q, idx] = ps[0], cx = B.x, cy = B.y, keep = () => { g.ebullets.length = 0; };
+      B.hitVx = 0.5; B.hitVy = 0; g.damage(B, 2, idx, q.x, q.y, q.z); keep();
+      for (let k = 0; k < 6; k++) { __runR(k === 0 ? 1 : 2); keep(); __snap(sh, `${top ? '上' : '下'}の部位 +${k === 0 ? 1 : 1 + k * 2}t`, cx, cy, 9); cross(); }
+      __runR(30); keep();
+    }
+    return sh.c.toDataURL();
+  });
   // G. 当たった向きのひるみ（正面の弾・斜め上からのミサイル。1 tick ごと）と、倒した時の破片の向き
   await save('motion-hit.png', async () => {
     __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true;

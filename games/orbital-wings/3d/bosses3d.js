@@ -2,6 +2,7 @@
 // 部位の位置・開閉・予告・フェーズは shared/bosses.js の状態をそのまま使う（描いた物 = 当たる物）。
 // 画面は +z 側（手前）から見るので、細部は ±z の面に載せる（VR で裏へ回っても同じに見えるよう鏡写し）。
 import { gazeAngle } from '../shared/gaze.js';
+import { bossFlinch } from '../shared/react.js';
 import { angerLevel } from '../shared/face.js';
 import { bossPose, POSE_SEC } from '../shared/bossPose.js';
 import * as THREE from 'three';
@@ -499,10 +500,13 @@ export class Bosses3D {
     const ak = angerLevel(e._af3 || (e._af3 = {}), angry, this.dt || 1 / 60);
     const C = (c0, c1) => { if (ak <= 0) return c0; if (ak >= 1) return c1; const m = (sh) => Math.round(((c0 >> sh) & 255) * (1 - ak) + ((c1 >> sh) & 255) * ak); return (m(16) << 16) | (m(8) << 8) | m(0); };
     const A = (v0, v1) => v0 + (v1 - v0) * ak;
+    const bf = !e.dead && bossFlinch(e._bf3 || (e._bf3 = {}), e, this.dt || 1 / 60);   // 部位に当たった向きのひるみ（shared/react.js、2D と同じ式）: 押す＋部位の位置を中心のまわりに回す
+    if (bf) { dx += bf.dx; dy += bf.dy; }
+    const bc = bf ? Math.cos(bf.rot) : 1, bs = bf ? Math.sin(bf.rot) : 0, cx0 = x - cam - HW, cy0 = y - HH;
     x += dx; y += dy;
     const lx = x - cam - HW, ly = y - HH, lz = -z;
     // 部位の位置（補間つき）→ T3
-    const P = (q) => { T3[0] = lerp(q.px, q.x, a) - cam - HW + dx; T3[1] = lerp(q.py, q.y, a) - HH + dy; T3[2] = -lerp(q.pz, q.z, a); return T3; };
+    const P = (q) => { let px = lerp(q.px, q.x, a) - cam - HW, py = lerp(q.py, q.y, a) - HH; if (bs) { const ox = px - cx0, oy = py - cy0; px = cx0 + ox * bc - oy * bs; py = cy0 + ox * bs + oy * bc; } T3[0] = px + dx; T3[1] = py + dy; T3[2] = -lerp(q.pz, q.z, a); return T3; };
     const fl = (q) => { q.flash = Math.max(0, (q.flash || 0) - 4.8 * this.dt); return q.flash; };
     const hp = BOSS[e.type].bossHp(e), hk = e.dead ? 0 : hp[0] / (hp[1] || 1);
     const tint = gray(e.dead ? 1 - dk * 0.5 : 0.74 + 0.26 * Math.min(1, hk * 1.6));

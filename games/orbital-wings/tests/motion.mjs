@@ -9,7 +9,7 @@ import { WALKER_GAIT, drawAngle } from '../shared/gait.js';
 import { blink, shipIdle, GLANCE } from '../shared/idle.js';
 import { separate, CROWD, chasing, WAIT } from '../shared/crowd.js';
 import { walkerMood, MOOD, turretMood, TURRET_MOOD } from '../shared/mood.js';
-import { flinch, FLINCH, crumble, crumbles, CRUMBLE } from '../shared/react.js';
+import { flinch, FLINCH, crumble, crumbles, CRUMBLE, bossFlinch, BOSS_FLINCH } from '../shared/react.js';
 import { flameSway, shipHeft, walkerSway, landSquash, ROLL, LANDING, tipSway, TIP_SWAY, TIP_GAIN, kickEvent, shipKick, KICK, blobJelly, JELLY } from '../shared/sway.js';
 import { FACE } from '../shared/face.js';
 import { PLAYER } from '../shared/config.js';
@@ -533,6 +533,28 @@ const file = process.argv[2];
   out.turretMood = { params: TURRET_MOOD, ticks: { before: by.before.length, other: by.other.length, wounded: by.wounded.length }, rage: { before: avg(by.before, 'rage'), other: avg(by.other, 'rage'), wounded: avg(by.wounded, 'rage') },
     fear: { before: avg(by.before, 'fear'), other: avg(by.other, 'fear'), wounded: avg(by.wounded, 'fear'), hitTick: hits ? +(hitFear / hits).toFixed(3) : null }, hits,
     note: 'before = 撃つ前 30 tick（いきり: 核の灯が強まり砲身が前へ）、wounded = 撃たれて体力が減った後（おびえ: 砲身が引っ込み狙いが震え灯が瞬く）' };
+}
+// 15 やられ: ボスの部位に当たった向きのひるみ（shared/react.js bossFlinch）。全 7 ボスを 40 秒、自機の高さを上下させながら撃ち続ける。
+// 当たるたびに、押された向きと弾の向きの差（度）・回った向きがてこ（部位の位置 × 弾の向き）の向きと合うか・押し／回りの最大を数える
+{
+  const rows = [];
+  for (let st = 1; st <= 7; st++) {
+    const g = new Game({ stage: st, difficulty: 'normal', lives: 99, mode: 'practice', seed: 60 + st, invincible: true });
+    g.debugSkipToBoss(); for (let i = 0; i < 6000 && !g.boss; i++) { g.tick({}); g.drainEvents(); }
+    if (!g.boss) continue;
+    const B = g.boss, sf = {}; let hn = B.hitN || 0, hits = 0, dirErr = 0, rotOk = 0, rotN = 0, maxPush = 0, maxRot = 0, active = 0, ticks = 0; const parts = new Set();
+    for (let n = 0; n < 60 * 40 && !B.dead; n++) {
+      g.tick({ my: Math.sin(n / 40) * 0.8, fire: true }); g.drainEvents();
+      const nh = B.hitN || 0, newHit = nh !== hn;
+      const r = bossFlinch(sf, B, TICK); ticks++; if (r) active++;
+      if (newHit) { hits += nh - hn; hn = nh; parts.add(`${Math.round(B.hitPx)},${Math.round(B.hitPy)}`);
+        const ux = B.hitVx || 1, uy = B.hitVy || 0, a1 = Math.atan2(sf.dy, sf.dx), a0 = Math.atan2(uy, ux); let d = Math.abs(a1 - a0) * 180 / Math.PI; if (d > 180) d = 360 - d; dirErr = Math.max(dirErr, d);
+        const lever = (B.hitPx || 0) * uy - (B.hitPy || 0) * ux; if (Math.abs(lever) > 0.3) { rotN++; if (Math.sign(lever) === Math.sign(sf.rot)) rotOk++; } }
+      if (r) { maxPush = Math.max(maxPush, Math.hypot(r.dx, r.dy)); maxRot = Math.max(maxRot, Math.abs(r.rot)); }
+    }
+    rows.push({ stage: st, boss: B.type, hits, partsHit: parts.size, pushDirMaxErrDeg: +dirErr.toFixed(1), rotMatchesLever: rotN ? +(rotOk / rotN).toFixed(3) : null, leverHits: rotN, maxPush: +maxPush.toFixed(3), maxRotDeg: +(maxRot * 180 / Math.PI).toFixed(2), activeRatio: +(active / ticks).toFixed(3) });
+  }
+  out.bossFlinch = { params: BOSS_FLINCH, rows, note: '押される向きは弾の向き（重なった時は前の分と足すので最初の 1 発以外は少しずれる）。回る向きは当たった部位の位置と弾の向きの外積（中心より上を右へ撃つと時計回り）。activeRatio はひるみが動いている tick の割合' };
 }
 const s = JSON.stringify(out, null, 1);
 if (file) writeFileSync(file, s + '\n'); else console.log(s);

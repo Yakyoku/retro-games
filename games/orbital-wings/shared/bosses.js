@@ -45,6 +45,7 @@ function onHitParts(e, g, dmg, idx, hx, hy, hz) {
   const open = q.isOpen ? q.isOpen(e) : true;
   if (q.armor || q.hp <= 0 || (q.weak && !open) || (q.guard && q.guard(e))) { g.emit({ t: 'spark', x: hx, y: hy, z: hz, armor: true }); return; }
   q.hp -= dmg; q.flash = 1; e.flash = Math.max(e.flash, 0.5);
+  e.hitN = (e.hitN || 0) + 1; e.hitD = dmg; e.hitPx = q.x - e.x; e.hitPy = q.y - e.y;   // 部位のひるみ用（描画だけが使う。ルールには使わない）
   if (q.hp <= 0) {
     q.alive = false;
     g.score += q.score;

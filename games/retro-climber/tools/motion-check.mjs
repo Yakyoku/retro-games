@@ -144,6 +144,12 @@ const res = await page.evaluate(async () => {
       for (let i = 0; i < 300; i++) { poseHero(h, { ...base, teeter: 1, facing: 1 }, 1 / 60); if (i > 30) { sh.push(h.userData.arms[0].sh.rotation.x); lean.push(h.userData.torso.rotation.x); ft.push(h.userData.legs[0].ft.rotation.x); } }
       const d = (a) => Math.round((Math.max(...a) - Math.min(...a)) * 180 / Math.PI);
       out.recovery = { teeterArmSwingDeg: d(sh), teeterLeanBackDeg: Math.round(-Math.min(...lean) * 180 / Math.PI), heelLiftDeg: Math.round(-Math.min(...ft) * 180 / Math.PI), trigger: '足場の端から 16cm 以内で止まり、つま先の先が隣の足場に続かないとき（world.js heroEdge）' }; } }
+  // ---- 8. 上半身と下半身の連動: 走りで肩（胴）が脚の振りと逆にひねられるか。脚が前の側と肩の向きの関係・振れ幅・頭の向き（世界）の振れ
+  { const h = makeHero(); new THREE.Scene().add(h); const tw = [], opp = [], hd = [];
+    for (let i = 0; i < 240; i++) { const ph = i / 60 * 10.3; poseHero(h, { ...base, moving: true, speedK: 1, walkPhase: ph }, 1 / 60);
+      if (i > 60) { const u = h.userData; tw.push(u.torso.rotation.y); hd.push(u.torso.rotation.y + u.head.rotation.y); const fwdR = u.legs[1].hp.rotation.x < -0.2, fwdL = u.legs[0].hp.rotation.x < -0.2; if (fwdR || fwdL) opp.push(fwdR ? u.torso.rotation.y > 0 : u.torso.rotation.y < 0); } }
+    const d = (a) => Math.round((Math.max(...a) - Math.min(...a)) * 180 / Math.PI);
+    out.twist = { shoulderTwistDeg: d(tw), oppositeToLegRate: +(opp.filter(Boolean).length / opp.length).toFixed(2), headWorldSwingDeg: d(hd) }; }
   // ---- 24. キャラクターごとの個性: 同じ物差しで 4 体の動きを測る（移動・待機それぞれ 10 秒）。体の上下の幅（身長に対する %）・周期（秒）、頭の振れ（度）、腕の振れ（度）
   { const sig = (mk, pose, st, H, n = 600) => { const o = mk(); new THREE.Scene().add(o); const u = o.userData, ys = [], hd = [], ar = [];
       for (let i = 0; i < n; i++) { pose(o, typeof st === 'function' ? st(i) : st, 1 / 60, i / 60); ys.push(u.body.position.y); if (u.head) hd.push(u.head.rotation.y + u.head.rotation.z); if (u.arms) ar.push(u.arms[0].sh.rotation.x); }

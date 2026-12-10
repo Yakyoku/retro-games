@@ -1,12 +1,12 @@
 {
- "at": "2026-12-10T07:03:52.216Z",
+ "at": "2026-12-10T07:33:23.814Z",
  "heroHeightM": 0.95,
  "walk60": {
   "slideCm": [
    3.6,
    3.9
   ],
-  "armLegCorr": -0.96,
+  "armLegCorr": -0.97,
   "headBobCm": 3.5,
   "stepsPerSec": 5.16,
   "strideM": 0.58,
@@ -23,7 +23,7 @@
    1.9,
    2.6
   ],
-  "armLegCorr": -0.96,
+  "armLegCorr": -0.97,
   "headBobCm": 3.5,
   "stepsPerSec": 5.16,
   "strideM": 0.58,
@@ -72,14 +72,14 @@
     "cm": 7.9
    },
    {
+    "name": "歩き",
+    "i": 0,
+    "cm": 7.5
+   },
+   {
     "name": "ハンマー振り",
     "i": 9,
     "cm": 7.3
-   },
-   {
-    "name": "歩き",
-    "i": 0,
-    "cm": 7.1
    }
   ],
   "pops": 35,
@@ -173,8 +173,8 @@
   ],
   "blinks": 15,
   "blinkIntervalS": [
-   2.95,
-   4.83
+   2.52,
+   4.95
   ],
   "blinkDurS": 0.1,
   "breathCm": 4.19,
@@ -248,12 +248,17 @@
   "heelLiftDeg": 14,
   "trigger": "足場の端から 16cm 以内で止まり、つま先の先が隣の足場に続かないとき（world.js heroEdge）"
  },
+ "twist": {
+  "shoulderTwistDeg": 20,
+  "oppositeToLegRate": 1,
+  "headWorldSwingDeg": 5
+ },
  "personality": {
   "テツ": {
    "移動": {
     "bobPctOfHeight": 3.4,
     "bobPeriodS": 0.19,
-    "headSwingDeg": 0,
+    "headSwingDeg": 13,
     "armSwingDeg": 77
    },
    "待機": {

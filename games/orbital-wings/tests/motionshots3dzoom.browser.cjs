@@ -206,6 +206,17 @@ const ONLY = process.env.ONLY || '', want = (k) => !ONLY || ONLY.split(',').incl
     await save('motion3dz-jog.png'); }
   }
 
+  if (want('swoop')) {
+  // R. 3D の引き返す編隊の帰り（帰る高さ・速さを 1 機ずつずらす＋見た目の押し離し shared/crowd.js）: 5 tick ごと 8 コマ、編隊の真ん中に寄せる
+  await pg.evaluate(() => __newSheet(4, 2, 384, 216));
+  const ok = await pg.evaluate(() => { __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true; g.player.y = 9;
+    const f = () => { const ds = g.enemies.filter((e) => e.type === 'dart' && e.pat === 'swoop' && e.phase === 2 && !e.dead); return ds.length >= 3 ? ds : null; };
+    let ds = null; for (let i = 0; i < 20000 && !(ds = f()); i++) __run(1, { my: (9 - g.player.y) * 0.3 }); if (!ds) return false; window.__ds = ds; __step(1, { my: 0 }); return true; });
+  if (ok) { const DS = '() => { const d = __ds.filter((e) => !e.dead); return [d.reduce((a, e) => a + e.x, 0) / d.length, d.reduce((a, e) => a + e.y, 0) / d.length, 0]; }';
+    for (let k = 0; k < 8; k++) { await snap(`帰り +${k * 5}t`, DS, 3.2); await pg.evaluate(() => __step(5, () => { const g = __ow.game; g.ebullets.length = 0; return { my: (9 - g.player.y) * 0.3 }; })); }
+    await save('motion3dz-swoop.png'); }
+  }
+
   if (want('takeoff')) {
   // L. 3D の跳ぶ瞬間（1 tick ごと）: 蹴り出しの最初の 2 tick は足を地面に残す（shared/gait.js TAKEOFF_HOLD）
   await pg.evaluate(() => __newSheet(5, 2, 384, 216));

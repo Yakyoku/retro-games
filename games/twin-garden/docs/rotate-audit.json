@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-10T07:39:48.497Z",
+  "at": "2026-12-10T07:42:04.450Z",
   "problems": 0,
   "cases": [
     {
@@ -53,8 +53,9 @@
         ],
         "screen": "play"
       },
-      "redDx": -2.45,
-      "blueDx": 2.45,
+      "redDx": -2.51,
+      "blueDx": 2.51,
+      "movedAfterRotateHeld": 0,
       "errs": [],
       "problems": []
     },
@@ -109,8 +110,9 @@
         ],
         "screen": "play"
       },
-      "redDx": -2.43,
-      "blueDx": 2.43,
+      "redDx": -2.38,
+      "blueDx": 2.38,
+      "movedAfterRotateHeld": 0,
       "errs": [],
       "problems": []
     },
@@ -165,8 +167,9 @@
         ],
         "screen": "play"
       },
-      "redDx": -2.43,
-      "blueDx": 2.43,
+      "redDx": -2.42,
+      "blueDx": 2.42,
+      "movedAfterRotateHeld": 0,
       "errs": [],
       "problems": []
     }

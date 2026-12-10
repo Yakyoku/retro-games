@@ -1,5 +1,5 @@
 // 画面の回転の点検（自動）。2D の遊ぶ画面で 1024×768→768×1024・375×667→667×375・667×375→375×667 に回し、
-//   canvas と描画バッファ・HUD が新しい画面に合うか、回した後に左右 2 本の指で赤は左・青は右へ動くか、例外がないかを調べる。
+//   canvas と描画バッファ・HUD が新しい画面に合うか、回した後に左右 2 本の指で赤は左・青は右へ動くか、指を置いたまま回ったら 2 人とも止まるか、例外がないかを調べる。
 //   結果 docs/rotate-audit.json。使い方（作品フォルダで）: VARIANT=all node tools/build.js && node tools/rotate-audit.mjs
 import { readFileSync, existsSync, statSync, writeFileSync } from 'node:fs';
 import { join, extname, dirname } from 'node:path';
@@ -34,14 +34,19 @@ for (const [a, b] of [[[1024, 768], [768, 1024]], [[375, 667], [667, 375]], [[66
   const L = { id: 1, x: W * 0.22, y: H * 0.62 }, R = { id: 2, x: W * 0.78, y: H * 0.62 };
   const p0 = await pos(); await touch('touchStart', [L, R]);
   for (let i = 1; i <= 6; i++) { await touch('touchMove', [{ ...L, x: L.x - D * i / 6 }, { ...R, x: R.x + D * i / 6 }]); await page.waitForTimeout(40); }
-  await page.waitForTimeout(250); const p1 = await pos(); await touch('touchEnd', []);
-  const r = { from: a, to: b, before, after, redDx: +(p1[0] - p0[0]).toFixed(2), blueDx: +(p1[2] - p0[2]).toFixed(2), errs, problems: [] };
+  await page.waitForTimeout(250); const p1 = await pos();
+  // 指を置いたまま回った（screen.orientation の change）→ 2 本とも離した扱いで 2 人とも止まる
+  await page.evaluate(() => screen.orientation.dispatchEvent(new Event('change'))); await page.waitForTimeout(150);
+  const q0 = await pos(); await page.waitForTimeout(300); const q1 = await pos(); await touch('touchEnd', []);
+  const held = +Math.hypot(q1[0] - q0[0], q1[1] - q0[1], q1[2] - q0[2], q1[3] - q0[3]).toFixed(3);
+  const r = { from: a, to: b, before, after, redDx: +(p1[0] - p0[0]).toFixed(2), blueDx: +(p1[2] - p0[2]).toFixed(2), movedAfterRotateHeld: held, errs, problems: [] };
   const c = after.canvas;
   if (c[0] < 0 || c[1] < 0 || c[0] + c[2] > b[0] + 1 || c[1] + c[3] > b[1] + 1) r.problems.push('盤が画面の外');
   if (after.hud && Math.abs(after.hud[2] - b[0]) > 1) r.problems.push('HUD の幅が合わない');
   if (after.hud && c[1] < after.hud[1] + after.hud[3]) r.problems.push('盤が HUD の下');
   if (Math.abs(after.buf[0] / c[2] - 2) > 0.05) r.problems.push('描画バッファが画面に合わない');
   if (!(r.redDx < -0.5 && r.blueDx > 0.5)) r.problems.push('回した後の指で動かない');
+  if (held > 0.02) r.problems.push('指を置いたまま回すと動き続ける');
   if (errs.length) r.problems.push('例外');
   bad += r.problems.length; out.push(r); console.log(JSON.stringify(r));
   await ctx.close();

@@ -614,7 +614,21 @@ export class Renderer3D {
       sp.material.opacity = u < 0.75 ? 1 : 1 - (u - 0.75) / 0.25;
       if (u >= 1) sp.visible = false;
     }
+    this.updateBlobs();
     this.r.render(this.scene, camera || this.camera);
+  }
+
+  /** 自機以外の丸い影（models.js の blob の目印）を、濃さごとの InstancedMesh 1 つずつにまとめる */
+  updateBlobs() {
+    const B = (this.blobBatches = this.blobBatches || new Map()), cnt = new Map(), MAX = 256;
+    this.scene.updateMatrixWorld();
+    this.garden.traverseVisible((o) => {
+      const op = o.userData.blobOp; if (op === undefined) return;
+      let im = B.get(op); if (!im) { im = M.makeBlobBatch(op, MAX); this.scene.add(im); B.set(op, im); }
+      const n = cnt.get(op) || 0; if (n >= MAX) return;
+      im.setMatrixAt(n, o.matrixWorld); cnt.set(op, n + 1);
+    });
+    for (const [op, im] of B) { im.count = cnt.get(op) || 0; im.instanceMatrix.needsUpdate = true; }
   }
 
   updateLessonGuide(g, t) {

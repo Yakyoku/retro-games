@@ -527,3 +527,14 @@ test('タッチの方向の円は遊びの外ならどの向きにも入り、�
   assert.deepEqual(touchDir(50, -50 * Math.tan(25 * Math.PI / 180), 60), { left: false, right: true, up: false, down: false }, '右 25° 上は右だけ');
   assert.deepEqual(touchDir(40, 40, 60), stickDir(40 / 60, 40 / 60, 0.08), '斜めはスティックと同じ');
 });
+
+// 色覚の違い: ボスの予兆の 7 色は 1 型・2 型・3 型の見え方（tools/cvd.js の模擬）でも互いに ΔE 25 以上離れ、暗い夜の背景に対して 3:1 以上で光る
+test('ボスの予兆の色は色覚の違いでも見分けられ、暗い背景で見える', async () => {
+  const { closest, simulate } = await import('../tools/cvd.js');
+  const { TELL_COL, BOSS_TELL } = await import('../shared/anim.js');
+  for (const [kind, v] of Object.entries(closest(TELL_COL))) assert.ok(v.dE >= 25, `${kind}: ${v.pair.join('/')} の差 ${v.dE.toFixed(1)}`);
+  const cols = new Set(Object.values(TELL_COL));
+  for (const [st, c] of Object.entries(BOSS_TELL)) assert.ok(cols.has(c), `${st} の色は TELL_COL のどれか`);
+  const lum = (c) => { const l = simulate(c, 'normal'); return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2]; }, bg = lum([10, 12, 24]);
+  for (const [k, c] of Object.entries(TELL_COL)) assert.ok((lum(c) + 0.05) / (bg + 0.05) >= 3, `${k} の明るさの比`);
+});

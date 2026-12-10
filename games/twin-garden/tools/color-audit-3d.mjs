@@ -32,6 +32,9 @@ function snap() {
     return [0, 1, 2].map((k) => use.map((p) => p[k]).sort((u, v) => u - v)[use.length >> 1]); };
   const out = {};
   for (const k in spots) out[k] = spots[k].map((sp) => take(sp, 0, sp.r)).filter(Boolean);
+  // キノコの子のかさの色: かさの上（高さ 0.35）の半径 0.14〜0.26 の帯（真ん中の白い斑点と縁を避ける）。
+  // 部品の外接球から中心を出すやり方は、部品を結合すると（改善 160）中心と半径がずれて斑点を拾ったため
+  out.mush = r3.mush.filter((o) => o.visible).slice(0, 10).map((o) => { o.updateMatrixWorld(true); const [x, y] = scr(o.localToWorld(new V(0, 0.35, 0))), [xi] = scr(o.localToWorld(new V(0.14, 0.35, 0))), [xo] = scr(o.localToWorld(new V(0.26, 0.35, 0))); return take({ x, y }, Math.abs(xi - x), Math.max(Math.abs(xo - x), 2)); }).filter(Boolean);
   out.redEdge = spots.red.map((sp) => take(sp, sp.r * 1.8, sp.r * 3.6, true)).filter(Boolean); out.blueEdge = spots.blue.map((sp) => take(sp, sp.r * 1.8, sp.r * 3.6, true)).filter(Boolean);
   // 杭の根もとの濃い輪: 根もと（高さ 0）を写した点のまわり、輪の内径〜外径（0.27〜0.46）の帯の暗いほう 15%
   out.pegEdge = r3.pegs.map((o) => { const b = o.localToWorld(new V(0, 0.02, 0)), [x, y] = scr(b), [xi] = scr(o.localToWorld(new V(0.3, 0.02, 0))), [xo] = scr(o.localToWorld(new V(0.46, 0.02, 0))); return take({ x, y }, Math.abs(xi - x), Math.abs(xo - x), false, true); }).filter(Boolean);

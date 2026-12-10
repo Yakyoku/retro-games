@@ -644,11 +644,14 @@ export function enemyAnim(e, time) {
 
 // ボスの予兆の光（2D・3D 共通）。溜めの状態ごとに色を決め、溜めるほど強く速く脈打つ。攻撃が出た瞬間は閃光（描画側が状態の切り替わりで出す）
 // 色は予兆の音（sfx.js の BOSS_CUE）と同じ組み分け: 突進・叩きつけ＝橙、術＝紫、急降下・羽根＝白青、水面＝水色、斬撃・薙ぎ払い＝赤、召喚＝緑、瞬間移動＝青紫
+// 色は色覚の違い（1 型・2 型・3 型の模擬、tools/cvd.js）でも互いに見分けられる組（CIELAB の差 ΔE 25 以上）。
+// 以前の色は 1 型で術の紫と瞬間移動の青紫が ΔE 4.4、2 型で突進の橙と斬撃の赤が 12 しか離れていなかった
+export const TELL_COL = { orange: [255, 140, 0], purple: [210, 110, 255], white: [250, 245, 255], water: [120, 180, 200], red: [255, 20, 60], green: [60, 255, 140], warp: [40, 80, 255] };
 export const BOSS_TELL = {
-  chargeWind: [255, 140, 50], slamWind: [255, 140, 50],
-  fanWind: [190, 110, 255], ringWind: [190, 110, 255], ballWind: [190, 110, 255], waveWind: [190, 110, 255], boltWind: [190, 110, 255],
-  diveWind: [210, 235, 255], featherWind: [210, 235, 255], rainWind: [210, 235, 255], ripple: [120, 220, 255], geyserWind: [120, 220, 255],
-  slashWind: [255, 70, 50], eruptWind: [255, 140, 50], sweepWind: [255, 70, 50], boneWind: [190, 110, 255], quakeWind: [255, 140, 50], hellWind: [255, 70, 50], summon: [120, 255, 140], lanternWind: [120, 255, 140], warpOut: [150, 110, 255],
+  chargeWind: TELL_COL.orange, slamWind: TELL_COL.orange,
+  fanWind: TELL_COL.purple, ringWind: TELL_COL.purple, ballWind: TELL_COL.purple, waveWind: TELL_COL.purple, boltWind: TELL_COL.purple,
+  diveWind: TELL_COL.white, featherWind: TELL_COL.white, rainWind: TELL_COL.white, ripple: TELL_COL.water, geyserWind: TELL_COL.water,
+  slashWind: TELL_COL.red, eruptWind: TELL_COL.orange, sweepWind: TELL_COL.red, boneWind: TELL_COL.purple, quakeWind: TELL_COL.orange, hellWind: TELL_COL.red, summon: TELL_COL.green, lanternWind: TELL_COL.green, warpOut: TELL_COL.warp,
 };
 export function bossTell(b, time) {
   const col = b && !b.dead && BOSS_TELL[b.st];

@@ -60,7 +60,7 @@ export const ENEMY = {
     init(e, s, sp) { e.baseY = e.y; e.vx = -(sp.spd ?? 3.2); e.drop = e.drop || 'C'; },
     update(e, s) {
       e.x += e.vx * DT; e.y = e.baseY + Math.sin(e.t * 0.035) * 0.9;
-      if (fireOK(s, e) && e.t % 110 === 60 && s.rank > 1) aim(s, e, 7);
+      e.minD = e.minD || 8; if (fireOK(s, e) && e.t % 110 === 60 && s.rank > 1) aim(s, e, 4.4, 0, 'big'); /* 動き 24 番（自走 187）: 撃ち方の個性。速い 1 発の狙い弾ではドリフトリングと見分けられなかった（tools/firepersona.mjs）→ 灯の塊のような遅く大きい弾。大きいので自機から 8u 以内では撃たない（第 3 面 scroll 210 で復帰直後の自機に当たり続けた） */
     },
   },
   // ノジュール: 床・天井にこびりついた砲台
@@ -72,7 +72,7 @@ export const ENEMY = {
       e.ang = a;
       // 真上・真下に近い向き（水平から 63° より急）には撃たない: 狭い通路で頭上から胞子と一緒に降ってくるのがミスの山だった（自走 39）
       const ok = (e.flip ? Math.sin(a) < 0.15 : Math.sin(a) > -0.15) && Math.abs(Math.cos(a)) > 0.45;
-      if (--e.cd <= 0) { e.cd = Math.round(100 / s.rank); if (turretOK(s, e) && ok) aim(s, e, 6.0, 0, 'orb', Math.cos(a) * 0.5, Math.sin(a) * 0.5); }
+      if (--e.cd <= 0) { e.cd = Math.round(100 / s.rank); if (turretOK(s, e) && ok) aim(s, e, 6.0, 0, 'needle', Math.cos(a) * 0.5, Math.sin(a) * 0.5); } /* 動き 24 番（自走 187）: 目の砲台は細い針を吐く（丸い狙い弾 1 発のドリフトリングと撃ち方が同じだった） */
     },
   },
   // スティルター: 床を歩き、ときどき跳ねて上へ 3 方向に撃つ

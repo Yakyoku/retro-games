@@ -1,93 +1,93 @@
 {
- "at": "2026-12-10T05:19:35.782Z",
+ "at": "2026-12-10T05:35:02.297Z",
  "limits": {
   "calls": 400
  },
- "worst": 610,
+ "worst": 376,
  "rows": [
   {
    "stage": 1,
    "frames": 2,
-   "calls": 389,
+   "calls": 252,
    "tris": 164560,
-   "meshes": 371
+   "meshes": 234
   },
   {
    "stage": 2,
-   "frames": 4,
-   "calls": 472,
+   "frames": 6,
+   "calls": 267,
    "tris": 176672,
-   "meshes": 452
+   "meshes": 247
   },
   {
    "stage": 3,
-   "frames": 6,
-   "calls": 405,
+   "frames": 5,
+   "calls": 261,
    "tris": 169962,
-   "meshes": 386
+   "meshes": 242
   },
   {
    "stage": 4,
    "frames": 5,
-   "calls": 435,
+   "calls": 270,
    "tris": 178570,
-   "meshes": 414
+   "meshes": 249
   },
   {
    "stage": 5,
    "frames": 1,
-   "calls": 511,
+   "calls": 321,
    "tris": 194386,
-   "meshes": 489
+   "meshes": 299
   },
   {
    "stage": 6,
-   "frames": 2,
-   "calls": 510,
+   "frames": 5,
+   "calls": 318,
    "tris": 191924,
-   "meshes": 489
+   "meshes": 297
   },
   {
    "stage": 7,
    "frames": 4,
-   "calls": 494,
+   "calls": 312,
    "tris": 186618,
-   "meshes": 474
+   "meshes": 292
   },
   {
    "stage": 8,
-   "frames": 3,
-   "calls": 554,
+   "frames": 4,
+   "calls": 336,
    "tris": 200280,
-   "meshes": 531
+   "meshes": 313
   },
   {
    "stage": 9,
-   "frames": 1,
-   "calls": 599,
+   "frames": 4,
+   "calls": 376,
    "tris": 230954,
-   "meshes": 569
+   "meshes": 346
   },
   {
    "stage": 10,
-   "frames": 4,
-   "calls": 574,
+   "frames": 5,
+   "calls": 353,
    "tris": 221890,
-   "meshes": 548
+   "meshes": 327
   },
   {
    "stage": 11,
-   "frames": 3,
-   "calls": 576,
+   "frames": 4,
+   "calls": 353,
    "tris": 219432,
-   "meshes": 551
+   "meshes": 328
   },
   {
    "stage": 12,
-   "frames": 3,
-   "calls": 610,
+   "frames": 5,
+   "calls": 373,
    "tris": 226820,
-   "meshes": 581
+   "meshes": 344
   }
  ],
  "errors": []

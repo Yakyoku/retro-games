@@ -18,6 +18,7 @@ export const MAT = {
   white: std({ color: 0xffffff, roughness: 0.4 }),
   mark: std({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.9, roughness: 0.3 }), // 印は光らせて形をはっきり見せる
   eye: std({ color: 0x15101c, roughness: 0.2 }),
+  eyeVC: std({ color: 0xffffff, roughness: 0.3, vertexColors: true }),
   mouth: std({ color: 0x5a1020, roughness: 0.5, side: THREE.DoubleSide }),
   tongue: std({ color: 0xff7f95, roughness: 0.5, side: THREE.DoubleSide }),
   leaf: std({ color: 0x4fbf5a, roughness: 0.6, side: THREE.DoubleSide }),
@@ -25,6 +26,7 @@ export const MAT = {
   mushStem: std({ color: 0xfff0d2, roughness: 0.7 }),
   caps: [std({ color: 0xff5a3c, roughness: 0.45 }), std({ color: 0xffa040, roughness: 0.45 }), std({ color: 0xe8507f, roughness: 0.45 })],
   spot: std({ color: 0xfffbf2, roughness: 0.5 }),
+  mushVC: std({ color: 0xffffff, roughness: 0.5, vertexColors: true }),
   beetle: std({ color: 0x7a2fb0, roughness: 0.25, metalness: 0.35 }),
   beetleDark: std({ color: 0x2a1636, roughness: 0.6 }),
   spike: std({ color: 0xffd1f0, roughness: 0.4 }),
@@ -55,10 +57,19 @@ function blobTexture() {
   return shadowTex;
 }
 const blobGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
-export function blob(r, op = 1) {
-  const m = new THREE.Mesh(blobGeo, new THREE.MeshBasicMaterial({ map: blobTexture(), transparent: true, depthWrite: false, opacity: op }));
+// own = true は自機用（跳ねると大きさと濃さを変えるので自前の材質）。ほかは目印の Object3D だけ置き、
+// scene の updateBlobs が濃さごとの InstancedMesh にまとめて描く（影 1 つで描画の呼び出し 1 回だったのを、濃さの種類の数に。改善 160）
+export function blob(r, op = 1, own = false) {
+  const m = own ? new THREE.Mesh(blobGeo, new THREE.MeshBasicMaterial({ map: blobTexture(), transparent: true, depthWrite: false, opacity: op })) : new THREE.Object3D();
   m.scale.set(r * 2, 1, r * 2); m.position.y = 0.012; m.renderOrder = 1;
+  if (!own) m.userData.blobOp = op;
   return m;
+}
+export function makeBlobBatch(op, max) {
+  const mat = new THREE.MeshBasicMaterial({ map: blobTexture(), transparent: true, depthWrite: false, opacity: op });
+  const im = new THREE.InstancedMesh(blobGeo, mat, max);
+  im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.frustumCulled = false; im.renderOrder = 1; im.count = 0;
+  return im;
 }
 
 const lathe = (pts, seg = 40) => new THREE.LatheGeometry(pts.map(([x, y]) => V2(x, y)), seg);
@@ -124,12 +135,13 @@ function roundRectShape(w, h, r) {
 let eyeWHL = null;
 function eyes(parent, y, z, spread, scale = 1, merge = false) {
   const out = [];
-  if (merge && !eyeWHL) { eyeWHL = mergeParts([[G.eyeW, new THREE.Matrix4()], [G.eyeHL, mat4(-0.015, 0.02, 0.09)]]); SHARED_GEO.add(eyeWHL); }
+  // キノコの子・トゲムシの目は黒目を動かさないので、白目・黒目・光を頂点色で 1 つにまとめる（1 つの目で描画の呼び出し 1 回。改善 159・160）
+  if (merge && !eyeWHL) { eyeWHL = mergeParts([[G.eyeW, new THREE.Matrix4(), 0xffffff], [G.eyeP, mat4(0, 0, 0.055), 0x15101c], [G.eyeHL, mat4(-0.015, 0.02, 0.09), 0xffffff]]); SHARED_GEO.add(eyeWHL); }
   for (const s of [-1, 1]) {
     // 白目と黒目をまとめたグループ（まばたき・表情で縦に縮める）
     const e = new THREE.Group(); e.position.set(s * spread, y, z); e.scale.setScalar(scale); parent.add(e);
-    const w = new THREE.Mesh(merge ? eyeWHL : G.eyeW, MAT.white); e.add(w);
-    const p = new THREE.Mesh(G.eyeP, MAT.eye); p.position.z = 0.055; e.add(p);
+    const w = new THREE.Mesh(merge ? eyeWHL : G.eyeW, merge ? MAT.eyeVC : MAT.white); e.add(w);
+    if (!merge) { const p = new THREE.Mesh(G.eyeP, MAT.eye); p.position.z = 0.055; e.add(p); }
     if (!merge) { const hl = new THREE.Mesh(G.eyeHL, MAT.white); hl.position.set(-0.015, 0.02, 0.09); e.add(hl); }
     const arc = new THREE.Mesh(G.happyEye, MAT.eye); arc.position.set(s * spread, y - 0.02, z + 0.06); arc.scale.setScalar(scale); arc.visible = false; parent.add(arc);
     e.userData.arc = arc;
@@ -229,7 +241,7 @@ export function makeRed() {
   const triTop = new THREE.Mesh(G.tri, MAT.mark); triTop.position.set(0, 0.905, 0.05); triTop.rotation.x = -Math.PI / 2; triTop.scale.setScalar(0.8); body.add(triTop);
   const lfPivot = new THREE.Group(); lfPivot.position.set(0, 0.84, -0.06); body.add(lfPivot); // 葉っぱは根もとを軸に揺れる
   const lf = new THREE.Mesh(G.leaf, MAT.leaf); lf.position.set(0.03, 0.04, -0.02); lf.rotation.set(-0.3, 0, -0.5); lfPivot.add(lf);
-  const sh = blob(0.45); g.add(sh); g.userData.blob = sh; // 影は跳ねても地面に残す（scene の groundShadow）
+  const sh = blob(0.45, 1, true); g.add(sh); g.userData.blob = sh; // 影は跳ねても地面に残す（scene の groundShadow）
   g.userData.body = body; g.userData.eyes = redEyes; g.userData.face = redFace; g.userData.bob = lfPivot; addAsk(g); addSigns(g);
   return g;
 }
@@ -246,7 +258,7 @@ export function makeBlue() {
   const antPivot = new THREE.Group(); antPivot.position.set(0, 0.82, -0.1); body.add(antPivot); // アンテナは根もとを軸に揺れる
   const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.16, 6), MAT.eye); ant.position.set(0, 0.08, 0); antPivot.add(ant);
   const ball = new THREE.Mesh(sphere(0.06, 16, 10), std({ color: 0xffe48a, emissive: 0x806000, roughness: 0.3 })); ball.position.set(0, 0.17, 0); antPivot.add(ball);
-  const sh = blob(0.45); g.add(sh); g.userData.blob = sh;
+  const sh = blob(0.45, 1, true); g.add(sh); g.userData.blob = sh;
   g.userData.body = body; g.userData.eyes = blueEyes; g.userData.face = blueFace; g.userData.bob = antPivot; addAsk(g); addSigns(g);
   return g;
 }
@@ -270,19 +282,22 @@ function mergeParts(parts) {
   const ix = (g) => (g.index ? g.index.array : Array.from({ length: g.attributes.position.count }, (_, i) => i)); // 番号の無い形（Icosahedron など）は順に並べる
   const total = parts.reduce((a, [g]) => a + g.attributes.position.count, 0), itotal = parts.reduce((a, [g]) => a + ix(g).length, 0);
   const P = new Float32Array(total * 3), N = new Float32Array(total * 3), I = new Uint32Array(itotal);
+  const hasCol = parts.some((q) => q[2] !== undefined), C = hasCol ? new Float32Array(total * 3) : null, col = new THREE.Color(); // 3 つめに色があれば頂点色（材質を 1 つにまとめる）
   const v = new THREE.Vector3(), nm = new THREE.Matrix3(); let vo = 0, io = 0;
-  for (const [src, m] of parts) {
+  for (const [src, m, hex] of parts) {
     const pos = src.attributes.position, nor = src.attributes.normal, idx = ix(src), n = pos.count;
     nm.getNormalMatrix(m);
     for (let i = 0; i < n; i++) {
       v.fromBufferAttribute(pos, i).applyMatrix4(m); P[(vo + i) * 3] = v.x; P[(vo + i) * 3 + 1] = v.y; P[(vo + i) * 3 + 2] = v.z;
       v.fromBufferAttribute(nor, i).applyMatrix3(nm).normalize(); N[(vo + i) * 3] = v.x; N[(vo + i) * 3 + 1] = v.y; N[(vo + i) * 3 + 2] = v.z;
     }
+    if (C) { col.setHex(hex ?? 0xffffff); for (let i = 0; i < n; i++) { C[(vo + i) * 3] = col.r; C[(vo + i) * 3 + 1] = col.g; C[(vo + i) * 3 + 2] = col.b; } }
     for (let j = 0; j < idx.length; j++) I[io + j] = idx[j] + vo;
     vo += n; io += idx.length;
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setIndex(new THREE.BufferAttribute(I, 1));
+  if (C) g.setAttribute('color', new THREE.BufferAttribute(C, 3));
   g.computeBoundingSphere();
   return g;
 }
@@ -300,13 +315,21 @@ export function spotsGeo(id) {
   return g;
 }
 
+const MUSH_BODY = new Map(), CAP_HEX = [0xff5a3c, 0xffa040, 0xe8507f];
+function mushBodyGeo(id) {
+  const key = id % 24;
+  if (!MUSH_BODY.has(key)) {
+    const I = new THREE.Matrix4(), g = mergeParts([[G.mushStem, I, 0xfff0d2], [G.mushCap, I, CAP_HEX[key % 3]], [spotsGeo(key), I, 0xfffbf2]]);
+    SHARED_GEO.add(g); MUSH_BODY.set(key, g);
+  }
+  return MUSH_BODY.get(key);
+}
 export function makeMush(id) {
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
   // 影は足もとの影の板（blob）で描くので、軸とかさは影を落とさない（影の描画が 28 匹×2 回ぶん増えていた。改善 159）
-  const st = new THREE.Mesh(G.mushStem, MAT.mushStem); body.add(st);
-  const cap = new THREE.Mesh(G.mushCap, MAT.caps[id % 3]); body.add(cap);
+  // 軸・かさ・斑点は色を頂点色にして 1 つの形に（かさの色 3 通り×斑点 8 通り＝24 通りを共有。縁は面のテーマで色が変わるので別。改善 160）
+  body.add(new THREE.Mesh(mushBodyGeo(id), MAT.mushVC));
   body.add(new THREE.Mesh(capRimGeo(), MAT.capRim));
-  body.add(new THREE.Mesh(spotsGeo(id), MAT.spot));
   const me = eyes(body, 0.17, 0.12, 0.055, 0.45, true);
   // 口: ふだんは小さなにっこり、自機が近いと「お」の口（驚き）
   const sm = new THREE.Mesh(G.smile, MAT.eye); sm.position.set(0, 0.115, 0.152); sm.rotation.z = Math.PI; sm.scale.setScalar(0.32); body.add(sm);
@@ -318,13 +341,34 @@ export function makeMush(id) {
   return g;
 }
 
+// 敵のとげは 1 本ずつの部品だと描画の呼び出しが トゲムシ 9・イガ火 18 ずつ増えるので、1 つの形に結合して全員で共有する（改善 160）
+let beetleSpikes = null, burrSpikes = null;
+function beetleSpikesGeo() {
+  if (beetleSpikes) return beetleSpikes;
+  const parts = [];
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * TAU, o = new THREE.Object3D();
+    o.position.set(Math.cos(a) * 0.28, 0.25, Math.sin(a) * 0.34); o.lookAt(Math.cos(a) * 2, 0.5, Math.sin(a) * 2); o.rotateX(Math.PI / 2); o.updateMatrix();
+    parts.push([G.spike, o.matrix.clone()]);
+  }
+  beetleSpikes = mergeParts(parts); SHARED_GEO.add(beetleSpikes); return beetleSpikes;
+}
+function burrSpikesGeo(n, gold) {
+  if (burrSpikes) return burrSpikes;
+  const parts = [], up = new THREE.Vector3(0, 1, 0);
+  for (let i = 0; i < n; i++) {
+    const y = 1 - (i / (n - 1)) * 2, r = Math.sqrt(1 - y * y), a = i * gold, o = new THREE.Object3D();
+    const d = new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r);
+    o.position.copy(d).multiplyScalar(0.3); o.quaternion.setFromUnitVectors(up, d); o.updateMatrix();
+    parts.push([G.burrSpike, o.matrix.clone()]);
+  }
+  burrSpikes = mergeParts(parts); SHARED_GEO.add(burrSpikes); return burrSpikes;
+}
+
 export function makeBeetle() {
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
   const shell = new THREE.Mesh(G.beetle, MAT.beetle); shell.scale.set(0.9, 0.55, 1.1); shell.position.y = 0.22; shell.castShadow = true; body.add(shell);
-  for (let i = 0; i < 9; i++) {
-    const a = (i / 9) * TAU, s = new THREE.Mesh(G.spike, MAT.spike);
-    s.position.set(Math.cos(a) * 0.28, 0.25, Math.sin(a) * 0.34); s.lookAt(Math.cos(a) * 2, 0.5, Math.sin(a) * 2); s.rotateX(Math.PI / 2); body.add(s);
-  }
+  body.add(new THREE.Mesh(beetleSpikesGeo(), MAT.spike));
   const legs = [];
   for (let i = 0; i < 3; i++) for (const sd of [-1, 1]) { const l = new THREE.Mesh(G.leg, MAT.beetleDark); l.position.set(sd * 0.32, 0.08, 0.15 - i * 0.15); l.rotation.z = sd * 1.1; l.userData = { i, sd, z: 0.15 - i * 0.15 }; body.add(l); legs.push(l); } // i: 0 前（+z が顔の向き）・1 中・2 後ろ
   // 憎めない悪役の顔（2D と同じ）: 白目・黒目・ハイライト・への字の眉
@@ -340,12 +384,7 @@ export function makeBurr() {
   const core = new THREE.Mesh(G.burr, MAT.burr); core.position.y = 0.45; core.castShadow = true; body.add(core);
   const spikes = new THREE.Group(); spikes.position.y = 0.45; body.add(spikes);
   const n = 18, gold = Math.PI * (3 - Math.sqrt(5));
-  for (let i = 0; i < n; i++) {
-    const y = 1 - (i / (n - 1)) * 2, r = Math.sqrt(1 - y * y), a = i * gold;
-    const s = new THREE.Mesh(G.burrSpike, MAT.burrSpike);
-    const d = new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r);
-    s.position.copy(d).multiplyScalar(0.3); s.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d); spikes.add(s);
-  }
+  spikes.add(new THREE.Mesh(burrSpikesGeo(n, gold), MAT.burrSpike));
   // 顔: 白目と黒目、への字の口、つり上がる眉（自機が近いと怒り顔になる。scene.js で動かす）
   const eyesB = [], brows = [];
   for (const sd of [-1, 1]) {
@@ -605,5 +644,14 @@ export function makeMotif(kind, r) {
     const geo = new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2);
     for (let i = 0; i < 6; i++) add(geo, mm('star', 0xffffe6, { emissive: 0x8a8a60, side: THREE.DoubleSide }), (r.next() - 0.5) * 1.6, 0.04, (r.next() - 0.5) * 1.1, r.next());
   }
+  return compactByMaterial(g);
+}
+/** 動かない飾りの部品を材質ごとに 1 つの形へ結合する（目印 1 つで 5〜18 回だった描画の呼び出しが材質の数に。改善 160） */
+function compactByMaterial(g) {
+  const by = new Map(), olds = new Set();
+  for (const c of g.children) { c.updateMatrix(); if (!by.has(c.material)) by.set(c.material, []); by.get(c.material).push([c.geometry, c.matrix.clone()]); olds.add(c.geometry); }
+  g.clear();
+  for (const [mat, parts] of by) g.add(new THREE.Mesh(mergeParts(parts), mat));
+  for (const geo of olds) geo.dispose();
   return g;
 }

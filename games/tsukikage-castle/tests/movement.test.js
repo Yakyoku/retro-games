@@ -570,3 +570,22 @@ test('やられ: 打たれた向きへ飛ばされ、前から打たれればの
   const g = createGame({ noEnemies: true, stage: 0 }); for (let i = 0; i < 400 && g.mode !== 'play'; i++) step(g, {});
   const { killPlayer } = await import('../shared/core.js'); killPlayer(g, 'pit'); assert.equal(g.player.vx, 0); assert.equal(g.player.hitBack, false);
 });
+
+test('走り（歩幅）: 1 周期の歩幅は 2m 前後で歩数は 1 分 250 歩以下（人の駆け足 170〜200 歩に近づける）、どの位相で跳んでも最初のコマで関節が 10cm 以上飛ばない', async () => {
+  const { STRIDE, knightPose, knightJoints, smoothPose } = await import('../shared/anim.js');
+  const { PLAYER } = await import('../shared/config.js');
+  const spm = 2 * PLAYER.speed / STRIDE * 60;
+  assert.ok(STRIDE * U2M > 1.95 && spm <= 250, `歩幅 ${(STRIDE * U2M).toFixed(2)}m・${spm.toFixed(0)} 歩/分`);
+  let worst = 0;
+  for (let runN = 30; runN < 80; runN += 2) {
+    const g = createGame({ noEnemies: true, stage: 0 }); for (let i = 0; i < 400 && g.mode !== 'play'; i++) step(g, {});
+    const p = g.player; let t = 0, kp = null, prev = null;
+    for (const [inp, n] of [[{}, 30], [{ right: true }, runN], [{ right: true, jump: true }, 1]]) for (let i = 0; i < n; i++) {
+      step(g, inp); t += TICK; kp = smoothPose(kp, knightPose(p, t), TICK, p);
+      const J = knightJoints(kp, p.face), pts = [J.legF[1], J.legB[1], J.armF[1], J.armB[1], J.head];
+      if (prev && prev.st === 'run' && p.state === 'jump') worst = Math.max(worst, ...pts.map((q, k) => Math.hypot(q[0] - prev.J[k][0], q[1] - prev.J[k][1]) * U2M * 100));
+      prev = { st: p.state, J: pts };
+    }
+  }
+  assert.ok(worst < 10, `走り→跳ぶの最初のコマ ${worst.toFixed(1)}cm`);
+});

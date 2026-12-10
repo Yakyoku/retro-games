@@ -3,7 +3,7 @@ import { ENEMIES } from './config.js';
 // 角度はラジアン。脚・腕は「真下 = 0、向いている方向（前）へ振ると +」。胴の傾きは前傾が +。
 // 骨の長さ（u）: 腿 0.36・すね 0.36・足 0.06（腰の高さ 0.78）・胴 0.5・頭 0.36 → 立ち姿 1.64u（当たり判定 1.62）
 export const BONES = { thigh: 0.36, shin: 0.36, foot: 0.06, torso: 0.5, head: 0.36, upper: 0.3, fore: 0.28, hipW: 0.12, shW: 0.17 };
-const RUN_A = 0.62;                                          // 腿の振り幅
+const RUN_A = 0.767;                                         // 腿の振り幅
 export const STRIDE = 4 * (BONES.thigh + BONES.shin) * Math.sin(RUN_A); // 1 周期で進む距離（足が地面を滑らない歩幅）
 const lerp = (a, b, t) => a + (b - a) * t;
 const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
@@ -173,6 +173,7 @@ function revPose(P, p) {
 export const AIR_ANK = { upF: 0.35, upB: 0.5, fallF: [0.3, -0.15], fallB: [0.4, -0.05] };
 // 踏み切りの蹴りの強さ（1→0）。地面から跳んだ（前の状態が走り・待機・しゃがみ）ときだけ、跳んでから 0.12 秒は 1、続く 0.15 秒で 0 へ
 export const JUMP_KICK = { legB: [-0.32, 0.04], legF: [1.25, 1.6], armF: [2.4, -0.25], armB: [1.7, -0.35], ankB: 0.95, lean: 0.12, cape: 0.7 };
+export const KICK_ARM_IN = 0.05;
 export function jumpKick(p) {
   if (p.state !== 'jump' || !(p.prev === 'run' || p.prev === 'idle' || p.prev === 'crouch')) return 0;
   const t = p.st ?? 1; return t < 0.12 ? 1 : t < 0.27 ? 1 - ease((t - 0.12) / 0.15) : 0;
@@ -279,7 +280,8 @@ export function knightPose(p, time) {
     if (kick > 0) {
       const K = JUMP_KICK;
       P.legB = [lerp(P.legB[0], K.legB[0], kick), lerp(P.legB[1], K.legB[1], kick)]; P.legF = [lerp(P.legF[0], K.legF[0], kick), lerp(P.legF[1], K.legF[1], kick)];
-      P.armF = [lerp(P.armF[0], K.armF[0], kick), lerp(P.armF[1], K.armF[1], kick)]; P.armB = [lerp(P.armB[0], K.armB[0], kick), lerp(P.armB[1], K.armB[1], kick)];
+      const ak = kick * ease(Math.min(1, (p.st ?? 1) / KICK_ARM_IN)); // 腕は走りのどの振りからでも 0.05 秒かけて振り上げに入る（後ろへ振っていた腕が 1 コマで飛ばない）
+      P.armF = [lerp(P.armF[0], K.armF[0], ak), lerp(P.armF[1], K.armF[1], ak)]; P.armB = [lerp(P.armB[0], K.armB[0], ak), lerp(P.armB[1], K.armB[1], ak)];
       P.ankB = lerp(P.ankB, K.ankB, kick); P.lean = lerp(P.lean, K.lean, kick); P.cape = lerp(P.cape, K.cape, kick); P.kick = kick;
     }
   } else if (st === 'crouch') {

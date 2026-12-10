@@ -1,7 +1,7 @@
 // 2D の描画（Canvas 2D・ベクター）。画素を拡大せず、表示解像度（devicePixelRatio 込み）でそのまま描くので 4K でも輪郭が崩れない。
 // 土の層は面ごと・大きさが変わったときだけ描き直し、掘削跡は増えた分だけ足す（毎フレーム全体を作り直さない）。
 import { THEMES } from './stages.js';
-import { inflateAmount, inflateRecovering, airPunch, HOP_CONTACT_SEC, hopPose, makeSway, swayStep, blendTo, spreadOffsets, tunnelLimit, smokeLag, popPose, POP_SWELL, motionTrack, responsePose, rockLandPose, rockFallStretch, wallSqueeze, lookEase, angerEase } from './rules.js';
+import { inflateAmount, inflateRecovering, airPunch, HOP_CONTACT_SEC, hopPose, makeSway, swayStep, blendTo, spreadOffsets, tunnelLimit, smokeLag, popPose, POP_SWELL, motionTrack, responsePose, rockLandPose, rockFallStretch, wallSqueeze, wallSqueezeSides, lookEase, angerEase } from './rules.js';
 import { edgeOpen } from './game2d.js';
 import { RULES, TUNE2D } from './config.js';
 import { PAL, drawHero, drawChaser, drawFire, drawRock, drawFlame, turnTrack } from './sprites2d.js';
@@ -285,20 +285,21 @@ export function createRenderer2D(canvas) {
       // 12/9: 膨らむと通路の壁に押されて平たくなる（土にはみ出さない）
       let squeeze = null;
       if (amt > 0) { const c = Math.round(e.x), r = Math.round(e.y), bd = g.board;
-        const ud = !edgeOpen(bd, c, r, c, r - 1) && !edgeOpen(bd, c, r, c, r + 1), lr = !edgeOpen(bd, c, r, c - 1, r) && !edgeOpen(bd, c, r, c + 1, r);
-        const rad = 0.38 * (1 + amt * (e.type === 'chaser' ? 0.95 : 0.9)) * SPR; squeeze = wallSqueeze(rad, ud, lr); }
+        const sides = { u: !edgeOpen(bd, c, r, c, r - 1), d: !edgeOpen(bd, c, r, c, r + 1), l: !edgeOpen(bd, c, r, c - 1, r), r: !edgeOpen(bd, c, r, c + 1, r) };
+        const rad = 0.38 * (1 + amt * (e.type === 'chaser' ? 0.95 : 0.9)) * SPR; squeeze = wallSqueezeSides(rad, sides, { x: L(e.px, e.x) - c, y: L(e.py, e.y) - r }); } // 自走 155 回目: 曲がり角・片側だけ土でも、壁に押し付けられて平たくなる
+      const sqx = squeeze ? (squeeze.dx || 0) * S : 0, sqy = squeeze ? (squeeze.dy || 0) * S : 0; // 壁から離れる向きへずらす（ピクセル）
       const st = { sink: e.state === 'ghostWarn' ? e.t / Math.max(0.6, g.diff.warn) : 0, squeeze, state: e.state, t: e.t, anim: e.anim, face: e.face, flip: tn.flip, turnP: tn.p, resp, footL, spd: Math.abs(e.x - (e.px ?? e.x)) / RULES.tick / SPR, vspd: (e.y - (e.py ?? e.y)) / RULES.tick / SPR, gaitRate: e.fr ?? 1, smoke: smokeLag(sw, Math.abs(e.x - (e.px ?? e.x)) / RULES.tick / SPR, t), anger: angerEase(sw, e.state === 'charge' || e.state === 'breath' ? 1 : 0, t), smokeV: smokeLag(sw.smv || (sw.smv = {}), (e.y - (e.py ?? e.y)) / RULES.tick / SPR, t), sway: sw, hopW, amt, recovering, punch: airPunch(e.inf), look: lookEase(sw, fright ? 0 : lookX, fright ? -1.3 : lookY, t), // 12/9: 目線は 0.06 秒の時定数で動く（1 コマで跳ばない）
         wake: e.state === 'wait' ? e.wake - e.t : 0, fright, blinkOff: (e.id ?? g.enemies.indexOf(e)) * 0.91 };
       if (e.state === 'pop') { // 12/9: 破裂の前ぶれ。もうひと回り膨らんで震え、白く光ってから消える
         const pp = popPose(e.t); if (!pp) continue;
         Object.assign(st, { state: 'swell', amt: 1, recovering: false, punch: pp.punch, hopW: 0 });
-        const xx = x + pp.jit * S * SPR;
-        if (e.type === 'chaser') drawChaser(ctx, xx, y, S * SPR, st, t); else drawFire(ctx, xx, y, S * SPR, st, t);
+        const xx = x + sqx + pp.jit * S * SPR, y2 = y + sqy;
+        if (e.type === 'chaser') drawChaser(ctx, xx, y2, S * SPR, st, t); else drawFire(ctx, xx, y2, S * SPR, st, t);
         // 自走 154 回目: 白い光を円から、その敵の形（ボイランは釜・煙突・足）どおりの白い光と、ひと回り大きな淡い光の縁に（以前は丸い光でボイランの形と合わなかった）
-        popFlash(ctx, xx, y, S * SPR, st, t, pp.flash, e.type === 'chaser' ? drawChaser : drawFire);
+        popFlash(ctx, xx, y2, S * SPR, st, t, pp.flash, e.type === 'chaser' ? drawChaser : drawFire);
         continue;
       }
-      if (e.type === 'chaser') drawChaser(ctx, x, y, S * SPR, st, t); else drawFire(ctx, x, y, S * SPR, st, t);
+      if (e.type === 'chaser') drawChaser(ctx, x + sqx, y + sqy, S * SPR, st, t); else drawFire(ctx, x + sqx, y + sqy, S * SPR, st, t);
     }
     // ホース（主人公 → 先端／敵）
     const px = X(L(P.px, P.x)), py = Y(L(P.py, P.y));

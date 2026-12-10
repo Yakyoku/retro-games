@@ -315,6 +315,23 @@ export function wallSqueeze(r, upDown, leftRight, half = 0.56) {
   else if (sx < 1 && sy === 1) sy = Math.min(1.45, 1 / sx);
   return { sx, sy };
 }
+// 片側だけ土の壁・曲がり角でも押さえる（自走 155 回目: 両側が土のときだけ押さえ、曲がり角・片側だけ土の場所では膨らんだ体が土にはみ出した）。
+// sides: { u, d, l, r } はその向きが土（通れない）か。off: セルの中心からの体のずれ（セル）。
+// 両側が土 → これまでどおり両側から押さえる。片側だけ土 → 壁までの余地（half ＋ 壁から離れた分）を越える分だけ、その側をつぶし、
+// 体の中心を壁から離れる向きへずらす（反対側の輪郭は動かない＝壁に押し付けられて平たくなる）。押さえない軸は面積を保つ分だけ広がる（1.45 倍まで）。
+// 返り値 { sx, sy, dx, dy }（dx, dy はセル）
+export function wallSqueezeSides(r, sides, off = { x: 0, y: 0 }, half = 0.56) {
+  const axis = (neg, pos, o) => {
+    if (neg && pos) return { s: Math.min(1, half / r), d: 0 };
+    if (!neg && !pos) return { s: 1, d: 0 };
+    const lim = Math.max(0.2, half + (neg ? o : -o)); if (r <= lim) return { s: 1, d: 0 };
+    return { s: (lim + r) / (2 * r), d: (neg ? 1 : -1) * (r - lim) / 2 };
+  };
+  const V = axis(sides.u, sides.d, off.y || 0), H = axis(sides.l, sides.r, off.x || 0);
+  let sx = H.s, sy = V.s;
+  if (sy < 1 && sx === 1) sx = Math.min(1.45, 1 / sy); else if (sx < 1 && sy === 1) sy = Math.min(1.45, 1 / sx);
+  return { sx, sy, dx: H.d, dy: V.d };
+}
 // 土への沈み込み（12/9: 通り抜けの前ぶれ（ghostWarn）は体が点滅するだけで、目だけになる瞬間に体が消えた）。
 // sinkPose(k): 前ぶれの進み k（0〜1）。ゆっくり始まって速まる沈み（足元を支点に縦につぶれ、横に広がり、下へずれる）と、
 // 砂に取られて小さく震える。k=1 で体は地面の下（目だけが残る通り抜けへそのまま続く）

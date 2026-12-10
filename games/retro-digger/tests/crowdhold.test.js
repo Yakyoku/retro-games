@@ -20,3 +20,17 @@ test('手前で待つ敵の後ろは QUEUE_WAIT を過ぎても追い越さな�
   for (let t = 0; t < QUEUE_WAIT * 2; t += 1 / 60) if (!queueHold(b, [a, b], -1, 0, P, 0.8, 0.4, 1 / 60)) passed = true;
   assert.equal(passed, true);
 });
+test('自走 139 回目: 実際の 2D で主人公に群がっても敵どうしが重ならず、通り抜けたままにもならない', async () => {
+  const { createGame2D, step } = await import('../shared/game2d.js');
+  const { makeScore } = await import('../shared/rules.js');
+  let over = 0, frames = 0, ghost = 0, alive = 0;
+  for (const st of [0, 5]) {
+    const g = createGame2D({ difficulty: 'normal', stageIndex: st, score: makeScore(), seed: 3 });
+    for (let i = 0; i < 3600; i++) { g.player.guard = 99; step(g, { dir: null, pump: false }); frames++;
+      const es = g.enemies.filter((e) => e.alive && e.state !== 'ghost' && e.state !== 'ghostWarn');
+      for (let a = 0; a < es.length; a++) for (let b = a + 1; b < es.length; b++) if (Math.hypot(es[a].x - es[b].x, es[a].y - es[b].y) < 0.6) over++;
+      for (const e of g.enemies) if (e.alive) { alive++; if (e.state === 'ghost') ghost++; } }
+  }
+  assert.ok(over / frames < 1, `重なる組 ${over / frames}`); // 138 回目まで 5.64 組（1 面と 6 面）
+  assert.ok(ghost / alive < 0.2, `通り抜け中 ${ghost / alive}`);
+});

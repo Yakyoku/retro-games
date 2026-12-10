@@ -381,7 +381,7 @@ function updateEnemy(g, e, dt) {
       // 12/9: 出だしはゆっくり沈み込み、実体に戻れるセルへ近づくと減速して止まる
       const c0 = Math.round(e.x), r0 = Math.round(e.y), dc = Math.hypot(c0 - e.x, r0 - e.y);
       const toward = (c0 - e.x) * dx + (r0 - e.y) * dy > 0;
-      const landable = e.t > 1.0 && toward && isOpen(b, c0, r0) && df[idx(b, c0, r0)] >= 0 && !rockAt(g, c0, r0) && Math.abs(c0 - P.x) + Math.abs(r0 - P.y) >= 2;
+      const landable = e.t > 1.0 && toward && isOpen(b, c0, r0) && df[idx(b, c0, r0)] >= 0 && !rockAt(g, c0, r0) && Math.abs(c0 - P.x) + Math.abs(r0 - P.y) >= 2 && !landTaken(g, e, c0, r0);
       const want = ghostEase(e.t) * (landable ? ghostBrake(dc, 0.5) : 1) * Math.max(0.2, Math.min(1, Math.hypot(dx, dy) / 0.6)); // 追いついた先でも急に止まらない
       e.gk = e.t <= dt * 1.5 || e.gk === undefined ? want : e.gk + Math.max(-5 * dt, Math.min(5 * dt, want - e.gk)); // 倍率の変化は 1 秒に 5 まで（急に変わらない）
       const base = TUNE2D.ghostSpeed * g.diff.enemySpeed * dt, s = Math.min(Math.hypot(dx, dy), base * e.gk); e.gk = s / base; // 追いついて止まっていたら、そこから加速し直す
@@ -390,7 +390,7 @@ function updateEnemy(g, e, dt) {
       if (Math.abs(dx) > Math.abs(dy)) e.face = dx < 0 ? 'left' : 'right';
       const c = Math.round(e.x), r = Math.round(e.y);
       // 実体に戻るのは、主人公から 2 マス以上離れた通路のセルだけ（すぐ隣で実体化してすぐ当たる、を防ぐ。3D の約 1.3 セルと同じ考え）
-      if (e.t > 1.0 && Math.abs(e.x - c) < 0.12 && Math.abs(e.y - r) < 0.12 && isOpen(b, c, r) && df[idx(b, c, r)] >= 0 && !rockAt(g, c, r) && Math.abs(c - P.x) + Math.abs(r - P.y) >= 2) {
+      if (e.t > 1.0 && Math.abs(e.x - c) < 0.12 && Math.abs(e.y - r) < 0.12 && isOpen(b, c, r) && df[idx(b, c, r)] >= 0 && !rockAt(g, c, r) && Math.abs(c - P.x) + Math.abs(r - P.y) >= 2 && !landTaken(g, e, c, r)) {
         e.x = c; e.y = r; snapEnemy(e); e.state = 'land'; e.t = 0; e.noPath = 0; e.ghostIn = g.rng.range(...TUNE2D.ghostEvery);
         emit(g, 'ghost-off', { enemy: e });
       }
@@ -439,16 +439,18 @@ function updateEnemy(g, e, dt) {
     e.tx = pick.nc; e.ty = pick.nr; e.face = pick.k;
   }
   const dx = e.tx - e.x, dy = e.ty - e.y, L = Math.abs(dx) + Math.abs(dy);
-  if (L > EPS) { e.mvx = Math.sign(dx); e.mvy = Math.sign(dy); if (queueHold(e, g.enemies, e.mvx, e.mvy, POS2, 0.8, 0.4, dt)) return; if (crowdHold(e, g.enemies, g.player.x, g.player.y, POS2, e.mvx, e.mvy, 1)) return; } // 12/9: すぐ前の敵に重ならず列で待つ
+  if (L > EPS) { e.mvx = Math.sign(dx); e.mvy = Math.sign(dy); if (queueHold(e, g.enemies, e.mvx, e.mvy, POS2, 0.8, 0.4, dt)) return; if ((e.cHold || (Math.abs(e.x - Math.round(e.x)) < EPS && Math.abs(e.y - Math.round(e.y)) < EPS)) && crowdHold(e, g.enemies, g.player.x, g.player.y, POS2, e.mvx, e.mvy, 1.3)) return; } // 自走 139 回目: 待つのはセルの中心だけ（1 マス幅の通路で 0.45 セルおきに詰まっていた） // 12/9: すぐ前の敵に重ならず列で待つ
   const s = Math.min(L, spd * dt);
   if (L > EPS) { e.x += Math.sign(dx) * Math.min(Math.abs(dx), s); e.y += Math.sign(dy) * Math.min(Math.abs(dy), s); }
   if (Math.abs(e.x - e.tx) < EPS) e.x = e.tx; if (Math.abs(e.y - e.ty) < EPS) e.y = e.ty;
 }
 const POS2 = (o) => [o.x, o.y];
+// 自走 139 回目: 通り抜けた敵は、実体の敵がいるセル（0.7 セル以内）には実体化しない（主人公の手前で待つ敵の上に重なって出ていた）
+function landTaken(g, e, c, r) { if (e.t > TUNE2D.ghostMax * 2) return false; /* 空きがない（通路が全部ふさがった）ときは 10 秒で以前どおり重なって出る */ return g.enemies.some((o) => o !== e && o.alive && o.state !== 'ghost' && o.state !== 'ghostWarn' && o.state !== 'pop' && o.state !== 'crushed' && Math.hypot(o.x - c, o.y - r) < 0.7); }
 function nearestReachable(g, e, df) {
   const b = g.board; let best = null, bd = 1e9;
   for (let r = 1; r < b.rows; r++) for (let c = 0; c < b.cols; c++) {
-    if (df[idx(b, c, r)] < 0 || Math.abs(c - g.player.x) + Math.abs(r - g.player.y) < 2) continue;
+    if (df[idx(b, c, r)] < 0 || Math.abs(c - g.player.x) + Math.abs(r - g.player.y) < 2 || landTaken(g, e, c, r)) continue;
     const d = Math.hypot(c - e.x, r - e.y);
     if (d < bd) { bd = d; best = [c, r]; }
   }

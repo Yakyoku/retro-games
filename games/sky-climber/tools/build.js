@@ -30,6 +30,7 @@ if (existsSync(join(here, 'docs', 'motion', 'resident-pole.png'))) copy('docs/mo
 if (existsSync(join(here, 'docs', 'motion', 'resident-drop.jpg'))) copy('docs/motion/resident-drop.jpg'); /* 進捗ページ: 落とす物の受け渡し */
 if (existsSync(join(here, 'docs', 'motion', 'diag-hips.jpg'))) copy('docs/motion/diag-hips.jpg'); /* 進捗ページ: 腰の対角の寄せ */
 if (existsSync(join(here, 'docs', 'motion', 'idle-yawn.jpg'))) copy('docs/motion/idle-yawn.jpg'); /* 進捗ページ: 長い待機のあくび */
+if (existsSync(join(here, 'docs', 'motion', 'expr-levels.jpg'))) copy('docs/motion/expr-levels.jpg'); /* 進捗ページ: 表情の強さの段階 */
 // three（本体と使う addons だけ）
 const v = join(dist, 'vendor', 'three');
 mkdirSync(join(v, 'addons', 'utils'), { recursive: true });

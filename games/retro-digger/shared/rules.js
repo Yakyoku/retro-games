@@ -194,16 +194,19 @@ export function jogBob(dist, still = 0) {
 // 接地の始め 12% はどすんと踏みしめて足が平らにつぶれ（sq）、終わり 20% はかかとが上がる（蹴り出し）。振り出しは低く持ち上げ、
 // つま先を下げてから上げて着地を準備する。a はつま先が上がる向きを正（rad）。w は歩きの重み（0〜1、状態の切り替えでつなぐ）
 export const FIRE_DUTY = 0.62;
-export function fireGait(anim, spd, w = 1) {
+// 12/9 自走 136 回目: 縦の通路を上下に進む間（vspd: 描画単位/秒、下が正）は、足を上下に運ぶ「よじ登り」。接地中の足は通路に止まり
+// （体が上がれば体に対して下へ）、振り出しで反対側へ戻す（上下の幅は最大 0.12）
+export function fireGait(anim, spd, w = 1, vspd = 0) {
   const cyc = (((anim * 7) / (2 * Math.PI)) % 1 + 1) % 1, A = spd * FIRE_DUTY * (2 * Math.PI / 7) / 2;
+  const V = vspd ? Math.min(0.12, Math.abs(vspd) * FIRE_DUTY * (2 * Math.PI / 7) / 2) * (vspd < 0 ? 1 : -1) : 0; // 上へ進むとき +（足が体に対して上から下へ）
   const feet = [0, 0.5].map((off) => {
     const p = (cyc + off) % 1;
     if (p < FIRE_DUTY) {
       const s = p / FIRE_DUTY, heel = s > 0.8 ? (s - 0.8) / 0.2 : 0, stomp = s < 0.12 ? 1 - s / 0.12 : 0;
-      return { x: A * (1 - 2 * s) * w, y: 0, a: -0.35 * heel * heel * w, sq: stomp * w, stance: true };
+      return { x: A * (1 - 2 * s) * w, y: V ? V * (1 - 2 * s) * w : 0, a: -0.35 * heel * heel * w, sq: stomp * w, stance: true };
     }
     const q = (p - FIRE_DUTY) / (1 - FIRE_DUTY), e = q * q * (3 - 2 * q);
-    return { x: (2 * A * e - A) * w, y: Math.sin(Math.PI * q) * 0.07 * w, a: (q < 0.5 ? -0.35 * (1 - q * 2) : 0.25 * Math.sin((q - 0.5) * 2 * Math.PI)) * w, sq: 0, stance: false };
+    return { x: (2 * A * e - A) * w, y: (Math.sin(Math.PI * q) * 0.07 * (1 - Math.min(1, Math.abs(V) / 0.06) * 0.5) + (2 * V * e - V)) * w, a: (q < 0.5 ? -0.35 * (1 - q * 2) : 0.25 * Math.sin((q - 0.5) * 2 * Math.PI)) * w, sq: 0, stance: false };
   });
   return { feet, sink: 0.025 * Math.max(feet[0].sq, feet[1].sq), A };
 }

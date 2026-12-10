@@ -187,6 +187,28 @@ static class Program
         Check(n.State == SimState.GameOver, "normal game still ends when lives run out");
     }
 
+    static void TestMouseSteer()
+    {
+        float mx, my;
+        MouseSteer.Dir(0.5f, 0.2f, 0.5f, 0.9f, 0.78f, out mx, out my); Check(Math.Abs(mx) < 1e-4 && Math.Abs(my - 1) < 1e-4, "far cursor straight up = full speed up");
+        MouseSteer.Dir(0.5f, 0.5f, 0.1f, 0.5f, 0.78f, out mx, out my); Check(Math.Abs(mx + 1) < 1e-4 && Math.Abs(my) < 1e-4, "far cursor left = full speed left");
+        MouseSteer.Dir(0.5f, 0.5f, 0.503f, 0.5f, 0.78f, out mx, out my); Check(mx == 0 && my == 0, "inside dead zone = stop");
+        MouseSteer.Dir(0.5f, 0.5f, 0.5f, 0.53f, 0.78f, out mx, out my); Check(my > 0.4f && my < 0.6f, "near cursor = weaker input (" + my + ")");
+        MouseSteer.Dir(0.2f, 0.2f, 0.9f, 0.9f, 0.78f, out mx, out my); Check(Math.Abs(Math.Sqrt(mx * mx + my * my) - 1) < 1e-4, "diagonal is not faster than straight");
+        // 実際の Sim で、カーソルへ寄せ続けると自機がカーソルの位置に着き、揺れずに止まる
+        var s = new Sim(T, Areas, Difficulty.Practice, new AssistSettings(), 0, 9) { Endless = true };
+        float tx = 0.25f, ty = 0.35f; int flips = 0; float lastMx = 0;
+        for (int f = 0; f < 180; f++)
+        {
+            MouseSteer.Dir(s.Player.x / T.fieldW, s.Player.y / T.fieldH, tx, ty, T.fieldW / T.fieldH, out mx, out my);
+            if (f > 90 && mx * lastMx < 0) flips++; lastMx = mx;
+            s.Step(new InputFrame { mx = mx, my = my });
+        }
+        float ex = Math.Abs(s.Player.x / T.fieldW - tx), ey = Math.Abs(s.Player.y / T.fieldH - ty);
+        Check(ex < 0.02f && ey < 0.03f, "ship reaches the cursor in 3 s (" + ex.ToString("F3") + "," + ey.ToString("F3") + ")");
+        Check(flips <= 2, "ship does not wobble around the cursor (" + flips + " flips)");
+    }
+
     static void TestInputGate()
     {
         // 撃つボタンを押したまま再出撃：移動は止まらず、撃つのは一度離すまで止まる（以前は全部止まった）
@@ -242,6 +264,7 @@ static class Program
         if (args.Length > 0 && args[0] == "preview") { Preview.BotProxy = Bot; Preview.Run(args.Length > 1 ? args[1] : "preview"); return 0; }
         Run("pixel font", TestPixelFont);
         Run("input gate", TestInputGate);
+        Run("mouse steer", TestMouseSteer);
         Run("endless tutorial", TestEndless);
         Run("stage data", TestStage);
         Run("movement", TestMovement);

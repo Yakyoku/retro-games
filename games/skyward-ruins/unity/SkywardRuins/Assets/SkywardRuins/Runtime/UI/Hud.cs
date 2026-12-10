@@ -127,6 +127,16 @@ namespace SkywardRuins
         /// <summary>3D / VR では HUD を全面に。</summary>
         public void LayoutFull() { HelpBottom(66f); gameRect.anchorMin = Vector2.zero; gameRect.anchorMax = Vector2.one; gameRect.offsetMin = gameRect.offsetMax = Vector2.zero; gameRect.sizeDelta = Vector2.zero; gameRect.anchoredPosition = Vector2.zero; }
 
+        /// <summary>画面の画素（左下原点）を、ゲーム画面の 0〜1 に直す（HudNorm と同じ尺度。マウスで自機を寄せるのに使う）。</summary>
+        public Vector2 ScreenToGameNorm(Vector2 screen)
+        {
+            if (rootCanvas == null) rootCanvas = GetComponentInParent<Canvas>();   // alloc-ok: 最初の 1 回だけ探して覚える
+            var cam = rootCanvas != null && rootCanvas.renderMode != RenderMode.ScreenSpaceOverlay ? rootCanvas.worldCamera : null;
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(gameRect, screen, cam, out var local);
+            var r = gameRect.rect; return new Vector2((local.x - r.xMin) / Mathf.Max(1, r.width), (local.y - r.yMin) / Mathf.Max(1, r.height));
+        }
+        /// <summary>ゲーム画面の幅 ÷ 高さ。</summary>
+        public float GameAspect { get { var r = gameRect.rect; return r.height > 1 ? r.width / r.height : 1f; } }
         public bool MessageShowing => Time.unscaledTime <= msgUntil;
         public void Message(string m, string s = "", float seconds = 2.5f) { message.text = m; sub.text = s; msgUntil = Time.unscaledTime + seconds; }
 

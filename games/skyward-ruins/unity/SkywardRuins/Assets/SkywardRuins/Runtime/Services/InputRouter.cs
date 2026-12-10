@@ -35,6 +35,15 @@ namespace SkywardRuins
         public event Action<string> PauseRequested;    // 理由つき
         public bool TouchActive { get; private set; }  // 最後の入力がタッチなら true（タッチ UI を出す）
         public bool UsingGamepad { get; private set; }
+        /// <summary>マウスで遊んでいる（遊んでいる間に一時停止のボタン以外をクリックすると true。移動キー・パッド・タッチで false）。</summary>
+        public bool MouseActive { get; private set; }
+        /// <summary>マウスの位置（画面の画素、左下原点）。GameRunner がゲーム画面の座標に直して SetMouseSteer で返す。</summary>
+        public Vector2 MousePos => Mouse.current != null ? Mouse.current.position.ReadValue() : Vector2.zero;
+        Vector2 mouseSteer; float lastTouchAt = -10f;
+        /// <summary>遊んでいる間だけ true（GameRunner が毎フレーム設定）。メニューをクリックしただけではマウス操作にしない。</summary>
+        public bool MouseCanStart { get; set; }
+        /// <summary>自機をカーソルへ寄せる移動の入力（Core/MouseSteer で計算した値）。</summary>
+        public void SetMouseSteer(Vector2 v) { mouseSteer = v; }
 
         // タッチの状態（HUD がスティックの位置を描くのに使う）
         public Vector2 StickOrigin { get; private set; }
@@ -133,7 +142,7 @@ namespace SkywardRuins
         void UpdateTouch()
         {
             var touches = ETouch.activeTouches;
-            if (touches.Count > 0) TouchActive = true;
+            if (touches.Count > 0) { TouchActive = true; MouseActive = false; lastTouchAt = Time.unscaledTime; }
             bool air = false, ground = false, stick = false;
             var seen = touchSeen; seen.Clear();   // 毎フレーム作らず使い回す
             foreach (var t in touches)
@@ -163,6 +172,8 @@ namespace SkywardRuins
             StickHeld = stick; TouchAir = air; TouchGround = ground;
             var ms = Mouse.current;
             if (ms != null && ms.leftButton.wasPressedThisFrame && TouchLayout.OnPause(ms.position.ReadValue())) pauseTap = true;
+            // タッチの端末はタップからマウスのクリックも作るので、直前（0.6 秒）にタッチがあればマウスとは見なさない
+            else if (ms != null && (ms.leftButton.wasPressedThisFrame || ms.rightButton.wasPressedThisFrame) && MouseCanStart && Time.unscaledTime - lastTouchAt > 0.6f) { MouseActive = true; TouchActive = false; UsingGamepad = false; }
         }
 
         bool K(int i) => Keyboard.current != null && keys[i] != Key.None && Keyboard.current[keys[i]].isPressed;
@@ -174,13 +185,19 @@ namespace SkywardRuins
             var f = new InputFrame();
             float mx = 0, my = 0;
             if (K(0) || K(7)) my += 1; if (K(1) || K(8)) my -= 1; if (K(3) || K(10)) mx += 1; if (K(2) || K(9)) mx -= 1;
+            if (mx != 0 || my != 0) MouseActive = false;   // 移動キーを押したらキーボードに戻る
             bool air = K(4), ground = K(5);
+            if (MouseActive && Mouse.current != null)
+            {
+                mx += mouseSteer.x; my += mouseSteer.y;
+                air |= Mouse.current.leftButton.isPressed; ground |= Mouse.current.rightButton.isPressed;
+            }
             var gp = Gamepad.current;
             if (gp != null)
             {
                 Vector2 s = gp.leftStick.ReadValue(); if (s.magnitude < 0.2f) s = Vector2.zero;
                 Vector2 dp = gp.dpad.ReadValue();
-                if (s != Vector2.zero || dp != Vector2.zero || gp.buttonSouth.isPressed || gp.buttonWest.isPressed) { UsingGamepad = true; TouchActive = false; }
+                if (s != Vector2.zero || dp != Vector2.zero || gp.buttonSouth.isPressed || gp.buttonWest.isPressed) { UsingGamepad = true; TouchActive = false; MouseActive = false; }
                 mx += s.x + dp.x; my += s.y + dp.y;
                 bool south = gp.buttonSouth.isPressed, west = gp.buttonWest.isPressed;
                 if (SaveService.Settings.swapPadButtons) { air |= west; ground |= south; } else { air |= south; ground |= west; }
@@ -258,10 +275,11 @@ namespace SkywardRuins
             string kb = $"キーボード: 移動 {KeyName(0)}{KeyName(1)}{KeyName(2)}{KeyName(3)}・{KeyName(7)}{KeyName(9)}{KeyName(8)}{KeyName(10)}・対空 {KeyName(4)}・対地 {KeyName(5)}・一時停止 {KeyName(6)}";
             string pad = SaveService.Settings.swapPadButtons ? "ゲームパッド: スティック/十字キーで移動・West(□/X)で対空・South(×/A)で対地・Start で一時停止"
                                                              : "ゲームパッド: スティック/十字キーで移動・South(×/A)で対空・West(□/X)で対地・Start で一時停止";
+            string mouse = "マウス: 自機がカーソルへ移動・左クリックで対空・右クリックで対地・右上のボタンで一時停止";
             string touch = "タッチ: 画面左で移動・右下の大きなボタン（上=対空 / 下=対地）";
             string xr = SaveService.Settings.leftHanded ? "Quest: 右スティックで移動・左トリガーで対空・右トリガーで対地" : "Quest: 左スティックで移動・右トリガーで対空・左トリガーで対地";
             if (vr && XRBridge.Instance != null) xr += "（" + XRBridge.Instance.ProfileText() + "）";
-            return kb + "\n" + pad + "\n" + touch + "\n" + xr;
+            return kb + "\n" + pad + "\n" + touch + "\n" + xr + "\n" + mouse;
         }
 
         /// <summary>操作練習の手順（0: 移動 1: 対空 2: 対地）を、今使っている操作方法の言葉で返す。キーの割当・パッドの入れ替え・利き手も反映。</summary>
@@ -273,6 +291,8 @@ namespace SkywardRuins
                 string move = st.leftHanded ? "右スティック" : "左スティック", airT = st.leftHanded ? "左トリガー" : "右トリガー", gndT = st.leftHanded ? "右トリガー" : "左トリガー";
                 return step == 0 ? move + "で移動してみよう" : step == 1 ? airT + "（対空）で空の敵を撃とう" : gndT + "（対地）で照準の下の地上物を爆撃しよう";
             }
+            if (MouseActive)
+                return step == 0 ? "マウスを動かすと自機がカーソルへ向かうよ" : step == 1 ? "左クリック（対空）で空の敵を撃とう" : "右クリック（対地）で照準の下の地上物を爆撃しよう";
             if (TouchActive)
                 return step == 0 ? "画面の左側をなぞって移動してみよう" : step == 1 ? "右下の上のボタン（対空）で空の敵を撃とう" : "右下の下のボタン（対地）で照準の下の地上物を爆撃しよう";
             if (UsingGamepad)
@@ -284,13 +304,13 @@ namespace SkywardRuins
                  : step == 1 ? $"{KeyName(4)}キー（対空）で空の敵を撃とう" : $"{KeyName(5)}キー（対地）で照準の下の地上物を爆撃しよう";   // キー名の後ろに空白を置くと、狭い 2D 画面で「X」だけが 1 行目に残った
         }
         /// <summary>今の操作方法を表す番号（操作練習の文を出し直す判断に使う）。</summary>
-        public int DeviceKind(bool vr) => vr ? 3 : TouchActive ? 2 : UsingGamepad ? 1 : 0;
+        public int DeviceKind(bool vr) => vr ? 3 : TouchActive ? 2 : UsingGamepad ? 1 : MouseActive ? 4 : 0;
 
         /// <summary>今使っている操作方法の 1 行だけ（一時停止の見出し用。全部は「設定 → 操作の割当」）。</summary>
         public string ActiveBindingSummary(bool vr)
         {
-            var lines = BindingSummary(vr).Split('\n');   // 0: キーボード 1: ゲームパッド 2: タッチ 3: Quest
-            return vr ? lines[3] : TouchActive ? lines[2] : UsingGamepad ? lines[1] : lines[0];
+            var lines = BindingSummary(vr).Split('\n');   // 0: キーボード 1: ゲームパッド 2: タッチ 3: Quest 4: マウス
+            return vr ? lines[3] : TouchActive ? lines[2] : UsingGamepad ? lines[1] : MouseActive ? lines[4] : lines[0];
         }
     }
 }

@@ -30,6 +30,7 @@ namespace SkywardRuins
 
         void OnDestroy()
         {
+            if (InputRouter.Instance != null) InputRouter.Instance.MouseCanStart = false;
             if (InputRouter.Instance != null) InputRouter.Instance.PauseRequested -= OnPauseRequested;
             if (XRBridge.Instance != null) { XRBridge.Instance.OnInterrupted -= OnXRInterrupted; XRBridge.Instance.OnVRChanged -= OnVRChanged; }
             if (hud != null) Destroy(hud.gameObject);
@@ -64,6 +65,7 @@ namespace SkywardRuins
             var input = InputRouter.Instance; var set = SaveService.Settings;
             if (mode == ViewMode.Mode2D) hud.Layout2D(db.tuning.fieldW / db.tuning.fieldH); else hud.LayoutFull();
             float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
+            if (input != null) input.MouseCanStart = flow == Flow.Playing;   // 一時停止・結果のメニューをクリックしただけではマウス操作にしない
             if (flow == Flow.Playing)
             {
                 if (input != null && input.PausePressed()) { Pause("一時停止"); }   // alloc-ok: 出来事（一時停止・結果・撃破など）の時だけ
@@ -71,6 +73,12 @@ namespace SkywardRuins
                 {
                     // 10fps まで遊びの速さが落ちない（FrameClock、core-tests の motion で計測）
                     float step = sim.Dt; int steps = clock.Advance(dt, step, db.tuning.maxStepsPerFrame);
+                    // マウスで遊ぶとき：自機（ゲーム画面の 0〜1）からカーソルへの向きを移動の入力にする（Core/MouseSteer）
+                    if (input != null && input.MouseActive && !VR)
+                    {
+                        var sn = view.HudNorm(sim.Player.x, sim.Player.y, true); var cn = hud.ScreenToGameNorm(input.MousePos);
+                        MouseSteer.Dir(sn.x, sn.y, cn.x, cn.y, hud.GameAspect, out float smx, out float smy); input.SetMouseSteer(new Vector2(smx, smy));
+                    }
                     for (int k = 0; k < steps; k++)
                     {
                         // ヒットストップ：大きい撃破の直後は数ステップだけ論理を止める（全部が止まるので避けやすさは変わらない）
@@ -90,7 +98,7 @@ namespace SkywardRuins
             hud.Tick(sim, set, VR, input != null && input.TouchActive && flow == Flow.Playing, Session.tutorial);
             hud.HideCenter(flow != Flow.Playing);
             // 3D は HUD が全面で下段と重なるので、操作説明は始めの 10 秒だけ
-            hud.ShowHelp(flow == Flow.Playing && !VR && !(input != null && input.TouchActive) && (mode == ViewMode.Mode2D || sim.Frame < 600) ? "Z: 対空  X: 対地  Esc: 一時停止（設定で変更可）" : "");
+            hud.ShowHelp(flow == Flow.Playing && !VR && !(input != null && input.TouchActive) && (mode == ViewMode.Mode2D || sim.Frame < 600) ? (input != null && input.MouseActive ? "マウス: カーソルへ移動  左: 対空  右: 対地" : "Z: 対空  X: 対地  Esc: 一時停止（設定で変更可）") : "");
         }
 
         int hitStop, hitStopCool;

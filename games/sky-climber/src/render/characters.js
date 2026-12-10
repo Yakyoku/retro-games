@@ -226,7 +226,7 @@ export function makeGlove(side, M, scale = 1) {
   const fingers = ['index', 'middle', 'ring', 'pinky'].map((n, i) => ({ b: [B[n + '1'], B[n + '2'], B[n + '3']], sp: new Spring1(0.2), k: [0.92, 1.0, 1.04, 1.1][i], f: [7.5, 7, 6.5, 6][i] }));
   const thumb = [B.thumb1, B.thumb2, B.thumb3], tsp = new Spring1(0.2), spread = new Spring1(0);
   const api = {
-    group: g, mesh: r.mesh, target: 0.2, spreadTarget: 0, point: 0,
+    group: g, mesh: r.mesh, bones: B, target: 0.2, spreadTarget: 0, point: 0,
     update(dt) {
       const sp = spread.step(this.spreadTarget, dt, 5, 0.8);
       fingers.forEach((f, i) => { const tgt = this.target * f.k * (i === 0 ? 1 - this.point * 0.6 : 1); const c = f.sp.step(tgt, dt, f.f, 0.55);

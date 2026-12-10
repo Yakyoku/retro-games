@@ -25,6 +25,7 @@ if (existsSync(join(here, 'docs', 'motion', 'gait-mix.png'))) copy('docs/motion/
 if (existsSync(join(here, 'docs', 'motion', 'resident-gesture.png'))) copy('docs/motion/resident-gesture.png'); /* 進捗ページ: 住人ごとのしぐさ */
 if (existsSync(join(here, 'docs', 'motion', 'idle-30s.png'))) copy('docs/motion/idle-30s.png'); /* 進捗ページ: 30 秒放置 */
 if (existsSync(join(here, 'docs', 'motion', 'grab-frames.png'))) copy('docs/motion/grab-frames.png'); /* 進捗ページ: つかむ瞬間のコマ */
+if (existsSync(join(here, 'docs', 'motion', 'finger-contact.png'))) copy('docs/motion/finger-contact.png'); /* 進捗ページ: 指先と保持点の面 */
 // three（本体と使う addons だけ）
 const v = join(dist, 'vendor', 'three');
 mkdirSync(join(v, 'addons', 'utils'), { recursive: true });

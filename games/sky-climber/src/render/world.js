@@ -1,6 +1,8 @@
 // Sky Climber VR — 描画の全体（renderer・照明・空・建物・都市・キャラクター・障害・予告・カメラ）。
 // 通常 3D と WebXR で同じ World を使う。ロジック（core/）の状態を読み、補間した位置で描く。
 import * as THREE from 'three';
+const ZERO3 = new THREE.Vector3();
+const smooth01 = (u) => { u = Math.min(1, Math.max(0, u)); return u * u * (3 - 2 * u); };
 import { BuildingView } from './building.js';
 import { City, makeSky, SKY } from './city.js';
 import { makeMaterials, ClimberModel, FirstPersonHands, ResidentModel, BirdModel, HelicopterModel, loadCharacterModels } from './characters.js';
@@ -170,6 +172,11 @@ export class World {
     for (const s of ['L', 'R']) {
       const h = game.climber.hands[s], ip = P.hands[s];
       hands[s] = { x: ip.x, y: ip.y, z: 0.08, held: h.hold != null, reach: !!h.reach, curl: h.hold != null ? 0.9 : h.reach ? 0.05 : 0.35 }; if (h.reach) hands[s].rt = h.reach.t;   /* 伸ばしの進み具合（つかむ直前に手の高さの目標をつかんだ後の高さへ寄せる） */
+      /* 指先を保持点の実際の面に添える（174 回目: 指先と建物の面の距離が中央 6.1cm・最大 13.8cm で、握りこぶしが宙に浮いていた）。
+         保持点ごとに一度だけ、標準の握りでの中指の先から 26 方向へ光線を出し、いちばん近い面に指先が触れる分だけ手をずらす（描画だけ。ゲームの保持点は変えない） */
+      const want = h.hold != null ? this.gripDelta(h.hold, b.holds[h.hold], s) : h.reach ? this.gripDelta(h.reach.to, b.holds[h.reach.to], s).clone().multiplyScalar(smooth01((h.reach.t - 0.2) / 0.6)) : ZERO3;
+      const go = (this.gripOff ||= { L: new THREE.Vector3(), R: new THREE.Vector3() })[s]; if (h.hold != null || h.reach) go.copy(want); else go.lerp(want, 1 - Math.exp(-dt * 12));   /* 伸ばしの進み具合に合わせて移すので、つかんだ瞬間にずれが残らない（遅れて追うと、つかんだ手のずれが最大 4.1cm に増えた） */
+      hands[s].x += go.x; hands[s].y += go.y; hands[s].z += go.z;
     }
     let expr = 'calm', look = null, mode = 'climb';
     const anyReach = game.climber.hands.L.reach || game.climber.hands.R.reach;
@@ -190,7 +197,7 @@ export class World {
        そのまま鳴らすと手が 1〜4 tick 先に着いて見えた（160 回目の計測）。つかめない保持点（閉まった窓など）では鳴らさない */
     if (flat && this.onPreGrab && st === 'play') for (const s of ['L', 'R']) { const h = game.climber.hands[s], r = h.reach;
       if (!r || r.t < 0.6 || r.pre === r.to || !game.climber.available(r.to)) continue; const hp = b.holds[r.to], hw = this.climber.B['hand' + s].getWorldPosition(V());
-      if (Math.hypot(hw.x - hp.x, hw.y - (hp.y - 0.092)) < 0.01) { r.pre = r.to; this.onPreGrab(s, r.to, game); } }
+      const gd = this.gripDelta(r.to, hp, s); if (Math.hypot(hw.x - hp.x - gd.x, hw.y - (hp.y + gd.y - 0.092)) < 0.01) { r.pre = r.to; this.onPreGrab(s, r.to, game); } }
     if (this.faceLight) { const on = st === 'clear' && flat; this.faceLight.intensity += ((on ? (theme === 'night' ? 9 : 5) : 0) - this.faceLight.intensity) * Math.min(1, dt * 3); if (on) this.faceLight.position.copy(this.camera.position).add(V(0, 0.3, 0)); }
     if (this.confetti) { const cf = this.confetti, pa = cf.geometry.attributes.position, n = pa.count;
       if (st !== 'clear') { cf.visible = false; this.confT = -1; }
@@ -296,6 +303,23 @@ export class World {
     return out;
   }
   // 通常 3D のカメラ（後方斜め・上の保持点が見える高さ）
+  /** 保持点 id の握りのずらし量（描画用）。標準の握りでの中指の先（保持点から 左右 ∓1.6cm・下 3.1cm・壁から 3.8cm）に最も近い建物の面へ、
+   *  指の太さ（芯から 0.7cm）を残して寄せる。動くガラス戸・ガラス・室内の板は除く。12cm より遠い面には寄せない */
+  gripDelta(id, hp, s) {
+    const key = s + id, c = (this.gripCache && this.gripCacheB === this.bv) ? this.gripCache : (this.gripCacheB = this.bv, this.gripCache = new Map());
+    if (c.has(key)) return c.get(key);
+    if (!this.gripSolids) this.gripSolids = new WeakMap();
+    let solids = this.gripSolids.get(this.bv);
+    if (!solids) { solids = []; const bv = this.bv; this.bv.group.traverse((o) => { if ((o.isMesh) && o !== bv.rooms && o !== bv.sashGlass && o !== bv.sashes && !(o.material && (o.material.transparent || o.material === bv.glassMat))) solids.push(o); }); this.gripSolids.set(this.bv, solids); }
+    if (!this.gripDirs) { this.gripDirs = []; for (const x of [-1, 0, 1]) for (const y of [-1, 0, 1]) for (const z of [-1, 0, 1]) if (x || y || z) this.gripDirs.push(new THREE.Vector3(x, y, z).normalize()); this.gripRc = new THREE.Raycaster(); this.gripRc.far = 0.12; }
+    const tip = new THREE.Vector3(hp.x + (s === 'L' ? -0.016 : 0.016), hp.y - 0.031, 0.038); let best = null, bd = 1;
+    this.bv.group.updateMatrixWorld(true);
+    for (const d of this.gripDirs) { this.gripRc.set(tip, d); const hit = this.gripRc.intersectObjects(solids, false)[0], w = d.y > 0.1 ? 2.5 : 1; if (hit && hit.distance * w < bd) { bd = hit.distance * w; best = hit.point; } }   /* 上の面へ寄せると腕が伸びて反対の手が届きにくくなる（上へ 4.7cm 寄せた回で反対の手のずれが最大 4.1cm）ので、上向きは 2.5 倍遠いものとして選ぶ */
+    if (best) bd = best.distanceTo(tip);
+    const out = new THREE.Vector3(); if (best && bd > 0.007) out.copy(best).sub(tip).multiplyScalar((bd - 0.007) / bd);
+    if (out.y > 0.025) out.y = 0.025; if (out.z < -0.03) out.z = -0.03;   /* 上へは 2.5cm・壁の方へは 3cm まで（窓の上枠で上 4.7cm・奥 4.7cm 寄せると腕が伸び、反対の手のずれが最大 4.1cm に増えた） */
+    c.set(key, out); return out;
+  }
   updateFlatCamera(dt, body, opts = {}) {
     const k = 1 - Math.exp(-dt * 4);
     const off = opts.offset || V(0.95, 0.35, 3.7);

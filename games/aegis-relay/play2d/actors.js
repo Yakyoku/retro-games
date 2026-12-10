@@ -476,6 +476,7 @@ export function createActors(R, A, fx, terrain) {
     const st = coreMood[F.portrait ? 'port' : 'game'], m = st.mk = easeMood(st.mk, tele > 0.3 ? 1 : 0, F.dt), a = (st.a = easeMood(st.a, stage / 3, F.dt)); // 怒り・まぶたの段階も なめらかに移る
     for (const [ex0, ey0, r] of CORE_EYES[area % 8]) {
       const ex = x + ex0, ey = y + ey0, dx = F.ppx - ex, dy = F.ppy - ey, d = Math.hypot(dx, dy) || 1, sd = Math.sign(ex0);
+      c.strokeStyle = 'rgba(255,214,236,.8)'; c.lineWidth = r * 0.14; c.beginPath(); c.arc(ex, ey, r * 1.27, 0, TAU); c.stroke(); /* 190 回目: 目の外に淡い縁（紫の顔の上で暗い目の輪郭が沈んでいた） */
       c.fillStyle = '#12040e'; c.beginPath(); c.arc(ex, ey, r * 1.2, 0, TAU); c.fill();
       if (fl > 0.25) { c.strokeStyle = '#fff'; c.lineWidth = r * 0.36; c.lineCap = 'round'; c.beginPath(); c.moveTo(ex - r * 0.7, ey - r * 0.5); c.lineTo(ex + r * 0.5, ey); c.lineTo(ex - r * 0.7, ey + r * 0.5); c.stroke(); continue; } // 撃たれた: ぎゅっと目をつぶる
       c.fillStyle = moodC(m, WHITE, MADW); c.beginPath(); c.arc(ex, ey, r, 0, TAU); c.fill();

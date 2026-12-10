@@ -6,6 +6,9 @@ export const DEFAULT_KEYS = {
   rUp: 'KeyW', rDown: 'KeyS', rLeft: 'KeyA', rRight: 'KeyD',
   bUp: 'ArrowUp', bDown: 'ArrowDown', bLeft: 'ArrowLeft', bRight: 'ArrowRight',
 };
+/** 移動に割り当てられないキー（決定・戻る・一時停止・フォーカスの移動に使う）。割り当てると押すたびに一時停止などが起きる */
+export const RESERVED_KEYS = ['Enter', 'NumpadEnter', 'Space', 'Escape', 'Backspace', 'KeyP', 'Tab'];
+
 export const KEY_LABELS = {
   rUp: '[赤|あか] [上|うえ]', rDown: '[赤|あか] [下|した]', rLeft: '[赤|あか] [左|ひだり]', rRight: '[赤|あか] [右|みぎ]',
   bUp: '[青|あお] [上|うえ]', bDown: '[青|あお] [下|した]', bLeft: '[青|あお] [左|ひだり]', bRight: '[青|あお] [右|みぎ]',
@@ -44,7 +47,9 @@ export function mirrorAssist(out, on) {
 
 export class Input {
   constructor(keys) {
-    this.keys = { ...DEFAULT_KEYS, ...(keys || {}) };
+    this.keys = { ...DEFAULT_KEYS };
+    // 保存された割り当てのうち、知っている項目で使えるキーだけを使う（古い保存や壊れた保存で一時停止のキーが移動にならないように）
+    for (const [k, v] of Object.entries(keys || {})) if (k in DEFAULT_KEYS && typeof v === 'string' && !RESERVED_KEYS.includes(v)) this.keys[k] = v;
     this.dead = DEAD; // スティックの遊び（設定で変えられる）
     this.faceBlue = false; // 右の 4 ボタンで青を動かす（スティックの無いパッド用。遊んでいる間は B で一時停止しない）
     this.mirror = false; // 片手モード: 青に何も入力していないとき、赤の動きを左右反対にして青も動かす

@@ -92,7 +92,7 @@ export function buildMenu(app, id) {
       return {
         id, title: 'キー[設定|せってい]', sub: '[項目|こうもく]を[選|えら]んで、[新|あたら]しいキーを[押|お]す（Escで[取消|とりけし]）', back: 'settings',
         items: [
-          ...Object.keys(KEY_LABELS).map((k) => ({ label: KEY_LABELS[k], kind: 'toggle', value: () => (app.capturing === k ? '…[押|お]してください' : keyName(keys[k])), act: () => app.captureKey(k) })),
+          ...Object.keys(KEY_LABELS).map((k) => ({ label: KEY_LABELS[k], kind: 'toggle', value: () => (app.capturing === k ? (app.captureBad ? 'そのキーは[使|つか]えません。[別|べつ]のキーを' : '…[押|お]してください') : keyName(keys[k])), act: () => app.captureKey(k) })),
           { label: '[初期設定|しょきせってい]に[戻|もど]す', act: () => { app.input.keys = { ...DEFAULT_KEYS }; app.store.data.settings.keys = null; app.store.save(); app.refreshMenu(); } },
           { label: '[戻|もど]る', act: () => app.openMenu('settings') },
         ],

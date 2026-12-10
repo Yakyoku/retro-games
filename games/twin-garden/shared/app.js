@@ -5,7 +5,7 @@
 import { Game } from './core/game.js';
 import { FixedStepper } from './core/stepper.js';
 import { STAGES, LESSONS } from './core/stages.js';
-import { Input } from './ui/input.js';
+import { Input, RESERVED_KEYS } from './ui/input.js';
 import { Store, lessonReached, arcadeReached } from './ui/save.js';
 import { buildMenu } from './ui/menus.js';
 import { Audio, playEvents } from './audio/audio.js';
@@ -292,12 +292,15 @@ export class App {
     this.refreshMenu();
     this.emitChange('setting:' + k);
   }
-  cancelCapture() { if (this.capturing || this.input.capture) { this.capturing = null; this.input.capture = null; } }
+  cancelCapture() { if (this.capturing || this.input.capture) { this.capturing = null; this.captureBad = false; this.input.capture = null; } }
   captureKey(k) {
     this.capturing = k;
+    this.captureBad = false;
     this.refreshMenu();
-    this.input.capture = (code) => {
-      this.capturing = null;
+    const take = (code) => {
+      // 決定・戻る・一時停止のキーは割り当てない。受付は続け、表示で別のキーを頼む
+      if (code && RESERVED_KEYS.includes(code)) { this.captureBad = true; this.audio.sfx('back'); this.input.capture = take; this.refreshMenu(); return; }
+      this.capturing = null; this.captureBad = false;
       if (code) {
         // 同じキーがほかに割り当てられていたら入れ替える
         const keys = this.input.keys;
@@ -308,6 +311,7 @@ export class App {
       }
       this.refreshMenu();
     };
+    this.input.capture = take;
   }
 
   // VR 版が上書きする

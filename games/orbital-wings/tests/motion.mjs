@@ -126,7 +126,7 @@ const stat = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y
 // ---- 13・17・24: 敵ごとの大きさと速さ、同じ群れの動きのばらつき、重なり ----
 {
   const types = {};
-  let overlaps = 0, pairs = 0, overRaw = 0, overNew = 0; const byPair = {}; const offStep = []; let offN = 0, offJerk = 0;   // 見た目のずらしの 1 tick の動き（がたつかないか）
+  let overlaps = 0, pairs = 0, overRaw = 0, overNew = 0; const byPair = {}; const offStep = []; let offN = 0, offJerk = 0; const yieldPairs = new Map(), yieldShips = new Set(); let yieldTicks = 0, yieldAll = 0, yN = 0, yClR = 0, yClV = 0;   // 見た目のずらしの 1 tick の動き（がたつかないか）
   const waves = new Map();
   for (let st = 1; st <= 7; st++) {
     const g = new Game({ stage: st, difficulty: 'normal', lives: 99, mode: 'practice', seed: 11 + st, invincible: true });
@@ -152,6 +152,14 @@ const stat = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y
       separate(g.enemies, (e) => e._m || (e._m = {}), 1 / 60);
       for (const e of g.enemies) if (e._m && e._m.cx !== undefined) { const p = offPrev.get(e.id); if (p) { const ax = e._m.cx - p[0], ay = e._m.cy - p[1]; offStep.push(Math.hypot(ax, ay)); if (p[2] !== undefined) { offN++; if (Math.hypot(ax - p[2], ay - p[3]) > 0.03) offJerk++; } } offPrev.set(e.id, [e._m.cx, e._m.cy, p ? e._m.cx - p[0] : undefined, p ? e._m.cy - p[1] : undefined]); }
       const vis = list.filter((e) => !(e.delay > 0));
+      // 追いつく組（同じ種類・同じ向き・後ろの機が前の機へ近づいている）を、ルールの位置だけで選ぶ
+      const chase = (f, l) => { const vf = Math.hypot(f.vx, f.vy), vl = Math.hypot(l.vx, l.vy); if (vf < 0.01 || vl < 0.01) return false; const ux = f.vx / vf, uy = f.vy / vf; if ((ux * l.vx + uy * l.vy) / vl < 0.8) return false;
+        const rx = l.x - f.x, ry = l.y - f.y, ah = rx * ux + ry * uy; return ah > 0 && ah < 1.6 && Math.abs(rx * uy - ry * ux) < (f.r + l.r) * 0.6 && (f.vx - l.vx) * ux + (f.vy - l.vy) * uy > 0; };
+      for (const e of vis) if (e._m && CROWD.types[e.type]) { yieldAll++; if (vis.some((l) => l !== e && l._m && l.type === e.type && chase(e, l))) { yieldTicks++; yieldShips.add(st + ':' + e.id); } }
+      for (const f of vis) if (f._m && CROWD.types[f.type] && f.type !== 'rock') for (const l of vis) { if (l === f || !l._m || l.type !== f.type || !chase(f, l)) continue; const k = st + ':' + f.id + ':' + l.id;
+        const dr = Math.hypot(f.x - l.x, f.y - l.y), dv = Math.hypot(f.x + f._m.cx - l.x - l._m.cx, f.y + f._m.cy - l.y - l._m.cy); if (dr > 2) continue;
+        const q = yieldPairs.get(k) || { rule: 99, vis: 99 }; if (dr < q.rule) { q.rule = dr; q.vis = dv; } if (q.t === yN - 1) { yClR += q.dr - dr; yClV += q.dv - dv; } q.dr = dr; q.dv = dv; q.t = yN; yieldPairs.set(k, q); }
+      yN++;
       const P = (e) => CROWD.types[e.type] && e._m ? [e.x + (e._m.cx || 0), e.y + (e._m.cy || 0)] : [e.x, e.y];
       for (let i = 0; i < vis.length; i++) for (let j = i + 1; j < vis.length; j++) {
         const a = vis[i], b = vis[j]; if (a.parent || b.parent || a.keep || b.keep) continue;
@@ -173,6 +181,11 @@ const stat = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y
     out.sizeSpeed = { selfMoving: self.map((q) => ({ type: q.k, r: q.r, speed: +q.v.toFixed(2), bodyLengthsPerSec: +(q.v / (2 * q.r)).toFixed(1) })).sort((a, b) => a.r - b.r), spearmanSizeVsSpeed: +rho.toFixed(2),
       walker: { speed: v, legLength: L, froude: +(v * v / (9.8 * L)).toFixed(2), duty: WALKER_GAIT.DUTY, gait: WALKER_GAIT.DUTY < 0.5 ? '走り（両足が浮く瞬間あり）' : '歩き', stepsPerSec: +(2 * v / cyc).toFixed(2), strideLegLengths: +(cyc / L).toFixed(2), stepsPerSecWithOldDuty055: +(2 * v / (2 * WALKER_GAIT.A / 0.55)).toFixed(2) },
       falling: 'rock・pebble は落ちる物（重力で速くなる）なので自分で動く種類から外した。落下の重力の値はルールなので変えない' };
+  }
+  { // 道をゆずる: 後ろの機が絵だけ下がった組で、いちばん近づいた時の距離（ルールの位置 → 見た目の位置）
+    const inc = [...yieldPairs.values()].filter((q) => q.rule < 9).map((q) => q.vis - q.rule).sort((a, b) => a - b);
+    out.crowdYield = { pairs: inc.length, yieldTickRatio: +(yieldTicks / (yieldAll || 1)).toFixed(4), closestGapGainMed: inc.length ? +inc[inc.length >> 1].toFixed(3) : null, gainP10: inc.length ? +inc[Math.floor(inc.length * 0.1)].toFixed(3) : null, ships: yieldShips.size, closingSpeedVisOverRule: +(yClV / (yClR || 1)).toFixed(3),
+      note: '同じ向きで後ろの機が前の機に追いつく組（ルールの位置で選ぶ）。closingSpeedVisOverRule は追いつく間の近づく速さ（見た目 ÷ ルール、1 より小さいほど後ろの機が待っているように見える）。gain は組ごとの最接近距離が見た目でどれだけ開いたか（単位）' };
   }
   out.enemyOverlap = { pairs, overlaps, ratio: +(overlaps / (pairs || 1)).toFixed(4), withoutSeparation: overRaw, ratioWithout: +(overRaw / (pairs || 1)).toFixed(4), byPair,
     offsetStep: (() => { const v = offStep.sort((a, b) => a - b); return { p99: +v[Math.floor(v.length * 0.99)].toFixed(4), max: +v[v.length - 1].toFixed(4), jerkRatio: +(offJerk / (offN || 1)).toFixed(5), note: '1 tick のずらしの変化（単位）。jerkRatio は向きが 0.03 以上急に変わった tick の割合' }; })() };

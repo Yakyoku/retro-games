@@ -1,5 +1,5 @@
 {
- "at": "2026-12-10T03:40:09.253Z",
+ "at": "2026-12-10T04:06:31.289Z",
  "heroHeightM": 0.95,
  "walk60": {
   "slideCm": [
@@ -171,10 +171,10 @@
     56
    ]
   ],
-  "blinks": 16,
+  "blinks": 15,
   "blinkIntervalS": [
    2.52,
-   4.85
+   4.67
   ],
   "blinkDurS": 0.1,
   "breathCm": 4.19,
@@ -201,37 +201,37 @@
  "balance": [
   {
    "name": "待機",
-   "worstOutCm": -10.4,
+   "worstOutCm": -10.3,
    "insideRate": 1
   },
   {
    "name": "ハンマー持ち",
-   "worstOutCm": -10.1,
+   "worstOutCm": -10,
    "insideRate": 1
   },
   {
    "name": "ハンマー振り",
-   "worstOutCm": -3.5,
-   "insideRate": 1
-  },
-  {
-   "name": "歩き（全位相）",
-   "worstOutCm": 5.5,
-   "insideRate": 0.72
-  },
-  {
-   "name": "止まり際の踏ん張り",
    "worstOutCm": -3.3,
    "insideRate": 1
   },
   {
+   "name": "歩き（全位相）",
+   "worstOutCm": 5.8,
+   "insideRate": 0.7
+  },
+  {
+   "name": "止まり際の踏ん張り",
+   "worstOutCm": -2.7,
+   "insideRate": 1
+  },
+  {
    "name": "着地",
-   "worstOutCm": -3.5,
+   "worstOutCm": -3.2,
    "insideRate": 1
   },
   {
    "name": "端でよろける",
-   "worstOutCm": -9.1,
+   "worstOutCm": -9,
    "insideRate": 1
   }
  ],
@@ -396,7 +396,7 @@
    "bot": 2.24
   },
   "heightsM": {
-   "hero": 1.04,
+   "hero": 1.08,
    "mina": 1.15,
    "giant": 2.82,
    "bot": 0.64
@@ -583,43 +583,43 @@
    "face": "normal",
    "eyeOpen": 1,
    "browMm": 55,
-   "browInnerMinusOuterMm": -9.6
+   "browInnerMinusOuterMm": -10.9
   },
   "fear": {
    "face": "fear",
    "eyeOpen": 1.35,
    "browMm": 47,
-   "browInnerMinusOuterMm": 35.2
+   "browInnerMinusOuterMm": 39.8
   },
   "effortClimb": {
    "face": "effort",
    "eyeOpen": 0.72,
    "browMm": 47,
-   "browInnerMinusOuterMm": -26.2
+   "browInnerMinusOuterMm": -29.7
   },
   "effortSwing": {
    "face": "effort",
    "eyeOpen": 0.6,
    "browMm": 43,
-   "browInnerMinusOuterMm": -28.1
+   "browInnerMinusOuterMm": -31.7
   },
   "resolve": {
    "face": "resolve",
    "eyeOpen": 1,
    "browMm": 43,
-   "browInnerMinusOuterMm": -40
+   "browInnerMinusOuterMm": -45.2
   },
   "victory": {
    "face": "victory",
    "eyeOpen": 1,
    "browMm": 55,
-   "browInnerMinusOuterMm": -9.6
+   "browInnerMinusOuterMm": -10.9
   },
   "miss": {
    "face": "miss",
    "eyeOpen": 0.25,
    "browMm": 62,
-   "browInnerMinusOuterMm": -2.4
+   "browInnerMinusOuterMm": -2.7
   }
  },
  "faces": {

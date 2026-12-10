@@ -144,7 +144,7 @@ export function makeHero() {
 
   helm.traverse((o) => { if (o.isMesh) o.castShadow = false; });   // つばの影で顔が暗くならないように
   head.rotation.order = 'YXZ';   // 首は「左右に向けてから、その向きで上下にうなずく」（視線を危険へ向けたとき、上下が横倒しにならない）
-  head.scale.setScalar(1.15);   // 頭を大きく（当時の作品のように、顔で役割が伝わる比率へ）
+  head.scale.setScalar(1.3);   // 頭を大きく（顔で役割が伝わる比率へ。1.15 ではゴンザの顔に負けたので 1.3）
   root.userData = { body, hips, torso, neck, head, helm, eyes, arms, legs, hammer, towel, tw: { a: 0, v: 0, z: 0, zv: 0, spd: 0 }, mus, mw: { a: 0, v: 0, pv: 0 }, t: 0, squash: 0, lean: 0, blink: 0 };
   return root;
 }
@@ -165,6 +165,7 @@ export function poseHero(h, s, dt) {
   u.hammer.visible = s.hammer > 0 && hammerFlash;
   // ハンマーは手前側の手に持つ（右向きのときは体の -x 側の腕が手前になる）
   const near = (s.facing || 1) > 0 ? A[0] : A[1];
+  const hy = s.front ? 0 : -(s.facing || 1) * 0.35;   // 待機中の首の向き。体が正面を向く紹介・エンディングでは首をまっすぐ（顔がこちらを向く）
   if (u.hammer.parent !== near.hand) near.hand.add(u.hammer);
   if (s.state === 'climb') {
     const c = s.climbPhase;
@@ -273,7 +274,7 @@ export function poseHero(h, s, dt) {
     bodyY = run ? Math.abs(Math.sin(ph)) * 0.035 : Math.sin(t * 2.2) * 0.006;
     // 前傾は速さに比例（最高速で約 8°）。止まり際・切り返しは体を後ろへ反らして踏ん張る
     leanT = s.braking ? -0.2 : run ? 0.14 * (s.speedK == null ? 1 : s.speedK) : 0;
-    set(u.torso, leanT, 0, 0); set(u.head, run ? -0.1 : -0.08 + Math.sin(t * 0.7) * 0.04, run ? 0 : -(s.facing || 1) * 0.35 + Math.sin(t * 0.45) * 0.1, 0);   // 待機中は顔をこちらへ向け、少し見上げる
+    set(u.torso, leanT, 0, 0); set(u.head, run ? -0.1 : -0.08 + Math.sin(t * 0.7) * 0.04, run ? 0 : hy + Math.sin(t * 0.45) * 0.1, 0);   // 待機中は顔をこちらへ向け、少し見上げる
     // 待機の重心移動: 数秒ごとに片脚へ体重を移し（もう片方のひざを緩めてかかとを少し上げる）、胴を逆へ少し傾ける。
     // 周期は 2 つの正弦を重ねて毎回少しずつ変え、同じ動きの繰り返しに見せない（約 5〜9 秒で左右を行き来し、端で止まる）
     if (!run && !(s.hammer > 0) && !(s.swingT > 0) && !(s.pullT > 0) && !s.victory) {
@@ -289,11 +290,11 @@ export function poseHero(h, s, dt) {
           for (const ar of A) { set(ar.sh, -2.9 * e, 0, ar.s * (0.12 + 0.25 * e), 10); set(ar.el, -0.1 * e - 0.35 * (1 - e), 0, 0, 10); }
           set(u.torso, leanT - 0.22 * e, 0, 0, 10); set(u.head, -0.08 - 0.35 * e, 0, 0, 10); for (const l of L) { set(l.hp, 0, 0, 0, 10); set(l.kn, 0.05, 0, 0, 10); set(l.ft, 0.35 * e, 0, 0, 10); } bodyY += 0.03 * e;
         } else if (kind === 'helmet') {   // 手前の手で安全帽のつばをつまんで直す（少し左右に動かす）
-          const R = near; set(R.sh, -2.5 * e, 0, R.s * (0.25 + 0.15 * e), 12); set(R.el, -1.7 * e - 0.35 * (1 - e), Math.sin(lc * 9) * 0.15 * e, 0, 12); set(u.head, -0.02, -(s.facing || 1) * 0.35 * (1 - e), Math.sin(lc * 9) * 0.06 * e, 10);
+          const R = near; set(R.sh, -2.5 * e, 0, R.s * (0.25 + 0.15 * e), 12); set(R.el, -1.7 * e - 0.35 * (1 - e), Math.sin(lc * 9) * 0.15 * e, 0, 12); set(u.head, -0.02, hy * (1 - e), Math.sin(lc * 9) * 0.06 * e, 10);
         } else if (kind === 'point') {   // 奥の手の人さし指で上（ゴンザのいる最上階）を指さし、そちらを見る
-          const R = (s.facing || 1) > 0 ? A[1] : A[0]; set(R.sh, -2.6 * e, 0, R.s * (0.15 + 0.25 * e), 12); set(R.el, -0.15 * e - 0.35 * (1 - e), 0, 0, 12); set(u.head, -0.08 - 0.4 * e, -(s.facing || 1) * 0.35 * (1 - e), 0, 10);
+          const R = (s.facing || 1) > 0 ? A[1] : A[0]; set(R.sh, -2.6 * e, 0, R.s * (0.15 + 0.25 * e), 12); set(R.el, -0.15 * e - 0.35 * (1 - e), 0, 0, 12); set(u.head, -0.08 - 0.4 * e, hy * (1 - e), 0, 10);
         } else {   // 片手をおでこにかざして、上（ゴンザのいる方）を見上げる
-          const R = (s.facing || 1) > 0 ? A[1] : A[0]; set(R.sh, -2.2 * e, 0, R.s * 0.2, 12); set(R.el, -1.9 * e - 0.35 * (1 - e), 0, 0, 12); set(u.head, -0.08 - 0.45 * e, -(s.facing || 1) * 0.35 * (1 - e), 0, 10);
+          const R = (s.facing || 1) > 0 ? A[1] : A[0]; set(R.sh, -2.2 * e, 0, R.s * 0.2, 12); set(R.el, -1.9 * e - 0.35 * (1 - e), 0, 0, 12); set(u.head, -0.08 - 0.45 * e, hy * (1 - e), 0, 10);
         }
       }
     } else { u.idleT = 0; u.fidget = null; }

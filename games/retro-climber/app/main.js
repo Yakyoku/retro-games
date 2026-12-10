@@ -308,11 +308,11 @@ function renderChars(dt) {
   if (!chars) chars = buildChars();
   const c = chars; c.t += dt;
   c.cam.aspect = innerWidth / innerHeight; c.cam.position.z = innerWidth / innerHeight < 1.2 ? 15 : 10.5; c.cam.updateProjectionMatrix();
-  for (const g of [c.gh, c.gg, c.gm]) g.rotation.y = Math.sin(c.t * 0.6 + g.position.x) * 0.6;
+  for (const g of [c.gh, c.gg, c.gm]) g.rotation.y = Math.sin(c.t * 0.6 + g.position.x) * 0.4;   // 振り幅を控えめに（顔が横を向きすぎない）
   const end = charsMode === 'ending';   // エンディング: テツは勝利、ミナは喜び、ゴンザは目を回す
   // タップ（クリック）した人がしばらく反応する: テツは勝利、ゴンザは怒る、ミナは喜ぶ
   const r = (who) => c.react && c.react.who === who && c.t - c.react.t < 2.2;
-  poseHero(c.hero, { state: 'ground', vy: 0, moving: false, walkPhase: 0, climbPhase: 0, hammer: 0, swingT: 0, landT: 0, facing: 1, victory: end || r('hero') || (!c.react && Math.sin(c.t * 0.5) > 0.6) }, dt);
+  poseHero(c.hero, { state: 'ground', vy: 0, moving: false, walkPhase: 0, climbPhase: 0, hammer: 0, swingT: 0, landT: 0, facing: 1, front: true, victory: end || r('hero') || (!c.react && Math.sin(c.t * 0.5) > 0.6) }, dt);
   poseGiant(c.giant, { state: end ? 'dizzy' : 'idle', t: c.t, mood: r('giant') ? 1 : c.react ? 0 : Math.sin(c.t * 0.4) > 0.3 ? 1 : 0, kind: 'barrel' }, dt);
   poseCaptive(c.mina, { state: end || r('mina') || (!c.react && Math.sin(c.t * 0.45) > 0.5) ? 'happy' : 'idle', yaw: 0 }, dt);
   for (const [who, g] of [['hero', c.gh], ['giant', c.gg], ['mina', c.gm]]) { const k = r(who) ? 1 + Math.max(0, 0.08 - (c.t - c.react.t) * 0.08) : 1; g.scale.setScalar(g.userData.base * k); }

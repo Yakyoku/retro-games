@@ -458,7 +458,7 @@ export class VRMode {
     if (!on || !this.charsG) return;
     this.charsT += dt; const ct = this.charsT, end = this.charsMode === 'ending';
     this.cG.forEach((h, i) => { h.rotation.y = Math.sin(ct * 0.6 + i * 2) * 0.45; });
-    poseHero(this.cHero, { state: 'ground', vy: 0, moving: false, walkPhase: 0, climbPhase: 0, hammer: 0, swingT: 0, landT: 0, facing: 1, victory: end || Math.sin(ct * 0.5) > 0.6 }, dt);
+    poseHero(this.cHero, { state: 'ground', vy: 0, moving: false, walkPhase: 0, climbPhase: 0, hammer: 0, swingT: 0, landT: 0, facing: 1, front: true, victory: end || Math.sin(ct * 0.5) > 0.6 }, dt);
     poseGiant(this.cGiant, { state: end ? 'dizzy' : 'idle', t: ct, mood: Math.sin(ct * 0.4) > 0.3 ? 1 : 0, kind: 'barrel' }, dt);
     this.cGiant.rotation.z = end ? Math.sin(ct * 1.5) * 0.05 : 0;
     poseCaptive(this.cMina, { state: end || Math.sin(ct * 0.45) > 0.5 ? 'happy' : 'idle', thanks: end, yaw: 0 }, dt);

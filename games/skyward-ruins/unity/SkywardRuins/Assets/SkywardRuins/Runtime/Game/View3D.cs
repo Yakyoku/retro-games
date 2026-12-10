@@ -134,24 +134,32 @@ namespace SkywardRuins
                 // 戦場（幅 224・奥行き 288・空中の高さまで）が必ず収まるようにする（tools/cam3d-fit.mjs と同じ計算）。
                 // 以前の固定位置（視野 42°／縦長 62°）では、16:9 でも手前の端（自機のいる所）が画面の外に出ていた。
                 float dist = FitDistance(aspect, t.fieldW, t.fieldH);
-                Vector3 lookL = new Vector3(0, 0, 130), eyeL = lookL + CamDir * dist;
+                Vector3 lookL = new Vector3(0, 0, 130), eyeL = lookL + CamDirFor(aspect) * dist;
                 Vector3 eye = board.TransformPoint(eyeL), look = board.TransformPoint(lookL);
                 svc.PlaceCamera(eye, Quaternion.LookRotation(look - eye, Vector3.up), CamFov);
             }
         }
 
         const float CamFov = 50f;
-        static readonly Vector3 CamDir = new Vector3(0, 205, -228).normalized;   // 見下ろしの向き（注視点からカメラへ）
+        static readonly Vector3 CamDir = new Vector3(0, 205, -228).normalized;   // 見下ろしの向き（注視点からカメラへ、水平から約 42°）
+        /// <summary>見下ろしの向き。縦長の画面では戦場の幅で距離が決まり、盤面の上下に空が大きく空くので（スマホ縦の実ビルド撮影）、
+        /// 縦横比 1 未満では角度を 42°→60°（縦横比 0.5 以下）まで立てて盤面を縦に大きく見せる（tools/cam3d-fit.mjs と同じ式。9:19.5 で画面に占める 32%→42%）。</summary>
+        static Vector3 CamDirFor(float aspect)
+        {
+            if (aspect >= 1f) return CamDir;
+            float deg = Mathf.Lerp(Mathf.Atan2(205f, 228f) * Mathf.Rad2Deg, 60f, Mathf.Clamp01((1f - aspect) / 0.5f)) * Mathf.Deg2Rad;
+            return new Vector3(0, Mathf.Sin(deg), -Mathf.Cos(deg));
+        }
         float fitAspect = -1, fitDist;
         /// <summary>縦視野 CamFov で、戦場の 8 隅（地上と空中の高さ）が画面の ±0.96 に収まる最小の距離。縦横比が変わったときだけ計算し直す。</summary>
         float FitDistance(float aspect, float w, float h)
         {
             if (Mathf.Abs(aspect - fitAspect) < 0.001f) return fitDist;
-            Vector3 look = new Vector3(0, 0, 130), f = -CamDir, r = Vector3.Cross(Vector3.up, f).normalized, u = Vector3.Cross(f, r);
+            Vector3 dir = CamDirFor(aspect), look = new Vector3(0, 0, 130), f = -dir, r = Vector3.Cross(Vector3.up, f).normalized, u = Vector3.Cross(f, r);
             float ty = Mathf.Tan(CamFov * 0.5f * Mathf.Deg2Rad), tx = ty * aspect, d = 150f;
             for (; d < 1200f; d += 2f)
             {
-                Vector3 eye = look + CamDir * d; bool ok = true;
+                Vector3 eye = look + dir * d; bool ok = true;
                 for (int i = 0; i < 8 && ok; i++)
                 {
                     var p = new Vector3((i & 1) == 0 ? -w / 2 : w / 2, (i & 4) == 0 ? 0 : AirH, (i & 2) == 0 ? 0 : h) - eye;

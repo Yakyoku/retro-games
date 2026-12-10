@@ -8,7 +8,9 @@ const norm = a => { const l = Math.hypot(...a); return a.map(v => v / l); };
 export function camFor(aspect) {
   if (!NEW) return { eye: [0, 205, -78], look: [0, 0, 150], fov: aspect < 0.8 ? 62 : 42 };
   // 視野角は 50° に固定し（広角のゆがみを避ける）、戦場の横幅と奥行きが両方収まる距離までカメラを同じ向きのまま下げる（余白 4%）
-  const look = [0, 0, 130], dir = norm(sub([0, 205, -78], [0, 0, 150])), fov = 50;
+  // 見下ろしの向き：縦横比 1 以上は約 42°、縦長では 60°（縦横比 0.5 以下）まで立てる（View3D.CamDirFor と同じ式）
+  const base = Math.atan2(205, 228) * 180 / Math.PI, deg = aspect >= 1 ? base : base + (60 - base) * Math.min(1, Math.max(0, (1 - aspect) / 0.5));
+  const look = [0, 0, 130], dir = aspect >= 1 ? norm(sub([0, 205, -78], [0, 0, 150])) : [0, Math.sin(deg * Math.PI / 180), -Math.cos(deg * Math.PI / 180)], fov = 50;
   for (let dist = 150; dist <= 1200; dist += 2) { const eye = look.map((v, i) => v + dir[i] * dist); const m = measure(aspect, { eye, look, fov }); if (m.fits) return { eye, look, fov, dist }; }
   return { eye: look.map((v, i) => v + dir[i] * 1200), look, fov, dist: 1200 };
 }

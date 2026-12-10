@@ -15,6 +15,7 @@ const fireOK = (s, e) => !e.quiet && s.player.alive && s.mode === 'play' && e.x 
 const turretOK = (s, e) => fireOK(s, e) && e.x > s.player.x + 1;
 
 export const DRIFT_WIND = 16;
+export const HOOK_SPIT_V0 = 4.2, HOOK_SPIT_ACC = 1.03, HOOK_SPIT_VMAX = 10; // 動き 24 番（自走 188）: フックジョーの唾（初速・1 tick の加速・上限。上限は rank の倍率をかけた初速に比例）
 export const HOOK_V = 11; // 動き 17 番（自走 182）: フックジョーの追い越しの速さ 12→11（体長に対する速さが目安の 1.94 倍で上限に近かった）
 const COIL_SURGE = 0.85, COIL_SURGE_W = 0.07;
 export const ENEMY = {
@@ -47,7 +48,7 @@ export const ENEMY = {
         let ty = p.y + off; if (e.lineY == null) { e.lineY = e.y; e.side = Math.abs(ty - e.y) >= 1.4 ? Math.sign(ty - e.y) : ((e.i ?? 0) % 2 ? 1 : -1); }
         if (e.t - e.turnT < 72 && Math.abs(ty - e.lineY) < 1.4) ty = e.lineY + e.side * 1.4;
         steer(e, -11, Math.max(-8, Math.min(8, (ty - e.y) * 1.4)), 26);
-        if (e.t - e.turnT === 26 && fireOK(s, e)) aim(s, e, 8);
+        if (e.t - e.turnT === 26 && fireOK(s, e)) { const b = aim(s, e, HOOK_SPIT_V0); if (b) { b.accel = HOOK_SPIT_ACC; b.vmax = HOOK_SPIT_VMAX * (b.vx * b.vx + b.vy * b.vy) ** 0.5 / HOOK_SPIT_V0; } } /* 動き 24 番（自走 188）: 振り向きざまの唾は遅く出て加速する（狙い弾 1 発のドリフトリングと撃ち方が同じだった。0.5 秒で約 8u/s 相当の距離） */
       }
       e.x += e.vx * DT; e.y += e.vy * DT;
       if (e.turn && e.x < -2) e.dead = true;
@@ -72,7 +73,7 @@ export const ENEMY = {
       e.ang = a;
       // 真上・真下に近い向き（水平から 63° より急）には撃たない: 狭い通路で頭上から胞子と一緒に降ってくるのがミスの山だった（自走 39）
       const ok = (e.flip ? Math.sin(a) < 0.15 : Math.sin(a) > -0.15) && Math.abs(Math.cos(a)) > 0.45;
-      if (--e.cd <= 0) { e.cd = Math.round(100 / s.rank); if (turretOK(s, e) && ok) aim(s, e, 6.0, 0, 'needle', Math.cos(a) * 0.5, Math.sin(a) * 0.5); } /* 動き 24 番（自走 187）: 目の砲台は細い針を吐く（丸い狙い弾 1 発のドリフトリングと撃ち方が同じだった） */
+      if (--e.cd <= 0) { e.cd = Math.round(100 / s.rank); if (turretOK(s, e) && ok) { const b = aim(s, e, 7.4, 0, 'needle', Math.cos(a) * 0.5, Math.sin(a) * 0.5); if (b) { b.accel = 0.975; b.vmin = Math.hypot(b.vx, b.vy) * 4.4 / 7.4; } } } /* 動き 24 番（自走 187・188）: 目の砲台は細い針を吐き、針は勢いよく出て 0.35 秒で 6 割の速さまで落ちる（丸い狙い弾 1 発のドリフトリングと撃ち方が同じだった） */
     },
   },
   // スティルター: 床を歩き、ときどき跳ねて上へ 3 方向に撃つ
@@ -155,7 +156,7 @@ export const ENEMY = {
       }
       for (; k < e.parts.length; k++) { e.parts[k].ox = px - e.x + (k * seg - acc); e.parts[k].oy = py - e.y; } // 出てきたばかりで通り道が足りない節は右へまっすぐ
       // 履歴はスクロールと独立（盤面座標）。頭の位置からの相対で持つ
-      if (fireOK(s, e) && e.t % 80 === 40) aim(s, e, 7.5);
+      if (fireOK(s, e) && e.t % 80 === 40) aim(s, e, 7.5, 0, 'needle'); /* 動き 24 番（自走 188）: 口から細い針を吐く（丸い狙い弾 1 発ではドリフトリングと撃ち方が同じだった。速さの違う 2 発は第 2 面の自動操作 1.8→3.4） */
       const tail = e.parts[e.parts.length - 1];
       if (e.x + tail.ox < -3) e.dead = true;
     },

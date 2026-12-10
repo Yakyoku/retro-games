@@ -93,3 +93,12 @@ export function shipKick(st, dt) {
 // 重さの違いは「着いた時」に見せる: 大きい岩ほど砂ぼこりが多く高く上がり、画面が揺れる。爆発はしない（床に沈む）
 export const ROCK_IMPACT = { s: { dust: 4, up: 1.2, size: 0.7, shake: 0.015, embers: 2 }, m: { dust: 12, up: 2.4, size: 1.3, shake: 0.12, embers: 8 } };
 export const rockImpact = (ev) => (ev.kind === 'rock' && !ev.by ? ROCK_IMPACT[ev.size === 'm' ? 'm' : 's'] : null);
+// 粘体（ブロブ）の伸び縮み（2026-12-10、見た目だけ）: 動く向きへ速さに比例して伸び、向きや速さが変わると遅れて追い、
+// 止まる・曲がる時はゆっくり 2〜3 回揺れて収まる（低い周波数・弱い減衰）。硬い小石（回るだけで形は変わらない）と分ける
+export const JELLY = { k: 0.06, max: 0.28, f: 1.3, z: 0.2, idle: 0.03 };
+export function blobJelly(st, vxs, vys, dt) {
+  const jx = spring(st, 'jx', Math.max(-JELLY.max, Math.min(JELLY.max, vxs * JELLY.k)), dt, JELLY.f, JELLY.z);
+  const jy = spring(st, 'jy', Math.max(-JELLY.max, Math.min(JELLY.max, vys * JELLY.k)), dt, JELLY.f, JELLY.z);
+  const w = Math.min(JELLY.max * 1.3, Math.hypot(jx, jy));
+  return { ang: w > 1e-4 ? Math.atan2(jy, jx) : 0, w };   // ang の向きへ 1+w 倍伸び、直角の向きへ 1-0.8w 倍縮む
+}

@@ -8,7 +8,7 @@ import { WALKER_GAIT, drawAngle } from '../shared/gait.js';
 import { blink, shipIdle, glanceTarget } from '../shared/idle.js';
 import { CROWD } from '../shared/crowd.js';
 import { flinch } from '../shared/react.js';
-import { flameSway, shipHeft, HEFT, walkerSway, landSquash, rollPhases, tipSway, TIP_GAIN, shipKick } from '../shared/sway.js';
+import { flameSway, shipHeft, HEFT, walkerSway, landSquash, rollPhases, tipSway, TIP_GAIN, shipKick, blobJelly, JELLY } from '../shared/sway.js';
 import { TAU, lerp, clamp, ease, rgba, mix, lite, dark, rnd, pg, rpg, ci, el, rr, blobPath, rot2, mirY, tex, solid, ball, seam, rivet, lamp, glass, shadow, crack, hazard, put, putF, glow, glowE, streak, K } from './kit2d.js';
 
 const R01 = Math.random;
@@ -1150,8 +1150,10 @@ function drawBlob(R, e, f, v) {
   // 分裂の演出: 生まれた直後は親の位置から糸を引いて伸びる
   if (e.small && v.born === undefined) { v.born = 0; v.ox = R.ex; v.oy = R.ey - Math.sign(e.vy || 1) * 0.6; }
   let st = 0; if (e.small && v.born < 0.3) { v.born += R.dt; st = 1 - v.born / 0.3; ctx.strokeStyle = `rgba(150,255,210,${st * 0.7})`; ctx.lineWidth = 0.3 * st; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(v.ox - R.ex, v.oy - R.ey); ctx.stroke(); }
-  const w = Math.sin(t) * 0.09 + st * 0.3, ax = now * 0.7 + e.id;
-  ctx.save(); ctx.rotate(ax); ctx.scale(1 + w, 1 - w); ctx.rotate(-ax + Math.sin(t * 0.3) * 0.3); putF(ctx, R.sp, s, f); ctx.restore();
+  // 伸び縮みは動きに合わせる（shared/sway.js blobJelly: 動く向きへ伸び、止まる・曲がる時はゆっくり揺れて収まる）。待機の小さな脈動を足す
+  const jl = blobJelly(v.jl || (v.jl = {}), (e.vx || 0) * 60 + 3.5, (e.vy || 0) * 60, R.dt);
+  const w = jl.w + Math.sin(t) * JELLY.idle + st * 0.3, ax = st > 0 ? Math.atan2(v.oy - R.ey, v.ox - R.ex) : jl.ang;
+  ctx.save(); ctx.rotate(ax); ctx.scale(1 + w, 1 - w * 0.8); ctx.rotate(-ax + Math.sin(t * 0.3) * 0.3); putF(ctx, R.sp, s, f); ctx.restore();
   ctx.save(); ctx.translate(Math.cos(t * 0.6) * r * 0.18, Math.sin(t * 0.8) * r * 0.14); put(ctx, nuc); ctx.restore();
   glow(ctx, Math.cos(t * 0.6) * r * 0.18, Math.sin(t * 0.8) * r * 0.14, r * 0.6, '#ff9a3a', 0.35 + 0.15 * Math.sin(t * 2));
 }

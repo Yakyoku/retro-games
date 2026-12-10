@@ -9,7 +9,7 @@ import { WALKER_GAIT, drawAngle } from '../shared/gait.js';
 import { blink, shipIdle, GLANCE } from '../shared/idle.js';
 import { separate, CROWD } from '../shared/crowd.js';
 import { flinch, FLINCH, crumble, crumbles, CRUMBLE } from '../shared/react.js';
-import { flameSway, shipHeft, walkerSway, landSquash, ROLL, LANDING, tipSway, TIP_SWAY, TIP_GAIN, kickEvent, shipKick, KICK } from '../shared/sway.js';
+import { flameSway, shipHeft, walkerSway, landSquash, ROLL, LANDING, tipSway, TIP_SWAY, TIP_GAIN, kickEvent, shipKick, KICK, blobJelly, JELLY } from '../shared/sway.js';
 import { FACE } from '../shared/face.js';
 import { PLAYER } from '../shared/config.js';
 import { MEDIUM, trace, mediumLook } from '../shared/medium.js';
@@ -469,6 +469,14 @@ const file = process.argv[2];
     res.push({ frameMs, gameSpeed: +(sumG / sumR).toFixed(2), animVsGame: +(sumA / sumG).toFixed(3) });
   }
   out.animDt = res;
+}
+// 23 個性: 粘体の伸び縮み（blobJelly）。上下へ 1 秒動いて止まる時の伸び・揺れ返しの回数・収まるまでの秒（小石は形が変わらない＝0）
+{
+  const st = {}, W = [];
+  for (let i = 0; i < 300; i++) { const vy = i >= 30 && i < 90 ? 2.2 : 0; const r = blobJelly(st, 0, vy, TICK); W.push(Math.sin(r.ang) * r.w); }
+  const peak = Math.max(...W.slice(30, 90)), after = W.slice(90); let sw = 0; for (let i = 1; i < after.length; i++) if (Math.sign(after[i]) !== Math.sign(after[i - 1]) && Math.abs(after[i]) > 0.003) sw++;
+  const settle = after.findIndex((v, i) => after.slice(i).every((q) => Math.abs(q) < 0.005));
+  out.jelly = { params: JELLY, stretchWhileMoving: +peak.toFixed(3), reboundAfterStop: +(-Math.min(...after)).toFixed(3), swings: sw, settleSec: +(settle / 60).toFixed(2), pebble: '形は変わらない（回るだけ、伸び 0）' };
 }
 const s = JSON.stringify(out, null, 1);
 if (file) writeFileSync(file, s + '\n'); else console.log(s);

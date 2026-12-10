@@ -92,6 +92,18 @@ const OUT = process.argv[2] || '.';
     return sh.c.toDataURL();
   });
   console.log('rock', JSON.stringify(await pg.evaluate(() => window.__rockInfo || null)));
+  // A6. 粘体と小石（shared/sway.js blobJelly）: 1 段目 粘体（自機を上下させて向きを変えさせる。動く向きへ伸び、止まるとゆっくり揺れる）、2 段目 小石（硬く回るだけ）。4 tick ごと
+  await save('motion-jelly.png', async () => {
+    const sh = __sheet(10, 2, 170);
+    for (const [st, type, lab] of [[6, 'blob', '粘体'], [3, 'pebble', '小石']]) {
+      __ow.startGame('practice', st, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true;
+      const ft = () => g.enemies.find((q) => q.type === type && !q.dead && !q.small && q.x > g.camX + 12 && q.x < g.camX + 24);
+      let e = null; for (let i = 0; i < 30000 && !(e = ft()); i++) __run(1, { my: Math.sin(i / 50) * 0.5 }); if (!e) continue;
+      __runR(4, {}); const py0 = g.player.y;
+      for (let k = 0; k < 10; k++) { __snap(sh, `${lab} +${k * 4}t`, e.x, e.y, 3.2); __runR(4, (i) => { g.ebullets.length = 0; return { my: k < 4 ? 1 : 0 }; }); }
+    }
+    return sh.c.toDataURL();
+  });
   // B. 自機の傾き: 上へ 14 tick 押して離す（2 tick ごと）
   await save('motion-ship-tilt.png', async () => {
     __ow.startGame('practice', 1, 'easy'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true; __run(120);

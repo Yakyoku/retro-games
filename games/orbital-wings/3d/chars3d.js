@@ -11,7 +11,7 @@ import { WALKER_GAIT, drawAngle } from '../shared/gait.js';
 import { blink as eyeBlink, shipIdle, glanceTarget } from '../shared/idle.js';
 import { CROWD, separate } from '../shared/crowd.js';
 import { flinch } from '../shared/react.js';
-import { flameSway, shipHeft, rollPhases, tipSway, TIP_GAIN, shipKick, landSquash, walkerSway } from '../shared/sway.js';
+import { flameSway, shipHeft, rollPhases, tipSway, TIP_GAIN, shipKick, landSquash, walkerSway, blobJelly, JELLY } from '../shared/sway.js';
 import { SP } from './materials3d.js';
 
 const TAU = Math.PI * 2, PI = Math.PI, HW = VIEW_W / 2, HH = VIEW_H / 2;
@@ -497,9 +497,11 @@ export class Chars3D {
         break;
       }
       case 'blob': {
-        const wob = Math.sin(now * 4 + e.id) * 0.07, r = e.r;
+        // 伸び縮みは動きに合わせる（shared/sway.js blobJelly、2D と同じ式）: 動く向きへ伸び、止まる・曲がる時はゆっくり揺れて収まる
+        const js = (this.jellySt ||= new WeakMap()), jst = js.get(e) || (js.set(e, {}), js.get(e));
+        const jl = blobJelly(jst, (e.vx || 0) * 60 + 3.5, (e.vy || 0) * 60, this.dt || 1 / 60), r = e.r, w = jl.w + Math.sin(now * 4 + e.id) * JELLY.idle;
         this.M3('blobCore', lx, ly, lz, now * 0.6 + e.id, now * 0.4, 0, r * 0.95 * hs, r * 0.95 * hs, r * 0.95 * hs, f);
-        b.bubble.put3(lx, ly, lz, r * (1.05 + wob), r * (1.05 - wob), r * 1.05, Q_ID, 0x78ffc8, 1);
+        _q.setFromAxisAngle(AXIS_Z, jl.ang); b.bubble.put3(lx, ly, lz, r * 1.05 * (1 + w), r * 1.05 * (1 - w * 0.8), r * 1.05 * (1 - w * 0.4), _q, 0x78ffc8, 1);
         S.put(SP.glow, lx + r * 0.12, ly, lz, r * 1.6, r * 1.6, 0, 0xff8a2a, 0.5);
         break;
       }

@@ -3,16 +3,19 @@
 // 使い方: node tests/individuality.mjs <出力 JSON> <出力 SVG>
 import { Game } from '../shared/game.js';
 import { writeFileSync } from 'node:fs';
-const T = {}, paths = {};
+const T = {}, paths = {}, FX = {}, FIELDS = ['aim', 'ang', 'open', 'ext', 'warn', 'charge', 'rot', 'spin', 'shutter', 'gun', 'rise', 'mouth', 'shake', 'beam', 'regen', 'regenT', 'flash'];   // FX: その場の動き（12/10）
 for (let st = 1; st <= 7; st++) {
   const g = new Game({ stage: st, difficulty: 'normal', lives: 99, mode: 'practice', seed: 41 + st, invincible: true });
-  const tr = new Map();
+  const tr = new Map(), prev = new Map();
   for (let n = 0; n < 60 * 150 && !g.boss; n++) {
     g.tick({ my: Math.sin(n / 50) * 0.5 }); g.drainEvents();
     for (const e of g.enemies) {
       if (e.dead || e.boss || e.parent || e.delay > 0) continue;
       const k = e.type, t = tr.get(e.id) || tr.set(e.id, { k, p: [], cam: g.camX }).get(e.id);
       t.p.push([e.x - g.camX, e.y]);
+      // その場の動き: 向き・開き・伸びなどの値が 1 秒あたりどれだけ変わるか（地形に固定の種類の個性）
+      const pv = prev.get(e.id), cur = {}; for (const f of FIELDS) if (typeof e[f] === 'number') cur[f] = e[f]; prev.set(e.id, cur);
+      if (pv && g.onScreen(e.x, e.y, 0)) { const X = (FX[k] ||= {}); for (const f in cur) if (f in pv) { const d = Math.abs(cur[f] - pv[f]) * 60; (X[f] ||= []).push(d); } }
     }
   }
   for (const t of tr.values()) {
@@ -37,7 +40,8 @@ const f = (r) => [Math.log1p(r.speed), Math.log1p(r.accelP90) / 2, Math.log1p(r.
 for (const r of rows) { let best = null, bd = 1e9; for (const q of rows) { if (q === r) continue; const d = Math.hypot(...f(r).map((v, i) => v - f(q)[i])); if (d < bd) { bd = d; best = q.type; } } r.nearest = best; r.dist = +bd.toFixed(2); }
 rows.sort((a, b) => a.dist - b.dist);
 const fixed = Object.keys(T).filter((k) => !rows.find((r) => r.type === k));   // 地形に固定（スクロールで流れるだけ。個性は砲の向き・開閉など、その場の動き）
-const out = { types: rows.length, fixed, rows };
+const fixedMotion = fixed.map((k) => ({ type: k, fields: Object.fromEntries(Object.entries(FX[k] || {}).map(([f, a]) => [f, { activePct: +(a.filter((v) => v > 1e-6).length / a.length * 100).toFixed(0), rateP90PerSec: +p90(a.filter((v) => v > 1e-6)).toFixed(2) }]).filter(([, v]) => v.activePct > 0)) }));
+const out = { types: rows.length, fixed, fixedMotion, rows };
 if (process.argv[2]) writeFileSync(process.argv[2], JSON.stringify(out, null, 1)); else console.log(JSON.stringify(out, null, 1));
 // 軌跡の絵: 種類ごとに 1 マス（画面 32×18 を縮小）、同じ種類の 3 体を重ねる
 if (process.argv[3]) {

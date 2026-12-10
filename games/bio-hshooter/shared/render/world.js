@@ -557,13 +557,15 @@ export class World {
         u.gone = 0; u.gs = m.scale.x;
       }
       // 残り時間で割った一定の速さで自機へ（吸い寄せの最高速 18u/s を超えない程度）。大きさは後半で縮む
+      // 動き 23 番（自走 186）: 届いたコマで消すと、30fps では最後に見えるのが 0.3u 手前だった → 届いたコマは自機の上に小さく残し（飲み込まれる点）、次のコマで消して機体がふくらむ
+      if (u.arrived) { this.field.remove(m); this.itemObjs.delete(id); this.player.gulp(1); continue; }
       const r = Math.max(dt, ITEM_ABSORB - u.gone), w = Math.min(1, dt / r);
       u.gone += dt;
       const k = Math.min(1, u.gone / ITEM_ABSORB);
       m.position.x += (px - m.position.x) * w; m.position.y += (py - m.position.y) * w;
-      m.scale.setScalar(u.gs * (1 - k * k));
+      m.scale.setScalar(u.gs * Math.max(0.12, 1 - k * k));
       u.spin += dt * 14; m.rotation.y = u.spin;
-      if (k >= 1) { this.field.remove(m); this.itemObjs.delete(id); }
+      if (w >= 1) u.arrived = true;
     }
     // 光の板
     const sb = this.sprites; sb.begin();

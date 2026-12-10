@@ -74,6 +74,12 @@ namespace SkywardRuins
             mpb.SetFloat(FlashId, flash); sr.SetPropertyBlock(mpb);
             return sr;
         }
+        // 真上から見る 2D では、つぶれは「横に広がる」ように見せる（高さの縮みは見えないので幅だけ使う）
+        static void SquashSR(SpriteRenderer sr, float hitFlash)
+        {
+            if (sr == null || hitFlash <= 0) return;
+            Looks.Squash(hitFlash, out float w, out _); sr.transform.localScale = new Vector3(w, w, 1);
+        }
         SpriteRenderer NewSR()
         {
             var go = new GameObject("spr"); go.layer = Layer; go.transform.SetParent(world, false);
@@ -125,9 +131,9 @@ namespace SkywardRuins
                         { var ts = db.Sprite(SpriteName(g.kind)); int tf = g.tele > 0 && (set.reduceFlash || (int)(time * 16) % 2 == 0) ? (ts != null && ts.frames.Length > 4 ? 4 : 1) : Looks.GloatEye(sim.State == SimState.Dying, Looks.EyeFrame(g.uid, time));
                           Get(SpriteName(g.kind), tf, p, -5, AimAngle(p, pp), 1, fl); break; }   // 眼のまばたきは砲台ごとにずらす
                     case SpawnKind.Tank: Get("tank", g.spd > 0 ? FrameAt(db.Sprite("tank"), time) : 0, p + new Vector2(g.kickDir.x, g.kickDir.y) * (Looks.Recoil(g.kick) * 1.5f), -5, g.hd, 1, fl); break;   // 撃った瞬間に反動で下がる   // 車体は道に沿った向き。止まっている間は履帯の絵を止める
-                    case SpawnKind.Bunker: Get("bunker", g.hp <= 1 ? 2 : (g.tele > 0 ? 1 : 0), p, -5, 0, 1, fl); break;
+                    case SpawnKind.Bunker: SquashSR(Get("bunker", g.hp <= 1 ? 2 : (g.tele > 0 ? 1 : 0), p, -5, 0, 1, fl), g.hitFlash); break;   // 爆弾を受けると上から押されて広がり、戻る
                     case SpawnKind.Radar: Get("radar", FrameAt(db.Sprite("radar"), Looks.OwnClock(g.uid, time)), p, -5, 0, 1, fl); break;   // 回る速さ・向きは物ごとにずらす
-                    case SpawnKind.Obelisk: Get("obelisk", ObeliskFrame(g), p, -4, 0, 1, fl); break;
+                    case SpawnKind.Obelisk: SquashSR(Get("obelisk", ObeliskFrame(g), p, -4, 0, 1, fl), g.hitFlash); break;
                     case SpawnKind.Banner: Get("banner", FrameAt(db.Sprite("banner"), Looks.OwnClock(g.uid, time)), p, -4); break;
                     case SpawnKind.FortCore:
                         {
@@ -155,7 +161,7 @@ namespace SkywardRuins
                 if (EyeOffset(a.kind, out var eo, out float er) && fr % 4 != 2)
                 {
                     var eye = p + eo; var d = pp - eye; Looks.PupilDir(a.uid, time, d.x, d.y, out float lx, out float ly); var look = new Vector2(lx, ly) * Mathf.Min(er, 1.4f);   // 近ければ自機を追い、遠ければ見回す
-                    Get("pupil", 0, eye + look, 7);
+                    Get("pupil", Looks.PupilFrame(d.magnitude), eye + look, 7);   // 自機が近いと驚いて瞳が縮む
                 }
             }
             foreach (var s in sim.Shots) Get("shot", 0, new Vector2(s.pos.x, s.pos.y), 7);

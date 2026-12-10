@@ -447,7 +447,7 @@ namespace SkywardRuins.Core
                         }
                         else
                         {
-                            g.hp--; g.hitFlash = 0.15f;
+                            g.hp--; g.hitFlash = Looks.SquashTime;
                             if (g.hp > 0) { Emit(EvType.ObeliskHit, g.x, sy, g.hp, g.kind, g.uid); break; }
                             g.state = GroundState.Destroyed;
                             Emit(EvType.ObeliskBreak, g.x, sy, 0, g.kind, g.uid);
@@ -474,7 +474,7 @@ namespace SkywardRuins.Core
                         AddScore(T.ptFortTurret, g.x, sy);
                         break;
                     default:
-                        g.hp--; g.hitFlash = 0.15f;
+                        g.hp--; g.hitFlash = Looks.SquashTime;
                         if (g.hp > 0) { Emit(EvType.HeavyHit, g.x, sy, g.hp, g.kind, g.uid); break; }
                         g.state = GroundState.Destroyed;
                         Emit(EvType.GroundKill, g.x, sy, 0, g.kind, g.uid);

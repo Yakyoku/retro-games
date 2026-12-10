@@ -2,7 +2,7 @@
 // 単位はメートル。原点は足元の中心。+Z が正面（敵の yaw = atan2(dx, dz) で向きを合わせる）。
 import * as THREE from 'three';
 import { PAL } from './sprites2d.js';
-import { hopPose, hopScaled, HOP_CONTACT_SEC, flail, blinkOpen, makeSway, swayStep, blendTo, fireGait, smokeLag, smokeOffset, sinkPose } from './rules.js';
+import { hopPose, hopScaled, landDust, HOP_CONTACT_SEC, flail, blinkOpen, makeSway, swayStep, blendTo, fireGait, smokeLag, smokeOffset, sinkPose } from './rules.js';
 import { RULES } from './config.js';
 
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0, ...o });
@@ -31,6 +31,9 @@ export function makeChaser() {
   const dark = std(PAL.chaserDark, { roughness: 0.5 });
   const ball = new THREE.Mesh(sphere(0.5, 40, 30), skin); ball.scale.set(1, 0.94, 1); body.add(ball); ball.add(outline(sphere(0.5, 40, 30)));
   const belly = new THREE.Mesh(sphere(0.36, 32, 20), std('#d8fff0', { roughness: 0.5 })); belly.position.set(0, -0.12, 0.2); belly.scale.set(1, 0.8, 0.55); body.add(belly);
+  // 自走 142 回目: 着地の土ぼこり（足元に置き、体の上下には付いていかない）
+  const dustM = new THREE.MeshBasicMaterial({ color: '#e2c696', transparent: true, opacity: 0, depthWrite: false });
+  const dust = []; for (let i = 0; i < 4; i++) { const d = new THREE.Mesh(sphere(0.1, 10, 8), dustM); d.visible = false; root.add(d); dust.push(d); }
   const eyes = []; const white = std('#ffffff', { roughness: 0.25 }); const ink = std(INK, { roughness: 0.2 });
   for (const s of [-1, 1]) {
     const eg = new THREE.Group(); eg.position.set(s * 0.2, 0.12, 0.4); body.add(eg);
@@ -58,7 +61,7 @@ export function makeChaser() {
   // 通り抜け中の砂の殻（輪郭）
   const sand = new THREE.Mesh(sphere(0.55, 24, 16), new THREE.MeshBasicMaterial({ color: 0xffe1a0, wireframe: true, transparent: true, opacity: 0.55 }));
   sand.visible = false; body.add(sand);
-  root.userData = { body, ball, skin, eyes, cheeks, cheekM, mouth, mouthO, ants, feet, hands, sand, kind: 'chaser' };
+  root.userData = { body, ball, skin, eyes, cheeks, cheekM, mouth, mouthO, ants, feet, hands, sand, dust, dustM, kind: 'chaser' };
   root.add(blobShadow());
   return root;
 }
@@ -143,6 +146,8 @@ export function poseEnemy(o, e, amt, recovering, t, look, fright = 0, warnDur = 
     u.body.rotation.x = -0.35 * fr; u.body.position.x = Math.sin(t * 55) * 0.03 * fr;
     u.body.position.y = 0.6 * (1 + amt * 0.9) + hop;
     u.body.scale.set(H ? H.sx : 1, H ? H.sy : 1, H ? H.sx : 1); // 目・触角も体と一緒に伸び縮み
+    if (u.dust) { const D = H ? landDust(H.u, hw) : null; u.dustM.opacity = D ? D.a * 0.55 : 0; // 着地の土ぼこり: 左右・前後へ広がって薄れる
+      u.dust.forEach((d, i) => { d.visible = !!D; if (!D) return; const an = i * Math.PI / 2 + 0.6, R = 0.3 + 0.4 * D.k; d.position.set(Math.cos(an) * R, 0.05 + 0.1 * D.k, Math.sin(an) * R); d.scale.setScalar(0.6 + 1.1 * D.k); }); }
     u.ball.scale.set(s * (1 + wob), s * (amt ? 1 - wob : 0.94), s * (1 + wob * 0.5));
     u.skin.color.set(recovering ? (Math.floor(t * 10) % 2 ? PAL.chaserFlashHi : PAL.chaserFlashLo) : PAL.chaser);
     for (const ey of u.eyes) {

@@ -1,4 +1,4 @@
-import { hopPose, hopScaled, flail, blinkOpen, deathPose, crushPose, emergePose, responsePose, fireGait, smokeOffset, heroIdle, sinkPose, smoothRange } from './rules.js';
+import { hopPose, hopScaled, landDust, flail, blinkOpen, deathPose, crushPose, emergePose, responsePose, fireGait, smokeOffset, heroIdle, sinkPose, smoothRange } from './rules.js';
 // 2D のキャラクター（ベクターで描く。単位は 1 セル = S）。造形はすべてこの作品のオリジナル。
 //   主人公「ポンプ隊員」: 黄色いヘルメット＋ヘッドランプ、大きな目、緑のつなぎ、背中の赤い空気タンク、手元のノズルとホース
 //   追跡型「プクモ」: ミント色の丸い体、頭に双葉の触角、大きな目と頬。通り抜け中は砂の輪郭と目と触角だけ
@@ -13,9 +13,16 @@ export const PAL = {
 };
 const TAU = Math.PI * 2;
 
-function orient(ctx, x, y, face, turn) {
+function orient(ctx, x, y, face, turn, wide = false) {
   ctx.translate(x, y);
-  if (turn && turn.k < 1 && turn.from !== face) { const o = turnOrient(turn.from, face, turn.k); ctx.rotate(o.angle); ctx.scale(o.mx, 1); return; }
+  if (turn && turn.k < 1 && turn.from !== face) {
+    const o = turnOrient(turn.from, face, turn.k); ctx.rotate(o.angle);
+    // 自走 141 回目: wide のときは左右の振り向きで細い線にせず、幅 TURN_MIN_W 以上の正面のコマを通す（返り値: 鏡 -1〜1）
+    if (wide && (turn.from === 'left') !== (face === 'left') && (turn.from === 'left' || turn.from === 'right') && (face === 'left' || face === 'right')) {
+      const f = (turn.from === 'left' ? -1 : 1) + ((face === 'left' ? -1 : 1) - (turn.from === 'left' ? -1 : 1)) * turn.k; ctx.scale(turnScale(f), 1); return f;
+    }
+    ctx.scale(o.mx, 1); return undefined;
+  }
   if (face === 'left') ctx.scale(-1, 1);
   else if (face === 'up') ctx.rotate(-Math.PI / 2);
   else if (face === 'down') ctx.rotate(Math.PI / 2);
@@ -83,7 +90,9 @@ export function heroFeet(walk, still = 0) {
 }
 export function drawHero(ctx, x, y, S, st, t) {
   ctx.save();
-  orient(ctx, x, y, st.face, st.turn);
+  const MF = orient(ctx, x, y, st.face, st.turn, true) ?? 1; // 自走 141 回目: 振り向きの鏡（|MF| < 1 で正面寄り）
+  const FT = (x0, xf) => turnFeature(MF, x0, xf), front = 1 - Math.min(1, Math.abs(MF)); // 顔のパーツを横顔の位置 → 正面の位置へ
+  const TS = st.dead ? [0, 0] : turnStep(st.turn && st.turn.k < 1 && st.turn.from !== st.face ? st.turn.k : 1); // 振り向きの間に踏み替える
   ctx.scale(S * 1.12, S * 1.12); // 主人公は敵より少し大きく見せる（当たり判定は同じ）
   const u = 1 / S; // 線の太さを S に合わせるため、以下は単位 1 = 1 セル
   if (st.dead) { heroDeath(ctx, st, t); ctx.restore(); return; }
@@ -97,8 +106,8 @@ export function drawHero(ctx, x, y, S, st, t) {
   ctx.lineWidth = lw; ctx.strokeStyle = PAL.ink; ctx.lineJoin = 'round';
   // 足
   ctx.fillStyle = PAL.boot;
-  ell(ctx, -0.1 + F.a[0], 0.33 + F.a[1], 0.11, 0.07, F.a[2]); ctx.fill(); ctx.stroke();
-  ell(ctx, 0.1 + F.b[0], 0.33 + F.b[1], 0.11, 0.07, F.b[2]); ctx.fill(); ctx.stroke();
+  ell(ctx, -0.1 + F.a[0], 0.33 + F.a[1] - 0.07 * TS[0], 0.11, 0.07, F.a[2]); ctx.fill(); ctx.stroke();
+  ell(ctx, 0.1 + F.b[0], 0.33 + F.b[1] - 0.07 * TS[1], 0.11, 0.07, F.b[2]); ctx.fill(); ctx.stroke();
   // 上半身（12/9）: 走ると腰を支点に前へ傾き（踏み出しの瞬間ほど深く）、送気では踏ん張って少し後ろへ反る。足は傾けない
   const pump0 = st.pumping >= 0 ? Math.sin(st.pumping * Math.PI) : 0;
   const R = responsePose(st.go || 0, st.moving ? 0 : (st.still ?? 1)); // 12/9: 踏み出しの倒れ込みと、止まりののめり・揺り戻し
@@ -159,7 +168,9 @@ export function drawHero(ctx, x, y, S, st, t) {
   ctx.fillStyle = PAL.skin; circ(ctx, 0.04, -0.24, 0.2); ctx.fill(); ctx.stroke();
   // 目（大きく、進行方向を見る）
   const blink = 0.15 + 0.85 * blinkOpen(t, 0.37); // ばらばらの間隔で、なめらかに閉じて開く
-  const ex = 0.13 + ID.lookX * 0.11, ey = -0.22 + ID.lookY * 0.05; // 見回すと目が後ろ・上へ動く
+  const ey = -0.22 + ID.lookY * 0.05; let ex = FT(0.13 + ID.lookX * 0.11, 0.11); // 見回すと目が後ろ・上へ動く。振り向きの正面では右目の位置へ
+  for (let eye = front > 0.2 ? 1 : 0; eye >= 0; eye--) { // 正面寄りのコマでは左目も描く（横顔では頭の向こうで見えない）
+  if (eye) ex = FT(0.13 + ID.lookX * 0.11 - 0.2, -0.03); else ex = FT(0.13 + ID.lookX * 0.11, 0.11);
   // 12/9: まぶた。黒目はそのままの大きさで、上から肌色のまぶたが下りて、縁に線が出る（以前は黒目が縦につぶれるだけで、つばの陰で閉じが見えにくかった）
   const op = (blink - 0.15) / 0.85;
   ctx.fillStyle = PAL.ink; ell(ctx, ex, ey, 0.045, 0.07); ctx.fill();
@@ -171,11 +182,12 @@ export function drawHero(ctx, x, y, S, st, t) {
     ctx.strokeStyle = PAL.ink; ctx.lineWidth = 0.022; ctx.beginPath(); const hw = 0.05 * Math.sqrt(Math.max(0.15, 1 - ((ly - ey) / 0.078) ** 2));
     ctx.moveTo(ex - hw, ly - 0.004); ctx.quadraticCurveTo(ex, ly + 0.012, ex + hw, ly - 0.004); ctx.stroke(); ctx.lineWidth = lw;
   }
-  ctx.fillStyle = '#ff9a8a'; ell(ctx, 0.06 + ID.lookX * 0.07, -0.14, 0.045, 0.025); ctx.fill(); // 頬（振り返ると顔の向きと一緒に後ろへ）
+  }
+  ctx.fillStyle = '#ff9a8a'; ell(ctx, FT(0.06 + ID.lookX * 0.07, 0.15), -0.14, 0.045, 0.025); ctx.fill(); if (front > 0.2) { ell(ctx, FT(0.06 + ID.lookX * 0.07 - 0.2, -0.07), -0.14, 0.045, 0.025); ctx.fill(); } // 頬（振り返ると顔の向きと一緒に後ろへ）
   // 鼻と口
-  ctx.fillStyle = '#f2b68a'; circ(ctx, 0.22 + ID.lookX * 0.12, -0.18 + ID.lookY * 0.03, 0.035); ctx.fill();
+  ctx.fillStyle = '#f2b68a'; circ(ctx, FT(0.22 + ID.lookX * 0.12, 0.04), -0.18 + ID.lookY * 0.03, 0.035); ctx.fill();
   { // 12/9: 口。ふだんは小さな笑み → 送気では歯を食いしばる横一文字 → 見上げると小さく「お」の口 → 喜ぶと大きく開いて笑う（どれも連続した量でつなぐ）
-    const mx = 0.125 + ID.lookX * 0.08, my = -0.105 + ID.lookY * 0.02, strain = Math.max(0, pk);
+    const mx = FT(0.125 + ID.lookX * 0.08, 0.04), my = -0.105 + ID.lookY * 0.02, strain = Math.max(0, pk);
     const open = st.cheer ? 0.035 + 0.01 * Math.sin(t * 9) : Math.max(0, -ID.lookY) * 0.022, curve = st.cheer ? 0.03 : 0.018 * (1 - strain) - 0.006 * strain;
     const wdt = 0.03 + 0.012 * strain + (st.cheer ? 0.015 : 0);
     ctx.strokeStyle = PAL.ink; ctx.lineWidth = 0.02;
@@ -189,11 +201,13 @@ export function drawHero(ctx, x, y, S, st, t) {
   ctx.fillStyle = PAL.helmetDark; rrect(ctx, -0.22, -0.3, 0.5, 0.06, 0.03); ctx.fill(); ctx.stroke(); // つば
   ctx.fillStyle = 'rgba(255,255,255,0.5)'; ell(ctx, -0.04, -0.42, 0.08, 0.035, -0.3); ctx.fill();
   // ヘッドランプ
-  ctx.fillStyle = '#555'; rrect(ctx, 0.12, -0.44, 0.1, 0.09, 0.02); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = PAL.lamp; circ(ctx, 0.2, -0.395, 0.04); ctx.fill();
+  const lc = FT(0.17, 0.03) - 0.17; // 振り向きの正面ではランプが額のまん中へ
+  ctx.fillStyle = '#555'; rrect(ctx, 0.12 + lc, -0.44, 0.1, 0.09, 0.02); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = PAL.lamp; circ(ctx, 0.17 + lc + 0.03 * (1 - front), -0.395, 0.04); ctx.fill();
+  ctx.globalAlpha = 1 - front; // 光の筋は前を向いた分だけ
   const glow = ctx.createRadialGradient(0.22, -0.395, 0.01, 0.22, -0.395, 0.35);
   glow.addColorStop(0, 'rgba(255,250,210,0.45)'); glow.addColorStop(1, 'rgba(255,250,210,0)');
-  ctx.fillStyle = glow; ctx.beginPath(); ctx.moveTo(0.22, -0.4); ctx.lineTo(0.62, -0.62); ctx.lineTo(0.62, -0.16); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = glow; ctx.beginPath(); ctx.moveTo(0.22, -0.4); ctx.lineTo(0.62, -0.62); ctx.lineTo(0.62, -0.16); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
   ctx.restore();
   void u;
 }
@@ -248,6 +262,9 @@ export function drawChaser(ctx, x, y, S, st, t) {
   const H = hw > 0.001 ? hopScaled(st.anim, hw) : null; // しゃがむ→跳ぶ（伸び）→放物線→着地でつぶれる
   const hop = H ? H.lift * -0.09 : 0;
   const fr = !amt && !ghost && !warn ? (st.fright || 0) : 0; // 頭上の岩におびえる
+  if (H) { const D = landDust(H.u, hw), fy = r * 0.99; // 自走 142 回目: 着地で足元に土ぼこりが左右へ広がって消える（体の上下とは別に地面に置く）
+    if (D) { for (const sd of [-1, 1]) for (let i = 0; i < 2; i++) { const kk = D.k * (1 - i * 0.25);
+      ctx.fillStyle = `rgba(232,206,160,${(D.a * (0.85 - i * 0.25)).toFixed(3)})`; circ(ctx, sd * (0.3 + 0.42 * kk + i * 0.12) * r / 0.38, fy - 0.03 - 0.08 * kk * (1 + i), 0.05 + 0.07 * kk - i * 0.012); ctx.fill(); } } }
   ctx.translate(Math.sin(t * 55) * 0.025 * fr, hop);
   if (st.resp && !amt && (st.resp.kick > 0.01 || Math.abs(st.resp.halt) > 0.01)) { const fy = r * 0.99, R = st.resp; ctx.translate(0, fy); ctx.rotate(R.lean * 0.55 * Math.sign(flip || 1)); ctx.scale(1 / Math.sqrt(R.sy), R.sy); ctx.translate(0, -fy); } // 12/9: 踏み出しで前へ倒れ込み、止まりでのめって揺り戻す（足元が支点）
   if (H) { const fy = r * 0.99; ctx.translate(0, fy); ctx.scale(H.sx, H.sy); ctx.translate(0, -fy); } // 足元を支点に伸び縮み

@@ -1,7 +1,7 @@
 // 月影の魔城 — 2D の人物と魔物（作り直し版）
 // 方針: 線の棒ではなく「先細りの丸い手足」と「曲面の鎧板」で形を作り、3 段の陰影＋月光の縁取り（リムライト）＋鏡面の光で立体感を出す。
 // 座標: 1u = 1 タイル、原点は足元中央、y 上、x は向いている方向が +（呼ぶ側で変換済み）。
-import { knightPose, knightJoints, BONES, enemyAnim, ANTIC, beastLegs, bipedLegs, BIPED, footPts, FACE_MOOD, MOOD_EYE } from '../shared/anim.js';
+import { knightPose, knightJoints, BONES, enemyAnim, ANTIC, beastLegs, beastLegJoints, bipedLegs, BIPED, footPts, FACE_MOOD, MOOD_EYE } from '../shared/anim.js';
 import { drawPixelKnight, drawPixelKnightBare } from './pixelknight.js';
 import { PIXEL_ENEMY } from './pixelenemy.js';
 // 魔物をドット絵で描くか（設定「キャラの絵」= save.knightArt に合わせて render.js が毎フレーム決める）
@@ -443,8 +443,9 @@ const ENEMY = {
     const legs = [[-0.55, 1, true], [0.45, 3, true], [-0.4, 0, false], [0.6, 2, false]], G = beastLegs(e, A); // [x, 脚の順の番号, 奥]
     for (const [x, ph, back] of legs) {
       const L = G[ph], paw0 = wind && x > 0, dx = paw0 ? Math.sin(time * 18) * 0.1 : L.dx, h = paw0 ? 0 : L.h; // 溜めの間は前足で地面をかく
-      const knee = [x + dx * 0.6 + h * 0.3, 0.28 + crouch * 0.5 + h * 0.6 + G.bob * 0.5], paw = [x + dx, 0.03 + crouch + h];
-      limb(ctx, [x, 0.55 + G.bob + G.pitch * x], knee, 0.11, 0.07, back ? dark(FUR, 0.35) : FUR); limb(ctx, knee, paw, 0.07, 0.06, back ? dark(FUR, 0.35) : FUR);
+      const sw = paw0 ? Math.max(0, Math.cos(time * 18)) * 0.6 : L.sw, col = back ? dark(FUR, 0.35) : FUR;
+      const [hip, j1, j2, paw] = beastLegJoints([x, 0.55 + G.bob + G.pitch * x], [x + dx, 0.03 + crouch + h], x > 0, sw); // 肘／膝・手首／飛節で折れる 3 節
+      limb(ctx, hip, j1, 0.12, 0.08, col); limb(ctx, j1, j2, 0.08, 0.055, col); limb(ctx, j2, paw, 0.055, 0.05, col);
       if (!back) { ctx.beginPath(); ctx.ellipse(paw[0] + 0.05, paw[1], 0.09, 0.05, 0, 0, TAU); finish(ctx, dark(FUR, 0.2), 0.02); }
     }
     ctx.save(); ctx.translate(0, 0.6 + G.bob); ctx.rotate(G.pitch); ctx.translate(0, -0.6); // 駆け足の胴の上下と背のしなり（脚の付け根と同じ）

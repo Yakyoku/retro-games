@@ -121,12 +121,12 @@
       "id": "movement",
       "name": "動き",
       "desc": "騎士と敵の動きを 32 の観点で実測して採点（足の位置の記録・グラフ・連続撮影）。点数は対象外を除いた平均の切り捨て",
-      "score": 8,
-      "reason": "対象外 7 観点を除く 25 観点の平均 8.96。9 点は 歩き・走り・方向転換・ジャンプ着地・待機・上下半身連動・つなぎ・接触・反応と重さ・視線・やられ・カメラ・大きさ速さ・足首つま先・喜怒哀楽・口目・揺れ物・物とのやりとり・個性・攻撃の手応え・足音タイミング・重心・アニメ原則・低スペック、残り 1 観点 8。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・stop-steps・land-run・hit-dir・run-stride・land-idle・boss-gait・emotes-armor・pickup-grab・enemy-quirk・hit-knock",
+      "score": 9,
+      "reason": "対象外 7 観点を除く 25 観点の平均 9.00。全 25 観点 9 点（10 点はまだ無い）。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・stop-steps・land-run・hit-dir・run-stride・land-idle・boss-gait・emotes-armor・pickup-grab・enemy-quirk・hit-knock・beast-joints",
       "plan": [
-        "騎士は拾う動作を入れる（拾い物に触れた瞬間に手を伸ばす）。",
-        "足音を床の材質（土・石・木・水たまり）で変え",
-        "牙獣の脚に手首・足首の折れ（接地で反り、振り出しでたたむ）を入れる"
+        "足音を床の材質（土・石・木・水たまり）で変える",
+        "牙獣の肩甲骨・骨盤の回転と駆け足の背骨の曲がり",
+        "10 点へ: 各観点の残りの差（各 reason の「残り」）を一つずつ詰める"
       ],
       "subs": [
         {
@@ -290,9 +290,9 @@
         },
         {
           "name": "四足",
-          "score": 8,
-          "reason": "牙獣の脚の順は実物の四足の歩き（後左→前左→後右→前右）と駆け足（後ろ 2 本→前 2 本）。anim.js の beastLegs を作り直し、各脚は接地（歩き 65%・駆け足 30% の時間）の間は足先が床に止まり（体の進む速さで後ろへ下がる）、残りで持ち上げて前へ戻す。歩幅は二本足と同じ相似則（腰の高さ 0.55u、うろつき 0.8u/s で 0.68u、突進 9u/s で 2.89u）。駆け足では接地の体重のかかりから胴の上下（7cm 幅・全部の脚が宙の瞬間に最高）と背のしなり（後ろ足で蹴る間は頭が上がり、前足で受ける間は下がる）を出す。2D・ドット・3D 共通（3D は脚が胴の子なので胴の上下・傾きを脚で打ち消して足先を床に残す）。tests/movement.test.js で脚が着く順・接地中の足先の滑り 0（前進・後ずさり・左右）・駆け足の胴の上下と背のしなりを確かめ、beast-gallop に 2D・3D の駆け足 1 周期 8 コマ。駆け足の脚は 1 本の棒のままで、手首・足首の折れはない",
-          "updated": "2026-12-09T16:34:49Z"
+          "score": 9,
+          "reason": "牙獣の脚の順は実物の四足の歩き（後左→前左→後右→前右）と駆け足（後ろ 2 本→前 2 本）。anim.js の beastLegs を作り直し、各脚は接地（歩き 65%・駆け足 30% の時間）の間は足先が床に止まり（体の進む速さで後ろへ下がる）、残りで持ち上げて前へ戻す。歩幅は二本足と同じ相似則（腰の高さ 0.55u、うろつき 0.8u/s で 0.68u、突進 9u/s で 2.89u）。駆け足では接地の体重のかかりから胴の上下（7cm 幅・全部の脚が宙の瞬間に最高）と背のしなり（後ろ足で蹴る間は頭が上がり、前足で受ける間は下がる）を出す。2D・ドット・3D 共通（3D は脚が胴の子なので胴の上下・傾きを脚で打ち消して足先を床に残す）。tests/movement.test.js で脚が着く順・接地中の足先の滑り 0（前進・後ずさり・左右）・駆け足の胴の上下と背のしなりを確かめ、beast-gallop に 2D・3D の駆け足 1 周期 8 コマ。脚は anim.js の beastLegJoints で肘／膝・手首／飛節で折れる 3 節（上 0.3u・中 0.27u・下 0.18u）。接地中は前足の下の節が立ち・後ろ足の飛節が足先より後ろへ傾き、振り出しで前足は手首を折って足先を後ろへ巻き込み、後ろ足は飛節を深く曲げる。上の 2 節は 2 本の骨の逆運動学（前足の肘は後ろ・後ろ足の膝は前）。2D・ドット・3D 共通（3D は節を胴でなく群の子にして関節から置く）。tests/movement.test.js で骨の長さが全位相で一定・足先は動かない・折れの向きと深さを確かめ、beast-joints に 2D ドット・ベクター・3D の突進 3 相と歩き。残り: 肩甲骨・骨盤の回転と、駆け足で背骨が曲がる量は胴の傾きだけ・beast-joints",
+          "updated": "2026-12-10T05:28:26Z"
         },
         {
           "name": "ロボット",
@@ -305,7 +305,7 @@
           "reason": "泳ぎがない（水は落ちると死ぬ）。空を飛ぶのは夜魔だけで、羽ばたきは別の観点で見る"
         }
       ],
-      "updated": "2026-12-10"
+      "updated": "2026-12-10T05:28:26Z"
     }
   ],
   "weekend": [
@@ -3268,6 +3268,24 @@
         "vr": 9,
         "perf": 9,
         "movement": 8
+      }
+    },
+    {
+      "at": "2026-12-10T05:28:26Z",
+      "note": "動き: 牙獣の脚を肘・手首／膝・飛節で折れる 3 節に（四足 8→9、平均 9.00・動き 8→9）",
+      "scores": {
+        "character": 10,
+        "art": 10,
+        "feel": 10,
+        "motion": 10,
+        "level": 10,
+        "enemies": 10,
+        "sound": 8,
+        "ui": 9,
+        "input": 9,
+        "vr": 9,
+        "perf": 9,
+        "movement": 9
       }
     }
   ],

@@ -120,14 +120,17 @@ function roundRectShape(w, h, r) {
   return s;
 }
 
-function eyes(parent, y, z, spread, scale = 1) {
+// merge: 白目と光の点を 1 つの形に（光の点を動かさないキノコの子・敵。自機は視線で光の点を動かすので分けたまま）
+let eyeWHL = null;
+function eyes(parent, y, z, spread, scale = 1, merge = false) {
   const out = [];
+  if (merge && !eyeWHL) { eyeWHL = mergeParts([[G.eyeW, new THREE.Matrix4()], [G.eyeHL, mat4(-0.015, 0.02, 0.09)]]); SHARED_GEO.add(eyeWHL); }
   for (const s of [-1, 1]) {
     // 白目と黒目をまとめたグループ（まばたき・表情で縦に縮める）
     const e = new THREE.Group(); e.position.set(s * spread, y, z); e.scale.setScalar(scale); parent.add(e);
-    const w = new THREE.Mesh(G.eyeW, MAT.white); e.add(w);
+    const w = new THREE.Mesh(merge ? eyeWHL : G.eyeW, MAT.white); e.add(w);
     const p = new THREE.Mesh(G.eyeP, MAT.eye); p.position.z = 0.055; e.add(p);
-    const hl = new THREE.Mesh(G.eyeHL, MAT.white); hl.position.set(-0.015, 0.02, 0.09); e.add(hl);
+    if (!merge) { const hl = new THREE.Mesh(G.eyeHL, MAT.white); hl.position.set(-0.015, 0.02, 0.09); e.add(hl); }
     const arc = new THREE.Mesh(G.happyEye, MAT.eye); arc.position.set(s * spread, y - 0.02, z + 0.06); arc.scale.setScalar(scale); arc.visible = false; parent.add(arc);
     e.userData.arc = arc;
     out.push(e);
@@ -145,14 +148,22 @@ function face(parent, y, z, cheekCol) {
   return { smile, open, cheeks };
 }
 
+let pegExtra = null;
 export function makePeg() {
   const g = new THREE.Group();
   const m = new THREE.Mesh(G.peg, MAT.stone); m.castShadow = true; m.receiveShadow = true; g.add(m);
   const rim = new THREE.Mesh(G.pegRim, MAT.pegRim); rim.position.y = 0.02; g.add(rim); // 根もとの濃い輪（赤緑の色覚で杭が芝に溶けないように）
   const r = new THREE.Mesh(G.pegRing, MAT.stoneDark); r.position.y = 0.66; g.add(r);
   // 縄を巻いた帯（ねじれた輪を 2 本）と、根もとの苔
-  for (const [y, rot] of [[0.46, 0.3], [0.5, -0.3]]) { const band = new THREE.Mesh(G.pegRope, MAT.rope); band.position.y = y; band.rotation.set(Math.PI / 2 + rot * 0.15, 0, rot); g.add(band); }
-  for (let i = 0; i < 7; i++) { const a = (i / 7) * TAU + 0.3; const ms = new THREE.Mesh(G.moss, MAT.moss); ms.position.set(Math.cos(a) * 0.25, 0.04, Math.sin(a) * 0.25); ms.scale.set(1 + (i % 3) * 0.25, 0.55, 1); g.add(ms); }
+  // 縄の帯 2 本・苔 7 つはそれぞれ 1 つの形にまとめて使い回す（杭 1 本で描画の呼び出し 9 回 → 2 回。改善 159）
+  if (!pegExtra) {
+    pegExtra = {
+      rope: mergeParts([[0.46, 0.3], [0.5, -0.3]].map(([y, rot]) => [G.pegRope, mat4(0, y, 0, 1, 1, 1, Math.PI / 2 + rot * 0.15, 0, rot)])),
+      moss: mergeParts(Array.from({ length: 7 }, (_, i) => { const a = (i / 7) * TAU + 0.3; return [G.moss, mat4(Math.cos(a) * 0.25, 0.04, Math.sin(a) * 0.25, 1 + (i % 3) * 0.25, 0.55, 1)]; })),
+    };
+    SHARED_GEO.add(pegExtra.rope); SHARED_GEO.add(pegExtra.moss);
+  }
+  g.add(new THREE.Mesh(pegExtra.rope, MAT.rope)); g.add(new THREE.Mesh(pegExtra.moss, MAT.moss));
   const glow = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.035, 8, 40).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff0c0, transparent: true, opacity: 0 }));
   glow.position.y = 0.36; g.add(glow); g.userData.glow = glow;
   g.add(blob(0.42, 0.9));
@@ -252,19 +263,51 @@ function noteMat() {
   return _noteMat;
 }
 
-export function makeMush(id) {
-  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
-  const st = new THREE.Mesh(G.mushStem, MAT.mushStem); st.castShadow = true; body.add(st);
-  const cap = new THREE.Mesh(G.mushCap, MAT.caps[id % 3]); cap.castShadow = true; body.add(cap);
-  body.add(new THREE.Mesh(capRimGeo(), MAT.capRim));
-  const r = makeRng(id * 97 + 3);
+// かさの斑点 5 つを 1 つの形にまとめる（1 匹で描画の呼び出しが 5 回 → 1 回）。並びは id から決まり、8 通りを使い回す（SHARED_GEO）
+const SPOTS = new Map();
+// 同じ材質の部品をまとめる: parts は [形, 行列] の列（位置と法線だけを持つ 1 つの形にする）
+function mergeParts(parts) {
+  const ix = (g) => (g.index ? g.index.array : Array.from({ length: g.attributes.position.count }, (_, i) => i)); // 番号の無い形（Icosahedron など）は順に並べる
+  const total = parts.reduce((a, [g]) => a + g.attributes.position.count, 0), itotal = parts.reduce((a, [g]) => a + ix(g).length, 0);
+  const P = new Float32Array(total * 3), N = new Float32Array(total * 3), I = new Uint32Array(itotal);
+  const v = new THREE.Vector3(), nm = new THREE.Matrix3(); let vo = 0, io = 0;
+  for (const [src, m] of parts) {
+    const pos = src.attributes.position, nor = src.attributes.normal, idx = ix(src), n = pos.count;
+    nm.getNormalMatrix(m);
+    for (let i = 0; i < n; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(m); P[(vo + i) * 3] = v.x; P[(vo + i) * 3 + 1] = v.y; P[(vo + i) * 3 + 2] = v.z;
+      v.fromBufferAttribute(nor, i).applyMatrix3(nm).normalize(); N[(vo + i) * 3] = v.x; N[(vo + i) * 3 + 1] = v.y; N[(vo + i) * 3 + 2] = v.z;
+    }
+    for (let j = 0; j < idx.length; j++) I[io + j] = idx[j] + vo;
+    vo += n; io += idx.length;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setIndex(new THREE.BufferAttribute(I, 1));
+  g.computeBoundingSphere();
+  return g;
+}
+const mat4 = (x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(sx, sy, sz));
+export function spotsGeo(id) {
+  const key = id % 8;
+  if (SPOTS.has(key)) return SPOTS.get(key);
+  const r = makeRng(key * 97 + 3), o = new THREE.Object3D(), mats = [];
   for (let i = 0; i < 5; i++) {
     const a = r.next() * TAU, el = 0.35 + r.next() * 0.5;
-    const s = new THREE.Mesh(G.spot, MAT.spot);
-    s.position.set(Math.cos(a) * 0.29 * Math.cos(el * 0.9), 0.3 + Math.sin(el) * 0.17, Math.sin(a) * 0.29 * Math.cos(el * 0.9)).multiplyScalar(1);
-    s.scale.set(1, 0.4, 1); s.lookAt(0, -0.5, 0); body.add(s);
+    o.position.set(Math.cos(a) * 0.29 * Math.cos(el * 0.9), 0.3 + Math.sin(el) * 0.17, Math.sin(a) * 0.29 * Math.cos(el * 0.9));
+    o.scale.set(1, 0.4, 1); o.rotation.set(0, 0, 0); o.lookAt(0, -0.5, 0); o.updateMatrix(); mats.push(o.matrix.clone());
   }
-  const me = eyes(body, 0.17, 0.12, 0.055, 0.45);
+  const g = mergeParts(mats.map((m) => [G.spot, m])); SHARED_GEO.add(g); SPOTS.set(key, g);
+  return g;
+}
+
+export function makeMush(id) {
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  // 影は足もとの影の板（blob）で描くので、軸とかさは影を落とさない（影の描画が 28 匹×2 回ぶん増えていた。改善 159）
+  const st = new THREE.Mesh(G.mushStem, MAT.mushStem); body.add(st);
+  const cap = new THREE.Mesh(G.mushCap, MAT.caps[id % 3]); body.add(cap);
+  body.add(new THREE.Mesh(capRimGeo(), MAT.capRim));
+  body.add(new THREE.Mesh(spotsGeo(id), MAT.spot));
+  const me = eyes(body, 0.17, 0.12, 0.055, 0.45, true);
   // 口: ふだんは小さなにっこり、自機が近いと「お」の口（驚き）
   const sm = new THREE.Mesh(G.smile, MAT.eye); sm.position.set(0, 0.115, 0.152); sm.rotation.z = Math.PI; sm.scale.setScalar(0.32); body.add(sm);
   const oh = new THREE.Mesh(G.ohMouth, MAT.mouth); oh.position.set(0, 0.11, 0.155); oh.scale.set(0.4, 0.5, 0.4); oh.visible = false; body.add(oh);
@@ -285,7 +328,7 @@ export function makeBeetle() {
   const legs = [];
   for (let i = 0; i < 3; i++) for (const sd of [-1, 1]) { const l = new THREE.Mesh(G.leg, MAT.beetleDark); l.position.set(sd * 0.32, 0.08, 0.15 - i * 0.15); l.rotation.z = sd * 1.1; l.userData = { i, sd, z: 0.15 - i * 0.15 }; body.add(l); legs.push(l); } // i: 0 前（+z が顔の向き）・1 中・2 後ろ
   // 憎めない悪役の顔（2D と同じ）: 白目・黒目・ハイライト・への字の眉
-  eyes(body, 0.32, 0.33, 0.1, 1.05);
+  eyes(body, 0.32, 0.33, 0.1, 1.05, true);
   for (const sd of [-1, 1]) { const br = new THREE.Mesh(G.brow, MAT.eye); br.position.set(sd * 0.11, 0.43, 0.36); br.rotation.z = sd * 0.35; body.add(br); }
   g.add(blob(0.48));
   g.userData.body = body; g.userData.legs = legs;

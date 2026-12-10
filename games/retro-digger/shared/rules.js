@@ -368,6 +368,13 @@ export function hopPose(anim) {
   const slide = u < HOP_CONTACT ? 0.5 - u / HOP_CONTACT : -0.5 + (0.5 - 0.5 * Math.cos(Math.PI * (u - HOP_CONTACT) / (1 - HOP_CONTACT)));
   return { lift, sy, sx: 1 / Math.sqrt(sy), sink, u, air: u >= HOP_CONTACT, slide };
 }
+// 着地の土ぼこり（自走 142 回目: 跳ねの着地でつぶれるだけで、地面に何も起きなかった）。跳ねの周期の 0〜LAND_DUST_SPAN で
+// 足元から左右へ広がって薄れる。返り値 null か { k: 広がり 0〜1, a: 濃さ 0〜1 }。w は跳ねの強さ（hopScaled と同じ）
+export const LAND_DUST_SPAN = 0.5;
+export function landDust(u, w = 1) {
+  if (!(w > 0.05) || u < 0 || u >= LAND_DUST_SPAN) return null;
+  const k = u / LAND_DUST_SPAN; return { k, a: Math.min(1, w) * (1 - k) ** 1.5 * Math.min(1, k * 12 + 0.25) };
+}
 // 跳ねの周期を進む速さに結びつける（12/9 自走 125 回目: 周期 0.39 秒の一定で、ゆっくりでも速くても同じ回数跳ね、
 // 1 コマで高さが最大 0.25 動いていた）。返り値は anim を進める倍率（1 で π/8 秒に 1 回）。
 // 基準の速さで 0.72（1 回 0.55 秒・2D で 1.4 セル進む）、列で足踏みして止まると 0.45（0.87 秒）、速いときは 0.83 まで。

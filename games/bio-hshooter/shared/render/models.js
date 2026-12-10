@@ -292,9 +292,11 @@ export function buildPlayer() {
   addOutline(body, 0.02, 1, 0x0f4a66); // 黒い背景でも形が読めるよう、自機だけ輪郭線を暗い水色に
   // ばね: 上下の速度で機体を傾け（ロール）、機首を少し上げ下げ（ピッチ）、前後の速度で炎の長さ
   const roll = { x: 0, v: 0 }, pitch = { x: 0, v: 0 }, thrust = { x: 0.5, v: 0 };
-  let chargeVis = 0, scare = 0, accX = 0, lastVx = 0, idle = 0;
+  let chargeVis = 0, scare = 0, accX = 0, lastVx = 0, idle = 0, glow = 0;
+  const gulp = { x: 0, v: 0 }; // 動き 23 番（自走 186）: アイテムを飲み込んだ瞬間に機体がひと呼吸ふくらむ（体積を保つばね）
   return {
     obj: g, body, // body は測定用（tools/motion.mjs: 傾きの記録）
+    gulp(k = 1) { gulp.v += 5.5 * k; glow = Math.max(glow, k); }, // 取ったアイテムが機体に届いたコマに world.js が呼ぶ
     anim(p, t, a = 1, dt = 1 / 60, ctx = {}) {
       const vx = ctx.vx || 0, vy = ctx.vy || 0, M = materials();
       // 動き 7 番（自走 151）: 止まっていると、0.3 秒ほどで機体がゆっくり浮き沈みし（周期の違う正弦 2 つ）、わずかに揺れる＝生きて浮かんでいる待機。動き出すとすぐ消える（当たり判定は動かさない、最大 0.05u）
@@ -312,6 +314,7 @@ export function buildPlayer() {
       M.canopy.emissiveIntensity = 1 + chargeVis * 1.6 + scare * (0.8 + 0.8 * Math.sin(t * 55));
       chargeOrb.visible = chargeVis > 0.04;
       if (chargeOrb.visible) { const k = 0.12 + chargeVis * 0.42 + Math.sin(t * 40) * 0.025 * chargeVis; chargeOrb.scale.setScalar(k); chargeOrb.material.uniforms.opacity.value = 0.3 + chargeVis * 0.6; }
+      { const gy = spring(gulp, 0, 26, dt, 0.42); body.scale.set(...squashY(1 + Math.max(-0.12, Math.min(0.16, gy)), 0.5)); glow *= Math.exp(-9 * dt); M.canopy.emissiveIntensity += glow * 1.4; }
       g.visible = p.alive && !(p.inv > 0 && Math.floor(t * 20) % 2 === 0);
     },
   };

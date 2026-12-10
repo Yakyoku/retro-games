@@ -400,7 +400,7 @@ export class Renderer3D {
       const on = new Set(g.rope.anchors.map((x) => x.peg));
       if (this.pegSt && this.pegSt.g !== g.def) this.pegSt = null;
       this.pegSt = this.pegSt || Object.assign(makePegs(), { g: g.def }); const pel = stepPegs(this.pegSt, on, this.lastDt || 1 / 60); // ラインが掛かった杭はぷるんとふくらむ
-      this.pegs.forEach((p, i) => { p.userData.glow.material.opacity = on.has(i) ? 0.5 + 0.3 * Math.sin(t * 8) : 0; const r = ringOut(pel.get(i), PEG_POP); p.scale.set(1 + r, 1 - r * 0.4, 1 + r); p.rotation.z = ringOut(this.pegSt.off.get(i), PEG_TWANG); /* 外れた杭ははじかれて根もとを軸に揺れる */ });
+      this.pegs.forEach((p, i) => { p.userData.glow.material.opacity = on.has(i) ? 0.5 + 0.3 * Math.sin(t * 8) : 0; p.userData.glow.visible = on.has(i); /* 不透明度 0 でも描画の呼び出しは数えられるので隠す */ const r = ringOut(pel.get(i), PEG_POP); p.scale.set(1 + r, 1 - r * 0.4, 1 + r); p.rotation.z = ringOut(this.pegSt.off.get(i), PEG_TWANG); /* 外れた杭ははじかれて根もとを軸に揺れる */ });
       // 回収対象
       const tmp = { x: 0, y: 0 };
       this.fright = this.fright || makeFright(); // 驚きは近い子から 0.15 秒遅れて仲間へ伝わる

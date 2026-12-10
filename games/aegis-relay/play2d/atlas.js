@@ -30,7 +30,7 @@ export function createAtlas(R) {
     };
     if (rims.has(key) || halos.has(key)) {
       const u = makeCanvas(px, px), uc = u.getContext('2d');
-      if (rims.has(key)) outline('#14040c', Math.max(1, 0.85 * sc), 0.9, uc);
+      if (rims.has(key)) { outline('#ff4fa8', Math.max(1.5, 1.55 * sc), 0.3, uc); outline('#14040c', Math.max(1, 0.85 * sc), 0.9, uc); } /* 177 回目: 暗赤の縁の外にうすいマゼンタの光（暗い星雲で輪郭が沈まない。味方はシアン） */
       else { outline('#7fe6ff', Math.max(1.5, 1.5 * sc), 0.22, uc); outline('#04122a', Math.max(1, 0.7 * sc), 0.85, uc); }
       uc.globalAlpha = 1; uc.drawImage(cv, 0, 0); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, px, px); c.drawImage(u, 0, 0); freeCanvas(u);
     }

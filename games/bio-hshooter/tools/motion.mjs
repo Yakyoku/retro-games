@@ -238,12 +238,13 @@ const res = await p.evaluate(async (FPS) => {
       for (const [dx, dy] of [[2.4, 0], [-2.0, 1.2], [0.5, -2.3]]) {
         const s = fresh(0); s.player.enter = 0; s.player.x = 10; s.player.y = 9;
         s.items.push({ id: 900000 + it.length, kind: 'S', x: 10 + dx, y: 9 + dy, px: 10 + dx, py: 9 + dy, t: 0 });
-        let prev = null, jump = 0, lastD = null, gone = false;
+        let prev = null, jump = 0, lastD = null, gone = false, gulp = 0, vol = 0;
         run(s, fps, 1.0, null, () => { const m = W.itemObjs.get(900000 + it.length);
+          { const sc = W.player.body.scale; gulp = Math.max(gulp, sc.y - 1); vol = Math.max(vol, Math.abs(sc.x * sc.y * sc.z - 1)); }
           if (!m) { gone = true; return; }
           const x = m.position.x, y = m.position.y; if (prev) jump = Math.max(jump, Math.hypot(x - prev[0], y - prev[1])); prev = [x, y];
-          lastD = Math.hypot(x - W.player.obj.position.x, y - W.player.obj.position.y) * (m.scale.x > 0.05 ? 1 : 0) || lastD; });
-        it.push({ dx, dy, picked: gone, lastDistU: lastD == null ? null : +lastD.toFixed(2), itemJumpU: +jump.toFixed(3) });
+          if (m.scale.x > 0.05) lastD = Math.hypot(x - W.player.obj.position.x, y - W.player.obj.position.y); }); // 自走 186: 距離 0 を || で捨てていた
+        it.push({ dx, dy, picked: gone, lastDistU: lastD == null ? null : +lastD.toFixed(2), itemJumpU: +jump.toFixed(3), gulpY: +gulp.toFixed(3), gulpVolErr: +vol.toFixed(4) });
       }
       R.itemPickup = it;
     }

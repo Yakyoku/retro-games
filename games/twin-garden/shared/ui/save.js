@@ -100,3 +100,10 @@ export function lessonReached(g, ev, done) {
   for (const e of ev) if (e.type === 'stage' && !e.restart && e.index > g.startStage && e.index > done) done = e.index;
   return done;
 }
+
+/** 本番の到達面: 本番で新しい面に入った stage イベントがあれば、その面番号（1 始まり）まで到達にする（ほかは reached のまま） */
+export function arcadeReached(g, ev, reached) {
+  if (!g || g.mode !== 'arcade') return reached;
+  for (const e of ev) if (e.type === 'stage' && e.number > reached) reached = e.number;
+  return reached;
+}

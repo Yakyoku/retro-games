@@ -56,3 +56,23 @@ test('練習を途中でやめても、終えた課の数が残る（lessonReach
   const a = new Game({ difficulty: 'normal', seed: 1 });
   assert.equal(lessonReached(a, [{ type: 'stage', index: 3 }], 1), 1);
 });
+
+test('本番で次の面に入った時点で到達が増える（arcadeReached、途中でやめても面の練習に出る）', async () => {
+  const { Game } = await import('../shared/core/game.js');
+  const { arcadeReached } = await import('../shared/ui/save.js');
+  const g = new Game({ difficulty: 'normal', mode: 'arcade', startStage: 0, seed: 3 });
+  let r = arcadeReached(g, g.events, 1);
+  assert.equal(r, 1);
+  g.mush.forEach((m) => { m.alive = false; });
+  let guard = 0;
+  while (g.stageIndex < 1 && guard++ < 20000) {
+    if (g.phase === 'bonus' || g.mode === 'bonus') { g.bonusT = 0; }
+    g.step({ r: { x: 0, y: 0 }, b: { x: 0, y: 0 } }); r = arcadeReached(g, g.events, r);
+  }
+  assert.equal(g.stageIndex, 1);
+  assert.equal(r, 2);
+  // 本番以外・やり直しの同じ面では変えない
+  const p = new Game({ difficulty: 'normal', mode: 'stagePractice', startStage: 5, seed: 1 });
+  assert.equal(arcadeReached(p, p.events, 1), 1);
+  assert.equal(arcadeReached(g, [{ type: 'stage', number: 2, restart: true }], 2), 2);
+});

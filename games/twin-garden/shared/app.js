@@ -6,7 +6,7 @@ import { Game } from './core/game.js';
 import { FixedStepper } from './core/stepper.js';
 import { STAGES, LESSONS } from './core/stages.js';
 import { Input } from './ui/input.js';
-import { Store, lessonReached } from './ui/save.js';
+import { Store, lessonReached, arcadeReached } from './ui/save.js';
 import { buildMenu } from './ui/menus.js';
 import { Audio, playEvents } from './audio/audio.js';
 
@@ -89,6 +89,11 @@ export class App {
     // 練習は 4 課を続けて遊ぶので、1 課終えて次の課に進んだ時点で進みを保存する（途中でやめても次は続きから選べる）
     const done = lessonReached(this.game, ev, this.store.data.lessonsDone);
     if (done !== this.store.data.lessonsDone) { this.store.data.lessonsDone = done; this.store.save(); }
+    // 本番で新しい面に入った時点で到達を保存する（一時停止からタイトルへ戻っても、面の練習に出る）
+    if (this.game && this.game.mode === 'arcade') {
+      const R = this.store.data.reached, k = this.game.diffId, r = arcadeReached(this.game, ev, R[k]);
+      if (r !== R[k]) { R[k] = r; this.store.save(); }
+    }
     // ゲームパッドの振動（VR 中はコントローラーの振動を VR 側で鳴らす）
     if (!this.inXR) for (const e of ev) {
       if (e.type === 'capture' && e.items.length) this.input.rumble(Math.min(1, 0.25 + 0.08 * (e.n || 1)), 0.4, 70);

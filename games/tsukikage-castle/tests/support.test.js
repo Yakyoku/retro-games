@@ -570,3 +570,15 @@ test('設定・ポーズ・ゲームオーバーの一覧はスマホでも項�
   }
   assert.equal(ui.menuScale({ screen: 'paused', menu: { items } }, { w: 1000, h: 500 }, 0.3, {}), 0.3, 'VR の板は従来どおり');
 });
+
+test('地図の数字・凡例はスマホでも 10 CSS px 以上で描き、描き終えたら文字の最小を元に戻す', async () => {
+  const { UI, MAP_MIN_CSS } = await import('../shared/ui.js');
+  const ui = new UI(); ui.minText = 0; let seen = 0;
+  const dpr = 2, s = 640 / 1080;
+  ui.withMin(MAP_MIN_CSS * dpr, () => { seen = ui.fs(12 * s); });
+  assert.ok(seen / dpr >= MAP_MIN_CSS, `数字 ${(seen / dpr).toFixed(1)} CSS px`);
+  assert.equal(ui.minText, 0, '元に戻る');
+  ui.minText = 30; ui.withMin(MAP_MIN_CSS * dpr, () => { seen = ui.fs(12 * s); });
+  assert.equal(seen, 30, 'VR の最小のほうが大きければそちら'); assert.equal(ui.minText, 30);
+  assert.throws(() => ui.withMin(20, () => { throw new Error('x'); })); assert.equal(ui.minText, 30, '途中で失敗しても戻る');
+});

@@ -631,6 +631,7 @@ export function makeCaptive() {
     e.add(mesh(sph(0.016, 10, 8), black, 0, -0.004, 0.026, 1, 1.25, 0.5));
     e.add(mesh(sph(0.009, 8, 6), white, 0.008, 0.014, 0.032));
     for (const k of [-1, 0, 1]) { const l = mesh(box(0.012, 0.028, 0.006), black, k * 0.02, 0.058, 0.012); l.rotation.z = k * -0.4; e.add(l); }   // まつげ
+    const brow = joint(e, 0, 0.064, 0.012); brow.add(mesh(box(0.058, 0.014, 0.012), hair, 0, 0, 0)); e.userData.brow = brow; e.userData.s = s;   // 眉（表情で傾きと高さが変わる）
     eyes.push(e);
     head.add(mesh(sph(0.03, 12, 10), cheek, s * 0.095, -0.045, 0.12, 1, 0.6, 0.5));
   }
@@ -671,7 +672,7 @@ export function poseCaptive(m, s, dt) {
   let y = 0;
   u.bub.visible = s.state === 'scared' || (s.state === 'idle' && Math.sin(t * 0.8) > 0.6);
   u.thx.visible = !!s.thanks;
-  if (s.state !== 'run') { for (const l of u.legs) { set(l.hp, 0, 0, 0); set(l.kn, 0, 0, 0); } set(u.torso, 0, 0, 0); }
+  if (s.state !== 'run') { for (const l of u.legs) { set(l.hp, 0, 0, 0); set(l.kn, 0, 0, 0); } if (s.state !== 'worried') set(u.torso, 0, 0, 0); }
   if (s.state === 'run') {
     // 駆け寄る: 脚を大きく前後に、腕は逆に振る。少し前かがみで上下に弾む
     const ph = t * 15;
@@ -682,6 +683,11 @@ export function poseCaptive(m, s, dt) {
   } else if (s.state === 'scared') {
     for (const a of u.arms) { set(a.sh, -2.7, 0, a.s * (0.5 + Math.sin(t * 22) * 0.15), 20); set(a.el, -0.3, 0, 0); }
     set(u.head, 0, Math.sin(t * 18) * 0.15, 0); y = Math.abs(Math.sin(t * 14)) * 0.02;
+    u.face = 'oh';
+  } else if (s.state === 'worried') {
+    // テツがミスしたとき: 両手をほおの横へ、少し身を乗り出してテツの方を見る（心配の顔）
+    for (const a of u.arms) { set(a.sh, -1.0, 0, a.s * 0.15, 14); set(a.el, -2.0, 0, a.s * -0.3, 14); }   // 両手をほおの横へ（顔は隠さない）
+    set(u.torso, 0.08, 0, 0); set(u.head, -0.1, -(s.yaw || 0) * 0.4, Math.sin(t * 3) * 0.05); y = -0.02;
     u.face = 'oh';
   } else if (s.state === 'happy') {
     if (s.thanks) {   // テツの前で: 右手を大きく振り、左手は胸の前。小さく跳ねる
@@ -713,6 +719,9 @@ export function poseCaptive(m, s, dt) {
   u.blink -= dt; if (u.blink < 0) u.blink = 2 + (Math.sin(t * 7.3) * 0.5 + 0.5) * 2.5;
   u.eyeOpen = damp(u.eyeOpen ?? 1, u.face === 'oh' ? 1.2 : 1, 15, dt);
   for (const e of u.eyes) e.scale.y = u.blink < 0.1 ? 0.12 : u.eyeOpen;
+  // 眉: こわい・心配は内側が上がる八の字、笑顔は少し上がった弧、ふだんは水平に近い
+  const bw = s.state === 'worried' || s.state === 'scared' ? 1 : u.face === 'smile' ? -0.5 : 0.25;
+  for (const e of u.eyes) { const b = e.userData.brow; b.rotation.z = damp(b.rotation.z, e.userData.s * -0.42 * bw, 14, dt); b.position.y = damp(b.position.y, 0.064 + Math.max(0, bw) * 0.006 + (u.face === 'smile' ? 0.006 : 0), 14, dt); }
 }
 
 // ================================================================ 吹き出し（日本語。キャンバスに描いて板に貼る）

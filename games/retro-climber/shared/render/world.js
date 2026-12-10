@@ -656,7 +656,7 @@ export class World {
     if (this.captive && g.captive) {
       const c = g.captive;
       // 救出: 0.5 秒喜んでから、テツの前（0.75m 手前）まで駆け寄り、手を振って「ありがとう！」
-      let cx = c.x, st2 = g.phase === 'clear' || g.phase === 'rescue' || g.phase === 'ending' ? 'happy' : c.state, thanks = false, runDir = 0;
+      let cx = c.x, st2 = g.phase === 'clear' || g.phase === 'rescue' || g.phase === 'ending' ? 'happy' : g.phase === 'dying' ? 'worried' : c.state, thanks = false, runDir = 0;
       if (g.phase === 'rescue' || g.phase === 'ending') {
         if (this.rescueFrom == null) {
           const cp = st.captive && st.byId[st.captive.plat];   // 自分の足場の上だけを走る（テツが下の段なら、その真上の端まで来て手を振る）

@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { TUNE3D as T, RULES } from './config.js';
 import { THEMES } from './stages.js';
 import { cellCenter, isOpen } from './game3d.js';
-import { inflateAmount, inflateRecovering, airPunch, crushPose, emergePose, spreadOffsets, popPose, POP_SWELL, rockPose3d } from './rules.js';
+import { inflateAmount, inflateRecovering, airPunch, crushPose, emergePose, spreadOffsets, popPose, POP_SWELL, rockPose3d, popupPose } from './rules.js';
 import { makeChaser, makeFire, poseEnemy, makeRock, makeNozzle, poseNozzleHand, disposeTree } from './models3d.js';
 
 const C = T.cell, H = T.height;
@@ -491,8 +491,9 @@ export function createWorld3D(renderer, { quality = 'high' } = {}) {
       const hit = /HIT/.test(p.text);
       if (!s) { s = textSprite(p.text, hit ? '#ffffff' : p.big ? '#ffe66b' : '#ffffff'); scene.add(s); popups.set(p, s); }
       if (hit) s.material.color.setHSL((p.t * 1.6) % 1, 0.95, 0.65); // 複数撃破は色が変わる
-      s.position.set(p.x, p.y + p.t * 0.6, p.z); s.material.opacity = Math.min(1, (1.4 - p.t) * 2);
-      const sc = p.big ? 1.2 : 0.8; s.scale.set(sc * s.userData.aspect, sc, 1);
+      const PP = popupPose(p.t, 1.4); // 12/10: つぶれて飛び出し、ゆっくり止まる（2D と同じ関数）
+      const sc = p.big ? 1.2 : 0.8; s.scale.set(sc * s.userData.aspect * PP.sx, sc * PP.sy, 1);
+      s.position.set(p.x, p.y + PP.rise * 0.84 + sc * (PP.sy - 1) / 2, p.z); s.material.opacity = Math.min(1, (1.4 - p.t) * 2);
     }
     for (const [p, s] of popups) if (!liveP.has(p)) { scene.remove(s); s.material.map.dispose(); popups.delete(p); }
     // 破裂の光の輪（広がりながら消える。カメラの方を向く）

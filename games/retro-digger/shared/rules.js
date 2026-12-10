@@ -619,3 +619,17 @@ export function camKick(age, amp, f = 7, zeta = 0.55) {
   const u = -Math.exp(-zeta * w * age) * Math.sin(wd * age) / peak; // 0 から始まり下へ amp まで沈み、ばねで戻る
   return { y: amp * u, pitch: amp * 0.6 * u };
 }
+
+// 12/10: 得点の文字のアニメ原則。出だしは横につぶれてから縦に伸びて飛び出し（つぶれと伸び・予備動作）、
+// 上昇は速く出てゆっくり止まる（スローアウト）、止まる手前で 1 回だけ大きさが行き過ぎて戻る（フォロースルー）
+export function popupPose(t, life = 1.2) {
+  const k = Math.max(0, Math.min(1, t / life));
+  const kr = Math.max(0, Math.min(1, (t - 0.08) / (life - 0.08)));
+  const rise = t < 0.08 ? -0.06 * Math.sin(Math.PI * t / 0.08) : 1 - Math.pow(1 - kr, 3); // ためで少し沈み、0→1 を速く出てゆっくり止まる
+  let sx = 1, sy = 1;
+  const a = t / 0.08, b = (t - 0.08) / 0.22;
+  if (t < 0.08) { sx = 1 + 0.35 * a; sy = 0.6 + 0.2 * a; } // ためて横につぶれる
+  else if (t < 0.3) { const d = Math.exp(-4 * b) * Math.cos(Math.PI * 1.5 * b); sx = 1 - 0.21 * d; sy = 1 + 0.4 * d; } // 縦に伸びて飛び出し、ばねで戻る
+  const sc = 1 + 0.08 * Math.sin(Math.min(1, Math.max(0, (t - 0.3) / 0.25)) * Math.PI) * (t > 0.3 ? 1 : 0); // 止まり際の小さなふくらみ
+  return { rise, sx: sx * sc, sy: sy * sc, alpha: Math.min(1, (1 - k) * 2.5) };
+}

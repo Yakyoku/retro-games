@@ -1,7 +1,7 @@
 // 2D の描画（Canvas 2D・ベクター）。画素を拡大せず、表示解像度（devicePixelRatio 込み）でそのまま描くので 4K でも輪郭が崩れない。
 // 土の層は面ごと・大きさが変わったときだけ描き直し、掘削跡は増えた分だけ足す（毎フレーム全体を作り直さない）。
 import { THEMES } from './stages.js';
-import { inflateAmount, inflateRecovering, airPunch, HOP_CONTACT_SEC, hopPose, makeSway, swayStep, blendTo, spreadOffsets, tunnelLimit, smokeLag, popPose, POP_SWELL, motionTrack, responsePose, rockLandPose, rockFallStretch, wallSqueeze, wallSqueezeSides, lookEase, angerEase } from './rules.js';
+import { popupPose, inflateAmount, inflateRecovering, airPunch, HOP_CONTACT_SEC, hopPose, makeSway, swayStep, blendTo, spreadOffsets, tunnelLimit, smokeLag, popPose, POP_SWELL, motionTrack, responsePose, rockLandPose, rockFallStretch, wallSqueeze, wallSqueezeSides, lookEase, angerEase } from './rules.js';
 import { edgeOpen } from './game2d.js';
 import { RULES, TUNE2D } from './config.js';
 import { PAL, drawHero, drawChaser, drawFire, drawRock, drawFlame, turnTrack } from './sprites2d.js';
@@ -350,14 +350,15 @@ export function createRenderer2D(canvas) {
     // 得点の表示
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     for (const p of g.popups) {
-      const k = p.t / 1.2;
-      ctx.globalAlpha = Math.min(1, (1 - k) * 2.5);
+      const PP = popupPose(p.t, 1.2), k = PP.rise;
+      ctx.globalAlpha = PP.alpha;
       ctx.font = `800 ${Math.round(S * (p.big ? 0.62 : 0.44))}px ui-monospace, "Cascadia Mono", Consolas, monospace`;
       // 盤の端で文字が切れないよう、横位置を盤の内側に収める
       const half = ctx.measureText(p.text).width / 2 + S * 0.15;
       const px = Math.max(ox + half, Math.min(ox + boardRef.cols * S - half, X(p.x)));
-      ctx.lineWidth = S * 0.1; ctx.strokeStyle = '#1a0d05'; ctx.strokeText(p.text, px, Y(p.y) - S * (0.4 + k * 0.7));
-      ctx.fillStyle = p.hit > 1 ? `hsl(${(p.t * 600) % 360}, 95%, 65%)` : p.big ? '#ffe66b' : '#fff'; ctx.fillText(p.text, px, Y(p.y) - S * (0.4 + k * 0.7));
+      const py = Y(p.y) - S * (0.4 + k * 0.7); ctx.save(); ctx.translate(px, py + S * 0.2); ctx.scale(PP.sx, PP.sy); // 足元を支点につぶれ・伸び
+      ctx.lineWidth = S * 0.1; ctx.strokeStyle = '#1a0d05'; ctx.strokeText(p.text, 0, -S * 0.2);
+      ctx.fillStyle = p.hit > 1 ? `hsl(${(p.t * 600) % 360}, 95%, 65%)` : p.big ? '#ffe66b' : '#fff'; ctx.fillText(p.text, 0, -S * 0.2); ctx.restore();
     }
     ctx.globalAlpha = 1;
     // 開始前の待機（敵の目が点滅）＝ drawChaser 内。ステージ名

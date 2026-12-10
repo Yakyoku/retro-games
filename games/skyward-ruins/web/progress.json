@@ -1,6 +1,6 @@
 {
  "game": "Skyward Ruins",
- "updated": "2026-12-10T07:00:00Z",
+ "updated": "2026-12-10T07:30:00Z",
  "method": "Unity の WebGL 版は未ビルド（Unity ライセンス未設定）のため、ゲームそのものはまだ操作できない。現時点の採点は、共通のゲーム論理（C#）をボットに 30 分遊ばせ、その場面を実際のドット絵・3D モデルで Playwright の Chromium に合成して撮った画面と、テスト結果・公開ページの表示確認にもとづく。Unity での表示・操作が確かめられない観点は低めに付けている。",
  "criteria": [
   {
@@ -40,11 +40,11 @@
   {
    "id": "play3d",
    "name": "3D / VR",
-   "score": 6,
-   "reason": "12/10 偽の XRSession（左右の目 800×800 の姿勢を毎フレーム返す、頭は高さ 1.6m で静止）を受け入れさせて、実ビルドが VR に入るところまでヘッドレスで確認（tools/webgl-shots.mjs の xrvr）：requestReferenceSpace(local-floor) → VR のフレームループが回り（5 秒で 83 フレーム、ソフトウェア描画で約 4fps）、左右の目に同じ場面が描かれる。VR のタイトルは「VR で遊ぶ（3D）」だけ（2D は隠れる）、プレイでは製図台のように起こした盤面と浮いた HUD、一時停止に「視点リセット」「VR を終了する」と Quest の操作説明が出る。コンソールのエラー 0（tools/preview/ci/webxr-session-run48433810254.png）。この撮影で、タイトルの「VR を開始しています…」の文字が UIRoot の下に移されたまま消されず、ゲーム中・一時停止にも残り、タイトルに戻るたびに増える不具合を見つけて直した（次のビルドで確認）。頭の動き・両眼の立体感・コントローラー・酔いにくさは Quest 3 でないと分からない。 12/10 ヘッドレスで WebXR を確かめる仕組みを足した（tools/webgl-shots.mjs の xr：偽の navigator.xr が immersive-vr に対応と答え、requestSession を記録して断る）。実ビルドで ①対応の判定（isSessionSupported を immersive-vr・immersive-ar の順に問い合わせ）②右上の「VR を開始」ボタンとメニューの「VR を開始」③設定に VR 専用の行（盤面の大きさ・周辺減光・補助レーダー）が出る ④開始で requestSession(immersive-vr, required local-floor, optional hand-tracking) が呼ばれる、を確認（tools/preview/ci/webxr-fake-run48433810254.png）。⑤断られたとき、WebXR Export は Unity に知らせないため「VR を開始しています…」が残り続けていた → 6 秒たっても VR にならなければ「VR が始まりませんでした（ブラウザが断った等）。もう一度選ぶか、3D で遊べます」と案内するよう直した（次のビルドで確認）。12/9 の Unity ビルドを tools/webgl-shots.mjs で操作し、3D の画面（立体の木・道・遺跡の門・自機・照準・HUD）が描かれ、撃って得点が入ることを初めて撮影で確認。一時停止メニュー（視点の切り替えあり）も表示。ヘッドレス（ソフトウェア描画）の fps は 3D 15.6・2D 50.9 で、3D の重さは GPU のある実機で要確認。WebXR の両眼表示・頭部追跡・Quest 3 は未確認。",
-   "plan": "①次のビルドで xr の撮影を取り直し、断られたときの案内を確認 ②偽の XRSession を返して VR 中の描画が始まるか（フレームループ）まで確かめられるか試す ③Quest 3 で盤面の傾き・大きさ・両眼の照準・トリガー・酔いにくさを確認（週末の実機確認）",
-   "claudeCap": 6,
-   "updated": "2026-12-10T07:00:00Z"
+   "score": 7,
+   "reason": "12/10 偽のコントローラー（xr-standard の gamepad、左右の手の位置つき）を偽の XRSession に足し、VR で実際に遊べるかをヘッドレスで確認（tools/webgl-shots.mjs の xrvrpad、tools/preview/ci/webxr-controllers-run48433810254.png）：左スティックを右に倒すと自機が盤面の右端へ、左に倒すと左へ動き、右トリガーを押し続けると対空弾が出て得点が 0→400 に増えた。両手からメニューを指す光線が描かれ、光線が当たった項目が選ばれる（タイトルでは下の「ハイスコア」を指していた）。コンソールのエラー 0。 12/10 偽の XRSession（左右の目 800×800 の姿勢を毎フレーム返す、頭は高さ 1.6m で静止）を受け入れさせて、実ビルドが VR に入るところまでヘッドレスで確認（tools/webgl-shots.mjs の xrvr）：requestReferenceSpace(local-floor) → VR のフレームループが回り（5 秒で 83 フレーム、ソフトウェア描画で約 4fps）、左右の目に同じ場面が描かれる。VR のタイトルは「VR で遊ぶ（3D）」だけ（2D は隠れる）、プレイでは製図台のように起こした盤面と浮いた HUD、一時停止に「視点リセット」「VR を終了する」と Quest の操作説明が出る。コンソールのエラー 0（tools/preview/ci/webxr-session-run48433810254.png）。この撮影で、タイトルの「VR を開始しています…」の文字が UIRoot の下に移されたまま消されず、ゲーム中・一時停止にも残り、タイトルに戻るたびに増える不具合を見つけて直した（次のビルドで確認）。頭の動き・両眼の立体感・コントローラー・酔いにくさは Quest 3 でないと分からない。 12/10 ヘッドレスで WebXR を確かめる仕組みを足した（tools/webgl-shots.mjs の xr：偽の navigator.xr が immersive-vr に対応と答え、requestSession を記録して断る）。実ビルドで ①対応の判定（isSessionSupported を immersive-vr・immersive-ar の順に問い合わせ）②右上の「VR を開始」ボタンとメニューの「VR を開始」③設定に VR 専用の行（盤面の大きさ・周辺減光・補助レーダー）が出る ④開始で requestSession(immersive-vr, required local-floor, optional hand-tracking) が呼ばれる、を確認（tools/preview/ci/webxr-fake-run48433810254.png）。⑤断られたとき、WebXR Export は Unity に知らせないため「VR を開始しています…」が残り続けていた → 6 秒たっても VR にならなければ「VR が始まりませんでした（ブラウザが断った等）。もう一度選ぶか、3D で遊べます」と案内するよう直した（次のビルドで確認）。12/9 の Unity ビルドを tools/webgl-shots.mjs で操作し、3D の画面（立体の木・道・遺跡の門・自機・照準・HUD）が描かれ、撃って得点が入ることを初めて撮影で確認。一時停止メニュー（視点の切り替えあり）も表示。ヘッドレス（ソフトウェア描画）の fps は 3D 15.6・2D 50.9 で、3D の重さは GPU のある実機で要確認。WebXR の両眼表示・頭部追跡・Quest 3 は未確認。",
+   "plan": "①次のビルドで xr・xrvr・xrvrpad を撮り直し、断られたときの案内と「VR を開始しています…」が残らないことを確認 ②偽の頭の向きを動かして、視点リセット・盤面の追従を確かめる ③Quest 3 で両眼の立体感・頭の追跡・トリガーの手応え・酔いにくさを確認（週末の実機確認）",
+   "claudeCap": 7,
+   "updated": "2026-12-10T07:30:00Z"
   },
   {
    "id": "sound",
@@ -1374,6 +1374,21 @@
     "stages": 9,
     "play2d": 6,
     "play3d": 6,
+    "sound": 8,
+    "ui": 6,
+    "stability": 6,
+    "release": 3
+   }
+  },
+  {
+   "at": "2026-12-10T07:30:00Z",
+   "what": "偽の VR コントローラーで実ビルドを操作：左スティックで自機が左右に動き、右トリガーで撃って得点が増えることを確認 → 3D の遊び 6→7",
+   "scores": {
+    "character": 9,
+    "mechanics": 9,
+    "stages": 9,
+    "play2d": 6,
+    "play3d": 7,
     "sound": 8,
     "ui": 6,
     "stability": 6,

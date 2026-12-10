@@ -429,6 +429,7 @@ export function createActors(R, A, fx, terrain) {
       c.fillStyle = moodC(m, WHITE, MADW); c.beginPath(); c.arc(ex, ey, r * (1 + 0.08 * m), 0, TAU); c.fill();
       c.fillStyle = moodC(m, [120, 14, 30], [208, 24, 24]); /* 158 回目: ふだんの瞳も暗い赤（味方の ARC の丸い青い目と分ける） */ c.beginPath(); c.arc(ex + (dx / d) * r * 0.42, ey + (dy / d) * r * 0.42, r * 0.5, 0, TAU); c.fill();
       c.fillStyle = '#fff'; c.beginPath(); c.arc(ex + (dx / d) * r * 0.42 - r * 0.18, ey + (dy / d) * r * 0.42 - r * 0.2, r * 0.16, 0, TAU); c.fill();
+      if (!two) { c.save(); c.beginPath(); c.arc(ex, ey, r * 1.22, 0, TAU); c.clip(); const lt = ey - r * lerp(0.42, 0.12, m); c.fillStyle = '#0a0612'; c.beginPath(); c.moveTo(ex - r * 1.3, lt - r * 0.18); c.lineTo(ex + r * 1.3, lt + r * 0.18 * (m * 2 - 1)); c.lineTo(ex + r * 1.3, ey - r * 1.4); c.lineTo(ex - r * 1.3, ey - r * 1.4); c.closePath(); c.fill(); c.restore(); } // 169 回目: 一つ目の敵にも上まぶた（半分閉じた鋭い目。突進・射撃の前はさらに下がる）。二つ目の敵のまゆと目の描き方をそろえる
       if (two) { c.fillStyle = '#0a0612'; c.beginPath(); c.moveTo(ex - sd * r * 1.3, ey - r * lerp(0.3, -0.05, m)); c.lineTo(ex + sd * r * 1.3, ey - r * 1.5); c.lineTo(ex - sd * r * 1.3, ey - r * 1.5); c.closePath(); c.fill(); } // まゆ（内側が下がる: 158 回目 ふだんからつり目ぎみの敵の顔に。突進の前はもっと怒る）
     }
   }

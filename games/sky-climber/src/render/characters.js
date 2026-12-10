@@ -386,7 +386,15 @@ export class ClimberModel {
       const want = this.restS ? (this.restS === 'L' ? 0.04 : -0.04) : 0; this.restX = (this.restX || 0) + (want - (this.restX || 0)) * (1 - Math.exp(-dt * 3)); hipT.x += this.restX; }
     if (mode === 'joy') hipT.y = Math.max(hipT.y, (st.floorY ?? -99) + 0.95 + Math.abs(Math.sin(this.t * 6)) * 0.1);
     if (this.first) { sp.hips.snap(hipT); this.prevHip.copy(hipT); this.first = false; }
-    const hip = sp.hips.step(hipT, dt, held === 1 ? 1.4 : 2.6, held === 1 ? 0.35 : 0.7).clone().add(this.lift).add(V(-this.diag * 0.12, 0, 0)); /* 手が届かない分の寄せはばねを通さずに足す（ばねを通すと遅れて、つかんだ直後に手が浮いた） */
+    /* 高い足場に置いた足は腰を壁から押し出す（179 回目: 脚をたたみきれず、足が足場の 4〜5cm 下・奥に残っていた＝4 棟目で 2cm 超え 37 回・最大 6.6cm）。
+       前の tick の股関節と足場の距離が脚のたたみの下限（脚の長さの 0.66 倍）より短ければ、その差だけ腰を前（+z）へ出す。腰のばねを通さず 0.05 秒で追う */
+    { let need = 0, allow = 0.12; const minD = (this.lenLeg[0] + this.lenLeg[1]) * 0.66 + 0.005, maxD = (this.lenLeg[0] + this.lenLeg[1]) * 0.98;
+      for (const S of ['L', 'R']) { const f = this.feet && this.feet[S], th = this.thighPrev && this.thighPrev[S]; if (!f || !th || !f.target || f.dangle || mode !== 'climb') continue;
+        const dx = th.x - f.target.x, dy = th.y - f.target.y, dz = th.z - f.target.z, r2 = minD * minD - dx * dx - dy * dy, q2 = maxD * maxD - dx * dx - dy * dy; if (r2 > 0) need = Math.max(need, Math.sqrt(r2) - dz);
+        allow = Math.min(allow, q2 > 0 ? Math.sqrt(q2) - dz : 0); }   /* もう片方の足場から脚が届かなくなるほどは出さない（出しすぎると反対の足がぶら下がり、足場にいる足の時間が半分になった） */
+      need = need > 0.012 ? Math.min(need, Math.max(0, allow)) : 0;   /* いつもの姿勢でも下限のすぐ内側にいることが多く、わずかな押し出しが常にかかって反対の足がぶら下がった（押し出し 93% の時間）ので、1.2cm を超えて足りないときだけ */
+      this.kneeZ = (this.kneeZ || 0) + ((need > 0 ? Math.min(0.12, need + (this.kneeZ || 0)) : 0) - (this.kneeZ || 0)) * (1 - Math.exp(-dt * 20)); }
+    const hip = sp.hips.step(hipT, dt, held === 1 ? 1.4 : 2.6, held === 1 ? 0.35 : 0.7).clone().add(this.lift).add(V(0, 0, this.kneeZ)).add(V(-this.diag * 0.12, 0, 0)); /* 手が届かない分の寄せはばねを通さずに足す（ばねを通すと遅れて、つかんだ直後に手が浮いた） */
     const up = shoulderC.clone().sub(hip).normalize();
     const torsoQ = new THREE.Quaternion().setFromUnitVectors(UP, up).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(lean + breath * 0.012 + fl.z * 2.5, twist + fl.x * 1.5, roll * 0.5, 'YXZ')));
     B.hips.position.copy(hip);
@@ -464,7 +472,7 @@ export class ClimberModel {
     // 脚
     for (const S of ['L', 'R']) {
       const sg = S === 'L' ? -1 : 1, f = this.feet[S];
-      const thigh = worldPos(B['thigh' + S]);
+      const thigh = worldPos(B['thigh' + S]); (this.thighPrev ||= {})[S] = thigh.clone().setZ(thigh.z - (this.kneeZ || 0));   /* 押し出す前の股関節（次の tick の押し出し量の計算用） */
       let dangle = !(st.feet && st.feet[S]);
       let tgt = st.feet && st.feet[S] ? V(st.feet[S].x, st.feet[S].y + 0.088, 0.13) : V(thigh.x + sg * 0.1, thigh.y - 0.76, 0.2 + Math.sin(this.t * 2 + sg) * 0.03);
       if (st.feet && st.feet[S] && tgt.distanceTo(thigh) > (this.lenLeg[0] + this.lenLeg[1]) * 1.02) dangle = true, tgt = V(thigh.x + sg * 0.1, thigh.y - 0.78, 0.22 + Math.sin(this.t * 2 + sg) * 0.03); /* 体を引き上げて足場に届かない足はぶら下げる（伸びきった脚で足場に張りつかない） */

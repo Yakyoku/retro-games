@@ -36,15 +36,15 @@ function weaverRotor(c) {
 }
 // スライサー: 回る刃の円盤と、静止した核
 function slicerDisc(c) {
-  const P = ['#fff0d0', '#ff9a4a', '#7a2c0a'];
-  for (let k = 0; k < 6; k++) { c.save(); c.rotate((k * TAU) / 6); plate(c, [-2.6, -6.2, 0.4, -9.4, 3.6, -7, 2.6, -5.6], ['#ffffff', '#ffd0a0', '#b85a1c'], { bev: 0.3, spec: 0.4, specA: 0.7 }); c.restore(); }
+  const P = ['#f0b0c0', '#a8203c', '#3a0412']; // 165 回目: 橙→暗い深紅（島の橙の砲台と分け、明るい桃色の敵弾がその上でも目立つよう暗めに）
+  for (let k = 0; k < 6; k++) { c.save(); c.rotate((k * TAU) / 6); plate(c, [-2.6, -6.2, 0.4, -9.4, 3.6, -7, 2.6, -5.6], ['#ffe0e6', '#d84a64', '#701020'], { bev: 0.3, spec: 0.4, specA: 0.7 }); c.restore(); }
   plate(c, circlePts(0, 0, 7, 7, 24), P, { spec: 0.3, specA: 0.5 });
-  c.lineWidth = 0.9; c.strokeStyle = 'rgba(60,20,4,.7)'; c.beginPath(); c.arc(0, 0, 5.2, 0, TAU); c.stroke();
-  for (let k = 0; k < 6; k++) { const a = (k * TAU) / 6 + 0.5; c.fillStyle = '#4a1a06'; c.beginPath(); c.arc(Math.cos(a) * 5.2, Math.sin(a) * 5.2, 0.55, 0, TAU); c.fill(); seam(c, [Math.cos(a + 0.5) * 3.4, Math.sin(a + 0.5) * 3.4, Math.cos(a + 0.5) * 6.6, Math.sin(a + 0.5) * 6.6], 0.18, 0.5); }
+  c.lineWidth = 0.9; c.strokeStyle = 'rgba(60,4,24,.7)'; c.beginPath(); c.arc(0, 0, 5.2, 0, TAU); c.stroke();
+  for (let k = 0; k < 6; k++) { const a = (k * TAU) / 6 + 0.5; c.fillStyle = '#4a0618'; c.beginPath(); c.arc(Math.cos(a) * 5.2, Math.sin(a) * 5.2, 0.55, 0, TAU); c.fill(); seam(c, [Math.cos(a + 0.5) * 3.4, Math.sin(a + 0.5) * 3.4, Math.cos(a + 0.5) * 6.6, Math.sin(a + 0.5) * 6.6], 0.18, 0.5); }
 }
 function slicerHub(c) {
   plate(c, circlePts(0, 0, 3.3, 3.3, 8, TAU / 16), PAL.gun, { bev: 0.4, spec: 0.3 });
-  eye(c, 0, 0, 1.5, ['#ffffff', '#ffc070', '#c84a10']);
+  eye(c, 0, 0, 1.5, ['#ffffff', '#ffb0d0', '#c8104a']);
 }
 // ガンナー: 双胴の砲艦（砲身は別）
 function gunner(c) {

@@ -16,7 +16,7 @@ await page.goto(O + '/build-info.json');
 await page.addScriptTag({ type: 'importmap', content: JSON.stringify({ imports: { three: '/vendor/three/three.module.js', 'three/addons/': '/vendor/three/addons/' } }) });
 const res = await page.evaluate(async () => {
   const THREE = await import('three');
-  const { makeHero, poseHero, makeCaptive, poseCaptive, makeBot, poseBot, makeGiant, poseGiant } = await import('/shared/render/models.js');
+  const { makeHero, poseHero, makeCaptive, poseCaptive, makeBot, poseBot, makeGiant, poseGiant, makeBarrel, kickBarrel, poseBarrel } = await import('/shared/render/models.js');
   const core = await import('/shared/core.js'); const { STAGES } = await import('/shared/stages.js'); const { MOVE, HAMMER, SIZE, TEMPO } = await import('/shared/config.js');
   const V = (o, x = 0, y = 0, z = 0) => { const v = new THREE.Vector3(x, y, z); o.localToWorld(v); return v; };
   const base = { state: 'ground', vy: 0, moving: false, walkPhase: 0, climbPhase: 0, hammer: 0, swingT: 0, landT: 0, pullT: 0, deadT: 0, facing: 1 };
@@ -248,6 +248,11 @@ const res = await page.evaluate(async () => {
       let st = 0; for (let i = ang.length - 1; i >= 0; i--) if (Math.abs(ang[i]) > 1 * Math.PI / 180) { st = (i + 1) / 60; break; }
       const rr = []; for (let i = 0; i < 90; i++) { poseHero(h, { ...base, moving: true, speedK: 1, walkPhase: i * 0.27 }, 1 / 60); if (i > 30) rr.push(h.userData.mus[1].j.rotation.z); }
       const D = (v) => Math.round(v * 180 / Math.PI); out.secondary.moustache = { landPeakDeg: D(Math.max(...ang.map(Math.abs))), settleS: +st.toFixed(2), runSwingDeg: D(Math.max(...rr) - Math.min(...rr)) }; }
+  // ---- 13. 樽の着地: 落ちた速さ別のつぶれ・伸び・収まり（床に着いたまま）
+  { const one = (v) => { const w = makeBarrel(); new THREE.Scene().add(w); kickBarrel(w, v); let mn = 1, mx = 1, last = 0, lift = 0; const box = new THREE.Box3(); w.userData.glow.visible = false; w.updateMatrixWorld(true); const y0 = new THREE.Box3().setFromObject(w.userData.spin).min.y;
+      for (let i = 0; i < 60; i++) { poseBarrel(w, 1 / 60); mn = Math.min(mn, w.scale.y); mx = Math.max(mx, w.scale.y); if (Math.abs(w.scale.y - 1) > 0.01) last = (i + 1) / 60; w.updateMatrixWorld(true); box.setFromObject(w.userData.spin); lift = Math.max(lift, Math.abs(box.min.y - y0)); }
+      return { squashPct: Math.round((1 - mn) * 100), stretchPct: Math.round((mx - 1) * 100), settleS: +last.toFixed(2), floorGapCm: +(lift * 100).toFixed(1) }; };
+    out.barrelLand = { offLadder: one(1.2), smallDrop: one(4), oneFloor: one(Math.sqrt(2 * MOVE.gravity * 2.8)) }; }
   // ---- 15. やられ: 原因と当たった向きで反応が変わるか（倒れる向き・飛ばされる距離・最高点・つぶれ）
   { const one = (c, hd) => { const h = makeHero(); new THREE.Scene().add(h); h.rotation.y = 0.62; let top = 0, dx = 0, sq = 1;
       for (let i = 0; i <= 120; i++) { h.position.set(0, 0, 0); poseHero(h, { ...base, state: 'dead', deadT: i / 60, deathCause: c, hitDir: hd }, 1 / 60); top = Math.max(top, h.userData.body.position.y); dx = h.position.x; sq = Math.min(sq, h.userData.squash); }

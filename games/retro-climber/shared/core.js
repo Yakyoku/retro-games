@@ -469,14 +469,14 @@ function tickBarrel(g, b) {
   } else if (b.state === 'ladder') {
     const l = b.ladder;
     b.y -= BARREL.ladderSpeed * DT;
-    if (b.y <= l.y0) { b.y = l.y0; b.state = 'roll'; b.plat = l.lo; b.ladder = null; b.ladderSeen = {}; g.events.push({ type: 'barrelBounce', x: b.x, y: b.y }); }
+    if (b.y <= l.y0) { b.y = l.y0; b.state = 'roll'; b.plat = l.lo; b.ladder = null; b.ladderSeen = {}; g.events.push({ type: 'barrelBounce', x: b.x, y: b.y, id: b.id, v: 1.2 }); }
   } else if (b.state === 'fall') {
     const prev = b.y;
     b.vy = Math.max(-12, b.vy - MOVE.gravity * DT);
     b.x += b.vx * DT; b.y += b.vy * DT;
     b.spin += b.vx * DT / r;
     const hit = landing(st.platforms, b.x, prev, b.y);
-    if (hit) { b.y = hit.y; b.state = 'roll'; b.plat = hit.p.id; b.ladderSeen = {}; g.events.push({ type: 'barrelBounce', x: b.x, y: b.y }); }
+    if (hit) { const v = -b.vy; b.y = hit.y; b.state = 'roll'; b.plat = hit.p.id; b.ladderSeen = {}; g.events.push({ type: 'barrelBounce', x: b.x, y: b.y, id: b.id, v }); }
     if (b.y < BARREL.removeBelow + (st.pitY ?? 0)) b.gone = true;
   }
 }

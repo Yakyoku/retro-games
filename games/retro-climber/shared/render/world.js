@@ -6,7 +6,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { surfaceY, liftCars, ventState } from '../core.js';
 import { BARREL, MOVE } from '../config.js';
 import { getTextures, skylineTexture, THEMES } from './textures.js';
-import { makeHero, poseHero, makeGiant, poseGiant, makeCaptive, poseCaptive, makeBarrel, makeCrate, makeBolt, makeBot, poseBot, makeHammer } from './models.js';
+import { makeHero, poseHero, makeGiant, poseGiant, makeCaptive, poseCaptive, makeBarrel, kickBarrel, poseBarrel, makeCrate, makeBolt, makeBot, poseBot, makeHammer } from './models.js';
 
 export const DEPTH = 1.6;           // 足場の奥行き（m）
 const BEAM_Z = DEPTH / 2 - 0.06;
@@ -538,7 +538,7 @@ export class World {
     for (const e of g.events) {
       if (e.type === 'land' && e.drop > 0.25) this.puff(g.player.x, g.player.y, Math.min(6, 3 + Math.round(e.drop * 2)), { spread: 0.3 + Math.min(0.3, e.drop * 0.15) });
       else if (e.type === 'smash') { this.puff(e.x, e.y - 0.25, 7, { spread: 0.6, color: 0xc9b08a, size: 0.5, up: 1.0, life: 0.7 }); this.chips(e.x, e.y); }
-      else if (e.type === 'barrelBounce') this.puff(e.x, e.y, 2, { spread: 0.25, size: 0.26, up: 0.4 });
+      else if (e.type === 'barrelBounce') { this.puff(e.x, e.y, 2, { spread: 0.25, size: 0.26, up: 0.4 }); const en = this.pool.get(e.id); if (en) kickBarrel(en.obj, e.v || 0); }   /* 着地の速さに応じてつぶれる */
       else if (e.type === 'throw' && g.boss) this.puff(g.boss.x, g.boss.y, 5, { spread: 0.5, size: 0.4, up: 0.5 });
       else if (e.type === 'device') this.puff(e.x, e.y + 0.9, 5, { spread: 0.45, color: 0x9dffb0, size: 0.2, up: 1.4, life: 0.5 });
       else if (e.type === 'miss' && g.player) this.puff(g.player.x, g.player.y + 0.4, 4, { spread: 0.5, color: 0xffffff, size: 0.3, up: 0.8 });
@@ -682,6 +682,7 @@ export class World {
       const u = e.obj.userData;
       u.spin.rotation.z = -b.spin;
       if (b.state === 'ladder') { u.spin.rotation.y = Math.PI / 2; } else if (b.state === 'ladderWait') { u.spin.rotation.y = 0; u.spin.rotation.z = Math.sin(t * 40) * 0.25; } else u.spin.rotation.y = 0;   // ためらい中はぐらぐら揺れる
+      poseBarrel(e.obj, dt);
       const w = Math.max(b.warn || 0, 0);
       u.warn.opacity = w > 0 ? 0.35 * (0.5 + 0.5 * Math.sin(t * 30)) : 0; u.warn.emissiveIntensity = w > 0 ? 2 : 0;
     }

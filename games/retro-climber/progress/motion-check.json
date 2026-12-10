@@ -1,5 +1,5 @@
 {
- "at": "2026-12-10T13:31:57.099Z",
+ "at": "2026-12-10T14:30:46.327Z",
  "heroHeightM": 0.95,
  "walk60": {
   "slideCm": [
@@ -173,8 +173,8 @@
   ],
   "blinks": 15,
   "blinkIntervalS": [
-   2.37,
-   5.58
+   0.9,
+   4.87
   ],
   "blinkDurS": 0.21,
   "breathCm": 4.19,
@@ -538,6 +538,26 @@
    "landPeakDeg": 16,
    "settleS": 0.93,
    "runSwingDeg": 2
+  }
+ },
+ "barrelLand": {
+  "offLadder": {
+   "squashPct": 4,
+   "stretchPct": 2,
+   "settleS": 0.2,
+   "floorGapCm": 0.1
+  },
+  "smallDrop": {
+   "squashPct": 8,
+   "stretchPct": 3,
+   "settleS": 0.32,
+   "floorGapCm": 0.1
+  },
+  "oneFloor": {
+   "squashPct": 11,
+   "stretchPct": 4,
+   "settleS": 0.33,
+   "floorGapCm": 0.2
   }
  },
  "hit": {

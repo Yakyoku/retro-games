@@ -789,8 +789,18 @@ export function makeBarrel() {
   const glow = mesh(G('bglow', () => new THREE.SphereGeometry(0.36, 16, 12)), warn); glow.castShadow = false; g.add(glow);
   g.position.y = 0.28;
   const wrap = new THREE.Group(); wrap.add(g);
-  wrap.userData = { spin, glow, warn };
+  wrap.userData = { spin, glow, warn, sq: { a: 0, v: 0 } };
   return wrap;
+}
+// 樽の着地: 落ちてきた速さ（m/秒）に応じてつぶれる勢いを与える
+export function kickBarrel(wrap, v) { wrap.userData.sq.v -= Math.min(4.5, 0.9 + Math.max(0, v) * 0.55); }
+// つぶれ→伸び→収まり（ω=26・減衰比 0.28 のばね。縦につぶれると横に太る。床が原点なので床に着いたまま）
+export function poseBarrel(wrap, dt) {
+  const q = wrap.userData.sq;
+  if (q.a === 0 && q.v === 0) return;
+  for (let n = Math.min(12, Math.ceil(dt * 240)), h = dt / Math.max(1, n), i = 0; i < n; i++) { q.v += (-676 * q.a - 14.6 * q.v) * h; q.a = Math.max(-0.28, Math.min(0.2, q.a + q.v * h)); }
+  if (Math.abs(q.a) < 1e-4 && Math.abs(q.v) < 1e-3) q.a = q.v = 0;
+  wrap.scale.set(1 - q.a * 0.6, 1 + q.a, 1 - q.a * 0.6);
 }
 
 // ================================================================ 木箱・ボルト・火花ロボ

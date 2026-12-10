@@ -127,22 +127,59 @@ export function queueHold(e, list, ux, uy, pos, gap, side, dt) {
 }
 // spreadOffsets: 重なった敵を見た目だけ押し離す目標のずれ（セル単位）。R より近い相手から (R-d)/R*max ずつ離れる。
 // ほぼ同じ位置の 2 体は進む向き（なければ x 軸）に沿って、番号の小さい方を前へ。ずれは max で頭打ち。当たり判定・経路には使わない
-export function spreadOffsets(list, pos, R = 0.75, max = 0.3) {
+// 12/9 自走 135 回目: 3 体以上が集まると頭打ちのせいで並びが詰まり半分重なっていた → 近くの数が多いほど頭打ちを広げる（最大 2.2 倍）。
+// open(e) → (dx, dy) => その向きが開いているか、を渡すと、土の壁へはみ出す向きのずれを消し通路の向きへ回す（2D は描画側で通路の辺を見て渡す）
+export function spreadOffsets(list, pos, R = 0.75, max = 0.3, open = null) {
   const out = new Map();
   for (const e of list) {
-    const [x, y] = pos(e); let ox = 0, oy = 0;
+    const [x, y] = pos(e); let ox = 0, oy = 0, near = 0;
     for (const o of list) {
       if (o === e) continue;
       const [qx, qy] = pos(o); let dx = x - qx, dy = y - qy; const d = Math.hypot(dx, dy);
       if (d >= R) continue;
+      near++;
       if (d < 0.02) { const ax = e.mvx ?? o.mvx ?? 1, ay = e.mvy ?? o.mvy ?? 0, n = Math.hypot(ax, ay) || 1, sg = (e.id ?? 0) < (o.id ?? 0) ? 1 : -1; dx = ax / n * sg; dy = ay / n * sg; }
       else { dx /= d; dy /= d; }
       const k = (R - d) / R * max; ox += dx * k; oy += dy * k;
     }
-    const L = Math.hypot(ox, oy); if (L > max) { ox *= max / L; oy *= max / L; }
+    const cap = max * Math.min(2.2, 1 + 0.6 * Math.max(0, near - 1)), L = Math.hypot(ox, oy); if (L > cap) { ox *= cap / L; oy *= cap / L; }
     out.set(e, [ox, oy]);
   }
+  // ほぼ同じ所（R の 1/3 以内）に 2 体以上いる塊は、席を等間隔（max の 2 倍）に分ける。席の向きは進む向き（なければ x）。
+  // open を渡すと、開いた軸を選び、片側しか開いていなければ（行き止まり）開いた側へ 1 列に並べる
+  const done = new Set();
+  for (const e of open ? [] : list) { // 2D（通路に沿わせるとき）は席分けしない: 行き止まりで席が重なり、測ると重なりが増えた
+    if (done.has(e)) continue;
+    const [x, y] = pos(e), grp = list.filter((o) => { const [qx, qy] = pos(o); return Math.hypot(x - qx, y - qy) < R / 3; });
+    if (grp.length < 2) continue;
+    grp.forEach((o) => done.add(o)); grp.sort((a, b) => (a.id ?? 0) - (b.id ?? 0));
+    const ax = grp.reduce((a, o) => a + (o.mvx ?? 0), 0), ay = grp.reduce((a, o) => a + (o.mvy ?? 0), 0), n = Math.hypot(ax, ay);
+    let ux = n > 1e-6 ? ax / n : 1, uy = n > 1e-6 ? ay / n : 0, from = -(grp.length - 1) / 2;
+    const op = open ? open(e) : null;
+    if (op) {
+      const hx = [op(1, 0), op(-1, 0)], hy = [op(0, 1), op(0, -1)], useX = (hx[0] || hx[1]) && (Math.abs(ux) >= Math.abs(uy) || !(hy[0] || hy[1]));
+      const pair = useX ? hx : hy; ux = useX ? 1 : 0; uy = useX ? 0 : 1;
+      if (!pair[0] && !pair[1]) { ux = 0; uy = 0; } else if (!(pair[0] && pair[1])) { from = 0; if (!pair[0]) { ux = -ux; uy = -uy; } }
+    }
+    const gap = max * 2; // 2 体なら以前と同じ ±max
+    grp.forEach((o, i) => { const k = from === 0 ? i * gap : ((grp.length - 1) / 2 - i) * gap; /* 番号の小さい方が前 */ out.set(o, [ux * k, uy * k]); o._slot = true; });
+  }
+  if (open) for (const e of list) { if (e._slot) { delete e._slot; continue; } const [ox, oy] = out.get(e); out.set(e, tunnelLimit(ox, oy, open(e), (e.id ?? 0) % 2 ? 1 : -1)); }
+  else for (const e of list) delete e._slot;
   return out;
+}
+// 2D の通路に沿わせる（spreadOffsets の limit）: open(dx, dy) がその向きの辺が開いているか。閉じた向きの成分は消し、
+// 消えた分の長さを開いた軸へ（元の成分の符号、なければ番号の偶奇で）回す。4 方向とも閉じていればそのまま
+export function tunnelLimit(ox, oy, open, sg = 1) {
+  const L = Math.hypot(ox, oy); if (L < 1e-9) return [0, 0];
+  if (!open(1, 0) && !open(-1, 0) && !open(0, 1) && !open(0, -1)) return [ox, oy]; // 通路の外（土の中に置かれた等）は制限しない
+  let nx = (ox > 0 && open(1, 0)) || (ox < 0 && open(-1, 0)) ? ox : 0, ny = (oy > 0 && open(0, 1)) || (oy < 0 && open(0, -1)) ? oy : 0;
+  const lost = L - Math.hypot(nx, ny); if (lost < 1e-9) return [nx, ny];
+  const hx = open(1, 0) || open(-1, 0), hy = open(0, 1) || open(0, -1);
+  if (Math.abs(nx) >= Math.abs(ny) && hx) { const d = Math.sign(nx || ox) || sg; const dd = open(d, 0) ? d : -d; nx += dd * lost; }
+  else if (hy) { const d = Math.sign(ny || oy) || sg; const dd = open(0, d) ? d : -d; ny += dd * lost; }
+  else if (hx) { const d = Math.sign(ox) || sg; nx += (open(d, 0) ? d : -d) * lost; }
+  return [nx, ny];
 }
 // 一人称の走りの頭の上下（12/9: 3D は 2.6m/秒で進むのに視点が滑るだけで、体の大きさ・速さの手がかりがなかった）。
 // 身長 1.67m のジョギング: 1 歩 0.93m（2.8 歩/秒）、頭は 1 歩に 1 回、着地で下がって約 2.4cm 上下、左右は 1 歩おきに 0.8cm。

@@ -1,7 +1,7 @@
 // 2D の描画（Canvas 2D・ベクター）。画素を拡大せず、表示解像度（devicePixelRatio 込み）でそのまま描くので 4K でも輪郭が崩れない。
 // 土の層は面ごと・大きさが変わったときだけ描き直し、掘削跡は増えた分だけ足す（毎フレーム全体を作り直さない）。
 import { THEMES } from './stages.js';
-import { inflateAmount, inflateRecovering, airPunch, HOP_CONTACT_SEC, hopPose, makeSway, swayStep, blendTo, spreadOffsets, smokeLag, popPose, POP_SWELL, motionTrack, responsePose, rockLandPose, rockFallStretch, wallSqueeze, lookEase } from './rules.js';
+import { inflateAmount, inflateRecovering, airPunch, HOP_CONTACT_SEC, hopPose, makeSway, swayStep, blendTo, spreadOffsets, tunnelLimit, smokeLag, popPose, POP_SWELL, motionTrack, responsePose, rockLandPose, rockFallStretch, wallSqueeze, lookEase } from './rules.js';
 import { edgeOpen } from './game2d.js';
 import { RULES, TUNE2D } from './config.js';
 import { PAL, drawHero, drawChaser, drawFire, drawRock, drawFlame, turnTrack } from './sprites2d.js';
@@ -262,7 +262,7 @@ export function createRenderer2D(canvas) {
     }
     // 12/9: 重なった敵は見た目だけ押し離して描く（0.1 秒でならす。当たり判定はそのまま）
     const solid = g.enemies.filter((e) => e.alive && e.state !== 'ghost' && e.state !== 'ghostWarn' && e.state !== 'pop' && e.state !== 'crushed');
-    const sp = spreadOffsets(solid, (e) => [L(e.px, e.x), L(e.py, e.y)], 0.9, 0.42);
+    const bd2 = g.board, sp = spreadOffsets(solid, (e) => [L(e.px, e.x), L(e.py, e.y)], 0.9, 0.42, (e) => { const c = Math.round(e.x), r = Math.round(e.y); return (dx, dy) => edgeOpen(bd2, c, r, c + dx, r + dy) || Math.abs(dx ? e.x - c : e.y - r) > 0.05; }); // 12/9: 土の壁へはみ出さない
     for (const e of g.enemies) {
       const so = SPREAD.get(e) || (SPREAD.set(e, { x: 0, y: 0, t }), SPREAD.get(e)), tg = sp.get(e) || [0, 0], kk = Math.min(1, Math.max(0, t - so.t) * 10); so.t = t;
       so.x += (tg[0] - so.x) * kk; so.y += (tg[1] - so.y) * kk;

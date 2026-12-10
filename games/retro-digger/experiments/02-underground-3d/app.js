@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { createGame3D, createTutorial3D, step3d, nextStage3D, TUTORIAL_STEPS_3D, isSolidAt, circleFree, tryStep } from '../../shared/game3d.js';
 import { createWorld3D, textSprite } from '../../shared/render3d.js';
-import { makeChaser, makeFire, poseEnemy, makeNozzle, makeHero, poseHero } from '../../shared/models3d.js';
+import { makeChaser, makeFire, poseEnemy, makeNozzle, makeHero, poseHero, heroCastWalk } from '../../shared/models3d.js';
 import { drawMinimap } from '../../shared/minimap.js';
 import { createVRMenu, createWristPanel } from '../../shared/vrui.js';
 import { createInput } from '../../shared/input.js';
@@ -748,7 +748,14 @@ function updateCast(t) {
   poseHero(cast.noz, ph === 0 ? 'wait' : ph === 1 ? 'walk' : 'pump', t);
   // 画面の端に置いても横顔にならないよう、それぞれカメラの方へ向けてから軽く揺らす
   const faceY = (o) => (inXR() ? 0 : Math.atan2(-o.position.x, -o.position.z));
-  cast.noz.rotation.y = faceY(cast.noz) + Math.sin(t * 0.5) * 0.25; cast.ch.rotation.y = faceY(cast.ch) + Math.sin(t * 0.7) * 0.3; cast.fi.rotation.y = faceY(cast.fi) - Math.sin(t * 0.6) * 0.3;
+  // 自走 140 回目: 歩く間はその場で小さな円を 1 周歩く（足踏みのまま靴が床を滑って見えていた）。体の進みは脚の角度から逆算
+  const nsc = (inXR() ? 0.52 : 0.6) * (inXR() ? 1 : 0.8);
+  let yawT = faceY(cast.noz) + Math.sin(t * 0.5) * 0.25;
+  if (ph === 1) { const w = heroCastWalk(t, t - k, 2.2, inXR() ? 1 : -1); /* 通常 3D はメニューの板と反対の左へ回る */ cast.noz.position.x += w.x * nsc; cast.noz.position.z += w.z * nsc; yawT = w.yaw; }
+  const cdt = cast.lt === undefined || t < cast.lt || t - cast.lt > 0.2 ? 1 : 1 - Math.exp(-(t - cast.lt) / 0.08); cast.lt = t;
+  if (cast.nYaw === undefined) cast.nYaw = yawT;
+  const dY = Math.atan2(Math.sin(yawT - cast.nYaw), Math.cos(yawT - cast.nYaw)); cast.nYaw += dY * cdt; // 近い回り方で向きを寄せる
+  cast.noz.rotation.y = cast.nYaw; cast.ch.rotation.y = faceY(cast.ch) + Math.sin(t * 0.7) * 0.3; cast.fi.rotation.y = faceY(cast.fi) - Math.sin(t * 0.6) * 0.3;
   const sc = inXR() ? 1 : 0.8; cast.ch.scale.setScalar(0.42 * sc); cast.fi.scale.setScalar(0.38 * sc); cast.noz.scale.setScalar((inXR() ? 0.52 : 0.6) * sc);
 }
 

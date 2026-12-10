@@ -39,6 +39,9 @@ for (const site of ['01-2d', '02-vr']) for (const cs of CASES) {
     await page.goto(`https://tg.test/experiments/${site}/`); await page.waitForTimeout(2500);
     await page.mouse.click(640, 400); // 最初の操作（音の開始のきっかけ）
     await page.evaluate(() => window.__app.startGame('normal', 'arcade', 0)); await page.waitForTimeout(2500);
+    // 始まりの帯（intro）が終わるまで待ってからキーを押す。3D はソフトウェア描画で 4fps ほどのうえ固定 tick の dt が 0.25 秒で打ち切られるので、
+    // 2.5 秒待っても intro のことがあり、動いた量が 0〜2 とばらついて「動かない」と誤って出た（改善 164）
+    for (let k = 0; k < 40 && (await page.evaluate(() => window.__app.game.phase)) !== 'play'; k++) await page.waitForTimeout(250);
     const x0 = await page.evaluate(() => window.__app.game.red.x);
     await page.keyboard.down('KeyD'); await page.waitForTimeout(1500); await page.keyboard.up('KeyD');
     moved = +(await page.evaluate(() => window.__app.game.red.x) - x0).toFixed(2);

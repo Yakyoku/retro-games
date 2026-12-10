@@ -44,6 +44,8 @@ export const SFX = {
   stilterStepGlass: pcm(0, [[0, 'pcm', 'hat', 6, 0.75]], 4), // 自走 160: 第 1 面（硝子の礁）の澄んだ足音
   stilterStepFlesh: pcm(0, [[0, 'pcm', 'kick', 6, 0.75]], 4), // 第 2 面（肉の聖堂）の柔らかい足音
   stilterStepWet: pcm(0, [[0, 'pcm', 'crunch', 4, 0.5]], 4), // 第 4 面（花芯）の濡れた足音
+  servoClick: pcm(0, [[0, 'pcm', 'metal', 9, 0.4]], 3), // 自走 190: バルワークの殻が 1 段動くサーボの音（描画側で鳴らす）
+  servoStop: pcm(0, [[0, 'pcm', 'metal', -6, 0.7]], 6), // 自走 190: 艦砲の砲塔が止まる重い音
   stilterLand: pcm(2, [[0, 'pcm', 'tom', -3, 0.8]], 20), // 跳んだスティルターの着地
   bossDown: pcm(9, [[0, 'pcm', 'rumble', -2, 1, 0.6]], 280),
   // 画面操作
@@ -52,7 +54,7 @@ export const SFX = {
   pause: fm(6, [[0, 'on', 88, 16, 0.3, 0], [6, 'on', 76, 16, 0.3, 0], [12, 'off']], 20),
 };
 export const SFX_LABEL = {
-  shot: '通常弾', laserC: '青: 貫く槍（LANCE）', laserM: '紅: 跳ねる光（RICOCHET）', laserA: '琥珀: 這う光（CRAWLER）', crawlHit: '這う光が着地', stilterStep: 'スティルターの足音（艦の甲板）', stilterStepGlass: 'スティルターの足音（硝子）', stilterStepFlesh: 'スティルターの足音（肉）', stilterStepWet: 'スティルターの足音（濡れた床）', stilterLand: 'スティルターの着地',
+  shot: '通常弾', laserC: '青: 貫く槍（LANCE）', laserM: '紅: 跳ねる光（RICOCHET）', laserA: '琥珀: 這う光（CRAWLER）', crawlHit: '這う光が着地', servoClick: 'バルワークのサーボ', servoStop: '艦砲の砲塔が止まる', stilterStep: 'スティルターの足音（艦の甲板）', stilterStepGlass: 'スティルターの足音（硝子）', stilterStepFlesh: 'スティルターの足音（肉）', stilterStepWet: 'スティルターの足音（濡れた床）', stilterLand: 'スティルターの着地',
   charge: '溜め開始', chargeStep3: '溜め Lv3', chargeStep4: '溜め Lv4', chargeStep5: '溜め Lv5（最大威力）', chargeFull: '溜め満タン', burst: '溜め撃ち BLOOM BURST', burstHit: '溜め撃ちが壁に当たる',
   podLaunch: 'SEED 切り離し', podRecall: 'SEED 呼び戻し', podAttach: 'SEED 装着', podGet: 'SEED 入手', powerUp: '結晶で強化', speedUp: '加速', bitGet: '僚機 SPORELET 入手',
   hit: '命中', tink: '装甲で弾かれる', block: 'SEED が敵弾を防ぐ', explodeS: '爆発（小）', explodeM: '爆発（中）', explodeL: '爆発（大）', blockBreak: '壁を壊す',

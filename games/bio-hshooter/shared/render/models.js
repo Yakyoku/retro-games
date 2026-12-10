@@ -26,9 +26,9 @@ export function servoAngle(st, target, wMax, aMax, dt) {
   while (st.acc >= h) { st.acc -= h;
     const d = Math.atan2(Math.sin(target - st.a), Math.cos(target - st.a));
     const wDes = Math.sign(d) * Math.min(wMax, Math.max(0, Math.sqrt(2 * aMax * Math.abs(d)) - aMax * h)); // 1 刻み先を見て減速（遅れると止まる直前に 1 rad/s 残って急停止した）
-    const was = Math.abs(st.w); st.w += Math.max(-aMax * h, Math.min(aMax * h, wDes - st.w));
+    st.peak = Math.max(st.peak || 0, Math.abs(st.w)); st.w += Math.max(-aMax * h, Math.min(aMax * h, wDes - st.w));
     const step = st.w * h;
-    if ((d > 0 && step >= d) || (d < 0 && step <= d) || (Math.abs(d) < 0.002 && Math.abs(st.w) < aMax * h * 2)) { st.a += d; if (was > 0.8) st.stopT = 0; st.w = 0; } // 届いたら止める（行き過ぎない）
+    if ((d > 0 && step >= d) || (d < 0 && step <= d) || (Math.abs(d) < 0.002 && Math.abs(st.w) < aMax * h * 2)) { st.a += d; if (st.peak > 1.5) st.stopT = 0; /* 自走 190: 届く刻みでは減速して遅いので、動いた間の最高の速さ（1.5 rad/s 超＝約 3° 以上の旋回）で判定（以前は止まった合図が一度も出ず、ガタつきも出ていなかった） */ st.peak = 0; st.w = 0; } // 届いたら止める（行き過ぎない）
     else st.a += step;
   }
   st.stopT = (st.stopT ?? 9) + dt;
@@ -690,8 +690,8 @@ B.bulwark = () => {
   const seamM = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff3048).multiplyScalar(2.4), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
   const seam = mesh(geo('bw-seam', () => new THREE.TorusGeometry(1.0, 0.05, 6, 40)), seamM); seam.rotation.x = Math.PI / 2; g.add(seam);
   const spikes = spikeRing(10, 1.08, 0.3, 0.07, M.darkSteel); g.add(spikes);
-  let open = 0, wasOpen = 0;
-  return { obj: g, anim(e, t, a = 1, dt = 1 / 60, ctx = {}) { const step = Math.round(e.open * 5) / 5; open = damp(open, step, 26, dt); const o = open * 0.85; if (e.open > 0.12 && wasOpen <= 0.12 && ctx.emit) { ctx.emit('steam', -0.9, 0.2); ctx.emit('steam', -0.9, -0.2); } wasOpen = e.open; halves[0].rotation.z = o; halves[1].rotation.z = -o; core.rotation.y = t * 2; core.scale.setScalar(0.8 + open * 0.4); seamM.opacity = Math.min(1, 0.25 + open * 1.5); const c = e.t % 170, tr = c > 96 && c < 112 ? 1 : 0; spikes.rotation.z = t * 0.3 + Math.sin(t * 60) * 0.04 * tr; spikes.scale.setScalar(1 + tr * 0.08); } };
+  let open = 0, wasOpen = 0, lastStep = null;
+  return { obj: g, anim(e, t, a = 1, dt = 1 / 60, ctx = {}) { const step = Math.round(e.open * 5) / 5; if (lastStep != null && step !== lastStep && ctx.sfx) ctx.sfx('servoClick', step > lastStep ? Math.round(step * 10) : Math.round(step * 10) - 3); lastStep = step; /* 自走 190: 殻が 1 段動き出すコマに金属のカチッという音（開くほど高く、閉じるときは低め） */ open = damp(open, step, 26, dt); const o = open * 0.85; if (e.open > 0.12 && wasOpen <= 0.12 && ctx.emit) { ctx.emit('steam', -0.9, 0.2); ctx.emit('steam', -0.9, -0.2); } wasOpen = e.open; halves[0].rotation.z = o; halves[1].rotation.z = -o; core.rotation.y = t * 2; core.scale.setScalar(0.8 + open * 0.4); seamM.opacity = Math.min(1, 0.25 + open * 1.5); const c = e.t % 170, tr = c > 96 && c < 112 ? 1 : 0; spikes.rotation.z = t * 0.3 + Math.sin(t * 60) * 0.04 * tr; spikes.scale.setScalar(1 + tr * 0.08); } };
 };
 // シスル: 金属の芯から針。針の付け根だけが琥珀に光る（以前の黄一色の芯は強すぎた）
 B.thistle = () => {
@@ -737,6 +737,7 @@ B.cannon = () => {
     // 自走 163: 砲塔はサーボで回る（角速度 4.5 rad/s・角加速度 40 rad/s² まで）。以前は指数の追従で、狙いが変わった瞬間に最高速で回り出した（機械らしくない）。
     // 止まった瞬間に砲身が小さくガタつく（0.03rad、35Hz、0.15 秒で消える）
     const ang = sv.out = servoAngle(sv, lang(e, a), CANNON_WMAX, CANNON_AMAX, dt);
+    if (sv.stopT < (sv.prevStop ?? 9) && ctx.sfx) ctx.sfx('servoStop'); sv.prevStop = sv.stopT; // 自走 190: 砲塔が止まってガタつくコマに重い金属音
     const clunk = sv.stopT < 0.2 ? 0.03 * Math.exp(-sv.stopT * 20) * Math.sin(sv.stopT * 220) : 0;
     bar.rotation.z = (e.flip ? ang + Math.PI : ang) + clunk;
     // 撃つたびに砲身が後ろへ下がって戻る。2 本目は 0.07 秒遅れて下がる（部品ごとの遅れ）

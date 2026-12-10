@@ -68,6 +68,15 @@ export function blinkOpen(t, seed = 0) {
 // やられの動き（12/9: 主人公は揺れ→一定の速さで縮んで回るだけ、岩では 1 コマでぺしゃんこ、敵も 1 コマで平らになっていた）。
 // deathPose(k): 敵・炎にやられた主人公。k は秒。① 衝撃 0〜0.12 秒: 後ろへはじかれ、横に縮み縦に伸びる（ばね）
 // ② よろめき 0.12〜0.7 秒: 振れ幅が減っていく揺れ ③ 崩れ 0.7 秒〜: ゆっくり始まって速まる縮みと回転
+// やられの顔のつなぎ（自走 145 回目: やられた 1 コマ目で、目が × に・ランプ・つば・手・鼻・頬が一度に変わっていた）。
+// k は秒。shock: 見開いた目（0〜0.12 秒は 1、0.22 秒で 0）、cross: × の目（0.1〜0.25 秒で 0 → 1）、
+// lamp: ランプの明るさ（0.35 秒まで消えかけて点滅し、その後は消える）、fling: 手が開いて上へ放り出される（0〜0.2 秒）
+export function deathFace(k) {
+  const c = (x) => Math.min(1, Math.max(0, x)), kk = Math.max(0, k || 0);
+  const shock = kk < 0.12 ? 1 : c(1 - (kk - 0.12) / 0.1), cross = c((kk - 0.1) / 0.15);
+  const lamp = kk >= 0.35 ? 0 : (1 - kk / 0.35) * (Math.sin(kk * 95) > -0.3 ? 1 : 0.25);
+  const fl = c(kk / 0.2); return { shock, cross, lamp, fling: fl * fl * (3 - 2 * fl) };
+}
 export function deathPose(k) {
   const ss = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
   const hit = Math.min(1, k / 0.12), spring = Math.exp(-k * 9) * Math.sin(k * 38); // 衝撃のばね（0 から始まる）

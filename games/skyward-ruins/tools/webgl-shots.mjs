@@ -36,6 +36,10 @@ const scenes = {
        { key: 'ArrowDown' }, { wait: 300 }, { key: 'Enter' }, { wait: 800 }, { key: 'ArrowDown', n: 12 }, { wait: 300 }, { shot: 'xr-settings-12' }, { key: 'ArrowDown', n: 6 }, { wait: 300 }, { shot: 'xr-settings-18' }],
   // 偽の XRSession を受け入れて VR に入る：タイトル（VR 中）→ VR で遊ぶ → プレイ中 → 一時停止。描画フレーム数とエラーを記録
   xrvr: [{ key: 'ArrowDown', n: 4 }, { wait: 300 }, { key: 'Enter' }, { wait: 3000 }, { shot: 'xrvr-title' }, { xrlog: 1 }, { key: 'Enter' }, { wait: 5000 }, { shot: 'xrvr-play' }, { fps: 5000, label: 'VR（偽）' }, { key: 'Escape' }, { wait: 800 }, { shot: 'xrvr-pause' }, { xrlog: 1 }],
+  // 偽のコントローラーで VR の操作：左スティックで右→左に動き、右トリガーで対空を撃つ（得点が増えるか）
+  xrvrpad: [{ key: 'ArrowDown', n: 4 }, { wait: 300 }, { key: 'Enter' }, { wait: 3000 }, { shot: 'pad-vrtitle' }, { key: 'Enter' }, { wait: 5000 }, { padsOn: 1 }, { wait: 500 }, { shot: 'pad-start' },
+    { pad: { hand: 'left', axes: [0, 0, 1, 0] } }, { wait: 2500 }, { shot: 'pad-right' }, { pad: { hand: 'left', axes: [0, 0, -1, 0] } }, { wait: 2500 }, { shot: 'pad-left' }, { pad: { hand: 'left', axes: [0, 0, 0, 0] } },
+    { pad: { hand: 'right', button: 0, value: 1 } }, { wait: 6000 }, { shot: 'pad-fire' }, { pad: { hand: 'right', button: 0, value: 0 } }, { xrlog: 1 }],
   play2d: [{ key: 'Enter' }, { wait: 4000 }, { fire: 6000 }, { shot: 'play2d-6s' }, { fps: 8000, label: '2D 通常' }],
 };
 const which = (process.env.SCENES || Object.keys(scenes).join(',')).split(',');
@@ -57,21 +61,27 @@ for (const name of which) {
         const proj = new Float32Array([f, 0, 0, 0, 0, f, 0, 0, 0, 0, (fa + n) / (n - fa), -1, 0, 0, 2 * fa * n / (n - fa), 0]);
         const view = (eye, x) => ({ eye, projectionMatrix: proj, transform: { matrix: new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, x,1.6,0,1]), position: { x, y: 1.6, z: 0, w: 1 }, orientation: { x: 0, y: 0, z: 0, w: 1 } } });
         const handlers = {};
-        const session = { renderState: {}, inputSources: [], visibilityState: 'visible', enabledFeatures: ['local-floor'],
+        // 偽のコントローラー（xr-standard：buttons[0]=トリガー 1=グリップ 4=A/X 5=B/Y、axes[2],[3]=スティック）。値は __xrPad をテストから書き換える
+        const pad = () => ({ axes: [0, 0, 0, 0], buttons: Array.from({ length: 6 }, () => ({ pressed: false, touched: false, value: 0 })) });
+        window.__xrPad = { left: pad(), right: pad() };
+        const src = h => ({ handedness: h, targetRayMode: 'tracked-pointer', profiles: ['oculus-touch-v3'], gripSpace: { h, k: 'grip' }, targetRaySpace: { h, k: 'ray' }, get gamepad() { return window.__xrPad[h]; } });
+        // コントローラーの光線はメニューを指すと選択が動くので、テストから __xrPadsOn を立てた時だけ見せる
+        const inputs = [src('left'), src('right')];
+        const session = { renderState: {}, get inputSources() { return window.__xrPadsOn ? inputs : []; }, visibilityState: 'visible', enabledFeatures: ['local-floor'],
           updateRenderState(o) { Object.assign(this.renderState, o); },
           addEventListener(t, h) { (handlers[t] = handlers[t] || []).push(h); }, removeEventListener() {},
           requestReferenceSpace: t => { window.__xrCalls.push('requestReferenceSpace:' + t); return Promise.resolve({ type: t }); },
           requestAnimationFrame: cb => requestAnimationFrame(t => { window.__xrFrames = (window.__xrFrames || 0) + 1; cb(t, frame); }),
           cancelAnimationFrame: id => cancelAnimationFrame(id),
           end() { window.__xrCalls.push('end'); (handlers.end || []).forEach(h => h({ session })); return Promise.resolve(); } };
-        const frame = { session, getViewerPose: () => ({ views: [view('left', -0.032), view('right', 0.032)], transform: view('none', 0).transform }), getPose: () => null };
+        const frame = { session, getViewerPose: () => ({ views: [view('left', -0.032), view('right', 0.032)], transform: view('none', 0).transform }), getPose: sp => sp && sp.h ? { transform: { position: { x: sp.h === 'left' ? -0.2 : 0.2, y: 1.1, z: -0.35, w: 1 }, orientation: { x: 0, y: 0, z: 0, w: 1 }, matrix: new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, sp.h === 'left' ? -0.2 : 0.2,1.1,-0.35,1]) } } : null };
         window.XRWebGLLayer = class { constructor() { this.framebuffer = null; this.framebufferWidth = 2 * W; this.framebufferHeight = H; }
           getViewport(v) { return { x: v.eye === 'right' ? W : 0, y: 0, width: W, height: H }; } static getNativeFramebufferScaleFactor() { return 1; } };
         window.__xrSession = session;
         return Promise.resolve(session); },
       addEventListener() {}, removeEventListener() {} };
     Object.defineProperty(navigator, 'xr', { value: xr, configurable: true });
-  }, name === 'xrvr');
+  }, name.startsWith('xrvr'));
   page.on('pageerror', e => r.errors.push('pageerror: ' + String(e.message).slice(0, 300)));
   try {
     await page.goto(`${ORIGIN}/`, { waitUntil: 'load' });
@@ -96,6 +106,8 @@ for (const name of which) {
         for (let t = 0; t < st.fire; t += 500) { const k = (t / 500) % 4 < 2 ? 'ArrowLeft' : 'ArrowRight'; await page.keyboard.down(k); await page.waitForTimeout(300); await page.keyboard.up(k); await page.waitForTimeout(200); }
         await page.keyboard.up('KeyZ');
       }
+      if (st.padsOn) await page.evaluate(() => { window.__xrPadsOn = true; });
+      if (st.pad) await page.evaluate(p => { const g = window.__xrPad[p.hand]; if (p.axes) g.axes = p.axes; if (p.button !== undefined) { const b = g.buttons[p.button]; b.value = p.value; b.pressed = p.value > 0.5; b.touched = p.value > 0; } }, st.pad);
       if (st.xrlog) { r.xrCalls = await page.evaluate(() => window.__xrCalls || []); r.xrFrames = await page.evaluate(() => window.__xrFrames || 0); r.flow = await page.evaluate(() => document.documentElement.getAttribute('data-sr-flow')); }
       if (st.burst) { // 撮る間も撃ち続け、左右に切り返す（傾き・旋回・爆発の流れを見る）
         const b = st.burst; await page.keyboard.down('KeyZ');

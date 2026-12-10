@@ -1,4 +1,4 @@
-import { hopPose, hopScaled, landDust, fireLid, flail, blinkOpen, deathPose, crushPose, emergePose, responsePose, fireGait, smokeOffset, heroIdle, sinkPose, smoothRange } from './rules.js';
+import { hopPose, hopScaled, landDust, fireLid, flail, blinkOpen, deathPose, deathFace, crushPose, emergePose, responsePose, fireGait, smokeOffset, heroIdle, sinkPose, smoothRange } from './rules.js';
 // 2D のキャラクター（ベクターで描く。単位は 1 セル = S）。造形はすべてこの作品のオリジナル。
 //   主人公「ポンプ隊員」: 黄色いヘルメット＋ヘッドランプ、大きな目、緑のつなぎ、背中の赤い空気タンク、手元のノズルとホース
 //   追跡型「プクモ」: ミント色の丸い体、頭に双葉の触角、大きな目と頬。通り抜け中は砂の輪郭と目と触角だけ
@@ -231,11 +231,29 @@ function heroDeath(ctx, st, t) {
   ctx.fillStyle = PAL.boot; ell(ctx, -0.1, 0.33, 0.11, 0.07); ctx.fill(); ctx.stroke(); ell(ctx, 0.1, 0.33, 0.11, 0.07); ctx.fill(); ctx.stroke(); // 靴（12/9）
   ctx.fillStyle = PAL.tank; rrect(ctx, -0.42, -0.12, 0.2, 0.4, 0.08); ctx.fill(); ctx.stroke(); // タンク（12/9）
   ctx.fillStyle = PAL.suit; rrect(ctx, -0.24, -0.06, 0.46, 0.38, 0.14); ctx.fill(); ctx.stroke();
+  const DF = deathFace(k); // 自走 145 回目: 目・ランプ・手・ベルト・ホースを数コマかけて変える（1 コマ目で消さない）
+  ctx.fillStyle = PAL.suitDark; rrect(ctx, -0.24, 0.17, 0.46, 0.06, 0.02); ctx.fill(); // ベルト
+  ctx.fillStyle = PAL.helmet; rrect(ctx, -0.03, 0.17, 0.07, 0.06, 0.015); ctx.fill(); // バックル
+  const hx = 0.24 + 0.05 * DF.fling, hy = 0.08 - 0.22 * DF.fling;
+  ctx.strokeStyle = '#2a2a33'; ctx.lineWidth = 0.06; ctx.lineCap = 'round'; // ホース: タンクから放り出された手の方へたるむ
+  ctx.beginPath(); ctx.moveTo(-0.32, -0.16); ctx.bezierCurveTo(-0.2, -0.36 + 0.3 * DF.fling, 0.1, 0.32, hx + 0.06, hy); ctx.stroke();
+  ctx.strokeStyle = PAL.metal; ctx.lineWidth = 0.025; ctx.stroke(); ctx.strokeStyle = PAL.ink;
+  { // 手: ノズルを離した手が開いて上へ放り出される（生きているときのノズルの手の位置から）
+    const a = -2.2 * DF.fling; ctx.fillStyle = PAL.glove; ctx.lineWidth = 0.035;
+    ell(ctx, hx, hy, 0.08, 0.08 * (1 - 0.2 * DF.fling), a); ctx.fill(); ctx.stroke(); }
   ctx.fillStyle = PAL.skin; circ(ctx, 0.04, -0.24, 0.2); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = PAL.helmet; ctx.beginPath(); ctx.arc(0.02, -0.28, 0.23, Math.PI, TAU); ctx.closePath(); ctx.fill(); ctx.stroke();
-  // ×の目
+  ctx.fillStyle = '#ff9a8a'; ell(ctx, 0.06, -0.14, 0.045, 0.025); ctx.fill(); // 頬
+  ctx.fillStyle = '#f2b68a'; circ(ctx, 0.22, -0.18, 0.035); ctx.fill(); // 鼻
+  // 目: 見開いた丸い目（衝撃）→ × の目へ。2 つ目の目（向こう側）は × になりながら現れる
+  if (DF.shock > 0) { ctx.globalAlpha = DF.shock; ctx.fillStyle = '#fff'; ell(ctx, 0.13, -0.225, 0.06, 0.08); ctx.fill(); ctx.strokeStyle = PAL.ink; ctx.lineWidth = 0.02; ctx.stroke();
+    ctx.fillStyle = PAL.ink; circ(ctx, 0.13, -0.225, 0.025); ctx.fill(); ctx.globalAlpha = 1; }
   ctx.strokeStyle = PAL.ink; ctx.lineWidth = 0.03;
-  for (const ex of [0.0, 0.13]) { ctx.beginPath(); ctx.moveTo(ex - 0.03, -0.27); ctx.lineTo(ex + 0.03, -0.2); ctx.moveTo(ex + 0.03, -0.27); ctx.lineTo(ex - 0.03, -0.2); ctx.stroke(); }
+  for (const ex of [0.0, 0.13]) { const c = DF.cross * 0.03; if (c <= 0.001) continue; ctx.globalAlpha = ex ? 1 : DF.cross; ctx.beginPath(); ctx.moveTo(ex - c, -0.235 - c * 1.17); ctx.lineTo(ex + c, -0.235 + c * 1.17); ctx.moveTo(ex + c, -0.235 - c * 1.17); ctx.lineTo(ex - c, -0.235 + c * 1.17); ctx.stroke(); }
+  ctx.globalAlpha = 1; ctx.lineWidth = 0.035;
+  ctx.fillStyle = PAL.helmet; ctx.beginPath(); ctx.arc(0.02, -0.28, 0.23, Math.PI, TAU); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = PAL.helmetDark; rrect(ctx, -0.22, -0.3, 0.5, 0.06, 0.03); ctx.fill(); ctx.stroke(); // つば（生きているときと同じ）
+  ctx.fillStyle = '#555'; rrect(ctx, 0.12, -0.44, 0.1, 0.09, 0.02); ctx.fill(); ctx.stroke(); // ランプ: 消えかけて点滅し、消える
+  ctx.fillStyle = DF.lamp > 0 ? PAL.lamp : '#6a6650'; ctx.globalAlpha = DF.lamp > 0 ? 0.35 + 0.65 * DF.lamp : 1; circ(ctx, 0.2, -0.395, 0.04); ctx.fill(); ctx.globalAlpha = 1;
   // 12/9: 口は衝撃で 0.15 秒かけて「お」の形に開く（いきなり表情を切り替えない）。岩では横につぶれた口
   { const o = Math.min(1, k / 0.15); ctx.fillStyle = '#7a2a2a'; ctx.lineWidth = 0.02;
     ell(ctx, 0.08, -0.11, 0.025 + (st.cause === 'rock' ? 0.02 * o : 0), 0.008 + (st.cause === 'rock' ? 0.004 : 0.028) * o); ctx.fill(); ctx.stroke(); }

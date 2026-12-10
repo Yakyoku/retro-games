@@ -8,7 +8,7 @@ import { ACTIONS, keyLabel, padLabel, padStyle } from './input.js';
 
 const FONT = '"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Serif CJK JP",serif';
 const SANS = '"Hiragino Sans","Yu Gothic UI","Meiryo","Noto Sans JP","Noto Sans CJK JP",system-ui,sans-serif';
-export const MENU_MIN_CSS = 13, MENU_SCREENS = { settings: 1, paused: 1, gameover: 1 };
+export const MAP_MIN_CSS = 10, MENU_MIN_CSS = 13, MENU_SCREENS = { settings: 1, paused: 1, gameover: 1 };
 export const HUD_MIN_CSS = 10, HUD_HALF = 470; // HUD の見出しの最小（CSS px）と、中央から右端までに要る幅（s の単位: 中央の枠の半分 150＋すき間 20＋右の枠 266＋余白 34）
 const C = { ink: '#f2ead8', dim: '#b9b2a2', gold: '#f3c86a', red: '#ff6a4d', blue: '#8fc8ff', panel: 'rgba(10,12,24,0.86)', line: 'rgba(243,200,106,0.55)' };
 
@@ -33,15 +33,17 @@ export class UI {
     ctx.textBaseline = 'middle';
     const g = app.g;
     if (g && (app.screen === 'play' || app.screen === 'paused' || app.screen === 'gameover' || app.screen === 'settings' && g)) this.hud(ctx, app, rect, this.hudScale(rect, s, opt), opt);
-    if (g && app.screen === 'play') this.banners(ctx, app, rect, s);
+    if (g && app.screen === 'play') this.banners(ctx, app, rect, s, opt);
     if (g && app.flash > 0) this.hurtFlash(ctx, app.flash, rect);
     if (app.screen === 'title') this.title(ctx, app, rect, s, opt);
     if (app.screen === 'ending') this.ending(ctx, app, rect, s);
     if (app.screen === 'zukan') this.zukan(ctx, app, rect, s);
     // ポーズ・ゲームオーバーの暗幕はふわっとかかる
     if (app.g && (app.screen === 'paused' || app.screen === 'gameover')) { this.dim = Math.min(1, (this.dim || 0) + 0.12); ctx.fillStyle = `rgba(0,0,8,${0.45 * this.dim})`; ctx.fillRect(0, 0, rect.w, rect.h); } else this.dim = 0;
-    const ms = this.menuScale(app, rect, s, opt); this.menuBig = ms > s * 1.05; // 大きくしたときは枠の下の案内の行も 1.3 倍（スマホで 8 → 11 CSS px）
-    if (app.g && app.screen === 'paused' && app.menu && app.menu.id === 'pause') { const hT = (app.menu.items.length * 64 + 110) * ms; this.stageMap(ctx, app.g, rect.w, rect.h, s, this.dim, { pause: true, top: Math.max(30 * s, rect.h / 2 - hT / 2), bot: rect.h / 2 + hT / 2 + 34 * s, half: Math.min(rect.w - 40 * s, 1240 * s) / 2 }); } // ポーズ中は今の面の地図と現在地（ポーズから開いた設定などの長い一覧では出さない: 枠と案内の行に重なっていた）
+    const ms = this.menuScale(app, rect, s, opt);
+    this.menuPw = app.menu && app.menu.id === 'pause' ? Math.min(rect.w - 40 * ms, 760 * ms) : Math.min(rect.w - 40 * ms, 1240 * ms); // ポーズの項目は短いので枠を細く（大きくした文字でも縦長の塔の地図を左の余白に置ける）
+    this.menuBig = ms > s * 1.05; // 大きくしたときは枠の下の案内の行も 1.3 倍（スマホで 8 → 11 CSS px）
+    if (app.g && app.screen === 'paused' && app.menu && app.menu.id === 'pause') { const hT = (app.menu.items.length * 64 + 110) * ms, top = Math.max(30 * ms, (rect.h - 40 * ms) / 2 - hT / 2); this.withMin(MAP_MIN_CSS * (opt.cssPx || 0), () => this.stageMap(ctx, app.g, rect.w, rect.h, s, this.dim, { pause: true, top, bot: top + hT + 40 * ms, half: this.menuPw / 2 })); } // ポーズ中は今の面の地図と現在地（ポーズから開いた設定などの長い一覧では出さない: 枠と案内の行に重なっていた）
     if (app.menu && app.screen !== 'play') this.menu(ctx, app, rect, ms, opt);
     if (app.toast) this.toast(ctx, app, rect, this.hudScale(rect, s, opt));
     if (app.debug && opt.debugText) { ctx.font = `${14 * s}px ui-monospace,monospace`; ctx.fillStyle = '#9f9'; ctx.textAlign = 'left'; opt.debugText.split('\n').forEach((l, i) => ctx.fillText(l, 20 * s, rect.h - (120 - i * 20) * s)); }
@@ -62,6 +64,8 @@ export class UI {
     if (!opt.cssPx || !m || !MENU_SCREENS[app.screen] || m.items.some((it) => it.art)) return s;
     return Math.max(s, Math.min(MENU_MIN_CSS * opt.cssPx / 30, rect.w / 900));
   }
+  // 地図の数字・凡例・「いまここ」は画面の高さ基準だとスマホで 4〜6 CSS px になるので、描く間だけ文字の最小を MAP_MIN_CSS（CSS px）に上げる（丸の大きさも fs で文字に合う）
+  withMin(px, fn) { const m = this.minText; this.minText = Math.max(m || 0, px); try { fn(); } finally { this.minText = m; } }
   fs(px) { return Math.max(px, this.minText || 0); } // 文字の大きさ（VR の最小に合わせる）
   text(ctx, str, x, y, size, color = C.ink, align = 'left', font = SANS, weight = 600, shadow = true) {
     size = this.fs(size);
@@ -158,7 +162,7 @@ export class UI {
     if (w === 'torch') { ctx.fillStyle = '#6b4320'; ctx.fillRect(-r * 0.12, -r * 0.1, r * 0.24, r * 1.1); const gr = ctx.createRadialGradient(0, -r * 0.4, 0, 0, -r * 0.4, r * 0.8); gr.addColorStop(0, '#fff3b0'); gr.addColorStop(0.5, '#ff8a2a'); gr.addColorStop(1, 'rgba(255,60,20,0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, -r * 0.4, r * 0.8, 0, 7); ctx.fill(); }
     ctx.restore();
   }
-  banners(ctx, app, rect, s) {
+  banners(ctx, app, rect, s, opt = {}) {
     const g = app.g, W = rect.w, H = rect.h;
     if (app.notice && app.notice.t > 0) {
       const n = app.notice, a = Math.min(1, n.t * 3, (2.2 - n.t) * 5);
@@ -176,7 +180,7 @@ export class UI {
       this.text(ctx, l2, W / 2, H / 2 + 30 * s, 56 * s, C.ink, 'center', FONT, 700);
       ctx.restore();
     };
-    if (g.mode === 'ready') { const a = Math.min(1, g.modeT * 3); card(`STAGE ${g.stageIndex + 1}${g.loop > 1 ? '（2周目）' : ''}`, g.cp >= 0 ? `${g.def.name}　—　中間地点から` : g.def.name, a); this.stageMap(ctx, g, W, H, s, a); }
+    if (g.mode === 'ready') { const a = Math.min(1, g.modeT * 3); card(`STAGE ${g.stageIndex + 1}${g.loop > 1 ? '（2周目）' : ''}`, g.cp >= 0 ? `${g.def.name}　—　中間地点から` : g.def.name, a); this.withMin(MAP_MIN_CSS * (opt.cssPx || 0), () => this.stageMap(ctx, g, W, H, s, a)); }
     if (g.mode === 'bossIntro') card('— 守護者 —', BOSSES[g.boss.type].name, Math.min(1, (1.8 - g.modeT) * 3, g.modeT * 3));
     if (g.mode === 'clear') {
       const t = g.tally;
@@ -231,7 +235,7 @@ export class UI {
     const items = mn.items;
     const isTitle0 = app.screen === 'title', limT = H - 212 * s - (opt.reserveBottom || 0); // タイトルの項目は「選ぶ↑↓」の案内と音の案内より上に収める
     const lh = isTitle0 ? Math.max(17 * s, Math.min(64 * s, (limT - H * 0.43 - 28 * s) / mn.items.length)) : 64 * s, infoH = 46 * s;
-    const pw0 = Math.min(W - 40 * s, 1240 * s);
+    const pw0 = this.menuPw && app.screen !== 'title' ? this.menuPw : Math.min(W - 40 * s, 1240 * s);
     ctx.save(); ctx.font = `500 ${22 * s}px ${SANS}`;
     const infoLines = (it) => { const label = typeof it.label === 'function' ? it.label() : it.label, key = label + '|' + Math.round(pw0); if (it._wk === key) return it._wl; // 説明の行は枠の幅で折り返す（縦長の画面で切れない）
       const out = []; let cur = ''; for (const ch of label) { if (ctx.measureText(cur + ch).width > pw0 - 80 * s && cur) { out.push(cur); cur = ch.trim() ? ch : ''; } else cur += ch; } if (cur) out.push(cur); it._wk = key; it._wl = out; return out; };
@@ -239,7 +243,7 @@ export class UI {
     ctx.restore();
     const ih = (it) => (it.art ? it.h * s * (this.portrait ? (it.art === 'controls' ? 3.6 : it.art === 'keymap' ? 1.8 : 1) : 1) : it.info ? Math.max(infoH, it._wl.length * 30 * s + 16 * s) : lh); // 縦長は図を縦に 3 枚並べる
     const hTotal = items.reduce((a, it) => a + ih(it), 0) + 110 * s;
-    const pw = Math.min(W - 40 * s, 1240 * s);
+    const pw = pw0;
     const isTitle = app.screen === 'title';
     const hintH = isTitle ? 0 : 40 * s; // 枠の下の案内の行（選ぶ↑↓…）の分をあける。以前は図鑑で画面の下に切れ、長い設定では枠の線に重なっていた
     let y = isTitle ? H * 0.43 : app.screen === 'zukan' ? H - hTotal - 24 * s - hintH : Math.max(30 * s, (H - hintH) / 2 - hTotal / 2);
@@ -402,7 +406,7 @@ export class UI {
     if (m) {
       const tall = def.H > def.W, bw = Math.min(W * 0.8, 1100 * s), bh = (tall ? (o.pause ? 300 : 200) : 100) * s, k = Math.min(bw / def.W, bh / def.H), w = def.W * k, h = def.H * k;
       let bx = W / 2 - w / 2, by = H / 2 + 100 * s;
-      if (o.pause) { if (tall && W / 2 - o.half > w + 30 * s) { bx = (W / 2 - o.half) / 2 - w / 2; by = H / 2 - h / 2; } else if (tall) { by = Math.min(o.bot + 10 * s, H - h - 30 * s); } else by = Math.min(H - h - 24 * s, o.bot + 22 * s); }
+      if (o.pause) { if (tall && W / 2 - o.half > w + 30 * s) { bx = (W / 2 - o.half) / 2 - w / 2; by = H / 2 - h / 2; } else if (tall) { by = Math.min(o.bot + 10 * s, H - h - 30 * s); } else by = Math.min(H - h - 24 * s, o.bot + 12 * s + this.fs(13 * s)); } // 横長の地図は上に凡例の行がある（案内の行に重ならない）
       ctx.fillStyle = 'rgba(4,6,16,0.72)'; ctx.fillRect(bx - 10 * s, by - 8 * s, w + 20 * s, h + 16 * s);
       ctx.imageSmoothingEnabled = false; ctx.drawImage(m, bx, by, w, h); ctx.imageSmoothingEnabled = true;
       const P = (x, y) => [bx + x * k, by + (def.H - y) * k];
@@ -416,7 +420,7 @@ export class UI {
         ctx.strokeStyle = `rgba(255,255,255,${0.4 + 0.6 * pulse})`; ctx.lineWidth = 2 * s; ctx.beginPath(); ctx.arc(hx, hy, (7 + 4 * pulse) * s, 0, Math.PI * 2); ctx.stroke();
         mark(p.x, p.y + 1, '#ffffff', 4);
         ctx.font = `700 ${this.fs(15 * s)}px ${SANS}`; ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText('いまここ', hx, hy - 12 * s);
-        const lx = tall ? bx + w / 2 : bx + w, ly = tall ? by + h + 26 * s : by - 14 * s; ctx.textAlign = tall ? 'center' : 'right'; ctx.font = `600 ${this.fs(13 * s)}px ${SANS}`; ctx.fillStyle = 'rgba(220,215,240,0.85)';
+        const lx = tall ? bx + w / 2 : bx + w, ly = tall ? by + h + 12 * s + this.fs(13 * s) : by - 14 * s; // 縦長は地図の下（文字を大きくしても地図に重ならない） ctx.textAlign = tall ? 'center' : 'right'; ctx.font = `600 ${this.fs(13 * s)}px ${SANS}`; ctx.fillStyle = 'rgba(220,215,240,0.85)';
         const LG = [['◆', '#c890ff', tall ? '待伏' : '待ち伏せ'], ['●', C.gold, tall ? '中間' : '中間地点'], ['●', '#ff5a4a', tall ? 'ボス' : 'ボスの間']], gw = (t) => ctx.measureText(t).width;
         let tw = LG.reduce((a, [m, , t]) => a + gw(m + ' ' + t) + 14 * s, 0), lx0 = Math.max(8 * s, tall ? lx - tw / 2 : lx - tw); ctx.textAlign = 'left'; // 左の端からはみ出さない
         for (const [m, col, t] of LG) { ctx.fillStyle = col; ctx.fillText(m, lx0, ly); ctx.fillStyle = 'rgba(220,215,240,0.9)'; ctx.fillText(' ' + t, lx0 + gw(m), ly); lx0 += gw(m + ' ' + t) + 14 * s; } // 印の色をそろえた凡例

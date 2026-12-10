@@ -1,6 +1,7 @@
 // 鉄骨レスキュー — 入力だけで操作する自動プレイ（テストとデモ用）。座標を書き換えない＝通常操作で通れることの確認になる。
 // ルートは命令の列: ['walk', x] ['climb', ±1] ['runJump', dir, edgeX] ['act'] ['waitLift', liftIndex, yLo, yHi] ['walkOff', dir]
 import { liftCars, ventState } from './core.js';
+import { surfaceY } from './stages.js';
 
 export const ROUTES = {
   girders: [['walk', 13.0], ['climb', 1], ['walk', 9.4], ['climb', 1], ['walk', 11.8], ['climb', 1], ['runJump', -1, 8.0],
@@ -15,10 +16,11 @@ export const ROUTES = {
 };
 
 export class Bot {
+  static leap = true;   // はしごから横へ跳び降りる技を使う（clear-rate.mjs で使わない場合と比べるための切り替え）
   // dodge: true で危険をよける（近づく樽・木箱・ロボ・ボルトを跳ぶ、蒸気とはしごの樽を待つ）。入力だけで操作するのは同じ
   // retry: 何回目のやり直しか。復帰点は乱数ごと戻るので、毎回同じ入力だと同じ事故を繰り返す。人のように出だしの間合いを少し変える
-  constructor(route, { dodge = false, retry = 0 } = {}) {
-    this.dodge = dodge; this.route = route.map((c) => c.slice()); this.i = 0; this.t = 0; this.prevJump = false; this.prevAct = false; this.phase = 0;
+  constructor(route, { dodge = false, retry = 0, leap = Bot.leap } = {}) {
+    this.dodge = dodge; this.leap = leap; this.route = route.map((c) => c.slice()); this.i = 0; this.t = 0; this.prevJump = false; this.prevAct = false; this.phase = 0;
     this.baseLen = this.route.length;
     if (retry > 0) this.route.unshift(['wait', ((retry * 0.618) % 1) * 1.6]); }
   get done() { return this.i >= this.route.length; }
@@ -55,7 +57,19 @@ export class Bot {
     if (p.state === 'climb' && p.ladder) {
       const l = p.ladder;
       // 同じはしごを樽が下りてくる（上端でためらっている）ときは、待たずに下りて降りる（待つと真上から当たる）
-      if (o.y > 0 && g.barrels.some((b) => (b.state === 'ladder' || b.state === 'ladderWait') && Math.abs(b.x - l.x) < 0.3 && b.y > p.y)) { o.y = -1; this.retreat = l; return; }
+      const down = g.barrels.find((b) => (b.state === 'ladder' || b.state === 'ladderWait') && Math.abs(b.x - l.x) < 0.3 && b.y > p.y);
+      // 技: 頭の上に余裕がある高さなら、横へ跳び降りて逃げる（下りきる前に追いつかれるのを防ぐ）。跳ぶ向きは下の足場の広い側で、転がってくる物のない側
+      if (down && this.leap && down.y - p.y < 2.2) {
+        const lo = g.stage.byId[l.lo], hi = g.stage.byId[l.hi];
+        const head = hi ? surfaceY(hi, l.x) - (hi.thick ?? 0.4) - (p.y + 0.95) : 9;
+        if (head > 0.3 && lo) {
+          const room = (d) => (d > 0 ? lo.x1 - l.x : l.x - lo.x0);
+          const danger = (d) => this.threats(g).some((t) => !t.ladder && Math.abs(t.y - lo.y0) < 0.6 && Math.sign(t.x - l.x) === d && Math.abs(t.x - l.x) < 3);
+          const dirs = [1, -1].filter((d) => room(d) > 1.2).sort((a, b) => (danger(a) - danger(b)) || (room(b) - room(a)));
+          if (dirs.length) { o.x = dirs[0]; o.y = 0; o.jump = true; this.airDir = dirs[0]; this.leapT = 0.6; return; }
+        }
+      }
+      if (o.y > 0 && down) { o.y = -1; this.retreat = l; return; }
       const endY = o.y > 0 ? l.y1 : l.y0, near = o.y > 0 ? endY - p.y < 1.3 : p.y - endY < 0.3;
       if (o.y && near) for (const t of this.threats(g)) {
         if (Math.abs(t.y - endY) > 0.5 && !(t.ladder && Math.abs(t.x - l.x) < 0.3)) continue;

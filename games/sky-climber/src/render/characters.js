@@ -45,7 +45,7 @@ function withDetail(mat, key, opts = {}) {
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uniforms);
     const decl = 'varying vec3 vBind; varying float vAO;\n' + Object.entries(uniforms).map(([k, u]) => `uniform ${u.value.isVector3 ? 'vec3' : 'float'} ${k};`).join('\n');
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aAO; varying vec3 vBind; varying float vAO;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBind = position; vAO = aAO;');
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aAO; varying vec3 vBind; varying float vAO;' ).replace('#include <begin_vertex>', '#include <begin_vertex>\nvBind = position; vAO = aAO;' );
     let f = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + decl + GLSL_LIB)
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + (opts.color || '') + `\n diffuseColor.rgb *= mix(1.0, vAO, ${(opts.ao ?? 0.8).toFixed(2)});`);
     if (opts.bump) f = f.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ float bumpH = 0.0; ' + opts.bump + ' normal = bumpN(normal, -vViewPosition, bumpH); }');
@@ -561,10 +561,11 @@ export class ClimberModel {
     for (const tl of this.tails) {
       /* はちまきの端も体の動きで遅れて揺れる（上へ動くと端が下がり、横へ動くと反対へなびく）。止まると 0.3〜0.5 秒で収まる */
       const iy = Math.max(-0.5, Math.min(0.5, hv.y * 0.35)), ix = Math.max(-0.4, Math.min(0.4, -hv.x * 0.3));
-      const a = tl.a.step(0.7 + Math.sin(this.t * 6.5 + tl.s) * 0.22 * (st.wind || 1) + (mode === 'fall' ? -1.6 : 0) + iy, dt, 3, 0.4);
-      const b2 = tl.b.step(0.35 + Math.sin(this.t * 7.3 + tl.s * 2) * 0.3 * (st.wind || 1) + iy * 0.6, dt, 4, 0.4);
+      const wk = Math.max(0, Math.min(1.5, (st.wind || 1) - 1));   /* 風の強さで布の張りと減衰を変える（216 回目）: 強い風では張って速く（周波数 ×1.3）、減衰は小さく（0.4 → 0.3）はためく */
+      const a = tl.a.step(0.7 + Math.sin(this.t * 6.5 * (1 + 0.2 * wk) + tl.s) * 0.22 * (st.wind || 1) + (mode === 'fall' ? -1.6 : 0) + iy, dt, 3 * (1 + 0.2 * wk), 0.4 / (1 + 0.22 * wk));
+      const b2 = tl.b.step(0.35 + Math.sin(this.t * 7.3 * (1 + 0.2 * wk) + tl.s * 2) * 0.3 * (st.wind || 1) + iy * 0.6, dt, 4 * (1 + 0.2 * wk), 0.4 / (1 + 0.22 * wk));
       if (!tl.z) tl.z = new Spring1(0); const z = tl.z.step(ix, dt, 2.5, 0.35);
-      tl.t.rotation.set(a, 0, tl.s * 0.3 + z); tl.j.rotation.x = b2;
+      tl.t.rotation.set(a, 0, tl.s * 0.3 + z); tl.j.rotation.x = b2 + Math.sin(this.t * 23 + tl.s * 1.7) * 0.14 * wk;   /* 強い風では端の節が細かく（1 秒に 3.7 回）ばたつく */
     }
   }
 }

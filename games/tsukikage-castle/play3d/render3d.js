@@ -794,7 +794,7 @@ export class Renderer3D {
     let fw = c.width, fh = (c.width * 9) / 16; if (fh > c.height) { fh = c.height; fw = (c.height * 16) / 9; }
     const rect = this.app.screen === 'play' || this.app.screen === 'paused' || this.app.screen === 'gameover' ? { x: (c.width - fw) / 2, y: (c.height - fh) / 2, w: fw, h: fh } : { x: 0, y: 0, w: c.width, h: c.height };
     if (this.app.screen === 'title' || this.app.screen === 'settings' || this.app.screen === 'howto') { ctx.fillStyle = 'rgba(4,6,16,0.35)'; ctx.fillRect(0, 0, c.width, c.height); }
-    this.ui.draw(ctx, this.app, rect, { reserveBottom: this.reserveBottom || 0, debugText: this.debugText(g) });
+    this.ui.draw(ctx, this.app, rect, { cssPx: c.width / (c.clientWidth || c.width), reserveBottom: this.reserveBottom || 0, debugText: this.debugText(g) });
   }
   debugText(g) {
     if (!this.app.debug) return '';

@@ -243,7 +243,7 @@ export class Renderer2D {
     }
     // HUD・メニュー（実画素の画面に描く。文字はにじまない）
     const rect = { x: 0, y: 0, w: this.MW, h: this.MH };
-    this.ui.draw(mctx, this.app, rect, { reserveBottom: this.reserve.bottom * this.pxScale, reserveRight: (this.reserve.right || 0) * this.pxScale, debugText: this.debugText(g) });
+    this.ui.draw(mctx, this.app, rect, { cssPx: this.pxScale, reserveBottom: this.reserve.bottom * this.pxScale, reserveRight: (this.reserve.right || 0) * this.pxScale, debugText: this.debugText(g) });
     const ms = performance.now() - t0;
     this.frameMs.push(ms); if (this.frameMs.length > 120) this.frameMs.shift();
   }

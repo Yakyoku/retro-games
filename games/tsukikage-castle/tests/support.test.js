@@ -538,3 +538,18 @@ test('ボスの予兆の色は色覚の違いでも見分けられ、暗い背�
   const lum = (c) => { const l = simulate(c, 'normal'); return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2]; }, bg = lum([10, 12, 24]);
   for (const [k, c] of Object.entries(TELL_COL)) assert.ok((lum(c) + 0.05) / (bg + 0.05) >= 3, `${k} の明るさの比`);
 });
+
+// HUD の文字の大きさ: スマホの横画面（高さ 320〜390 CSS px）でも見出しが HUD_MIN_CSS（10 CSS px）以上、中央の枠と右の枠が重ならない幅で頭打ち。VR の板（cssPx なし）は従来の s
+test('HUD はスマホの横画面でも読める大きさで、左右の枠と重ならない', async () => {
+  const { UI, HUD_MIN_CSS, HUD_HALF } = await import('../shared/ui.js');
+  const ui = new UI();
+  for (const [w, h, dpr] of [[568, 320, 2], [667, 375, 2], [844, 390, 3], [1280, 720, 1], [1920, 1080, 1]]) {
+    const rect = { x: 0, y: 0, w: w * dpr, h: h * dpr }, s = Math.min(rect.w / 1920, rect.h / 1080), reserveRight = 64 * dpr;
+    const hs = ui.hudScale(rect, s, { cssPx: dpr, reserveRight });
+    assert.ok(hs >= s, '小さくはしない');
+    assert.ok(20 * hs / dpr >= HUD_MIN_CSS - 1e-9 || hs * HUD_HALF >= rect.w / 2 - reserveRight - 1e-6, `${w}×${h}: 見出し ${(20 * hs / dpr).toFixed(1)} CSS px`);
+    assert.ok(hs * HUD_HALF <= Math.max(rect.w / 2 - reserveRight, s * HUD_HALF) + 1e-6, `${w}×${h}: 右の枠が中央の枠に重ならない`);
+    if (w <= 844) assert.ok(20 * hs / dpr >= (w < 600 ? 9 : HUD_MIN_CSS) - 1e-9, `${w}×${h} の横画面は目安に届く（幅 568 はポーズボタンの分で 9.4）`);
+  }
+  assert.equal(ui.hudScale({ w: 1000, h: 500 }, 0.3, {}), 0.3, 'VR の板は従来どおり');
+});

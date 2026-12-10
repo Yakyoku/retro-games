@@ -103,7 +103,10 @@ namespace SkywardRuins
             }
             gameRect.anchorMin = gameRect.anchorMax = new Vector2(0, 0); gameRect.pivot = new Vector2(0.5f, 0.5f);
             gameRect.sizeDelta = new Vector2(gw, gh);
-            gameRect.anchoredPosition = new Vector2(cx, y0 + reserve + helpH + (h - reserve - helpH) / 2);
+            float cy = y0 + reserve + helpH + (h - reserve - helpH) / 2;
+            gameRect.anchoredPosition = new Vector2(cx, cy);
+            // 縦長の画面ではゲーム画面が上下中央に来て下に隙間ができるので、操作説明はゲーム画面のすぐ下に付ける（12/10 の撮影で画面の最下端に離れていた）
+            if (!touch) HelpBottom(Mathf.Max(6f, cy - gh / 2 - helpH + 4f));
         }
         /// <summary>3D / VR では HUD を全面に。</summary>
         public void LayoutFull() { HelpBottom(66f); gameRect.anchorMin = Vector2.zero; gameRect.anchorMax = Vector2.one; gameRect.offsetMin = gameRect.offsetMax = Vector2.zero; gameRect.sizeDelta = Vector2.zero; gameRect.anchoredPosition = Vector2.zero; }

@@ -344,7 +344,7 @@ export function poseHero(h, s, dt) {
       const yw = h.rotation.y, lx = s.look.dx * Math.cos(yw), lz = s.look.dx * Math.sin(yw);
       const raw = Math.atan2(lx, lz), hy = Math.max(-1.1, Math.min(1.1, raw)), hp = Math.max(-0.6, Math.min(0.6, -Math.atan2(s.look.dy, Math.abs(s.look.dx))));
       set(u.head, hp, hy, 0, 16); u.gaze = { yaw: raw, pitch: hp };
-      if (Math.abs(raw) > 1.1) set(u.torso, leanT, Math.max(-0.7, Math.min(0.7, raw - hy)), 0, 12);   // 首で届かない分は上体をひねって振り返る
+      if (Math.abs(raw) > 1.1) set(u.torso, leanT, Math.max(-1.1, Math.min(1.1, raw - hy)), 0, 12);   // 首で届かない分は上体をひねって振り返る（40° までだと真後ろの危険と 22° ずれたので 63° まで）
     }
     // 着地の沈み込みは落ちてきた速さで深さを変える（同じ高さへのジャンプ ≈5.5 m/s を 1 として 0.35〜1.7 倍。高い所から落ちるほど深く、ひざも曲がる）
     if (s.landT > 0) { const kL = Math.max(0.35, Math.min(1.7, (s.landV || 5.5) / 5.5)), el = 0.16 - s.landT, a = kL * (el < 0.04 ? Math.sin(Math.PI / 2 * el / 0.04) : s.landT / 0.12); squashT = 1 - s.landT * 1.1 * kL;   // 沈みは 0.04 秒で深くなってから戻る（1 フレーム目から最深にしない）

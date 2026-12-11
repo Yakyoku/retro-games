@@ -21,7 +21,8 @@ function serve(p) {
 // 場面ごとの手順。key は Playwright のキー名、wait はミリ秒、shot は撮影名
 const scenes = {
   title: [{ shot: 'title' }],
-  settings: [{ key: 'ArrowDown', n: 6 }, { key: 'Enter' }, { wait: 800 }, { shot: 'settings' }],
+  // 設定はタイトルのメニューの 6 行目（↓ 5 回）。12/11 まで ↓ 6 回でハイスコアを撮っていた
+  settings: [{ key: 'ArrowDown', n: 5 }, { key: 'Enter' }, { wait: 800 }, { shot: 'settings' }],
   play3d: [{ key: 'ArrowDown' }, { wait: 500 }, { shot: 'before3d' }, { key: 'Enter' }, { wait: 4000 }, { shot: 'play3d-start' }, { fire: 6000 }, { shot: 'play3d-6s' }, { fps: 8000, label: '3D 通常' }, { key: 'Escape' }, { wait: 800 }, { shot: 'pause3d' }],
   settingsP: [{ key: 'ArrowDown', n: 5 }, { wait: 300 }, { key: 'Enter' }, { wait: 800 }, { shot: 'set-0' }, { key: 'ArrowDown', n: 6 }, { wait: 300 }, { shot: 'set-6' }, { key: 'ArrowDown', n: 6 }, { wait: 300 }, { shot: 'set-12' }, { key: 'ArrowDown', n: 6 }, { wait: 300 }, { shot: 'set-18' }],
   menu: [{ key: 'ArrowDown' }, { wait: 500 }, { shot: 'menu-down1' }, { key: 'ArrowDown' }, { wait: 500 }, { shot: 'menu-down2' }],

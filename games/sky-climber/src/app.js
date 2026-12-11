@@ -468,6 +468,9 @@ class App {
         let vo = off, vl = lo;
         if (!menu && G && G.state === 'play' && !this.paused) { const c = G.climber, rest = c.body.y > 4 && c.grounded() && this.idle > 1.2; this.vistaT = Math.max(0, Math.min(1, (this.vistaT || 0) + (rest ? dt / 1.6 : -dt / 0.35))); }
         else this.vistaT = 0;
+        /* 268 回目: ひとやすみの床に立つと体が壁から 1m 手前（カメラに近い所）に出て、画面の下で上半身が切れていた → 床に立っている間は注視点を下げる */
+        if (!menu && G && G.state === 'play') { const c = G.climber, on = c.body.y > 4 && c.grounded(); this.standT = Math.max(0, Math.min(1, (this.standT || 0) + (on ? dt / 0.4 : -dt / 0.4))); } else this.standT = 0;
+        if (this.standT > 0 && !(this.vistaT > 0)) { const u = this.standT; vo = V(0.95, 0.35 + 0.15 * u, 3.7 + 0.5 * u); vl = V(0, 0.85 - 0.75 * u, 0); }
         if (this.vistaT > 0) { const u = this.vistaT * this.vistaT * (3 - 2 * this.vistaT); const sd = -1; vo = V(0.95 + sd * 2.2 * u, 0.35 + 1.9 * u, 3.7 + 4.3 * u); vl = V(sd * 2.4 * u, 0.85 - 2.0 * u, 0); }   /* 少し見下ろして、足もとの深さと遠くの街並みを入れる */   /* 左の壁の端へ寄せて、ビルの外（街・空）が画面の横に入るように（右は隣のビルの横の壁が近く、縞だけが大きく映った） */
         this.world.updateFlatCamera(dt, interp.body, !menu && this.clearCam(G) || { offset: vo, lookOffset: vl });
         /* 通常画面でも「聞く人」を主人公のそば（壁から 1.6m 手前）に追従させる。これまでは地面の原点に置いたままで、登った高さによって効果音の大きさが変わっていた（実測で 4〜6dB） */

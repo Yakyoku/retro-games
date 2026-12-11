@@ -75,12 +75,16 @@ export class Warnings {
       c.globalCompositeOperation = 'destination-in'; const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.25, 'rgba(0,0,0,1)'); g.addColorStop(0.75, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h); }, 256, 64).tex;
     stripe.wrapS = stripe.wrapT = THREE.RepeatWrapping;
     this.stripe = stripe;
-    this.pool = [];
+    this.pool = []; this.hole = { value: new THREE.Vector3(0, -999, 0) };
   }
+  setHole(x, y, on = 1) { this.hole.value.set(x, y, on); }
   // 毎フレーム、必要な数だけ板を出す。items: [{x, y0, y1, w, color, kind}]
   set(items) {
     while (this.pool.length < items.length) {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: this.stripe.clone(), transparent: true, opacity: 0.5, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending }));
+      /* 283 回目: 横・縦の警告の帯が主人公の胴と手がかりの輪の真上を通り、体も輪も読めなかった（初見 2 人の共通の高）→ 主人公のまわり（楕円 横 0.55m・縦 0.9m）だけ帯を薄く抜く */
+      m.material.onBeforeCompile = (sh) => { sh.uniforms.uHole = this.hole; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <project_vertex>', '#include <project_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform vec3 uHole;').replace('#include <opaque_fragment>', 'vec2 hq = (vWP.xy - uHole.xy) / vec2(0.55, 0.9); diffuseColor.a *= mix(0.12, 1.0, smoothstep(0.75, 1.15, length(hq)) * uHole.z + (1.0 - uHole.z));\n#include <opaque_fragment>'); };
       m.material.map.needsUpdate = true; m.renderOrder = 3; this.group.add(m); this.pool.push(m);
     }
     this.pool.forEach((m, i) => {

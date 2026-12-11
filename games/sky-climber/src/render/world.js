@@ -323,7 +323,7 @@ export class World {
       if (z.kind === 'neon' && (z.state === 'warn' || z.on)) W.push({ x: z.x, y0: z.y0, y1: z.y1, w: z.w, alpha: z.on ? 0.55 : 0.3, color: 0x6fe7ff, speed: 2, tile: true });
       if ((z.kind === 'gondola' || z.kind === 'crane') && Math.abs((z.y0 + z.y1) / 2 - P.body.y) < 5) W.push({ x: 0, y0: z.y1 + 0.02, y1: z.y1 + 0.1, w: b.halfW * 2, alpha: 0.4, color: 0xffc040, speed: 0.4, z: 0.03 });
     }
-    this.warn.set(W);
+    this.warn.setHole(P.body.x, P.body.y + 0.15, flat ? 1 : 0); this.warn.set(W);
     // 保持点の目印
     this.markers.set(view.markers || []);
     this.weather.update(dt, camW);

@@ -2,33 +2,33 @@
  "variant": "2d",
  "minutes": 4,
  "advance": true,
- "at": "2026-12-09T05:47:01.271Z",
+ "at": "2026-12-11T23:17:47.301Z",
  "errors": [],
  "errorCount": 0,
  "heapMB": {
-  "first": 2.19,
-  "last": 2.43,
-  "max": 2.52
+  "first": 2.74,
+  "last": 3.05,
+  "max": 3.09
  },
  "nodes": {
-  "first": 272,
-  "last": 237
+  "first": 316,
+  "last": 346
  },
  "gl": {
   "first": null,
   "last": null
  },
- "games": 1,
- "stages": 9,
- "captures": 50,
- "huddles": 8,
+ "games": 5,
+ "stages": 13,
+ "captures": 45,
+ "huddles": 13,
  "untangles": 16,
  "samples": [
   {
    "t": 0,
-   "heapMB": 1.39,
-   "nodes": 285,
-   "listeners": 41,
+   "heapMB": 1.67,
+   "nodes": 375,
+   "listeners": 49,
    "soak": {
     "games": 1,
     "stages": 0,
@@ -41,117 +41,66 @@
   },
   {
    "t": 30,
-   "heapMB": 2.19,
-   "nodes": 272,
-   "listeners": 41,
+   "heapMB": 2.74,
+   "nodes": 316,
+   "listeners": 49,
    "soak": {
     "games": 1,
-    "stages": 1,
-    "captures": 7,
+    "stages": 2,
+    "captures": 6,
     "misses": 0,
     "untangles": 2,
-    "huddles": 1
+    "huddles": 2
    },
-   "phase": "intro",
+   "phase": "play",
    "stage": 7,
    "gl": null
   },
   {
    "t": 60,
-   "heapMB": 2.3,
-   "nodes": 286,
-   "listeners": 41,
+   "heapMB": 2.76,
+   "nodes": 326,
+   "listeners": 49,
    "soak": {
     "games": 1,
-    "stages": 2,
-    "captures": 14,
+    "stages": 3,
+    "captures": 11,
     "misses": 0,
     "untangles": 4,
-    "huddles": 2
+    "huddles": 3
    },
-   "phase": "intro",
+   "phase": "play",
    "stage": 8,
    "gl": null
   },
   {
    "t": 90,
-   "heapMB": 2.27,
-   "nodes": 285,
-   "listeners": 41,
+   "heapMB": 3,
+   "nodes": 315,
+   "listeners": 49,
    "soak": {
     "games": 1,
-    "stages": 3,
-    "captures": 20,
+    "stages": 5,
+    "captures": 15,
     "misses": 0,
     "untangles": 6,
-    "huddles": 3
+    "huddles": 5
    },
-   "phase": "intro",
-   "stage": 9,
-   "gl": null
-  },
-  {
-   "t": 120,
-   "heapMB": 2.37,
-   "nodes": 276,
-   "listeners": 41,
-   "soak": {
-    "games": 1,
-    "stages": 4,
-    "captures": 25,
-    "misses": 0,
-    "untangles": 7,
-    "huddles": 4
-   },
-   "phase": "intro",
+   "phase": "play",
    "stage": 10,
    "gl": null
   },
   {
-   "t": 150,
-   "heapMB": 2.52,
-   "nodes": 277,
-   "listeners": 41,
+   "t": 120,
+   "heapMB": 2.98,
+   "nodes": 317,
+   "listeners": 49,
    "soak": {
-    "games": 1,
-    "stages": 5,
-    "captures": 31,
+    "games": 2,
+    "stages": 7,
+    "captures": 21,
     "misses": 0,
     "untangles": 9,
-    "huddles": 5
-   },
-   "phase": "intro",
-   "stage": 11,
-   "gl": null
-  },
-  {
-   "t": 180,
-   "heapMB": 2.27,
-   "nodes": 276,
-   "listeners": 41,
-   "soak": {
-    "games": 1,
-    "stages": 6,
-    "captures": 36,
-    "misses": 0,
-    "untangles": 11,
-    "huddles": 6
-   },
-   "phase": "intro",
-   "stage": 11,
-   "gl": null
-  },
-  {
-   "t": 210,
-   "heapMB": 2.46,
-   "nodes": 237,
-   "listeners": 41,
-   "soak": {
-    "games": 1,
-    "stages": 8,
-    "captures": 44,
-    "misses": 0,
-    "untangles": 14,
     "huddles": 7
    },
    "phase": "play",
@@ -159,20 +108,71 @@
    "gl": null
   },
   {
-   "t": 240,
-   "heapMB": 2.43,
-   "nodes": 237,
+   "t": 150,
+   "heapMB": 3.09,
+   "nodes": 349,
    "listeners": 41,
    "soak": {
-    "games": 1,
-    "stages": 9,
-    "captures": 50,
+    "games": 4,
+    "stages": 8,
+    "captures": 26,
     "misses": 0,
-    "untangles": 16,
+    "untangles": 10,
     "huddles": 8
    },
+   "phase": "intro",
+   "stage": 9,
+   "gl": null
+  },
+  {
+   "t": 180,
+   "heapMB": 2.98,
+   "nodes": 290,
+   "listeners": 41,
+   "soak": {
+    "games": 4,
+    "stages": 10,
+    "captures": 34,
+    "misses": 0,
+    "untangles": 12,
+    "huddles": 9
+   },
    "phase": "play",
-   "stage": 12,
+   "stage": 9,
+   "gl": null
+  },
+  {
+   "t": 210,
+   "heapMB": 3.01,
+   "nodes": 290,
+   "listeners": 41,
+   "soak": {
+    "games": 4,
+    "stages": 12,
+    "captures": 40,
+    "misses": 0,
+    "untangles": 15,
+    "huddles": 11
+   },
+   "phase": "play",
+   "stage": 11,
+   "gl": null
+  },
+  {
+   "t": 240,
+   "heapMB": 3.05,
+   "nodes": 346,
+   "listeners": 41,
+   "soak": {
+    "games": 5,
+    "stages": 13,
+    "captures": 45,
+    "misses": 0,
+    "untangles": 16,
+    "huddles": 13
+   },
+   "phase": "intro",
+   "stage": 2,
    "gl": null
   }
  ]

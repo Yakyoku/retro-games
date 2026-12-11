@@ -198,14 +198,14 @@ class App {
   refreshSelect() {
     const list = $('#bld-list'); list.innerHTML = '';
     { const n = this.badgeCount(), all = BUILDINGS.length * 2, lv = this.bandLevel(), book = $('#bdg-book'); this.world.setBand(lv);
-      if (book) book.innerHTML = `<span class="pips">${Array.from({ length: all }, (_, i) => `<i class="${i < n ? 'on' : ''}${i === all / 2 - 1 || i === all - 1 ? ' goal' : ''}"></i>`).join('')}</span><span>バッジ <b>${n}</b> / ${all}</span><span class="rw${lv >= 1 ? ' got' : ''}">${lv >= 1 ? '✔' : '4 個で'} 金のハチマキ</span><span class="rw rb${lv >= 2 ? ' got' : ''}">${lv >= 2 ? '✔' : '8 個で'} 虹のハチマキ</span>`; }
+      if (book) book.innerHTML = `<span class="pips">${Array.from({ length: all }, (_, i) => `<i class="${i < n ? 'on' : ''}${i === all / 2 - 1 || i === all - 1 ? ' goal' : ''}"></i>`).join('')}</span><span>バッジ <b>${n}</b> / ${all}<small class="bk-how">（ビルごとに「無傷」「はやわざ」）</small></span><span class="rw${lv >= 1 ? ' got' : ''}">${lv >= 1 ? '✔' : '4 個で'} 金のハチマキ</span><span class="rw rb${lv >= 2 ? ' got' : ''}">${lv >= 2 ? '✔' : '8 個で'} 虹のハチマキ</span>`; }
     BUILDINGS.forEach((b, i) => {
       const unlocked = i === 0 || this.progress.cleared[BUILDINGS[i - 1].id] || DEBUG;
       /* クリア済みの棟には、まだ取っていないバッジの条件を出す（次の目標が選ぶ前に分かるように）。条件は結果画面と同じ式 */
       const bg = this.progress.stars?.[b.id]?.badges || {}, half = Math.round(Math.round(b.floors * 2.6 * 4) / 2);
       const bh = this.progress.cleared[b.id] && !(bg.nohit && bg.fast) ? `<span class="bh">${bg.nohit ? '' : `<i>◇無傷: 落下 0・ぶつかる ${i === 0 ? '0 回' : i + ' 回まで'}</i>`}${bg.fast ? '' : `<i>◇はやわざ: ${fmtTime(half)} 以内</i>`}</span>` : '';
       const el = document.createElement('button'); el.className = 'bld t-' + b.theme; el.disabled = !unlocked; el.dataset.idx = i;
-      el.innerHTML = `<span class="no">${i + 1}</span><strong>${b.ja}</strong><em>${b.en}</em><span class="d">${b.desc}</span><span class="h">${b.floors} 階・約 ${Math.round(b.floors * 2.6)}m${this.progress.cleared[b.id] ? '・クリア済み' : ''}</span><span class="stars">${'★'.repeat(this.progress.stars?.[b.id]?.stars || 0)}${'☆'.repeat(3 - (this.progress.stars?.[b.id]?.stars || 0))}${this.progress.stars?.[b.id]?.time != null ? ' 最速 ' + fmtTime(this.progress.stars[b.id].time) : ''}${this.progress.stars?.[b.id]?.badges?.nohit ? ' <i class="bd">◆無傷</i>' : ''}${this.progress.stars?.[b.id]?.badges?.fast ? ' <i class="bd">◆はやわざ</i>' : ''}</span>${bh}${unlocked ? '' : '<span class="lock">前のビルをクリアすると登れます</span>'}`;
+      el.innerHTML = `<span class="no">${i + 1}</span><strong>${b.ja}</strong><em>${b.en}</em><span class="d">${b.desc}</span><span class="h">${b.floors} 階・約 ${Math.round(b.floors * 2.6)}m${this.progress.cleared[b.id] ? '・クリア済み' : ''}</span><span class="stars">${'★'.repeat(this.progress.stars?.[b.id]?.stars || 0)}${'☆'.repeat(3 - (this.progress.stars?.[b.id]?.stars || 0))}${this.progress.stars?.[b.id]?.time != null ? ' 最速 ' + fmtTime(this.progress.stars[b.id].time) : ''}${this.progress.stars?.[b.id]?.badges?.nohit ? ' <i class="bd">◆無傷</i>' : ''}${this.progress.stars?.[b.id]?.badges?.fast ? ' <i class="bd">◆はやわざ</i>' : ''}</span>${bh}${unlocked ? '<span class="go">▶ 登る</span>' : '<span class="lock">前のビルをクリアすると登れます</span>'}`;
       el.addEventListener('click', () => { this.audio.unlock(); this.audio.play('uiOk'); this.startRun(i); });
       list.appendChild(el);
     });

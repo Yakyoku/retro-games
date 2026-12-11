@@ -200,7 +200,7 @@ class App {
   refreshSelect() {
     const list = $('#bld-list'); list.innerHTML = '';
     { const n = this.badgeCount(), all = BUILDINGS.length * 2, lv = this.bandLevel(), book = $('#bdg-book'); this.world.setBand(lv);
-      if (book) book.innerHTML = `<span class="pips"${n ? '' : ' hidden'}>${Array.from({ length: all }, (_, i) => `<i class="${i < n ? 'on' : ''}${i === all / 2 - 1 || i === all - 1 ? ' goal' : ''}"></i>`).join('')}</span><span>バッジ <b>${n}</b> / ${all}<small class="bk-how">（各ビルで 2 個: ぶつからずに・速く登る。集めると主人公のハチマキの色が変わる）</small></span><span class="rw${lv >= 1 ? ' got' : ''}">${lv >= 1 ? '✔' : '4 個で'} 金のハチマキ</span><span class="rw rb${lv >= 2 ? ' got' : ''}">${lv >= 2 ? '✔' : '8 個で'} 虹のハチマキ</span>`; }
+      if (book) book.innerHTML = `<span class="pips"${n ? '' : ' hidden'}>${Array.from({ length: all }, (_, i) => `<i class="${i < n ? 'on' : ''}${i === all / 2 - 1 || i === all - 1 ? ' goal' : ''}"></i>`).join('')}</span><span class="star-how">☆ ＝ 各ビルのクリアの目標（3 つ）</span><span>バッジ <b>${n}</b> / ${all}<small class="bk-how">（各ビルで 2 個: ぶつからずに・速く登る。集めると主人公のハチマキの色が変わる）</small></span><span class="rw${lv >= 1 ? ' got' : ''}">${lv >= 1 ? '✔' : '4 個で'} 金のハチマキ</span><span class="rw rb${lv >= 2 ? ' got' : ''}">${lv >= 2 ? '✔' : '8 個で'} 虹のハチマキ</span>`; }
     BUILDINGS.forEach((b, i) => {
       const unlocked = i === 0 || this.progress.cleared[BUILDINGS[i - 1].id] || DEBUG;
       /* クリア済みの棟には、まだ取っていないバッジの条件を出す（次の目標が選ぶ前に分かるように）。条件は結果画面と同じ式 */
@@ -643,7 +643,7 @@ class App {
     $('#hud-height').textContent = `${h}m / ${Math.round(g.top)}m`;
     $('#hud-score').textContent = g.run.score.toLocaleString();
     $('#hud-lives').textContent = this.practice ? '∞' : '♥'.repeat(Math.max(0, g.run.lives));
-    $('#hud-combo').textContent = g.combo >= 2 ? `×${g.combo}` : '—';
+    { const cb = $('#hud-combo'), v = g.combo >= 2 ? `×${g.combo}` : '左右交互で'; if (cb.textContent !== v) { cb.textContent = v; cb.classList.toggle('idle', g.combo < 2); } }   /* 「—」では何をすれば増えるか分からない（初見の評価で 4 回指摘） */
     $('#hud-prog').style.height = Math.min(100, (g.climber.body.y / (g.top + 1.45)) * 100) + '%';
   }
   // 保持点の目印: 手の近く（1.2m 以内）の、つかめる保持点

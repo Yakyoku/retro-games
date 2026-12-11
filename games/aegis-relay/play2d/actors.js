@@ -439,7 +439,7 @@ export function createActors(R, A, fx, terrain) {
     if (type === 'slicer') { c.moveTo(-rx * 1.15, cy - ry * 0.75); c.lineTo(rx * 1.15, cy - ry * 0.75); c.lineTo(rx * 0.75, cy + ry * 0.45); c.lineTo(0, cy + ry * 1.05); c.lineTo(-rx * 0.75, cy + ry * 0.45); c.closePath(); }
     else if (type === 'spinner') { for (let k = 0; k < 6; k++) { const a = (k * TAU) / 6 + TAU / 12; c[k ? 'lineTo' : 'moveTo'](Math.cos(a) * rx * 1.12, cy + Math.sin(a) * ry * 0.95); } c.closePath(); }
     else c.ellipse(0, cy, rx, ry, 0, 0, TAU); };
-  const PUPIL = { slicer: 'h', /* 196 回目: spinner の縦の細い瞳は「赤い印」に見えて目と読めなかったので丸に戻す */ twinL: 'o', twinR: 'o', twinM: 'o' };
+  const PUPIL = { /* 207 回目: slicer の横の細い瞳も外す（プレイ中は白目だけが「白い塊」に見えた。丸い瞳で一つ目と読ませる） */ /* 196 回目: spinner の縦の細い瞳は「赤い印」に見えて目と読めなかったので丸に戻す */ twinL: 'o', twinR: 'o', twinM: 'o' };
   function face(c, e, s, x, y, sc, fl, F) {
     const eyes = eyeLayout(e.type, F.portrait); if (!eyes) return;
     const rot = (e.type === 'scout' || e.type === 'diver' ? s.rot || 0 : 0) + (e.type === 'diver' || /^twin/.test(e.type) ? 0 : s.ln || 0), cs = Math.cos(rot), sn = Math.sin(rot), two = eyes.length > 1;

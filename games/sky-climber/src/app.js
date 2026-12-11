@@ -628,6 +628,8 @@ class App {
       if (x < 30 || x > innerWidth - 30) continue;
       out.push(`<i class="${it.phase === 'fall' ? 'fall' : ''}" style="left:${Math.round(x)}px">▼ ${it.phase === 'fall' ? '落ちてくる！' : '上から！'}</i>`);
     }
+    /* 304 回目: 当たりの知らせ（1.8 秒）が消えかけのまま次の「▼ 落ちてくる！」と同じ高さに重なり、両方読めなかった（初見 2 人の高）→ 次の予告が出たら、前の当たりの知らせはすぐ消す（これから来る物の方が大事） */
+    if (out.length && this.hitPopAt && performance.now() - this.hitPopAt < 1800) { const hp = $('#hit-pop'); if (hp && hp.classList.contains('show')) hp.classList.remove('show'); }
     /* カモメ: 来る側の画面の端に、飛んでくる高さで「どちらへよければよいか」を出す。
        その場で止まって待つといちばん当たりやすい（計測で約 8 割）ので、上か下の近い側を具体的に言う。
        「下へ」に切り替える高さは、案内どおりに動く自動操作で比べて決めた（胸より 0.45m 上から → 0.2m 上から、にすると命中 13.7% → 7.3%）*/

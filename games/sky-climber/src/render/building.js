@@ -354,7 +354,12 @@ export class BuildingView {
       // 非常階段（右端の外側）: 各階の踊り場・手すり・はしご
       const x0 = hw + 0.75;
       /* 287 回目: 非常階段はビルの右端より外の空中にあり、何にも取り付いていなかった（初見 2 人「宙に浮いて見える」）→ 奥にビルとつながる細い階段室の壁を立て、各階の踊り場の下に壁への斜めの腕木を付ける */
-      add(place(bevelBox(1.5, top, 0.5, 0.02), hw + 0.75, top / 2, -0.25), theme === 'night' ? 0x3a3f4c : theme === 'dusk' ? 0x7a5a4c : 0x8f969e);
+      add(place(bevelBox(1.5, top, 0.5, 0.02), hw + 0.75, top / 2, -0.25), theme === 'night' ? 0x76809a : theme === 'dusk' ? 0x7a5a4c : 0x8f969e);
+      /* 304 回目: 夜はこの階段室の壁が暗い一枚の柱になり、画面の右が真っ黒に見えた（初見 2 人の高）→ 各階に細長い階段の窓（夜は灯り・昼はガラス）を入れる */
+      { const wq = []; for (let f = 0; f < b.floors - 1; f++) wq.push(place(new THREE.PlaneGeometry(0.42, 1.0), hw + 0.75, f * FLOOR_H + 1.45, 0.006));
+        const dk = theme === 'night' || theme === 'dusk';
+        const wm = new THREE.Mesh(mergeGeometries(wq), dk ? new THREE.MeshBasicMaterial({ color: theme === 'night' ? 0xffd9a0 : 0xffc58a, toneMapped: true }) : new THREE.MeshStandardMaterial({ color: 0x2a3a4c, metalness: 0.6, roughness: 0.15, envMap }));
+        this.group.add(wm); }
       for (let f = 1; f < b.floors; f++) for (const bx of [-0.5, 0.5]) add(place(new THREE.BoxGeometry(0.035, 0.95, 0.035), x0 + bx, f * FLOOR_H - 0.05 - 0.325, 0.41, Math.atan2(0.78, 0.55)), IRON);
       for (let f = 1; f <= b.floors; f++) {
         const y = f * FLOOR_H - 0.05;

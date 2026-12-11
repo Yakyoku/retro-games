@@ -268,6 +268,9 @@ export class City {
         add(T(new THREE.BoxGeometry(1.6, 0.45, 0.6), gx, y + 0.35, gz + 1.2), 0x8a6a4a);
         const rm = new THREE.Mesh(mergeSimple(G, K), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0.1, envMap }));
         rm.castShadow = true; rm.receiveShadow = true; this.group.add(rm); } }
+    /* 304 回目: 夜、主人公がビルの端の列にいると、端の向こう（裏の路地と遠くの暗い地面）が画面の右 4 割の真っ黒になった（初見 2 人の高）→ 夜だけ、登る棟の斜め後ろに
+       灯りの点いた背の高いビルを両側に置き、端の向こうに窓明かりの壁が見えるようにする（眺めの見下ろしは超高層だけなので、そちらには影響しない） */
+    if (night) for (const sgn of [-1, 1]) push(sgn * (heroW / 2 + 6), -0.17, -22, 11, heroTop * 0.62, 12, 0, [0.62 + sgn * 0.1, 0.1, 0.45, 0.85]);
     const bg = new THREE.BoxGeometry(1, 1, 1); bg.translate(0, 0.5, 0);
     const info = new Float32Array(boxes.length * 4);
     this.facadeMat = makeFacadeMaterial(theme, s);

@@ -375,8 +375,14 @@ export class BuildingView {
       for (let bi = 0; bi <= b.cols; bi++) { if (st.pipes.includes(bi)) continue; add(place(new THREE.BoxGeometry(0.05, top - 0.6, 0.2), edgeX(st, bi), (top - 0.6) / 2 + 0.3, 0.1), 0xc8d1db); }
       const sp = [], inBlk = (c, f) => (st.blocks || []).some((k) => k.kind === 'glass' && c >= k.c0 && c <= k.c1 && f >= k.f0 - 1 && f <= k.f1);
       for (let f = 0; f < b.floors - 1; f++) for (let c = 0; c < b.cols; c++) { if (inBlk(c, f)) continue; const x0 = edgeX(st, c) + 0.1, x1 = edgeX(st, c + 1) - 0.1, ya = f * FLOOR_H + WIN.y1 + 0.12, yb = (f + 1) * FLOOR_H + WIN.y0 - 0.14;
-        sp.push(place(new THREE.PlaneGeometry(x1 - x0, yb - ya), (x0 + x1) / 2, (ya + yb) / 2, 0.012)); }
-      if (sp.length) { const m = new THREE.Mesh(mergeGeometries(sp), new THREE.MeshStandardMaterial({ color: 0x1c2a3a, metalness: 0.85, roughness: 0.22, envMap, envMapIntensity: 1.1 })); m.receiveShadow = true; this.group.add(m); } }
+        /* 297 回目: 紺の帯が「何も描いていない面」に見えた（初見 2 人の共通の中）→ パネルごとに色味を少し変え（紺・青灰・緑がかった紺）、上ほど空を映して明るいグラデーションに。
+           パネルの中央に細い縦の目地（方立て）を入れる */
+        const g = place(new THREE.PlaneGeometry(x1 - x0, yb - ya), (x0 + x1) / 2, (ya + yb) / 2, 0.012), hsh = Math.abs(Math.sin(f * 12.9898 + c * 78.233) * 43758.5453) % 1;
+        const base = new THREE.Color([0x1c2a3a, 0x22344a, 0x1a2f38, 0x26323f][Math.floor(hsh * 4)]).multiplyScalar(0.9 + 0.25 * ((hsh * 7) % 1)), pa = g.attributes.position, col = new Float32Array(pa.count * 3);
+        for (let k = 0; k < pa.count; k++) { const t = (pa.getY(k) - ya) / (yb - ya), m = 0.75 + 0.75 * t; col.set([base.r * m, base.g * m, base.b * m], k * 3); }
+        g.setAttribute('color', new THREE.BufferAttribute(col, 3)); sp.push(g);
+        add(place(new THREE.BoxGeometry(0.025, yb - ya, 0.025), (x0 + x1) / 2, (ya + yb) / 2, 0.02), 0x7d8a98); }
+      if (sp.length) { const m = new THREE.Mesh(mergeGeometries(sp), new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, metalness: 0.85, roughness: 0.22, envMap, envMapIntensity: 1.1 })); m.receiveShadow = true; this.group.add(m); } }
     // 最上部の軒飾り（屋上の縁のすぐ下）
     add(place(bevelBox(W + 0.5, 0.2, 0.22, 0.03), 0, top - 0.2, 0.06), th.trim); add(place(bevelBox(W + 0.36, 0.1, 0.14, 0.02), 0, top - 0.36, 0.04), th.trim);
     for (let x = -hw + 0.2; x <= hw - 0.2 + 1e-6; x += 0.425) add(place(new THREE.BoxGeometry(0.1, 0.1, 0.1), x, top - 0.33, 0.13), th.trim);   // 歯飾り

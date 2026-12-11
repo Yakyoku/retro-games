@@ -256,7 +256,9 @@ export class BuildingView {
         chars.forEach((c, i) => { const y = ch * (i + 0.72) / chars.length; ctx.shadowColor = i % 2 ? '#ff3fa4' : '#3fe0ff'; ctx.shadowBlur = cw * 0.12; ctx.fillStyle = i % 2 ? '#ffb3dc' : '#b8f5ff'; ctx.fillText(c, cw / 2, y); });
       }, 256, 256 * 6).tex;
       const mat = new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 2.2, roughness: 0.4 });
-      const p = new THREE.Mesh(bevelBox(w - 0.4, h - 0.6, 0.22, 0.03), mat); p.position.set(cx, cy, 0.14); g.add(p);
+      /* 277 回目: 押し出しの面の UV はメートルのままで（中心が 0）、文字の絵は板の右上 1/4 にしか貼られず、残りは黒い端の色が伸びて「模様も光もない大きな板」に見えていた（初見 2 人）→ 板の大きさで 0〜1 に */
+      const ng = bevelBox(w - 0.4, h - 0.6, 0.22, 0.03); { const pp = ng.attributes.position, uv = ng.attributes.uv, nw = w - 0.4, nh = h - 0.6; for (let i = 0; i < pp.count; i++) uv.setXY(i, pp.getX(i) / nw + 0.5, pp.getY(i) / nh + 0.5); uv.needsUpdate = true; }
+      const p = new THREE.Mesh(ng, mat); p.position.set(cx, cy, 0.14); g.add(p);
       this.neonMat = mat;
     } else if (blk.kind === 'glass') {
       // ガラスのカーテンウォール（保持点なし。縁で回り込む）

@@ -6,6 +6,7 @@ import { parSec, stageSec } from '/shared/core/game.js';
 import { MARKS, MARK_ORDER } from '/shared/ui/marks.js';
 import { bannerText } from '/shared/ui/banner-lines.js';
 import { segs, fitLine as fitLineFont } from '/shared/ui/textfit.js';
+import { vrMenuHint } from '/shared/ui/dom-ui.js';
 
 /** VR の文字の大きさ（tools/vr-text-audit.mjs で目から見た角度を点検: 本文 1.0 度・読みがな 0.6 度以上）。
  * menu・hud・ban は板の幅 ÷ 目からの距離、rubyMin は読みがなの最小の字の大きさ（canvas の px）、footer はメニューの下の操作の案内、
@@ -127,8 +128,9 @@ export class VRUI {
     }
     if (many) strip1(top + strip + n * (rowH + 12), false, this.scroll + n < d.items.length);
     // 操作の案内は 2 行（1 行では VR_TEXT.footer の大きさで幅に収まらない）
-    rubyText(g, 'レーザー＋トリガー：[決定|けってい]　B / Y：[戻|もど]る', W / 2, H - 100, VR_TEXT.footer, 'center', '#b9c4b5', 600);
-    rubyText(g, 'スティック：[選|えら]ぶ・[調整|ちょうせい]', W / 2, H - 44, VR_TEXT.footer, 'center', '#b9c4b5', 600);
+    const foot = vrMenuHint(d.items);
+    rubyText(g, foot[0], W / 2, H - 100, VR_TEXT.footer, 'center', '#b9c4b5', 600);
+    rubyText(g, foot[1], W / 2, H - 44, VR_TEXT.footer, 'center', '#b9c4b5', 600);
     this.menu.tex.needsUpdate = true;
   }
 

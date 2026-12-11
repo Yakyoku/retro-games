@@ -57,6 +57,12 @@ export function menuKeysHint(dev, pad, hasAdj, hasSlider = false) {
   return `↑↓：[選|えら]ぶ${adj}　Enter / ${pad.ok}：[決定|けってい]　Esc / ${pad.back}：[戻|もど]る`;
 }
 
+/** VR の板のメニューの下の操作の案内（2 行）。「調整」は調整できる項目があるメニューだけ */
+export function vrMenuHint(items) {
+  const adj = (items || []).some((it) => it.adj);
+  return ['レーザー＋トリガー：[決定|けってい]　B / Y：[戻|もど]る', 'スティック：[選|えら]ぶ' + (adj ? '・[調整|ちょうせい]' : '')];
+}
+
 export class DomUI {
   constructor(root) {
     this.root = root;

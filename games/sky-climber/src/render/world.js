@@ -316,7 +316,7 @@ export class World {
       W.push({ x: wd.x, y0: wd.y + WIN.y0 - 0.06, y1: wd.y + WIN.y1 + 0.06, w: WIN.w + 0.2, alpha: 0.5 + 0.3 * w.close + 0.2 * Math.sin(performance.now() / (120 - 70 * w.close)), color: 0xff2a2a, speed: -0.8, z: 0.09 }); }
     for (const bd of hz.birds) if (bd.phase === 'warn') W.push({ x: 0, y0: bd.y - 0.25, y1: bd.y + 0.25, w: b.halfW * 2 + 2, alpha: 0.3 + 0.2 * Math.sin(performance.now() / 70), color: 0xff7a3a, speed: bd.dir * 1.5, z: 0.5 });
     for (const z of hz.zones) {
-      if (z.kind === 'neon' && (z.state === 'warn' || z.on)) W.push({ x: z.x, y0: z.y0, y1: z.y1, w: z.w, alpha: z.on ? 0.55 : 0.3, color: 0x6fe7ff, speed: 2 });
+      if (z.kind === 'neon' && (z.state === 'warn' || z.on)) W.push({ x: z.x, y0: z.y0, y1: z.y1, w: z.w, alpha: z.on ? 0.55 : 0.3, color: 0x6fe7ff, speed: 2, tile: true });
       if ((z.kind === 'gondola' || z.kind === 'crane') && Math.abs((z.y0 + z.y1) / 2 - P.body.y) < 5) W.push({ x: 0, y0: z.y1 + 0.02, y1: z.y1 + 0.1, w: b.halfW * 2, alpha: 0.4, color: 0xffc040, speed: 0.4, z: 0.03 });
     }
     this.warn.set(W);

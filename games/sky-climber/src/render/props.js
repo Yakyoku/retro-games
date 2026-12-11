@@ -92,6 +92,8 @@ export class Warnings {
       if (vertical) m.scale.set(h, it.w, 1); else m.scale.set(it.w, h, 1);
       m.material.opacity = (it.alpha ?? 0.45) * 1.3; m.material.color.set(it.color ?? 0xffffff);
       const long = vertical ? h : it.w, short = vertical ? it.w : h;
+      /* 278 回目: 広い範囲（ネオンの火花）は山形が範囲いっぱいに拡大され、斜めの大きな光の板が 1 枚浮いて見えた（初見 2 人）→ tile の帯は山形を 0.35m の段に並べる */
+      if (it.tile) m.material.map.repeat.set(Math.max(1, long / 0.35 / 2.5 * 1.0), Math.max(1, Math.round(short / 0.35))); else
       m.material.map.repeat.set(Math.max(1, long / Math.max(0.3, short) / 2.5), 1); m.material.map.offset.x = -(performance.now() / 1000) * (it.speed ?? 0.6);
     });
   }
@@ -215,10 +217,10 @@ export class Weather {
     this.theme = theme; this.group = new THREE.Group(); this.t = 0;
     const rain = theme === 'night', wind = theme === 'tower';
     if (rain || wind) {
-      const n = this.n = rain ? 900 : 180; const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 6), 3));
+      const n = this.n = rain ? 900 : 90; const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 6), 3));
       const col = new Float32Array(n * 6); for (let i = 0; i < n; i++) { const a = rain ? 0.25 + Math.random() * 0.75 : 0.5 + Math.random() * 0.5; col.set([0, 0, 0, a, a, a], i * 6); } // 尾は透明へ（頂点色で）
       geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-      this.streaks = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: rain ? 0xa8bce0 : 0xffffff, vertexColors: true, transparent: true, opacity: rain ? 0.55 : 0.35, depthWrite: false, blending: THREE.AdditiveBlending }));
+      this.streaks = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: rain ? 0xa8bce0 : 0xffffff, vertexColors: true, transparent: true, opacity: rain ? 0.55 : 0.2,  /* 278 回目: 超高層の風の線は止め絵で「ひび・崩れ」に見えた → 数を 180 → 90・濃さ 0.35 → 0.2 */ depthWrite: false, blending: THREE.AdditiveBlending }));
       this.streaks.frustumCulled = false; this.seed = Array.from({ length: n }, () => [Math.random(), Math.random(), Math.random(), 0.7 + Math.random() * 0.6]); this.group.add(this.streaks);
     }
     if (rain) { // 窓台や帯ではねるしぶき

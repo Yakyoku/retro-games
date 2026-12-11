@@ -124,7 +124,7 @@
       "name": "動き",
       "desc": "騎士と敵の動きを 32 の観点で実測して採点（足の位置の記録・グラフ・連続撮影）。点数は対象外を除いた平均の切り捨て",
       "score": 9,
-      "reason": "対象外 7 観点を除く 25 観点の平均 9.72。10 点は歩き・方向転換・ジャンプ着地・反応と重さ・カメラ・揺れ物・足音タイミング・重心・接触・待機・つなぎ・物とのやりとり・上下半身連動・アニメ原則・個性・喜怒哀楽・視線・足首つま先の 18 観点、ほか 9 点。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・land-weight・land-reach・rev-pixel・throw-com・stop-steps・land-run・hit-dir・run-stride・land-idle・boss-gait・emotes-armor・pickup-grab・enemy-quirk・hit-knock・beast-joints・floor-steps・cam-follow・cape-3d・emote-sad・enemy-gaze・crouch-heel・toe-flex・enemy-knee3d",
+      "reason": "対象外 7 観点を除く 25 観点の平均 9.72。10 点は歩き・方向転換・ジャンプ着地・反応と重さ・カメラ・揺れ物・足音タイミング・重心・接触・待機・つなぎ・物とのやりとり・上下半身連動・アニメ原則・個性・喜怒哀楽・視線・足首つま先の 18 観点、ほか 9 点。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・land-weight・land-reach・rev-pixel・throw-com・stop-steps・land-run・hit-dir・run-stride・land-idle・boss-gait・emotes-armor・pickup-grab・enemy-quirk・hit-knock・beast-joints・floor-steps・cam-follow・cape-3d・emote-sad・enemy-gaze・crouch-heel・toe-flex・enemy-knee3d・run-pushoff",
       "plan": [
         "牙獣の肩甲骨・骨盤の回転と駆け足の背骨の曲がり",
         "10 点へ: 各観点の残りの差（各 reason の「残り」）を一つずつ詰める"
@@ -140,8 +140,9 @@
         {
           "name": "走り",
           "score": 9,
-          "reason": "接地中の足を床に固定（anim.js の plantRun、逆運動学）: 走り続けている間の接地足の滑り p90 0.2cm・めり込み 0（foot-trace）。腿の振り幅 RUN_A を 0.62→0.767rad にして 1 周期の歩幅 1.73→2.07m・歩数 287→240 歩/分（人の駆け足 170〜200 歩/分に近づけた。アーケードの軽快さのぶん速め）。接地の時間 0.096→0.115 秒。どの位相で跳んでも最初のコマの関節の飛び 11.8→7.9cm（踏み切りの腕を 0.05 秒かけて振り上げに入れる）。走り出し・止まり・壁押し・切り返しは別の観点で形を入れ済み（start-stop・stop-steps・wall-push・turn-brace）。run-stride に直す前後の骨格 1 周期と実画面。残り: 接地の割合（約 23%）は人（約 35%）より短く宙が長い",
-          "updated": "2026-12-10"
+          "reason": "接地中の足を床に固定（anim.js の plantRun、逆運動学）: 走り続けている間の接地足の滑り p90 0.2cm・めり込み 0（foot-trace）。腿の振り幅 RUN_A を 0.62→0.767rad にして 1 周期の歩幅 1.73→2.07m・歩数 287→240 歩/分（人の駆け足 170〜200 歩/分に近づけた。アーケードの軽快さのぶん速め）。接地の時間 0.096→0.115 秒。どの位相で跳んでも最初のコマの関節の飛び 11.8→7.9cm（踏み切りの腕を 0.05 秒かけて振り上げに入れる）。走り出し・止まり・壁押し・切り返しは別の観点で形を入れ済み（start-stop・stop-steps・wall-push・turn-brace）。run-stride に直す前後の骨格 1 周期と実画面。接地の終わり（PLANT_END）を半歩の 0.62→0.74 に延ばし、蹴り出しでかかとを上げる間もつま先を床の同じ所に残す（以前は 0.57〜0.70 でつま先が床を 2cm 前・7cm 後ろへ滑っていた）。つま先が床に止まっている時間を測り直すと 1 周期の 17%（0.085 秒）→ 23%（0.117 秒）、接地中の滑りは 1 コマ 0.04cm（tests/movement.test.js「走り（接地の長さ）」、run-pushoff に蹴り出しの 2D ドット・ベクター・3D）。残り: 人の同じ速さ（フルード数 1.8）の接地は約 33%で、まだ短く宙が長い（着く瞬間を早めるには走りのキーポーズの作り直しが要る）",
+          "updated": "2026-12-11",
+          "plan": "着地を半歩の 0.16 より早める（接地キーの足を低く・腰を下げる）走りのキーポーズの作り直しで接地 30% 前後へ。足音・土煙は STEP_U に連動するのでそのまま合う"
         },
         {
           "name": "方向転換",
@@ -4002,6 +4003,24 @@
     {
       "at": "2026-12-11T18:50:00Z",
       "note": "動き: 3D の二本足の雑魚の脚に膝を入れ、足首を逆運動学で床に止める（足先の部品がまとめられて回らなかったのも直した）。歩き 9→10、平均 9.72",
+      "scores": {
+        "character": 10,
+        "art": 10,
+        "feel": 10,
+        "motion": 10,
+        "level": 10,
+        "enemies": 10,
+        "sound": 8,
+        "ui": 10,
+        "input": 10,
+        "vr": 9,
+        "perf": 9,
+        "movement": 9
+      }
+    },
+    {
+      "at": "2026-12-11T19:55:00Z",
+      "note": "動き: 走りの蹴り出しでつま先を床に残す（PLANT_END 0.62→0.74、止まっている接地 17%→23%・蹴り出しのつま先の滑りを解消）。走りは人の接地 33% に届かず 9 のまま、平均 9.72",
       "scores": {
         "character": 10,
         "art": 10,

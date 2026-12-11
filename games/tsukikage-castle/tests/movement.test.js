@@ -307,7 +307,7 @@ test('方向転換: 走りながら切り返すと、後ろ（前の向き）の
     const p = g.player; let t = 0, kp = null; const rec = [];
     for (const [inp, n] of [[{}, 20], [{ right: true }, 60], ...pre, [{ left: true }, 20]]) for (let i = 0; i < n; i++) {
       step(g, inp); t += TICK; kp = smoothPose(kp, knightPose(p, t), TICK, p); const J = knightJoints(kp, p.face);
-      if (inp.left) rec.push({ revT: p.revT, lean: kp.lean, x: p.x, fB: [p.x + J.legB[1][0], J.legB[1][1]], fF: J.legF[1][1] });
+      if (inp.left) { const a = kp.ankB || 0, ax = p.x + J.legB[1][0], ay = J.legB[1][1]; rec.push({ revT: p.revT, lean: kp.lean, x: p.x, fB: [ax, Math.min(ay, ay - 0.2 * Math.sin(a))], fF: J.legF[1][1] }); } // 床はつま先の高さで見る（かかとが上がってもつま先は床）。前後は足首
     }
     return rec;
   };
@@ -1090,4 +1090,21 @@ test('足首つま先（母指球で折れる）: かかとを上げた足は母
   // 走り: 蹴り出しで後ろへ伸びた足は折れる瞬間がある
   for (let i = 0; i < 10; i++) step(g, {}); let seen = 0; for (let i = 0; i < 60; i++) { step(g, { right: true }); const P = knightPose(p, i * TICK); if ((P.flexF > 0.2 && P.ankF > 0.15) || (P.flexB > 0.2 && P.ankB > 0.15)) seen++; }
   assert.ok(seen >= 4, `走りの蹴り出しで母指球に乗る ${seen} 歩`);
+});
+
+test('走り（接地の長さ）: つま先は着いてから半歩の 0.66 まで床の同じ所に止まり（蹴り出しの間につま先が床を滑らない。離れる前の 0.06 はキーへ戻す混ぜ）、止まっている接地は 1 周期の 22% 以上', async () => {
+  const { BONES, STRIDE, PLANT_END } = await import('../shared/anim.js');
+  const { PLAYER } = await import('../shared/config.js');
+  const V = PLAYER.speed; let on = 0, n = 0, prev = null, slide = 0, lastK = 0, prevToeOn = false;
+  for (let i = 0; i < 600; i++) {
+    const t = i / 120, wp = 5 + V * t, p = { state: 'run', st: 1, x: wp, y: 0, face: 1, armor: true, walkPhase: wp, vx: V, vy: 0, ground: true, prev: 'run', landT: 0, throwT: 0, look: 0, lookK: 0 };
+    const P = knightPose(p, t), J = knightJoints(P, 1), ank = J.legF[1], a = P.ankF || 0, toe = [ank[0] + 0.2 * Math.cos(a) + wp, ank[1] - 0.2 * Math.sin(a)];
+    const c = Math.min(toe[1], ank[1]) < BONES.foot + 0.003;
+    if (c && prev) { const d = Math.abs(toe[0] - prev); if (d < 0.004) { on++; if (P.runK > lastK && P.runK < 0.9) lastK = Math.max(lastK, P.runK); } else if (P.runK < PLANT_END - 0.06 && toe[1] < BONES.foot + 0.003 && prevToeOn) slide = Math.max(slide, d); }
+    prev = c ? toe[0] : null; prevToeOn = toe[1] < BONES.foot + 0.003; n++;
+  }
+  assert.ok(on / n >= 0.22, `止まっている接地 ${(on / n * 100).toFixed(1)}%`);
+  assert.ok(lastK >= 0.66, `つま先が床に止まっている最後の位置 ${lastK.toFixed(2)}`);
+  assert.ok(slide < 0.004, `接地の間のつま先の滑り ${(slide * 100).toFixed(2)}cm/コマ`);
+  assert.ok(STRIDE > 0);
 });

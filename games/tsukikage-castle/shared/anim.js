@@ -98,7 +98,7 @@ export const deadKeyBack = (t) => keyed(DEAD_KEYS_BACK, t);
 // 走りの接地中の足を床に止める（2 本の骨の逆運動学）。半歩の STEP_U で床に着いた足は、体が進んだぶんだけ後ろへ下がる位置に置き、
 // 腰の高さ・沈み込みはキーポーズのまま、腿と膝の角度だけを解き直す。届かないところ（蹴り出しの終わり）は脚を伸ばしたまま離す。
 // 接地の始まりの 0.02・終わりの 0.06 はキーポーズと混ぜて、角度が飛ばないようにする
-export const PLANT_END = 0.62;
+export const PLANT_END = 0.74; // 0.62→0.74（2026-12-11）: 蹴り出しでかかとを上げる間もつま先を床に残し、止まっている接地を 1 周期の 17%→23%（0.085→0.117 秒）に
 function legEnd(hx, hy, a) { const kx = hx + Math.sin(a[0]) * BONES.thigh, ky = hy - Math.cos(a[0]) * BONES.thigh, b = a[0] - a[1]; return [kx + Math.sin(b) * BONES.shin, ky - Math.cos(b) * BONES.shin]; }
 // 腰 (hx, hy) から足首 (tx, ty) へ届く腿と膝の角度（2 本の骨の逆運動学。膝は前へ曲がる。届かなければ伸ばしきる）
 function ikLeg(hx, hy, tx, ty) {

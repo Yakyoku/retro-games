@@ -200,7 +200,7 @@ class App {
   refreshSelect() {
     const list = $('#bld-list'); list.innerHTML = '';
     { const n = this.badgeCount(), all = BUILDINGS.length * 2, lv = this.bandLevel(), book = $('#bdg-book'); this.world.setBand(lv);
-      if (book) book.innerHTML = `<span class="pips">${Array.from({ length: all }, (_, i) => `<i class="${i < n ? 'on' : ''}${i === all / 2 - 1 || i === all - 1 ? ' goal' : ''}"></i>`).join('')}</span><span>バッジ <b>${n}</b> / ${all}<small class="bk-how">（ビルごとに「無傷」「はやわざ」）</small></span><span class="rw${lv >= 1 ? ' got' : ''}">${lv >= 1 ? '✔' : '4 個で'} 金のハチマキ</span><span class="rw rb${lv >= 2 ? ' got' : ''}">${lv >= 2 ? '✔' : '8 個で'} 虹のハチマキ</span>`; }
+      if (book) book.innerHTML = `<span class="pips"${n ? '' : ' hidden'}>${Array.from({ length: all }, (_, i) => `<i class="${i < n ? 'on' : ''}${i === all / 2 - 1 || i === all - 1 ? ' goal' : ''}"></i>`).join('')}</span><span>バッジ <b>${n}</b> / ${all}<small class="bk-how">（ビルごとに「無傷」「はやわざ」）</small></span><span class="rw${lv >= 1 ? ' got' : ''}">${lv >= 1 ? '✔' : '4 個で'} 金のハチマキ</span><span class="rw rb${lv >= 2 ? ' got' : ''}">${lv >= 2 ? '✔' : '8 個で'} 虹のハチマキ</span>`; }
     BUILDINGS.forEach((b, i) => {
       const unlocked = i === 0 || this.progress.cleared[BUILDINGS[i - 1].id] || DEBUG;
       /* クリア済みの棟には、まだ取っていないバッジの条件を出す（次の目標が選ぶ前に分かるように）。条件は結果画面と同じ式 */

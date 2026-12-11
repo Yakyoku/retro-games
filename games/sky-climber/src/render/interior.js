@@ -69,14 +69,26 @@ export function makeInteriorMaterial({ winW, winH, sillH, theme }) {
         float ty = ((rd.y > 0.0 ? CY : FY) - ro.y) / rd.y;
         float t = min(tz, min(tx, ty));
         vec3 p = ro + rd * t;
-        vec3 wallC = mix(pal(seed * 3.1) * 0.85, vec3(0.86, 0.84, 0.80), 0.55);
+        /* 326 回目: どの部屋も「縞の壁紙と額 1 枚」で繰り返しが分かった（初見 2 人の共通の中）→ 壁の色の幅を広げ、壁紙を部屋ごとに 4 種類（無地・縦縞・水玉・腰板張り）に。
+           横の壁も同じ壁紙。奥の壁には時計かポスターを足す（部屋ごと） */
+        vec3 wallC = mix(pal(seed * 3.1) * 0.85, vec3(0.86, 0.84, 0.80), 0.3 + 0.4 * hash(seed * 79.0));
+        float wpk = hash(seed * 83.0);
+        vec2 wq = t == tz ? vec2(p.x, p.y) : vec2(p.z, p.y);
+        vec3 wallP = wallC;
+        if (wpk < 0.25) wallP = wallC;
+        else if (wpk < 0.5) wallP = wallC * (0.92 + 0.08 * step(0.5, fract(wq.x * (4.0 + vRoom.w * 6.0))));
+        else if (wpk < 0.75) { vec2 dq = fract(wq * 7.0) - 0.5; wallP = mix(wallC, wallC * (0.78 + 0.3 * pal(seed * 9.7)), 1.0 - smoothstep(0.12, 0.17, length(dq))); }
+        else { float wy = wq.y - FY; wallP = wy < 0.9 ? mix(vec3(0.42, 0.3, 0.2), wallC * 0.7, 0.35) * (0.9 + 0.1 * step(0.08, fract(wq.x * 3.0))) : wallC; if (abs(wy - 0.9) < 0.025) wallP = vec3(0.3, 0.21, 0.13); }
         vec3 c;
-        if (t == tz) { // 奥の壁: 壁紙の縞・額縁・棚
-          c = wallC * (0.92 + 0.08 * step(0.5, fract(p.x * (4.0 + vRoom.w * 6.0))));
+        if (t == tz) { // 奥の壁: 壁紙・額縁・棚・時計かポスター
+          c = wallP;
+          { float dk = hash(seed * 89.0); vec2 cp = vec2(p.x - (hash(seed * 97.0) - 0.5) * 1.6, p.y - (FY + 1.95));
+            if (dk > 0.55) { float r = length(cp); if (r < 0.13) c = r > 0.11 ? vec3(0.2) : vec3(0.95, 0.94, 0.9) * (abs(cp.x) < 0.006 && cp.y > 0.0 && cp.y < 0.08 || abs(cp.y) < 0.006 && cp.x > 0.0 && cp.x < 0.06 ? 0.2 : 1.0); }
+            else if (dk < 0.3) { vec2 pp = vec2(p.x + (hash(seed * 97.0) - 0.5) * 1.4, p.y - (FY + 1.45)); if (abs(pp.x) < 0.2 && abs(pp.y) < 0.3) c = pp.y > 0.12 ? pal(seed * 13.0 + 0.6) : mix(pal(seed * 19.0), vec3(0.95), step(0.5, fract(pp.y * 6.0)) * 0.4); } }
           vec2 fr = vec2(p.x - (hash(seed * 7.0) - 0.5) * 1.2, p.y - (FY + 1.55));
           if (abs(fr.x) < 0.32 && abs(fr.y) < 0.22) c = abs(fr.x) > 0.28 || abs(fr.y) > 0.18 ? vec3(0.35, 0.24, 0.14) : pal(seed * 11.0 + 0.3) * 0.8;
           if (abs(p.y - (FY + 1.0)) < 0.02 && abs(p.x + 0.6) < 0.5) c = vec3(0.4, 0.3, 0.2);
-        } else if (t == tx) { c = wallC * 0.8; }
+        } else if (t == tx) { c = wallP * 0.8; }
         else if (rd.y < 0.0) { // 床: 板張り
           float plank = fract(p.z * 5.0); c = vec3(0.45, 0.32, 0.2) * (0.8 + 0.2 * hash(floor(p.z * 5.0) + seed * 13.0)) * (plank < 0.04 ? 0.7 : 1.0);
           if (hash(seed * 3.0) > 0.5) c = mix(c, pal(seed * 5.0) * 0.6, step(abs(p.x), 0.8) * step(abs(p.z + D * 0.5), 0.6)); // じゅうたん

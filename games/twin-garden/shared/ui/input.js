@@ -97,10 +97,13 @@ export class Input {
     this.capture = null; // キー変更中: (code) => void
     this.extra = [];     // 追加の方向入力源: () => ({r,b}) | null
     this.enabled = true;
+    // 最後に使った操作の道具（'key'・'pad'・'touch'。まだ何も使っていなければ null）。一時停止の操作のおさらいを、その道具の説明だけにする
+    this.lastDevice = null;
     this._kd = (e) => this.onKey(e, true);
     this._ku = (e) => this.onKey(e, false);
     addEventListener('keydown', this._kd);
     addEventListener('keyup', this._ku);
+    addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' || e.pointerType === 'pen') this.lastDevice = 'touch'; }, { passive: true });
     addEventListener('blur', () => this.releaseAll());
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.releaseAll(); });
     addEventListener('gamepaddisconnected', () => { this.releaseAll(); this.padPrev.clear(); this.pad = null; });
@@ -123,6 +126,7 @@ export class Input {
       if (!(e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName))) e.preventDefault();
     }
     if (isDown) {
+      this.lastDevice = 'key';
       if (!e.repeat || ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(code)) {
         if (code === 'Enter' || code === 'Space') this.queue.push('ok');
         else if (code === 'Escape' || code === 'Backspace') this.queue.push('back');
@@ -160,7 +164,7 @@ export class Input {
         if (cur[k] && !prev[k]) { this.queue.push(k); this.padRepeat.set(gp.index + k, now + 380); }
         else if (cur[k] && ['up', 'down', 'left', 'right'].includes(k) && now > (this.padRepeat.get(gp.index + k) || Infinity)) { this.queue.push(k); this.padRepeat.set(gp.index + k, now + 110); }
       }
-      if (Object.values(cur).some(Boolean) || l.x || l.y || r.x || r.y) this.pad.any = true;
+      if (Object.values(cur).some(Boolean) || l.x || l.y || r.x || r.y || (this.faceBlue && [0, 1, 2, 3].some(b))) { this.pad.any = true; this.lastDevice = 'pad'; }
       this.padPrev.set(gp.index, cur);
     }
   }

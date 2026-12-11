@@ -16,7 +16,7 @@ const BUSES = ['bgm', 'sfx', 'voice', 'amb', 'guide'];
 const PRIORITY = { fall: 9, hit: 9, grace: 8, windowWarn: 7, buzz: 7, dropFall: 6, birdCall: 6, windowClose: 6, zap: 8, dropBreak: 5, grab: 4, reach: 2, foot: 1, flap: 1, creak: 2, motor: 1, floor: 1, heart: 1, horn: 0, train: 0, gust: 0 };
 /* 掛け声ごとの補正: 声の帯域（1〜4kHz）で曲の大きい所（9 割の所）と比べ、短い「いって」「ほい」だけが 9〜10dB と低かった（ほかは 13〜21dB）ので +3dB・+2.5dB */
 const VOICE_GAIN = { itte: 1.4, hoi: 1.33 };
-const RETRO_SONG_GAIN = 1.7, RETRO_CUE_GAIN = { windowWarn: 1.7, dropFall: 1.7, birdCall: 1.6, grab: 1.25, reach: 1.25, combo: 1.25, uiOk: 1.4, uiMove: 2.6 };   /* レトロ音源の実測にもとづく補正（曲 +4.6dB、予告音 +4〜4.6dB、メニューの移動音 +8dB） */
+const RETRO_SONG_GAIN = 1.7, RETRO_CUE_GAIN = { windowWarn: 1.7, dropFall: 2.12, birdCall: 2.16, grab: 1.25, reach: 1.47, combo: 3.61, uiOk: 3.36, uiMove: 2.6, respawn: 1.82, floor: 3.98, grace: 1.17, buzz: 1.7, windowOpen: 2.88, flap: 3.98, uiBack: 3.94 };   /* 263 回目: LUFS で測ると、レトロの合図の多くがモダンより 8〜33 LU 小さく曲（−16）に埋もれていた（床に着く音 −43・コンボ −26・羽ばたき −40）→ モダンより 6 LU 下を下限に、最大 +12dB まで持ち上げた */   /* レトロ音源の実測にもとづく補正（曲 +4.6dB、予告音 +4〜4.6dB、メニューの移動音 +8dB） */
 const SONG_TRIM_DB = { practice: 1.9, climb1: 2.6, climb2: -0.6, climb3: -2.3, climb4: -0.4 };   /* 実測（リミッター後の平均の大きさ）をそろえるための補正。263 回目に LUFS（BS.1770）で測り直して −16.3 LUFS にそろえた */
 /* 263 回目: ジングルとレトロ音源の曲も LUFS（tools/measure/loudness.cjs）で測ってそろえる。面の曲・タイトル・始まり・ゲームオーバーは −16.3 前後、
    クリアのジングルは少しだけ大きい −15（前はクリアが面の曲より 3〜4.6 LU 大きく、レトロのタイトルと夜の曲の差は 4.4 LU あった） */

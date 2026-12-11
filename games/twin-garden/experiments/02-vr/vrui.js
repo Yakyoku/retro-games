@@ -159,7 +159,7 @@ export class VRUI {
       c.fillStyle = 'rgba(255,255,255,0.12)'; rr(c, bx, by, bw, bh, 18); c.fill();
       const pw = g.powerT > 0, e = g.energy / C.energyMax;
       c.fillStyle = pw ? '#ffd36b' : g.energy < 25 ? '#ff6b4a' : '#6fdc8c'; rr(c, bx, by, Math.max(18, bw * e), bh, 18); c.fill();
-      c.fillStyle = 'rgba(255,255,255,0.7)'; c.fillRect(bx + bw * (100 / 150), by, 3, bh);
+      c.fillStyle = 'rgba(255,255,255,0.7)'; c.fillRect(bx + bw * (C.powerEndEnergy / C.energyMax), by, 3, bh);
       c.font = `800 26px ${FONT}`; c.fillStyle = '#10241a'; c.textAlign = 'center'; c.fillText(pw ? `むてき ${Math.ceil(g.powerT / 60)}` : String(Math.ceil(g.energy)), bx + bw / 2, by + 27); c.textAlign = 'left';
       // 残機・残り・宝
       rubyText(c, `[残機|ざんき] ${Number.isFinite(g.lives) ? g.lives : '∞'}`, 830, 70, 30, 'left', '#fff', 700);

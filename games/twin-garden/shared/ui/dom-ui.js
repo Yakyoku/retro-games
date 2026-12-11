@@ -52,7 +52,7 @@ export class DomUI {
         <div class="hud-l"><div class="hud-k">${ruby('[得点|とくてん]')}</div><div class="hud-v" id="h-score">0</div></div>
         <div class="hud-c">
           <div class="hud-stage" id="h-stage"></div>
-          <div class="ebar" id="h-ebar"><div class="efill" id="h-efill"></div><div class="emark" style="left:${(100 / 150) * 100}%"></div><span id="h-etext"></span><span class="ecap">150で むてき</span></div>
+          <div class="ebar" id="h-ebar"><div class="efill" id="h-efill"></div><div class="emark" style="left:${(C.powerEndEnergy / C.energyMax) * 100}%"></div><span id="h-etext"></span><span class="ecap">${C.energyMax}で むてき</span></div>
         </div>
         <div class="hud-r">
           <div class="hud-row"><span class="hud-k">${ruby('[残機|ざんき]')}</span><span id="h-lives"></span></div>

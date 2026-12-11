@@ -160,6 +160,8 @@ class App {
     else { s[key] = ['reach', 'speed', 'pull', 'grabAssist', 'height', 'guideRate'].includes(key) ? +v : v; }
     if (key === 'quality') { const q = this.pickQuality(this.vr); this.world.setQuality(q); if (this.game || this.attract) this.reloadStageVisual(); }
     if (key === 'audioMode') this.audio.setMode(v);
+    /* 254 回目の初見の評価（2 人に共通）: 遊んでいる途中で難易度や速さを変えても今のビルには効かない → その場で知らせる */
+    if (this.game && this.screen === 'play' && ['difficulty', 'speed', 'autoGrab'].includes(key)) this.toast(key === 'difficulty' ? '難易度は、次に新しく始めたときから変わります' : '次に登るビルから変わります', 2600);
     this.saveSettings(); this.syncSettingsUI();
   }
   saveSettings() { if (!this.store.saveSettings(this.settings)) this.toast(this.store.error); }

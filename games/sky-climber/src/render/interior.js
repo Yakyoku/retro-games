@@ -118,11 +118,13 @@ export function makeInteriorMaterial({ winW, winH, sillH, theme }) {
         float open = mix(0.15, 0.85, vRoom.z);
         if (uBlind > 0.5) {
           // ブラインド: 上から下ろした横の羽根（下ろす量は部屋ごと）。羽根の間からわずかに奥が見える
-          if (pc.y > H * 0.5 - H * (1.0 - open) && tc < t) {
+          /* 303 回目: 超高層は「同じシャッターの窓の繰り返し」（初見 2 人）→ 部屋の 35% はブラインドを上げきり（上 8% だけ）、色も白・生成り・灰の 3 種に */
+          float bOpen = hash(seed * 29.0) < 0.35 ? 0.92 : open;
+          if (pc.y > H * 0.5 - H * (1.0 - bOpen) && tc < t) {
             float sv = (H * 0.5 - pc.y) * 14.0, sl = fract(sv), aa = 1.0 - smoothstep(0.25, 0.6, fwidth(sv));   // 羽根 7cm。画面で羽根が細かすぎる所は縞を薄める（遠くで出ていたモアレ）
             float slat = mix(0.78, sl < 0.82 ? 0.82 + 0.18 * smoothstep(0.0, 0.82, sl) : 0.35, aa);
             sl = mix(0.0, sl, aa);
-            vec3 bc = mix(vec3(0.86, 0.87, 0.88), pal(seed * 17.0 + 0.4), 0.12) * slat;
+            float bk = hash(seed * 37.0); vec3 bc = mix(bk < 0.4 ? vec3(0.86, 0.87, 0.88) : bk < 0.7 ? vec3(0.84, 0.78, 0.66) : vec3(0.58, 0.6, 0.63), pal(seed * 17.0 + 0.4), 0.12) * slat;
             vec3 lb = vec3(0.6, 0.62, 0.66) * uDay * 1.1 + uWarm * lit * 0.9 + 0.05;
             c = sl < 0.82 ? bc * lb : mix(c, bc * lb, 0.6);
           }

@@ -594,7 +594,7 @@ function handleEvents(g) {
 function musicFor(g) {
   switch (g.phase) {
     case 'intro': return ['start', 'intro' + g.stage.id];
-    case 'play': return g.player.hammerT > 0 ? ['hammer', 'h'] : [g.stage.tutorial ? 'training' : ({ girders: 'stage', conveyors: 'conveyor', elevators: 'lift', tower: 'stage', summit: 'summit' }[g.stage.id] || 'stage'), 'p' + g.stage.id];   // 面ごとに曲を変える
+    case 'play': return g.player.hammerT > 0 ? ['hammer', 'h'] : [g.stage.tutorial ? 'training' : ({ girders: 'stage', conveyors: 'conveyor', elevators: 'lift', tower: 'tower', summit: 'summit' }[g.stage.id] || 'stage'), 'p' + g.stage.id];   // 面ごとに曲を変える
     case 'dying': return ['miss', 'd' + g.stats.misses];
     case 'clear': case 'stageDone': return ['clear', 'c' + g.stage.id];
     case 'rescue': case 'ending': return ['rescue', 'r'];

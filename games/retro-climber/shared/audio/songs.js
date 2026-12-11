@@ -26,6 +26,13 @@ export const SONGS = {
     't126 @1 v6 q5 o5 l8 r2 c d e g r2 d e f a r2 e f g >c< r4 g f e d c4 r4 a g e c r4 g f d <b> r4 f e c <a> b >c d e g4< r1',
     't126 @4 v4 q2 o4 l8 c r c c c r c c c r c c c c c r c r c c c r c c c r c c c c c r c r c c c r c c c r c c c c c r c r c c c r c c c r c c c c c r',   // 刻み（ノイズ）。2 拍目と 4 拍目の裏で前へ進む感じ
   ] },
+  // 第4面 鉄塔（ループ・32 拍の A-B 構成）: 縦に 2 画面ぶん登り続ける面。前は第1面と同じ曲だった。
+  // 速めの 150 で、低音が階段のように上がり（ホ短調→ト長調）、旋律は上へ跳ねてから下りて答える
+  tower: { loop: true, gain: 1.24, tracks: [
+    't150 @3 q5 o3 l8 v12 e v6 >e< v12 e v6 >e< v12 g v6 >g< v12 g v6 >g< v12 c v6 >c< v12 c v6 >c< v12 d v6 >d< v12 d v6 >d< v12 e v6 >e< v12 e v6 >e< v12 g v6 >g< v12 g v6 >g< v12 a v6 >a< v12 a v6 >a< v12 b v6 >b< v12 b v6 >b< v12 c v6 >c< v12 c v6 >c< v12 d v6 >d< v12 d v6 >d< v12 e v6 >e< v12 e v6 >e< v12 f+ v6 >f+< v12 f+ v6 >f+< v12 g v6 >g< v12 g v6 >g< v12 a v6 >a< v12 a v6 >a< v12 b v6 >b< v12 b v6 >b< v12 b v6 >b< v12 b v6 >b<',
+    't150 @0 v7 q4 o5 l8 r4 e g b4 a g e4 r4 c d e4 r4 e g b4 >d4< a4 g f+ e4 r4 r4 g a b4 >c< b >d4 c< b a4 r4 r4 b >c d e d4< b4 r2 r4',
+    't150 @4 v4 q2 o4 l8 c r c c c r c c c r c c c c c r c r c c c r c c c r c c c c c r c r c c c r c c c r c c c c c r c r c c c r c c c r c c c c c r',   // 刻み（ノイズ）
+  ] },
   // 第4面 最上階（ループ・32 拍の A-B 構成）: 緊張感のある低音の歩みと短い合図
   summit: { loop: true, gain: 1.16, tracks: [
     't138 @3 q5 o3 l8 v13 d v6 >d< v13 d v6 >d< v13 f v6 >f< v13 e v6 >e< v13 d v6 >d< v13 d v6 >d< v13 a- v6 >a-< v13 g v6 >g< v13 d v6 >d< v13 d v6 >d< v13 f v6 >f< v13 e v6 >e< v13 c v6 >c< v13 c+ v6 >c+< v13 d v6 >d< v13 a v6 >a< v13 g v6 >g< v13 g v6 >g< v13 b- v6 >b-< v13 b- v6 >b-< v13 a v6 >a< v13 a v6 >a< v13 f v6 >f< v13 f v6 >f< v13 g v6 >g< v13 g v6 >g< v13 e v6 >e< v13 e v6 >e< v13 a v6 >a< v13 a v6 >a< v13 a v6 >a< v13 a v6 >a<',

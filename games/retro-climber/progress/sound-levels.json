@@ -1,5 +1,5 @@
 {
- "at": "2026-12-11T14:49:08.869Z",
+ "at": "2026-12-11T15:23:05.382Z",
  "note": "既定の音量（全体 8・曲 7・効果音 9）。raw はリミッター前、Lim はリミッター後。mix は背景（曲＋樽・木箱・足音）の中での目立ち方（その音のエネルギー÷背景、dB）",
  "items": [
   {
@@ -48,6 +48,18 @@
    "clipped": 0,
    "leadMs": 50,
    "peakLimDb": -15.3,
+   "clippedLim": 0
+  },
+  {
+   "zcr": 733,
+   "kind": "music",
+   "name": "tower",
+   "seconds": 13.2,
+   "peakDb": -15.6,
+   "rmsDb": -29,
+   "clipped": 0,
+   "leadMs": 50,
+   "peakLimDb": -14,
    "clippedLim": 0
   },
   {
@@ -685,6 +697,16 @@
    "seamMin": 0.39,
    "seamMax": 1.87,
    "seamGapMs": 0,
+   "innerMaxGapMs": 50,
+   "firstNoteAt": 0
+  },
+  {
+   "name": "tower",
+   "loop": true,
+   "seconds": 12.8,
+   "seamMin": 0,
+   "seamMax": 1.98,
+   "seamGapMs": 50,
    "innerMaxGapMs": 50,
    "firstNoteAt": 0
   },

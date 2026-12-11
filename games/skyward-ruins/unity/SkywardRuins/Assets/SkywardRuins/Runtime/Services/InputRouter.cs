@@ -25,7 +25,19 @@ namespace SkywardRuins
         // 一時停止のボタン：右上の AREA 名の下（タッチとマウスで押す。以前はタッチに一時停止の手段が無く、スマホではタブを切り替えるしかなかった）
         // 上から 2.1U（1.5 だと Pixel 8 縦で HUD の上段にかかった）。ただし背の低い横画面（Safari のツールバーが出ている等）では対空ボタンの
         // 当たり範囲と重ならない高さ（対空の中心から 1.62U 上＝横 0.65U ずれで当たり範囲どうしが離れる）まで上げる（tools/touch-layout.mjs）
-        public static Vector2 PauseButton => new Vector2(Safe.xMax - Unit * 0.6f, Mathf.Max(Safe.yMax - Unit * 2.1f, AirButton.y + Unit * 1.62f));
+        // 2D の縦持ちでは、対空ボタンのすぐ上（同じ 1.62U）がゲーム画面より下の黒い帯に収まるならそこへ置く。
+        // 12/11 の実ビルドをスマホ縦（390×844）で撮ると、右上の位置ではゲーム画面の右上にかかり、上から来る敵と AREA 名を隠していた
+        public static Vector2 PauseButton
+        {
+            get
+            {
+                float low = AirButton.y + Unit * 1.62f;
+                if (GameBottomPx > 0 && low + PauseRadius + 4f * PageState.PixelRatio <= GameBottomPx) return new Vector2(Safe.xMax - Unit * 0.6f, low);
+                return new Vector2(Safe.xMax - Unit * 0.6f, Mathf.Max(Safe.yMax - Unit * 2.1f, low));
+            }
+        }
+        /// <summary>2D の縦持ちタッチのとき、ゲーム画面の下端（画面の画素、下から）。それ以外は -1（Hud.Layout2D / LayoutFull が毎フレーム入れる）。</summary>
+        public static float GameBottomPx = -1f;
         public static float PauseRadius => Unit * 0.42f;
         public static bool OnPause(Vector2 p) => Vector2.Distance(p, PauseButton) < Unit * 0.65f;
         public static bool InMoveZone(Vector2 p) => p.x < Safe.xMin + Safe.width * 0.55f && p.y < Safe.yMin + Safe.height * 0.85f;

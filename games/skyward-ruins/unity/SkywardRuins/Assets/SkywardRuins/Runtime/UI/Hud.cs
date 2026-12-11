@@ -98,13 +98,19 @@ namespace SkywardRuins
         /// <summary>2D のゲーム画面の位置：論理画面の縦横比を保って safe-area 内に最大で置く（余白で画面形状の差を吸収）。</summary>
         public void Layout2D(float aspect)
         {
-            var canvas = GetComponentInParent<Canvas>(); if (canvas == null) { HelpBottom(6f); return; }
+            var canvas = GetComponentInParent<Canvas>(); if (canvas == null) { TouchLayout.GameBottomPx = -1f; HelpBottom(6f); return; }
             var cr = ((RectTransform)canvas.transform).rect; var safe = Screen.safeArea; float sx = cr.width / Mathf.Max(1, Screen.width), sy = cr.height / Mathf.Max(1, Screen.height);
             float x0 = safe.xMin * sx, y0 = safe.yMin * sy, w = safe.width * sx, h = safe.height * sy;
             bool touch = InputRouter.Instance != null && InputRouter.Instance.TouchActive;
             // 縦持ちのタッチでは下にボタン用の帯を空ける。帯は対空ボタンの上端より上まで取り、指で自機を隠さない（tools/touch-layout.mjs で確認）
             float btnTop = (TouchLayout.AirButton.y + TouchLayout.ButtonRadius + 8f - safe.yMin) * sy;
             float reserve = touch && w < h ? Mathf.Max(h * 0.22f, btnTop) : 0f;
+            // 一時停止のボタンを対空のすぐ上（ゲーム画面の外）に置けるよう帯を少し高くする。ゲーム画面が幅で決まり縦に余りがあって、縮まない時だけ（TouchLayout.PauseButton）
+            if (touch && w < h)
+            {
+                float pTop = (TouchLayout.AirButton.y + TouchLayout.Unit * 1.62f + TouchLayout.PauseRadius + 8f - safe.yMin) * sy;
+                if (pTop > reserve && h - pTop >= Mathf.Min(w / aspect, h - reserve)) reserve = pTop;
+            }
             // キーボード操作では、画面下の操作説明（18px）の帯をゲーム画面の外に空ける（CI の実機撮影で、説明が残機・武器の表示と重なっていた）
             float helpH = touch ? 0f : 26f;
             float gh = h - reserve - helpH, gw = gh * aspect;
@@ -121,11 +127,12 @@ namespace SkywardRuins
             gameRect.sizeDelta = new Vector2(gw, gh);
             float cy = y0 + reserve + helpH + (h - reserve - helpH) / 2;
             gameRect.anchoredPosition = new Vector2(cx, cy);
+            TouchLayout.GameBottomPx = touch && w < h ? (cy - gh / 2) / Mathf.Max(0.0001f, sy) : -1f;   // 一時停止のボタンをゲーム画面の下の帯へ置けるか（TouchLayout.PauseButton）
             // 縦長の画面ではゲーム画面が上下中央に来て下に隙間ができるので、操作説明はゲーム画面のすぐ下に付ける（12/10 の撮影で画面の最下端に離れていた）
             HelpBottom(touch ? 6f : Mathf.Max(6f, cy - gh / 2 - helpH + 4f));
         }
         /// <summary>3D / VR では HUD を全面に。</summary>
-        public void LayoutFull() { HelpBottom(66f); gameRect.anchorMin = Vector2.zero; gameRect.anchorMax = Vector2.one; gameRect.offsetMin = gameRect.offsetMax = Vector2.zero; gameRect.sizeDelta = Vector2.zero; gameRect.anchoredPosition = Vector2.zero; }
+        public void LayoutFull() { TouchLayout.GameBottomPx = -1f; HelpBottom(66f); gameRect.anchorMin = Vector2.zero; gameRect.anchorMax = Vector2.one; gameRect.offsetMin = gameRect.offsetMax = Vector2.zero; gameRect.sizeDelta = Vector2.zero; gameRect.anchoredPosition = Vector2.zero; }
 
         /// <summary>画面の画素（左下原点）を、ゲーム画面の 0〜1 に直す（HudNorm と同じ尺度。マウスで自機を寄せるのに使う）。</summary>
         public Vector2 ScreenToGameNorm(Vector2 screen)

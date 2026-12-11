@@ -22,7 +22,7 @@ function lights(s){ s.add(new THREE.HemisphereLight(0xdde8ff,0x445533,1.1)); con
 window.gallery=()=>{ const s=new THREE.Scene(); s.background=new THREE.Color('#5a7a48'); lights(s);
  const names=Object.keys(M); names.forEach((n,i)=>{ const m=mesh(n); const big=n==='fortress'; const col=i%7,row=Math.floor(i/7); if(big){m.scale.setScalar(0.32);} m.position.set((col-3)*26,0,(row-1.5)*26); s.add(m); });
  const cam=new THREE.PerspectiveCamera(35,1.5,1,2000); cam.position.set(0,150,150); cam.lookAt(0,0,8); r.render(s,cam); };
-window.scene3d=async (idx)=>{ const sn=SN[idx]; const s=new THREE.Scene(); s.background=new THREE.Color('#a8c4e0'); s.fog=new THREE.Fog('#a8c4e0',300,700); lights(s);
+window.scene3d=async (idx,ck)=>{ const sn=SN[idx]; const s=new THREE.Scene(); s.background=new THREE.Color('#a8c4e0'); s.fog=new THREE.Fog('#a8c4e0',300,700); lights(s);
  const tex=await new THREE.TextureLoader().loadAsync(simBase+'/'+sn.terrain); tex.magFilter=THREE.NearestFilter; tex.colorSpace=THREE.SRGBColorSpace;
  const ground=new THREE.Mesh(new THREE.PlaneGeometry(224,296),new THREE.MeshLambertMaterial({map:tex})); ground.rotation.x=-Math.PI/2; ground.position.set(112,0,-(148-(8-sn.scrollFrac))); s.add(ground);
  // 画面外へ続く地面（色だけ）
@@ -36,6 +36,9 @@ window.scene3d=async (idx)=>{ const sn=SN[idx]; const s=new THREE.Scene(); s.bac
  for(const b of sn.bullets) put('bullet',b[0],b[1],AIR); for(const b of sn.shots) put('shot',b[0],b[1],AIR);
  // 地上照準（地面に投影した輪）
  const ring=new THREE.Mesh(new THREE.RingGeometry(6,7.5,24),new THREE.MeshBasicMaterial({color:sn.lock?'#ff4040':'#ffffff'})); ring.rotation.x=-Math.PI/2; ring.position.set(sn.sight[0],0.4,-sn.sight[1]); s.add(ring);
+ // ck があればコックピット視点（View3D と同じ式：自機の後ろ back・上 up から、前方 ahead の地面を見る）。無ければ斜め見下ろし
+ if(ck){ r.setSize(ck.w,ck.h); const px=sn.player[0],py=sn.player[1]; const cam=new THREE.PerspectiveCamera(ck.fov,ck.w/ck.h,1,2000); cam.position.set(px,AIR+ck.up,-(py-ck.back)); cam.lookAt(px,0,-(py+ck.ahead)); r.render(s,cam); return; }
+ r.setSize(1200,800);
  const cam=new THREE.PerspectiveCamera(42,1.5,1,2000); cam.position.set(112,190,60); cam.lookAt(112,0,-150); r.render(s,cam); };
 window.ready=true;
 </script>`;
@@ -47,4 +50,13 @@ await p.goto(pathToFileURL(join(here, 'preview', 'models.html')).href); await p.
 await p.evaluate(() => gallery()); await p.screenshot({ path: join(here, 'preview', 'models-gallery.png') });
 const n = JSON.parse(snaps).length;
 for (let i = 0; i < n; i++) { await p.evaluate(i => scene3d(i), i); await p.screenshot({ path: join(here, 'preview', `scene3d-${i}.png`) }); }
+// COCKPIT=1：コックピット視点の旧・新を横長 960×600 と縦長 390×844 で撮る（tools/preview/cockpit-<旧|新>-<横|縦>.png）
+if (process.env.COCKPIT) {
+  const sets = { old: (a) => ({ back: 22, up: 8, ahead: 70 }), new: (a) => { const k = a < 1 ? Math.sqrt(1 / a) : 1; return { back: 40 * k, up: 26 * k, ahead: a < 1 ? 170 : 130 }; } };
+  for (const [nm, f] of Object.entries(sets)) for (const [w, h] of [[960, 600], [390, 844]]) {
+    const a = w / h, ck = { ...f(a), fov: a < 1 ? 70 : 58, w, h };
+    await p.setViewportSize({ width: w, height: h }); await p.evaluate(([i, c]) => scene3d(i, c), [1, ck]);
+    await p.screenshot({ path: join(here, 'preview', `cockpit-${nm}-${w > h ? 'land' : 'port'}.png`) });
+  }
+}
 await b.close(); console.log('ok', n);

@@ -124,8 +124,12 @@ namespace SkywardRuins
             {
                 // コックピット：操縦席の高さ・水平を保つ（ロールしない）。自機に少し遅れて追従
                 camX = Looks.Follow(camX, pp.x, dt); camY = Looks.Follow(camY, pp.y, dt);   // 自機の急な止まり・切り返しでカメラが揺れないよう、少し遅れて追う
-                Vector3 eye = board.TransformPoint(new Vector3(camX - t.fieldW / 2, AirH + 8f, camY - 22f));
-                Vector3 look = board.TransformPoint(new Vector3(camX - t.fieldW / 2, 0f, camY + 70f));
+                // 以前（後ろ 22・上 8・前方 70 を見る）は自機が画面の幅の 39%（縦長では 106% で画面からはみ出す）を占め、画面の中ほどで前方を隠していた
+                // （12/11 実ビルドの録画）。後ろ 40・上 26 から前方 130 を見て、自機は幅の約 20%・画面の下から約 2 割の所に。縦長は距離を √(1/縦横比) 倍に
+                // （tools/preview-models.mjs を COCKPIT=1 で旧・新を描いて比較：tools/preview/cockpit-compare.png）
+                float ck = aspect < 1 ? Mathf.Sqrt(1f / aspect) : 1f;
+                Vector3 eye = board.TransformPoint(new Vector3(camX - t.fieldW / 2, AirH + 26f * ck, camY - 40f * ck));
+                Vector3 look = board.TransformPoint(new Vector3(camX - t.fieldW / 2, 0f, camY + (aspect < 1 ? 170f : 130f)));
                 svc.PlaceCamera(eye, Quaternion.LookRotation(look - eye, Vector3.up), aspect < 1 ? 70 : 58);
             }
             else

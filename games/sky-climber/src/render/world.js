@@ -326,9 +326,10 @@ export class World {
           { x: wd.x - ww / 2 + t / 2, y0: ya + t, y1: yb - t, w: t, alpha: Math.min(1, al * 1.4), color: 0xff3a2a, speed: -0.6, z: 0.095 }, { x: wd.x + ww / 2 - t / 2, y0: ya + t, y1: yb - t, w: t, alpha: Math.min(1, al * 1.4), color: 0xff3a2a, speed: -0.6, z: 0.095 }); } }
     /* 294 回目: カモメの横の帯が壁の端から端まで通り、落下物の縦の帯と交差して画面が矢印で埋まった（初見 2 人の共通の高）→ 帯は来る側の端から主人公の 1.2m 先までにし、
        落下物の縦の帯と交わる所（±0.4m）は切って、縦の帯を優先して見せる */
+    /* 317 回目: カモメの横の帯（高さ 0.5m）と落下物の縦の帯が同じ太さの山形で、向き以外に見分けがつかなかった（初見の高）→ カモメは高さ 0.22m の細い「進路の線」に（濃さは 1.6 倍）。太い縦の帯＝落ちてくる物、細い横の線＝飛んでくる鳥 */
     for (const bd of hz.birds) if (bd.phase === 'warn') { const E = b.halfW + 1, xa = bd.dir > 0 ? -E : P.body.x - 1.2, xb = bd.dir > 0 ? P.body.x + 1.2 : E, al = 0.3 + 0.2 * Math.sin(performance.now() / 70);
       const cuts = hz.items.map((it) => [it.x - 0.4, it.x + 0.4]).filter(([c0, c1]) => c1 > xa && c0 < xb).sort((p, q) => p[0] - q[0]); let x0 = xa;
-      for (const [c0, c1] of [...cuts, [xb, xb]]) { if (c0 - x0 > 0.3) W.push({ x: (x0 + c0) / 2, y0: bd.y - 0.25, y1: bd.y + 0.25, w: c0 - x0, alpha: al, color: 0xff7a3a, speed: bd.dir * 1.5, z: 0.5 }); x0 = Math.max(x0, c1); } }
+      for (const [c0, c1] of [...cuts, [xb, xb]]) { if (c0 - x0 > 0.3) W.push({ x: (x0 + c0) / 2, y0: bd.y - 0.11, y1: bd.y + 0.11, w: c0 - x0, alpha: al * 1.6, color: 0xff7a3a, speed: bd.dir * 1.5, z: 0.5 }); x0 = Math.max(x0, c1); } }
     for (const z of hz.zones) {
       /* 310 回目: ネオンの火花の範囲を水色の山形で一面に敷くと、柱が山形の模様に見えて画面が記号で埋まった（初見 2 人の共通の高）→ 範囲は光る縁（4 辺）で囲み、中の山形は火花が出ている間だけ薄く */
       if (z.kind === 'neon' && (z.state === 'warn' || z.on)) { const t = 0.05, ea = z.on ? 0.9 : 0.45 + 0.25 * Math.sin(performance.now() / 90), cx = z.x, ya = z.y0, yb = z.y1, ww = z.w;

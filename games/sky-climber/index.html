@@ -244,6 +244,7 @@
   @media (orientation:portrait) and (pointer:coarse) and (max-width:700px) { body[data-screen=play] .rot { display:flex; position:fixed; inset:0; z-index:70; background:rgba(5,12,26,.95); align-items:center; justify-content:center; text-align:center; padding:30px; font-size:20px; font-weight:800; } }
   @media (max-width:700px) { #scr-top { background:linear-gradient(180deg, rgba(5,12,26,.85) 0%, rgba(5,12,26,.55) 60%, rgba(5,12,26,.85) 100%); } .play-row .btn { min-width:100%; } }
   table.keys { border-collapse:collapse; width:100%; font-size:15px; } table.keys td, table.keys th { border-bottom:1px solid var(--line); padding:8px 6px; text-align:left; vertical-align:top; } table.keys th { color:#ffe29a; width:9em; }
+  .how-goal { font-size:15px; line-height:1.6; margin:0 0 10px; } .how-goal b { color:#ffe29a; }
 </style>
 </head>
 <body data-screen="boot">
@@ -294,6 +295,7 @@
         <div class="chips"><button class="chip" data-set="difficulty" data-val="beginner">初心者</button><button class="chip" data-set="difficulty" data-val="standard">標準</button><button class="chip" data-set="difficulty" data-val="challenge">挑戦</button></div>
         <small style="color:var(--dim)">初心者: 障害の間隔 1.5 倍・予告 2 秒。標準: 予告 1.5 秒。挑戦: 間隔 0.8 倍・予告 1 秒・落ちたらビルの最初から。</small></div>
       <div class="panel opt"><h3>操作（通常 3D）</h3>
+        <p class="how-goal"><b>目標は屋上まで登ること。</b><span class="no-touch">キー（スティック）を入れた向きの手がかりへ手が伸び、届いたらつかみます。片手でぶら下がっている間に、もう片方を伸ばそう。</span>上から落ちてくる物とカモメはよけよう。</p>
         <table class="keys"><tr class="only-touch"><th>タッチ（この端末）</th><td><b>左半分を指でなぞる＝左手、右半分＝右手</b>。なぞった向きの窓枠へ手を伸ばし、届くとつかみます（指は離しても押したままでも可）。片手でつかんでいる間に、もう片方を伸ばします。</td></tr><tr class="no-touch"><th>ゲームパッド</th><td>左スティック＝左手、右スティック＝右手。<span class="kbd pad-ok">A</span> 決定・<span class="kbd pad-back">B</span> 戻る・<span class="kbd pad-start">Start</span> 一時停止</td></tr>
         <tr class="no-touch"><th>キーボード</th><td>左手 <span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span>、右手 <span class="kbd">↑</span><span class="kbd">←</span><span class="kbd">↓</span><span class="kbd">→</span>、<span class="kbd">Esc</span> 一時停止</td></tr>
         <tr class="no-touch"><th>タッチ</th><td>画面の左半分を指でなぞる＝左手、右半分＝右手（横向き）</td></tr></table></div>
@@ -347,7 +349,7 @@
     <div class="row"><button class="btn primary" id="btn-final-again" autofocus>ビルを選ぶ</button><button class="btn back-top">タイトルへ</button></div></div>
 </section>
 <section class="screen bgdim" id="scr-over">
-  <div class="center panel"><h2>ゲームオーバー</h2><p style="font-size:36px;font-weight:900;margin:0"><span id="over-score">0</span> 点</p><p id="over-height"></p><p id="over-tip" style="color:#bfe3ff;font-size:14px;margin:0"></p><p id="over-best" style="color:var(--acc);font-weight:800"></p>
+  <div class="center panel"><h2>ゲームオーバー</h2><p style="font-size:36px;font-weight:900;margin:0"><span id="over-score">0</span> 点</p><p id="over-height"></p><p id="over-tip" style="color:#bfe3ff;font-size:17px;font-weight:700;line-height:1.55;margin:4px 0 0"></p><p id="over-best" style="color:var(--acc);font-weight:800"></p>
     <div class="row"><button class="btn primary" id="btn-over-retry" autofocus>このビルから再挑戦</button><button class="btn back-top">タイトルへ</button></div></div>
 </section>
 

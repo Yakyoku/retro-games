@@ -200,7 +200,7 @@ class App {
       const unlocked = i === 0 || this.progress.cleared[BUILDINGS[i - 1].id] || DEBUG;
       /* クリア済みの棟には、まだ取っていないバッジの条件を出す（次の目標が選ぶ前に分かるように）。条件は結果画面と同じ式 */
       const bg = this.progress.stars?.[b.id]?.badges || {}, half = Math.round(Math.round(b.floors * 2.6 * 4) / 2);
-      const bh = this.progress.cleared[b.id] && !(bg.nohit && bg.fast) ? `<span class="bh">${bg.nohit ? '' : `<i>◇無傷: 落下 0・命中 ${i === 0 ? '0 回' : i + ' 回まで'}</i>`}${bg.fast ? '' : `<i>◇はやわざ: ${fmtTime(half)} 以内</i>`}</span>` : '';
+      const bh = this.progress.cleared[b.id] && !(bg.nohit && bg.fast) ? `<span class="bh">${bg.nohit ? '' : `<i>◇無傷: 落下 0・ぶつかる ${i === 0 ? '0 回' : i + ' 回まで'}</i>`}${bg.fast ? '' : `<i>◇はやわざ: ${fmtTime(half)} 以内</i>`}</span>` : '';
       const el = document.createElement('button'); el.className = 'bld t-' + b.theme; el.disabled = !unlocked; el.dataset.idx = i;
       el.innerHTML = `<span class="no">${i + 1}</span><strong>${b.ja}</strong><em>${b.en}</em><span class="d">${b.desc}</span><span class="h">${b.floors} 階・約 ${Math.round(b.floors * 2.6)}m${this.progress.cleared[b.id] ? '・クリア済み' : ''}</span><span class="stars">${'★'.repeat(this.progress.stars?.[b.id]?.stars || 0)}${'☆'.repeat(3 - (this.progress.stars?.[b.id]?.stars || 0))}${this.progress.stars?.[b.id]?.time != null ? ' 最速 ' + fmtTime(this.progress.stars[b.id].time) : ''}${this.progress.stars?.[b.id]?.badges?.nohit ? ' <i class="bd">◆無傷</i>' : ''}${this.progress.stars?.[b.id]?.badges?.fast ? ' <i class="bd">◆はやわざ</i>' : ''}</span>${bh}${unlocked ? '' : '<span class="lock">前のビルをクリアすると登れます</span>'}`;
       el.addEventListener('click', () => { this.audio.unlock(); this.audio.play('uiOk'); this.startRun(i); });
@@ -329,7 +329,7 @@ class App {
       /* いちばん多く当たった障害に合わせて、次に試すことを 1 行で（責めずに、具体的な動きを言う） */
       { const TIP = { drop: '落下物: 「▼ 上から！」が出た列から、横の手がかりへ 1 列ずれてやり過ごそう', bird: 'カモメ: 札の「上へ／手を下ろして」のとおりに動くと当たりにくい。止まって待つのがいちばん当たる', neon: 'ネオン看板: 光りだす前の「ジジッ」が聞こえたら、帯の外で待とう', gondola: 'ゴンドラ: 通り道の帯の外で、通り過ぎるのを待ってから登ろう', crane: '鉄骨: 往復の向きを見て、離れていく間に帯を抜けよう' };
         if (this.vr) Object.assign(TIP, { drop: '落下物: 住人の「こらー！」が聞こえたら、横の手がかりへ 1 列ずれてやり過ごそう', bird: 'カモメ: 鳴き声のする方を見て、飛んでくる高さより上か下へ体をずらそう。止まって待つのがいちばん当たる' });  /* VR には画面の札（▼ 上から！・よける向き）が出ないので、声と鳴き声を手がかりに言う */
-        const top = Object.entries(this.hitLog || {}).sort((p, q) => q[1] - p[1])[0]; const tp = $('#over-tip'); if (tp) tp.textContent = top && TIP[top[0]] ? `ヒント — ${TIP[top[0]]}（今回 ${top[1]} 回）` : ''; } this.show('over'); }, 2200);
+        const top = Object.entries(this.hitLog || {}).sort((p, q) => q[1] - p[1])[0]; const tp = $('#over-tip'); if (tp) tp.textContent = top && TIP[top[0]] ? `ヒント — ${TIP[top[0]]}（今回 ${top[1]} 回ぶつかった）` : ''; } this.show('over'); }, 2200);
   }
   // ビルごとの 3 つの目標（星）: 登りきる・一度も落ちない・目標タイム以内。最高記録を保存する
   // 目標タイムは、自動操作の最速（1 棟目 39 秒）の約 3 倍を目安に（高さ 1m あたり 4 秒）
@@ -353,17 +353,17 @@ class App {
   fillResult(g, practice) {
     $('#res-title').textContent = practice ? '練習完了！' : `${g.def.ja} 屋上到達！`;
     /* 数字 4 つは 1 行にまとめる（ごほうびカードが出ても、区間タイムまで 1 画面に収めるため） */
-    $('#res-stats').innerHTML = `<li class="nums"><span>到達 <b>${g.maxMeters}m</b></span><span>時間 <b>${fmtTime(g.time)}</b></span><span>落下 <b>${g.falls}</b> 回・命中 <b>${g.hits}</b> 回</span><span>得点 <b>${g.run.score.toLocaleString()}</b>（クリア +${RULES.clearBonus}）</span></li>`;
+    $('#res-stats').innerHTML = `<li class="nums"><span>到達 <b>${Math.max(g.maxMeters, Math.round(g.top))}m（屋上）</b></span><span>時間 <b>${fmtTime(g.time)}</b></span><span>落下 <b>${g.falls}</b> 回・ぶつかった <b>${g.hits}</b> 回</span><span>得点 <b>${g.run.score.toLocaleString()}</b>（クリア +${RULES.clearBonus}）</span></li>`;
     if (!practice && this.lastGoals) { const G = this.lastGoals, names = ['屋上まで登りきる', '一度も落ちない', `目標タイム ${fmtTime(G.par)} 以内`];
       $('#res-stats').innerHTML += `<li class="goals">${names.map((nm, i) => `<span class="${G.got[i] ? 'ok' : 'ng'}">${G.got[i] ? '★' : '☆'} ${nm}</span>`).join('')}</li><li>${G.isNew ? '<b>星の記録を更新！</b> ' : ''}${G.prevTime != null ? `前回までの最速 ${fmtTime(G.prevTime)}${G.faster ? ' → <b>最速更新！</b>' : ''}` : 'はじめてのクリア！'}</li>`; }
     if (!practice && this.lastGoals?.badge) { const B = this.lastGoals.badge, row = (k, nm, hint) => `<span class="bdg${B.now[k] ? ' got' : B.had[k] ? ' had' : ''}">${B.now[k] || B.had[k] ? '◆' : '◇'} ${nm}${B.now[k] ? (B.had[k] ? '' : ' <b>NEW!</b>') : B.had[k] ? '（獲得ずみ）' : `<i>${hint}</i>`}</span>`;
-      $('#res-stats').innerHTML += `<li class="goals bdgs">${row('nohit', B.allow ? `無傷バッジ（命中 ${B.allow} 回まで）` : '無傷バッジ', B.allow ? `落下 0・命中 ${B.allow} 回以内で（今回 落下 ${g.falls}・命中 ${g.hits}）` : `落下・命中とも 0 回で（今回 落下 ${g.falls}・命中 ${g.hits}）`)}${row('fast', `はやわざバッジ（${fmtTime(B.half)} 以内）`, `あと ${Math.max(1, Math.ceil(g.time - B.half))} 秒`)}</li>`; }
+      $('#res-stats').innerHTML += `<li class="goals bdgs">${row('nohit', B.allow ? `無傷バッジ（ぶつかるのは ${B.allow} 回まで）` : '無傷バッジ', B.allow ? `落下 0・ぶつかる ${B.allow} 回以内で（今回 落下 ${g.falls}・ぶつかった ${g.hits}）` : `落下 0・ぶつかる 0 回で（今回 落下 ${g.falls}・ぶつかった ${g.hits}）`)}${row('fast', `はやわざバッジ（${fmtTime(B.half)} 以内）`, `あと ${Math.max(1, Math.ceil(g.time - B.half))} 秒`)}</li>`; }
     if (!practice && this.lastGoals?.badge) { const G = this.lastGoals, all = BUILDINGS.length * 2, next = G.badgeCount >= all ? 0 : G.badgeCount >= all / 2 ? all : all / 2;
       /* 手に入れた瞬間は、文字 1 行ではなく「ごほうびカード」を結果のいちばん上に出す（ハチマキの絵＋きらめき） */
       /* ごほうびの合図: 連続つかみの音を、低い音から高い音へ 5 つ続けて鳴らす（新しい音の素材は足さない） */
       if (G.bandUp && !this.rewardRung) { this.rewardRung = true; [3, 5, 6, 7, 8].forEach((n, i) => setTimeout(() => { if (this.screen === 'result') this.audio.play('combo', { n, gain: 0.7 }); }, 700 + i * 120)); setTimeout(() => { this.rewardRung = false; }, 2500); }
       if (G.bandUp) $('#res-stats').insertAdjacentHTML('afterbegin', `<li class="reward lv${G.bandUp}"><span class="hk"><i></i><i></i></span><span class="rt"><small>ごほうび GET！</small><b>${G.bandUp === 2 ? '虹のハチマキ' : '金のハチマキ'}</b><em>バッジを ${G.badgeCount} 個あつめた。次に登るときから身につけます</em></span></li>`);
-      $('#res-stats').innerHTML += `<li class="bandrow">${G.bandUp ? `<b class="bandup lv${G.bandUp}">${G.bandUp === 2 ? '虹のハチマキ' : '金のハチマキ'}を手に入れた！</b> ` : ''}バッジ ${G.badgeCount} / ${all}${next ? `（あと ${next - G.badgeCount} 個で${next === all ? '虹' : '金'}のハチマキ）` : '・全部そろった！'}</li>`; }
+      $('#res-stats').innerHTML += `<li class="bandrow">${G.bandUp ? `<b class="bandup lv${G.bandUp}">${G.bandUp === 2 ? '虹のハチマキ' : '金のハチマキ'}を手に入れた！</b> ` : ''}バッジ ${G.badgeCount} / ${all}${next ? `（あと ${next - G.badgeCount} 個で${next === all ? '虹' : '金'}のハチマキ。主人公の頭の帯が${next === all ? '虹色' : '金色'}になる）` : '・全部そろった！'}</li>`; }
     if (!practice && this.lastGoals) $('#res-stats').innerHTML += this.sectionHtml(this.lastGoals.splits, this.lastGoals.prevSplits);
     $('#btn-next').textContent = practice ? 'ビル選択へ' : `次のビル: ${BUILDINGS[this.run.index]?.ja ?? ''}`;
   }
@@ -393,7 +393,7 @@ class App {
   }
   fillFinal() {
     $('#fin-score').textContent = this.run.score.toLocaleString();
-    $('#fin-list').innerHTML = this.run.results.map((r) => `<li><b>${stageById(r.id).ja}</b> <span style="color:var(--acc)">${'★'.repeat(this.progress.stars?.[r.id]?.stars || 0)}${'☆'.repeat(3 - (this.progress.stars?.[r.id]?.stars || 0))}</span>　屋上 ${Math.round(stageById(r.id).floors * 2.6)}m・${fmtTime(r.time)}・命中 ${r.hits ?? 0}・落下 ${r.falls}</li>`).join('');
+    $('#fin-list').innerHTML = this.run.results.map((r) => `<li><b>${stageById(r.id).ja}</b> <span style="color:var(--acc)">${'★'.repeat(this.progress.stars?.[r.id]?.stars || 0)}${'☆'.repeat(3 - (this.progress.stars?.[r.id]?.stars || 0))}</span>　屋上 ${Math.round(stageById(r.id).floors * 2.6)}m・${fmtTime(r.time)}・ぶつかった ${r.hits ?? 0}・落下 ${r.falls}</li>`).join('');
     $('#fin-best').textContent = this.newBest ? '自己ベスト更新！' : `自己ベスト ${this.store.best(this.run.difficulty, this.run.control).toLocaleString()} 点（${DIFFICULTY[this.run.difficulty].ja}・${controlJa(this.run.control)}）`;
   }
   banner(a, b) { const el = $('#banner'); el.querySelector('b').textContent = a; el.querySelector('span').textContent = b; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); this.vrBanner = { a, b, t: 2.2 }; this.vrBannerDrawn = false; }

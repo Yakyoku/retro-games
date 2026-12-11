@@ -264,10 +264,13 @@ for (const n of names) {
     const frac = (b) => { const area = Math.max(1, (b.x1 - b.x0) * (b.y1 - b.y0)); let o = 0; for (const c of cells) o += Math.max(0, Math.min(b.x1, c.right) - Math.max(b.x0, c.left)) * Math.max(0, Math.min(b.y1, c.bottom) - Math.max(b.y0, c.top)); return Math.round(Math.min(1, o / area) * 100); };
     const g = r.g, out = { hero: frac(box(g.player.x, g.player.y, 0.46, 0.95)) };
     if (g.boss) out.boss = frac(box(g.boss.x, g.boss.y, 2.0, 2.6)), out.bossMark = !document.getElementById('hud-edge-boss').hidden;
+    // HUD の帯の暗い敷き（#hud::before）が HUD の下端まで届いているか（半分隠れた人物が HUD とまざらない）
+    out.band = Math.round(parseFloat(getComputedStyle(document.getElementById('hud'), '::before').height) || 0); out.hudBottom = Math.round(Math.max(0, ...cells.map((c) => c.bottom)));
     if (g.captive) out.cap = frac(box(g.captive.x, g.captive.y, 0.5, 1.0)), out.capMark = !document.getElementById('hud-edge-cap').hidden;
     return out;
   });
   if (hud) state.hud = hud;
+  if (hud && (hud.boss > 0 || hud.cap > 0) && hud.band < hud.hudBottom) errs.push(`HUD の帯の敷きが HUD の下端に届いていない（${hud.band}px < ${hud.hudBottom}px）`);
   let prevSig = null; try { prevSig = JSON.parse(readFileSync(join(outDir, 'shots.json'), 'utf8'))[n]?.sig || null; } catch {}
   // 前回との差: 明るさが 40 以上ちがう点の割合（%）。25% を超えたら「大きく変わった」
   const diff = prevSig && prevSig.length === sig.length ? Math.round(sig.filter((v, i) => Math.abs(v - prevSig[i]) >= 40).length / sig.length * 100) : null;

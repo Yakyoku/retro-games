@@ -102,6 +102,8 @@ function hudFrac() {
   const hud = document.getElementById('hud'); let f = 0;
   if (hud && getComputedStyle(hud).display !== 'none') for (const el of hud.querySelectorAll('.hud-row.top, .hud-tags')) { const r = el.getBoundingClientRect(); if (r.height > 0 && r.width > 0) f = Math.max(f, (r.bottom + 6) / innerHeight); }
   hudFracV = Math.min(0.25, f);
+  // HUD の帯（得点の列と札の下まで）を暗く敷く。帯の後ろは「見える範囲の外」なので、半分隠れたゴンザ・ミナが HUD とまざって見えないように
+  document.documentElement.style.setProperty('--hud-band', (hudFracV * 100).toFixed(2) + 'vh');
   // 画面下のタッチのボタン（スティック・ジャンプ・道具）の上端。縦長の画面ではこの上に最下段の床が来るようにする
   touchFracV = 0; const tb = document.getElementById('touch');
   if (tb && getComputedStyle(tb).display !== 'none') for (const id of ['t-stick', 't-jump', 't-act']) { const e = document.getElementById(id); const r = e && e.getBoundingClientRect(); if (r && r.height > 0) touchFracV = Math.max(touchFracV, 1 - (r.top - 8) / innerHeight); }
@@ -179,7 +181,17 @@ function fitCamera(dt = 0) {
     const py = run.g.player.y, vyN = camPrevY != null && dt ? (py - camPrevY) / dt : 0; camPrevY = py;
     const leadT = run.g.player.state === 'climb' ? Math.max(-1.0, Math.min(1.4, vyN * 1.0)) : 0;
     if (dt) camLeadY += (leadT - camLeadY) * (1 - Math.exp(-1.8 * dt));
-    const want = Math.max(vh / 2 - bot, Math.min(H + topPad - vh / 2, py + 1.6 + camLeadY));
+    let want = Math.max(vh / 2 - bot, Math.min(H + topPad - vh / 2, py + 1.6 + camLeadY));
+    // ゴンザ・ミナが見える範囲の上端にかかる（HUD の後ろに半分隠れる）ときは、主人公が下端から 1.4m 以上に残る範囲で
+    // カメラを上げて全身を映す（体の半分だけが HUD に重なる絵を減らす。入りきらないときは端の印に任せる）
+    for (const [o, head] of [[run.g.boss && !run.g.boss.defeated ? run.g.boss : null, 2.7], [run.g.captive, 1.15]]) {
+      if (!o) continue;
+      const top = o.y + head + 0.25, bottomO = o.y - 0.1;
+      if (top > want + vh / 2 && bottomO < want + vh / 2) {
+        const need = top - vh / 2;
+        if (py - (need - vh / 2) >= 1.4 && need <= Math.max(H + topPad, top) - vh / 2) want = Math.max(want, need);
+      }
+    }
     camY = camY == null || !dt ? want : camY + (want - camY) * (1 - Math.exp(-3.5 * dt));
     cy = camY;
   } else { camY = null; camLeadY = 0; camPrevY = null; }

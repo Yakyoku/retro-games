@@ -71,6 +71,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1424; col
 /* ---------- HUD */
 #hud { position: fixed; inset: 0; pointer-events: none; z-index: 5; display: none; font-variant-numeric: tabular-nums; }
 #hud.show { display: block; }
+#hud::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: calc(var(--hud-band, 0px) + 18px); background: linear-gradient(rgba(6,10,20,.82), rgba(6,10,20,.66) calc(100% - 18px), rgba(6,10,20,0)); }
 .hud-row.top { position: absolute; top: calc(var(--safe-t) + 1vh); left: calc(var(--safe-l) + 1.5vw); right: calc(var(--safe-r) + 1.5vw); display: flex; justify-content: center; gap: calc(var(--u) * 0.6); flex-wrap: wrap; }
 .hud-cell { display: flex; flex-direction: column; align-items: center; min-width: 5.6em; padding: .25em .9em; border-radius: .5em; background: rgba(6,10,20,.7); border: 1px solid var(--line); font-size: calc(var(--u) * 0.95); }
 .hud-cell b { font-size: .62em; letter-spacing: .14em; color: var(--dim); }

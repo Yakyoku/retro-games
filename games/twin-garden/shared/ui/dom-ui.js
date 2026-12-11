@@ -6,6 +6,9 @@ import { parSec, stageSec } from '../core/game.js';
 import { STAGES } from '../core/stages.js';
 import { bannerModel } from './banner-lines.js';
 
+// タイトルのアカネとソラの顔（改善 197）。遊ぶ画面と同じ目・ほっぺ・にっこり口。まばたきは CSS（.eye の blink、2 人で間隔をずらす）
+export const TITLE_FACE = '<svg class="face" viewBox="0 0 40 40"><g class="eye"><ellipse cx="14" cy="18" rx="4" ry="5" fill="#fff"/><circle cx="15" cy="19" r="2.4" fill="#1a1410"/><circle cx="15.8" cy="17.6" r=".9" fill="#fff"/></g><g class="eye"><ellipse cx="26" cy="18" rx="4" ry="5" fill="#fff"/><circle cx="27" cy="19" r="2.4" fill="#1a1410"/><circle cx="27.8" cy="17.6" r=".9" fill="#fff"/></g><ellipse cx="9" cy="25" rx="3.2" ry="2" fill="#ff9aa8" opacity=".75"/><ellipse cx="31" cy="25" rx="3.2" ry="2" fill="#ff9aa8" opacity=".75"/><path d="M16 26 Q20 30.5 24 26" stroke="#1a1410" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
+
 /** HUD の面の名前の後ろに出す経過秒と目標（★★★が取れる間は金色、ミスか時間切れで灰色） */
 export function parClock(g) {
   const sec = stageSec(g.stageTicks), par = parSec(g.def), lost = g.stageMisses > 0 || sec > par;
@@ -103,7 +106,7 @@ export class DomUI {
     }).join('');
     const pad = app.input.padNames();
     this.panel.innerHTML = `
-      ${def.id === 'title' ? `<div class="logo"><span class="who"><span class="dot r"></span><b>アカネ</b><small>${ruby("「いっしょに[囲|かこ]もう！」")}</small></span><span class="who"><span class="dot b"></span><b>ソラ</b><small>${ruby("「あわてず、ゆっくり[回|まわ]ろう」")}</small></span></div>` : ''}
+      ${def.id === 'title' ? `<div class="logo"><span class="who"><span class="dot r" aria-hidden="true">${TITLE_FACE}</span><b>アカネ</b><small>${ruby("「いっしょに[囲|かこ]もう！」")}</small></span><span class="who"><span class="dot b" aria-hidden="true">${TITLE_FACE}</span><b>ソラ</b><small>${ruby("「あわてず、ゆっくり[回|まわ]ろう」")}</small></span></div>` : ''}
       <h1 id="menu-title">${ruby(def.title)}</h1>${def.sub ? `<p class="sub">${ruby(def.sub)}</p>` : ''}
       ${def.lines ? `<div class="lines">${def.lines.map((l) => `<p>${ruby(l)}</p>`).join('')}</div>` : ''}
       <ul class="items" role="menu" aria-labelledby="menu-title">${items}</ul>

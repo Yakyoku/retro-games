@@ -240,6 +240,7 @@ games/twin-garden/
 - 2026-12-11 改善 194 回目（わかりやすさ 9 のまま）: tests/text-constants.test.js に宝さがしの数字を足した（練習 3 の「盤の8%以下」と C.treasureMaxArea ÷ 盤の面積、遊び方・練習 3 の「出てきた6つ／飛び出した6つ」と C.gemCount。見つける数の下限 8→11）。gemCount 5・面積 10% にすると落ちることを確認、今は食い違い 0（207 件）。コードの変更なし
 - 2026-12-11 改善 195 回目（わかりやすさ 9 のまま）: 3D の版は指で動かせないのに、指だけの端末で開いても 2D の版への案内が無かった。menus.js の touchOnly(app)（最後に使った道具が指なら真、キー・パッドなら偽、まだ無ければ matchMedia の pointer: coarse かつ any-pointer: fine でない）と TOUCH_2D_HINT「指で遊ぶならこちら」を、VR に入れない（xrSupported でない）3D のタイトルの「2D版へ」の説明に。tests/touch-2d-hint.test.js 2 件（209 件）、ui-audit 85 場面 0 件。3D のページを 375×667 のスマホ扱い（hasTouch・isMobile）で開いて説明あり、1280×800 の PC はなし（docs/touch-2d-hint-3d.png）、エラー 0
 - 2026-12-11 改善 196 回目（わかりやすさ 9 のまま）: VR に入れる端末（Quest のブラウザー）で 2D の版を開いても VR の版への案内が無かった。2D の main.js で navigator.xr.isSessionSupported('immersive-vr') を確かめて app.xrSupported を立て、タイトルなら refreshMenu。menus.js の VR_SITE_HINT「この機械ならVRで遊べる」を 2D のタイトルの「VR版へ」の説明に。tests/touch-2d-hint.test.js に 1 件（210 件）。375×667 の 2D で偽の navigator.xr ありなら説明あり・なしなら説明なし、はじめての人の選択は練習のまま（docs/vr-site-hint-2d.png）、エラー 0
+- 2026-12-11 改善 197 回目（キャラクター 9 のまま）: タイトルのアカネとソラが顔のない色の玉だった（最初に目にする 2 人）。dom-ui.js の TITLE_FACE（SVG の目・黒目・光・ほっぺ・にっこり口、aria-hidden）を 2 人の玉に入れ、CSS の blink でまばたき（アカネ 4.3 秒・ソラ 5.7 秒おき、ずらす）、ソラは bob ではなく sway で左右に揺れる（遊ぶ画面の性格と同じ）。prefers-reduced-motion では全部止める。最初は .logo .dot.b の詳細度が勝ってソラの揺れが止まらなかった（撮影の点検で気づいた）。tests/title-face.test.js 2 件（212 件）、ui-audit 85 場面 0 件。2D・3D の 375×667 で撮影（docs/title-faces-2d.png）、エラー 0
 
 ## 未解決・未確認
 - Quest 3 実機・iPad 実機・50 インチ実物・人の耳での試聴（docs/TEST_REPORT.md）

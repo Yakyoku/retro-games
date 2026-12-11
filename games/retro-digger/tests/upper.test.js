@@ -14,5 +14,6 @@ test('走ると上半身が前へ傾き、頭はその 6 割を打ち消す。�
 });
 
 test('送気の押し込みでは少し後ろへ反る', () => {
-  const p = rec(); drawHero(p, 0, 0, 1, { ...base, moving: false, still: 1, walk: 0, pumping: 0.5 }, 0); assert.ok(p.rot[0] < -0.04, String(p.rot[0]));
+  const p = rec(); drawHero(p, 0, 0, 1, { ...base, moving: false, still: 1, walk: 0, pumping: 0.16 }, 0); assert.ok(p.rot[0] < -0.04, String(p.rot[0])); // 12/11: 突きの頂点は送気から 0.16（pumpStroke）
+  const w = rec(); drawHero(w, 0, 0, 1, { ...base, moving: false, still: 1, walk: 0, pumping: 0.92 }, 0); assert.ok(w.rot[0] > 0.01, '次の送気の前は前へかがんで引く ' + w.rot[0]);
 });

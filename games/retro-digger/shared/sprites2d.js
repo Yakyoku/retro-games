@@ -1,4 +1,4 @@
-import { heavyStep, hopPose, hopFootSquash, hopScaled, landDust, fireLid, flail, blinkOpen, deathPose, deathFace, crushPose, emergePose, responsePose, fireGait, smokeOffset, smokeVert, heroIdle, sinkPose, smoothRange, chaserMouth, fireFace, fireAttackPose, waitIdle } from './rules.js';
+import { pumpStroke, heavyStep, hopPose, hopFootSquash, hopScaled, landDust, fireLid, flail, blinkOpen, deathPose, deathFace, crushPose, emergePose, responsePose, fireGait, smokeOffset, smokeVert, heroIdle, sinkPose, smoothRange, chaserMouth, fireFace, fireAttackPose, waitIdle } from './rules.js';
 // 2D のキャラクター（ベクターで描く。単位は 1 セル = S）。造形はすべてこの作品のオリジナル。
 //   主人公「ポンプ隊員」: 黄色いヘルメット＋ヘッドランプ、大きな目、緑のつなぎ、背中の赤い空気タンク、手元のノズルとホース
 //   追跡型「プクモ」: ミント色の丸い体、頭に双葉の触角、大きな目と頬。通り抜け中は砂の輪郭と目と触角だけ
@@ -100,7 +100,8 @@ export function drawHero(ctx, x, y, S, st, t) {
   const ID = heroIdle(st.idle || 0, st.moving ? 0 : st.threat || 0); // 12/9: 待機のしぐさ（見回す・持ち直す・足でとんとん）。自走 143 回目: 敵が近いと身構える
   const bob = F.bob + Math.sin(t * 2.4) * 0.008 * (1 - F.k);
   let sq = 1;
-  if (st.pumping >= 0) sq = 1 - 0.08 * Math.max(0, Math.sin(st.pumping * Math.PI)); // 送気のたびに体が縮む
+  const PS = pumpStroke(st.pumping); // 自走 165 回目: 引いて（予備動作）→ 一気に突いて行き過ぎ（誇張）→ ゆっくり戻る
+  if (st.pumping >= 0) sq = 1 - 0.08 * Math.max(0, PS.v); // 送気のたびに体が縮む
   ctx.translate(0, bob);
   ctx.scale(1 / sq * 0.98 + 0.02, sq);
   const lw = 0.035;
@@ -110,7 +111,7 @@ export function drawHero(ctx, x, y, S, st, t) {
   ell(ctx, -0.1 + F.a[0] - 0.07 * ID.brace, 0.33 + F.a[1] - 0.07 * TS[0], 0.11, 0.07, F.a[2]); ctx.fill(); ctx.stroke();
   ell(ctx, 0.1 + F.b[0] + 0.11 * ID.tap + 0.09 * ID.brace, 0.33 + F.b[1] - 0.07 * TS[1] - 0.09 * ID.tap, 0.11, 0.07, F.b[2] - 0.5 * ID.tap); ctx.fill(); ctx.stroke(); // 前の足: とんとん（つま先を上げて下ろす）／身構えると半歩前へ
   // 上半身（12/9）: 走ると腰を支点に前へ傾き（踏み出しの瞬間ほど深く）、送気では踏ん張って少し後ろへ反る。足は傾けない
-  const pump0 = st.pumping >= 0 ? Math.sin(st.pumping * Math.PI) : 0;
+  const pump0 = st.pumping >= 0 ? PS.v : 0; // 引くときは前へかがみ、突くと後ろへ反る
   const R = responsePose(st.go || 0, st.moving ? 0 : (st.still ?? 1)); // 12/9: 踏み出しの倒れ込みと、止まりののめり・揺り戻し
   const lean = (0.11 + 0.03 * Math.cos(F.u * 4 * Math.PI)) * F.k - 0.05 * pump0 + R.lean + 0.14 * ID.brace; // 身構えると前へ少し倒す
   const crouch = 1 - 0.12 * ID.brace; // 身構えると腰を落とす（足元を支点に縦に縮む）
@@ -132,10 +133,10 @@ export function drawHero(ctx, x, y, S, st, t) {
   // 手とノズル（発射中は前へ突き出す）。12/9: 手に動きを付けた
   //   送気のたび: 手前の手がホースを前へ押し出し（ポンプのひと押し）、ノズルを持つ手はぎゅっと握る（横に縮み、指の線が寄る）
   //   走り: 足と逆の位相で手前の手が前後に振れ、ノズルの手も小さく上下する
-  const pk = st.pumping >= 0 ? Math.sin(st.pumping * Math.PI) : ID.grip; // 0 → 1 → 0（送気 1 回）。待機の持ち直しではゆるめて（負）→ 握り直す
+  const pk = st.pumping >= 0 ? PS.v : ID.grip; // 0 → 1 → 0（送気 1 回）。待機の持ち直しではゆるめて（負）→ 握り直す
   const swing = Math.sin(F.u * 2 * Math.PI) * F.k; // 走りの腕振り（-1〜1）
   const push = st.shooting ? 0.06 : 0.03 * pk + 0.06 * ID.brace; // 身構えるとノズルを前へ突き出す
-  const armY = (st.digging ? Math.sin(t * 30) * 0.04 : 0) + swing * 0.02 + ID.dip * 0.05 - ID.brace * 0.05; // 身構えるとノズルを少し上げる
+  const armY = (st.digging ? Math.sin(t * 30) * 0.04 : 0) + (st.pumping >= 0 ? PS.arc : 0) + swing * 0.02 + ID.dip * 0.05 - ID.brace * 0.05; // 身構えるとノズルを少し上げる
   if (!st.cheer) { // 手前の手（ホースを握る）
     const s = 0.5 + 0.16 * pk - 0.1 * swing, bz = (a, b, c, d) => (1 - s) ** 3 * a + 3 * (1 - s) ** 2 * s * b + 3 * (1 - s) * s * s * c + s ** 3 * d;
     const hx = bz(-0.32, -0.2, 0.1, 0.3), hy = bz(-0.16, -0.36, 0.32, 0.08);

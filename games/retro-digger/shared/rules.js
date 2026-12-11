@@ -663,3 +663,18 @@ export function shake2d(age, amp, t) {
   const K = camKick(age, amp);
   return { x: amp * 0.45 * Math.exp(-age * 14) * Math.sin(t * 91), y: -K.y };
 }
+
+// 12/11: 送気のひと押し（以前は sin(πp) の左右対称の山で、予備動作・誇張・緩急が無かった）。
+// p は送気からの進み 0〜1（0 が空気を送った瞬間、1 で次を送れる）。0〜0.16 で一気に突き出して 1.15 まで行き過ぎ（誇張）、
+// 0.75 までにゆっくり戻り（スローイン）、残りで次のひと押しに向けて後ろへ引く（予備動作 -0.3。押し続けるとそのまま次の突きへ）。
+// arc はノズルの先が肩を中心に回る弧の上下（引くと上がり、突くと下がる）
+export function pumpStroke(p) {
+  if (!(p >= 0)) return { v: 0, arc: 0 };
+  p = Math.min(1, p);
+  const ss = (x) => x * x * (3 - 2 * x), W = 0.3;
+  let v;
+  if (p < 0.16) { const u = p / 0.16; v = -W + (1.15 + W) * (1 - (1 - u) ** 3); }
+  else if (p < 0.75) v = 1.15 * (1 - ss((p - 0.16) / 0.59));
+  else v = -W * Math.sin((Math.PI / 2) * ((p - 0.75) / 0.25));
+  return { v, arc: -0.035 * Math.sin(v * 1.3) + 0.012 * v * v };
+}

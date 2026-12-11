@@ -124,7 +124,7 @@
       "name": "動き",
       "desc": "騎士と敵の動きを 32 の観点で実測して採点（足の位置の記録・グラフ・連続撮影）。点数は対象外を除いた平均の切り捨て",
       "score": 9,
-      "reason": "対象外 7 観点を除く 25 観点の平均 9.48。10 点は方向転換・ジャンプ着地・反応と重さ・カメラ・揺れ物・足音タイミング・重心・接触・待機・つなぎ・物とのやりとり・上下半身連動の 12 観点、ほか 9 点。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・land-weight・land-reach・rev-pixel・throw-com・stop-steps・land-run・hit-dir・run-stride・land-idle・boss-gait・emotes-armor・pickup-grab・enemy-quirk・hit-knock・beast-joints・floor-steps・cam-follow・cape-3d",
+      "reason": "対象外 7 観点を除く 25 観点の平均 9.52。10 点は方向転換・ジャンプ着地・反応と重さ・カメラ・揺れ物・足音タイミング・重心・接触・待機・つなぎ・物とのやりとり・上下半身連動・アニメ原則の 13 観点、ほか 9 点。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・land-weight・land-reach・rev-pixel・throw-com・stop-steps・land-run・hit-dir・run-stride・land-idle・boss-gait・emotes-armor・pickup-grab・enemy-quirk・hit-knock・beast-joints・floor-steps・cam-follow・cape-3d",
       "plan": [
         "牙獣の肩甲骨・骨盤の回転と駆け足の背骨の曲がり",
         "10 点へ: 各観点の残りの差（各 reason の「残り」）を一つずつ詰める"
@@ -283,9 +283,9 @@
         },
         {
           "name": "アニメ原則",
-          "score": 9,
-          "reason": "溜め・つぶれと伸び・マントの追従はある。跳躍は操作の遅れになる溜めを入れず、踏み切りの直後 0.12 秒を「伸び」に: 後ろの脚を伸ばしきってつま先で床を押し、前の膝を引き上げ、両腕を前上へ振り上げる（anim.js の JUMP_KICK・jumpKick。地面からの跳躍だけ）。続く 0.15 秒で空中の膝を抱える形（縮み）へ移る。knightStretch の縦の伸びと同じ時間。2D・ドット・3D 共通、ポーズのつなぎは 2D・3D 共通の臨界減衰のばね（緩急）で、蹴りの形は 0.12 秒で 83% まで届く（速いばねは腕の振り上げが最初のコマで 18cm 飛んだので使わない）。tests/movement.test.js で後ろの膝の伸び・前の腿・手の高さ・その後の縮み・つま先が床に入らないことを確かめ、jump-kick に 0.55 秒の骨格の連続。着地は anim.js の landEnv（1→0 を以前と同じ長さで戻り、続く 38% で −0.22 まで行き過ぎて戻る）で、沈む間は頭が遅れて垂れ、揺り戻しで胴が 2〜6% 伸び・頭が上を向き・腕とマントが遅れて跳ね上がる（腰は脚が伸びきるので上げず、足は床に残る）。tests/movement.test.js「揺り戻し」、land-overshoot に 2D・3D の 6 コマ。残り: 予備動作（溜め）は操作の遅れを作らないため踏み切りに入れていない、投げ以外の動作に重なり（腕・マントの時間差）の測定がない",
-          "updated": "2026-12-09T16:22:45Z"
+          "score": 10,
+          "reason": "溜め・つぶれと伸び・マントの追従はある。跳躍は操作の遅れになる溜めを入れず、踏み切りの直後 0.12 秒を「伸び」に: 後ろの脚を伸ばしきってつま先で床を押し、前の膝を引き上げ、両腕を前上へ振り上げる（anim.js の JUMP_KICK・jumpKick。地面からの跳躍だけ）。続く 0.15 秒で空中の膝を抱える形（縮み）へ移る。knightStretch の縦の伸びと同じ時間。2D・ドット・3D 共通、ポーズのつなぎは 2D・3D 共通の臨界減衰のばね（緩急）で、蹴りの形は 0.12 秒で 83% まで届く（速いばねは腕の振り上げが最初のコマで 18cm 飛んだので使わない）。tests/movement.test.js で後ろの膝の伸び・前の腿・手の高さ・その後の縮み・つま先が床に入らないことを確かめ、jump-kick に 0.55 秒の骨格の連続。着地は anim.js の landEnv（1→0 を以前と同じ長さで戻り、続く 38% で −0.22 まで行き過ぎて戻る）で、沈む間は頭が遅れて垂れ、揺り戻しで胴が 2〜6% 伸び・頭が上を向き・腕とマントが遅れて跳ね上がる（腰は脚が伸びきるので上げず、足は床に残る）。tests/movement.test.js「揺り戻し」、land-overshoot に 2D・3D の 6 コマ。重なり: 立つ・しゃがむ・走り出し・止まりでは描く前の補間のばねを腕 0.62 倍・頭 0.7 倍に遅くし（anim.js の DRAG、投げ・跳躍・やられは形の切れを残すので同じ速さ）、走りから止まると腰 14 → 胴の傾き 21 → 腕 23（DRAG なしは 19）→ マントの裾 35 コマの順に遅れて落ち着く（tests/movement.test.js「アニメ原則（重なり）」で順番と遅れを確かめる、stop-overlap に 2D・3D の止まる 4 コマ）。踏み切りの予備動作（溜め）は、押してから跳ぶまでの遅れを作らないよう意図して入れない（アクションの操作の約束。代わりに踏み切り直後の伸び・宙の形・着く前の準備で強弱をつける）",
+          "updated": "2026-12-11T12:22:30Z"
         },
         {
           "name": "低スペック",
@@ -309,7 +309,7 @@
           "reason": "泳ぎがない（水は落ちると死ぬ）。空を飛ぶのは夜魔だけで、羽ばたきは別の観点で見る"
         }
       ],
-      "updated": "2026-12-11T11:22:49Z"
+      "updated": "2026-12-11T12:22:30Z"
     }
   ],
   "weekend": [
@@ -3871,6 +3871,24 @@
     {
       "at": "2026-12-11T11:22:49Z",
       "note": "動き: 投げは肩から回し、待機も重心の移しで肩が回り、走りの骨盤は肩と逆へ回る（3D）。上下半身連動 9→10、平均 9.48 で 9 のまま",
+      "scores": {
+        "character": 10,
+        "art": 10,
+        "feel": 10,
+        "motion": 10,
+        "level": 10,
+        "enemies": 10,
+        "sound": 8,
+        "ui": 10,
+        "input": 10,
+        "vr": 9,
+        "perf": 9,
+        "movement": 9
+      }
+    },
+    {
+      "at": "2026-12-11T12:22:30Z",
+      "note": "動き: 腕と頭を胴より遅いばねにして、止まると腰→胴→腕→マントの順に落ち着く重なりを測った。アニメ原則 9→10、平均 9.52 で 9 のまま",
       "scores": {
         "character": 10,
         "art": 10,

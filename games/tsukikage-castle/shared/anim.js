@@ -491,6 +491,7 @@ export function knightPose(p, time) {
 // prev が無い・死に始めは目標をそのまま使う。投げの間は速く（キーポーズの緩急を残す）、やられ・死は少し速く
 // 合わせ直しで足首を動かす量の上限（1 コマ・u）。補間の足が目標の接地の位置から遠いとき（宙から走りへ着いた直後など）は、この速さで寄せる（いきなり合わせると 1 コマで 24〜51cm 飛んだ）
 export const FIX_STEP = 0.09;
+export const DRAG = { armF: 0.62, armB: 0.62, head: 0.7 }; // 補間のばねの速さの倍率（腕・頭は胴より遅れて付いてくる＝動きの重なり）
 export const LAND_CARRY = 0.35; // 着地の瞬間に腰へ引き継ぐ落ちる速さの割合
 export const LAND_FIX = 0.3, LAND_NEAR = 0.06, LAND_STEP = 0.14, LAND_LIFT = 0.04; // その場に着地した後、足首を床に合わせる秒
 export const STOP = { a: 0.12, b: 0.27, lift: 0.07 }; // 止まるときの置き直し（秒・足の上がり）
@@ -507,14 +508,15 @@ export function smoothPose(prev, target, dt, p) {
   // その場に着地した最初のコマ: 落ちてきた勢いの一部を腰の上下のばねの速さに入れる（体が空中で急に止まらず、沈みながら脚で受ける。走りへの着地は①②の FIX_STEP で受ける）
   if (p.state === 'idle' && (p.prev === 'fall' || p.prev === 'jump') && p.landT > 0 && !prev._landed) { prev._landed = 1; V.bob = Math.min(V.bob || 0, -9 * (p.landK || 0) * LAND_CARRY); }
   if (!(p.landT > 0)) prev._landed = 0;
-  const spring = (x, t, v) => { const d = x - t, j = v + w * d; return [t + (d + j * h) * e, (v - w * j * h) * e]; };
+  const spring = (x, t, v, k = 1) => { const ww = w * k, ee = k === 1 ? e : Math.exp(-ww * h), d = x - t, j = v + ww * d; return [t + (d + j * h) * ee, (v - ww * j * h) * ee]; };
+  const drag = p.throwT > 0 || !(p.state === 'idle' || p.state === 'crouch' || p.state === 'run' && (p.prev === 'idle' || p.prev === 'crouch')) ? null : DRAG; // 重なり: 立つ・しゃがむ・走り出し・止まりでは腕と頭が胴より少し遅れて付いてくる（投げ・跳躍・やられは形の切れを残すので同じ速さ）
   for (const key of Object.keys(target)) {
     const v = target[key];
     if (Array.isArray(v)) {
       const vv = V[key] || (V[key] = v.map(() => 0));
-      for (let i = 0; i < v.length; i++) { const [x, nv] = spring(prev[key][i], v[i], vv[i]); prev[key][i] = lerp(x, v[i], fade); vv[i] = nv * (1 - fade); }
+      const dk = (drag && drag[key]) || 1; for (let i = 0; i < v.length; i++) { const [x, nv] = spring(prev[key][i], v[i], vv[i], dk); prev[key][i] = lerp(x, v[i], fade); vv[i] = nv * (1 - fade); }
     } else if (typeof v === 'number' && key !== 'throwK' && key !== 'dead' && key !== 'blink') {
-      const [x, nv] = spring(prev[key], v, V[key] || 0); prev[key] = lerp(x, v, fade); V[key] = nv * (1 - fade);
+      const [x, nv] = spring(prev[key], v, V[key] || 0, (drag && drag[key]) || 1); prev[key] = lerp(x, v, fade); V[key] = nv * (1 - fade);
     } else prev[key] = v;
   }
   // 接地の合わせ直し:

@@ -996,3 +996,18 @@ test('上下半身連動（投げ・待機・骨盤）: 投げは溜めで投げ
   let n = 0; for (let w = 0; w < 2; w += 0.05) { const P = knightPose({ state: 'run', st: 1, armor: true, face: 1, walkPhase: w, vx: 4 }, 1); if (Math.abs(P.twist) > 0.05) { n++; assert.ok(Math.abs(P.pelvis + PELVIS_K * P.twist) < 1e-9 && Math.sign(P.pelvis) === -Math.sign(P.twist), '骨盤は肩と逆'); } }
   assert.ok(n > 10);
 });
+
+test('アニメ原則（重なり）: 走りから止まると、腰→胴の傾き→腕→マントの順に遅れて落ち着く（腕と頭は胴より遅いばね DRAG）', async () => {
+  const { PoseTrack, DRAG } = await import('../shared/anim.js');
+  const { CapeSim } = await import('../shared/cape.js');
+  const run = () => { const g = createGame({ noEnemies: true, stage: 0 }); for (let i = 0; i < 400 && g.mode !== 'play'; i++) step(g, {});
+    const p = g.player, T = new PoseTrack(TICK), C = new CapeSim(), rec = [];
+    for (let i = 0; i < 100; i++) { step(g, i < 60 ? { right: true } : {}); T.tick(p); const P = T.pose(1), J = knightJoints(P, 1);
+      const out = C.step(TICK, p.x + J.sh[0] - 0.05, p.y + J.sh[1], 1, p.x + J.sh[0], p.y, i * TICK, () => false);
+      if (i >= 59) rec.push({ hip: P.hipY + P.bob, lean: P.lean, arm: P.armF[0], cape: out[out.length - 1].x - (p.x + J.sh[0]) }); }
+    const settle = (k) => { const f = rec[rec.length - 1][k], d0 = Math.abs(rec[0][k] - f) || 1e-9; let last = 0; rec.forEach((r, i) => { if (Math.abs(r[k] - f) > 0.1 * d0) last = i; }); return last; };
+    return { hip: settle('hip'), lean: settle('lean'), arm: settle('arm'), cape: settle('cape') }; };
+  const a = run(); const keep = { ...DRAG }; for (const k in DRAG) DRAG[k] = 1; const b = run(); Object.assign(DRAG, keep);
+  assert.ok(a.hip < a.lean && a.lean < a.arm && a.arm < a.cape, `落ち着く順 ${JSON.stringify(a)}`);
+  assert.ok(a.arm > b.arm, `腕は胴より遅れる（DRAG なし ${b.arm} → ${a.arm} コマ）`);
+});

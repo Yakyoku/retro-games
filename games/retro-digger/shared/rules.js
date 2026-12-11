@@ -690,3 +690,16 @@ export function rockLoosePose(t, warn, time) {
   const L = Math.sin(Math.min(1, lift) * Math.PI / 2);
   return { dx, dy: -0.06 * L, sx: 1 + 0.05 * L, sy: 1 - 0.07 * L };
 }
+
+// 12/11: 個体差（個性）。同じ種類の敵でも、跳ねの高さ・つぶれ方・前のめり具合・揺れの大きさが少しずつ違う。
+// seed は敵ごとの数（2D・3D とも id×0.91。まばたきの間隔と同じ）。id 0 は基準の個体。周期は変えない（足音と合わせたまま）
+export function gaitIndiv(seed) {
+  if (!seed) return { lift: 1, squash: 1, tilt: 0, sway: 1 }; // 1 体目（id 0）が基準の個体
+  const h = (k) => { const x = Math.sin((seed || 0) * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
+  return { lift: 0.8 + 0.4 * h(1), squash: 0.75 + 0.5 * h(2), tilt: (h(3) - 0.5) * 0.14, sway: 0.75 + 0.5 * h(4) };
+}
+export function hopIndiv(H, G) {
+  if (!H || !G) return H;
+  const sy = 1 + (H.sy - 1) * G.squash;
+  return { ...H, lift: H.lift * G.lift, sy, sx: 1 / Math.sqrt(sy) };
+}

@@ -2,7 +2,7 @@
 // 単位はメートル。原点は足元の中心。+Z が正面（敵の yaw = atan2(dx, dz) で向きを合わせる）。
 import * as THREE from 'three';
 import { PAL } from './sprites2d.js';
-import { heavyStep, fireAttackPose, hopPose, hopFootSquash, hopScaled, landDust, fireLid, motionTrack, responsePose, HOP_CONTACT_SEC, flail, blinkOpen, makeSway, swayStep, blendTo, fireGait, smokeLag, smokeOffset, sinkPose } from './rules.js';
+import { gaitIndiv, hopIndiv, heavyStep, fireAttackPose, hopPose, hopFootSquash, hopScaled, landDust, fireLid, motionTrack, responsePose, HOP_CONTACT_SEC, flail, blinkOpen, makeSway, swayStep, blendTo, fireGait, smokeLag, smokeOffset, sinkPose } from './rules.js';
 import { RULES } from './config.js';
 
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0, ...o });
@@ -143,11 +143,12 @@ export function poseEnemy(o, e, amt, recovering, t, look, fright = 0, warnDur = 
   const respLean = (bh) => { u.body.rotation.x += RP.lean * 0.7; u.body.position.z = bh * Math.sin(RP.lean * 0.7); }; // bh: 足元から体の中心までの高さ
   if (u.kind === 'chaser') {
     const hw = blendTo(u, !amt && (e.state === 'walk' || e.state === 'land') ? 1 : 0, t); // 12/9: 状態が変わると 0.12 秒でつなぐ
-    const H = hw > 0.001 ? hopScaled(e.anim, hw) : null; // しゃがむ→跳ぶ→放物線→着地でつぶれる
+    const GI = gaitIndiv((e.id || 0) * 0.91); // 自走 167 回目: 個体差（2D と同じ数）
+    const H = hw > 0.001 ? hopIndiv(hopScaled(e.anim, hw), GI) : null; // しゃがむ→跳ぶ→放物線→着地でつぶれる
     const hop = H ? H.lift * 0.14 - (1 - H.sy) * 0.47 : 0; // つぶれても足元（球の底）が浮かないよう下げる
     // 待機中のしぐさ: ときどき首をかしげる
     u.body.rotation.z = idle * 0.24 * (Math.sin(st0 * 3.7) >= 0 ? 1 : -1);
-    u.body.rotation.x = -0.35 * fr; u.body.position.x = Math.sin(t * 55) * 0.03 * fr; respLean(0.6);
+    u.body.rotation.x = -0.35 * fr + GI.tilt * hw; u.body.position.x = Math.sin(t * 55) * 0.03 * fr; respLean(0.6);
     u.body.position.y = 0.6 * (1 + amt * 0.9) + hop;
     u.body.scale.set(H ? H.sx : 1, H ? H.sy : 1, H ? H.sx : 1); // 目・触角も体と一緒に伸び縮み
     if (u.dust) { const D = H ? landDust(H.u, hw) : null; u.dustM.opacity = D ? D.a * 0.55 : 0; // 着地の土ぼこり: 左右・前後へ広がって薄れる
@@ -190,12 +191,12 @@ export function poseEnemy(o, e, amt, recovering, t, look, fright = 0, warnDur = 
     u.sand.rotation.y = t * 2;
   } else {
     const yawnK = idle ** 2; // 待機中に 1 回の大あくび
-    const fw = blendTo(u, !amt && e.state === 'walk' ? 1 : 0, t), waddle = Math.sin(e.anim * 7) * 0.08 * fw; // 12/9: 0.12 秒でつなぐ
+    const fw = blendTo(u, !amt && e.state === 'walk' ? 1 : 0, t), GIF = gaitIndiv((e.id || 0) * 0.91), waddle = Math.sin(e.anim * 7) * 0.08 * fw * GIF.sway; // 12/9: 0.12 秒でつなぐ
     const charging = e.state === 'charge', breath = e.state === 'breath';
     u.body.rotation.z = waddle;
     u.body.position.x = charging ? Math.sin(t * 60) * 0.025 : Math.sin(t * 55) * 0.03 * fr;
     u.body.rotation.x = -0.3 * fr; respLean(0); // ボイランの体の原点は足元（0.05）なので、そのまま回せば足元が支点
-    { const AP = fireAttackPose(e.state, e.t || 0, warnDur); const HS = heavyStep(e.anim, fw); u.body.scale.set(AP.sx * HS.sx, AP.sy * HS.sy, AP.sx * HS.sx); /* 自走 163 回目: 足が着くたびにずしんと沈む */ u.body.rotation.x += AP.lean; u.body.position.z -= AP.back * 0.9; } // 自走 157 回目: 溜めで沈んで反り、吐くと跳ね返って反動で後ろへ
+    { const AP = fireAttackPose(e.state, e.t || 0, warnDur); const HS = heavyStep(e.anim, fw * GIF.squash); u.body.scale.set(AP.sx * HS.sx, AP.sy * HS.sy, AP.sx * HS.sx); /* 自走 163 回目: 足が着くたびにずしんと沈む */ u.body.rotation.x += AP.lean; u.body.position.z -= AP.back * 0.9; } // 自走 157 回目: 溜めで沈んで反り、吐くと跳ね返って反動で後ろへ
     u.pot.scale.set(s * (1 + wob), (1 + amt * 1.1) * (1 - wob), s * (1 + wob));
     const hs = 1 + amt * 1.1;
     u.chim.position.set(-0.18 * s, 0.9 * hs, -0.05);

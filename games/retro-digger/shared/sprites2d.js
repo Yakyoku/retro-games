@@ -1,4 +1,4 @@
-import { pumpStroke, heavyStep, hopPose, hopFootSquash, hopScaled, landDust, fireLid, flail, blinkOpen, deathPose, deathFace, crushPose, emergePose, responsePose, fireGait, smokeOffset, smokeVert, heroIdle, sinkPose, smoothRange, chaserMouth, fireFace, fireAttackPose, waitIdle } from './rules.js';
+import { gaitIndiv, hopIndiv, pumpStroke, heavyStep, hopPose, hopFootSquash, hopScaled, landDust, fireLid, flail, blinkOpen, deathPose, deathFace, crushPose, emergePose, responsePose, fireGait, smokeOffset, smokeVert, heroIdle, sinkPose, smoothRange, chaserMouth, fireFace, fireAttackPose, waitIdle } from './rules.js';
 // 2D のキャラクター（ベクターで描く。単位は 1 セル = S）。造形はすべてこの作品のオリジナル。
 //   主人公「ポンプ隊員」: 黄色いヘルメット＋ヘッドランプ、大きな目、緑のつなぎ、背中の赤い空気タンク、手元のノズルとホース
 //   追跡型「プクモ」: ミント色の丸い体、頭に双葉の触角、大きな目と頬。通り抜け中は砂の輪郭と目と触角だけ
@@ -282,7 +282,8 @@ export function drawChaser(ctx, x, y, S, st, t) {
   const wob = amt > 0 ? Math.sin(t * (st.recovering ? 26 : 9)) * 0.03 * (st.recovering ? 2 : 1) : 0;
   const hopping = !amt && !ghost && !warn && st.state !== 'wait';
   const hw = ghost || warn ? 0 : st.hopW ?? (hopping ? 1 : 0); // 12/9: 状態が変わると 0.12 秒で跳ねを収める／始める
-  const H = hw > 0.001 ? hopScaled(st.anim, hw) : null; // しゃがむ→跳ぶ（伸び）→放物線→着地でつぶれる
+  const GI = gaitIndiv(st.blinkOff || 0); // 自走 167 回目: 個体ごとに跳ねの高さ・つぶれ方・前のめりが違う
+  const H = hw > 0.001 ? hopIndiv(hopScaled(st.anim, hw), GI) : null; // しゃがむ→跳ぶ（伸び）→放物線→着地でつぶれる
   const hop = H ? H.lift * -0.09 : WI ? -WI.hop : 0;
   const fr = !amt && !ghost && !warn ? (st.fright || 0) : 0; // 頭上の岩におびえる
   if (H) { const D = landDust(H.u, hw), fy = r * 0.99; // 自走 142 回目: 着地で足元に土ぼこりが左右へ広がって消える（体の上下とは別に地面に置く）
@@ -290,7 +291,7 @@ export function drawChaser(ctx, x, y, S, st, t) {
       ctx.fillStyle = `rgba(232,206,160,${(D.a * (0.85 - i * 0.25)).toFixed(3)})`; circ(ctx, sd * (0.3 + 0.42 * kk + i * 0.12) * r / 0.38, fy - 0.03 - 0.08 * kk * (1 + i), 0.05 + 0.07 * kk - i * 0.012); ctx.fill(); } } }
   ctx.translate(Math.sin(t * 55) * 0.025 * fr, hop);
   if (st.resp && !amt && (st.resp.kick > 0.01 || Math.abs(st.resp.halt) > 0.01)) { const fy = r * 0.99, R = st.resp; ctx.translate(0, fy); ctx.rotate(R.lean * 0.55 * Math.sign(flip || 1)); ctx.scale(1 / Math.sqrt(R.sy), R.sy); ctx.translate(0, -fy); } // 12/9: 踏み出しで前へ倒れ込み、止まりでのめって揺り戻す（足元が支点）
-  if (H) { const fy = r * 0.99; ctx.translate(0, fy); ctx.scale(H.sx, H.sy); ctx.translate(0, -fy); } // 足元を支点に伸び縮み
+  if (H) { const fy = r * 0.99; ctx.translate(0, fy); ctx.rotate(GI.tilt * hw * Math.sign(flip || 1)); ctx.scale(H.sx, H.sy); ctx.translate(0, -fy); } // 足元を支点に伸び縮み（個体ごとの前のめり・そり）
   if (st.squeeze) ctx.scale(st.squeeze.sx, st.squeeze.sy); // 12/9: 膨らむと通路の壁に押されて平たくなる
   if (st.state === 'land') { const E = emergePose(st.t || 0), fy = r * 0.99; ctx.translate(0, fy); ctx.scale(E.sx, E.sy); ctx.translate(0, -fy); } // 12/9: 土から出た直後は縦に伸び→つぶれ→戻る
   if (ghost || warn) {
@@ -409,9 +410,9 @@ export function drawFire(ctx, x, y, S, st, t) {
   const FF = fireFace(st.anger ?? (charging || breathing ? 1 : 0), amt, fr); // 自走 150 回目: 怒り・膨らみ・おびえの量で表情をつなぐ
   const YW = st.state === 'wait' && !amt ? waitIdle(st.t || 0, st.blinkOff || 0).yawn : 0; // 自走 159 回目: 待つ間はのんびり伸び上がって大あくび
   const shake = charging ? Math.sin(t * 60) * 0.02 : Math.sin(t * 55) * 0.025 * fr;
-  const waddle = Math.sin(st.anim * 7) * 0.06 * (st.hopW ?? (!amt && st.state === 'walk' ? 1 : 0)); // 12/9: 揺れも 0.12 秒でつなぐ
+  const waddle = Math.sin(st.anim * 7) * 0.06 * gaitIndiv(st.blinkOff || 0).sway * (st.hopW ?? (!amt && st.state === 'walk' ? 1 : 0)); // 12/9: 揺れも 0.12 秒でつなぐ
   ctx.translate(shake, 0); ctx.rotate(waddle * 0.5);
-  { const HS = heavyStep(st.anim, st.hopW ?? (!amt && st.state === 'walk' ? 1 : 0)); if (HS.s > 0.005) { ctx.translate(0, 0.42); ctx.scale(HS.sx, HS.sy); ctx.translate(0, -0.42); } } // 自走 163 回目: 足が着くたびに足元を支点にずしんと沈む（足音と同じ時機）
+  { const HS = heavyStep(st.anim, (st.hopW ?? (!amt && st.state === 'walk' ? 1 : 0)) * gaitIndiv(st.blinkOff || 0).squash); if (HS.s > 0.005) { ctx.translate(0, 0.42); ctx.scale(HS.sx, HS.sy); ctx.translate(0, -0.42); } } // 自走 163 回目: 足が着くたびに足元を支点にずしんと沈む（足音と同じ時機）
   if (st.resp && !amt && (st.resp.kick > 0.01 || Math.abs(st.resp.halt) > 0.01)) { const R = st.resp; ctx.translate(0, 0.38); ctx.rotate(R.lean * 0.45 * Math.sign(flip || 1)); ctx.scale(1 / Math.sqrt(R.sy), R.sy); ctx.translate(0, -0.38); } // 12/9: 重い釜は小さめに倒れ込む
   ctx.scale(turnScale(flip), 1);
   if (YW > 0.005) { ctx.translate(0, 0.42); ctx.scale(1 / Math.sqrt(1 + 0.07 * YW), 1 + 0.07 * YW); ctx.translate(0, -0.42); }

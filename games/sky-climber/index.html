@@ -367,7 +367,7 @@
     <div class="opt"><h3>よく使う設定</h3>
       <label class="row">音量 <input type="range" min="0" max="1" step="0.05" data-set="vol.master"><output></output> <input type="checkbox" data-set="mute.master" aria-label="全体ミュート">消音</label>
       <label class="row"><input type="checkbox" data-set="markers"> つかめる場所の目印を出す</label>
-      <h3>移動の速さ</h3><label class="row"><input type="range" min="0.6" max="1.6" step="0.05" data-set="speed"><output></output></label>
+      <h3>登る速さ</h3><small style="color:var(--dim);margin-top:-6px">手が伸びる・体が上がる速さ。速いほど むずかしい</small><label class="row"><input type="range" min="0.6" max="1.6" step="0.05" data-set="speed"><output></output></label>
       <button class="chip more" data-more="曲・効果音など" aria-expanded="false">曲・効果音など ▼</button><div class="more-body" hidden><div class="chips"><button class="chip" data-set="audioMode" data-val="vr">モダン音源（空間・環境音）</button><button class="chip" data-set="audioMode" data-val="retrovr">レトロ音源（空間）</button><button class="chip" data-set="audioMode" data-val="classic">レトロ音源（モノラル・残響なし）</button></div>
       <label class="row">曲 <input type="range" min="0" max="1" step="0.05" data-set="vol.bgm"><output></output> <input type="checkbox" data-set="mute.bgm" aria-label="曲ミュート">消音</label>
       <label class="row">効果音 <input type="range" min="0" max="1" step="0.05" data-set="vol.sfx"><output></output> <input type="checkbox" data-set="mute.sfx" aria-label="効果音ミュート">消音</label>
@@ -375,7 +375,7 @@
       <label class="row">環境音 <input type="range" min="0" max="1" step="0.05" data-set="vol.amb"><output></output> <input type="checkbox" data-set="mute.amb" aria-label="環境音ミュート">消音</label>
       <label class="row">案内音声 <input type="range" min="0" max="1" step="0.05" data-set="vol.guide"><output></output> <input type="checkbox" data-set="mute.guide" aria-label="案内音声ミュート">消音</label>
       <label class="row">案内の速さ <input type="range" min="0.7" max="1.4" step="0.05" data-set="guideRate"><output></output></label></div></div>
-    <div class="opt"><h3>難易度</h3><small style="color:var(--dim)">※ 変えた設定は、次に登るビルから効きます（難易度は新しく始めたとき）</small><div class="chips"><button class="chip" data-set="difficulty" data-val="beginner">初心者</button><button class="chip" data-set="difficulty" data-val="standard">標準</button><button class="chip" data-set="difficulty" data-val="challenge">挑戦</button></div>
+    <div class="opt"><h3>難易度</h3><small style="color:var(--dim)">※ 難易度は新しく始めたときから、登る速さ・つかみ方は次に登るビルから効きます。ほかはすぐ変わります</small><div class="chips"><button class="chip" data-set="difficulty" data-val="beginner">初心者</button><button class="chip" data-set="difficulty" data-val="standard">標準</button><button class="chip" data-set="difficulty" data-val="challenge">挑戦</button></div>
       <h3>画質</h3><select data-set="quality"><option value="auto">自動（遅いときだけ下げる）</option><option value="pcHigh">通常ブラウザー高画質（4K 想定）</option><option value="questHigh">Quest 高画質</option><option value="standard">標準</option><option value="light">軽量</option></select>
       <button class="chip more" data-more aria-expanded="false">くわしい設定 ▼</button><div class="more-body" hidden><h3>届いたらつかむ</h3><div class="chips"><button class="chip" data-set="autoGrab" data-val="touch">タッチのときだけ</button><button class="chip" data-set="autoGrab" data-val="on">いつも</button><button class="chip" data-set="autoGrab" data-val="off">しない（中立に戻してつかむ）</button></div></div></div>
     <div class="opt vr-col"><button class="chip more" data-more="VR（Quest）の設定" aria-expanded="false">VR（Quest）の設定 ▼</button><div class="more-body" hidden>
@@ -400,9 +400,10 @@
   </ol>
   <h3 class="how-more">くわしい説明</h3>
   <table class="keys">
+    <tr class="only-touch"><th>タッチ（この端末）</th><td>左右の指で別々に。なぞると伸び、手が届くとつかむ。片方を離しても、もう片方はそのまま。</td></tr>
     <tr><th>ゲームパッド</th><td>左右スティックで左右の手。倒すと伸び、戻すとつかむ。<span class="kbd pad-ok">A</span> 決定・<span class="kbd pad-back">B</span> 戻る・<span class="kbd pad-start">Start</span> 一時停止。十字キー（左スティック）でメニュー移動。プレイ中の十字キーは左手。</td></tr>
     <tr><th>キーボード</th><td>左手 WASD・右手 矢印。押すと伸び、離すとつかむ。Esc 一時停止。メニューはマウスかキーボード（Tab・Enter）。</td></tr>
-    <tr><th>タッチ</th><td>左右の指で別々に。なぞると伸び、手が届くとつかむ。片方を離しても、もう片方はそのまま。</td></tr>
+    <tr class="no-touch"><th>タッチ</th><td>左右の指で別々に。なぞると伸び、手が届くとつかむ。片方を離しても、もう片方はそのまま。</td></tr>
     <tr><th>VR（直接）</th><td>窓枠・配管の留め金・看板の縁に手を近づけ、<b>グリップ</b>を握ってつかむ。つかんだ手を体のほうへ引くと体が動く（両手でも移動は 1 回分）。離すとき指を開く。<b>B/Y</b> 一時停止、メニューは<b>トリガー</b>で選ぶ。</td></tr>
     <tr><th>VR（クラシック）</th><td>左スティック＝左手、右スティック＝右手。倒すと隣の手がかりへ伸ばし、中立に戻すとつかむ。</td></tr>
     <tr><th>ルール</th><td>片手でもつかんでいれば落ちない。手に当たるとその手が、体に当たると片手（両手なら当たった側）が外れる。両手が外れても 0.35 秒以内なら届く手がかりをつかみ直せる。屋上の縁を両手でつかむ（VR の「直接つかむ」は頭を縁より上へ）とクリア。</td></tr>

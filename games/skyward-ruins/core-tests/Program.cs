@@ -209,6 +209,18 @@ static class Program
         Check(flips <= 2, "ship does not wobble around the cursor (" + flips + " flips)");
     }
 
+    static void TestTextBreak()
+    {
+        string kb = "キーボード: 移動 ↑↓←→・WASD・対空 Z・対地 X・一時停止 Esc";
+        Check(TextBreak.BindingLine(kb) == "キーボード: 移動 ↑↓←→・WASD\n対空 Z・対地 X・一時停止 Esc", "keyboard line breaks before 対空");
+        string pad = "ゲームパッド: スティック/十字キーで移動・South(×/A)で対空・West(□/X)で対地・Start で一時停止";
+        Check(TextBreak.BindingLine(pad) == "ゲームパッド: スティック/十字キーで移動\nSouth(×/A)で対空・West(□/X)で対地・Start で一時停止", "pad line breaks after 移動");
+        string ms = "マウス: 自機がカーソルへ移動・左クリックで対空・右クリックで対地・右上のボタンで一時停止";
+        Check(TextBreak.BindingLine(ms).StartsWith("マウス: 自機がカーソルへ移動\n左クリック"), "mouse line breaks after 移動");
+        Check(TextBreak.BindingLine("abc") == "abc" && TextBreak.BindingLine("") == "", "no break point = unchanged");
+        foreach (var l in new[] { kb, pad, ms }) Check(TextBreak.BindingLine(l).Replace("\n", "・").Replace("・・", "・").Length >= l.Length - 1, "no text lost: " + l.Substring(0, 4));
+    }
+
     static void TestInputGate()
     {
         // 撃つボタンを押したまま再出撃：移動は止まらず、撃つのは一度離すまで止まる（以前は全部止まった）
@@ -264,6 +276,7 @@ static class Program
         if (args.Length > 0 && args[0] == "preview") { Preview.BotProxy = Bot; Preview.Run(args.Length > 1 ? args[1] : "preview"); return 0; }
         Run("pixel font", TestPixelFont);
         Run("input gate", TestInputGate);
+        Run("text break", TestTextBreak);
         Run("mouse steer", TestMouseSteer);
         Run("endless tutorial", TestEndless);
         Run("stage data", TestStage);

@@ -314,7 +314,7 @@ namespace SkywardRuins
         public string ActiveBindingSummary(bool vr)
         {
             var lines = BindingSummary(vr).Split('\n');   // 0: キーボード 1: ゲームパッド 2: タッチ 3: Quest 4: マウス
-            return vr ? lines[3] : TouchActive ? lines[2] : UsingGamepad ? lines[1] : MouseActive ? lines[4] : lines[0];
+            return TextBreak.BindingLine(vr ? lines[3] : TouchActive ? lines[2] : UsingGamepad ? lines[1] : MouseActive ? lines[4] : lines[0]);   // 意味の切れ目で 2 行に
         }
     }
 }

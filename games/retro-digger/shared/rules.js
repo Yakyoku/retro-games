@@ -852,3 +852,15 @@ export function dodgeHop(t) {
   const b = a - DODGE_AIR, w = Math.exp(-b * 10) * Math.cos(b * 20);
   return { dy: 0, sx: 1 + 0.18 * w, sy: 1 - 0.26 * w, lean: 0.05 * w, dust: b, k: Math.exp(-b * 6) };
 }
+
+// 12/11: 3D の敵の向き変えの足の踏み替え。以前は体ごと 0.13 秒ほどで回るだけで、足が床の上を滑って回っていた。
+// rem は体がまだ回り残している角（ラジアン、向けたい向き − 今の向き）。回り残しが大きいほど強く、
+// 左右の足を交互に持ち上げ（毎秒 4 回）、着いている足は元の向きに残り、上がった足が新しい向きへ先に回る。
+// 戻り値 feet[i] = { lift（m）, yaw（体に対する足の向き、ラジアン） }
+export function turnShuffle(rem, t) {
+  const w = Math.min(1, Math.max(0, (Math.abs(rem) - 0.05) / 0.45));
+  return [0, 1].map((i) => {
+    const up = w > 0 ? Math.max(0, Math.sin(t * 25 + i * Math.PI)) : 0;
+    return { lift: 0.07 * w * up, yaw: w > 0 ? -rem * (1 - up) * 0.7 : 0 };
+  });
+}

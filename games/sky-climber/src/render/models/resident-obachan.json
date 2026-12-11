@@ -1,8 +1,8 @@
 {
  "name": "resident-obachan",
  "generator": "tools/build-characters.mjs（Claude Code で制作）",
- "vertices": 21998,
- "triangles": 43980,
+ "vertices": 24966,
+ "triangles": 49940,
  "quant": {
   "posMin": [
    -0.430816777505644,
@@ -12,7 +12,7 @@
   "posRange": [
    0.8611672632531245,
    0.9185009306469718,
-   0.35479350481489247
+   0.3520580372487572
   ],
   "uvScale": 2048,
   "morphScale": 1000000
@@ -119,7 +119,7 @@
   {
    "name": "band",
    "start": 109008,
-   "count": 22932
+   "count": 40812
   }
  ],
  "morphs": [
@@ -155,106 +155,106 @@
  "layout": {
   "position": {
    "offset": 0,
-   "length": 65994,
+   "length": 74898,
    "type": "Uint16Array"
   },
   "normal": {
-   "offset": 131988,
-   "length": 87992,
+   "offset": 149796,
+   "length": 99864,
    "type": "Int8Array"
   },
   "color": {
-   "offset": 219980,
-   "length": 87992,
+   "offset": 249660,
+   "length": 99864,
    "type": "Uint8Array"
   },
   "uv": {
-   "offset": 307972,
-   "length": 43996,
+   "offset": 349524,
+   "length": 49932,
    "type": "Int16Array"
   },
   "skinIndex": {
-   "offset": 395964,
-   "length": 87992,
+   "offset": 449388,
+   "length": 99864,
    "type": "Uint8Array"
   },
   "skinWeight": {
-   "offset": 483956,
-   "length": 87992,
+   "offset": 549252,
+   "length": 99864,
    "type": "Uint8Array"
   },
   "index": {
-   "offset": 571948,
-   "length": 131940,
+   "offset": 649116,
+   "length": 149820,
    "type": "Uint16Array"
   },
   "mi_blinkL": {
-   "offset": 835828,
+   "offset": 948756,
    "length": 70,
    "type": "Uint32Array"
   },
   "md_blinkL": {
-   "offset": 836108,
+   "offset": 949036,
    "length": 210,
    "type": "Int16Array"
   },
   "mi_blinkR": {
-   "offset": 836528,
+   "offset": 949456,
    "length": 71,
    "type": "Uint32Array"
   },
   "md_blinkR": {
-   "offset": 836812,
+   "offset": 949740,
    "length": 213,
    "type": "Int16Array"
   },
   "mi_jaw": {
-   "offset": 837240,
+   "offset": 950168,
    "length": 5781,
    "type": "Uint32Array"
   },
   "md_jaw": {
-   "offset": 860364,
+   "offset": 973292,
    "length": 17343,
    "type": "Int16Array"
   },
   "mi_smile": {
-   "offset": 895052,
+   "offset": 1007980,
    "length": 1573,
    "type": "Uint32Array"
   },
   "md_smile": {
-   "offset": 901344,
+   "offset": 1014272,
    "length": 4719,
    "type": "Int16Array"
   },
   "mi_pucker": {
-   "offset": 910784,
+   "offset": 1023712,
    "length": 291,
    "type": "Uint32Array"
   },
   "md_pucker": {
-   "offset": 911948,
+   "offset": 1024876,
    "length": 873,
    "type": "Int16Array"
   },
   "mi_browUp": {
-   "offset": 913696,
+   "offset": 1026624,
    "length": 896,
    "type": "Uint32Array"
   },
   "md_browUp": {
-   "offset": 917280,
+   "offset": 1030208,
    "length": 2688,
    "type": "Int16Array"
   },
   "mi_browDown": {
-   "offset": 922656,
+   "offset": 1035584,
    "length": 557,
    "type": "Uint32Array"
   },
   "md_browDown": {
-   "offset": 924884,
+   "offset": 1037812,
    "length": 1671,
    "type": "Int16Array"
   }

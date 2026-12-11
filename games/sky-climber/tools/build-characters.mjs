@@ -441,7 +441,10 @@ function resident(kind) {
   P('cloth', ellipsoid([0, 0.2, 0.01], [0.185, 0.2, 0.155]), 'chest', CL, 0.05);
   P('cloth', ellipsoid([0, 0.12, 0.05], [0.17, 0.14, 0.14]), 'root', CL, 0.06);                      // 腹
   if (oy) { for (const s of [-1, 1]) P('cloth', roundCone([s * 0.085, 0.24, 0.0], [s * 0.092, 0.415, 0.0], 0.065, 0.045), 'chest', CL, 0.04); P('skin', roundCone([-0.165, 0.375, 0], [0.165, 0.375, 0], 0.068, 0.068), 'chest', SK, 0.05); P('skin', ellipsoid([0, 0.33, 0.07], [0.12, 0.07, 0.06]), 'chest', SK, 0.04); }
-  else { P('cloth', roundCone([-0.17, 0.38, 0], [0.17, 0.38, 0], 0.074, 0.074), 'chest', CL, 0.05); P('band', ellipsoid([0, 0.16, 0.075], [0.16, 0.2, 0.135]), 'chest', hex(0xf7f5ef), 0.02); }
+  else { P('cloth', roundCone([-0.17, 0.38, 0], [0.17, 0.38, 0], 0.074, 0.074), 'chest', CL, 0.05); { /* 340 回目: エプロンが胴の前に付けた白い楕円体 1 個で、「お腹に白い玉」に見えた（rv9 の 2 人の中「住人が粗い」）→ 胴とお腹の表面に沿った厚さ 1.6cm の布にする（前だけ・胸当ての上の端は細く） */
+    const e1 = ellipsoid([0, 0.2, 0.01], [0.185, 0.2, 0.155]), e2 = ellipsoid([0, 0.12, 0.05], [0.17, 0.14, 0.14]);
+    P('band', { f: (p) => { const db = smin(e1.f(p), e2.f(p), 0.05), shell = Math.max(db - 0.016, -(db + 0.003)), front = 0.06 - p[2];
+      const side = Math.abs(p[0]) - (0.15 - Math.max(0, p[1] - 0.24) * 0.9), vert = Math.max(p[1] - 0.35, 0.0 - p[1]); return Math.max(shell, front, side, vert); }, min: [-0.2, -0.03, 0.0], max: [0.2, 0.38, 0.25] }, 'chest', hex(0xf7f5ef), 0); } }
   for (const [s, S] of [[-1, 'L'], [1, 'R']]) {
     const sh = [s * 0.212, 0.375, 0], el = [s * 0.315, 0.15, 0.02], wr = [s * 0.36, -0.06, 0.05];
     bone('upper' + S, 'chest', sh); bone('fore' + S, 'upper' + S, el); bone('hand' + S, 'fore' + S, wr);
@@ -455,7 +458,7 @@ function resident(kind) {
     { group: 'skin', parts: L.skin, h: 0.0076, bmin: [-0.5, -0.3, -0.2], bmax: [0.5, 0.76, 0.2], ao: 1.0 },
     { group: 'hair', parts: L.hair, h: 0.0064, bmin: [-0.14, 0.5, -0.14], bmax: [0.14, 0.78, 0.14] },
     { group: 'cloth', parts: L.cloth, h: 0.017, bmin: [-0.46, -0.2, -0.2], bmax: [0.46, 0.56, 0.24] },
-    ...(oy ? [] : [{ group: 'band', parts: L.band, h: 0.0115, bmin: [-0.22, -0.08, -0.1], bmax: [0.22, 0.42, 0.26] }]),
+    ...(oy ? [] : [{ group: 'band', parts: L.band, h: 0.0075, bmin: [-0.22, -0.08, -0.1], bmax: [0.22, 0.42, 0.26] }]),
   ], extra: { face: { eyeL: sub(head.eyeC[0], HP), eyeR: sub(head.eyeC[1], HP), eyeRadius: head.eyeR, mouth: sub(head.mouth, HP), mouthIn: sub(head.mouthIn, HP), front: 1 } } });
 }
 

@@ -16,7 +16,7 @@ import { disposeModel } from './dispose.js';
 import { camFollow } from '../shared/camfollow.js';
 import { bossTell, knightStretch, knightPose, smoothPose, knightJoints, BOSS_DROPS, ENEMY_DROPS } from '../shared/anim.js';
 import { CapeSim } from '../shared/cape.js';
-import { tile as coreTile } from '../shared/core.js';
+import { tile as coreTile, thumpY } from '../shared/core.js';
 import { THEMES3 } from './themes.js';
 import { LANDMARKS, groundY, landmarkBoard, LM_BOARD } from '../shared/landmarks.js';
 import { makeMaterials, MAT, buildKnight, poseKnight, buildEnemy, poseEnemy, buildBoss, poseBoss, buildWeapon, buildBone } from './models.js';
@@ -26,6 +26,14 @@ const TAU = Math.PI * 2;
 function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return (s >>> 0) / 4294967296; }; }
 
 // 待ち伏せの壁の質感（縦に流れる霧の筋。縦方向に繰り返す）
+// 土ぼこりの丸い粒（ふちがぼけた円）。一度だけ作って使い回す
+let _dustTex = null;
+function dustTex() {
+  if (_dustTex) return _dustTex;
+  const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'); const gr = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.7)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32);
+  _dustTex = new THREE.CanvasTexture(c); _dustTex.userData.shared = true; return _dustTex;
+}
 function ambushTex() {
   const c = document.createElement('canvas'); c.width = 32; c.height = 128; const x = c.getContext('2d');
   const gr = x.createLinearGradient(0, 0, 32, 0); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
@@ -79,6 +87,8 @@ export class Renderer3D {
     this.pools = {};
     this.parts = this.makeParticles();
     this.world.add(this.parts.points);
+    this.dustP = this.makeParticles(true); // 土ぼこりは光らせず、丸い粒が薄れて消える（加算の光る粒だと暗い茶色が見えない）
+    this.world.add(this.dustP.points);
     // VR 用: HUD の板・暗転・コントローラー
     this.makeVR();
     this.titleScene();
@@ -125,7 +135,7 @@ export class Renderer3D {
     this.buildLandmarks(g);
     this.buildFarMotion(g);
     this.mergeStatic(this.stageGroup);
-    this.applyClip(this.stageGroup); this.applyClip(this.knight); this.applyClip(this.parts.points);
+    this.applyClip(this.stageGroup); this.applyClip(this.knight); this.applyClip(this.parts.points); this.applyClip(this.dustP.points);
     this.vrSection = null;
   }
   // 3D のマントも 2D と同じ鎖（shared/cape.js の CapeSim: 1/120 秒刻み・重力と慣性・体の前へ回らない・地形の固い升目に当たる）で動かす（2026-12-11）。
@@ -632,6 +642,7 @@ export class Renderer3D {
     if (this.r.xr.isPresenting) this.updateVR(g, dt, px, py);
     else {
       const shake = 0.08 * Math.min(1, g.fx.reduce((m, f) => (f.kind === 'shake' ? Math.max(m, f.t) : m), 0) / 0.2) * shakeK(this.app.save); // 揺れの大きさは残り時間に比例（鉄塊鬼の足音の 0.07 は 3cm ほど、ボスの 0.2 以上は 8cm）; // 設定「画面の揺れ」
+      cy -= thumpY(g.fx) * shakeK(this.app.save); // 高い所からの着地で一度沈んで戻る（2D と同じ）
       this.camera.position.set(cx + Math.sin(t * 70) * shake, cy + 1.6, this.camDist);
       this.camera.lookAt(cx, cy - 0.2, 0);
       this.vrRoot.position.set(0, 0, 0); this.vrRoot.scale.setScalar(1); this.vrRoot.quaternion.identity(); this.world.position.set(0, 0, 0);
@@ -718,13 +729,15 @@ export class Renderer3D {
     if (tl) { s.material.color.setRGB(R / 255, G / 255, B / 255); s.material.opacity = (0.35 + 0.5 * tl.k) * tl.pulse; s.scale.setScalar(tl.r * w * 1.4); }
     else { const q = 1 - this.tellFlash / 0.22; s.material.color.setRGB(1, 1, 1); s.material.opacity = 0.9 * (1 - q); s.scale.setScalar(w * (1.5 + q * 2.5)); }
   }
-  makeParticles() {
-    const N = 600, geo = new THREE.BufferGeometry();
-    const pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
-    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    const mat = new THREE.PointsMaterial({ size: 0.18, vertexColors: true, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending });
+  makeParticles(dust = false) {
+    const N = dust ? 240 : 600, C = dust ? 4 : 3, geo = new THREE.BufferGeometry();
+    const pos = new Float32Array(N * 3), col = new Float32Array(N * C);
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, C));
+    const mat = dust
+      ? new THREE.PointsMaterial({ size: 0.5, map: dustTex(), fog: false, vertexColors: true, transparent: true, depthWrite: false })
+      : new THREE.PointsMaterial({ size: 0.18, vertexColors: true, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending });
     const points = new THREE.Points(geo, mat); points.frustumCulled = false;
-    return { points, list: [], N };
+    return { points, list: [], N, C };
   }
   // やられたときの持ち物・残骸（2D と同じ表）: 形ごとの InstancedMesh に入れ、跳ねて転がり、最後は縮んで消える
   makeChunks() {
@@ -777,14 +790,17 @@ export class Renderer3D {
   }
   onEvents(evs, g) {
     const add = (x, y, n, c, sp, grav) => { for (let i = 0; i < n && this.parts.list.length < this.parts.N; i++) { const a = Math.random() * TAU, v = sp * (0.3 + Math.random() * 0.7); this.parts.list.push({ x, y, z: (Math.random() - 0.5) * 0.8, vx: Math.cos(a) * v, vy: Math.sin(a) * v + grav * 0.15, vz: (Math.random() - 0.5) * 2, t: 0, life: 0.5 + Math.random() * 0.5, c: new THREE.Color(c[i % c.length]), grav }); } };
+    // 足もとの土ぼこり: 横へ低く広がって、ゆっくり持ち上がる（木の床は立たない）
+    const dust = (x, y, n, sp) => { const D = this.dustP; for (let i = 0; i < n && D.list.length < D.N; i++) { const s = i % 2 ? 1 : -1, v = sp * (0.4 + Math.random() * 0.6); D.list.push({ x: x + s * Math.random() * 0.15, y, z: (Math.random() - 0.5) * 0.6, vx: s * v, vy: 0.4 + Math.random() * 0.8, vz: (Math.random() - 0.5) * 1.2, t: 0, life: 0.45 + Math.random() * 0.35, c: new THREE.Color(['#b8ac9a', '#9a8e7c', '#d0c4b2'][i % 3]), grav: -0.6, drag: 4 }); } };
     for (const e of evs) {
-      if (e.type === 'enemyDie') { add(e.x, e.y, 14, ['#d8d0ff', '#ffe9a0', '#a090c0'], 5, 2); const D = ENEMY_DROPS[e.kind]; if (D) this.spawnChunks(D, e.x, e.y, e.foot ?? e.y - 0.8, e.face, false); } // 種類ごとの残骸
+      if (e.type === 'land' && e.mat !== 'wood') { const p = g.player; dust(p.x, p.y + 0.06, Math.round(4 + 6 * (e.k || 1)) * (e.mat === 'stone' ? 0.5 : 1), 1.2 + 1.6 * (e.k || 1)); }
+      else if (e.type === 'enemyDie') { add(e.x, e.y, 14, ['#d8d0ff', '#ffe9a0', '#a090c0'], 5, 2); const D = ENEMY_DROPS[e.kind]; if (D) this.spawnChunks(D, e.x, e.y, e.foot ?? e.y - 0.8, e.face, false); } // 種類ごとの残骸
       else if (e.type === 'enemyHit' || e.type === 'bossHit') { const f = hitFx(e.weapon); add(e.x ?? g.boss.x, e.y ?? g.boss.y + 1, f.n + 2 + (f.extra || 0), f.cols, f.sp, f.rise ? -3 : 6); }
       else if (e.type === 'armorBreak') add(e.x, e.y, 30, ['#eef4ff', '#9fb2c8'], 8, 18);
       else if (e.type === 'bossDie') { add(e.x, e.y, 70, ['#fff6d0', '#ff9a40', '#ff4020'], 10, 3); const D = BOSS_DROPS[e.boss]; if (D) { let floor = Math.floor(e.y); while (floor > 0 && !tileAt(g.def, e.x, floor - 0.5)) floor--; this.spawnChunks(D, e.x, e.y, floor, 1, true); } } // ボスの持ち物が跳ねて転がる
       else if (e.type === 'ghoulEmerge') add(e.x, e.y + 0.1, 14, ['#8a6a48', '#6a5238'], 4, 18);
       else if (e.type === 'wallHit') add(e.x, e.y, 6, ['#a59fb0', '#6c6678'], 3, 18);
-      else if (e.type === 'skid') add(e.x + e.dir * 0.25, e.y + 0.08, 14, ['#a89c8c', '#7a6e62', '#c8bcac'], 2.5, 18); // 急停止・切り返しの土ぼこり
+      else if (e.type === 'skid') { if (e.mat !== 'wood') dust(e.x + e.dir * 0.25, e.y + 0.06, e.mat === 'stone' ? 4 : 8, 2.2); } // 急停止・切り返しの土ぼこり
       else if (e.type === 'secretOpen') { for (let x = e.x0; x < e.x1; x++) add(x + 0.5, e.y0 + 1, 10, ['#a59fb0', '#6c6678', '#d8d0c0'], 4, 18); }
       else if (e.type === 'graze') add(e.x, e.y + 0.1, 4, ['#ffffff', '#ffe9a0', '#9fd0ff'], 4, 0);
       else if (e.type === 'splash') add(e.x, e.y, 20, ['#cfefff', '#7ac8ff'], 6, 18);
@@ -792,13 +808,21 @@ export class Renderer3D {
     }
   }
   updateParticles(dt) {
-    const L = this.parts.list, pos = this.parts.points.geometry.attributes.position, col = this.parts.points.geometry.attributes.color;
-    let n = 0;
-    for (const q of L) { q.t += dt; q.vy -= q.grav * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; }
-    this.parts.list = L.filter((q) => q.t < q.life);
-    for (const q of this.parts.list) { const k = 1 - q.t / q.life; pos.array[n * 3] = q.x; pos.array[n * 3 + 1] = q.y; pos.array[n * 3 + 2] = q.z; col.array[n * 3] = q.c.r * k; col.array[n * 3 + 1] = q.c.g * k; col.array[n * 3 + 2] = q.c.b * k; n++; }
-    this.parts.points.geometry.setDrawRange(0, n); pos.needsUpdate = true; col.needsUpdate = true;
+    for (const P of [this.parts, this.dustP]) {
+      const pos = P.points.geometry.attributes.position, col = P.points.geometry.attributes.color, C = P.C;
+      let n = 0;
+      for (const q of P.list) { q.t += dt; q.vy -= q.grav * dt; if (q.drag) { const f = Math.exp(-q.drag * dt); q.vx *= f; q.vz *= f; } q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; }
+      P.list = P.list.filter((q) => q.t < q.life);
+      for (const q of P.list) {
+        const k = 1 - q.t / q.life; pos.array[n * 3] = q.x; pos.array[n * 3 + 1] = q.y; pos.array[n * 3 + 2] = q.z;
+        if (C === 4) { col.array[n * 4] = q.c.r; col.array[n * 4 + 1] = q.c.g; col.array[n * 4 + 2] = q.c.b; col.array[n * 4 + 3] = 0.75 * k * Math.min(1, q.t / 0.05); } // 薄れて消える
+        else { col.array[n * 3] = q.c.r * k; col.array[n * 3 + 1] = q.c.g * k; col.array[n * 3 + 2] = q.c.b * k; }
+        n++;
+      }
+      P.points.geometry.setDrawRange(0, n); pos.needsUpdate = true; col.needsUpdate = true;
+    }
   }
+
   // ---------------------------------------------------------------- HUD・メニュー
   drawUI(g) {
     const c = this.uiCanvas, ctx = this.uiCtx, vr = this.r.xr.isPresenting;

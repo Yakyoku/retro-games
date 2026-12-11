@@ -4,7 +4,7 @@ import { shakeK } from '../shared/save.js';
 import { createGLQuant } from './glquant.js';
 import { T as TT, tileAt } from '../shared/stages.js';
 import { QUALITY } from '../shared/config.js';
-import { setView, surfaceBelow, tile, floorMat } from '../shared/core.js';
+import { setView, surfaceBelow, tile, floorMat, thumpY } from '../shared/core.js';
 import { camFollow } from '../shared/camfollow.js';
 import { CapeSim } from '../shared/cape.js';
 import { knightPose, knightJoints, smoothPose, stepIndex, bossTell, knightStretch, BOSS_DROPS, ENEMY_DROPS, BOSS_TELL, bossIntro } from '../shared/anim.js';
@@ -215,6 +215,7 @@ export class Renderer2D {
       let cx = g.pcam.x + (g.cam.x - g.pcam.x) * alpha, cy = g.pcam.y + (g.cam.y - g.pcam.y) * alpha;
       // カメラのばね（臨界減衰）: 論理カメラを追うが、急な動きは丸める。プレイヤーが画面外に出ない範囲で
       this.cam = camFollow(this.cam, cx, cy, dt); cx = this.cam.rx; cy = this.cam.ry; // shared/camfollow.js（3D と同じ）
+      cy -= thumpY(g.fx) * shakeK(this.app.save); // 高い所からの着地で画面が一度沈んで戻る（設定「画面の揺れ」に従う）
       this.shake = Math.max(0, this.shake - dt);
       const sh = this.shake > 0 ? Math.pow(this.shake, 1.5) * 0.7 * shakeK(this.app.save) : 0; // 設定「画面の揺れ」（端末の動きを減らす設定にも従う）
       const T = this.T;
@@ -1101,7 +1102,7 @@ export class Renderer2D {
       else if (e.type === 'guard') { this.burst(e.x, e.y, 9, ['#ffffff', '#bcd4ff', '#ffe9a0'], 7, 'streak'); if (this.parts.length < 400) this.parts.push({ kind: 'flash', x: e.x, y: e.y, vx: 0, vy: 0, t: 0, life: 0.12, s: 0.8, c: '#cfe0ff', rot: 0.4, vr: 0 }); }
       else if (e.type === 'death' && (e.cause === 'enemy' || e.cause === 'shot' || e.cause === 'boss' || e.cause === 'fire')) this.burst(e.x, e.y + 0.8, 16, ['#d23a3a', '#ffe9a0', '#cfe0ff'], 6, 'spark');
       else if (e.type === 'burn') this.burst(e.x, e.y + 0.2, 8, ['#ffcf6a', '#ff6a20'], 3, 'spark');
-      else if (e.type === 'land') this.dust(g.player.x, g.player.y, 7);
+      else if (e.type === 'land' && e.mat !== 'wood') this.dust(g.player.x, g.player.y, Math.round((e.mat === 'stone' ? 3 : 5) + 3 * (e.k || 1))); // 落ちた高さで量が増える（木の床は立たない）
       else if (e.type === 'eStep' && (e.kind === 'brute' || e.gait === 'gallop')) this.dust(e.x, e.y, e.kind === 'brute' ? 3 : 2);
       else if (e.type === 'skid') { // 急停止・切り返し: 流れていた向きへ低く土ぼこりを蹴り出す
         for (let i = 0; i < 7 && this.parts.length < 400; i++) { const r = Math.random(); this.parts.push({ x: e.x + e.dir * (0.15 + r * 0.2), y: e.y + 0.04, vx: e.dir * (1.2 + r * 2.2), vy: 0.3 + Math.random() * 0.7, t: 0, life: 0.35 + Math.random() * 0.25, c: 'rgba(190,180,170,0.6)', s: 0.08 + Math.random() * 0.1, kind: 'puff', rot: 0, vr: 0 }); }

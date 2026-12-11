@@ -1,6 +1,6 @@
 {
   "game": "月影の魔城",
-  "updated": "2026-12-11T00:26:42Z",
+  "updated": "2026-12-11T01:23:48Z",
   "method": "headless Chromium（Playwright・GPU なしの描画）で公開物と同じビルドを開き、キーボードで実際に遊び（右へ進みながら跳ぶ・投げる 20 秒）、6 ステージ・ボス戦・iPad 相当の画面・3D 版を撮影して確かめた。自動テスト 21 件も毎回実行する。",
   "criteria": [
     {
@@ -124,7 +124,7 @@
       "name": "動き",
       "desc": "騎士と敵の動きを 32 の観点で実測して採点（足の位置の記録・グラフ・連続撮影）。点数は対象外を除いた平均の切り捨て",
       "score": 9,
-      "reason": "対象外 7 観点を除く 25 観点の平均 9.12。10 点は足音タイミング・カメラ・揺れ物の 3 観点、ほか 9 点。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・stop-steps・land-run・hit-dir・run-stride・land-idle・boss-gait・emotes-armor・pickup-grab・enemy-quirk・hit-knock・beast-joints・floor-steps・cam-follow・cape-3d",
+      "reason": "対象外 7 観点を除く 25 観点の平均 9.16。10 点は反応と重さ・カメラ・揺れ物・足音タイミングの 4 観点、ほか 9 点。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・land-weight・stop-steps・land-run・hit-dir・run-stride・land-idle・boss-gait・emotes-armor・pickup-grab・enemy-quirk・hit-knock・beast-joints・floor-steps・cam-follow・cape-3d",
       "plan": [
         "牙獣の肩甲骨・骨盤の回転と駆け足の背骨の曲がり",
         "10 点へ: 各観点の残りの差（各 reason の「残り」）を一つずつ詰める"
@@ -187,8 +187,8 @@
         },
         {
           "name": "反応と重さ",
-          "score": 9,
-          "reason": "入力は同じ 1 フレームで反映、ヒットストップ 0.04〜0.28 秒、向き付きの吹き飛び。操作はその場で効かせたまま、見た目で重さを出す: 走り出しの 0.2 秒は前傾 +0.28・腰 3cm 沈み・腕の振り 1.6 倍で踏み込み、急停止の 0.25 秒は後ろへ反り −0.3・腰 4cm 沈みを膝で受け・腕を前へ出して釣り合い（足は床に着いたまま）。以前は 2D だけ傾きを補間の状態に足していた（3D は無し）のを、2D・3D 共通の knightPose に移した（tests/movement.test.js、start-stop）。全速からの急停止と走りながらの切り返しで core が skid（流れていた向き付き）を 1 回だけ出し、靴底が床をこする音（sfx.js の skid: 擦れ 2 枚＋踏ん張りの一歩）と、流れていた向きへ低く蹴り出す土ぼこり（2D 7 粒・3D 14 粒）を出す。鉄塊鬼が 5u 以内を歩くと一歩ごとに床がわずかに揺れる（shake 0.07。3D のカメラの揺れは残り時間に比例させ約 3cm）。tests/movement.test.js の「滑り」「重い敵」、ブラウザで 2D は stop・rev、3D は stop を記録（skid-dust）。残り: 3D の土ぼこりは粒が小さく目立たない、着地の重さ（落ちた高さ）による画面の揺れはない"
+          "score": 10,
+          "reason": "入力は同じ 1 フレームで反映、ヒットストップ 0.04〜0.28 秒、向き付きの吹き飛び。操作はその場で効かせたまま、見た目で重さを出す: 走り出しの 0.2 秒は前傾 +0.28・腰 3cm 沈み・腕の振り 1.6 倍で踏み込み、急停止の 0.25 秒は後ろへ反り −0.3・腰 4cm 沈みを膝で受け・腕を前へ出して釣り合い（足は床に着いたまま）。以前は 2D だけ傾きを補間の状態に足していた（3D は無し）のを、2D・3D 共通の knightPose に移した（tests/movement.test.js、start-stop）。全速からの急停止と走りながらの切り返しで core が skid（流れていた向き付き）を 1 回だけ出し、靴底が床をこする音（sfx.js の skid: 擦れ 2 枚＋踏ん張りの一歩）と、流れていた向きへ低く蹴り出す土ぼこり（2D は土ほど多く・3D は光らない丸い粒が横へ低く広がり、ゆっくり持ち上がって薄れる。木の床は立たない）を出す。鉄塊鬼が 5u 以内を歩くと一歩ごとに床がわずかに揺れる（shake 0.07。3D のカメラの揺れは残り時間に比例させ約 3cm）。着地の重さ: 普通のジャンプ（落ちる速さ 9 前後）では画面を動かさず、高い所から落ちたときだけ落ちた高さに応じて画面が一度沈んで戻る（core の thump、0.05〜0.16u・0.2 秒、60ms で沈みきる。設定「画面の揺れ」に従う）。着地の土ぼこりも落ちた高さで増える。tests/movement.test.js の「滑り」「重い敵」「着地の重さ」、ブラウザで 2D・3D の 6u からの着地を記録（skid-dust・land-weight）"
         },
         {
           "name": "乗り物",
@@ -306,7 +306,7 @@
           "reason": "泳ぎがない（水は落ちると死ぬ）。空を飛ぶのは夜魔だけで、羽ばたきは別の観点で見る"
         }
       ],
-      "updated": "2026-12-11T00:26:42Z"
+      "updated": "2026-12-11T01:23:48Z"
     }
   ],
   "weekend": [
@@ -3670,6 +3670,24 @@
     {
       "at": "2026-12-11T00:26:42Z",
       "note": "動き: 3D のマントも 2D と同じ鎖の物理（地形に当たる）で動かし、2D の羽根のばねを決まった刻みに。揺れ物 9→10、平均 9.12 で 9 のまま",
+      "scores": {
+        "character": 10,
+        "art": 10,
+        "feel": 10,
+        "motion": 10,
+        "level": 10,
+        "enemies": 10,
+        "sound": 8,
+        "ui": 10,
+        "input": 10,
+        "vr": 9,
+        "perf": 9,
+        "movement": 9
+      }
+    },
+    {
+      "at": "2026-12-11T01:23:48Z",
+      "note": "動き: 3D の土ぼこりを光らない丸い粒にして見えるように、高い所からの着地で落ちた高さに応じて画面が沈んで戻るように。反応と重さ 9→10、平均 9.16 で 9 のまま",
       "scores": {
         "character": 10,
         "art": 10,

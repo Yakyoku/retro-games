@@ -95,6 +95,12 @@ export function tile(g, x, y) {
 }
 // 足元の床の材質（足音・着地音・土煙の違いに使う。見た目と音だけ）: 片側の足場と移動床は木、固い地形は墓地・村・洞窟が土、塔・城塞・魔城は石
 export const FLOOR_MAT = { graveyard: 'dirt', village: 'dirt', cave: 'dirt', tower: 'stone', fortress: 'stone', citadel: 'stone' };
+// 着地の重さ: 普通のジャンプ（落ちる速さ 9 前後 → k≈1）では動かさず、高い所から落ちたときだけ画面を下へ沈めて戻す（a は u）。
+// 横に震わせる揺れ（shake）は 2D では小さすぎて見えず、ボスや鉄塊鬼の「何かが起きた」合図と紛れるので、縦の一回の沈みにした
+export const LAND_THUMP_K = 1.12, THUMP_T = 0.2;
+export function landThump(k) { return Math.min(0.16, 0.05 + (k - LAND_THUMP_K) * 0.3); }
+// 沈みの形: 残り t から画面の下へのずれ（u、0〜a）。早く沈んでゆっくり戻る
+export function thumpY(fx) { let y = 0; for (const f of fx) if (f.kind === 'thump') { const q = 1 - f.t / THUMP_T; y = Math.max(y, f.a * Math.sin(Math.PI * Math.min(1, q * 1.6 < 0.5 ? q * 1.6 : 0.5 + (q * 1.6 - 0.5) / 2.2)) ); } return y; }
 export function floorMat(g, b) {
   if (!g.def || !g.tiles) return 'dirt'; // 地形のない試験用の g
   if (b.onMover >= 0) return 'wood';
@@ -366,7 +372,7 @@ function updatePlayer(g, inp, pr) {
   const wasAir = !p.ground, x0 = p.x, vy0 = p.vy;
   moveBody(g, p, dt, { gate: gateX(g) });
   if (p.ground || p.vy < -P.apexVy) p.leap = false; // 頂点を過ぎたら、または着地したら通常の重力
-  if (p.ground && wasAir) { p.landK = Math.max(0.3, Math.min(1.5, -vy0 / 9)); p.landD = p.landT = (0.07 + 0.05 * p.landK) / LAND_MAIN; /* 沈みから戻るまでは以前と同じ長さ、その後に揺り戻し */ emit(g, 'land', { k: p.landK, mat: floorMat(g, p) }); if (!inp.left && !inp.right) p.vx = 0; }
+  if (p.ground && wasAir) { p.landK = Math.max(0.3, Math.min(1.5, -vy0 / 9)); p.landD = p.landT = (0.07 + 0.05 * p.landK) / LAND_MAIN; /* 沈みから戻るまでは以前と同じ長さ、その後に揺り戻し */ emit(g, 'land', { k: p.landK, mat: floorMat(g, p) }); if (p.landK > LAND_THUMP_K) g.fx.push({ kind: 'thump', t: THUMP_T, a: landThump(p.landK) }); /* 高い所から落ちたときだけ、落ちた高さに応じて画面が沈んで戻る */ if (!inp.left && !inp.right) p.vx = 0; }
   lookAt(g, p, dt);
   { const b = g.boss && !g.boss.dead && g.bossState === 'fight' && Math.abs(g.boss.x - p.x) < 14 ? 1 : 0; p.braveK = Math.max(0, Math.min(1, (p.braveK || 0) + (b ? 3 : -3) * dt)); } // ボス戦の構え（見た目だけ。0.33 秒で入る）
   { const push = p.ground && dir && p.hitWall === dir && !p.crouch ? 1 : 0; p.pushK = Math.max(0, Math.min(1, (p.pushK || 0) + (push ? 6 : -8) * dt)); } // 壁を押す形（見た目だけ。0.17 秒で押し、0.13 秒で戻す）

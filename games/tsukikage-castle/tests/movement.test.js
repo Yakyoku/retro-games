@@ -803,3 +803,23 @@ test('揺れ物（3D のマント・羽根）: 3D のマントも 2D と同じ�
   const now = diff(run), old = diff(runOld);
   assert.ok(now < 0.08 && now < old * 0.5, `羽根の角度の 60fps との差 ${now.toFixed(3)} rad（以前の式 ${old.toFixed(3)}）。残りは入力をコマごとに取る分`);
 });
+
+test('反応と重さ（着地の重さ）: 普通のジャンプの着地では画面は動かず、高い所から落ちるほど画面が大きく沈んで戻る（0.2 秒・最大 0.16u）', async () => {
+  const { thumpY, THUMP_T } = await import('../shared/core.js');
+  const drop = (h, vy) => {
+    const g = createGame({ noEnemies: true, stage: 0 }); for (let i = 0; i < 400 && g.mode !== 'play'; i++) step(g, {});
+    const p = g.player; p.y += h; p.vy = vy; p.ground = false; p.state = 'fall'; let n = 0;
+    while (!p.ground && n++ < 600) step(g, {});
+    const f = g.fx.find((x) => x.kind === 'thump'); let peak = 0, at = 0;
+    for (let i = 0; f && i < 30; i++) { const y = thumpY(g.fx); if (y > peak) { peak = y; at = i * TICK; } step(g, {}); }
+    return { a: f ? f.a : 0, peak, at, left: thumpY(g.fx) };
+  };
+  const g = createGame({ noEnemies: true, stage: 0 }); for (let i = 0; i < 400 && g.mode !== 'play'; i++) step(g, {});
+  let thumps = 0, lands = 0; step(g, { jump: true }); for (let i = 0; i < 90; i++) { const ev = step(g, { jump: i < 20 }) || []; thumps += g.fx.filter((x) => x.kind === 'thump').length; if (g.player.ground && g.player.landT > 0) lands++; }
+  assert.ok(lands > 0, 'その場で跳んで着地した'); assert.equal(thumps, 0, '普通のジャンプの着地では画面は動かない');
+  const low = drop(1.7, 0), mid = drop(3, 0), high = drop(7, 0);
+  assert.ok(low.a === 0 || low.a < mid.a, `低い ${low.a}`);
+  assert.ok(mid.a > 0.05 && high.a > mid.a && high.a <= 0.16, `中 ${mid.a.toFixed(3)}・高 ${high.a.toFixed(3)}`);
+  assert.ok(Math.abs(high.peak - high.a) < 0.01 && high.at > 0.02 && high.at < THUMP_T / 2, `沈みきりは前半 ${high.at.toFixed(3)}s`);
+  assert.equal(high.left, 0, '0.2 秒で戻る');
+});

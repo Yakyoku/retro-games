@@ -121,10 +121,13 @@ class App {
     on('#btn-setup-next', () => { this.saveSettings(); this.show('calib'); });
     on('#btn-practice', () => this.startPractice());
     on('#btn-skip-practice', () => this.show('select'));
-    on('.back-top', () => this.toTop());
+    /* 遊んでいる途中で進み具合が消えるボタンは 2 回押しで確かめる（231 回目。『再開』の隣にあって押しまちがえやすかった）。1 回目で文が変わり、3 秒以内にもう一度押すと実行 */
+    const twice = (el, fn) => { if (this.screen !== 'play' || !el) return fn(); if (el.dataset.armed) { clearTimeout(this.confirmT); delete el.dataset.armed; el.classList.remove('confirm'); el.textContent = el.dataset.label; return fn(); }
+      el.dataset.label ??= el.textContent; el.dataset.armed = '1'; el.classList.add('confirm'); el.textContent = 'もう一度押す（進み具合が消えます）'; clearTimeout(this.confirmT); this.confirmT = setTimeout(() => { delete el.dataset.armed; el.classList.remove('confirm'); el.textContent = el.dataset.label; }, 3000); };
+    on('.back-top', (e, b) => twice(b.closest('#ov-pause') ? b : null, () => this.toTop()));
     on('#btn-pause', () => this.pause());
     on('#btn-resume', () => this.resume());
-    on('#btn-retry', () => this.retryBuilding());
+    on('#btn-retry', (e, b) => twice(b, () => this.retryBuilding()));
     on('#btn-next', () => this.nextBuilding());
     on('#btn-over-retry', () => this.retryBuilding(true));
     on('#btn-final-again', () => { this.run = null; this.show('select'); });

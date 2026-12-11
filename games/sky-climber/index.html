@@ -166,10 +166,10 @@
   #hud-lives { color:#ff6b6b; }
   #hud-combo { color:var(--ok); }
   #btn-pause { position:absolute; right:calc(14px + var(--sar)); top:calc(12px + var(--sat)); pointer-events:auto; width:52px; height:52px; border-radius:16px; border:1px solid var(--line); background:rgba(6,12,24,.72); font-size:22px; font-weight:900; }
-  #prog { position:absolute; right:calc(28px + var(--sar)); top:90px; bottom:120px; width:8px; border-radius:99px; background:rgba(255,255,255,.15); }
+  #prog { position:absolute; right:calc(28px + var(--sar)); top:96px; bottom:120px; width:10px; border-radius:99px; background:rgba(6,12,24,.55); box-shadow:0 0 0 1px rgba(255,255,255,.35), 0 0 6px rgba(0,0,0,.5); }   /* 231 回目: 明るい壁の上で溶けていたので暗い下地と白い縁 */
   /* 縦のメーターが何かを示す（初めての人の目で見てもらった確認で「何のメーターか分からない」と言われた） */
-  #prog::before, #prog::after { position:absolute; left:50%; transform:translateX(-50%); font-size:11px; font-weight:800; color:#d8e6f5; white-space:nowrap; text-shadow:0 1px 3px #000; }
-  #prog::before { content:'屋上'; top:-17px; } #prog::after { content:'地上'; bottom:-17px; }
+  #prog::before, #prog::after { position:absolute; left:50%; transform:translateX(-50%); font-size:12px; font-weight:800; color:#fff; white-space:nowrap; padding:1px 6px; border-radius:99px; background:rgba(6,12,24,.72); }
+  #prog::before { content:'屋上'; top:-22px; } #prog::after { content:'地上'; bottom:-22px; }
   #hud-prog { position:absolute; bottom:0; left:0; right:0; border-radius:99px; background:linear-gradient(0deg,#ffd34a,#7dffb0); }
   #banner { position:absolute; left:50%; top:28%; transform:translate(-50%,-50%); text-align:center; opacity:0; pointer-events:none; text-shadow:0 4px 24px rgba(0,0,0,.6); }
   #banner b { display:block; font-size:clamp(34px,5vw,72px); font-weight:900; } #banner span { font-size:clamp(15px,1.6vw,22px); font-weight:700; color:#ffe9a6; }
@@ -244,6 +244,8 @@
   @media (orientation:portrait) and (pointer:coarse) and (max-width:700px) { body[data-screen=play] .rot { display:flex; position:fixed; inset:0; z-index:70; background:rgba(5,12,26,.95); align-items:center; justify-content:center; text-align:center; padding:30px; font-size:20px; font-weight:800; } }
   @media (max-width:700px) { #scr-top { background:linear-gradient(180deg, rgba(5,12,26,.85) 0%, rgba(5,12,26,.55) 60%, rgba(5,12,26,.85) 100%); } .play-row .btn { min-width:100%; } }
   table.keys { border-collapse:collapse; width:100%; font-size:15px; } table.keys td, table.keys th { border-bottom:1px solid var(--line); padding:8px 6px; text-align:left; vertical-align:top; } table.keys th { color:#ffe29a; width:9em; }
+  .pause-row .pause-gap { flex:1 1 24px; min-width:24px; } .btn.danger2 { opacity:.85; } .btn.confirm { background:#7a2a1e; border-color:#ff9a7a; color:#fff; opacity:1; }   /* 231 回目: 進み具合が消えるボタンは『再開』から離し、2 回押しで確かめる */
+  .dd { display:none; font-size:15px; line-height:1.6; margin:10px 0 0; } .dd b { color:#ffe29a; } .opt:has(.chip[data-val=beginner].sel) .dd-beginner, .opt:has(.chip[data-val=standard].sel) .dd-standard, .opt:has(.chip[data-val=challenge].sel) .dd-challenge { display:block; }   /* 230 回目の指摘: 選んでいる難易度の説明だけを言葉で */
   .how-goal { font-size:15px; line-height:1.6; margin:0 0 10px; } .how-goal b { color:#ffe29a; }
 </style>
 </head>
@@ -293,7 +295,7 @@
     <div class="grid2">
       <div class="panel opt"><h3>難易度</h3>
         <div class="chips"><button class="chip" data-set="difficulty" data-val="beginner">初心者</button><button class="chip" data-set="difficulty" data-val="standard">標準</button><button class="chip" data-set="difficulty" data-val="challenge">挑戦</button></div>
-        <small style="color:var(--dim)">初心者: 障害の間隔 1.5 倍・予告 2 秒。標準: 予告 1.5 秒。挑戦: 間隔 0.8 倍・予告 1 秒・落ちたらビルの最初から。</small></div>
+        <p class="dd dd-beginner">危ないもの（窓・落下物・カモメ）は少なめ。<b>2 秒前</b>に知らせます。落ちたら近くの「ひとやすみ」から再開。</p><p class="dd dd-standard">ふつうの量。<b>1.5 秒前</b>に知らせます。落ちたら近くの「ひとやすみ」から再開。</p><p class="dd dd-challenge">多め。知らせは <b>1 秒前</b>。落ちるとビルの最初からやり直し。</p></div>
       <div class="panel opt"><h3>操作（通常 3D）</h3>
         <p class="how-goal"><b>目標は屋上まで登ること。</b><span class="no-touch">キー（スティック）を入れた向きの手がかりへ手が伸び、届いたらつかみます。片手でぶら下がっている間に、もう片方を伸ばそう。</span>上から落ちてくる物とカモメはよけよう。</p>
         <table class="keys"><tr class="only-touch"><th>タッチ（この端末）</th><td><b>左半分を指でなぞる＝左手、右半分＝右手</b>。なぞった向きの窓枠へ手を伸ばし、届くとつかみます（指は離しても押したままでも可）。片手でつかんでいる間に、もう片方を伸ばします。</td></tr><tr class="no-touch"><th>ゲームパッド</th><td>左スティック＝左手、右スティック＝右手。<span class="kbd pad-ok">A</span> 決定・<span class="kbd pad-back">B</span> 戻る・<span class="kbd pad-start">Start</span> 一時停止</td></tr>
@@ -354,7 +356,7 @@
 </section>
 
 <div class="overlay" id="ov-pause"><div class="panel"><h2>一時停止</h2><p id="pause-msg" style="color:var(--dim)"></p>
-  <div class="row"><button class="btn primary" id="btn-resume" autofocus>再開</button><button class="btn" id="btn-retry">このビルを最初から</button><button class="btn open-settings">設定</button><button class="btn back-top">タイトルへ</button></div></div></div>
+  <div class="row pause-row"><button class="btn primary" id="btn-resume" autofocus>再開</button><button class="btn open-settings">設定</button><span class="pause-gap"></span><button class="btn danger2" id="btn-retry">このビルを最初から</button><button class="btn danger2 back-top">タイトルへ</button></div></div></div>
 
 <div class="overlay" id="ov-settings"><div class="panel">
   <h2>設定</h2>

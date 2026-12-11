@@ -124,7 +124,7 @@
       "name": "動き",
       "desc": "騎士と敵の動きを 32 の観点で実測して採点（足の位置の記録・グラフ・連続撮影）。点数は対象外を除いた平均の切り捨て",
       "score": 9,
-      "reason": "対象外 7 観点を除く 25 観点の平均 9.32。10 点は方向転換・ジャンプ着地・反応と重さ・カメラ・揺れ物・足音タイミング・重心・接触の 8 観点、ほか 9 点。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・land-weight・land-reach・rev-pixel・throw-com・stop-steps・land-run・hit-dir・run-stride・land-idle・boss-gait・emotes-armor・pickup-grab・enemy-quirk・hit-knock・beast-joints・floor-steps・cam-follow・cape-3d",
+      "reason": "対象外 7 観点を除く 25 観点の平均 9.36。10 点は方向転換・ジャンプ着地・反応と重さ・カメラ・揺れ物・足音タイミング・重心・接触・待機の 9 観点、ほか 9 点。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・land-weight・land-reach・rev-pixel・throw-com・stop-steps・land-run・hit-dir・run-stride・land-idle・boss-gait・emotes-armor・pickup-grab・enemy-quirk・hit-knock・beast-joints・floor-steps・cam-follow・cape-3d",
       "plan": [
         "牙獣の肩甲骨・骨盤の回転と駆け足の背骨の曲がり",
         "10 点へ: 各観点の残りの差（各 reason の「残り」）を一つずつ詰める"
@@ -165,9 +165,9 @@
         },
         {
           "name": "待機",
-          "score": 9,
-          "reason": "anim.js の idleMotion: 呼吸の周期が 2.44〜3.42 秒で揺らぎ（10 分で標準偏差 0.30 秒）、ときどき深い息（1.7 倍）。見回しは 4.5 秒の区切りごとに 45% で、間隔 3.0〜25.9 秒（標準偏差 6.1 秒）・上か下か・長さ 1.1〜1.9 秒もばらばら。重心を前後へゆっくり移して体を傾ける。足は立ち姿の位置に固定し、腰の上下は膝で受ける（足のずれ 0.0cm。以前は呼吸で足ごと 1.2cm 上下していた）。鎧なしの腕を抱える形が上書きで消えていたのも直した（tests/movement.test.js、idle-vary）。3.5 秒より長く立つと、6 秒の区切りごとに 1.5 秒の仕草を 1 つ交える（anim.js の idleFidget・applyFidget: マントを後ろの手で払う／首を回して肩をほぐす／前の籠手を胸の前で確かめる。待機の秒で決まり決定的、全体の約 25%）。敵や弾を見ている間・鎧なしではしない。仕草の間も足は床（ずれ 0.3cm 未満）。tests/movement.test.js「待機（仕草）」、idle-fidget に 2D・3D の 10 コマ。鎧なし（寒くて心細い）は 2.5 秒から 5 秒の区切りごとに 1.4 秒の仕草（BARE_FIDGET: 抱えた腕で二の腕をさする／息を吸って反り口を開けてくしゃみで前へ折れる／肩越しにおそるおそる後ろを見る。頭は 2D で裏返り 3D で首が回る）、全体の約 28%、鎧を失った直後のあわての間はしない。足は床のまま（tests/movement.test.js「待機（鎧なしの仕草）」、bare-fidget に 2D・3D）。残り: 長く放っておいたときの座り込み・片膝などの段階がない",
-          "updated": "2026-12-11T06:20:23Z"
+          "score": 10,
+          "reason": "anim.js の idleMotion: 呼吸の周期が 2.44〜3.42 秒で揺らぎ（10 分で標準偏差 0.30 秒）、ときどき深い息（1.7 倍）。見回しは 4.5 秒の区切りごとに 45% で、間隔 3.0〜25.9 秒（標準偏差 6.1 秒）・上か下か・長さ 1.1〜1.9 秒もばらばら。重心を前後へゆっくり移して体を傾ける。足は立ち姿の位置に固定し、腰の上下は膝で受ける（足のずれ 0.0cm。以前は呼吸で足ごと 1.2cm 上下していた）。鎧なしの腕を抱える形が上書きで消えていたのも直した（tests/movement.test.js、idle-vary）。3.5 秒より長く立つと、6 秒の区切りごとに 1.5 秒の仕草を 1 つ交える（anim.js の idleFidget・applyFidget: マントを後ろの手で払う／首を回して肩をほぐす／前の籠手を胸の前で確かめる。待機の秒で決まり決定的、全体の約 25%）。敵や弾を見ている間・鎧なしではしない。仕草の間も足は床（ずれ 0.3cm 未満）。tests/movement.test.js「待機（仕草）」、idle-fidget に 2D・3D の 10 コマ。鎧なし（寒くて心細い）は 2.5 秒から 5 秒の区切りごとに 1.4 秒の仕草（BARE_FIDGET: 抱えた腕で二の腕をさする／息を吸って反り口を開けてくしゃみで前へ折れる／肩越しにおそるおそる後ろを見る。頭は 2D で裏返り 3D で首が回る）、全体の約 28%、鎧を失った直後のあわての間はしない。足は床のまま（tests/movement.test.js「待機（鎧なしの仕草）」、bare-fidget に 2D・3D）。30 秒より長く放っておくと片膝をつく（REST・restK・applyRest: 前の足を 0.36 秒で 6cm の弧で一歩前へ運び、腰を 0.77→0.41u へ落として後ろの膝を床につき、前の膝に腕を置いてうつむく。鎧なしは腕を抱えたまま）。敵を見ている・ボス戦の構え・投げ・喜び・あわての間はしない。走り出せば smoothPose の⑥で一歩目から立ち上がる。床の足の滑り 1cm 未満・足が床に入らない（tests/movement.test.js「待機（片膝）」、idle-rest に 2D ドット・ベクター・3D）",
+          "updated": "2026-12-11T07:23:55Z"
         },
         {
           "name": "上下半身連動",
@@ -307,7 +307,7 @@
           "reason": "泳ぎがない（水は落ちると死ぬ）。空を飛ぶのは夜魔だけで、羽ばたきは別の観点で見る"
         }
       ],
-      "updated": "2026-12-11T06:20:23Z"
+      "updated": "2026-12-11T07:23:55Z"
     }
   ],
   "weekend": [
@@ -3779,6 +3779,24 @@
     {
       "at": "2026-12-11T06:20:23Z",
       "note": "動き: 鎧なしの待機にも仕草（腕をさする・くしゃみ・肩越しに後ろを見る）を入れた。待機は長い放置の段階が残るので 9 のまま、平均 9.32",
+      "scores": {
+        "character": 10,
+        "art": 10,
+        "feel": 10,
+        "motion": 10,
+        "level": 10,
+        "enemies": 10,
+        "sound": 8,
+        "ui": 10,
+        "input": 10,
+        "vr": 9,
+        "perf": 9,
+        "movement": 9
+      }
+    },
+    {
+      "at": "2026-12-11T07:23:55Z",
+      "note": "動き: 長く放っておくと片膝をつく（前の足を一歩運び、後ろの膝を床に、腕を膝に）。待機 9→10、平均 9.36 で 9 のまま",
       "scores": {
         "character": 10,
         "art": 10,

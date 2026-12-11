@@ -223,9 +223,27 @@ export function idleMotion(time) {
 export const FIDGET = { wait: 3.5, every: 6, dur: 1.5, kinds: ['cape', 'neck', 'gaunt'] };
 // 鎧なし（寒くて心細い）の仕草: 'rub' 抱えた腕をさする／'sneeze' 息を吸って反り、くしゃみで前へ折れる／'peek' 肩越しに後ろをおそるおそる見る。
 // 鎧を失った直後のあわて（armorT）の間はしない。鎧ありより早く・多く出る
+// 長く放っておくと片膝をつく（REST.after 秒から REST.in 秒かけて）: 前の足を一歩前へ運び（弧）、腰を落として後ろの膝を床につき、
+// 前の膝に腕を置いて少しうつむく（鎧なしは腕を抱えたまま）。敵を見ている・ボス戦の構え・投げ・喜び・鎧を失った直後はしない
+export const REST = { after: 30, in: 0.9, step: 0.14, lift: 0.06, hip: BONES.foot - 0.01 + BONES.thigh * Math.cos(0.05), knee: [-0.05, 1.67] };
+export function restK(p, te = -1) {
+  if (p.state !== 'idle' || (p.st ?? 0) < REST.after || (p.lookK || 0) > 0.2 || p.braveK > 0 || te >= 0 || p.joyT > 0 || !p.armor && p.armorT > 0) return 0;
+  return Math.min(1, ((p.st ?? 0) - REST.after) / REST.in);
+}
+function applyRest(P, u, armor) {
+  const s1 = ease(Math.min(1, u / 0.4)), s2 = ease(Math.max(0, Math.min(1, (u - 0.3) / 0.7)));
+  const hx = P.hipX || 0, hy0 = P.hipY + P.bob, hy = lerp(hy0 - 0.03 * s1, REST.hip, s2);
+  P.bob = hy - P.hipY;
+  P.legF = ikLeg(hx + 0.04, hy, IDLE_FX[0] + REST.step * s1, BONES.foot + REST.lift * Math.sin(Math.PI * s1) * (1 - s2));
+  const st = ikLeg(hx - 0.04, hy, IDLE_FX[1], BONES.foot); P.legB = [lerp(st[0], REST.knee[0], s2), lerp(st[1], REST.knee[1], s2)];
+  { const a = legEnd(hx - 0.04, hy, P.legB); if (a[1] < BONES.foot) P.legB = ikLeg(hx - 0.04, hy, a[0], BONES.foot); } // 途中で足首が床に入らない
+  P.ankB = lerp(P.ankB, 0.5, s2); P.lean += 0.18 * s2; P.head -= 0.1 * s2; P.cape = lerp(P.cape, 0.05, s2);
+  if (armor) { P.armF = [lerp(P.armF[0], 0.05, s2), lerp(P.armF[1], -1.05, s2)]; P.armB = [lerp(P.armB[0], -0.05, s2), lerp(P.armB[1], -0.2, s2)]; }
+  P.rest = s2;
+}
 export const BARE_FIDGET = { wait: 2.5, every: 5, dur: 1.4, kinds: ['rub', 'sneeze', 'peek'] };
 export function idleFidget(p) {
-  if (p.state !== 'idle' || (p.lookK || 0) > 0.2 || !p.armor && p.armorT > 0) return null;
+  if (p.state !== 'idle' || (p.lookK || 0) > 0.2 || !p.armor && p.armorT > 0 || (p.st ?? 0) > REST.after - 0.3) return null; // 片膝をつく少し前からはしない
   const C = p.armor ? FIDGET : BARE_FIDGET;
   const t = (p.st ?? 0) - C.wait; if (t < 0) return null;
   const n = Math.floor(t / C.every), u = t - n * C.every; if (u > C.dur) return null;
@@ -268,7 +286,7 @@ export function mouthK(p, te, time) {
 }
 export function knightPose(p, time) {
   const P = { lean: 0, head: 0, bob: 0, hipY: BONES.thigh + BONES.shin + BONES.foot, armF: [0.1, -0.3], armB: [-0.1, -0.3], legF: [0, 0], legB: [0, 0],
-    ankF: 0, ankB: 0, blink: 0, cape: 0.25, crouch: 0, climb: false, back: false, dead: 0, hurt: 0, throwK: 0, plume: 0, squash: 1, mood: 'calm', win: 0, twist: 0, hipX: 0, peek: 0, sneeze: 0 };
+    ankF: 0, ankB: 0, blink: 0, cape: 0.25, crouch: 0, climb: false, back: false, dead: 0, hurt: 0, throwK: 0, plume: 0, squash: 1, mood: 'calm', win: 0, twist: 0, hipX: 0, peek: 0, sneeze: 0, rest: 0 };
   const st = p.state;
   const te = p.throwT > 0 ? THROW_T - p.throwT : -1;            // 投げてからの経過秒（-1 は投げていない）
   const throwK = te >= 0 ? Math.max(0, 1 - te / 0.07) : 0;         // 手に武器が見える間（振り抜くまで）
@@ -364,6 +382,7 @@ export function knightPose(p, time) {
     // 足は床の決まった場所（立ち姿の位置）に置いたまま、腰の上下は膝で受ける。重心を移す向きに体を傾ける
     const hy = P.hipY + P.bob;
     P.legF = ikLeg(0.04, hy, IDLE_FX[0], BONES.foot); P.legB = ikLeg(-0.04, hy, IDLE_FX[1], BONES.foot);
+    const R = restK(p, te); if (R > 0) applyRest(P, R, p.armor);
   }
   if (st === 'idle' && p.prev === 'crouch' && (p.st ?? 1) < 0.1) {
     // 立ち上がり: しゃがみから 0.1 秒で伸び上がり、少しだけ伸び過ぎて戻る

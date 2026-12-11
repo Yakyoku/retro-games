@@ -921,3 +921,25 @@ test('待機（鎧なしの仕草）: 鎧を失って立っていると、腕を
   assert.ok(seen.peek.lb > 0.8, `後ろを見る ${seen.peek.lb}`);
   assert.equal(idleFidget({ ...p, st: 4, armorT: 1 }), null, '鎧を失った直後のあわての間はしない');
 });
+
+test('待機（片膝）: 30 秒より長く放っておくと、前の足を一歩運んでから腰を落として後ろの膝を床につき（足は床を滑らず床に入らない）、敵を見ている間はしない。走り出せば一歩目から立ち上がる', async () => {
+  const { PoseTrack, REST, restK, BONES } = await import('../shared/anim.js');
+  for (const bare of [false, true]) {
+    const g = createGame({ noEnemies: true, stage: 0 }); for (let i = 0; i < 400 && g.mode !== 'play'; i++) step(g, {});
+    const p = g.player; if (bare) { p.armor = false; p.armorT = 0; }
+    const T = new PoseTrack(TICK); let prev = null, slide = 0, minY = 9, knee = 9, lift = 0;
+    for (let i = 0; i < 60 * 33; i++) { step(g, i > 60 * 32 ? { right: true } : {}); T.tick(p);
+      const J = knightJoints(T.pose(1), p.face), w = [J.legF[1], J.legB[1]].map((a) => [p.x + a[0], a[1]]);
+      if (prev) w.forEach((f, k) => { if (f[1] < BONES.foot + 0.02 && prev[k][1] < BONES.foot + 0.02) slide = Math.max(slide, Math.abs(f[0] - prev[k][0])); });
+      if (p.state === 'idle' && p.st > REST.after && p.st < REST.after + REST.in * 0.4) lift = Math.max(lift, w[0][1] - BONES.foot);
+      if (p.state === 'idle' && p.st > REST.after + REST.in + 0.2) knee = Math.min(knee, J.legB[0][1]);
+      minY = Math.min(minY, ...w.map((f) => f[1])); prev = w; }
+    assert.ok(knee < 0.08, `後ろの膝が床に着く ${knee.toFixed(3)}`);
+    assert.ok(lift > 0.03, `前の足を持ち上げて運ぶ ${lift.toFixed(3)}`);
+    assert.ok(slide * U2M * 100 < 2, `床の足の滑り ${(slide * U2M * 100).toFixed(1)}cm`);
+    assert.ok(minY > BONES.foot - 0.005, `足が床に入らない ${minY.toFixed(3)}`);
+  }
+  assert.equal(restK({ state: 'idle', st: 40, armor: true }), 1);
+  assert.equal(restK({ state: 'idle', st: 40, armor: true, lookK: 1 }), 0, '敵を見ている間はしない');
+  assert.equal(restK({ state: 'idle', st: 5, armor: true }), 0, '立ってすぐはしない');
+});

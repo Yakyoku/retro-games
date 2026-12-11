@@ -7,8 +7,8 @@ v, path = sys.argv[1], sys.argv[2]; dpr = float(sys.argv[3]) if len(sys.argv) > 
 W, H = map(int, v.split('x')); im = Image.open(path).convert('RGB'); s = im.width / W; px = im.load()
 U = min(max(min(W, H) * dpr / 6.5, 56 * dpr), 150 * dpr) / dpr; R = U * 0.95
 exp = {'対空': (W - U * 1.25, U * 2.75), '対地': (W - U * 2.65, U * 1.35)}
-# ボタンの色味（対空は水色、対地は橙）。地表の色を拾わないよう、計算の位置から半径 2R の窓だけを見る
-tests = {'対空': lambda r, g, b: b > r + 25 and b > 40 and g < b + 10, '対地': lambda r, g, b: r > b + 25 and r > 40 and g < r}
+# ボタンの色味（対空は水色、対地は橙）。対地は r > g + 25 も見る（iPad 横で窓に入る 2D の畑 (133,116,71) を橙と数えて中心が 15px ずれた。12/11）。地表の色を拾わないよう、計算の位置から半径 2R の窓だけを見る
+tests = {'対空': lambda r, g, b: b > r + 25 and b > 40 and g < b + 10, '対地': lambda r, g, b: r > b + 25 and r > 40 and r > g + 25}
 bad = 0
 for k in exp:
     ex, ey = exp[k]; xs = []; ys = []

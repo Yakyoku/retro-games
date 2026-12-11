@@ -19,6 +19,7 @@ const VOICE_GAIN = { itte: 1.4, hoi: 1.33 };
 const RETRO_SONG_GAIN = 1.7, RETRO_CUE_GAIN = { windowWarn: 1.7, dropFall: 1.7, birdCall: 1.6, grab: 1.25, reach: 1.25, combo: 1.25, uiOk: 1.4, uiMove: 2.6 };   /* レトロ音源の実測にもとづく補正（曲 +4.6dB、予告音 +4〜4.6dB、メニューの移動音 +8dB） */
 const SONG_TRIM_DB = { practice: 1.6, climb1: 3.5, climb2: -1.4, climb3: -2.9, climb4: -1.1 };   /* 実測（リミッター後の平均の大きさ）をそろえるための補正 */
 const NO_DETUNE = /^(combo|ui|floor|respawn|grace|heart|loop_)/;
+const ARRANGE = [1, 1, 0, 1];   // 曲のループ 4 回で 1 巡。0 の回は旋律を休む（225 回目）
 const RETRO_VARY = /^(reach|grab|flap|dropBreak|windowClose|windowOpen|hit)$/;
 // ステムごとの残響の量（実行時に 1 つのリバーブへ送る）。シンセウェーブはスネアと旋律を深く
 const STEM_SEND = { drums: 0.07, perc: 0.1, bass: 0, chords: 0.28, lead: 0.34, tension: 0.2 };
@@ -252,12 +253,22 @@ export class AudioEngine {
     const g = c.createGain(); g.gain.setValueAtTime(0.0001, now); g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(this.paused ? 0.5 : 1, at + 0.15); g.connect(trim);
     const stemG = {}, srcs = [];
     const g2 = c.createGain(); g2.gain.setValueAtTime(0.0001, now); g2.gain.setValueAtTime(0.0001, at); g2.gain.linearRampToValueAtTime(1, at + 0.15); g2.connect(this.musicRev); // 曲の残響への送り
-    for (const k of STEMS) { const src = c.createBufferSource(); src.buffer = s.stems[k]; src.loop = true; const sg = c.createGain(); sg.gain.value = this.layerGain(k); src.connect(sg); sg.connect(g); src.start(at); srcs.push(src); stemG[k] = sg;
-      const send = STEM_SEND[k] * (s.name === 'climb3' ? 1.7 : 1); if (send > 0) { const sd = c.createGain(); sd.gain.value = send; sg.connect(sd); sd.connect(g2); } }
+    const arrG = {};   /* 曲の構成の音量（層の音量とは別の段。ループの頭に合わせて時刻を指定して動かす） */
+    for (const k of STEMS) { const src = c.createBufferSource(); src.buffer = s.stems[k]; src.loop = true; const sg = c.createGain(); sg.gain.value = this.layerGain(k); const ag = c.createGain(); src.connect(sg); sg.connect(ag); ag.connect(g); src.start(at); srcs.push(src); stemG[k] = sg; arrG[k] = ag;
+      const send = STEM_SEND[k] * (s.name === 'climb3' ? 1.7 : 1); if (send > 0) { const sd = c.createGain(); sd.gain.value = send; ag.connect(sd); sd.connect(g2); } }
     this.tape = false;
-    this.song = { src: srcs[0], srcs, g, g2, stems: stemG, loop: true, name: s.name, t0: at, bpm: s.bpm, length: s.length, rate: 1 }; this.songName = s.name;
+    this.song = { src: srcs[0], srcs, g, g2, stems: stemG, arr: arrG, arrK: 0, pos: 0, posT: at, loop: true, name: s.name, t0: at, bpm: s.bpm, length: s.length, rate: 1 }; this.songName = s.name;
     this.applyRate();
   }
+  /* 曲の構成（225 回目）: 旋律が入ると、まったく同じ 8 小節（15〜23 秒）が切れ目なく何分もくり返していた（1 棟を登るのに数分）。
+     ループ 4 回で 1 巡とし、3 回目は旋律を休ませて和音を少し上げる。休みに入るのはループの頭の 0.3 秒後（前の句の最後の音を鳴らしきる）、
+     戻るのはループの頭ちょうど（最初の音の頭を欠かさない）。見回り（0.12 秒ごと）で次の頭を先に見つけて、時刻を指定して動かす */
+  songPos(s) { return s.pos + Math.max(0, this.ctx.currentTime - s.posT) * (s.rate || 1); }
+  scheduleArrange() { const s = this.song; if (!s || !s.arr || !s.length) return; const now = this.ctx.currentTime, L = s.length, pos = this.songPos(s), k = Math.floor(pos / L), lead = (i) => ARRANGE[i % ARRANGE.length] !== 0;
+    const set = (on, t, tc) => { s.arr.lead.gain.setTargetAtTime(on ? 1 : 0, t, tc); s.arr.chords.gain.setTargetAtTime(on ? 1 : 1.15, t, tc); };
+    if (s.arrK < k) { s.arrK = k; if (lead(k) !== (s.arr.lead.gain.value > 0.5)) set(lead(k), now, 0.1); }   /* 一時停止などで見回りが飛んだときの立て直し */
+    const tb = now + (L - (pos % L)) / (s.rate || 1);
+    if (tb - now < 0.3 && s.arrK === k) { s.arrK = k + 1; if (lead(k + 1) !== lead(k)) { if (lead(k + 1)) set(true, tb - 0.005, 0.012); else set(false, tb + 0.3, 0.12); } } }
   // 層の音量: 低い所では骨組みだけ、登るほど旋律・打楽器が加わる。片手が続く／危険が近いと緊張の層
   layerGain(k) {
     const I = this.intensity, h = I.height01 ?? 1;
@@ -268,7 +279,7 @@ export class AudioEngine {
     return 1;
   }
   applyLayers() { const s = this.song; if (!s || !s.stems) return; const t = this.ctx.currentTime; for (const k of STEMS) s.stems[k].gain.setTargetAtTime(this.layerGain(k), t, k === 'tension' ? 0.25 : 0.8); }
-  applyRate() { const s = this.song; if (!s || !s.stems) return; const r = this.tape ? 0.3 : (this.intensity.lives === 1 ? 1.04 : 1); s.rate = r; const t = this.ctx.currentTime; for (const src of s.srcs) src.playbackRate.setTargetAtTime(r, t, this.tape ? 0.28 : 0.4); }
+  applyRate() { const s = this.song; if (!s || !s.stems) return; const r = this.tape ? 0.3 : (this.intensity.lives === 1 ? 1.04 : 1); s.pos = this.songPos(s); s.posT = Math.max(this.ctx.currentTime, s.posT); s.rate = r; const t = this.ctx.currentTime; for (const src of s.srcs) src.playbackRate.setTargetAtTime(r, t, this.tape ? 0.28 : 0.4); }
   // ゲームの状況を伝える: { height01, danger, oneHand, lives, loops: { motor, creak, hum, heli } }（毎 tick 呼んでよい）
   setIntensity(I) {
     const prevLives = this.intensity.lives; Object.assign(this.intensity, I);
@@ -370,6 +381,7 @@ export class AudioEngine {
     const dt = 0.12, I = this.intensity;
     const was = this.oneHandT; this.oneHandT = this.paused ? 0 : I.oneHandFor != null ? I.oneHandFor : I.oneHand ? this.oneHandT + dt : 0;  /* ゲーム側の継続時間があればそれを使う */
     if ((was > 1.2) !== (this.oneHandT > 1.2)) this.applyLayers();
+    if (this.song && this.song.arr) this.scheduleArrange();
     if (!this.modern || !this.modernReady || this.paused) return;
     const now = this.ctx.currentTime;
     if (this.oneHandT > 1.5 && this.song && this.song.stems && now >= this.nextHeart) { this.play('heart', { gain: Math.min(0.9, 0.4 + this.oneHandT * 0.08) }); this.nextHeart = now + (I.lives === 1 ? 0.58 : 0.78); }

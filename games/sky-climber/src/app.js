@@ -517,13 +517,13 @@ class App {
         case 'noreach': this.noReachFx(g, e); break;
         case 'grab': g.coachGrabs = (g.coachGrabs || 0) + 1; this.grabFx(g, e); this.world.climber?.impulse('grab', e.side); if (this.preGrab?.[e.side] !== e.hold) { A.play('grab', { pos: handPos(g, e.side), kind: g.b.holds[e.hold]?.kind, side: e.side }); this.haptic(e.side, 0.35, 30); } if (this.preGrab) this.preGrab[e.side] = null; if (Math.random() < 0.12 && g.climber.hands[e.side].y > 3) A.play('yoisho', { minGap: 10 });   /* 掛け声は 10 秒に 1 回まで（3 秒に 1 回だと 1 分に約 20 回で、耳につく） */ break;
         case 'release': if (e.reason === 'window') { A.play('itte'); this.haptic(e.side, 0.8, 80); } break;
-        case 'windowWarn': { const d = wnear(e.win); if (d < 3) A.play('windowWarn', { pos: wpos(e.win), warn: true, duck: 0.7, duckLen: 0.35, minGap: 0.2 }); else if (d < 5.5) A.play('windowWarn', { pos: wpos(e.win), gain: 0.35, minGap: 0.4 }); break; }
+        case 'windowWarn': { const d = wnear(e.win); if (d < 3) A.play('windowWarn', { pos: wpos(e.win), warn: true, gain: 1.5, duck: 0.6, duckLen: 0.45, minGap: 0.2 });   /* 265 回目: 曲と分けて録ると、近い窓の予告が曲の上に中央値 −1.7〜3.5 LU しか出ていなかった → +3.5dB・曲を少し深く長く下げる */ else if (d < 5.5) A.play('windowWarn', { pos: wpos(e.win), gain: 0.35, minGap: 0.4 }); break; }
         case 'windowClose': { const d = wnear(e.win); if (d < 5.5) A.play('windowClose', { pos: wpos(e.win), gain: d < 3 ? 0.9 : 0.4 }); break; }
         case 'windowOpen': if (wnear(e.win) < 4) A.play('windowOpen', { pos: wpos(e.win), gain: 0.5 }); break;
         case 'dropWarn': A.play('kora', { pos: { x: e.x, y: e.y, z: 0.1 }, warn: true, minGap: 0.5 }); break;
         case 'dropFall': A.play('hoi', { pos: { x: e.x, y: e.y, z: 0.1 } }); A.play('dropFall', { pos: { x: e.x, y: e.y, z: 0.3 }, warn: true, duck: 0.8, duckLen: 0.3 }); break;
         case 'dropBreak': A.play('dropBreak', { pos: { x: e.x, y: e.y, z: 0.3 }, item: e.item }); this.world.burst(e.x, e.y, e.item); break;
-        case 'birdWarn': A.play('birdCall', { pos: { x: e.x, y: e.y, z: 0.4 }, warn: true }); A.sting?.('bird'); break;
+        case 'birdWarn': A.play('birdCall', { pos: { x: e.x, y: e.y, z: 0.4 }, warn: true, gain: 1.4, duck: 0.55 });   /* 265 回目: カモメの予告は曲の上に 0.8〜2.4 LU → +3dB・曲を深めに下げる */ A.sting?.('bird'); break;
         case 'birdFly': A.play('flap', { pos: { x: e.x, y: e.y, z: 0.4 } }); break;
         /* ネオンの帯電も窓と同じく、帯までの距離で鳴らし分ける（計測: 予告の中央値は主人公から 14m、3m 以内は 1 分に約 1 回だけだった） */
         case 'zoneWarn': { const d = zdist(e); if (d < 3.5) A.play('buzz', { pos: { x: e.x, y: e.y, z: 0.2 }, warn: true, duck: 0.75, duckLen: 0.4 }); else if (d < 6) A.play('buzz', { pos: { x: e.x, y: e.y, z: 0.2 }, gain: 0.35 }); break; }

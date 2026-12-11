@@ -73,6 +73,8 @@ ruby rt { font-size: max(0.5em, 9px); letter-spacing: 0; opacity: 0.86; font-wei
 .logo.record { position: relative; }
 .logo.record .spark { position: absolute; color: #ffd36b; font-size: 1.1em; text-shadow: 0 0 .4em #ffb400; animation: twinkle 1.2s ease-in-out infinite; }
 .logo.record .s1 { left: calc(50% - 5.2em); top: .1em; } .logo.record .s2 { right: calc(50% - 5.2em); top: .4em; animation-delay: -.4s; } .logo.record .s3 { left: 50%; top: -.7em; margin-left: -.5em; animation-delay: -.8s; }
+/* 説明のまとまり（改善 206）: まとまりの間で先に折り返す */
+.mi small .grp { display: inline-block; max-width: 100%; }
 /* つまみの端（改善 204）: 値が左右に小さく揺れて赤みを帯びる */
 .mi.edge .mv { display: inline-block; animation: edge-shake .28s ease-out; color: #ffb3a8; }
 @keyframes edge-shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-5px); } 45% { transform: translateX(4px); } 70% { transform: translateX(-2px); } }

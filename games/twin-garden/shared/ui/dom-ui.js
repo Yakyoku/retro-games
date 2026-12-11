@@ -47,6 +47,9 @@ export function starHint(g) {
 /** 面の始まりに出す星 3 つの条件（目標時間は面ごと。parSec） */
 export function parLine(def) { return `★★★＝ミスなし・${parSec(def)}[秒|びょう][以内|いない]`; }
 
+// 項目の説明は全角空白で区切ったまとまりごとに折り返す（まとまりの途中で「90／秒以内」と割れないように。改善 206）
+function descHtml(d) { const g = String(d).split('　'); return g.length < 2 ? ruby(d) : g.map((x) => `<span class="grp">${ruby(x)}</span>`).join('　'); }
+
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 // 文の最後の 2 字（読みがなのかたまりは 1 字と数える）と後ろの句読点は折り返さない（最後の 1 字だけが次の行に落ちないように）
 const TAIL_P = /^[。、！？!?）」』・…\s]$/;
@@ -138,7 +141,7 @@ export class DomUI {
       const arrows = it.kind === 'slider' || it.kind === 'toggle' ? ' has-adj' : '';
       const onOff = it.kind === 'toggle' && it.value ? String(it.value()) : '', isChk = onOff === 'オン' || onOff === 'オフ', role = isChk ? 'menuitemcheckbox' : 'menuitem', chk = isChk ? ` aria-checked="${onOff === 'オン'}"` : ''; // 読み上げ: オン／オフの切り替えだけチェックの項目にする
       const edge = app.edgeItem === i ? ' edge' : '';
-      return `<li class="mi${i === focus ? ' focus' : ''}${arrows}${edge}" data-i="${i}" role="${role}"${chk}${i === focus ? ' aria-current="true"' : ''} tabindex="${i === focus ? 0 : -1}"><span class="ml">${ruby(it.label)}${it.desc ? `<small>${ruby(it.desc)}</small>` : ''}</span>${v}</li>`;
+      return `<li class="mi${i === focus ? ' focus' : ''}${arrows}${edge}" data-i="${i}" role="${role}"${chk}${i === focus ? ' aria-current="true"' : ''} tabindex="${i === focus ? 0 : -1}"><span class="ml">${ruby(it.label)}${it.desc ? `<small>${descHtml(it.desc)}</small>` : ''}</span>${v}</li>`;
     }).join('');
     const pad = app.input.padNames();
     this.panel.innerHTML = `

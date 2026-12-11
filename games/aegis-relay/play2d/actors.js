@@ -434,6 +434,7 @@ export function createActors(R, A, fx, terrain) {
   // ── 敵の顔つき: 種類ごとに目の数・位置・大きさが違う。自機を目で追い、撃たれると目をつぶる ──
   // ── 敵の顔つき: 種類ごとに目の数・位置・大きさが違う（並びは faces.js）。自機を目で追い、撃たれると目をつぶる ──
   /* 203 回目: 一つ目の顔プレート。スライサー=逆三角の盾、スピナー=六角、ウィーバー=楕円。縁は種類ごとの色（atlas の輪郭線の色に合わせる） */
+  const VISOR_EDGE = { scout: '#5a447e', diver: '#8a2a1c', gunner: '#5c3a98', lancer: '#2c3039' }; /* 220 回目: 二つ目の顔の縁＝機体の暗い面の色 */
   const PLATE_EDGE = { slicer: '#c8584a', spinner: '#a890b8', weaver: '#8a4ab0' };
   const facePlate = (c, type, cy, rx, ry) => { c.beginPath();
     if (type === 'slicer') { c.moveTo(-rx * 1.15, cy - ry * 0.75); c.lineTo(rx * 1.15, cy - ry * 0.75); c.lineTo(rx * 0.75, cy + ry * 0.45); c.lineTo(0, cy + ry * 1.05); c.lineTo(-rx * 0.75, cy + ry * 0.45); c.closePath(); }
@@ -448,8 +449,8 @@ export function createActors(R, A, fx, terrain) {
       c.save(); c.translate(x, y); c.rotate(rot); c.scale(sc, sc); facePlate(c, e.type, py0 + pr0 * 0.55, pr0 * 1.6, pr0 * 2.15); /* 203 回目: 顔プレートの形と縁の色を種類ごとに（円盤型の雑魚がどれも同じ顔に見えた） */
       c.fillStyle = '#1a0a24'; c.fill(); c.lineWidth = pr0 * 0.2; c.strokeStyle = PLATE_EDGE[e.type] || '#6a3a88'; c.stroke(); c.restore(); }
     else if (two) { const hx = Math.abs(eyes[1][0] - eyes[0][0]) / 2, ey0 = eyes[0][1], er = eyes[0][2]; /* 191 回目: 二つ目の敵にも暗い仮面（目と口をひとまとまりの顔に。一つ目の敵とそろえる） */
-      c.save(); c.translate(x, y); c.rotate(rot); c.scale(sc, sc); c.beginPath(); c.ellipse(0, ey0 + er * 0.6, hx + er * 1.45, er * 2.05, 0, 0, TAU);
-      c.fillStyle = '#1a0a24'; c.fill(); c.lineWidth = er * 0.16; c.strokeStyle = '#6a3a88'; c.stroke(); c.restore(); } /* 189 回目: 縁を桃色→暗い紫（桃色の縁＋白い目が桃色の敵弾に似て見えた） */
+      c.save(); c.translate(x, y); c.rotate(rot); c.scale(sc, sc); { const w = hx + er * 1.45, t = ey0 - er * 1.35, b = ey0 + er * 2.4; c.beginPath(); c.moveTo(-w, t + er * 0.5); c.quadraticCurveTo(0, t - er * 0.5, w, t + er * 0.5); c.lineTo(w * 0.82, b - er * 0.7); c.quadraticCurveTo(0, b + er * 0.5, -w * 0.82, b - er * 0.7); c.closePath(); } /* 220 回目: 楕円のシール→機首に埋め込んだ風防の形（上は機体の線に沿う弧、下はすぼまる）。縁は機体の色で太く（貼り付け感を消す） */
+      c.fillStyle = '#1a0a24'; c.fill(); c.lineWidth = er * 0.42; c.strokeStyle = VISOR_EDGE[e.type] || '#6a3a88'; c.stroke(); c.lineWidth = er * 0.12; c.strokeStyle = 'rgba(255,255,255,.35)'; c.stroke(); c.restore(); } /* 189 回目: 縁を桃色→暗い紫（桃色の縁＋白い目が桃色の敵弾に似て見えた） */
     for (const [ex0, ey0, r0] of eyes) {
       const ex = x + (ex0 * cs - ey0 * sn) * sc, ey = y + (ex0 * sn + ey0 * cs) * sc, r = r0 * sc, dx = F.ppx - ex, dy = F.ppy - ey, d = Math.hypot(dx, dy) || 1, sd = Math.sign(ex0);
       c.fillStyle = '#0a0612'; c.beginPath(); c.arc(ex, ey, r * 1.22, 0, TAU); c.fill();

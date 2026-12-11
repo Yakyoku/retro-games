@@ -1,5 +1,6 @@
 // Sky Climber VR — 障害物と予告の表示（落下物・破片・ゴンドラ・クレーンの鉄骨・ネオンの火花・保持点の目印・予告の帯）。
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bevelBox } from './building.js';
 import { makeTextTexture } from './textures.js';
 
@@ -160,6 +161,14 @@ export function makeBeam(envMap) {
   const geo = new THREE.ExtrudeGeometry(s, { depth: 2.8, bevelEnabled: true, bevelThickness: 0.005, bevelSize: 0.005, bevelSegments: 1 });
   geo.rotateY(Math.PI / 2); geo.translate(-1.4, 0, 0);
   const beam = new THREE.Mesh(geo, m); beam.position.z = 0.55; beam.castShadow = true; g.add(beam);
+  /* 315 回目: 正面から見ると H 形鋼の赤い面が「厚みのない平らな板」に見えた（初見 2 人の共通の中）→ 0.4m ごとの補強板（両面）、上下のつばのボルト、
+     両端の黄黒の縞を足して、奥行きと鉄骨らしさを出す（1 つにまとめて描く） */
+  { const parts = [], dark = new THREE.Color(0x8e2e1c), bolt = new THREE.Color(0x5a5f66), yel = new THREE.Color(0xf2c230), blk = new THREE.Color(0x1d1d1d);
+    const box = (w, h, d, x, y, z, c) => { const b = new THREE.BoxGeometry(w, h, d); b.translate(x, y, z); const n = b.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); b.setAttribute('color', new THREE.BufferAttribute(a, 3)); b.deleteAttribute('uv'); parts.push(b); };
+    for (let x = -1.2; x <= 1.2 + 1e-6; x += 0.4) for (const sz of [-1, 1]) box(0.018, H - 2 * t, W / 2 - 0.03, x, 0, 0.55 + sz * (W / 4 + 0.005), dark);
+    for (let x = -1.3; x <= 1.3 + 1e-6; x += 0.2) for (const y of [H / 2 + 0.006, -H / 2 - 0.006]) for (const dz of [-0.08, 0.08]) box(0.03, 0.012, 0.03, x, y, 0.55 + dz, bolt);
+    for (const sx of [-1, 1]) for (let k = 0; k < 4; k++) box(0.05, H + 0.004, W + 0.004, sx * (1.375 - k * 0.05), 0, 0.55, k % 2 ? blk : yel);
+    const det = new THREE.Mesh(mergeGeometries(parts), new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.5, roughness: 0.55, envMap })); det.castShadow = true; g.add(det); }
   for (const x of [-1.0, 1.0]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 1.4, 6), new THREE.MeshStandardMaterial({ color: 0x2b2b2b, metalness: 0.8 })); c.position.set(x * 0.6, 0.85, 0.55); c.rotation.z = x * 0.42; g.add(c); }
   const hook = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.02, 8, 16, Math.PI * 1.4), new THREE.MeshStandardMaterial({ color: 0xf2c230, metalness: 0.7, roughness: 0.3 })); hook.position.set(0, 1.55, 0.55); g.add(hook);
   const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 40, 6), new THREE.MeshStandardMaterial({ color: 0x222222 })); cable.position.set(0, 21.6, 0.55); g.add(cable);

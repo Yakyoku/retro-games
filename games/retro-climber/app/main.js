@@ -176,6 +176,7 @@ function fitCamera(dt = 0) {
   // ハンマーで壊した瞬間の画面の揺れ（2D だけ・設定で切れる）: 0.16 秒、打った向きの横 → 縦に減衰しながら 2 往復。最大 5cm（画面の高さの約 0.5%）
   if (shakeT > 0) { const k = shakeT / 0.16, a = 0.05 * k * k, ph = (1 - k) * Math.PI * 4; cx += Math.sin(ph) * a * shakeDir; cy += Math.cos(ph * 1.3) * a * 0.6; shakeOff = Math.hypot(Math.sin(ph) * a, Math.cos(ph * 1.3) * a * 0.6); if (dt) shakeT = Math.max(0, shakeT - dt); } else shakeOff = 0;
   cam2d.position.set(cx, cy + Math.sin(pitch) * 40, Math.cos(pitch) * 40); cam2d.lookAt(cx, cy, 0); cam2d.updateProjectionMatrix();
+  if (world && world.skyFollow) world.skyFollow(follow && vh < H + topPad + bot ? cy : null);   // 遠景の視差（shared/render/world.js）。追っていないときは基準を取り直す
 }
 installNoZoom(resize);
 

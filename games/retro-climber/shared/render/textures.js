@@ -178,9 +178,9 @@ export function getTextures(q = 1) {
 }
 
 // 遠景の空と街並み（面ごとに時間帯を変える）。2D の背景板と VR の円筒パノラマの両方に使う
-// 面ごとの遠景の目印（色ではなく形で面を見分ける）: つり橋・工場の煙突・観覧車・電波塔・給水塔。奥から 2 番目の街の色で描く
+// 面ごとの遠景の目印（色ではなく形で面を見分ける）: つり橋・工場の煙突・観覧車・電波塔・給水塔
 function landmark(g, theme, w, h) {
-  const sx = w / 4096, sy = h / 1024, col = theme.city[1], lw = (n) => { g.lineWidth = n * sx; };
+  const sx = w / 4096, sy = h / 1024, col = theme.city[2], lw = (n) => { g.lineWidth = n * 1.6 * sx; };   // 手前の街の濃い色・太めの線（奥の街の色だと溶け込んで見えなかった）
   g.fillStyle = col; g.strokeStyle = col;
   if (theme.mark === 'bridge') {   // つり橋: 2 本の主塔と垂れた主ケーブル、つり材
     const B = h * 0.66, y0 = h * 0.6, x0 = 0.42 * w, x1 = 0.58 * w, T = h * 0.36;

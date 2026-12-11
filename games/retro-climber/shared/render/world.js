@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { surfaceY, liftCars, ventState } from '../core.js';
 import { BARREL, MOVE } from '../config.js';
-const SKY_K = 0.6;   // 2D の遠景の板の縮尺（buildEnv）
+const SKY_K = 0.6, SKY_FOLLOW = 0.85;   // 2D の遠景の板の縮尺（buildEnv）と、カメラの上下について動く割合（skyFollow）
 const TRAIL_N = 8, TRAIL_LIFE = 0.12;   // ハンマーの残像: 帯の節の数・薄れて消えるまでの秒数
 import { getTextures, skylineTexture, THEMES } from './textures.js';
 import { makeHero, poseHero, makeGiant, poseGiant, makeCaptive, poseCaptive, makeBarrel, kickBarrel, poseBarrel, makeCrate, makeBolt, makeBot, poseBot, breakBot, BOT_BREAK_S, makeHammer } from './models.js';
@@ -512,6 +512,14 @@ export class World {
     }
     this.dustIdx = 0;
   }
+  // 2D の遠景の視差: カメラが上下に動いた分の 85% だけ遠景の板も動かす（遠くの街はほとんど動かない）。主人公を追い始めたときのカメラの高さが基準
+  skyFollow(cy) {
+    const k = this.sky; if (!k) return;
+    if (cy == null) { k.ref = null; k.plane.position.y = k.haze.position.y = k.PY; return; }
+    if (k.ref == null) k.ref = cy;
+    const y = k.PY + (cy - k.ref) * SKY_FOLLOW; k.plane.position.y = y; k.haze.position.y = y;
+  }
+
   updateTrail(p, dt) {
     const tr = this.trail, pts = tr.userData.pts, hm = this.hero.userData.hammer;
     for (const q of pts) q.age += dt;
@@ -582,19 +590,24 @@ export class World {
 
   // 遠景: 2D は舞台の後ろの大きな板、VR は周囲の円筒と立体のビル
   buildEnv(stage, theme) {
-    this.envStatic = new THREE.Group(); this.env.add(this.envStatic);
+    this.envStatic = new THREE.Group(); this.env.add(this.envStatic); this.sky = null;
     const W = stage.width, H = stage.height;
     const tex = skylineTexture(theme, this.quality === 'standard' ? 2048 : 4096, this.quality === 'standard' ? 512 : 1024);
     if (!this.vr) {
       const m = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, fog: false }); m.userData.own = true;
       // 板の大きさ: 前（W×4.2・H×1.6）は画面に絵の下半分（窓の壁）しか映らず、屋上の並びも空も見えなかった。0.6 倍にして、
       // 街の地平（絵の 92% の高さ）は同じ位置のまま、屋上・面ごとの目印・空まで映す
-      const PW = W * 4.2 * SKY_K, PH = H * 1.6 * SKY_K, PY = -0.122 * H + 0.42 * PH;
+      // 縦に長い面（第4面 鉄塔 26m）も板の高さは普通の面（16m）と同じにし、カメラの上下に合わせて板を動かす（skyFollow。遠いものほど動かない）
+      const Hn = Math.min(H, 16), PW = W * 4.2 * SKY_K, PH = Hn * 1.6 * SKY_K, PY = -0.122 * Hn + 0.42 * PH;
       const plane = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), m); plane.position.set(W / 2, PY, -24); this.envStatic.add(plane);
       // 遠景のかすみ: 空の地平の色を薄く重ね、手前の足場・人物を浮かせる（夜は弱め）
       const night = stage.id === 'summit' || stage.id === 'elevators';
       const haze = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), new THREE.MeshBasicMaterial({ color: theme.sky[2][1], transparent: true, opacity: night ? 0.16 : 0.3, depthWrite: false, toneMapped: false, fog: false }));
       haze.position.set(W / 2, PY, -23.5); this.envStatic.add(haze);
+      // 板の下に、いちばん手前の街の色の板を続ける（高い所までカメラが上がると、遠景の板の下端が見えて黒くなったため）
+      for (const [o, mat] of [[plane, new THREE.MeshBasicMaterial({ color: theme.city[2], toneMapped: false, fog: false })], [haze, haze.material]]) {
+        const fill = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), mat); fill.position.y = -PH + 0.001; o.add(fill); }
+      this.sky = { plane, haze, PY, ref: null };
     } else {
       const m = new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, toneMapped: false }); m.userData.own = true;
       tex.repeat.set(2, 1);

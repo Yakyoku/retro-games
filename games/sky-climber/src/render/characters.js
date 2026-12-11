@@ -150,7 +150,10 @@ export function makeMaterials() {
       color: `{ float buckle = edge(abs(vBind.x) - 0.022) * edge(abs(vBind.y - 1.025) - 0.02) * step(vBind.z, -0.09);
         diffuseColor.rgb = mix(diffuseColor.rgb, ${MET}, buckle);
         float st = edge(abs(abs(vBind.y - 1.025) - 0.019) - 0.0022) * step(buckle, 0.5) * step(0.5, fract(atan(vBind.z, vBind.x) * 38.0)); diffuseColor.rgb = mix(diffuseColor.rgb, ${YE}, st * step(dot(diffuseColor.rgb, vec3(1.0)), 0.3)); }` }),
-    bag: withDetail(P({ roughness: 0.85, normalMap: weave, normalScale: new THREE.Vector2(0.6, 0.6), sheen: 0.3, sheenColor: new THREE.Color(0xffffff) }), 'bag', { bump: 'bumpH += (fbm3(vBind * 70.0) - 0.5) * 0.002;' }),
+    bag: withDetail(P({ roughness: 0.85, normalMap: weave, normalScale: new THREE.Vector2(0.6, 0.6), sheen: 0.3, sheenColor: new THREE.Color(0xffffff) }), 'bag', { bump: 'bumpH += (fbm3(vBind * 70.0) - 0.5) * 0.002;',
+      /* 289 回目: 黄色の袋は背中の真ん中で目立ち、初見 2 人が「黄色いチョークバッグに目が行く」と指摘 → 袋は濃い紺にし、口の下に細い黄色の帯だけ残す */
+      color: `{ float yl = step(0.25, diffuseColor.r - diffuseColor.b); vec3 nv = vec3(0.075, 0.1, 0.16) * (0.85 + 0.3 * fbm3(vBind * 60.0));
+        diffuseColor.rgb = mix(diffuseColor.rgb, mix(nv, diffuseColor.rgb * 0.85, edge(abs(vBind.y - 0.958) - 0.006)), yl); }` }),
     shoe: withDetail(P({ roughness: 0.6, clearcoat: 0.15, clearcoatRoughness: 0.5 }), 'shoe', {
       color: `{ float fx = abs(vBind.x) - 0.102;
         vec3 c = ${OR};

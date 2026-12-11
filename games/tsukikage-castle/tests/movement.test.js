@@ -494,16 +494,19 @@ test('重心（しゃがみ）: しゃがむ・立ち上がる間、両足は床
   const g = createGame({ noEnemies: true, stage: 0 }); for (let i = 0; i < 400 && g.mode !== 'play'; i++) step(g, {});
   const p = g.player; let t = 0, kp = null;
   for (let i = 0; i < 60; i++) { step(g, {}); t += TICK; kp = smoothPose(kp, knightPose(p, t), TICK, p); }
-  const J0 = knightJoints(kp, 1), fx = [J0.legF[1][0], J0.legB[1][0]];
-  const chk = (lab) => { const J = knightJoints(kp, 1), c = bodyCom(J);
-    for (const [k, L] of [[0, J.legF], [1, J.legB]]) { assert.ok(Math.abs(L[1][1] - BONES.foot) < 0.003, `${lab} 足が床に ${L[1][1]}`); assert.ok(Math.abs(L[1][0] - fx[k]) < 0.003, `${lab} 足が滑らない ${L[1][0]} / ${fx[k]}`); }
+  const toeAt = (L, a = 0) => [L[1][0] + 0.2 * Math.cos(a || 0), L[1][1] - 0.2 * Math.sin(a || 0)]; // 足首からつま先（TOE 0.2、向き +1）
+  const J0 = knightJoints(kp, 1), tx = [toeAt(J0.legF)[0], toeAt(J0.legB)[0]], fx = [J0.legF[1][0], J0.legB[1][0]];
+  let heelMax = 0; const chk = (lab) => { const J = knightJoints(kp, 1), c = bodyCom(J);
+    for (const [k, L] of [[0, J.legF], [1, J.legB]]) { const t = toeAt(L, kp[k ? 'ankB' : 'ankF']); assert.ok(Math.abs(t[1] - BONES.foot) < 0.003, `${lab} つま先が床に ${t[1]}`); assert.ok(Math.abs(t[0] - tx[k]) < 0.003, `${lab} つま先が滑らない ${t[0]} / ${tx[k]}`); }
+    heelMax = Math.max(heelMax, J.legB[1][1] - BONES.foot); assert.ok(J.legF[1][1] - BONES.foot < 0.003, `${lab} 前の足は平ら`);
     assert.ok(c[0] > fx[1] + 0.03 && c[0] < fx[0] - 0.03, `${lab} 重心が両足の間 ${c[0]}`); return c; };
   let c;
   for (let i = 0; i < 40; i++) { step(g, { down: true }); t += TICK; kp = smoothPose(kp, knightPose(p, t), TICK, p); c = chk('しゃがみ ' + i); }
   assert.equal(p.state, 'crouch'); assert.ok(Math.abs(c[0] - (fx[0] + fx[1]) / 2) < 0.01, `落ち着いたしゃがみの重心は両足のまん中 ${c[0]}`); assert.ok(c[1] < 0.62, `重心が下がる ${c[1]}`);
   assert.ok(kp.hipX < -0.1, `腰を後ろへ引く ${kp.hipX}`);
+  assert.ok(heelMax > 0.08 && kp.ankB > 0.45, `しゃがむと後ろのかかとが上がる（母指球に乗る）${heelMax.toFixed(3)}u ${kp.ankB}`);
   for (let i = 0; i < 30; i++) { step(g, {}); t += TICK; kp = smoothPose(kp, knightPose(p, t), TICK, p); chk('立ち上がり ' + i); }
-  assert.ok(Math.abs(kp.hipX) < 0.005, '立てば腰は戻る');
+  assert.ok(Math.abs(kp.hipX) < 0.005, '立てば腰は戻る'); assert.ok(knightJoints(kp, 1).legB[1][1] - BONES.foot < 0.003 && Math.abs(kp.ankB) < 0.01, '立てばかかとも下りる');
 });
 
 test('接触（止まる）: 走りから止まると、床の足はその場に残して宙の足を先に立ち位置へ置き、続けて残した足を持ち上げて置き直す（床に着いたまま滑らない）', async () => {

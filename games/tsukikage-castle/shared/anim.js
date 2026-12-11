@@ -118,14 +118,14 @@ export function bodyCom(J) {
   for (const [A, sh] of [[J.armF, J.shF || J.sh], [J.armB, J.shB || J.sh]]) S.push([M.upper, m2(sh, A[0])], [M.fore, m2(A[0], A[1])]);
   let m = 0, x = 0, y = 0; for (const [w, q] of S) { m += w; x += w * q[0]; y += w * q[1]; } return [x / m, y / m];
 }
-function crouchBalance(P) {
+function crouchBalance(P, heel = 0) {
   const want = (IDLE_FX[0] + IDLE_FX[1]) / 2, hy = () => P.hipY + P.bob;
-  const legs = () => { P.legF = ikLeg(P.hipX + 0.04, hy(), IDLE_FX[0], BONES.foot); P.legB = ikLeg(P.hipX - 0.04, hy(), IDLE_FX[1], BONES.foot); };
+  const legs = () => { P.legF = ikLeg(P.hipX + 0.04, hy(), IDLE_FX[0], BONES.foot); P.legB = ikLeg(P.hipX - 0.04, hy(), IDLE_FX[1], BONES.foot); heelUp(P, 'legB', heel); }; // しゃがみは後ろの足のかかとを上げて母指球に乗る
   P.hipX = 0; legs();
   for (let i = 0; i < 4; i++) { const c = bodyCom(knightJoints(P, 1))[0]; P.hipX -= (c - want) / 0.8; legs(); } // 腰を引くと重心は約 0.8 倍動く
 }
 // 立ち位置の足のかかとを r（rad）だけ上げる: つま先（足首の前 TOE）は床の同じ所に残し、足首を持ち上げて脚を解き直す（体重が前の足へ移ったときの後ろの足）
-export const HEEL = { throwK: 7, throwMax: 0.55, brave: 0.4 };
+export const HEEL = { throwK: 7, throwMax: 0.55, brave: 0.4, crouch: 0.55 };
 function heelUp(P, key, r) {
   if (!(r > 0)) return;
   const k = key === 'legF' ? 0 : 1, hx = (P.hipX || 0) + (k ? -0.04 : 0.04);
@@ -377,7 +377,7 @@ export function knightPose(p, time) {
     const k = crouchKey(p.st ?? 1);
     P.crouch = 1; P.hipY = k[0]; P.lean = k[5]; P.squash = k[6]; P.armF = [0.6, -0.9]; P.armB = [0.2, -1.2]; P.cape = 0.9;
     P.crouchK = Math.min(1, (p.st ?? 1) / 0.11);
-    crouchBalance(P);
+    crouchBalance(P, HEEL.crouch * ease(P.crouchK)); // 沈むにつれて後ろのかかとが上がる
   } else if (st === 'climb') {
     // 梯子のキーポーズ: 伸ばす → 引き上げる（左右交互）。止まっている間はその時の姿勢のまま
     const k = climbKey((((p.climbPhase || 0) / 2) % 1 + 1) % 1);
@@ -420,7 +420,7 @@ export function knightPose(p, time) {
     // 立ち上がり: しゃがみから 0.1 秒で伸び上がり、少しだけ伸び過ぎて戻る
     const u = p.st / 0.1, e = ease(u), C = CROUCH_KEYS[2];
     P.hipY = lerp(C[1], P.hipY, e); P.lean = lerp(C[6], P.lean, e); P.hipX = lerp(CROUCH_HIPX, 0, e);
-    { const hy = P.hipY + P.bob; P.legF = ikLeg(P.hipX + 0.04, hy, IDLE_FX[0], BONES.foot); P.legB = ikLeg(P.hipX - 0.04, hy, IDLE_FX[1], BONES.foot); } // 足は床の同じ所のまま膝を伸ばす
+    { const hy = P.hipY + P.bob; P.legF = ikLeg(P.hipX + 0.04, hy, IDLE_FX[0], BONES.foot); P.legB = ikLeg(P.hipX - 0.04, hy, IDLE_FX[1], BONES.foot); heelUp(P, 'legB', HEEL.crouch * (1 - e)); } // 足は床の同じ所のまま膝を伸ばす（上げていたかかとを下ろす）
     P.squash = 1 + 0.04 * Math.sin(u * Math.PI); P.cape = lerp(0.9, P.cape, e);
   }
   if (p.winT != null && st !== 'dead') {
@@ -540,7 +540,9 @@ export function smoothPose(prev, target, dt, p) {
   // ③しゃがむ・立ち上がる間は両足とも待機と同じ床の位置なので、補間で腰の高さ・前後と脚の角度がずれても足首を目標の位置（床）に置く
   if (p.state === 'crouch' || (p.state === 'idle' && p.prev === 'crouch' && (p.st ?? 1) < 0.4)) {
     for (const [key, hx] of [['legF', 0.04], ['legB', -0.04]]) { const a = legEnd(hx + (target.hipX || 0), ty, target[key]);
-      if (a[1] < BONES.foot + 0.005) prev[key] = ikLeg(hx + (prev.hipX || 0), hy, a[0], BONES.foot); }
+      const ak = key === 'legF' ? 'ankF' : 'ankB';
+      if (a[1] < BONES.foot + 0.005) { prev[key] = ikLeg(hx + (prev.hipX || 0), hy, a[0], BONES.foot); prev[ak] = target[ak] || 0; }
+      else if (target[ak] > 0) { prev[key] = ikLeg(hx + (prev.hipX || 0), hy, a[0], a[1]); prev[ak] = target[ak]; } } // かかとを上げた足もつま先が床の同じ所に残るよう、目標の足首の位置と角度に合わせる
     prev._rest = feetNow(); prev._restF = f; return prev;
   }
   // ⑤その場に着地した直後（待機・前が宙・LAND_FIX 秒）: 目標で床にある足首を床の位置へ合わせる。宙で前へ出していた足（LAND_NEAR 以内）はそのまま床に、
@@ -876,4 +878,4 @@ export const BOSS_DROPS = {
   flameknight: [['sword', 1, '#c8ccd8'], ['plate', 5, '#5a4a4a'], ['gem', 2, '#ff9040']],
   lord: [['crown', 1, '#e8c060'], ['gem', 6, '#b060ff'], ['rag', 4, '#2a1040']],
 };
-{ const k = CROUCH_KEYS[2], P = { hipY: k[1], bob: 0, lean: k[6], squash: k[7], head: 0, armF: [0.6, -0.9], armB: [0.2, -1.2], twist: 0 }; crouchBalance(P); CROUCH_HIPX = P.hipX; }
+{ const k = CROUCH_KEYS[2], P = { hipY: k[1], bob: 0, lean: k[6], squash: k[7], head: 0, armF: [0.6, -0.9], armB: [0.2, -1.2], twist: 0 }; crouchBalance(P, HEEL.crouch); CROUCH_HIPX = P.hipX; }

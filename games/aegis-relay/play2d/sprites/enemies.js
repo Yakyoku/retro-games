@@ -25,7 +25,7 @@ function weaverHub(c) {
   eye(c, 0, 0, 1.5, ['#ffffff', '#ffd0a0', '#c03020']);
 }
 function weaverRotor(c) {
-  const P = ['#ffd0ee', '#d0359a', '#560a38']; // 172 回目: 羽をマゼンタに
+  const P = ['#e4d8ff', '#7450d8', '#1e104c']; // 211 回目: マゼンタ→青紫（桃色の敵弾と同じ系統で、重なった弾が読みにくいと外部レビュー）。172 回目: 羽をマゼンタに
   for (let k = 0; k < 3; k++) {
     c.save(); c.rotate((k * TAU) / 3);
     plate(c, [1.6, -4.2, 5.4, -6.6, 6.4, -9.6, 2.6, -10.2, -1.2, -7.4, -1.7, -4.4], P, { bev: 0.4, spec: 0.4 });      // 鎌形の羽
@@ -37,7 +37,7 @@ function weaverRotor(c) {
 // スライサー: 回る刃の円盤と、静止した核
 function slicerDisc(c) {
   const P = ['#f0b0c0', '#a8203c', '#3a0412']; // 165 回目: 橙→暗い深紅（島の橙の砲台と分け、明るい桃色の敵弾がその上でも目立つよう暗めに）
-  for (let k = 0; k < 6; k++) { c.save(); c.rotate((k * TAU) / 6); plate(c, [-2.6, -6.2, 1.2, -11.6, 3.9, -7.4, 2.6, -5.6], /* 201 回目: 刃を長く（丸いジェミニ中央と形で分ける。手裏剣の星形） */ ['#ffe0e6', '#d84a64', '#701020'], { bev: 0.3, spec: 0.4, specA: 0.7 }); c.restore(); }
+  for (let k = 0; k < 6; k++) { c.save(); c.rotate((k * TAU) / 6); plate(c, [-2.6, -6.2, 1.2, -11.6, 3.9, -7.4, 2.6, -5.6], /* 201 回目: 刃を長く（丸いジェミニ中央と形で分ける。手裏剣の星形） */ ['#ffe4c4', '#c8703a', '#4a1e08'], { bev: 0.3, spec: 0.4, specA: 0.7 } /* 211 回目: 刃を桃赤→銅色（丸鋸らしさ。桃色の敵弾と分ける） */); c.restore(); }
   plate(c, circlePts(0, 0, 7, 7, 24), P, { spec: 0.3, specA: 0.5 });
   c.lineWidth = 0.9; c.strokeStyle = 'rgba(60,4,24,.7)'; c.beginPath(); c.arc(0, 0, 5.2, 0, TAU); c.stroke();
   for (let k = 0; k < 6; k++) { const a = (k * TAU) / 6 + 0.5; c.fillStyle = '#4a0618'; c.beginPath(); c.arc(Math.cos(a) * 5.2, Math.sin(a) * 5.2, 0.55, 0, TAU); c.fill(); seam(c, [Math.cos(a + 0.5) * 3.4, Math.sin(a + 0.5) * 3.4, Math.cos(a + 0.5) * 6.6, Math.sin(a + 0.5) * 6.6], 0.18, 0.5); }

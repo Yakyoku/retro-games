@@ -109,9 +109,10 @@ export function makeMaterials() {
     jacket: withDetail(P({ roughness: 0.62, normalMap: weave, normalScale: new THREE.Vector2(0.35, 0.35), sheen: 0.25, sheenRoughness: 0.5, sheenColor: new THREE.Color(0xffd9d0), clearcoat: 0.08, clearcoatRoughness: 0.6 }), 'jacket', { uniforms: armU, rim: ['vec3(1.0,0.9,0.85)', 0.06, 3.0],
       color: `{ ${ARM}
         float torso = step(armT, -0.5);
-        float yoke = torso * edge(1.432 - abs(vBind.x) * 0.06 - vBind.y);                                   // 肩のヨーク（白）
-        diffuseColor.rgb = mix(diffuseColor.rgb, ${W}, yoke);
-        diffuseColor.rgb = mix(diffuseColor.rgb, ${CH}, torso * edge(abs(1.428 - abs(vBind.x) * 0.06 - vBind.y) - 0.0035));   // ヨークの切替の線
+        float yoke = torso * edge(1.432 - abs(vBind.x) * 0.06 - vBind.y);                                   // 肩のヨーク（紺）
+        /* 324 回目: 白いヨークが夕日・ネオンで肌色に染まり、袖なしで肩が出ているように見えた（rv7: 上半身が裸に見える）→ ヨークを紺に、切替の線を白に（首の白い襟はそのまま） */
+        diffuseColor.rgb = mix(diffuseColor.rgb, ${lin(0x26344d)}, yoke);
+        diffuseColor.rgb = mix(diffuseColor.rgb, ${W}, torso * edge(abs(1.428 - abs(vBind.x) * 0.06 - vBind.y) - 0.0035));   // ヨークの切替の線（白）
         float side = torso * edge(0.118 - abs(vBind.x)) * edge(vBind.y - 1.33) * edge(1.02 - vBind.y);     // 脇のパネル
         diffuseColor.rgb = mix(diffuseColor.rgb, ${CH}, side);
         diffuseColor.rgb = mix(diffuseColor.rgb, ${CH}, edge(vBind.y - 1.022) * torso);                     // 裾

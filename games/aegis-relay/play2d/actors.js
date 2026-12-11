@@ -466,8 +466,8 @@ export function createActors(R, A, fx, terrain) {
     /* 183 回目: 口（目だけでは感情が読めなかった）。ふだんは牙 2 本の への字、撃つ前は開いて中が光る、撃たれたらぎざぎざ */
     { const r = Math.min(...eyes.map((e) => e[2])), ey = Math.max(...eyes.map((e) => e[1])), w = two ? Math.abs(eyes[1][0] - eyes[0][0]) * 0.95 : r * 1.5, my = ey + r * (two ? 1.75 : 1.5), h = r * 0.55 * (1 + 1.5 * m);
       c.save(); c.translate(x, y); c.rotate(rot); c.scale(sc, sc); c.lineJoin = 'round';
-      if (fl > 0.25) { c.strokeStyle = '#2a0718'; c.lineWidth = r * 0.3; c.beginPath(); for (let k = 0; k <= 4; k++) { const px = -w / 2 + (w * k) / 4, py = my + (k & 1 ? -1 : 1) * r * 0.18; k ? c.lineTo(px, py) : c.moveTo(px, py); } c.stroke(); }
-      else if (!F.portrait && m < 0.25) { c.strokeStyle = '#12040e'; c.lineCap = 'round'; c.lineWidth = r * 0.34; c.beginPath(); c.moveTo(-w * 0.45, my + r * 0.22); c.quadraticCurveTo(0, my - r * 0.4, w * 0.45, my + r * 0.22); c.stroke(); } /* 189 回目: プレイ中のふだんの口は太いへの字 1 本（細かい牙は数 px でつぶれて読めなかった）。予告で開く口・紹介の絵は従来どおり */
+      if (fl > 0.25) { c.strokeStyle = F.portrait ? '#2a0718' : '#f6d8ec'; c.lineWidth = r * 0.3; c.beginPath(); for (let k = 0; k <= 4; k++) { const px = -w / 2 + (w * k) / 4, py = my + (k & 1 ? -1 : 1) * r * 0.18; k ? c.lineTo(px, py) : c.moveTo(px, py); } c.stroke(); }
+      else if (!F.portrait && m < 0.25) { c.strokeStyle = '#e8c4f6'; /* 204 回目: 暗い顔プレートの上で暗い口が見えなかった → 明るい藤色の太線に */ c.lineCap = 'round'; c.lineWidth = r * 0.38; c.beginPath(); c.moveTo(-w * 0.45, my + r * 0.22); c.quadraticCurveTo(0, my - r * 0.4, w * 0.45, my + r * 0.22); c.stroke(); } /* 189 回目: プレイ中のふだんの口は太いへの字 1 本（細かい牙は数 px でつぶれて読めなかった）。予告で開く口・紹介の絵は従来どおり */
       else {
         c.beginPath(); c.moveTo(-w / 2, my + r * 0.18); c.quadraticCurveTo(0, my - r * 0.42, w / 2, my + r * 0.18); c.quadraticCurveTo(0, my - r * 0.42 + h * 1.6, -w / 2, my + r * 0.18); c.closePath();
         c.fillStyle = '#2a0718'; c.fill(); c.strokeStyle = '#ff9ad0'; c.lineWidth = r * 0.14; c.stroke();

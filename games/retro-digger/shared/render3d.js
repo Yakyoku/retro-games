@@ -423,7 +423,8 @@ export function createWorld3D(renderer, { quality = 'high' } = {}) {
       const want = e.state === 'walk' ? e.yaw : e.state === 'charge' || e.state === 'breath' ? e.yaw : toP;
       let d = want - o.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); o.rotation.y += d * Math.min(1, dt * 8);
       const local = Math.atan2(Math.sin(toP - o.rotation.y), Math.cos(toP - o.rotation.y));
-      poseEnemy(o, e, amt, rec, t, [Math.max(-1, Math.min(1, local)), 0], rockFright3d(g, e), Math.max(0.6, g.diff.warn));
+      const lookUp = Math.max(0, Math.min(1, (T.eye - 0.85) / Math.max(1, Math.hypot(P.x - e.x, P.z - e.z)))); // 自走 172 回目: 近いほど主人公の顔（目の高さ）を見上げる
+      poseEnemy(o, e, amt, rec, t, [Math.max(-1, Math.min(1, local)), lookUp], rockFright3d(g, e), Math.max(0.6, g.diff.warn));
       if (e.type !== 'fire' && e.state === 'walk' && !amt && !P.dead) { // 自走 170 回目: 2D と同じ飛びかかり（低く溜め → 主人公の方へ伸びて飛び出す。見た目だけ）
         const dd = Math.hypot(P.x - e.x, P.z - e.z), PO = pouncePose(dd / C);
         if (PO.crouch > 0.01 || PO.lunge > 0.01) { o.position.x += Math.sin(toP) * PO.off * C; o.position.z += Math.cos(toP) * PO.off * C; o.scale.x *= PO.cx * PO.lw; o.scale.y *= PO.cy * PO.lw; o.scale.z *= PO.cx * PO.ln; }

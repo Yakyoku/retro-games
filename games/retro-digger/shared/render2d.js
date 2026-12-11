@@ -1,7 +1,7 @@
 // 2D の描画（Canvas 2D・ベクター）。画素を拡大せず、表示解像度（devicePixelRatio 込み）でそのまま描くので 4K でも輪郭が崩れない。
 // 土の層は面ごと・大きさが変わったときだけ描き直し、掘削跡は増えた分だけ足す（毎フレーム全体を作り直さない）。
 import { THEMES } from './stages.js';
-import { pouncePose, RUBBLE_STAY, rockLoosePose, shake2d, spawnCount, frameDt, popupPose, inflateAmount, inflateRecovering, airPunch, HOP_CONTACT_SEC, hopPose, makeSway, swayStep, blendTo, spreadOffsets, tunnelLimit, smokeLag, popPose, POP_SWELL, motionTrack, responsePose, rockLandPose, rockFallStretch, wallSqueeze, wallSqueezeSides, lookEase, angerEase } from './rules.js';
+import { heroGaze, pouncePose, RUBBLE_STAY, rockLoosePose, shake2d, spawnCount, frameDt, popupPose, inflateAmount, inflateRecovering, airPunch, HOP_CONTACT_SEC, hopPose, makeSway, swayStep, blendTo, spreadOffsets, tunnelLimit, smokeLag, popPose, POP_SWELL, motionTrack, responsePose, rockLandPose, rockFallStretch, wallSqueeze, wallSqueezeSides, lookEase, angerEase } from './rules.js';
 import { edgeOpen } from './game2d.js';
 import { RULES, TUNE2D } from './config.js';
 import { PAL, drawHero, drawChaser, drawFire, drawRock, drawFlame, turnTrack } from './sprites2d.js';
@@ -322,10 +322,11 @@ export function createRenderer2D(canvas) {
     // 主人公
     const htn = turnTrack(TURNS.get(P) || (TURNS.set(P, {}), TURNS.get(P)), P.face, t);
     // 自走 143 回目: 近くの敵（3.2 セル以内、近いほど強い）に身構える。急に切り替わらないよう 0.15 秒でならす（見た目だけ）
-    let nd = 1e9; for (const e of g.enemies) if (e.alive && e.state !== 'pop' && e.state !== 'crushed' && !(e.inf && e.inf.stage > 0)) nd = Math.min(nd, Math.hypot(e.x - P.x, e.y - P.y));
+    let nd = 1e9, ne = null; for (const e of g.enemies) if (e.alive && e.state !== 'pop' && e.state !== 'crushed' && !(e.inf && e.inf.stage > 0)) { const dd = Math.hypot(e.x - P.x, e.y - P.y); if (dd < nd) { nd = dd; ne = e; } }
     const thS = THREAT.get(P) || (THREAT.set(P, { v: 0, t }), THREAT.get(P)), thT = g.phase === 'play' ? Math.max(0, Math.min(1, (3.2 - nd) / 1.6)) : 0;
     thS.v += (thT - thS.v) * (t < thS.t || t - thS.t > 0.2 ? 1 : 1 - Math.exp(-(t - thS.t) / 0.15)); thS.t = t;
-    const hst = { threat: thS.v, face: P.face, turn: htn, moving: P.moving, walk: P.walk / (SPR * 1.12), still: P.still, go: P.go || 0, idle: g.phase === 'play' && g.pump.state === 'idle' ? P.idle || 0 : 0, dead: P.dead, deadT: g.phase === 'miss' ? g.phaseT : 0, cause: P.cause,
+    const gz = ne ? heroGaze(L(ne.px, ne.x) - L(P.px, P.x), L(ne.py, ne.y) - L(P.py, P.y), thS.v, P.face === 'left' ? -1 : 1) : [0, 0]; // 自走 172 回目: 近い敵を目で追う
+    const hst = { gaze: lookEase(thS, gz[0], gz[1], t), threat: thS.v, face: P.face, turn: htn, moving: P.moving, walk: P.walk / (SPR * 1.12), still: P.still, go: P.go || 0, idle: g.phase === 'play' && g.pump.state === 'idle' ? P.idle || 0 : 0, dead: P.dead, deadT: g.phase === 'miss' ? g.phaseT : 0, cause: P.cause,
       pumping: g.pump.state === 'attached' ? 1 - g.pump.cool / RULES.pumpInterval : -1, shooting: g.pump.state === 'shoot',
       guard: P.guard, digging: P.digT > 0 && P.moving, cheer: !P.dead && (g.phase === 'clear' || g.phase === 'done'), cheerT: g.phase === 'clear' ? g.phaseT : undefined };
     if (!(P.guard > 0 && Math.floor(t * 12) % 2)) drawHero(ctx, px, py, S * SPR, hst, t);

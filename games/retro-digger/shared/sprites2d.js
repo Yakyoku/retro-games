@@ -178,8 +178,9 @@ export function drawHero(ctx, x, y, S, st, t) {
   if (eye) ex = FT(0.13 + ID.lookX * 0.11 - 0.2, -0.03); else ex = FT(0.13 + ID.lookX * 0.11, 0.11);
   // 12/9: まぶた。黒目はそのままの大きさで、上から肌色のまぶたが下りて、縁に線が出る（以前は黒目が縦につぶれるだけで、つばの陰で閉じが見えにくかった）
   const op = (blink - 0.15) / 0.85;
-  ctx.fillStyle = PAL.ink; ell(ctx, ex, ey, 0.045, 0.07); ctx.fill();
-  if (op > 0.45) { ctx.fillStyle = '#fff'; circ(ctx, ex + 0.015, ey - 0.03, 0.017); ctx.fill(); }
+  const GZ = st.gaze || [0, 0], gx = GZ[0] * 0.035, gy = GZ[1] * 0.03; // 自走 172 回目: 黒目が近い敵の方へ寄る（白いハイライトは動かさない）
+  ctx.fillStyle = PAL.ink; ell(ctx, ex + gx, ey + gy, 0.045, 0.07); ctx.fill();
+  if (op > 0.45) { ctx.fillStyle = '#fff'; circ(ctx, ex + 0.015 + gx * 0.6, ey - 0.03 + gy * 0.6, 0.017); ctx.fill(); }
   if (op < 0.98) {
     const ly = ey - 0.075 + 0.15 * (1 - op);
     ctx.save(); ell(ctx, ex, ey, 0.052, 0.078); ctx.clip();

@@ -207,6 +207,7 @@ export function poseEnemy(o, e, amt, recovering, t, look, fright = 0, warnDur = 
       ey.g.scale.setScalar(1.25 + amt * 0.5);
       ey.lid.visible = !amt; ey.lid.rotation.x = charging || fr ? -1.0 : -0.4 + yawnK * 0.55 + (breath ? 0 : (1 - bOpen) * 0.9); // あくびでまぶたが下がる（12/9 撮影: 負の向きでは逆に見開いていた）
       ey.p.scale.setScalar(amt > 0.5 ? 0.5 : 1);
+      ey.p.position.set(look[0] * 0.035 * (1 - amt), look[1] * 0.03 * (1 - amt), 0.055); // 自走 172 回目: ボイランの瞳も主人公への向きの量で動く（以前は前に固定）
       // 眉: 溜め・噴射は怒り眉（内側が下がる）、膨らむと困り眉、ふだんは眠たげに水平
       ey.brow.rotation.z = charging || breath ? -ey.side * 0.5 : amt ? ey.side * 0.45 : 0;
       ey.brow.position.y = charging || breath ? 0.12 : amt ? 0.2 : 0.16;

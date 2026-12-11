@@ -758,3 +758,11 @@ export function puffShape(k, mode, cyc) {
   if (mode === 2) { const on = Math.sin(cyc * 12.9898) * 43758.5453 % 1; const gate = Math.abs(on) > 0.45 ? 1 : 0; return { rise: 0.2 * k, r: 0.035 + 0.04 * k, a: 0.5 * (1 - k) * gate }; }
   return { rise: 0.35 * k, r: 0.05 + 0.07 * k, a: 0.55 * (1 - k) };
 }
+
+// 12/11: 主人公の目線（以前は待機のしぐさで見回すだけで、近い敵を見なかった）。いちばん近い敵への向き（dx, dy、盤の座標）を、
+// 身構えの強さ threat（0〜1）の分だけ目で追う。faceSign は向き（右 1・左 -1）で、絵の中の前後に直す。後ろは見きれないので浅く
+export function heroGaze(dx, dy, threat, faceSign) {
+  const d = Math.hypot(dx, dy); if (!(d > 1e-6) || !(threat > 0)) return [0, 0];
+  const w = Math.min(1, threat), fx = (dx / d) * (faceSign < 0 ? -1 : 1);
+  return [Math.max(-0.4, fx) * w, (dy / d) * w];
+}

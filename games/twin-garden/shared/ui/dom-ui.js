@@ -118,7 +118,7 @@ export class DomUI {
     const pad = app.input.padNames();
     this.panel.innerHTML = `
       ${def.id === 'title' ? `<div class="logo"><span class="who"><span class="dot r" aria-hidden="true">${TITLE_FACE}</span><b>アカネ</b><small>${ruby("「いっしょに[囲|かこ]もう！」")}</small></span><span class="who"><span class="dot b" aria-hidden="true">${TITLE_FACE}</span><b>ソラ</b><small>${ruby("「あわてず、ゆっくり[回|まわ]ろう」")}</small></span></div>` : ''}
-      ${def.mood ? `<div class="logo mood-${def.mood}" aria-hidden="true"><span class="who"><span class="dot r">${titleFace(def.mood)}</span></span><span class="who"><span class="dot b">${titleFace(def.mood)}</span></span></div>` : ''}
+      ${def.mood ? `<div class="logo mood-${def.mood}${def.record ? ' record' : ''}" aria-hidden="true">${def.record ? '<span class="spark s1">✦</span><span class="spark s2">✦</span><span class="spark s3">✦</span>' : ''}<span class="who"><span class="dot r">${titleFace(def.mood)}</span></span><span class="who"><span class="dot b">${titleFace(def.mood)}</span></span></div>` : ''}
       <h1 id="menu-title">${ruby(def.title)}</h1>${def.sub ? `<p class="sub">${ruby(def.sub)}</p>` : ''}
       ${def.lines ? `<div class="lines">${def.lines.map((l) => `<p>${ruby(l)}</p>`).join('')}</div>` : ''}
       <ul class="items" role="menu" aria-labelledby="menu-title">${items}</ul>

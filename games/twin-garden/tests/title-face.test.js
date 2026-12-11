@@ -37,3 +37,17 @@ test('結果の画面は よろこび、ゲームオーバーは しょんぼり
   assert.equal(buildMenu(app, 'gameover').mood, 'sad');
   assert.equal(buildMenu(app, 'title').mood, undefined);
 });
+
+test('新記録ならゲームオーバーでもよろこび、きらめきを出す（改善 199）', async () => {
+  const { buildMenu } = await import('../shared/ui/menus.js');
+  const { defaults } = await import('../shared/ui/save.js');
+  const { DEFAULT_KEYS } = await import('../shared/ui/input.js');
+  const mk = (rec) => ({ store: { data: defaults(), notice: '' }, variant: '2d', xrSupported: false, inXR: false, xrNote: '', input: { keys: { ...DEFAULT_KEYS }, lastDevice: 'key' }, settingsBack: 'title', nextLesson: null, lastStart: { difficulty: 'normal', mode: 'arcade', stage: 0 }, lastResultTitle: '', lastNewRecord: rec, resultLines: () => [] });
+  assert.equal(buildMenu(mk(true), 'gameover').mood, 'joy');
+  assert.equal(buildMenu(mk(true), 'gameover').record, true);
+  assert.equal(buildMenu(mk(false), 'gameover').mood, 'sad');
+  assert.equal(buildMenu(mk(false), 'result').record, false);
+  const css = fs.readFileSync(new URL('../shared/ui/style.css', import.meta.url), 'utf8');
+  const rm = css.match(/@media \(prefers-reduced-motion: reduce\) \{([^}]*)\}/)[1];
+  assert.ok(rm.includes('.logo.record .spark'));
+});

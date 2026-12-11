@@ -67,7 +67,11 @@ ruby rt { font-size: max(0.5em, 9px); letter-spacing: 0; opacity: 0.86; font-wei
 .logo.mood-joy .dot.b { animation-delay: -.35s; }
 .logo.mood-sad .dot, .logo.mood-sad .dot.b { animation: droop 3.2s ease-in-out infinite; filter: saturate(.75); }
 .logo.mood-sad .dot.b { animation-delay: -1.6s; }
-@media (prefers-reduced-motion: reduce) { .logo .dot, .logo .dot.b, .logo .dot .eye, .logo .dot.b .eye, .logo.mood-joy .dot, .logo.mood-joy .dot.b, .logo.mood-sad .dot, .logo.mood-sad .dot.b { animation: none; } }
+/* 新記録のきらめき（改善 199）: 2 人のまわりに金色の星 3 つが順にまたたく */
+.logo.record { position: relative; }
+.logo.record .spark { position: absolute; color: #ffd36b; font-size: 1.1em; text-shadow: 0 0 .4em #ffb400; animation: twinkle 1.2s ease-in-out infinite; }
+.logo.record .s1 { left: calc(50% - 5.2em); top: .1em; } .logo.record .s2 { right: calc(50% - 5.2em); top: .4em; animation-delay: -.4s; } .logo.record .s3 { left: 50%; top: -.7em; margin-left: -.5em; animation-delay: -.8s; }
+@media (prefers-reduced-motion: reduce) { .logo .dot, .logo .dot.b, .logo .dot .eye, .logo .dot.b .eye, .logo.mood-joy .dot, .logo.mood-joy .dot.b, .logo.mood-sad .dot, .logo.mood-sad .dot.b, .logo.record .spark { animation: none; } }
 .lines { margin: .6em 0; } .lines p { margin: .35em 0; line-height: 1.7; }
 .items { list-style: none; margin: .6em 0 0; padding: 0; display: grid; gap: .35em; }
 .mi { display: flex; justify-content: space-between; align-items: center; gap: 1em; padding: .55em .9em; border-radius: .7em; cursor: pointer; border: 1px solid transparent; background: rgba(255, 255, 255, .04); line-height: 1.5; }
@@ -84,6 +88,7 @@ ruby rt { font-size: max(0.5em, 9px); letter-spacing: 0; opacity: 0.86; font-wei
 @keyframes pulse { to { opacity: .55; } }
 @keyframes shine { to { background-position: -200% 0; } }
 @keyframes bob { 50% { transform: translateY(-.25em); } }
+@keyframes twinkle { 0%, 100% { opacity: .25; transform: scale(.6); } 50% { opacity: 1; transform: scale(1.15) rotate(20deg); } }
 @keyframes cheer { 50% { transform: translateY(-.45em) scale(1.05, .95); } }
 @keyframes droop { 50% { transform: translateY(.12em) rotate(-4deg); } }
 @keyframes sway { 25% { transform: rotate(-7deg); } 75% { transform: rotate(7deg); } }

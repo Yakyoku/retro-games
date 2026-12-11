@@ -97,3 +97,15 @@ test('残り時間が少ないときの急ぎのテンポ: ループ曲を 1.15 
   // ジングル（ループでない曲）は速さを変えない
   a.song = { loop: false, tracks, spb: 0.4, t0: 0 }; a.hurry(1.15); assert.equal(a.song.spb, 0.4);
 });
+
+test('クリア直前の盛り上げ: climax を入れるとループ曲の低音と刻みに重ねる音が増え、切ると元に戻る（拍の位置は変えない）', async () => {
+  const { GameAudio } = await import('../shared/audio/audio.js');
+  const a = Object.create(GameAudio.prototype); let voices = 0;
+  a.voice = () => { voices++; return {}; };
+  const tr = (w) => ({ tempo: 150, beats: 4, notes: [0, 1, 2, 3].map((t) => ({ t, d: 1, q: 6, v: 12, f: 110, w })) });
+  const mk = () => ({ name: 'x', loop: true, tracks: [tr('triangle'), tr('square'), tr('noise')], spb: 0.4, t0: 0, beats: 4, idx: [0, 0, 0], lap: 0, gain: {}, nodes: [] });
+  a.ctx = { currentTime: 0 }; a.song = mk(); a.climaxOn = false; a.schedule(); const plain = voices;
+  voices = 0; a.song = mk(); a.climax(true); a.schedule();
+  assert.ok(plain > 0 && voices > plain, `重ねる音 ${plain} → ${voices}`);
+  voices = 0; a.song = mk(); a.climax(false); a.schedule(); assert.equal(voices, plain);
+});

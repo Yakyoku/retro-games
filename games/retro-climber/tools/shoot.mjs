@@ -33,13 +33,16 @@ const SCENES = {
     const edge = await p.evaluate(() => ['hud-edge-boss', 'hud-edge-cap'].map((id) => !document.getElementById(id).hidden));
     if (!edge.every(Boolean)) throw new Error('画面の外のゴンザ・ミナの印が出ていない: ' + JSON.stringify(edge)); } },
   stage5: { q: '?start=5&debug', run: async (p) => { await waitPlay(p); await p.waitForTimeout(6000); } },
-  stage4: { q: '?start=4&debug', run: async (p) => { await waitPlay(p); await p.waitForTimeout(6000); } },
+  stage4: { q: '?start=4&debug', run: async (p) => { await waitPlay(p); await p.waitForTimeout(6000);
+    if (await p.evaluate(() => window.__game.audio.climaxOn)) throw new Error('面の始まりなのに曲の盛り上げが入っている'); } },
   // 第4面の上の方（カメラが上がりきったとき）: 遠景の板の上端が映らず、空が続くか（遠景はカメラの 85% だけ動く）
   stage4top: { q: '?start=4&debug', run: async (p) => { await waitPlay(p);
     await p.evaluate(() => { const g = window.__game.run.g, pl = g.player; g.barrels.length = 0; if (g.boss) g.boss.timer = 1e9; pl.invT = 1e9;
       const q = g.stage.platforms.filter((o) => o.kind !== 'lift').sort((a, b) => Math.max(b.y0, b.y1) - Math.max(a.y0, a.y1))[1];
       pl.x = (q.x0 + q.x1) / 2; pl.y = q.y0 + (q.y1 - q.y0) * (pl.x - q.x0) / (q.x1 - q.x0) + 0.01; pl.plat = q.id; pl.state = 'ground'; pl.vy = 0; });
-    await p.waitForTimeout(5000); } },
+    await p.waitForTimeout(5000);
+    // ゴールの 1 階下にいるので、曲の盛り上げ（audio.climax）が入っている
+    if (!(await p.evaluate(() => window.__game.audio.climaxOn))) throw new Error('ゴールの 1 階下なのに曲の盛り上げが入っていない'); } },
   // 面の始まりの案内（READY の間）。撮影が遅いので READY の途中に留めて撮る
   ...Object.fromEntries([1, 2, 3, 4, 5].map((n) => ['cue' + n, { q: `?start=${n}&debug`, run: async (p) => {
     for (let i = 0; i < 120; i++) { if (await p.evaluate(() => !!(window.__game.run && window.__game.run.g))) break; await p.waitForTimeout(250); }

@@ -603,6 +603,13 @@ function musicFor(g) {
   }
 }
 
+// クリア直前: ゴールの足場の 3m 下（1 階下）より上にいる。装置の面（最上階）は装置が残り 1 つ
+function nearGoal(g) {
+  if (g.devices && g.devices.length) return g.devices.filter((d) => !d.done).length === 1;
+  const goal = g.stage.platforms.find((q) => q.goal); if (!goal) return false;
+  return g.player.y >= Math.min(goal.y0, goal.y1) - 3.0;
+}
+
 function afterTick() {
   const g = run.g;
   handleEvents(g);
@@ -611,6 +618,7 @@ function afterTick() {
   if (key !== run.musicKey && !paused) { run.musicKey = key; if (song) audio.music(song, { restart: true }); else audio.stopMusic(); }
   // 残り 30 秒を切ったら曲を 1.15 倍の速さに（急ぎの合図。チュートリアルは時間がないので対象外）
   audio.hurry(g.phase === 'play' && !g.stage.tutorial && g.time <= 30 ? 1.15 : 1);
+  audio.climax(g.phase === 'play' && !g.stage.tutorial && !(g.player.hammerT > 0) && nearGoal(g));
   if ((g.phase === 'stageDone' || g.phase === 'ending') && !run.stageLogged?.[g.stageIdx] && !g.stage.tutorial) {
     (run.stageLogged ||= {})[g.stageIdx] = true;
     (run.stageScores ||= []).push({ name: (g.loop > 1 ? `${g.loop}周目 ` : '') + g.stage.name, score: g.score - run.stageStartScore, bonus: g.clearBonus || 0, misses: g.stats.misses - (run.missesAtStart || 0) });

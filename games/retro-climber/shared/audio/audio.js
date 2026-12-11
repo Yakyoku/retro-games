@@ -261,6 +261,8 @@ export class GameAudio {
     this.schedule();
     this.timer = setInterval(() => this.schedule(), 40);
   }
+  // クリア直前の盛り上げ: ゴールの 1 階下まで来た（最上階は装置が残り 1 つ）ら、面の曲に層を重ねる（次に予約する音から。拍は変えない）
+  climax(on) { this.climaxOn = !!on; }
   // 急ぎのテンポ: 残り時間が少ないとき、ループ曲を k 倍の速さに。今の拍の位置を保ったまま速さだけ変える（音が飛ばない）
   hurry(k = 1) {
     if ((this.tempoK || 1) === k) return;
@@ -286,6 +288,12 @@ export class GameAudio {
         const d = n.d * s.spb * (n.q / 8);
         const node = this.voice(s.gain, n.w, n.f, n.f, at, Math.max(0.03, d), (n.v / 15) * 0.42, 'exp', 0, 0, Math.min(0.03, d * 0.3));
         s.nodes.push(node); if (s.nodes.length > 64) s.nodes.shift();
+        // クリア直前の盛り上げ: 低音（1 声目）を 1 オクターブ上で旋律の音色で重ね、刻み（3 声目）の音を少し強く
+        if (s.loop && this.climaxOn && (ti === 0 || ti === 2)) {
+          const w2 = ti === 0 ? (s.tracks[1]?.notes[0]?.w ?? n.w) : n.w, f2 = ti === 0 ? n.f * 2 : n.f;
+          const extra = this.voice(s.gain, w2, f2, f2, at, Math.max(0.03, d), (n.v / 15) * 0.42 * (ti === 0 ? 0.5 : 0.6), 'exp', 0, 0, Math.min(0.03, d * 0.3));
+          s.nodes.push(extra); if (s.nodes.length > 64) s.nodes.shift(); s.climaxNotes = (s.climaxNotes || 0) + 1;
+        }
         s.idx[ti]++;
         finished = false;
       }

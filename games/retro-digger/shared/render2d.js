@@ -1,12 +1,12 @@
 // 2D の描画（Canvas 2D・ベクター）。画素を拡大せず、表示解像度（devicePixelRatio 込み）でそのまま描くので 4K でも輪郭が崩れない。
 // 土の層は面ごと・大きさが変わったときだけ描き直し、掘削跡は増えた分だけ足す（毎フレーム全体を作り直さない）。
 import { THEMES } from './stages.js';
-import { catchSlide, dustTint, bandAt, heroGaze, pouncePose, RUBBLE_STAY, rockLoosePose, shake2d, spawnCount, frameDt, popupPose, inflateAmount, inflateRecovering, airPunch, HOP_CONTACT_SEC, hopPose, makeSway, swayStep, blendTo, spreadOffsets, tunnelLimit, smokeLag, popPose, POP_SWELL, motionTrack, responsePose, rockLandPose, rockFallStretch, wallSqueeze, wallSqueezeSides, lookEase, angerEase } from './rules.js';
-import { edgeOpen } from './game2d.js';
+import { rockOpportunity, catchSlide, dustTint, bandAt, heroGaze, pouncePose, RUBBLE_STAY, rockLoosePose, shake2d, spawnCount, frameDt, popupPose, inflateAmount, inflateRecovering, airPunch, HOP_CONTACT_SEC, hopPose, makeSway, swayStep, blendTo, spreadOffsets, tunnelLimit, smokeLag, popPose, POP_SWELL, motionTrack, responsePose, rockLandPose, rockFallStretch, wallSqueeze, wallSqueezeSides, lookEase, angerEase } from './rules.js';
+import { edgeOpen, isOpen as edgeOpenCell } from './game2d.js';
 import { RULES, TUNE2D } from './config.js';
 import { PAL, drawHero, drawChaser, drawFire, drawRock, drawFlame, turnTrack } from './sprites2d.js';
 const REDUCE_MOTION = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches; // 12/11: OS の「視差効果を減らす」では画面を揺らさない
-const DODGE = new WeakMap(); const THREAT = new WeakMap(), TURNS = new WeakMap(), SWAYS = new WeakMap(), SPREAD = new WeakMap(), RESP = new WeakMap(); // 主人公・敵ごとの向き変えのつなぎ（見た目だけ）
+const DODGE = new WeakMap(), ROCKOPP = new WeakMap(); const THREAT = new WeakMap(), TURNS = new WeakMap(), SWAYS = new WeakMap(), SPREAD = new WeakMap(), RESP = new WeakMap(); // 主人公・敵ごとの向き変えのつなぎ（見た目だけ）
 
 const SPR = 1.28; // キャラクターの描画倍率（当たり判定は変えない）
 
@@ -220,6 +220,12 @@ export function createRenderer2D(canvas) {
       const LP = rk.state === 'landed' ? rockLandPose(rk.t) : null;
       const pose = LP || (rk.state === 'fall' ? rockFallStretch((rk.vy || 0) / TUNE2D.rockFall) : RL ? { sx: RL.sx, sy: RL.sy } : null);
       drawRock(ctx, X(rk.c) + wob, Y(y) + (RL ? RL.dy * S : 0), S, th.id, LP ? LP.crumble : 0, t, pose);
+      { // 自走 186 回目: 岩の好機（落ちる道に敵が入った）を、岩のふちの淡い光と下向きの小さな矢印で知らせる（0.15 秒でならし、点滅させない）
+        const OS = ROCKOPP.get(rk) || (ROCKOPP.set(rk, { v: 0, t }), ROCKOPP.get(rk)), bd = g.board, on = g.phase === 'play' && rockOpportunity((c, r) => r < bd.rows && edgeOpenCell(bd, c, r), bd.rows, rk, g.enemies) ? 1 : 0;
+        OS.v += (on - OS.v) * Math.min(1, Math.max(0, t - OS.t) / 0.15); OS.t = t;
+        if (OS.v > 0.02) { const cx = X(rk.c), cy = Y(y), pul = 0.75 + 0.25 * Math.sin(t * 6);
+          ctx.save(); ctx.globalAlpha = OS.v * pul; ctx.strokeStyle = th.accent || '#ffd35a'; ctx.lineWidth = Math.max(1.5, S * 0.06); ctx.beginPath(); ctx.arc(cx, cy, S * 0.52, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = th.accent || '#ffd35a'; const ay = cy + S * 0.62 + Math.sin(t * 6) * S * 0.04; ctx.beginPath(); ctx.moveTo(cx - S * 0.13, ay); ctx.lineTo(cx + S * 0.13, ay); ctx.lineTo(cx, ay + S * 0.15); ctx.closePath(); ctx.fill(); ctx.restore(); } }
       if (rk.state === 'loose') { // 砂がこぼれる・警告
         { // 落ちる道筋と着地点（3D の床の赤い輪と同じ役目）。下の通路を通って止まる所まで
           const b = g.board; let r = rk.r; while (r + 1 < b.rows && b.open[(r + 1) * b.cols + rk.c] && !g.rocks.some((o) => o !== rk && o.state !== 'gone' && o.c === rk.c && Math.round(o.y) === r + 1)) r++;

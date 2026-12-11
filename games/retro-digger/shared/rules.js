@@ -874,3 +874,14 @@ export function antennaBend(s, bx, by, tx, ty, ceil) {
   const room = Math.max(0, by - ceil - 0.06), dn = Math.min(over, Math.max(0, by - ty - 0.02) * 0.95); // 根元より下へは曲げない
   return [tx + s * Math.min(0.2, dn * 0.9), ty + dn, Math.min(1, dn / 0.15) * (room > 0 ? 1 : 0.5)];
 }
+
+// 12/12: 岩の好機（戦術性の計測で、岩で倒した数が全面 0 だった。2 面以降は敵が岩の落ちる道に入る時間が 5〜17% あるのに、
+// ポンプのほうが早くて岩という選択肢に気づかない）。支えられた岩の下の土が 1〜2 段で、その下の開いた通路（落ちる道）に
+// 歩いている敵がいれば true。open(c, r) は開いたセルか、enemies は {x, y, alive, state}
+export function rockOpportunity(open, rows, k, enemies) {
+  if (k.state !== 'held' || open(k.c, k.r + 1)) return false;
+  let r = k.r + 1; while (r < rows && !open(k.c, r)) r++;
+  if (r >= rows || r - k.r > 3) return false;
+  let bt = r; while (open(k.c, bt + 1)) bt++;
+  return enemies.some((e) => e.alive && e.state === 'walk' && Math.abs(e.x - k.c) < 0.45 && e.y >= r - 0.5 && e.y < bt + 0.5);
+}

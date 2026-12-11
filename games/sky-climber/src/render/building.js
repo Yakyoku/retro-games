@@ -140,6 +140,14 @@ export class BuildingView {
       this.heads.setMatrixAt(i, m4.compose(new THREE.Vector3(w.x, w.y + WIN.y1 + 0.1, 0.045), q, one));
       this.rooms.setMatrixAt(i, m4.compose(new THREE.Vector3(w.x, cy, -REVEAL), q, one));
     }
+    /* 298 回目: 光が均一で、窓台・庇の下の陰が弱くモデルが浮いて見えた（初見 2 人の共通の中）→ 窓台のすぐ下の壁に、上が濃く下へ消える柔らかい陰の帯を置く
+       （影の地図の解像度では出ない数 cm〜20cm の接地の陰。1 回の描画で全部の窓に出す） */
+    { const ao = makeTextTexture((ctx, cw, ch) => { const g = ctx.createLinearGradient(0, 0, 0, ch); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.35, 'rgba(0,0,0,0.45)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, cw, ch);
+        ctx.globalCompositeOperation = 'destination-in'; const h = ctx.createLinearGradient(0, 0, cw, 0); h.addColorStop(0, 'rgba(0,0,0,0)'); h.addColorStop(0.08, 'rgba(0,0,0,1)'); h.addColorStop(0.92, 'rgba(0,0,0,1)'); h.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = h; ctx.fillRect(0, 0, cw, ch); }, 64, 64).tex;
+      const am = new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: ao, transparent: true, opacity: theme === 'night' ? 0.3 : 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+      const aoI = new THREE.InstancedMesh(new THREE.PlaneGeometry(WIN.w + 0.34, 0.22), am, n); aoI.renderOrder = 1;
+      for (let i = 0; i < n; i++) { const w = wins[i]; aoI.setMatrixAt(i, m4.compose(new THREE.Vector3(w.x, w.y + WIN.y0 - 0.07 - 0.11, 0.004), q, one)); }
+      this.group.add(aoI); }
     this.sashState = new Float32Array(n).fill(-1);
     this.updateSashes(() => 0, true);
     // 4. 配管（雨どい）と留め金

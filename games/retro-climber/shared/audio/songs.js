@@ -8,6 +8,12 @@ export const SONGS = {
     't168 @3 v14 q7 o3 l8 c g c g e g <g >g c4 r4',
     't168 @4 v6 q2 l16 o4 c r c r c c c r c r c c c8 r8 c8 c4',
   ] },
+  // 最上階（ゴンザとの対決）の開始の合図（約 2.4 秒）: 開始の合図と同じ形を短調（ニ短調）・低めにして、導音（ド♯）で緊張を残す
+  startBoss: { loop: false, gain: 0.92, tracks: [
+    't150 @1 v13 q6 o4 l16 d f a >d< a >d f8 r16 e16 c+8 r8 a8 >d4',
+    't150 @3 v14 q7 o2 l8 d a d a f a <a >a d4 r4',
+    't150 @4 v6 q2 l16 o4 c r c r c c c r c r c c c8 r8 c8 c4',
+  ] },
   // 面の背景（ループ・8 小節の A-B 構成）: 低音の歩くような反復に、まばらな合いの手
   stage: { loop: true, gain: 1.33, tracks: [
     't132 @3 q5 o3 l8 v12 c v6 >c< v12 g v6 >g< v12 a v6 >a< v12 g v6 >g< v12 f v6 >f< v12 c v6 >c< v12 d v6 >d< v12 g v6 >g< v12 c v6 >c< v12 g v6 >g< v12 a v6 >a< v12 g v6 >g< v12 f v6 >f< v12 e v6 >e< v12 d v6 >d< v12 g v6 >g< v12 f v6 >f< v12 f v6 >f< v12 a v6 >a< v12 a v6 >a< v12 g v6 >g< v12 g v6 >g< v12 e v6 >e< v12 e v6 >e< v12 f v6 >f< v12 f v6 >f< v12 a v6 >a< v12 a v6 >a< v12 g v6 >g< v12 g v6 >g< v12 g v6 >g< v12 g v6 >g<',   // 低音の休符にオクターブ上の弱い裏拍（拍が途切れない）

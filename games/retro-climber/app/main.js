@@ -593,7 +593,7 @@ function handleEvents(g) {
 
 function musicFor(g) {
   switch (g.phase) {
-    case 'intro': return ['start', 'intro' + g.stage.id];
+    case 'intro': return [g.stage.id === 'summit' ? 'startBoss' : 'start', 'intro' + g.stage.id];   // 最上階（対決）は短調の合図
     case 'play': return g.player.hammerT > 0 ? ['hammer', 'h'] : [g.stage.tutorial ? 'training' : ({ girders: 'stage', conveyors: 'conveyor', elevators: 'lift', tower: 'tower', summit: 'summit' }[g.stage.id] || 'stage'), 'p' + g.stage.id];   // 面ごとに曲を変える
     case 'dying': return ['miss', 'd' + g.stats.misses];
     case 'clear': case 'stageDone': return ['clear', 'c' + g.stage.id];

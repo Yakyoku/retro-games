@@ -178,14 +178,17 @@ export function drawHero(ctx, x, y, S, st, t) {
   if (eye) ex = FT(0.13 + ID.lookX * 0.11 - 0.2, -0.03); else ex = FT(0.13 + ID.lookX * 0.11, 0.11);
   // 12/9: まぶた。黒目はそのままの大きさで、上から肌色のまぶたが下りて、縁に線が出る（以前は黒目が縦につぶれるだけで、つばの陰で閉じが見えにくかった）
   const op = (blink - 0.15) / 0.85;
-  const GZ = st.gaze || [0, 0], gx = GZ[0] * 0.035, gy = GZ[1] * 0.03; // 自走 172 回目: 黒目が近い敵の方へ寄る（白いハイライトは動かさない）
-  ctx.fillStyle = PAL.ink; ell(ctx, ex + gx, ey + gy, 0.045, 0.07); ctx.fill();
-  if (op > 0.45) { ctx.fillStyle = '#fff'; circ(ctx, ex + 0.015 + gx * 0.6, ey - 0.03 + gy * 0.6, 0.017); ctx.fill(); }
+  // 自走 172・173 回目: 敵が近いと目を見開き（白目が出て、つばの下から少し下がる）、黒目が敵の方へ寄る
+  const GZ = st.gaze || [0, 0], GW = Math.min(1, Math.hypot(GZ[0], GZ[1]) * 2.2), eyY = ey + 0.018 * GW;
+  if (GW > 0.02 && op > 0.3) { ctx.globalAlpha = GW; ctx.fillStyle = '#fff'; ell(ctx, ex, eyY, 0.05, 0.075); ctx.fill(); ctx.strokeStyle = PAL.ink; ctx.lineWidth = 0.014; ctx.stroke(); ctx.lineWidth = lw; ctx.globalAlpha = 1; }
+  const pw = 0.045 - 0.017 * GW, ph = 0.07 - 0.022 * GW, gx = GZ[0] / Math.max(1e-6, Math.hypot(GZ[0], GZ[1])) * (0.05 - pw) * GW * 1.1, gy = GZ[1] / Math.max(1e-6, Math.hypot(GZ[0], GZ[1])) * (0.075 - ph) * GW * 1.1;
+  ctx.fillStyle = PAL.ink; ell(ctx, ex + gx, eyY + gy, pw, ph); ctx.fill();
+  if (op > 0.45) { ctx.fillStyle = '#fff'; circ(ctx, ex + gx + 0.012, eyY + gy - 0.022, 0.015); ctx.fill(); }
   if (op < 0.98) {
-    const ly = ey - 0.075 + 0.15 * (1 - op);
-    ctx.save(); ell(ctx, ex, ey, 0.052, 0.078); ctx.clip();
-    ctx.fillStyle = PAL.skin; ctx.fillRect(ex - 0.06, ey - 0.09, 0.12, ly - (ey - 0.09)); ctx.restore();
-    ctx.strokeStyle = PAL.ink; ctx.lineWidth = 0.022; ctx.beginPath(); const hw = 0.05 * Math.sqrt(Math.max(0.15, 1 - ((ly - ey) / 0.078) ** 2));
+    const ly = eyY - 0.075 + 0.15 * (1 - op);
+    ctx.save(); ell(ctx, ex, eyY, 0.052, 0.078); ctx.clip();
+    ctx.fillStyle = PAL.skin; ctx.fillRect(ex - 0.06, eyY - 0.09, 0.12, ly - (eyY - 0.09)); ctx.restore();
+    ctx.strokeStyle = PAL.ink; ctx.lineWidth = 0.022; ctx.beginPath(); const hw = 0.05 * Math.sqrt(Math.max(0.15, 1 - ((ly - eyY) / 0.078) ** 2));
     ctx.moveTo(ex - hw, ly - 0.004); ctx.quadraticCurveTo(ex, ly + 0.012, ex + hw, ly - 0.004); ctx.stroke(); ctx.lineWidth = lw;
   }
   }

@@ -14,7 +14,7 @@ const REVEAL = 0.11; // 窓の奥行き（外壁の面から窓ガラスの面�
 const THEME = {
   practice: { frame: 0xc9ccd0, sill: 0xd8d2c6, pipe: 0x6e7a82, trim: 0xe6e0d2 },
   day:      { frame: 0xdfe3e6, sill: 0xe8e1d2, pipe: 0x7c8a6e, trim: 0xf1eadb },
-  dusk:     { frame: 0x3c3a3a, sill: 0xcfc2ad, pipe: 0x5b4f48, trim: 0xd9c6a8 },
+  dusk:     { frame: 0x2e2c2e, sill: 0xd9dade, pipe: 0x4a4a50, trim: 0xd3d5da },   // 228 回目: 窓台・帯を青みの白い石に（橙の光の下でも明るさでレンガと分かれる）
   night:    { frame: 0x2f3338, sill: 0x9aa0a6, pipe: 0x404850, trim: 0x7d848c },
   tower:    { frame: 0x3a424b, sill: 0xc9d1d8, pipe: 0x8f9aa5, trim: 0xb9c2cb, metalTrim: true },   // 227 回目: カーテンウォール（濃い窓枠・銀の方立てと帯）
 };

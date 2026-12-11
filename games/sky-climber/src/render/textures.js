@@ -19,7 +19,7 @@ function fbm(n, x, y, oct, per) { let a = 0, amp = 0.5, f = 1; for (let o = 0; o
 export const THEME_WALL = {
   practice: { base: [196, 190, 178], joint: 0.55, stain: 0.25, tile: false },
   day:      { base: [214, 200, 176], joint: 0.6, stain: 0.35, tile: true, tileCol: [228, 214, 190] },
-  dusk:     { base: [176, 120, 96],  joint: 0.7, stain: 0.30, brick: true },
+  dusk:     { base: [118, 82, 74],  joint: 0.7, stain: 0.30, brick: true },   // 228 回目: 夕日の橙の光でレンガが主人公の赤と同じ色に見えたので、焦げ茶寄りに
   night:    { base: [120, 124, 132], joint: 0.6, stain: 0.45, wet: true },
   tower:    { base: [74, 84, 94], joint: 0.3, stain: 0.05, panel: true, glassy: true },   // 227 回目: 窓の間を濃い青灰の反射ガラス（スパンドレル）に。明るい灰色の金属パネルでは 1 棟目のタイル張りと見分けがつかなかった
 };

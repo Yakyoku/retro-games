@@ -538,6 +538,7 @@ export class World {
     for (const e of g.events) {
       if (e.type === 'land' && e.drop > 0.25) this.puff(g.player.x, g.player.y, Math.min(6, 3 + Math.round(e.drop * 2)), { spread: 0.3 + Math.min(0.3, e.drop * 0.15) });
       else if (e.type === 'smash' && e.kind === 'bot') { this.puff(e.x, e.y - 0.25, 6, { spread: 0.55, color: 0x9aa0a8, size: 0.42, up: 0.9, life: 0.6 }); this.puff(e.x, e.y + 0.1, 4, { spread: 0.7, color: 0xffd040, size: 0.18, up: 1.6, life: 0.35 }); const en = this.pool.get(e.id); if (en) breakBot(en.obj, e.dir); }   /* ロボは木片ではなく煙と火花。体は poseBot が壊れる動きにする */
+      else if (e.type === 'whiff') { this.puff(e.x, e.y, 3, { spread: 0.25, color: 0xb8b2a6, size: 0.2, up: 0.35, life: 0.35 }); this.puff(e.x, e.y + 0.02, 3, { spread: 0.5, color: 0xffd35a, size: 0.08, up: 1.2, life: 0.2 }); this.hero.userData.whiffT = 0.3; }   /* 空振り: 床を打って小さな火花、手がしびれて反動が大きい */
       else if (e.type === 'smash') { this.puff(e.x, e.y - 0.25, 7, { spread: 0.6, color: 0xc9b08a, size: 0.5, up: 1.0, life: 0.7 }); this.chips(e.x, e.y); }
       else if (e.type === 'barrelBounce') { this.puff(e.x, e.y, 2, { spread: 0.25, size: 0.26, up: 0.4 }); const en = this.pool.get(e.id); if (en) kickBarrel(en.obj, e.v || 0); }   /* 着地の速さに応じてつぶれる */
       else if (e.type === 'throw' && g.boss) this.puff(g.boss.x, g.boss.y, 5, { spread: 0.5, size: 0.4, up: 0.5 });

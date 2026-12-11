@@ -17,6 +17,7 @@ export const SFX = {
   jumpOver:    { ch: 'hit', pri: 6, seg: [{ w: 1, f: 1568, to: 1568, d: 0.06, v: 0.511 }, { w: 1, f: 2093, to: 2093, d: 0.12, v: 0.511 }] },
   smash:       { ch: 'hit', pri: 7, seg: [{ w: 4, f: 6000, to: 400, d: 0.22, v: 0.359 }, { w: 2, f: 440, to: 110, d: 0.16, v: 0.168, par: true }] },
   hammer:      { ch: 'hit', pri: 8, seg: [{ w: 1, f: 523, to: 523, d: 0.05, v: 0.535 }, { w: 1, f: 659, to: 659, d: 0.05, v: 0.535 }, { w: 1, f: 784, to: 784, d: 0.05, v: 0.535 }, { w: 1, f: 1047, to: 1047, d: 0.14, v: 0.535 }] },
+  whiff:       { ch: 'hit', pri: 3, seg: [{ w: 4, f: 5200, to: 1600, d: 0.05, v: 0.24 }, { w: 2, f: 880, to: 620, d: 0.09, v: 0.12, par: true }] },   // 空振りでハンマーが鉄骨を打つ: 短い金属音
   swing:       { ch: 'main', pri: 3, seg: [{ w: 4, f: 1200, to: 4200, d: 0.09, v: 0.22 }] },
   swingDenied: { ch: 'ui', pri: 1, seg: [{ w: 0, f: 180, to: 180, d: 0.05, v: 0.296 }] },
   hammerEnd:   { ch: 'hit', pri: 3, seg: [{ w: 1, f: 784, to: 392, d: 0.18, v: 0.307, curve: 'step', steps: 3 }] },
@@ -47,7 +48,7 @@ export const SFX = {
 // ゲームのイベント名 → 効果音名（1 イベント 1 回）
 export const EVENT_SFX = {
   jump: 'jump', boostJump: 'boostJump', land: 'land', step: 'step', climbStep: 'climb', ladderOn: 'ladderOn', ladderOff: 'ladderOn', bonk: 'bonk',
-  jumpOver: 'jumpOver', smash: 'smash', hammer: 'hammer', swing: 'swing', swingDenied: 'swingDenied', hammerEnd: 'hammerEnd',
+  jumpOver: 'jumpOver', smash: 'smash', hammer: 'hammer', swing: 'swing', whiff: 'whiff', swingDenied: 'swingDenied', hammerEnd: 'hammerEnd',
   lift: 'lift', throw: 'throw', barrelBounce: 'barrelBounce', barrelLadder: 'barrelLadder',
   device: 'device', deviceWrong: 'deviceWrong', deviceAlready: 'deviceAlready', boltHop: 'boltHop', crateOut: 'crateOut', crateDrop: 'crateDrop',
   timeWarn: 'timeWarn', checkpoint: 'checkpoint', bonus: 'checkpoint', release: 'release', grabMiss: 'grabMiss', tutorialStep: 'tutorialStep',

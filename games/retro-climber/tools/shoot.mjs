@@ -56,6 +56,14 @@ const SCENES = {
   close: { q: '?start=1&debug', w: 1920, h: 1080, dpr: 2, crop: { hero: true, w: 0.24, h: 0.24 }, run: async (p) => { await waitPlay(p, 90000);
     await p.evaluate(() => { const g = window.__game.run.g; g.player.invT = 0; g.barrels.length = 0; if (g.boss) g.boss.timer = 1e9; const x = g.player.x + 0.3, y = g.player.y; g.pops.push({ x, y: y + 0.8, n: 200, mult: 2, t: 0 }, { x, y: y + 1.35, n: 'ぎりぎり +50', mult: 1, t: 0 }); });
     await p.waitForTimeout(250); } },
+  whiff: { q: '?start=1&debug', w: 1920, h: 1080, dpr: 2, crop: { hero: true, w: 0.24, h: 0.19 }, run: async (p) => {
+    // 何もない所でハンマーを振る: 振り下ろしきった瞬間に床を打ち、小さな火花と土ぼこり、反動で跳ね返る
+    await waitPlay(p, 90000);
+    await p.evaluate(() => { const g = window.__game.run.g, pl = g.player; pl.hammerT = 8; pl.invT = 0; pl.facing = 1; g.barrels.length = 0; if (g.boss) g.boss.timer = 1e9; });
+    await p.keyboard.down('KeyF');
+    await p.evaluate(() => new Promise((ok) => { const t0 = performance.now(); const f = () => { const w = window.__game.world.hero.userData.whiffT || 0; if (w > 0 && w < 0.26 || performance.now() - t0 > 5000) { window.__game.hold(30); ok(); } else requestAnimationFrame(f); }; f(); }));
+    await p.keyboard.up('KeyF');
+    if (!(await p.evaluate(() => (window.__game.world.hero.userData.whiffT || 0) > 0))) throw new Error('空振りの反応が起きていない'); } },
   smash: { q: '?start=1&debug', w: 1920, h: 1080, dpr: 2, crop: { hero: true, w: 0.24, h: 0.19 }, run: async (p) => {
     await waitPlay(p, 90000);
     await p.evaluate(() => { const g = window.__game.run.g, pl = g.player; pl.hammerT = 8; pl.invT = 0; pl.facing = 1; g.barrels.length = 0; if (g.boss) g.boss.timer = 1e9;   /* 無敵だと点滅して写らないことがある */

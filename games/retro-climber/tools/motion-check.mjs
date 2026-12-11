@@ -301,6 +301,14 @@ const res = await page.evaluate(async () => {
       const h1 = run(mk, pose, st, [...seq(1 / 60, 60), 0.1]), r1 = run(mk, pose, st, seq(1 / 60, 66));
       const rl = run(mk, pose, st, seq(1 / 60, 120)); let rec = 0; for (let k2 = 0; k2 < 54; k2++) { if (dd({ j: hit.all[61 + k2] }, { j: rl.all[66 + k2] }) > 2) rec = (k2 + 1) / 60; }
       return [k, { at20fpsDiffDeg: diff(f20), afterHitchDiffDeg: dd(h1, r1), recoverWithin2degS: +rec.toFixed(2), hitchThen1sDiffDeg: diff(hit), nonFinite: f20.bad || hit.bad }]; })); }
+  // ---- 25. 空振り: 何にも当たらず床を打ったとき、ハンマーの跳ね返り（構え -126° を通り越す角度の最大）と手のしびれ（腕の震えの往復回数）を、当てたときと比べる
+  { const one = (wf) => { const h = makeHero(); new THREE.Scene().add(h); const near = h.userData.arms[0]; for (let i = 0; i < 20; i++) poseHero(h, { ...base, hammer: 5 }, 1 / 60);
+      for (let i = 0; i < 14; i++) poseHero(h, { ...base, hammer: 5, swingT: Math.max(0.001, 0.22 - i / 60) }, 1 / 60);
+      if (wf) h.userData.whiffT = 0.25; let over = 0, sw = 0, pd = 0; const xs = [];
+      for (let i = 0; i < 20; i++) { poseHero(h, { ...base, hammer: 5 }, 1 / 60); const x = near.sh.rotation.x; xs.push(near.hand.rotation.x); over = Math.max(over, -2.2 - x); }
+      for (let i = 2; i < xs.length; i++) { const d = xs[i] - xs[i - 1]; if (d * pd < 0) sw++; pd = d; }
+      return { overshootDeg: Math.round(over * 180 / Math.PI), wristBuzzReversals: sw, wristBuzzDeg: Math.round(Math.max(...xs.map(Math.abs)) * 180 / Math.PI) }; };
+    out.whiff = { hit: one(false), whiff: one(true) }; }
   // ---- 15. やられ: 原因と当たった向きで反応が変わるか（倒れる向き・飛ばされる距離・最高点・つぶれ）
   { const one = (c, hd) => { const h = makeHero(); new THREE.Scene().add(h); h.rotation.y = 0.62; let top = 0, dx = 0, sq = 1;
       for (let i = 0; i <= 120; i++) { h.position.set(0, 0, 0); poseHero(h, { ...base, state: 'dead', deadT: i / 60, deathCause: c, hitDir: hd }, 1 / 60); top = Math.max(top, h.userData.body.position.y); dx = h.position.x; sq = Math.min(sq, h.userData.squash); }

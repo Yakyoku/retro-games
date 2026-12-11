@@ -30,7 +30,7 @@ test('音量の測定結果: 全曲・全効果音が目標 ±1.5dB・音割れ�
   const { items } = JSON.parse(readFileSync(new URL('../progress/sound-levels.json', import.meta.url), 'utf8'));
   const loops = ['stage', 'training', 'hammer', 'title', 'conveyor', 'lift', 'summit'];
   const tgt = { step: -30, stepBelt: -30, stepLift: -30, climb: -30, ladderOn: -30, land: -30, release: -30, barrelBounce: -27, barrelLadder: -27, crateOut: -27, crateDrop: -27, boltHop: -27, ventWarn: -22, timeWarn: -23,
-    menuMove: -28, menuOk: -28, menuBack: -28, pause: -28, swingDenied: -28, grabMiss: -28, deviceAlready: -28, hammerEnd: -28, swing: -28 };
+    menuMove: -28, menuOk: -28, menuBack: -28, pause: -28, swingDenied: -28, grabMiss: -28, deviceAlready: -28, hammerEnd: -28, swing: -28, whiff: -27 };
   for (const it of items) {
     const t = it.kind === 'music' ? (loops.includes(it.name) ? -29 : -26) : (tgt[it.name] ?? -24);
     assert.ok(Math.abs(it.rmsDb - t) <= 1.5, `${it.kind} ${it.name}: ${it.rmsDb}dB（目標 ${t}）`);

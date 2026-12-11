@@ -192,7 +192,9 @@ function tickPlayer(g, inp) {
   if (p.invT > 0) p.invT = Math.max(0, p.invT - DT);
   if (p.hammerT > 0) { p.hammerT = Math.max(0, p.hammerT - DT); if (p.hammerT === 0) g.events.push({ type: 'hammerEnd' }); }
   if (p.swingCd > 0) p.swingCd = Math.max(0, p.swingCd - DT);
-  if (p.swingT > 0) p.swingT = Math.max(0, p.swingT - DT);
+  if (p.swingT > 0) { const before = p.swingT; p.swingT = Math.max(0, p.swingT - DT);
+    // 空振り: 何にも当たらないまま振り下ろしきった瞬間（ハンマーの頭が足元の前の床を打つ）。表示・音だけが使う
+    if (before > 0.055 && p.swingT <= 0.055 && !p.swingHit && p.state === 'ground') g.events.push({ type: 'whiff', x: p.x + p.facing * 0.62, y: p.y, dir: p.facing }); }
   if (p.landT > 0) p.landT = Math.max(0, p.landT - DT);
   if (p.bonkT > 0) p.bonkT = Math.max(0, p.bonkT - DT);
   if (p.grabT > 0) p.grabT = Math.max(0, p.grabT - DT);
@@ -206,7 +208,7 @@ function tickPlayer(g, inp) {
     const dev = p.state === 'ground' ? nearDevice(g) : null;
     if (dev) operateDevice(g, dev);
     else if (p.hammerT > 0 && p.state === 'ground' && p.swingCd <= 0) {
-      p.swingT = HAMMER.swing; p.swingCd = HAMMER.cooldown; g.events.push({ type: 'swing' });
+      p.swingT = HAMMER.swing; p.swingCd = HAMMER.cooldown; p.swingHit = false; g.events.push({ type: 'swing' });
     } else if (p.hammerT > 0 && p.state !== 'ground') g.events.push({ type: 'swingDenied' });
   }
 
@@ -566,6 +568,7 @@ function collide(g) {
       addScore(g, SCORE.smash, ob.cx, ob.cy + 0.6);
       g.stats.smashes++;
       g.events.push({ type: 'smash', kind: ob.kind, x: ob.cx, y: ob.cy, id: o.id, dir: g.player.facing });
+      p.swingHit = true;
       if (g.tut && ob.kind === 'barrel') g.tut.flags.smash = true;
       continue;
     }

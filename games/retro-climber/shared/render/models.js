@@ -159,6 +159,7 @@ export function makeHero() {
 export function poseHero(h, s, dt) {
   const u = h.userData; u.t += dt;
   const t = u.t, A = u.arms, L = u.legs; u.gaze = null; u.fidget = null;
+  if (u.whiffT > 0) u.whiffT = Math.max(0, u.whiffT - dt);
   if ((u.prevSwing || 0) > 0 && !(s.swingT > 0)) u.recoil = 0.22; u.prevSwing = s.swingT || 0; if (u.recoil > 0) u.recoil = Math.max(0, u.recoil - dt);
   // 関節の目標は最後に書いたものだけを、フレームの終わりに 1 回だけ追いかける（同じ関節を 2 回追うと速さが倍になって飛んでいた）
   const tgt = new Map();
@@ -371,9 +372,10 @@ export function poseHero(h, s, dt) {
       bodyY -= sm(dn) * 0.06;   // 打つ瞬間に少し沈む
     } else if (s.hammer > 0 && u.recoil > 0) {
       // 余韻: 打ったあと 0.22 秒、ハンマーが反動で跳ね上がって構えを少し通り越し、揺れて収まる。上体も起き上がる
-      const k = u.recoil / 0.22;
-      set(near.sh, -2.2 + 1.15 * k * k - Math.sin((1 - k) * Math.PI) * 0.35, 0, near.s * 0.1, 34); set(near.el, -0.25 - 0.35 * (1 - k), 0, 0, 34);
-      set(u.torso, 0.35 * k * k, 0, 0, 24); bodyY -= 0.06 * k * k;
+      const k = u.recoil / 0.22, wf = u.whiffT > 0 ? 1 : 0, buzz = 0;   // 空振り（床を打った）は跳ね返りが大きく、手がしびれて震える
+      set(near.sh, -2.2 + 1.15 * k * k - Math.sin((1 - k) * Math.PI) * (0.35 + 0.3 * wf) + buzz, 0, near.s * 0.1, 34); set(near.el, -0.25 - 0.35 * (1 - k) + buzz, 0, 0, 34);
+      set(u.torso, 0.35 * k * k - 0.12 * wf * Math.sin((1 - k) * Math.PI), 0, 0, 24); bodyY -= 0.06 * k * k;
+      if (wf) set(u.head, 0.12 * k, (tgt.get(u.head) || [0, 0])[1], Math.sin(t * 50) * 0.05 * k, 30);
     } else if (s.hammer > 0) { set(near.sh, -2.2 + Math.sin(t * 9) * 0.25, 0, near.s * 0.1); set(near.el, -0.6, 0, 0); }
     if (s.victory) {
       for (const a of A) { set(a.sh, -2.85, 0, a.s * (0.95 + Math.sin(t * 8) * 0.06)); set(a.el, -0.1, 0, 0); }   // 両腕を V の字に大きく開く（顔を隠さない・手が安全帽に入らない）
@@ -416,6 +418,8 @@ export function poseHero(h, s, dt) {
     if (d) { const o = j.rotation[a], pv = j.rotation['_v' + a] || 0; let nv = dt > 0 ? (damp(o, v, k, dt) - o) / dt : 0; nv = Math.max(pv - JOINT_MAX_ACC * dt, Math.min(pv + JOINT_MAX_ACC * dt, nv)); j.rotation[a] = o + nv * dt; j.rotation['_v' + a] = nv; }   // 1 次の追従でも加速度の上限を守る（歩き出しの 1 フレーム目に脚が飛ばない）
     else spring(j.rotation, a, v, k, dt, JOINT_MAX_ACC);
   }
+  // 空振りで床を打った手のしびれ: 手首を細かく震わせる（関節のばねを通すと震えがならされて消えるので、手に直接入れる）
+  { const nh = near; const wk = u.whiffT > 0 ? Math.min(1, u.whiffT / 0.2) : 0; for (const a of A) a.hand.rotation.x = a === nh ? Math.sin(t * 75) * 0.22 * wk : 0; }
   if (s.state !== 'dead') h.rotation.z = damp(h.rotation.z, 0, 10, dt);
   if (u.squash == null || u.squash === 0) u.squash = 1; spring(u, 'squash', squashT, 22, dt);   // つぶれもばねで（1 次の減衰だと、着地の 1 フレーム目に速さが不連続になって頭が飛んだ）
   if (u.bodyYs == null) u.bodyYs = bodyY;

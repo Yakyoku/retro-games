@@ -75,6 +75,23 @@ export function makeInteriorMaterial({ winW, winH, sillH, theme }) {
           else if (kind < 0.7) { vec2 sh = vec2((q.x - bmin.x) * 14.0, (q.y - FY) / 0.37); c = mix(vec3(0.36, 0.25, 0.16), pal(floor(sh.x) * 0.37 + floor(sh.y) * 0.21 + seed) * 0.7, step(0.12, fract(sh.y)) * step(0.1, fract(sh.x))); } // 本棚（背表紙）
           else { c = vec3(0.32, 0.22, 0.14) * (q.y > bmax.y - 0.01 ? 1.0 : 0.7); }                                                                     // 机
         }
+        /* 302 回目: 部屋の中が「単色の壁と床に家具 1 つ」で、どの窓も同じに見えた（初見 2 人の共通の中）→ 横の壁ぎわの中ほどに 2 つ目の家具を置く（部屋ごとに
+           背の高い観葉植物・フロアランプ・小さな丸テーブル代わりの台。置く側も部屋ごと）。光線と箱の交差を 1〜2 回足すだけ */
+        { float k2 = hash(seed * 53.0), sd = hash(seed * 61.0) > 0.5 ? 1.0 : -1.0, zc = -D * (0.35 + 0.3 * hash(seed * 67.0)), xc = sd * (RW * 0.5 - 0.32);
+          for (int j = 0; j < 2; j++) {
+            vec3 bn, bx; vec3 col;
+            if (k2 < 0.4) { bn = j == 0 ? vec3(xc - 0.16, FY, zc - 0.16) : vec3(xc - 0.3, FY + 0.38, zc - 0.3); bx = j == 0 ? vec3(xc + 0.16, FY + 0.38, zc + 0.16) : vec3(xc + 0.3, FY + 1.45, zc + 0.3); }
+            else if (k2 < 0.7) { bn = j == 0 ? vec3(xc - 0.03, FY, zc - 0.03) : vec3(xc - 0.2, FY + 1.3, zc - 0.2); bx = j == 0 ? vec3(xc + 0.03, FY + 1.3, zc + 0.03) : vec3(xc + 0.2, FY + 1.6, zc + 0.2); }
+            else { bn = j == 0 ? vec3(xc - 0.05, FY, zc - 0.05) : vec3(xc - 0.35, FY + 0.6, zc - 0.35); bx = j == 0 ? vec3(xc + 0.05, FY + 0.6, zc + 0.05) : vec3(xc + 0.35, FY + 0.66, zc + 0.35); }
+            vec3 a0 = (bn - ro) / rd, a1 = (bx - ro) / rd, mn = min(a0, a1), mx = max(a0, a1);
+            float n0 = max(max(mn.x, mn.y), mn.z), f0 = min(min(mx.x, mx.y), mx.z);
+            if (k2 < 0.4 && j == 1) { vec3 rr = vec3(0.3, 0.55, 0.3), oc = (ro - vec3(xc, FY + 0.95, zc)) / rr, dr = rd / rr;   // 葉は箱でなく楕円体（四角い塊に見えないように）
+              float A = dot(dr, dr), Bq = dot(oc, dr), Cq = dot(oc, oc) - 1.0, disc = Bq * Bq - A * Cq; n0 = 1e9; f0 = 0.0; if (disc > 0.0) { n0 = (-Bq - sqrt(disc)) / A; f0 = n0 + 1.0; } }
+            if (n0 < f0 && n0 > 0.0 && n0 < t) { vec3 q = ro + rd * n0;
+              if (k2 < 0.4) col = j == 0 ? vec3(0.55, 0.3, 0.2) : vec3(0.17, 0.34, 0.15) * (0.55 + 0.6 * hash(floor(q.x * 30.0) + floor(q.y * 24.0) * 7.0 + floor(q.z * 30.0) * 13.0)) * (0.7 + 0.45 * clamp((q.y - FY - 0.6) / 0.8, 0.0, 1.0));   // 鉢と葉（葉はまだらに）
+              else if (k2 < 0.7) col = j == 0 ? vec3(0.15) : vRoom.y > 0.5 ? vec3(1.6, 1.25, 0.8) : vec3(0.85, 0.8, 0.7);   // 柱と笠（点いた部屋は光る）
+              else col = j == 0 ? vec3(0.2, 0.15, 0.1) : vec3(0.5, 0.36, 0.22) * (q.y > bx.y - 0.01 ? 1.0 : 0.7);   // 脚と天板
+              c = col; t = n0; p = q; } } }
         // テレビ（机の部屋）: 奥の壁の画面が明滅して、部屋を青白く照らす
         if (kind >= 0.7) { vec3 tvc = vec3(bmin.x + 0.6, FY + 1.05, -D + 0.02); float ttv = (tvc.z - ro.z) / rd.z; vec3 q = ro + rd * ttv;
           float fl = 0.55 + 0.45 * sin(uTime * 7.0 + seed * 90.0) * sin(uTime * 2.3 + seed * 30.0);

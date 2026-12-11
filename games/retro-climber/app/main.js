@@ -169,6 +169,10 @@ function fitCamera(dt = 0) {
   // （幅全体だと縦長の画面では主人公・樽が小さく、下が余るため。左右の端より外は映さない）
   const narrow = follow && aspect < 0.8;
   if (narrow) { vw = Math.min(W + side * 2, CAM2D.portraitWidth); vh = vw / aspect; }
+  // 背の低い横長の画面（iPhone 横など。高さ 500px 未満）の「追従」は、見える高さを約 8.5m に縮めて寄り、左右も追う
+  // （高さ 13m ぶんだと主人公が 26px ほどと小さく、樽との間合いが読みにくかったため）
+  const compact = follow && !narrow && innerHeight < CAM2D.compactPx;
+  if (compact) { vh = Math.min(vh, CAM2D.compactHeight); vw = vh * aspect; if (vw > W + side * 2) { vw = W + side * 2; vh = vw / aspect; } }
   let cy = (H + topPad - bot) / 2 - 0.2;
   if (follow && vh < H + topPad + bot) {
     // 先読み: はしごを上り下りしている（高さが変わっている）向きへ最大 +1.4m／-1.0m 先を映す（上るときに次の階が早く見える）。ゆっくり追うので揺れない
@@ -189,7 +193,7 @@ function fitCamera(dt = 0) {
     if (cyB + vh / 2 - hf * vh >= H + 1.2) cy = cyB;
   }
   let cx = W / 2;
-  if (narrow && vw < W + side * 2) {
+  if ((narrow || compact) && vw < W + side * 2) {
     const p = run.g.player; if (dt) camLeadX += (((p.facing || 1) * (p.moving ? 1.2 : 0.6)) - camLeadX) * (1 - Math.exp(-1.5 * dt));   // 進む向きの先を広く映す
     const wantX = Math.max(vw / 2 - side, Math.min(W + side - vw / 2, p.x + camLeadX));
     camX = camX == null || !dt ? wantX : camX + (wantX - camX) * (1 - Math.exp(-4 * dt));

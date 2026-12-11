@@ -93,10 +93,10 @@ for (const [name, w, h] of DEVICES) for (const size of ['s', 'm', 'l']) for (con
 }
 await browser.close();
 out.ok = out.latency.jumps === out.latency.presses && out.latency.worstTicks <= 2 && !out.latency.errors.length
-  && out.touch.every((t) => t.shown && t.minSide >= 44 && t.minFont >= 12 && t.heroPx >= 24 && t.inside && !t.overlap.length && !t.errors.length);
+  && out.touch.every((t) => t.shown && t.minSide >= 44 && t.minFont >= 12 && t.heroPx >= (t.device === 'iPhone 横' ? 30 : 24) && t.inside && !t.overlap.length && !t.errors.length);
 writeFileSync(join(here, 'progress', 'input-check.json'), JSON.stringify(out, null, 1) + '\n');
 console.log('遅れ', JSON.stringify(out.latency.ticks), `最悪 ${out.latency.worstTicks} tick（${out.latency.worstMs}ms）`);
 for (const t of out.touch) console.log(t.device, t.size, t.swap ? '入替' : '', `文字 ${t.minFont}px 主人公 ${t.heroPx}px`);
-for (const t of out.touch) if (!(t.shown && t.minSide >= 44 && t.minFont >= 12 && t.heroPx >= 24 && t.inside && !t.overlap.length)) console.log('NG', t.device, t.size, t.swap ? '左右入替' : '', `最小 ${t.minSide}px`, t.inside ? '' : '画面外', t.overlap.join(','), t.shown ? '' : '非表示');
+for (const t of out.touch) if (!(t.shown && t.minSide >= 44 && t.minFont >= 12 && t.heroPx >= (t.device === 'iPhone 横' ? 30 : 24) && t.inside && !t.overlap.length)) console.log('NG', t.device, t.size, t.swap ? '左右入替' : '', `最小 ${t.minSide}px`, t.inside ? '' : '画面外', t.overlap.join(','), t.shown ? '' : '非表示');
 console.log(out.ok ? 'OK' : 'NG');
 process.exit(out.ok ? 0 : 1);

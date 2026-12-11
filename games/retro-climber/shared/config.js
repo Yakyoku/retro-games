@@ -51,7 +51,7 @@ export const CLOSE = { margin: 0.3 };
 // 連続跳び越し: 前の跳び越しから window 秒以内に次を跳び越すと倍率が上がる（最大 max 倍）。ミスで切れる
 export const COMBO = { window: 4.0, max: 4 };
 // 2D のカメラ: 縦長の画面（幅/高さ < 0.8）の「追従」で映す幅（m）。面の幅（16m＋余白）より狭くして主人公を大きく映す
-export const CAM2D = { portraitWidth: 10 };
+export const CAM2D = { portraitWidth: 10, compactPx: 500, compactHeight: 8.5 };   // 縦長の追従で映す幅（m）／背の低い横長の画面（px 未満）の追従で映す高さ（m）
 
 export const LIFE = { invuln: 2.0, dyingTime: 2.0, safeRadius: 3.2, minRestoreTime: 45 };
 

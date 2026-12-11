@@ -43,6 +43,11 @@ const SCENES = {
     await p.waitForTimeout(5000);
     // ゴールの 1 階下にいるので、曲の盛り上げ（audio.climax）が入っている
     if (!(await p.evaluate(() => window.__game.audio.climaxOn))) throw new Error('ゴールの 1 階下なのに曲の盛り上げが入っていない'); } },
+  // 背の低い横長の画面（iPhone 横）の追従: 高さ約 8.5m に寄り、左右も追う
+  iphoneland: { q: '?start=1&debug', w: 844, h: 390, dpr: 2, run: async (p) => { await waitPlay(p); await p.evaluate(() => { const g = window.__game.run.g; g.player.invT = 0; if (g.boss) g.boss.timer = 1e9; g.barrels.length = 0; });
+    await p.keyboard.down('ArrowRight'); await p.waitForTimeout(1500); await p.keyboard.up('ArrowRight'); await p.waitForTimeout(1500);
+    const vh = await p.evaluate(() => { const c = window.__game.cam; return c.top - c.bottom; });
+    if (!(vh < 11.5)) throw new Error('iPhone 横の追従で寄っていない（見える高さ ' + vh.toFixed(1) + 'm）'); } },
   // 縦長の画面（iPhone 縦）: 画面の右の外から転がってくる樽を「樽 ▶」で知らせる
   edgebarrel: { q: '?start=1&debug', w: 390, h: 844, dpr: 2, run: async (p) => { await waitPlay(p);
     await p.evaluate(() => { const G = window.__game, g = G.run.g, pl = g.player; pl.invT = 1e9; if (g.boss) g.boss.timer = 1e9; g.barrels.length = 0;

@@ -98,11 +98,11 @@ namespace SkywardRuins
                 row.rt = UIF.Rect("Row" + i, panel, new Vector2(0, 1), new Vector2(1, 1), new Vector2(20, -(y + rowH)), new Vector2(-20, -y));
                 if (it.adjust != null)
                 {
-                    row.left = UIF.Btn(row.rt, "◀", 30, () => { sel = idx; it.adjust(-1); Click(); textAt = -1f; }, "Left"); Anchor(row.left, 0, 0, 0, 0.14f);
-                    row.right = UIF.Btn(row.rt, "▶", 30, () => { sel = idx; it.adjust(1); Click(); textAt = -1f; }, "Right"); Anchor(row.right, 0.86f, 0, 1, 0);
-                    row.main = UIF.Btn(row.rt, "", 28, () => { sel = idx; if (it.confirm != null) it.confirm(); else it.adjust(1); Click(); textAt = -1f; }, "Main"); Anchor(row.main, 0.155f, 0, 0.845f, 0);
+                    row.left = UIF.Btn(row.rt, "◀", 30, () => { sel = idx; it.adjust(-1); Click(); textAt = -1f; }, "Left"); Anchor(row.left, 0, 0.14f);
+                    row.right = UIF.Btn(row.rt, "▶", 30, () => { sel = idx; it.adjust(1); Click(); textAt = -1f; }, "Right"); Anchor(row.right, 0.86f, 1);
+                    row.main = UIF.Btn(row.rt, "", 28, () => { sel = idx; if (it.confirm != null) it.confirm(); else it.adjust(1); Click(); textAt = -1f; }, "Main"); Anchor(row.main, 0.155f, 0.845f);
                 }
-                else { row.main = UIF.Btn(row.rt, "", 28, () => { sel = idx; it.confirm?.Invoke(); Click(); textAt = -1f; }, "Main"); Anchor(row.main, 0, 0, 1, 0); }
+                else { row.main = UIF.Btn(row.rt, "", 28, () => { sel = idx; it.confirm?.Invoke(); Click(); textAt = -1f; }, "Main"); Anchor(row.main, 0, 1); }
                 row.label = row.main.GetComponentInChildren<Text>();
                 rows.Add(row);
                 y += rowH + 8;
@@ -119,7 +119,9 @@ namespace SkywardRuins
             t.fontSize = keep; return h;
         }
         static void Place(RectTransform rt, float top, float height) { rt.anchorMin = new Vector2(0, 1); rt.anchorMax = new Vector2(1, 1); rt.offsetMin = new Vector2(24, -(top + height)); rt.offsetMax = new Vector2(-24, -top); }
-        static void Anchor(Button b, float x0, float y0, float x1, float y1) { var rt = (RectTransform)b.transform; rt.anchorMin = new Vector2(x0, 0); rt.anchorMax = new Vector2(x1, 1); rt.offsetMin = Vector2.zero; rt.offsetMax = Vector2.zero; }
+        // 行の中の横の範囲 x0〜x1（0〜1）に置く。縦は行いっぱい。以前は (x0, y0, x1, y1) の 4 つを取り y を使っていなかったため、
+        // ◀ を (0, 0, 0, 0.14) と書いて幅 0 になり、設定の ◀ がマウス・タッチで押せなかった（実ビルドの撮影で発見）
+        static void Anchor(Button b, float x0, float x1) { var rt = (RectTransform)b.transform; rt.anchorMin = new Vector2(x0, 0); rt.anchorMax = new Vector2(x1, 1); rt.offsetMin = Vector2.zero; rt.offsetMax = Vector2.zero; }
         static void Click() { if (AudioDirector.Instance != null) AudioDirector.Instance.Play("ui_select"); }
 
         // 表示中のメニューは毎フレーム呼ばれる。行の並べ直しは見える範囲・選択が変わった時だけ、

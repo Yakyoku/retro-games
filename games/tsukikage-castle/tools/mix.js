@@ -105,3 +105,25 @@ export function phone(song, filter, { sr = 16000, hp = 400, sec = 20 } = {}) {
   for (let i = 0; i < n; i++) { const x = (L[i] + R[i]) / 2; y1 = a * (y1 + x - x1); x1 = x; y2 = a * (y2 + y1 - x2); x2 = y1; if (i >= sr * skip) s += y2 * y2; }
   return 10 * Math.log10(s / (n - Math.floor(sr * skip)) + 1e-12);
 }
+
+// 合図どうしの見分けやすさ（耳の代わりの測定・2026-12-12 の方法の切り替え）: 合図の音を 16kHz で鳴らし、
+// ①Bark に近い 18 帯の音色の形（各帯の dB から全体の平均を引いた形）②時間の形（0.6 秒を 12 区間に分けた RMS の dB、頂点で正規化）③鳴っている長さ
+// の 3 つで、2 つの音の違いを dB の二乗平均で出す。違いが小さい組は聞き分けにくい
+const CB = [100, 200, 300, 400, 510, 630, 770, 920, 1080, 1270, 1480, 1720, 2000, 2320, 2700, 3150, 3700, 4400, 5300, 6400, 7700];
+const featCache = {};
+export function cueFeature(ids) {
+  const key = [].concat(ids).join('+'); if (featCache[key]) return featCache[key];
+  const x = render((sy) => { for (const id of [].concat(ids)) sy.playSfx(SFX[id]); }, 0.8);
+  let pk = 0; for (const v of x) pk = Math.max(pk, Math.abs(v)); let end = N; for (let i = x.length - 1; i >= 0; i--) if (Math.abs(x[i]) > pk * 0.0316) { end = Math.max(N, i + 1); break; }
+  const e = new Array(CB.length - 1).fill(0); let w = 0;
+  for (let o = 0; o + N <= end; o += N / 2) { w++; const re = new Float64Array(N); for (let i = 0; i < N; i++) re[i] = x[o + i] * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / N)); const [r, im] = fft(re); for (let k = 1; k < N / 2; k++) { const f = k * SR / N, p2 = r[k] * r[k] + im[k] * im[k]; for (let j = 0; j < e.length; j++) if (f >= CB[j] && f < CB[j + 1]) { e[j] += p2; break; } } }
+  const db = e.map((v) => 10 * Math.log10(v / Math.max(1, w) + 1e-12)), top = Math.max(...db), spec0 = db.map((v) => Math.max(v, top - 40)), mean = spec0.reduce((a, b) => a + b, 0) / spec0.length, spec = spec0.map((v) => v - mean);
+  const seg = Math.floor(SR * 0.6 / 12), env = []; for (let k = 0; k < 12; k++) { let q = 0; for (let i = k * seg; i < (k + 1) * seg; i++) q += (x[i] || 0) ** 2; env.push(10 * Math.log10(q / seg + 1e-12)); }
+  const etop = Math.max(...env), envN = env.map((v) => Math.max(v - etop, -40));
+  return (featCache[key] = { spec, env: envN, len: end / SR });
+}
+const rms = (a, b) => Math.sqrt(a.reduce((s, v, i) => s + (v - b[i]) ** 2, 0) / a.length);
+export function cueDistance(a, b) {
+  const A = cueFeature(a), B = cueFeature(b);
+  return { spec: rms(A.spec, B.spec), env: rms(A.env, B.env), len: Math.abs(A.len - B.len), d: Math.hypot(rms(A.spec, B.spec), 0.5 * rms(A.env, B.env), 20 * Math.abs(A.len - B.len)) };
+}

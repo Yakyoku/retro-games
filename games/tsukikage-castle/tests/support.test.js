@@ -687,3 +687,13 @@ test('タイトルの文字はスマホで 10 CSS px まで大きくし、案内
   assert.match(src, /\(app\.screen === 'zukan' \|\| isTitle\) && opt\.cssPx/, 'タイトルの項目も');
   assert.match(src, /    if \(opt\.cssPx\) \{ ctx\.font = `600 \$\{hz\}px/, '案内の行はタイトルでも幅に収める');
 });
+
+// 耳の代わりの測定（2026-12-12 の方法の切り替え）: ボスの合図の音どうしが聞き分けられる。音色の形（18 帯）・時間の形・長さの違い（tools/mix.js の cueDistance）が
+// どの組でも 5.5 以上（直す前は 叩きつけと薙ぎ払い 3.8・突進と急降下 4.9）
+test('ボスの合図の音は種類どうしで聞き分けられる（音色・時間の形・長さの違いがどの組でも 5.5 以上）', async () => {
+  const { cueDistance } = await import('../tools/mix.js');
+  const cues = [...new Set(Object.values(BOSS_CUE))];
+  let worst = { d: Infinity };
+  for (let i = 0; i < cues.length; i++) for (let j = i + 1; j < cues.length; j++) { const r = cueDistance(cues[i], cues[j]); if (r.d < worst.d) worst = { ...r, a: cues[i], b: cues[j] }; }
+  assert.ok(worst.d >= 5.5, `いちばん近い組 ${worst.a}・${worst.b} ${worst.d.toFixed(1)}`);
+});

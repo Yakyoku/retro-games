@@ -1,0 +1,972 @@
+{
+  "at": "2026-12-11T20:07:41.241Z",
+  "minutes": 30,
+  "errors": [],
+  "samples": [
+    {
+      "sec": 0,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 9.6,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 15,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 9.1,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 31,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 8.7,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 45,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 8.9,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 60,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 9.3,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 76,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 9.5,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 91,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 9.3,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 106,
+      "flow": "title",
+      "wasmMB": 64,
+      "jsHeapMB": 9.7,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 120,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 9.6,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 136,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 9.9,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 150,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 10.2,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 165,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 10.5,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 182,
+      "flow": "result",
+      "wasmMB": 64,
+      "jsHeapMB": 10.1,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 195,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 9.2,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 210,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 9.4,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 226,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 9.6,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 240,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 9.7,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 256,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 10,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 271,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 10.1,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 285,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 10.2,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 301,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 10,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 317,
+      "flow": "result",
+      "wasmMB": 64,
+      "jsHeapMB": 10.4,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 330,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 10.4,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 346,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 9.1,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 362,
+      "flow": "title",
+      "wasmMB": 64,
+      "jsHeapMB": 9.3,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 375,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 9.3,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 390,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 9.6,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 406,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 9.7,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 421,
+      "flow": "title",
+      "wasmMB": 64,
+      "jsHeapMB": 9.9,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 435,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 10.4,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 454,
+      "flow": "title",
+      "wasmMB": 64,
+      "jsHeapMB": 10.6,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 465,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 10.4,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 480,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 10.6,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 496,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 10.8,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 511,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 9.8,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 525,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 9.8,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 541,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 10,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 555,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 10.1,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 570,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 9.6,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 586,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 9.9,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 600,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 9.9,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 615,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 10.1,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 632,
+      "flow": "title",
+      "wasmMB": 64,
+      "jsHeapMB": 10.4,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 645,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 10.4,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 660,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 11.1,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 676,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 10.1,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 691,
+      "flow": "title",
+      "wasmMB": 64,
+      "jsHeapMB": 10.9,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 705,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 10.9,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 721,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 10.4,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 735,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 10.9,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 750,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 11.2,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 766,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 10.6,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 781,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 10.8,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 795,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 10.9,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 812,
+      "flow": "result",
+      "wasmMB": 64,
+      "jsHeapMB": 11.1,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 826,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 11.2,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 840,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 9.8,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 856,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 9.9,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 871,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 10.1,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 888,
+      "flow": "title",
+      "wasmMB": 64,
+      "jsHeapMB": 10.4,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 901,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 10.3,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 916,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 10.5,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 930,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 10.5,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 946,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 10.7,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 962,
+      "flow": "title",
+      "wasmMB": 64,
+      "jsHeapMB": 10.8,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 975,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 10.9,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 991,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 11.1,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 1005,
+      "flow": "title",
+      "wasmMB": 64,
+      "jsHeapMB": 11.5,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 1020,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 11.6,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 1036,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 11.1,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 1050,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 11.8,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 1065,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 11.2,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 1081,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 11.5,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 1095,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 11.5,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 1110,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 11.6,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 1126,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 11.8,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 1140,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 11.7,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 1155,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 11.9,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 1171,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 10.4,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 1185,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 10.4,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 1200,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 10.5,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 1216,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 10.6,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 1230,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 10.6,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 1245,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 10.7,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 1261,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 10.9,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 1276,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 11.1,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 1290,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 11.1,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 1306,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 11.1,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 1321,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 11.3,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 1337,
+      "flow": "title",
+      "wasmMB": 64,
+      "jsHeapMB": 11.3,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 1351,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 10.9,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 1366,
+      "flow": "result",
+      "wasmMB": 64,
+      "jsHeapMB": 10.5,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 1380,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 10.5,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 1396,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 10.7,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 1410,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 10.7,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 1426,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 10.9,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 1441,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 11,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 1455,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 11,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 1471,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 11.2,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 1485,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 11.2,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 1500,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 12.1,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 1518,
+      "flow": "title",
+      "wasmMB": 64,
+      "jsHeapMB": 13.6,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 1530,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 12.7,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 1545,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 13,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 1560,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 12.5,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 1576,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 12.7,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 1590,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 12.8,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 1608,
+      "flow": "title",
+      "wasmMB": 64,
+      "jsHeapMB": 13.1,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 1621,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 13,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 1635,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 13.1,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 1651,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 13.1,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 1666,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 12,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 1680,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 12,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 1696,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 11.4,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 1711,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 11.6,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 1725,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 11.7,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 1742,
+      "flow": "title",
+      "wasmMB": 64,
+      "jsHeapMB": 11.8,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 1756,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 11.9,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 1770,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 11.8,
+      "dom": 49,
+      "errors": 0
+    },
+    {
+      "sec": 1786,
+      "flow": "playing",
+      "wasmMB": 64,
+      "jsHeapMB": 11.9,
+      "dom": 49,
+      "errors": 0
+    }
+  ],
+  "restarts": 83,
+  "flowChanges": 126,
+  "jsHeapSlopeMBperMin": 0.11,
+  "wasmGrowMB": 0,
+  "errorCount": 0
+}

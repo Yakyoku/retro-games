@@ -16,7 +16,7 @@ const THEME = {
   day:      { frame: 0xdfe3e6, sill: 0xe8e1d2, pipe: 0x7c8a6e, trim: 0xf1eadb },
   dusk:     { frame: 0x3c3a3a, sill: 0xcfc2ad, pipe: 0x5b4f48, trim: 0xd9c6a8 },
   night:    { frame: 0x2f3338, sill: 0x9aa0a6, pipe: 0x404850, trim: 0x7d848c },
-  tower:    { frame: 0xb8c2cc, sill: 0xd5dbe0, pipe: 0x8f9aa5, trim: 0xe9eef2 },
+  tower:    { frame: 0x3a424b, sill: 0xc9d1d8, pipe: 0x8f9aa5, trim: 0xb9c2cb, metalTrim: true },   // 227 回目: カーテンウォール（濃い窓枠・銀の方立てと帯）
 };
 
 function roundedRect(w, h, r) {
@@ -83,7 +83,7 @@ export class BuildingView {
     const texSize = quality.wallTex;
     const wt = makeWallTextures(theme, { size: texSize, colW: COL_W, floorH: FLOOR_H, win: WIN, seed: st.seed });
     for (const t of [wt.map, wt.normalMap, wt.roughnessMap]) t.anisotropy = quality.aniso;
-    this.wallMat = new THREE.MeshStandardMaterial({ map: wt.map, normalMap: wt.normalMap, roughnessMap: wt.roughnessMap, roughness: 1, metalness: 0, normalScale: new THREE.Vector2(1.2, 1.2), envMap, envMapIntensity: theme === 'night' ? 0.9 : 0.5 });
+    this.wallMat = new THREE.MeshStandardMaterial({ map: wt.map, normalMap: wt.normalMap, roughnessMap: wt.roughnessMap, roughness: 1, metalness: theme === 'tower' ? 0.5 : 0, normalScale: new THREE.Vector2(1.2, 1.2), envMap, envMapIntensity: theme === 'night' ? 0.9 : theme === 'tower' ? 1.3 : 0.5 });
     // 側面と背面: 同じ素材を建物の大きさに合わせてくり返す（引きのばさない）
     const sideMat = this.wallMat.clone(); sideMat.color = new THREE.Color(0.8, 0.8, 0.82);
     for (const k of ['map', 'normalMap', 'roughnessMap']) { const t = wt[k].clone(); t.needsUpdate = true; t.repeat.set(Math.max(1, Math.round(W / wt.repeatW)), top / wt.repeatH); sideMat[k] = t; }
@@ -109,7 +109,7 @@ export class BuildingView {
     bandGeo.rotateY(-Math.PI / 2); bandGeo.translate((W + 0.2) / 2, 0, 0);   /* 帯は壁から前へ 0.11m 出す（以前は +90° 回していて帯が壁の中へ伸び、外からは壁と同じ面の色の帯にしか見えず、階の帯の保持点に指をかける縁がなかった＝176 回目の光線の計測） */ bandGeo.deleteAttribute('uv');
     for (let f = 1; f < b.floors; f++) bands.push(place(bandGeo, 0, f * FLOOR_H - 0.08, 0, 0, 0, 0));
     for (let bi = 0; bi <= b.cols; bi++) pil.push(place(bevelBox(0.16, top, 0.05, 0.01), edgeX(st, bi), top / 2, 0.025));
-    const trimMat = new THREE.MeshStandardMaterial({ color: th.trim, roughness: 0.75, metalness: 0, envMap, envMapIntensity: 0.4 });
+    const trimMat = new THREE.MeshStandardMaterial({ color: th.trim, roughness: th.metalTrim ? 0.4 : 0.75, metalness: th.metalTrim ? 0.6 : 0, envMap, envMapIntensity: th.metalTrim ? 0.7 : 0.4 });
     const bandMesh = new THREE.Mesh(mergeGeometries([...bands, ...pil.map((g) => { g.deleteAttribute('uv'); return g; })]), trimMat); bandMesh.castShadow = true; bandMesh.receiveShadow = true; this.group.add(bandMesh);
     // 3. 窓（InstancedMesh）
     const wins = b.windows, n = wins.length;

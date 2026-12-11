@@ -21,7 +21,7 @@ export const THEME_WALL = {
   day:      { base: [214, 200, 176], joint: 0.6, stain: 0.35, tile: true, tileCol: [228, 214, 190] },
   dusk:     { base: [176, 120, 96],  joint: 0.7, stain: 0.30, brick: true },
   night:    { base: [120, 124, 132], joint: 0.6, stain: 0.45, wet: true },
-  tower:    { base: [200, 206, 212], joint: 0.4, stain: 0.15, panel: true },
+  tower:    { base: [74, 84, 94], joint: 0.3, stain: 0.05, panel: true, glassy: true },   // 227 回目: 窓の間を濃い青灰の反射ガラス（スパンドレル）に。明るい灰色の金属パネルでは 1 棟目のタイル張りと見分けがつかなかった
 };
 
 // 外壁のテクスチャ一式: map（色）, normalMap, roughnessMap。1 枚が「窓 2 列 × 2 階」（ばらつきのため 4 区画ぶん）
@@ -47,7 +47,7 @@ export function makeWallTextures(theme, { size = 2048, colW, floorH, win, seed =
       if (gx < 0.035 || gy < 0.07) { h -= 0.18; c = c.map((k) => k * 0.82); r = 0.95; } else { c = c.map((k, i) => k * 0.6 + (T.tileCol[i] / 255) * 0.4 * (0.9 + 0.2 * n1(Math.floor(tx) * 3.1, Math.floor(ty) * 1.7))); r = 0.55 + 0.2 * fine; } }
     if (T.brick) { const by = ((H - y) / ppm) / 0.075, row = Math.floor(by), bx = (x / ppm) / 0.23 + (row % 2) * 0.5; const gx = Math.abs(bx - Math.round(bx)), gy = Math.abs(by - Math.round(by));
       if (gx < 0.05 || gy < 0.1) { h -= 0.25; c = [0.62, 0.58, 0.52]; r = 0.97; } else { const t = n1(Math.floor(bx) * 5.3, row * 2.1); c = c.map((k) => k * (0.8 + 0.35 * t)); } }
-    if (T.panel) { const px = (x / ppm) % (colW / 2), py = ((H - y) / ppm) % (floorH / 2); if (px < 0.012 || py < 0.012) { h -= 0.3; c = c.map((k) => k * 0.6); r = 0.6; } else { r = 0.35 + 0.15 * big; } }
+    if (T.panel) { const px = (x / ppm) % (colW / 2), py = ((H - y) / ppm) % (floorH / 2); if (px < 0.012 || py < 0.012) { h -= 0.3; c = T.glassy ? [0.55, 0.58, 0.62] : c.map((k) => k * 0.6); r = 0.6; } else { r = T.glassy ? 0.1 + 0.06 * big : 0.35 + 0.15 * big; if (T.glassy) h = 0.5 + (fine - 0.5) * 0.03; } }
     // 階の目地（打継ぎ）と、区画の継ぎ目
     if (my < 0.025 || mx < 0.012) { h -= 0.35 * T.joint; c = c.map((k) => k * (1 - 0.3 * T.joint)); r = 0.95; }
     // 雨だれ: 窓台の両端から下へ伸びる汚れ

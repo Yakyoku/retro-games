@@ -11,7 +11,7 @@ import { makeFrameClock } from '../../shared/frame-clock.js';
 import { loadAudio, EVENT_SFX } from '../../shared/audio-safe.js';
 import { DIFFICULTIES, DIFFICULTY_IDS, RULES, TUNE3D as T } from '../../shared/config.js';
 import { STAGES_3D } from '../../shared/stages.js';
-import { makeScore, stepLanded, jogBob, makeKick, kickHit, kickStep, camKick, CAM_KICK } from '../../shared/rules.js';
+import { makeScore, stepLanded, jogBob, makeKick, kickHit, kickStep, camKick, CAM_KICK, fpDeathPose, smoothRange } from '../../shared/rules.js';
 const KICK = makeKick(); // 送気の手首のはね
 import * as save from '../../shared/save.js';
 
@@ -612,7 +612,9 @@ renderer.setAnimationLoop((now, frame) => {
     const jb = REDUCE_MOTION ? { x: 0, y: 0 } : jogBob(bobS.dist, bobS.still);
     rig.position.set(g.player.x, 0, g.player.z); rig.rotation.set(0, 0, 0);
     camK.t += dt; const ck = REDUCE_MOTION ? { y: 0, pitch: 0 } : camKick(camK.t, camK.amp);
-    camera.position.set(Math.cos(yaw) * jb.x, T.eye + jb.y + ck.y, -Math.sin(yaw) * jb.x); camera.rotation.set(pitch + ck.pitch, yaw, 0, 'YXZ');
+    // 自走 176 回目: やられると頭がはじかれ、傾きながら膝から崩れて沈む（動きを減らす設定では沈みだけを半分に）
+    const dp = g.phase === 'miss' ? fpDeathPose(g.phaseT, g.player.cause, (g.lives | 0) % 2 ? -1 : 1) : null, dk = REDUCE_MOTION ? 0.5 : 1;
+    camera.position.set(Math.cos(yaw) * jb.x, T.eye + jb.y + ck.y + (dp ? dp.y * dk : 0), -Math.sin(yaw) * jb.x); camera.rotation.set(pitch + ck.pitch + (dp && !REDUCE_MOTION ? dp.pitch : 0), yaw, dp && !REDUCE_MOTION ? dp.roll : 0, 'YXZ');
   }
   if (!xr && !g) { rig.position.set(0, 0, 0); }
   // 道具の位置
@@ -624,7 +626,9 @@ renderer.setAnimationLoop((now, frame) => {
     // クリア時: ノズルを掲げて回す（勝ちのポーズ）
     if (g && (g.phase === 'clear' || g.phase === 'done')) { const k = Math.min(1, g.phaseT / 0.35), e = 1 - (1 - k) * (1 - k);
       world.nozzle.position.set(nozX - 0.07 * e, -0.16 + 0.17 * e + Math.sin(g.phaseT * 9) * 0.012 * e, -0.36 - 0.04 * e);
-      world.nozzle.rotation.set(0.08 + 1.05 * e, 0.12, -0.25 * e + Math.sin(g.phaseT * 7) * 0.18 * e); world.nozzle.rotateZ(g.phaseT * 6 * e); } world.nozzle.visible = !!g && mode === 'play'; }
+      world.nozzle.rotation.set(0.08 + 1.05 * e, 0.12, -0.25 * e + Math.sin(g.phaseT * 7) * 0.18 * e); world.nozzle.rotateZ(g.phaseT * 6 * e); }
+    // 自走 176 回目: やられると手が力なく下へ落ち、ノズルが傾く（以前は構えたままだった）
+    if (g && g.phase === 'miss' && !REDUCE_MOTION) { const k = smoothRange(0.1, 0.7, g.phaseT); world.nozzle.position.y -= 0.14 * k * k; world.nozzle.position.x += 0.03 * k; world.nozzle.rotation.x -= 0.7 * k; world.nozzle.rotation.z -= 0.5 * k; } world.nozzle.visible = !!g && mode === 'play'; }
   else world.nozzle.visible = true;
   if (g) {
     const handPos = new THREE.Vector3(); world.nozzle.localToWorld(handPos.copy(world.nozzle.userData.muzzle));

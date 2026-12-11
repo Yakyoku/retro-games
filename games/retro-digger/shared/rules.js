@@ -784,3 +784,20 @@ export function gloatJoy(ct, off = 0) {
   const joy = smoothRange(0.15, 0.4, ct);
   return { joy, hop: Math.abs(Math.sin(ct * 9 + off * 2.3)) * 0.1 * joy };
 }
+
+// 12/11: 3D（デスクトップ一人称）のやられ。以前は視点が止まったまま暗くなるだけだった。
+// 当たった瞬間に頭がはじかれて上を向き（0.12 秒）、横に傾きながら膝が落ちるように沈み（0.15〜0.85 秒）、
+// 床に着くと小さく弾んで止まり、うつむく。岩につぶされたときは低く速く沈む。VR では使わない（酔うため暗転のみ）
+// t はやられてからの秒、side は傾く向き（±1）。戻り値 y（目の高さの差 m・下が負）、pitch・roll（ラジアン）
+export function fpDeathPose(t, cause = 'enemy', side = 1) {
+  if (!(t >= 0)) return { y: 0, pitch: 0, roll: 0 };
+  const crush = cause === 'rock', depth = crush ? 0.85 : 0.6, t1 = crush ? 0.45 : 0.85;
+  const knock = t < 0.12 ? Math.sin((t / 0.12) * Math.PI / 2) : Math.exp(-(t - 0.12) * 9); // はじかれ: 速く出て、すぐ抜ける
+  const fall = smoothRange(0.15, t1, t), k = fall * fall; // 膝が抜けるように、だんだん速く沈む
+  const bounce = t > t1 ? Math.exp(-(t - t1) * 10) * Math.sin((t - t1) * 28) * 0.04 : 0; // 床に着いて小さく弾む
+  return {
+    y: -depth * k + bounce,
+    pitch: (crush ? 0.08 : 0.22) * knock - 0.38 * smoothRange(0.3, t1 + 0.35, t),
+    roll: side * (0.1 * knock + 0.3 * smoothRange(0.1, t1 + 0.1, t)),
+  };
+}

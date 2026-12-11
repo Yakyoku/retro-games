@@ -271,7 +271,7 @@ export class World {
     }
     const pipOk = flat && !view.noPip;   /* 小窓はプレイ中の通常画面だけ（タイトルの実演や結果画面には出さない） */
     this.pip = pipOk && !(view.sinceHit < 1.8) ? pipNext : null;   /* 当たった直後は「何が・どこに」の文が同じ場所に出るので、小窓は出さない */
-    for (let i = 0; i < hz.win.length && ri < this.residents.length; i++) { const w = hz.win[i]; if (w.resident && w.state === 'closing' && Math.abs(b.windows[i].y - P.body.y) < 8) { const wx = b.windows[i].x, bot = b.windows[i].y + WIN.y0 + (1 - w.close) * (WIN.y1 - WIN.y0 - 0.08) + 0.02; /* ガラス戸の下の桟（building.js の updateSashes と同じ式） */ useRes(wx, b.windows[i].y + WIN.y0 - 0.2 + Math.max(0, 0.6 - w.close) * 0.65, -0.2, 'close', w.close, i, { /* 高い位置の桟には背伸びして手を伸ばす */ L: V(wx - 0.28, bot, -0.02), R: V(wx + 0.28, bot, -0.02) }); } }
+    for (let i = 0; i < hz.win.length && ri < this.residents.length; i++) { const w = hz.win[i]; if (w.resident && w.state === 'closing' && Math.abs(b.windows[i].y - P.body.y) < 8 && !(flat && Math.abs(b.windows[i].x - P.body.x) < 0.75 && b.windows[i].y + WIN.y1 > P.body.y - 1.3 && b.windows[i].y + WIN.y0 < P.body.y + 0.5)) {   /* 338 回目: 主人公の体のすぐ後ろの窓で住人が窓を閉めると、体と住人が重なって前後が読めなかった（rv9 の 2 人の高・中）→ 通常画面では、体が重なる窓の住人は出さない（窓が閉まる予告の赤い線とガラス戸の動きはそのまま） */ const wx = b.windows[i].x, bot = b.windows[i].y + WIN.y0 + (1 - w.close) * (WIN.y1 - WIN.y0 - 0.08) + 0.02; /* ガラス戸の下の桟（building.js の updateSashes と同じ式） */ useRes(wx, b.windows[i].y + WIN.y0 - 0.2 + Math.max(0, 0.6 - w.close) * 0.65, -0.2, 'close', w.close, i, { /* 高い位置の桟には背伸びして手を伸ばす */ L: V(wx - 0.28, bot, -0.02), R: V(wx + 0.28, bot, -0.02) }); } }
     for (let i = 0; i < this.residents.length; i++) if (!used.has(i)) this.residents[i].group.visible = false;
     // 落下物
     const live = new Set();

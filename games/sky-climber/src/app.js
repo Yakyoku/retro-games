@@ -130,6 +130,8 @@ class App {
     on('#btn-retry', (e, b) => twice(b, () => this.retryBuilding()));
     on('#btn-next', () => this.nextBuilding());
     on('#btn-over-retry', () => this.retryBuilding(true));
+    /* 232 回目の初見の指摘: ゲームオーバーから難易度を下げる道がない → 1 段やさしくして、このビルから新しく始める */
+    on('#btn-over-easier', () => { const d = this.easierDifficulty(); if (!d || !this.run) return; const i = this.run.index; this.settings.difficulty = d; this.saveSettings(); this.syncSettingsUI?.(); this.startRun(i); });
     on('#btn-final-again', () => { this.run = null; this.show('select'); });
     on('#load-retry', () => location.reload());
     // 難易度・操作方式・画質の選択（トップと設定で共通の data-set）
@@ -222,6 +224,7 @@ class App {
     return g;
   }
   startPractice() { this.run = null; this.beginGame(this.newGame('practice', { score: 0, lives: RULES.lives }), true); }
+  easierDifficulty() { return { challenge: 'standard', standard: 'beginner' }[this.run?.difficulty] || null; }
   startRun(i) { if (this.stageLoading) return; this.run = new Run({ difficulty: this.settings.difficulty, control: this.controlKind(), startIndex: i });
     /* 新しく始めたら、前の挑戦の「続きから」は消す（古い得点・残機が残り続けないように） */
     if (this.progress.run) { this.progress.run = null; this.store.saveProgress(this.progress); }
@@ -325,6 +328,7 @@ class App {
   }
   onGameOver() {
     const g = this.game;
+    { const d = this.easierDifficulty(), b = $('#btn-over-easier'); if (b) { b.hidden = !d; if (d) b.textContent = `難易度を「${DIFFICULTY[d].ja}」にして再挑戦`; } }
     this.audio.stopMusic(0.05); this.audio.music('gameover', { loop: false });
     const isNew = this.run ? this.store.submitBest(this.run.difficulty, this.run.control, this.run.score) : false;
     this.progress.run = null; this.store.saveProgress(this.progress);
@@ -794,7 +798,7 @@ class App {
       case 'select': return P.draw({ title: 'ビル選択', buttons: BUILDINGS.map((b, i) => ({ id: 'bld:' + i, label: `${i + 1}. ${b.ja}`, sub: `${b.floors} 階・${this.progress.cleared[b.id] ? 'クリア済み・' + '★'.repeat(this.progress.stars?.[b.id]?.stars || 0) + '☆'.repeat(3 - (this.progress.stars?.[b.id]?.stars || 0)) + (this.progress.stars?.[b.id]?.time != null ? '・最速 ' + fmtTime(this.progress.stars[b.id].time) : '')  /* 平面の選択画面と同じ星の並び */ : (i === 0 || this.progress.cleared[BUILDINGS[i - 1].id] || DEBUG) ? '登れます' : '前のビルをクリア'}`, disabled: !(i === 0 || this.progress.cleared[BUILDINGS[i - 1].id] || DEBUG) })).concat(this.progress.run && BUILDINGS[this.progress.run.index] ? [{ id: 'continue', label: '続きから', sub: `${BUILDINGS[this.progress.run.index].ja}・${DIFFICULTY[this.progress.run.difficulty]?.ja ?? ''}・${this.progress.run.score.toLocaleString()} 点・残り ${this.progress.run.lives}` }] : []).concat([{ id: 'practice', label: '練習壁' }, { id: 'top', label: 'タイトルへ' }]), cols: 2, bh: 76 });
       case 'result': return P.draw({ title: $('#res-title').textContent, lines: this.vrResultLines(), buttons: [{ id: 'next', label: $('#btn-next').textContent }, { id: 'top', label: 'タイトルへ' }], cols: 2 });
       case 'final': return P.draw({ title: '4 棟すべて制覇！', sub: `${$('#fin-score').textContent} 点`, lines: $$('#fin-list li').map((l) => ({ text: l.textContent, size: 26 })).concat([{ text: $('#fin-best').textContent, color: '#ffd34a', bold: true }]), buttons: [{ id: 'select', label: 'もう一度' }, { id: 'top', label: 'タイトルへ' }], cols: 2 });
-      case 'over': return P.draw({ title: 'ゲームオーバー', sub: `${$('#over-score').textContent} 点・${$('#over-height').textContent}`, lines: [{ text: $('#over-best').textContent, color: '#ffd34a' }].concat($('#over-tip')?.textContent ? [{ text: $('#over-tip').textContent, size: 22 }] : []), buttons: [{ id: 'overretry', label: 'このビルから再挑戦' }, { id: 'top', label: 'タイトルへ' }], cols: 2 });
+      case 'over': return P.draw({ title: 'ゲームオーバー', sub: `${$('#over-score').textContent} 点・${$('#over-height').textContent}`, lines: [{ text: $('#over-best').textContent, color: '#ffd34a' }].concat($('#over-tip')?.textContent ? [{ text: $('#over-tip').textContent, size: 22 }] : []), buttons: [{ id: 'overretry', label: 'このビルから再挑戦' }].concat(this.easierDifficulty() ? [{ id: 'overeasier', label: $('#btn-over-easier').textContent }] : [], [{ id: 'top', label: 'タイトルへ' }]), cols: 2 });
       case 'top': default: return P.draw({ title: 'SKY CLIMBER VR', sub: 'VR を始めました', buttons: [{ id: 'gosetup', label: 'はじめる' }, { id: 'exitvr', label: 'VR を終了' }], cols: 2, footer: '本ゲームはClaude Codeのクラウドセッションで制作しました。' });
     }
   }
@@ -835,6 +839,7 @@ class App {
     else if (id === 'resume') this.resume();
     else if (id === 'retry') this.retryBuilding();
     else if (id === 'overretry') this.retryBuilding(true);
+    else if (id === 'overeasier') $('#btn-over-easier').click();
     else if (id === 'vrset') this.openOverlay('settings');
     this.drawVRScreen();
   }

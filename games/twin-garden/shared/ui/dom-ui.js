@@ -8,7 +8,16 @@ import { bannerModel } from './banner-lines.js';
 
 // タイトルのアカネとソラの顔（改善 197）。遊ぶ画面と同じ目・ほっぺ・にっこり口。まばたきは CSS（.eye の blink、2 人で間隔をずらす）
 // 結果の画面では気持ちの顔（改善 198）: joy は ∩ の目と大きく開いた口（クリア・新記録）、sad は下を見る目・への字・汗（ゲームオーバー）
-const EYES = (dy) => [14, 26].map((x) => `<g class="eye"><ellipse cx="${x}" cy="18" rx="4" ry="5" fill="#fff"/><circle cx="${x + 1}" cy="${19 + dy}" r="2.4" fill="#1a1410"/><circle cx="${x + 1.8}" cy="${17.6 + dy}" r=".9" fill="#fff"/></g>`).join('');
+const EYES = (dy) => [14, 26].map((x) => `<g class="eye"><ellipse cx="${x}" cy="18" rx="4" ry="5" fill="#fff"/><g class="look"><circle cx="${x + 1}" cy="${19 + dy}" r="2.4" fill="#1a1410"/><circle cx="${x + 1.8}" cy="${17.6 + dy}" r=".9" fill="#fff"/></g></g>`).join('');
+/** 黒目のずらし（改善 202。SVG の 40×40 の座標）。dx・dy は顔から見たい点への画面の差（px）。
+ * 黒目はもともと右下寄り（cx+1・cy+1）なので、左と上へ大きく・右と下へ小さく動かして白目からはみ出さない。しょんぼりの顔は下を向いているので下へは動かさない */
+export const LOOK = { near: 160, left: 1.9, right: 0.5, up: 2.0, down: 1.0 };
+export function lookOffset(dx, dy, mood = 'normal') {
+  const n = Math.hypot(dx, dy);
+  if (!(n > 0.5)) return { tx: 0, ty: 0 };
+  const k = Math.min(1, n / LOOK.near) / n, ux = dx * k, uy = dy * k;
+  return { tx: ux < 0 ? ux * LOOK.left : ux * LOOK.right, ty: uy < 0 ? uy * LOOK.up : mood === 'sad' ? 0 : uy * LOOK.down };
+}
 const CHEEKS = '<ellipse cx="9" cy="25" rx="3.2" ry="2" fill="#ff9aa8" opacity=".75"/><ellipse cx="31" cy="25" rx="3.2" ry="2" fill="#ff9aa8" opacity=".75"/>';
 const LINE = 'stroke="#1a1410" stroke-width="2" fill="none" stroke-linecap="round"';
 export function titleFace(mood = 'normal') {
@@ -103,6 +112,21 @@ export class DomUI {
     this.bannerEl = this.$('banner');
     this.bannerT = 0;
     this.cache = {};
+    // 2 人の顔の目が、指（マウス）の先を見る（改善 202。描き直しはフレームに 1 回だけ）
+    this.lookPt = null;
+    if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('pointermove', (e) => {
+      if (this.menuEl.hidden) return;
+      const first = !this.lookPt; this.lookPt = { x: e.clientX, y: e.clientY };
+      if (first) requestAnimationFrame(() => { const p = this.lookPt; this.lookPt = null; if (p) this.aimFaces(p.x, p.y); });
+    }, { passive: true });
+  }
+  /** メニューの 2 人の黒目を画面の点 (x, y) へ向ける */
+  aimFaces(x, y) {
+    for (const d of this.panel.querySelectorAll('.logo .dot')) {
+      const r = d.getBoundingClientRect(), mood = d.closest('.mood-sad') ? 'sad' : 'normal';
+      const o = lookOffset(x - (r.left + r.width / 2), y - (r.top + r.height / 2), mood);
+      d.style.setProperty('--tx', o.tx.toFixed(2)); d.style.setProperty('--ty', o.ty.toFixed(2));
+    }
   }
 
   // ───────── メニュー ─────────
@@ -138,6 +162,7 @@ export class DomUI {
     }
     const f = this.panel.querySelector('.mi.focus');
     if (f && f.scrollIntoView) f.scrollIntoView({ block: 'nearest' });
+    if (f && f.getBoundingClientRect) { const r = f.getBoundingClientRect(); this.aimFaces(r.left + Math.min(r.width / 2, 120), r.top + r.height / 2); } // 選んでいる項目を 2 人が見る（改善 202）
     if (f && f.focus) f.focus({ preventScroll: true }); // 読み上げソフトが選んでいる項目を追えるよう、本当のフォーカスも移す（キーの処理は window で受けるので変わらない）
   }
   hideMenu() { this.menuEl.hidden = true; }

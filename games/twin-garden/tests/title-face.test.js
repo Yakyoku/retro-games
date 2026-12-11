@@ -51,3 +51,30 @@ test('新記録ならゲームオーバーでもよろこび、きらめきを�
   const rm = css.match(/@media \(prefers-reduced-motion: reduce\) \{([^}]*)\}/)[1];
   assert.ok(rm.includes('.logo.record .spark'));
 });
+
+test('黒目が見たい点を向く（改善 202）: 向きが合い、どの向きでも白目からはみ出さない、近いほど小さく動く', async () => {
+  const { lookOffset, titleFace } = await import('../shared/ui/dom-ui.js');
+  assert.equal((titleFace().match(/class="look"/g) || []).length, 2);
+  assert.deepEqual(lookOffset(0, 0), { tx: 0, ty: 0 });
+  for (let a = 0; a < 360; a += 15) {
+    const dx = Math.cos(a * Math.PI / 180) * 400, dy = Math.sin(a * Math.PI / 180) * 400;
+    const o = lookOffset(dx, dy);
+    if (Math.abs(dx) > 1) assert.equal(Math.sign(o.tx), Math.sign(dx), `横 ${a}°`);
+    if (Math.abs(dy) > 1) assert.equal(Math.sign(o.ty), Math.sign(dy), `縦 ${a}°`);
+    // 黒目（中心 x+1, 19、半径 2.4）が白目（中心 x, 18、4×5）の内側: 中心の動ける範囲 1.6×2.6 の楕円に 1.15 の余裕
+    const px = 1 + o.tx, py = 1 + o.ty, e = (px / 1.6) ** 2 + (py / 2.6) ** 2;
+    assert.ok(e <= 1.15, `${a}° で白目からはみ出す ${e.toFixed(2)}`);
+    const s = lookOffset(-dx, -dy, 'sad'); assert.ok(s.ty <= 0, 'しょんぼりは下を見ない');
+  }
+  const near = lookOffset(-40, 0), far = lookOffset(-400, 0);
+  assert.ok(Math.abs(near.tx) < Math.abs(far.tx));
+});
+
+test('黒目の動きは CSS の変数で、動きを減らす設定ではすぐ切り替わる', () => {
+  const css = fs.readFileSync(new URL('../shared/ui/style.css', import.meta.url), 'utf8');
+  assert.match(css, /\.logo \.dot \.look \{ transform: translate\(calc\(var\(--tx/);
+  assert.match(css, /prefers-reduced-motion: reduce\)[^\n]*\.logo \.dot \.look \{ transition: none; \}/);
+  const src = fs.readFileSync(new URL('../shared/ui/dom-ui.js', import.meta.url), 'utf8');
+  assert.match(src, /addEventListener\('pointermove'/);
+  assert.match(src, /this\.aimFaces\(r\.left/);
+});

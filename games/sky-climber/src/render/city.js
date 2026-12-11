@@ -254,7 +254,20 @@ export class City {
       if (h > 60) this.beaconPos.push(x, h + 1.5, z);
     }
     // 両隣のビル（近景）
-    for (const sgn of [-1, 1]) { const h = heroTop * (sgn < 0 ? 0.36 : 0.28);   /* 293 回目: 0.74・0.56 では高い所の眺めでも左右が隣の壁だけで、空・地平線・遠くの街が一度も映らなかった（初見 2 人とも「高」）→ 登る棟の 3 分の 1 ほどの高さに */ push(sgn * (heroW / 2 + 14.5), -0.17, -9, 18, h, 20, 0, [0.3 + sgn * 0.2, sgn < 0 ? 0.1 : 0.5, 0.6, 0.95]); push(sgn * (heroW / 2 + 14.5), h - 0.17, -11, 8, 4, 8, 0, [0.5, 0.1, 0.5, 0.8]); }
+    for (const sgn of [-1, 1]) { const h = heroTop * (sgn < 0 ? 0.36 : 0.28);   /* 293 回目: 0.74・0.56 では高い所の眺めでも左右が隣の壁だけで、空・地平線・遠くの街が一度も映らなかった（初見 2 人とも「高」）→ 登る棟の 3 分の 1 ほどの高さに */ push(sgn * (heroW / 2 + 14.5), -0.17, -9, 18, h, 20, 0, [0.3 + sgn * 0.2, sgn < 0 ? 0.1 : 0.5, 0.6, 0.95]); push(sgn * (heroW / 2 + 14.5), h - 0.17, -11, 8, 4, 8, 0, [0.5, 0.1, 0.5, 0.8]);
+      /* 299 回目: 隣を低くした（293 回目）ので屋上が見えるようになったが、灰色の平らな板だった（見下ろし・眺め）→ 屋上の設備を置く:
+         縁の手すり壁・室外機の列・脚つきの給水塔・屋上の庭（芝とプランター）。1 つにまとめて描画は 1 回 */
+      { const cx = sgn * (heroW / 2 + 14.5), y = h - 0.17, G = [], K = [], add = (g, c) => { G.push(g); K.push(c); };
+        for (const [px, pz, w, d] of [[0, 0.95, 18, 0.25], [0, -18.95, 18, 0.25], [-8.875, -9, 0.25, 20], [8.875, -9, 0.25, 20]]) add(T(new THREE.BoxGeometry(w, 0.9, d), cx + px, y + 0.45, pz), 0xb9bcbf);
+        for (let i = 0; i < 5; i++) { add(T(new THREE.BoxGeometry(1.1, 0.8, 0.9), cx - sgn * 5.5 + (i - 2) * 1.5 * -sgn * 0.0 + (i % 2) * 0.1, y + 0.4, -1.8 - i * 1.4), 0xd9dad6); add(T(new THREE.CylinderGeometry(0.33, 0.33, 0.05, 14), cx - sgn * 5.5, y + 0.83, -1.8 - i * 1.4), 0x55585c); }
+        const tx = cx + sgn * 5, tz = -15; add(T(new THREE.CylinderGeometry(1.3, 1.3, 2.2, 16), tx, y + 2.9, tz), 0x9fb6c4); add(T(new THREE.ConeGeometry(1.35, 0.5, 16), tx, y + 4.25, tz), 0x7f97a6);
+        for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) add(T(new THREE.BoxGeometry(0.12, 1.8, 0.12), tx + a * 0.9, y + 0.9, tz + b * 0.9), 0x5d6266);
+        const gx = cx + sgn * 2.5, gz = -3.5; add(T(new THREE.BoxGeometry(6, 0.12, 4.5), gx, y + 0.06, gz), 0x6f9a4a);
+        for (const [a, b] of [[-2.6, 0], [2.6, 0]]) add(T(new THREE.BoxGeometry(0.6, 0.5, 4.2), gx + a, y + 0.25, gz + b), 0x9a6b43);
+        for (let i = 0; i < 6; i++) add(T(new THREE.IcosahedronGeometry(0.45 + (i % 3) * 0.12, 0), gx + (i < 3 ? -2.6 : 2.6), y + 0.75, gz - 1.5 + (i % 3) * 1.5), i % 2 ? 0x4f8a3a : 0x3f7a35);
+        add(T(new THREE.BoxGeometry(1.6, 0.45, 0.6), gx, y + 0.35, gz + 1.2), 0x8a6a4a);
+        const rm = new THREE.Mesh(mergeSimple(G, K), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0.1, envMap }));
+        rm.castShadow = true; rm.receiveShadow = true; this.group.add(rm); } }
     const bg = new THREE.BoxGeometry(1, 1, 1); bg.translate(0, 0.5, 0);
     const info = new Float32Array(boxes.length * 4);
     this.facadeMat = makeFacadeMaterial(theme, s);

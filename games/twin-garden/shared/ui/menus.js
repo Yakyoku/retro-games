@@ -21,6 +21,12 @@ const pct = (v) => `${Math.round(v * 100)}%`;
  * 一時停止の操作のおさらい（2D）。最後に使った道具の説明だけを出す（指で遊んでいる子にキーの名前を見せない）。
  * まだ何も使っていなければ、キー・スティック・画面の全部を出す
  */
+// キー設定の説明。指・パッドでは Esc が押せないので、ほかの項目を押すと取り消せることを案内する
+export function keysSub(dev) {
+  if (dev === 'touch' || dev === 'pad') return '[項目|こうもく]を[選|えら]んで、キーボードのキーを[押|お]す（ほかの[項目|こうもく]で[取消|とりけし]）';
+  return '[項目|こうもく]を[選|えら]んで、[新|あたら]しいキーを[押|お]す（Escで[取消|とりけし]）';
+}
+
 export function pauseHowLines(app, kr, kb) {
   const dev = app.input && app.input.lastDevice;
   if (dev === 'touch') return ['[画面|がめん]の[左|ひだり]の[指|ゆび]で[赤|あか]、[右|みぎ]の[指|ゆび]で[青|あお]を[動|うご]かす'];
@@ -104,7 +110,7 @@ export function buildMenu(app, id) {
     case 'keys': {
       const keys = app.input.keys;
       return {
-        id, title: 'キー[設定|せってい]', sub: '[項目|こうもく]を[選|えら]んで、[新|あたら]しいキーを[押|お]す（Escで[取消|とりけし]）', back: 'settings',
+        id, title: 'キー[設定|せってい]', sub: keysSub(app.input.lastDevice), back: 'settings',
         items: [
           ...Object.keys(KEY_LABELS).map((k) => ({ label: KEY_LABELS[k], kind: 'toggle', value: () => (app.capturing === k ? (app.captureBad ? 'そのキーは[使|つか]えません。[別|べつ]のキーを' : '…[押|お]してください') : keyName(keys[k])), act: () => app.captureKey(k) })),
           { label: '[初期設定|しょきせってい]に[戻|もど]す', act: () => { app.input.keys = { ...DEFAULT_KEYS }; app.store.data.settings.keys = null; app.store.save(); app.refreshMenu(); } },

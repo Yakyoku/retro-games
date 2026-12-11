@@ -124,9 +124,12 @@ export class HoldMarkers {
       const h = list[i];
       if (!h) { this.mesh.setMatrixAt(i, this.m4.makeScale(0, 0, 0)); continue; }
       const next = h.state === 'nextL' || h.state === 'nextR';
-      const s = h.s ?? (next ? 2.7 + Math.sin(t * 5) * 0.2 : h.state === 'target' || h.state === 'grab' ? 1.5 + Math.sin(t * 8) * 0.12 : 1) * (h.a ?? 1) * (h.k ?? 1);   /* h.s: つかんだ瞬間に広がる輪・h.k: 大きさの倍率（左右の輪が近いときに小さく） */
+      /* 321 回目: 輪の大きさが「距離に応じた明るさ」で変わり、大小・明暗の輪が混ざって、どれが次につかむ輪か分からなかった（rv7 の 2 人とも）→ 3 段に固定:
+         行き先＝大きな色の輪、横の行き先＝小さめの色の輪（明るさ一定）、そのほかの手がかり＝一定の大きさの小さな白い点（胴の上はさらに小さく） */
+      const side = h.state === 'sideL' || h.state === 'sideR';
+      const s = h.s ?? (next ? (2.7 + Math.sin(t * 5) * 0.2) * (h.a ?? 1) : h.state === 'target' || h.state === 'grab' ? 1.5 + Math.sin(t * 8) * 0.12 : side ? 1.15 : h.state === 'ok' ? (h.dim ? 0.3 : 0.6) : (h.a ?? 1)) * (h.k ?? 1);   /* h.s: つかんだ瞬間に広がる輪・h.k: 大きさの倍率（左右の輪が近いときに小さく） */
       this.mesh.setMatrixAt(i, this.m4.compose(new THREE.Vector3(h.x, h.y, 0.075), this.q, new THREE.Vector3(s, s, s)));
-      this.mesh.setColorAt(i, this.c.set(h.state === 'nextL' || h.state === 'pulseL' ? 0x39a8ff : h.state === 'nextR' || h.state === 'pulseR' ? 0xff8a1f : h.state === 'target' ? 0xffd34a : h.state === 'grab' ? 0x7dffb0 : h.state === 'closing' ? 0xff5a4a : 0xffffff).multiplyScalar(h.a ?? 1));
+      this.mesh.setColorAt(i, this.c.set(h.state === 'nextL' || h.state === 'pulseL' || h.state === 'sideL' ? 0x39a8ff : h.state === 'nextR' || h.state === 'pulseR' || h.state === 'sideR' ? 0xff8a1f : h.state === 'target' ? 0xffd34a : h.state === 'grab' ? 0x7dffb0 : h.state === 'closing' ? 0xff5a4a : 0xffffff).multiplyScalar(side ? 0.95 : h.state === 'ok' ? 0.8 : (h.a ?? 1)));
     }
     this.mesh.instanceMatrix.needsUpdate = true; this.mesh.instanceColor.needsUpdate = true;
   }

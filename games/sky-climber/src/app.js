@@ -692,6 +692,7 @@ class App {
       const avail = g.hz.holdAvailable(h); const w = h.win >= 0 ? g.hz.win[h.win] : null;
       const closing = w && w.active && w.state === 'closing';
       if (!avail) continue;
+      if (!this.vr && g.control !== 'direct' && !targets.has(h.id) && !closing) continue;   /* 321 回目: 通常画面のクラシック操作では、ほかの手がかりの点は出さない（行き先と横の行き先の輪で、入力ごとの行き先は分かる。点が多いと「意味の分からない灰色の丸」に見えた: rv6・rv7） */
       const d = Math.hypot(h.x - P.body.x, h.y - P.body.y - 0.3);
       out.push({ x: h.x, y: h.y, state: targets.has(h.id) ? 'target' : closing ? 'closing' : 'ok', a: Math.max(0.15, 1 - d / 1.3) * 0.75 });
       seen.add(h.id);
@@ -701,12 +702,12 @@ class App {
     const nx = g.control !== 'direct' && g.state === 'play' ? { L: c.hands.L.reach ? null : c.findTarget('L', 0, 1), R: c.hands.R.reach ? null : c.findTarget('R', 0, 1) } : {}, close = nx.L && nx.R && Math.hypot(nx.L.x - nx.R.x, nx.L.y - nx.R.y) < 0.16;
     if (g.control !== 'direct' && g.state === 'play') for (const s of ['L', 'R']) { if (c.hands[s].reach) continue; const t = nx[s]; if (t) out.unshift(close ? { x: t.x + (s === 'L' ? -0.09 : 0.09), y: t.y, state: s === 'L' ? 'nextL' : 'nextR', k: 0.78, a: 1 } : { x: t.x, y: t.y, state: s === 'L' ? 'nextL' : 'nextR', a: 1 });
       /* 横へ倒したときの行き先（左手は左、右手は右）も、小さめの輪で先に見せる */
-      const sd = c.findTarget(s, s === 'L' ? -1 : 1, 0); if (sd && (!t || sd.id !== t.id) && sd.id !== c.hands[s].hold) out.unshift({ x: sd.x, y: sd.y, state: s === 'L' ? 'pulseL' : 'pulseR', s: 1.7, a: 0.6 }); }
+      const sd = c.findTarget(s, s === 'L' ? -1 : 1, 0); if (sd && (!t || sd.id !== t.id) && sd.id !== c.hands[s].hold) out.unshift({ x: sd.x, y: sd.y, state: s === 'L' ? 'sideL' : 'sideR' }); }
     for (const p of this.pulses || []) { const k = this.pulseAge(p) / 0.32; if (k >= 0 && k < 1) out.unshift(p.side === 'X' ? { x: p.x, y: p.y, state: 'closing', s: 1.6 - k * 0.7, a: 1 - k * k } : { x: p.x, y: p.y, state: 'pulse' + p.side, s: 1.4 + k * 3.2, a: 1 - k * k }); }
     if (this.vr && g.control === 'direct') for (const s of ['L', 'R']) { const k = this.lastCtrlWorld?.[s]; if (!k) continue; const hd = g.findGrab(k); if (hd && !g.solver.hands[s].held) out.push({ x: hd.x, y: hd.y, state: 'grab', a: 1 }); }
     /* 307 回目: 輪は物の陰に隠さない描き方なので、胴の上の手がかりの輪が背中・胴の真ん中に重なり、体の形が読みにくかった（初見 2 人の共通の中）→ 胴の範囲（体の中心から横 0.26m・下 0.95m〜上 0.4m）にある輪は、
        小さな輪は 35% の大きさ（点）に、行き先の大きな輪は 0.85 倍にする（輪は 1 つの材質でまとめて描くので濃さでなく大きさで控えめにする。通常画面のみ） */
-    if (!this.vr) for (const m of out) if (Math.abs(m.x - P.body.x) < 0.26 && m.y > P.body.y - 0.95 && m.y < P.body.y + 0.4) { if (m.state === 'nextL' || m.state === 'nextR') { m.k = (m.k ?? 1) * 0.85; } else if (m.state !== 'target') m.a = (m.a ?? 1) * 0.35; }
+    if (!this.vr) for (const m of out) if (Math.abs(m.x - P.body.x) < 0.26 && m.y > P.body.y - 0.95 && m.y < P.body.y + 0.4) { if (m.state === 'nextL' || m.state === 'nextR') { m.k = (m.k ?? 1) * 0.85; } else if (m.state !== 'target') { m.a = (m.a ?? 1) * 0.35; m.dim = true; } }
     return out;
   }
 

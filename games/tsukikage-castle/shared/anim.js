@@ -241,6 +241,7 @@ function applyRest(P, u, armor) {
   if (armor) { P.armF = [lerp(P.armF[0], 0.05, s2), lerp(P.armF[1], -1.05, s2)]; P.armB = [lerp(P.armB[0], -0.05, s2), lerp(P.armB[1], -0.2, s2)]; }
   P.rest = s2;
 }
+export const LAND_RUN = { t: 0.16, sink: 0.07, lean: 0.14, head: -0.1, arm: [0.9, -0.7] }; // 着地から走りへの受け（秒・腰の沈み u・前傾・頭・腕の前後）
 export const BARE_FIDGET = { wait: 2.5, every: 5, dur: 1.4, kinds: ['rub', 'sneeze', 'peek'] };
 export function idleFidget(p) {
   if (p.state !== 'idle' || (p.lookK || 0) > 0.2 || !p.armor && p.armorT > 0 || (p.st ?? 0) > REST.after - 0.3) return null; // 片膝をつく少し前からはしない
@@ -286,7 +287,7 @@ export function mouthK(p, te, time) {
 }
 export function knightPose(p, time) {
   const P = { lean: 0, head: 0, bob: 0, hipY: BONES.thigh + BONES.shin + BONES.foot, armF: [0.1, -0.3], armB: [-0.1, -0.3], legF: [0, 0], legB: [0, 0],
-    ankF: 0, ankB: 0, blink: 0, cape: 0.25, crouch: 0, climb: false, back: false, dead: 0, hurt: 0, throwK: 0, plume: 0, squash: 1, mood: 'calm', win: 0, twist: 0, hipX: 0, peek: 0, sneeze: 0, rest: 0 };
+    ankF: 0, ankB: 0, blink: 0, cape: 0.25, crouch: 0, climb: false, back: false, dead: 0, hurt: 0, throwK: 0, plume: 0, squash: 1, mood: 'calm', win: 0, twist: 0, hipX: 0, peek: 0, sneeze: 0, rest: 0, landRun: 0 };
   const st = p.state;
   const te = p.throwT > 0 ? THROW_T - p.throwT : -1;            // 投げてからの経過秒（-1 は投げていない）
   const throwK = te >= 0 ? Math.max(0, 1 - te / 0.07) : 0;         // 手に武器が見える間（振り抜くまで）
@@ -311,7 +312,16 @@ export function knightPose(p, time) {
       const kk = 1 - ease(p.st / 0.2); P.lean += 0.28 * kk; P.bob -= 0.03 * kk; P.head += 0.12 * kk;
       P.armF[0] *= 1 + 0.6 * kk; P.armB[0] *= 1 + 0.6 * kk; P.cape += 0.3 * kk;
     }
+    // 着地から走りへ（見た目だけ）: 着いてから LAND_RUN.t 秒は膝で受けて腰を落とし、体を前へ倒して頭を上げ、両腕を広げて釣り合いを取ってから蹴り出す（強く落ちたほど深く）
+    let swing = null;
+    if ((p.prev === 'fall' || p.prev === 'jump') && (p.st ?? 1) < LAND_RUN.t) {
+      swing = [['legF', 0.04], ['legB', -0.04]].map(([key, hx]) => [key, hx, legEnd(hx, P.hipY + P.bob, P[key])]); // 腰を落としても宙の足は同じ高さに（早く床に着いて滑らない）
+      const kk = (1 - ease(p.st / LAND_RUN.t)) * Math.min(1.3, Math.max(0.5, p.landK || 1)); P.landRun = kk;
+      P.bob -= LAND_RUN.sink * kk; P.lean += LAND_RUN.lean * kk; P.head += LAND_RUN.head * kk; P.cape += 0.5 * kk;
+      P.armF = [lerp(P.armF[0], LAND_RUN.arm[0], Math.min(1, kk)), lerp(P.armF[1], -0.4, Math.min(1, kk))]; P.armB = [lerp(P.armB[0], LAND_RUN.arm[1], Math.min(1, kk)), lerp(P.armB[1], -0.4, Math.min(1, kk))];
+    }
     plantRun(P, half, P.runK, lead);
+    if (swing) for (const [key, hx, a] of swing) if (a[1] > BONES.foot + 0.005) P[key] = ikLeg(hx, P.hipY + P.bob, a[0], a[1]);
     if (p.pushK > 0) pushPose(P, ease(Math.min(1, p.pushK)), time);
     if (p.revT > 0) revPose(P, p);
     // どの瞬間もつま先が床より下に入らないように、足首の高さで下向きの角度を抑える

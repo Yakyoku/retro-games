@@ -124,7 +124,7 @@
       "name": "動き",
       "desc": "騎士と敵の動きを 32 の観点で実測して採点（足の位置の記録・グラフ・連続撮影）。点数は対象外を除いた平均の切り捨て",
       "score": 9,
-      "reason": "対象外 7 観点を除く 25 観点の平均 9.36。10 点は方向転換・ジャンプ着地・反応と重さ・カメラ・揺れ物・足音タイミング・重心・接触・待機の 9 観点、ほか 9 点。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・land-weight・land-reach・rev-pixel・throw-com・stop-steps・land-run・hit-dir・run-stride・land-idle・boss-gait・emotes-armor・pickup-grab・enemy-quirk・hit-knock・beast-joints・floor-steps・cam-follow・cape-3d",
+      "reason": "対象外 7 観点を除く 25 観点の平均 9.40。10 点は方向転換・ジャンプ着地・反応と重さ・カメラ・揺れ物・足音タイミング・重心・接触・待機・つなぎの 10 観点、ほか 9 点。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・land-weight・land-reach・rev-pixel・throw-com・stop-steps・land-run・hit-dir・run-stride・land-idle・boss-gait・emotes-armor・pickup-grab・enemy-quirk・hit-knock・beast-joints・floor-steps・cam-follow・cape-3d",
       "plan": [
         "牙獣の肩甲骨・骨盤の回転と駆け足の背骨の曲がり",
         "10 点へ: 各観点の残りの差（各 reason の「残り」）を一つずつ詰める"
@@ -176,9 +176,9 @@
         },
         {
           "name": "つなぎ",
-          "score": 9,
-          "reason": "2D・3D 共通の描く前の補間（anim.js の smoothPose）を指数から「速さを引き継ぐ臨界減衰のばね」（解析解）に。切り替わった最初のコマの関節の動きは 9〜21cm → 2〜7cm、その後の最大も多くの切り替わりで下がり（走り→跳ぶ 12.6→9.8、落ちる→走る 19.8→15.4）、追いつく時間はほぼ同じ（10〜15 コマ）。ゆっくり動き出して行き過ぎずに収まる（tests/movement.test.js で最初のコマ 10cm 未満、blend-spring）。落ちる→走る（走りながら跳んで着いた直後 15 コマ）で、接地の合わせ直しが宙の形の足を 1 コマで目標の接地の位置へ運んでいた（最大 46〜51cm/コマ、着いてから数コマ後にも 23〜27cm）。合わせ直しで足首を動かす量を 1 コマ 9cm（FIX_STEP）までにした（宙の足、または宙から着いた直後の走り）→ 着地→走りの関節の最大 18.8cm/コマで、走り続けの最大 19cm 以下（tests/movement.test.js「つなぎ（着地→走り）」で 5 通りの跳び方、land-run に直す前と後）。残り: 着地から走りへの専用のつなぎの形（膝で受けてから蹴り出す）はない",
-          "updated": "2026-12-10T00:52:45Z"
+          "score": 10,
+          "reason": "2D・3D 共通の描く前の補間（anim.js の smoothPose）を指数から「速さを引き継ぐ臨界減衰のばね」（解析解）に。切り替わった最初のコマの関節の動きは 9〜21cm → 2〜7cm、その後の最大も多くの切り替わりで下がり（走り→跳ぶ 12.6→9.8、落ちる→走る 19.8→15.4）、追いつく時間はほぼ同じ（10〜15 コマ）。ゆっくり動き出して行き過ぎずに収まる（tests/movement.test.js で最初のコマ 10cm 未満、blend-spring）。落ちる→走る（走りながら跳んで着いた直後 15 コマ）で、接地の合わせ直しが宙の形の足を 1 コマで目標の接地の位置へ運んでいた（最大 46〜51cm/コマ、着いてから数コマ後にも 23〜27cm）。合わせ直しで足首を動かす量を 1 コマ 9cm（FIX_STEP）までにした（宙の足、または宙から着いた直後の走り）→ 着地→走りの関節の最大 18.8cm/コマで、走り続けの最大 19cm 以下（tests/movement.test.js「つなぎ（着地→走り）」で 5 通りの跳び方、land-run に直す前と後）。着地から走りへは専用の受け（anim.js の LAND_RUN: 着いてから 0.16 秒、強く落ちたほど深く膝で受けて腰を最大 7cm 落とし、前へ倒して頭を上げ、両腕を広げてから蹴り出す）。腰を落としても宙の足は元の高さに保つ（そのままだと後ろの足が 2 コマ早く床に着いて 16cm 滑った）。描く腰は 0.765→0.724u まで沈み、床の足の滑り 3.0→2.5cm・床に入らない（tests/movement.test.js「つなぎ（着地→走り）の受け」、land-run-absorb に 2D ドット・ベクター・3D）",
+          "updated": "2026-12-11T08:21:47Z"
         },
         {
           "name": "接触",
@@ -307,7 +307,7 @@
           "reason": "泳ぎがない（水は落ちると死ぬ）。空を飛ぶのは夜魔だけで、羽ばたきは別の観点で見る"
         }
       ],
-      "updated": "2026-12-11T07:23:55Z"
+      "updated": "2026-12-11T08:21:47Z"
     }
   ],
   "weekend": [
@@ -3797,6 +3797,24 @@
     {
       "at": "2026-12-11T07:23:55Z",
       "note": "動き: 長く放っておくと片膝をつく（前の足を一歩運び、後ろの膝を床に、腕を膝に）。待機 9→10、平均 9.36 で 9 のまま",
+      "scores": {
+        "character": 10,
+        "art": 10,
+        "feel": 10,
+        "motion": 10,
+        "level": 10,
+        "enemies": 10,
+        "sound": 8,
+        "ui": 10,
+        "input": 10,
+        "vr": 9,
+        "perf": 9,
+        "movement": 9
+      }
+    },
+    {
+      "at": "2026-12-11T08:21:47Z",
+      "note": "動き: 走りながら着地すると膝で受けて腰を落としてから蹴り出す（宙の足は早く着かない）。つなぎ 9→10、平均 9.40 で 9 のまま",
       "scores": {
         "character": 10,
         "art": 10,

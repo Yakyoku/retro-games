@@ -943,3 +943,22 @@ test('待機（片膝）: 30 秒より長く放っておくと、前の足を一
   assert.equal(restK({ state: 'idle', st: 40, armor: true, lookK: 1 }), 0, '敵を見ている間はしない');
   assert.equal(restK({ state: 'idle', st: 5, armor: true }), 0, '立ってすぐはしない');
 });
+
+test('つなぎ（着地→走り）の受け: 走りながら着くと、膝で受けて腰を落とし前へ倒してから蹴り出し（LAND_RUN）、宙の足は早く床に着かず、床の足は滑らない', async () => {
+  const { PoseTrack, BONES, LAND_RUN } = await import('../shared/anim.js');
+  const run = (absorb) => { const g = createGame({ noEnemies: true, stage: 0 }); for (let i = 0; i < 400 && g.mode !== 'play'; i++) step(g, {});
+    const p = g.player, T = new PoseTrack(TICK); for (let i = 0; i < 40; i++) { step(g, { right: true }); T.tick(p); }
+    step(g, { right: true, jump: true }); T.tick(p); let landed = -1, prevW = null, slide = 0, minY = 9, minHip = 9, maxK = 0;
+    for (let i = 0; i < 120; i++) { step(g, { right: true, jump: i < 10 }); T.tick(p);
+      const P = T.pose(1), J = knightJoints(P, 1), w = [J.legF[1], J.legB[1]].map((a) => [p.x + a[0], a[1]]);
+      if (p.state === 'run' && landed < 0) landed = i;
+      if (landed >= 0 && i - landed < 14) { minHip = Math.min(minHip, J.hip[1]); minY = Math.min(minY, ...w.map((f) => f[1])); maxK = Math.max(maxK, knightPose(p, T.t).landRun);
+        if (prevW) w.forEach((f, k) => { if (f[1] < BONES.foot + 0.01 && prevW[k][1] < BONES.foot + 0.01) slide = Math.max(slide, Math.abs(f[0] - prevW[k][0])); }); }
+      prevW = w; }
+    return { slide, minY, minHip, maxK }; };
+  const r = run();
+  assert.ok(r.maxK > 0.5, `受けの強さ ${r.maxK}`);
+  assert.ok(r.minHip < 0.77 - LAND_RUN.sink * 0.5, `腰が沈む ${r.minHip.toFixed(3)}`);
+  assert.ok(r.minY > BONES.foot - 0.004, `足が床に入らない ${r.minY.toFixed(3)}`);
+  assert.ok(r.slide * U2M * 100 < 3, `床の足の滑り ${(r.slide * U2M * 100).toFixed(1)}cm`);
+});

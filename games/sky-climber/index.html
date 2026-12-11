@@ -209,9 +209,9 @@
   #hit-pop { z-index:6; } @media (max-height:480px) { #hit-pop { top:21%; } }   /* 操作の案内（z 5）より手前。背の低い画面では HUD の下へ */
   #hit-pop.show { animation:hitpop 1.8s ease forwards; } @keyframes hitpop { 0% { opacity:0; transform:translateX(-50%) scale(1.25); } 12% { opacity:1; transform:translateX(-50%) scale(1); } 72% { opacity:1; transform:translateX(-50%) translateY(0); } 100% { opacity:0; transform:translateX(-50%) translateY(-18px); } }
   #hit-edge { position:absolute; inset:0; opacity:0; pointer-events:none; }
-  #hit-edge[data-from=up] { background:linear-gradient(180deg, rgba(255,40,20,.5), rgba(255,40,20,0) 16%); } #hit-edge[data-from=down] { background:linear-gradient(0deg, rgba(255,40,20,.5), rgba(255,40,20,0) 16%); }
-  #hit-edge[data-from=left] { background:linear-gradient(90deg, rgba(255,40,20,.5), rgba(255,40,20,0) 14%); } #hit-edge[data-from=right] { background:linear-gradient(270deg, rgba(255,40,20,.5), rgba(255,40,20,0) 14%); }
-  #hit-edge.show { animation:hitedge .6s ease-out forwards; } @keyframes hitedge { 0% { opacity:1; } 100% { opacity:0; } }   /* 293 回目: 濃さ .7・幅 28%・0.9 秒では、当たった直後の画面の上 3 分の 1 が赤い霞に沈んだ（初見 2 人とも「高」）→ 濃さ .5・幅 16%・0.6 秒に。向きは縁の色で分かる */
+  #hit-edge[data-from=up] { background:linear-gradient(180deg, rgba(255,40,20,.38), rgba(255,40,20,0) 10%); } #hit-edge[data-from=down] { background:linear-gradient(0deg, rgba(255,40,20,.38), rgba(255,40,20,0) 10%); }
+  #hit-edge[data-from=left] { background:linear-gradient(90deg, rgba(255,40,20,.38), rgba(255,40,20,0) 9%); } #hit-edge[data-from=right] { background:linear-gradient(270deg, rgba(255,40,20,.38), rgba(255,40,20,0) 9%); }
+  #hit-edge.show { animation:hitedge .6s ease-out forwards; }   /* 330 回目: 当たった直後の画面の縁の赤が「画面の上の端の赤ピンクのもや・汚れ」に見えた（rv8 の 2 人とも）→ 濃さ .38・幅 10%（横 9%）に */ @keyframes hitedge { 0% { opacity:1; } 100% { opacity:0; } }   /* 293 回目: 濃さ .7・幅 28%・0.9 秒では、当たった直後の画面の上 3 分の 1 が赤い霞に沈んだ（初見 2 人とも「高」）→ 濃さ .5・幅 16%・0.6 秒に。向きは縁の色で分かる */
   #combo-pop.show { animation:pop 1s ease forwards; } @keyframes pop { 0% { opacity:0; top:18%; } 20% { opacity:1; top:16%; } 100% { opacity:0; top:13%; } }
   .hint { position:absolute; left:calc(16px + var(--sal)); bottom:calc(14px + var(--sab)); /* 286 回目: 画面の中央下は主人公の足もとで、帯が脚と窓台にかかっていた（初見）→ 左下へ */ font-size:15px; color:#eef4fb; background:rgba(6,12,24,.84); border-radius:14px; padding:6px 14px; white-space:normal; max-width:min(440px, 36vw); line-height:1.5; }
   body.touch .hint { display:none; }

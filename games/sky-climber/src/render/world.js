@@ -320,7 +320,8 @@ export class World {
     for (let i = 0; i < hz.win.length; i++) { const w = hz.win[i]; if (!w.active || w.state !== 'closing') continue; const wd = b.windows[i]; if (Math.abs(wd.y + 1.3 - P.body.y) > 5 || Math.abs(wd.x - P.body.x) > 5) continue;
       /* 279 回目: 窓いっぱいの大きな赤いジグザグが「描画の崩れ」に見えた（初見 2 人）→ 窓の縁を赤く光る枠（4 辺の細い帯）にし、中は小さな山形を薄く並べる */
       { const al = 0.5 + 0.3 * w.close + 0.2 * Math.sin(performance.now() / (120 - 70 * w.close)), ya = wd.y + WIN.y0 - 0.06, yb = wd.y + WIN.y1 + 0.06, ww = WIN.w + 0.2, t = 0.06;
-        W.push({ x: wd.x, y0: ya, y1: yb, w: ww, alpha: al * 0.18, color: 0xff2a2a, speed: -0.8, z: 0.09, tile: true });   /* 295 回目: 中の山形 .45 では窓が赤いジグザグの板になり、壁より目立った（初見 2 人の共通の中）→ .18 に。閉まる窓は赤い縁で分かる */
+        /* 310 回目: 中の薄い山形も、夜は縁と重なって「窓いっぱいの赤い格子」に見えた（初見 2 人の共通の高: 06 が予告の記号で埋まる）→ 中の山形はやめ、赤く光る縁だけで知らせる */
+        if (false) W.push({ x: wd.x, y0: ya, y1: yb, w: ww, alpha: al * 0.18, color: 0xff2a2a, speed: -0.8, z: 0.09, tile: true });   /* 295 回目: 中の山形 .45 では窓が赤いジグザグの板になり、壁より目立った（初見 2 人の共通の中）→ .18 に。閉まる窓は赤い縁で分かる */
         W.push({ x: wd.x, y0: yb - t, y1: yb, w: ww, alpha: Math.min(1, al * 1.4), color: 0xff3a2a, speed: 0.6, z: 0.095 }, { x: wd.x, y0: ya, y1: ya + t, w: ww, alpha: Math.min(1, al * 1.4), color: 0xff3a2a, speed: -0.6, z: 0.095 },
           { x: wd.x - ww / 2 + t / 2, y0: ya + t, y1: yb - t, w: t, alpha: Math.min(1, al * 1.4), color: 0xff3a2a, speed: -0.6, z: 0.095 }, { x: wd.x + ww / 2 - t / 2, y0: ya + t, y1: yb - t, w: t, alpha: Math.min(1, al * 1.4), color: 0xff3a2a, speed: -0.6, z: 0.095 }); } }
     /* 294 回目: カモメの横の帯が壁の端から端まで通り、落下物の縦の帯と交差して画面が矢印で埋まった（初見 2 人の共通の高）→ 帯は来る側の端から主人公の 1.2m 先までにし、
@@ -329,7 +330,11 @@ export class World {
       const cuts = hz.items.map((it) => [it.x - 0.4, it.x + 0.4]).filter(([c0, c1]) => c1 > xa && c0 < xb).sort((p, q) => p[0] - q[0]); let x0 = xa;
       for (const [c0, c1] of [...cuts, [xb, xb]]) { if (c0 - x0 > 0.3) W.push({ x: (x0 + c0) / 2, y0: bd.y - 0.25, y1: bd.y + 0.25, w: c0 - x0, alpha: al, color: 0xff7a3a, speed: bd.dir * 1.5, z: 0.5 }); x0 = Math.max(x0, c1); } }
     for (const z of hz.zones) {
-      if (z.kind === 'neon' && (z.state === 'warn' || z.on)) W.push({ x: z.x, y0: z.y0, y1: z.y1, w: z.w, alpha: z.on ? 0.55 : 0.3, color: 0x6fe7ff, speed: 2, tile: true });
+      /* 310 回目: ネオンの火花の範囲を水色の山形で一面に敷くと、柱が山形の模様に見えて画面が記号で埋まった（初見 2 人の共通の高）→ 範囲は光る縁（4 辺）で囲み、中の山形は火花が出ている間だけ薄く */
+      if (z.kind === 'neon' && (z.state === 'warn' || z.on)) { const t = 0.05, ea = z.on ? 0.9 : 0.45 + 0.25 * Math.sin(performance.now() / 90), cx = z.x, ya = z.y0, yb = z.y1, ww = z.w;
+        if (z.on) W.push({ x: cx, y0: ya, y1: yb, w: ww, alpha: 0.22, color: 0x6fe7ff, speed: 2, tile: true });
+        W.push({ x: cx, y0: yb - t, y1: yb, w: ww, alpha: ea, color: 0x6fe7ff, speed: 0.6 }, { x: cx, y0: ya, y1: ya + t, w: ww, alpha: ea, color: 0x6fe7ff, speed: -0.6 },
+          { x: cx - ww / 2 + t / 2, y0: ya + t, y1: yb - t, w: t, alpha: ea, color: 0x6fe7ff, speed: -0.6 }, { x: cx + ww / 2 - t / 2, y0: ya + t, y1: yb - t, w: t, alpha: ea, color: 0x6fe7ff, speed: -0.6 }); }
       if ((z.kind === 'gondola' || z.kind === 'crane') && Math.abs((z.y0 + z.y1) / 2 - P.body.y) < 5) W.push({ x: 0, y0: z.y1 + 0.02, y1: z.y1 + 0.1, w: b.halfW * 2, alpha: 0.4, color: 0xffc040, speed: 0.4, z: 0.03 });
     }
     this.warn.setHole(P.body.x, P.body.y + 0.15, flat ? 1 : 0); this.warn.set(W);

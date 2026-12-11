@@ -43,7 +43,7 @@ namespace SkywardRuins
 
         static MenuPage SoundPreview()
         {
-            var p = new MenuPage { title = "音のプレビュー", footer = () => "選ぶと鳴ります（曲はもう一度選ぶと停止）", onCancel = () => { if (AudioDirector.Instance != null) AudioDirector.Instance.PlayBgm(null); UIRoot.Instance.menu.Back(); } };
+            var p = new MenuPage { title = "音のプレビュー", footer = PreviewFooter, onCancel = () => { if (AudioDirector.Instance != null) AudioDirector.Instance.PlayBgm(null); UIRoot.Instance.menu.Back(); } };
             (string cue, string label, bool bgm)[] list =
             {
                 ("bgm_play", "曲：プレイ中", true), ("bgm_water", "曲：水辺", true), ("bgm_dunes", "曲：砂丘・終盤", true), ("bgm_fortress", "曲：要塞戦", true), ("jingle_start", "開始", false), ("air_fire", "対空発射", false), ("ground_fire", "対地発射", false),
@@ -78,5 +78,15 @@ namespace SkywardRuins
             return p;
         }
         static int waiting = -1;
+
+        // ミュートや音量 0 のままプレビューを開くと、選んでも何も鳴らず理由が分からなかった（12/11 実ビルドで確認）→ 鳴らない理由を下に出す
+        static string PreviewFooter()
+        {
+            if (S.mute) return "<color=#ffd040>ミュート中のため鳴りません（設定のミュートを OFF に）</color>";
+            if (S.master <= 0.001f) return "<color=#ffd040>全体の音量が 0% のため鳴りません</color>";
+            if (S.bgm <= 0.001f) return "選ぶと鳴ります（<color=#ffd040>BGM 0% のため曲は鳴りません</color>）";
+            if (S.sfx <= 0.001f) return "選ぶと鳴ります（<color=#ffd040>効果音 0% のため効果音は鳴りません</color>）";
+            return "選ぶと鳴ります（曲はもう一度選ぶと停止）";
+        }
     }
 }

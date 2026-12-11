@@ -89,6 +89,8 @@ print(best)`, r.dir);
   check('0 点は記録にしない', null, `${join(out, 'zero-score', 'result.png')} に「記録更新！」が無く、highscore.png が「まだ記録がありません」か`); }
 // 一時停止中にもう一度 Esc で再開できる（旧ビルドは「戻る＝再開」の直後に同じ Esc で一時停止し直し、メニューが残った）
 { const r = rec('esc-resume', 'Shift,ArrowDown,Enter,Shift,Shift,Escape,shot:paused,Escape,shot:resumed', { wait: 1500 }); const a = yellowInCenter(join(r.dir, 'paused.png')), b = yellowInCenter(join(r.dir, 'resumed.png')); check('Esc で一時停止を解く', a > 200 && b < 200, `中央の黄色 一時停止 ${a} → 2 回目の Esc の後 ${b} 画素`); }
+// 目視：ミュートのまま音のプレビューを開くと、下に「ミュート中のため鳴りません」が出る（旧ビルドは何も鳴らず理由も出なかった）
+{ rec('mute-preview', 'Shift,ArrowDown,Enter,Shift,Shift,Escape,ArrowDown,Enter,ArrowDown,ArrowDown,ArrowDown,Enter,ArrowDown,Enter,shot:preview,Escape,ArrowUp,Enter', { wait: 900 }); check('ミュート中の音のプレビュー', null, `${join(out, 'mute-preview', 'preview.png')}：下に黄色で「ミュート中のため鳴りません」`); }
 // 目視：キーの再割当。「上」に Z を割り当てた直後に ↓ を押す → 「上 Z」のまま・カーソルが 1 行下がる（旧ビルドは Z が決定も兼ねて割当がやり直しになり「上 ↓」、上下とも ↓ でメニューが動かなくなった）
 { rec('rebind', 'Shift,ArrowDown,ArrowDown,ArrowDown,ArrowDown,ArrowDown,Enter,ArrowUp,ArrowUp,Enter,shot:controls,Enter,z,ArrowDown,shot:after-z,Enter,ArrowUp,shot:after-dup', { wait: 900 }); check('キーの再割当', null, `${join(out, 'rebind')}：after-z で「上 Z」・カーソルが「下」の行／after-dup で「下 ↑」「上 Z」が入れ替わり重なりなし（tools/preview/ci/rebind-confirm-loop-run48433810254.png が旧ビルド）`); }
 // 目視：操作練習（文の折り返し・知らせの後に出し直すか）、コックピット視点、3D の一時停止の見出し

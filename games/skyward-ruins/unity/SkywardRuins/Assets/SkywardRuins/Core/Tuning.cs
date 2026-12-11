@@ -47,6 +47,8 @@ namespace SkywardRuins.Core
         public float enemyBulletRadius = 2.2f;
         public float telegraph = 0.40f;            // 発射前の予兆（点滅）時間
         public float noFireNearPlayer = 36f;       // 近距離での不可避射撃を禁止
+        public float respawnCalm = 1.0f;          // 無敵が切れてからもこの秒数は近くの敵が撃たない（エリア 15 で、無敵が切れた 0.5 秒後に 52 の距離から撃たれ 0.48 秒で当たっていた）
+        public float respawnNoFireNear = 130f;     // 再出撃の無敵の間は、この距離より近い敵は撃たない（無敵が切れた直後に同じ敵の弾で毎回やられていた。dotnet run -- respawn）
 
         // ---- スクロール・エリア ----
         public float scrollSpeed = 36f;            // 論理単位/秒（独自推定）

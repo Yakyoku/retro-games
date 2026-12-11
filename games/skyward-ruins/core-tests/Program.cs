@@ -272,6 +272,7 @@ static class Program
     {
         if (args.Length > 1 && args[0] == "pixelfont") { PixelFontSample(args[1]); return 0; }
         if (args.Length > 0 && args[0] == "curve") { Curve(); return 0; }
+        if (args.Length > 0 && args[0] == "respawn") { Respawn(); return 0; }
         if (args.Length > 0 && args[0] == "motion") { Motion.Run(T, Areas, Bot); return 0; }
         if (args.Length > 0 && args[0] == "preview") { Preview.BotProxy = Bot; Preview.Run(args.Length > 1 ? args[1] : "preview"); return 0; }
         Run("pixel font", TestPixelFont);
@@ -692,7 +693,8 @@ static class Program
                 sig.Append($"{d}/{r}:{s.StateHash()}/{s.Score}/{ev};");
             }
         if (Environment.GetEnvironmentVariable("PRINT_GOLDEN") == "1") Console.WriteLine("GOLDEN " + sig);
-        Check(sig.ToString() == "Practice/0:6926464536872482232/1400/371;Practice/1:10502261856103582239/200/190;Practice/2:12945965864964926651/0/257;Practice/3:3799501904923954426/1000/224;Standard/0:6926464536872482232/1400/371;Standard/1:10502261856103582239/200/190;Standard/2:12945965864964926651/0/257;Standard/3:3799501904923954426/1000/224;Easy/0:11687006353416773282/1900/668;Easy/1:8724570044232298497/1300/425;Easy/2:14589719516851989823/0/222;Easy/3:17115637541408586678/1900/425;", "pooling keeps play results (golden)");
+        if (Environment.GetEnvironmentVariable("GOLDEN") == "1") Console.WriteLine("GOLDEN " + sig);
+        Check(sig.ToString() == "Practice/0:6926464536872482232/1400/371;Practice/1:10502261856103582239/200/189;Practice/2:12945965864964926651/0/256;Practice/3:3799501904923954426/1000/224;Standard/0:6926464536872482232/1400/371;Standard/1:10502261856103582239/200/189;Standard/2:12945965864964926651/0/256;Standard/3:3799501904923954426/1000/224;Easy/0:11687006353416773282/1900/668;Easy/1:8724570044232298497/1300/423;Easy/2:3404018934393224563/0/373;Easy/3:17115637541408586678/1900/425;", "pooling keeps play results (golden)");
     }
 
     static void TestRespawnNoDup()
@@ -805,6 +807,30 @@ static class Program
     }
 
     // 難しさの曲線: 各エリアの最初から標準難易度でボットに遊ばせ、エリアを抜けるまでの被弾数・敵弾の数・撃破数を数える（6 種の乱数で平均）
+    // dotnet run -- respawn：よけない人（撃つだけ・動かない）が再出撃してから次にやられるまでの秒数をエリアごとに測る。
+    // 無敵 2 秒が切れた直後にやられる（同じ所で何度も）なら、再出撃の位置か敵の配置が意地悪
+    static void Respawn()
+    {
+        Console.WriteLine("area\trespawns\tmedian_s\tunder3s%");
+        for (int area = 0; area < Areas.Count; area++)
+        {
+            var gaps = new List<double>();
+            foreach (uint seed in new uint[] { 3, 17, 99, 512 })
+            {
+                var s = new Sim(T, Areas, Difficulty.Standard, new AssistSettings(), area, seed) { Endless = true };
+                int at = -1;
+                for (int f = 0; f < 60 * 180; f++)
+                {
+                    s.Step(new InputFrame { air = (f / 6) % 2 == 0 });
+                    foreach (var e in s.Events) { if (e.type == EvType.Respawn) at = f; if (e.type == EvType.PlayerHit && at >= 0) { gaps.Add((f - at) / 60.0); if (Environment.GetEnvironmentVariable("RESPAWN_DETAIL") == "1" && seed == 3) { var L = s.LastHit; Console.WriteLine($"  area {area + 1} +{(f - at) / 60.0:F2}s bullet {L.byBullet} age {L.bulletAge:F2} dist {L.spawnDist:F0} body {(L.byBullet ? "-" : L.bodyKind.ToString())} player {s.Player.x:F0},{s.Player.y:F0}"); } at = -1; } }
+                    if (s.AreaIndex != area) break;
+                }
+            }
+            gaps.Sort(); double med = gaps.Count > 0 ? gaps[gaps.Count / 2] : -1; double fast = gaps.Count > 0 ? gaps.Count(g => g < 3.0) * 100.0 / gaps.Count : 0;
+            Console.WriteLine($"{area + 1}\t{gaps.Count}\t{med:F1}\t{fast:F0}");
+        }
+    }
+
     static void Curve()
     {
         Console.WriteLine("area\thits\tclear%\tbullets/s\tkills/s\tsecs");

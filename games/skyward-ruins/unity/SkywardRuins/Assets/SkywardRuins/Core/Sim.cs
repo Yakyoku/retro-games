@@ -82,6 +82,8 @@ namespace SkywardRuins.Core
         /// <summary>自機の速度（論理単位/秒）。入力の向きへ 3 フレームで最高速、離すと 2 フレームで止まる。</summary>
         public Vec2 PlayerVel;
         public float Invuln { get; private set; }
+        /// <summary>再出撃の後、近くの敵が撃たない残り時間（無敵＋respawnCalm 秒）。</summary>
+        public float Calm { get; private set; }
         public float DyingT { get; private set; }
         public bool SightHint { get; private set; }     // 照準下に隠し対象（オベリスク）
         public bool SightLock { get; private set; }     // 照準下に地上目標
@@ -166,7 +168,7 @@ namespace SkywardRuins.Core
             Player = new Vec2(T.fieldW / 2, 40); PlayerVel = default;
             AirCooldown = GroundCooldown = 0; bombBuffer = 0;
             State = SimState.Playing;
-            if (respawn) { Invuln = T.respawnInvuln; Emit(EvType.Respawn, Player.x, Player.y, Lives); }
+            if (respawn) { Invuln = T.respawnInvuln; Calm = T.respawnInvuln + T.respawnCalm; Emit(EvType.Respawn, Player.x, Player.y, Lives); }
             Emit(EvType.AreaStart, 0, 0, AreaIndex);
         }
 
@@ -203,6 +205,7 @@ namespace SkywardRuins.Core
             Player.x = Geo.Clamp(nx, T.playerMarginX, T.fieldW - T.playerMarginX); if (Player.x != nx) PlayerVel.x = 0;   // 壁で止まる（押し付けても速さをためない）
             Player.y = Geo.Clamp(ny, T.playerMinY, T.playerMaxY); if (Player.y != ny) PlayerVel.y = 0;
             if (Invuln > 0) Invuln -= dt;
+            if (Calm > 0) Calm -= dt;
 
             // ---- 対空 ----
             AirCooldown -= dt;
@@ -503,7 +506,9 @@ namespace SkywardRuins.Core
         bool CanFireFrom(Vec2 p)
         {
             if (p.x < 6 || p.x > T.fieldW - 6 || p.y < 24 || p.y > T.fieldH - 10) return false;  // 画面外・端からは撃たない
-            return Vec2.Dist(p, Player) > T.noFireNearPlayer;
+            // 再出撃の無敵の間は、近くの敵は撃たない（エリア 6・7・8・14・15 で、再出撃の場所の近くの敵が無敵の間に撃った弾が、無敵が切れた 0.4〜0.8 秒後に毎回当たっていた）
+            float near = Calm > 0 ? Math.Max(T.noFireNearPlayer, T.respawnNoFireNear) : T.noFireNearPlayer;
+            return Vec2.Dist(p, Player) > near;
         }
 
         void FireAimed(Vec2 from, float spreadDeg = 0, int ways = 1, float speedMul = 1f)

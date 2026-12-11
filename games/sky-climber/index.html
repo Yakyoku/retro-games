@@ -154,7 +154,7 @@
   #res-stats .secs { list-style:none; margin:10px 0 2px -1.2em; } .sec-h { font-size:13px; font-weight:800; color:#9fb4d6; margin-bottom:12px; }
   .sec-row { display:flex; flex-wrap:wrap; gap:6px; } .sp { display:grid; grid-template-columns:auto auto; column-gap:6px; align-items:baseline; padding:5px 10px; border-radius:10px; background:rgba(255,255,255,.07); border:2px solid transparent; font-size:13px; font-weight:700; }
   .sp em { grid-column:1 / 3; font-style:normal; font-size:11px; color:#9fb4d6; } .sp b { font-size:17px; } .sp i { font-style:normal; font-weight:900; grid-column:1 / 3; font-size:12px; }
-  .sp.fast i { color:#7be08a; } .sp.slow i { color:#ffa64a; } .sp.aim { border-color:#ffd45a; background:rgba(255,212,90,.12); } .sp.aim { position:relative; } .sp.aim::after { content:'ねらい目'; position:absolute; top:-10px; right:-6px; font-size:10.5px; font-weight:900; line-height:1.3; background:#ffd45a; color:#0a1322; border-radius:6px; padding:1px 6px; }   /* 237 回目の初見の指摘: 黄色の枠が「選択中」に見えた */ .sec-aim { margin-top:8px; font-size:14px; font-weight:700; color:#e8f0ff; } .sec-aim b { color:#ffd45a; }
+  .sp.fast i { color:#7be08a; } .sp.slow i { color:#ffa64a; } .sp.aim { border-color:#ffd45a; background:rgba(255,212,90,.12); } .sp.aim { position:relative; } .sp.aim::after { content:'いちばん遅い'; position:absolute; top:-10px; right:-6px; font-size:10.5px; font-weight:900; line-height:1.3; background:#ffd45a; color:#0a1322; border-radius:6px; padding:1px 6px; }   /* 237 回目の初見の指摘: 黄色の枠が「選択中」に見えた */ .sec-aim { margin-top:8px; font-size:14px; font-weight:700; color:#e8f0ff; } .sec-aim b { color:#ffd45a; }
   #res-stats .bdgs { margin-top:2px; } .bdg { color:#8fa0b4; } .bdg.got { color:#7fe3ff; } .bdg.had { color:#6fb6c9; } .bdg b { color:#ffd45a; } .bdg i { font-style:normal; font-weight:700; font-size:12px; margin-left:6px; color:#b9c6da; } .bld .bh { display:flex; flex-wrap:wrap; gap:0 10px; font-size:11.5px; color:#d5deea; opacity:.92; } .bld .bh i { font-style:normal; white-space:nowrap; } .bld .bd { font-style:normal; font-size:12px; display:inline-block; white-space:nowrap; color:#7fe3ff; letter-spacing:0; }
   #res-stats .goals { display:flex; flex-wrap:wrap; gap:8px 16px; list-style:none; margin:8px 0 4px -1.2em; font-weight:800; } #res-stats .ok { color:#ffd34a; } #res-stats .ng { color:#8fa0b4; } #res-stats .lbl { font-size:12px; font-weight:800; color:#0a1322; background:#c9d6e8; border-radius:6px; padding:2px 8px; align-self:center; min-width:4.5em; text-align:center; } #res-stats .ng { text-decoration:none; opacity:.85; }   /* 232 回目の初見の指摘: ★ が達成の印か条件の一覧か分からない → 見出しの札「星 n / 3」「バッジ」 */
   .bld:focus-visible, .bld:hover { outline:3px solid var(--acc); }
@@ -257,7 +257,7 @@
 <body data-screen="boot">
 <canvas id="view" aria-label="ゲーム画面"></canvas>
 <div id="fade"></div>
-<div id="touch"><div class="tguide l">左手<br>ここをなぞる ↑<small>青い輪＝行き先（大＝上・小＝横）</small></div><div class="tguide r">右手<br>ここをなぞる ↑<small>オレンジの輪＝行き先（大＝上・小＝横）</small></div></div>
+<div id="touch"><div class="tguide l">左手<br>左半分のどこでも なぞる ↑<small>青い輪＝行き先（大＝上・小＝横）</small></div><div class="tguide r">右手<br>右半分のどこでも なぞる ↑<small>オレンジの輪＝行き先（大＝上・小＝横）</small></div></div>
 
 <section class="screen show" id="scr-boot" aria-live="polite">
   <h1 class="logo">SKY CLIMBER<span class="vr">VR</span></h1>
@@ -344,7 +344,7 @@
   <div id="hz-ind"></div><div id="ring-keys"></div>
   <div id="pip" hidden><b>こらー！</b></div>
   <div id="coach" hidden><i></i><b></b><span></span></div>
-  <div class="hint"><b style="color:#6fc3ff">●左手</b>・<b style="color:#ffab57">●右手</b>の行き先（大きい輪＝上へ・小さい輪＝横へ）　｜　左手 W/A/S/D・右手 矢印　｜　ゲームパッド: 左右スティック　｜　Esc 一時停止</div>
+  <div class="hint"><b>キーを押す＝伸ばす・離す＝つかむ</b>　｜　<b style="color:#6fc3ff">●左手</b>・<b style="color:#ffab57">●右手</b>の行き先（大きい輪＝上へ・小さい輪＝横へ）　｜　左手 W/A/S/D・右手 矢印　｜　Esc 一時停止</div>
 </section>
 
 <section class="screen bgdim" id="scr-result">

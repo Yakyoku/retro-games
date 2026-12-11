@@ -14,7 +14,7 @@ export const SKY = {
   day:      { top: 0x1f6fd8, hor: 0xc6e0f4, ground: 0x93a7b6, sun: 0xfff3dc, sunDir: [-0.45, 0.75, 0.55], fog: 0xb8d3ea, fogD: 0.0019, cloud: 0.5, cirrus: 0.6, stars: 0, glow: 0.3,
     hemi: 0.55, sunI: 3.2, env: 0.6, exposure: 1.0, grade: { contrast: 1.08, sat: 1.12, shadows: [0.95, 0.99, 1.06], highs: [1.04, 1.0, 0.95], bloom: 0.25, bloomTh: 1.6, bloomR: 0.35, vignette: 0.24 } },
   dusk:     { top: 0x1b2466, hor: 0xff8a4a, ground: 0x6a4a52, sun: 0xff9a55, sunDir: [0.78, 0.13, 0.5], fog: 0xd98566, fogD: 0.0027, cloud: 0.55, cirrus: 0.8, stars: 0.25, glow: 0.9,
-    hemi: 0.27, sunI: 3.4, env: 0.55, exposure: 0.95,   /* 275 回目: 周りの光が強く、低い西日の影（窓台・付け柱の長い影）が出ず平板だった → 周りを弱め、日を強く */ grade: { contrast: 1.1, sat: 1.12, shadows: [0.92, 0.94, 1.12], highs: [1.05, 0.98, 0.9], bloom: 0.45, vignette: 0.3 } },
+    hemi: 0.27, sunI: 3.4, env: 0.55, exposure: 0.95,   /* 275 回目: 周りの光が強く、低い西日の影（窓台・付け柱の長い影）が出ず平板だった → 周りを弱め、日を強く */ grade: { contrast: 1.15, sat: 1.12, shadows: [0.84, 0.9, 1.24], highs: [1.06, 0.98, 0.88], bloom: 0.45, vignette: 0.3 } },   /* 301 回目: 日なたも日陰も同じ橙一色で明暗の差が小さい（初見）→ 暗い所を青紫へ寄せ、コントラストを 1.1 → 1.15 に（周りの光の色を変える案は、映り込みの光が主で測ると青が 3 しか変わらなかった） */
   night:    { top: 0x03050d, hor: 0x241d44, ground: 0x0c0c18, sun: 0x9fb4ff, sunDir: [0.3, 0.62, 0.55], fog: 0x191734, fogD: 0.0036, cloud: 0.5, cirrus: 0.2, stars: 1, glow: 0.2,
     hemi: 0.28, sunI: 0.5, env: 0.9, exposure: 1.15, grade: { contrast: 1.12, sat: 1.2, shadows: [0.9, 0.95, 1.2], highs: [1.06, 0.98, 1.04], bloom: 0.5, vignette: 0.36 } },
   tower:    { top: 0x0d4fbf, hor: 0xb4d6f4, ground: 0xa5bccd, sun: 0xffffff, sunDir: [-0.32, 0.8, 0.5], fog: 0xc2daf0, fogD: 0.0015, cloud: 0.62, cirrus: 0.7, stars: 0, glow: 0.35,

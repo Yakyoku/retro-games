@@ -84,6 +84,7 @@ export class Climber {
       if (cos < 0.58) continue;                                    // ±55° 以内
       if (dist(c.x, c.y, sh.x, sh.y) > this.reach + 0.35) continue; // 肩から届く（身体が寄る分の余裕 0.35）
       if (otherHold && dist(c.x, c.y, otherHold.x, otherHold.y) > BODY.maxSpan) continue;
+      if (otherHold && (c.x - otherHold.x) * sgn(s) < -0.5) continue; // 手は交差させない（もう片手より 0.2m 以上反対側へは伸ばさない。224 回目: 交差した腕は見た目の腕が届かず、手が保持点から 24cm 離れていた）
       const score = d * (1 + 1.6 * (1 - cos));
       if (score < bestScore) { bestScore = score; best = c; }
     }
@@ -176,6 +177,9 @@ export class Climber {
       tx = h.x - sgn(s) * BODY.shoulderHalf * 0.6; ty = h.y - BODY.hangOne;
       if (o.reach) { const t = this.holds[o.reach.to]; tx = tx * 0.65 + t.x * 0.35; ty = Math.max(ty, Math.min(h.y, t.y) - BODY.hangOne); }
     } else return null;
+    /* ひとやすみの手すりを持っている間は（片手でも。もう片手を上の窓枠へ伸ばすとき胸が手すりを通り抜けていた）、腰が床板より上に来るまで（肩が床板の 0.8m 上＝しゃがんで床板に乗る）体を引き上げる（224 回目。手すりは床板の 0.72m 上）。
+       腰を床板の高さに置いたまま上の窓枠へ手を伸ばすと、見た目の体が床板を通り抜けていた。立つ高さ（1.45m）まで上げるとボットの経路が崩れた（223 回目） */
+    for (const h of [L, R]) if (h.hold != null && this.holds[h.hold].kind === 'rail') ty = Math.max(ty, h.y - 0.72 + 0.8);
     const sp = this.support();
     if (sp) ty = Math.max(ty, sp.y + 1.45); // 床より下には沈まない
     return { x: tx, y: ty };

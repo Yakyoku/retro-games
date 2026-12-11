@@ -377,7 +377,12 @@ export class ClimberModel {
         const hk = { ...h, x: h.x + (down.x - h.x) * k, y: h.y + (down.y - h.y) * k, z: (h.z ?? 0.08) + (down.z - (h.z ?? 0.08)) * k, held: k < 0.02, reach: false, curl: 0.95 - 0.75 * k, shake: true };
         st = { ...st, hands: { ...real, [S]: hk } };
         this.shakeP += dt; if (this.shakeP >= 3.45) this.shakeP = null; } }
-    const B = this.B, sp = this.sp, by = st.body.y, z0 = (() => { let zt = 0, n = 0, cap = 9; for (const S of ['L', 'R']) { const h = st.hands[S]; if (h.held || h.reach) { zt += h.z ?? 0.08; n++; } if (h.held || h.reach) cap = Math.min(cap, (h.reach ? h.tz ?? h.z ?? 0.08 : h.z ?? 0.08) + 0.43); } zt = Math.max(0.34, Math.min(0.26 + (n ? zt / n : 0.08), cap)); this.zh = this.zh == null ? zt : this.zh + (zt - this.zh) * (1 - Math.exp(-dt * 10)); return this.zh; })();   /* 肩と壁の距離: 手の奥行きに合わせる（壁の保持点なら 0.34m、ひとやすみの床板の縁や手すりを持つ間は外を回る。ただし壁の保持点をつかんでいる手があれば、その手（伸ばしている手も）に腕が届く所まで（手の奥行き +0.43m）にとどめる。221 回目） */
+    /* 手すりを越える（224 回目）: 肩が手すりの面（壁から 0.86m）を外から内へ通る間は、胸が手すりの上に出るまで見た目の体を持ち上げる（手すりを押して体を上げる動き）。
+       片手で手すり・もう片手を上の窓枠へ伸ばすと、肩が壁の手に届く所まで寄り、胸が手すりの高さのまま手すりを通り抜けていた（計測 18 tick） */
+    { let up = 0; const zh = this.zh ?? 0.34, w = Math.max(0, 1 - Math.abs(zh + 0.26 - 0.86) / 0.3); /* 胸は肩より約 0.26m 外にある（計測） */
+      if (w > 0 && (st.mode || 'climb') === 'climb') for (const l of st.ledges || []) if (Math.abs(st.body.x - l.x) < 0.95 && st.body.y > l.y + 0.2 && st.body.y < l.y + 1.3) up = Math.max(up, w * Math.max(0, l.y + 1.22 - st.body.y));
+      this.railUp = (this.railUp || 0) + (up - (this.railUp || 0)) * (1 - Math.exp(-dt * 14)); }
+    const B = this.B, sp = this.sp, by = st.body.y + this.railUp, z0 = (() => { let zt = 0, n = 0, cap = 9; for (const S of ['L', 'R']) { const h = st.hands[S]; if (h.held || h.reach) { zt += h.z ?? 0.08; n++; } if (h.held || h.reach) cap = Math.min(cap, (h.reach ? h.tz ?? h.z ?? 0.08 : h.z ?? 0.08) + 0.43); } zt = Math.max(0.34, Math.min(0.26 + (n ? zt / n : 0.08), cap)); this.zh = this.zh == null ? zt : this.zh + (zt - this.zh) * (1 - Math.exp(-dt * 10)); return this.zh; })();   /* 肩と壁の距離: 手の奥行きに合わせる（壁の保持点なら 0.34m、ひとやすみの床板の縁や手すりを持つ間は外を回る。ただし壁の保持点をつかんでいる手があれば、その手（伸ばしている手も）に腕が届く所まで（手の奥行き +0.43m）にとどめる。221 回目） */
     /* 重心を支えの上に残す（199 回目）: 片手でつかんでもう片手を伸ばしている間、遊びの体は伸ばす先へ寄るが（片手のとき 35%）、見た目の体はつかんだ手の側に残す。
        重心が支えの外へ出ていた場面の中央で、遊びの体は支えの端から 0.34m 伸ばす側にあった（計測）。伸ばす腕が届かなくなる分は、下の届かない分の寄せが戻す */
     { const Lh = st.hands.L, Rh = st.hands.R, one = (st.mode || 'climb') === 'climb' && ((Lh.held && Rh.reach) || (Rh.held && Lh.reach)); let want = 0;

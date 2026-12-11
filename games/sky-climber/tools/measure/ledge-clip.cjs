@@ -14,7 +14,7 @@ const { mount, launch } = require(process.env.SERVE || './serve-src.cjs');
       const { classicBot } = await import('./src/core/bot.js'); const g = __sky.game, bot = classicBot(g); __sky.onClear = () => {}; __sky.paused = true;
       const W = __sky.world, C = W.climber, B = C.B, T = W.camera.position.constructor, dt = 1 / 60, wp = (o) => o.getWorldPosition(new T());
       const R = { hips: 0.14, spine: 0.13, chest: 0.14, neck: 0.06, head: 0.11, upperL: 0.05, upperR: 0.05, foreL: 0.045, foreR: 0.045, thighL: 0.08, thighR: 0.08, shinL: 0.06, shinR: 0.06 };
-      const gripBy = {}, situ = {}; let near = 0, clipSlab = 0, clipRail = 0, inFoot = 0; const worst = {}, shots = []; let shotLedge = null, shotN = 0;
+      const gripBy = {}, situ = {}; let near = 0, clipSlab = 0, clipRail = 0, inFoot = 0; const worst = {}, railBy = {}, shots = []; let shotLedge = null, shotN = 0;
       for (let n = 0; n < 60 * 360 && g.state !== 'clear'; n++) { g.step({ classic: bot() }); const ev = g.takeEvents(); __sky.handleEvents(ev); g.run.lives = 9;
         const pose = __sky.capture(g); W.update(dt, g, { mode: 'flat', noPip: true, interp: pose, sinceHit: 9, idle: 0, markers: [] }); W.updateFlatCamera(dt, pose.body, {});
         if (g.state !== 'play') continue;
@@ -26,12 +26,12 @@ const { mount, launch } = require(process.env.SERVE || './serve-src.cjs');
           /* 骨は関節の位置なので、太さ（rad）の球が箱に入るかで見る */
           const dx = Math.max(0, Math.abs(p.x - l.x) - 0.95), dy = Math.max(0, (l.y - 0.16) - p.y, p.y - l.y), dz = Math.max(0, -p.z, p.z - 0.9), d = Math.hypot(dx, dy, dz);
           if (d < rad * 0.7) { cs = true; worst[k] = (worst[k] || 0) + 1; }
-          const ry = Math.hypot(p.y - (l.y + 0.72), p.z - 0.86); if (Math.abs(p.x - l.x) < 0.95 && ry < rad * 0.7 + 0.025) cr = true; }
+          const ry = Math.hypot(p.y - (l.y + 0.72), p.z - 0.86); if (Math.abs(p.x - l.x) < 0.95 && ry < rad * 0.7 + 0.025) { cr = true; railBy[k] = (railBy[k] || 0) + 1; } }
         if (cs) clipSlab++; if (cr) clipRail++;
         if (cs) { const hk = ['L', 'R'].map((sd) => { const h = g.climber.hands[sd]; const hp = h.hold != null ? g.b.holds[h.hold] : h.reach ? g.b.holds[h.reach.to] : null; return hp ? (h.reach ? '>' : '') + hp.kind + (hp.z ? 'Z' : '') + (hp.y - l.y).toFixed(2) : '-'; }).join(' '); const key = hk + ' | ' + Object.entries(R).filter(([k, rad]) => { const p = wp(B[k]); const dx = Math.max(0, Math.abs(p.x - l.x) - 0.95), dy = Math.max(0, (l.y - 0.16) - p.y, p.y - l.y), dz = Math.max(0, -p.z, p.z - 0.9); return Math.hypot(dx, dy, dz) < rad * 0.7; }).map(([k]) => k).join(','); (situ[key] ||= { n: 0, rel: +(pose.body.y - l.y).toFixed(2), zh: +(C.zh ?? 0).toFixed(2), feet: ['L', 'R'].map((sd) => { const f = C.feet?.[sd]; return f?.target ? [+(f.target.y - l.y).toFixed(2), +f.target.z.toFixed(2)] : null; }) }).n++; }
         if (shot && shotN < 8 && Math.abs(pose.body.x - l.x) < 0.95 && pose.body.y > l.y - 0.8 && pose.body.y < l.y + 1.6 && n % 12 === 0) { const c = W.camera, p = pose.body; c.position.set(p.x + 2.6, p.y + 0.2, 1.9); c.lookAt(p.x, p.y - 0.3, 0.3); c.updateMatrixWorld(); W.renderer.render(W.scene, c); shots.push(W.renderer.domElement.toDataURL('image/jpeg', 0.8)); shotN++; }
       }
-      return { stage: g.def.ja, nearTicks: near, inFootprintTicks: inFoot, slabClipTicks: clipSlab, railClipTicks: clipRail, byBone: worst, gripBy, situations: Object.fromEntries(Object.entries(situ).sort((a, b) => b[1].n - a[1].n).slice(0, 8)), shots };
+      return { stage: g.def.ja, nearTicks: near, inFootprintTicks: inFoot, slabClipTicks: clipSlab, railClipTicks: clipRail, byBone: worst, railBy, gripBy, situations: Object.fromEntries(Object.entries(situ).sort((a, b) => b[1].n - a[1].n).slice(0, 8)), shots };
     }, !!process.env.SHOT);
     if (process.env.SHOT) { const fs = require('fs'); r.shots.forEach((u, i) => fs.writeFileSync(`${process.env.OUT || __dirname}/ledge-${idx}-${i}.jpg`, Buffer.from(u.split(',')[1], 'base64'))); }
     delete r.shots; out[idx] = r; await page.close(); }

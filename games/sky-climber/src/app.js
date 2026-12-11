@@ -464,7 +464,12 @@ class App {
         // トップ等の画面: 主人公を画面の右寄りに置き、下から見上げてビルの高さを見せる
         const menu = this.screen !== 'play';
         const off = menu ? V(-1.4 + Math.sin(t / 7000) * 0.5, -1.3, 5.2) : undefined, lo = menu ? V(-2.3, 1.3, 0) : undefined;
-        this.world.updateFlatCamera(dt, interp.body, !menu && this.clearCam(G) || { offset: off, lookOffset: lo });
+        /* 266 回目: 高い所でも画面には壁しか映らず、高さを感じにくかった → ひとやすみの床（地上 4m より上）で 1.2 秒立ち止まったら、カメラをゆっくり後ろへ引いて街と空を見せる。動き出したらすぐ戻す */
+        let vo = off, vl = lo;
+        if (!menu && G && G.state === 'play' && !this.paused) { const c = G.climber, rest = c.body.y > 4 && c.grounded() && this.idle > 1.2; this.vistaT = Math.max(0, Math.min(1, (this.vistaT || 0) + (rest ? dt / 1.6 : -dt / 0.35))); }
+        else this.vistaT = 0;
+        if (this.vistaT > 0) { const u = this.vistaT * this.vistaT * (3 - 2 * this.vistaT); const sd = (interp.body.x || 0) < -0.3 ? -1 : 1; vo = V(0.95 + sd * 2.2 * u, 0.35 + 1.1 * u, 3.7 + 4.3 * u); vl = V(sd * 2.4 * u, 0.85 - 0.45 * u, 0); }   /* 近い方の壁の端へ寄せて、ビルの外（街・空）が画面の横に入るように */
+        this.world.updateFlatCamera(dt, interp.body, !menu && this.clearCam(G) || { offset: vo, lookOffset: vl });
         /* 通常画面でも「聞く人」を主人公のそば（壁から 1.6m 手前）に追従させる。これまでは地面の原点に置いたままで、登った高さによって効果音の大きさが変わっていた（実測で 4〜6dB） */
         if (G && this.audio.ready) { const cp = this.world.camera.position; this.audio.setListener({ x: interp.body.x, y: interp.body.y + 0.3, z: 1.6 }, { x: 0, y: 0, z: -1 }, { x: 0, y: 1, z: 0 }, { x: interp.body.x, y: cp.y, z: cp.z }); }   /* 向きはカメラの距離から（190 回目。カメラは右へ 0.95m ずらしてあるが、注視点は体の真上なので左右の基準は体の x） */
       }

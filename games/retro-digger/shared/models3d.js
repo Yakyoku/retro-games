@@ -2,7 +2,7 @@
 // 単位はメートル。原点は足元の中心。+Z が正面（敵の yaw = atan2(dx, dz) で向きを合わせる）。
 import * as THREE from 'three';
 import { PAL } from './sprites2d.js';
-import { gaitIndiv, hopIndiv, heavyStep, fireAttackPose, hopPose, hopFootSquash, hopScaled, landDust, fireLid, motionTrack, responsePose, HOP_CONTACT_SEC, flail, blinkOpen, makeSway, swayStep, blendTo, fireGait, smokeLag, smokeOffset, sinkPose } from './rules.js';
+import { smokePhase, puffShape, gaitIndiv, hopIndiv, heavyStep, fireAttackPose, hopPose, hopFootSquash, hopScaled, landDust, fireLid, motionTrack, responsePose, HOP_CONTACT_SEC, flail, blinkOpen, makeSway, swayStep, blendTo, fireGait, smokeLag, smokeOffset, sinkPose } from './rules.js';
 import { RULES } from './config.js';
 
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0, ...o });
@@ -150,7 +150,7 @@ export function poseEnemy(o, e, amt, recovering, t, look, fright = 0, warnDur = 
     u.body.rotation.z = idle * 0.24 * (Math.sin(st0 * 3.7) >= 0 ? 1 : -1);
     u.body.rotation.x = -0.35 * fr + GI.tilt * hw; u.body.position.x = Math.sin(t * 55) * 0.03 * fr; respLean(0.6);
     u.body.position.y = 0.6 * (1 + amt * 0.9) + hop;
-    u.body.scale.set(H ? H.sx : 1, H ? H.sy : 1, H ? H.sx : 1); // 目・触角も体と一緒に伸び縮み
+    { const jy = 1 + 0.09 * (RP.halt || 0), jx = 1 / Math.sqrt(jy); u.body.scale.set((H ? H.sx : 1) * jx, (H ? H.sy : 1) * jy, (H ? H.sx : 1) * jx); } // 目・触角も体と一緒に伸び縮み。自走 171 回目: 止まるとぷるん
     if (u.dust) { const D = H ? landDust(H.u, hw) : null; u.dustM.opacity = D ? D.a * 0.55 : 0; // 着地の土ぼこり: 左右・前後へ広がって薄れる
       u.dust.forEach((d, i) => { d.visible = !!D; if (!D) return; const an = i * Math.PI / 2 + 0.6, R = 0.3 + 0.4 * D.k; d.position.set(Math.cos(an) * R, 0.05 + 0.1 * D.k, Math.sin(an) * R); d.scale.setScalar(0.6 + 1.1 * D.k); }); }
     u.ball.scale.set(s * (1 + wob), s * (amt ? 1 - wob : 0.94), s * (1 + wob * 0.5));
@@ -230,9 +230,9 @@ export function poseEnemy(o, e, amt, recovering, t, look, fright = 0, warnDur = 
     u.feet.forEach((f, i) => { const g = FG.feet[i], k = 1 - amt * 0.4;
       f.position.set((i ? 1 : -1) * 0.26 * (1 + amt * 0.8), 0.05 + g.y * 2.2, 0.08 + g.x); f.rotation.x = -g.a;
       f.scale.set(k * (1 + 0.15 * g.sq), k * 0.55 * (1 - 0.3 * g.sq), k * 1.3 * (1 + 0.1 * g.sq)); });
-    const rate = charging ? 6 : breath ? 4 : 1.2;
+    const rate = charging ? 6 : breath ? 4 : amt ? 3.2 : 1.2, smode = charging || breath ? 1 : amt ? 2 : 0, sph = smokePhase(u, rate * 0.5, t); // 自走 171 回目: 2D と同じ煙の勢い
     const smv = smokeLag(u, fspd, t); // 12/9: 進むと後ろ（-z）へたなびき、止まるとゆっくり真上へ
-    u.smoke.forEach((m, i) => { const k = (t * rate * 0.5 + i / 3) % 1; m.position.set(u.chim.position.x - k * 0.15, u.chim.position.y + 0.25 + k * 0.6 - smv * k * 0.08, -0.05 + smokeOffset(k, smv) * 0.6); m.scale.setScalar(1 + k * 1.6); m.material.opacity = (charging ? 0.8 : 0.45) * (1 - k); m.material.color.set(charging ? 0xffc878 : 0xdcd2c8); });
+    u.smoke.forEach((m, i) => { const kr = sph + i / 3, k = kr % 1, PF = puffShape(k, smode, Math.floor(kr) * 3 + i); m.position.set(u.chim.position.x - k * 0.15, u.chim.position.y + 0.25 + PF.rise * 1.7 - smv * k * 0.08, -0.05 + smokeOffset(k, smv) * 0.6); m.scale.setScalar(PF.r / 0.05 * 0.62 + 0.4); m.material.opacity = PF.a * (charging ? 1.05 : 0.8); m.material.color.set(charging ? 0xffc878 : 0xdcd2c8); });
     u.sand.visible = ghost || warn; u.sand.material.opacity = ghost ? 0.6 : 0.3 + 0.3 * Math.sin(t * 30);
     u.pot.visible = !ghost && !(warn && Math.floor(t * 20) % 2);
   }

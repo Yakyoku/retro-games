@@ -743,3 +743,18 @@ export function pouncePose(d) {
   const cy = 1 - 0.14 * crouch, ln = 1 + 0.22 * lunge; // cy: 足元を支点に縦につぶれる溜め、ln: 主人公の方向への伸び（体積は保つ）
   return { crouch, lunge, off: 0.14 * lunge, cy, cx: 1 / Math.sqrt(cy), ln, lw: 1 / Math.sqrt(ln) };
 }
+
+// 12/11: ボイランの煙突の煙の勢い（揺れ物）。以前は状態で出る速さを切り替えるだけで（切り替えの瞬間に煙が跳ぶ）、
+// 溜めの噴き上がりも、膨らんだときの途切れも無かった。
+// smokePhase: 出る速さ rate（回/秒）を積分した位相。速さが変わっても煙の位置が飛ばない（s は敵ごとの状態）
+export function smokePhase(s, rate, t) {
+  if (s.spT == null || t < s.spT || t - s.spT > 0.25) { s.spT = t; s.sph = s.sph || 0; return s.sph; }
+  s.sph = (s.sph || 0) + (t - s.spT) * rate; s.spT = t; return s.sph;
+}
+// puffShape: 1 つの煙の玉（k は 0〜1 の進み、cyc は何回目か）。mode: 0 ふだん、1 溜め（勢いよく噴き上がって減速し大きく広がる）、
+// 2 膨らみ（押さえつけられてぷすぷすと途切れ、低く小さい）。rise は上がる量、r は半径、a は濃さ
+export function puffShape(k, mode, cyc) {
+  if (mode === 1) { const e = 1 - (1 - k) ** 2.2; return { rise: 0.55 * e, r: 0.06 + 0.11 * k, a: 0.75 * (1 - k) }; }
+  if (mode === 2) { const on = Math.sin(cyc * 12.9898) * 43758.5453 % 1; const gate = Math.abs(on) > 0.45 ? 1 : 0; return { rise: 0.2 * k, r: 0.035 + 0.04 * k, a: 0.5 * (1 - k) * gate }; }
+  return { rise: 0.35 * k, r: 0.05 + 0.07 * k, a: 0.55 * (1 - k) };
+}

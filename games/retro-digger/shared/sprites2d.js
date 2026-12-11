@@ -1,4 +1,4 @@
-import { rubblePiece, cheerPose, gaitIndiv, hopIndiv, pumpStroke, heavyStep, hopPose, hopFootSquash, hopScaled, landDust, fireLid, flail, blinkOpen, deathPose, deathFace, crushPose, emergePose, responsePose, fireGait, smokeOffset, smokeVert, heroIdle, sinkPose, smoothRange, chaserMouth, fireFace, fireAttackPose, waitIdle } from './rules.js';
+import { smokePhase, puffShape, rubblePiece, cheerPose, gaitIndiv, hopIndiv, pumpStroke, heavyStep, hopPose, hopFootSquash, hopScaled, landDust, fireLid, flail, blinkOpen, deathPose, deathFace, crushPose, emergePose, responsePose, fireGait, smokeOffset, smokeVert, heroIdle, sinkPose, smoothRange, chaserMouth, fireFace, fireAttackPose, waitIdle } from './rules.js';
 // 2D のキャラクター（ベクターで描く。単位は 1 セル = S）。造形はすべてこの作品のオリジナル。
 //   主人公「ポンプ隊員」: 黄色いヘルメット＋ヘッドランプ、大きな目、緑のつなぎ、背中の赤い空気タンク、手元のノズルとホース
 //   追跡型「プクモ」: ミント色の丸い体、頭に双葉の触角、大きな目と頬。通り抜け中は砂の輪郭と目と触角だけ
@@ -292,7 +292,7 @@ export function drawChaser(ctx, x, y, S, st, t) {
     if (D) { for (const sd of [-1, 1]) for (let i = 0; i < 2; i++) { const kk = D.k * (1 - i * 0.25);
       ctx.fillStyle = `rgba(232,206,160,${(D.a * (0.85 - i * 0.25)).toFixed(3)})`; circ(ctx, sd * (0.3 + 0.42 * kk + i * 0.12) * r / 0.38, fy - 0.03 - 0.08 * kk * (1 + i), 0.05 + 0.07 * kk - i * 0.012); ctx.fill(); } } }
   ctx.translate(Math.sin(t * 55) * 0.025 * fr, hop);
-  if (st.resp && !amt && (st.resp.kick > 0.01 || Math.abs(st.resp.halt) > 0.01)) { const fy = r * 0.99, R = st.resp; ctx.translate(0, fy); ctx.rotate(R.lean * 0.55 * Math.sign(flip || 1)); ctx.scale(1 / Math.sqrt(R.sy), R.sy); ctx.translate(0, -fy); } // 12/9: 踏み出しで前へ倒れ込み、止まりでのめって揺り戻す（足元が支点）
+  if (st.resp && !amt && (st.resp.kick > 0.01 || Math.abs(st.resp.halt) > 0.01)) { const fy = r * 0.99, R = st.resp; ctx.translate(0, fy); ctx.rotate(R.lean * 0.55 * Math.sign(flip || 1)); { const jy = R.sy + 0.09 * R.halt; ctx.scale(1 / Math.sqrt(jy), jy); } /* 自走 171 回目: やわらかい体は止まるとぷるんと縦横に揺れる */ ctx.translate(0, -fy); } // 12/9: 踏み出しで前へ倒れ込み、止まりでのめって揺り戻す（足元が支点）
   if (H) { const fy = r * 0.99; ctx.translate(0, fy); ctx.rotate(GI.tilt * hw * Math.sign(flip || 1)); ctx.scale(H.sx, H.sy); ctx.translate(0, -fy); }
   const PO = st.pounce; // 自走 170 回目: 主人公に近づくと低く溜め、触れる直前に主人公の方へ伸びて飛び出す
   if (PO && (PO.crouch > 0.01 || PO.lunge > 0.01)) { const D = st.dir || [1, 0], a = Math.atan2(D[1], D[0]), fy = r * 0.99;
@@ -452,12 +452,13 @@ export function drawFire(ctx, x, y, S, st, t) {
   ctx.fillStyle = PAL.chimney; rrect(ctx, -0.17 + chx - 0.105, cy - 0.12, 0.13, 0.2, 0.03); ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#3a2e2c'; rrect(ctx, -0.2 + chx - 0.105, cy - 0.15 - LD.lift, 0.19, 0.06, 0.02); ctx.fill(); ctx.stroke();
   ctx.restore();
-  const puffRate = charging ? 6 : breathing ? 4 : 1.2;
+  const puffRate = charging ? 6 : breathing ? 4 : amt ? 3.2 : 1.2, smode = charging || breathing ? 1 : amt ? 2 : 0; // 自走 171 回目: 溜めは噴き上がり、膨らむとぷすぷす途切れる
+  const sph = st.sway ? smokePhase(st.sway, puffRate * 0.5, t) : t * puffRate * 0.5; // 速さが変わっても煙が跳ばない
   for (let i = 0; i < 3; i++) {
-    const k = (t * puffRate * 0.5 + i / 3) % 1;
-    ctx.fillStyle = charging ? `rgba(255,200,120,${0.7 * (1 - k)})` : `rgba(220,210,200,${0.55 * (1 - k)})`;
+    const kr = sph + i / 3, k = kr % 1, PF = puffShape(k, smode, Math.floor(kr) * 3 + i); if (PF.a <= 0.01) continue;
+    ctx.fillStyle = charging ? `rgba(255,200,120,${PF.a.toFixed(3)})` : `rgba(220,210,200,${PF.a.toFixed(3)})`;
     const SV = smokeVert(k, st.smokeV || 0, i); // 自走 147 回目: 上へ進むと煙は低く寝て左右に広がり、下へ進むと高く伸びる
-    circ(ctx, -0.11 + chx - 0.105 - k * 0.12 + smokeOffset(k, st.smoke || 0) + SV.dx, cy - 0.18 - k * 0.35 + Math.abs(st.smoke || 0) * k * 0.08 + SV.dy, 0.05 + k * 0.07 + Math.abs(SV.dy) * 0.12); ctx.fill(); // 12/9: 進むと後ろへたなびき、止まるとゆっくり真上へ戻る
+    circ(ctx, -0.11 + chx - 0.105 - k * 0.12 + smokeOffset(k, st.smoke || 0) + SV.dx, cy - 0.18 - PF.rise + Math.abs(st.smoke || 0) * k * 0.08 + SV.dy, PF.r + Math.abs(SV.dy) * 0.12); ctx.fill(); // 12/9: 進むと後ろへたなびき、止まるとゆっくり真上へ戻る
   }
   // 胴（釜）
   const g = ctx.createRadialGradient(-w * 0.3, -h * 0.4, 0.02, 0, 0, w * 1.2);

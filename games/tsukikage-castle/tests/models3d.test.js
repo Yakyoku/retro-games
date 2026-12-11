@@ -285,3 +285,26 @@ test('ステージを作り直すと、そのステージの材質と絵も捨�
   assert.match(src, /disposeGroup\(grp\) \{[^\n]*disposeModel\(c, /, 'setStage・額縁の作り直しは disposeModel で材質と絵まで捨てる');
   assert.match(src, /_glowTex\.userData\.shared = true/, '光の粒の絵はステージをまたいで使い回すので残す');
 });
+
+test('歩き（3D の膝）: 二本足の雑魚の脚は腿・膝・足先に分かれ、接地中の足首は床の同じ所に止まる（足先の部品もまとめられずに回る）', async () => {
+  const THREE = await import('three');
+  const { poseEnemy } = await import('../play3d/models.js');
+  const { BIPED, BIPED3, bipedLegs, enemyAnim } = await import('../shared/anim.js');
+  for (const type of ['ghoul', 'skeleton', 'brute']) for (const face of [1, -1]) {
+    const g = buildEnemy(type), q = g.userData.q;
+    for (const l of q.legs) { assert.ok(l.userData.knee && l.userData.knee.parent === l, `${type} の膝`); assert.ok(l.userData.ft.parent === l.userData.knee, `${type} の足先が膝の子`); }
+    let prev = null, slide = 0, lo = 9, hi = -9, n = 0, ftMove = 0, ft0 = null;
+    for (let i = 0; i < 300; i++) {
+      const x = 3 + face * i * 0.01, e = { type, x, y: 0, face, phase: 1.3, st: 'walk', ground: true, hp: 1, t: i / 60 };
+      g.position.set(x, 0, 0); g.rotation.set(0, face > 0 ? 0 : Math.PI, 0); poseEnemy(g, e, i / 60); g.updateMatrixWorld(true);
+      const L = bipedLegs(e, enemyAnim(e, i / 60), BIPED[type].amp, BIPED[type].lift)[0], l = q.legs[0];
+      const p = l.userData.knee.localToWorld(new THREE.Vector3(0, -BIPED3[type].b, 0));
+      if (ft0 !== null) ftMove = Math.max(ftMove, Math.abs(l.userData.ft.rotation.z - ft0)); ft0 = l.userData.ft.rotation.z;
+      if (L.h === 0 && L.heel === 0) { if (prev) slide = Math.max(slide, Math.abs(p.x - prev.x)); prev = p; lo = Math.min(lo, p.y); hi = Math.max(hi, p.y); n++; } else prev = null;
+    }
+    assert.ok(n > 80, `${type} 接地のコマ ${n}`);
+    assert.ok(slide < 0.002, `${type} ${face} 接地中の足首の滑り ${(slide * 100).toFixed(2)}cm`);
+    assert.ok(hi - lo < 0.015 && lo > -0.01 && hi < 0.06, `${type} ${face} 接地中の足首の高さ ${(lo * 100).toFixed(1)}〜${(hi * 100).toFixed(1)}cm`);
+    assert.ok(ftMove > 0.01, `${type} 足先が転がる`);
+  }
+});

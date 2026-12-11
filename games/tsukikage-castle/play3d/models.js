@@ -3,7 +3,7 @@
 // 座標: 1u = 1 タイル。足元が原点、+x が向いている方向、+y 上、+z 手前（カメラ側）。
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { knightPose, BONES, BALL, footFlex, enemyAnim, beastLegs, beastLegJoints, BEAST_LEG, bipedLegs, BIPED, ANTIC, bossDeath, bossIntro, bossLegs, MOOD_EYE } from '../shared/anim.js';
+import { knightPose, BONES, BALL, footFlex, enemyAnim, beastLegs, beastLegJoints, BEAST_LEG, bipedLegs, BIPED, BIPED3, bipedLeg3, ANTIC, bossDeath, bossIntro, bossLegs, MOOD_EYE } from '../shared/anim.js';
 
 const V = (x, y) => new THREE.Vector2(x, y);
 const TAU = Math.PI * 2;
@@ -288,11 +288,11 @@ E.ghoul = () => {
   // 亡者: 前かがみの痩せた体、破れた布から肋骨がのぞく。くぼんだ眼窩の奥に緑の光、歯の並んだ開いた口、長い鉤爪
   const g = new THREE.Group(), q = {};
   q.legs = [-1, 1].map((s) => {
-    const p = pivot(g, 0, 0.75, s * 0.12), m = s > 0 ? MAT.ghoul : MAT.ghoulDark;
-    p.add(cap(0.075, 0.4, m)); const kn = sph(0.075, m); kn.position.set(0.02, -0.38, 0); p.add(kn);
-    const shin = cap(0.06, 0.38, m); shin.position.y = -0.38; p.add(shin);
-    const ft = extrude(shapeOf([[-0.05, 0.03], [0.12, 0.02], [0.16, -0.03], [-0.06, -0.03]]), 0.09, m, 0.01); ft.position.y = -0.73; p.add(ft);
-    p.userData.ft = ft; return p; }); // 足先は足の転がり（bipedLegs の roll）で回す
+    const p = pivot(g, 0, 0.75, s * 0.12), m = s > 0 ? MAT.ghoul : MAT.ghoulDark, { a, b } = BIPED3.ghoul;
+    p.add(cap(0.075, a + 0.02, m)); const k = pivot(p, 0, -a); const kn = sph(0.075, m); kn.position.set(0.02, 0, 0); k.add(kn);
+    const shin = cap(0.06, b + 0.03, m); k.add(shin);
+    const ft = extrude(shapeOf([[-0.05, 0.03], [0.12, 0.02], [0.16, -0.03], [-0.06, -0.03]]), 0.09, m, 0.01); ft.position.y = -b; k.add(ft);
+    p.userData.ft = ft; p.userData.knee = k; return p; }); // 足先は足の転がり（bipedLegs の roll）で回す
   q.body = pivot(g, 0, 0.72); q.body.rotation.z = -0.5;
   const t = lathe([[0, 0], [0.18, 0.02], [0.22, 0.25], [0.21, 0.5], [0.15, 0.64], [0, 0.66]], MAT.ghoul, 14); t.scale.z = 0.78; q.body.add(t);
   for (let i = 0; i < 4; i++) { const r = mesh(new THREE.TorusGeometry(0.19 - i * 0.012, 0.014, 5, 14, Math.PI * 0.9), MAT.ghoulDark, 0, 0.3 + i * 0.07, 0); r.rotation.set(Math.PI / 2, 0, -Math.PI * 0.45); r.scale.y = 0.8; q.body.add(r); }
@@ -327,11 +327,11 @@ E.skeleton = () => {
   // 骸骨兵: 頭蓋（鼻の穴・歯・下顎）、鎖骨と肩の玉、胸骨付きの肋骨、骨盤、膝の関節、錆びた兜と腰の布
   const g = new THREE.Group(), q = {};
   q.legs = [-1, 1].map((s) => {
-    const p = pivot(g, 0, 0.8, s * 0.1);
-    p.add(cap(0.032, 0.4, MAT.bone)); const kn = sph(0.045, MAT.bone); kn.position.y = -0.4; p.add(kn);
-    const sh = cap(0.028, 0.38, MAT.boneDark); sh.position.y = -0.4; p.add(sh);
-    const ft = extrude(shapeOf([[-0.04, 0.02], [0.12, 0.015], [0.14, -0.02], [-0.05, -0.02]]), 0.07, MAT.bone, 0.008); ft.position.y = -0.78; p.add(ft);
-    p.userData.ft = ft; return p; }); // 足先は足の転がり（bipedLegs の roll）で回す
+    const p = pivot(g, 0, 0.8, s * 0.1), { a, b } = BIPED3.skeleton;
+    p.add(cap(0.032, a, MAT.bone)); const k = pivot(p, 0, -a); const kn = sph(0.045, MAT.bone); k.add(kn);
+    const sh = cap(0.028, b, MAT.boneDark); k.add(sh);
+    const ft = extrude(shapeOf([[-0.04, 0.02], [0.12, 0.015], [0.14, -0.02], [-0.05, -0.02]]), 0.07, MAT.bone, 0.008); ft.position.y = -b; k.add(ft);
+    p.userData.ft = ft; p.userData.knee = k; return p; }); // 足先は足の転がり（bipedLegs の roll）で回す
   const pelvis = lathe([[0.04, -0.06], [0.13, -0.03], [0.15, 0.06], [0.1, 0.08]], MAT.bone, 12); pelvis.position.y = 0.8; pelvis.scale.z = 0.7; g.add(pelvis);
   const loin = mesh(new THREE.CylinderGeometry(0.15, 0.19, 0.2, 10, 1, true), MAT.rag, 0, 0.76, 0); g.add(loin);
   for (let i = 0; i < 6; i++) { const v = sph(0.03, MAT.boneDark, 1.2, 0.8, 1.2); v.position.set(-0.02, 0.9 + i * 0.07, 0); g.add(v); }
@@ -475,11 +475,12 @@ E.brute = () => {
   const g = new THREE.Group(), q = {};
   q.legs = [-1, 1].map((s) => {
     const p = pivot(g, 0, 0.85, s * 0.24);
-    p.add(cap(0.16, 0.45, MAT.brute)); const kn = sph(0.12, MAT.iron); kn.position.set(0.05, -0.43, 0); p.add(kn);
-    const sh = cap(0.13, 0.42, MAT.brute); sh.position.y = -0.43; p.add(sh);
-    const boot = sph(0.15, MAT.leather, 1.4, 0.6, 1); boot.position.set(0.08, -0.82, 0); p.add(boot);
-    const cuff = band(0.13, 0.15, 0.08, MAT.leather, 1, 12); cuff.position.y = -0.7; p.add(cuff);
-    p.userData.ft = boot; return p; });
+    const { a, b } = BIPED3.brute;
+    p.add(cap(0.16, a + 0.02, MAT.brute)); const k = pivot(p, 0, -a); const kn = sph(0.12, MAT.iron); kn.position.set(0.05, 0, 0); k.add(kn);
+    const sh = cap(0.13, b + 0.03, MAT.brute); k.add(sh);
+    const boot = sph(0.15, MAT.leather, 1.4, 0.6, 1); boot.position.set(0.08, -b, 0); k.add(boot);
+    const cuff = band(0.13, 0.15, 0.08, MAT.leather, 1, 12); cuff.position.y = 0.12 - b; k.add(cuff);
+    p.userData.ft = boot; p.userData.knee = k; return p; });
   q.body = pivot(g, 0, 0.85);
   const torso = lathe([[0, 0], [0.5, 0.05], [0.62, 0.5], [0.55, 0.95], [0.3, 1.05], [0, 1.05]], MAT.brute, 16); torso.scale.z = 0.75; q.body.add(torso);
   for (const z of [-0.18, 0.18]) { const pec = sph(0.22, MAT.brute, 0.6, 0.7, 1); pec.position.set(0.42, 0.7, z); q.body.add(pec); }
@@ -536,7 +537,7 @@ E.turret = () => {
 // 動かない部品（子を持たず、q から参照されていないメッシュ）を、親ごと・素材ごとに 1 つのジオメトリへまとめて描画命令を減らす
 export function mergeStatic(g) {
   const keep = new Set();
-  const mark = (v) => { if (!v) return; if (Array.isArray(v)) v.forEach(mark); else if (v.isObject3D) keep.add(v); else if (v.constructor === Object) Object.values(v).forEach(mark); }; // { seg: [...] } のような入れ物の中も
+  const mark = (v) => { if (!v) return; if (Array.isArray(v)) v.forEach(mark); else if (v.isObject3D) { if (keep.has(v)) return; keep.add(v); Object.values(v.userData || {}).forEach(mark); } else if (v.constructor === Object) Object.values(v).forEach(mark); }; // { seg: [...] } のような入れ物の中も
   Object.values(g.userData.q || {}).forEach(mark);
   const parents = []; g.traverse((o) => parents.push(o));
   for (const par of parents) {
@@ -558,6 +559,8 @@ export function mergeStatic(g) {
 }
 export function buildEnemy(type) { const g = E[type](); g.traverse((o) => { if (o.isMesh) o.castShadow = true; }); return smallNoShadow(mergeStatic(g)); }
 
+// 二本足の雑魚の脚（腿・膝・足先）を bipedLeg3 の角度に置く（足首は 2D と同じ所の床に止まる）
+const legPose3 = (l, J) => { l.rotation.z = J.th; l.userData.knee.rotation.z = J.kn; l.userData.ft.rotation.z = J.ft; };
 export function poseEnemy(g, e, time) {
   const q = g.userData.q, A = enemyAnim(e, time);
   g.position.x += (A.shake + A.knock + A.jit) * (e.face || 1); // 体の座標の前 + を世界の x へ
@@ -569,14 +572,14 @@ export function poseEnemy(g, e, time) {
   switch (e.type) {
     case 'ghoul': {
       let rise = 1; if (e.st === 'emerge') rise = Math.min(1, e.t / 0.7); if (e.st === 'sink') rise = 1 - Math.min(1, e.t / 0.6);
-      q.body.position.y = 0.72 - 1.6 * (1 - rise); const G = bipedLegs(e, A, BIPED.ghoul.amp, BIPED.ghoul.lift); q.legs.forEach((l, i) => { l.position.y = 0.75 - 1.6 * (1 - rise) + G[i].h + 0.12 * G[i].heel; l.rotation.z = G[i].u * BIPED.ghoul.rot; l.userData.ft.rotation.z = -G[i].roll - l.rotation.z; }); // 足は床で止まり、振り出しで上がる
+      q.body.position.y = 0.72 - 1.6 * (1 - rise); const G = bipedLegs(e, A, BIPED.ghoul.amp, BIPED.ghoul.lift); q.legs.forEach((l, i) => { l.position.y = 0.75 - 1.6 * (1 - rise); legPose3(l, bipedLeg3('ghoul', G[i])); }); // 足は床で止まり、振り出しで上がる
       q.arms.forEach((a, i) => (a.rotation.z = 1.9 + Math.sin(time * 4 + e.phase + i) * 0.2));
       q.head.rotation.z = (A.gaze || 0) * 0.8; // 騎士を目で追う（+ で見上げる）
       q.mound.visible = e.st === 'emerge' || e.st === 'sink'; q.mound.scale.set(rise < 1 ? 1 : 0.01, 0.4 * (rise < 1 ? 1 : 0.01), 1);
       break;
     }
     case 'skeleton': {
-      const G = bipedLegs(e, A, BIPED.skeleton.amp, BIPED.skeleton.lift, e.st === 'walk'), y0 = q.legs.y0 ??= q.legs.map((l) => l.position.y); q.legs.forEach((l, i) => { l.rotation.z = G[i].u * BIPED.skeleton.rot; l.position.y = y0[i] + G[i].h + 0.11 * G[i].heel; l.userData.ft.rotation.z = -G[i].roll - l.rotation.z; });
+      const G = bipedLegs(e, A, BIPED.skeleton.amp, BIPED.skeleton.lift, e.st === 'walk'); q.legs.forEach((l, i) => legPose3(l, bipedLeg3('skeleton', G[i])));
       const raise = e.st === 'windup' ? Math.min(ANTIC, ANTIC * e.t / 0.4) : e.st === 'recover' ? Math.max(0, 1 - e.t * 4) : 0;
       q.arm.rotation.z = -0.3 + raise * 2.8; q.held.visible = raise > 0.2;
       q.head.rotation.z = Math.sin(time * 3 + e.phase) * 0.08 + (A.gaze || 0) * 0.8; if (q.jaw) q.jaw.rotation.z = -Math.max(0, Math.sin(time * 9 + e.phase)) * 0.25 - raise * 0.3;
@@ -623,7 +626,7 @@ export function poseEnemy(g, e, time) {
     }
     case 'brute': {
       const wind = e.st === 'windup' ? Math.min(1, e.t / 0.6) : 0, smash = e.st === 'smash', rec = e.st === 'recover';
-      const G = bipedLegs(e, A, BIPED.brute.amp, BIPED.brute.lift, e.st === 'walk'), y0 = q.legs.y0 ??= q.legs.map((l) => l.position.y); q.legs.forEach((l, i) => { l.rotation.z = G[i].u * BIPED.brute.rot; l.position.y = y0[i] + G[i].h + 0.2 * G[i].heel; l.userData.ft.rotation.z = -G[i].roll - l.rotation.z; });
+      const G = bipedLegs(e, A, BIPED.brute.amp, BIPED.brute.lift, e.st === 'walk'); q.legs.forEach((l, i) => legPose3(l, bipedLeg3('brute', G[i])));
       q.arm.rotation.z = smash ? 2.2 : wind ? -2.0 * ANTIC * wind - 0.4 : rec ? 2.2 - Math.min(1, e.t) * 1.6 : 0.5;
       q.body.rotation.z = smash ? -0.25 : wind ? 0.15 * wind : 0;
       q.head.rotation.z = (A.gaze || 0) * 0.6; // 騎士を目で追う

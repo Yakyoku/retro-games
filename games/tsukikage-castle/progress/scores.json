@@ -124,7 +124,7 @@
       "name": "動き",
       "desc": "騎士と敵の動きを 32 の観点で実測して採点（足の位置の記録・グラフ・連続撮影）。点数は対象外を除いた平均の切り捨て",
       "score": 9,
-      "reason": "対象外 7 観点を除く 25 観点の平均 9.68。10 点は方向転換・ジャンプ着地・反応と重さ・カメラ・揺れ物・足音タイミング・重心・接触・待機・つなぎ・物とのやりとり・上下半身連動・アニメ原則・個性・喜怒哀楽・視線・足首つま先の 17 観点、ほか 9 点。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・land-weight・land-reach・rev-pixel・throw-com・stop-steps・land-run・hit-dir・run-stride・land-idle・boss-gait・emotes-armor・pickup-grab・enemy-quirk・hit-knock・beast-joints・floor-steps・cam-follow・cape-3d・emote-sad・enemy-gaze・crouch-heel・toe-flex",
+      "reason": "対象外 7 観点を除く 25 観点の平均 9.72。10 点は歩き・方向転換・ジャンプ着地・反応と重さ・カメラ・揺れ物・足音タイミング・重心・接触・待機・つなぎ・物とのやりとり・上下半身連動・アニメ原則・個性・喜怒哀楽・視線・足首つま先の 18 観点、ほか 9 点。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・land-weight・land-reach・rev-pixel・throw-com・stop-steps・land-run・hit-dir・run-stride・land-idle・boss-gait・emotes-armor・pickup-grab・enemy-quirk・hit-knock・beast-joints・floor-steps・cam-follow・cape-3d・emote-sad・enemy-gaze・crouch-heel・toe-flex・enemy-knee3d",
       "plan": [
         "牙獣の肩甲骨・骨盤の回転と駆け足の背骨の曲がり",
         "10 点へ: 各観点の残りの差（各 reason の「残り」）を一つずつ詰める"
@@ -132,9 +132,10 @@
       "subs": [
         {
           "name": "歩き",
-          "score": 9,
-          "reason": "二本足の雑魚（亡者・骸骨兵・鉄塊鬼）の脚を anim.js の bipedLegs にまとめ、2D・ドット・3D で共用。脚は進んだ距離×向きで回り、接地の半周期は足が体の速さちょうどで後ろへ下がって床で止まり（tests/movement.test.js で接地中の足の動き 0）、振り出しで足を上げて膝を前へ出す（enemy-walk に連続撮影）。騎士は歩かず走るだけ。足の転がりも入れた（anim.js の footRoll・footPts）: かかとから着き（つま先が上 −0.4）→ 接地の 2 割で平ら → 7 割からかかとを上げ、つま先を軸に蹴り出す（+0.6、足首を足の長さ×sin だけ持ち上げてつま先は床に残す）→ 振り出しで戻し、最後につま先を上げて次のかかと着きへ。2D ベクター（足先の骨・鉄塊鬼の靴の傾き）・ドット（足の裏の列を傾ける）・3D（足先の部品を回す）共通。tests/movement.test.js で着く瞬間・平ら・蹴り出しの角度、つま先が床に残る、角度が飛ばないことを確かめ、foot-roll に 1 歩幅 8 コマ。残り: 騎士は歩かず走るだけ、3D は脚 1 本の回転なので床の位置は近似",
-          "updated": "2026-12-09T16:56:33Z"
+          "score": 10,
+          "reason": "二本足の雑魚（亡者・骸骨兵・鉄塊鬼）の脚を anim.js の bipedLegs にまとめ、2D・ドット・3D で共用。脚は進んだ距離×向きで回り、接地の半周期は足が体の速さちょうどで後ろへ下がって床で止まり（tests/movement.test.js で接地中の足の動き 0）、振り出しで足を上げて膝を前へ出す（enemy-walk に連続撮影）。騎士は歩かず走るだけ。足の転がりも入れた（anim.js の footRoll・footPts）: かかとから着き（つま先が上 −0.4）→ 接地の 2 割で平ら → 7 割からかかとを上げ、つま先を軸に蹴り出す（+0.6、足首を足の長さ×sin だけ持ち上げてつま先は床に残す）→ 振り出しで戻し、最後につま先を上げて次のかかと着きへ。2D ベクター（足先の骨・鉄塊鬼の靴の傾き）・ドット（足の裏の列を傾ける）・3D（足先の部品を回す）共通。tests/movement.test.js で着く瞬間・平ら・蹴り出しの角度、つま先が床に残る、角度が飛ばないことを確かめ、foot-roll に 1 歩幅 8 コマ。3D の脚は腿・膝・足先の 3 つに分け（anim.js の BIPED3・legIK2・bipedLeg3）、足首を 2D と同じ前後・上がりへ 2 本の骨の逆運動学で置く（膝は前へ曲がる）。以前は脚 1 本の回転で接地の端の足首が 15〜27cm 浮き、足先の部品が mergeStatic でまとめられて転がっていなかった（userData の部品も残すよう直した）。接地中の足首の滑り 0・高さの揺れ 1cm 以内（tests/models3d.test.js「歩き（3D の膝）」、enemy-knee3d）。騎士は歩かず走るだけなのはアーケードの操作感のための設計",
+          "updated": "2026-12-11",
+          "plan": "10 点（3D の膝の形は実機の Quest 3 で近くから見て確かめる）"
         },
         {
           "name": "走り",
@@ -3983,6 +3984,24 @@
     {
       "at": "2026-12-11T17:50:00Z",
       "note": "動き: 足を母指球で前後 2 枚に折る（かかとが上がってもつま先の板は床に平ら）。足首つま先 9→10、平均 9.68",
+      "scores": {
+        "character": 10,
+        "art": 10,
+        "feel": 10,
+        "motion": 10,
+        "level": 10,
+        "enemies": 10,
+        "sound": 8,
+        "ui": 10,
+        "input": 10,
+        "vr": 9,
+        "perf": 9,
+        "movement": 9
+      }
+    },
+    {
+      "at": "2026-12-11T18:50:00Z",
+      "note": "動き: 3D の二本足の雑魚の脚に膝を入れ、足首を逆運動学で床に止める（足先の部品がまとめられて回らなかったのも直した）。歩き 9→10、平均 9.72",
       "scores": {
         "character": 10,
         "art": 10,

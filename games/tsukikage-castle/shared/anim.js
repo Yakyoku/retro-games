@@ -676,6 +676,19 @@ export const REAL_G = 9.42;
 export const natStride = (v, L) => 2.3 * L * Math.pow(v * v / (REAL_G * L), 0.3);
 const bip = (type, L, lift, kneeK, rot0) => { const amp = natStride(ENEMIES[type].speed, L) / 4; return { L, amp, lift, knee: amp * kneeK, rot: rot0 * amp / L }; };
 export const BIPED = { ghoul: bip('ghoul', 0.74, 0.08, 0.9, 1.48), skeleton: bip('skeleton', 0.8, 0.08, 0.91, 1.8), brute: bip('brute', 0.88, 0.07, 0.8, 1.76) };
+// 3D の二本足の雑魚の脚（腿・すね・足先、膝は前へ曲がる）: D＝腰の付け根から足首までの高さ、a・b＝腿・すねの元の長さ、heel＝かかとを上げるときの足首の上がり。
+// 足首は 2D と同じ前後 amp·u・上がり h へ 2 本の骨の逆運動学で置く（以前は脚 1 本の回転で、接地の端で足首が 15〜27cm 浮き床を滑った）。
+// 振れの端でも届くよう、骨の長さは √(D²+amp²) の 1.01 倍になるまで伸ばす（接地のまん中で膝が少し曲がる）。
+const bip3 = (type, D, a, b, heel) => { const amp = BIPED[type].amp, k = Math.max(1, 1.01 * Math.hypot(D, amp) / (a + b)); return { D, a: a * k, b: b * k, heel, amp }; };
+export const BIPED3 = { ghoul: bip3('ghoul', 0.73, 0.38, 0.35, 0.12), skeleton: bip3('skeleton', 0.78, 0.4, 0.38, 0.11), brute: bip3('brute', 0.82, 0.43, 0.39, 0.2) };
+// 腰の付け根から見た足首 (x, y)（y は上向き・負）へ、腿の回転 th とすねの曲げ kn（負で膝が前）を返す。届かないときは足首の向きへまっすぐ伸ばす
+export function legIK2(x, y, a, b) {
+  const d = Math.min(Math.hypot(x, y), (a + b) * 0.99999), phi = Math.atan2(x, -y);
+  const al = Math.acos(Math.max(-1, Math.min(1, (a * a + d * d - b * b) / (2 * a * d)))), ga = Math.acos(Math.max(-1, Math.min(1, (a * a + b * b - d * d) / (2 * a * b))));
+  return { th: phi + al, kn: -(Math.PI - ga) };
+}
+// bipedLegs の 1 本（u・h・heel・roll）から 3D の脚の角度: th（腿）・kn（すね）・ft（足先、すねに対して）
+export function bipedLeg3(type, L) { const B = BIPED3[type], J = legIK2(B.amp * L.u, -B.D + L.h + B.heel * L.heel, B.a, B.b); return { ...J, ft: -L.roll - J.th - J.kn }; }
 export function bipedLegs(e, A, footAmp, lift, walking = true) {
   if (!walking) return [{ u: 0, h: 0, roll: 0, heel: 0 }, { u: 0, h: 0, roll: 0, heel: 0 }];
   const stride = 4 * footAmp * (A.size ?? 1), d = A.walk * (e.face || 1) / 2.2; // 大きい個体は歩幅も大きい（絵の倍率と同じ。足は床で止まる）

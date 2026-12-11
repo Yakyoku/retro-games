@@ -474,7 +474,7 @@ export class BuildingView {
   /* 通常画面: 主人公が床の高さを下から越える間だけ「ひとやすみ」の床を半透明にする（床が腰を横切り、上半身だけ床の上・脚が床の下に切れて見えていた） */
   fadeLedges(dt, body, on) {
     for (const s of this.ledgeSlabs || []) { const l = s.l, cross = on && Math.abs(body.x - l.x) < 1.3 && l.y > body.y - 1.25 && l.y < body.y + 0.55;
-      s.k += ((cross ? 0.35 : 1) - s.k) * (1 - Math.exp(-dt * 10)); const m = s.mesh.material, tr = s.k < 0.99;
+      s.k += ((cross ? 0.15 : 1) - s.k) * (1 - Math.exp(-dt * 10));   /* 327 回目: .35 では主人公の前に「半透明のガラス板」があるように見え、札も隠れた（rv7）→ .15（ほぼ消える。縁は見える） */ const m = s.mesh.material, tr = s.k < 0.99;
       if (m.transparent !== tr) { m.transparent = tr; m.depthWrite = !tr; m.needsUpdate = true; } m.opacity = tr ? s.k : 1;
       /* 316 回目: 札が 2 枚並ぶと「同じ札が重なっている」ように見えた（初見 2 人の共通）→ 見せるのは主人公から遠い側の 1 枚だけ（体に隠れない側）。VR などで体がないときは左の 1 枚 */
       if (s.flags) { const far = on ? (body.x < l.x ? 1 : 0) : 0; s.flags.forEach((f, i) => { f.visible = i === far; }); } }

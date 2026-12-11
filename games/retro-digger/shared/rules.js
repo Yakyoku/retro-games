@@ -654,3 +654,12 @@ export function heavyStep(anim, w = 1) {
   const s = (u < 0.1 ? Math.sin((Math.PI / 2) * (u / 0.1)) : Math.exp(-(u - 0.1) / 0.18)) * w;
   return { s, sx: 1 + HEAVY_SINK * 0.6 * s, sy: 1 - HEAVY_SINK * s };
 }
+
+// 12/11: 2D の画面の揺れ（以前は 2 つの正弦を直線で弱めるだけで、方向も止まり方も無かった）。
+// 3D のカメラと同じ減衰ばね（camKick）で画面が下へずしんと沈んで戻り、横は細かな震えがばねより速く消える。
+// age 秒・amp はセル単位。戻り値もセル単位（呼ぶ側で S を掛ける）。視差効果を減らす設定では呼ぶ側で 0 にする
+export function shake2d(age, amp, t) {
+  if (!(amp > 0) || !(age >= 0)) return { x: 0, y: 0 };
+  const K = camKick(age, amp);
+  return { x: amp * 0.45 * Math.exp(-age * 14) * Math.sin(t * 91), y: -K.y };
+}

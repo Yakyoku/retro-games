@@ -1,10 +1,11 @@
 // 2D の描画（Canvas 2D・ベクター）。画素を拡大せず、表示解像度（devicePixelRatio 込み）でそのまま描くので 4K でも輪郭が崩れない。
 // 土の層は面ごと・大きさが変わったときだけ描き直し、掘削跡は増えた分だけ足す（毎フレーム全体を作り直さない）。
 import { THEMES } from './stages.js';
-import { spawnCount, frameDt, popupPose, inflateAmount, inflateRecovering, airPunch, HOP_CONTACT_SEC, hopPose, makeSway, swayStep, blendTo, spreadOffsets, tunnelLimit, smokeLag, popPose, POP_SWELL, motionTrack, responsePose, rockLandPose, rockFallStretch, wallSqueeze, wallSqueezeSides, lookEase, angerEase } from './rules.js';
+import { shake2d, spawnCount, frameDt, popupPose, inflateAmount, inflateRecovering, airPunch, HOP_CONTACT_SEC, hopPose, makeSway, swayStep, blendTo, spreadOffsets, tunnelLimit, smokeLag, popPose, POP_SWELL, motionTrack, responsePose, rockLandPose, rockFallStretch, wallSqueeze, wallSqueezeSides, lookEase, angerEase } from './rules.js';
 import { edgeOpen } from './game2d.js';
 import { RULES, TUNE2D } from './config.js';
 import { PAL, drawHero, drawChaser, drawFire, drawRock, drawFlame, turnTrack } from './sprites2d.js';
+const REDUCE_MOTION = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches; // 12/11: OS の「視差効果を減らす」では画面を揺らさない
 const THREAT = new WeakMap(), TURNS = new WeakMap(), SWAYS = new WeakMap(), SPREAD = new WeakMap(), RESP = new WeakMap(); // 主人公・敵ごとの向き変えのつなぎ（見た目だけ）
 
 const SPR = 1.28; // キャラクターの描画倍率（当たり判定は変えない）
@@ -179,7 +180,7 @@ export function createRenderer2D(canvas) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     // 画面の揺れ（破裂・岩の着地）。周期の違う正弦で、乱数のちらつきにしない
     let shx = 0, shy = 0;
-    for (const f of g.fx) if (f.kind === 'shake') { const k = 1 - f.t / f.life; shx += Math.sin(t * 91) * f.amp * k * S; shy += Math.sin(t * 73 + 1) * f.amp * k * S; }
+    if (!REDUCE_MOTION) for (const f of g.fx) if (f.kind === 'shake') { const Q = shake2d(f.t, f.amp, t); shx += Q.x * S; shy += Q.y * S; } // 12/11: 3D と同じばねで下へ沈んで戻る（視差効果を減らす設定では揺らさない）
     const bg = ctx.createLinearGradient(0, 0, 0, H);
     bg.addColorStop(0, '#0d0a10'); bg.addColorStop(0.5, shade(th.bands[3], -0.78)); bg.addColorStop(1, '#060405');
     ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);

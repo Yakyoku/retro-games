@@ -11,6 +11,7 @@ namespace SkywardRuins
 #if UNITY_WEBGL && !UNITY_EDITOR
         [DllImport("__Internal")] static extern void SR_SetPageState(string flow, string mode);
         [DllImport("__Internal")] static extern float SR_PixelRatio();
+        [DllImport("__Internal")] static extern int SR_TakeHidden();
 #endif
         static float ratio = 1f; static int ratioW = -1;
         /// <summary>画面の画素 ÷ CSS ピクセル（WebGL 以外は 1）。画面の幅が変わった時だけ問い合わせ直す。</summary>
@@ -23,6 +24,15 @@ namespace SkywardRuins
 #endif
                 return ratio;
             }
+        }
+        /// <summary>前回の問い合わせ以降にタブが隠れたか（WebGL 以外は常に false）。毎フレーム呼んでよい（数を返すだけで物を作らない）。</summary>
+        public static bool TakeHidden()
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            return SR_TakeHidden() != 0;
+#else
+            return false;
+#endif
         }
         public static void Set(string flow, bool mode3D)
         {

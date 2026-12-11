@@ -81,6 +81,9 @@ for f in fs:
   else: start=None
 print(best)`, r.dir);
   check('撃ちながらゲームオーバーでも結果を読める', ms >= 800, `結果のメニューが続いた最長 ${ms}ms（旧ビルドは約 50ms。0 ならゲームオーバーにならなかったので画像で確認）`); }
+// ⑥ タブが隠れたら止まる：visibilitychange だけ（blur なし）で隠して戻すと、一時停止のメニューが出ているか（旧ビルドは遊びが続き残機が減った）
+{ const r = rec('tab-hidden', 'Shift,ArrowDown,Enter', { sec: 4, idle: true, wait: 900, post: 'hide,wait:2000,show,wait:1500,shot:hidden' }); const n = yellowInCenter(join(r.dir, 'hidden.png'));
+  check('タブが隠れたら一時停止する', n > 200, `中央の黄色 ${n} 画素（旧ビルドは 0 に近い）`); }
 // 目視：動かずに 0 点でゲームオーバー → 結果に「記録更新！」が出ないこと、タイトルのハイスコアに 0 点の行が無いこと（旧ビルドは「ハイスコア 0 記録更新！」）
 { rec('zero-score', 'Shift,ArrowDown,Enter', { sec: 200, idle: true, wait: 1200, post: 'wait:1500,shot:result,ArrowDown,Enter,wait:3000,ArrowDown,ArrowDown,ArrowDown,ArrowDown,ArrowDown,ArrowDown,Enter,shot:highscore' });
   check('0 点は記録にしない', null, `${join(out, 'zero-score', 'result.png')} に「記録更新！」が無く、highscore.png が「まだ記録がありません」か`); }

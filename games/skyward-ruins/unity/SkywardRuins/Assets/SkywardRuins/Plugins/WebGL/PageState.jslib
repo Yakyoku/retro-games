@@ -6,6 +6,15 @@ mergeInto(LibraryManager.library, {
     el.setAttribute('data-sr-flow', UTF8ToString(flowPtr));
     el.setAttribute('data-sr-mode', UTF8ToString(modePtr));
   },
+  // タブが隠れたか（前回の問い合わせ以降に 1 度でも）。隠れている間はブラウザが描画を止めて Unity の Update も来ないので、
+  // 隠れた事実を覚えておき、戻って最初のフレームで 1 を返して消す。初回の呼び出しで visibilitychange を聞き始める
+  SR_TakeHidden: function () {
+    if (!Module['srVis']) {
+      Module['srVis'] = 1;
+      document.addEventListener('visibilitychange', function () { if (document.hidden) Module['srHid'] = 1; });
+    }
+    var h = Module['srHid'] || (document.hidden ? 1 : 0); Module['srHid'] = 0; return h;
+  },
   // 描画の画素とページの CSS ピクセルの比（テンプレートの devicePixelRatio は最大 2）。タッチのボタンの大きさを CSS ピクセルで決めるのに使う
   SR_PixelRatio: function () {
     var c = Module['canvas'];

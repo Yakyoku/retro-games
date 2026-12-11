@@ -133,6 +133,8 @@ class App {
     on('#btn-retry', (e, b) => twice(b, () => this.retryBuilding()));
     on('#btn-next', () => this.nextBuilding());
     on('#btn-over-retry', () => this.retryBuilding(true));
+    /* 253 回目の初見の評価（2 人に共通）: 結果画面から同じビルをもう一度登る道がない → バッジの取り直し用に、このビルから新しく始める */
+    on('#btn-again', () => this.retryBuilding(true));
     /* 232 回目の初見の指摘: ゲームオーバーから難易度を下げる道がない → 1 段やさしくして、このビルから新しく始める */
     on('#btn-over-easier', () => { const d = this.easierDifficulty(); if (!d || !this.run) return; const i = this.run.index; this.settings.difficulty = d; this.saveSettings(); this.syncSettingsUI?.(); this.startRun(i); });
     on('#btn-final-again', () => { this.run = null; this.show('select'); });
@@ -375,6 +377,7 @@ class App {
       if (G.bandUp) $('#res-stats').insertAdjacentHTML('afterbegin', `<li class="reward lv${G.bandUp}"><span class="hk"><i></i><i></i></span><span class="rt"><small>ごほうび GET！</small><b>${G.bandUp === 2 ? '虹のハチマキ' : '金のハチマキ'}</b><em>バッジを ${G.badgeCount} 個あつめた。次に登るときから身につけます</em></span></li>`);
       $('#res-stats').innerHTML += `<li class="bandrow">${G.bandUp ? `<b class="bandup lv${G.bandUp}">${G.bandUp === 2 ? '虹のハチマキ' : '金のハチマキ'}を手に入れた！</b> ` : ''}バッジ ${G.badgeCount} / ${all}${next ? `（あと ${next - G.badgeCount} 個で${next === all ? '虹' : '金'}のハチマキ。主人公の頭の帯が${next === all ? '虹色' : '金色'}になる）` : '・全部そろった！'}</li>`; }
     if (!practice && this.lastGoals) $('#res-stats').innerHTML += this.sectionHtml(this.lastGoals.splits, this.lastGoals.prevSplits);
+    { const ag = $('#btn-again'); if (ag) ag.hidden = !!practice; }
     $('#btn-next').textContent = practice ? 'ビル選択へ' : `次のビル: ${BUILDINGS[this.run.index]?.ja ?? ''}`;
   }
   /* VR の結果の板: 画面用の結果（#res-stats）を、板で読みやすい行に組み直す（数字は 1 行にまとめ、星・バッジは色分け、区間は「次にねらう所」と各区間の秒だけ） */
@@ -646,7 +649,7 @@ class App {
     $('#hud-height').textContent = `${h}m / ${Math.round(g.top)}m`;
     $('#hud-score').textContent = g.run.score.toLocaleString();
     $('#hud-lives').textContent = this.practice ? '∞' : '♥'.repeat(Math.max(0, g.run.lives));
-    { const cb = $('#hud-combo'), v = g.combo >= 2 ? `×${g.combo}` : '左右交互で'; if (cb.textContent !== v) { cb.textContent = v; cb.classList.toggle('idle', g.combo < 2); } }   /* 「—」では何をすれば増えるか分からない（初見の評価で 4 回指摘） */
+    { const cb = $('#hud-combo'), v = g.combo >= 2 ? `×${g.combo}` : '0'; if (cb.textContent !== v) { cb.textContent = v; cb.classList.toggle('idle', g.combo < 2); } }   /* 「—」では何をすれば増えるか分からない（初見の評価で 4 回指摘） */
     $('#hud-prog').style.height = Math.min(100, (g.climber.body.y / (g.top + 1.45)) * 100) + '%';
   }
   // 保持点の目印: 手の近く（1.2m 以内）の、つかめる保持点

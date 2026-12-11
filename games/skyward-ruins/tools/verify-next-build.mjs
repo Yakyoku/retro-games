@@ -1,0 +1,58 @@
+// 次の Unity ビルドが出来たら 1 回で、ビルド待ちの直しを実画面で確かめる（12/10〜12/11 に直した分）。
+// 使い方: node tools/verify-next-build.mjs <dist> <出力フォルダ>
+// 中で tools/webgl-record.mjs を場面ごとに呼び、画像から判定できるものは自動で 合格/不合格 を出す。
+// 自動判定：①2D の一時停止のメニューがゲーム画面の上に見える ②右上の一時停止のボタンで止まる ③マウスで自機がカーソルの方へ動く
+// 目で見るもの（画像を保存）：操作練習の文・コックピット視点・3D の一時停止の見出し
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+const here = dirname(fileURLToPath(import.meta.url));
+const [dist, out] = process.argv.slice(2);
+if (!dist || !out) { console.log('使い方: node tools/verify-next-build.mjs <dist> <出力フォルダ>'); process.exit(2); }
+mkdirSync(out, { recursive: true });
+
+function rec(name, menu, { sec = 1, idle = true, wait = 1500 } = {}) {
+  const dir = join(out, name);
+  const r = spawnSync('node', [join(here, 'webgl-record.mjs'), dist, dir], { env: { ...process.env, MENU: menu, SEC: String(sec), IDLE: idle ? '1' : '', WAIT: String(wait) }, encoding: 'utf8', timeout: 600000 });
+  const last = (r.stdout || '').trim().split('\n').pop();
+  try { return { dir, ...JSON.parse(last) }; } catch { return { dir, error: (r.stderr || '').slice(-400) }; }
+}
+// 画像の判定は Python（PIL）で：ゲーム画面の中央の帯にメニューの選択行の黄色があるか・自機（白い画素の塊）の横位置
+function py(code, ...args) { const r = spawnSync('python3', ['-c', code, ...args], { encoding: 'utf8' }); return (r.stdout || r.stderr).trim(); }
+const yellowInCenter = f => +py(`
+import sys
+from PIL import Image
+im=Image.open(sys.argv[1]).convert('RGB'); w,h=im.size; n=0
+for y in range(int(h*0.2),int(h*0.9),2):
+  for x in range(int(w*0.36),int(w*0.64),2):
+    r,g,b=im.getpixel((x,y))
+    if r>190 and 150<g<200 and b<110: n+=1
+print(n)`, f);
+const shipX = f => +py(`
+import sys
+from PIL import Image
+im=Image.open(sys.argv[1]).convert('RGB'); w,h=im.size; xs=[]
+for y in range(int(h*0.45),int(h*0.95),2):
+  for x in range(0,w,2):
+    r,g,b=im.getpixel((x,y))
+    if r>225 and g>225 and b>225: xs.append(x)
+print(sum(xs)/len(xs) if len(xs)>20 else -1)`, f);
+
+const res = [];
+const check = (name, ok, note) => { res.push({ name, ok, note }); console.log(`${ok === null ? '目視' : ok ? '合格' : '不合格'}  ${name}  ${note}`); };
+
+// ① 2D の一時停止：以前はメニューが 2D のゲーム画面の後ろに隠れ、左右の端しか見えなかった
+{ const r = rec('pause2d', 'Shift,Enter,Escape,shot:pause2d', { wait: 3500 }); const n = yellowInCenter(join(r.dir, 'pause2d.png')); check('2D の一時停止メニューが見える', n > 200, `中央の黄色 ${n} 画素（隠れていた旧ビルドは 0）`); }
+// ② 一時停止のボタン（960×600 では右上 905,194 付近）。押して一時停止のメニューが出るか
+{ const r = rec('pausebtn', 'Shift,Enter,click:905:194,shot:pausebtn', { wait: 3500 }); const n = yellowInCenter(join(r.dir, 'pausebtn.png')); check('一時停止のボタンで止まる', n > 200, `中央の黄色 ${n} 画素`); }
+// ③ マウス：遊び始めて左をクリック → カーソルを左右に動かして自機の横位置が付いてくるか
+{ const r = rec('mouse', 'Shift,Enter,click:480:450,move:330:460,shot:m-left,move:630:460,shot:m-right', { wait: 2500 }); const a = shipX(join(r.dir, 'm-left.png')), b = shipX(join(r.dir, 'm-right.png'));
+  check('マウスで自機がカーソルへ動く', a > 0 && b > 0 && b - a > 60, `左にカーソル→自機 x=${a.toFixed?.(0)}、右に→ x=${b.toFixed?.(0)}`); }
+// 目視：操作練習（文の折り返し・知らせの後に出し直すか）、コックピット視点、3D の一時停止の見出し
+{ rec('tutorial', 'Shift,ArrowDown,ArrowDown,ArrowDown,Enter', { sec: 40, idle: false, wait: 900 }); check('操作練習の文', null, `${join(out, 'tutorial')} の連続画像で「X」だけの行が無いこと・AREA の知らせの後に文が戻ること`); }
+{ rec('cockpit', 'Shift,ArrowDown,Enter,Escape,ArrowDown,ArrowDown,ArrowRight,Escape', { sec: 15, idle: false, wait: 2500 }); check('コックピット視点', null, `${join(out, 'cockpit')}：自機が画面の幅の約 2 割・下寄りか（tools/preview/cockpit-compare.png の新と比べる）`); }
+{ rec('pause3d', 'Shift,ArrowDown,Enter,Escape,shot:pause3d', { wait: 3500 }); check('3D の一時停止の見出し', null, `${join(out, 'pause3d', 'pause3d.png')}：操作説明が「…WASD」「対空 Z・対地 X・一時停止 Esc」の 2 行か`); }
+writeFileSync(join(out, 'verify.json'), JSON.stringify(res, null, 1));
+const bad = res.filter(r => r.ok === false).length;
+console.log(bad ? `不合格 ${bad} 件` : '自動判定はすべて合格（目視の項目は画像を見る）');

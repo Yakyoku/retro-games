@@ -352,7 +352,13 @@ export class BuildingView {
       for (let bi = 1; bi < b.cols; bi++) { if (st.pipes.includes(bi)) continue; for (let f = 1; f < b.floors - 1; f += 2) { if (f % 3 === 2) continue; const c = C[(bi * 3 + f) % C.length], x = edgeX(st, bi), y = f * FLOOR_H + 1.3;
           add(place(bevelBox(0.3, 0.92, 0.05, 0.01), x, y, 0.04), c); for (let k = 0; k < 3; k++) add(place(new THREE.BoxGeometry(0.16, 0.05, 0.02), x, y + 0.26 - k * 0.22, 0.075), 0xf4ead8); } } }
     if (theme === 'night') { const neon = [], ncol = [], N = [0xff4fa0, 0x4fe3ff, 0xb46bff];
-      for (let f = 2; f < b.floors; f += 3) { const g = place(new THREE.BoxGeometry(W - 0.3, 0.045, 0.03), 0, f * FLOOR_H - 0.24, 0.07), k = g.index ? g.toNonIndexed() : g; k.deleteAttribute('uv'); k.deleteAttribute('normal'); neon.push(k); ncol.push(N[(f / 3 | 0) % N.length]); }
+      /* 271 回目: 壁の端から端まで 1 本の細い線は「描画の不具合の線」に見えた（初見の指摘）→ 窓の列ごとの小さなネオン看板に: 暗い台の板（1.24×0.26m）の上に、光る管で角の丸い枠を描く。
+         列と階でとびとびに置き、色も看板ごとに変える */
+      const tube = (w, h, x, y) => { const k0 = place(new THREE.BoxGeometry(w, h, 0.028), x, y, 0.085); const k = k0.index ? k0.toNonIndexed() : k0; k.deleteAttribute('uv'); k.deleteAttribute('normal'); return k; };
+      for (let f = 2; f < b.floors; f += 3) for (let c = 0; c < b.cols; c++) { const hsh = (c * 7 + f * 13) % 5; if (hsh === 0 || hsh === 3) continue; const x = (edgeX(st, c) + edgeX(st, c + 1)) / 2, y = f * FLOOR_H - 0.26, col = N[(c + f) % N.length];
+        add(place(bevelBox(1.24, 0.26, 0.04, 0.012), x, y, 0.045), 0x16141f);
+        for (const g of [tube(1.06, 0.032, x, y + 0.085), tube(1.06, 0.032, x, y - 0.085), tube(0.032, 0.17, x - 0.53, y), tube(0.032, 0.17, x + 0.53, y)]) { neon.push(g); ncol.push(col); }
+        if (hsh !== 4) for (let k = 0; k < 3; k++) { neon.push(tube(0.2, 0.026, x - 0.3 + k * 0.3, y)); ncol.push(N[(c + f + 1) % N.length]); } }
       if (neon.length) { const gs = neon.map((g, i) => { const c = new THREE.Color(ncol[i]).convertSRGBToLinear(), n = g.attributes.position.count, a2 = new Float32Array(n * 3); for (let k = 0; k < n; k++) a2.set([c.r * 2.2, c.g * 2.2, c.b * 2.2], k * 3); g.setAttribute('color', new THREE.BufferAttribute(a2, 3)); return g; });
         const nm = new THREE.Mesh(mergeGeometries(gs), new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })); this.group.add(nm); } }
     // 最上部の軒飾り（屋上の縁のすぐ下）

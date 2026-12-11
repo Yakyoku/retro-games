@@ -44,7 +44,7 @@ function perfTick(now) {
 
 // ───────── 画面表示（通常は DOM、VR 中は板） ─────────
 const ui = {
-  showMenu: (def, focus, a) => { dom.showMenu(def, focus, a); vrui.showMenu(def, focus); },
+  showMenu: (def, focus, a) => { dom.showMenu(def, focus, a); if (vrui.showMenu(def, focus, a.edgeItem ?? -1, a.edgeSeq || 0)) edgePulse(); },
   hideMenu: (a) => { dom.hideMenu(a); vrui.hideMenu(); },
   hud: (g, a) => { dom.hud(g, a); if (a.inXR) vrui.hud(g, debug ? perf.text : ''); },
 };
@@ -215,6 +215,13 @@ app.preFrame = (dt, frame) => {
 function pushCmd(k, menuOpen) {
   if (!menuOpen) { if (k === 'back') app.input.queue.push('pause'); return; }
   app.input.queue.push(k);
+}
+
+// つまみの端（改善 205）: 弱く短い振動を 1 回（「ねらえる」の 0.18 より少し強く、捕獲より弱い）
+const EDGE_PULSE = [0.25, 35];
+function edgePulse() {
+  if (!app.inXR) return;
+  for (const c of ctrl) { const a = c.userData.src?.gamepad?.hapticActuators?.[0]; if (a && a.pulse) a.pulse(EDGE_PULSE[0], EDGE_PULSE[1]).catch?.(() => {}); }
 }
 
 function haptics(ev) {

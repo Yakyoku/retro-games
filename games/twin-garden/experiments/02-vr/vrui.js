@@ -7,6 +7,7 @@ import { MARKS, MARK_ORDER } from '/shared/ui/marks.js';
 import { bannerText } from '/shared/ui/banner-lines.js';
 import { segs, fitLine as fitLineFont } from '/shared/ui/textfit.js';
 import { vrMenuHint, lookOffset } from '/shared/ui/dom-ui.js';
+import { edgeShake, EDGE_SHAKE } from '/shared/ui/edge-shake.js';
 import { drawCanvasFace, drawSpark, boardMood, boardFacePose } from '/shared/ui/canvas-face.js';
 
 /** VR の文字の大きさ（tools/vr-text-audit.mjs で目から見た角度を点検: 本文 1.0 度・読みがな 0.6 度以上）。
@@ -80,6 +81,12 @@ export class VRUI {
   }
   /** 板の顔を動かす（毎フレーム。メニューが出ていないか顔のない板なら何もしない） */
   animate(t) {
+    // つまみの端の揺れ（2D の CSS edge-shake と同じ 0.28 秒。動きを減らす設定では揺らさない）
+    if (this.edgeT0 != null && this.menu.mesh.visible) {
+      const dx = this.reduced ? 0 : edgeShake(t - this.edgeT0);
+      if (dx !== this.edgeDx) { this.edgeDx = dx; this.drawMenu(); }
+      if (t - this.edgeT0 > EDGE_SHAKE.sec) this.edgeT0 = null;
+    }
     for (const f of this.faces) {
       if (!f.mood || !this.menu.mesh.visible) continue;
       const p = boardFacePose(f.who, f.mood, t, this.reduced);
@@ -118,7 +125,16 @@ export class VRUI {
     fit(this.hudP, VR_TEXT.hud); fit(this.ban, VR_TEXT.ban); fit(this.menu, VR_TEXT.menu);
   }
 
-  showMenu(def, focus) { if (!this.def || this.def.id !== def.id) this.scroll = 0; this.def = def; this.focus = focus; this.keepFocus = true; this.menu.mesh.visible = true; this.drawMenu(); }
+  // edge・seq はつまみの端の項目と合図の番号（改善 205）。新しい合図なら真を返す（呼び出し元が振動させる）
+  showMenu(def, focus, edge = -1, seq = 0) {
+    if (!this.def || this.def.id !== def.id) this.scroll = 0;
+    this.def = def; this.focus = focus; this.keepFocus = true; this.menu.mesh.visible = true;
+    const fresh = edge >= 0 && seq !== this.edgeSeq;
+    this.edgeSeq = seq; this.edge = edge;
+    if (fresh) this.edgeT0 = performance.now() / 1000;
+    this.edgeDx = 0; this.drawMenu();
+    return fresh;
+  }
   hideMenu() { this.def = null; this.menu.mesh.visible = false; }
   /** レーザーの当たっている行（-2・-3 は上下の「まだあります」の帯。当て続けると 0.35 秒ごとに 1 行ずつ送る） */
   setHover(i, now = performance.now()) {
@@ -182,7 +198,8 @@ export class VRUI {
       g.fillStyle = f ? 'rgba(255,211,107,0.22)' : 'rgba(255,255,255,0.06)'; rr(g, 48, ry, W - 96, rowH, 22); g.fill();
       if (f) { g.strokeStyle = 'rgba(255,211,107,0.95)'; g.lineWidth = 4; g.stroke(); }
       rubyText(g, it.label, 80, ry + 64, 40, 'left', '#fff', 700);
-      if (it.value) rubyText(g, (it.kind === 'slider' || it.kind === 'toggle' ? '◀ ' : '') + it.value() + (it.kind === 'slider' || it.kind === 'toggle' ? ' ▶' : ''), W - 80, ry + 64, 34, 'right', '#ffd36b', 700);
+      const atEdge = i === this.edge; // つまみの端: 値を赤みにして animate で左右に揺らす（改善 205）
+      if (it.value) rubyText(g, (it.kind === 'slider' || it.kind === 'toggle' ? '◀ ' : '') + it.value() + (it.kind === 'slider' || it.kind === 'toggle' ? ' ▶' : ''), W - 80 + (atEdge ? this.edgeDx || 0 : 0), ry + 64, 34, 'right', atEdge ? '#ffb3a8' : '#ffd36b', 700);
       this.rows.push({ i, y0: ry / H, y1: (ry + rowH) / H });
     }
     if (many) strip1(top + strip + n * (rowH + 12), false, this.scroll + n < d.items.length);

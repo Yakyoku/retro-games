@@ -289,6 +289,7 @@ export class App {
     it.adj(d);
     const changed = before === null || it.kind !== 'slider' || String(it.value()) !== before;
     this.edgeItem = changed ? -1 : i;
+    if (!changed) this.edgeSeq = (this.edgeSeq || 0) + 1; // VR の板の揺れと振動の合図（改善 205）
     this.audio.sfx(changed ? 'move' : 'edge');
     return changed;
   }

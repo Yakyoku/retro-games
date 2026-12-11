@@ -109,3 +109,21 @@ test('クリア直前の盛り上げ: climax を入れるとループ曲の低�
   assert.ok(plain > 0 && voices > plain, `重ねる音 ${plain} → ${voices}`);
   voices = 0; a.song = mk(); a.climax(false); a.schedule(); assert.equal(voices, plain);
 });
+
+test('和声: ループ曲とタイトルの曲で、拍の頭に旋律と低音が短 2 度・長 7 度・増 4 度でぶつからない（最上階の導音 1 か所は意図）', async () => {
+  const { parseMML } = await import('../shared/audio/mml.js');
+  const ALLOW = { summit: [14] };   // 最上階: ニ短調の導音（ド♯）で緊張を残す
+  for (const [name, s] of Object.entries(SONGS)) {
+    if (!s.loop) continue;
+    const pitched = s.tracks.map((src) => ({ src, t: parseMML(src) })).filter((o) => !/@4/.test(o.src) && o.t.notes.length);
+    if (pitched.length < 2) continue;
+    const avg = (o) => o.t.notes.reduce((a, n) => a + n.midi, 0) / o.t.notes.length;
+    pitched.sort((a, b) => avg(a) - avg(b));
+    const bass = pitched[0].t, mel = pitched[pitched.length - 1].t;
+    const at = (t, x) => x.notes.find((n) => n.t <= t + 1e-9 && t < n.t + n.d - 1e-9);
+    const clash = [];
+    for (let b = 0; b < bass.beats; b++) { const m = at(b, mel), l = at(b, bass); if (!m || !l) continue;
+      if ([1, 6, 11].includes(((m.midi - l.midi) % 12 + 12) % 12) && !(ALLOW[name] || []).includes(b)) clash.push(b); }
+    assert.deepEqual(clash, [], `${name}: 拍 ${clash.join(',')}`);
+  }
+});

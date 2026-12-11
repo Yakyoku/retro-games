@@ -17,19 +17,19 @@ export const SONGS = {
   // 面の背景（ループ・8 小節の A-B 構成）: 低音の歩くような反復に、まばらな合いの手
   stage: { loop: true, gain: 1.33, tracks: [
     't132 @3 q5 o3 l8 v12 c v6 >c< v12 g v6 >g< v12 a v6 >a< v12 g v6 >g< v12 f v6 >f< v12 c v6 >c< v12 d v6 >d< v12 g v6 >g< v12 c v6 >c< v12 g v6 >g< v12 a v6 >a< v12 g v6 >g< v12 f v6 >f< v12 e v6 >e< v12 d v6 >d< v12 g v6 >g< v12 f v6 >f< v12 f v6 >f< v12 a v6 >a< v12 a v6 >a< v12 g v6 >g< v12 g v6 >g< v12 e v6 >e< v12 e v6 >e< v12 f v6 >f< v12 f v6 >f< v12 a v6 >a< v12 a v6 >a< v12 g v6 >g< v12 g v6 >g< v12 g v6 >g< v12 g v6 >g<',   // 低音の休符にオクターブ上の弱い裏拍（拍が途切れない）
-    't132 @0 v7 q4 o5 l8 r2 e g r4 r2 f a r4 r2 e g r4 r2 d f e d r4 a >c< b a r4 g b a g r4 f a g f e d c4 r2 r4 g4 r4',
+    't132 @0 v7 q4 o5 l8 r2 e g r4 r2 f a r4 r2 e g r4 r2 d f e d r4 a >c< b a r4 g b a g r4 g a g f f d c4 r2 r4 g4 r4',
     't132 @4 v4 q2 o4 l8 c r c c c r c c c r c c c c c r c r c c c r c c c r c c c c c r c r c c c r c c c r c c c c c r c r c c c r c c c r c c c c c r',   // 刻み（ノイズ）。2 拍目と 4 拍目の裏で前へ進む感じ
   ] },
   // 第2面 搬送設備（ループ・32 拍の A-B 構成）: ベルトの規則正しさを短調寄りの機械的な反復で
   conveyor: { loop: true, gain: 1.23, tracks: [
     't144 @3 q5 o3 l8 v12 a v6 >a< v12 e v6 >e< v12 a v6 >a< v12 e v6 >e< v12 f v6 >f< v12 c v6 >c< v12 f v6 >f< v12 g v6 >g< v12 a v6 >a< v12 e v6 >e< v12 a v6 >a< v12 e v6 >e< v12 d v6 >d< v12 e v6 >e< v12 g v6 >g< v12 e v6 >e< v12 d v6 >d< v12 d v6 >d< v12 f v6 >f< v12 f v6 >f< v12 e v6 >e< v12 e v6 >e< v12 c v6 >c< v12 c v6 >c< v12 d v6 >d< v12 d v6 >d< v12 f v6 >f< v12 f v6 >f< v12 e v6 >e< v12 e v6 >e< v12 e v6 >e< v12 e v6 >e<',
-    't144 @0 v7 q4 o5 l8 r4 a >c< b a r4 e g a g r4 f a >c< b a g e r4 a >c d c< b a g e4 r4 d f e d r4 c e d c r4 <b >d c <b a g+ a4 r2 r4 e4> r4',
+    't144 @0 v7 q4 o5 l8 r4 a >c< b a r4 f g a g r4 f a >c< b a g e r4 a >c d c< b a g e4 r4 d f c d r4 c e d c r4 <c >d c <b a g+ a4 r2 r4 e4> r4',
     't144 @4 v4 q2 o4 l8 c r c c c r c c c r c c c c c r c r c c c r c c c r c c c c c r c r c c c r c c c r c c c c c r c r c c c r c c c r c c c c c r',   // 刻み（ノイズ）。2 拍目と 4 拍目の裏で前へ進む感じ
   ] },
   // 第3面 昇降機（ループ・32 拍の A-B 構成）: 上がっていく分散和音（夜の昇降機）
   lift: { loop: true, gain: 1.1, tracks: [
     't126 @3 q6 o3 l8 v12 c v6 g v12 >c< v6 g v12 d v6 a v12 >d< v6 a v12 e v6 b v12 >e< v6 b v12 f v6 >c< v12 f v6 >c< v12 c v6 g v12 >c< v6 g v12 d v6 a v12 >d< v6 a v12 g v6 >d< v12 g v6 >d< v12 g v6 b v12 >d< v6 <b v12 a v6 >a< v12 a v6 >a< v12 f v6 >f< v12 f v6 >f< v12 g v6 >g< v12 g v6 >g< v12 e v6 >e< v12 e v6 >e< v12 f v6 >f< v12 f v6 >f< v12 d v6 >d< v12 d v6 >d< v12 g v6 >g< v12 g v6 >g< v12 g v6 >g< v12 g v6 >g<',
-    't126 @1 v6 q5 o5 l8 r2 c d e g r2 d e f a r2 e f g >c< r4 g f e d c4 r4 a g e c r4 g f d <b> r4 f e c <a> b >c d e g4< r1',
+    't126 @1 v6 q5 o5 l8 r2 c d e g r2 d e f a r2 e f g >c< r4 g f e d c4 r4 a g f c r4 g f d <b> r4 g e c <a> a >c d e g4< r1',
     't126 @4 v4 q2 o4 l8 c r c c c r c c c r c c c c c r c r c c c r c c c r c c c c c r c r c c c r c c c r c c c c c r c r c c c r c c c r c c c c c r',   // 刻み（ノイズ）。2 拍目と 4 拍目の裏で前へ進む感じ
   ] },
   // 第4面 鉄塔（ループ・32 拍の A-B 構成）: 縦に 2 画面ぶん登り続ける面。前は第1面と同じ曲だった。
@@ -80,6 +80,6 @@ export const SONGS = {
   // タイトル（ループ・控えめ）
   title: { loop: true, gain: 0.86, tracks: [
     't120 @1 v8 q6 o5 l8 c4 e g >c4< b a g4 e f g2 a4 g f e4 d e c2',
-    't120 @3 v11 q6 o3 l4 c g c g f >c< g d c g f g c2',
+    't120 @3 v11 q6 o3 l4 c g c g f >c< g d c g e g c2',
   ] },
 };

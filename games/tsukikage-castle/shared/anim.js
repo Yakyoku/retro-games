@@ -18,6 +18,8 @@ export const THROW_KEYS = [
   [0.12, 1.2, -0.15, -0.4, -0.05, 0.01],  // 余韻: 戻り始め
   [THROW_T, 0.9, -0.3, -0.2, 0, 0],
 ];
+// 投げの体重移動（立ち投げの腰の前後 u。+ が前）: 溜めで後ろの足へ乗り、振り抜きで前の足へ移って少し行き過ぎ、余韻で戻る
+export const THROW_COM = [[0.00, -0.04], [0.03, -0.13], [0.07, 0.09], [0.12, 0.06], [THROW_T, 0]];
 // キーの間は区間ごとの緩急で補間（溜めは加速、振り抜きは減速、余韻はなめらか）
 export function throwPose(t) {
   const K = THROW_KEYS;
@@ -410,6 +412,11 @@ export function knightPose(p, time) {
     P.armF = [lerp(P.armF[0], k[0], w), lerp(P.armF[1], k[1], w)];
     P.armB = [lerp(P.armB[0], k[2], w), P.armB[1]];
     P.lean += k[3] * w; P.squash *= 1 + k[4] * w;
+    // 立ち投げは腰を前後に運んで体重を移す（足は待機の立ち位置のまま、脚を解き直す）。走り・宙・しゃがみ・着地の沈みの間は足の置き場が別なので動かさない
+    if (st === 'idle' && !P.crouch && !(p.landT > 0) && !(p.joyT > 0)) {
+      P.hipX += keyed(THROW_COM, te)[0]; const hy = P.hipY + P.bob;
+      P.legF = ikLeg(P.hipX + 0.04, hy, IDLE_FX[0], BONES.foot); P.legB = ikLeg(P.hipX - 0.04, hy, IDLE_FX[1], BONES.foot);
+    }
   }
   if (p.turnT > 0 && !(p.revT > 0)) P.lean -= 0.15 * (p.turnT / 0.08); // 走りながらの切り返しは前へ倒す（revPose）
   P.plume = Math.sin(time * 5) * 0.08 + (st === 'run' ? 0.3 : 0) + (st === 'jump' ? -0.3 : 0);

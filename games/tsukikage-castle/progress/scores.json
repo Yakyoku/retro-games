@@ -1,6 +1,6 @@
 {
   "game": "月影の魔城",
-  "updated": "2026-12-11T03:24:31Z",
+  "updated": "2026-12-11T04:25:13Z",
   "method": "headless Chromium（Playwright・GPU なしの描画）で公開物と同じビルドを開き、キーボードで実際に遊び（右へ進みながら跳ぶ・投げる 20 秒）、6 ステージ・ボス戦・iPad 相当の画面・3D 版を撮影して確かめた。自動テスト 21 件も毎回実行する。",
   "criteria": [
     {
@@ -124,7 +124,7 @@
       "name": "動き",
       "desc": "騎士と敵の動きを 32 の観点で実測して採点（足の位置の記録・グラフ・連続撮影）。点数は対象外を除いた平均の切り捨て",
       "score": 9,
-      "reason": "対象外 7 観点を除く 25 観点の平均 9.24。10 点は方向転換・ジャンプ着地・反応と重さ・カメラ・揺れ物・足音タイミングの 6 観点、ほか 9 点。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・land-weight・land-reach・rev-pixel・stop-steps・land-run・hit-dir・run-stride・land-idle・boss-gait・emotes-armor・pickup-grab・enemy-quirk・hit-knock・beast-joints・floor-steps・cam-follow・cape-3d",
+      "reason": "対象外 7 観点を除く 25 観点の平均 9.28。10 点は方向転換・ジャンプ着地・反応と重さ・カメラ・揺れ物・足音タイミング・重心の 7 観点、ほか 9 点。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・land-weight・land-reach・rev-pixel・throw-com・stop-steps・land-run・hit-dir・run-stride・land-idle・boss-gait・emotes-armor・pickup-grab・enemy-quirk・hit-knock・beast-joints・floor-steps・cam-follow・cape-3d",
       "plan": [
         "牙獣の肩甲骨・骨盤の回転と駆け足の背骨の曲がり",
         "10 点へ: 各観点の残りの差（各 reason の「残り」）を一つずつ詰める"
@@ -274,8 +274,8 @@
         },
         {
           "name": "重心",
-          "score": 9,
-          "reason": "人の部位の重さで重心を測った（com-run）。走りの上下 9.1cm（人の駆け足 6〜9cm の上端）、平均の高さ 92.6cm、一番低いのは接地のまん中・一番高いのは宙のまん中で人の走りと同じ位相。待機は両足の間（前後 0.2cm）。しゃがみは足首を立ち姿と同じ床の位置（IDLE_FX）に残し、腰を後ろへ引いて（hipX −17cm、anim.js の crouchBalance が人の部位の重さで重心を求めて合わせる）両足のまん中に載せる。直す前は足が床から 8cm 浮き、重心が前足の真上（両足の中点から 17cm 前）だった → 中点から 0.0cm・足は床。しゃがむ・立ち上がる間も補間の後で足首を床に合わせ直す（smoothPose の③）ので、足は動かず重心はずっと両足の間（tests/movement.test.js「重心（しゃがみ）」、crouch-com に 2D ドット・ベクター・3D）。残り: 壁を押す間・投げる間の重心は測っていない",
+          "score": 10,
+          "reason": "人の部位の重さで重心を測った（com-run）。走りの上下 9.1cm（人の駆け足 6〜9cm の上端）、平均の高さ 92.6cm、一番低いのは接地のまん中・一番高いのは宙のまん中で人の走りと同じ位相。待機は両足の間（前後 0.2cm）。しゃがみは足首を立ち姿と同じ床の位置（IDLE_FX）に残し、腰を後ろへ引いて（hipX −17cm、anim.js の crouchBalance が人の部位の重さで重心を求めて合わせる）両足のまん中に載せる。直す前は足が床から 8cm 浮き、重心が前足の真上（両足の中点から 17cm 前）だった → 中点から 0.0cm・足は床。しゃがむ・立ち上がる間も補間の後で足首を床に合わせ直す（smoothPose の③）ので、足は動かず重心はずっと両足の間（tests/movement.test.js「重心（しゃがみ）」、crouch-com に 2D ドット・ベクター・3D）。投げ・壁押しの重心も人の部位の重さで測った: 立ち投げは以前、重心がほとんど動かなかった（腕と前傾だけ）。THROW_COM で腰を溜めで後ろ（−0.13u）・振り抜きで前（+0.09u）へ運び、足は立ち位置のまま脚を解き直すので、重心が ふだん 1.2cm → 溜め −3.4cm（後ろの足寄り）→ 振り抜き +5.9cm（前の足寄り）→ 戻る と移り、常に両足の間に収まる。壁を押す間の重心は後ろの足（−0.34u）と壁の手（+0.34u）の間（+0.07u、手にも体重を預ける形）。tests の「重心（投げ・壁押し）」、2D・3D で溜めと振り抜きを撮影（throw-com）",
           "updated": "2026-12-09T23:53:40Z"
         },
         {
@@ -306,7 +306,7 @@
           "reason": "泳ぎがない（水は落ちると死ぬ）。空を飛ぶのは夜魔だけで、羽ばたきは別の観点で見る"
         }
       ],
-      "updated": "2026-12-11T03:24:31Z"
+      "updated": "2026-12-11T04:25:13Z"
     }
   ],
   "weekend": [
@@ -3724,6 +3724,24 @@
     {
       "at": "2026-12-11T03:24:31Z",
       "note": "動き: ドット絵の切り返しに踏ん張りの決めコマ（つま先を立てた靴・床をこすった筋）と強い前傾。方向転換 9→10、平均 9.24 で 9 のまま",
+      "scores": {
+        "character": 10,
+        "art": 10,
+        "feel": 10,
+        "motion": 10,
+        "level": 10,
+        "enemies": 10,
+        "sound": 8,
+        "ui": 10,
+        "input": 10,
+        "vr": 9,
+        "perf": 9,
+        "movement": 9
+      }
+    },
+    {
+      "at": "2026-12-11T04:25:13Z",
+      "note": "動き: 立ち投げで溜めは後ろの足・振り抜きは前の足へ体重を移す（重心を測って確認、壁押しの重心も確認）。重心 9→10、平均 9.28 で 9 のまま",
       "scores": {
         "character": 10,
         "art": 10,

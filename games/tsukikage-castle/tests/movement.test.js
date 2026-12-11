@@ -865,3 +865,23 @@ test('方向転換（ドット絵の決めコマ）: 切り返しの踏ん張り
     assert.ok(a.n > b.n && a.minX < b.minX - 10, `床の筋 ${a.n}（ふだん ${b.n}）・後ろの端 ${a.minX}（ふだん ${b.minX}）`);
   } finally { globalThis.document = saved; }
 });
+
+test('重心（投げ・壁押し）: 立ち投げでは溜めで重心が後ろの足へ、振り抜きで前の足へ移り（両足は床の同じ所）、壁を押す間の重心は後ろの足と壁の手の間にある', async () => {
+  const { PoseTrack, bodyCom, BONES } = await import('../shared/anim.js');
+  const g = createGame({ noEnemies: true, stage: 0 }); for (let i = 0; i < 400 && g.mode !== 'play'; i++) step(g, {});
+  const p = g.player, T = new PoseTrack(TICK); for (let i = 0; i < 60; i++) { step(g, {}); T.tick(p); }
+  const J0 = knightJoints(T.pose(1), 1), rest = bodyCom(J0)[0], fx = [J0.legF[1][0], J0.legB[1][0]];
+  const cs = [];
+  for (let i = 0; i < 20; i++) { step(g, { attack: i < 2 }); T.tick(p); const J = knightJoints(T.pose(1), 1); cs.push(bodyCom(J)[0]);
+    for (const [k, L] of [[0, J.legF], [1, J.legB]]) { assert.ok(Math.abs(L[1][1] - BONES.foot) < 0.004 && Math.abs(L[1][0] - fx[k]) < 0.004, `投げの間も足は床の同じ所 ${i}`); } }
+  const lo = Math.min(...cs.slice(0, 6)), hi = Math.max(...cs.slice(3, 12));
+  assert.ok(lo < rest - 0.03 && hi > rest + 0.03, `溜め ${lo.toFixed(3)}・振り抜き ${hi.toFixed(3)}（ふだん ${rest.toFixed(3)}）`);
+  assert.ok(cs.indexOf(lo) < cs.indexOf(hi), '後ろ→前の順');
+  for (const c of cs) assert.ok(c > fx[1] && c < fx[0], `重心は両足の間 ${c.toFixed(3)}`);
+  // 壁を押す: 左の端の壁へ走る
+  const g2 = createGame({ noEnemies: true, stage: 0 }); for (let i = 0; i < 400 && g2.mode !== 'play'; i++) step(g2, {});
+  const q = g2.player, T2 = new PoseTrack(TICK); let n = 0; for (; n < 600 && !(q.pushK > 0.99); n++) { step(g2, { left: true }); T2.tick(q); }
+  for (let i = 0; i < 30; i++) { step(g2, { left: true }); T2.tick(q); }
+  const J = knightJoints(T2.pose(1), 1), c = bodyCom(J)[0], back = Math.min(J.legF[1][0], J.legB[1][0]), hand = Math.max(J.armF[1][0], J.armB[1][0]); // knightJoints(P, 1) は右向きの座標
+  assert.ok(q.pushK > 0.99 && c > back && c < hand, `壁押しの重心 ${c.toFixed(3)}（後ろの足 ${back.toFixed(3)}・手 ${hand.toFixed(3)}）`);
+});

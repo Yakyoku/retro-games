@@ -122,6 +122,13 @@ export class HoldMarkers {
   // list: [{x,y,state:'ok'|'target'|'closing'|'grab', a}]
   set(list, zoom = 1) {
     const t = performance.now() / 1000;
+    /* 335 回目: 輪を大きくした（331 回目）ぶん、左右の行き先が近いと青と橙の輪が重なって 1 つに見え、行き先の大きな輪のすぐ横の小さな横の輪が「どれが次か」を迷わせた（rv9 の 2 人とも高）→
+       描く直前に、左右の行き先の輪が重なるなら描いた大きさのぶんだけ左右へ開き、行き先の輪から輪 1 つぶん以内にある横の行き先の輪は出さない（手がかりそのものの位置は変えない） */
+    const R0 = 0.15 * 0.36 * 2.7 * zoom, nL = list.find((h) => h && h.state === 'nextL'), nR = list.find((h) => h && h.state === 'nextR');
+    if (nL && nR) { const kL = nL.k ?? 1, kR = nR.k ?? 1, need = R0 * (kL + kR) * 1.05, dx = nR.x - nL.x, dy = nR.y - nL.y, d = Math.hypot(dx, dy);
+      if (d < need) { const cx = (nL.x + nR.x) / 2, half = Math.sqrt(Math.max(0, need * need - dy * dy)) / 2; list = list.map((h) => h === nL ? { ...h, x: cx - half } : h === nR ? { ...h, x: cx + half } : h); } }
+    const nexts = list.filter((h) => h && (h.state === 'nextL' || h.state === 'nextR'));
+    list = list.filter((h) => !h || !(h.state === 'sideL' || h.state === 'sideR') || !nexts.some((n) => Math.hypot(n.x - h.x, n.y - h.y) < R0 * 2.2));
     for (let i = 0; i < this.max; i++) {
       const h = list[i];
       if (!h) { this.mesh.setMatrixAt(i, this.m4.makeScale(0, 0, 0)); continue; }

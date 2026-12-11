@@ -226,6 +226,9 @@ export class BuildingView {
     const g = new THREE.Group();
     const x0 = colX(st, blk.c0) - COL_W / 2, x1 = colX(st, blk.c1) + COL_W / 2, y0 = blk.f0 * FLOOR_H, y1 = (blk.f1 + 1) * FLOOR_H;
     const w = x1 - x0, h = y1 - y0, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    /* 341 回目: 3 階分の大看板（幅 5m・高さ 7.8m）は、登っている最中のカメラには一部しか入らず、「高い所へ…」「SKY CLIMBER C…」と文字が切れたまま画面の半分をふさいだ（rv9 の 2 人の中）→
+       見た目だけ、下の 1 階分の横長の看板と、上の 2 階分の看板に分ける（それぞれが一度に画面へ収まる大きさ。保持点になる縁の位置は遊びの側で決まっていて変わらない） */
+    if (blk.kind === 'billboard' && blk.f1 - blk.f0 >= 2) { g.add(this.makeBlock({ ...blk, f1: blk.f0 }, st, envMap, theme), this.makeBlock({ ...blk, f0: blk.f0 + 1 }, st, envMap, theme)); return g; }
     if (blk.kind === 'billboard') {
       // 架空の広告（実在の会社・商品は使わない）
       const ads = [['ソラミルク', 'まいにち、空まで元気。', '#e8f4ff', '#1d5fa8'], ['スカイ堂のどら焼き', 'ふんわり三代目', '#fff1d6', '#a8461d'], ['NICONICO TAXI', '高い所へもすぐ参上', '#ffe36b', '#222']];

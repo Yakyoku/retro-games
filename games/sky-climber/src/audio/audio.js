@@ -17,11 +17,11 @@ const PRIORITY = { fall: 9, hit: 9, grace: 8, windowWarn: 7, buzz: 7, dropFall: 
 /* 掛け声ごとの補正: 声の帯域（1〜4kHz）で曲の大きい所（9 割の所）と比べ、短い「いって」「ほい」だけが 9〜10dB と低かった（ほかは 13〜21dB）ので +3dB・+2.5dB */
 const VOICE_GAIN = { itte: 1.4, hoi: 1.33 };
 const RETRO_SONG_GAIN = 1.7, RETRO_CUE_GAIN = { windowWarn: 1.7, dropFall: 1.7, birdCall: 1.6, grab: 1.25, reach: 1.25, combo: 1.25, uiOk: 1.4, uiMove: 2.6 };   /* レトロ音源の実測にもとづく補正（曲 +4.6dB、予告音 +4〜4.6dB、メニューの移動音 +8dB） */
-const SONG_TRIM_DB = { practice: 1.9, climb1: 2.9, climb2: -0.6, climb3: -2.3, climb4: -0.4 };   /* 実測（リミッター後の平均の大きさ）をそろえるための補正。263 回目に LUFS（BS.1770）で測り直して −16.3 LUFS にそろえた */
+const SONG_TRIM_DB = { practice: 1.9, climb1: 2.6, climb2: -0.6, climb3: -2.3, climb4: -0.4 };   /* 実測（リミッター後の平均の大きさ）をそろえるための補正。263 回目に LUFS（BS.1770）で測り直して −16.3 LUFS にそろえた */
 /* 263 回目: ジングルとレトロ音源の曲も LUFS（tools/measure/loudness.cjs）で測ってそろえる。面の曲・タイトル・始まり・ゲームオーバーは −16.3 前後、
    クリアのジングルは少しだけ大きい −15（前はクリアが面の曲より 3〜4.6 LU 大きく、レトロのタイトルと夜の曲の差は 4.4 LU あった） */
 const JINGLE_TRIM_DB = {
-  modern: { title: -0.7, start: 0.6, clear1: -2.5, clear2: -1.2, clear3: -1.4, clear4: -2.0, allclear: -1.2, gameover: -2.7 },
+  modern: { title: -0.7, start: 1.0, clear1: -3.7, clear2: -1.2, clear3: -1.4, clear4: -2.0, allclear: -1.2, gameover: -2.7 },
   retro: { title: -2.8, start: -0.8, climb1: -1.1, climb2: -0.7, climb3: 1.3, climb4: -0.9, practice: -0.5, clear1: -1.6, clear2: -2.4, clear3: -1.5, clear4: -2.4, allclear: -1.5, gameover: 0.4 },
 };
 const NO_DETUNE = /^(combo|ui|floor|respawn|grace|heart|loop_)/;

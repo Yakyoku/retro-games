@@ -40,7 +40,7 @@ function crest(c, x, y, area, r) {
     c.fillStyle = col; c.strokeStyle = 'rgba(6,6,14,.85)'; c.lineWidth = 0.7; c.stroke(); c.fill();
   }
 }
-const KILL_COL = { scout: 'orange', weaver: 'purple', slicer: 'orange', gunner: 'purple', spinner: 'cyan', diver: 'red', lancer: 'gold', twinL: 'pink', twinR: 'pink', twinM: 'pink', turret: 'orange', bunker: 'orange', dock: 'gold', panel: 'cyan' };
+const KILL_COL = { scout: 'orange', weaver: 'purple', slicer: 'orange', gunner: 'orange', spinner: 'cyan', diver: 'red', lancer: 'gold', twinL: 'pink', twinR: 'pink', twinM: 'pink', turret: 'orange', bunker: 'orange', dock: 'gold', panel: 'cyan' };
 
 // 残像つきの軌跡（実時間で 1/90 秒ごとに点を足す。点は後ろへ流れる）
 function makeTrail(nMax) { return { x: new Float32Array(nMax), y: new Float32Array(nMax), n: 0, acc: 0, nMax }; }
@@ -397,7 +397,7 @@ export function createActors(R, A, fx, terrain) {
             case 'scout': flame(c, fv, x, y, 0, -8.6, s.rot, 0.8, 0.6 + sp * 0.006 * fk, sx, sy); A.glow(c, 'red', x + Math.sin(-s.rot) * 3.6, y + Math.cos(s.rot) * 3.6, 3.4, 0.65); break;
             case 'weaver': A.glow(c, 'purple', x, y, 5.5 + Math.sin(time * 8 + ph), 0.3); break; /* 192 回目: 中心の光は暗い紫で弱く（桃色・シアンの光る点が敵弾・味方の色と紛れた。顔が見えるので光で目立たせなくてよい） */
             case 'slicer': A.glow(c, 'purple', x, y, 5, 0.3); break;
-            case 'gunner': flame(c, fv, x, y, -6.3, -10.8, 0, 0.9, 0.7 * fk, sx, sy); flame(c, fv, x, y, 6.3, -10.8, 0, 0.9, 0.7 * fk, sx, sy); A.glow(c, 'purple', x, y + 0.4, 5 + s.recoil * 4, 0.7); A.glow(c, 'red', x - 8.3, y + 1.8, 2.2, 0.5 + 0.5 * Math.sin(time * 9 + ph)); A.glow(c, 'red', x + 8.3, y + 1.8, 2.2, 0.5 - 0.5 * Math.sin(time * 9 + ph)); break;
+            case 'gunner': flame(c, fv, x, y, -6.3, -10.8, 0, 0.9, 0.7 * fk, sx, sy); flame(c, fv, x, y, 6.3, -10.8, 0, 0.9, 0.7 * fk, sx, sy); A.glow(c, 'orange', x, y + 0.4, 5 + s.recoil * 4, 0.7); A.glow(c, 'red', x - 8.3, y + 1.8, 2.2, 0.5 + 0.5 * Math.sin(time * 9 + ph)); A.glow(c, 'red', x + 8.3, y + 1.8, 2.2, 0.5 - 0.5 * Math.sin(time * 9 + ph)); break;
             case 'spinner': A.glow(c, 'purple', x, y, 6 + 2 * Math.sin(time * 7 + ph), 0.3); break;
             case 'diver': { const cs = Math.cos(s.rot), sn = Math.sin(s.rot), L = 0.7 + s.fold * 0.5 + sp * 0.012; flame(c, fv, x, y, -1.1, -10, s.rot, 0.75, L * fk, sx, sy); flame(c, fv, x, y, 1.1, -10, s.rot, 0.75, L * fk, sx, sy); A.glow(c, 'red', x - sn * 3.4, y + cs * 3.4, 3.2 + s.fold * 2, 0.6 + s.fold * 0.4); break; }
             case 'lancer': flame(c, fv, x, y, -4.3, -16, 0, 1, 0.9 * fk, sx, sy); flame(c, fv, x, y, 4.3, -16, 0, 1, 0.9 * fk, sx, sy); A.glow(c, 'gold', x, y + 13, 5 + 1.5 * Math.sin(time * 6), 0.75); A.glow(c, 'yellow', x - 11.8, y - 8.6, 2.6, Math.sin(time * 5 + ph) > 0 ? 0.9 : 0.2); A.glow(c, 'yellow', x + 11.8, y - 8.6, 2.6, Math.sin(time * 5 + ph) > 0 ? 0.2 : 0.9); A.glow(c, 'yellow', x, y - 3.6, 3, 0.4 + 0.3 * Math.sin(time * 11)); break;
@@ -434,7 +434,7 @@ export function createActors(R, A, fx, terrain) {
   // ── 敵の顔つき: 種類ごとに目の数・位置・大きさが違う。自機を目で追い、撃たれると目をつぶる ──
   // ── 敵の顔つき: 種類ごとに目の数・位置・大きさが違う（並びは faces.js）。自機を目で追い、撃たれると目をつぶる ──
   /* 203 回目: 一つ目の顔プレート。スライサー=逆三角の盾、スピナー=六角、ウィーバー=楕円。縁は種類ごとの色（atlas の輪郭線の色に合わせる） */
-  const VISOR_EDGE = { scout: '#5a447e', diver: '#8a2a1c', gunner: '#5c3a98', lancer: '#2c3039' }; /* 220 回目: 二つ目の顔の縁＝機体の暗い面の色 */
+  const VISOR_EDGE = { scout: '#5a447e', diver: '#8a2a1c', gunner: '#4c4822', lancer: '#2c3039' }; /* 220 回目: 二つ目の顔の縁＝機体の暗い面の色 */
   const PLATE_EDGE = { slicer: '#c8584a', spinner: '#a890b8', weaver: '#8a4ab0' };
   const facePlate = (c, type, cy, rx, ry) => { c.beginPath();
     if (type === 'slicer') { c.moveTo(-rx * 1.15, cy - ry * 0.75); c.lineTo(rx * 1.15, cy - ry * 0.75); c.lineTo(rx * 0.75, cy + ry * 0.45); c.lineTo(0, cy + ry * 1.05); c.lineTo(-rx * 0.75, cy + ry * 0.45); c.closePath(); }

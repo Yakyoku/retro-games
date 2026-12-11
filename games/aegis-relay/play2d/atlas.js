@@ -16,7 +16,7 @@ export function createAtlas(R) {
   const rims = new Set(); function rim(...keys) { for (const k of keys) rims.add(k); }
   // 173 回目: 味方（自機・ARC）は紺の縁＋うすいシアンの外光。星雲の上でも機体が浮き上がる（敵の暗い赤の縁と色で区別）
   // 198 回目: 敵の明るい縁の線は種類ごとに色を変える（小さくても種類の手がかりになる。桃色は敵弾専用なので使わない）
-  const RIM_LINE = [['scout', '#9eb0ff'], ['weaver', '#b4a8ff'], ['slicer', '#ffb878'], ['gunner', '#c4a4ff'], ['spinner', '#f2dcff'], ['diver', '#ffb27a'], ['lancer', '#c4b0ff'], ['twin', '#aab8ff']]; /* 215 回目: weaver・slicer の線を本体の新しい色（青紫・銅）に合わせ、桃色系から外す */
+  const RIM_LINE = [['scout', '#9eb0ff'], ['weaver', '#b4a8ff'], ['slicer', '#ffb878'], ['gunner', '#d8d098'], ['gunBarrel', '#d8d098'], ['spinner', '#f2dcff'], ['diver', '#ffb27a'], ['lancer', '#c4b0ff'], ['twin', '#aab8ff']]; /* 215 回目: weaver・slicer の線を本体の新しい色（青紫・銅）に合わせ、桃色系から外す */
   const rimLine = (key) => (RIM_LINE.find(([k]) => key.startsWith(k)) || [0, '#dcb4ff'])[1];
   const halos = new Set(); function halo(...keys) { for (const k of keys) halos.add(k); }
   const ss = () => (R.BK < 2.5 ? 2 : R.BK < 4.5 ? 1.5 : 1);

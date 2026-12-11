@@ -13,7 +13,7 @@ const C = {
   scout: 0x9a80b8, scoutD: 0x4a3668, /* 219 回目: 2D と同じ紫がかった灰 */ scoutA: 0x5a48f0, red: 0xff4a4a, // scoutA: 103 回目 スカウトの差し色（赤いダイバーと見分ける）。164 回目 青緑→紫（味方のシアンと分ける）
   weaver: 0x7a2a9a, weaverD: 0x24082e, /* 172 回目: 濃い紫（2D と同じ） */ mint: 0x9dffc9,
   slicer: 0xa8203c, slicerD: 0x3a0412, /* 165 回目: 橙→暗い深紅（橙の砲台と分け、桃色の敵弾が目立つ暗さ） */ amber: 0xffb45e,
-  gunner: 0x8558d6, gunnerD: 0x3c2670, violet: 0xcfa4ff,
+  gunner: 0x7e7844, gunnerD: 0x3a3618, /* 223 回目: 2D と同じ暗いオリーブ */ violet: 0xcfa4ff,
   crystal: 0xdff4ff, cyan: 0x58d0ff,
   diver: 0xe04a36, diverD: 0x6e2014, hot: 0xffd9e0,
   lancer: 0x5a6070, lancerD: 0x1e2128, /* 170 回目: ベージュ→濃い鉄色（2D と同じ） */ lancerGold: 0xa070ff, /* 218 回目: マゼンタ→紫（桃色は敵弾だけ。2D と同じ） */ /* 162 回目: 金→マゼンタ（金は味方の色） */
@@ -150,7 +150,7 @@ export function airKinds() {
       b.push(P(cylZ(1.1, 1.3, 1.4, 10), d, { p: [s * 5.6, 0, -9.6] }));
       b.push(P(cylZ(0.85, 0.85, 0.4, 10), { c: 0xd0a0ff, e: 4.5 }, { p: [s * 5.6, 0, -10.4] }));
       b.push(P(box(3.4, 0.7, 1.6), d, { p: [s * 2.9, 0.1, 3.4] })); b.push(P(box(3.4, 0.7, 1.6), d, { p: [s * 2.9, 0.1, -4.6] }));
-      b.push(P(box(0.4, 0.3, 4), { c: C.violet, e: 1.8, f: 2 }, { p: [s * 5.6, 2.15, -1.5] }));
+      b.push(P(box(0.4, 0.3, 4), { c: 0xffbe5a, e: 1.8, f: 2 } /* 223 回目: 紫→琥珀 */, { p: [s * 5.6, 2.15, -1.5] }));
     }
     b.push(P(slab(mirrorPts([0, 6.4, 2.6, 3.4, 3.0, -4.4, 1.6, -7.2]), 2.6, 0.7), o));
     b.push(P(sphere(1.7, 12, 8), { c: C.violet, e: 3.2, f: 4 }, { p: [0, 1.5, 1.2], s: [1, 0.6, 1.5] }));

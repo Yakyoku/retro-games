@@ -732,3 +732,14 @@ export function rubblePiece(i, k, age = 0, n = 5) {
   const fade = age > RUBBLE_STAY - 0.6 ? Math.max(0, (age - (RUBBLE_STAY - 0.6)) / 0.6) : 0;
   return { x, y: y + 0.06 * fade, rot: a + kk * 2 + seed, s: 0.18 * (1 - 0.35 * fade), a: (age > 0 || kk > 0 ? Math.min(1, kk / 0.15 + (age > 0 ? 1 : 0)) : 0) * (1 - fade) };
 }
+
+// 12/11: プクモの飛びかかり（攻撃）。以前は主人公に触れるまでふつうに跳ねて近づくだけで、溜めも伸びも無かった。
+// 主人公との距離 d（セル）が 1.6 を切ると体を低くして溜め（横に広がる）、1.0 を切ると主人公の方へ伸びて
+// 少し前へ飛び出す（見た目だけ。当たり判定は変えない）。戻り値 crouch・lunge は 0〜1、off は前へ出る量（セル）
+export function pouncePose(d) {
+  if (!(d >= 0) || d >= 1.6) return { crouch: 0, lunge: 0, off: 0, cy: 1, cx: 1, ln: 1, lw: 1 };
+  const ss = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+  const crouch = d >= 1.0 ? ss((1.6 - d) / 0.6) : 1 - ss((1.0 - d) / 0.25), lunge = ss((1.0 - d) / 0.45);
+  const cy = 1 - 0.14 * crouch, ln = 1 + 0.22 * lunge; // cy: 足元を支点に縦につぶれる溜め、ln: 主人公の方向への伸び（体積は保つ）
+  return { crouch, lunge, off: 0.14 * lunge, cy, cx: 1 / Math.sqrt(cy), ln, lw: 1 / Math.sqrt(ln) };
+}

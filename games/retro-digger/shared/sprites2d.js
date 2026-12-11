@@ -293,7 +293,10 @@ export function drawChaser(ctx, x, y, S, st, t) {
       ctx.fillStyle = `rgba(232,206,160,${(D.a * (0.85 - i * 0.25)).toFixed(3)})`; circ(ctx, sd * (0.3 + 0.42 * kk + i * 0.12) * r / 0.38, fy - 0.03 - 0.08 * kk * (1 + i), 0.05 + 0.07 * kk - i * 0.012); ctx.fill(); } } }
   ctx.translate(Math.sin(t * 55) * 0.025 * fr, hop);
   if (st.resp && !amt && (st.resp.kick > 0.01 || Math.abs(st.resp.halt) > 0.01)) { const fy = r * 0.99, R = st.resp; ctx.translate(0, fy); ctx.rotate(R.lean * 0.55 * Math.sign(flip || 1)); ctx.scale(1 / Math.sqrt(R.sy), R.sy); ctx.translate(0, -fy); } // 12/9: 踏み出しで前へ倒れ込み、止まりでのめって揺り戻す（足元が支点）
-  if (H) { const fy = r * 0.99; ctx.translate(0, fy); ctx.rotate(GI.tilt * hw * Math.sign(flip || 1)); ctx.scale(H.sx, H.sy); ctx.translate(0, -fy); } // 足元を支点に伸び縮み（個体ごとの前のめり・そり）
+  if (H) { const fy = r * 0.99; ctx.translate(0, fy); ctx.rotate(GI.tilt * hw * Math.sign(flip || 1)); ctx.scale(H.sx, H.sy); ctx.translate(0, -fy); }
+  const PO = st.pounce; // 自走 170 回目: 主人公に近づくと低く溜め、触れる直前に主人公の方へ伸びて飛び出す
+  if (PO && (PO.crouch > 0.01 || PO.lunge > 0.01)) { const D = st.dir || [1, 0], a = Math.atan2(D[1], D[0]), fy = r * 0.99;
+    ctx.translate(D[0] * PO.off, D[1] * PO.off); ctx.translate(0, fy); ctx.scale(PO.cx, PO.cy); ctx.translate(0, -fy); ctx.rotate(a); ctx.scale(PO.ln, PO.lw); ctx.rotate(-a); } // 足元を支点に伸び縮み（個体ごとの前のめり・そり）
   if (st.squeeze) ctx.scale(st.squeeze.sx, st.squeeze.sy); // 12/9: 膨らむと通路の壁に押されて平たくなる
   if (st.state === 'land') { const E = emergePose(st.t || 0), fy = r * 0.99; ctx.translate(0, fy); ctx.scale(E.sx, E.sy); ctx.translate(0, -fy); } // 12/9: 土から出た直後は縦に伸び→つぶれ→戻る
   if (ghost || warn) {

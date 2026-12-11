@@ -651,7 +651,9 @@ test('喜怒哀楽（兜でも体で）: 拾うと前の腕を頭より上へ突
   assert.equal(B.mood, 'brave'); assert.ok(B.brave > 0.99);
   assert.ok(JB.hip[1] < calm.hip[1] - 0.03, `腰を落とす ${(calm.hip[1] - JB.hip[1]).toFixed(3)}u`);
   assert.ok(JB.armF[1][0] * p.face > calm.armF[1][0] * p.face + 0.1, '前の手を前へ構える');
-  for (const k of ['legF', 'legB']) assert.ok(Math.abs(JB[k][1][1] - calm[k][1][1]) < 0.01 && Math.abs(JB[k][1][0] - calm[k][1][0]) < 0.01, `構えても足は床の同じ所 ${k}`);
+  const toe = (J, P, k) => { const a = P[k === 'legF' ? 'ankF' : 'ankB'] || 0, A = J[k][1]; return [A[0] + p.face * 0.2 * Math.cos(a), A[1] - 0.2 * Math.sin(a)]; }; // かかとが上がっても、つま先は床の同じ所
+  for (const k of ['legF', 'legB']) { const a = toe(JB, B, k), c = toe(calm, { ankF: 0, ankB: 0 }, k); assert.ok(Math.abs(a[1] - c[1]) < 0.01 && Math.abs(a[0] - c[0]) < 0.01, `構えても足（つま先）は床の同じ所 ${k}`); }
+  assert.ok(B.ankB > 0.3 && JB.legB[1][1] > calm.legB[1][1] + 0.05, `構えは後ろのかかとが上がる ${B.ankB}`);
   g.bossState = 'none'; for (let i = 0; i < 40; i++) step(g, {}); assert.equal(knightPose(p, t0).mood, 'calm', 'ボス戦が終われば構えを解く');
   // 光の色: 平常・喜び・構え・痛みがすべて違い、素顔は喜び→笑顔・構え→気合
   assert.equal(new Set(['calm', 'joy', 'brave', 'hurt'].map((m) => MOOD_EYE[m])).size, 4);
@@ -872,8 +874,11 @@ test('重心（投げ・壁押し）: 立ち投げでは溜めで重心が後ろ
   const p = g.player, T = new PoseTrack(TICK); for (let i = 0; i < 60; i++) { step(g, {}); T.tick(p); }
   const J0 = knightJoints(T.pose(1), 1), rest = bodyCom(J0)[0], fx = [J0.legF[1][0], J0.legB[1][0]];
   const cs = [];
-  for (let i = 0; i < 20; i++) { step(g, { attack: i < 2 }); T.tick(p); const J = knightJoints(T.pose(1), 1); cs.push(bodyCom(J)[0]);
-    for (const [k, L] of [[0, J.legF], [1, J.legB]]) { assert.ok(Math.abs(L[1][1] - BONES.foot) < 0.004 && Math.abs(L[1][0] - fx[k]) < 0.004, `投げの間も足は床の同じ所 ${i}`); } }
+  let heel = 0;
+  for (let i = 0; i < 20; i++) { step(g, { attack: i < 2 }); T.tick(p); const P = T.pose(1), J = knightJoints(P, 1); cs.push(bodyCom(J)[0]); heel = Math.max(heel, J.legB[1][1] - BONES.foot);
+    for (const [k, L, a] of [[0, J.legF, P.ankF], [1, J.legB, P.ankB]]) { const tx = L[1][0] + 0.2 * Math.cos(a) - 0.2, ty = L[1][1] - 0.2 * Math.sin(a); // つま先（かかとが上がってもつま先は床の同じ所）
+      assert.ok(Math.abs(ty - BONES.foot) < 0.006 && Math.abs(tx - fx[k]) < 0.006, `投げの間も足（つま先）は床の同じ所 ${i} ${k} ${tx.toFixed(3)},${ty.toFixed(3)}`); } }
+  assert.ok(heel > 0.04, `振り抜きで後ろのかかとが浮く ${heel.toFixed(3)}`);
   const lo = Math.min(...cs.slice(0, 6)), hi = Math.max(...cs.slice(3, 12));
   assert.ok(lo < rest - 0.03 && hi > rest + 0.03, `溜め ${lo.toFixed(3)}・振り抜き ${hi.toFixed(3)}（ふだん ${rest.toFixed(3)}）`);
   assert.ok(cs.indexOf(lo) < cs.indexOf(hi), '後ろ→前の順');

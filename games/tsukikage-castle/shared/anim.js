@@ -122,6 +122,13 @@ function crouchBalance(P) {
   P.hipX = 0; legs();
   for (let i = 0; i < 4; i++) { const c = bodyCom(knightJoints(P, 1))[0]; P.hipX -= (c - want) / 0.8; legs(); } // 腰を引くと重心は約 0.8 倍動く
 }
+// 立ち位置の足のかかとを r（rad）だけ上げる: つま先（足首の前 TOE）は床の同じ所に残し、足首を持ち上げて脚を解き直す（体重が前の足へ移ったときの後ろの足）
+export const HEEL = { throwK: 7, throwMax: 0.55, brave: 0.4 };
+function heelUp(P, key, r) {
+  if (!(r > 0)) return;
+  const k = key === 'legF' ? 0 : 1, hx = (P.hipX || 0) + (k ? -0.04 : 0.04);
+  P[key] = ikLeg(hx, P.hipY + P.bob, IDLE_FX[k] + TOE * (1 - Math.cos(r)), BONES.foot + TOE * Math.sin(r)); P[k ? 'ankB' : 'ankF'] = r;
+}
 function plantRun(P, half, v, ank = 0) {
   if (v < STEP_U || v > PLANT_END) return;
   const key = half ? 'legB' : 'legF', hx = half ? -0.04 : 0.04, hy = P.hipY + P.bob;
@@ -392,6 +399,7 @@ export function knightPose(p, time) {
     // 足は床の決まった場所（立ち姿の位置）に置いたまま、腰の上下は膝で受ける。重心を移す向きに体を傾ける
     const hy = P.hipY + P.bob;
     P.legF = ikLeg(0.04, hy, IDLE_FX[0], BONES.foot); P.legB = ikLeg(-0.04, hy, IDLE_FX[1], BONES.foot);
+    if (P.brave > 0) heelUp(P, 'legB', HEEL.brave * P.brave); // 構えは後ろの足のかかとを上げて母指球に乗る
     const R = restK(p, te); if (R > 0) applyRest(P, R, p.armor);
   }
   if (st === 'idle' && p.prev === 'crouch' && (p.st ?? 1) < 0.1) {
@@ -458,6 +466,7 @@ export function knightPose(p, time) {
     if (st === 'idle' && !P.crouch && !(p.landT > 0) && !(p.joyT > 0)) {
       P.hipX += keyed(THROW_COM, te)[0]; const hy = P.hipY + P.bob;
       P.legF = ikLeg(P.hipX + 0.04, hy, IDLE_FX[0], BONES.foot); P.legB = ikLeg(P.hipX - 0.04, hy, IDLE_FX[1], BONES.foot);
+      heelUp(P, 'legB', Math.min(HEEL.throwMax, HEEL.throwK * Math.max(0, keyed(THROW_COM, te)[0] - 0.02))); // 振り抜きで前へ乗ると後ろのかかとが浮く
     }
   }
   if (p.turnT > 0 && !(p.revT > 0)) P.lean -= 0.15 * (p.turnT / 0.08); // 走りながらの切り返しは前へ倒す（revPose）
@@ -575,6 +584,9 @@ export function smoothPose(prev, target, dt, p) {
   }
   if (p.state === 'run') prev._feet = ['legF', 'legB'].map((key, k) => { const q = legEnd(k ? -0.04 : 0.04, hy, prev[key]); return [px + q[0] * f, q[1]]; }); // 止まるときに使う（④）
   else prev._feet = null;
+  // ⑦待機でかかとを上げている足（目標の足首角 > 0）: 補間で脚と足首の角度の進み方がずれても、つま先が床に入らない・浮かないよう、足首の角度を描く足首の高さから決め直す
+  if (p.state === 'idle') for (const [key, ak, hx] of [['legF', 'ankF', 0.04], ['legB', 'ankB', -0.04]]) if (target[ak] > 0) {
+    const ay = legEnd(hx + (prev.hipX || 0), hy, prev[key])[1]; prev[ak] = Math.asin(Math.max(0, Math.min(1, (ay - BONES.foot) / TOE))); }
   prev._rest = p.state === 'idle' || p.state === 'crouch' ? feetNow() : null; prev._restF = f; // 走り出すときに使う（⑥）
   return prev;
 }

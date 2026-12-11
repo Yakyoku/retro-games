@@ -240,17 +240,31 @@ namespace SkywardRuins
             return f;
         }
 
+        // 1 回の押下を「一時停止」と「メニュー操作」の両方に使わない。実ビルドで一時停止中に Esc を押すと、メニューが「戻る＝再開」にし、
+        // 同じフレームで GameRunner が同じ Esc を一時停止キーとして読んでまた止まっていた（パッドの Start も同じ）。どちらが先に更新されても効くようにフレームで覚える
+        int menuFrame = -1, pauseFrame = -1;
+
         public bool PausePressed()
         {
-            if (rebindIndex >= 0) return false;
-            if (pauseTap) { pauseTap = false; return true; }
-            if (KDown(6)) return true;
-            var gp = Gamepad.current; if (gp != null && gp.startButton.wasPressedThisFrame) return true;
-            return false;
+            if (rebindIndex >= 0 || Time.frameCount == menuFrame) return false;
+            bool hit = false;
+            if (pauseTap) { pauseTap = false; hit = true; }
+            else if (KDown(6)) hit = true;
+            else { var gp = Gamepad.current; if (gp != null && gp.startButton.wasPressedThisFrame) hit = true; }
+            if (hit) pauseFrame = Time.frameCount;
+            return hit;
         }
 
         /// <summary>メニュー操作（キーボード・ゲームパッド・VR スティック）。押しっぱなしは 0.18 秒ごとにくり返す。</summary>
         public MenuKey ReadMenu(bool vr)
+        {
+            if (Time.frameCount == pauseFrame) return MenuKey.None;
+            var k = ReadMenuRaw(vr);
+            if (k != MenuKey.None) menuFrame = Time.frameCount;
+            return k;
+        }
+
+        MenuKey ReadMenuRaw(bool vr)
         {
             if (rebindIndex >= 0 || Time.frameCount <= rebindEndFrame) return MenuKey.None;
             var kb = Keyboard.current; var gp = Gamepad.current;

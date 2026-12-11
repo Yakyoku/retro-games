@@ -364,7 +364,7 @@ test('アニメ原則（揺り戻し）: 着地は沈んで戻った後、少し
   assert.ok(Math.abs(rec[rec.length - 1].e) < 0.1, '最後は落ち着く');
 });
 
-test('待機（仕草）: 3.5 秒より長く立っていると、マントを払う・首を回す・籠手を確かめるの 3 種をときどき交えて（足は床のまま）、敵を見ている間と鎧なしではしない', async () => {
+test('待機（仕草）: 3.5 秒より長く立っていると、マントを払う・首を回す・籠手を確かめるの 3 種をときどき交えて（足は床のまま）、敵を見ている間と鎧なしではしない（鎧なしは別の仕草）', async () => {
   const { idleFidget } = await import('../shared/anim.js');
   const g = createGame({ noEnemies: true, stage: 0 }); for (let i = 0; i < 400 && g.mode !== 'play'; i++) step(g, {});
   const p = g.player, kinds = new Set(); let on = 0, n = 0, t = 0;
@@ -378,7 +378,7 @@ test('待機（仕草）: 3.5 秒より長く立っていると、マントを�
   const P0 = knightPose({ ...p, st: 3.6 + 0.7 }, 0), F0 = idleFidget({ ...p, st: 3.6 + 0.7 });
   assert.ok(F0 && P0.fidget === F0.kind, '仕草がポーズに出る');
   assert.equal(idleFidget({ ...p, st: 4.3, lookK: 1 }), null, '敵を見ている間はしない');
-  assert.equal(idleFidget({ ...p, st: 4.3, armor: false }), null, '鎧なしではしない');
+  assert.ok(!['cape', 'neck', 'gaunt'].includes(idleFidget({ ...p, st: 4.3, armor: false })?.kind), '鎧なしでは鎧の仕草をしない');
 });
 
 test('足首つま先（宙）: 上がる間はつま先が下がり、落ちるほどつま先を上げてかかとから受ける用意をし、着地の間は床に平ら（つま先が床に入らない）', async () => {
@@ -901,4 +901,23 @@ test('接触（走り出し）: 立った所から走り出すと、床に着い
     assert.ok(slide * U2M * 100 < 2, `${dir} 床に着いたまま滑る ${(slide * U2M * 100).toFixed(1)}cm`);
     assert.ok(lift > 0.03, `${dir} 運ぶ足が持ち上がる ${lift.toFixed(3)}`);
   }
+});
+
+test('待機（鎧なしの仕草）: 鎧を失って立っていると、腕をさする・くしゃみ・肩越しに後ろを見るの 3 種をときどき交え（足は床のまま）、くしゃみで口が開き、後ろを見ると頭が裏返る。失った直後のあわての間はしない', async () => {
+  const { idleFidget, BARE_FIDGET } = await import('../shared/anim.js');
+  const g = createGame({ noEnemies: true, stage: 0 }); for (let i = 0; i < 400 && g.mode !== 'play'; i++) step(g, {});
+  const p = g.player; p.armor = false; p.armorT = 0; const seen = {}; let on = 0, n = 0, t = 0;
+  for (let i = 0; i < 60 * 40; i++) {
+    step(g, {}); t += TICK; n++; const F = idleFidget(p); if (!F) continue; on++;
+    if (p.st < BARE_FIDGET.wait) assert.fail('立ってすぐはしない');
+    const P = knightPose(p, t), J = knightJoints(P, 1), r = seen[F.kind] || (seen[F.kind] = { mouth: 0, lb: 0, arm: [9, -9] });
+    for (const f of [J.legF[1], J.legB[1]]) assert.ok(Math.abs(f[1] - 0.06) < 0.003, `${F.kind} の足 ${(f[1] * 104).toFixed(1)}cm`);
+    r.mouth = Math.max(r.mouth, P.mouth); r.lb = Math.max(r.lb, P.lookBack); r.arm = [Math.min(r.arm[0], P.armF[0]), Math.max(r.arm[1], P.armF[0])];
+  }
+  assert.deepEqual(Object.keys(seen).sort(), ['peek', 'rub', 'sneeze']);
+  assert.ok(on / n > 0.15 && on / n < 0.4, `仕草の割合 ${(on / n * 100).toFixed(0)}%`);
+  assert.ok(seen.rub.arm[1] - seen.rub.arm[0] > 0.3, 'さする腕が往復する');
+  assert.ok(seen.sneeze.mouth > 0.5, `くしゃみの口 ${seen.sneeze.mouth}`);
+  assert.ok(seen.peek.lb > 0.8, `後ろを見る ${seen.peek.lb}`);
+  assert.equal(idleFidget({ ...p, st: 4, armorT: 1 }), null, '鎧を失った直後のあわての間はしない');
 });

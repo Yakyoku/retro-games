@@ -221,11 +221,15 @@ export function idleMotion(time) {
 // 手持ち無沙汰の仕草（待機が FIDGET.wait 秒続いた後、FIDGET.every 秒の区切りごとに 1 つ）: 'cape' 後ろの手でマントを払う／'neck' 首を回して肩をほぐす／
 // 'gaunt' 前の籠手を胸の前で確かめる。待機に入ってからの秒（p.st）で決まる（決定的）。敵や弾を見ている間（lookK）・鎧なしではしない
 export const FIDGET = { wait: 3.5, every: 6, dur: 1.5, kinds: ['cape', 'neck', 'gaunt'] };
+// 鎧なし（寒くて心細い）の仕草: 'rub' 抱えた腕をさする／'sneeze' 息を吸って反り、くしゃみで前へ折れる／'peek' 肩越しに後ろをおそるおそる見る。
+// 鎧を失った直後のあわて（armorT）の間はしない。鎧ありより早く・多く出る
+export const BARE_FIDGET = { wait: 2.5, every: 5, dur: 1.4, kinds: ['rub', 'sneeze', 'peek'] };
 export function idleFidget(p) {
-  if (p.state !== 'idle' || !p.armor || (p.lookK || 0) > 0.2) return null;
-  const t = (p.st ?? 0) - FIDGET.wait; if (t < 0) return null;
-  const n = Math.floor(t / FIDGET.every), u = t - n * FIDGET.every; if (u > FIDGET.dur) return null;
-  const kind = FIDGET.kinds[Math.floor(hash01(n, 13) * FIDGET.kinds.length)], s = u / FIDGET.dur;
+  if (p.state !== 'idle' || (p.lookK || 0) > 0.2 || !p.armor && p.armorT > 0) return null;
+  const C = p.armor ? FIDGET : BARE_FIDGET;
+  const t = (p.st ?? 0) - C.wait; if (t < 0) return null;
+  const n = Math.floor(t / C.every), u = t - n * C.every; if (u > C.dur) return null;
+  const kind = C.kinds[Math.floor(hash01(n, 13) * C.kinds.length)], s = u / C.dur;
   return { kind, s, k: ease(Math.min(1, s / 0.2, (1 - s) / 0.25)) };
 }
 function applyFidget(P, F) {
@@ -236,6 +240,15 @@ function applyFidget(P, F) {
   } else if (kind === 'neck') { // 首を前・後ろへ回し、肩をすくめて落とす
     P.head += 0.3 * Math.sin(2 * Math.PI * s) * k; P.armF[0] += 0.12 * Math.sin(2 * Math.PI * s) * k; P.armB[0] -= 0.1 * Math.sin(2 * Math.PI * s) * k;
     P.bob += 0.004 * Math.sin(Math.PI * s) * k; P.squash *= 1 + 0.02 * Math.sin(Math.PI * s) * k;
+  } else if (kind === 'rub') { // 抱えた腕で二の腕を速くさすり、首をすくめて足踏みするように上下する
+    const r = Math.sin(s * 2 * Math.PI * 5); P.armF[0] += 0.22 * r * k; P.armB[0] -= 0.2 * r * k; P.armF[1] += 0.12 * r * k;
+    P.head -= 0.12 * k; P.bob -= 0.006 * (1 + Math.sin(s * 2 * Math.PI * 2.5)) * k; P.squash *= 1 - 0.03 * k;
+  } else if (kind === 'sneeze') { // 0〜0.55 で息を吸って反り（口が開く）、0.6 で前へ折れて、ゆっくり戻る
+    const a = ease(Math.min(1, s / 0.55)), b = s < 0.55 ? 0 : Math.exp(-(s - 0.58) * 9) * Math.min(1, (s - 0.55) / 0.05);
+    const inh = s < 0.55 ? a : 0; P.head += (0.28 * inh - 0.4 * b) * k; P.lean += (-0.06 * inh + 0.16 * b) * k;
+    P.bob -= 0.012 * b * k; P.sneeze = (s < 0.6 ? 0.25 + 0.4 * a : 0.9 * b) * k;
+  } else if (kind === 'peek') { // 肩越しに後ろを見る（頭は 0.5 を越えると裏返る）。体は少し縮める
+    P.peek = Math.sin(Math.PI * Math.min(1, s / 0.9)) * k; P.squash *= 1 - 0.02 * P.peek;
   } else { // 前の籠手を胸の前に上げ、手首を返して見下ろす
     P.armF = [lerp(P.armF[0], 1.25, k), lerp(P.armF[1], -1.9 + 0.25 * Math.sin(s * 14) * k, k)]; P.head += 0.22 * k; P.lean += 0.04 * k;
   }
@@ -255,7 +268,7 @@ export function mouthK(p, te, time) {
 }
 export function knightPose(p, time) {
   const P = { lean: 0, head: 0, bob: 0, hipY: BONES.thigh + BONES.shin + BONES.foot, armF: [0.1, -0.3], armB: [-0.1, -0.3], legF: [0, 0], legB: [0, 0],
-    ankF: 0, ankB: 0, blink: 0, cape: 0.25, crouch: 0, climb: false, back: false, dead: 0, hurt: 0, throwK: 0, plume: 0, squash: 1, mood: 'calm', win: 0, twist: 0, hipX: 0 };
+    ankF: 0, ankB: 0, blink: 0, cape: 0.25, crouch: 0, climb: false, back: false, dead: 0, hurt: 0, throwK: 0, plume: 0, squash: 1, mood: 'calm', win: 0, twist: 0, hipX: 0, peek: 0, sneeze: 0 };
   const st = p.state;
   const te = p.throwT > 0 ? THROW_T - p.throwT : -1;            // 投げてからの経過秒（-1 は投げていない）
   const throwK = te >= 0 ? Math.max(0, 1 - te / 0.07) : 0;         // 手に武器が見える間（振り抜くまで）
@@ -385,10 +398,10 @@ export function knightPose(p, time) {
   P.mood = p.winT != null && st !== 'dead' ? 'win' : st === 'hurt' || st === 'dead' ? 'hurt' : !p.armor && p.armorT > 0 ? 'panic' : joy > 0.3 || P.grab > 0.3 ? 'joy' : st === 'jump' || te >= 0 ? 'effort' : P.brave > 0.5 ? 'brave' : !p.armor ? 'worried' : 'calm';
   // 視線: 近くの敵・弾へ首を上下に向ける（core の lookAt。上が + なので首は後ろへ反らす＝ −）。やられ・死・梯子では向けない
   if (st !== 'hurt' && st !== 'dead' && st !== 'climb' && p.lookK) P.head -= (p.look || 0) * 0.9 * p.lookK;
-  P.lookBack = st === 'idle' || st === 'run' || st === 'crouch' ? (p.lookBack || 0) : 0; // 肩越しの振り向き（0〜1。2D は 0.5 で頭を裏返し、3D は首を回す）
+  P.lookBack = st === 'idle' || st === 'run' || st === 'crouch' ? Math.max(p.lookBack || 0, P.peek || 0) : 0; // 肩越しの振り向き（0〜1。2D は 0.5 で頭を裏返し、3D は首を回す）
   if (P.lookBack > 0) { P.head -= 0.1 * Math.sin(Math.PI * P.lookBack); P.lean -= 0.04 * P.lookBack; }
   P.blink = P.mood === 'hurt' || P.mood === 'win' || P.mood === 'joy' || st === 'dead' ? 0 : blinkK(time);
-  P.mouth = mouthK(p, te, time); // 叫び・気合・笑いの口の開き（0 閉じ〜1 大きく）。素顔の絵が使う // 痛み・勝ちの顔は目の形が決まっているのでまばたきしない
+  P.mouth = Math.max(mouthK(p, te, time), P.sneeze || 0); // 叫び・気合・笑いの口の開き（0 閉じ〜1 大きく）。素顔の絵が使う // 痛み・勝ちの顔は目の形が決まっているのでまばたきしない
   // 着地: 落ちてきた速さ（landK 0.3〜1.5、頂点からの普通の着地で 1）に比例して深く・長く沈む
   // 床に着いている足（着地の前のポーズで足首が床の高さ＋1cm 以内）は、腰が沈んでも同じ場所に残し、膝を曲げて受け止める（めり込み・浮きを作らない）
   if (p.landT > 0 && st !== 'crouch') {

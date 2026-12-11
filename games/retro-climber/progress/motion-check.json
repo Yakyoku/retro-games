@@ -1,38 +1,38 @@
 {
- "at": "2026-12-11T02:32:58.566Z",
+ "at": "2026-12-11T03:48:45.426Z",
  "heroHeightM": 0.95,
  "walk60": {
   "slideCm": [
-   3.6,
-   3.9
+   1.5,
+   1.6
   ],
-  "armLegCorr": -0.97,
-  "headBobCm": 3.5,
+  "armLegCorr": -0.98,
+  "headBobCm": 4,
   "stepsPerSec": 5.16,
   "strideM": 0.58,
-  "stepOffsetFrames": 2,
-  "heelStrike": "10/11",
-  "toeOff": "11/11",
+  "stepOffsetFrames": 7,
+  "heelStrike": "11/11",
+  "toeOff": "10/11",
   "soleDeg": [
-   -19,
-   12
+   -23,
+   16
   ]
  },
  "walk30": {
   "slideCm": [
-   1.9,
-   2.6
+   1.1,
+   0.9
   ],
-  "armLegCorr": -0.97,
-  "headBobCm": 3.5,
+  "armLegCorr": -0.99,
+  "headBobCm": 4,
   "stepsPerSec": 5.16,
   "strideM": 0.58,
-  "stepOffsetFrames": 6,
-  "heelStrike": "3/10",
-  "toeOff": "8/10",
+  "stepOffsetFrames": 4,
+  "heelStrike": "7/11",
+  "toeOff": "10/11",
   "soleDeg": [
-   -19,
-   14
+   -23,
+   16
   ]
  },
  "turn": {
@@ -72,24 +72,24 @@
     "cm": 7.9
    },
    {
-    "name": "歩き",
-    "i": 0,
-    "cm": 7.5
-   },
-   {
     "name": "ハンマー振り",
     "i": 9,
     "cm": 7.3
+   },
+   {
+    "name": "引き上げ",
+    "i": 4,
+    "cm": 6.7
    }
   ],
-  "pops": 35,
+  "pops": 37,
   "pops8": 2,
   "popStates": [
    "ハンマー振り",
    "引き上げ",
-   "歩き",
    "跳び上がり",
    "はしご",
+   "歩き",
    "着地",
    "落下",
    "ハンマー持ち",
@@ -173,8 +173,8 @@
   ],
   "blinks": 16,
   "blinkIntervalS": [
-   1.82,
-   4.98
+   1.98,
+   4.97
   ],
   "blinkDurS": 0.21,
   "breathCm": 4.19,
@@ -225,12 +225,12 @@
   },
   {
    "name": "歩き（全位相）",
-   "worstOutCm": 5.8,
-   "insideRate": 0.7
+   "worstOutCm": 11.8,
+   "insideRate": 0.46
   },
   {
    "name": "止まり際の踏ん張り",
-   "worstOutCm": -2.8,
+   "worstOutCm": -11,
    "insideRate": 1
   },
   {
@@ -263,7 +263,7 @@
   "forwardDeg": 14,
   "backDeg": 5,
   "settleS": 0.4,
-  "comInsideRate": 0.98,
+  "comInsideRate": 0.93,
   "coreStopS": 0.083
  },
  "recovery": {
@@ -273,13 +273,13 @@
   "trigger": "足場の端から 16cm 以内で止まり、つま先の先が隣の足場に続かないとき（world.js heroEdge）"
  },
  "flight": {
-  "bothOffRate": 0.71,
-  "bothOffRate2cm": 0.53,
-  "bothOffRate3cm": 0.42,
+  "bothOffRate": 0.24,
+  "bothOffRate2cm": 0.17,
+  "bothOffRate3cm": 0.1,
   "flightsPerS": 3.3,
   "flightFrames": [
-   12,
-   13
+   1,
+   5
   ],
   "liftCm": 1
  },
@@ -291,17 +291,17 @@
   "settleAfterS": 0.38
  },
  "twist": {
-  "shoulderTwistDeg": 20,
-  "oppositeToLegRate": 1,
+  "shoulderTwistDeg": 22,
+  "oppositeToLegRate": 0.87,
   "headWorldSwingDeg": 5
  },
  "personality": {
   "テツ": {
    "移動": {
-    "bobPctOfHeight": 3.4,
+    "bobPctOfHeight": 3.8,
     "bobPeriodS": 0.19,
-    "headSwingDeg": 13,
-    "armSwingDeg": 77
+    "headSwingDeg": 14,
+    "armSwingDeg": 78
    },
    "待機": {
     "bobPctOfHeight": 4,
@@ -627,9 +627,9 @@
  },
  "lowFps": {
   "テツ走り": {
-   "at20fpsDiffDeg": 8,
-   "afterHitchDiffDeg": 18,
-   "recoverWithin2degS": 0.1,
+   "at20fpsDiffDeg": 3,
+   "afterHitchDiffDeg": 26,
+   "recoverWithin2degS": 0.12,
    "hitchThen1sDiffDeg": 0,
    "nonFinite": false
   },
@@ -828,7 +828,7 @@
   "airAccel": "14 m/s²"
  },
  "contactSlipCm": [
-  4.4,
-  4.5
+  0.6,
+  1.6
  ]
 }

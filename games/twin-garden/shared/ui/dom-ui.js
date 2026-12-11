@@ -137,7 +137,8 @@ export class DomUI {
       const v = it.value ? `<span class="mv">${ruby(it.value())}</span>` : '';
       const arrows = it.kind === 'slider' || it.kind === 'toggle' ? ' has-adj' : '';
       const onOff = it.kind === 'toggle' && it.value ? String(it.value()) : '', isChk = onOff === 'オン' || onOff === 'オフ', role = isChk ? 'menuitemcheckbox' : 'menuitem', chk = isChk ? ` aria-checked="${onOff === 'オン'}"` : ''; // 読み上げ: オン／オフの切り替えだけチェックの項目にする
-      return `<li class="mi${i === focus ? ' focus' : ''}${arrows}" data-i="${i}" role="${role}"${chk}${i === focus ? ' aria-current="true"' : ''} tabindex="${i === focus ? 0 : -1}"><span class="ml">${ruby(it.label)}${it.desc ? `<small>${ruby(it.desc)}</small>` : ''}</span>${v}</li>`;
+      const edge = app.edgeItem === i ? ' edge' : '';
+      return `<li class="mi${i === focus ? ' focus' : ''}${arrows}${edge}" data-i="${i}" role="${role}"${chk}${i === focus ? ' aria-current="true"' : ''} tabindex="${i === focus ? 0 : -1}"><span class="ml">${ruby(it.label)}${it.desc ? `<small>${ruby(it.desc)}</small>` : ''}</span>${v}</li>`;
     }).join('');
     const pad = app.input.padNames();
     this.panel.innerHTML = `
@@ -156,7 +157,7 @@ export class DomUI {
         const it = def.items[i];
         if (it.adj && it.kind === 'slider') {
           const r = li.getBoundingClientRect();
-          it.adj(e.clientX < r.left + r.width / 2 ? -1 : 1); app.audio.unlock(); app.audio.sfx('move'); app.refreshMenu();
+          app.audio.unlock(); app.adjustItem(i, e.clientX < r.left + r.width / 2 ? -1 : 1); app.refreshMenu();
         } else app.activate(i);
       });
     }

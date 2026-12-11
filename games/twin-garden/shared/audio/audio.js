@@ -6,7 +6,7 @@ import { C } from '../core/config.js';
 
 // 効果音の音量倍率。計測（docs/audio-levels.json）で、ライン・ヒントの音が曲（RMS 約 −16dB）より 15〜19dB 小さく埋もれていたので上げた。
 // 目標: 合図の音は曲より 5〜8dB 小さい程度、ピークは −3dB 以下
-export const SFX_GAIN = { wrap: 3.4, unwrap: 3.4, hint: 2.2, move: 1.4, back: 1.3, empty: 1.4, grow: 1.6, warn: 2.2, powerEnd: 1.3, hit: 0.8, danger: 2.6, aim: 2.2 };
+export const SFX_GAIN = { wrap: 3.4, unwrap: 3.4, hint: 2.2, move: 1.4, edge: 1.4, back: 1.3, empty: 1.4, grow: 1.6, warn: 2.2, powerEnd: 1.3, hit: 0.8, danger: 2.6, aim: 2.2 };
 // 大事な効果音の間だけ曲を下げる倍率（0.5 で −6dB）。tools/audio-analyze.mjs で、効果音が曲に埋もれる量を測って決めた
 export const DUCK = { warn: 0.5, danger: 0.6, hit: 0.5, unwrap: 0.6, hint: 0.6, power: 0.6, chest: 0.6, capture: 0.7, ok: 0.7, empty: 0.7 };
 
@@ -255,6 +255,7 @@ export class Audio {
     const NH = (at, d, v, type, f) => this.noiseHit(at, d, v * k, type, f, B);
     switch (name) {
       case 'move': T('p50', 880, t, 0.03, 0.08, { gate: 1 }); break;
+      case 'edge': T('p50', 440, t, 0.025, 0.09); T('p50', 440, t + 0.06, 0.025, 0.09); break; // つまみの端: 低いラの 2 打（改善 204）
       case 'ok': T('p25', 988, t, 0.05, 0.12); T('p25', 1319, t + 0.05, 0.08, 0.12); break;
       case 'back': T('p25', 659, t, 0.05, 0.1); T('p25', 494, t + 0.05, 0.07, 0.1); break;
       case 'wrap': T('p12', 1568, t, 0.035, 0.09, { gate: 1, slide: 1.12 }); break;

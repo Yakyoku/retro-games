@@ -130,11 +130,12 @@ export class App {
     const def = this.menuDef;
     if (!def) return;
     const n = def.items.length;
+    this.edgeItem = -1;
     if (cmd === 'up') { this.focus = (this.focus - 1 + n) % n; this.audio.sfx('move'); this.refreshMenu(); }
     else if (cmd === 'down') { this.focus = (this.focus + 1) % n; this.audio.sfx('move'); this.refreshMenu(); }
     else if (cmd === 'left' || cmd === 'right') {
       const it = def.items[this.focus];
-      if (it && it.adj) { it.adj(cmd === 'left' ? -1 : 1); this.audio.sfx('move'); this.refreshMenu(); }
+      if (it && it.adj) { this.adjustItem(this.focus, cmd === 'left' ? -1 : 1); this.refreshMenu(); }
     } else if (cmd === 'ok') this.activate(this.focus);
     else if (cmd === 'back' || cmd === 'pause') {
       if (def.back === 'resume') this.resume();
@@ -280,6 +281,17 @@ export class App {
   }
 
   // ───────── 設定 ─────────
+  // 項目を調整する。値が変わらなければ（つまみの端）にぶい音と揺れで知らせる（改善 204）
+  adjustItem(i, d) {
+    const it = this.menuDef && this.menuDef.items[i];
+    if (!it || !it.adj) return false;
+    const before = it.value ? String(it.value()) : null;
+    it.adj(d);
+    const changed = before === null || it.kind !== 'slider' || String(it.value()) !== before;
+    this.edgeItem = changed ? -1 : i;
+    this.audio.sfx(changed ? 'move' : 'edge');
+    return changed;
+  }
   setVol(k, d) {
     const S = this.store.data.settings;
     S[k] = Math.round(Math.min(1, Math.max(0, S[k] + d * 0.1)) * 10) / 10;

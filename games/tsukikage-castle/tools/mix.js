@@ -127,3 +127,20 @@ export function cueDistance(a, b) {
   const A = cueFeature(a), B = cueFeature(b);
   return { spec: rms(A.spec, B.spec), env: rms(A.env, B.env), len: Math.abs(A.len - B.len), d: Math.hypot(rms(A.spec, B.spec), 0.5 * rms(A.env, B.env), 20 * Math.abs(A.len - B.len)) };
 }
+
+// 鋭さと粗さ（耳の代わりの測定・2026-12-12）: 32kHz で鳴らし、
+// 鋭さ S は Zwicker の式の近似（Bark 帯ごとの固有ラウドネスを エネルギー^0.23 とし、15.8 Bark より上を 0.066·e^{0.171z} で重くした重心 ×0.11、acum）。
+// 粗さ R は 700Hz の高域通過の包絡（1ms）を 32ms の窓で見て、15〜300Hz の揺れの深さを 70Hz を山とした重みで足した値（相対の目安。揺れのない音でも 6 前後）
+const bark = (f) => 13 * Math.atan(0.00076 * f) + 3.5 * Math.atan((f / 7500) ** 2), gz = (z) => (z < 15.8 ? 1 : 0.066 * Math.exp(0.171 * z));
+export function sharpRough(id) {
+  const x = renderH((sy) => sy.playSfx(SFX[id]), 1), M = 2048;
+  let pk = 0; for (const v of x) pk = Math.max(pk, Math.abs(v)); let end = M; for (let i = x.length - 1; i >= 0; i--) if (Math.abs(x[i]) > pk * 0.0316) { end = Math.max(M, i + 1); break; }
+  const spec = new Float64Array(24); let w = 0;
+  for (let o = 0; o + M <= end; o += M / 2) { w++; const re = new Float64Array(M); for (let i = 0; i < M; i++) re[i] = x[o + i] * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / M)); const [r, im] = fft(re); for (let k = 1; k < M / 2; k++) spec[Math.min(23, Math.floor(bark(k * HSR / M)))] += r[k] ** 2 + im[k] ** 2; }
+  let num = 0, den = 0; for (let z = 0; z < 24; z++) { const n = Math.pow(spec[z] / Math.max(1, w) + 1e-20, 0.23); num += n * gz(z + 0.5) * (z + 0.5); den += n; }
+  const hop = 32, a = Math.exp(-2 * Math.PI * 700 / HSR), env = []; let y = 0, xl = 0, q = 0;
+  for (let i = 0; i < end; i++) { y = a * (y + x[i] - xl); xl = x[i]; q += y * y; if ((i + 1) % hop === 0) { env.push(Math.sqrt(q / hop)); q = 0; } }
+  const er = HSR / hop, F = 256; let rough = 0;
+  for (let o = 0; o + 32 <= env.length; o += 16) { let mean = 0; for (let i = 0; i < 32; i++) mean += env[o + i]; mean /= 32; if (mean < 1e-5) continue; const re = new Float64Array(F); for (let i = 0; i < 32; i++) re[i] = env[o + i] - mean; const [r, im] = fft(re); let m = 0; for (let k = 1; k < F / 2; k++) { const f = k * er / F; if (f >= 15 && f <= 300) m += Math.exp(-(Math.log2(f / 70) ** 2) / 1.2) * Math.hypot(r[k], im[k]) / 16; } rough = Math.max(rough, m / mean); }
+  return { sharp: 0.11 * num / den, rough };
+}

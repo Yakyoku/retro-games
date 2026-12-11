@@ -697,3 +697,9 @@ test('ボスの合図の音は種類どうしで聞き分けられる（音色�
   for (let i = 0; i < cues.length; i++) for (let j = i + 1; j < cues.length; j++) { const r = cueDistance(cues[i], cues[j]); if (r.d < worst.d) worst = { ...r, a: cues[i], b: cues[j] }; }
   assert.ok(worst.d >= 5.5, `いちばん近い組 ${worst.a}・${worst.b} ${worst.d.toFixed(1)}`);
 });
+test('よく鳴る効果音は鋭すぎず粗すぎない（投げ・命中・足音・かすめ: 鋭さ 3.0 acum 以下・粗さ 25 以下）', async () => {
+  const { sharpRough } = await import('../tools/mix.js');
+  const ids = new Set(['whoosh', 'throwLance', 'throwDagger', 'throwAxe', 'throwTorch', ...Object.values(HIT_SFX).flat().filter((id) => id !== 'clinkSq'), ...AUDIO_EVENTS.graze.sfx,
+    'step', 'stepArmor', 'stepStone', 'stepStoneArmor', 'stepWood', 'stepWoodArmor', 'land', 'landStone', 'landWood']);
+  for (const id of ids) { const { sharp, rough } = sharpRough(id); assert.ok(sharp <= 3.0, `${id} 鋭さ ${sharp.toFixed(2)}`); assert.ok(rough <= 25, `${id} 粗さ ${rough.toFixed(1)}`); }
+});

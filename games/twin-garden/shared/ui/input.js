@@ -15,9 +15,21 @@ export const KEY_LABELS = {
 };
 const DEAD = 0.2;
 
+// 記号のキーと左右のある修飾キーの見せ方。前は Up・Left などを文字列のどこでも矢印に置き換えていたので、
+// ShiftLeft が「Shift←」、PageUp が「Page↑」と矢印のキーのように見えた（VR の板にも出るので、左右はひらがな）
+const KEY_SYMBOL = { Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backslash: '\\', Minus: '-', Equal: '=',
+  BracketLeft: '[', BracketRight: ']', Backquote: '`', IntlRo: 'ろ', IntlYen: '¥', CapsLock: 'Caps', ContextMenu: 'Menu',
+  NumpadAdd: 'テンキー+', NumpadSubtract: 'テンキー-', NumpadMultiply: 'テンキー*', NumpadDivide: 'テンキー/', NumpadDecimal: 'テンキー.' };
+const ARROW = { ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' };
+const MOD = { Shift: 'Shift', Control: 'Ctrl', Alt: 'Alt', Meta: 'Meta', OS: 'Meta' };
 export function keyName(code) {
   if (!code) return '—';
-  return code.replace(/^Key/, '').replace(/^Digit/, '').replace('Arrow', '').replace('Up', '↑').replace('Down', '↓').replace('Left', '←').replace('Right', '→');
+  if (ARROW[code]) return ARROW[code];
+  if (KEY_SYMBOL[code]) return KEY_SYMBOL[code];
+  let m = /^(Shift|Control|Alt|Meta|OS)(Left|Right)$/.exec(code);
+  if (m) return (m[2] === 'Left' ? 'ひだり' : 'みぎ') + MOD[m[1]];
+  if ((m = /^Numpad(\d)$/.exec(code))) return 'テンキー' + m[1];
+  return code.replace(/^Key/, '').replace(/^Digit/, '');
 }
 
 /** 円形のデッドゾーン（中心付近を 0、外側を 0〜1 に引き伸ばす）と長さ 1 への正規化 */

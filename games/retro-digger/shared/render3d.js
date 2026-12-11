@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { TUNE3D as T, RULES } from './config.js';
 import { THEMES } from './stages.js';
 import { cellCenter, isOpen } from './game3d.js';
-import { popFlash, inflateAmount, inflateRecovering, airPunch, crushPose, emergePose, spreadOffsets, popPose, POP_SWELL, rockPose3d, popupPose, spawnCount, rockLoosePose, RUBBLE_STAY, pouncePose } from './rules.js';
+import { catchSlide, popFlash, inflateAmount, inflateRecovering, airPunch, crushPose, emergePose, spreadOffsets, popPose, POP_SWELL, rockPose3d, popupPose, spawnCount, rockLoosePose, RUBBLE_STAY, pouncePose } from './rules.js';
 import { makeChaser, makeFire, poseEnemy, makeRock, makeNozzle, poseNozzleHand, disposeTree } from './models3d.js';
 
 const C = T.cell, H = T.height;
@@ -418,7 +418,9 @@ export function createWorld3D(renderer, { quality = 'high' } = {}) {
       if (e.state === 'crushed') { o.visible = e.t < 1.2; const c = crushPose(e.t); o.scale.set(1.3 * c.sx / 1.35, 0.2 * c.sy / 0.32, 1.3 * c.sx / 1.35); /* 12/9: 0.06 秒でつぶれてはね返る */ o.position.set(e.x, 0, e.z); continue; }
       const pu = airPunch(e.inf), em = e.state === 'land' ? emergePose(e.t) : { sx: 1, sy: 1 }; o.scale.set((1 + pu) * em.sx, (1 + pu * 0.5) * em.sy, (1 + pu) * em.sx); if (pp) { o.scale.multiplyScalar(1 + pp.punch); } // 空気を入れた直後の弾み・土から出た直後の伸び縮み（12/9）
       const gy = e.state === 'ghost' ? 0.35 + Math.sin(t * 3 + e.id) * 0.15 : 0;
-      o.position.set(L(e.px, e.x) + so.x, gy, L(e.pz, e.z) + so.z); if (pp) o.position.x += pp.jit * 1.2;
+      if (g.phase === 'play') { so.vx = (e.x - (e.px ?? e.x)) / RULES.tick; so.vz = (e.z - (e.pz ?? e.z)) / RULES.tick; } // 自走 178 回目: 追いついた瞬間は勢いで少し滑って止まる
+      const CS = g.phase === 'miss' ? catchSlide(g.phaseT, so.vx || 0, so.vz || 0) : [0, 0];
+      o.position.set(L(e.px, e.x) + so.x + CS[0], gy, L(e.pz, e.z) + so.z + CS[1]); if (pp) o.position.x += pp.jit * 1.2;
       // 体は主人公の方を見る（歩くときは進行方向）
       const toP = Math.atan2(P.x - e.x, P.z - e.z);
       const want = e.state === 'walk' ? e.yaw : e.state === 'charge' || e.state === 'breath' ? e.yaw : toP;

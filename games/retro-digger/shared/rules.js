@@ -810,3 +810,12 @@ export function popFlash(type, k) {
   const fire = type === 'fire';
   return { sx: grow * (fire ? 1.3 : 1), sy: grow * (fire ? 0.75 : 1), color: fire ? 0xffb347 : 0x7dffd0, opacity: 1 - u, light: 6 * (1 - u) * (1 - u) };
 }
+
+// 12/11: 主人公に追いついた瞬間の止まり。以前は敵が 1 tick でぴたりと止まり（速さ 3 セル/秒 → 0 の段差）、
+// 見えない壁に当たったように見えた。止まる直前の速さ v（毎秒）の勢いで、時定数 tau で減速しながら少し滑って止まる。
+// 戻り値は位置のずれ（v と同じ単位 × 秒）。滑る距離の合計は v × tau、半分は tau × 0.7 秒で進む
+export function catchSlide(t, vx, vy, tau = 0.07) {
+  if (!(t > 0)) return [0, 0];
+  const k = tau * (1 - Math.exp(-t / tau));
+  return [vx * k, vy * k];
+}

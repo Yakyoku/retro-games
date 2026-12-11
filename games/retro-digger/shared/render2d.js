@@ -1,7 +1,7 @@
 // 2D の描画（Canvas 2D・ベクター）。画素を拡大せず、表示解像度（devicePixelRatio 込み）でそのまま描くので 4K でも輪郭が崩れない。
 // 土の層は面ごと・大きさが変わったときだけ描き直し、掘削跡は増えた分だけ足す（毎フレーム全体を作り直さない）。
 import { THEMES } from './stages.js';
-import { heroGaze, pouncePose, RUBBLE_STAY, rockLoosePose, shake2d, spawnCount, frameDt, popupPose, inflateAmount, inflateRecovering, airPunch, HOP_CONTACT_SEC, hopPose, makeSway, swayStep, blendTo, spreadOffsets, tunnelLimit, smokeLag, popPose, POP_SWELL, motionTrack, responsePose, rockLandPose, rockFallStretch, wallSqueeze, wallSqueezeSides, lookEase, angerEase } from './rules.js';
+import { catchSlide, heroGaze, pouncePose, RUBBLE_STAY, rockLoosePose, shake2d, spawnCount, frameDt, popupPose, inflateAmount, inflateRecovering, airPunch, HOP_CONTACT_SEC, hopPose, makeSway, swayStep, blendTo, spreadOffsets, tunnelLimit, smokeLag, popPose, POP_SWELL, motionTrack, responsePose, rockLandPose, rockFallStretch, wallSqueeze, wallSqueezeSides, lookEase, angerEase } from './rules.js';
 import { edgeOpen } from './game2d.js';
 import { RULES, TUNE2D } from './config.js';
 import { PAL, drawHero, drawChaser, drawFire, drawRock, drawFlame, turnTrack } from './sprites2d.js';
@@ -276,7 +276,9 @@ export function createRenderer2D(canvas) {
     for (const e of g.enemies) {
       const so = SPREAD.get(e) || (SPREAD.set(e, { x: 0, y: 0, t }), SPREAD.get(e)), tg = sp.get(e) || [0, 0], kk = Math.min(1, Math.max(0, t - so.t) * 10); so.t = t;
       so.x += (tg[0] - so.x) * kk; so.y += (tg[1] - so.y) * kk;
-      const x = X(L(e.px, e.x) + so.x), y = Y(L(e.py, e.y) + so.y);
+      if (g.phase === 'play') { so.vx = (e.x - (e.px ?? e.x)) / RULES.tick; so.vy = (e.y - (e.py ?? e.y)) / RULES.tick; } // 自走 178 回目: 追いついた瞬間は勢いで少し滑って止まる（以前は 1 tick でぴたりと止まった）
+      const CS = g.phase === 'miss' ? catchSlide(g.phaseT, so.vx || 0, so.vy || 0) : [0, 0];
+      const x = X(L(e.px, e.x) + so.x + CS[0]), y = Y(L(e.py, e.y) + so.y + CS[1]);
       const amt = inflateAmount(e.inf, g.diff.pumpsToPop);
       const recovering = inflateRecovering(e.inf);
       const ldx = L(P.px, P.x) - L(e.px, e.x), ldy = L(P.py, P.y) - L(e.py, e.y), ld = Math.max(0.5, Math.hypot(ldx, ldy)); const lookX = ldx / ld, lookY = ldy / ld; // 自走 156 回目: 主人公への向き（以前は左右・上下の符号だけで、斜めの向きが読めなかった）

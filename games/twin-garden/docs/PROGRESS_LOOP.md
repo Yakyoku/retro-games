@@ -1,11 +1,11 @@
-# PROGRESS_LOOP — 30 分ごとの自己改善（定期実行で毎回この手順）
+# PROGRESS_LOOP — 120 分ごとの自己改善（定期実行で毎回この手順）
 
 この作品は Claude（Claude Code のクラウドセッション）で制作しました。進捗ページ: `progress.html`（データは `progress.json`）。
 
 ## 毎回の手順
 1. `cd /home/user/retro-games && git fetch origin`。作業ツリーに変更がなく、`git diff --quiet HEAD origin/main -- games/twin-garden` なら `git reset --hard origin/main` で main に合わせて始める（作業ブランチへの統合コミットを pull --rebase すると古いコミットが再生されて衝突するため）。そうでなければ `git pull --rebase origin main`。`node_modules` が無ければ `npm ci`
 2. `progress.json` を読み、**いちばん低い観点を 1 つ**選ぶ（同点なら表の上から）。「動き」（2026-12-09 追加、観点表 https://claude.ai/artifact/8PqWE1CzxLi3chGfXkALGD ）は `motion.items` の 32 項目のうちいちばん低い項目を直し、`node tools/motion-audit.mjs` で測り直して項目の点と平均（切り捨て）を更新する。根拠のない項目は 8 点まで。ただし「週末待ち」の観点（下記の上限に達しているもの）は飛ばす
-3. その観点の「10 点に上げる具体策」から、1 回（30 分）で終わる改善を 1 つだけ選んで実装する。`games/twin-garden/` の外は変更しない。ゲームのルール・判定を変えたら試験も足す
+3. その観点の「10 点に上げる具体策」から、1 回で終わる改善を 1 つ選んで実装する（終わっても Claude だけでできる作業が残っていれば続ける）。`games/twin-garden/` の外は変更しない。ゲームのルール・判定を変えたら試験も足す
 4. 確かめる: 作品フォルダで `node --test tests/*.test.js` と `node tools/check.js`（どちらも合格が必須）。
    `VARIANT=all node tools/build.js && IWER_JS=<scratchpad>/iwer/node_modules/iwer/build/iwer.min.js node tools/eval-shots.mjs <scratchpad>/evalN` で実際に操作して撮影し、変えた場面の画像を自分の目で見る（IWER が無ければ scratchpad で `npm i iwer@2`）
 5. 採点し直す（厳しめ。全観点を見直してよい。改善が画面で確かめられないなら点を上げない）。`progress.json` の `score`・`why`・`plan`・`updated` を更新し、`history` に 1 行足す
@@ -19,7 +19,8 @@
 
 ## 週末待ちの観点（Claude だけでは 10 点にできない）
 - 「音」は耳で聞かないと評価できないため、Claude だけの改善では **8 点を上限**とする。週末の試聴の結果を受けて 9〜10 点を付ける
-- 12/8 の依頼で方針を変更: 人が確かめる項目は「週末の実機確認」に残すだけにして止まらない。24 時間点数が上がらない観点は、視点やツールを変えた別の手法（新しい自動測定・別の見せ方・遊びの仕組みの追加など）に切り替えて 10 点を目指す
+- 12/8 の依頼で方針を変更: 人が確かめる項目は「週末の実機確認」に残すだけにして止まらない
+- 12/12 の依頼で決まりを変更（3 回ルール）: **同じ観点で改善を 3 回くり返しても点数が 1 点も上がらなければ、やり方か観点の立て方が間違っていると判断し、視点・道具・測り方・手順を変えた別の方法に切り替える**。切り替えた内容は `progress.json` の `switches` と history に記録する。「10 点の条件」が人の確認だけになっている観点は、条件そのものを Claude が測れる形（自動測定の合格基準）に立て直すのも切り替えに含める
 
 ## 定期実行
-- 1 時間ごとが最短間隔のため、30 分ずらした 2 本（日本時間の毎時 07 分と 37 分）でこのセッションを起こす。ID は CLAUDE.md に記録
+- 12/12 から 120 分ごと（日本時間 1・3・5…23 時の 07 分）の 1 本 trig_01TMe96YmdecKWaGr5ddQfVH でこのセッションを起こす。毎時 37 分の trig_01PZzGWc7Xdrm6c5UeZv2zrG は止めたまま（消していない）。全観点 10 点で 2 本とも削除

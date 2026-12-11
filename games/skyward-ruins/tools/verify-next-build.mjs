@@ -20,6 +20,8 @@ function rec(name, menu, { sec = 1, idle = true, wait = 1500, post = '' } = {}) 
 }
 // 画像の判定は Python（PIL）で：ゲーム画面の中央の帯にメニューの選択行の黄色があるか・自機（白い画素の塊）の横位置
 function py(code, ...args) { const r = spawnSync('python3', ['-c', code, ...args], { encoding: 'utf8' }); return (r.stdout || r.stderr).trim(); }
+// 文字のコントラスト（tools/text-contrast.py）：[背景の中央での比, 明るい所での比]
+const contrast = (f, rect, color) => { const r = spawnSync('python3', [join(dirname(fileURLToPath(import.meta.url)), 'text-contrast.py'), f, '960x600', rect, color], { encoding: 'utf8' }); const m = (r.stdout || '').match(/中央で ([0-9.]+):1.*明るい所で ([0-9.]+):1/); return m ? [+m[1], +m[2]] : [0, 0]; };
 const yellowInCenter = f => +py(`
 import sys
 from PIL import Image
@@ -88,11 +90,11 @@ print(best)`, r.dir);
 { rec('zero-score', 'Shift,ArrowDown,Enter', { sec: 200, idle: true, wait: 1200, post: 'wait:1500,shot:result,ArrowDown,Enter,wait:3000,ArrowDown,ArrowDown,ArrowDown,ArrowDown,ArrowDown,ArrowDown,Enter,shot:highscore' });
   check('0 点は記録にしない', null, `${join(out, 'zero-score', 'result.png')} に「記録更新！」が無く、highscore.png が「まだ記録がありません」か`); }
 // 一時停止中にもう一度 Esc で再開できる（旧ビルドは「戻る＝再開」の直後に同じ Esc で一時停止し直し、メニューが残った）
-{ const r = rec('esc-resume', 'Shift,ArrowDown,Enter,Shift,Shift,Escape,shot:paused,Escape,shot:resumed', { wait: 1500 }); const a = yellowInCenter(join(r.dir, 'paused.png')), b = yellowInCenter(join(r.dir, 'resumed.png')); check('Esc で一時停止を解く', a > 200 && b < 200, `中央の黄色 一時停止 ${a} → 2 回目の Esc の後 ${b} 画素`); }
+{ const r = rec('esc-resume', 'Shift,ArrowDown,Enter,Shift,Shift,Escape,shot:paused,Escape,shot:resumed', { wait: 1500 }); const a = yellowInCenter(join(r.dir, 'paused.png')), b = yellowInCenter(join(r.dir, 'resumed.png')); const [sm] = contrast(join(r.dir, 'resumed.png'), '0,0,130,28', '#f2f5fa'); check('3D の SCORE が読める（コントラスト）', sm >= 4.5, `背景の中央で ${sm}:1（旧ビルドは 3.6。影から縁取りへ）`); check('Esc で一時停止を解く', a > 200 && b < 200, `中央の黄色 一時停止 ${a} → 2 回目の Esc の後 ${b} 画素`); }
 // 目視：ミュートのまま音のプレビューを開くと、下に「ミュート中のため鳴りません」が出る（旧ビルドは何も鳴らず理由も出なかった）
 { rec('mute-preview', 'Shift,ArrowDown,Enter,Shift,Shift,Escape,ArrowDown,Enter,ArrowDown,ArrowDown,ArrowDown,Enter,ArrowDown,Enter,shot:preview,Escape,ArrowUp,Enter', { wait: 900 }); check('ミュート中の音のプレビュー', null, `${join(out, 'mute-preview', 'preview.png')}：下に黄色で「ミュート中のため鳴りません」`); }
 // 目視：16:10 の 2 段組タイトルで副題が切れず 2 行、制作注記も 2 行（旧ビルドは副題が「…シュー」で切れ、注記の 3 行目に「た。」だけ）。0 点の結果に「ハイスコア 0」の行が無いこと（zero-score/result.png）
-{ rec('title-1610', 'Shift,shot:title', { wait: 1500 }); check('16:10 のタイトルの副題・注記', null, `${join(out, 'title-1610', 'title.png')}：左上の副題が「…縦スクロール・シューティング」まで 2 行で読め、注記が 2 行（tools/preview/ci/title-sub-clipped-run48803104600.png が旧ビルド）`); }
+{ const r = rec('title-1610', 'Shift,shot:title', { wait: 1500 }); const [cm, cw] = contrast(join(r.dir, 'title.png'), '22,133,338,180', '#ffd159'); check('タイトルの副題が読める（コントラスト）', cm >= 4.5 && cw >= 3, `背景の中央で ${cm}:1・明るい所で ${cw}:1（旧ビルドは 2.9・1.9。副題の下に黒 0.72 の帯）`); check('16:10 のタイトルの副題・注記', null, `${join(out, 'title-1610', 'title.png')}：左上の副題が「…縦スクロール・シューティング」まで 2 行で読め、注記が 2 行（tools/preview/ci/title-sub-clipped-run48803104600.png が旧ビルド）`); }
 // 目視：キーの再割当。「上」に Z を割り当てた直後に ↓ を押す → 「上 Z」のまま・カーソルが 1 行下がる（旧ビルドは Z が決定も兼ねて割当がやり直しになり「上 ↓」、上下とも ↓ でメニューが動かなくなった）
 { rec('rebind', 'Shift,ArrowDown,ArrowDown,ArrowDown,ArrowDown,ArrowDown,Enter,ArrowUp,ArrowUp,Enter,shot:controls,Enter,z,ArrowDown,shot:after-z,Enter,ArrowUp,shot:after-dup', { wait: 900 }); check('キーの再割当', null, `${join(out, 'rebind')}：after-z で「上 Z」・カーソルが「下」の行／after-dup で「下 ↑」「上 Z」が入れ替わり重なりなし（tools/preview/ci/rebind-confirm-loop-run48433810254.png が旧ビルド）`); }
 // 目視：操作練習（文の折り返し・知らせの後に出し直すか）、コックピット視点、3D の一時停止の見出し

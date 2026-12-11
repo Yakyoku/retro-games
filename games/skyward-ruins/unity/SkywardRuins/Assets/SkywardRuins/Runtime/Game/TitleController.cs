@@ -9,7 +9,7 @@ namespace SkywardRuins
     public class TitleController : MonoBehaviour
     {
         GameDatabase db; View3D demo; Sim demoSim; float acc; RectTransform titleRoot; Text notice, vrStatus;
-        Text logo, sub; RectTransform noteBg; bool wide, low; RectTransform card; Image cardImg; Text cardName, cardRole, cardLore; int cardIdx = -1; float cardT;
+        Text logo, sub; RectTransform noteBg, subBg; bool wide, low; RectTransform card; Image cardImg; Text cardName, cardRole, cardLore; int cardIdx = -1; float cardT;
         Rng botRng = new Rng(11);
         static Settings S => SaveService.Settings;
         bool VR => XRBridge.Instance != null && XRBridge.Instance.IsVR;
@@ -48,8 +48,12 @@ namespace SkywardRuins
             logo.rectTransform.offsetMin = new Vector2(24, 0); logo.rectTransform.offsetMax = new Vector2(-24, 0);   // 左右に余白：スマホ縦（375×667）の実ビルド撮影で、文字の縁取りが画面の端に付いていた（最適サイズは枠の幅で決まる）
             logo.resizeTextForBestFit = true; logo.resizeTextMinSize = 30; logo.resizeTextMaxSize = 72; logo.verticalOverflow = VerticalWrapMode.Truncate;
             var sh = logo.gameObject.AddComponent<Outline>(); sh.effectColor = new Color(0.1f, 0.15f, 0.25f, 0.9f); sh.effectDistance = new Vector2(3, -3);
-            sub = UIF.Txt(titleRoot, SubLine, 24, TextAnchor.UpperCenter, UIF.Accent, "Sub");
-            sub.rectTransform.anchorMin = new Vector2(0, 0.21f); sub.rectTransform.anchorMax = new Vector2(1, 0.42f); sub.rectTransform.offsetMin = new Vector2(20, 0); sub.rectTransform.offsetMax = new Vector2(-20, 0);
+            // 副題の下に半透明の黒い帯：実ビルドのスマホ縦で、黄色（輝度 0.67）と動く森の背景（中央 0.24・明るい所 0.30）のコントラストが約 2.1〜2.5:1 しかなく、
+            // 小さい文字の目安 4.5:1 に届かなかった（tools/text-contrast.py）。合成は Linear なので帯の下の明るさは (1-α) 倍：明るい所 0.30 を 4.5:1 にするには α 0.63 以上 → 0.72（約 5.4:1）
+            subBg = UIF.Rect("SubBox", titleRoot, new Vector2(0.03f, 0.21f), new Vector2(0.97f, 0.42f), Vector2.zero, Vector2.zero);
+            UIF.Img(subBg, new Color(0, 0, 0, 0.72f), "Bg");
+            sub = UIF.Txt(subBg, SubLine, 24, TextAnchor.MiddleCenter, UIF.Accent, "Sub");
+            sub.rectTransform.offsetMin = new Vector2(8, 2); sub.rectTransform.offsetMax = new Vector2(-8, -2);
             sub.resizeTextForBestFit = true; sub.resizeTextMinSize = 14; sub.resizeTextMaxSize = 24; sub.verticalOverflow = VerticalWrapMode.Truncate;   // 横長の 2 段組で幅が狭くなっても注記に重ならない
             sub.gameObject.AddComponent<Shadow>().effectColor = Color.black;
             // 制作注記：ゲーム開始前に常時読める位置（作品名の下）。十分な大きさとコントラスト、折り返しで欠けない
@@ -59,6 +63,7 @@ namespace SkywardRuins
             notice.resizeTextForBestFit = true; notice.resizeTextMinSize = 18; notice.resizeTextMaxSize = 28;
             notice.rectTransform.offsetMin = new Vector2(12, 4); notice.rectTransform.offsetMax = new Vector2(-12, -4);
             vrStatus = UIF.Txt(layer, "", 20, TextAnchor.LowerCenter, UIF.InkDim, "VrStatus");
+            { var o = vrStatus.gameObject.AddComponent<Outline>(); o.effectColor = new Color(0, 0, 0, 0.9f); o.effectDistance = new Vector2(2, -2); }   // 地形の上に直接出る（影なしでは明るい草地でコントラスト約 2:1）
             vrStatus.rectTransform.anchorMax = new Vector2(1, 0.06f); vrStatus.transform.SetParent(titleRoot.parent, false);
         }
 
@@ -195,7 +200,7 @@ namespace SkywardRuins
             // 制作注記は 3 行目に「た。」だけが出ていた → 2 段組では作品名の帯を縮めて副題・注記の帯を高くし、決めた位置で 2 行に折る（tools/title-wrap.py で幅を確認）
             float logoB = wide ? 0.52f : 0.42f, subB = wide ? 0.30f : 0.21f, noteT = wide ? 0.29f : 0.20f;
             logo.rectTransform.anchorMin = new Vector2(0, logoB);
-            sub.rectTransform.anchorMin = new Vector2(0, subB); sub.rectTransform.anchorMax = new Vector2(1, logoB);
+            subBg.anchorMin = new Vector2(0.03f, subB); subBg.anchorMax = new Vector2(0.97f, logoB - 0.01f);
             sub.text = wide ? SubWide : SubLine;
             noteBg.anchorMin = new Vector2(0.03f, wide ? 0.02f : 0f); noteBg.anchorMax = new Vector2(0.97f, noteT);
             notice.text = wide ? Services.NoticeTwoLines : Services.Notice; notice.resizeTextMinSize = wide ? 15 : 18;

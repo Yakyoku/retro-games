@@ -52,7 +52,8 @@ namespace SkywardRuins
             message.rectTransform.anchorMin = new Vector2(0, 0.55f); message.rectTransform.anchorMax = new Vector2(1, 0.7f);
             sub = UIF.Txt(gameRect, "", 24, TextAnchor.UpperCenter, UIF.Ink, "Sub");
             sub.rectTransform.anchorMin = new Vector2(0.05f, 0.40f); sub.rectTransform.anchorMax = new Vector2(0.95f, 0.55f);
-            foreach (var t in new Graphic[] { score, hiNum, hi, area, lives, weapons, message, sub }) { var sh = t.gameObject.AddComponent<Shadow>(); sh.effectDistance = new Vector2(2, -2); sh.effectColor = new Color(0, 0, 0, 0.85f); }
+            // 影（右下だけ）から縁取り（四方）へ：12/12 実ビルドの 3D で SCORE（白）と明るい草地のコントラストが影ありでも明るい所で約 2.2:1 だった（tools/text-contrast.py）
+            foreach (var t in new Graphic[] { score, hiNum, hi, area, lives, weapons, message, sub }) { var sh = t.gameObject.AddComponent<Outline>(); sh.effectDistance = new Vector2(2, -2); sh.effectColor = new Color(0, 0, 0, 0.85f); }
             bindHelp = UIF.Txt(root, "", 18, TextAnchor.LowerCenter, UIF.InkDim, "Help"); bindHelp.rectTransform.offsetMin = new Vector2(10, 6); bindHelp.rectTransform.offsetMax = new Vector2(-10, -6);
             { var sh = bindHelp.gameObject.AddComponent<Shadow>(); sh.effectDistance = new Vector2(1, -1); sh.effectColor = new Color(0, 0, 0, 0.8f); }   // 3D では地形の上に出るので影で読みやすく
 

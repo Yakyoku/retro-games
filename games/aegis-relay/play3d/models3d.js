@@ -168,7 +168,8 @@ export function airKinds() {
     c.push(P(ico(2.3, 1), { c: 0x5a2a7a, e: 0.8, f: 4 })); /* 213 回目: 中心の球を明るいマゼンタ→暗い紫（桃色の光る球は敵弾にしか使わない。2D の中心も暗い板） */ /* 163 回目: 中心をシアン→マゼンタ（2D と同じ） */
     c.push(P(torus(3.0, 0.35, 6, 24), { c: 0x9fb2c8, m: 0.9, r: 0.25 }));
     c.push(P(torus(3.0, 0.35, 6, 24), { c: 0x9fb2c8, m: 0.9, r: 0.25 }, { r: [0, 0, PI / 2] }));
-    K.spinner = { parts: [merge(r), merge(c)], cap: 16, pose(k, e, st, T) { k.part(0, 0, 0, 0, 0, st.spin * 1.1, 0); const p = 1 + 0.14 * Math.sin(T * 6 + st.phase * TAU); k.part(1, 0, 0, 0, T * 0.9 + st.phase * 6, 0, T * 0.6, p); } };
+    const f = []; f.push(P(cyl(2.2, 2.2, 0.4, 20), { c: 0x1a0a24, m: 0.2, r: 0.6 }, { p: [0, 2.5, 0.3] })); EYES(f, [[0, 2.9, 0.1, 1.55]]); /* 214 回目: 3D のスピナーだけ顔がなかった。回る芯の上に、回らない暗い顔の板と一つ目・口（2D と同じ） */
+    K.spinner = { parts: [merge(r), merge(c), merge(f)], cap: 16, pose(k, e, st, T) { k.part(0, 0, 0, 0, 0, st.spin * 1.1, 0); const p = 1 + 0.14 * Math.sin(T * 6 + st.phase * TAU); k.part(1, 0, 0, 0, T * 0.9 + st.phase * 6, 0, T * 0.6, p); k.part(2); } };
   }
   { // ダイバー: 可変翼の突撃機
     const b = [], o = { c: C.diver, m: 0.7, r: 0.28, f: 1 }, d = { c: C.diverD, m: 0.7, r: 0.45 };

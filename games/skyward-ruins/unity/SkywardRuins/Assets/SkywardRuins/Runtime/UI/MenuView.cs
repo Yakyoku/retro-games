@@ -85,12 +85,15 @@ namespace SkywardRuins
             if (headH < 60 && visible.Count > maxRows) { headH = 60; maxRows = Mathf.Max(3, Mathf.FloorToInt((availH - 24 - headH - headerH - footH) / (rowH + rowGap))); }
             // 横長の画面で送りが要るとき（960×600 の設定は 17 行のうち 3 行ずつしか見えなかった）、指で押せる高さ（CSS で 44px 以上）を
             // 保てる大きい画面に限って行を 48・間を 6 に詰め、1 度に見える行を増やす。スマホの横持ちなど小さい画面は詰めない
-            if (visible.Count > maxRows && rowH <= RowH)
+            // VR は CSS ピクセルが無意味（ワールド空間のキャンバス）なので詰めない
+            if (visible.Count > maxRows && rowH <= RowH && !root.InVR)
             {
                 var cv = panel.GetComponentInParent<Canvas>();
                 float cssPerUnit = (cv != null ? cv.scaleFactor : 1f) / Mathf.Max(0.25f, PageState.PixelRatio);
                 int compact = Mathf.Max(3, Mathf.FloorToInt((availH - 24 - headH - headerH - footH) / (RowHCompact + 6)));
                 if (RowHCompact * cssPerUnit >= 44f && compact > maxRows) { rowH = RowHCompact; rowGap = 6; maxRows = compact; }
+                // 詰めたら全部入った見出しのないページ（タイトル）は、▲▼ 用に広げた見出しを戻す
+                if (visible.Count <= maxRows && string.IsNullOrEmpty(page.title)) headH = 20;
             }
             int shown = Mathf.Min(visible.Count, maxRows);
             float h = headH + headerH + shown * (rowH + rowGap) + footH;
@@ -178,9 +181,14 @@ namespace SkywardRuins
             }
         }
 
+        Vector3 screenKey;
         void Update()
         {
             if (!Visible || page == null) return;
+            // 画面の大きさ・画素比が変わったら組み直す（同じ縦横比での拡大縮小やブラウザの拡大率の変更では、キャンバスの単位は変わらず
+            // 行を詰めるかどうかの判定だけが変わる。一時停止など中央のメニューは以前から画面の変化で組み直していなかった）
+            var sk = new Vector3(Screen.width, Screen.height, PageState.PixelRatio);
+            if (sk != screenKey) { bool first = screenKey == Vector3.zero; screenKey = sk; if (!first) { Build(); return; } }   // alloc-ok: 画面の大きさが変わった時だけ
             var input = InputRouter.Instance; bool acted = false;
             if (input != null)
             {

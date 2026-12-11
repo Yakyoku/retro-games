@@ -10,10 +10,11 @@ mergeInto(LibraryManager.library, {
   // 隠れた事実を覚えておき、戻って最初のフレームで 1 を返して消す。初回の呼び出しで visibilitychange を聞き始める
   SR_TakeHidden: function () {
     if (!Module['srVis']) {
-      Module['srVis'] = 1;
+      Module['srVis'] = 1; Module['srHid'] = document.hidden ? 1 : 0;
       document.addEventListener('visibilitychange', function () { if (document.hidden) Module['srHid'] = 1; });
     }
-    var h = Module['srHid'] || (document.hidden ? 1 : 0); Module['srHid'] = 0; return h;
+    // 今隠れているかは見ない（隠れたまま描画が続く場合に毎フレーム 1 を返して一時停止が解けなくなる。WebXR の没入中など）
+    var h = Module['srHid'] ? 1 : 0; Module['srHid'] = 0; return h;
   },
   // 描画の画素とページの CSS ピクセルの比（テンプレートの devicePixelRatio は最大 2）。タッチのボタンの大きさを CSS ピクセルで決めるのに使う
   SR_PixelRatio: function () {

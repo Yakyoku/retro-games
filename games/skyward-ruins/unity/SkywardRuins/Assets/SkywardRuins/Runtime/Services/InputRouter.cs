@@ -128,7 +128,7 @@ namespace SkywardRuins
         {
             // タブが隠れた（アプリの切り替え・別のタブ）ときも止める。フォーカスの喪失（blur）が来ない隠れ方があり、実ビルドで
             // visibilitychange だけを起こすと遊びが続いて残機が減った（12/11）。止めるかどうかは GameRunner が遊んでいる間だけ判断する
-            if (PageState.TakeHidden()) { ReleaseAll(); PauseRequested?.Invoke("ほかのタブやアプリに切り替わりました"); }
+            if (PageState.TakeHidden() && (UIRoot.Instance == null || !UIRoot.Instance.InVR)) { ReleaseAll(); PauseRequested?.Invoke("ほかのタブやアプリに切り替わりました"); }
             if (rebindIndex >= 0 && Keyboard.current != null)
             {
                 foreach (var kc in Keyboard.current.allKeys)

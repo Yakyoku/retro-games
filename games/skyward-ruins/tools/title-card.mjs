@@ -15,7 +15,7 @@ aspects.forEach(([label, a], i) => {
   const wideMW = Math.min(MenuW, Math.max(584, w - 24 - 352));   // TitleController.WideMenuW
   const wide = w >= h * 1.45 && w - wideMW - 24 >= 330, WideHeaderH = 250;   // TitleController と同じ 2 段組の判定
   const menuW = wide ? wideMW : Math.min(MenuW, w - 16), room = (w - menuW) / 2;
-  const low = !wide && w >= h;   // 2 段組にならない横長は作品名の帯を上 26% に詰める（TitleController.low）
+  const low = !wide && w >= h * 1.05;   // 2 段組にならない横長は作品名の帯を上 26% に詰める（TitleController.low）
   const MenuTop = wide ? 0.985 : low ? 0.725 : 0.645, MenuBottom = 0.07, avail = h * (MenuTop - MenuBottom);
   let rows = Math.min(8, Math.max(3, Math.floor((avail - 24 - 40) / (RowH + 8)))), head = 20;
   let rowH = RowH, gap = 8;

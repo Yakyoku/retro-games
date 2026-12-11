@@ -154,7 +154,8 @@ namespace SkywardRuins
             float menuW = panel != null ? panel.rect.width : Mathf.Min(700, pw - 16), menuH = panel != null ? panel.rect.height : 0;
             // 横長（16:9 など）は 2 段組：左に作品名・制作注記・守り手紹介、右にメニューを縦いっぱいに
             bool w2 = !VR && pw >= ph * 1.45f && pw - WideMenuW(pw) - 24 >= 330;
-            if (w2 != wide || new Vector2(pw, ph) != new Vector2(cardKey.x, cardKey.y)) { wide = w2; low = !VR && !w2 && pw >= ph; ApplyHeader(pw); ApplyMenuAnchor(); menuH = panel != null ? panel.rect.height : 0; }
+            // low：ほぼ正方形（縦横比 1.05 未満）は注記が 2 行に折れて詰めた帯からはみ出すので詰めない
+            if (w2 != wide || new Vector2(pw, ph) != new Vector2(cardKey.x, cardKey.y)) { wide = w2; low = !VR && !w2 && pw >= ph * 1.05f; ApplyHeader(pw); ApplyMenuAnchor(); menuH = panel != null ? panel.rect.height : 0; }
             float room = (pw - menuW) * 0.5f;
             float menuBottom = ph * TopNow - menuH;               // メニューの下端（親の下から）。メニューは上端を MenuTop に吊るす
             float freeBelow = menuBottom - ph * MenuBottom;         // 下の「VR の状態」行のぶんを空ける

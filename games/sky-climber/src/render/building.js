@@ -365,6 +365,14 @@ export class BuildingView {
         if (hsh !== 4) for (let k = 0; k < 3; k++) { neon.push(tube(0.2, 0.026, x - 0.3 + k * 0.3, y)); ncol.push(N[(c + f + 1) % N.length]); } }
       if (neon.length) { const gs = neon.map((g, i) => { const c = new THREE.Color(ncol[i]).convertSRGBToLinear(), n = g.attributes.position.count, a2 = new Float32Array(n * 3); for (let k = 0; k < n; k++) a2.set([c.r * 2.2, c.g * 2.2, c.b * 2.2], k * 3); g.setAttribute('color', new THREE.BufferAttribute(a2, 3)); return g; });
         const nm = new THREE.Mesh(mergeGeometries(gs), new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })); this.group.add(nm); } }
+    /* 281 回目: 超高層ビルが「昼の市街地を紺に塗っただけ」に見えた（初見 2 人）→ 事務所の高層ビルらしい部材を足す（見た目だけ。保持点は変えない）:
+       (1) 窓の列の境目に、壁から 20cm 出る銀色の縦のフィン（雨どいの列は除く） (2) 階と階の間（上の窓の上枠〜下の窓の窓台の下）に、濃い色の反射するガラスの帯（スパンドレル） */
+    if (theme === 'tower') {
+      for (let bi = 0; bi <= b.cols; bi++) { if (st.pipes.includes(bi)) continue; add(place(new THREE.BoxGeometry(0.05, top - 0.6, 0.2), edgeX(st, bi), (top - 0.6) / 2 + 0.3, 0.1), 0xc8d1db); }
+      const sp = [], inBlk = (c, f) => (st.blocks || []).some((k) => k.kind === 'glass' && c >= k.c0 && c <= k.c1 && f >= k.f0 - 1 && f <= k.f1);
+      for (let f = 0; f < b.floors - 1; f++) for (let c = 0; c < b.cols; c++) { if (inBlk(c, f)) continue; const x0 = edgeX(st, c) + 0.1, x1 = edgeX(st, c + 1) - 0.1, ya = f * FLOOR_H + WIN.y1 + 0.12, yb = (f + 1) * FLOOR_H + WIN.y0 - 0.14;
+        sp.push(place(new THREE.PlaneGeometry(x1 - x0, yb - ya), (x0 + x1) / 2, (ya + yb) / 2, 0.012)); }
+      if (sp.length) { const m = new THREE.Mesh(mergeGeometries(sp), new THREE.MeshStandardMaterial({ color: 0x1c2a3a, metalness: 0.85, roughness: 0.22, envMap, envMapIntensity: 1.1 })); m.receiveShadow = true; this.group.add(m); } }
     // 最上部の軒飾り（屋上の縁のすぐ下）
     add(place(bevelBox(W + 0.5, 0.2, 0.22, 0.03), 0, top - 0.2, 0.06), th.trim); add(place(bevelBox(W + 0.36, 0.1, 0.14, 0.02), 0, top - 0.36, 0.04), th.trim);
     for (let x = -hw + 0.2; x <= hw - 0.2 + 1e-6; x += 0.425) add(place(new THREE.BoxGeometry(0.1, 0.1, 0.1), x, top - 0.33, 0.13), th.trim);   // 歯飾り

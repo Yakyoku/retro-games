@@ -556,7 +556,9 @@ export function poseEnemy(g, e, time) {
   g.position.x += (A.shake + A.knock + A.jit) * (e.face || 1); // 体の座標の前 + を世界の x へ
   g.rotation.z = -A.lean; // 個体差の猫背（足元を支点に前へ。向きの rotation.y の内側で回る）
   // 溜めの沈み込みと攻撃の出だしの伸び（ローカルの x が向いている方向）
-  g.scale.set(1 + 0.05 * A.antic + 0.32 * A.smear, 1 - 0.07 * A.antic - 0.1 * A.smear, 1);
+  const sz = A.size || 1; g.scale.set((1 + 0.05 * A.antic + 0.32 * A.smear) * sz, (1 - 0.07 * A.antic - 0.1 * A.smear) * sz, sz); // 個体差の背の高さ
+  if (!g.userData.tinted && A.tint && (A.tint[0] !== 1 || A.tint[2] !== 1)) { g.userData.tinted = true; const T = A.tint; // 個体差の色（材質を自分用に写して掛ける）
+    g.traverse((o) => { if (!o.isMesh || !o.material || !o.material.color) return; if (!o.userData.ownMat) { o.material = o.material.clone(); o.userData.ownMat = true; } o.material.color.setRGB(o.material.color.r * T[0], o.material.color.g * T[1], o.material.color.b * T[2]); }); }
   switch (e.type) {
     case 'ghoul': {
       let rise = 1; if (e.st === 'emerge') rise = Math.min(1, e.t / 0.7); if (e.st === 'sink') rise = 1 - Math.min(1, e.t / 0.6);
@@ -627,7 +629,7 @@ export function poseEnemy(g, e, time) {
     }
   }
   const dead = A.dead;
-  if (dead > 0) { g.scale.set(1 + dead * 0.4, 1 - dead * 0.7, 1 + dead * 0.4); g.position.y += dead * 0.3; }
+  if (dead > 0) { g.scale.set((1 + dead * 0.4) * sz, (1 - dead * 0.7) * sz, (1 + dead * 0.4) * sz); g.position.y += dead * 0.3; }
   setFlash(g, A.flash * 0.9);
 }
 

@@ -3,7 +3,7 @@
 // 座標: 1u = 1 タイル、原点は足元中央、y 上、x は向いている方向が +（呼ぶ側で変換済み）。
 import { knightPose, knightJoints, BONES, enemyAnim, ANTIC, beastLegs, beastLegJoints, bipedLegs, BIPED, footPts, FACE_MOOD, MOOD_EYE } from '../shared/anim.js';
 import { drawPixelKnight, drawPixelKnightBare } from './pixelknight.js';
-import { PIXEL_ENEMY } from './pixelenemy.js';
+import { PIXEL_ENEMY, setEnemyTint } from './pixelenemy.js';
 // 魔物をドット絵で描くか（設定「キャラの絵」= save.knightArt に合わせて render.js が毎フレーム決める）
 let pixOn = false;
 // 鉄塊鬼の構え: 正面に鋼色の弧（弾く範囲）。弾いた瞬間は白く光って広がる
@@ -317,6 +317,8 @@ export function drawEnemy(ctx, e, time) {
   if (A.dead > 0) { ctx.globalAlpha = 1 - A.dead; ctx.translate(0, A.dead * 0.3); ctx.rotate(A.dead * 0.6 * (e.kick || 1)); ctx.scale(1 + A.dead * 0.3, 1 - A.dead * 0.5); }
   ctx.translate(A.shake + A.knock + A.jit, 0); // 溜めの震え・当たりの押し戻しと震え
   if (A.lean) ctx.rotate(-A.lean); // 個体差の猫背（足元を支点に前へ）
+  if (A.size && A.size !== 1) ctx.scale(A.size, A.size); // 個体差の背の高さ（足元を支点に）
+  setEnemyTint(A.tint);
   if (A.flash > 0 && !e.dead) { const h = Math.min(e.h || 1, 1.5) * 0.5; ctx.translate(0, h); ctx.rotate(-0.22 * A.flash); ctx.translate(-0.08 * A.flash, -h); } // 当たった瞬間にのけぞる
   const fn = ENEMY[e.type];
   // 溜め: 足元を支点に後ろへ沈む（ANTIC 倍の誇張）。攻撃の出だし: 前へ伸び、後ろに残像を 1 枚

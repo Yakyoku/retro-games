@@ -2,7 +2,7 @@
 // 60Hz 固定。乱数は状態に持つので、同じ入力列なら同じ結果になる（テストと到達確認に使う）。
 import { TICK, PLAYER as P, DIFFICULTY, WEAPONS, SCORE, ENEMIES, BOSSES } from './config.js';
 import { getStages, T } from './stages.js';
-import { THROW_T, stepIndex, BIPED, BOSS_GAIT, bossStride, REV_T, REV_U, STRIDE, LAND_MAIN, BEAST, BEAST_GAIT, BEAST_STEP, JOY_T } from './anim.js';
+import { THROW_T, stepIndex, BIPED, BOSS_GAIT, bossStride, REV_T, REV_U, STRIDE, LAND_MAIN, BEAST, BEAST_GAIT, BEAST_STEP, JOY_T, enemyQuirk } from './anim.js';
 
 const VIEW_W = 24, VIEW_H = 13.5;
 // 見えている範囲（u）。描画側が画面の形に合わせて広げられる（2D は最大 32×18）。敵の出現・カメラ・弾の消去はこれに従う
@@ -800,7 +800,7 @@ export function enemyStep(g, e) {
   if (e.type === 'beast') return beastStep(g, e);
   const bp = BIPED[e.type];
   if (!bp || e.st !== 'walk' || !e.ground) { e.stepI = null; return; }
-  const k = Math.floor((e.x + (e.phase || 0) / 2.2) * e.face / (2 * bp.amp));
+  const k = Math.floor((e.x + (e.phase || 0) / 2.2) * e.face / (2 * bp.amp * enemyQuirk(e).size)); // 大きい個体は歩幅も大きい（anim.js の bipedLegs と同じ）
   if (e.stepI != null && e.stepF === e.face && k !== e.stepI && Math.abs(e.x - g.player.x) < VW(g) / 2 + 2) { emit(g, 'eStep', { x: e.x, y: e.y, kind: e.type, mat: floorMat(g, e) }); if (e.type === 'brute' && g.player.ground && Math.abs(e.x - g.player.x) < 5 && Math.abs(e.y - g.player.y) < 1.5) g.fx.push({ kind: 'shake', t: 0.07 }); } // 鉄塊鬼の一歩は近くの床をわずかに揺らす
   e.stepI = k; e.stepF = e.face;
 }

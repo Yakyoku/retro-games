@@ -693,7 +693,7 @@ test('個性（個体差）: 同じ種類でも 1 体ずつ猫背の深さ・足
   // 接地の足は体の速さで下がる（滑らない）: どの個体でも、接地中の足の世界の x は動かない
   for (const e0 of es.slice(0, 4)) { const e = { ...e0, x: 5, face: 1, st: 'walk' }; let prev = null, slide = 0;
     for (let i = 0; i < 200; i++) { e.x += 0.6 * TICK; const A = enemyAnim(e, i * TICK), L = bipedLegs(e, A, BIPED.ghoul.amp, BIPED.ghoul.lift);
-      const f = L.map((l) => ({ x: e.x + l.u * BIPED.ghoul.amp, h: l.h })); if (prev) f.forEach((ff, k) => { if (ff.h === 0 && prev[k].h === 0) slide = Math.max(slide, Math.abs(ff.x - prev[k].x)); }); prev = f; }
+      const f = L.map((l) => ({ x: e.x + l.u * BIPED.ghoul.amp * A.size, h: l.h })); if (prev) f.forEach((ff, k) => { if (ff.h === 0 && prev[k].h === 0) slide = Math.max(slide, Math.abs(ff.x - prev[k].x)); }); prev = f; }
     assert.ok(slide < 1e-3, `滑り ${slide}`); }
 });
 
@@ -1010,4 +1010,20 @@ test('アニメ原則（重なり）: 走りから止まると、腰→胴の傾
   const a = run(); const keep = { ...DRAG }; for (const k in DRAG) DRAG[k] = 1; const b = run(); Object.assign(DRAG, keep);
   assert.ok(a.hip < a.lean && a.lean < a.arm && a.arm < a.cape, `落ち着く順 ${JSON.stringify(a)}`);
   assert.ok(a.arm > b.arm, `腕は胴より遅れる（DRAG なし ${b.arm} → ${a.arm} コマ）`);
+});
+
+test('個性（大きさ・色）: 二本足の雑魚は 1 体ずつ背の高さ（±10%）と色の明るさ・暖かさが違い、歩幅も同じ倍率なので接地の足は滑らず、足音も足が着く瞬間に鳴る', async () => {
+  const { enemyQuirk, enemyAnim, bipedLegs, BIPED, QUIRK } = await import('../shared/anim.js');
+  const { enemyStep } = await import('../shared/core.js');
+  const Q = Array.from({ length: 40 }, (_, i) => enemyQuirk({ type: 'ghoul', phase: i * 0.37 }));
+  const sz = Q.map((q) => q.size), br = Q.map((q) => q.tint[1]), wm = Q.map((q) => q.tint[0] - q.tint[2]);
+  assert.ok(Math.min(...sz) >= QUIRK.size[0] && Math.max(...sz) <= QUIRK.size[1] && Math.max(...sz) - Math.min(...sz) > 0.12, `背の高さ ${Math.min(...sz)}〜${Math.max(...sz)}`);
+  assert.ok(Math.max(...br) - Math.min(...br) > 0.15 && Math.max(...wm) > 0.05 && Math.min(...wm) < -0.05, '色の明るさ・暖かさがばらつく');
+  assert.equal(enemyQuirk({ type: 'imp', phase: 1.3 }).size, 1, '二本足でない雑魚は変えない');
+  for (const phase of [0.3, 2.9]) {
+    const e = { type: 'ghoul', face: 1, phase, x: 3, st: 'walk' }, A0 = enemyAnim(e, 0); let prev = null, slide = 0;
+    for (let i = 0; i < 300; i++) { e.x += 0.6 * TICK; const A = enemyAnim(e, i * TICK), L = bipedLegs(e, A, BIPED.ghoul.amp, BIPED.ghoul.lift);
+      const f = L.map((l) => ({ x: e.x + l.u * BIPED.ghoul.amp * A.size, h: l.h })); if (prev) f.forEach((ff, k) => { if (ff.h === 0 && prev[k].h === 0) slide = Math.max(slide, Math.abs(ff.x - prev[k].x)); }); prev = f; }
+    assert.ok(slide < 1e-3, `大きさ ${A0.size.toFixed(2)} の滑り ${slide}`);
+  }
 });

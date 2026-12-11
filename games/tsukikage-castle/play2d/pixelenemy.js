@@ -184,9 +184,13 @@ function outline() {
   }
   for (const i of out) buf[i] = k;
 }
+// 個体差の色（[赤, 緑, 青] の倍率）。figures.js の drawEnemy が描く前に置く。輪郭（k）には掛けない
+let TINT = null;
+export function setEnemyTint(t) { TINT = t && (t[0] !== 1 || t[1] !== 1 || t[2] !== 1) ? t : null; }
 function flush(ctx) {
-  const d = img.data;
-  for (let i = 0; i < buf.length; i++) { const c = RGB[buf[i]], o = i * 4; if (!c) { d[o + 3] = 0; continue; } d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255; }
+  const d = img.data, T = TINT, kk = IDX.k;
+  for (let i = 0; i < buf.length; i++) { const c = RGB[buf[i]], o = i * 4; if (!c) { d[o + 3] = 0; continue; }
+    if (T && buf[i] !== kk) { d[o] = Math.min(255, c[0] * T[0]); d[o + 1] = Math.min(255, c[1] * T[1]); d[o + 2] = Math.min(255, c[2] * T[2]); } else { d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; } d[o + 3] = 255; }
   cx.putImageData(img, 0, 0);
   ctx.save(); ctx.imageSmoothingEnabled = false; ctx.scale(1 / PPU, -1 / PPU); ctx.drawImage(cv, -OX, -OY); ctx.restore();
 }

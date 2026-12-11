@@ -658,7 +658,7 @@ const bip = (type, L, lift, kneeK, rot0) => { const amp = natStride(ENEMIES[type
 export const BIPED = { ghoul: bip('ghoul', 0.74, 0.08, 0.9, 1.48), skeleton: bip('skeleton', 0.8, 0.08, 0.91, 1.8), brute: bip('brute', 0.88, 0.07, 0.8, 1.76) };
 export function bipedLegs(e, A, footAmp, lift, walking = true) {
   if (!walking) return [{ u: 0, h: 0, roll: 0, heel: 0 }, { u: 0, h: 0, roll: 0, heel: 0 }];
-  const stride = 4 * footAmp, d = A.walk * (e.face || 1) / 2.2;
+  const stride = 4 * footAmp * (A.size ?? 1), d = A.walk * (e.face || 1) / 2.2; // 大きい個体は歩幅も大きい（絵の倍率と同じ。足は床で止まる）
   return [0, 0.5].map((o) => { const u = ((d / stride + o) % 1 + 1) % 1;
     if (u < 0.5) { const s = u * 2, roll = footRoll(s, true); return { u: 1 - 4 * u, h: 0, roll, heel: Math.max(0, Math.sin(roll)) }; }
     const v = (u - 0.5) * 2; return { u: -1 + 2 * ease(v), h: lift * (A.liftK ?? 1) * Math.sin(Math.PI * v), roll: footRoll(v, false), heel: 0 }; });
@@ -724,9 +724,13 @@ export const SMEAR_T = 0.06;
 // 個体差（同じ種類でも 1 体ずつ違う）: core が出現時に乱数で決める e.phase から、猫背の深さ（足元を支点に前へ傾ける・二本足の 4 種だけ）・
 // 足の上げ方（すり足〜高く上げる）・待機の揺れの拍を決める（見た目だけ・決定的。歩幅は相似則のままなので足は滑らない）
 export const QUIRK_TYPES = { ghoul: 1, skeleton: 1, brute: 1, caster: 1 };
+export const QUIRK = { size: [0.9, 1.1], tone: [0.86, 1.1], warm: 0.08 };
 export function enemyQuirk(e) {
   const ph = e.phase || 0, h = (k) => { const x = Math.sin(ph * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
-  return { lean: QUIRK_TYPES[e.type] ? -0.05 + 0.17 * h(1) : 0, lift: 0.7 + 0.6 * h(2), tempo: 0.8 + 0.45 * h(3) };
+  const q = QUIRK_TYPES[e.type], b = q ? QUIRK.tone[0] + (QUIRK.tone[1] - QUIRK.tone[0]) * h(5) : 1, w = q ? QUIRK.warm * (2 * h(6) - 1) : 0;
+  return { lean: q ? -0.05 + 0.17 * h(1) : 0, lift: 0.7 + 0.6 * h(2), tempo: 0.8 + 0.45 * h(3),
+    size: q ? QUIRK.size[0] + (QUIRK.size[1] - QUIRK.size[0]) * h(4) : 1, // 背の高さ（絵ごと拡大。歩幅も同じ倍率にして足は滑らない）
+    tint: [b * (1 + w), b, b * (1 - w)] }; // 色の明るさと暖かさ（赤と青を逆へ）
 }
 export const HIT_KNOCK = 0.14, HIT_JIT = 0.035;
 export function enemyAnim(e, time) {
@@ -745,7 +749,7 @@ export function enemyAnim(e, time) {
     jit: e.hitT > 0 && !e.dead ? HIT_JIT * Math.sin(time * 95) * (e.hitT / 0.12) : 0,
     walk: (e.x * 2.2) + (e.phase || 0),
     bob: Math.sin(time * 3 * Q.tempo + (e.phase || 0)),
-    lean: e.dead ? 0 : Q.lean, liftK: Q.lift, // 個体差
+    lean: e.dead ? 0 : Q.lean, liftK: Q.lift, size: Q.size, tint: Q.tint, // 個体差
     dead: e.dead ? Math.min(1, e.deadT / 0.6) : 0,
   };
 }

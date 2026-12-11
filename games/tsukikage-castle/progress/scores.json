@@ -124,7 +124,7 @@
       "name": "動き",
       "desc": "騎士と敵の動きを 32 の観点で実測して採点（足の位置の記録・グラフ・連続撮影）。点数は対象外を除いた平均の切り捨て",
       "score": 9,
-      "reason": "対象外 7 観点を除く 25 観点の平均 9.52。10 点は方向転換・ジャンプ着地・反応と重さ・カメラ・揺れ物・足音タイミング・重心・接触・待機・つなぎ・物とのやりとり・上下半身連動・アニメ原則の 13 観点、ほか 9 点。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・land-weight・land-reach・rev-pixel・throw-com・stop-steps・land-run・hit-dir・run-stride・land-idle・boss-gait・emotes-armor・pickup-grab・enemy-quirk・hit-knock・beast-joints・floor-steps・cam-follow・cape-3d",
+      "reason": "対象外 7 観点を除く 25 観点の平均 9.56。10 点は方向転換・ジャンプ着地・反応と重さ・カメラ・揺れ物・足音タイミング・重心・接触・待機・つなぎ・物とのやりとり・上下半身連動・アニメ原則・個性の 14 観点、ほか 9 点。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・land-weight・land-reach・rev-pixel・throw-com・stop-steps・land-run・hit-dir・run-stride・land-idle・boss-gait・emotes-armor・pickup-grab・enemy-quirk・hit-knock・beast-joints・floor-steps・cam-follow・cape-3d",
       "plan": [
         "牙獣の肩甲骨・骨盤の回転と駆け足の背骨の曲がり",
         "10 点へ: 各観点の残りの差（各 reason の「残り」）を一つずつ詰める"
@@ -259,9 +259,9 @@
         },
         {
           "name": "個性",
-          "score": 9,
-          "reason": "雑魚 8 種がそれぞれ別の歩き方・溜め・攻撃の形（3d-enemies）。同じ種類でも 1 体ずつ違うようにした: 出現時の乱数 e.phase から anim.js の enemyQuirk が猫背の深さ（二本足の亡者・骸骨兵・鉄塊鬼・術者だけ、足元を支点に −0.05〜0.12rad）・足の上げ方（すり足 0.7〜高く 1.3 倍）・待機の揺れの拍（0.8〜1.25 倍）を決める（見た目だけ・決定的）。歩幅は相似則のままなので接地の足は滑らない。2D・ドット・3D 共通。テスト「個性（個体差）」、enemy-quirk に同じ亡者 4 体を並べたドット絵と 3D。残り: 体の大きさ・色の個体差はない（大きさを変えると歩幅と接地がずれる）",
-          "updated": "2026-12-10"
+          "score": 10,
+          "reason": "雑魚 8 種がそれぞれ別の歩き方・溜め・攻撃の形（3d-enemies）。同じ種類でも 1 体ずつ違うようにした: 出現時の乱数 e.phase から anim.js の enemyQuirk が猫背の深さ（二本足の亡者・骸骨兵・鉄塊鬼・術者だけ、足元を支点に −0.05〜0.12rad）・足の上げ方（すり足 0.7〜高く 1.3 倍）・待機の揺れの拍（0.8〜1.25 倍）を決める（見た目だけ・決定的）。歩幅は相似則のままなので接地の足は滑らない。2D・ドット・3D 共通。テスト「個性（個体差）」、enemy-quirk に同じ亡者 4 体を並べたドット絵と 3D。二本足の雑魚は 1 体ずつ背の高さ 0.9〜1.1 倍と色の明るさ 0.86〜1.1 倍・暖かさ ±8%（赤と青を逆へ）も違う（anim.js の QUIRK・enemyQuirk の size・tint）。歩幅も同じ倍率にして（bipedLegs の stride、core の enemyStep の足音の区切りも）接地の足は滑らず足音は足が着く瞬間のまま。2D は足元を支点に拡大し、ドット絵は輪郭以外の色に倍率を掛ける（pixelenemy.js の setEnemyTint）、3D は group の大きさと材質の色（自分用に写す）。tests/movement.test.js「個性（大きさ・色）」、enemy-size に 2D・3D で小さい順の 4 体",
+          "updated": "2026-12-11T13:22:40Z"
         },
         {
           "name": "攻撃の手応え",
@@ -309,7 +309,7 @@
           "reason": "泳ぎがない（水は落ちると死ぬ）。空を飛ぶのは夜魔だけで、羽ばたきは別の観点で見る"
         }
       ],
-      "updated": "2026-12-11T12:22:30Z"
+      "updated": "2026-12-11T13:22:40Z"
     }
   ],
   "weekend": [
@@ -3889,6 +3889,24 @@
     {
       "at": "2026-12-11T12:22:30Z",
       "note": "動き: 腕と頭を胴より遅いばねにして、止まると腰→胴→腕→マントの順に落ち着く重なりを測った。アニメ原則 9→10、平均 9.52 で 9 のまま",
+      "scores": {
+        "character": 10,
+        "art": 10,
+        "feel": 10,
+        "motion": 10,
+        "level": 10,
+        "enemies": 10,
+        "sound": 8,
+        "ui": 10,
+        "input": 10,
+        "vr": 9,
+        "perf": 9,
+        "movement": 9
+      }
+    },
+    {
+      "at": "2026-12-11T13:22:40Z",
+      "note": "動き: 二本足の雑魚に背の高さと色の個体差（歩幅も同じ倍率で足は滑らない）。個性 9→10、平均 9.56 で 9 のまま",
       "scores": {
         "character": 10,
         "art": 10,

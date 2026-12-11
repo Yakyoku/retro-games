@@ -84,8 +84,8 @@ function spinnerCore(c) {
 // ダイバー: 可変翼の突撃機（翼は別。突進の前にたたむ）
 function diverBody(c) {
   const P = ['#ffe2dc', '#e04a36', '#5a140c'], D = ['#c8706a', '#8a2a1c', '#300a06']; // 191 回目: 深紅→朱寄り（暗い仮面で scout と色相が近づいた）
-  plate(c, [0, 10.6, 2.5, 3, 2.9, -4, 1.7, -8.6, -1.7, -8.6, -2.9, -4, -2.5, 3], P, { spec: 0.3, specA: 0.65 });
-  plate(c, [0, 10.6, 1.1, 6.4, -1.1, 6.4], ['#ffffff', '#ffd0a0', '#e06a20'], { bev: 0.2, out: 0.22 });
+  plate(c, [0, 12.6, 2.1, 4, 2.5, -4, 1.7, -8.6, -1.7, -8.6, -2.5, -4, -2.1, 4], P, { spec: 0.3, specA: 0.65 }); /* 216 回目: 胴を細く長く（槍のような突撃機） */
+  plate(c, [0, 12.6, 1.1, 7.6, -1.1, 7.6], ['#ffffff', '#ffd0a0', '#e06a20'], { bev: 0.2, out: 0.22 });
   plate(c, [-1.9, -7.6, 1.9, -7.6, 2.3, -3.6, -2.3, -3.6], D, { bev: 0.3, out: 0.25 });
   seam(c, [-2.6, 0.2, 2.6, 0.2]);
   glass(c, 0, 3.4, 1.25, 2.2, ['#200408', '#801020', '#ff6a80', '#ffe4e8']);
@@ -93,8 +93,8 @@ function diverBody(c) {
 }
 function diverWing(c, s) { // 原点 = 翼の付け根（回転の軸）
   const P = ['#ffd0d8', '#c83450', '#4a0c1a'];
-  plate(c, mir([-0.4, -2.6, 7.6, -7.6, 8.6, -5, 3, 2.6, -0.4, 3.4], s), P, { spec: 0.4, specA: 0.5 });
-  plate(c, mir([2.6, -2.4, 6.8, -5.2, 7.2, -4, 3, -0.4], s), ['#ffe8a0', '#e0a030', '#6a4008'], { bev: 0.2, out: 0.2 });
+  plate(c, mir([-0.4, -2.2, 7.4, -3.4, 7.8, -2.2, 7.4, 0.4, -0.4, 2.4], s), P, { spec: 0.4, specA: 0.5 }); /* 216 回目: 後退した三角翼→まっすぐ横に張った短い翼（矢じり形のスカウト・ランサーと形で分ける。十字形の突撃機） */
+  plate(c, mir([2.4, -1.8, 6.8, -2.6, 6.8, -1.2, 2.4, -0.2], s), ['#ffe8a0', '#e0a030', '#6a4008'], { bev: 0.2, out: 0.2 });
 }
 // ランサー: 大型の槍形艦（砲門は別。せり出す）
 function lancer(c) {
@@ -161,7 +161,7 @@ export function defineEnemies(A) {
   A.define('slicerDisc', 12.5, slicerDisc); A.define('slicerHub', 5, slicerHub);
   A.define('gunner', 13, gunner); A.define('gunBarrel', 8, gunBarrel);
   A.define('spinnerBlades', 10.5, spinnerBlades); A.define('spinnerCore', 4.5, spinnerCore);
-  A.define('diverBody', 12, diverBody); A.define('diverWingL', 10, (c) => diverWing(c, -1)); A.define('diverWingR', 10, (c) => diverWing(c, 1));
+  A.define('diverBody', 13.5, diverBody); A.define('diverWingL', 10, (c) => diverWing(c, -1)); A.define('diverWingR', 10, (c) => diverWing(c, 1));
   A.define('lancer', 19, lancer); A.define('lancerPodL', 8, (c) => lancerPod(c, -1)); A.define('lancerPodR', 8, (c) => lancerPod(c, 1));
   A.define('twinL', 12, (c) => twinHalf(c, -1)); A.define('twinR', 12, (c) => twinHalf(c, 1));
   A.define('twinCore', 12, twinCore);

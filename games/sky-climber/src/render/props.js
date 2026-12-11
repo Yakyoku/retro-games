@@ -110,7 +110,9 @@ export class HoldMarkers {
   constructor(max = 64) {
     // 柔らかく光る輪＋中心の点（項目 29）。加算合成なので壁の色になじみ、明るい所でも読める縁どりつき
     const tex = makeTextTexture((c, w, h) => { c.clearRect(0, 0, w, h); const g = c.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
-      g.addColorStop(0, 'rgba(255,255,255,0.95)'); g.addColorStop(0.1, 'rgba(255,255,255,0.9)'); g.addColorStop(0.16, 'rgba(255,255,255,0.0)'); g.addColorStop(0.52, 'rgba(255,255,255,0.0)'); g.addColorStop(0.62, 'rgba(255,255,255,1)'); g.addColorStop(0.7, 'rgba(255,255,255,0.9)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h); }, 128, 128).tex;
+      g.addColorStop(0, 'rgba(255,255,255,0.95)'); g.addColorStop(0.1, 'rgba(255,255,255,0.9)'); g.addColorStop(0.16, 'rgba(255,255,255,0.0)'); g.addColorStop(0.52, 'rgba(255,255,255,0.0)'); g.addColorStop(0.62, 'rgba(255,255,255,1)'); g.addColorStop(0.7, 'rgba(255,255,255,0.9)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+      /* 331 回目: 高い所では明るい壁・空を背にした細い輪が背景に紛れた（rv8 の 2 人とも高）→ 輪の外側と内側に濃い縁どりを足し、どの背景でも輪の形が切り取られて見えるように */
+      c.globalCompositeOperation = 'destination-over'; c.lineWidth = w * 0.075; c.strokeStyle = 'rgba(10,14,24,0.6)'; c.beginPath(); c.arc(w / 2, h / 2, w * 0.36, 0, Math.PI * 2); c.stroke(); c.lineWidth = w * 0.03; c.beginPath(); c.arc(w / 2, h / 2, w * 0.235, 0, Math.PI * 2); c.stroke(); }, 128, 128).tex;
     const geo = new THREE.PlaneGeometry(0.15, 0.15);
     this.mesh = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff, map: tex, transparent: true, opacity: 0.95, depthWrite: false, depthTest: false, toneMapped: false }), max); // 目印は物の陰に隠さない
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 4; this.max = max;
@@ -118,7 +120,7 @@ export class HoldMarkers {
     for (let i = 0; i < max; i++) { this.mesh.setMatrixAt(i, this.m4.makeScale(0, 0, 0)); this.mesh.setColorAt(i, this.c.set(0xffffff)); }
   }
   // list: [{x,y,state:'ok'|'target'|'closing'|'grab', a}]
-  set(list) {
+  set(list, zoom = 1) {
     const t = performance.now() / 1000;
     for (let i = 0; i < this.max; i++) {
       const h = list[i];
@@ -127,7 +129,7 @@ export class HoldMarkers {
       /* 321 回目: 輪の大きさが「距離に応じた明るさ」で変わり、大小・明暗の輪が混ざって、どれが次につかむ輪か分からなかった（rv7 の 2 人とも）→ 3 段に固定:
          行き先＝大きな色の輪、横の行き先＝小さめの色の輪（明るさ一定）、そのほかの手がかり＝一定の大きさの小さな白い点（胴の上はさらに小さく） */
       const side = h.state === 'sideL' || h.state === 'sideR';
-      const s = h.s ?? (next ? (2.7 + Math.sin(t * 5) * 0.2) * (h.a ?? 1) : h.state === 'target' || h.state === 'grab' ? 1.5 + Math.sin(t * 8) * 0.12 : side ? 1.15 : h.state === 'ok' ? (h.dim ? 0.3 : 0.6) : (h.a ?? 1)) * (h.k ?? 1);   /* h.s: つかんだ瞬間に広がる輪・h.k: 大きさの倍率（左右の輪が近いときに小さく） */
+      const s = h.s ?? (next ? (2.7 + Math.sin(t * 5) * 0.2) * (h.a ?? 1) : h.state === 'target' || h.state === 'grab' ? 1.5 + Math.sin(t * 8) * 0.12 : side ? 1.15 : h.state === 'ok' ? (h.dim ? 0.3 : 0.6) : (h.a ?? 1)) * (h.k ?? 1) * zoom;   /* zoom: カメラが離れたぶん（331 回目） h.s: つかんだ瞬間に広がる輪・h.k: 大きさの倍率（左右の輪が近いときに小さく） */
       this.mesh.setMatrixAt(i, this.m4.compose(new THREE.Vector3(h.x, h.y, 0.075), this.q, new THREE.Vector3(s, s, s)));
       this.mesh.setColorAt(i, this.c.set(h.state === 'nextL' || h.state === 'pulseL' || h.state === 'sideL' ? 0x39a8ff : h.state === 'nextR' || h.state === 'pulseR' || h.state === 'sideR' ? 0xff8a1f : h.state === 'target' ? 0xffd34a : h.state === 'grab' ? 0x7dffb0 : h.state === 'closing' ? 0xff5a4a : 0xffffff).multiplyScalar(side ? 0.95 : h.state === 'ok' ? 0.8 : (h.a ?? 1)));
     }

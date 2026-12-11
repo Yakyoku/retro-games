@@ -343,7 +343,8 @@ export class World {
     }
     this.warn.setHole(P.body.x, P.body.y + 0.15, flat ? 1 : 0); this.warn.set(W);
     // 保持点の目印
-    this.markers.set(view.markers || []);
+    /* 331 回目: 高い所や障害を見せるためにカメラが引くと輪が小さく細くなった → カメラが体から 3.9m より離れたぶん輪を大きく（最大 1.6 倍。VR は実寸のまま） */
+    this.markers.set(view.markers || [], flat ? Math.max(1, Math.min(1.6, camW.distanceTo(V(P.body.x, P.body.y + 0.6, 0)) / 3.9)) : 1);
     this.weather.update(dt, camW);
     this.puffs.update(dt);
     // 接地影: 壁に落ちる柔らかい影（通常 3D のみ）

@@ -185,7 +185,7 @@ export class BuildingView {
       pots.castShadow = leaves.castShadow = true; this.group.add(pots, leaves);
     }
     // 6. 看板・ネオン・ガラスの壁
-    for (const blk of st.blocks) this.group.add(this.makeBlock(blk, st, envMap));
+    for (const blk of st.blocks) this.group.add(this.makeBlock(blk, st, envMap, theme));
     // 7. 安全区画（バルコニー）
     for (const l of b.ledges) this.group.add(this.makeLedge(l, envMap, th));
     // 8. 屋上
@@ -213,7 +213,7 @@ export class BuildingView {
     }
     if (dirty) { this.sashes.instanceMatrix.needsUpdate = true; this.sashGlass.instanceMatrix.needsUpdate = true; }
   }
-  makeBlock(blk, st, envMap) {
+  makeBlock(blk, st, envMap, theme) {
     const g = new THREE.Group();
     const x0 = colX(st, blk.c0) - COL_W / 2, x1 = colX(st, blk.c1) + COL_W / 2, y0 = blk.f0 * FLOOR_H, y1 = (blk.f1 + 1) * FLOOR_H;
     const w = x1 - x0, h = y1 - y0, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
@@ -255,6 +255,14 @@ export class BuildingView {
       const fm = new THREE.MeshStandardMaterial({ color: 0x5a6068, metalness: 0.8, roughness: 0.4, envMap });
       for (const [px, py, pw, ph] of [[cx, y0 + 0.08, w, 0.12], [cx, y1 - 0.08, w, 0.12], [x0 + 0.08, cy, 0.12, h], [x1 - 0.08, cy, 0.12, h]]) { const m = new THREE.Mesh(bevelBox(pw, ph, 0.12, 0.01), fm); m.position.set(px, py, 0.1); m.castShadow = true; g.add(m); }
       for (let y = y0 + 0.4; y < y1; y += 0.62) for (const px of [x0 + 0.12, x1 - 0.12]) { const m = new THREE.Mesh(new THREE.TorusGeometry(0.04, 0.012, 6, 12), fm); m.position.set(px, y, 0.18); g.add(m); }
+      /* 300 回目: 大看板が「ただの平面の板」に見えた（初見）→ 下の縁から前へ張り出す投光器（腕と灯具。下から近づくときに見える）を並べ、夕方・夜は看板を照らされた明るさにする */
+      { const nl = Math.max(2, Math.round(w / 2.4)), dark = theme === 'night' || theme === 'dusk', parts = [];
+        for (let i = 0; i < nl; i++) { const lx = x0 + w * (i + 0.5) / nl;
+          parts.push(place(new THREE.BoxGeometry(0.05, 0.05, 0.6), lx, y0 - 0.02, 0.42)); parts.push(place(new THREE.BoxGeometry(0.05, 0.22, 0.05), lx, y0 + 0.08, 0.14));
+          parts.push(place(new THREE.BoxGeometry(0.34, 0.12, 0.2), lx, y0 - 0.06, 0.74, -0.6)); }   /* 灯具は看板の方（上・奥）へ向ける */
+        const lm = new THREE.Mesh(mergeGeometries(parts.map((q) => { const k = q.index ? q.toNonIndexed() : q; k.deleteAttribute("uv"); return k; })), fm); g.add(lm);
+        /* 足し算の光の板では黒い文字まで灰色に浮き、看板が白っぽく濁った → 看板の絵そのものを自分で少し光らせる（明暗の差を保つ） */
+        if (dark) { panel.material.emissive.set(0xffffff); panel.material.emissiveMap = tex; panel.material.emissiveIntensity = theme === 'night' ? 0.45 : 0.22; } }
     } else if (blk.kind === 'neon') {
       // 縦長のネオン看板（架空のホテル名）。文字は発光、点滅は描画側で
       const tex = makeTextTexture((ctx, cw, ch) => {

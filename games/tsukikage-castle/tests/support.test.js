@@ -703,3 +703,10 @@ test('よく鳴る効果音は鋭すぎず粗すぎない（投げ・命中・�
     'step', 'stepArmor', 'stepStone', 'stepStoneArmor', 'stepWood', 'stepWoodArmor', 'land', 'landStone', 'landWood']);
   for (const id of ids) { const { sharp, rough } = sharpRough(id); assert.ok(sharp <= 3.0, `${id} 鋭さ ${sharp.toFixed(2)}`); assert.ok(rough <= 25, `${id} 粗さ ${rough.toFixed(1)}`); }
 });
+test('旋律は 1 オクターブを越えて跳ばず（ループのつなぎ目も）、跳躍は 2 割以下', async () => {
+  const { melodyShape } = await import('../tools/mix.js');
+  for (const id of ['title', 'stage1', 'stage2', 'stage3', 'stage4', 'stage5', 'stage6', 'boss', 'lastboss', 'ending', 'start', 'clear', 'death', 'gameover']) {
+    const m = melodyShape(id); if (!m) continue;
+    assert.ok(m.maxJump <= 12, `${id} 最大の跳び ${m.maxJump} 半音`); assert.ok(m.leap <= 0.2, `${id} 跳躍 ${(m.leap * 100).toFixed(0)}%`);
+  }
+});

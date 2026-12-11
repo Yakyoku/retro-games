@@ -144,3 +144,15 @@ export function sharpRough(id) {
   for (let o = 0; o + 32 <= env.length; o += 16) { let mean = 0; for (let i = 0; i < 32; i++) mean += env[o + i]; mean /= 32; if (mean < 1e-5) continue; const re = new Float64Array(F); for (let i = 0; i < 32; i++) re[i] = env[o + i] - mean; const [r, im] = fft(re); let m = 0; for (let k = 1; k < F / 2; k++) { const f = k * er / F; if (f >= 15 && f <= 300) m += Math.exp(-(Math.log2(f / 70) ** 2) / 1.2) * Math.hypot(r[k], im[k]) / 16; } rough = Math.max(rough, m / mean); }
   return { sharp: 0.11 * num / den, rough };
 }
+
+// 旋律の形（耳の代わりの測定・2026-12-12）: 旋律（PSG 1 番）のループ 1 周の音を並べ（同じ時刻は最高音）、ループの最後→最初のつなぎ目も含めて
+// 隣り合う音の跳び・同音／順次（1〜2 半音）／小跳（3〜5）／跳躍（6 以上）の割合・音域・跳躍の後に逆へ戻る割合を返す
+export function melodyShape(id) {
+  const s = getSongs()[id], lead = s.tracks.find(GROUPS.lead); if (!lead) return null;
+  const L0 = lead.loopTick ?? 0, E = lead.endTick, m = [];
+  for (const e of lead.events.filter((e) => e[1] === 'n' && typeof e[2] === 'number' && e[0] >= L0 && e[0] < E).sort((a, b) => a[0] - b[0])) { if (m.length && m[m.length - 1][0] === e[0]) { if (e[2] > m[m.length - 1][2]) m[m.length - 1] = e; } else m.push(e); }
+  const seq = lead.loopTick != null ? [...m, m[0]] : m, iv = []; for (let i = 1; i < seq.length; i++) iv.push(seq[i][2] - seq[i - 1][2]);
+  const n = iv.length, frac = (f) => iv.filter(f).length / n, ps = m.map((e) => e[2]);
+  let lf = 0, rec = 0; for (let i = 0; i + 1 < n; i++) if (Math.abs(iv[i]) >= 6) { lf++; if (Math.sign(iv[i + 1]) === -Math.sign(iv[i])) rec++; }
+  return { maxJump: Math.max(...iv.map(Math.abs)), step: frac((v) => Math.abs(v) <= 2), skip: frac((v) => Math.abs(v) >= 3 && Math.abs(v) <= 5), leap: frac((v) => Math.abs(v) >= 6), range: Math.max(...ps) - Math.min(...ps), recover: lf ? rec / lf : 1 };
+}

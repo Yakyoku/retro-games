@@ -1049,3 +1049,22 @@ test('喜怒哀楽（哀）: やられて戻った直後は兜のままでも肩
   for (let i = 0; i < 300 && p.sadT > 0; i++) step(g, {}); for (let i = 0; i < 30; i++) step(g, {});
   assert.equal(knightPose(p, 1).mood, 'calm', '時間がたてば平常');
 });
+
+test('視線（雑魚が目で追う）: 二本足の雑魚は前にいる騎士へ首を上下に向け、背中側・遠く・死んだ騎士は見ない', async () => {
+  const { enemyGaze } = await import('../shared/core.js');
+  const { GAZE, gazeTarget, enemyAnim } = await import('../shared/anim.js');
+  const run = (e, px, py, n = 60, state = 'idle') => { const g = { player: { x: px, y: py, state } }; for (let i = 0; i < n; i++) enemyGaze(g, e); return e.gaze || 0; };
+  for (const type of Object.keys(GAZE.types)) {
+    const mk = () => ({ type, x: 10, y: 0, face: 1, phase: 1 });
+    const same = run(mk(), 13, 0), up = run(mk(), 13, 2.5), down = run(mk(), 13, -1.5);
+    assert.ok(up > same + 0.4, `${type}: 跳んだ騎士を見上げる ${up.toFixed(2)} > ${same.toFixed(2)}`);
+    assert.ok(down < same - 0.15, `${type}: 下の騎士を見下ろす ${down.toFixed(2)}`);
+    assert.ok(up <= GAZE.max[1] + 1e-9 && down >= GAZE.max[0] - 1e-9, '首の曲がりには限りがある');
+    assert.equal(run(mk(), 7, 2.5), 0, '背中側は見ない'); assert.equal(run(mk(), 10 + GAZE.range + 1, 2.5), 0, '遠くは見ない');
+    const e = mk(); run(e, 13, 2.5); const back = run(e, 13, 2.5, 30, 'dead'); assert.ok(Math.abs(back) < 0.05, '騎士が倒れたら首を戻す');
+    // ゆっくり寄せる（1 歩で跳ばない）と、描画へ渡る値
+    const f = mk(); run(f, 13, 2.5, 1); assert.ok(f.gaze > 0 && f.gaze < gazeTarget(f, 13, 2.5) * 0.2, '首は少しずつ向く');
+    const g2 = mk(); run(g2, 13, 2.5); assert.equal(enemyAnim({ ...g2, st: 'walk', t: 0, hitT: 0 }, 0).gaze, g2.gaze);
+  }
+  const imp = { type: 'imp', x: 0, y: 0, face: 1 }; run(imp, 3, 2); assert.equal(imp.gaze, undefined, '二本足の 3 種だけ');
+});

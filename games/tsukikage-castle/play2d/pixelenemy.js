@@ -211,7 +211,7 @@ export const PIXEL_ENEMY = {
     drawStamp(GHOUL_RAG, ...P2B([0, 0.86]));
     limb([0.07, 0.74], kneeF, 2.4, 2.0, false, SKIN); limb(kneeF, footF, 2.0, 1.7, false, SKIN);
     { const [x, y] = P2B([footF[0], 0.03 + LF.h]); footRow(x, y, -1, 2, LF.roll, IDX.b); }
-    drawStamp(GHOUL_HEAD[Math.sin(time * 6 + e.phase) > 0.2 ? 1 : 0], ...P2B([0.28 + Math.sin(time * 2 + e.phase) * 0.02, 1.5]));
+    drawStamp(GHOUL_HEAD[Math.sin(time * 6 + e.phase) > 0.2 ? 1 : 0], ...P2B([0.28 + Math.sin(time * 2 + e.phase) * 0.02 - Math.max(0, A.gaze || 0) * 0.04, 1.5 + (A.gaze || 0) * 0.12])); // 騎士を目で追う（見上げると頭が上がって少し引く）
     limb([0.14, 1.3], [0.44, 1.16], 1.9, 1.6, false, SKIN); limb([0.44, 1.16], [0.74 - reach * 0.6, 1.12], 1.6, 1.3, false, SKIN); // 前の腕
     { const [x, y] = P2B([0.74 - reach * 0.6, 1.12]); put(x + 1, y - 1, IDX.d); put(x + 2, y, IDX.c); put(x + 1, y + 1, IDX.c); } // 鉤爪の指
     outline(); flush(ctx);
@@ -231,7 +231,7 @@ export const PIXEL_ENEMY = {
     const raise = e.st === 'windup' ? Math.min(ANTIC, ANTIC * e.t / 0.4) : e.st === 'recover' ? Math.max(0, 1 - e.t * 4) : 0;
     const ha = -0.4 + raise * 2.7, ex = 0.06 + Math.sin(ha) * 0.28, ey = 1.33 - Math.cos(ha) * 0.28, hx = ex + Math.sin(ha + 0.3) * 0.26, hy = ey - Math.cos(ha + 0.3) * 0.26;
     const jaw = Math.max(0, Math.sin(time * 9 + e.phase)) > 0.5 ? 2 : 1;
-    const head = () => { const [x, y] = P2B([0.07, 1.58]); drawStamp(SKULL[0], x, y); drawStamp(JAW, x, y + jaw); };
+    const head = () => { const [x, y] = P2B([0.07 - Math.max(0, A.gaze || 0) * 0.04, 1.58 + (A.gaze || 0) * 0.12]); drawStamp(SKULL[0], x, y); drawStamp(JAW, x, y + jaw); };
     // 掲げた腕は頭の後ろ、下ろした腕は頭の前（顔をつぶさない）
     // 溜めでは骨を頭の真上へ掲げる（肘は頭の後ろ、手と骨は頭の上に出る）
     const kq = Math.min(1, raise), L = (a, b) => a + (b - a) * kq;
@@ -345,7 +345,7 @@ export const PIXEL_ENEMY = {
     // 腰の帯（鉄の留め金）
     poly([B([-0.47, 0.28]), B([0.52, 0.28]), B([0.52, 0.36]), B([-0.47, 0.36])], 's');
     { const [x, y] = P2B(B([0.05, 0.32])); for (let i = -2; i <= 2; i++) for (let j = -1; j <= 1; j++) put(x + i, y + j, IDX[Math.abs(i) === 2 || Math.abs(j) === 1 ? 'Q' : 'T']); }
-    const H = (p) => B([0.18 + p[0], 1.15 + p[1]]);
+    const gz = (A.gaze || 0) * 0.6, H = (p) => B(rot([0.18, 1.0], [0.18 + p[0], 1.15 + p[1]], gz)); // 兜は首を支点に騎士の方へ上下
     for (const [sd, hx] of [[-1, -0.2], [1, 0.18]]) limb(H([hx, 0.12]), H([hx + sd * 0.25, 0.55]), 2.2, 0.6, sd < 0, ['2', '3', '3', '4']); // 兜の角
     limb(H([-0.02, 0.02]), H([0.04, 0.08]), 7.2, 6.8, false, IR); // 兜
     { for (let i = 0; i < 7; i++) { const [x, y] = P2B(H([0.04 + i * 0.04, -0.02])); put(x, y, IDX.o); put(x, y + 1, IDX.o); } const [ex, ey] = P2B(H([0.2, -0.02])); put(ex, ey, IDX[rec ? '2' : 'r']); put(ex + 1, ey, IDX[rec ? '2' : 'r']); }

@@ -2,7 +2,7 @@
 // 60Hz 固定。乱数は状態に持つので、同じ入力列なら同じ結果になる（テストと到達確認に使う）。
 import { TICK, PLAYER as P, DIFFICULTY, WEAPONS, SCORE, ENEMIES, BOSSES } from './config.js';
 import { getStages, T } from './stages.js';
-import { THROW_T, stepIndex, BIPED, BOSS_GAIT, bossStride, REV_T, REV_U, STRIDE, LAND_MAIN, BEAST, BEAST_GAIT, BEAST_STEP, JOY_T, SAD, enemyQuirk } from './anim.js';
+import { THROW_T, stepIndex, BIPED, BOSS_GAIT, bossStride, REV_T, REV_U, STRIDE, LAND_MAIN, BEAST, BEAST_GAIT, BEAST_STEP, JOY_T, SAD, enemyQuirk, GAZE, gazeTarget } from './anim.js';
 
 const VIEW_W = 24, VIEW_H = 13.5;
 // 見えている範囲（u）。描画側が画面の形に合わせて広げられる（2D は最大 32×18）。敵の出現・カメラ・弾の消去はこれに従う
@@ -782,7 +782,7 @@ function updateEnemies(g, frozen) {
     if (e.dead) { e.deadT += TICK; continue; }
     if (frozen) continue;
     ENEMY_AI[e.type](g, e, rank);
-    enemyStep(g, e);
+    enemyStep(g, e); enemyGaze(g, e);
     if (e.y < -3 || ((e.lethalFall ?? true) && e.walker && (bodyTouches(g, e, T.LAVA, 0.3) || bodyTouches(g, e, T.WATER, 0.3)))) { e.dead = true; e.deadT = 0; e.silent = true; }
   }
   g.enemies = g.enemies.filter((e) => !(e.dead && e.deadT > 0.6));
@@ -797,6 +797,12 @@ function makeEnemy(g, d) {
 }
 const setE = (e, st) => { e.st = st; e.t = 0; };
 // 二本足の雑魚の足音: 描く脚（anim.js の bipedLegs）で足が床に着く瞬間＝半歩（2×振れ幅）ごとに 'eStep'。画面の近くの者だけ・向きを変えた瞬間は数え直す
+// 雑魚の視線（見た目だけ。ロジックは読まない）: 前にいる騎士の頭へ首を GAZE.rate/秒の指数で寄せる
+export function enemyGaze(g, e) {
+  if (GAZE.types[e.type] == null) return;
+  const p = g.player, t = p && p.state !== 'dead' ? gazeTarget(e, p.x, p.y) : 0;
+  e.gaze = (e.gaze || 0) + (t - (e.gaze || 0)) * (1 - Math.exp(-GAZE.rate * TICK));
+}
 export function enemyStep(g, e) {
   if (e.type === 'beast') return beastStep(g, e);
   const bp = BIPED[e.type];

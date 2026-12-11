@@ -743,6 +743,13 @@ export function enemyQuirk(e) {
     tint: [b * (1 + w), b, b * (1 - w)] }; // 色の明るさと暖かさ（赤と青を逆へ）
 }
 export const HIT_KNOCK = 0.14, HIT_JIT = 0.035;
+// 雑魚の視線（見た目だけ）: 二本足の 3 種は、前にいる騎士へ首を上下に向ける（core の enemyGaze が e.gaze を寄せる。+ で上）
+export const GAZE = { types: { ghoul: 1.5, skeleton: 1.6, brute: 2.0 }, range: 9, max: [-0.6, 0.7], rate: 5, eye: 1.2 };
+export function gazeTarget(e, px, py) {
+  const H = GAZE.types[e.type]; if (H == null || e.dead) return 0;
+  const dx = (px - e.x) * (e.face || 1); if (dx < 0.2 || dx > GAZE.range) return 0; // 背中側・遠すぎる騎士は見ない
+  return Math.max(GAZE.max[0], Math.min(GAZE.max[1], Math.atan2(py + GAZE.eye - (e.y + H * (enemyQuirk(e).size ?? 1)), dx)));
+}
 export function enemyAnim(e, time) {
   const Q = enemyQuirk(e);
   const wind = e.st === 'windup' || e.st === 'warn' || e.st === 'cast' || e.st === 'bubble' || e.st === 'chargeWind' || e.st === 'slamWind';
@@ -761,6 +768,7 @@ export function enemyAnim(e, time) {
     bob: Math.sin(time * 3 * Q.tempo + (e.phase || 0)),
     lean: e.dead ? 0 : Q.lean, liftK: Q.lift, size: Q.size, tint: Q.tint, // 個体差
     dead: e.dead ? Math.min(1, e.deadT / 0.6) : 0,
+    gaze: e.dead ? 0 : e.gaze || 0, // 騎士を目で追う首の上下（rad、+ で上）
   };
 }
 

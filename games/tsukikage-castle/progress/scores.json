@@ -124,7 +124,7 @@
       "name": "動き",
       "desc": "騎士と敵の動きを 32 の観点で実測して採点（足の位置の記録・グラフ・連続撮影）。点数は対象外を除いた平均の切り捨て",
       "score": 9,
-      "reason": "対象外 7 観点を除く 25 観点の平均 9.60。10 点は方向転換・ジャンプ着地・反応と重さ・カメラ・揺れ物・足音タイミング・重心・接触・待機・つなぎ・物とのやりとり・上下半身連動・アニメ原則・個性・喜怒哀楽の 15 観点、ほか 9 点。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・land-weight・land-reach・rev-pixel・throw-com・stop-steps・land-run・hit-dir・run-stride・land-idle・boss-gait・emotes-armor・pickup-grab・enemy-quirk・hit-knock・beast-joints・floor-steps・cam-follow・cape-3d・emote-sad",
+      "reason": "対象外 7 観点を除く 25 観点の平均 9.64。10 点は方向転換・ジャンプ着地・反応と重さ・カメラ・揺れ物・足音タイミング・重心・接触・待機・つなぎ・物とのやりとり・上下半身連動・アニメ原則・個性・喜怒哀楽・視線の 16 観点、ほか 9 点。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・land-weight・land-reach・rev-pixel・throw-com・stop-steps・land-run・hit-dir・run-stride・land-idle・boss-gait・emotes-armor・pickup-grab・enemy-quirk・hit-knock・beast-joints・floor-steps・cam-follow・cape-3d・emote-sad・enemy-gaze",
       "plan": [
         "牙獣の肩甲骨・骨盤の回転と駆け足の背骨の曲がり",
         "10 点へ: 各観点の残りの差（各 reason の「残り」）を一つずつ詰める"
@@ -204,8 +204,10 @@
         },
         {
           "name": "視線",
-          "score": 9,
-          "reason": "騎士が前方 7u 以内でいちばん近い敵・敵の弾・ボスへ首を上下に向ける（core.js の lookAt）。前に何もなく後ろ 4u 以内に敵・弾がいるときは、地上の待機・走り・しゃがみで肩越しに振り向く（p.lookBack を 8/秒で寄せる。3D は首を最大 153° 回し、2D は兜・素顔を左右反転、頭を少し下げ体をわずかに引く）。tests/movement.test.js で上・下・振り向き（宙では振り向かない）を確かめる。shots/look-back。残り: 雑魚は騎士を目で追わない（体ごと向くだけ）、2D の振り向きは途中のない反転"
+          "score": 10,
+          "reason": "騎士が前方 7u 以内でいちばん近い敵・敵の弾・ボスへ首を上下に向ける（core.js の lookAt）。前に何もなく後ろ 4u 以内に敵・弾がいるときは、地上の待機・走り・しゃがみで肩越しに振り向く（p.lookBack を 8/秒で寄せる。3D は首を最大 153° 回し、2D は兜・素顔を左右反転、頭を少し下げ体をわずかに引く）。tests/movement.test.js で上・下・振り向き（宙では振り向かない）を確かめる。shots/look-back。雑魚（亡者・骸骨兵・鉄塊鬼）も前 9u にいる騎士の頭へ首を上下に向ける（core.js の enemyGaze が e.gaze を 5/秒で寄せる。上 0.7・下 −0.6rad まで、背中側・倒れた騎士は見ない。2D ベクターは首を回し、ドット絵は頭を最大 2 ドット上下、3D は頭の回転）。2D ベクターの振り向きは頭を横につぶしながら裏返す（ドット絵は当時のスプライトと同じ 1 コマの裏返し）。テスト「視線（雑魚が目で追う）」・shots/enemy-gaze",
+          "plan": "実機で見え方を確かめる（人）",
+          "updated": "2026-12-11"
         },
         {
           "name": "やられ",
@@ -310,7 +312,7 @@
           "reason": "泳ぎがない（水は落ちると死ぬ）。空を飛ぶのは夜魔だけで、羽ばたきは別の観点で見る"
         }
       ],
-      "updated": "2026-12-11T14:40:00Z"
+      "updated": "2026-12-11T15:45:00Z"
     }
   ],
   "weekend": [
@@ -3926,6 +3928,24 @@
     {
       "at": "2026-12-11T14:40:00Z",
       "note": "動き: 兜のままの「哀」（復活直後にうなだれる・暗い青の光・「…」の吹き出し）と 3D の喜びの腕を手前へ。喜怒哀楽 9→10、平均 9.60 で 9 のまま",
+      "scores": {
+        "character": 10,
+        "art": 10,
+        "feel": 10,
+        "motion": 10,
+        "level": 10,
+        "enemies": 10,
+        "sound": 8,
+        "ui": 10,
+        "input": 10,
+        "vr": 9,
+        "perf": 9,
+        "movement": 9
+      }
+    },
+    {
+      "at": "2026-12-11T15:45:00Z",
+      "note": "動き: 雑魚が騎士を目で追う（首を上下）・2D の振り向きに途中の向き。視線 9→10、平均 9.64 で 9 のまま",
       "scores": {
         "character": 10,
         "art": 10,

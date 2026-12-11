@@ -194,7 +194,7 @@ function pauldron(ctx, sh, P) {
 }
 function head(ctx, J, P, armor, opt) {
   const [hx, hy] = J.head;
-  ctx.save(); ctx.translate(hx, hy); ctx.rotate(-(P.lean + P.head) * 0.6); ctx.scale(1.27 * ((P.lookBack || 0) > 0.5 ? -1 : 1), 1.27); /* 後ろの気配へ振り向くと頭を裏返す */ // アーケードらしく頭を大きめに（小さな表示でも兜と向きが読める）
+  ctx.save(); ctx.translate(hx, hy); ctx.rotate(-(P.lean + P.head) * 0.6); { const c = Math.cos(Math.PI * Math.min(1, P.lookBack || 0)); ctx.scale(1.27 * (c < 0 ? -1 : 1) * Math.max(0.3, Math.abs(c)), 1.27); } /* 後ろの気配へ振り向くと頭を横につぶしながら裏返す（途中の向きを挟む） */ // アーケードらしく頭を大きめに（小さな表示でも兜と向きが読める）
   if (armor) {
     // 羽根（3 本、ばねで揺れる）
     const pl = opt.plume ?? 0;
@@ -363,7 +363,7 @@ const ENEMY = {
     finish(ctx, lit(ctx, 0, 0.86, 0, 0.5, '#4a3848', 0.25, 0.5), 0.022);
     const GF = footPts(0.14 + BIPED.ghoul.amp * LF.u, 0.03 + LF.h, LF, 0.12); limb(ctx, hip, [0.12 + BIPED.ghoul.knee * LF.u + LF.h * 0.6, 0.38 + LF.h * 0.5], 0.095, 0.08, SK); limb(ctx, [0.12 + BIPED.ghoul.knee * LF.u + LF.h * 0.6, 0.38 + LF.h * 0.5], GF[0], 0.08, 0.065, SK); limb(ctx, GF[0], GF[1], 0.065, 0.05, SK);
     // 頭
-    ctx.save(); ctx.translate(0.28, 1.5); ctx.rotate(-0.15 + Math.sin(time * 2 + e.phase) * 0.06);
+    ctx.save(); ctx.translate(0.28, 1.5); ctx.rotate(-0.15 + Math.sin(time * 2 + e.phase) * 0.06 + (A.gaze || 0) * 0.8); // 騎士を目で追う
     ctx.beginPath(); ctx.moveTo(-0.16, -0.05); ctx.quadraticCurveTo(-0.2, 0.2, 0.02, 0.22); ctx.quadraticCurveTo(0.22, 0.2, 0.22, 0.02); ctx.quadraticCurveTo(0.2, -0.12, 0.05, -0.14); ctx.closePath();
     finish(ctx, lit(ctx, 0.1, 0.22, -0.1, -0.12, '#98b38c', 0.3, 0.5));
     ell(ctx, 0.11, 0.05, 0.06, 0.055, '#18140f'); EYE(ctx, 0.12, 0.05, 0.022, 'rgba(216,255,106,1)');
@@ -399,7 +399,7 @@ const ENEMY = {
     bone([0.06, 1.33], [ex, ey], 0.04, B); bone([ex, ey], [hx, hy], 0.035, B);
     if (raise > 0.2) { ctx.save(); ctx.translate(hx, hy); ctx.rotate(time * 3); boneShape(ctx); ctx.restore(); }
     // 頭蓋と顎
-    ctx.save(); ctx.translate(0.07, 1.58); ctx.rotate(Math.sin(time * 3 + e.phase) * 0.06);
+    ctx.save(); ctx.translate(0.07, 1.58); ctx.rotate(Math.sin(time * 3 + e.phase) * 0.06 + (A.gaze || 0) * 0.8); // 騎士を目で追う
     ctx.beginPath(); ctx.moveTo(-0.17, -0.02); ctx.bezierCurveTo(-0.2, 0.22, 0.18, 0.25, 0.2, 0.02); ctx.quadraticCurveTo(0.2, -0.08, 0.12, -0.1); ctx.lineTo(-0.1, -0.08); ctx.closePath();
     finish(ctx, lit(ctx, 0.1, 0.2, -0.1, -0.1, '#fff8e4', 0.2, 0.45));
     ell(ctx, 0.08, 0.02, 0.06, 0.065, '#130c0c'); ell(ctx, -0.05, 0.03, 0.045, 0.055, '#130c0c'); EYE(ctx, 0.09, 0.02, 0.018, 'rgba(255,64,48,1)');
@@ -520,8 +520,8 @@ const ENEMY = {
     ctx.beginPath(); ctx.moveTo(-0.45, 0.3); ctx.lineTo(0.5, 0.3); ctx.lineTo(0.46, 0.8); ctx.quadraticCurveTo(0.0, 0.88, -0.42, 0.8); ctx.closePath(); finish(ctx, lit(ctx, 0.4, 0.85, -0.4, 0.3, IR, 0.7, 0.55));
     for (const [x, y] of [[-0.3, 0.42], [0.0, 0.42], [0.3, 0.42], [-0.3, 0.68], [0.3, 0.68]]) ell(ctx, x, y, 0.035, 0.035, '#e0e6ec');
     ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 0.025; ctx.beginPath(); ctx.moveTo(-0.35, 0.76); ctx.lineTo(0.35, 0.76); ctx.stroke();
-    // 兜
-    ctx.save(); ctx.translate(0.18, 1.15);
+    // 兜（騎士を目で追う）
+    ctx.save(); ctx.translate(0.18, 1.15); ctx.rotate((A.gaze || 0) * 0.6);
     for (const [s2, x] of [[-1, -0.2], [1, 0.18]]) { ctx.beginPath(); ctx.moveTo(x, 0.12); ctx.quadraticCurveTo(x + s2 * 0.3, 0.3, x + s2 * 0.25, 0.55); ctx.quadraticCurveTo(x + s2 * 0.15, 0.3, x - s2 * 0.06, 0.18); ctx.closePath(); finish(ctx, lit(ctx, x, 0.5, x, 0.1, '#ece0c4', 0.3, 0.4), 0.02); }
     ctx.beginPath(); ctx.ellipse(0, 0.04, 0.3, 0.27, 0, 0, TAU); finish(ctx, lit(ctx, 0.15, 0.3, -0.15, -0.2, IR, 0.8, 0.6));
     ctx.fillStyle = '#0c0808'; ctx.beginPath(); ctx.moveTo(0.02, 0.02); ctx.lineTo(0.3, 0.0); ctx.lineTo(0.29, -0.06); ctx.lineTo(0.03, -0.05); ctx.closePath(); ctx.fill();

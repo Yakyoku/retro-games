@@ -3,7 +3,7 @@
 // 座標: 1u = 1 タイル。足元が原点、+x が向いている方向、+y 上、+z 手前（カメラ側）。
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { knightPose, BONES, enemyAnim, beastLegs, beastLegJoints, BEAST_LEG, bipedLegs, BIPED, ANTIC, bossDeath, bossIntro, bossLegs, MOOD_EYE } from '../shared/anim.js';
+import { knightPose, BONES, BALL, footFlex, enemyAnim, beastLegs, beastLegJoints, BEAST_LEG, bipedLegs, BIPED, ANTIC, bossDeath, bossIntro, bossLegs, MOOD_EYE } from '../shared/anim.js';
 
 const V = (x, y) => new THREE.Vector2(x, y);
 const TAU = Math.PI * 2;
@@ -102,11 +102,15 @@ export function buildKnight() {
     const thighRim = rim(0.1, 0.011, MAT.gold, 1); thighRim.position.y = -BONES.thigh * 0.15; hip.add(thighRim);
     const shinA = cap(0.09, BONES.shin, MAT.steel), shinC = cap(0.075, BONES.shin, MAT.trousers); knee.add(shinA, shinC);
     const foot = pivot(knee, 0, -BONES.shin);
-    const s = shapeOf([[-0.08, 0.04], [0.12, 0.06], [0.2, 0.0], [0.19, -0.06], [-0.09, -0.06]]);
+    // 足は母指球（足首から BALL 前・足の裏）で折れる: 後ろ（かかと〜母指球）は foot、前（母指球〜つま先）は ball に付ける
+    const s = shapeOf([[-0.08, 0.04], [0.12, 0.06], [0.135, -0.06], [-0.09, -0.06]]), sf = shapeOf([[-0.01, 0.12], [0.08, 0.06], [0.07, 0.0], [0.0, 0.0]]);
+    const ball = pivot(foot, BALL, -0.06);
     const footA = extrude(s, 0.12, MAT.steelDark, 0.015), footC = extrude(s, 0.11, MAT.leather, 0.01); foot.add(footA, footC);
+    const foreA = extrude(sf, 0.12, MAT.steel, 0.015), foreC = extrude(sf, 0.11, MAT.leather, 0.01); ball.add(foreA, foreC);
     const toe = [];
-    for (let i = 0; i < 3; i++) { const l = mesh(new THREE.CylinderGeometry(0.062, 0.066, 0.035, 12, 1, false, -Math.PI / 2, Math.PI), MAT.steel); l.rotation.z = Math.PI / 2 - 0.25 - i * 0.12; l.position.set(0.06 + i * 0.045, 0.0 - i * 0.012, 0); l.scale.set(1, 1, 0.95); foot.add(l); toe.push(l); }
-    return { hip, knee, foot, armor: [thighA, shinA, kneeCap, footA, kneeWing, kneeStud, greaveRim, thighRim, ...toe], cloth: [thighC, shinC, footC] };
+    for (let i = 0; i < 3; i++) { const l = mesh(new THREE.CylinderGeometry(0.062, 0.066, 0.035, 12, 1, false, -Math.PI / 2, Math.PI), MAT.steel); l.rotation.z = Math.PI / 2 - 0.25 - i * 0.12; const x = 0.06 + i * 0.045, y = 0.0 - i * 0.012;
+      if (x > BALL - 0.02) { l.position.set(x - BALL, y + 0.06, 0); ball.add(l); } else { l.position.set(x, y, 0); foot.add(l); } l.scale.set(1, 1, 0.95); toe.push(l); }
+    return { hip, knee, foot, ball, armor: [thighA, shinA, kneeCap, footA, foreA, kneeWing, kneeStud, greaveRim, thighRim, ...toe], cloth: [thighC, shinC, footC, foreC] };
   };
   parts.legF = leg(1); parts.legB = leg(-1);
   // 胴: 胸当て（回転体を前後につぶす）と草摺
@@ -234,8 +238,10 @@ export function poseKnight(model, p, time, weapon, pose) {
     const c = MOOD_EYE[P.mood] || MOOD_EYE.calm; if (q.eyeGlow.material.userData.c !== c) { q.eyeGlow.material.color.set(c === MOOD_EYE.calm ? 0xa8dcff : c); q.eyeGlow.material.userData.c = c; } } // のぞき穴の光の色（喜び・勝ち 金・構え 橙・痛み 暗い）
   if (q.mouthB) { const m = P.mouth || 0; q.mouthB.scale.set(0.5 + 0.4 * m, 0.25 + 1.1 * m, 1.2); }
   // 脚・腕（角度は「真下 0・前 +」。three の z 回転は反時計回りが + なので、そのまま前へ振れる）
-  q.legF.hip.rotation.z = P.legF[0] + P.lean * 0; q.legF.knee.rotation.z = -P.legF[1]; q.legF.foot.rotation.z = P.legF[1] - P.legF[0] - (P.ankF || 0);
-  q.legB.hip.rotation.z = P.legB[0]; q.legB.knee.rotation.z = -P.legB[1]; q.legB.foot.rotation.z = P.legB[1] - P.legB[0] - (P.ankB || 0);
+  q.legF.hip.rotation.z = P.legF[0] + P.lean * 0; q.legF.knee.rotation.z = -P.legF[1];
+  q.legB.hip.rotation.z = P.legB[0]; q.legB.knee.rotation.z = -P.legB[1];
+  for (const [L, a, fl] of [[q.legF, P.ankF, P.flexF], [q.legB, P.ankB, P.flexB]]) { const F = footFlex(a || 0, fl || 0); // かかとを上げた足は母指球で折り、つま先の板は床に平ら
+    L.foot.rotation.z = (L === q.legF ? P.legF[1] - P.legF[0] : P.legB[1] - P.legB[0]) - F.rear; if (L.ball) { L.ball.rotation.z = F.rear - F.fore; L.ball.position.x = F.len; } }
   // 腕は胴の中で付いているので、胴の傾きを打ち消して世界基準の角度にする
   q.armF.sh.rotation.z = P.armF[0] + P.lean; q.armF.el.rotation.z = -P.armF[1];
   q.armF.sh.rotation.x = 0.5 * Math.min(1, Math.max(0, (P.armF[0] - 1.8) / 1)); // 頭より上へ上げた腕（喜び・勝ち）は手前へ開く（横のカメラで頭と重ならない）

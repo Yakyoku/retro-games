@@ -1,7 +1,7 @@
 // 月影の魔城 — 2D の人物と魔物（作り直し版）
 // 方針: 線の棒ではなく「先細りの丸い手足」と「曲面の鎧板」で形を作り、3 段の陰影＋月光の縁取り（リムライト）＋鏡面の光で立体感を出す。
 // 座標: 1u = 1 タイル、原点は足元中央、y 上、x は向いている方向が +（呼ぶ側で変換済み）。
-import { knightPose, knightJoints, BONES, enemyAnim, ANTIC, beastLegs, beastLegJoints, bipedLegs, BIPED, footPts, FACE_MOOD, MOOD_EYE } from '../shared/anim.js';
+import { knightPose, knightJoints, BONES, footFlex, enemyAnim, ANTIC, beastLegs, beastLegJoints, bipedLegs, BIPED, footPts, FACE_MOOD, MOOD_EYE } from '../shared/anim.js';
 import { drawPixelKnight, drawPixelKnightBare } from './pixelknight.js';
 import { PIXEL_ENEMY, setEnemyTint } from './pixelenemy.js';
 // 魔物をドット絵で描くか（設定「キャラの絵」= save.knightArt に合わせて render.js が毎フレーム決める）
@@ -161,11 +161,16 @@ function leg(ctx, hip, L, armor, back, P) {
   if (armor) cop(ctx, knee[0] + 0.035, knee[1] + 0.01, back ? 0.07 : 0.085, back ? STEEL_D : STEEL);
   // 足（鎧は 3 枚の板の靴、鎧なしは革の長靴）
   // 足首の角度（P.ankF/ankB、+ でつま先が下がる）で足首を中心に回して描く
-  const ank = (back ? P.ankB : P.ankF) || 0;
-  ctx.save(); ctx.translate(foot[0], foot[1]); ctx.rotate(-ank); ctx.translate(-foot[0], -foot[1]);
-  const fx = foot[0], fy = foot[1];
-  ctx.beginPath(); ctx.moveTo(fx - 0.1, fy + 0.07); ctx.quadraticCurveTo(fx + 0.05, fy + 0.1, fx + 0.14, fy + 0.04); ctx.quadraticCurveTo(fx + 0.23, fy + 0.0, fx + 0.22, fy - 0.045); ctx.lineTo(fx - 0.11, fy - 0.05); ctx.closePath();
-  finish(ctx, lit(ctx, fx, fy + 0.1, fx, fy - 0.05, armor ? (back ? STEEL_D : STEEL) : '#4a2e1a', 0.5, 0.6));
+  // かかとを上げた足（P.flexF/flexB）は母指球で折り、前の板（つま先）は床に平らに残す（anim.js の footFlex）
+  const FF = footFlex((back ? P.ankB : P.ankF) || 0, (back ? P.flexB : P.flexF) || 0);
+  ctx.save(); ctx.translate(foot[0], foot[1]); ctx.rotate(-FF.rear); ctx.translate(-foot[0], -foot[1]);
+  const fx = foot[0], fy = foot[1], col = armor ? (back ? STEEL_D : STEEL) : '#4a2e1a', bx = fx + FF.len;
+  // 前の板（母指球から先）: 母指球の足の裏を軸に、後ろの板との角度の差だけ戻す
+  ctx.save(); ctx.translate(bx, fy - 0.05); ctx.rotate(FF.rear - FF.fore); ctx.translate(-bx, -(fy - 0.05));
+  ctx.beginPath(); ctx.moveTo(bx - 0.03, fy + 0.07); ctx.quadraticCurveTo(bx + 0.02, fy + 0.07, bx + 0.02, fy + 0.04); ctx.quadraticCurveTo(bx + 0.11, fy + 0.0, bx + 0.1, fy - 0.045); ctx.lineTo(bx - 0.03, fy - 0.05); ctx.closePath();
+  finish(ctx, lit(ctx, fx, fy + 0.1, fx, fy - 0.05, col, 0.5, 0.6)); ctx.restore();
+  ctx.beginPath(); ctx.moveTo(fx - 0.1, fy + 0.07); ctx.quadraticCurveTo(fx + 0.05, fy + 0.1, bx + 0.0, fy + 0.07); ctx.lineTo(bx + 0.01, fy - 0.05); ctx.lineTo(fx - 0.11, fy - 0.05); ctx.closePath();
+  finish(ctx, lit(ctx, fx, fy + 0.1, fx, fy - 0.05, col, 0.5, 0.6));
   if (armor) { ctx.strokeStyle = 'rgba(10,13,24,0.5)'; ctx.lineWidth = 0.015; for (const d of [0.03, 0.1]) { ctx.beginPath(); ctx.moveTo(fx + d, fy + 0.07); ctx.lineTo(fx + d + 0.03, fy - 0.04); ctx.stroke(); } }
   ctx.restore();
 }

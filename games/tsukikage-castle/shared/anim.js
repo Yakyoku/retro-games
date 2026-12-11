@@ -108,6 +108,14 @@ function ikLeg(hx, hy, tx, ty) {
   return [thigh, knee];
 }
 const TOE = 0.2;
+// 母指球（足首から前へ BALL）。かかとを上げても足の指は床に平らに残り、足は母指球で折れる（描画だけ。つま先の先端の位置は TOE で決めたまま）
+export const BALL = 0.12;
+// 足首角 ank（+ でつま先が下）と折れの重み flex（0〜1）から、後ろの板（足首〜母指球）の角度 rear・長さ len と前の板（母指球〜つま先）の角度 fore
+export function footFlex(ank, flex) {
+  if (!(ank > 0) || !(flex > 0)) return { rear: ank, len: BALL, fore: ank };
+  const k = Math.min(1, flex), dx = TOE * Math.cos(ank) - (TOE - BALL), dy = TOE * Math.sin(ank); // つま先の先端は床の同じ所、前の板は平ら → 母指球はつま先から (TOE − BALL) 後ろの床
+  return { rear: lerp(ank, Math.atan2(dy, dx), k), len: lerp(BALL, Math.hypot(dx, dy), k), fore: lerp(ank, 0, k) };
+}
 const IDLE_FX = [legEnd(0.04, BONES.thigh + BONES.shin + BONES.foot, [0.08, 0.05])[0], legEnd(-0.04, BONES.thigh + BONES.shin + BONES.foot, [-0.08, 0.05])[0]]; // 待機の足首の前後位置 // 足首からつま先まで（かかとを上げるときはつま先を支点にする）
 // しゃがみの釣り合い: 足首は待機と同じ床の位置（IDLE_FX）に置いたまま、腰を後ろへ引いて（hipX）体の重心（人の部位の重さ）を両足のまん中に載せる。
 // 前へかがむぶん腰が後ろへ出る（人のしゃがみと同じ）。脚は腰の位置から足首へ 2 本の骨の逆運動学で解く
@@ -129,7 +137,7 @@ export const HEEL = { throwK: 7, throwMax: 0.55, brave: 0.4, crouch: 0.55 };
 function heelUp(P, key, r) {
   if (!(r > 0)) return;
   const k = key === 'legF' ? 0 : 1, hx = (P.hipX || 0) + (k ? -0.04 : 0.04);
-  P[key] = ikLeg(hx, P.hipY + P.bob, IDLE_FX[k] + TOE * (1 - Math.cos(r)), BONES.foot + TOE * Math.sin(r)); P[k ? 'ankB' : 'ankF'] = r;
+  P[key] = ikLeg(hx, P.hipY + P.bob, IDLE_FX[k] + TOE * (1 - Math.cos(r)), BONES.foot + TOE * Math.sin(r)); P[k ? 'ankB' : 'ankF'] = r; P[k ? 'flexB' : 'flexF'] = 1;
 }
 function plantRun(P, half, v, ank = 0) {
   if (v < STEP_U || v > PLANT_END) return;
@@ -142,7 +150,7 @@ function plantRun(P, half, v, ank = 0) {
   const w = ease(Math.min((v - STEP_U) / 0.02, (PLANT_END - v) / 0.06, 1)), a = P[key];
   P[key] = [lerp(a[0], thigh, w), lerp(a[1], knee, w)];
   // 脚が届かず足首が持ち上がりきらないところでは、足首の高さに合わせてかかとの角度を決め、つま先を床から下へ入れない
-  if (lift > 0) { const ay = legEnd(hx, hy, P[key])[1], need = Math.asin(Math.max(0, Math.min(1, (ay - BONES.foot) / TOE))), k2 = half ? 'ankB' : 'ankF'; P[k2] = lerp(P[k2], Math.min(P[k2], need), w); }
+  if (lift > 0) { const ay = legEnd(hx, hy, P[key])[1], need = Math.asin(Math.max(0, Math.min(1, (ay - BONES.foot) / TOE))), k2 = half ? 'ankB' : 'ankF'; P[k2] = lerp(P[k2], Math.min(P[k2], need), w); P[half ? 'flexB' : 'flexF'] = w; } // 蹴り出しも母指球で折る
 }
 // 壁を押す（走っている向きの壁に当たって進めない間。core の p.pushK が 0→1 に寄る）: 体を前へ倒し、両手の平を壁（体の中心から 0.31u）に当て、
 // 前の足は腰の下で曲げ、後ろの足はかかとを上げて伸ばして踏ん張る。両手・両足は逆運動学で壁と床に置き、力むように小さく揺らす
@@ -307,7 +315,7 @@ export function mouthK(p, te, time) {
 }
 export function knightPose(p, time) {
   const P = { lean: 0, head: 0, bob: 0, hipY: BONES.thigh + BONES.shin + BONES.foot, armF: [0.1, -0.3], armB: [-0.1, -0.3], legF: [0, 0], legB: [0, 0],
-    ankF: 0, ankB: 0, blink: 0, cape: 0.25, crouch: 0, climb: false, back: false, dead: 0, hurt: 0, throwK: 0, plume: 0, squash: 1, mood: 'calm', win: 0, twist: 0, pelvis: 0, hipX: 0, peek: 0, sneeze: 0, rest: 0, landRun: 0, sad: 0 };
+    ankF: 0, ankB: 0, blink: 0, cape: 0.25, crouch: 0, climb: false, back: false, dead: 0, hurt: 0, throwK: 0, plume: 0, squash: 1, mood: 'calm', win: 0, twist: 0, pelvis: 0, hipX: 0, peek: 0, sneeze: 0, rest: 0, landRun: 0, sad: 0, flexF: 0, flexB: 0 };
   const st = p.state;
   const te = p.throwT > 0 ? THROW_T - p.throwT : -1;            // 投げてからの経過秒（-1 は投げていない）
   const throwK = te >= 0 ? Math.max(0, 1 - te / 0.07) : 0;         // 手に武器が見える間（振り抜くまで）
@@ -542,7 +550,7 @@ export function smoothPose(prev, target, dt, p) {
     for (const [key, hx] of [['legF', 0.04], ['legB', -0.04]]) { const a = legEnd(hx + (target.hipX || 0), ty, target[key]);
       const ak = key === 'legF' ? 'ankF' : 'ankB';
       if (a[1] < BONES.foot + 0.005) { prev[key] = ikLeg(hx + (prev.hipX || 0), hy, a[0], BONES.foot); prev[ak] = target[ak] || 0; }
-      else if (target[ak] > 0) { prev[key] = ikLeg(hx + (prev.hipX || 0), hy, a[0], a[1]); prev[ak] = target[ak]; } } // かかとを上げた足もつま先が床の同じ所に残るよう、目標の足首の位置と角度に合わせる
+      else if (target[ak] > 0) { prev[key] = ikLeg(hx + (prev.hipX || 0), hy, a[0], a[1]); prev[ak] = target[ak]; prev[key === 'legF' ? 'flexF' : 'flexB'] = target[key === 'legF' ? 'flexF' : 'flexB'] || 0; } } // かかとを上げた足もつま先が床の同じ所に残るよう、目標の足首の位置と角度に合わせる
     prev._rest = feetNow(); prev._restF = f; return prev;
   }
   // ⑤その場に着地した直後（待機・前が宙・LAND_FIX 秒）: 目標で床にある足首を床の位置へ合わせる。宙で前へ出していた足（LAND_NEAR 以内）はそのまま床に、

@@ -150,6 +150,8 @@ export function bootKind(P, leg) {
   // 足首の角度があればそれで決める（anim.js の ankF/ankB: + でつま先が下がる）
   if ((P.rev || 0) > 0.3 && leg === P.legB) return 'toe'; // 切り返しの踏ん張り: 後ろの足はつま先を床に立てて蹴り返す
   const ank = leg === P.legF ? P.ankF : leg === P.legB ? P.ankB : null;
+  const flex = leg === P.legF ? P.flexF : leg === P.legB ? P.flexB : 0;
+  if (ank > 0.3 && flex > 0.5) return 'toe'; // 立っている間にかかとを上げた足（投げ・構え・しゃがみ）は母指球で立つ靴
   if (ank != null && P.runK != null) return ank > 0.3 ? 'toe' : ank < -0.15 ? 'heel' : 'flat';
   if (P.runK == null) return 'flat';
   const k = P.runK;

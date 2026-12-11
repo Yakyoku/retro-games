@@ -124,7 +124,7 @@
       "name": "動き",
       "desc": "騎士と敵の動きを 32 の観点で実測して採点（足の位置の記録・グラフ・連続撮影）。点数は対象外を除いた平均の切り捨て",
       "score": 9,
-      "reason": "対象外 7 観点を除く 25 観点の平均 9.64。10 点は方向転換・ジャンプ着地・反応と重さ・カメラ・揺れ物・足音タイミング・重心・接触・待機・つなぎ・物とのやりとり・上下半身連動・アニメ原則・個性・喜怒哀楽・視線の 16 観点、ほか 9 点。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・land-weight・land-reach・rev-pixel・throw-com・stop-steps・land-run・hit-dir・run-stride・land-idle・boss-gait・emotes-armor・pickup-grab・enemy-quirk・hit-knock・beast-joints・floor-steps・cam-follow・cape-3d・emote-sad・enemy-gaze・crouch-heel",
+      "reason": "対象外 7 観点を除く 25 観点の平均 9.68。10 点は方向転換・ジャンプ着地・反応と重さ・カメラ・揺れ物・足音タイミング・重心・接触・待機・つなぎ・物とのやりとり・上下半身連動・アニメ原則・個性・喜怒哀楽・視線・足首つま先の 17 観点、ほか 9 点。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・land-weight・land-reach・rev-pixel・throw-com・stop-steps・land-run・hit-dir・run-stride・land-idle・boss-gait・emotes-armor・pickup-grab・enemy-quirk・hit-knock・beast-joints・floor-steps・cam-follow・cape-3d・emote-sad・enemy-gaze・crouch-heel・toe-flex",
       "plan": [
         "牙獣の肩甲骨・骨盤の回転と駆け足の背骨の曲がり",
         "10 点へ: 各観点の残りの差（各 reason の「残り」）を一つずつ詰める"
@@ -233,10 +233,10 @@
         },
         {
           "name": "足首つま先",
-          "score": 9,
-          "reason": "走りの足首の角度を anim.js に入れ（ankF/ankB）、前の脚はつま先を上げてかかとから着き、接地中は平ら、蹴り出しでかかとが上がる（つま先を支点に足首を持ち上げる）。後ろの脚は離れた直後につま先が下を向き、振り出しで戻す。半周期の端で角度が飛ばず、どの瞬間もつま先が床より下に入らない（tests/movement.test.js）。3D は足の回転、2D ベクターは足首を中心に靴を回し、ドット絵は同じ角度で つま先・かかと・平らの靴を選ぶ（ankle）。宙でも足首が動く（anim.js の AIR_ANK）: 上がる間は力を抜いてつま先が下がり（前 0.35・後ろ 0.5）、落ちる間は速さ 8u/s までにつま先を上げて（前 −0.15）かかとから受ける用意をする。着地の間は足が床に平らでつま先は床に入らない。tests/movement.test.js「足首つま先（宙）」、air-ankle に 2D ドット・ベクター・3D の 4 コマ。立っている間も前へ乗るとかかとが浮く（anim.js の heelUp・HEEL: 立ち投げの振り抜きで重心が前の足へ移る間は後ろの足のかかとを最大 0.55rad、ボス戦の構えは 0.4rad 上げ、つま先は床の同じ所に残す。補間で脚と足首の進み方がずれてもつま先が床に入らないよう、待機でかかとを上げている足の足首角は描く足首の高さから決め直す＝smoothPose の⑦）。tests/movement.test.js の「重心（投げ・壁押し）」「喜怒哀楽」でつま先が床の同じ所・かかとが 4〜5cm 浮くのを確かめる（heel-lift）。しゃがみは沈むにつれて後ろの足のかかとを 0.55rad 上げて母指球に乗り（つま先は床の同じ所、立ち上がりで下ろす。smoothPose の③が目標の足首の位置と角度に合わせる）、テスト「重心（しゃがみ）」でつま先が床・滑らない・かかとが 9cm 上がるのを確かめる（crouch-heel）。残り: 足の指の付け根の曲がりはない（かかとを上げると足の裏全体が傾く）",
+          "score": 10,
+          "reason": "走りの足首の角度を anim.js に入れ（ankF/ankB）、前の脚はつま先を上げてかかとから着き、接地中は平ら、蹴り出しでかかとが上がる（つま先を支点に足首を持ち上げる）。後ろの脚は離れた直後につま先が下を向き、振り出しで戻す。半周期の端で角度が飛ばず、どの瞬間もつま先が床より下に入らない（tests/movement.test.js）。3D は足の回転、2D ベクターは足首を中心に靴を回し、ドット絵は同じ角度で つま先・かかと・平らの靴を選ぶ（ankle）。宙でも足首が動く（anim.js の AIR_ANK）: 上がる間は力を抜いてつま先が下がり（前 0.35・後ろ 0.5）、落ちる間は速さ 8u/s までにつま先を上げて（前 −0.15）かかとから受ける用意をする。着地の間は足が床に平らでつま先は床に入らない。tests/movement.test.js「足首つま先（宙）」、air-ankle に 2D ドット・ベクター・3D の 4 コマ。立っている間も前へ乗るとかかとが浮く（anim.js の heelUp・HEEL: 立ち投げの振り抜きで重心が前の足へ移る間は後ろの足のかかとを最大 0.55rad、ボス戦の構えは 0.4rad 上げ、つま先は床の同じ所に残す。補間で脚と足首の進み方がずれてもつま先が床に入らないよう、待機でかかとを上げている足の足首角は描く足首の高さから決め直す＝smoothPose の⑦）。tests/movement.test.js の「重心（投げ・壁押し）」「喜怒哀楽」でつま先が床の同じ所・かかとが 4〜5cm 浮くのを確かめる（heel-lift）。しゃがみは沈むにつれて後ろの足のかかとを 0.55rad 上げて母指球に乗り（つま先は床の同じ所、立ち上がりで下ろす。smoothPose の③が目標の足首の位置と角度に合わせる）、テスト「重心（しゃがみ）」でつま先が床・滑らない・かかとが 9cm 上がるのを確かめる（crouch-heel）。足は母指球（足首から前へ 12cm）で前後 2 枚に折れる（anim.js の footFlex・BALL）: かかとが上がる間は前の板（つま先）が床に平らに残り、後ろの板だけが傾く。立ち投げ・構え・しゃがみ・走りの蹴り出しで効き、3D は足を 2 つの部品に分けて母指球を軸に回し、2D ベクターは靴を 2 枚に描き、ドット絵はかかとが上がって指が曲がるとき つま先立ちの靴を選ぶ。tests/movement.test.js「足首つま先（母指球で折れる）」でつま先の板が床に平ら・母指球が床から離れない・走りの蹴り出しでも折れるのを確かめる（toe-flex）",
           "updated": "2026-12-11",
-          "plan": "足の指の付け根で曲げる（つま先の板を床に平らに残す）"
+          "plan": "10 点（実機で見る場合は、しゃがみと立ち投げで後ろの足の指が床に平らに残るかを確かめる）"
         },
         {
           "name": "喜怒哀楽",
@@ -3965,6 +3965,24 @@
     {
       "at": "2026-12-11T16:45:00Z",
       "note": "動き: しゃがみで後ろのかかとを上げる（つま先は床のまま）。足首つま先は指の曲がりが無いので 9 のまま、平均 9.64",
+      "scores": {
+        "character": 10,
+        "art": 10,
+        "feel": 10,
+        "motion": 10,
+        "level": 10,
+        "enemies": 10,
+        "sound": 8,
+        "ui": 10,
+        "input": 10,
+        "vr": 9,
+        "perf": 9,
+        "movement": 9
+      }
+    },
+    {
+      "at": "2026-12-11T17:50:00Z",
+      "note": "動き: 足を母指球で前後 2 枚に折る（かかとが上がってもつま先の板は床に平ら）。足首つま先 9→10、平均 9.68",
       "scores": {
         "character": 10,
         "art": 10,

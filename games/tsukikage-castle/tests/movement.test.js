@@ -1071,3 +1071,23 @@ test('視線（雑魚が目で追う）: 二本足の雑魚は前にいる騎士
   }
   const imp = { type: 'imp', x: 0, y: 0, face: 1 }; run(imp, 3, 2); assert.equal(imp.gaze, undefined, '二本足の 3 種だけ');
 });
+
+test('足首つま先（母指球で折れる）: かかとを上げた足は母指球で折れ、前の板（つま先）は床に平らで先端は同じ所、しゃがみ・構え・投げ・走りの蹴り出しで使う', async () => {
+  const { footFlex, BALL, BONES } = await import('../shared/anim.js');
+  for (const a of [0.1, 0.3, 0.55, 0.8]) {
+    const F = footFlex(a, 1), ay = BONES.foot + 0.2 * Math.sin(a);
+    const ball = [F.len * Math.cos(F.rear), ay - F.len * Math.sin(F.rear)], tip = [ball[0] + (0.2 - BALL) * Math.cos(F.fore), ball[1] - (0.2 - BALL) * Math.sin(F.fore)];
+    assert.ok(Math.abs(ball[1] - BONES.foot) < 1e-9 && Math.abs(F.fore) < 1e-12, `母指球は床・前の板は平ら a=${a}`);
+    assert.ok(Math.abs(tip[0] - 0.2 * Math.cos(a)) < 1e-9 && Math.abs(tip[1] - BONES.foot) < 1e-9, `つま先の先端は折らない時と同じ所 a=${a}`);
+    assert.ok(F.rear > a && F.len >= BALL, '後ろの板は足首角より立つ');
+    const N = footFlex(a, 0); assert.ok(N.rear === a && N.fore === a && N.len === BALL, '折らなければ 1 枚の板');
+  }
+  assert.deepEqual(footFlex(-0.3, 1), { rear: -0.3, len: BALL, fore: -0.3 }, 'つま先を上げる向き（着く前・かかと着き）は折らない');
+  // ポーズ: しゃがみの後ろの足は折る、待機は折らない
+  const g = createGame({ noEnemies: true, stage: 0 }); for (let i = 0; i < 400 && g.mode !== 'play'; i++) step(g, {});
+  const p = g.player; assert.equal(knightPose(p, 1).flexB, 0);
+  for (let i = 0; i < 30; i++) step(g, { down: true }); const C = knightPose(p, 1); assert.equal(p.state, 'crouch'); assert.ok(C.flexB === 1 && C.ankB > 0.5 && C.flexF === 0, 'しゃがみは後ろの足を母指球で折る');
+  // 走り: 蹴り出しで後ろへ伸びた足は折れる瞬間がある
+  for (let i = 0; i < 10; i++) step(g, {}); let seen = 0; for (let i = 0; i < 60; i++) { step(g, { right: true }); const P = knightPose(p, i * TICK); if ((P.flexF > 0.2 && P.ankF > 0.15) || (P.flexB > 0.2 && P.ankB > 0.15)) seen++; }
+  assert.ok(seen >= 4, `走りの蹴り出しで母指球に乗る ${seen} 歩`);
+});

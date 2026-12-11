@@ -120,6 +120,8 @@ export class HoldMarkers {
       c.globalCompositeOperation = 'destination-over'; c.lineWidth = w * 0.075; c.strokeStyle = 'rgba(10,14,24,0.6)'; c.beginPath(); c.arc(w / 2, h / 2, w * 0.36, 0, Math.PI * 2); c.stroke(); c.lineWidth = w * 0.03; c.beginPath(); c.arc(w / 2, h / 2, w * 0.235, 0, Math.PI * 2); c.stroke(); }, 128, 128).tex;
     const geo = new THREE.PlaneGeometry(0.15, 0.15);
     this.mesh = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff, map: tex, transparent: true, opacity: 0.95, depthWrite: false, depthTest: false, toneMapped: false }), max); // 目印は物の陰に隠さない
+    /* 343 回目: 331 回目の濃い縁どりは輪の色に関係なく同じ濃さで描かれ、薄く暗くした輪（遠い行き先・消えかけの広がる輪）が「黒いドーナツ」に見えた（タブレット縦の撮影で発見）→ 縁どり（絵の黒い部分）の濃さを輪の明るさに合わせる */
+    this.mesh.material.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n#if defined( USE_MAP ) && ( defined( USE_COLOR ) || defined( USE_INSTANCING_COLOR ) )\n diffuseColor.a *= mix(clamp(max(vColor.r, max(vColor.g, vColor.b)) * 1.15, 0.0, 1.0), 1.0, sampledDiffuseColor.r);\n#endif'); };
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 4; this.max = max;
     this.m4 = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.c = new THREE.Color();
     for (let i = 0; i < max; i++) { this.mesh.setMatrixAt(i, this.m4.makeScale(0, 0, 0)); this.mesh.setColorAt(i, this.c.set(0xffffff)); }

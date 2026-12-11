@@ -1,12 +1,12 @@
 {
- "at": "2026-12-11T05:33:37.315Z",
+ "at": "2026-12-11T06:32:55.260Z",
  "heroHeightM": 0.95,
  "walk60": {
   "slideCm": [
    1.5,
    1.6
   ],
-  "armLegCorr": -0.98,
+  "armLegCorr": -0.99,
   "headBobCm": 4,
   "stepsPerSec": 5.16,
   "strideM": 0.58,
@@ -171,9 +171,9 @@
     56
    ]
   ],
-  "blinks": 15,
+  "blinks": 17,
   "blinkIntervalS": [
-   2.58,
+   0.65,
    4.87
   ],
   "blinkDurS": 0.21,
@@ -291,9 +291,9 @@
   "settleAfterS": 0.38
  },
  "twist": {
-  "shoulderTwistDeg": 22,
-  "oppositeToLegRate": 0.87,
-  "headWorldSwingDeg": 5
+  "shoulderTwistDeg": 23,
+  "oppositeToLegRate": 0.88,
+  "headWorldSwingDeg": 8
  },
  "personality": {
   "テツ": {
@@ -673,6 +673,19 @@
    "wristBuzzReversals": 5,
    "wristBuzzDeg": 11
   }
+ },
+ "response": {
+  "leanDegAtFrame": {
+   "1": 1,
+   "2": 2.9,
+   "3": 5.3,
+   "6": 12.2,
+   "9": 15.8,
+   "20": 8.4,
+   "40": 8
+  },
+  "peakLeanDeg": 15.8,
+  "footMovesAtFrame": 1
  },
  "closeCall": {
   "normal": {

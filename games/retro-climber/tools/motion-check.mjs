@@ -312,6 +312,13 @@ const res = await page.evaluate(async () => {
       for (let i = 2; i < xs.length; i++) { const d = xs[i] - xs[i - 1]; if (d * pd < 0) sw++; pd = d; }
       return { overshootDeg: Math.round(over * 180 / Math.PI), wristBuzzReversals: sw, wristBuzzDeg: Math.round(Math.max(...xs.map(Math.abs)) * 180 / Math.PI) }; };
     out.whiff = { hit: one(false), whiff: one(true) }; }
+  // ---- 11. 操作への見た目の反応: 止まった状態から右を押したとき（論理と同じ 0.13 秒で最高速）、上体の前傾（度）がフレームごとにどう立ち上がるか。足先が 1cm 動くまでのフレーム
+  { const h = makeHero(); new THREE.Scene().add(h); h.rotation.y = Math.PI / 2; const P = (o) => o.getWorldPosition(new THREE.Vector3());
+    for (let i = 0; i < 60; i++) poseHero(h, { ...base }, 1 / 60); h.updateMatrixWorld(true); const f0 = h.userData.legs.map((l) => P(l.ft));
+    let v = 0, ph = 0, footF = 0; const lean = [];
+    for (let i = 0; i < 40; i++) { v = Math.min(3, v + 3 / 0.13 / 60); ph += v / 60 * 5.4; poseHero(h, { ...base, moving: true, speedK: v / 3, walkPhase: ph }, 1 / 60); h.updateMatrixWorld(true);
+      lean.push(Math.round(h.userData.torso.rotation.x * 1800 / Math.PI) / 10); if (!footF && Math.max(...h.userData.legs.map((l, k) => P(l.ft).distanceTo(f0[k]))) > 0.01) footF = i + 1; }
+    out.response = { leanDegAtFrame: { 1: lean[0], 2: lean[1], 3: lean[2], 6: lean[5], 9: lean[8], 20: lean[19], 40: lean[39] }, peakLeanDeg: Math.max(...lean), footMovesAtFrame: footF }; }
   // ---- 15. ぎりぎりの跳び越し（closeCall）: 越えた後 0.15 秒のひざの曲がり（度）・頭の下向き・表情、着地して止まった後の「ほっ」（上体の前への垂れ）。ふつうの跳躍と比べる
   { const B = { ...base }, D = (v) => Math.round(v * 180 / Math.PI);
     const one = (close) => { const h = makeHero(); new THREE.Scene().add(h); for (let k = 0; k < 40; k++) poseHero(h, B, 1 / 60); let kn = 0, head = 0, face = '', slump = 0;

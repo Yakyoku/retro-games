@@ -346,10 +346,13 @@ export function poseHero(h, s, dt) {
     }
     // 前傾は速さに比例（最高速で約 8°）。止まり際・切り返しは体を後ろへ反らして踏ん張る
     leanT = s.braking ? -0.2 : run ? 0.14 * (s.speedK == null ? 1 : s.speedK) : 0;
+    // 加速の大きさで前へ倒れ込む（押した瞬間に体が行き先へ傾く。最高速に乗ると起きる）。速さの変化から求め、0.05 秒でならす
+    { const sk = s.speedK == null ? (s.moving ? 1 : 0) : s.speedK, ac = dt > 0 && u.prevSk != null ? Math.max(0, Math.min(1, (sk - u.prevSk) / dt / 7.7)) : 0; u.prevSk = sk;
+      u.accK = (u.accK || 0) + (ac - (u.accK || 0)) * Math.min(1, dt / 0.05); if (run && !s.braking) leanT += 0.2 * u.accK; }
     // 肩と腰の逆ひねり: 腰（脚の付け根）は進む向きのまま、肩を前に出た脚と逆へひねる（腕の振りと同じ向き）。頭は正面を保つ
     // （腰もひねると足の滑りが 0.2〜0.3cm 増えたので、腰は回さない）
     const tw = run ? (run && RUN_IK && L[0]._hp != null ? Math.max(-1, Math.min(1, ((L[0].s < 0 ? L[0] : L[1])._hp - (L[0].s < 0 ? L[1] : L[0])._hp) / 1.3)) : Math.sin(ph)) * run : 0;   // 走りの脚（runLegs）では脚の実際の角度から
-    set(u.torso, leanT, 0.2 * tw, 0); set(u.head, run ? -0.1 : -0.08 + Math.sin(t * 0.7) * 0.04, run ? -0.15 * tw : hy + Math.sin(t * 0.45) * 0.1, 0);   // 待機中は顔をこちらへ向け、少し見上げる
+    set(u.torso, leanT, 0.2 * tw, 0, run ? 26 : 18); set(u.head, run ? -0.1 : -0.08 + Math.sin(t * 0.7) * 0.04, run ? -0.15 * tw : hy + Math.sin(t * 0.45) * 0.1, 0);   // 待機中は顔をこちらへ向け、少し見上げる
     // 待機の重心移動: 数秒ごとに片脚へ体重を移し（もう片方のひざを緩めてかかとを少し上げる）、胴を逆へ少し傾ける。
     // 周期は 2 つの正弦を重ねて毎回少しずつ変え、同じ動きの繰り返しに見せない（約 5〜9 秒で左右を行き来し、端で止まる）
     if (!run && !(s.hammer > 0) && !(s.swingT > 0) && !(s.pullT > 0) && !s.victory) {

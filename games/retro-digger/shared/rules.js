@@ -703,3 +703,18 @@ export function hopIndiv(H, G) {
   const sy = 1 + (H.sy - 1) * G.squash;
   return { ...H, lift: H.lift * G.lift, sy, sx: 1 / Math.sqrt(sy) };
 }
+
+// 12/11: 主人公の勝ちのしぐさ（以前はノズルを掲げて小さく振るだけ）。性格は「得意げで少しお調子者」:
+// しゃがんで（予備動作）→ ノズルを突き上げながら跳び上がり（伸び・行き過ぎ）→ 着地でつぶれ → 胸を張って反り、
+// ノズルを 2 回ぐいっと突き上げ、ときどき小さく跳ねる。ct はクリアからの秒。dy は上が負（主人公の 1 単位＝1 セル）
+export function cheerPose(ct) {
+  const c = Math.max(0, ct || 0), ss = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+  let dy = 0, sy = 1, rot = -0.2, lean = 0;
+  if (c < 0.12) { const k = ss(c / 0.12); sy = 1 - 0.12 * k; rot = -0.2 + 0.25 * k; lean = 0.08 * k; } // ため
+  else if (c < 0.46) { const u = (c - 0.12) / 0.34; dy = -0.34 * 4 * u * (1 - u); sy = 1 + 0.1 * Math.sin(Math.PI * u) * (u < 0.5 ? 1 : 0.4); rot = -0.2 + 0.05 - 1.6 * ss(u / 0.55); lean = -0.05 * ss(u); } // 跳ぶ・突き上げ（-1.75 まで行き過ぎ）
+  else if (c < 0.6) { const u = (c - 0.46) / 0.14; sy = 1 - 0.1 * Math.sin(Math.PI * u); rot = -1.75 + 0.4 * ss(u); lean = -0.05 - 0.05 * ss(u); } // 着地
+  else { const L = c - 0.6, cyc = L % 1.8, pump = Math.max(0, Math.sin(Math.PI * Math.min(1, (cyc % 0.45) / 0.3))) * (cyc < 0.9 ? 1 : 0);
+    rot = -1.35 - 0.3 * pump; lean = -0.1 + 0.02 * Math.sin(L * 3);
+    const hu = (cyc - 1.2) / 0.3; if (hu > 0 && hu < 1) { dy = -0.08 * 4 * hu * (1 - hu); sy = 1 + 0.04 * Math.sin(Math.PI * hu); } } // 胸を張って 2 回突き上げ、小さく跳ねる
+  return { dy, sy, sx: 1 / Math.sqrt(sy), rot, lean };
+}

@@ -1,4 +1,4 @@
-import { gaitIndiv, hopIndiv, pumpStroke, heavyStep, hopPose, hopFootSquash, hopScaled, landDust, fireLid, flail, blinkOpen, deathPose, deathFace, crushPose, emergePose, responsePose, fireGait, smokeOffset, smokeVert, heroIdle, sinkPose, smoothRange, chaserMouth, fireFace, fireAttackPose, waitIdle } from './rules.js';
+import { cheerPose, gaitIndiv, hopIndiv, pumpStroke, heavyStep, hopPose, hopFootSquash, hopScaled, landDust, fireLid, flail, blinkOpen, deathPose, deathFace, crushPose, emergePose, responsePose, fireGait, smokeOffset, smokeVert, heroIdle, sinkPose, smoothRange, chaserMouth, fireFace, fireAttackPose, waitIdle } from './rules.js';
 // 2D のキャラクター（ベクターで描く。単位は 1 セル = S）。造形はすべてこの作品のオリジナル。
 //   主人公「ポンプ隊員」: 黄色いヘルメット＋ヘッドランプ、大きな目、緑のつなぎ、背中の赤い空気タンク、手元のノズルとホース
 //   追跡型「プクモ」: ミント色の丸い体、頭に双葉の触角、大きな目と頬。通り抜け中は砂の輪郭と目と触角だけ
@@ -96,6 +96,8 @@ export function drawHero(ctx, x, y, S, st, t) {
   ctx.scale(S * 1.12, S * 1.12); // 主人公は敵より少し大きく見せる（当たり判定は同じ）
   const u = 1 / S; // 線の太さを S に合わせるため、以下は単位 1 = 1 セル
   if (st.dead) { heroDeath(ctx, st, t); ctx.restore(); return; }
+  const CP = st.cheer ? cheerPose(st.cheerT ?? 0.6 + t) : null; // 自走 168 回目: 勝ちのしぐさ（ため→跳んで突き上げ→着地→胸を張って 2 回突き上げ）
+  if (CP) { ctx.translate(0, 0.4 + CP.dy); ctx.rotate(CP.lean); ctx.scale(CP.sx, CP.sy); ctx.translate(0, -0.4); }
   const F = heroFeet(st.walk || 0, st.moving ? 0 : (st.still ?? 1));
   const ID = heroIdle(st.idle || 0, st.moving ? 0 : st.threat || 0); // 12/9: 待機のしぐさ（見回す・持ち直す・足でとんとん）。自走 143 回目: 敵が近いと身構える
   const bob = F.bob + Math.sin(t * 2.4) * 0.008 * (1 - F.k);
@@ -146,7 +148,7 @@ export function drawHero(ctx, x, y, S, st, t) {
     ctx.lineWidth = lw; ctx.strokeStyle = PAL.ink;
   }
   // ガッツポーズ（st.cheer）: 肩を軸にノズルを空へ掲げ、小さく振る
-  if (st.cheer) { ctx.save(); ctx.translate(0.24, 0.08); ctx.rotate(-1.35 + Math.sin(t * 9) * 0.15); ctx.translate(-0.24, -0.08); }
+  if (st.cheer) { ctx.save(); ctx.translate(0.24, 0.08); ctx.rotate(CP.rot); ctx.translate(-0.24, -0.08); }
   ctx.fillStyle = PAL.metal; rrect(ctx, 0.24 + push, 0.03 + armY, 0.2, 0.08, 0.03); ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#7d8592'; rrect(ctx, 0.4 + push, 0.01 + armY, 0.06, 0.12, 0.02); ctx.fill(); ctx.stroke();
   { // ノズルを持つ手: 親指をグリップにかけ、送気でぎゅっと握る

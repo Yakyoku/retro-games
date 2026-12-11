@@ -7,6 +7,6 @@ export function eyeLayout(type, portrait) {
   const eyes = FACES[type]; if (!eyes) return null;
   const two = eyes.length > 1;
   const small = type === 'scout' || type === 'diver'; // 182 回目: 目のいちばん小さい 2 種（720p で 3.1〜3.2px）は少し大きく・離す
-  const big = portrait ? 1 : small ? 1.27 : two ? 1.15 : type === 'twinM' ? 1.15 : type === 'spinner' || type === 'slicer' ? 1.6 : 1.3, spread = portrait || !two ? 1 : small ? 1.2 : 1.1;
+  const big = portrait ? 1 : small ? 1.27 : type === 'gunner' ? 1.4 /* 210 回目: ガンナーの顔は機体に対して小さく暗い紫に埋もれた（外部レビュー） */ : two ? 1.15 : type === 'twinM' ? 1.15 : type === 'spinner' || type === 'slicer' ? 1.6 : 1.3, spread = portrait || !two ? 1 : small ? 1.2 : type === 'gunner' ? 1.2 : 1.1;
   return eyes.map(([x, y, r]) => [x * spread, y, r * big]);
 }

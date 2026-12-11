@@ -1,6 +1,6 @@
 {
   "game": "月影の魔城",
-  "updated": "2026-12-11T01:23:48Z",
+  "updated": "2026-12-11T02:25:20Z",
   "method": "headless Chromium（Playwright・GPU なしの描画）で公開物と同じビルドを開き、キーボードで実際に遊び（右へ進みながら跳ぶ・投げる 20 秒）、6 ステージ・ボス戦・iPad 相当の画面・3D 版を撮影して確かめた。自動テスト 21 件も毎回実行する。",
   "criteria": [
     {
@@ -124,7 +124,7 @@
       "name": "動き",
       "desc": "騎士と敵の動きを 32 の観点で実測して採点（足の位置の記録・グラフ・連続撮影）。点数は対象外を除いた平均の切り捨て",
       "score": 9,
-      "reason": "対象外 7 観点を除く 25 観点の平均 9.16。10 点は反応と重さ・カメラ・揺れ物・足音タイミングの 4 観点、ほか 9 点。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・land-weight・stop-steps・land-run・hit-dir・run-stride・land-idle・boss-gait・emotes-armor・pickup-grab・enemy-quirk・hit-knock・beast-joints・floor-steps・cam-follow・cape-3d",
+      "reason": "対象外 7 観点を除く 25 観点の平均 9.20。10 点はジャンプ着地・反応と重さ・カメラ・揺れ物・足音タイミングの 5 観点、ほか 9 点。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・land-weight・land-reach・stop-steps・land-run・hit-dir・run-stride・land-idle・boss-gait・emotes-armor・pickup-grab・enemy-quirk・hit-knock・beast-joints・floor-steps・cam-follow・cape-3d",
       "plan": [
         "牙獣の肩甲骨・骨盤の回転と駆け足の背骨の曲がり",
         "10 点へ: 各観点の残りの差（各 reason の「残り」）を一つずつ詰める"
@@ -154,8 +154,8 @@
         },
         {
           "name": "ジャンプ着地",
-          "score": 9,
-          "reason": "放物線の当てはめ誤差 1.27cm・頂点 1.62u。沈み込みは落ちてきた速さに比例（landK 0.3〜1.5）、揺り戻しあり（land-overshoot）。走りへの着地は 1 コマ 9cm までで足を合わせる（land-run）。その場の着地は描く前の補間で足が 5 コマ 3.3cm 浮いたまま沈み、後ろへたたんだ足が床を引きずっていた → smoothPose の⑤で前の足は着いた所で床に・後ろの足は 0.14 秒の弧（4cm）で立ち位置へ置き、着地の瞬間に落ちる速さの 35% を腰のばねへ引き継いで体が空中で急に止まらない（浮き 3.3→0cm・床の上の滑り 0、tests の「ジャンプ着地（その場）」、land-idle）。残り: 踏み切りは伸びだけで溜めのコマはない（操作の遅れを作らないため）・着地の手前で脚を床へ伸ばす準備（床までの距離を見て）はない",
+          "score": 10,
+          "reason": "放物線の当てはめ誤差 1.27cm・頂点 1.62u。沈み込みは落ちてきた速さに比例（landK 0.3〜1.5）、揺り戻しあり（land-overshoot）。走りへの着地は 1 コマ 9cm までで足を合わせる（land-run）。その場の着地は描く前の補間で足が 5 コマ 3.3cm 浮いたまま沈み、後ろへたたんだ足が床を引きずっていた → smoothPose の⑤で前の足は着いた所で床に・後ろの足は 0.14 秒の弧（4cm）で立ち位置へ置き、着地の瞬間に落ちる速さの 35% を腰のばねへ引き継いで体が空中で急に止まらない（浮き 3.3→0cm・床の上の滑り 0、tests の「ジャンプ着地（その場）」、land-idle）。着く前の準備: core が落ちる間の床までの高さ p.floorD を持ち、anim.js の reachK が床に着くまでの時間（高さ÷落ちる速さ）0.13 秒前から膝を抱えた形を床へ伸ばした脚（前の脚は少し前・後ろはほぼ真下・つま先を上げてかかとから）と前へ開いた腕へ寄せる。高さでなく時間で決めるので、普通のジャンプでも 6u からでも 7〜8 コマ前から入り、着く直前に伸びきる（膝 0.60→0.46）。床の無い穴の上・上がる間は入らない。tests の「ジャンプ着地（着く前の準備）」、2D・3D で落ちる途中と着く直前を撮影（land-reach）。踏み切りの溜めは操作の遅れになるので入れない（伸び→縮みの対比は jumpKick で出す）",
           "updated": "2026-12-10"
         },
         {
@@ -306,7 +306,7 @@
           "reason": "泳ぎがない（水は落ちると死ぬ）。空を飛ぶのは夜魔だけで、羽ばたきは別の観点で見る"
         }
       ],
-      "updated": "2026-12-11T01:23:48Z"
+      "updated": "2026-12-11T02:25:20Z"
     }
   ],
   "weekend": [
@@ -3688,6 +3688,24 @@
     {
       "at": "2026-12-11T01:23:48Z",
       "note": "動き: 3D の土ぼこりを光らない丸い粒にして見えるように、高い所からの着地で落ちた高さに応じて画面が沈んで戻るように。反応と重さ 9→10、平均 9.16 で 9 のまま",
+      "scores": {
+        "character": 10,
+        "art": 10,
+        "feel": 10,
+        "motion": 10,
+        "level": 10,
+        "enemies": 10,
+        "sound": 8,
+        "ui": 10,
+        "input": 10,
+        "vr": 9,
+        "perf": 9,
+        "movement": 9
+      }
+    },
+    {
+      "at": "2026-12-11T02:25:20Z",
+      "note": "動き: 床に着く 0.13 秒前から脚を床へ伸ばす着地の準備（床までの時間で決める）。ジャンプ着地 9→10、平均 9.20 で 9 のまま",
       "scores": {
         "character": 10,
         "art": 10,

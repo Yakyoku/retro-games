@@ -823,3 +823,24 @@ test('反応と重さ（着地の重さ）: 普通のジャンプの着地では
   assert.ok(Math.abs(high.peak - high.a) < 0.01 && high.at > 0.02 && high.at < THUMP_T / 2, `沈みきりは前半 ${high.at.toFixed(3)}s`);
   assert.equal(high.left, 0, '0.2 秒で戻る');
 });
+
+test('ジャンプ着地（着く前の準備）: 床に着く 0.13 秒前から脚を床へ伸ばし（膝を伸ばし・つま先を上げる）、着いた瞬間の足首の跳びが小さくなる。床の無い所（穴）では準備しない', async () => {
+  const { PoseTrack, reachK, REACH } = await import('../shared/anim.js');
+  const run = (h, off) => {
+    const g = createGame({ noEnemies: true, stage: 0 }); for (let i = 0; i < 400 && g.mode !== 'play'; i++) step(g, {});
+    const T = new PoseTrack(TICK), p = g.player; for (let i = 0; i < 30; i++) { step(g, {}); T.tick(p); }
+    if (h) { p.y += h; p.vy = 0; p.ground = false; p.state = 'fall'; } else step(g, { jump: true });
+    const rec = []; let n = 0;
+    while (n++ < 300) { step(g, { jump: !h && n < 20 }); const fd = p.floorD; if (off && !p.ground) p.floorD = 9; const rk = reachK(p); T.tick(p); p.floorD = fd; const P = T.pose(1), J = knightJoints(P, 1);
+      rec.push({ ground: p.ground, rk, knee: P.legF[1], ank: Math.min(J.legF[1][1], J.legB[1][1]), tc: p.ground ? 0 : p.floorD / -p.vy }); if (p.ground) break; }
+    return rec;
+  };
+  for (const h of [0, 3, 6]) {
+    const on = run(h, false), off = run(h, true), a = on[on.length - 2], b = off[off.length - 2], first = on.findIndex((r) => r.rk > 0);
+    assert.ok(first >= 0 && on[first].tc < REACH.t + 1e-9 && on.length - 1 - first >= 6 && on.length - 1 - first <= 9, `${h}: 準備は ${on.length - 1 - first} コマ前から`);
+    assert.ok(a.rk > 0.9 && a.knee < b.knee - 0.1, `${h}: 着く直前の膝 ${a.knee.toFixed(2)}（準備なし ${b.knee.toFixed(2)}）`);
+    const land = on[on.length - 1].ank; assert.ok(Math.abs(a.ank - land) < Math.abs(b.ank - land) - 0.008, `${h}: 足首の跳び ${((a.ank - land) * 104).toFixed(1)}cm（準備なし ${((b.ank - land) * 104).toFixed(1)}cm）`);
+  }
+  assert.equal(reachK({ state: 'fall', vy: -8, floorD: 9 }), 0, '床の無い所では準備しない');
+  assert.equal(reachK({ state: 'jump', vy: 5, floorD: 0.1 }), 0, '上がっている間は準備しない');
+});

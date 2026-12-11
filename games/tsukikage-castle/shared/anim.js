@@ -172,6 +172,14 @@ function revPose(P, p) {
 }
 export const AIR_ANK = { upF: 0.35, upB: 0.5, fallF: [0.3, -0.15], fallB: [0.4, -0.05] };
 // 踏み切りの蹴りの強さ（1→0）。地面から跳んだ（前の状態が走り・待機・しゃがみ）ときだけ、跳んでから 0.12 秒は 1、続く 0.15 秒で 0 へ
+// 着地の準備: 落ちる間、床に着くまでの時間（床までの高さ ÷ 落ちる速さ）が REACH.t 秒を切ると、膝を抱えた形から脚を床へ伸ばし
+// （前の脚は少し前・後ろの脚はほぼ真下）、つま先を上げてかかとから受ける形へ寄せる。床に着く瞬間に伸びきり、そこから着地の沈みを膝で受ける。
+// 高さでなく時間で決めるので、普通のジャンプでも高い所からでも同じ 8 コマほど前から準備に入る
+export const REACH = { t: 0.13, legF: [0.28, 0.3], legB: [-0.12, 0.2], ankF: -0.2, ankB: -0.1, arm: 0.35 } // 足首は宙の落ちる形（AIR_ANK.fall の速い側）よりさらにつま先を上げる;
+export function reachK(p) {
+  const vy = p.vy || 0; if (vy >= -1 || !(p.state === 'fall' || p.state === 'jump')) return 0;
+  const tc = (p.floorD ?? 9) / -vy; return tc >= REACH.t ? 0 : ease(1 - tc / REACH.t);
+}
 export const JUMP_KICK = { legB: [-0.32, 0.04], legF: [1.25, 1.6], armF: [2.4, -0.25], armB: [1.7, -0.35], ankB: 0.95, lean: 0.12, cape: 0.7 };
 export const KICK_ARM_IN = 0.05;
 // 喜怒（兜でも体で見せる）: 拾った瞬間の喜び（JOY_T 秒、前の腕を突き上げて 2 回弾ませる）と、ボス戦の待機の構え（core の p.braveK）
@@ -292,6 +300,13 @@ export function knightPose(p, time) {
       const ak = kick * ease(Math.min(1, (p.st ?? 1) / KICK_ARM_IN)); // 腕は走りのどの振りからでも 0.05 秒かけて振り上げに入る（後ろへ振っていた腕が 1 コマで飛ばない）
       P.armF = [lerp(P.armF[0], K.armF[0], ak), lerp(P.armF[1], K.armF[1], ak)]; P.armB = [lerp(P.armB[0], K.armB[0], ak), lerp(P.armB[1], K.armB[1], ak)];
       P.ankB = lerp(P.ankB, K.ankB, kick); P.lean = lerp(P.lean, K.lean, kick); P.cape = lerp(P.cape, K.cape, kick); P.kick = kick;
+    }
+    const rk = reachK(p);
+    if (rk > 0) {
+      const R = REACH;
+      P.legF = [lerp(P.legF[0], R.legF[0], rk), lerp(P.legF[1], R.legF[1], rk)]; P.legB = [lerp(P.legB[0], R.legB[0], rk), lerp(P.legB[1], R.legB[1], rk)];
+      P.ankF = lerp(P.ankF, R.ankF, rk); P.ankB = lerp(P.ankB, R.ankB, rk);
+      P.armF[0] += R.arm * rk; P.armB[0] -= R.arm * 0.5 * rk; P.reach = rk; // 腕を少し前へ開いて釣り合いを取る
     }
   } else if (st === 'crouch') {
     // 入る: 0.05 秒で沈み過ぎ、0.11 秒で落ち着く（キーポーズ）

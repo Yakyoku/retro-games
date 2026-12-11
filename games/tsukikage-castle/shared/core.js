@@ -374,6 +374,8 @@ function updatePlayer(g, inp, pr) {
   if (p.ground || p.vy < -P.apexVy) p.leap = false; // 頂点を過ぎたら、または着地したら通常の重力
   if (p.ground && wasAir) { p.landK = Math.max(0.3, Math.min(1.5, -vy0 / 9)); p.landD = p.landT = (0.07 + 0.05 * p.landK) / LAND_MAIN; /* 沈みから戻るまでは以前と同じ長さ、その後に揺り戻し */ emit(g, 'land', { k: p.landK, mat: floorMat(g, p) }); if (p.landK > LAND_THUMP_K) g.fx.push({ kind: 'thump', t: THUMP_T, a: landThump(p.landK) }); /* 高い所から落ちたときだけ、落ちた高さに応じて画面が沈んで戻る */ if (!inp.left && !inp.right) p.vx = 0; }
   lookAt(g, p, dt);
+  // 床までの高さ（見た目だけ）: 落ちる間、足もとの下の床（片側の足場を含む）までの距離。床が無い（穴・溶岩・水）ときは遠いとみなす
+  if (p.ground) p.floorD = 0; else { const s = surfaceBelow(g, p.x, p.y); p.floorD = s == null ? 9 : Math.max(0, p.y - s); }
   { const b = g.boss && !g.boss.dead && g.bossState === 'fight' && Math.abs(g.boss.x - p.x) < 14 ? 1 : 0; p.braveK = Math.max(0, Math.min(1, (p.braveK || 0) + (b ? 3 : -3) * dt)); } // ボス戦の構え（見た目だけ。0.33 秒で入る）
   { const push = p.ground && dir && p.hitWall === dir && !p.crouch ? 1 : 0; p.pushK = Math.max(0, Math.min(1, (p.pushK || 0) + (push ? 6 : -8) * dt)); } // 壁を押す形（見た目だけ。0.17 秒で押し、0.13 秒で戻す）
   if (p.ground) p.walkPhase += Math.min(Math.abs(p.vx) * dt, Math.abs(p.x - x0)); // 実際に進んだぶんだけ脚を回す（壁に当たって進めないときに足が床を滑らない）

@@ -82,6 +82,9 @@ namespace SkywardRuins
         const float MenuTop = 0.645f, MenuBottom = 0.07f;
         enum CardMode { Hidden, Full, Side, Strip, Column }
         const float WideHeaderH = 250, MenuW = 700;
+        // 2 段組のメニューの幅：左の段に 352 を残せる範囲で 584〜700。16:10（キャンバス 960×600）は幅 700 だと左の段が 236 しか残らず
+        // 2 段組にならなかった → 1 段組でメニューが 7 行のうち 3 行ずつ・カードも出なかった（実ビルドの撮影）。584 は縦持ちと同じ幅で、行の文字は収まる
+        static float WideMenuW(float pw) => Mathf.Clamp(pw - 24 - 352, 584, MenuW);
         CardMode cardMode = (CardMode)(-1); Vector3 cardKey = new Vector3(-1, -1, -1);
 
         void BuildCard()
@@ -112,7 +115,7 @@ namespace SkywardRuins
             if (m == CardMode.Full) { w = 300; h = 330; card.anchoredPosition = new Vector2((room - w) * 0.5f, topY - h); }
             else if (m == CardMode.Side) { w = Mathf.Min(170, room - 12); h = 200; card.anchoredPosition = new Vector2((room - w) * 0.5f, topY - h); }
             else if (m == CardMode.Strip) { w = Mathf.Min(660, pw - 32); h = Mathf.Min(150, freeBelow - 12); card.anchoredPosition = new Vector2((pw - w) * 0.5f, menuBottom - 6 - h); }
-            else { float colW = pw - MenuW - 24; w = Mathf.Min(300, colW - 16); h = Mathf.Min(330, ph - WideHeaderH - 24 - ph * MenuBottom); card.anchoredPosition = new Vector2(8 + (colW - w) * 0.5f, ph - WideHeaderH - 16 - h); }
+            else { float colW = pw - WideMenuW(pw) - 24; w = Mathf.Min(300, colW - 16); h = Mathf.Min(330, ph - WideHeaderH - 24 - ph * MenuBottom); card.anchoredPosition = new Vector2(8 + (colW - w) * 0.5f, ph - WideHeaderH - 16 - h); }
             card.sizeDelta = new Vector2(w, h);
             var pic = (RectTransform)cardImg.transform;
             bool lore = m == CardMode.Full || m == CardMode.Strip || (m == CardMode.Column && h >= 250);
@@ -146,7 +149,7 @@ namespace SkywardRuins
             var panel = UIRoot.Instance.menu.Panel;
             float menuW = panel != null ? panel.rect.width : Mathf.Min(700, pw - 16), menuH = panel != null ? panel.rect.height : 0;
             // 横長（16:9 など）は 2 段組：左に作品名・制作注記・守り手紹介、右にメニューを縦いっぱいに
-            bool w2 = !VR && pw >= ph * 1.45f && pw - MenuW - 24 >= 330;
+            bool w2 = !VR && pw >= ph * 1.45f && pw - WideMenuW(pw) - 24 >= 330;
             if (w2 != wide || new Vector2(pw, ph) != new Vector2(cardKey.x, cardKey.y)) { wide = w2; ApplyHeader(pw); ApplyMenuAnchor(); menuH = panel != null ? panel.rect.height : 0; }
             float room = (pw - menuW) * 0.5f;
             float menuBottom = ph * MenuTop - menuH;               // メニューの下端（親の下から）。メニューは上端を MenuTop に吊るす
@@ -175,7 +178,7 @@ namespace SkywardRuins
             if (wide)
             {
                 titleRoot.anchorMin = titleRoot.anchorMax = new Vector2(0, 1); titleRoot.pivot = new Vector2(0, 1);
-                titleRoot.anchoredPosition = new Vector2(8, -8); titleRoot.sizeDelta = new Vector2(pw - MenuW - 24 - 8, WideHeaderH);
+                titleRoot.anchoredPosition = new Vector2(8, -8); titleRoot.sizeDelta = new Vector2(pw - WideMenuW(pw) - 24 - 8, WideHeaderH);
             }
             else
             {
@@ -188,7 +191,7 @@ namespace SkywardRuins
         {
             var menu = UIRoot.Instance.menu; var parent = menu.Panel != null ? menu.Panel.parent as RectTransform : null;
             float pw = parent != null ? parent.rect.width : 600;
-            if (wide) menu.SetTopAnchor(0.985f, MenuBottom, pw * 0.5f - 8 - MenuW * 0.5f);
+            if (wide) { float mw = WideMenuW(pw); menu.SetTopAnchor(0.985f, MenuBottom, pw * 0.5f - 8 - mw * 0.5f, mw); }
             else menu.SetTopAnchor(MenuTop, MenuBottom);
         }
 

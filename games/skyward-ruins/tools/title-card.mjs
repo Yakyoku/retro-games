@@ -7,19 +7,20 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const spr = path.join(here, '../unity/SkywardRuins/Assets/SkywardRuins/Art/Sprites');
 const cast = JSON.parse(fs.readFileSync(path.join(here, '../web/bestiary.json'), 'utf8'));
 const CardW = 300, CardH = 330, MenuW = 700, RowH = 56;
-const aspects = [['16:9', 16 / 9], ['21:9', 21 / 9], ['4:3', 4 / 3], ['iPad 縦', 3 / 4], ['スマホ縦', 9 / 19.5]];
+const aspects = [['16:10', 1.6], ['16:9', 16 / 9], ['21:9', 21 / 9], ['4:3', 4 / 3], ['iPad 縦', 3 / 4], ['スマホ縦', 9 / 19.5]];
 const data = f => 'data:image/png;base64,' + fs.readFileSync(path.join(spr, f)).toString('base64');
 let cells = '', report = [];
 aspects.forEach(([label, a], i) => {
   const w = a >= 1 ? 600 * a : 600, h = a >= 1 ? 600 : 600 / a;   // Expand：短い辺が 600
-  const menuW = Math.min(MenuW, w - 16), room = (w - menuW) / 2;
-  const wide = w >= h * 1.45 && w - MenuW - 24 >= 330, WideHeaderH = 250;   // TitleController と同じ 2 段組の判定
+  const wideMW = Math.min(MenuW, Math.max(584, w - 24 - 352));   // TitleController.WideMenuW
+  const wide = w >= h * 1.45 && w - wideMW - 24 >= 330, WideHeaderH = 250;   // TitleController と同じ 2 段組の判定
+  const menuW = wide ? wideMW : Math.min(MenuW, w - 16), room = (w - menuW) / 2;
   const MenuTop = wide ? 0.985 : 0.645, MenuBottom = 0.07, avail = h * (MenuTop - MenuBottom);
   let rows = Math.min(8, Math.max(3, Math.floor((avail - 24 - 40) / (RowH + 8)))), head = 20;
   if (rows < 8) { head = 60; rows = Math.min(8, Math.max(3, Math.floor((avail - 24 - 80) / (RowH + 8)))); }   // 送るときは ▲▼ の見出しを確保（UIKit と同じ）
   const menuH = head + rows * (RowH + 8) + 20, menuLeft = wide ? w - 8 - menuW : (w - menuW) / 2;
   const menuTop = h * (1 - MenuTop), menuBottomUp = h * MenuTop - menuH, freeBelow = menuBottomUp - h * MenuBottom;
-  const colW = w - MenuW - 24;
+  const colW = w - wideMW - 24;
   const hdr = wide ? { l: 8, t: 8, w: colW - 8, h: WideHeaderH } : { l: 0, t: 0, w, h: h * 0.34 };
   const mode = wide ? (h - WideHeaderH - 24 - h * MenuBottom >= 200 ? 'column' : 'none')
     : room >= 324 && avail >= 330 ? 'full' : room >= 150 && avail >= 210 ? 'side' : freeBelow >= 110 ? 'strip' : 'none';

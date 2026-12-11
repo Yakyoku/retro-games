@@ -11,7 +11,7 @@ for (const [n, w, h] of devices) {
   const maxRows = Math.max(3, Math.floor((ch - 24 - headH - footH) / (RowH + 8)));
   const shown = Math.min(settingsRows, maxRows), menuH = headH + shown * (RowH + 8) + footH;
   const fit = (avail, rh, gap) => Math.max(3, Math.floor((avail - 24 - headH - footH) / (rh + gap)));
-  const wide = cw >= ch * 1.45 && cw - MenuW - 24 >= 330, availT = ch * ((wide ? 0.985 : 0.645) - 0.07);
+  const wideMW = Math.min(MenuW, Math.max(584, cw - 24 - 352)), wide = cw >= ch * 1.45 && cw - wideMW - 24 >= 330, availT = ch * ((wide ? 0.985 : 0.645) - 0.07);
   const oldT = Math.min(settingsRows, fit(availT, RowH, 8));
   let newT = oldT; if (settingsRows > oldT && RowHCompact * cssPerUnit >= 44) newT = Math.min(settingsRows, Math.max(oldT, fit(availT, RowHCompact, 6)));
   const k = 1, menuW = Math.min(Width + 40, cw - 16);   // 幅だけ画面に合わせ、文字は縮めない

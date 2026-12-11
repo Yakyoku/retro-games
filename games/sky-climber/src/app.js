@@ -207,7 +207,7 @@ class App {
   refreshSelect() {
     const list = $('#bld-list'); list.innerHTML = '';
     { const n = this.badgeCount(), all = BUILDINGS.length * 2, lv = this.bandLevel(), book = $('#bdg-book'); this.world.setBand(lv);
-      if (book) book.innerHTML = `<span class="pips"${n ? '' : ' hidden'}>${Array.from({ length: all }, (_, i) => `<i class="${i < n ? 'on' : ''}${i === all / 2 - 1 || i === all - 1 ? ' goal' : ''}"></i>`).join('')}</span><span class="star-how">☆ ＝ 各ビルのクリアの目標（3 つ）</span><span>バッジ <b>${n}</b> / ${all}<small class="bk-how">（各ビルで 2 個: ぶつからずに・速く登る。集めると主人公のハチマキの色が変わる）</small></span><span class="rw${lv >= 1 ? ' got' : ''}">${lv >= 1 ? '✔' : '4 個で'} 金のハチマキ</span><span class="rw rb${lv >= 2 ? ' got' : ''}">${lv >= 2 ? '✔' : '8 個で'} 虹のハチマキ</span>`; }
+      if (book) book.innerHTML = `<span class="pips"${n ? '' : ' hidden'}>${Array.from({ length: all }, (_, i) => `<i class="${i < n ? 'on' : ''}${i === all / 2 - 1 || i === all - 1 ? ' goal' : ''}"></i>`).join('')}</span><span class="star-how">☆ ＝ 屋上まで・一度も落ちない・目標タイム以内</span><span>バッジ <b>${n}</b> / ${all}<small class="bk-how">（各ビル 2 個: ぶつからずに・速く。集めるとハチマキの色が変わる）</small></span><span class="rw${lv >= 1 ? ' got' : ''}">${lv >= 1 ? '✔' : '4 個で'} 金のハチマキ</span><span class="rw rb${lv >= 2 ? ' got' : ''}">${lv >= 2 ? '✔' : '8 個で'} 虹のハチマキ</span>`; }
     BUILDINGS.forEach((b, i) => {
       const unlocked = i === 0 || this.progress.cleared[BUILDINGS[i - 1].id] || DEBUG;
       /* クリア済みの棟には、まだ取っていないバッジの条件を出す（次の目標が選ぶ前に分かるように）。条件は結果画面と同じ式 */
@@ -561,7 +561,8 @@ class App {
   noReachFx(g, e) { if (this.vr || this.attract === g) return; const h = g.climber.hands[e.side], l = Math.hypot(e.dx, e.dy) || 1; (this.pulses = this.pulses || []).push({ x: h.x + e.dx / l * 0.3, y: h.y + e.dy / l * 0.3, side: 'X', t0: performance.now() }); if (this.pulses.length > 6) this.pulses.shift(); this.audio.play('uiBack', { gain: 0.35, minGap: 0.25 });
     /* 同じ理由で続けて手が出なかったら（6 秒以内に 2 回）、理由を短い文で知らせる。1 回だけなら × 印と音だけ（うるさくしない） */
     const now = performance.now(), nr = this._nr && this._nr.why === e.why && now - this._nr.t < 6000 ? this._nr : { why: e.why, n: 0 }; nr.n++; nr.t = now; this._nr = nr;
-    if (nr.n >= 2) { nr.n = 0; const el = $('#reach-tip'); if (el) { el.textContent = e.why === 'unsupported' ? '片手だけでは動かせない。先に反対の手でつかもう' : 'その向きには手がかりがない。ほかの向きへ'; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); } } }
+    /* 登り方が分かるまで（4m 未満）は 1 回目から知らせる（254 回目の初見の評価: 輪のない向きを押すとどうなるか分からない） */
+    if (nr.n >= ((this.game?.maxMeters ?? 9) < 4 ? 1 : 2)) { nr.n = 0; const el = $('#reach-tip'); if (el) { el.textContent = e.why === 'unsupported' ? '片手だけでは動かせない。先に反対の手でつかもう' : 'その向きには手がかりがない。輪の出ている向きへ'; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); } } }
   /* 当たった原因を知らせる: 何が・どちらから・どこに当たったかを短い文と、その向きの画面のふちの赤い光で（次によけられるように） */
   /* 当たった物がどちらから来たか（体の反応と知らせの文で共通） */
   hitFrom(g, e) { const b = g.climber.body, dx = e.x - b.x, dy = e.y - b.y;

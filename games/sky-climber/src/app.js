@@ -489,7 +489,7 @@ class App {
       }
       this.updateFade(dt, G);
     }
-    if (this.warmFrames === 2) this.world.prewarm(); else this.world.render();
+    if (this.warmFrames === 2) this.world.prewarm(); else { this.world.render(); if (!this.vr) this.syncPip(); }   /* 311 回目: 小窓の枠は描いた直後に合わせる（前のフレームの位置を使うと、小窓が出た最初のフレームは枠なしの四角い絵だけになり、初見 2 人とも「切り抜きの粗い四角」と指摘） */
     if (this.warmFrames && --this.warmFrames === 0) { this.stageLoading = false; $('#stage-load').classList.remove('show'); this.acc = 0; this.clock = makeFrameClock(); this.startT = performance.now(); this.songT = 1.7; }
     if (DEBUG) this.drawDebug(dt);
   }
@@ -643,6 +643,9 @@ class App {
     const html = out.join(''); if (html !== this._hzHtml) { el.innerHTML = html; this._hzHtml = html;
       /* カモメの札の幅を測って、小窓を札のすぐ外側に置く（札の文が長いと小窓に重なっていた） */
       let bw = 0; for (const q of el.querySelectorAll('.bird')) { const r = q.getBoundingClientRect(); bw = Math.max(bw, q.classList.contains('fl') ? r.right : innerWidth - r.left); } this.world.birdLabelW = bw; }
+    this.syncPip();
+  }
+  syncPip() {
     { const pf = $('#pip'), pr = this.world.pipRect; if (pf) { if (pr) { pf.style.cssText = `left:${pr.x}px;top:${pr.y}px;width:${pr.w}px;height:${pr.h}px`; pf.hidden = false; const lb = pf.firstElementChild, tx = pr.bird ? 'クワッ！' : 'こらー！'; if (lb && lb.textContent !== tx) lb.textContent = tx; } else pf.hidden = true; } }
   }
   /* 237 回目の初見の指摘: どのキーでどの輪へ手が伸びるか画面にない → 登り方が分かるまで（下の操作案内と同じ間）、輪の横にキーを出す */

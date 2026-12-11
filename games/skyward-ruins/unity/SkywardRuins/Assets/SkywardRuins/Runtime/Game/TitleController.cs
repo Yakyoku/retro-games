@@ -242,7 +242,7 @@ namespace SkywardRuins
             p.header = () =>
             {
                 var sb = new System.Text.StringBuilder();
-                foreach (var (k, s) in SaveService.AllScores()) sb.AppendLine($"{Label(k)}  {s:N0}");
+                foreach (var (k, s) in SaveService.AllScores()) if (s > 0) sb.AppendLine($"{Label(k)}  {s:N0}");   // 以前のビルドが保存した 0 点は出さない
                 return sb.Length == 0 ? "まだ記録がありません" : sb.ToString();
             };
             p.Add(new MenuItem(() => "もどる", () => UIRoot.Instance.menu.Back()));

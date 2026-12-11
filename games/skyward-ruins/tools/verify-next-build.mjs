@@ -12,9 +12,9 @@ const [dist, out] = process.argv.slice(2);
 if (!dist || !out) { console.log('使い方: node tools/verify-next-build.mjs <dist> <出力フォルダ>'); process.exit(2); }
 mkdirSync(out, { recursive: true });
 
-function rec(name, menu, { sec = 1, idle = true, wait = 1500 } = {}) {
+function rec(name, menu, { sec = 1, idle = true, wait = 1500, post = '' } = {}) {
   const dir = join(out, name);
-  const r = spawnSync('node', [join(here, 'webgl-record.mjs'), dist, dir], { env: { ...process.env, MENU: menu, SEC: String(sec), IDLE: idle ? '1' : '', WAIT: String(wait) }, encoding: 'utf8', timeout: 600000 });
+  const r = spawnSync('node', [join(here, 'webgl-record.mjs'), dist, dir], { env: { ...process.env, MENU: menu, SEC: String(sec), IDLE: idle ? '1' : '', WAIT: String(wait), POST: post }, encoding: 'utf8', timeout: 600000 });
   const last = (r.stdout || '').trim().split('\n').pop();
   try { return { dir, ...JSON.parse(last) }; } catch { return { dir, error: (r.stderr || '').slice(-400) }; }
 }
@@ -81,6 +81,9 @@ for f in fs:
   else: start=None
 print(best)`, r.dir);
   check('撃ちながらゲームオーバーでも結果を読める', ms >= 800, `結果のメニューが続いた最長 ${ms}ms（旧ビルドは約 50ms。0 ならゲームオーバーにならなかったので画像で確認）`); }
+// 目視：動かずに 0 点でゲームオーバー → 結果に「記録更新！」が出ないこと、タイトルのハイスコアに 0 点の行が無いこと（旧ビルドは「ハイスコア 0 記録更新！」）
+{ rec('zero-score', 'Shift,ArrowDown,Enter', { sec: 200, idle: true, wait: 1200, post: 'wait:1500,shot:result,ArrowDown,Enter,wait:3000,ArrowDown,ArrowDown,ArrowDown,ArrowDown,ArrowDown,ArrowDown,Enter,shot:highscore' });
+  check('0 点は記録にしない', null, `${join(out, 'zero-score', 'result.png')} に「記録更新！」が無く、highscore.png が「まだ記録がありません」か`); }
 // 目視：操作練習（文の折り返し・知らせの後に出し直すか）、コックピット視点、3D の一時停止の見出し
 { rec('tutorial', 'Shift,ArrowDown,ArrowDown,ArrowDown,Enter', { sec: 40, idle: false, wait: 900 }); check('操作練習の文', null, `${join(out, 'tutorial')} の連続画像で「X」だけの行が無いこと・AREA の知らせの後に文が戻ること`); }
 { rec('cockpit', 'Shift,ArrowDown,Enter,Escape,ArrowDown,ArrowDown,ArrowRight,Escape', { sec: 15, idle: false, wait: 2500 }); check('コックピット視点', null, `${join(out, 'cockpit')}：自機が画面の幅の約 2 割・下寄りか（tools/preview/cockpit-compare.png の新と比べる）`); }

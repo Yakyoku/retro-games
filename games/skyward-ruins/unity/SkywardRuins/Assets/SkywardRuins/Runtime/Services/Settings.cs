@@ -77,6 +77,8 @@ namespace SkywardRuins
         /// <summary>更新したら true。</summary>
         public static bool Submit(string key, int score)
         {
+            // 0 点は記録にしない（実ビルドで、動かずにやられた 0 点のゲームオーバーが「ハイスコア 0 記録更新！」になり、一覧にも 0 が残っていた）
+            if (score <= 0) return false;
             var t = Scores; ScoreRow row = null;
             foreach (var r in t.rows) if (r.key == key) row = r;
             if (row != null && row.score >= score) return false;

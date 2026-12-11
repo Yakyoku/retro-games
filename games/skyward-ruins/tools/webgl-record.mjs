@@ -1,7 +1,7 @@
 // 実ビルドの画面を録る（CDP の画面配信で約 30 コマ/秒、PNG を時刻つきで書き出す）。タイトルのメニュー操作を指定でき、
 // 練習（エリア選択）で好きなエリアから始めて、撃ちながら左右に動く自動操作の間を録る。
 // MENU の 1 つを click:x:y にするとその位置をマウスで押す。move:x:y はマウスを動かすだけ、shot:名前 はその時点の画面を <出力>/名前.png に保存
-// WAIT=キーの間隔ms（既定 400。取りこぼすなら 800）
+// WAIT=キーの間隔ms（既定 400。取りこぼすなら 800）。POST=録画の後に送るキー（wait:ミリ秒 も使える）
 // 使い方: MENU="ArrowDown,ArrowDown,ArrowRight,ArrowRight,ArrowDown,ArrowRight,ArrowRight,ArrowUp,ArrowUp,ArrowUp,Enter" SEC=20 \
 //          node tools/webgl-record.mjs <展開した dist> <出力フォルダ>   （上の例は 練習・エリア 3 の 2D）
 import { createRequire } from 'module'; import fs from 'fs'; import path from 'path'; import zlib from 'zlib';
@@ -28,5 +28,9 @@ const t0 = Date.now();
 // 撃つキーは押しっぱなしにせず叩く（古いビルドは再出撃の直後に全部を離すまで動けなかった。Core/InputGate で直した）
 if (!idle) { for (let i = 0; Date.now() - t0 < sec * 1000; i++) { const d = (i % 8) < 4 ? 'ArrowLeft' : 'ArrowRight'; await page.keyboard.down(d); await page.keyboard.down('KeyZ'); await page.waitForTimeout(200); await page.keyboard.up(d); await page.keyboard.up('KeyZ'); if (i % 4 === 0) await page.keyboard.press('KeyX'); await page.waitForTimeout(50); } }
 else await page.waitForTimeout(sec * 1000);
-await cdp.send('Page.stopScreencast'); await browser.close();
+await cdp.send('Page.stopScreencast');
+// POST=録画の後に送るキー（MENU と同じ書き方。結果の画面からタイトルへ戻ってハイスコアを見る、など）
+const keyStep = async k => { if (k.startsWith('move:')) { const [x, y] = k.slice(5).split(':').map(Number); await page.mouse.move(x, y, { steps: 8 }); } else if (k.startsWith('shot:')) { await page.screenshot({ path: path.join(outDir, k.slice(5) + '.png') }); } else if (k.startsWith('click:')) { const [x, y] = k.slice(6).split(':').map(Number); await page.mouse.click(x, y); } else if (k.startsWith('wait:')) { await page.waitForTimeout(+k.slice(5)); } else await page.keyboard.press(k); await page.waitForTimeout(+(process.env.WAIT || 400)); };
+for (const k of (process.env.POST || '').split(',').filter(Boolean)) await keyStep(k);
+await browser.close();
 console.log(JSON.stringify({ frames: n, errors }));

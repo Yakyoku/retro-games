@@ -172,6 +172,7 @@
   .hbox { flex:0 0 auto; } .hbox b { font-size:clamp(17px,1.7vw,24px); white-space:nowrap; }
   #hud-lives { color:#ff6b6b; }
   #hud-combo { color:var(--ok); }
+  #hb-combo:has(#hud-combo.idle) { opacity:.72; } #hud-combo.idle { color:#c9d2de; }   /* 332 回目: コンボが 0 のときも緑の「0」の箱が常に同じ強さで並び、「いつも 0 の箱」に見えた（rv8 の 2 人の中）→ 0 の間は箱ごと控えめに・数字は灰色。（.55 では明るい壁の上で読みにくかったので .72）つながると元の明るさと緑に */
   #btn-pause { position:absolute; right:calc(14px + var(--sar)); top:calc(12px + var(--sat)); pointer-events:auto; width:52px; height:52px; border-radius:16px; border:1px solid var(--line); background:rgba(6,12,24,.72); font-size:22px; font-weight:900; }
   #prog { position:absolute; right:calc(28px + var(--sar)); top:96px; bottom:120px; width:10px; border-radius:99px; background:rgba(6,12,24,.55); box-shadow:0 0 0 1px rgba(255,255,255,.35), 0 0 6px rgba(0,0,0,.5); }   /* 231 回目: 明るい壁の上で溶けていたので暗い下地と白い縁 */
   /* 縦のメーターが何かを示す（初めての人の目で見てもらった確認で「何のメーターか分からない」と言われた） */
@@ -335,7 +336,7 @@
     <div class="hbox"><small>高さ・<span id="hud-stage">—</span></small><b id="hud-height">0m</b></div>
     <div class="hbox"><small>得点</small><b id="hud-score">0</b></div>
     <div class="hbox"><small>残機</small><b id="hud-lives">♥♥♥</b></div>
-    <div class="hbox" id="hb-combo"><small>コンボ<span class="cb-how">（左右交互）</span></small><b id="hud-combo">0</b></div>
+    <div class="hbox" id="hb-combo"><small>コンボ<span class="cb-how">（左右交互）</span></small><b id="hud-combo" class="idle">0</b></div>
   </div>
   <button id="btn-pause" aria-label="一時停止">❚❚</button>
   <div id="prog"><div id="hud-prog"></div></div>

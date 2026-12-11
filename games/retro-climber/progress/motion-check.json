@@ -1,5 +1,5 @@
 {
- "at": "2026-12-11T06:32:55.260Z",
+ "at": "2026-12-11T07:35:15.150Z",
  "heroHeightM": 0.95,
  "walk60": {
   "slideCm": [
@@ -173,10 +173,10 @@
   ],
   "blinks": 17,
   "blinkIntervalS": [
-   0.65,
-   4.87
+   0.48,
+   4.93
   ],
-  "blinkDurS": 0.21,
+  "blinkDurS": 0.2,
   "breathCm": 4.19,
   "breathPeriodS": 2.86,
   "headLookDeg": 26,
@@ -672,6 +672,18 @@
    "overshootDeg": 21,
    "wristBuzzReversals": 5,
    "wristBuzzDeg": 11
+  }
+ },
+ "landReach": {
+  "before": {
+   "soleBelowBodyCm": 2.7,
+   "soleUnderFloorCm": 0,
+   "frontKneeDeg": 69
+  },
+  "now": {
+   "soleBelowBodyCm": 3.4,
+   "soleUnderFloorCm": 0.1,
+   "frontKneeDeg": 50
   }
  },
  "response": {

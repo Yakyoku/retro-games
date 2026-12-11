@@ -188,7 +188,7 @@ for (const name of names) {
     const heroes = [], labels = []; let tick = 0;
     // 各コマ: 指定の入力で指定 tick 進め、その状態のポーズを（表示と同じ向きの式で）1/60 秒ずつ追いかけて作る
     const h = makeHero(); let yaw = Math.PI / 2 - 0.5, yv = 0;
-    const state = () => { const p = g.player; return { state: p.state, vy: p.vy, moving: p.moving, speedK: Math.min(1, Math.abs(p.vx) / 3), braking: !!p.braking, walkPhase: p.walkPhase, climbPhase: 0, hammer: 0, swingT: 0, landT: p.landT, pullT: 0, deadT: 0, facing: p.facing, settle: settleT > 0 ? { k: settleK, t: 1 - settleT / 0.35 } : null }; };
+    const state = () => { const p = g.player; return { state: p.state, vy: p.vy, moving: p.moving, speedK: Math.min(1, Math.abs(p.vx) / 3), braking: !!p.braking, walkPhase: p.walkPhase, climbPhase: 0, hammer: 0, swingT: 0, landT: p.landT, pullT: 0, deadT: 0, facing: p.facing, groundH: p.state === 'air' ? Math.max(0, p.y - y0g) : 0, settle: settleT > 0 ? { k: settleK, t: 1 - settleT / 0.35 } : null }; }; const y0g = g.player.y;
     let runK = 0, settleK = 0, settleT = 0;   // 止まり際の余韻（world.js と同じ式）
     let jumped = false;
     for (const [inp, n] of plan) {

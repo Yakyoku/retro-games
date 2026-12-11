@@ -309,6 +309,11 @@ export function poseHero(h, s, dt) {
     set(L[1].hp, 0.25, 0, 0, 16); set(L[1].kn, 0.5, 0, 0, 16);
     set(u.torso, up ? -0.08 : 0.1, 0, 0); set(u.head, up ? -0.15 : 0.05, 0, 0);
     squashT = up ? 1.08 : 1.0;
+    // 着地の構え: 落ちていて足場まで 0.45m を切ったら、脚を伸ばして床を迎えにいき（ひざは少しだけ曲げて衝撃に備える）、腕を横へ開いて釣り合いを取る
+    if (!up && s.groundH != null && s.groundH < 0.45) { const q = 1 - Math.max(0, s.groundH) / 0.45, e = q * q * (3 - 2 * q); u.reachE = e;
+      for (const l of L) { set(l.hp, (l === L[0] ? -0.9 : 0.25) * (1 - e) + (l === L[0] ? -0.28 : 0.08) * e, 0, l.s * 0.06 * e, 34); set(l.kn, (l === L[0] ? 1.2 : 0.5) * (1 - e) + 0.8 * e, 0, 0, 34); set(l.ft, 0.1 * e, 0, 0, 30); }
+      for (const a of A) { set(a.sh, -1.4 * (1 - e) - 0.6 * e, 0, a.s * (0.7 + 0.35 * e), 24); set(a.el, -0.3, 0, 0, 24); } }
+    else u.reachE = 0;
   } else {
     // 歩きの振りの大きさは速さに合わせる（走り出し・止まり際は小さく）。speedK がなければ従来どおり 1
     const run = s.moving ? (s.speedK == null ? 1 : 0.35 + 0.65 * s.speedK) : 0;

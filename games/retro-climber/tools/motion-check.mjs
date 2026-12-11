@@ -312,6 +312,12 @@ const res = await page.evaluate(async () => {
       for (let i = 2; i < xs.length; i++) { const d = xs[i] - xs[i - 1]; if (d * pd < 0) sw++; pd = d; }
       return { overshootDeg: Math.round(over * 180 / Math.PI), wristBuzzReversals: sw, wristBuzzDeg: Math.round(Math.max(...xs.map(Math.abs)) * 180 / Math.PI) }; };
     out.whiff = { hit: one(false), whiff: one(true) }; }
+  // ---- 5. 着地の構え: 1.1m の頂点から落ちてくるとき、着く直前のフレームで足裏が体の原点より下へ伸びている長さ（cm、床を迎えにいく）、落ちる途中で足裏が床より下へ出た最大（cm、0 がよい）、前の脚のひざの角度
+  { const B = new THREE.Box3(); const one = (useGround) => { const h = makeHero(); new THREE.Scene().add(h); for (let i = 0; i < 40; i++) poseHero(h, { ...base, state: 'air', vy: 0.5 }, 1 / 60);
+      let y = 1.1, vy = 0, gap = 0, kn = 0, pen = 0; while (y > 0) { vy -= 14 / 60; y += vy / 60; poseHero(h, { ...base, state: 'air', vy, groundH: useGround ? Math.max(0, y) : undefined }, 1 / 60); h.updateMatrixWorld(true);
+        gap = Math.min(...h.userData.legs.map((l) => B.setFromObject(l.ft, true).min.y)) - h.position.y; if (y > 0) pen = Math.min(pen, y + gap); kn = h.userData.legs[0].kn.rotation.x; }
+      return { soleBelowBodyCm: Math.round(-gap * 1000) / 10, soleUnderFloorCm: Math.round(-pen * 1000) / 10, frontKneeDeg: Math.round(kn * 180 / Math.PI) }; };
+    out.landReach = { before: one(false), now: one(true) }; }
   // ---- 11. 操作への見た目の反応: 止まった状態から右を押したとき（論理と同じ 0.13 秒で最高速）、上体の前傾（度）がフレームごとにどう立ち上がるか。足先が 1cm 動くまでのフレーム
   { const h = makeHero(); new THREE.Scene().add(h); h.rotation.y = Math.PI / 2; const P = (o) => o.getWorldPosition(new THREE.Vector3());
     for (let i = 0; i < 60; i++) poseHero(h, { ...base }, 1 / 60); h.updateMatrixWorld(true); const f0 = h.userData.legs.map((l) => P(l.ft));

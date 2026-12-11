@@ -47,7 +47,7 @@ export function makeWallTextures(theme, { size = 2048, colW, floorH, win, seed =
       if (gx < 0.035 || gy < 0.07) { h -= 0.18; c = c.map((k) => k * 0.82); r = 0.95; } else { c = c.map((k, i) => k * 0.6 + (T.tileCol[i] / 255) * 0.4 * (0.9 + 0.2 * n1(Math.floor(tx) * 3.1, Math.floor(ty) * 1.7))); r = 0.55 + 0.2 * fine; } }
     if (T.brick) { const by = ((H - y) / ppm) / 0.075, row = Math.floor(by), bx = (x / ppm) / 0.23 + (row % 2) * 0.5; const gx = Math.abs(bx - Math.round(bx)), gy = Math.abs(by - Math.round(by));
       if (gx < 0.05 || gy < 0.1) { h -= 0.25; c = [0.62, 0.58, 0.52]; r = 0.97; } else { const t = n1(Math.floor(bx) * 5.3, row * 2.1); c = c.map((k) => k * (0.8 + 0.35 * t)); } }
-    if (T.panel) { const px = (x / ppm) % (colW / 2), py = ((H - y) / ppm) % (floorH / 2); if (px < 0.012 || py < 0.012) { h -= 0.3; c = T.glassy ? [0.55, 0.58, 0.62] : c.map((k) => k * 0.6); r = 0.6; } else { r = T.glassy ? 0.1 + 0.06 * big : 0.35 + 0.15 * big; if (T.glassy) h = 0.5 + (fine - 0.5) * 0.03; } }
+    if (T.panel) { const px = (x / ppm) % (colW / 2), py = ((H - y) / ppm) % (floorH / 2); if (px < 0.012 || py < 0.012) { h -= 0.3; c = T.glassy ? [0.55, 0.58, 0.62] : c.map((k) => k * 0.6); r = 0.6; } else { r = T.glassy ? 0.24 + 0.06 * big : 0.35 + 0.15 * big; /* 284 回目: 0.1 では太陽が窓の間の細い面に小さく強い白い点で映り、初見 2 人とも「意味の分からない光」と指摘 → 0.24 */ if (T.glassy) h = 0.5 + (fine - 0.5) * 0.03; } }
     // 階の目地（打継ぎ）と、区画の継ぎ目
     if (my < 0.025 || mx < 0.012) { h -= 0.35 * T.joint; c = c.map((k) => k * (1 - 0.3 * T.joint)); r = 0.95; }
     // 雨だれ: 窓台の両端から下へ伸びる汚れ

@@ -14,7 +14,7 @@ import { stickDir } from '../shared/input.js';
 import { vrFollowY } from './vrfollow.js';
 import { disposeModel } from './dispose.js';
 import { camFollow } from '../shared/camfollow.js';
-import { bossTell, knightStretch, knightPose, smoothPose, knightJoints, BOSS_DROPS, ENEMY_DROPS } from '../shared/anim.js';
+import { HELD, heldItem, bossTell, knightStretch, knightPose, smoothPose, knightJoints, BOSS_DROPS, ENEMY_DROPS } from '../shared/anim.js';
 import { CapeSim } from '../shared/cape.js';
 import { tile as coreTile, thumpY } from '../shared/core.js';
 import { THEMES3 } from './themes.js';
@@ -632,6 +632,9 @@ export class Renderer3D {
       if (s.kind === 'orb' || s.kind === 'fireball') m.scale.setScalar(1 + 0.15 * Math.sin(t * 30));
     });
     for (const it of g.items) sync(it, () => this.itemModel(it), (m) => { m.position.set(it.x, it.y + 0.15 + Math.sin(t * 3) * 0.06, 0); m.rotation.y = t * 2; });
+    { const H = heldItem(p); // 拾った物を前の手へ寄せて持つ（2D と同じ割合・大きさ）
+      if (H) sync(p.joyItem, () => this.itemModel(H.item), (m) => { this.knight.updateMatrixWorld(true); const hp = this.knight.userData.parts.armF.hand.getWorldPosition(this._hv || (this._hv = new THREE.Vector3()));
+        const ox = px + p.face * H.ox, oy = py + H.oy; m.position.set(ox + (hp.x - ox) * H.e, oy + (hp.y - HELD.c * H.s - oy) * H.e, hp.z * H.e); m.scale.setScalar(Math.max(0.001, H.s)); m.rotation.y = t * 2; }); }
     for (const f of g.burns) sync(f, () => this.burnModel(), (m) => { m.position.set(f.x, f.y, 0); const k = Math.min(1, f.t / 0.3); m.scale.set(1, (0.7 + 0.3 * Math.sin(t * 20)) * k, 1); });
     for (const [obj, m] of this.models) if (!seen.has(obj)) { this.entGroup.remove(m); this.models.delete(obj); this.disposeModel(m); }
     // 得点の表示は HUD 側。粒子

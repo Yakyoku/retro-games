@@ -195,6 +195,14 @@ export const KICK_ARM_IN = 0.05;
 export const JOY_T = 0.9, GRAB = { reach: 0.1, hold: 0.22, back: 0.1, lean: 0.5, dip: 0.2 };
 export const JOY_ARM = [2.95, -0.75], BRAVE = { lean: 0.12, sink: 0.05, head: 0.1, armF: [0.95, -1.4], armB: [0.6, -1.5] };
 // 拾う→掲げる: 最初の 0.1 秒で前の手を拾った物（core の p.joyDx・joyDy、足元から）へ伸ばして 0.22 秒までつかみ、続く 0.12 秒で頭の上へ掲げる
+// 拾った物を手に見せる（core の p.joyItem）: 拾った瞬間の場所（足元から前 joyDx・上 joyDy − 0.35）から GRAB.reach 秒で前の手へ寄せながら HELD.scale へ縮め、
+// 掲げる間は手に持ち、最後の HELD.out 秒で縮んで消える（受け取った）。返り値 e＝手へ寄った割合、s＝大きさ、ox・oy＝拾った瞬間の場所（体の向きの前が +）
+export const HELD = { scale: 0.5, out: 0.18, c: 0.3 };
+export function heldItem(p) {
+  if (!(p.joyT > 0) || !p.joyItem) return null;
+  const u = JOY_T - p.joyT, e = ease(Math.min(1, u / GRAB.reach));
+  return { item: p.joyItem, e, s: lerp(1, HELD.scale, e) * Math.min(1, p.joyT / HELD.out), ox: p.joyDx ?? 0.25, oy: (p.joyDy ?? 0.45) - 0.35 };
+}
 export const grabK = (t) => { const u = JOY_T - t; return u < GRAB.reach ? ease(u / GRAB.reach) : u < GRAB.hold ? 1 : Math.max(0, 1 - ease((u - GRAB.hold) / GRAB.back)); };
 export const joyK = (t) => { const u = JOY_T - t; return u < GRAB.hold ? 0 : u < GRAB.hold + 0.12 ? ease((u - GRAB.hold) / 0.12) : t < 0.2 ? ease(t / 0.2) : 1; };
 // 素顔の絵の表情（喜び→笑顔、構え→気合の顔）。兜の光の色は MOOD_EYE

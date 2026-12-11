@@ -124,7 +124,7 @@
       "name": "動き",
       "desc": "騎士と敵の動きを 32 の観点で実測して採点（足の位置の記録・グラフ・連続撮影）。点数は対象外を除いた平均の切り捨て",
       "score": 9,
-      "reason": "対象外 7 観点を除く 25 観点の平均 9.40。10 点は方向転換・ジャンプ着地・反応と重さ・カメラ・揺れ物・足音タイミング・重心・接触・待機・つなぎの 10 観点、ほか 9 点。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・land-weight・land-reach・rev-pixel・throw-com・stop-steps・land-run・hit-dir・run-stride・land-idle・boss-gait・emotes-armor・pickup-grab・enemy-quirk・hit-knock・beast-joints・floor-steps・cam-follow・cape-3d",
+      "reason": "対象外 7 観点を除く 25 観点の平均 9.44。10 点は方向転換・ジャンプ着地・反応と重さ・カメラ・揺れ物・足音タイミング・重心・接触・待機・つなぎ・物とのやりとりの 11 観点、ほか 9 点。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・land-weight・land-reach・rev-pixel・throw-com・stop-steps・land-run・hit-dir・run-stride・land-idle・boss-gait・emotes-armor・pickup-grab・enemy-quirk・hit-knock・beast-joints・floor-steps・cam-follow・cape-3d",
       "plan": [
         "牙獣の肩甲骨・骨盤の回転と駆け足の背骨の曲がり",
         "10 点へ: 各観点の残りの差（各 reason の「残り」）を一つずつ詰める"
@@ -252,9 +252,9 @@
         },
         {
           "name": "物とのやりとり",
-          "score": 9,
-          "reason": "投げは溜め・振り・振り抜きのキーポーズ、はしごをつかむ。走っている向きの壁に当たって進めない間は「壁を押す」形に（anim.js の pushPose。core の p.pushK が 0.17 秒で 1、離すと 0.13 秒で 0）: 体を前へ倒し、両手の平を逆運動学で壁の面（体の中心から 0.34u）へ当て、肘は下、前の足は腰の下で曲げ、後ろの足はかかとを上げて伸ばし踏ん張る。足は床を滑らせず前→後ろの順に 1 歩ずつ持ち上げて置き直す。2D・ドット・3D 共通。tests/movement.test.js で手の平が壁・足が床・後ろ足で踏ん張る・離すと戻るを確かめ、wall-push に移り変わりの骨格と 2D の実画面。押す形に入る最初の 0.05 秒は走りの腕が壁に少し入る。拾う動作を入れた: 拾った瞬間（core が物の中心の位置 p.joyDx・joyDy を残す）に 0.1 秒で膝を曲げて腰を 0.2u 落とし、前へかがんで前の手を逆運動学で物へ伸ばし、0.22 秒までつかんでから頭の上へ掲げて喜ぶ（anim.js の GRAB・grabK、足は床の同じ所、走りながらは腕だけ 8 割）。テスト「物とのやりとり（拾う）」（左右の向きで手が物から 0.3u 以内へ・つかむ→掲げるの順・足が動かない）、pickup-grab にドット絵・3D の 3 コマ。残り: 拾った物は触れた瞬間に消えるので手に物が写らない",
-          "updated": "2026-12-10"
+          "score": 10,
+          "reason": "投げは溜め・振り・振り抜きのキーポーズ、はしごをつかむ。走っている向きの壁に当たって進めない間は「壁を押す」形に（anim.js の pushPose。core の p.pushK が 0.17 秒で 1、離すと 0.13 秒で 0）: 体を前へ倒し、両手の平を逆運動学で壁の面（体の中心から 0.34u）へ当て、肘は下、前の足は腰の下で曲げ、後ろの足はかかとを上げて伸ばし踏ん張る。足は床を滑らせず前→後ろの順に 1 歩ずつ持ち上げて置き直す。2D・ドット・3D 共通。tests/movement.test.js で手の平が壁・足が床・後ろ足で踏ん張る・離すと戻るを確かめ、wall-push に移り変わりの骨格と 2D の実画面。押す形に入る最初の 0.05 秒は走りの腕が壁に少し入る。拾う動作を入れた: 拾った瞬間（core が物の中心の位置 p.joyDx・joyDy を残す）に 0.1 秒で膝を曲げて腰を 0.2u 落とし、前へかがんで前の手を逆運動学で物へ伸ばし、0.22 秒までつかんでから頭の上へ掲げて喜ぶ（anim.js の GRAB・grabK、足は床の同じ所、走りながらは腕だけ 8 割）。テスト「物とのやりとり（拾う）」（左右の向きで手が物から 0.3u 以内へ・つかむ→掲げるの順・足が動かない）、pickup-grab にドット絵・3D の 3 コマ。拾った物は消えずに手に写る（core の p.joyItem、anim.js の heldItem・HELD: 拾った場所から 0.1 秒で前の手へ寄りながら 0.5 倍に縮み、掲げる間は手に持ち、最後の 0.18 秒で縮んで消える。2D は描く手の関節、3D は手の部品の世界の位置に置く）。tests/movement.test.js「物とのやりとり（手に持つ）」、pickup-held に 2D ドット・ベクター・3D で宝箱・武器の壺・鎧を伸ばす・持つ・掲げるの 9 コマ",
+          "updated": "2026-12-11T10:24:36Z"
         },
         {
           "name": "個性",
@@ -308,7 +308,7 @@
           "reason": "泳ぎがない（水は落ちると死ぬ）。空を飛ぶのは夜魔だけで、羽ばたきは別の観点で見る"
         }
       ],
-      "updated": "2026-12-11T09:23:11Z"
+      "updated": "2026-12-11T10:24:36Z"
     }
   ],
   "weekend": [
@@ -3834,6 +3834,24 @@
     {
       "at": "2026-12-11T09:23:11Z",
       "note": "動き: 立ち投げの振り抜き・ボス戦の構えで後ろの足のかかとが浮く（つま先は床に残す）。足首つま先は しゃがみ・足の指が残るので 9 のまま、平均 9.40",
+      "scores": {
+        "character": 10,
+        "art": 10,
+        "feel": 10,
+        "motion": 10,
+        "level": 10,
+        "enemies": 10,
+        "sound": 8,
+        "ui": 10,
+        "input": 10,
+        "vr": 9,
+        "perf": 9,
+        "movement": 9
+      }
+    },
+    {
+      "at": "2026-12-11T10:24:36Z",
+      "note": "動き: 拾った物が手へ寄って手に持たれ、掲げてから消える（2D・3D）。物とのやりとり 9→10、平均 9.44 で 9 のまま",
       "scores": {
         "character": 10,
         "art": 10,

@@ -967,3 +967,20 @@ test('つなぎ（着地→走り）の受け: 走りながら着くと、膝で
   assert.ok(r.minY > BONES.foot - 0.004, `足が床に入らない ${r.minY.toFixed(3)}`);
   assert.ok(r.slide * U2M * 100 < 3, `床の足の滑り ${(r.slide * U2M * 100).toFixed(1)}cm`);
 });
+
+test('物とのやりとり（手に持つ）: 拾った物は消えずに、拾った場所から前の手へ寄りながら縮み（HELD）、掲げる間は手に持ち、最後に縮んで消える', async () => {
+  const { heldItem, HELD, JOY_T, GRAB } = await import('../shared/anim.js');
+  const g = createGame({ noEnemies: true, stage: 0 }); for (let i = 0; i < 400 && g.mode !== 'play'; i++) step(g, {});
+  const p = g.player; for (let i = 0; i < 20; i++) step(g, {});
+  g.items.push({ kind: 'treasure', x: p.x + 0.45, y: p.y, vy: 0, ground: true, t: 1 }); step(g, {});
+  assert.ok(p.joyT > 0 && p.joyItem && p.joyItem.kind === 'treasure', '拾った物を覚える');
+  const H0 = heldItem(p); assert.ok(H0.e < 0.1 && H0.s > 0.9, `拾った瞬間は物の場所・元の大きさ ${H0.e} ${H0.s}`);
+  assert.ok(Math.abs(H0.ox - 0.45) < 0.05, `拾った場所 ${H0.ox}`);
+  let prev = H0, seen = 0;
+  while (p.joyT > 0) { step(g, {}); const H = heldItem(p); if (!H) break; seen++;
+    assert.ok(H.e >= prev.e - 1e-9, '手へ寄る割合は戻らない');
+    if (JOY_T - p.joyT > GRAB.reach) assert.equal(H.e, 1, '伸ばしきったら手に持つ');
+    if (p.joyT > HELD.out && JOY_T - p.joyT > GRAB.reach) assert.ok(Math.abs(H.s - HELD.scale) < 1e-9, '持つ間の大きさ');
+    prev = H; }
+  assert.ok(seen > 40 && prev.s < 0.1, `最後は縮んで消える ${prev.s}`);
+});

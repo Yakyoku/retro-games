@@ -747,7 +747,7 @@ function updateItems(g) {
     }
     if (g.mode !== 'play' || it.t < 0.25) continue;
     if (overlap({ x: p.x, y: p.y, w: p.w, h: p.h }, { x: it.x, y: it.y, w: 0.9, h: 0.9 })) {
-      it.dead = true; p.joyT = JOY_T; p.joyDx = (it.x - p.x) * (p.face || 1); p.joyDy = it.y + 0.35 - p.y; // 拾う→掲げる（見た目だけ。物の中心の、足元から見た前・上）
+      it.dead = true; p.joyT = JOY_T; p.joyDx = (it.x - p.x) * (p.face || 1); p.joyDy = it.y + 0.35 - p.y; p.joyItem = { kind: it.kind, weapon: it.weapon, id: -1 }; // 拾う→掲げる（見た目だけ。物の中心の、足元から見た前・上）
       if (it.id != null) g.collected.add(it.id);
       if (it.kind === 'weapon') { g.weapon = it.weapon; emit(g, 'weaponGet', { weapon: it.weapon }); }
       else if (it.kind === 'treasure') { addScore(g, SCORE.treasure, it.x, it.y + 1); g.stats.treasures++; if (it.secret != null) g.killed.add('secT' + it.secret); emit(g, 'treasure'); }

@@ -7,7 +7,7 @@ import { QUALITY } from '../shared/config.js';
 import { setView, surfaceBelow, tile, floorMat, thumpY } from '../shared/core.js';
 import { camFollow } from '../shared/camfollow.js';
 import { CapeSim } from '../shared/cape.js';
-import { knightPose, knightJoints, smoothPose, stepIndex, bossTell, knightStretch, BOSS_DROPS, ENEMY_DROPS, BOSS_TELL, bossIntro } from '../shared/anim.js';
+import { HELD, knightPose, knightJoints, smoothPose, heldItem, stepIndex, bossTell, knightStretch, BOSS_DROPS, ENEMY_DROPS, BOSS_TELL, bossIntro } from '../shared/anim.js';
 import { UI } from '../shared/ui.js';
 import { setOutlinePx, setPixelEnemies } from './figures.js';
 import { bossBoard, pixelizeBoard, BOSS_PPU } from './pixelboss.js';
@@ -389,6 +389,9 @@ export class Renderer2D {
         this.kf = this.kf == null ? p.face : this.kf + (p.face - this.kf) * Math.min(1, (this.lastDt || 0.016) * 26);
         const fs = Math.abs(this.kf) < 0.2 ? 0.2 : Math.abs(this.kf);
         this.at(ctx, x, y, Math.sign(this.kf) || p.face); ctx.scale(sx * fs, sy); drawKnight(ctx, p, time, { weapon: g.weapon, time, pixel: this.app.save.knightArt !== 'vector', ...fx });
+        const H = heldItem(p); // 拾った物を前の手へ寄せて持つ
+        if (H && fx.pose) { const J = knightJoints(fx.pose, 1), f = Math.sign(this.kf) || p.face, hx = J.armF[1][0] * sx * fs, hy = J.armF[1][1] * sy;
+          this.at(ctx, x + f * (H.ox + (hx - H.ox) * H.e), y + H.oy + (hy - HELD.c * H.s - H.oy) * H.e); ctx.scale(H.s, H.s); drawItem(ctx, H.item, time); }
       }
       this.knightEmote(ctx, fx.pose.mood, x, y + (p.state === 'crouch' ? 1.5 : 2.15));
     }

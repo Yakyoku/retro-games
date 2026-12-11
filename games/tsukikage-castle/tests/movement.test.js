@@ -731,6 +731,28 @@ test('攻撃の手応え（倒しきれない当たり）: 体力の多い敵に
   assert.match(src, /e\.type === 'enemyHit'\) this\.hitstop = Math\.max\(this\.hitstop \|\| 0, hitStop\('enemyHit'/);
 });
 
+test('攻撃の手応え（本当の押し戻し）: 倒しきれない当たりで敵は打たれた向きへ実際に下がり（重い敵ほど少し）、壁・足場の端の手前で止まる。描く位置は当たった瞬間に押された所へ跳ぶ', async () => {
+  const { KNOCK, enemyAnim } = await import('../shared/anim.js');
+  const await_W = (await import('../shared/config.js')).WEAPONS.lance;
+  const run1 = (type, place, fire) => {
+    const g = createGame({ stage: 0 }); for (let i = 0; i < 400 && g.mode !== 'play'; i++) step(g, {});
+    const p = g.player; g.enemies = []; p.inv = 999;
+    const e = { type, x: p.x + 3, y: p.y, w: 0.7, h: 1.5, st: 'idle', hp: 99, dead: false, face: -1, t: 0, phase: 0, vx: 0, vy: 0, ground: true, hittable: true, harm: false, hitT: 0, deadT: 0, cd: 99, onMover: -1, walker: true };
+    if (place) place(g, e); g.enemies = [e];
+    const x0 = e.x; const W = (await_W); if (fire) g.shots.push({ kind: W.id, x: e.x - 0.9, y: e.y + 0.8, px: e.x - 0.9, py: e.y + 0.8, vx: W.speed, vy: 0, dist: 0, w: W.w, h: W.h, hits: new Set(), t: 0, face: 1 });
+    let drawn0 = null; for (let i = 0; i < 20; i++) { step(g, {}); e.st = 'idle'; e.vx = 0; e.cd = 99; if (drawn0 == null && e.hitT > 0) drawn0 = e.x + enemyAnim(e, 0).knock * (e.face || 1); }
+    return { dx: e.x - x0, drawn0: drawn0 == null ? null : drawn0 - x0, hp: e.hp };
+  };
+  const run = (type, place) => { const a = run1(type, place, true), b = run1(type, place, false); return { dx: a.dx - b.dx, drawn0: a.drawn0 - b.dx * 0, hp: a.hp }; };
+  const gh = run('ghoul');
+  assert.ok(gh.hp < 99, '当たった');
+  assert.ok(Math.abs(gh.dx - KNOCK.d) < 0.02, `亡者は ${gh.dx.toFixed(3)}u 下がる`);
+  assert.ok(gh.drawn0 >= KNOCK.d * 0.9, `描く位置は当たった瞬間に押された所へ ${gh.drawn0.toFixed(3)}`);
+  const br = run('brute'); assert.ok(br.dx > 0.03 && br.dx < gh.dx * 0.5, `鉄塊鬼は重いので少し ${br.dx.toFixed(3)}`);
+  const wall = run('ghoul', (g, e) => { const tx = Math.floor(e.x + 0.45); for (let ty = Math.floor(e.y); ty < Math.floor(e.y) + 3; ty++) g.tiles[ty * g.def.W + tx] = 1; });
+  assert.ok(wall.dx < 0.1, `壁の手前で止まる ${wall.dx.toFixed(3)}`);
+});
+
 // 四足（関節）: 牙獣の脚は肘／膝・手首／飛節で折れる 3 節。骨の長さはどの瞬間も変わらず、足先は beastLegs の位置のまま、
 // 接地中の前足は下の節が立ち・後ろ足は飛節が足先より後ろ、振り出しで前足は手首を折って足先を巻き込み・後ろ足は飛節を深く曲げる。前足の肘は後ろ・後ろ足の膝は前
 test('四足（関節）: 牙獣の脚は肘・手首・膝・飛節で折れ、骨の長さは変わらない', async () => {

@@ -124,7 +124,7 @@
       "name": "動き",
       "desc": "騎士と敵の動きを 32 の観点で実測して採点（足の位置の記録・グラフ・連続撮影）。点数は対象外を除いた平均の切り捨て",
       "score": 9,
-      "reason": "対象外 7 観点を除く 25 観点の平均 9.80。10 点は歩き・方向転換・ジャンプ着地・待機・上下半身連動・つなぎ・接触・反応と重さ・視線・やられ・カメラ・足首つま先・喜怒哀楽・口目・揺れ物・物とのやりとり・個性・足音タイミング・重心・アニメ原則の 20 観点、ほか 9 点。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・land-weight・land-reach・rev-pixel・throw-com・stop-steps・land-run・hit-dir・run-stride・land-idle・boss-gait・emotes-armor・pickup-grab・enemy-quirk・hit-knock・beast-joints・floor-steps・cam-follow・cape-3d・emote-sad・enemy-gaze・crouch-heel・toe-flex・enemy-knee3d・run-pushoff・sink-death・visor-kiai",
+      "reason": "対象外 7 観点を除く 25 観点の平均 9.84。10 点は歩き・方向転換・ジャンプ着地・待機・上下半身連動・つなぎ・接触・反応と重さ・視線・やられ・カメラ・足首つま先・喜怒哀楽・口目・揺れ物・物とのやりとり・個性・攻撃の手応え・足音タイミング・重心・アニメ原則の 21 観点、ほか 9 点。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・land-weight・land-reach・rev-pixel・throw-com・stop-steps・land-run・hit-dir・run-stride・land-idle・boss-gait・emotes-armor・pickup-grab・enemy-quirk・hit-knock・beast-joints・floor-steps・cam-follow・cape-3d・emote-sad・enemy-gaze・crouch-heel・toe-flex・enemy-knee3d・run-pushoff・sink-death・visor-kiai・hit-push",
       "plan": [
         "牙獣の肩甲骨・骨盤の回転と駆け足の背骨の曲がり",
         "10 点へ: 各観点の残りの差（各 reason の「残り」）を一つずつ詰める"
@@ -274,9 +274,10 @@
         },
         {
           "name": "攻撃の手応え",
-          "score": 9,
-          "reason": "ヒットストップ・溜め（ANTIC 1.3）・攻撃の出だしの残像 0.06 秒・振り抜き（hitstop・knight-keyframes）。倒しきれない当たり（体力の多い敵）では以前は何も止まらなかった → hitfx.js の hitStop('enemyHit') で 0.022 秒×武器の重さ（斧 0.042・短剣は止めない・倒した時より短い）止め、敵は打たれた向きへ HIT_KNOCK 0.14u 押されて 0.12 秒で戻り、その間ヒットストップ中も実時間で細かく震える（anim.js の enemyAnim の knock・jit、2D・3D 共通）。テスト「攻撃の手応え（倒しきれない当たり）」、hit-knock に当てる前と直後。残り: 敵の当たり判定の位置は動かさない（押し戻しは見た目だけ）・コントローラーの振動の強さは実機で未確認",
-          "updated": "2026-12-10"
+          "score": 10,
+          "reason": "ヒットストップ・溜め（ANTIC 1.3）・攻撃の出だしの残像 0.06 秒・振り抜き（hitstop・knight-keyframes）。倒しきれない当たり（体力の多い敵）では以前は何も止まらなかった → hitfx.js の hitStop('enemyHit') で 0.022 秒×武器の重さ（斧 0.042・短剣は止めない・倒した時より短い）止め、敵は打たれた向きへ HIT_KNOCK 0.14u 押されて 0.12 秒で戻り、その間ヒットストップ中も実時間で細かく震える（anim.js の enemyAnim の knock・jit、2D・3D 共通）。テスト「攻撃の手応え（倒しきれない当たり）」、hit-knock に当てる前と直後。コントローラーの振動の強さは実機で未確認。押し戻しを見た目だけでなく本当に: 倒しきれない当たりで敵は打たれた向きへ 0.22u を 0.1 秒で下がる（重さで 亡者・骸骨兵 1・牙獣 0.6・鉄塊鬼 0.35、飛ぶ・据え置きの敵は 0）。壁・足場の端の手前で止まり穴へは落とさない。描く位置は残りの距離を先に足して当たった瞬間に押された所へ跳ぶ（anim.js の KNOCK、core.js の knockStep。tests の「攻撃の手応え（本当の押し戻し）」、hit-push に 2D・3D の当てる前と 3 回当てた後）。到達探索・難しさの曲線は変わらず。残り: コントローラーの振動の強さは実機で未確認（人の確認待ち）",
+          "updated": "2026-12-11",
+          "plan": "10 点到達。実機で振動の強さを確かめる"
         },
         {
           "name": "足音タイミング",
@@ -4060,6 +4061,24 @@
     {
       "at": "2026-12-11T21:50:00Z",
       "note": "動き・口目 9→10（兜の気合の息と光）、平均 9.80",
+      "scores": {
+        "character": 10,
+        "art": 10,
+        "feel": 10,
+        "motion": 10,
+        "level": 10,
+        "enemies": 10,
+        "sound": 8,
+        "ui": 10,
+        "input": 10,
+        "vr": 9,
+        "perf": 9,
+        "movement": 9
+      }
+    },
+    {
+      "at": "2026-12-11T22:45:00Z",
+      "note": "動き・攻撃の手応え 9→10（本当の押し戻し）、平均 9.84",
       "scores": {
         "character": 10,
         "art": 10,

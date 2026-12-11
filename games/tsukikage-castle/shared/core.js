@@ -2,7 +2,7 @@
 // 60Hz 固定。乱数は状態に持つので、同じ入力列なら同じ結果になる（テストと到達確認に使う）。
 import { TICK, PLAYER as P, DIFFICULTY, WEAPONS, SCORE, ENEMIES, BOSSES } from './config.js';
 import { getStages, T } from './stages.js';
-import { THROW_T, stepIndex, BIPED, BOSS_GAIT, bossStride, REV_T, REV_U, STRIDE, LAND_MAIN, BEAST, BEAST_GAIT, BEAST_STEP, JOY_T, SAD, enemyQuirk, GAZE, gazeTarget } from './anim.js';
+import { THROW_T, stepIndex, BIPED, BOSS_GAIT, bossStride, REV_T, REV_U, STRIDE, LAND_MAIN, BEAST, BEAST_GAIT, BEAST_STEP, JOY_T, SAD, enemyQuirk, GAZE, gazeTarget, KNOCK } from './anim.js';
 
 const VIEW_W = 24, VIEW_H = 13.5;
 // 見えている範囲（u）。描画側が画面の形に合わせて広げられる（2D は最大 32×18）。敵の出現・カメラ・弾の消去はこれに従う
@@ -781,6 +781,7 @@ function updateEnemies(g, frozen) {
     e.guard = e.type === 'brute' && (e.st === 'idle' || e.st === 'walk'); // 鉄塊鬼の構え（正面の槍・短剣を弾く）
     if (e.dead) { e.deadT += TICK; continue; }
     if (frozen) continue;
+    if (e.kbLeft > 0) knockStep(g, e);
     ENEMY_AI[e.type](g, e, rank);
     enemyStep(g, e); enemyGaze(g, e);
     if (e.y < -3 || ((e.lethalFall ?? true) && e.walker && (bodyTouches(g, e, T.LAVA, 0.3) || bodyTouches(g, e, T.WATER, 0.3)))) { e.dead = true; e.deadT = 0; e.silent = true; }
@@ -821,6 +822,13 @@ function beastStep(g, e) {
     for (const i of BEAST_STEP[gait]) if (st[i] && !e.bStance[i]) { emit(g, 'eStep', { x: e.x, y: e.y, kind: 'beast', gait, leg: i, mat: floorMat(g, e) }); break; }
   e.bStance = st; e.bGait = gait; e.bFace = e.face;
 }
+// 倒しきれない当たりで打たれた向きへ押し戻す（KNOCK）。前が壁か、足元の先に床が無ければそこで止める（穴へは落とさない）
+function knockStep(g, e) {
+  const dir = e.kick || 0, d = Math.min(e.kbLeft, (KNOCK.d / KNOCK.t) * TICK), nx = e.x + dir * d, edge = nx + dir * (e.w || 0.6) / 2;
+  const wall = tile(g, edge, e.y + 0.5) === T.SOLID, under = tile(g, edge, e.y - 0.1);
+  if (!dir || wall || !e.ground || (under !== T.SOLID && under !== T.PLAT)) { e.kbLeft = 0; return; }
+  e.x = nx; e.kbLeft -= d;
+}
 function damageEnemy(g, e, dmg, dir, weapon = 'lance') { // weapon は演出（火花・命中音）だけに使う
   if (e.dead || !e.hittable) return;
   e.hp -= dmg * (e.st === 'recover' ? 1.5 : 1);
@@ -833,7 +841,7 @@ function damageEnemy(g, e, dmg, dir, weapon = 'lance') { // weapon は演出（�
     if (e.id != null) g.killed.add(e.id);
     emit(g, 'enemyDie', { kind: e.type, x: e.x, y: e.y + e.h / 2, foot: e.y, face: e.face, strong: c.score === 'strong', weapon });
     if (e.drop) g.items.push({ kind: 'weapon', weapon: e.drop, x: e.x, y: e.y + e.h / 2, vy: 4, t: 0, ground: false });
-  } else emit(g, 'enemyHit', { kind: e.type, x: e.x, y: e.y + e.h / 2, weapon });
+  } else { const kw = KNOCK.w[e.type] || 0; if (kw && e.ground && e.onMover < 0) e.kbLeft = KNOCK.d * kw; emit(g, 'enemyHit', { kind: e.type, x: e.x, y: e.y + e.h / 2, weapon }); }
 }
 function shoot(g, e, x, y, vx, vy, kind = 'orb', extra = {}) {
   g.eshots.push({ kind, x, y, px: x, py: y, vx, vy, r: 0.26, t: 0, life: 6, ...extra });

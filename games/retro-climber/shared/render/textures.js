@@ -178,6 +178,41 @@ export function getTextures(q = 1) {
 }
 
 // 遠景の空と街並み（面ごとに時間帯を変える）。2D の背景板と VR の円筒パノラマの両方に使う
+// 面ごとの遠景の目印（色ではなく形で面を見分ける）: つり橋・工場の煙突・観覧車・電波塔・給水塔。奥から 2 番目の街の色で描く
+function landmark(g, theme, w, h) {
+  const sx = w / 4096, sy = h / 1024, col = theme.city[1], lw = (n) => { g.lineWidth = n * sx; };
+  g.fillStyle = col; g.strokeStyle = col;
+  if (theme.mark === 'bridge') {   // つり橋: 2 本の主塔と垂れた主ケーブル、つり材
+    const B = h * 0.66, y0 = h * 0.6, x0 = 0.42 * w, x1 = 0.58 * w, T = h * 0.36;
+    g.fillRect(0.36 * w, y0, 0.28 * w, 8 * sy);
+    for (const X of [x0, x1]) { g.fillRect(X - 9 * sx, T, 18 * sx, B - T); g.fillRect(X - 16 * sx, T + 40 * sy, 32 * sx, 8 * sy); g.fillRect(X - 16 * sx, T + 140 * sy, 32 * sx, 8 * sy); }
+    lw(4); g.beginPath(); g.moveTo(0.36 * w, y0); g.quadraticCurveTo((0.36 * w + x0) / 2, T + 120 * sy, x0, T); g.quadraticCurveTo(w / 2, 2 * (y0 - 20 * sy) - T, x1, T);   // 中央で橋げたの 20px 上まで垂れる g.quadraticCurveTo((x1 + 0.64 * w) / 2, T + 120 * sy, 0.64 * w, y0); g.stroke();
+    lw(1.5); for (let X = x0 + 30 * sx; X < x1; X += 30 * sx) { const q = (X - x0) / (x1 - x0), cy = T + (y0 - 20 * sy - T) * 4 * q * (1 - q); g.beginPath(); g.moveTo(X, cy); g.lineTo(X, y0); g.stroke(); }
+  } else if (theme.mark === 'chimney') {   // 工場: 紅白の煙突 3 本と、たなびく煙
+    for (const [cx, ch] of [[0.4, 0.3], [0.43, 0.25], [0.6, 0.33]]) { const X = cx * w, T = h * (0.66 - ch), cw = 26 * sx;
+      g.fillStyle = col; g.beginPath(); g.moveTo(X - cw * 0.6, h * 0.66); g.lineTo(X - cw / 2, T); g.lineTo(X + cw / 2, T); g.lineTo(X + cw * 0.6, h * 0.66); g.fill();
+      g.fillStyle = 'rgba(210,70,60,0.55)'; for (let b = 0; b < 3; b++) g.fillRect(X - cw / 2, T + b * 46 * sy, cw, 16 * sy);
+      g.fillStyle = theme.cloud; for (let i = 0; i < 9; i++) { g.beginPath(); g.ellipse(X + i * 34 * sx, T - 18 * sy - i * 7 * sy, (14 + i * 5) * sx, (10 + i * 3) * sy, 0, 0, 7); g.fill(); } }
+    g.fillStyle = col; g.fillRect(0.385 * w, h * 0.5, 0.06 * w, h * 0.16); g.fillRect(0.585 * w, h * 0.52, 0.04 * w, h * 0.14);   // 工場の棟
+  } else if (theme.mark === 'wheel') {   // 観覧車: 輪・スポーク・灯ったゴンドラ
+    const X = 0.585 * w, R = 200 * sy, Y = h * 0.66 - R - 30 * sy;
+    lw(5); g.beginPath(); g.arc(X, Y, R, 0, 7); g.stroke(); lw(2); g.beginPath(); g.arc(X, Y, R * 0.92, 0, 7); g.stroke();
+    for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; g.beginPath(); g.moveTo(X, Y); g.lineTo(X + Math.cos(a) * R, Y + Math.sin(a) * R); g.stroke(); }
+    lw(7); g.beginPath(); g.moveTo(X - 60 * sx, h * 0.66); g.lineTo(X, Y); g.lineTo(X + 60 * sx, h * 0.66); g.stroke();
+    g.fillStyle = theme.window; for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2 + 0.1; g.beginPath(); g.arc(X + Math.cos(a) * R, Y + Math.sin(a) * R + 8 * sy, 7 * sy, 0, 7); g.fill(); }
+  } else if (theme.mark === 'antenna') {   // 電波塔: 細い格子の塔と、てっぺんの赤い灯
+    const X = 0.6 * w, B = h * 0.66, T = h * 0.24, half = (y) => (18 + (B - y) / (B - T) * -14 + (y - T) / (B - T) * 50) * sx;
+    lw(3); g.beginPath(); g.moveTo(X - half(B), B); g.lineTo(X - half(T), T); g.moveTo(X + half(B), B); g.lineTo(X + half(T), T); g.stroke();
+    lw(1.5); for (let y = T + 20 * sy; y < B; y += 26 * sy) { g.beginPath(); g.moveTo(X - half(y), y); g.lineTo(X + half(y + 26 * sy), y + 26 * sy); g.moveTo(X + half(y), y); g.lineTo(X - half(y + 26 * sy), y + 26 * sy); g.stroke(); }
+    g.fillRect(X - 30 * sx, T + (B - T) * 0.35, 60 * sx, 22 * sy); g.fillRect(X - 3 * sx, T - 70 * sy, 6 * sx, 70 * sy);
+    g.fillStyle = 'rgba(255,70,60,1)'; for (const y of [T - 70 * sy, T + (B - T) * 0.35]) { g.beginPath(); g.arc(X, y, 6 * sy, 0, 7); g.fill(); }
+  } else if (theme.mark === 'watertower') {   // 給水塔: 4 本脚の上の丸いタンク
+    const X = 0.42 * w, B = h * 0.66, T = h * 0.42; lw(4);
+    for (const dx of [-40, -14, 14, 40]) { g.beginPath(); g.moveTo(X + dx * sx, B); g.lineTo(X + dx * 0.7 * sx, T + 60 * sy); g.stroke(); }
+    g.beginPath(); g.ellipse(X, T + 30 * sy, 62 * sx, 40 * sy, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(X - 62 * sx, T + 20 * sy); g.lineTo(X, T - 30 * sy); g.lineTo(X + 62 * sx, T + 20 * sy); g.fill();
+  }
+}
+
 export function skylineTexture(theme, w = 4096, h = 1024) {
   const [c, g] = canvas(w, h);
   const sky = g.createLinearGradient(0, 0, 0, h);
@@ -198,12 +233,19 @@ export function skylineTexture(theme, w = 4096, h = 1024) {
       const bw = (60 + hash(k, 5) * 160) * (w / 4096), bh = (80 + hash(k, 6) * (360 - layer * 90)) * (h / 1024);
       g.fillStyle = col; g.fillRect(x, base - bh, bw, h - base + bh);
       if (hash(k, 9) > 0.7) { g.fillRect(x + bw * 0.4, base - bh - 40 * (h / 1024), 4, 40 * (h / 1024)); }
+      // 屋根の形を変える（前は四角い箱の並びだけだった）: 段々・斜め・給水槽・平ら
+      const roof = hash(k, 11), sy = h / 1024, top = base - bh;
+      if (roof < 0.22) g.fillRect(x + bw * 0.2, top - bh * 0.12, bw * 0.6, bh * 0.12 + 1);
+      else if (roof < 0.38) { g.beginPath(); g.moveTo(x, top + 1); g.lineTo(x + bw, top + 1); g.lineTo(x + bw, top - Math.min(bw * 0.35, 60 * sy)); g.closePath(); g.fill(); }
+      else if (roof < 0.5) { const tx = x + bw * (0.25 + hash(k, 12) * 0.4), tw = 22 * sy; g.fillRect(tx, top - 34 * sy, tw, 22 * sy); g.fillRect(tx + 2, top - 13 * sy, 3, 13 * sy); g.fillRect(tx + tw - 5, top - 13 * sy, 3, 13 * sy); }
+      if (theme.night && layer === 1 && bh > 260 * sy) { g.fillStyle = 'rgba(255,70,60,0.95)'; g.beginPath(); g.arc(x + bw / 2, top - 4 * sy, 4 * sy, 0, 7); g.fill(); g.fillStyle = col; }   // 航空障害灯
       // 窓
       if (layer > 0) for (let wy = base - bh + 10; wy < h - 6; wy += 14 * (h / 1024)) for (let wx = x + 6; wx < x + bw - 6; wx += 11 * (w / 4096)) {
         const r = hash(wx | 0, wy | 0); if (r > theme.lit) { g.fillStyle = theme.window; g.fillRect(wx, wy, 5 * (w / 4096), 7 * (h / 1024)); }
       }
       x += bw + hash(k, 7) * 8; k++;
     }
+    if (layer === 1 && theme.mark) landmark(g, theme, w, h);   // いちばん手前の街の奥に、面ごとの目印（画面に映るのは横の中央 3 割ほど）
   }
   // 遠くのクレーン
   g.strokeStyle = theme.city[0]; g.lineWidth = 6 * (w / 4096);
@@ -217,10 +259,10 @@ export function skylineTexture(theme, w = 4096, h = 1024) {
 }
 
 export const THEMES = {
-  tutorial:  { sky: [[0, '#6fb7ea'], [0.6, '#bfe3f2'], [1, '#e9f4ee']], cloud: 'rgba(255,255,255,0.55)', city: ['#9fb8c9', '#7f9cb2', '#5e7f98'], window: 'rgba(255,240,190,0.0)', lit: 2, sun: [0.75, 0.2, 0.05, 'rgba(255,250,220,1)'] },
-  girders:   { sky: [[0, '#2f7fd0'], [0.55, '#8ccbf0'], [1, '#f4e2b5']], cloud: 'rgba(255,255,255,0.5)', city: ['#8aa6c2', '#6683a3', '#40597a'], window: 'rgba(214,232,248,0.45)', lit: 0.9,   /* 昼は窓を灯さず、空を映すガラスの光だけ */ sun: [0.8, 0.18, 0.05, 'rgba(255,248,215,1)'] },
-  conveyors: { sky: [[0, '#3a4f8f'], [0.5, '#e98b5a'], [1, '#ffcf7a']], cloud: 'rgba(255,190,140,0.45)', city: ['#a26a64', '#6f4a5a', '#3f2d43'], window: 'rgba(255,214,140,0.6)', lit: 0.9, sun: [0.3, 0.55, 0.07, 'rgba(255,200,120,1)'] },
-  tower:     { sky: [[0, '#2c3d7a'], [0.5, '#e98b5a'], [1, '#ffcf7a']], cloud: 'rgba(255,190,140,0.45)', city: ['#a26a64', '#6f4a5a', '#3f2d43'], window: 'rgba(255,214,140,0.6)', lit: 0.9, sun: [0.3, 0.55, 0.07, 'rgba(255,200,120,1)'] },   // 第4面 鉄塔: 夕暮れから宵へ（第2面より少し暗い）
-  elevators: { sky: [[0, '#16244a'], [0.6, '#5a4d8a'], [1, '#d78b7c']], cloud: 'rgba(170,150,210,0.35)', city: ['#4b4870', '#2f2f52', '#1c1d36'], window: 'rgba(255,220,150,0.55)', lit: 0.86, sun: null },
-  summit:    { sky: [[0, '#070b1f'], [0.55, '#1a2350'], [1, '#3b3970']], cloud: 'rgba(120,130,190,0.22)', city: ['#2a3058', '#1b1f3e', '#10132a'], window: 'rgba(255,226,160,0.5)', lit: 0.88, sun: [0.7, 0.14, 0.035, 'rgba(240,240,255,1)'] },
+  tutorial:  { mark: 'watertower', sky: [[0, '#6fb7ea'], [0.6, '#bfe3f2'], [1, '#e9f4ee']], cloud: 'rgba(255,255,255,0.55)', city: ['#9fb8c9', '#7f9cb2', '#5e7f98'], window: 'rgba(255,240,190,0.0)', lit: 2, sun: [0.75, 0.2, 0.05, 'rgba(255,250,220,1)'] },
+  girders:   { mark: 'bridge', sky: [[0, '#2f7fd0'], [0.55, '#8ccbf0'], [1, '#f4e2b5']], cloud: 'rgba(255,255,255,0.5)', city: ['#8aa6c2', '#6683a3', '#40597a'], window: 'rgba(214,232,248,0.45)', lit: 0.9,   /* 昼は窓を灯さず、空を映すガラスの光だけ */ sun: [0.8, 0.18, 0.05, 'rgba(255,248,215,1)'] },
+  conveyors: { mark: 'chimney', sky: [[0, '#3a4f8f'], [0.5, '#e98b5a'], [1, '#ffcf7a']], cloud: 'rgba(255,190,140,0.45)', city: ['#a26a64', '#6f4a5a', '#3f2d43'], window: 'rgba(255,214,140,0.6)', lit: 0.9, sun: [0.3, 0.55, 0.07, 'rgba(255,200,120,1)'] },
+  tower:     { mark: 'chimney', sky: [[0, '#2c3d7a'], [0.5, '#e98b5a'], [1, '#ffcf7a']], cloud: 'rgba(255,190,140,0.45)', city: ['#a26a64', '#6f4a5a', '#3f2d43'], window: 'rgba(255,214,140,0.6)', lit: 0.9, sun: [0.3, 0.55, 0.07, 'rgba(255,200,120,1)'] },   // 第4面 鉄塔: 夕暮れから宵へ（第2面より少し暗い）
+  elevators: { mark: 'wheel', night: true, sky: [[0, '#16244a'], [0.6, '#5a4d8a'], [1, '#d78b7c']], cloud: 'rgba(170,150,210,0.35)', city: ['#4b4870', '#2f2f52', '#1c1d36'], window: 'rgba(255,220,150,0.55)', lit: 0.86, sun: null },
+  summit:    { mark: 'antenna', night: true, sky: [[0, '#070b1f'], [0.55, '#1a2350'], [1, '#3b3970']], cloud: 'rgba(120,130,190,0.22)', city: ['#2a3058', '#1b1f3e', '#10132a'], window: 'rgba(255,226,160,0.5)', lit: 0.88, sun: [0.7, 0.14, 0.035, 'rgba(240,240,255,1)'] },
 };

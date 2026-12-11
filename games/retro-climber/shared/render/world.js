@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { surfaceY, liftCars, ventState } from '../core.js';
 import { BARREL, MOVE } from '../config.js';
+const SKY_K = 0.6;   // 2D の遠景の板の縮尺（buildEnv）
 const TRAIL_N = 8, TRAIL_LIFE = 0.12;   // ハンマーの残像: 帯の節の数・薄れて消えるまでの秒数
 import { getTextures, skylineTexture, THEMES } from './textures.js';
 import { makeHero, poseHero, makeGiant, poseGiant, makeCaptive, poseCaptive, makeBarrel, kickBarrel, poseBarrel, makeCrate, makeBolt, makeBot, poseBot, breakBot, BOT_BREAK_S, makeHammer } from './models.js';
@@ -586,11 +587,14 @@ export class World {
     const tex = skylineTexture(theme, this.quality === 'standard' ? 2048 : 4096, this.quality === 'standard' ? 512 : 1024);
     if (!this.vr) {
       const m = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, fog: false }); m.userData.own = true;
-      const plane = new THREE.Mesh(new THREE.PlaneGeometry(W * 4.2, H * 1.6), m); plane.position.set(W / 2, H * 0.55, -24); this.envStatic.add(plane);
+      // 板の大きさ: 前（W×4.2・H×1.6）は画面に絵の下半分（窓の壁）しか映らず、屋上の並びも空も見えなかった。0.6 倍にして、
+      // 街の地平（絵の 92% の高さ）は同じ位置のまま、屋上・面ごとの目印・空まで映す
+      const PW = W * 4.2 * SKY_K, PH = H * 1.6 * SKY_K, PY = -0.122 * H + 0.42 * PH;
+      const plane = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), m); plane.position.set(W / 2, PY, -24); this.envStatic.add(plane);
       // 遠景のかすみ: 空の地平の色を薄く重ね、手前の足場・人物を浮かせる（夜は弱め）
       const night = stage.id === 'summit' || stage.id === 'elevators';
-      const haze = new THREE.Mesh(new THREE.PlaneGeometry(W * 4.2, H * 1.6), new THREE.MeshBasicMaterial({ color: theme.sky[2][1], transparent: true, opacity: night ? 0.16 : 0.3, depthWrite: false, toneMapped: false, fog: false }));
-      haze.position.set(W / 2, H * 0.55, -23.5); this.envStatic.add(haze);
+      const haze = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), new THREE.MeshBasicMaterial({ color: theme.sky[2][1], transparent: true, opacity: night ? 0.16 : 0.3, depthWrite: false, toneMapped: false, fog: false }));
+      haze.position.set(W / 2, PY, -23.5); this.envStatic.add(haze);
     } else {
       const m = new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, toneMapped: false }); m.userData.own = true;
       tex.repeat.set(2, 1);

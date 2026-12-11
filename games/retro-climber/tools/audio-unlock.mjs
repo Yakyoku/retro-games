@@ -18,8 +18,9 @@ const POLICY = () => {
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC || !navigator.userActivation) return;
   const active = () => navigator.userActivation.isActive;
   const realResume = AC.prototype.resume;
-  AC.prototype.resume = function () { return active() ? realResume.call(this) : Promise.reject(new DOMException('not allowed', 'NotAllowedError')); };
-  window.AudioContext = class extends AC { constructor(...a) { super(...a); if (!active()) this.suspend(); } };
+  AC.prototype.resume = function () { if (!active()) return Promise.reject(new DOMException('not allowed', 'NotAllowedError')); this.__ok = true; return realResume.call(this); };
+  // 操作なしで作られた音は止める。重い機械では止めた後に音の装置が遅れて動き出すことがあるので、操作で再開されるまでは動き出しても止め直す
+  window.AudioContext = class extends AC { constructor(...a) { super(...a); if (active()) { this.__ok = true; return; } this.suspend(); this.addEventListener('statechange', () => { if (this.state === 'running' && !this.__ok) this.suspend(); }); } };
 };
 const browser = await pw.chromium.launch({ args: ['--autoplay-policy=user-gesture-required'] });
 const state = (p) => p.evaluate(() => { const a = window.__game.audio; return { ctx: a.ctx ? a.ctx.state : 'none', hint: !document.getElementById('sound-hint').hidden }; });
@@ -58,7 +59,9 @@ const out = { at: new Date().toISOString(), policy: 'user-gesture-required（ペ
     const btn = () => ({ pressed: false, value: 0 });
     const pad = { id: 'Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e)', connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, btn) };
     navigator.getGamepads = () => [pad];
-    setTimeout(() => { pad.buttons[13] = { pressed: true, value: 1 }; setTimeout(() => { pad.buttons[13] = btn(); }, 400); }, 3500);
+    // ゲームが立ち上がって（window.__game ができて）から 0.5 秒後に押す。前は読み込み開始から 3.5 秒後に固定で、読み込みが遅いと押したのを拾えなかった
+    const press = () => { pad.buttons[13] = { pressed: true, value: 1 }; setTimeout(() => { pad.buttons[13] = btn(); }, 400); };
+    const wait = setInterval(() => { if (window.__game && performance.now() > 3000) { clearInterval(wait); setTimeout(press, 500); } }, 50);   // 速いときもタイトルの入力が始まるまで（前と同じ 3.5 秒）は押さない
     setInterval(() => { const G = window.__game; if (!G) return; const a = G.audio; console.log('[snd]' + JSON.stringify({ t: Math.round(performance.now()), ctx: a.ctx ? a.ctx.state : 'none', hint: !document.getElementById('sound-hint').hidden })); }, 250);
   });
   await page.route(ORIGIN + '/**', (route) => {
@@ -67,11 +70,13 @@ const out = { at: new Date().toISOString(), policy: 'user-gesture-required（ペ
     if (!existsSync(f) || statSync(f).isDirectory()) return route.fulfill({ status: 404, body: 'not found' });
     route.fulfill({ status: 200, contentType: TYPES[extname(f)] || 'application/octet-stream', body: readFileSync(f) });
   });
-  await page.goto(ORIGIN + '/'); await page.waitForTimeout(3000);
-  const before = last; await page.waitForTimeout(2500);
+  await page.goto(ORIGIN + '/'); for (let i = 0; i < 300 && !last; i++) await page.waitForTimeout(100);   // 立ち上がり（ページの [snd] の記録が届く）を待つ。重い機械では 3 秒を超える。page.evaluate は「ユーザー操作」扱いになるので使わない
+  await page.waitForTimeout(300);
+  while (last && last.t < 3000) await page.waitForTimeout(100);
+  const before = last; await page.waitForTimeout(4000);
   const afterPad = last;
   await page.screenshot({ path: join(here, 'progress', 'shots', 'sound-hint.jpg'), type: 'jpeg', quality: 82 });   // 撮影は「操作」にならない
-  await page.mouse.click(640, 690); await page.waitForTimeout(2000);
+  await page.mouse.click(640, 690); await page.waitForTimeout(4000);
   out.cases.pad = { before, afterPad, afterClick: last, errors }; await ctx.close();
 }
 await browser.close();

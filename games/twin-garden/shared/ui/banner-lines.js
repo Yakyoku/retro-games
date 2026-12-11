@@ -3,11 +3,13 @@
 import { C } from '../core/config.js';
 import { parSec, stageSec } from '../core/game.js';
 import { rubyAuto, parLine, starHint } from './dom-ui.js';
+import { withKeyNames } from './input.js';
 
-export function bannerModel(g) {
+/** keys: キー設定（2D の帯だけ渡す。VR はスティックで動かすので練習の説明はそのまま） */
+export function bannerModel(g, keys = null) {
   const L = [];
   if (g.phase === 'intro') {
-    if (g.def.lesson) { L.push({ k: 'h', t: g.def.name }); for (const s of g.def.steps) L.push({ k: 'p', t: rubyAuto(s) }); }
+    if (g.def.lesson) { L.push({ k: 'h', t: g.def.name }); for (const s of g.def.steps) L.push({ k: 'p', t: rubyAuto(keys ? withKeyNames(s, keys) : s) }); }
     else { L.push({ k: 'h', t: `${g.def.number}[面|めん]　[${g.def.name}|${g.def.ruby}]` }, { k: 'p', t: rubyAuto(g.def.tip) }, { k: 'par', t: parLine(g.def) }); }
   } else if (g.phase === 'bonusIntro') {
     L.push({ k: 'h', t: `ボーナス　[${g.bonus.def.name}|${g.bonus.def.ruby}]` }, { k: 'p', t: rubyAuto(g.bonus.def.tip) }, { k: 'par', t: `[制限|せいげん] ${C.bonusSec}[秒|びょう]` });

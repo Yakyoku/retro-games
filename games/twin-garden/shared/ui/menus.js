@@ -1,6 +1,6 @@
 // ツイン・ガーデン — メニューの定義（2D の DOM 表示と VR のパネル表示で同じものを使う）
 // 文字の [漢字|かな] は読みがなつき（DOM は <ruby>、VR は上に小さく）。
-import { KEY_LABELS, keyName, DEFAULT_KEYS } from './input.js';
+import { KEY_LABELS, keyName, DEFAULT_KEYS, keySetName, withKeyNames } from './input.js';
 import { STAGES, LESSONS } from '../core/stages.js';
 import { rubyAuto } from './dom-ui.js';
 
@@ -18,6 +18,8 @@ export const FIRST_HINT = 'はじめてなら ここから';
 const pct = (v) => `${Math.round(v * 100)}%`;
 
 export function buildMenu(app, id) {
+  // 操作の案内に出すキーの名前（キー設定で変えたキー）
+  const kr = keySetName(app.input && app.input.keys, 'r'), kb = keySetName(app.input && app.input.keys, 'b');
   const st = app.store.data, S = st.settings;
   const vr = app.variant === 'vr';
   switch (id) {
@@ -51,7 +53,7 @@ export function buildMenu(app, id) {
       return {
         id, title: '[練習|れんしゅう]', sub: '[記録|きろく]は[通常|つうじょう]のハイスコアとは[別|べつ]', back: 'title',
         items: [
-          ...LESSONS.map((l, i) => ({ label: l.name, desc: rubyAuto(l.steps[0]), act: () => app.startGame('practice', 'lesson', i) })),
+          ...LESSONS.map((l, i) => ({ label: l.name, desc: rubyAuto(withKeyNames(l.steps[0], app.input && app.input.keys)), act: () => app.startGame('practice', 'lesson', i) })),
           ...STAGES.slice(0, reached).map((s) => ({ label: `${s.number}[面|めん] [${s.name}|${s.ruby}]`, desc: `${'★'.repeat(st.stars[s.number] || 0)}${'☆'.repeat(3 - (st.stars[s.number] || 0))}　[練習|れんしゅう][最高|さいこう] ${st.practice[s.number] || 0}`, act: () => app.startGame('normal', 'stagePractice', s.index) })),
           { label: '[戻|もど]る', act: () => app.openMenu('title') },
         ],
@@ -124,7 +126,7 @@ export function buildMenu(app, id) {
         'ラインがからまったら、[赤|あか]と[青|あお]をくっつけるとほどける',
       ] : [
         '[赤|あか]い[丸|まる]のアカネと、[青|あお]い[四角|しかく]のソラ。ふたりをつなぐラインで[庭|にわ]の[仲間|なかま]を[囲|かこ]もう',
-        '[赤|あか]：WASD・[左|ひだり]スティック・[画面|がめん]の[左半分|ひだりはんぶん]　[青|あお]：[矢印|やじるし]キー・[右|みぎ]スティック・[画面|がめん]の[右半分|みぎはんぶん]',
+        `[赤|あか]：${kr}・[左|ひだり]スティック・[画面|がめん]の[左半分|ひだりはんぶん]　[青|あお]：${kb}・[右|みぎ]スティック・[画面|がめん]の[右半分|みぎはんぶん]`,
         '[赤|あか]と[青|あお]をつなぐラインを[杭|くい]に[掛|か]けて、[自分|じぶん]のラインを[横切|よこぎ]ると[囲|かこ]める（バシッ！）',
         '[盤|ばん]の[同|おな]じ[辺|へん]や、[角|かど]をはさむ[隣|となり]の[辺|へん]に[両方|りょうほう]が[着|つ]いても、[辺|へん]とラインで[囲|かこ]める',
         'キノコの[子|こ]をまとめて[囲|かこ]むと[倍率|ばいりつ]アップ。[敵|てき]も[囲|かこ]めば[捕|つか]まえられる（さわるとミス）',
@@ -142,7 +144,7 @@ export function buildMenu(app, id) {
       id, title: '[一時停止|いちじていし]', back: 'resume',
       // 操作のおさらい
       lines: vr ? ['[左|ひだり]スティック：[赤|あか]（アカネ）　[右|みぎ]スティック：[青|あお]（ソラ）', 'B / Y：[一時停止|いちじていし]　レーザー＋トリガー：[決定|けってい]'] :
-        ['[赤|あか]（アカネ）：WASD・[左|ひだり]スティック・[画面|がめん]の[左半分|ひだりはんぶん]', '[青|あお]（ソラ）：[矢印|やじるし]キー・[右|みぎ]スティック・[画面|がめん]の[右半分|みぎはんぶん]', 'ラインを[杭|くい]に[掛|か]けて、[自分|じぶん]のラインを[横切|よこぎ]ると[囲|かこ]める'],
+        [`[赤|あか]（アカネ）：${kr}・[左|ひだり]スティック・[画面|がめん]の[左半分|ひだりはんぶん]`, `[青|あお]（ソラ）：${kb}・[右|みぎ]スティック・[画面|がめん]の[右半分|みぎはんぶん]`, 'ラインを[杭|くい]に[掛|か]けて、[自分|じぶん]のラインを[横切|よこぎ]ると[囲|かこ]める'],
       items: [
         { label: '[再開|さいかい]', act: () => app.resume() },
         { label: '[設定|せってい]', act: () => { app.settingsBack = 'pause'; app.openMenu('settings'); } },

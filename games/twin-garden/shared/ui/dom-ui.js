@@ -132,8 +132,8 @@ export class DomUI {
     this.banner(g, app);
   }
 
-  banner(g) {
-    const html = bannerModel(g).map((l) => l.k === 'h' ? `<h2>${ruby(l.t)}</h2>` : l.k === 'bad' ? `<h2 class="bad">${ruby(l.t)}</h2>`
+  banner(g, app) {
+    const html = bannerModel(g, app && app.input && app.input.keys).map((l) => l.k === 'h' ? `<h2>${ruby(l.t)}</h2>` : l.k === 'bad' ? `<h2 class="bad">${ruby(l.t)}</h2>`
       : l.k === 'stars' ? `<p class="stars">${'★'.repeat(l.n)}<span>${'★'.repeat(3 - l.n)}</span></p>`
       : l.k === 'stats' ? `<p>${l.parts.map((t) => `<span class="nw">${ruby(t)}</span>`).join(' ')}</p>`
       : `<p${l.k === 'par' ? ' class="par"' : ''}>${ruby(l.t)}</p>`).join('');

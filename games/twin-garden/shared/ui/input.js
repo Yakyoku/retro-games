@@ -32,6 +32,30 @@ export function keyName(code) {
   return code.replace(/^Key/, '').replace(/^Digit/, '');
 }
 
+const SIDE_DIRS = ['Up', 'Left', 'Down', 'Right'];
+/**
+ * 赤（side 'r'）・青（'b'）の 4 つのキーをまとめた呼び名（遊び方・一時停止の操作のおさらい・練習 1 の説明に使う）。
+ * 前は文に「WASD」「矢印キー」と書いてあり、キー設定を変えても古いキーが案内されていた。
+ * WASD・矢印キーの並びならその名前、ほかは 上・左・下・右 の順に並べる（1 字ずつなら続けて、長い名前があれば空白で）。
+ * ruby が true なら「矢印」に読みを付ける（rubyAuto を通す文に入れるときは false）
+ */
+export function keySetName(keys, side, ruby = true) {
+  const ks = SIDE_DIRS.map((d) => (keys && keys[side + d]) || DEFAULT_KEYS[side + d]);
+  const same = (pre) => SIDE_DIRS.every((d, i) => ks[i] === DEFAULT_KEYS[pre + d]);
+  if (same('r')) return 'WASD';
+  if (same('b')) return ruby ? '[矢印|やじるし]キー' : '矢印キー';
+  const names = ks.map(keyName);
+  return names.every((n) => n.length === 1) ? names.join('') : names.join(' ');
+}
+/** 決まった文の「WASD」「矢印」を、変えたキーの名前に置き換える（変えていない側はそのまま） */
+export function withKeyNames(text, keys) {
+  let s = String(text);
+  const r = keySetName(keys, 'r', false), b = keySetName(keys, 'b', false);
+  if (r !== 'WASD') s = s.replace('WASD', r);
+  if (b !== '矢印キー') s = s.replace(/矢印(キー)?/, b);
+  return s;
+}
+
 /** 円形のデッドゾーン（中心付近を 0、外側を 0〜1 に引き伸ばす）と長さ 1 への正規化 */
 export function deadzone(x, y, d = DEAD) {
   const l = Math.hypot(x, y);

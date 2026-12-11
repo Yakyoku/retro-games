@@ -72,7 +72,7 @@ function spinnerBlades(c) {
     path(c, [0, -9.2, 2.7, -2.6, 0, -0.6]); c.fillStyle = 'rgba(30,8,40,.45)'; c.fill();                 // 右の面は暗い
     path(c, [0, -9.2, -0.9, -3.4, 0, -0.6]); c.fillStyle = 'rgba(255,255,255,.55)'; c.fill();            // 稜線の反射
     path(c, [0, -9.2, 2.7, -2.6, 0, -0.6, -2.7, -2.6]); c.lineWidth = 0.4; c.strokeStyle = OUT; c.stroke();
-    path(c, [-2.5, -2.8, -0.2, -8.6], false); c.lineWidth = 0.45; c.strokeStyle = '#e0309a'; c.stroke(); /* 179 回目: 前縁にマゼンタの細い線 */
+    path(c, [-2.5, -2.8, -0.2, -8.6], false); c.lineWidth = 0.45; c.strokeStyle = '#8a5ae0'; c.stroke(); /* 215 回目: 前縁の線をマゼンタ→青紫（桃色は敵弾だけ） */ /* 179 回目: 前縁にマゼンタの細い線 */
     path(c, [0, -9.2, 1.1, -6.4, -1.1, -6.4]); c.fillStyle = lin(c, 0, -9.2, 0, -6.4, ['#ffffff', '#ffd0ec', '#ff70c0']); c.fill(); // 163 回目: 刃の先（166 回目から刃全体がマゼンタなので、先は白く光らせる）
     c.restore();
   }

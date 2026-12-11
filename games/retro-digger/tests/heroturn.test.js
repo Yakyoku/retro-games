@@ -35,3 +35,11 @@ test('振り向いていないときは横顔（目は 1 つ）、上下への�
   const u = {}; turnTrack(u, 'right', 0); turnTrack(u, 'up', 1); const d = mock(); drawHero(d, 0, 0, 64, st(turnTrack(u, 'up', 1.05), 'up'), 0.3);
   assert.equal(d.rec.eyes, 1);
 });
+test('自走 182 回目: 上下 ↔ 左右の向き変えでも幅は TURN_MIN_W 以上、左を向いていたら鏡のまま上下へ回る', () => {
+  const pairs = [['left', 'up'], ['left', 'down'], ['up', 'left'], ['right', 'up'], ['down', 'right']];
+  for (const [a, b] of pairs) for (const pre of ['left', 'right']) {
+    const s = {}; turnTrack(s, pre, 0); turnTrack(s, a, 1); turnTrack(s, a, 5); turnTrack(s, b, 6);
+    let minW = 9; for (let i = 0; i <= 12; i++) { const c = mock(); drawHero(c, 0, 0, 64, st(turnTrack(s, b, 6 + i / 120), b), 0.3); minW = Math.min(minW, Math.abs(c.rec.scales[0])); }
+    assert.ok(minW >= TURN_MIN_W - 1e-9, `${pre}→${a}→${b} 幅 ${minW}`);
+  }
+});

@@ -15,17 +15,31 @@ const TAU = Math.PI * 2;
 
 function orient(ctx, x, y, face, turn, wide = false) {
   ctx.translate(x, y);
+  // 自走 182 回目: wide（主人公）は上下を向くとき直前の左右の向きを保つ（左を向いていたら鏡のまま上下へ回る）。
+  // 以前は左 ↔ 上下の向き変えで鏡が -1 → 1 と反転し、途中で幅 0.08 の細い線になっていた
+  if (wide && turn) {
+    const a = faceAM(turn.from, turn.fromSide), b = faceAM(face, turn.side);
+    if (turn.k < 1 && turn.from !== face) {
+      ctx.rotate(a[0] + (b[0] - a[0]) * turn.k);
+      if (a[1] !== b[1]) { const f = a[1] + (b[1] - a[1]) * turn.k; ctx.scale(turnScale(f), 1); return f; } // 鏡が入れ替わるときは正面のコマを通す
+      ctx.scale(b[1], 1); return undefined;
+    }
+    ctx.rotate(b[0]); ctx.scale(b[1], 1); return undefined;
+  }
   if (turn && turn.k < 1 && turn.from !== face) {
     const o = turnOrient(turn.from, face, turn.k); ctx.rotate(o.angle);
-    // 自走 141 回目: wide のときは左右の振り向きで細い線にせず、幅 TURN_MIN_W 以上の正面のコマを通す（返り値: 鏡 -1〜1）
-    if (wide && (turn.from === 'left') !== (face === 'left') && (turn.from === 'left' || turn.from === 'right') && (face === 'left' || face === 'right')) {
-      const f = (turn.from === 'left' ? -1 : 1) + ((face === 'left' ? -1 : 1) - (turn.from === 'left' ? -1 : 1)) * turn.k; ctx.scale(turnScale(f), 1); return f;
-    }
     ctx.scale(o.mx, 1); return undefined;
   }
   if (face === 'left') ctx.scale(-1, 1);
   else if (face === 'up') ctx.rotate(-Math.PI / 2);
   else if (face === 'down') ctx.rotate(Math.PI / 2);
+}
+// 向き（回転・鏡）。上下は直前の左右の向き side（-1 左）で鏡のまま回す: 左向きで上 = rotate(π/2)・鏡
+export function faceAM(face, side = 1) {
+  if (face === 'left') return [0, -1];
+  if (face === 'up') return side < 0 ? [Math.PI / 2, -1] : [-Math.PI / 2, 1];
+  if (face === 'down') return side < 0 ? [-Math.PI / 2, -1] : [Math.PI / 2, 1];
+  return [0, 1];
 }
 // 向き変えのつなぎ（12/9: 1 コマで 180° 反転していた）。向き＝回転 angle と左右の鏡 mx。from → to を k（0〜1）で補間し、
 // 左右が入れ替わるときは mx が 1 → 0 → -1 と細くなって振り向いて見える（幅は 0.08 未満にしない）
@@ -40,13 +54,13 @@ export function turnOrient(from, to, k) {
 export const TURN_DUR = 0.1;
 export function turnTrack(s, face, t, dur = TURN_DUR) {
   if (!s.face) { s.face = face; s.from = face; s.t0 = -9; s.h = face === 'left' ? -1 : 1; s.hFrom = s.h; s.ht0 = -9; }
-  if (face !== s.face) { s.from = s.face; s.face = face; s.t0 = t; }
+  if (face !== s.face) { s.from = s.face; s.face = face; s.t0 = t; s.fromSide = s.h; }
   const nh = face === 'left' ? -1 : face === 'right' ? 1 : s.h;
   if (nh !== s.h) { s.hFrom = s.flip ?? s.h; s.h = nh; s.ht0 = t; }
   const ease = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
   const k = ease((t - s.t0) / dur), hk = ease((t - s.ht0) / (dur * 1.4));
   s.flip = s.hFrom + (s.h - s.hFrom) * hk;
-  return { from: s.from, k, flip: s.flip, p: s.h === s.hFrom ? 1 : hk };
+  return { from: s.from, k, flip: s.flip, p: s.h === s.hFrom ? 1 : hk, side: s.h, fromSide: s.fromSide ?? s.h };
 }
 // 振り向きの中間（12/9 自走 126 回目: 左右の振り向きで体が幅 0.08 の細い線になっていた）。
 // 体の幅は TURN_MIN_W 未満にせず（正面を向いた丸い体）、顔のパーツは横顔の位置から正面の位置へ動かす。

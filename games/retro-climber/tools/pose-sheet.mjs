@@ -1,5 +1,5 @@
 // 鉄骨レスキュー — 動きのコマ並べ（「動き」観点の連続スクショ）。本物のモデル（models.js）を論理と同じ状態で動かし、横に並べて 1 枚に撮る。
-// 使い方（ビルド後）: node games/retro-climber/tools/pose-sheet.mjs [run|turn|stepturn|talk|gait|mount|botbreak|belt|bonk|grab|jump|hit|climb|hands|gaze|idle|faces|all] → progress/shots/pose-<名前>.jpg
+// 使い方（ビルド後）: node games/retro-climber/tools/pose-sheet.mjs [run|turn|stepturn|talk|gait|mount|botbreak|belt|thumb|bonk|grab|jump|hit|climb|hands|gaze|idle|faces|all] → progress/shots/pose-<名前>.jpg
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { join, extname, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,7 +15,7 @@ await page.route(O + '/**', (r) => { let p = new URL(r.request().url()).pathname
 await page.goto(O + '/build-info.json');
 await page.setContent('<!doctype html><html><body style="margin:0;background:#20262e"><canvas id="c" width="1600" height="420"></canvas></body></html>');
 await page.addScriptTag({ type: 'importmap', content: JSON.stringify({ imports: { three: O + '/vendor/three/three.module.js', 'three/addons/': O + '/vendor/three/addons/' } }) });
-const names = want === 'all' ? ['run', 'turn', 'stepturn', 'talk', 'gait', 'mount', 'botbreak', 'belt', 'bonk', 'grab', 'jump', 'hit', 'climb', 'hands', 'gaze', 'idle', 'faces'] : [want];
+const names = want === 'all' ? ['run', 'turn', 'stepturn', 'talk', 'gait', 'mount', 'botbreak', 'belt', 'thumb', 'bonk', 'grab', 'jump', 'hit', 'climb', 'hands', 'gaze', 'idle', 'faces'] : [want];
 for (const name of names) {
   const labels = await page.evaluate(async ([name, O]) => {
     const THREE = await import('three');
@@ -118,6 +118,14 @@ for (const name of names) {
       cam.top = 1.75; cam.bottom = -0.05; cam.updateProjectionMatrix(); r.render(sc, cam); return labels;
     }
     // 手と指: 状態ごとの手袋（手だけを 5 倍に拡大。上段は手の甲側、下段は親指側から）
+    // 親指を立てる（装置を正しく入れた直後 0.9 秒）: 体のコマと、手前の手の拡大（5 倍）
+    if (name === 'thumb') {
+      const B = { state: 'ground', vy: 0, moving: false, walkPhase: 0, climbPhase: 0, hammer: 0, swingT: 0, landT: 0, pullT: 0, deadT: 0, facing: 1 }, labels = [];
+      [-1, 3, 9, 20, 40, 56].forEach((f, i) => { const h = makeHero(); h.rotation.y = 0.62; for (let k = 0; k < 40; k++) poseHero(h, B, 1 / 60); if (f >= 0) { h.userData.thumbT = 0.9; for (let k = 0; k <= f; k++) poseHero(h, B, 1 / 60); }
+        h.position.set((i + 0.5) * 1.1 - 4.4, 0, 0); sc.add(h); labels.push(f < 0 ? '入れる前' : `${f}f`);
+        if (f === 20) { const R = h.userData.arms[1]; for (const [row, ry] of [[0, Math.PI / 2], [1, 0]]) { const c = R.hand.clone(true); c.position.set(2.75 + row * 1.1, 0.7, 0); c.rotation.set(0, ry, Math.PI); c.scale.setScalar(5); sc.add(c); } } });
+      cam.top = 1.6; cam.bottom = -0.05; cam.updateProjectionMatrix(); r.render(sc, cam); return labels.concat(['20f の手（横）', '20f の手（正面）']);
+    }
     if (name === 'hands') {
       const B = { state: 'ground', vy: 0, moving: false, walkPhase: 0, climbPhase: 0, hammer: 0, swingT: 0, landT: 0, pullT: 0, deadT: 0, facing: 1 };
       const F = [['自然（立つ）', {}], ['こぶし（走る）', { moving: true, speedK: 1 }], ['握る（はしご）', { state: 'climb' }], ['開く（おびえ）', { fear: 1 }]];

@@ -409,6 +409,11 @@ export function poseHero(h, s, dt) {
       set(l.hp, hx[0] - be, hx[1] || 0, hx[2] || 0, 14); set(l.kn, k, 0, 0, 14);
       set(l.ft, -(hx[0] - be) - k + u.slopeFix.pitch, 0, ((tgt.get(l.ft) || [])[2] || 0) - u.slopeFix.roll, 14); });
   } else u.slopeFix = null;
+  // 親指を立てる（装置を正しく入れた直後 0.9 秒）: 手前の腕を胸の前へ上げてこぶしを作り、親指だけを上へ立てる。顔はこちらへ向けて小さくうなずく
+  if (u.thumbT > 0) u.thumbT = Math.max(0, u.thumbT - dt);
+  u.thumbE = u.thumbT > 0 && s.state === 'ground' && !(s.swingT > 0) && !s.moving ? Math.min(1, (0.9 - u.thumbT) / 0.15, u.thumbT / 0.2) : 0;
+  if (u.thumbE > 0) { const e = u.thumbE, R = (s.facing || 1) > 0 ? A[1] : A[0];
+    set(R.sh, -1.25 * e, 0, R.s * (0.1 + 0.25 * e), 20); set(R.el, -1.45 * e, 0, 0, 20); set(u.head, -0.05 + 0.08 * Math.sin(t * 12) * e, 0, 0, 16); }
   // 頭を梁にぶつけた: 首をすくめて頭が下へはじかれ、肩が上がり、安全帽がぐらつく（0.3 秒）。目はぎゅっとつぶる
   const bonk = s.bonkT > 0 && s.state !== 'dead' ? Math.sin(Math.PI * Math.min(1, (0.3 - s.bonkT) / 0.3 * 1.3 + 0.08)) : 0;
   if (bonk > 0) { set(u.head, 0.5 * bonk, 0, Math.sin(t * 37) * 0.12 * bonk, 34); set(u.torso, 0.22 * bonk, 0, 0, 30);
@@ -435,8 +440,8 @@ export function poseHero(h, s, dt) {
       const c = holding ? 1.5 : open ? -0.25 : s.moving && s.state === 'ground' ? 1.0 : 0.35;
       const tz = holding ? 1.0 : open ? -0.35 : 0.6;   // 親指: 大きいほど手のひら側へ巻く。開くときは外へ広げる
       // 人さし指: ふだんは 3 本と同じ形を少し遅れて追う（指ごとに速さが違う）。指さしでは伸ばし、安全帽をつまむときは親指と合わせて曲げる
-      const point = u.fidget === 'point' && a === ((s.facing || 1) > 0 ? A[1] : A[0]), pinch = u.fidget === 'helmet' && a === near;
-      const ci = point ? -0.1 : pinch ? 1.1 : c, c3 = point ? 1.5 : pinch ? 0.5 : c, tz2 = point ? 1.0 : pinch ? 0.9 : tz;
+      const point = u.fidget === 'point' && a === ((s.facing || 1) > 0 ? A[1] : A[0]), pinch = u.fidget === 'helmet' && a === near, thumb = u.thumbE > 0.3 && a === ((s.facing || 1) > 0 ? A[1] : A[0]);
+      const ci = point ? -0.1 : pinch || thumb ? (thumb ? 1.55 : 1.1) : c, c3 = point || thumb ? (thumb ? 1.55 : 1.5) : pinch ? 0.5 : c, tz2 = thumb ? 0.05 : point ? 1.0 : pinch ? 0.9 : tz;   // 親指を立てる: 4 本は握り、親指は外へ伸ばす
       a.curl = damp(a.curl ?? c3, c3, 22, dt); a.thz = damp(a.thz ?? tz2, tz2, 22, dt); a.icurl = damp(a.icurl ?? ci, ci, 15, dt);
       a.fg.rotation.z = -a.s * a.curl; a.ix.rotation.z = -a.s * a.icurl; a.thj.rotation.z = a.s * a.thz; } }
   // 手ぬぐいの振り子: 速さに比例して後ろへなびき（空気の抵抗）、加速・減速の慣性で振れ、ばね（ω=9・減衰比 0.25）で戻る。跳ぶと上下の動きでも跳ねる

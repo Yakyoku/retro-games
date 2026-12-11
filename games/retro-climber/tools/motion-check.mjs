@@ -227,6 +227,9 @@ const res = await page.evaluate(async () => {
     // 人さし指の遅れ: 自然 → 握る に変えたとき、3 本と人さし指がそれぞれ目標の 90% に達するまでの秒数
     const lag = (() => { const h = makeHero(); new THREE.Scene().add(h); for (let k = 0; k < 30; k++) poseHero(h, { ...base }, 1 / 60); let t3 = null, ti = null; const a = h.userData.arms[0];
       for (let k = 1; k <= 60; k++) { poseHero(h, { ...base, state: 'climb' }, 1 / 60); if (t3 == null && a.curl > 0.35 + 1.15 * 0.9) t3 = k / 60; if (ti == null && a.icurl > 0.35 + 1.15 * 0.9) ti = k / 60; } return { restS: +(t3 ?? 0).toFixed(3), indexS: +(ti ?? 0).toFixed(3) }; })();
+    { const h = makeHero(); new THREE.Scene().add(h); h.rotation.y = 0.62; for (let k = 0; k < 40; k++) poseHero(h, { ...base }, 1 / 60); h.userData.thumbT = 0.9; for (let k = 0; k <= 20; k++) poseHero(h, { ...base }, 1 / 60); h.updateMatrixWorld(true);
+      const R = h.userData.arms[1], a0 = new THREE.Vector3(), a1 = new THREE.Vector3(); R.thj.getWorldPosition(a0); R.thj.localToWorld(a1.set(0, -0.05, 0)); const d = a1.sub(a0).normalize();
+      out.thumbsUp = { thumbUpDeg: Math.round(Math.acos(Math.max(-1, Math.min(1, d.y))) * 180 / Math.PI), fingersCurlDeg: Math.round(R.curl * 180 / Math.PI), indexCurlDeg: Math.round(R.icurl * 180 / Math.PI), holdS: 0.9 }; }
     out.handsIndex = { pointAt36_9s: ixOf({}, 36.9), pinchAt16_9s: ixOf({}, 16.9), idle: ixOf({}, 3), curlTo90pct: lag };
     out.hands = { 'fingers,thumb': { idle: one({}), run: one({ moving: true, speedK: 1 }), climb: one({ state: 'climb' }), hammer: one({ hammer: 5 }), fear: one({ fear: 1 }), victory: one({ victory: true }) }, changeS: 0.1 }; }
   // ---- 23. 物とのやりとり: はしごを 1.4 m/秒で 2m 登る間、手（握る点）と横木（0.3m 間隔）の距離。握っている間（手がほぼ止まっている）の距離と、持ち替えの回数

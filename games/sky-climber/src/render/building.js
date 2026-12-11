@@ -336,6 +336,9 @@ export class BuildingView {
     if (theme !== 'practice') {
       // 非常階段（右端の外側）: 各階の踊り場・手すり・はしご
       const x0 = hw + 0.75;
+      /* 287 回目: 非常階段はビルの右端より外の空中にあり、何にも取り付いていなかった（初見 2 人「宙に浮いて見える」）→ 奥にビルとつながる細い階段室の壁を立て、各階の踊り場の下に壁への斜めの腕木を付ける */
+      add(place(bevelBox(1.5, top, 0.5, 0.02), hw + 0.75, top / 2, -0.25), theme === 'night' ? 0x3a3f4c : theme === 'dusk' ? 0x7a5a4c : 0x8f969e);
+      for (let f = 1; f < b.floors; f++) for (const bx of [-0.5, 0.5]) add(place(new THREE.BoxGeometry(0.035, 0.95, 0.035), x0 + bx, f * FLOOR_H - 0.05 - 0.325, 0.41, Math.atan2(0.78, 0.55)), IRON);
       for (let f = 1; f <= b.floors; f++) {
         const y = f * FLOOR_H - 0.05;
         if (f < b.floors) { add(place(new THREE.BoxGeometry(1.25, 0.05, 0.85), x0, y, 0.46), IRON);

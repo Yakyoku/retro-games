@@ -626,6 +626,12 @@ class App {
           const v = new THREE.Vector3(h.x, h.y, 0.1).project(cam), x = (v.x * 0.5 + 0.5) * innerWidth, y = (-v.y * 0.5 + 0.5) * innerHeight;
           html += `<i class="${s}${big ? '' : ' sm'}" style="left:${Math.round(x + (s === 'L' ? -1 : 1) * (big ? 34 : 24))}px;top:${Math.round(y)}px">${key}</i>`; } } }
     if (el.innerHTML !== html) el.innerHTML = html;
+    /* 247 回目の初見の指摘: 「押す＝伸ばす・離す＝つかむ」は直感に反する → 届いたのに 0.7 秒以上押し続けていたら、1 回の挑戦で 3 回まで「離すとつかむ」と大きく出す */
+    if (!this.vr && g.control !== 'direct' && g.state === 'play' && !this.paused && !c.autoGrab) { const now = performance.now(); this.holdWait ??= { L: 0, R: 0 };
+      for (const s of ['L', 'R']) { const r = c.hands[s].reach;
+        if (r && r.t >= 1) { if (!this.holdWait[s]) this.holdWait[s] = now; else if (now - this.holdWait[s] > 700 && (g.releaseTips || 0) < 3) { g.releaseTips = (g.releaseTips || 0) + 1; this.holdWait[s] = Infinity;
+            const tip = $('#reach-tip'); if (tip) { tip.textContent = k === 'pad' ? 'スティックを戻すと つかむ！' : 'キーを離すと つかむ！'; tip.classList.remove('show'); void tip.offsetWidth; tip.classList.add('show'); } } }
+        else this.holdWait[s] = 0; } }
   }
   updateHUD(g, dt = 1 / 60) {
     this.updateHazardHints(g);

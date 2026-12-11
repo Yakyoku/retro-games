@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { C } from '../shared/core/config.js';
+import { C, BOARD } from '../shared/core/config.js';
 
 const plain = (s) => s.replace(/\[([^|\]]+)\|[^\]]*\]/g, '$1');
 const src = ['shared/ui/menus.js', 'shared/core/stages.js', 'shared/ui/dom-ui.js', 'experiments/02-vr/vrui.js', 'shared/ui/banner-lines.js', 'shared/app.js', 'experiments/01-2d/render2d.js', 'experiments/02-vr/scene.js']
@@ -19,6 +19,8 @@ const RULES = [
   [/(\d+)秒で芽/g, C.plantSproutSec, '芽が出る秒 plantSproutSec'],
   [/(\d+)秒で育ち/g, C.plantMatureSec, '育つ秒 plantMatureSec'],
   [/のこり(\d+)匹になると/g, C.huddleLeft, 'なかまよびの数 huddleLeft'],
+  [/盤の(\d+)%以下/g, Math.round(C.treasureMaxArea / BOARD.area * 100), '宝箱が見つかる大きさ treasureMaxArea'],
+  [/(?:出てきた|飛び出した)(\d+)つ/g, C.gemCount, '宝の数 gemCount'],
 ];
 
 // 画面に浮かぶ文字（ひらがな）は数字を書かずに C から作る
@@ -40,7 +42,7 @@ test('説明の数字が設定と同じ', () => {
       assert.equal(v, want, `${name}: 説明「${m[0]}」は ${v}、設定は ${want}`);
     }
   }
-  assert.ok(seen >= 8, `説明の中の数字を ${seen} か所しか見つけられない（言い回しが変わった？）`);
+  assert.ok(seen >= 11, `説明の中の数字を ${seen} か所しか見つけられない（言い回しが変わった？）`);
 });
 
 test('HUD のエネルギーの印と字は設定から作る（150・100 を書き写さない）', () => {

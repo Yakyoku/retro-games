@@ -166,7 +166,10 @@ export class BuildingView {
     // 5. エアコンの室外機・植木（窓台の上）
     const acs = [], plants = [];
     for (const w of wins) {
-      if (w.ac && theme !== 'tower') { acs.push(place(bevelBox(0.62, 0.42, 0.26, 0.02), w.x + 0.55, w.y + 0.3, 0.16)); }
+      if (w.ac && theme !== 'tower') { acs.push(place(bevelBox(0.62, 0.42, 0.26, 0.02), w.x + 0.55, w.y + 0.3, 0.16));
+        /* 334 回目: 室外機が「ただの箱」に見えた（rv8 の 2 人の低）→ 下の L 字の金具 2 本・天板のふち・壁へ入る配管を足す（同じ材質に結合） */
+        for (const sx of [-0.22, 0.22]) acs.push(place(new THREE.BoxGeometry(0.035, 0.03, 0.3), w.x + 0.55 + sx, w.y + 0.075, 0.15), place(new THREE.BoxGeometry(0.035, 0.18, 0.03), w.x + 0.55 + sx, w.y + 0.0, 0.02));
+        acs.push(place(new THREE.BoxGeometry(0.66, 0.025, 0.29), w.x + 0.55, w.y + 0.52, 0.16), place(new THREE.CylinderGeometry(0.022, 0.022, 0.3, 8), w.x + 0.88, w.y + 0.36, 0.06)); }
       if (w.plant && theme !== 'tower') plants.push(w);   /* 229 回目: 超高層ビル（事務所）には室外機・植木鉢を置かない（4 棟で同じ並びに見えていた） */
     }
     if (acs.length) {
@@ -178,10 +181,16 @@ export class BuildingView {
       acm.castShadow = true; acm.receiveShadow = true; this.group.add(acm);
     }
     if (plants.length) {
-      const potG = new THREE.CylinderGeometry(0.09, 0.07, 0.15, 14); const leafG = new THREE.IcosahedronGeometry(0.13, 1);
+      const potG = mergeGeometries([new THREE.CylinderGeometry(0.09, 0.07, 0.15, 14), new THREE.CylinderGeometry(0.1, 0.1, 0.025, 14).translate(0, 0.075, 0)]);
+      /* 334 回目: 植木が「緑の多面体 1 個」に見えた（rv8 の 2 人の低）→ 大小 7 つの葉のかたまりを重ね、明るさの違う緑を頂点色で塗る（描画回数は同じ） */
+      const leafG = (() => { const parts = []; const rnd = (k) => { const x = Math.sin(k * 91.7) * 43758.5; return x - Math.floor(x); };
+        for (let k = 0; k < 7; k++) { const r = 0.055 + rnd(k) * 0.04, a = k * 2.4, d = k ? 0.06 + rnd(k + 9) * 0.03 : 0; const g = new THREE.IcosahedronGeometry(r, 1).toNonIndexed();
+          g.translate(Math.cos(a) * d, (k ? -0.02 + rnd(k + 3) * 0.08 : 0.05), Math.sin(a) * d * 0.7); const c = new THREE.Color().setHSL(0.27 + rnd(k + 5) * 0.06, 0.45, 0.24 + rnd(k + 7) * 0.12);
+          const col = new Float32Array(g.attributes.position.count * 3); for (let i = 0; i < col.length; i += 3) { col[i] = c.r; col[i + 1] = c.g; col[i + 2] = c.b; } g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.deleteAttribute('uv'); parts.push(g); }
+        return mergeGeometries(parts); })();
       const pots = new THREE.InstancedMesh(potG, new THREE.MeshStandardMaterial({ color: 0xb5562e, roughness: 0.8 }), plants.length);
-      const leaves = new THREE.InstancedMesh(leafG, new THREE.MeshStandardMaterial({ color: 0x3f7a35, roughness: 0.9, flatShading: true }), plants.length);
-      plants.forEach((w, i) => { pots.setMatrixAt(i, m4.compose(new THREE.Vector3(w.x - 0.32, w.y + WIN.y0 + 0.08, 0.1), q, one)); leaves.setMatrixAt(i, m4.compose(new THREE.Vector3(w.x - 0.32, w.y + WIN.y0 + 0.24, 0.1), q, new THREE.Vector3(1, 1.2, 1))); });
+      const leaves = new THREE.InstancedMesh(leafG, new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.85 }), plants.length);
+      plants.forEach((w, i) => { pots.setMatrixAt(i, m4.compose(new THREE.Vector3(w.x - 0.32, w.y + WIN.y0 + 0.08, 0.1), q, one)); leaves.setMatrixAt(i, m4.compose(new THREE.Vector3(w.x - 0.32, w.y + WIN.y0 + 0.21, 0.1), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), i * 1.7), new THREE.Vector3(1, 1.15, 1))); });
       pots.castShadow = leaves.castShadow = true; this.group.add(pots, leaves);
     }
     // 6. 看板・ネオン・ガラスの壁

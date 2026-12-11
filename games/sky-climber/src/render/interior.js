@@ -119,6 +119,8 @@ export function makeInteriorMaterial({ winW, winH, sillH, theme }) {
         c *= 1.0 - 0.3 * smoothstep(0.33, 0.5, max(abs(vLocal.x) / W, abs(vLocal.y) / H));
         c *= mix(vec3(1.0), 0.75 + 0.5 * pal(seed * 9.0), 0.25 * lit);   // 部屋ごとの灯りの色味
         float fog = 1.0 - exp(-uFogDensity * uFogDensity * vDist * vDist);
+        // 271 回目: 点いた部屋の灯りの真下や西日の差す部屋が 1.5 倍を超え、光のにじみ（閾値 1.15）で窓ごと白く飛んでいた → テレビ以外は 1.1 で頭打ちにする（なめらかに寄せる）
+        if (tvGlow >= 0.0) { float mx = max(max(c.r, c.g), c.b); if (mx > 0.9) c *= (0.9 + 0.2 * (1.0 - exp(-(mx - 0.9) * 3.0))) / mx; }
         gl_FragColor = vec4(mix(c, uFogColor, fog), 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

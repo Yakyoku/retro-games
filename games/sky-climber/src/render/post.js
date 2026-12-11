@@ -42,7 +42,7 @@ export class Post {
   setTheme(g) {
     const u = this.grade.uniforms;
     u.uContrast.value = g.contrast; u.uSat.value = g.sat; u.uShadows.value.set(...g.shadows); u.uHighs.value.set(...g.highs); u.uVignette.value = g.vignette;
-    this.bloom.strength = g.bloom; this.bloom.radius = 0.55; this.bloom.threshold = 1.15;
+    this.bloom.strength = g.bloom; this.bloom.radius = g.bloomR ?? 0.55; this.bloom.threshold = g.bloomTh ?? 1.15;   /* 271 回目: 昼の棟は太陽の映り込みが大きな白い輪になり主人公の近くが白く飛んでいた → 昼は閾値を上げ、広がりを抑える（夜のネオンと夕方の灯りは今まで通り） */
   }
   setSize(w, h, pr) { this.composer.setPixelRatio(pr); this.composer.setSize(w, h); }
   render(dt) { this.grade.uniforms.uTime.value = (this.grade.uniforms.uTime.value + dt) % 100; this.composer.render(dt); }

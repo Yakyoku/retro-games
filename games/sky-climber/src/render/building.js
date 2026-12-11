@@ -151,7 +151,7 @@ export class BuildingView {
       for (let y = FLOOR_H; y < top; y += FLOOR_H * 2) pipes.push(place(new THREE.CylinderGeometry(0.052, 0.052, 0.06, 12), x, y, 0.12)); // 継手
     }
     if (pipes.length) {
-      const pipeMat = new THREE.MeshStandardMaterial({ color: th.pipe, metalness: 0.6, roughness: 0.45, envMap, envMapIntensity: 0.8 });
+      const pipeMat = new THREE.MeshStandardMaterial({ color: th.pipe, metalness: 0.45, roughness: 0.62,  /* 271 回目: 太陽の映り込みが細い管で強い点になり、にじみで白い輪が出ていた → 少し粗く */ envMap, envMapIntensity: 0.8 });
       const pm = new THREE.Mesh(mergeGeometries([...pipes, ...clamps].map((g) => { const k = g.index ? g.toNonIndexed() : g; k.deleteAttribute('uv'); return k; })), pipeMat);
       pm.castShadow = true; pm.receiveShadow = true; this.group.add(pm);
     }
@@ -260,7 +260,7 @@ export class BuildingView {
       this.neonMat = mat;
     } else if (blk.kind === 'glass') {
       // ガラスのカーテンウォール（保持点なし。縁で回り込む）
-      const gm = new THREE.MeshStandardMaterial({ color: 0x5d7f9c, metalness: 0.9, roughness: 0.06, envMap, envMapIntensity: 1.8 });
+      const gm = new THREE.MeshStandardMaterial({ color: 0x5d7f9c, metalness: 0.9, roughness: 0.15, envMap, envMapIntensity: 1.5 });   /* 271 回目: 粗さ 0.06 では太陽が小さく強い点で映り、光のにじみで画面の 1/4 が白く飛んでいた → 0.15 で映り込みを広く弱く */
       const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), gm); p.position.set(cx, cy, 0.02); g.add(p);
       const mm = new THREE.MeshStandardMaterial({ color: 0x9aa6b2, metalness: 0.85, roughness: 0.3, envMap });
       const bars = [];

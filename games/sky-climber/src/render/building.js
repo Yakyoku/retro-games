@@ -113,7 +113,7 @@ export class BuildingView {
     const bandMesh = new THREE.Mesh(mergeGeometries([...bands, ...pil.map((g) => { g.deleteAttribute('uv'); return g; })]), trimMat); bandMesh.castShadow = true; bandMesh.receiveShadow = true; this.group.add(bandMesh);
     // 3. 窓（InstancedMesh）
     const wins = b.windows, n = wins.length;
-    const frameMat = new THREE.MeshStandardMaterial({ color: th.frame, metalness: 0.75, roughness: 0.32, envMap, envMapIntensity: 1.0 });
+    const frameMat = new THREE.MeshStandardMaterial({ color: th.frame, metalness: 0.15, roughness: 0.45, envMap, envMapIntensity: 0.5 });   /* 226 回目: 塗装した窓枠（もとは金属 0.75・roughness 0.32・映り込み 1.0 で、窓の内側の見込みの面が横の明るい空を映し、にじみで白い管のように光っていた） */
     const sillMat = new THREE.MeshStandardMaterial({ color: th.sill, metalness: 0.05, roughness: 0.6, envMap, envMapIntensity: 0.4 });
     const mk = (geo, mat, shadow) => { const m = new THREE.InstancedMesh(geo, mat, n); m.castShadow = shadow; m.receiveShadow = true; this.group.add(m); return m; };
     this.frames = mk(makeFrameGeo(), frameMat, true);

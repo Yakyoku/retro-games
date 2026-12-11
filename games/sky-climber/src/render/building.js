@@ -438,14 +438,18 @@ export class BuildingView {
     this.roofSign.position.set(0, by, bz); this.group.add(this.roofSign);
     // 袖看板（左端の外側。英字の架空の店名）
     if (theme !== 'practice') {
-      const words = ['HOTEL', 'CAFE', 'BAR', 'SPA'], hues = ['#ff4fa0', '#4fe3ff', '#ffd34a', '#7dffb0'];
+      /* 322 回目: どの棟も同じ並び（HOTEL・CAFE・BAR・SPA）で、24m 付近では 3 棟とも同じ「BAR」が同じ位置に出て使い回しが分かった（rv7）→ 棟ごとに店名と作りを変える
+         （昼＝明るい板に色文字、超高層＝紺の板に白文字、夕方・夜＝ネオン） */
+      const SET = { day: [['BAKERY', 'CAFE', 'BOOKS', 'FLOWER'], ['#c2452d', '#2d6fc2', '#3c8a4a', '#c23d7a']], dusk: [['RAMEN', 'SUSHI', 'PUB', 'DELI'], ['#ff8a3a', '#ffd34a', '#ff5a5a', '#7dffb0']],
+        night: [['HOTEL', 'BAR', 'CLUB', 'JAZZ'], ['#ff4fa0', '#ffd34a', '#4fe3ff', '#b07dff']], tower: [['BANK', 'GYM', 'CLINIC', 'SALON'], ['#ffffff', '#ffffff', '#ffffff', '#ffffff']] };
+      const [words, hues] = SET[theme] || SET.night, plate = theme === 'day' ? '#f2ede2' : theme === 'tower' ? '#1c2f4a' : '#0c0e16', neon = theme === 'dusk' || theme === 'night';
       this.blades = [];
       for (let i = 0; i < Math.min(4, Math.floor(b.floors / 4)); i++) {
-        const tex = makeTextTexture((ctx, cw, ch) => { ctx.fillStyle = '#0c0e16'; ctx.fillRect(0, 0, cw, ch); ctx.fillStyle = hues[i]; ctx.shadowColor = hues[i]; ctx.shadowBlur = cw * 0.2; ctx.textAlign = 'center'; ctx.font = `900 ${cw * 0.62}px sans-serif`;
+        const tex = makeTextTexture((ctx, cw, ch) => { ctx.fillStyle = plate; ctx.fillRect(0, 0, cw, ch); ctx.fillStyle = hues[i]; ctx.shadowColor = hues[i]; ctx.shadowBlur = neon ? cw * 0.2 : 0; ctx.textAlign = 'center'; ctx.font = `900 ${Math.min(cw * 0.62, ch * 0.78 / (words[i].length + 0.2))}px sans-serif`;
           [...words[i]].forEach((chx, k, arr) => ctx.fillText(chx, cw / 2, ch * (k + 0.8) / (arr.length + 0.2))); ctx.shadowBlur = 0; ctx.strokeStyle = hues[i]; ctx.lineWidth = 6; ctx.strokeRect(6, 6, cw - 12, ch - 12); }, 128, 512).tex;
         const m = new THREE.Mesh(bevelBox(0.14, 2.2, 0.62, 0.02), new THREE.MeshStandardMaterial({ color: 0x15171c, roughness: 0.5 }));
         const y = (2.5 + i * 4) * FLOOR_H; m.position.set(-hw - 0.2, y, 0.45); this.group.add(m);
-        for (const sx of [-1, 1]) { const f = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 2.1), new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: dark ? 2.4 : 0.5, roughness: 0.4 })); f.position.set(-hw - 0.2 + sx * 0.072, y, 0.45); f.rotation.y = sx * Math.PI / 2; this.group.add(f); this.blades.push(f); }
+        for (const sx of [-1, 1]) { const f = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 2.1), new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: dark ? 2.4 : neon ? 0.5 : 0.08, roughness: 0.4 })); f.position.set(-hw - 0.2 + sx * 0.072, y, 0.45); f.rotation.y = sx * Math.PI / 2; this.group.add(f); this.blades.push(f); }
       }
     }
     // ヘリポートの灯（輪になって順に光る）と、夜の窓あかりが壁を照らす照り返し

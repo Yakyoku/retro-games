@@ -535,6 +535,9 @@ class App {
       switch (e.type) {
         case 'reach': if (this.preGrab) this.preGrab[e.side] = null; this.world.climber?.impulse('reach', e.side); A.play('reach', { pos: handPos(g, e.side), gain: 0.7 }); break;
         case 'noreach': this.noReachFx(g, e); break;
+        case 'miss': { /* 345 回目: 伸ばした手が届いたのにつかめなかった（その間に窓が閉まった・届かなくなった）とき、音も印も何も出ず、手が黙って戻るだけだった（遊びの出来事と音の対応表で見つけた抜け）→ 低く鈍い「壁をたたく」音（コンクリートの手ざわりの音を遅く・小さく）と、手の位置に赤い輪 */
+          const h = g.climber.hands[e.side]; A.play('grab', { pos: handPos(g, e.side), material: 'concrete', side: e.side, gain: 0.45, rate: 0.72, minGap: 0.2 }); this.haptic(e.side, 0.2, 40);
+          if (!this.vr && this.attract !== g) { (this.pulses = this.pulses || []).push({ x: h.x, y: h.y, side: 'X', t0: performance.now() }); if (this.pulses.length > 6) this.pulses.shift(); } break; }
         case 'grab': g.coachGrabs = (g.coachGrabs || 0) + 1; this.grabFx(g, e); this.world.climber?.impulse('grab', e.side); if (this.preGrab?.[e.side] !== e.hold) { A.play('grab', { pos: handPos(g, e.side), kind: g.b.holds[e.hold]?.kind, side: e.side }); this.haptic(e.side, 0.35, 30); } if (this.preGrab) this.preGrab[e.side] = null; if (Math.random() < 0.12 && g.climber.hands[e.side].y > 3) A.play('yoisho', { minGap: 10 });   /* 掛け声は 10 秒に 1 回まで（3 秒に 1 回だと 1 分に約 20 回で、耳につく） */ break;
         case 'release': if (e.reason === 'window') { A.play('itte'); this.haptic(e.side, 0.8, 80); } break;
         case 'windowWarn': { const d = wnear(e.win); if (d < 3) A.play('windowWarn', { pos: wpos(e.win), warn: true, gain: 1.5, duck: 0.6, duckLen: 0.45, minGap: 0.2 });   /* 265 回目: 曲と分けて録ると、近い窓の予告が曲の上に中央値 −1.7〜3.5 LU しか出ていなかった → +3.5dB・曲を少し深く長く下げる */ else if (d < 5.5) A.play('windowWarn', { pos: wpos(e.win), gain: 0.35, minGap: 0.4 }); break; }

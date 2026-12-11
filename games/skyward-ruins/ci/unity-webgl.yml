@@ -24,8 +24,9 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
         run: |
-          for n in UNITY_EMAIL UNITY_PASSWORD UNITY_LICENSE UNITY_SERIAL; do
+          for n in UNITY_EMAIL UNITY_PASSWORD UNITY_LICENSE UNITY_SERIAL NETLIFY_AUTH_TOKEN; do
             if [ -n "${!n}" ]; then echo "::notice title=secret::$n は設定済み"; else echo "::warning title=secret::$n は未設定"; fi
           done
           if [ -n "$UNITY_LICENSE" ]; then
@@ -55,6 +56,9 @@ jobs:
           GAME=skyward-ruins VARIANT=all node tools/build-game.js || (npm ci && GAME=skyward-ruins VARIANT=all node tools/build-game.js)
       - uses: actions/upload-artifact@v4
         with: { name: skyward-ruins-webgl, path: dist, retention-days: 30 }
+      # wasm の関数名（Build/*.symbols.json）。公開はしないが、tools/webgl-profile.mjs の wasm-function[番号] を名前に引くのに使う
+      - uses: actions/upload-artifact@v4
+        with: { name: skyward-ruins-webgl-symbols, path: games/skyward-ruins/webgl/Build/*.symbols.json*, retention-days: 30, if-no-files-found: ignore }
       # 出来たビルドをヘッドレス Chromium で実際に動かす（読み込み・開始・撃ちながら移動。通常・CPU 4 倍・6 倍遅くの fps とコンソールのエラーを記録）
       # サーバは立てず dist/ をそのまま返す。結果は記録だけで、失敗してもビルドは止めない
       - name: ブラウザで動作確認（fps・エラーの記録）

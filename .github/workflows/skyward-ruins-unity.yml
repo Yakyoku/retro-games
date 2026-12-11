@@ -24,8 +24,9 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
         run: |
-          for n in UNITY_EMAIL UNITY_PASSWORD UNITY_LICENSE UNITY_SERIAL; do
+          for n in UNITY_EMAIL UNITY_PASSWORD UNITY_LICENSE UNITY_SERIAL NETLIFY_AUTH_TOKEN; do
             if [ -n "${!n}" ]; then echo "::notice title=secret::$n は設定済み"; else echo "::warning title=secret::$n は未設定"; fi
           done
           if [ -n "$UNITY_LICENSE" ]; then

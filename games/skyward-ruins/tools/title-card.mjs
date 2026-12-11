@@ -7,7 +7,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const spr = path.join(here, '../unity/SkywardRuins/Assets/SkywardRuins/Art/Sprites');
 const cast = JSON.parse(fs.readFileSync(path.join(here, '../web/bestiary.json'), 'utf8'));
 const CardW = 300, CardH = 330, MenuW = 700, RowH = 56;
-const aspects = [['16:10', 1.6], ['16:9', 16 / 9], ['21:9', 21 / 9], ['4:3', 4 / 3], ['iPad 縦', 3 / 4], ['スマホ縦', 9 / 19.5]];
+const aspects = [['16:10', 1.6], ['16:9', 16 / 9], ['21:9', 21 / 9], ['4:3', 4 / 3], ['iPad 横', 1180 / 820], ['iPad 縦', 3 / 4], ['スマホ縦', 9 / 19.5]];
 const data = f => 'data:image/png;base64,' + fs.readFileSync(path.join(spr, f)).toString('base64');
 let cells = '', report = [];
 aspects.forEach(([label, a], i) => {
@@ -15,13 +15,17 @@ aspects.forEach(([label, a], i) => {
   const wideMW = Math.min(MenuW, Math.max(584, w - 24 - 352));   // TitleController.WideMenuW
   const wide = w >= h * 1.45 && w - wideMW - 24 >= 330, WideHeaderH = 250;   // TitleController と同じ 2 段組の判定
   const menuW = wide ? wideMW : Math.min(MenuW, w - 16), room = (w - menuW) / 2;
-  const MenuTop = wide ? 0.985 : 0.645, MenuBottom = 0.07, avail = h * (MenuTop - MenuBottom);
+  const low = !wide && w >= h;   // 2 段組にならない横長は作品名の帯を上 26% に詰める（TitleController.low）
+  const MenuTop = wide ? 0.985 : low ? 0.725 : 0.645, MenuBottom = 0.07, avail = h * (MenuTop - MenuBottom);
   let rows = Math.min(8, Math.max(3, Math.floor((avail - 24 - 40) / (RowH + 8)))), head = 20;
+  let rowH = RowH, gap = 8;
   if (rows < 8) { head = 60; rows = Math.min(8, Math.max(3, Math.floor((avail - 24 - 80) / (RowH + 8)))); }   // 送るときは ▲▼ の見出しを確保（UIKit と同じ）
-  const menuH = head + rows * (RowH + 8) + 20, menuLeft = wide ? w - 8 - menuW : (w - menuW) / 2;
+  // 送りが要るとき、CSS で 44px 以上を保てる画面は行 48・間 6 に詰める（MenuView）。ここの画面は CSS で 1 単位 ≥ 1px 相当とみなす
+  if (rows < 8) { const c = Math.min(8, Math.max(3, Math.floor((avail - 24 - 80) / (48 + 6)))); if (c > rows) { rows = c; rowH = 48; gap = 6; } }
+  const menuH = head + rows * (rowH + gap) + 20, menuLeft = wide ? w - 8 - menuW : (w - menuW) / 2;
   const menuTop = h * (1 - MenuTop), menuBottomUp = h * MenuTop - menuH, freeBelow = menuBottomUp - h * MenuBottom;
   const colW = w - wideMW - 24;
-  const hdr = wide ? { l: 8, t: 8, w: colW - 8, h: WideHeaderH } : { l: 0, t: 0, w, h: h * 0.34 };
+  const hdr = wide ? { l: 8, t: 8, w: colW - 8, h: WideHeaderH } : { l: 0, t: 0, w, h: h * (low ? 0.26 : 0.34) };
   const mode = wide ? (h - WideHeaderH - 24 - h * MenuBottom >= 200 ? 'column' : 'none')
     : room >= 324 && avail >= 330 ? 'full' : room >= 150 && avail >= 210 ? 'side' : freeBelow >= 110 ? 'strip' : 'none';
   const c = cast[(i * 3) % cast.length];
@@ -41,7 +45,7 @@ aspects.forEach(([label, a], i) => {
     <div class="hdr" style="left:${hdr.l}px;top:${hdr.t}px;width:${hdr.w}px;height:${hdr.h * 0.58}px"><b style="font-size:${wide ? 60 : 72}px;line-height:1">SKYWARD RUINS</b></div>
     <div class="sub" style="left:${hdr.l + 20}px;top:${hdr.t + hdr.h * 0.58}px;width:${hdr.w - 40}px;height:${hdr.h * 0.21}px;font-size:${wide ? 16 : 24}px">空の遺跡 — 対空と対地を撃ち分ける縦スクロール・シューティング</div>
     <div class="note" style="left:${hdr.l + hdr.w * 0.03}px;width:${hdr.w * 0.94}px;top:${hdr.t + hdr.h * 0.8}px;height:${hdr.h * 0.2}px">このゲームは Claude Code のクラウドセッションで制作しました。</div>
-    <div class="menu" style="left:${menuLeft}px;width:${menuW}px;top:${menuTop}px;height:${menuH}px">${rows < 8 ? '<div class="arw">▼</div>' : ''}${Array.from({ length: rows }, (_, k) => `<div class="row">メニュー ${k + 1}</div>`).join('')}</div>
+    <div class="menu" style="left:${menuLeft}px;width:${menuW}px;top:${menuTop}px;height:${menuH}px">${rows < 8 ? '<div class="arw">▼</div>' : ''}${Array.from({ length: rows }, (_, k) => `<div class="row" style="height:${rowH}px;margin-bottom:${gap}px">メニュー ${k + 1}</div>`).join('')}</div>
     ${show ? `<div class="card ${mode}" style="left:${cardX}px;top:${cardTop}px;width:${CardW_}px;height:${CardH_}px">
       <img src="${data(c.sprite + '_0.png')}"><div class="tx"><div class="nm">${c.name}</div><div class="rl">${c.role}</div>${mode === 'side' ? '' : `<div class="lr">${c.lore}</div>`}</div></div>` : ''}
   </div><figcaption>${label}：${name}</figcaption></figure>`;

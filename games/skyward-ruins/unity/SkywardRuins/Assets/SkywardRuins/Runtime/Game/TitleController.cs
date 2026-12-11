@@ -9,7 +9,7 @@ namespace SkywardRuins
     public class TitleController : MonoBehaviour
     {
         GameDatabase db; View3D demo; Sim demoSim; float acc; RectTransform titleRoot; Text notice, vrStatus;
-        Text logo; bool wide; RectTransform card; Image cardImg; Text cardName, cardRole, cardLore; int cardIdx = -1; float cardT;
+        Text logo; bool wide, low; RectTransform card; Image cardImg; Text cardName, cardRole, cardLore; int cardIdx = -1; float cardT;
         Rng botRng = new Rng(11);
         static Settings S => SaveService.Settings;
         bool VR => XRBridge.Instance != null && XRBridge.Instance.IsVR;
@@ -80,6 +80,10 @@ namespace SkywardRuins
         const float CardSeconds = 4f;
         // メニューは作品名・制作注記（画面の上 34%）の少し下に吊るし、下は「VR の状態」行（下 7%）の上まで
         const float MenuTop = 0.645f, MenuBottom = 0.07f;
+        // 2 段組にならない横長（4:3・iPad 横 1180×820 など）は、作品名の帯を上 34%→26% に詰めてメニューを上げる（low）。
+        // 1 段組の 0.645 では 4:3・iPad 横でタイトルのメニューが 7 行のうち 3 行ずつしか見えなかった（tools/title-card.mjs）
+        const float LowHeaderBottom = 0.74f, LowMenuTop = 0.725f;
+        float TopNow => low ? LowMenuTop : MenuTop;
         enum CardMode { Hidden, Full, Side, Strip, Column }
         const float WideHeaderH = 250, MenuW = 700;
         // 2 段組のメニューの幅：左の段に 352 を残せる範囲で 584〜700。16:10（キャンバス 960×600）は幅 700 だと左の段が 236 しか残らず
@@ -111,7 +115,7 @@ namespace SkywardRuins
             card.gameObject.SetActive(m != CardMode.Hidden);
             if (m == CardMode.Hidden) return;
             card.anchorMin = card.anchorMax = Vector2.zero; card.pivot = Vector2.zero;
-            float w, h, topY = ph * MenuTop;   // 横のカードはメニューの上端にそろえる（作品名・制作注記にかからない）
+            float w, h, topY = ph * TopNow;   // 横のカードはメニューの上端にそろえる（作品名・制作注記にかからない）
             if (m == CardMode.Full) { w = 300; h = 330; card.anchoredPosition = new Vector2((room - w) * 0.5f, topY - h); }
             else if (m == CardMode.Side) { w = Mathf.Min(170, room - 12); h = 200; card.anchoredPosition = new Vector2((room - w) * 0.5f, topY - h); }
             else if (m == CardMode.Strip) { w = Mathf.Min(660, pw - 32); h = Mathf.Min(150, freeBelow - 12); card.anchoredPosition = new Vector2((pw - w) * 0.5f, menuBottom - 6 - h); }
@@ -150,12 +154,12 @@ namespace SkywardRuins
             float menuW = panel != null ? panel.rect.width : Mathf.Min(700, pw - 16), menuH = panel != null ? panel.rect.height : 0;
             // 横長（16:9 など）は 2 段組：左に作品名・制作注記・守り手紹介、右にメニューを縦いっぱいに
             bool w2 = !VR && pw >= ph * 1.45f && pw - WideMenuW(pw) - 24 >= 330;
-            if (w2 != wide || new Vector2(pw, ph) != new Vector2(cardKey.x, cardKey.y)) { wide = w2; ApplyHeader(pw); ApplyMenuAnchor(); menuH = panel != null ? panel.rect.height : 0; }
+            if (w2 != wide || new Vector2(pw, ph) != new Vector2(cardKey.x, cardKey.y)) { wide = w2; low = !VR && !w2 && pw >= ph; ApplyHeader(pw); ApplyMenuAnchor(); menuH = panel != null ? panel.rect.height : 0; }
             float room = (pw - menuW) * 0.5f;
-            float menuBottom = ph * MenuTop - menuH;               // メニューの下端（親の下から）。メニューは上端を MenuTop に吊るす
+            float menuBottom = ph * TopNow - menuH;               // メニューの下端（親の下から）。メニューは上端を MenuTop に吊るす
             float freeBelow = menuBottom - ph * MenuBottom;         // 下の「VR の状態」行のぶんを空ける
             var m = wide ? (ph - WideHeaderH - 24 - ph * MenuBottom >= 200 ? CardMode.Column : CardMode.Hidden)
-                  : room >= 324 && ph * (MenuTop - MenuBottom) >= 330 ? CardMode.Full : room >= 150 && ph * (MenuTop - MenuBottom) >= 210 ? CardMode.Side : freeBelow >= 110 ? CardMode.Strip : CardMode.Hidden;
+                  : room >= 324 && ph * (TopNow - MenuBottom) >= 330 ? CardMode.Full : room >= 150 && ph * (TopNow - MenuBottom) >= 210 ? CardMode.Side : freeBelow >= 110 ? CardMode.Strip : CardMode.Hidden;
             // 位置の設定はキャンバスの作り直しを招くので、画面やメニューの大きさが変わったときだけ
             var key = new Vector3(pw, ph, menuH);
             if (m != cardMode || key != cardKey) { LayoutCard(m, pw, ph, room, freeBelow, menuBottom, menuH); cardMode = m; cardKey = key; }
@@ -182,7 +186,7 @@ namespace SkywardRuins
             }
             else
             {
-                titleRoot.anchorMin = new Vector2(0, 0.66f); titleRoot.anchorMax = Vector2.one; titleRoot.pivot = new Vector2(0.5f, 0.5f);
+                titleRoot.anchorMin = new Vector2(0, low ? LowHeaderBottom : 0.66f); titleRoot.anchorMax = Vector2.one; titleRoot.pivot = new Vector2(0.5f, 0.5f);
                 titleRoot.offsetMin = titleRoot.offsetMax = Vector2.zero;
             }
         }
@@ -192,7 +196,7 @@ namespace SkywardRuins
             var menu = UIRoot.Instance.menu; var parent = menu.Panel != null ? menu.Panel.parent as RectTransform : null;
             float pw = parent != null ? parent.rect.width : 600;
             if (wide) { float mw = WideMenuW(pw); menu.SetTopAnchor(0.985f, MenuBottom, pw * 0.5f - 8 - mw * 0.5f, mw); }
-            else menu.SetTopAnchor(MenuTop, MenuBottom);
+            else menu.SetTopAnchor(TopNow, MenuBottom);
         }
 
         static readonly string[] DiffNames = { "標準（3 機）", "やさしい（5 機・敵弾 70%）", "練習（エリア選択・記録なし）" };

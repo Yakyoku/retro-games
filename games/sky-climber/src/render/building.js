@@ -255,6 +255,8 @@ export class BuildingView {
         ctx.textAlign = 'center'; ctx.font = `900 ${Math.round(cw * 0.62)}px "Hiragino Sans","Noto Sans JP",sans-serif`;
         chars.forEach((c, i) => { const y = ch * (i + 0.72) / chars.length; ctx.shadowColor = i % 2 ? '#ff3fa4' : '#3fe0ff'; ctx.shadowBlur = cw * 0.12; ctx.fillStyle = i % 2 ? '#ffb3dc' : '#b8f5ff'; ctx.fillText(c, cw / 2, y); });
       }, 256, 256 * 6).tex;
+      /* 279 回目: 看板は高さ 約 39m あり、6 文字を全体に伸ばすと 1 文字 6.5m・文字の間が何 m も真っ暗で、近くでは「真っ黒な隙間・のっぺりした板」に見えた → 1 文字 約 1.25m でくり返す */
+      tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(1, Math.max(1, Math.round((h - 0.6) / (6 * 1.25))));
       const mat = new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 2.2, roughness: 0.4 });
       /* 277 回目: 押し出しの面の UV はメートルのままで（中心が 0）、文字の絵は板の右上 1/4 にしか貼られず、残りは黒い端の色が伸びて「模様も光もない大きな板」に見えていた（初見 2 人）→ 板の大きさで 0〜1 に */
       const ng = bevelBox(w - 0.4, h - 0.6, 0.22, 0.03); { const pp = ng.attributes.position, uv = ng.attributes.uv, nw = w - 0.4, nh = h - 0.6; for (let i = 0; i < pp.count; i++) uv.setXY(i, pp.getX(i) / nw + 0.5, pp.getY(i) / nh + 0.5); uv.needsUpdate = true; }

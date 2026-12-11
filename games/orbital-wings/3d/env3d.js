@@ -463,7 +463,7 @@ export class Env3D {
     U.uTint.value.copy(E.tint);
     // 爆発の照り返し（render3d.js の閃光 flashT も拾う）
     E.flash = Math.max(0, E.flash - dt * (1.6 + E.flash * 2.5));
-    const fl = Math.min(1.6, Math.max(E.flash, (this.flashT || 0) * 1.6));
+    const fl = Math.min(1.6, Math.max(E.flash * (this.vrc ? 0.35 : 1), (this.flashT || 0) * 1.6));   // VR は爆発の照り返しも弱く
     U.uFlash.value.copy(E.flashCol).multiplyScalar(fl * 0.55);
     E.skyTint.setRGB(lerp(1, bs[0], E.bossK), lerp(1, bs[1], E.bossK), lerp(1, bs[2], E.bossK));
     E.skyTint.r = E.skyTint.r * (1 - wp * 0.2) + wp * 0.12; E.skyTint.g *= 1 - wp * 0.6; E.skyTint.b *= 1 - wp * 0.55;
@@ -476,7 +476,9 @@ export class Env3D {
     const clear = st === 'stageclear' || st === 'clear';
     E.warp = clear ? Math.min(1, E.warp + dt * 0.45) : Math.max(0, E.warp - dt * 1.5);
     const enter = st === 'enter' && g.stageTick < 90 ? 1 - g.stageTick / 90 : 0;
-    const boost = E.warp * E.warp * 60 + enter * 26;
+    // VR: 視野全体の流れの加速を抑える（面の始まりの急な流れは無し、ワープは 1/4）。通常画面はそのまま
+    const vrc = this.vrc;
+    const boost = vrc ? E.warp * E.warp * 15 : E.warp * E.warp * 60 + enter * 26;
     E.sprX += boost * dt;
     const streak = Math.min(6, E.speed * 0.14 + boost * 0.22);     // 速いほど塵が線に伸びる
     U.uStreak.value = streak;
@@ -484,7 +486,8 @@ export class Env3D {
     U.uSprX.value = E.sprX % 6400;     // 漂う粒だけ「加速ぶん」を足して流す（遠景に固定の噴煙は本当のカメラ位置のまま）
     // 星: 面の中では控えめ、宇宙とボス戦でははっきり。面クリアで流れる
     U.uStarK.value = lerp(1, Math.min(1, (cfg.stars ?? 0.6) + 0.25 * E.bossK), kin) * (1 + fl * 0.5);
-    U.uStarRot.value = -cam * 0.0012 - E.sprX * 0.004;
+    // VR では星空を回さない（頭の動きと関係ない視野全体の回転はいちばん酔いやすい）
+    U.uStarRot.value = vrc ? 0 : -cam * 0.0012 - E.sprX * 0.004;
     E.skyGroup.rotation.y = -cam * 0.00035;
     // 脈動の位相（terrain.pulseAt の t * speed。ゲームの tick そのまま＝当たり判定と同じ形）
     const pu = E.pulse, tick = g.stageTick;

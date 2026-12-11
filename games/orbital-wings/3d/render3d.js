@@ -348,7 +348,11 @@ export class Render3D {
       if (g.stage !== this.stage || this.terrainRef !== g.stage.terrain) this.setStage(g.stage, g);
       const cam = this.cam = g.camX - (g.scrollD || 0) * (1 - alpha);
       this.g = g; this.alpha = alpha;
-      this.flashT = this.flashA * 0.5;            // 環境（env3d.js）が読む閃光の強さ
+      // VR（と試験用の vrSim）では視野全体の閃光を弱く・立ち上がりをなだらかに（0.15 秒）。一瞬で視野全体が明るくなるのは VR で目に強い
+      this.vrc = xrOn || !!this.vrSim;
+      if (this.vrc) this.flashV = Math.min(this.flashA, (this.flashV || 0) + dt * 6) * 1; else this.flashV = this.flashA;
+      this.flashE = this.vrc ? this.flashV * 0.35 : this.flashA;
+      this.flashT = this.flashE * 0.5;            // 環境（env3d.js）が読む閃光の強さ
       this.drawTerrain(g);
       this.drawFar(cam);
       this.envUpdate?.(g, cam, now, dt);          // 環境の毎フレーム更新（env3d.js）
@@ -373,8 +377,9 @@ export class Render3D {
     this.gauge.style.display = g && (this.app.screen === 'play' || this.app.screen === 'pause') && !this.renderer.xr.isPresenting ? 'flex' : 'none';
     // 画面の閃光（フェーズ移行・大爆発）: 空を一瞬明るく＋薄い白。揺れは通常画面だけ（VR では酔うので揺らさない）
     const fx = this.fxScale();
-    if (this.flashA > 0 && g) this.sp.put(SP.glow, 0, 0, 0, 70, 44, 0, 0xfff4e0, this.flashA * 0.3 * fx);
-    this.hemi.intensity = (this.hemiBase ?? 1.1) + this.flashA * 1.5 * fx;
+    const fA = g ? (this.flashE ?? this.flashA) : this.flashA;
+    if (fA > 0 && g) this.sp.put(SP.glow, 0, 0, 0, 70, 44, 0, 0xfff4e0, fA * 0.3 * fx);
+    this.hemi.intensity = (this.hemiBase ?? 1.1) + fA * 1.5 * fx;
     if (!xrOn && this.camBase) {
       const a = this.shakeT > 0 ? this.shakeA * Math.min(1, this.shakeT * 4) * fx : 0;
       const sw = a ? shakeWave(now) : null; this.camera.position.set(this.camBase.x + (a ? sw[0] * a : 0), this.camBase.y + (a ? sw[1] * a : 0), this.camBase.z);   // なめらかな揺れ（shared/shake.js）

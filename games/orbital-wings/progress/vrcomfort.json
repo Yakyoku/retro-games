@@ -1,0 +1,114 @@
+{
+ "note": "VR の縮尺 1.8/32 m/単位。星の回転は星ごとの係数の最大 0.7 で換算",
+ "errors": [],
+ "vr": {
+  "hasU": true,
+  "scenes": {
+   "道中": {
+    "frames": 118,
+    "starDegPerSec": 0,
+    "driftMps": 0,
+    "accelMps2": 0,
+    "lumJumpMax": 0,
+    "lumRises": 0,
+    "glowMax": 0,
+    "lumRisesPerSec": 0
+   },
+   "ボス戦": {
+    "frames": 119,
+    "starDegPerSec": 0,
+    "driftMps": 0,
+    "accelMps2": 0,
+    "lumJumpMax": 0,
+    "lumRises": 0,
+    "glowMax": 0,
+    "lumRisesPerSec": 0
+   },
+   "フェーズ移行": {
+    "frames": 59,
+    "starDegPerSec": 0,
+    "driftMps": 0,
+    "accelMps2": 0,
+    "lumJumpMax": 0.015,
+    "lumRises": 0,
+    "glowMax": 0.065,
+    "lumRisesPerSec": 0
+   },
+   "ボス撃破": {
+    "frames": 259,
+    "starDegPerSec": 0,
+    "driftMps": 0.844,
+    "accelMps2": 0.755,
+    "lumJumpMax": 0.035,
+    "lumRises": 0,
+    "glowMax": 0.083,
+    "lumRisesPerSec": 0
+   },
+   "面クリア": {
+    "frames": 359,
+    "starDegPerSec": 0,
+    "driftMps": 0.844,
+    "accelMps2": 0,
+    "lumJumpMax": 0,
+    "lumRises": 0,
+    "glowMax": 0,
+    "lumRisesPerSec": 0
+   }
+  }
+ },
+ "flat": {
+  "hasU": true,
+  "scenes": {
+   "道中": {
+    "frames": 118,
+    "starDegPerSec": 4.157,
+    "driftMps": 1.414,
+    "accelMps2": 49.725,
+    "lumJumpMax": 0.009,
+    "lumRises": 0,
+    "glowMax": 0,
+    "lumRisesPerSec": 0
+   },
+   "ボス戦": {
+    "frames": 119,
+    "starDegPerSec": 0,
+    "driftMps": 0,
+    "accelMps2": 0,
+    "lumJumpMax": 0,
+    "lumRises": 0,
+    "glowMax": 0,
+    "lumRisesPerSec": 0
+   },
+   "フェーズ移行": {
+    "frames": 59,
+    "starDegPerSec": 0,
+    "driftMps": 0,
+    "accelMps2": 0,
+    "lumJumpMax": 0,
+    "lumRises": 0,
+    "glowMax": 0.231,
+    "lumRisesPerSec": 0
+   },
+   "ボス撃破": {
+    "frames": 259,
+    "starDegPerSec": 9.626,
+    "driftMps": 3.375,
+    "accelMps2": 3.019,
+    "lumJumpMax": 0.992,
+    "lumRises": 2,
+    "glowMax": 0.3,
+    "lumRisesPerSec": 0.46
+   },
+   "面クリア": {
+    "frames": 359,
+    "starDegPerSec": 9.626,
+    "driftMps": 3.375,
+    "accelMps2": 0,
+    "lumJumpMax": 0,
+    "lumRises": 0,
+    "glowMax": 0,
+    "lumRisesPerSec": 0
+   }
+  }
+ }
+}

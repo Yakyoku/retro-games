@@ -49,13 +49,16 @@ const check = (name, ok, note) => { res.push({ name, ok, note }); console.log(`$
 // ③ マウス：遊び始めて左をクリック → カーソルを左右に動かして自機の横位置が付いてくるか
 { const r = rec('mouse', 'Shift,Enter,click:480:450,move:330:460,shot:m-left,move:630:460,shot:m-right', { wait: 2500 }); const a = shipX(join(r.dir, 'm-left.png')), b = shipX(join(r.dir, 'm-right.png'));
   check('マウスで自機がカーソルへ動く', a > 0 && b > 0 && b - a > 60, `左にカーソル→自機 x=${a.toFixed?.(0)}、右に→ x=${b.toFixed?.(0)}`); }
-// ④ 設定の ◀：以前は ◀ の幅が 0 で、マウス・タッチでは値を下げられなかった。全体の音量の行の ◀（960×600 で 196,311）を押して数字の部分が変わるか
-const sameCrop = (f1, f2) => +py(`
+// ④ 設定の ◀：以前は ◀ の幅が 0 で、マウス・タッチでは値を下げられなかった。全体の音量の行の ◀ を押して数字の部分が変わるか
+// 960×600 の新しいビルドは 16:10 の 2 段組（12/11）：設定は右の段（x 368〜952、上 9、見出し 70、行 48・間 6）で、1 行目は y 79〜127、◀ は x 約 426、
+// 値の文字は x 472〜848。旧ビルド（1 段組・中央、1 行目 y 283〜339・◀ 196）とは位置が違うので、両方を試して変化の大きい方を採る
+const sameCrop = (f1, f2, box) => +py(`
 import sys
 from PIL import Image, ImageChops
-a=Image.open(sys.argv[1]).convert('L').crop((250,285,700,340)); b=Image.open(sys.argv[2]).convert('L').crop((250,285,700,340))
-print(sum(1 for v in ImageChops.difference(a,b).getdata() if v>60))`, f1, f2);
-{ const r = rec('settings-left', 'Shift,ArrowDown,ArrowDown,ArrowDown,ArrowDown,ArrowDown,Enter,shot:before,click:196:311,shot:after', { wait: 900 }); const d = sameCrop(join(r.dir, 'before.png'), join(r.dir, 'after.png'));
+a=Image.open(sys.argv[1]).convert('L').crop(tuple(map(int,sys.argv[3].split(',')))); b=Image.open(sys.argv[2]).convert('L').crop(tuple(map(int,sys.argv[3].split(','))))
+print(sum(1 for v in ImageChops.difference(a,b).getdata() if v>60))`, f1, f2, box);
+{ const r = rec('settings-left', 'Shift,ArrowDown,ArrowDown,ArrowDown,ArrowDown,ArrowDown,Enter,shot:before,click:426:103,shot:after,click:196:311,shot:after-old', { wait: 900 });
+  const d = Math.max(sameCrop(join(r.dir, 'before.png'), join(r.dir, 'after.png'), '480,82,840,124'), sameCrop(join(r.dir, 'after.png'), join(r.dir, 'after-old.png'), '250,285,700,340'));
   check('設定の ◀ で値が下がる', d > 30, `全体の音量の文字の変化 ${d} 画素（押せなかった旧ビルドは 0）`); }
 // 目視：操作練習（文の折り返し・知らせの後に出し直すか）、コックピット視点、3D の一時停止の見出し
 { rec('tutorial', 'Shift,ArrowDown,ArrowDown,ArrowDown,Enter', { sec: 40, idle: false, wait: 900 }); check('操作練習の文', null, `${join(out, 'tutorial')} の連続画像で「X」だけの行が無いこと・AREA の知らせの後に文が戻ること`); }

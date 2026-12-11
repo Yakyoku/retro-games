@@ -581,7 +581,7 @@ class App {
     const from = this.hitFrom(g, e);
     const where = e.target === 'L' ? '左手' : e.target === 'R' ? '右手' : '体';
     const el = $('#hit-pop'); el.textContent = `${{ up: '▲ 上から', left: '◀ 左から', right: '右から ▶', down: '▼ 下から' }[from]}の${what}が${where}に！`;
-    el.dataset.from = from; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); $('#reach-tip')?.classList.remove('show');   /* 当たりの知らせと重ならないよう、手の案内は消す */
+    el.dataset.from = from; this.hitPopAt = performance.now(); el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); $('#reach-tip')?.classList.remove('show');   /* 当たりの知らせと重ならないよう、手の案内は消す */
     const ed = $('#hit-edge'); ed.dataset.from = from; ed.classList.remove('show'); void ed.offsetWidth; ed.classList.add('show'); }
   pulseAge(p) { return (performance.now() - p.t0) / 1000; }
   popCombo(e) { const el = $('#combo-pop'); el.textContent = `コンボ ×${e.n}  +${e.pts}`; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }
@@ -643,7 +643,7 @@ class App {
           const v = new THREE.Vector3(h.x, h.y, 0.1).project(cam), x = (v.x * 0.5 + 0.5) * innerWidth, y = (-v.y * 0.5 + 0.5) * innerHeight;
           html += `<i class="${s}${big ? '' : ' sm'}" style="left:${Math.round(x + (s === 'L' ? -1 : 1) * (big ? 34 : 24))}px;top:${Math.round(y)}px">${key}</i>`; } } }
     if (el.innerHTML !== html) el.innerHTML = html;
-    { const co = $('#kb-coach'); if (co) { const on = !this.vr && (k === 'kb' || k === 'pad') && g.control !== 'direct' && g.state === 'play' && !this.paused && !c.autoGrab && (g.coachGrabs || 0) < 2 && g.time <= 40;
+    { const co = $('#kb-coach'); if (co) { const on = !this.vr && (k === 'kb' || k === 'pad') && g.control !== 'direct' && g.state === 'play' && !this.paused && !c.autoGrab && (g.coachGrabs || 0) < 2 && g.time <= 40 && !(performance.now() - (this.hitPopAt || -1e9) < 1800);   /* 当たりの知らせ（同じ高さに出る）の間は隠す */
       if (on) { const t = k === 'pad' ? ['倒して 伸ばす', '戻して つかむ'] : ['キーを押して 伸ばす', '離して つかむ']; const b = co.querySelectorAll('b'); if (b[0].textContent !== t[0]) { b[0].textContent = t[0]; b[1].textContent = t[1]; } }
       if (co.classList.contains('on') !== on) co.classList.toggle('on', on); } }
     /* 247 回目の初見の指摘: 「押す＝伸ばす・離す＝つかむ」は直感に反する → 届いたのに 0.7 秒以上押し続けていたら、1 回の挑戦で 3 回まで「離すとつかむ」と大きく出す */

@@ -105,7 +105,7 @@
     .made { margin-top:10px; padding:8px 12px; font-size:12px; } .made small { font-size:11px; }
     body #res-stats .reward { padding:5px 12px; margin-bottom:6px; } .reward .rt em { display:none; } body .reward .rt b { font-size:17px; } #res-stats { font-size:14px; }
   }
-  @media (max-height:430px) and (min-width:600px) { #scr-select #bld-list { grid-template-columns:repeat(4,1fr); gap:8px; } #bld-list .bld .d { display:none; } #bld-list .bld .ds { display:block; font-size:11px; line-height:1.35; margin-top:1px; color:#e2ebf5; } #bld-list .bld { padding:8px 10px; min-height:0; } #bld-list .bld strong { font-size:15px; } #bld-list .bld .no { font-size:30px; right:8px; top:2px; } #bld-list .bld .h { font-size:12px; } #bld-list .bld em { display:none; } #bld-list .bld .bh { font-size:10.5px; gap:0 6px; } #scr-select h2 { display:block; font-size:16px; margin:0 0 2px; } #bdg-book .bk-how { display:none; } #bdg-book .star-how { font-size:11px; }   /* 247 回目の初見の指摘: スマホで題とビルの説明が消えて何の画面か分からない → 題は小さく、説明は 2 行まで */ body #bdg-book { margin:0 0 2px; } }
+  @media (max-height:430px) and (min-width:600px) { #scr-select #bld-list { grid-template-columns:repeat(4,1fr); gap:8px; } #bld-list .bld .d { display:none; } #bld-list .bld .ds { display:block; font-size:11px; line-height:1.35; margin-top:1px; color:#e2ebf5; } #bld-list .bld { padding:8px 10px; min-height:0; } #bld-list .bld strong { font-size:15px; } #bld-list .bld .no { font-size:30px; right:8px; top:2px; } #bld-list .bld .h { font-size:12px; } #bld-list .bld em { display:none; } #bld-list .bld .bh { font-size:10.5px; gap:0 6px; } #scr-select h2 { display:block; font-size:16px; margin:0 0 2px; } #bdg-book .bk-how { display:none; } #bdg-book .star-how { font-size:12px; flex-basis:auto; }   /* 247 回目の初見の指摘: スマホで題とビルの説明が消えて何の画面か分からない → 題は小さく、説明は 2 行まで */ body #bdg-book { margin:0 0 2px; } }
   /* タッチ端末では、ゲームパッドとキーボードの説明を後ろに回してタッチの説明を先に */
   /* 低い画面（スマートフォンの横向き）では操作の表を「見出しの下に説明」の 2 段にして、説明の幅を広く使う */
   @media (max-height:560px) { body table.keys th, body table.keys td { display:block; border-bottom:0; padding:2px 4px; width:auto; } body table.keys tr { display:block; border-bottom:1px solid var(--line); padding:4px 0; } body table.keys th { font-size:13px; } }
@@ -150,7 +150,7 @@
   .bld strong { font-size:22px; } .bld em { font-style:normal; font-size:12px; letter-spacing:.2em; opacity:.8; } .bld .d { font-size:14px; color:#e2ebf5; margin-top:6px; } .bld .h { margin-top:auto; font-size:13px; color:var(--acc); font-weight:700; }
   .bld .lock { font-size:12px; color:#ffb3b3; } .bld .ds { display:none; }
   .bld .go { position:absolute; right:10px; bottom:10px; font-size:14px; font-weight:900; color:#0a1322; background:var(--acc); padding:5px 12px; border-radius:99px; box-shadow:0 2px 8px rgba(0,0,0,.35); }   /* 232 回目の初見の指摘: どこを押せば始まるか分からない */
-  .bk-how { font-size:13px; font-weight:700; color:#e6eef8; margin-left:4px; } .star-how { font-size:13px; font-weight:700; color:#ffd34a; } #hud-combo.idle { font-size:13px; font-weight:700; opacity:.8; }
+  .bk-how { font-size:13px; font-weight:700; color:#e6eef8; margin-left:4px; } .star-how { font-size:14px; font-weight:700; color:#ffd34a; flex-basis:100%; text-align:center; }   /* 257 回目の初見 2 人: ☆とバッジが 1 行に詰まって読めない → PC では☆の説明を 1 行目に分ける */ .bld:disabled .d, .bld:disabled .ds, .bld:disabled em, .bld:disabled .h { color:#8f9aab !important; } .bld:disabled strong { color:#aab4c2 !important; } .bld:disabled { background:linear-gradient(160deg,#323a47,#232a34) !important; }   /* 257 回目: ネオン（暗い色の棟）だけ字が明るく、選べそうに見えた → 鍵付きは字の色もそろえる */ #hud-combo.idle { font-size:13px; font-weight:700; opacity:.8; }
   .bld .stars { font-size:15px; color:#ffd34a; font-weight:800; letter-spacing:.05em; }
   #res-stats > li { list-style:none; margin-left:-1.2em; }  /* 行ごとに黒丸があったりなかったりしないように、すべて黒丸なしでそろえる */
   #res-stats .nums { list-style:none; display:flex; flex-wrap:wrap; gap:2px 22px; margin:0 0 4px -1.2em; }
@@ -308,7 +308,7 @@
         <tr class="no-touch"><th>キーボード</th><td>左手 <span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span>、右手 <span class="kbd">↑</span><span class="kbd">←</span><span class="kbd">↓</span><span class="kbd">→</span>、<span class="kbd">Esc</span> 一時停止</td></tr>
         <tr class="no-touch"><th>タッチ</th><td>画面の左半分を指でなぞる＝左手、右半分＝右手（横向き）</td></tr></table></div>
     </div>
-    <div class="row"><button class="btn primary" id="btn-setup-next" autofocus>次へ（練習するか選べます）</button><button class="btn back-top">タイトルへ</button></div>
+    <div class="row"><button class="btn primary" id="btn-setup-next" autofocus>次へ（ビルを選ぶ・練習壁もここ）</button><button class="btn back-top">タイトルへ</button></div>
   </div>
 </section>
 
@@ -378,7 +378,7 @@
       <label class="row">環境音 <input type="range" min="0" max="1" step="0.05" data-set="vol.amb"><output></output> <input type="checkbox" data-set="mute.amb" aria-label="環境音ミュート">消音</label>
       <label class="row">案内音声 <input type="range" min="0" max="1" step="0.05" data-set="vol.guide"><output></output> <input type="checkbox" data-set="mute.guide" aria-label="案内音声ミュート">消音</label>
       <label class="row">案内の速さ <input type="range" min="0.7" max="1.4" step="0.05" data-set="guideRate"><output></output></label></div></div>
-    <div class="opt"><h3>難易度</h3><small style="color:var(--dim)">※ 難易度と登る速さは、次に登るビルから変わります</small><div class="chips"><button class="chip" data-set="difficulty" data-val="beginner">初心者</button><button class="chip" data-set="difficulty" data-val="standard">標準</button><button class="chip" data-set="difficulty" data-val="challenge">挑戦</button></div>
+    <div class="opt"><h3>難易度</h3><small style="color:var(--dim)">※ 難易度と登る速さは、次に始めるビルから変わります（いま登っているビルは そのまま）</small><div class="chips"><button class="chip" data-set="difficulty" data-val="beginner">初心者</button><button class="chip" data-set="difficulty" data-val="standard">標準</button><button class="chip" data-set="difficulty" data-val="challenge">挑戦</button></div>
       <h3>画質</h3><select data-set="quality"><option value="auto">自動（遅いときだけ下げる）</option><option value="pcHigh">通常ブラウザー高画質（4K 想定）</option><option value="questHigh">Quest 高画質</option><option value="standard">標準（なめらかさと見た目の中間）</option><option value="light">軽量（動きなめらか・見た目は簡素）</option></select>
       <button class="chip more" data-more aria-expanded="false">くわしい設定 ▼</button><div class="more-body" hidden><h3>届いたらつかむ</h3><div class="chips"><button class="chip" data-set="autoGrab" data-val="touch">タッチのときだけ</button><button class="chip" data-set="autoGrab" data-val="on">いつも</button><button class="chip" data-set="autoGrab" data-val="off">しない（中立に戻してつかむ）</button></div></div></div>
     <div class="opt vr-col"><button class="chip more" data-more="VR（Quest）の設定" aria-expanded="false">VR（Quest）の設定 ▼</button><div class="more-body" hidden>
@@ -405,7 +405,7 @@
   <table class="keys">
     <tr class="only-touch"><th>タッチ（この端末）</th><td>左右の指で別々に。なぞると伸び、手が届くとつかむ。片方を離しても、もう片方はそのまま。</td></tr>
     <tr><th>キーボード</th><td>左手 WASD・右手 矢印。押すと伸び、離すとつかむ。Esc 一時停止。メニューはマウスかキーボード（Tab・Enter）。</td></tr>
-    <tr><th>ゲームパッド</th><td>左右スティックで左右の手。倒すと伸び、戻すとつかむ。<span class="kbd pad-ok">A</span> 決定・<span class="kbd pad-back">B</span> 戻る・<span class="kbd pad-start">Start</span> 一時停止。十字キー（左スティック）でメニュー移動。プレイ中の十字キーは左手。</td></tr>
+    <tr><th>ゲームパッド</th><td>左右スティックで左右の手。倒すと伸び、戻すとつかむ。<span class="kbd pad-ok">A</span> 決定・<span class="kbd pad-back">B</span> 戻る・<span class="kbd pad-start">Start</span> 一時停止。メニューでは 十字キーか左スティックで選ぶ。プレイ中は 十字キーも左手。</td></tr>
     <tr class="no-touch"><th>タッチ</th><td>左右の指で別々に。なぞると伸び、手が届くとつかむ。片方を離しても、もう片方はそのまま。</td></tr>
     <tr><th>VR（直接）</th><td>窓枠・配管の留め金・看板の縁に手を近づけ、<b>グリップ</b>を握ってつかむ。つかんだ手を体のほうへ引くと体が動く（両手でも移動は 1 回分）。離すとき指を開く。<b>B/Y</b> 一時停止、メニューは<b>トリガー</b>で選ぶ。</td></tr>
     <tr><th>VR（クラシック）</th><td>左スティック＝左手、右スティック＝右手。倒すと隣の手がかりへ伸ばし、中立に戻すとつかむ。</td></tr>

@@ -1,5 +1,5 @@
 {
- "at": "2026-12-10T23:31:58.595Z",
+ "at": "2026-12-11T00:33:55.640Z",
  "heroHeightM": 0.95,
  "walk60": {
   "slideCm": [
@@ -171,12 +171,12 @@
     56
    ]
   ],
-  "blinks": 15,
+  "blinks": 17,
   "blinkIntervalS": [
-   2.57,
-   4.57
+   2.55,
+   4.9
   ],
-  "blinkDurS": 0.21,
+  "blinkDurS": 0.2,
   "breathCm": 4.19,
   "breathPeriodS": 2.86,
   "headLookDeg": 26,
@@ -618,6 +618,43 @@
   "bounces": 3,
   "baseSquash": 0.55,
   "goneAfterS": 0.8
+ },
+ "lowFps": {
+  "テツ走り": {
+   "at20fpsDiffDeg": 8,
+   "afterHitchDiffDeg": 18,
+   "recoverWithin2degS": 0.1,
+   "hitchThen1sDiffDeg": 0,
+   "nonFinite": false
+  },
+  "テツ着地": {
+   "at20fpsDiffDeg": 0,
+   "afterHitchDiffDeg": 18,
+   "recoverWithin2degS": 0.22,
+   "hitchThen1sDiffDeg": 0,
+   "nonFinite": false
+  },
+  "ミナ走り": {
+   "at20fpsDiffDeg": 2,
+   "afterHitchDiffDeg": 4,
+   "recoverWithin2degS": 0,
+   "hitchThen1sDiffDeg": 0,
+   "nonFinite": false
+  },
+  "ゴンザ": {
+   "at20fpsDiffDeg": 2,
+   "afterHitchDiffDeg": 2,
+   "recoverWithin2degS": 0,
+   "hitchThen1sDiffDeg": 0,
+   "nonFinite": false
+  },
+  "ロボ": {
+   "at20fpsDiffDeg": 5,
+   "afterHitchDiffDeg": 0,
+   "recoverWithin2degS": 0,
+   "hitchThen1sDiffDeg": 0,
+   "nonFinite": false
+  }
  },
  "hit": {
   "barrelFromLeft": {

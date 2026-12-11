@@ -285,6 +285,22 @@ const res = await page.evaluate(async () => {
     breakBot(o, 1); const u = o.userData; let top = 0, bounces = 0, pv = 0, sq = 1;
     for (let k = 0; k < Math.round(BOT_BREAK_S * 60); k++) { poseBot(o, { x: 0, dir: 1, idx: 0 }, 1 / 60, k / 60); top = Math.max(top, u.head.position.y); if (pv < 0 && u.brk.vy > 0) bounces++; pv = u.brk.vy; sq = Math.min(sq, u.body.scale.y); }
     out.botBreak = { domeTopCm: Math.round(top * 100), domeTravelCm: Math.round(u.head.position.x * 100), domeSpinTurns: +(u.brk.rot / (2 * Math.PI)).toFixed(1), bounces, baseSquash: +sq.toFixed(2), goneAfterS: BOT_BREAK_S }; }
+  // ---- 29. 遅い端末: 20fps（dt 0.05）と、1 回だけの長いフレーム（dt 0.1＝フレーム時間の上限。タブの切り替えなど）で、
+  // 全キャラの関節・揺れ物が暴れないか。60fps で同じ 2 秒を動かしたときとの最後の姿勢の差（度）と、長いフレームでの 1 回の変化の最大（度）
+  { const joints = (o) => { const r = []; o.traverse((c) => { if (c.isObject3D && !c.isMesh) r.push(c.rotation.x, c.rotation.y, c.rotation.z); }); return r; };
+    const run = (mk, pose, st, dts) => { const o = mk(); new THREE.Scene().add(o); let tt = 0, prev = null, jump = 0, bad = false; const all = [];
+      for (const dt of dts) { tt += dt; pose(o, typeof st === 'function' ? st(tt) : st, dt, tt); const j = joints(o); all.push(j); if (j.some((v) => !Number.isFinite(v))) bad = true; if (prev && dt >= 0.1) jump = Math.max(jump, ...j.map((v, i) => Math.abs(v - prev[i]))); prev = j; }
+      return { j: joints(o), jump, bad, all }; };
+    const seq = (dt, n) => Array(n).fill(dt), withHitch = [...seq(1 / 60, 60), 0.1, ...seq(1 / 60, 54)];
+    const cases = { テツ走り: [makeHero, (o, st, dt) => poseHero(o, st, dt), (tt) => ({ ...base, moving: true, speedK: 1, walkPhase: tt * 16.2 })], テツ着地: [makeHero, (o, st, dt) => poseHero(o, st, dt), (tt) => ({ ...base, landT: Math.max(0, 0.16 - Math.max(0, tt - 1)), landV: 9 })],
+      ミナ走り: [makeCaptive, (o, st, dt) => poseCaptive(o, st, dt), { state: 'run', yaw: 0 }], ゴンザ: [makeGiant, (o, st, dt) => poseGiant(o, st, dt), (tt) => ({ state: tt % 3 < 0.7 ? 'lift' : 'idle', t: tt % 3, mood: 1 })], ロボ: [makeBot, (o, st, dt, tt) => poseBot(o, st, dt, tt), (tt) => ({ x: Math.abs(((tt * 1.1) % 4) - 2), dir: ((tt * 1.1) % 4) < 2 ? 1 : -1, idx: 0 })] };
+    const D = (v) => Math.round(v * 180 / Math.PI);
+    out.lowFps = Object.fromEntries(Object.entries(cases).map(([k, [mk, pose, st]]) => { const ref = run(mk, pose, st, seq(1 / 60, 120)), f20 = run(mk, pose, st, seq(1 / 20, 40)), hit = run(mk, pose, st, withHitch);
+      const diff = (a) => D(Math.max(...a.j.map((v, i) => { let d = Math.abs(v - ref.j[i]) % (2 * Math.PI); return Math.min(d, 2 * Math.PI - d); })));
+      const dd = (x, y) => D(Math.max(...x.j.map((v, i) => { let d = Math.abs(v - y.j[i]) % (2 * Math.PI); return Math.min(d, 2 * Math.PI - d); })));
+      const h1 = run(mk, pose, st, [...seq(1 / 60, 60), 0.1]), r1 = run(mk, pose, st, seq(1 / 60, 66));
+      const rl = run(mk, pose, st, seq(1 / 60, 120)); let rec = 0; for (let k2 = 0; k2 < 54; k2++) { if (dd({ j: hit.all[61 + k2] }, { j: rl.all[66 + k2] }) > 2) rec = (k2 + 1) / 60; }
+      return [k, { at20fpsDiffDeg: diff(f20), afterHitchDiffDeg: dd(h1, r1), recoverWithin2degS: +rec.toFixed(2), hitchThen1sDiffDeg: diff(hit), nonFinite: f20.bad || hit.bad }]; })); }
   // ---- 15. やられ: 原因と当たった向きで反応が変わるか（倒れる向き・飛ばされる距離・最高点・つぶれ）
   { const one = (c, hd) => { const h = makeHero(); new THREE.Scene().add(h); h.rotation.y = 0.62; let top = 0, dx = 0, sq = 1;
       for (let i = 0; i <= 120; i++) { h.position.set(0, 0, 0); poseHero(h, { ...base, state: 'dead', deadT: i / 60, deathCause: c, hitDir: hd }, 1 / 60); top = Math.max(top, h.userData.body.position.y); dx = h.position.x; sq = Math.min(sq, h.userData.squash); }

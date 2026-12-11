@@ -1,4 +1,4 @@
-import { cheerPose, gaitIndiv, hopIndiv, pumpStroke, heavyStep, hopPose, hopFootSquash, hopScaled, landDust, fireLid, flail, blinkOpen, deathPose, deathFace, crushPose, emergePose, responsePose, fireGait, smokeOffset, smokeVert, heroIdle, sinkPose, smoothRange, chaserMouth, fireFace, fireAttackPose, waitIdle } from './rules.js';
+import { rubblePiece, cheerPose, gaitIndiv, hopIndiv, pumpStroke, heavyStep, hopPose, hopFootSquash, hopScaled, landDust, fireLid, flail, blinkOpen, deathPose, deathFace, crushPose, emergePose, responsePose, fireGait, smokeOffset, smokeVert, heroIdle, sinkPose, smoothRange, chaserMouth, fireFace, fireAttackPose, waitIdle } from './rules.js';
 // 2D のキャラクター（ベクターで描く。単位は 1 セル = S）。造形はすべてこの作品のオリジナル。
 //   主人公「ポンプ隊員」: 黄色いヘルメット＋ヘッドランプ、大きな目、緑のつなぎ、背中の赤い空気タンク、手元のノズルとホース
 //   追跡型「プクモ」: ミント色の丸い体、頭に双葉の触角、大きな目と頬。通り抜け中は砂の輪郭と目と触角だけ
@@ -544,11 +544,9 @@ export function drawRock(ctx, x, y, S, theme, crumble, t, pose) {
   if (crumble > 0) { // 崩れる: いくつかの破片に割れて沈む（12/9: 割れ始めは元の形の岩がひびを入れて薄れながら破片に変わる。1 コマで小さな破片に跳ばない）
     const whole = Math.max(0, 1 - crumble / 0.3);
     if (whole > 0) { ctx.globalAlpha = whole; rockBody(theme, 0.44 * (1 - 0.15 * (1 - whole))); ctx.strokeStyle = PAL.ink; ctx.lineWidth = 0.03; ctx.beginPath(); ctx.moveTo(-0.3, -0.25); ctx.lineTo(0, 0.05); ctx.lineTo(0.25, -0.3); ctx.moveTo(0, 0.05); ctx.lineTo(0.05, 0.4); ctx.stroke(); }
-    ctx.globalAlpha = (1 - crumble) * Math.min(1, crumble / 0.15);
-    for (let i = 0; i < 5; i++) {
-      const a = i / 5 * TAU; const d = 0.17 + crumble * 0.3; // 破片は元の岩の中に並んだ所から広がる
-      ctx.save(); ctx.translate(Math.cos(a) * d, Math.sin(a) * 0.17 * (1 - crumble) + 0.1 * crumble + Math.abs(Math.sin(a)) * crumble * 0.17); ctx.rotate(a + crumble * 2);
-      rockBody(theme, 0.18); ctx.restore();
+    for (let i = 0; i < 5; i++) { // 自走 169 回目: 破片は散りながら床へ落ちて小さく跳ね、止まる（消えた後も rubble で床に残る）
+      const R = rubblePiece(i, crumble, pose && pose.rubbleAge || 0); if (R.a <= 0.01) continue;
+      ctx.globalAlpha = R.a; ctx.save(); ctx.translate(R.x, R.y); ctx.rotate(R.rot); rockBody(theme, R.s); ctx.restore();
     }
     ctx.globalAlpha = 1; ctx.restore(); return;
   }

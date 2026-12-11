@@ -1,7 +1,7 @@
 // 2D の描画（Canvas 2D・ベクター）。画素を拡大せず、表示解像度（devicePixelRatio 込み）でそのまま描くので 4K でも輪郭が崩れない。
 // 土の層は面ごと・大きさが変わったときだけ描き直し、掘削跡は増えた分だけ足す（毎フレーム全体を作り直さない）。
 import { THEMES } from './stages.js';
-import { rockLoosePose, shake2d, spawnCount, frameDt, popupPose, inflateAmount, inflateRecovering, airPunch, HOP_CONTACT_SEC, hopPose, makeSway, swayStep, blendTo, spreadOffsets, tunnelLimit, smokeLag, popPose, POP_SWELL, motionTrack, responsePose, rockLandPose, rockFallStretch, wallSqueeze, wallSqueezeSides, lookEase, angerEase } from './rules.js';
+import { RUBBLE_STAY, rockLoosePose, shake2d, spawnCount, frameDt, popupPose, inflateAmount, inflateRecovering, airPunch, HOP_CONTACT_SEC, hopPose, makeSway, swayStep, blendTo, spreadOffsets, tunnelLimit, smokeLag, popPose, POP_SWELL, motionTrack, responsePose, rockLandPose, rockFallStretch, wallSqueeze, wallSqueezeSides, lookEase, angerEase } from './rules.js';
 import { edgeOpen } from './game2d.js';
 import { RULES, TUNE2D } from './config.js';
 import { PAL, drawHero, drawChaser, drawFire, drawRock, drawFlame, turnTrack } from './sprites2d.js';
@@ -171,7 +171,7 @@ export function createRenderer2D(canvas) {
   }
 
   // ---- 1 フレーム ----
-  let lastDrawT = null;
+  let lastDrawT = null; const RUBBLE = new WeakMap();
   function draw(g, alpha, t) {
     if (!dirt || g.board !== boardRef) layout(g);
     addStamps(g);
@@ -205,7 +205,13 @@ export function createRenderer2D(canvas) {
     const L = (a, b2) => a + (b2 - a) * alpha;
     // 岩
     for (const rk of g.rocks) {
-      if (rk.state === 'gone') continue;
+      if (rk.state === 'gone') { // 自走 169 回目: 崩れた破片は床に RUBBLE_STAY 秒残ってから土に沈んで消える
+        const R = RUBBLE.get(rk); if (!R || R.done) continue;
+        if (R.goneAt == null) R.goneAt = t;
+        const age = t - R.goneAt; if (age > RUBBLE_STAY || age < 0) { R.done = true; continue; }
+        drawRock(ctx, X(rk.c), Y(rk.y), S, th.id, 1, t, { rubbleAge: Math.max(1e-3, age) }); continue;
+      }
+      if (rk.state === 'landed') { const R = RUBBLE.get(rk) || (RUBBLE.set(rk, {}), RUBBLE.get(rk)); R.goneAt = null; }
       const y = L(rk.py, rk.y);
       let wob = 0;
       const RL = rk.state === 'loose' ? rockLoosePose(rk.t, g.diff.warn, t) : null; // 自走 166 回目: 揺れが強まり、最後に持ち上がってためてから落ちる

@@ -718,3 +718,17 @@ export function cheerPose(ct) {
     const hu = (cyc - 1.2) / 0.3; if (hu > 0 && hu < 1) { dy = -0.08 * 4 * hu * (1 - hu); sy = 1 + 0.04 * Math.sin(Math.PI * hu); } } // 胸を張って 2 回突き上げ、小さく跳ねる
   return { dy, sy, sx: 1 / Math.sqrt(sy), rot, lean };
 }
+
+// 12/11: 崩れた岩の破片（以前は広がりながら薄れて、崩れ終わる 0.9 秒で消えていた）。
+// 破片は崩れ（k 0〜1）の間に左右へ散りながら床（岩の中心から下 0.34）へ落ちて小さく跳ね、止まる。
+// 岩が消えた後も床に RUBBLE_STAY 秒残り、最後の 0.6 秒で土に沈みながら消える。age は消えてからの秒
+export const RUBBLE_STAY = 2.4;
+export function rubblePiece(i, k, age = 0, n = 5) {
+  const a = (i / n) * Math.PI * 2, side = Math.cos(a), seed = Math.sin(i * 91.7) * 0.5 + 0.5;
+  const x0 = side * 0.17, y0 = Math.sin(a) * 0.17, x1 = side * (0.3 + 0.12 * seed), y1 = 0.34 - 0.03 * seed;
+  const kk = Math.max(0, Math.min(1, k));
+  const fall = kk < 0.7 ? (kk / 0.7) ** 2 : 1, bounce = kk >= 0.7 ? Math.abs(Math.sin(Math.PI * (kk - 0.7) / 0.3)) * 0.06 * (1 - (kk - 0.7) / 0.3) : 0;
+  const x = x0 + (x1 - x0) * Math.min(1, kk / 0.8), y = y0 + (y1 - y0) * fall - bounce;
+  const fade = age > RUBBLE_STAY - 0.6 ? Math.max(0, (age - (RUBBLE_STAY - 0.6)) / 0.6) : 0;
+  return { x, y: y + 0.06 * fade, rot: a + kk * 2 + seed, s: 0.18 * (1 - 0.35 * fade), a: (age > 0 || kk > 0 ? Math.min(1, kk / 0.15 + (age > 0 ? 1 : 0)) : 0) * (1 - fade) };
+}

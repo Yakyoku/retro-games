@@ -435,7 +435,7 @@ export function createActors(R, A, fx, terrain) {
   // ── 敵の顔つき: 種類ごとに目の数・位置・大きさが違う（並びは faces.js）。自機を目で追い、撃たれると目をつぶる ──
   /* 203 回目: 一つ目の顔プレート。スライサー=逆三角の盾、スピナー=六角、ウィーバー=楕円。縁は種類ごとの色（atlas の輪郭線の色に合わせる） */
   const VISOR_EDGE = { scout: '#5a447e', diver: '#8a2a1c', gunner: '#4c4822', lancer: '#2c3039' }; /* 220 回目: 二つ目の顔の縁＝機体の暗い面の色 */
-  const PLATE_EDGE = { slicer: '#c8584a', spinner: '#a890b8', weaver: '#8a4ab0' };
+  const PLATE_EDGE = { slicer: '#c0783a', spinner: '#a890b8', weaver: '#8a4ab0' };
   const facePlate = (c, type, cy, rx, ry) => { c.beginPath();
     if (type === 'slicer') { c.moveTo(-rx * 1.15, cy - ry * 0.75); c.lineTo(rx * 1.15, cy - ry * 0.75); c.lineTo(rx * 0.75, cy + ry * 0.45); c.lineTo(0, cy + ry * 1.05); c.lineTo(-rx * 0.75, cy + ry * 0.45); c.closePath(); }
     else if (type === 'spinner') { for (let k = 0; k < 6; k++) { const a = (k * TAU) / 6 + TAU / 12; c[k ? 'lineTo' : 'moveTo'](Math.cos(a) * rx * 1.12, cy + Math.sin(a) * ry * 0.95); } c.closePath(); }

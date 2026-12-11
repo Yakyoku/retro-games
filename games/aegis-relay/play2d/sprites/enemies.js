@@ -36,11 +36,11 @@ function weaverRotor(c) {
 }
 // スライサー: 回る刃の円盤と、静止した核
 function slicerDisc(c) {
-  const P = ['#f0b0c0', '#a8203c', '#3a0412']; // 165 回目: 橙→暗い深紅（島の橙の砲台と分け、明るい桃色の敵弾がその上でも目立つよう暗めに）
+  const P = ['#ffd8b8', '#9a4a26', '#341206']; /* 224 回目: 円盤も深紅→焦げ茶の銅（見分けテストで紫のスピナーと取り違えられた。刃と同じ銅系で 1 色にまとめる） */ // 165 回目: 橙→暗い深紅（島の橙の砲台と分け、明るい桃色の敵弾がその上でも目立つよう暗めに）
   for (let k = 0; k < 6; k++) { c.save(); c.rotate((k * TAU) / 6); plate(c, [-2.6, -6.2, 1.2, -11.6, 3.9, -7.4, 2.6, -5.6], /* 201 回目: 刃を長く（丸いジェミニ中央と形で分ける。手裏剣の星形） */ ['#ffe4c4', '#c8703a', '#4a1e08'], { bev: 0.3, spec: 0.4, specA: 0.7 } /* 211 回目: 刃を桃赤→銅色（丸鋸らしさ。桃色の敵弾と分ける） */); c.restore(); }
   plate(c, circlePts(0, 0, 7, 7, 24), P, { spec: 0.3, specA: 0.5 });
-  c.lineWidth = 0.9; c.strokeStyle = 'rgba(60,4,24,.7)'; c.beginPath(); c.arc(0, 0, 5.2, 0, TAU); c.stroke();
-  for (let k = 0; k < 6; k++) { const a = (k * TAU) / 6 + 0.5; c.fillStyle = '#4a0618'; c.beginPath(); c.arc(Math.cos(a) * 5.2, Math.sin(a) * 5.2, 0.55, 0, TAU); c.fill(); seam(c, [Math.cos(a + 0.5) * 3.4, Math.sin(a + 0.5) * 3.4, Math.cos(a + 0.5) * 6.6, Math.sin(a + 0.5) * 6.6], 0.18, 0.5); }
+  c.lineWidth = 0.9; c.strokeStyle = 'rgba(52,18,6,.75)'; c.beginPath(); c.arc(0, 0, 5.2, 0, TAU); c.stroke();
+  for (let k = 0; k < 6; k++) { const a = (k * TAU) / 6 + 0.5; c.fillStyle = '#3a1606'; c.beginPath(); c.arc(Math.cos(a) * 5.2, Math.sin(a) * 5.2, 0.55, 0, TAU); c.fill(); seam(c, [Math.cos(a + 0.5) * 3.4, Math.sin(a + 0.5) * 3.4, Math.cos(a + 0.5) * 6.6, Math.sin(a + 0.5) * 6.6], 0.18, 0.5); }
 }
 function slicerHub(c) {
   plate(c, circlePts(0, 0, 3.3, 3.3, 8, TAU / 16), PAL.gun, { bev: 0.4, spec: 0.3 });

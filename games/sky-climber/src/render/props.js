@@ -204,14 +204,14 @@ export class Puffs {
       c.globalCompositeOperation = 'destination-in'; const g2 = c.createLinearGradient(0, 0, w, 0); g2.addColorStop(0, 'rgba(0,0,0,0)'); g2.addColorStop(0.5, 'rgba(0,0,0,1)'); g2.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g2; c.fillRect(0, 0, w, h); }, 32, 128).tex;
   }
   burst(x, y, z, kind) {
-    const col = { pot: 0xb89a80, bucket: 0xbfe0ff, bottle: 0xd8ffe0, can: 0xdddddd, spark: 0xbff4ff, glass: 0xffffff }[kind] ?? 0xdddddd;
+    const col = { pot: 0xb89a80, bucket: 0xbfe0ff, bottle: 0xd8ffe0, can: 0xdddddd, spark: 0x9fd8ea, glass: 0xa9b6c4 }[kind] ?? 0xbbbbbb;   /* 296 回目: ガラスの粉を真っ白（光を受けない板）にしていたので、夜は画面でいちばん明るい白い玉になった（初見 2 人）→ 灰色がかった色・小さめ・薄めに */
     for (let k = 0; k < 4; k++) { const p = this.pool[this.i]; this.i = (this.i + 1) % this.pool.length;
-      p.life = p.max = 0.55 + Math.random() * 0.35; p.vx = (Math.random() - 0.5) * 0.9; p.vy = 0.2 + Math.random() * 0.5; p.s0 = 0.18; p.s1 = 0.7 + Math.random() * 0.5;
+      p.life = p.max = 0.55 + Math.random() * 0.35; p.vx = (Math.random() - 0.5) * 0.9; p.vy = 0.2 + Math.random() * 0.5; p.s0 = 0.14; p.s1 = 0.45 + Math.random() * 0.3;
       p.sp.position.set(x + (Math.random() - 0.5) * 0.15, y, z + 0.05); p.sp.material.color.setHex(col); p.sp.visible = true; }
   }
   update(dt) {
     for (const p of this.pool) { if (p.life <= 0) { p.sp.visible = false; continue; } p.life -= dt; const k = 1 - p.life / p.max;
-      p.sp.position.x += p.vx * dt; p.sp.position.y += p.vy * dt; const s = p.s0 + (p.s1 - p.s0) * (1 - (1 - k) * (1 - k)); p.sp.scale.set(s, s, 1); p.sp.material.opacity = 0.5 * (1 - k); }
+      p.sp.position.x += p.vx * dt; p.sp.position.y += p.vy * dt; const s = p.s0 + (p.s1 - p.s0) * (1 - (1 - k) * (1 - k)); p.sp.scale.set(s, s, 1); p.sp.material.opacity = 0.34 * (1 - k); }
   }
   makeTrail() { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: this.trailTex, color: 0xffe9a0, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); m.renderOrder = 3; return m; }
 }

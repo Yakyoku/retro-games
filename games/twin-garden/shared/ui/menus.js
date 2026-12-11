@@ -196,7 +196,7 @@ export function buildMenu(app, id) {
       ],
     };
     case 'gameover': return {
-      id, title: 'ゲームオーバー', back: 'title',
+      id, title: 'ゲームオーバー', back: 'title', mood: 'sad', // 2 人の顔（改善 198）
       lines: app.resultLines(),
       items: [
         { label: '[再挑戦|さいちょうせん]', act: () => app.startGame(app.lastStart.difficulty, app.lastStart.mode, app.lastStart.stage) },
@@ -205,7 +205,7 @@ export function buildMenu(app, id) {
       ],
     };
     case 'result': return {
-      id, title: app.lastResultTitle || '[結果|けっか]', back: 'title',
+      id, title: app.lastResultTitle || '[結果|けっか]', back: 'title', mood: 'joy', // 2 人の顔（改善 198）
       lines: app.resultLines(),
       items: [
         ...(app.nextLesson != null ? [{ label: '[次|つぎ]の[練習|れんしゅう]へ', act: () => app.startGame('practice', 'lesson', app.nextLesson) }] : []),

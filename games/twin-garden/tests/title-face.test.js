@@ -19,3 +19,21 @@ test('動きを減らす設定では、タイトルの 2 人の動きとまば�
     for (const sel of m[1].split(',').map((s) => s.trim())) assert.ok(rm[1].includes(sel), sel + ' の動きが動きを減らす設定で止まらない');
   }
 });
+
+test('結果の画面は よろこび、ゲームオーバーは しょんぼり の顔（改善 198）', async () => {
+  const { titleFace } = await import('../shared/ui/dom-ui.js');
+  const { buildMenu } = await import('../shared/ui/menus.js');
+  assert.match(titleFace('joy'), /class="arc"/);
+  assert.doesNotMatch(titleFace('joy'), /class="eye"/);
+  assert.match(titleFace('sad'), /#bfe6ff/);
+  assert.notEqual(titleFace('sad'), titleFace());
+  const css = fs.readFileSync(new URL('../shared/ui/style.css', import.meta.url), 'utf8');
+  const rm = css.match(/@media \(prefers-reduced-motion: reduce\) \{([^}]*)\}/)[1];
+  for (const m of css.matchAll(/^(\.logo\.mood-[^{]+)\{[^}]*animation:/gm)) for (const sel of m[1].split(',').map((s) => s.trim())) assert.ok(rm.includes(sel), sel + ' が動きを減らす設定で止まらない');
+  const { defaults } = await import('../shared/ui/save.js');
+  const { DEFAULT_KEYS } = await import('../shared/ui/input.js');
+  const app = { store: { data: defaults(), notice: '' }, variant: '2d', xrSupported: false, inXR: false, xrNote: '', input: { keys: { ...DEFAULT_KEYS }, lastDevice: 'key' }, settingsBack: 'title', nextLesson: null, lastStart: { difficulty: 'normal', mode: 'arcade', stage: 0 }, lastResultTitle: '', resultLines: () => [] };
+  assert.equal(buildMenu(app, 'result').mood, 'joy');
+  assert.equal(buildMenu(app, 'gameover').mood, 'sad');
+  assert.equal(buildMenu(app, 'title').mood, undefined);
+});

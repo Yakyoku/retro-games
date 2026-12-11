@@ -62,7 +62,12 @@ ruby rt { font-size: max(0.5em, 9px); letter-spacing: 0; opacity: 0.86; font-wei
 .logo .dot .face { width: 100%; height: 100%; display: block; }
 .logo .dot .eye { transform-box: fill-box; transform-origin: center; animation: blink 4.3s infinite; }
 .logo .dot.b .eye { animation-duration: 5.7s; animation-delay: -2.1s; }
-@media (prefers-reduced-motion: reduce) { .logo .dot, .logo .dot.b, .logo .dot .eye, .logo .dot.b .eye { animation: none; } }
+/* 結果の画面の気持ちの顔（改善 198）: よろこびは 2 人そろって大きく跳ね、ゲームオーバーはゆっくりうなだれる */
+.logo.mood-joy .dot, .logo.mood-joy .dot.b { animation: cheer .7s ease-in-out infinite; }
+.logo.mood-joy .dot.b { animation-delay: -.35s; }
+.logo.mood-sad .dot, .logo.mood-sad .dot.b { animation: droop 3.2s ease-in-out infinite; filter: saturate(.75); }
+.logo.mood-sad .dot.b { animation-delay: -1.6s; }
+@media (prefers-reduced-motion: reduce) { .logo .dot, .logo .dot.b, .logo .dot .eye, .logo .dot.b .eye, .logo.mood-joy .dot, .logo.mood-joy .dot.b, .logo.mood-sad .dot, .logo.mood-sad .dot.b { animation: none; } }
 .lines { margin: .6em 0; } .lines p { margin: .35em 0; line-height: 1.7; }
 .items { list-style: none; margin: .6em 0 0; padding: 0; display: grid; gap: .35em; }
 .mi { display: flex; justify-content: space-between; align-items: center; gap: 1em; padding: .55em .9em; border-radius: .7em; cursor: pointer; border: 1px solid transparent; background: rgba(255, 255, 255, .04); line-height: 1.5; }
@@ -79,6 +84,8 @@ ruby rt { font-size: max(0.5em, 9px); letter-spacing: 0; opacity: 0.86; font-wei
 @keyframes pulse { to { opacity: .55; } }
 @keyframes shine { to { background-position: -200% 0; } }
 @keyframes bob { 50% { transform: translateY(-.25em); } }
+@keyframes cheer { 50% { transform: translateY(-.45em) scale(1.05, .95); } }
+@keyframes droop { 50% { transform: translateY(.12em) rotate(-4deg); } }
 @keyframes sway { 25% { transform: rotate(-7deg); } 75% { transform: rotate(7deg); } }
 @keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 96.5% { transform: scaleY(.1); } }
 .banner .stars { font-size: clamp(28px, 6vmin, 110px); color: #ffd36b; letter-spacing: .12em; margin: .1em 0; text-shadow: 0 3px 0 rgba(0,0,0,.35); }

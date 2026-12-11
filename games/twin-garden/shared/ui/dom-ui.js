@@ -7,7 +7,18 @@ import { STAGES } from '../core/stages.js';
 import { bannerModel } from './banner-lines.js';
 
 // タイトルのアカネとソラの顔（改善 197）。遊ぶ画面と同じ目・ほっぺ・にっこり口。まばたきは CSS（.eye の blink、2 人で間隔をずらす）
-export const TITLE_FACE = '<svg class="face" viewBox="0 0 40 40"><g class="eye"><ellipse cx="14" cy="18" rx="4" ry="5" fill="#fff"/><circle cx="15" cy="19" r="2.4" fill="#1a1410"/><circle cx="15.8" cy="17.6" r=".9" fill="#fff"/></g><g class="eye"><ellipse cx="26" cy="18" rx="4" ry="5" fill="#fff"/><circle cx="27" cy="19" r="2.4" fill="#1a1410"/><circle cx="27.8" cy="17.6" r=".9" fill="#fff"/></g><ellipse cx="9" cy="25" rx="3.2" ry="2" fill="#ff9aa8" opacity=".75"/><ellipse cx="31" cy="25" rx="3.2" ry="2" fill="#ff9aa8" opacity=".75"/><path d="M16 26 Q20 30.5 24 26" stroke="#1a1410" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
+// 結果の画面では気持ちの顔（改善 198）: joy は ∩ の目と大きく開いた口（クリア・新記録）、sad は下を見る目・への字・汗（ゲームオーバー）
+const EYES = (dy) => [14, 26].map((x) => `<g class="eye"><ellipse cx="${x}" cy="18" rx="4" ry="5" fill="#fff"/><circle cx="${x + 1}" cy="${19 + dy}" r="2.4" fill="#1a1410"/><circle cx="${x + 1.8}" cy="${17.6 + dy}" r=".9" fill="#fff"/></g>`).join('');
+const CHEEKS = '<ellipse cx="9" cy="25" rx="3.2" ry="2" fill="#ff9aa8" opacity=".75"/><ellipse cx="31" cy="25" rx="3.2" ry="2" fill="#ff9aa8" opacity=".75"/>';
+const LINE = 'stroke="#1a1410" stroke-width="2" fill="none" stroke-linecap="round"';
+export function titleFace(mood = 'normal') {
+  let inner;
+  if (mood === 'joy') inner = `<path class="arc" d="M10 19 Q14 13 18 19 M22 19 Q26 13 30 19" ${LINE}/>${CHEEKS}<path d="M15 24 Q20 32 25 24 Z" fill="#7a1f2a" stroke="#1a1410" stroke-width="1.6" stroke-linejoin="round"/>`;
+  else if (mood === 'sad') inner = `${EYES(2.2)}<path d="M10.5 13.8 L17 11 M29.5 13.8 L23 11" ${LINE}/>${CHEEKS}<path d="M16 29 Q20 25.5 24 29" ${LINE}/><path d="M33.5 8 Q36.5 12.5 33.5 14 Q30.5 12.5 33.5 8 Z" fill="#bfe6ff" stroke="#3a6a8a" stroke-width=".8"/>`;
+  else inner = `${EYES(0)}${CHEEKS}<path d="M16 26 Q20 30.5 24 26" ${LINE}/>`;
+  return `<svg class="face ${mood}" viewBox="0 0 40 40">${inner}</svg>`;
+}
+export const TITLE_FACE = titleFace();
 
 /** HUD の面の名前の後ろに出す経過秒と目標（★★★が取れる間は金色、ミスか時間切れで灰色） */
 export function parClock(g) {
@@ -107,6 +118,7 @@ export class DomUI {
     const pad = app.input.padNames();
     this.panel.innerHTML = `
       ${def.id === 'title' ? `<div class="logo"><span class="who"><span class="dot r" aria-hidden="true">${TITLE_FACE}</span><b>アカネ</b><small>${ruby("「いっしょに[囲|かこ]もう！」")}</small></span><span class="who"><span class="dot b" aria-hidden="true">${TITLE_FACE}</span><b>ソラ</b><small>${ruby("「あわてず、ゆっくり[回|まわ]ろう」")}</small></span></div>` : ''}
+      ${def.mood ? `<div class="logo mood-${def.mood}" aria-hidden="true"><span class="who"><span class="dot r">${titleFace(def.mood)}</span></span><span class="who"><span class="dot b">${titleFace(def.mood)}</span></span></div>` : ''}
       <h1 id="menu-title">${ruby(def.title)}</h1>${def.sub ? `<p class="sub">${ruby(def.sub)}</p>` : ''}
       ${def.lines ? `<div class="lines">${def.lines.map((l) => `<p>${ruby(l)}</p>`).join('')}</div>` : ''}
       <ul class="items" role="menu" aria-labelledby="menu-title">${items}</ul>

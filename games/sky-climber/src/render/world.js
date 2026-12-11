@@ -174,7 +174,7 @@ export class World {
     // 窓のガラス戸
     this.bv.updateSashes((i) => hz.win[i].active ? hz.win[i].close : 0);
     // 夜のネオンの点滅（帯電の予告で激しく）
-    if (this.bv.neonMat) { const zw = hz.zones.find((z) => z.kind === 'neon' && (z.state === 'warn' || z.on)); const fl = zw ? (Math.sin(performance.now() / 30) > 0 ? 3.2 : 0.6) : 2.0 + Math.sin(performance.now() / 700) * 0.2; this.bv.neonMat.emissiveIntensity = fl; }
+    if (this.bv.neonMat) { const zw = hz.zones.find((z) => z.kind === 'neon' && (z.state === 'warn' || z.on)); const fl = zw ? (Math.sin(performance.now() / 30) > 0 ? 1.9 : 0.4) : 1.15 + Math.sin(performance.now() / 700) * 0.12;   /* 285 回目: 2.0 では字が白く飛び、まわりの壁まで白くにじんだ（初見 2 人）→ 色が残る明るさへ */ this.bv.neonMat.emissiveIntensity = fl; }
     if (this.bv.beacon) this.bv.beacon.material.emissiveIntensity = (Math.sin(performance.now() / 300) > 0.6) ? 5 : 0.3;
     // 主人公
     const flat = view.mode === 'flat';

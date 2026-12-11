@@ -3,7 +3,7 @@
 // 座標: 1u = 1 タイル。足元が原点、+x が向いている方向、+y 上、+z 手前（カメラ側）。
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { knightPose, BONES, BALL, footFlex, enemyAnim, beastLegs, beastLegJoints, BEAST_LEG, bipedLegs, BIPED, BIPED3, bipedLeg3, ANTIC, bossDeath, bossIntro, bossLegs, MOOD_EYE } from '../shared/anim.js';
+import { knightPose, BONES, BALL, footFlex, enemyAnim, beastLegs, beastLegJoints, BEAST_LEG, bipedLegs, BIPED, BIPED3, bipedLeg3, ANTIC, bossDeath, bossIntro, bossLegs, MOOD_EYE, KIAI, visorBreath } from '../shared/anim.js';
 
 const V = (x, y) => new THREE.Vector2(x, y);
 const TAU = Math.PI * 2;
@@ -172,6 +172,7 @@ export function buildKnight() {
   const mouthB = sph(0.03, MAT.socket); mouthB.position.set(0.19, -0.075, 0.03); mouthB.scale.set(0.5, 0.25, 1.2); head.add(mouthB); // 素顔の口（P.mouth で縦に開く）
   parts.armorHead = [helm, visorPlate, slit, eye, plumeG, crest, helmRim, browBand, ...breaths]; parts.clothHead = [face, hair, eyeL, nose, mouthB]; parts.mouthB = mouthB;
   parts.plume = plumeG; parts.eyeGlow = eye; parts.eyeL = eyeL;
+  { const pf = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), KIAI.n); pf.instanceMatrix.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < KIAI.n; i++) pf.setColorAt(i, new THREE.Color(0, 0, 0)); pf.castShadow = false; pf.visible = false; pf.frustumCulled = false; head.add(pf); parts.puffs = pf; } // 兜の気合の白い息（visorBreath）
   // マント（頂点を毎フレーム曲げる 4×8 の板）
   const capeGeo = new THREE.PlaneGeometry(0.44, 0.9, 6, 14); capeGeo.translate(0, -0.425, 0);
   const capeM = mesh(capeGeo, MAT.cape); capeM.rotation.y = Math.PI / 2; capeM.position.set(-0.17, BONES.torso * 0.95, 0); torso.add(capeM);
@@ -220,6 +221,7 @@ function mergeKnight(root, parts) {
   const listed = new Set(); lists.forEach(([o, k]) => o[k].forEach((m) => listed.add(m)));
   for (const grp of groupBy(rest.filter((m) => !listed.has(m)))) if (grp.length >= 2) mergeGroupOf(grp);
 }
+const _pm = new THREE.Matrix4(), _pc = new THREE.Color();
 export function poseKnight(model, p, time, weapon, pose) {
   const P = pose || knightPose(p, time), q = model.userData.parts;
   const armor = p.armor;
@@ -236,6 +238,9 @@ export function poseKnight(model, p, time, weapon, pose) {
   q.head.rotation.y = -(P.twist || 0) - Math.PI * 0.85 * (P.lookBack || 0) * (P.lookBack || 0) * (3 - 2 * (P.lookBack || 0)); // 肩越しに振り向く（手前を通って後ろを見る）
   if (q.eyeGlow) { const b = 1 - 0.9 * (P.blink || 0), w = P.mood === 'brave' || P.mood === 'joy' || P.mood === 'win' || P.mood === 'effort' ? 1.5 : P.mood === 'hurt' || P.mood === 'sad' ? 0.6 : 1; q.eyeGlow.scale.set(1, b * (P.mood === 'brave' ? 0.7 : P.mood === 'sad' ? 0.55 : 1), w); q.eyeL.scale.y = b; // まばたき・構えは細く長くにらむ
     const c = MOOD_EYE[P.mood] || MOOD_EYE.calm; if (q.eyeGlow.material.userData.c !== c) { q.eyeGlow.material.color.set(c === MOOD_EYE.calm ? 0xa8dcff : c); q.eyeGlow.material.userData.c = c; } } // のぞき穴の光の色（喜び・勝ち 金・構え 橙・痛み 暗い）
+  if (q.puffs) { const vb = armor ? visorBreath(P) : null, pf = q.puffs; pf.visible = !!vb; // 1 回の描画命令で 3 つ（加算なので色の明るさ＝濃さ）
+    if (vb) { vb.puffs.forEach((f, i) => { _pm.makeScale(f.r, f.r, f.r * 1.6).setPosition(f.x, f.y, 0); pf.setMatrixAt(i, _pm); pf.setColorAt(i, _pc.setRGB(0.92 * f.a * 0.7, 0.95 * f.a * 0.7, f.a * 0.7)); }); pf.instanceMatrix.needsUpdate = true; pf.instanceColor.needsUpdate = true; }
+    if (vb && q.eyeGlow && !(P.blink > 0.5)) { q.eyeGlow.scale.y *= 0.6 + 0.6 * vb.glow; q.eyeGlow.scale.z *= vb.glow; } } // 気合で光が太く長く
   if (q.mouthB) { const m = P.mouth || 0; q.mouthB.scale.set(0.5 + 0.4 * m, 0.25 + 1.1 * m, 1.2); }
   // 脚・腕（角度は「真下 0・前 +」。three の z 回転は反時計回りが + なので、そのまま前へ振れる）
   q.legF.hip.rotation.z = P.legF[0] + P.lean * 0; q.legF.knee.rotation.z = -P.legF[1];

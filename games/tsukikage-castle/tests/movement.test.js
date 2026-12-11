@@ -407,6 +407,19 @@ test('口目（口の開き）: 投げの気合・踏み切りの掛け声・痛
   assert.equal(P.mouth, 1, 'knightPose が P.mouth を返す');
 });
 
+test('口目（兜の気合）: 口の見えない兜でも、投げの気合・叫びの間は面頬の息穴から白い息が前へ出て、のぞき穴の光が強まる。ふだんは出ない', async () => {
+  const { visorBreath, KIAI } = await import('../shared/anim.js');
+  const base = { state: 'idle', st: 1, armor: true, armorT: 0, face: 1, x: 0, y: 0, vx: 0, vy: 0, walkPhase: 0, throwT: 0, landT: 0, turnT: 0 };
+  assert.equal(visorBreath(knightPose(base, 0)), null, 'ふだんは息が出ない');
+  const { mouthK } = await import('../shared/anim.js');
+  const seq = [0.03, 0.08, 0.13].map((te) => visorBreath({ mouth: mouthK(base, te, 0) }));
+  assert.ok(seq[0] && seq[0].k > 0.95 && seq[0].glow > 1.7, `振り抜きで息が強く出る k=${seq[0]?.k}`);
+  assert.ok(seq[1] && seq[1].k < seq[0].k && seq[1].puffs[2].x > seq[0].puffs[2].x && seq[1].puffs[0].a < seq[0].puffs[0].a, '口が閉じていくほど息は前へ広がって薄れる');
+  assert.ok(seq[0].puffs.every((f, i) => f.x > KIAI.x && (i === 0 || f.x > seq[0].puffs[i - 1].x)), '息は息穴より前へ並ぶ');
+  assert.ok(visorBreath({ mouth: mouthK({ ...base, state: 'hurt', st: 0 }, -1, 0) }), '痛みの叫びでも出る');
+  const P = knightPose({ ...base, throwT: 0 }, 0); assert.equal(visorBreath(P), null);
+});
+
 test('視線（振り向き）: 前に見る相手がいないとき、後ろ 4u 以内の敵へ肩越しに振り向き（0.13 秒ほどで裏返る）、離れると戻る。宙では振り向かない', async () => {
   const g = createGame({ stage: 0 }); for (let i = 0; i < 400 && g.mode !== 'play'; i++) step(g, {});
   const p = g.player; g.enemies = []; for (let i = 0; i < 10; i++) step(g, {});

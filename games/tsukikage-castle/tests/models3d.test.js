@@ -6,7 +6,7 @@ const count = (g) => { let n = 0, c = 0; g.traverse((o) => { if (o.isMesh) { n++
 
 test('3D の部品は描画命令が増えすぎない（Quest 向け: 全場面 200 回以下の目安を保つ）', () => {
   const k = count(buildKnight());
-  assert.ok(k.n <= 70, `騎士の部品 ${k.n}（鎧と服の両方を含む）`);
+  assert.ok(k.n <= 71, `騎士の部品 ${k.n}（鎧と服の両方を含む）`); // 71 = 兜の気合の息（InstancedMesh 1 つ・鎧で叫ぶ 0.15 秒ほどだけ描く）を足した数
   for (const t of ['gravekeeper', 'witch', 'riverbeast', 'warden', 'flameknight', 'lord']) { const b = count(buildBoss(t)); assert.ok(b.n <= 30, `${t} の部品 ${b.n}`); }
 });
 

@@ -331,6 +331,19 @@ export function mouthK(p, te, time) {
   const k = jumpKick(p); if (k > 0) return 0.6 * k;
   return 0;
 }
+// 兜の気合: 口が見えない鎧のとき、口の開き（P.mouth）を面頬の息穴からの白い息と、のぞき穴の光の強まりで見せる。
+// 座標は頭の中（前が +x・上が +y、単位 u）。息穴は (x, y)。k は 0〜1（開ききると 1）、閉じていくほど息は前へ広がって薄れる
+export const KIAI = { m0: 0.3, m1: 0.8, x: 0.25, y: -0.09, n: 3, glow: 0.8 };
+export function visorBreath(P) {
+  const m = P.mouth || 0, k = Math.max(0, Math.min(1, (m - KIAI.m0) / (KIAI.m1 - KIAI.m0)));
+  if (k <= 0) return null;
+  const puffs = [];
+  for (let i = 0; i < KIAI.n; i++) {
+    const d = 0.05 + 0.085 * i + 0.08 * (1 - k);
+    puffs.push({ x: KIAI.x + d, y: KIAI.y - 0.015 * i - 0.02 * (1 - k), r: 0.04 + 0.02 * i + 0.035 * (1 - k), a: Math.max(0, k * (1 - 0.25 * i) * 0.85) });
+  }
+  return { k, glow: 1 + KIAI.glow * k, puffs };
+}
 export function knightPose(p, time) {
   const P = { lean: 0, head: 0, bob: 0, hipY: BONES.thigh + BONES.shin + BONES.foot, armF: [0.1, -0.3], armB: [-0.1, -0.3], legF: [0, 0], legB: [0, 0],
     ankF: 0, ankB: 0, blink: 0, cape: 0.25, crouch: 0, climb: false, back: false, dead: 0, hurt: 0, throwK: 0, plume: 0, squash: 1, mood: 'calm', win: 0, twist: 0, pelvis: 0, hipX: 0, peek: 0, sneeze: 0, rest: 0, landRun: 0, sad: 0, flexF: 0, flexB: 0, sink: 0 };

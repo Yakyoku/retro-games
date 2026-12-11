@@ -230,9 +230,17 @@ export function drawPixelKnight(ctx, P, J, opt = {}) {
   { const [hx, hy] = P2B(J.armF[1]); drawStamp(HAND, hx, hy); }
   outline();
   keyFX(P, J); // 決めコマの飾り（土ぼこり・振り抜きの残像）
+  // 兜の気合: 面頬の息穴から前へ白い息（輪郭なし・薄い所は網点）。のぞき穴の光の位置 (0.235, 0.018) を頭の座標の基準にする
+  const vb = (P.lookBack || 0) > 0.5 ? null : opt.breath || null; // anim.js の visorBreath（呼ぶ側が渡す）
+  if (vb) { const [hx, hy] = P2B(J.neck), ex = Math.round(hx) + 5, ey = Math.round(hy) - 4 + gy * 2;
+    for (const f of vb.puffs) { const cx0 = ex + (f.x - 0.235) * PPU, cy0 = ey - (f.y - 0.018) * PPU, R = Math.max(1, f.r * PPU);
+      for (let y = Math.floor(cy0 - R); y <= Math.ceil(cy0 + R); y++) for (let x = Math.floor(cx0 - R); x <= Math.ceil(cx0 + R); x++) {
+        const q = Math.hypot(x - cx0, y - cy0) / R; if (q > 1 || buf[y * BW + x]) continue;
+        if (f.a < 0.55 && (x + y) & 1) continue; if (f.a < 0.3 && (x & 1)) continue;
+        put(x, y, IDX[q < 0.5 && f.a > 0.5 ? '5' : '4']); } } }
   // のぞき穴の光（表情で強さが変わる）
   flush(opt.flash || 0);
-  if (opt.eye) { const [hx, hy] = P2B(J.neck); cx.fillStyle = opt.eye; { if (!(P.blink > 0.5)) { const wide = P.mood === 'brave' || P.mood === 'joy' || P.mood === 'win'; cx.fillRect(Math.round(hx) + 4, Math.round(hy) - 4 + gy * 2, wide ? 3 : 2, 1); if (P.mood === 'brave') cx.fillRect(Math.round(hx) + 6, Math.round(hy) - 5 + gy * 2, 1, 1); } } } // 構えは光が 3 ドットに伸び、先が上へ吊り上がる（にらむ目）・喜びも 3 ドット // まばたきの間は光が消える // のぞき穴の中で光も上下に動く
+  if (opt.eye) { const [hx, hy] = P2B(J.neck); cx.fillStyle = opt.eye; { if (!(P.blink > 0.5)) { const wide = P.mood === 'brave' || P.mood === 'joy' || P.mood === 'win' || (vb && vb.k > 0.4); cx.fillRect(Math.round(hx) + 4, Math.round(hy) - 4 + gy * 2, wide ? 3 : 2, 1); if (P.mood === 'brave') cx.fillRect(Math.round(hx) + 6, Math.round(hy) - 5 + gy * 2, 1, 1); if (vb && vb.k > 0.6) { cx.fillStyle = '#ffffff'; cx.fillRect(Math.round(hx) + 5, Math.round(hy) - 4 + gy * 2, 1, 1); cx.fillRect(Math.round(hx) + 7, Math.round(hy) - 5 + gy * 2, 1, 1); } } } } // 構えは光が 3 ドットに伸び、先が上へ吊り上がる（にらむ目）・喜びも 3 ドット // まばたきの間は光が消える // のぞき穴の中で光も上下に動く
   ctx.save(); ctx.imageSmoothingEnabled = false; ctx.scale(1 / PPU, -1 / PPU); ctx.drawImage(cv, -OX, -OY); ctx.restore();
 }
 // ---- 鎧なしの騎士（赤い胴着・素顔）。顔の部品は表情ごとに 1 ドットずつ置く

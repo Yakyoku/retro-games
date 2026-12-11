@@ -227,6 +227,18 @@ export class Sprites {
     const c = cv.getContext('2d'); c.drawImage(s.cv, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = '#ffffff'; c.fillRect(0, 0, cv.width, cv.height);
     return (s.white = cv);
   }
+  // 色の影絵（気持ちの色: いきり = 赤く火照る、おびえ = 青白く血の気が引く。12/12）。色ごとに 1 回だけ作る
+  tint(s, col) {
+    const t = s.tints || (s.tints = {}); if (t[col]) return t[col];
+    const cv = document.createElement('canvas'); cv.width = s.cv.width; cv.height = s.cv.height;
+    const c = cv.getContext('2d'); c.drawImage(s.cv, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = col; c.fillRect(0, 0, cv.width, cv.height);
+    return (t[col] = cv);
+  }
+}
+// 色の影絵を重ねる（a: 0..1、絵の形の中だけ色が変わる）
+export function putT(ctx, sp, s, col, a) {
+  if (a <= 0.02) return;
+  ctx.scale(1, -1); const g = ctx.globalAlpha; ctx.globalAlpha = g * Math.min(1, a); ctx.drawImage(sp.tint(s, col), s.ox - s.w / 2, -s.oy - s.h / 2, s.w, s.h); ctx.globalAlpha = g; ctx.scale(1, -1);
 }
 // 現在の変換（y 上向き）へスプライトを置く
 export function put(ctx, s) { ctx.scale(1, -1); ctx.drawImage(s.cv, s.ox - s.w / 2, -s.oy - s.h / 2, s.w, s.h); ctx.scale(1, -1); }

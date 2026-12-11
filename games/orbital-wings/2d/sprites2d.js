@@ -10,7 +10,7 @@ import { blink, shipIdle, glanceTarget } from '../shared/idle.js';
 import { CROWD, brakePose } from '../shared/crowd.js';
 import { flinch } from '../shared/react.js';
 import { flameSway, shipHeft, HEFT, walkerSway, landSquash, rollPhases, tipSway, TIP_GAIN, shipKick, blobJelly, JELLY } from '../shared/sway.js';
-import { TAU, lerp, clamp, ease, rgba, mix, lite, dark, rnd, pg, rpg, ci, el, rr, blobPath, rot2, mirY, tex, solid, ball, seam, rivet, lamp, glass, shadow, crack, hazard, put, putF, glow, glowE, streak, K } from './kit2d.js';
+import { TAU, lerp, clamp, ease, rgba, mix, lite, dark, rnd, pg, rpg, ci, el, rr, blobPath, rot2, mirY, tex, solid, ball, seam, rivet, lamp, glass, shadow, crack, hazard, put, putF, putT, glow, glowE, streak, K } from './kit2d.js';
 
 const R01 = Math.random;
 const V = (e) => e._v || (e._v = {});
@@ -464,8 +464,10 @@ function drawDart(R, e, f, v) {
   glow(ctx, -0.62, 0, 0.26 * (1 - 0.35 * wt), e.carrier ? '#ff9a3a' : '#5ac8ff', 0.8 - 0.35 * wt);
   const bp = brakePose(wt);   // 待つ姿勢: 機首を上げ、空気ブレーキを開く（shared/crowd.js brakePose）
   if (bp.flap > 0.01) ctx.rotate(bp.pitch);
-  ctx.scale(1, 1 - Math.abs(bank) * 0.5);
+  ctx.scale(1 + dm.rage * 0.1, (1 - Math.abs(bank) * 0.5) * (1 - dm.rage * 0.2));   // いきり: 翼をたたんで細く伸び、突っこむ形に（12/12）
   putF(ctx, R.sp, s, f);
+  putT(ctx, R.sp, s, '#ff3a20', dm.rage * 0.55);   // いきり: 機体が赤く火照る
+  putT(ctx, R.sp, s, '#c8dcff', dm.fear * 0.3);    // おびえ: 青白くなる
   if (bp.flap > 0.01) for (const sg of [1, -1]) {   // 翼の後ろの縁で板が立ち上がる＋先から空気の筋
     const a = bp.flap * 1.2, bx = -0.3, by = sg * 0.3, ex = bx - Math.cos(a) * 0.26, ey = by + sg * Math.sin(a) * 0.26;
     line(ctx, [[bx, by], [ex, ey]], 'rgba(20,24,36,0.85)', 0.085); line(ctx, [[bx, by], [ex, ey]], '#e8eef8', 0.05);
@@ -532,13 +534,19 @@ function drawTurret(R, e, f, v) {
   const py = c0 ? 0.05 : -0.05;
   if (ttf < 34 && e.t > 36 && g.player.alive) aimLaser(ctx, Math.cos(e.aim) * 0.95, py + Math.sin(e.aim) * 0.95, e.aim, 7, (1 - ttf / 34) * 0.55 * (0.7 + 0.3 * Math.sin(R.now * 40)));
   const tm = turretMood(v.tm || (v.tm = {}), e, ttf, R.dt);   // 気持ち（shared/mood.js）: おびえ = 砲身が引っ込み狙いが震える、いきり = 撃つ前に灯が強まり砲身が出る
+  const sq = 1 - tm.fear * 0.14;   // おびえ: 首をすくめるように縮む（下の縁を支点に、12/12）
+  ctx.save(); ctx.translate(0, (c0 ? 0.42 : -0.42) * (1 - sq)); ctx.scale(1 + tm.fear * 0.05, sq);
   ctx.save(); ctx.translate(0, py); ctx.rotate(e.aim + tm.shake); ctx.translate(-v.rec * 0.16 + tm.slide, 0); putF(ctx, R.sp, barrel, f);
+  putT(ctx, R.sp, barrel, '#ff3a20', tm.rage * 0.6); putT(ctx, R.sp, barrel, '#c8dcff', tm.fear * 0.4);
   if (v.rec > 0.5) { const k = (v.rec - 0.5) * 2; glowE(ctx, 1.2, 0, 0.5 * k, 0.16, '#ffe0a0', k); glow(ctx, 1.0, 0, 0.4 * k, '#ffb050', k); }
   if (ttf < 20) glow(ctx, 0.98, 0, 0.22 * (1 - ttf / 20) + 0.05, '#ff5a6a', 0.9);
   ctx.restore();
   putF(ctx, R.sp, base, f);
+  putT(ctx, R.sp, base, '#ff3a20', tm.rage * 0.5);   // いきり: 赤く火照る
+  putT(ctx, R.sp, base, '#c8dcff', tm.fear * 0.45);  // おびえ: 青白くなる
   const ey = 0;
   glow(ctx, 0, ey, 0.26 * (1 + tm.rage * 0.4), '#ff4a2a', (0.45 + 0.3 * Math.sin(R.now * 5 + e.id)) * tm.lamp * tm.blink);
+  ctx.restore();
   if (v.heat > 0.05) { glowE(ctx, 0, c0 ? 0.37 : -0.37, 0.3, 0.1, '#ff8a3a', v.heat * 0.8); if (R.chance(14 * v.heat)) R.fx.smoke(R.ex + (R01() - 0.5) * 0.3, R.ey + (c0 ? 0.3 : -0.3), (R01() - 0.5) * 0.8, c0 ? -0.6 : 0.8, 0.22, 0.6, 0.4, 'steam'); }
 }
 function drawCannon(R, e, f, v) {
@@ -581,6 +589,7 @@ function drawCannon(R, e, f, v) {
 }
 
 // ---- 歩行機 walker（C13）: 関節のある脚（2 関節の逆運動学）、しゃがみ・跳躍・着地 ------------------
+const LEG_HUE = { rage: 0 };   // drawWalker が脚を描く前に気持ちを入れる
 function leg(ctx, hx, hy, fx, fy, bend, dk = 0, ws = 1) {   // dk: 奥へ回った脚の暗さ（0〜1）、ws: 太さの倍率
   const L1 = 0.44, L2 = 0.46;
   let dx = fx - hx, dy = fy - hy, d = Math.hypot(dx, dy); const m = L1 + L2 - 0.01; if (d > m) { fx = hx + dx / d * m; fy = hy + dy / d * m; d = m; dx = fx - hx; dy = fy - hy; }
@@ -588,7 +597,7 @@ function leg(ctx, hx, hy, fx, fy, bend, dk = 0, ws = 1) {   // dk: 奥へ回っ�
   const kx = hx + Math.cos(a + b) * L1, ky = hy + Math.sin(a + b) * L1;
   ctx.lineCap = 'round';
   const seg = (x0, y0, x1, y1, w, c1, c2) => { ctx.strokeStyle = '#141820'; ctx.lineWidth = w + 0.05; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.strokeStyle = c1; ctx.lineWidth = w; ctx.stroke(); ctx.strokeStyle = c2; ctx.lineWidth = w * 0.35; ctx.beginPath(); ctx.moveTo(x0 - 0.02, y0 + 0.025); ctx.lineTo(x1 - 0.02, y1 + 0.025); ctx.stroke(); };
-  const D = (c) => (dk > 0 ? dark(c, dk) : c);
+  const D = (c) => { const r = LEG_HUE.rage > 0.02 ? mix(c, '#d01818', LEG_HUE.rage * 0.7) : c; return dk > 0 ? dark(r, dk) : r; };   // いきりの時は脚も赤く火照る（12/12）
   seg(hx, hy, kx, ky, 0.15 * ws, D('#6a7488'), D('#aab4c8')); seg(kx, ky, fx, fy + 0.05, 0.1 * ws, D('#8a94a8'), D('#d8dce8'));
   ctx.fillStyle = '#141820'; ctx.beginPath(); ctx.arc(kx, ky, 0.1, 0, TAU); ctx.fill(); ctx.fillStyle = D('#c8962a'); ctx.beginPath(); ctx.arc(kx, ky, 0.06, 0, TAU); ctx.fill();
   ctx.fillStyle = '#141820'; ctx.beginPath(); ctx.moveTo(fx - 0.2, fy - 0.02); ctx.lineTo(fx + 0.16, fy - 0.02); ctx.lineTo(fx + 0.1, fy + 0.1); ctx.lineTo(fx - 0.12, fy + 0.1); ctx.fill();
@@ -616,6 +625,8 @@ function drawWalker(R, e, f, v) {
   if (air && !v.air) { for (let i = 0; i < 4; i++) R.fx.smoke(R.ex + (R01() - 0.5) * 0.8, R.ey - dir * 0.75, (R01() - 0.5) * 2, dir * 0.3, 0.25, 0.5, 0.45, 'dust'); R.fx.flashAt(R.ex - sg * 0.8, R.ey, 0.45, 0.08, 4); }
   v.air = air;
   const by = P.by, w = Math.max(0.08, Math.abs(fc));      // 振り向きの途中は真横から見た幅が細くなる
+  const md = walkerMood(v.md || (v.md = {}), e, R.g.player.x, R.dt);   // 気持ち（shared/mood.js）: おびえ = 縮こまる・震える、いきり = 乗り出す・赤く火照る
+  LEG_HUE.rage = md.rage * (1 - md.fear);   // おびえている間は赤くしない（青白さと混ざらないように）
   ctx.save(); ctx.scale(1, dir);
   // 奥の脚 → 体 → 手前の脚 の順でなく、従来どおり脚を先に描く（体が腰を隠す）。
   // 腰は体と一緒に回る（横幅 sg*w）が、足は世界の位置 l.ox（振り向きの間は地面に残して 1 本ずつ踏み替える。shared/gait.js）
@@ -626,9 +637,11 @@ function drawWalker(R, e, f, v) {
   ctx.restore();
   // 胴は前のめり・止まると遅れて揺れる、上下は腰より少し遅れる。アンテナはしなる（shared/sway.js）
   const ws = walkerSway(v.ws || (v.ws = {}), (e.vx || 0) * 60, by - land * 0.1, R.dt);
-  const md = walkerMood(v.md || (v.md = {}), e, R.g.player.x, R.dt);   // 気持ち（shared/mood.js）: おびえ = 縮こまる・震える、いきり = 乗り出す
-  ctx.save(); ctx.translate(md.tremble, (ws.by - 0.1 - md.sink) * dir); ctx.rotate(ws.lean - md.lean * sg * dir); ctx.translate(0, 0.1 * dir); ctx.scale(sg * w * (1 + land * 0.1), 1 - land * 0.12 + (air ? 0.05 : 0));
+  LEG_HUE.rage = 0;
+  ctx.save(); ctx.translate(md.tremble, (ws.by - 0.1 - md.sink) * dir); ctx.rotate(ws.lean - md.lean * sg * dir); ctx.translate(0, 0.1 * dir); ctx.scale(sg * w * (1 + land * 0.1), 1 - land * 0.12 + (air ? 0.05 : 0) + md.rage * 0.15);   // いきり: 胴が伸び上がる（12/12）
   putF(ctx, R.sp, body, f);
+  putT(ctx, R.sp, body, '#e8141a', md.rage * 0.9 * (1 - md.fear));   // いきり: 赤く火照る（もとが橙なので深い赤で）
+  putT(ctx, R.sp, body, '#c8dcff', md.fear * 0.3);   // おびえ: 青白くなる
   // 振り向きの途中（真横から 50° 以上ずれた所）は、細めた横向きの絵に正面向きの胴の絵を重ねる（12/10）。横の細めは打ち消して描く
   const fk = clamp((dz - 0.6) / 0.3, 0, 1);
   if (fk > 0) {

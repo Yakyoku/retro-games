@@ -3,8 +3,11 @@
 //   fear（おびえ）: 撃たれた瞬間に 1 へ跳ね、0.6 秒で傷の分（体力の減った割合 × 0.7）まで下がって残る。→ 腰を落として縮こまる・アンテナが垂れる・バイザーの光が震えて弱まる
 //   rage（いきり）: 跳んで撃つ前のため（crouch）と、自機が前 6 単位以内にいる時。→ 胴を起こして前へ乗り出す・アンテナが立つ・バイザーが強く光る
 // 両方が同時に強い時は fear を優先して rage を弱める（おびえながら構える）。
+// 計測用（tests/glance.browser.cjs）: MOOD_TEST.off = true の間は気持ちを無いものとして返す（状態も進めない）。同じ瞬間を「気持ちあり／なし」で描き比べるため
+export const MOOD_TEST = { off: false };
 export const MOOD = { fearDecay: 0.6, wound: 0.7, near: 6, attack: 0.12, release: 0.3, sink: 0.2, lean: 0.2, droop: 0.9, tremble: 0.03 };
 export function walkerMood(st, e, px, dt) {
+  if (MOOD_TEST.off) return { fear: 0, rage: 0, sink: 0, lean: 0, droop: 0, tremble: 0, visor: 0.5 };
   if (st.hp0 === undefined) st.hp0 = e.hp;
   const hit = st.hp !== undefined && e.hp < st.hp; st.hp = e.hp;
   const wound = st.hp0 > 0 ? MOOD.wound * Math.max(0, 1 - e.hp / st.hp0) : 0;
@@ -24,6 +27,7 @@ export function walkerMood(st, e, px, dt) {
 // いきりは撃つ前 0.5 秒（ttf = 撃つまでの tick）→ 核の灯が強まり、砲身が少し前へ出る。
 export const TURRET_MOOD = { lead: 30, retract: 0.12, shake: 0.06, push: 0.06 };
 export function turretMood(st, e, ttf, dt) {
+  if (MOOD_TEST.off) return { fear: 0, rage: 0, slide: 0, shake: 0, blink: 1, lamp: 1 };
   if (st.hp0 === undefined) st.hp0 = e.hp;
   const hit = st.hp !== undefined && e.hp < st.hp; st.hp = e.hp;
   const wound = st.hp0 > 0 ? MOOD.wound * Math.max(0, 1 - e.hp / st.hp0) : 0;
@@ -41,6 +45,7 @@ export function turretMood(st, e, ttf, dt) {
 // いきり = 撃つ前 24 tick（e.shoot のある機）と、自機へまっすぐ向かっている時（進む向きと自機の向きの差 25 度以内・12 単位以内）→ 目の光が強く大きく、噴射が伸びる
 export const DART_MOOD = { near: 1.0, fearDecay: 0.5, lead: 24, aimDeg: 25, aimDist: 12, flutter: 0.35 };
 export function dartMood(st, e, g, ttf, dt) {
+  if (MOOD_TEST.off) return { fear: 0, rage: 0, flutter: 0, eye: 1, flame: 1 };
   let close = false;
   for (const s of g.shots || []) { if (s.dead) continue; const dx = s.x - e.x, dy = s.y - e.y; if (dx * dx + dy * dy < DART_MOOD.near * DART_MOOD.near) { close = true; break; } }
   st.spike = close ? 1 : Math.max(0, (st.spike || 0) - dt / DART_MOOD.fearDecay);

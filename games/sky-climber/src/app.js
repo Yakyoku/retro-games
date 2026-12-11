@@ -700,6 +700,9 @@ class App {
       const sd = c.findTarget(s, s === 'L' ? -1 : 1, 0); if (sd && (!t || sd.id !== t.id) && sd.id !== c.hands[s].hold) out.unshift({ x: sd.x, y: sd.y, state: s === 'L' ? 'pulseL' : 'pulseR', s: 1.7, a: 0.6 }); }
     for (const p of this.pulses || []) { const k = this.pulseAge(p) / 0.32; if (k >= 0 && k < 1) out.unshift(p.side === 'X' ? { x: p.x, y: p.y, state: 'closing', s: 1.6 - k * 0.7, a: 1 - k * k } : { x: p.x, y: p.y, state: 'pulse' + p.side, s: 1.4 + k * 3.2, a: 1 - k * k }); }
     if (this.vr && g.control === 'direct') for (const s of ['L', 'R']) { const k = this.lastCtrlWorld?.[s]; if (!k) continue; const hd = g.findGrab(k); if (hd && !g.solver.hands[s].held) out.push({ x: hd.x, y: hd.y, state: 'grab', a: 1 }); }
+    /* 307 回目: 輪は物の陰に隠さない描き方なので、胴の上の手がかりの輪が背中・胴の真ん中に重なり、体の形が読みにくかった（初見 2 人の共通の中）→ 胴の範囲（体の中心から横 0.26m・下 0.95m〜上 0.4m）にある輪は、
+       小さな輪は 35% の大きさ（点）に、行き先の大きな輪は 0.85 倍にする（輪は 1 つの材質でまとめて描くので濃さでなく大きさで控えめにする。通常画面のみ） */
+    if (!this.vr) for (const m of out) if (Math.abs(m.x - P.body.x) < 0.26 && m.y > P.body.y - 0.95 && m.y < P.body.y + 0.4) { if (m.state === 'nextL' || m.state === 'nextR') { m.k = (m.k ?? 1) * 0.85; } else if (m.state !== 'target') m.a = (m.a ?? 1) * 0.35; }
     return out;
   }
 

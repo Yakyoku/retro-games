@@ -318,7 +318,11 @@ export class World {
         W.push({ x: wd.x, y0: ya, y1: yb, w: ww, alpha: al * 0.45, color: 0xff2a2a, speed: -0.8, z: 0.09, tile: true });
         W.push({ x: wd.x, y0: yb - t, y1: yb, w: ww, alpha: Math.min(1, al * 1.4), color: 0xff3a2a, speed: 0.6, z: 0.095 }, { x: wd.x, y0: ya, y1: ya + t, w: ww, alpha: Math.min(1, al * 1.4), color: 0xff3a2a, speed: -0.6, z: 0.095 },
           { x: wd.x - ww / 2 + t / 2, y0: ya + t, y1: yb - t, w: t, alpha: Math.min(1, al * 1.4), color: 0xff3a2a, speed: -0.6, z: 0.095 }, { x: wd.x + ww / 2 - t / 2, y0: ya + t, y1: yb - t, w: t, alpha: Math.min(1, al * 1.4), color: 0xff3a2a, speed: -0.6, z: 0.095 }); } }
-    for (const bd of hz.birds) if (bd.phase === 'warn') W.push({ x: 0, y0: bd.y - 0.25, y1: bd.y + 0.25, w: b.halfW * 2 + 2, alpha: 0.3 + 0.2 * Math.sin(performance.now() / 70), color: 0xff7a3a, speed: bd.dir * 1.5, z: 0.5 });
+    /* 294 回目: カモメの横の帯が壁の端から端まで通り、落下物の縦の帯と交差して画面が矢印で埋まった（初見 2 人の共通の高）→ 帯は来る側の端から主人公の 1.2m 先までにし、
+       落下物の縦の帯と交わる所（±0.4m）は切って、縦の帯を優先して見せる */
+    for (const bd of hz.birds) if (bd.phase === 'warn') { const E = b.halfW + 1, xa = bd.dir > 0 ? -E : P.body.x - 1.2, xb = bd.dir > 0 ? P.body.x + 1.2 : E, al = 0.3 + 0.2 * Math.sin(performance.now() / 70);
+      const cuts = hz.items.map((it) => [it.x - 0.4, it.x + 0.4]).filter(([c0, c1]) => c1 > xa && c0 < xb).sort((p, q) => p[0] - q[0]); let x0 = xa;
+      for (const [c0, c1] of [...cuts, [xb, xb]]) { if (c0 - x0 > 0.3) W.push({ x: (x0 + c0) / 2, y0: bd.y - 0.25, y1: bd.y + 0.25, w: c0 - x0, alpha: al, color: 0xff7a3a, speed: bd.dir * 1.5, z: 0.5 }); x0 = Math.max(x0, c1); } }
     for (const z of hz.zones) {
       if (z.kind === 'neon' && (z.state === 'warn' || z.on)) W.push({ x: z.x, y0: z.y0, y1: z.y1, w: z.w, alpha: z.on ? 0.55 : 0.3, color: 0x6fe7ff, speed: 2, tile: true });
       if ((z.kind === 'gondola' || z.kind === 'crane') && Math.abs((z.y0 + z.y1) / 2 - P.body.y) < 5) W.push({ x: 0, y0: z.y1 + 0.02, y1: z.y1 + 0.1, w: b.halfW * 2, alpha: 0.4, color: 0xffc040, speed: 0.4, z: 0.03 });

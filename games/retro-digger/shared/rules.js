@@ -837,3 +837,18 @@ export function dustTint(hex, mix = 0.45) {
 }
 // 行 y（セル）が 4 段の地層のどれか（2D の土は 1 行目から下を 4 等分して塗っている）
 export function bandAt(y, rows) { return Math.max(0, Math.min(3, Math.floor((y - 0.5) / ((rows - 1) / 4)))); }
+
+// 12/11: 主人公が落石に驚いて跳び退く（見た目だけ。当たり判定・位置は変えない）。以前は真上で岩が落ち始めても棒立ちだった。
+// 0〜0.06 秒: ためでしゃがむ（予備動作）→ 0.06〜0.36 秒: 後ろへ反って跳ぶ（上りは縦に伸び、頂点 0.3 セル、放物線）
+// → 着地で大きくつぶれ（縦 0.74）、減衰ばねで戻る。t は落ち始めを見つけてからの秒。dust は着地からの秒（未着地は -1）
+export const DODGE_UP = 0.06, DODGE_AIR = 0.3;
+export function dodgeHop(t) {
+  const none = { dy: 0, sx: 1, sy: 1, lean: 0, dust: -1, k: 0 };
+  if (!(t >= 0) || t > 1) return none;
+  if (t < DODGE_UP) { const u = Math.sin((t / DODGE_UP) * Math.PI / 2); return { dy: 0, sx: 1 + 0.1 * u, sy: 1 - 0.16 * u, lean: 0.12 * u, dust: -1, k: u }; }
+  const a = t - DODGE_UP;
+  if (a < DODGE_AIR) { const u = a / DODGE_AIR, v = 1 - 2 * u; // v: 上りで正、下りで負
+    return { dy: -0.3 * 4 * u * (1 - u), sx: 1 - 0.06 * v, sy: 1 + 0.12 * v, lean: -0.22 * Math.sin(Math.PI * u), dust: -1, k: 1 }; }
+  const b = a - DODGE_AIR, w = Math.exp(-b * 10) * Math.cos(b * 20);
+  return { dy: 0, sx: 1 + 0.18 * w, sy: 1 - 0.26 * w, lean: 0.05 * w, dust: b, k: Math.exp(-b * 6) };
+}

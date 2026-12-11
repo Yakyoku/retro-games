@@ -1,4 +1,4 @@
-import { emergeDrop, gloatJoy, fireMouthOpen, smokePhase, puffShape, rubblePiece, cheerPose, gaitIndiv, hopIndiv, pumpStroke, heavyStep, hopPose, hopFootSquash, hopScaled, landDust, fireLid, flail, blinkOpen, deathPose, deathFace, crushPose, emergePose, responsePose, fireGait, smokeOffset, smokeVert, heroIdle, sinkPose, smoothRange, chaserMouth, fireFace, fireAttackPose, waitIdle } from './rules.js';
+import { dodgeHop, emergeDrop, gloatJoy, fireMouthOpen, smokePhase, puffShape, rubblePiece, cheerPose, gaitIndiv, hopIndiv, pumpStroke, heavyStep, hopPose, hopFootSquash, hopScaled, landDust, fireLid, flail, blinkOpen, deathPose, deathFace, crushPose, emergePose, responsePose, fireGait, smokeOffset, smokeVert, heroIdle, sinkPose, smoothRange, chaserMouth, fireFace, fireAttackPose, waitIdle } from './rules.js';
 // 2D のキャラクター（ベクターで描く。単位は 1 セル = S）。造形はすべてこの作品のオリジナル。
 //   主人公「ポンプ隊員」: 黄色いヘルメット＋ヘッドランプ、大きな目、緑のつなぎ、背中の赤い空気タンク、手元のノズルとホース
 //   追跡型「プクモ」: ミント色の丸い体、頭に双葉の触角、大きな目と頬。通り抜け中は砂の輪郭と目と触角だけ
@@ -98,6 +98,9 @@ export function drawHero(ctx, x, y, S, st, t) {
   if (st.dead) { heroDeath(ctx, st, t); ctx.restore(); return; }
   const CP = st.cheer ? cheerPose(st.cheerT ?? 0.6 + t) : null; // 自走 168 回目: 勝ちのしぐさ（ため→跳んで突き上げ→着地→胸を張って 2 回突き上げ）
   if (CP) { ctx.translate(0, 0.4 + CP.dy); ctx.rotate(CP.lean); ctx.scale(CP.sx, CP.sy); ctx.translate(0, -0.4); }
+  const DH = st.dodgeT != null ? dodgeHop(st.dodgeT) : null; // 自走 180 回目: 落石に驚いて跳び退く（ため→後ろへ反って跳ぶ→着地でつぶれる）
+  if (DH && DH.dust >= 0) { const D = landDust(DH.dust, 1), DC = st.dustRGB || [232, 206, 160]; if (D) for (const sd of [-1, 1]) for (let i = 0; i < 2; i++) { const kk = D.k * (1 - i * 0.25); ctx.fillStyle = `rgba(${DC[0]},${DC[1]},${DC[2]},${(D.a * (0.85 - i * 0.25)).toFixed(3)})`; circ(ctx, sd * (0.25 + 0.45 * kk + i * 0.12), 0.38 - 0.08 * kk * (1 + i), 0.05 + 0.08 * kk - i * 0.012); ctx.fill(); } }
+  if (DH && DH.k > 0.001) { ctx.translate(0, 0.4 + DH.dy); ctx.rotate(DH.lean); ctx.scale(DH.sx, DH.sy); ctx.translate(0, -0.4); }
   const F = heroFeet(st.walk || 0, st.moving ? 0 : (st.still ?? 1));
   const ID = heroIdle(st.idle || 0, st.moving ? 0 : st.threat || 0); // 12/9: 待機のしぐさ（見回す・持ち直す・足でとんとん）。自走 143 回目: 敵が近いと身構える
   const bob = F.bob + Math.sin(t * 2.4) * 0.008 * (1 - F.k);

@@ -6,7 +6,7 @@ import { edgeOpen } from './game2d.js';
 import { RULES, TUNE2D } from './config.js';
 import { PAL, drawHero, drawChaser, drawFire, drawRock, drawFlame, turnTrack } from './sprites2d.js';
 const REDUCE_MOTION = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches; // 12/11: OS の「視差効果を減らす」では画面を揺らさない
-const THREAT = new WeakMap(), TURNS = new WeakMap(), SWAYS = new WeakMap(), SPREAD = new WeakMap(), RESP = new WeakMap(); // 主人公・敵ごとの向き変えのつなぎ（見た目だけ）
+const DODGE = new WeakMap(); const THREAT = new WeakMap(), TURNS = new WeakMap(), SWAYS = new WeakMap(), SPREAD = new WeakMap(), RESP = new WeakMap(); // 主人公・敵ごとの向き変えのつなぎ（見た目だけ）
 
 const SPR = 1.28; // キャラクターの描画倍率（当たり判定は変えない）
 
@@ -328,9 +328,12 @@ export function createRenderer2D(canvas) {
     const thS = THREAT.get(P) || (THREAT.set(P, { v: 0, t }), THREAT.get(P)), thT = g.phase === 'play' ? Math.max(0, Math.min(1, (3.2 - nd) / 1.6)) : 0;
     thS.v += (thT - thS.v) * (t < thS.t || t - thS.t > 0.2 ? 1 : 1 - Math.exp(-(t - thS.t) / 0.15)); thS.t = t;
     const gz = ne ? heroGaze(L(ne.px, ne.x) - L(P.px, P.x), L(ne.py, ne.y) - L(P.py, P.y), thS.v, P.face === 'left' ? -1 : 1) : [0, 0]; // 自走 172 回目: 近い敵を目で追う
+    // 自走 180 回目: 近くで岩が落ち始めたら（横 1.6 セル以内・主人公より上）驚いて跳び退く。1 回の落下で 1 回だけ
+    { const DS = DODGE.get(P) || (DODGE.set(P, { t0: -9, seen: new WeakSet() }), DODGE.get(P));
+      if (g.phase === 'play' && !P.dead) for (const rk of g.rocks) if (rk.state === 'fall' && !DS.seen.has(rk)) { DS.seen.add(rk); const dy = P.y - rk.y; if (Math.abs(P.x - rk.c) < 1.6 && dy > -0.5 && dy < 5 && t - DS.t0 > 0.5) DS.t0 = t; } }
     const hst = { gaze: lookEase(thS, gz[0], gz[1], t), threat: thS.v, face: P.face, turn: htn, moving: P.moving, walk: P.walk / (SPR * 1.12), still: P.still, go: P.go || 0, idle: g.phase === 'play' && g.pump.state === 'idle' ? P.idle || 0 : 0, dead: P.dead, deadT: g.phase === 'miss' ? g.phaseT : 0, cause: P.cause,
       pumping: g.pump.state === 'attached' ? 1 - g.pump.cool / RULES.pumpInterval : -1, shooting: g.pump.state === 'shoot',
-      guard: P.guard, digging: P.digT > 0 && P.moving, cheer: !P.dead && (g.phase === 'clear' || g.phase === 'done'), cheerT: g.phase === 'clear' ? g.phaseT : undefined };
+      dodgeT: !P.dead && t - DODGE.get(P).t0 < 1 ? t - DODGE.get(P).t0 : null, dustRGB: dustTint(THEMES[g.board.theme].bands[bandAt(P.y, g.board.rows)]), guard: P.guard, digging: P.digT > 0 && P.moving, cheer: !P.dead && (g.phase === 'clear' || g.phase === 'done'), cheerT: g.phase === 'clear' ? g.phaseT : undefined };
     if (!(P.guard > 0 && Math.floor(t * 12) % 2)) drawHero(ctx, px, py, S * SPR, hst, t);
     // 破裂などの効果
     for (const f of g.fx) {

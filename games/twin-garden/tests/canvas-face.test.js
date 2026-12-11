@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { drawCanvasFace, drawSpark, boardMood, FACE_MOODS } from '../shared/ui/canvas-face.js';
+import { drawCanvasFace, drawSpark, boardMood, boardFacePose, BOARD_FACE, FACE_MOODS } from '../shared/ui/canvas-face.js';
 
 function fakeCtx() {
   const log = [];
@@ -39,6 +39,44 @@ test('3 つの気持ち×2 人を描いても例外がなく、気持ちごと�
 test('vrui.js の drawMenu が顔を描く', () => {
   const src = fs.readFileSync(new URL('../experiments/02-vr/vrui.js', import.meta.url), 'utf8');
   assert.match(src, /boardMood\(d\)/);
-  assert.match(src, /drawCanvasFace\(g, W \/ 2 - off/);
+  assert.match(src, /this\.faces\.forEach/);
+  assert.match(src, /animate\(t\)/);
+  const main = fs.readFileSync(new URL('../experiments/02-vr/main.js', import.meta.url), 'utf8');
+  assert.match(main, /vrui\.animate\(/);
   assert.match(src, /d\.record/);
+});
+
+test('板の顔のまばたき（改善 201）: アカネ 4.3 秒・ソラ 5.7 秒おきに 0.13 秒、よろこぶ顔と動きを減らす設定ではしない', () => {
+  const count = (who, mood, red = false) => { let n = 0, prev = false; for (let t = 0; t < 60; t += 1 / 120) { const c = boardFacePose(who, mood, t, red).closed; if (c && !prev) n++; prev = c; } return n; };
+  assert.equal(count('r', 'normal'), Math.ceil(60 / 4.3));
+  assert.ok(Math.abs(count('b', 'normal') - 60 / 5.7) <= 1);
+  assert.equal(count('r', 'joy'), 0);
+  assert.equal(count('r', 'normal', true), 0);
+  assert.ok(count('r', 'sad') > 0);
+  // 閉じている時間は BOARD_FACE.blinkSec
+  let closed = 0; for (let t = 0; t < 4.3; t += 1 / 1000) if (boardFacePose('r', 'normal', t).closed) closed += 1 / 1000;
+  assert.ok(Math.abs(closed - BOARD_FACE.blinkSec) < 0.005);
+});
+
+test('板の顔の動き: 跳ね・揺れは小さく、なめらか（1/60 秒の変化が小さい）、動きを減らす設定では止まる', () => {
+  for (const mood of FACE_MOODS) for (const who of ['r', 'b']) {
+    let prev = boardFacePose(who, mood, 0), moved = 0;
+    for (let t = 1 / 60; t < 10; t += 1 / 60) {
+      const p = boardFacePose(who, mood, t);
+      assert.ok(Math.abs(p.dy) <= 0.2 && Math.abs(p.rot) <= 0.1, `${who} ${mood}`);
+      assert.ok(Math.abs(p.dy - prev.dy) < 0.025 && Math.abs(p.rot - prev.rot) < 0.01, `${who} ${mood} t=${t}`);
+      moved = Math.max(moved, Math.abs(p.dy) + Math.abs(p.rot)); prev = p;
+    }
+    assert.ok(moved > 0.03, `${who} ${mood} が動かない`);
+    assert.deepEqual(boardFacePose(who, mood, 3.3, true), { dy: 0, rot: 0, closed: false });
+  }
+  // よろこぶ顔は 2 人が交互に跳ねる
+  const a = boardFacePose('r', 'joy', 0.35), b = boardFacePose('b', 'joy', 0.35);
+  assert.ok(a.dy < -0.12 && b.dy > -0.04);
+});
+
+test('閉じた目の顔は開いた目と描き方が違う', () => {
+  const o = fakeCtx(), c = fakeCtx();
+  drawCanvasFace(o, 64, 64, 112, 'r', 'normal', false); drawCanvasFace(c, 64, 64, 112, 'r', 'normal', true);
+  assert.notEqual(o.log.join(), c.log.join());
 });

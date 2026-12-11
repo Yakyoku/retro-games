@@ -56,6 +56,7 @@ const view = {
     fadeTick(dt);
     if (!app.inXR) { if (!g) vrui.hud(null); }
     r3.render(g, alpha, dt);
+    vrui.animate(now / 1000); // 板の顔のまばたきと動き（改善 201）
   },
 };
 

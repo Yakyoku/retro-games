@@ -7,7 +7,7 @@ import { MARKS, MARK_ORDER } from '/shared/ui/marks.js';
 import { bannerText } from '/shared/ui/banner-lines.js';
 import { segs, fitLine as fitLineFont } from '/shared/ui/textfit.js';
 import { vrMenuHint } from '/shared/ui/dom-ui.js';
-import { drawCanvasFace, drawSpark, boardMood } from '/shared/ui/canvas-face.js';
+import { drawCanvasFace, drawSpark, boardMood, boardFacePose } from '/shared/ui/canvas-face.js';
 
 /** VR の文字の大きさ（tools/vr-text-audit.mjs で目から見た角度を点検: 本文 1.0 度・読みがな 0.6 度以上）。
  * menu・hud・ban は板の幅 ÷ 目からの距離、rubyMin は読みがなの最小の字の大きさ（canvas の px）、footer はメニューの下の操作の案内、
@@ -56,6 +56,30 @@ export class VRUI {
     this.ban = new Panel(1024, 300, 0.75); this.group.add(this.ban.mesh);
     this.rows = []; this.def = null; this.focus = 0; this.hover = -1;
     this.debugLine = '';
+    // 板の顔は小さな板を子にして、まばたきと動きは小さい canvas だけ描き直す（大きな板のテクスチャを毎回送らない。改善 201）
+    this.faces = ['r', 'b'].map((who) => {
+      const c = document.createElement('canvas'); c.width = c.height = 128;
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthTest: true, toneMapped: false }));
+      mesh.renderOrder = 21; mesh.visible = false; this.menu.mesh.add(mesh);
+      return { who, c, g: c.getContext('2d'), tex, mesh, key: '', mood: null, x: 0, y: 0, k: 0 };
+    });
+    this.reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
+  /** 板の顔を動かす（毎フレーム。メニューが出ていないか顔のない板なら何もしない） */
+  animate(t) {
+    for (const f of this.faces) {
+      if (!f.mood || !this.menu.mesh.visible) continue;
+      const p = boardFacePose(f.who, f.mood, t, this.reduced);
+      const key = f.mood + (p.closed ? '1' : '0');
+      if (key !== f.key) {
+        f.key = key; f.g.clearRect(0, 0, 128, 128);
+        drawCanvasFace(f.g, 64, 64, 112, f.who, f.mood, p.closed); f.tex.needsUpdate = true;
+      }
+      f.mesh.position.set(f.x, f.y - p.dy * f.k * (112 / 128), 0.002);
+      f.mesh.rotation.z = -p.rot;
+    }
   }
 
   /** 庭の位置に合わせて板を置く（庭の奥の上に HUD、手前の上にメニュー）。
@@ -107,14 +131,19 @@ export class VRUI {
     rubyText(g, d.title, W / 2, 128, 76, 'center', grd, 800);
     // 見出しの左右にアカネとソラの顔（改善 200。2D の DOM の顔と同じ。タイトルはふだん、結果・ゲームオーバーは気持ちの顔、新記録は ✦）
     const mood = boardMood(d);
+    for (const f of this.faces) { f.mood = null; f.mesh.visible = false; }
     if (mood) {
       g.font = `800 76px ${FONT}`;
       const tw = Math.min(800, g.measureText(String(d.title).replace(/\[([^|\]]*)\|[^\]]*\]/g, '$1')).width);
       const size = Math.min(88, (W - tw) / 2 - 56);
       if (size >= 48) {
         const off = tw / 2 + 24 + size / 2;
-        drawCanvasFace(g, W / 2 - off, 104, size, 'r', mood);
-        drawCanvasFace(g, W / 2 + off, 104, size, 'b', mood);
+        // 板の平面は幅 1・高さ H/W、中心が原点。canvas の (px, py) は ((px − W/2)/W, (H/2 − py)/W)
+        this.faces.forEach((f, i) => {
+          f.mood = mood; f.k = size * (128 / 112) / W; f.mesh.scale.set(f.k, f.k, 1);
+          f.x = (W / 2 + (i ? off : -off) - W / 2) / W; f.y = (H / 2 - 104) / W; f.mesh.visible = true;
+        });
+        this.animate(performance.now() / 1000);
         if (d.record) [[-off - size * 0.62, 62, 20], [off + size * 0.62, 62, 20], [-off + size * 0.62, 36, 13]].forEach(([dx, y, r]) => drawSpark(g, W / 2 + dx, y, r));
       }
     }

@@ -238,6 +238,7 @@ games/twin-garden/
 - 2026-12-11 改善 192 回目（わかりやすさ 9 のまま）: 遊び方の最後の行が指の端末でも「Enter：決定　Esc：一時停止・戻る」で、3D の遊び方には操作の行が無かった。menus.js の howtoKeysLine(lastDevice, pad, vr)（2D の指「遊ぶ間は画面の「Ⅱ」で一時停止。メニューは項目をタッチ」、3D の指「立体の版はキーボードかゲームパッドで遊ぶ」〔3D には指で動かす仕組みが無い〕、パッドはその配置のボタン名、キーとまだ無いときは今までどおり）。3D は VR の外だけ最後に足す。tests/howto-device.test.js 4 件（204 件）、ui-audit 85 場面 0 件。2D・3D の 375×667 の指で 2 行に収まる（docs/howto-touch-2d.png）、エラー 0
 - 2026-12-11 改善 193 回目（わかりやすさ 9 のまま）: 3D の版を画面で遊ぶとき（VR の外）も一時停止の操作のおさらいが Quest の操作（スティック・B / Y・レーザー）だった。VR の中だけその行、外は pauseHowLines(app, kr, kb, vr)（キー・パッドは 2D と同じ、指は「立体の版は、キーボードかゲームパッドで赤と青を動かす」、まだ何も使っていなければ画面の半分を出さない）。tests/pause-vr-screen.test.js 3 件（直す前は 2 件落ちる、207 件）、ui-audit 85 場面 0 件。3D の 375×667 の指で撮影（docs/pause-3d-touch.png）、エラー 0
 - 2026-12-11 改善 194 回目（わかりやすさ 9 のまま）: tests/text-constants.test.js に宝さがしの数字を足した（練習 3 の「盤の8%以下」と C.treasureMaxArea ÷ 盤の面積、遊び方・練習 3 の「出てきた6つ／飛び出した6つ」と C.gemCount。見つける数の下限 8→11）。gemCount 5・面積 10% にすると落ちることを確認、今は食い違い 0（207 件）。コードの変更なし
+- 2026-12-11 改善 195 回目（わかりやすさ 9 のまま）: 3D の版は指で動かせないのに、指だけの端末で開いても 2D の版への案内が無かった。menus.js の touchOnly(app)（最後に使った道具が指なら真、キー・パッドなら偽、まだ無ければ matchMedia の pointer: coarse かつ any-pointer: fine でない）と TOUCH_2D_HINT「指で遊ぶならこちら」を、VR に入れない（xrSupported でない）3D のタイトルの「2D版へ」の説明に。tests/touch-2d-hint.test.js 2 件（209 件）、ui-audit 85 場面 0 件。3D のページを 375×667 のスマホ扱い（hasTouch・isMobile）で開いて説明あり、1280×800 の PC はなし（docs/touch-2d-hint-3d.png）、エラー 0
 
 ## 未解決・未確認
 - Quest 3 実機・iPad 実機・50 インチ実物・人の耳での試聴（docs/TEST_REPORT.md）

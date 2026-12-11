@@ -100,6 +100,13 @@ export class World {
     this.bv = new BuildingView(game.b, { theme, quality: this.quality, envMap: this.env }); root.add(this.bv.group);
     this.bv.setFog(new THREE.Color(sky.fog), sky.fogD);
     this.city = new City(theme, { density: this.quality.city, heroW: game.b.cols * 1.7, heroTop: game.b.top, envMap: this.env, lite: this.quality.id === 'light' }); root.add(this.city.group);
+    /* 276 回目: 夕方の棟が「橙色に塗っただけ」で夕方に見えなかった（初見 2 人）。壁の出っ張りは 5cm で、低い西日でも影がほとんど出ない →
+       右手前の見えない隣のビルが落とす大きな影を足す: 壁の下の方は青い日陰、上の方だけ金色の西日（境目は右へゆるく下がる）。登るほど光の中へ出る。
+       影を落とすだけの板（色も奥行きも書かない）を、太陽の向きへ 9m 先（カメラより後ろ）に置く。影の無い画質・VR では出ない（今まで通り） */
+    if (theme === 'dusk') { const d = V(...sky.sunDir).normalize(), t0 = 9, q = d.clone().multiplyScalar(t0), Y0 = game.b.top * 0.42, k = -0.16, top = (qx) => Y0 + k * (qx - q.x) + q.y;
+      const W2 = 70, g = new THREE.BufferGeometry(), x0 = q.x - W2, x1 = q.x + W2;
+      g.setAttribute('position', new THREE.Float32BufferAttribute([x0, -60, q.z, x1, -60, q.z, x1, top(x1), q.z, x0, -60, q.z, x1, top(x1), q.z, x0, top(x0), q.z], 3));
+      const occ = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide })); occ.castShadow = true; occ.frustumCulled = false; root.add(occ); }
     // キャラクター
     this.climber = new ClimberModel(this.M); root.add(this.climber.group); this.setBand(this.bandLv || 0);
     this.fpHands = new FirstPersonHands(this.M); root.add(this.fpHands.group);

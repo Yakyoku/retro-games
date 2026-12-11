@@ -41,7 +41,8 @@ namespace SkywardRuins
         public Vector2 MousePos => Mouse.current != null ? Mouse.current.position.ReadValue() : Vector2.zero;
         Vector2 mouseSteer; float lastTouchAt = -10f;
         /// <summary>遊んでいる間だけ true（GameRunner が毎フレーム設定）。メニューをクリックしただけではマウス操作にしない。</summary>
-        public bool MouseCanStart { get; set; }
+        public bool MouseCanStart { get { return canStart; } set { canStart = value; if (!value) pauseTap = false; } }   // 遊んでいない間の押下（タイトルで同じ位置を押した等）を持ち越して、始めた瞬間に一時停止しない
+        bool canStart;
         /// <summary>自機をカーソルへ寄せる移動の入力（Core/MouseSteer で計算した値）。</summary>
         public void SetMouseSteer(Vector2 v) { mouseSteer = v; }
 
@@ -154,7 +155,7 @@ namespace SkywardRuins
                 if (!fingerRole.TryGetValue(id, out int role))
                 {
                     if (t.phase != TouchPhase.Began) continue;
-                    if (TouchLayout.OnPause(p)) { pauseTap = true; fingerRole[id] = 3; continue; }   // 指を離すまで他の役にしない
+                    if (MouseCanStart && TouchLayout.OnPause(p)) { pauseTap = true; fingerRole[id] = 3; continue; }   // 指を離すまで他の役にしない
                     // 2 つのボタンの当たり範囲は少し重なるので、両方に入ったら近い方を採る
                     float da = Vector2.Distance(p, TouchLayout.AirButton), dg = Vector2.Distance(p, TouchLayout.GroundButton), hr = TouchLayout.ButtonRadius * 1.15f;
                     if (da < hr && (da <= dg || dg >= hr)) role = 1;
@@ -171,7 +172,7 @@ namespace SkywardRuins
             var gone = touchGone; gone.Clear(); foreach (var k in fingerRole.Keys) if (!seen.Contains(k)) gone.Add(k); foreach (var k in gone) fingerRole.Remove(k);
             StickHeld = stick; TouchAir = air; TouchGround = ground;
             var ms = Mouse.current;
-            if (ms != null && ms.leftButton.wasPressedThisFrame && TouchLayout.OnPause(ms.position.ReadValue())) pauseTap = true;
+            if (ms != null && ms.leftButton.wasPressedThisFrame && MouseCanStart && TouchLayout.OnPause(ms.position.ReadValue())) pauseTap = true;
             // タッチの端末はタップからマウスのクリックも作るので、直前（0.6 秒）にタッチがあればマウスとは見なさない
             else if (ms != null && (ms.leftButton.wasPressedThisFrame || ms.rightButton.wasPressedThisFrame) && MouseCanStart && Time.unscaledTime - lastTouchAt > 0.6f) { MouseActive = true; TouchActive = false; UsingGamepad = false; }
         }

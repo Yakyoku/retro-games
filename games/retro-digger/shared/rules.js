@@ -643,3 +643,14 @@ export function spawnCount(p60, dt, rnd = Math.random, cap = 4) {
 }
 // 描画側のフレーム時間（止まっている間・タブ復帰の大きな飛びは 0.1 秒で切る）
 export function frameDt(prevT, t) { return prevT == null || !(t > prevT) ? 0 : Math.min(0.1, t - prevT); }
+
+// 12/11: ボイランの重さ（大きさ）。足音（stepIndex の切り替わり＝足が床に着く瞬間）と同じ時機に、
+// 体が足元を支点にずしんと沈み（0.045 秒で最大）、ゆっくり戻る。周期は 1 歩 π/7 秒（約 0.45 秒）で、
+// プクモの跳ね π/8 秒より遅く、重いものほど足の運びが遅い感じを合わせる。w は歩きの重み（0〜1）
+export const HEAVY_SINK = 0.07;
+export function heavyStep(anim, w = 1) {
+  if (!(w > 0)) return { s: 0, sx: 1, sy: 1 };
+  const u = ((((anim || 0) * 7) / Math.PI) % 1 + 1) % 1; // 直前の着地からの進み 0〜1
+  const s = (u < 0.1 ? Math.sin((Math.PI / 2) * (u / 0.1)) : Math.exp(-(u - 0.1) / 0.18)) * w;
+  return { s, sx: 1 + HEAVY_SINK * 0.6 * s, sy: 1 - HEAVY_SINK * s };
+}

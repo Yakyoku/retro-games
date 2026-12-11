@@ -2,7 +2,7 @@
 // 単位はメートル。原点は足元の中心。+Z が正面（敵の yaw = atan2(dx, dz) で向きを合わせる）。
 import * as THREE from 'three';
 import { PAL } from './sprites2d.js';
-import { fireAttackPose, hopPose, hopFootSquash, hopScaled, landDust, fireLid, motionTrack, responsePose, HOP_CONTACT_SEC, flail, blinkOpen, makeSway, swayStep, blendTo, fireGait, smokeLag, smokeOffset, sinkPose } from './rules.js';
+import { heavyStep, fireAttackPose, hopPose, hopFootSquash, hopScaled, landDust, fireLid, motionTrack, responsePose, HOP_CONTACT_SEC, flail, blinkOpen, makeSway, swayStep, blendTo, fireGait, smokeLag, smokeOffset, sinkPose } from './rules.js';
 import { RULES } from './config.js';
 
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0, ...o });
@@ -195,7 +195,7 @@ export function poseEnemy(o, e, amt, recovering, t, look, fright = 0, warnDur = 
     u.body.rotation.z = waddle;
     u.body.position.x = charging ? Math.sin(t * 60) * 0.025 : Math.sin(t * 55) * 0.03 * fr;
     u.body.rotation.x = -0.3 * fr; respLean(0); // ボイランの体の原点は足元（0.05）なので、そのまま回せば足元が支点
-    { const AP = fireAttackPose(e.state, e.t || 0, warnDur); u.body.scale.set(AP.sx, AP.sy, AP.sx); u.body.rotation.x += AP.lean; u.body.position.z -= AP.back * 0.9; } // 自走 157 回目: 溜めで沈んで反り、吐くと跳ね返って反動で後ろへ
+    { const AP = fireAttackPose(e.state, e.t || 0, warnDur); const HS = heavyStep(e.anim, fw); u.body.scale.set(AP.sx * HS.sx, AP.sy * HS.sy, AP.sx * HS.sx); /* 自走 163 回目: 足が着くたびにずしんと沈む */ u.body.rotation.x += AP.lean; u.body.position.z -= AP.back * 0.9; } // 自走 157 回目: 溜めで沈んで反り、吐くと跳ね返って反動で後ろへ
     u.pot.scale.set(s * (1 + wob), (1 + amt * 1.1) * (1 - wob), s * (1 + wob));
     const hs = 1 + amt * 1.1;
     u.chim.position.set(-0.18 * s, 0.9 * hs, -0.05);

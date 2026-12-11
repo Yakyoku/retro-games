@@ -678,3 +678,15 @@ export function pumpStroke(p) {
   else v = -W * Math.sin((Math.PI / 2) * ((p - 0.75) / 0.25));
   return { v, arc: -0.035 * Math.sin(v * 1.3) + 0.012 * v * v };
 }
+
+// 12/11: 岩の落ちる前（loose）の予備動作。以前は一定の速さ・大きさで横に揺れるだけだった。
+// 揺れは時間とともに大きく速くなって緊張を高め（タイミング）、最後の 0.14 秒は揺れが止まって少し持ち上がり、
+// 縦に縮んで（ためて）から落ちる（予備動作・誇張）。dx・dy はセル単位（dy は上が負）、sx・sy は倍率
+export function rockLoosePose(t, warn, time) {
+  if (!(t >= 0) || !(warn > 0)) return { dx: 0, dy: 0, sx: 1, sy: 1 };
+  const k = Math.min(1, t / warn), lift = Math.max(0, (t - (warn - 0.14)) / 0.14); // 0〜1（最後の 0.14 秒）
+  const amp = 0.03 + 0.05 * k * k, f = 32 + 22 * k;
+  const dx = lift > 0 ? 0 : Math.sin(time * f) * amp * Math.min(1, t * 3);
+  const L = Math.sin(Math.min(1, lift) * Math.PI / 2);
+  return { dx, dy: -0.06 * L, sx: 1 + 0.05 * L, sy: 1 - 0.07 * L };
+}

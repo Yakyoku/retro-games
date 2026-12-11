@@ -1,7 +1,7 @@
 // 2D の描画（Canvas 2D・ベクター）。画素を拡大せず、表示解像度（devicePixelRatio 込み）でそのまま描くので 4K でも輪郭が崩れない。
 // 土の層は面ごと・大きさが変わったときだけ描き直し、掘削跡は増えた分だけ足す（毎フレーム全体を作り直さない）。
 import { THEMES } from './stages.js';
-import { shake2d, spawnCount, frameDt, popupPose, inflateAmount, inflateRecovering, airPunch, HOP_CONTACT_SEC, hopPose, makeSway, swayStep, blendTo, spreadOffsets, tunnelLimit, smokeLag, popPose, POP_SWELL, motionTrack, responsePose, rockLandPose, rockFallStretch, wallSqueeze, wallSqueezeSides, lookEase, angerEase } from './rules.js';
+import { rockLoosePose, shake2d, spawnCount, frameDt, popupPose, inflateAmount, inflateRecovering, airPunch, HOP_CONTACT_SEC, hopPose, makeSway, swayStep, blendTo, spreadOffsets, tunnelLimit, smokeLag, popPose, POP_SWELL, motionTrack, responsePose, rockLandPose, rockFallStretch, wallSqueeze, wallSqueezeSides, lookEase, angerEase } from './rules.js';
 import { edgeOpen } from './game2d.js';
 import { RULES, TUNE2D } from './config.js';
 import { PAL, drawHero, drawChaser, drawFire, drawRock, drawFlame, turnTrack } from './sprites2d.js';
@@ -208,11 +208,12 @@ export function createRenderer2D(canvas) {
       if (rk.state === 'gone') continue;
       const y = L(rk.py, rk.y);
       let wob = 0;
-      if (rk.state === 'loose') wob = Math.sin(t * 40) * S * 0.05 * Math.min(1, rk.t * 3);
+      const RL = rk.state === 'loose' ? rockLoosePose(rk.t, g.diff.warn, t) : null; // 自走 166 回目: 揺れが強まり、最後に持ち上がってためてから落ちる
+      if (RL) wob = RL.dx * S;
       // 12/9: 落ちる間は速さで縦に少し伸び、着地でつぶれて揺り戻し、土ぼこりが立ってから崩れる
       const LP = rk.state === 'landed' ? rockLandPose(rk.t) : null;
-      const pose = LP || (rk.state === 'fall' ? rockFallStretch((rk.vy || 0) / TUNE2D.rockFall) : null);
-      drawRock(ctx, X(rk.c) + wob, Y(y), S, th.id, LP ? LP.crumble : 0, t, pose);
+      const pose = LP || (rk.state === 'fall' ? rockFallStretch((rk.vy || 0) / TUNE2D.rockFall) : RL ? { sx: RL.sx, sy: RL.sy } : null);
+      drawRock(ctx, X(rk.c) + wob, Y(y) + (RL ? RL.dy * S : 0), S, th.id, LP ? LP.crumble : 0, t, pose);
       if (rk.state === 'loose') { // 砂がこぼれる・警告
         { // 落ちる道筋と着地点（3D の床の赤い輪と同じ役目）。下の通路を通って止まる所まで
           const b = g.board; let r = rk.r; while (r + 1 < b.rows && b.open[(r + 1) * b.cols + rk.c] && !g.rocks.some((o) => o !== rk && o.state !== 'gone' && o.c === rk.c && Math.round(o.y) === r + 1)) r++;

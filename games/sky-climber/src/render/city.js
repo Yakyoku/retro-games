@@ -254,7 +254,7 @@ export class City {
       if (h > 60) this.beaconPos.push(x, h + 1.5, z);
     }
     // 両隣のビル（近景）
-    for (const sgn of [-1, 1]) { const h = heroTop * (sgn < 0 ? 0.74 : 0.56); push(sgn * (heroW / 2 + 14.5), -0.17, -9, 18, h, 20, 0, [0.3 + sgn * 0.2, sgn < 0 ? 0.1 : 0.5, 0.6, 0.95]); push(sgn * (heroW / 2 + 14.5), h - 0.17, -11, 8, 4, 8, 0, [0.5, 0.1, 0.5, 0.8]); }
+    for (const sgn of [-1, 1]) { const h = heroTop * (sgn < 0 ? 0.36 : 0.28);   /* 293 回目: 0.74・0.56 では高い所の眺めでも左右が隣の壁だけで、空・地平線・遠くの街が一度も映らなかった（初見 2 人とも「高」）→ 登る棟の 3 分の 1 ほどの高さに */ push(sgn * (heroW / 2 + 14.5), -0.17, -9, 18, h, 20, 0, [0.3 + sgn * 0.2, sgn < 0 ? 0.1 : 0.5, 0.6, 0.95]); push(sgn * (heroW / 2 + 14.5), h - 0.17, -11, 8, 4, 8, 0, [0.5, 0.1, 0.5, 0.8]); }
     const bg = new THREE.BoxGeometry(1, 1, 1); bg.translate(0, 0.5, 0);
     const info = new Float32Array(boxes.length * 4);
     this.facadeMat = makeFacadeMaterial(theme, s);

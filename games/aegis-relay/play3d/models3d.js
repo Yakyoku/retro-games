@@ -132,7 +132,7 @@ export function airKinds() {
     const r = [], o = { c: C.slicer, m: 0.85, r: 0.25 }, d = { c: C.slicerD, m: 0.7, r: 0.45 };
     r.push(P(cyl(5.2, 5.6, 0.9, 28), o));
     for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU;
-      r.push(P(slab([-1.9, 4.6, 1.7, 4.8, 3.4, 8.9, -0.4, 6.6], 0.55, 0.22), { c: 0xffe1bf, m: 0.95, r: 0.15 }, { r: [0, a, 0] }));
+      r.push(P(slab([-1.9, 4.6, 1.7, 4.8, 3.8, 10.6, -0.4, 7.0], 0.55, 0.22) /* 202 回目: 2D に揃えて刃を長く（手裏剣の星形） */, { c: 0xffe1bf, m: 0.95, r: 0.15 }, { r: [0, a, 0] }));
       r.push(P(box(0.35, 0.25, 2.2), { c: C.amber, e: 2.4 }, { p: [Math.sin(a + 0.25) * 6.6, 0.3, Math.cos(a + 0.25) * 6.6], r: [0, a + 0.75, 0] })); }
     r.push(P(torus(4.2, 0.35, 6, 28), d, { p: [0, 0.55, 0] }));
     const h = [];

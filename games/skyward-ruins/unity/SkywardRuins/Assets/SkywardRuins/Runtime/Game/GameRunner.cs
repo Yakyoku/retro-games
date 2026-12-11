@@ -199,6 +199,7 @@ namespace SkywardRuins
                                (record ? $"\nハイスコア {best:N0}" + (newRecord ? "  <color=#ffd040>記録更新！</color>" : "") : "\n（練習の得点は記録しません）") +
                                (SaveService.LastSaveFailed ? "\n※ この端末では記録を保存できませんでした" : ""),
                 onCancel = ToTitle,
+                lockSeconds = 1.0f,   // 撃つキーを連打したまま結果が出ても、得点を読む前に「リトライ」が選ばれないように
             };
             p.Add(new MenuItem(() => sim.Diff == Difficulty.Practice && !Session.tutorial ? $"同じエリア（{Session.startArea + 1}）に再挑戦" : "リトライ", NewGame));
             p.Add(new MenuItem(() => "タイトルへ戻る", ToTitle));

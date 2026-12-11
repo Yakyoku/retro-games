@@ -60,6 +60,27 @@ print(sum(1 for v in ImageChops.difference(a,b).getdata() if v>60))`, f1, f2, bo
 { const r = rec('settings-left', 'Shift,ArrowDown,ArrowDown,ArrowDown,ArrowDown,ArrowDown,Enter,shot:before,click:426:103,shot:after,click:196:311,shot:after-old', { wait: 900 });
   const d = Math.max(sameCrop(join(r.dir, 'before.png'), join(r.dir, 'after.png'), '480,82,840,124'), sameCrop(join(r.dir, 'after.png'), join(r.dir, 'after-old.png'), '250,285,700,340'));
   check('設定の ◀ で値が下がる', d > 30, `全体の音量の文字の変化 ${d} 画素（押せなかった旧ビルドは 0）`); }
+// ⑤ 結果の画面：撃つキー（Z）を叩きながらゲームオーバーになっても、GAME OVER のメニューを読めるか。以前は Z が決定も兼ねるため、
+// 結果が出て約 0.15 秒で「リトライ」が選ばれ、得点も記録更新も読めなかった（旧ビルドの 3D 録画：結果が写ったのは 2 コマ・0.05 秒の間だけ）
+// 結果のメニュー（中央の黄色の選択行が 300 画素超。AREA の知らせの黄色は約 50）が続いた時間の最長を測る。直したビルドは 1.0 秒は操作を受け付けない
+{ const r = rec('result3d', 'Shift,ArrowDown,Enter', { sec: 240, idle: false, wait: 1200 });
+  const ms = +py(`
+import sys, glob
+from PIL import Image
+fs=sorted(glob.glob(sys.argv[1]+'/[0-9]*_*.png')); best=0; start=None
+for f in fs:
+  im=Image.open(f).convert('RGB').resize((240,150)); w,h=im.size; c=0
+  for y in range(int(h*0.3),int(h*0.9)):
+    for x in range(int(w*0.36),int(w*0.64)):
+      r,g,b=im.getpixel((x,y))
+      if r>190 and 150<g<200 and b<110: c+=1
+  t=int(f.rsplit('_',1)[1][:-4])
+  if c>300:
+    if start is None: start=t
+    best=max(best,t-start)
+  else: start=None
+print(best)`, r.dir);
+  check('撃ちながらゲームオーバーでも結果を読める', ms >= 800, `結果のメニューが続いた最長 ${ms}ms（旧ビルドは約 50ms。0 ならゲームオーバーにならなかったので画像で確認）`); }
 // 目視：操作練習（文の折り返し・知らせの後に出し直すか）、コックピット視点、3D の一時停止の見出し
 { rec('tutorial', 'Shift,ArrowDown,ArrowDown,ArrowDown,Enter', { sec: 40, idle: false, wait: 900 }); check('操作練習の文', null, `${join(out, 'tutorial')} の連続画像で「X」だけの行が無いこと・AREA の知らせの後に文が戻ること`); }
 { rec('cockpit', 'Shift,ArrowDown,Enter,Escape,ArrowDown,ArrowDown,ArrowRight,Escape', { sec: 15, idle: false, wait: 2500 }); check('コックピット視点', null, `${join(out, 'cockpit')}：自機が画面の幅の約 2 割・下寄りか（tools/preview/cockpit-compare.png の新と比べる）`); }

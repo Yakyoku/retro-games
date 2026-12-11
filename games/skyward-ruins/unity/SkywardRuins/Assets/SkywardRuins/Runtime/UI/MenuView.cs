@@ -32,10 +32,12 @@ namespace SkywardRuins
             panel.gameObject.SetActive(false);
         }
 
+        float lockUntil;
+        bool Locked => Time.unscaledTime < lockUntil;
         public void Show(MenuPage p, bool push = false)
         {
             if (push && page != null) history.Push((page, sel)); else if (!push) history.Clear();
-            page = p; sel = 0; Build(); panel.gameObject.SetActive(true);
+            page = p; sel = 0; lockUntil = Time.unscaledTime + p.lockSeconds; Build(); panel.gameObject.SetActive(true);
         }
         public void Back()
         {
@@ -108,11 +110,11 @@ namespace SkywardRuins
                 row.rt = UIF.Rect("Row" + i, panel, new Vector2(0, 1), new Vector2(1, 1), new Vector2(20, -(y + rowH)), new Vector2(-20, -y));
                 if (it.adjust != null)
                 {
-                    row.left = UIF.Btn(row.rt, "◀", 30, () => { sel = idx; it.adjust(-1); Click(); textAt = -1f; }, "Left"); Anchor(row.left, 0, 0.14f);
-                    row.right = UIF.Btn(row.rt, "▶", 30, () => { sel = idx; it.adjust(1); Click(); textAt = -1f; }, "Right"); Anchor(row.right, 0.86f, 1);
-                    row.main = UIF.Btn(row.rt, "", 28, () => { sel = idx; if (it.confirm != null) it.confirm(); else it.adjust(1); Click(); textAt = -1f; }, "Main"); Anchor(row.main, 0.155f, 0.845f);
+                    row.left = UIF.Btn(row.rt, "◀", 30, () => { if (Locked) return; sel = idx; it.adjust(-1); Click(); textAt = -1f; }, "Left"); Anchor(row.left, 0, 0.14f);
+                    row.right = UIF.Btn(row.rt, "▶", 30, () => { if (Locked) return; sel = idx; it.adjust(1); Click(); textAt = -1f; }, "Right"); Anchor(row.right, 0.86f, 1);
+                    row.main = UIF.Btn(row.rt, "", 28, () => { if (Locked) return; sel = idx; if (it.confirm != null) it.confirm(); else it.adjust(1); Click(); textAt = -1f; }, "Main"); Anchor(row.main, 0.155f, 0.845f);
                 }
-                else { row.main = UIF.Btn(row.rt, "", 28, () => { sel = idx; it.confirm?.Invoke(); Click(); textAt = -1f; }, "Main"); Anchor(row.main, 0, 1); }
+                else { row.main = UIF.Btn(row.rt, "", 28, () => { if (Locked) return; sel = idx; it.confirm?.Invoke(); Click(); textAt = -1f; }, "Main"); Anchor(row.main, 0, 1); }
                 row.label = row.main.GetComponentInChildren<Text>();
                 rows.Add(row);
                 y += rowH + rowGap;
@@ -182,7 +184,7 @@ namespace SkywardRuins
             var input = InputRouter.Instance; bool acted = false;
             if (input != null)
             {
-                var k = input.ReadMenu(root.InVR); acted = k != MenuKey.None;
+                var k = input.ReadMenu(root.InVR); if (Locked) k = MenuKey.None; acted = k != MenuKey.None;
                 if (rows.Count > 0)
                 {
                     if (k == MenuKey.Up) { sel = (sel + rows.Count - 1) % rows.Count; Move(); }

@@ -79,6 +79,9 @@ namespace SkywardRuins
     public class MenuPage
     {
         public string title; public Func<string> header; public Func<string> footer; public List<MenuItem> items = new List<MenuItem>(); public Action onCancel;
+        /// <summary>出してから操作を受け付けない秒数。結果の画面は撃つキー（Z・パッドの South・左クリック）を連打したまま出ると、
+        /// 決定と同じキーなので出た瞬間に「リトライ」が選ばれ、得点も記録更新も見えなかった（実ビルドの 3D 録画で発見）</summary>
+        public float lockSeconds;
         public MenuPage Add(MenuItem i) { items.Add(i); return this; }
     }
 

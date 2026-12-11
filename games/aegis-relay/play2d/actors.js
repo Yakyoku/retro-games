@@ -433,14 +433,20 @@ export function createActors(R, A, fx, terrain) {
   const coreMood = { game: {}, port: {} }, arcMood = { game: {}, port: {} };
   // ── 敵の顔つき: 種類ごとに目の数・位置・大きさが違う。自機を目で追い、撃たれると目をつぶる ──
   // ── 敵の顔つき: 種類ごとに目の数・位置・大きさが違う（並びは faces.js）。自機を目で追い、撃たれると目をつぶる ──
+  /* 203 回目: 一つ目の顔プレート。スライサー=逆三角の盾、スピナー=六角、ウィーバー=楕円。縁は種類ごとの色（atlas の輪郭線の色に合わせる） */
+  const PLATE_EDGE = { slicer: '#c8584a', spinner: '#a890b8', weaver: '#8a4ab0' };
+  const facePlate = (c, type, cy, rx, ry) => { c.beginPath();
+    if (type === 'slicer') { c.moveTo(-rx * 1.15, cy - ry * 0.75); c.lineTo(rx * 1.15, cy - ry * 0.75); c.lineTo(rx * 0.75, cy + ry * 0.45); c.lineTo(0, cy + ry * 1.05); c.lineTo(-rx * 0.75, cy + ry * 0.45); c.closePath(); }
+    else if (type === 'spinner') { for (let k = 0; k < 6; k++) { const a = (k * TAU) / 6 + TAU / 12; c[k ? 'lineTo' : 'moveTo'](Math.cos(a) * rx * 1.12, cy + Math.sin(a) * ry * 0.95); } c.closePath(); }
+    else c.ellipse(0, cy, rx, ry, 0, 0, TAU); };
   const PUPIL = { slicer: 'h', /* 196 回目: spinner の縦の細い瞳は「赤い印」に見えて目と読めなかったので丸に戻す */ twinL: 'o', twinR: 'o', twinM: 'o' };
   function face(c, e, s, x, y, sc, fl, F) {
     const eyes = eyeLayout(e.type, F.portrait); if (!eyes) return;
     const rot = (e.type === 'scout' || e.type === 'diver' ? s.rot || 0 : 0) + (e.type === 'diver' || /^twin/.test(e.type) ? 0 : s.ln || 0), cs = Math.cos(rot), sn = Math.sin(rot), two = eyes.length > 1;
     const m = s.mk = easeMood(s.mk, e.telegraph ? 1 : 0, F.dt), mad = m > 0.5; // 134 回目: 怒り顔へ 約 0.25 秒かけて移る（白目・瞳の色、まゆの角度を補間）
     if (!two && !/^twin/.test(e.type)) { const [, py0, pr0] = eyes[0]; /* 187 回目: 一つ目の敵は顔の後ろに暗い顔プレート（目と口をひとまとまりの「顔」として背景・体から抜く） */
-      c.save(); c.translate(x, y); c.rotate(rot); c.scale(sc, sc); c.beginPath(); c.ellipse(0, py0 + pr0 * 0.55, pr0 * 1.6, pr0 * 2.15, 0, 0, TAU);
-      c.fillStyle = '#1a0a24'; c.fill(); c.lineWidth = pr0 * 0.16; c.strokeStyle = '#6a3a88'; c.stroke(); c.restore(); }
+      c.save(); c.translate(x, y); c.rotate(rot); c.scale(sc, sc); facePlate(c, e.type, py0 + pr0 * 0.55, pr0 * 1.6, pr0 * 2.15); /* 203 回目: 顔プレートの形と縁の色を種類ごとに（円盤型の雑魚がどれも同じ顔に見えた） */
+      c.fillStyle = '#1a0a24'; c.fill(); c.lineWidth = pr0 * 0.2; c.strokeStyle = PLATE_EDGE[e.type] || '#6a3a88'; c.stroke(); c.restore(); }
     else if (two) { const hx = Math.abs(eyes[1][0] - eyes[0][0]) / 2, ey0 = eyes[0][1], er = eyes[0][2]; /* 191 回目: 二つ目の敵にも暗い仮面（目と口をひとまとまりの顔に。一つ目の敵とそろえる） */
       c.save(); c.translate(x, y); c.rotate(rot); c.scale(sc, sc); c.beginPath(); c.ellipse(0, ey0 + er * 0.6, hx + er * 1.45, er * 2.05, 0, 0, TAU);
       c.fillStyle = '#1a0a24'; c.fill(); c.lineWidth = er * 0.16; c.strokeStyle = '#6a3a88'; c.stroke(); c.restore(); } /* 189 回目: 縁を桃色→暗い紫（桃色の縁＋白い目が桃色の敵弾に似て見えた） */

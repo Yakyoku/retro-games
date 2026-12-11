@@ -615,8 +615,21 @@ class App {
       let bw = 0; for (const q of el.querySelectorAll('.bird')) { const r = q.getBoundingClientRect(); bw = Math.max(bw, q.classList.contains('fl') ? r.right : innerWidth - r.left); } this.world.birdLabelW = bw; }
     { const pf = $('#pip'), pr = this.world.pipRect; if (pf) { if (pr) { pf.style.cssText = `left:${pr.x}px;top:${pr.y}px;width:${pr.w}px;height:${pr.h}px`; pf.hidden = false; const lb = pf.firstElementChild, tx = pr.bird ? 'クワッ！' : 'こらー！'; if (lb && lb.textContent !== tx) lb.textContent = tx; } else pf.hidden = true; } }
   }
+  /* 237 回目の初見の指摘: どのキーでどの輪へ手が伸びるか画面にない → 登り方が分かるまで（下の操作案内と同じ間）、輪の横にキーを出す */
+  updateRingKeys(g) {
+    const el = $('#ring-keys'); if (!el) return; const k = this.lastInputKind, c = g.climber;
+    const show = !this.vr && (k === 'kb' || k === 'pad') && g.control !== 'direct' && g.state === 'play' && !this.paused && (g.practice || (g.maxMeters < 4 && g.time <= 25));
+    let html = '';
+    if (show) { const cam = this.world.camera, K = k === 'pad' ? { L: ['↑', '←'], R: ['↑', '→'] } : { L: ['W', 'A'], R: ['↑', '→'] };
+      for (const s of ['L', 'R']) { if (c.hands[s].reach) continue; const t = c.findTarget(s, 0, 1), sd = c.findTarget(s, s === 'L' ? -1 : 1, 0);
+        for (const [h, key, big] of [[t, K[s][0], 1], [sd && (!t || sd.id !== t.id) && sd.id !== c.hands[s].hold ? sd : null, K[s][1], 0]]) { if (!h) continue;
+          const v = new THREE.Vector3(h.x, h.y, 0.1).project(cam), x = (v.x * 0.5 + 0.5) * innerWidth, y = (-v.y * 0.5 + 0.5) * innerHeight;
+          html += `<i class="${s}${big ? '' : ' sm'}" style="left:${Math.round(x + (s === 'L' ? -1 : 1) * (big ? 34 : 24))}px;top:${Math.round(y)}px">${key}</i>`; } } }
+    if (el.innerHTML !== html) el.innerHTML = html;
+  }
   updateHUD(g, dt = 1 / 60) {
     this.updateHazardHints(g);
+    this.updateRingKeys(g);
     /* 下の操作案内: 登り方が分かったら（4m 登る か 25 秒たつ）消して足元を見やすくする。練習壁と一時停止中は出したまま */
     { const ht = $('#hud .hint') || document.querySelector('.hint'); if (ht) { const off = !g.practice && !this.paused && (g.maxMeters >= 4 || g.time > 25); if (ht.classList.contains('off') !== off) ht.classList.toggle('off', off); } const tz = $('#touch'); if (tz) { const ln = !g.practice && (g.maxMeters >= 4 || g.time > 25); if (tz.classList.contains('learned') !== ln) tz.classList.toggle('learned', ln); } }
     this.coachTick(this.paused ? 0 : dt);  /* 画面の更新回数（60/90/120Hz）によらず、できました表示は 4 秒 */

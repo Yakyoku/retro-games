@@ -201,7 +201,7 @@ export function poseEnemy(o, e, amt, recovering, t, look, fright = 0, warnDur = 
     u.pot.scale.set(s * (1 + wob), (1 + amt * 1.1) * (1 - wob), s * (1 + wob));
     const hs = 1 + amt * 1.1;
     u.chim.position.set(-0.18 * s, 0.9 * hs, -0.05);
-    { const LD = fireLid(e.anim, fw); u.chim.rotation.set(LD.tilt * 0.8, 0, -LD.tilt * 0.5); if (u.cap) u.cap.position.y = 0.17 + LD.lift * 1.2; } // 自走 144 回目: 踏みしめの後に煙突が揺れ、ふたが遅れて跳ねる
+    { const LD = fireLid(e.anim, fw); u.chim.rotation.set(LD.tilt * 1.2, 0, -LD.tilt * 0.8); if (u.cap) { u.cap.position.y = 0.17 + LD.lift * 2.4; u.cap.rotation.z = LD.tilt * 0.9; } /* 自走 185 回目: ふたの跳ね・傾きを大きく（以前は 3D で見えにくかった） */ } // 自走 144 回目: 踏みしめの後に煙突が揺れ、ふたが遅れて跳ねる
     u.skin.color.set(recovering && Math.floor(t * 10) % 2 ? PAL.fireFlash : PAL.fire);
     const ang3 = angerEase(u, charging || breath ? 1 : 0, t); // 自走 175 回目: 眉も口と同じ怒りの量（0.1 秒でならす）でつなぐ
     for (const ey of u.eyes) {

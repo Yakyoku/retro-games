@@ -230,7 +230,7 @@ export function poseKnight(model, p, time, weapon, pose) {
   q.torso.scale.y = P.squash;
   q.head.rotation.z = -P.head * 0.6;
   q.head.rotation.y = -(P.twist || 0) - Math.PI * 0.85 * (P.lookBack || 0) * (P.lookBack || 0) * (3 - 2 * (P.lookBack || 0)); // 肩越しに振り向く（手前を通って後ろを見る）
-  if (q.eyeGlow) { const b = 1 - 0.9 * (P.blink || 0), w = P.mood === 'brave' || P.mood === 'joy' || P.mood === 'win' || P.mood === 'effort' ? 1.5 : P.mood === 'hurt' ? 0.6 : 1; q.eyeGlow.scale.set(1, b * (P.mood === 'brave' ? 0.7 : 1), w); q.eyeL.scale.y = b; // まばたき・構えは細く長くにらむ
+  if (q.eyeGlow) { const b = 1 - 0.9 * (P.blink || 0), w = P.mood === 'brave' || P.mood === 'joy' || P.mood === 'win' || P.mood === 'effort' ? 1.5 : P.mood === 'hurt' || P.mood === 'sad' ? 0.6 : 1; q.eyeGlow.scale.set(1, b * (P.mood === 'brave' ? 0.7 : P.mood === 'sad' ? 0.55 : 1), w); q.eyeL.scale.y = b; // まばたき・構えは細く長くにらむ
     const c = MOOD_EYE[P.mood] || MOOD_EYE.calm; if (q.eyeGlow.material.userData.c !== c) { q.eyeGlow.material.color.set(c === MOOD_EYE.calm ? 0xa8dcff : c); q.eyeGlow.material.userData.c = c; } } // のぞき穴の光の色（喜び・勝ち 金・構え 橙・痛み 暗い）
   if (q.mouthB) { const m = P.mouth || 0; q.mouthB.scale.set(0.5 + 0.4 * m, 0.25 + 1.1 * m, 1.2); }
   // 脚・腕（角度は「真下 0・前 +」。three の z 回転は反時計回りが + なので、そのまま前へ振れる）
@@ -238,6 +238,7 @@ export function poseKnight(model, p, time, weapon, pose) {
   q.legB.hip.rotation.z = P.legB[0]; q.legB.knee.rotation.z = -P.legB[1]; q.legB.foot.rotation.z = P.legB[1] - P.legB[0] - (P.ankB || 0);
   // 腕は胴の中で付いているので、胴の傾きを打ち消して世界基準の角度にする
   q.armF.sh.rotation.z = P.armF[0] + P.lean; q.armF.el.rotation.z = -P.armF[1];
+  q.armF.sh.rotation.x = 0.5 * Math.min(1, Math.max(0, (P.armF[0] - 1.8) / 1)); // 頭より上へ上げた腕（喜び・勝ち）は手前へ開く（横のカメラで頭と重ならない）
   q.armB.sh.rotation.z = P.armB[0] + P.lean; q.armB.el.rotation.z = -P.armB[1];
   q.legF.hip.rotation.z -= 0; // 腰は胴に付けていないので傾きの補正は不要
   if (P.climb) { q.armF.sh.position.z = 0.2; q.armB.sh.position.z = -0.2; }

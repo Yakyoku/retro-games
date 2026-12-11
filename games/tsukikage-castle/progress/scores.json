@@ -124,7 +124,7 @@
       "name": "動き",
       "desc": "騎士と敵の動きを 32 の観点で実測して採点（足の位置の記録・グラフ・連続撮影）。点数は対象外を除いた平均の切り捨て",
       "score": 9,
-      "reason": "対象外 7 観点を除く 25 観点の平均 9.56。10 点は方向転換・ジャンプ着地・反応と重さ・カメラ・揺れ物・足音タイミング・重心・接触・待機・つなぎ・物とのやりとり・上下半身連動・アニメ原則・個性の 14 観点、ほか 9 点。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・land-weight・land-reach・rev-pixel・throw-com・stop-steps・land-run・hit-dir・run-stride・land-idle・boss-gait・emotes-armor・pickup-grab・enemy-quirk・hit-knock・beast-joints・floor-steps・cam-follow・cape-3d",
+      "reason": "対象外 7 観点を除く 25 観点の平均 9.60。10 点は方向転換・ジャンプ着地・反応と重さ・カメラ・揺れ物・足音タイミング・重心・接触・待機・つなぎ・物とのやりとり・上下半身連動・アニメ原則・個性・喜怒哀楽の 15 観点、ほか 9 点。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・land-weight・land-reach・rev-pixel・throw-com・stop-steps・land-run・hit-dir・run-stride・land-idle・boss-gait・emotes-armor・pickup-grab・enemy-quirk・hit-knock・beast-joints・floor-steps・cam-follow・cape-3d・emote-sad",
       "plan": [
         "牙獣の肩甲骨・骨盤の回転と駆け足の背骨の曲がり",
         "10 点へ: 各観点の残りの差（各 reason の「残り」）を一つずつ詰める"
@@ -237,9 +237,10 @@
         },
         {
           "name": "喜怒哀楽",
-          "score": 9,
-          "reason": "素顔の表情 6 種（平常・力み・不安・あわて・痛み・勝ち）を状態から自動で切り替え（emotes・bare-knight）。兜のままでも体で見せるようにした: 拾った瞬間は前の腕を頭より上へ突き上げて 2 回弾ませ頭を上げる「喜び」（anim.js の JOY_T 0.6 秒・JOY_ARM、足は動かさない、走りの間は 8 割）、ボス戦の待機は腰を 5cm 落として前へ構え両腕を前に上げ顎を引く「構え（怒）」（core の p.braveK、0.33 秒で入る、足は床の同じ所で膝を曲げる）。のぞき穴の光は気分の色（MOOD_EYE: 平常 水色・喜び/勝ち 金・構え 橙・痛み 暗い）で、ドット絵は構えで光が 3 ドットに伸びて先が吊り上がり、3D は細く長くにらむ。頭上の吹き出しに ♪（喜び）・怒りの筋（構え）。素顔は喜び→笑顔・構え→気合の顔（FACE_MOOD）。テスト「喜怒哀楽（兜でも体で）」、emotes-armor にドット絵・3D の平常/喜び/構え。残り: 兜の「哀」（鎧を失った後は素顔の不安で出る）は兜では体の形がなく、3D の喜びの腕は横向きのカメラで頭と重なり小さく見える",
-          "updated": "2026-12-10"
+          "score": 10,
+          "reason": "兜のままでも喜び（掲げて弾む・3D は腕を手前へ開いて頭と重ならない）・怒り（構え）・哀しみ（復活直後に肩を落としてうなだれ、腕を下げ、腰を落とす。光は暗い青・吹き出しは「…」としずく）・痛みを体の形と光の色で出し分け、素顔は表情に写す。テスト「喜怒哀楽（哀）」・shots/emote-sad",
+          "updated": "2026-12-11",
+          "plan": "実機で見え方を確かめる（人）"
         },
         {
           "name": "口目",
@@ -309,7 +310,7 @@
           "reason": "泳ぎがない（水は落ちると死ぬ）。空を飛ぶのは夜魔だけで、羽ばたきは別の観点で見る"
         }
       ],
-      "updated": "2026-12-11T13:22:40Z"
+      "updated": "2026-12-11T14:40:00Z"
     }
   ],
   "weekend": [
@@ -3907,6 +3908,24 @@
     {
       "at": "2026-12-11T13:22:40Z",
       "note": "動き: 二本足の雑魚に背の高さと色の個体差（歩幅も同じ倍率で足は滑らない）。個性 9→10、平均 9.56 で 9 のまま",
+      "scores": {
+        "character": 10,
+        "art": 10,
+        "feel": 10,
+        "motion": 10,
+        "level": 10,
+        "enemies": 10,
+        "sound": 8,
+        "ui": 10,
+        "input": 10,
+        "vr": 9,
+        "perf": 9,
+        "movement": 9
+      }
+    },
+    {
+      "at": "2026-12-11T14:40:00Z",
+      "note": "動き: 兜のままの「哀」（復活直後にうなだれる・暗い青の光・「…」の吹き出し）と 3D の喜びの腕を手前へ。喜怒哀楽 9→10、平均 9.60 で 9 のまま",
       "scores": {
         "character": 10,
         "art": 10,

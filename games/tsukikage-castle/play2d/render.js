@@ -960,7 +960,7 @@ export class Renderer2D {
   // ---------------------------------------------------------------- 表情の吹き出し
   // 通常の倍率では顔が数ドットなので、表情が変わった瞬間だけ頭上に大きな記号を弾ませて出す（0.9 秒）
   knightEmote(ctx, mood, x, y) {
-    const MARK = { panic: { t: '!!', c: '#ff6a5a', sweat: true }, win: { t: '♪', c: '#ffd860', star: true }, joy: { t: '♪', c: '#ffd860', star: true }, brave: { t: '怒', c: '#ff8a4a' }, hurt: { t: '✕', c: '#ffb0a0' } };
+    const MARK = { panic: { t: '!!', c: '#ff6a5a', sweat: true }, win: { t: '♪', c: '#ffd860', star: true }, joy: { t: '♪', c: '#ffd860', star: true }, brave: { t: '怒', c: '#ff8a4a' }, hurt: { t: '✕', c: '#ffb0a0' }, sad: { t: '…', c: '#a8c0d8' } };
     if (mood !== this.lastMood) { if (MARK[mood]) this.emote = { mood, t: 0 }; this.lastMood = mood; }
     const e = this.emote; if (!e) return;
     e.t += this.lastDt || 1 / 60; const m = MARK[e.mood], dur = e.mood === 'win' ? 2.4 : e.mood === 'joy' ? 0.9 : 1.1;
@@ -975,6 +975,8 @@ export class Renderer2D {
     ctx.fillStyle = m.c; ctx.strokeStyle = m.c; ctx.lineCap = 'round';
     if (e.mood === 'panic') for (const ox of [-0.17, 0.0]) { ctx.fillRect(ox - 0.045, -0.2, 0.09, 0.26); ctx.fillRect(ox - 0.045, 0.1, 0.09, 0.08); }
     else if (e.mood === 'brave') { ctx.lineWidth = 0.075; for (const [sx, sy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { ctx.beginPath(); ctx.moveTo(sx * 0.05, sy * 0.19); ctx.quadraticCurveTo(sx * 0.05, sy * 0.05, sx * 0.19, sy * 0.05); ctx.stroke(); } } // 怒りの筋（4 つの角）
+    else if (e.mood === 'sad') { for (const ox of [-0.2, -0.06, 0.08]) { ctx.beginPath(); ctx.arc(ox, 0.08, 0.045, 0, Math.PI * 2); ctx.fill(); } // しょんぼりの「…」と落ちる汗のしずく
+      const dy = Math.min(0.12, e.t * 0.15); ctx.beginPath(); ctx.moveTo(0.26, -0.2 + dy); ctx.quadraticCurveTo(0.35, -0.02 + dy, 0.26, 0.02 + dy); ctx.quadraticCurveTo(0.17, -0.02 + dy, 0.26, -0.2 + dy); ctx.fillStyle = '#7ab8e8'; ctx.fill(); }
     else if (e.mood === 'hurt') { ctx.lineWidth = 0.1; ctx.beginPath(); ctx.moveTo(-0.16, -0.16); ctx.lineTo(0.16, 0.14); ctx.moveTo(0.16, -0.16); ctx.lineTo(-0.16, 0.14); ctx.stroke(); }
     else { ctx.beginPath(); ctx.ellipse(-0.07, 0.1, 0.1, 0.075, -0.3, 0, Math.PI * 2); ctx.fill(); ctx.fillRect(0.0, -0.2, 0.05, 0.3); ctx.beginPath(); ctx.moveTo(0.05, -0.2); ctx.quadraticCurveTo(0.2, -0.12, 0.17, 0.02); ctx.lineTo(0.13, 0.0); ctx.quadraticCurveTo(0.14, -0.08, 0.05, -0.11); ctx.fill(); }
     if (m.sweat) { ctx.beginPath(); ctx.moveTo(0.25, -0.18); ctx.quadraticCurveTo(0.36, 0.04, 0.25, 0.08); ctx.quadraticCurveTo(0.14, 0.04, 0.25, -0.18); ctx.fillStyle = '#9ad8ff'; ctx.fill(); }

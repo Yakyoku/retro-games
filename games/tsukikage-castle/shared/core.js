@@ -2,7 +2,7 @@
 // 60Hz 固定。乱数は状態に持つので、同じ入力列なら同じ結果になる（テストと到達確認に使う）。
 import { TICK, PLAYER as P, DIFFICULTY, WEAPONS, SCORE, ENEMIES, BOSSES } from './config.js';
 import { getStages, T } from './stages.js';
-import { THROW_T, stepIndex, BIPED, BOSS_GAIT, bossStride, REV_T, REV_U, STRIDE, LAND_MAIN, BEAST, BEAST_GAIT, BEAST_STEP, JOY_T, enemyQuirk } from './anim.js';
+import { THROW_T, stepIndex, BIPED, BOSS_GAIT, bossStride, REV_T, REV_U, STRIDE, LAND_MAIN, BEAST, BEAST_GAIT, BEAST_STEP, JOY_T, SAD, enemyQuirk } from './anim.js';
 
 const VIEW_W = 24, VIEW_H = 13.5;
 // 見えている範囲（u）。描画側が画面の形に合わせて広げられる（2D は最大 32×18）。敵の出現・カメラ・弾の消去はこれに従う
@@ -58,6 +58,7 @@ function resetAttempt(g, fresh) {
   const sp = spawnPoint(g);
   g.player = makePlayer(sp.x, sp.y);
   g.player.inv = fresh ? 0 : P.respawnInvuln;
+  g.player.sadT = fresh ? 0 : SAD.t; // やられて戻った直後はしょんぼり（見た目だけ。動きは止めない）
   g.time = g.diff.time; g.tw = 0;
   g.shots = []; g.eshots = []; g.burns = []; g.fx = [];
   g.items = def.items.map((it, i) => ({ ...it, id: i, x: it.x, y: it.y, vy: 0, t: 0, ground: true })).filter((it) => !g.collected.has(it.id) && !behindCp(g, it.x, it.y));
@@ -275,7 +276,7 @@ function updateWorld(g, dying) {
 function updatePlayer(g, inp, pr) {
   const p = g.player, dt = TICK, easy = g.diff.id === 'easy';
   p.st += dt; p.inv = Math.max(0, p.inv - dt); p.fireCD -= dt; p.throwT = Math.max(0, p.throwT - dt); p.stopT = Math.max(0, p.stopT - dt); p.landT = Math.max(0, p.landT - dt);
-  p.turnT = Math.max(0, p.turnT - dt); p.revT = Math.max(0, (p.revT || 0) - dt); p.drop = Math.max(0, p.drop - dt); p.armorT = Math.max(0, p.armorT - dt); p.joyT = Math.max(0, (p.joyT || 0) - dt);
+  p.turnT = Math.max(0, p.turnT - dt); p.revT = Math.max(0, (p.revT || 0) - dt); p.drop = Math.max(0, p.drop - dt); p.armorT = Math.max(0, p.armorT - dt); p.joyT = Math.max(0, (p.joyT || 0) - dt); p.sadT = Math.max(0, (p.sadT || 0) - dt);
   const dir = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
   p.dir = dir;
   if (pr.jump) p.buffer = P.bufferTime[g.diff.id] + 1e-6;

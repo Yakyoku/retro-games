@@ -287,7 +287,7 @@ export function drawPixelKnightBare(ctx, P, J, opt = {}) {
   { const [hx, hy0] = P2B(J.neck), hy = hy0 + gy, x0 = Math.round(hx) - BARE_HEAD.ax, y0 = Math.round(hy) + 1 - BARE_HEAD.ay;
     const fl = (P.lookBack || 0) > 0.5, fx = (x) => (fl ? Math.round(hx) + BARE_HEAD.ax - x - x0 : x); // 振り向き: 頭と顔を左右に裏返す
     drawStamp(BARE_HEAD, hx, hy + 1, fl);
-    const fm = P.mood === 'joy' ? 'win' : P.mood === 'brave' ? 'effort' : P.mood, mood = FACE[fm] ? fm : 'calm'; // 喜び→笑顔・構え→気合の顔（anim.js の FACE_MOOD）
+    const fm = P.mood === 'joy' ? 'win' : P.mood === 'brave' ? 'effort' : P.mood === 'sad' ? 'worried' : P.mood, mood = FACE[fm] ? fm : 'calm'; // 喜び→笑顔・構え→気合の顔（anim.js の FACE_MOOD）
     if (mood === 'panic' || (opt.plume ?? 0) > 0.35) drawStamp(BARE_HAIR_UP, hx, hy + 1 - 14, fl); // 頭の上の 2 段
     // まばたき: 白目と瞳（W・v）を消して、目の下の段に閉じた線を引く
     const face = P.blink > 0.5 ? FACE[mood].filter(([, , c]) => c !== 'W' && c !== 'v').concat([[8, 8, 'h'], [9, 8, 'h']]) : FACE[mood];

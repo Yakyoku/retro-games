@@ -195,6 +195,9 @@ export const JUMP_KICK = { legB: [-0.32, 0.04], legF: [1.25, 1.6], armF: [2.4, -
 export const KICK_ARM_IN = 0.05;
 // 喜怒（兜でも体で見せる）: 拾った瞬間の喜び（JOY_T 秒、前の腕を突き上げて 2 回弾ませる）と、ボス戦の待機の構え（core の p.braveK）
 export const JOY_T = 0.9, GRAB = { reach: 0.1, hold: 0.22, back: 0.1, lean: 0.5, dip: 0.2 };
+// 哀: 復活の直後（core の sadT）。兜でも体の形で分かるよう、肩を落として前へうなだれ、頭を垂れ、腕をだらりと下げ、腰を少し落とす
+export const SAD = { t: 1.8, in: 0.3, out: 0.6, lean: 0.3, head: 0.42, sink: 0.05, armF: [0.12, -0.05], armB: [-0.02, -0.05] };
+export function sadK(p) { const s = p.sadT || 0; if (!(s > 0)) return 0; return ease(Math.min(1, (SAD.t - s) / SAD.in, s / SAD.out)); }
 export const JOY_ARM = [2.95, -0.75], BRAVE = { lean: 0.12, sink: 0.05, head: 0.1, armF: [0.95, -1.4], armB: [0.6, -1.5] };
 // 拾う→掲げる: 最初の 0.1 秒で前の手を拾った物（core の p.joyDx・joyDy、足元から）へ伸ばして 0.22 秒までつかみ、続く 0.12 秒で頭の上へ掲げる
 // 拾った物を手に見せる（core の p.joyItem）: 拾った瞬間の場所（足元から前 joyDx・上 joyDy − 0.35）から GRAB.reach 秒で前の手へ寄せながら HELD.scale へ縮め、
@@ -208,8 +211,8 @@ export function heldItem(p) {
 export const grabK = (t) => { const u = JOY_T - t; return u < GRAB.reach ? ease(u / GRAB.reach) : u < GRAB.hold ? 1 : Math.max(0, 1 - ease((u - GRAB.hold) / GRAB.back)); };
 export const joyK = (t) => { const u = JOY_T - t; return u < GRAB.hold ? 0 : u < GRAB.hold + 0.12 ? ease((u - GRAB.hold) / 0.12) : t < 0.2 ? ease(t / 0.2) : 1; };
 // 素顔の絵の表情（喜び→笑顔、構え→気合の顔）。兜の光の色は MOOD_EYE
-export const FACE_MOOD = { joy: 'win', brave: 'effort' };
-export const MOOD_EYE = { win: '#ffe68c', joy: '#ffe68c', effort: '#ffffff', brave: '#ffa060', hurt: '#3a6a8a', calm: '#8cd8ff', worried: '#8cd8ff', panic: '#8cd8ff' };
+export const FACE_MOOD = { joy: 'win', brave: 'effort', sad: 'worried' };
+export const MOOD_EYE = { win: '#ffe68c', joy: '#ffe68c', effort: '#ffffff', brave: '#ffa060', hurt: '#3a6a8a', sad: '#5a88b0', calm: '#8cd8ff', worried: '#8cd8ff', panic: '#8cd8ff' };
 export function jumpKick(p) {
   if (p.state !== 'jump' || !(p.prev === 'run' || p.prev === 'idle' || p.prev === 'crouch')) return 0;
   const t = p.st ?? 1; return t < 0.12 ? 1 : t < 0.27 ? 1 - ease((t - 0.12) / 0.15) : 0;
@@ -304,7 +307,7 @@ export function mouthK(p, te, time) {
 }
 export function knightPose(p, time) {
   const P = { lean: 0, head: 0, bob: 0, hipY: BONES.thigh + BONES.shin + BONES.foot, armF: [0.1, -0.3], armB: [-0.1, -0.3], legF: [0, 0], legB: [0, 0],
-    ankF: 0, ankB: 0, blink: 0, cape: 0.25, crouch: 0, climb: false, back: false, dead: 0, hurt: 0, throwK: 0, plume: 0, squash: 1, mood: 'calm', win: 0, twist: 0, pelvis: 0, hipX: 0, peek: 0, sneeze: 0, rest: 0, landRun: 0 };
+    ankF: 0, ankB: 0, blink: 0, cape: 0.25, crouch: 0, climb: false, back: false, dead: 0, hurt: 0, throwK: 0, plume: 0, squash: 1, mood: 'calm', win: 0, twist: 0, pelvis: 0, hipX: 0, peek: 0, sneeze: 0, rest: 0, landRun: 0, sad: 0 };
   const st = p.state;
   const te = p.throwT > 0 ? THROW_T - p.throwT : -1;            // 投げてからの経過秒（-1 は投げていない）
   const throwK = te >= 0 ? Math.max(0, 1 - te / 0.07) : 0;         // 手に武器が見える間（振り抜くまで）
@@ -442,8 +445,15 @@ export function knightPose(p, time) {
   }
   if (joy > 0) { const pump = 0.18 * Math.sin(Math.PI * 4 * Math.max(0, (JOY_T - p.joyT - GRAB.hold) / (JOY_T - GRAB.hold))) * joy; P.joy = joy;
     P.armF = [lerp(P.armF[0], JOY_ARM[0] + pump, joy), lerp(P.armF[1], JOY_ARM[1] - pump, joy)]; P.head -= 0.18 * joy; P.lean -= 0.05 * joy; P.cape += 0.25 * joy; }
+  const sad = (st === 'idle' || st === 'run') && !P.crouch && te < 0 && !(P.brave > 0.3) && joy <= 0 && !(P.grab > 0) && p.winT == null ? sadK(p) * (st === 'run' ? 0.5 : 1) : 0;
+  if (sad > 0) { P.sad = sad; // 走りの間は半分（脚は走りのまま。上半身だけ）
+    P.lean += SAD.lean * sad; P.head += SAD.head * sad; P.cape -= 0.15 * sad;
+    P.armF = [lerp(P.armF[0], SAD.armF[0], sad), lerp(P.armF[1], SAD.armF[1], sad)]; P.armB = [lerp(P.armB[0], SAD.armB[0], sad), lerp(P.armB[1], SAD.armB[1], sad)];
+    if (st === 'idle' && !(p.landT > 0)) { const hy0 = P.hipY + P.bob, feet = [['legF', 0.04], ['legB', -0.04]].map(([k, hx]) => [k, hx, legEnd(hx, hy0, P[k])]);
+      P.hipY -= SAD.sink * sad; for (const [k, hx, f] of feet) P[k] = ikLeg(hx, P.hipY + P.bob, f[0], f[1]); }
+  }
   // 表情（素顔のときに見える。兜のときはのぞき穴の光の色・強さと体の形に出る）
-  P.mood = p.winT != null && st !== 'dead' ? 'win' : st === 'hurt' || st === 'dead' ? 'hurt' : !p.armor && p.armorT > 0 ? 'panic' : joy > 0.3 || P.grab > 0.3 ? 'joy' : st === 'jump' || te >= 0 ? 'effort' : P.brave > 0.5 ? 'brave' : !p.armor ? 'worried' : 'calm';
+  P.mood = p.winT != null && st !== 'dead' ? 'win' : st === 'hurt' || st === 'dead' ? 'hurt' : !p.armor && p.armorT > 0 ? 'panic' : joy > 0.3 || P.grab > 0.3 ? 'joy' : sad > 0.3 ? 'sad' : st === 'jump' || te >= 0 ? 'effort' : P.brave > 0.5 ? 'brave' : !p.armor ? 'worried' : 'calm';
   // 視線: 近くの敵・弾へ首を上下に向ける（core の lookAt。上が + なので首は後ろへ反らす＝ −）。やられ・死・梯子では向けない
   if (st !== 'hurt' && st !== 'dead' && st !== 'climb' && p.lookK) P.head -= (p.look || 0) * 0.9 * p.lookK;
   P.lookBack = st === 'idle' || st === 'run' || st === 'crouch' ? Math.max(p.lookBack || 0, P.peek || 0) : 0; // 肩越しの振り向き（0〜1。2D は 0.5 で頭を裏返し、3D は首を回す）

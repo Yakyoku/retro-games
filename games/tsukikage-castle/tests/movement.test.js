@@ -1027,3 +1027,25 @@ test('個性（大きさ・色）: 二本足の雑魚は 1 体ずつ背の高さ
     assert.ok(slide < 1e-3, `大きさ ${A0.size.toFixed(2)} の滑り ${slide}`);
   }
 });
+
+test('喜怒哀楽（哀）: やられて戻った直後は兜のままでも肩を落としてうなだれ、腕を下げ、足は床のまま。光は暗い青で、時間がたてば平常に戻る', async () => {
+  const { SAD, MOOD_EYE, FACE_MOOD } = await import('../shared/anim.js');
+  const g = createGame({ noEnemies: true, stage: 0 }); for (let i = 0; i < 400 && g.mode !== 'play'; i++) step(g, {});
+  const p0 = g.player, calm = knightJoints(knightPose(p0, 1), p0.face), C = knightPose(p0, 1);
+  assert.ok(!(p0.sadT > 0), '始めはしょんぼりしない');
+  g.player.y = -4; for (let i = 0; i < 2000 && !(g.player.sadT > 0); i++) step(g, {});
+  const p = g.player; assert.equal(p.sadT, SAD.t, '復活で sadT'); assert.ok(p.armor, '兜のまま');
+  for (let i = 0; i < 400 && g.mode !== 'play'; i++) step(g, {});
+  while (p.sadT > SAD.t - SAD.in - 0.05) step(g, {});
+  const S = knightPose(p, 1), J = knightJoints(S, p.face);
+  assert.equal(S.mood, 'sad'); assert.ok(S.sad > 0.95);
+  assert.ok(S.lean > C.lean + 0.2 && S.head > C.head + 0.3, `うなだれる lean ${S.lean.toFixed(2)} head ${S.head.toFixed(2)}`);
+  assert.ok(J.hip[1] < calm.hip[1] - 0.03, '腰を少し落とす');
+  assert.ok(J.armF[1][1] < calm.armF[1][1], '前の手は下がる');
+  for (const k of ['legF', 'legB']) assert.ok(Math.abs(J[k][1][1] - calm[k][1][1]) < 0.005, `足は床の高さ ${k}`);
+  assert.notEqual(MOOD_EYE.sad, MOOD_EYE.calm); assert.notEqual(MOOD_EYE.sad, MOOD_EYE.hurt); assert.equal(FACE_MOOD.sad, 'worried');
+  // 走りだしても上半身だけ半分残り、時間がたてば平常
+  for (let i = 0; i < 10; i++) step(g, { right: true }); const R = knightPose(p, 1); assert.ok(R.sad > 0.3 && R.sad <= 0.5 + 1e-9, `走りは半分 ${R.sad}`);
+  for (let i = 0; i < 300 && p.sadT > 0; i++) step(g, {}); for (let i = 0; i < 30; i++) step(g, {});
+  assert.equal(knightPose(p, 1).mood, 'calm', '時間がたてば平常');
+});

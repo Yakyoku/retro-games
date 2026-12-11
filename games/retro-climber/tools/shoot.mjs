@@ -107,6 +107,15 @@ const SCENES = {
     // 時間を止めて、振りの途中（振り下ろし）の姿勢を 1 枚描く
     await p.evaluate(() => { const G = window.__game, g = G.run.g; g.player.swingT = 0.11; for (let i = 0; i < 30; i++) G.world.update(g, 1, 1 / 60, 10 + i / 60); g.player.swingT = 0.11; G.world.update(g, 1, 0.2, 11); G.renderer.render(G.world.root.parent.parent || G.world.root.parent, G.cam); });
     await p.waitForTimeout(300); } },
+  smear: { q: '?start=1&debug', w: 1920, h: 1080, dpr: 2, crop: { hero: true, w: 0.2, h: 0.2 }, run: async (p) => {
+    await waitPlay(p, 90000);
+    await p.evaluate(() => { const g = window.__game.run.g; g.player.invT = 0; g.player.hammerT = 8; if (g.boss) g.boss.timer = 1e9; window.__game.renderer.setAnimationLoop(null); });
+    // 構えたあと、振りを 1/60 秒ずつ進めて振り下ろしの途中（12 フレーム目）で止め、残像の帯を描く
+    const n = await p.evaluate(() => { const G = window.__game, g = G.run.g; g.player.swingT = 0; for (let i = 0; i < 30; i++) G.world.update(g, 1, 1 / 60, 10 + i / 60);
+      for (let i = 0; i < 12; i++) { g.player.swingT = 0.22 - i / 60; G.world.update(g, 1, 1 / 60, 10.5 + i / 60); }
+      G.renderer.render(G.world.root.parent.parent || G.world.root.parent, G.cam); return G.world.trail.visible ? G.world.trail.userData.pts.length : 0; });
+    if (n < 4) throw new Error('ハンマーの残像が出ていない ' + n);
+    await p.waitForTimeout(300); } },
   airborne: { q: '?start=1&debug', w: 1920, h: 1080, dpr: 2, crop: { hero: true, w: 0.3, h: 0.3 }, run: async (p) => {
     await waitPlay(p, 90000);
     await p.evaluate(() => { const G = window.__game, g = G.run.g, pl = g.player; pl.invT = 0; if (g.boss) g.boss.timer = 1e9;

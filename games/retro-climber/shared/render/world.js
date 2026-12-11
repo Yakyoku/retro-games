@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { surfaceY, liftCars, ventState } from '../core.js';
 import { BARREL, MOVE } from '../config.js';
+const TRAIL_N = 8, TRAIL_LIFE = 0.12;   // ハンマーの残像: 帯の節の数・薄れて消えるまでの秒数
 import { getTextures, skylineTexture, THEMES } from './textures.js';
 import { makeHero, poseHero, makeGiant, poseGiant, makeCaptive, poseCaptive, makeBarrel, kickBarrel, poseBarrel, makeCrate, makeBolt, makeBot, poseBot, breakBot, BOT_BREAK_S, makeHammer } from './models.js';
 
@@ -50,6 +51,12 @@ export class World {
     this.prev = new Map();
     this.belts = []; this.vents = []; this.deviceMeshes = []; this.hammerItems = []; this.liftMeshes = []; this.glows = []; this.pops = [];
     this.hero = makeHero(); this.dyn.add(this.hero);
+    // ハンマーの振りの残像（スミア）: 振っている間、ハンマーの頭から柄の中ほどまでの通り道を帯にし、加算の光で 0.12 秒かけて薄れさせる
+    { const N = TRAIL_N, geo = new THREE.BufferGeometry(), idx = [];
+      geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 6), 3)); geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(N * 6), 3));
+      for (let i = 0; i < N - 1; i++) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } geo.setIndex(idx);
+      this.trail = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      this.trail.frustumCulled = false; this.trail.visible = false; this.trail.userData.pts = []; this.dyn.add(this.trail); }
     this.firstPerson = false;
     this.lights();
   }
@@ -504,6 +511,25 @@ export class World {
     }
     this.dustIdx = 0;
   }
+  updateTrail(p, dt) {
+    const tr = this.trail, pts = tr.userData.pts, hm = this.hero.userData.hammer;
+    for (const q of pts) q.age += dt;
+    while (pts.length && pts[pts.length - 1].age > TRAIL_LIFE) pts.pop();
+    if (p.swingT > 0 && hm.visible && dt > 0) {
+      this.hero.updateMatrixWorld(true);
+      const a = this.dyn.worldToLocal(hm.localToWorld(new THREE.Vector3(0, -0.49, 0))), b = this.dyn.worldToLocal(hm.localToWorld(new THREE.Vector3(0, -0.28, 0)));
+      pts.unshift({ a, b, age: 0 }); if (pts.length > TRAIL_N) pts.pop();
+    }
+    tr.visible = pts.length > 1; if (!tr.visible) return;
+    const P = tr.geometry.attributes.position, C = tr.geometry.attributes.color;
+    for (let i = 0; i < TRAIL_N; i++) {
+      const q = pts[Math.min(i, pts.length - 1)], f = i < pts.length ? Math.max(0, 1 - q.age / TRAIL_LIFE) * (1 - i / (TRAIL_N - 1)) ** 1.5 * 0.4 : 0;
+      P.setXYZ(i * 2, q.a.x, q.a.y, q.a.z); P.setXYZ(i * 2 + 1, q.b.x, q.b.y, q.b.z);
+      C.setXYZ(i * 2, f, f * 0.93, f * 0.75); C.setXYZ(i * 2 + 1, f * 0.25, f * 0.23, f * 0.18);   // 頭の側を明るく、柄の側は暗く（加算なので黒は見えない）
+    }
+    P.needsUpdate = true; C.needsUpdate = true;
+  }
+
   puff(x, y, n = 4, { spread = 0.35, color = 0xd9c7a6, size = 0.32, up = 0.6, life = 0.45 } = {}) {
     this.ensureDust();
     for (let i = 0; i < n; i++) {
@@ -646,6 +672,7 @@ export class World {
     poseHero(this.hero, { state: p.state, settle: this.hero.userData.settleT > 0 ? { k: this.hero.userData.settleK, t: 1 - this.hero.userData.settleT / 0.35 } : null, vy: p.vy, moving: p.moving, speedK: Math.min(1, Math.abs(p.vx) / 3), braking: !!p.braking, walkPhase: p.walkPhase, climbPhase: p.y * 4.5, hammer: p.hammerT, swingT: p.swingT, landT: p.landT, landV: p.landV || 0, bonkT: p.bonkT || 0, grabT: p.grabT || 0, mountT: p.mountT || 0, beltV: p.state === 'ground' ? (g.stage.byId[p.plat]?.belt || 0) : 0, slope: p.state === 'ground' ? (() => { const q = g.stage.byId[p.plat]; return q && q.x1 > q.x0 ? (q.y1 - q.y0) / (q.x1 - q.x0) : 0; })() : 0, pullT: p.pullT || 0,
       groundH: p.state === 'air' ? (() => { let by = -Infinity; for (const q of g.stage.platforms) { if (hx < q.x0 || hx > q.x1) continue; const y = surfaceY(q, hx); if (y <= hy + 0.01 && y > by) by = y; } return by === -Infinity ? 9 : hy - by; })() : 0,   // 真下の足場までの高さ（着地の構え用）
       deadT: p.deadT, deathCause: p.deathCause, hitDir: p.hitDir || 0, heroY: hy, rungBase: climbing && p.ladder && !p.ladder.broken ? p.ladder.y0 + 0.25 : null, ladderTop: climbing && p.ladder ? p.ladder.y1 : null, facing: p.facing, teeter, victory: g.phase === 'clear' || g.phase === 'rescue' || g.phase === 'ending', scared: false, ...(() => { const th = heroThreat(g); return { fear: th.f, look: th.f > 0.05 ? { dx: th.dx, dy: th.dy } : null }; })() }, dt);
+    this.updateTrail(p, dt);
     // ---- 巨大な敵
     if (this.giant && g.boss) {
       const b = g.boss;

@@ -515,7 +515,7 @@ class App {
       switch (e.type) {
         case 'reach': if (this.preGrab) this.preGrab[e.side] = null; this.world.climber?.impulse('reach', e.side); A.play('reach', { pos: handPos(g, e.side), gain: 0.7 }); break;
         case 'noreach': this.noReachFx(g, e); break;
-        case 'grab': this.grabFx(g, e); this.world.climber?.impulse('grab', e.side); if (this.preGrab?.[e.side] !== e.hold) { A.play('grab', { pos: handPos(g, e.side), kind: g.b.holds[e.hold]?.kind, side: e.side }); this.haptic(e.side, 0.35, 30); } if (this.preGrab) this.preGrab[e.side] = null; if (Math.random() < 0.12 && g.climber.hands[e.side].y > 3) A.play('yoisho', { minGap: 10 });   /* 掛け声は 10 秒に 1 回まで（3 秒に 1 回だと 1 分に約 20 回で、耳につく） */ break;
+        case 'grab': g.coachGrabs = (g.coachGrabs || 0) + 1; this.grabFx(g, e); this.world.climber?.impulse('grab', e.side); if (this.preGrab?.[e.side] !== e.hold) { A.play('grab', { pos: handPos(g, e.side), kind: g.b.holds[e.hold]?.kind, side: e.side }); this.haptic(e.side, 0.35, 30); } if (this.preGrab) this.preGrab[e.side] = null; if (Math.random() < 0.12 && g.climber.hands[e.side].y > 3) A.play('yoisho', { minGap: 10 });   /* 掛け声は 10 秒に 1 回まで（3 秒に 1 回だと 1 分に約 20 回で、耳につく） */ break;
         case 'release': if (e.reason === 'window') { A.play('itte'); this.haptic(e.side, 0.8, 80); } break;
         case 'windowWarn': { const d = wnear(e.win); if (d < 3) A.play('windowWarn', { pos: wpos(e.win), warn: true, duck: 0.7, duckLen: 0.35, minGap: 0.2 }); else if (d < 5.5) A.play('windowWarn', { pos: wpos(e.win), gain: 0.35, minGap: 0.4 }); break; }
         case 'windowClose': { const d = wnear(e.win); if (d < 5.5) A.play('windowClose', { pos: wpos(e.win), gain: d < 3 ? 0.9 : 0.4 }); break; }
@@ -635,6 +635,9 @@ class App {
           const v = new THREE.Vector3(h.x, h.y, 0.1).project(cam), x = (v.x * 0.5 + 0.5) * innerWidth, y = (-v.y * 0.5 + 0.5) * innerHeight;
           html += `<i class="${s}${big ? '' : ' sm'}" style="left:${Math.round(x + (s === 'L' ? -1 : 1) * (big ? 34 : 24))}px;top:${Math.round(y)}px">${key}</i>`; } } }
     if (el.innerHTML !== html) el.innerHTML = html;
+    { const co = $('#kb-coach'); if (co) { const on = !this.vr && (k === 'kb' || k === 'pad') && g.control !== 'direct' && g.state === 'play' && !this.paused && !c.autoGrab && (g.coachGrabs || 0) < 2 && g.time <= 40;
+      if (on) { const t = k === 'pad' ? ['倒して 伸ばす', '戻して つかむ'] : ['キーを押して 伸ばす', '離して つかむ']; const b = co.querySelectorAll('b'); if (b[0].textContent !== t[0]) { b[0].textContent = t[0]; b[1].textContent = t[1]; } }
+      if (co.classList.contains('on') !== on) co.classList.toggle('on', on); } }
     /* 247 回目の初見の指摘: 「押す＝伸ばす・離す＝つかむ」は直感に反する → 届いたのに 0.7 秒以上押し続けていたら、1 回の挑戦で 3 回まで「離すとつかむ」と大きく出す */
     if (!this.vr && g.control !== 'direct' && g.state === 'play' && !this.paused && !c.autoGrab) { const now = performance.now(); this.holdWait ??= { L: 0, R: 0 };
       for (const s of ['L', 'R']) { const r = c.hands[s].reach;

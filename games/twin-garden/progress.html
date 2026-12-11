@@ -47,6 +47,8 @@
   </table>
   <h2>週末の実機確認（Claude だけでは確かめられないこと）</h2>
   <ul id="weekend"></ul>
+  <h2>やり方の切り替え（同じ観点で 3 回上がらなければ、視点・道具・測り方・手順を変える）</h2>
+  <ul id="switches"></ul>
   <h2>採点の履歴</h2>
   <table class="hist"><thead id="hh"></thead><tbody id="hist"></tbody></table>
   <p class="note" id="method"></p>
@@ -66,6 +68,7 @@
       document.getElementById('mrows').innerHTML = d.motion.items.map((m) => `<tr><td data-l="項目"><b>${m.no}. ${esc(m.name)}</b></td><td class="s" data-l="点数" style="color:${m.score == null ? 'var(--muted)' : col(m.score)};font-size:${m.score == null ? '15px' : '26px'}">${m.score == null ? '対象外' : m.score}</td><td data-l="根拠">${esc(m.why)}</td><td data-l="10 点に上げる具体策">${esc(m.plan)}</td></tr>`).join('');
     }
     document.getElementById('weekend').innerHTML = d.weekend.map((w) => `<li>${esc(w)}</li>`).join('');
+    document.getElementById('switches').innerHTML = (d.switches || []).map((w) => `<li><b>${esc(w.at)} ${esc(w.axis)}</b>: ${esc(w.from)} → ${esc(w.to)}${w.result ? '（' + esc(w.result) + '）' : ''}</li>`).join('') || '<li>まだありません</li>';
     document.getElementById('hh').innerHTML = `<tr><th>日時（日本時間）</th><th>内容</th>${d.axes.map((a) => `<th>${esc(a.name.replace(/（.*）/, ''))}</th>`).join('')}</tr>`;
     document.getElementById('hist').innerHTML = d.history.slice().reverse().map((h) => `<tr><td>${new Date(h.at).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' })}</td><td>${esc(h.note)}</td>${d.axes.map((a) => `<td>${(h.scores || {})[a.id] ?? ''}</td>`).join('')}</tr>`).join('');
     document.getElementById('method').textContent = '採点の方法: ' + d.method;

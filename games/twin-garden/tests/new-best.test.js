@@ -44,3 +44,13 @@ test('自己ベストの音: 増えたときだけ、クリアの曲が終わっ
   assert.equal(calls(0, 3).length, 0);
   assert.equal(calls(3, 3).length, 0);
 });
+
+test('自己ベストの大喜び: 新しい newBest を 1 回だけ大喜びにする', async () => {
+  const { bestJoy } = await import('../shared/anim/hop.js');
+  const nb = { stage: 3, stars: 3 };
+  const j = bestJoy({ newBest: nb }, null);
+  assert.ok(j && j.big, '8 匹以上と同じ大喜び（向かい合って輪を描く）');
+  assert.equal(bestJoy({ newBest: nb }, nb), null);
+  assert.equal(bestJoy({}, null), null);
+  assert.equal(bestJoy(null, null), null);
+});

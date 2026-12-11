@@ -61,3 +61,6 @@ export function advanceHop(st, h, frames, dt, o = HOP) {
   else if (st.el != null) { st.el = Math.max(st.el + Math.max(0, Math.min(dt, 0.25)), dur); if (st.el >= dur + o.L) st.el = null; }
   return st.el == null ? { y: 0, sx: 1, sy: 1 } : hopPose(st.el, dur, o);
 }
+
+/** 自己ベスト更新（app が game.newBest を立てる）を 1 回だけ大喜びにする。seen は前に見た newBest（改善 209） */
+export function bestJoy(g, seen) { return g && g.newBest && g.newBest !== seen ? joyLevel(8) : null; }

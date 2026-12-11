@@ -10,7 +10,7 @@ import { windAt, gustAt, LAND_KICK, stepWobble, makeWobble, LEAN, INERTIA_KICK }
 import { makeGait, advanceGait, tripodLeg, makeRoll, advanceRoll, strobeFade, struggle, burrBob } from '/shared/anim/gait.js';
 import { turnToward } from '/shared/anim/turn.js';
 import { gazeLead, makeGaze, stepGaze, GAZE } from '/shared/anim/gaze.js';
-import { advanceHop, makeHopClock, hopPose, joyLevel, joySpin, joyDance } from '/shared/anim/hop.js';
+import { advanceHop, makeHopClock, hopPose, joyLevel, joySpin, joyDance, bestJoy } from '/shared/anim/hop.js';
 import { hurtPose, HURT, knockDirs } from '/shared/anim/hurt.js';
 import { makeBlink, stepBlink } from '/shared/anim/blink.js';
 import { ringOut, PEG_POP, SPRING_BOING, makePegs, stepPegs, PEG_TWANG, SPLASH, inStream, stepSplash } from '/shared/anim/react.js';
@@ -383,6 +383,8 @@ export class Renderer3D {
       const show = g.phase !== 'miss' || Math.floor(t * 8) % 2 === 1;
       const blink = g.invulnT > 0 && Math.floor(t * 12) % 2 === 0;
       this.red.visible = show && !blink; this.blue.visible = show && !blink;
+      const bj = bestJoy(g, this.seenBest); // 自己ベスト更新で 2 人が大喜び（きらめきつき）
+      if (bj) { this.seenBest = g.newBest; this.joy = bj; this.happy = bj.happy; for (const p of [g.red, g.blue]) this.burst(p.x, p.y, 0xfff2a0, 24); }
       this.lastDt = dt; if (this.unfreezeEl != null) this.unfreezeEl += dt; this.happy = Math.max(0, this.happy - dt); this.phew = Math.max(0, this.phew - dt); this.puzzle = Math.max(0, this.puzzle - dt);
       this.hurtP = hurtPose(g.phase === 'miss' ? (g.phaseLen - g.phaseT) / 60 : 99, C.missSec); // ミスのつぶれ・はね上がり・減速する回転
       const mood = g.phase === 'miss' || g.phase === 'gameover' ? 'hurt' : this.happy > 0 || g.powerT > 0 || g.phase === 'clear' || g.phase === 'complete' ? 'happy' : this.phew > 0 ? 'phew' : this.puzzle > 0 ? 'puzzled' : 'normal';

@@ -634,6 +634,7 @@ games/bio-hshooter/
 - 2026-12-10 21:21 自走 196 回目（動き 9→10、32 番 9→10）: world.js の MEDIUM に fly（sway u・roll rad・turnK・pulse: 空気 0.025/0.03/8/0・体液 0.09/0.14/8/0・真空 0/0/2.2/0・花芯 0.05/0.07/8/0.06）と flyOffset(md, t, ph, x, y, ramp)（周期の違う正弦の和、花芯は heartbeat で中心から外へ、ramp＝min(1, e.t/30) で生まれた直後は 0）。地形に付かない・ボスでない・足のない・撃破中でない敵の描画位置と inner.rotation.x に足す（当たり判定は動かさない）。バンクの m.turn の減衰を fly.turnK に（真空は 2.2＝傾きがゆっくり戻る）。tests/flymedium.test.js（2 件）。tools/motion.mjs FPS=30/120: 位置・向き・大きさの跳び 0・ghostInTerrain 0。ブラウザ（scratchpad fly196.mjs: Enter で始めて startStage、ドリフトリングを update を止めて置き 25 コマの描画のずれ）: 第 1 面 0.03・第 2 面 0.17・第 3 面 0・第 4 面 0.08u、例外 0。layers big/vr（第 2・4 面）例外 0。これで全 11 観点が 10 点
 - 2026-12-10 21:21 自走を終了（全観点 10 点）: 手順どおり delete_trigger で 2 本（trig_016ab59SAvFS2bXs9EfpHKkg・trig_01YBEtycd73HPZE2ExgCkcPz）を削除しようとしたが、このセッションの権限の確認（自動モード）で拒否された。かわりに毎時 13 分の trig_016ab59SAvFS2bXs9EfpHKkg を enabled=false にした（43 分の方は 17:05 から無効）。2 本とも無効で、これ以上は起動しない。削除は藤田さんの判断待ち（claude.ai の定期実行の一覧から消せる）
 - 2026-12-11 19:48 定期実行 2 本（trig_016ab59SAvFS2bXs9EfpHKkg・trig_01YBEtycd73HPZE2ExgCkcPz）を delete_trigger で削除（藤田さんの了承、別セッション経由）。VOIDBLOOM の定期実行は残っていない。全 11 観点が 10 点のため、新しい定期実行は作っていない
+- 2026-12-11 23:32 完了（藤田さんの判断、別セッション経由）: 全 11 観点 10 点で VOIDBLOOM の改善は完了として止める。定期実行は作り直さない。残りは実機での確認（進捗ページの「人が確かめる」項目）だけ
 
 ## 設定資料（名前・造形・曲・効果音はすべて新規考案）
 | 区分 | 名前 | 内容 |

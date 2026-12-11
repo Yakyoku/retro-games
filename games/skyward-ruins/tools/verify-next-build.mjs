@@ -87,6 +87,8 @@ print(best)`, r.dir);
 // 目視：動かずに 0 点でゲームオーバー → 結果に「記録更新！」が出ないこと、タイトルのハイスコアに 0 点の行が無いこと（旧ビルドは「ハイスコア 0 記録更新！」）
 { rec('zero-score', 'Shift,ArrowDown,Enter', { sec: 200, idle: true, wait: 1200, post: 'wait:1500,shot:result,ArrowDown,Enter,wait:3000,ArrowDown,ArrowDown,ArrowDown,ArrowDown,ArrowDown,ArrowDown,Enter,shot:highscore' });
   check('0 点は記録にしない', null, `${join(out, 'zero-score', 'result.png')} に「記録更新！」が無く、highscore.png が「まだ記録がありません」か`); }
+// 目視：キーの再割当。「上」に Z を割り当てた直後に ↓ を押す → 「上 Z」のまま・カーソルが 1 行下がる（旧ビルドは Z が決定も兼ねて割当がやり直しになり「上 ↓」、上下とも ↓ でメニューが動かなくなった）
+{ rec('rebind', 'Shift,ArrowDown,ArrowDown,ArrowDown,ArrowDown,ArrowDown,Enter,ArrowUp,ArrowUp,Enter,shot:controls,Enter,z,ArrowDown,shot:after-z,Enter,ArrowUp,shot:after-dup', { wait: 900 }); check('キーの再割当', null, `${join(out, 'rebind')}：after-z で「上 Z」・カーソルが「下」の行／after-dup で「下 ↑」「上 Z」が入れ替わり重なりなし（tools/preview/ci/rebind-confirm-loop-run48433810254.png が旧ビルド）`); }
 // 目視：操作練習（文の折り返し・知らせの後に出し直すか）、コックピット視点、3D の一時停止の見出し
 { rec('tutorial', 'Shift,ArrowDown,ArrowDown,ArrowDown,Enter', { sec: 40, idle: false, wait: 900 }); check('操作練習の文', null, `${join(out, 'tutorial')} の連続画像で「X」だけの行が無いこと・AREA の知らせの後に文が戻ること`); }
 { rec('cockpit', 'Shift,ArrowDown,Enter,Escape,ArrowDown,ArrowDown,ArrowRight,Escape', { sec: 15, idle: false, wait: 2500 }); check('コックピット視点', null, `${join(out, 'cockpit')}：自機が画面の幅の約 2 割・下寄りか（tools/preview/cockpit-compare.png の新と比べる）`); }

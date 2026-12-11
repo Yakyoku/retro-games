@@ -61,7 +61,7 @@ namespace SkywardRuins
         float lastNavTime; MenuKey lastNav;
         Key[] keys = new Key[11];
         public bool WaitingRebind => rebindIndex >= 0;
-        int rebindIndex = -1; Action<string> rebindDone;
+        int rebindIndex = -1; Action<string> rebindDone; int rebindEndFrame = -1;
 
         void Awake()
         {
@@ -134,9 +134,16 @@ namespace SkywardRuins
                 foreach (var kc in Keyboard.current.allKeys)
                 {
                     if (kc == null || !kc.wasPressedThisFrame) continue;
-                    keys[rebindIndex] = kc.keyCode;
-                    SaveService.Settings.keys[rebindIndex] = kc.keyCode.ToString();   // alloc-ok: キーを割り当てた瞬間だけ
-                    SaveService.SaveSettings();
+                    // Esc は割当をやめる（元のキーのまま）。同じキーを使うほかの操作とは入れ替える（Core/KeyBind）
+                    if (kc.keyCode != Key.Escape)
+                    {
+                        var ints = new int[keys.Length]; for (int j = 0; j < keys.Length; j++) ints[j] = (int)keys[j];   // alloc-ok: キーを割り当てた瞬間だけ
+                        KeyBind.Assign(ints, rebindIndex, (int)kc.keyCode, 7, (int)Key.None);
+                        for (int j = 0; j < keys.Length; j++) { keys[j] = (Key)ints[j]; if (j < SaveService.Settings.keys.Length) SaveService.Settings.keys[j] = keys[j].ToString(); }   // alloc-ok: キーを割り当てた瞬間だけ
+                        SaveService.SaveSettings();
+                    }
+                    // 割り当てたキーが同じフレームでメニューの決定（Z・Enter・Space）として読まれ、割当が勝手にもう一度始まっていた → このフレームはメニュー入力を読まない
+                    rebindEndFrame = Time.frameCount;
                     var cb = rebindDone; rebindIndex = -1; rebindDone = null; cb?.Invoke(kc.keyCode.ToString());   // alloc-ok: キーを割り当てた瞬間だけ
                     break;
                 }
@@ -245,7 +252,7 @@ namespace SkywardRuins
         /// <summary>メニュー操作（キーボード・ゲームパッド・VR スティック）。押しっぱなしは 0.18 秒ごとにくり返す。</summary>
         public MenuKey ReadMenu(bool vr)
         {
-            if (rebindIndex >= 0) return MenuKey.None;
+            if (rebindIndex >= 0 || Time.frameCount <= rebindEndFrame) return MenuKey.None;
             var kb = Keyboard.current; var gp = Gamepad.current;
             if (kb != null)
             {

@@ -221,6 +221,19 @@ static class Program
         foreach (var l in new[] { kb, pad, ms }) Check(TextBreak.BindingLine(l).Replace("\n", "・").Replace("・・", "・").Length >= l.Length - 1, "no text lost: " + l.Substring(0, 4));
     }
 
+    static void TestKeyBind()
+    {
+        // 0..6 は割当可、7..10 は予備（固定）。値はキーの番号の代わり
+        int[] k = { 1, 2, 3, 4, 5, 6, 7, 11, 12, 13, 14 }; const int N = 0;
+        Check(KeyBind.Assign(k, 0, 2, 7, N) == 1 && k[0] == 2 && k[1] == 1, "keybind: 重なりは入れ替え（上に↓→下は↑）");
+        Check(KeyBind.Assign(k, 4, 9, 7, N) == -1 && k[4] == 9, "keybind: 重なりなし");
+        Check(KeyBind.Assign(k, 2, 12, 7, N) == -1 && k[2] == 12 && k[8] == N, "keybind: 予備と重なれば予備を空に");
+        Check(KeyBind.Assign(k, 3, 4, 7, N) == -1 && k[3] == 4, "keybind: 同じキーのまま");
+        var seen = new System.Collections.Generic.HashSet<int>(); bool dup = false;
+        foreach (var x in k) if (x != N && !seen.Add(x)) dup = true;
+        Check(!dup, "keybind: 重なりが残らない");
+    }
+
     static void TestInputGate()
     {
         // 撃つボタンを押したまま再出撃：移動は止まらず、撃つのは一度離すまで止まる（以前は全部止まった）
@@ -277,6 +290,7 @@ static class Program
         if (args.Length > 0 && args[0] == "preview") { Preview.BotProxy = Bot; Preview.Run(args.Length > 1 ? args[1] : "preview"); return 0; }
         Run("pixel font", TestPixelFont);
         Run("input gate", TestInputGate);
+        Run("key bind", TestKeyBind);
         Run("text break", TestTextBreak);
         Run("mouse steer", TestMouseSteer);
         Run("endless tutorial", TestEndless);

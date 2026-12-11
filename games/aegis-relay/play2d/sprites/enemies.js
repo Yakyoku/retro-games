@@ -37,7 +37,7 @@ function weaverRotor(c) {
 // スライサー: 回る刃の円盤と、静止した核
 function slicerDisc(c) {
   const P = ['#f0b0c0', '#a8203c', '#3a0412']; // 165 回目: 橙→暗い深紅（島の橙の砲台と分け、明るい桃色の敵弾がその上でも目立つよう暗めに）
-  for (let k = 0; k < 6; k++) { c.save(); c.rotate((k * TAU) / 6); plate(c, [-2.6, -6.2, 0.4, -9.4, 3.6, -7, 2.6, -5.6], ['#ffe0e6', '#d84a64', '#701020'], { bev: 0.3, spec: 0.4, specA: 0.7 }); c.restore(); }
+  for (let k = 0; k < 6; k++) { c.save(); c.rotate((k * TAU) / 6); plate(c, [-2.6, -6.2, 1.2, -11.6, 3.9, -7.4, 2.6, -5.6], /* 201 回目: 刃を長く（丸いジェミニ中央と形で分ける。手裏剣の星形） */ ['#ffe0e6', '#d84a64', '#701020'], { bev: 0.3, spec: 0.4, specA: 0.7 }); c.restore(); }
   plate(c, circlePts(0, 0, 7, 7, 24), P, { spec: 0.3, specA: 0.5 });
   c.lineWidth = 0.9; c.strokeStyle = 'rgba(60,4,24,.7)'; c.beginPath(); c.arc(0, 0, 5.2, 0, TAU); c.stroke();
   for (let k = 0; k < 6; k++) { const a = (k * TAU) / 6 + 0.5; c.fillStyle = '#4a0618'; c.beginPath(); c.arc(Math.cos(a) * 5.2, Math.sin(a) * 5.2, 0.55, 0, TAU); c.fill(); seam(c, [Math.cos(a + 0.5) * 3.4, Math.sin(a + 0.5) * 3.4, Math.cos(a + 0.5) * 6.6, Math.sin(a + 0.5) * 6.6], 0.18, 0.5); }
@@ -139,7 +139,7 @@ function twinHalf(c, s) {
 // ジェミニ合体形: 核の本体と、回る装甲の輪 2 つ
 function twinCore(c) {
   const P = ['#eef0ff', '#6a74d0', '#1c2054'];
-  plate(c, circlePts(0, 0, 9.4, 9.4, 12, TAU / 24), P, { bev: 0.6, spec: 0.3, specA: 0.55 });
+  plate(c, circlePts(0, 0, 11.2, 8.6, 6, 0), P, { bev: 0.6, spec: 0.3, specA: 0.55 }); /* 201 回目: 丸い 12 角→横長の六角（丸い刃のスライサーと形で分ける。左右の角は両脇の半身へ向く） */
   plate(c, circlePts(0, 0, 6.6, 6.6, 12, 0), ['#8088d8', '#3a4294', '#0e1030'], { bev: 0.4, out: 0.3 });
   for (let k = 0; k < 6; k++) { const a = (k * TAU) / 6; seam(c, [Math.cos(a) * 6.8, Math.sin(a) * 6.8, Math.cos(a) * 9.2, Math.sin(a) * 9.2], 0.2, 0.55); }
   c.strokeStyle = 'rgba(255,90,180,.4)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(0, -6.2); c.lineTo(0, 6.2); c.stroke(); c.strokeStyle = '#ffc0e4'; c.lineWidth = 0.4; c.stroke(); // 合わせ目
@@ -158,13 +158,13 @@ function ringArmor(c, r0, r1, n, gapA, pal) {
 export function defineEnemies(A) {
   A.define('scout', 11, scout);
   A.define('weaverHub', 6, weaverHub); A.define('weaverRotor', 11, weaverRotor);
-  A.define('slicerDisc', 11, slicerDisc); A.define('slicerHub', 5, slicerHub);
+  A.define('slicerDisc', 12.5, slicerDisc); A.define('slicerHub', 5, slicerHub);
   A.define('gunner', 13, gunner); A.define('gunBarrel', 8, gunBarrel);
   A.define('spinnerBlades', 10.5, spinnerBlades); A.define('spinnerCore', 4.5, spinnerCore);
   A.define('diverBody', 12, diverBody); A.define('diverWingL', 10, (c) => diverWing(c, -1)); A.define('diverWingR', 10, (c) => diverWing(c, 1));
   A.define('lancer', 19, lancer); A.define('lancerPodL', 8, (c) => lancerPod(c, -1)); A.define('lancerPodR', 8, (c) => lancerPod(c, 1));
   A.define('twinL', 12, (c) => twinHalf(c, -1)); A.define('twinR', 12, (c) => twinHalf(c, 1));
-  A.define('twinCore', 11, twinCore);
+  A.define('twinCore', 12, twinCore);
   A.define('twinRingA', 14, (c) => ringArmor(c, 10.2, 12.6, 4, 0.34, ['#eef0ff', '#8a94e0', '#2a2e6a']));
   A.define('twinRingB', 17, (c) => ringArmor(c, 13.2, 15.6, 6, 0.3, ['#d8dcff', '#5a64c0', '#181c4c']));
   // 157 回目: 空の敵は外側の部品に暗い縁取り（明るい星雲・月の上でも輪郭が消えない。味方の自機・ARC には付けない）

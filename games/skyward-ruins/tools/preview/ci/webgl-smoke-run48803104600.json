@@ -1,0 +1,120 @@
+{
+  "at": "2026-12-11T14:42:39.368Z",
+  "dist": "/home/runner/work/retro-games/retro-games/dist",
+  "loaded": true,
+  "started": true,
+  "errors": [],
+  "warnings": 258,
+  "phases": [
+    {
+      "label": "通常",
+      "cpuRate": 1,
+      "frames": 680,
+      "fpsAvg": 34,
+      "frameMsP50": 33.3,
+      "frameMsP95": 33.4,
+      "frameMsMax": 50.1,
+      "over100ms": 0,
+      "hitchPer2s": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "hitchAt": [],
+      "flows": {
+        "playing": 682
+      },
+      "playingOnly": true
+    },
+    {
+      "label": "CPU 4 倍遅く",
+      "cpuRate": 4,
+      "frames": 275,
+      "fpsAvg": 20.9,
+      "frameMsP50": 50,
+      "frameMsP95": 50.1,
+      "frameMsMax": 100,
+      "over100ms": 0,
+      "hitchPer2s": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "hitchAt": [],
+      "flows": {
+        "playing": 277,
+        "result": 35,
+        "title": 29
+      },
+      "playingOnly": true
+    },
+    {
+      "label": "CPU 6 倍遅く",
+      "cpuRate": 6,
+      "frames": 344,
+      "fpsAvg": 17.2,
+      "frameMsP50": 50.1,
+      "frameMsP95": 66.7,
+      "frameMsMax": 133.3,
+      "over100ms": 6,
+      "hitchPer2s": [
+        0,
+        1,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        0,
+        1
+      ],
+      "hitchAt": [
+        [
+          2.9,
+          117
+        ],
+        [
+          6.25,
+          117
+        ],
+        [
+          9.83,
+          133
+        ],
+        [
+          11.83,
+          117
+        ],
+        [
+          15.16,
+          117
+        ],
+        [
+          19.86,
+          117
+        ]
+      ],
+      "flows": {
+        "playing": 346
+      },
+      "playingOnly": true
+    }
+  ],
+  "isUnity": true,
+  "errorCount": 0
+}

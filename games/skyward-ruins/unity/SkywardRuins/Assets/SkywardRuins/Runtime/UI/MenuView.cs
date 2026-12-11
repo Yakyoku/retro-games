@@ -17,8 +17,8 @@ namespace SkywardRuins
         MenuPage page; int sel; int maxRows = int.MaxValue; float rowsTop; float topFrac = -1, bottomFrac; readonly Stack<(MenuPage, int)> history = new Stack<(MenuPage, int)>();
         public bool Visible => panel != null && panel.gameObject.activeSelf;
         public MenuPage Page => page;
-        const float RowH = 56, RowHTall = 72, Width = 660;
-        float rowH = RowH;   // 今の行の高さ（縦長の画面の設定・一時停止などでは高くする）
+        const float RowH = 56, RowHTall = 72, RowHCompact = 48, Width = 660;
+        float rowH = RowH, rowGap = 8;   // 今の行の高さと行の間（縦長の画面の設定・一時停止などでは高く、送りの要る大きい横長では詰める）
 
         public void Init(UIRoot r)
         {
@@ -59,7 +59,7 @@ namespace SkywardRuins
             // 縦長の画面（スマホ縦）では行が CSS で約 35px と低く押しにくい（iPhone SE 縦の実ビルド撮影）。
             // 画面の中央に出すメニュー（設定・一時停止・結果など）は、全部の行が入る範囲で最大 72（CSS で約 45px）まで高くする。
             // タイトル（上吊り）は下に守り手紹介のカードを置くので 56 のまま
-            rowH = RowH;
+            rowH = RowH; rowGap = 8;
             if (topFrac < 0 && ph > pw * 1.3f)
             {
                 float fixedH = 24 + (string.IsNullOrEmpty(page.title) ? 20 : 70) + (page.header != null ? 120 : 0) + (page.footer != null ? 90 : 20);
@@ -70,18 +70,27 @@ namespace SkywardRuins
             if (page.header != null)
             {
                 float textW = Mathf.Min(Width + 40, pw - 16f) - 48f;
-                float cap = Mathf.Max(120f, availH - 24 - headH - footH - 3 * (rowH + 8));
+                float cap = Mathf.Max(120f, availH - 24 - headH - footH - 3 * (rowH + rowGap));
                 string ht = page.header() ?? "";
                 int size = 24; float need = MeasureText(header, ht, textW, size);
                 while (need > cap - 10 && size > 16) { size -= 2; need = MeasureText(header, ht, textW, size); }
                 header.fontSize = size;
                 headerH = Mathf.Clamp(need + 10, 60f, cap);
             }
-            maxRows = Mathf.Max(3, Mathf.FloorToInt((availH - 24 - headH - headerH - footH) / (rowH + 8)));
+            maxRows = Mathf.Max(3, Mathf.FloorToInt((availH - 24 - headH - headerH - footH) / (rowH + rowGap)));
             // 見出しのないページ（タイトル）でも行を送るときは、▲▼ を出す見出しの高さを確保する（行と重ならないように）
-            if (headH < 60 && visible.Count > maxRows) { headH = 60; maxRows = Mathf.Max(3, Mathf.FloorToInt((availH - 24 - headH - headerH - footH) / (rowH + 8))); }
+            if (headH < 60 && visible.Count > maxRows) { headH = 60; maxRows = Mathf.Max(3, Mathf.FloorToInt((availH - 24 - headH - headerH - footH) / (rowH + rowGap))); }
+            // 横長の画面で送りが要るとき（960×600 の設定は 17 行のうち 3 行ずつしか見えなかった）、指で押せる高さ（CSS で 44px 以上）を
+            // 保てる大きい画面に限って行を 48・間を 6 に詰め、1 度に見える行を増やす。スマホの横持ちなど小さい画面は詰めない
+            if (visible.Count > maxRows && rowH <= RowH)
+            {
+                var cv = panel.GetComponentInParent<Canvas>();
+                float cssPerUnit = (cv != null ? cv.scaleFactor : 1f) / Mathf.Max(0.25f, PageState.PixelRatio);
+                int compact = Mathf.Max(3, Mathf.FloorToInt((availH - 24 - headH - headerH - footH) / (RowHCompact + 6)));
+                if (RowHCompact * cssPerUnit >= 44f && compact > maxRows) { rowH = RowHCompact; rowGap = 6; maxRows = compact; }
+            }
             int shown = Mathf.Min(visible.Count, maxRows);
-            float h = headH + headerH + shown * (rowH + 8) + footH;
+            float h = headH + headerH + shown * (rowH + rowGap) + footH;
             // 縦持ちなど幅が足りない画面では、文字は縮めずにメニューの幅だけ画面に合わせる（行は左右いっぱいに伸びる作り）
             panel.sizeDelta = new Vector2(Mathf.Min(Width + 40, pw - 16f), h);
             Place(title.rectTransform, 10, 60); title.text = page.title ?? "";
@@ -105,7 +114,7 @@ namespace SkywardRuins
                 else { row.main = UIF.Btn(row.rt, "", 28, () => { sel = idx; it.confirm?.Invoke(); Click(); textAt = -1f; }, "Main"); Anchor(row.main, 0, 1); }
                 row.label = row.main.GetComponentInChildren<Text>();
                 rows.Add(row);
-                y += rowH + 8;
+                y += rowH + rowGap;
             }
             laidFirst = -1; textAt = -1f;
             Refresh();
@@ -158,7 +167,7 @@ namespace SkywardRuins
             {
                 bool on = i >= first && i < first + maxRows;
                 if (rows[i].rt.gameObject.activeSelf != on) rows[i].rt.gameObject.SetActive(on);
-                if (on) { float y = rowsTop + (i - first) * (rowH + 8); rows[i].rt.offsetMin = new Vector2(20, -(y + rowH)); rows[i].rt.offsetMax = new Vector2(-20, -y); }
+                if (on) { float y = rowsTop + (i - first) * (rowH + rowGap); rows[i].rt.offsetMin = new Vector2(20, -(y + rowH)); rows[i].rt.offsetMax = new Vector2(-20, -y); }
                 var r = rows[i];
                 var c = i == sel ? UIF.RowSel : UIF.Row;
                 r.main.targetGraphic.color = c; r.label.color = i == sel ? new Color(0.08f, 0.08f, 0.1f) : UIF.Ink;

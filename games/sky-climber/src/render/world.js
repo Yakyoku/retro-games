@@ -310,7 +310,8 @@ export class World {
     this.shards.update(dt); this.sparks.update(dt);
     // 予告の帯
     const W = [];
-    for (const it of hz.items) { const top = it.phase === 'warn' ? b.windows[it.win].y + WIN.y0 : it.y; W.push({ x: it.x, y0: Math.max(0, P.body.y - 1.6), y1: top, w: 0.5, alpha: it.phase === 'warn' ? 0.6 + 0.3 * Math.sin(performance.now() / 80) : 0.85, color: 0xff4a1a, speed: -1.2 }); } // 落下物の通り道: 壁の色に埋もれない濃い赤橙
+    for (const it of hz.items) { const top = it.phase === 'warn' ? b.windows[it.win].y + WIN.y0 : it.y; W.push({ x: it.x, y0: Math.max(0, P.body.y - 1.6), y1: top, w: 0.36, alpha: it.phase === 'warn' ? 0.42 + 0.22 * Math.sin(performance.now() / 80) : 0.6, color: 0xff4a1a, speed: -1.2 }); } // 落下物の通り道: 壁の色に埋もれない濃い赤橙
+    /* 308 回目: 幅 0.5m・濃さ .85 の山形の帯が窓 1 列を真っ赤に塗り、画面でいちばん強い要素になっていた（初見 2 人の共通の中）→ 幅 0.36m・濃さ .6（予告中は .42±.22 で点滅）。上の「上から！」の札と落下物の点滅は変えない */
     // 閉まりかけの窓: 窓いっぱいに赤い警告の帯（閉まるほど濃く、速く点滅）。手をかけている窓がどれか一目で分かる
     for (let i = 0; i < hz.win.length; i++) { const w = hz.win[i]; if (!w.active || w.state !== 'closing') continue; const wd = b.windows[i]; if (Math.abs(wd.y + 1.3 - P.body.y) > 5 || Math.abs(wd.x - P.body.x) > 5) continue;
       /* 279 回目: 窓いっぱいの大きな赤いジグザグが「描画の崩れ」に見えた（初見 2 人）→ 窓の縁を赤く光る枠（4 辺の細い帯）にし、中は小さな山形を薄く並べる */

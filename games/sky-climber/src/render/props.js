@@ -242,7 +242,9 @@ export class Weather {
     }
     if (theme !== 'night' && theme !== 'practice') {
       const n = this.leafN = theme === "tower" ? 26 : 12;
-      this.leaves = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.09, 0.06), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), n);
+      /* 318 回目: 葉が四角い板のままで、カメラの直前（奥行き 6m まで飛んでいた）を通ると画面の 4 分の 1 ほどの緑の四角に見えた（初見の画面で発見）→ 葉の形（先のとがった楕円）に切り抜き、奥行きは壁から 0.6〜2.6m（カメラから 1m 以上離す） */
+      const lf = makeTextTexture((cx, w, h) => { cx.clearRect(0, 0, w, h); cx.fillStyle = '#fff'; cx.beginPath(); cx.moveTo(2, h / 2); cx.quadraticCurveTo(w * 0.45, -h * 0.15, w - 2, h / 2); cx.quadraticCurveTo(w * 0.45, h * 1.15, 2, h / 2); cx.fill(); }, 64, 40, false).tex;
+      this.leaves = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.09, 0.06), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, alphaMap: lf, alphaTest: 0.5 }), n);
       const c = new THREE.Color(), pal = theme === "tower" ? [0xffffff, 0xf2f2e8, 0xe8e0c8] : theme === 'dusk' ? [0xd88a3a, 0xc8642a, 0xe8b84a] : [0x6aa84a, 0x8ac85a, 0xf2f2e8];
       for (let i = 0; i < n; i++) this.leaves.setColorAt(i, c.setHex(pal[i % pal.length]));
       this.leafSeed = Array.from({ length: n }, () => [Math.random(), Math.random(), Math.random(), Math.random()]); this.leaves.frustumCulled = false; this.group.add(this.leaves);
@@ -271,7 +273,7 @@ export class Weather {
     if (this.leaves) {
       const s = new THREE.Vector3(1, 1, 1), P = new THREE.Vector3(), e = new THREE.Euler();
       for (let i = 0; i < this.leafN; i++) { const [a, b, cc, d] = this.leafSeed[i]; const sp = this.theme === 'tower' ? 5 : 1.6;
-        const x = c.x + 9 - ((T * sp * (0.6 + d) + a * 18) % 18), y = c.y + (b - 0.5) * 7 + Math.sin(T * (1 + d) + a * 9) * 0.5, z = 0.6 + cc * 5 + Math.sin(T * 0.7 + b * 7) * 0.4;
+        const x = c.x + 9 - ((T * sp * (0.6 + d) + a * 18) % 18), y = c.y + (b - 0.5) * 7 + Math.sin(T * (1 + d) + a * 9) * 0.5, z = 0.8 + cc * 1.6 + Math.sin(T * 0.7 + b * 7) * 0.2;
         this.leaves.setMatrixAt(i, this.m4.compose(P.set(x, y, z), this.q.setFromEuler(e.set(T * (2 + d * 3), T * (1.3 + a * 2), T * 2.1 + b)), s)); }
       this.leaves.instanceMatrix.needsUpdate = true;
     }

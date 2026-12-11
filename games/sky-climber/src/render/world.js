@@ -62,6 +62,7 @@ export class World {
     this.clearStage();
     const theme = game.def.theme, sky = SKY[theme];
     this.theme = theme; this.game = game;
+    /* 342 回目: 夜景（青紫の壁）では左手の青い輪が壁の色に沈んだ（rv9 の 1 人の中）→ 夜だけ左手の輪を明るい水色に（右手の橙・意味の色分けはそのまま） */
     const root = this.stageRoot = new THREE.Group(); this.scene.add(root);
     // 空と環境マップ（反射と環境光に使う。項目 1〜4）
     const lite = this.quality.skyLite || this.renderer.xr.isPresenting;
@@ -117,7 +118,7 @@ export class World {
     this.shards = new Shards(); root.add(this.shards.mesh);
     this.sparks = new Sparks(); root.add(this.sparks.points);
     this.warn = new Warnings(); root.add(this.warn.group);
-    this.markers = new HoldMarkers(); root.add(this.markers.mesh);
+    this.markers = new HoldMarkers(); root.add(this.markers.mesh); this.markers.colL = theme === 'night' ? 0x8fe8ff : 0x39a8ff;
     this.zoneViews = new Map();
     for (const z of game.hz.zones) {
       if (z.kind === 'gondola') { const g = makeGondola(this.env); root.add(g); this.zoneViews.set(z.id, g); }

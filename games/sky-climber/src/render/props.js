@@ -143,7 +143,7 @@ export class HoldMarkers {
       const side = h.state === 'sideL' || h.state === 'sideR';
       const s = h.s ?? (next ? (2.7 + Math.sin(t * 5) * 0.2) * (h.a ?? 1) : h.state === 'target' || h.state === 'grab' ? 1.5 + Math.sin(t * 8) * 0.12 : side ? 1.15 : h.state === 'ok' ? (h.dim ? 0.3 : 0.6) : (h.a ?? 1)) * (h.k ?? 1) * zoom;   /* zoom: カメラが離れたぶん（331 回目） h.s: つかんだ瞬間に広がる輪・h.k: 大きさの倍率（左右の輪が近いときに小さく） */
       this.mesh.setMatrixAt(i, this.m4.compose(new THREE.Vector3(h.x, h.y, 0.075), this.q, new THREE.Vector3(s, s, s)));
-      this.mesh.setColorAt(i, this.c.set(h.state === 'nextL' || h.state === 'pulseL' || h.state === 'sideL' ? 0x39a8ff : h.state === 'nextR' || h.state === 'pulseR' || h.state === 'sideR' ? 0xff8a1f : h.state === 'target' ? 0xffd34a : h.state === 'grab' ? 0x7dffb0 : h.state === 'closing' ? 0xff5a4a : 0xffffff).multiplyScalar(side ? 0.95 : h.state === 'ok' ? 0.8 : (h.a ?? 1)));
+      this.mesh.setColorAt(i, this.c.set(h.state === 'nextL' || h.state === 'pulseL' || h.state === 'sideL' ? (this.colL ?? 0x39a8ff) : h.state === 'nextR' || h.state === 'pulseR' || h.state === 'sideR' ? 0xff8a1f : h.state === 'target' ? 0xffd34a : h.state === 'grab' ? 0x7dffb0 : h.state === 'closing' ? 0xff5a4a : 0xffffff).multiplyScalar(side ? 0.95 : h.state === 'ok' ? 0.8 : (h.a ?? 1)));
     }
     this.mesh.instanceMatrix.needsUpdate = true; this.mesh.instanceColor.needsUpdate = true;
   }

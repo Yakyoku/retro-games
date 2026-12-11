@@ -19,6 +19,7 @@ export function bannerModel(g, keys = null) {
       L.push({ k: 'stars', n: g.stars });
       L.push({ k: 'stats', parts: [`${stageSec(g.stageTicks)}[秒|びょう]`, `（[目標|もくひょう] ${parSec(g.def)}[秒|びょう]）`, `ミス ${g.stageMisses}`] });
       const h = starHint(g); if (h) L.push({ k: 'par', t: h });
+      if (g.newBest && g.newBest.stage === g.def.number && g.newBest.stars === g.stars) L.push({ k: 'par', t: '[自己|じこ]ベスト[更新|こうしん]！' });
     }
     if (g.pendingBonus) L.push({ k: 'p', t: '[宝|たから]がそろった！　ボーナスへ' });
   } else if (g.phase === 'miss') {

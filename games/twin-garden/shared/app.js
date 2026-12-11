@@ -114,7 +114,8 @@ export class App {
       // 面の星（本番のみ）を、面をクリアした時点で保存する
       if (e.type === 'clear' && e.stars && this.game.mode === 'arcade') {
         const st = this.store.data.stars, k = String(this.game.def.number);
-        if (e.stars > (st[k] || 0)) { st[k] = e.stars; this.store.save(); }
+        const prev = st[k] || 0;
+        if (e.stars > prev) { st[k] = e.stars; this.store.save(); if (prev > 0) this.game.newBest = { stage: this.game.def.number, stars: e.stars }; }
       }
       if (e.type === 'gameover' || e.type === 'complete') this.finishRun(e.type);
     }

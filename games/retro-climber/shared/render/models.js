@@ -160,8 +160,8 @@ export function makeHero() {
 // 片脚の 1 周期 2π のうち、接地は F×π（速いほど短い。最高速 F=0.7 で両足が同時に 1cm 以上浮くのは 24%・本物の全力走は 3〜4 割）。接地中: かかとで着き（つま先上げ）→ 足裏全体 → つま先を支点に蹴る。
 // 体の高さは接地している脚が床へ届く高さ（ひざは接地の真ん中で曲がって沈む）、両足が浮いている間は少し上がる。振り出しの足先は 3 次の曲線（着く直前に後ろへ引き戻す）
 const RUN_K = 1000, RUN_SAG = 0.3, RUN_SQ = 0.6, RUN_Q1 = 0.45, RUN_BUMP = 0.012, RUN_RAMP = 0.35, RUN_A = 0.18, RUN_B = 0.16, RUN_SOLE = 0.09, RUN_HEEL = -0.075, RUN_TOE = 0.145, RUN_HIP = 0.4305, RUN_PER_M = 5.4;
-function runLegs(L, ph, sk, SD) {
-  const F = Math.min(1.15, 0.7 + 0.45 * (1 - sk)), D = Math.PI / RUN_PER_M, TW = Math.PI * 2;
+export function runLegs(L, ph, F, perM, SD, fold = 1.7) {
+  const D = Math.PI / perM, TW = Math.PI * 2;
   const corner = (c, z) => [z * Math.cos(c) - RUN_SOLE * Math.sin(c), -RUN_SOLE * Math.cos(c) - z * Math.sin(c)];   // 足首から見た足裏の点（前, 上）。c は足裏の傾き（+ でかかとが上がる）
   const heelAt = (uu) => D * F / 2 - D * uu + RUN_HEEL;   // 接地中、床に止まっているかかとの前後の位置（股の真下が 0）。進んだ分だけ後ろへ
   const C0 = -0.3, C1 = 0.35, stC = (q) => q < 0.18 ? C0 * (1 - q / 0.18) ** 2 : q > RUN_Q1 ? C1 * ((q - RUN_Q1) / (1 - RUN_Q1)) ** 2 : 0;
@@ -176,7 +176,15 @@ function runLegs(L, ph, sk, SD) {
       const fx = (2 * s3 - 3 * s2 + 1) * x0 + (s3 - 2 * s2 + sw) * m + (-2 * s3 + 3 * s2) * x1 + (s3 - s2) * m;   // かかとの前後。両端の速さは接地中と同じ（床に対して止まって着き、止まって離れる）
       const ch = corner(g.c, RUN_HEEL), ct = corner(g.c, RUN_TOE); g.ax = fx - ch[0]; g.cu = Math.min(ch[1], ct[1]); g.lift = 0.14 * Math.sin(Math.PI * sw) ** 0.8; } }
   // 体の高さ: 接地している脚がひざを kt だけ曲げて床に届く高さ（両脚なら低い方）。両足が浮いているときは、着地の高さから少し上がる
-  let H = 9; for (const g of legs) if (g.st) H = Math.min(H, reachH(g.ax, g.cu, g.kt));
+  // 両脚が着いている間（遅い歩き）は、着いたばかり・離れる直前の脚の重みを小さくした平均（低い方を取ると、着いた瞬間に体が 6cm 落ちて
+  // 反対の足が床にめり込んでいた。walk-check の 0.6m/秒）
+  let H = 9, sw = 0, sh = 0; for (const g of legs) if (g.st) { const q = g.uu / F, w = Math.max(1e-3, Math.min(1, Math.min(q, 1 - q) / 0.15)), e = w * w * (3 - 2 * w); sw += e; sh += e * reachH(g.ax, g.cu, g.kt); }
+  if (sw > 0) H = sh / sw;
+  // どの脚も伸ばせば床に届く高さまで（届かない脚は浮き、着地の瞬間に股の角度が飛んだ）。振り出し中の脚は着く直前・離れた直後ほど強く効かせ、上限を段なくつなぐ
+  if (sw > 0 && F > 1) for (const g of legs) { let cap;
+    if (g.st) cap = reachH(g.ax, g.cu, 0.03);
+    else { const cl = corner(C0, RUN_HEEL), ce = corner(C1, RUN_TOE); cap = Math.min(reachH(heelAt(0) - cl[0], cl[1], 0.03) + 0.6 * (1 - g.sw) ** 2, reachH(toeEndX - ce[0], ce[1], 0.03) + 0.6 * g.sw ** 2); }
+    H = Math.min(H, cap); }
   if (H > 8) { const cl = corner(C0, RUN_HEEL), h0 = reachH(heelAt(0) - cl[0], cl[1], 0.12), nx = Math.min(...legs.map((g) => 2 - g.uu)), fl = 1 - nx / Math.max(1e-6, 1 - F);
     const ce = corner(C1, RUN_TOE), he = reachH(toeEndX - ce[0], ce[1], 0.12), f = Math.max(0, Math.min(1, fl));   // 蹴り終わりの高さ → 着地の高さ へつなぐ
     H = he + (h0 - he) * f + RUN_BUMP * Math.sin(Math.PI * f); }
@@ -188,10 +196,10 @@ function runLegs(L, ph, sk, SD) {
   const cE = corner(C1, RUN_TOE), kE = ik(toeEndX - cE[0], H + cE[1])[1], cL = corner(C0, RUN_HEEL), kL = ik(heelAt(0) - cL[0], H + cL[1])[1];
   for (const g of legs) { let al, kn;
     if (g.st) [al, kn] = ik(g.ax, H + g.cu);
-    else { const sw = g.sw, e = sw * sw * (3 - 2 * sw); kn = kE + (kL - kE) * e + 1.7 * Math.sin(Math.PI * sw) ** 2;
+    else { const sw = g.sw, e = sw * sw * (3 - 2 * sw); kn = kE + (kL - kE) * e + fold * Math.sin(Math.PI * sw) ** 2;
       const R = Math.sqrt((RUN_A + RUN_B * Math.cos(kn)) ** 2 + (RUN_B * Math.sin(kn)) ** 2), phi = Math.atan2(RUN_B * Math.sin(kn), RUN_A + RUN_B * Math.cos(kn));
       al = phi + Math.asin(Math.max(-1, Math.min(1, g.ax / R))); }
-    g.l._hp = -al; SD(g.l.hp, -al, 0, 0, RUN_K); SD(g.l.kn, kn, 0, 0, RUN_K); SD(g.l.ft, g.c + al - kn, 0, 0, RUN_K); }
+    SD(g.l.hp, -al, 0, 0, RUN_K); SD(g.l.kn, kn, 0, 0, RUN_K); SD(g.l.ft, g.c + al - kn, 0, 0, RUN_K); }
   return H - RUN_HIP;
 }
 export function poseHero(h, s, dt) {
@@ -310,7 +318,15 @@ export function poseHero(h, s, dt) {
       const sw = Math.sin(ph + (a.s > 0 ? 0 : Math.PI)) * 0.9 * run;
       SD(a.sh, sw, 0, a.s * 0.12); SD(a.el, -0.35 - Math.abs(sw) * 0.4 * run, 0, 0);
     }
-    if (run && RUN_IK) { u.runT = (u.runT || 0) + dt; const rb = Math.min(1, u.runT / 0.25); bodyY = runLegs(L, ph, s.speedK == null ? 1 : s.speedK, s.pullT > 0 ? SD : setR) * rb * rb * (3 - 2 * rb);   // 走り出しの 0.25 秒で体の高さをつなぐ（1 フレームで沈まない）
+    if (run && RUN_IK) { u.runT = (u.runT || 0) + dt; const rb = Math.min(1, u.runT / 0.25), sk = s.speedK == null ? 1 : s.speedK;
+      // 遅いとき（アナログスティック）は、論理の 1 歩（0.58m）に 2 歩の小さな歩き（歩幅 0.29m・両足が同時に着く）にする。0.58m のままだと脚に対して長すぎ、
+      // 体が最大 13cm 沈んだ。速さ 0.35〜0.6 の間は 2 つの脚の角度と高さを混ぜる（混ぜている間だけ足が少し滑る）。足音は論理の 1 歩ごと（2 歩に 1 回）のまま
+      const wW = Math.max(0, Math.min(1, (0.6 - sk) / 0.25)), wk = wW * wW * (3 - 2 * wW), A1 = new Map(), A2 = new Map();
+      let Hr = wk < 1 ? runLegs(L, ph, 0.7 + 0.15 * (1 - sk), RUN_PER_M, (j, x) => A1.set(j, x)) : 0;
+      if (wk > 0) Hr = Hr * (1 - wk) + wk * runLegs(L, ph * 2, 1.15, RUN_PER_M * 2, (j, x) => A2.set(j, x), 1.4);
+      for (const j of (wk < 1 ? A1 : A2).keys()) { const v = wk <= 0 ? A1.get(j) : wk >= 1 ? A2.get(j) : A1.get(j) * (1 - wk) + A2.get(j) * wk; (s.pullT > 0 ? SD : setR)(j, v, 0, 0, RUN_K); }
+      for (const l of L) l._hp = wk <= 0 ? A1.get(l.hp) : wk >= 1 ? A2.get(l.hp) : A1.get(l.hp) * (1 - wk) + A2.get(l.hp) * wk;
+      bodyY = Hr * rb * rb * (3 - 2 * rb);   // 走り出しの 0.25 秒で体の高さをつなぐ（1 フレームで沈まない）
       // 腕は同じ側の脚の股と逆へ振る（脚の振りが正弦でなくなったので、位相ではなく脚の実際の角度から決める）。平均の角度 -0.32 を中心に
       for (const a of A) { const l = L[0].s === a.s ? L[0] : L[1], sw = Math.max(-0.95, Math.min(0.95, -(l._hp + 0.32) * 1.15 * run)); SD(a.sh, sw, 0, a.s * 0.12); SD(a.el, -0.35 - Math.abs(sw) * 0.4 * run, 0, 0); } }
     else {

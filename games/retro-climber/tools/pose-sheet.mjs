@@ -1,5 +1,5 @@
 // 鉄骨レスキュー — 動きのコマ並べ（「動き」観点の連続スクショ）。本物のモデル（models.js）を論理と同じ状態で動かし、横に並べて 1 枚に撮る。
-// 使い方（ビルド後）: node games/retro-climber/tools/pose-sheet.mjs [run|turn|stepturn|talk|gait|mount|botbreak|belt|thumb|bonk|grab|jump|hit|climb|hands|gaze|idle|faces|all] → progress/shots/pose-<名前>.jpg
+// 使い方（ビルド後）: node games/retro-climber/tools/pose-sheet.mjs [run|walk|turn|stepturn|talk|gait|mount|botbreak|belt|thumb|bonk|grab|jump|hit|climb|hands|gaze|idle|faces|all] → progress/shots/pose-<名前>.jpg
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { join, extname, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,7 +15,7 @@ await page.route(O + '/**', (r) => { let p = new URL(r.request().url()).pathname
 await page.goto(O + '/build-info.json');
 await page.setContent('<!doctype html><html><body style="margin:0;background:#20262e"><canvas id="c" width="1600" height="420"></canvas></body></html>');
 await page.addScriptTag({ type: 'importmap', content: JSON.stringify({ imports: { three: O + '/vendor/three/three.module.js', 'three/addons/': O + '/vendor/three/addons/' } }) });
-const names = want === 'all' ? ['run', 'turn', 'stepturn', 'talk', 'gait', 'mount', 'botbreak', 'belt', 'thumb', 'bonk', 'grab', 'jump', 'hit', 'climb', 'hands', 'gaze', 'idle', 'faces'] : [want];
+const names = want === 'all' ? ['run', 'walk', 'turn', 'stepturn', 'talk', 'gait', 'mount', 'botbreak', 'belt', 'thumb', 'bonk', 'grab', 'jump', 'hit', 'climb', 'hands', 'gaze', 'idle', 'faces'] : [want];
 for (const name of names) {
   const labels = await page.evaluate(async ([name, O]) => {
     const THREE = await import('three');
@@ -78,6 +78,13 @@ for (const name of names) {
       [0, 1, 2, 3].forEach((q, i) => { const h = makeHero(); h.rotation.y = 0.62; const n = 60 + Math.round(q * 0.19 * 60 / 2); for (let k = 0; k < n; k++) poseHero(h, { ...B, walkPhase: k * 0.27 }, 1 / 60); h.position.set((i - 3.5) * 1.1, 0, 0); sc.add(h); labels.push(`テツ ${q}/4 歩`); });
       [0, 1, 2, 3].forEach((q, i) => { const m = makeCaptive(); m.rotation.y = 0.62; const n = 60 + Math.round(q * 0.3 * 60 / 2); for (let k = 0; k < n; k++) poseCaptive(m, { state: 'run', yaw: 0.62 }, 1 / 60); m.userData.bub.visible = false; m.position.set((i + 0.5) * 1.1, 0, 0); sc.add(m); labels.push(`ミナ ${q}/4 歩`); });
       cam.top = 1.75; cam.bottom = -0.05; cam.updateProjectionMatrix(); r.render(sc, cam); return labels;
+    }
+    // ゆっくり歩き（アナログスティックを少し倒す、0.6m/秒）: 論理の 1 歩に 2 歩の小さな歩き。接地中の足は床に止まり、両足が同時に着く瞬間がある。1 周期を 8 等分（横から）
+    if (name === 'walk') {
+      const B = { state: 'ground', vy: 0, moving: true, speedK: 0.2, walkPhase: 0, climbPhase: 0, hammer: 0, swingT: 0, landT: 0, pullT: 0, deadT: 0, facing: 1 }, labels = [], dph = 0.6 * 5.4 / 60;
+      for (let i = 0; i < 8; i++) { const h = makeHero(); h.rotation.y = Math.PI / 2; const n = 90 + Math.round(i * (Math.PI / dph) / 8); for (let k = 0; k < n; k++) poseHero(h, { ...B, walkPhase: k * dph }, 1 / 60); h.position.set((i - 3.5) * 1.1, 0, 0); sc.add(h); labels.push(`${i}/8 周期`); }
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(9, 0.05, 0.6), new THREE.MeshStandardMaterial({ color: 0x8a3a2a })); floor.position.y = -0.025; sc.add(floor);
+      cam.top = 1.35; cam.bottom = -0.1; cam.updateProjectionMatrix(); r.render(sc, cam); return labels;
     }
     // ロボを壊した（右向きに打った）: 上の半球が回りながら飛んで落ち、台はつぶれて傾き、火花が散る（0.8 秒で消える）
     if (name === 'botbreak') {

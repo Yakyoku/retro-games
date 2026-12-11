@@ -1,5 +1,5 @@
 {
- "at": "2026-12-11T03:48:45.426Z",
+ "at": "2026-12-11T04:35:27.540Z",
  "heroHeightM": 0.95,
  "walk60": {
   "slideCm": [
@@ -171,10 +171,10 @@
     56
    ]
   ],
-  "blinks": 16,
+  "blinks": 15,
   "blinkIntervalS": [
-   1.98,
-   4.97
+   2.58,
+   4.9
   ],
   "blinkDurS": 0.21,
   "breathCm": 4.19,
@@ -230,7 +230,7 @@
   },
   {
    "name": "止まり際の踏ん張り",
-   "worstOutCm": -11,
+   "worstOutCm": -7.9,
    "insideRate": 1
   },
   {

@@ -1,5 +1,5 @@
 {
- "at": "2026-12-11T04:35:27.540Z",
+ "at": "2026-12-11T05:33:37.315Z",
  "heroHeightM": 0.95,
  "walk60": {
   "slideCm": [
@@ -174,7 +174,7 @@
   "blinks": 15,
   "blinkIntervalS": [
    2.58,
-   4.9
+   4.87
   ],
   "blinkDurS": 0.21,
   "breathCm": 4.19,
@@ -672,6 +672,20 @@
    "overshootDeg": 21,
    "wristBuzzReversals": 5,
    "wristBuzzDeg": 11
+  }
+ },
+ "closeCall": {
+  "normal": {
+   "kneeDegAt9f": 69,
+   "headDownDeg": 0,
+   "face": "normal",
+   "landedSlumpDeg": 5
+  },
+  "close": {
+   "kneeDegAt9f": 113,
+   "headDownDeg": 28,
+   "face": "fear",
+   "landedSlumpDeg": 16
   }
  },
  "hit": {

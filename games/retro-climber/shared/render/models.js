@@ -476,6 +476,20 @@ export function poseHero(h, s, dt) {
   u.thumbE = u.thumbT > 0 && s.state === 'ground' && !(s.swingT > 0) && !s.moving ? Math.min(1, (0.9 - u.thumbT) / 0.15, u.thumbT / 0.2) : 0;
   if (u.thumbE > 0) { const e = u.thumbE, R = (s.facing || 1) > 0 ? A[1] : A[0];
     set(R.sh, -1.25 * e, 0, R.s * (0.1 + 0.25 * e), 20); set(R.el, -1.45 * e, 0, 0, 20); set(u.head, -0.05 + 0.08 * Math.sin(t * 12) * e, 0, 0, 16); }
+  // ぎりぎりの跳び越し（closeCall）: 空中で両ひざを胸へ抱え込み、足の下の障害物を見下ろして、腕を横へ広げて釣り合いを取る（おびえ顔）。
+  // 着地して足が止まったら「ほっ」と息をつく: 肩を落として上体を前へ垂らし、頭を下げてから戻す（0.7 秒）
+  if (u.closeT > 0) u.closeT = Math.max(0, u.closeT - dt);
+  if (u.closeT > 0 && s.state === 'air') { u.closeAir = Math.min(1, (u.closeAir || 0) + dt / 0.06); const e = u.closeAir;
+    for (const l of L) { set(l.hp, -1.35 * e, 0, l.s * 0.12 * e, 34); set(l.kn, 2.0 * e, 0, 0, 34); set(l.ft, 0.3 * e, 0, 0, 30); }
+    for (const ar of A) { set(ar.sh, -1.1 * e, 0, ar.s * (0.2 + 1.0 * e), 26); set(ar.el, -0.6 * e, 0, 0, 26); }
+    set(u.head, 0.5 * e, 0, 0, 26); set(u.torso, 0.15 * e, 0, 0, 24); }
+  else if (u.closeAir > 0 && s.state !== 'air') { u.closeAir = 0; u.phewT = s.state === 'ground' ? 0.7 : 0; }
+  else if (s.state === 'air' && !(u.closeT > 0)) u.closeAir = 0;
+  if (u.phewT > 0 && !(s.landT > 0)) { u.phewT = Math.max(0, u.phewT - dt); }
+  u.phewE = u.phewT > 0 && s.state === 'ground' && !s.moving && !(s.swingT > 0) && !(s.landT > 0) ? Math.sin(Math.PI * (1 - u.phewT / 0.7)) : 0;
+  if (u.phewE > 0) { const e = u.phewE;
+    set(u.torso, 0.28 * e, 0, 0, 18); set(u.head, 0.3 * e, 0, 0, 16); bodyY -= 0.025 * e;
+    for (const ar of A) { set(ar.sh, 0.12 * e, 0, ar.s * (0.12 - 0.06 * e), 16); set(ar.el, -0.15 * e - 0.35 * (1 - e), 0, 0, 16); } }
   // 頭を梁にぶつけた: 首をすくめて頭が下へはじかれ、肩が上がり、安全帽がぐらつく（0.3 秒）。目はぎゅっとつぶる
   const bonk = s.bonkT > 0 && s.state !== 'dead' ? Math.sin(Math.PI * Math.min(1, (0.3 - s.bonkT) / 0.3 * 1.3 + 0.08)) : 0;
   if (bonk > 0) { set(u.head, 0.5 * bonk, 0, Math.sin(t * 37) * 0.12 * bonk, 34); set(u.torso, 0.22 * bonk, 0, 0, 30);
@@ -531,7 +545,7 @@ export function poseHero(h, s, dt) {
   u.blink -= dt; const closed = u.blink < 0.1 && u.blink > 0;
   if (u.blink < 0) u.blink = 2.5 + Math.random() * 2.5;
   // 表情は約 0.2 秒で混ぜる（前は 0 秒で切り替わった）。おびえの強さ fear（0〜1）で目の見開きと眉の上がり方が段階的に変わる。まばたきだけは一瞬
-  const fear = s.state === 'dead' ? 0 : Math.max(0, Math.min(1, s.fear ?? (s.scared ? 1 : 0)));
+  const fear = s.state === 'dead' ? 0 : Math.max(u.closeAir || 0, Math.min(1, Math.max(0, s.fear ?? (s.scared ? 1 : 0))));   // ぎりぎりの跳び越しの空中はおびえ顔
   // 力み（はしごを登る・引き上げ・ハンマーを振る）は目を細めて眉を寄せて下げる。おびえの眉は内側を上げる（眉ごと上げると安全帽のつばを突き抜けるので、位置は 8mm 下げて傾きで見せる）。ハンマーを持っている間は「やる気」で眉だけ寄せる
   const effort = s.state === 'dead' || s.victory ? 0 : s.swingT > 0 || s.pullT > 0 ? 1 : s.state === 'climb' ? 0.7 : 0, resolve = s.hammer > 0 && !effort ? 1 : 0;
   u.effort = damp(u.effort ?? 0, Math.max(0, effort - fear), 15, dt); u.resolve = damp(u.resolve ?? 0, Math.max(0, resolve - fear), 15, dt);

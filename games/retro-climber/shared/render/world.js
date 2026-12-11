@@ -542,6 +542,7 @@ export class World {
       else if (e.type === 'smash') { this.puff(e.x, e.y - 0.25, 7, { spread: 0.6, color: 0xc9b08a, size: 0.5, up: 1.0, life: 0.7 }); this.chips(e.x, e.y); }
       else if (e.type === 'barrelBounce') { this.puff(e.x, e.y, 2, { spread: 0.25, size: 0.26, up: 0.4 }); const en = this.pool.get(e.id); if (en) kickBarrel(en.obj, e.v || 0); }   /* 着地の速さに応じてつぶれる */
       else if (e.type === 'throw' && g.boss) this.puff(g.boss.x, g.boss.y, 5, { spread: 0.5, size: 0.4, up: 0.5 });
+      else if (e.type === 'closeCall') this.hero.userData.closeT = 0.9;   // ぎりぎりの跳び越し: 空中で脚を抱え込み、着地で「ほっ」
       else if (e.type === 'device') { this.puff(e.x, e.y + 0.9, 5, { spread: 0.45, color: 0x9dffb0, size: 0.2, up: 1.4, life: 0.5 }); this.hero.userData.thumbT = 0.9; }   // 装置を正しく入れた: 親指を立てる
       else if (e.type === 'miss' && g.player) this.puff(g.player.x, g.player.y + 0.4, 4, { spread: 0.5, color: 0xffffff, size: 0.3, up: 0.8 });
     }

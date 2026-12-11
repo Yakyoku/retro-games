@@ -312,6 +312,13 @@ const res = await page.evaluate(async () => {
       for (let i = 2; i < xs.length; i++) { const d = xs[i] - xs[i - 1]; if (d * pd < 0) sw++; pd = d; }
       return { overshootDeg: Math.round(over * 180 / Math.PI), wristBuzzReversals: sw, wristBuzzDeg: Math.round(Math.max(...xs.map(Math.abs)) * 180 / Math.PI) }; };
     out.whiff = { hit: one(false), whiff: one(true) }; }
+  // ---- 15. ぎりぎりの跳び越し（closeCall）: 越えた後 0.15 秒のひざの曲がり（度）・頭の下向き・表情、着地して止まった後の「ほっ」（上体の前への垂れ）。ふつうの跳躍と比べる
+  { const B = { ...base }, D = (v) => Math.round(v * 180 / Math.PI);
+    const one = (close) => { const h = makeHero(); new THREE.Scene().add(h); for (let k = 0; k < 40; k++) poseHero(h, B, 1 / 60); let kn = 0, head = 0, face = '', slump = 0;
+      for (let k = 0; k < 110; k++) { if (close && k === 20) h.userData.closeT = 0.9; const st = k < 47 ? { ...B, state: 'air', vy: 5.5 - 14 * k / 60 } : { ...B, landT: Math.max(0, 0.16 - (k - 47) / 60) }; poseHero(h, st, 1 / 60);
+        if (k === 29) { kn = h.userData.legs[0].kn.rotation.x; head = h.userData.head.rotation.x; face = h.userData.face; } if (k > 50) slump = Math.max(slump, h.userData.torso.rotation.x); }
+      return { kneeDegAt9f: D(kn), headDownDeg: D(head), face, landedSlumpDeg: D(slump) }; };
+    out.closeCall = { normal: one(false), close: one(true) }; }
   // ---- 15. やられ: 原因と当たった向きで反応が変わるか（倒れる向き・飛ばされる距離・最高点・つぶれ）
   { const one = (c, hd) => { const h = makeHero(); new THREE.Scene().add(h); h.rotation.y = 0.62; let top = 0, dx = 0, sq = 1;
       for (let i = 0; i <= 120; i++) { h.position.set(0, 0, 0); poseHero(h, { ...base, state: 'dead', deadT: i / 60, deathCause: c, hitDir: hd }, 1 / 60); top = Math.max(top, h.userData.body.position.y); dx = h.position.x; sq = Math.min(sq, h.userData.squash); }

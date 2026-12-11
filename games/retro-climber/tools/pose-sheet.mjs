@@ -1,5 +1,5 @@
 // 鉄骨レスキュー — 動きのコマ並べ（「動き」観点の連続スクショ）。本物のモデル（models.js）を論理と同じ状態で動かし、横に並べて 1 枚に撮る。
-// 使い方（ビルド後）: node games/retro-climber/tools/pose-sheet.mjs [run|walk|turn|stepturn|talk|gait|mount|botbreak|belt|thumb|bonk|grab|jump|hit|climb|hands|gaze|idle|faces|all] → progress/shots/pose-<名前>.jpg
+// 使い方（ビルド後）: node games/retro-climber/tools/pose-sheet.mjs [run|walk|close|turn|stepturn|talk|gait|mount|botbreak|belt|thumb|bonk|grab|jump|hit|climb|hands|gaze|idle|faces|all] → progress/shots/pose-<名前>.jpg
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { join, extname, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,7 +15,7 @@ await page.route(O + '/**', (r) => { let p = new URL(r.request().url()).pathname
 await page.goto(O + '/build-info.json');
 await page.setContent('<!doctype html><html><body style="margin:0;background:#20262e"><canvas id="c" width="1600" height="420"></canvas></body></html>');
 await page.addScriptTag({ type: 'importmap', content: JSON.stringify({ imports: { three: O + '/vendor/three/three.module.js', 'three/addons/': O + '/vendor/three/addons/' } }) });
-const names = want === 'all' ? ['run', 'walk', 'turn', 'stepturn', 'talk', 'gait', 'mount', 'botbreak', 'belt', 'thumb', 'bonk', 'grab', 'jump', 'hit', 'climb', 'hands', 'gaze', 'idle', 'faces'] : [want];
+const names = want === 'all' ? ['run', 'walk', 'close', 'turn', 'stepturn', 'talk', 'gait', 'mount', 'botbreak', 'belt', 'thumb', 'bonk', 'grab', 'jump', 'hit', 'climb', 'hands', 'gaze', 'idle', 'faces'] : [want];
 for (const name of names) {
   const labels = await page.evaluate(async ([name, O]) => {
     const THREE = await import('three');
@@ -126,6 +126,18 @@ for (const name of names) {
     }
     // 手と指: 状態ごとの手袋（手だけを 5 倍に拡大。上段は手の甲側、下段は親指側から）
     // 親指を立てる（装置を正しく入れた直後 0.9 秒）: 体のコマと、手前の手の拡大（5 倍）
+    // ぎりぎりの跳び越し（closeCall）: 樽の上を越える瞬間から。空中で脚を抱え込んで見下ろし（おびえ顔）、着地して止まったら「ほっ」と肩を落とす
+    if (name === 'close') {
+      const B = { state: 'ground', vy: 0, moving: false, walkPhase: 0, climbPhase: 0, hammer: 0, swingT: 0, landT: 0, pullT: 0, deadT: 0, facing: 1 }, labels = [], g = 14, v0 = 5.5;
+      // 0〜47f: 空中（23f で頂点・樽の上）、48f〜: 着地（landT 0.16）→ 立つ
+      const st = (k) => k < 47 ? { ...B, state: 'air', vy: v0 - g * k / 60 } : { ...B, landT: Math.max(0, 0.16 - (k - 47) / 60) };
+      const yAt = (k) => k < 47 ? Math.max(0, v0 * k / 60 - g * (k / 60) ** 2 / 2) : 0;
+      [16, 22, 28, 38, 50, 66, 80, 96].forEach((f, i) => { const h = makeHero(); h.rotation.y = Math.PI / 2; for (let k = 0; k < 40; k++) poseHero(h, B, 1 / 60);
+        for (let k = 0; k <= f; k++) { if (k === 20) h.userData.closeT = 0.9; poseHero(h, st(k), 1 / 60); }
+        h.position.set((i - 3.5) * 1.1, yAt(f) * 0.5, 0); sc.add(h); labels.push(f < 47 ? `空中 ${f}f${f >= 20 ? '（越えた後）' : ''}` : `着地 +${f - 47}f`); });
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(9, 0.05, 0.6), new THREE.MeshStandardMaterial({ color: 0x8a3a2a })); floor.position.y = -0.025; sc.add(floor);
+      cam.top = 1.75; cam.bottom = -0.1; cam.updateProjectionMatrix(); r.render(sc, cam); return labels;
+    }
     if (name === 'thumb') {
       const B = { state: 'ground', vy: 0, moving: false, walkPhase: 0, climbPhase: 0, hammer: 0, swingT: 0, landT: 0, pullT: 0, deadT: 0, facing: 1 }, labels = [];
       [-1, 3, 9, 20, 40, 56].forEach((f, i) => { const h = makeHero(); h.rotation.y = 0.62; for (let k = 0; k < 40; k++) poseHero(h, B, 1 / 60); if (f >= 0) { h.userData.thumbT = 0.9; for (let k = 0; k <= f; k++) poseHero(h, B, 1 / 60); }

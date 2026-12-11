@@ -7,7 +7,7 @@ import { RULES } from '../shared/config.js';
 import { makeScore } from '../shared/rules.js';
 
 const DV = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
-export function plan(g) {
+export function plan(g, opt = {}) {
   const b = g.board, P = g.player, pc = Math.round(P.x), pr = Math.round(P.y);
   const alive = g.enemies.filter((e) => e.alive && e.state !== 'ghost' && e.state !== 'ghostWarn');
   // 炎を避ける
@@ -43,7 +43,7 @@ export function plan(g) {
     }
   }
   if (!alive.length) return { dir: null, pump: false };
-  const rp = rockPlan(g, alive); if (rp) return rp;
+  const rp = opt.rocks === false ? null : rockPlan(g, alive); if (rp) return rp;
   // 人のように「待ち伏せ」: 歩いて近づいてくる敵が斜め近くにいる（まだ並んでいない）なら、突っ込まずに止まって並ぶのを待つ
   for (const e of alive) {
     if (e.state !== 'walk') continue;
@@ -168,6 +168,27 @@ if (isMain && process.argv[2] === 'why') {
     const row = { diff, react };
     for (let st = 0; st < 6; st++) row['面' + (st + 1)] = curveOne(diff, st, react, trials);
     rows.push(row);
+  }
+  console.table(rows);
+} else if (isMain && process.argv[2] === 'tactics') {
+  // 12/12 戦術性の計測: node tools/bot2d.js tactics [試行=8] [難易度=normal]。岩を使う作戦と使わない作戦の自動プレイヤーを
+  // 同じ面・同じ乱数で比べ、岩という選択肢にどれだけ得（得点・時間・ミス）があるかを面ごとに数える。差が小さい面は「選ぶ意味のない」面
+  const trials = +(process.argv[3] || 8), diff = process.argv[4] || 'normal', rows = [];
+  for (let st = 0; st < 6; st++) {
+    const R = {};
+    for (const rocks of [true, false]) { let sc = 0, sec = 0, miss = 0, clr = 0, crush = 0, pops = 0;
+      for (let t = 0; t < trials; t++) {
+        const g = createGame2D({ difficulty: diff, stageIndex: st, score: makeScore(), seed: 300 + t * 31 }); const lives0 = g.lives; let tick = 0, pumpT = 0;
+        while (tick < 240 / RULES.tick && !['clear', 'over', 'overShown'].includes(g.phase)) {
+          const pl = g.phase === 'play' ? plan(g, { rocks }) : { dir: null, pump: false };
+          pumpT++; step(g, { dir: pl.dir, pump: pl.pump && pumpT % 12 < 6 }); tick++;
+          if (g.events) g.events.length = 0;
+        }
+        crush += g.enemies.filter((e) => e.rock).length; if (g.phase === 'clear') { clr++; sec += tick * RULES.tick; } sc += g.score.score; miss += lives0 - g.lives + (g.phase === 'over' ? 1 : 0);
+      }
+      R[rocks ? '岩あり' : '岩なし'] = { score: Math.round(sc / trials), sec: clr ? Math.round(sec / clr) : '-', miss: +(miss / trials).toFixed(2), crush: +(crush / trials).toFixed(2), pop: +(pops / trials).toFixed(2) };
+    }
+    rows.push({ stage: st + 1, 得点_岩あり: R.岩あり.score, 得点_岩なし: R.岩なし.score, 秒_岩あり: R.岩あり.sec, 秒_岩なし: R.岩なし.sec, ミス_岩あり: R.岩あり.miss, ミス_岩なし: R.岩なし.miss, 岩で倒す: R.岩あり.crush });
   }
   console.table(rows);
 } else if (isMain && process.argv[2] === 'run') {

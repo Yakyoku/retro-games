@@ -24,6 +24,9 @@ const params = new URLSearchParams(location.search);
 const DEBUG = params.has('debug');
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
+/* スマホのビル選択用: 説明の文を頭から 28 文字に収まるところまで（「…」で切らない。251 回目） */
+const shortDesc = (d) => { let out = ''; for (const t of d.split('。').filter(Boolean)) { if (out && (out + t).length > 27) break; out += t + '。'; } return out; };
+
 class App {
   constructor() {
     this.store = new Store();
@@ -207,7 +210,7 @@ class App {
       const bg = this.progress.stars?.[b.id]?.badges || {}, half = Math.round(Math.round(b.floors * 2.6 * 4) / 2);
       const bh = this.progress.cleared[b.id] && !(bg.nohit && bg.fast) ? `<span class="bh">${bg.nohit ? '' : `<i>◇無傷: 落下 0・ぶつかる ${i === 0 ? '0 回' : i + ' 回まで'}</i>`}${bg.fast ? '' : `<i>◇はやわざ: ${fmtTime(half)} 以内</i>`}</span>` : '';
       const el = document.createElement('button'); el.className = 'bld t-' + b.theme; el.disabled = !unlocked; el.dataset.idx = i;
-      el.innerHTML = `<span class="no">${i + 1}</span><strong>${b.ja}</strong><em>${b.en}</em><span class="d">${b.desc}</span><span class="h">${b.floors} 階・約 ${Math.round(b.floors * 2.6)}m${this.progress.cleared[b.id] ? '・クリア済み' : ''}</span><span class="stars">${'★'.repeat(this.progress.stars?.[b.id]?.stars || 0)}${'☆'.repeat(3 - (this.progress.stars?.[b.id]?.stars || 0))}${this.progress.stars?.[b.id]?.time != null ? ' 最速 ' + fmtTime(this.progress.stars[b.id].time) : ''}${this.progress.stars?.[b.id]?.badges?.nohit ? ' <i class="bd">◆無傷</i>' : ''}${this.progress.stars?.[b.id]?.badges?.fast ? ' <i class="bd">◆はやわざ</i>' : ''}</span>${bh}${unlocked ? '<span class="go">▶ 登る</span>' : '<span class="lock">前のビルをクリアすると登れます</span>'}`;
+      el.innerHTML = `<span class="no">${i + 1}</span><strong>${b.ja}</strong><em>${b.en}</em><span class="d">${b.desc}</span><span class="ds">${shortDesc(b.desc)}</span><span class="h">${b.floors} 階・約 ${Math.round(b.floors * 2.6)}m${this.progress.cleared[b.id] ? '・クリア済み' : ''}</span><span class="stars">${'★'.repeat(this.progress.stars?.[b.id]?.stars || 0)}${'☆'.repeat(3 - (this.progress.stars?.[b.id]?.stars || 0))}${this.progress.stars?.[b.id]?.time != null ? ' 最速 ' + fmtTime(this.progress.stars[b.id].time) : ''}${this.progress.stars?.[b.id]?.badges?.nohit ? ' <i class="bd">◆無傷</i>' : ''}${this.progress.stars?.[b.id]?.badges?.fast ? ' <i class="bd">◆はやわざ</i>' : ''}</span>${bh}${unlocked ? '<span class="go">▶ 登る</span>' : '<span class="lock">前のビルをクリアすると登れます</span>'}`;
       el.addEventListener('click', () => { this.audio.unlock(); this.audio.play('uiOk'); this.startRun(i); });
       list.appendChild(el);
     });

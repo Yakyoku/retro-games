@@ -105,7 +105,7 @@
     .made { margin-top:10px; padding:8px 12px; font-size:12px; } .made small { font-size:11px; }
     body #res-stats .reward { padding:5px 12px; margin-bottom:6px; } .reward .rt em { display:none; } body .reward .rt b { font-size:17px; } #res-stats { font-size:14px; }
   }
-  @media (max-height:430px) and (min-width:600px) { #scr-select #bld-list { grid-template-columns:repeat(4,1fr); gap:8px; } #bld-list .bld .d { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; font-size:10.5px; line-height:1.35; margin-top:1px; } #bld-list .bld { padding:8px 10px; min-height:0; } #bld-list .bld strong { font-size:15px; } #bld-list .bld .no { font-size:30px; right:8px; top:2px; } #bld-list .bld .h { font-size:12px; } #bld-list .bld em { display:none; } #bld-list .bld .bh { font-size:10.5px; gap:0 6px; } #scr-select h2 { display:block; font-size:16px; margin:0 0 2px; } #bdg-book .bk-how { display:none; } #bdg-book .star-how { font-size:11px; }   /* 247 回目の初見の指摘: スマホで題とビルの説明が消えて何の画面か分からない → 題は小さく、説明は 2 行まで */ body #bdg-book { margin:0 0 2px; } }
+  @media (max-height:430px) and (min-width:600px) { #scr-select #bld-list { grid-template-columns:repeat(4,1fr); gap:8px; } #bld-list .bld .d { display:none; } #bld-list .bld .ds { display:block; font-size:11px; line-height:1.35; margin-top:1px; color:#e2ebf5; } #bld-list .bld { padding:8px 10px; min-height:0; } #bld-list .bld strong { font-size:15px; } #bld-list .bld .no { font-size:30px; right:8px; top:2px; } #bld-list .bld .h { font-size:12px; } #bld-list .bld em { display:none; } #bld-list .bld .bh { font-size:10.5px; gap:0 6px; } #scr-select h2 { display:block; font-size:16px; margin:0 0 2px; } #bdg-book .bk-how { display:none; } #bdg-book .star-how { font-size:11px; }   /* 247 回目の初見の指摘: スマホで題とビルの説明が消えて何の画面か分からない → 題は小さく、説明は 2 行まで */ body #bdg-book { margin:0 0 2px; } }
   /* タッチ端末では、ゲームパッドとキーボードの説明を後ろに回してタッチの説明を先に */
   /* 低い画面（スマートフォンの横向き）では操作の表を「見出しの下に説明」の 2 段にして、説明の幅を広く使う */
   @media (max-height:560px) { body table.keys th, body table.keys td { display:block; border-bottom:0; padding:2px 4px; width:auto; } body table.keys tr { display:block; border-bottom:1px solid var(--line); padding:4px 0; } body table.keys th { font-size:13px; } }
@@ -148,7 +148,7 @@
   /* 背の低い画面ではカードが小さく、右上の札がビル名に重なる → 札をカードの下に流し、同じ意味の鍵の文は隠す */
   @media (max-height:430px) { .bld:disabled::after { position:static; align-self:flex-start; margin-top:auto; content:'🔒 まだ登れません（前のビルをクリア）'; font-size:11px; } .bld:disabled .lock { display:none; } }
   .bld strong { font-size:22px; } .bld em { font-style:normal; font-size:12px; letter-spacing:.2em; opacity:.8; } .bld .d { font-size:14px; color:#e2ebf5; margin-top:6px; } .bld .h { margin-top:auto; font-size:13px; color:var(--acc); font-weight:700; }
-  .bld .lock { font-size:12px; color:#ffb3b3; }
+  .bld .lock { font-size:12px; color:#ffb3b3; } .bld .ds { display:none; }
   .bld .go { position:absolute; right:10px; bottom:10px; font-size:14px; font-weight:900; color:#0a1322; background:var(--acc); padding:5px 12px; border-radius:99px; box-shadow:0 2px 8px rgba(0,0,0,.35); }   /* 232 回目の初見の指摘: どこを押せば始まるか分からない */
   .bk-how { font-size:13px; font-weight:700; color:#e6eef8; margin-left:4px; } .star-how { font-size:13px; font-weight:700; color:#ffd34a; } #hud-combo.idle { font-size:13px; font-weight:700; opacity:.8; }
   .bld .stars { font-size:15px; color:#ffd34a; font-weight:800; letter-spacing:.05em; }

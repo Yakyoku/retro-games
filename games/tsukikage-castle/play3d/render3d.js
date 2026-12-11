@@ -14,7 +14,9 @@ import { stickDir } from '../shared/input.js';
 import { vrFollowY } from './vrfollow.js';
 import { disposeModel } from './dispose.js';
 import { camFollow } from '../shared/camfollow.js';
-import { bossTell, knightStretch, knightPose, smoothPose, BOSS_DROPS, ENEMY_DROPS } from '../shared/anim.js';
+import { bossTell, knightStretch, knightPose, smoothPose, knightJoints, BOSS_DROPS, ENEMY_DROPS } from '../shared/anim.js';
+import { CapeSim } from '../shared/cape.js';
+import { tile as coreTile } from '../shared/core.js';
 import { THEMES3 } from './themes.js';
 import { LANDMARKS, groundY, landmarkBoard, LM_BOARD } from '../shared/landmarks.js';
 import { makeMaterials, MAT, buildKnight, poseKnight, buildEnemy, poseEnemy, buildBoss, poseBoss, buildWeapon, buildBone } from './models.js';
@@ -125,6 +127,28 @@ export class Renderer3D {
     this.mergeStatic(this.stageGroup);
     this.applyClip(this.stageGroup); this.applyClip(this.knight); this.applyClip(this.parts.points);
     this.vrSection = null;
+  }
+  // 3D のマントも 2D と同じ鎖（shared/cape.js の CapeSim: 1/120 秒刻み・重力と慣性・体の前へ回らない・地形の固い升目に当たる）で動かす（2026-12-11）。
+  // 以前は姿勢の角度の式（P.cape）で板を曲げるだけで、床や壁にめり込み、低い fps で揺れ方も変わらなかった。
+  // 板の各行（根元 0〜裾 1）を鎖の同じ割合の点へ置き、行の中の幅（世界での向き）は静止の形から借りる
+  capeFollow(g, p, px, py, dt) {
+    const q = this.knight.userData.parts, cm = q.cape; if (!cm) return;
+    this.knight.updateMatrixWorld(true);
+    const v = this._cv || (this._cv = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]);
+    const top = cm.localToWorld(v[0].set(0, 0, 0));
+    const J = knightJoints(this.kp || knightPose(p, this.time), 1), face = p.face;
+    const solid = (wx, wy) => coreTile(g, wx, wy) === TT.SOLID;
+    const C = (this.capeSim || (this.capeSim = new CapeSim())).step(Math.min(0.1, dt || 1 / 60), top.x, top.y, face, px + (J.sh[0] - 0.05) * face, py, this.time, solid);
+    const pos = cm.geometry.attributes.position, base = q.capeBase, n = C.length - 1;
+    for (let i = 0; i < pos.count; i++) {
+      const bx = base[i * 3], by = base[i * 3 + 1], bz = base[i * 3 + 2], k = Math.min(1, Math.max(0, -by / 0.9)) * n, j = Math.min(n - 1, Math.floor(k)), a = k - j;
+      const cx = C[j].x + (C[j + 1].x - C[j].x) * a, cy = C[j].y + (C[j + 1].y - C[j].y) * a;
+      const w0 = cm.localToWorld(v[1].set(bx, by, bz)), r0 = cm.localToWorld(v[2].set(0, by, 0)); // 幅の向き（世界）＝静止の形の点 − 行の中心
+      const out = cm.worldToLocal(v[1].set(cx + w0.x - r0.x, cy + w0.y - r0.y, w0.z));
+      pos.array[i * 3] = out.x; pos.array[i * 3 + 1] = out.y; pos.array[i * 3 + 2] = out.z;
+    }
+    pos.needsUpdate = true; cm.geometry.computeBoundingSphere();
+    this.capeOut = C;
   }
   // 動かない飾りを「材質ごとに 1 つ」へまとめて描画の回数を減らす（Quest の負荷対策）
   mergeStatic(group) {
@@ -569,6 +593,7 @@ export class Renderer3D {
     { const tr = this.app.pose; this.kp = (tr && tr.kp ? tr.pose(alpha) : null) || smoothPose(this.kp, knightPose(p, t), dt || 1 / 60, p); } // 2D と同じ描く前の補間（app が 1 歩ごとに進める PoseTrack。切り替わりで関節が飛ばない）
     poseKnight(this.knight, p, t, g.weapon, this.kp);
     { const sy = knightStretch(p), sx = 1 / Math.sqrt(sy); this.knight.scale.set(sx, sy, sx); } // 踏み切りで伸び、着地でつぶれる
+    if (p.armor) this.capeFollow(g, p, px, py, dt); else if (this.capeSim) this.capeSim.reset();
     this.knight.visible = !(p.inv > 0 && g.mode === 'play' && Math.floor(t * 20) % 2 === 0);
     if (this.secretMeshes && g.secrets) g.secrets.forEach((sc, i) => { const m = this.secretMeshes[i]; if (m) m.visible = !sc.open; });
     // 敵・ボス・弾・アイテム（ゲームの物体ごとにモデルを 1 つ。消えた物体のモデルは片付ける）

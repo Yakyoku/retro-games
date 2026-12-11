@@ -784,3 +784,22 @@ test('カメラ（横の追従）: 描くカメラは論理カメラの速さの
   assert.ok(Math.abs(res[144] - res[60]) < 3 && Math.abs(res[30] - res[60]) < 3, `fps で変わらない ${JSON.stringify(res)}`);
   for (const f of ['../play2d/render.js', '../play3d/render3d.js']) assert.match(fs.readFileSync(new URL(f, import.meta.url), 'utf8'), /this\.cam = camFollow\(this\.cam, cx, cy, dt\)/, `${f} は共通のばねを使う`);
 });
+
+test('揺れ物（3D のマント・羽根）: 3D のマントも 2D と同じ鎖（CapeSim、地形に当たる）で動かし、2D の羽根のばねは決まった刻みで fps によらない', async () => {
+  const fs = await import('node:fs');
+  const r3 = fs.readFileSync(new URL('../play3d/render3d.js', import.meta.url), 'utf8');
+  assert.match(r3, /import \{ CapeSim \} from '\.\.\/shared\/cape\.js'/);
+  assert.match(r3, /capeFollow\(g, p, px, py, dt\) \{[\s\S]*?new CapeSim\(\)\)\)\.step\([^\n]*solid\)/, '3D のマントは CapeSim を地形の判定つきで進める');
+  assert.match(r3, /if \(p\.armor\) this\.capeFollow\(g, p, px, py, dt\)/, '鎧のある間、毎コマ（姿勢を置いた後）に呼ぶ');
+  const r2 = fs.readFileSync(new URL('../play2d/render.js', import.meta.url), 'utf8');
+  assert.match(r2, /while \(this\.plAcc >= 1 \/ 240\)/, '羽根のばねは 1/240 秒刻み');
+  // 羽根のばね（render.js と同じ式）を fps ごとに回して、同じ時刻の角度が揃うことを確かめる
+  const run = (fps) => { const o = { A: 0, V: 0, O: 0, acc: 0 }; const out = new Map(); for (let f = 1; f <= fps * 1.5; f++) { const t = f / fps, want = -0.3 * Math.sin(2 * Math.PI * 1.5 * t); // 走る速さで変わる引き（なめらかな入力）
+    o.acc = Math.min(0.1, o.acc + 1 / fps); while (o.acc >= 1 / 240) { o.acc -= 1 / 240; o.O = o.A; o.V += ((want - o.A) * 160 - o.V * 9) / 240; o.A += o.V / 240; }
+    out.set(Math.round(t * 1000), o.O + (o.A - o.O) * o.acc * 240); } return out; };
+  // 以前の式（コマごとに 1 回、dt は 0.05 で頭打ち）
+  const runOld = (fps) => { let A = 0, V = 0; const out = new Map(); for (let f = 1; f <= fps * 1.5; f++) { const t = f / fps, want = -0.3 * Math.sin(2 * Math.PI * 1.5 * t), dt = Math.min(0.05, 1 / fps); V += ((want - A) * 160 - V * 9) * dt; A += V * dt; out.set(Math.round(t * 1000), A); } return out; };
+  const diff = (R) => { const a = R(60); let w = 0; for (const fps of [30, 144, 20]) for (const [ms, v] of R(fps)) if (a.has(ms)) w = Math.max(w, Math.abs(v - a.get(ms))); return w; };
+  const now = diff(run), old = diff(runOld);
+  assert.ok(now < 0.08 && now < old * 0.5, `羽根の角度の 60fps との差 ${now.toFixed(3)} rad（以前の式 ${old.toFixed(3)}）。残りは入力をコマごとに取る分`);
+});

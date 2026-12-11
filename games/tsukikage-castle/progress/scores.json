@@ -1,6 +1,6 @@
 {
   "game": "月影の魔城",
-  "updated": "2026-12-10T23:24:15Z",
+  "updated": "2026-12-11T00:26:42Z",
   "method": "headless Chromium（Playwright・GPU なしの描画）で公開物と同じビルドを開き、キーボードで実際に遊び（右へ進みながら跳ぶ・投げる 20 秒）、6 ステージ・ボス戦・iPad 相当の画面・3D 版を撮影して確かめた。自動テスト 21 件も毎回実行する。",
   "criteria": [
     {
@@ -124,7 +124,7 @@
       "name": "動き",
       "desc": "騎士と敵の動きを 32 の観点で実測して採点（足の位置の記録・グラフ・連続撮影）。点数は対象外を除いた平均の切り捨て",
       "score": 9,
-      "reason": "対象外 7 観点を除く 25 観点の平均 9.08。10 点は足音タイミング・カメラの 2 観点、ほか 9 点。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・stop-steps・land-run・hit-dir・run-stride・land-idle・boss-gait・emotes-armor・pickup-grab・enemy-quirk・hit-knock・beast-joints・floor-steps・cam-follow",
+      "reason": "対象外 7 観点を除く 25 観点の平均 9.12。10 点は足音タイミング・カメラ・揺れ物の 3 観点、ほか 9 点。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・stop-steps・land-run・hit-dir・run-stride・land-idle・boss-gait・emotes-armor・pickup-grab・enemy-quirk・hit-knock・beast-joints・floor-steps・cam-follow・cape-3d",
       "plan": [
         "牙獣の肩甲骨・骨盤の回転と駆け足の背骨の曲がり",
         "10 点へ: 各観点の残りの差（各 reason の「残り」）を一つずつ詰める"
@@ -245,8 +245,8 @@
         },
         {
           "name": "揺れ物",
-          "score": 9,
-          "reason": "マント（7 点の鎖）の計算を shared/cape.js の CapeSim に分け、1/120 秒の決まった刻みで進める（付け根は前のコマから今のコマへ直線で割り振り、刻みの残りは付け根の動いた分だけ鎖ごとずらす）。前の作りは画面のコマごとに 1 回で減衰もコマごとだったため fps で揺れ方が変わり、30fps で平均 29cm・144fps で平均 42cm ずれていた → 今は平均 3cm（着地の直後だけ最大 20cm 台）。地形の固い升目（床・背中の壁・天井）にめり込まないよう、いちばん近い面へ押し出して面に沿って滑らせる。tests/movement.test.js「揺れ物」、cape-sim。兜の羽根はばね。残り: 3D のマントは角度の式のままで地形との当たりがない、羽根のばねはコマごとの計算"
+          "score": 10,
+          "reason": "マント（7 点の鎖）の計算を shared/cape.js の CapeSim に分け、1/120 秒の決まった刻みで進める（付け根は前のコマから今のコマへ直線で割り振り、刻みの残りは付け根の動いた分だけ鎖ごとずらす）。前の作りは画面のコマごとに 1 回で減衰もコマごとだったため fps で揺れ方が変わり、30fps で平均 29cm・144fps で平均 42cm ずれていた → 今は平均 3cm（着地の直後だけ最大 20cm 台）。地形の固い升目（床・背中の壁・天井）にめり込まないよう、いちばん近い面へ押し出して面に沿って滑らせる。tests/movement.test.js「揺れ物」、cape-sim。兜の羽根はばね。3D のマントも同じ CapeSim（1/120 秒刻み・地形の固い升目に当たる）で動かし、板の各行を鎖の同じ割合の点へ置く（幅の向きは静止の形から借りる。以前は姿勢の角度の式で曲げるだけ）。2D の羽根のばねも 1/240 秒刻み＋補間にして、20・30・144fps と 60fps の角度の差 0.177→0.068rad（残りは入力をコマごとに取る分）。tests の「揺れ物（3D のマント・羽根）」、cape-3d に待機・走り・跳び・止まりの近写し"
         },
         {
           "name": "物とのやりとり",
@@ -287,7 +287,7 @@
         {
           "name": "低スペック",
           "score": 9,
-          "reason": "騎士の描く前の補間を画面のコマごとから、ゲームの 1 歩（60Hz）ごとに変えた（anim.js の PoseTrack。app.js が step の直後に tick、2D・3D は位置と同じ alpha で前後の歩の間を取る）。前の描き方は 20fps で目標を 1 コマ早く追って関節が最大 45cm ずれ、0.05 秒より長いコマ（15fps）は補間が遅れていた。今は 30・20・15fps でも 60fps と 0.5cm 以内、144fps では 1 コマの動きが 60fps の約 60/144（tests/movement.test.js「低スペック」、low-fps に 20・15fps の手の高さ）。ブラウザで requestAnimationFrame を 20・15fps に間引いて 2D・3D とも動作を確かめた。残り: マント・羽根・カメラはまだ画面のコマごとの計算、実機の遅い端末は未確認"
+          "reason": "騎士の描く前の補間を画面のコマごとから、ゲームの 1 歩（60Hz）ごとに変えた（anim.js の PoseTrack。app.js が step の直後に tick、2D・3D は位置と同じ alpha で前後の歩の間を取る）。前の描き方は 20fps で目標を 1 コマ早く追って関節が最大 45cm ずれ、0.05 秒より長いコマ（15fps）は補間が遅れていた。今は 30・20・15fps でも 60fps と 0.5cm 以内、144fps では 1 コマの動きが 60fps の約 60/144（tests/movement.test.js「低スペック」、low-fps に 20・15fps の手の高さ）。ブラウザで requestAnimationFrame を 20・15fps に間引いて 2D・3D とも動作を確かめた。マント（2D・3D）・羽根・カメラも決まった刻みで進めるようにした（cape-3d・cam-follow）。残り: 実機の遅い端末は未確認（人の確認待ち）"
         },
         {
           "name": "四足",
@@ -306,7 +306,7 @@
           "reason": "泳ぎがない（水は落ちると死ぬ）。空を飛ぶのは夜魔だけで、羽ばたきは別の観点で見る"
         }
       ],
-      "updated": "2026-12-10T23:24:15Z"
+      "updated": "2026-12-11T00:26:42Z"
     }
   ],
   "weekend": [
@@ -3652,6 +3652,24 @@
     {
       "at": "2026-12-10T23:24:15Z",
       "note": "動き: 3D の通常画面のカメラにも 2D と同じばね（共通の camfollow、fps によらない）を入れ、横の加速度の跳び（最大 85→28u/s²）を丸めた。カメラ 9→10、平均 9.08 で 9 のまま",
+      "scores": {
+        "character": 10,
+        "art": 10,
+        "feel": 10,
+        "motion": 10,
+        "level": 10,
+        "enemies": 10,
+        "sound": 8,
+        "ui": 10,
+        "input": 10,
+        "vr": 9,
+        "perf": 9,
+        "movement": 9
+      }
+    },
+    {
+      "at": "2026-12-11T00:26:42Z",
+      "note": "動き: 3D のマントも 2D と同じ鎖の物理（地形に当たる）で動かし、2D の羽根のばねを決まった刻みに。揺れ物 9→10、平均 9.12 で 9 のまま",
       "scores": {
         "character": 10,
         "art": 10,

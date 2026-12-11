@@ -984,7 +984,10 @@ export class Renderer2D {
     // 走り出しの前傾・急停止の後傾は knightPose（2D・3D 共通）
     // 羽根: 速度に引かれて後ろへなびき、ばねで戻る（少し揺れが残る）
     const want = -(p.vx * p.face) * 0.05 - p.vy * 0.025;
-    this.plV = (this.plV || 0) + ((want - (this.plA || 0)) * 160 - (this.plV || 0) * 9) * dt; this.plA = (this.plA || 0) + this.plV * dt;
+    // 1/240 秒刻みで進め、刻みの間は前後を補間する（以前は画面のコマごと 1 回で、fps で揺れ方が変わった。2026-12-11）
+    this.plAcc = Math.min(0.1, (this.plAcc || 0) + (this.lastDt || 1 / 60));
+    while (this.plAcc >= 1 / 240) { this.plAcc -= 1 / 240; this.plO = this.plA || 0; this.plV = (this.plV || 0) + ((want - (this.plA || 0)) * 160 - (this.plV || 0) * 9) / 240; this.plA = (this.plA || 0) + this.plV / 240; }
+    const plume = (this.plO ?? this.plA ?? 0) + ((this.plA || 0) - (this.plO ?? this.plA ?? 0)) * this.plAcc * 240;
     // マント: 肩から 7 点の鎖。重力・慣性・風で揺れ、体の前には回らない
     const J = knightJoints(P, 1), face = p.face;
     const ax = x + (J.sh[0] - 0.12) * face, ay = y + J.sh[1] + 0.02;
@@ -996,7 +999,7 @@ export class Renderer2D {
     this.stepI = stepI;
     if (p.turnT > 0 && !this.turning && p.ground) this.dust(x, y, 4);
     this.turning = p.turnT > 0;
-    return { pose: P, plume: this.plA, cape: C.map((c) => [(c.x - x) * face, c.y - y]) };
+    return { pose: P, plume, cape: C.map((c) => [(c.x - x) * face, c.y - y]) };
   }
   shadow(ctx, g, x, y, r) {
     const sy = surfaceBelow(g, x, y + 0.05, 10);

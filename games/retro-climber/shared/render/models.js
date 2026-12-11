@@ -42,7 +42,9 @@ const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 // ばねで追いかける（臨界減衰の 2 次。角度だけでなく速さも続くので、状態が切り替わった 1 フレームで手足が飛ばない）。
 // k は 1 次の damp と同じくらいの速さになるよう ω = 1.6k。刻みは 1/240 秒以下に分けて安定させる
 // maxA: 加速度の上限（関節は rad/s²）。硬いばねは目標が大きく変わった最初のフレームで急に速さが付き、手足が「飛んで」見えるため
-const JOINT_MAX_ACC = 450;   // 関節の角加速度の上限（rad/s²）。手先 0.35m で 1 フレームの速さの変化が約 4cm/フレームに収まる
+const JOINT_MAX_ACC = 450;
+const NO_ARMJ = new Set();
+const ARM_MAX_ACC = 220;   // 腕（肩・ひじ）は低め: 肩とひじの加速度が手先で足し合わされ、手が 1 フレームで 4cm 超ずれていた（motion-check の transitions）   // 関節の角加速度の上限（rad/s²）。手先 0.35m で 1 フレームの速さの変化が約 4cm/フレームに収まる
 function spring(o, key, target, k, dt, maxA = Infinity) {
   const vk = '_v' + key, w = 1.6 * k; let x = o[key], v = o[vk] || 0;
   const n = Math.max(1, Math.ceil(dt * 240)), h = dt / n;
@@ -429,7 +431,7 @@ export function poseHero(h, s, dt) {
     // はしごの上端から体を引き上げる: しゃがんで前かがみ、両手で足場を押す → 伸び上がる
     // （関節は減衰で追いかける。前は角度を直接入れていて、はしごから引き上げに移る 1 フレームで手足が大きく飛んでいた）
     // 引き上げ: しゃがみの深さは 0 から始めて山なりに（前ははしごから移った 1 フレーム目に最深の目標へ飛び、腰が 15cm 跳ねた）
-    if (s.pullT > 0) { const k = Math.sin(Math.PI * Math.min(1, (1 - s.pullT / 0.2) * 1.6 + 0.15)) * 0.95 + 0.05; bodyY -= 0.14 * k; set(u.torso, 0.55 * k, 0, 0, 24); for (const a of A) { set(a.sh, -0.9 * k, 0, a.s * 0.12, 20); set(a.el, -0.2, 0, 0, 20); } for (const l of L) { set(l.hp, -0.9 * k, 0, 0, 24); set(l.kn, 1.3 * k, 0, 0, 24); } }
+    if (s.pullT > 0) { const k = Math.sin(Math.PI * Math.min(1, (1 - s.pullT / 0.2) * 1.6 + 0.04)) * 0.95 + 0.05; bodyY -= 0.14 * k; set(u.torso, 0.55 * k, 0, 0, 24); for (const a of A) { set(a.sh, -0.9 * k, 0, a.s * 0.12, 20); set(a.el, -0.2, 0, 0, 20); } for (const l of L) { set(l.hp, -0.9 * k, 0, 0, 24); set(l.kn, 1.3 * k, 0, 0, 24); } }
     // ハンマーを振る: 振りかぶり（予備動作）→ 振り下ろし
     if (s.swingT > 0) {
       const k = 1 - s.swingT / 0.22; const R = near;
@@ -503,9 +505,11 @@ export function poseHero(h, s, dt) {
   if (bonk > 0) { set(u.head, 0.5 * bonk, 0, Math.sin(t * 37) * 0.12 * bonk, 34); set(u.torso, 0.22 * bonk, 0, 0, 30);
     for (const ar of A) { set(ar.sh, (tgt.get(ar.sh)?.[0] ?? ar.sh.rotation.x) - 0.5 * bonk, 0, ar.s * (0.15 + 0.5 * bonk), 30); set(ar.el, -1.2 * bonk, 0, 0, 30); }   // 肩をすくめ、両ひじを曲げて頭をかばう
   }
+  u.climbT = s.state === 'climb' ? (u.climbT || 0) + dt : 0;
+  const armJ = (s.state === 'climb' && u.climbT > 0.25) || s.hammer > 0 || s.swingT > 0 || u.whiffT > 0 ? NO_ARMJ : u._armJ || (u._armJ = new Set(A.flatMap((a) => [a.sh, a.el])));   // はしご（つかんで 0.25 秒後から横木を握って留まる）・ハンマーは元の上限
   for (const [j, [x, y, z, k, d]] of tgt) for (const [a, v] of [['x', x], ['y', y], ['z', z]]) {
-    if (d) { const o = j.rotation[a], pv = j.rotation['_v' + a] || 0; let nv = dt > 0 ? (damp(o, v, k, dt) - o) / dt : 0; const am = d > 2 ? d : JOINT_MAX_ACC; nv = Math.max(pv - am * dt, Math.min(pv + am * dt, nv)); j.rotation[a] = o + nv * dt; j.rotation['_v' + a] = nv; }   // 1 次の追従でも加速度の上限を守る（歩き出しの 1 フレーム目に脚が飛ばない）
-    else spring(j.rotation, a, v, k, dt, JOINT_MAX_ACC);
+    if (d) { const o = j.rotation[a], pv = j.rotation['_v' + a] || 0; let nv = dt > 0 ? (damp(o, v, k, dt) - o) / dt : 0; const am = d > 2 ? d : armJ.has(j) ? ARM_MAX_ACC : JOINT_MAX_ACC; nv = Math.max(pv - am * dt, Math.min(pv + am * dt, nv)); j.rotation[a] = o + nv * dt; j.rotation['_v' + a] = nv; }   // 1 次の追従でも加速度の上限を守る（歩き出しの 1 フレーム目に脚が飛ばない）
+    else spring(j.rotation, a, v, k, dt, armJ.has(j) ? ARM_MAX_ACC : JOINT_MAX_ACC);
   }
   // 空振りで床を打った手のしびれ: 手首を細かく震わせる（関節のばねを通すと震えがならされて消えるので、手に直接入れる）
   { const nh = near; const wk = u.whiffT > 0 ? Math.min(1, u.whiffT / 0.2) : 0; for (const a of A) a.hand.rotation.x = a === nh ? Math.sin(t * 75) * 0.22 * wk : 0; }

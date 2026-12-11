@@ -88,7 +88,7 @@ const res = await page.evaluate(async () => {
     }
     jumps.sort((a, b) => b.cm - a.cm);
     // 0.95m の主人公で、1 フレームの動きが前のフレームから 4cm（人の大きさなら約 7cm）を超えて変わったら「飛び」
-    out.transitions = { worst: jumps.slice(0, 5), pops: jumps.filter((j) => j.cm > 4).length, pops8: jumps.filter((j) => j.cm > 8).length, popStates: [...new Set(jumps.filter((j) => j.cm > 4).map((j) => j.name))] }; }
+    out.transitions = { worst: jumps.slice(0, 5), pops: jumps.filter((j) => j.cm > 4).length, pops8: jumps.filter((j) => j.cm > 8).length, popStates: [...new Set(jumps.filter((j) => j.cm > 4).map((j) => j.name))], popsByState: jumps.filter((j) => j.cm > 4).reduce((o, j) => { o[j.name] = (o[j.name] || 0) + 1; return o; }, {}) }; }
   // ---- 5. ジャンプ: 論理で跳ばせ、高さの 2 階差（加速度）が一定か、予備動作のフレーム、着地の沈み込み
   { const g = core.createGame({ stage: 0, difficulty: 'easy', seed: 1 }); g.phase = 'play'; g.barrels.length = 0; if (g.boss) g.boss.timer = 1e9;
     for (let i = 0; i < 30; i++) core.step(g, {});

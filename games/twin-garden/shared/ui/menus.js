@@ -27,6 +27,16 @@ export function keysSub(dev) {
   return '[項目|こうもく]を[選|えら]んで、[新|あたら]しいキーを[押|お]す（Escで[取消|とりけし]）';
 }
 
+// 遊び方の最後の行（メニューと一時停止の操作）。指の端末ではキーの名前ではなく画面の「Ⅱ」とタッチを案内する
+export function howtoKeysLine(dev, pad, vr = false) {
+  const ok = (pad && pad.ok) || 'A', back = (pad && pad.back) || 'B', pause = (pad && pad.pause) || 'START';
+  // 3D／VR の版には指で動かす仕組み（2D の touch.js）が無い
+  if (dev === 'touch' && vr) return '[立体|りったい]の[版|ばん]はキーボードかゲームパッドで[遊|あそ]ぶ。メニューは[項目|こうもく]をタッチ';
+  if (dev === 'touch') return '[遊|あそ]ぶ[間|あいだ]は[画面|がめん]の「Ⅱ」で[一時停止|いちじていし]。メニューは[項目|こうもく]をタッチ';
+  if (dev === 'pad') return `${ok}：[決定|けってい]　${back}：[戻|もど]る　${pause}：[一時停止|いちじていし]`;
+  return 'Enter：[決定|けってい]　Esc：[一時停止|いちじていし]・[戻|もど]る　ゲームパッドだけでも[全部|ぜんぶ][操作|そうさ]できます';
+}
+
 export function pauseHowLines(app, kr, kb) {
   const dev = app.input && app.input.lastDevice;
   if (dev === 'touch') return ['[画面|がめん]の[左|ひだり]の[指|ゆび]で[赤|あか]、[右|みぎ]の[指|ゆび]で[青|あお]を[動|うご]かす'];
@@ -142,6 +152,8 @@ export function buildMenu(app, id) {
         'のこり3[匹|びき]になると、キノコの[子|こ]が「あつまれ〜」と1か[所|しょ]に[集|あつ]まる。まとめて[囲|かこ]もう',
         '[囲|かこ]めそうになると[形|かたち]がうすく[光|ひか]る。「×[数|かず]」は、いま[閉|と]じたら[捕|つか]まる[数|かず]',
         'ラインがからまったら、[赤|あか]と[青|あお]をくっつけるとほどける',
+        // 画面で遊ぶ 3D（VR の外）だけ、キー・パッド・指の操作を案内する
+        ...(app.inXR ? [] : [howtoKeysLine(app.input && app.input.lastDevice, app.input && app.input.padNames ? app.input.padNames() : null, vr)]),
       ] : [
         '[赤|あか]い[丸|まる]のアカネと、[青|あお]い[四角|しかく]のソラ。ふたりをつなぐラインで[庭|にわ]の[仲間|なかま]を[囲|かこ]もう',
         `[赤|あか]：${kr}・[左|ひだり]スティック・[画面|がめん]の[左半分|ひだりはんぶん]　[青|あお]：${kb}・[右|みぎ]スティック・[画面|がめん]の[右半分|みぎはんぶん]`,
@@ -154,7 +166,7 @@ export function buildMenu(app, id) {
         'ラインがからまったら、[赤|あか]と[青|あお]をくっつけるとほどける',
         '[植物|しょくぶつ]を[囲|かこ]むとエネルギー[回復|かいふく]。150まで[貯|た]めると8[秒|びょう][無敵|むてき]',
         '[大|おお]きく[囲|かこ]むと「？」で[宝|たから]のありかを[教|おし]えてくれる。[小|ちい]さく[囲|かこ]むと[宝箱|たからばこ]、[出|で]てきた6つを[集|あつ]めるとボーナス',
-        'Enter：[決定|けってい]　Esc：[一時停止|いちじていし]・[戻|もど]る　ゲームパッドだけでも[全部|ぜんぶ][操作|そうさ]できます',
+        howtoKeysLine(app.input && app.input.lastDevice, app.input && app.input.padNames ? app.input.padNames() : null, vr),
       ],
       items: [{ label: '[戻|もど]る', act: () => app.openMenu('title') }],
     };

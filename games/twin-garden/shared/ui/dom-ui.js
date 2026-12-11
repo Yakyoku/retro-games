@@ -44,6 +44,19 @@ function rubyRaw(s) {
   return out + esc(s.slice(last));
 }
 
+/**
+ * メニューの下の操作の案内。最後に使った道具（input.lastDevice）の分だけ出す（指の端末にキーの名前を見せない）。
+ * まだ何も使っていなければキーとパッドの両方。←→ は調整できる項目があるメニューだけ
+ */
+export function menuKeysHint(dev, pad, hasAdj, hasSlider = false) {
+  // 指: 項目を押すと決定（オン／オフは切り替わる）。数の項目（スライダー）は行の左半分で減らす・右半分で増やす
+  if (dev === 'touch') return hasSlider ? '[項目|こうもく]をタッチ。[数|かず]は[左側|ひだりがわ]で[減|へ]らす・[右側|みぎがわ]で[増|ふ]やす' : '[項目|こうもく]をタッチして[決定|けってい]';
+  const adj = hasAdj ? '　←→：[調整|ちょうせい]' : '';
+  if (dev === 'pad') return `[十字|じゅうじ]キー：[選|えら]ぶ${adj}　${pad.ok}：[決定|けってい]　${pad.back}：[戻|もど]る`;
+  if (dev === 'key') return `↑↓：[選|えら]ぶ${adj}　Enter：[決定|けってい]　Esc：[戻|もど]る`;
+  return `↑↓：[選|えら]ぶ${adj}　Enter / ${pad.ok}：[決定|けってい]　Esc / ${pad.back}：[戻|もど]る`;
+}
+
 export class DomUI {
   constructor(root) {
     this.root = root;
@@ -89,7 +102,7 @@ export class DomUI {
       ${def.lines ? `<div class="lines">${def.lines.map((l) => `<p>${ruby(l)}</p>`).join('')}</div>` : ''}
       <ul class="items" role="menu" aria-labelledby="menu-title">${items}</ul>
       ${def.note ? `<p class="note">${ruby(def.note)}</p>` : ''}
-      <p class="keys">${ruby(`↑↓：[選|えら]ぶ　←→：[調整|ちょうせい]　Enter / ${pad.ok}：[決定|けってい]　Esc / ${pad.back}：[戻|もど]る`)}</p>
+      <p class="keys">${ruby(menuKeysHint(app.input.lastDevice, pad, def.items.some((it) => it.adj), def.items.some((it) => it.kind === 'slider')))}</p>
       ${def.id === 'title' ? `<p class="made">MADE WITH CLAUDE ・ ${ruby('リブルラブルの「ラインで[囲|かこ]む」[遊|あそ]びを[参考|さんこう]にしたファンメイドの[作品|さくひん]です（[公式|こうしき][作品|さくひん]ではありません）')}</p>` : ''}`;
     for (const li of this.panel.querySelectorAll('.mi')) {
       const i = +li.dataset.i;

@@ -471,6 +471,13 @@ class App {
         /* 268 回目: ひとやすみの床に立つと体が壁から 1m 手前（カメラに近い所）に出て、画面の下で上半身が切れていた → 床に立っている間は注視点を下げる */
         if (!menu && G && G.state === 'play') { const c = G.climber, on = c.body.y > 4 && c.grounded(); this.standT = Math.max(0, Math.min(1, (this.standT || 0) + (on ? dt / 0.4 : -dt / 0.4))); } else this.standT = 0;
         if (this.standT > 0 && !(this.vistaT > 0)) { const u = this.standT; vo = V(0.95, 0.35 + 0.15 * u, 3.7 + 0.5 * u); vl = V(0, 0.85 - 0.75 * u, 0); }
+        /* 282 回目: 初見 2 人とも「5m と 24m が同じ絵で高さを感じない」→ 壁にぶら下がって（両手でつかんで）2.5 秒止まっていたら、カメラを 1.6 秒かけて上と後ろへ引き、壁ぞいに足もとを見下ろす（地上 8m より上。
+           落下物・カモメ・閉まる窓が近いときは出さない＝上の予告を隠さない）。窓が遠くへ小さく並び、高い所にいることが画面から分かる。動き出すと 0.35 秒で戻す */
+        if (!menu && G && G.state === 'play' && !this.paused && !(this.vistaT > 0)) { const c = G.climber, hz = G.hz, by = c.body.y;
+          const calm = !hz.items.some((it) => Math.abs(it.x - c.body.x) < 2.5 && it.y > by - 1) && !hz.birds.some((q) => q.phase === 'warn' || (q.phase === 'fly' && Math.abs(q.y - by) < 3)) && !hz.win.some((w, i) => w.active && w.state === 'closing' && Math.abs(G.b.windows[i].y - by) < 3 && Math.abs(G.b.windows[i].x - c.body.x) < 2.5);
+          const hang = by > 8 && !c.grounded() && c.hands.L.hold != null && c.hands.R.hold != null && !c.hands.L.reach && !c.hands.R.reach && this.idle > 2.5 && calm;
+          this.downT = Math.max(0, Math.min(1, (this.downT || 0) + (hang ? dt / 1.6 : -dt / 0.35))); } else this.downT = 0;
+        if (this.downT > 0) { const u = this.downT * this.downT * (3 - 2 * this.downT); vo = V(0.95 + 0.6 * u, 0.35 + 1.6 * u, 3.7 + 1.6 * u); vl = V(0.3 * u, 0.85 - 4.2 * u, 0); }
         if (this.vistaT > 0) { const u = this.vistaT * this.vistaT * (3 - 2 * this.vistaT); const sd = -1; vo = V(0.95 + sd * 2.2 * u, 0.35 + 1.9 * u, 3.7 + 4.3 * u); vl = V(sd * 2.4 * u, 0.85 - 2.0 * u, 0); }   /* 少し見下ろして、足もとの深さと遠くの街並みを入れる */   /* 左の壁の端へ寄せて、ビルの外（街・空）が画面の横に入るように（右は隣のビルの横の壁が近く、縞だけが大きく映った） */
         this.world.updateFlatCamera(dt, interp.body, !menu && this.clearCam(G) || { offset: vo, lookOffset: vl });
         /* 通常画面でも「聞く人」を主人公のそば（壁から 1.6m 手前）に追従させる。これまでは地面の原点に置いたままで、登った高さによって効果音の大きさが変わっていた（実測で 4〜6dB） */

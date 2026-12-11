@@ -339,8 +339,19 @@ export class BuildingView {
     // 入口の庇（開始位置の 2 列横。登る視界をふさがない）
     const canopy = new THREE.Mesh(bevelBox(2.6, 0.1, 1.0, 0.02), new THREE.MeshStandardMaterial({ color: 0x2f3a44, metalness: 0.6, roughness: 0.4, envMap }));
     canopy.position.set(cx + 3.4, 2.5, 0.5); canopy.castShadow = true; g.add(canopy);
-    const sw = new THREE.Mesh(new THREE.BoxGeometry(b.cols * COL_W + 8, 0.15, 4), new THREE.MeshStandardMaterial({ color: 0xa9a59c, roughness: 0.85 }));
+    /* 314 回目: 前の歩道が模様のない灰色の箱で、見下ろすと「急に安っぽい平面」に見えた（初見 2 人の共通の中）→ 30cm 角の敷石（目地・1 枚ごとの色むら・汚れ）、
+       建物の際の黄色い点字ブロックの列、車道側の縁石を入れる。地面に置く板は少し浮かせて重なりのちらつきを避ける */
+    const SWW = b.cols * COL_W + 8, pave = makeTextTexture((c, w, h) => { const n = 8, u = w / n; let k = 7;
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { k = (k * 16807) % 2147483647; const v = 158 + (k % 28) - 14 + ((i + j) % 2 ? 6 : 0); c.fillStyle = `rgb(${v + 6},${v + 2},${v - 6})`; c.fillRect(i * u, j * u, u, u); }
+      c.strokeStyle = 'rgba(70,66,60,0.55)'; c.lineWidth = 3; for (let i = 0; i <= n; i++) { c.beginPath(); c.moveTo(i * u, 0); c.lineTo(i * u, h); c.stroke(); c.beginPath(); c.moveTo(0, i * u); c.lineTo(w, i * u); c.stroke(); }
+      for (let m = 0; m < 14; m++) { k = (k * 16807) % 2147483647; const x = k % w; k = (k * 16807) % 2147483647; const y = k % h, r = 6 + (k % 22); const gr = c.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(60,55,50,0.18)'); gr.addColorStop(1, 'rgba(60,55,50,0)'); c.fillStyle = gr; c.fillRect(x - r, y - r, r * 2, r * 2); } }, 256, 256).tex;
+    pave.wrapS = pave.wrapT = THREE.RepeatWrapping; pave.repeat.set(SWW / 2.4, 4 / 2.4);
+    const sw = new THREE.Mesh(new THREE.BoxGeometry(SWW, 0.15, 4), new THREE.MeshStandardMaterial({ map: pave, roughness: 0.85 }));
     sw.position.set(0, 0.075 - 0.15, 2); sw.receiveShadow = true; g.add(sw);
+    const tact = makeTextTexture((c, w, h) => { c.fillStyle = '#e8b81e'; c.fillRect(0, 0, w, h); c.fillStyle = '#c99a0e'; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { c.beginPath(); c.arc((i + 0.5) * w / 4, (j + 0.5) * h / 4, w / 16, 0, Math.PI * 2); c.fill(); } c.strokeStyle = 'rgba(90,70,10,0.6)'; c.lineWidth = 2; c.strokeRect(0, 0, w, h); }, 64, 64).tex;
+    tact.wrapS = THREE.RepeatWrapping; tact.repeat.set(SWW / 0.3, 1);
+    const strip = new THREE.Mesh(new THREE.PlaneGeometry(SWW, 0.3), new THREE.MeshStandardMaterial({ map: tact, roughness: 0.7 })); strip.rotation.x = -Math.PI / 2; strip.position.set(0, 0.004, 0.75); strip.receiveShadow = true; g.add(strip);
+    const curb = new THREE.Mesh(new THREE.BoxGeometry(SWW, 0.2, 0.22), new THREE.MeshStandardMaterial({ color: 0xc8c6c0, roughness: 0.8 })); curb.position.set(0, -0.07, 3.92); curb.receiveShadow = true; g.add(curb);
     return g;
   }
   // 装飾（項目 13〜17）。保持点のある面には置かず、建物の外側の端・屋上・帯の上だけに置く

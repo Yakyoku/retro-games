@@ -154,6 +154,15 @@ function makeFacadeMaterial(theme, s) {
           float fxo = smoothstep(0.07 - aa.x, 0.07 + aa.x, f.x) * (1.0 - smoothstep(0.93 - aa.x, 0.93 + aa.x, f.x));
           float fyo = smoothstep(0.19 - aa.y, 0.19 + aa.y, f.y) * (1.0 - smoothstep(0.87 - aa.y, 0.87 + aa.y, f.y));
           float frame = style < 0.33 ? clamp(fxo * fyo - wx * wy, 0.0, 1.0) : 0.0;
+          /* 291 回目: 近くの両隣のビルの窓が一面の空色の板に見えた（初見 2 人「遠景・隣のビルがのっぺり」）→ 近くでは窓の中央の方立て・上の欄間の桟と、
+             窓ごとに下ろし具合の違うブラインド（羽根の縞つき）を描く。遠くでは平均にとける */
+          { float mul = 1.0 - smoothstep(0.01, 0.01 + aa.x, abs(f.x - 0.5)), trn = 1.0 - smoothstep(0.008, 0.008 + aa.y, abs(f.y - 0.68));
+            float r3 = h(id + vec2(sI * 7.0 + 3.0, sI * 2.0 + 11.0)), blH = mix(0.8, 0.3, r3 * r3);
+            float sl = fract(f.y * cell.y * 9.0), sw = fwidth(f.y * cell.y * 9.0);
+            float blind = step(0.4, r1) * smoothstep(blH - aa.y, blH + aa.y, f.y) * mix(0.78 + 0.22 * smoothstep(0.35 - sw, 0.35 + sw, sl), 0.9, clamp(sw * 2.0, 0.0, 1.0));
+            vec3 blc = mix(vec3(0.86, 0.84, 0.79), mix(vec3(0.62, 0.68, 0.74), vec3(0.78, 0.7, 0.58), step(0.5, r3)), step(0.72, r2));
+            glass = mix(glass, blc * (uAmb * 1.25 + uSun * 0.35 + glow * 1.5), blind * nearK * 0.9);
+            glass = mix(glass, vec3(0.2, 0.22, 0.25) * (uAmb + uSun * diff + glow), max(mul, trn) * nearK * 0.9); }
           wall *= mix(1.0, 0.84 + 0.3 * h(id * 1.7 + vec2(sI * 2.0, sI)), nearK * 0.7);
           wall *= 1.0 - nearK * (0.3 * band + 0.5 * frame);
           wall *= 1.0 - nearK * 0.16 * h(vec2(floor(u * 2.5), sI)) * (1.0 - f.y);

@@ -10,6 +10,7 @@ export function makeInteriorMaterial({ winW, winH, sillH, theme }) {
       uWarm: { value: new THREE.Color(night ? 0xffbf78 : dusk ? 0xffd09a : 0xfff0d8).multiplyScalar(night ? 1.5 : dusk ? 1.2 : 1) },
       uFogColor: { value: new THREE.Color(0x9fb4c8) }, uFogDensity: { value: 0.0 },
       uTime: { value: 0 },
+      uBlind: { value: theme === 'tower' ? 1 : 0 },   // 229 回目: 超高層ビル（事務所）はカーテンでなく横型のブラインド
     },
     vertexShader: /* glsl */`
       attribute vec4 aRoom; // x=種(0-1) y=照明(0/1) z=カーテン(0-1) w=模様
@@ -30,7 +31,7 @@ export function makeInteriorMaterial({ winW, winH, sillH, theme }) {
         vDeep = projectionMatrix * viewMatrix * (m * vec4(vCam + (position - vCam) * sd, 1.0));
       }`,
     fragmentShader: /* glsl */`
-      uniform float uDay; uniform vec3 uWarm; uniform vec3 uFogColor; uniform float uFogDensity; uniform float uTime;
+      uniform float uDay; uniform vec3 uWarm; uniform vec3 uFogColor; uniform float uFogDensity; uniform float uTime; uniform float uBlind;
       varying vec3 vLocal; varying vec3 vCam; varying vec4 vRoom; varying float vDist; varying vec4 vDeep;
       const float W = ${winW.toFixed(3)}; const float H = ${winH.toFixed(3)}; const float SILL = ${sillH.toFixed(3)};
       vec3 pal(float t) { return 0.55 + 0.35 * cos(6.2831 * (vec3(0.0, 0.33, 0.67) + t)); }
@@ -98,7 +99,17 @@ export function makeInteriorMaterial({ winW, winH, sillH, theme }) {
         // カーテン: 窓のすぐ奥（z=-0.18）の布。左右から閉じる量は部屋ごと。ひだの陰影つき
         float tc = (-0.18 - ro.z) / rd.z; vec3 pc = ro + rd * tc;
         float open = mix(0.15, 0.85, vRoom.z);
-        if (abs(pc.x) > W * 0.5 * open && tc < t) {
+        if (uBlind > 0.5) {
+          // ブラインド: 上から下ろした横の羽根（下ろす量は部屋ごと）。羽根の間からわずかに奥が見える
+          if (pc.y > H * 0.5 - H * (1.0 - open) && tc < t) {
+            float sv = (H * 0.5 - pc.y) * 14.0, sl = fract(sv), aa = 1.0 - smoothstep(0.25, 0.6, fwidth(sv));   // 羽根 7cm。画面で羽根が細かすぎる所は縞を薄める（遠くで出ていたモアレ）
+            float slat = mix(0.78, sl < 0.82 ? 0.82 + 0.18 * smoothstep(0.0, 0.82, sl) : 0.35, aa);
+            sl = mix(0.0, sl, aa);
+            vec3 bc = mix(vec3(0.86, 0.87, 0.88), pal(seed * 17.0 + 0.4), 0.12) * slat;
+            vec3 lb = vec3(0.6, 0.62, 0.66) * uDay * 1.1 + uWarm * lit * 0.9 + 0.05;
+            c = sl < 0.82 ? bc * lb : mix(c, bc * lb, 0.6);
+          }
+        } else if (abs(pc.x) > W * 0.5 * open && tc < t) {
           float sway = sin(uTime * 1.1 + seed * 30.0 + pc.y * 2.0) * 0.012 * (0.5 - pc.y / H);  // 風でゆれる（すそほど大きい）
           float fold = 0.72 + 0.28 * sin((pc.x + sway) * 45.0 + seed * 20.0);
           vec3 cc = mix(pal(seed * 31.0 + 0.1), vec3(0.95, 0.93, 0.88), 0.45) * fold;

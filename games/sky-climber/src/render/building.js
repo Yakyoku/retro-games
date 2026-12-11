@@ -158,8 +158,8 @@ export class BuildingView {
     // 5. エアコンの室外機・植木（窓台の上）
     const acs = [], plants = [];
     for (const w of wins) {
-      if (w.ac) { acs.push(place(bevelBox(0.62, 0.42, 0.26, 0.02), w.x + 0.55, w.y + 0.3, 0.16)); }
-      if (w.plant) plants.push(w);
+      if (w.ac && theme !== 'tower') { acs.push(place(bevelBox(0.62, 0.42, 0.26, 0.02), w.x + 0.55, w.y + 0.3, 0.16)); }
+      if (w.plant && theme !== 'tower') plants.push(w);   /* 229 回目: 超高層ビル（事務所）には室外機・植木鉢を置かない（4 棟で同じ並びに見えていた） */
     }
     if (acs.length) {
       const acTex = makeTextTexture((ctx, cw, ch) => { ctx.fillStyle = '#d9d9d4'; ctx.fillRect(0, 0, cw, ch); ctx.fillStyle = '#9a9c98'; for (let i = 0; i < 18; i++) ctx.fillRect(cw * 0.08, ch * (0.1 + i * 0.045), cw * 0.55, ch * 0.02);

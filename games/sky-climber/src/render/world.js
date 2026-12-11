@@ -314,8 +314,8 @@ export class World {
     // 閉まりかけの窓: 窓いっぱいに赤い警告の帯（閉まるほど濃く、速く点滅）。手をかけている窓がどれか一目で分かる
     for (let i = 0; i < hz.win.length; i++) { const w = hz.win[i]; if (!w.active || w.state !== 'closing') continue; const wd = b.windows[i]; if (Math.abs(wd.y + 1.3 - P.body.y) > 5 || Math.abs(wd.x - P.body.x) > 5) continue;
       /* 279 回目: 窓いっぱいの大きな赤いジグザグが「描画の崩れ」に見えた（初見 2 人）→ 窓の縁を赤く光る枠（4 辺の細い帯）にし、中は小さな山形を薄く並べる */
-      { const al = 0.5 + 0.3 * w.close + 0.2 * Math.sin(performance.now() / (120 - 70 * w.close)), ya = wd.y + WIN.y0 - 0.06, yb = wd.y + WIN.y1 + 0.06, ww = WIN.w + 0.2, t = 0.075;
-        W.push({ x: wd.x, y0: ya, y1: yb, w: ww, alpha: al * 0.45, color: 0xff2a2a, speed: -0.8, z: 0.09, tile: true });
+      { const al = 0.5 + 0.3 * w.close + 0.2 * Math.sin(performance.now() / (120 - 70 * w.close)), ya = wd.y + WIN.y0 - 0.06, yb = wd.y + WIN.y1 + 0.06, ww = WIN.w + 0.2, t = 0.06;
+        W.push({ x: wd.x, y0: ya, y1: yb, w: ww, alpha: al * 0.18, color: 0xff2a2a, speed: -0.8, z: 0.09, tile: true });   /* 295 回目: 中の山形 .45 では窓が赤いジグザグの板になり、壁より目立った（初見 2 人の共通の中）→ .18 に。閉まる窓は赤い縁で分かる */
         W.push({ x: wd.x, y0: yb - t, y1: yb, w: ww, alpha: Math.min(1, al * 1.4), color: 0xff3a2a, speed: 0.6, z: 0.095 }, { x: wd.x, y0: ya, y1: ya + t, w: ww, alpha: Math.min(1, al * 1.4), color: 0xff3a2a, speed: -0.6, z: 0.095 },
           { x: wd.x - ww / 2 + t / 2, y0: ya + t, y1: yb - t, w: t, alpha: Math.min(1, al * 1.4), color: 0xff3a2a, speed: -0.6, z: 0.095 }, { x: wd.x + ww / 2 - t / 2, y0: ya + t, y1: yb - t, w: t, alpha: Math.min(1, al * 1.4), color: 0xff3a2a, speed: -0.6, z: 0.095 }); } }
     /* 294 回目: カモメの横の帯が壁の端から端まで通り、落下物の縦の帯と交差して画面が矢印で埋まった（初見 2 人の共通の高）→ 帯は来る側の端から主人公の 1.2m 先までにし、

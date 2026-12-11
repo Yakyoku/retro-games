@@ -1,6 +1,6 @@
 {
   "game": "月影の魔城",
-  "updated": "2026-12-11T02:25:20Z",
+  "updated": "2026-12-11T03:24:31Z",
   "method": "headless Chromium（Playwright・GPU なしの描画）で公開物と同じビルドを開き、キーボードで実際に遊び（右へ進みながら跳ぶ・投げる 20 秒）、6 ステージ・ボス戦・iPad 相当の画面・3D 版を撮影して確かめた。自動テスト 21 件も毎回実行する。",
   "criteria": [
     {
@@ -124,7 +124,7 @@
       "name": "動き",
       "desc": "騎士と敵の動きを 32 の観点で実測して採点（足の位置の記録・グラフ・連続撮影）。点数は対象外を除いた平均の切り捨て",
       "score": 9,
-      "reason": "対象外 7 観点を除く 25 観点の平均 9.20。10 点はジャンプ着地・反応と重さ・カメラ・揺れ物・足音タイミングの 5 観点、ほか 9 点。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・land-weight・land-reach・stop-steps・land-run・hit-dir・run-stride・land-idle・boss-gait・emotes-armor・pickup-grab・enemy-quirk・hit-knock・beast-joints・floor-steps・cam-follow・cape-3d",
+      "reason": "対象外 7 観点を除く 25 観点の平均 9.24。10 点は方向転換・ジャンプ着地・反応と重さ・カメラ・揺れ物・足音タイミングの 6 観点、ほか 9 点。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・land-weight・land-reach・rev-pixel・stop-steps・land-run・hit-dir・run-stride・land-idle・boss-gait・emotes-armor・pickup-grab・enemy-quirk・hit-knock・beast-joints・floor-steps・cam-follow・cape-3d",
       "plan": [
         "牙獣の肩甲骨・骨盤の回転と駆け足の背骨の曲がり",
         "10 点へ: 各観点の残りの差（各 reason の「残り」）を一つずつ詰める"
@@ -144,8 +144,8 @@
         },
         {
           "name": "方向転換",
-          "score": 9,
-          "reason": "3D の騎士も 1 フレームで裏返さず、手前を通って約 0.08 秒で回る（3d-turn）。走りながら切り返すと 0.13 秒の踏ん張りが出る: 脚の周期を「後ろの脚が体の後ろの床に着いている所」へ合わせ、蹴る足は床に止まったまま（滑り 3cm 未満）伸びきって離れ、腰を落として体を新しい向きへ 0.38 倒し、前の膝を引き上げ、腕を脚と逆に振る（anim.js の revPose・core の p.revT。2D ドット・2D ベクター・3D 共通、turn-brace）。立ち止まってからの向き変え・跳ぶ瞬間の切り返しでは出ない（tests/movement.test.js）。残り: ドット絵の決めコマには踏ん張りの専用コマがなく前傾が弱い、靴底が床をこする音がない"
+          "score": 10,
+          "reason": "3D の騎士も 1 フレームで裏返さず、手前を通って約 0.08 秒で回る（3d-turn）。走りながら切り返すと 0.13 秒の踏ん張りが出る: 脚の周期を「後ろの脚が体の後ろの床に着いている所」へ合わせ、蹴る足は床に止まったまま（滑り 3cm 未満）伸びきって離れ、腰を落として体を新しい向きへ 0.5 倒し、前の膝を引き上げ、腕を脚と逆に振る（anim.js の revPose・core の p.revT。2D ドット・2D ベクター・3D 共通、turn-brace）。立ち止まってからの向き変え・跳ぶ瞬間の切り返しでは出ない（tests/movement.test.js）。ドット絵の決めコマ: 踏ん張りの間（P.rev > 0.3）は後ろの足をつま先を立てた靴にし、体の後ろの床に靴底がこすった筋（強さで 6〜14 ドット、先は網点で薄く・跳ねた砂粒）と筋の端の土ぼこりを置く。前傾は 0.38→0.5 に強めた。靴底がこすれる音は skid（kind: 'rev'）で鳴る。tests の「方向転換（ドット絵の決めコマ）」（筋で体の後ろの端が 14 ドット伸び、ふだんの走りでは出ない）、ブラウザで切り返しの瞬間を撮影（rev-pixel）"
         },
         {
           "name": "階段・坂",
@@ -306,7 +306,7 @@
           "reason": "泳ぎがない（水は落ちると死ぬ）。空を飛ぶのは夜魔だけで、羽ばたきは別の観点で見る"
         }
       ],
-      "updated": "2026-12-11T02:25:20Z"
+      "updated": "2026-12-11T03:24:31Z"
     }
   ],
   "weekend": [
@@ -3706,6 +3706,24 @@
     {
       "at": "2026-12-11T02:25:20Z",
       "note": "動き: 床に着く 0.13 秒前から脚を床へ伸ばす着地の準備（床までの時間で決める）。ジャンプ着地 9→10、平均 9.20 で 9 のまま",
+      "scores": {
+        "character": 10,
+        "art": 10,
+        "feel": 10,
+        "motion": 10,
+        "level": 10,
+        "enemies": 10,
+        "sound": 8,
+        "ui": 10,
+        "input": 10,
+        "vr": 9,
+        "perf": 9,
+        "movement": 9
+      }
+    },
+    {
+      "at": "2026-12-11T03:24:31Z",
+      "note": "動き: ドット絵の切り返しに踏ん張りの決めコマ（つま先を立てた靴・床をこすった筋）と強い前傾。方向転換 9→10、平均 9.24 で 9 のまま",
       "scores": {
         "character": 10,
         "art": 10,

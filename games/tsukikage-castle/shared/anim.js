@@ -159,7 +159,7 @@ function pushPose(P, k, time) {
 // core が切り返しの瞬間に脚の周期を REV_U（後ろの脚が体の 0.12u 後ろで床に着いている所）へ合わせるので、蹴る足は走りの逆運動学のまま床に止まり、
 // 体が進むと伸びきって離れる。ここでは前の膝を高く引き上げ、腰を落として体を新しい向きへ倒し、腕を脚と逆に振る（蹴る足は腰が下がっても床に残す）
 export const REV_T = 0.13, REV_U = 0.69;
-export const REV = { lean: 0.38, bob: -0.08, knee: [0.17, 0.16], armF: -1.0, armB: 1.1, head: 0.12, cape: 0.15 };
+export const REV = { lean: 0.5, bob: -0.08, knee: [0.17, 0.16], armF: -1.0, armB: 1.1, head: 0.12, cape: 0.15 };
 function revPose(P, p) {
   const k = ease(Math.min(1, p.revT / REV_T)), fB = legEnd(-0.04, P.hipY + P.bob, P.legB), onFloor = fB[1] < BONES.foot + 0.01;
   P.lean = lerp(P.lean, REV.lean, k); P.bob = lerp(P.bob, REV.bob, k); P.head = lerp(P.head, REV.head, k); P.cape = lerp(P.cape, REV.cape, k);
@@ -175,7 +175,7 @@ export const AIR_ANK = { upF: 0.35, upB: 0.5, fallF: [0.3, -0.15], fallB: [0.4, 
 // 着地の準備: 落ちる間、床に着くまでの時間（床までの高さ ÷ 落ちる速さ）が REACH.t 秒を切ると、膝を抱えた形から脚を床へ伸ばし
 // （前の脚は少し前・後ろの脚はほぼ真下）、つま先を上げてかかとから受ける形へ寄せる。床に着く瞬間に伸びきり、そこから着地の沈みを膝で受ける。
 // 高さでなく時間で決めるので、普通のジャンプでも高い所からでも同じ 8 コマほど前から準備に入る
-export const REACH = { t: 0.13, legF: [0.28, 0.3], legB: [-0.12, 0.2], ankF: -0.2, ankB: -0.1, arm: 0.35 } // 足首は宙の落ちる形（AIR_ANK.fall の速い側）よりさらにつま先を上げる;
+export const REACH = { t: 0.13, legF: [0.28, 0.3], legB: [-0.12, 0.2], ankF: -0.2, ankB: -0.1, arm: 0.35 }; // 足首は宙の落ちる形（AIR_ANK.fall の速い側）よりさらにつま先を上げる
 export function reachK(p) {
   const vy = p.vy || 0; if (vy >= -1 || !(p.state === 'fall' || p.state === 'jump')) return 0;
   const tc = (p.floorD ?? 9) / -vy; return tc >= REACH.t ? 0 : ease(1 - tc / REACH.t);

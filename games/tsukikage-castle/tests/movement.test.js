@@ -844,3 +844,24 @@ test('ジャンプ着地（着く前の準備）: 床に着く 0.13 秒前から
   assert.equal(reachK({ state: 'fall', vy: -8, floorD: 9 }), 0, '床の無い所では準備しない');
   assert.equal(reachK({ state: 'jump', vy: 5, floorD: 0.1 }), 0, '上がっている間は準備しない');
 });
+
+test('方向転換（ドット絵の決めコマ）: 切り返しの踏ん張りでは後ろの足がつま先を立て、体の後ろの床に靴底がこすった筋と土ぼこりが出る。ふだんの走りでは出ない', async () => {
+  const { knightPose, REV_T, REV_U, STRIDE } = await import('../shared/anim.js');
+  const saved = globalThis.document; let last = null;
+  globalThis.document = { createElement: () => ({ getContext: () => ({ createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }), putImageData: (im) => { last = im; }, drawImage() {}, save() {}, restore() {}, scale() {}, translate() {} }) }) };
+  try {
+    const { drawPixelKnight, bootKind } = await import('../play2d/pixelknight.js');
+    const ctx = new Proxy({}, { get: () => () => {}, set: () => true });
+    const floorRow = (P) => { drawPixelKnight(ctx, P, knightJoints(P, 1)); const { data, width, height } = last; let n = 0, minX = width;
+      for (let y = 0; y < height; y++) { let any = false; for (let x = 0; x < width; x++) if (data[(y * width + x) * 4 + 3]) any = true; if (any) var bottom = y; }
+      for (const y of [bottom, bottom - 1, bottom - 2, bottom - 3]) for (let x = 0; x < width; x++) if (data[(y * width + x) * 4 + 3]) { n++; minX = Math.min(minX, x); }
+      return { n, minX };
+    };
+    const base = { state: 'run', walkPhase: REV_U * STRIDE, armor: true, throwT: 0, vx: 4, face: 1 };
+    const rev = knightPose({ ...base, revT: REV_T }, 0), run = knightPose({ ...base, revT: 0 }, 0);
+    assert.ok(rev.rev > 0.9 && !(run.rev > 0), '踏ん張りの強さ');
+    assert.equal(bootKind(rev, rev.legB), 'toe', '踏ん張る足はつま先を立てる');
+    const a = floorRow(rev), b = floorRow(run);
+    assert.ok(a.n > b.n && a.minX < b.minX - 10, `床の筋 ${a.n}（ふだん ${b.n}）・後ろの端 ${a.minX}（ふだん ${b.minX}）`);
+  } finally { globalThis.document = saved; }
+});

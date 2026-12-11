@@ -148,6 +148,7 @@ function flush(flash) {
 // 走りの決めコマ: 蹴り出し（半周期の 0.6〜0.92、脚が後ろ）はつま先、接地（0.92〜0.1、脚が前）はかかとの靴
 export function bootKind(P, leg) {
   // 足首の角度があればそれで決める（anim.js の ankF/ankB: + でつま先が下がる）
+  if ((P.rev || 0) > 0.3 && leg === P.legB) return 'toe'; // 切り返しの踏ん張り: 後ろの足はつま先を床に立てて蹴り返す
   const ank = leg === P.legF ? P.ankF : leg === P.legB ? P.ankB : null;
   if (ank != null && P.runK != null) return ank > 0.3 ? 'toe' : ank < -0.15 ? 'heel' : 'flat';
   if (P.runK == null) return 'flat';
@@ -163,6 +164,16 @@ function keyFX(P, J) {
     if (P.runK == null || P.runK < 0.68 || P.runK > 0.88) continue;
     const [fx] = P2B(L[1]); if (L[1][0] > -0.05) continue; // 後ろへ伸びた脚だけ
     DUST.forEach((r, j) => [...r].forEach((c, i) => { if (c !== '.') { const x = Math.round(fx) - 6 + i, y = OY - 3 + j; if (!buf[y * BW + x]) put(x, y, IDX[c]); } }));
+  }
+  // 切り返しの決めコマ: 踏ん張る後ろの足から、流れてきた向き（体の後ろ）へ靴底が床をこすった筋と、筋の端の土ぼこり。踏ん張りが強いほど長い
+  if ((P.rev || 0) > 0.2) {
+    const [fx] = P2B(J.legB[1]), L = Math.round(4 + 10 * P.rev), x0 = Math.round(fx) - 2;
+    for (let i = 0; i < L; i++) {
+      const x = x0 - i, fade = i / L;
+      if (!buf[(OY - 1) * BW + x] && !(fade > 0.6 && (x & 1))) put(x, OY - 1, IDX[fade < 0.35 ? '4' : '3']); // 床のすぐ上の筋（先は網点で薄く）
+      if (i % 3 === 1 && fade < 0.7 && !buf[(OY - 2) * BW + x]) put(x, OY - 2, IDX['3']); // 跳ねた砂粒
+    }
+    DUST.forEach((r, j) => [...r].forEach((c, i) => { if (c !== '.') { const x = x0 - L - 2 + i, y = OY - 4 + j; if (!buf[y * BW + x]) put(x, y, IDX[c]); } }));
   }
   // 振り抜きの残像: 溜めの腕の角度（3.0）から今の腕までを、肩を中心に弧で塗る（外ほど明るく、古いほど網点で薄く）
   const te = P.throwE ?? -1;

@@ -1,5 +1,5 @@
 {
- "at": "2026-12-11T11:40:46.817Z",
+ "at": "2026-12-11T12:36:01.335Z",
  "note": "歩き・走りの接地中の足の滑り（cm、地面に触れている足裏の点の横の動き。かかと→つま先へ転がる分は含まない）。feet は 3m/s（最高速）、bySpeed はゆっくり",
  "feet": [
   {
@@ -20,34 +20,34 @@
  "bySpeed": {
   "1.5m/s": [
    {
-    "stancePeriods": 13,
-    "worstSlideCm": 3.9,
-    "stanceShare": 0.3,
-    "bodyDropCm": 3.5,
-    "bodyBobCm": 3
+    "stancePeriods": 10,
+    "worstSlideCm": 2,
+    "stanceShare": 0.47,
+    "bodyDropCm": 3.3,
+    "bodyBobCm": 4.4
    },
    {
-    "stancePeriods": 7,
-    "worstSlideCm": 2.3,
-    "stanceShare": 0.09,
-    "bodyDropCm": 3.5,
-    "bodyBobCm": 3
+    "stancePeriods": 9,
+    "worstSlideCm": 2,
+    "stanceShare": 0.46,
+    "bodyDropCm": 3.3,
+    "bodyBobCm": 4.4
    }
   ],
   "0.6m/s": [
    {
-    "stancePeriods": 15,
-    "worstSlideCm": 4.1,
-    "stanceShare": 0.64,
-    "bodyDropCm": 2.5,
-    "bodyBobCm": 2.9
-   },
-   {
-    "stancePeriods": 15,
+    "stancePeriods": 19,
     "worstSlideCm": 4,
     "stanceShare": 0.64,
-    "bodyDropCm": 2.5,
-    "bodyBobCm": 2.9
+    "bodyDropCm": 1.8,
+    "bodyBobCm": 2.7
+   },
+   {
+    "stancePeriods": 18,
+    "worstSlideCm": 4.1,
+    "stanceShare": 0.64,
+    "bodyDropCm": 1.8,
+    "bodyBobCm": 2.7
    }
   ]
  }

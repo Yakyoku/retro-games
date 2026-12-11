@@ -16,9 +16,10 @@ await page.addScriptTag({ type: 'importmap', content: JSON.stringify({ imports: 
 const res = await page.evaluate(async () => {
   const THREE = await import('three');
   const { makeHero, poseHero } = await import('/shared/render/models.js');
+  const { gaitStep } = await import('/shared/config.js');
   const measure = (speed) => {
   const h = makeHero(); const sc = new THREE.Scene(); sc.add(h);
-  const dt = 1 / 120, K = window.__K || 5.4;   // 論理と同じ: walkPhase += dt × 速さ × 5.8
+  const dt = 1 / 120, K = window.__K || Math.PI / gaitStep(speed);   // 論理と同じ: walkPhase += dt × 速さ × π ÷ 1 歩の長さ（config の gaitStep）
   let x = 0, ph = 0, bodyLo = 9, bodyHi = -9; const feet = [[], []];
   h.rotation.y = Math.PI / 2;   // 真横（+x）へ向けて測る
   const N = Math.round(360 * Math.max(1, 3 / speed));   // 遅いときも同じ歩数ぶん測る

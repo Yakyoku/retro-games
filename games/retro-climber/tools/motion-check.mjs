@@ -17,7 +17,7 @@ await page.addScriptTag({ type: 'importmap', content: JSON.stringify({ imports: 
 const res = await page.evaluate(async () => {
   const THREE = await import('three');
   const { makeHero, poseHero, makeCaptive, poseCaptive, makeBot, poseBot, makeGiant, poseGiant, makeBarrel, kickBarrel, poseBarrel, breakBot, BOT_BREAK_S } = await import('/shared/render/models.js');
-  const core = await import('/shared/core.js'); const { STAGES } = await import('/shared/stages.js'); const { MOVE, HAMMER, SIZE, TEMPO } = await import('/shared/config.js');
+  const core = await import('/shared/core.js'); const { STAGES } = await import('/shared/stages.js'); const { MOVE, HAMMER, SIZE, TEMPO, gaitStep, HIP_H, STEP_PH0 } = await import('/shared/config.js');
   const V = (o, x = 0, y = 0, z = 0) => { const v = new THREE.Vector3(x, y, z); o.localToWorld(v); return v; };
   const base = { state: 'ground', vy: 0, moving: false, walkPhase: 0, climbPhase: 0, hammer: 0, swingT: 0, landT: 0, pullT: 0, deadT: 0, facing: 1 };
   const out = {};
@@ -27,10 +27,10 @@ const res = await page.evaluate(async () => {
     const speed = MOVE.walk; let x = 0, ph = 0; const feet = [[], []], hands = [], heads = [], steps = []; const r0 = { ht: [] };
     const n = Math.round(3 / dt);
     for (let i = 0; i < n; i++) {
-      x += speed * dt; const before = ph; ph += dt * speed * 5.4; h.position.x = x;
+      x += speed * dt; const before = ph; ph += dt * speed * Math.PI / gaitStep(speed); h.position.x = x;
       poseHero(h, { ...base, moving: true, walkPhase: ph }, dt); h.updateMatrixWorld(true);
       if (i * dt < 1) continue;
-      if (Math.floor(before / Math.PI) !== Math.floor(ph / Math.PI)) steps.push(i);
+      if (Math.floor((before + STEP_PH0) / Math.PI) !== Math.floor((ph + STEP_PH0) / Math.PI)) steps.push(i);   // core の step と同じ位相
       h.userData.legs.forEach((l, k) => { const v = V(l.ft, 0, -0.07, 0.035); feet[k].push([v.x, v.y, i]); const hl = V(l.ft, 0, -0.09, -0.075), to = V(l.ft, 0, -0.09, 0.145); (r0.ht[k] ||= []).push([hl.y, to.y]); });
       hands.push(h.userData.arms.map((a) => V(a.hand).x - x)); heads.push(V(h.userData.head).y);
     }
@@ -46,10 +46,10 @@ const res = await page.evaluate(async () => {
     const mean = (a) => a.reduce((s, v) => s + v, 0) / a.length, ma = mean(fx), mb = mean(hx);
     r.armLegCorr = +(fx.reduce((s, v, i) => s + (v - ma) * (hx[i] - mb), 0) / Math.sqrt(fx.reduce((s, v) => s + (v - ma) ** 2, 0) * hx.reduce((s, v) => s + (v - mb) ** 2, 0))).toFixed(2);
     r.headBobCm = +((Math.max(...heads) - Math.min(...heads)) * 100).toFixed(1);
-    r.stepsPerSec = +(speed * 5.4 / Math.PI).toFixed(2); r.strideM = +(speed / r.stepsPerSec).toFixed(2);
-    // 足音（論理の step イベント）と、いちばん近い接地の始まりとのずれ（フレーム）
+    r.stepsPerSec = +(speed / gaitStep(speed)).toFixed(2); r.strideM = +(speed / r.stepsPerSec).toFixed(2);
+    // 足音（論理の step イベント）と、いちばん近い接地の始まりとのずれ（フレーム）。測定の終わりで着地が数えられない最後の足音は除く
     const c = [...r.contacts].sort((a, b) => a - b);
-    r.stepOffsetFrames = steps.map((s) => Math.min(...c.map((q) => Math.abs(q - s)))).sort((a, b) => b - a)[0] ?? null;
+    r.stepOffsetFrames = steps.filter((s) => s <= c[c.length - 1] + 3).map((s) => Math.min(...c.map((q) => Math.abs(q - s)))).sort((a, b) => b - a)[0] ?? null;
     // 19. 足首: 接地の始まりにかかとがつま先より低い（かかと着地）、接地の終わりにつま先がかかとより低い（つま先で蹴る）の割合と、足裏の傾き（°）の範囲
     { let hs = 0, to = 0, n = 0; const ang = [];
       // 接地＝足裏のいちばん低い点（かかとかつま先）が、その足の最低点から 1cm 以内
@@ -72,6 +72,9 @@ const res = await page.evaluate(async () => {
         h.updateMatrixWorld(true); h.userData.legs.forEach((l, k) => { const c = (l.ft.getWorldPosition(Vf).y - y0[k]) * 100; Bf.setFromObject(l.ft, true); sole[k] = Math.max(sole[k], (Bf.min.y - s0[k]) * 100); lift[k] = Math.max(lift[k], c); if (c > 1.5 && !up[k]) up[k] = i + 1; }); }
       return { liftCm: lift.map((v) => +v.toFixed(1)), firstUpFrame: up, soleLiftCm: sole.map((v) => +v.toFixed(1)) }; })();
     out.turn = { steps: stepCm, totalDeg: Math.round(Math.abs(target - turn) * 180 / Math.PI), maxDegPerFrame: Math.round(maxStep * 180 / Math.PI), t90s: +t90.toFixed(3) }; }
+  // ---- 17. 大きさと速さ: 速さごとの 1 歩の長さ・歩数／秒と、股の高さから予測した値（Alexander の動的相似: 歩幅 ≒ 1.15×股の高さ×フルード数^0.3）の比
+  out.gait = { hipM: HIP_H, bySpeed: [0.6, 1.5, 3].map((v) => { const st = gaitStep(v), pred = 1.15 * HIP_H * (v * v / (9.8 * HIP_H)) ** 0.3;
+    return { speed: v, stepM: +st.toFixed(3), stepsPerSec: +(v / st).toFixed(2), predStepM: +pred.toFixed(3), ratio: +(st / pred).toFixed(2), froude: +(v * v / (9.8 * HIP_H)).toFixed(2) }; }) };
   // ---- 9. 姿勢の切り替え: 状態を順に切り替え、手・足・頭が 1 フレームで動いた最大量（cm、体は止めたまま）
   { const h = makeHero(); new THREE.Scene().add(h); h.rotation.y = Math.PI / 2; const dt = 1 / 60;
     const seq = [['待機', { ...base }, 40], ['歩き', { ...base, moving: true }, 30], ['跳び上がり', { ...base, state: 'air', vy: 3 }, 20], ['落下', { ...base, state: 'air', vy: -3 }, 20], ['着地', { ...base, landT: 0.16 }, 20], ['待機2', { ...base }, 20], ['はしご', { ...base, state: 'climb' }, 30], ['引き上げ', { ...base, pullT: 0.3 }, 21], ['待機3', { ...base }, 20], ['ハンマー持ち', { ...base, hammer: 5 }, 20], ['ハンマー振り', { ...base, hammer: 5, swingT: 0.22 }, 14], ['ハンマー持ち2', { ...base, hammer: 5 }, 20], ['ミス', { ...base, state: 'dead', deadT: 0 }, 40]];
@@ -322,7 +325,7 @@ const res = await page.evaluate(async () => {
   { const h = makeHero(); new THREE.Scene().add(h); h.rotation.y = Math.PI / 2; const P = (o) => o.getWorldPosition(new THREE.Vector3());
     for (let i = 0; i < 60; i++) poseHero(h, { ...base }, 1 / 60); h.updateMatrixWorld(true); const f0 = h.userData.legs.map((l) => P(l.ft));
     let v = 0, ph = 0, footF = 0; const lean = [];
-    for (let i = 0; i < 40; i++) { v = Math.min(3, v + 3 / 0.13 / 60); ph += v / 60 * 5.4; poseHero(h, { ...base, moving: true, speedK: v / 3, walkPhase: ph }, 1 / 60); h.updateMatrixWorld(true);
+    for (let i = 0; i < 40; i++) { v = Math.min(3, v + 3 / 0.13 / 60); ph += v / 60 * Math.PI / gaitStep(v); poseHero(h, { ...base, moving: true, speedK: v / 3, walkPhase: ph }, 1 / 60); h.updateMatrixWorld(true);
       lean.push(Math.round(h.userData.torso.rotation.x * 1800 / Math.PI) / 10); if (!footF && Math.max(...h.userData.legs.map((l, k) => P(l.ft).distanceTo(f0[k]))) > 0.01) footF = i + 1; }
     out.response = { leanDegAtFrame: { 1: lean[0], 2: lean[1], 3: lean[2], 6: lean[5], 9: lean[8], 20: lean[19], 40: lean[39] }, peakLeanDeg: Math.max(...lean), footMovesAtFrame: footF }; }
   // ---- 15. ぎりぎりの跳び越し（closeCall）: 越えた後 0.15 秒のひざの曲がり（度）・頭の下向き・表情、着地して止まった後の「ほっ」（上体の前への垂れ）。ふつうの跳躍と比べる

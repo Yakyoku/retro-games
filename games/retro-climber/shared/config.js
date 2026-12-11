@@ -63,5 +63,11 @@ export const SAVE_VERSION = 1;
 // 大きさと動きの速さ（「動き」17）: 体の高さ（m）と、周期の動き（揺れ・足踏み・震え）の速さの倍率。
 // 倍率は振り子と同じく √(主人公の高さ ÷ その体の高さ)。大きいゴンザはゆっくり重く、小さいロボはせわしなく動く。
 // 移動の速さはゲームの都合で誇張している（主人公 3 m/秒＝身長の 3.2 倍/秒、ジャンプ 1.1m＝身長の 1.16 倍。昔のアクションの約束ごと）
+// 1 歩の長さ（m）: 体の大きさに見合った歩き方（Alexander の動的相似: 1 周期の歩幅 ≒ 2.3×股の高さ×フルード数^0.3、フルード数＝速さ²÷(9.8×股の高さ)）。
+// 股の高さ 0.4305m。最高速 3m/s では π/5.4＝0.582m（足の滑りが最小の値）で頭打ち、ゆっくりでは 0.12m まで。core の歩く位相（足音）と models の脚の両方で使う
+export const HIP_H = 0.4305;
+// 歩く位相のずらし: 脚（models の runLegs）は 位相＋STEP_PH0 が π の倍数のときに片足が着地する。足音（core の step）も同じ位相で鳴らす
+export const STEP_PH0 = Math.PI / 2 + 0.33;
+export const gaitStep = (v) => Math.max(0.12, Math.min(Math.PI / 5.4, 1.15 * HIP_H * (v * v / (9.8 * HIP_H)) ** 0.3));
 export const SIZE = { hero: 1.04, mina: 1.15, giant: 2.82, bot: 0.64 };   // 安全帽・髪の先までの見えている高さ（tools/motion-check.mjs の size で測った値）
 export const TEMPO = Object.fromEntries(Object.entries(SIZE).map(([k, h]) => [k, +Math.sqrt(SIZE.hero / h).toFixed(3)]));

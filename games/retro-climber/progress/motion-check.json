@@ -1,5 +1,5 @@
 {
- "at": "2026-12-11T11:40:49.699Z",
+ "at": "2026-12-11T12:36:04.186Z",
  "heroHeightM": 0.95,
  "walk60": {
   "slideCm": [
@@ -10,7 +10,7 @@
   "headBobCm": 4,
   "stepsPerSec": 5.16,
   "strideM": 0.58,
-  "stepOffsetFrames": 7,
+  "stepOffsetFrames": 0,
   "heelStrike": "11/11",
   "toeOff": "10/11",
   "soleDeg": [
@@ -27,7 +27,7 @@
   "headBobCm": 4,
   "stepsPerSec": 5.16,
   "strideM": 0.58,
-  "stepOffsetFrames": 4,
+  "stepOffsetFrames": 0,
   "heelStrike": "7/11",
   "toeOff": "10/11",
   "soleDeg": [
@@ -53,6 +53,35 @@
   "totalDeg": 123,
   "maxDegPerFrame": 10,
   "t90s": 0.317
+ },
+ "gait": {
+  "hipM": 0.4305,
+  "bySpeed": [
+   {
+    "speed": 0.6,
+    "stepM": 0.237,
+    "stepsPerSec": 2.54,
+    "predStepM": 0.237,
+    "ratio": 1,
+    "froude": 0.09
+   },
+   {
+    "speed": 1.5,
+    "stepM": 0.41,
+    "stepsPerSec": 3.66,
+    "predStepM": 0.41,
+    "ratio": 1,
+    "froude": 0.53
+   },
+   {
+    "speed": 3,
+    "stepM": 0.582,
+    "stepsPerSec": 5.16,
+    "predStepM": 0.621,
+    "ratio": 0.94,
+    "froude": 2.13
+   }
+  ]
  },
  "transitions": {
   "worst": [
@@ -176,8 +205,8 @@
   ],
   "blinks": 17,
   "blinkIntervalS": [
-   1.17,
-   4.3
+   0.5,
+   4.87
   ],
   "blinkDurS": 0.2,
   "breathCm": 4.19,
@@ -233,7 +262,7 @@
   },
   {
    "name": "止まり際の踏ん張り",
-   "worstOutCm": -7.9,
+   "worstOutCm": -10.7,
    "insideRate": 1
   },
   {

@@ -81,7 +81,7 @@ for (const name of names) {
     }
     // ゆっくり歩き（アナログスティックを少し倒す、0.6m/秒）: 論理の 1 歩に 2 歩の小さな歩き。接地中の足は床に止まり、両足が同時に着く瞬間がある。1 周期を 8 等分（横から）
     if (name === 'walk') {
-      const B = { state: 'ground', vy: 0, moving: true, speedK: 0.2, walkPhase: 0, climbPhase: 0, hammer: 0, swingT: 0, landT: 0, pullT: 0, deadT: 0, facing: 1 }, labels = [], dph = 0.6 * 5.4 / 60;
+      const B = { state: 'ground', vy: 0, moving: true, speedK: 0.2, walkPhase: 0, climbPhase: 0, hammer: 0, swingT: 0, landT: 0, pullT: 0, deadT: 0, facing: 1 }, labels = [], { gaitStep } = await import(O + '/shared/config.js'), dph = 0.6 * Math.PI / gaitStep(0.6) / 60;
       for (let i = 0; i < 8; i++) { const h = makeHero(); h.rotation.y = Math.PI / 2; const n = 90 + Math.round(i * (Math.PI / dph) / 8); for (let k = 0; k < n; k++) poseHero(h, { ...B, walkPhase: k * dph }, 1 / 60); h.position.set((i - 3.5) * 1.1, 0, 0); sc.add(h); labels.push(`${i}/8 周期`); }
       const floor = new THREE.Mesh(new THREE.BoxGeometry(9, 0.05, 0.6), new THREE.MeshStandardMaterial({ color: 0x8a3a2a })); floor.position.y = -0.025; sc.add(floor);
       cam.top = 1.35; cam.bottom = -0.1; cam.updateProjectionMatrix(); r.render(sc, cam); return labels;

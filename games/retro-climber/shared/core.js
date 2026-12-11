@@ -2,7 +2,7 @@
 // 60Hz 固定刻みの決定的シミュレーション。乱数は状態に持つ。座標はメートル（x 右・y 上）。
 // 入力は 1 tick ごとに { x, y, jump, act, grab, jumpPressed, actPressed, grabPressed } を受け取る（押した瞬間は呼び出し側で 1 回だけ立てる）。
 // 起きたことは g.events に { type, ... } で積む（音・演出は呼び出し側が 1 回だけ鳴らす）。
-import { DT, DIFFICULTY, MOVE, BARREL, CRATE, BOLT, BOT, HAMMER, DEVICE, SCORE, COMBO, CLOSE, LIFE, TIMING, LOOP } from './config.js';
+import { DT, DIFFICULTY, MOVE, BARREL, CRATE, BOLT, BOT, HAMMER, DEVICE, SCORE, COMBO, CLOSE, LIFE, TIMING, LOOP, gaitStep, STEP_PH0 } from './config.js';
 import { STAGES, MIRRORED, TUTORIAL, surfaceY, stageById } from './stages.js';
 
 export { DT };
@@ -287,8 +287,8 @@ function tickPlayer(g, inp) {
   p.x = Math.max(half, Math.min(st.width - half, p.x));
   if (p.moving) {
     // 歩幅に合わせた足の周期: 1 歩（位相 π）で体が進む距離 ＝ 立ち足が後ろへ動く距離（脚 約 0.4m × 2 × sin 0.75 ≒ 0.55m）→ 足が滑らない
-    const before = p.walkPhase; p.walkPhase += DT * Math.abs(p.vx) * 5.4;   // 5.4 は tools/walk-check.mjs で滑りが最小（接地中 3cm 以内）になった値
-    if (Math.floor(before / Math.PI) !== Math.floor(p.walkPhase / Math.PI)) { const cur = p.state === 'ground' ? platById(g, p.plat) : null; g.events.push({ type: 'step', surf: cur && cur.kind === 'lift' ? 'lift' : cur && cur.belt ? 'belt' : 'steel' }); }   // 足音は床の種類で変える（表示・音だけが使う）
+    const before = p.walkPhase; p.walkPhase += DT * Math.abs(p.vx) * Math.PI / gaitStep(Math.abs(p.vx));   // 位相 π＝1 歩。歩幅は config の gaitStep（最高速で 1 歩 0.58m＝位相 5.4/m：tools/walk-check.mjs で滑りが最小の値）
+    if (Math.floor((before + STEP_PH0) / Math.PI) !== Math.floor((p.walkPhase + STEP_PH0) / Math.PI)) { const cur = p.state === 'ground' ? platById(g, p.plat) : null; g.events.push({ type: 'step', surf: cur && cur.kind === 'lift' ? 'lift' : cur && cur.belt ? 'belt' : 'steel' }); }   // 足音は床の種類で変える（表示・音だけが使う）
   }
 
   if (p.state === 'ground') {

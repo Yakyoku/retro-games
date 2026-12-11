@@ -6,7 +6,7 @@
 // モデルの正面は +z。描画側で向きを回す。足元が y=0。
 import * as THREE from 'three';
 import { getTextures } from './textures.js';
-import { TEMPO, MOVE } from '../config.js';
+import { TEMPO, MOVE, gaitStep, STEP_PH0 } from '../config.js';
 
 const mats = {};
 function M(key, opts) {
@@ -168,7 +168,7 @@ export function runLegs(L, ph, F, perM, SD, fold = 1.7) {
   const heelAt = (uu) => D * F / 2 - D * uu + RUN_HEEL;   // 接地中、床に止まっているかかとの前後の位置（股の真下が 0）。進んだ分だけ後ろへ
   const C0 = -0.3, C1 = 0.35, stC = (q) => q < 0.18 ? C0 * (1 - q / 0.18) ** 2 : q > RUN_Q1 ? C1 * ((q - RUN_Q1) / (1 - RUN_Q1)) ** 2 : 0;
   const reachH = (ax, cu, kn) => { const d = Math.sqrt(RUN_A * RUN_A + RUN_B * RUN_B + 2 * RUN_A * RUN_B * Math.cos(kn)); return Math.sqrt(Math.max(0, d * d - ax * ax)) - cu; };
-  const legs = L.map((l) => ({ l, uu: ((((ph + (l.s > 0 ? Math.PI : 0) + Math.PI / 2 + 0.33) % TW) + TW) % TW) / Math.PI }));
+  const legs = L.map((l) => ({ l, uu: ((((ph + (l.s > 0 ? Math.PI : 0) + STEP_PH0) % TW) + TW) % TW) / Math.PI }));
   const toeEndX = heelAt(F) + RUN_TOE - RUN_HEEL, heelEndX = toeEndX - (corner(C1, RUN_TOE)[0] - corner(C1, RUN_HEEL)[0]);   // 蹴り終わり（つま先支点）のかかとの位置
   for (const g of legs) { g.st = g.uu < F;
     if (g.st) { const q = g.uu / F; g.c = stC(q); const z = g.c > 0 ? RUN_TOE : RUN_HEEL, [cf, cu] = corner(g.c, z);
@@ -326,11 +326,12 @@ export function poseHero(h, s, dt) {
       SD(a.sh, sw, 0, a.s * 0.12); SD(a.el, -0.35 - Math.abs(sw) * 0.4 * run, 0, 0);
     }
     if (run && RUN_IK) { u.runT = (u.runT || 0) + dt; const rb = Math.min(1, u.runT / 0.25), sk = s.speedK == null ? 1 : s.speedK;
-      // 遅いとき（アナログスティック）は、論理の 1 歩（0.58m）に 2 歩の小さな歩き（歩幅 0.29m・両足が同時に着く）にする。0.58m のままだと脚に対して長すぎ、
-      // 体が最大 13cm 沈んだ。速さ 0.35〜0.6 の間は 2 つの脚の角度と高さを混ぜる（混ぜている間だけ足が少し滑る）。足音は論理の 1 歩ごと（2 歩に 1 回）のまま
+      // 歩幅は速さから config の gaitStep で決める（論理の歩く位相 π＝1 歩と同じなので、足音は見た目の 1 歩ごと）。前は遅いとき論理の 1 歩（0.58m）に
+      // 2 歩の小さな歩きを重ねていて、足音が 2 歩に 1 回だった。遅いとき（速さ 0.35〜0.6）は両足が同時に着く歩きの形を混ぜる
       const wW = Math.max(0, Math.min(1, (0.6 - sk) / 0.25)), wk = wW * wW * (3 - 2 * wW), A1 = new Map(), A2 = new Map();
-      let Hr = wk < 1 ? runLegs(L, ph, 0.7 + 0.15 * (1 - sk), RUN_PER_M, (j, x) => A1.set(j, x)) : 0;
-      if (wk > 0) Hr = Hr * (1 - wk) + wk * runLegs(L, ph * 2, 1.15, RUN_PER_M * 2, (j, x) => A2.set(j, x), 1.4);
+      const P = s.speedK == null ? RUN_PER_M : Math.PI / gaitStep(3 * sk);   // 1m 進むあいだの位相（π＝1 歩）
+      let Hr = wk < 1 ? runLegs(L, ph, 0.7 + 0.15 * (1 - sk), P, (j, x) => A1.set(j, x)) : 0;
+      if (wk > 0) Hr = Hr * (1 - wk) + wk * runLegs(L, ph, 1.15, P, (j, x) => A2.set(j, x), 1.4);
       for (const j of (wk < 1 ? A1 : A2).keys()) { const v = wk <= 0 ? A1.get(j) : wk >= 1 ? A2.get(j) : A1.get(j) * (1 - wk) + A2.get(j) * wk; (s.pullT > 0 ? SD : setR)(j, v, 0, 0, RUN_K); }
       for (const l of L) l._hp = wk <= 0 ? A1.get(l.hp) : wk >= 1 ? A2.get(l.hp) : A1.get(l.hp) * (1 - wk) + A2.get(l.hp) * wk;
       bodyY = Hr * rb * rb * (3 - 2 * rb);   // 走り出しの 0.25 秒で体の高さをつなぐ（1 フレームで沈まない）
@@ -344,7 +345,7 @@ export function poseHero(h, s, dt) {
         // 足首: かかと着地（つま先を上げて着く）→ 足裏全体 → つま先で蹴る（かかとが上がる）→ 振り出し。足裏の世界の傾き S を位相で決め、股・ひざの分を引く
         // （前は振りの 0.3 倍だけで足裏が傾いたまま着き、地面に触れている点（つま先）が接地中に約 38cm 滑っていた。tools/walk-check.mjs）
         const phi = ph + (l.s > 0 ? Math.PI : 0), TW = Math.PI * 2;
-        const u = (((phi + Math.PI / 2 + 0.33) % TW) + TW) % TW / Math.PI;   // 0〜1: 接地（前で着く→後ろで離れる）、1〜2: 振り出し
+        const u = (((phi + STEP_PH0) % TW) + TW) % TW / Math.PI;   // 0〜1: 接地（前で着く→後ろで離れる）、1〜2: 振り出し
         const S = u < 1 ? (u < 0.15 ? -0.45 * (1 - u / 0.15) : u < 0.6 ? 0 : 0.6 * ((u - 0.6) / 0.4) ** 2) : 0.6 + (-0.45 - 0.6) * (u - 1);
         const kn = run ? Math.max(0, -Math.cos(phi)) * 1.1 * run : 0.05;
         SD(l.ft, run ? (S - sw - kn) * Math.min(1, run * 1.2) : 0, 0, 0);

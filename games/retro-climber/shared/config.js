@@ -21,6 +21,7 @@ export const MOVE = {
   groundAccel: 24.0,      // 地上の走り出しの加速度（m/s²）。0→3m/s を約 0.12 秒（押した次の tick から動く）
   groundDecel: 40.0,      // 地上で止まる・切り返すときの減速度（m/s²）。3m/s→0 を約 0.08 秒
   climb: 1.4,             // m/s
+  pullUp: 0.3,            // はしごの上端で体を引き上げる見た目の秒数（0.2 だと手先の加速度が 1 フレーム 4.5cm を超えた。motion-check の transitions）
   gravity: GRAVITY,
   jumpApex: JUMP_APEX,
   // 固定刻みの積分（速度→位置の順）で頂点がちょうど 1.1m になる初速

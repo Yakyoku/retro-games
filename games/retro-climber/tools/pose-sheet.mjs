@@ -169,6 +169,15 @@ for (const name of names) {
         grp.rotation.y = -Math.PI / 2; grp.position.set((i - (tick.length - 1) / 2) * 1.1, -top + 0.3, 0); sc.add(grp); labels.push(f < 0 ? '足場に立つ' : `${f}f`); });
       cam.top = 1.6; cam.bottom = -0.9; cam.updateProjectionMatrix(); r.render(sc, cam); return labels;
     }
+    if (name === 'pull') {
+      // はしごの上端で体を引き上げる: はしごを 40 フレーム登ったあと、引き上げの何フレーム目か
+      const labels = [], tick = [0, 3, 6, 9, 12, 15, 18, 24];
+      tick.forEach((f, i) => { const h = makeHero(); h.rotation.y = Math.PI / 2; const B = { vy: 0, moving: false, walkPhase: 0, hammer: 0, swingT: 0, landT: 0, deadT: 0, facing: 1 };
+        for (let k = 0; k < 40; k++) poseHero(h, { ...B, state: 'climb', climbPhase: k * 0.1, pullT: 0 }, 1 / 60);
+        for (let k = 0; k <= f; k++) poseHero(h, { ...B, state: 'ground', climbPhase: 0, pullT: Math.max(0, 0.3 - k / 60) }, 1 / 60);
+        h.position.x = (i - (tick.length - 1) / 2) * 1.1; sc.add(h); labels.push(`${f}f`); });
+      r.render(sc, cam); return labels;
+    }
     if (name === 'climb') {
       const labels = [], rungM = new THREE.MeshStandardMaterial({ color: 0x2aa0c8 });
       const tick = [0, 4, 8, 12, 16, 20, 24, 28];

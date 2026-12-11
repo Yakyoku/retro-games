@@ -6,7 +6,7 @@
 // モデルの正面は +z。描画側で向きを回す。足元が y=0。
 import * as THREE from 'three';
 import { getTextures } from './textures.js';
-import { TEMPO } from '../config.js';
+import { TEMPO, MOVE } from '../config.js';
 
 const mats = {};
 function M(key, opts) {
@@ -431,7 +431,18 @@ export function poseHero(h, s, dt) {
     // はしごの上端から体を引き上げる: しゃがんで前かがみ、両手で足場を押す → 伸び上がる
     // （関節は減衰で追いかける。前は角度を直接入れていて、はしごから引き上げに移る 1 フレームで手足が大きく飛んでいた）
     // 引き上げ: しゃがみの深さは 0 から始めて山なりに（前ははしごから移った 1 フレーム目に最深の目標へ飛び、腰が 15cm 跳ねた）
-    if (s.pullT > 0) { const k = Math.sin(Math.PI * Math.min(1, (1 - s.pullT / 0.2) * 1.6 + 0.04)) * 0.95 + 0.05; bodyY -= 0.14 * k; set(u.torso, 0.55 * k, 0, 0, 24); for (const a of A) { set(a.sh, -0.9 * k, 0, a.s * 0.12, 20); set(a.el, -0.2, 0, 0, 20); } for (const l of L) { set(l.hp, -0.9 * k, 0, 0, 24); set(l.kn, 1.3 * k, 0, 0, 24); } }
+    if (s.pullT > 0) {
+      // 引き上げ: 始まった瞬間の関節の角度（はしごで横木を握った姿勢）を覚え、そこから引き上げの姿勢へ前半でなめらかに混ぜる
+      // （前ははしごの腕を上げた姿勢から目標が一気に下がり、手先が 1 フレームに 4cm 超跳んでいた。motion-check の transitions）
+      const x = 1 - s.pullT / MOVE.pullUp, k = Math.sin(Math.PI * x) ** 2 * 0.95 + 0.05;
+      const js = [u.torso, ...A.flatMap((a) => [a.sh, a.el]), ...L.flatMap((l) => [l.hp, l.kn])];
+      if (!u.pullFrom || s.pullT > (u.pullPrev ?? 0)) u.pullFrom = new Map(js.map((j) => [j, j.rotation.x]));
+      u.pullPrev = s.pullT;
+      const q = Math.min(1, x / 0.45), w = q * q * (3 - 2 * q), mix = (j, v) => u.pullFrom.get(j) * (1 - w) + v * w;
+      bodyY -= 0.14 * k; set(u.torso, mix(u.torso, 0.55 * k), 0, 0, 24);
+      for (const a of A) { set(a.sh, mix(a.sh, -0.9 * k), 0, a.s * 0.12, 20); set(a.el, mix(a.el, -0.2), 0, 0, 20); }
+      for (const l of L) { set(l.hp, mix(l.hp, -0.9 * k), 0, 0, 24); set(l.kn, mix(l.kn, 1.3 * k), 0, 0, 24); }
+    } else u.pullPrev = 0;
     // ハンマーを振る: 振りかぶり（予備動作）→ 振り下ろし
     if (s.swingT > 0) {
       const k = 1 - s.swingT / 0.22; const R = near;

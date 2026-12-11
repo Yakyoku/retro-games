@@ -74,12 +74,12 @@ const res = await page.evaluate(async () => {
     out.turn = { steps: stepCm, totalDeg: Math.round(Math.abs(target - turn) * 180 / Math.PI), maxDegPerFrame: Math.round(maxStep * 180 / Math.PI), t90s: +t90.toFixed(3) }; }
   // ---- 9. 姿勢の切り替え: 状態を順に切り替え、手・足・頭が 1 フレームで動いた最大量（cm、体は止めたまま）
   { const h = makeHero(); new THREE.Scene().add(h); h.rotation.y = Math.PI / 2; const dt = 1 / 60;
-    const seq = [['待機', { ...base }, 40], ['歩き', { ...base, moving: true }, 30], ['跳び上がり', { ...base, state: 'air', vy: 3 }, 20], ['落下', { ...base, state: 'air', vy: -3 }, 20], ['着地', { ...base, landT: 0.16 }, 20], ['待機2', { ...base }, 20], ['はしご', { ...base, state: 'climb' }, 30], ['引き上げ', { ...base, pullT: 0.2 }, 15], ['待機3', { ...base }, 20], ['ハンマー持ち', { ...base, hammer: 5 }, 20], ['ハンマー振り', { ...base, hammer: 5, swingT: 0.22 }, 14], ['ハンマー持ち2', { ...base, hammer: 5 }, 20], ['ミス', { ...base, state: 'dead', deadT: 0 }, 40]];
+    const seq = [['待機', { ...base }, 40], ['歩き', { ...base, moving: true }, 30], ['跳び上がり', { ...base, state: 'air', vy: 3 }, 20], ['落下', { ...base, state: 'air', vy: -3 }, 20], ['着地', { ...base, landT: 0.16 }, 20], ['待機2', { ...base }, 20], ['はしご', { ...base, state: 'climb' }, 30], ['引き上げ', { ...base, pullT: 0.3 }, 21], ['待機3', { ...base }, 20], ['ハンマー持ち', { ...base, hammer: 5 }, 20], ['ハンマー振り', { ...base, hammer: 5, swingT: 0.22 }, 14], ['ハンマー持ち2', { ...base, hammer: 5 }, 20], ['ミス', { ...base, state: 'dead', deadT: 0 }, 40]];
     const pts = () => [...h.userData.arms.map((a) => V(a.hand)), ...h.userData.legs.map((l) => V(l.ft)), V(h.userData.head)];
     let prev = null, prevD = null, ph = 0; const jumps = [];
     for (const [name, s, n] of seq) for (let i = 0; i < n; i++) {
       ph += 0.27; const st = { ...s, walkPhase: ph, climbPhase: ph };
-      if (s.landT) st.landT = Math.max(0, 0.16 - i * dt); if (s.pullT) st.pullT = Math.max(0, 0.2 - i * dt); if (s.swingT) st.swingT = Math.max(0, 0.22 - i * dt); if (s.state === 'dead') st.deadT = i * dt;
+      if (s.landT) st.landT = Math.max(0, 0.16 - i * dt); if (s.pullT) st.pullT = Math.max(0, 0.3 - i * dt); if (s.swingT) st.swingT = Math.max(0, 0.22 - i * dt); if (s.state === 'dead') st.deadT = i * dt;
       poseHero(h, st, dt); h.updateMatrixWorld(true); const p = pts();
       // 飛び＝1 フレームの動きが前のフレームの動きから急に変わった量（速さの不連続。速い動きそのものは飛びではない）
       if (prev && prevD) { const d = Math.max(...p.map((v, k) => v.clone().sub(prev[k]).sub(prevD[k]).length())) * 100; jumps.push({ name, i, cm: +d.toFixed(1) }); }

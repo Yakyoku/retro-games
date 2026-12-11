@@ -64,7 +64,9 @@
   .note-vr { font-size:13px; color:var(--dim); margin-top:-6px; justify-self:start; width:fit-content; max-width:100%; background:rgba(5,12,26,.72); border-radius:8px; padding:2px 8px; }  /* 明るい背景の上でも読めるように */
   .top-opts { display:flex; flex-wrap:wrap; gap:10px 22px; align-items:center; padding:12px 16px; }
   .top-opts label { font-weight:700; font-size:14px; color:var(--dim); display:flex; gap:10px; align-items:center; }
-  .top-links { display:flex; flex-wrap:wrap; gap:10px; }
+  .top-links { display:flex; flex-wrap:wrap; gap:10px; } .top-links .more-body.links { display:contents; } .top-links .more-body.links[hidden] { display:none; } .top-links .more-links { opacity:.85; }
+  /* 243 回目（3 人目の初見の指摘）: VR が使えない端末では、押せない VR のカードを後ろへ回して小さく、同じ内容の注意文は出さない */
+  .play-row:has(#btn-vr:disabled) #btn-vr { order:2; flex:0 1 auto; font-size:clamp(14px,1.2vw,17px); padding:10px 16px; opacity:.85; } .play-row:has(#btn-vr:disabled) + #vr-note { display:none; }
   .top-links a, .top-links button { color:var(--ink); text-decoration:none; padding:8px 14px; border:1px solid var(--line); border-radius:99px; background:rgba(14,26,46,.7); font-size:14px; font-weight:700; }
   #best-list { margin:0; padding-left:1.2em; color:var(--dim); font-size:14px; }
   #best-list b { color:var(--acc); }
@@ -85,7 +87,7 @@
     h2 { font-size:20px; margin-bottom:4px; }
     .panel { padding:12px 14px; --pp:14px; }
     .tag, #best-list, .top-main > div:last-child { display:none; }
-    .tag-s { display:block; margin:2px 0 0; color:#eef4fb; font-size:13px; text-shadow:0 1px 3px #000, 0 0 8px rgba(0,0,0,.8); } .top-main > div:first-child { display:flex; flex-wrap:wrap; align-items:baseline; column-gap:14px; }
+    .tag-s { display:block; margin:2px 0 0; color:#eef4fb; font-size:13px; background:rgba(6,12,24,.62); padding:2px 10px; border-radius:8px; text-shadow:0 1px 3px #000, 0 0 8px rgba(0,0,0,.8); } .top-main > div:first-child { display:flex; flex-wrap:wrap; align-items:baseline; column-gap:14px; }
     .logo { font-size:clamp(28px,8vh,60px); }
     .play-row .btn { padding:10px 16px; }
     .top-opts { gap:6px 14px; }
@@ -277,17 +279,15 @@
     </div>
     <div class="play-row">
       <button class="btn vr" id="btn-vr" disabled>VRで遊ぶ<small>Meta Quest 3（Quest Browser）・両手のコントローラー</small></button>
-      <button class="btn primary" id="btn-flat" autofocus>通常3Dで遊ぶ<small>ゲームパッド・キーボード・タッチ</small></button>
+      <button class="btn primary" id="btn-flat" autofocus>ブラウザーで遊ぶ<small>通常の 3D 画面・ゲームパッド・キーボード・タッチ</small></button>
     </div>
     <div class="note-vr" id="vr-note">VR 対応を確認中…</div>
     <button class="btn" id="btn-continue" hidden>続きから<small></small></button>
     <div class="top-opts panel">
-      <label>難易度 <span class="chips"><button class="chip" data-set="difficulty" data-val="beginner">初心者</button><button class="chip" data-set="difficulty" data-val="standard">標準</button><button class="chip" data-set="difficulty" data-val="challenge">挑戦</button></span></label>
-      <label>画質 <select data-set="quality" aria-label="画質"><option value="auto">自動</option><option value="pcHigh">通常ブラウザー高画質</option><option value="questHigh">Quest 高画質</option><option value="standard">標準</option><option value="light">軽量</option></select></label>
       <label>音量 <input type="range" min="0" max="1" step="0.05" data-set="vol.master" aria-label="全体の音量"><output></output></label>
     </div>
     <div class="top-links">
-      <button id="btn-help">あそびかた</button><button id="btn-settings">設定</button><a href="credits.html">クレジット・素材と音について</a><a href="gallery.html">キャラクター設定資料</a><a href="progress.html">進捗と採点</a><a href="sound-test.html">サウンドテスト</a>
+      <button id="btn-help">あそびかた</button><button id="btn-settings">設定</button><button class="more-links" data-more="その他" aria-expanded="false">その他 ▼</button><span class="more-body links" hidden><a href="credits.html">クレジット・素材と音について</a><a href="gallery.html">キャラクター設定資料</a><a href="progress.html">進捗と採点</a><a href="sound-test.html">サウンドテスト</a></span>
     </div>
     <div><small style="color:var(--dim)">自己ベスト</small><ul id="best-list"></ul></div>
   </div>

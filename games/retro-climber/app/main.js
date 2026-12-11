@@ -317,12 +317,12 @@ function modeMenu(mode, sel = 0) {
   const items = [
     { label: '難易度', value: () => DIFFICULTY[S.difficulty].label, lr: (d) => { const i = DIFF_ORDER.indexOf(S.difficulty); save.setSetting('difficulty', DIFF_ORDER[(i + d + 3) % 3]); } },
     { label: '最初から（通しプレイ）', primary: true, act: () => beginRun({ mode, stage: 0, practice: false }) },
-    { label: 'チュートリアル', note: save.data.tutorialDone ? '済' : 'おすすめ', act: () => beginRun({ mode, stage: 'tutorial', practice: true }) },
+    { label: 'チュートリアル', primary: !save.data.tutorialDone, note: save.data.tutorialDone ? '済' : 'はじめての人はここから', act: () => beginRun({ mode, stage: 'tutorial', practice: true }) },
     { label: '面を選んで練習', value: () => `${STAGES[practiceStage].name}`, lr: (d) => { practiceStage = (practiceStage + d + unlocked) % unlocked; }, act: () => beginRun({ mode, stage: practiceStage, practice: true }) },
     { label: 'もどる', act: showTitle },
   ];
   const d = DIFFICULTY[S.difficulty];
-  openPanel({ title: mode === 'vr' ? '3D VR' : '2D クラシック', items, sel: sel || 1, back: showTitle,
+  openPanel({ title: mode === 'vr' ? '3D VR' : '2D クラシック', items, sel: sel || (save.data.tutorialDone ? 1 : 2), back: showTitle,   // チュートリアルが済むまでは、決定を 2 回押すだけでチュートリアルが始まる
     html: `<p class="center">残機 ${d.lives}　各面 ${d.time} 秒　${d.midCheckpoint ? '中間地点から復帰' : '面の最初から復帰'}<br>練習（面選択・チュートリアル）は記録に残りません。</p>`,
     hint: '◀▶ で切り替え　決定で開始' });
 }

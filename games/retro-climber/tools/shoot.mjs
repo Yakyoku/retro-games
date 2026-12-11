@@ -48,6 +48,16 @@ const SCENES = {
     await p.keyboard.down('ArrowRight'); await p.waitForTimeout(1500); await p.keyboard.up('ArrowRight'); await p.waitForTimeout(1500);
     const vh = await p.evaluate(() => { const c = window.__game.cam; return c.top - c.bottom; });
     if (!(vh < 11.5)) throw new Error('iPhone 横の追従で寄っていない（見える高さ ' + vh.toFixed(1) + 'm）'); } },
+  // 初めての人の導線: 保存のない状態でタイトルから決定（Enter）を 2 回押すだけでチュートリアルが始まる
+  firstrun: { q: '', run: async (p) => { await p.waitForTimeout(3000);
+    await p.keyboard.press('Enter'); await p.waitForTimeout(1200);
+    const sel = await p.evaluate(() => (document.querySelector('#panel .sel, #panel [aria-selected="true"], #panel .selected') || {}).textContent || '');
+    await p.screenshot({ path: join(outDir, 'firstrun-menu.jpg'), type: 'jpeg', quality: 78 });
+    await p.keyboard.press('Enter');
+    for (let i = 0; i < 80; i++) { if (await p.evaluate(() => window.__game.run && window.__game.run.g.stage.id === 'tutorial')) break; await p.waitForTimeout(250); }
+    const st = await p.evaluate(() => window.__game.run && window.__game.run.g.stage.id);
+    if (st !== 'tutorial') throw new Error('保存のない状態で決定 2 回でチュートリアルが始まらない（選択: ' + sel.trim() + '）');
+    await p.waitForTimeout(2500); } },
   // 縦長の画面（iPhone 縦）: 画面の右の外から転がってくる樽を「樽 ▶」で知らせる
   edgebarrel: { q: '?start=1&debug', w: 390, h: 844, dpr: 2, run: async (p) => { await waitPlay(p);
     await p.evaluate(() => { const G = window.__game, g = G.run.g, pl = g.player; pl.invT = 1e9; if (g.boss) g.boss.timer = 1e9; g.barrels.length = 0;

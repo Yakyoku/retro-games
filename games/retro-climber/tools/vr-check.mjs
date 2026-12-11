@@ -34,6 +34,8 @@ const step = (k, ok, info = {}) => { steps[k] = { ok: !!ok, ...info }; console.l
 
 await page.goto(ORIGIN + '/?debug'); await page.waitForTimeout(4000);
 await ev(() => window.__game.save.setSetting('vrView', 'first'));
+// チュートリアルは済ませた扱い（済んでいないと難易度などの画面でチュートリアルが選ばれている）。ここでは第1面から確かめる
+await ev(() => { const s = window.__game.save; s.data.tutorialDone = true; s.save(); });
 // タイトル: 「3D VRで遊ぶ」を選んで決定 → 難易度などの次の画面で決定
 await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter'); await page.waitForTimeout(3000); await page.keyboard.press('Enter');
 const entered = await until(() => window.__game.vr.active, 20000);

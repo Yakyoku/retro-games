@@ -885,3 +885,20 @@ test('重心（投げ・壁押し）: 立ち投げでは溜めで重心が後ろ
   const J = knightJoints(T2.pose(1), 1), c = bodyCom(J)[0], back = Math.min(J.legF[1][0], J.legB[1][0]), hand = Math.max(J.armF[1][0], J.armB[1][0]); // knightJoints(P, 1) は右向きの座標
   assert.ok(q.pushK > 0.99 && c > back && c < hand, `壁押しの重心 ${c.toFixed(3)}（後ろの足 ${back.toFixed(3)}・手 ${hand.toFixed(3)}）`);
 });
+
+test('接触（走り出し）: 立った所から走り出すと、床に着いたまま足が滑らず、目標の足首の場所へ持ち上げて運ぶ（START）。向きを変えて走り出すときは体ごと裏返す', async () => {
+  const { PoseTrack, START, BONES } = await import('../shared/anim.js');
+  for (const dir of ['right', 'left']) {
+    const g = createGame({ noEnemies: true, stage: 0 }); for (let i = 0; i < 400 && g.mode !== 'play'; i++) step(g, {});
+    const p = g.player, T = new PoseTrack(TICK);
+    if (dir === 'left') { for (let i = 0; i < 20; i++) { step(g, { left: true }); T.tick(p); } }
+    for (let i = 0; i < 60; i++) { step(g, {}); T.tick(p); }
+    const face = p.face; let prev = null, slide = 0, lift = 0;
+    for (let i = 0; i < 24; i++) { step(g, { [dir]: true }); T.tick(p); assert.equal(p.face, face);
+      const J = knightJoints(T.pose(1), face), w = [J.legF[1], J.legB[1]].map((a) => [p.x + a[0], a[1] - BONES.foot]);
+      if (prev) w.forEach((f, k) => { if (p.st < START.a + 0.12) { if (f[1] < 0.02 && prev[k][1] < 0.02) slide = Math.max(slide, Math.abs(f[0] - prev[k][0])); lift = Math.max(lift, f[1]); } });
+      prev = w; }
+    assert.ok(slide * U2M * 100 < 2, `${dir} 床に着いたまま滑る ${(slide * U2M * 100).toFixed(1)}cm`);
+    assert.ok(lift > 0.03, `${dir} 運ぶ足が持ち上がる ${lift.toFixed(3)}`);
+  }
+});

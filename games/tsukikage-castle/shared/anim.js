@@ -431,6 +431,7 @@ export const FIX_STEP = 0.09;
 export const LAND_CARRY = 0.35; // 着地の瞬間に腰へ引き継ぐ落ちる速さの割合
 export const LAND_FIX = 0.3, LAND_NEAR = 0.06, LAND_STEP = 0.14, LAND_LIFT = 0.04; // その場に着地した後、足首を床に合わせる秒
 export const STOP = { a: 0.12, b: 0.27, lift: 0.07 }; // 止まるときの置き直し（秒・足の上がり）
+export const START = { a: 0.1, lift: 0.05 }; // 走り出しの足の運び（秒・足の上がり）
 export function smoothPose(prev, target, dt, p) {
   if (!prev || p.state === 'dead' && prev.dead === 0 && target.dead === 0) { const c = JSON.parse(JSON.stringify(target)); c._v = {}; return c; }
   // 臨界減衰のばね（速さを引き継ぐ）で目標へ寄せる。指数の補間は切り替わりの最初のコマがいちばん速い（緩急がない）が、
@@ -460,11 +461,12 @@ export function smoothPose(prev, target, dt, p) {
   // 補間の続き（ばねの状態）は合わせ直す前の脚の角度で持つ（prev._raw）
   const raw = prev._raw || (prev._raw = {}), lock = prev._lock || (prev._lock = {}), f = p.face || 1, px = p.x || 0;
   const hy = prev.hipY + prev.bob, ty = target.hipY + target.bob;
+  const feetNow = () => ['legF', 'legB'].map((key, k) => { const q = legEnd((k ? -0.04 : 0.04) + (prev.hipX || 0), hy, prev[key]); return [px + q[0] * f, q[1]]; });
   // ③しゃがむ・立ち上がる間は両足とも待機と同じ床の位置なので、補間で腰の高さ・前後と脚の角度がずれても足首を目標の位置（床）に置く
   if (p.state === 'crouch' || (p.state === 'idle' && p.prev === 'crouch' && (p.st ?? 1) < 0.4)) {
     for (const [key, hx] of [['legF', 0.04], ['legB', -0.04]]) { const a = legEnd(hx + (target.hipX || 0), ty, target[key]);
       if (a[1] < BONES.foot + 0.005) prev[key] = ikLeg(hx + (prev.hipX || 0), hy, a[0], BONES.foot); }
-    return prev;
+    prev._rest = feetNow(); prev._restF = f; return prev;
   }
   // ⑤その場に着地した直後（待機・前が宙・LAND_FIX 秒）: 目標で床にある足首を床の位置へ合わせる。宙で前へ出していた足（LAND_NEAR 以内）はそのまま床に、
   // 後ろへたたんでいた遠い足は着いた瞬間の位置から LAND_STEP 秒かけて弧を描いて立ち位置へ運び、置く瞬間に床へ（補間に任せると 5 コマ 3cm 浮き、床を滑った）
@@ -477,7 +479,7 @@ export function smoothPose(prev, target, dt, p) {
       else { const u = ease(Math.min(1, (p.st ?? 1) / LAND_STEP));
         prev[key] = ikLeg(hxx, hy, lerp(s0.x, a[0], u), BONES.foot + Math.max(0, s0.y - BONES.foot) * (1 - u) + LAND_LIFT * Math.sin(Math.PI * u)); }
       delete raw[key]; lock[key] = null; }
-    return prev;
+    prev._rest = feetNow(); prev._restF = f; return prev;
   }
   prev._land = null;
   // ④止まる: 走りから止まった瞬間に床に着いていた足はその場所に残し、宙の足を先に立ち位置へ置き（STOP.a 秒、弧を描いて）、
@@ -497,9 +499,24 @@ export function smoothPose(prev, target, dt, p) {
       const wy = BONES.foot + lift + (S.on[k] ? 0 : Math.max(0, S.y0[k] - BONES.foot) * (1 - ease(u))); // 宙の足は止まった瞬間の高さから、置く場所に着く瞬間に床へ降ろす
       prev[key] = ikLeg(hx, hy, (wx - px) * f, wy); delete raw[key]; lock[key] = null;
     });
-    return prev;
+    prev._rest = feetNow(); prev._restF = f; return prev;
   }
   if (p.state !== 'idle') prev._stop = null;
+  // ⑥走り出し: 立っていた足首の場所（prev._rest、待機・しゃがみの間に毎コマ覚える）から、目標の足首へ START.a 秒かけて弧を描いて運ぶ。
+  // 目標でも同じ床の場所（2cm 未満）にある足はそのまま。補間に任せると床に着いたまま足が 1 コマ 10〜18cm 床を滑った
+  if (p.state === 'run' && (p.prev === 'idle' || p.prev === 'crouch') && (p.st ?? 1) < START.a && prev._rest && (prev._start || prev._restF === f)) { // 向きを変えて走り出すときは体ごと裏返すので合わせない
+    if (!prev._start || prev._start.t > p.st) prev._start = { t: p.st, x0: prev._rest.map((q) => q[0]), y0: prev._rest.map((q) => q[1]) };
+    const S = prev._start, u = Math.max(0, Math.min(1, p.st / START.a)); S.t = p.st;
+    ['legF', 'legB'].forEach((key, k) => {
+      const h0 = k ? -0.04 : 0.04, a = legEnd(h0 + (target.hipX || 0), ty, target[key]), gx = px + a[0] * f, gy = Math.max(BONES.foot, a[1]);
+      const moveIt = Math.abs(S.x0[k] - gx) >= 0.02 || gy > BONES.foot + 0.01;
+      const wx = moveIt ? lerp(S.x0[k], gx, ease(u)) : S.x0[k];
+      const wy = moveIt ? lerp(Math.max(BONES.foot, S.y0[k]), gy, ease(u)) + START.lift * Math.sin(Math.PI * u) : BONES.foot;
+      prev[key] = ikLeg(h0 + (prev.hipX || 0), hy, (wx - px) * f, wy); delete raw[key]; lock[key] = a[1] < BONES.foot + 0.005 ? { x: gx, w: 1 } : null; if (V[key]) V[key] = V[key].map(() => 0);
+    });
+    prev._feet = feetNow(); return prev;
+  }
+  prev._start = null;
   for (const [key, hx] of [['legF', 0.04], ['legB', -0.04]]) {
     const L = prev[key];
     if (p.state !== 'run') { delete raw[key]; lock[key] = null; continue; }
@@ -516,6 +533,7 @@ export function smoothPose(prev, target, dt, p) {
   }
   if (p.state === 'run') prev._feet = ['legF', 'legB'].map((key, k) => { const q = legEnd(k ? -0.04 : 0.04, hy, prev[key]); return [px + q[0] * f, q[1]]; }); // 止まるときに使う（④）
   else prev._feet = null;
+  prev._rest = p.state === 'idle' || p.state === 'crouch' ? feetNow() : null; prev._restF = f; // 走り出すときに使う（⑥）
   return prev;
 }
 // 描く前の補間をゲームの 1 歩（60Hz）ごとに進める（低い fps でも 60fps と同じ動き）。

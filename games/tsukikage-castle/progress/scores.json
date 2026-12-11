@@ -124,7 +124,7 @@
       "name": "動き",
       "desc": "騎士と敵の動きを 32 の観点で実測して採点（足の位置の記録・グラフ・連続撮影）。点数は対象外を除いた平均の切り捨て",
       "score": 9,
-      "reason": "対象外 7 観点を除く 25 観点の平均 9.44。10 点は方向転換・ジャンプ着地・反応と重さ・カメラ・揺れ物・足音タイミング・重心・接触・待機・つなぎ・物とのやりとりの 11 観点、ほか 9 点。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・land-weight・land-reach・rev-pixel・throw-com・stop-steps・land-run・hit-dir・run-stride・land-idle・boss-gait・emotes-armor・pickup-grab・enemy-quirk・hit-knock・beast-joints・floor-steps・cam-follow・cape-3d",
+      "reason": "対象外 7 観点を除く 25 観点の平均 9.48。10 点は方向転換・ジャンプ着地・反応と重さ・カメラ・揺れ物・足音タイミング・重心・接触・待機・つなぎ・物とのやりとり・上下半身連動の 12 観点、ほか 9 点。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・land-weight・land-reach・rev-pixel・throw-com・stop-steps・land-run・hit-dir・run-stride・land-idle・boss-gait・emotes-armor・pickup-grab・enemy-quirk・hit-knock・beast-joints・floor-steps・cam-follow・cape-3d",
       "plan": [
         "牙獣の肩甲骨・骨盤の回転と駆け足の背骨の曲がり",
         "10 点へ: 各観点の残りの差（各 reason の「残り」）を一つずつ詰める"
@@ -171,8 +171,9 @@
         },
         {
           "name": "上下半身連動",
-          "score": 9,
-          "reason": "手と同じ側の足の相関 −0.84（逆位相）、走りの前傾 最大 9.7°。走りで肩の線を腕の振りと一緒にひねる（anim.js の P.twist = TWIST 0.35×腕の振りの差/2、最大 12°。人の駆け足の胸郭の回旋 10〜15°）: 3D は胴を y 軸で回して頭は打ち消して前を見たまま、2D は knightJoints の前後の肩（shF・shB）を ±0.15·sin でずらし、腕と肩当てをそこから描く。壁を押す間はひねらない。頭の上下は定常の走りで 8.4cm（以前の 14.2cm は壁を押す区間を含めて測っていた）。tests/movement.test.js「上下半身連動」、shoulder-twist。残り: 腰（骨盤）のひねりは足の着地を崩すので入れていない、待機・投げではひねらない"
+          "score": 10,
+          "reason": "手と同じ側の足の相関 −0.84（逆位相）、走りの前傾 最大 9.7°。走りで肩の線を腕の振りと一緒にひねる（anim.js の P.twist = TWIST 0.35×腕の振りの差/2、最大 12°。人の駆け足の胸郭の回旋 10〜15°）: 3D は胴を y 軸で回して頭は打ち消して前を見たまま、2D は knightJoints の前後の肩（shF・shB）を ±0.15·sin でずらし、腕と肩当てをそこから描く。壁を押す間はひねらない。頭の上下は定常の走りで 8.4cm（以前の 14.2cm は壁を押す区間を含めて測っていた）。tests/movement.test.js「上下半身連動」、shoulder-twist。投げは肩から回す（anim.js の THROW_TWIST: 溜めで投げる腕の肩を −0.32rad 後ろへ引き、振り抜きで +0.38rad 前へ。前の肩は 11cm 前へ動く）、待機は重心の移しに合わせて肩が ±0.07rad 回る（IDLE_TWIST）。走りの骨盤は肩と逆へ 0.35 倍回る（PELVIS_K、3D の腰の向き。胴は骨盤の子なので差だけ回す。脚は腰の子なので足先は奥行きに数 mm 動くだけで着地は崩れない。2D は横から見るので腰の幅は変わらず描かない）。tests/movement.test.js「上下半身連動（投げ・待機・骨盤）」、throw-twist に 2D の溜め・振り抜きと 3D の振り抜き",
+          "updated": "2026-12-11T11:22:49Z"
         },
         {
           "name": "つなぎ",
@@ -308,7 +309,7 @@
           "reason": "泳ぎがない（水は落ちると死ぬ）。空を飛ぶのは夜魔だけで、羽ばたきは別の観点で見る"
         }
       ],
-      "updated": "2026-12-11T10:24:36Z"
+      "updated": "2026-12-11T11:22:49Z"
     }
   ],
   "weekend": [
@@ -3852,6 +3853,24 @@
     {
       "at": "2026-12-11T10:24:36Z",
       "note": "動き: 拾った物が手へ寄って手に持たれ、掲げてから消える（2D・3D）。物とのやりとり 9→10、平均 9.44 で 9 のまま",
+      "scores": {
+        "character": 10,
+        "art": 10,
+        "feel": 10,
+        "motion": 10,
+        "level": 10,
+        "enemies": 10,
+        "sound": 8,
+        "ui": 10,
+        "input": 10,
+        "vr": 9,
+        "perf": 9,
+        "movement": 9
+      }
+    },
+    {
+      "at": "2026-12-11T11:22:49Z",
+      "note": "動き: 投げは肩から回し、待機も重心の移しで肩が回り、走りの骨盤は肩と逆へ回る（3D）。上下半身連動 9→10、平均 9.48 で 9 のまま",
       "scores": {
         "character": 10,
         "art": 10,

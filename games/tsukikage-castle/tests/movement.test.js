@@ -984,3 +984,15 @@ test('物とのやりとり（手に持つ）: 拾った物は消えずに、拾
     prev = H; }
   assert.ok(seen > 40 && prev.s < 0.1, `最後は縮んで消える ${prev.s}`);
 });
+
+test('上下半身連動（投げ・待機・骨盤）: 投げは溜めで投げる腕の肩を後ろへ引き振り抜きで前へ回し、待機は重心の移しで肩が少し回り、走りの骨盤は肩と逆へ回る', async () => {
+  const { THROW_T, PELVIS_K } = await import('../shared/anim.js');
+  const tw = (te) => knightPose({ state: 'idle', st: 2, armor: true, face: 1, throwT: THROW_T - te }, 1).twist;
+  assert.ok(tw(0.03) < -0.25 && tw(0.07) > 0.3, `溜め ${tw(0.03)} 振り抜き ${tw(0.07)}`);
+  const J0 = knightJoints(knightPose({ state: 'idle', st: 2, armor: true, face: 1, throwT: THROW_T - 0.03 }, 1), 1), J1 = knightJoints(knightPose({ state: 'idle', st: 2, armor: true, face: 1, throwT: THROW_T - 0.07 }, 1), 1);
+  assert.ok(J1.shF[0] - J0.shF[0] > 0.1, `前の肩が前へ回る ${(J1.shF[0] - J0.shF[0]).toFixed(3)}`);
+  const ts = []; for (let t = 0; t < 30; t += 0.5) ts.push(knightPose({ state: 'idle', st: 2, armor: true, face: 1 }, t).twist);
+  assert.ok(Math.max(...ts) - Math.min(...ts) > 0.05, '待機の肩のひねりがゆっくり変わる');
+  let n = 0; for (let w = 0; w < 2; w += 0.05) { const P = knightPose({ state: 'run', st: 1, armor: true, face: 1, walkPhase: w, vx: 4 }, 1); if (Math.abs(P.twist) > 0.05) { n++; assert.ok(Math.abs(P.pelvis + PELVIS_K * P.twist) < 1e-9 && Math.sign(P.pelvis) === -Math.sign(P.twist), '骨盤は肩と逆'); } }
+  assert.ok(n > 10);
+});

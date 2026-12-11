@@ -19,6 +19,8 @@ export const THROW_KEYS = [
   [THROW_T, 0.9, -0.3, -0.2, 0, 0],
 ];
 // 投げの体重移動（立ち投げの腰の前後 u。+ が前）: 溜めで後ろの足へ乗り、振り抜きで前の足へ移って少し行き過ぎ、余韻で戻る
+export const THROW_TWIST = [[0.00, 0], [0.03, -0.32], [0.07, 0.38], [0.12, 0.24], [0.3, 0]]; // 投げの肩のひねり（[経過秒, rad]: 溜めで投げる腕の肩を後ろへ引き、振り抜きで前へ回す）
+export const PELVIS_K = 0.35, IDLE_TWIST = 0.07; // 走りの骨盤は肩と逆へ（3D だけ。2D の横から見た腰の幅は変わらない）・待機の重心の移しに合わせた肩のひねり
 export const THROW_COM = [[0.00, -0.04], [0.03, -0.13], [0.07, 0.09], [0.12, 0.06], [THROW_T, 0]];
 // キーの間は区間ごとの緩急で補間（溜めは加速、振り抜きは減速、余韻はなめらか）
 export function throwPose(t) {
@@ -302,7 +304,7 @@ export function mouthK(p, te, time) {
 }
 export function knightPose(p, time) {
   const P = { lean: 0, head: 0, bob: 0, hipY: BONES.thigh + BONES.shin + BONES.foot, armF: [0.1, -0.3], armB: [-0.1, -0.3], legF: [0, 0], legB: [0, 0],
-    ankF: 0, ankB: 0, blink: 0, cape: 0.25, crouch: 0, climb: false, back: false, dead: 0, hurt: 0, throwK: 0, plume: 0, squash: 1, mood: 'calm', win: 0, twist: 0, hipX: 0, peek: 0, sneeze: 0, rest: 0, landRun: 0 };
+    ankF: 0, ankB: 0, blink: 0, cape: 0.25, crouch: 0, climb: false, back: false, dead: 0, hurt: 0, throwK: 0, plume: 0, squash: 1, mood: 'calm', win: 0, twist: 0, pelvis: 0, hipX: 0, peek: 0, sneeze: 0, rest: 0, landRun: 0 };
   const st = p.state;
   const te = p.throwT > 0 ? THROW_T - p.throwT : -1;            // 投げてからの経過秒（-1 は投げていない）
   const throwK = te >= 0 ? Math.max(0, 1 - te / 0.07) : 0;         // 手に武器が見える間（振り抜くまで）
@@ -316,6 +318,7 @@ export function knightPose(p, time) {
     P.armF = [half ? -k[4] : k[4], -0.7 - 0.15 * Math.abs(k[4])]; P.armB = [half ? k[4] : -k[4], -0.7];
     P.bob = runBob((u * 2) % 1); P.lean = k[6]; P.cape = 0.6 - 0.8 * k[5];
     P.twist = TWIST * (P.armF[0] - P.armB[0]) / 2; // 肩の線のひねり（前へ振る腕の肩が前に出る。腰は脚の着地を崩さないようひねらない）
+    P.pelvis = -PELVIS_K * P.twist; // 骨盤は肩と逆へ少し回る（3D の腰の向き。脚は腰の子なので足先は奥行きに数 mm 動くだけ）
     P.runK = (u * 2) % 1; // 半周期の中の位置（0 接地・0.25 沈み込み・0.5 すれ違い・0.75 蹴り出し）。ドット絵の決めコマに使う
     // 足首（+ でつま先が下がる）: 前の脚は着く直前につま先を上げてかかとから着き、接地中は床に平ら、蹴り出しでかかとが上がる。
     // 後ろの脚は離れた直後につま先が残って下を向き、振り出しの間に戻して次の着地に備える
@@ -393,7 +396,7 @@ export function knightPose(p, time) {
     P.bob = -0.003 - 0.006 * (1 - br) * I.deep - 0.008 * I.shift * I.shift - (p.armor ? 0 : 0.012 + 0.004 * Math.sin(time * 38)); // 息を吐くと沈む（腰は立った高さより上へは上げない）
     P.head = I.look * (1 - (p.lookK || 0)); // 見る相手がいる間は見回さない
     P.armF = [0.15 + 0.03 * br * I.deep + 0.04 * I.shift, -0.35]; P.armB = [-0.08 - 0.02 * I.shift, -0.25];
-    P.lean = 0.025 * I.shift; P.cape = 0.25 + 0.05 * br * I.deep;
+    P.lean = 0.025 * I.shift; P.cape = 0.25 + 0.05 * br * I.deep; P.twist = IDLE_TWIST * I.shift; // 重心を前へ移すと前の肩が少し前へ
     if (!p.armor) { P.armF = [0.5, -1.6]; P.armB = [0.4, -1.5]; }
     { const F = idleFidget(p); if (F) applyFidget(P, F); }
     // ボス戦の構え: 腰を落として前へ構え、両腕を前に上げ、顎を引く（脚は下の ikLeg で床の同じ所のまま膝を曲げる）
@@ -470,6 +473,7 @@ export function knightPose(p, time) {
     P.armF = [lerp(P.armF[0], k[0], w), lerp(P.armF[1], k[1], w)];
     P.armB = [lerp(P.armB[0], k[2], w), P.armB[1]];
     P.lean += k[3] * w; P.squash *= 1 + k[4] * w;
+    P.twist = lerp(P.twist || 0, keyed(THROW_TWIST, te)[0], st === 'climb' ? 0 : w); // 投げは肩から回す（溜めで引き、振り抜きで前へ）
     // 立ち投げは腰を前後に運んで体重を移す（足は待機の立ち位置のまま、脚を解き直す）。走り・宙・しゃがみ・着地の沈みの間は足の置き場が別なので動かさない
     if (st === 'idle' && !P.crouch && !(p.landT > 0) && !(p.joyT > 0)) {
       P.hipX += keyed(THROW_COM, te)[0]; const hy = P.hipY + P.bob;

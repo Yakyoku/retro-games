@@ -225,7 +225,8 @@ export function poseKnight(model, p, time, weapon, pose) {
   q.cape.visible = armor;
   q.body.position.y = P.hipY + P.bob; q.body.position.x = P.hipX || 0; // しゃがみは腰を後ろへ引く（前が +x）
   q.torso.rotation.z = -P.lean;
-  q.torso.rotation.y = P.twist || 0; // armF は z=+0.2 なので + で前の腕の肩が前へ。 // 走りの肩のひねり（2D は knightJoints の肩の前後）
+  q.body.rotation.y = P.pelvis || 0; q.torso.rotation.y = (P.twist || 0) - (P.pelvis || 0); // 骨盤（脚ごと）と肩の線は逆へ。胴は骨盤の子なので差だけ回す
+  // // armF は z=+0.2 なので + で前の腕の肩が前へ。 // 走りの肩のひねり（2D は knightJoints の肩の前後）
   q.torso.scale.y = P.squash;
   q.head.rotation.z = -P.head * 0.6;
   q.head.rotation.y = -(P.twist || 0) - Math.PI * 0.85 * (P.lookBack || 0) * (P.lookBack || 0) * (3 - 2 * (P.lookBack || 0)); // 肩越しに振り向く（手前を通って後ろを見る）

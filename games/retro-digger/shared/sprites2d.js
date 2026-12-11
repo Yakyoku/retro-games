@@ -132,10 +132,10 @@ export function drawHero(ctx, x, y, S, st, t) {
   // 上半身（12/9）: 走ると腰を支点に前へ傾き（踏み出しの瞬間ほど深く）、送気では踏ん張って少し後ろへ反る。足は傾けない
   const pump0 = st.pumping >= 0 ? PS.v : 0; // 引くときは前へかがみ、突くと後ろへ反る
   const R = responsePose(st.go || 0, st.moving ? 0 : (st.still ?? 1)); // 12/9: 踏み出しの倒れ込みと、止まりののめり・揺り戻し
-  const lean = (0.11 + 0.03 * Math.cos(F.u * 4 * Math.PI)) * F.k - 0.05 * pump0 + R.lean + 0.14 * ID.brace; // 身構えると前へ少し倒す
+  const lean = (0.11 + 0.03 * Math.cos(F.u * 4 * Math.PI)) * F.k - 0.13 * pump0 + R.lean + 0.14 * ID.brace; // 自走 185 回目: 押し込みで大きく反る（以前 0.05 で見えにくかった） // 身構えると前へ少し倒す
   const crouch = 1 - 0.12 * ID.brace; // 身構えると腰を落とす（足元を支点に縦に縮む）
   ctx.translate(0, 0.33); ctx.scale(1, crouch); ctx.translate(0, -0.33);
-  ctx.translate(0, 0.28); ctx.rotate(lean); ctx.scale(1 + (1 - R.sy) * 0.5, R.sy); ctx.translate(0, -0.28);
+  { const chest = 1 + 0.06 * Math.max(0, pump0); ctx.translate(0, 0.28); ctx.rotate(lean); ctx.scale((1 + (1 - R.sy) * 0.5) * (1 + 0.04 * Math.max(0, pump0)), R.sy * chest); ctx.translate(0, -0.28); } // 自走 185 回目: 押し込みで胸を張って上体が伸びる
   // 空気タンク（背中）
   ctx.fillStyle = PAL.tank; rrect(ctx, -0.42, -0.12, 0.2, 0.4, 0.08); ctx.fill(); ctx.stroke();
   ctx.fillStyle = 'rgba(255,255,255,0.45)'; rrect(ctx, -0.39, -0.08, 0.05, 0.28, 0.025); ctx.fill();

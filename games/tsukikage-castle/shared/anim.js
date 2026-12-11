@@ -798,6 +798,9 @@ export function enemyQuirk(e) {
     tint: [b * (1 + w), b, b * (1 - w)] }; // 色の明るさと暖かさ（赤と青を逆へ）
 }
 export const HIT_KNOCK = 0.14, HIT_JIT = 0.035;
+// 倒しきれない当たりの本当の押し戻し（core.js が e.x を動かす）: d u を t 秒で、重さの係数 w を掛ける（飛ぶ・浮く・据え置きの敵は 0）。
+// 壁・足場の端の手前で止まる。描く側は残りの距離 e.kbLeft を先に足すので、当たった瞬間に押された所へ跳んで見える
+export const KNOCK = { d: 0.22, t: 0.1, w: { ghoul: 1, skeleton: 1, brute: 0.35, beast: 0.6 } };
 // 雑魚の視線（見た目だけ）: 二本足の 3 種は、前にいる騎士へ首を上下に向ける（core の enemyGaze が e.gaze を寄せる。+ で上）
 export const GAZE = { types: { ghoul: 1.5, skeleton: 1.6, brute: 2.0 }, range: 9, max: [-0.6, 0.7], rate: 5, eye: 1.2 };
 export function gazeTarget(e, px, py) {
@@ -817,7 +820,7 @@ export function enemyAnim(e, time) {
     flash: e.hitT > 0 ? e.hitT / 0.12 : 0,
     // 当たりの押し戻しと震え（見た目だけ）: 当たった瞬間に打たれた向きへ HIT_KNOCK だけずれて 0.12 秒で戻り、その間（ヒットストップ中も実時間で）細かく震える。
     // 値は向きに対して前が + の体の座標（描画側は足元を原点にそのまま足す）
-    knock: e.hitT > 0 && !e.dead ? HIT_KNOCK * (e.kick || 0) * (e.face || 1) * ease(e.hitT / 0.12) : 0,
+    knock: e.dead || !(e.hitT > 0 || e.kbLeft > 0) ? 0 : (e.kick || 0) * (e.face || 1) * ((e.hitT > 0 ? HIT_KNOCK * ease(e.hitT / 0.12) : 0) + (e.kbLeft || 0)),
     jit: e.hitT > 0 && !e.dead ? HIT_JIT * Math.sin(time * 95) * (e.hitT / 0.12) : 0,
     walk: (e.x * 2.2) + (e.phase || 0),
     bob: Math.sin(time * 3 * Q.tempo + (e.phase || 0)),

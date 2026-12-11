@@ -9,6 +9,7 @@ import { Input, RESERVED_KEYS } from './ui/input.js';
 import { Store, lessonReached, arcadeReached } from './ui/save.js';
 import { buildMenu } from './ui/menus.js';
 import { Audio, playEvents } from './audio/audio.js';
+import { C } from './core/config.js';
 
 // 使ったわざ（閉じ方 4 つ・れんさ・一度に捕まえた数）と、まだ使っていないわざの 1 つをやさしい言葉で「つぎは」。
 // 結果の画面で見せ、遊び方の幅に気づかせる（2D・VR 共通。VR の文字盤は 1 行 26 字くらいまで）
@@ -24,7 +25,7 @@ export function wazaLines(stats) {
   if (best) out.push(`いちどに ${best}[匹|ひき]`);
   const next = WAZA.find((z) => !w[z.k]);
   if (next) out.push(`つぎは「${next.name}」: ${next.hint}`);
-  else if (chain < 2) out.push('つぎは「れんさ」: 4[秒|びょう]いないに[続|つづ]けて[捕|つか]まえる');
+  else if (chain < 2) out.push(`つぎは「れんさ」: ${C.chainSec}[秒|びょう]いないに[続|つづ]けて[捕|つか]まえる`);
   return out;
 }
 

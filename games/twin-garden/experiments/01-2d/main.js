@@ -83,3 +83,10 @@ const unlock = () => app.audio.unlock();
 // 指の操作では pointerdown は「利用者の操作」に数えられず（HTML の決まりで指は pointerup・touchend・click）、
 // iOS で電話・Siri などに音を止められた（interrupted）あと、遊ぶ間の指だけでは音が戻らなかった。指を離したときにも開ける（改善 164）
 for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(ev, unlock, { passive: true });
+// VR に入れる端末（Quest のブラウザーなど）で 2D の版を開いたら、タイトルの「VR版へ」をすすめる（改善 196）
+if (window.isSecureContext && navigator.xr && navigator.xr.isSessionSupported) {
+  navigator.xr.isSessionSupported('immersive-vr').then((ok) => {
+    app.xrSupported = !!ok;
+    if (ok && app.menuDef && app.menuDef.id === 'title') app.refreshMenu();
+  }, () => {});
+}

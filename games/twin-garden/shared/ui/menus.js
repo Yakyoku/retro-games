@@ -16,6 +16,8 @@ export function isFirstTime(st) { return st.lessonsDone === 0 && !st.high.easy &
 export const FIRST_HINT = 'はじめてなら ここから';
 // 3D の版には指で動かす仕組みが無いので、指だけの端末（タブレット・スマホ）には 2D の版をすすめる
 export const TOUCH_2D_HINT = '[指|ゆび]で[遊|あそ]ぶならこちら';
+// VR に入れる端末で 2D の版を開いたら、VR の版をすすめる
+export const VR_SITE_HINT = 'この[機械|きかい]ならVRで[遊|あそ]べる';
 export function touchOnly(app) {
   if (app.input && app.input.lastDevice === 'touch') return true;
   if (app.input && app.input.lastDevice) return false;
@@ -71,7 +73,7 @@ export function buildMenu(app, id) {
         { label: '[設定|せってい]', act: () => app.openMenu('settings') },
         { label: '[記録|きろく]', act: () => app.openMenu('records') },
         { label: '[遊|あそ]び[方|かた]', act: () => app.openMenu('howto') },
-        ...(app.inXR ? [] : [{ label: OTHER_SITE[app.variant].label, ...(vr && !app.xrSupported && touchOnly(app) ? { desc: TOUCH_2D_HINT } : {}), act: () => { location.href = OTHER_SITE[app.variant].url; } }]),
+        ...(app.inXR ? [] : [{ label: OTHER_SITE[app.variant].label, ...(vr && !app.xrSupported && touchOnly(app) ? { desc: TOUCH_2D_HINT } : !vr && app.xrSupported ? { desc: VR_SITE_HINT } : {}), act: () => { location.href = OTHER_SITE[app.variant].url; } }]),
       ],
       // はじめての人（練習も本番もまだ）は「練習」を選んだ状態で開く
       ...(isFirstTime(st) ? { focus: vr && app.xrSupported && !app.inXR ? 2 : 1 } : {}),

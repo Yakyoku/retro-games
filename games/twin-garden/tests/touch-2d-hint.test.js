@@ -14,3 +14,9 @@ test('3D のキー・パッド、VR に入れる端末、2D の版: 説明なし
   assert.equal(item('vr', 'touch', { xrSupported: true }).desc, undefined);
   assert.equal(item('2d', 'touch').desc, undefined);
 });
+
+test('VR に入れる端末で 2D の版: VR版へ に説明、入れない端末はなし', async () => {
+  const { VR_SITE_HINT } = await import('../shared/ui/menus.js');
+  assert.equal(item('2d', 'key', { xrSupported: true }).desc, VR_SITE_HINT);
+  assert.equal(item('2d', 'key').desc, undefined);
+});

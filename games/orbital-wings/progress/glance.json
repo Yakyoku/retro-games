@@ -1,0 +1,410 @@
+{
+ "walkerRage": {
+  "key": "walkerRage",
+  "label": "ウォーカー いきり（ため）",
+  "frames": [
+   {
+    "mood": 44.43,
+    "area": 0.689,
+    "px": 1166,
+    "body": 1693,
+    "base": 106.14,
+    "baseArea": 0.9,
+    "v": 0.59
+   },
+   {
+    "mood": 72.68,
+    "area": 0.876,
+    "px": 1501,
+    "body": 1713,
+    "base": 64.59,
+    "baseArea": 0.607,
+    "v": 0.78
+   },
+   {
+    "mood": 84.88,
+    "area": 0.887,
+    "px": 1660,
+    "body": 1872,
+    "base": 66.66,
+    "baseArea": 0.635,
+    "v": 0.88
+   },
+   {
+    "mood": 90.01,
+    "area": 0.895,
+    "px": 1813,
+    "body": 2025,
+    "base": 137.23,
+    "baseArea": 0.969,
+    "v": 0.75
+   }
+  ],
+  "mood": 73,
+  "area": 0.837,
+  "px": 1535,
+  "base": 93.66,
+  "baseArea": 0.778,
+  "body": 1826,
+  "ratio": 1.08,
+  "meanRatio": 0.78,
+  "cropPx": 120
+ },
+ "walkerRageNear": {
+  "key": "walkerRageNear",
+  "label": "ウォーカー いきり（歩いて自機が前に）",
+  "frames": [
+   {
+    "mood": 75.3,
+    "area": 0.951,
+    "px": 1595,
+    "body": 1678,
+    "base": 111.49,
+    "baseArea": 0.954,
+    "v": 0.55
+   },
+   {
+    "mood": 67.23,
+    "area": 0.907,
+    "px": 1300,
+    "body": 1434,
+    "base": 76.13,
+    "baseArea": 0.699,
+    "v": 0.55
+   },
+   {
+    "mood": 65.45,
+    "area": 0.894,
+    "px": 1265,
+    "body": 1415,
+    "base": 90.09,
+    "baseArea": 0.809,
+    "v": 0.55
+   },
+   {
+    "mood": 63.02,
+    "area": 0.866,
+    "px": 1308,
+    "body": 1511,
+    "base": 81.37,
+    "baseArea": 0.716,
+    "v": 0.55
+   }
+  ],
+  "mood": 67.75,
+  "area": 0.905,
+  "px": 1367,
+  "base": 89.77,
+  "baseArea": 0.794,
+  "body": 1510,
+  "ratio": 1.14,
+  "meanRatio": 0.75,
+  "cropPx": 120
+ },
+ "walkerFear": {
+  "key": "walkerFear",
+  "label": "ウォーカー おびえ（撃たれた直後）",
+  "frames": [
+   {
+    "mood": 71.52,
+    "area": 0.577,
+    "px": 1158,
+    "body": 2006,
+    "base": 99.92,
+    "baseArea": 0.926,
+    "v": 0.86
+   },
+   {
+    "mood": 81.05,
+    "area": 0.875,
+    "px": 1643,
+    "body": 1878,
+    "base": 89.77,
+    "baseArea": 0.913,
+    "v": 0.84
+   },
+   {
+    "mood": 84.82,
+    "area": 0.897,
+    "px": 1511,
+    "body": 1685,
+    "base": 57.08,
+    "baseArea": 0.555,
+    "v": 0.81
+   },
+   {
+    "mood": 82.74,
+    "area": 0.897,
+    "px": 1460,
+    "body": 1628,
+    "base": 53.11,
+    "baseArea": 0.515,
+    "v": 0.76
+   }
+  ],
+  "mood": 80.03,
+  "area": 0.812,
+  "px": 1443,
+  "base": 74.97,
+  "baseArea": 0.727,
+  "body": 1799,
+  "ratio": 1.12,
+  "meanRatio": 1.07,
+  "cropPx": 120
+ },
+ "turretRage": {
+  "key": "turretRage",
+  "label": "砲台 いきり（撃つ前）",
+  "frames": [
+   {
+    "mood": 49.77,
+    "area": 0.895,
+    "px": 1560,
+    "body": 1743,
+    "base": 23.23,
+    "baseArea": 0.183,
+    "v": 0.63
+   },
+   {
+    "mood": 60.47,
+    "area": 0.968,
+    "px": 1654,
+    "body": 1709,
+    "base": 15.21,
+    "baseArea": 0.149,
+    "v": 0.73
+   },
+   {
+    "mood": 66.78,
+    "area": 0.97,
+    "px": 1697,
+    "body": 1750,
+    "base": 27.57,
+    "baseArea": 0.331,
+    "v": 0.83
+   },
+   {
+    "mood": 73.05,
+    "area": 0.97,
+    "px": 1736,
+    "body": 1790,
+    "base": 10.96,
+    "baseArea": 0.085,
+    "v": 0.93
+   }
+  ],
+  "mood": 62.52,
+  "area": 0.951,
+  "px": 1662,
+  "base": 19.24,
+  "baseArea": 0.187,
+  "body": 1748,
+  "ratio": 5.09,
+  "meanRatio": 3.25,
+  "cropPx": 104
+ },
+ "turretFear": {
+  "key": "turretFear",
+  "label": "砲台 おびえ（撃たれた直後）",
+  "frames": [
+   {
+    "mood": 48.1,
+    "area": 0.361,
+    "px": 747,
+    "body": 2071,
+    "base": 88.33,
+    "baseArea": 0.908,
+    "v": 0.86
+   },
+   {
+    "mood": 57.44,
+    "area": 0.858,
+    "px": 1654,
+    "body": 1927,
+    "base": 65.92,
+    "baseArea": 0.873,
+    "v": 0.84
+   },
+   {
+    "mood": 77,
+    "area": 0.946,
+    "px": 1637,
+    "body": 1731,
+    "base": 11.15,
+    "baseArea": 0.069,
+    "v": 0.81
+   },
+   {
+    "mood": 74.77,
+    "area": 0.935,
+    "px": 1572,
+    "body": 1682,
+    "base": 8.98,
+    "baseArea": 0.093,
+    "v": 0.76
+   }
+  ],
+  "mood": 64.33,
+  "area": 0.775,
+  "px": 1403,
+  "base": 43.59,
+  "baseArea": 0.486,
+  "body": 1853,
+  "ratio": 1.59,
+  "meanRatio": 1.48,
+  "cropPx": 104
+ },
+ "dartRage": {
+  "key": "dartRage",
+  "label": "ダート いきり（向かう）",
+  "frames": [
+   {
+    "mood": 71.15,
+    "area": 0.906,
+    "px": 1277,
+    "body": 1410,
+    "base": 25.29,
+    "baseArea": 0.269,
+    "v": 0.6
+   },
+   {
+    "mood": 74.5,
+    "area": 0.896,
+    "px": 1265,
+    "body": 1412,
+    "base": 59.61,
+    "baseArea": 0.592,
+    "v": 0.64
+   },
+   {
+    "mood": 77.44,
+    "area": 0.907,
+    "px": 1241,
+    "body": 1368,
+    "base": 92.01,
+    "baseArea": 0.771,
+    "v": 0.67
+   },
+   {
+    "mood": 80.54,
+    "area": 0.925,
+    "px": 1335,
+    "body": 1444,
+    "base": 117.33,
+    "baseArea": 0.869,
+    "v": 0.68
+   }
+  ],
+  "mood": 75.91,
+  "area": 0.909,
+  "px": 1280,
+  "base": 73.56,
+  "baseArea": 0.625,
+  "body": 1409,
+  "ratio": 1.45,
+  "meanRatio": 1.03,
+  "cropPx": 88
+ },
+ "dartFear": {
+  "key": "dartFear",
+  "label": "ダート おびえ（弾がかすめた）",
+  "frames": [
+   {
+    "mood": 38.68,
+    "area": 0.607,
+    "px": 842,
+    "body": 1387,
+    "base": 7.52,
+    "baseArea": 0.06,
+    "v": 0.91
+   },
+   {
+    "mood": 39.97,
+    "area": 0.611,
+    "px": 839,
+    "body": 1373,
+    "base": 8.13,
+    "baseArea": 0.064,
+    "v": 0.88
+   },
+   {
+    "mood": 55.71,
+    "area": 0.646,
+    "px": 893,
+    "body": 1383,
+    "base": 6.51,
+    "baseArea": 0.044,
+    "v": 0.84
+   },
+   {
+    "mood": 48.47,
+    "area": 0.604,
+    "px": 829,
+    "body": 1373,
+    "base": 17.42,
+    "baseArea": 0.197,
+    "v": 0.77
+   }
+  ],
+  "mood": 45.71,
+  "area": 0.617,
+  "px": 851,
+  "base": 9.89,
+  "baseArea": 0.091,
+  "body": 1379,
+  "ratio": 6.78,
+  "meanRatio": 4.62,
+  "cropPx": 88
+ },
+ "crowdWait": {
+  "key": "crowdWait",
+  "label": "群衆 待つ（機首を上げ・ブレーキ）",
+  "frames": [
+   {
+    "mood": 58.82,
+    "area": 0.684,
+    "px": 1122,
+    "body": 1640,
+    "base": 90.5,
+    "baseArea": 0.821,
+    "v": 0.64
+   },
+   {
+    "mood": 60.37,
+    "area": 0.705,
+    "px": 1268,
+    "body": 1798,
+    "base": 54.21,
+    "baseArea": 0.605,
+    "v": 0.68
+   },
+   {
+    "mood": 60.53,
+    "area": 0.73,
+    "px": 1451,
+    "body": 1989,
+    "base": 38.45,
+    "baseArea": 0.38,
+    "v": 0.71
+   },
+   {
+    "mood": 66.17,
+    "area": 0.746,
+    "px": 1528,
+    "body": 2047,
+    "base": 24.82,
+    "baseArea": 0.21,
+    "v": 0.74
+   }
+  ],
+  "mood": 61.47,
+  "area": 0.716,
+  "px": 1342,
+  "base": 52,
+  "baseArea": 0.504,
+  "body": 1869,
+  "ratio": 1.42,
+  "meanRatio": 1.18,
+  "cropPx": 96
+ }
+}

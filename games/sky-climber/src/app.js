@@ -200,7 +200,7 @@ class App {
   refreshSelect() {
     const list = $('#bld-list'); list.innerHTML = '';
     { const n = this.badgeCount(), all = BUILDINGS.length * 2, lv = this.bandLevel(), book = $('#bdg-book'); this.world.setBand(lv);
-      if (book) book.innerHTML = `<span class="pips"${n ? '' : ' hidden'}>${Array.from({ length: all }, (_, i) => `<i class="${i < n ? 'on' : ''}${i === all / 2 - 1 || i === all - 1 ? ' goal' : ''}"></i>`).join('')}</span><span>バッジ <b>${n}</b> / ${all}<small class="bk-how">（ビルごとに「無傷」「はやわざ」）</small></span><span class="rw${lv >= 1 ? ' got' : ''}">${lv >= 1 ? '✔' : '4 個で'} 金のハチマキ</span><span class="rw rb${lv >= 2 ? ' got' : ''}">${lv >= 2 ? '✔' : '8 個で'} 虹のハチマキ</span>`; }
+      if (book) book.innerHTML = `<span class="pips"${n ? '' : ' hidden'}>${Array.from({ length: all }, (_, i) => `<i class="${i < n ? 'on' : ''}${i === all / 2 - 1 || i === all - 1 ? ' goal' : ''}"></i>`).join('')}</span><span>バッジ <b>${n}</b> / ${all}<small class="bk-how">（各ビルで 2 個: ぶつからずに・速く登る。集めると主人公のハチマキの色が変わる）</small></span><span class="rw${lv >= 1 ? ' got' : ''}">${lv >= 1 ? '✔' : '4 個で'} 金のハチマキ</span><span class="rw rb${lv >= 2 ? ' got' : ''}">${lv >= 2 ? '✔' : '8 個で'} 虹のハチマキ</span>`; }
     BUILDINGS.forEach((b, i) => {
       const unlocked = i === 0 || this.progress.cleared[BUILDINGS[i - 1].id] || DEBUG;
       /* クリア済みの棟には、まだ取っていないバッジの条件を出す（次の目標が選ぶ前に分かるように）。条件は結果画面と同じ式 */
@@ -364,7 +364,7 @@ class App {
     if (!practice && this.lastGoals) { const G = this.lastGoals, names = ['屋上まで登りきる', '一度も落ちない', `星の目標タイム ${fmtTime(G.par)} 以内`];
       $('#res-stats').innerHTML += `<li class="goals"><b class="lbl">星 ${G.got.filter(Boolean).length} / 3</b>${names.map((nm, i) => `<span class="${G.got[i] ? 'ok' : 'ng'}">${G.got[i] ? '★' : '☆'} ${nm}</span>`).join('')}</li><li>${G.isNew ? '<b>星の記録を更新！</b> ' : ''}${G.prevTime != null ? `前回までの最速 ${fmtTime(G.prevTime)}${G.faster ? ' → <b>最速更新！</b>' : ''}` : 'はじめてのクリア！'}</li>`; }
     if (!practice && this.lastGoals?.badge) { const B = this.lastGoals.badge, row = (k, nm, hint) => `<span class="bdg${B.now[k] ? ' got' : B.had[k] ? ' had' : ''}">${B.now[k] || B.had[k] ? '◆' : '◇'} ${nm}${B.now[k] ? (B.had[k] ? '' : ' <b>NEW!</b>') : B.had[k] ? '（獲得ずみ）' : `<i>${hint}</i>`}</span>`;
-      $('#res-stats').innerHTML += `<li class="goals bdgs"><b class="lbl">バッジ</b>${row('nohit', B.allow ? `無傷バッジ（ぶつかるのは ${B.allow} 回まで）` : '無傷バッジ', B.allow ? `落下 0・ぶつかる ${B.allow} 回以内で（今回 落下 ${g.falls}・ぶつかった ${g.hits}）` : `落下 0・ぶつかる 0 回で（今回 落下 ${g.falls}・ぶつかった ${g.hits}）`)}${row('fast', `はやわざバッジ（バッジの目標 ${fmtTime(B.half)} 以内）`, `あと ${Math.max(1, Math.ceil(g.time - B.half))} 秒`)}</li>`; }
+      $('#res-stats').innerHTML += `<li class="goals bdgs"><b class="lbl">バッジ</b>${row('nohit', B.allow ? `無傷バッジ（ぶつかるのは ${B.allow} 回まで）` : '無傷バッジ', `まだ — 今回 落下 ${g.falls}・ぶつかった ${g.hits} 回（落下 0・ぶつかる ${B.allow || 0} 回までで取れる）`)}${row('fast', `はやわざバッジ（バッジの目標 ${fmtTime(B.half)} 以内）`, `まだ — あと ${Math.max(1, Math.ceil(g.time - B.half))} 秒速く`)}</li>`; }
     if (!practice && this.lastGoals?.badge) { const G = this.lastGoals, all = BUILDINGS.length * 2, next = G.badgeCount >= all ? 0 : G.badgeCount >= all / 2 ? all : all / 2;
       /* 手に入れた瞬間は、文字 1 行ではなく「ごほうびカード」を結果のいちばん上に出す（ハチマキの絵＋きらめき） */
       /* ごほうびの合図: 連続つかみの音を、低い音から高い音へ 5 つ続けて鳴らす（新しい音の素材は足さない） */
@@ -618,9 +618,9 @@ class App {
   /* 237 回目の初見の指摘: どのキーでどの輪へ手が伸びるか画面にない → 登り方が分かるまで（下の操作案内と同じ間）、輪の横にキーを出す */
   updateRingKeys(g) {
     const el = $('#ring-keys'); if (!el) return; const k = this.lastInputKind, c = g.climber;
-    const show = !this.vr && (k === 'kb' || k === 'pad') && g.control !== 'direct' && g.state === 'play' && !this.paused && (g.practice || (g.maxMeters < 4 && g.time <= 25));
+    const show = !this.vr && (k === 'kb' || k === 'pad' || k === 'touch') && g.control !== 'direct' && g.state === 'play' && !this.paused && (g.practice || (g.maxMeters < 4 && g.time <= 25));
     let html = '';
-    if (show) { const cam = this.world.camera, K = k === 'pad' ? { L: ['↑', '←'], R: ['↑', '→'] } : { L: ['W', 'A'], R: ['↑', '→'] };
+    if (show) { const cam = this.world.camera, K = k !== 'kb' ? { L: ['↑', '←'], R: ['↑', '→'] } : { L: ['W', 'A'], R: ['↑', '→'] };
       for (const s of ['L', 'R']) { if (c.hands[s].reach) continue; const t = c.findTarget(s, 0, 1), sd = c.findTarget(s, s === 'L' ? -1 : 1, 0);
         for (const [h, key, big] of [[t, K[s][0], 1], [sd && (!t || sd.id !== t.id) && sd.id !== c.hands[s].hold ? sd : null, K[s][1], 0]]) { if (!h) continue;
           const v = new THREE.Vector3(h.x, h.y, 0.1).project(cam), x = (v.x * 0.5 + 0.5) * innerWidth, y = (-v.y * 0.5 + 0.5) * innerHeight;

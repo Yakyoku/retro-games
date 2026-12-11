@@ -165,7 +165,7 @@ export function airKinds() {
       r.push(P(octa(1), { c: 0x8c7698, m: 0.8, r: 0.22 } /* 179 回目: 刃を暗い鋼（2D と同じ） */, { p: [Math.sin(a) * 5.4, 0, Math.cos(a) * 5.4], r: [0, a, 0], s: [1.7, 1.0, 4.4] })); /* 166 回目: スピナーの刃を水色→マゼンタ（2D と同じ） */
       r.push(P(octa(1), { c: 0xff5cc0, e: 2.2 }, { p: [Math.sin(a) * 5.4, 0, Math.cos(a) * 5.4], r: [0, a, 0], s: [0.5, 0.45, 3.2] })); }
     const c = [];
-    c.push(P(ico(2.3, 1), { c: 0xff4fb0, e: 3.6, f: 4 })); /* 163 回目: 中心をシアン→マゼンタ（2D と同じ） */
+    c.push(P(ico(2.3, 1), { c: 0x5a2a7a, e: 0.8, f: 4 })); /* 213 回目: 中心の球を明るいマゼンタ→暗い紫（桃色の光る球は敵弾にしか使わない。2D の中心も暗い板） */ /* 163 回目: 中心をシアン→マゼンタ（2D と同じ） */
     c.push(P(torus(3.0, 0.35, 6, 24), { c: 0x9fb2c8, m: 0.9, r: 0.25 }));
     c.push(P(torus(3.0, 0.35, 6, 24), { c: 0x9fb2c8, m: 0.9, r: 0.25 }, { r: [0, 0, PI / 2] }));
     K.spinner = { parts: [merge(r), merge(c)], cap: 16, pose(k, e, st, T) { k.part(0, 0, 0, 0, 0, st.spin * 1.1, 0); const p = 1 + 0.14 * Math.sin(T * 6 + st.phase * TAU); k.part(1, 0, 0, 0, T * 0.9 + st.phase * 6, 0, T * 0.6, p); } };

@@ -801,3 +801,12 @@ export function fpDeathPose(t, cause = 'enemy', side = 1) {
     roll: side * (0.1 * knock + 0.3 * smoothRange(0.1, t1 + 0.1, t)),
   };
 }
+
+// 12/11: 3D の破裂の光の形。以前はどの敵も同じ白い丸い輪だった。
+// プクモ（丸い体）は丸い輪で青緑、ボイラン（横に広い釜）は横長につぶれた輪で橙。光は速く広がって 0.45 秒で消え、
+// 周りを照らす光の強さは (1-k)² で抜ける。k は 0〜1（輪の寿命に対する割合）
+export function popFlash(type, k) {
+  const u = Math.max(0, Math.min(1, k)), grow = 0.4 + (1 - (1 - u) * (1 - u)) * 2.4; // 速く出てゆっくり広がる
+  const fire = type === 'fire';
+  return { sx: grow * (fire ? 1.3 : 1), sy: grow * (fire ? 0.75 : 1), color: fire ? 0xffb347 : 0x7dffd0, opacity: 1 - u, light: 6 * (1 - u) * (1 - u) };
+}

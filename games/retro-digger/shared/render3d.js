@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { TUNE3D as T, RULES } from './config.js';
 import { THEMES } from './stages.js';
 import { cellCenter, isOpen } from './game3d.js';
-import { inflateAmount, inflateRecovering, airPunch, crushPose, emergePose, spreadOffsets, popPose, POP_SWELL, rockPose3d, popupPose, spawnCount, rockLoosePose, RUBBLE_STAY, pouncePose } from './rules.js';
+import { popFlash, inflateAmount, inflateRecovering, airPunch, crushPose, emergePose, spreadOffsets, popPose, POP_SWELL, rockPose3d, popupPose, spawnCount, rockLoosePose, RUBBLE_STAY, pouncePose } from './rules.js';
 import { makeChaser, makeFire, poseEnemy, makeRock, makeNozzle, poseNozzleHand, disposeTree } from './models3d.js';
 
 const C = T.cell, H = T.height;
@@ -216,6 +216,7 @@ export function createWorld3D(renderer, { quality = 'high' } = {}) {
   const ringGeo = new THREE.RingGeometry(0.75, 1.05, 48);
   // 得点の表示
   const popups = new Map();
+  const popLight = new THREE.PointLight(0xffffff, 0, 6, 1.6); scene.add(popLight);
   const rings = []; const ringFxGeo = new THREE.RingGeometry(0.42, 0.55, 40); let big = null;
   // 炎
   const flameObjs = new Map();
@@ -473,7 +474,7 @@ export function createWorld3D(renderer, { quality = 'high' } = {}) {
     // 効果（破裂・掘削の破片・着地の粉じん）
     for (const f of g.fx) if (!f.spawned && !(f.kind === 'pop' && f.t < POP_SWELL)) { // 12/9: 破裂の破片は前ぶれ（もうひと膨らみ）の後に飛ぶ
       f.spawned = true;
-      if (f.kind === 'pop') { spawn(f.x, f.y, f.z, 40, f.type === 'fire' ? 0xffb347 : 0x7dffd0, 5, 4, 1.4, 0.9); spawn(f.x, f.y, f.z, 20, 0xffffff, 4, 3, 1, 0.6); ringFx(f.x, f.y, f.z); }
+      if (f.kind === 'pop') { spawn(f.x, f.y, f.z, 40, f.type === 'fire' ? 0xffb347 : 0x7dffd0, 5, 4, 1.4, 0.9); spawn(f.x, f.y, f.z, 20, 0xffffff, 4, 3, 1, 0.6); ringFx(f.x, f.y, f.z, f.type); }
       if (f.kind === 'debris') spawn(f.x, f.y, f.z, 30, THEMES[g.map.theme].bands[1], 3, 2.5, 1.6, 1.1);
       if (f.kind === 'hit') spawn(f.x, f.y, f.z, 14, 0xfffbe6, 3.5, 1.5, 0.9, 0.35); // ポンプが刺さった瞬間の白い火花
       if (f.kind === 'dust') spawn(f.x, f.y + 0.2, f.z, 40, THEMES[g.map.theme].bands[0], 4, 1.2, 1.2, 1.2);
@@ -503,7 +504,8 @@ export function createWorld3D(renderer, { quality = 'high' } = {}) {
     }
     for (const [p, s] of popups) if (!liveP.has(p)) { scene.remove(s); s.material.map.dispose(); popups.delete(p); }
     // 破裂の光の輪（広がりながら消える。カメラの方を向く）
-    for (let i = rings.length - 1; i >= 0; i--) { const r = rings[i]; r.t += dt; const k = r.t / 0.45; if (k >= 1) { scene.remove(r.m); r.m.material.dispose(); rings.splice(i, 1); continue; } r.m.scale.setScalar(0.4 + k * 2.4); r.m.material.opacity = 1 - k; r.m.lookAt(view.aimO); }
+    for (let i = rings.length - 1; i >= 0; i--) { const r = rings[i]; r.t += dt; const k = r.t / 0.45; if (k >= 1) { scene.remove(r.m); r.m.material.dispose(); rings.splice(i, 1); continue; } const PF = popFlash(r.type, k); r.m.scale.set(PF.sx, PF.sy, 1); r.m.material.opacity = PF.opacity; r.m.lookAt(view.aimO); if (r === rings[rings.length - 1]) { popLight.position.copy(r.m.position); popLight.color.setHex(PF.color); popLight.intensity = PF.light; } } // 自走 177 回目: 輪の形・色・周りの光を敵の体に合わせる
+    if (!rings.length) popLight.intensity = 0;
     // 空間に浮かぶ大きな文字（STAGE CLEAR!）: はずんで現れ、2.2 秒で消える
     if (big) { big.t += dt; const k = big.t; const pop = Math.min(1, k / 0.25); const sc = (pop < 1 ? 0.5 + 0.6 * pop : 1 + 0.04 * Math.sin(k * 8)) * 0.9; big.s.scale.set(sc * big.s.userData.aspect, sc, 1); big.s.material.opacity = Math.min(1, (2.2 - k) * 3); if (k > 2.2) { scene.remove(big.s); big.s.material.map.dispose(); big = null; } }
     // 照準
@@ -561,7 +563,7 @@ export function createWorld3D(renderer, { quality = 'high' } = {}) {
   function setVignette(a, level = 2) { vignette.material.opacity = a; vignette.visible = a > 0.001; const sc = [1, 1.45, 1.15, 0.95][level] || 1; vignette.scale.setScalar(sc); }
   function resize(w, h) { camera.aspect = w / h; camera.updateProjectionMatrix(); }
   let ringsMade = 0;
-  function ringFx(x, y, z) { ringsMade++; const m = new THREE.Mesh(ringFxGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); m.position.set(x, y, z); scene.add(m); rings.push({ m, t: 0 }); }
+  function ringFx(x, y, z, type) { ringsMade++; const m = new THREE.Mesh(ringFxGeo, new THREE.MeshBasicMaterial({ color: popFlash(type, 0).color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); m.position.set(x, y, z); scene.add(m); rings.push({ m, t: 0, type }); }
   function bigText(text, color) {
     if (big) { scene.remove(big.s); big = null; }
     const s = textSprite(text, color); const p = new THREE.Vector3(); camera.getWorldPosition(p); const d = new THREE.Vector3(); camera.getWorldDirection(d); d.y = 0; d.normalize();

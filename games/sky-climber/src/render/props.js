@@ -81,8 +81,9 @@ export class Warnings {
   setHole(x, y, on = 1) { this.hole.value.set(x, y, on); }
   // 毎フレーム、必要な数だけ板を出す。items: [{x, y0, y1, w, color, kind}]
   set(items) {
+    /* 319 回目: 加算合成では昼の白い壁の上の赤が白に飛び、閉まる窓の赤い縁がほとんど見えなかった → 通常の重ね方に（夜も赤は赤のまま見える） */
     while (this.pool.length < items.length) {
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: this.stripe.clone(), transparent: true, opacity: 0.5, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending }));
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: this.stripe.clone(), transparent: true, opacity: 0.5, depthWrite: false, toneMapped: false }));
       /* 283 回目: 横・縦の警告の帯が主人公の胴と手がかりの輪の真上を通り、体も輪も読めなかった（初見 2 人の共通の高）→ 主人公のまわり（楕円 横 0.55m・縦 0.9m）だけ帯を薄く抜く */
       m.material.onBeforeCompile = (sh) => { sh.uniforms.uHole = this.hole; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <project_vertex>', '#include <project_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
         sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform vec3 uHole;').replace('#include <opaque_fragment>', 'vec2 hq = (vWP.xy - uHole.xy) / vec2(0.55, 0.9); diffuseColor.a *= mix(0.12, 1.0, smoothstep(0.75, 1.15, length(hq)) * uHole.z + (1.0 - uHole.z));\n#include <opaque_fragment>'); };

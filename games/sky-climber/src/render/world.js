@@ -314,7 +314,8 @@ export class World {
     this.shards.update(dt); this.sparks.update(dt);
     // 予告の帯
     const W = [];
-    for (const it of hz.items) { const top = it.phase === 'warn' ? b.windows[it.win].y + WIN.y0 : it.y; W.push({ x: it.x, y0: Math.max(0, P.body.y - 1.6), y1: top, w: 0.36, alpha: it.phase === 'warn' ? 0.42 + 0.22 * Math.sin(performance.now() / 80) : 0.6, color: 0xff4a1a, speed: -1.2 }); } // 落下物の通り道: 壁の色に埋もれない濃い赤橙
+    for (const it of hz.items) { const top = it.phase === 'warn' ? b.windows[it.win].y + WIN.y0 : it.y; W.push({ x: it.x, y0: Math.max(0, Math.min(top - 0.6, P.body.y - 0.2)), y1: top, w: 0.36, alpha: it.phase === 'warn' ? 0.42 + 0.22 * Math.sin(performance.now() / 80) : 0.6, color: 0xff4a1a, speed: -1.2 }); } // 落下物の通り道: 壁の色に埋もれない濃い赤橙
+    /* 320 回目: 帯が主人公の 1.6m 下まで縦いっぱいに続き「警告の柱」に見えた（rv7 の 2 人とも）→ 落下物から主人公の頭の少し下（体の中心 −0.2m）までに縮める。それより下は当たらないので要らない */
     /* 308 回目: 幅 0.5m・濃さ .85 の山形の帯が窓 1 列を真っ赤に塗り、画面でいちばん強い要素になっていた（初見 2 人の共通の中）→ 幅 0.36m・濃さ .6（予告中は .42±.22 で点滅）。上の「上から！」の札と落下物の点滅は変えない */
     // 閉まりかけの窓: 窓いっぱいに赤い警告の帯（閉まるほど濃く、速く点滅）。手をかけている窓がどれか一目で分かる
     for (let i = 0; i < hz.win.length; i++) { const w = hz.win[i]; if (!w.active || w.state !== 'closing') continue; const wd = b.windows[i]; if (Math.abs(wd.y + 1.3 - P.body.y) > 3 || Math.abs(wd.x - P.body.x) > 2.6) continue;   /* 312 回目: 横 5m までだと画面の外の窓の縁だけが右端に切れた赤い帯として出た（初見 2 人の共通の中）→ 手が届く範囲の窓（横 2.6m・縦 3m）だけ */
@@ -322,8 +323,9 @@ export class World {
       { const al = 0.5 + 0.3 * w.close + 0.2 * Math.sin(performance.now() / (120 - 70 * w.close)), ya = wd.y + WIN.y0 - 0.06, yb = wd.y + WIN.y1 + 0.06, ww = WIN.w + 0.2, t = 0.06;
         /* 310 回目: 中の薄い山形も、夜は縁と重なって「窓いっぱいの赤い格子」に見えた（初見 2 人の共通の高: 06 が予告の記号で埋まる）→ 中の山形はやめ、赤く光る縁だけで知らせる */
         if (false) W.push({ x: wd.x, y0: ya, y1: yb, w: ww, alpha: al * 0.18, color: 0xff2a2a, speed: -0.8, z: 0.09, tile: true });   /* 295 回目: 中の山形 .45 では窓が赤いジグザグの板になり、壁より目立った（初見 2 人の共通の中）→ .18 に。閉まる窓は赤い縁で分かる */
-        W.push({ x: wd.x, y0: yb - t, y1: yb, w: ww, alpha: Math.min(1, al * 1.4), color: 0xff3a2a, speed: 0.6, z: 0.095 }, { x: wd.x, y0: ya, y1: ya + t, w: ww, alpha: Math.min(1, al * 1.4), color: 0xff3a2a, speed: -0.6, z: 0.095 },
-          { x: wd.x - ww / 2 + t / 2, y0: ya + t, y1: yb - t, w: t, alpha: Math.min(1, al * 1.4), color: 0xff3a2a, speed: -0.6, z: 0.095 }, { x: wd.x + ww / 2 - t / 2, y0: ya + t, y1: yb - t, w: t, alpha: Math.min(1, al * 1.4), color: 0xff3a2a, speed: -0.6, z: 0.095 }); } }
+        /* 319 回目: 4 辺の縁のうち左右の縦の 2 本が、主人公の両脇の「意味の分からない赤い縦線」に見えた（rv7 の 2 人とも）→ 縦の縁をやめ、上の縁（下りてくるガラス）と、
+           手をかける窓台の帯（太さ 0.1m）だけにする。閉まると届かなくなる所＝窓台が赤く光る */
+        W.push({ x: wd.x, y0: yb - t, y1: yb, w: ww, alpha: Math.min(1, al * 1.2), color: 0xff3a2a, speed: 0.6, z: 0.095 }, { x: wd.x, y0: ya - 0.02, y1: ya + 0.08, w: ww, alpha: Math.min(1, al * 1.5), color: 0xff3a2a, speed: -0.6, z: 0.2 }); } }
     /* 294 回目: カモメの横の帯が壁の端から端まで通り、落下物の縦の帯と交差して画面が矢印で埋まった（初見 2 人の共通の高）→ 帯は来る側の端から主人公の 1.2m 先までにし、
        落下物の縦の帯と交わる所（±0.4m）は切って、縦の帯を優先して見せる */
     /* 317 回目: カモメの横の帯（高さ 0.5m）と落下物の縦の帯が同じ太さの山形で、向き以外に見分けがつかなかった（初見の高）→ カモメは高さ 0.22m の細い「進路の線」に（濃さは 1.6 倍）。太い縦の帯＝落ちてくる物、細い横の線＝飛んでくる鳥 */

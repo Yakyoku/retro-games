@@ -29,6 +29,7 @@ const shortDesc = (d) => { let out = ''; for (const t of d.split('。').filter(B
 
 class App {
   constructor() {
+    try { this.comboKnown = localStorage.getItem("skyclimber-yk.v1.comboKnown") === "1"; } catch (e) { this.comboKnown = false; }
     this.store = new Store();
     this.settings = this.store.settings();
     this.progress = this.store.progress();
@@ -679,7 +680,7 @@ class App {
     $('#hud-height').textContent = `${h}m / ${Math.round(g.top)}m`;
     $('#hud-score').textContent = g.run.score.toLocaleString();
     $('#hud-lives').textContent = this.practice ? '∞' : '♥'.repeat(Math.max(0, g.run.lives));
-    { const cb = $('#hud-combo'), v = g.combo >= 2 ? `×${g.combo}` : '0'; if (cb.textContent !== v) { cb.textContent = v; cb.classList.toggle('idle', g.combo < 2); } }   /* 「—」では何をすれば増えるか分からない（初見の評価で 4 回指摘） */
+    { const cb = $('#hud-combo'), v = g.combo >= 2 ? `×${g.combo}` : '0'; if (cb.textContent !== v) { cb.textContent = v; cb.classList.toggle('idle', g.combo < 2); if (g.combo >= 3 && !this.comboKnown) { this.comboKnown = true; try { localStorage.setItem('skyclimber-yk.v1.comboKnown', '1'); } catch (e) { /* 保存できなくても表示だけ切り替える */ } } } if (this.comboKnown !== this._cbShown) { this._cbShown = this.comboKnown; $('#hb-combo')?.classList.toggle('known', !!this.comboKnown); } }   /* 「—」では何をすれば増えるか分からない（初見の評価で 4 回指摘） */
     $('#hud-prog').style.height = Math.min(100, (g.climber.body.y / (g.top + 1.45)) * 100) + '%';
   }
   // 保持点の目印: 手の近く（1.2m 以内）の、つかめる保持点

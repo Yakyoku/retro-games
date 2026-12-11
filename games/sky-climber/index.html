@@ -168,6 +168,7 @@
   #hud { position:absolute; left:calc(14px + var(--sal)); top:calc(12px + var(--sat)); display:flex; gap:10px; pointer-events:auto; }
   .hbox { background:rgba(6,12,24,.72); border:1px solid var(--line); border-radius:14px; padding:8px 14px; min-width:96px; }
   .hbox small { display:block; font-size:12px; color:#c9d6e8; letter-spacing:.1em; }
+  #hb-combo.known .cb-how { display:none; }   /* 313 回目: 「（左右交互）」が常に出ていて冗長（初見 2 人の共通の低）→ 一度コンボが 3 回つながったら以後は出さない（覚えた人には説明は要らない） */
   .hbox { flex:0 0 auto; } .hbox b { font-size:clamp(17px,1.7vw,24px); white-space:nowrap; }
   #hud-lives { color:#ff6b6b; }
   #hud-combo { color:var(--ok); }
@@ -334,7 +335,7 @@
     <div class="hbox"><small>高さ・<span id="hud-stage">—</span></small><b id="hud-height">0m</b></div>
     <div class="hbox"><small>得点</small><b id="hud-score">0</b></div>
     <div class="hbox"><small>残機</small><b id="hud-lives">♥♥♥</b></div>
-    <div class="hbox"><small>コンボ（左右交互）</small><b id="hud-combo">0</b></div>
+    <div class="hbox" id="hb-combo"><small>コンボ<span class="cb-how">（左右交互）</span></small><b id="hud-combo">0</b></div>
   </div>
   <button id="btn-pause" aria-label="一時停止">❚❚</button>
   <div id="prog"><div id="hud-prog"></div></div>

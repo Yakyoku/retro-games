@@ -219,7 +219,7 @@ export class Puffs {
 export class Weather {
   constructor(theme) {
     this.theme = theme; this.group = new THREE.Group(); this.t = 0;
-    const rain = theme === 'night', wind = theme === 'tower';
+    const rain = theme === 'night', wind = false;   /* 306 回目: 超高層の風の筋（白い細い線）は数・濃さを下げた後も、止め絵で「画面を横切る線・描画のゴミ」と初見 2 人が続けて指摘 → 出さない（風は舞う紙で見せる） */
     if (rain || wind) {
       const n = this.n = rain ? 900 : 90; const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 6), 3));
       const col = new Float32Array(n * 6); for (let i = 0; i < n; i++) { const a = rain ? 0.25 + Math.random() * 0.75 : 0.5 + Math.random() * 0.5; col.set([0, 0, 0, a, a, a], i * 6); } // 尾は透明へ（頂点色で）
@@ -232,9 +232,9 @@ export class Weather {
       this.splash = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xcfe0ff, size: 0.07, map: softDot(), transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending })); this.splash.frustumCulled = false; this.splashN = n; this.group.add(this.splash);
     }
     if (theme !== 'night' && theme !== 'practice') {
-      const n = this.leafN = wind ? 26 : 12;
+      const n = this.leafN = theme === "tower" ? 26 : 12;
       this.leaves = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.09, 0.06), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), n);
-      const c = new THREE.Color(), pal = wind ? [0xffffff, 0xf2f2e8, 0xe8e0c8] : theme === 'dusk' ? [0xd88a3a, 0xc8642a, 0xe8b84a] : [0x6aa84a, 0x8ac85a, 0xf2f2e8];
+      const c = new THREE.Color(), pal = theme === "tower" ? [0xffffff, 0xf2f2e8, 0xe8e0c8] : theme === 'dusk' ? [0xd88a3a, 0xc8642a, 0xe8b84a] : [0x6aa84a, 0x8ac85a, 0xf2f2e8];
       for (let i = 0; i < n; i++) this.leaves.setColorAt(i, c.setHex(pal[i % pal.length]));
       this.leafSeed = Array.from({ length: n }, () => [Math.random(), Math.random(), Math.random(), Math.random()]); this.leaves.frustumCulled = false; this.group.add(this.leaves);
     }

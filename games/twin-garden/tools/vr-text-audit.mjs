@@ -44,8 +44,11 @@ const res = await page.evaluate(async ({ LIMITS }) => {
   // 板ごとの文字（読みがなは rubyText が本文の直後に、本文の基線から字の大きさ×0.92 上へ小さい字で描くもの）
   const texts = {};
   const keep = (name, L) => { texts[name] = L.map((q, i) => ({ ...q, ruby: i > 0 && q.px < L[i - 1].px && Math.abs(q.y - (L[i - 1].y - L[i - 1].px * 0.92)) < 1 })); };
+  // VR の板は VR の中でしか見えないので、メニューは VR の中の中身（inXR）で測る（VR の外だけの行〔3D の画面の操作の案内など〕を数えない）
+  app.inXR = true;
   for (const id of ['title', 'difficulty', 'practice', 'settings', 'howto', 'pause', 'records']) { grab(); app.openMenu(id); await wait(50); keep('menu:' + id, grab().filter((q) => q.panel === 'menu')); }
   app.openMenu('title');
+  app.inXR = false;
   app.startGame('normal', 'arcade', 0);
   for (let i = 0; i < 600 && app.game.phase !== 'intro' && app.game.phase !== 'play'; i++) await wait(50);
   const g = app.game;
@@ -70,7 +73,7 @@ const res = await page.evaluate(async ({ LIMITS }) => {
     const E = new THREE_V(0, eye, 0);
     for (const [name, L] of Object.entries(texts)) {
       const pn = name.split(':')[0], panel = pn === 'menu' ? v.menu : pn === 'hud' ? v.hudP : v.ban;
-      if (pn === 'menu') { app.openMenu(name.split(':')[1]); }
+      if (pn === 'menu') { app.inXR = true; app.openMenu(name.split(':')[1]); app.inXR = false; }
       const m = panel.mesh; m.updateMatrixWorld(true);
       const W = panel.c.width, H = panel.c.height; menuH[name] = H;
       const toW = (px, py) => { const p = { x: px / W - 0.5, y: (0.5 - py / H) * (H / W), z: 0 }; const e = m.matrixWorld.elements; return new THREE_V(e[0] * p.x + e[4] * p.y + e[12], e[1] * p.x + e[5] * p.y + e[13], e[2] * p.x + e[6] * p.y + e[14]); };

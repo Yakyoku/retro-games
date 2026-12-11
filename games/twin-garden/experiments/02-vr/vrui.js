@@ -7,6 +7,7 @@ import { MARKS, MARK_ORDER } from '/shared/ui/marks.js';
 import { bannerText } from '/shared/ui/banner-lines.js';
 import { segs, fitLine as fitLineFont } from '/shared/ui/textfit.js';
 import { vrMenuHint } from '/shared/ui/dom-ui.js';
+import { drawCanvasFace, drawSpark, boardMood } from '/shared/ui/canvas-face.js';
 
 /** VR の文字の大きさ（tools/vr-text-audit.mjs で目から見た角度を点検: 本文 1.0 度・読みがな 0.6 度以上）。
  * menu・hud・ban は板の幅 ÷ 目からの距離、rubyMin は読みがなの最小の字の大きさ（canvas の px）、footer はメニューの下の操作の案内、
@@ -104,6 +105,19 @@ export class VRUI {
     g.strokeStyle = 'rgba(255,255,255,0.25)'; g.lineWidth = 3; g.stroke();
     const grd = g.createLinearGradient(200, 0, 824, 0); grd.addColorStop(0, '#ff8a8e'); grd.addColorStop(0.5, '#ffe08a'); grd.addColorStop(1, '#7cc1ff');
     rubyText(g, d.title, W / 2, 128, 76, 'center', grd, 800);
+    // 見出しの左右にアカネとソラの顔（改善 200。2D の DOM の顔と同じ。タイトルはふだん、結果・ゲームオーバーは気持ちの顔、新記録は ✦）
+    const mood = boardMood(d);
+    if (mood) {
+      g.font = `800 76px ${FONT}`;
+      const tw = Math.min(800, g.measureText(String(d.title).replace(/\[([^|\]]*)\|[^\]]*\]/g, '$1')).width);
+      const size = Math.min(88, (W - tw) / 2 - 56);
+      if (size >= 48) {
+        const off = tw / 2 + 24 + size / 2;
+        drawCanvasFace(g, W / 2 - off, 104, size, 'r', mood);
+        drawCanvasFace(g, W / 2 + off, 104, size, 'b', mood);
+        if (d.record) [[-off - size * 0.62, 62, 20], [off + size * 0.62, 62, 20], [-off + size * 0.62, 36, 13]].forEach(([dx, y, r]) => drawSpark(g, W / 2 + dx, y, r));
+      }
+    }
     if (d.sub) rubyText(g, d.sub, W / 2, 182, 30, 'center', '#b9c4b5', 600);
     let y = 230;
     // 結果・遊び方の行は文字盤の幅（左右 60px を残す 904px）に収まるよう、VR_TEXT.lineMin まで縮め、それでも長ければ 2 行に分けた（fitLine）

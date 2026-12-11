@@ -1,5 +1,5 @@
 {
- "at": "2026-12-10T10:12:18.822Z",
+ "at": "2026-12-11T14:13:53.701Z",
  "limits": {
   "body": 1,
   "ruby": 0.6,
@@ -18,10 +18,10 @@
    "panel": "menu:title",
    "distM": 0.89,
    "panelM": 0.68,
-   "panelHDeg": 40.4,
-   "minTargetDeg": 3.7,
-   "minBodyDeg": 1.17,
-   "minRubyDeg": 0.75,
+   "panelHDeg": 36.5,
+   "minTargetDeg": 3.76,
+   "minBodyDeg": 1.19,
+   "minRubyDeg": 0.76,
    "smallest": "TWIN GARDEN",
    "overflow": []
   },
@@ -36,7 +36,7 @@
    "minTargetDeg": 3.81,
    "minBodyDeg": 1.23,
    "minRubyDeg": 0.77,
-   "smallest": "調整",
+   "smallest": "ぶ",
    "overflow": []
   },
   {
@@ -78,7 +78,7 @@
    "minTargetDeg": 3.72,
    "minBodyDeg": 1.13,
    "minRubyDeg": 0.69,
-   "smallest": "調整",
+   "smallest": "ぶ",
    "overflow": []
   },
   {
@@ -88,11 +88,11 @@
    "panel": "menu:pause",
    "distM": 0.89,
    "panelM": 0.68,
-   "panelHDeg": 33.4,
-   "minTargetDeg": 3.89,
-   "minBodyDeg": 1.23,
-   "minRubyDeg": 0.74,
-   "smallest": "調整",
+   "panelHDeg": 41.3,
+   "minTargetDeg": 3.82,
+   "minBodyDeg": 1.19,
+   "minRubyDeg": 0.72,
+   "smallest": "ぶ",
    "overflow": []
   },
   {
@@ -106,7 +106,7 @@
    "minTargetDeg": 3.9,
    "minBodyDeg": 1.23,
    "minRubyDeg": 0.76,
-   "smallest": "調整",
+   "smallest": "ぶ",
    "overflow": []
   },
   {
@@ -256,10 +256,10 @@
    "panel": "menu:title",
    "distM": 1.18,
    "panelM": 0.9,
-   "panelHDeg": 40,
-   "minTargetDeg": 3.5,
-   "minBodyDeg": 1.09,
-   "minRubyDeg": 0.72,
+   "panelHDeg": 36.1,
+   "minTargetDeg": 3.58,
+   "minBodyDeg": 1.12,
+   "minRubyDeg": 0.74,
    "smallest": "TWIN GARDEN",
    "overflow": []
   },
@@ -326,10 +326,10 @@
    "panel": "menu:pause",
    "distM": 1.18,
    "panelM": 0.9,
-   "panelHDeg": 33,
-   "minTargetDeg": 3.82,
-   "minBodyDeg": 1.21,
-   "minRubyDeg": 0.71,
+   "panelHDeg": 40.9,
+   "minTargetDeg": 3.68,
+   "minBodyDeg": 1.16,
+   "minRubyDeg": 0.68,
    "smallest": "左",
    "overflow": []
   },
@@ -494,10 +494,10 @@
    "panel": "menu:title",
    "distM": 1.64,
    "panelM": 1.24,
-   "panelHDeg": 39.2,
-   "minTargetDeg": 3.29,
-   "minBodyDeg": 1.02,
-   "minRubyDeg": 0.69,
+   "panelHDeg": 35.3,
+   "minTargetDeg": 3.4,
+   "minBodyDeg": 1.05,
+   "minRubyDeg": 0.71,
    "smallest": "TWIN GARDEN",
    "overflow": []
   },
@@ -564,10 +564,10 @@
    "panel": "menu:pause",
    "distM": 1.64,
    "panelM": 1.24,
-   "panelHDeg": 32.3,
-   "minTargetDeg": 3.71,
-   "minBodyDeg": 1.16,
-   "minRubyDeg": 0.68,
+   "panelHDeg": 40.1,
+   "minTargetDeg": 3.52,
+   "minBodyDeg": 1.09,
+   "minRubyDeg": 0.64,
    "smallest": "左",
    "overflow": []
   },
@@ -732,10 +732,10 @@
    "panel": "menu:title",
    "distM": 0.89,
    "panelM": 0.68,
-   "panelHDeg": 40.4,
-   "minTargetDeg": 3.7,
-   "minBodyDeg": 1.17,
-   "minRubyDeg": 0.75,
+   "panelHDeg": 36.5,
+   "minTargetDeg": 3.76,
+   "minBodyDeg": 1.19,
+   "minRubyDeg": 0.76,
    "smallest": "TWIN GARDEN",
    "overflow": []
   },
@@ -750,7 +750,7 @@
    "minTargetDeg": 3.81,
    "minBodyDeg": 1.23,
    "minRubyDeg": 0.77,
-   "smallest": "調整",
+   "smallest": "ぶ",
    "overflow": []
   },
   {
@@ -792,7 +792,7 @@
    "minTargetDeg": 3.72,
    "minBodyDeg": 1.13,
    "minRubyDeg": 0.69,
-   "smallest": "調整",
+   "smallest": "ぶ",
    "overflow": []
   },
   {
@@ -802,11 +802,11 @@
    "panel": "menu:pause",
    "distM": 0.89,
    "panelM": 0.68,
-   "panelHDeg": 33.4,
-   "minTargetDeg": 3.89,
-   "minBodyDeg": 1.23,
-   "minRubyDeg": 0.74,
-   "smallest": "調整",
+   "panelHDeg": 41.3,
+   "minTargetDeg": 3.82,
+   "minBodyDeg": 1.19,
+   "minRubyDeg": 0.72,
+   "smallest": "ぶ",
    "overflow": []
   },
   {
@@ -820,7 +820,7 @@
    "minTargetDeg": 3.9,
    "minBodyDeg": 1.23,
    "minRubyDeg": 0.76,
-   "smallest": "調整",
+   "smallest": "ぶ",
    "overflow": []
   },
   {
@@ -970,10 +970,10 @@
    "panel": "menu:title",
    "distM": 1.18,
    "panelM": 0.9,
-   "panelHDeg": 40,
-   "minTargetDeg": 3.5,
-   "minBodyDeg": 1.09,
-   "minRubyDeg": 0.72,
+   "panelHDeg": 36.1,
+   "minTargetDeg": 3.58,
+   "minBodyDeg": 1.12,
+   "minRubyDeg": 0.74,
    "smallest": "TWIN GARDEN",
    "overflow": []
   },
@@ -1040,10 +1040,10 @@
    "panel": "menu:pause",
    "distM": 1.18,
    "panelM": 0.9,
-   "panelHDeg": 33,
-   "minTargetDeg": 3.82,
-   "minBodyDeg": 1.21,
-   "minRubyDeg": 0.71,
+   "panelHDeg": 40.9,
+   "minTargetDeg": 3.68,
+   "minBodyDeg": 1.16,
+   "minRubyDeg": 0.68,
    "smallest": "左",
    "overflow": []
   },
@@ -1208,10 +1208,10 @@
    "panel": "menu:title",
    "distM": 1.64,
    "panelM": 1.24,
-   "panelHDeg": 39.2,
-   "minTargetDeg": 3.29,
-   "minBodyDeg": 1.02,
-   "minRubyDeg": 0.69,
+   "panelHDeg": 35.3,
+   "minTargetDeg": 3.4,
+   "minBodyDeg": 1.05,
+   "minRubyDeg": 0.71,
    "smallest": "TWIN GARDEN",
    "overflow": []
   },
@@ -1278,10 +1278,10 @@
    "panel": "menu:pause",
    "distM": 1.64,
    "panelM": 1.24,
-   "panelHDeg": 32.3,
-   "minTargetDeg": 3.71,
-   "minBodyDeg": 1.16,
-   "minRubyDeg": 0.68,
+   "panelHDeg": 40.1,
+   "minTargetDeg": 3.52,
+   "minBodyDeg": 1.09,
+   "minRubyDeg": 0.64,
    "smallest": "左",
    "overflow": []
   },
@@ -1446,9 +1446,9 @@
    "panel": "menu:title",
    "distM": 1.5,
    "panelM": 1.14,
-   "panelHDeg": 40.5,
-   "minTargetDeg": 3.72,
-   "minBodyDeg": 1.17,
+   "panelHDeg": 36.5,
+   "minTargetDeg": 3.77,
+   "minBodyDeg": 1.2,
    "minRubyDeg": 0.76,
    "smallest": "TWIN GARDEN",
    "overflow": []
@@ -1464,7 +1464,7 @@
    "minTargetDeg": 3.82,
    "minBodyDeg": 1.23,
    "minRubyDeg": 0.77,
-   "smallest": "調整",
+   "smallest": "ぶ",
    "overflow": []
   },
   {
@@ -1506,7 +1506,7 @@
    "minTargetDeg": 3.69,
    "minBodyDeg": 1.12,
    "minRubyDeg": 0.69,
-   "smallest": "調整",
+   "smallest": "ぶ",
    "overflow": []
   },
   {
@@ -1516,11 +1516,11 @@
    "panel": "menu:pause",
    "distM": 1.5,
    "panelM": 1.14,
-   "panelHDeg": 33.4,
-   "minTargetDeg": 3.89,
-   "minBodyDeg": 1.22,
-   "minRubyDeg": 0.75,
-   "smallest": "調整",
+   "panelHDeg": 41.3,
+   "minTargetDeg": 3.82,
+   "minBodyDeg": 1.18,
+   "minRubyDeg": 0.72,
+   "smallest": "ぶ",
    "overflow": []
   },
   {
@@ -1532,9 +1532,9 @@
    "panelM": 1.14,
    "panelHDeg": 32.8,
    "minTargetDeg": 3.89,
-   "minBodyDeg": 1.22,
+   "minBodyDeg": 1.23,
    "minRubyDeg": 0.76,
-   "smallest": "調整",
+   "smallest": "ぶ",
    "overflow": []
   },
   {
@@ -1684,9 +1684,9 @@
    "panel": "menu:title",
    "distM": 1.5,
    "panelM": 1.14,
-   "panelHDeg": 40.5,
-   "minTargetDeg": 3.72,
-   "minBodyDeg": 1.17,
+   "panelHDeg": 36.5,
+   "minTargetDeg": 3.77,
+   "minBodyDeg": 1.2,
    "minRubyDeg": 0.76,
    "smallest": "TWIN GARDEN",
    "overflow": []
@@ -1702,7 +1702,7 @@
    "minTargetDeg": 3.82,
    "minBodyDeg": 1.23,
    "minRubyDeg": 0.77,
-   "smallest": "調整",
+   "smallest": "ぶ",
    "overflow": []
   },
   {
@@ -1744,7 +1744,7 @@
    "minTargetDeg": 3.69,
    "minBodyDeg": 1.12,
    "minRubyDeg": 0.69,
-   "smallest": "調整",
+   "smallest": "ぶ",
    "overflow": []
   },
   {
@@ -1754,11 +1754,11 @@
    "panel": "menu:pause",
    "distM": 1.5,
    "panelM": 1.14,
-   "panelHDeg": 33.4,
-   "minTargetDeg": 3.89,
-   "minBodyDeg": 1.22,
-   "minRubyDeg": 0.75,
-   "smallest": "調整",
+   "panelHDeg": 41.3,
+   "minTargetDeg": 3.82,
+   "minBodyDeg": 1.18,
+   "minRubyDeg": 0.72,
+   "smallest": "ぶ",
    "overflow": []
   },
   {
@@ -1770,9 +1770,9 @@
    "panelM": 1.14,
    "panelHDeg": 32.8,
    "minTargetDeg": 3.89,
-   "minBodyDeg": 1.22,
+   "minBodyDeg": 1.23,
    "minRubyDeg": 0.76,
-   "smallest": "調整",
+   "smallest": "ぶ",
    "overflow": []
   },
   {
@@ -1922,9 +1922,9 @@
    "panel": "menu:title",
    "distM": 1.5,
    "panelM": 1.14,
-   "panelHDeg": 40.5,
-   "minTargetDeg": 3.72,
-   "minBodyDeg": 1.17,
+   "panelHDeg": 36.5,
+   "minTargetDeg": 3.77,
+   "minBodyDeg": 1.2,
    "minRubyDeg": 0.76,
    "smallest": "TWIN GARDEN",
    "overflow": []
@@ -1940,7 +1940,7 @@
    "minTargetDeg": 3.82,
    "minBodyDeg": 1.23,
    "minRubyDeg": 0.77,
-   "smallest": "調整",
+   "smallest": "ぶ",
    "overflow": []
   },
   {
@@ -1982,7 +1982,7 @@
    "minTargetDeg": 3.69,
    "minBodyDeg": 1.12,
    "minRubyDeg": 0.69,
-   "smallest": "調整",
+   "smallest": "ぶ",
    "overflow": []
   },
   {
@@ -1992,11 +1992,11 @@
    "panel": "menu:pause",
    "distM": 1.5,
    "panelM": 1.14,
-   "panelHDeg": 33.4,
-   "minTargetDeg": 3.89,
-   "minBodyDeg": 1.22,
-   "minRubyDeg": 0.75,
-   "smallest": "調整",
+   "panelHDeg": 41.3,
+   "minTargetDeg": 3.82,
+   "minBodyDeg": 1.18,
+   "minRubyDeg": 0.72,
+   "smallest": "ぶ",
    "overflow": []
   },
   {
@@ -2008,9 +2008,9 @@
    "panelM": 1.14,
    "panelHDeg": 32.8,
    "minTargetDeg": 3.89,
-   "minBodyDeg": 1.22,
+   "minBodyDeg": 1.23,
    "minRubyDeg": 0.76,
-   "smallest": "調整",
+   "smallest": "ぶ",
    "overflow": []
   },
   {
@@ -2160,9 +2160,9 @@
    "panel": "menu:title",
    "distM": 1.5,
    "panelM": 1.14,
-   "panelHDeg": 40.5,
-   "minTargetDeg": 3.72,
-   "minBodyDeg": 1.17,
+   "panelHDeg": 36.5,
+   "minTargetDeg": 3.77,
+   "minBodyDeg": 1.2,
    "minRubyDeg": 0.76,
    "smallest": "TWIN GARDEN",
    "overflow": []
@@ -2178,7 +2178,7 @@
    "minTargetDeg": 3.82,
    "minBodyDeg": 1.23,
    "minRubyDeg": 0.77,
-   "smallest": "調整",
+   "smallest": "ぶ",
    "overflow": []
   },
   {
@@ -2220,7 +2220,7 @@
    "minTargetDeg": 3.69,
    "minBodyDeg": 1.12,
    "minRubyDeg": 0.69,
-   "smallest": "調整",
+   "smallest": "ぶ",
    "overflow": []
   },
   {
@@ -2230,11 +2230,11 @@
    "panel": "menu:pause",
    "distM": 1.5,
    "panelM": 1.14,
-   "panelHDeg": 33.4,
-   "minTargetDeg": 3.89,
-   "minBodyDeg": 1.22,
-   "minRubyDeg": 0.75,
-   "smallest": "調整",
+   "panelHDeg": 41.3,
+   "minTargetDeg": 3.82,
+   "minBodyDeg": 1.18,
+   "minRubyDeg": 0.72,
+   "smallest": "ぶ",
    "overflow": []
   },
   {
@@ -2246,9 +2246,9 @@
    "panelM": 1.14,
    "panelHDeg": 32.8,
    "minTargetDeg": 3.89,
-   "minBodyDeg": 1.22,
+   "minBodyDeg": 1.23,
    "minRubyDeg": 0.76,
-   "smallest": "調整",
+   "smallest": "ぶ",
    "overflow": []
   },
   {
@@ -2398,9 +2398,9 @@
    "panel": "menu:title",
    "distM": 1.5,
    "panelM": 1.14,
-   "panelHDeg": 40.5,
-   "minTargetDeg": 3.72,
-   "minBodyDeg": 1.17,
+   "panelHDeg": 36.5,
+   "minTargetDeg": 3.77,
+   "minBodyDeg": 1.2,
    "minRubyDeg": 0.76,
    "smallest": "TWIN GARDEN",
    "overflow": []
@@ -2416,7 +2416,7 @@
    "minTargetDeg": 3.82,
    "minBodyDeg": 1.23,
    "minRubyDeg": 0.77,
-   "smallest": "調整",
+   "smallest": "ぶ",
    "overflow": []
   },
   {
@@ -2458,7 +2458,7 @@
    "minTargetDeg": 3.69,
    "minBodyDeg": 1.12,
    "minRubyDeg": 0.69,
-   "smallest": "調整",
+   "smallest": "ぶ",
    "overflow": []
   },
   {
@@ -2468,11 +2468,11 @@
    "panel": "menu:pause",
    "distM": 1.5,
    "panelM": 1.14,
-   "panelHDeg": 33.4,
-   "minTargetDeg": 3.89,
-   "minBodyDeg": 1.22,
-   "minRubyDeg": 0.75,
-   "smallest": "調整",
+   "panelHDeg": 41.3,
+   "minTargetDeg": 3.82,
+   "minBodyDeg": 1.18,
+   "minRubyDeg": 0.72,
+   "smallest": "ぶ",
    "overflow": []
   },
   {
@@ -2484,9 +2484,9 @@
    "panelM": 1.14,
    "panelHDeg": 32.8,
    "minTargetDeg": 3.89,
-   "minBodyDeg": 1.22,
+   "minBodyDeg": 1.23,
    "minRubyDeg": 0.76,
-   "smallest": "調整",
+   "smallest": "ぶ",
    "overflow": []
   },
   {
@@ -2636,9 +2636,9 @@
    "panel": "menu:title",
    "distM": 1.5,
    "panelM": 1.14,
-   "panelHDeg": 40.5,
-   "minTargetDeg": 3.72,
-   "minBodyDeg": 1.17,
+   "panelHDeg": 36.5,
+   "minTargetDeg": 3.77,
+   "minBodyDeg": 1.2,
    "minRubyDeg": 0.76,
    "smallest": "TWIN GARDEN",
    "overflow": []
@@ -2654,7 +2654,7 @@
    "minTargetDeg": 3.82,
    "minBodyDeg": 1.23,
    "minRubyDeg": 0.77,
-   "smallest": "調整",
+   "smallest": "ぶ",
    "overflow": []
   },
   {
@@ -2696,7 +2696,7 @@
    "minTargetDeg": 3.69,
    "minBodyDeg": 1.12,
    "minRubyDeg": 0.69,
-   "smallest": "調整",
+   "smallest": "ぶ",
    "overflow": []
   },
   {
@@ -2706,11 +2706,11 @@
    "panel": "menu:pause",
    "distM": 1.5,
    "panelM": 1.14,
-   "panelHDeg": 33.4,
-   "minTargetDeg": 3.89,
-   "minBodyDeg": 1.22,
-   "minRubyDeg": 0.75,
-   "smallest": "調整",
+   "panelHDeg": 41.3,
+   "minTargetDeg": 3.82,
+   "minBodyDeg": 1.18,
+   "minRubyDeg": 0.72,
+   "smallest": "ぶ",
    "overflow": []
   },
   {
@@ -2722,9 +2722,9 @@
    "panelM": 1.14,
    "panelHDeg": 32.8,
    "minTargetDeg": 3.89,
-   "minBodyDeg": 1.22,
+   "minBodyDeg": 1.23,
    "minRubyDeg": 0.76,
-   "smallest": "調整",
+   "smallest": "ぶ",
    "overflow": []
   },
   {

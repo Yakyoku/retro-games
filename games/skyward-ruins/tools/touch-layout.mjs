@@ -9,6 +9,8 @@ const devices = [
   ['iPhone SE 縦', 375, 667, 20, 0, 0, 0, 2], ['iPhone 15 縦', 393, 852, 59, 34, 0, 0, 2], ['Pixel 8 縦', 412, 915, 24, 16, 0, 0, 2],
   ['iPhone 15 横', 852, 393, 0, 21, 59, 59, 2], ['Pixel 8 横', 915, 412, 0, 16, 24, 0, 2], ['iPad 縦', 820, 1180, 24, 20, 0, 0, 2], ['iPad 横', 1180, 820, 24, 20, 0, 0, 2],
   ['PC タッチ 横', 1366, 768, 0, 0, 0, 0, 1],
+  // 背の低い横画面（Safari のツールバーが出ている横持ちなど）。ボタン半径の下限 56 が効き、一時停止と対空ボタンが近づく
+  ['iPhone SE 横', 667, 375, 0, 0, 0, 0, 2], ['Safari 横 低', 844, 320, 0, 21, 47, 47, 3],
 ];
 const aspect = 224 / 288;
 let bad = 0;
@@ -34,11 +36,12 @@ for (const [name, W, H, st, sb, sl, sr, dpr] of devices) {
   const inSafe = [air, gnd].every(c => c[0] + R <= safe.xMax && c[1] - R >= safe.yMin);
   const scale = gh / 288;
   // 一時停止のボタン（TouchLayout.PauseButton）：対空・爆弾の当たり範囲と重ならない／安全領域の中／HUD の上段（ゲーム画面の上から 64 単位、AREA と名前）にかからない
-  const P = [safe.xMax - U * 0.6, safe.yMax - U * 2.1], pr = U * 0.42, phit = U * 0.65, s600 = Math.min(W / 600, H / 600);
+  const P = [safe.xMax - U * 0.6, Math.max(safe.yMax - U * 2.1, air[1] + U * 1.62)], pr = U * 0.42, phit = U * 0.65, s600 = Math.min(W / 600, H / 600);
   const pauseClear = Math.hypot(P[0] - air[0], P[1] - air[1]) > phit + hitR && Math.hypot(P[0] - gnd[0], P[1] - gnd[1]) > phit + hitR;
   const pauseSafe = P[0] + pr <= safe.xMax && P[1] + pr <= safe.yMax;
   const pauseHud = P[0] - pr > gx0 + gw || P[1] + pr <= gy0 + gh - 64 * s600;
-  const ok = covShip < 0.02 && inSafe && scale >= 1.2 && (OLD || (pauseClear && pauseSafe && pauseHud));
+  // 倍率は 1.2 以上。ただし画面の高さそのものが足りない端末（Safari 横 低：安全領域 299px）は入るだけの 95% 以上
+  const ok = covShip < 0.02 && inSafe && scale >= Math.min(1.2, safe.h / 288 * 0.95) && (OLD || (pauseClear && pauseSafe && pauseHud));
   if (!ok) bad++;
   console.log(`${ok ? 'OK ' : 'NG '} ${name.padEnd(12)} ボタン半径 ${R.toFixed(0)}px  画面の倍率 ${scale.toFixed(2)}  自機の帯を隠す ${(covShip * 100).toFixed(1)}%  画面に重なる ${(covGame * 100).toFixed(1)}%  当たり範囲の重なり ${hitOverlap ? 'あり（近い方を採用）' : 'なし'}  安全領域内 ${inSafe ? 'はい' : 'いいえ'}  一時停止 ${OLD ? '-' : (pauseClear ? '' : 'ボタンと重なる ') + (pauseSafe ? '' : '安全領域の外 ') + (pauseHud ? '' : 'HUD 上段にかかる ') || 'OK'}`);
 }

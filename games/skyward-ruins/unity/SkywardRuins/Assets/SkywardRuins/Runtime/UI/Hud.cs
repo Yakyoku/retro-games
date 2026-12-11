@@ -92,13 +92,13 @@ namespace SkywardRuins
         public void SetHigh(int v) { hiScore = v; }
 
         // 操作説明の下端：2D はゲーム画面の外の帯（6）。3D は画面全体が HUD なので、残機と武器の 2 行（右下は照準の案内で最大 2 行・下から約 58）の上に出す
-        void HelpBottom(float y) { bindHelp.rectTransform.offsetMin = new Vector2(10, y); }
+        // 値が変わった時だけ設定する（毎フレーム 2 回書き換えると、そのたびに文字とキャンバスの作り直しが走っていた）
+        void HelpBottom(float y) { var o = new Vector2(10, y); if (bindHelp.rectTransform.offsetMin != o) bindHelp.rectTransform.offsetMin = o; }
 
         /// <summary>2D のゲーム画面の位置：論理画面の縦横比を保って safe-area 内に最大で置く（余白で画面形状の差を吸収）。</summary>
         public void Layout2D(float aspect)
         {
-            HelpBottom(6f);
-            var canvas = GetComponentInParent<Canvas>(); if (canvas == null) return;
+            var canvas = GetComponentInParent<Canvas>(); if (canvas == null) { HelpBottom(6f); return; }
             var cr = ((RectTransform)canvas.transform).rect; var safe = Screen.safeArea; float sx = cr.width / Mathf.Max(1, Screen.width), sy = cr.height / Mathf.Max(1, Screen.height);
             float x0 = safe.xMin * sx, y0 = safe.yMin * sy, w = safe.width * sx, h = safe.height * sy;
             bool touch = InputRouter.Instance != null && InputRouter.Instance.TouchActive;
@@ -122,7 +122,7 @@ namespace SkywardRuins
             float cy = y0 + reserve + helpH + (h - reserve - helpH) / 2;
             gameRect.anchoredPosition = new Vector2(cx, cy);
             // 縦長の画面ではゲーム画面が上下中央に来て下に隙間ができるので、操作説明はゲーム画面のすぐ下に付ける（12/10 の撮影で画面の最下端に離れていた）
-            if (!touch) HelpBottom(Mathf.Max(6f, cy - gh / 2 - helpH + 4f));
+            HelpBottom(touch ? 6f : Mathf.Max(6f, cy - gh / 2 - helpH + 4f));
         }
         /// <summary>3D / VR では HUD を全面に。</summary>
         public void LayoutFull() { HelpBottom(66f); gameRect.anchorMin = Vector2.zero; gameRect.anchorMax = Vector2.one; gameRect.offsetMin = gameRect.offsetMax = Vector2.zero; gameRect.sizeDelta = Vector2.zero; gameRect.anchoredPosition = Vector2.zero; }

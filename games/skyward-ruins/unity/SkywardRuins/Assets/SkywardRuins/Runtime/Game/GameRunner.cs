@@ -76,8 +76,15 @@ namespace SkywardRuins
                     // マウスで遊ぶとき：自機（ゲーム画面の 0〜1）からカーソルへの向きを移動の入力にする（Core/MouseSteer）
                     if (input != null && input.MouseActive && !VR)
                     {
-                        var sn = view.HudNorm(sim.Player.x, sim.Player.y, true); var cn = hud.ScreenToGameNorm(input.MousePos);
-                        MouseSteer.Dir(sn.x, sn.y, cn.x, cn.y, hud.GameAspect, out float smx, out float smy); input.SetMouseSteer(new Vector2(smx, smy));
+                        float smx = 0, smy = 0;
+                        if (view is View3D v3)
+                        {
+                            // 3D は論理座標で寄せる（カーソルから空中の面へ光線を飛ばす）。盤面の外を指しているときは止まる
+                            float fh = db.tuning.fieldH;
+                            if (v3.ScreenToField(input.MousePos, out var fp)) MouseSteer.Dir(sim.Player.x / fh, sim.Player.y / fh, fp.x / fh, fp.y / fh, 1f, out smx, out smy);
+                        }
+                        else { var sn = view.HudNorm(sim.Player.x, sim.Player.y, true); var cn = hud.ScreenToGameNorm(input.MousePos); MouseSteer.Dir(sn.x, sn.y, cn.x, cn.y, hud.GameAspect, out smx, out smy); }
+                        input.SetMouseSteer(new Vector2(smx, smy));
                     }
                     for (int k = 0; k < steps; k++)
                     {

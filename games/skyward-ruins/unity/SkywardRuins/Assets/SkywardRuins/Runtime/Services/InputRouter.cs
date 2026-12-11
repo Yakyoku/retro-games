@@ -23,7 +23,9 @@ namespace SkywardRuins
         public static Vector2 GroundButton => new Vector2(Safe.xMax - Unit * 2.65f, Safe.yMin + Unit * 1.35f);
         public static float ButtonRadius => Unit * 0.95f;
         // 一時停止のボタン：右上の AREA 名の下（タッチとマウスで押す。以前はタッチに一時停止の手段が無く、スマホではタブを切り替えるしかなかった）
-        public static Vector2 PauseButton => new Vector2(Safe.xMax - Unit * 0.6f, Safe.yMax - Unit * 2.1f);   // 1.5 だと Pixel 8 縦で HUD の上段（AREA と名前）にかかった（tools/touch-layout.mjs）
+        // 上から 2.1U（1.5 だと Pixel 8 縦で HUD の上段にかかった）。ただし背の低い横画面（Safari のツールバーが出ている等）では対空ボタンの
+        // 当たり範囲と重ならない高さ（対空の中心から 1.62U 上＝横 0.65U ずれで当たり範囲どうしが離れる）まで上げる（tools/touch-layout.mjs）
+        public static Vector2 PauseButton => new Vector2(Safe.xMax - Unit * 0.6f, Mathf.Max(Safe.yMax - Unit * 2.1f, AirButton.y + Unit * 1.62f));
         public static float PauseRadius => Unit * 0.42f;
         public static bool OnPause(Vector2 p) => Vector2.Distance(p, PauseButton) < Unit * 0.65f;
         public static bool InMoveZone(Vector2 p) => p.x < Safe.xMin + Safe.width * 0.55f && p.y < Safe.yMin + Safe.height * 0.85f;
@@ -155,11 +157,12 @@ namespace SkywardRuins
                 if (!fingerRole.TryGetValue(id, out int role))
                 {
                     if (t.phase != TouchPhase.Began) continue;
-                    if (MouseCanStart && TouchLayout.OnPause(p)) { pauseTap = true; fingerRole[id] = 3; continue; }   // 指を離すまで他の役にしない
                     // 2 つのボタンの当たり範囲は少し重なるので、両方に入ったら近い方を採る
                     float da = Vector2.Distance(p, TouchLayout.AirButton), dg = Vector2.Distance(p, TouchLayout.GroundButton), hr = TouchLayout.ButtonRadius * 1.15f;
                     if (da < hr && (da <= dg || dg >= hr)) role = 1;
                     else if (dg < hr) role = 2;
+                    // 一時停止は対空・爆弾のボタンより後に調べる（背の低い横画面では当たり範囲が対空ボタンにかかり、撃とうとして止まることがあった）
+                    else if (MouseCanStart && TouchLayout.OnPause(p)) { pauseTap = true; fingerRole[id] = 3; continue; }   // 指を離すまで他の役にしない
                     else if (TouchLayout.InMoveZone(p)) { role = 0; StickOrigin = p; }
                     else continue;
                     fingerRole[id] = role;
@@ -188,11 +191,8 @@ namespace SkywardRuins
             if (K(0) || K(7)) my += 1; if (K(1) || K(8)) my -= 1; if (K(3) || K(10)) mx += 1; if (K(2) || K(9)) mx -= 1;
             if (mx != 0 || my != 0) MouseActive = false;   // 移動キーを押したらキーボードに戻る
             bool air = K(4), ground = K(5);
-            if (MouseActive && Mouse.current != null)
-            {
-                mx += mouseSteer.x; my += mouseSteer.y;
-                air |= Mouse.current.leftButton.isPressed; ground |= Mouse.current.rightButton.isPressed;
-            }
+            bool mouse = MouseActive && !vr && Mouse.current != null;   // VR では止まったままの古い値で動かない
+            if (mouse) { air |= Mouse.current.leftButton.isPressed; ground |= Mouse.current.rightButton.isPressed; }
             var gp = Gamepad.current;
             if (gp != null)
             {
@@ -223,6 +223,9 @@ namespace SkywardRuins
                 air |= airHand.trigger; ground |= gndHand.trigger;
             }
             gate.Apply(ref mx, ref my, ref air, ref ground);
+            // カーソルへ寄せる分は「押しっぱなし」ではないので関所の後で足す（前に足すと、カーソルを自機にぴったり重ねない限り
+            // 再出撃・再開の後に動けなかった）
+            if (mouse) { mx += mouseSteer.x; my += mouseSteer.y; }
             f.mx = Mathf.Clamp(mx, -1, 1); f.my = Mathf.Clamp(my, -1, 1); f.air = air; f.ground = ground;
             return f;
         }

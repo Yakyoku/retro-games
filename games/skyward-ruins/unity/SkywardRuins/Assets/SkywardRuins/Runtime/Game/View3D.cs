@@ -362,6 +362,18 @@ namespace SkywardRuins
         }
 
         public override Vector3 WorldPos(float x, float y, bool air) => board != null ? board.TransformPoint(L(x, y, air ? AirH : 0)) : Vector3.zero;
+        /// <summary>画面の画素（左下原点）から、空中の高さの面に当たる論理座標。盤面の外（空など）なら false。
+        /// マウスで自機を寄せるのに使う（画面上の差で寄せると、自機を追うコックピット視点では差が縮まらず流れ続けた）。</summary>
+        public bool ScreenToField(Vector2 screen, out Vector2 field)
+        {
+            field = default;
+            var cam = Services.Instance != null ? Services.Instance.mainCamera : Camera.main; if (cam == null || board == null) return false;
+            var ray = cam.ScreenPointToRay(screen);
+            Vector3 o = board.InverseTransformPoint(ray.origin), d = board.InverseTransformPoint(ray.origin + ray.direction) - o;
+            if (Mathf.Abs(d.y) < 1e-5f) return false;
+            float t = (AirH - o.y) / d.y; if (t <= 0) return false;
+            var hit = o + d * t; field = new Vector2(hit.x + db.tuning.fieldW / 2, hit.z); return true;
+        }
         public override Vector2 HudNorm(float x, float y, bool air)
         {
             var cam = Services.Instance != null ? Services.Instance.mainCamera : Camera.main; if (cam == null) return new Vector2(0.5f, 0.5f);

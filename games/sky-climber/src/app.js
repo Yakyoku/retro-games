@@ -361,10 +361,10 @@ class App {
     $('#res-title').textContent = practice ? '練習完了！' : `${g.def.ja} 屋上到達！`;
     /* 数字 4 つは 1 行にまとめる（ごほうびカードが出ても、区間タイムまで 1 画面に収めるため） */
     $('#res-stats').innerHTML = `<li class="nums"><span>到達 <b>${Math.max(g.maxMeters, Math.round(g.top))}m（屋上）</b></span><span>時間 <b>${fmtTime(g.time)}</b></span><span>落下 <b>${g.falls}</b> 回・ぶつかった <b>${g.hits}</b> 回</span><span>得点 <b>${g.run.score.toLocaleString()}</b>（クリア +${RULES.clearBonus}）</span></li>`;
-    if (!practice && this.lastGoals) { const G = this.lastGoals, names = ['屋上まで登りきる', '一度も落ちない', `目標タイム ${fmtTime(G.par)} 以内`];
+    if (!practice && this.lastGoals) { const G = this.lastGoals, names = ['屋上まで登りきる', '一度も落ちない', `星の目標タイム ${fmtTime(G.par)} 以内`];
       $('#res-stats').innerHTML += `<li class="goals"><b class="lbl">星 ${G.got.filter(Boolean).length} / 3</b>${names.map((nm, i) => `<span class="${G.got[i] ? 'ok' : 'ng'}">${G.got[i] ? '★' : '☆'} ${nm}</span>`).join('')}</li><li>${G.isNew ? '<b>星の記録を更新！</b> ' : ''}${G.prevTime != null ? `前回までの最速 ${fmtTime(G.prevTime)}${G.faster ? ' → <b>最速更新！</b>' : ''}` : 'はじめてのクリア！'}</li>`; }
     if (!practice && this.lastGoals?.badge) { const B = this.lastGoals.badge, row = (k, nm, hint) => `<span class="bdg${B.now[k] ? ' got' : B.had[k] ? ' had' : ''}">${B.now[k] || B.had[k] ? '◆' : '◇'} ${nm}${B.now[k] ? (B.had[k] ? '' : ' <b>NEW!</b>') : B.had[k] ? '（獲得ずみ）' : `<i>${hint}</i>`}</span>`;
-      $('#res-stats').innerHTML += `<li class="goals bdgs"><b class="lbl">バッジ</b>${row('nohit', B.allow ? `無傷バッジ（ぶつかるのは ${B.allow} 回まで）` : '無傷バッジ', B.allow ? `落下 0・ぶつかる ${B.allow} 回以内で（今回 落下 ${g.falls}・ぶつかった ${g.hits}）` : `落下 0・ぶつかる 0 回で（今回 落下 ${g.falls}・ぶつかった ${g.hits}）`)}${row('fast', `はやわざバッジ（${fmtTime(B.half)} 以内）`, `あと ${Math.max(1, Math.ceil(g.time - B.half))} 秒`)}</li>`; }
+      $('#res-stats').innerHTML += `<li class="goals bdgs"><b class="lbl">バッジ</b>${row('nohit', B.allow ? `無傷バッジ（ぶつかるのは ${B.allow} 回まで）` : '無傷バッジ', B.allow ? `落下 0・ぶつかる ${B.allow} 回以内で（今回 落下 ${g.falls}・ぶつかった ${g.hits}）` : `落下 0・ぶつかる 0 回で（今回 落下 ${g.falls}・ぶつかった ${g.hits}）`)}${row('fast', `はやわざバッジ（バッジの目標 ${fmtTime(B.half)} 以内）`, `あと ${Math.max(1, Math.ceil(g.time - B.half))} 秒`)}</li>`; }
     if (!practice && this.lastGoals?.badge) { const G = this.lastGoals, all = BUILDINGS.length * 2, next = G.badgeCount >= all ? 0 : G.badgeCount >= all / 2 ? all : all / 2;
       /* 手に入れた瞬間は、文字 1 行ではなく「ごほうびカード」を結果のいちばん上に出す（ハチマキの絵＋きらめき） */
       /* ごほうびの合図: 連続つかみの音を、低い音から高い音へ 5 つ続けて鳴らす（新しい音の素材は足さない） */

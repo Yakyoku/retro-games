@@ -214,7 +214,7 @@
   #touch.play { display:block; pointer-events:auto; } /* プレイ中はつねに指を受け取る（以前は最初のタッチを受け取れなかった） */
   .tguide { display:none; position:absolute; top:50%; transform:translate(-50%,-50%); text-align:center; color:#fff; font-weight:800; font-size:15px; line-height:1.4; pointer-events:none; background:rgba(6,12,24,.58); border:2px dashed currentColor; border-radius:16px; padding:8px 16px; white-space:nowrap; }  /* 明るい壁の上でも見えるように、濃い下地と手の色の点線枠 */
   body.touch #touch.play .tguide { display:block; } #touch.busy .tguide { display:none !important; }
-  .tguide.l { left:23%; color:#8fd0ff; } .tguide.r { left:77%; color:#ffbd7a; } #touch.learned .tguide { display:none !important; } .tguide small { display:block; font-size:11px; font-weight:700; opacity:.9; margin-top:2px; } /* 輪の意味（初めての人の目で「どちらの輪が行き先か分からない」と言われた） */
+  .tguide.l { left:23%; color:#8fd0ff; } .tguide.r { left:77%; color:#ffbd7a; } #touch.learned .tguide { display:none !important; } .tguide small { display:block; font-size:13px; font-weight:700; opacity:.9; margin-top:2px; } /* 輪の意味（初めての人の目で「どちらの輪が行き先か分からない」と言われた） */
   .tpad { position:absolute; width:124px; height:124px; margin:-62px 0 0 -62px; border-radius:50%; border:2px solid rgba(255,255,255,.35); background:rgba(10,20,40,.35); display:none; }
   .tpad.on { display:block; } .tpad .knob { position:absolute; left:37px; top:37px; width:50px; height:50px; border-radius:50%; background:rgba(255,211,74,.85); }
   .tpad span { position:absolute; left:0; right:0; top:-26px; text-align:center; font-size:13px; font-weight:800; }
@@ -235,6 +235,7 @@
   .overlay .panel > .row:last-child { position:sticky; bottom:0; margin:14px calc(-1 * var(--pp, 22px)) 0 !important; padding:10px var(--pp, 22px) 14px; background:#0a1322; border-top:1px solid var(--line); border-radius:0 0 22px 22px; z-index:2; }
   /* 指でも押しやすい大きさに */
   .overlay input[type=checkbox] { width:24px; height:24px; flex:none; vertical-align:middle; }
+  .overlay input[type=checkbox] { appearance:none; -webkit-appearance:none; margin:0; border:2px solid #9fb2cc; border-radius:6px; background:#0a1322; display:inline-grid; place-content:center; cursor:pointer; } .overlay input[type=checkbox]::before { content:'✓'; font-size:17px; font-weight:900; line-height:1; color:#0a1322; transform:scale(0); } .overlay input[type=checkbox]:checked { background:var(--acc); border-color:var(--acc); } .overlay input[type=checkbox]:checked::before { transform:scale(1); } .overlay input[type=checkbox]:focus-visible { outline:3px solid var(--acc); outline-offset:2px; }   /* 237 回目の初見の指摘: 消音の白い四角が押せる部品に見えない → チェックの見た目をそろえる */
   .overlay label:has(input[type=checkbox]) { display:flex; align-items:center; gap:10px; min-height:40px; }
   .overlay input[type=range] { height:40px; margin:0; }
   /* 指で触る端末: 選択欄・つまみ・チェックを指先の大きさ（44px）に（iPad 横向きの計測でタイトルの画質 36px・音量 16px だった） */
@@ -255,7 +256,7 @@
 <body data-screen="boot">
 <canvas id="view" aria-label="ゲーム画面"></canvas>
 <div id="fade"></div>
-<div id="touch"><div class="tguide l">左手<br>ここをなぞる ↑<small>青い輪＝左手の行き先<br>（大きい輪＝上・小さい輪＝横）</small></div><div class="tguide r">右手<br>ここをなぞる ↑<small>オレンジの輪＝右手の行き先<br>（大きい輪＝上・小さい輪＝横）</small></div></div>
+<div id="touch"><div class="tguide l">左手<br>ここをなぞる ↑<small>青い輪＝行き先（大＝上・小＝横）</small></div><div class="tguide r">右手<br>ここをなぞる ↑<small>オレンジの輪＝行き先（大＝上・小＝横）</small></div></div>
 
 <section class="screen show" id="scr-boot" aria-live="polite">
   <h1 class="logo">SKY CLIMBER<span class="vr">VR</span></h1>

@@ -592,7 +592,8 @@ class App {
     const what = { drop: '落下物', bird: 'カモメ', gondola: 'ゴンドラ', crane: '鉄骨', neon: 'ネオンの火花' }[e.kind] || '障害物';
     const from = this.hitFrom(g, e);
     const where = e.target === 'L' ? '左手' : e.target === 'R' ? '右手' : '体';
-    const el = $('#hit-pop'); el.textContent = `${{ up: '▲ 上から', left: '◀ 左から', right: '右から ▶', down: '▼ 下から' }[from]}の${what}が${where}に！`;
+    /* 323 回目: 「左からのネオンの火花が左手に！」は長くて、とっさに読めなかった（rv7）→ 向きは矢印だけ、物の名前は短く（ネオンの火花→火花）: 「◀ 火花が左手に！」 */
+    const el = $('#hit-pop'), wd = e.kind === 'neon' ? '火花' : what, ar = { up: '▲ ', left: '◀ ', right: '', down: '▼ ' }[from] ?? ''; el.textContent = `${ar}${wd}が${where}に！${from === 'right' ? ' ▶' : ''}`;
     el.dataset.from = from; this.hitPopAt = performance.now(); el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); $('#reach-tip')?.classList.remove('show');   /* 当たりの知らせと重ならないよう、手の案内は消す */
     const ed = $('#hit-edge'); ed.dataset.from = from; ed.classList.remove('show'); void ed.offsetWidth; ed.classList.add('show'); }
   pulseAge(p) { return (performance.now() - p.t0) / 1000; }

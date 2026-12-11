@@ -680,7 +680,9 @@ class App {
       seen.add(h.id);
     }
     // 次の行き先: 上へ倒したら左右の手がどこへ伸びるかを、手ごとの色（左＝青・右＝橙）の大きな輪で先に見せる
-    if (g.control !== 'direct' && g.state === 'play') for (const s of ['L', 'R']) { if (c.hands[s].reach) continue; const t = c.findTarget(s, 0, 1); if (t) out.unshift({ x: t.x, y: t.y, state: s === 'L' ? 'nextL' : 'nextR', a: 1 });
+    /* 274 回目: 左右の行き先が同じ・すぐ近くの手がかりだと、青と橙の輪が重なって 1 つに見えた（初見 2 人の指摘）→ 近いときは左右へ 9cm ずつ開いて少し小さく（2 つの輪が並ぶ） */
+    const nx = g.control !== 'direct' && g.state === 'play' ? { L: c.hands.L.reach ? null : c.findTarget('L', 0, 1), R: c.hands.R.reach ? null : c.findTarget('R', 0, 1) } : {}, close = nx.L && nx.R && Math.hypot(nx.L.x - nx.R.x, nx.L.y - nx.R.y) < 0.16;
+    if (g.control !== 'direct' && g.state === 'play') for (const s of ['L', 'R']) { if (c.hands[s].reach) continue; const t = nx[s]; if (t) out.unshift(close ? { x: t.x + (s === 'L' ? -0.09 : 0.09), y: t.y, state: s === 'L' ? 'nextL' : 'nextR', k: 0.78, a: 1 } : { x: t.x, y: t.y, state: s === 'L' ? 'nextL' : 'nextR', a: 1 });
       /* 横へ倒したときの行き先（左手は左、右手は右）も、小さめの輪で先に見せる */
       const sd = c.findTarget(s, s === 'L' ? -1 : 1, 0); if (sd && (!t || sd.id !== t.id) && sd.id !== c.hands[s].hold) out.unshift({ x: sd.x, y: sd.y, state: s === 'L' ? 'pulseL' : 'pulseR', s: 1.7, a: 0.6 }); }
     for (const p of this.pulses || []) { const k = this.pulseAge(p) / 0.32; if (k >= 0 && k < 1) out.unshift(p.side === 'X' ? { x: p.x, y: p.y, state: 'closing', s: 1.6 - k * 0.7, a: 1 - k * k } : { x: p.x, y: p.y, state: 'pulse' + p.side, s: 1.4 + k * 3.2, a: 1 - k * k }); }

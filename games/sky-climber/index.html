@@ -96,6 +96,7 @@
   /* とても低い画面（スマートフォンの横向き）: タイトルは「あそびかた」「設定」まで、ビル選択は 4 棟とも、スクロールなしで見えるように詰める */
   @media (max-height:430px) {
     .kana, .play-row .btn small, body.touch #vr-note { display:none; }
+    .overlay .panel > .row:last-child { padding-top:6px !important; padding-bottom:8px !important; } .overlay .panel > .row:last-child .btn { padding:7px 20px; min-height:40px; font-size:16px; }   /* 243 回目の初見の指摘: スマホで下の帯が厚く、説明やつまみが切れて見えた */
     .play-row #btn-vr:disabled small { display:block; font-size:11px; margin-top:2px; }   /* 232 回目の初見の指摘: スマホでは使えない理由が見えず、押せそうに見えた */
     .logo { font-size:clamp(24px,9vh,34px); }
     .top-main { gap:8px; max-width:100%; }
@@ -377,7 +378,7 @@
       <label class="row">環境音 <input type="range" min="0" max="1" step="0.05" data-set="vol.amb"><output></output> <input type="checkbox" data-set="mute.amb" aria-label="環境音ミュート">消音</label>
       <label class="row">案内音声 <input type="range" min="0" max="1" step="0.05" data-set="vol.guide"><output></output> <input type="checkbox" data-set="mute.guide" aria-label="案内音声ミュート">消音</label>
       <label class="row">案内の速さ <input type="range" min="0.7" max="1.4" step="0.05" data-set="guideRate"><output></output></label></div></div>
-    <div class="opt"><h3>難易度</h3><small style="color:var(--dim)">※ 難易度は新しく始めたときから、登る速さ・つかみ方は次に登るビルから効きます。ほかはすぐ変わります</small><div class="chips"><button class="chip" data-set="difficulty" data-val="beginner">初心者</button><button class="chip" data-set="difficulty" data-val="standard">標準</button><button class="chip" data-set="difficulty" data-val="challenge">挑戦</button></div>
+    <div class="opt"><h3>難易度</h3><small style="color:var(--dim)">※ 難易度・登る速さ・つかみ方は、次に登るビルから</small><div class="chips"><button class="chip" data-set="difficulty" data-val="beginner">初心者</button><button class="chip" data-set="difficulty" data-val="standard">標準</button><button class="chip" data-set="difficulty" data-val="challenge">挑戦</button></div>
       <h3>画質</h3><select data-set="quality"><option value="auto">自動（遅いときだけ下げる）</option><option value="pcHigh">通常ブラウザー高画質（4K 想定）</option><option value="questHigh">Quest 高画質</option><option value="standard">標準</option><option value="light">軽量</option></select>
       <button class="chip more" data-more aria-expanded="false">くわしい設定 ▼</button><div class="more-body" hidden><h3>届いたらつかむ</h3><div class="chips"><button class="chip" data-set="autoGrab" data-val="touch">タッチのときだけ</button><button class="chip" data-set="autoGrab" data-val="on">いつも</button><button class="chip" data-set="autoGrab" data-val="off">しない（中立に戻してつかむ）</button></div></div></div>
     <div class="opt vr-col"><button class="chip more" data-more="VR（Quest）の設定" aria-expanded="false">VR（Quest）の設定 ▼</button><div class="more-body" hidden>

@@ -1,5 +1,5 @@
 {
- "at": "2026-12-10T11:15:08.252Z",
+ "at": "2026-12-11T23:10:40.742Z",
  "issues": 0,
  "cases": [
   {
@@ -70,7 +70,7 @@
    "site": "3D",
    "case": "noaudio",
    "ok": true,
-   "moved": 2,
+   "moved": 1.5,
    "phase": "play",
    "errs": []
   },
@@ -78,7 +78,7 @@
    "site": "3D",
    "case": "nopad",
    "ok": true,
-   "moved": 2,
+   "moved": 1.5,
    "phase": "play",
    "errs": []
   },

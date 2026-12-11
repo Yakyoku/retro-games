@@ -36,11 +36,11 @@ function weaverRotor(c) {
 }
 // スライサー: 回る刃の円盤と、静止した核
 function slicerDisc(c) {
-  const P = ['#f0b0c0', '#a8203c', '#3a0412']; // 165 回目: 橙→暗い深紅（島の橙の砲台と分け、明るい桃色の敵弾がその上でも目立つよう暗めに）
+  const P = ['#ffd8b8', '#9a4a26', '#341206']; /* 224 回目: 円盤も深紅→焦げ茶の銅（見分けテストで紫のスピナーと取り違えられた。刃と同じ銅系で 1 色にまとめる） */ // 165 回目: 橙→暗い深紅（島の橙の砲台と分け、明るい桃色の敵弾がその上でも目立つよう暗めに）
   for (let k = 0; k < 6; k++) { c.save(); c.rotate((k * TAU) / 6); plate(c, [-2.6, -6.2, 1.2, -11.6, 3.9, -7.4, 2.6, -5.6], /* 201 回目: 刃を長く（丸いジェミニ中央と形で分ける。手裏剣の星形） */ ['#ffe4c4', '#c8703a', '#4a1e08'], { bev: 0.3, spec: 0.4, specA: 0.7 } /* 211 回目: 刃を桃赤→銅色（丸鋸らしさ。桃色の敵弾と分ける） */); c.restore(); }
   plate(c, circlePts(0, 0, 7, 7, 24), P, { spec: 0.3, specA: 0.5 });
-  c.lineWidth = 0.9; c.strokeStyle = 'rgba(60,4,24,.7)'; c.beginPath(); c.arc(0, 0, 5.2, 0, TAU); c.stroke();
-  for (let k = 0; k < 6; k++) { const a = (k * TAU) / 6 + 0.5; c.fillStyle = '#4a0618'; c.beginPath(); c.arc(Math.cos(a) * 5.2, Math.sin(a) * 5.2, 0.55, 0, TAU); c.fill(); seam(c, [Math.cos(a + 0.5) * 3.4, Math.sin(a + 0.5) * 3.4, Math.cos(a + 0.5) * 6.6, Math.sin(a + 0.5) * 6.6], 0.18, 0.5); }
+  c.lineWidth = 0.9; c.strokeStyle = 'rgba(52,18,6,.75)'; c.beginPath(); c.arc(0, 0, 5.2, 0, TAU); c.stroke();
+  for (let k = 0; k < 6; k++) { const a = (k * TAU) / 6 + 0.5; c.fillStyle = '#3a1606'; c.beginPath(); c.arc(Math.cos(a) * 5.2, Math.sin(a) * 5.2, 0.55, 0, TAU); c.fill(); seam(c, [Math.cos(a + 0.5) * 3.4, Math.sin(a + 0.5) * 3.4, Math.cos(a + 0.5) * 6.6, Math.sin(a + 0.5) * 6.6], 0.18, 0.5); }
 }
 function slicerHub(c) {
   plate(c, circlePts(0, 0, 3.3, 3.3, 8, TAU / 16), PAL.gun, { bev: 0.4, spec: 0.3 });
@@ -83,7 +83,7 @@ function spinnerCore(c) {
 }
 // ダイバー: 可変翼の突撃機（翼は別。突進の前にたたむ）
 function diverBody(c) {
-  const P = ['#ffe2dc', '#e04a36', '#5a140c'], D = ['#c8706a', '#8a2a1c', '#300a06']; // 191 回目: 深紅→朱寄り（暗い仮面で scout と色相が近づいた）
+  const P = ['#fff0e0', '#f0743a', '#6a240c'], D = ['#d88a60', '#9a3a1c', '#3a1006']; /* 225 回目: 朱→明るい朱橙（見分けテストで暗い背景に沈み、ウィーバーの赤と取り違えられた） */ // 191 回目: 深紅→朱寄り（暗い仮面で scout と色相が近づいた）
   plate(c, [0, 12.6, 2.1, 4, 2.5, -4, 1.7, -8.6, -1.7, -8.6, -2.5, -4, -2.1, 4], P, { spec: 0.3, specA: 0.65 }); /* 216 回目: 胴を細く長く（槍のような突撃機） */
   plate(c, [0, 12.6, 1.1, 7.6, -1.1, 7.6], ['#ffffff', '#ffd0a0', '#e06a20'], { bev: 0.2, out: 0.22 });
   plate(c, [-1.9, -7.6, 1.9, -7.6, 2.3, -3.6, -2.3, -3.6], D, { bev: 0.3, out: 0.25 });
@@ -92,7 +92,7 @@ function diverBody(c) {
   for (const s of [-1, 1]) nozzle(c, s * 1.1, -9.8, 0.85, 1.5);
 }
 function diverWing(c, s) { // 原点 = 翼の付け根（回転の軸）
-  const P = ['#ffd0d8', '#c83450', '#4a0c1a'];
+  const P = ['#ffe8d0', '#e8823a', '#5a2408']; /* 225 回目: 桃色がかった深紅→橙（胴と 1 色にまとめ、桃色・赤から離す） */
   plate(c, mir([-0.4, -2.2, 7.4, -3.4, 7.8, -2.2, 7.4, 0.4, -0.4, 2.4], s), P, { spec: 0.4, specA: 0.5 }); /* 216 回目: 後退した三角翼→まっすぐ横に張った短い翼（矢じり形のスカウト・ランサーと形で分ける。十字形の突撃機） */
   plate(c, mir([2.4, -1.8, 6.8, -2.6, 6.8, -1.2, 2.4, -0.2], s), ['#ffe8a0', '#e0a030', '#6a4008'], { bev: 0.2, out: 0.2 });
 }

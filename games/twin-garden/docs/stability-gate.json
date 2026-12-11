@@ -1,0 +1,63 @@
+{
+ "at": "2026-12-11T23:22:26.929Z",
+ "pass": true,
+ "soakMin": 4,
+ "results": [
+  {
+   "id": "tests",
+   "name": "単体試験がすべて合格",
+   "pass": true,
+   "detail": "# skipped 0 / # todo 0 / # duration_ms 6905.460222",
+   "sec": 7
+  },
+  {
+   "id": "check",
+   "name": "tools/check.js（構文・コメントの飲み込み・ファイル）",
+   "pass": true,
+   "detail": "[check] OK（291 ファイル）",
+   "sec": 4
+  },
+  {
+   "id": "robust",
+   "name": "保存なし・音なし・パッドなし・動きを減らす で 2D／3D とも例外 0 で遊べる",
+   "pass": true,
+   "detail": "場面 12・問題 0",
+   "sec": 320
+  },
+  {
+   "id": "menu",
+   "name": "メニュー全項目を押した後・戻った後の画面に食い違い 0",
+   "pass": true,
+   "detail": "88＋98 場面・問題 0",
+   "sec": 65
+  },
+  {
+   "id": "drawcall",
+   "name": "3D の描画の呼び出し 全 12 面で 400／フレーム以下",
+   "pass": true,
+   "detail": "最大 376",
+   "sec": 115
+  },
+  {
+   "id": "perf",
+   "name": "共通コアの 1 tick の p99 が 0.5ms 以下",
+   "pass": true,
+   "detail": "p99 最大 0.1562ms",
+   "sec": 1
+  },
+  {
+   "id": "soak-2d",
+   "name": "2D の連続自動プレイ 4 分（捕獲・面の切り替えあり）で例外 0・資源が増え続けない",
+   "pass": true,
+   "detail": "例外 0・ヒープ 2.74→3.05MB・捕獲 45・面 13",
+   "sec": 268
+  },
+  {
+   "id": "soak-vr",
+   "name": "3D の連続自動プレイ 4 分（捕獲・面の切り替えあり）で例外 0・資源が増え続けない",
+   "pass": true,
+   "detail": "例外 0・ヒープ 8.2→9.91MB・ジオメトリ 114→116・捕獲 49・面 8",
+   "sec": 257
+  }
+ ]
+}

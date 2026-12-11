@@ -84,6 +84,24 @@ export const DEAD_KEYS = [
   [0.80, 1.0, -1.45, 0.18, 1.5, 0.2, 1.4, 0.3, 2.6, 2.2, -0.6],
 ];
 export const deadKey = (t) => keyed(DEAD_KEYS, t);
+// 落ちる・沈むやられ（穴・溶岩・水）: 打たれて倒れる形ではなく、体は立ったまま core が少しずつ沈め、腕と脚でもがく。
+// 穴＝落ちながら両腕を上へ振り回し脚をばたつかせる、溶岩＝熱さに跳ね上がるように腕を突き上げて速く暴れ体を反らす、水＝腕を上へ伸ばしてゆっくり水をかく。
+// f＝もがく速さ（Hz）、arm＝腕の高さ、sw＝振りの幅、lean＝前傾（− で反る）、head＝頭（− で見上げる）、leg＝脚のばたつき、cape＝マントのあおり、jolt＝最初の跳ね上がり（溶岩）
+export const SINK = {
+  pit: { f: 3.2, arm: 2.5, sw: 0.55, lean: -0.15, head: -0.45, leg: 0.7, cape: 2.2, jolt: 0 },
+  lava: { f: 5.5, arm: 2.9, sw: 0.6, lean: -0.38, head: -0.6, leg: 0.9, cape: 1.4, jolt: 0.6 },
+  water: { f: 1.6, arm: 2.6, sw: 0.75, lean: 0.12, head: -0.5, leg: 0.35, cape: 0.6, jolt: 0 },
+};
+function sinkPose(P, k, t) {
+  const inK = ease(Math.min(1, t / 0.12)), w = 2 * Math.PI * k.f * t, s = Math.sin(w), c = Math.sin(w + 1.7), j = k.jolt * Math.max(0, 1 - t / 0.25);
+  P.dead = Math.max(0.001, Math.min(1, (t - 0.45) / 0.5)); // 魂は沈みきる頃に昇る（0 にしないのは補間を最初の 1 コマだけ飛ばすため）
+  P.hipY = H0 - 0.02 + 0.04 * j; P.lean = (k.lean - 0.2 * j) * inK; P.head = (k.head - 0.15 * j) * inK; P.cape = k.cape;
+  P.armF = [lerp(0.4, k.arm + k.sw * s + 0.3 * j, inK), lerp(-0.2, -0.25 - 0.35 * (0.5 + 0.5 * s), inK)];
+  P.armB = [lerp(-0.3, k.arm - k.sw * c + 0.2 * j, inK), lerp(-0.2, -0.25 - 0.35 * (0.5 + 0.5 * c), inK)];
+  P.legF = [lerp(0.1, 0.15 + k.leg * (0.5 + 0.5 * s), inK), lerp(0.1, 0.2 + 1.1 * k.leg * (0.5 + 0.5 * s), inK)];
+  P.legB = [lerp(-0.1, -0.15 + k.leg * (0.5 + 0.5 * c) * 0.6, inK), lerp(0.1, 0.2 + 1.1 * k.leg * (0.5 + 0.5 * c), inK)];
+  P.sink = 1;
+}
 // 後ろから打たれたとき: 背中を押されてつんのめり（腕は後ろへ）→ 膝をつき手を前へ → うつ伏せに倒れて小さく弾む
 export const DEAD_KEYS_BACK = [
   [0.00, 0.0, 0.00, H0, 0.1, 0.1, -0.1, 0.1, 0.4, -0.3, 0.0],
@@ -315,7 +333,7 @@ export function mouthK(p, te, time) {
 }
 export function knightPose(p, time) {
   const P = { lean: 0, head: 0, bob: 0, hipY: BONES.thigh + BONES.shin + BONES.foot, armF: [0.1, -0.3], armB: [-0.1, -0.3], legF: [0, 0], legB: [0, 0],
-    ankF: 0, ankB: 0, blink: 0, cape: 0.25, crouch: 0, climb: false, back: false, dead: 0, hurt: 0, throwK: 0, plume: 0, squash: 1, mood: 'calm', win: 0, twist: 0, pelvis: 0, hipX: 0, peek: 0, sneeze: 0, rest: 0, landRun: 0, sad: 0, flexF: 0, flexB: 0 };
+    ankF: 0, ankB: 0, blink: 0, cape: 0.25, crouch: 0, climb: false, back: false, dead: 0, hurt: 0, throwK: 0, plume: 0, squash: 1, mood: 'calm', win: 0, twist: 0, pelvis: 0, hipX: 0, peek: 0, sneeze: 0, rest: 0, landRun: 0, sad: 0, flexF: 0, flexB: 0, sink: 0 };
   const st = p.state;
   const te = p.throwT > 0 ? THROW_T - p.throwT : -1;            // 投げてからの経過秒（-1 は投げていない）
   const throwK = te >= 0 ? Math.max(0, 1 - te / 0.07) : 0;         // 手に武器が見える間（振り抜くまで）
@@ -399,8 +417,9 @@ export function knightPose(p, time) {
     if (p.hitBack) { P.lean = 0.45; P.armF = [-0.9, -0.4]; P.armB = [-1.5, -0.3]; P.legF = [0.2, 0.5]; P.legB = [-0.7, 0.9]; P.cape = 1.8; P.head = 0.35; } // 後ろから打たれたら背中を反らして前へつんのめる（腕は後ろへ流れる）
   } else if (st === 'dead') {
     // やられのキーポーズ: 被弾でのけぞる（0.1 秒）→ 膝が折れてよろける（0.3 秒）→ 仰向けに倒れる（0.6 秒・小さく弾む）
+    if (SINK[p.cause]) sinkPose(P, SINK[p.cause], p.deadT); else {
     const k = p.hitBack ? deadKeyBack(p.deadT) : deadKey(p.deadT);
-    P.dead = k[0]; P.lean = k[1]; P.hipY = k[2]; P.legF = [k[3], k[4]]; P.legB = [k[5], k[6]]; P.armF = [k[7], -0.2]; P.armB = [k[8], -0.2]; P.head = k[9]; P.cape = 1.6;
+    P.dead = k[0]; P.lean = k[1]; P.hipY = k[2]; P.legF = [k[3], k[4]]; P.legB = [k[5], k[6]]; P.armF = [k[7], -0.2]; P.armB = [k[8], -0.2]; P.head = k[9]; P.cape = 1.6; }
   } else {
     // 待機: 呼吸・見回し・重心の移し替えは idleMotion（周期が揺らぎ、間隔もばらつく）。鎧がないときは寒さに震えて腕を抱える
     const I = idleMotion(time), br = I.br;

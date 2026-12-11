@@ -1108,3 +1108,22 @@ test('走り（接地の長さ）: つま先は着いてから半歩の 0.66 ま
   assert.ok(slide < 0.004, `接地の間のつま先の滑り ${(slide * 100).toFixed(2)}cm/コマ`);
   assert.ok(STRIDE > 0);
 });
+
+test('やられ（落ちる・沈む）: 穴・溶岩・水に落ちたときは倒れずに腕を上へ振ってもがき（原因ごとに速さが違う）、敵に打たれたときは従来どおり倒れる', async () => {
+  const { SINK } = await import('../shared/anim.js');
+  const pose = (cause, t, hitBack = false) => knightPose({ state: 'dead', st: t, deadT: t, cause, hitBack, x: 0, y: 0, face: 1, armor: true, walkPhase: 0, vx: 0, vy: 0, ground: false, prev: 'run', landT: 0, throwT: 0, look: 0, lookK: 0 }, t);
+  const rate = {};
+  for (const cause of ['pit', 'lava', 'water']) {
+    let lo = 9, hi = -9, sw = 0, prev = null, lean = 0;
+    for (let i = 12; i < 60; i++) { const P = pose(cause, i / 60); lo = Math.min(lo, P.armF[0]); hi = Math.max(hi, P.armF[0]); lean = Math.max(lean, Math.abs(P.lean)); if (prev !== null && Math.sign(P.armF[0] - prev[0]) !== Math.sign(prev[1]) ) sw++; prev = [P.armF[0], P.armF[0] - (prev ? prev[0] : 0)]; assert.ok(Number.isFinite(P.armF[0]) && Number.isFinite(P.legF[1]), `${cause} 数`); }
+    assert.ok(lo > 1.7, `${cause} 腕を頭の上へ ${lo.toFixed(2)}`);
+    assert.ok(hi - lo > 0.5, `${cause} 腕を振り回す ${(hi - lo).toFixed(2)}`);
+    assert.ok(lean < 0.6, `${cause} 倒れない（前傾 ${lean.toFixed(2)}）`);
+    assert.equal(pose(cause, 0.5).sink, 1);
+    rate[cause] = sw;
+  }
+  assert.ok(rate.lava > rate.pit && rate.pit > rate.water, `もがく速さ 溶岩 ${rate.lava}・穴 ${rate.pit}・水 ${rate.water}`);
+  const L = pose('lava', 0.08), Pp = pose('pit', 0.08); assert.ok(L.armF[0] > Pp.armF[0] - 0.4 && L.lean < Pp.lean, '溶岩は最初に跳ね上がって反る');
+  const hit = pose('enemy', 0.7); assert.ok(Math.abs(hit.lean) > 1.2 && hit.dead > 0.9 && !hit.sink, '打たれたときは倒れる');
+  assert.ok(SINK.pit && SINK.lava && SINK.water);
+});

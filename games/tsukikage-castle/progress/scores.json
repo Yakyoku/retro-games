@@ -124,7 +124,7 @@
       "name": "動き",
       "desc": "騎士と敵の動きを 32 の観点で実測して採点（足の位置の記録・グラフ・連続撮影）。点数は対象外を除いた平均の切り捨て",
       "score": 9,
-      "reason": "対象外 7 観点を除く 25 観点の平均 9.72。10 点は歩き・方向転換・ジャンプ着地・反応と重さ・カメラ・揺れ物・足音タイミング・重心・接触・待機・つなぎ・物とのやりとり・上下半身連動・アニメ原則・個性・喜怒哀楽・視線・足首つま先の 18 観点、ほか 9 点。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・land-weight・land-reach・rev-pixel・throw-com・stop-steps・land-run・hit-dir・run-stride・land-idle・boss-gait・emotes-armor・pickup-grab・enemy-quirk・hit-knock・beast-joints・floor-steps・cam-follow・cape-3d・emote-sad・enemy-gaze・crouch-heel・toe-flex・enemy-knee3d・run-pushoff",
+      "reason": "対象外 7 観点を除く 25 観点の平均 9.76。10 点は歩き・方向転換・ジャンプ着地・待機・上下半身連動・つなぎ・接触・反応と重さ・視線・やられ・カメラ・足首つま先・喜怒哀楽・揺れ物・物とのやりとり・個性・足音タイミング・重心・アニメ原則の 19 観点、ほか 9 点。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・land-weight・land-reach・rev-pixel・throw-com・stop-steps・land-run・hit-dir・run-stride・land-idle・boss-gait・emotes-armor・pickup-grab・enemy-quirk・hit-knock・beast-joints・floor-steps・cam-follow・cape-3d・emote-sad・enemy-gaze・crouch-heel・toe-flex・enemy-knee3d・run-pushoff・sink-death",
       "plan": [
         "牙獣の肩甲骨・骨盤の回転と駆け足の背骨の曲がり",
         "10 点へ: 各観点の残りの差（各 reason の「残り」）を一つずつ詰める"
@@ -213,9 +213,10 @@
         },
         {
           "name": "やられ",
-          "score": 9,
-          "reason": "打たれた向きで形と倒れ方が変わる: 前から（敵が顔の側）は後ろへのけぞり（前傾 −0.5）仰向けに倒れ、後ろからは前へつんのめり（前傾 +0.45）手を前に突いてうつ伏せ（前傾 +1.45）。吹き飛ぶ向きも打った敵の反対（前 vx −3.2/−1.5・後ろ +3.2/+1.5）、穴・溶岩・水は吹き飛ばない。ドット・ベクター・3D で同じポーズ（hit-dir）。ボス 6 体の倒れ方（boss-deaths）",
-          "updated": "2026-12-10"
+          "score": 10,
+          "reason": "打たれた向きで形と倒れ方が変わる: 前から（敵が顔の側）は後ろへのけぞり（前傾 −0.5）仰向けに倒れ、後ろからは前へつんのめり（前傾 +0.45）手を前に突いてうつ伏せ（前傾 +1.45）。吹き飛ぶ向きも打った敵の反対（前 vx −3.2/−1.5・後ろ +3.2/+1.5）、穴・溶岩・水は吹き飛ばない。ドット・ベクター・3D で同じポーズ（hit-dir）。ボス 6 体の倒れ方（boss-deaths）。穴・溶岩・水の死は死因ごとにもがいて沈む（SINK: 腕を頭の上で振る速さ 溶岩＞穴＞水、溶岩は最初に跳ね上がる、倒れない）。魂は 0.45 秒後から昇る。2D ドット・ベクター・3D で確認（sink-death）",
+          "updated": "2026-12-11",
+          "plan": "10 点到達。人の目で死因ごとの見分けやすさを確かめる"
         },
         {
           "name": "カメラ",
@@ -4021,6 +4022,24 @@
     {
       "at": "2026-12-11T19:55:00Z",
       "note": "動き: 走りの蹴り出しでつま先を床に残す（PLANT_END 0.62→0.74、止まっている接地 17%→23%・蹴り出しのつま先の滑りを解消）。走りは人の接地 33% に届かず 9 のまま、平均 9.72",
+      "scores": {
+        "character": 10,
+        "art": 10,
+        "feel": 10,
+        "motion": 10,
+        "level": 10,
+        "enemies": 10,
+        "sound": 8,
+        "ui": 10,
+        "input": 10,
+        "vr": 9,
+        "perf": 9,
+        "movement": 9
+      }
+    },
+    {
+      "at": "2026-12-11T21:00:00Z",
+      "note": "動き・やられ 9→10（死因ごとに沈む）、平均 9.76",
       "scores": {
         "character": 10,
         "art": 10,

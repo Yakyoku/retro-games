@@ -212,7 +212,7 @@
   #hit-edge[data-from=left] { background:linear-gradient(90deg, rgba(255,40,20,.7), rgba(255,40,20,0) 24%); } #hit-edge[data-from=right] { background:linear-gradient(270deg, rgba(255,40,20,.7), rgba(255,40,20,0) 24%); }
   #hit-edge.show { animation:hitedge .9s ease forwards; } @keyframes hitedge { 0% { opacity:1; } 100% { opacity:0; } }
   #combo-pop.show { animation:pop 1s ease forwards; } @keyframes pop { 0% { opacity:0; top:18%; } 20% { opacity:1; top:16%; } 100% { opacity:0; top:13%; } }
-  .hint { position:absolute; left:50%; bottom:calc(14px + var(--sab)); transform:translateX(-50%); font-size:15px; color:#eef4fb; background:rgba(6,12,24,.84); border-radius:99px; padding:6px 14px; white-space:nowrap; }
+  .hint { position:absolute; left:calc(16px + var(--sal)); bottom:calc(14px + var(--sab)); /* 286 回目: 画面の中央下は主人公の足もとで、帯が脚と窓台にかかっていた（初見）→ 左下へ */ font-size:15px; color:#eef4fb; background:rgba(6,12,24,.84); border-radius:14px; padding:6px 14px; white-space:normal; max-width:min(440px, 36vw); line-height:1.5; }
   body.touch .hint { display:none; }
   .hint { transition:opacity .8s; } .hint.off { opacity:0; pointer-events:none; }
   /* タッチの操作パッド */
@@ -348,7 +348,7 @@
   <div id="hz-ind"></div><div id="ring-keys"></div>
   <div id="pip" hidden><b>こらー！</b></div>
   <div id="coach" hidden><i></i><b></b><span></span></div>
-  <div class="hint"><b>キーを押す＝伸ばす・離す＝つかむ</b>　｜　輪の横のキーで その輪へ　｜　Esc 一時停止</div>
+  <div class="hint"><b>キーを押す＝伸ばす・離す＝つかむ</b><br><span style="white-space:nowrap">輪の横のキーで その輪へ</span>　｜　<span style="white-space:nowrap">Esc 一時停止</span></div>
 </section>
 
 <section class="screen bgdim" id="scr-result">

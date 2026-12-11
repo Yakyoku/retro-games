@@ -34,7 +34,7 @@ const SFX = (process.env.SFX || 'grab,reach,hit,fall,warn,clear').split(',').fil
         const w0 = performance.now(); while (A.msongPending && performance.now() - w0 < 120000) await sleep(200); await sleep(600);
         res[m].songs[s] = await grab(+SEC); }
       A.stopMusic(0.01); await sleep(800);
-      for (const f of SFX) { rec = { L: [], R: [] }; A.play(f, {}); await sleep(1600); const r = rec; rec = null; res[m].sfx[f] = measure(cat(r.L), cat(r.R)); await sleep(200); } }
+      for (const f of SFX) { rec = { L: [], R: [] }; { const [fn, it] = f.split(":"); A.play(fn, it ? { item: it } : {}); } await sleep(1600);   /* 339 回目: 「dropBreak:bottle」のように品物を指定できる */ const r = rec; rec = null; res[m].sfx[f] = measure(cat(r.L), cat(r.R)); await sleep(200); } }
     return { fs, res };
   }, { SONGS, MODES, SFX, SEC: process.env.SEC || 12 });
   console.log(JSON.stringify(out)); await b.close(); })();

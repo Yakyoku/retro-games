@@ -346,6 +346,15 @@ export class BuildingView {
       // 壁の換気口（付け柱のうち、雨どいの無い所の中ほど）
       for (let bi = 1; bi < b.cols; bi++) { if (st.pipes.includes(bi)) continue; for (let f = 2; f < b.floors; f += 3) { add(place(bevelBox(0.14, 0.2, 0.05, 0.008), edgeX(st, bi), f * FLOOR_H + 1.45, 0.07), 0x8a9098); for (let k = 0; k < 4; k++) add(place(new THREE.BoxGeometry(0.11, 0.012, 0.02), edgeX(st, bi), f * FLOOR_H + 1.39 + k * 0.04, 0.1), 0x4a4f55); } }
     }
+    /* 268 回目: 1〜3 棟目は窓の並びが同じで、棟の違いが色だけだった → 夕方の商業地区は付け柱にテナントの縦看板（壁に貼った板。手がかりや体を隠さないよう出っ張りは 6cm）、
+       夜景は階の帯の下にネオンの線（光る細い帯、3 階ごと）。どちらも保持点には触れない（付け柱の雨どいの列と換気口の階は避ける） */
+    if (theme === 'dusk') { const C = [0xc8553d, 0x2f6f73, 0xe0a030, 0x6b4c9a, 0x3d7a4a];
+      for (let bi = 1; bi < b.cols; bi++) { if (st.pipes.includes(bi)) continue; for (let f = 1; f < b.floors - 1; f += 2) { if (f % 3 === 2) continue; const c = C[(bi * 3 + f) % C.length], x = edgeX(st, bi), y = f * FLOOR_H + 1.3;
+          add(place(bevelBox(0.3, 0.92, 0.05, 0.01), x, y, 0.04), c); for (let k = 0; k < 3; k++) add(place(new THREE.BoxGeometry(0.16, 0.05, 0.02), x, y + 0.26 - k * 0.22, 0.075), 0xf4ead8); } } }
+    if (theme === 'night') { const neon = [], ncol = [], N = [0xff4fa0, 0x4fe3ff, 0xb46bff];
+      for (let f = 2; f < b.floors; f += 3) { const g = place(new THREE.BoxGeometry(W - 0.3, 0.045, 0.03), 0, f * FLOOR_H - 0.24, 0.07), k = g.index ? g.toNonIndexed() : g; k.deleteAttribute('uv'); k.deleteAttribute('normal'); neon.push(k); ncol.push(N[(f / 3 | 0) % N.length]); }
+      if (neon.length) { const gs = neon.map((g, i) => { const c = new THREE.Color(ncol[i]).convertSRGBToLinear(), n = g.attributes.position.count, a2 = new Float32Array(n * 3); for (let k = 0; k < n; k++) a2.set([c.r * 2.2, c.g * 2.2, c.b * 2.2], k * 3); g.setAttribute('color', new THREE.BufferAttribute(a2, 3)); return g; });
+        const nm = new THREE.Mesh(mergeGeometries(gs), new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })); this.group.add(nm); } }
     // 最上部の軒飾り（屋上の縁のすぐ下）
     add(place(bevelBox(W + 0.5, 0.2, 0.22, 0.03), 0, top - 0.2, 0.06), th.trim); add(place(bevelBox(W + 0.36, 0.1, 0.14, 0.02), 0, top - 0.36, 0.04), th.trim);
     for (let x = -hw + 0.2; x <= hw - 0.2 + 1e-6; x += 0.425) add(place(new THREE.BoxGeometry(0.1, 0.1, 0.1), x, top - 0.33, 0.13), th.trim);   // 歯飾り

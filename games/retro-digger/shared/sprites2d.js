@@ -296,7 +296,9 @@ export function drawChaser(ctx, x, y, S, st, t) {
   const WI = st.state === 'wait' && !st.amt ? waitIdle(st.t || 0, st.blinkOff || 0) : null; // 自走 159 回目: 待つ間は左右を見回しながら小さく跳ねる（落ち着きがない）
   if (WI && WI.k > 0.01) st = { ...st, look: [WI.look, (st.look || [0, 0])[1] * (1 - WI.k)] };
   const flip = st.flip ?? (st.face === 'left' ? -1 : 1); // st.flip: 振り向きの途中は -1〜1 の間（目と口が顔の上を横切る）
-  if (st.state === 'crushed') { flat(ctx, PAL.chaser, st.t ?? 9); ctx.restore(); return; }
+  if (st.state === 'crushed') { // 自走 183 回目: つぶれても触角・足・顔のあるプクモのまま足元を支点に平たくなり、目が 0.12 秒で「× ×」へ移る（以前は 1 コマで顔のない楕円に切り替わった）
+    const k = st.t ?? 9, c = crushPose(k); ctx.translate(0, 0.42); ctx.scale(c.sx, c.sy); ctx.translate(0, -0.42);
+    drawChaser(ctx, 0, 0, 1, { ...st, state: 'walk', amt: 0, hopW: 0, resp: null, pounce: null, joyT: null, punch: 0, fright: 0, squeeze: null, look: [0, 0], crushX: Math.min(1, k / 0.12) }, t); ctx.restore(); return; }
   const ghost = st.state === 'ghost';
   const warn = st.state === 'ghostWarn';
   const amt = st.amt;
@@ -417,6 +419,9 @@ export function drawChaser(ctx, x, y, S, st, t) {
       if (JY && JY.joy > 0.02) { const J = JY.joy; // 喜ぶと目を細めて「^ ^」
         ctx.globalAlpha = alpha * J; ctx.fillStyle = PAL.chaser; ell(ctx, cx, ey, er * 0.97, er * 1.07); ctx.fill();
         ctx.strokeStyle = PAL.ink; ctx.lineWidth = 0.035; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(cx - 0.065, ey + 0.025); ctx.quadraticCurveTo(cx, ey - 0.075, cx + 0.065, ey + 0.025); ctx.stroke(); ctx.globalAlpha = alpha; }
+      if (st.crushX > 0.02) { // 自走 183 回目: つぶれると目が「× ×」へ移る（量でつなぐ）
+        ctx.globalAlpha = alpha * st.crushX; ctx.fillStyle = PAL.chaser; ell(ctx, cx, ey, er * 0.97, er * 1.07); ctx.fill();
+        ctx.strokeStyle = PAL.ink; ctx.lineWidth = 0.035; ctx.lineCap = 'round'; const xs = 0.05 * st.crushX; ctx.beginPath(); ctx.moveTo(cx - xs, ey - xs); ctx.lineTo(cx + xs, ey + xs); ctx.moveTo(cx + xs, ey - xs); ctx.lineTo(cx - xs, ey + xs); ctx.stroke(); ctx.globalAlpha = alpha; }
       if (sqz > 0.02) { // 白目にまぶたがかぶさっていき、「> <」の線が濃くなる
         ctx.fillStyle = PAL.chaser; ell(ctx, cx, ey, er * 0.95, er * 1.05 * sqz); ctx.fill();
         ctx.globalAlpha = alpha * sqz; ctx.strokeStyle = PAL.ink; ctx.lineWidth = 0.035; ctx.lineJoin = 'round';
@@ -431,7 +436,9 @@ export function drawChaser(ctx, x, y, S, st, t) {
 export function drawFire(ctx, x, y, S, st, t) {
   if (st.state === 'pop') return;
   ctx.save(); ctx.translate(x, y); ctx.scale(S, S); ctx.lineJoin = 'round';
-  if (st.state === 'crushed') { flat(ctx, PAL.fire, st.t ?? 9); ctx.restore(); return; }
+  if (st.state === 'crushed') { // 自走 183 回目: ボイランも釜・煙突・足のある形のまま平たくなり、目が「× ×」へ移る
+    const k = st.t ?? 9, c = crushPose(k); ctx.translate(0, 0.42); ctx.scale(c.sx, c.sy); ctx.translate(0, -0.42);
+    drawFire(ctx, 0, 0, 1, { ...st, state: 'walk', amt: 0, hopW: 0, resp: null, punch: 0, fright: 0, squeeze: null, anger: 0, look: [0, 0], crushX: Math.min(1, k / 0.12) }, t); ctx.restore(); return; }
   const flip = st.flip ?? (st.face === 'left' ? -1 : 1); // 振り向きの途中は正面を向く（体は細い線にならない）
   const F = (x0, xf) => turnFeature(flip, x0, xf), TS = turnStep(st.turnP);
   const amt = st.amt;
@@ -545,6 +552,9 @@ export function drawFire(ctx, x, y, S, st, t) {
         ctx.strokeStyle = '#3a1408'; ctx.lineWidth = 0.035 * FF.brow + 0.01; ctx.lineCap = 'round';
         ctx.beginPath(); ctx.moveTo(xi, by + 0.045 * FF.brow); ctx.lineTo(xi - inner * len * 1.6, by - 0.02 * FF.brow); ctx.stroke(); ctx.lineCap = 'butt';
       }
+      if (st.crushX > 0.02) { // 自走 183 回目: つぶれると目が「× ×」へ移る
+        ctx.globalAlpha = alpha * st.crushX; ctx.fillStyle = PAL.fire; ell(ctx, ex, ey, 0.1, 0.11); ctx.fill();
+        ctx.strokeStyle = PAL.ink; ctx.lineWidth = 0.035; ctx.lineCap = 'round'; const xs = 0.05 * st.crushX; ctx.beginPath(); ctx.moveTo(ex - xs, ey - xs); ctx.lineTo(ex + xs, ey + xs); ctx.moveTo(ex + xs, ey - xs); ctx.lineTo(ex - xs, ey + xs); ctx.stroke(); ctx.globalAlpha = alpha; }
     });
     ctx.globalAlpha = BA;
   }
@@ -558,13 +568,6 @@ function sweat(ctx, x, y, t) {
   ctx.restore();
 }
 
-function flat(ctx, col, k = 9) { // k: つぶれてからの秒（12/9: 1 コマで平らになっていた）。足元 0.42 を支点に丸い体がつぶれ、はね返って落ち着く
-  const c = crushPose(k), rx = 0.38 * c.sx, ry = 0.38 * c.sy, cy = 0.42 - ry;
-  ctx.fillStyle = col; ctx.strokeStyle = PAL.ink; ctx.lineWidth = 0.035;
-  ell(ctx, 0, cy, rx, ry); ctx.fill(); ctx.stroke();
-  ctx.strokeStyle = PAL.ink; ctx.lineWidth = 0.025; const e = Math.min(0.03, ry * 0.3);
-  for (const ex of [-0.12, 0.12]) { ctx.beginPath(); ctx.moveTo(ex - 0.03, cy - e); ctx.lineTo(ex + 0.03, cy + e); ctx.moveTo(ex + 0.03, cy - e); ctx.lineTo(ex - 0.03, cy + e); ctx.stroke(); }
-}
 
 // ---------------- 岩 ----------------
 export function drawRock(ctx, x, y, S, theme, crumble, t, pose) {

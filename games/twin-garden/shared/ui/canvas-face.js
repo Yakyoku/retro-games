@@ -5,8 +5,8 @@ export const FACE_MOODS = ['normal', 'joy', 'sad'];
 const INK = '#1a1410';
 const BODY = { r: ['#ff5a5f', '#7a1820'], b: ['#4aa8ff', '#12407a'] };
 
-/** 中心 (cx, cy)・直径 size の玉に顔を描く。who は 'r'（アカネ・丸）か 'b'（ソラ・角丸）。closed はまばたきで目を閉じた顔（改善 201） */
-export function drawCanvasFace(g, cx, cy, size, who, mood = 'normal', closed = false) {
+/** 中心 (cx, cy)・直径 size の玉に顔を描く。who は 'r'（アカネ・丸）か 'b'（ソラ・角丸）。closed はまばたきで目を閉じた顔（改善 201）、look {tx, ty} は黒目のずらし（改善 203、dom-ui.js の lookOffset と同じ 40×40 の座標） */
+export function drawCanvasFace(g, cx, cy, size, who, mood = 'normal', closed = false, look = null) {
   if (!FACE_MOODS.includes(mood)) mood = 'normal';
   const s = size / 40, x0 = cx - size / 2, y0 = cy - size / 2;
   g.save();
@@ -26,8 +26,9 @@ export function drawCanvasFace(g, cx, cy, size, who, mood = 'normal', closed = f
   const line = (w = 2) => { g.strokeStyle = INK; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(); };
   const eyes = (dy) => closed ? closedEyes(dy) : [14, 26].forEach((x) => {
     g.fillStyle = '#fff'; g.beginPath(); g.ellipse(x, 18, 4, 5, 0, 0, Math.PI * 2); g.fill();
-    g.fillStyle = INK; g.beginPath(); g.arc(x + 1, 19 + dy, 2.4, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#fff'; g.beginPath(); g.arc(x + 1.8, 17.6 + dy, 0.9, 0, Math.PI * 2); g.fill();
+    const lx = look ? look.tx : 0, ly = look ? look.ty : 0;
+    g.fillStyle = INK; g.beginPath(); g.arc(x + 1 + lx, 19 + dy + ly, 2.4, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(x + 1.8 + lx, 17.6 + dy + ly, 0.9, 0, Math.PI * 2); g.fill();
   });
   // 閉じた目は下向きの弧（‿）。joy の目はもともと ∩ なのでまばたきしない
   function closedEyes(dy) { g.beginPath(); [14, 26].forEach((x) => { g.moveTo(x - 3.6, 18.5 + dy); g.quadraticCurveTo(x, 21.5 + dy, x + 3.6, 18.5 + dy); }); line(2.2); }

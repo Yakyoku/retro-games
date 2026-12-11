@@ -158,7 +158,7 @@ app.preFrame = (dt, frame) => {
   const S = app.store.data.settings;
   const menuOpen = app.screen !== 'play';
   const out = { r: { x: 0, y: 0 }, b: { x: 0, y: 0 } };
-  let hovered = -1;
+  let hovered = -1, lookUV = null;
   for (const c of ctrl) {
     const u = c.userData, src = u.src;
     u.ray.visible = !!src && (menuOpen || S.vrControl === 'direct');
@@ -181,7 +181,7 @@ app.preFrame = (dt, frame) => {
     if (menuOpen) {
       setRay(c);
       const hit = ray.intersectObject(vrui.menu.mesh, false)[0];
-      if (hit) { const i = vrui.rowAt(hit.uv); if (i >= 0 || i <= -2) hovered = i; u.ray.scale.z = hit.distance; u.dot.visible = true; u.dot.position.copy(hit.point); }
+      if (hit) { lookUV = hit.uv; const i = vrui.rowAt(hit.uv); if (i >= 0 || i <= -2) hovered = i; u.ray.scale.z = hit.distance; u.dot.visible = true; u.dot.position.copy(hit.point); }
       else u.ray.scale.z = 3;
       continue;
     }
@@ -209,7 +209,7 @@ app.preFrame = (dt, frame) => {
       }
     } else u.target = null;
   }
-  if (menuOpen) vrui.setHover(hovered);
+  if (menuOpen) { vrui.setHover(hovered); vrui.setLook(lookUV); } // 2 人の黒目がレーザーの先を見る（改善 203）
   xrDir = menuOpen ? null : out;
 };
 function pushCmd(k, menuOpen) {

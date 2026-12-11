@@ -6,7 +6,7 @@ import { parSec, stageSec } from '/shared/core/game.js';
 import { MARKS, MARK_ORDER } from '/shared/ui/marks.js';
 import { bannerText } from '/shared/ui/banner-lines.js';
 import { segs, fitLine as fitLineFont } from '/shared/ui/textfit.js';
-import { vrMenuHint } from '/shared/ui/dom-ui.js';
+import { vrMenuHint, lookOffset } from '/shared/ui/dom-ui.js';
 import { drawCanvasFace, drawSpark, boardMood, boardFacePose } from '/shared/ui/canvas-face.js';
 
 /** VR の文字の大きさ（tools/vr-text-audit.mjs で目から見た角度を点検: 本文 1.0 度・読みがな 0.6 度以上）。
@@ -48,6 +48,9 @@ class Panel {
   resize(h) { if (this.c.height !== h) { this.c.height = h; this.mesh.geometry.dispose(); this.mesh.geometry = new THREE.PlaneGeometry(1, h / this.c.width); this.tex.dispose(); this.tex = new THREE.CanvasTexture(this.c); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.anisotropy = 8; this.mesh.material.map = this.tex; } }
 }
 
+// 板の canvas の px を DOM の画面の px に寄せる倍率（板の顔 88px は DOM の顔 約 37px の 2.4 倍）
+const VR_LOOK_K = 0.42;
+
 export class VRUI {
   constructor(scene) {
     this.group = new THREE.Group(); this.group.visible = false; scene.add(this.group);
@@ -67,15 +70,27 @@ export class VRUI {
     this.reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
 
+  /** レーザーが板に当たっている点（uv、なければ null）。黒目の向きに使う */
+  setLook(uv) { this.lookPx = uv ? { x: uv.x * this.menu.c.width, y: (1 - uv.y) * this.menu.c.height } : null; }
+  /** 黒目が見る点（板の canvas の px）: レーザーの点、なければ選んでいる行の左寄り */
+  lookTarget() {
+    if (this.lookPx) return this.lookPx;
+    const r = (this.rows || []).find((q) => q.i === this.focus), H = this.menu.c.height;
+    return r ? { x: 300, y: ((r.y0 + r.y1) / 2) * H } : null;
+  }
   /** 板の顔を動かす（毎フレーム。メニューが出ていないか顔のない板なら何もしない） */
   animate(t) {
     for (const f of this.faces) {
       if (!f.mood || !this.menu.mesh.visible) continue;
       const p = boardFacePose(f.who, f.mood, t, this.reduced);
-      const key = f.mood + (p.closed ? '1' : '0');
+      // 黒目はレーザーの当たっている点、なければ選んでいる行を見る（改善 203。2D の DOM と同じ lookOffset。0.25 刻みにして描き直しを減らす）
+      const tg = this.lookTarget(), q = (v) => Math.round(v * 4) / 4;
+      const lo = tg ? lookOffset((tg.x - f.cx) * VR_LOOK_K, (tg.y - f.cy) * VR_LOOK_K, f.mood) : { tx: 0, ty: 0 };
+      const look = { tx: q(lo.tx), ty: q(lo.ty) };
+      const key = f.mood + (p.closed ? '1' : '0') + look.tx + ',' + look.ty;
       if (key !== f.key) {
         f.key = key; f.g.clearRect(0, 0, 128, 128);
-        drawCanvasFace(f.g, 64, 64, 112, f.who, f.mood, p.closed); f.tex.needsUpdate = true;
+        drawCanvasFace(f.g, 64, 64, 112, f.who, f.mood, p.closed, look); f.tex.needsUpdate = true;
       }
       f.mesh.position.set(f.x, f.y - p.dy * f.k * (112 / 128), 0.002);
       f.mesh.rotation.z = -p.rot;
@@ -142,6 +157,7 @@ export class VRUI {
         this.faces.forEach((f, i) => {
           f.mood = mood; f.k = size * (128 / 112) / W; f.mesh.scale.set(f.k, f.k, 1);
           f.x = (W / 2 + (i ? off : -off) - W / 2) / W; f.y = (H / 2 - 104) / W; f.mesh.visible = true;
+          f.cx = W / 2 + (i ? off : -off); f.cy = 104; f.key = '';
         });
         this.animate(performance.now() / 1000);
         if (d.record) [[-off - size * 0.62, 62, 20], [off + size * 0.62, 62, 20], [-off + size * 0.62, 36, 13]].forEach(([dx, y, r]) => drawSpark(g, W / 2 + dx, y, r));

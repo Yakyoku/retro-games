@@ -80,3 +80,14 @@ test('閉じた目の顔は開いた目と描き方が違う', () => {
   drawCanvasFace(o, 64, 64, 112, 'r', 'normal', false); drawCanvasFace(c, 64, 64, 112, 'r', 'normal', true);
   assert.notEqual(o.log.join(), c.log.join());
 });
+
+test('板の顔の黒目がずれる（改善 203）: look を渡すと黒目の位置が変わり、レーザーの先・選んでいる行を見る仕組みがある', () => {
+  const pts = (look) => { const xs = []; const g = fakeCtx(); g.arc = (x, y, r) => { if (r === 2.4) xs.push([x, y]); }; drawCanvasFace(g, 64, 64, 112, 'r', 'normal', false, look); return xs; };
+  const a = pts(null), b = pts({ tx: -1.5, ty: -1 });
+  assert.equal(a.length, 2);
+  assert.deepEqual(b.map(([x, y]) => [x + 1.5, y + 1]), a);
+  const src = fs.readFileSync(new URL('../experiments/02-vr/vrui.js', import.meta.url), 'utf8');
+  assert.match(src, /lookOffset\(/); assert.match(src, /setLook\(uv\)/); assert.match(src, /lookTarget\(\)/);
+  const main = fs.readFileSync(new URL('../experiments/02-vr/main.js', import.meta.url), 'utf8');
+  assert.match(main, /vrui\.setLook\(lookUV\)/);
+});

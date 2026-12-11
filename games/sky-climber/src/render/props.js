@@ -76,6 +76,7 @@ export class Warnings {
       c.globalCompositeOperation = 'destination-in'; const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.25, 'rgba(0,0,0,1)'); g.addColorStop(0.75, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h); }, 256, 64).tex;
     stripe.wrapS = stripe.wrapT = THREE.RepeatWrapping;
     this.stripe = stripe;
+    this.solidTex = makeTextTexture((c, w, h) => { c.clearRect(0, 0, w, h); const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.18, 'rgba(255,255,255,1)'); g.addColorStop(0.82, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h); }, 8, 32).tex;
     this.pool = []; this.hole = { value: new THREE.Vector3(0, -999, 0) };
   }
   setHole(x, y, on = 1) { this.hole.value.set(x, y, on); }
@@ -87,10 +88,14 @@ export class Warnings {
       /* 283 回目: 横・縦の警告の帯が主人公の胴と手がかりの輪の真上を通り、体も輪も読めなかった（初見 2 人の共通の高）→ 主人公のまわり（楕円 横 0.55m・縦 0.9m）だけ帯を薄く抜く */
       m.material.onBeforeCompile = (sh) => { sh.uniforms.uHole = this.hole; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <project_vertex>', '#include <project_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
         sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform vec3 uHole;').replace('#include <opaque_fragment>', 'vec2 hq = (vWP.xy - uHole.xy) / vec2(0.55, 0.9); diffuseColor.a *= mix(0.12, 1.0, smoothstep(0.75, 1.15, length(hq)) * uHole.z + (1.0 - uHole.z));\n#include <opaque_fragment>'); };
-      m.material.map.needsUpdate = true; m.renderOrder = 3; this.group.add(m); this.pool.push(m);
+      m.material.map.needsUpdate = true; m.renderOrder = 3; m.userData.chev = m.material;
+      m.userData.solid = new THREE.MeshBasicMaterial({ map: this.solidTex, transparent: true, opacity: 0.5, depthWrite: false, toneMapped: false });   /* 336 回目: 山形のない光る線（上下だけぼかす） */
+      this.group.add(m); this.pool.push(m);
     }
     this.pool.forEach((m, i) => {
       const it = items[i]; m.visible = !!it; if (!it) return;
+      const want = it.solid ? m.userData.solid : m.userData.chev; if (m.material !== want) m.material = want;
+      if (it.solid) { const h2 = Math.max(0.05, it.y1 - it.y0); m.position.set(it.x, (it.y0 + it.y1) / 2, it.z ?? 0.07); m.rotation.z = 0; m.scale.set(it.w, h2, 1); m.material.opacity = Math.min(1, (it.alpha ?? 0.45) * 1.3); m.material.color.set(it.color ?? 0xffffff); return; }
       const h = Math.max(0.05, it.y1 - it.y0);
       // 縦長の帯（落下物）は板を 90° 回して、山形が進む向きへ流れるようにする
       const vertical = h > it.w * 1.5;

@@ -255,6 +255,7 @@ export class Audio {
     const NH = (at, d, v, type, f) => this.noiseHit(at, d, v * k, type, f, B);
     switch (name) {
       case 'move': T('p50', 880, t, 0.03, 0.08, { gate: 1 }); break;
+      case 'best': { const d = delay ?? 0; for (let i = 0; i < 5; i++) T('p25', midiHz([84, 88, 91, 96, 100][i]), t + d + i * 0.07, 0.08, 0.11); T('p12', midiHz(96), t + d + 0.35, 0.32, 0.08); break; } // 自己ベスト: ド・ミ・ソの上がるきらめき（改善 208）
       case 'edge': T('p50', 440, t, 0.025, 0.09); T('p50', 440, t + 0.06, 0.025, 0.09); break; // つまみの端: 低いラの 2 打（改善 204）
       case 'ok': T('p25', 988, t, 0.05, 0.12); T('p25', 1319, t + 0.05, 0.08, 0.12); break;
       case 'back': T('p25', 659, t, 0.05, 0.1); T('p25', 494, t + 0.05, 0.07, 0.1); break;
@@ -318,6 +319,14 @@ function pulseWave(c, duty) {
 }
 
 /** 同じテーマ（4 面ずつ）の中で、後の面ほど曲を 3% ずつ速くする（1 面目 1.00 → 4 面目 1.09）。練習は 1 */
+/** 曲の長さ（秒、テンポ 1）。いちばん長いトラックの拍 × 60/bpm */
+export function songSec(name) {
+  const s = SONGS[name];
+  return Math.max(...s.tracks.map((tr) => parseMML(tr.mml, tr.wave === 'drum').length)) * 60 / s.bpm;
+}
+/** 自己ベストの音: クリアの曲（0.06 秒後に始まる）が終わった直後に鳴らす（改善 208） */
+export const BEST_DELAY = 0.06 + songSec('clear') + 0.04;
+
 export function stageTempo(game) { return game.def.lesson ? 1 : 1 + 0.03 * ((game.def.number - 1) % 4); }
 
 /** 同じ tick の捕獲・れんさ・かどの音を順番に並べる（同時に始めると同じ高さの音が 60ms ずれて重なり、にごった。tools/pitch-overlap.mjs で測る）。

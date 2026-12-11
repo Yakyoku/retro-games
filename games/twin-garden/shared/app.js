@@ -8,7 +8,7 @@ import { STAGES, LESSONS } from './core/stages.js';
 import { Input, RESERVED_KEYS } from './ui/input.js';
 import { Store, lessonReached, arcadeReached } from './ui/save.js';
 import { buildMenu } from './ui/menus.js';
-import { Audio, playEvents } from './audio/audio.js';
+import { Audio, playEvents, BEST_DELAY } from './audio/audio.js';
 import { C } from './core/config.js';
 
 // 使ったわざ（閉じ方 4 つ・れんさ・一度に捕まえた数）と、まだ使っていないわざの 1 つをやさしい言葉で「つぎは」。
@@ -115,7 +115,7 @@ export class App {
       if (e.type === 'clear' && e.stars && this.game.mode === 'arcade') {
         const st = this.store.data.stars, k = String(this.game.def.number);
         const prev = st[k] || 0;
-        if (e.stars > prev) { st[k] = e.stars; this.store.save(); if (prev > 0) this.game.newBest = { stage: this.game.def.number, stars: e.stars }; }
+        if (e.stars > prev) { st[k] = e.stars; this.store.save(); if (prev > 0) { this.game.newBest = { stage: this.game.def.number, stars: e.stars }; this.audio.sfx('best', 0, BEST_DELAY); } }
       }
       if (e.type === 'gameover' || e.type === 'complete') this.finishRun(e.type);
     }

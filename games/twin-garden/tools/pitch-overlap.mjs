@@ -12,7 +12,7 @@ import { Audio, playEvents } from '../shared/audio/audio.js';
 
 export const PLAY_SONGS = ['meadow', 'dusk', 'moon', 'bonus', 'power'];
 // 遊びの最中に鳴る効果音（メニューの音・ジングルと重なる音は除く）。arg は代表の値
-export const PLAY_SFX = { wrap: 0, unwrap: 0, capture: 3, empty: 0, plant: 0, grow: 0, power: 0, powerEnd: 0, hint: 0, chest: 0, gem: 2, hit: 0, bonusHit: 0, bloom: 0, unfreeze: 0, chain: 3, spring: 0, freeze: 0, warn: 0, corner: 0, danger: 0, huddle: 0, untangle: 0, aim: 0 };
+export const PLAY_SFX = { wrap: 0, unwrap: 0, capture: 3, empty: 0, plant: 0, grow: 0, power: 0, powerEnd: 0, hint: 0, chest: 0, gem: 2, hit: 0, bonusHit: 0, bloom: 0, unfreeze: 0, chain: 3, spring: 0, freeze: 0, warn: 0, corner: 0, danger: 0, huddle: 0, untangle: 0, aim: 0, best: 0 };
 
 // 効果音が鳴る場面の曲（ふだんは 3 テーマと強化の曲。ボーナスだけの音はボーナスの曲）
 export const SFX_SONGS = { warn: ['bonus'], gem: ['bonus'], bonusHit: ['bonus'] };

@@ -29,3 +29,18 @@ test('自己ベスト: 前より増えたときだけ（はじめてのクリア
   assert.equal(run(3, 2), null);
   assert.equal(run(1, 3, 'practice'), null);
 });
+
+test('自己ベストの音: 増えたときだけ、クリアの曲が終わった後に鳴る', async () => {
+  const { BEST_DELAY, songSec } = await import('../shared/audio/audio.js');
+  assert.ok(BEST_DELAY >= 0.06 + songSec('clear') && BEST_DELAY < 0.06 + songSec('clear') + 0.2, `${BEST_DELAY}`);
+  const calls = (prev, stars) => {
+    const log = [];
+    const audio = new Proxy({}, { get: (_, k) => (...a) => { if (k === 'sfx') log.push(a); } });
+    const self = { game: { mode: 'arcade', def: STAGES[2] }, audio, inXR: true, store: { data: { stars: prev ? { 3: prev } : {}, lessonsDone: 0, reached: {} }, save() {} }, input: { rumble() {} }, view: { onEvents() {} }, ui: {}, finishRun() {} };
+    App.prototype.handleEvents.call(self, [{ type: 'clear', stars }]);
+    return log.filter((a) => a[0] === 'best');
+  };
+  assert.deepEqual(calls(1, 3), [['best', 0, BEST_DELAY]]);
+  assert.equal(calls(0, 3).length, 0);
+  assert.equal(calls(3, 3).length, 0);
+});

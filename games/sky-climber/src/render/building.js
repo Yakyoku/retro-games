@@ -306,7 +306,7 @@ export class BuildingView {
     const flag = makeTextTexture((ctx, w, h) => { ctx.fillStyle = '#2fbf71'; ctx.fillRect(0, 0, w, h); ctx.fillStyle = '#fff'; ctx.font = `900 ${h * 0.42}px "Hiragino Sans","Noto Sans JP",sans-serif`; ctx.textAlign = 'center'; ctx.fillText('ひとやすみ', w / 2, h * 0.62); }, 256, 96).tex;
     /* 290 回目: 床の真下の中央 1 枚では、下から近づく主人公の頭がちょうど札に重なって読めなかった（初見 2 人） → 小さめの 2 枚に分けて床板の両端の下へ（頭・胴の幅から外す） */
     const fm = new THREE.MeshStandardMaterial({ map: flag, roughness: 0.8, side: THREE.DoubleSide }), fgeo = new THREE.PlaneGeometry(0.48, 0.18);
-    for (const s of [-1, 1]) { const fp = new THREE.Mesh(fgeo, fm); fp.position.set(l.x + s * 0.55, l.y - 0.26, 0.05); g.add(fp); } /* 旗は床の下の壁に貼る。手すりの高さや床の前に下げると、休んでいる主人公や下から近づく主人公を隠してしまう（壁ぎわなら主人公が必ず手前に来る） */
+    const fps = []; for (const s of [-1, 1]) { const fp = new THREE.Mesh(fgeo, fm); fp.position.set(l.x + s * 0.55, l.y - 0.26, 0.05); g.add(fp); fps.push(fp); } const ls = this.ledgeSlabs[this.ledgeSlabs.length - 1]; if (ls && ls.l === l) ls.flags = fps; /* 旗は床の下の壁に貼る。手すりの高さや床の前に下げると、休んでいる主人公や下から近づく主人公を隠してしまう（壁ぎわなら主人公が必ず手前に来る） */
     return g;
   }
   makeRoof(b, envMap, th) {
@@ -471,7 +471,9 @@ export class BuildingView {
   fadeLedges(dt, body, on) {
     for (const s of this.ledgeSlabs || []) { const l = s.l, cross = on && Math.abs(body.x - l.x) < 1.3 && l.y > body.y - 1.25 && l.y < body.y + 0.55;
       s.k += ((cross ? 0.35 : 1) - s.k) * (1 - Math.exp(-dt * 10)); const m = s.mesh.material, tr = s.k < 0.99;
-      if (m.transparent !== tr) { m.transparent = tr; m.depthWrite = !tr; m.needsUpdate = true; } m.opacity = tr ? s.k : 1; }
+      if (m.transparent !== tr) { m.transparent = tr; m.depthWrite = !tr; m.needsUpdate = true; } m.opacity = tr ? s.k : 1;
+      /* 316 回目: 札が 2 枚並ぶと「同じ札が重なっている」ように見えた（初見 2 人の共通）→ 見せるのは主人公から遠い側の 1 枚だけ（体に隠れない側）。VR などで体がないときは左の 1 枚 */
+      if (s.flags) { const far = on ? (body.x < l.x ? 1 : 0) : 0; s.flags.forEach((f, i) => { f.visible = i === far; }); } }
   }
   setFog(color, density) { this.interiorMat.uniforms.uFogColor.value.copy(color); this.interiorMat.uniforms.uFogDensity.value = density; }
   dispose() { this.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; for (const m of ms) { for (const k of ['map', 'normalMap', 'roughnessMap', 'emissiveMap']) m[k]?.dispose(); m.dispose(); } } }); }

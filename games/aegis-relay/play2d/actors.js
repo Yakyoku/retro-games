@@ -707,6 +707,7 @@ export function createActors(R, A, fx, terrain) {
       const x = lerp(b.px, b.x, F.a), y = lerp(b.py, b.y, F.a), age = g.tick - (b.born || 0) + F.a, grow = age < 9 ? easeBack(clamp(age / 9)) * (1 + 0.35 * Math.sin(clamp(age / 9) * Math.PI)) : 1;
       const s = (b.r / 2.4) * Math.max(0.2, grow) * (1 + 0.08 * Math.sin(time * 15 + i++ * 1.7));
       A.draw(c, bs, x, y, 0, s);
+      if (age < 16) { const k = age / 16; c.globalAlpha = 0.9 * (1 - k); c.strokeStyle = '#fff4b8'; c.lineWidth = 1.1 * (1 - k) + 0.3; c.beginPath(); c.arc(x, y, b.r * (1.6 + 2.6 * k), 0, TAU); c.stroke(); c.globalAlpha = 1; } /* 222 回目: 撃った瞬間に黄白の光の輪（弾が敵の目と重なって「目か弾か」分からないと外部レビュー。輪で「いま撃った弾」と読ませる） */
     }
     if (hitbox) { c.strokeStyle = '#00ff88'; c.lineWidth = 0.3; for (const b of g.bullets) { c.beginPath(); c.arc(b.x, b.y, b.r, 0, TAU); c.stroke(); } }
   }

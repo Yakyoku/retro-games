@@ -766,3 +766,12 @@ export function heroGaze(dx, dy, threat, faceSign) {
   const w = Math.min(1, threat), fx = (dx / d) * (faceSign < 0 ? -1 : 1);
   return [Math.max(-0.4, fx) * w, (dy / d) * w];
 }
+
+// 12/11: ボイランの口の開き（2D の式を 3D と共有。以前の 3D は状態で大きさが 0.6 / 1.5 / 2.4 に 1 コマで切り替わっていた）。
+// anger は angerEase でならした怒りの量、yawn はあくびの量。戻り値は 2D の絵の単位の開き（ふだん 0.015・吐くと 0.12）
+export function fireMouthOpen(state, t, amt, anger, fright = 0, yawn = 0) {
+  const breathing = state === 'breath', charging = state === 'charge';
+  const FF = fireFace(anger, amt, fright);
+  const tgt = breathing ? 0.12 : charging ? 0.04 + 0.05 * Math.min(1, (t || 0) * 2) : 0.015;
+  return 0.015 + (tgt - 0.015) * Math.min(1, FF.brow / 0.95 + (breathing ? 1 : 0)) + FF.open + 0.11 * yawn;
+}

@@ -1,4 +1,4 @@
-import { smokePhase, puffShape, rubblePiece, cheerPose, gaitIndiv, hopIndiv, pumpStroke, heavyStep, hopPose, hopFootSquash, hopScaled, landDust, fireLid, flail, blinkOpen, deathPose, deathFace, crushPose, emergePose, responsePose, fireGait, smokeOffset, smokeVert, heroIdle, sinkPose, smoothRange, chaserMouth, fireFace, fireAttackPose, waitIdle } from './rules.js';
+import { fireMouthOpen, smokePhase, puffShape, rubblePiece, cheerPose, gaitIndiv, hopIndiv, pumpStroke, heavyStep, hopPose, hopFootSquash, hopScaled, landDust, fireLid, flail, blinkOpen, deathPose, deathFace, crushPose, emergePose, responsePose, fireGait, smokeOffset, smokeVert, heroIdle, sinkPose, smoothRange, chaserMouth, fireFace, fireAttackPose, waitIdle } from './rules.js';
 // 2D のキャラクター（ベクターで描く。単位は 1 セル = S）。造形はすべてこの作品のオリジナル。
 //   主人公「ポンプ隊員」: 黄色いヘルメット＋ヘッドランプ、大きな目、緑のつなぎ、背中の赤い空気タンク、手元のノズルとホース
 //   追跡型「プクモ」: ミント色の丸い体、頭に双葉の触角、大きな目と頬。通り抜け中は砂の輪郭と目と触角だけ
@@ -491,7 +491,7 @@ export function drawFire(ctx, x, y, S, st, t) {
   ctx.globalAlpha = BA;
   eyesF(BA);
   // 口（横に広い。溜め・噴射で開いて光る）
-  const tgt = breathing ? 0.12 : charging ? 0.04 + 0.05 * Math.min(1, st.t * 2) : 0.015, open = 0.015 + (tgt - 0.015) * Math.min(1, FF.brow / 0.95 + (breathing ? 1 : 0)) + FF.open + 0.11 * YW; // 自走 150 回目: 溜めの口も怒りの量で開く
+  const open = fireMouthOpen(st.state, st.t || 0, amt, st.anger ?? (charging || breathing ? 1 : 0), fr, YW); // 自走 174 回目: 3D と同じ関数 // 自走 150 回目: 溜めの口も怒りの量で開く
   ctx.fillStyle = charging || breathing ? '#ffef9a' : '#4a1408';
   rrect(ctx, F(w * 0.6, 0) - w * 0.35, h * 0.45 - open / 2, w * 0.7, open + 0.02, 0.02); ctx.fill(); ctx.stroke();
   if (fr > 0.3) sweat(ctx, -w * 0.55, -h * 0.7, t);

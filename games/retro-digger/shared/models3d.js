@@ -2,7 +2,7 @@
 // 単位はメートル。原点は足元の中心。+Z が正面（敵の yaw = atan2(dx, dz) で向きを合わせる）。
 import * as THREE from 'three';
 import { PAL } from './sprites2d.js';
-import { smokePhase, puffShape, gaitIndiv, hopIndiv, heavyStep, fireAttackPose, hopPose, hopFootSquash, hopScaled, landDust, fireLid, motionTrack, responsePose, HOP_CONTACT_SEC, flail, blinkOpen, makeSway, swayStep, blendTo, fireGait, smokeLag, smokeOffset, sinkPose } from './rules.js';
+import { fireMouthOpen, angerEase, smoothRange, smokePhase, puffShape, gaitIndiv, hopIndiv, heavyStep, fireAttackPose, hopPose, hopFootSquash, hopScaled, landDust, fireLid, motionTrack, responsePose, HOP_CONTACT_SEC, flail, blinkOpen, makeSway, swayStep, blendTo, fireGait, smokeLag, smokeOffset, sinkPose } from './rules.js';
 import { RULES } from './config.js';
 
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0, ...o });
@@ -170,7 +170,8 @@ export function poseEnemy(o, e, amt, recovering, t, look, fright = 0, warnDur = 
     }
     u.cheeks.forEach((c, i) => { c.position.set((i ? 1 : -1) * 0.33 * s, -0.08 * s, 0.38 * s); c.scale.set(1 + amt * 1.2, (1 + amt * 1.2) * 0.6, 0.3); });
     u.cheekM.opacity = 0.55 + amt * 0.4;
-    u.mouth.visible = !amt && fr < 0.3; u.mouthO.visible = !!amt || fr >= 0.3; u.mouthO.position.set(0, -0.14 * s, 0.47 * s); u.mouthO.scale.set(1 + amt, (1 + amt) * 1.2, 0.4);
+    { const ok = Math.max(smoothRange(0, 0.12, amt), smoothRange(0.15, 0.4, fr)); // 自走 174 回目: 笑った口 →「お」の口を量でつなぐ（以前は膨らみの始まり・おびえで 1 コマで切り替わった）
+      u.mouth.visible = ok < 0.98; u.mouth.scale.set(1 - ok * 0.7, 1 - ok * 0.7, 1); u.mouthO.visible = ok > 0.02; u.mouthO.position.set(0, -0.14 * s, 0.47 * s); u.mouthO.scale.set((1 + amt) * ok, (1 + amt) * 1.2 * ok, 0.4); }
     u.mouth.position.z = 0.47;
     // 12/9: 触角は体の加速に遅れてしなるばね（前後・左右・縦）。体の向きに合わせて前後・左右へ分ける
     const sw = u.sway || (u.sway = makeSway()), pos = o.position, yaw = o.rotation.y;
@@ -215,9 +216,11 @@ export function poseEnemy(o, e, amt, recovering, t, look, fright = 0, warnDur = 
     u.mouth.position.set(0, 0.42 * hs, 0.6 * s);
     // 待機中のしぐさ: ときどき大あくび（口を大きく開けて、まぶたが下がる）
     const yawn = yawnK;
-    u.mouth.scale.set(1 + amt * 0.5, breath ? 2.4 : charging ? 1 + Math.min(1, e.t * 2) : amt ? 1.5 : 0.6 + yawn * 2.2, 1);
-    u.mouthM.emissiveIntensity = breath ? 2.2 : charging ? 0.8 + 0.8 * Math.sin(t * 30) : 0;
-    u.teeth.visible = charging || breath; u.teeth.position.set(0, 0.42 * hs + 0.04 * u.mouth.scale.y, 0.65 * s);
+    // 自走 174 回目: 口の開き・光・歯を 2D と同じ量でつなぐ（怒りは 0.1 秒でならす。以前は状態で 1 コマで切り替わった）
+    const ang3 = angerEase(u, charging || breath ? 1 : 0, t), mo = fireMouthOpen(e.state, e.t || 0, amt, ang3, fr, yawn);
+    u.mouth.scale.set(1 + amt * 0.5, 0.6 + (mo - 0.015) * (1.8 / 0.105), 1);
+    u.mouthM.emissiveIntensity = breath ? 2.2 : (0.8 + 0.8 * Math.sin(t * 30)) * ang3;
+    u.teeth.visible = ang3 > 0.3 && mo > 0.04; u.teeth.position.set(0, 0.42 * hs + 0.04 * u.mouth.scale.y, 0.65 * s);
     u.cheekM.emissiveIntensity = charging || breath ? 0.8 + 0.6 * Math.sin(t * 30) : 0;
     u.cheeks.forEach((c, i) => { c.position.set((i ? 1 : -1) * 0.4 * s, 0.5 * hs, 0.47 * s); });
     u.arms.forEach((a, i) => { // 12/9: 歩くと左右交互に腕を振り、溜めでは上げて踏ん張り、膨らむとばたつかせる

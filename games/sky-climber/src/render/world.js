@@ -292,6 +292,10 @@ export class World {
     for (const z of hz.zones) {
       const v = this.zoneViews.get(z.id);
       if (v) { v.position.set(z.x, z.kind === 'gondola' ? z.y0 - 0.3 : z.y0 - 0.2, 0); if (z.kind === 'crane') v.rotation.z = Math.sin(hz.t * 2 * Math.PI / z.period + z.phase) * 0.05; }
+      /* 269 回目: ゴンドラはカメラと主人公の間（手前 0.45〜0.8m）を通るので、重なる間は半透明にして体と手がかりを隠さない（通常 3D だけ。VR は自分の目で見る位置なので変えない） */
+      if (v && z.kind === 'gondola') { const gy = z.y0 - 0.3, over = flat && Math.abs(P.body.x - z.x) < 1.6 && P.body.y > gy - 0.05 && P.body.y < gy + 1.95; /* 前の板（gy+0.35〜1.05）が胴と頭（体の 0.9m 下〜0.4m 上）に重なる間だけ。頭の上・足の下を通るときは障害として濃いまま見せる */ v.userData.fade = Math.max(0, Math.min(1, (v.userData.fade || 0) + (over ? dt / 0.25 : -dt / 0.4)));
+        const op = 1 - 0.55 * v.userData.fade; if (!v.userData.mats) { v.userData.mats = []; v.traverse((o) => { if (o.isMesh && !v.userData.mats.includes(o.material)) v.userData.mats.push(o.material); }); }
+        for (const m of v.userData.mats) { const t = op < 0.999; if (m.transparent !== t) { m.transparent = t; m.depthWrite = !t; m.needsUpdate = true; } m.opacity = op; } }
       if (v && v.userData.lamp) v.userData.lamp.visible = Math.sin(performance.now() / 160) > 0;
       if (v && v.userData.flags) v.userData.flags.forEach((f, i) => { f.rotation.z = Math.sin(performance.now() / 180 + i) * 0.5; });
       if (z.kind === 'neon' && z.on && Math.random() < 0.6) this.sparks.emit(z.x + (Math.random() - 0.5) * z.w, z.y0 + Math.random() * (z.y1 - z.y0), 0.3, 3, 0.4);

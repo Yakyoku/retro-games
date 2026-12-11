@@ -45,7 +45,7 @@ export function buildMenu(app, id) {
       id, title: 'ツイン・ガーデン', sub: 'TWIN GARDEN', back: null,
       note: app.store.notice || (vr ? app.xrNote || '' : ''),
       items: [
-        ...(vr && app.xrSupported && !app.inXR ? [{ label: '[VR|ブイアール]で遊ぶ', ruby: true, act: () => app.enterVR() }] : []),
+        ...(vr && app.xrSupported && !app.inXR ? [{ label: '[VR|ブイアール]で[遊|あそ]ぶ', ruby: true, act: () => app.enterVR() }] : []),
         { label: 'はじめる', act: () => app.openMenu('difficulty') },
         { label: '[練習|れんしゅう]', ...(isFirstTime(st) ? { desc: FIRST_HINT } : {}), act: () => app.openMenu('practice') },
         { label: '[設定|せってい]', act: () => app.openMenu('settings') },

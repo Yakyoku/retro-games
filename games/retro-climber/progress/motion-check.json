@@ -1,5 +1,5 @@
 {
- "at": "2026-12-11T09:36:02.365Z",
+ "at": "2026-12-11T10:34:31.026Z",
  "heroHeightM": 0.95,
  "walk60": {
   "slideCm": [
@@ -82,21 +82,19 @@
     "cm": 6.1
    }
   ],
-  "pops": 20,
+  "pops": 15,
   "pops8": 2,
   "popStates": [
    "ハンマー振り",
    "歩き",
    "跳び上がり",
-   "はしご",
    "ハンマー持ち",
    "ハンマー持ち2"
   ],
   "popsByState": {
    "ハンマー振り": 10,
    "歩き": 1,
-   "跳び上がり": 3,
-   "はしご": 3,
+   "跳び上がり": 1,
    "ハンマー持ち": 1,
    "ハンマー持ち2": 2
   }
@@ -176,12 +174,12 @@
     56
    ]
   ],
-  "blinks": 17,
+  "blinks": 15,
   "blinkIntervalS": [
-   1.45,
-   4.98
+   2.85,
+   4.58
   ],
-  "blinkDurS": 0.2,
+  "blinkDurS": 0.21,
   "breathCm": 4.19,
   "breathPeriodS": 2.86,
   "headLookDeg": 26,
@@ -240,7 +238,7 @@
   },
   {
    "name": "着地",
-   "worstOutCm": -3,
+   "worstOutCm": -2.8,
    "insideRate": 1
   },
   {
@@ -306,7 +304,7 @@
     "bobPctOfHeight": 3.8,
     "bobPeriodS": 0.19,
     "headSwingDeg": 14,
-    "armSwingDeg": 79
+    "armSwingDeg": 78
    },
    "待機": {
     "bobPctOfHeight": 4,
@@ -547,10 +545,10 @@
   "changeS": 0.1
  },
  "ladderGrip": {
-  "holdFrames": 66,
+  "holdFrames": 65,
   "ofFrames": 138,
   "holdMedianCm": 4.8,
-  "holdP90Cm": 5.2,
+  "holdP90Cm": 5.1,
   "regrips": 10
  },
  "ladderFeet": {
@@ -633,7 +631,7 @@
  "lowFps": {
   "テツ走り": {
    "at20fpsDiffDeg": 3,
-   "afterHitchDiffDeg": 28,
+   "afterHitchDiffDeg": 26,
    "recoverWithin2degS": 0.12,
    "hitchThen1sDiffDeg": 0,
    "nonFinite": false

@@ -158,7 +158,7 @@
   .sec-row { display:flex; flex-wrap:wrap; gap:6px; } .sp { display:grid; grid-template-columns:auto auto; column-gap:6px; align-items:baseline; padding:5px 10px; border-radius:10px; background:rgba(255,255,255,.07); border:2px solid transparent; font-size:13px; font-weight:700; }
   .sp em { grid-column:1 / 3; font-style:normal; font-size:11px; color:#9fb4d6; } .sp b { font-size:17px; } .sp i { font-style:normal; font-weight:900; grid-column:1 / 3; font-size:12px; }
   .sp.fast i { color:#7be08a; } .sp.slow i { color:#ffa64a; } .sp.aim { border-color:#ffd45a; background:rgba(255,212,90,.12); } .sp.aim { position:relative; } .sp.aim::after { content:'いちばん遅い'; position:absolute; top:-10px; right:-6px; font-size:10.5px; font-weight:900; line-height:1.3; background:#ffd45a; color:#0a1322; border-radius:6px; padding:1px 6px; }   /* 237 回目の初見の指摘: 黄色の枠が「選択中」に見えた */ .sec-aim { margin-top:8px; font-size:14px; font-weight:700; color:#e8f0ff; } .sec-aim b { color:#ffd45a; }
-  #res-stats .bdgs { margin-top:2px; } .bdg { color:#8fa0b4; } .bdg.got { color:#7fe3ff; } .bdg.had { color:#6fb6c9; } .bdg b { color:#ffd45a; } .bdg i { font-style:normal; font-weight:700; font-size:13.5px; margin-left:6px; color:#dbe5f2; } .bld .bh { display:flex; flex-wrap:wrap; gap:0 10px; font-size:11.5px; color:#d5deea; opacity:.92; } .bld .bh i { font-style:normal; white-space:nowrap; } .bld .bd { font-style:normal; font-size:12px; display:inline-block; white-space:nowrap; color:#7fe3ff; letter-spacing:0; }
+  #res-stats .bdgs { margin-top:2px; } .bdg { color:#c3cfdd; } .bdg.got { color:#7fe3ff; } .bdg.had { color:#6fb6c9; } .bdg b { color:#ffd45a; } .bdg i { font-style:normal; font-weight:700; font-size:13.5px; margin-left:6px; color:#dbe5f2; } .bld .bh { display:flex; flex-wrap:wrap; gap:0 10px; font-size:11.5px; color:#d5deea; opacity:.92; } .bld .bh i { font-style:normal; white-space:nowrap; } .bld .bd { font-style:normal; font-size:12px; display:inline-block; white-space:nowrap; color:#7fe3ff; letter-spacing:0; }
   #res-stats .goals { display:flex; flex-wrap:wrap; gap:8px 16px; list-style:none; margin:8px 0 4px -1.2em; font-weight:800; } #res-stats .goals { border:1.5px solid rgba(255,211,74,.55); border-radius:12px; padding:7px 12px; background:rgba(255,211,74,.06); } #res-stats .goals.bdgs { border-color:rgba(127,227,255,.55); background:rgba(127,227,255,.06); } #res-stats .goals.bdgs .lbl { background:#9fe6ff; }   /* 253 回目: 星（クリアの目標）とバッジ（やりこみ）を色の違う枠で分ける */ #res-stats .ok { color:#ffd34a; } #res-stats .ng { color:#8fa0b4; } #res-stats .lbl { font-size:12px; font-weight:800; color:#0a1322; background:#c9d6e8; border-radius:6px; padding:2px 8px; align-self:center; min-width:4.5em; text-align:center; } #res-stats .ng { text-decoration:none; opacity:.85; }   /* 232 回目の初見の指摘: ★ が達成の印か条件の一覧か分からない → 見出しの札「星 n / 3」「バッジ」 */
   .bld:focus-visible, .bld:hover { outline:3px solid var(--acc); }
   .t-day { background:linear-gradient(160deg,#5aa6f0,#1f4f8a); } .t-dusk { background:linear-gradient(160deg,#ff9a5a,#5a2f6b); } .t-night { background:linear-gradient(160deg,#2a2346,#0a0f1e); } .t-tower { background:linear-gradient(160deg,#9fd0ff,#2a5fb0); }
@@ -211,7 +211,7 @@
   #hit-edge[data-from=left] { background:linear-gradient(90deg, rgba(255,40,20,.7), rgba(255,40,20,0) 24%); } #hit-edge[data-from=right] { background:linear-gradient(270deg, rgba(255,40,20,.7), rgba(255,40,20,0) 24%); }
   #hit-edge.show { animation:hitedge .9s ease forwards; } @keyframes hitedge { 0% { opacity:1; } 100% { opacity:0; } }
   #combo-pop.show { animation:pop 1s ease forwards; } @keyframes pop { 0% { opacity:0; top:18%; } 20% { opacity:1; top:16%; } 100% { opacity:0; top:13%; } }
-  .hint { position:absolute; left:50%; bottom:calc(14px + var(--sab)); transform:translateX(-50%); font-size:13px; color:#dbe6f3; background:rgba(6,12,24,.6); border-radius:99px; padding:6px 14px; white-space:nowrap; }
+  .hint { position:absolute; left:50%; bottom:calc(14px + var(--sab)); transform:translateX(-50%); font-size:15px; color:#eef4fb; background:rgba(6,12,24,.84); border-radius:99px; padding:6px 14px; white-space:nowrap; }
   body.touch .hint { display:none; }
   .hint { transition:opacity .8s; } .hint.off { opacity:0; pointer-events:none; }
   /* タッチの操作パッド */
@@ -347,7 +347,7 @@
   <div id="hz-ind"></div><div id="ring-keys"></div>
   <div id="pip" hidden><b>こらー！</b></div>
   <div id="coach" hidden><i></i><b></b><span></span></div>
-  <div class="hint"><b>キーを押す＝伸ばす・離す＝つかむ</b>　｜　<b style="color:#6fc3ff">●左手</b>・<b style="color:#ffab57">●右手</b>の行き先（大きい輪＝上・小さい輪＝横）　｜　Esc 一時停止</div>
+  <div class="hint"><b>キーを押す＝伸ばす・離す＝つかむ</b>　｜　輪の横のキーで その輪へ　｜　Esc 一時停止</div>
 </section>
 
 <section class="screen bgdim" id="scr-result">
@@ -373,7 +373,7 @@
       <label class="row">音量 <input type="range" min="0" max="1" step="0.05" data-set="vol.master"><output></output> <input type="checkbox" data-set="mute.master" aria-label="全体ミュート">消音</label>
       <label class="row"><input type="checkbox" data-set="markers"> つかめる場所の目印を出す</label>
       <h3>登る速さ</h3><small style="color:var(--dim);margin-top:-6px">手が伸びる・体が上がる速さ。速いほど むずかしい</small><label class="row"><input type="range" min="0.6" max="1.6" step="0.05" data-set="speed"><output></output></label>
-      <button class="chip more" data-more="曲・効果音など" aria-expanded="false">曲・効果音など ▼</button><div class="more-body" hidden><div class="chips"><button class="chip" data-set="audioMode" data-val="vr">モダン音源（空間・環境音）</button><button class="chip" data-set="audioMode" data-val="retrovr">レトロ音源（空間）</button><button class="chip" data-set="audioMode" data-val="classic">レトロ音源（モノラル・残響なし）</button></div>
+      <button class="chip more" data-more="音のくわしい設定（曲・効果音・声）" aria-expanded="false">音のくわしい設定（曲・効果音・声） ▼</button><div class="more-body" hidden><div class="chips"><button class="chip" data-set="audioMode" data-val="vr">モダン音源（空間・環境音）</button><button class="chip" data-set="audioMode" data-val="retrovr">レトロ音源（空間）</button><button class="chip" data-set="audioMode" data-val="classic">レトロ音源（モノラル・残響なし）</button></div>
       <label class="row">曲 <input type="range" min="0" max="1" step="0.05" data-set="vol.bgm"><output></output> <input type="checkbox" data-set="mute.bgm" aria-label="曲ミュート">消音</label>
       <label class="row">効果音 <input type="range" min="0" max="1" step="0.05" data-set="vol.sfx"><output></output> <input type="checkbox" data-set="mute.sfx" aria-label="効果音ミュート">消音</label>
       <label class="row">掛け声 <input type="range" min="0" max="1" step="0.05" data-set="vol.voice"><output></output> <input type="checkbox" data-set="mute.voice" aria-label="掛け声ミュート">消音</label>
@@ -382,7 +382,7 @@
       <label class="row">案内の速さ <input type="range" min="0.7" max="1.4" step="0.05" data-set="guideRate"><output></output></label></div></div>
     <div class="opt"><h3>難易度</h3><small style="color:var(--dim)">※ 難易度と登る速さは、次に始めるビルから変わります（いま登っているビルは そのまま）</small><div class="chips"><button class="chip" data-set="difficulty" data-val="beginner">初心者</button><button class="chip" data-set="difficulty" data-val="standard">標準</button><button class="chip" data-set="difficulty" data-val="challenge">挑戦</button></div>
       <h3>画質</h3><select data-set="quality"><option value="auto">自動（遅いときだけ下げる）</option><option value="pcHigh">通常ブラウザー高画質（4K 想定）</option><option value="questHigh">Quest 高画質</option><option value="standard">標準（なめらかさと見た目の中間）</option><option value="light">軽量（動きなめらか・見た目は簡素）</option></select>
-      <button class="chip more" data-more aria-expanded="false">くわしい設定 ▼</button><div class="more-body" hidden><h3>届いたらつかむ</h3><div class="chips"><button class="chip" data-set="autoGrab" data-val="touch">タッチのときだけ</button><button class="chip" data-set="autoGrab" data-val="on">いつも</button><button class="chip" data-set="autoGrab" data-val="off">しない（中立に戻してつかむ）</button></div></div></div>
+      <button class="chip more" data-more="つかみ方（届いたら自動でつかむ）" aria-expanded="false">つかみ方（届いたら自動でつかむ） ▼</button><div class="more-body" hidden><h3>届いたらつかむ</h3><div class="chips"><button class="chip" data-set="autoGrab" data-val="touch">タッチのときだけ</button><button class="chip" data-set="autoGrab" data-val="on">いつも</button><button class="chip" data-set="autoGrab" data-val="off">しない（中立に戻してつかむ）</button></div></div></div>
     <div class="opt vr-col"><button class="chip more" data-more="VR（Quest）の設定" aria-expanded="false">VR（Quest）の設定 ▼</button><div class="more-body" hidden>
       <div class="chips"><button class="chip" data-set="vrControl" data-val="direct">直接つかむ</button><button class="chip" data-set="vrControl" data-val="classic">クラシック（スティック）</button></div>
       <div class="chips"><button class="chip" data-set="gripMode" data-val="hold">握り続ける</button><button class="chip" data-set="gripMode" data-val="toggle">押すたびに切替</button></div>

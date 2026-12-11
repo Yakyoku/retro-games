@@ -833,10 +833,10 @@ static class Program
 
     static void Curve()
     {
-        Console.WriteLine("area\thits\tclear%\tbullets/s\tkills/s\tsecs");
+        Console.WriteLine("area\thits\tclear%\tbullets/s\tkills/s\tsecs\tsame");
         for (int area = 0; area < Areas.Count; area++)
         {
-            double hits = 0, clears = 0, bul = 0, kills = 0, secs = 0; int n = 0;
+            double hits = 0, clears = 0, bul = 0, kills = 0, secs = 0; int n = 0; var spots = new List<(float scroll, uint seed)>();
             foreach (uint seed in new uint[] { 3, 17, 99, 512, 4097, 65000 })
             {
                 var s = new Sim(T, Areas, Difficulty.Standard, new AssistSettings(), area, seed); var r = new Rng(seed * 7 + 1);
@@ -846,12 +846,15 @@ static class Program
                     // ボットの動きに乱数のゆらぎ（反応の遅れ・ぶれ）を入れ、毎回同じ失敗をくり返さないようにする
                     var inp = Bot(s, r); if ((f / 12) % 3 == 0) { inp.mx = Geo.Clamp(inp.mx + r.Range(-0.6f, 0.6f), -1, 1); inp.my = Geo.Clamp(inp.my + r.Range(-0.4f, 0.4f), -1, 1); }
                     s.Step(inp); bsum += s.Bullets.Count;
-                    foreach (var e in s.Events) { if (e.type == EvType.PlayerHit) { h++; if (Environment.GetEnvironmentVariable("CURVE_DETAIL") == "1") { var L = s.LastHit; Console.WriteLine($"  hit area {area + 1} scroll {L.scroll:F0}/{T.areaLength:F0} bullet {L.byBullet} age {L.bulletAge:F2} dist {L.spawnDist:F0} body {(L.byBullet ? "-" : L.bodyKind.ToString())} forts {s.Forts.Count}"); } } if (e.type == EvType.AirKill || e.type == EvType.GroundKill) k++; }
+                    foreach (var e in s.Events) { if (e.type == EvType.PlayerHit) { h++; spots.Add((s.Scroll, seed)); if (Environment.GetEnvironmentVariable("CURVE_DETAIL") == "1") { var L = s.LastHit; Console.WriteLine($"  hit area {area + 1} seed {seed} f {f} lives {s.Lives} scroll {L.scroll:F0}/{T.areaLength:F0} bullet {L.byBullet} age {L.bulletAge:F2} dist {L.spawnDist:F0} body {(L.byBullet ? "-" : L.bodyKind.ToString())} forts {s.Forts.Count} player {s.Player.x:F0},{s.Player.y:F0} air {string.Join(" ", s.Air.Select(a => $"{a.kind}@{a.pos.x:F0},{a.pos.y:F0}"))} ground {string.Join(" ", s.Ground.Where(g => g.state != GroundState.Destroyed && g.worldY - s.Scroll > 0 && g.worldY - s.Scroll < T.fieldH).Select(g => $"{g.kind}@{g.x:F0},{g.worldY - s.Scroll:F0}"))} bullets {string.Join(" ", s.Bullets.Select(b => $"{b.pos.x:F0},{b.pos.y:F0}/{b.vel.x:F0},{b.vel.y:F0}"))}"); } } if (e.type == EvType.AirKill || e.type == EvType.GroundKill) k++; if (e.type == EvType.EnemyFire && Environment.GetEnvironmentVariable("CURVE_FIRE") == $"{area + 1}") { var near = s.Air.Select(a => (d: Vec2.Dist(a.pos, new Vec2(e.x, e.y)), n: a.kind.ToString())).Concat(s.Ground.Select(g => (d: Vec2.Dist(new Vec2(g.x, g.worldY - s.Scroll), new Vec2(e.x, e.y)), n: g.kind.ToString()))).OrderBy(t => t.d).FirstOrDefault(); Console.WriteLine($"  fire area {area + 1} seed {seed} scroll {s.Scroll:F0} at {e.x:F0},{e.y:F0} by {near.n}({near.d:F0}) player {s.Player.x:F0},{s.Player.y:F0}"); } }
                     if (s.AreaIndex != area) { cleared = true; break; }
                 }
+                if (!cleared && Environment.GetEnvironmentVariable("CURVE_DETAIL") == "1") Console.WriteLine($"  not cleared area {area + 1} seed {seed} frames {f} state {s.State} lives {s.Lives} scroll {s.Scroll:F0} forts {s.Forts.Count}");
                 hits += h; clears += cleared ? 1 : 0; bul += bsum / (double)Math.Max(1, f); kills += k / (f / 60.0); secs += f / 60.0; n++;
             }
-            Console.WriteLine($"{area + 1}\t{hits / n:F2}\t{clears / n * 100:F0}\t{bul / n:F2}\t{kills / n:F2}\t{secs / n:F0}");
+            // same：スクロール ±30 の範囲で被弾した乱数の種の数の最大。種が違っても同じ場面で当たっている（ボットの道筋がそろっている）なら、hits は 1 つの場面を何本も数えている
+            int same = spots.Count == 0 ? 0 : spots.Max(p => spots.Where(q => Math.Abs(q.scroll - p.scroll) <= 30).Select(q => q.seed).Distinct().Count());
+            Console.WriteLine($"{area + 1}\t{hits / n:F2}\t{clears / n * 100:F0}\t{bul / n:F2}\t{kills / n:F2}\t{secs / n:F0}\t{same}/{n}");
         }
     }
 

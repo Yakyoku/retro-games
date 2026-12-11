@@ -864,3 +864,13 @@ export function turnShuffle(rem, t) {
     return { lift: 0.07 * w * up, yaw: w > 0 ? -rem * (1 - up) * 0.7 : 0 };
   });
 }
+
+// 12/11: プクモの触角を坑道の天井で曲げる。以前は横の通路（上が土）でも触角が天井の土に 0.2 セルほど刺さったまま描かれていた。
+// 葉の先（ty − 0.06）が天井 ceil（体の座標、上が負）より上へ出る分だけ先を下げ、その分を外へ寝かせる（長さを保つ）。
+// 根元が天井の下にあれば曲がるだけ、天井が無い（null）ときはそのまま。戻り値 [tx, ty, bent 0〜1]
+export function antennaBend(s, bx, by, tx, ty, ceil) {
+  if (ceil == null) return [tx, ty, 0];
+  const over = ceil - (ty - 0.06); if (over <= 0) return [tx, ty, 0];
+  const room = Math.max(0, by - ceil - 0.06), dn = Math.min(over, Math.max(0, by - ty - 0.02) * 0.95); // 根元より下へは曲げない
+  return [tx + s * Math.min(0.2, dn * 0.9), ty + dn, Math.min(1, dn / 0.15) * (room > 0 ? 1 : 0.5)];
+}

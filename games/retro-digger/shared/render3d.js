@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { TUNE3D as T, RULES } from './config.js';
 import { THEMES } from './stages.js';
 import { cellCenter, isOpen } from './game3d.js';
-import { turnShuffle, emergeDrop, dustTint, catchSlide, popFlash, inflateAmount, inflateRecovering, airPunch, crushPose, emergePose, spreadOffsets, popPose, POP_SWELL, rockPose3d, popupPose, spawnCount, rockLoosePose, RUBBLE_STAY, pouncePose } from './rules.js';
+import { wallSqueezeSides, turnShuffle, emergeDrop, dustTint, catchSlide, popFlash, inflateAmount, inflateRecovering, airPunch, crushPose, emergePose, spreadOffsets, popPose, POP_SWELL, rockPose3d, popupPose, spawnCount, rockLoosePose, RUBBLE_STAY, pouncePose } from './rules.js';
 import { makeChaser, makeFire, poseEnemy, makeRock, makeNozzle, poseNozzleHand, disposeTree } from './models3d.js';
 
 const C = T.cell, H = T.height;
@@ -421,6 +421,10 @@ export function createWorld3D(renderer, { quality = 'high' } = {}) {
       if (g.phase === 'play') { so.vx = (e.x - (e.px ?? e.x)) / RULES.tick; so.vz = (e.z - (e.pz ?? e.z)) / RULES.tick; } // 自走 178 回目: 追いついた瞬間は勢いで少し滑って止まる
       const CS = g.phase === 'miss' ? catchSlide(g.phaseT, so.vx || 0, so.vz || 0) : [0, 0];
       o.position.set(L(e.px, e.x) + so.x + CS[0], gy - (em.dy || 0) * 2.2, L(e.pz, e.z) + so.z + CS[1]); if (pp) o.position.x += pp.jit * 1.2;
+      if (amt > 0 && e.state !== 'ghost') { // 自走 184 回目: 膨らむと坑道の壁に押されて横が縮み縦に伸びる（以前はボイランの釜が最大 1.4m で半幅 1.2m の壁にめり込んだ）
+        const gx = Math.floor(e.x / C), gz = Math.floor(e.z / C), r3 = (e.type === 'fire' ? 0.64 : 0.5) * (1 + amt) * (1 + pu) * 1.06;
+        const SQ = wallSqueezeSides(r3, { l: !isOpen(g.map, gx - 1, gz), r: !isOpen(g.map, gx + 1, gz), u: !isOpen(g.map, gx, gz - 1), d: !isOpen(g.map, gx, gz + 1) }, { x: e.x - (gx + 0.5) * C, y: e.z - (gz + 0.5) * C }, C / 2 - 0.04);
+        const k = Math.min(SQ.sx, SQ.sy); if (k < 1) { o.scale.x *= k; o.scale.z *= k; o.scale.y *= Math.min(1.3, 1 / Math.sqrt(k)); } o.position.x += SQ.dx; o.position.z += SQ.dy; }
       // 体は主人公の方を見る（歩くときは進行方向）
       const toP = Math.atan2(P.x - e.x, P.z - e.z);
       const want = e.state === 'walk' ? e.yaw : e.state === 'charge' || e.state === 'breath' ? e.yaw : toP;

@@ -1,4 +1,4 @@
-import { dodgeHop, emergeDrop, gloatJoy, fireMouthOpen, smokePhase, puffShape, rubblePiece, cheerPose, gaitIndiv, hopIndiv, pumpStroke, heavyStep, hopPose, hopFootSquash, hopScaled, landDust, fireLid, flail, blinkOpen, deathPose, deathFace, crushPose, emergePose, responsePose, fireGait, smokeOffset, smokeVert, heroIdle, sinkPose, smoothRange, chaserMouth, fireFace, fireAttackPose, waitIdle } from './rules.js';
+import { antennaBend, dodgeHop, emergeDrop, gloatJoy, fireMouthOpen, smokePhase, puffShape, rubblePiece, cheerPose, gaitIndiv, hopIndiv, pumpStroke, heavyStep, hopPose, hopFootSquash, hopScaled, landDust, fireLid, flail, blinkOpen, deathPose, deathFace, crushPose, emergePose, responsePose, fireGait, smokeOffset, smokeVert, heroIdle, sinkPose, smoothRange, chaserMouth, fireFace, fireAttackPose, waitIdle } from './rules.js';
 // 2D のキャラクター（ベクターで描く。単位は 1 セル = S）。造形はすべてこの作品のオリジナル。
 //   主人公「ポンプ隊員」: 黄色いヘルメット＋ヘッドランプ、大きな目、緑のつなぎ、背中の赤い空気タンク、手元のノズルとホース
 //   追跡型「プクモ」: ミント色の丸い体、頭に双葉の触角、大きな目と頬。通り抜け中は砂の輪郭と目と触角だけ
@@ -317,7 +317,7 @@ export function drawChaser(ctx, x, y, S, st, t) {
   { const DD = H ? landDust(H.u, hw) : ED && ED.dust >= 0 ? landDust(ED.dust, 1) : null, big = H ? 1 : 1.5, fy = r * 0.99; // 自走 142 回目: 着地で足元に土ぼこりが左右へ広がって消える（体の上下とは別に地面に置く）
     if (DD) { const D = DD; for (const sd of [-1, 1]) for (let i = 0; i < 2; i++) { const kk = D.k * (1 - i * 0.25);
       ctx.fillStyle = `rgba(${DC[0]},${DC[1]},${DC[2]},${(D.a * (0.85 - i * 0.25)).toFixed(3)})`; circ(ctx, sd * (0.3 + 0.42 * kk * big + i * 0.12) * r / 0.38, fy - 0.03 - 0.08 * kk * (1 + i), (0.05 + 0.07 * kk - i * 0.012) * (H ? 1 : 1.3)); ctx.fill(); } } }
-  ctx.translate(Math.sin(t * 55) * 0.025 * fr, hop);
+  ctx.translate(Math.sin(t * 55) * 0.025 * fr, hop); st = { ...st, hopY: hop };
   if (st.resp && !amt && (st.resp.kick > 0.01 || Math.abs(st.resp.halt) > 0.01)) { const fy = r * 0.99, R = st.resp; ctx.translate(0, fy); ctx.rotate(R.lean * 0.55 * Math.sign(flip || 1)); { const jy = R.sy + 0.09 * R.halt; ctx.scale(1 / Math.sqrt(jy), jy); } /* 自走 171 回目: やわらかい体は止まるとぷるんと縦横に揺れる */ ctx.translate(0, -fy); } // 12/9: 踏み出しで前へ倒れ込み、止まりでのめって揺り戻す（足元が支点）
   if (H) { const fy = r * 0.99; ctx.translate(0, fy); ctx.rotate(GI.tilt * hw * Math.sign(flip || 1)); ctx.scale(H.sx, H.sy); ctx.translate(0, -fy); }
   const PO = st.pounce; // 自走 170 回目: 主人公に近づくと低く溜め、触れる直前に主人公の方へ伸びて飛び出す
@@ -387,7 +387,8 @@ export function drawChaser(ctx, x, y, S, st, t) {
     const sa = st.sway ? st.sway.a : 0, sb = st.sway ? st.sway.b : 0;
     const sway = Math.sin(t * 3 + st.anim) * 0.03 + sa * 0.75;
     for (const s of [-1, 1]) {
-      const bx = s * 0.1, by = -r * 0.92, tx = bx + s * 0.1 * (1 - sb * 0.6) + sway, ty = by - 0.18 * (1 + sb * 0.9);
+      const bx = s * 0.1, by = -r * 0.92, tx0 = bx + s * 0.1 * (1 - sb * 0.6) + sway, ty0 = by - 0.18 * (1 + sb * 0.9);
+      const [tx, ty] = antennaBend(s, bx, by, tx0, ty0, st.ceil != null ? st.ceil - (st.hopY || 0) : null); // 自走 184 回目: 天井が土なら触角が天井で曲がって寝る
       ctx.beginPath(); ctx.moveTo(bx, by); ctx.quadraticCurveTo(bx, ty, tx, ty); ctx.stroke();
       ctx.fillStyle = PAL.leaf; ell(ctx, tx + s * 0.05, ty - 0.02, 0.08, 0.04, s * 0.5); ctx.fill(); ctx.stroke();
     }

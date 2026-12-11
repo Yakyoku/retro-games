@@ -1,4 +1,4 @@
-import { fireMouthOpen, smokePhase, puffShape, rubblePiece, cheerPose, gaitIndiv, hopIndiv, pumpStroke, heavyStep, hopPose, hopFootSquash, hopScaled, landDust, fireLid, flail, blinkOpen, deathPose, deathFace, crushPose, emergePose, responsePose, fireGait, smokeOffset, smokeVert, heroIdle, sinkPose, smoothRange, chaserMouth, fireFace, fireAttackPose, waitIdle } from './rules.js';
+import { gloatJoy, fireMouthOpen, smokePhase, puffShape, rubblePiece, cheerPose, gaitIndiv, hopIndiv, pumpStroke, heavyStep, hopPose, hopFootSquash, hopScaled, landDust, fireLid, flail, blinkOpen, deathPose, deathFace, crushPose, emergePose, responsePose, fireGait, smokeOffset, smokeVert, heroIdle, sinkPose, smoothRange, chaserMouth, fireFace, fireAttackPose, waitIdle } from './rules.js';
 // 2D のキャラクター（ベクターで描く。単位は 1 セル = S）。造形はすべてこの作品のオリジナル。
 //   主人公「ポンプ隊員」: 黄色いヘルメット＋ヘッドランプ、大きな目、緑のつなぎ、背中の赤い空気タンク、手元のノズルとホース
 //   追跡型「プクモ」: ミント色の丸い体、頭に双葉の触角、大きな目と頬。通り抜け中は砂の輪郭と目と触角だけ
@@ -290,7 +290,8 @@ export function drawChaser(ctx, x, y, S, st, t) {
   const hw = ghost || warn ? 0 : st.hopW ?? (hopping ? 1 : 0); // 12/9: 状態が変わると 0.12 秒で跳ねを収める／始める
   const GI = gaitIndiv(st.blinkOff || 0); // 自走 167 回目: 個体ごとに跳ねの高さ・つぶれ方・前のめりが違う
   const H = hw > 0.001 ? hopIndiv(hopScaled(st.anim, hw), GI) : null; // しゃがむ→跳ぶ（伸び）→放物線→着地でつぶれる
-  const hop = H ? H.lift * -0.09 : WI ? -WI.hop : 0;
+  const JY = st.joyT != null && !st.amt && !ghost && !warn ? gloatJoy(st.joyT, st.blinkOff || 0) : null; // 自走 175 回目: 主人公がやられると笑って跳ねて喜ぶ
+  const hop = (H ? H.lift * -0.09 : WI ? -WI.hop : 0) - (JY ? JY.hop : 0);
   const fr = !amt && !ghost && !warn ? (st.fright || 0) : 0; // 頭上の岩におびえる
   if (H) { const D = landDust(H.u, hw), fy = r * 0.99; // 自走 142 回目: 着地で足元に土ぼこりが左右へ広がって消える（体の上下とは別に地面に置く）
     if (D) { for (const sd of [-1, 1]) for (let i = 0; i < 2; i++) { const kk = D.k * (1 - i * 0.25);
@@ -353,7 +354,7 @@ export function drawChaser(ctx, x, y, S, st, t) {
     // 口（通常は笑顔、膨らむと「お」の口）
     ctx.strokeStyle = PAL.ink; ctx.lineWidth = 0.03;
     { // 自走 149 回目: 笑み → おびえの「o」→ 膨らみの「O」を 1 つの形の量でつなぐ（両端と上唇・下唇の 2 本の曲線。開くほど笑みのたわみが消える）
-      const M = chaserMouth(amt, fr, r), mx = M.cx * flip, y0 = M.cy;
+      const M0 = chaserMouth(amt, fr, r), J = JY ? JY.joy : 0, M = J > 0 ? { ...M0, hw: M0.hw * (1 + 0.5 * J), hh: M0.hh + 0.035 * J, sag: M0.sag + 0.035 * J } : M0, mx = M.cx * flip, y0 = M.cy; // 喜ぶと大きく開いた D の口
       ctx.beginPath(); ctx.moveTo(mx - M.hw, y0); ctx.quadraticCurveTo(mx, y0 + 2 * M.sag - 2 * M.hh, mx + M.hw, y0); ctx.quadraticCurveTo(mx, y0 + 2 * M.sag + 2 * M.hh, mx - M.hw, y0);
       if (M.hh > 0.002) { ctx.fillStyle = '#5a1a2a'; ctx.fill(); } ctx.stroke();
     }
@@ -394,6 +395,9 @@ export function drawChaser(ctx, x, y, S, st, t) {
         ctx.strokeStyle = PAL.ink; ctx.lineWidth = 0.03; ctx.lineCap = 'round';
         ctx.beginPath(); ctx.moveTo(ix, by + inY * browK); ctx.lineTo(ox, by + outY * browK); ctx.stroke();
       }
+      if (JY && JY.joy > 0.02) { const J = JY.joy; // 喜ぶと目を細めて「^ ^」
+        ctx.globalAlpha = alpha * J; ctx.fillStyle = PAL.chaser; ell(ctx, cx, ey, er * 0.97, er * 1.07); ctx.fill();
+        ctx.strokeStyle = PAL.ink; ctx.lineWidth = 0.035; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(cx - 0.065, ey + 0.025); ctx.quadraticCurveTo(cx, ey - 0.075, cx + 0.065, ey + 0.025); ctx.stroke(); ctx.globalAlpha = alpha; }
       if (sqz > 0.02) { // 白目にまぶたがかぶさっていき、「> <」の線が濃くなる
         ctx.fillStyle = PAL.chaser; ell(ctx, cx, ey, er * 0.95, er * 1.05 * sqz); ctx.fill();
         ctx.globalAlpha = alpha * sqz; ctx.strokeStyle = PAL.ink; ctx.lineWidth = 0.035; ctx.lineJoin = 'round';

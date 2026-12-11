@@ -775,3 +775,12 @@ export function fireMouthOpen(state, t, amt, anger, fright = 0, yawn = 0) {
   const tgt = breathing ? 0.12 : charging ? 0.04 + 0.05 * Math.min(1, (t || 0) * 2) : 0.015;
   return 0.015 + (tgt - 0.015) * Math.min(1, FF.brow / 0.95 + (breathing ? 1 : 0)) + FF.open + 0.11 * yawn;
 }
+
+// 12/11: プクモの喜び（主人公がやられたとき）。以前は何事もなかったように跳ね続けていた。
+// やられてから 0.15〜0.4 秒で笑顔（目が「^ ^」・口が大きく開いた D の形）になり、その場で小刻みに跳ねて喜ぶ。
+// ct は主人公がやられてからの秒、off は個体ごとのずれ。戻り値 joy 0〜1、hop は跳ねる高さ（絵の単位、上が正）
+export function gloatJoy(ct, off = 0) {
+  if (!(ct >= 0)) return { joy: 0, hop: 0 };
+  const joy = smoothRange(0.15, 0.4, ct);
+  return { joy, hop: Math.abs(Math.sin(ct * 9 + off * 2.3)) * 0.1 * joy };
+}

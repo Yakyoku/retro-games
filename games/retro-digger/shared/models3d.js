@@ -203,6 +203,7 @@ export function poseEnemy(o, e, amt, recovering, t, look, fright = 0, warnDur = 
     u.chim.position.set(-0.18 * s, 0.9 * hs, -0.05);
     { const LD = fireLid(e.anim, fw); u.chim.rotation.set(LD.tilt * 0.8, 0, -LD.tilt * 0.5); if (u.cap) u.cap.position.y = 0.17 + LD.lift * 1.2; } // 自走 144 回目: 踏みしめの後に煙突が揺れ、ふたが遅れて跳ねる
     u.skin.color.set(recovering && Math.floor(t * 10) % 2 ? PAL.fireFlash : PAL.fire);
+    const ang3 = angerEase(u, charging || breath ? 1 : 0, t); // 自走 175 回目: 眉も口と同じ怒りの量（0.1 秒でならす）でつなぐ
     for (const ey of u.eyes) {
       ey.g.position.set(Math.sign(ey.g.position.x) * 0.21 * s, 0.68 * hs, 0.55 * s + 0.04 * amt);
       ey.g.scale.setScalar(1.25 + amt * 0.5);
@@ -210,14 +211,14 @@ export function poseEnemy(o, e, amt, recovering, t, look, fright = 0, warnDur = 
       ey.p.scale.setScalar(amt > 0.5 ? 0.5 : 1);
       ey.p.position.set(look[0] * 0.035 * (1 - amt), look[1] * 0.03 * (1 - amt), 0.055); // 自走 172 回目: ボイランの瞳も主人公への向きの量で動く（以前は前に固定）
       // 眉: 溜め・噴射は怒り眉（内側が下がる）、膨らむと困り眉、ふだんは眠たげに水平
-      ey.brow.rotation.z = charging || breath ? -ey.side * 0.5 : amt ? ey.side * 0.45 : 0;
-      ey.brow.position.y = charging || breath ? 0.12 : amt ? 0.2 : 0.16;
+      ey.brow.rotation.z = amt ? ey.side * 0.45 : -ey.side * 0.5 * ang3;
+      ey.brow.position.y = amt ? 0.2 : 0.16 - 0.04 * ang3;
     }
     u.mouth.position.set(0, 0.42 * hs, 0.6 * s);
     // 待機中のしぐさ: ときどき大あくび（口を大きく開けて、まぶたが下がる）
     const yawn = yawnK;
     // 自走 174 回目: 口の開き・光・歯を 2D と同じ量でつなぐ（怒りは 0.1 秒でならす。以前は状態で 1 コマで切り替わった）
-    const ang3 = angerEase(u, charging || breath ? 1 : 0, t), mo = fireMouthOpen(e.state, e.t || 0, amt, ang3, fr, yawn);
+    const mo = fireMouthOpen(e.state, e.t || 0, amt, ang3, fr, yawn);
     u.mouth.scale.set(1 + amt * 0.5, 0.6 + (mo - 0.015) * (1.8 / 0.105), 1);
     u.mouthM.emissiveIntensity = breath ? 2.2 : (0.8 + 0.8 * Math.sin(t * 30)) * ang3;
     u.teeth.visible = ang3 > 0.3 && mo > 0.04; u.teeth.position.set(0, 0.42 * hs + 0.04 * u.mouth.scale.y, 0.65 * s);

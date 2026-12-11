@@ -22,6 +22,8 @@ namespace SkywardRuins
         public Transform rig;               // XR の原点。通常表示ではここを動かしてカメラ位置を決める
         public UIRoot ui;
         public const string Notice = "このゲームは Claude Code のクラウドセッションで制作しました。";
+        // 狭い枠（タイトルの 2 段組の左の段）用。文言は同じで、改行の位置だけ決める（自動の折り返しだと「た。」だけが 3 行目に残った）
+        public const string NoticeTwoLines = "このゲームは Claude Code の\nクラウドセッションで制作しました。";
 
         public static void EnsureBooted()
         {

@@ -196,7 +196,7 @@ namespace SkywardRuins
             {
                 title = Session.tutorial ? "操作練習 おわり" : "GAME OVER",
                 header = () => $"SCORE {sim.Score:N0}\n到達: AREA {sim.AreaIndex + 1}" + (sim.Loop > 0 ? $"（{sim.Loop + 1} 周目）" : "") +
-                               (record ? $"\nハイスコア {best:N0}" + (newRecord ? "  <color=#ffd040>記録更新！</color>" : "") : "\n（練習の得点は記録しません）") +
+                               (record ? (best > 0 ? $"\nハイスコア {best:N0}" + (newRecord ? "  <color=#ffd040>記録更新！</color>" : "") : "") : "\n（練習の得点は記録しません）") +
                                (SaveService.LastSaveFailed ? "\n※ この端末では記録を保存できませんでした" : ""),
                 onCancel = ToTitle,
                 lockSeconds = 1.0f,   // 撃つキーを連打したまま結果が出ても、得点を読む前に「リトライ」が選ばれないように

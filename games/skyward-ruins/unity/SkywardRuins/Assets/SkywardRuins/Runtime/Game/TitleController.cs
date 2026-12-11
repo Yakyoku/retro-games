@@ -9,7 +9,7 @@ namespace SkywardRuins
     public class TitleController : MonoBehaviour
     {
         GameDatabase db; View3D demo; Sim demoSim; float acc; RectTransform titleRoot; Text notice, vrStatus;
-        Text logo; bool wide, low; RectTransform card; Image cardImg; Text cardName, cardRole, cardLore; int cardIdx = -1; float cardT;
+        Text logo, sub; RectTransform noteBg; bool wide, low; RectTransform card; Image cardImg; Text cardName, cardRole, cardLore; int cardIdx = -1; float cardT;
         Rng botRng = new Rng(11);
         static Settings S => SaveService.Settings;
         bool VR => XRBridge.Instance != null && XRBridge.Instance.IsVR;
@@ -48,12 +48,12 @@ namespace SkywardRuins
             logo.rectTransform.offsetMin = new Vector2(24, 0); logo.rectTransform.offsetMax = new Vector2(-24, 0);   // 左右に余白：スマホ縦（375×667）の実ビルド撮影で、文字の縁取りが画面の端に付いていた（最適サイズは枠の幅で決まる）
             logo.resizeTextForBestFit = true; logo.resizeTextMinSize = 30; logo.resizeTextMaxSize = 72; logo.verticalOverflow = VerticalWrapMode.Truncate;
             var sh = logo.gameObject.AddComponent<Outline>(); sh.effectColor = new Color(0.1f, 0.15f, 0.25f, 0.9f); sh.effectDistance = new Vector2(3, -3);
-            var sub = UIF.Txt(titleRoot, "空の遺跡 — 対空と対地を撃ち分ける縦スクロール・シューティング", 24, TextAnchor.UpperCenter, UIF.Accent, "Sub");
+            sub = UIF.Txt(titleRoot, SubLine, 24, TextAnchor.UpperCenter, UIF.Accent, "Sub");
             sub.rectTransform.anchorMin = new Vector2(0, 0.21f); sub.rectTransform.anchorMax = new Vector2(1, 0.42f); sub.rectTransform.offsetMin = new Vector2(20, 0); sub.rectTransform.offsetMax = new Vector2(-20, 0);
             sub.resizeTextForBestFit = true; sub.resizeTextMinSize = 14; sub.resizeTextMaxSize = 24; sub.verticalOverflow = VerticalWrapMode.Truncate;   // 横長の 2 段組で幅が狭くなっても注記に重ならない
             sub.gameObject.AddComponent<Shadow>().effectColor = Color.black;
             // 制作注記：ゲーム開始前に常時読める位置（作品名の下）。十分な大きさとコントラスト、折り返しで欠けない
-            var noteBg = UIF.Rect("NoticeBox", titleRoot, new Vector2(0.03f, 0f), new Vector2(0.97f, 0.20f), Vector2.zero, Vector2.zero);
+            noteBg = UIF.Rect("NoticeBox", titleRoot, new Vector2(0.03f, 0f), new Vector2(0.97f, 0.20f), Vector2.zero, Vector2.zero);
             UIF.Img(noteBg, new Color(0, 0, 0, 0.62f), "Bg");
             notice = UIF.Txt(noteBg, Services.Notice, 26, TextAnchor.MiddleCenter, Color.white, "Notice");
             notice.resizeTextForBestFit = true; notice.resizeTextMinSize = 18; notice.resizeTextMaxSize = 28;
@@ -86,6 +86,7 @@ namespace SkywardRuins
         float TopNow => low ? LowMenuTop : MenuTop;
         enum CardMode { Hidden, Full, Side, Strip, Column }
         const float WideHeaderH = 250, MenuW = 700;
+        const string SubLine = "空の遺跡 — 対空と対地を撃ち分ける縦スクロール・シューティング", SubWide = "空の遺跡 — 対空と対地を撃ち分ける\n縦スクロール・シューティング";
         // 2 段組のメニューの幅：左の段に 352 を残せる範囲で 584〜700。16:10（キャンバス 960×600）は幅 700 だと左の段が 236 しか残らず
         // 2 段組にならなかった → 1 段組でメニューが 7 行のうち 3 行ずつ・カードも出なかった（実ビルドの撮影）。584 は縦持ちと同じ幅で、行の文字は収まる
         static float WideMenuW(float pw) => Mathf.Clamp(pw - 24 - 352, 584, MenuW);
@@ -190,6 +191,14 @@ namespace SkywardRuins
                 titleRoot.anchorMin = new Vector2(0, low ? LowHeaderBottom : 0.66f); titleRoot.anchorMax = Vector2.one; titleRoot.pivot = new Vector2(0.5f, 0.5f);
                 titleRoot.offsetMin = titleRoot.offsetMax = Vector2.zero;
             }
+            // 2 段組の左の段は 16:10 で幅 344 しかなく、実ビルド（run 48803104600）で副題が最小 14 でも収まらず「…シュー」で切れ、
+            // 制作注記は 3 行目に「た。」だけが出ていた → 2 段組では作品名の帯を縮めて副題・注記の帯を高くし、決めた位置で 2 行に折る（tools/title-wrap.py で幅を確認）
+            float logoB = wide ? 0.52f : 0.42f, subB = wide ? 0.30f : 0.21f, noteT = wide ? 0.29f : 0.20f;
+            logo.rectTransform.anchorMin = new Vector2(0, logoB);
+            sub.rectTransform.anchorMin = new Vector2(0, subB); sub.rectTransform.anchorMax = new Vector2(1, logoB);
+            sub.text = wide ? SubWide : SubLine;
+            noteBg.anchorMin = new Vector2(0.03f, wide ? 0.02f : 0f); noteBg.anchorMax = new Vector2(0.97f, noteT);
+            notice.text = wide ? Services.NoticeTwoLines : Services.Notice; notice.resizeTextMinSize = wide ? 15 : 18;
         }
 
         void ApplyMenuAnchor()

@@ -22,6 +22,8 @@ const rnd = Math.random, rr = (a, b) => a + (b - a) * Math.random();
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _qy = new THREE.Quaternion(), _e = new THREE.Euler();
 // 灰色の掛け色（損傷で暗くする）
 const gray = (v) => { const g = clamp((v * 255) | 0, 0, 255); return (g << 16) | (g << 8) | g; };
+// 気持ちの色（2D の putT と同じ考え。12/12）: いきり k（0..1）で掛け色を赤へ寄せる（火照る）。おびえは白い光（flash）を少し足して青白く見せる
+const moodTint = (t, k) => { if (k <= 0.02) return t; const r = (t >> 16) & 255, g = (t >> 8) & 255, b = t & 255; return (r << 16) | (clamp((g * (1 - 0.62 * k)) | 0, 0, 255) << 8) | clamp((b * (1 - 0.66 * k)) | 0, 0, 255); };
 // 2 色の間（数値の色）
 const mix = (a, b, t) => { const r = ((a >> 16) & 255) + ((((b >> 16) & 255) - ((a >> 16) & 255)) * t) | 0, g = ((a >> 8) & 255) + ((((b >> 8) & 255) - ((a >> 8) & 255)) * t) | 0, bl = (a & 255) + (((b & 255) - (a & 255)) * t) | 0; return (r << 16) | (g << 8) | bl; };
 const SHIELD_COL = [0xff3a2a, 0xff4a3a, 0xffa040, 0x8ae0b0, 0x5ac8ff, 0x4ab8ff];
@@ -263,7 +265,7 @@ export class Chars3D {
         const dst = (this.walkSt ||= new WeakMap()).get(e); const dm = dartMood(dst.dm || (dst.dm = {}), e, g, e.shoot ? g.fireInterval(e.shoot) - (e.t + e.id * 13) % g.fireInterval(e.shoot) : 999, this.dt || 1 / 60);   // 気持ち（shared/mood.js、2D と同じ式）
         const wt = (e._v3 && e._v3.wait) || 0;   // 前の機に追いつきそうな時は噴射を絞って待つ（shared/crowd.js）
         const bp = brakePose(wt), up = bp.pitch * (c >= 0 ? 1 : -1);   // 待つ姿勢: 機首を上げる（2D と同じ式）
-        this.M3(e.carrier ? 'dart_red' : DART[e.pat] || 'dart_line', lx, ly, lz, clamp(s * 1.25, -1.2, 1.2) + Math.sin(now * 3 + e.id) * 0.1 + dm.flutter * 1.5, 0, ang + PI + up, hs, hs, hs, f);
+        this.M3(e.carrier ? 'dart_red' : DART[e.pat] || 'dart_line', lx, ly, lz, clamp(s * 1.25, -1.2, 1.2) + Math.sin(now * 3 + e.id) * 0.1 + dm.flutter * 1.5, 0, ang + PI + up, hs * (1 + dm.rage * 0.1), hs * (1 - dm.rage * 0.2), hs, Math.max(f, dm.fear * 0.3), moodTint(0xffffff, dm.rage));   // いきり: 細く伸びて赤く火照る／おびえ: 青白く（2D と同じ）
         if (bp.flap > 0.05) for (const sg of [1, -1]) {   // 空気ブレーキ: 翼の先から後ろへ空気の筋
           const pa = ang + up, pc = Math.cos(pa), ps = Math.sin(pa), wx = lx - pc * 0.3 - ps * sg * 0.42, wy = ly - ps * 0.3 + pc * sg * 0.42, L = 1.0 * bp.flap;   // 12/10 20:10 太く長く（密集した編隊でも見える）
           S.axis(SP.trail, wx - pc * L / 2, wy - ps * L / 2, lz + 0.15, -pc * L, -ps * L, 0, 0.11, 0xf0f8ff, 0.85 * bp.flap);
@@ -283,11 +285,11 @@ export class Chars3D {
       }
       case 'turret': {
         const iv = g.fireInterval(e.rate ?? 120), ts = (e.t + e.id * 17) % iv, rec = ts < 9 ? 1 - ts / 9 : 0, ca = Math.cos(e.aim), sa = Math.sin(e.aim);
-        const tint = this.damageFx(e, x, y, z, 0.6);
-        this.M3('turretBase', lx, ly, lz, rx, 0, 0, hs, hs, hs, f, tint);
         const tm = turretMood((this.walkSt ||= new WeakMap()).get(e) || (this.walkSt.set(e, {}), this.walkSt.get(e)), e, iv - ts, this.dt || 1 / 60);   // 気持ち（shared/mood.js、2D と同じ式）
+        const tint = moodTint(this.damageFx(e, x, y, z, 0.6), tm.rage), fm = Math.max(f, tm.fear * 0.4), sq = 1 - tm.fear * 0.14;   // いきり: 赤く火照る／おびえ: 青白く、すくんで縮む（2D と同じ）
+        this.M3('turretBase', lx, ly - dir * 0.42 * (1 - sq), lz, rx, 0, 0, hs * (1 + tm.fear * 0.05), hs * sq, hs * (1 + tm.fear * 0.05), fm, tint);
         const sl = tm.slide - rec * 0.14;
-        this.M3('turretGun', lx + ca * sl, ly + sa * sl, lz, 0, 0, e.aim + tm.shake, hs, hs, hs, f, tint);    // 砲身の後座・おびえて引っ込む・撃つ前に出る
+        this.M3('turretGun', lx + ca * sl, ly + sa * sl - dir * 0.42 * (1 - sq), lz, 0, 0, e.aim + tm.shake, hs, hs, hs, fm, tint);    // 砲身の後座・おびえて引っ込む・撃つ前に出る
         const soon = iv - ts < 28 ? (28 - (iv - ts)) / 28 : 0;
         S.axis(SP.beam, lx + ca * 3.4, ly + sa * 3.4, lz, ca * 5, sa * 5, 0, 0.07, 0xff3020, 0.2 + soon * 0.6);        // 照準レーザー
         if (ts < 4) { S.put(SP.burst, lx + ca * 1.05, ly + sa * 1.05, lz, 1.5 - ts * 0.2, 1.5 - ts * 0.2, e.aim, 0xffd080, 1.3); }
@@ -313,7 +315,7 @@ export class Chars3D {
         const st = (this.walkSt ||= new WeakMap()).get(e) || (this.walkSt.set(e, {}), this.walkSt.get(e));
         const P = WALKER_GAIT.pose(e, g, x, y, st, this.dt, false), yaw = st.ang, face = -P.sgn;
         const air = e.jump > 0, crk = e.crouch > 0 ? 1 - e.crouch / 12 : 0;
-        const tint = this.damageFx(e, x, y, z, 0.6);
+        let tint = this.damageFx(e, x, y, z, 0.6);
         // 着地の沈み込みは落ちる速さに比例（shared/sway.js landSquash、2D と同じ式）。腰を下げ、胴を縦に潰して横に広げる。砂煙の量も比例
         const lq = landSquash(st.lq || (st.lq = {}), air, Math.abs(e.vyj || 0) * 60, this.dt || 1 / 60), land = Math.min(1.6, lq.sq);
         if ((e.land || 0) > 0 && !st.landed) { st.landed = true; for (let i = 0; i < Math.round(6 * (lq.k || 1)); i++) this.smokePuff(x + rr(-0.6, 0.6), y - dir * 0.75, z + rr(-0.4, 0.4), 0.45, 0x9a8a6a, rr(-1.5, 1.5), dir * rr(0.2, 0.7), 0.6, 0.5); }
@@ -321,8 +323,9 @@ export class Chars3D {
         // 胴は進む向きへ前のめり・止まると遅れて揺れ戻る、上下は腰より少し遅れる（shared/sway.js walkerSway、2D と同じ式）。腰・脚は P.by のまま
         const ws = walkerSway(st.ws || (st.ws = {}), (e.vx || 0) * 60, P.by - land * 0.1, this.dt || 1 / 60);
         const md = walkerMood(st.md || (st.md = {}), e, g.player.x, this.dt || 1 / 60);   // 気持ち（shared/mood.js、2D と同じ式）
+        tint = moodTint(tint, md.rage * (1 - md.fear));   // いきり: 胴も脚も赤く火照る（2D と同じ）
         const bob = ws.by - 0.02 - md.sink;
-        this.M3('walker', lx + md.tremble, ly + dir * bob, lz, rx, yaw, (air ? -0.12 : crk * 0.14) * face * -dir + ws.lean * dir + md.lean * face * -dir, hs * (1 + land * 0.1), hs * (1 - land * 0.12 + (air ? 0.05 : 0)), hs * (1 + land * 0.1), f, tint);
+        this.M3('walker', lx + md.tremble, ly + dir * bob, lz, rx, yaw, (air ? -0.12 : crk * 0.14) * face * -dir + ws.lean * dir + md.lean * face * -dir, hs * (1 + land * 0.1), hs * (1 - land * 0.12 + (air ? 0.05 : 0) + md.rage * 0.15), hs * (1 + land * 0.1), Math.max(f, md.fear * 0.3), tint);   // いきり: 胴が伸び上がる／おびえ: 青白く
         const fwX = -Math.cos(yaw), fwZ = Math.sin(yaw), sdX = Math.sin(yaw) * dir, sdZ = Math.cos(yaw) * dir;   // 進む向き・横の向き（世界の x, z）
         const W = (fa, side) => [lx + fwX * fa + sdX * side, lz + fwZ * fa + sdZ * side];
         const hb = P.by - 0.17 - land * 0.1, L1 = 0.44, L2 = 0.5;

@@ -2,7 +2,7 @@
 // 単位はメートル。原点は足元の中心。+Z が正面（敵の yaw = atan2(dx, dz) で向きを合わせる）。
 import * as THREE from 'three';
 import { PAL } from './sprites2d.js';
-import { fireMouthOpen, angerEase, smoothRange, smokePhase, puffShape, gaitIndiv, hopIndiv, heavyStep, fireAttackPose, hopPose, hopFootSquash, hopScaled, landDust, fireLid, motionTrack, responsePose, HOP_CONTACT_SEC, flail, blinkOpen, makeSway, swayStep, blendTo, fireGait, smokeLag, smokeOffset, sinkPose } from './rules.js';
+import { emergeDrop, fireMouthOpen, angerEase, smoothRange, smokePhase, puffShape, gaitIndiv, hopIndiv, heavyStep, fireAttackPose, hopPose, hopFootSquash, hopScaled, landDust, fireLid, motionTrack, responsePose, HOP_CONTACT_SEC, flail, blinkOpen, makeSway, swayStep, blendTo, fireGait, smokeLag, smokeOffset, sinkPose } from './rules.js';
 import { RULES } from './config.js';
 
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0, ...o });
@@ -151,7 +151,7 @@ export function poseEnemy(o, e, amt, recovering, t, look, fright = 0, warnDur = 
     u.body.rotation.x = -0.35 * fr + GI.tilt * hw; u.body.position.x = Math.sin(t * 55) * 0.03 * fr; respLean(0.6);
     u.body.position.y = 0.6 * (1 + amt * 0.9) + hop;
     { const jy = 1 + 0.09 * (RP.halt || 0), jx = 1 / Math.sqrt(jy); u.body.scale.set((H ? H.sx : 1) * jx, (H ? H.sy : 1) * jy, (H ? H.sx : 1) * jx); } // 目・触角も体と一緒に伸び縮み。自走 171 回目: 止まるとぷるん
-    if (u.dust) { const D = H ? landDust(H.u, hw) : null; u.dustM.opacity = D ? D.a * 0.55 : 0; // 着地の土ぼこり: 左右・前後へ広がって薄れる
+    if (u.dust) { const ED3 = e.state === 'land' ? emergeDrop(e.t) : null, D = H ? landDust(H.u, hw) : ED3 && ED3.dust >= 0 ? landDust(ED3.dust, 1) : null; // 自走 179 回目: 通り抜けから戻った着地でも土ぼこり u.dustM.opacity = D ? D.a * 0.55 : 0; // 着地の土ぼこり: 左右・前後へ広がって薄れる
       u.dust.forEach((d, i) => { d.visible = !!D; if (!D) return; const an = i * Math.PI / 2 + 0.6, R = 0.3 + 0.4 * D.k; d.position.set(Math.cos(an) * R, 0.05 + 0.1 * D.k, Math.sin(an) * R); d.scale.setScalar(0.6 + 1.1 * D.k); }); }
     u.ball.scale.set(s * (1 + wob), s * (amt ? 1 - wob : 0.94), s * (1 + wob * 0.5));
     u.skin.color.set(recovering ? (Math.floor(t * 10) % 2 ? PAL.chaserFlashHi : PAL.chaserFlashLo) : PAL.chaser);

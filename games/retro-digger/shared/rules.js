@@ -819,3 +819,21 @@ export function catchSlide(t, vx, vy, tau = 0.07) {
   const k = tau * (1 - Math.exp(-t / tau));
   return [vx * k, vy * k];
 }
+
+// 12/11: 通り抜けから実体に戻るときの「高い所からの着地」。以前はその場で縦に伸びて戻るだけで、落ちてきた重さがなかった。
+// 0.1 秒で上（0.35 セル）から縦に伸びて落ち（だんだん速く）、着いた瞬間に大きくつぶれ（縦 0.68・横 1.24）、
+// 減衰ばねで揺れ戻す。着地と同時に土ぼこりが普段の跳ねより大きく広がる（dust は landDust に渡す秒、未着地は -1）
+export const EMERGE_FALL = 0.1;
+export function emergeDrop(k) {
+  if (!(k >= 0)) return { dy: 0, sx: 1, sy: 1, dust: -1 };
+  if (k < EMERGE_FALL) { const u = k / EMERGE_FALL; return { dy: -0.35 * (1 - u * u), sx: 0.86, sy: 1.22, dust: -1 }; }
+  const k2 = k - EMERGE_FALL, w = Math.exp(-k2 * 8) * Math.cos(k2 * 22);
+  return { dy: 0, sx: 1 + 0.24 * w, sy: 1 - 0.32 * w, dust: k2 };
+}
+// 12/11: 土ぼこりの色を地層に合わせる（以前はどの面・どの深さでも同じ砂色）。その深さの地層の色を明るい砂色へ寄せる
+export function dustTint(hex, mix = 0.45) {
+  const n = parseInt(String(hex).replace('#', ''), 16), c = [n >> 16 & 255, n >> 8 & 255, n & 255], s = [240, 220, 180];
+  return c.map((v, i) => Math.round(v + (s[i] - v) * mix));
+}
+// 行 y（セル）が 4 段の地層のどれか（2D の土は 1 行目から下を 4 等分して塗っている）
+export function bandAt(y, rows) { return Math.max(0, Math.min(3, Math.floor((y - 0.5) / ((rows - 1) / 4)))); }

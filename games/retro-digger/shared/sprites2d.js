@@ -1,4 +1,4 @@
-import { gloatJoy, fireMouthOpen, smokePhase, puffShape, rubblePiece, cheerPose, gaitIndiv, hopIndiv, pumpStroke, heavyStep, hopPose, hopFootSquash, hopScaled, landDust, fireLid, flail, blinkOpen, deathPose, deathFace, crushPose, emergePose, responsePose, fireGait, smokeOffset, smokeVert, heroIdle, sinkPose, smoothRange, chaserMouth, fireFace, fireAttackPose, waitIdle } from './rules.js';
+import { emergeDrop, gloatJoy, fireMouthOpen, smokePhase, puffShape, rubblePiece, cheerPose, gaitIndiv, hopIndiv, pumpStroke, heavyStep, hopPose, hopFootSquash, hopScaled, landDust, fireLid, flail, blinkOpen, deathPose, deathFace, crushPose, emergePose, responsePose, fireGait, smokeOffset, smokeVert, heroIdle, sinkPose, smoothRange, chaserMouth, fireFace, fireAttackPose, waitIdle } from './rules.js';
 // 2D のキャラクター（ベクターで描く。単位は 1 セル = S）。造形はすべてこの作品のオリジナル。
 //   主人公「ポンプ隊員」: 黄色いヘルメット＋ヘッドランプ、大きな目、緑のつなぎ、背中の赤い空気タンク、手元のノズルとホース
 //   追跡型「プクモ」: ミント色の丸い体、頭に双葉の触角、大きな目と頬。通り抜け中は砂の輪郭と目と触角だけ
@@ -293,9 +293,11 @@ export function drawChaser(ctx, x, y, S, st, t) {
   const JY = st.joyT != null && !st.amt && !ghost && !warn ? gloatJoy(st.joyT, st.blinkOff || 0) : null; // 自走 175 回目: 主人公がやられると笑って跳ねて喜ぶ
   const hop = (H ? H.lift * -0.09 : WI ? -WI.hop : 0) - (JY ? JY.hop : 0);
   const fr = !amt && !ghost && !warn ? (st.fright || 0) : 0; // 頭上の岩におびえる
-  if (H) { const D = landDust(H.u, hw), fy = r * 0.99; // 自走 142 回目: 着地で足元に土ぼこりが左右へ広がって消える（体の上下とは別に地面に置く）
-    if (D) { for (const sd of [-1, 1]) for (let i = 0; i < 2; i++) { const kk = D.k * (1 - i * 0.25);
-      ctx.fillStyle = `rgba(232,206,160,${(D.a * (0.85 - i * 0.25)).toFixed(3)})`; circ(ctx, sd * (0.3 + 0.42 * kk + i * 0.12) * r / 0.38, fy - 0.03 - 0.08 * kk * (1 + i), 0.05 + 0.07 * kk - i * 0.012); ctx.fill(); } } }
+  const ED = st.state === 'land' ? emergeDrop(st.t || 0) : null; // 自走 179 回目: 通り抜けから戻ると上から落ちて大きくつぶれる
+  const DC = st.dustRGB || [232, 206, 160]; // 自走 179 回目: 土ぼこりはその深さの地層の色
+  { const DD = H ? landDust(H.u, hw) : ED && ED.dust >= 0 ? landDust(ED.dust, 1) : null, big = H ? 1 : 1.5, fy = r * 0.99; // 自走 142 回目: 着地で足元に土ぼこりが左右へ広がって消える（体の上下とは別に地面に置く）
+    if (DD) { const D = DD; for (const sd of [-1, 1]) for (let i = 0; i < 2; i++) { const kk = D.k * (1 - i * 0.25);
+      ctx.fillStyle = `rgba(${DC[0]},${DC[1]},${DC[2]},${(D.a * (0.85 - i * 0.25)).toFixed(3)})`; circ(ctx, sd * (0.3 + 0.42 * kk * big + i * 0.12) * r / 0.38, fy - 0.03 - 0.08 * kk * (1 + i), (0.05 + 0.07 * kk - i * 0.012) * (H ? 1 : 1.3)); ctx.fill(); } } }
   ctx.translate(Math.sin(t * 55) * 0.025 * fr, hop);
   if (st.resp && !amt && (st.resp.kick > 0.01 || Math.abs(st.resp.halt) > 0.01)) { const fy = r * 0.99, R = st.resp; ctx.translate(0, fy); ctx.rotate(R.lean * 0.55 * Math.sign(flip || 1)); { const jy = R.sy + 0.09 * R.halt; ctx.scale(1 / Math.sqrt(jy), jy); } /* 自走 171 回目: やわらかい体は止まるとぷるんと縦横に揺れる */ ctx.translate(0, -fy); } // 12/9: 踏み出しで前へ倒れ込み、止まりでのめって揺り戻す（足元が支点）
   if (H) { const fy = r * 0.99; ctx.translate(0, fy); ctx.rotate(GI.tilt * hw * Math.sign(flip || 1)); ctx.scale(H.sx, H.sy); ctx.translate(0, -fy); }
@@ -303,7 +305,7 @@ export function drawChaser(ctx, x, y, S, st, t) {
   if (PO && (PO.crouch > 0.01 || PO.lunge > 0.01)) { const D = st.dir || [1, 0], a = Math.atan2(D[1], D[0]), fy = r * 0.99;
     ctx.translate(D[0] * PO.off, D[1] * PO.off); ctx.translate(0, fy); ctx.scale(PO.cx, PO.cy); ctx.translate(0, -fy); ctx.rotate(a); ctx.scale(PO.ln, PO.lw); ctx.rotate(-a); } // 足元を支点に伸び縮み（個体ごとの前のめり・そり）
   if (st.squeeze) ctx.scale(st.squeeze.sx, st.squeeze.sy); // 12/9: 膨らむと通路の壁に押されて平たくなる
-  if (st.state === 'land') { const E = emergePose(st.t || 0), fy = r * 0.99; ctx.translate(0, fy); ctx.scale(E.sx, E.sy); ctx.translate(0, -fy); } // 12/9: 土から出た直後は縦に伸び→つぶれ→戻る
+  if (ED) { const fy = r * 0.99; ctx.translate(0, fy + ED.dy); ctx.scale(ED.sx, ED.sy); ctx.translate(0, -fy); } // 12/9: 土から出た直後は縦に伸び→つぶれ→戻る
   if (ghost || warn) {
     const a = ghost ? 0.85 : 0.5 + 0.5 * Math.sin(t * 30);
     // 砂の輪郭（波打つ）
@@ -430,7 +432,9 @@ export function drawFire(ctx, x, y, S, st, t) {
   ctx.scale(turnScale(flip), 1);
   if (YW > 0.005) { ctx.translate(0, 0.42); ctx.scale(1 / Math.sqrt(1 + 0.07 * YW), 1 + 0.07 * YW); ctx.translate(0, -0.42); }
   if (charging || breathing) { const AP = fireAttackPose(st.state, st.t || 0, st.warn ?? 0.8); ctx.translate(-AP.back, 0.42); ctx.rotate(AP.lean); ctx.scale(AP.sx, AP.sy); ctx.translate(0, -0.42); } // 自走 157 回目: 溜めで沈んで反り、吐くと伸びへ跳ね返って反動で押される（足元が支点）
-  if (st.state === 'land') { const E = emergePose(st.t || 0); ctx.translate(0, 0.38); ctx.scale(E.sx, E.sy); ctx.translate(0, -0.38); } // 12/9: 土から出た直後の伸び縮み
+  if (st.state === 'land') { const E = emergeDrop(st.t || 0), DC = st.dustRGB || [232, 206, 160]; // 自走 179 回目: 上から落ちて大きくつぶれ、地層の色の土ぼこり
+    const D = E.dust >= 0 ? landDust(E.dust, 1) : null; if (D) for (const sd of [-1, 1]) for (let i = 0; i < 2; i++) { const kk = D.k * (1 - i * 0.25); ctx.fillStyle = `rgba(${DC[0]},${DC[1]},${DC[2]},${(D.a * (0.85 - i * 0.25)).toFixed(3)})`; circ(ctx, sd * (0.4 + 0.6 * kk + i * 0.12), 0.38 - 0.03 - 0.08 * kk * (1 + i), (0.06 + 0.09 * kk - i * 0.012)); ctx.fill(); }
+    ctx.translate(0, 0.38 + E.dy); ctx.scale(E.sx, E.sy); ctx.translate(0, -0.38); } // 12/9: 土から出た直後の伸び縮み
   if (st.squeeze) ctx.scale(st.squeeze.sx, st.squeeze.sy); // 12/9: 膨らむと通路の壁に押されて平たくなる
   // 自走 151 回目: 前ぶれ（ghostWarn）では体を描き、足元を支点に横へ広がりながら縦につぶれて土へ沈む（以前は点線の輪郭と目だけで沈み込みが無かった）
   let BA = 1, WK = null; const WFY = 0.42;

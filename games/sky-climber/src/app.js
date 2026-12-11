@@ -628,7 +628,11 @@ class App {
       if (it.y < by - 0.3) continue;
       const v = new THREE.Vector3(it.x, by + 1.2, 0.3).project(cam); const x = (v.x * 0.5 + 0.5) * innerWidth;
       if (x < 30 || x > innerWidth - 30) continue;
-      out.push(`<i class="${it.phase === 'fall' ? 'fall' : ''}" style="left:${Math.round(x)}px">▼ ${it.phase === 'fall' ? '落ちてくる！' : '上から！'}</i>`);
+      /* 325 回目: 住人が画面に見えているとき、札が住人の頭に重なり、予告の相手そのものを隠していた（rv7）→ 予告中で住人の頭が札の高さに近いときは、札を頭の真上（70px 上）へ。頭が画面の上端に近くて真上に置けないときは、頭の横（右へ 120px）へずらす */
+      let st = `left:${Math.round(x)}px`;
+      if (it.phase !== 'fall') { const w = g.b.windows[it.win]; if (w) { const hv = new THREE.Vector3(w.x, w.y + WIN.y0 + 0.35, -0.1).project(cam), hy = (1 - (hv.y * 0.5 + 0.5)) * innerHeight;
+        if (hv.z < 1 && hy > 60 && hy < innerHeight * 0.7) { if (hy - 70 >= 84) st += `;top:${Math.round(hy - 70)}px`; else if (hy < 84 + 80) st = `left:${Math.round(Math.min(innerWidth - 90, x + 120))}px`; } } }
+      out.push(`<i class="${it.phase === 'fall' ? 'fall' : ''}" style="${st}">▼ ${it.phase === 'fall' ? '落ちてくる！' : '上から！'}</i>`);
     }
     /* 304 回目: 当たりの知らせ（1.8 秒）が消えかけのまま次の「▼ 落ちてくる！」と同じ高さに重なり、両方読めなかった（初見 2 人の高）→ 次の予告が出たら、前の当たりの知らせはすぐ消す（これから来る物の方が大事） */
     if (out.length && this.hitPopAt && performance.now() - this.hitPopAt < 1800) { const hp = $('#hit-pop'); if (hp && hp.classList.contains('show')) hp.classList.remove('show'); }

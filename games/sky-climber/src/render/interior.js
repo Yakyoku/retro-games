@@ -11,16 +11,21 @@ export function makeInteriorMaterial({ winW, winH, sillH, theme }) {
       uFogColor: { value: new THREE.Color(0x9fb4c8) }, uFogDensity: { value: 0.0 },
       uTime: { value: 0 },
       uBlind: { value: theme === 'tower' ? 1 : 0 },   // 229 回目: 超高層ビル（事務所）はカーテンでなく横型のブラインド
+      /* 309 回目: 人物の影。窓の板は影の地図を受けないので、人物の背後が窓だと影がまったく落ちず「光が平たい」（初見 2 人の共通の中）。
+         world.js が骨の位置から胴・脚・腕のカプセル 7 本を渡し、ここで太陽の向きへ窓の面に投影して暗くする（夜は月明かりより室内の灯りが強いので出さない） */
+      uCA: { value: Array.from({ length: 7 }, () => new THREE.Vector3(0, -999, 0)) }, uCB: { value: Array.from({ length: 7 }, () => new THREE.Vector3(0, -999, 0)) },
+      uCR: { value: [0, 0, 0, 0, 0, 0, 0] }, uSun: { value: new THREE.Vector3(0, 1, 1) },
+      uShK: { value: night ? 0 : dusk ? 0.45 : 0.62 },   // .5 では撮った画で影が読めなかった
     },
     vertexShader: /* glsl */`
       attribute vec4 aRoom; // x=種(0-1) y=照明(0/1) z=カーテン(0-1) w=模様
-      varying vec3 vLocal; varying vec3 vCam; varying vec4 vRoom; varying float vDist; varying vec4 vDeep;
+      varying vec3 vLocal; varying vec3 vCam; varying vec4 vRoom; varying float vDist; varying vec4 vDeep; varying vec3 vW;
       void main() {
         mat4 m = modelMatrix;
         #ifdef USE_INSTANCING
           m = modelMatrix * instanceMatrix;
         #endif
-        vec4 wp = m * vec4(position, 1.0);
+        vec4 wp = m * vec4(position, 1.0); vW = wp.xyz;
         vCam = (inverse(m) * vec4(cameraPosition, 1.0)).xyz;
         vLocal = position; vRoom = aRoom;
         vec4 mv = viewMatrix * wp; vDist = -mv.z;
@@ -32,7 +37,22 @@ export function makeInteriorMaterial({ winW, winH, sillH, theme }) {
       }`,
     fragmentShader: /* glsl */`
       uniform float uDay; uniform vec3 uWarm; uniform vec3 uFogColor; uniform float uFogDensity; uniform float uTime; uniform float uBlind;
-      varying vec3 vLocal; varying vec3 vCam; varying vec4 vRoom; varying float vDist; varying vec4 vDeep;
+      varying vec3 vLocal; varying vec3 vCam; varying vec4 vRoom; varying float vDist; varying vec4 vDeep; varying vec3 vW;
+      uniform vec3 uCA[7]; uniform vec3 uCB[7]; uniform float uCR[7]; uniform vec3 uSun; uniform float uShK;
+      float bodyShadow() {   // 窓の面（この画素の z）へ太陽の向きに投影したカプセルとの距離で、柔らかい影の濃さ
+        if (uShK <= 0.0) return 0.0;
+        vec2 pc0 = uCB[1].xy - uSun.xy * (uCB[1].z - vW.z) / uSun.z; if (dot(vW.xy - pc0, vW.xy - pc0) > 4.0) return 0.0;   // 腰の影から 2m より遠い画素は計算しない（窓の画素すべてで 7 本を調べると重い）
+        float sh = 0.0;
+        for (int i = 0; i < 7; i++) {
+          vec3 a = uCA[i], b = uCB[i];
+          vec2 pa = a.xy - uSun.xy * (a.z - vW.z) / uSun.z, pb = b.xy - uSun.xy * (b.z - vW.z) / uSun.z;
+          vec2 ab = pb - pa, ap = vW.xy - pa; float h = clamp(dot(ap, ab) / max(dot(ab, ab), 1e-5), 0.0, 1.0);
+          float d = length(ap - ab * h), dz = mix(a.z, b.z, h) - vW.z;   // 壁から離れているほど影はぼける
+          float soft = 0.05 + 0.08 * dz;
+          sh = max(sh, 1.0 - smoothstep(uCR[i] - soft, uCR[i] + soft, d));
+        }
+        return sh * uShK;
+      }
       const float W = ${winW.toFixed(3)}; const float H = ${winH.toFixed(3)}; const float SILL = ${sillH.toFixed(3)};
       vec3 pal(float t) { return 0.55 + 0.35 * cos(6.2831 * (vec3(0.0, 0.33, 0.67) + t)); }
       float hash(float n) { n = fract(n * 0.1031); n *= n + 33.33; n *= n + n; return fract(n); }   // sin を使わない（画素ごとにぶれない）
@@ -140,6 +160,7 @@ export function makeInteriorMaterial({ winW, winH, sillH, theme }) {
         float fog = 1.0 - exp(-uFogDensity * uFogDensity * vDist * vDist);
         // 271 回目: 点いた部屋の灯りの真下や西日の差す部屋が 1.5 倍を超え、光のにじみ（閾値 1.15）で窓ごと白く飛んでいた → テレビ以外は 1.1 で頭打ちにする（なめらかに寄せる）
         if (tvGlow >= 0.0) { float mx = max(max(c.r, c.g), c.b); if (mx > 0.9) c *= (0.9 + 0.2 * (1.0 - exp(-(mx - 0.9) * 3.0))) / mx; }
+        c *= 1.0 - bodyShadow();
         gl_FragColor = vec4(mix(c, uFogColor, fog), 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

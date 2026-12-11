@@ -212,6 +212,10 @@ export class World {
     if (!look) look = V(P.body.x, P.body.y + 1.0, -0.5);
     this.bv.fadeLedges(dt, P.body, flat);
     if (flat) this.climber.update(dt, { body: P.body, ledges: game.b.ledges, hands, expr, look, mode, cheer: (this.cheer || 0) > 0 ? Math.min(1, (1.6 - this.cheer) / 0.25) * Math.min(1, this.cheer / 0.5) : 0, feet: this.footholds(game, this.climber.lift ? { x: P.body.x + this.climber.lift.x + (this.climber.comX || 0), y: P.body.y + this.climber.lift.y } : P.body, P.body), floorY: game.top, wind: theme === 'tower' ? 2 : 1, idle: view.idle || 0 });   /* idle: 止まっている秒数（見回し・重心移動に使う。渡し忘れで待機の見回しが動いていなかった） */
+    /* 309 回目: 人物の影を窓の板にも（interior.js の bodyShadow）。骨の位置から胴・脚・腕のカプセル 7 本を渡す。VR では自分の体を描かないので出さない */
+    { const um = this.bv.interiorMat && this.bv.interiorMat.uniforms; if (um) { const on = flat && this.climber.group.visible; if (on) { this.climber.group.updateMatrixWorld(true); const B = this.climber.B, w = (n) => B[n].getWorldPosition(V());
+      const head = w('head'), chest = w('chest'), hips = w('hips'), segs = [[head.clone().add(V(0, 0.1, 0)), chest, 0.13], [chest, hips, 0.17], [hips, w('footL'), 0.09], [hips, w('footR'), 0.09], [w('upperL'), w('handL'), 0.06], [w('upperR'), w('handR'), 0.06], [w('thighL'), w('thighR'), 0.1]];
+      segs.forEach(([a, b2, r], i) => { um.uCA.value[i].copy(a); um.uCB.value[i].copy(b2); um.uCR.value[i] = r; }); um.uSun.value.copy(this.sunDir); } else { for (const v of um.uCA.value) v.set(0, -999, 0); for (const v of um.uCB.value) v.set(0, -999, 0); } } }
     /* 指ごとの曲げを面に合わせる（177 回目: 4 本を同じ割合で曲げると、中指は面に触れても小指 3.5cm・人さし指 1.7cm 浮いていた）。
        つかんで 8 tick たったら保持点ごとに一度だけ、各指の曲げの倍率 0.5〜1.6 で指先と面（最も近い点の接平面）の距離を調べ、0.7cm に最も近いものを使う */
     if (flat) for (const s of ['L', 'R']) { const h = game.climber.hands[s], gl = this.climber.gloves && this.climber.gloves[s]; if (!gl) continue;

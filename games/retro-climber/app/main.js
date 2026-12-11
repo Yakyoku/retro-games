@@ -130,6 +130,31 @@ function edgeMarks() {
     el.style.left = Math.max(w / 2 + 6, Math.min(innerWidth - w / 2 - 6, x)) + 'px';
     el.style.top = Math.max(topPx, Math.min(botPx - 30, y)) + 'px';
   }
+  // 縦長の画面（左右も追う狭い表示）では、画面の左右の外から近づく樽を「◀ 樽」のように端に出す（最大 3 個）
+  // （幅 10.5m しか映らず、横から転がってくる樽が見えたときにはもう間に合わないため）
+  const shown = [];
+  if (on && cam2d.right - cam2d.left < (world.stage ? world.stage.width : 99)) for (const b of run.g.barrels) {
+    if (shown.length >= 3) break;
+    if (b.gone) continue;
+    edgeV.set(b.x, b.y + 0.3, 0).project(cam2d);
+    const x = (edgeV.x + 1) / 2 * innerWidth, y = (1 - edgeV.y) / 2 * innerHeight;
+    if (x >= 0 && x <= innerWidth) continue;
+    if (y < topPx || y > botPx) continue;
+    const d = b.state === 'roll' ? b.dir : Math.sign(b.vx || 0);
+    if (!d || (x < 0 ? d < 0 : d > 0)) continue;   // 画面から遠ざかる樽は出さない
+    shown.push([x < 0, y]);
+  }
+  for (let i = 0; i < 3; i++) {
+    let el = document.getElementById('hud-edge-barrel' + i);
+    if (!el) { if (!shown[i]) continue; el = document.createElement('div'); el.id = 'hud-edge-barrel' + i; el.className = 'edge-mark barrel'; el.hidden = true; document.getElementById('hud-edge-boss').after(el); }
+    if (!shown[i]) { el.hidden = true; continue; }
+    const [left, y] = shown[i], t = left ? '◀ 樽' : '樽 ▶';
+    if (el.textContent !== t) el.textContent = t;
+    el.hidden = false;
+    const w = el.offsetWidth || 60;
+    el.style.left = (left ? w / 2 + 6 : innerWidth - w / 2 - 6) + 'px';
+    el.style.top = Math.max(topPx, Math.min(botPx - 30, y - 15)) + 'px';
+  }
 }
 function fitCamera(dt = 0) {
   const st = world.stage || STAGES[0];

@@ -43,6 +43,16 @@ const SCENES = {
     await p.waitForTimeout(5000);
     // ゴールの 1 階下にいるので、曲の盛り上げ（audio.climax）が入っている
     if (!(await p.evaluate(() => window.__game.audio.climaxOn))) throw new Error('ゴールの 1 階下なのに曲の盛り上げが入っていない'); } },
+  // 縦長の画面（iPhone 縦）: 画面の右の外から転がってくる樽を「樽 ▶」で知らせる
+  edgebarrel: { q: '?start=1&debug', w: 390, h: 844, dpr: 2, run: async (p) => { await waitPlay(p);
+    await p.evaluate(() => { const G = window.__game, g = G.run.g, pl = g.player; pl.invT = 1e9; if (g.boss) g.boss.timer = 1e9; g.barrels.length = 0;
+      const q = g.stage.byId[pl.plat] || g.stage.platforms.find((o) => o.id === pl.plat);
+      const x = Math.min(q.x1 - 0.3, pl.x + 8), dir = -1;
+      g.barrels.push({ id: 'rT', x, y: q.y0 + (q.y1 - q.y0) * (x - q.x0) / (q.x1 - q.x0), vx: 0, vy: 0, plat: q.id, state: 'roll', dir, speed: g.diff.barrelSpeed, spin: 0, ladderSeen: {}, ladder: null, prevRel: 0, jumped: false, warn: 0 });
+      G.speed(0.02); });
+    await p.waitForTimeout(2500);
+    const r = await p.evaluate(() => { const e = document.getElementById('hud-edge-barrel0'); return e && !e.hidden ? e.textContent : null; });
+    if (r !== '樽 ▶') throw new Error('画面の右の外から来る樽の印が出ていない: ' + r); } },
   // 面の始まりの案内（READY の間）。撮影が遅いので READY の途中に留めて撮る
   ...Object.fromEntries([1, 2, 3, 4, 5].map((n) => ['cue' + n, { q: `?start=${n}&debug`, run: async (p) => {
     for (let i = 0; i < 120; i++) { if (await p.evaluate(() => !!(window.__game.run && window.__game.run.g))) break; await p.waitForTimeout(250); }

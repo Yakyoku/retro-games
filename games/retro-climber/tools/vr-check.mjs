@@ -39,7 +39,15 @@ await ev(() => { const s = window.__game.save; s.data.tutorialDone = true; s.sav
 // タイトル: 「3D VRで遊ぶ」を選んで決定 → 難易度などの次の画面で決定
 await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter'); await page.waitForTimeout(3000); await page.keyboard.press('Enter');
 const entered = await until(() => window.__game.vr.active, 20000);
+// 面の始めの READY の間は、塔の正面の離れた所から面の全体（頭上の鉄骨・ゴンザ・ミナ）を見せる
+const ovSeen = await until(() => window.__game.run && window.__game.run.g.phase === 'intro' && window.__game.vr.overview, 30000);
+if (ovSeen) { await ev(() => window.__game.speed(0.05)); await page.waitForTimeout(500); }
+const ovHead = await ev(() => { const v = window.__game.vr, h = new v.camera.position.constructor(); v.camera.getWorldPosition(h); return +h.z.toFixed(1); });
+await page.screenshot({ path: join(shots, 'vr-overview.jpg'), type: 'jpeg', quality: 80 });
+await ev(() => window.__game.speed(1));
 const playing = await until(() => window.__game.run && window.__game.run.g.phase === 'play', 90000);
+const playHead = await ev(() => { const v = window.__game.vr, h = new v.camera.position.constructor(); v.camera.getWorldPosition(h); return +h.z.toFixed(1); });
+step('READY の間は塔の正面の離れた所から面の全体を見せ、GO で主人公の位置へ移る', ovSeen && ovHead > 8 && playHead < 2, { ovHead, playHead });
 step('VR に入って一人称で開始', entered && playing, { view: await ev(() => window.__game.vr.view), session: await ev(() => !!window.__game.vr.session) });
 // 行き先の目印（ミナの光の柱と札）が面の始めに見える。札が視界の中（正面 ±40°）か、柱がミナの位置か
 await page.waitForTimeout(800);

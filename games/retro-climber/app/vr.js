@@ -226,6 +226,13 @@ export class VRMode {
       const hero = w.hero.position;
       const nominal = S.vrStance === 'seated' ? 1.2 : 1.6;
       const target = new THREE.Vector3(hero.x * K, hero.y * K + HERO_EYE * K - nominal + S.vrHeight, 0.15 * K);
+      // 面の始めの READY の間だけ、塔の正面の離れた所（面の全体が視界に入る距離）に立たせ、頭上の鉄骨・ゴンザ・ミナを一度見せる。
+      // GO で暗転して主人公の位置へ移る（動かす・回すのではなく暗転の瞬間移動なので酔いにくい）。一人称で入場すると正面は開けた床と街だけで、
+      // 自分が登る塔が見えなかったため。チュートリアル（READY が短い）・メニュー中はしない
+      const ov = !!g && g.phase === 'intro' && !g.stage.tutorial && !this.menu && !this.charsMode;
+      if (ov) { const Hv = Math.min(st.height, 16); target.set(st.width / 2 * K, Hv * 0.5 * K - nominal + S.vrHeight, Math.max(st.width, Hv) * K * 0.62); }
+      if (this.overview && !ov) this.flash(0.3);
+      this.overview = ov;
       if (this.needRecenter) {
         // 今の頭の位置（リグ内）を主人公の真上へ合わせ、舞台の正面（-z）へ向き直す
         const local = this.camera.position.clone(); local.y = 0;
@@ -468,6 +475,8 @@ export class VRMode {
 
   hazardCues(dt, t, run, w) {
     this.goalCue(dt, t, run, w);
+    // 塔の正面から全体を見せている間（READY）は、塔そのものが見えるので行き先の札と全体図は出さない（面の名前の札と重なったため）
+    if (this.overview && this.goalP) { this.goalP.mesh.visible = false; this.mapP.mesh.visible = false; }
     // 模型: 足元の輪
     if (this.locator.parent !== w.root) w.root.add(this.locator);
     const p = run && run.g.player;

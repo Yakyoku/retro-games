@@ -1,0 +1,123 @@
+{
+ "at": "2026-12-12T00:11:06.355Z",
+ "pass": true,
+ "seeds": 3,
+ "rows": [
+  {
+   "stage": 1,
+   "cleared": 3,
+   "med": 23.4,
+   "ratio": 3.84
+  },
+  {
+   "stage": 2,
+   "cleared": 3,
+   "med": 25.1,
+   "ratio": 3.59
+  },
+  {
+   "stage": 3,
+   "cleared": 3,
+   "med": 20.9,
+   "ratio": 4.3
+  },
+  {
+   "stage": 4,
+   "cleared": 3,
+   "med": 52.6,
+   "ratio": 2
+  },
+  {
+   "stage": 5,
+   "cleared": 3,
+   "med": 42.1,
+   "ratio": 2.33
+  },
+  {
+   "stage": 6,
+   "cleared": 3,
+   "med": 38.1,
+   "ratio": 2.57
+  },
+  {
+   "stage": 7,
+   "cleared": 3,
+   "med": 47.8,
+   "ratio": 2.05
+  },
+  {
+   "stage": 8,
+   "cleared": 3,
+   "med": 33.9,
+   "ratio": 2.89
+  },
+  {
+   "stage": 9,
+   "cleared": 3,
+   "med": 25.8,
+   "ratio": 4.1
+  },
+  {
+   "stage": 10,
+   "cleared": 3,
+   "med": 32.6,
+   "ratio": 3.25
+  },
+  {
+   "stage": 11,
+   "cleared": 3,
+   "med": 31.1,
+   "ratio": 3.41
+  },
+  {
+   "stage": 12,
+   "cleared": 3,
+   "med": 92.5,
+   "ratio": 2
+  }
+ ],
+ "results": [
+  {
+   "id": "clear",
+   "name": "全 12 面がボット 3 通りともクリアできる",
+   "pass": true,
+   "detail": "全部"
+  },
+  {
+   "id": "par",
+   "name": "星 3 つの目標時間が全面でボットの中央値の 1.9 倍以上",
+   "pass": true,
+   "detail": "最小 2 倍"
+  },
+  {
+   "id": "unique",
+   "name": "12 面とも杭の配置・名前・説明が他の面と重ならない",
+   "pass": true,
+   "detail": "配置 12・名前 12・説明 12"
+  },
+  {
+   "id": "new",
+   "name": "テーマが変わるたびに新しいもの（仕掛け・追ってくる敵・数）が増える",
+   "pass": true,
+   "detail": "1〜4面: 追う敵 0・数 20・仕掛け spring　5〜8面: 追う敵 1・数 24・仕掛け stream　9〜12面: 追う敵 2・数 28・仕掛け bloom"
+  },
+  {
+   "id": "ramp",
+   "name": "敵の圧（敵が近い時間の割合・合図の回数の中央値）がテーマごとに上がる",
+   "pass": true,
+   "detail": "近い 9.5%→16.1%→26.7%・合図 2.78→4.29→4.51/分"
+  },
+  {
+   "id": "onramp",
+   "name": "1〜4 面は不注意でもすぐ（10 秒以内）には当たらない（種ごとは tests/difficulty.test.js）",
+   "pass": true,
+   "detail": "1面 16.2・2面 6.8・3面 なし・4面 31.9"
+  },
+  {
+   "id": "tests",
+   "name": "面の試験（par・difficulty・core〔ボットで解ける・流れ・ばね草・月光花〕・fuzz・crowd）が合格",
+   "pass": true,
+   "detail": "合格"
+  }
+ ]
+}

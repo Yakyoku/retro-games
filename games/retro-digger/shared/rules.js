@@ -895,3 +895,16 @@ export function lureOpportunity(open, k, P, enemies) {
   if (Math.abs(k.c - Math.round(P.x)) + Math.abs(k.r + 1 - Math.round(P.y)) > LURE_REACH) return false;
   return enemies.some((e) => e.alive && e.state === 'walk' && Math.hypot(e.x - P.x, e.y - P.y) < LURE_CHASE);
 }
+
+// 12/12（自走 188 回目）: 4 方向の入力の境目（45°）のねばり。タッチの方向パッドとスティックは、指が 45° 付近で少し揺れるだけで
+// 上下と左右が入れ替わり、主人公が土をギザギザに掘っていた。今の向きの軸は境目から STICK_HYST 度ぶん越えるまで保つ（前の向きが無ければ従来どおり）
+export const STICK_HYST = 12;
+export function stickDir(dx, dy, prev = null) {
+  const ax = Math.abs(dx), ay = Math.abs(dy);
+  let horiz = ax > ay;
+  if (prev) {
+    const t = Math.tan(((45 + STICK_HYST) * Math.PI) / 180), wasH = prev === 'left' || prev === 'right';
+    horiz = wasH ? ay <= ax * t : ax > ay * t;
+  }
+  return horiz ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
+}

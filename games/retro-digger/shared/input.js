@@ -2,6 +2,7 @@
 // ・方向は「最後に押した方向」を優先（斜め入力で速くならない／曲がりたい方向が取りこぼされない）
 // ・フォーカス喪失・タブ非表示・切断で全入力を初期化（押しっぱなしの残りを防ぐ）
 // ・プレイ中は矢印・Space によるページスクロールを止める
+import { stickDir } from './rules.js';
 const DIRS = ['up', 'down', 'left', 'right'];
 const KEYMAP = {
   ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
@@ -72,7 +73,9 @@ export function createInput({ target = window } = {}) {
       btn.select = B(8);
       // スティックが斜めのときは、強い軸だけ残す（2D の 4 方向）
       if (dirs.size > 1 && !(B(12) || B(13) || B(14) || B(15))) {
-        if (Math.abs(axes.lx) > Math.abs(axes.ly)) { dirs.delete('up'); dirs.delete('down'); } else { dirs.delete('left'); dirs.delete('right'); }
+        const prevD = [...pads.dirs][0] || null; // 12/12: 前の向きの軸を 45°+12° まで保つ（スティックの小さな揺れで向きが入れ替わらない）
+        const keep = stickDir(axes.lx, axes.ly, pads.dirs.size === 1 ? prevD : null);
+        if (keep === 'left' || keep === 'right') { dirs.delete('up'); dirs.delete('down'); } else { dirs.delete('left'); dirs.delete('right'); }
       }
       const any = dirs.size || Object.values(btn).some(Boolean) || Math.abs(axes.rx) > 0.3 || Math.abs(axes.ry) > 0.3;
       if (any && !pads.hold) device = 'gamepad';

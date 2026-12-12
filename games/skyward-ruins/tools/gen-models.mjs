@@ -39,6 +39,7 @@ class M {
 const S = { hi: '#eef1f6', mid: '#b9c0cc', lo: '#7d8596', dark: '#4a5060' };
 const ST = { hi: '#c8d0e0', mid: '#8e9ab2', lo: '#5c6682', dark: '#363e54' };
 const RED = '#e03838', CYAN = '#58d4ee', GOLD = '#e8b838', AMBER = '#ff9a28', OBS = '#22222f', STONE = '#8a8474', STONE_D = '#5a5548', OLIVE = '#6c7a48', OLIVE_D = '#46522e', BRONZE = '#a8844c', BRONZE_D = '#6a5030';
+const STONE_L = '#d0c8b0';   // 2026-12-12 砲台の土台・トーチカの上面。暗い森・道の上でも形が浮くように（tools/ground3d-contrast.py）
 
 // 遺跡の守り手の眼（ドット絵と同じ青緑。上の段ほど明るい）
 const EYEC = (i) => (i === 0 ? '#e8fff8' : i === 1 ? '#5fe0d0' : i < 3 ? '#1f8a8c' : '#0e3a3e');
@@ -98,14 +99,15 @@ const models = {};
 // シャード：立った黒曜石の板（Y 軸で回転）。金色の縁
 { const m = new M(); m.box(-6, -7, -0.8, 6, 7, 0.8, OBS, '#3a3a52'); m.box(-6.3, -7, -1, -5.7, 7, 1, GOLD).box(5.7, -7, -1, 6.3, 7, 1, GOLD); m.box(-6, -0.3, -0.9, 6, 0.3, 0.9, '#6a5a90'); models.shard = m.json(); }
 // 地上：砲台（台座＋ドーム＋砲身。砲身は +Z。描画側で自機の方へ回す）
-{ const m = new M(); m.cyl(10, 6.2, 0, 1.2, STONE_D, STONE, 0.95); m.cyl(10, 3.2, 1.2, 3.0, OLIVE_D, OLIVE, 0.75); m.box(-0.5, 2.0, 0, 0.5, 2.8, 6.5, OLIVE_D, OLIVE); m.sphere(0.8, RED, 3.0, 6); models.turret = m.json(); }
+{ const m = new M(); m.cyl(10, 6.2, 0, 1.2, STONE_D, STONE_L, 0.95); m.cyl(10, 3.2, 1.2, 3.0, OLIVE_D, OLIVE, 0.75); m.box(-0.5, 2.0, 0, 0.5, 2.8, 6.5, OLIVE_D, OLIVE); m.sphere(0.8, RED, 3.0, 6); models.turret = m.json(); }
 { const m = new M(); m.box(-6, 0, -6.5, -3.5, 2.0, 6.5, '#3c3a34', '#55524a').box(3.5, 0, -6.5, 6, 2.0, 6.5, '#3c3a34', '#55524a'); m.box(-3.6, 0.5, -4.5, 3.6, 2.8, 4.5, OLIVE_D, OLIVE); m.cyl(8, 2.4, 2.8, 4.0, OLIVE_D, '#8a9a5a', 0.85); m.box(-0.4, 3.2, 0, 0.4, 3.8, 7, OLIVE_D); models.tank = m.json(); }
-{ const m = new M(); m.prism([[-8, -6], [-6, -8], [6, -8], [8, -6], [8, 6], [6, 8], [-6, 8], [-8, 6]].reverse(), 0, 4.0, STONE_D, STONE, 0.78); m.box(-2.2, 4.0, -2.2, 2.2, 4.6, 2.2, '#5a1818', RED); models.bunker = m.json(); }
+{ const m = new M(); m.prism([[-8, -6], [-6, -8], [6, -8], [8, -6], [8, 6], [6, 8], [-6, 8], [-8, 6]].reverse(), 0, 4.0, STONE_D, STONE_L, 0.78); m.box(-3.0, 4.0, -3.0, 3.0, 4.6, 3.0, '#5a1818', RED); models.bunker = m.json(); }
 // 2026-12-12 土台を幅 9→11・皿を約 1.2 倍に（tools/bullet3d-size.mjs でスマホ横の奥が 12 CSS px 未満だったため。砲台は幅 12.4）
-{ const m = new M(); m.box(-5.5, 0, -5.5, 5.5, 2.4, 5.5, STONE_D, STONE); m.cyl(6, 0.7, 2.4, 5.0, S.lo); models.radar = m.json();
+{ const m = new M(); m.box(-5.5, 0, -5.5, 5.5, 2.4, 5.5, STONE_D, STONE_L); m.cyl(6, 0.7, 2.4, 5.0, S.lo); models.radar = m.json();
   const d = new M(); d.prism([[0, 7.8], [4.4, -3.6], [-4.4, -3.6]].reverse(), 0, 0.5, S.lo, S.hi); d.sphere(1.2, CYAN, 0.6, 6); models.radar_dish = d.json(); }
 // オベリスク：細い角錐台の石柱＋金の印。地中から y 方向に上がる
-{ const m = new M(); m.prism([[-3.6, -3.6], [3.6, -3.6], [3.6, 3.6], [-3.6, 3.6]].reverse(), 0, 13, BRONZE_D, BRONZE, 0.55); m.prism([[-2, -2], [2, -2], [2, 2], [-2, 2]].reverse(), 13, 16, BRONZE, '#e8cc88', 0.05); m.box(-0.5, 8, -2.2, 0.5, 10, -1.9, GOLD).box(-1.4, 5, -2.5, -0.6, 5.8, -1.8, CYAN).box(0.6, 5, -2.5, 1.4, 5.8, -1.8, CYAN); models.obelisk = m.json();
+// 2026-12-12 柱は上へ細くなる（taper 0.55）ので、前面の金と青緑の目が表面より内側に埋まって見えなかった → 表面（高さ 5 で中心から約 2.9・高さ 9 で約 2.5）の外へ出した
+{ const m = new M(); m.prism([[-3.6, -3.6], [3.6, -3.6], [3.6, 3.6], [-3.6, 3.6]].reverse(), 0, 13, BRONZE_D, BRONZE, 0.55); m.prism([[-2, -2], [2, -2], [2, 2], [-2, 2]].reverse(), 13, 16, BRONZE, '#e8cc88', 0.05); m.box(-0.5, 8, -2.75, 0.5, 10, -2.2, GOLD).box(-1.5, 4.8, -3.2, -0.5, 5.8, -2.6, CYAN).box(0.5, 4.8, -3.2, 1.5, 5.8, -2.6, CYAN); models.obelisk = m.json();
   const mound = new M(); mound.cyl(10, 6.5, -0.4, 0.6, '#3e3020', '#5a4630', 0.7); models.mound = mound.json(); }
 // バナー：ポール＋山形紋の三角旗
 { const m = new M(); m.cyl(6, 0.35, 0, 14, S.mid, S.hi); m.sphere(0.7, GOLD, 14.3, 6); m.cyl(8, 1.6, 0, 0.6, STONE_D, STONE);

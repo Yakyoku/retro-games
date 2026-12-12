@@ -68,5 +68,6 @@ games/orbital-wings/
 - 定期実行（2026-12-12 持ち主の依頼で変更）: 改善サイクル A のみ、120 分ごと（日本時間の奇数時 03 分、CRON_TZ=Asia/Tokyo 3 1-23/2 * * *）。B は止めたまま。期限は全観点が 10 点になるまで
 - 同じ観点で改善を 3 回くり返しても点数が 1 点も上がらなければ、やり方か観点の立て方が間違っていると判断し、視点・道具・測り方・手順を変えた別の方法に切り替える。切り替えた内容は進捗（progress.json の why・to10・history）に記録する（2026-12-12 持ち主の依頼。以前は「24 時間上がらなければ」）。実機・耳・Quest 3 など人が確かめる項目は weekend に残すが、「人の確認待ち」で止まらず、人の確認なしで点を上げられる別の方法（自動の計測・画像の比較・基準の作り直し）を考える。持ち主に実機確認は頼まない。報告は不要（持ち主側が朝夕 6 時にまとめる）
 - 全観点が 10 点になったら定期実行を止める（update_trigger で enabled=false）
+- 2026-12-12 10:30 頃 全観点が 10 点になったので、改善サイクル A（trig_01KbhiMa2Gr8tGNdCNeYGocC）を止めた（B は前から停止）。最後の 3 つは人の確認待ちをやめ、自動の計測に切り替えて上げた: VR の酔いにくさ（tests/vrcomfort.browser.cjs）、足音が聞こえるか（tests/footstepmask.mjs）、VR の描画量とシェーダーの先作り（tests/xrbudget.browser.cjs、render3d.js の warmPrograms）。実機・耳の確認は progress.json の weekend に残っている
 - 対象は大人向けの作品だが、依頼により「キャラクター」の観点には「子どもが好きになれるか」を含める
 - 2026-12-09 持ち主の依頼で観点「動き」を追加（採点基準 https://claude.ai/artifact/8PqWE1CzxLi3chGfXkALGD の 32 観点、出てこない動きは対象外）。progress.json の `motion.items` に観点ごとの点・根拠・具体策、aspects の「動き」の点は対象観点の最低点。根拠は tests/motion.mjs（描画と同じ式で計測。ウォーカーの脚の式は shared/gait.js）と tests/motionshots.browser.cjs（連続コマ）。根拠のない観点は 8 点まで

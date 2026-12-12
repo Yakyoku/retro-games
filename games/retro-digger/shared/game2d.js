@@ -201,6 +201,7 @@ function onPumpEvent(g, t, d) {
 }
 
 // ---------- 主人公の移動 ----------
+export const TURN_EARLY = 0.8, TURN_LATE = 0.6; // 曲がりの許し（セル）。早めは先の格子点へ、遅めは過ぎた格子点へ寄せる
 function movePlayer(g, dir, dt) {
   const P = g.player, b = g.board, x0 = P.x, y0 = P.y;
   let dist = TUNE2D.playerSpeed * dt;
@@ -215,7 +216,13 @@ function movePlayer(g, dir, dt) {
     const cellOpen = (c, r) => c >= 0 && r >= 0 && c < b.cols && r < b.rows && b.open[idx(b, c, r)] === 1;
     // その向きに通路がある＝つながっている、または薄い壁の向こうがすぐ通路（見えている坑道へ曲がりたい）
     const openFrom = (k) => horiz ? edgeOpen(b, Math.round(P.x), k, Math.round(P.x) + ddx, k) || cellOpen(Math.round(P.x) + ddx, k) : edgeOpen(b, k, Math.round(P.y), k, Math.round(P.y) + ddy) || cellOpen(k, Math.round(P.y) + ddy);
-    if (ahead !== near && Math.abs(ahead - ax) < 0.8 + EPS && !openFrom(near) && openFrom(ahead)) { if (horiz) ty = ahead; else tx = ahead; }
+    if (ahead !== near && Math.abs(ahead - ax) < TURN_EARLY + EPS && !openFrom(near) && openFrom(ahead)) { if (horiz) ty = ahead; else tx = ahead; }
+    // 12/12（自走 189 回目）: 遅めの曲がり。曲がり角を 0.4〜0.6 セル過ぎてから押すと、今まではその先の土に新しい穴を掘っていた（0.12 秒の遅れ）。
+    // 過ぎた格子点にその向きの通路があり、今の格子点に無ければ、過ぎた格子点へ戻して曲がる（戻すのは TURN_LATE セルまで。それ以上は引き戻されて感じる）
+    else {
+      const behind = fs > 0 ? Math.floor(ax + EPS) : fs < 0 ? Math.ceil(ax - EPS) : near;
+      if (behind !== near && Math.abs(ax - behind) < TURN_LATE + EPS && !openFrom(near) && openFrom(behind)) { if (horiz) ty = behind; else tx = behind; }
+    }
   }
   for (let guard = 0; guard < 3 && dist > EPS; guard++) {
     const offX = P.x - (tx ?? Math.round(P.x)), offY = P.y - (ty ?? Math.round(P.y));

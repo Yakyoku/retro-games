@@ -4,7 +4,7 @@
 // 火炎型が溜めて同じ行にいれば縦に逃げる。膨らませている間に別の敵が近づいたら退く（挟み撃ち対策）。縦の通路の真上の岩は、通路に敵がいれば下を掘って落とす。1 面 240 秒まで。
 import { createGame2D, step, edgeOpen, nextStage } from '../shared/game2d.js';
 import { RULES } from '../shared/config.js';
-import { makeScore } from '../shared/rules.js';
+import { makeScore, rockOpportunity, lureOpportunity } from '../shared/rules.js';
 
 const DV = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 export function plan(g, opt = {}) {
@@ -31,6 +31,8 @@ export function plan(g, opt = {}) {
       if (best && bestD > Math.min(...near.map((e) => Math.hypot(e.x - P.x, e.y - P.y)))) return { dir: best, pump: false };
     }
   }
+  // 12/12（自走 187 回目）: humanRocks のときは岩の好機をポンプより先に見る（並んだ敵を膨らませている間に好機が過ぎていたため）
+  if ((opt.humanRocks || opt.lure) && alive.length) { const hp = rockPlan(g, alive, { humanRocks: opt.humanRocks, lure: opt.lure, only: true }); if (hp) return hp; }
   // 並んでいればポンプ
   for (const e of alive) {
     const ec = Math.round(e.x), er = Math.round(e.y);
@@ -43,7 +45,7 @@ export function plan(g, opt = {}) {
     }
   }
   if (!alive.length) return { dir: null, pump: false };
-  const rp = opt.rocks === false ? null : rockPlan(g, alive); if (rp) return rp;
+  const rp = opt.rocks === false ? null : rockPlan(g, alive, opt); if (rp) return rp;
   // 人のように「待ち伏せ」: 歩いて近づいてくる敵が斜め近くにいる（まだ並んでいない）なら、突っ込まずに止まって並ぶのを待つ
   for (const e of alive) {
     if (e.state !== 'walk') continue;
@@ -90,7 +92,7 @@ function route(g, goals) {
 }
 
 // 岩を使う: 真下が土・その下が縦の通路になっている岩で、その通路に敵がいれば、岩の真下の土を掘りに行き、掘れたら横へ退く
-function rockPlan(g, alive) {
+function rockPlan(g, alive, opt = {}) {
   const b = g.board, P = g.player, pc = Math.round(P.x), pr = Math.round(P.y);
   const open = (c, r) => r < b.rows && b.open[r * b.cols + c];
   // 岩の真下にいる（掘り終えた）なら横へ。土でも掘って退く
@@ -101,11 +103,17 @@ function rockPlan(g, alive) {
     }
   }
   const goals = [];
-  for (const k of g.rocks) {
+  if (!opt.only) for (const k of g.rocks) {
     if (k.state !== 'held' || open(k.c, k.r + 1) || !open(k.c, k.r + 2)) continue;
     let bottom = k.r + 2; while (open(k.c, bottom + 1)) bottom++;
     if (alive.some((e) => Math.abs(e.x - k.c) < 0.45 && e.y > k.r + 1.5 && e.y < bottom + 0.5)) goals.push([k.c, k.r + 1]);
   }
+  // 12/12（自走 187 回目）: 人のような岩の使い方。横の通路など、岩の下の土 1〜2 段の先の「落ちる道」に敵が歩いて入ったら、
+  // 岩のすぐ下のセルを掘りに行く（近ければ。遠い岩は間に合わない）。岩の下に着いたら上の「真下にいるなら横へ」で退く
+  if (opt.humanRocks) for (const k of g.rocks) if (rockOpportunity((c, r2) => open(c, r2), b.rows, k, alive)) goals.push([k.c, k.r + 1]);
+  // 自走 187 回目（観点の切り替え）: 横切る敵は 0.8 秒の揺れの間に通り過ぎる（敵 2.6 セル/秒）。人は「追ってくる敵を岩の下へ誘う」。
+  // 追ってくる敵が 4 セル以内にいたら、下が土の岩の真下を掘りに行き、着いたら横へ退いて、ついてきた敵の上に落とす
+  if (opt.lure) for (const k of g.rocks) if (lureOpportunity(open, k, P, alive)) goals.push([k.c, k.r + 1]);
   if (!goals.length) return null;
   const r = route(g, goals);
   return r && r.cost <= 12 ? { dir: r.dir, pump: false } : null;
@@ -176,11 +184,11 @@ if (isMain && process.argv[2] === 'why') {
   const trials = +(process.argv[3] || 8), diff = process.argv[4] || 'normal', rows = [];
   for (let st = 0; st < 6; st++) {
     const R = {};
-    for (const rocks of [true, false]) { let sc = 0, sec = 0, miss = 0, clr = 0, crush = 0, pops = 0;
+    for (const rocks of [true, false]) { const popt = { rocks, humanRocks: rocks && process.env.HUMAN_ROCKS === '1', lure: rocks && process.env.LURE === '1' }; let sc = 0, sec = 0, miss = 0, clr = 0, crush = 0, pops = 0;
       for (let t = 0; t < trials; t++) {
         const g = createGame2D({ difficulty: diff, stageIndex: st, score: makeScore(), seed: 300 + t * 31 }); const lives0 = g.lives; let tick = 0, pumpT = 0;
         while (tick < 240 / RULES.tick && !['clear', 'over', 'overShown'].includes(g.phase)) {
-          const pl = g.phase === 'play' ? plan(g, { rocks }) : { dir: null, pump: false };
+          const pl = g.phase === 'play' ? plan(g, popt) : { dir: null, pump: false };
           pumpT++; step(g, { dir: pl.dir, pump: pl.pump && pumpT % 12 < 6 }); tick++;
           if (g.events) g.events.length = 0;
         }

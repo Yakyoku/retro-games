@@ -93,8 +93,8 @@ function diverBody(c) {
 }
 function diverWing(c, s) { // 原点 = 翼の付け根（回転の軸）
   const P = ['#ffe8d0', '#e8823a', '#5a2408']; /* 225 回目: 桃色がかった深紅→橙（胴と 1 色にまとめ、桃色・赤から離す） */
-  plate(c, mir([-0.4, -2.2, 7.4, -3.4, 7.8, -2.2, 7.4, 0.4, -0.4, 2.4], s), P, { spec: 0.4, specA: 0.5 }); /* 216 回目: 後退した三角翼→まっすぐ横に張った短い翼（矢じり形のスカウト・ランサーと形で分ける。十字形の突撃機） */
-  plate(c, mir([2.4, -1.8, 6.8, -2.6, 6.8, -1.2, 2.4, -0.2], s), ['#ffe8a0', '#e0a030', '#6a4008'], { bev: 0.2, out: 0.2 });
+  plate(c, mir([-0.4, -3, 9.6, -4.4, 10.4, -3, 10, 1.2, -0.4, 3.2], s), P, { spec: 0.4, specA: 0.5 }); /* 226 回目: 翼を長く太く（56px でも十字が読めるように。見分けテストでダイバーの確信度が中・低） */ /* 216 回目: 後退した三角翼→まっすぐ横に張った短い翼（矢じり形のスカウト・ランサーと形で分ける。十字形の突撃機） */
+  plate(c, mir([2.6, -2.4, 9, -3.4, 9, -1.4, 2.6, 0], s), ['#ffe8a0', '#e0a030', '#6a4008'], { bev: 0.2, out: 0.2 });
 }
 // ランサー: 大型の槍形艦（砲門は別。せり出す）
 function lancer(c) { /* 218 回目: 差し色（灯り・穂先・窓・風防）を桃色→紫（桃色は敵弾だけ） */
@@ -161,7 +161,7 @@ export function defineEnemies(A) {
   A.define('slicerDisc', 12.5, slicerDisc); A.define('slicerHub', 5, slicerHub);
   A.define('gunner', 13, gunner); A.define('gunBarrel', 8, gunBarrel);
   A.define('spinnerBlades', 10.5, spinnerBlades); A.define('spinnerCore', 4.5, spinnerCore);
-  A.define('diverBody', 13.5, diverBody); A.define('diverWingL', 10, (c) => diverWing(c, -1)); A.define('diverWingR', 10, (c) => diverWing(c, 1));
+  A.define('diverBody', 13.5, diverBody); A.define('diverWingL', 12, (c) => diverWing(c, -1)); A.define('diverWingR', 12, (c) => diverWing(c, 1));
   A.define('lancer', 19, lancer); A.define('lancerPodL', 8, (c) => lancerPod(c, -1)); A.define('lancerPodR', 8, (c) => lancerPod(c, 1));
   A.define('twinL', 12, (c) => twinHalf(c, -1)); A.define('twinR', 12, (c) => twinHalf(c, 1));
   A.define('twinCore', 12, twinCore);

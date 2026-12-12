@@ -1,6 +1,6 @@
 // 観点ごとの 10 点の条件（12/12 の 3 回ルールで立て直し）: 人の確認ではなく、Claude が毎回測れる合格基準をまとめて判定する。
 // 使い方（作品フォルダで。先にルートで GAME=twin-garden VARIANT=all node tools/build-game.js）:
-//   node tools/axis-gate.mjs <ui|feedback|controls|visual2d|visual3d|character|motion>
+//   node tools/axis-gate.mjs <ui|feedback|controls|visual2d|visual3d|character|motion|sound>
 // 結果 docs/<観点>-gate.json。どれか 1 つでも不合格なら終了コード 1。
 // 安定性は tools/stability-gate.mjs、遊びの核は tools/core-gate.mjs、ステージは tools/stages-gate.mjs。
 import { execFileSync } from 'node:child_process';
@@ -72,6 +72,13 @@ const AXES = {
     audit('3D: CPU 1・4 倍でも前傾が同じ（差 0.02rad 以内）・静まる', 'tools/lowspec-audit-3d.mjs', 'lowspec-audit-3d.json', (d) => { const r = d.runs; const ok = r.every((x) => Math.abs(x.leanMoving - r[0].leanMoving) <= 0.02 && x.settleMs < 1500); return { pass: ok, detail: r.map((x) => `${x.cpuSlowdown}倍 前傾 ${x.leanMoving}・静まる ${x.settleMs}ms`).join('・') }; }),
     audit('跳ね・ミスで画面の外に出ない', 'tools/frame-audit.mjs', 'motion/frame-audit.json', (d) => ({ pass: cnt(d.problems) === 0 && d.summary.cases >= 50, detail: `${d.summary.cases} 場面・問題 ${cnt(d.problems)}` })),
     tests(['continuity', 'turn', 'wobble', 'gait', 'hop', 'hurt', 'bump', 'idle', 'react', 'persona', 'gaze', 'mouth', 'crowd', 'fright', 'audio-events', 'feedback']),
+  ],
+  // 音: 耳の代わりに数で測る（聞こえ方は weekend）。メニューの音は曲より小さくてよいので基準を分ける
+  sound: [
+    audit('曲と効果音に音割れ 0・繰り返す曲の大きさの差 1dB 以内', 'tools/audio-measure.mjs', 'audio-levels.json', (d) => { const loops = Object.values(d.songs).filter((v) => v.loop).map((v) => v.trimmed.rmsDb); const clip = Object.values(d.songs).reduce((s, v) => s + v.trimmed.clip, 0) + Object.values(d.sfx).reduce((s, v) => s + v.clip, 0); const spread = Math.max(...loops) - Math.min(...loops); return { pass: clip === 0 && spread <= 1, detail: `音割れ ${clip}・曲の大きさの差 ${spread.toFixed(2)}dB` }; }),
+    audit('繰り返す曲のつなぎ目の無音 50ms 以内・ゲームの合図が曲に 6dB 以上埋もれない（メニューの音は 12dB）', 'tools/audio-analyze.mjs', 'audio-analysis.json', (d) => { const MENU = ['move', 'ok', 'empty', 'back', 'edge']; const seam = Math.max(...Object.values(d.songs).filter((v) => v.loop).map((v) => v.seamGapMs)); const bad = Object.entries(d.sfx).filter(([k, v]) => v.withDuckDb < (MENU.includes(k) ? -12 : -6)).map(([k, v]) => `${k} ${v.withDuckDb}`); const worst = Object.entries(d.sfx).filter(([k]) => !MENU.includes(k)).sort((a, b) => a[1].withDuckDb - b[1].withDuckDb)[0]; return { pass: seam <= 50 && bad.length === 0, detail: `つなぎ目 最大 ${seam}ms・合図のいちばん小さい ${worst[0]} ${worst[1].withDuckDb}dB` + (bad.length ? `・不足 ${bad.join('、')}` : '') }; }, 15),
+    audit('効果音が曲の調からはずれない（keyClash 0）・旋律との重なり 0.17 以下・同時に鳴る効果音どうしがぶつからない', 'tools/pitch-overlap.mjs', 'pitch-overlap.json', (d) => { const v = Object.values(d.sfx); const kc = v.filter((x) => x.keyClash > 0).length, mx = Math.max(...v.map((x) => x.max)); return { pass: kc === 0 && mx <= 0.17 && d.comboClashes === 0, detail: `調からはずれる効果音 ${kc}・重なり最大 ${mx}・同時のぶつかり ${d.comboClashes}` }; }),
+    tests(['audio', 'audio-events', 'miss-song', 'song-handoff', 'song-resume', 'volume-start', 'pageshow', 'new-best', 'compat']),
   ],
 };
 

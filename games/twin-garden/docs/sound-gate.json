@@ -1,0 +1,27 @@
+{
+ "at": "2026-12-12T00:46:46.250Z",
+ "axis": "sound",
+ "pass": true,
+ "results": [
+  {
+   "name": "曲と効果音に音割れ 0・繰り返す曲の大きさの差 1dB 以内",
+   "pass": true,
+   "detail": "音割れ 0・曲の大きさの差 0.01dB"
+  },
+  {
+   "name": "繰り返す曲のつなぎ目の無音 50ms 以内・ゲームの合図が曲に 6dB 以上埋もれない（メニューの音は 12dB）",
+   "pass": true,
+   "detail": "つなぎ目 最大 47ms・合図のいちばん小さい unwrap -4.4dB"
+  },
+  {
+   "name": "効果音が曲の調からはずれない（keyClash 0）・旋律との重なり 0.17 以下・同時に鳴る効果音どうしがぶつからない",
+   "pass": true,
+   "detail": "調からはずれる効果音 0・重なり最大 0.161・同時のぶつかり 0"
+  },
+  {
+   "name": "試験 audio・audio-events・miss-song・song-handoff・song-resume・volume-start・pageshow・new-best・compat",
+   "pass": true,
+   "detail": "合格"
+  }
+ ]
+}

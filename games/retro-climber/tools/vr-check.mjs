@@ -75,6 +75,15 @@ await page.waitForTimeout(400);
 const marks = await ev(() => window.__game.vr.marksShown || []);
 await page.screenshot({ path: join(shots, 'vr-marks.jpg'), type: 'jpeg', quality: 80 });
 step('遊びの最中、視界の外のゴンザ・ミナの向きを縁の札で示す', marks.some((m) => m.startsWith('ゴンザ')) && marks.some((m) => m.startsWith('ミナ')), { marks });
+// 同じ足場で自分に向かって転がってくる樽の通り道を、床の赤い矢羽根の帯で示す（4m 右から左へ。ゆっくりにして撮る）
+await ev(() => { const G = window.__game, g = G.run.g, p = g.player, q = g.stage.byId[p.plat]; g.player.invT = 1e9; if (g.boss) g.boss.timer = 1e9; g.barrels.length = 0;
+  const x = Math.min(q.x1 - 0.3, p.x + 4), dir = -1; g.barrels.push({ id: 'rV', x, y: q.y0 + (q.y1 - q.y0) * (x - q.x0) / (q.x1 - q.x0), vx: 0, vy: 0, plat: q.id, state: 'roll', dir, speed: g.diff.barrelSpeed, spin: 0, ladderSeen: {}, ladder: null, prevRel: 0, jumped: false, warn: 0 });
+  G.speed(0.05); G.vr.yaw = -Math.PI / 2.6; });
+await page.waitForTimeout(1200);
+const floorN = await ev(() => window.__game.vr.floorShown || 0);
+await page.screenshot({ path: join(shots, 'vr-floor.jpg'), type: 'jpeg', quality: 80 });
+await ev(() => { const G = window.__game; G.run.g.barrels.length = 0; G.speed(1); G.vr.yaw = 0; });
+step('同じ足場で向かってくる樽の通り道を床の矢羽根で示す', floorN >= 1, { floorN });
 
 // 右 B でポーズ → 右トリガーで再開
 await until(() => window.__game.run.g.player.state === 'ground', 5000);

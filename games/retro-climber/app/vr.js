@@ -489,12 +489,42 @@ export class VRMode {
         want[side] = Math.max(want[side], 1 - dist / 7);
       }
     }
+    this.floorCues(dt, t, run, w);
     for (const a of this.warnArrows) {
       a.k += (want[a.side] - a.k) * (1 - Math.exp(-12 * dt));
       a.m.visible = a.k > 0.03;
       a.m.material.opacity = Math.min(1, a.k * 1.6) * (0.6 + 0.4 * Math.sin(t * 14));
       a.m.position.x = a.side * (0.105 - Math.sin(t * 10) * 0.004);
     }
+  }
+  // 一人称: 同じ足場で自分に向かって転がってくる樽（7m 以内、最大 3 個）の通り道を、床に赤い矢羽根の帯で示す。
+  // 矢羽根は樽から自分の方へ流れ、近いほど濃い（視界の端の矢印だけでは、どの高さ・どの道から来るのか分かりにくかったため）
+  floorCues(dt, t, run, w) {
+    if (!this.floorL) {
+      const c = document.createElement('canvas'); c.width = 128; c.height = 32; const x = c.getContext('2d');
+      x.fillStyle = 'rgba(255,80,48,0.25)'; x.fillRect(0, 0, 128, 32);
+      x.fillStyle = '#ff5030'; for (const o of [8, 72]) { x.beginPath(); x.moveTo(o, 2); x.lineTo(o + 28, 16); x.lineTo(o, 30); x.lineTo(o + 14, 30); x.lineTo(o + 42, 16); x.lineTo(o + 14, 2); x.closePath(); x.fill(); }
+      const tex = new THREE.CanvasTexture(c); tex.wrapS = THREE.RepeatWrapping; tex.colorSpace = THREE.SRGBColorSpace;
+      this.floorL = [0, 1, 2].map(() => {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.22), new THREE.MeshBasicMaterial({ map: tex.clone(), transparent: true, opacity: 0, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+        m.material.map.wrapS = THREE.RepeatWrapping; m.material.map.needsUpdate = true; m.renderOrder = 30; m.visible = false; return m;
+      });
+    }
+    const g = run && run.g, p = g && g.player;
+    const on = !!p && this.view === 'first' && !this.menu && g.phase === 'play';
+    const list = on ? g.barrels.filter((b) => !b.gone && b.state === 'roll' && b.plat === p.plat && Math.abs(b.x - p.x) < 7 && b.dir && Math.sign(b.dir) !== Math.sign(b.x - p.x)).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x)).slice(0, 3) : [];
+    this.floorShown = list.length;
+    this.floorL.forEach((m, i) => {
+      if (m.parent !== w.root) w.root.add(m);
+      const b = list[i]; m.visible = !!b; if (!b) return;
+      const dx = p.x - b.x, dy = p.y - b.y, len = Math.max(0.3, Math.hypot(dx, dy));
+      m.scale.set(len, 1, 1);
+      m.position.set((b.x + p.x) / 2, (b.y + p.y) / 2 + 0.03, w.hero.position.z);
+      m.rotation.set(-Math.PI / 2, 0, 0); m.rotateOnWorldAxis(new THREE.Vector3(0, 0, 1), Math.atan2(dy, dx));
+      // 帯の向き: 矢羽根は帯の +x（樽 → 自分）へ流れる
+      const tx = m.material.map; tx.repeat.set(len / 0.5, 1); tx.offset.x = -(t * 2.2) % 1;
+      m.material.opacity = 0.35 + 0.6 * (1 - Math.abs(dx) / 7);
+    });
   }
   // 一人称の行き先の目印: ミナのいる場所に光の柱と「ミナ ↑ 上をめざせ」の札。
   // 面の始め（READY と GO の後 6 秒）ははっきり、そのあとは薄く残す（入場してすぐ、どこへ行けばよいか分からなかったため）

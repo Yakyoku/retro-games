@@ -1,5 +1,5 @@
 {
- "at": "2026-12-12T00:11:14.460Z",
+ "at": "2026-12-12T00:34:44.183Z",
  "heroHeightM": 0.95,
  "walk60": {
   "slideCm": [
@@ -203,10 +203,10 @@
     56
    ]
   ],
-  "blinks": 16,
+  "blinks": 15,
   "blinkIntervalS": [
-   2.67,
-   4.9
+   2.73,
+   6.05
   ],
   "blinkDurS": 0.21,
   "breathCm": 4.19,

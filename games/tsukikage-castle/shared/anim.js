@@ -52,8 +52,10 @@ export const RUN_KEYS = [
 export const STEP_U = 0.16;
 export const stepIndex = (walkPhase) => Math.floor(walkPhase / (STRIDE / 2) - STEP_U);
 // 走りの腰の上下（u）。接地のまん中（半歩の 0.37）で一番低く、宙に浮いたまん中（0.87）で一番高い。幅 0.077u（約 8cm。人の駆け足の重心の上下 6〜9cm）
-export const RUN_BOB = 0.0385;
-export const runBob = (v) => -RUN_BOB * Math.cos(2 * Math.PI * (v - 0.37));
+// 走りの体の上下（2026-12-12 に見直し）: いちばん低いのは接地のまん中（(STEP_U+PLANT_END)/2 ≈ 0.47 の手前 0.45）、宙の間の腰の加速度の平均は
+// 世界の重力 WORLD_G（24u/s²）の約 9 割（以前は 0.37・0.0385 で、宙の間が重力の 6 割しか落ちずふわっと浮いて見えた）
+export const RUN_BOB = 0.045, RUN_BOB_LOW = 0.45;
+export const runBob = (v) => -RUN_BOB * Math.cos(2 * Math.PI * (v - RUN_BOB_LOW));
 export const runKey = (u) => keyed(RUN_KEYS, u);
 // 走りの肩のひねり（rad / 腕の振りの差 1rad あたり）。腕を 0.6rad 振ると 0.21rad（12°、人の駆け足の胸郭の回旋 10〜15°）。SH_X は肩の左右の半幅を横から見たときの前後のずれ
 export const TWIST = 0.35, SH_X = 0.15;
@@ -119,7 +121,7 @@ export const deadKeyBack = (t) => keyed(DEAD_KEYS_BACK, t);
 // 走りの接地中の足を床に止める（2 本の骨の逆運動学）。半歩の STEP_U で床に着いた足は、体が進んだぶんだけ後ろへ下がる位置に置き、
 // 腰の高さ・沈み込みはキーポーズのまま、腿と膝の角度だけを解き直す。届かないところ（蹴り出しの終わり）は脚を伸ばしたまま離す。
 // 接地の始まりの 0.02・終わりの 0.06 はキーポーズと混ぜて、角度が飛ばないようにする
-export const PLANT_END = 0.74; // 0.62→0.74（2026-12-11）: 蹴り出しでかかとを上げる間もつま先を床に残し、止まっている接地を 1 周期の 17%→23%（0.085→0.117 秒）に
+export const PLANT_END = 0.78; // 0.74→0.78（2026-12-12）: 蹴り出しの最後までつま先を残す // 0.62→0.74（2026-12-11）: 蹴り出しでかかとを上げる間もつま先を床に残し、止まっている接地を 1 周期の 17%→23%（0.085→0.117 秒）に
 function legEnd(hx, hy, a) { const kx = hx + Math.sin(a[0]) * BONES.thigh, ky = hy - Math.cos(a[0]) * BONES.thigh, b = a[0] - a[1]; return [kx + Math.sin(b) * BONES.shin, ky - Math.cos(b) * BONES.shin]; }
 // 腰 (hx, hy) から足首 (tx, ty) へ届く腿と膝の角度（2 本の骨の逆運動学。膝は前へ曲がる。届かなければ伸ばしきる）
 function ikLeg(hx, hy, tx, ty) {

@@ -1199,3 +1199,16 @@ test('大きさ速さ（見た目の物の重力）: 破片・マントは騎士
   const adds = [...r3.matchAll(/add\(e\.[xy][^;]*?, (\d+|WORLD_G)\)/g)].map((m) => m[1]);
   assert.ok(adds.length >= 5 && !adds.includes('18'), `3D の破片の重力 ${adds.join(',')}`);
 });
+
+// 走り（体の上下と重力）: 走りの宙の間の腰は世界の重力で落ちる放物線に近く（平均の加速度が WORLD_G の 8〜11 割）、
+// いちばん低いのは接地のまん中（±0.05）。止まっている接地は同じ歩数（毎秒 4 歩）の人の走り（接地 0.11〜0.13 秒・約 23〜26%）の範囲
+test('走り（体の上下と重力）: 宙の間は世界の重力で落ち、接地のまん中でいちばん低い', async () => {
+  const A = await import('../shared/anim.js');
+  const { PLAYER } = await import('../shared/config.js');
+  const T = A.STRIDE / 2 / PLAYER.speed, f = (x) => A.runBob(((x % 1) + 1) % 1);
+  let s = 0, n = 0; for (let v = A.PLANT_END; v < 1 + A.STEP_U; v += 0.005) { const h = 1e-3; s += (f(v + h) - 2 * f(v) + f(v - h)) / (h * h) / (T * T); n++; }
+  const acc = s / n; assert.ok(acc < -0.8 * A.WORLD_G && acc > -1.1 * A.WORLD_G, `宙の腰の加速度 ${acc.toFixed(1)}u/s²（重力 ${A.WORLD_G}）`);
+  let lo = 9, lv = 0; for (let v = 0; v < 1; v += 0.005) { const b = A.runBob(v); if (b < lo) { lo = b; lv = v; } }
+  assert.ok(Math.abs(lv - (A.STEP_U + A.PLANT_END) / 2) <= 0.05, `いちばん低いのは接地のまん中 (${lv.toFixed(2)})`);
+  assert.ok(Math.abs(1 / (2 * T) * 2 - 4) < 0.2, `毎秒 ${(1 / T).toFixed(2)} 歩`);
+});

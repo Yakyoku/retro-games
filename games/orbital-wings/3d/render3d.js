@@ -388,7 +388,7 @@ export class Render3D {
     this.endModels();
     this.sp.end(); this.spB.end(); this.spT.end();
     this.xr.drawPanels(g, now);
-    if (this.bloomOn && !xrOn) { try { (this.bloom ||= new Bloom(this.renderer)).render(this.scene, this.camera); return; } catch (e) { console.warn('bloom off', e); this.bloomOn = false; } }
+    if (this.bloomOn && !xrOn && !this.vrSim) { try { (this.bloom ||= new Bloom(this.renderer)).render(this.scene, this.camera); return; } catch (e) { console.warn('bloom off', e); this.bloomOn = false; } }
     this.renderer.render(this.scene, this.camera);
   }
   // 演出の強さ（揺れ・閃光）。設定 fx（full/weak/off）に従い、画質「低」では半分

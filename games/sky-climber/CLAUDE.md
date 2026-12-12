@@ -20,7 +20,7 @@ games/sky-climber/
 ├── gallery.html   キャラクター設定資料（回して見る・姿勢と表情）
 ├── src/render/models/   骨格入りキャラクターのモデル（tools/build-characters.mjs で生成）
 ├── docs/          REFERENCES（参照資料と未確認事項）・SOUND（音）・CHARACTER（キャラクター）・BACKGROUND（背景）— 各改善 30 項目
-└── tests/         node --test（core 28・direct 7）
+└── tests/         node --test（44 件）
 ```
 - 保存名: localStorage の `skyclimber-yk.v1.*`（他作品と分離）
 

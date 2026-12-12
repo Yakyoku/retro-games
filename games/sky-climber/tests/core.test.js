@@ -249,3 +249,21 @@ test('落下物は建物の端から 0.9m より内側に、カモメは胸よ�
     }
   }
 });
+
+test('クラシック: 入力の次の 1 回（1/60 秒）で手が伸び始め、2cm 以上動く（348 回目・入力からの反応）', () => {
+  let n = 0;
+  for (const id of ['practice', 'b1', 'b3']) {
+    const g = new Game({ stageId: id, noHazards: true }); runBot(g, 4); const c = g.climber;
+    for (let i = 0; i < 120 && c.heldCount() < 2; i++) { g.step({ classic: {} }); g.takeEvents(); }
+    for (const s of ['L', 'R']) for (const d of [{ x: 0, y: 1 }, { x: -1, y: 0 }, { x: 1, y: 0 }]) {
+      for (let i = 0; i < 60; i++) { g.step({ classic: {} }); g.takeEvents(); }
+      if (c.hands[s].hold == null || !c.findTarget(s, d.x, d.y)) continue;   /* その向きに手がかりのない手は、先行入力（0.3 秒）のあとに「届かない」を知らせるので、ここでは数えない */
+      const h0 = { x: c.hands[s].x, y: c.hands[s].y };
+      g.step({ classic: { [s]: d } }); const ev = g.takeEvents();
+      assert.ok(ev.some((e) => e.type === 'reach' && e.side === s), `${id} ${s} ${d.x},${d.y}: 1 回目で伸び始める`);
+      assert.ok(Math.hypot(c.hands[s].x - h0.x, c.hands[s].y - h0.y) > 0.02, `${id} ${s} ${d.x},${d.y}: 1 回目で 2cm 以上動く`);
+      n++;
+    }
+  }
+  assert.ok(n >= 6, `数えた伸ばし ${n} 回`);
+});

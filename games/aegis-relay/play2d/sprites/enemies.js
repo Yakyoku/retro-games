@@ -28,11 +28,11 @@ function weaverRotor(c) {
   const P = ['#e4d8ff', '#7450d8', '#1e104c']; // 211 回目: マゼンタ→青紫（桃色の敵弾と同じ系統で、重なった弾が読みにくいと外部レビュー）。172 回目: 羽をマゼンタに
   for (let k = 0; k < 3; k++) {
     c.save(); c.rotate((k * TAU) / 3);
-    plate(c, [1.6, -4.2, 5.4, -6.6, 6.4, -9.6, 2.6, -10.2, -1.2, -7.4, -1.7, -4.4], P, { bev: 0.4, spec: 0.4 });      // 鎌形の羽
-    plate(c, [1.2, -6.2, 4.6, -7.6, 5, -9, 2.4, -9.2, 0, -7.2], ['#ffd0c8', '#ff3350', '#5a0614'], { bev: 0.2, out: 0.18 }); // 167 回目: 羽の内側を赤く（敵の差し色）
+    plate(c, [2, -5.25, 6.75, -8.25, 8, -12, 3.25, -12.75, -1.5, -9.25, -2.12, -5.5], P, { bev: 0.4, spec: 0.4 });      // 鎌形の羽
+    plate(c, [1.5, -7.75, 5.75, -9.5, 6.25, -11.25, 3, -11.5, 0, -9], ['#ffd0c8', '#ff3350', '#5a0614'], { bev: 0.2, out: 0.18 }); // 167 回目: 羽の内側を赤く（敵の差し色）
     c.restore();
   }
-  c.lineWidth = 0.7; c.strokeStyle = OUT; c.beginPath(); c.arc(0, 0, 5.1, 0, TAU); c.stroke(); c.lineWidth = 0.35; c.strokeStyle = '#e8ff9c'; c.stroke();
+  c.lineWidth = 0.7; c.strokeStyle = OUT; c.beginPath(); c.arc(0, 0, 6.4, 0, TAU); /* 227 回目: 羽を 1.25 倍（見分けテストで顔の板に隠れ、紫の楕円に見えてスピナーと取り違えられた） */ c.stroke(); c.lineWidth = 0.35; c.strokeStyle = '#e8ff9c'; c.stroke();
 }
 // スライサー: 回る刃の円盤と、静止した核
 function slicerDisc(c) {
@@ -157,7 +157,7 @@ function ringArmor(c, r0, r1, n, gapA, pal) {
 
 export function defineEnemies(A) {
   A.define('scout', 11, scout);
-  A.define('weaverHub', 6, weaverHub); A.define('weaverRotor', 11, weaverRotor);
+  A.define('weaverHub', 6, weaverHub); A.define('weaverRotor', 13.5, weaverRotor);
   A.define('slicerDisc', 12.5, slicerDisc); A.define('slicerHub', 5, slicerHub);
   A.define('gunner', 13, gunner); A.define('gunBarrel', 8, gunBarrel);
   A.define('spinnerBlades', 10.5, spinnerBlades); A.define('spinnerCore', 4.5, spinnerCore);

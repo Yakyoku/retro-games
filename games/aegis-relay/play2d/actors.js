@@ -340,7 +340,7 @@ export function createActors(R, A, fx, terrain) {
               A.spr(c, 'scout', x, y, s.rot + ln, sx, sy); flashOver(c, 'scout', x, y, s.rot + ln, sx, sy, fl); break;
             }
             case 'weaver': {
-              const r = time * 13 + ph; c.globalAlpha *= 0.22; A.spr(c, 'weaverRotor', x, y, r - 0.5, sx, sy); c.globalAlpha = (0.35 + 0.65 * kin) * 0.4; A.spr(c, 'weaverRotor', x, y, r - 0.25, sx, sy); // 羽の残像
+              const r = time * 8 + ph; /* 227 回目: 回転 13→8（速すぎて羽が残像に溶け、3 枚羽の形が読めなかった） */ c.globalAlpha *= 0.22; A.spr(c, 'weaverRotor', x, y, r - 0.5, sx, sy); c.globalAlpha = (0.35 + 0.65 * kin) * 0.4; A.spr(c, 'weaverRotor', x, y, r - 0.25, sx, sy); // 羽の残像
               c.globalAlpha = 0.35 + 0.65 * kin; A.spr(c, 'weaverRotor', x, y, r, sx, sy); A.spr(c, 'weaverHub', x, y, Math.sin(time * 2 + ph) * 0.3, sx, sy);
               flashOver(c, 'weaverRotor', x, y, r, sx, sy, fl); break;
             }

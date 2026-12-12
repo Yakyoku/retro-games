@@ -1,163 +1,163 @@
 {
- "at": "2026-12-11T23:13:42.273Z",
+ "at": "2026-12-12T00:54:18.684Z",
  "budgetMs": 0.5,
- "worstP99Ms": 0.1562,
+ "worstP99Ms": 0.151,
  "ok": true,
  "rows": [
   {
    "stage": 1,
    "ticks": 1965,
    "meanMs": 0.0118,
-   "p99Ms": 0.0715,
-   "maxMs": 1.1104,
+   "p99Ms": 0.0677,
+   "maxMs": 1.1517,
    "share": {
-    "detectLoops": 0.116,
-    "checkAim": 0.465,
-    "moveMush": 0.103,
-    "moveEnemies": 0.017
+    "detectLoops": 0.095,
+    "checkAim": 0.544,
+    "moveMush": 0.094,
+    "moveEnemies": 0.016
    }
   },
   {
    "stage": 2,
    "ticks": 1576,
-   "meanMs": 0.0099,
-   "p99Ms": 0.1389,
-   "maxMs": 1.0663,
+   "meanMs": 0.0106,
+   "p99Ms": 0.0428,
+   "maxMs": 4.2512,
    "share": {
-    "detectLoops": 0.133,
-    "checkAim": 0.371,
-    "moveMush": 0.192,
-    "moveEnemies": 0.018
+    "detectLoops": 0.11,
+    "checkAim": 0.522,
+    "moveMush": 0.176,
+    "moveEnemies": 0.016
    }
   },
   {
    "stage": 3,
    "ticks": 1328,
-   "meanMs": 0.0121,
-   "p99Ms": 0.0891,
-   "maxMs": 0.5452,
+   "meanMs": 0.0092,
+   "p99Ms": 0.0702,
+   "maxMs": 0.2329,
    "share": {
-    "detectLoops": 0.072,
-    "checkAim": 0.45,
-    "moveMush": 0.105,
-    "moveEnemies": 0.014
+    "detectLoops": 0.101,
+    "checkAim": 0.37,
+    "moveMush": 0.129,
+    "moveEnemies": 0.018
    }
   },
   {
    "stage": 4,
    "ticks": 2727,
-   "meanMs": 0.0147,
-   "p99Ms": 0.1015,
-   "maxMs": 3.1453,
+   "meanMs": 0.0107,
+   "p99Ms": 0.0518,
+   "maxMs": 0.7954,
    "share": {
-    "detectLoops": 0.103,
-    "checkAim": 0.412,
-    "moveMush": 0.135,
-    "moveEnemies": 0.016
+    "detectLoops": 0.144,
+    "checkAim": 0.202,
+    "moveMush": 0.144,
+    "moveEnemies": 0.021
    }
   },
   {
    "stage": 5,
    "ticks": 2751,
-   "meanMs": 0.0185,
-   "p99Ms": 0.1562,
-   "maxMs": 2.7296,
+   "meanMs": 0.0169,
+   "p99Ms": 0.151,
+   "maxMs": 2.9211,
    "share": {
-    "detectLoops": 0.132,
-    "checkAim": 0.31,
-    "moveMush": 0.077,
-    "moveEnemies": 0.049
+    "detectLoops": 0.105,
+    "checkAim": 0.278,
+    "moveMush": 0.091,
+    "moveEnemies": 0.04
    }
   },
   {
    "stage": 6,
    "ticks": 2589,
-   "meanMs": 0.009,
-   "p99Ms": 0.0678,
-   "maxMs": 2.2949,
+   "meanMs": 0.0086,
+   "p99Ms": 0.035,
+   "maxMs": 2.5073,
    "share": {
-    "detectLoops": 0.099,
-    "checkAim": 0.431,
-    "moveMush": 0.142,
-    "moveEnemies": 0.033
+    "detectLoops": 0.154,
+    "checkAim": 0.424,
+    "moveMush": 0.138,
+    "moveEnemies": 0.025
    }
   },
   {
    "stage": 7,
    "ticks": 3019,
    "meanMs": 0.0066,
-   "p99Ms": 0.0303,
-   "maxMs": 0.3938,
+   "p99Ms": 0.0292,
+   "maxMs": 2.7085,
    "share": {
-    "detectLoops": 0.116,
-    "checkAim": 0.324,
-    "moveMush": 0.166,
-    "moveEnemies": 0.033
+    "detectLoops": 0.211,
+    "checkAim": 0.26,
+    "moveMush": 0.165,
+    "moveEnemies": 0.037
    }
   },
   {
    "stage": 8,
    "ticks": 2107,
-   "meanMs": 0.0173,
-   "p99Ms": 0.1253,
-   "maxMs": 0.7824,
+   "meanMs": 0.0095,
+   "p99Ms": 0.0395,
+   "maxMs": 0.4236,
    "share": {
-    "detectLoops": 0.158,
+    "detectLoops": 0.107,
     "checkAim": 0.33,
-    "moveMush": 0.1,
-    "moveEnemies": 0.031
+    "moveMush": 0.128,
+    "moveEnemies": 0.02
    }
   },
   {
    "stage": 9,
    "ticks": 1708,
-   "meanMs": 0.0148,
-   "p99Ms": 0.1271,
-   "maxMs": 1.1342,
+   "meanMs": 0.01,
+   "p99Ms": 0.0366,
+   "maxMs": 0.2899,
    "share": {
-    "detectLoops": 0.109,
-    "checkAim": 0.215,
-    "moveMush": 0.138,
-    "moveEnemies": 0.022
+    "detectLoops": 0.108,
+    "checkAim": 0.159,
+    "moveMush": 0.154,
+    "moveEnemies": 0.028
    }
   },
   {
    "stage": 10,
    "ticks": 2032,
-   "meanMs": 0.0111,
-   "p99Ms": 0.0611,
-   "maxMs": 0.9122,
+   "meanMs": 0.0096,
+   "p99Ms": 0.0388,
+   "maxMs": 0.6423,
    "share": {
-    "detectLoops": 0.109,
-    "checkAim": 0.255,
-    "moveMush": 0.189,
-    "moveEnemies": 0.06
+    "detectLoops": 0.154,
+    "checkAim": 0.235,
+    "moveMush": 0.182,
+    "moveEnemies": 0.058
    }
   },
   {
    "stage": 11,
    "ticks": 3588,
-   "meanMs": 0.0078,
-   "p99Ms": 0.0377,
-   "maxMs": 0.329,
+   "meanMs": 0.0072,
+   "p99Ms": 0.0303,
+   "maxMs": 0.4607,
    "share": {
-    "detectLoops": 0.098,
-    "checkAim": 0.27,
-    "moveMush": 0.138,
+    "detectLoops": 0.1,
+    "checkAim": 0.251,
+    "moveMush": 0.169,
     "moveEnemies": 0.033
    }
   },
   {
    "stage": 12,
    "ticks": 5625,
-   "meanMs": 0.0057,
-   "p99Ms": 0.0264,
-   "maxMs": 0.2953,
+   "meanMs": 0.0055,
+   "p99Ms": 0.0263,
+   "maxMs": 0.2728,
    "share": {
-    "detectLoops": 0.14,
-    "checkAim": 0.283,
-    "moveMush": 0.204,
-    "moveEnemies": 0.042
+    "detectLoops": 0.152,
+    "checkAim": 0.247,
+    "moveMush": 0.201,
+    "moveEnemies": 0.04
    }
   }
  ],
@@ -166,9 +166,9 @@
   "pegs": 9,
   "mush": 28,
   "preview": true,
-  "closePreviewMs": 0.0058,
-  "previewCatchMs": 0.0228,
-  "previewHopeIdsMs": 0.0318
+  "closePreviewMs": 0.0052,
+  "previewCatchMs": 0.0213,
+  "previewHopeIdsMs": 0.029
  },
  "node": "v22.23.4"
 }

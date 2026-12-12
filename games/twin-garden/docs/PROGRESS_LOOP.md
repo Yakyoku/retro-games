@@ -24,3 +24,8 @@
 
 ## 定期実行
 - 12/12 から 120 分ごと（日本時間 1・3・5…23 時の 07 分）の 1 本 trig_01TMe96YmdecKWaGr5ddQfVH でこのセッションを起こす。毎時 37 分の trig_01PZzGWc7Xdrm6c5UeZv2zrG は止めたまま（消していない）。全観点 10 点で 2 本とも削除
+
+## 10 点を保つ条件（12/12 の 3 回ルールで立て直した合格基準）
+- 安定性 `node tools/stability-gate.mjs`・遊びの核 `node tools/core-gate.mjs`・ステージ `node tools/stages-gate.mjs`・ほかは `node tools/axis-gate.mjs <ui|feedback|controls|visual2d|visual3d|character|motion|sound>`（結果は docs/*-gate.json）
+- 変更したら関係する観点のゲートを走らせ、不合格ならその観点を 9 に戻して直す。人が確かめる項目は progress.json の weekend
+- 2026-12-12 に全 11 観点が合格（10 点）になり、定期実行は 2 本とも削除した

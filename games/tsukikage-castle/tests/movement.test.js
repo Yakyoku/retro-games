@@ -1185,3 +1185,17 @@ test('四足（肩甲骨・骨盤・背骨）: 脚の付け根が脚の振りに
   assert.ok(fMax > 0.8 * BEAST.gallop.flex && fMin < -0.8 * BEAST.gallop.flex, `駆け足で背が丸まり・反る ${fMin.toFixed(3)}〜${fMax.toFixed(3)}`);
   assert.ok(wMax <= BEAST.walk.flex + 1e-9, '歩きはほとんどしならない');
 });
+
+// 大きさ速さ（見た目の物の重力）: 破片・土くれ・水しぶき・マントは騎士と同じ世界の重力で落ちる（以前は 18・16 で騎士 24 よりゆっくりで、物ごとに大きさの見え方がずれた）
+test('大きさ速さ（見た目の物の重力）: 破片・マントは騎士と同じ重力で落ちる', async () => {
+  const { WORLD_G } = await import('../shared/anim.js');
+  const { CAPE } = await import('../shared/cape.js');
+  const { PLAYER } = await import('../shared/config.js');
+  const fs = await import('node:fs');
+  assert.equal(WORLD_G, PLAYER.gravity); assert.equal(CAPE.grav, WORLD_G);
+  const r2 = fs.readFileSync(new URL('../play2d/render.js', import.meta.url), 'utf8'), r3 = fs.readFileSync(new URL('../play3d/render3d.js', import.meta.url), 'utf8');
+  assert.match(r2, /q\.kind === 'streak' \? 2 : WORLD_G/, '2D の粒の既定（破片・土くれ）は世界の重力');
+  assert.ok(!/vy -= 18 \* dt/.test(r3), '3D の鎧の破片に 18 が残っていない');
+  const adds = [...r3.matchAll(/add\(e\.[xy][^;]*?, (\d+|WORLD_G)\)/g)].map((m) => m[1]);
+  assert.ok(adds.length >= 5 && !adds.includes('18'), `3D の破片の重力 ${adds.join(',')}`);
+});

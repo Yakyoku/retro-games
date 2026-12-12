@@ -1,7 +1,8 @@
 // 月影の魔城 — マントの揺れ（肩から下がる点の鎖）。
 // 1/120 秒の決まった刻みで進め（30fps でも 144fps でも同じ揺れ）、地形の固い升目（床・壁・天井）にめり込まない。
 // solid(x, y) は世界の座標の点が固い地形の中なら true を返す関数（core の tile(g, x, y) === T.SOLID）
-export const CAPE = { n: 7, seg: 0.14, sub: 1 / 120, damp: 0.94, grav: 16, wind: 6, pad: 0.02 };
+// grav は世界の重力（anim.js の WORLD_G = 24）と同じ（2026-12-12 に 16→24。布は damp で空気に止められて騎士よりゆっくり落ちる）
+export const CAPE = { n: 7, seg: 0.14, sub: 1 / 120, damp: 0.94, grav: 24, wind: 6, pad: 0.02 };
 
 export class CapeSim {
   constructor() { this.reset(); }

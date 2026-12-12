@@ -14,7 +14,7 @@ import { stickDir } from '../shared/input.js';
 import { vrFollowY } from './vrfollow.js';
 import { disposeModel } from './dispose.js';
 import { camFollow } from '../shared/camfollow.js';
-import { HELD, heldItem, bossTell, knightStretch, knightPose, smoothPose, knightJoints, BOSS_DROPS, ENEMY_DROPS } from '../shared/anim.js';
+import { WORLD_G, HELD, heldItem, bossTell, knightStretch, knightPose, smoothPose, knightJoints, BOSS_DROPS, ENEMY_DROPS } from '../shared/anim.js';
 import { CapeSim } from '../shared/cape.js';
 import { tile as coreTile, thumpY } from '../shared/core.js';
 import { THEMES3 } from './themes.js';
@@ -777,7 +777,7 @@ export class Renderer3D {
     for (const q of C.list) {
       q.t += dt;
       if (q.float && q.vy < 0) { q.vy = Math.max(q.vy - 3 * dt, -1.2); q.vx += Math.sin(q.t * 5 + q.rx) * 6 * dt; q.vx *= 1 - 2 * dt; } // 羽と帽子はひらひら
-      else q.vy -= 18 * dt;
+      else q.vy -= WORLD_G * dt; // 鎧の破片は騎士と同じ重力
       q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt;
       q.rz += q.vr * dt; q.rx += q.vr * 0.4 * dt;
       if (q.y < q.floor + q.s * 0.25 && q.vy < 0) { q.y = q.floor + q.s * 0.25; if (q.bounce < 3 && q.vy < -1.5) { q.vy = -q.vy * 0.42; q.vx *= 0.7; q.vr *= 0.6; q.bounce++; } else { q.vy = 0; q.vx *= 1 - 6 * dt; q.vr = q.vx * -3; q.vz = 0; } }
@@ -799,14 +799,14 @@ export class Renderer3D {
       if (e.type === 'land' && e.mat !== 'wood') { const p = g.player; dust(p.x, p.y + 0.06, Math.round(4 + 6 * (e.k || 1)) * (e.mat === 'stone' ? 0.5 : 1), 1.2 + 1.6 * (e.k || 1)); }
       else if (e.type === 'enemyDie') { add(e.x, e.y, 14, ['#d8d0ff', '#ffe9a0', '#a090c0'], 5, 2); const D = ENEMY_DROPS[e.kind]; if (D) this.spawnChunks(D, e.x, e.y, e.foot ?? e.y - 0.8, e.face, false); } // 種類ごとの残骸
       else if (e.type === 'enemyHit' || e.type === 'bossHit') { const f = hitFx(e.weapon); add(e.x ?? g.boss.x, e.y ?? g.boss.y + 1, f.n + 2 + (f.extra || 0), f.cols, f.sp, f.rise ? -3 : 6); }
-      else if (e.type === 'armorBreak') add(e.x, e.y, 30, ['#eef4ff', '#9fb2c8'], 8, 18);
+      else if (e.type === 'armorBreak') add(e.x, e.y, 30, ['#eef4ff', '#9fb2c8'], 8, WORLD_G);
       else if (e.type === 'bossDie') { add(e.x, e.y, 70, ['#fff6d0', '#ff9a40', '#ff4020'], 10, 3); const D = BOSS_DROPS[e.boss]; if (D) { let floor = Math.floor(e.y); while (floor > 0 && !tileAt(g.def, e.x, floor - 0.5)) floor--; this.spawnChunks(D, e.x, e.y, floor, 1, true); } } // ボスの持ち物が跳ねて転がる
-      else if (e.type === 'ghoulEmerge') add(e.x, e.y + 0.1, 14, ['#8a6a48', '#6a5238'], 4, 18);
-      else if (e.type === 'wallHit') add(e.x, e.y, 6, ['#a59fb0', '#6c6678'], 3, 18);
+      else if (e.type === 'ghoulEmerge') add(e.x, e.y + 0.1, 14, ['#8a6a48', '#6a5238'], 4, WORLD_G);
+      else if (e.type === 'wallHit') add(e.x, e.y, 6, ['#a59fb0', '#6c6678'], 3, WORLD_G);
       else if (e.type === 'skid') { if (e.mat !== 'wood') dust(e.x + e.dir * 0.25, e.y + 0.06, e.mat === 'stone' ? 4 : 8, 2.2); } // 急停止・切り返しの土ぼこり
-      else if (e.type === 'secretOpen') { for (let x = e.x0; x < e.x1; x++) add(x + 0.5, e.y0 + 1, 10, ['#a59fb0', '#6c6678', '#d8d0c0'], 4, 18); }
+      else if (e.type === 'secretOpen') { for (let x = e.x0; x < e.x1; x++) add(x + 0.5, e.y0 + 1, 10, ['#a59fb0', '#6c6678', '#d8d0c0'], 4, WORLD_G); }
       else if (e.type === 'graze') add(e.x, e.y + 0.1, 4, ['#ffffff', '#ffe9a0', '#9fd0ff'], 4, 0);
-      else if (e.type === 'splash') add(e.x, e.y, 20, ['#cfefff', '#7ac8ff'], 6, 18);
+      else if (e.type === 'splash') add(e.x, e.y, 20, ['#cfefff', '#7ac8ff'], 6, WORLD_G);
       else if (e.type === 'burn' || e.type === 'jet') add(e.x + 0.5, e.y + 0.3, 10, ['#ffcf6a', '#ff6a20'], 3, -2);
     }
   }

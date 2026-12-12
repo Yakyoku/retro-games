@@ -126,7 +126,7 @@
       "name": "動き",
       "desc": "騎士と敵の動きを 32 の観点で実測して採点（足の位置の記録・グラフ・連続撮影）。点数は対象外を除いた平均の切り捨て",
       "score": 9,
-      "reason": "対象外 7 観点を除く 25 観点の平均 9.88。10 点は歩き・方向転換・ジャンプ着地・待機・上下半身連動・つなぎ・接触・反応と重さ・視線・やられ・カメラ・足首つま先・喜怒哀楽・口目・揺れ物・物とのやりとり・個性・攻撃の手応え・足音タイミング・重心・アニメ原則・四足の 22 観点、ほか 9 点。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・land-weight・land-reach・rev-pixel・throw-com・stop-steps・land-run・hit-dir・run-stride・land-idle・boss-gait・emotes-armor・pickup-grab・enemy-quirk・hit-knock・beast-joints・floor-steps・cam-follow・cape-3d・emote-sad・enemy-gaze・crouch-heel・toe-flex・enemy-knee3d・run-pushoff・sink-death・visor-kiai・hit-push・beast-spine",
+      "reason": "対象外 7 観点を除く 25 観点の平均 9.92。10 点は歩き・方向転換・ジャンプ着地・待機・上下半身連動・つなぎ・接触・反応と重さ・視線・やられ・カメラ・大きさ速さ・足首つま先・喜怒哀楽・口目・揺れ物・物とのやりとり・個性・攻撃の手応え・足音タイミング・重心・アニメ原則・四足の 23 観点、ほか 9 点。根拠: foot-trace・com-run・land-feet・idle-vary・blend-spring・run-start-feet・start-stop・biped-scale・wall-push・enemy-steps・jump-kick・beast-gallop・foot-roll・turn-brace・skid-dust・land-overshoot・idle-fidget・air-ankle・mouth-open・beast-steps・crouch-com・land-weight・land-reach・rev-pixel・throw-com・stop-steps・land-run・hit-dir・run-stride・land-idle・boss-gait・emotes-armor・pickup-grab・enemy-quirk・hit-knock・beast-joints・floor-steps・cam-follow・cape-3d・emote-sad・enemy-gaze・crouch-heel・toe-flex・enemy-knee3d・run-pushoff・sink-death・visor-kiai・hit-push・beast-spine・fx-gravity",
       "plan": [
         "牙獣の肩甲骨・骨盤の回転と駆け足の背骨の曲がり",
         "10 点へ: 各観点の残りの差（各 reason の「残り」）を一つずつ詰める"
@@ -227,9 +227,9 @@
         },
         {
           "name": "大きさ速さ",
-          "score": 9,
-          "reason": "走り 4.15m/s・歩数 240 歩/分（run-stride）。二本足の雑魚の歩幅は相似則 λ=2.3L(v²/gL)^0.3（anim.js の BIPED、biped-scale）、牙獣も同じ式（beast-gallop）。歩くボス（墓守・炎騎士）は脚を時刻で回していて、立ち止まっても脚が動き・歩くと足が床を滑っていた → 進んだ距離で回し、歩幅を同じ相似則に（anim.js の BOSS_GAIT・bossLegs、core.js の bossGait: 墓守 腰 1.2u・1.2u/s で 1 周期 1.49u・4 秒 6 歩、炎騎士 腰 1.1u・1.6u/s で 1.67u・8 歩、突進は歩幅を脚の 1.8 倍で頭打ち）。接地の足の滑り 0・止まると脚も止まる（tests の「大きさ速さ（ボス）」、boss-gait に 2D・3D）。夜魔と翼の守護者の羽ばたきは 2.2Hz・1.4Hz で、翼の幅（2u・4.6u）の −1/2 乗の相似則と 1 割以内。残り: 跳躍の高さ・重力（約 2.3G）は遊びの手触りのため誇張のまま",
-          "updated": "2026-12-10"
+          "score": 10,
+          "reason": "走り 4.15m/s・歩数 240 歩/分（run-stride）。二本足の雑魚の歩幅は相似則 λ=2.3L(v²/gL)^0.3（anim.js の BIPED、biped-scale）、牙獣も同じ式（beast-gallop）。歩くボス（墓守・炎騎士）は脚を時刻で回していて、立ち止まっても脚が動き・歩くと足が床を滑っていた → 進んだ距離で回し、歩幅を同じ相似則に（anim.js の BOSS_GAIT・bossLegs、core.js の bossGait: 墓守 腰 1.2u・1.2u/s で 1 周期 1.49u・4 秒 6 歩、炎騎士 腰 1.1u・1.6u/s で 1.67u・8 歩、突進は歩幅を脚の 1.8 倍で頭打ち）。接地の足の滑り 0・止まると脚も止まる（tests の「大きさ速さ（ボス）」、boss-gait に 2D・3D）。夜魔と翼の守護者の羽ばたきは 2.2Hz・1.4Hz で、翼の幅（2u・4.6u）の −1/2 乗の相似則と 1 割以内。残り: 跳躍の高さ・重力（約 2.3G）は遊びの手触りのため誇張のまま。2026-12-12: 見た目の物の重力をそろえた。鎧の破片・土くれ・水しぶき（2D・3D）は 18、マントは 16 u/s² で、騎士（24）より 2〜3 割ゆっくり落ち、同じ世界の中で物ごとに大きさの見え方がずれていた。anim.js の WORLD_G（= config の PLAYER.gravity 24）に統一（マントは減衰で空気に止められる分だけ遅い。光の粒・魂・煙・火花は浮く物なので別）。跳躍の誇張（約 2.3G）は残るが、世界のすべての物が同じ重力に従うので「重い世界」として一貫して読める。tests/movement.test.js「大きさ速さ（見た目の物の重力）」、fx-gravity に 2u から落とした高さの比較",
+          "updated": "2026-12-12T13:00:00+09:00"
         },
         {
           "name": "手指",
@@ -322,7 +322,7 @@
           "reason": "泳ぎがない（水は落ちると死ぬ）。空を飛ぶのは夜魔だけで、羽ばたきは別の観点で見る"
         }
       ],
-      "updated": "2026-12-12T11:00:00+09:00"
+      "updated": "2026-12-12T13:00:00+09:00"
     }
   ],
   "weekend": [
@@ -4154,6 +4154,24 @@
     {
       "at": "2026-12-12T02:00:00Z",
       "note": "動き・四足 9→10（方法の切り替え: 走りの接地は 3 回以上上がらず没、四足の肩甲骨・骨盤の回転と背骨のしなりへ）。動きは平均 9.88 で 9 のまま",
+      "scores": {
+        "character": 10,
+        "art": 10,
+        "feel": 10,
+        "motion": 10,
+        "level": 10,
+        "enemies": 10,
+        "sound": 8,
+        "ui": 10,
+        "input": 10,
+        "vr": 9,
+        "perf": 9,
+        "movement": 9
+      }
+    },
+    {
+      "at": "2026-12-12T04:00:00Z",
+      "note": "動き・大きさ速さ 9→10（破片・マントの重力を騎士と同じ 24 に）。動きは平均 9.92 で 9 のまま（残り: 走り・低スペック）",
       "scores": {
         "character": 10,
         "art": 10,

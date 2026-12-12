@@ -7,7 +7,7 @@ import { QUALITY } from '../shared/config.js';
 import { setView, surfaceBelow, tile, floorMat, thumpY } from '../shared/core.js';
 import { camFollow } from '../shared/camfollow.js';
 import { CapeSim } from '../shared/cape.js';
-import { HELD, knightPose, knightJoints, smoothPose, heldItem, stepIndex, bossTell, knightStretch, BOSS_DROPS, ENEMY_DROPS, BOSS_TELL, bossIntro } from '../shared/anim.js';
+import { WORLD_G, HELD, knightPose, knightJoints, smoothPose, heldItem, stepIndex, bossTell, knightStretch, BOSS_DROPS, ENEMY_DROPS, BOSS_TELL, bossIntro } from '../shared/anim.js';
 import { UI } from '../shared/ui.js';
 import { setOutlinePx, setPixelEnemies } from './figures.js';
 import { bossBoard, pixelizeBoard, BOSS_PPU } from './pixelboss.js';
@@ -1148,7 +1148,7 @@ export class Renderer2D {
     const dt = 1 / 60;
     for (const q of this.parts) {
       q.t += dt * (this.app.screen === 'play' ? 1 : 0);
-      const grav = q.kind === 'flash' ? 0 : q.kind === 'soul' ? -0.5 : q.kind === 'puff' || q.kind === 'ring' ? -1 : q.ember ? -1.5 : q.kind === 'spark' ? 6 : q.kind === 'streak' ? 2 : 18;
+      const grav = q.kind === 'flash' ? 0 : q.kind === 'soul' ? -0.5 : q.kind === 'puff' || q.kind === 'ring' ? -1 : q.ember ? -1.5 : q.kind === 'spark' ? 6 : q.kind === 'streak' ? 2 : WORLD_G; // 破片・土くれは騎士と同じ重力
       q.vy -= grav * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.rot += q.vr * dt;
       if (q.float && q.vy < 0) { q.vy = Math.max(q.vy, -1.1); q.vx = Math.sin(q.t * 5 + q.rot) * 1.2; } // 羽と帽子はひらひら舞い落ちる
       if (q.kind === 'chunk' && q.y < q.floor + q.s * 0.5 && q.vy < 0) { if (q.shape === 'drop') q.t = q.life; else { q.y = q.floor + q.s * 0.5; q.vy = q.bounce++ < 2 ? -q.vy * 0.38 : 0; q.vx *= 0.55; q.vr *= 0.5; } }

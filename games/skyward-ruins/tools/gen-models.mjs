@@ -124,7 +124,7 @@ const models = {};
   const iris = new M(); iris.sphere(6.5, (i) => (i < 1 ? '#ffffff' : i < 2 ? '#ff6060' : '#b01818'), 0, 10, 0, 0, 0.5); models.core_eye = iris.json();
 }
 // 弾・爆弾・木など
-{ const m = new M(); m.sphere(2.4, (i) => (i === 0 ? '#ffffff' : '#ff5a4a'), 0, 6); models.bullet = m.json(); }
+{ const m = new M(); m.sphere(3.0, (i) => (i === 0 ? '#ffffff' : '#ff5a4a'), 0, 6); models.bullet = m.json(); }
 { const m = new M(); m.box(-0.6, -0.6, -4, 0.6, 0.6, 4, '#a0f0ff', '#ffffff'); models.shot = m.json(); }
 { const m = new M(); m.sphere(2.2, S.mid, 0, 6); m.cyl(4, 1.2, -0.2, 0.2, S.dark, S.dark, 1, 0, -2.4); models.bomb = m.json(); }
 { const m = new M(); m.cyl(5, 0.5, 0, 1.6, '#4a3420'); m.prism(m.ngon(6, 3.6), 1.2, 6.5, '#2c5a26', '#4a7e36', 0.15); m.prism(m.ngon(6, 2.6), 4.0, 8.5, '#3a6a2e', '#5a8e40', 0.1); models.tree = m.json(); }

@@ -12,22 +12,22 @@ const OUT = process.argv[2];
   await pg.goto('https://ow.test/3d/'); await pg.waitForFunction(() => typeof __ow === 'object'); await pg.waitForTimeout(1000); await pg.mouse.click(240, 135);
   await pg.waitForFunction(() => __ow.screen === 'title'); await pg.waitForTimeout(1500);
   const res = { budget: { callsStereo: 200, trisStereo: 1300000, frameMs72: 13.9 }, stages: {}, errors: errs };
-  for (let st = 1; st <= 7; st++) {
+  for (const st of (process.env.ONLY || '1,2,3,4,5,6,7').split(',').map(Number)) {
     res.stages[st] = await pg.evaluate(async (st) => {
       const { botInput } = await import('/shared/bot.js');
       const R = __ow.renderer; R.vrSim = true; let t = (R.lastNow || 0) + 1;
       __ow.startGame('practice', st, 'normal'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true;
-      const rows = [];
+      const rows = [], spikes = []; let progs = R.renderer.info.programs.length;
       R.renderer.info.autoReset = false;
-      const frame = (scene) => { t += 1 / 20; R.renderer.info.reset(); const a = performance.now(); R.render(g, 1, t); const ms = performance.now() - a; const i = R.renderer.info.render; rows.push([scene, i.calls, i.triangles, ms]); };
+      const frame = (scene) => { t += 1 / 20; R.renderer.info.reset(); const a = performance.now(); R.render(g, 1, t); const ms = performance.now() - a; const i = R.renderer.info.render; rows.push([scene, i.calls, i.triangles, ms]); const np = R.renderer.info.programs.length; if (ms > 50 || np > progs) spikes.push({ scene, frame: rows.length, ms: Math.round(ms), newPrograms: np - progs, names: R.renderer.info.programs.slice(progs).map((p) => p.name + ':' + String(p.cacheKey).slice(0, 60)), programs: np, tick: g.stageTick, boss: !!g.boss }); progs = np; };
       const run = (n, scene, inp) => { for (let k = 0; k < n; k++) { g.tick(inp ? inp() : botInput(g)); __ow.handleEvents(g.drainEvents()); if (k % 3 === 2) frame(scene); } };
       let n = 0; while (!g.boss && n < 9000) { run(3, '道中'); n += 3; }
       run(900, 'ボス戦'); g.debugKillBoss?.(); run(300, '撃破', () => ({}));
       R.vrSim = false; R.renderer.info.autoReset = true;
       const S = {};
       for (const [sc, c, tr, ms] of rows) { const s = (S[sc] ||= { frames: 0, callsMax: 0, trisMax: 0, ms: [] }); s.frames++; s.callsMax = Math.max(s.callsMax, c); s.trisMax = Math.max(s.trisMax, tr); s.ms.push(ms); }
-      for (const s of Object.values(S)) { const a = s.ms.sort((x, y) => x - y); s.msMed = +a[a.length >> 1].toFixed(1); s.msP99 = +a[Math.floor(a.length * 0.99)].toFixed(1); delete s.ms; s.callsStereo = s.callsMax * 2; s.trisStereo = s.trisMax * 2; }
-      return S;
+      for (const s of Object.values(S)) if (s.ms) { const a = s.ms.sort((x, y) => x - y); s.msMed = +a[a.length >> 1].toFixed(1); s.msP99 = +a[Math.floor(a.length * 0.99)].toFixed(1); delete s.ms; s.callsStereo = s.callsMax * 2; s.trisStereo = s.trisMax * 2; }
+      S.spikes = spikes; return S;
     }, st);
     console.log(st, JSON.stringify(res.stages[st]));
   }

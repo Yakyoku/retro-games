@@ -1,7 +1,7 @@
 // 「性能・安定性」VR（Quest 3）の描画の量を実機なしで測る: R.vrSim = true（VR と同じ設定）で全 7 面を自動操縦で
 // 頭からボス撃破まで進め、3 tick に 1 回描いて、1 回の描画の描画呼び出し数・三角形数（renderer.info）と、描画の JS の時間を記録する。
 // VR は左右の目で 2 回描く（three.js はマルチビューを使わない）ので、2 倍して Meta の Quest 3 の目安と比べる:
-//   描画呼び出し 200〜300（混んだ場面の目安）、三角形 130 万〜180 万（Quest 3 / 3S）。72Hz の 1 フレーム 13.9ms。
+//   （時間はソフトウェアの GPU の待ちを除いた JS の時間）描画呼び出し 200〜300（混んだ場面の目安）、三角形 130 万〜180 万（Quest 3 / 3S）。72Hz の 1 フレーム 13.9ms。
 // 使い方: （リポジトリのルートでビルド後）node tests/xrbudget.browser.cjs <出力 json>
 const { chromium } = require('playwright'); const route = require('./serve.cjs'); const fs = require('fs'); const path = require('path');
 const OUT = process.argv[2];
@@ -19,7 +19,9 @@ const OUT = process.argv[2];
       __ow.startGame('practice', st, 'normal'); const g = __ow.game; g.debug.invincible = true; __ow.paused = true;
       const rows = [], spikes = []; let progs = R.renderer.info.programs.length;
       R.renderer.info.autoReset = false;
-      const frame = (scene) => { t += 1 / 20; R.renderer.info.reset(); const a = performance.now(); R.render(g, 1, t); const ms = performance.now() - a; const i = R.renderer.info.render; rows.push([scene, i.calls, i.triangles, ms]); const np = R.renderer.info.programs.length; if (ms > 50 || np > progs) spikes.push({ scene, frame: rows.length, ms: Math.round(ms), newPrograms: np - progs, names: R.renderer.info.programs.slice(progs).map((p) => p.name + ':' + String(p.cacheKey).slice(0, 60)), programs: np, tick: g.stageTick, boss: !!g.boss }); progs = np; };
+      const gl = R.renderer.getContext();
+      // ソフトウェアの GPU は描くのが遅く、間を空けずに描かせると命令がたまって投げる側が待たされる（実機にはない待ち）。毎回先に描き終わるのを待ってから、ゲームの JS の時間だけを測る
+      const frame = (scene) => { t += 1 / 20; gl.finish(); R.renderer.info.reset(); const a = performance.now(); R.render(g, 1, t); const ms = performance.now() - a; const i = R.renderer.info.render; rows.push([scene, i.calls, i.triangles, ms]); const np = R.renderer.info.programs.length; if (ms > 50 || np > progs) spikes.push({ scene, frame: rows.length, ms: Math.round(ms), newPrograms: np - progs, names: R.renderer.info.programs.slice(progs).map((p) => p.name + ':' + String(p.cacheKey).slice(0, 60)), programs: np, tick: g.stageTick, boss: !!g.boss }); progs = np; };
       const run = (n, scene, inp) => { for (let k = 0; k < n; k++) { g.tick(inp ? inp() : botInput(g)); __ow.handleEvents(g.drainEvents()); if (k % 3 === 2) frame(scene); } };
       let n = 0; while (!g.boss && n < 9000) { run(3, '道中'); n += 3; }
       run(900, 'ボス戦'); g.debugKillBoss?.(); run(300, '撃破', () => ({}));

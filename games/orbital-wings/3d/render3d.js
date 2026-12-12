@@ -252,6 +252,24 @@ export class Render3D {
     this.pn = 0; this.bossBoom = null;
     this.stoneTint = hex('#' + _c.set(pal.ground[1]).lerp(new THREE.Color('#ffffff'), 0.3).getHexString());   // 壊せる石材に掛ける面の色
     this.envSetStage?.(stage, game);            // 環境の面ごとの作り直し（env3d.js）
+    this.warmPrograms();
+  }
+  // シェーダーの先作り（12/12）: 面の途中で初めて出るモデル（uv のある形・ない形）のシェーダーが、出た瞬間に作られて
+  // 1 フレームが引っかかっていた（tests/xrbudget.browser.cjs、第 1 面の 1023・2706 tick）。面の組み立ての直後に、
+  // 材質ごとに uv あり・なしの小さな形と、いま隠れている物も一時的に見せて、まとめて作っておく（Quest では作るのがもっと遅い）
+  warmPrograms() {
+    try {
+      const tmp = [], hid = [];
+      for (const k of KINDS) for (const uv of [false, true]) {
+        const geo = new THREE.BoxGeometry(0.01, 0.01, 0.01); if (!uv) geo.deleteAttribute('uv');
+        const m = new THREE.InstancedMesh(geo, this.pbr[k], 1); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(3), 3); m.frustumCulled = false;
+        this.vol.add(m); tmp.push(m);
+      }
+      this.scene.traverse((o) => { if (!o.visible) { o.visible = true; hid.push(o); } });
+      this.renderer.compile(this.scene, this.camera);
+      for (const o of hid) o.visible = false;
+      for (const m of tmp) { this.vol.remove(m); m.geometry.dispose(); m.dispose?.(); }
+    } catch (e) { console.warn('warm', e); }
   }
 
   onEvent(ev, g, demo) {

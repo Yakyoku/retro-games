@@ -1,0 +1,32 @@
+{
+ "at": "2026-12-12T00:26:28.578Z",
+ "axis": "controls",
+ "pass": true,
+ "results": [
+  {
+   "name": "指: 左右の指で赤・青が別々に動く・離すと止まる・一時停止のボタン（3 つの画面）",
+   "pass": true,
+   "detail": "3 画面・問題 0"
+  },
+  {
+   "name": "画面を回しても盤・HUD・指の割り当てが合う（2D・3D）",
+   "pass": true,
+   "detail": "6 通り・問題 0"
+  },
+  {
+   "name": "メニューの全項目を指で押した後・戻った後の食い違い 0",
+   "pass": true,
+   "detail": "問題 0"
+  },
+  {
+   "name": "VR のメニューの行・送りの帯が 2.0 度以上（レーザーで狙える）",
+   "pass": true,
+   "detail": "264 通り・問題 0"
+  },
+  {
+   "name": "試験 core・key-capture・key-name・key-help・keys-sub・pad-disconnect・slider-edge・haptics・turn・menu-refresh",
+   "pass": true,
+   "detail": "合格"
+  }
+ ]
+}

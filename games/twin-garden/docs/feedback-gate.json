@@ -1,0 +1,22 @@
+{
+ "at": "2026-12-12T00:23:41.317Z",
+ "axis": "feedback",
+ "pass": true,
+ "results": [
+  {
+   "name": "2D: 共通コアのイベント 21 種すべてに画面の反応（盤の 0.15% 以上・雑音の 4 倍）",
+   "pass": true,
+   "detail": "21 種・問題 0"
+  },
+  {
+   "name": "3D: 同じ 21 種すべてに画面の反応（0.15% 以上・雑音の 3 倍）",
+   "pass": true,
+   "detail": "21 種・問題 0"
+  },
+  {
+   "name": "試験 feedback・audio-events・haptics・new-best・hop・hurt",
+   "pass": true,
+   "detail": "合格"
+  }
+ ]
+}

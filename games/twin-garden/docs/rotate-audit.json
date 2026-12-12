@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-10T09:11:08.900Z",
+  "at": "2026-12-12T00:25:11.139Z",
   "problems": 0,
   "cases": [
     {
@@ -167,8 +167,8 @@
         ],
         "screen": "play"
       },
-      "redDx": -2.43,
-      "blueDx": 2.43,
+      "redDx": -2.38,
+      "blueDx": 2.38,
       "movedAfterRotateHeld": 0,
       "errs": [],
       "problems": []

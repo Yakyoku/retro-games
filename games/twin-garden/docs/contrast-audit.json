@@ -12,7 +12,7 @@
   "w": 375,
   "h": 667,
   "scene": "メニュー:difficulty",
-  "texts": 42,
+  "texts": 40,
   "issues": []
  },
  {
@@ -44,7 +44,7 @@
   "w": 375,
   "h": 667,
   "scene": "メニュー:records",
-  "texts": 49,
+  "texts": 47,
   "issues": []
  },
  {
@@ -84,7 +84,7 @@
   "w": 375,
   "h": 667,
   "scene": "一時停止",
-  "texts": 50,
+  "texts": 52,
   "issues": []
  },
  {
@@ -100,7 +100,7 @@
   "w": 1280,
   "h": 800,
   "scene": "メニュー:difficulty",
-  "texts": 42,
+  "texts": 40,
   "issues": []
  },
  {
@@ -108,7 +108,7 @@
   "w": 1280,
   "h": 800,
   "scene": "メニュー:practice",
-  "texts": 113,
+  "texts": 117,
   "issues": []
  },
  {
@@ -132,7 +132,7 @@
   "w": 1280,
   "h": 800,
   "scene": "メニュー:records",
-  "texts": 49,
+  "texts": 47,
   "issues": []
  },
  {
@@ -140,7 +140,7 @@
   "w": 1280,
   "h": 800,
   "scene": "メニュー:howto",
-  "texts": 196,
+  "texts": 194,
   "issues": []
  },
  {
@@ -172,7 +172,7 @@
   "w": 1280,
   "h": 800,
   "scene": "一時停止",
-  "texts": 50,
+  "texts": 52,
   "issues": []
  }
 ]

@@ -1,5 +1,5 @@
 {
- "at": "2026-12-09T21:39:43.835Z",
+ "at": "2026-12-12T00:23:40.595Z",
  "issues": 0,
  "errors": [],
  "elsewhere": {
@@ -18,9 +18,9 @@
   {
    "type": "capture",
    "stage": 1,
-   "changed": 1768,
-   "noise": 218,
-   "rate": 0.691,
+   "changed": 1831,
+   "noise": 343,
+   "rate": 0.715,
    "at": 0.48,
    "ok": true
   },
@@ -36,18 +36,18 @@
   {
    "type": "hint",
    "stage": 1,
-   "changed": 14263,
+   "changed": 14294,
    "noise": 0,
-   "rate": 5.571,
+   "rate": 5.584,
    "at": 0.48,
    "ok": true
   },
   {
    "type": "miss",
    "stage": 1,
-   "changed": 1407,
+   "changed": 1405,
    "noise": 0,
-   "rate": 0.55,
+   "rate": 0.549,
    "at": 0.48,
    "ok": true
   },
@@ -63,10 +63,10 @@
   {
    "type": "plant",
    "stage": 1,
-   "changed": 528,
-   "noise": 0,
-   "rate": 0.206,
-   "at": 0.96,
+   "changed": 535,
+   "noise": 14,
+   "rate": 0.209,
+   "at": 0.48,
    "ok": true
   },
   {
@@ -76,27 +76,27 @@
   {
    "type": "tangleHint",
    "stage": 1,
-   "changed": 2102,
+   "changed": 2104,
    "noise": 0,
-   "rate": 0.821,
+   "rate": 0.822,
    "at": 0.96,
    "ok": true
   },
   {
    "type": "untangle",
    "stage": 1,
-   "changed": 1267,
+   "changed": 1265,
    "noise": 0,
-   "rate": 0.495,
+   "rate": 0.494,
    "at": 0.48,
    "ok": true
   },
   {
    "type": "huddle",
    "stage": 1,
-   "changed": 1404,
+   "changed": 1405,
    "noise": 0,
-   "rate": 0.548,
+   "rate": 0.549,
    "at": 0.48,
    "ok": true
   },
@@ -112,9 +112,9 @@
   {
    "type": "chain",
    "stage": 1,
-   "changed": 1312,
+   "changed": 1316,
    "noise": 0,
-   "rate": 0.513,
+   "rate": 0.514,
    "at": 0.96,
    "ok": true
   },
@@ -139,25 +139,25 @@
   {
    "type": "unfreeze",
    "stage": 9,
-   "changed": 525,
+   "changed": 519,
    "noise": 0,
-   "rate": 0.205,
+   "rate": 0.203,
    "at": 0.96,
    "ok": true
   },
   {
    "type": "powerEnd",
    "stage": 1,
-   "changed": 1218,
+   "changed": 1216,
    "noise": 0,
-   "rate": 0.476,
+   "rate": 0.475,
    "at": 0.96,
    "ok": true
   },
   {
    "type": "hurry",
    "stage": 1,
-   "changed": 962,
+   "changed": 963,
    "noise": 0,
    "rate": 0.376,
    "at": 0.96,
@@ -175,9 +175,9 @@
   {
    "type": "bonusHit",
    "stage": 1,
-   "changed": 975,
+   "changed": 973,
    "noise": 0,
-   "rate": 0.381,
+   "rate": 0.38,
    "at": 0.96,
    "ok": true
   },

@@ -1,9 +1,9 @@
 {
- "at": "2026-12-11T23:13:34.451Z",
+ "at": "2026-12-12T00:38:03.917Z",
  "limits": {
   "calls": 400
  },
- "worst": 376,
+ "worst": 378,
  "rows": [
   {
    "stage": 1,
@@ -14,80 +14,80 @@
   },
   {
    "stage": 2,
-   "frames": 3,
+   "frames": 5,
    "calls": 267,
    "tris": 176672,
    "meshes": 247
   },
   {
    "stage": 3,
-   "frames": 4,
+   "frames": 5,
    "calls": 261,
    "tris": 169962,
    "meshes": 242
   },
   {
    "stage": 4,
-   "frames": 5,
+   "frames": 4,
    "calls": 270,
    "tris": 178570,
    "meshes": 249
   },
   {
    "stage": 5,
-   "frames": 2,
-   "calls": 321,
-   "tris": 194386,
-   "meshes": 299
+   "frames": 1,
+   "calls": 322,
+   "tris": 195338,
+   "meshes": 300
   },
   {
    "stage": 6,
-   "frames": 3,
-   "calls": 318,
-   "tris": 191924,
-   "meshes": 297
+   "frames": 5,
+   "calls": 319,
+   "tris": 192876,
+   "meshes": 298
   },
   {
    "stage": 7,
-   "frames": 2,
-   "calls": 312,
-   "tris": 186618,
-   "meshes": 292
+   "frames": 5,
+   "calls": 313,
+   "tris": 187570,
+   "meshes": 293
   },
   {
    "stage": 8,
    "frames": 4,
-   "calls": 336,
-   "tris": 200280,
-   "meshes": 313
+   "calls": 337,
+   "tris": 201232,
+   "meshes": 314
   },
   {
    "stage": 9,
-   "frames": 1,
-   "calls": 376,
-   "tris": 230954,
-   "meshes": 346
+   "frames": 3,
+   "calls": 378,
+   "tris": 232858,
+   "meshes": 348
   },
   {
    "stage": 10,
-   "frames": 3,
-   "calls": 353,
-   "tris": 221890,
-   "meshes": 327
+   "frames": 4,
+   "calls": 355,
+   "tris": 223794,
+   "meshes": 329
   },
   {
    "stage": 11,
    "frames": 4,
-   "calls": 353,
-   "tris": 219432,
-   "meshes": 328
+   "calls": 355,
+   "tris": 221336,
+   "meshes": 330
   },
   {
    "stage": 12,
-   "frames": 2,
-   "calls": 373,
-   "tris": 226820,
-   "meshes": 344
+   "frames": 4,
+   "calls": 375,
+   "tris": 228724,
+   "meshes": 346
   }
  ],
  "errors": []

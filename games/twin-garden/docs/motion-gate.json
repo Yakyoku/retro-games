@@ -1,0 +1,27 @@
+{
+ "at": "2026-12-12T00:44:45.527Z",
+ "axis": "motion",
+ "pass": true,
+ "results": [
+  {
+   "name": "2D: CPU 1・4・8 倍遅くしても速さ・揺れ・傾きの時間が同じ（差 50ms 以内）",
+   "pass": true,
+   "detail": "1倍 60fps 揺れ 300ms 傾き 767ms・4倍 57.9fps 揺れ 317ms 傾き 767ms・8倍 23.3fps 揺れ 267ms 傾き 733ms"
+  },
+  {
+   "name": "3D: CPU 1・4 倍でも前傾が同じ（差 0.02rad 以内）・静まる",
+   "pass": true,
+   "detail": "1倍 前傾 0.175・静まる 683ms・4倍 前傾 0.175・静まる 700ms"
+  },
+  {
+   "name": "跳ね・ミスで画面の外に出ない",
+   "pass": true,
+   "detail": "50 場面・問題 0"
+  },
+  {
+   "name": "試験 continuity・turn・wobble・gait・hop・hurt・bump・idle・react・persona・gaze・mouth・crowd・fright・audio-events・feedback",
+   "pass": true,
+   "detail": "合格"
+  }
+ ]
+}

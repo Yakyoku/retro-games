@@ -49,7 +49,7 @@ const AXES = {
   ],
   visual2d: [
     audit('色の見分け（2D の画素、色覚 3 型を含む）', 'tools/color-audit.mjs', 'color-audit.json', seenJudge),
-    audit('自機が跳ねても・ミスしても画面と HUD の外に出ない（5 つの画面の大きさ）', 'tools/frame-audit.mjs', 'motion/frame-audit.json', (d) => ({ pass: d.problems === 0 && d.errs.length === 0, detail: `問題 ${d.problems}` })),
+    audit('自機が跳ねても・ミスしても画面と HUD の外に出ない（5 つの画面の大きさ）', 'tools/frame-audit.mjs', 'motion/frame-audit.json', (d) => ({ pass: cnt(d.problems) === 0 && d.errs.length === 0 && d.summary.cases >= 50, detail: `${d.summary.cases} 場面・問題 ${cnt(d.problems)}・最小の余り ${d.summary.minMarginPx}px` })),
     audit('キャラクターの大きさの順が 2D・3D で同じ', 'tools/size-audit-2d.mjs', 'motion/sizes-2d.json', (d) => { const r = d.rows.filter((x) => x.ratioToRed2d != null && x.ratioToRed3d != null); const o2 = r.slice().sort((a, b) => a.ratioToRed2d - b.ratioToRed2d).map((x) => x.name).join(), o3 = r.slice().sort((a, b) => a.ratioToRed3d - b.ratioToRed3d).map((x) => x.name).join(); return { pass: o2 === o3, detail: o2 }; }),
     audit('2D の画面の文字（85 場面）', 'tools/ui-audit.mjs', 'ui-audit.json', (d) => ({ pass: issuesOf(d) === 0, detail: `${d.length} 場面・問題 ${issuesOf(d)}` })),
     tests(['frame', 'compat', 'title-face']),
@@ -68,9 +68,9 @@ const AXES = {
     tests(['title-face', 'canvas-face', 'new-best', 'mouth', 'blink', 'idle', 'fright', 'gaze', 'hop', 'persona']),
   ],
   motion: [
-    audit('2D: CPU 1・4・8 倍遅くしても速さ・揺れ・傾きの時間が同じ（差 50ms 以内）', 'tools/lowspec-audit.mjs', 'lowspec-audit.json', (d) => { const r = d.runs, base = r[0]; const ok = r.every((x) => x.errors.length === 0 && Math.abs(x.speedUnitsPerSec - base.speedUnitsPerSec) < 0.05 && Math.abs(x.wobbleSettleMs - base.wobbleSettleMs) <= 50 && Math.abs(x.leanSettleMs - base.leanSettleMs) <= 50); return { pass: ok, detail: r.map((x) => `${x.cpuSlowdown}倍 ${x.fps}fps 揺れ ${x.wobbleSettleMs}ms 傾き ${x.leanSettleMs}ms`).join('・') }; }),
+    audit('2D: CPU 1・4・8 倍遅くしても速さ・揺れ・傾きの時間が同じ（差 50ms 以内）', 'tools/lowspec-audit.mjs', 'lowspec-audit.json', (d) => { const r = d.runs, base = r[0]; const ok = r.every((x) => x.errors.length === 0 && x.wobbleSettleMs != null && x.leanSettleMs != null && Math.abs(x.speedUnitsPerSec - base.speedUnitsPerSec) < 0.05 && Math.abs(x.wobbleSettleMs - base.wobbleSettleMs) <= 50 && Math.abs(x.leanSettleMs - base.leanSettleMs) <= 50); return { pass: ok, detail: r.map((x) => `${x.cpuSlowdown}倍 ${x.fps}fps 揺れ ${x.wobbleSettleMs}ms 傾き ${x.leanSettleMs}ms`).join('・') }; }),
     audit('3D: CPU 1・4 倍でも前傾が同じ（差 0.02rad 以内）・静まる', 'tools/lowspec-audit-3d.mjs', 'lowspec-audit-3d.json', (d) => { const r = d.runs; const ok = r.every((x) => Math.abs(x.leanMoving - r[0].leanMoving) <= 0.02 && x.settleMs < 1500); return { pass: ok, detail: r.map((x) => `${x.cpuSlowdown}倍 前傾 ${x.leanMoving}・静まる ${x.settleMs}ms`).join('・') }; }),
-    audit('跳ね・ミスで画面の外に出ない', 'tools/frame-audit.mjs', 'motion/frame-audit.json', (d) => ({ pass: d.problems === 0, detail: `問題 ${d.problems}` })),
+    audit('跳ね・ミスで画面の外に出ない', 'tools/frame-audit.mjs', 'motion/frame-audit.json', (d) => ({ pass: cnt(d.problems) === 0 && d.summary.cases >= 50, detail: `${d.summary.cases} 場面・問題 ${cnt(d.problems)}` })),
     tests(['continuity', 'turn', 'wobble', 'gait', 'hop', 'hurt', 'bump', 'idle', 'react', 'persona', 'gaze', 'mouth', 'crowd', 'fright', 'audio-events', 'feedback']),
   ],
 };

@@ -35,11 +35,12 @@ for (const rate of [1, 4, 8]) {
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   const mv = log.filter((q) => q.key === 'D'), st = log.slice(log.findIndex((q, i) => i > 0 && q.key === '' && log[i - 1].key === 'D'));
   const dts = log.slice(1).map((q, i) => q.ts - log[i].ts).sort((a, b) => a - b);
+  // 頭の飾りの静まり: 改善 102 で春の風（最大 0.07rad）を足したので、0.02 ではなく「風の分＋0.02」以内に入るまで
   // 進む速さ: 押している間の中ほど（最初と最後の 0.2 秒を除く）
   const mid = mv.filter((q) => q.ts > mv[0].ts + 200 && q.ts < mv.at(-1).ts - 200);
   const speed = mid.length > 1 ? (mid.at(-1).x - mid[0].x) / ((mid.at(-1).ts - mid[0].ts) / 1000) : null;
   const settle = (key, th) => { const j = st.findIndex((q, i) => st.slice(i).every((p) => Math.abs(p[key]) < th)); return j < 0 ? null : Math.round(st[j].ts - st[0].ts); };
-  out.runs.push({ cpuSlowdown: rate, frames: log.length, fps: +((log.length - 1) / ((log.at(-1).ts - log[0].ts) / 1000)).toFixed(1), frameMsP50: +dts[Math.floor(dts.length * 0.5)].toFixed(1), frameMsP95: +dts[Math.floor(dts.length * 0.95)].toFixed(1), speedUnitsPerSec: speed && +speed.toFixed(2), wobbleSettleMs: settle('wob', 0.02), leanSettleMs: settle('lean', 0.01), leanStopPeak: +Math.max(...st.slice(0, 20).map((q) => q.lean)).toFixed(3), errors: errs });
+  out.runs.push({ cpuSlowdown: rate, frames: log.length, fps: +((log.length - 1) / ((log.at(-1).ts - log[0].ts) / 1000)).toFixed(1), frameMsP50: +dts[Math.floor(dts.length * 0.5)].toFixed(1), frameMsP95: +dts[Math.floor(dts.length * 0.95)].toFixed(1), speedUnitsPerSec: speed && +speed.toFixed(2), wobbleSettleMs: settle('wob', 0.09), leanSettleMs: settle('lean', 0.01), leanStopPeak: +Math.max(...st.slice(0, 20).map((q) => q.lean)).toFixed(3), errors: errs });
   console.log(JSON.stringify(out.runs.at(-1)));
   await ctx.close();
 }

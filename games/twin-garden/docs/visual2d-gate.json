@@ -1,0 +1,32 @@
+{
+ "at": "2026-12-12T00:43:27.118Z",
+ "axis": "visual2d",
+ "pass": true,
+ "results": [
+  {
+   "name": "色の見分け（2D の画素、色覚 3 型を含む）",
+   "pass": true,
+   "detail": "見分けの最小 15.7（見分け:敵と背景・夕暮れ・P）・赤と青 58.7"
+  },
+  {
+   "name": "自機が跳ねても・ミスしても画面と HUD の外に出ない（5 つの画面の大きさ）",
+   "pass": true,
+   "detail": "50 場面・問題 0・最小の余り 4px"
+  },
+  {
+   "name": "キャラクターの大きさの順が 2D・3D で同じ",
+   "pass": true,
+   "detail": "キノコの子,トゲムシ,イガ火,ソラ,アカネ"
+  },
+  {
+   "name": "2D の画面の文字（85 場面）",
+   "pass": true,
+   "detail": "85 場面・問題 0"
+  },
+  {
+   "name": "試験 frame・compat・title-face",
+   "pass": true,
+   "detail": "合格"
+  }
+ ]
+}

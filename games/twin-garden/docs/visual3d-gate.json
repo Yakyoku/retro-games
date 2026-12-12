@@ -1,0 +1,37 @@
+{
+ "at": "2026-12-12T00:39:50.882Z",
+ "axis": "visual3d",
+ "pass": true,
+ "results": [
+  {
+   "name": "色の見分け（3D の画素、色覚 3 型を含む）",
+   "pass": true,
+   "detail": "見分けの最小 14.6（見分け:トゲムシと地面・月夜・T）・赤と青 55.8"
+  },
+  {
+   "name": "描画の呼び出し 全 12 面で 400／フレーム以下",
+   "pass": true,
+   "detail": "最大 378"
+  },
+  {
+   "name": "遊ぶカメラで表情 8 種が見分けられる（3D）",
+   "pass": true,
+   "detail": "問題 0"
+  },
+  {
+   "name": "画面を回しても庭の四隅が画面に収まる",
+   "pass": true,
+   "detail": "6 通り・問題 0"
+  },
+  {
+   "name": "VR の浮かぶ文字・板が読める大きさ",
+   "pass": true,
+   "detail": "264 通り・問題 0"
+  },
+  {
+   "name": "試験 parts-budget・canvas-face",
+   "pass": true,
+   "detail": "合格"
+  }
+ ]
+}

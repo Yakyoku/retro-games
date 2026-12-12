@@ -1,5 +1,5 @@
 {
- "at": "2026-12-11T22:26:12.902Z",
+ "at": "2026-12-11T23:54:00.704Z",
  "latency": {
   "presses": 8,
   "jumps": 8,
@@ -481,7 +481,7 @@
    "shown": true,
    "minSide": 46,
    "minFont": 12,
-   "heroPx": 39,
+   "heroPx": 38,
    "inside": true,
    "overlap": [],
    "rects": {
@@ -519,7 +519,7 @@
    "shown": true,
    "minSide": 46,
    "minFont": 12,
-   "heroPx": 39,
+   "heroPx": 38,
    "inside": true,
    "overlap": [],
    "rects": {
@@ -557,7 +557,7 @@
    "shown": true,
    "minSide": 47,
    "minFont": 12,
-   "heroPx": 39,
+   "heroPx": 38,
    "inside": true,
    "overlap": [],
    "rects": {
@@ -595,7 +595,7 @@
    "shown": true,
    "minSide": 47,
    "minFont": 12,
-   "heroPx": 39,
+   "heroPx": 38,
    "inside": true,
    "overlap": [],
    "rects": {
@@ -633,7 +633,7 @@
    "shown": true,
    "minSide": 58,
    "minFont": 13.1892,
-   "heroPx": 39,
+   "heroPx": 38,
    "inside": true,
    "overlap": [],
    "rects": {
@@ -671,7 +671,7 @@
    "shown": true,
    "minSide": 58,
    "minFont": 13.1892,
-   "heroPx": 39,
+   "heroPx": 38,
    "inside": true,
    "overlap": [],
    "rects": {

@@ -64,6 +64,8 @@ const jumps0 = await ev(() => window.__game.run.g.stats.jumps);
 await press('right', 'a-button', 300);
 // 画面が重いと 1 フレームが長く、上昇中のフレームを見逃すことがあるので、跳んだ回数（論理の記録）でも確かめる
 await until((j0) => window.__air || window.__game.run.g.stats.jumps > j0, 4000, jumps0);
+// verify の中など機械が重いと、XR の 1 フレームが 0.3 秒を超えて押したのを取りこぼすことがある（単体では毎回跳ぶ）。跳んでいなければ 0.6 秒押してもう一度
+if (!(await ev((j0) => window.__air || window.__game.run.g.stats.jumps > j0, jumps0))) { await until(() => window.__game.run.g.player.state === 'ground', 5000); await press('right', 'a-button', 600); await until((j0) => window.__air || window.__game.run.g.stats.jumps > j0, 4000, jumps0); }
 step('右 A でジャンプ', await ev((j0) => window.__air || window.__game.run.g.stats.jumps > j0, jumps0));
 
 // 面の始めの大きな札が消えたあと、視界の外のゴンザ・ミナの向きを視界の縁の小さな札で示す（正面 -z からは横と頭上にいる）

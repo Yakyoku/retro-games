@@ -100,6 +100,9 @@ let hudFracV = 0, hudFracAt = -1;
 function hudFrac() {
   const now = performance.now(); if (now - hudFracAt < 500) return hudFracV; hudFracAt = now;
   const hud = document.getElementById('hud'); let f = 0;
+  // 札（チュートリアル・練習など）は得点の列のすぐ下に置く（狭い画面で得点の列が 2 段に折り返すと、決めた高さの札が 2 段目に重なったため。ui-audit で検出）
+  const row = hud && hud.querySelector('.hud-row.top'), tags = hud && hud.querySelector('.hud-tags');
+  if (row && tags) { const rb = row.getBoundingClientRect(); if (rb.height > 0) tags.style.top = Math.round(rb.bottom + 6) + 'px'; }
   if (hud && getComputedStyle(hud).display !== 'none') for (const el of hud.querySelectorAll('.hud-row.top, .hud-tags')) { const r = el.getBoundingClientRect(); if (r.height > 0 && r.width > 0) f = Math.max(f, (r.bottom + 6) / innerHeight); }
   hudFracV = Math.min(0.25, f);
   // HUD の帯（得点の列と札の下まで）を暗く敷く。帯の後ろは「見える範囲の外」なので、半分隠れたゴンザ・ミナが HUD とまざって見えないように
@@ -164,7 +167,8 @@ function fitCamera(dt = 0) {
   const aspect = innerWidth / innerHeight;
   const topPad = 2.0, bot = 1.0, side = 1.2;
   let follow = false;
-  try { follow = S.camera2d !== 'all' && !!run && !run.g.stage.tutorial && screenName !== 'title'; } catch { /* 起動直後（状態の宣言より前）は全体表示 */ }
+  // チュートリアルは全体表示。ただし縦長の画面では、全体表示だと主人公が 10px ほどで下半分が黒く余るので、追従（幅 10m に寄る）にする（ui-audit で検出）
+  try { follow = S.camera2d !== 'all' && !!run && (!run.g.stage.tutorial || aspect < 0.8) && screenName !== 'title'; } catch { /* 起動直後（状態の宣言より前）は全体表示 */ }
   let vw = W + side * 2, vh = follow ? 11 + topPad : H + topPad + bot;
   if (vw / vh < aspect) vw = vh * aspect; else vh = vw / aspect;
   // 縦長の画面（iPhone 縦など）で「追従」のときは、面の幅全体ではなく約 10.5m の幅を映し、主人公の左右の位置も追う

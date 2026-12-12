@@ -8,6 +8,7 @@ export class MenuView {
   set(items, sel = 0) {
     this.items = items; this.sel = Math.max(0, Math.min(items.length - 1, sel));
     while (this.items[this.sel] && this.items[this.sel].disabled && this.sel < this.items.length - 1) this.sel++;
+    this.lastSel = this.sel;
     this.render(true);
   }
   render(force = false) {
@@ -42,6 +43,16 @@ export class MenuView {
       });
       this.ul.appendChild(li);
     });
+    // キー・パッドで選んだ行が、スクロールする箱（.panel-box）の見える範囲の外なら、その行が見える所まで箱だけをスクロールする
+    // （小さな画面の設定・遊び方で、下の行を選んでも画面の外のままだった。ui-audit で検出）。ページ自体は動かさない
+    const s = this.ul.querySelector('li.sel'), box = this.ul.closest('.panel-box');
+    // 開いた直後は動かさない（遊び方などで本文の頭が見えるように）。選びなおしたときだけ
+    const moved = this.sel !== this.lastSel; this.lastSel = this.sel;
+    if (moved && s && box && box.scrollHeight > box.clientHeight) {
+      const b = box.getBoundingClientRect(), r = s.getBoundingClientRect(), pad = 8;
+      if (r.top < b.top + pad) box.scrollTop -= b.top + pad - r.top;
+      else if (r.bottom > b.bottom - pad) box.scrollTop += r.bottom - (b.bottom - pad);
+    }
   }
   move(d) {
     if (!this.items.length) return;

@@ -1,0 +1,246 @@
+{
+ "at": "2026-12-12T00:01:01.168Z",
+ "cases": [
+  {
+   "view": "PC 横",
+   "screen": "title",
+   "issues": [],
+   "minFont": 14.6,
+   "band": {
+    "top": 0,
+    "bottom": 0
+   }
+  },
+  {
+   "view": "PC 横",
+   "screen": "mode",
+   "issues": [],
+   "minFont": 14.6,
+   "band": {
+    "top": 0,
+    "bottom": 0
+   }
+  },
+  {
+   "view": "PC 横",
+   "screen": "settings",
+   "issues": [],
+   "minFont": 14.6,
+   "band": {
+    "top": 0,
+    "bottom": 0
+   }
+  },
+  {
+   "view": "PC 横",
+   "screen": "help",
+   "issues": [],
+   "minFont": 13.1,
+   "band": {
+    "top": 0,
+    "bottom": 0
+   }
+  },
+  {
+   "view": "PC 横",
+   "screen": "chars",
+   "issues": [],
+   "minFont": 14.1,
+   "band": {
+    "top": 0,
+    "bottom": 0
+   }
+  },
+  {
+   "view": "PC 横",
+   "screen": "tutorial",
+   "issues": [],
+   "minFont": 12,
+   "band": {
+    "top": 0,
+    "bottom": 0
+   }
+  },
+  {
+   "view": "PC 横",
+   "screen": "play",
+   "issues": [],
+   "minFont": 12,
+   "band": {
+    "top": 0,
+    "bottom": 0
+   }
+  },
+  {
+   "view": "PC 横",
+   "screen": "pause",
+   "issues": [],
+   "minFont": 12,
+   "band": {
+    "top": 0,
+    "bottom": 0
+   }
+  },
+  {
+   "view": "iPhone 縦",
+   "screen": "title",
+   "issues": [],
+   "minFont": 12,
+   "band": {
+    "top": 0,
+    "bottom": 0
+   }
+  },
+  {
+   "view": "iPhone 縦",
+   "screen": "mode",
+   "issues": [],
+   "minFont": 12,
+   "band": {
+    "top": 0,
+    "bottom": 0
+   }
+  },
+  {
+   "view": "iPhone 縦",
+   "screen": "settings",
+   "issues": [],
+   "minFont": 12,
+   "band": {
+    "top": 0,
+    "bottom": 0
+   }
+  },
+  {
+   "view": "iPhone 縦",
+   "screen": "help",
+   "issues": [],
+   "minFont": 12,
+   "band": {
+    "top": 0,
+    "bottom": 0
+   }
+  },
+  {
+   "view": "iPhone 縦",
+   "screen": "chars",
+   "issues": [],
+   "minFont": 12,
+   "band": {
+    "top": 0,
+    "bottom": 0
+   }
+  },
+  {
+   "view": "iPhone 縦",
+   "screen": "tutorial",
+   "issues": [],
+   "minFont": 12,
+   "band": {
+    "top": 0,
+    "bottom": 0
+   }
+  },
+  {
+   "view": "iPhone 縦",
+   "screen": "play",
+   "issues": [],
+   "minFont": 12,
+   "band": {
+    "top": 0,
+    "bottom": 0
+   }
+  },
+  {
+   "view": "iPhone 縦",
+   "screen": "pause",
+   "issues": [],
+   "minFont": 12,
+   "band": {
+    "top": 0,
+    "bottom": 0
+   }
+  },
+  {
+   "view": "iPhone 横",
+   "screen": "title",
+   "issues": [],
+   "minFont": 12,
+   "band": {
+    "top": 0,
+    "bottom": 0
+   }
+  },
+  {
+   "view": "iPhone 横",
+   "screen": "mode",
+   "issues": [],
+   "minFont": 12,
+   "band": {
+    "top": 0,
+    "bottom": 0
+   }
+  },
+  {
+   "view": "iPhone 横",
+   "screen": "settings",
+   "issues": [],
+   "minFont": 12,
+   "band": {
+    "top": 0,
+    "bottom": 0
+   }
+  },
+  {
+   "view": "iPhone 横",
+   "screen": "help",
+   "issues": [],
+   "minFont": 12,
+   "band": {
+    "top": 0,
+    "bottom": 0
+   }
+  },
+  {
+   "view": "iPhone 横",
+   "screen": "chars",
+   "issues": [],
+   "minFont": 12,
+   "band": {
+    "top": 0,
+    "bottom": 0
+   }
+  },
+  {
+   "view": "iPhone 横",
+   "screen": "tutorial",
+   "issues": [],
+   "minFont": 12,
+   "band": {
+    "top": 0,
+    "bottom": 0
+   }
+  },
+  {
+   "view": "iPhone 横",
+   "screen": "play",
+   "issues": [],
+   "minFont": 12,
+   "band": {
+    "top": 0,
+    "bottom": 0
+   }
+  },
+  {
+   "view": "iPhone 横",
+   "screen": "pause",
+   "issues": [],
+   "minFont": 12,
+   "band": {
+    "top": 0,
+    "bottom": 0
+   }
+  }
+ ],
+ "ok": true
+}

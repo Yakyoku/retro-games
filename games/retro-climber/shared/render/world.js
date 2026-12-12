@@ -227,8 +227,9 @@ export class World {
     for (let y = 1; y < H; y += 3) for (const x of [-0.55, W + 0.55]) parts.push(placed(new THREE.BoxGeometry(0.06, 2.4, 0.06), M4(x, y + 1.2, -0.85, 0.9)));
     const cols = new THREE.Mesh(mergeGeometries(parts.map((q) => q.toNonIndexed())), colM); cols.castShadow = cols.receiveShadow = true; this.static.add(cols);
     // 地面（舞台の下へ広い土台）
-    const ground = new THREE.Mesh(new THREE.BoxGeometry(W + 40, 0.6, 30), sm('earth', { color: 0x6d6457, map: T.paint, normalMap: T.paintN, roughness: 0.95, metalness: 0 }));
-    ground.position.set(W / 2, (stage.pitY ?? 0) - 1.9, -8); ground.receiveShadow = true; this.static.add(ground);
+    // 手前（カメラ側）へ z=+30 まで伸ばす（前は z=+7 までで、縦長の画面では土台の手前の端の下が黒い帯になった。ui-audit で検出）
+    const ground = new THREE.Mesh(new THREE.BoxGeometry(W + 40, 0.6, 53), sm('earth', { color: 0x6d6457, map: T.paint, normalMap: T.paintN, roughness: 0.95, metalness: 0 }));
+    ground.position.set(W / 2, (stage.pitY ?? 0) - 1.9, 3.5); ground.receiveShadow = true; this.static.add(ground);
     // 作業灯（柱の上）
     const lampM = sm('lampHead', { color: 0xfff7d6, emissive: 0xffe6a0, emissiveIntensity: 2.5, roughness: 0.3 });
     for (const [x, y] of [[-0.55, H * 0.55], [W + 0.55, H * 0.35], [-0.55, H * 0.15], [W + 0.55, H * 0.8]]) {
@@ -607,6 +608,9 @@ export class World {
       // 板の下に、いちばん手前の街の色の板を続ける（高い所までカメラが上がると、遠景の板の下端が見えて黒くなったため）
       for (const [o, mat] of [[plane, new THREE.MeshBasicMaterial({ color: theme.city[2], toneMapped: false, fog: false })], [haze, haze.material]]) {
         const fill = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), mat); fill.position.y = -PH + 0.001; o.add(fill); }
+      // 板の上にも、空のいちばん上の色の板を続ける（縦長の画面や面の全体表示では、見える範囲が遠景の板より上に出て、上端が黒い帯になったため。ui-audit で検出）
+      for (const [o, mat] of [[plane, new THREE.MeshBasicMaterial({ color: theme.sky[0][1], toneMapped: false, fog: false })], [haze, haze.material]]) {
+        const fill = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH * 3), mat); fill.position.y = PH * 2 - 0.001; o.add(fill); }
       this.sky = { plane, haze, PY, ref: null };
     } else {
       const m = new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, toneMapped: false }); m.userData.own = true;

@@ -58,3 +58,10 @@ test('「動き」の 32 項目: 進捗ページに全項目（点数か対象�
   assert.equal(p.items.find((i) => i.id === 'motion').score, Math.floor(sc.reduce((a, b) => a + b, 0) / sc.length), '観点の点数は項目の平均（切り捨て）');
   assert.ok(m.walk60 && m.turn && m.transitions && m.jump && m.idle, '測定の記録');
 });
+
+test('画面の点検（tools/ui-audit.mjs の記録）: 全画面 × PC 横・iPhone 縦横ではみ出し・12px 未満の文字・黒い帯・HUD の重なりがない', () => {
+  const r = JSON.parse(readFileSync(new URL('../progress/ui-audit.json', import.meta.url), 'utf8'));
+  assert.ok(r.cases.length >= 24, `点検の組 ${r.cases.length}`);
+  for (const c of r.cases) assert.deepEqual(c.issues, [], `${c.view} ${c.screen}`);
+  assert.equal(r.ok, true);
+});

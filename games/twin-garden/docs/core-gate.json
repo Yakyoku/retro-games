@@ -1,5 +1,5 @@
 {
- "at": "2026-12-12T00:09:43.307Z",
+ "at": "2026-12-12T01:03:11.941Z",
  "pass": true,
  "seeds": 5,
  "rows": [
@@ -135,7 +135,7 @@
    "id": "tests",
    "name": "共通コアの試験（決定性・でたらめな入力・判定）がすべて合格",
    "pass": true,
-   "detail": "# skipped 0 / # todo 0 / # duration_ms 6549.381209"
+   "detail": "# skipped 0 / # todo 0 / # duration_ms 6315.898398"
   }
  ]
 }

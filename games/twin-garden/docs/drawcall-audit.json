@@ -1,5 +1,5 @@
 {
- "at": "2026-12-12T00:38:03.917Z",
+ "at": "2026-12-12T00:54:11.929Z",
  "limits": {
   "calls": 400
  },
@@ -14,7 +14,7 @@
   },
   {
    "stage": 2,
-   "frames": 5,
+   "frames": 7,
    "calls": 267,
    "tris": 176672,
    "meshes": 247
@@ -36,34 +36,34 @@
   {
    "stage": 5,
    "frames": 1,
-   "calls": 322,
-   "tris": 195338,
+   "calls": 0,
+   "tris": 0,
    "meshes": 300
   },
   {
    "stage": 6,
-   "frames": 5,
+   "frames": 3,
    "calls": 319,
    "tris": 192876,
    "meshes": 298
   },
   {
    "stage": 7,
-   "frames": 5,
+   "frames": 3,
    "calls": 313,
    "tris": 187570,
    "meshes": 293
   },
   {
    "stage": 8,
-   "frames": 4,
+   "frames": 3,
    "calls": 337,
    "tris": 201232,
    "meshes": 314
   },
   {
    "stage": 9,
-   "frames": 3,
+   "frames": 4,
    "calls": 378,
    "tris": 232858,
    "meshes": 348
@@ -84,7 +84,7 @@
   },
   {
    "stage": 12,
-   "frames": 4,
+   "frames": 3,
    "calls": 375,
    "tris": 228724,
    "meshes": 346

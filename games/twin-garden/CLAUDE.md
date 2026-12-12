@@ -255,6 +255,7 @@ games/twin-garden/
 - 2026-12-11 改善 209 回目（キャラクター 9 のまま）: 改善 207・208 の自己ベスト更新で、盤の上の 2 人は捕獲のあとの顔のままだった。hop.js に bestJoy(g, 前に見た newBest)（新しい newBest のときだけ joyLevel(8)＝大喜び）、2D の render2d と 3D の scene が毎フレーム見て joy と笑顔を入れる（2 人が向かい合って輪を描く joyDance、3D は 2 人にきらめきの粒 24）。2D・3D のページで 1 面を星 1 → 3 にして joy.big、2D の絵で 2 人の笑顔ときらめき（docs/new-best-joy-2d.png）、エラー 0。tests/new-best.test.js に 1 件（233 件）
 - 2026-12-12 藤田さんの依頼（別セッション経由）で定期実行を 120 分ごと（日本時間 奇数時の 07 分、trig_01TMe96YmdecKWaGr5ddQfVH）に。24 時間ルールをやめ「同じ観点で 3 回改善しても点数が上がらなければ、視点・道具・測り方・手順を変えた別の方法に切り替え、progress.json の switches に記録」（PROGRESS_LOOP.md）。進捗ページに「やり方の切り替え」
 - 2026-12-12 改善 210 回目（安定性 9→10、測り方の切り替え）: 10 点の条件を実機確認から Claude が測れる合格基準 8 つに立て直し、tools/stability-gate.mjs（単体試験・check・robust-audit・menu-flow-audit・描画の呼び出し 400 以下・tick の p99 0.5ms 以下・2D/3D の連続自動プレイ 4 分で例外 0 と資源が増え続けない）。全部合格（docs/stability-gate.json）。以後の変更で不合格なら 9 に戻す。実機は weekend
+- 2026-12-12 改善 211 回目（遊びの核 9→10、測り方の切り替え）: 10 点の条件を子どもの感想から合格基準 7 つに立て直し、tools/core-gate.mjs（全 12 面×5 通りのボットのクリア・目標時間がボットの 1.9 倍以上・閉じ方 4 種がすべて使われる・れんさ／なかまよび／ねらえるが起きる・全捕獲に予告と IoU 0.95 以上と ×N 9 割・序盤ですぐ当たらない・試験）。全部合格（docs/core-gate.json）。「へん」は 5 回と少ない
 
 ## 未解決・未確認
 - Quest 3 実機・iPad 実機・50 インチ実物・人の耳での試聴（docs/TEST_REPORT.md）

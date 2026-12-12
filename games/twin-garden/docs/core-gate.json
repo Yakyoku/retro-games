@@ -1,0 +1,141 @@
+{
+ "at": "2026-12-12T00:09:43.307Z",
+ "pass": true,
+ "seeds": 5,
+ "rows": [
+  {
+   "stage": 1,
+   "cleared": 5,
+   "med": 23.6,
+   "par": 90,
+   "ratio": 3.81
+  },
+  {
+   "stage": 2,
+   "cleared": 5,
+   "med": 25.1,
+   "par": 90,
+   "ratio": 3.59
+  },
+  {
+   "stage": 3,
+   "cleared": 5,
+   "med": 20.9,
+   "par": 90,
+   "ratio": 4.3
+  },
+  {
+   "stage": 4,
+   "cleared": 5,
+   "med": 51,
+   "par": 105,
+   "ratio": 2.06
+  },
+  {
+   "stage": 5,
+   "cleared": 5,
+   "med": 42.1,
+   "par": 98,
+   "ratio": 2.33
+  },
+  {
+   "stage": 6,
+   "cleared": 5,
+   "med": 41,
+   "par": 98,
+   "ratio": 2.39
+  },
+  {
+   "stage": 7,
+   "cleared": 5,
+   "med": 38.8,
+   "par": 98,
+   "ratio": 2.53
+  },
+  {
+   "stage": 8,
+   "cleared": 5,
+   "med": 33.9,
+   "par": 98,
+   "ratio": 2.89
+  },
+  {
+   "stage": 9,
+   "cleared": 5,
+   "med": 25.8,
+   "par": 106,
+   "ratio": 4.1
+  },
+  {
+   "stage": 10,
+   "cleared": 5,
+   "med": 32.6,
+   "par": 106,
+   "ratio": 3.25
+  },
+  {
+   "stage": 11,
+   "cleared": 5,
+   "med": 36.6,
+   "par": 106,
+   "ratio": 2.89
+  },
+  {
+   "stage": 12,
+   "cleared": 5,
+   "med": 90,
+   "par": 185,
+   "ratio": 2.06
+  }
+ ],
+ "waza": {
+  "meet": 209,
+  "corner": 91,
+  "cross": 15,
+  "edge": 5
+ },
+ "results": [
+  {
+   "id": "clear",
+   "name": "全 12 面がボット 5 通りともクリアできる（詰む配置がない）",
+   "pass": true,
+   "detail": "全部"
+  },
+  {
+   "id": "par",
+   "name": "星 3 つの目標時間が全面でボットの中央値の 1.9 倍以上（人にも届く）",
+   "pass": true,
+   "detail": "最小 2.06 倍"
+  },
+  {
+   "id": "waza",
+   "name": "4 つの閉じ方（くるり・へん・かど・ごっつん）がすべて実際に使われる（攻め方が 1 つでない）",
+   "pass": true,
+   "detail": "{\"meet\":209,\"corner\":91,\"cross\":15,\"edge\":5}"
+  },
+  {
+   "id": "depth",
+   "name": "れんさ・なかまよび・ねらえるの合図が遊びの中で起きる",
+   "pass": true,
+   "detail": "れんさ 17・なかまよび 28・ねらえる 327"
+  },
+  {
+   "id": "preview",
+   "name": "閉じる前の予告: 全捕獲に予告・形の一致 中央値 0.95 以上・「×N」の一致 9 割以上",
+   "pass": true,
+   "detail": "予告 197/197・IoU 0.99・×N 182/193"
+  },
+  {
+   "id": "onramp",
+   "name": "1〜4 面は不注意でもすぐ（10 秒以内）には敵に当たらない（当たる種が 2 つ以上なら最初の当たりの中央値 10 秒以上。種ごとの判定は tests/difficulty.test.js）",
+   "pass": true,
+   "detail": "1面 最初 16.2秒・2面 最初 6.8秒・3面 最初 null秒・4面 最初 31.9秒"
+  },
+  {
+   "id": "tests",
+   "name": "共通コアの試験（決定性・でたらめな入力・判定）がすべて合格",
+   "pass": true,
+   "detail": "# skipped 0 / # todo 0 / # duration_ms 6549.381209"
+  }
+ ]
+}

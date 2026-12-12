@@ -338,9 +338,13 @@ class App {
     const g = this.game;
     { const d = this.easierDifficulty(), b = $('#btn-over-easier'); if (b) { b.hidden = !d; if (d) b.textContent = `難易度を「${DIFFICULTY[d].ja}」にして再挑戦`; } }
     this.audio.stopMusic(0.05); this.audio.music('gameover', { loop: false });
+    const prevBest = this.run ? this.store.best(this.run.difficulty, this.run.control) : 0;
     const isNew = this.run ? this.store.submitBest(this.run.difficulty, this.run.control, this.run.score) : false;
     this.progress.run = null; this.store.saveProgress(this.progress);
-    setTimeout(() => { if (this.game !== g) return; $('#over-score').textContent = (this.run?.score ?? 0).toLocaleString(); $('#over-best').textContent = isNew ? '自己ベスト更新！' : `自己ベスト ${this.store.best(this.run?.difficulty, this.run?.control).toLocaleString()} 点`; $('#over-height').textContent = `${g.maxMeters}m / ${Math.round(g.top)}m（${g.def.ja}）・屋上まであと ${Math.max(1, Math.round(g.top) - g.maxMeters)}m`;
+    setTimeout(() => { if (this.game !== g) return; $('#over-score').textContent = (this.run?.score ?? 0).toLocaleString(); { const sc = this.run?.score ?? 0, bs = this.store.best(this.run?.difficulty, this.run?.control);   /* 349 回目: 「自己ベスト更新！」だけでは、何の記録がどれだけ伸びたか分からなかった（新しい目 2 人の共通の高・中）→ 得点の記録と、前の記録・伸びた点数・届かなかった点数を書く */
+        $('#over-best').textContent = isNew ? (prevBest > 0 ? `得点の自己ベスト更新！ ${prevBest.toLocaleString()} → ${sc.toLocaleString()} 点（+${(sc - prevBest).toLocaleString()}）` : '得点の自己ベスト（初めての記録）') : `得点の自己ベスト ${bs.toLocaleString()} 点（あと ${Math.max(0, bs - sc).toLocaleString()} 点で更新）`; }
+      /* 349 回目: 「29m / 42m」が文字だけで、惜しかった感じが弱かった（2 人の共通の中）→ ビルの高さの横棒に、届いた所まで色を付ける */
+      { const bar = $('#over-bar'); if (bar) { const k = Math.max(0, Math.min(1, g.maxMeters / Math.max(1, g.top))); bar.style.setProperty('--k', k.toFixed(3)); bar.dataset.label = `${Math.round(k * 100)}%`; } } $('#over-height').textContent = `${g.maxMeters}m / ${Math.round(g.top)}m（${g.def.ja}）・屋上まであと ${Math.max(1, Math.round(g.top) - g.maxMeters)}m`;
       /* いちばん多く当たった障害に合わせて、次に試すことを 1 行で（責めずに、具体的な動きを言う） */
       { const TIP = { drop: '落下物: 「▼ 上から！」が出た列から、横の手がかりへ 1 列ずれてやり過ごそう', bird: 'カモメ: 札の「上へ／手を下ろして」のとおりに動くと当たりにくい。止まって待つのがいちばん当たる', neon: 'ネオン看板: 光りだす前の「ジジッ」が聞こえたら、帯の外で待とう', gondola: 'ゴンドラ: 通り道の帯の外で、通り過ぎるのを待ってから登ろう', crane: '鉄骨: 往復の向きを見て、離れていく間に帯を抜けよう' };
         if (this.vr) Object.assign(TIP, { drop: '落下物: 住人の「こらー！」が聞こえたら、横の手がかりへ 1 列ずれてやり過ごそう', bird: 'カモメ: 鳴き声のする方を見て、飛んでくる高さより上か下へ体をずらそう。止まって待つのがいちばん当たる' });  /* VR には画面の札（▼ 上から！・よける向き）が出ないので、声と鳴き声を手がかりに言う */

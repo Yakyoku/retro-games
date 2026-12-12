@@ -52,12 +52,14 @@ export class TouchInput {
     const dx = Math.max(-R, Math.min(R, p.x - p.x0)), dy = Math.max(-R, Math.min(R, p.y - p.y0));
     el.firstChild.style.transform = `translate(${dx}px, ${dy}px)`;
   }
+  /* 347 回目: 読まれなかったなぞり（ghost）は、ゲームが 1 回以上進んだフレームの後で捨てる（以前は読んだ瞬間に捨て、ゲームの進まないフレーム＝120Hz 以上の画面で消えることがあった。キーボードの短い押しと同じ扱い） */
+  clearTaps() { this.ghost = { L: null, R: null }; }
   poll() {
     const out = {};
     for (const s of ['L', 'R']) {
       const p = this.pads[s];
-      if (!p) { const gh = this.ghost[s]; this.ghost[s] = null; out[s] = gh ? stickToDir(gh.nx, gh.ny, false) : null; this.dirOn[s] = false; continue; }
-      const gh0 = this.ghost[s]; this.ghost[s] = null;
+      if (!p) { const gh = this.ghost[s]; out[s] = gh ? stickToDir(gh.nx, gh.ny, false) : null; this.dirOn[s] = false; continue; }
+      const gh0 = this.ghost[s];
       const nx = (p.x - p.x0) / R, ny = -(p.y - p.y0) / R;
       out[s] = stickToDir(nx, ny, this.dirOn[s]); this.dirOn[s] = !!out[s]; if (out[s]) p.read = true; else if (gh0) out[s] = stickToDir(gh0.nx, gh0.ny, false);   /* 控えの指が引き継いだ直後でも、先の指の読まれなかったなぞりは 1 回だけ返す */   /* 向きが 1 回でも読まれたら、離したあとの拾い直しはしない */
       /* いま入っている向きを、台座のふちの矢印で見せる（指で隠れない外側に出す） */

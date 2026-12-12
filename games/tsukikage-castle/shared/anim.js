@@ -742,7 +742,7 @@ export const BEAST_GAIT = { walk: [0, 0.5, 0.25, 0.75], gallop: [0, 0.1, 0.5, 0.
 // 脚は接地（duty の割合）の間は床に止まり（体の進む速さで後ろへ下がる）、残りで持ち上げて前へ戻す。歩幅は二本足と同じ相似則（腰の高さ BEAST.L）。
 // 返すのは 4 本の { dx: 足先の前後（u）, h: 足先の上がり, load: 接地中の体重のかかり 0〜1 } と、胴の上下 bob・前後の傾き pitch（+ で頭が上がる）。
 // 駆け足は後ろ足で蹴る間は頭が上がり（背が伸び）、前足で受ける間は頭が下がる（背が縮む）。全部の脚が宙にある瞬間に胴がいちばん高い
-export const BEAST = { L: 0.55, walk: { duty: 0.65, v: 0.8, lift: 0.07, bob: 0.015, pitch: 0.03 }, gallop: { duty: 0.3, lift: 0.16, bob: 0.07, pitch: 0.16 } };
+export const BEAST = { L: 0.55, walk: { duty: 0.65, v: 0.8, lift: 0.07, bob: 0.015, pitch: 0.03, flex: 0.006 }, gallop: { duty: 0.3, lift: 0.16, bob: 0.07, pitch: 0.16, flex: 0.06 } }; // flex: 背骨のしなり（u、+ で背が丸まる）
 BEAST.walk.stride = natStride(BEAST.walk.v, BEAST.L); BEAST.gallop.stride = natStride(ENEMIES.beast.speed, BEAST.L);
 // 歩くボス（墓守・炎騎士）の脚: 二本足の雑魚と同じ相似則の歩幅で、進んだ距離で回す（以前は時刻で回していて、立ち止まっても脚が動き・歩くと足が床を滑った）。
 // core が b.gait（周期の位置）と b.gaitAmp（足の前後の振れ幅、速さが変わると 0.08 秒ほどで寄る）を持つ。L は腰の高さ。突進の歩幅は脚の長さの 1.8 倍で頭打ち（宙に浮く走り）
@@ -756,6 +756,8 @@ export function bossLegs(b) {
 }
 // 足音を鳴らす脚（core.js の beastStep）: 歩きは全部、駆け足は後ろ・前の対の先に着く脚
 export const BEAST_STEP = { walk: [0, 1, 2, 3], gallop: [0, 2] };
+// 胴の背骨のしなりの形: x（体の前後 u）での持ち上がり。胴のまん中（x −0.05）で flex、肩・腰（±0.75）で 0
+export const beastArch = (flex, x) => (flex || 0) * Math.max(0, 1 - ((x + 0.05) / 0.75) ** 2);
 export function beastLegs(e, A) {
   const ch = e.st === 'charge', G = ch ? BEAST.gallop : BEAST.walk, d = A.walk * (e.face || 1) / 2.2, E = G.duty * G.stride;
   const legs = (ch ? BEAST_GAIT.gallop : BEAST_GAIT.walk).map((o) => {
@@ -765,13 +767,23 @@ export function beastLegs(e, A) {
   });
   const hind = legs[0].load + legs[1].load, front = legs[2].load + legs[3].load;
   legs.bob = G.bob * (0.5 - (hind + front) / 2); legs.pitch = G.pitch * (hind - front) / 2;
+  // 背骨のしなり（2026-12-12）: 後ろ足が前・前足が後ろ（脚を体の下へ集める）ほど背が丸まり（+）、後ろ足が後ろ・前足が前（伸びる）ほど反る（−）
+  legs.flex = G.flex * Math.max(-1, Math.min(1, (legs[0].dx + legs[1].dx - legs[2].dx - legs[3].dx) / (2 * E)));
   return legs;
 }
 // 牙獣の脚の関節（2D・3D 共通）: 付け根 hip → 肘／膝 j1 → 手首／飛節 j2 → 足先 paw の 3 節。いちばん下の節（中手・中足）は
 // 接地中は前足が真っすぐ立ち・後ろ足は飛節が後ろへ傾き、振り出し（sw 0〜1）で前足は手首を前へ折って足先を後ろへ巻き込み、後ろ足は飛節を深く曲げる。
 // 上の 2 節は 2 本の骨の逆運動学で解き、前足の肘は後ろ・後ろ足の膝は前へ出す（犬・猫の形）。足先は呼ぶ側の位置のまま動かさない
 export const BEAST_LEG = { a: 0.3, b: 0.27, c: 0.18, hock: 0.32, curl: 1.25, fold: 0.7, follow: 0.6 };
-export function beastLegJoints(hip, paw, front, sw = 0) {
+// 肩甲骨と骨盤の回転（2026-12-12）: 四足の脚の付け根は胴に固定の点ではなく、前足は肩甲骨ごと、後ろ足は骨盤の傾きで、
+// 足先が前へ出ると付け根も前・下へ、後ろへ蹴ると後ろ・上へ動く（前足のほうが大きい）。swing＝足先の前後 / reach で −1〜1
+export const SCAP = { front: [0.07, 0.035], back: [0.035, 0.02], reach: 0.35 };
+export function scapShift(hip, paw, front) {
+  const g = front ? SCAP.front : SCAP.back, s = Math.max(-1, Math.min(1, (paw[0] - hip[0]) / SCAP.reach));
+  return [hip[0] + g[0] * s, hip[1] - g[1] * s];
+}
+export function beastLegJoints(hip0, paw, front, sw = 0) {
+  const hip = scapShift(hip0, paw, front);
   const B = BEAST_LEG, line = B.follow * Math.atan2(hip[0] - paw[0], hip[1] - paw[1]) * (1 - sw); // 足先が付け根から遠い間は下の節も脚の線の方へ傾ける
   const th = line + (front ? B.curl * sw : -B.hock - B.fold * sw);
   const j2 = [paw[0] + B.c * Math.sin(th), paw[1] + B.c * Math.cos(th)];

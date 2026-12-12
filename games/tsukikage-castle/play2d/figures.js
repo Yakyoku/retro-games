@@ -1,7 +1,7 @@
 // 月影の魔城 — 2D の人物と魔物（作り直し版）
 // 方針: 線の棒ではなく「先細りの丸い手足」と「曲面の鎧板」で形を作り、3 段の陰影＋月光の縁取り（リムライト）＋鏡面の光で立体感を出す。
 // 座標: 1u = 1 タイル、原点は足元中央、y 上、x は向いている方向が +（呼ぶ側で変換済み）。
-import { knightPose, knightJoints, BONES, footFlex, enemyAnim, ANTIC, beastLegs, beastLegJoints, bipedLegs, BIPED, footPts, FACE_MOOD, MOOD_EYE, visorBreath } from '../shared/anim.js';
+import { knightPose, knightJoints, BONES, footFlex, enemyAnim, ANTIC, beastLegs, beastLegJoints, beastArch, bipedLegs, BIPED, footPts, FACE_MOOD, MOOD_EYE, visorBreath } from '../shared/anim.js';
 import { drawPixelKnight, drawPixelKnightBare } from './pixelknight.js';
 import { PIXEL_ENEMY, setEnemyTint } from './pixelenemy.js';
 // 魔物をドット絵で描くか（設定「キャラの絵」= save.knightArt に合わせて render.js が毎フレーム決める）
@@ -458,9 +458,10 @@ const ENEMY = {
       if (!back) { ctx.beginPath(); ctx.ellipse(paw[0] + 0.05, paw[1], 0.09, 0.05, 0, 0, TAU); finish(ctx, dark(FUR, 0.2), 0.02); }
     }
     ctx.save(); ctx.translate(0, 0.6 + G.bob); ctx.rotate(G.pitch); ctx.translate(0, -0.6); // 駆け足の胴の上下と背のしなり（脚の付け根と同じ）
-    ctx.beginPath(); ctx.moveTo(-0.8, 0.5); ctx.bezierCurveTo(-0.8, 0.95, -0.2, 1.05, 0.2, 0.98); ctx.bezierCurveTo(0.6, 1.05, 0.78, 0.9, 0.74, 0.62); ctx.quadraticCurveTo(0.6, 0.35, 0.0, 0.4); ctx.quadraticCurveTo(-0.6, 0.35, -0.8, 0.5); ctx.closePath();
+    const ar = (x) => beastArch(G.flex, x); // 背骨のしなり（胴のまん中が上下する）
+    ctx.beginPath(); ctx.moveTo(-0.8, 0.5); ctx.bezierCurveTo(-0.8, 0.95 + ar(-0.8), -0.2, 1.05 + ar(-0.2), 0.2, 0.98 + ar(0.2)); ctx.bezierCurveTo(0.6, 1.05 + ar(0.6), 0.78, 0.9, 0.74, 0.62); ctx.quadraticCurveTo(0.6, 0.35 + ar(0.6), 0.0, 0.4 + ar(0)); ctx.quadraticCurveTo(-0.6, 0.35 + ar(-0.6), -0.8, 0.5); ctx.closePath();
     finish(ctx, lit(ctx, 0.2, 1.05, 0.0, 0.35, FUR, 0.3, 0.65));
-    for (let i = 0; i < 8; i++) { const x = -0.55 + i * 0.15, h = 0.16 + (i % 3) * 0.05 + Math.sin(time * 6 + i) * 0.015; ctx.beginPath(); ctx.moveTo(x - 0.07, 0.97); ctx.quadraticCurveTo(x - 0.03, 0.97 + h, x + 0.06, 0.98 + h * 0.9); ctx.lineTo(x + 0.06, 0.96); ctx.closePath(); finish(ctx, '#201820', 0.015); }
+    for (let i = 0; i < 8; i++) { const x = -0.55 + i * 0.15, h = 0.16 + (i % 3) * 0.05 + Math.sin(time * 6 + i) * 0.015; const ay = ar(x); ctx.beginPath(); ctx.moveTo(x - 0.07, 0.97 + ay); ctx.quadraticCurveTo(x - 0.03, 0.97 + h + ay, x + 0.06, 0.98 + h * 0.9 + ay); ctx.lineTo(x + 0.06, 0.96 + ay); ctx.closePath(); finish(ctx, '#201820', 0.015); }
     ctx.strokeStyle = 'rgba(160,190,255,0.45)'; ctx.lineWidth = 0.03; ctx.beginPath(); ctx.moveTo(-0.7, 0.85); ctx.quadraticCurveTo(-0.2, 1.02, 0.5, 0.98); ctx.stroke();
     ctx.save(); ctx.translate(0.75, 0.74); ctx.rotate(wind ? 0.22 : ch ? -0.18 : Math.sin(time * 2) * 0.04);
     ctx.beginPath(); ctx.moveTo(-0.18, 0.18); ctx.quadraticCurveTo(0.2, 0.22, 0.44, 0.06); ctx.lineTo(0.46, -0.06); ctx.quadraticCurveTo(0.2, -0.2, -0.12, -0.18); ctx.closePath();

@@ -1162,3 +1162,26 @@ test('やられ（落ちる・沈む）: 穴・溶岩・水に落ちたときは
   const hit = pose('enemy', 0.7); assert.ok(Math.abs(hit.lean) > 1.2 && hit.dead > 0.9 && !hit.sink, '打たれたときは倒れる');
   assert.ok(SINK.pit && SINK.lava && SINK.water);
 });
+
+// 四足（肩甲骨・骨盤・背骨）: 脚の付け根は足先が前へ出ると前・下へ、後ろへ蹴ると後ろ・上へ動き（前足が大きい）、
+// 駆け足では脚を体の下へ集めると背が丸まり、伸ばすと反る。歩きはほとんどしならない
+test('四足（肩甲骨・骨盤・背骨）: 脚の付け根が脚の振りについて動き、駆け足で背骨がしなる', async () => {
+  const { beastLegs, beastLegJoints, scapShift, SCAP, BEAST } = await import('../shared/anim.js');
+  const span = { front: [9, -9], back: [9, -9] }; let fMin = 9, fMax = -9, wMax = 0;
+  for (const st of ['idle', 'charge']) for (let x = 0; x < 6; x += 0.01) {
+    const G = beastLegs({ st, face: 1 }, { walk: x * 2.2 });
+    if (st === 'charge') { fMin = Math.min(fMin, G.flex); fMax = Math.max(fMax, G.flex); } else wMax = Math.max(wMax, Math.abs(G.flex));
+    [[-0.4, 0], [0.6, 2]].forEach(([lx, ph]) => {
+      const L = G[ph], front = lx > 0, hip0 = [lx, 0.55], paw = [lx + L.dx, 0.03 + L.h], J = beastLegJoints(hip0, paw, front, L.sw), k = front ? 'front' : 'back';
+      assert.deepEqual(J[0], scapShift(hip0, paw, front), '付け根は scapShift の位置');
+      const s = J[0][0] - lx; span[k][0] = Math.min(span[k][0], s); span[k][1] = Math.max(span[k][1], s);
+      if (L.dx > 0.05) assert.ok(J[0][0] > lx && J[0][1] < 0.55, `${k} 足先が前なら付け根も前・下`);
+      if (L.dx < -0.05) assert.ok(J[0][0] < lx && J[0][1] > 0.55, `${k} 足先が後ろなら付け根も後ろ・上`);
+    });
+  }
+  const fr = span.front[1] - span.front[0], bk = span.back[1] - span.back[0];
+  assert.ok(fr > 0.08 && fr <= 2 * SCAP.front[0] + 1e-9, `肩甲骨の前後の動き ${fr.toFixed(3)}u`);
+  assert.ok(bk > 0.04 && bk < fr, `骨盤の動きは肩より小さい ${bk.toFixed(3)}u`);
+  assert.ok(fMax > 0.8 * BEAST.gallop.flex && fMin < -0.8 * BEAST.gallop.flex, `駆け足で背が丸まり・反る ${fMin.toFixed(3)}〜${fMax.toFixed(3)}`);
+  assert.ok(wMax <= BEAST.walk.flex + 1e-9, '歩きはほとんどしならない');
+});

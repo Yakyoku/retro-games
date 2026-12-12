@@ -1,6 +1,6 @@
 // 月影の魔城 — 魔物のドット絵（騎士と同じ作り方: 1 単位 = 24 ドット、手で置いた部品＋関節に沿ったドット塗り＋1 ドットの輪郭）
 // 関節の位置はベクター版（figures.js）と同じ式で求めるので、歩き・溜め・投げの動きはそのまま、にじまないドット絵で出る。
-import { beastLegs, beastLegJoints, bipedLegs, BIPED, footPts } from '../shared/anim.js';
+import { beastLegs, beastLegJoints, beastArch, bipedLegs, BIPED, footPts } from '../shared/anim.js';
 const PPU = 24;
 let BW = 56, BH = 64, OX = 24, OY = 58; // 作業用の板（足元が OX, OY）。種類ごとに board() で大きさを変える
 
@@ -269,7 +269,7 @@ export const PIXEL_ENEMY = {
     board();
     const wind = e.st === 'windup', ch = e.st === 'charge', FUR = ['5', '6', '7', '8'];
     const legs = [[-0.55, 1, true], [0.45, 3, true], [-0.4, 0, false], [0.6, 2, false]], G = beastLegs(e, A); // [x, 脚の順の番号, 奥]
-    const BB = (p) => [p[0] - (p[1] - 0.6) * G.pitch, p[1] + G.bob + G.pitch * p[0]]; // 駆け足の胴の上下と背のしなり（ベクター版と同じ回転を小さい角度で）
+    const BB = (p) => [p[0] - (p[1] - 0.6) * G.pitch, p[1] + G.bob + G.pitch * p[0] + beastArch(G.flex, p[0])]; // 駆け足の胴の上下と背のしなり（ベクター版と同じ回転を小さい角度で）
     const leg = ([x, ph, back]) => {
       const L = G[ph], paw0 = wind && x > 0, dx = paw0 ? Math.sin(time * 18) * 0.1 : L.dx, h = paw0 ? 0 : L.h;
       const sw = paw0 ? Math.max(0, Math.cos(time * 18)) * 0.6 : L.sw;

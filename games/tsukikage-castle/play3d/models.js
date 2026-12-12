@@ -3,7 +3,7 @@
 // 座標: 1u = 1 タイル。足元が原点、+x が向いている方向、+y 上、+z 手前（カメラ側）。
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { knightPose, BONES, BALL, footFlex, enemyAnim, beastLegs, beastLegJoints, BEAST_LEG, bipedLegs, BIPED, BIPED3, bipedLeg3, ANTIC, bossDeath, bossIntro, bossLegs, MOOD_EYE, KIAI, visorBreath } from '../shared/anim.js';
+import { knightPose, BONES, BALL, footFlex, enemyAnim, beastLegs, beastLegJoints, beastArch, BEAST_LEG, bipedLegs, BIPED, BIPED3, bipedLeg3, ANTIC, bossDeath, bossIntro, bossLegs, MOOD_EYE, KIAI, visorBreath } from '../shared/anim.js';
 
 const V = (x, y) => new THREE.Vector2(x, y);
 const TAU = Math.PI * 2;
@@ -395,9 +395,9 @@ E.beast = () => {
   // 魔獣: 肩の盛り上がった猪狼。背のたてがみ、反り返った牙、尖った耳、関節のある脚と爪、房の尻尾
   const g = new THREE.Group(), q = {};
   q.body = pivot(g, 0, 0.62);
-  const chest = sph(0.42, MAT.fur, 1.15, 1.0, 0.85); chest.position.set(0.15, 0.06, 0); q.body.add(chest);
-  const mid = sph(0.36, MAT.fur, 1.3, 0.9, 0.8); mid.position.set(-0.4, 0.0, 0); q.body.add(mid);
-  const hips = sph(0.32, MAT.furDark, 1.1, 0.95, 0.85); hips.position.set(-0.85, 0.02, 0); q.body.add(hips);
+  const chest = sph(0.42, MAT.fur, 1.15, 1.0, 0.85); chest.position.set(0.15, 0.06, 0); q.body.add(chest); q.chest = chest;
+  const mid = sph(0.36, MAT.fur, 1.3, 0.9, 0.8); mid.position.set(-0.4, 0.0, 0); q.body.add(mid); q.mid = mid; // 背骨のしなりで上下する
+  const hips = sph(0.32, MAT.furDark, 1.1, 0.95, 0.85); hips.position.set(-0.85, 0.02, 0); q.body.add(hips); q.hips = hips;
   const belly = sph(0.28, MAT.furDark, 1.6, 0.6, 0.75); belly.position.set(-0.3, -0.2, 0); q.body.add(belly);
   for (let i = 0; i < 11; i++) { const x = 0.3 - i * 0.12, h = 0.24 - Math.abs(i - 3) * 0.015; const sp = cone(0.06, h, MAT.furDark, 5); sp.position.set(x, 0.32 + Math.sin((i / 10) * Math.PI) * 0.06 - (i > 6 ? (i - 6) * 0.03 : 0), 0); sp.rotation.z = 0.45; q.body.add(sp); }
   for (let i = 0; i < 6; i++) { const t = cone(0.07, 0.22, MAT.furDark, 5); const a = (i / 6) * Math.PI - Math.PI / 2; t.position.set(0.4, 0.05 + Math.sin(a) * 0.25, Math.cos(a) * 0.3); t.rotation.set(Math.cos(a) * 1.2, 0, -1.2); q.body.add(t); }
@@ -601,6 +601,7 @@ export function poseEnemy(g, e, time) {
       const ch = e.st === 'charge', wind = e.st === 'windup';
       const G = beastLegs(e, A); // 脚は [後・手前, 後・奥, 前・手前, 前・奥] の順に作ってある
       q.body.position.y = 0.62 - (wind ? 0.16 * ANTIC * Math.min(1, e.t * 3) : 0) + G.bob; q.body.rotation.z = G.pitch; // 駆け足の胴の上下と背のしなり
+      q.mid.position.y = beastArch(G.flex, -0.4); q.chest.rotation.z = -1.6 * G.flex; q.hips.rotation.z = 1.6 * G.flex; // 背骨のしなり: まん中が上がり、胸と腰が外へ傾く
       // 付け根は胴の中の (x, −0.1) を胴の上下・傾きで動かした所、足先は床。間の関節は 2D と同じ beastLegJoints（溜めの間は前足で地面をかく）
       const by = q.body.position.y, cp = Math.cos(G.pitch), sp = Math.sin(G.pitch);
       q.legs.forEach((l, i) => {

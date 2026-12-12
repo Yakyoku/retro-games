@@ -101,8 +101,9 @@ const models = {};
 { const m = new M(); m.cyl(10, 6.2, 0, 1.2, STONE_D, STONE, 0.95); m.cyl(10, 3.2, 1.2, 3.0, OLIVE_D, OLIVE, 0.75); m.box(-0.5, 2.0, 0, 0.5, 2.8, 6.5, OLIVE_D, OLIVE); m.sphere(0.8, RED, 3.0, 6); models.turret = m.json(); }
 { const m = new M(); m.box(-6, 0, -6.5, -3.5, 2.0, 6.5, '#3c3a34', '#55524a').box(3.5, 0, -6.5, 6, 2.0, 6.5, '#3c3a34', '#55524a'); m.box(-3.6, 0.5, -4.5, 3.6, 2.8, 4.5, OLIVE_D, OLIVE); m.cyl(8, 2.4, 2.8, 4.0, OLIVE_D, '#8a9a5a', 0.85); m.box(-0.4, 3.2, 0, 0.4, 3.8, 7, OLIVE_D); models.tank = m.json(); }
 { const m = new M(); m.prism([[-8, -6], [-6, -8], [6, -8], [8, -6], [8, 6], [6, 8], [-6, 8], [-8, 6]].reverse(), 0, 4.0, STONE_D, STONE, 0.78); m.box(-2.2, 4.0, -2.2, 2.2, 4.6, 2.2, '#5a1818', RED); models.bunker = m.json(); }
-{ const m = new M(); m.box(-4.5, 0, -4.5, 4.5, 2.4, 4.5, STONE_D, STONE); m.cyl(6, 0.6, 2.4, 5.0, S.lo); models.radar = m.json();
-  const d = new M(); d.prism([[0, 6.5], [3.6, -3], [-3.6, -3]].reverse(), 0, 0.5, S.lo, S.hi); d.sphere(1.0, CYAN, 0.6, 6); models.radar_dish = d.json(); }
+// 2026-12-12 土台を幅 9→11・皿を約 1.2 倍に（tools/bullet3d-size.mjs でスマホ横の奥が 12 CSS px 未満だったため。砲台は幅 12.4）
+{ const m = new M(); m.box(-5.5, 0, -5.5, 5.5, 2.4, 5.5, STONE_D, STONE); m.cyl(6, 0.7, 2.4, 5.0, S.lo); models.radar = m.json();
+  const d = new M(); d.prism([[0, 7.8], [4.4, -3.6], [-4.4, -3.6]].reverse(), 0, 0.5, S.lo, S.hi); d.sphere(1.2, CYAN, 0.6, 6); models.radar_dish = d.json(); }
 // オベリスク：細い角錐台の石柱＋金の印。地中から y 方向に上がる
 { const m = new M(); m.prism([[-3.6, -3.6], [3.6, -3.6], [3.6, 3.6], [-3.6, 3.6]].reverse(), 0, 13, BRONZE_D, BRONZE, 0.55); m.prism([[-2, -2], [2, -2], [2, 2], [-2, 2]].reverse(), 13, 16, BRONZE, '#e8cc88', 0.05); m.box(-0.5, 8, -2.2, 0.5, 10, -1.9, GOLD).box(-1.4, 5, -2.5, -0.6, 5.8, -1.8, CYAN).box(0.6, 5, -2.5, 1.4, 5.8, -1.8, CYAN); models.obelisk = m.json();
   const mound = new M(); mound.cyl(10, 6.5, -0.4, 0.6, '#3e3020', '#5a4630', 0.7); models.mound = mound.json(); }

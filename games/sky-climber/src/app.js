@@ -419,6 +419,7 @@ class App {
     const dt = this.clock(t);
     this.trackPerf(dt);
     const pad = this.pad.poll(), kb = this.kb.poll(), tc = this.touch.poll();
+    if (!this.game || this.paused || this.screen !== 'play') this.kb.clearTaps();   /* 346 回目: メニュー・一時停止の間の押しを、遊びの始まりに持ち込まない */
     if (pad.connected && (pad.L || pad.R || Object.values(pad.edge).some(Boolean))) this.lastInputKind = 'pad';
     else if (kb.any) this.lastInputKind = 'kb';
     else if (tc.L || tc.R) this.lastInputKind = 'touch';
@@ -433,14 +434,16 @@ class App {
       if (!this.paused && !trackingLost && !this.warmFrames) {
         this.acc = Math.min(this.acc + dt, 0.25);
         if (this.songT > 0) { this.songT -= dt; if (this.songT <= 0) this.audio.music(this.practice ? 'practice' : CLIMB_SONG[g.def.theme], { loop: true }); }
+        let ran = 0;
         while (this.acc >= TICK) {
-          this.acc -= TICK;
+          this.acc -= TICK; ran++;
           this.prevPose = this.curPose;
           g.step(this.buildInput(pad, kb, tc, xi));
           this.curPose = this.capture();
           this.handleEvents(g.takeEvents());
           this.resumeGuard = Math.max(0, this.resumeGuard - TICK);
         }
+        if (ran) this.kb.clearTaps();   /* 346 回目: 短い押しは、ゲームが進んだフレームで使い終わる */
         this.sinceHit += dt;
         const moving = (pad.L || pad.R || kb.L || kb.R || tc.L || tc.R || this.vrMoving);
         this.idle = moving ? 0 : this.idle + dt;

@@ -1,0 +1,37 @@
+{
+ "at": "2026-12-12T00:15:20.075Z",
+ "axis": "ui",
+ "pass": true,
+ "results": [
+  {
+   "name": "文字の大きさ・はみ出し・重なり・1 字だけの行（5 つの画面の大きさ×メニュー・遊ぶ画面・帯）",
+   "pass": true,
+   "detail": "85 場面・問題 0"
+  },
+  {
+   "name": "漢字にすべて読みがな（2D・3D の画面と VR の板）",
+   "pass": true,
+   "detail": "56 場面・問題 0"
+  },
+  {
+   "name": "文字と背景のコントラスト（WCAG）",
+   "pass": true,
+   "detail": "22 場面・問題 0"
+  },
+  {
+   "name": "読み上げ（役割・名前・選択の位置）",
+   "pass": true,
+   "detail": "14 場面・問題 0"
+  },
+  {
+   "name": "VR の板・ポップ・案内の文字が目から 1.0 度以上・板が視野に収まる",
+   "pass": true,
+   "detail": "264 通り・問題 0"
+  },
+  {
+   "name": "試験 text・text-constants・menu-ruby・banner・first-time・pause-device・menu-hint・howto-device・par・practice-desc",
+   "pass": true,
+   "detail": "合格"
+  }
+ ]
+}

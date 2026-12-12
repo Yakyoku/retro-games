@@ -7,7 +7,7 @@
   "minDE": 65,
   "colors": [
    "#6e1c9a",
-   "#e85b82"
+   "#e85d83"
   ]
  },
  {
@@ -17,7 +17,7 @@
   "pair": "敵と地面",
   "minDE": 96.4,
   "colors": [
-   "#631690",
+   "#6e1c9a",
    "#cbc9b9"
   ]
  },
@@ -37,10 +37,10 @@
   "stage": 1,
   "sim": "normal",
   "pair": "赤と青",
-  "minDE": 95.9,
+  "minDE": 96.6,
   "colors": [
-   "#e8524e",
-   "#56a8da"
+   "#e9524e",
+   "#53a7d9"
   ]
  },
  {
@@ -59,9 +59,9 @@
   "stage": 1,
   "sim": "normal",
   "pair": "赤と地面",
-  "minDE": 69.8,
+  "minDE": 70.1,
   "colors": [
-   "#e8524e",
+   "#e9524e",
    "#cbc9b9"
   ]
  },
@@ -70,9 +70,9 @@
   "stage": 1,
   "sim": "normal",
   "pair": "青と地面",
-  "minDE": 44.4,
+  "minDE": 44.8,
   "colors": [
-   "#56a8da",
+   "#53a7d9",
    "#cbc9b9"
   ]
  },
@@ -81,10 +81,10 @@
   "stage": 1,
   "sim": "normal",
   "pair": "赤の縁と地面",
-  "minDE": 17.4,
+  "minDE": 10.4,
   "colors": [
-   "#b1ce8a",
-   "#87bf65"
+   "#e4e1db",
+   "#cbc9b9"
   ]
  },
  {
@@ -92,9 +92,9 @@
   "stage": 1,
   "sim": "normal",
   "pair": "青の縁と地面",
-  "minDE": 10.3,
+  "minDE": 10.4,
   "colors": [
-   "#d9e1db",
+   "#e4e1db",
    "#cbc9b9"
   ]
  },
@@ -114,9 +114,9 @@
   "stage": 1,
   "sim": "normal",
   "pair": "キノコの子の縁と地面",
-  "minDE": 66.2,
+  "minDE": 71.7,
   "colors": [
-   "#331c07",
+   "#291307",
    "#3f8830"
   ]
  },
@@ -125,10 +125,10 @@
   "stage": 1,
   "sim": "P",
   "pair": "敵とキノコの子",
-  "minDE": 55,
+  "minDE": 55.6,
   "colors": [
-   "#631690",
-   "#e85b82"
+   "#6e1c9a",
+   "#e85d83"
   ]
  },
  {
@@ -147,10 +147,10 @@
   "stage": 1,
   "sim": "P",
   "pair": "キノコの子と地面",
-  "minDE": 5.6,
+  "minDE": 5.1,
   "colors": [
    "#e9b152",
-   "#79b956"
+   "#78b955"
   ]
  },
  {
@@ -160,8 +160,8 @@
   "pair": "赤と青",
   "minDE": 55.8,
   "colors": [
-   "#e8524e",
-   "#56a8da"
+   "#e9524e",
+   "#53a7d9"
   ]
  },
  {
@@ -180,9 +180,9 @@
   "stage": 1,
   "sim": "P",
   "pair": "赤と地面",
-  "minDE": 25.5,
+  "minDE": 25.4,
   "colors": [
-   "#e8524e",
+   "#e9524e",
    "#3f8830"
   ]
  },
@@ -191,9 +191,9 @@
   "stage": 1,
   "sim": "P",
   "pair": "青と地面",
-  "minDE": 39.9,
+  "minDE": 40.1,
   "colors": [
-   "#56a8da",
+   "#53a7d9",
    "#cbc9b9"
   ]
  },
@@ -202,10 +202,10 @@
   "stage": 1,
   "sim": "P",
   "pair": "赤の縁と地面",
-  "minDE": 13.3,
+  "minDE": 10.4,
   "colors": [
-   "#b1ce8a",
-   "#87bf65"
+   "#e4e1db",
+   "#cbc9b9"
   ]
  },
  {
@@ -215,7 +215,7 @@
   "pair": "青の縁と地面",
   "minDE": 10.4,
   "colors": [
-   "#d9e1db",
+   "#e4e1db",
    "#cbc9b9"
   ]
  },
@@ -235,9 +235,9 @@
   "stage": 1,
   "sim": "P",
   "pair": "キノコの子の縁と地面",
-  "minDE": 51.9,
+  "minDE": 59.5,
   "colors": [
-   "#331c07",
+   "#291307",
    "#3f8830"
   ]
  },
@@ -246,10 +246,10 @@
   "stage": 1,
   "sim": "D",
   "pair": "敵とキノコの子",
-  "minDE": 70.2,
+  "minDE": 70.1,
   "colors": [
    "#6e1c9a",
-   "#e85b82"
+   "#e85d83"
   ]
  },
  {
@@ -268,9 +268,9 @@
   "stage": 1,
   "sim": "D",
   "pair": "キノコの子と地面",
-  "minDE": 12.3,
+  "minDE": 12.2,
   "colors": [
-   "#f46e41",
+   "#f36c40",
    "#6eb34e"
   ]
  },
@@ -279,10 +279,10 @@
   "stage": 1,
   "sim": "D",
   "pair": "赤と青",
-  "minDE": 75.8,
+  "minDE": 76.2,
   "colors": [
-   "#e8524e",
-   "#56a8da"
+   "#e9524e",
+   "#53a7d9"
   ]
  },
  {
@@ -301,10 +301,10 @@
   "stage": 1,
   "sim": "D",
   "pair": "赤と地面",
-  "minDE": 0.5,
+  "minDE": 0.6,
   "colors": [
-   "#e8524e",
-   "#5ca442"
+   "#e9524e",
+   "#5fa744"
   ]
  },
  {
@@ -312,9 +312,9 @@
   "stage": 1,
   "sim": "D",
   "pair": "青と地面",
-  "minDE": 47.3,
+  "minDE": 47.6,
   "colors": [
-   "#56a8da",
+   "#53a7d9",
    "#cbc9b9"
   ]
  },
@@ -323,10 +323,10 @@
   "stage": 1,
   "sim": "D",
   "pair": "赤の縁と地面",
-  "minDE": 10.9,
+  "minDE": 10.1,
   "colors": [
-   "#b1ce8a",
-   "#87bf65"
+   "#e4e1db",
+   "#cbc9b9"
   ]
  },
  {
@@ -334,9 +334,9 @@
   "stage": 1,
   "sim": "D",
   "pair": "青の縁と地面",
-  "minDE": 10.2,
+  "minDE": 10.1,
   "colors": [
-   "#d9e1db",
+   "#e4e1db",
    "#cbc9b9"
   ]
  },
@@ -356,9 +356,9 @@
   "stage": 1,
   "sim": "D",
   "pair": "キノコの子の縁と地面",
-  "minDE": 40,
+  "minDE": 46.8,
   "colors": [
-   "#331c07",
+   "#291307",
    "#3f8830"
   ]
  },
@@ -400,10 +400,10 @@
   "stage": 1,
   "sim": "T",
   "pair": "赤と青",
-  "minDE": 121.3,
+  "minDE": 121.5,
   "colors": [
-   "#e8524e",
-   "#56a8da"
+   "#e9524e",
+   "#53a7d9"
   ]
  },
  {
@@ -422,9 +422,9 @@
   "stage": 1,
   "sim": "T",
   "pair": "赤と地面",
-  "minDE": 83.6,
+  "minDE": 83.9,
   "colors": [
-   "#e8524e",
+   "#e9524e",
    "#cbc9b9"
   ]
  },
@@ -433,9 +433,9 @@
   "stage": 1,
   "sim": "T",
   "pair": "青と地面",
-  "minDE": 18.1,
+  "minDE": 17.9,
   "colors": [
-   "#56a8da",
+   "#53a7d9",
    "#5fa744"
   ]
  },
@@ -444,10 +444,10 @@
   "stage": 1,
   "sim": "T",
   "pair": "赤の縁と地面",
-  "minDE": 10.1,
+  "minDE": 9,
   "colors": [
-   "#b1ce8a",
-   "#c4c5af"
+   "#e4e1db",
+   "#cbc9b9"
   ]
  },
  {
@@ -455,9 +455,9 @@
   "stage": 1,
   "sim": "T",
   "pair": "青の縁と地面",
-  "minDE": 10.1,
+  "minDE": 9,
   "colors": [
-   "#d9e1db",
+   "#e4e1db",
    "#cbc9b9"
   ]
  },
@@ -477,21 +477,213 @@
   "stage": 1,
   "sim": "T",
   "pair": "キノコの子の縁と地面",
-  "minDE": 58.1,
+  "minDE": 60.4,
   "colors": [
-   "#331c07",
+   "#291307",
    "#3f8830"
   ]
+ },
+ {
+  "theme": "春",
+  "stage": 1,
+  "sim": "normal",
+  "pair": "見分け:赤と地面",
+  "seen": true,
+  "minDE": 70.1
+ },
+ {
+  "theme": "春",
+  "stage": 1,
+  "sim": "normal",
+  "pair": "見分け:青と地面",
+  "seen": true,
+  "minDE": 44.8
+ },
+ {
+  "theme": "春",
+  "stage": 1,
+  "sim": "normal",
+  "pair": "見分け:杭と地面",
+  "seen": true,
+  "minDE": 58.1
+ },
+ {
+  "theme": "春",
+  "stage": 1,
+  "sim": "normal",
+  "pair": "見分け:キノコの子と地面",
+  "seen": true,
+  "minDE": 71.7
+ },
+ {
+  "theme": "春",
+  "stage": 1,
+  "sim": "normal",
+  "pair": "見分け:トゲムシと地面",
+  "seen": true,
+  "minDE": 96.4
+ },
+ {
+  "theme": "春",
+  "stage": 1,
+  "sim": "normal",
+  "pair": "見分け:トゲムシとキノコの子",
+  "seen": true,
+  "minDE": 65
+ },
+ {
+  "theme": "春",
+  "stage": 1,
+  "sim": "P",
+  "pair": "見分け:赤と地面",
+  "seen": true,
+  "minDE": 32.7
+ },
+ {
+  "theme": "春",
+  "stage": 1,
+  "sim": "P",
+  "pair": "見分け:青と地面",
+  "seen": true,
+  "minDE": 40.1
+ },
+ {
+  "theme": "春",
+  "stage": 1,
+  "sim": "P",
+  "pair": "見分け:杭と地面",
+  "seen": true,
+  "minDE": 49.9
+ },
+ {
+  "theme": "春",
+  "stage": 1,
+  "sim": "P",
+  "pair": "見分け:キノコの子と地面",
+  "seen": true,
+  "minDE": 59.5
+ },
+ {
+  "theme": "春",
+  "stage": 1,
+  "sim": "P",
+  "pair": "見分け:トゲムシと地面",
+  "seen": true,
+  "minDE": 81.3
+ },
+ {
+  "theme": "春",
+  "stage": 1,
+  "sim": "P",
+  "pair": "見分け:トゲムシとキノコの子",
+  "seen": true,
+  "minDE": 55.6
+ },
+ {
+  "theme": "春",
+  "stage": 1,
+  "sim": "D",
+  "pair": "見分け:赤と地面",
+  "seen": true,
+  "minDE": 34.7
+ },
+ {
+  "theme": "春",
+  "stage": 1,
+  "sim": "D",
+  "pair": "見分け:青と地面",
+  "seen": true,
+  "minDE": 47.6
+ },
+ {
+  "theme": "春",
+  "stage": 1,
+  "sim": "D",
+  "pair": "見分け:杭と地面",
+  "seen": true,
+  "minDE": 41
+ },
+ {
+  "theme": "春",
+  "stage": 1,
+  "sim": "D",
+  "pair": "見分け:キノコの子と地面",
+  "seen": true,
+  "minDE": 46.8
+ },
+ {
+  "theme": "春",
+  "stage": 1,
+  "sim": "D",
+  "pair": "見分け:トゲムシと地面",
+  "seen": true,
+  "minDE": 76
+ },
+ {
+  "theme": "春",
+  "stage": 1,
+  "sim": "D",
+  "pair": "見分け:トゲムシとキノコの子",
+  "seen": true,
+  "minDE": 70.1
+ },
+ {
+  "theme": "春",
+  "stage": 1,
+  "sim": "T",
+  "pair": "見分け:赤と地面",
+  "seen": true,
+  "minDE": 83.9
+ },
+ {
+  "theme": "春",
+  "stage": 1,
+  "sim": "T",
+  "pair": "見分け:青と地面",
+  "seen": true,
+  "minDE": 27.8
+ },
+ {
+  "theme": "春",
+  "stage": 1,
+  "sim": "T",
+  "pair": "見分け:杭と地面",
+  "seen": true,
+  "minDE": 47.4
+ },
+ {
+  "theme": "春",
+  "stage": 1,
+  "sim": "T",
+  "pair": "見分け:キノコの子と地面",
+  "seen": true,
+  "minDE": 64.8
+ },
+ {
+  "theme": "春",
+  "stage": 1,
+  "sim": "T",
+  "pair": "見分け:トゲムシと地面",
+  "seen": true,
+  "minDE": 53.7
+ },
+ {
+  "theme": "春",
+  "stage": 1,
+  "sim": "T",
+  "pair": "見分け:トゲムシとキノコの子",
+  "seen": true,
+  "minDE": 52.2
  },
  {
   "theme": "夕暮れ",
   "stage": 5,
   "sim": "normal",
   "pair": "敵とキノコの子",
-  "minDE": 31.2,
+  "minDE": 30.8,
   "colors": [
-   "#811106",
-   "#e13643"
+   "#831306",
+   "#e23843"
   ]
  },
  {
@@ -499,10 +691,10 @@
   "stage": 5,
   "sim": "normal",
   "pair": "敵と地面",
-  "minDE": 63.3,
+  "minDE": 63.4,
   "colors": [
    "#540443",
-   "#42675c"
+   "#43685d"
   ]
  },
  {
@@ -510,9 +702,9 @@
   "stage": 5,
   "sim": "normal",
   "pair": "キノコの子と地面",
-  "minDE": 63.3,
+  "minDE": 63,
   "colors": [
-   "#e9852a",
+   "#ea872b",
    "#5a7133"
   ]
  },
@@ -521,10 +713,10 @@
   "stage": 5,
   "sim": "normal",
   "pair": "赤と青",
-  "minDE": 106.5,
+  "minDE": 106.4,
   "colors": [
    "#e33128",
-   "#2a7294"
+   "#2d7496"
   ]
  },
  {
@@ -556,8 +748,8 @@
   "pair": "青と地面",
   "minDE": 27.9,
   "colors": [
-   "#2a7294",
-   "#42675c"
+   "#2d7496",
+   "#43685d"
   ]
  },
  {
@@ -565,10 +757,10 @@
   "stage": 5,
   "sim": "normal",
   "pair": "赤の縁と地面",
-  "minDE": 38.4,
+  "minDE": 49.9,
   "colors": [
-   "#cea371",
-   "#5a7133"
+   "#e4e1db",
+   "#476b5f"
   ]
  },
  {
@@ -576,9 +768,9 @@
   "stage": 5,
   "sim": "normal",
   "pair": "青の縁と地面",
-  "minDE": 49.4,
+  "minDE": 49.9,
   "colors": [
-   "#e3dadb",
+   "#e4e1db",
    "#476b5f"
   ]
  },
@@ -607,12 +799,34 @@
  {
   "theme": "夕暮れ",
   "stage": 5,
+  "sim": "normal",
+  "pair": "イガ火の縁と地面",
+  "minDE": 48.1,
+  "colors": [
+   "#e8d065",
+   "#597233"
+  ]
+ },
+ {
+  "theme": "夕暮れ",
+  "stage": 5,
+  "sim": "normal",
+  "pair": "イガ火の縁とキノコの子",
+  "minDE": 40.8,
+  "colors": [
+   "#e8d065",
+   "#ea872b"
+  ]
+ },
+ {
+  "theme": "夕暮れ",
+  "stage": 5,
   "sim": "P",
   "pair": "敵とキノコの子",
-  "minDE": 22.8,
+  "minDE": 22.7,
   "colors": [
-   "#811106",
-   "#e13643"
+   "#831306",
+   "#e23743"
   ]
  },
  {
@@ -620,9 +834,9 @@
   "stage": 5,
   "sim": "P",
   "pair": "敵と地面",
-  "minDE": 6,
+  "minDE": 5.6,
   "colors": [
-   "#811106",
+   "#831306",
    "#2d4218"
   ]
  },
@@ -631,9 +845,9 @@
   "stage": 5,
   "sim": "P",
   "pair": "キノコの子と地面",
-  "minDE": 7.7,
+  "minDE": 8,
   "colors": [
-   "#ef4823",
+   "#ef4722",
    "#567231"
   ]
  },
@@ -642,10 +856,10 @@
   "stage": 5,
   "sim": "P",
   "pair": "赤と青",
-  "minDE": 57.1,
+  "minDE": 57.2,
   "colors": [
    "#e33128",
-   "#2a7294"
+   "#2d7496"
   ]
  },
  {
@@ -677,8 +891,8 @@
   "pair": "青と地面",
   "minDE": 27.2,
   "colors": [
-   "#2a7294",
-   "#42675c"
+   "#2d7496",
+   "#43685d"
   ]
  },
  {
@@ -686,10 +900,10 @@
   "stage": 5,
   "sim": "P",
   "pair": "赤の縁と地面",
-  "minDE": 23,
+  "minDE": 46.1,
   "colors": [
-   "#cea371",
-   "#597233"
+   "#e4e1db",
+   "#476b5f"
   ]
  },
  {
@@ -697,9 +911,9 @@
   "stage": 5,
   "sim": "P",
   "pair": "青の縁と地面",
-  "minDE": 44.4,
+  "minDE": 46.1,
   "colors": [
-   "#e3dadb",
+   "#e4e1db",
    "#476b5f"
   ]
  },
@@ -719,10 +933,32 @@
   "stage": 5,
   "sim": "P",
   "pair": "キノコの子の縁と地面",
-  "minDE": 25.1,
+  "minDE": 24.5,
   "colors": [
-   "#2d1307",
+   "#301307",
    "#2d4218"
+  ]
+ },
+ {
+  "theme": "夕暮れ",
+  "stage": 5,
+  "sim": "P",
+  "pair": "イガ火の縁と地面",
+  "minDE": 42.5,
+  "colors": [
+   "#e8d065",
+   "#567231"
+  ]
+ },
+ {
+  "theme": "夕暮れ",
+  "stage": 5,
+  "sim": "P",
+  "pair": "イガ火の縁とキノコの子",
+  "minDE": 21.4,
+  "colors": [
+   "#e8d065",
+   "#ea872b"
   ]
  },
  {
@@ -730,10 +966,10 @@
   "stage": 5,
   "sim": "D",
   "pair": "敵とキノコの子",
-  "minDE": 25.2,
+  "minDE": 24.9,
   "colors": [
-   "#811106",
-   "#e13643"
+   "#831306",
+   "#e23743"
   ]
  },
  {
@@ -741,10 +977,10 @@
   "stage": 5,
   "sim": "D",
   "pair": "敵と地面",
-  "minDE": 13.7,
+  "minDE": 13.9,
   "colors": [
-   "#811106",
-   "#3d5922"
+   "#831306",
+   "#476729"
   ]
  },
  {
@@ -752,9 +988,9 @@
   "stage": 5,
   "sim": "D",
   "pair": "キノコの子と地面",
-  "minDE": 15.4,
+  "minDE": 15.7,
   "colors": [
-   "#e13643",
+   "#e23844",
    "#567231"
   ]
  },
@@ -763,10 +999,10 @@
   "stage": 5,
   "sim": "D",
   "pair": "赤と青",
-  "minDE": 82.2,
+  "minDE": 82,
   "colors": [
    "#e33128",
-   "#2a7294"
+   "#2d7496"
   ]
  },
  {
@@ -796,10 +1032,10 @@
   "stage": 5,
   "sim": "D",
   "pair": "青と地面",
-  "minDE": 28.5,
+  "minDE": 28.4,
   "colors": [
-   "#2a7294",
-   "#42675c"
+   "#2d7496",
+   "#43685d"
   ]
  },
  {
@@ -807,10 +1043,10 @@
   "stage": 5,
   "sim": "D",
   "pair": "赤の縁と地面",
-  "minDE": 26.9,
+  "minDE": 48.2,
   "colors": [
-   "#cea371",
-   "#597233"
+   "#e4e1db",
+   "#476b5f"
   ]
  },
  {
@@ -818,9 +1054,9 @@
   "stage": 5,
   "sim": "D",
   "pair": "青の縁と地面",
-  "minDE": 46.5,
+  "minDE": 48.2,
   "colors": [
-   "#e3dadb",
+   "#e4e1db",
    "#476b5f"
   ]
  },
@@ -840,10 +1076,32 @@
   "stage": 5,
   "sim": "D",
   "pair": "キノコの子の縁と地面",
-  "minDE": 16.8,
+  "minDE": 15.8,
   "colors": [
-   "#2d1307",
+   "#301307",
    "#2d4218"
+  ]
+ },
+ {
+  "theme": "夕暮れ",
+  "stage": 5,
+  "sim": "D",
+  "pair": "イガ火の縁と地面",
+  "minDE": 47.1,
+  "colors": [
+   "#e8d065",
+   "#567231"
+  ]
+ },
+ {
+  "theme": "夕暮れ",
+  "stage": 5,
+  "sim": "D",
+  "pair": "イガ火の縁とキノコの子",
+  "minDE": 17.8,
+  "colors": [
+   "#e8d065",
+   "#ea872b"
   ]
  },
  {
@@ -851,10 +1109,10 @@
   "stage": 5,
   "sim": "T",
   "pair": "敵とキノコの子",
-  "minDE": 35.7,
+  "minDE": 35.3,
   "colors": [
-   "#811106",
-   "#e13643"
+   "#831306",
+   "#e23844"
   ]
  },
  {
@@ -873,9 +1131,9 @@
   "stage": 5,
   "sim": "T",
   "pair": "キノコの子と地面",
-  "minDE": 69.5,
+  "minDE": 69,
   "colors": [
-   "#ea862b",
+   "#ea872b",
    "#5a7133"
   ]
  },
@@ -884,10 +1142,10 @@
   "stage": 5,
   "sim": "T",
   "pair": "赤と青",
-  "minDE": 121.3,
+  "minDE": 121.6,
   "colors": [
    "#e33128",
-   "#2a7294"
+   "#2d7496"
   ]
  },
  {
@@ -917,10 +1175,10 @@
   "stage": 5,
   "sim": "T",
   "pair": "青と地面",
-  "minDE": 13.2,
+  "minDE": 13.7,
   "colors": [
-   "#2a7294",
-   "#476b5f"
+   "#2d7496",
+   "#43685d"
   ]
  },
  {
@@ -928,10 +1186,10 @@
   "stage": 5,
   "sim": "T",
   "pair": "赤の縁と地面",
-  "minDE": 42.2,
+  "minDE": 46.3,
   "colors": [
-   "#cea371",
-   "#5a7133"
+   "#e4e1db",
+   "#597233"
   ]
  },
  {
@@ -939,10 +1197,10 @@
   "stage": 5,
   "sim": "T",
   "pair": "青の縁と地面",
-  "minDE": 45.2,
+  "minDE": 46.3,
   "colors": [
-   "#e3dadb",
-   "#5a7133"
+   "#e4e1db",
+   "#597233"
   ]
  },
  {
@@ -968,14 +1226,292 @@
   ]
  },
  {
+  "theme": "夕暮れ",
+  "stage": 5,
+  "sim": "T",
+  "pair": "イガ火の縁と地面",
+  "minDE": 47.3,
+  "colors": [
+   "#e8d065",
+   "#5a7133"
+  ]
+ },
+ {
+  "theme": "夕暮れ",
+  "stage": 5,
+  "sim": "T",
+  "pair": "イガ火の縁とキノコの子",
+  "minDE": 42.6,
+  "colors": [
+   "#e8d065",
+   "#ea872b"
+  ]
+ },
+ {
+  "theme": "夕暮れ",
+  "stage": 5,
+  "sim": "normal",
+  "pair": "見分け:赤と地面",
+  "seen": true,
+  "minDE": 87.3
+ },
+ {
+  "theme": "夕暮れ",
+  "stage": 5,
+  "sim": "normal",
+  "pair": "見分け:青と地面",
+  "seen": true,
+  "minDE": 49.9
+ },
+ {
+  "theme": "夕暮れ",
+  "stage": 5,
+  "sim": "normal",
+  "pair": "見分け:杭と地面",
+  "seen": true,
+  "minDE": 36
+ },
+ {
+  "theme": "夕暮れ",
+  "stage": 5,
+  "sim": "normal",
+  "pair": "見分け:キノコの子と地面",
+  "seen": true,
+  "minDE": 63
+ },
+ {
+  "theme": "夕暮れ",
+  "stage": 5,
+  "sim": "normal",
+  "pair": "見分け:トゲムシと地面",
+  "seen": true,
+  "minDE": 63.4
+ },
+ {
+  "theme": "夕暮れ",
+  "stage": 5,
+  "sim": "normal",
+  "pair": "見分け:イガ火と地面",
+  "seen": true,
+  "minDE": 63.8
+ },
+ {
+  "theme": "夕暮れ",
+  "stage": 5,
+  "sim": "normal",
+  "pair": "見分け:トゲムシとキノコの子",
+  "seen": true,
+  "minDE": 65.6
+ },
+ {
+  "theme": "夕暮れ",
+  "stage": 5,
+  "sim": "normal",
+  "pair": "見分け:イガ火とキノコの子",
+  "seen": true,
+  "minDE": 46.7
+ },
+ {
+  "theme": "夕暮れ",
+  "stage": 5,
+  "sim": "P",
+  "pair": "見分け:赤と地面",
+  "seen": true,
+  "minDE": 46.1
+ },
+ {
+  "theme": "夕暮れ",
+  "stage": 5,
+  "sim": "P",
+  "pair": "見分け:青と地面",
+  "seen": true,
+  "minDE": 46.1
+ },
+ {
+  "theme": "夕暮れ",
+  "stage": 5,
+  "sim": "P",
+  "pair": "見分け:杭と地面",
+  "seen": true,
+  "minDE": 23
+ },
+ {
+  "theme": "夕暮れ",
+  "stage": 5,
+  "sim": "P",
+  "pair": "見分け:キノコの子と地面",
+  "seen": true,
+  "minDE": 24.5
+ },
+ {
+  "theme": "夕暮れ",
+  "stage": 5,
+  "sim": "P",
+  "pair": "見分け:トゲムシと地面",
+  "seen": true,
+  "minDE": 40.4
+ },
+ {
+  "theme": "夕暮れ",
+  "stage": 5,
+  "sim": "P",
+  "pair": "見分け:イガ火と地面",
+  "seen": true,
+  "minDE": 42.5
+ },
+ {
+  "theme": "夕暮れ",
+  "stage": 5,
+  "sim": "P",
+  "pair": "見分け:トゲムシとキノコの子",
+  "seen": true,
+  "minDE": 51.9
+ },
+ {
+  "theme": "夕暮れ",
+  "stage": 5,
+  "sim": "P",
+  "pair": "見分け:イガ火とキノコの子",
+  "seen": true,
+  "minDE": 38.2
+ },
+ {
+  "theme": "夕暮れ",
+  "stage": 5,
+  "sim": "D",
+  "pair": "見分け:赤と地面",
+  "seen": true,
+  "minDE": 52.4
+ },
+ {
+  "theme": "夕暮れ",
+  "stage": 5,
+  "sim": "D",
+  "pair": "見分け:青と地面",
+  "seen": true,
+  "minDE": 48.2
+ },
+ {
+  "theme": "夕暮れ",
+  "stage": 5,
+  "sim": "D",
+  "pair": "見分け:杭と地面",
+  "seen": true,
+  "minDE": 20.5
+ },
+ {
+  "theme": "夕暮れ",
+  "stage": 5,
+  "sim": "D",
+  "pair": "見分け:キノコの子と地面",
+  "seen": true,
+  "minDE": 26.3
+ },
+ {
+  "theme": "夕暮れ",
+  "stage": 5,
+  "sim": "D",
+  "pair": "見分け:トゲムシと地面",
+  "seen": true,
+  "minDE": 24.7
+ },
+ {
+  "theme": "夕暮れ",
+  "stage": 5,
+  "sim": "D",
+  "pair": "見分け:イガ火と地面",
+  "seen": true,
+  "minDE": 47.1
+ },
+ {
+  "theme": "夕暮れ",
+  "stage": 5,
+  "sim": "D",
+  "pair": "見分け:トゲムシとキノコの子",
+  "seen": true,
+  "minDE": 64.7
+ },
+ {
+  "theme": "夕暮れ",
+  "stage": 5,
+  "sim": "D",
+  "pair": "見分け:イガ火とキノコの子",
+  "seen": true,
+  "minDE": 31.5
+ },
+ {
+  "theme": "夕暮れ",
+  "stage": 5,
+  "sim": "T",
+  "pair": "見分け:赤と地面",
+  "seen": true,
+  "minDE": 98.2
+ },
+ {
+  "theme": "夕暮れ",
+  "stage": 5,
+  "sim": "T",
+  "pair": "見分け:青と地面",
+  "seen": true,
+  "minDE": 46.3
+ },
+ {
+  "theme": "夕暮れ",
+  "stage": 5,
+  "sim": "T",
+  "pair": "見分け:杭と地面",
+  "seen": true,
+  "minDE": 40.6
+ },
+ {
+  "theme": "夕暮れ",
+  "stage": 5,
+  "sim": "T",
+  "pair": "見分け:キノコの子と地面",
+  "seen": true,
+  "minDE": 69
+ },
+ {
+  "theme": "夕暮れ",
+  "stage": 5,
+  "sim": "T",
+  "pair": "見分け:トゲムシと地面",
+  "seen": true,
+  "minDE": 46.1
+ },
+ {
+  "theme": "夕暮れ",
+  "stage": 5,
+  "sim": "T",
+  "pair": "見分け:イガ火と地面",
+  "seen": true,
+  "minDE": 68.4
+ },
+ {
+  "theme": "夕暮れ",
+  "stage": 5,
+  "sim": "T",
+  "pair": "見分け:トゲムシとキノコの子",
+  "seen": true,
+  "minDE": 53.8
+ },
+ {
+  "theme": "夕暮れ",
+  "stage": 5,
+  "sim": "T",
+  "pair": "見分け:イガ火とキノコの子",
+  "seen": true,
+  "minDE": 42.6
+ },
+ {
   "theme": "月夜",
   "stage": 9,
   "sim": "normal",
   "pair": "敵とキノコの子",
-  "minDE": 10.1,
+  "minDE": 10,
   "colors": [
    "#71100f",
-   "#8f2426"
+   "#8f2325"
   ]
  },
  {
@@ -985,7 +1521,7 @@
   "pair": "敵と地面",
   "minDE": 62,
   "colors": [
-   "#71100f",
+   "#6d0c0a",
    "#052030"
   ]
  },
@@ -1005,9 +1541,9 @@
   "stage": 9,
   "sim": "normal",
   "pair": "赤と青",
-  "minDE": 79.2,
+  "minDE": 79,
   "colors": [
-   "#811435",
+   "#7f1334",
    "#005bcc"
   ]
  },
@@ -1027,9 +1563,9 @@
   "stage": 9,
   "sim": "normal",
   "pair": "赤と地面",
-  "minDE": 57.4,
+  "minDE": 56.9,
   "colors": [
-   "#811435",
+   "#7f1334",
    "#0a2a3e"
   ]
  },
@@ -1038,10 +1574,10 @@
   "stage": 9,
   "sim": "normal",
   "pair": "青と地面",
-  "minDE": 55.6,
+  "minDE": 55.7,
   "colors": [
    "#005bcc",
-   "#113d56"
+   "#113c55"
   ]
  },
  {
@@ -1049,10 +1585,10 @@
   "stage": 9,
   "sim": "normal",
   "pair": "赤の縁と地面",
-  "minDE": 33.1,
+  "minDE": 69.8,
   "colors": [
-   "#7987a7",
-   "#113d56"
+   "#e4e1db",
+   "#113c55"
   ]
  },
  {
@@ -1060,10 +1596,10 @@
   "stage": 9,
   "sim": "normal",
   "pair": "青の縁と地面",
-  "minDE": 51,
+  "minDE": 69.8,
   "colors": [
-   "#adb3db",
-   "#113d56"
+   "#e4e1db",
+   "#113c55"
   ]
  },
  {
@@ -1082,10 +1618,32 @@
   "stage": 9,
   "sim": "normal",
   "pair": "キノコの子の縁と地面",
-  "minDE": 41.3,
+  "minDE": 43.1,
   "colors": [
-   "#8e9dbf",
-   "#113d56"
+   "#95a0c0",
+   "#113c55"
+  ]
+ },
+ {
+  "theme": "月夜",
+  "stage": 9,
+  "sim": "normal",
+  "pair": "イガ火の縁と地面",
+  "minDE": 95.6,
+  "colors": [
+   "#e8d065",
+   "#113c55"
+  ]
+ },
+ {
+  "theme": "月夜",
+  "stage": 9,
+  "sim": "normal",
+  "pair": "イガ火の縁とキノコの子",
+  "minDE": 46.5,
+  "colors": [
+   "#e8d065",
+   "#93612d"
   ]
  },
  {
@@ -1093,10 +1651,10 @@
   "stage": 9,
   "sim": "P",
   "pair": "敵とキノコの子",
-  "minDE": 9.2,
+  "minDE": 9,
   "colors": [
    "#71100f",
-   "#8f2326"
+   "#8f2325"
   ]
  },
  {
@@ -1115,10 +1673,10 @@
   "stage": 9,
   "sim": "P",
   "pair": "キノコの子と地面",
-  "minDE": 11.3,
+  "minDE": 11.2,
   "colors": [
-   "#7e1c66",
-   "#113d56"
+   "#7f1c66",
+   "#113c55"
   ]
  },
  {
@@ -1126,9 +1684,9 @@
   "stage": 9,
   "sim": "P",
   "pair": "赤と青",
-  "minDE": 64.9,
+  "minDE": 65,
   "colors": [
-   "#811435",
+   "#7f1334",
    "#005bcc"
   ]
  },
@@ -1148,9 +1706,9 @@
   "stage": 9,
   "sim": "P",
   "pair": "赤と地面",
-  "minDE": 13.4,
+  "minDE": 13.2,
   "colors": [
-   "#811435",
+   "#7f1334",
    "#06293b"
   ]
  },
@@ -1159,10 +1717,10 @@
   "stage": 9,
   "sim": "P",
   "pair": "青と地面",
-  "minDE": 48.2,
+  "minDE": 48.4,
   "colors": [
    "#005bcc",
-   "#113d56"
+   "#113c55"
   ]
  },
  {
@@ -1170,10 +1728,10 @@
   "stage": 9,
   "sim": "P",
   "pair": "赤の縁と地面",
-  "minDE": 31.4,
+  "minDE": 67.3,
   "colors": [
-   "#7987a7",
-   "#113d56"
+   "#e4e1db",
+   "#113c55"
   ]
  },
  {
@@ -1181,10 +1739,10 @@
   "stage": 9,
   "sim": "P",
   "pair": "青の縁と地面",
-  "minDE": 48.8,
+  "minDE": 67.3,
   "colors": [
-   "#adb3db",
-   "#113d56"
+   "#e4e1db",
+   "#113c55"
   ]
  },
  {
@@ -1203,10 +1761,32 @@
   "stage": 9,
   "sim": "P",
   "pair": "キノコの子の縁と地面",
-  "minDE": 39.9,
+  "minDE": 41.4,
   "colors": [
-   "#8e9dbf",
-   "#113d56"
+   "#95a0c0",
+   "#113c55"
+  ]
+ },
+ {
+  "theme": "月夜",
+  "stage": 9,
+  "sim": "P",
+  "pair": "イガ火の縁と地面",
+  "minDE": 94.4,
+  "colors": [
+   "#e8d065",
+   "#113c55"
+  ]
+ },
+ {
+  "theme": "月夜",
+  "stage": 9,
+  "sim": "P",
+  "pair": "イガ火の縁とキノコの子",
+  "minDE": 45.1,
+  "colors": [
+   "#e8d065",
+   "#93612d"
   ]
  },
  {
@@ -1214,10 +1794,10 @@
   "stage": 9,
   "sim": "D",
   "pair": "敵とキノコの子",
-  "minDE": 9.3,
+  "minDE": 9.2,
   "colors": [
    "#71100f",
-   "#8f2326"
+   "#8f2325"
   ]
  },
  {
@@ -1228,7 +1808,7 @@
   "minDE": 41.4,
   "colors": [
    "#180377",
-   "#113d56"
+   "#113c55"
   ]
  },
  {
@@ -1236,10 +1816,10 @@
   "stage": 9,
   "sim": "D",
   "pair": "キノコの子と地面",
-  "minDE": 11.3,
+  "minDE": 11.4,
   "colors": [
-   "#7e1c66",
-   "#113d56"
+   "#7e1b66",
+   "#113c55"
   ]
  },
  {
@@ -1247,9 +1827,9 @@
   "stage": 9,
   "sim": "D",
   "pair": "赤と青",
-  "minDE": 83.8,
+  "minDE": 83.7,
   "colors": [
-   "#811435",
+   "#7f1334",
    "#005bcc"
   ]
  },
@@ -1269,9 +1849,9 @@
   "stage": 9,
   "sim": "D",
   "pair": "赤と地面",
-  "minDE": 35.8,
+  "minDE": 35.3,
   "colors": [
-   "#811435",
+   "#7f1334",
    "#06293b"
   ]
  },
@@ -1280,10 +1860,10 @@
   "stage": 9,
   "sim": "D",
   "pair": "青と地面",
-  "minDE": 50.8,
+  "minDE": 51,
   "colors": [
    "#005bcc",
-   "#113d56"
+   "#113c55"
   ]
  },
  {
@@ -1291,10 +1871,10 @@
   "stage": 9,
   "sim": "D",
   "pair": "赤の縁と地面",
-  "minDE": 32.8,
+  "minDE": 71.5,
   "colors": [
-   "#7987a7",
-   "#113d56"
+   "#e4e1db",
+   "#113c55"
   ]
  },
  {
@@ -1302,10 +1882,10 @@
   "stage": 9,
   "sim": "D",
   "pair": "青の縁と地面",
-  "minDE": 50.3,
+  "minDE": 71.5,
   "colors": [
-   "#adb3db",
-   "#113d56"
+   "#e4e1db",
+   "#113c55"
   ]
  },
  {
@@ -1324,10 +1904,32 @@
   "stage": 9,
   "sim": "D",
   "pair": "キノコの子の縁と地面",
-  "minDE": 41.1,
+  "minDE": 43.1,
   "colors": [
-   "#8e9dbf",
-   "#113d56"
+   "#95a0c0",
+   "#113c55"
+  ]
+ },
+ {
+  "theme": "月夜",
+  "stage": 9,
+  "sim": "D",
+  "pair": "イガ火の縁と地面",
+  "minDE": 97.8,
+  "colors": [
+   "#e8d065",
+   "#113c55"
+  ]
+ },
+ {
+  "theme": "月夜",
+  "stage": 9,
+  "sim": "D",
+  "pair": "イガ火の縁とキノコの子",
+  "minDE": 40.8,
+  "colors": [
+   "#e8d065",
+   "#94612e"
   ]
  },
  {
@@ -1338,7 +1940,7 @@
   "minDE": 12,
   "colors": [
    "#71100f",
-   "#8f2326"
+   "#8f2325"
   ]
  },
  {
@@ -1368,9 +1970,9 @@
   "stage": 9,
   "sim": "T",
   "pair": "赤と青",
-  "minDE": 86.4,
+  "minDE": 86,
   "colors": [
-   "#811435",
+   "#7f1334",
    "#005bcc"
   ]
  },
@@ -1390,9 +1992,9 @@
   "stage": 9,
   "sim": "T",
   "pair": "赤と地面",
-  "minDE": 72.5,
+  "minDE": 71.8,
   "colors": [
-   "#811435",
+   "#7f1334",
    "#052030"
   ]
  },
@@ -1401,10 +2003,10 @@
   "stage": 9,
   "sim": "T",
   "pair": "青と地面",
-  "minDE": 23.8,
+  "minDE": 24.2,
   "colors": [
    "#005bcc",
-   "#113d56"
+   "#113c55"
   ]
  },
  {
@@ -1412,10 +2014,10 @@
   "stage": 9,
   "sim": "T",
   "pair": "赤の縁と地面",
-  "minDE": 32.1,
+  "minDE": 68,
   "colors": [
-   "#7987a7",
-   "#113d56"
+   "#e4e1db",
+   "#113c55"
   ]
  },
  {
@@ -1423,10 +2025,10 @@
   "stage": 9,
   "sim": "T",
   "pair": "青の縁と地面",
-  "minDE": 50,
+  "minDE": 68,
   "colors": [
-   "#adb3db",
-   "#113d56"
+   "#e4e1db",
+   "#113c55"
   ]
  },
  {
@@ -1445,10 +2047,288 @@
   "stage": 9,
   "sim": "T",
   "pair": "キノコの子の縁と地面",
-  "minDE": 40.3,
+  "minDE": 42.4,
   "colors": [
-   "#8e9dbf",
-   "#113d56"
+   "#95a0c0",
+   "#113c55"
   ]
+ },
+ {
+  "theme": "月夜",
+  "stage": 9,
+  "sim": "T",
+  "pair": "イガ火の縁と地面",
+  "minDE": 70.7,
+  "colors": [
+   "#e8d065",
+   "#113c55"
+  ]
+ },
+ {
+  "theme": "月夜",
+  "stage": 9,
+  "sim": "T",
+  "pair": "イガ火の縁とキノコの子",
+  "minDE": 40,
+  "colors": [
+   "#e8d065",
+   "#93612d"
+  ]
+ },
+ {
+  "theme": "月夜",
+  "stage": 9,
+  "sim": "normal",
+  "pair": "見分け:赤と地面",
+  "seen": true,
+  "minDE": 69.8
+ },
+ {
+  "theme": "月夜",
+  "stage": 9,
+  "sim": "normal",
+  "pair": "見分け:青と地面",
+  "seen": true,
+  "minDE": 69.8
+ },
+ {
+  "theme": "月夜",
+  "stage": 9,
+  "sim": "normal",
+  "pair": "見分け:杭と地面",
+  "seen": true,
+  "minDE": 18.1
+ },
+ {
+  "theme": "月夜",
+  "stage": 9,
+  "sim": "normal",
+  "pair": "見分け:キノコの子と地面",
+  "seen": true,
+  "minDE": 53.4
+ },
+ {
+  "theme": "月夜",
+  "stage": 9,
+  "sim": "normal",
+  "pair": "見分け:トゲムシと地面",
+  "seen": true,
+  "minDE": 63.3
+ },
+ {
+  "theme": "月夜",
+  "stage": 9,
+  "sim": "normal",
+  "pair": "見分け:イガ火と地面",
+  "seen": true,
+  "minDE": 95.6
+ },
+ {
+  "theme": "月夜",
+  "stage": 9,
+  "sim": "normal",
+  "pair": "見分け:トゲムシとキノコの子",
+  "seen": true,
+  "minDE": 42.4
+ },
+ {
+  "theme": "月夜",
+  "stage": 9,
+  "sim": "normal",
+  "pair": "見分け:イガ火とキノコの子",
+  "seen": true,
+  "minDE": 46.5
+ },
+ {
+  "theme": "月夜",
+  "stage": 9,
+  "sim": "P",
+  "pair": "見分け:赤と地面",
+  "seen": true,
+  "minDE": 67.3
+ },
+ {
+  "theme": "月夜",
+  "stage": 9,
+  "sim": "P",
+  "pair": "見分け:青と地面",
+  "seen": true,
+  "minDE": 67.3
+ },
+ {
+  "theme": "月夜",
+  "stage": 9,
+  "sim": "P",
+  "pair": "見分け:杭と地面",
+  "seen": true,
+  "minDE": 16.4
+ },
+ {
+  "theme": "月夜",
+  "stage": 9,
+  "sim": "P",
+  "pair": "見分け:キノコの子と地面",
+  "seen": true,
+  "minDE": 41.4
+ },
+ {
+  "theme": "月夜",
+  "stage": 9,
+  "sim": "P",
+  "pair": "見分け:トゲムシと地面",
+  "seen": true,
+  "minDE": 39.8
+ },
+ {
+  "theme": "月夜",
+  "stage": 9,
+  "sim": "P",
+  "pair": "見分け:イガ火と地面",
+  "seen": true,
+  "minDE": 94.4
+ },
+ {
+  "theme": "月夜",
+  "stage": 9,
+  "sim": "P",
+  "pair": "見分け:トゲムシとキノコの子",
+  "seen": true,
+  "minDE": 29.4
+ },
+ {
+  "theme": "月夜",
+  "stage": 9,
+  "sim": "P",
+  "pair": "見分け:イガ火とキノコの子",
+  "seen": true,
+  "minDE": 45.1
+ },
+ {
+  "theme": "月夜",
+  "stage": 9,
+  "sim": "D",
+  "pair": "見分け:赤と地面",
+  "seen": true,
+  "minDE": 71.5
+ },
+ {
+  "theme": "月夜",
+  "stage": 9,
+  "sim": "D",
+  "pair": "見分け:青と地面",
+  "seen": true,
+  "minDE": 71.5
+ },
+ {
+  "theme": "月夜",
+  "stage": 9,
+  "sim": "D",
+  "pair": "見分け:杭と地面",
+  "seen": true,
+  "minDE": 18.5
+ },
+ {
+  "theme": "月夜",
+  "stage": 9,
+  "sim": "D",
+  "pair": "見分け:キノコの子と地面",
+  "seen": true,
+  "minDE": 43.1
+ },
+ {
+  "theme": "月夜",
+  "stage": 9,
+  "sim": "D",
+  "pair": "見分け:トゲムシと地面",
+  "seen": true,
+  "minDE": 41.4
+ },
+ {
+  "theme": "月夜",
+  "stage": 9,
+  "sim": "D",
+  "pair": "見分け:イガ火と地面",
+  "seen": true,
+  "minDE": 97.8
+ },
+ {
+  "theme": "月夜",
+  "stage": 9,
+  "sim": "D",
+  "pair": "見分け:トゲムシとキノコの子",
+  "seen": true,
+  "minDE": 48.9
+ },
+ {
+  "theme": "月夜",
+  "stage": 9,
+  "sim": "D",
+  "pair": "見分け:イガ火とキノコの子",
+  "seen": true,
+  "minDE": 40.8
+ },
+ {
+  "theme": "月夜",
+  "stage": 9,
+  "sim": "T",
+  "pair": "見分け:赤と地面",
+  "seen": true,
+  "minDE": 73.6
+ },
+ {
+  "theme": "月夜",
+  "stage": 9,
+  "sim": "T",
+  "pair": "見分け:青と地面",
+  "seen": true,
+  "minDE": 68
+ },
+ {
+  "theme": "月夜",
+  "stage": 9,
+  "sim": "T",
+  "pair": "見分け:杭と地面",
+  "seen": true,
+  "minDE": 18.1
+ },
+ {
+  "theme": "月夜",
+  "stage": 9,
+  "sim": "T",
+  "pair": "見分け:キノコの子と地面",
+  "seen": true,
+  "minDE": 56.1
+ },
+ {
+  "theme": "月夜",
+  "stage": 9,
+  "sim": "T",
+  "pair": "見分け:トゲムシと地面",
+  "seen": true,
+  "minDE": 14.6
+ },
+ {
+  "theme": "月夜",
+  "stage": 9,
+  "sim": "T",
+  "pair": "見分け:イガ火と地面",
+  "seen": true,
+  "minDE": 73.3
+ },
+ {
+  "theme": "月夜",
+  "stage": 9,
+  "sim": "T",
+  "pair": "見分け:トゲムシとキノコの子",
+  "seen": true,
+  "minDE": 55.4
+ },
+ {
+  "theme": "月夜",
+  "stage": 9,
+  "sim": "T",
+  "pair": "見分け:イガ火とキノコの子",
+  "seen": true,
+  "minDE": 40
  }
 ]

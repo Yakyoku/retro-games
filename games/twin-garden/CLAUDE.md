@@ -257,6 +257,8 @@ games/twin-garden/
 - 2026-12-12 改善 210 回目（安定性 9→10、測り方の切り替え）: 10 点の条件を実機確認から Claude が測れる合格基準 8 つに立て直し、tools/stability-gate.mjs（単体試験・check・robust-audit・menu-flow-audit・描画の呼び出し 400 以下・tick の p99 0.5ms 以下・2D/3D の連続自動プレイ 4 分で例外 0 と資源が増え続けない）。全部合格（docs/stability-gate.json）。以後の変更で不合格なら 9 に戻す。実機は weekend
 - 2026-12-12 改善 211 回目（遊びの核 9→10、測り方の切り替え）: 10 点の条件を子どもの感想から合格基準 7 つに立て直し、tools/core-gate.mjs（全 12 面×5 通りのボットのクリア・目標時間がボットの 1.9 倍以上・閉じ方 4 種がすべて使われる・れんさ／なかまよび／ねらえるが起きる・全捕獲に予告と IoU 0.95 以上と ×N 9 割・序盤ですぐ当たらない・試験）。全部合格（docs/core-gate.json）。「へん」は 5 回と少ない
 - 2026-12-12 改善 212 回目（ステージ 9→10、測り方の切り替え）: 10 点の条件を人の通し遊びから合格基準 7 つに立て直し、tools/stages-gate.mjs（ボットで全面クリア・目標時間 1.9 倍以上・配置／名前／説明の重なりなし・テーマごとに仕掛け・追う敵・数が増える・敵の圧〔近い割合・合図〕がテーマごとに上がる・序盤ですぐ当たらない・面の試験）。全部合格（docs/stages-gate.json）
+- 2026-12-12 改善 213〜215 回目（わかりやすさ・演出と手応え・操作 9→10、測り方の切り替え）: tools/axis-gate.mjs（観点ごとに既存の点検と試験をまとめて走らせ、今回書き出した結果だけで判定）。ui は ui-audit 85・ruby 56・contrast 22・a11y 14・vr-text 264 と文面の試験、feedback は 2D・3D の feedback-audit 21 種と音・振動の試験、controls は touch 3・rotate 6・menu-flow・VR のレーザーの的と入力の試験。全部合格（docs/ui-gate.json・feedback-gate.json・controls-gate.json）
+- 2026-12-12 改善 216〜219 回目（2D・3D・キャラクター・動き 9→10、測り方の切り替え）: tools/axis-gate.mjs に visual2d・visual3d・character・motion。色の点検（2D・3D）に「本体か縁のどちらかで背景と見分け」（背景の色ごとに差の大きいほう、その最小）を足し基準 ΔE 12。測る途中で 3D のイガ火の濃い赤の芯が 1 型で夕暮れの芝と 5.7・月夜のキノコの子と 8.9 だったので、芯に黄色い縁どり（MAT.burrRim・burrRimGeo、部品の上限 9→10）を足して 42.5・31.2。自機の縁の測り方を体の外接球の帯に直した。lowspec-audit の頭の飾りの静まりは風（改善 102）で null になっていたので風の分＋0.02 に。全部合格（docs/*-gate.json）。残りは音だけ
 
 ## 未解決・未確認
 - Quest 3 実機・iPad 実機・50 インチ実物・人の耳での試聴（docs/TEST_REPORT.md）

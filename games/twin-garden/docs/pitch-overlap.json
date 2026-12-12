@@ -508,6 +508,27 @@
     "moon": 0.084,
     "power": 0.077
    }
+  },
+  "best": {
+   "keyClash": 0,
+   "songs": [
+    "meadow",
+    "dusk",
+    "moon",
+    "power"
+   ],
+   "range": [
+    84,
+    100
+   ],
+   "max": 0.078,
+   "mean": 0.031,
+   "per": {
+    "meadow": 0.009,
+    "dusk": 0.008,
+    "moon": 0.028,
+    "power": 0.078
+   }
   }
  },
  "comboClashes": 0,

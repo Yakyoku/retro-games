@@ -1,0 +1,22 @@
+{
+ "at": "2026-12-12T00:40:28.200Z",
+ "axis": "character",
+ "pass": true,
+ "results": [
+  {
+   "name": "2D: 表情 8 種がスマホ（1 単位 15px）と PC（37px）で見分けられる",
+   "pass": true,
+   "detail": "112 組・問題 0"
+  },
+  {
+   "name": "3D: 表情 8 種が遊ぶカメラで見分けられる",
+   "pass": true,
+   "detail": "問題 0"
+  },
+  {
+   "name": "試験 title-face・canvas-face・new-best・mouth・blink・idle・fright・gaze・hop・persona",
+   "pass": true,
+   "detail": "合格"
+  }
+ ]
+}

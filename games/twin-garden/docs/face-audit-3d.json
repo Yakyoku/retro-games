@@ -1,5 +1,5 @@
 {
- "at": "2026-12-09T18:19:32.593Z",
+ "at": "2026-12-12T00:40:27.793Z",
  "limit": {
   "800": 8,
   "1280": 30
@@ -40,7 +40,7 @@
      "who": "アカネ",
      "a": "scared",
      "b": "phew",
-     "changed": 72
+     "changed": 73
     },
     {
      "who": "ソラ",
@@ -58,7 +58,7 @@
      "who": "アカネ",
      "a": "normal",
      "b": "happy",
-     "changed": 84
+     "changed": 83
     }
    ],
    "pairs": [
@@ -66,7 +66,7 @@
      "who": "アカネ",
      "a": "normal",
      "b": "happy",
-     "changed": 84
+     "changed": 83
     },
     {
      "who": "アカネ",
@@ -78,7 +78,7 @@
      "who": "アカネ",
      "a": "normal",
      "b": "scared",
-     "changed": 264
+     "changed": 265
     },
     {
      "who": "アカネ",
@@ -102,25 +102,25 @@
      "who": "アカネ",
      "a": "normal",
      "b": "yawn",
-     "changed": 327
+     "changed": 326
     },
     {
      "who": "アカネ",
      "a": "happy",
      "b": "hurt",
-     "changed": 87
+     "changed": 86
     },
     {
      "who": "アカネ",
      "a": "happy",
      "b": "scared",
-     "changed": 210
+     "changed": 212
     },
     {
      "who": "アカネ",
      "a": "happy",
      "b": "grumpy",
-     "changed": 112
+     "changed": 111
     },
     {
      "who": "アカネ",
@@ -138,13 +138,13 @@
      "who": "アカネ",
      "a": "happy",
      "b": "yawn",
-     "changed": 259
+     "changed": 258
     },
     {
      "who": "アカネ",
      "a": "hurt",
      "b": "scared",
-     "changed": 270
+     "changed": 271
     },
     {
      "who": "アカネ",
@@ -168,19 +168,19 @@
      "who": "アカネ",
      "a": "hurt",
      "b": "yawn",
-     "changed": 318
+     "changed": 317
     },
     {
      "who": "アカネ",
      "a": "scared",
      "b": "grumpy",
-     "changed": 299
+     "changed": 300
     },
     {
      "who": "アカネ",
      "a": "scared",
      "b": "phew",
-     "changed": 72
+     "changed": 73
     },
     {
      "who": "アカネ",
@@ -192,7 +192,7 @@
      "who": "アカネ",
      "a": "scared",
      "b": "yawn",
-     "changed": 137
+     "changed": 136
     },
     {
      "who": "アカネ",
@@ -210,7 +210,7 @@
      "who": "アカネ",
      "a": "grumpy",
      "b": "yawn",
-     "changed": 345
+     "changed": 344
     },
     {
      "who": "アカネ",
@@ -222,7 +222,7 @@
      "who": "アカネ",
      "a": "phew",
      "b": "yawn",
-     "changed": 167
+     "changed": 165
     },
     {
      "who": "アカネ",
@@ -264,13 +264,13 @@
      "who": "ソラ",
      "a": "normal",
      "b": "puzzled",
-     "changed": 700
+     "changed": 699
     },
     {
      "who": "ソラ",
      "a": "normal",
      "b": "yawn",
-     "changed": 351
+     "changed": 349
     },
     {
      "who": "ソラ",
@@ -282,7 +282,7 @@
      "who": "ソラ",
      "a": "happy",
      "b": "scared",
-     "changed": 276
+     "changed": 275
     },
     {
      "who": "ソラ",
@@ -300,7 +300,7 @@
      "who": "ソラ",
      "a": "happy",
      "b": "puzzled",
-     "changed": 685
+     "changed": 684
     },
     {
      "who": "ソラ",
@@ -336,7 +336,7 @@
      "who": "ソラ",
      "a": "hurt",
      "b": "yawn",
-     "changed": 367
+     "changed": 366
     },
     {
      "who": "ソラ",
@@ -372,13 +372,13 @@
      "who": "ソラ",
      "a": "grumpy",
      "b": "puzzled",
-     "changed": 693
+     "changed": 692
     },
     {
      "who": "ソラ",
      "a": "grumpy",
      "b": "yawn",
-     "changed": 398
+     "changed": 396
     },
     {
      "who": "ソラ",
@@ -390,13 +390,13 @@
      "who": "ソラ",
      "a": "phew",
      "b": "yawn",
-     "changed": 182
+     "changed": 183
     },
     {
      "who": "ソラ",
      "a": "puzzled",
      "b": "yawn",
-     "changed": 767
+     "changed": 766
     }
    ]
   },
@@ -483,13 +483,13 @@
      "who": "アカネ",
      "a": "normal",
      "b": "phew",
-     "changed": 65
+     "changed": 66
     },
     {
      "who": "アカネ",
      "a": "normal",
      "b": "puzzled",
-     "changed": 176
+     "changed": 177
     },
     {
      "who": "アカネ",
@@ -549,13 +549,13 @@
      "who": "アカネ",
      "a": "hurt",
      "b": "phew",
-     "changed": 64
+     "changed": 65
     },
     {
      "who": "アカネ",
      "a": "hurt",
      "b": "puzzled",
-     "changed": 172
+     "changed": 173
     },
     {
      "who": "アカネ",
@@ -579,7 +579,7 @@
      "who": "アカネ",
      "a": "scared",
      "b": "puzzled",
-     "changed": 190
+     "changed": 191
     },
     {
      "who": "アカネ",
@@ -591,13 +591,13 @@
      "who": "アカネ",
      "a": "grumpy",
      "b": "phew",
-     "changed": 67
+     "changed": 68
     },
     {
      "who": "アカネ",
      "a": "grumpy",
      "b": "puzzled",
-     "changed": 171
+     "changed": 172
     },
     {
      "who": "アカネ",
@@ -609,19 +609,19 @@
      "who": "アカネ",
      "a": "phew",
      "b": "puzzled",
-     "changed": 175
+     "changed": 176
     },
     {
      "who": "アカネ",
      "a": "phew",
      "b": "yawn",
-     "changed": 59
+     "changed": 61
     },
     {
      "who": "アカネ",
      "a": "puzzled",
      "b": "yawn",
-     "changed": 176
+     "changed": 177
     },
     {
      "who": "ソラ",
@@ -651,7 +651,7 @@
      "who": "ソラ",
      "a": "normal",
      "b": "phew",
-     "changed": 73
+     "changed": 74
     },
     {
      "who": "ソラ",
@@ -663,7 +663,7 @@
      "who": "ソラ",
      "a": "normal",
      "b": "yawn",
-     "changed": 110
+     "changed": 111
     },
     {
      "who": "ソラ",
@@ -699,7 +699,7 @@
      "who": "ソラ",
      "a": "happy",
      "b": "yawn",
-     "changed": 102
+     "changed": 103
     },
     {
      "who": "ソラ",
@@ -717,19 +717,19 @@
      "who": "ソラ",
      "a": "hurt",
      "b": "phew",
-     "changed": 70
+     "changed": 71
     },
     {
      "who": "ソラ",
      "a": "hurt",
      "b": "puzzled",
-     "changed": 218
+     "changed": 217
     },
     {
      "who": "ソラ",
      "a": "hurt",
      "b": "yawn",
-     "changed": 112
+     "changed": 113
     },
     {
      "who": "ソラ",
@@ -747,19 +747,19 @@
      "who": "ソラ",
      "a": "scared",
      "b": "puzzled",
-     "changed": 260
+     "changed": 257
     },
     {
      "who": "ソラ",
      "a": "scared",
      "b": "yawn",
-     "changed": 39
+     "changed": 38
     },
     {
      "who": "ソラ",
      "a": "grumpy",
      "b": "phew",
-     "changed": 89
+     "changed": 90
     },
     {
      "who": "ソラ",
@@ -771,13 +771,13 @@
      "who": "ソラ",
      "a": "grumpy",
      "b": "yawn",
-     "changed": 134
+     "changed": 135
     },
     {
      "who": "ソラ",
      "a": "phew",
      "b": "puzzled",
-     "changed": 242
+     "changed": 241
     },
     {
      "who": "ソラ",
@@ -789,7 +789,7 @@
      "who": "ソラ",
      "a": "puzzled",
      "b": "yawn",
-     "changed": 247
+     "changed": 246
     }
    ]
   }

@@ -6,7 +6,7 @@ import { C } from '../core/config.js';
 
 // 効果音の音量倍率。計測（docs/audio-levels.json）で、ライン・ヒントの音が曲（RMS 約 −16dB）より 15〜19dB 小さく埋もれていたので上げた。
 // 目標: 合図の音は曲より 5〜8dB 小さい程度、ピークは −3dB 以下
-export const SFX_GAIN = { wrap: 3.4, unwrap: 3.4, hint: 2.2, move: 1.4, edge: 1.4, back: 1.3, empty: 1.4, grow: 1.6, warn: 2.2, powerEnd: 1.3, hit: 0.8, danger: 2.6, aim: 2.2 };
+export const SFX_GAIN = { wrap: 3.4, unwrap: 4.4, hint: 2.2, move: 1.4, edge: 1.4, back: 1.3, empty: 1.4, grow: 1.6, warn: 2.2, powerEnd: 1.3, hit: 0.8, danger: 2.6, aim: 2.2 };
 // 大事な効果音の間だけ曲を下げる倍率（0.5 で −6dB）。tools/audio-analyze.mjs で、効果音が曲に埋もれる量を測って決めた
 export const DUCK = { warn: 0.5, danger: 0.6, hit: 0.5, unwrap: 0.6, hint: 0.6, power: 0.6, chest: 0.6, capture: 0.7, ok: 0.7, empty: 0.7 };
 

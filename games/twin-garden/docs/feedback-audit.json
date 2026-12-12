@@ -1,5 +1,5 @@
 {
- "at": "2026-12-09T20:14:19.606Z",
+ "at": "2026-12-12T00:15:38.236Z",
  "issues": 0,
  "errors": [],
  "elsewhere": {
@@ -18,39 +18,39 @@
   {
    "type": "capture",
    "stage": 1,
-   "changed": 6851,
+   "changed": 6607,
    "noise": 0,
-   "rate": 0.97,
+   "rate": 0.936,
    "ok": true
   },
   {
    "type": "chest",
    "stage": 1,
-   "changed": 7100,
+   "changed": 7041,
    "noise": 0,
-   "rate": 1.006,
+   "rate": 0.997,
    "ok": true
   },
   {
    "type": "hint",
    "stage": 1,
-   "changed": 62183,
+   "changed": 62374,
    "noise": 0,
-   "rate": 8.806,
+   "rate": 8.833,
    "ok": true
   },
   {
    "type": "miss",
    "stage": 1,
-   "changed": 2195,
+   "changed": 4163,
    "noise": 0,
-   "rate": 0.311,
+   "rate": 0.59,
    "ok": true
   },
   {
    "type": "power",
    "stage": 1,
-   "changed": 21323,
+   "changed": 21324,
    "noise": 0,
    "rate": 3.02,
    "ok": true
@@ -70,25 +70,25 @@
   {
    "type": "tangleHint",
    "stage": 1,
-   "changed": 8948,
+   "changed": 8959,
    "noise": 0,
-   "rate": 1.267,
+   "rate": 1.269,
    "ok": true
   },
   {
    "type": "untangle",
    "stage": 1,
-   "changed": 3514,
+   "changed": 3501,
    "noise": 0,
-   "rate": 0.498,
+   "rate": 0.496,
    "ok": true
   },
   {
    "type": "huddle",
    "stage": 1,
-   "changed": 4086,
+   "changed": 4084,
    "noise": 0,
-   "rate": 0.579,
+   "rate": 0.578,
    "ok": true
   },
   {
@@ -102,15 +102,15 @@
   {
    "type": "chain",
    "stage": 1,
-   "changed": 3786,
+   "changed": 3748,
    "noise": 0,
-   "rate": 0.536,
+   "rate": 0.531,
    "ok": true
   },
   {
    "type": "freeze",
    "stage": 9,
-   "changed": 4527,
+   "changed": 4529,
    "noise": 0,
    "rate": 0.641,
    "ok": true
@@ -126,23 +126,23 @@
   {
    "type": "unfreeze",
    "stage": 9,
-   "changed": 8677,
+   "changed": 8666,
    "noise": 0,
-   "rate": 1.229,
+   "rate": 1.227,
    "ok": true
   },
   {
    "type": "powerEnd",
    "stage": 1,
-   "changed": 3841,
+   "changed": 3873,
    "noise": 0,
-   "rate": 0.544,
+   "rate": 0.548,
    "ok": true
   },
   {
    "type": "hurry",
    "stage": 1,
-   "changed": 3680,
+   "changed": 3677,
    "noise": 0,
    "rate": 0.521,
    "ok": true
@@ -158,25 +158,25 @@
   {
    "type": "bonusHit",
    "stage": 1,
-   "changed": 3140,
+   "changed": 3132,
    "noise": 0,
-   "rate": 0.445,
+   "rate": 0.444,
    "ok": true
   },
   {
    "type": "bonusEnd",
    "stage": 1,
-   "changed": 5908,
+   "changed": 5929,
    "noise": 0,
-   "rate": 0.837,
+   "rate": 0.84,
    "ok": true
   },
   {
    "type": "clear",
    "stage": 1,
-   "changed": 679716,
+   "changed": 679540,
    "noise": 0,
-   "rate": 96.262,
+   "rate": 96.237,
    "ok": true
   }
  ]

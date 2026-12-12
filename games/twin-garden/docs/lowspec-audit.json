@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-09T08:40:56.934Z",
+  "at": "2026-12-12T00:43:27.697Z",
   "runs": [
     {
       "cpuSlowdown": 1,
@@ -8,19 +8,19 @@
       "frameMsP50": 16.7,
       "frameMsP95": 16.7,
       "speedUnitsPerSec": 5,
-      "wobbleSettleMs": 750,
+      "wobbleSettleMs": 300,
       "leanSettleMs": 767,
-      "leanStopPeak": 0.302,
+      "leanStopPeak": 0.301,
       "errors": []
     },
     {
       "cpuSlowdown": 4,
-      "frames": 169,
-      "fps": 58.9,
+      "frames": 163,
+      "fps": 57.9,
       "frameMsP50": 16.7,
-      "frameMsP95": 16.7,
+      "frameMsP95": 16.8,
       "speedUnitsPerSec": 5,
-      "wobbleSettleMs": 750,
+      "wobbleSettleMs": 317,
       "leanSettleMs": 767,
       "leanStopPeak": 0.302,
       "errors": []
@@ -28,12 +28,12 @@
     {
       "cpuSlowdown": 8,
       "frames": 67,
-      "fps": 23.7,
-      "frameMsP50": 33.4,
-      "frameMsP95": 66.7,
+      "fps": 23.3,
+      "frameMsP50": 49.9,
+      "frameMsP95": 50.1,
       "speedUnitsPerSec": 5,
-      "wobbleSettleMs": 733,
-      "leanSettleMs": 783,
+      "wobbleSettleMs": 267,
+      "leanSettleMs": 733,
       "leanStopPeak": 0.302,
       "errors": []
     }
@@ -42,8 +42,8 @@
     "speedSpread": 0,
     "wobbleSettleDiffMs": [
       0,
-      0,
-      -17
+      17,
+      -33
     ],
     "note": "CPU を遅くすると fps は落ちるが、速さと揺れの静まる時間が同じなら動きは時間で決まっている"
   }

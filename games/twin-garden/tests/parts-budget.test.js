@@ -32,7 +32,7 @@ function drawn(obj) {
 }
 
 // 改善 158 の時点の models.js ではキノコの子 16 部品でこの試験が落ちる。杭の光の輪は掛かっていない間 scene が隠す
-const LIMITS = { mush: 5, beetle: 12, burr: 9, peg: 6 };
+const LIMITS = { mush: 5, beetle: 12, burr: 10, peg: 6 }; // イガ火は改善 216 で芯の黄色い縁どり（色覚の見分け）を 1 つ足した
 
 test('キノコの子・敵・杭の見えている部品の数が上限以内（結合が戻っていない）', () => {
   const got = { mush: drawn(M.makeMush(5)), beetle: drawn(M.makeBeetle()), burr: drawn(M.makeBurr()), peg: drawn(M.makePeg()) };

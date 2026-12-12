@@ -885,3 +885,13 @@ export function rockOpportunity(open, rows, k, enemies) {
   let bt = r; while (open(k.c, bt + 1)) bt++;
   return enemies.some((e) => e.alive && e.state === 'walk' && Math.abs(e.x - k.c) < 0.45 && e.y >= r - 0.5 && e.y < bt + 0.5);
 }
+
+// 12/12（自走 187 回目）: 岩の「誘い込み」の好機。横切る敵は揺れ（ふつう 0.8 秒）の間に通り過ぎてしまう（敵 2.6 セル/秒）ので、
+// 人のやり方「追ってくる敵を岩の下へ連れてくる」を数える。支えられた岩の真下が土で、主人公がその土まで 5 セル以内、
+// 歩いて追ってくる敵が主人公から 4 セル以内にいるとき true。自動プレイヤーの作戦と、2D の岩の光る輪の両方で使う
+export const LURE_REACH = 5, LURE_CHASE = 4;
+export function lureOpportunity(open, k, P, enemies) {
+  if (k.state !== 'held' || open(k.c, k.r + 1)) return false;
+  if (Math.abs(k.c - Math.round(P.x)) + Math.abs(k.r + 1 - Math.round(P.y)) > LURE_REACH) return false;
+  return enemies.some((e) => e.alive && e.state === 'walk' && Math.hypot(e.x - P.x, e.y - P.y) < LURE_CHASE);
+}

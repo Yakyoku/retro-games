@@ -51,6 +51,8 @@ await ctx.route('https://tg.test/**', (r) => {
 const page = await ctx.newPage();
 await page.goto('https://tg.test/experiments/01-2d/'); await page.waitForTimeout(1500);
 const PAIRS = [['enemy', 'mush', '敵とキノコの子'], ['enemy', 'bg', '敵と背景'], ['mush', 'bg', 'キノコの子と背景'], ['red', 'blue', '赤と青'], ['peg', 'bg', '杭と背景'], ['red', 'bg', '赤と背景'], ['blue', 'bg', '青と背景'], ['pegEdge', 'bg', '杭の縁と背景'], ['redEdge', 'bg', '赤の縁と背景'], ['blueEdge', 'bg', '青の縁と背景'], ['mushEdge', 'bg', 'キノコの子の縁と背景']];
+// 見分けの組（本体と縁を合わせて見る。背景の色 1 つずつについて差の大きいほう、その中でいちばん近い背景）
+const SEEN = [['見分け:赤と背景', ['red', 'redEdge'], 'bg'], ['見分け:青と背景', ['blue', 'blueEdge'], 'bg'], ['見分け:杭と背景', ['peg', 'pegEdge'], 'bg'], ['見分け:キノコの子と背景', ['mush', 'mushEdge'], 'bg'], ['見分け:敵と背景', ['enemy'], 'bg'], ['見分け:敵とキノコの子', ['enemy'], 'mush']];
 const report = [];
 for (const [st, theme] of [[0, '春'], [4, '夕暮れ'], [8, '月夜']]) {
   await page.evaluate((st) => window.__app.startGame('normal', 'arcade', st), st); await page.waitForTimeout(2800);
@@ -59,6 +61,12 @@ for (const [st, theme] of [[0, '春'], [4, '夕暮れ'], [8, '月夜']]) {
     let min = Infinity, pick = null;
     for (const ca of s[a]) for (const cb of s[b]) { const d = dE(lab(ca, sim), lab(cb, sim)); if (d < min) { min = d; pick = [hex(ca), hex(cb)]; } }
     if (pick) report.push({ theme, stage: st + 1, sim, pair: label, minDE: +min.toFixed(1), colors: pick });
+  }
+  for (const sim of ['normal', 'P', 'D', 'T']) for (const [label, parts, against] of SEEN) {
+    const bgs = s[against] || []; if (!bgs.length || !parts.some((k) => (s[k] || []).length)) continue;
+    let worst = Infinity;
+    for (const cb of bgs) worst = Math.min(worst, Math.max(...parts.filter((k) => (s[k] || []).length).map((k) => Math.min(...s[k].map((ca) => dE(lab(ca, sim), lab(cb, sim)))))));
+    report.push({ theme, stage: st + 1, sim, pair: label, seen: true, minDE: +worst.toFixed(1) });
   }
 }
 await browser.close();

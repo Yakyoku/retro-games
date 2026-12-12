@@ -1,6 +1,6 @@
 // 観点ごとの 10 点の条件（12/12 の 3 回ルールで立て直し）: 人の確認ではなく、Claude が毎回測れる合格基準をまとめて判定する。
 // 使い方（作品フォルダで。先にルートで GAME=twin-garden VARIANT=all node tools/build-game.js）:
-//   node tools/axis-gate.mjs <ui|feedback|controls>
+//   node tools/axis-gate.mjs <ui|feedback|controls|visual2d|visual3d|character|motion>
 // 結果 docs/<観点>-gate.json。どれか 1 つでも不合格なら終了コード 1。
 // 安定性は tools/stability-gate.mjs、遊びの核は tools/core-gate.mjs、ステージは tools/stages-gate.mjs。
 import { execFileSync } from 'node:child_process';
@@ -24,6 +24,8 @@ const audit = (name, script, file, judge, min = 12) => ({ name, run: () => {
 const issuesOf = (rows) => rows.reduce((s, r) => s + (r.issues ? r.issues.length : 0), 0);
 const cnt = (x) => (Array.isArray(x) ? x.length : x);
 
+// 色の見分け: 本体か縁のどちらかで背景（と敵ならキノコの子）から ΔE 12 以上、赤と青は 20 以上（ふつう・1 型・2 型・3 型 × 3 テーマ）
+const seenJudge = (d) => { const seen = d.filter((x) => x.seen), rb = d.filter((x) => x.pair === '赤と青'); const worst = seen.reduce((m, x) => (x.minDE < m.minDE ? x : m), { minDE: 999 }); const rbMin = Math.min(...rb.map((x) => x.minDE)); return { pass: seen.length >= 60 && worst.minDE >= 12 && rbMin >= 20, detail: `見分けの最小 ${worst.minDE}（${worst.pair}・${worst.theme}・${worst.sim}）・赤と青 ${rbMin}` }; };
 const AXES = {
   ui: [
     audit('文字の大きさ・はみ出し・重なり・1 字だけの行（5 つの画面の大きさ×メニュー・遊ぶ画面・帯）', 'tools/ui-audit.mjs', 'ui-audit.json', (d) => ({ pass: d.length >= 80 && issuesOf(d) === 0, detail: `${d.length} 場面・問題 ${issuesOf(d)}` })),
@@ -44,6 +46,32 @@ const AXES = {
     audit('メニューの全項目を指で押した後・戻った後の食い違い 0', 'tools/menu-flow-audit.mjs', 'menu-flow-audit.json', (d) => ({ pass: d.problems === 0, detail: `問題 ${d.problems}` })),
     audit('VR のメニューの行・送りの帯が 2.0 度以上（レーザーで狙える）', 'tools/vr-text-audit.mjs', 'vr-text-audit.json', (d) => ({ pass: cnt(d.issues) === 0, detail: `${d.cases} 通り・問題 ${cnt(d.issues)}` })),
     tests(['core', 'key-capture', 'key-name', 'key-help', 'keys-sub', 'pad-disconnect', 'slider-edge', 'haptics', 'turn', 'menu-refresh']),
+  ],
+  visual2d: [
+    audit('色の見分け（2D の画素、色覚 3 型を含む）', 'tools/color-audit.mjs', 'color-audit.json', seenJudge),
+    audit('自機が跳ねても・ミスしても画面と HUD の外に出ない（5 つの画面の大きさ）', 'tools/frame-audit.mjs', 'motion/frame-audit.json', (d) => ({ pass: d.problems === 0 && d.errs.length === 0, detail: `問題 ${d.problems}` })),
+    audit('キャラクターの大きさの順が 2D・3D で同じ', 'tools/size-audit-2d.mjs', 'motion/sizes-2d.json', (d) => { const r = d.rows.filter((x) => x.ratioToRed2d != null && x.ratioToRed3d != null); const o2 = r.slice().sort((a, b) => a.ratioToRed2d - b.ratioToRed2d).map((x) => x.name).join(), o3 = r.slice().sort((a, b) => a.ratioToRed3d - b.ratioToRed3d).map((x) => x.name).join(); return { pass: o2 === o3, detail: o2 }; }),
+    audit('2D の画面の文字（85 場面）', 'tools/ui-audit.mjs', 'ui-audit.json', (d) => ({ pass: issuesOf(d) === 0, detail: `${d.length} 場面・問題 ${issuesOf(d)}` })),
+    tests(['frame', 'compat', 'title-face']),
+  ],
+  visual3d: [
+    audit('色の見分け（3D の画素、色覚 3 型を含む）', 'tools/color-audit-3d.mjs', 'color-audit-3d.json', seenJudge),
+    audit('描画の呼び出し 全 12 面で 400／フレーム以下', 'tools/drawcall-audit.mjs', 'drawcall-audit.json', (d) => ({ pass: d.worst <= d.limits.calls && d.errors.length === 0, detail: `最大 ${d.worst}` })),
+    audit('遊ぶカメラで表情 8 種が見分けられる（3D）', 'tools/face-audit-3d.mjs', 'face-audit-3d.json', (d) => ({ pass: d.issues.length === 0 && d.errs.length === 0, detail: `問題 ${d.issues.length}` })),
+    audit('画面を回しても庭の四隅が画面に収まる', 'tools/rotate-audit.mjs', 'rotate-audit.json', (d) => ({ pass: d.problems === 0, detail: `${d.cases.length} 通り・問題 ${d.problems}` })),
+    audit('VR の浮かぶ文字・板が読める大きさ', 'tools/vr-text-audit.mjs', 'vr-text-audit.json', (d) => ({ pass: cnt(d.issues) === 0, detail: `${d.cases} 通り・問題 ${cnt(d.issues)}` })),
+    tests(['parts-budget', 'canvas-face']),
+  ],
+  character: [
+    audit('2D: 表情 8 種がスマホ（1 単位 15px）と PC（37px）で見分けられる', 'tools/face-audit.mjs', 'face-audit.json', (d) => ({ pass: d.issues.length === 0 && d.errs.length === 0, detail: `${d.pairs.length} 組・問題 ${d.issues.length}` })),
+    audit('3D: 表情 8 種が遊ぶカメラで見分けられる', 'tools/face-audit-3d.mjs', 'face-audit-3d.json', (d) => ({ pass: d.issues.length === 0 && d.errs.length === 0, detail: `問題 ${d.issues.length}` })),
+    tests(['title-face', 'canvas-face', 'new-best', 'mouth', 'blink', 'idle', 'fright', 'gaze', 'hop', 'persona']),
+  ],
+  motion: [
+    audit('2D: CPU 1・4・8 倍遅くしても速さ・揺れ・傾きの時間が同じ（差 50ms 以内）', 'tools/lowspec-audit.mjs', 'lowspec-audit.json', (d) => { const r = d.runs, base = r[0]; const ok = r.every((x) => x.errors.length === 0 && Math.abs(x.speedUnitsPerSec - base.speedUnitsPerSec) < 0.05 && Math.abs(x.wobbleSettleMs - base.wobbleSettleMs) <= 50 && Math.abs(x.leanSettleMs - base.leanSettleMs) <= 50); return { pass: ok, detail: r.map((x) => `${x.cpuSlowdown}倍 ${x.fps}fps 揺れ ${x.wobbleSettleMs}ms 傾き ${x.leanSettleMs}ms`).join('・') }; }),
+    audit('3D: CPU 1・4 倍でも前傾が同じ（差 0.02rad 以内）・静まる', 'tools/lowspec-audit-3d.mjs', 'lowspec-audit-3d.json', (d) => { const r = d.runs; const ok = r.every((x) => Math.abs(x.leanMoving - r[0].leanMoving) <= 0.02 && x.settleMs < 1500); return { pass: ok, detail: r.map((x) => `${x.cpuSlowdown}倍 前傾 ${x.leanMoving}・静まる ${x.settleMs}ms`).join('・') }; }),
+    audit('跳ね・ミスで画面の外に出ない', 'tools/frame-audit.mjs', 'motion/frame-audit.json', (d) => ({ pass: d.problems === 0, detail: `問題 ${d.problems}` })),
+    tests(['continuity', 'turn', 'wobble', 'gait', 'hop', 'hurt', 'bump', 'idle', 'react', 'persona', 'gaze', 'mouth', 'crowd', 'fright', 'audio-events', 'feedback']),
   ],
 };
 

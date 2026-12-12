@@ -1,0 +1,119 @@
+{
+ "note": "VR の設定（R.vrSim、光のにじみなし）で全 7 面を自動操縦（道中→ボス戦→撃破、3 tick に 1 回描画）。左右の目で 2 回描くので Stereo は 2 倍。目安は Meta の Quest 3: 描画呼び出し 200〜300（混んだ場面）、三角形 130 万〜180 万。newPrograms は面の組み立て後（1 フレーム目以降）に新しく作られたシェーダーの数（先作り warmPrograms の後）。描画の時間はこの環境ではソフトウェアの GPU の待ちが混ざるので根拠にしない",
+ "budget": {
+  "callsStereo": 200,
+  "trisStereo": 1300000
+ },
+ "stages": {
+  "1": {
+   "道中": {
+    "callsStereo": 64,
+    "trisStereo": 80674
+   },
+   "ボス戦": {
+    "callsStereo": 44,
+    "trisStereo": 61422
+   },
+   "撃破": {
+    "callsStereo": 38,
+    "trisStereo": 50894
+   },
+   "newPrograms": 0
+  },
+  "2": {
+   "道中": {
+    "callsStereo": 70,
+    "trisStereo": 107412
+   },
+   "ボス戦": {
+    "callsStereo": 46,
+    "trisStereo": 80180
+   },
+   "撃破": {
+    "callsStereo": 44,
+    "trisStereo": 75616
+   },
+   "newPrograms": 0
+  },
+  "3": {
+   "道中": {
+    "callsStereo": 56,
+    "trisStereo": 162868
+   },
+   "ボス戦": {
+    "callsStereo": 56,
+    "trisStereo": 150780
+   },
+   "撃破": {
+    "callsStereo": 52,
+    "trisStereo": 129692
+   },
+   "newPrograms": 0
+  },
+  "4": {
+   "道中": {
+    "callsStereo": 64,
+    "trisStereo": 129456
+   },
+   "ボス戦": {
+    "callsStereo": 58,
+    "trisStereo": 129176
+   },
+   "撃破": {
+    "callsStereo": 52,
+    "trisStereo": 105732
+   },
+   "newPrograms": 0
+  },
+  "5": {
+   "道中": {
+    "callsStereo": 56,
+    "trisStereo": 132408
+   },
+   "ボス戦": {
+    "callsStereo": 46,
+    "trisStereo": 113944
+   },
+   "撃破": {
+    "callsStereo": 46,
+    "trisStereo": 114264
+   },
+   "newPrograms": 0
+  },
+  "6": {
+   "道中": {
+    "callsStereo": 52,
+    "trisStereo": 253668
+   },
+   "ボス戦": {
+    "callsStereo": 52,
+    "trisStereo": 210676
+   },
+   "撃破": {
+    "callsStereo": 50,
+    "trisStereo": 175400
+   },
+   "newPrograms": 0
+  },
+  "7": {
+   "道中": {
+    "callsStereo": 58,
+    "trisStereo": 216776
+   },
+   "ボス戦": {
+    "callsStereo": 54,
+    "trisStereo": 123936
+   },
+   "撃破": {
+    "callsStereo": 60,
+    "trisStereo": 119216
+   },
+   "newPrograms": 0
+  }
+ },
+ "max": {
+  "callsStereo": 70,
+  "trisStereo": 253668,
+  "newPrograms": 0
+ }
+}

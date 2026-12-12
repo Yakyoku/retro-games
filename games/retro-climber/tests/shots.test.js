@@ -65,3 +65,11 @@ test('画面の点検（tools/ui-audit.mjs の記録）: 全画面 × PC 横・i
   for (const c of r.cases) assert.deepEqual(c.issues, [], `${c.view} ${c.screen}`);
   assert.equal(r.ok, true);
 });
+
+test('通しプレイ（tools/playthrough.mjs の記録）: 危険を動かしたまま第1〜5面を通り、エンディング・結果まで例外 0、結果の表 5 行の合計が総得点', () => {
+  const r = JSON.parse(readFileSync(new URL('../progress/playthrough.json', import.meta.url), 'utf8'));
+  assert.equal(r.ended, true); assert.deepEqual(r.errors, []); assert.deepEqual(r.issues, []);
+  assert.equal(Object.keys(r.stages).length, 5);
+  assert.equal(r.result.rows.length, 5);
+  assert.equal(r.result.rows.reduce((a, q) => a + q.score, 0), r.result.score);
+});

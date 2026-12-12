@@ -22,6 +22,7 @@ ok = run('音の測定', node, [join(game, 'tools/sound-levels.mjs')], { cwd: ro
 ok = run('最初の操作で音が出るか（自動再生の制限を再現）', node, [join(game, 'tools/audio-unlock.mjs')], { cwd: root }) && ok;
 ok = run('操作の数値（キーの遅れ・タッチのボタンの大きさ）', node, [join(game, 'tools/input-check.mjs')], { cwd: root }) && ok;
 ok = run('画面の点検（全画面 × PC 横・iPhone 縦横: はみ出し・文字 12px・黒い帯・HUD の重なり・選んだ行が見えるか）', node, [join(game, 'tools/ui-audit.mjs')], { cwd: root }) && ok;
+ok = run('通しプレイ（危険を動かしたまま自動プレイで第1〜5面・エンディング・結果。例外 0・結果の表の合計＝総得点）', node, [join(game, 'tools/playthrough.mjs')], { cwd: root }) && ok;
 ok = run('VR（エミュレーター IWER・Quest 3）: 入場・移動・ジャンプ・ポーズ・エンディング', node, [join(game, 'tools/vr-check.mjs')], { cwd: root }) && ok;
 ok = run('足滑りの測定', node, [join(game, 'tools/walk-check.mjs')], { cwd: root }) && ok;
 ok = run('動きの測定（足滑り・腕と脚・向き変え・姿勢の飛び・放物線・まばたき・足音）', node, [join(game, 'tools/motion-check.mjs')], { cwd: root }) && ok;

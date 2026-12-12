@@ -773,7 +773,7 @@ function loop(now, xrFrame) {
         let gi = Input.toGame(o);
         if (vr.active) gi = vr.gameInput(gi, run.g);
         if (autoBot && run.g.stage) {
-          if (autoBot === 'auto' || autoBot.stage !== run.g.stage.id || autoBot.gen !== run.g.snapshot) autoBot = { bot: new Bot(ROUTES[run.g.stage.id]), stage: run.g.stage.id, gen: run.g.snapshot };
+          if (autoBot === 'auto' || autoBot.stage !== run.g.stage.id || autoBot.gen !== run.g.snapshot) autoBot = { bot: new Bot(ROUTES[run.g.stage.id], { dodge: true }), stage: run.g.stage.id, gen: run.g.snapshot };
           gi = autoBot.bot.input(run.g);
         }
         step(run.g, gi);

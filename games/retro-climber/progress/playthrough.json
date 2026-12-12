@@ -1,0 +1,91 @@
+{
+ "at": "2026-12-12T04:06:50.825Z",
+ "speed": 8,
+ "seconds": 62,
+ "ended": true,
+ "refills": 5,
+ "stages": {
+  "girders": {
+   "name": "第1面 鉄骨",
+   "sec": 14,
+   "misses": 0,
+   "stuck": 1,
+   "minTime": 143
+  },
+  "conveyors": {
+   "name": "第2面 搬送設備",
+   "sec": 6,
+   "misses": 0,
+   "stuck": 0,
+   "minTime": 161
+  },
+  "elevators": {
+   "name": "第3面 昇降機",
+   "sec": 7,
+   "misses": 0,
+   "stuck": 0,
+   "minTime": 149
+  },
+  "tower": {
+   "name": "第4面 鉄塔",
+   "sec": 15,
+   "misses": 0,
+   "stuck": 0,
+   "minTime": 120
+  },
+  "summit": {
+   "name": "第5面 最上階",
+   "sec": 8,
+   "misses": 0,
+   "stuck": 0,
+   "minTime": 159
+  }
+ },
+ "result": {
+  "title": "救出成功",
+  "score": 14900,
+  "big": 14900,
+  "rows": [
+   {
+    "name": "第1面 鉄骨",
+    "score": 2680,
+    "bonus": 2430,
+    "misses": 0
+   },
+   {
+    "name": "第2面 搬送設備",
+    "score": 2910,
+    "bonus": 2610,
+    "misses": 0
+   },
+   {
+    "name": "第3面 昇降機",
+    "score": 2500,
+    "bonus": 2500,
+    "misses": 0
+   },
+   {
+    "name": "第4面 鉄塔",
+    "score": 2610,
+    "bonus": 2210,
+    "misses": 0
+   },
+   {
+    "name": "第5面 最上階",
+    "score": 4200,
+    "bonus": 2600,
+    "misses": 0
+   }
+  ],
+  "stageScores": [
+   2680,
+   2910,
+   2500,
+   2610,
+   4200
+  ]
+ },
+ "errors": [],
+ "issues": [],
+ "ok": true
+}

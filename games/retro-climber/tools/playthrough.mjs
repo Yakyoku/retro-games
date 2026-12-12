@@ -35,7 +35,10 @@ while (Date.now() - t0 < LIMIT) {
   const s = await page.evaluate(() => {
     const G = window.__game, r = G && G.run; if (!r) return { screen: G && G.screen };
     const g = r.g; let refill = false;
-    if (window.__ptReal) { if (g.lives <= 1 && g.phase === 'play') { g.lives = 3; refill = true; } } else if (g.player.invT < 1e8) { g.player.invT = 1e9; refill = true; }
+    if (window.__ptReal) { if (g.lives <= 1 && g.phase === 'play') { g.lives = 3; refill = true; }
+      // 各面で 1 回、2.5m より上の足場（昇降機の上は除く。樽は昇降機に乗らない）に立ったところで主人公の真上に樽を落としてわざとミスさせ、復帰点からの自動プレイの続き（Bot.resume）を通す
+      window.__ptForced = window.__ptForced || {}; const p = g.player;
+      if (!window.__ptForced[g.stage.id] && g.phase === 'play' && p.state === 'ground' && g.stage.byId[p.plat] && p.y > 2.5 && p.invT <= 0) { window.__ptForced[g.stage.id] = true; g.barrels.push({ id: 'rF', x: p.x, y: p.y, vx: 0, vy: 0, plat: p.plat, state: 'roll', dir: p.facing || 1, speed: g.diff.barrelSpeed, spin: 0, ladderSeen: {}, ladder: null, prevRel: 0, jumped: false, warn: 0 }); } } else if (g.player.invT < 1e8) { g.player.invT = 1e9; refill = true; }
     const panelTitle = G.screen === 'panel' ? document.getElementById('panel-title').textContent : '';
     return { screen: G.screen, panelTitle, stage: g.stage.id, name: g.stage.name, phase: g.phase, misses: g.stats.misses, x: +g.player.x.toFixed(1), y: +g.player.y.toFixed(1), time: Math.round(g.time), refill, overlay: (window.__errors || []).length };
   });

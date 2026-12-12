@@ -748,7 +748,7 @@ if (DEBUG) addEventListener('keydown', (e) => {
   if (e.code === 'KeyB' && g.devices.length) for (const d of g.devices) if (!d.done) { g.player.x = d.x; g.player.y = d.y; g.player.plat = d.plat; g.player.state = 'ground'; break; }
 });
 let autoBot = null;
-window.__game = { get hitStops() { return hitStopTotal; }, get shake() { return shakeOff; }, hold: (sec) => { if (DEBUG) hitStop = sec; }, speed: (v) => { if (DEBUG) SPEED = Math.max(0.05, Math.min(20, v)); }, charsTap: (w) => charsTap(w), cam: cam2d, get run() { return run; }, get screen() { return screenName; }, get world() { return world; }, renderer, save, audio, vr,
+window.__game = { get hitStops() { return hitStopTotal; }, get autoBot() { return DEBUG ? autoBot : null; }, get shake() { return shakeOff; }, hold: (sec) => { if (DEBUG) hitStop = sec; }, speed: (v) => { if (DEBUG) SPEED = Math.max(0.05, Math.min(20, v)); }, charsTap: (w) => charsTap(w), cam: cam2d, get run() { return run; }, get screen() { return screenName; }, get world() { return world; }, renderer, save, audio, vr,
   start: (o) => beginRun({ mode: '2d', stage: 0, practice: false, ...o }), auto: (on = true) => { autoBot = on ? 'auto' : null; }, menu: () => activeMenu, title: () => showTitle() };
 
 // ---------------------------------------------------------------- ループ
@@ -777,6 +777,9 @@ function loop(now, xrFrame) {
           gi = autoBot.bot.input(run.g);
         }
         step(run.g, gi);
+        // ミスで復帰点へ戻ったら、自動プレイも戻った位置に合う命令から続ける（テスト・clear-rate と同じ Bot.resume。出だしの間合いも変える）。
+        // 前は作り直さず、戻った主人公の位置と命令の続きが合わずに同じ場所で止まった（第2面で 197 秒。playthrough の PT_REAL で検出）
+        if (autoBot && autoBot.bot && run.g.events.some((e) => e.type === 'respawn')) autoBot.bot = Bot.resume(autoBot.bot, ROUTES[run.g.stage.id], run.g, { dodge: true, retry: run.g.stats.misses });
         // 同じ tick の押下を次の tick で繰り返さない
         o.pressed = {};
         world.capture(run.g);
